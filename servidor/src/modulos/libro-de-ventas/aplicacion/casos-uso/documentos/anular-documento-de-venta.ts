@@ -13,6 +13,7 @@ import {
   motivoDeAnulacionValido,
   type CausaDeAnulacion,
 } from '../../../dominio/baja-de-documento.js';
+import { exigirBajaDesdeSuOrigen } from '../../../dominio/factura-de-una-venta.js';
 import type { FuenteDeCalendario } from '../../../dominio/calendario-laboral.js';
 import { avisosDelPlazoDeAnulacion } from '../../../dominio/plazo-de-anulacion-en-la-sat.js';
 import type { AnulacionDeDocumentoDeVentaDto, DocumentoDeVentaFichaDto } from '../../dto/documento-de-venta.dto.js';
@@ -40,6 +41,7 @@ interface BajaPedida {
   motivo: string;
   fecha: string | null;
   liquidacion: PeticionDeAnulacionDeVenta['liquidacion'];
+  desdeLaVenta: boolean;
 }
 
 interface Dependencias extends DependenciasDeLiquidaciones {
@@ -74,9 +76,14 @@ export class AnularDocumentoDeVenta {
   /**
    * @throws RecursoNoEncontrado, MotivoDeAnulacionInvalido, CausaDeAnulacionInvalida, FechaDeAnulacionRequerida, FechaDeAnulacionInvalida,
    *   DocumentoYaAnulado, DocumentoConNotasVigentes, NotaDeDebitoSostieneNotasDeCredito, PeriodoDeclarado,
-   *   DestinoInactivo, o el error de la cartera si rechaza la anulación (por ejemplo, porque ya tiene cobros).
+   *   DestinoInactivo, FacturaDeUnaVenta (nació de una venta y no la anula ella), o el error de la cartera si rechaza la
+   *   anulación (por ejemplo, porque ya tiene cobros).
    */
-  async ejecutar(operador: Operador, peticion: PeticionDeAnulacionDeVenta): Promise<AnulacionDeDocumentoDeVentaDto> {
+  async ejecutar(
+    operador: Operador,
+    peticion: PeticionDeAnulacionDeVenta,
+    { desdeLaVenta = false }: { desdeLaVenta?: boolean } = {},
+  ): Promise<AnulacionDeDocumentoDeVentaDto> {
     const causa = causaDeAnulacionValida(peticion.causa);
     const motivo = motivoDeAnulacionValido(peticion.motivo);
     const { unidadDeTrabajo } = this.dependencias;
@@ -87,6 +94,7 @@ export class AnularDocumentoDeVenta {
         motivo,
         fecha: peticion.fechaDeAnulacion ?? null,
         liquidacion: peticion.liquidacion ?? null,
+        desdeLaVenta,
       });
       await this.publicar(operador, resultado);
       return resultado.salida;
@@ -102,16 +110,17 @@ export class AnularDocumentoDeVenta {
     await this.dependencias.publicadorEventos.publicar([evento]);
   }
 
-  private async bloqueadoYAnulable(documentoId: string): Promise<DocumentoGuardadoDeVenta> {
+  private async bloqueadoYAnulable({ documentoId, desdeLaVenta }: BajaPedida): Promise<DocumentoGuardadoDeVenta> {
     const guardado = await this.dependencias.repositorio.buscar(documentoId, true);
     if (!guardado) throw new RecursoNoEncontrado('El documento');
+    exigirBajaDesdeSuOrigen(guardado.hechos, desdeLaVenta);
     exigirAnulable(guardado.hechos);
     return guardado;
   }
 
   private async anular(operador: Operador, peticion: BajaPedida) {
     const { repositorio, destinos, control, reloj } = this.dependencias;
-    const guardado = await this.bloqueadoYAnulable(peticion.documentoId);
+    const guardado = await this.bloqueadoYAnulable(peticion);
     const { ficha } = guardado;
     const hoy = await reloj.hoy(operador);
     const fecha = fechaDeAnulacionValida(peticion, { emision: ficha.fechaEmision, hoy });

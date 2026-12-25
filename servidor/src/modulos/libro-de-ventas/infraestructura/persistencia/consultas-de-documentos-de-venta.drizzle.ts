@@ -76,6 +76,7 @@ export class ConsultasDeDocumentosDeVentaDrizzle implements ConsultasDeDocumento
       listadoDe(fila, {
         anulado: fila.estado === 'anulado',
         procesadoEnElDestino: fila.procesadoEnDestinoEn !== null,
+        deUnaVenta: fila.moduloDeOrigen !== null,
         notasVigentes,
         notasEnTotal,
       }),

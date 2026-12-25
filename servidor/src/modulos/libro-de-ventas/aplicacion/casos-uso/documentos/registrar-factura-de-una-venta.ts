@@ -1,0 +1,67 @@
+import type {
+  FacturaDeUnaVenta,
+  FacturaDeUnaVentaRegistrada,
+} from '../../../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { exigirFacturaDeUnaVenta } from '../../../dominio/factura-de-una-venta.js';
+import type { RegistroDeDocumentoDeVentaDto } from '../../dto/documento-de-venta.dto.js';
+import type { SolicitudDeDocumentoDeVenta } from '../../dto/solicitud-de-documento.js';
+import type { RegistrarDocumentoDeVenta } from './registrar-documento-de-venta.js';
+
+interface Dependencias {
+  registrar: RegistrarDocumentoDeVenta;
+  reloj: Reloj;
+}
+
+/** La factura de una venta siempre va a la cartera: también de contado hay cargo, que el recibo paga completo. */
+function solicitudDe({ lineas, ...factura }: FacturaDeUnaVenta): SolicitudDeDocumentoDeVenta {
+  return {
+    ...factura,
+    tipo: null,
+    tipoDeIdentificacion: null,
+    nitReceptor: null,
+    nombreReceptor: null,
+    documentoAfectadoId: null,
+    facturaAnterior: null,
+    destino: 'cuentas-por-cobrar',
+    ivaDelDte: null,
+    observaciones: null,
+    moduloDeOrigen: 'cuentas-por-cobrar',
+    lineas: lineas.map((linea) => ({
+      conceptoDeIngresoId: linea.conceptoDeIngresoId,
+      descripcion: linea.descripcion,
+      total: deCentavos(linea.totalCentavos),
+      claseFiscal: linea.claseFiscal ?? null,
+      tipo: null,
+      otrosImpuestos: null,
+    })),
+  };
+}
+
+function respuestaDe({ documento, avisos }: RegistroDeDocumentoDeVentaDto): FacturaDeUnaVentaRegistrada {
+  return {
+    documentoId: documento.id,
+    serie: documento.serie!,
+    numero: documento.numero,
+    totalCentavos: aCentavos(documento.total),
+    ivaCentavos: aCentavos(documento.iva),
+    retencionesCentavos: documento.retenciones.reduce((suma, retencion) => suma + aCentavos(retencion.monto), 0),
+    avisos,
+  };
+}
+
+/**
+ * Atiende `libro-de-ventas.registrar_documento` dentro de la transacción de la venta: es el registro de siempre del
+ * libro, con la marca de que nació de una venta.
+ */
+export class RegistrarFacturaDeUnaVenta {
+  constructor(private readonly dependencias: Dependencias) {}
+
+  /** @throws TipoDeFacturaNoAdmitidoEnUnaVenta, FechaDeFacturaFutura y las de `RegistrarDocumentoDeVenta`. */
+  async ejecutar(operador: Operador, factura: FacturaDeUnaVenta): Promise<FacturaDeUnaVentaRegistrada> {
+    exigirFacturaDeUnaVenta(factura, await this.dependencias.reloj.hoy(operador));
+    return respuestaDe(await this.dependencias.registrar.ejecutar(operador, solicitudDe(factura)));
+  }
+}

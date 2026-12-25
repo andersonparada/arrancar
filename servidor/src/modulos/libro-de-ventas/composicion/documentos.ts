@@ -1,8 +1,11 @@
 import { documentosPorRevisar } from '../infraestructura/persistencia/sin-aclarar.drizzle.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import '../../core/contratos/libro-de-ventas.contratos.js';
+import '../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
+import { AnularFacturaDeUnaVenta } from '../aplicacion/casos-uso/documentos/anular-factura-de-una-venta.js';
+import { RegistrarFacturaDeUnaVenta } from '../aplicacion/casos-uso/documentos/registrar-factura-de-una-venta.js';
 import { EnlaceDeLaBandeja } from '../aplicacion/casos-uso/bandeja/enlace-de-la-bandeja.js';
 import { AnularDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/anular-documento-de-venta.js';
 import {
@@ -88,17 +91,33 @@ function atenderSinCartera(dependencias: ReturnType<typeof dependenciasDeDocumen
   );
 }
 
+/** La venta con factura hecha en otro sistema registra y anula su documento por el mediador (VCJ-9). */
+function atenderFacturasDeVentas(registrar: RegistrarFacturaDeUnaVenta, anular: AnularFacturaDeUnaVenta): void {
+  mediador.atender('libro-de-ventas', 'libro-de-ventas.registrar_documento', (datos, operador) =>
+    registrar.ejecutar(operador, datos),
+  );
+  mediador.atender('libro-de-ventas', 'libro-de-ventas.anular_documento', (datos, operador) =>
+    anular.ejecutar(operador, datos),
+  );
+}
+
 /** Raíz de composición de los documentos de venta: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDeDocumentosComponidas() {
   const dependencias = dependenciasDeDocumentos();
   atenderMarcarProcesado(new MarcarDocumentoDeVentaProcesado(dependencias));
   atenderSinCartera(dependencias);
+  const registrar = new RegistrarDocumentoDeVenta(dependencias);
+  const anular = new AnularDocumentoDeVenta(dependencias);
+  atenderFacturasDeVentas(
+    new RegistrarFacturaDeUnaVenta({ registrar, reloj: dependencias.reloj }),
+    new AnularFacturaDeUnaVenta(anular),
+  );
   return rutasDeDocumentos(
     new DocumentosControlador({
-      registrar: new RegistrarDocumentoDeVenta(dependencias),
+      registrar,
       listar: new ListarDocumentosDeVenta(dependencias),
       obtener: new ObtenerDocumentoDeVenta(dependencias),
-      anular: new AnularDocumentoDeVenta(dependencias),
+      anular,
       eliminar: new EliminarDocumentoDeVenta(dependencias),
       reflejarAnulacion: new ReflejarAnulacionDeLaSat(dependencias),
     }),

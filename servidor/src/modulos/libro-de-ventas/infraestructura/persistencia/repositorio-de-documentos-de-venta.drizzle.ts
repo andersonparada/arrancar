@@ -132,6 +132,7 @@ export class RepositorioDeDocumentosDeVentaDrizzle implements RepositorioDeDocum
     const hechos = {
       anulado: fila.estado === 'anulado',
       procesadoEnElDestino: fila.procesadoEnDestinoEn !== null,
+      deUnaVenta: fila.moduloDeOrigen !== null,
       notasVigentes: notas.filter((nota) => nota.estado === 'vigente').length,
       notasEnTotal: notas.length,
     };
