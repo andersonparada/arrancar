@@ -4,6 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { opcionesDeActivos, type EdicionDeLigadura } from '../../composables/carga-inicial/edicion-de-ligadura';
 import type { CargaDePlantacion } from '../../servicios/carga-inicial.api';
 
@@ -17,6 +18,9 @@ const props = defineProps<{
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeLigadura>({ required: true });
 const opciones = computed(() => opcionesDeActivos(props.lectura.activos ?? []));
+const ayudaDeLaFecha = computed(
+  () => `Antes del ${formatearFecha(props.lectura.fechaDeInicio)}, el día en que la empresa empezó.`,
+);
 const impedimento = computed(() => {
   if (props.lectura.activos === null) return 'Para elegir el activo necesita permiso para ver los activos fijos.';
   if (opciones.value.length) return null;
@@ -38,13 +42,19 @@ const impedimento = computed(() => {
         {{ impedimento }}
       </p>
       <template v-else>
-        <CampoSelector v-model="edicion.activoId" etiqueta="Activo fijo" :opciones="opciones" requerido />
+        <CampoSelector
+          v-model="edicion.activoId"
+          etiqueta="Activo fijo"
+          :opciones="opciones"
+          texto-vacio="Elija el activo"
+          requerido
+        />
         <CampoTexto
           v-model="edicion.fecha"
           etiqueta="Produce desde"
           tipo="date"
           requerido
-          ayuda="Un día antes de que la empresa empezara."
+          :ayuda="ayudaDeLaFecha"
           :error="errores.fechaDeInicioDeProduccion"
         />
       </template>
