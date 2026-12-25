@@ -22,6 +22,7 @@ ARRANCAR_DUENO_PASSWORD=$(openssl rand -hex 16)
 ARRANCAR_APP_PASSWORD=$(openssl rand -hex 16)
 SUPERACCESO_USUARIO=supergod
 SUPERACCESO_CONTRASENA=$(openssl rand -hex 12)
+RESPALDO_CARPETA_LOCAL=$TRABAJO/respaldos
 FIN
 
 compose() { docker compose -p "$PROYECTO" --env-file "$TRABAJO/env" -f "$INFRA/docker-compose.yml" "$@"; }
@@ -31,7 +32,9 @@ fallar() { echo "FALLA: $1" >&2; exit 1; }
 
 limpiar() {
   compose down --volumes --remove-orphans >/dev/null 2>&1 || true
-  docker image rm arrancar:prueba-instalacion >/dev/null 2>&1 || true
+  # Los respaldos quedan a nombre de root: se borran desde un contenedor.
+  docker run --rm -v "$TRABAJO:/trabajo" postgres:16-alpine rm -rf /trabajo/respaldos >/dev/null 2>&1 || true
+  docker image rm arrancar:prueba-instalacion arrancar-respaldo:prueba-instalacion >/dev/null 2>&1 || true
   rm -rf "$TRABAJO"
 }
 trap limpiar EXIT
@@ -86,5 +89,22 @@ compose up -d
 esperar_la_app
 node "$INFRA/pruebas/recorrido.mjs" comprobar "$TRABAJO/estado.json"
 paso 'Registros sin secretos'
+comprobar_registros
+
+paso 'Respaldar ahora'
+compose run --rm respaldo una-vez
+paquete=$(compose exec -T respaldo sh -c 'ls /respaldos/arrancar_*.tar | tail -n 1')
+paso 'Instalación vacía: sin base ni archivos'
+compose down --volumes
+compose up -d postgres
+paso 'Restaurar'
+compose run --rm restaurar "$paquete"
+compose run --rm restaurar "$paquete" >"$TRABAJO/segunda" 2>&1 && fallar 'restauró encima de datos'
+grep -q 'no está vacía' "$TRABAJO/segunda" || fallar 'no dijo por qué no restauró'
+paso 'Abrir la aplicación restaurada: entrar y abrir el PDF'
+compose up -d
+esperar_la_app
+node "$INFRA/pruebas/recorrido.mjs" comprobar "$TRABAJO/estado.json"
+comprobar_credenciales
 comprobar_registros
 printf '\nINSTALACIÓN COMPROBADA\n'

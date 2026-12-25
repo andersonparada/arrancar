@@ -110,20 +110,47 @@ services:
       - caddy-config:/config
 
   respaldo:
-    image: postgres:16-alpine
+    build: ./respaldo
+    image: arrancar-respaldo:${VERSION:-actual}
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
+    logging: *registros
+    healthcheck:
+      test: ['CMD', 'sh', '/respaldo.sh', 'salud']
+      interval: 10m
+      start_period: 5m
+      start_interval: 15s
     environment:
       PGPASSWORD: ${ARRANCAR_DUENO_PASSWORD}
       DIAS_RETENCION: ${DIAS_RETENCION:-14}
       MESES_RETENCION_MENSUAL: ${MESES_RETENCION_MENSUAL:-60}
     volumes:
-      - ./respaldos:/respaldos
+      - ${RESPALDO_CARPETA_LOCAL:-./respaldos}:/respaldos
       - archivos:/archivos:ro
-      - ./respaldo.sh:/respaldo.sh:ro
+      - ./config:/config:ro
+      - ./respaldo/respaldo.sh:/respaldo.sh:ro
+      - ./respaldo/conteos.sql:/conteos.sql:ro
     entrypoint: ['sh', '/respaldo.sh']
+
+  # A mano, sobre una instalación vacía: `docker compose run --rm restaurar <respaldo>`.
+  restaurar:
+    build: ./respaldo
+    image: arrancar-respaldo:${VERSION:-actual}
+    profiles: [herramientas]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${ARRANCAR_DUENO_PASSWORD}
+    volumes:
+      - ${RESPALDO_CARPETA_LOCAL:-./respaldos}:/respaldos:ro
+      - archivos:/archivos
+      - ./config:/config
+      - ./respaldo/restaurar.sh:/restaurar.sh:ro
+      - ./respaldo/conteos.sql:/conteos.sql:ro
+    entrypoint: ['sh', '/restaurar.sh']
 
 volumes:
   datos-postgres:
