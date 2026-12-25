@@ -3117,6 +3117,9 @@ Decisiones:
 - **La hora** es la mayor entre lo ganado ese día a precio ordinario por hora, la del jornal o sueldo y la mínima; se guarda
   como precio de la novedad y el motor le pone el recargo. A destajo sale lo producido más su mitad. Lo que se suma al día va
   encima de la hora.
+- **Cada hora una vez:** aquí se valoran y se pagan las de la jornada y las extra que no esperan en otra revisión; de una
+  labor por hora, solo esas. A destajo, lo producido ya trae las extra: en descanso o asueto no se piden aparte (salvo que el
+  día mezcle la tarea con labores por día o por hora).
 - **No cuenta como día ni da otra bonificación.** Entra en la base del séptimo de su semana (PE-4).
 - **Sin pagar dos veces:** una revisión ya atendida (también «Se pagó aparte») no se vuelve a atender; lo escrito a mano se
   rechaza si ya está en El día o ya está anotado; y «Pagar con recargo» se rechaza si ya está escrito a mano.

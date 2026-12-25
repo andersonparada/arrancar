@@ -25,7 +25,6 @@ const dia = (cambios: Partial<recargo.DiaConRecargo> = {}): recargo.DiaConRecarg
   jornada: 800,
   horas: 800,
   horasAnotadas: 800,
-  horasExtraAparte: 0,
   ...cambios,
 });
 
@@ -42,7 +41,7 @@ describe('pagar con recargo (PL-ASU §6.7)', () => {
   });
 
   it('las horas extra del día van con las de su jornada: 10 h son Q243.75', () => {
-    expect(pago(dia({ horas: 1000, horasAnotadas: 1000, horasExtraAparte: 200 })).centavos).toBe(24_375);
+    expect(pago(dia({ horas: 1000, horasAnotadas: 1000 })).centavos).toBe(24_375);
   });
 
   it('por hora: la labor de Q20 manda sobre la hora del jornal; 5 h son Q150.00', () => {
@@ -63,6 +62,24 @@ describe('pagar con recargo (PL-ASU §6.7)', () => {
 
   it('a destajo, escribir otras horas no cambia lo producido más su mitad', () => {
     expect(pago(dia({ labores: [cajas(180)], jornal: null, horas: 600 })).centavos).toBe(54_000);
+  });
+
+  // Lo que espera en otra revisión ya no llega en `horasAnotadas`: cada hora se valora y se paga una sola vez.
+  it('labor peligrosa con 2 h extra en otra revisión: aquí solo la jornada, Q195.00', () => {
+    expect(pago(dia())).toEqual({ precio: '16.2500', centavos: 19_500 });
+  });
+
+  it('13 h con una esperando: las 12 de aquí al jornal son Q292.50', () => {
+    expect(pago(dia({ horas: 1200, horasAnotadas: 1200 }))).toEqual({ precio: '16.2500', centavos: 29_250 });
+  });
+
+  it('por hora peligrosa, 10 h a Q20 con 2 en otra revisión: aquí 8 h, Q240.00', () => {
+    const porHora = labor({ forma: 'hora', horas: 1000, precio: '20.0000' });
+    expect(pago(dia({ labores: [porHora] }))).toEqual({ precio: '20.0000', centavos: 24_000 });
+  });
+
+  it('a destajo, las extra van en lo producido: 200 cajas a Q2 en 10 h son Q600.00', () => {
+    expect(pago(dia({ labores: [cajas(200)], jornal: null, horas: 1000, horasAnotadas: 1000 })).centavos).toBe(60_000);
   });
 
   it('lo que se suma al día va encima de la hora (Q130 más un bono de Q20 son Q225.00)', () => {

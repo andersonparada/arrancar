@@ -70,7 +70,6 @@ async function diaConRecargo(
     jornada,
     horas: await horasAPagar(dependencias, porPagar, anotadas),
     horasAnotadas: anotadas,
-    horasExtraAparte: asistencia.horasExtra ?? 0,
     ...(await delMinimo(dependencias, porPagar, jornada)),
   };
 }

@@ -175,6 +175,15 @@ describe('el plan del día de una persona', () => {
     expect(plan.revisiones).toEqual([{ causa: 'descanso_o_asueto', horas: null }]);
   });
 
+  it('en descanso o asueto a destajo no pide aparte las extra: van en lo producido', () => {
+    const conTarea = renglon(tarea, { cantidad: 100 });
+    const soloDescanso = [{ causa: 'descanso_o_asueto', horas: null }];
+
+    expect(planear({ descanso: 'si', horasExtra: 200, renglones: [conTarea] }).revisiones).toEqual(soloDescanso);
+    const mixto = planear({ descanso: 'si', horasExtra: 200, renglones: [renglon(forma()), conTarea] });
+    expect(mixto.revisiones).toHaveLength(2);
+  });
+
   it('en un medio asueto solo cuenta si trabajó más de medio día', () => {
     const medio = planear({ descanso: 'mas_de_medio_dia', medioDia: true, causa: 'acordado' });
 

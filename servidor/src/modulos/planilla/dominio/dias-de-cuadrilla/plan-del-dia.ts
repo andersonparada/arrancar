@@ -70,6 +70,12 @@ function repartirTotales(partidas: PersonaPartida[], tarjetas: TotalDeTarjeta[],
   });
 }
 
+/** A destajo, lo producido en todo el tiempo ya trae sus horas extra: en descanso o asueto no se piden aparte. */
+function loCubreLoProducido({ renglones }: PersonaDelDia): boolean {
+  const ocupan = renglones.filter((r) => !r.seSumaAlDia);
+  return ocupan.length > 0 && ocupan.every(({ forma }) => forma === 'destajo');
+}
+
 /** En un asueto o descanso trabajado no nace ninguna novedad: lo revisa la oficina (§6.7). */
 function planDelPresente(partida: PersonaPartida, reglas: ReglasDelPlan): PlanDeLaPersona {
   exigirBienEscrito(partida);
@@ -77,7 +83,10 @@ function planDelPresente(partida: PersonaPartida, reglas: ReglasDelPlan): PlanDe
   const { pagable, revision } = revisarHoras(partida, reglas.jornadaTotalMaxima);
   const deHoras = revision ? [revision] : [];
   if (seTrabajoEnDescanso(persona.descanso, partes.trabajada)) {
-    const revisiones = [{ causa: 'descanso_o_asueto' as const, horas: null }, ...deHoras];
+    const revisiones = [
+      { causa: 'descanso_o_asueto' as const, horas: null },
+      ...(loCubreLoProducido(persona) ? [] : deHoras),
+    ];
     return { persona, partes, novedades: [], pagaA: persona.renglones.map(() => null), revisiones };
   }
   return { persona, partes, ...novedadesDeLaPersona(pagable, reglas.conceptos), revisiones: deHoras };

@@ -5,7 +5,7 @@
  */
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { TarifaOrdinaria } from './pago-aparte.js';
-import { DIA_ENTERO } from './partes-del-dia.js';
+import { DIA_ENTERO, separarHoras } from './partes-del-dia.js';
 
 export interface LaborDelRecargo {
   forma: 'dia' | 'hora' | 'destajo';
@@ -33,10 +33,8 @@ export interface DiaConRecargo {
   jornada: number;
   /** Centésimas de las horas que se pagan. */
   horas: number;
-  /** Las que salen de lo anotado, con las extra; sin lo escrito por la oficina. */
+  /** Las que salen de lo anotado, con las extra que no esperan en otra revisión; sin lo escrito por la oficina. */
   horasAnotadas: number;
-  /** De las anotadas, las extra escritas aparte: las labores no las incluyen. */
-  horasExtraAparte: number;
 }
 
 const sumar = (lista: readonly number[]) => lista.reduce((a, b) => a + b, 0);
@@ -71,22 +69,41 @@ function valorDe(labor: LaborDelRecargo, dia: DiaConRecargo): number {
   return valorDelDia(labor, precio, dia);
 }
 
+/**
+ * Lo que de las labores se paga aquí: de cada labor por hora, sus ordinarias y las extra que no esperan en otra revisión,
+ * en su orden. `horas`: las que hacen la jornada en la parte que vino, más esas extra de las labores.
+ */
+function loQueSePagaAqui({ labores, jornada, parte, horasAnotadas }: DiaConRecargo) {
+  const ordinarias = Math.round((jornada * parte) / DIA_ENTERO);
+  const partidas = separarHoras(labores, jornada);
+  let libres = Math.max(0, horasAnotadas - ordinarias);
+  let horas = ordinarias;
+  const recortadas = labores.map((labor, i) => {
+    if (labor.forma !== 'hora') return labor;
+    const extra = Math.min(partidas.extras[i]!, libres);
+    libres -= extra;
+    horas += extra;
+    return { ...labor, horas: partidas.ordinarias[i]! + extra };
+  });
+  return { labores: recortadas, horas };
+}
+
 /** Lo ganado ese día a precio ordinario por cada hora, sin lo que se suma al día. */
 function horaDeLoGanado(dia: DiaConRecargo): number {
   if (dia.conSueldo) return 0;
-  const delDia = dia.labores.filter((labor) => !labor.seSumaAlDia);
+  const aqui = loQueSePagaAqui(dia);
+  const delDia = aqui.labores.filter((labor) => !labor.seSumaAlDia);
   const sinLabor = Math.max(0, dia.parte - sumar(delDia.map(({ parte }) => parte)));
   const jornalDelResto = (porHora(dia.jornal) * dia.jornada * sinLabor) / (100 * DIA_ENTERO);
   const valor = sumar(delDia.map((labor) => valorDe(labor, dia))) + jornalDelResto;
-  // Lo producido ya es de todo el tiempo trabajado; lo demás se reparte en las horas de las labores.
+  // Lo producido ya es de todo el tiempo trabajado; lo demás se reparte en las horas que de verdad se pagan aquí.
   const deDestajo = delDia.some(({ forma }) => forma === 'destajo');
-  const horas = deDestajo ? dia.horas : Math.max(1, dia.horasAnotadas - dia.horasExtraAparte);
-  return (valor * 100) / horas;
+  return (valor * 100) / (deDestajo ? dia.horas : Math.max(1, aqui.horas));
 }
 
 /** El precio de la hora sin recargo, en quetzales con cuatro decimales; nulo si no hay con qué saberlo. */
 export function horaParaElRecargo(dia: DiaConRecargo): string | null {
-  const sumadas = dia.labores.filter((labor) => labor.seSumaAlDia);
+  const sumadas = loQueSePagaAqui(dia).labores.filter((labor) => labor.seSumaAlDia);
   const encima = (sumar(sumadas.map((labor) => valorDe(labor, dia))) * 100) / dia.horas;
   const centavos = Math.max(horaDeLoGanado(dia), porHora(dia.jornal), porHora(dia.minimo)) + encima;
   return centavos > 0 ? (centavos / 100).toFixed(4) : null;
