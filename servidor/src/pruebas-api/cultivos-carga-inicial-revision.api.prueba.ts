@@ -96,7 +96,7 @@ describe('la revisión del cierre de la carga con saldos', () => {
     expect(codigos(revision)).not.toContain('compras_anteriores_en_ciclo_con_saldo');
   });
 
-  it('con solo avisos la carga cierra sin motivo, y cerrada la lectura sigue dando las compras sin proveedor', async () => {
+  it('con solo avisos la carga cierra sin motivo, y cerrada la lectura da solo cuántas compras y cuánto suman', async () => {
     const usuario = await crearUsuarioConPermisos(entorno, s.e.siembras.cuenta, {
       ...{ nombres: 'Saldos', apellidos: 'Costos' },
       permisos: ['cultivos.ciclos.cargar-saldo-inicial', 'cultivos.costos.ver'],
@@ -114,15 +114,18 @@ describe('la revisión del cierre de la carga con saldos', () => {
     expect(avisos!.hallazgos.map(({ nivel }) => nivel)).toEqual(['aviso', 'aviso', 'aviso']);
     expect(cerrada.estado, JSON.stringify(cerrada.cuerpo)).toBe(200);
     expect(reabierta.estado, JSON.stringify(reabierta.cuerpo)).toBe(200);
+    const resumenDeCompras = { ciclo: { cantidad: 2, total: '950.00' }, bolsa: { cantidad: 1, total: '300.00' } };
     for (const lectura of [lecturaAbierta, lecturaCerrada]) {
       expect(lectura.estado, JSON.stringify(lectura.cuerpo)).toBe(200);
-      expect(lectura.cuerpo.comprasAnteriores.map((c: { destino: string }) => c.destino)).toEqual([
-        'ciclo',
-        'ciclo',
-        'bolsa',
-      ]);
-      expect(Object.keys(lectura.cuerpo.comprasAnteriores[0]).sort()).toEqual(CAMPOS_DE_COMPRA_ANTERIOR);
+      expect(lectura.cuerpo.resumenDeCompras).toEqual(resumenDeCompras);
     }
+    expect(lecturaAbierta.cuerpo.comprasAnteriores.map((c: { destino: string }) => c.destino)).toEqual([
+      'ciclo',
+      'ciclo',
+      'bolsa',
+    ]);
+    expect(Object.keys(lecturaAbierta.cuerpo.comprasAnteriores[0]).sort()).toEqual(CAMPOS_DE_COMPRA_ANTERIOR);
+    expect(lecturaCerrada.cuerpo.comprasAnteriores).toEqual([]);
     expect(lecturaCerrada.cuerpo.impedimento).not.toBeNull();
   });
 

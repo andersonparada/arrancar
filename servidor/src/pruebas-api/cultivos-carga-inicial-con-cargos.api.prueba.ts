@@ -5,7 +5,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { RUTA_DE_CICLOS } from './soporte/escenario-de-ciclos.js';
-import { propietarioDe } from './soporte/escenario-de-asignaciones.js';
+import { propietarioDe, RUTA_DE_ASIGNACIONES } from './soporte/escenario-de-asignaciones.js';
 import { crearRubro, rutaDeSaldo } from './soporte/escenario-de-carga-inicial-de-cultivos.js';
 import {
   aplicarInsumos,
@@ -141,6 +141,47 @@ describe('el saldo inicial de un ciclo con cargos', () => {
 });
 
 describe('quién puede leerlo', () => {
+  it('con solo los dos permisos ve la bolsa de su localidad y nada más (P-7)', async () => {
+    const cicloId = await cicloNuevo(s);
+    const otra = await crearLocalidadDePrueba(propietario(), 'SALDO-P7');
+    await asignarCompraAnterior(s, null, '410');
+    await asignarCompraAnterior(s, { localidadId: otra }, '420');
+    const { cuenta, localidadId } = s.e.siembras;
+    const usuario = await crearUsuarioConPermisos(entorno, cuenta, {
+      ...{ nombres: 'Solodos', apellidos: 'Saldo' },
+      permisos: ['cultivos.costos.ver', 'cultivos.ciclos.cargar-saldo-inicial'],
+    });
+    const usuarioId = (await usuario.get('/api/sesion')).cuerpo.usuario.id as string;
+    await propietario().put(`/api/empresas/localidades/accesos/${usuarioId}`, { localidadIds: [localidadId] });
+
+    const lectura = await usuario.get(rutaDeSaldo(cicloId));
+    const cargado = await usuario.post(rutaDeSaldo(cicloId), {
+      ...{ fechaDeCorte: CORTE },
+      renglones: [renglon('100.00')],
+    });
+
+    expect([lectura.estado, cargado.estado], JSON.stringify(cargado.cuerpo)).toEqual([200, 200]);
+    for (const { cuerpo } of [lectura, cargado]) {
+      const bolsa = cuerpo.comprasAnteriores.filter((c: { destino: string }) => c.destino === 'bolsa');
+      expect(bolsa.map((c: { monto: string }) => c.monto)).toContain('410.00');
+      expect(bolsa.map((c: { monto: string }) => c.monto)).not.toContain('420.00');
+      expect(Object.keys(bolsa[0]).sort()).toEqual([
+        'anio',
+        'asignacionId',
+        'destino',
+        'fecha',
+        'fechaDelOrigen',
+        'monto',
+        'numero',
+        'rubroId',
+        'rubroNombre',
+      ]);
+    }
+    const asignacion = lectura.cuerpo.comprasAnteriores[0].asignacionId as string;
+    expect((await usuario.get(RUTA_DE_ASIGNACIONES)).estado).toBe(403);
+    expect((await usuario.get(`${RUTA_DE_ASIGNACIONES}/${asignacion}`)).estado).toBe(403);
+  });
+
   it('sin uno de los permisos responde 403 y un ciclo de otra localidad, 404', async () => {
     const cicloId = await cicloNuevo(s);
     const { cuenta } = s.e.siembras;

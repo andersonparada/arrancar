@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import {
@@ -7,7 +8,7 @@ import {
   SaldoInicialSinFechaDeInicio,
 } from '../../../dominio/errores-de-saldo-inicial.js';
 import { diaAnterior } from '../../../dominio/saldo-inicial-del-ciclo.js';
-import type { SaldoInicialDelCicloDto } from '../../dto/saldo-inicial.dto.js';
+import type { CompraAnteriorDto, SaldoInicialDelCicloDto } from '../../dto/saldo-inicial.dto.js';
 import { cicloParaLeer } from '../ciclos/dependencias-de-ciclos.js';
 import type { DependenciasDeSaldoInicial } from './cargar-saldo-inicial-del-ciclo.js';
 import {
@@ -20,9 +21,17 @@ import { impedimentoDelCiclo } from './impedimento-del-saldo-inicial.js';
 
 type Carga = { fechaDeInicio: string | null; cerrada: boolean };
 
+/** La cantidad y el total de las compras anteriores de un destino. */
+function resumenDe(compras: readonly CompraAnteriorDto[], destino: CompraAnteriorDto['destino']) {
+  const delDestino = compras.filter((compra) => compra.destino === destino);
+  const total = delDestino.reduce((suma, compra) => suma + aCentavos(compra.monto), 0);
+  return { cantidad: delDestino.length, total: deCentavos(total) };
+}
+
 /**
  * El saldo inicial de un ciclo antes de escribirlo: el saldo vigente, las compras anteriores ya cargadas y, si no se puede
- * cambiar, por qué. Pide los mismos permisos que cargarlo y no escribe nada.
+ * cambiar, por qué. Pide los mismos permisos que cargarlo y no escribe nada. Con la carga cerrada no da el detalle de las
+ * compras, solo cuántas son y cuánto suman (P-7: el saldo ya no se puede cambiar y el detalle no evita ningún error).
  */
 export class ObtenerSaldoInicialDelCiclo {
   private readonly filas: FilasDelSaldoInicial;
@@ -45,13 +54,15 @@ export class ObtenerSaldoInicialDelCiclo {
     const ciclo = await cicloParaLeer(this.dependencias.ciclos, cicloId);
     const delCiclo = await this.filas.delCiclo(cicloId);
     const impedimento = await this.impedimento(carga, { ciclo, delCiclo });
-    const { fechaDeInicio } = carga;
+    const { fechaDeInicio, cerrada } = carga;
+    const compras = await this.compras(ciclo, fechaDeInicio);
     return {
       cicloId,
       fechaDeInicio,
       corteEsperado: fechaDeInicio === null ? null : diaAnterior(fechaDeInicio),
       saldo: await this.saldo(cicloId, delCiclo),
-      comprasAnteriores: await this.compras(ciclo, fechaDeInicio),
+      comprasAnteriores: cerrada ? [] : compras,
+      resumenDeCompras: { ciclo: resumenDe(compras, 'ciclo'), bolsa: resumenDe(compras, 'bolsa') },
       impedimento: impedimento && { codigo: impedimento.codigo, mensaje: impedimento.message },
     };
   }

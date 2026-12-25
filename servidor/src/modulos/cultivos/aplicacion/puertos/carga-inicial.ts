@@ -44,6 +44,18 @@ export interface ActivosExistentes {
   plantacionDelActivo(activoId: string): Promise<string | null>;
 }
 
+/** Un activo que una plantación que ya producía al empezar puede tomar como suyo. */
+export interface ActivoLigable {
+  id: string;
+  codigo: string;
+  descripcion: string;
+}
+
+/** Los activos del balance, sin dar de baja, que no creó otro módulo y que ninguna plantación tiene (por descripción). */
+export interface ActivosLigables {
+  ligables(): Promise<ActivoLigable[]>;
+}
+
 /** El saldo de un rol de balance de Cultivos a una fecha, por cultivo o por localidad (positivo = deudor). */
 export interface SaldoDeCultivos {
   rol: 'cultivos_en_proceso' | 'plantaciones_en_formacion' | 'costos_agricolas_por_distribuir';
