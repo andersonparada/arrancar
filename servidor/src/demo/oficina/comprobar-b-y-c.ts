@@ -1,5 +1,6 @@
 /** B, con contabilidad y sin retenciones; C, solo libros y Bancos. */
 import { BANCO_FINAL_DE_C, bancoDeBAlCierre, SALDOS_DE_B } from './cifras.js';
+import { comprobarClientes } from './comprobar-clientes.js';
 import { comprobarBanco } from './comprobar-comunes.js';
 import {
   comprobarFinDeMes,
@@ -43,6 +44,7 @@ export async function comprobarB(control: Control, plan: PlanDeLaOficina): Promi
     const retenido = await retencionesDe(control, mes.mes);
     control.diferencias.monto(`retenciones de ${mes.mes}`, retenido, 0);
   }
+  await comprobarClientes(control, plan, SALDOS_DE_B.clientes);
   await comprobarResultadoDeB(control, plan);
   await comprobarSinNoCorriente(control, ultimo.hasta);
   await comprobarHechos(control);

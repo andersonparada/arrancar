@@ -1,10 +1,9 @@
 /** La empresa A: mes por mes contra la tabla del punto 8, y lo que queda para el guion. */
 import { aCentavos } from '../../modulos/core/compartido/dominio/centavos.js';
-import { sumar } from '../comparar.js';
-import { codigoDe } from './nomenclatura.js';
 import { bancoDeAAlCierre, bancoDeAHoy, gastoDeAguinaldo, GASTOS_DE_A, SALDOS_DE_A } from './cifras.js';
 import { aguinaldoDe } from './aguinaldo.js';
 import { comprobarCierres, comprobarNomina } from './comprobar-cierres.js';
+import { comprobarClientes } from './comprobar-clientes.js';
 import { comprobarBanco } from './comprobar-comunes.js';
 import {
   comprobarFinDeMes,
@@ -43,42 +42,16 @@ function saldosDelMes(plan: PlanDeLaOficina, mes: MesDeLaOficina): SaldosEsperad
   ];
 }
 
-interface Auxiliar {
-  terceros: { nombre: string; debe: string; saldoFinal: string }[];
-  sinTercero: { saldoFinal: string } | null;
-  saldoDelMayor: string;
-}
-
-/** Lo que no trae cliente es lo cobrado: con lo de cada cliente da el saldo del mayor. */
-function comprobarSinTercero({ diferencias }: Control, auxiliar: Auxiliar, facturado: number): void {
-  const sinTercero = aCentavos(auxiliar.sinTercero?.saldoFinal ?? '0');
-  const porCliente = sumar(auxiliar.terceros.map(({ saldoFinal }) => saldoFinal));
-  const mayor = aCentavos(auxiliar.saldoDelMayor);
-  diferencias.monto('Clientes en el mayor según el auxiliar', mayor, SALDOS_DE_A.clientes);
-  diferencias.monto('lo de Clientes sin tercero', sinTercero, SALDOS_DE_A.clientes - facturado);
-  diferencias.monto('clientes más lo sin tercero contra el mayor', porCliente + sinTercero, mayor);
-}
-
-/**
- * Lo cargado a cada cliente es lo que se le facturó. Lo cobrado no se puede ver por cliente: la nota de Bancos no dice
- * de quién es, así que el abono llega al mayor sin tercero.
- */
-async function comprobarClientes(control: Control, plan: PlanDeLaOficina): Promise<void> {
-  const { cliente, diferencias } = control;
-  const cuentas = await cliente.get<{ id: string; codigo: string }[]>('/api/contabilidad/cuentas');
-  const cuentaId = cuentas.find(({ codigo }) => codigo === codigoDe('Clientes'))!.id;
-  const { desde } = plan.meses[0]!;
-  const { hasta } = plan.meses[plan.meses.length - 1]!;
-  const auxiliar = await cliente.get<Auxiliar>(
-    `/api/contabilidad/reportes/auxiliar-por-tercero?desde=${desde}&hasta=${hasta}&cuentaId=${cuentaId}`,
-  );
-  const facturado = auxiliar.terceros.map(({ debe }) => aCentavos(debe)).sort((a, b) => b - a);
-  const esperado = [2_800_000, 1_680_000].map((porMes) => porMes * plan.meses.length);
-  for (const [i, monto] of esperado.entries()) {
-    diferencias.monto(`lo facturado al cliente ${i + 1} en el mayor`, facturado[i] ?? 0, monto);
+/** A cada cliente se le facturó lo de sus meses y debe solo el último. */
+async function comprobarCadaCliente(control: Control, plan: PlanDeLaOficina): Promise<void> {
+  const { terceros } = await comprobarClientes(control, plan, SALDOS_DE_A.clientes);
+  const porDeber = [...terceros].sort((a, b) => aCentavos(b.debe) - aCentavos(a.debe));
+  for (const [i, porMes] of [2_800_000, 1_680_000].entries()) {
+    const cliente = porDeber[i];
+    const que = `al cliente ${i + 1}`;
+    control.diferencias.monto(`lo facturado ${que}`, aCentavos(cliente?.debe ?? '0'), porMes * plan.meses.length);
+    control.diferencias.monto(`lo que debe ${que}`, aCentavos(cliente?.saldoFinal ?? '0'), porMes);
   }
-  const total = esperado.reduce((suma, monto) => suma + monto, 0);
-  comprobarSinTercero(control, auxiliar, total);
 }
 
 async function comprobarPatrimonio(control: Control, plan: PlanDeLaOficina): Promise<void> {
@@ -107,7 +80,7 @@ export async function comprobarA(control: Control, plan: PlanDeLaOficina): Promi
     await comprobarFinDeMes(control, mes.hasta, saldosDelMes(plan, mes));
     await comprobarLibrosDeA(control, mes);
   }
-  await comprobarClientes(control, plan);
+  await comprobarCadaCliente(control, plan);
   await comprobarPatrimonio(control, plan);
   await comprobarGastos(control, plan);
   await comprobarNomina(control, plan);

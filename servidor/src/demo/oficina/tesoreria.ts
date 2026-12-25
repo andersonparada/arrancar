@@ -9,20 +9,24 @@ export interface Nota {
   monto: number;
   referencia: string;
   tipo?: 'credito' | 'debito';
+  /** De quién es el dinero. */
+  terceroId?: string;
 }
 
-export async function nota(libros: Libros, { concepto, fecha, monto, referencia, tipo = 'debito' }: Nota) {
+export async function nota(libros: Libros, { concepto, fecha, monto, referencia, ...resto }: Nota) {
+  const { tipo = 'debito', terceroId } = resto;
   await libros.registra.post('/api/bancos/notas', {
     ...{ cuentaBancariaId: libros.cuentaBancariaId, tipo, fecha, monto: q(monto), referencia },
     ...{ beneficiario: null, observaciones: null, conceptoId: libros.bancos.get(concepto) },
+    ...(terceroId ? { terceroId } : {}),
   });
 }
 
-/** Un cobro por cliente: el concepto lo lleva a Clientes, pero la nota de Bancos no dice de quién es. */
+/** Un cobro por cliente, diciendo de quién es: así Clientes queda por persona en el auxiliar. */
 export async function cobrar(libros: Libros, concepto: string, fecha: string): Promise<void> {
   for (const [i, monto] of libros.empresa.ventas.entries()) {
-    const referencia = `Cobro a ${libros.clientes[i]!.nombre}`;
-    await nota(libros, { concepto, fecha, monto, referencia, tipo: 'credito' });
+    const { nombre, terceroId } = libros.clientes[i]!;
+    await nota(libros, { concepto, fecha, monto, referencia: `Cobro a ${nombre}`, tipo: 'credito', terceroId });
   }
 }
 
