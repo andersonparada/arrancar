@@ -84,7 +84,9 @@ export function detallesDeAnulacionDePago(ficha: FichaDePago): DetalleDeRegistro
 
 /** A dónde vuelve el efectivo al anular: al dinero guardado (hoy) o al retiro. */
 function vueltaDelEfectivo({ delDineroGuardado, retiro }: FichaDePago): string {
-  if (delDineroGuardado) return 'El efectivo vuelve hoy a estar guardado; no se mueve dinero del banco.';
+  if (delDineroGuardado) {
+    return 'Anule solo si el dinero no salió o si ya se lo devolvieron. El efectivo vuelve hoy a estar guardado; no se mueve dinero del banco.';
+  }
   return `El efectivo vuelve al retiro${retiro ? ` ${retiro.numero}` : ''} para usarlo en otro pago; no se mueve dinero en Bancos.`;
 }
 

@@ -9,6 +9,11 @@ import type {
 export interface DineroGuardadoDeVentas {
   /** @throws DineroGuardadoNoDisponible si la cuenta no lo tiene. */
   exigirDisponible(operador: Operador): Promise<void>;
+  /**
+   * El turno de quien mueve ese dinero: se pide con las filas de Planilla ya bloqueadas y antes de publicar nada. Sin
+   * quien lo guarde, no hace nada.
+   */
+  tomarTurno(operador: Operador): Promise<void>;
   /** Va de último en el pago: si no se puede sacar, no queda nada. */
   sacar(operador: Operador, salida: SalidaParaPlanilla): Promise<void>;
   /** Si ese pago o anticipo sigue saliendo de ahí. Con quien lo guarda apagado, no. */

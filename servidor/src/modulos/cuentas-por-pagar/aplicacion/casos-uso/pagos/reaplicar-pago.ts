@@ -12,7 +12,6 @@ import { PagoReaplicado } from '../../../dominio/eventos-de-pagos.js';
 import type { NotaParaLigar } from '../../../dominio/nota-para-ligar.js';
 import type { PagoConLineas } from '../../../dominio/pago-con-lineas.js';
 import { repartirAlReaplicar } from '../../../dominio/moneda-del-pago.js';
-import { retencionDelPago } from '../../../dominio/pago-con-tarjeta.js';
 import { exigirMonedaDeLaReaplicacion } from '../../../dominio/reglas-de-moneda-del-pago.js';
 import { exigirLineasValidas, type LineaPedida } from '../../../dominio/registro-de-pago.js';
 import type { PagoDto } from '../../dto/registro-de-pago.dto.js';
@@ -28,6 +27,7 @@ import { DesgloseDelPago } from './desglose-del-pago.js';
 import { lineaNueva } from './lineas-del-pago.js';
 import { DesgloseDelPagoEnEfectivo } from './desglose-del-pago-en-efectivo.js';
 import { LectorDelPago, type PagoLeido } from './lector-del-pago.js';
+import { retencionesAlReaplicar } from './retenciones-al-reaplicar.js';
 import { RevisorDelPago } from './revisor-del-pago.js';
 
 export interface PeticionParaReaplicar {
@@ -113,7 +113,7 @@ export class ReaplicarPago {
     const antes = await this.lector.leer(operador, pago);
     const previas = await this.revisor.revisar(pago.proveedorId, pedido.lineas, await this.devueltos(pago));
     exigirCargosNuevos(pago, previas, fechaDeInicio);
-    await this.bancarizacion.exigir(operador, { pago, lineas: previas, fechaDeInicio });
+    const avisos = await this.bancarizacion.exigir(operador, { pago, lineas: previas, fechaDeInicio });
     const hoy = await reloj.hoy(operador);
     const ajustes = await this.anulador.anularDiferencias(operador, pago, { motivo: pedido.motivo, fecha: hoy });
     const despues = await this.guardarLineas(pago, previas);
@@ -121,7 +121,7 @@ export class ReaplicarPago {
     await this.desgloseEnEfectivo.fijar(operador, pago);
     const evento = await this.dejarRastro(operador, pago, { antes, despues, hoy, motivo: pedido.motivo });
     const dto = (await this.lector.leer(operador, (await pagos.buscar(pago.id))!)).dto;
-    return { dto, eventos: [evento, ...ajustes] as EventoDominio[] };
+    return { dto: { ...dto, avisos }, eventos: [evento, ...ajustes] as EventoDominio[] };
   }
 
   /** Audita `corregir` con el pago como estaba y arma el evento con las líneas de antes y de después. */
@@ -174,10 +174,7 @@ export class ReaplicarPago {
   /** Cambia las líneas del pago; la retención se recalcula sin contar la que este mismo pago descontaba. */
   private async guardarLineas(pago: PagoConLineas, lineas: readonly LineaRevisada[]): Promise<LineaConRetencion[]> {
     const { pagos } = this.dependencias;
-    const ya = await pagos.conRetencionYaDescontada(lineas.map(({ fila }) => fila.documento.id));
-    for (const { cargoId, retencionDescontadaCentavos } of pago.lineas) {
-      if (retencionDescontadaCentavos > 0) ya.delete(cargoId);
-    }
+    const retenciones = await retencionesAlReaplicar(pagos, pago, lineas);
     const convertidas = repartirAlReaplicar(
       lineas.map(({ montoCentavos }) => montoCentavos),
       totalesDelPago(pago),
@@ -185,7 +182,7 @@ export class ReaplicarPago {
     const nuevas = lineas.map((linea, i) => ({
       ...linea,
       ...convertidas[i]!,
-      retencionDescontadaCentavos: retencionDelPago(pago.forma, linea.fila.documento, ya.has(linea.fila.documento.id)),
+      retencionDescontadaCentavos: retenciones[i]!,
     }));
     await pagos.reemplazarLineas(pago, nuevas.map(lineaNueva));
     return nuevas;

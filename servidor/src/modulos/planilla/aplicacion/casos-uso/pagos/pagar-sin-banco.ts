@@ -84,6 +84,7 @@ export class PagarSinBanco {
     await this.exigirDeDondeSale(operador, solicitud);
     const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
     const recibos = await this.registrador.recibosPagables(solicitud.recibos.map(({ reciboId }) => reciboId));
+    if (solicitud.delDineroGuardado) await this.dependencias.dineroGuardado.tomarTurno(operador);
     const pago = await this.pagar(operador, { pagador, recibos, fecha, constancias });
     const avisos = await this.avisos(recibos, fecha);
     const ficha = await fichaDelPagoPorId(this.dependencias, pago.id, { vista, avisos });

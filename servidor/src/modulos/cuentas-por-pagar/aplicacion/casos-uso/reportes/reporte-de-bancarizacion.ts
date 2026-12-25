@@ -47,6 +47,7 @@ export interface SolicitudDeBancarizacion {
 
 const leyendasDe = (umbralCentavos: number): string[] => [
   'Arrancar solo suma los pagos registrados en Cuentas por pagar.',
+  'La suma del mes se mide antes de retenciones: lo pagado más lo retenido.',
   'Arrancar no rectifica el Libro de compras: si ya tomó el crédito fiscal, consulte a su contador (Código Tributario art. 106).',
   `Umbral usado: ${quetzales(umbralCentavos)} (el configurado hoy); verifique el vigente para cada mes.`,
 ];

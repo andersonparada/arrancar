@@ -1,12 +1,13 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../../core/compartido/dominio/errores.js';
 
-/** Qué se estaba pagando en Planilla, para que el rechazo hable de eso y no de la salida. */
-export type PagoDePlanilla = 'anticipo' | 'pago';
+/** Qué se estaba pagando en otro módulo, para que el rechazo hable de eso y no de la salida. */
+export type PagoEnOtroModulo = 'anticipo' | 'pago' | 'proveedor';
 
-const REMEDIO_DEL_PAGO: Record<PagoDePlanilla, string> = {
+const REMEDIO_DEL_PAGO: Record<PagoEnOtroModulo, string> = {
   anticipo:
     'Pague el anticipo con fecha de hoy y revise en qué planilla se le descuenta: puede no entrar en la que ya está abierta.',
   pago: 'Registre el pago de la planilla con fecha de hoy.',
+  proveedor: 'Registre el pago con fecha de hoy y escriba en el motivo qué día salió el dinero.',
 };
 
 /** A la salida le falta un dato o le sobra uno que su destino no lleva. */
@@ -30,10 +31,10 @@ export class EfectivoGuardadoInsuficiente extends ReglaDeNegocioInfringida {
 export class DineroYaContado extends ReglaDeNegocioInfringida {
   readonly codigo = 'dinero_ya_contado';
 
-  constructor(fechaDelConteo: string, pagoDePlanilla?: PagoDePlanilla) {
+  constructor(fechaDelConteo: string, pagoQueSeHace?: PagoEnOtroModulo) {
     const [anio, mes, dia] = fechaDelConteo.split('-');
-    const remedio = pagoDePlanilla
-      ? REMEDIO_DEL_PAGO[pagoDePlanilla]
+    const remedio = pagoQueSeHace
+      ? REMEDIO_DEL_PAGO[pagoQueSeHace]
       : 'Anótela con fecha de hoy y escriba en el motivo qué día salió el dinero.';
     super(`Ese dinero ya se contó el ${dia}/${mes}/${anio}. ${remedio}`);
   }
@@ -42,9 +43,9 @@ export class DineroYaContado extends ReglaDeNegocioInfringida {
 export class MesDeSalidaCerrado extends ReglaDeNegocioInfringida {
   readonly codigo = 'mes_de_salida_cerrado';
 
-  constructor(pagoDePlanilla?: PagoDePlanilla) {
-    const remedio = pagoDePlanilla
-      ? REMEDIO_DEL_PAGO[pagoDePlanilla]
+  constructor(pagoQueSeHace?: PagoEnOtroModulo) {
+    const remedio = pagoQueSeHace
+      ? REMEDIO_DEL_PAGO[pagoQueSeHace]
       : 'Regístrela con fecha de hoy y escriba en el motivo qué día salió el dinero.';
     super(`Ese mes ya se cerró. ${remedio}`);
   }

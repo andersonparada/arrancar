@@ -55,6 +55,11 @@ describe('bancarización anticipada', () => {
     expect(explicacionDeBancarizacion(proveedor('p2', 'Sin datos'))).toContain('Código Tributario');
   });
 
+  it('mide el umbral antes de retenciones', () => {
+    const cargo = cargoDeEjemplo('g', { saldo: '29425.00', propuesto: '29425.00', retencionPorDescontar: '1375.00' });
+    expect(avisoDeUmbral(proveedor('p1', 'Agro', [cargo]))).toMatch(/30,800\.00/);
+  });
+
   it('un proveedor cuya fecha pasó a otro mes tiene la suma vieja', () => {
     const p = proveedor('p1', 'Agro');
     expect(conSumaDeOtroMes([p])).toEqual([]);

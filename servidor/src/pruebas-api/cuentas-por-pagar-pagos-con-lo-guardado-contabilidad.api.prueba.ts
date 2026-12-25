@@ -70,4 +70,19 @@ describe('pagar con el dinero guardado en la contabilidad', () => {
     expect(salida.estado, JSON.stringify(salida.cuerpo)).toBe(201);
     expect(await saldo('efectivo_para_pagos')).toBe(0);
   });
+
+  it('anular deja la puente en 0.00 y devuelve el dinero guardado y la deuda', async () => {
+    const factura = await e.factura('800.00', { emitida: '2026-12-02' });
+    const antes = { guardado: await saldo('valores_por_depositar'), deuda: await saldo('proveedores') };
+    const pago = await e.dueno.post(PAGAR_CON_LO_GUARDADO, pedidoDePago(factura, '800.00'));
+    expect(pago.estado, JSON.stringify(pago.cuerpo)).toBe(201);
+
+    const anulado = await e.dueno.post(`/api/cuentas-por-pagar/pagos/${pago.cuerpo.id}/anular`, {
+      motivo: 'El dinero no salió',
+    });
+
+    expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
+    expect(await saldo('efectivo_para_pagos')).toBe(0);
+    expect({ guardado: await saldo('valores_por_depositar'), deuda: await saldo('proveedores') }).toEqual(antes);
+  });
 });

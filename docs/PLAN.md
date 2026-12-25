@@ -8600,3 +8600,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-25 — QA del recorrido de la finca, decisiones.** Rol Oficina con 91 permisos (suma chequeras, reportes de planilla, retenciones, descuentos y anticipos). Quien guarda el efectivo no lo cuenta, y los ajustes son solo del dueño. El precio lo pone el dueño. «Marcar ver y exportar» ya no marca los sueldos. Paso FINCA-QA-MENSAJES hecho, sin migraciones. Detalle: `docs/modulos/lista-primer-cliente-finca.md`.
 - **2026-12-25 — FINCA-QA-1.** El tipo de factura sale del régimen de la fecha de emisión, con validación en el servidor y confirmación auditada cuando la factura dice otro. Sin migraciones.
 - **2026-12-25 — FINCA-QA-RESTOS.** Avisos de recargo (días a mano en descanso, horas en labor peligrosa, día mixto), copiar un rol avisa lo que no copió y arreglos menores de cuadrillas. Sin migraciones; lo demás de las notas queda anotado en la lista de la finca.
+- **2026-12-25 — CXC-DG-G-RESTOS.** El umbral de bancarización se mide antes de retenciones (lo entregado más lo retenido)
+  en todos los lugares que lo suman; Planilla toma el candado del dinero guardado antes de publicar a Contabilidad (podía
+  trabarse con otra salida); reaplicar ya no se bloquea por lo pagado después si no sube lo pagado sobre el umbral; y se
+  corrigieron textos al pagar con el dinero guardado. Sin migraciones ni permisos nuevos:
+  `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §33.

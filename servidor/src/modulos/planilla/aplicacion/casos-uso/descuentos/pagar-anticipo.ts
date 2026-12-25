@@ -10,7 +10,7 @@ import {
 import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
 import { registrarEntregaEnElActo } from './entrega-en-el-acto.js';
 import { publicarAnticipoPagado } from './eventos-de-anticipos.js';
-import { sacarElAnticipo } from './sacar-el-anticipo.js';
+import { sacarElAnticipo, tomarLoGuardado } from './sacar-el-anticipo.js';
 import { PagadorDeAnticipos } from './pagador-de-anticipos.js';
 import type { DependenciasDeAnticipos } from './registrar-anticipo.js';
 import { ejecutarUnaVez } from '../../operacion-idempotente.js';
@@ -58,7 +58,7 @@ export class PagarAnticipo {
     await exigirSinAsignar(this.dependencias.entregas, antes.id);
     if (antes.registradoPor === operador.usuarioId) throw new QuienRegistroNoPagaElAnticipo();
     const montoCentavos = aCentavos(antes.montoTotal ?? '0');
-    if (datos.pago.delDineroGuardado) await this.dependencias.dineroGuardado.exigirDisponible(operador);
+    if (datos.pago.delDineroGuardado) await tomarLoGuardado(this.dependencias.dineroGuardado, operador);
     const pagado = await this.sacarElDinero(operador, { datos, antes, montoCentavos });
     descuento.pagar(pagado.pago);
     await descuentos.guardar(descuento);

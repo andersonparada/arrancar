@@ -1,5 +1,6 @@
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { centavosDe, textoDeCentavos } from '../dinero';
+import { antesDeRetenciones, totalDelPago } from './edicion-de-pago';
 import {
   lineasDelProveedor,
   proveedoresConPago,
@@ -29,7 +30,8 @@ export function avisoDeUmbral(proveedor: ProveedorDelReparto): string | null {
   const { datos } = proveedor;
   if (!datos) return null;
   const umbral = centavosDe(datos.umbralDeBancarizacion) ?? 0;
-  const suma = (centavosDe(datos.sumaDelMesAlProveedor) ?? 0) + totalDelProveedor(proveedor);
+  const suma =
+    (centavosDe(datos.sumaDelMesAlProveedor) ?? 0) + totalDelPago(antesDeRetenciones(lineasDelProveedor(proveedor)));
   const unaFactura = lineasDelProveedor(proveedor).some(({ cargo }) => cargo.sobreUmbralDeBancarizacion);
   if (umbral === 0 || (suma < umbral && !unaFactura)) return null;
   const motivo = unaFactura

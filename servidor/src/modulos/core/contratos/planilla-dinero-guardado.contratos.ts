@@ -27,6 +27,11 @@ export interface PagoEnEfectivoAnulado extends DocumentoPagadoConLoGuardado {
 
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
+    /**
+     * El turno del dinero guardado, hasta el fin de la transacción. Planilla lo pide antes de publicar a Contabilidad:
+     * quien saca el dinero toma primero este turno y después el de contabilizar, y en el orden contrario se traban.
+     */
+    'cuentas-por-cobrar.tomar_dinero_guardado': { datos: Record<string, never>; respuesta: void };
     'cuentas-por-cobrar.sacar_para_planilla': { datos: SalidaParaPlanilla; respuesta: { salidaId: string } };
   }
   interface PreguntasEntreModulos {

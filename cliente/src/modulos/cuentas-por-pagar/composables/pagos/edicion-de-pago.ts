@@ -98,6 +98,13 @@ export const totalDelPago = (lineas: readonly LineaDelPago[]): number =>
 export const retencionDelPago = (lineas: readonly LineaDelPago[]): number =>
   lineas.reduce((suma, { cargo }) => suma + (centavosDe(cargo.retencionPorDescontar) ?? 0), 0);
 
+/** El umbral de bancarización se mide antes de retenciones: a lo que sale se le suma lo retenido. */
+export const antesDeRetenciones = (lineas: readonly LineaDelPago[]): LineaDelPago[] =>
+  lineas.map(({ cargo, centavos }) => ({
+    cargo,
+    centavos: centavos + (centavosDe(cargo.retencionPorDescontar) ?? 0),
+  }));
+
 /** Los montos propuestos (todo el saldo) de los cargos de las contraseñas dadas; no pisa lo ya escrito. */
 export function proponerMontos(
   cargos: readonly CargoParaPagar[],

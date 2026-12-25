@@ -19,6 +19,13 @@ export class DineroGuardadoEnMediador implements DineroGuardadoDeVentas {
     if (!activos.has('cuentas-por-cobrar')) throw new DineroGuardadoNoDisponible();
   }
 
+  async tomarTurno(operador: Operador): Promise<void> {
+    const activos = await this.modulosActivos.activosPara(operador.cuentaId);
+    if (activos.has('cuentas-por-cobrar')) {
+      await mediador.enviar(operador, 'cuentas-por-cobrar.tomar_dinero_guardado', {});
+    }
+  }
+
   async sacar(operador: Operador, salida: SalidaParaPlanilla): Promise<void> {
     await mediador.enviar(operador, 'cuentas-por-cobrar.sacar_para_planilla', salida);
   }

@@ -23,7 +23,7 @@ import CargosDelPago from './CargosDelPago.vue';
  * Lo que se le entrega a un proveedor del reparto: sus cargos autorizados agrupados por contraseña, con el monto propuesto
  * editable, quién recibe, su recibo, la fecha y, si el servidor bloqueó el pago por bancarización, el motivo de la excepción.
  */
-defineProps<{
+const props = defineProps<{
   errores: Record<string, string>;
   puedeSaldar: boolean;
   puedeSinBancarizar: boolean;
@@ -38,7 +38,7 @@ const idDelCuerpo = useId();
 const total = computed(() => formatearMonto(textoDeCentavos(totalDelProveedor(proveedor.value))));
 const cuantos = computed(() => lineasDelProveedor(proveedor.value).length);
 const soloQuetzales = computed(() => (proveedor.value.datos ? datosPagablesEnEfectivo(proveedor.value.datos) : null));
-const avisoDeMoneda = computed(() => avisoDeMonedaExtranjera(proveedor.value));
+const avisoDeMoneda = computed(() => avisoDeMonedaExtranjera(proveedor.value, props.unico));
 const aviso = computed(() => avisoDeUmbral(proveedor.value));
 const explicacion = computed(() => explicacionDeBancarizacion(proveedor.value));
 const alternar = (): void => {

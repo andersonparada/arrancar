@@ -6,7 +6,7 @@ import {
   EfectivoGuardadoInsuficiente,
   MesDeSalidaCerrado,
   SalidaAlBancoConBancos,
-  type PagoDePlanilla,
+  type PagoEnOtroModulo,
 } from '../../../dominio/salidas/errores-de-salidas.js';
 import { exigirFechaDeSalida } from '../../../dominio/salidas/reglas-de-salida.js';
 import { numeroDeSalida, type ContenidoDeSalida } from '../../../dominio/salidas/salida-de-valores.js';
@@ -18,7 +18,8 @@ export interface SalidaPorRevisar {
   hoy: string;
 }
 
-function loQuePaga({ destino, anticipoDePlanillaId }: ContenidoDeSalida): PagoDePlanilla | undefined {
+function loQuePaga({ destino, anticipoDePlanillaId }: ContenidoDeSalida): PagoEnOtroModulo | undefined {
+  if (destino === 'proveedor') return 'proveedor';
   if (destino !== 'planilla') return undefined;
   return anticipoDePlanillaId ? 'anticipo' : 'pago';
 }
@@ -30,9 +31,9 @@ async function exigirFechaYSaldo(
   { contenido, fecha, hoy }: SalidaPorRevisar,
 ): Promise<void> {
   const ultimoConteo = await conteos.fechaDelUltimo();
-  const pagoDePlanilla = loQuePaga(contenido);
-  exigirFechaDeSalida({ fecha, hoy, ultimoConteo, motivo: contenido.motivo, pagoDePlanilla });
-  if (!(await periodos.estadoDe(operador, fecha)).abierta) throw new MesDeSalidaCerrado(pagoDePlanilla);
+  const pagoQueSeHace = loQuePaga(contenido);
+  exigirFechaDeSalida({ fecha, hoy, ultimoConteo, motivo: contenido.motivo, pagoQueSeHace });
+  if (!(await periodos.estadoDe(operador, fecha)).abierta) throw new MesDeSalidaCerrado(pagoQueSeHace);
   if (contenido.efectivoCentavos > (await dinero.menorSaldo(fecha, hoy))) throw new EfectivoGuardadoInsuficiente();
 }
 

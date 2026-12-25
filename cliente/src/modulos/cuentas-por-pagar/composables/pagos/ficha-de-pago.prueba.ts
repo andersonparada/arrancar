@@ -164,6 +164,7 @@ describe('un pago hecho con el dinero guardado', () => {
       valor: 'Del dinero guardado de las ventas',
     });
     expect(resumenDeAnularPago(guardado)).toContain('vuelve hoy a estar guardado');
+    expect(resumenDeAnularPago(guardado)).toContain('solo si el dinero no salió');
     expect(resumenDeAnularPago(guardado)).not.toContain('retiro');
   });
 });
