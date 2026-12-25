@@ -12,6 +12,7 @@ import {
   autorizarLiberacion,
   BANDEJA,
   huellaDe,
+  liberacionesDe,
   lineaEnLaLista,
   pedirLiberacion,
   prepararLineaFrenada,
@@ -101,6 +102,12 @@ describe('dos personas: quien puso el receptor y quien registra la resolución',
 
     expect(autorizada.estado, JSON.stringify(autorizada.cuerpo)).toBe(200);
     expect((await lineaEnLaLista(y, base.linea.id)).liberada.monto).toBe(base.linea.monto);
+  });
+
+  it('de cada liberación se lee cuánto y qué órdenes nombraba su resolución', async () => {
+    expect(await liberacionesDe(base, x)).toEqual([
+      { monto: base.linea.monto, nombradas: [base.embargoId, base.delanteId].sort() },
+    ]);
   });
 
   it('lo autorizado que sirve ya no se puede pedir otra vez (R9)', async () => {

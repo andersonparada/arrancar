@@ -1,11 +1,16 @@
 /** PL-EMB-1, paso 6a: un embargo retenido y frenado por otra orden que va delante, y lo que se pide por la API. */
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { expect } from 'vitest';
+import {
+  consultaDeLineasRetenidas,
+  type FilaRetenida,
+} from '../modulos/planilla/infraestructura/persistencia/lineas-retenidas.consulta.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { EntornoApi } from './soporte/entorno-api.js';
 import { registrarLevantamiento } from './soporte/devolucion-de-embargo.js';
 import { crearDescuento, embargoDe } from './planilla-descuentos.soporte.js';
-import { prepararRetencion } from './planilla-retenciones.soporte.js';
+import { como, prepararRetencion } from './planilla-retenciones.soporte.js';
 
 export const BANDEJA = '/api/planilla/autorizaciones-de-embargos';
 
@@ -71,6 +76,17 @@ export async function lineaEnLaLista(cliente: ClienteApi, lineaId: string) {
 
 export const retirar = (cliente: ClienteApi, autorizacionId: string) =>
   cliente.post(`${BANDEJA}/${autorizacionId}/retirar`, {});
+
+/** Lo que la consulta de lo retenido dice de las liberaciones de la línea, con las órdenes en orden fijo. */
+export async function liberacionesDe(base: LineaFrenada, cliente: ClienteApi) {
+  const usuarioId = (await cliente.get('/api/sesion')).cuerpo.usuario.id as string;
+  const { sql: texto, params } = new PgDialect().sqlToQuery(consultaDeLineasRetenidas());
+  const [fila] = await como(base, usuarioId, (sql) => sql<FilaRetenida>(texto, params));
+  return fila!.liberaciones.map(({ monto, nombradas }) => ({
+    monto: Number(monto).toFixed(2),
+    nombradas: [...nombradas].sort(),
+  }));
+}
 
 export const autorizacionesDe = (base: LineaFrenada) =>
   comoPropietario<{ tipo: string; estado: string; en_disputa_medido: string | null }>(

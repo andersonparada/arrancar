@@ -25,6 +25,15 @@ async function filas<Fila extends Record<string, unknown>>(consulta: SQL): Promi
   return (await transaccionEnCurso().execute<Fila>(consulta)).rows as Fila[];
 }
 
+/** Lo pagado y lo liberado de la línea. */
+const loSalidoDe = (fila: FilaRetenida) => ({
+  pagadoLibre: aCentavos(fila.pagado_libre),
+  pagadoLiberado: aCentavos(fila.pagado_liberado),
+  liberable: aCentavos(fila.liberable),
+  liberaciones: fila.liberaciones.map(({ monto, nombradas }) => ({ monto: aCentavos(monto), nombradas })),
+  autorizoLaLiberacion: fila.autorizo_la_liberacion,
+});
+
 function lineaDe(fila: FilaRetenida): LineaRetenida {
   const piso = aCentavos(fila.piso);
   const enDisputaAlCalcular = fila.monto_en_disputa ?? (fila.hubo_otro ? fila.monto : '0');
@@ -43,10 +52,7 @@ function lineaDe(fila: FilaRetenida): LineaRetenida {
     huboOtro: fila.hubo_otro,
     trasElCese: fila.tras_el_cese,
     aclarada: esEmbargo(fila.clase) && !fila.tras_el_cese && piso === 0 && aCentavos(enDisputaAlCalcular) > 0,
-    pagadoLibre: aCentavos(fila.pagado_libre),
-    pagadoLiberado: aCentavos(fila.pagado_liberado),
-    liberable: aCentavos(fila.liberable),
-    autorizoLaLiberacion: fila.autorizo_la_liberacion,
+    ...loSalidoDe(fila),
     coincidencias: fila.coincidencias,
   };
 }

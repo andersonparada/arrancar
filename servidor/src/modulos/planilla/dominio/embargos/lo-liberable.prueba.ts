@@ -74,6 +74,42 @@ describe('lo que una resolución suelta de una línea frenada', () => {
     expect(sinMedir([PROPIA, 'delante'])?.maximo).toBe(30_000);
   });
 
+  describe('cuando ya se pagó la parte sin disputa y la disputa creció', () => {
+    /** Va delante y solo deja Q100 al común: frena Q200 de la línea. */
+    const delante = paraMedir(descuento({ id: 'delante', cuota: 340_000, fechaDeNotificacion: '2026-01-05' }));
+    const otra = paraMedir(descuento({ id: 'otra', cuota: 340_000, fechaDeNotificacion: '2026-01-06' }));
+    const pedir = (nombradas: string[], linea: Parameters<typeof lineaRetenida>[1], ordenes = [comun(), delante]) =>
+      loLiberable(persona({ lineas: [lineaRetenida('noviembre', linea)], ordenesDeHoy: ordenes }), {
+        lineaId: 'noviembre',
+        nombradas,
+        siempre: false,
+      });
+    const conOtra = [comun(), delante, otra];
+
+    it('tras el cese no suelta lo que frena la que no nombra', () => {
+      const cesada = { trasElCese: true, piso: 30_000 };
+
+      expect(pedir([PROPIA], cesada)?.maximo).toBe(10_000);
+      expect(pedir([PROPIA], { ...cesada, pagadoLibre: 10_000 })?.maximo).toBe(0);
+    });
+
+    it('sin cese, tampoco cuando aparece otra orden que sí se nombra', () => {
+      expect(pedir([PROPIA, 'otra'], {}, conOtra)).toEqual({ enDisputa: 30_000, maximo: 10_000 });
+      expect(pedir([PROPIA, 'otra'], { pagadoLibre: 10_000 }, conOtra)).toEqual({ enDisputa: 30_000, maximo: 0 });
+    });
+
+    it('lo que ya salió nombrando a la que frena no se le reserva dos veces', () => {
+      const salio = (monto: number, nombradas: string[]) => ({ liberaciones: [{ monto, nombradas }] });
+      const pagado = (nombradas: string[]) => ({ pagadoLiberado: 20_000, ...salio(20_000, nombradas) });
+      const porPagar = (nombradas: string[]) => ({ liberable: 10_000, ...salio(10_000, nombradas) });
+
+      expect(pedir([PROPIA, 'otra'], pagado([PROPIA, 'delante']), conOtra)?.maximo).toBe(10_000);
+      expect(pedir([PROPIA, 'otra'], pagado([PROPIA, 'otra']), conOtra)?.maximo).toBe(0);
+      expect(pedir([PROPIA, 'otra'], porPagar([PROPIA, 'delante']), conOtra)?.maximo).toBe(10_000);
+      expect(pedir([PROPIA, 'otra'], porPagar([PROPIA, 'otra']), conOtra)?.maximo).toBe(0);
+    });
+  });
+
   it('una línea que no está no da nada', () => {
     const pedido = { lineaId: 'otra', nombradas: [PROPIA], siempre: false };
     expect(loLiberable(persona({ lineas: [], ordenesDeHoy: [] }), pedido)).toBeNull();

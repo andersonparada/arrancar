@@ -81,6 +81,26 @@ function frenanLasDemas(
   return medirRetenciones(sinNombradas, { siempre }).get(linea.lineaId)!.enDisputa;
 }
 
+/**
+ * Lo de las órdenes que la resolución no nombra que todavía hay que dejar sin entregar. Lo que de ellas ya soltó una
+ * liberación cuya resolución sí las nombraba no se reserva otra vez.
+ */
+function porReservar(
+  persona: RetencionesDeUnaPersona,
+  linea: LineaRetenida,
+  { nombradas, siempre }: Omit<PedidoDeLiberable, 'lineaId'>,
+): number {
+  const frenanCon = (otras: readonly string[]) =>
+    frenanLasDemas(persona, linea, { siempre, nombradas: [...nombradas, ...otras] });
+  const frenado = frenanCon([]);
+  const levantado = (otras: readonly string[]) => Math.max(0, frenado - frenanCon(otras));
+  const consentido = linea.liberaciones.reduce(
+    (suma, liberacion) => suma + Math.min(liberacion.monto, levantado(liberacion.nombradas)),
+    0,
+  );
+  return frenado - Math.min(consentido, levantado(linea.liberaciones.flatMap((otra) => otra.nombradas)));
+}
+
 /** Lo que la resolución suelta de la línea. Las condiciones que ella debe cumplir las exige la base. */
 export function loLiberable(
   persona: RetencionesDeUnaPersona,
@@ -89,8 +109,8 @@ export function loLiberable(
   const linea = persona.lineas.find((otra) => otra.lineaId === lineaId);
   if (!linea) return null;
   const { enDisputa, devuelto } = medirRetenciones(persona, { siempre }).get(lineaId)!;
-  const frenado = frenanLasDemas(persona, linea, { nombradas, siempre });
+  const reservado = porReservar(persona, linea, { nombradas, siempre });
   const porPagar = Math.max(0, linea.monto - devuelto - linea.pagadoLibre - linea.pagadoLiberado);
-  const suelta = Math.min(enDisputa - frenado - linea.pagadoLiberado, porPagar);
+  const suelta = Math.min(enDisputa - reservado - linea.pagadoLiberado, porPagar - reservado);
   return { enDisputa, maximo: Math.max(0, suelta - linea.liberable) };
 }

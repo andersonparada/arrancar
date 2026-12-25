@@ -15906,14 +15906,18 @@ disputado. **Decisiones al programar**
 
 1. La consulta del origen de la contraseña está en `core/identidad` (`OrigenesDeContrasena`); Ventas y cobros conserva su
    puerto y delega en ella. La bandeja la mira a la fecha en que se autorizó (`senaDeContrasena`); la ficha es del 6b.
-2. «Lo liberable» (`dominio/embargos/lo-liberable.ts`) es la disputa de hoy menos la medida sin las órdenes nombradas, salvo
-   la de la línea, y en esa segunda medida sin el piso ni lo detenido por un «no pagar»: la resolución los levanta. Sin el
-   piso quitado, una duda ya medida al calcular no se podría liberar nunca.
+2. «Lo liberable» (`dominio/embargos/lo-liberable.ts`) es la disputa de hoy menos lo **reservado** y menos lo liberado ya
+   pagado, y nunca más que lo que queda por pagar menos lo reservado; de eso se resta lo autorizado que sirve. Lo reservado
+   es la medida sin las órdenes nombradas, salvo la de la línea, y en esa medida sin el piso ni lo detenido por un «no
+   pagar»: la resolución los levanta. Sin el piso quitado, una duda ya medida al calcular no se podría liberar nunca. Sin
+   el tope sobre lo que queda, al crecer la disputa después de pagar la parte libre se soltaba lo de una orden sin nombrar
+   (corregido en la segunda revisión del 6a). De lo reservado se descuenta lo que ya salió, o está autorizado, con una
+   resolución sin anular que nombraba a esas órdenes, hasta lo que nombrarlas levanta: así no se les descuenta dos veces.
 3. Lo retenido tras el cese está en disputa por la propia orden, pero eso no suelta lo que frena otra que la resolución no
-   nombra: se mide solo lo de esas, con la propia pidiendo lo que pidió al calcular y sin contar su terminación por
-   autorizar, y se resta. Sin ninguna, se suelta entero. Sin la medición del recibo (o con una versión desconocida) no se
-   suelta nada mientras una orden sin nombrar, recibida o que rigiera al terminar el período, alcance la línea (corregido
-   en la revisión del 6a). Las condiciones de la resolución las exige la base.
+   nombra: lo reservado se mide solo con esas, con la propia pidiendo lo que pidió al calcular y sin contar su terminación
+   por autorizar. Sin ninguna, no se reserva nada. Sin la medición del recibo (o con una versión desconocida) se reserva la
+   línea entera mientras una orden sin nombrar, recibida o que rigiera al terminar el período, la alcance (corregido en la
+   revisión del 6a). Las condiciones de la resolución las exige la base; este tope lo aplica solo el caso de uso.
 4. La solicitud se guarda antes de comparar con el máximo, para que la base diga primero qué le falta a la orden o a la
    resolución; si pasa del máximo, la transacción se deshace.
 5. Al autorizar, el caso de uso compara la huella y vuelve a medir (`datos_cambiados_al_autorizar`,

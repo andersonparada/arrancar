@@ -5,6 +5,12 @@ import type { ClaseDeDescuento } from '../datos-de-descuento.js';
 import type { OficioDeAlimentos } from './alimentos-posteriores.js';
 import type { EntregaOrdenada } from './datos-de-orden.js';
 
+/** Lo que de una línea salió, o está autorizado a salir, con una resolución, y las órdenes que ella nombra. */
+export interface LiberacionDeLaLinea {
+  monto: number;
+  nombradas: readonly string[];
+}
+
 /** Una línea retenida. El dinero, en centavos. */
 export interface LineaRetenida {
   lineaId: string;
@@ -31,6 +37,8 @@ export interface LineaRetenida {
   pagadoLiberado: number;
   /** Lo autorizado a liberar que todavía sirve y no se ha pagado. */
   liberable: number;
+  /** Lo liberado pagado o que todavía sirve, por liberación, con las órdenes de una resolución sin anular. */
+  liberaciones: readonly LiberacionDeLaLinea[];
   /** Quien pregunta autorizó alguna de esas liberaciones: no puede pagarlas. */
   autorizoLaLiberacion: boolean;
   /** Lo que quien pregunta ya había hecho sobre este dinero (`planilla.coincidencias_al_pagar`). */
