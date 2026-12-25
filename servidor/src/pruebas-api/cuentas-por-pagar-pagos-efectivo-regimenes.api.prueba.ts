@@ -63,3 +63,19 @@ describe('empresa sin datos fiscales', () => {
     expect(respuesta.pagos[0].motivoSinBancarizar).toBeNull();
   });
 });
+
+describe('sin Cuentas por cobrar', () => {
+  it('no se paga con el dinero guardado ni se nombra el otro módulo', async () => {
+    const sin = await EscenarioDePagos.preparar(entorno, 'cxpsinguardado');
+    const { proveedor, cargo } = await sin.proveedorConCargo('1000.00');
+
+    const respuesta = await sin.propietario().post('/api/cuentas-por-pagar/pagos/con-dinero-guardado', {
+      proveedorId: proveedor.proveedorId,
+      aplicaciones: [{ cargoId: cargo, monto: '1000.00' }],
+      claveDeIdempotencia: crypto.randomUUID(),
+    });
+
+    expect(respuesta.cuerpo.error.codigo, JSON.stringify(respuesta.cuerpo)).toBe('dinero_guardado_no_disponible');
+    expect(respuesta.cuerpo.error.mensaje).not.toContain('Cuentas por cobrar');
+  });
+});

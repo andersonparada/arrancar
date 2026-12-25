@@ -2,7 +2,9 @@ import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/format
 import type { CargoDeContrasena, FichaDeContrasena } from '../../servicios/tipos-de-contrasenas';
 import { centavosDe } from '../dinero';
 import { marcasDelPago, nombreDeLaForma } from '../pagos/detalles-de-pago';
+import { puedePagarConLoGuardado, type SesionParaLoGuardado } from '../pagos/lo-guardado';
 import { PERMISO_DE_FORMA } from '../pagos/opciones-del-pago';
+import { RUTA_DE_PAGAR_CON_LO_GUARDADO } from '../../textos-de-lo-guardado';
 
 /** Un cargo con pagos (vigentes o comprometidos por un posfechado) no se quita de la contraseña: primero se anulan sus pagos. */
 export const cargoConPagos = (cargo: Pick<CargoDeContrasena, 'pagado' | 'comprometido'>): boolean =>
@@ -38,6 +40,15 @@ export function puedePagarEnEfectivo(ficha: FichaDeContrasena, puede: (permiso: 
 /** Al reparto de efectivo con el proveedor y esta contraseña ya elegidos; ahí se escoge el retiro. */
 export const destinoDePagoEnEfectivo = (ficha: Pick<FichaDeContrasena, 'id' | 'proveedorId'>) => ({
   name: 'cuentas-por-pagar.pagos.efectivo',
+  query: { proveedorId: ficha.proveedorId, contrasenaId: ficha.id },
+});
+
+/** «Pagar con el dinero guardado» se ofrece igual, a quien además puede sacarlo y con su módulo activo. */
+export const puedePagarDeLoGuardado = (ficha: FichaDeContrasena, sesion: SesionParaLoGuardado): boolean =>
+  puedePagarConLoGuardado(sesion) && ficha.estado === 'vigente' && cargosPagables(ficha).length > 0;
+
+export const destinoDePagoConLoGuardado = (ficha: Pick<FichaDeContrasena, 'id' | 'proveedorId'>) => ({
+  name: RUTA_DE_PAGAR_CON_LO_GUARDADO,
   query: { proveedorId: ficha.proveedorId, contrasenaId: ficha.id },
 });
 

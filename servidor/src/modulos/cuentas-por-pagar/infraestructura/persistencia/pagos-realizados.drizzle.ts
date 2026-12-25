@@ -7,6 +7,7 @@ import type {
   PaginaDePagosRealizados,
   TotalDePagosPorForma,
 } from '../../aplicacion/puertos/puertos-de-reportes-de-pagos.js';
+import { ORIGEN_DEL_DINERO_GUARDADO } from '../../dominio/comprobante-de-pago.js';
 import { numeroDelPago, type FormaDePago } from '../../dominio/pagos.js';
 import { nombreDe } from './nombres-de-personas.sql.js';
 
@@ -84,7 +85,8 @@ const aLinea = (fila: Fila): LineaDePagoRealizado => ({ ...delPago(fila), ...del
 
 const COLUMNAS_DE_LA_LINEA =
   sql.raw(`p.id::text as pago_id, p.numero, p.anio_de_numero, p.fecha::text as fecha, p.forma,
-       coalesce(m.referencia, p.referencia) as documento_bancario, cb.nombre as cuenta,
+       coalesce(m.referencia, p.referencia) as documento_bancario,
+       case when p.del_dinero_guardado then '${ORIGEN_DEL_DINERO_GUARDADO}' else cb.nombre end as cuenta,
        p.proveedor_id::text as proveedor_id, t.nombre_mostrar as proveedor_nombre,
        c.numero as contrasena_numero, c.anio_de_numero as contrasena_anio, d.id::text as documento_id, d.serie,
        d.numero as numero_del_documento, a.moneda, a.monto::text as monto,

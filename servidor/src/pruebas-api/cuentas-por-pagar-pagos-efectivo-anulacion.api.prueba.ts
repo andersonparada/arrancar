@@ -101,3 +101,22 @@ describe('reaplicar un pago en efectivo', () => {
     ]);
   });
 });
+
+describe('reaplicar un pago hecho desde un retiro a una factura mayor', () => {
+  it('tampoco lo pasa a una que llega al umbral', async () => {
+    const { proveedor, cargo } = await e.proveedorConCargo('1120.00');
+    const grande = await e.cargoAutorizado(proveedor, '35000.00');
+    await e.contrasena(proveedor, [grande]);
+    const retiro = await unRetiro(e, '1000.00');
+    const { pagos } = await repartirBien(e.propietario(), retiro.id, [
+      pagoEnEfectivo(proveedor.proveedorId, [{ cargoId: cargo, monto: '400.00' }]),
+    ]);
+
+    const respuesta = await e.propietario().post(`/api/cuentas-por-pagar/pagos/${pagos[0].id}/reaplicar`, {
+      motivo: 'Era otra factura',
+      aplicaciones: [{ cargoId: grande, monto: '400.00' }],
+    });
+
+    expect(respuesta.cuerpo.error.codigo, JSON.stringify(respuesta.cuerpo)).toBe('reaplicacion_sobre_el_umbral');
+  });
+});

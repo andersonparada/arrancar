@@ -154,3 +154,16 @@ describe('desligar del cheque de apertura', () => {
     expect(texto).toContain('«Desligar»');
   });
 });
+
+describe('un pago hecho con el dinero guardado', () => {
+  const guardado = fichaDeEjemplo({ forma: 'efectivo', delDineroGuardado: true });
+
+  it('la ficha dice de dónde salió y, al anular, que vuelve hoy', () => {
+    expect(detallesDeFichaDePago(guardado)).toContainEqual({
+      etiqueta: 'El efectivo salió',
+      valor: 'Del dinero guardado de las ventas',
+    });
+    expect(resumenDeAnularPago(guardado)).toContain('vuelve hoy a estar guardado');
+    expect(resumenDeAnularPago(guardado)).not.toContain('retiro');
+  });
+});

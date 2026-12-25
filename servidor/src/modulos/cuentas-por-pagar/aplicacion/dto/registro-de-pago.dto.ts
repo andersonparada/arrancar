@@ -80,6 +80,8 @@ export interface PagoDto {
   chequeDeAperturaReferidoId: string | null;
   /** Solo en efectivo: el retiro de donde sale el dinero, quien recibió por el proveedor y la excepción de bancarización. */
   retiroId: string | null;
+  /** El efectivo salió del dinero guardado de las ventas, no de un retiro. */
+  delDineroGuardado: boolean;
   recibidoPor: string | null;
   motivoSinBancarizar: string | null;
   estado: EstadoDeUnPago;

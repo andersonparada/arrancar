@@ -52,14 +52,14 @@ export function exigirQueAlcanzaElRetiro(
 }
 
 /**
- * La fecha de un pago en efectivo: hoy o pasada, sin preceder al retiro ni a la mínima de los documentos (emisión y fecha
- * de inicio).
+ * La fecha de un pago en efectivo: hoy o pasada, sin preceder a la mínima de los documentos (emisión y fecha de inicio) ni,
+ * si sale de uno, al retiro.
  * @throws FechaDePagoEnEfectivoInvalida
  */
 export function exigirFechaDelPagoEnEfectivo(
   fecha: string,
-  { minima, fechaDelRetiro, hoy }: { minima: string; fechaDelRetiro: string; hoy: string },
+  { minima, fechaDelRetiro, hoy }: { minima: string; fechaDelRetiro?: string; hoy: string },
 ): void {
-  const desde = fechaDelRetiro > minima ? fechaDelRetiro : minima;
-  if (fecha < desde || fecha > hoy) throw new FechaDePagoEnEfectivoInvalida(desde);
+  const desde = fechaDelRetiro !== undefined && fechaDelRetiro > minima ? fechaDelRetiro : minima;
+  if (fecha < desde || fecha > hoy) throw new FechaDePagoEnEfectivoInvalida(desde, fechaDelRetiro !== undefined);
 }

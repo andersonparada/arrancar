@@ -12,6 +12,7 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-bancarizacion-del-reporte.js';
 import type { FormaDePago } from '../../dominio/pagos.js';
 import { numeroDelPago } from '../../dominio/pagos.js';
+import { ORIGEN_DEL_DINERO_GUARDADO } from '../../dominio/comprobante-de-pago.js';
 import { numeroDelRetiro } from '../../dominio/retiros.js';
 
 type Fila = Record<string, string | number | boolean | null>;
@@ -48,7 +49,7 @@ async function pagosDeEfectivo(transaccion: Transaccion, f: FiltroDeBancarizacio
   const { rows } = await transaccion.execute(sql`
     select p.id::text as pago_id, p.numero, p.anio_de_numero, p.fecha::text as fecha, p.proveedor_id::text as proveedor_id,
            t.nombre_mostrar as proveedor_nombre, r.numero as retiro_numero, r.anio_de_numero as retiro_anio,
-           p.monto::text as monto, p.motivo_sin_bancarizar
+           p.monto::text as monto, p.motivo_sin_bancarizar, p.del_dinero_guardado
       from cuentas_por_pagar.pagos p
       join terceros.proveedores pr on pr.id = p.proveedor_id
       join terceros.terceros t on t.id = pr.tercero_id
@@ -78,6 +79,12 @@ async function cargosDeEfectivo(transaccion: Transaccion, f: FiltroDeBancarizaci
   return porPago;
 }
 
+/** El número del retiro o, si no hubo, que salió del dinero guardado. */
+function origenDelEfectivo(fila: Fila): string | null {
+  if (String(fila.del_dinero_guardado) === 'true') return ORIGEN_DEL_DINERO_GUARDADO;
+  return fila.retiro_numero === null ? null : numeroDelRetiro(Number(fila.retiro_numero), Number(fila.retiro_anio));
+}
+
 function aPagoEnEfectivo(fila: Fila, cargos: CargoDeBancarizacion[]): PagoEnEfectivoDelRango {
   return {
     pagoId: String(fila.pago_id),
@@ -85,7 +92,7 @@ function aPagoEnEfectivo(fila: Fila, cargos: CargoDeBancarizacion[]): PagoEnEfec
     fecha: String(fila.fecha),
     proveedorId: String(fila.proveedor_id),
     proveedorNombre: String(fila.proveedor_nombre),
-    retiro: fila.retiro_numero === null ? null : numeroDelRetiro(Number(fila.retiro_numero), Number(fila.retiro_anio)),
+    retiro: origenDelEfectivo(fila),
     montoCentavos: aCentavos(String(fila.monto)),
     motivoSinBancarizar: textoONulo(fila.motivo_sin_bancarizar),
     cargos,

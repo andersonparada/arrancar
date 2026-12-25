@@ -23,7 +23,14 @@ import CargosDelPago from './CargosDelPago.vue';
  * Lo que se le entrega a un proveedor del reparto: sus cargos autorizados agrupados por contraseña, con el monto propuesto
  * editable, quién recibe, su recibo, la fecha y, si el servidor bloqueó el pago por bancarización, el motivo de la excepción.
  */
-defineProps<{ errores: Record<string, string>; puedeSaldar: boolean; puedeSinBancarizar: boolean; hoy: string }>();
+defineProps<{
+  errores: Record<string, string>;
+  puedeSaldar: boolean;
+  puedeSinBancarizar: boolean;
+  hoy: string;
+  /** El pago de un solo proveedor, fuera de un reparto: no se puede quitar. */
+  unico?: boolean;
+}>();
 const proveedor = defineModel<ProveedorDelReparto>({ required: true });
 defineEmits<{ quitar: [] }>();
 
@@ -62,7 +69,7 @@ const alternar = (): void => {
           </span>
         </span>
       </button>
-      <BotonBase variante="fantasma" pequeno :icono="X" @click="$emit('quitar')">Quitar</BotonBase>
+      <BotonBase v-if="!unico" variante="fantasma" pequeno :icono="X" @click="$emit('quitar')">Quitar</BotonBase>
     </div>
 
     <div v-show="proveedor.abierto" :id="idDelCuerpo" class="mt-4 space-y-4">
@@ -104,6 +111,7 @@ const alternar = (): void => {
           :errores="errores"
           :hoy="hoy"
           :puede-sin-bancarizar="puedeSinBancarizar"
+          :unico="unico"
           :aviso="aviso"
           :explicacion="explicacion"
         />

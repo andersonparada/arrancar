@@ -21,6 +21,8 @@ export interface PagoResumen {
   fechaDeAnulacion: string | null;
   movimiento: { cuentaBancariaId: string; cuentaBancariaNombre: string; numero: number | null } | null;
   retiro: { id: string; numero: string; custodio: string } | null;
+  /** El efectivo salió del dinero guardado de las ventas, no de un retiro. */
+  delDineroGuardado: boolean;
 }
 
 export interface PaginaDePagos {
@@ -115,6 +117,8 @@ export interface FichaDePago {
   motivo: string | null;
   conCargaCerrada: boolean | null;
   retiroId: string | null;
+  /** El efectivo salió del dinero guardado de las ventas, no de un retiro. */
+  delDineroGuardado: boolean;
   recibidoPor: string | null;
   motivoSinBancarizar: string | null;
   estado: EstadoDeUnPago;

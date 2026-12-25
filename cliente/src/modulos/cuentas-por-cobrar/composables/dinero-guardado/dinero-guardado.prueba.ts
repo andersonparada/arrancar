@@ -2,11 +2,11 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ConteoDeDinero } from '../../servicios/tipos-de-dinero-guardado';
 import {
+  ayudaDelGasto,
   ayudaDelMotivoDeOtra,
   AYUDA_DEL_DINERO_GUARDADO,
   DESTINOS_QUE_SE_ESCOGEN,
   TEXTOS_DE_AJUSTE,
-  TEXTOS_DE_SALIDA,
 } from '../../textos-de-dinero-guardado';
 import {
   edicionDeAjuste,
@@ -163,7 +163,7 @@ describe('las tarjetas de los conteos', () => {
   });
 });
 
-describe('compra con factura pagada con el dinero guardado (§20 A-4)', () => {
+describe('compra con factura pagada con el dinero guardado (§20 A-4 y §30)', () => {
   const comoSeAnota = [
     'facturas de compra',
     'el mismo día',
@@ -171,12 +171,27 @@ describe('compra con factura pagada con el dinero guardado (§20 A-4)', () => {
     'Pago de la factura [serie y número] de [proveedor]',
   ];
   const pregunta = AYUDA_DEL_DINERO_GUARDADO.preguntas?.find(({ pregunta }) => pregunta.includes('factura'));
+  const soloLibro = { conLibroDeCompras: true };
+  const conDeudas = { conLibroDeCompras: true, conCuentasPorPagar: true };
 
-  it('al escoger «Un gasto» y en la ayuda dice que la salida se anota y cómo', () => {
+  it('sin las deudas con proveedores, «Un gasto» y la ayuda dicen que la salida se anota y cómo', () => {
     for (const parte of comoSeAnota) {
-      expect(TEXTOS_DE_SALIDA.gasto).toContain(parte);
+      expect(ayudaDelGasto(soloLibro)).toContain(parte);
       expect(pregunta?.respuesta).toContain(parte);
     }
+  });
+
+  it('con las deudas con proveedores, se paga desde ellas y no se anota a mano', () => {
+    expect(ayudaDelGasto(conDeudas)).toContain('con el dinero guardado');
+    expect(ayudaDelGasto(conDeudas)).not.toContain(`«${DESTINOS_QUE_SE_ESCOGEN.otro}»`);
+    expect(ayudaDelMotivoDeOtra(conDeudas)).toContain('no se anota aquí');
+    expect(ayudaDelMotivoDeOtra(conDeudas)).not.toContain('Pago de la factura');
+  });
+
+  it('sin dónde registrar facturas no se habla de ellas', () => {
+    expect(ayudaDelGasto({})).not.toContain('factura');
+    expect(ayudaDelMotivoDeOtra({})).toBeUndefined();
+    expect(ayudaDelMotivoDeOtra(soloLibro)).toContain('Pago de la factura');
   });
 
   it('la ayuda solo lo pregunta con Libro de compras', () => {
@@ -188,13 +203,7 @@ describe('compra con factura pagada con el dinero guardado (§20 A-4)', () => {
   });
 });
 
-describe('la ayuda del motivo de «Otra cosa»', () => {
-  it('advierte que la factura sigue pendiente solo si se llevan las deudas con proveedores; sin dónde registrarla, no sale', () => {
-    expect(ayudaDelMotivoDeOtra({ conCuentasPorPagar: true })).toContain('no la vuelva a pagar');
-    expect(ayudaDelMotivoDeOtra({ conLibroDeCompras: true })).not.toContain('seguirá pendiente');
-    expect(ayudaDelMotivoDeOtra({})).toBeUndefined();
-  });
-
+describe('textos del ajuste', () => {
   it('el motivo del ajuste escrito con punto final no sale con dos', () => {
     const ajuste = {
       ...{ id: 'a1', tipo: 'faltante' as const, monto: '5.00', motivo: 'Se perdió. ', registradoPor: null },

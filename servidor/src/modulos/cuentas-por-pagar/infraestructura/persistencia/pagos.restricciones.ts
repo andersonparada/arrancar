@@ -12,6 +12,9 @@ type T = Record<
   | 'motivo'
   | 'conCargaCerrada'
   | 'retiroId'
+  | 'delDineroGuardado'
+  | 'claveDeIdempotencia'
+  | 'hashDelContenido'
   | 'recibidoPor'
   | 'motivoSinBancarizar',
   AnyPgColumn
@@ -44,9 +47,15 @@ export const restriccionesDePago = (t: T) => [
   ...restriccionesDeChequeDeApertura(t),
 ];
 
-/** Lo propio del pago en efectivo: su retiro, quien recibió y el motivo de no bancarizar. */
+/** Lo propio del pago en efectivo: de dónde salió, quien recibió y el motivo de no bancarizar. */
 const restriccionesDePagoEnEfectivo = (t: T) => [
-  check('pagos_retiro_de_su_forma', sql`(${t.forma} = 'efectivo') = (${t.retiroId} is not null)`),
+  // En efectivo, exactamente uno: el retiro o el dinero guardado; en las demás formas, ninguno.
+  check(
+    'pagos_retiro_de_su_forma',
+    sql`num_nonnulls(${t.retiroId}) + ${t.delDineroGuardado}::int = case when ${t.forma} = 'efectivo' then 1 else 0 end`,
+  ),
+  check('pagos_idempotencia_completa', sql`(${t.claveDeIdempotencia} is null) = (${t.hashDelContenido} is null)`),
+  check('pagos_guardado_con_clave', sql`not ${t.delDineroGuardado} or ${t.claveDeIdempotencia} is not null`),
   check('pagos_recibido_por_de_su_forma', sql`${t.recibidoPor} is null or ${t.forma} = 'efectivo'`),
   check(
     'pagos_recibido_por_valido',

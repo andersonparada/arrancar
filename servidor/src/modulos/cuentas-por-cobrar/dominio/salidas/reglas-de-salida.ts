@@ -1,6 +1,7 @@
 import {
   DineroYaContado,
   SalidaDePlanilla,
+  SalidaDeProveedor,
   SalidaInvalida,
   SalidaYaAnulada,
   type PagoDePlanilla,
@@ -27,8 +28,9 @@ export function exigirFechaDeSalida({ fecha, hoy, ultimoConteo, motivo, pagoDePl
   if (fecha < hoy && motivo === null) throw new SalidaInvalida('motivo', 'Con una fecha anterior, escriba el motivo.');
 }
 
-/** @throws SalidaYaAnulada, SalidaDePlanilla */
+/** @throws SalidaYaAnulada, SalidaDePlanilla, SalidaDeProveedor */
 export function exigirSalidaAnulable({ estado, destino }: Pick<SalidaDeValores, 'estado' | 'destino'>): void {
   if (estado === 'anulado') throw new SalidaYaAnulada();
   if (destino === 'planilla') throw new SalidaDePlanilla();
+  if (destino === 'proveedor') throw new SalidaDeProveedor();
 }

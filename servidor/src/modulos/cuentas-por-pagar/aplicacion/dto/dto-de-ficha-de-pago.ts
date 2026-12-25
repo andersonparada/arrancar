@@ -115,6 +115,7 @@ export const dtoDeResumenDePago = (fila: FilaDeListaDePagos, hoy: string): PagoR
   estado: fila.estado,
   fechaDeAnulacion: fila.fechaDeAnulacion,
   movimiento: fila.movimiento,
+  delDineroGuardado: fila.delDineroGuardado,
   retiro: fila.retiro && {
     id: fila.retiro.id,
     numero: numeroDelPago(fila.retiro.numero, fila.retiro.anioDeNumero),

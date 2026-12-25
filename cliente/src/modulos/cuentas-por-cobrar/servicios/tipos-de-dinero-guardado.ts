@@ -1,5 +1,5 @@
 /** El dinero cobrado sin caja que sigue guardado: salidas, conteos y ajustes (CXC-DG-C). El dinero viaja como texto. */
-export type DestinoDeSalida = 'banco' | 'gasto' | 'dueno' | 'planilla' | 'otro';
+export type DestinoDeSalida = 'banco' | 'gasto' | 'dueno' | 'planilla' | 'proveedor' | 'otro';
 export type TipoDeComprobante = 'recibo' | 'otro' | 'ninguno';
 export type TipoDeAjuste = 'faltante' | 'sobrante' | 'saldo_inicial' | 'dinero_del_dueno';
 
@@ -24,7 +24,7 @@ export interface SalidaDeDinero {
 }
 
 export interface SolicitudDeSalida {
-  destino: Exclude<DestinoDeSalida, 'planilla'>;
+  destino: Exclude<DestinoDeSalida, 'planilla' | 'proveedor'>;
   efectivo: string;
   entregadoA: string;
   fecha?: string;

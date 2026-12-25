@@ -59,6 +59,12 @@ export class RepositorioDeSalidasDeValoresDrizzle implements RepositorioDeSalida
     return fila ? aSalidaDeValores(fila) : null;
   }
 
+  async bloquearVigenteDeProveedor(pagoDeProveedorId: string) {
+    const suya = and(eq(tabla.pagoDeProveedorId, pagoDeProveedorId), eq(tabla.estado, 'vigente'));
+    const [fila] = await transaccionEnCurso().select().from(tabla).where(suya).for('update');
+    return fila ? aSalidaDeValores(fila) : null;
+  }
+
   async ligarAlAnticipo(id: string, anticipo: { anticipoDePlanillaId: string; entregadoA: string }): Promise<void> {
     await transaccionEnCurso().update(tabla).set(anticipo).where(eq(tabla.id, id));
   }

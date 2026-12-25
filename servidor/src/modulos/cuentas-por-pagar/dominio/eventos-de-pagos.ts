@@ -46,6 +46,8 @@ export interface DatosDePagoRegistrado {
   movimientoId: string | null;
   cuentaBancariaId: string | null;
   retiroId: string | null;
+  /** El efectivo salió del dinero guardado. Falta en los eventos guardados antes de esa opción. */
+  delDineroGuardado?: boolean;
   sinBancarizar: boolean;
   efecto: EfectoDePago;
   aplicaciones: AplicacionDelEvento[];
@@ -104,6 +106,7 @@ export interface DatosDePagoAnulado {
   efecto: EfectoDePago;
   movimientoId: string | null;
   retiroId: string | null;
+  delDineroGuardado?: boolean;
 }
 
 /** Un pago se anuló: Contabilidad revierte su partida con `fecha` (o la cancela si fue «sin inverso»). Se publica tras confirmar. */

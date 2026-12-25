@@ -24,7 +24,7 @@ export const VENTANAS_DEL_DINERO = {
   anularAjuste: 'Anular el ajuste',
 };
 
-export const DESTINOS_QUE_SE_ESCOGEN: Record<Exclude<DestinoDeSalida, 'planilla'>, string> = {
+export const DESTINOS_QUE_SE_ESCOGEN: Record<Exclude<DestinoDeSalida, 'planilla' | 'proveedor'>, string> = {
   gasto: 'Un gasto',
   dueno: 'Se lo llevó el dueño',
   banco: 'Al banco',
@@ -36,6 +36,7 @@ export const NOMBRES_DE_DESTINO: Record<DestinoDeSalida, string> = {
   dueno: 'Dueño',
   banco: 'Banco',
   planilla: 'Pago a la gente',
+  proveedor: 'Proveedor',
   otro: 'Otra salida',
 };
 
@@ -52,25 +53,39 @@ export const NOMBRES_DE_AJUSTE: Record<TipoDeAjuste, string> = {
   dinero_del_dueno: 'Dinero del dueño',
 };
 
-/** §20 A-4: la compra con factura pagada con este dinero también sale, para que el conteo no la dé por faltante. */
+/** §20 A-4: sin las deudas con proveedores, la compra con factura pagada con este dinero sale como «Otra cosa». */
 const COMPRA_CON_FACTURA =
   'regístrela en las facturas de compra y anote aquí, el mismo día, la salida con «Otra cosa»; en el motivo escriba «Pago de la factura [serie y número] de [proveedor]».';
+
+/** Con las deudas con proveedores (CXC-DG-G), la factura se paga desde ellas y la salida se anota sola. */
+const SE_PAGA_DONDE_SE_DEBE =
+  'regístrela en las facturas de compra y páguela «con el dinero guardado» desde su contraseña: la salida queda anotada sola, no la anote aquí.';
+
+export interface DondeSeRegistranLasFacturas {
+  conLibroDeCompras?: boolean;
+  conCuentasPorPagar?: boolean;
+}
 
 export const TEXTOS_DE_SALIDA = {
   dueno:
     'Si la empresa es una sociedad: el dinero de la sociedad no es del socio. Queda como cuenta por cobrar a su nombre. Si es reparto de utilidades, avise a su contador: paga 5 % de ISR.',
   banco: 'Escriba lo que dice la boleta. Lo que falte sigue guardado y sale en el conteo.',
-  gasto: `Si tiene factura, ${COMPRA_CON_FACTURA}`,
-  gastoSinLibro: 'Anote aquí lo que se pagó con este dinero.',
 };
 
-const SIGUE_PENDIENTE = 'En lo que debe a sus proveedores la factura seguirá pendiente: no la vuelva a pagar.';
+/** La ayuda de «Un gasto»: dónde va la compra que tiene factura. */
+export function ayudaDelGasto({ conLibroDeCompras = false, conCuentasPorPagar = false }: DondeSeRegistranLasFacturas) {
+  if (conCuentasPorPagar) return `Si tiene factura, ${SE_PAGA_DONDE_SE_DEBE}`;
+  return conLibroDeCompras ? `Si tiene factura, ${COMPRA_CON_FACTURA}` : 'Anote aquí lo que se pagó con este dinero.';
+}
 
-/** La ayuda del motivo de «Otra cosa»: cómo anotar el pago de una factura; `undefined` si no hay dónde registrarlas. */
-export function ayudaDelMotivoDeOtra({ conLibroDeCompras = false, conCuentasPorPagar = false }): string | undefined {
-  if (!conLibroDeCompras && !conCuentasPorPagar) return undefined;
-  const como = 'Si paga una factura, escriba «Pago de la factura [serie y número] de [proveedor]».';
-  return conCuentasPorPagar ? `${como} ${SIGUE_PENDIENTE}` : como;
+/** La ayuda del motivo de «Otra cosa» sobre las facturas; `undefined` si no hay dónde registrarlas. */
+export function ayudaDelMotivoDeOtra({
+  conLibroDeCompras = false,
+  conCuentasPorPagar = false,
+}: DondeSeRegistranLasFacturas): string | undefined {
+  if (conCuentasPorPagar) return 'El pago de una factura no se anota aquí: hágalo desde lo que debe a sus proveedores.';
+  if (!conLibroDeCompras) return undefined;
+  return 'Si paga una factura, escriba «Pago de la factura [serie y número] de [proveedor]».';
 }
 
 export const TEXTOS_DE_CONTEO = {
@@ -106,12 +121,13 @@ export const AYUDA_DEL_DINERO_GUARDADO: AyudaDePantalla = {
   preguntas: [
     {
       pregunta: 'Pagué con este dinero una compra con factura. ¿Dónde la anoto?',
-      respuesta: `En los dos lados: ${COMPRA_CON_FACTURA}`,
+      respuesta: `Si ahí lleva lo que debe a sus proveedores, ${SE_PAGA_DONDE_SE_DEBE} Si no lo lleva, ${COMPRA_CON_FACTURA}`,
       requiereModulo: 'libro-de-compras',
     },
     {
-      pregunta: 'Anoté aquí el pago de una factura y sigue pendiente en lo que debo a proveedores. ¿La pago?',
-      respuesta: 'No. Ya se pagó con este dinero: avise a su contador para que la salde.',
+      pregunta: 'Anoté aquí el pago de una factura y sigue pendiente en lo que debo a proveedores. ¿Qué hago?',
+      respuesta:
+        'Anule esa salida y páguela «con el dinero guardado», con fecha de hoy. Si su contador ya hizo la partida a mano, avísele para que la reverse.',
       requiereModulo: 'cuentas-por-pagar',
     },
     {

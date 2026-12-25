@@ -1,3 +1,4 @@
+import type { PagoEnEfectivoSolicitado } from './tipos-de-retiros';
 import type { ChequesDeAperturaSinLigar, OrigenDelDocumento, TipoDeDocumento } from './tipos';
 
 export type * from './tipos-de-consulta-de-pagos';
@@ -224,4 +225,11 @@ export interface PagoRegistrado {
   movimiento: { id: string; cuentaBancariaId: string; numero: number } | null;
   estado: EstadoDeUnPago;
   avisos: string[];
+}
+
+/** Pagar a un proveedor con el dinero guardado de las ventas; la clave evita el doble envío. */
+export interface SolicitudConLoGuardado extends Omit<PagoEnEfectivoSolicitado, 'diferencias'> {
+  /** Obligatorio con una fecha anterior a hoy. */
+  motivo: string | null;
+  claveDeIdempotencia: string;
 }

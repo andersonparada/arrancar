@@ -55,6 +55,7 @@ const FICHA_BASE: FichaDePago = {
   motivo: null,
   conCargaCerrada: null,
   retiroId: null,
+  delDineroGuardado: false,
   recibidoPor: null,
   motivoSinBancarizar: null,
   estado: 'vigente',
@@ -92,5 +93,6 @@ export const resumenDeEjemplo = (cambios: Partial<PagoResumen> = {}): PagoResume
   fechaDeAnulacion: null,
   movimiento: { cuentaBancariaId: 'b1', cuentaBancariaNombre: 'Banco X', numero: 1523 },
   retiro: null,
+  delDineroGuardado: false,
   ...cambios,
 });

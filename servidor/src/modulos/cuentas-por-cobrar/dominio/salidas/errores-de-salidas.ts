@@ -90,6 +90,14 @@ export class SalidaDePlanilla extends ReglaDeNegocioInfringida {
   }
 }
 
+export class SalidaDeProveedor extends ReglaDeNegocioInfringida {
+  readonly codigo = 'salida_de_proveedor';
+
+  constructor() {
+    super('Esta salida pagó a un proveedor: anule el pago en Cuentas por pagar.');
+  }
+}
+
 export class SalidaDePlanillaSeAnulaHoy extends ReglaDeNegocioInfringida {
   readonly codigo = 'salida_de_planilla_se_anula_hoy';
 
@@ -103,5 +111,22 @@ export class SalidaConClaveReutilizada extends ReglaDeNegocioInfringida {
 
   constructor() {
     super('Esa salida ya se envió con otros datos. Revise la lista antes de registrarla de nuevo.');
+  }
+}
+
+/** Devolver lo de un pago anulado nunca se salta en silencio: el pago quedaría anulado y el dinero, afuera. */
+export class SalidaDelPagoNoCoincide extends ReglaDeNegocioInfringida {
+  readonly codigo = 'salida_del_pago_no_coincide';
+
+  constructor() {
+    super('No se encontró lo que salió del dinero guardado por este pago, o no coincide. No se anuló nada.');
+  }
+}
+
+export class MesCerradoParaDevolver extends ReglaDeNegocioInfringida {
+  readonly codigo = 'mes_de_salida_cerrado';
+
+  constructor() {
+    super('El mes de hoy ya se cerró: pida que lo reabran para anular este pago.');
   }
 }

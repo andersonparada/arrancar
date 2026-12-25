@@ -20,6 +20,7 @@ export interface PagoParaElDto {
   chequeDeAperturaReferidoId: string | null;
   /** Solo en efectivo: el retiro, quien recibió por el proveedor y por qué se usó la excepción de bancarización. */
   retiroId: string | null;
+  delDineroGuardado: boolean;
   recibidoPor: string | null;
   motivoSinBancarizar: string | null;
   fecha: string;
@@ -97,10 +98,12 @@ function monedaDelDto({ conversion, lineas }: PagoParaElDto) {
 /** Lo que solo lleva el efectivo: su retiro, quien recibió y el motivo de la excepción de bancarización. */
 export const datosDelEfectivo = ({
   retiroId,
+  delDineroGuardado,
   recibidoPor,
   motivoSinBancarizar,
-}: Pick<PagoParaElDto, 'retiroId' | 'recibidoPor' | 'motivoSinBancarizar'>) => ({
+}: Pick<PagoParaElDto, 'retiroId' | 'delDineroGuardado' | 'recibidoPor' | 'motivoSinBancarizar'>) => ({
   retiroId,
+  delDineroGuardado,
   recibidoPor,
   motivoSinBancarizar,
 });
@@ -180,6 +183,7 @@ export function eventoDelPago(pago: PagoGuardado): PagoRegistrado {
     movimientoId: pago.movimiento?.movimientoId ?? null,
     cuentaBancariaId: pago.movimiento?.cuentaBancariaId ?? null,
     retiroId: pago.retiroId,
+    delDineroGuardado: pago.delDineroGuardado,
     sinBancarizar: pago.sinBancarizar,
     efecto: efectoDelPago({ forma: pago.forma, conCargaCerrada: pago.conCargaCerrada }),
     aplicaciones: pago.lineas.map(aplicacionDelEvento),

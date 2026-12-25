@@ -2,9 +2,15 @@ import { Wallet } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import { VENTANAS_CUENTAS_POR_PAGAR } from './textos';
+import {
+  MODULO_DEL_DINERO_GUARDADO,
+  PERMISO_DE_PAGAR_EN_EFECTIVO as PERMISO_DE_PAGAR,
+  PERMISO_DE_SACAR_LO_GUARDADO,
+  RUTA_DE_PAGAR_CON_LO_GUARDADO,
+  TEXTOS_DE_LO_GUARDADO,
+} from './textos-de-lo-guardado';
 
 const ventana = VENTANAS_CUENTAS_POR_PAGAR.retiros;
-const PERMISO_DE_PAGAR = 'cuentas-por-pagar.pagos.pagar-en-efectivo';
 
 /** Los retiros de efectivo, el reparto de su efectivo entre proveedores y los recibos que se imprimen al terminar. */
 export const rutasDeRetiros: RouteRecordRaw[] = [
@@ -33,6 +39,17 @@ export const rutasDeRetiros: RouteRecordRaw[] = [
     name: 'cuentas-por-pagar.pagos.efectivo',
     component: () => import('./paginas/EleccionDeRetiroParaPagar.vue'),
     meta: { permiso: PERMISO_DE_PAGAR, titulo: ventana.elegir },
+  },
+  {
+    path: '/cuentas-por-pagar/pagos/con-dinero-guardado',
+    name: RUTA_DE_PAGAR_CON_LO_GUARDADO,
+    component: () => import('./paginas/PagoConLoGuardado.vue'),
+    meta: {
+      permiso: PERMISO_DE_PAGAR,
+      ademasPermisos: [PERMISO_DE_SACAR_LO_GUARDADO],
+      requiereModulo: MODULO_DEL_DINERO_GUARDADO,
+      titulo: TEXTOS_DE_LO_GUARDADO.titulo,
+    },
   },
   {
     path: '/cuentas-por-pagar/pagos/recibos',

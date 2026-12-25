@@ -309,6 +309,13 @@
       "when": 1798179872615,
       "tag": "0043_cxc_vcj9_descarte_reglas",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798189368786,
+      "tag": "0044_cxc_dg_g_salida_a_proveedor",
+      "breakpoints": true
     }
   ]
 }

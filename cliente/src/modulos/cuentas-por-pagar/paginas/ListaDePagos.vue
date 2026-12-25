@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Banknote, Plus } from 'lucide-vue-next';
+import { Banknote, Coins, Plus } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
@@ -9,6 +9,7 @@ import PaginacionDeLista from '../componentes/PaginacionDeLista.vue';
 import { detallesDeLaFila, marcaDeLaFila } from '../composables/pagos/lista-de-pagos';
 import { usarPagos } from '../composables/pagos/usar-pagos';
 import { VENTANAS_CUENTAS_POR_PAGAR } from '../textos';
+import { RUTA_DE_PAGAR_CON_LO_GUARDADO, TEXTOS_DE_LO_GUARDADO } from '../textos-de-lo-guardado';
 
 /** Los pagos hechos a proveedores: filtros (con cheques posfechados) y una tarjeta por pago que lleva a su ficha. */
 const ventana = VENTANAS_CUENTAS_POR_PAGAR.pagos;
@@ -19,6 +20,14 @@ const rutaDeNuevo = { name: 'cuentas-por-pagar.pagos.nuevo' };
 <template>
   <div>
     <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcionDeLaLista">
+      <BotonBase
+        v-if="lista.puedeDeLoGuardado.value"
+        variante="secundario"
+        :icono="Coins"
+        @click="$router.push({ name: RUTA_DE_PAGAR_CON_LO_GUARDADO })"
+      >
+        {{ TEXTOS_DE_LO_GUARDADO.titulo }}
+      </BotonBase>
       <BotonBase v-if="lista.puedeNuevo.value" :icono="Plus" @click="$router.push(rutaDeNuevo)">
         {{ ventana.nuevo }}
       </BotonBase>

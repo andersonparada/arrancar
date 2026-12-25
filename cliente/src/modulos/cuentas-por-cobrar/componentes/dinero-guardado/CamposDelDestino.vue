@@ -2,14 +2,15 @@
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { EdicionDeSalida } from '../../composables/dinero-guardado/edicion-de-salida';
-import { NOMBRES_DE_COMPROBANTE, TEXTOS_DE_SALIDA } from '../../textos-de-dinero-guardado';
+import { ayudaDelGasto, NOMBRES_DE_COMPROBANTE, TEXTOS_DE_SALIDA } from '../../textos-de-dinero-guardado';
 import OpcionesEnBotones from './OpcionesEnBotones.vue';
 
 /** Solo lo que pide el destino escogido. */
-defineProps<{
+const props = defineProps<{
   errores: Record<string, string>;
   conceptos: { valor: string; texto: string }[];
   conLibroDeCompras: boolean;
+  conCuentasPorPagar: boolean;
 }>();
 const edicion = defineModel<EdicionDeSalida>({ required: true });
 const comprobantes = Object.entries(NOMBRES_DE_COMPROBANTE).map(([valor, texto]) => ({
@@ -27,7 +28,7 @@ const nota = 'rounded-lg bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10';
       :opciones="conceptos"
       requerido
       :error="errores.conceptoId"
-      :ayuda="conLibroDeCompras ? TEXTOS_DE_SALIDA.gasto : TEXTOS_DE_SALIDA.gastoSinLibro"
+      :ayuda="ayudaDelGasto(props)"
     />
     <OpcionesEnBotones
       v-model="edicion.tipoDeComprobante"

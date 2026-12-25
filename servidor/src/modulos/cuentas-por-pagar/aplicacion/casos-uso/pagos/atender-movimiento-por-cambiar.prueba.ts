@@ -33,6 +33,7 @@ const pago = (cambios: Partial<PagoConLineas>): PagoConLineas => ({
   },
   movimientoId: MOVIMIENTO,
   retiroId: null,
+  delDineroGuardado: false,
   recibidoPor: null,
   motivoSinBancarizar: null,
   observaciones: null,

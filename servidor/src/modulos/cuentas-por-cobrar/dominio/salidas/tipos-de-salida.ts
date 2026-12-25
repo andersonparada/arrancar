@@ -1,8 +1,9 @@
 /**
- * A dónde se fue el dinero guardado (CXC-DG-C): al banco sin el módulo Bancos, a un gasto, al dueño, a pagar Planilla o
- * a otra cosa. El destino `planilla` solo lo crea la orden de Planilla.
+ * A dónde se fue el dinero guardado (CXC-DG-C): al banco sin el módulo Bancos, a un gasto, al dueño, a pagar Planilla,
+ * a pagar a un proveedor (CXC-DG-G) o a otra cosa. Los destinos `planilla` y `proveedor` solo los crea la orden del
+ * módulo que paga.
  */
-export const DESTINOS_DE_SALIDA = ['banco', 'gasto', 'dueno', 'planilla', 'otro'] as const;
+export const DESTINOS_DE_SALIDA = ['banco', 'gasto', 'dueno', 'planilla', 'proveedor', 'otro'] as const;
 export type DestinoDeSalida = (typeof DESTINOS_DE_SALIDA)[number];
 
 export const TIPOS_DE_COMPROBANTE_DE_SALIDA = ['recibo', 'otro', 'ninguno'] as const;
