@@ -35,6 +35,8 @@ export interface HechosDeUnDocumento {
   anulado: boolean;
   /** La cartera ya lo procesó (`procesado_en_destino_en` lleno). */
   procesadoEnElDestino: boolean;
+  /** Lo registró una venta: solo ella lo da de baja. */
+  deUnaVenta: boolean;
   /** Notas que lo corrigen y siguen vigentes. */
   notasVigentes: number;
   /** Todas las notas que lo corrigen, también las anuladas (la llave foránea las cuenta). */
@@ -47,12 +49,13 @@ export interface AccionesDeDocumento {
   puedeEliminar: boolean;
 }
 
-/** Se anula lo vigente que no tenga notas vigentes. */
-export const sePuedeAnular = (hechos: HechosDeUnDocumento): boolean => !hechos.anulado && hechos.notasVigentes === 0;
+/** En el libro se anula lo vigente que no tenga notas vigentes ni haya nacido de una venta. */
+export const sePuedeAnular = (hechos: HechosDeUnDocumento): boolean =>
+  !hechos.anulado && !hechos.deUnaVenta && hechos.notasVigentes === 0;
 
 /** «Limpio» es lo que se puede eliminar de verdad: vigente, sin procesar en el destino y sin notas (ni anuladas). */
 export const sePuedeEliminar = (hechos: HechosDeUnDocumento): boolean =>
-  !hechos.anulado && !hechos.procesadoEnElDestino && hechos.notasEnTotal === 0;
+  !hechos.anulado && !hechos.deUnaVenta && !hechos.procesadoEnElDestino && hechos.notasEnTotal === 0;
 
 export const accionesDeDocumento = (hechos: HechosDeUnDocumento): AccionesDeDocumento => ({
   puedeAnular: sePuedeAnular(hechos),

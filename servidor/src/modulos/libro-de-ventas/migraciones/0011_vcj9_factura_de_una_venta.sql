@@ -1,0 +1,2 @@
+ALTER TABLE "libro_de_ventas"."documentos" ADD COLUMN "modulo_de_origen" text;--> statement-breakpoint
+ALTER TABLE "libro_de_ventas"."documentos" ADD CONSTRAINT "documentos_modulo_de_origen_valido" CHECK ("libro_de_ventas"."documentos"."modulo_de_origen" is null or "libro_de_ventas"."documentos"."modulo_de_origen" is not distinct from "libro_de_ventas"."documentos"."destino");

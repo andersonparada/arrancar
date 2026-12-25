@@ -21,7 +21,13 @@ import {
   NotaDeDebitoSostieneNotasDeCredito,
 } from './errores-de-baja.js';
 
-const limpio: HechosDeUnDocumento = { anulado: false, procesadoEnElDestino: false, notasVigentes: 0, notasEnTotal: 0 };
+const limpio: HechosDeUnDocumento = {
+  anulado: false,
+  procesadoEnElDestino: false,
+  deUnaVenta: false,
+  notasVigentes: 0,
+  notasEnTotal: 0,
+};
 
 describe('anular un documento', () => {
   it('se anula lo vigente sin notas vigentes, aunque esté procesado o tenga notas anuladas', () => {

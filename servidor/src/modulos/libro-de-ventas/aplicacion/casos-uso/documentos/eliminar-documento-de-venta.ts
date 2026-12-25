@@ -4,6 +4,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { exigirEliminable } from '../../../dominio/baja-de-documento.js';
+import { exigirBajaDesdeSuOrigen } from '../../../dominio/factura-de-una-venta.js';
 import { DocumentoDeVentaEliminado } from '../../../dominio/eventos.js';
 import type { EliminacionDeDocumentoDeVentaDto } from '../../dto/documento-de-venta.dto.js';
 import type {
@@ -38,7 +39,7 @@ export class EliminarDocumentoDeVenta {
 
   /**
    * @throws RecursoNoEncontrado, DocumentoYaAnulado, DocumentoProcesado, DocumentoConNotas,
-   *   NotaDeDebitoSostieneNotasDeCredito, DocumentoConVenta (llave de Ventas y cobros), PeriodoDeclarado, DestinoInactivo, o el error de la cartera si lo rechaza.
+   *   NotaDeDebitoSostieneNotasDeCredito, FacturaDeUnaVenta, DocumentoConVenta (llave de Ventas y cobros), PeriodoDeclarado, DestinoInactivo, o el error de la cartera si lo rechaza.
    */
   async ejecutar(operador: Operador, documentoId: string): Promise<EliminacionDeDocumentoDeVentaDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
@@ -55,6 +56,7 @@ export class EliminarDocumentoDeVenta {
     const { repositorio, destinos, control, auditoria } = this.dependencias;
     const guardado = await repositorio.buscar(documentoId, true);
     if (!guardado) throw new RecursoNoEncontrado('El documento');
+    exigirBajaDesdeSuOrigen(guardado.hechos, false);
     exigirEliminable(guardado.hechos);
     const { ficha } = guardado;
     const avisos = await revisarElPeriodo(control, ficha.periodo);

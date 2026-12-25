@@ -35,9 +35,9 @@ function facturaAnteriorComoColumnas({ facturaAnterior }: DocumentoDeVenta) {
   };
 }
 
-/** Cómo entró: a mano o desde una fila de la bandeja de la SAT. */
-function origenComoColumnas({ origen, dteEmitidoId }: DocumentoDeVenta) {
-  return { origen, dteEmitidoId };
+/** Cómo entró (a mano o desde la bandeja de la SAT) y, si lo registró una venta, de qué módulo. */
+function origenComoColumnas({ origen, dteEmitidoId, moduloDeOrigen }: DocumentoDeVenta) {
+  return { origen, dteEmitidoId, moduloDeOrigen };
 }
 
 /** A quién se le vendió, en sus tres columnas. */

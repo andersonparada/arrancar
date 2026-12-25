@@ -37,6 +37,7 @@ function fichaDe(guardado: Guardado, notas: Guardado[]): DocumentoDeVentaFichaDt
   const hechos = {
     anulado: estado === 'anulado',
     procesadoEnElDestino: guardado.procesado,
+    deUnaVenta: Boolean(guardado.documento.moduloDeOrigen),
     notasVigentes: notas.filter((nota) => nota.estado === 'vigente').length,
     notasEnTotal: notas.length,
   };
@@ -150,6 +151,7 @@ export class RepositorioDeDocumentosDeVentaEnMemoria implements RepositorioDeDoc
     const hechos = {
       anulado: guardado.estado === 'anulado',
       procesadoEnElDestino: guardado.procesado,
+      deUnaVenta: Boolean(guardado.documento.moduloDeOrigen),
       notasVigentes: notas.filter((nota) => nota.estado === 'vigente').length,
       notasEnTotal: notas.length,
     };

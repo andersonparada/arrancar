@@ -8481,3 +8481,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   externa. Guía en `docs/INSTALACION.md`; comprobación repetible en `infra/pruebas/probar-instalacion.sh`. Falta la revisión
   de `seguridad` de R-7 y que el dueño elija servidor y destino externo. Detalle en
   `docs/modulos/lista-primer-cliente-finca.md`, «Tanda 3: cómo quedó».
+- **2026-12-24 — VCJ-9 corta, commit 1 (Libro de ventas).** Órdenes `libro-de-ventas.registrar_documento` y
+  `anular_documento` para la venta con factura hecha en otro sistema. La factura nacida de una venta queda marcada
+  (`documentos.modulo_de_origen`, migración `0011`) y el Libro no la anula ni la elimina: responde que se anule la venta.
+  Faltan los commits 2 a 5. Detalle en `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-9 corta: commit 1».
+

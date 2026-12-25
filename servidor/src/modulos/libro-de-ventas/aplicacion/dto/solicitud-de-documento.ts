@@ -54,6 +54,8 @@ export interface SolicitudDeDocumentoDeVenta {
   confirmar?: { motivo: string } | null;
   /** La fila de la bandeja de la SAT de la que sale el documento; solo la pone el servidor, nunca el cliente. */
   dteEmitidoId?: string | null;
+  /** La venta que lo registra; solo la pone la orden del servidor, nunca el cliente. */
+  moduloDeOrigen?: 'cuentas-por-cobrar' | null;
 }
 
 export interface PeticionDeAnulacionDeVenta {

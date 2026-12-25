@@ -44,6 +44,7 @@ export type ColumnasDeDocumento = Record<
   | 'facturaAnteriorNumero'
   | 'facturaAnteriorFecha'
   | 'destino'
+  | 'moduloDeOrigen'
   | 'procesadoEnDestinoEn'
   | 'muestraEnReportesSat'
   | 'moneda'
@@ -94,6 +95,10 @@ export const restriccionesDeValores = (t: T) => [
   ),
   check('documentos_destino_valido', sql`${t.destino} is null or ${t.destino} in ('cuentas-por-cobrar')`),
   check('documentos_destino_con_cliente', sql`${t.destino} is null or ${t.clienteId} is not null`),
+  check(
+    'documentos_modulo_de_origen_valido',
+    sql`${t.moduloDeOrigen} is null or ${t.moduloDeOrigen} is not distinct from ${t.destino}`,
+  ),
   check('documentos_procesado_con_destino', sql`${t.procesadoEnDestinoEn} is null or ${t.destino} is not null`),
 ];
 

@@ -66,6 +66,8 @@ export const documentos = esquemaLibroDeVentas.table(
     facturaAnteriorNumero: text(),
     facturaAnteriorFecha: date(),
     destino: text().$type<DestinoDeDocumentoDeVenta>(),
+    /** El módulo cuya venta lo registró; con él, el libro no lo anula ni lo elimina (A-14, S-21). */
+    moduloDeOrigen: text().$type<DestinoDeDocumentoDeVenta>(),
     procesadoEnDestinoEn: timestamp({ withTimezone: true }),
     muestraEnReportesSat: boolean().notNull().default(true),
     moneda: char({ length: 3 })

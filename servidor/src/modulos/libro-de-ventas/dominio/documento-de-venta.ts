@@ -32,6 +32,8 @@ export interface DocumentoDeVenta {
   /** La factura del sistema anterior que corrige una nota (en lugar de `documentoAfectadoId`). */
   facturaAnterior: FacturaAnteriorEscrita | null;
   destino: DestinoDeDocumentoDeVenta | null;
+  /** El módulo cuya venta lo registró: solo él lo anula (A-14). */
+  moduloDeOrigen: DestinoDeDocumentoDeVenta | null;
   muestraEnReportesSat: boolean;
   observaciones: string | null;
   totales: TotalesDelDocumento;
