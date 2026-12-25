@@ -8,6 +8,7 @@ import '../modulos/core/contratos/inventarios.contratos.js';
 import { mediador } from '../modulos/core/mediador/contexto.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { conFacturaDeTipo, fijarVenta } from './soporte/venta-de-reporte.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { salida } from './soporte/escenario-de-kardex.js';
 import { armarEscenarioDeLotes, type EscenarioDeLotes } from './soporte/escenario-de-lotes-vendidos.js';
@@ -25,19 +26,6 @@ let propietario: ClienteApi;
 
 const reporte = (clave: string, cliente: ClienteApi = propietario) => leerReporte(clave, cliente);
 
-/** Cambia el régimen copiado en la venta, la clase fiscal de su línea y su total (el precio lleva el IVA incluido). */
-async function fijarVenta(cambios: { regimen: string | null; claseFiscal?: string; total?: string }): Promise<void> {
-  const { regimen, claseFiscal = 'gravada', total = '50.00' } = cambios;
-  await comoPropietario(
-    'update cuentas_por_cobrar.lineas_de_venta set clase_fiscal = $2, precio_unitario = $3, total = $3 where venta_id = $1',
-    [x.ventaId, claseFiscal, total],
-  );
-  await comoPropietario(
-    'update cuentas_por_cobrar.ventas set regimen_iva = $2, subtotal = $3, total = $3 where id = $1',
-    [x.ventaId, regimen, total],
-  );
-}
-
 const filaDelCiclo = async () => (await reporte('rentabilidad')).filas.find((f) => f.ciclo === 'LOT-CIC')!;
 
 beforeAll(async () => {
@@ -47,7 +35,7 @@ beforeAll(async () => {
 
 describe('ingresos sin IVA según el régimen de la venta', () => {
   it('en el régimen general, Q112 con IVA en una línea gravada dan Q100 de ingreso', async () => {
-    await fijarVenta({ regimen: 'general', total: '112.00' });
+    await fijarVenta(x.ventaId, { regimen: 'general', total: '112.00' });
 
     expect(await filaDelCiclo()).toMatchObject({ ingresos: '100.00', costoVendido: '8.00', margen: '92.00' });
   });
@@ -58,26 +46,34 @@ describe('ingresos sin IVA según el régimen de la venta', () => {
       'pequeno_contribuyente_electronico',
       'contribuyente_agropecuario',
     ]) {
-      await fijarVenta({ regimen, total: '112.00' });
+      await fijarVenta(x.ventaId, { regimen, total: '112.00' });
 
       expect(await filaDelCiclo(), regimen).toMatchObject({ ingresos: '112.00', margen: '104.00' });
     }
   });
 
   it('una venta sin régimen copiado cuenta el total', async () => {
-    await fijarVenta({ regimen: null, total: '112.00' });
+    await fijarVenta(x.ventaId, { regimen: null, total: '112.00' });
 
     expect(await filaDelCiclo()).toMatchObject({ ingresos: '112.00' });
   });
 
+  it('una factura de pequeño contribuyente en un mes de régimen general cuenta el total', async () => {
+    await fijarVenta(x.ventaId, { regimen: 'general', total: '112.00' });
+    await conFacturaDeTipo(x.ventaId, 'FPEQ');
+
+    expect(await filaDelCiclo()).toMatchObject({ ingresos: '112.00', margen: '104.00' });
+    await conFacturaDeTipo(x.ventaId, null);
+  });
+
   it('una línea exenta del régimen general cuenta el total', async () => {
-    await fijarVenta({ regimen: 'general', claseFiscal: 'exenta', total: '112.00' });
+    await fijarVenta(x.ventaId, { regimen: 'general', claseFiscal: 'exenta', total: '112.00' });
 
     expect(await filaDelCiclo()).toMatchObject({ ingresos: '112.00' });
   });
 
   it('una venta anulada queda fuera del ingreso y del costo', async () => {
-    await fijarVenta({ regimen: null });
+    await fijarVenta(x.ventaId, { regimen: null });
     await comoPropietario(
       "update cuentas_por_cobrar.ventas set estado = 'anulada', anulado_en = now(), fecha_de_anulacion = fecha, anulado_por = creado_por, motivo_de_anulacion = 'Prueba' where id = $1",
       [x.ventaId],
@@ -98,7 +94,7 @@ describe('ingresos sin IVA según el régimen de la venta', () => {
       'select fecha::text, fecha_de_entrega::text entrega from cuentas_por_cobrar.ventas where id = $1',
       [x.ventaId],
     );
-    await fijarVenta({ regimen: null });
+    await fijarVenta(x.ventaId, { regimen: null });
     await fechar('2026-09-15', '2026-10-05');
     const ingresosDe = async (desde: string, hasta: string) => {
       const respuesta = await propietario.get(`${RUTA_DE_REPORTES}/rentabilidad?desde=${desde}&hasta=${hasta}`);
@@ -124,7 +120,7 @@ describe('ingresos sin IVA según el régimen de la venta', () => {
 
 describe('por parcela y por rendimiento', () => {
   beforeAll(async () => {
-    await fijarVenta({ regimen: null });
+    await fijarVenta(x.ventaId, { regimen: null });
     const sinParcela = await propietario.post('/api/cultivos/cosechas', {
       ...{ cicloId: x.cicloId, fecha: '2026-09-25', bodegaId: x.bodegaId },
       renglones: [{ articuloId: x.maizId, cantidad: '50', metodoDeMedicion: 'bascula' }],

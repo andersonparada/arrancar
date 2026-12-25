@@ -15,7 +15,7 @@ import { avisarAnulacion } from './bajas-con-el-destino.js';
 interface Dependencias {
   anular: AnularDocumentoDeVenta;
   unidadDeTrabajo: Pick<UnidadDeTrabajo, 'ejecutar'>;
-  repositorio: Pick<RepositorioDeDocumentosDeVenta, 'buscar'>;
+  repositorio: Pick<RepositorioDeDocumentosDeVenta, 'buscar' | 'resolverPendienteEnDestino'>;
   destinos: DestinosDeVenta;
   filasDeLaBandeja: Pick<RepositorioDeDteEmitidos, 'buscarPorAutorizacion'>;
 }
@@ -57,7 +57,8 @@ export class AnularFacturaDeUnaVenta {
 
   /**
    * La anulación de la SAT ya se había reflejado en el libro (pudo hacerse con Ventas y cobros apagado): solo falta
-   * que la cartera quite el cargo, que ya no tiene recibos.
+   * que la cartera quite el cargo, que ya no tiene recibos, y el documento deja de estar pendiente en su destino. La
+   * fecha que vale es la del libro (la de la bandeja de la SAT).
    */
   private async completarLaYaAnulada(
     operador: Operador,
@@ -67,6 +68,7 @@ export class AnularFacturaDeUnaVenta {
     exigirBajaDesdeSuOrigen(hechos, true);
     const aviso = { documentoId: ficha.id, destino: ficha.destino, motivo };
     const { avisos } = await avisarAnulacion(this.dependencias.destinos, operador, aviso);
+    await this.dependencias.repositorio.resolverPendienteEnDestino(ficha.id);
     return { fechaDeAnulacion: ficha.anulacion!.fecha, avisos };
   }
 }

@@ -191,6 +191,11 @@ export class RepositorioDeDocumentosDeVentaEnMemoria implements RepositorioDeDoc
     guardado.anulacion = datos;
   }
 
+  async resolverPendienteEnDestino(documentoId: string): Promise<void> {
+    const { anulacion } = this.guardados.get(documentoId)!;
+    if (anulacion) anulacion.pendienteEnElDestino = false;
+  }
+
   async eliminar(documentoId: string): Promise<void> {
     this.guardados.delete(documentoId);
   }

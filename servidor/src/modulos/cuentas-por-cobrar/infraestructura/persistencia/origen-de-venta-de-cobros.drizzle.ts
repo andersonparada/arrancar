@@ -1,4 +1,4 @@
-import { eq, inArray, sql } from 'drizzle-orm';
+import { eq, inArray, or, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
@@ -28,7 +28,8 @@ const aplicacionesDe = (cobroIds: string[]) =>
     })
     .from(aplicacionesDeCobros)
     .innerJoin(documentosDeCartera, eq(documentosDeCartera.id, aplicacionesDeCobros.cargoId))
-    .leftJoin(ventas, eq(ventas.id, documentosDeCartera.ventaId))
+    // El cargo de una factura nace en el Libro de ventas sin su venta: es la venta la que lo apunta.
+    .leftJoin(ventas, or(eq(ventas.id, documentosDeCartera.ventaId), eq(ventas.cargoId, documentosDeCartera.id)))
     .leftJoin(usuarios, eq(usuarios.id, ventas.vendidaPor))
     .where(inArray(aplicacionesDeCobros.cobroId, cobroIds));
 
@@ -64,7 +65,7 @@ function origenDe(recibo: Recibo, aplicaciones: readonly Aplicacion[]): OrigenDe
   };
 }
 
-/** Por cobro: quién vendió (la venta de control) y si lo abonado fue formal (Libro de ventas) o de control. */
+/** Por cobro: quién vendió (la venta que dejó el cargo) y si lo abonado fue formal (Libro de ventas) o de control. */
 export async function origenDeVentaDeLosCobros(
   cobroIds: readonly string[],
 ): Promise<Map<string, OrigenDeVentaDelCobro>> {
