@@ -8497,3 +8497,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   siembra, a las plantaciones en formación y a la bolsa del trabajo común, «Mano de obra por asignar» queda en cero y al
   anularla se deshace; el estimado solo cuenta lo que falta por pagar. «De Planilla» sigue bloqueada hasta PL-11c
   (migraciones `0078` y `0079` de Cultivos y `0149` de Planilla; `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.20).
+- **2026-12-24 — Cultivos PL-11c (parte corta).** «De Planilla» se desbloquea por empresa, con su fecha y motivo, solo con
+  Planilla activa; la fecha no puede caer antes de una planilla aprobada cuya mano de obra no llegó a las siembras. El resto
+  queda como «PL-11c, el resto; primer mes». La demo carga, pero las cifras de su hoja cambiaron desde PL-11b y están por
+  decidir (`docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.21).

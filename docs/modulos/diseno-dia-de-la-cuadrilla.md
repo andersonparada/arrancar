@@ -1227,7 +1227,7 @@ Las tres de pago van por **cuenta y empresa** porque así lo decidió el dueño 
 existe [C] (`K/configuracion-de-cosechas.ts:16`). **No** se configura: la cifra legal (una para toda la instalación, por fecha, y ninguna empresa la
 aplaza), el piso de la hora extra, el recargo de asueto y descanso, ni el pago del tiempo que corta la empresa.
 
-De Cultivos: `cultivos.jornales.origen`, `…origen_desde` (solo por instalación hasta PL-11c, §10.3) y los dos factores de carga (§10.4). Se reutilizan de PL-CU
+De Cultivos: `cultivos.jornales.origen`, `…origen_desde` (por empresa y auditadas desde PL-11c, §19.21) y los dos factores de carga (§10.4). Se reutilizan de PL-CU
 `personas_de_otro_grupo`, `jornadas_en_otra_localidad`, `reparto_de_unidades`, `altas_con_jornadas_anteriores` y `dias_para_avisar_jornada_antigua`;
 `encargado_obligatorio` cambia a `false` (§6.1). **No** aplica `mixto_con_tareas`: aquí manda la labor (E10, 8a).
 
@@ -1514,7 +1514,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-JC | Vincular jornaleros de Cultivos con trabajadores | Servidor y cliente | PL-DIA-8a | Cliente con Cultivos y Planilla |
 | PL-11a | **Hecho (2026-12-24), ver §19.19.** Corregir las tres consultas; módulo de rubro por parte de costo; `repartos_de_linea`; `tarjeta_id` en lugar de `labor_id` en `costos_de_recibo` | Servidor | PL-DIA-8b, PL-DIA-11 | Cliente con Cultivos y Planilla |
 | PL-11b | **Hecho (2026-12-24), ver §19.20.** Asignar y anular el costo en Cultivos, con trabajo común, formación y liberaciones; transitoria en cero. Casos 8, 11 y 34 | Servidor | PL-11a | Cliente con Cultivos y Planilla |
-| PL-11c | Trabajo que llega con la siembra cerrada, aviso de fin de mes, las tres salidas del 31 de diciembre y desbloqueo de «De Planilla» con su fecha | Servidor y cliente | PL-11b | Cliente con Cultivos y Planilla |
+| PL-11c | **Parte corta hecha (2026-12-24), ver §19.21**; el resto es «PL-11c, el resto; primer mes». Trabajo que llega con la siembra cerrada, aviso de fin de mes, las tres salidas del 31 de diciembre y desbloqueo de «De Planilla» con su fecha | Servidor y cliente | PL-11b | Cliente con Cultivos y Planilla |
 | PL-DIA-16 | Excepciones de precio por siembra, lote y persona | Servidor y cliente | PL-DIA-9 | Después |
 | PL-DIA-17 | Mover el costo de una labor a otra siembra | Servidor y cliente | PL-11b | Después |
 | PL-DIA-22 | Entrar de nuevo sin salir de la pantalla, lista de precios para el contrato, aviso de tiempo parcial y motivo en toda corrección | Servidor y cliente | PL-DIA-12 | Después |
@@ -2219,6 +2219,38 @@ Pendientes (casos raros con salida manual, sin programar):
 - La liberación de provisiones en la transitoria se probó solo con pruebas unitarias, no por la API.
 - «De Planilla» sigue bloqueada en empresas reales hasta PL-11c. Falta que `contador-guatemala` revise qué se manda como costo,
   y la revisión de Opus.
+
+### 19.21 PL-11c, parte corta, hecho (2026-12-24)
+
+«De Planilla» ya se puede fijar en una empresa real. `cultivos.jornales.origen` y `…origen_desde` pasan a nivel `empresa`,
+se ofrecen solo con Planilla activa y son auditadas (motivo y rastro en `cultivos.configuracion`). Migración Cultivos `0081`
+(`cultivos.ultimo_dia_de_planilla_sin_costo`, `security definer`, devuelve solo una fecha). Sin permisos, rutas ni pantallas
+nuevas; Configuración ahora edita las variables de fecha (control `fecha`).
+
+Decisiones:
+
+- **La fecha no puede caer dentro ni antes de una planilla aprobada o pagada sin costo en Cultivos** (§10.3). Se revisa al
+  poner la fecha y al pasar a «De Planilla», y se mira toda la empresa, también los grupos que quien configura no ve.
+- Solo cuenta el nivel empresa: lo que hubiera por instalación se ignora en la base, y en el archivo de instalación no deja
+  arrancar. La demo ya no lo pone allí: lo fija por empresa al cargar.
+- Planilla no se desactiva mientras alguna empresa de la cuenta tenga «De Planilla» con fecha.
+- Con una siembra cerrada, aprobar o anular la planilla dice cuándo se cerró y qué hacer (reabrirla en Cultivos, repetir y
+  cerrarla otra vez).
+
+Pendientes:
+
+- **PL-11c, el resto; primer mes:** el trabajo que llega con la siembra cerrada (va a variación), el aviso de «Labores sin
+  planilla aprobada» entre meses, las tres salidas del 31 de diciembre y la nota de «Costo por centro».
+- **Jornales ya anotados en Cultivos con fecha igual o posterior al inicio** se contarían dos veces; no se revisa. Salida
+  manual: poner una fecha posterior a la última labor con jornales, o anular esas labores.
+- Una planilla aprobada sin siembras (la de oficina) también cuenta como «sin costo»: después de ella ya no se puede volver a
+  guardar una fecha anterior, aunque fuera la misma de antes.
+- Una demo cargada antes de este paso se vuelve a cargar: su archivo de instalación trae las dos claves y no arranca.
+- **Las cifras de la hoja de la demo cambiaron con PL-11b, no con este paso** (`src/demo/hoja`, 4 pruebas en rojo con
+  `DEMO_COMPLETA=1`; en `integracion-b` pasan las 40). Lo pagado dejó de ser estimado y entra como costo registrado: con la
+  demo del 21/12/2026, registrado Q37,818.10 → Q149,054.78, estimado Q129,719.12 → Q15,001.53 y total Q167,537.22 →
+  Q164,056.31; en medio asueto, T-1 sube un centavo menos. Falta decidir si se aceptan las cifras nuevas y ajustar la hoja.
+- Falta la revisión de `seguridad` de la función nueva y la de Opus del código.
 
 ## 20. Límites de este diseño
 
