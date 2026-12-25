@@ -29,13 +29,49 @@ export class MesCerradoEnContabilidad extends ReglaDeNegocioInfringida {
   readonly codigo = 'mes_cerrado';
 
   constructor(periodo: string, { definitivo }: { definitivo: boolean }) {
-    const mes = MESES[Number(periodo.slice(5, 7)) - 1]!;
     const salida = definitivo ? 'Corrija' : 'Pida reabrirlo o corrija';
     super(
-      `${mes[0]!.toUpperCase()}${mes.slice(1)} ya está cerrado en Contabilidad. ${salida} la existencia con un ajuste de este mes.`,
-      { periodo },
+      `${nombreDelMes(periodo)} ya está cerrado en Contabilidad. ${salida} la existencia con un ajuste de este mes.`,
+      {
+        periodo,
+      },
     );
   }
+}
+
+/** Dónde está cerrado el mes de algo que ordenó otro módulo. */
+export interface CierreDelMes {
+  inventario: boolean;
+  contabilidad: boolean;
+  definitivo: boolean;
+}
+
+/**
+ * El mes está cerrado y el documento lo ordenó otro módulo: un ajuste devuelve la existencia pero no le quita el costo a
+ * quien lo ordenó, así que no se sugiere; solo queda reabrir el mes.
+ */
+export class MesCerradoDeLoOrdenado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'mes_cerrado';
+
+  constructor(periodo: string, cierre: CierreDelMes) {
+    super(mensajeDeLoOrdenado(nombreDelMes(periodo), cierre), { periodo });
+  }
+}
+
+function nombreDelMes(periodo: string): string {
+  const mes = MESES[Number(periodo.slice(5, 7)) - 1]!;
+  return `${mes[0]!.toUpperCase()}${mes.slice(1)}`;
+}
+
+function mensajeDeLoOrdenado(mes: string, { inventario, contabilidad, definitivo }: CierreDelMes): string {
+  if (definitivo)
+    return `${mes} está cerrado en definitivo y no se puede reabrir. Consulte a su contador antes de corregir la existencia.`;
+  const salida = !contabilidad
+    ? 'en el inventario. Pida que lo reabran'
+    : inventario
+      ? 'en el inventario y en Contabilidad. Pida que lo reabran en los dos'
+      : 'en Contabilidad. Pida al contador que lo reabra';
+  return `${mes} ya está cerrado ${salida} para poder anular. Un ajuste de existencia no corrige el costo de la producción.`;
 }
 
 /** La fecha es anterior al inicio de la empresa: lo anterior entra como saldo inicial. */

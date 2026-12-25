@@ -11,6 +11,7 @@ export interface BaseDeEventoDeCultivos {
   cicloId: string;
   cultivoId: string;
   claseDeCiclo: string;
+  /** La del hecho. En una anulación, la de la fila contraria del auxiliar, no la del día en que se anuló. */
   fecha: string;
 }
 

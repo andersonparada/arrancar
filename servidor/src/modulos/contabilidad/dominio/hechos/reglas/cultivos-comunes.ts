@@ -84,8 +84,9 @@ export function lineaDelDestino(
 }
 
 /**
- * La anulación de un hecho de Cultivos: la partida contraria con la fecha de la anulación (la original no se toca). Si
- * el período está cerrado la fecha pasa al primer día abierto.
+ * La anulación de un hecho de Cultivos: la partida contraria (la original no se toca) con la fecha del evento, que es la
+ * de la reversa en Cultivos y no siempre la del día en que se anuló (cosechas y aplicaciones: la del documento). Si el
+ * período está cerrado la fecha pasa al primer día abierto.
  */
 export function reversaDeCultivos(datos: {
   fecha: string;

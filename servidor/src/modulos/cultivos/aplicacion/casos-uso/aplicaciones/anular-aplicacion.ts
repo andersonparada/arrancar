@@ -39,7 +39,7 @@ export class AnularAplicacion {
       await inventario.anular(operador, { aplicacionId, motivo: motivo.trim() });
       await repositorio.guardarAnulacion(aplicacion);
       const { fecha: delDocumento } = aplicacion.instantanea();
-      const fecha = await fechaDeLaContraria(this.dependencias.fechas, operador, { delDocumento, hoy });
+      const fecha = await fechaDeLaContraria(this.dependencias.fechas, operador, delDocumento);
       await this.revertirCosto(operador, { ciclo, aplicacion, fecha });
       await this.auditar(anterior, motivo.trim());
       return aplicacionParaVer(await consultas.obtener(aplicacionId), vista);

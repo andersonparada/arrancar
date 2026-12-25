@@ -234,7 +234,7 @@ describe('inventarios.anular_documento_de_origen (A-14)', () => {
 
     await expect(anulacion).rejects.toMatchObject({
       codigo: 'mes_cerrado',
-      message: expect.stringContaining('Septiembre ya está cerrado en Contabilidad. Pida reabrirlo'),
+      message: expect.stringContaining('Septiembre ya está cerrado en Contabilidad. Pida al contador que lo reabra'),
     });
     expect(documentoDe(venta.documentoId).estado).toBe('vigente');
   });

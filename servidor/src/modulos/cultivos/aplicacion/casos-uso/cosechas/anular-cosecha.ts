@@ -46,7 +46,7 @@ export class AnularCosecha {
       const { verContratos = false } = vista;
       await this.exigirRentaDentroDelTope(operador, { ciclo, fecha: hoy, antes, verContratos });
       const { fecha: delDocumento } = cosecha.instantanea();
-      const fecha = await fechaDeLaContraria(this.dependencias.fechas, operador, { delDocumento, hoy });
+      const fecha = await fechaDeLaContraria(this.dependencias.fechas, operador, delDocumento);
       await this.revertirCosto(operador, { ciclo, cosecha, fecha });
       await this.auditar(anterior, motivo.trim());
       return cosechaParaVer(await consultas.obtener(cosechaId), vista);
