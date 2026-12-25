@@ -23,6 +23,7 @@ import {
   NovedadesEnMemoria,
   OperacionesEnMemoria,
   PlanillasEnMemoria,
+  SIN_DESCANSOS,
 } from '../../../pruebas/dobles-de-planillas.js';
 import type { SolicitudDeNovedad } from '../../dto/novedad.dto.js';
 import { AnularNovedad } from './anular-novedad.js';
@@ -112,6 +113,7 @@ beforeEach(async () => {
     intervinientes,
     operaciones: new OperacionesEnMemoria(),
     cifras: { parametro: async () => ({ valor: '12.0000' }) as never },
+    descansos: SIN_DESCANSOS,
   };
   registrar = new RegistrarNovedades(dependencias);
   anular = new AnularNovedad(dependencias);
@@ -154,7 +156,7 @@ describe('registrar novedades', () => {
   });
 
   it('cuenta lo ya registrado en la base', async () => {
-    novedades.registrado.set(`${TRABAJADOR}|2026-03-02`, { dias: 100, horas: 0 });
+    novedades.registrado.set(`${TRABAJADOR}|2026-03-02`, { dias: 100, horas: 0, horasEnDescanso: 0 });
 
     await expect(
       registrar.ejecutar(operador, { novedades: [dias('2026-03-02', '0.5')], planillaId, vista: conMontos }),

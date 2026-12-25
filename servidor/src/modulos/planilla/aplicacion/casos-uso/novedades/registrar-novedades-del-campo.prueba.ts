@@ -10,6 +10,7 @@ import {
   NovedadesEnMemoria,
   OperacionesEnMemoria,
   PlanillasEnMemoria,
+  SIN_DESCANSOS,
 } from '../../../pruebas/dobles-de-planillas.js';
 import type { SolicitudDeNovedad } from '../../dto/novedad.dto.js';
 import { RegistrarNovedades } from './registrar-novedades.js';
@@ -61,6 +62,7 @@ beforeEach(() => {
     intervinientes,
     operaciones: new OperacionesEnMemoria(),
     cifras: { parametro: async () => ({ valor: '12.0000' }) as never },
+    descansos: SIN_DESCANSOS,
   });
 });
 

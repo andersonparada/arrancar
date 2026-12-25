@@ -27,7 +27,7 @@ const COLUMNAS_DE_DINERO = sql.raw(`
       ${suma(['embargo_alimentos', 'embargo_judicial'])} as descuentos_judiciales,
       ${suma(['reintegro_de_descuento'])} as reintegro,
       ${suma(['anticipo', 'prestamo_de_tercero', 'condonacion_aplicada'])} as anticipos_y_prestamos,
-      coalesce(sum(l.cantidad) filter (where co.clave_de_sistema = 'horas_extra'), 0)::text as horas_extraordinarias`);
+      coalesce(sum(l.cantidad) filter (where co.clave_de_sistema in ('horas_extra', 'trabajo_en_descanso_o_asueto')), 0)::text as horas_extraordinarias`);
 
 /**
  * Una fila por recibo con los datos de la persona, el tiempo, los ingresos y los descuentos del formato del libro de

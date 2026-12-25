@@ -102,7 +102,7 @@ function reglasDelDia(t: Columnas) {
   return [
     check(
       'novedades_precio_valido',
-      sql`${t.precio} is null or (${t.precio} > 0 and ${t.origen} = 'dia_de_cuadrilla' and ${t.clase} in ('dias', 'horas', 'horas_ordinarias', 'unidades'))`,
+      sql`${t.precio} is null or (${t.precio} > 0 and ${t.origen} = 'dia_de_cuadrilla' and ${t.clase} in ('dias', 'horas', 'horas_ordinarias', 'unidades', 'horas_en_descanso_o_asueto'))`,
     ),
     check(
       'novedades_parte_del_dia_valida',

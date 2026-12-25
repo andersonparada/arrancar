@@ -77,15 +77,21 @@ export class ConsultasDeNovedadesDrizzle implements ConsultasDeNovedades {
   }
 
   /**
-   * Los días y las horas vigentes de la persona en la fecha, en centésimas. Los días cuentan los de todas las localidades,
+   * Los días, las horas extra y las horas con recargo vigentes de la persona en la fecha, en centésimas. Los días cuentan los de todas las localidades,
    * los que un reparto pagó por tarea (S-1) y las partes de El día de la cuadrilla (horas ordinarias y tareas incluidas);
    * quien llama ya comprobó que ve a la persona.
    */
   async registradoEn(trabajadorId: string, fecha: string): Promise<RegistradoEnLaFecha> {
-    const resultado = await transaccionEnCurso().execute<{ dias: string; horas: string }>(sql`
-      select (r.dias * 100)::text as dias, (r.horas_extra * 100)::text as horas
+    const resultado = await transaccionEnCurso().execute<{ dias: string; horas: string; en_descanso: string }>(sql`
+      select (r.dias * 100)::text as dias, (r.horas_extra * 100)::text as horas,
+             (r.horas_en_descanso * 100)::text as en_descanso
         from planilla.registrado_en_la_fecha(array[${trabajadorId}]::uuid[], ${fecha}::date, null, null) r`);
     const fila = resultado.rows[0];
-    return { dias: Math.round(Number(fila?.dias ?? 0)), horas: Math.round(Number(fila?.horas ?? 0)) };
+    const centesimas = (texto: string | undefined) => Math.round(Number(texto ?? 0));
+    return {
+      dias: centesimas(fila?.dias),
+      horas: centesimas(fila?.horas),
+      horasEnDescanso: centesimas(fila?.en_descanso),
+    };
   }
 }

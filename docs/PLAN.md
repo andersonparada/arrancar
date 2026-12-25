@@ -8569,3 +8569,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   guardado; Clientes y Anticipos entran a la apertura y al cierre, y una prueba lleva el primer mes de la finca de la
   apertura al cierre. Migración `0037` de Contabilidad. Faltan las revisiones de `contador-guatemala` y de Opus:
   `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-12 corta: commits 4 a 6».
+- **2026-12-25 — Planilla PL-ASU (servidor).** El trabajo en día de descanso o asueto se paga con 50 % más, para jornal, hora
+  y destajo: «Pagar con recargo» convierte lo anotado en El día de la cuadrilla y la clase nueva de novedad sirve para
+  escribirlo a mano. Migraciones `0151` y `0152` de Planilla. Faltan las pantallas y la confirmación del abogado sobre el
+  descanso que rota y el destajo: `docs/modulos/diseno-dia-de-la-cuadrilla.md` §27.

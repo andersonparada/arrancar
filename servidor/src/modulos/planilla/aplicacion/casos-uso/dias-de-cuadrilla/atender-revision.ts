@@ -5,10 +5,14 @@ import type { RespuestaDeDia } from '../../dto/dia-de-cuadrilla.dto.js';
 import { abrirParaLaOficina } from './cambio-de-la-oficina.js';
 import type { DependenciasDeAtencion } from './dependencias-de-dias.js';
 import { pagarAparte, type PagoAparte, type PagoHecho } from './pago-aparte.js';
+import { pagarConRecargo } from './pago-con-recargo.js';
 import { pagarComoExtra, type PorPagar } from './pago-de-la-revision.js';
 
 export type SolicitudDeAtencion = { revisionId: string; motivo: string } & (
-  { atencion: 'pagada_como_extra' } | { atencion: 'pagada_aparte'; pago: PagoAparte }
+  | { atencion: 'pagada_como_extra' }
+  | { atencion: 'pagada_aparte'; pago: PagoAparte }
+  /** `horas` como texto decimal; nulas, las de su jornada según lo anotado. */
+  | { atencion: 'pagada_con_recargo'; horas: string | null }
 );
 
 export class AtenderRevisionDelDia {
@@ -46,6 +50,9 @@ export class AtenderRevisionDelDia {
     if (solicitud.atencion === 'pagada_como_extra') {
       const novedadId = await pagarComoExtra(this.dependencias, operador, porPagar);
       return { novedadId, bajoLoDeLey: false, avisos: [] };
+    }
+    if (solicitud.atencion === 'pagada_con_recargo') {
+      return pagarConRecargo(this.dependencias, operador, { ...porPagar, horas: solicitud.horas });
     }
     return pagarAparte(this.dependencias, operador, { ...porPagar, pago: solicitud.pago });
   }

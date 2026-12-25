@@ -6,9 +6,11 @@ import { sumarDias } from '../../../dominio/periodos-de-planilla.js';
 import type { CondicionDelDia } from '../../puertos/puertos-de-dias.js';
 import type { DependenciasDeDias } from './dependencias-de-dias.js';
 
+export type DependenciasDeDescansos = Pick<DependenciasDeDias, 'calendario' | 'fiestas' | 'consultas'>;
+
 /** Los días que cada quien ya lleva en su semana: se pregunta una vez por cada día en que empiezan las semanas. */
 async function diasDeLaSemana(
-  { consultas }: DependenciasDeDias,
+  { consultas }: DependenciasDeDescansos,
   condiciones: Map<string, CondicionDelDia>,
   fecha: string,
 ): Promise<Map<string, number>> {
@@ -28,7 +30,7 @@ async function diasDeLaSemana(
 
 /** Para quién la fecha es asueto o descanso (§6.7): el calendario de ley, el de su localidad, el de la empresa y su semana. */
 export async function descansosDelDia(
-  dependencias: DependenciasDeDias,
+  dependencias: DependenciasDeDescansos,
   condiciones: Map<string, CondicionDelDia>,
   fecha: string,
 ): Promise<Map<string, DescansoDelDia>> {

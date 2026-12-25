@@ -12,6 +12,8 @@ export interface AtencionDeDias {
   diaDeLaAsistencia(asistenciaId: string): Promise<string | null>;
   atender(revisionId: string, atencion: AtencionGuardada): Promise<void>;
   marcarSinTrabajo(asistenciaId: string): Promise<void>;
+  /** Lo vigente de una persona en un día, con lo que su forma de pago dice de cada labor. */
+  asistencia(asistenciaId: string): Promise<AsistenciaPorCompletar>;
   novedadYaUsada(novedadId: string): Promise<boolean>;
   /** Con qué salario mínimo se mide a la persona: la actividad y el departamento de su condición ese día. */
   lugarDelMinimo(trabajadorId: string, fecha: string): Promise<LugarDelMinimo | null>;

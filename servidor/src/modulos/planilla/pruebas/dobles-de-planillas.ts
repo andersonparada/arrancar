@@ -1,3 +1,4 @@
+import type { DescansosDeLaPersona } from '../aplicacion/puertos/puertos-de-novedades.js';
 import type { RegistroDeOperaciones } from '../aplicacion/puertos/registro-de-operaciones.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { FiltroDeNovedades, NovedadDto } from '../aplicacion/dto/novedad.dto.js';
@@ -152,7 +153,7 @@ export class NovedadesEnMemoria implements RepositorioDeNovedades, ConsultasDeNo
   }
 
   async registradoEn(trabajadorId: string, fecha: string): Promise<RegistradoEnLaFecha> {
-    return this.registrado.get(`${trabajadorId}|${fecha}`) ?? { dias: 0, horas: 0 };
+    return this.registrado.get(`${trabajadorId}|${fecha}`) ?? { dias: 0, horas: 0, horasEnDescanso: 0 };
   }
 }
 
@@ -177,3 +178,9 @@ export class OperacionesEnMemoria implements RegistroDeOperaciones {
     this.guardadas.set(`${entrada.operacion}|${entrada.clave}`, entrada.resultado);
   }
 }
+
+/** Ninguna fecha es de descanso ni hay nada anotado: las pruebas que no miran el trabajo en descanso. */
+export const SIN_DESCANSOS: DescansosDeLaPersona = {
+  descansoDe: async () => 'no',
+  yaAnotado: async () => ({ enElDia: false, enNovedades: false }),
+};

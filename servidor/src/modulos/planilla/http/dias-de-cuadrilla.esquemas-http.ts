@@ -92,6 +92,14 @@ const montoPositivo = numeroDeDos.refine((v) => Number(v) > 0, 'El monto es mayo
 /** «Se pagó aparte» señala el monto que ya existe o escribe el concepto y el monto. */
 export const esquemaAtencion = z.union([
   z.strictObject({ atencion: z.literal('pagada_como_extra'), motivo }),
+  z.strictObject({
+    atencion: z.literal('pagada_con_recargo'),
+    motivo,
+    horas: z
+      .string()
+      .regex(/^\d{1,2}(\.\d{1,2})?$/, 'Escriba las horas con hasta dos decimales.')
+      .optional(),
+  }),
   z.strictObject({ atencion: z.literal('pagada_aparte'), motivo, novedadId: z.uuid() }),
   z.strictObject({ atencion: z.literal('pagada_aparte'), motivo, conceptoId: z.uuid(), monto: montoPositivo }),
 ]);

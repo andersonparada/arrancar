@@ -14,7 +14,7 @@ export const CAUSAS_DE_REVISION = [
   'horas_extra_con_tareas',
 ] as const;
 export const ESTADOS_DE_REVISION = ['pendiente', 'atendida'] as const;
-export const ATENCIONES_DE_REVISION = ['pagada_como_extra', 'pagada_aparte'] as const;
+export const ATENCIONES_DE_REVISION = ['pagada_como_extra', 'pagada_aparte', 'pagada_con_recargo'] as const;
 
 export type EstadoDeDia = (typeof ESTADOS_DE_DIA)[number];
 export type SituacionDelDia = (typeof SITUACIONES_DEL_DIA)[number];

@@ -1,4 +1,5 @@
 import type { LineaCalculada } from '../calculo/salida.js';
+import { CLASE_EN_DESCANSO } from '../datos-de-novedad.js';
 import { acumular, totalDe } from './por-pesos.js';
 import { DE_LA_PERSONA, type Bolsa, type NovedadParaRepartir, type RenglonParaRepartir } from './tipos.js';
 import { porParte, type TrabajoOrdenado } from './trabajo-ordenado.js';
@@ -19,11 +20,11 @@ function pesosDeLosRenglones(linea: LineaCalculada, renglones: readonly RenglonP
 
 /**
  * La novedad que nace de la asistencia y no de un renglón: las horas extra van a la tarjeta de mayor parte (si empatan,
- * a la primera); lo pagado aparte, según las partes; el día sin labor, a la persona.
+ * a la primera); lo pagado aparte o con recargo, según las partes; el día sin labor, a la persona.
  */
 function pesosDeLaAsistencia(novedad: NovedadParaRepartir, trabajo: TrabajoOrdenado): Bolsa {
   const renglones = trabajo.deLaAsistencia(novedad.asistenciaId!);
-  if (novedad.clase === 'monto') return porParte(renglones);
+  if (novedad.clase === 'monto' || novedad.clase === CLASE_EN_DESCANSO) return porParte(renglones);
   if (novedad.clase !== 'horas' || renglones.length === 0) return new Map();
   const mayor = renglones.reduce((elegido, otro) => (otro.parte > elegido.parte ? otro : elegido));
   return new Map([[mayor.tarjeta.tarjetaId, 1]]);

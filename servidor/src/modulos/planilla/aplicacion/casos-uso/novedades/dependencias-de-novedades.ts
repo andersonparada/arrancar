@@ -5,7 +5,11 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import type { Novedad } from '../../../dominio/novedad.js';
 import type { RegistroDeOperaciones } from '../../puertos/registro-de-operaciones.js';
 import type { LectorDeCifras } from '../../lector-de-cifras.js';
-import type { ConsultasDeNovedades, RepositorioDeNovedades } from '../../puertos/puertos-de-novedades.js';
+import type {
+  ConsultasDeNovedades,
+  DescansosDeLaPersona,
+  RepositorioDeNovedades,
+} from '../../puertos/puertos-de-novedades.js';
 import type { RegistroDeIntervinientes, RepositorioDePlanillas } from '../../puertos/puertos-de-planillas.js';
 
 /** Lo que usan los casos de uso de las novedades. */
@@ -17,6 +21,7 @@ export interface DependenciasDeNovedades {
   planillas: RepositorioDePlanillas;
   intervinientes: RegistroDeIntervinientes;
   cifras: Pick<LectorDeCifras, 'parametro'>;
+  descansos: DescansosDeLaPersona;
   /** Guarda lo respondido con cada clave de idempotencia (el lote del celular). */
   operaciones: RegistroDeOperaciones;
 }

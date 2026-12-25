@@ -14,7 +14,7 @@ export interface RevisionPagada {
   atencion: AtencionDeRevision | null;
   /** El precio por hora de la novedad de horas extra con que se pagó. */
   precio: string | null;
-  /** Centavos del monto con que se pagó aparte. */
+  /** Centavos del monto con que se pagó aparte o con recargo. */
   monto: number | null;
 }
 
@@ -81,7 +81,8 @@ export function loPagadoAparte(plan: PlanDeLaPersona, revisiones: RevisionPagada
   const suyos = plan.persona.renglones.map(() => 0);
   if (suyos.length === 0) return suyos;
   for (const revision of revisiones) {
-    if (revision.atencion !== 'pagada_aparte' || revision.monto === null) continue;
+    const conMonto = revision.atencion === 'pagada_aparte' || revision.atencion === 'pagada_con_recargo';
+    if (!conMonto || revision.monto === null) continue;
     repartirTotal(revision.monto, pesosDelPago(plan, revision)).forEach((monto, i) => (suyos[i]! += monto));
   }
   return suyos;

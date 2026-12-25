@@ -85,7 +85,7 @@ async function nuevo(
 }
 
 /** La hora del jornal pactado; quien va por destajo no la tiene. */
-function tarifaPactada(lugar: LugarDelMinimo, jornada: number): reglas.TarifaOrdinaria[] {
+export function tarifaPactada(lugar: LugarDelMinimo, jornada: number): reglas.TarifaOrdinaria[] {
   const { salarioBase, unidadDelSalario } = lugar;
   if (salarioBase === null || unidadDelSalario === null) return [];
   const centavos = aCentavos(salarioBase);
@@ -94,7 +94,7 @@ function tarifaPactada(lugar: LugarDelMinimo, jornada: number): reglas.TarifaOrd
 }
 
 /** Las horas que hay que pagar por la revisión, en centésimas, según lo guardado de la persona ese día. */
-function horasDeLaRevision({ revision, dia }: PorPagar, jornada: number): number {
+export function horasDeLaRevision({ revision, dia }: PorPagar, jornada: number): number {
   const { asistencias, renglones, revisiones } = dia.leido.detalle;
   const suya = (r: { asistenciaId: string }) => r.asistenciaId === revision.asistenciaId;
   const aCentesimas = (horas: string | null) => (horas === null ? null : aCentavos(horas));

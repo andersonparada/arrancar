@@ -67,7 +67,7 @@ export interface DatosDeNovedadDeCuadrilla extends UbicacionDeNovedad {
 export interface DatosDeNovedadDelDia extends UbicacionDeNovedad {
   trabajadorId: string;
   fecha: string;
-  clase: 'dias' | 'horas' | 'horas_ordinarias' | 'unidades';
+  clase: 'dias' | 'horas' | 'horas_ordinarias' | 'unidades' | 'horas_en_descanso_o_asueto';
   conceptoId: string;
   cantidad: string;
   precio: string | null;

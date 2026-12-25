@@ -1,3 +1,4 @@
+import type { DescansosDeLaPersona } from '../../puertos/puertos-de-novedades.js';
 import type { RecalcularEstimados } from './recalcular-estimados.js';
 import type { AtencionDeDias } from '../../puertos/puertos-de-atencion.js';
 import type { ConsultasDeNovedades } from '../../puertos/puertos-de-novedades.js';
@@ -29,6 +30,7 @@ export interface DependenciasDeAtencion extends DependenciasDeCorreccion {
   minimos: Pick<MinimosDeLabores, 'diario'>;
   conceptos: Pick<ConsultasDeNovedades, 'concepto'>;
   novedades: Pick<RepositorioDeNovedades, 'agregarVarias' | 'bloquearPersonas' | 'buscar'>;
+  descansos: Pick<DescansosDeLaPersona, 'yaAnotado'>;
 }
 
 export interface DependenciasDeDias extends DependenciasDeLasAltas {

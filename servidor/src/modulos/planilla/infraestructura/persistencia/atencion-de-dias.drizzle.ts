@@ -4,6 +4,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type * as puertos from '../../aplicacion/puertos/puertos-de-atencion.js';
 import { condiciones } from './condiciones.tablas.js';
 import { conSuRelacion, vigenteEnLaFecha } from './condiciones-de-la-fecha.sql.js';
+import { asistenciasGuardadas } from './asistencias-guardadas.drizzle.js';
 import { asistenciasDelDia } from './dias-de-cuadrilla.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { revisionesDelDia } from './revisiones-y-borradores-del-dia.tablas.js';
@@ -32,6 +33,11 @@ export class AtencionDeDiasDrizzle implements puertos.AtencionDeDias {
       .update(revisionesDelDia)
       .set({ ...atencion, estado: 'atendida', atendidaEn: new Date(), atendidaPor: usuarioId })
       .where(eq(revisionesDelDia.id, revisionId));
+  }
+
+  async asistencia(asistenciaId: string): Promise<puertos.AsistenciaPorCompletar> {
+    const [asistencia] = await asistenciasGuardadas([asistenciaId]);
+    return asistencia!;
   }
 
   async marcarSinTrabajo(asistenciaId: string): Promise<void> {

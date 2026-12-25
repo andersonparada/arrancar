@@ -50,6 +50,9 @@ const permisosDelDia = (solicitud: FastifyRequest) => ({
 function atencionDe(revisionId: string, cuerpo: esquemas.AtencionSolicitada): SolicitudDeAtencion {
   const { motivo } = cuerpo;
   if (cuerpo.atencion === 'pagada_como_extra') return { revisionId, motivo, atencion: cuerpo.atencion };
+  if (cuerpo.atencion === 'pagada_con_recargo') {
+    return { revisionId, motivo, atencion: cuerpo.atencion, horas: cuerpo.horas ?? null };
+  }
   const pago =
     'novedadId' in cuerpo ? { novedadId: cuerpo.novedadId } : { conceptoId: cuerpo.conceptoId, monto: cuerpo.monto };
   return { revisionId, motivo, atencion: cuerpo.atencion, pago };

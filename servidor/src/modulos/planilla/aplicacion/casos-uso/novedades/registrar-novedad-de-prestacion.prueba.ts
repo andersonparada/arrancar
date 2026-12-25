@@ -22,6 +22,7 @@ import {
   NovedadesEnMemoria,
   OperacionesEnMemoria,
   PlanillasEnMemoria,
+  SIN_DESCANSOS,
 } from '../../../pruebas/dobles-de-planillas.js';
 import { AvisosDePagoDePrestacion } from '../../avisos-de-pago-de-prestacion.js';
 import type { LoDebidoDeUnPeriodo } from '../../lo-debido-de-la-prestacion.js';
@@ -115,6 +116,7 @@ beforeEach(async () => {
     intervinientes: new IntervinientesEnMemoria(),
     operaciones: new OperacionesEnMemoria(),
     cifras: { parametro: async () => ({ valor: '12.0000' }) as never },
+    descansos: SIN_DESCANSOS,
   };
   registrar = new RegistrarNovedadDePrestacion({
     consultas: novedades,
