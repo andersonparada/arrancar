@@ -8463,3 +8463,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (peor caso medido, 77 ms por recibo); pasado, todo lo retenido queda en disputa y la medición guarda por qué. Las órdenes
   que no piden nada no cuentan, el día del registro es el de Guatemala y lo retenido no cambia. Pendiente para el paso 5:
   explicar ese motivo a quien paga.
+- **2026-12-24 — CT-TER-B (de quién es el dinero en la nota y el cheque de Bancos).** Campo opcional «Cliente, proveedor u otro»
+  al capturar, en la solicitud de aprobación y después (hasta 200 a la vez, también en meses conciliados); llega a la línea contable y
+  al auxiliar por tercero, la revisión del cierre avisa lo que falta y el reporte de movimientos suma la columna «Tercero». Lo ya
+  registrado queda sin tercero. Migración de Bancos `0053`; sin permisos ni variables nuevos. La demo de la oficina ya cuadra Clientes por
+  persona. Falta confirmar con el contador la fecha de la asignación con el mes abierto. Detalle en `docs/modulos/diseno-contabilidad.md`
+  (CT-TER, punto 10).
