@@ -11,7 +11,7 @@ import type {
   VistaDeRepartos,
 } from '../../dto/reparto.dto.js';
 import { exigirCostos } from '../asignaciones/dependencias-de-asignaciones.js';
-import { avisosDeBase } from './avisos-de-reparto.js';
+import { avisosDeBase, avisosDeJornalesRepetidos } from './avisos-de-reparto.js';
 import { CalculadorDeReparto, type CalculoDeReparto } from './calculador-de-reparto.js';
 import type { DependenciasDeRepartos } from './dependencias-de-repartos.js';
 
@@ -51,8 +51,19 @@ export class ProponerReparto {
       if (!(await referencias.localidadVisible(localidadId))) throw new RecursoNoEncontrado('La localidad');
       const saldo = await bolsa.saldoCentavos(localidadId, ultimoDiaDelMes(mes));
       const fecha = fechaContableDelReparto(ultimoDiaDelMes(mes), await reloj.hoy(operador));
-      return this.armar(operador, { localidadId, mes, fecha, deCierre, saldoCentavos: saldo });
+      const propuesta = await this.armar(operador, { localidadId, mes, fecha, deCierre, saldoCentavos: saldo });
+      return saldo > 0 ? this.conJornalesRepetidos(operador, propuesta) : propuesta;
     });
+  }
+
+  private async conJornalesRepetidos(
+    operador: Operador,
+    propuesta: PropuestaDeRepartoDto,
+  ): Promise<PropuestaDeRepartoDto> {
+    const { localidadId, mes } = propuesta;
+    const bolsa = { localidadId, hasta: ultimoDiaDelMes(mes) };
+    const repetidas = await this.dependencias.jornalesRepetidos.porRepartir(operador, bolsa);
+    return { ...propuesta, avisos: [...propuesta.avisos, ...avisosDeJornalesRepetidos(repetidas)] };
   }
 
   private async armar(

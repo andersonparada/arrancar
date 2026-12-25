@@ -13,6 +13,7 @@ import {
   BolsaFija,
   CiclosEnMarchaFijos,
   ConfiguracionDeRepartoFija,
+  JornalesRepetidosFijos,
   RepartosEnMemoria,
   SuperficieUtilFija,
 } from './dobles-de-repartos.js';
@@ -76,6 +77,7 @@ export function armarRepartos() {
       parcelas: [{ parcelaId: PARCELA, areaSembradaM2: '5000.00', factorDeOcupacion: '1' }],
     },
   ]);
+  const jornalesRepetidos = new JornalesRepetidosFijos();
   const dependencias: DependenciasDeRepartos = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     auditoria,
@@ -86,11 +88,13 @@ export function armarRepartos() {
     repositorio: repartos,
     consultas: repartos,
     bolsa,
+    jornalesRepetidos,
     ciclosParaRepartir: ciclosEnMarcha,
     superficie: new SuperficieUtilFija(1_000_000),
     configuracion,
     fechas,
     referencias: new ReferenciasDeAsignacionesEnMemoria([RUBRO_DE_REPARTOS], [LOCALIDAD_DE_REPARTOS]),
   };
-  return { ciclo, repartos, auxiliar, auditoria, publicador, bolsa, fechas, configuracion, dependencias };
+  const dobles = { ciclo, repartos, auxiliar, auditoria, publicador, bolsa, fechas, configuracion };
+  return { ...dobles, jornalesRepetidos, dependencias };
 }

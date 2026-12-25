@@ -64,4 +64,22 @@ describe('ProponerReparto', () => {
     a.dependencias.referencias = new ReferenciasDeAsignacionesEnMemoria([], []);
     await expect(proponer()).rejects.toBeInstanceOf(RecursoNoEncontrado);
   });
+
+  it('avisa de los días que también tienen jornales en Cultivos, sin nombrar más de cinco', async () => {
+    a.jornalesRepetidos.labores = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ numero: `2026-${n}`, fecha: '2026-04-06' }));
+
+    const [aviso] = (await proponer()).avisos;
+
+    expect(aviso).toMatchObject({ codigo: 'bolsa_con_jornales_ya_anotados' });
+    expect(aviso?.mensaje).toContain('2026-1 (06/04/2026)');
+    expect(aviso?.mensaje).toContain('2026-5 (06/04/2026) y 2 más');
+    expect(aviso?.mensaje).not.toContain('2026-6');
+  });
+
+  it('con la bolsa vacía no avisa: no hay nada que repartir', async () => {
+    a.bolsa.saldoCentavos_ = 0;
+    a.jornalesRepetidos.labores = [{ numero: '2026-1', fecha: '2026-04-06' }];
+
+    expect((await proponer()).avisos).toEqual([]);
+  });
 });

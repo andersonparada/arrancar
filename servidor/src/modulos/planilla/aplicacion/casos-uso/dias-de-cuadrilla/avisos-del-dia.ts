@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { esJornadaAntigua } from '../../../dominio/cuadrillas/jornada-antigua.js';
 import type { PlanDeLaPersona } from '../../../dominio/dias-de-cuadrilla/plan-del-dia.js';
+import { fechaLegible } from '../../../dominio/relato-de-precios.js';
 import type { AvisoDelDia } from '../../dto/dia-de-cuadrilla.dto.js';
 import type { PlanillaDeLaFecha } from '../../puertos/puertos-de-cuadrillas.js';
 import type { CondicionDelDia } from '../../puertos/puertos-de-dias.js';
@@ -17,7 +18,11 @@ export interface DatosDeLosAvisos {
   soloQuita?: boolean;
   grupoDelDia: string;
   fecha: string;
+  /** La finca, si lo que se anotó trae trabajo común del campo. */
+  trabajoComunEn: string | null;
 }
+
+const enumerar = (textos: string[]) => textos.join(', ');
 
 const PAGO_APARTE = {
   codigo: 'se_pagara_aparte',
@@ -120,6 +125,26 @@ async function deFiniquitos(
     }));
 }
 
+/**
+ * El mismo día anotado en Cultivos con sus jornales y aquí como trabajo común llegaría dos veces a las siembras al
+ * repartir la bolsa. Se paga igual; lo resuelve la oficina. Sin dinero.
+ */
+async function deJornalesEnCultivos(
+  { cultivos }: DependenciasDeDias,
+  operador: Operador,
+  { trabajoComunEn: localidadId, fecha }: DatosDeLosAvisos,
+): Promise<AvisoDelDia[]> {
+  if (localidadId === null || !(await cultivos.activo(operador))) return [];
+  const labores = await cultivos.jornalesAnotados(operador, { localidadId, fecha });
+  if (labores.length === 0) return [];
+  const [sujeto, objeto] = labores.length === 1 ? ['labor', 'esa labor'] : ['labores', 'esas labores'];
+  const mensaje =
+    `El ${fechaLegible(fecha)} ya tiene jornales anotados en Cultivos en esta finca (${sujeto} ${enumerar(labores)}). ` +
+    'Lo de aquí se guardó y se paga igual; si es el mismo trabajo, avise a la oficina para que anule ' +
+    `${objeto} en Cultivos antes de repartir la bolsa, o las siembras lo recibirán dos veces.`;
+  return [{ codigo: 'jornales_ya_anotados_en_cultivos', mensaje }];
+}
+
 /** Lo que conviene saber y no detiene el guardado (§9.3). */
 export async function avisosDelDia(
   dependencias: DependenciasDeDias,
@@ -137,6 +162,7 @@ export async function avisosDelDia(
     ...deDuplicados(datos),
     ...deOtroGrupo,
     ...avisosDePlanillas(datos),
+    ...(await deJornalesEnCultivos(dependencias, operador, datos)),
     ...(await deAtraso(dependencias, operador, datos.fecha)),
     ...(await deTareas(dependencias, datos)),
   ];

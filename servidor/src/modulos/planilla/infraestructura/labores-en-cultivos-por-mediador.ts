@@ -21,6 +21,10 @@ export class LaboresEnCultivosPorMediador implements LaboresEnCultivos {
     return mediador.enviar(operador, 'cultivos.registrar_labores_del_dia', orden);
   }
 
+  async jornalesAnotados(operador: Operador, de: { localidadId: string; fecha: string }): Promise<string[]> {
+    return (await mediador.enviar(operador, 'cultivos.jornales_anotados', de)).labores;
+  }
+
   tiposSinEnlace(operador: Operador): Promise<contrato.TipoDeLaborSinEnlace[]> {
     return mediador.enviar(operador, 'cultivos.tipos_de_labor_para_planilla', {});
   }

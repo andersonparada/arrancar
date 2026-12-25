@@ -6,7 +6,7 @@ import type { Ciclo } from '../../../dominio/ciclo.js';
 import { exigirFechaDeLabor } from '../../../dominio/datos-de-labor.js';
 import { FechaDeLaborInvalida } from '../../../dominio/errores-de-labores.js';
 import * as errores from '../../../dominio/errores-de-labores-del-dia.js';
-import { jornalesDe, lugarDe, textoDelLugar, unidadesDe } from '../../../dominio/labor-del-dia.js';
+import { jornalesDe, lugarDe, numeroDeLabor, textoDelLugar, unidadesDe } from '../../../dominio/labor-del-dia.js';
 import type { CicloAbiertoDeLaFinca, LaborDelDiaNueva, LaboresDelDia } from '../../puertos/labores-del-dia.js';
 import type { DependenciasDelDia } from './dependencias.js';
 
@@ -131,7 +131,7 @@ export async function registrarNuevas(
     laborDelDiaId,
     laborId: id,
     cicloId,
-    numero: anio === 0 ? `${numero}` : `${anio}-${numero}`,
+    numero: numeroDeLabor(anio, numero),
     textoDelLugar: armadas[i]!.texto,
   }));
 }

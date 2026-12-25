@@ -1,10 +1,12 @@
 import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { numeroDeLabor } from '../../dominio/labor-del-dia.js';
 import type * as puertos from '../../aplicacion/puertos/labores-del-dia.js';
 import { aplicaciones } from './aplicaciones.tablas.js';
 import { ciclosParaLaFecha } from './ciclos-para-labores.drizzle.js';
 import { ciclos } from './ciclos.tablas.js';
+import { laborConJornalesDeCultivos } from './jornales-repetidos.drizzle.js';
 import { labores } from './labores.tablas.js';
 import { tiposDeLabor } from './tipos-de-labor.tablas.js';
 import { trabajadoresDeLabor } from './trabajadores-de-labor.tablas.js';
@@ -130,6 +132,16 @@ export class LaboresDelDiaDrizzle implements puertos.LaboresDelDia {
       .from(a)
       .where(and(inArray(a.laborId, laborIds), eq(a.estado, 'vigente')))
       .orderBy(asc(a.anio), asc(a.numero));
-    return filas.map(({ anio, numero }) => (anio === 0 ? `${numero}` : `${anio}-${numero}`));
+    return filas.map(({ anio, numero }) => numeroDeLabor(anio, numero));
+  }
+
+  async conJornalesDeCultivos(localidadId: string, fecha: string): Promise<string[]> {
+    const l = labores;
+    const filas = await transaccionEnCurso()
+      .select({ anio: l.anio, numero: l.numero })
+      .from(l)
+      .where(and(eq(l.localidadId, localidadId), eq(l.fecha, fecha), laborConJornalesDeCultivos(l)))
+      .orderBy(asc(l.anio), asc(l.numero));
+    return filas.map(({ anio, numero }) => numeroDeLabor(anio, numero));
   }
 }

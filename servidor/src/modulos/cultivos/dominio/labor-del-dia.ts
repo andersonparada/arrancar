@@ -38,3 +38,6 @@ export function lugarDe(lugares: readonly LugarDeLabor[], parcelas: readonly { p
   if (lugar.areaM2 !== null && Number(lugar.areaM2) <= 0) throw lugarNoAdmitido('El área es mayor que cero.');
   return { parcelaId: lugar.id, areaM2: lugar.areaM2 };
 }
+
+/** «2026-4», o solo «4» si la empresa no numera por año. */
+export const numeroDeLabor = (anio: number, numero: number): string => (anio === 0 ? `${numero}` : `${anio}-${numero}`);

@@ -10,6 +10,7 @@ import type {
   CiclosParaRepartir,
   ConfiguracionDeReparto,
   ConsultasDeRepartos,
+  JornalesRepetidos,
   RepositorioDeRepartos,
   SuperficieUtilDeLaFinca,
 } from '../../puertos/repartos.js';
@@ -28,6 +29,7 @@ export interface DependenciasDeRepartos {
   repositorio: RepositorioDeRepartos;
   consultas: ConsultasDeRepartos;
   bolsa: BolsaDeLaLocalidad;
+  jornalesRepetidos: JornalesRepetidos;
   ciclosParaRepartir: CiclosParaRepartir;
   superficie: SuperficieUtilDeLaFinca;
   configuracion: ConfiguracionDeReparto;

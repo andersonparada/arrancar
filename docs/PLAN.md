@@ -8677,3 +8677,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   hoy; con el mes cerrado no se anula y, para lo que ordenó otro módulo, el mensaje pide reabrirlo en vez de sugerir un ajuste.
   Validado por `contador-guatemala`. Sin migraciones. Nuevo paso CU-CT-k (la contraria en mes abierto), antes de imprimir un libro
   en definitivo o del primer cierre de ejercicio. Detalle en `docs/modulos/diseno-cultivos.md`, «CU-CT-d».
+- **2026-12-25 — Cultivos BOLSA-DOBLE.** Un día anotado en Cultivos con jornales y otra vez en «El día de la cuadrilla» como
+  trabajo común cargaba dos veces a la siembra al repartir la bolsa. Ahora se avisa a quien anota (sin montos, y se paga
+  igual) y a quien reparte; la oficina lo resuelve anulando la labor de Cultivos. Sin migraciones, permisos ni rutas nuevas.
+  Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.24.

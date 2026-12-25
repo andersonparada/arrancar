@@ -947,6 +947,7 @@ existe) y PL-DIA-8a crea `cultivos.lugares_para_labores` con siembras y lotes. C
 | `cultivos.lugares_para_labores` | `localidadId`, `fecha` | Siembras abiertas (código, nombre, cultivo) con sus parcelas y áreas, y los tipos de labor enlazados. CC-8 suma `trabajadorIds` opcional, zonas, el lugar propuesto, si se recorre por vueltas, los de la última vez, los atrasados y los últimos de cada persona |
 | `cultivos.registrar_labores_del_dia` | `diaId`, `fecha`, `localidadId`, `tarjetas[]` (`laborDelDiaId`, `laborDePlanillaId`, `cicloId` o nulo, `lugares`, `unidad`, `personas[]` con parte, horas y cantidad), `cambiarGente[]` (`laborDelDiaId`, `personas[]`), `retirar[]` (`laborDelDiaId`, motivo, `reemplazadaPor` o nulo) | `labores[]`: `laborDelDiaId`, `laborId`, `numero`, `textoDelLugar`; `aplicacionesPorRevisar[]` |
 | `planilla.costo_estimado_de_labores` (**la atiende Planilla**, la pide Cultivos) | `localidadId`, `desde`, `hasta` | §10.4 |
+| `cultivos.jornales_anotados` | `localidadId`, `fecha` | `labores[]`: números de las labores con jornales de Cultivos ese día (§19.24) |
 | `cultivos.tipos_de_labor_para_planilla` | — | Tipos activos sin enlace |
 | `cultivos.enlazar_tipos_de_labor` | pares `tipoDeLaborId`, `laborId` | — |
 | `cultivos.asignar_costo_de_planilla`, `cultivos.anular_costo_de_planilla` | §13 | PL-11b |
@@ -1518,6 +1519,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-11a | **Hecho (2026-12-24), ver §19.19.** Corregir las tres consultas; módulo de rubro por parte de costo; `repartos_de_linea`; `tarjeta_id` en lugar de `labor_id` en `costos_de_recibo` | Servidor | PL-DIA-8b, PL-DIA-11 | Cliente con Cultivos y Planilla |
 | PL-11b | **Hecho (2026-12-24), ver §19.20.** Asignar y anular el costo en Cultivos, con trabajo común, formación y liberaciones; transitoria en cero. Casos 8, 11 y 34 | Servidor | PL-11a | Cliente con Cultivos y Planilla |
 | PL-11c | **Hecho (2026-12-25), ver §19.21 (desbloqueo) y §19.23 (siembra cerrada y aviso de fin de mes).** Lo del 31 de diciembre queda para antes de diciembre de 2027. Trabajo que llega con la siembra cerrada, aviso de fin de mes, las tres salidas del 31 de diciembre y desbloqueo de «De Planilla» con su fecha | Servidor y cliente | PL-11b | Cliente con Cultivos y Planilla |
+| BOLSA-DOBLE | **Hecho (2026-12-25), ver §19.24.** Aviso a quien anota y a quien reparte cuando un día con jornales en Cultivos va otra vez a la bolsa como trabajo común | Servidor | PL-11b | Cliente con Cultivos y Planilla |
 | FINCA-RESTOS (campo) | **Hecho (2026-12-24), ver §19.22.** Restos de PL-11a, PL-11b, PL-11c y CU-9c para la primera finca | Servidor y cliente | PL-11c | Primer cliente: la finca |
 | PL-DIA-16 | Excepciones de precio por siembra, lote y persona | Servidor y cliente | PL-DIA-9 | Después |
 | PL-DIA-17 | Mover el costo de una labor a otra siembra | Servidor y cliente | PL-11b | Después |
@@ -2261,9 +2263,7 @@ Pendientes:
   salida, como una fecha de fin.
 - Una planilla aprobada sin siembras (la de oficina, o la de solo trabajo común, que va a la bolsa) también cuenta como «sin
   costo»: después de ella ya no se puede volver a guardar una fecha anterior, aunque fuera la misma de antes.
-- **Doble costo por la bolsa (conviene un paso aparte antes del primer cierre):** los días ya anotados en Cultivos que se anoten
-  otra vez en «El día de la cuadrilla» como trabajo general, para pagarlos, entran a la bolsa de la finca; al repartirla vuelven a
-  cargar a las siembras. Salida manual: anular las labores de Cultivos y anotarlas en El día.
+- **Doble costo por la bolsa:** resuelto con aviso en BOLSA-DOBLE (§19.24).
 - Una demo cargada antes de este paso se vuelve a cargar: su archivo de instalación trae las dos claves y no arranca.
 - Falta la revisión de `seguridad` de las dos funciones nuevas.
 
@@ -2329,6 +2329,39 @@ Pendientes:
 - El estimado del aviso es aproximado: no usa los factores de Cultivos, así que puede diferir del que muestra la siembra.
 - Falta que `contador-guatemala` revise la partida a variación y la reclasificación, y `seguridad` la función cambiada.
 - Los montos de las pantallas nuevas no se vieron en el navegador.
+
+### 19.24 BOLSA-DOBLE, hecho (2026-12-25)
+
+El doble costo de §19.21 seguía ocurriendo (prueba `cultivos-bolsa-doble.api.prueba.ts`): un día anotado en Cultivos con
+jornales y otra vez en «El día de la cuadrilla» como trabajo común llegaba a la siembra por la labor y por el reparto de la
+bolsa. Ahora se avisa; nada se impide. Sin migraciones, permisos, rutas ni pantallas nuevas.
+
+Precisión sobre §19.21: a la bolsa solo llega la labor con destino «Trabajo común del campo». La que no tiene destino (así
+las crea «Traer de Cultivos») va, sin siembra, al destino de la persona y no entra a la bolsa.
+
+Decisiones:
+
+- **A quien anota:** al guardar o corregir un día con trabajo común, si en esa finca y fecha hay labores vigentes de Cultivos
+  con jornales, la respuesta las nombra por su número y dice que avise a la oficina. Sin montos. El día se guarda y se paga.
+  Orden nueva del mediador: `cultivos.jornales_anotados` (`localidadId`, `fecha`; responde los números).
+- **A quien reparte:** la propuesta y el reparto confirmado avisan (`bolsa_con_jornales_ya_anotados`) cuando el trabajo común
+  que la planilla cargó, sin repartir hasta ese mes, es de días con jornales en Cultivos. Nombra hasta cinco labores con su
+  fecha. También cubre la labor anotada en Cultivos después del día. Un reparto solo da por repartido lo que ya estaba en la
+  bolsa cuando se hizo: lo de una planilla aprobada después se avisa en el reparto siguiente, aunque su fecha sea del mes ya
+  repartido (se compara la hora en que se guardó cada uno, ya con el candado de la bolsa).
+- **La oficina lo resuelve** anulando la labor de Cultivos (lo que ya se podía); el aviso desaparece. No hay regla contable
+  nueva.
+- Se compara por finca y fecha, no por persona: los jornaleros de Cultivos no están unidos a los trabajadores (PL-JC). Si son
+  trabajos distintos, el aviso se ignora.
+- Con Cultivos o Planilla apagados, no sale.
+
+Pendientes (casos raros con salida manual, sin programar):
+
+- El aviso del día sale al guardar, no antes. Cultivos no avisa al anotar la labor: lo dice el reparto.
+- Después de un reparto de una parte del saldo, lo que queda de ese mes ya no se avisa en los meses siguientes.
+- Si el reparto ya se hizo, se anula el reparto, se anula la labor y se reparte otra vez. Con la siembra cerrada, se reabre.
+- El trabajo común con una labor **sin destino** no carga dos veces a la siembra, pero la contabilidad podría tener el jornal
+  dos veces (el devengado de Cultivos y la partida de la planilla). No se probó; falta que `contador-guatemala` lo revise.
 
 ## 20. Límites de este diseño
 

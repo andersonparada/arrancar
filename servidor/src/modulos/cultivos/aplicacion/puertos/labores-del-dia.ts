@@ -75,6 +75,8 @@ export interface LaboresDelDia {
   pasarAplicaciones(anterior: string, nueva: string): Promise<void>;
   /** Los números de las aplicaciones vigentes que siguen en esas labores. */
   aplicacionesDe(laborIds: string[]): Promise<string[]>;
+  /** Los números de las labores vigentes de ese día y finca con jornales anotados en Cultivos. */
+  conJornalesDeCultivos(localidadId: string, fecha: string): Promise<string[]>;
 }
 
 export interface EnlacesDeTiposDeLabor {
