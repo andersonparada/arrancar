@@ -9,6 +9,7 @@ import { mediador } from '../../core/mediador/contexto.js';
 import { AnularSalidaDePlanilla } from '../aplicacion/casos-uso/salidas-de-valores/anular-salida-de-planilla.js';
 import { DevolverDeProveedor } from '../aplicacion/casos-uso/salidas-de-valores/devolver-de-proveedor.js';
 import { SacarParaProveedor } from '../aplicacion/casos-uso/salidas-de-valores/sacar-para-proveedor.js';
+import { TomarElDineroGuardado } from '../aplicacion/casos-uso/salidas-de-valores/tomar-el-dinero-guardado.js';
 import { SacarParaPlanilla } from '../aplicacion/casos-uso/salidas-de-valores/sacar-para-planilla.js';
 import { AnularSalida } from '../aplicacion/casos-uso/salidas-de-valores/anular-salida.js';
 import { SembrarConceptosDeCaja } from '../aplicacion/apoyo/conceptos-de-caja/sembrar-conceptos-de-caja.js';
@@ -56,6 +57,10 @@ export function dependenciasDeSalidas() {
 /** La orden, la pregunta y el aviso de Planilla: pagar con el dinero guardado, saber si salió de ahí y anular. */
 function atenderAPlanilla(dependencias: ReturnType<typeof dependenciasDeSalidas>): void {
   const completas = { ...dependencias, permisosDeUsuario };
+  const turno = new TomarElDineroGuardado(dependencias.guardia);
+  mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.tomar_dinero_guardado', (_datos, operador) =>
+    turno.ejecutar(operador),
+  );
   const sacar = new SacarParaPlanilla(completas);
   const anular = new AnularSalidaDePlanilla(completas);
   mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.sacar_para_planilla', (datos, operador) =>

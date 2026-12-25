@@ -63,6 +63,8 @@ export class AnularPago {
       await this.dependencias.pagos.anular(pago.id, { fecha: guardada, motivo });
       await this.registrador.actualizarPlanillas(await this.planillasDe(pago), false);
       if (retiro) await this.desglose.fijar(operador, retiro);
+      // Con las planillas ya bloqueadas y antes de publicar, como al pagar.
+      if (pago.forma === 'efectivo_sin_banco') await this.dependencias.dineroGuardado.tomarTurno(operador);
       await this.dejarRastro(operador, { pago, antes, motivo, anulacion });
       const ficha = await fichaDelPagoPorId(this.dependencias, pago.id, { vista: datos.vista });
       await this.devolverALoGuardado(operador, { pago, motivo, fecha });
@@ -86,7 +88,7 @@ export class AnularPago {
     return { fechaDeAnulacion: hecha.fechaDelInverso ?? fecha, anulacionEnBancos: hecha.forma };
   }
 
-  /** Va de último, como al pagar: toma el candado del dinero después de las filas de Planilla. */
+  /** Va de último, como al pagar; el turno del dinero ya se tomó. */
   private async devolverALoGuardado(
     operador: Operador,
     { pago, motivo, fecha }: { pago: PagoDePlanilla; motivo: string; fecha: string },

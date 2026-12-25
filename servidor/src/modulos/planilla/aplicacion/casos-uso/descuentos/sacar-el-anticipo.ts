@@ -15,6 +15,12 @@ export interface AnticipoDeLoGuardado {
   montoCentavos: number;
 }
 
+/** Antes de escribir y de publicar nada: que la cuenta lo tenga y, después, su turno. */
+export async function tomarLoGuardado(dinero: DineroGuardadoDeVentas, operador: Operador): Promise<void> {
+  await dinero.exigirDisponible(operador);
+  await dinero.tomarTurno(operador);
+}
+
 /** El anticipo como lo pide la salida: con el nombre de quien recibió. */
 export async function anticipoParaLaSalida(
   { consultas }: Pick<DependenciasDeLoGuardado, 'consultas'>,

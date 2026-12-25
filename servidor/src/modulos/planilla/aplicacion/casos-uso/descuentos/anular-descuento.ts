@@ -171,6 +171,8 @@ export class AnularDescuento {
     operador: Operador,
     { datos, antes, descuento }: { datos: Datos; antes: DescuentoDto; descuento: DescuentoProgramado },
   ) {
+    // La reversa publica antes de devolver el efectivo: el turno va primero.
+    if (antes.movimientoId === null) await this.dependencias.dineroGuardado.tomarTurno(operador);
     const pedido = { operador, antes, vista: datos.vista, respuesta: datos };
     const { marca, ...entrega } = await reversarAnticipoPorError(this.dependencias, pedido);
     descuento.marcarErrorDeRegistro(marca);

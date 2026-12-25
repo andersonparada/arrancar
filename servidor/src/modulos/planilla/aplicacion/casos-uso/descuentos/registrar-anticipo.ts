@@ -18,7 +18,7 @@ import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
 import { registrarEntregaEnElActo } from './entrega-en-el-acto.js';
 import type { RepositorioDeEntregas } from '../../puertos/puertos-de-entregas.js';
-import { sacarElAnticipo } from './sacar-el-anticipo.js';
+import { sacarElAnticipo, tomarLoGuardado } from './sacar-el-anticipo.js';
 import type { DineroGuardadoDeVentas } from '../../puertos/puertos-del-dinero-guardado.js';
 import { PagadorDeAnticipos, type AnticipoPagadoPor } from './pagador-de-anticipos.js';
 import type { PoliticasDePagos } from '../../puertos/puertos-de-pagos.js';
@@ -122,7 +122,7 @@ export class RegistrarAnticipo {
     const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
     const caso = { solicitud, vista, montoCentavos, fecha };
     const { forma } = solicitud;
-    if (solicitud.delDineroGuardado) await this.dependencias.dineroGuardado.exigirDisponible(operador);
+    if (solicitud.delDineroGuardado) await tomarLoGuardado(this.dependencias.dineroGuardado, operador);
     if (forma === undefined) return this.dejarPorPagar(operador, caso, { advertencias: [] });
     const decision = await separacionDelAnticipo(this.dependencias, { operador, solicitud, montoCentavos, fecha });
     return decision.separacion === 'bloquear'
