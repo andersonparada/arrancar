@@ -37,7 +37,7 @@ describe.skipIf(!process.env['DEMO_COMPLETA'])('la hoja de la reunión con la de
   let hoja: string;
 
   beforeAll(async () => {
-    cargarInstalacionDeLaDemo(calendario);
+    cargarInstalacionDeLaDemo();
     const credenciales = { soporte: CREDENCIALES_SOPORTE, contrasena: 'contrasena-de-la-demo' };
     sesiones = await cargarDemo(entorno.app, credenciales, calendario);
     hoja = await armarHoja(sesiones, calendario);

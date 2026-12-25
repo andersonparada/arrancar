@@ -26,6 +26,7 @@ export const DE_LA_APLICACION_DE_CULTIVOS: readonly string[] = [
   'cultivos.eliminar_plantacion(uuid)',
   'cultivos.iva_asignado_vigente(uuid)',
   'cultivos.jornalero_en_uso(uuid)',
+  'cultivos.jornales_anotados_de_la_empresa()',
   'cultivos.pasar_aplicaciones_de_labor(uuid,uuid)',
   'cultivos.recalculos_por_registrar(uuid[],uuid[])',
   'cultivos.registrar_recalculo_de_insumo(uuid,uuid,uuid,date)',
@@ -39,6 +40,7 @@ export const DE_LA_APLICACION_DE_CULTIVOS: readonly string[] = [
   'cultivos.rubro_en_uso(uuid)',
   'cultivos.saldos_de_auxiliares(date)',
   'cultivos.tipo_de_labor_en_uso(uuid)',
+  'cultivos.ultimo_dia_de_planilla_sin_costo()',
   'cultivos.valor_cosechado_del_ciclo(uuid)',
   'cultivos.variacion_pendiente_del_ciclo(uuid)',
 ];

@@ -23,9 +23,16 @@ const VARIABLES: readonly [clave: string, valor: number | string, motivo: string
 ];
 
 /** La configuración de la empresa solo la cambia soporte (`configuracion.gestionar`). */
-export async function configurarLaEmpresa(soporte: ClienteDeDemo, empresaId: string): Promise<void> {
+export async function configurarLaEmpresa(
+  soporte: ClienteDeDemo,
+  { empresaId, origenDesde }: { empresaId: string; origenDesde: string },
+): Promise<void> {
   await soporte.put('/api/sesion/empresa-activa', { empresaId });
-  for (const [clave, valor, motivo] of VARIABLES) {
+  const jornales = [
+    ['cultivos.jornales.origen', 'planilla', MOTIVO],
+    ['cultivos.jornales.origen_desde', origenDesde, MOTIVO],
+  ] as const;
+  for (const [clave, valor, motivo] of [...VARIABLES, ...jornales]) {
     await soporte.put(`/api/configuracion/${clave}`, { nivel: 'empresa', valor, motivo });
   }
 }

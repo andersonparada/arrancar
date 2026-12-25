@@ -74,7 +74,7 @@ async function atendida(diaId: string, cuerpo: Record<string, unknown>): Promise
 
 beforeAll(async () => {
   e = await cultivos.prepararLaSiembra(entorno, 'diarecalculo');
-  await cultivos.jornalesDePlanilla();
+  await cultivos.jornalesDePlanilla(e.cuenta);
   persona = e.gente[1]!;
   formas = {
     porCaja: await formaDelDeshije({ forma: 'destajo', unidad: 'caja' }),

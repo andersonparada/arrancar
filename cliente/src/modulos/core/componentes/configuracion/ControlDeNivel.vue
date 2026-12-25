@@ -77,6 +77,7 @@ const esTextoLargo = computed(() => String(props.variable.predeterminado ?? '').
     v-else-if="variable.control.tipo !== 'otro'"
     :model-value="textoDeEdicion(valor as string | number | null)"
     :etiqueta="etiqueta"
+    :tipo="variable.control.tipo === 'fecha' ? 'date' : 'text'"
     :multilinea="esTextoLargo"
     :placeholder="textoHeredado"
     @update:model-value="valor = $event"

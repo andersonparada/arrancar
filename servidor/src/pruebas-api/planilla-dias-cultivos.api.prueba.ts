@@ -10,7 +10,7 @@ let e: cultivos.EscenarioConSiembra;
 
 beforeAll(async () => {
   e = await cultivos.prepararLaSiembra(entorno, 'diacultivos');
-  await cultivos.jornalesDePlanilla();
+  await cultivos.jornalesDePlanilla(e.cuenta);
 });
 
 afterAll(async () => {

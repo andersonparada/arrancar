@@ -12,7 +12,8 @@ export interface OpcionDeVariable {
 
 /** Con qué se edita la variable. `opcion` es elegir una de la lista; `opciones`, marcar varias. */
 export type ControlDeVariable =
-  { tipo: 'si_no' | 'numero' | 'texto' | 'otro' } | { tipo: 'opcion' | 'opciones'; opciones: OpcionDeVariable[] };
+  | { tipo: 'si_no' | 'numero' | 'texto' | 'fecha' | 'otro' }
+  | { tipo: 'opcion' | 'opciones'; opciones: OpcionDeVariable[] };
 
 /** Una variable con su valor en cada nivel y el que se aplica. */
 export interface VariableDto {

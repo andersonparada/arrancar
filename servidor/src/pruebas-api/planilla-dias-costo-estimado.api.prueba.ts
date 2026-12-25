@@ -32,7 +32,7 @@ async function factores(prestaciones: number, cuotas: number): Promise<void> {
 
 beforeAll(async () => {
   e = await cultivos.prepararLaSiembra(entorno, 'diaestimado', ['activos-fijos']);
-  await cultivos.jornalesDePlanilla();
+  await cultivos.jornalesDePlanilla(e.cuenta);
 });
 
 afterAll(async () => {

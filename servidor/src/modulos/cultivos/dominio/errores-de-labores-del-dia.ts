@@ -1,4 +1,5 @@
 import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+import { enDiaMesAnio } from './subproducto-tras-cierre.js';
 
 /** Algo de «El día de la cuadrilla» que Cultivos no admite; el mensaje lo lee quien anota en el campo. */
 export class LaborDelDiaRechazada extends ReglaDeNegocioInfringida {
@@ -25,7 +26,7 @@ export const laborSinEnlace = (labor: string) =>
 export const siembraNoDisponible = (nombre: string, cerradaEl: string | null) =>
   new LaborDelDiaRechazada(
     'siembra_no_disponible',
-    `«${nombre}» ${cerradaEl ? `se cerró el ${cerradaEl.split('-').reverse().join('/')}` : 'ya no está abierta'}. Elija otra o déjelo como trabajo general.`,
+    `«${nombre}» ${cerradaEl ? `se cerró el ${enDiaMesAnio(cerradaEl)}` : 'ya no está abierta'}. Elija otra o déjelo como trabajo general.`,
   );
 
 export const lugarNoAdmitido = (mensaje: string) => new LaborDelDiaRechazada('lugar_no_admitido', mensaje);
@@ -41,10 +42,13 @@ export const laborDelDiaNoSeAnula = () =>
   );
 
 /** Una planilla no puede cargar ni quitar costo de una siembra cerrada: se reabre primero. */
-export const siembraCerradaParaLaPlanilla = (nombre: string, al: 'aprobar' | 'anular') =>
+export const siembraCerradaParaLaPlanilla = (
+  { nombre, fechaDeCierre }: { nombre: string; fechaDeCierre: string | null },
+  al: 'aprobar' | 'anular',
+) =>
   new LaborDelDiaRechazada(
     'siembra_cerrada_para_la_planilla',
-    `La siembra «${nombre}» está cerrada. Reábrala para ${al} la planilla.`,
+    `La siembra «${nombre}» ${fechaDeCierre ? `se cerró el ${enDiaMesAnio(fechaDeCierre)}` : 'ya no está abierta'} y esta planilla tiene mano de obra suya. Pida que la reabran en Cultivos, vuelva a ${al} la planilla y ciérrela otra vez.`,
   );
 
 export const laborDeLaPlanillaNoVisible = () =>

@@ -25,6 +25,7 @@ const TIPOS_SIMPLES = [
   [z.ZodBoolean, 'si_no'],
   [z.ZodNumber, 'numero'],
   [z.ZodString, 'texto'],
+  [z.ZodISODate, 'fecha'],
 ] as const;
 
 /** Con qué control se edita la variable y, si sus opciones son fijas, cuáles son: todo sale de su esquema Zod. */

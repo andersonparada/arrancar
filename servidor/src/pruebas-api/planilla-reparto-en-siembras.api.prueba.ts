@@ -16,7 +16,7 @@ const FECHA = '2026-05-11';
 
 beforeAll(async () => {
   e = await cultivos.prepararLaSiembra(entorno, 'repartosiembra', ['activos-fijos']);
-  await cultivos.jornalesDePlanilla();
+  await cultivos.jornalesDePlanilla(e.cuenta);
   const gente = e.gente.slice(0, 1);
   await guardado(
     e.cuenta.propietario,

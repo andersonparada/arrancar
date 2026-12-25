@@ -26,7 +26,7 @@ describe.skipIf(!cargar)('la demo del lunes 4 de enero de 2027', () => {
   beforeAll(async () => {
     // Solo el reloj, y avanza: si se detiene, el límite de inicios de sesión por minuto nunca se reinicia.
     vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true, now: new Date(`${LUNES}T15:00:00Z`) });
-    cargarInstalacionDeLaDemo(calendario);
+    cargarInstalacionDeLaDemo();
     const credenciales = { soporte: CREDENCIALES_SOPORTE, contrasena: 'contrasena-de-la-demo' };
     sesiones = await cargarDemo(entorno.app, credenciales, calendario);
     hoja = await armarHoja(sesiones, calendario);

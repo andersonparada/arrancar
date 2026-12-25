@@ -35,7 +35,7 @@ describe.skipIf(!COMPLETA)('la demo en asueto', () => {
   let hoja: string;
 
   beforeAll(async () => {
-    cargarInstalacionDeLaDemo(calendario);
+    cargarInstalacionDeLaDemo();
     const credenciales = { soporte: CREDENCIALES_SOPORTE, contrasena: 'contrasena-de-la-demo' };
     sesiones = await cargarDemo(entorno.app, credenciales, calendario);
     hoja = await armarHoja(sesiones, calendario);
