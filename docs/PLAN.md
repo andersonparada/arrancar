@@ -8573,3 +8573,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y destajo: «Pagar con recargo» convierte lo anotado en El día de la cuadrilla y la clase nueva de novedad sirve para
   escribirlo a mano. Migraciones `0151` y `0152` de Planilla. Faltan las pantallas y la confirmación del abogado sobre el
   descanso que rota y el destajo: `docs/modulos/diseno-dia-de-la-cuadrilla.md` §27.
+- **2026-12-25 — Planilla PL-ASU (pantallas).** «Pagar con recargo» en los pendientes, anotar a mano el trabajo en descanso o
+  asueto a varias personas, y la lista con el día y el recargo antes de aprobar y en el recibo. El caporal no digita nada de
+  más. Falta la confirmación del abogado y verlo en la aplicación: `docs/modulos/diseno-dia-de-la-cuadrilla.md` §27.1.

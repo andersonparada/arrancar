@@ -1503,7 +1503,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-10b | **Hecho (2026-12-23), ver §19.17.** Lo que encontró la segunda medición (estudio 13): el toque perdido en «Ponerles lo mismo», la barra que tapa la pantalla, saltos al abrir otra tarjeta, primer día con fecha atrasada, sesión vencida sin aviso y la falta que se pierde al recargar. Volver a medir | Cliente | PL-DIA-10 | Demo, bloque 1 |
 | PL-DIA-9b | «Cada uno en lo suyo», cantidad por área y selector de pantes y cables en el día; medir la bananera | Servidor y cliente | PL-DIA-10, CC-8, CC-8b | Demo, bloque 2 |
 | PL-RANGO | **Hecho (2026-12-23), ver §26.** Los rangos de fechas que no se aplicaban en funciones SQL y el séptimo pagado dos veces al pasar de semanal a quincenal | Servidor | PL-DESC-a | Demo, bloque 1 |
-| PL-ASU | **Hecho el servidor (2026-12-25), ver §27; faltan las pantallas.** Trabajo en asueto y descanso con 50 % más, para jornal, hora y destajo; convierte lo pendiente. Caso 29 | Servidor y cliente | PL-DIA-6b, pregunta 4 | Cliente con Planilla |
+| PL-ASU | **Hecho (2026-12-25): servidor en §27 y pantallas en §27.1.** Trabajo en asueto y descanso con 50 % más, para jornal, hora y destajo; convierte lo pendiente. Caso 29 | Servidor y cliente | PL-DIA-6b, pregunta 4 | Cliente con Planilla |
 | PL-DIA-12 | Faltas por clasificar, reportes «Trabajo por día» y «Quién necesitó complemento», y hoja semanal en blanco | Servidor y cliente | PL-DIA-6a | Cliente con Planilla |
 | PL-DIA-13 | Horas extra de quien va por tarea, límite semanal, «Es el horario normal de ese día» y puestos sin límite de jornada. Caso 12 | Servidor y cliente | PL-DIA-2b, PL-DIA-7b, pregunta 5 | Cliente con Planilla |
 | PL-DIA-14 | Asueto nunca bajo el mínimo de su fecha y permiso con goce del destajista. Caso 32 | Servidor | PL-DIA-2a | Cliente con Planilla |
@@ -3098,7 +3098,7 @@ Pendientes (pueden pagar el séptimo dos veces, hasta Q126.36 con jornal de Q126
 - El **asueto** no se duplica: lo paga quien tiene su fecha.
 - Lo aprobado antes de este paso no se recalcula: un descuento mensual pudo retener de menos (su saldo sigue debiéndose) y la quincena pudo pagar el séptimo dos veces.
 
-## 27. PL-ASU, hecho el servidor (2026-12-25)
+## 27. PL-ASU, hecho (2026-12-25)
 
 Migraciones `0151` (clase `horas_en_descanso_o_asueto` y atención `pagada_con_recargo`) y `0152` (concepto `TRAB_DESCANSO`
 en las empresas existentes y la verificación del día).
@@ -3135,7 +3135,6 @@ Decisiones:
 
 Pendientes:
 
-- **Pantallas:** el botón «Pagar con recargo» (hoy solo por la API), la clase en «Novedades» y su nombre en las listas.
 - **Abogado:** confirmar lo anterior; y quien solo trabaja el último día de la semana cobra las horas con recargo sin contar
   día, séptimo ni bonificación por ese trabajo.
 - **Medio asueto (24 y 31 de diciembre):** «Pagar con recargo» lo rechaza porque la mañana es día común; se paga con «Se pagó
@@ -3145,3 +3144,24 @@ Pendientes:
 - Se atiende persona por persona; no hay «pagar a todos».
 - `planilla.recargos.hora_extra_pct` (que la empresa pague más del 50 %, §23.3 de Planilla) no se programó: rige el
   parámetro de ley.
+
+### 27.1 Pantallas (2026-12-25)
+
+- **El caporal no cambia nada:** anota quién vino y qué hizo; al guardar, el aviso del servidor le dice que se paga con
+  recargo y que lo revisa la oficina.
+- **Pendientes de la planilla, «Atender»:** en descanso o asueto viene elegido «Pagar con recargo», sin nada obligatorio. Las
+  horas en blanco son las anotadas; el motivo en blanco queda «Trabajó en día de descanso o asueto.». Sigue «Se pagó aparte».
+- **Novedades de la planilla, «Trabajo en descanso o asueto»:** lo que no pasó por El día se anota a varias personas a la vez
+  (día, horas y quiénes), en planillas en borrador que no sean finiquito. Va una solicitud por persona: si el servidor
+  rechaza a alguien, se dice a quién y por qué, queda marcado y las demás quedan anotadas. Pide
+  `planilla.planillas.calcular` y ver conceptos.
+- **Antes de aprobar:** la ventana «Aprobar» lista persona, día, horas, precio de la hora, recargo en quetzales y total, con
+  la suma. El recibo en pantalla lo explica en su línea; el PDF ya decía «hora con recargo».
+- El recargo mostrado es lo que la línea paga sobre horas por precio: la pantalla no fija el 50 %. En una línea ajustada a
+  mano no se muestra. Sin permiso de ver novedades no sale el día.
+
+Pendientes de las pantallas:
+
+- Sin «pagar a todos» en los pendientes: se atiende persona por persona (dos toques cada una).
+- Lo pagado con «Se pagó aparte» es un monto y no entra en la lista de la ventana «Aprobar».
+- Falta verlo en la aplicación (celular, modo oscuro y una planilla con domingo trabajado).
