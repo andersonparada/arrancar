@@ -16,20 +16,24 @@ const anticipo = (datos: Partial<AnticipoDelRetiro> = {}): AnticipoDelRetiro => 
   ...datos,
 });
 const retiro = { estado: 'abierto' as const, custodioUsuarioId: 'u1' };
-const quien = { usuarioId: 'u1', asignar: true, entregar: true };
+const quien = { usuarioId: 'u1', asignar: true, entregar: true, anular: true };
 
 describe('accionesDeEntrega', () => {
   it('solo el custodio entrega y quitar no depende de serlo', () => {
-    expect(accionesDeEntrega(anticipo(), retiro, quien)).toEqual({ quitar: true, entregar: true });
+    expect(accionesDeEntrega(anticipo(), retiro, quien)).toEqual({ quitar: true, entregar: true, deshacer: false });
     expect(accionesDeEntrega(anticipo(), retiro, { ...quien, usuarioId: 'u2' })).toEqual({
       quitar: true,
       entregar: false,
+      deshacer: false,
     });
   });
 
-  it('entregado o con el retiro cerrado ya no se toca', () => {
-    const nada = { quitar: false, entregar: false };
-    expect(accionesDeEntrega(anticipo({ entregadoEn: '2026-12-02T10:00:00Z' }), retiro, quien)).toEqual(nada);
+  it('entregado solo admite deshacer, con permiso, y con el retiro cerrado ya no se toca', () => {
+    const nada = { quitar: false, entregar: false, deshacer: false };
+    const entregado = anticipo({ entregadoEn: '2026-12-02T10:00:00Z' });
+    expect(accionesDeEntrega(entregado, retiro, quien)).toEqual({ ...nada, deshacer: true });
+    expect(accionesDeEntrega(entregado, retiro, { ...quien, anular: false })).toEqual(nada);
+    expect(accionesDeEntrega(entregado, { ...retiro, estado: 'liquidado' }, quien)).toEqual(nada);
     expect(accionesDeEntrega(anticipo(), { ...retiro, estado: 'liquidado' }, quien)).toEqual(nada);
   });
 });

@@ -19,6 +19,12 @@ export type * from './trabajadores.tipos';
 
 const RUTA = '/planilla/trabajadores';
 
+export interface DatosDeCorreccionDeInicio {
+  fechaDeInicio: string;
+  motivo: string;
+  confirmaQueQuitaTiempo: boolean;
+}
+
 export class ApiTrabajadores {
   constructor(private readonly http: ClienteHttp) {}
 
@@ -96,6 +102,14 @@ export class ApiTrabajadores {
   /** Corrige desde cuándo corre la antigüedad; el motivo (de 10 letras en adelante) queda en la auditoría. */
   corregirAntiguedad(id: string, relacionId: string, datos: { antiguedadDesde: string; motivo: string }) {
     return this.http.reemplazar<FichaDeTrabajador>(`${RUTA}/${id}/relaciones/${relacionId}/antiguedad`, datos);
+  }
+
+  /** Corrige una fecha de ingreso mal escrita; la respuesta dice lo que conviene hacer después. */
+  corregirInicio(id: string, relacionId: string, datos: DatosDeCorreccionDeInicio) {
+    return this.http.reemplazar<FichaDeTrabajador & { advertencias: { codigo: string; detalle: string }[] }>(
+      `${RUTA}/${id}/relaciones/${relacionId}/fecha-de-inicio`,
+      datos,
+    );
   }
 
   /** Anota el envío del contrato escrito a la DGT o la constancia del contrato verbal (art. 27); lo no enviado queda vacío. */

@@ -63,6 +63,13 @@ export interface RepositorioDePagos {
     pagoId: string,
     entrega: { reciboId: string; usuarioId: string; constancia: ConstanciaDeEntrega },
   ): Promise<void>;
+  /** Borra la marca de entrega de un recibo; quién la puso queda en la auditoría. */
+  deshacerEntrega(pagoId: string, reciboId: string): Promise<void>;
+  /**
+   * Saca un recibo de un pago vigente: queda sin vigencia (con su entrega), pendiente de pago, y el pago por el monto
+   * que queda.
+   */
+  quitarRecibo(pagoId: string, quitado: { reciboId: string; montoRestanteCentavos: number }): Promise<void>;
   /** Los pagos (vigentes o no) que usaron ese movimiento de Bancos. */
   delMovimiento(movimientoId: string): Promise<PagoDePlanilla[]>;
 }

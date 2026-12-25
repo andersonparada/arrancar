@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import type { usarFichaDeTrabajador } from '../../composables/trabajadores/usar-ficha-de-trabajador';
 import VentanaDeAfiliacion from './VentanaDeAfiliacion.vue';
 import VentanaDeAntiguedad from './VentanaDeAntiguedad.vue';
+import VentanaDeInicio from './VentanaDeInicio.vue';
 import VentanaDePapelDelContrato from './VentanaDePapelDelContrato.vue';
 import VentanaDeCertificado from './VentanaDeCertificado.vue';
 import VentanaDeCompletarDatos from './VentanaDeCompletarDatos.vue';
@@ -15,6 +16,13 @@ const props = defineProps<{ ficha: ReturnType<typeof usarFichaDeTrabajador> }>()
 const { terminar, afiliacion, completar, condiciones, reingreso, referencias, contrato, certificado } = props.ficha;
 const inicioDe = (relacionId: string): string =>
   props.ficha.ficha.value?.relaciones.find(({ id }) => id === relacionId)?.fechaDeInicio ?? '';
+/** De «fecha de ingreso» a «antigüedad», que es lo que se corrige cuando ya hay pagos. */
+function pasarAAntiguedad(): void {
+  const { relacionId } = contrato.inicio.edicion.value;
+  const relacion = props.ficha.ficha.value?.relaciones.find(({ id }) => id === relacionId);
+  contrato.inicio.cerrar();
+  if (relacion) contrato.abrirAntiguedad(relacion);
+}
 const listas = computed(() => ({
   puestos: referencias.puestos.value,
   grupos: referencias.grupos.value,
@@ -65,6 +73,14 @@ const listas = computed(() => ({
       :inicio="inicioDe(contrato.antiguedad.edicion.value.relacionId)"
       @cerrar="contrato.antiguedad.cerrar"
       @guardar="contrato.antiguedad.guardar"
+    />
+    <VentanaDeInicio
+      v-model="contrato.inicio.edicion.value"
+      :errores="contrato.inicio.errores.value"
+      :enviando="contrato.inicio.enviando.value"
+      @cerrar="contrato.inicio.cerrar"
+      @guardar="contrato.inicio.guardar"
+      @antiguedad="pasarAAntiguedad"
     />
     <VentanaDePapelDelContrato
       v-model="contrato.papel.edicion.value"

@@ -1079,6 +1079,34 @@
       "when": 1798189944095,
       "tag": "0153_pl_asu_registrado_en_descanso",
       "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1798200453794,
+      "tag": "0154_pl_mes_1_deshacer_entrega",
+      "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1798200456347,
+      "tag": "0155_pl_mes_1_deshacer_entrega_protecciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1798200961377,
+      "tag": "0156_pl_mes_1_inicio_corregido",
+      "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1798200963991,
+      "tag": "0157_pl_mes_1_inicio_protecciones",
+      "breakpoints": true
     }
   ]
 }

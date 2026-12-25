@@ -7,6 +7,7 @@ import {
   esquemaCheques,
   esquemaConsultaDePagos,
   esquemaConsultaDeRetiros,
+  esquemaDeshacerEntrega,
   esquemaEntregas,
   esquemaLiquidacion,
   esquemaPagoSinBanco,
@@ -51,9 +52,25 @@ function rutasDeLasFormasDePago(app: Aplicacion, controlador: PagosControlador) 
   });
 }
 
+/** Marcar que cada persona recibió y deshacer la marca puesta por error. */
+function rutasDeLasEntregas(app: Aplicacion, controlador: PagosControlador) {
+  const { pagar, anular } = guardias();
+  const conId = { tags, params: esquemaParamsPago };
+  app.post(`${PAGOS}/:pagoId/entregas`, {
+    schema: { ...conId, body: esquemaEntregas },
+    preHandler: pagar,
+    handler: controlador.entregar,
+  });
+  app.post(`${PAGOS}/:pagoId/entregas/deshacer`, {
+    schema: { ...conId, body: esquemaDeshacerEntrega },
+    preHandler: anular,
+    handler: controlador.deshacerEntrega,
+  });
+}
+
 /** Lo que se hace con un pago ya registrado: verlo, anularlo, marcar la entrega y pedir el archivo de la banca. */
 function rutasDeUnPago(app: Aplicacion, controlador: PagosControlador) {
-  const { ver, pagar, anular } = guardias();
+  const { ver, anular } = guardias();
   const conId = { tags, params: esquemaParamsPago };
   app.get(PAGOS, {
     schema: { tags, querystring: esquemaConsultaDePagos },
@@ -66,11 +83,7 @@ function rutasDeUnPago(app: Aplicacion, controlador: PagosControlador) {
     preHandler: anular,
     handler: controlador.anular,
   });
-  app.post(`${PAGOS}/:pagoId/entregas`, {
-    schema: { ...conId, body: esquemaEntregas },
-    preHandler: pagar,
-    handler: controlador.entregar,
-  });
+  rutasDeLasEntregas(app, controlador);
   app.get(`${PAGOS}/:pagoId/archivo-de-banca`, {
     schema: conId,
     // El archivo es el instrumento de pago, con las cuentas completas: soporte tampoco lo descarga.

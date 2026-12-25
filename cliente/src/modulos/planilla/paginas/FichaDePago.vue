@@ -11,12 +11,13 @@ import { NOMBRES_DE_ESTADO_DE_PAGO, TONOS_DE_ESTADO_DE_PAGO } from '../composabl
 import { usarFichaDePago } from '../composables/pagos/usar-ficha-de-pago';
 import RecibosDeUnPago from '../componentes/pagos/RecibosDeUnPago.vue';
 import VentanaDeAnulacionDePago from '../componentes/pagos/VentanaDeAnulacionDePago.vue';
+import VentanaDeDeshacerEntrega from '../componentes/pagos/VentanaDeDeshacerEntrega.vue';
 import VentanaDeArchivoDeBanca from '../componentes/pagos/VentanaDeArchivoDeBanca.vue';
 import { VENTANAS_PLANILLA } from '../textos';
 
 const props = defineProps<{ pagoId: string }>();
 const ficha = usarFichaDePago(props.pagoId);
-const { pago, acciones, anulacion } = ficha;
+const { pago, acciones, anulacion, entregas } = ficha;
 const volver = { texto: `Volver a ${VENTANAS_PLANILLA.pagos.titulo}`, ruta: { name: 'planilla.pagos' } };
 </script>
 
@@ -50,7 +51,21 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.pagos.titulo}`, ruta: { na
     </EncabezadoPagina>
 
     <DatosDelRegistro :detalles="detallesDeLaFichaDePago(pago)" />
-    <RecibosDeUnPago :recibos="pago.recibos" :con-entrega="pago.retiroId !== null" />
+    <RecibosDeUnPago
+      :recibos="pago.recibos"
+      :con-entrega="pago.retiroId !== null || pago.forma === 'efectivo_sin_banco'"
+      :por-deshacer="entregas.recibos.value"
+      @deshacer="
+        entregas.ventana.abrir({ clave: $event.reciboId, nombre: $event.nombreDelTrabajador, monto: $event.monto })
+      "
+    />
+    <VentanaDeDeshacerEntrega
+      v-model="entregas.ventana.edicion.value"
+      :errores="entregas.ventana.errores.value"
+      :enviando="entregas.ventana.enviando.value"
+      @cerrar="entregas.ventana.cerrar"
+      @guardar="entregas.ventana.guardar"
+    />
 
     <VentanaDeAnulacionDePago
       v-model="anulacion.edicion.value"

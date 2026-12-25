@@ -40,6 +40,8 @@ export interface PropiedadesDeRelacion extends DatosDeRelacion, UbicacionDeRelac
   causaDeFin: CausaDeFin | null;
   renunciaRatificadaEn: string | null;
   actaDeRatificacion: string | null;
+  /** El día en que se corrigió la fecha de ingreso; de ahí corre otra vez el plazo para enviar el contrato a la DGT. */
+  inicioCorregidoEn: string | null;
 }
 
 /**
@@ -65,6 +67,7 @@ export class RelacionLaboral extends Entidad<RelacionId> {
       causaDeFin: null,
       renunciaRatificadaEn: null,
       actaDeRatificacion: null,
+      inicioCorregidoEn: null,
     });
   }
 
@@ -74,6 +77,28 @@ export class RelacionLaboral extends Entidad<RelacionId> {
 
   get vigente(): boolean {
     return this.propiedades.fechaDeFin === null;
+  }
+
+  /**
+   * Cambia la fecha de ingreso mal escrita. La antigüedad la sigue si era la misma o si quedaba después; los papeles que
+   * dicen la fecha anterior (constancia verbal, envío a la DGT) se dan por hacer otra vez.
+   * @throws RelacionEnOtroEstado si ya terminó. @throws TrabajadorInvalido si la fecha no cabe en el contrato.
+   */
+  corregirInicio(fechaDeInicio: string, hoy: string): void {
+    if (!this.vigente) throw new RelacionEnOtroEstado('La relación laboral ya terminó.');
+    const { antiguedadDesde, fechaDeInicio: anterior } = this.propiedades;
+    const sigueAlInicio = antiguedadDesde === anterior || antiguedadDesde > fechaDeInicio;
+    this.propiedades = {
+      ...this.propiedades,
+      ...validarDatosDeRelacion({
+        ...this.propiedades,
+        fechaDeInicio,
+        antiguedadDesde: sigueAlInicio ? fechaDeInicio : antiguedadDesde,
+        fechaDeEnvioADgt: null,
+        constanciaVerbalEntregadaEn: null,
+      }),
+      inicioCorregidoEn: hoy,
+    };
   }
 
   /** @throws RelacionEnOtroEstado si ya terminó. @throws TrabajadorInvalido si la fecha, la causa o la ratificación no valen. */

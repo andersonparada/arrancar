@@ -52,24 +52,34 @@ export class AnularPago {
     const motivo = exigirMotivoDePago(datos.solicitud.motivo);
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const pago = await pagoParaModificar(this.dependencias.pagos, datos.pagoId);
-      const retiro = pago.retiroId ? await retiroParaModificar(this.dependencias.retiros, pago.retiroId) : null;
-      exigirPagoAnulable(pago, retiro);
-      await exigirAlcanceCompletoDelPago(this.dependencias.consultas, pago);
-      const fecha = await fechaDeOperacion(this.dependencias, operador, datos.solicitud.fecha);
-      const antes = await fichaParaAuditar(this.dependencias, pago);
-      const anulacion = await this.anularEnBancos(operador, { pago, motivo, fecha });
-      // Sin inverso el pago «nunca existió»: su partida se cancela en su mes, y así queda guardado (PL-CHQ-b).
-      const guardada = anulacion.anulacionEnBancos === 'sin_inverso' ? pago.fecha : anulacion.fechaDeAnulacion;
-      await this.dependencias.pagos.anular(pago.id, { fecha: guardada, motivo });
-      await this.registrador.actualizarPlanillas(await this.planillasDe(pago), false);
-      if (retiro) await this.desglose.fijar(operador, retiro);
-      // Con las planillas ya bloqueadas y antes de publicar, como al pagar.
-      if (pago.forma === 'efectivo_sin_banco') await this.dependencias.dineroGuardado.tomarTurno(operador);
-      await this.dejarRastro(operador, { pago, antes, motivo, anulacion });
-      const ficha = await fichaDelPagoPorId(this.dependencias, pago.id, { vista: datos.vista });
-      await this.devolverALoGuardado(operador, { pago, motivo, fecha });
-      return ficha;
+      const solicitud = { motivo, fecha: datos.solicitud.fecha ?? null };
+      return this.enLaTransaccion(operador, { pago, solicitud, vista: datos.vista });
     });
+  }
+
+  /** Anula un pago ya bloqueado, dentro de una transacción abierta (también al quedarse sin personas). */
+  async enLaTransaccion(
+    operador: Operador,
+    { pago, solicitud, vista }: { pago: PagoDePlanilla; solicitud: SolicitudDeAnulacionDePago; vista: VistaDeMontos },
+  ): Promise<PagoDto> {
+    const { motivo } = solicitud;
+    const retiro = pago.retiroId ? await retiroParaModificar(this.dependencias.retiros, pago.retiroId) : null;
+    exigirPagoAnulable(pago, retiro);
+    await exigirAlcanceCompletoDelPago(this.dependencias.consultas, pago);
+    const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
+    const antes = await fichaParaAuditar(this.dependencias, pago);
+    const anulacion = await this.anularEnBancos(operador, { pago, motivo, fecha });
+    // Sin inverso el pago «nunca existió»: su partida se cancela en su mes, y así queda guardado (PL-CHQ-b).
+    const guardada = anulacion.anulacionEnBancos === 'sin_inverso' ? pago.fecha : anulacion.fechaDeAnulacion;
+    await this.dependencias.pagos.anular(pago.id, { fecha: guardada, motivo });
+    await this.registrador.actualizarPlanillas(await this.planillasDe(pago), false);
+    if (retiro) await this.desglose.fijar(operador, retiro);
+    // Con las planillas ya bloqueadas y antes de publicar, como al pagar.
+    if (pago.forma === 'efectivo_sin_banco') await this.dependencias.dineroGuardado.tomarTurno(operador);
+    await this.dejarRastro(operador, { pago, antes, motivo, anulacion });
+    const ficha = await fichaDelPagoPorId(this.dependencias, pago.id, { vista });
+    await this.devolverALoGuardado(operador, { pago, motivo, fecha });
+    return ficha;
   }
 
   /** Si el pago salió por Bancos, lo anula allá; la fecha contable es la del inverso si lo hubo. */
@@ -98,7 +108,8 @@ export class AnularPago {
   }
 
   private planillasDe(pago: PagoDePlanilla): Promise<string[]> {
-    return this.dependencias.consultas.planillasDe(pago.recibos.map(({ reciboId }) => reciboId));
+    const vigentes = pago.recibos.filter(({ vigente }) => vigente);
+    return this.dependencias.consultas.planillasDe(vigentes.map(({ reciboId }) => reciboId));
   }
 
   private async dejarRastro(

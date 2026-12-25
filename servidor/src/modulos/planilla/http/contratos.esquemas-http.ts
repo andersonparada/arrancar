@@ -10,6 +10,13 @@ export const esquemaCorreccionDeAntiguedad = z.object({
   motivo: z.string().trim().min(1, 'Campo obligatorio.').max(300),
 });
 
+/** La fecha de ingreso corregida; atrasarla pide confirmar que quita tiempo de servicio. */
+export const esquemaCorreccionDeInicio = z.object({
+  fechaDeInicio: z.iso.date(),
+  motivo: z.string().trim().min(1, 'Campo obligatorio.').max(300),
+  confirmaQueQuitaTiempo: z.boolean().default(false),
+});
+
 /** Los papeles del contrato: lo ausente se deja sin fecha. */
 export const esquemaPapelesDelContrato = z.object({
   fechaDeEnvioADgt: fechaOpcional(),
@@ -21,5 +28,6 @@ export const esquemaEnvioDeCondicionADgt = z.object({ fechaDeEnvioADgt: fechaOpc
 export type ParamsDeRelacion = z.infer<typeof esquemaParamsDeRelacion>;
 export type ParamsDeCondicion = z.infer<typeof esquemaParamsDeCondicion>;
 export type CorreccionDeAntiguedad = z.infer<typeof esquemaCorreccionDeAntiguedad>;
+export type CorreccionDeInicioSolicitada = z.infer<typeof esquemaCorreccionDeInicio>;
 export type PapelesSolicitados = z.infer<typeof esquemaPapelesDelContrato>;
 export type EnvioDeCondicionADgt = z.infer<typeof esquemaEnvioDeCondicionADgt>;

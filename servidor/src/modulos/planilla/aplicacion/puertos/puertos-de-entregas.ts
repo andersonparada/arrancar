@@ -15,6 +15,13 @@ export interface MarcaDeEntrega {
   constancia: ConstanciaDeEntrega;
 }
 
+/** Quién deshizo una entrega, cuándo y por qué. */
+export interface EntregaDeshecha {
+  deshechaEn: Date;
+  deshechaPor: string;
+  motivoDeDeshacer: string;
+}
+
 /** Las entregas de anticipos en efectivo; no se borran: se quitan. La seguridad por alcance la pone la base. */
 export interface RepositorioDeEntregas {
   agregar(entrega: EntregaDeAnticipo, ubicacion: UbicacionDeEntrega): Promise<void>;
@@ -23,4 +30,6 @@ export interface RepositorioDeEntregas {
   delRetiro(retiroId: string): Promise<EntregaDeAnticipo[]>;
   quitar(entregaId: string): Promise<void>;
   marcar(entregaId: string, marca: MarcaDeEntrega): Promise<void>;
+  /** Le quita la vigencia a una entrega ya marcada y conserva quién la marcó. */
+  deshacer(entregaId: string, deshecha: EntregaDeshecha): Promise<void>;
 }

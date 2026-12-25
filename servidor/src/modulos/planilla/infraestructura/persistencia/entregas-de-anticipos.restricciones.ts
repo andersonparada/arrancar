@@ -12,7 +12,11 @@ type Columnas = Record<
   | 'retiroId'
   | 'entregadoEn'
   | 'entregadoPor'
-  | 'constancia',
+  | 'constancia'
+  | 'vigente'
+  | 'deshechaEn'
+  | 'deshechaPor'
+  | 'motivoDeDeshacer',
   AnyPgColumn
 >;
 
@@ -54,4 +58,15 @@ export const reglasDeEntrega = (t: Columnas) => [
     'entregas_de_anticipos_sin_banco_entregada',
     sql`${t.forma} <> 'efectivo_sin_banco' or ${t.entregadoEn} is not null`,
   ),
+  reglaDeDeshecha(t),
 ];
+
+/** Deshacer una entrega: van la fecha, quién y el motivo, o nada, y solo en una de retiro, entregada y sin vigencia. */
+const reglaDeDeshecha = (t: Columnas) =>
+  check(
+    'entregas_de_anticipos_deshecha_completa',
+    sql`(${t.deshechaEn} is null and ${t.deshechaPor} is null and ${t.motivoDeDeshacer} is null)
+      or (${t.deshechaEn} is not null and ${t.deshechaPor} is not null and ${t.motivoDeDeshacer} is not null
+        and ${t.forma} = 'efectivo_de_retiro' and ${t.entregadoEn} is not null and not ${t.vigente}
+        and char_length(${t.motivoDeDeshacer}) between 10 and 300)`,
+  );

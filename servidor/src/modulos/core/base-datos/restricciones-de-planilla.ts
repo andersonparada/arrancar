@@ -90,7 +90,17 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   /** De una entrega solo cambian su vigencia y la marca de entrega (§37.20). */
   'planilla.entregas_de_anticipos': {
     sin: ['delete'],
-    actualizarSolo: ['vigente', 'entregado_en', 'entregado_por', 'constancia', 'actualizado_en', 'actualizado_por'],
+    actualizarSolo: [
+      'vigente',
+      'entregado_en',
+      'entregado_por',
+      'constancia',
+      'deshecha_en',
+      'deshecha_por',
+      'motivo_de_deshacer',
+      'actualizado_en',
+      'actualizado_por',
+    ],
   },
   'planilla.recibos': null,
   'planilla.saldos_iniciales': null,
@@ -135,7 +145,15 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   /** Un pago no se borra: se anula (solo cambian su estado y la fecha y el motivo de la anulación; §5.24, S10). */
   'planilla.pagos': {
     sin: ['delete'],
-    actualizarSolo: ['estado', 'fecha_de_anulacion', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
+    // `monto` baja al quitar de un pago sin banco a quien no recibió; `verificar_totales_del_pago` lo cuadra.
+    actualizarSolo: [
+      'estado',
+      'monto',
+      'fecha_de_anulacion',
+      'motivo_de_anulacion',
+      'actualizado_en',
+      'actualizado_por',
+    ],
   },
   /** De un recibo pagado solo cambian su vigencia y la entrega que marca el custodio (§5.24). */
   'planilla.pagos_de_recibos': {

@@ -88,11 +88,26 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 
 **Planilla (7)**
 1. **PL-ASU:** recargo por trabajar en descanso o asueto. A más tardar, antes de Semana Santa.
-2. **PL-8g-R, parte corta:** deshacer con motivo una entrega de efectivo marcada por error.
-3. **PL-CU-FI:** corregir la fecha de ingreso de una persona.
+2. **PL-8g-R, parte corta:** deshacer con motivo una entrega de efectivo marcada por error. **Hecho (2026-12-25, PL-MES-1).**
+3. **PL-CU-FI:** corregir la fecha de ingreso de una persona. **Hecho (2026-12-25, PL-MES-1).**
 4. **PL-DIA-12:** clasificar faltas, sus dos reportes y la hoja semanal.
 5. **PL-DIA-19, parte corta:** «Vino unas horas» y «Hoy no le tocaba».
 6. **PL-IGSS-MIN:** cuota mínima del patrono, antes de la primera declaración con jornaleros afiliados.
+   **Sin programar.** Lo que dice el dictamen del abogado laboral (2026-12-25, anotado en PL-MES-1):
+   - La cuota mínima sigue vigente: Acuerdo 1520 de la Junta Directiva (reforma los arts. 4 y 5 del 1421), Acuerdo
+     Gubernativo 239-2022, Acuerdo 31/2022 de Gerencia (prorrateo) y Resolución 08-SGF/2026, num. 1. El expediente
+     6688-2022 de la Corte de Constitucionalidad aparece sin lugar según vLex; no se leyó.
+   - Base mínima: el salario mínimo por su factor (hora 243.3333; día 30.4167; mes 1.00). Si el salario es menor, el
+     patrono paga la diferencia.
+   - Ejemplo (CE2 2027, mínimo Q3,843.44 por verificar; 4.83 % + 10.67 %): mes completo con 15 días pagados y salario de
+     Q1,895.40, diferencia del patrono de Q301.94; si ingresó el 16 de abril, Q62.84 (con la fecha mal escrita como 1 de
+     abril, Q360.70).
+   - Se calcula por persona y por mes, solo sobre el salario afecto, en una línea propia que no sale en el recibo.
+   - La planilla semanal da diferencias falsas: el `contador-guatemala` decide qué días entran en cada mes.
+   - Dudas abiertas: qué circunscripción del mínimo aplica y cómo se prorratea. Manda la cifra del portal del IGSS
+     (IGSS 2412-1224).
+   - Riesgo: nota de cargo con multa del 5 % (hasta Q3,000) y mora.
+   - Recomendación: calcularla y mostrarla como estimación, con la cifra del portal editable con motivo.
 7. **PL-11c, el resto:** trabajo que llega con la siembra cerrada y aviso de fin de mes. Lo del 31 de diciembre, antes de diciembre de 2027.
 
 **Cultivos y Empresas (4)**

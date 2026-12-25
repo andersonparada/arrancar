@@ -51,6 +51,8 @@ export interface TrabajadorDto {
 /** Una relación laboral de la persona. */
 export interface RelacionDto extends DatosDeRelacion {
   id: string;
+  /** El día en que se corrigió la fecha de ingreso, si se corrigió. */
+  inicioCorregidoEn?: string | null;
   trabajadorId: string;
   fechaDeFin: string | null;
   causaDeFin: CausaDeFin | null;

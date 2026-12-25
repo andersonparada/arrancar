@@ -8,6 +8,7 @@ import type { AnticipoDelRetiro, AvisoDePago, ConstanciaDeEntrega, Retiro } from
 import { apiRetiros } from '../../servicios/retiros.api';
 import { apiTrabajadores, type Trabajador } from '../../servicios/trabajadores.api';
 import { mostrarAdvertencias } from '../descuentos/avisos-de-descuentos';
+import { usarDeshacerEntrega } from './usar-deshacer-entrega';
 import { anticiposPorAsignar, mensajeDeEntrega, type QuienMiraElRetiro } from './anticipos-del-retiro';
 
 const SIN_ANTICIPOS: AnticipoDelRetiro[] = [];
@@ -19,6 +20,7 @@ function usarQuienMira(): QuienMiraElRetiro {
     usuarioId: sesion.usuario?.id ?? null,
     asignar: sesion.puede('planilla.anticipos.pagar') && sesion.puede('planilla.montos.ver'),
     entregar: sesion.puede('planilla.pagos.pagar') && sesion.puede('planilla.montos.ver'),
+    anular: sesion.puede('planilla.pagos.anular'),
   };
 }
 
@@ -88,7 +90,12 @@ export function usarAnticiposDelRetiro(retiroId: string, alCambiar: () => Promis
   const quien = usarQuienMira();
   const datos = usarDatos(retiroId, quien.asignar);
   const elegido = ref<string | null>(null);
-  const { enviando, hacer } = usarAcciones(async () => void (await Promise.all([datos.recargar(), alCambiar()])));
+  const recargar = async (): Promise<void> => void (await Promise.all([datos.recargar(), alCambiar()]));
+  const { enviando, hacer } = usarAcciones(recargar);
+  const deshacer = usarDeshacerEntrega({
+    enviar: (descuentoId, motivo) => apiRetiros.deshacerEntregaDeAnticipo(retiroId, descuentoId, motivo),
+    alTerminar: recargar,
+  });
 
   async function asignar(): Promise<void> {
     const id = elegido.value;
@@ -102,7 +109,7 @@ export function usarAnticiposDelRetiro(retiroId: string, alCambiar: () => Promis
     await hacer(() => apiRetiros.quitarAnticipo(retiroId, descuentoId), 'Anticipo quitado del retiro.');
   };
   const entregar = usarEntrega(retiroId, hacer);
-  return { ...datos, quien, elegido, enviando, asignar, quitar, entregar };
+  return { ...datos, quien, elegido, enviando, asignar, quitar, entregar, deshacer };
 }
 
 export type PantallaDeAnticiposDelRetiro = ReturnType<typeof usarAnticiposDelRetiro>;

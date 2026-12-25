@@ -80,7 +80,7 @@ async function nombreDe({ consultas }: DependenciasDeEventosDeAnticipos, { traba
 }
 
 /**
- * Publica `planilla.anticipo_anulado`: solo la reversión de un anticipo pagado por Bancos. Toda condonación sale por
+ * Publica `planilla.anticipo_anulado`: la reversión de un anticipo pagado por Bancos o de una entrega marcada por error. Toda condonación sale por
  * `planilla.condonacion_registrada` (A1, `registrar-condonacion.ts`). Solo los anticipos informan; las deudas con el patrono no.
  */
 export async function publicarAnticipoAnulado(
@@ -95,6 +95,8 @@ export async function publicarAnticipoAnulado(
       dineroDeLaCaja?: DineroDeLaCaja;
       /** El anticipo correcto, si el dinero salió a otra persona. */
       corregidoEnDescuentoId?: string;
+      /** La entrega desde un retiro se marcó por error. */
+      entregaDeshecha?: true;
     };
   },
 ): Promise<void> {

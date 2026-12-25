@@ -43,7 +43,7 @@ interface PedidoRevisado {
 }
 
 /** A quién se le dio, para la salida: el nombre si es una sola persona; si son varias, cuántas. */
-function aQuienSeEntrego(nombres: string[]): string {
+export function aQuienSeEntrego(nombres: string[]): string {
   const personas = [...new Set(nombres)];
   return personas.length === 1 ? personas[0]!.slice(0, 150) : `${personas.length} personas de la planilla`;
 }

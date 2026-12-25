@@ -58,6 +58,12 @@ export class ApiRetiros {
     });
   }
 
+  deshacerEntregaDeAnticipo(id: string, descuentoId: string, motivo: string) {
+    return this.http.crear<{ advertencias: AvisoDePago[] }>(`${RUTA}/${id}/anticipos/${descuentoId}/deshacer-entrega`, {
+      motivo,
+    });
+  }
+
   anular(id: string, datos: DatosDeAnulacionDePago) {
     return this.http.crear<Retiro>(`${RUTA}/${id}/anular`, datos);
   }

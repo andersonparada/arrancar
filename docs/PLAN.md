@@ -8625,3 +8625,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   el historial de la carga, que ya se ve con la carga abierta. Al revisar el cierre, el Libro de compras avisa cuántos
   documentos de compra vigentes se emitieron antes del inicio. Sin migraciones ni permisos nuevos. Detalle y pendientes en
   `docs/modulos/diseno-em2-cierre-de-la-carga.md` §9.
+- **2026-12-25 — PL-MES-1: deshacer una entrega marcada por error y corregir la fecha de ingreso.** Planilla deshace con
+  motivo la entrega de efectivo de anticipos y recibos (retiro abierto o efectivo sin banco) y corrige la fecha de ingreso
+  de la relación vigente sin recibos (migraciones `0154` a `0157`, sin permisos nuevos). PL-IGSS-MIN solo quedó anotado.
+  Pendientes y revisiones en `docs/modulos/diseno-planilla.md` §16.

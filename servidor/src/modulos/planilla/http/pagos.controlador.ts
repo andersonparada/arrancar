@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { DeshacerEntregaDeRecibo } from '../aplicacion/casos-uso/pagos/deshacer-entrega-de-recibo.js';
 import type { AnularPago } from '../aplicacion/casos-uso/pagos/anular-pago.js';
 import type { ListarPagos, ObtenerPago } from '../aplicacion/casos-uso/pagos/consultas-de-pagos.js';
 import type { GenerarArchivoDeBanca } from '../aplicacion/casos-uso/pagos/generar-archivo-de-banca.js';
@@ -14,6 +15,7 @@ import type {
   AnulacionDePagoSolicitada,
   ChequesSolicitados,
   ConsultaDePagos,
+  EntregaPorDeshacer,
   EntregasSolicitadas,
   PagoSinBancoSolicitado,
   ParamsPago,
@@ -28,6 +30,7 @@ export interface CasosDeUsoDePagos {
   sinBanco: PagarSinBanco;
   anular: AnularPago;
   entregar: MarcarEntregado;
+  deshacerEntrega: DeshacerEntregaDeRecibo;
   archivoDeBanca: GenerarArchivoDeBanca;
 }
 
@@ -70,6 +73,13 @@ export class PagosControlador {
     });
     return respuesta.status(201).send(pago);
   };
+
+  deshacerEntrega = (solicitud: FastifyRequest<{ Params: ParamsPago; Body: EntregaPorDeshacer }>) =>
+    this.casosDeUso.deshacerEntrega.ejecutar(operadorDe(solicitud), {
+      pagoId: solicitud.params.pagoId,
+      ...solicitud.body,
+      vista: vistaDeMontosDe(solicitud),
+    });
 
   anular = (solicitud: FastifyRequest<{ Params: ParamsPago; Body: AnulacionDePagoSolicitada }>) =>
     this.casosDeUso.anular.ejecutar(operadorDe(solicitud), {

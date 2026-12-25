@@ -250,6 +250,12 @@ declare module '../eventos/bus-eventos.js' {
     'planilla.pago_registrado': DatosDelPagoEnElEvento;
     /** Se anuló un pago: `fechaDeAnulacion` es la fecha contable de la reversa. */
     'planilla.pago_anulado': DatosDelPagoEnElEvento & AnulacionContable;
+    /**
+     * Una persona de un pago en efectivo sin banco no recibió su dinero: sale del pago, el efectivo vuelve a la caja y su
+     * sueldo queda por pagar. `recibos` trae solo ese recibo, `montoCentavos` es el suyo y `fecha`, el día en que se
+     * deshizo. El resto del pago no cambia.
+     */
+    'planilla.entrega_de_pago_deshecha': DatosDelPagoEnElEvento;
     'planilla.retiro_abierto': DatosDelRetiroEnElEvento;
     /** Se liquidó el retiro: `sobranteCentavos` se depositó de vuelta y `faltanteCentavos` queda con su motivo. */
     'planilla.retiro_liquidado': DatosDelRetiroEnElEvento;
@@ -290,6 +296,8 @@ declare module '../eventos/bus-eventos.js' {
         nombreDelTrabajador?: string;
         /** El anticipo correcto, si el dinero salió a otra persona: las dos partidas se hacen o ninguna. */
         corregidoEnDescuentoId?: string;
+        /** La entrega de un anticipo de un retiro se marcó por error: el efectivo sigue en el retiro. */
+        entregaDeshecha?: true;
       };
     /** Se aprobó una planilla: Contabilidad registra el devengo y Cultivos recibe el costo. */
     'planilla.planilla_aprobada': DatosDeLaPlanillaEnElEvento;

@@ -34,6 +34,10 @@ export const entregasDeAnticipos = esquemaPlanilla.table(
     entregadoPor: uuid().references(() => usuarios.id),
     constancia: text().$type<ConstanciaDeEntrega>(),
     vigente: boolean().notNull().default(true),
+    /** La marca de entrega que se deshizo: la fila queda sin vigencia y conserva quién entregó, cuándo y la constancia. */
+    deshechaEn: timestamp({ withTimezone: true }),
+    deshechaPor: uuid().references(() => usuarios.id),
+    motivoDeDeshacer: text(),
     ...marcasDeTiempo,
     ...autoria,
   },
@@ -49,6 +53,9 @@ export const entregasDeAnticipos = esquemaPlanilla.table(
     index('entregas_de_anticipos_entregado_por_idx')
       .on(t.entregadoPor)
       .where(sql`${t.entregadoPor} is not null`),
+    index('entregas_de_anticipos_deshecha_por_idx')
+      .on(t.deshechaPor)
+      .where(sql`${t.deshechaPor} is not null`),
     index('entregas_de_anticipos_fecha_idx')
       .on(t.empresaId, t.entregadoEn)
       .where(sql`${t.entregadoEn} is not null`),
