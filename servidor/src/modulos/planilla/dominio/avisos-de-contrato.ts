@@ -30,6 +30,8 @@ export interface RelacionParaAvisosDeContrato extends Pick<
   | 'constanciaVerbalEntregadaEn'
 > {
   fechaDeFin: string | null;
+  /** El plazo para enviar el contrato a la DGT corre desde aquí si se corrigió la fecha de ingreso. */
+  inicioCorregidoEn?: string | null;
   /** Naturaleza del puesto de su última condición, si se pudo leer. */
   naturalezaDelPuesto: NaturalezaDeLaLabor | null;
   /** Una relación a plazo con novedades después de su fecha de fin estimada. */
@@ -64,11 +66,16 @@ function avisosDelPlazo(relacion: RelacionParaAvisosDeContrato): AvisoDeContrato
   return esPosibleContratoIndefinido(relacion) ? ['posible_contrato_indefinido'] : [];
 }
 
+/** El plazo corre desde la celebración, o desde que se corrigió la fecha de ingreso si fue después. */
+const desdeCuandoEnviar = (celebracion: string | null, corregido?: string | null): string | null =>
+  celebracion !== null && corregido && corregido > celebracion ? corregido : celebracion;
+
 /** El contrato escrito se envía a la DGT en 15 días; el verbal lleva su constancia (arts. 27 y 28). */
 function avisosDelPapel(relacion: RelacionParaAvisosDeContrato, hoy: string): AvisoDeContrato[] {
   const { contratoEscrito, fechaDeCelebracion, fechaDeEnvioADgt, constanciaVerbalEntregadaEn } = relacion;
   if (!contratoEscrito) return constanciaVerbalEntregadaEn === null ? ['contrato_verbal_sin_constancia'] : [];
-  const sinEnviar = fechaDeEnvioADgt === null && fechaDeCelebracion !== null && vencido(fechaDeCelebracion, hoy);
+  const desde = desdeCuandoEnviar(fechaDeCelebracion, relacion.inicioCorregidoEn);
+  const sinEnviar = fechaDeEnvioADgt === null && desde !== null && vencido(desde, hoy);
   return sinEnviar ? ['contrato_sin_enviar_a_dgt'] : [];
 }
 

@@ -1,0 +1,1 @@
+ALTER TABLE "planilla"."relaciones_laborales" ADD COLUMN "inicio_corregido_en" date;

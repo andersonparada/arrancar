@@ -2,6 +2,7 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { AltaRapidaDeTrabajadores } from '../aplicacion/casos-uso/alta-rapida/alta-rapida-de-trabajadores.js';
 import { RegistrarEnvioDeCondicionADgt } from '../aplicacion/casos-uso/condiciones/registrar-envio-de-condicion-a-dgt.js';
 import { CorregirAntiguedad } from '../aplicacion/casos-uso/trabajadores/corregir-antiguedad.js';
+import { CorregirFechaDeInicio } from '../aplicacion/casos-uso/trabajadores/corregir-fecha-de-inicio.js';
 import { RegistrarPapelesDelContrato } from '../aplicacion/casos-uso/trabajadores/registrar-papeles-del-contrato.js';
 import { ContratosControlador, rutasDeContratos } from '../http/contratos.controlador.js';
 import { CorregirCondicion } from '../aplicacion/casos-uso/condiciones/corregir-condicion.js';
@@ -49,6 +50,8 @@ import {
   RepositorioDeRelacionesDrizzle,
   RepositorioDeTrabajadoresDrizzle,
 } from '../infraestructura/persistencia/repositorios-de-trabajadores.drizzle.js';
+import { bloquearPersonas } from '../infraestructura/persistencia/bloquear-personas.js';
+import { CorreccionDeInicioDrizzle } from '../infraestructura/persistencia/correccion-de-inicio.drizzle.js';
 import { UsoDePlanillaDrizzle } from '../infraestructura/uso-de-planilla.drizzle.js';
 
 function repositoriosYConsultas() {
@@ -122,6 +125,11 @@ export function rutasDeTrabajadores() {
   const intercambio = intercambioDeTrabajadores(casos, dependencias);
   const contratos = new ContratosControlador({
     corregirAntiguedad: new CorregirAntiguedad(dependencias),
+    corregirInicio: new CorregirFechaDeInicio({
+      ...dependencias,
+      correccion: new CorreccionDeInicioDrizzle(),
+      bloquearPersonas,
+    }),
     registrarPapeles: new RegistrarPapelesDelContrato(dependencias),
     registrarEnvioDeCondicion: new RegistrarEnvioDeCondicionADgt(dependencias),
   });

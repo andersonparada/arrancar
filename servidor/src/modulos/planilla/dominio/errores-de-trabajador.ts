@@ -185,3 +185,19 @@ export class EmbargoEnLaCondicion extends ReglaDeNegocioInfringida {
     super('Los embargos se registran en Descuentos, con su orden judicial.');
   }
 }
+
+/** La fecha de ingreso no se puede mover así: lo que ya está registrado o pagado lo impide. */
+export class CorreccionDeInicioNoPermitida extends ReglaDeNegocioInfringida {
+  readonly codigo = 'correccion_de_inicio_no_permitida';
+}
+
+/** Atrasar el ingreso quita tiempo de servicio: quien corrige lo confirma. */
+export class ConfirmacionDeInicioRequerida extends ReglaDeNegocioInfringida {
+  readonly codigo = 'confirme_que_quita_tiempo';
+
+  constructor() {
+    super(
+      'Esto le quita tiempo de servicio a la persona. Hágalo solo si la fecha estaba mal escrita y guarde un papel firmado por ella.',
+    );
+  }
+}

@@ -14,3 +14,8 @@ export function diaAnterior(fecha: string): string {
   const [anio = 0, mes = 1, dia = 1] = fecha.split('-').map(Number);
   return new Date(Date.UTC(anio, mes - 1, dia - 1)).toISOString().slice(0, 10);
 }
+
+/** La fecha como se lee en un mensaje: `2026-03-02` es `02/03/2026`. */
+export function formatearDiaMesAnio(fecha: string): string {
+  return fecha.split('-').reverse().join('/');
+}

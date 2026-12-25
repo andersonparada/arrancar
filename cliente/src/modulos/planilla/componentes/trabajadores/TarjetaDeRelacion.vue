@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarClock, FileCheck, FileText } from 'lucide-vue-next';
+import { CalendarClock, CalendarCog, FileCheck, FileText } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
@@ -31,6 +31,7 @@ defineEmits<{
   corregir: [condicion: Condicion];
   eliminar: [condicion: Condicion, anterior: Condicion | null];
   corregirAntiguedad: [];
+  corregirInicio: [];
   anotarPapel: [];
   anotarEnvio: [condicion: Condicion];
   certificado: [];
@@ -59,6 +60,15 @@ const propias = (): Condicion[] =>
         Certificado de trabajo
       </BotonBase>
       <template v-if="puedeAnotar">
+        <BotonBase
+          v-if="!relacion.fechaDeFin"
+          variante="fantasma"
+          pequeno
+          :icono="CalendarCog"
+          @click="$emit('corregirInicio')"
+        >
+          Corregir fecha de ingreso
+        </BotonBase>
         <BotonBase variante="fantasma" pequeno :icono="CalendarClock" @click="$emit('corregirAntiguedad')">
           Corregir antigüedad
         </BotonBase>

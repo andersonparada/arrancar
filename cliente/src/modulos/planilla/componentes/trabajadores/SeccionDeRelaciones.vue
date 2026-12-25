@@ -53,6 +53,7 @@ const formas = computed(() => Object.fromEntries(referencias.catalogo.value.map(
       @corregir="condiciones.abrirCorreccion"
       @eliminar="condiciones.eliminar"
       @corregir-antiguedad="contrato.abrirAntiguedad(relacion)"
+      @corregir-inicio="contrato.inicio.abrir(relacion)"
       @anotar-papel="contrato.abrirPapelDeRelacion(relacion)"
       @anotar-envio="contrato.abrirPapelDeCondicion"
       @certificado="certificado.abrir(relacion.id)"

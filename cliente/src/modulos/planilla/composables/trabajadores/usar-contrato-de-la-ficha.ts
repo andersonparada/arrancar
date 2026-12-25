@@ -10,6 +10,7 @@ import {
   type EdicionDePapel,
 } from './edicion-de-contrato';
 import { usarCambioConVentana } from './usar-cambio-con-ventana';
+import { usarCorreccionDeInicio } from './usar-correccion-de-inicio';
 
 /** Anota el papel según su clase: el de una condición va a la condición; los demás, a la relación. */
 function guardarPapel(trabajadorId: string, edicion: EdicionDePapel): Promise<unknown> {
@@ -33,8 +34,10 @@ export function usarContratoDeLaFicha(trabajadorId: string, recargar: () => Prom
     exito: 'Papel del contrato anotado.',
     recargar,
   });
+  const inicio = usarCorreccionDeInicio(trabajadorId, recargar);
   return {
     antiguedad,
+    inicio,
     papel,
     abrirAntiguedad: (relacion: Parameters<typeof antiguedadAbierta>[0]) =>
       antiguedad.abrir(antiguedadAbierta(relacion)),

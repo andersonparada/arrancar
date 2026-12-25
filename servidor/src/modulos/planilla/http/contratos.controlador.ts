@@ -4,14 +4,17 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { RegistrarEnvioDeCondicionADgt } from '../aplicacion/casos-uso/condiciones/registrar-envio-de-condicion-a-dgt.js';
 import type { CorregirAntiguedad } from '../aplicacion/casos-uso/trabajadores/corregir-antiguedad.js';
+import type { CorregirFechaDeInicio } from '../aplicacion/casos-uso/trabajadores/corregir-fecha-de-inicio.js';
 import type { RegistrarPapelesDelContrato } from '../aplicacion/casos-uso/trabajadores/registrar-papeles-del-contrato.js';
 import {
   esquemaCorreccionDeAntiguedad,
+  esquemaCorreccionDeInicio,
   esquemaEnvioDeCondicionADgt,
   esquemaPapelesDelContrato,
   esquemaParamsDeCondicion,
   esquemaParamsDeRelacion,
   type CorreccionDeAntiguedad,
+  type CorreccionDeInicioSolicitada,
   type EnvioDeCondicionADgt,
   type PapelesSolicitados,
   type ParamsDeCondicion,
@@ -21,6 +24,7 @@ import { vistaDelTrabajadorDe } from './trabajadores.controlador.js';
 
 export interface CasosDeContratos {
   corregirAntiguedad: CorregirAntiguedad;
+  corregirInicio: CorregirFechaDeInicio;
   registrarPapeles: RegistrarPapelesDelContrato;
   registrarEnvioDeCondicion: RegistrarEnvioDeCondicionADgt;
 }
@@ -31,6 +35,13 @@ export class ContratosControlador {
 
   corregirAntiguedad = (solicitud: FastifyRequest<{ Params: ParamsDeRelacion; Body: CorreccionDeAntiguedad }>) =>
     this.casos.corregirAntiguedad.ejecutar(operadorDe(solicitud), {
+      ...solicitud.params,
+      ...solicitud.body,
+      vista: vistaDelTrabajadorDe(solicitud),
+    });
+
+  corregirInicio = (solicitud: FastifyRequest<{ Params: ParamsDeRelacion; Body: CorreccionDeInicioSolicitada }>) =>
+    this.casos.corregirInicio.ejecutar(operadorDe(solicitud), {
       ...solicitud.params,
       ...solicitud.body,
       vista: vistaDelTrabajadorDe(solicitud),
@@ -53,16 +64,28 @@ export class ContratosControlador {
 
 const etiquetas = ['Planilla'];
 
+/** Corregir la fecha de ingreso o desde cuándo corre la antigüedad. */
+function rutasDeLasFechas(app: Parameters<FastifyPluginAsyncZod>[0], controlador: ContratosControlador) {
+  const editar = proteger({ permiso: 'planilla.trabajadores.editar' });
+  const conRelacion = { tags: etiquetas, params: esquemaParamsDeRelacion };
+  app.put('/planilla/trabajadores/:trabajadorId/relaciones/:relacionId/antiguedad', {
+    schema: { ...conRelacion, body: esquemaCorreccionDeAntiguedad },
+    preHandler: editar,
+    handler: controlador.corregirAntiguedad,
+  });
+  app.put('/planilla/trabajadores/:trabajadorId/relaciones/:relacionId/fecha-de-inicio', {
+    schema: { ...conRelacion, body: esquemaCorreccionDeInicio },
+    preHandler: editar,
+    handler: controlador.corregirInicio,
+  });
+}
+
 /** Corregir la antigüedad y anotar los papeles del contrato: cambian la ficha, así que piden `trabajadores.editar`. */
 export function rutasDeContratos(controlador: ContratosControlador): FastifyPluginAsyncZod {
   return async (app) => {
     const editar = proteger({ permiso: 'planilla.trabajadores.editar' });
     const conRelacion = { tags: etiquetas, params: esquemaParamsDeRelacion };
-    app.put('/planilla/trabajadores/:trabajadorId/relaciones/:relacionId/antiguedad', {
-      schema: { ...conRelacion, body: esquemaCorreccionDeAntiguedad },
-      preHandler: editar,
-      handler: controlador.corregirAntiguedad,
-    });
+    rutasDeLasFechas(app, controlador);
     app.put('/planilla/trabajadores/:trabajadorId/relaciones/:relacionId/papeles', {
       schema: { ...conRelacion, body: esquemaPapelesDelContrato },
       preHandler: editar,

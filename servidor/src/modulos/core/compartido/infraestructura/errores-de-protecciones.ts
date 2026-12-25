@@ -16,6 +16,7 @@ const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
   interviniente_no_puede_aprobar:
     'Quien aprueba la planilla no puede ser quien intervino en ella (novedades, cálculo, altas o cambios de salario o de cuenta).',
   condicion_con_recibos: 'La condición ya tiene recibos: cree otra desde una fecha nueva.',
+  relacion_con_recibos: 'La relación laboral ya tiene recibos: su fecha de ingreso no se puede cambiar.',
   relacion_con_finiquito:
     'La relación laboral ya tiene un finiquito vigente: anule la planilla del finiquito antes de cambiar sus fechas, su causa o su antigüedad.',
   descuento_con_aplicaciones:

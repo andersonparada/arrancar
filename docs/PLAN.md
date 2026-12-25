@@ -8620,3 +8620,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`npm run plantillas:contables -w servidor`), pendientes de la firma del contador de la finca; y los reportes en Excel
   dicen sus filtros y avisan si el balance no cuadra. Sin migraciones ni permisos nuevos:
   `docs/modulos/lista-primer-cliente-finca.md`, «Antes del primer cierre».
+- **2026-12-25 — PL-MES-1: deshacer una entrega marcada por error y corregir la fecha de ingreso.** Planilla deshace con
+  motivo la entrega de efectivo de anticipos y recibos (retiro abierto o efectivo sin banco) y corrige la fecha de ingreso
+  de la relación vigente sin recibos (migraciones `0154` a `0157`, sin permisos nuevos). PL-IGSS-MIN solo quedó anotado.
+  Pendientes y revisiones en `docs/modulos/diseno-planilla.md` §16.
