@@ -16,6 +16,7 @@ const INICIO = '2026-12-01';
 const CONTEOS = `/api/${P}/conteos-de-valores`;
 const entorno = usarEntornoApi();
 let e: EscenarioDeGuardado;
+let contadoBien: string;
 
 /** Código, rubro, clase de flujo, naturaleza y el rol que la enlaza. */
 const PLAN = {
@@ -96,7 +97,7 @@ beforeAll(async () => {
   await viajarA('2026-12-05', [e.dueno]);
   const malContado = await contarSaldoInicial('750.00');
   await bien(e.dueno.post(`/api/${P}/ajustes-de-conteo/${malContado}/anular`, { motivo: 'Se contó mal' }));
-  await contarSaldoInicial('800.00');
+  contadoBien = await contarSaldoInicial('800.00');
   await apertura([
     ['puente', 'debe', '15800.00'],
     ['capital', 'haber', '15800.00'],
@@ -165,8 +166,18 @@ describe('el efectivo contado al iniciar la contabilidad', () => {
     });
   });
 
-  it('el mes se cierra y su cuadratura no tiene diferencias', async () => {
+  it('anulado y vuelto a contar en el mes siguiente, con el del conteo abierto, ese mes no cambia', async () => {
     await viajarA('2027-01-05', [e.dueno]);
+    await bien(e.dueno.post(`/api/${P}/ajustes-de-conteo/${contadoBien}/anular`, { motivo: 'Se contó mal' }));
+    await contarSaldoInicial('1350.00');
+
+    for (const corte of ['2026-12-31', '2027-01-05']) {
+      const cuadraturas = await bien(e.dueno.get(`/api/contabilidad/reportes/cuadraturas?corte=${corte}`));
+      expect(cuadraturas.diferencias, corte).toEqual([]);
+    }
+  });
+
+  it('el mes se cierra y su cuadratura no tiene diferencias', async () => {
     const cierre = await cerrarMes(e.dueno, 12);
     expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBe(200);
 

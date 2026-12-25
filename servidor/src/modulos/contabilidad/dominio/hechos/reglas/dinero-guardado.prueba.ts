@@ -65,10 +65,11 @@ describe('el efectivo contado al iniciar', () => {
   });
 
   it.each([
-    ['saldo_inicial', { forma: 'cancelar', sinVeto: true }],
-    ['faltante', { forma: 'reversar' }],
-  ])('anular un %s: %j', (tipo, cancelacion) => {
-    const anulado = { ...ajuste, tipo, fechaDeAnulacion: '2026-11-06' };
+    ['saldo_inicial', '2026-11-06', { forma: 'cancelar', sinVeto: true }],
+    ['saldo_inicial', '2026-12-05', { forma: 'reversar' }],
+    ['faltante', '2026-11-06', { forma: 'reversar' }],
+  ])('anular un %s el %s: %j', (tipo, fechaDeAnulacion, cancelacion) => {
+    const anulado = { ...ajuste, tipo, fechaDeAnulacion };
     const plan = new ReglaDeDineroGuardadoAnulado().planear(
       evento('cuentas-por-cobrar.ajuste_de_conteo_anulado', anulado),
     );
