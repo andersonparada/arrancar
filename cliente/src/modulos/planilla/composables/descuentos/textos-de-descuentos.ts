@@ -10,8 +10,9 @@ import type {
 import { NOMBRES_DE_CONSTANCIA, NOMBRES_DE_SUBTIPO } from './constancia-de-descuento';
 import { detallesDelTercero } from './detalles-del-embargo';
 import { planillasDelAnticipo } from './edicion-de-anticipo';
+import { NOMBRES_DE_FORMA } from './nombres-de-forma';
 import { NOMBRES_DE_MEDIDA } from './edicion-en-la-liquidacion';
-import { NOMBRE_DE_LO_GUARDADO } from '../pagos/dinero-guardado';
+import { NOMBRE_DE_LO_GUARDADO } from '../pagos/nombre-de-lo-guardado';
 import type { FormaDeEntrega } from './edicion-de-anticipo';
 
 type Tono = 'campo' | 'trigo' | 'tierra' | 'rojo';
@@ -26,12 +27,7 @@ export const NOMBRES_DE_CLASE: Record<ClaseDeDescuento, string> = {
   otro_voluntario: 'Otro descuento voluntario',
 };
 
-export const NOMBRES_DE_FORMA: Record<FormaDeDescuento, string> = {
-  cuota: 'Cuota fija en cada planilla',
-  porcentaje: 'Porcentaje de la base embargable',
-  monto_mensual: 'Tope por mes calendario',
-  vale_del_periodo: 'Vale del período',
-};
+export { NOMBRES_DE_FORMA };
 
 export const NOMBRES_DE_ESTADO: Record<EstadoDeDescuento, string> = {
   vigente: 'Vigente',

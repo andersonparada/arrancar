@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
-import { AYUDA_DE_LO_GUARDADO } from '../../composables/pagos/dinero-guardado';
+import { AYUDA_DE_LO_GUARDADO } from '../../composables/pagos/nombre-de-lo-guardado';
 import { numeroDelRetiro } from '../../composables/pagos/detalles-de-pago';
 import type { EdicionDePago } from '../../composables/pagos/edicion-de-pago';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';

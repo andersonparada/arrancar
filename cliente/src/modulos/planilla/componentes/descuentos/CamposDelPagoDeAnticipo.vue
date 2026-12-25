@@ -10,7 +10,8 @@ import {
   type EdicionDelPago,
 } from '../../composables/descuentos/edicion-de-anticipo';
 import { NOMBRES_DE_FORMA_DE_ENTREGA } from '../../composables/descuentos/textos-de-descuentos';
-import { AYUDA_DE_LO_GUARDADO, puedePagarConLoGuardado } from '../../composables/pagos/dinero-guardado';
+import { puedePagarConLoGuardado } from '../../composables/pagos/dinero-guardado';
+import { AYUDA_DE_LO_GUARDADO } from '../../composables/pagos/nombre-de-lo-guardado';
 import { fechaDeHoy } from '../../composables/cifras/fecha-de-hoy';
 import ElegirConstancia from './ElegirConstancia.vue';
 

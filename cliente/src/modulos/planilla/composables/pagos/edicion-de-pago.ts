@@ -7,7 +7,7 @@ import type {
   DatosDeTransferencia,
 } from '../../servicios/pagos.tipos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { NOMBRE_DE_LO_GUARDADO } from './dinero-guardado';
+import { NOMBRE_DE_LO_GUARDADO } from './nombre-de-lo-guardado';
 
 /** Cómo se va a pagar: lo que el operador elige, no lo que el servidor guarda. */
 export type FormaDeEleccion = 'transferencia' | 'cheques' | 'retiro' | 'sin_banco' | 'guardado';
