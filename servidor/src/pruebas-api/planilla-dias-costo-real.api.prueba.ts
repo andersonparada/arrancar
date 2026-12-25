@@ -89,6 +89,15 @@ const saldos = async () => ({
   bolsa: await saldoDeLaCuenta(cuentas.bolsa),
 });
 
+const NOTA_POR_SUMAR = 'Falta sumar la mano de obra de los días cuya planilla no se ha aprobado.';
+
+const notasDeRentabilidad = async () => {
+  const ruta = '/api/cultivos/reportes/rentabilidad?desde=2026-01-01&hasta=2026-12-31';
+  const { estado, cuerpo } = await e.cuenta.propietario.get(ruta);
+  expect(estado, JSON.stringify(cuerpo)).toBe(200);
+  return cuerpo.notas as string[];
+};
+
 const centavos = (monto: string) => Math.round(Number(monto) * 100);
 
 beforeAll(async () => {
@@ -118,6 +127,10 @@ describe('el costo real de la mano de obra', () => {
     expect(rechazo.cuerpo.error.mensaje).toContain('Maíz de primera» se cerró el 30/05/2026');
   });
 
+  it('sin aprobar, la rentabilidad avisa que falta sumar la mano de obra', async () => {
+    expect(await notasDeRentabilidad()).toContain(NOTA_POR_SUMAR);
+  });
+
   it('al aprobar llega a cada siembra y a la bolsa, y la transitoria queda en cero', async () => {
     const aprobada = await aprobar();
     expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
@@ -133,6 +146,15 @@ describe('el costo real de la mano de obra', () => {
     expect(enCultivos.bolsa).toBeGreaterThan(0);
     expect(siembra.manoDeObraEstimada).toBeNull();
     expect(siembra.filas).toEqual([expect.objectContaining({ origen: 'planilla', origenId: planillaId })]);
+    expect(await notasDeRentabilidad()).not.toContain(NOTA_POR_SUMAR);
+  });
+
+  it('con una parte aprobada y otra no, la rentabilidad lo vuelve a avisar', async () => {
+    const [uno] = e.gente as [string];
+    const lugar = cultivos.enLaSiembra(formacion.cicloId);
+    await anotar('2026-05-26', [uno], [dias.tarjeta(e.deshije, [uno], { lugar })]);
+
+    expect(await notasDeRentabilidad()).toContain(NOTA_POR_SUMAR);
   });
 
   it('al anular la planilla sale de las siembras y de la bolsa, y el estimado vuelve', async () => {
@@ -146,6 +168,7 @@ describe('el costo real de la mano de obra', () => {
     expect(await saldos()).toEqual({ enProceso: 0, formacion: 0, porAsignar: 0, bolsa: 0 });
     expect(siembra.costoReal).toBe('0.00');
     expect(siembra.manoDeObraEstimada).toMatchObject({ laboresPendientes: 1 });
+    expect(await notasDeRentabilidad()).toContain(NOTA_POR_SUMAR);
   });
 
   it('el rastro de la anulación lleva totales por siembra o bolsa, sin labor, día ni salario', async () => {

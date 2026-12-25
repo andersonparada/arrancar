@@ -1,3 +1,4 @@
+import type { LaborDelDiaAnotada } from '../../aplicacion/puertos/mano-de-obra.js';
 import { sql } from 'drizzle-orm';
 import type { FilaDeReporte, FiltroDeReporte } from '../../aplicacion/dto/reporte.dto.js';
 import type { FiltroConParametro, FiltroConSuperficie } from '../../aplicacion/puertos/reportes.js';
@@ -109,21 +110,19 @@ const cosechasEnCarencia = (filtro: FiltroDeReporte) => sql`
    where co.estado = 'vigente' and co.aviso_de_carencia and co.fecha between p.desde and p.hasta
    order by co.fecha, ci.codigo`;
 
-/** ¿Alguna siembra sin cerrar antes del período tiene labores del día hasta su fin? Su pago no está en el costo. */
+/** Las labores del día de las siembras sin cerrar antes del período, hasta su fin. */
 const laboresDelDia = (filtro: FiltroDeReporte) => sql`
   with ${periodoDe(filtro)}
-  select exists (
-    select 1 from cultivos.labores l join cultivos.ciclos c on c.id = l.ciclo_id, p
-     where l.estado = 'vigente' and l.origen_de_jornales = 'planilla' and l.fecha <= p.hasta
-       and (c.fecha_de_cierre is null or c.fecha_de_cierre >= p.desde)
-       ${filtro.cicloId === undefined ? sql`` : sql`and c.id = ${filtro.cicloId}::uuid`}) as hay`;
+  select l.labor_del_dia_id as "laborDelDiaId", l.localidad_id as "localidadId", l.fecha::text as fecha
+    from cultivos.labores l join cultivos.ciclos c on c.id = l.ciclo_id, p
+   where l.estado = 'vigente' and l.origen_de_jornales = 'planilla' and l.fecha <= p.hasta
+     and (c.fecha_de_cierre is null or c.fecha_de_cierre >= p.desde)
+     ${filtro.cicloId === undefined ? sql`` : sql`and c.id = ${filtro.cicloId}::uuid`}`;
 
 /** Los reportes de la operación de campo: insumos, jornales, pérdidas, rendimientos y registro de aplicaciones. */
 export class ConsultasDeReportesDeCampo {
-  hayLaboresDelDia = async (filtro: FiltroDeReporte): Promise<boolean> => {
-    const [fila] = await filasDe(laboresDelDia(filtro));
-    return Boolean(fila?.hay);
-  };
+  laboresDelDia = async (filtro: FiltroDeReporte): Promise<LaborDelDiaAnotada[]> =>
+    (await filasDe(laboresDelDia(filtro))) as unknown as LaborDelDiaAnotada[];
   conciliacionDeInsumos = (filtro: FiltroDeReporte): Promise<FilaDeReporte[]> => filasDe(conciliacionDeInsumos(filtro));
   jornales = (filtro: FiltroDeReporte): Promise<FilaDeReporte[]> => filasDe(jornales(filtro));
   jornalesSinIgss = (filtro: FiltroConParametro): Promise<FilaDeReporte[]> => filasDe(jornalesSinIgss(filtro));

@@ -13,6 +13,13 @@ const AVISO_DE_FORMACION: AvisoDeCosecha = {
     'En el régimen sobre las utilidades, el ingreso por la producción en formación puede adelantar renta si hay un 31 de diciembre entre la cosecha y la venta. Confírmelo con el contador de la empresa. No es una venta: no lleva IVA ni factura.',
 };
 
+/** No lleva montos: también lo lee quien no ve costos. */
+const AVISO_SIN_PRESUPUESTO: AvisoDeCosecha = {
+  codigo: 'sin_presupuesto',
+  mensaje:
+    'Esta siembra no tiene presupuesto: el corte se llevó todo el costo gastado hasta hoy y la ganancia saldrá baja. Anule el corte, anote el presupuesto de la siembra y regístrelo otra vez.',
+};
+
 /** Los avisos que deja el costeo de una cosecha (el del costo sin absorber solo lo ve quien ve costos): no impiden guardarla (el cierre del ciclo corrige la diferencia). */
 export function avisosDeCosteo(costeada: CosechaCosteada, vista: VistaDeCosechas): AvisoDeCosecha[] {
   const avisos: AvisoDeCosecha[] = [];
@@ -32,6 +39,7 @@ export function avisosDeCosteo(costeada: CosechaCosteada, vista: VistaDeCosechas
       codigo: 'costo_sin_absorber',
       mensaje: 'El costo del ciclo supera el valor de lo cosechado: posible pérdida.',
     });
+  if (costeada.sinPresupuesto) avisos.push(AVISO_SIN_PRESUPUESTO);
   if (costeada.valuacion === 'valor_de_referencia') avisos.push(AVISO_DE_FORMACION);
   return [...avisos, ...avisosDeProduccionEsperada(costeada)];
 }

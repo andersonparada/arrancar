@@ -3,8 +3,10 @@ import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-
 import type { AnticipoSolicitado, ReciboDeCobro } from './tipos-de-cobros';
 import type { AnulacionPedida, DatosParaAnularVenta } from './tipos-de-anulacion-de-venta';
 import type { FacturaDeVenta, VentaConFacturaPedida } from './tipos-de-venta-con-factura';
+import type { ConsultaDeVentas, PaginaDeVentas } from './tipos-de-lista-de-ventas';
 import type { DestinoDeLaMercaderia, DocumentoDeInventarioDeVenta } from './tipos-de-mercaderia';
 
+export type * from './tipos-de-lista-de-ventas';
 export type * from './tipos-de-mercaderia';
 export type * from './tipos-de-venta-con-factura';
 export type * from './tipos-de-anulacion-de-venta';
@@ -186,6 +188,10 @@ export class ApiVentas {
 
   entregar(ventaId: string, entrega: EntregaPedida) {
     return this.http.crear<Venta>(`${RUTA}/${ventaId}/entregar`, entrega);
+  }
+
+  listar(consulta: ConsultaDeVentas) {
+    return this.http.obtener<PaginaDeVentas>(RUTA, { ...consulta });
   }
 
   obtener(ventaId: string) {

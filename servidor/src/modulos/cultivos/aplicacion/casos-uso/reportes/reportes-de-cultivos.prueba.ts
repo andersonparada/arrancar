@@ -66,10 +66,10 @@ const dependencias: DependenciasDeReportes = {
     umbralDeSubproducto: async () => '10',
     tasaDeIva: async () => '12',
     pideLaParcela: async () => true,
-    usaPlanilla: async () => false,
     avisarProduccionTrasPerdida: async () => true,
     unidadDeSuperficie: async () => unidadDePrueba,
   },
+  manoDeObra: { faltaPorSumar: async () => false },
   empresa: { datos: async () => ({ nombre: 'Finca', nit: '1234567-8' }) },
   excel: { escribirVarias: async (hojas) => Buffer.from(JSON.stringify(hojas)) },
 };

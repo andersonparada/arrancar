@@ -1,3 +1,4 @@
+import type { ManoDeObraPorSumar } from '../puertos/mano-de-obra.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { ColumnaDeReporte, FiltroDeReporte, TipoDeColumna, VistaDeReporte } from '../dto/reporte.dto.js';
 import type { ConsultasDeReportes, ParametrosDeReportes } from '../puertos/reportes.js';
@@ -7,6 +8,7 @@ import type { LecturaDeReporte } from './lectura-de-reporte.js';
 export interface FuentesDeReporte {
   consultas: ConsultasDeReportes;
   parametros: ParametrosDeReportes;
+  manoDeObra: ManoDeObraPorSumar;
 }
 
 /** Quién pide el reporte, de qué período y qué ve. */

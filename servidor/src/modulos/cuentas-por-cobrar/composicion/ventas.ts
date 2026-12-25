@@ -7,6 +7,7 @@ import { AnularVenta } from '../aplicacion/casos-uso/ventas/anular-venta.js';
 import type { DependenciasDeVentas } from '../aplicacion/apoyo/ventas/dependencias-de-ventas.js';
 import { ObtenerExistenciasDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-existencias-del-mostrador.js';
 import { ControlDeExistenciasDrizzle } from '../infraestructura/persistencia/control-de-existencias.drizzle.js';
+import { ListarVentas } from '../aplicacion/casos-uso/ventas/listar-ventas.js';
 import { ObtenerVenta } from '../aplicacion/casos-uso/ventas/obtener-venta.js';
 import { RegistrarVenta } from '../aplicacion/casos-uso/ventas/registrar-venta.js';
 import { RegistrarVentaConFactura } from '../aplicacion/casos-uso/ventas/registrar-venta-con-factura.js';
@@ -157,6 +158,7 @@ export function rutasDeVentas() {
     anular: new AnularVenta(dependenciasDeAnular(dependencias)),
     paraAnular: new ObtenerDatosParaAnularVenta(dependenciasDeAnular(dependencias)),
     obtener: new ObtenerVenta(dependencias),
+    listar: new ListarVentas({ guardia: dependencias.guardia, lista: new ConsultasDeVentasDrizzle() }),
     existencias: new ObtenerExistenciasDelMostrador({ ...dependencias, control: new ControlDeExistenciasDrizzle() }),
     subirSoporte: new SubirSoporteDeMerma({
       guardia: dependencias.guardia,

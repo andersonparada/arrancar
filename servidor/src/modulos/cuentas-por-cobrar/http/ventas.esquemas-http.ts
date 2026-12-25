@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   decimalObligatorio,
   decimalOpcional,
+  fechaObligatoria,
   fechaOpcional,
   idObligatorio,
   idOpcional,
@@ -119,3 +120,22 @@ export type EntregarVentaSolicitada = z.infer<typeof esquemaEntregarVenta>;
 export type AnularVentaSolicitada = z.infer<typeof esquemaAnularVenta>;
 export type ParamsMostrador = z.infer<typeof esquemaParamsMostrador>;
 export type ParamsVenta = z.infer<typeof esquemaParamsVenta>;
+
+const textoBuscado = z
+  .string()
+  .trim()
+  .max(100)
+  .transform((texto) => texto || undefined)
+  .optional();
+
+export const esquemaListarVentas = z.object({
+  desde: fechaObligatoria().optional(),
+  hasta: fechaObligatoria().optional(),
+  numero: textoBuscado,
+  cliente: textoBuscado,
+  estado: z.enum(['vigente', 'anulada']).optional(),
+  pagina: z.coerce.number().int().min(1).default(1),
+  limite: z.coerce.number().int().min(1).max(200).default(50),
+});
+
+export type ListarVentasSolicitado = z.output<typeof esquemaListarVentas>;

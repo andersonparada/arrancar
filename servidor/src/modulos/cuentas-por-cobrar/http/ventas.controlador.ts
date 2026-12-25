@@ -4,6 +4,7 @@ import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.
 import type { ObtenerDatosParaAnularVenta } from '../aplicacion/casos-uso/ventas/obtener-datos-para-anular-venta.js';
 import type { AnularVenta } from '../aplicacion/casos-uso/ventas/anular-venta.js';
 import type { ObtenerExistenciasDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-existencias-del-mostrador.js';
+import type { ListarVentas } from '../aplicacion/casos-uso/ventas/listar-ventas.js';
 import type { ObtenerVenta } from '../aplicacion/casos-uso/ventas/obtener-venta.js';
 import type { EntregarVenta } from '../aplicacion/casos-uso/ventas/entregar-venta.js';
 import type { ObtenerRecibosDeVenta } from '../aplicacion/casos-uso/ventas/obtener-recibos-de-venta.js';
@@ -15,6 +16,7 @@ import type { SubirSoporteDeMerma } from '../aplicacion/casos-uso/ventas/subir-s
 import type {
   AnularVentaSolicitada,
   EntregarVentaSolicitada,
+  ListarVentasSolicitado,
   ParamsMostrador,
   ParamsVenta,
   RegistrarVentaSolicitada,
@@ -29,6 +31,7 @@ export interface CasosDeUsoDeVentas {
   anular: AnularVenta;
   paraAnular: ObtenerDatosParaAnularVenta;
   obtener: ObtenerVenta;
+  listar: ListarVentas;
   existencias: ObtenerExistenciasDelMostrador;
   subirSoporte: SubirSoporteDeMerma;
 }
@@ -51,6 +54,11 @@ export class VentasControlador {
   };
 
   pedidos = (solicitud: FastifyRequest) => this.casosDeUso.pedidos.ejecutar(operadorDe(solicitud), undefined);
+
+  listar = (solicitud: FastifyRequest<{ Querystring: ListarVentasSolicitado }>) => {
+    const { pagina, limite, ...filtro } = solicitud.query;
+    return this.casosDeUso.listar.ejecutar(operadorDe(solicitud), { filtro, paginacion: { pagina, limite } });
+  };
 
   obtener = (solicitud: FastifyRequest<{ Params: ParamsVenta }>) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.ventaId);

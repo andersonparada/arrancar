@@ -50,15 +50,16 @@ async function ventasDelPeriodo(consultas: ConsultasDeReportes, filtro: FiltroDe
   return { ventas, notasDeVentas: [...ventas.notas, ...avisoDePorDescargar(pendientes)] };
 }
 
-export const NOTA_SIN_LA_MANO_DE_OBRA_DEL_DIA = 'No incluye la mano de obra anotada en El día de la cuadrilla.';
+export const NOTA_SIN_LA_MANO_DE_OBRA_DEL_DIA =
+  'Falta sumar la mano de obra de los días cuya planilla no se ha aprobado.';
 
-/** Las ventas y sus notas; delante, que falta el pago de las siembras que anotan sus jornales en Planilla (§10.3). */
+/** Las ventas y sus notas; delante, si falta sumar mano de obra del período o de antes (§10.3). */
 async function ventasYNotas(
-  { consultas, parametros }: Pick<Parameters<DefinicionDeReporte['leer']>[0], 'consultas' | 'parametros'>,
+  { consultas, manoDeObra }: FuentesDeReporte,
   { operador, filtro, vista }: { operador: Operador; filtro: FiltroDeReporte; vista: VistaDeReporte },
 ) {
   const { ventas, notasDeVentas } = await ventasDelPeriodo(consultas, filtro, vista);
-  const falta = (await parametros.usaPlanilla(operador)) && (await consultas.hayLaboresDelDia(filtro));
+  const falta = await manoDeObra.faltaPorSumar(operador, await consultas.laboresDelDia(filtro));
   return { ventas, notas: [...(falta ? [NOTA_SIN_LA_MANO_DE_OBRA_DEL_DIA] : []), ...notasDeVentas] };
 }
 
@@ -89,14 +90,15 @@ export const rentabilidad: DefinicionDeReporte = {
     'No salen los ciclos cerrados antes del período que no tuvieron movimiento en él ni tienen existencia.',
     NOTA_DEL_DETERIORO,
   ],
-  async leer({ consultas, parametros }, { operador, filtro, vista }) {
+  async leer(fuentes, { operador, filtro, vista }) {
+    const { consultas, parametros } = fuentes;
     const unidad = await parametros.unidadDeSuperficie(operador);
     const tasaDeIva = await parametros.tasaDeIva(operador);
     const pedido = { ...filtro, unidad, tasaDeIva, incluyeTransito: vista.veTodasLasBodegas };
     const filas = await consultas.rentabilidad(pedido);
     const porParcela = await consultas.rentabilidadPorParcela(pedido);
-    const sinAsignar = await loSinAsignar({ consultas, parametros }, { operador, filtro, vista });
-    const { ventas, notas } = await ventasYNotas({ consultas, parametros }, { operador, filtro, vista });
+    const sinAsignar = await loSinAsignar(fuentes, { operador, filtro, vista });
+    const { ventas, notas } = await ventasYNotas(fuentes, { operador, filtro, vista });
     const delCiclo = sinAjustesParciales(filas, CON_EL_AJUSTE, vista);
     return {
       columnas: columnasSegunVentas(COLUMNAS_POR_CICLO, ventas),

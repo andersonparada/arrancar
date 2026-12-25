@@ -1,3 +1,4 @@
+import type { FiltroDeVentas, PaginacionDeVentas, PaginaDeVentasDto } from '../dto/lista-de-ventas.dto.js';
 import type { DevolucionRevisada } from '../../dominio/devolucion-de-venta-directa.js';
 import type { PagoPorAnular } from '../../dominio/anulacion-de-venta.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
@@ -163,6 +164,11 @@ export interface RepositorioDeVentas {
 export interface ConsultasDeVentas {
   /** @throws RecursoNoEncontrado si no existe o el operador no la ve. */
   obtener(ventaId: string): Promise<VentaDto>;
+}
+
+/** La lista para encontrar una venta; la seguridad por alcance limita las cajas que se ven. */
+export interface ListaDeVentas {
+  listar(filtro: FiltroDeVentas, paginacion: PaginacionDeVentas): Promise<PaginaDeVentasDto>;
 }
 
 /** Qué usa la empresa de Ventas y cobros (§24.3). */

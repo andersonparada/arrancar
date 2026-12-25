@@ -54,8 +54,8 @@ describe('Lo que las pantallas necesitan del día con Cultivos', () => {
     expect((await formaEnLaPantalla()).enSiembra).toBe(true);
   });
 
-  it('sin labores del día la rentabilidad no dice nada; con ellas, que no incluye esa mano de obra', async () => {
-    const nota = 'No incluye la mano de obra anotada en El día de la cuadrilla.';
+  it('sin labores del día la rentabilidad no dice nada; con ellas sin planilla aprobada, que falta sumarlas', async () => {
+    const nota = 'Falta sumar la mano de obra de los días cuya planilla no se ha aprobado.';
     expect(await rentabilidad()).not.toContain(nota);
 
     const [uno] = e.gente as [string];

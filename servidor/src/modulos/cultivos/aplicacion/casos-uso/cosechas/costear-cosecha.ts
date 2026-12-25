@@ -40,6 +40,8 @@ export interface CosechaCosteada {
   sinProduccionEsperada: boolean;
   /** El cultivo tiene coproductos y el ciclo no anotó la producción esperada de alguno. */
   coproductoSinProduccionEsperada: boolean;
+  /** Hay producción esperada pero no presupuesto: el corte se llevó el costo acumulado. */
+  sinPresupuesto: boolean;
 }
 
 interface Entrada {
@@ -108,6 +110,7 @@ export class CosteadorDeCosecha {
       subproductoSinSaldo: reparto.subproductoRecortado,
       costoSinAbsorber: parametros.avisarCostoSinAbsorber && reparto.sinAbsorberCentavos > 0,
       ...faltas,
+      sinPresupuesto: faltaElPresupuesto(contexto),
     };
   }
 
@@ -157,6 +160,7 @@ export class CosteadorDeCosecha {
       costoSinAbsorber: false,
       sinProduccionEsperada: false,
       coproductoSinProduccionEsperada: false,
+      sinPresupuesto: false,
     };
   }
 
@@ -177,11 +181,7 @@ export class CosteadorDeCosecha {
       modo: parametros.costoProvisional,
       saldoCentavos: costos.saldoCentavos,
       costoRealCentavos: costos.costoRealCentavos,
-      presupuestoPendienteCentavos: presupuestoPendiente({
-        totalCentavos: costos.presupuestoTotalCentavos,
-        costoRealCentavos: costos.costoRealCentavos,
-        posteriorCentavos: costos.presupuestoPosteriorCentavos,
-      }),
+      presupuestoPendienteCentavos: pendienteDelPresupuesto(costos),
       produccionEsperada: produccion?.esperada ?? null,
       cosechadoAntes: produccion?.cosechada ?? 0n,
       cantidad: equivalentesDelPrincipal(
@@ -201,6 +201,19 @@ export class CosteadorDeCosecha {
     const acumulado = await this.puertos.costos.valorCosechado(entrada.ciclo.id.valor);
     return subproductoEsImportante({ productos, acumulado, umbralPorCiento: parametros.umbralSubproductoImportante });
   }
+}
+
+const pendienteDelPresupuesto = (costos: CostosParaCosechar) =>
+  presupuestoPendiente({
+    totalCentavos: costos.presupuestoTotalCentavos,
+    costoRealCentavos: costos.costoRealCentavos,
+    posteriorCentavos: costos.presupuestoPosteriorCentavos,
+  });
+
+/** El costo se iba a estimar con la producción esperada, pero sin presupuesto cayó al acumulado. */
+function faltaElPresupuesto({ parametros, produccion, costos }: Contexto): boolean {
+  if (parametros.costoProvisional !== 'estimado' || (produccion?.esperada ?? null) === null) return false;
+  return pendienteDelPresupuesto(costos) === null;
 }
 
 /**

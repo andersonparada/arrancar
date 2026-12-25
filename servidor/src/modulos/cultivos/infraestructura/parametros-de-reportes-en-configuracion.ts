@@ -4,7 +4,6 @@ import type { ParametrosDeReportes } from '../aplicacion/puertos/reportes.js';
 import type { UnidadDeSuperficie } from '../dominio/superficie.js';
 import { unidadDeReporte, type UnidadDeReporte } from '../dominio/unidad-de-reporte.js';
 import { ConfiguracionDeSuperficiesEnConfiguracion } from './configuracion-de-superficies-en-configuracion.js';
-import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
 
 /** Lee de la configuración por niveles lo que los reportes usan (`cultivos.jornales.*` y `cultivos.cosechas.*`). */
 export class ParametrosDeReportesEnConfiguracion implements ParametrosDeReportes {
@@ -35,10 +34,6 @@ export class ParametrosDeReportesEnConfiguracion implements ParametrosDeReportes
 
   async pideLaParcela(operador: Operador): Promise<boolean> {
     return (await this.leer<string>('cultivos.cosechas.pedir_parcela', operador)) !== 'no_pedir';
-  }
-
-  async usaPlanilla({ cuentaId }: Operador): Promise<boolean> {
-    return (await new ModulosActivosDeLaCuentaEnRegistro().activosPara(cuentaId)).has('planilla');
   }
 
   async unidadDeSuperficie(operador: Operador): Promise<UnidadDeReporte> {

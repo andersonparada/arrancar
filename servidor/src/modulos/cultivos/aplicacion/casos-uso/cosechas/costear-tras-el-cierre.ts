@@ -32,6 +32,7 @@ const SIN_AVISOS = {
   costoSinAbsorber: false,
   sinProduccionEsperada: false,
   coproductoSinProduccionEsperada: false,
+  sinPresupuesto: false,
 };
 
 function aCostoCero(

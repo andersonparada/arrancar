@@ -1,6 +1,13 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { LaborPendiente } from '../../dominio/mano-de-obra-estimada.js';
 
+/** Una labor de «El día de la cuadrilla» en una siembra. */
+export interface LaborDelDiaAnotada {
+  laborDelDiaId: string;
+  localidadId: string;
+  fecha: string;
+}
+
 /** La mano de obra anotada en «El día de la cuadrilla» que la siembra todavía no tiene como costo. */
 export interface ManoDeObraDePlanilla {
   /**
@@ -8,6 +15,12 @@ export interface ManoDeObraDePlanilla {
    * tiene labores de esas: entonces no se ofrece ni se nombra.
    */
   delCiclo(operador: Operador, cicloId: string): Promise<LaborPendiente[] | null>;
+}
+
+/** Lo mismo para varias siembras a la vez, cuando solo importa saber si falta algo. */
+export interface ManoDeObraPorSumar {
+  /** Si alguna de esas labores está pendiente de sumarse al costo de su siembra. Falso con Planilla apagada. */
+  faltaPorSumar(operador: Operador, labores: readonly LaborDelDiaAnotada[]): Promise<boolean>;
 }
 
 /** Las prestaciones con que se estima lo pendiente cuando la empresa no fijó su porcentaje en Cultivos. */

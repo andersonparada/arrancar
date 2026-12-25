@@ -4,6 +4,7 @@ import {
   FileText,
   ListOrdered,
   Receipt,
+  Search,
   ShoppingBag,
   SlidersHorizontal,
   Store,
@@ -41,6 +42,12 @@ export const RUTAS_DE_VENTAS: RouteRecordRaw[] = [
     name: 'cuentas-por-cobrar.venta-con-factura',
     component: () => import('./paginas/VentaConFactura.vue'),
     meta: { ...CON_FACTURA, titulo: VENTANAS_CUENTAS_POR_COBRAR.ventaConFactura.titulo },
+  },
+  {
+    path: '/ventas-y-cobros/ventas',
+    name: 'cuentas-por-cobrar.ventas',
+    component: () => import('./paginas/ListaDeVentas.vue'),
+    meta: { permiso: 'cuentas-por-cobrar.ventas.ver', titulo: VENTANAS_CUENTAS_POR_COBRAR.ventas.titulo },
   },
   {
     path: '/ventas-y-cobros/ventas/:ventaId',
@@ -139,6 +146,13 @@ export const ENTRADAS_DE_VENTAS: EntradaMenu[] = [
     icono: FileCheck,
     seccion: 'operacion',
     ...CON_FACTURA,
+  },
+  {
+    titulo: VENTANAS_CUENTAS_POR_COBRAR.ventas.titulo,
+    ruta: '/ventas-y-cobros/ventas',
+    icono: Search,
+    seccion: 'operacion',
+    permiso: 'cuentas-por-cobrar.ventas.ver',
   },
   {
     titulo: VENTANAS_CUENTAS_POR_COBRAR.mediosDePago.titulo,

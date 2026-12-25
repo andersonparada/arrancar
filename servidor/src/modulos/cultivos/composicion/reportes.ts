@@ -9,6 +9,7 @@ import {
 import { ReportesControlador } from '../http/reportes.controlador.js';
 import { rutasDeReportes } from '../http/reportes.rutas.js';
 import { IdentidadDeLaEmpresaEnMediador } from '../infraestructura/identidad-de-la-empresa-en-mediador.js';
+import { ManoDeObraEnMediador } from '../infraestructura/mano-de-obra-en-mediador.js';
 import { ParametrosDeReportesEnConfiguracion } from '../infraestructura/parametros-de-reportes-en-configuracion.js';
 import { ConsultasDeReportesDrizzle } from '../infraestructura/persistencia/consultas-de-reportes.drizzle.js';
 
@@ -20,6 +21,7 @@ function dependenciasDeReportes(): DependenciasDeReportes {
     auditoria,
     consultas: new ConsultasDeReportesDrizzle(),
     parametros: new ParametrosDeReportesEnConfiguracion(),
+    manoDeObra: new ManoDeObraEnMediador(),
     empresa: new IdentidadDeLaEmpresaEnMediador(),
     excel: crearLibroDeExcel(),
   };

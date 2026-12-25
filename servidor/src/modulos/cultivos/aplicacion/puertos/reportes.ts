@@ -1,3 +1,4 @@
+import type { LaborDelDiaAnotada } from './mano-de-obra.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeReporte } from '../../dominio/unidad-de-reporte.js';
 import type { CicloDelReporte, EmpresaDelReporte, FilaDeReporte, FiltroDeReporte } from '../dto/reporte.dto.js';
@@ -44,8 +45,8 @@ export interface ConsultasDeReportes {
   rentabilidadPorParcela(filtro: FiltroDeRentabilidad): Promise<FilaDeReporte[]>;
   /** El ciclo por el que se filtra, si el operador lo ve. */
   cicloDelReporte(cicloId: string): Promise<CicloDelReporte | null>;
-  /** Si en alguna siembra viva del período hay labores anotadas en «El día de la cuadrilla»: su pago no está en el costo. */
-  hayLaboresDelDia(filtro: FiltroDeReporte): Promise<boolean>;
+  /** Las labores anotadas en «El día de la cuadrilla» de las siembras vivas del período, hasta su fin. */
+  laboresDelDia(filtro: FiltroDeReporte): Promise<LaborDelDiaAnotada[]>;
   /** Si algún lote cosechado tiene una salida por venta, de cualquier fecha y sin importar la caja (solo las bodegas). */
   hayVentasDeLotes(): Promise<boolean>;
   rendimientos(filtro: FiltroConSuperficie): Promise<FilaDeReporte[]>;
@@ -76,8 +77,6 @@ export interface ParametrosDeReportes {
   tasaDeIva(operador: Operador): Promise<string>;
   /** Falso con `cultivos.cosechas.pedir_parcela` = `no_pedir`: explica por qué hay cosecha sin parcela. */
   pideLaParcela(operador: Operador): Promise<boolean>;
-  /** Si la cuenta usa Planilla; sin ella no se nombra nada de «El día de la cuadrilla». */
-  usaPlanilla(operador: Operador): Promise<boolean>;
   /** La unidad de superficie de la empresa (`parcelas.unidades.unidad_para_mostrar`) con sus factores de conversión. */
   unidadDeSuperficie(operador: Operador): Promise<UnidadDeReporte>;
 }

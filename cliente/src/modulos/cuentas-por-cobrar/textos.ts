@@ -12,6 +12,10 @@ export const VENTANAS_CUENTAS_POR_COBRAR = {
     descripcion: 'Venta de contado con comprobante de control.',
   },
   venta: { titulo: 'Venta', ficha: 'Comprobante de venta' },
+  ventas: {
+    titulo: 'Ventas',
+    descripcion: 'Las ventas ya hechas: búsquelas para verlas, reimprimirlas o anularlas.',
+  },
   ventaConFactura: {
     titulo: 'Venta con factura',
     descripcion: 'La factura que ya hizo en otro sistema: con ella en la mano, escríbala tal como está.',

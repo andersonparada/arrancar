@@ -35,10 +35,10 @@ const dependencias: DependenciasDeReportes = {
     umbralDeSubproducto: async () => '10',
     tasaDeIva: async () => '12',
     pideLaParcela: async () => true,
-    usaPlanilla: async () => true,
     avisarProduccionTrasPerdida: async () => true,
     unidadDeSuperficie: async () => unidad,
   },
+  manoDeObra: { faltaPorSumar: async () => false },
   empresa: { datos: async () => ({ nombre: 'Finca', nit: null }) },
   excel: { escribirVarias: async (hojas) => Buffer.from(JSON.stringify(hojas)) },
 };
@@ -73,7 +73,7 @@ describe('la rentabilidad de un solo ciclo', () => {
     const reporte = await pedir({ cicloId: CICLO.id });
 
     expect(reporte.ciclo).toEqual(CICLO);
-    for (const consulta of ['rentabilidad', 'rentabilidadPorParcela', 'hayLaboresDelDia']) {
+    for (const consulta of ['rentabilidad', 'rentabilidadPorParcela', 'laboresDelDia']) {
       expect(filtroDe(consulta)).toMatchObject({ cicloId: CICLO.id });
     }
     expect(filtroDe('lineasSinAsignar')).toBeUndefined();

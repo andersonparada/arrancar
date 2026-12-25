@@ -6,6 +6,7 @@ import type { VentasControlador } from './ventas.controlador.js';
 import {
   esquemaAnularVenta,
   esquemaEntregarVenta,
+  esquemaListarVentas,
   esquemaParamsMostrador,
   esquemaParamsVenta,
   esquemaRegistrarVenta,
@@ -35,6 +36,15 @@ function conFactura(app: Parameters<FastifyPluginAsyncZod>[0], controlador: Vent
     schema: { tags: etiquetas, body: esquemaRegistrarVentaConFactura },
     preHandler: permiso('crear'),
     handler: controlador.registrarConFactura,
+  });
+}
+
+/** La lista para encontrar una venta ya hecha. */
+function busqueda(app: Parameters<FastifyPluginAsyncZod>[0], controlador: VentasControlador): void {
+  app.get(RUTA, {
+    schema: { tags: etiquetas, querystring: esquemaListarVentas },
+    preHandler: permiso('ver'),
+    handler: controlador.listar,
   });
 }
 
@@ -71,6 +81,7 @@ function lecturas(controlador: VentasControlador): FastifyPluginAsyncZod {
 export function rutasVentas(controlador: VentasControlador): FastifyPluginAsyncZod {
   return async (app) => {
     await app.register(lecturas(controlador));
+    busqueda(app, controlador);
     antesDeAnular(app, controlador);
     app.post(RUTA, {
       schema: { tags: etiquetas, body: esquemaRegistrarVenta },

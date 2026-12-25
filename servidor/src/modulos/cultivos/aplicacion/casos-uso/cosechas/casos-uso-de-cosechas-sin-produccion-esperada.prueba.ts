@@ -143,3 +143,37 @@ describe('sin producción esperada del principal en un cultivo sin coproductos',
     expect(codigos(cosecha)).toEqual(['sin_produccion_esperada']);
   });
 });
+
+describe('cosecha sin presupuesto en el ciclo', () => {
+  const sinPresupuesto = () => {
+    armar(milpa());
+    costos.costos.presupuestoTotalCentavos = 0;
+  };
+
+  it('avisa que el corte se llevó todo el costo, sin montos', async () => {
+    sinPresupuesto();
+
+    const cosecha = await registrar({ renglones: [producto(MAIZ, { cantidad: '10' })] });
+
+    expect(codigos(cosecha)).toEqual(['sin_presupuesto']);
+    expect(cosecha.avisos[0]!.mensaje).not.toMatch(/\d/);
+  });
+
+  it('con costo provisional acumulado no se esperaba presupuesto: no avisa', async () => {
+    sinPresupuesto();
+    configuracion.parametros.costoProvisional = 'acumulado';
+
+    const cosecha = await registrar({ renglones: [producto(MAIZ, { cantidad: '10' })] });
+
+    expect(cosecha.avisos).toEqual([]);
+  });
+
+  it('sin producción esperada avisa de ella, no del presupuesto', async () => {
+    armar(milpa(), cicloNuevo({ produccionEsperada: null }));
+    costos.costos.presupuestoTotalCentavos = 0;
+
+    const cosecha = await registrar({ renglones: [producto(MAIZ, { cantidad: '10' })] });
+
+    expect(codigos(cosecha)).not.toContain('sin_presupuesto');
+  });
+});

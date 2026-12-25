@@ -5,17 +5,16 @@ import { configuracion } from '../../core/configuracion/contexto.js';
 import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
-import type { ManoDeObraDePlanilla, PrestacionesDeLoEstimado } from '../aplicacion/puertos/mano-de-obra.js';
-import type { LaborPendiente } from '../dominio/mano-de-obra-estimada.js';
+import type {
+  LaborDelDiaAnotada,
+  ManoDeObraDePlanilla,
+  ManoDeObraPorSumar,
+  PrestacionesDeLoEstimado,
+} from '../aplicacion/puertos/mano-de-obra.js';
+import { laboresSinPagar, type LaborPendiente } from '../dominio/mano-de-obra-estimada.js';
 import { labores } from './persistencia/labores.tablas.js';
 
-interface LaborDePlanilla {
-  laborDelDiaId: string;
-  localidadId: string;
-  fecha: string;
-}
-
-async function laboresDelCiclo(cicloId: string): Promise<LaborDePlanilla[]> {
+async function laboresDelCiclo(cicloId: string): Promise<LaborDelDiaAnotada[]> {
   const filas = await transaccionEnCurso()
     .select({ laborDelDiaId: labores.laborDelDiaId, localidadId: labores.localidadId, fecha: labores.fecha })
     .from(labores)
@@ -23,8 +22,19 @@ async function laboresDelCiclo(cicloId: string): Promise<LaborDePlanilla[]> {
   return filas.map((fila) => ({ ...fila, laborDelDiaId: fila.laborDelDiaId! }));
 }
 
+/** Lo pendiente de unas labores de una misma finca, según Planilla. */
+function pendientesDe(operador: Operador, deLaFinca: readonly LaborDelDiaAnotada[]): Promise<LaborPendiente[]> {
+  const fechas = deLaFinca.map(({ fecha }) => fecha).sort();
+  return mediador.enviar(operador, 'planilla.costo_estimado_de_labores', {
+    localidadId: deLaFinca[0]!.localidadId,
+    desde: fechas[0]!,
+    hasta: fechas.at(-1)!,
+    laboresDelDia: deLaFinca.map(({ laborDelDiaId }) => laborDelDiaId),
+  });
+}
+
 /** Pide a Planilla, en la misma transacción, lo pendiente de las labores de la siembra. */
-export class ManoDeObraEnMediador implements ManoDeObraDePlanilla, PrestacionesDeLoEstimado {
+export class ManoDeObraEnMediador implements ManoDeObraDePlanilla, ManoDeObraPorSumar, PrestacionesDeLoEstimado {
   private readonly modulos = new ModulosActivosDeLaCuentaEnRegistro();
 
   async porOmision(operador: Operador): Promise<number | null> {
@@ -35,15 +45,22 @@ export class ManoDeObraEnMediador implements ManoDeObraDePlanilla, PrestacionesD
   }
 
   async delCiclo(operador: Operador, cicloId: string): Promise<LaborPendiente[] | null> {
-    if (!(await this.modulos.activosPara(operador.cuentaId)).has('planilla')) return null;
+    if (!(await this.usaPlanilla(operador))) return null;
     const suyas = await laboresDelCiclo(cicloId);
-    if (suyas.length === 0) return null;
-    const fechas = suyas.map(({ fecha }) => fecha).sort();
-    return mediador.enviar(operador, 'planilla.costo_estimado_de_labores', {
-      localidadId: suyas[0]!.localidadId,
-      desde: fechas[0]!,
-      hasta: fechas.at(-1)!,
-      laboresDelDia: suyas.map(({ laborDelDiaId }) => laborDelDiaId),
-    });
+    return suyas.length === 0 ? null : pendientesDe(operador, suyas);
+  }
+
+  async faltaPorSumar(operador: Operador, anotadas: readonly LaborDelDiaAnotada[]): Promise<boolean> {
+    if (anotadas.length === 0 || !(await this.usaPlanilla(operador))) return false;
+    // Planilla estima por finca.
+    for (const finca of new Set(anotadas.map(({ localidadId }) => localidadId))) {
+      const deLaFinca = anotadas.filter(({ localidadId }) => localidadId === finca);
+      if (laboresSinPagar(await pendientesDe(operador, deLaFinca)) > 0) return true;
+    }
+    return false;
+  }
+
+  private async usaPlanilla({ cuentaId }: Operador): Promise<boolean> {
+    return (await this.modulos.activosPara(cuentaId)).has('planilla');
   }
 }

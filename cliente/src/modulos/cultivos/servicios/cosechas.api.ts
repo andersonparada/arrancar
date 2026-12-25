@@ -12,6 +12,7 @@ export interface AvisoDeCosecha {
     | 'costo_sin_absorber'
     | 'sin_produccion_esperada'
     | 'coproducto_sin_produccion_esperada'
+    | 'sin_presupuesto'
     | 'ingreso_de_formacion_antes_de_venta';
   mensaje: string;
 }

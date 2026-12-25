@@ -4,10 +4,11 @@ import { nombreCompleto } from '../../../core/identidad/infraestructura/persiste
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import type { FacturaDeVentaDto, LineaDeVentaDto, PagoDeVentaDto, VentaDto } from '../../aplicacion/dto/venta.dto.js';
-import type { ConsultasDeVentas } from '../../aplicacion/puertos/puertos-de-ventas.js';
+import type { ConsultasDeVentas, ListaDeVentas } from '../../aplicacion/puertos/puertos-de-ventas.js';
 import { certificacionesFel } from './certificaciones-fel.tablas.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
 import { documentosDeReemplazo } from './documentos-de-reemplazo.drizzle.js';
+import { listarVentas } from './lista-de-ventas.consulta.js';
 import { leerPagosDeLaVenta } from './pagos-de-la-venta.drizzle.js';
 import { ventas } from './ventas.tablas.js';
 
@@ -74,7 +75,9 @@ async function facturaDeLaVenta(certificacionId: string): Promise<FacturaDeVenta
 }
 
 /** La seguridad por alcance de la caja limita lo que se ve; en la caja directa, cada quien ve sus ventas. */
-export class ConsultasDeVentasDrizzle implements ConsultasDeVentas {
+export class ConsultasDeVentasDrizzle implements ConsultasDeVentas, ListaDeVentas {
+  listar = listarVentas;
+
   async obtener(ventaId: string): Promise<VentaDto> {
     const [venta] = await transaccionEnCurso().select().from(ventas).where(eq(ventas.id, ventaId));
     if (!venta) throw new RecursoNoEncontrado('La venta');

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Ban } from 'lucide-vue-next';
 import { computed } from 'vue';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRoute } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
@@ -23,7 +23,11 @@ const sesion = usarSesion();
 const { venta, forma, cargando, anulable, porEntregar, conRecibos, descripcion, anulacion } = usarFichaDeVenta(
   props.ventaId,
 );
+const ruta = useRoute();
 const volver = computed(() => {
+  if (ruta.query.de === 'ventas') {
+    return { texto: `Volver a ${textos.ventas.titulo}`, ruta: { name: 'cuentas-por-cobrar.ventas' } };
+  }
   const conFactura = !!venta.value?.factura && sesion.puede('cuentas-por-cobrar.dte.transcribir');
   const destino = conFactura ? textos.ventaConFactura : textos.mostrador;
   const name = conFactura ? 'cuentas-por-cobrar.venta-con-factura' : 'cuentas-por-cobrar.mostrador';
