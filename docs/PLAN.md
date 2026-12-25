@@ -8650,3 +8650,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-25 — Planilla PL-DIA-12: hallazgos de la revisión.** «Faltas por clasificar» ya no manda a «Hoy no le tocaba»
   al trabajador de planta sin trabajo (ese día se paga); «Trabajo por día» trae las horas extra y una fila «Sin labor»; la
   hoja semanal se imprime acostada, con las labores numeradas para anotar quién hizo cada una y cuánto.
+- **2026-12-25 — Instalación INST-5.** Aviso de respaldos dentro de la aplicación: soporte ve qué copia falló, falta o está
+  atrasada; en la empresa, quien tiene `respaldos.ver` ve «al día» o «avise a soporte». Sin correo ni servicios externos.
+  Detalle y pendientes en `docs/modulos/lista-primer-cliente-finca.md` y `docs/INSTALACION.md`.

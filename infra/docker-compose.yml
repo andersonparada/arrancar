@@ -89,6 +89,8 @@ services:
       URL_PUBLICA: ${URL_PUBLICA:-https://${DOMINIO}}
       DATABASE_URL: postgres://arrancar_app:${ARRANCAR_APP_PASSWORD}@postgres:5432/arrancar
       RUTA_CONFIG_INSTALACION: ${RUTA_CONFIG_INSTALACION:-}
+      # Cómo va el respaldo (lo escribe `respaldo`): con ella la app avisa si no está al día.
+      RUTA_ESTADO_DEL_RESPALDO: /estado/respaldo.json
       DEPURAR_HUERFANOS: ${DEPURAR_HUERFANOS:-true}
       CARGAR_TIPOS_DE_CAMBIO: ${CARGAR_TIPOS_DE_CAMBIO:-}
       URL_TIPO_DE_CAMBIO_BANGUAT: ${URL_TIPO_DE_CAMBIO_BANGUAT:-}
@@ -99,6 +101,7 @@ services:
     volumes:
       - archivos:/datos/archivos
       - ./config:/config:ro
+      - estado-del-respaldo:/estado:ro
 
   caddy:
     image: caddy:2-alpine
@@ -142,6 +145,7 @@ services:
       - ${RESPALDO_CARPETA_EXTERNA:-./respaldos-externos}:/externo
       - archivos:/archivos:ro
       - ./config:/config:ro
+      - estado-del-respaldo:/estado
       - ./respaldo/respaldo.sh:/respaldo.sh:ro
       - ./respaldo/conteos.sql:/conteos.sql:ro
     entrypoint: ['sh', '/respaldo.sh']
@@ -178,3 +182,4 @@ volumes:
   archivos:
   caddy-datos:
   caddy-config:
+  estado-del-respaldo:

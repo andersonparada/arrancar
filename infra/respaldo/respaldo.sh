@@ -12,6 +12,8 @@
 #      respaldo.sh verificar <paquete> (comprueba que un paquete se puede leer entero)
 #      respaldo.sh copiar              (lleva ahora al destino externo lo que falte)
 #      respaldo.sh salud               (termina con error si no hay un respaldo correcto de las últimas 26 horas)
+# Deja en /estado/respaldo.json cómo va el respaldo, para que la aplicación avise: fechas y un código de error, sin
+# secretos ni rutas.
 set -eu
 umask 077
 
@@ -21,7 +23,55 @@ CARPETA=/respaldos
 MARCA="${CARPETA}/ultimo_correcto"
 EXTERNO=/externo
 MARCA_EXTERNA="${CARPETA}/ultimo_externo_correcto"
+ERROR_LOCAL="${CARPETA}/error_local"
+ERROR_EXTERNO="${CARPETA}/error_externo"
+ESTADO=/estado
 CONEXION='-h postgres -U arrancar_dueno -d arrancar'
+
+# La fecha de una marca como texto JSON, o null si nunca se ha escrito.
+fecha_de() {
+  if [ -f "$1" ]; then printf '"%s"' "$(date -u -r "$1" +%Y-%m-%dT%H:%M:%SZ)"; else printf 'null'; fi
+}
+
+# El último fallo anotado en el archivo $1 («fecha código») como JSON, o null.
+error_de() {
+  en='' motivo=''
+  [ ! -f "$1" ] || read -r en motivo <"$1" || true
+  if [ -n "${motivo}" ]; then printf '{"en":"%s","motivo":"%s"}' "${en}" "${motivo}"; else printf 'null'; fi
+}
+
+# Con el disco lleno puede no quedar anotado: la aplicación igual avisa al ver vieja la última copia buena.
+anotar_error() {
+  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $2" >"$1" || true
+}
+
+escribir_estado() {
+  externo=false
+  [ -z "${RESPALDO_CLAVE_PUBLICA:-}" ] || externo=true
+  printf '{"ultimo_local":%s,"ultimo_externo":%s,"externo_configurado":%s,"error_local":%s,"error_externo":%s}\n' \
+    "$(fecha_de "${MARCA}")" "$(fecha_de "${MARCA_EXTERNA}")" "${externo}" \
+    "$(error_de "${ERROR_LOCAL}")" "$(error_de "${ERROR_EXTERNO}")" >"$1"
+}
+
+# Lo lee la aplicación, que no corre como root. Con cambio de nombre: nunca se lee a medias. Nunca detiene un respaldo.
+publicar_estado() {
+  [ -d "${ESTADO}" ] || return 0
+  nuevo="${ESTADO}/.respaldo.$$"
+  { escribir_estado "${nuevo}" && chmod 644 "${nuevo}" && mv "${nuevo}" "${ESTADO}/respaldo.json"; } || {
+    rm -f "${nuevo}"
+    echo 'AVISO: no se pudo dejar el estado del respaldo para la aplicación.' >&2
+  }
+}
+
+# Al salir de un respaldo o de una copia: si terminó mal, se anota en $2 la etapa en que iba.
+al_salir() {
+  salida=$1
+  [ -z "${trabajo:-}" ] || rm -rf "${trabajo}"
+  [ "${salida}" = 0 ] || {
+    anotar_error "$2" "${etapa}"
+    publicar_estado
+  }
+}
 
 # El volcado y los conteos salen de la misma foto de la base, así que deben coincidir al restaurar.
 volcar_base() {
@@ -48,7 +98,9 @@ huellas_de_lo_empaquetado() {
 
 armar_paquete() {
   trabajo="$1"
+  etapa=base
   volcar_base "${trabajo}"
+  etapa=archivos
   tar -czf "${trabajo}/archivos.tar.gz" -C /archivos .
   huellas_de_lo_empaquetado "${trabajo}"
   tar -czf "${trabajo}/config.tar.gz" -C /config .
@@ -94,9 +146,11 @@ respaldar() {
   nombre="arrancar_$(date +%Y-%m-%d_%H%M%S).tar"
   # Restos de un respaldo cortado a la mitad (apagón, contenedor detenido).
   find "${CARPETA}" -maxdepth 1 -name '.trabajo.*' -mmin +1440 -exec rm -rf {} +
+  trabajo='' etapa=guardar
+  trap 'al_salir $? "${ERROR_LOCAL}"' EXIT
   trabajo=$(mktemp -d "${CARPETA}/.trabajo.XXXXXX")
-  trap 'rm -rf "${trabajo}"' EXIT
   armar_paquete "${trabajo}" "${trabajo}/paquete.tar"
+  etapa=guardar
   # Con el cambio de nombre al final, y lo escrito ya en el disco, nunca queda a la vista un respaldo a medias.
   sync
   mv "${trabajo}/paquete.tar" "${CARPETA}/${nombre}"
@@ -104,6 +158,8 @@ respaldar() {
   depurar "${CARPETA}"
   guardar_mensual "${CARPETA}/${nombre}" "${trabajo}/conteos.txt"
   touch "${MARCA}"
+  rm -f "${ERROR_LOCAL}"
+  publicar_estado
   echo "Respaldo completado: ${nombre}"
   [ -n "${RESPALDO_CLAVE_PUBLICA:-}" ] || echo 'AVISO: sin copia fuera del servidor (RESPALDO_CLAVE_PUBLICA vacía).'
 }
@@ -156,12 +212,19 @@ cifrar_y_copiar() {
 }
 
 copiar_fuera() {
-  [ -n "${RESPALDO_CLAVE_PUBLICA:-}" ] || return 0
+  if [ -z "${RESPALDO_CLAVE_PUBLICA:-}" ]; then
+    rm -f "${ERROR_EXTERNO}"
+    publicar_estado
+    return 0
+  fi
+  etapa=destino
+  trap 'al_salir $? "${ERROR_EXTERNO}"' EXIT
   # Sin este archivo, un disco sin montar pasaría por el destino y la «copia externa» quedaría en el servidor.
   if [ ! -f "${EXTERNO}/.destino-arrancar" ]; then
     echo "ERROR: el destino externo no está disponible (falta su archivo .destino-arrancar)." >&2
     return 1
   fi
+  etapa=copia
   [ -n "${RESPALDO_CLAVE_FIRMA:-}" ] || echo 'AVISO: copias sin firma (RESPALDO_CLAVE_FIRMA vacía).'
   mkdir -p "${EXTERNO}/mensuales"
   chmod 755 "${EXTERNO}/mensuales"
@@ -174,6 +237,8 @@ copiar_fuera() {
   done
   depurar "${EXTERNO}"
   touch "${MARCA_EXTERNA}"
+  rm -f "${ERROR_EXTERNO}"
+  publicar_estado
 }
 
 reciente() {
@@ -187,6 +252,7 @@ al_dia() {
 
 # Cada paso corre en su propio proceso: así un fallo lo detiene entero, sin detener el servicio.
 servir() {
+  publicar_estado
   while true; do
     if ! reciente "${MARCA}" 1440; then
       sh "$0" una-vez || echo 'ERROR: el respaldo falló; se reintenta en una hora.' >&2
