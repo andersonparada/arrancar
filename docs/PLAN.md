@@ -8539,3 +8539,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-24 — CXC-DG-C corta, opción en Planilla. Hecho.** Se paga una planilla o un anticipo «Del dinero guardado de
   las ventas» desde sus ventanas, y sus anulaciones dicen que el efectivo vuelve allí. Falta la revisión de `seguridad`:
   `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §28.
+- **2026-12-24 — FINCA-RESTOS (campo). Hecho.** La bonificación de quien va por jornal con un concepto propio de salario sigue
+  sus labores; el estimado de la mano de obra sigue lo que la empresa provisiona si no fijó su porcentaje (la demo lo fija y no
+  cambia); textos de inicio de jornales, de lo gastado antes de empezar y de la hoja de la demo. Sin migraciones:
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.22.
