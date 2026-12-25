@@ -17,12 +17,17 @@ import {
   CONCEPTO_SIN_CLASIFICAR,
   idDeSistema,
 } from '../../../pruebas/conceptos-de-prueba.js';
+import { CLIENTE_DE_PRUEBA } from '../../../pruebas/dobles-de-terceros.js';
 import { armarEntorno, nota, operador, CUENTA } from './soporte-de-pruebas-de-movimientos.js';
 
 const PAGO_A_PROVEEDORES = idDeSistema('pago_a_proveedor');
 
 /** Un cheque emitido con el concepto que se quiera (como lo dejaría el emisor o la migración). */
-async function cheque(casos: ReturnType<typeof armarEntorno>, conceptoId = CONCEPTO_SIN_CLASIFICAR): Promise<string> {
+async function cheque(
+  casos: ReturnType<typeof armarEntorno>,
+  conceptoId = CONCEPTO_SIN_CLASIFICAR,
+  terceroId: string | null = null,
+): Promise<string> {
   const movimiento = Movimiento.crear(Identificador.desde(operador.empresaId), {
     cuentaBancariaId: CUENTA,
     tipo: 'cheque',
@@ -33,6 +38,7 @@ async function cheque(casos: ReturnType<typeof armarEntorno>, conceptoId = CONCE
     beneficiario: 'Ferretería',
     observaciones: null,
     conceptoId,
+    terceroId,
   });
   await casos.registros.agregar(movimiento);
   return movimiento.id.valor;
@@ -68,6 +74,19 @@ describe('«Pago a proveedores» al reclasificar un cheque (P3)', () => {
         motivo: 'Reclasificado de «Sin clasificar» a «Pago a proveedores»',
       }),
     ]);
+  });
+
+  it('conserva su tercero en Bancos y en el evento: solo la nota marcada lo deja', async () => {
+    const casos = armarEntorno();
+    const id = await cheque(casos, CONCEPTO_SIN_CLASIFICAR, CLIENTE_DE_PRUEBA);
+
+    await casos.reclasificar.ejecutar(operador, { movimientoIds: [id], conceptoId: PAGO_A_PROVEEDORES });
+
+    expect((await casos.obtener.ejecutar(operador, id)).terceroId).toBe(CLIENTE_DE_PRUEBA);
+    expect(casos.publicador.publicados.at(-1)).toMatchObject({
+      nombre: 'bancos.movimiento_reclasificado',
+      datos: { movimientoId: id, terceroAntes: CLIENTE_DE_PRUEBA, terceroDespues: CLIENTE_DE_PRUEBA },
+    });
   });
 
   it('con Cuentas por pagar activo lo reserva ese módulo', async () => {

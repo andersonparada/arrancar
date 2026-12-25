@@ -17,8 +17,8 @@ import type { Movimiento } from '../../servicios/movimientos.api';
  * que se puede; lo revertido y los inversos se ven, con su marca, pero ya no se tocan. Lo que generó o tiene ligado
  * otro módulo se explica, con la salida y el enlace a su ficha si el usuario la puede ver.
  */
-const props = defineProps<{ registro: Movimiento }>();
-const emit = defineEmits<{ editar: []; anular: []; eliminar: []; marcar: []; desmarcar: [] }>();
+const props = defineProps<{ registro: Movimiento; conAsignar?: boolean }>();
+const emit = defineEmits<{ editar: []; anular: []; eliminar: []; marcar: []; desmarcar: []; asignar: [] }>();
 
 const sesion = usarSesion();
 const insignia = computed(() => insigniaDeNota(props.registro));
@@ -59,6 +59,7 @@ const conMarcar = computed(() => ofreceMarcar(props.registro, sesion.moduloActiv
       </RouterLink>
     </template>
     <template #acciones-extra>
+      <BotonBase v-if="conAsignar" variante="fantasma" pequeno @click="emit('asignar')">De quién es</BotonBase>
       <BotonBase v-if="conMarcar" v-permiso="'bancos.notas.editar'" variante="fantasma" pequeno @click="emit('marcar')">
         Marcar
       </BotonBase>

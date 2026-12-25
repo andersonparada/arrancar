@@ -22,6 +22,7 @@ import {
   hallazgosDeAvisos,
 } from './hallazgos-del-mes.js';
 import { hallazgoDeAperturaSinArmar } from './hallazgo-de-apertura-sin-armar.js';
+import { hallazgoDeLineasSinTercero } from './hallazgo-de-lineas-sin-tercero.js';
 import { huellaDeLaRevision } from './huella-de-la-revision.js';
 import { RevisorDeCuentas } from './revisor-de-cuentas.js';
 
@@ -109,6 +110,7 @@ export class ArmadorDeRevision {
       ...hallazgoDeSoportesAntiguos(await consultas.hechosConAviso(clave, 'soporte_de_ejercicio_anterior')),
       ...hallazgoDeSoportesRetirados(await consultas.hechosConAviso(clave, 'soporte_retirado_de_ejercicio_anterior')),
       ...hallazgoDeReclasificaciones(await consultas.hechosConAviso(clave, 'reclasificacion_de_ejercicio_anterior')),
+      ...hallazgoDeLineasSinTercero(await consultas.lineasSinTercero(clave)),
     ];
   }
 

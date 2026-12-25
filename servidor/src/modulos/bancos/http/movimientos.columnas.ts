@@ -14,6 +14,7 @@ export interface FilaExportadaDelReporte {
   numeroDeCheque: number | null;
   referencia: string | null;
   beneficiario: string | null;
+  terceroNombre: string | null;
   debito: string | null;
   credito: string | null;
   tipoDeCambio: string | null;
@@ -60,6 +61,7 @@ export const aFilaExportadaDelReporte = (fila: FilaDelReporte): FilaExportadaDel
   numeroDeCheque: fila.numeroDeCheque,
   referencia: fila.referencia,
   beneficiario: fila.beneficiario,
+  terceroNombre: fila.terceroNombre,
   debito: fila.tipo === 'credito' ? null : fila.monto,
   credito: fila.tipo === 'credito' ? fila.monto : null,
   tipoDeCambio: fila.moneda === MONEDA_BASE ? null : fila.tipoDeCambio,
@@ -80,6 +82,7 @@ export const columnasDelReporteDeMovimientos: Columna[] = [
   { clave: 'numeroDeCheque', titulo: 'Número de cheque', requerido: false, tipo: 'entero' },
   { clave: 'referencia', titulo: 'Referencia', requerido: false, tipo: 'texto' },
   { clave: 'beneficiario', titulo: 'Beneficiario u origen', requerido: false, tipo: 'texto' },
+  { clave: 'terceroNombre', titulo: 'Tercero', requerido: false, tipo: 'texto', requiereModulo: 'terceros' },
   { clave: 'debito', titulo: 'Débito', requerido: false, tipo: 'decimal' },
   { clave: 'credito', titulo: 'Crédito', requerido: false, tipo: 'decimal' },
   { clave: 'tipoDeCambio', titulo: 'Tipo de cambio', requerido: false, tipo: 'decimal' },

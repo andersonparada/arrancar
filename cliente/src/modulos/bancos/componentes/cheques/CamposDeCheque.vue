@@ -4,6 +4,7 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { computed } from 'vue';
+import CampoDeTercero from '../comunes/CampoDeTercero.vue';
 import AvisoDeFecha from '../comunes/AvisoDeFecha.vue';
 import TipoDeCambioDeLaCuenta from '../comunes/TipoDeCambioDeLaCuenta.vue';
 import { monedaDeLaCuenta } from '../../composables/comunes/moneda-de-la-cuenta';
@@ -66,6 +67,7 @@ const moneda = computed(() => monedaDeLaCuenta(props.referencias.cuentaBancariaI
       :error="errores.conceptoId"
     />
     <SugerenciaAlCapturar :sugerencia="sugerencia" @usar="edicion.conceptoId = $event" />
+    <CampoDeTercero v-model="edicion.terceroId" :concepto-id="edicion.conceptoId" :error="errores.terceroId" />
     <CondicionesDelCheque
       v-model:no-negociable="edicion.noNegociable"
       v-model:para-abono-en-cuenta="edicion.paraAbonoEnCuenta"

@@ -38,6 +38,7 @@ export class EjecutorDeSolicitud {
     const siguiente = await this.casos.consultasCheques.siguienteDeLaChequera(solicitud.chequeraId!);
     if (!siguiente) throw new ChequeraSinChequesDisponibles();
     const { monto, beneficiario, referencia, observaciones, noNegociable, paraAbonoEnCuenta, conceptoId } = solicitud;
+    const { terceroId } = solicitud;
     const emitido = await this.casos.emitirCheque.ejecutar(operador, {
       chequeId: siguiente.id,
       fecha,
@@ -48,13 +49,14 @@ export class EjecutorDeSolicitud {
       referencia,
       observaciones,
       conceptoId: conceptoId!,
+      terceroId,
       desdeSolicitud: true,
     });
     return { movimientoId: emitido.id, transferenciaId: null };
   }
 
   private async nota(operador: Operador, solicitud: Readonly<PropiedadesDeSolicitud>, fecha: string) {
-    const { cuentaBancariaId, monto, beneficiario, referencia, observaciones, conceptoId } = solicitud;
+    const { cuentaBancariaId, monto, beneficiario, referencia, observaciones, conceptoId, terceroId } = solicitud;
     const creada = await this.casos.crearMovimiento.ejecutar(operador, {
       cuentaBancariaId,
       tipo: 'debito',
@@ -65,6 +67,7 @@ export class EjecutorDeSolicitud {
       beneficiario,
       observaciones,
       conceptoId: conceptoId!,
+      terceroId,
       desdeSolicitud: true,
     });
     return { movimientoId: creada.id, transferenciaId: null };

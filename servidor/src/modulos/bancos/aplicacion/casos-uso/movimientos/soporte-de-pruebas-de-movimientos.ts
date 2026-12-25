@@ -1,4 +1,5 @@
 import { conversionDePrueba } from '../../../pruebas/dobles-de-moneda.js';
+import { terceroDePrueba } from '../../../pruebas/dobles-de-terceros.js';
 import {
   AuditoriaEnMemoria,
   CorrelativosEnMemoria,
@@ -26,6 +27,7 @@ import { eventosDePrueba } from '../../../pruebas/dobles-de-eventos.js';
 import { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
 import { ActualizarMovimiento } from './actualizar-movimiento.js';
 import { AnularMovimiento } from './anular-movimiento.js';
+import { AsignarTercero } from './asignar-tercero.js';
 import { CrearMovimiento } from './crear-movimiento.js';
 import { DesmarcarNota } from './desmarcar-nota.js';
 import { EliminarMovimiento } from './eliminar-movimiento.js';
@@ -84,6 +86,7 @@ function dependenciasDe(registros: MovimientosEnMemoria, auditoria: AuditoriaEnM
     repositorio: registros,
     consultas: registros,
     conversion: conversionDePrueba(registros, opciones.tiposDeCambio),
+    terceros: terceroDePrueba(),
     auditoria,
     correlativos: new CorrelativosEnMemoria(),
     reloj,
@@ -112,6 +115,7 @@ function casosDe(dependencias: Dependencias) {
     reclasificar: new ReclasificarMovimientos(dependencias),
     reclasificarCheques: new ReclasificarMovimientos(dependencias, 'cheques'),
     reclasificarVarios: new ReclasificarVarios(dependencias),
+    asignarTercero: new AsignarTercero(dependencias),
     reporte: new ReporteDeMovimientos(dependencias),
   };
 }

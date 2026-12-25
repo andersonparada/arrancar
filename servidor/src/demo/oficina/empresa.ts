@@ -14,7 +14,10 @@ export interface Proveedor {
 }
 
 export interface Cliente {
+  /** El de su ficha de cliente (Libro de ventas). */
   id: string;
+  /** El de la persona: el que llevan las notas de Bancos y la contabilidad. */
+  terceroId: string;
   nombre: string;
 }
 

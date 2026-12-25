@@ -1,4 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import type { AsignarTercero } from '../aplicacion/casos-uso/movimientos/asignar-tercero.js';
+import type { AsignacionDeTerceroSolicitada } from './tercero.esquemas-http.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { ActualizarMovimiento } from '../aplicacion/casos-uso/movimientos/actualizar-movimiento.js';
 import type { AnularMovimiento } from '../aplicacion/casos-uso/movimientos/anular-movimiento.js';
@@ -32,6 +34,7 @@ export interface CasosDeUsoDeNotas {
   marcar: MarcarNota;
   desmarcar: DesmarcarNota;
   reclasificar: ReclasificarMovimientos;
+  asignarTercero: AsignarTercero;
   reclasificarVarios: ReclasificarVarios;
   sugerirDeSinClasificar: SugerirConceptosDeSinClasificar;
   sugerirAlCapturar: SugerirConceptoAlCapturar;
@@ -73,6 +76,9 @@ export class NotasControlador {
 
   reclasificar = (solicitud: FastifyRequest<{ Body: ReclasificacionSolicitada }>) =>
     this.casosDeUso.reclasificar.ejecutar(operadorDe(solicitud), solicitud.body);
+
+  asignarTercero = (solicitud: FastifyRequest<{ Body: AsignacionDeTerceroSolicitada }>) =>
+    this.casosDeUso.asignarTercero.ejecutar(operadorDe(solicitud), solicitud.body.asignaciones);
 
   reclasificarVarios = (solicitud: FastifyRequest<{ Body: ReclasificacionVariosSolicitada }>) =>
     this.casosDeUso.reclasificarVarios.ejecutar(operadorDe(solicitud), solicitud.body);

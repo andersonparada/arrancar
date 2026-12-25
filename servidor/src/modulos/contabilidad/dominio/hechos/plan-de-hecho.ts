@@ -1,4 +1,5 @@
 import type { ErrorEsperado } from '../../../core/compartido/dominio/errores.js';
+import type { PendienteQueResuelve } from './pendiente-que-resuelve.js';
 import type { ReservaDeLecturaEnLinea, RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
 import type { AvisoDelHecho } from './avisos-del-hecho.js';
 import { despuesDeArmar } from './momento-de-la-apertura.js';
@@ -70,6 +71,12 @@ export interface PartidaPlanificada {
   soloSiCambiaDeCuenta?: boolean;
   /** Cambia el concepto de un movimiento ya contabilizado (CT-ORI-n): pesa el año de su partida. */
   reclasificaElMovimiento?: boolean;
+  /**
+   * La reclasificación no cambia de concepto, solo de quién es (CT-TER-B): entra a las mismas cuentas de donde sale.
+   */
+  soloElTercero?: boolean;
+  /** Cómo se protege lo que caiga en la cuenta de retenciones a terceros (CT-TER-B, P-14). */
+  retenciones?: { glosa: string; referencia: string };
   /**
    * Solo se contabiliza si el origen tiene partidas vigentes: un movimiento anulado, revertido, o anterior al inicio de la
    * contabilidad (nunca tuvo partida) no se reclasifica; el hecho queda `sin_partida`.
@@ -148,17 +155,7 @@ export interface SiLoRecogioLaApertura {
 
 export type { AvisoDelHecho };
 
-/**
- * El hecho pendiente que otro evento deja sin efecto sin partida de por medio: el evento de ese nombre cuyos datos llevan
- * `valor` en `llave`. Si aún no se procesó, quien lo resuelve queda con error y se reprocesa.
- */
-export interface PendienteQueResuelve {
-  nombre: string;
-  llave: string;
-  valor: string;
-  /** Lo que queda anotado en el hecho resuelto, que conserva su fecha. */
-  nota: string;
-}
+export type { PendienteQueResuelve };
 
 /** Lo que una regla decide hacer con un evento. */
 export type PlanDeHecho =

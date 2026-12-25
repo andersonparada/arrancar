@@ -25,6 +25,7 @@ export const esquemaSolicitud = z.discriminatedUnion('tipo', [
     tipo: z.literal('cheque'),
     chequeraId: idObligatorio(),
     beneficiario: textoObligatorio(150),
+    terceroId: z.uuid().nullable().optional(),
     conceptoId: idObligatorio(),
     noNegociable: z.boolean().default(true),
     paraAbonoEnCuenta: z.boolean().default(false),
@@ -34,6 +35,7 @@ export const esquemaSolicitud = z.discriminatedUnion('tipo', [
     tipo: z.literal('nota_de_debito'),
     cuentaBancariaId: idObligatorio(),
     beneficiario: textoObligatorio(150),
+    terceroId: z.uuid().nullable().optional(),
     conceptoId: idObligatorio(),
   }),
   z.object({

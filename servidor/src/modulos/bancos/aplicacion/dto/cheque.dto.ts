@@ -48,6 +48,8 @@ export interface SolicitudDeEmisionDeCheque {
   fecha: string;
   monto: string;
   beneficiario: string;
+  /** Cliente, proveedor u otro al que se le paga (CT-TER-B). */
+  terceroId?: string | null;
   noNegociable: boolean;
   /** «PARA ABONO EN CUENTA» (art. 521); por omisión, no. Solo en cheques. */
   paraAbonoEnCuenta?: boolean;

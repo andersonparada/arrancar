@@ -24,6 +24,7 @@ const cheque = (cambios: Partial<DatosDeSolicitud> = {}): DatosDeSolicitud => ({
   tipo: 'cheque',
   cuentaBancariaId: 'cuenta-1',
   cuentaDestinoId: null,
+  terceroId: null,
   chequeraId: 'chequera-1',
   fecha: '2026-11-24',
   monto: '100.00',

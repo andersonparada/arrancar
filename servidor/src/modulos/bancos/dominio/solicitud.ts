@@ -29,6 +29,8 @@ export interface DatosDeSolicitud {
   /** Del cheque y de la nota; la transferencia no lo lleva. */
   beneficiario: string | null;
   conceptoId: string | null;
+  /** De quién es el pago (CT-TER-B); la transferencia no lo lleva. */
+  terceroId: string | null;
   referencia: string | null;
   observaciones: string | null;
   noNegociable: boolean;
@@ -74,7 +76,7 @@ const MAXIMO_DEL_BENEFICIARIO = 150;
 /** @throws TransferenciaALaMismaCuenta si el destino es la cuenta de origen. */
 function datosDeTransferencia(datos: DatosDeSolicitud): DatosDeSolicitud {
   if (datos.cuentaDestinoId === datos.cuentaBancariaId) throw new TransferenciaALaMismaCuenta();
-  return { ...datos, beneficiario: null, noNegociable: false, paraAbonoEnCuenta: false };
+  return { ...datos, beneficiario: null, terceroId: null, noNegociable: false, paraAbonoEnCuenta: false };
 }
 
 /** @throws BeneficiarioObligatorio o ConceptoObligatorio si falta lo que el cheque y la nota piden. */

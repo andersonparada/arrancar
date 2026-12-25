@@ -1,6 +1,8 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { esquemaAsignacionDeTercero } from './tercero.esquemas-http.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { ChequesControlador } from './cheques.controlador.js';
+import { exigirVerTercerosSiSeIndica } from './permiso-de-terceros.js';
 import { esquemaReclasificacion } from './notas.esquemas-http.js';
 import { esquemaSugerenciaDeCheque } from './sugerencias.esquemas-http.js';
 import {
@@ -43,13 +45,18 @@ function rutasDeConcepto(app: Aplicacion, controlador: ChequesControlador) {
     preHandler: proteger({ permiso: 'bancos.cheques.reclasificar' }),
     handler: controlador.reclasificar,
   });
+  app.post('/bancos/cheques/asignar-tercero', {
+    schema: { tags: etiquetas, body: esquemaAsignacionDeTercero },
+    preHandler: [proteger({ permiso: 'bancos.cheques.reclasificar' }), exigirVerTercerosSiSeIndica],
+    handler: controlador.asignarTercero,
+  });
 }
 
 /** Emitir y corregir lo emitido (antes de imprimir): con el permiso de emitir. */
 function rutasDeEmision(app: Aplicacion, controlador: ChequesControlador) {
   app.post('/bancos/cheques/:chequeId/emitir', {
     schema: { tags: etiquetas, params: esquemaParamsCheque, body: esquemaEmisionDeCheque },
-    preHandler: proteger({ permiso: 'bancos.cheques.emitir' }),
+    preHandler: [proteger({ permiso: 'bancos.cheques.emitir' }), exigirVerTercerosSiSeIndica],
     handler: controlador.emitir,
   });
   app.patch('/bancos/cheques/:chequeId/condiciones', {

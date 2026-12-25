@@ -1,3 +1,4 @@
+import { ETIQUETA_DE_TERCERO } from '../comunes/tercero-del-movimiento';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import {
   formatearFecha,
@@ -97,6 +98,7 @@ export function detallesDeLaFicha(solicitud: SolicitudConMoneda): DetalleDeRegis
     })),
   ];
   if (solicitud.conceptoNombre) resto.push({ etiqueta: 'Concepto', valor: solicitud.conceptoNombre });
+  if (solicitud.terceroNombre) resto.push({ etiqueta: ETIQUETA_DE_TERCERO, valor: solicitud.terceroNombre });
   if (solicitud.resueltaPorNombre && solicitud.resueltaEn && solicitud.estado !== 'aprobada') {
     resto.push({
       etiqueta: `${NOMBRE_DE_ESTADO[solicitud.estado]} por`,

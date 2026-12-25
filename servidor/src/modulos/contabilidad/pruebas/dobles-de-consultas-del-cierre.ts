@@ -1,0 +1,77 @@
+import type { Conciliatoria } from '../dominio/cierre/conciliatorias.js';
+import type { LineasSinTerceroDeCuenta } from '../aplicacion/puertos/puertos-de-cierre.js';
+import type { CorregidoDespues } from '../dominio/cierre/lo-corregido-despues.js';
+import type { ConsultasDelCierre, CuentaSinEnlace, ResumenDelMes } from '../aplicacion/puertos/puertos-de-cierre.js';
+import { type ClaveDePeriodo } from '../dominio/periodo.js';
+
+/** Lo que la prueba dice que encontraron las consultas de la revisión; todo en cero por omisión. */
+export class ConsultasDelCierreFijas implements ConsultasDelCierre {
+  resumen: ResumenDelMes = { partidas: 3, debeCentavos: 30000, haberCentavos: 30000 };
+  mayor = new Map<string, number>();
+  hechosSinResolverEnElMes = 0;
+  sinHecho = 0;
+  sinContabilizar = 0;
+  tardios = 0;
+  reversas = 0;
+  manuales = 0;
+
+  async resumenDelMes(): Promise<ResumenDelMes> {
+    return this.resumen;
+  }
+
+  async mayorAlCierre(_clave: ClaveDePeriodo, cuentaIds: readonly string[]): Promise<Map<string, number>> {
+    return new Map(cuentaIds.map((id) => [id, this.mayor.get(id) ?? 0]));
+  }
+
+  async hechosSinResolver(): Promise<number> {
+    return this.hechosSinResolverEnElMes;
+  }
+
+  async eventosSinHecho(): Promise<number> {
+    return this.sinHecho;
+  }
+
+  async partidasSinContabilizar(): Promise<number> {
+    return this.sinContabilizar;
+  }
+
+  async registrosTardios(): Promise<number> {
+    return this.tardios;
+  }
+
+  notasAntiguas = 0;
+
+  async hechosConAviso(): Promise<number> {
+    return this.notasAntiguas;
+  }
+
+  /** Las cuentas sin enlace donde quedó algo de un rol. */
+  viejas: CuentaSinEnlace[] = [];
+
+  async cuentasSinEnlaceConRol(): Promise<CuentaSinEnlace[]> {
+    return this.viejas;
+  }
+
+  async reversasEnCuentas(): Promise<number> {
+    return this.reversas;
+  }
+
+  async manualesEnCuentasDeControl(): Promise<number> {
+    return this.manuales;
+  }
+
+  sinTercero: LineasSinTerceroDeCuenta[] = [];
+  lineasSinTercero = async () => this.sinTercero;
+
+  corregidos: CorregidoDespues[] = [];
+
+  async corregidoDespuesDe(): Promise<CorregidoDespues[]> {
+    return this.corregidos;
+  }
+
+  conciliatorias: Conciliatoria[] = [];
+
+  async conciliatoriasAlCorte(): Promise<Conciliatoria[]> {
+    return this.conciliatorias;
+  }
+}

@@ -1,4 +1,5 @@
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
+import { datosDeTercero } from '../comunes/tercero-del-movimiento';
 import type { DatosDeEmisionDeCheque } from '../../servicios/cheques.api';
 
 /** Lo que muestra cada campo de la ventana mientras se emite un cheque. */
@@ -9,6 +10,8 @@ export interface EdicionDeCheque {
   fecha: string;
   monto: string | number;
   beneficiario: string;
+  /** De quién es el dinero (CT-TER-B). */
+  terceroId: string | null;
   noNegociable: boolean;
   paraAbonoEnCuenta: boolean;
   conceptoId: string | null;
@@ -27,6 +30,7 @@ export function edicionDeCheque(): EdicionDeCheque {
     fecha: '',
     monto: '',
     beneficiario: '',
+    terceroId: null,
     noNegociable: true,
     paraAbonoEnCuenta: false,
     conceptoId: null,
@@ -41,6 +45,7 @@ export const datosDeEmisionDeCheque = (edicion: EdicionDeCheque): DatosDeEmision
   fecha: edicion.fecha,
   monto: textoDeEdicion(edicion.monto),
   beneficiario: edicion.beneficiario.trim(),
+  ...datosDeTercero(edicion),
   noNegociable: edicion.noNegociable,
   paraAbonoEnCuenta: edicion.paraAbonoEnCuenta,
   conceptoId: edicion.conceptoId ?? '',

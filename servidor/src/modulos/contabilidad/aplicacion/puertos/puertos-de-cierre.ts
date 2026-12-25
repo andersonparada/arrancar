@@ -96,6 +96,15 @@ export interface ResumenDelMes {
   haberCentavos: number;
 }
 
+/** Las líneas de un mes, en una cuenta que pide tercero, que no dicen de quién son. */
+export interface LineasSinTerceroDeCuenta {
+  codigo: string;
+  nombre: string;
+  lineas: number;
+  debeCentavos: number;
+  haberCentavos: number;
+}
+
 /** Lecturas que arman la lista de control del cierre. Corren dentro de la transacción en curso. */
 export interface ConsultasDelCierre {
   resumenDelMes(clave: ClaveDePeriodo): Promise<ResumenDelMes>;
@@ -123,6 +132,8 @@ export interface ConsultasDelCierre {
   reversasEnCuentas(clave: ClaveDePeriodo, cuentaIds: readonly string[]): Promise<number>;
   /** Partidas manuales del mes que movieron cuentas de control (marca `es_conciliatoria`). */
   manualesEnCuentasDeControl(clave: ClaveDePeriodo): Promise<number>;
+  /** Las líneas contabilizadas del mes sin tercero en cuentas que lo piden, por cuenta (CT-TER-B). */
+  lineasSinTercero(clave: ClaveDePeriodo): Promise<LineasSinTerceroDeCuenta[]>;
   /** Las correcciones de lo recogido por la apertura con fecha posterior al corte (CT-ORI-h). */
   corregidoDespuesDe(corte: string): Promise<CorregidoDespues[]>;
   /** Lo que a la fecha de corte explica la diferencia entre auxiliares y Mayor (partidas conciliatorias, §3.3). */

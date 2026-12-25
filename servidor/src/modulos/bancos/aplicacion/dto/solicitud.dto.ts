@@ -18,6 +18,9 @@ export interface SolicitudDto {
   monto: string;
   beneficiario: string | null;
   conceptoId: string | null;
+  /** De quién es el pago (CT-TER-B) y su nombre; nulos si no se dijo. */
+  terceroId: string | null;
+  terceroNombre: string | null;
   referencia: string | null;
   observaciones: string | null;
   noNegociable: boolean;
@@ -51,6 +54,7 @@ export type PedidoDeSolicitud =
       tipo: 'cheque';
       chequeraId: string;
       beneficiario: string;
+      terceroId?: string | null;
       conceptoId: string;
       noNegociable: boolean;
       paraAbonoEnCuenta: boolean;
@@ -59,6 +63,7 @@ export type PedidoDeSolicitud =
       tipo: 'nota_de_debito';
       cuentaBancariaId: string;
       beneficiario: string;
+      terceroId?: string | null;
       conceptoId: string;
     })
   | (PedidoBase & {

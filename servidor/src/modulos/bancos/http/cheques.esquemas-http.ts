@@ -12,6 +12,8 @@ export const esquemaEmisionDeCheque = z.object({
   fecha: fechaObligatoria(),
   monto: decimalObligatorio(2),
   beneficiario: textoObligatorio(150),
+  /** Cliente, proveedor u otro al que se le paga (CT-TER-B). */
+  terceroId: z.uuid().nullable().optional(),
   noNegociable: z.boolean().default(true),
   paraAbonoEnCuenta: z.boolean().default(false),
   conceptoId: idObligatorio(),

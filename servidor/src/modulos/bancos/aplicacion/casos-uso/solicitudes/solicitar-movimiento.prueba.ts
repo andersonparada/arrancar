@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { terceroDePrueba } from '../../../pruebas/dobles-de-terceros.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import {
   CorrelativosEnMemoria,
@@ -57,6 +58,7 @@ beforeEach(async () => {
     }),
     correlativos: new CorrelativosEnMemoria(),
     aprobaciones: new PuertaDeAprobacion(entorno.aprobaciones),
+    terceros: terceroDePrueba(),
     aprobadores,
   });
 });

@@ -54,6 +54,7 @@ export class ReclasificadorDeUnMovimiento {
     if (conceptoAnterior !== concepto.id.valor) await this.revisarCambio(operador, anterior);
     await this.exigirConceptoElegible(operador, concepto, anterior);
     if (conceptoAnterior === concepto.id.valor) return false;
+    // El tercero se conserva: aquí «Pago a proveedores» solo lo recibe un cheque; el que lo limpia es marcar la nota.
     await repositorio.guardar(movimiento);
     const sufijo = porSugerencia ? SUFIJO_DE_SUGERENCIA_ACEPTADA : '';
     const nombre = concepto.instantanea().nombre;

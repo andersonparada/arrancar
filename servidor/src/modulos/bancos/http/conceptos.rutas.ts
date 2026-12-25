@@ -40,6 +40,11 @@ export function rutasConceptos(
     const ver = proteger({ permiso: 'bancos.conceptos.ver' });
 
     app.get(RUTA, { schema: { tags: etiquetas }, preHandler: ver, handler: controlador.listar });
+    app.get(`${RUTA}/que-piden-tercero`, {
+      schema: { tags: etiquetas },
+      preHandler: ver,
+      handler: controlador.quePidenTercero,
+    });
     app.get(`${RUTA}/:conceptoId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
     rutasDeEscritura(app, controlador);
     rutasDeIntercambio(app, { ...EN_EXCEL, intercambio });

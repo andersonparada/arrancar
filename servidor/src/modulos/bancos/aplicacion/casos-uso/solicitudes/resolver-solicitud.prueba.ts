@@ -39,6 +39,7 @@ const datos: DatosDeSolicitud = {
   conceptoId: 'concepto-1',
   referencia: null,
   observaciones: null,
+  terceroId: null,
   noNegociable: true,
   paraAbonoEnCuenta: false,
 };

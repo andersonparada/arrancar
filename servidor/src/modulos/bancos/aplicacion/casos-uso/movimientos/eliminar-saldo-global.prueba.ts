@@ -1,4 +1,5 @@
 import { conversionDePrueba } from '../../../pruebas/dobles-de-moneda.js';
+import { terceroDePrueba } from '../../../pruebas/dobles-de-terceros.js';
 import {
   CONCEPTO_GENERAL,
   conceptosDeMovimientosDe,
@@ -72,6 +73,7 @@ beforeEach(() => {
     repositorio: registros,
     consultas: registros,
     conversion: conversionDePrueba(registros),
+    terceros: terceroDePrueba(),
     reglas,
     auditoria,
     correlativos: new CorrelativosEnMemoria(),

@@ -9,6 +9,8 @@ import { EliminarConcepto } from '../aplicacion/casos-uso/conceptos/eliminar-con
 import { CrearConcepto } from '../aplicacion/casos-uso/conceptos/crear-concepto.js';
 import { ListarConceptos } from '../aplicacion/casos-uso/conceptos/listar-conceptos.js';
 import { ObtenerConcepto } from '../aplicacion/casos-uso/conceptos/obtener-concepto.js';
+import { ConceptosQuePidenTercero } from '../aplicacion/casos-uso/conceptos/conceptos-que-piden-tercero.js';
+import { PreguntaDeTercerosEnMediador } from '../infraestructura/pregunta-de-terceros-en-mediador.js';
 import { ConceptosControlador } from '../http/conceptos.controlador.js';
 import { rutasConceptos } from '../http/conceptos.rutas.js';
 import { ConsultasConceptosDrizzle } from '../infraestructura/persistencia/consultas-conceptos.drizzle.js';
@@ -25,6 +27,7 @@ type Dependencias = ReturnType<typeof dependenciasDeConceptos>;
 
 const casosDeUso = (dependencias: Dependencias) => ({
   listar: new ListarConceptos(dependencias),
+  quePidenTercero: new ConceptosQuePidenTercero(new ListarConceptos(dependencias), new PreguntaDeTercerosEnMediador()),
   obtener: new ObtenerConcepto(dependencias),
   crear: new CrearConcepto(dependencias),
   actualizar: new ActualizarConcepto(dependencias),

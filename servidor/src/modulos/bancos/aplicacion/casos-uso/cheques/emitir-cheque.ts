@@ -56,8 +56,7 @@ export class EmitirCheque {
       const chequera = await this.chequeraActiva(cheque.instantanea().chequeraId);
       const { cuentaBancariaId } = chequera.instantanea();
       if (!(await consultasMovimientos.cuentaEstaActiva(cuentaBancariaId))) throw new CuentaBancariaInactiva();
-      await this.exigirCuentaDeCheques(operador, { cuentaBancariaId, fecha: solicitud.fecha });
-      await this.exigirSinAprobacion(operador, solicitud, cuentaBancariaId);
+      await this.revisarElPedido(operador, solicitud, cuentaBancariaId);
 
       const revisado = await this.nuevoMovimientoRevisado(operador, solicitud, { chequera, cheque });
       const { movimiento, reparto } = revisado;
@@ -65,7 +64,6 @@ export class EmitirCheque {
         ...revisado.avisosDeMoneda,
         ...(await this.fondos.avisos(operador, { cuentaBancariaId, fecha: solicitud.fecha, monto: solicitud.monto })),
       ];
-
       cheque.emitir(movimiento.id.valor, solicitud.noNegociable);
       await repositorioMovimientos.agregar(movimiento);
       await repositorio.guardar(cheque);
@@ -74,6 +72,18 @@ export class EmitirCheque {
       await this.dependencias.eventos.registrado(operador, emitido);
       return { ...emitido, avisos };
     });
+  }
+
+  /** La cuenta admite el cheque, no pide aprobación y el tercero es de la cuenta suscriptora. */
+  private async revisarElPedido(operador: Operador, solicitud: SolicitudDeEmisionDeCheque, cuentaBancariaId: string) {
+    await this.exigirCuentaDeCheques(operador, { cuentaBancariaId, fecha: solicitud.fecha });
+    await this.exigirSinAprobacion(operador, solicitud, cuentaBancariaId);
+    await this.exigirTercero(solicitud);
+  }
+
+  /** Lo ya aprobado se eligió al pedirlo: si después se inactivó, se emite igual. */
+  private exigirTercero({ terceroId, desdeSolicitud }: SolicitudDeEmisionDeCheque): Promise<void> {
+    return this.dependencias.terceros.exigirElegible(terceroId, desdeSolicitud ? terceroId : null);
   }
 
   /**
@@ -219,5 +229,6 @@ function datosDelCheque(
     beneficiario: solicitud.beneficiario.trim(),
     observaciones: solicitud.observaciones,
     conceptoId,
+    terceroId: solicitud.terceroId ?? null,
   };
 }

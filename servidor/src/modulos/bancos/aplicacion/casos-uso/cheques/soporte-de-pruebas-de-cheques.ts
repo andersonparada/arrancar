@@ -1,4 +1,5 @@
 import { conversionDePrueba } from '../../../pruebas/dobles-de-moneda.js';
+import { terceroDePrueba } from '../../../pruebas/dobles-de-terceros.js';
 import {
   AuditoriaEnMemoria,
   CorrelativosEnMemoria,
@@ -87,6 +88,11 @@ function dependenciasDeChequeras(
   };
 }
 
+const conMonedaYTercero = (movimientos: Dobles['movimientos']) => ({
+  conversion: conversionDePrueba(movimientos),
+  terceros: terceroDePrueba(),
+});
+
 function dependenciasDeCheques(
   { movimientos, cheques, chequeras, auditoria }: Dobles,
   { unidadDeTrabajo, reglas, reloj, cuentasPorPagarActivo, aprobaciones }: EntornoDeCheques,
@@ -100,7 +106,7 @@ function dependenciasDeCheques(
     repositorioMovimientos: movimientos,
     consultas: cheques,
     consultasMovimientos: movimientos,
-    conversion: conversionDePrueba(movimientos),
+    ...conMonedaYTercero(movimientos),
     reglas,
     auditoria,
     correlativos: new CorrelativosEnMemoria(),
@@ -126,6 +132,7 @@ function dependenciasDeMovimientos(
     repositorio: movimientos,
     consultas: movimientos,
     conversion: conversionDePrueba(movimientos),
+    terceros: terceroDePrueba(),
     reglas,
     auditoria,
     correlativos: new CorrelativosEnMemoria(),

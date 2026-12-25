@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { sinTercero } from '../../../dominio/asignacion-de-tercero.js';
 import { CLAVE_DE_PAGO_A_PROVEEDORES } from '../../../dominio/asignacion-de-concepto.js';
 import { MODULO_CUENTAS_POR_PAGAR } from '../../../dominio/conceptos-reservados.js';
 import { CuentasPorPagarInactivo, NotaNoMarcable, NotaYaMarcada } from '../../../dominio/errores-de-origen.js';
@@ -35,7 +36,7 @@ export class MarcarNota {
       const marca = await conceptos.deSistema(operador, CLAVE_DE_PAGO_A_PROVEEDORES);
       movimiento.reclasificar(marca.id.valor);
       await revisor.revisar(operador, { movimiento: anterior, cambio: 'reclasificar' });
-      await repositorio.guardar(movimiento);
+      await repositorio.guardar(sinTercero(movimiento));
       return this.dejarRastro(operador, anterior);
     });
   }

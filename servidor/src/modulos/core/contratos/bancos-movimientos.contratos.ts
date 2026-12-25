@@ -39,6 +39,8 @@ export interface DatosDeMovimientoEnElEvento {
   numero: number | null;
   chequeId: string | null;
   transferenciaId: string | null;
+  /** De quién es el dinero (CT-TER-B); ausente o nulo, no se dijo. */
+  terceroId?: string | null;
 }
 
 /** Nota de crédito o débito o cheque sin origen. */
@@ -146,6 +148,9 @@ export interface DatosDeMovimientoReclasificado {
   marcadoDespues: boolean;
   /** El movimiento ya fue revertido (tiene inverso): su partida y su reversa se compensan, no hay qué reclasificar. */
   revertido: boolean;
+  /** De quién era y de quién queda (CT-TER-B); ausentes o nulos, no se dijo. */
+  terceroAntes?: string | null;
+  terceroDespues?: string | null;
 }
 
 declare module '../eventos/bus-eventos.js' {

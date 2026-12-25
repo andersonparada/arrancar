@@ -1,6 +1,6 @@
 /**
  * CT-ORI: qué se puede hacer en Bancos con un movimiento que tiene costo asignado, con Cultivos activo y apagado. La
- * referencia y la conciliación pasan; marcar, ligar como pago sustituto, corregir lo demás y anular se rechazan.
+ * referencia, la conciliación y el tercero (CT-TER-B) pasan; marcar, ligar como pago sustituto, corregir lo demás y anular se rechazan.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import '../modulos/core/contratos/bancos.contratos.js';
@@ -124,6 +124,21 @@ describe.each([
     for (const movimientoIds of [[movimientoId], []]) {
       const respuesta = await propietario().put(marcasDeFebrero, { movimientoIds });
       expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    }
+  });
+
+  it('se le indica y se le quita de quién es, sin tocar su costo (CT-TER-B)', async () => {
+    const movimientoId = await s.notaAsignada(activo);
+
+    for (const terceroId of [s.e.documentos.terceroId, null]) {
+      const respuesta = await propietario().post('/api/bancos/notas/asignar-tercero', {
+        asignaciones: [{ movimientoId, terceroId }],
+      });
+
+      expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+      expect(respuesta.cuerpo).toEqual({ asignados: 1, sinCambio: 0 });
+      const [fila] = await comoPropietario('select tercero_id from bancos.movimientos where id = $1', [movimientoId]);
+      expect(fila).toEqual({ tercero_id: terceroId });
     }
   });
 

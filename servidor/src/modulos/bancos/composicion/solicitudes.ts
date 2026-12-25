@@ -40,6 +40,7 @@ import { dependenciasDeNotas } from './notas.js';
 import { piezasDeOrigen } from './piezas-de-origen.js';
 import { reglasDeLaCuentaReales } from './reglas-de-la-cuenta.js';
 import { dependenciasDeTransferencias } from './transferencias.js';
+import { terceroDelMovimiento } from './terceros.js';
 
 /** Aprobar registra lo pedido con los mismos casos de uso que las pantallas de siempre. */
 function ejecutorDeSolicitudes() {
@@ -79,6 +80,7 @@ function solicitar(comunes: ReturnType<typeof piezasComunes>) {
     reglas: reglasDeLaCuentaReales(consultasMovimientos),
     aprobaciones: puertaDeAprobacion(),
     aprobadores: new ConsultasDeAprobadoresDrizzle(),
+    terceros: terceroDelMovimiento(),
   });
 }
 

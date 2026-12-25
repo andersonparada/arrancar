@@ -4,6 +4,7 @@ import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import CampoDeTercero from '../comunes/CampoDeTercero.vue';
 import AvisoDeFecha from '../comunes/AvisoDeFecha.vue';
 import TipoDeCambioDeLaCuenta from '../comunes/TipoDeCambioDeLaCuenta.vue';
 import CamposDeIntereses from './CamposDeIntereses.vue';
@@ -91,6 +92,13 @@ const conCasilla = computed(() => ofreceCasillaDeMarca(edicion.value, sesion.mod
       v-if="!edicion.marcarParaCuentasPorPagar"
       :sugerencia="sugerencia"
       @usar="edicion.conceptoId = $event"
+    />
+    <CampoDeTercero
+      v-if="!(conCasilla && edicion.marcarParaCuentasPorPagar)"
+      v-model="edicion.terceroId"
+      :concepto-id="edicion.conceptoId"
+      :guardado="{ id: edicion.terceroGuardado, nombre: edicion.terceroNombre }"
+      :error="errores.terceroId"
     />
     <CamposDeIntereses v-if="pideIntereses" v-model="edicion" :errores="errores" :moneda="moneda" />
     <CampoTexto v-model="edicion.observaciones" etiqueta="Observaciones" multilinea :error="errores.observaciones" />

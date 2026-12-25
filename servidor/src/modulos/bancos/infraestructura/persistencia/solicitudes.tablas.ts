@@ -19,9 +19,11 @@ import { empresas } from '../../../core/cuentas/infraestructura/persistencia/emp
 import { chequeras } from './chequeras.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
 import { cuentasBancarias } from './cuentas-bancarias.tablas.js';
+import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { esquemaBancos } from './esquema.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
 import { restriccionesDeSolicitudes } from './restricciones-de-solicitudes.js';
+import { restriccionesDeTerceroDeSolicitudes } from './restricciones-de-tercero.js';
 import { transferencias } from './transferencias.tablas.js';
 
 type TipoDeSolicitud = 'cheque' | 'nota_de_debito' | 'transferencia';
@@ -86,6 +88,8 @@ export const solicitudes = esquemaBancos.table(
     /** El beneficiario normalizado por `bancos.nombre_para_comparar`, como en `movimientos`; lo calcula la base. */
     beneficiarioParaComparar: text().generatedAlwaysAs(sql`bancos.nombre_para_comparar(beneficiario)`),
     conceptoId: uuid(),
+    /** De quién es el pago (CT-TER-B): pasa al cheque o a la nota al aprobarse; la transferencia no lo lleva. */
+    terceroId: uuid().references(() => terceros.id),
     referencia: text(),
     observaciones: text(),
     noNegociable: boolean().notNull().default(false),
@@ -128,6 +132,7 @@ export const solicitudes = esquemaBancos.table(
       .where(sql`${t.transferenciaId} is not null`),
     ...indicesDeSolicitudes(t),
     ...restriccionesDeSolicitudes(t),
+    ...restriccionesDeTerceroDeSolicitudes(t),
     politicaPorEmpresa(),
   ],
 );

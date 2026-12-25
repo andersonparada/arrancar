@@ -8,6 +8,7 @@ import { PasarChequeAOtroFormulario } from '../aplicacion/casos-uso/cheques/pasa
 import { EmitirCheque } from '../aplicacion/casos-uso/cheques/emitir-cheque.js';
 import { ListarChequesDeLaEmpresa } from '../aplicacion/casos-uso/cheques/listar-cheques-de-la-empresa.js';
 import { SiguienteChequeDisponible } from '../aplicacion/casos-uso/cheques/siguiente-cheque-disponible.js';
+import { AsignarTercero } from '../aplicacion/casos-uso/movimientos/asignar-tercero.js';
 import { ReclasificarMovimientos } from '../aplicacion/casos-uso/movimientos/reclasificar-movimientos.js';
 import { casosDeSugerencias } from './sugerencias.js';
 import { ChequesControlador } from '../http/cheques.controlador.js';
@@ -22,6 +23,7 @@ import { eventosDeMovimientos } from './eventos-de-movimientos.js';
 import { piezasDeOrigen } from './piezas-de-origen.js';
 import { reglasDeLaCuentaReales } from './reglas-de-la-cuenta.js';
 import { conversionDeMoneda } from './conversion-de-moneda.js';
+import { terceroDelMovimiento } from './terceros.js';
 
 /** Las dependencias de los casos de uso de cheques; también las usa la anulación en lote de caducos. */
 export function dependenciasDeCheques() {
@@ -40,6 +42,7 @@ export function dependenciasDeCheques() {
     ...piezasDeOrigen(conceptos),
     aprobaciones: puertaDeAprobacion(),
     conversion: conversionDeMoneda(),
+    terceros: terceroDelMovimiento(),
     repositorio: new RepositorioChequesDrizzle(),
     repositorioChequeras: new RepositorioChequerasDrizzle(),
     repositorioMovimientos: new RepositorioMovimientosDrizzle(),
@@ -49,21 +52,23 @@ export function dependenciasDeCheques() {
   };
 }
 
-/** Reclasificar el concepto de cheques ya emitidos. */
-function reclasificarCheques(dependencias: ReturnType<typeof dependenciasDeCheques>) {
-  return new ReclasificarMovimientos(
-    {
-      unidadDeTrabajo: dependencias.unidadDeTrabajo,
-      repositorio: dependencias.repositorioMovimientos,
-      consultas: dependencias.consultasMovimientos,
-      auditoria: dependencias.auditoria,
-      conceptos: dependencias.conceptos,
-      modulosDeOrigen: dependencias.modulosDeOrigen,
-      revisor: dependencias.revisor,
-      eventos: dependencias.eventos,
-    },
-    'cheques',
-  );
+/** Reclasificar el concepto de cheques ya emitidos y decir de quién es su dinero. */
+function correccionesDeCheques(dependencias: ReturnType<typeof dependenciasDeCheques>) {
+  const deMovimientos = {
+    unidadDeTrabajo: dependencias.unidadDeTrabajo,
+    repositorio: dependencias.repositorioMovimientos,
+    consultas: dependencias.consultasMovimientos,
+    auditoria: dependencias.auditoria,
+    conceptos: dependencias.conceptos,
+    modulosDeOrigen: dependencias.modulosDeOrigen,
+    revisor: dependencias.revisor,
+    eventos: dependencias.eventos,
+    terceros: dependencias.terceros,
+  };
+  return {
+    reclasificar: new ReclasificarMovimientos(deMovimientos, 'cheques'),
+    asignarTercero: new AsignarTercero(deMovimientos, 'cheques'),
+  };
 }
 
 /** Raíz de composición de los cheques: el único lugar donde se eligen las implementaciones concretas. */
@@ -77,7 +82,7 @@ export function rutasDeCheques() {
     corregirCondiciones: new CorregirCondicionesDelCheque(dependencias),
     cambiarFormulario: new PasarChequeAOtroFormulario(dependencias),
     blanquear: new BlanquearCheque(dependencias),
-    reclasificar: reclasificarCheques(dependencias),
+    ...correccionesDeCheques(dependencias),
     sugerirAlCapturar: casosDeSugerencias(dependencias).sugerirAlCapturar,
   };
   return rutasCheques(new ChequesControlador(casos));

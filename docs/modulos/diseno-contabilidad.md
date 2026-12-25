@@ -9697,6 +9697,25 @@ Un commit por paso.
 | **B5** | Pantallas: campo, aviso, asignar y enlace desde «Sin tercero» | Mediano |
 | **B6** | La demo manda el tercero y compara por cliente en A y B | Chico |
 
+**Estado (2026-12-24): CT-TER-B hecho (B1 a B6).** Migración de Bancos `0053_ct_ter_tercero_del_movimiento`. Sin permisos ni variables nuevos.
+
+Decisiones al programar:
+
+- Asignar solo el tercero lleva la **fecha original** si el mes sigue abierto y el primer día abierto si ya se cerró. Saca la línea de la cuenta donde había quedado y la pone en la misma con el otro tercero, también si el movimiento es de un ejercicio anterior. **Límite:** si el movimiento ya se había reclasificado (o corregido), la asignación no va antes de la partida que llevó el monto a esa cuenta: la fecha mínima es la de su partida vigente más reciente.
+- Lo sin tercero que queda en cero dentro de un mismo documento de origen y cuenta (la línea original y la que la salda al asignar) no sale en el auxiliar ni en el hallazgo `lineas_sin_tercero`, a partir de la fecha en que se salda. Los montos opuestos de documentos distintos siguen saliendo.
+- Un cheque reclasificado a «Pago a proveedores» conserva su tercero: solo la nota marcada lo deja. El disparador de Cultivos que protege los movimientos con costo asignado no mira el tercero.
+- El aviso de «este concepto pide tercero» sale debajo del campo mientras se captura, no después de guardar. El campo es solo un botón discreto salvo que el concepto lo pida o ya haya uno puesto.
+- «Asignar después» se ofrece en la tarjeta de la nota y en el reporte de movimientos (una fila o varias). Los cheques se asignan desde el reporte, no desde la lista de cheques. Si en un lote van notas y cheques, son dos peticiones: cada una es todo o nada.
+- `terceros.ver` se exige en la ruta solo cuando se manda un tercero (quitarlo o no mandarlo no lo pide). Bancos suma `terceros` a `usaTablasDe`.
+- Condición de seguridad (1) y (2): lo que cae en la cuenta del rol `retenciones_a_terceros_por_pagar` sale con la reserva de P-14 (referencia `RET-…`) y la glosa sin beneficiario ni concepto.
+- `GET /bancos/conceptos/que-piden-tercero` (con `bancos.conceptos.ver`) pregunta a Contabilidad; sin ella responde vacío.
+
+Pendientes:
+
+- Pregunta 1 (fecha original al asignar con el mes abierto): **respondida que sí**, como criterio profesional y con el límite de la partida que llevó el monto a la cuenta.
+- Si se cambia el enlace de la cuenta de retenciones a terceros, las líneas que se sumen a la cuenta **anterior** ya no salen reservadas.
+- El reporte de movimientos no filtra por «sin tercero».
+
 A puede ir sola. B1 a B3 van juntos a producción: sin B3, lo registrado en un mes conciliado no se puede arreglar.
 
 **Fuera de este paso:** repartir un depósito entre varios clientes, saldo por factura y antigüedad (Ventas y cobros). VCJ-12 debe poner el tercero en su línea de Clientes desde el principio.

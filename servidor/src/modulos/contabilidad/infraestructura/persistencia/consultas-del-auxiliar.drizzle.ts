@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lte } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -10,6 +10,7 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-reportes.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { cuentas } from './cuentas.tablas.js';
+import { sinCompensarEnSuDocumento } from './lineas-compensadas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { claveDelAuxiliar, nombreDelAuxiliar, terceroVisible } from './lectura-reservada.js';
 import { partidas } from './partidas.tablas.js';
@@ -41,7 +42,12 @@ function aSaldoDeTercero(fila: {
 }
 
 const sinTerceroEnLaCuenta = (cuentaId: string, hasta: string) =>
-  and(contabilizadasHasta(hasta), eq(lineasDePartida.cuentaId, cuentaId), isNull(lineasDePartida.terceroId));
+  and(
+    contabilizadasHasta(hasta),
+    eq(lineasDePartida.cuentaId, cuentaId),
+    isNull(lineasDePartida.terceroId),
+    sinCompensarEnSuDocumento((suPartida) => lte(suPartida.fecha, hasta)),
+  );
 
 /** Las líneas de una cuenta por tercero: las tablas tienen seguridad por empresa y la de terceros, por cuenta (RLS). */
 export class ConsultasDelAuxiliarDrizzle implements ConsultasDelAuxiliar {

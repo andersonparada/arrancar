@@ -1,7 +1,9 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { esquemaAsignacionDeTercero } from './tercero.esquemas-http.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { esquemaAnulacion, esquemaEliminacion, esquemaParamsMovimiento } from './movimientos.esquemas-http.js';
 import type { NotasControlador } from './notas.controlador.js';
+import { exigirVerTercerosSiSeIndica } from './permiso-de-terceros.js';
 import {
   esquemaDesmarcado,
   esquemaFiltroDeNotas,
@@ -54,6 +56,11 @@ function rutasDeReclasificacion(app: Aplicacion, controlador: NotasControlador) 
     preHandler: editar,
     handler: controlador.reclasificarVarios,
   });
+  app.post(`${RUTA}/asignar-tercero`, {
+    schema: { tags: etiquetas, body: esquemaAsignacionDeTercero },
+    preHandler: [editar, exigirVerTercerosSiSeIndica],
+    handler: controlador.asignarTercero,
+  });
 }
 
 /** Marcar una nota de débito para Cuentas por pagar y quitarle la marca (con motivo): ambos son `editar`. */
@@ -71,10 +78,14 @@ function rutasDeMarca(app: Aplicacion, controlador: NotasControlador) {
 function rutasDeEscritura(app: Aplicacion, controlador: NotasControlador) {
   const crear = proteger({ permiso: 'bancos.notas.crear' });
   const editar = proteger({ permiso: 'bancos.notas.editar' });
-  app.post(RUTA, { schema: { tags: etiquetas, body: esquemaNota }, preHandler: crear, handler: controlador.crear });
+  app.post(RUTA, {
+    schema: { tags: etiquetas, body: esquemaNota },
+    preHandler: [crear, exigirVerTercerosSiSeIndica],
+    handler: controlador.crear,
+  });
   app.put(`${RUTA}/:movimientoId`, {
     schema: { ...conId, body: esquemaNota },
-    preHandler: editar,
+    preHandler: [editar, exigirVerTercerosSiSeIndica],
     handler: controlador.actualizar,
   });
   app.post(`${RUTA}/:movimientoId/anular`, {

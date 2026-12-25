@@ -38,5 +38,6 @@ export function datosDelInverso(
     beneficiario: cambios ? cambios.beneficiario : original.beneficiario,
     observaciones: original.observaciones,
     conceptoId: cambios?.conceptoId ?? original.conceptoId,
+    terceroId: original.terceroId,
   };
 }

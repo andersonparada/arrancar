@@ -26,6 +26,7 @@ const pago = (cambios: Partial<PropiedadesDeMovimiento> = {}): Movimiento =>
     referencia: null,
     beneficiario: 'Proveedor Uno',
     observaciones: null,
+    terceroId: null,
     conceptoId: 'sin-clasificar',
     interesBruto: null,
     isrRetenido: null,

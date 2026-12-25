@@ -18,6 +18,8 @@ export const esquemaNota = z
     monto: decimalObligatorio(2),
     referencia: textoOpcional(150),
     beneficiario: textoOpcional(150),
+    /** Cliente, proveedor u otro (CT-TER-B). Ausente no es vacío: al corregir conserva el que había; `null` lo quita. */
+    terceroId: z.uuid().nullable().optional(),
     observaciones: textoOpcional(2000),
     /** Obligatorio, salvo al registrar la nota ya marcada (la marca fija el concepto). */
     conceptoId: idObligatorio().optional(),

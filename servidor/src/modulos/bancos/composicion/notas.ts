@@ -1,5 +1,6 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { ActualizarMovimiento } from '../aplicacion/casos-uso/movimientos/actualizar-movimiento.js';
+import { AsignarTercero } from '../aplicacion/casos-uso/movimientos/asignar-tercero.js';
 import { AnularMovimiento } from '../aplicacion/casos-uso/movimientos/anular-movimiento.js';
 import { CrearMovimiento } from '../aplicacion/casos-uso/movimientos/crear-movimiento.js';
 import { EliminarMovimiento } from '../aplicacion/casos-uso/movimientos/eliminar-movimiento.js';
@@ -22,6 +23,7 @@ import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/rep
 import { RepositorioMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-movimientos.drizzle.js';
 import { PoliticaDeMismaFechaEnAnulacionEnConfiguracion } from '../infraestructura/politica-de-misma-fecha-en-anulacion.configuracion.js';
 import { conversionDeMoneda } from './conversion-de-moneda.js';
+import { terceroDelMovimiento } from './terceros.js';
 
 /** Las dependencias de las notas; también las usan las órdenes de otros módulos (`ordenes.ts`). */
 export function dependenciasDeNotas() {
@@ -40,6 +42,7 @@ export function dependenciasDeNotas() {
     ...piezasDeOrigen(conceptos),
     aprobaciones: puertaDeAprobacion(),
     conversion: conversionDeMoneda(),
+    terceros: terceroDelMovimiento(),
     reglas: reglasDeLaCuentaReales(consultas),
     politicaDeMismaFecha: new PoliticaDeMismaFechaEnAnulacionEnConfiguracion(),
   };
@@ -59,6 +62,7 @@ export function rutasDeNotas() {
     desmarcar: new DesmarcarNota(dependencias),
     reclasificar: new ReclasificarMovimientos(dependencias),
     reclasificarVarios: new ReclasificarVarios(dependencias),
+    asignarTercero: new AsignarTercero(dependencias),
     ...casosDeSugerencias(dependencias),
   };
   return rutasNotas(new NotasControlador(casos));

@@ -8467,3 +8467,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   tope de gasto) pide a otra persona con `controles.configurar`; sola, queda autoaprobada salvo en el bloqueo de 30 días.
   «Cobrado sin caja ni banco» muestra el tope y su último cambio. Sin migraciones ni permisos nuevos. Falta la revisión de
   `seguridad`.
+- **2026-12-24 — CT-TER-B (de quién es el dinero en la nota y el cheque de Bancos).** Campo opcional «Cliente, proveedor u otro»
+  al capturar, en la solicitud de aprobación y después (hasta 200 a la vez, también en meses conciliados); llega a la línea contable y
+  al auxiliar por tercero, la revisión del cierre avisa lo que falta y el reporte de movimientos suma la columna «Tercero». Lo ya
+  registrado queda sin tercero. Migración de Bancos `0053`; sin permisos ni variables nuevos. La demo de la oficina ya cuadra Clientes por
+  persona. Falta confirmar con el contador la fecha de la asignación con el mes abierto. Detalle en `docs/modulos/diseno-contabilidad.md`
+  (CT-TER, punto 10).

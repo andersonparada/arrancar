@@ -70,7 +70,7 @@ async function cliente(dueno: ClienteDeDemo, n: number, nombre: string): Promise
     secciones: { 'libro-de-ventas': { agenteDeRetencionIva: 'ninguno', retieneIsr: false } },
   });
   const ficha = await dueno.get<{ cliente: { id: string } }>(`/api/terceros/${tercero}`);
-  return { id: ficha.cliente.id, nombre: razonSocial };
+  return { id: ficha.cliente.id, terceroId: tercero, nombre: razonSocial };
 }
 
 const juridica = (razonSocial: string) => ({ tipo: 'juridica', razonSocial: `${razonSocial} (ejemplo)` });

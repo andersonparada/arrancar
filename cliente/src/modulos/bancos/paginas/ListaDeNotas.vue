@@ -2,6 +2,8 @@
 import { Inbox } from 'lucide-vue-next';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
+import VentanaDeTercero from '../componentes/movimientos/VentanaDeTercero.vue';
+import { usarAsignacionDeTercero } from '../composables/movimientos/usar-asignacion-de-tercero';
 import VentanaDeMotivo from '../componentes/VentanaDeMotivo.vue';
 import AccionesDeNotas from '../componentes/notas/AccionesDeNotas.vue';
 import TarjetaDeNota from '../componentes/notas/TarjetaDeNota.vue';
@@ -24,6 +26,7 @@ const { edicion, enviando, errores, opcionesDeConceptos, pideIntereses, sugerenc
 const { requerida, solicitar } = formulario;
 const { anulacion, eliminacion, anular, textoDeAnulacion, ayudaDeFecha } = usarBajasDeNota(cargar);
 const { marcar, desmarcado } = usarMarcasDeNota(cargar);
+const asignacion = usarAsignacionDeTercero(cargar);
 </script>
 
 <template>
@@ -40,6 +43,8 @@ const { marcar, desmarcado } = usarMarcasDeNota(cargar);
       <li v-for="registro in registros" :key="registro.id" :class="registro.revertidoEn ? 'opacity-60' : ''">
         <TarjetaDeNota
           :registro="registro"
+          :con-asignar="asignacion.puede(registro)"
+          @asignar="asignacion.abrir([registro])"
           @editar="editar(registro)"
           @anular="anular(registro)"
           @eliminar="eliminacion.abrir(registro)"
@@ -61,6 +66,15 @@ const { marcar, desmarcado } = usarMarcasDeNota(cargar);
       @cerrar="edicion.abierta = false"
       @guardar="guardar"
       @solicitar="solicitar"
+    />
+    <VentanaDeTercero
+      v-model:elegidos="asignacion.elegidos.value"
+      v-model:tercero-id="asignacion.terceroId.value"
+      :candidatos="asignacion.candidatos.value"
+      :errores="asignacion.errores.value"
+      :enviando="asignacion.enviando.value"
+      @cerrar="asignacion.cerrar"
+      @confirmar="asignacion.confirmar"
     />
     <VentanaDeDesmarcar
       v-model:motivo="desmarcado.motivo"

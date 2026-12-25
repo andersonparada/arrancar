@@ -19,10 +19,12 @@ import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../.
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
 import { conciliaciones } from './conciliaciones.tablas.js';
+import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { cuentasBancarias } from './cuentas-bancarias.tablas.js';
 import { esquemaBancos } from './esquema.tablas.js';
 import { restriccionesDeMoneda } from './restricciones-de-moneda.js';
 import { restriccionesDeApertura, type ParteDeApertura } from './restricciones-de-apertura.js';
+import { restriccionesDeTerceroDeMovimientos } from './restricciones-de-tercero.js';
 import { transferencias } from './transferencias.tablas.js';
 
 /** El índice del flujo por concepto y la llave compuesta con la empresa: el concepto es siempre de la misma empresa. */
@@ -119,6 +121,11 @@ export const movimientos = esquemaBancos.table(
      */
     conceptoId: uuid().notNull(),
     /**
+     * De quién es el dinero (CT-TER-B): el cliente, proveedor u otro; viaja a la línea contable del concepto. Es de la
+     * **cuenta** suscriptora, así que la llave no basta: el caso de uso lo busca con su seguridad por cuenta (RLS).
+     */
+    terceroId: uuid().references(() => terceros.id),
+    /**
      * De qué módulo viene el movimiento y con qué documento se pagó o cobró (P6): los dos juntos o ninguno.
      * Sin llave foránea: el documento vive en el esquema de otro módulo. Un movimiento con origen lo fija el
      * módulo de origen, así que Bancos no lo reclasifica.
@@ -180,6 +187,7 @@ export const movimientos = esquemaBancos.table(
     ...restriccionesDeIntereses(t),
     ...restriccionesDeMoneda(t),
     ...restriccionesDeApertura(t),
+    ...restriccionesDeTerceroDeMovimientos(t),
     uniqueIndex('movimientos_numero_unico')
       .on(t.empresaId, t.tipo, t.anioDeNumero, t.numero)
       .where(sql`${t.numero} is not null`),

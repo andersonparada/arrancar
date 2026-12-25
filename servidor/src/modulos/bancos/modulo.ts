@@ -13,6 +13,7 @@ import {
   MESES_MINIMOS_DE_VENCIMIENTO,
 } from './dominio/cheques-en-circulacion.js';
 import { configuracionDeSugerencias } from './sugerencias.modulo.js';
+import { configuracionDeIntereses } from './intereses.modulo.js';
 import { rutasDeConciliaciones } from './composicion/conciliaciones.js';
 import { rutasDeCorrelativos } from './composicion/correlativos.js';
 import { rutasDeCuentasBancarias } from './composicion/cuentas-bancarias.js';
@@ -45,6 +46,7 @@ export const moduloBancos: DefinicionModulo = {
   clave: 'bancos',
   nombre: 'Bancos',
   descripcion: 'Cuentas bancarias, notas, cheques y conciliaciones de cada empresa.',
+  usaTablasDe: ['terceros'],
   permisosDeSoporte,
   permisos: [
     { clave: 'bancos.bancos.ver', descripcion: 'Ver bancos' },
@@ -155,23 +157,7 @@ export const moduloBancos: DefinicionModulo = {
       niveles: ['instalacion', 'empresa'],
       publica: true,
     }),
-    definirConfiguracion({
-      clave: 'bancos.intereses.tasa_isr',
-      descripcion: 'Tasa de ISR que se propone al registrar una nota de intereses (el usuario puede cambiar el monto).',
-      esquema: z.number().min(0).max(1),
-      predeterminado: 0.1,
-      niveles: ['instalacion', 'empresa'],
-      publica: true,
-    }),
-    definirConfiguracion({
-      clave: 'bancos.intereses.pedir_isr_de_la_constancia',
-      descripcion:
-        'En una nota de intereses de una cuenta en moneda extranjera, ofrece escribir el ISR en quetzales de la constancia del banco (el bruto en quetzales es el neto convertido más ese ISR).',
-      esquema: z.boolean(),
-      predeterminado: true,
-      niveles: ['instalacion', 'empresa'],
-      publica: true,
-    }),
+    ...configuracionDeIntereses,
     ...configuracionDeSugerencias,
   ],
   rutas: rutasDelModulo([
