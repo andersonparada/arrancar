@@ -14,6 +14,8 @@ defineProps<{
   avisos: { codigo: string; mensaje: string }[] | null;
   falta: string | null;
   enviando: boolean;
+  /** Se dice antes de confirmar a quien además aprueba. */
+  advertencia?: string | null;
 }>();
 const edicion = defineModel<EdicionDeAtencion | null>({ required: true });
 defineEmits<{ guardar: []; cerrar: [] }>();
@@ -57,6 +59,9 @@ const textoDeGuardar = computed(() => {
           :ayuda="conRecargo ? `Si lo deja en blanco queda: «${MOTIVO_DEL_RECARGO}»` : 'Al menos 10 letras.'"
           @update:model-value="edicion.motivo = String($event ?? '')"
         />
+        <p v-if="advertencia" class="rounded-xl bg-trigo-300/40 p-3 text-sm font-medium dark:bg-trigo-500/20">
+          {{ advertencia }}
+        </p>
         <p v-if="falta" class="text-sm text-tierra-600 dark:text-tierra-300" aria-live="polite">{{ falta }}</p>
       </template>
     </div>

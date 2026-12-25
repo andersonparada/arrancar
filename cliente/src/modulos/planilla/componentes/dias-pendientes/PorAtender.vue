@@ -2,6 +2,7 @@
 import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { usarPermisosDeAtencion } from '../../composables/dias-pendientes/usar-permisos-de-atencion';
 import { queHayQueHacer, tituloDePendiente } from '../../composables/dias-pendientes/textos-de-pendientes';
 import type { PorAtender } from '../../servicios/dias-de-cuadrilla.tipos';
 
@@ -9,8 +10,7 @@ import type { PorAtender } from '../../servicios/dias-de-cuadrilla.tipos';
 defineProps<{ pendientes: PorAtender[] }>();
 defineEmits<{ atender: [pendiente: PorAtender]; sinTrabajo: [pendiente: PorAtender] }>();
 const { puede } = usarSesion();
-// Atender mueve importes: pide, además de editar el día, ver montos.
-const oficina = puede('planilla.dias-de-cuadrilla.editar') && puede('planilla.montos.ver');
+const { atiende: oficina } = usarPermisosDeAtencion();
 const abreDias = puede('planilla.dias-de-cuadrilla.crear');
 </script>
 

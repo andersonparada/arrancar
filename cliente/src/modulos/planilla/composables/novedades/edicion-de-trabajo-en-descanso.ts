@@ -20,10 +20,13 @@ export const conceptoEnDescanso = (conceptos: readonly Concepto[]): Concepto | n
 export function problemasEnDescanso(
   { fecha, horas, personas }: EdicionEnDescanso,
   { desde, hasta }: { desde: string; hasta: string },
+  hoy: string,
 ): Record<string, string> {
   const problemas: Record<string, string> = {};
   if (!fecha || fecha < desde || fecha > hasta) {
     problemas.fecha = `Elija un día del ${formatearFecha(desde)} al ${formatearFecha(hasta)}.`;
+  } else if (fecha > hoy) {
+    problemas.fecha = 'Ese día todavía no llega: se anota cuando ya se trabajó.';
   }
   if (cantidadEscrita(horas) === null || !cantidadEsValida(horas)) {
     problemas.horas = 'Escriba las horas trabajadas: mayor que cero, con hasta dos decimales.';
