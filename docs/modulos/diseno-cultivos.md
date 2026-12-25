@@ -10426,6 +10426,10 @@ Sin migración, permisos ni claves de configuración nuevas.
   lectura del saldo da `comprasAnteriores` vacía; siempre da `resumenDeCompras` (cantidad y total por destino) (P-7). Cambió la
   descripción del permiso de carga, y quedó escrita la prueba de la bolsa de dos localidades.
 
+- **Empezar a media cosecha (S-1 y S-2, corrección de la revisión):** la ventana dice a la vista que se reste lo que costó
+  lo que ya salió (también en el estado vacío y en la ayuda) y que se anoten en el ciclo lo que falta por cosechar y el
+  presupuesto; «Producción esperada» pide solo lo que falta si la siembra venía de antes. Solo textos.
+
 **Decisiones del programador**
 - La lectura nueva de la plantación existe para que la pantalla no adivine las reglas: los botones salen solo si el servidor dice
   que se pueden.

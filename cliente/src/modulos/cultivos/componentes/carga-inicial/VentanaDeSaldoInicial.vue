@@ -7,6 +7,10 @@ import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { textoDeLaSuma } from '@/modulos/core/utilidades/texto-de-la-suma';
 import { cargadoAparte, totalEscrito, type EdicionDeSaldo } from '../../composables/carga-inicial/edicion-de-saldo';
+import {
+  anoteLoQueFaltaPorCosechar,
+  RESTE_LO_QUE_YA_SALIO,
+} from '../../composables/carga-inicial/textos-de-lo-gastado';
 import type { SaldoInicialDelCiclo } from '../../servicios/carga-inicial.api';
 import ComprasAnteriores from './ComprasAnteriores.vue';
 
@@ -33,6 +37,10 @@ const ayudaDe = (rubroId: string, inactivo: boolean): string | undefined => {
       <p class="text-sm">
         Lo gastado en «{{ ciclo }}» antes de empezar a usar Arrancar, sumado por rubro. Deje vacío lo que no hubo.
       </p>
+      <div class="space-y-2 rounded-lg bg-tierra-100 p-3 text-sm dark:bg-tierra-800" role="note">
+        <p class="font-medium">{{ RESTE_LO_QUE_YA_SALIO }}</p>
+        <p>{{ anoteLoQueFaltaPorCosechar(lectura.fechaDeInicio) }}</p>
+      </div>
       <CampoTexto
         v-model="edicion.fechaDeCorte"
         etiqueta="Gastado hasta el día"

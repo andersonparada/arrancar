@@ -2,6 +2,7 @@
 import { Wallet } from 'lucide-vue-next';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { RESTE_LO_QUE_YA_SALIO } from '../../composables/carga-inicial/textos-de-lo-gastado';
 import type { SaldoInicial } from '../../composables/carga-inicial/usar-saldo-inicial';
 import AvisosDelPaso from '../cierres/AvisosDelPaso.vue';
 import AyudaDeLoYaGastado from './AyudaDeLoYaGastado.vue';
@@ -33,7 +34,7 @@ const { lectura, guardado, quitado } = props.saldo;
       v-else-if="!lectura.impedimento"
       :icono="Wallet"
       titulo="¿Ya había gastado algo en esta siembra?"
-      descripcion="Si venía en marcha cuando empezó a usar Arrancar, anote lo que llevaba gastado para que su costo salga completo."
+      :descripcion="`Si venía en marcha cuando empezó a usar Arrancar, anote lo que llevaba gastado para que su costo salga completo. ${RESTE_LO_QUE_YA_SALIO}`"
       accion="Anotar lo ya gastado"
       @accion="guardado.abrir('cargar')"
     />
