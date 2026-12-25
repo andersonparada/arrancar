@@ -17,9 +17,9 @@ import { MOTIVOS_ADMITIDOS } from '../dominio/motivo-y-fecha-de-venta.js';
 
 /** Hasta cuántas líneas lleva una venta: acota el trabajo que se hace con el número ya tomado (NC-P12, §25.4). */
 export const MAXIMO_DE_LINEAS_POR_VENTA = 500;
-const MAXIMO_DE_PAGOS_POR_VENTA = 20;
+export const MAXIMO_DE_PAGOS_POR_VENTA = 20;
 
-const esquemaDePago = z.object({
+export const esquemaDePago = z.object({
   medioId: idObligatorio(),
   monto: decimalObligatorio(2),
   recibido: decimalOpcional(2),

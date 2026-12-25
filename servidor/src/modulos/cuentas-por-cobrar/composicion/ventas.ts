@@ -9,11 +9,16 @@ import { ObtenerExistenciasDelMostrador } from '../aplicacion/casos-uso/ventas/o
 import { ControlDeExistenciasDrizzle } from '../infraestructura/persistencia/control-de-existencias.drizzle.js';
 import { ObtenerVenta } from '../aplicacion/casos-uso/ventas/obtener-venta.js';
 import { RegistrarVenta } from '../aplicacion/casos-uso/ventas/registrar-venta.js';
+import { RegistrarVentaConFactura } from '../aplicacion/casos-uso/ventas/registrar-venta-con-factura.js';
+import { OrdenesDeFacturaEnMediador } from '../infraestructura/ordenes-de-facturas-en-mediador.js';
+import { CertificacionesDeVentasDrizzle } from '../infraestructura/persistencia/certificaciones-de-ventas.drizzle.js';
+import { FormasDeFacturaDrizzle } from '../infraestructura/persistencia/formas-de-factura.drizzle.js';
+import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { SubirSoporteDeMerma } from '../aplicacion/casos-uso/ventas/subir-soporte-de-merma.js';
 import { VentasControlador } from '../http/ventas.controlador.js';
 import { rutasVentas } from '../http/ventas.rutas.js';
 import { AvisosDeVentaEnMediador } from '../infraestructura/avisos-de-venta-en-mediador.js';
-import { ModulosDeLaVentaEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
+import { ModuloDeFacturasEnRegistro, ModulosDeLaVentaEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
 import { OrdenesDeReclasificacionEnMediador } from '../infraestructura/ordenes-de-reclasificacion-en-mediador.js';
 import { OrdenesDeVentaEnMediador } from '../infraestructura/ordenes-de-venta-en-mediador.js';
 import { LecturasDeInventariosDrizzle } from '../infraestructura/persistencia/lecturas-de-inventarios.drizzle.js';
@@ -127,13 +132,23 @@ const dependenciasDeAnular = (dependencias: DependenciasDeVentas) => ({
   catalogo: new CatalogoDeCajaDrizzle(),
 });
 
-/** Raíz de composición de las ventas de control. */
+const dependenciasConFactura = (dependencias: DependenciasDeVentas) => ({
+  ...dependencias,
+  certificaciones: new CertificacionesDeVentasDrizzle(),
+  formasDeFactura: new FormasDeFacturaDrizzle(),
+  facturas: new OrdenesDeFacturaEnMediador(),
+  moduloDeFacturas: new ModuloDeFacturasEnRegistro(),
+  documentosDeCartera: new RepositorioDeDocumentosDrizzle(),
+});
+
+/** Raíz de composición de las ventas. */
 export function rutasDeVentas() {
   const dependencias = dependenciasDeVentas();
   const conPedidos = { ...dependencias, pedidos: new RepositorioDePedidosDrizzle() };
   const casos = {
     pedidos: new ListarPedidosPendientes(conPedidos),
     registrar: new RegistrarVenta(dependencias),
+    registrarConFactura: new RegistrarVentaConFactura(dependenciasConFactura(dependencias)),
     entregar: new EntregarVenta(conPedidos),
     recibos: new ObtenerRecibosDeVenta(dependencias),
     anular: new AnularVenta(dependenciasDeAnular(dependencias)),

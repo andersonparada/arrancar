@@ -108,6 +108,7 @@ const lineasDelEvento = ({ calculo }: VentaPreparada) =>
 
 /** Lo que la venta ya guardada añade a lo preparado. */
 interface LoGuardado {
+  clase: 'formal' | 'control';
   fiscal: { regimenIva: string | null; regimenIsr: string | null };
   cargoId: string | null;
   pagos: PagoDeVentaEnEvento[];
@@ -116,11 +117,11 @@ interface LoGuardado {
 /** El evento que Contabilidad y los demás escuchan: dinero en centavos. */
 export function eventoDeVentaRegistrada(
   { ventaId, empresaId, preparada }: VentaGuardada,
-  { fiscal, cargoId, pagos }: LoGuardado,
+  { clase, fiscal, cargoId, pagos }: LoGuardado,
 ): VentaRegistrada {
   const { calculo, forma, cliente, motivo, condicion, entrega, inscrita } = preparada;
   return new VentaRegistrada({
-    ...{ empresaId, fecha: preparada.fecha.fecha, ventaId, clase: 'control', formaId: forma.id.valor },
+    ...{ empresaId, fecha: preparada.fecha.fecha, ventaId, clase, formaId: forma.id.valor },
     ...{ condicion, entrega, clienteId: cliente.id, cargoId },
     totalCentavos: calculo.totalEnCentavos,
     descuentoCentavos: calculo.descuentoEnCentavos,

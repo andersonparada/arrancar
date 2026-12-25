@@ -61,7 +61,7 @@ const tieneReciboDirecto = sql`exists (select 1 from cuentas_por_cobrar.cobros c
 
 export async function contadoSinCaja({ desde, hasta }: Rango): Promise<ContadoSinCaja[]> {
   const { rows } = await transaccionEnCurso().execute<Record<string, unknown>>(sql`
-    select (${DIA_DEL_DINERO})::text as fecha, coalesce(v.numero_impreso, v.numero::text) as numero,
+    select (${DIA_DEL_DINERO})::text as fecha, coalesce(v.numero_impreso, v.foto_fiscal->>'numeroDeFactura', v.numero::text) as numero,
       v.nombre_del_cliente as cliente, m.nombre as medio, v.clase, p.monto::text as monto,
       v.fecha_de_anulacion::text as "fechaDeAnulacion", p.recibio_la_devolucion as "recibioLaDevolucion",
       p.referencia_de_devolucion as "referenciaDeDevolucion",

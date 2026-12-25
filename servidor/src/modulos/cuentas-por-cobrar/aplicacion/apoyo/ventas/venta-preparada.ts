@@ -57,11 +57,17 @@ export interface LimiteExcedido extends QuienPermite {
   modo: string;
 }
 
+/** Lo que la venta necesita de su forma. */
+export type FormaDeLaVenta = Pick<
+  Readonly<PropiedadesDeForma>,
+  'id' | 'nombre' | 'tituloDelComprobante' | 'plantilla' | 'admiteCredito'
+>;
+
 /** Todo lo revisado y calculado de una venta, a falta de su número: lista para guardarse. */
 export interface VentaPreparada {
   caja: Caja;
   turnoId: string | null;
-  forma: Readonly<PropiedadesDeForma>;
+  forma: FormaDeLaVenta;
   calculo: CalculoDeVenta;
   /** Qué hacer con lo que no tenga existencia. */
   sinExistencia: 'bloquear' | 'descarga_pendiente';

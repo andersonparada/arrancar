@@ -43,7 +43,7 @@ const delResto = sql`
 const deLaVenta = sql`
   select case when p.creado_en = v.creado_en then v.fecha
       else (p.creado_en at time zone 'America/Guatemala')::date end,
-    p.creado_en, 'venta', coalesce(v.numero_impreso, v.numero::text), p.monto, p.creado_por
+    p.creado_en, 'venta', coalesce(v.numero_impreso, v.foto_fiscal->>'numeroDeFactura', v.numero::text), p.monto, p.creado_por
   from cuentas_por_cobrar.pagos_de_venta p
   join cuentas_por_cobrar.ventas v on v.id = p.venta_id
   join cuentas_por_cobrar.medios_de_pago m on m.id = p.medio_id

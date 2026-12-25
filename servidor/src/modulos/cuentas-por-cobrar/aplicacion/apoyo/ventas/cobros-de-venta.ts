@@ -6,7 +6,7 @@ import type {
   DestinoDelDineroDeUnCobro,
 } from '../../../../core/contratos/cuentas-por-cobrar.contratos.js';
 import type { DatosDeAnticipo } from '../../../dominio/cobros/anticipos.js';
-import { fotoDeSaldos } from '../../../dominio/cobros/clases-de-recibo.js';
+import { fotoDeSaldos, type ClaseDeRecibo } from '../../../dominio/cobros/clases-de-recibo.js';
 import type { CobroNuevo } from '../../../dominio/cobros/cobro.js';
 import { CobroRegistrado, destinoDelDinero } from '../../../dominio/cobros/eventos-de-cobros.js';
 import { saldoAFavorDelCobro } from '../../../dominio/cobros/lineas-del-cobro.js';
@@ -25,6 +25,8 @@ export interface CobrosPorRegistrar {
   pagos: readonly PagoParaGuardar[];
   cargoId: string | null;
   anticipo: DatosDeAnticipo | null;
+  /** `cobro` si la venta lleva factura; sin decir nada, `pago_de_control`. */
+  claseDeRecibo?: ClaseDeRecibo;
 }
 
 /** El recibo que dejó un pago de la venta. */
@@ -83,13 +85,14 @@ export class CobrosDeVenta {
   ): Promise<CobroNuevo> {
     const { numerador, deudas } = this.dependencias;
     const medio = await this.medioDe(pago);
-    const recibo = { fecha: datos.fecha, clase: 'pago_de_control', cajaId: datos.cajaId } as const;
+    const { claseDeRecibo = 'pago_de_control' } = datos;
+    const recibo = { fecha: datos.fecha, clase: claseDeRecibo, cajaId: datos.cajaId };
     const { numeracionId, numero, anio, numeroImpreso } = await numerador.siguiente(operador, recibo);
-    const anterior = await deudas.de(datos.clienteId, 'pago_de_control');
+    const anterior = await deudas.de(datos.clienteId, claseDeRecibo);
     return {
       ...medio,
       ...fotoDeSaldos(anterior, lineas),
-      ...{ id: randomUUID(), clienteId: datos.clienteId, claseDeRecibo: 'pago_de_control', grupoDePagoId },
+      ...{ id: randomUUID(), clienteId: datos.clienteId, claseDeRecibo, grupoDePagoId },
       ...{ numeracionId, numero, anioDeNumero: anio, numeroImpreso },
       ...{ fecha: datos.fecha, montoCentavos: aCentavos(pago.monto), movimientoId: null },
       anticipo: datos.anticipo,

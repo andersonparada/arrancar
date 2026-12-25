@@ -9,6 +9,8 @@ import type { EntregarVenta } from '../aplicacion/casos-uso/ventas/entregar-vent
 import type { ObtenerRecibosDeVenta } from '../aplicacion/casos-uso/ventas/obtener-recibos-de-venta.js';
 import type { ListarPedidosPendientes } from '../aplicacion/casos-uso/ventas/listar-pedidos-pendientes.js';
 import type { RegistrarVenta } from '../aplicacion/casos-uso/ventas/registrar-venta.js';
+import type { RegistrarVentaConFactura } from '../aplicacion/casos-uso/ventas/registrar-venta-con-factura.js';
+import type { RegistrarVentaConFacturaSolicitada } from './ventas-con-factura.esquemas-http.js';
 import type { SubirSoporteDeMerma } from '../aplicacion/casos-uso/ventas/subir-soporte-de-merma.js';
 import type {
   AnularVentaSolicitada,
@@ -20,6 +22,7 @@ import type {
 
 export interface CasosDeUsoDeVentas {
   registrar: RegistrarVenta;
+  registrarConFactura: RegistrarVentaConFactura;
   pedidos: ListarPedidosPendientes;
   entregar: EntregarVenta;
   recibos: ObtenerRecibosDeVenta;
@@ -36,6 +39,14 @@ export class VentasControlador {
 
   registrar = async (solicitud: FastifyRequest<{ Body: RegistrarVentaSolicitada }>, respuesta: FastifyReply) => {
     const venta = await this.casosDeUso.registrar.ejecutar(operadorDe(solicitud), solicitud.body);
+    return respuesta.status(201).send(venta);
+  };
+
+  registrarConFactura = async (
+    solicitud: FastifyRequest<{ Body: RegistrarVentaConFacturaSolicitada }>,
+    respuesta: FastifyReply,
+  ) => {
+    const venta = await this.casosDeUso.registrarConFactura.ejecutar(operadorDe(solicitud), solicitud.body);
     return respuesta.status(201).send(venta);
   };
 

@@ -109,7 +109,7 @@ export function rutasDeDocumentosComponidas() {
   const registrar = new RegistrarDocumentoDeVenta(dependencias);
   const anular = new AnularDocumentoDeVenta(dependencias);
   atenderFacturasDeVentas(
-    new RegistrarFacturaDeUnaVenta({ registrar, reloj: dependencias.reloj }),
+    new RegistrarFacturaDeUnaVenta({ ...dependencias, registrar }),
     new AnularFacturaDeUnaVenta(anular),
   );
   return rutasDeDocumentos(

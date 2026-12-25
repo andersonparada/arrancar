@@ -1,3 +1,4 @@
+import type { DteEmitido } from '../../../dominio/bandeja/dte-emitido.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { FacturaDeUnaVenta } from '../../../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
 import {
@@ -21,11 +22,16 @@ import { RegistrarFacturaDeUnaVenta } from './registrar-factura-de-una-venta.js'
 let e: EscenarioDeVentas;
 let registrar: RegistrarFacturaDeUnaVenta;
 let anularDesdeLaVenta: AnularFacturaDeUnaVenta;
+let filaDeLaSat: DteEmitido | null;
 
 beforeEach(() => {
   e = armarEscenarioDeVentas();
   e.destinos.activosDeLaCuenta = ['cuentas-por-cobrar'];
-  registrar = new RegistrarFacturaDeUnaVenta(e);
+  filaDeLaSat = null;
+  registrar = new RegistrarFacturaDeUnaVenta({
+    ...e,
+    filasDeLaBandeja: { buscarPorAutorizacion: async () => filaDeLaSat },
+  });
   anularDesdeLaVenta = new AnularFacturaDeUnaVenta(e.anular);
 });
 
@@ -112,5 +118,15 @@ describe('dar de baja la factura de una venta', () => {
     const { documento } = await e.registrar.ejecutar(e.operador, solicitudDeVenta());
 
     await expect(anular(documento.id)).rejects.toThrow(FacturaQueNoEsDeUnaVenta);
+  });
+});
+
+describe('una factura que la SAT tiene anulada', () => {
+  it('no se registra en una venta', async () => {
+    filaDeLaSat = { instantanea: () => ({ estadoSat: 'anulado' }) } as unknown as DteEmitido;
+
+    await expect(registrar.ejecutar(e.operador, factura())).rejects.toMatchObject({
+      codigo: 'factura_anulada_en_la_sat',
+    });
   });
 });

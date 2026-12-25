@@ -40,6 +40,7 @@ const PERMISOS_DE_VENTA: DefinicionPermiso[] = [
   {
     clave: `${P}.dte.transcribir`,
     descripcion: 'Transcribir y corregir los datos de un DTE certificado fuera del sistema',
+    requiereModulo: 'libro-de-ventas',
   },
   { clave: `${P}.dte.verificar`, descripcion: 'Verificar los DTE contra la bandeja de la SAT' },
   { clave: `${P}.regularizaciones.ver`, descripcion: 'Ver las regularizaciones de ventas de control a formales' },

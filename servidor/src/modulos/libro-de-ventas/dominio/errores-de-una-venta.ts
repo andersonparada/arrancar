@@ -32,3 +32,8 @@ export class FacturaQueNoEsDeUnaVenta extends ReglaDeNegocioInfringida {
     super('Ese documento no nació de una venta: se anula desde el Libro de ventas.');
   }
 }
+
+/** La SAT la tiene anulada (según su bandeja): no ampara una venta ni se puede tratar como error de captura. */
+export class FacturaAnuladaEnLaSat extends ReglaDeNegocioInfringida {
+  readonly codigo = 'factura_anulada_en_la_sat';
+}

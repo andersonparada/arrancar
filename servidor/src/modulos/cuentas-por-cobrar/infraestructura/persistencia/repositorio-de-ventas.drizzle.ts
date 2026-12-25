@@ -63,11 +63,7 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
     const { lineas, lotes, pagos, ...cabecera } = venta;
     const guardada = await transaccionEnCurso()
       .insert(ventas)
-      .values({
-        ...cabecera,
-        clase: 'control',
-        estadoFiscal: 'no_aplica',
-      })
+      .values(cabecera)
       .onConflictDoNothing({
         target: [ventas.empresaId, ventas.cajaId, ventas.vendidaPor, ventas.claveDeIdempotencia],
       })

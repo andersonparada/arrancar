@@ -31,7 +31,7 @@ export interface LoteParaGuardar {
   cantidad: string;
 }
 
-/** Una venta de control lista para guardarse, con sus líneas y sus pagos. */
+/** Una venta lista para guardarse, con sus líneas y sus pagos. */
 export interface VentaParaGuardar {
   id: string;
   empresaId: string;
@@ -41,10 +41,17 @@ export interface VentaParaGuardar {
   turnoId: string | null;
   claseDeCaja: ClaseDeCaja;
   formaId: string;
-  numeracionId: string;
+  clase: 'formal' | 'control';
+  estadoFiscal: 'no_aplica' | 'transcrito';
+  /** La factura transcrita de una venta formal. */
+  certificacionId: string | null;
+  /** El cargo que ya existe (lo creó el Libro de ventas); nulo si se crea después o no hay. */
+  cargoId: string | null;
+  /** Nulos en la formal: su número es el de la factura. */
+  numeracionId: string | null;
   numero: number;
   anioDeNumero: number;
-  numeroImpreso: string;
+  numeroImpreso: string | null;
   vendidaEn: Date;
   fecha: string;
   condicion: 'contado' | 'credito' | 'mixto';

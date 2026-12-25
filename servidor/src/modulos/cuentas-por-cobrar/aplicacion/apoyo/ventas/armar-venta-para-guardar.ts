@@ -7,11 +7,10 @@ import type { DescargaHecha } from './descarga-de-venta.js';
 import type { LineaParaGuardar, LoteParaGuardar, VentaParaGuardar } from '../../puertos/puertos-de-ventas.js';
 import type { EntradaDeVenta, VentaPreparada } from './venta-preparada.js';
 
-/** Todo lo que hace falta para armar la venta que se guarda. */
-export interface DatosParaArmar {
+/** Todo lo que hace falta para armar la venta que se guarda, menos su número. */
+export interface DatosDeLaVenta {
   entrada: EntradaDeVenta;
   preparada: VentaPreparada;
-  numeracion: { id: string; prefijo: string; asignado: NumeroAsignado };
   hashDelContenido: string;
   vendidaEn: Date;
   /** La identifica ante Inventarios antes de guardarse. */
@@ -19,17 +18,34 @@ export interface DatosParaArmar {
   descarga: DescargaHecha;
 }
 
+export type DatosParaArmar = DatosDeLaVenta & {
+  numeracion: { id: string; prefijo: string; asignado: NumeroAsignado };
+};
+
+/** Lo que distingue una venta de control de una formal: su número, su clase y su factura. */
+export type NumeroYClase = Pick<
+  VentaParaGuardar,
+  | 'clase'
+  | 'estadoFiscal'
+  | 'certificacionId'
+  | 'cargoId'
+  | 'numeracionId'
+  | 'numero'
+  | 'anioDeNumero'
+  | 'numeroImpreso'
+>;
+
 /** Quién dio el descuento de una línea: el autorizado si pasa del tope sin permiso; si no, quien vende. */
 function descuentoDadoPor(
   linea: Omit<LineaCalculada, 'loteId'>,
-  { entrada, preparada }: DatosParaArmar,
+  { entrada, preparada }: DatosDeLaVenta,
 ): string | null {
   if (linea.descuento === '0.00') return null;
   const autorizado = preparada.descuentoAutorizado;
   return linea.descuentoSobreElTope && autorizado ? autorizado.usuarioId : entrada.operador.usuarioId;
 }
 
-function lineasParaGuardar(datos: DatosParaArmar, ids: ReadonlyMap<number, string>): LineaParaGuardar[] {
+function lineasParaGuardar(datos: DatosDeLaVenta, ids: ReadonlyMap<number, string>): LineaParaGuardar[] {
   return datos.preparada.calculo.lineas.map(({ loteId: _lote, ...linea }) => ({
     ...linea,
     documentoDeInventarioId: datos.descarga.lineas.get(linea.orden)?.documentoId ?? null,
@@ -42,7 +58,7 @@ function lineasParaGuardar(datos: DatosParaArmar, ids: ReadonlyMap<number, strin
 }
 
 /** El lote elegido de cada línea entregada, aunque quede por descargar; un pedido lo elige al entregarse. */
-function lotesParaGuardar({ preparada }: DatosParaArmar, ids: ReadonlyMap<number, string>): LoteParaGuardar[] {
+function lotesParaGuardar({ preparada }: DatosDeLaVenta, ids: ReadonlyMap<number, string>): LoteParaGuardar[] {
   if (preparada.entrega !== 'entregada') return [];
   return preparada.calculo.lineas.flatMap(({ orden, loteId, cantidad }) =>
     loteId ? [{ lineaId: ids.get(orden)!, loteId, cantidad }] : [],
@@ -86,7 +102,7 @@ function numeroDeLaVenta({ numeracion }: DatosParaArmar) {
 }
 
 /** Quién, dónde y cuándo: la caja, el turno, la forma, el cliente y las fechas. */
-function contextoDeLaVenta({ entrada, preparada, vendidaEn }: DatosParaArmar) {
+function contextoDeLaVenta({ entrada, preparada, vendidaEn }: DatosDeLaVenta) {
   const { caja, cliente } = preparada;
   return {
     empresaId: entrada.operador.empresaId,
@@ -106,8 +122,8 @@ function contextoDeLaVenta({ entrada, preparada, vendidaEn }: DatosParaArmar) {
   };
 }
 
-/** Une lo preparado con el número y la hora para dar la venta lista para guardarse. */
-export function armarVentaParaGuardar(datos: DatosParaArmar): VentaParaGuardar {
+/** Todo de la venta menos su número y su clase. */
+export function armarVentaSinNumero(datos: DatosDeLaVenta): Omit<VentaParaGuardar, keyof NumeroYClase> {
   const { entrada, preparada, hashDelContenido } = datos;
   const ids = new Map(preparada.calculo.lineas.map((linea) => [linea.orden, randomUUID()]));
   return {
@@ -117,7 +133,6 @@ export function armarVentaParaGuardar(datos: DatosParaArmar): VentaParaGuardar {
     claveDeIdempotencia: entrada.solicitud.claveDeIdempotencia,
     hashDelContenido,
     ...contextoDeLaVenta(datos),
-    ...numeroDeLaVenta(datos),
     ...importes(preparada),
     inscritaAlVender: preparada.inscrita,
     regimenIva: preparada.fiscal.regimenIva,
@@ -128,5 +143,17 @@ export function armarVentaParaGuardar(datos: DatosParaArmar): VentaParaGuardar {
     lineas: lineasParaGuardar(datos, ids),
     lotes: lotesParaGuardar(datos, ids),
     pagos: preparada.pagos.map((pago) => ({ ...pago, id: randomUUID() })),
+  };
+}
+
+/** Une lo preparado con el número y la hora para dar la venta de control lista para guardarse. */
+export function armarVentaParaGuardar(datos: DatosParaArmar): VentaParaGuardar {
+  return {
+    ...armarVentaSinNumero(datos),
+    ...numeroDeLaVenta(datos),
+    clase: 'control',
+    estadoFiscal: 'no_aplica',
+    certificacionId: null,
+    cargoId: null,
   };
 }

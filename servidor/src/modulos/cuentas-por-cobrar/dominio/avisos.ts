@@ -38,3 +38,7 @@ export function avisoDeSaldoLibre(etiquetaDelAbono: string, libreCentavos: numbe
 /** Una nota sobre una factura del sistema anterior que no está cargada como saldo inicial queda sin aplicar. */
 export const AVISO_DE_FACTURA_ANTERIOR_NO_CARGADA =
   'La factura del sistema anterior que corrige la nota no está cargada como saldo inicial: la nota queda sin aplicar.';
+
+/** El aviso de `avisoDeLimite`: la venta con factura ya revisó el límite antes, y de contado no queda debiendo. */
+export const esAvisoDeLimite = (aviso: string): boolean =>
+  aviso.startsWith('El cliente debe Q') && aviso.includes('límite de crédito');

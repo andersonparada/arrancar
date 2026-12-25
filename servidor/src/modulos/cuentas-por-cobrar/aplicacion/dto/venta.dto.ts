@@ -134,6 +134,17 @@ export interface DocumentoDeInventarioDeVentaDto {
   requiereFactura: boolean;
 }
 
+export interface FacturaDeVentaDto {
+  tipoDte: string;
+  serie: string;
+  numero: string;
+  autorizacion: string;
+  fechaDeEmision: string;
+  /** `sin_verificar`: transcrita, todavía sin comparar con la SAT. */
+  verificacion: string;
+  estadoSat: 'vigente' | 'anulado';
+}
+
 /** Una venta tal como la ve el usuario; el dinero viaja como texto. */
 export interface VentaDto {
   id: string;
@@ -173,6 +184,8 @@ export interface VentaDto {
   pideMotivoAlEntregar?: boolean;
   lineas: LineaDeVentaDto[];
   pagos: PagoDeVentaDto[];
+  /** La factura de una venta formal; nulo en las de control. */
+  factura?: FacturaDeVentaDto | null;
   /** Lo que quien registra, entrega o anula debe saber (mercadería, límite de crédito, anticipo). */
   avisos?: string[];
   /** Al registrar, entregar o pedirlos: los recibos de pago que nacieron de la venta. */
