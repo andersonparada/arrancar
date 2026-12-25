@@ -17,7 +17,7 @@ function cifrasDeLasVentas({ automaticas, mayor, aMano, clientes, saldo }: Venta
   const porCliente = clientes.map(({ nombre, debe }) => `${nombre} ${quetzales(debe)}`).join(' y ');
   return [
     `Buscando Venta con factura salen ${automaticas}. ${partidaEnTexto(mayor)}`,
-    `Con el mes salen las que escribe el contador: ${aMano.join('; ')}`,
+    `Con lo segundo salen las que escribe el contador: ${aMano.join('; ')}`,
     `Auxiliar de Clientes: ${porCliente}; total ${quetzales(saldo)}`,
   ];
 }
@@ -29,7 +29,7 @@ function minutoDeLasPartidas({ mes, corte, ventas }: CifrasDeLaOficina): Minuto 
     pasos: [
       `Abra el ${menu('partidas')}: ponga ${rango}, y en «Buscar por glosa» escriba Venta con factura.`,
       `Abra la de ${ventas.mayor.cliente}.`,
-      `Vuelva y en «Buscar por glosa» escriba ${mes}.`,
+      `Vuelva y en «Buscar por glosa» escriba de ${mes}.`,
       `Abra el ${menu('auxiliarPorTercero')}: en «Cuenta» elija Clientes, ${rango}, y toque «Ver reporte».`,
     ],
     cifras: cifrasDeLasVentas(ventas),

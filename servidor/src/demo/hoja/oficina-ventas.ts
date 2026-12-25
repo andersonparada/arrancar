@@ -21,7 +21,6 @@ interface Partida {
   id: string;
   glosa: string;
   total: string;
-  origenModulo: string | null;
 }
 
 interface Linea {
@@ -68,8 +67,8 @@ export async function ventasDeA(cliente: ClienteDeDemo, plan: PlanDeLaOficina): 
   const ultimo = plan.meses[plan.meses.length - 1]!;
   const automaticas = await buscar(cliente, ultimo, 'Venta con factura');
   const [mayor] = [...automaticas].sort((a, b) => aCentavos(b.total) - aCentavos(a.total));
-  const delMes = await buscar(cliente, ultimo, ultimo.mes);
-  const aMano = delMes.filter(({ origenModulo }) => origenModulo === null).map(({ glosa }) => glosa);
+  // Con el mes a secas saldrían también las compras, que llevan el mes en el número de su factura.
+  const aMano = (await buscar(cliente, ultimo, `de ${ultimo.mes}`)).map(({ glosa }) => glosa);
   return {
     automaticas: automaticas.length,
     mayor: await detalleDe(cliente, mayor!),
