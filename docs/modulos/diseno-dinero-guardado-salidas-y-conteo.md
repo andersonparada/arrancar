@@ -945,8 +945,8 @@ _El dueño puede revisarla y cambiarla. Para la primera finca, este apartado man
 **Permisos:** `salidas-de-valores.ver`, `.crear` y `.anular`; `conteos-de-valores.ver` y `.crear`; `ajustes-de-conteo.crear` y `.anular`. Quien paga con dinero guardado necesita también `salidas-de-valores.crear`. El caporal no recibe ninguno.
 
 **Seis commits**
-1. Tablas, privilegios, permisos y auditoría.
-2. Salidas, su saldo, y los eventos de salida **y de depósito**. `arquitecto-de-datos` revisa, una sola vez, que los eventos de venta, cobro, depósito y salida lleven todo lo que usará VCJ-12: un evento guardado no se completa después. Revisa `seguridad`.
+1. Tablas, privilegios, permisos y auditoría. **Hecho (2026-12-24), §22.**
+2. Salidas, su saldo, y los eventos de salida **y de depósito**. `arquitecto-de-datos` revisa, una sola vez, que los eventos de venta, cobro, depósito y salida lleven todo lo que usará VCJ-12: un evento guardado no se completa después. Revisa `seguridad`. **Programado (2026-12-24), §22; faltan las dos revisiones.**
 3. Pago y anticipo de Planilla, y sus anulaciones. Después de unir PL-11b. Revisa `seguridad`.
 4. Conteo y ajuste. Revisan `contador-guatemala` y `seguridad`.
 5. Pantalla «Dinero guardado» y la opción nueva en Planilla.
@@ -1310,3 +1310,34 @@ El destino `planilla` reemplaza a `pago_registrado` para Planilla; el de compras
 **Al contador**
 6. Confirmar que la regla 8 (saldos iguales) y un faltante que solo admite «pérdida» bastan para empezar.
 7. Confirmar la forma simplificada de `saldo_inicial` (regla 16).
+
+## 22. CXC-DG-C corta, commits 1 y 2: cómo quedó (2026-12-24)
+
+**Hecho.** Las tres tablas (migraciones `0039` y `0040`), sus privilegios, permisos y auditoría permanente. Las salidas
+(`/cuentas-por-cobrar/salidas-de-valores`: listar, ver, dar y anular), dentro del saldo guardado, del reporte y de «lo
+registrado después del corte». Eventos `salida_de_valores_registrada` y `_anulada`,
+`deposito_de_efectivo_registrado` y `_anulado`. A-1: `cobro_registrado` lleva `cuentaBancariaId`; `cobro_anulado`, además
+`forma`, `movimientoId` y `anulacionEnBancos`.
+
+**Decisiones**
+- Los eventos de salida no llevan `entregadoA` ni `motivo`: son datos de personas y la partida no los usa. Se leen de la
+  salida.
+- Los eventos de venta ya llevaban lo que usará VCJ-12: no se cambiaron.
+- `cuentaBancariaId` solo va con las formas `deposito` y `nota_ligada`; en las demás es nulo porque no hay movimiento de
+  Bancos.
+- Toda salida con fecha anterior a hoy pide motivo (§21). Con la misma fecha del último conteo se admite; antes, no.
+- Anular pide el mes de hoy abierto, porque el dinero vuelve con fecha de hoy.
+- El número es `año-correlativo` solo si la empresa reinicia sus correlativos; si no, el correlativo solo.
+- La clave de idempotencia es opcional; la misma clave con otro contenido se rechaza.
+
+**A mano**
+- A-4, compra pagada con el efectivo de la venta: salida con destino `otro` y motivo «Pago de la factura [serie y número]
+  de [proveedor]».
+
+**Pendiente**
+- Revisión de `arquitecto-de-datos` (eventos) y de `seguridad` (commit 2).
+- Commits 3 a 6: Planilla, conteo y ajuste (con la parte de M-6 sobre depósitos y ventas anteriores a un ajuste),
+  pantallas, y reporte con «Por comprobar con el estado de cuenta», Excel y el retiro de `AVISO_SIN_SALIDAS`.
+- Comprobante impreso de la salida: no se programó.
+- VCJ-12: el depósito del efectivo de un turno de caja no publica evento de dinero guardado, y Contabilidad tendrá que
+  leer el tipo de persona para la partida de `dueno`.
