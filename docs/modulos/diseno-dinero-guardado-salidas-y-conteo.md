@@ -1404,6 +1404,9 @@ M-1, A-3 (`dinero_del_dueno`) y la parte de M-6 sobre depósitos, ventas y cobro
   `corregir`); para eso `arrancar_app` puede actualizar `anticipo_de_planilla_id` y `entregado_a`. No publica evento: el
   dinero no se movió, y la anulación posterior lleva el anticipo nuevo. **VCJ-12 debe casar la partida por `salidaId`.**
 - Un anticipo pagado de lo guardado que se **condona** deja la salida vigente: el dinero sí salió.
+- Al anular por error con Bancos activo, si el anticipo tiene salida vigente (pregunta
+  `planilla.salio_del_dinero_guardado`) no se manda a depositar contra la caja general de planilla: se avisa que el
+  efectivo volvió al dinero guardado y que se lleva al banco con «Depositar efectivo».
 - Con Ventas y cobros apagado la opción se rechaza con «Esa forma de pago no está disponible.».
 - El anulador de una salida (`esquemaAnularSalida`) usa el mismo filtro de textos que al darla.
 
@@ -1418,3 +1421,7 @@ M-1, A-3 (`dinero_del_dueno`) y la parte de M-6 sobre depósitos, ventas y cobro
 - Revisión de `seguridad`.
 - Commit 5: la opción «Del dinero guardado de las ventas» en Planilla, solo con Ventas y cobros activo y con
   `salidas-de-valores.crear`; y al anular, no ofrecer otra fecha que hoy.
+- Commit 5, **obligatorio**: al anular por error un anticipo que salió de lo guardado, la pantalla no puede repetir antes de
+  confirmar «deposítelo y clasifique el depósito contra la caja general de planilla» (`lineasDelEfectivo`, que usan el
+  resumen y la confirmación del cierre): contaría el efectivo dos veces. Debe saber si hubo salida y decir lo mismo que el
+  servidor (`efectivo_vuelve_al_dinero_guardado`).

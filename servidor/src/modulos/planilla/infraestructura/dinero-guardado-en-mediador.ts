@@ -1,6 +1,7 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import '../../core/contratos/planilla-dinero-guardado.contratos.js';
 import type {
+  DocumentoPagadoConLoGuardado,
   PagoEnEfectivoAnulado,
   SalidaParaPlanilla,
 } from '../../core/contratos/planilla-dinero-guardado.contratos.js';
@@ -20,6 +21,11 @@ export class DineroGuardadoEnMediador implements DineroGuardadoDeVentas {
 
   async sacar(operador: Operador, salida: SalidaParaPlanilla): Promise<void> {
     await mediador.enviar(operador, 'cuentas-por-cobrar.sacar_para_planilla', salida);
+  }
+
+  async salioDeAhi(operador: Operador, documento: DocumentoPagadoConLoGuardado): Promise<boolean> {
+    const respuestas = await mediador.preguntarATodos(operador, 'planilla.salio_del_dinero_guardado', documento);
+    return respuestas.length > 0;
   }
 
   pagoAnulado(operador: Operador, anulado: PagoEnEfectivoAnulado): Promise<void> {

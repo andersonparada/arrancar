@@ -12,6 +12,14 @@ import type { SalidaDeValores } from '../../dominio/salidas/salida-de-valores.js
 import { aSalidaDeValores } from './salida-de-valores.mapeador.js';
 import { salidasDeValores as tabla } from './salidas-de-valores.tablas.js';
 
+const vigenteDe = ({ pagoDePlanillaId, anticipoDePlanillaId }: DocumentoPagadoConLoGuardado) =>
+  and(
+    pagoDePlanillaId
+      ? eq(tabla.pagoDePlanillaId, pagoDePlanillaId)
+      : eq(tabla.anticipoDePlanillaId, anticipoDePlanillaId!),
+    eq(tabla.estado, 'vigente'),
+  );
+
 const igualSinSignos = (columna: AnyPgColumn, valor: string) =>
   sql`${columna} = upper(regexp_replace(${valor}, '[^A-Za-z0-9]', '', 'g'))`;
 
@@ -41,15 +49,13 @@ export class RepositorioDeSalidasDeValoresDrizzle implements RepositorioDeSalida
       .where(eq(tabla.id, id));
   }
 
-  async bloquearVigenteDePlanilla({ pagoDePlanillaId, anticipoDePlanillaId }: DocumentoPagadoConLoGuardado) {
-    const delDocumento = pagoDePlanillaId
-      ? eq(tabla.pagoDePlanillaId, pagoDePlanillaId)
-      : eq(tabla.anticipoDePlanillaId, anticipoDePlanillaId!);
-    const [fila] = await transaccionEnCurso()
-      .select()
-      .from(tabla)
-      .where(and(delDocumento, eq(tabla.estado, 'vigente')))
-      .for('update');
+  async hayVigenteDePlanilla(documento: DocumentoPagadoConLoGuardado) {
+    const filas = await transaccionEnCurso().select({ id: tabla.id }).from(tabla).where(vigenteDe(documento));
+    return filas.length > 0;
+  }
+
+  async bloquearVigenteDePlanilla(documento: DocumentoPagadoConLoGuardado) {
+    const [fila] = await transaccionEnCurso().select().from(tabla).where(vigenteDe(documento)).for('update');
     return fila ? aSalidaDeValores(fila) : null;
   }
 

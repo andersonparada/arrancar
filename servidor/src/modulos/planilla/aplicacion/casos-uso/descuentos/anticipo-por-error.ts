@@ -14,8 +14,10 @@ import type { ConstanciaDeEntrega } from '../../../dominio/pagos/datos-de-pago.j
 import type { DescuentoDto, SolicitudDeAnticipo, VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { ConsultasDeDescuentos, InicioContable } from '../../puertos/puertos-de-descuentos.js';
 import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
+import type { DineroGuardadoDeVentas } from '../../puertos/puertos-del-dinero-guardado.js';
 import {
   AVISO_DE_EFECTIVO_EN_CAJA,
+  AVISO_DE_EFECTIVO_EN_LO_GUARDADO,
   AVISO_SI_EL_EFECTIVO_NO_ESTA,
   avisosDelDinero,
   diferenciaEnCaja,
@@ -50,6 +52,7 @@ export interface RespuestaDeLaCaja {
 export type DependenciasDeAnticipoPorError = DependenciasDeEventosDeAnticipos & {
   consultas: Pick<ConsultasDeDescuentos, 'publicoSuSalida'>;
   bancos: Pick<OrdenesABancos, 'estaActivo'>;
+  dineroGuardado: Pick<DineroGuardadoDeVentas, 'salioDeAhi'>;
   reloj: Reloj;
   periodos: PeriodosContables;
   inicioContable: InicioContable;
@@ -145,15 +148,25 @@ async function avisosDeLaAnulacion(
   return avisosDelDinero({ antes, vista, diferencia, nombre, inicio });
 }
 
-/** Con Bancos activo y efectivo de la caja que vuelve (no salió, o el correcto es menor), qué hacer con él. */
+/** A dónde volvió el efectivo dice qué hacer con él; sin Bancos no hay nada que depositar. */
+async function avisoDeDeposito(
+  { bancos, dineroGuardado }: DependenciasDeAnticipoPorError,
+  { operador, antes }: Anulacion,
+): Promise<AvisoDePago[]> {
+  if (!(await bancos.estaActivo(operador))) return [];
+  const guardado = await dineroGuardado.salioDeAhi(operador, { anticipoDePlanillaId: antes.id });
+  return [guardado ? AVISO_DE_EFECTIVO_EN_LO_GUARDADO : AVISO_DE_EFECTIVO_EN_CAJA];
+}
+
+/** Con efectivo de la caja que vuelve (no salió, o el correcto es menor), qué hacer con él. */
 async function avisoDeEfectivo(
   dependencias: DependenciasDeAnticipoPorError,
-  { operador, respuesta, diferencia, deLaCaja }: Anulacion & { diferencia: number; deLaCaja: boolean },
+  datos: Anulacion & { diferencia: number; deLaCaja: boolean },
 ): Promise<AvisoDePago[]> {
-  const noSalio = respuesta.dineroDeLaCaja === 'no_salio';
-  if (!deLaCaja || (!noSalio && diferencia <= 0)) return [];
-  const conBancos = await dependencias.bancos.estaActivo(operador);
-  return [...(conBancos ? [AVISO_DE_EFECTIVO_EN_CAJA] : []), ...(noSalio ? [AVISO_SI_EL_EFECTIVO_NO_ESTA] : [])];
+  const noSalio = datos.respuesta.dineroDeLaCaja === 'no_salio';
+  if (!datos.deLaCaja || (!noSalio && datos.diferencia <= 0)) return [];
+  const deposito = await avisoDeDeposito(dependencias, datos);
+  return [...deposito, ...(noSalio ? [AVISO_SI_EL_EFECTIVO_NO_ESTA] : [])];
 }
 
 /** Sin monto no hay partida que reversar. */

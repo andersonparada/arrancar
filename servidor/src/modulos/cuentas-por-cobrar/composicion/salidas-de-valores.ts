@@ -41,13 +41,16 @@ export function dependenciasDeSalidas() {
   };
 }
 
-/** La orden y el aviso de Planilla: pagar con el dinero guardado y anular ese pago. */
+/** La orden, la pregunta y el aviso de Planilla: pagar con el dinero guardado, saber si salió de ahí y anular. */
 function atenderAPlanilla(dependencias: ReturnType<typeof dependenciasDeSalidas>): void {
   const completas = { ...dependencias, permisosDeUsuario };
   const sacar = new SacarParaPlanilla(completas);
   const anular = new AnularSalidaDePlanilla(completas);
   mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.sacar_para_planilla', (datos, operador) =>
     sacar.ejecutar(operador, datos),
+  );
+  mediador.responder('cuentas-por-cobrar', 'planilla.salio_del_dinero_guardado', async (documento) =>
+    (await dependencias.salidas.hayVigenteDePlanilla(documento)) ? true : null,
   );
   mediador.escuchar('cuentas-por-cobrar', 'planilla.pago_en_efectivo_anulado', (datos, operador) =>
     anular.ejecutar(operador, datos),

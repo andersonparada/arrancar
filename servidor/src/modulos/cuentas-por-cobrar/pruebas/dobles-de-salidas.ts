@@ -32,6 +32,10 @@ export class SalidasEnMemoria {
     Object.assign(this.salidas.get(id)!, { estado: 'anulado', anulacion });
   }
 
+  async hayVigenteDePlanilla(documento: Parameters<SalidasEnMemoria['bloquearVigenteDePlanilla']>[0]) {
+    return (await this.bloquearVigenteDePlanilla(documento)) !== null;
+  }
+
   async bloquearVigenteDePlanilla({ pagoDePlanillaId, anticipoDePlanillaId }: DocumentoPagadoConLoGuardado) {
     const delDocumento = (s: Guardada) =>
       pagoDePlanillaId ? s.pagoDePlanillaId === pagoDePlanillaId : s.anticipoDePlanillaId === anticipoDePlanillaId;

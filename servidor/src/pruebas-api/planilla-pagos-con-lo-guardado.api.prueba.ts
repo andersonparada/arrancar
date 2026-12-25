@@ -55,6 +55,8 @@ const anularPorError = (descuentoId: string, a?: { monto: string }) =>
   });
 const salidasVigentes = async () =>
   ((await e.dueno.get(SALIDAS)).cuerpo.filas as Array<Record<string, unknown>>).filter((s) => s.estado === 'vigente');
+const codigosDe = (respuesta: { cuerpo: { advertencias: { codigo: string }[] } }) =>
+  respuesta.cuerpo.advertencias.map(({ codigo }) => codigo);
 const ok = (respuesta: { estado: number; cuerpo: unknown }) =>
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBeLessThan(300);
 
@@ -174,13 +176,16 @@ describe('a la vez', () => {
 });
 
 describe('anticipos del dinero guardado y sus anulaciones (M-5)', () => {
-  it('«no salió» devuelve el dinero', async () => {
+  it('«no salió» devuelve el dinero y no manda a depositarlo contra la caja de planilla', async () => {
     const dado = await anticipo('200.00');
     ok(dado);
     expect(await efectivo()).toBe('2800.00');
 
-    ok(await anularPorError(dado.cuerpo.descuento.id));
+    const anulado = await anularPorError(dado.cuerpo.descuento.id);
 
+    ok(anulado);
+    expect(codigosDe(anulado)).toContain('efectivo_vuelve_al_dinero_guardado');
+    expect(codigosDe(anulado)).not.toContain('efectivo_vuelve_a_la_caja');
     expect(await efectivo()).toBe('3000.00');
   });
 
@@ -208,8 +213,11 @@ describe('anticipos del dinero guardado y sus anulaciones (M-5)', () => {
     const dado = await anticipo('500.00');
     ok(dado);
 
-    ok(await anularPorError(dado.cuerpo.descuento.id, { monto: '300.00' }));
+    const anulado = await anularPorError(dado.cuerpo.descuento.id, { monto: '300.00' });
 
+    ok(anulado);
+    expect(codigosDe(anulado)).toContain('efectivo_vuelve_al_dinero_guardado');
+    expect(codigosDe(anulado)).not.toContain('efectivo_vuelve_a_la_caja');
     expect(await efectivo()).toBe('2700.00');
     const vigentes = await salidasVigentes();
     expect(vigentes).toEqual([expect.objectContaining({ efectivo: '300.00', destino: 'planilla' })]);

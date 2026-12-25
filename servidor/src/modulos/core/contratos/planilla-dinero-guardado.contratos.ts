@@ -29,6 +29,10 @@ declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     'cuentas-por-cobrar.sacar_para_planilla': { datos: SalidaParaPlanilla; respuesta: { salidaId: string } };
   }
+  interface PreguntasEntreModulos {
+    /** ¿Ese pago o anticipo tiene una salida vigente del dinero guardado? Quien no la tiene responde `null`. */
+    'planilla.salio_del_dinero_guardado': { datos: DocumentoPagadoConLoGuardado; respuesta: true | null };
+  }
   interface AvisosEntreModulos {
     /** Quien guardó la salida la anula o la liga al anticipo correcto; sin salida de ese documento, no hace nada. */
     'planilla.pago_en_efectivo_anulado': PagoEnEfectivoAnulado;
