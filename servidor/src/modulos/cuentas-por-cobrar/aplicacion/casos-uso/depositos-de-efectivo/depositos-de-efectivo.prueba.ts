@@ -187,3 +187,16 @@ describe('un depósito atrasado después de un saldo inicial', () => {
     expect(delDia).toMatchObject({ avisos: [] });
   });
 });
+
+describe('un depósito anotado después del ajuste y corregido', () => {
+  it('anularlo no avisa: el ajuste no lo tomó en cuenta', async () => {
+    const recibo = e.depositos.sembrarRecibo({ montoCentavos: 10000, fecha: '2026-03-01' });
+    const creadoEn = new Date('2000-01-01');
+    e.ajustesDeConteo.vigentes = [{ tipo: 'saldo_inicial', fecha: HOY_DEL_DEPOSITO, creadoEn }];
+    const { id } = await depositar({ cobroIds: [recibo.id], montoDepositado: '100.00', fecha: '2026-03-02' });
+
+    const anulado = await new AnularDepositoDeEfectivo(e.dependencias()).ejecutar(operador, { id, motivo: 'No fue' });
+
+    expect(anulado).toMatchObject({ estado: 'anulado', avisos: [] });
+  });
+});

@@ -36,7 +36,8 @@ export class AnularDepositoDeEfectivo extends CasoDeUsoConFuncion<
     if (deposito.estado === 'anulado') throw new DepositoYaAnulado();
     await revertirElDeposito(this.dependencias, operador, { deposito, motivo: texto });
     const ajustes = await this.dependencias.ajustesDeConteo.desde(deposito.fecha);
-    const avisos = avisosDelDepositoCambiado(deposito.fecha, ajustes);
+    const anotadoEn = await this.dependencias.depositos.anotadoEn(id);
+    const avisos = avisosDelDepositoCambiado({ fecha: deposito.fecha, anotadoEn }, ajustes);
     return { ...(await detalleDelDeposito(this.dependencias.lecturas, id)), avisos };
   }
 }

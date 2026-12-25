@@ -20,9 +20,13 @@ export const HOY_DEL_CONTEO = '2027-01-31';
 
 /** Los ajustes vigentes que ven las ventas, los cobros y los depósitos: la fecha que la prueba quiera. */
 export class AjustesVigentesEnMemoria {
-  vigentes: AjusteVigente[] = [];
+  /** Sin `creadoEn`, el ajuste es posterior a todo lo anotado. */
+  vigentes: Array<Omit<AjusteVigente, 'creadoEn'> & { creadoEn?: Date }> = [];
 
-  desde = async (fecha: string) => this.vigentes.filter((ajuste) => ajuste.fecha >= fecha);
+  desde = async (fecha: string): Promise<AjusteVigente[]> =>
+    this.vigentes
+      .filter((ajuste) => ajuste.fecha >= fecha)
+      .map((ajuste) => ({ creadoEn: new Date('2999-01-01'), ...ajuste }));
 }
 
 export class ConteosEnMemoria {

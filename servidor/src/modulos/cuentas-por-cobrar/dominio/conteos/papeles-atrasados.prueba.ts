@@ -12,7 +12,15 @@ import {
 } from './papeles-atrasados.js';
 import type { TipoDeAjusteDeConteo } from './tipos-de-ajuste.js';
 
-const ajuste = (tipo: TipoDeAjusteDeConteo, fecha = '2027-01-05'): AjusteVigente => ({ tipo, fecha });
+const ANOTADO = new Date('2027-01-10T12:00:00Z');
+const DESPUES_DE_ANOTARLO = new Date('2027-01-20T12:00:00Z');
+const ANTES_DE_ANOTARLO = new Date('2027-01-06T12:00:00Z');
+
+const ajuste = (tipo: TipoDeAjusteDeConteo, fecha = '2027-01-05', creadoEn = DESPUES_DE_ANOTARLO): AjusteVigente => ({
+  tipo,
+  fecha,
+  creadoEn,
+});
 
 describe('venta o cobro en efectivo frente a los ajustes', () => {
   it('anterior a un sobrante se rechaza, aunque haya otros ajustes', () => {
@@ -45,8 +53,10 @@ describe('venta o cobro en efectivo frente a los ajustes', () => {
 describe('cambios a un depósito frente a los ajustes', () => {
   it('avisa con un ajuste de cualquier tipo ese día o después, una sola vez', () => {
     const ajustes = [ajuste('sobrante'), ajuste('faltante', '2027-01-15')];
-    expect(avisosDelDepositoCambiado('2027-01-05', ajustes)).toEqual([avisoDeDineroYaContado('2027-01-15')]);
-    expect(avisosDelDepositoCambiado('2027-01-16', ajustes)).toEqual([]);
+    expect(avisosDelDepositoCambiado({ fecha: '2027-01-05', anotadoEn: ANOTADO }, ajustes)).toEqual([
+      avisoDeDineroYaContado('2027-01-15'),
+    ]);
+    expect(avisosDelDepositoCambiado({ fecha: '2027-01-16', anotadoEn: ANOTADO }, ajustes)).toEqual([]);
   });
 
   it('solo un faltante posterior lo rechaza, con su fecha', () => {
@@ -74,11 +84,13 @@ describe('un depósito nuevo con fecha atrasada', () => {
 describe('corregir la fecha o el total de un depósito', () => {
   const de = (fecha: string, totalCentavos: number) => ({ fecha, totalCentavos });
   const corregir = (despues: ReturnType<typeof de>) =>
-    avisosDelDepositoCorregido({ antes: de('2027-01-04', 50000), despues }, [ajuste('saldo_inicial')]);
+    avisosDelDepositoCorregido({ antes: de('2027-01-04', 50000), despues, anotadoEn: ANOTADO }, [
+      ajuste('saldo_inicial'),
+    ]);
 
   it('si ahora había salido más antes de contar, lo guardado baja', () => {
     expect(corregir(de('2027-01-04', 60000))).toEqual([avisoDeDepositoYaSalido('2027-01-05')]);
-    const movido = { antes: de('2027-01-08', 50000), despues: de('2027-01-03', 50000) };
+    const movido = { antes: de('2027-01-08', 50000), despues: de('2027-01-03', 50000), anotadoEn: ANOTADO };
     expect(avisosDelDepositoCorregido(movido, [ajuste('sobrante')])).toEqual([avisoDeDepositoYaSalido('2027-01-05')]);
   });
 
@@ -89,5 +101,25 @@ describe('corregir la fecha o el total de un depósito', () => {
 
   it('si a la fecha del conteo no cambia, no avisa', () => {
     expect(corregir(de('2027-01-03', 50000))).toEqual([]);
+  });
+});
+
+describe('un depósito anotado después del ajuste: el ajuste no lo tomó en cuenta', () => {
+  const saldoInicial = [ajuste('saldo_inicial', '2027-01-05', ANTES_DE_ANOTARLO)];
+  const antes = { fecha: '2027-01-03', totalCentavos: 50000 };
+  const corregir = (fecha: string, totalCentavos: number) =>
+    avisosDelDepositoCorregido({ antes, despues: { fecha, totalCentavos }, anotadoEn: ANOTADO }, saldoInicial);
+
+  it('corregir la fecha a después del conteo, o al mismo día, no avisa', () => {
+    expect(corregir('2027-01-09', 50000)).toEqual([]);
+    expect(corregir('2027-01-05', 50000)).toEqual([]);
+  });
+
+  it('anularlo no avisa', () => {
+    expect(avisosDelDepositoCambiado({ fecha: antes.fecha, anotadoEn: ANOTADO }, saldoInicial)).toEqual([]);
+  });
+
+  it('bajar su total sigue avisando que el depósito baja lo guardado', () => {
+    expect(corregir('2027-01-03', 40000)).toEqual([avisoDeDepositoYaSalido('2027-01-05')]);
   });
 });

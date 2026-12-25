@@ -1398,14 +1398,18 @@ Vale para efectivo sin caja y ajustes vigentes.
 | Venta o cobro del **mismo día**, anotado después del ajuste | `sobrante` | Entra con aviso (A2) y sale en el reporte |
 | Venta o cobro del **mismo día** | Los otros tres | Entra sin aviso |
 | Depósito **nuevo** con fecha **anterior** | `saldo_inicial`, `dinero_del_dueno` o `sobrante` | Entra con aviso (D1) y sale en el reporte (respuesta de `contador-guatemala`) |
-| Anular un depósito de fecha igual o anterior | Cualquiera | Entra con aviso (A1). Nunca se rechaza |
+| Anular un depósito de fecha igual o anterior, anotado **antes** del ajuste | Cualquiera | Entra con aviso (A1). Nunca se rechaza |
+| Anular un depósito anotado **después** del ajuste | Cualquiera | Sin aviso: el ajuste no lo tomó en cuenta |
+| Corregir la fecha o el total de un depósito anotado **después** del ajuste | Cualquiera menos el rechazo R2 | Aviso (D1) si queda con fecha anterior al conteo; si no, ninguno |
 | Corregir la fecha o el total de un depósito, si `min(fechaDeReversa, fecha nueva)` es anterior al último faltante | `faltante` | **Se rechaza** (R2) |
-| Corregir la fecha o el total de un depósito, si no se rechazó, y a la fecha del ajuste ahora había salido **más** (lo guardado baja) | Cualquiera | Entra con aviso (D1) |
+| Corregir uno anotado **antes** del ajuste, si no se rechazó, y a la fecha del ajuste ahora había salido **más** (lo guardado baja) | Cualquiera | Entra con aviso (D1) |
 | Lo mismo, si había salido **menos** (lo guardado sube) | Cualquiera | Entra con aviso (A1) |
 | Lo mismo, si a la fecha de ningún ajuste cambia lo que había salido | Cualquiera | Libre, sin aviso |
 | Corregir solo la boleta o la cuenta | Cualquiera | Libre, sin aviso |
 | `saldo_inicial` con lo esperado en negativo | — | Se acepta por toda la diferencia (contado − esperado), con pregunta antes (P1) |
 | `sobrante` con lo esperado en negativo | — | No pasa de lo contado; el resto solo puede ser `dinero_del_dueno`. Sigue igual |
+
+En un depósito corregido, «anotado» es el momento en que se anotó el primero de la cadena de correcciones.
 
 Si hay varios ajustes que avisan, sale un solo aviso, con la fecha del más reciente. Si corresponden A1 y A2, salen los dos.
 
@@ -1635,10 +1639,15 @@ ventanas esperan a saber de dónde salió el dinero y a que carguen las cuentas.
 - Un depósito nuevo del mismo día del ajuste no avisa: lo normal es contar y después ir al banco.
 - En «Anotado después de un ajuste», un depósito corregido dejó igual lo guardado si el total no cambió y quedó anotado
   el día en que se revirtió el anterior. Así, con el mes cerrado, corregir solo la boleta no sale.
+- Un depósito anotado después de un ajuste no estaba en él: anularlo no avisa, y corregirlo avisa D1 solo si queda con
+  fecha anterior al conteo. «Anotado» es el momento del primero de la cadena de correcciones, aunque alguna haya cambiado
+  la fecha o el total.
 - Al anular desde Planilla, si «Anulado desde Planilla: » más el motivo pasa de 300 letras, se guarda solo el motivo.
 - La advertencia de la factura dice «lo que debe a sus proveedores», sin nombrar el módulo, y solo sale si está activo.
 
 **Anotado, no programado**
+- «Anotado después de un ajuste» todavía lista como «Depósito anulado» o «Depósito corregido» uno atrasado que ya no pide
+  nada según los avisos.
 - Corregir dos veces solo la boleta de un depósito atrasado lo saca de «Anotado después de un ajuste».
 - «Depósito corregido» muestra la fecha y el total nuevos, no los anteriores (están en «Depósitos por revisar»).
 - Al anular un pago, la ficha deja de decir «Salió: Del dinero guardado de las ventas».

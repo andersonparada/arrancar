@@ -133,6 +133,18 @@ export class RepositorioDeDepositosDeEfectivoDrizzle implements RepositorioDeDep
     );
   }
 
+  async anotadoEn(id: string): Promise<Date> {
+    const { rows } = await transaccionEnCurso().execute<{ anotado_en: string }>(sql`
+      with recursive cadena as (
+        select reemplaza_a_id, creado_en from cuentas_por_cobrar.depositos_de_efectivo where id = ${id}
+        union all
+        select d.reemplaza_a_id, d.creado_en
+        from cuentas_por_cobrar.depositos_de_efectivo d join cadena c on d.id = c.reemplaza_a_id
+      )
+      select min(creado_en) as anotado_en from cadena`);
+    return new Date(rows[0]!.anotado_en);
+  }
+
   /** Los recibos quedan pendientes (`cobros.deposito_de_efectivo_id` nulo); la liga histórica del depósito se conserva. */
   async soltarRecibos(depositoId: string): Promise<void> {
     await transaccionEnCurso()

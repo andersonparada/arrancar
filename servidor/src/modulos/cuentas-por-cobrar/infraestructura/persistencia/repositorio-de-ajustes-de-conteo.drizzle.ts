@@ -77,7 +77,7 @@ export class RepositorioDeAjustesDeConteoDrizzle implements RepositorioDeAjustes
 
   async desde(fecha: string): Promise<AjusteVigente[]> {
     return transaccionEnCurso()
-      .select({ tipo: tabla.tipo, fecha: tabla.fecha })
+      .select({ tipo: tabla.tipo, fecha: tabla.fecha, creadoEn: tabla.creadoEn })
       .from(tabla)
       .where(and(gte(tabla.fecha, fecha), eq(tabla.estado, 'vigente')));
   }

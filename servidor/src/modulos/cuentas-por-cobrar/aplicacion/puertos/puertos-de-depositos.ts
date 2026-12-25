@@ -54,6 +54,8 @@ export interface RepositorioDeDepositosDeEfectivo {
   ligarRecibos(depositoId: string, cobroIds: readonly string[]): Promise<number>;
   /** El depósito con la fila bloqueada y sus recibos; `null` si no existe en la empresa. */
   bloquear(id: string): Promise<DepositoDeEfectivo | null>;
+  /** Cuándo se anotó; el de una corrección es el del primero que se anotó. */
+  anotadoEn(id: string): Promise<Date>;
   /** Devuelve los recibos del depósito a pendientes. */
   soltarRecibos(depositoId: string): Promise<void>;
   marcarAnulado(depositoId: string, anulacion: AnulacionDelDeposito): Promise<void>;

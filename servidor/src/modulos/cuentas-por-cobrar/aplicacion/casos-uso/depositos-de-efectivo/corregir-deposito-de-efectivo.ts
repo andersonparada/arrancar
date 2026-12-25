@@ -72,6 +72,7 @@ export class CorregirDepositoDeEfectivo extends CasoDeUsoConFuncion<SolicitudDeC
     const desde = menorFecha(antes.fecha, menorFecha(despues.fecha, calculado.fecha));
     const ajustes = await this.dependencias.ajustesDeConteo.desde(desde);
     exigirSinFaltantePosterior(menorFecha(fechaDeReversa, calculado.fecha), ajustes);
-    return avisosDelDepositoCorregido({ antes, despues }, ajustes);
+    const anotadoEn = await this.dependencias.depositos.anotadoEn(anterior.id);
+    return avisosDelDepositoCorregido({ antes, despues, anotadoEn }, ajustes);
   }
 }

@@ -27,6 +27,7 @@ export const HOY_DEL_DEPOSITO = '2026-12-02';
 export class DepositosEnMemoria implements RepositorioDeDepositosDeEfectivo, ConsultasDeDepositosDeEfectivo {
   recibos = new Map<string, ReciboPorDepositar>();
   depositos = new Map<string, DepositoDeEfectivo & { anulacion: AnulacionDelDeposito | null }>();
+  private readonly anotados = new Map<string, Date>();
 
   sembrarRecibo(cambios: Partial<ReciboPorDepositar> = {}): ReciboPorDepositar {
     const recibo: ReciboPorDepositar = {
@@ -50,6 +51,7 @@ export class DepositosEnMemoria implements RepositorioDeDepositosDeEfectivo, Con
   }
 
   async agregar(deposito: Omit<DepositoDeEfectivo, 'cobroIds' | 'estado'>): Promise<void> {
+    this.anotados.set(deposito.id, new Date());
     this.depositos.set(deposito.id, { ...deposito, estado: 'vigente', cobroIds: [], anulacion: null });
   }
 
@@ -64,6 +66,11 @@ export class DepositosEnMemoria implements RepositorioDeDepositosDeEfectivo, Con
 
   async bloquear(id: string): Promise<DepositoDeEfectivo | null> {
     return this.depositos.get(id) ?? null;
+  }
+
+  async anotadoEn(id: string): Promise<Date> {
+    const anterior = this.depositos.get(id)!.reemplazaAId;
+    return anterior ? this.anotadoEn(anterior) : this.anotados.get(id)!;
   }
 
   async soltarRecibos(depositoId: string): Promise<void> {

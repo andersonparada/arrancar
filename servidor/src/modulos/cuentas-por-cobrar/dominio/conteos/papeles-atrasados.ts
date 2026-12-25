@@ -11,6 +11,8 @@ export interface AjusteVigente {
   tipo: TipoDeAjusteDeConteo;
   /** La del conteo. */
   fecha: string;
+  /** Cuándo se anotó el ajuste. */
+  creadoEn: Date;
 }
 
 export const avisoDeDineroYaContado = (fecha: string): string =>
@@ -51,9 +53,14 @@ export function avisosDelDineroRecibido(fecha: string, ajustes: readonly AjusteV
   return [...avisoDelMasReciente(posteriores), ...delMismoDia];
 }
 
-/** Anular un depósito de esa fecha: avisa si hay un ajuste ese día o después. */
-export const avisosDelDepositoCambiado = (fecha: string, ajustes: readonly AjusteVigente[]): string[] =>
-  avisoDelMasReciente(ajustes.filter((ajuste) => ajuste.fecha >= fecha));
+/** Un ajuste hecho antes de anotar el depósito no pudo tomarlo en cuenta. */
+const loTomoEnCuenta = (ajuste: AjusteVigente, anotadoEn: Date): boolean => ajuste.creadoEn > anotadoEn;
+
+/** Anular un depósito: avisa si un ajuste de ese día o posterior lo tomó en cuenta. */
+export const avisosDelDepositoCambiado = (
+  { fecha, anotadoEn }: { fecha: string; anotadoEn: Date },
+  ajustes: readonly AjusteVigente[],
+): string[] => avisoDelMasReciente(ajustes.filter((a) => a.fecha >= fecha && loTomoEnCuenta(a, anotadoEn)));
 
 /**
  * Un depósito nuevo con fecha anterior a un conteo ajustado (respuesta de `contador-guatemala`). El faltante no cuenta:
@@ -73,18 +80,40 @@ export interface DepositoEnElTiempo {
 const salidoAl = (deposito: DepositoEnElTiempo, fecha: string): number =>
   deposito.fecha <= fecha ? deposito.totalCentavos : 0;
 
+/** Un depósito antes y después de corregirlo, y cuándo se anotó el original. */
+export interface CorreccionEnElTiempo {
+  antes: DepositoEnElTiempo;
+  despues: DepositoEnElTiempo;
+  anotadoEn: Date;
+}
+
+/**
+ * Cuánto más (o menos) había salido a la fecha del conteo. Si el ajuste no tomó en cuenta el depósito, solo importa que
+ * ahora quede con fecha anterior al conteo, como uno nuevo.
+ */
+function cambioEnLoSalido({ antes, despues, anotadoEn }: CorreccionEnElTiempo, ajuste: AjusteVigente): number {
+  if (loTomoEnCuenta(ajuste, anotadoEn)) return salidoAl(despues, ajuste.fecha) - salidoAl(antes, ajuste.fecha);
+  return despues.fecha < ajuste.fecha ? despues.totalCentavos : 0;
+}
+
+const porAntiguedad = (uno: AjusteVigente, otro: AjusteVigente): number =>
+  uno.fecha.localeCompare(otro.fecha) || uno.creadoEn.getTime() - otro.creadoEn.getTime();
+
 /**
  * Corregir la fecha o el total de un depósito. Manda el ajuste más reciente para el que cambia lo que había salido: si
  * ahora había salido más, lo guardado baja; si menos, sube. Si no cambia para ninguno, no hay aviso.
  */
 export function avisosDelDepositoCorregido(
-  { antes, despues }: { antes: DepositoEnElTiempo; despues: DepositoEnElTiempo },
+  correccion: CorreccionEnElTiempo,
   ajustes: readonly AjusteVigente[],
 ): string[] {
-  const fecha = ultimaFecha(ajustes.filter((a) => salidoAl(antes, a.fecha) !== salidoAl(despues, a.fecha)));
-  if (fecha === null) return [];
-  const bajaLoGuardado = salidoAl(despues, fecha) > salidoAl(antes, fecha);
-  return [bajaLoGuardado ? avisoDeDepositoYaSalido(fecha) : avisoDeDineroYaContado(fecha)];
+  const ajuste = ajustes
+    .filter((a) => cambioEnLoSalido(correccion, a) !== 0)
+    .sort(porAntiguedad)
+    .at(-1);
+  if (ajuste === undefined) return [];
+  const bajaLoGuardado = cambioEnLoSalido(correccion, ajuste) > 0;
+  return [bajaLoGuardado ? avisoDeDepositoYaSalido(ajuste.fecha) : avisoDeDineroYaContado(ajuste.fecha)];
 }
 
 /** Lo que se depositó antes de un faltante cambiaría lo que ese conteo midió. @throws DepositoAntesDeUnFaltante */
