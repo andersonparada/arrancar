@@ -24,6 +24,8 @@ export interface LineaRetenida {
   trasElCese: boolean;
   /** Otra persona ya aclaró la duda que la frenaba: rige la medida de hoy. */
   aclarada: boolean;
+  /** Solo al medir lo liberable tras el cese: su orden pide lo que pidió al calcular. */
+  comoAlCalcular?: boolean;
   /** Lo pagado con pagos vigentes, sin liberación y con ella. */
   pagadoLibre: number;
   pagadoLiberado: number;

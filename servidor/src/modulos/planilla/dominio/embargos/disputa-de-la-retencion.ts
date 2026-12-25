@@ -95,8 +95,8 @@ function medirConDatos(
     posteriores,
   }: { linea: LineaRetenida; ordenes: readonly OrdenParaMedir[]; posteriores: Posterior[] },
 ): Parcial {
-  const { descuentoId, monto, aclarada: soloHoy } = linea;
-  const base: PedidoDeMedicion = { ordenes, descuentoId, monto, soloHoy };
+  const { descuentoId, monto, aclarada: soloHoy, comoAlCalcular: propiaComoAlCalcular } = linea;
+  const base: PedidoDeMedicion = { ordenes, descuentoId, monto, soloHoy, propiaComoAlCalcular };
   const deHoy = medirAlPagar(recibo, base);
   const conForzadas = (forzadas: Forzada[]) =>
     forzadas.length === 0 ? deHoy.enDisputa : medirAlPagar(recibo, { ...base, forzadas }).enDisputa;

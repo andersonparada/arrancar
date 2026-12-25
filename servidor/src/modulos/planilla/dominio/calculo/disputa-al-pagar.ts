@@ -33,6 +33,8 @@ export interface PedidoDeMedicion {
   forzadas?: readonly Forzada[];
   /** La duda que frenaba la línea ya se aclaró: rige solo lo que se pide hoy. */
   soloHoy?: boolean;
+  /** Lo retenido tras el cese: la orden que se mide pide lo que pidió al calcular, no lo que le queda hoy. */
+  propiaComoAlCalcular?: boolean;
 }
 
 /** Ningún sueldo llega a esto: pedirlo es tomar todo lo que el límite de la ley deje. */
@@ -103,6 +105,9 @@ function cifraForzada(medida: Medida, version: DescuentoDeCalculo, { alLimite }:
   return pideHoy(medida, { ...version, fechaDeInicio: medida.recibo.periodo.desde }, true);
 }
 
+const cifraPropia = ({ propiaComoAlCalcular }: PedidoDeMedicion, antes: number, hoy: number): number =>
+  propiaComoAlCalcular === true ? antes : Math.min(antes, hoy);
+
 function cifraDe(medida: Medida, version: DescuentoDeCalculo, id: string): number {
   const { recibo, pedido } = medida;
   const forzada = pedido.forzadas?.find(({ descuentoId }) => descuentoId === id);
@@ -111,7 +116,7 @@ function cifraDe(medida: Medida, version: DescuentoDeCalculo, id: string): numbe
   const hoy = pideHoy(medida, version, propia);
   const antes = recibo.datos.ordenes.find((orden) => orden.descuentoId === id)?.pidio;
   if (antes === undefined || pedido.soloHoy === true) return hoy;
-  return propia ? Math.min(antes, hoy) : Math.max(antes, hoy);
+  return propia ? cifraPropia(pedido, antes, hoy) : Math.max(antes, hoy);
 }
 
 function conSusCifras(medida: Medida, orden: OrdenParaMedir): OrdenParaMedir {

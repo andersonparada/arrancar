@@ -15909,8 +15909,11 @@ disputado. **Decisiones al programar**
 2. «Lo liberable» (`dominio/embargos/lo-liberable.ts`) es la disputa de hoy menos la medida sin las órdenes nombradas, salvo
    la de la línea, y en esa segunda medida sin el piso ni lo detenido por un «no pagar»: la resolución los levanta. Sin el
    piso quitado, una duda ya medida al calcular no se podría liberar nunca.
-3. Lo retenido tras el cese se suelta entero: está en disputa por la propia orden, así que no se resta otra medida. Las
-   condiciones de la resolución las exige la base.
+3. Lo retenido tras el cese está en disputa por la propia orden, pero eso no suelta lo que frena otra que la resolución no
+   nombra: se mide solo lo de esas, con la propia pidiendo lo que pidió al calcular y sin contar su terminación por
+   autorizar, y se resta. Sin ninguna, se suelta entero. Sin la medición del recibo (o con una versión desconocida) no se
+   suelta nada mientras una orden sin nombrar, recibida o que rigiera al terminar el período, alcance la línea (corregido
+   en la revisión del 6a). Las condiciones de la resolución las exige la base.
 4. La solicitud se guarda antes de comparar con el máximo, para que la base diga primero qué le falta a la orden o a la
    resolución; si pasa del máximo, la transacción se deshace.
 5. Al autorizar, el caso de uso compara la huella y vuelve a medir (`datos_cambiados_al_autorizar`,

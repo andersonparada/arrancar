@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { descuento } from '../calculo/embargos.soporte.js';
+import type { OrdenParaMedir } from '../calculo/orden-para-medir.js';
 import { loLiberable } from './lo-liberable.js';
-import { comun, lineaRetenida, oficio, persona, posteriores } from './retenciones.soporte.js';
+import { comun, lineaRetenida, oficio, paraMedir, persona, posteriores } from './retenciones.soporte.js';
 
 const PROPIA = comun().descuento.id;
 const AJENA = posteriores().descuento.id;
@@ -16,6 +18,14 @@ const suelta = (nombradas: string[], linea: Parameters<typeof lineaRetenida>[1] 
     { lineaId: 'noviembre', nombradas, siempre: false },
   );
 
+/** Una línea posterior al cese de su orden, sin nombrar más que a ella. */
+const trasElCeseCon = (ordenesDeHoy: OrdenParaMedir[]) =>
+  loLiberable(persona({ lineas: [lineaRetenida('noviembre', { trasElCese: true, piso: 30_000 })], ordenesDeHoy }), {
+    lineaId: 'noviembre',
+    nombradas: [PROPIA],
+    siempre: false,
+  });
+
 describe('lo que una resolución suelta de una línea frenada', () => {
   it('lo que frena una orden que nombra; lo de una que no nombra sigue frenado', () => {
     expect(suelta([PROPIA, AJENA])).toEqual({ enDisputa: 30_000, maximo: 30_000 });
@@ -27,8 +37,41 @@ describe('lo que una resolución suelta de una línea frenada', () => {
     expect(suelta([PROPIA, AJENA], { pagadoLiberado: 10_000, liberable: 5_000 })?.maximo).toBe(15_000);
   });
 
-  it('lo retenido tras el cese se suelta entero, aunque solo nombre a su orden', () => {
-    expect(suelta([PROPIA], { trasElCese: true, piso: 30_000 })).toEqual({ enDisputa: 30_000, maximo: 30_000 });
+  it('lo retenido tras el cese no suelta lo que frena una orden que no nombra', () => {
+    const trasElCese = { trasElCese: true, piso: 30_000 };
+
+    expect(suelta([PROPIA], trasElCese)).toEqual({ enDisputa: 30_000, maximo: 0 });
+    expect(suelta([PROPIA, AJENA], trasElCese)).toEqual({ enDisputa: 30_000, maximo: 30_000 });
+  });
+
+  it('tras el cese y sin otra orden se suelta entero', () => {
+    expect(trasElCeseCon([comun()])).toEqual({ enDisputa: 30_000, maximo: 30_000 });
+  });
+
+  it('tras el cese la propia orden cuenta con lo que pidió, aunque hoy no pida o esté por terminar', () => {
+    const atras = paraMedir(descuento({ id: 'atras', cuota: 30_000, fechaDeNotificacion: '2026-10-05' }));
+    const propia = { ...comun(0), sinEfectoDesde: '2026-11-01' };
+
+    expect(trasElCeseCon([propia, atras])?.maximo).toBe(30_000);
+  });
+
+  it('sin la medición del recibo no suelta nada si una orden que no nombra alcanza la línea', () => {
+    const delante = paraMedir(descuento({ id: 'delante', cuota: 500_000, fechaDeNotificacion: '2026-01-05' }));
+    const sinMedir = (nombradas: string[], linea = {}) =>
+      loLiberable(
+        {
+          ...persona({
+            lineas: [lineaRetenida('noviembre', { piso: 30_000, huboOtro: true, ...linea })],
+            ordenesDeHoy: [comun(), delante],
+          }),
+          recibos: new Map(),
+        },
+        { lineaId: 'noviembre', nombradas, siempre: false },
+      );
+
+    expect(sinMedir([PROPIA])).toEqual({ enDisputa: 30_000, maximo: 0 });
+    expect(sinMedir([PROPIA], { trasElCese: true })?.maximo).toBe(0);
+    expect(sinMedir([PROPIA, 'delante'])?.maximo).toBe(30_000);
   });
 
   it('una línea que no está no da nada', () => {
