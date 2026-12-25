@@ -37,7 +37,7 @@ export interface ConsultaDeBancarizacion {
   fechaDeInicio: string | null;
   /** Antes de retenciones: lo entregado más lo retenido que este pago descuenta. */
   montoCentavos: number;
-  lineas: readonly LineaRevisada[];
+  lineas: readonly Pick<LineaRevisada, 'fila'>[];
 }
 
 /**
@@ -96,7 +96,10 @@ export class EvaluadorDeBancarizacion {
   }
 
   /** Los cargos para el libro: el id de su documento y, en un saldo inicial, lo que pierde según la fecha de inicio. */
-  private async cargos(lineas: readonly LineaRevisada[], fechaDeInicio: string | null): Promise<CargoPorBancarizar[]> {
+  private async cargos(
+    lineas: ConsultaDeBancarizacion['lineas'],
+    fechaDeInicio: string | null,
+  ): Promise<CargoPorBancarizar[]> {
     const delSaldoInicial = lineas.some(({ fila }) => fila.documento.documentoId === null)
       ? await this.efectoDelSaldoInicial(fechaDeInicio)
       : null;
