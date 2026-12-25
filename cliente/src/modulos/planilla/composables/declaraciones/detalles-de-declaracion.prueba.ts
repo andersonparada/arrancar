@@ -25,6 +25,8 @@ const BASE: Declaracion = {
   totalDeLaBoleta: '1950.00',
   recargos: '0.00',
   recargosPagados: null,
+  totalPagado: null,
+  redondeoAFavor: null,
   motivoDelAjuste: null,
   numeroDePlanillaIgss: 'PL-99',
   fechaDePresentacion: '2026-12-02',
@@ -86,7 +88,7 @@ describe('detalles de la declaración', () => {
     expect(valores(preparada)).toContain('Ajuste a la cuota mínima (estimado: manda la cifra del portal)');
     expect(valores(preparada)).not.toContain('Total a pagar');
     expect(valores({ ...BASE, motivoDelAjuste: 'Otro' })).toEqual(
-      expect.arrayContaining(['Total a pagar', 'Boleta del portal', 'Motivo de la diferencia']),
+      expect.arrayContaining(['Cuotas y ajuste', 'Total a pagar', 'Motivo de la diferencia']),
     );
   });
 
@@ -95,5 +97,45 @@ describe('detalles de la declaración', () => {
     expect(valores(BASE)).not.toContain('Pagada el');
     const anulada = { ...BASE, estado: 'anulada' as const, fechaDeAnulacion: '2026-12-10', motivoDeAnulacion: 'Error' };
     expect(valores(anulada)).toContain('Motivo de la anulación');
+  });
+
+  const cifras = (declaracion: Declaracion) =>
+    Object.fromEntries(detallesDeLaFichaDeDeclaracion(declaracion).map((d) => [d.etiqueta, d.valor]));
+  const pagadaConOtrosRecargos: Declaracion = {
+    ...BASE,
+    estado: 'pagada',
+    total: '8800.00',
+    totalDeLaBoleta: '8850.00',
+    recargos: '50.00',
+    recargosPagados: '80.00',
+    totalPagado: '8880.00',
+    fechaDePago: '2026-12-19',
+  };
+
+  it('pagada con recargos distintos dice lo que se pagó, y sus cifras suman', () => {
+    const vistas = cifras(pagadaConOtrosRecargos);
+    expect(vistas['Cuotas y ajuste']).toContain('8,800.00');
+    expect(vistas['Recargos']).toContain('80.00');
+    expect(vistas['Total pagado']).toContain('8,880.00');
+    expect(vistas['Boleta presentada (antes de pagar)']).toContain('8,850.00');
+    expect(vistas['Total a pagar']).toBeUndefined();
+    expect(detallesDeLaTarjetaDeDeclaracion(pagadaConOtrosRecargos)[1]!.valor).toContain('8,880.00');
+  });
+
+  it('anulada después de pagar sigue diciendo lo que se pagó', () => {
+    const vistas = cifras({
+      ...pagadaConOtrosRecargos,
+      estado: 'anulada',
+      fechaDeAnulacion: '2026-12-22',
+      motivoDeAnulacion: 'Error',
+    });
+    expect(vistas['Total pagado (pago anulado)']).toContain('8,880.00');
+  });
+
+  it('presentada: cuotas y ajuste, más los recargos, menos el redondeo, dan el total a pagar', () => {
+    const vistas = cifras({ ...BASE, totalDeLaBoleta: '1959.50', recargos: '10.00', redondeoAFavor: '0.50' });
+    expect(vistas['Cuotas y ajuste']).toContain('1,950.00');
+    expect(vistas['Redondeo a favor']).toContain('0.50');
+    expect(vistas['Total a pagar']).toContain('1,959.50');
   });
 });

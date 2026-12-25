@@ -80,3 +80,33 @@ export async function descansosConAsueto(
     }),
   );
 }
+
+/** Un día de asueto de todos en un lugar, para señalarlo en la hoja en blanco. */
+export interface AsuetoDelLugar {
+  fecha: string;
+  nombre: string;
+  medioDia: boolean;
+}
+
+/** Los asuetos de todos en esa localidad dentro del período, uno por fecha (manda el de día completo). */
+export async function asuetosDelLugar(
+  { calendario, fiestas, consultas }: DependenciasDeDescansos,
+  localidadId: string,
+  periodo: { desde: string; hasta: string },
+): Promise<AsuetoDelLugar[]> {
+  const anios = [...new Set([anioDe(periodo.desde), anioDe(periodo.hasta)])];
+  const deLey: AsuetoDePlanilla[] = [];
+  for (const anio of anios) deLey.push(...(await calendario.asuetosDelAnio(anio)));
+  const propios = await consultas.asuetosDeLaEmpresa([localidadId]);
+  const asuetos = asuetosDelDiaDeLaPersona(deLey, {
+    fiestas: await fiestas.activasDe([localidadId]),
+    deLaEmpresa: propios.filter((a) => a.localidadId === null || a.localidadId === localidadId),
+    periodo,
+    esMadre: false,
+  });
+  return [...new Set(asuetos.map(({ fecha }) => fecha))].sort().map((fecha) => {
+    const delDia = asuetos.filter((asueto) => asueto.fecha === fecha);
+    const { nombre, medioDia } = delDia.find((asueto) => !asueto.medioDia) ?? delDia[0]!;
+    return { fecha, nombre, medioDia };
+  });
+}

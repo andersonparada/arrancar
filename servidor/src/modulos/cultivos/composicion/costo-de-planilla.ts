@@ -5,6 +5,7 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { mediador } from '../../core/mediador/contexto.js';
 import { AnularCostoDePlanilla } from '../aplicacion/casos-uso/costo-de-planilla/anular-costo-de-planilla.js';
 import { AsignarCostoDePlanilla } from '../aplicacion/casos-uso/costo-de-planilla/asignar-costo-de-planilla.js';
+import { SiembrasCerradasDeLaPlanilla } from '../aplicacion/casos-uso/costo-de-planilla/siembras-cerradas-de-la-planilla.js';
 import type { DependenciasDelCostoDePlanilla } from '../aplicacion/casos-uso/costo-de-planilla/dependencias.js';
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
 import { BolsaDeLaLocalidadDrizzle } from '../infraestructura/persistencia/bolsa-de-la-localidad.drizzle.js';
@@ -36,6 +37,10 @@ export function atenderElCostoDePlanilla(): FastifyPluginAsync {
   );
   mediador.atender('cultivos', 'cultivos.anular_costo_de_planilla', (datos, operador) =>
     anular.ejecutar(operador, datos),
+  );
+  const cerradas = new SiembrasCerradasDeLaPlanilla(dependencias);
+  mediador.atender('cultivos', 'cultivos.siembras_cerradas_de_la_planilla', ({ planillaId }) =>
+    cerradas.ejecutar(planillaId),
   );
   return async () => {};
 }

@@ -80,7 +80,7 @@ describe('la mano de obra en variación', () => {
 
   it('dice si llegó o si se anuló, sin signo', () => {
     expect(textoDeLaVariacion('150.00')).toContain('Llegaron Q');
-    expect(textoDeLaVariacion('-150.00')).toContain('quedan restados en variación');
+    expect(textoDeLaVariacion('-150.00')).toContain('siguen sumados en su costo');
     expect(textoDeLaVariacion('-150.00')).not.toContain('-');
   });
 });

@@ -32,7 +32,11 @@ function usarPagoDeLaBoleta(declaracion: () => Declaracion | null, recargar: () 
       await recargar();
     },
   });
-  return { medios, avisos, pago };
+  const montoQueSePaga = computed(() => {
+    const actual = declaracion();
+    return actual ? montoAPagar(actual, pago.edicion.value.recargos) : null;
+  });
+  return { medios, avisosDelPago: avisos, pago, montoQueSePaga };
 }
 
 /** Anular la declaración: lo que pasa depende de en qué estado esté. */
@@ -57,19 +61,17 @@ export function usarFichaDeDeclaracion(declaracionId: string) {
     'No se pudo cargar la declaración.',
   );
   const declaracion = carga.datos;
-  const boleta = usarPagoDeLaBoleta(() => declaracion.value, carga.cargar);
-  const { medios } = boleta;
+  const { medios, ...boleta } = usarPagoDeLaBoleta(() => declaracion.value, carga.cargar);
   const anular = usarAnulacionDeLaDeclaracion(() => declaracion.value, carga.cargar);
   const permisos = usarPermisosDeDeclaraciones(medios.bancosActivo && medios.puedeVerCuentas);
   return {
     declaracion,
     cargando: carga.cargando,
+    ...boleta,
     medios,
     titulo: computed(() => (declaracion.value ? tituloDeLaDeclaracion(declaracion.value.mes) : '')),
     acciones: computed(() => (declaracion.value ? accionesDeLaDeclaracion(declaracion.value, permisos) : null)),
     consecuenciasDeAnular: anular.consecuencias,
-    avisosDelPago: boleta.avisos,
-    pago: boleta.pago,
     cuotaMinima: usarCuotaMinima(declaracion),
     presentacion: usarPresentacion(() => declaracion.value, carga.cargar),
     anulacion: anular.anulacion,

@@ -1,3 +1,4 @@
+import { createPinia, setActivePinia } from 'pinia';
 import { describe, expect, it } from 'vitest';
 import type { RespaldoParaSoporte } from '../../servicios/respaldo.api';
 import { debeAvisar, detalleDeRespaldo } from './aviso-de-respaldo';
@@ -26,6 +27,14 @@ describe('detalle del respaldo para soporte', () => {
       'La copia fuera del servidor falló: el destino externo no está disponible.',
       'Última buena en el servidor: nunca. Fuera: nunca.',
     ]);
+  });
+
+  it('con fechas, la línea no termina en dos puntos seguidos', () => {
+    setActivePinia(createPinia());
+    const instante = '2026-12-20T06:36:00.000Z';
+    const lineas = detalleDeRespaldo({ ...respaldo, ultimoLocal: instante, ultimoExterno: instante });
+
+    expect(lineas.at(-1)).not.toContain('..');
   });
 
   it('un código que no conoce manda al registro', () => {

@@ -84,3 +84,7 @@ export const alineaALaDerecha = (columna: ColumnaDeReporte): boolean =>
 /** El nombre que lee un lector de pantalla al llegar a la tabla: el título y cuántas filas trae. */
 export const nombreDeLaTabla = (titulo: string, filas: number): string =>
   `${titulo}: ${filas} ${filas === 1 ? 'fila' : 'filas'}`;
+
+/** El interruptor que esconde las columnas sin datos, en singular si es una sola. */
+export const etiquetaDeOcultar = (cuantas: number): string =>
+  cuantas === 1 ? 'Ocultar la columna sin datos' : `Ocultar las ${cuantas} columnas sin datos`;

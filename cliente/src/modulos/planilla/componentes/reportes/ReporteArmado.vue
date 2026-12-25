@@ -5,7 +5,7 @@ import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import EncabezadoDeImpresion from '@/modulos/core/componentes/reportes/EncabezadoDeImpresion.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import { cuantasColumnasVacias } from '../../composables/reportes/edicion-de-reportes';
+import { cuantasColumnasVacias, etiquetaDeOcultar } from '../../composables/reportes/edicion-de-reportes';
 import type { ReporteTabular } from '../../servicios/reportes-de-planilla.api';
 import NotasDelReporte from '@/modulos/core/componentes/reportes/NotasDelReporte.vue';
 import SeccionDelReporte from './SeccionDelReporte.vue';
@@ -34,11 +34,11 @@ const lineasDeImpresion = computed(() => [
       v-if="sinDatos"
       :icono="FileSearch"
       titulo="No hay datos en este período"
-      descripcion="Pruebe con otras fechas. Solo cuentan las planillas aprobadas o pagadas y lo que su acceso le permite ver."
+      descripcion="Pruebe con otras fechas. Las notas de arriba dicen qué entra en el reporte, y solo sale lo que su acceso le permite ver."
     />
     <template v-else>
       <div v-if="columnasVacias" class="print:hidden">
-        <CampoInterruptor v-model="sinColumnasVacias" :etiqueta="`Ocultar las ${columnasVacias} columnas sin datos`" />
+        <CampoInterruptor v-model="sinColumnasVacias" :etiqueta="etiquetaDeOcultar(columnasVacias)" />
       </div>
       <TablaDeReporteTabular
         v-if="reporte.filas.length"

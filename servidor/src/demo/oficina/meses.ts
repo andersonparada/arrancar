@@ -1,7 +1,7 @@
 /** Los hechos de cada empresa, en orden de fecha: lo del mes y lo que se paga del anterior. */
+import { pagarElIgss } from '../igss.js';
 import { enOrdenDeFecha, type Hecho } from '../comunes.js';
 import { aguinaldoDe, pagarAguinaldo } from './aguinaldo.js';
-import { pagarElIgss } from './cuotas.js';
 import { comprar, facturar } from './documentos.js';
 import type { Libros } from './empresa.js';
 import { enterarElIsr, pagarImpuestos } from './impuestos.js';

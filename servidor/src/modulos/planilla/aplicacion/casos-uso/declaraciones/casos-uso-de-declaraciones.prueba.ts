@@ -121,6 +121,18 @@ describe('pagar y anular la declaración', () => {
     expect(anotaciones.auditoria.at(-1)).toMatchObject({ accion: 'pagar' });
   });
 
+  it('con recargos distintos de los presentados, dice lo que de verdad se pagó, también anulada', async () => {
+    const { dependencias, ficha } = await presentada();
+
+    const pagada = await new PagarDeclaracion(dependencias).ejecutar(operador, {
+      declaracionId: ficha.id,
+      solicitud: { ...cuenta, recargos: '80.00' },
+      vista,
+    });
+
+    expect(pagada).toMatchObject({ recargosPagados: '80.00', totalPagado: '1480.00', redondeoAFavor: null });
+  });
+
   it('no paga una declaración que solo está preparada, ni sin Bancos', async () => {
     const { dependencias, ficha } = await preparada();
     const pagar = new PagarDeclaracion(dependencias);

@@ -18,6 +18,8 @@ const SIN_LA_CUOTA_MINIMA = {
   totalDeLaBoleta: null,
   recargos: null,
   recargosPagados: null,
+  totalPagado: null,
+  redondeoAFavor: null,
   motivoDelAjuste: null,
 } as const;
 

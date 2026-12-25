@@ -5,7 +5,7 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { apiPlanillas, type Planilla } from '../../servicios/planillas.api';
 import { usarAprobacion } from './usar-ventanas-de-planilla';
 
-const DETALLE = 'La mano de obra de «Tabaco» quedó en variación de producción porque la siembra ya estaba cerrada';
+const DETALLE = 'La mano de obra de «Tabaco» no entró al costo de la siembra porque ya estaba cerrada';
 
 const planilla = { id: 'p1', numero: 11, anio: 2026 } as Planilla;
 

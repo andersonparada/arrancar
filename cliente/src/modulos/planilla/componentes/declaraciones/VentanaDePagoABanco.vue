@@ -6,9 +6,10 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { EdicionDePagoABanco } from '../../composables/declaraciones/edicion-de-declaracion';
 
-/** Pagar la boleta del IGSS o el ISR a la SAT: de qué cuenta sale, cuándo y la boleta. El monto lo pone el servidor. */
+/** Pagar la boleta del IGSS o el ISR a la SAT: de qué cuenta sale, cuándo y la boleta. El monto sale de lo presentado. */
 defineProps<{
   titulo: string;
   explicacion: string;
@@ -18,6 +19,8 @@ defineProps<{
   hoy: string;
   /** La boleta del IGSS pide además los recargos, que pueden aparecer después de presentar. */
   conRecargos?: boolean;
+  /** Lo que se va a pagar con lo escrito hasta ahora; `null` si no se ven montos. */
+  monto?: string | null;
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDePagoABanco>({ required: true });
@@ -48,6 +51,9 @@ const conContabilidad = usarSesion().moduloActivo('contabilidad');
         :error="errores.recargos"
         ayuda="La mora puede aparecer después de presentar: confirme lo que de verdad le cobran."
       />
+      <p v-if="monto" class="text-base font-semibold text-tierra-900 dark:text-tierra-50" aria-live="polite">
+        Se pagará {{ formatearMonto(monto) }}
+      </p>
       <CampoTexto
         v-model="edicion.fecha"
         etiqueta="Fecha del pago"

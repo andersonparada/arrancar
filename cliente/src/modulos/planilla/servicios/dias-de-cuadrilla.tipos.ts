@@ -18,6 +18,12 @@ export interface CuadrillaParaElDia {
   municipioCodigo: string | null;
 }
 
+export interface AsuetoDeLaSemana {
+  fecha: string;
+  nombre: string;
+  medioDia: boolean;
+}
+
 /** De qué cuadrilla, finca y fecha se habla. */
 export interface ConsultaDelDia {
   cuadrillaId: string;

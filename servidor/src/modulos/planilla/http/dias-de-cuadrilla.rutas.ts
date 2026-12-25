@@ -40,6 +40,11 @@ function rutasDeApoyo(app: Aplicacion, controlador: DiasDeCuadrillaControlador) 
     preHandler: anotar(),
     handler: controlador.cuadrillas,
   });
+  app.get(`${RUTA}/asuetos`, {
+    schema: { tags: etiquetas, querystring: esquemas.esquemaConsultaDeAsuetos },
+    preHandler: anotar(),
+    handler: controlador.asuetos,
+  });
   app.get(`${RUTA}/personas`, {
     schema: { tags: etiquetas, querystring: esquemas.esquemaConsultaDePersonasDelDia },
     preHandler: anotar(),

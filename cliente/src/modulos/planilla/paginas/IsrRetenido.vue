@@ -46,6 +46,7 @@ const verMes = (mes: string): void => {
       titulo="Pagar el ISR retenido a la SAT"
       explicacion="Se paga el total retenido del mes en un solo pago, a nombre de la SAT. El monto lo calcula el sistema."
       :cuentas="datos.medios.opcionesDeCuentas.value"
+      :monto="datos.isr.value?.retenido"
       :errores="pago.errores.value"
       :enviando="pago.enviando.value"
       :hoy="hoy"

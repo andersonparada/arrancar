@@ -2,7 +2,7 @@ import { nombreDe, tarjetasDe, type DiaEnEdicion, type PersonaDelDiaEnEdicion } 
 import { comoNumero } from './numeros-del-dia';
 import type { Formas } from './reglas-del-dia';
 
-const QUE_HACER = 'Quítelo de una de esas labores y avise a la oficina para que la anote.';
+const QUE_HACER = 'Quite una de esas labores y avise a la oficina para que la anote.';
 
 interface LoSuyo {
   /** Las horas escritas en sus labores por hora, como parte de su jornada. */
@@ -14,7 +14,14 @@ interface LoSuyo {
   unasHoras: boolean;
 }
 
-/** Nulo mientras falte alguna hora o no combine nada. */
+/** La parte del día que vino; nula mientras no se escriban las horas de «Vino unas horas». */
+function loQueVino({ unasHoras, medioDia, horasDeJornada }: PersonaDelDiaEnEdicion): number | null {
+  if (unasHoras === null) return medioDia ? 0.5 : 1;
+  const horas = comoNumero(unasHoras);
+  return horas === null ? null : horas / horasDeJornada;
+}
+
+/** Nulo mientras falte alguna hora (también la de «Vino unas horas») o no combine nada. */
 function loSuyo(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion, formas: Formas): LoSuyo | null {
   const suyas = tarjetasDe(dia, persona.ref).filter((t) => !formas.get(t.formaDeLaborId)!.seSumaAlDia);
   const de = (forma: string) => suyas.filter((t) => formas.get(t.formaDeLaborId)!.forma === forma);
@@ -23,9 +30,9 @@ function loSuyo(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion, formas: Form
   if (!porDia && !porTarea) return null;
   if (horas.some((h) => h === null)) return null;
   const enHoras = horas.reduce<number>((total, h) => total + h!, 0) / persona.horasDeJornada;
-  const unasHoras = persona.unasHoras !== null;
-  const vino = unasHoras ? (comoNumero(persona.unasHoras!) ?? 0) / persona.horasDeJornada : persona.medioDia ? 0.5 : 1;
-  return { enHoras, porDia, porTarea, queda: vino - enHoras, unasHoras };
+  const vino = loQueVino(persona);
+  if (vino === null) return null;
+  return { enHoras, porDia, porTarea, queda: vino - enHoras, unasHoras: persona.unasHoras !== null };
 }
 
 function problemaDelPagoPorDia({ enHoras, porDia, queda }: LoSuyo): string | null {

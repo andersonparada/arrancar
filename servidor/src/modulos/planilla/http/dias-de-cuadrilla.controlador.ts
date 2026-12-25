@@ -30,6 +30,7 @@ export interface CasosDeUsoDeDias {
   preparar: PrepararDiaDeCuadrilla;
   guardar: GuardarDiaDeCuadrilla;
   cuadrillas: apoyo.ListarCuadrillasDelDia;
+  asuetos: apoyo.ListarAsuetosDeLaSemana;
   personas: apoyo.BuscarPersonasDelDia;
   guardarBorrador: borradores.GuardarBorradorDelDia;
   descartarBorrador: borradores.DescartarBorradorDelDia;
@@ -70,6 +71,9 @@ export class DiasDeCuadrillaControlador {
     this.casos.preparar.ejecutar(operadorDe(solicitud), solicitud.query);
 
   cuadrillas = (solicitud: Con) => this.casos.cuadrillas.ejecutar(operadorDe(solicitud));
+
+  asuetos = (solicitud: Con<esquemas.ConsultaDeAsuetosDeLaSemana>) =>
+    this.casos.asuetos.ejecutar(operadorDe(solicitud), solicitud.query);
 
   personas = (solicitud: Con<esquemas.ConsultaDePersonasDelDia>) =>
     this.casos.personas.ejecutar(operadorDe(solicitud), solicitud.query);

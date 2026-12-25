@@ -8673,3 +8673,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   permisos y ley), y los textos que no eran ciertos: a dónde va una compra ya contada con el mes cerrado de un año a otro,
   la partida al guardar, el aviso de suspensión del IGSS y «escriba los suyos» donde se exige otra persona. Sin
   migraciones, permisos ni rutas nuevas. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`.
+- **2026-12-25 — MES-CIERRE: lo que halló el recorrido del primer mes.** La declaración del IGSS dice lo que de verdad se
+  pagó y sus cifras suman; el monto se ve antes de pagar; «Vino unas horas» ya no saca un aviso falso; la demo de la finca
+  paga el IGSS desde Planilla; la hoja semanal repite cuadrilla y semana y señala los asuetos; el aviso de siembra cerrada
+  se entiende y queda en la ficha de la planilla. Sin migraciones ni permisos nuevos. Detalle y pendientes en
+  `docs/modulos/lista-primer-cliente-finca.md`.

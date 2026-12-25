@@ -22,6 +22,10 @@ export class ApiDiasDeCuadrilla {
     return this.http.obtener<tipos.CuadrillaParaElDia[]>(`${RUTA}/cuadrillas`);
   }
 
+  asuetos(cuadrillaId: string, desde: string) {
+    return this.http.obtener<tipos.AsuetoDeLaSemana[]>(`${RUTA}/asuetos`, { cuadrillaId, desde });
+  }
+
   pantalla(consulta: tipos.ConsultaDelDia) {
     return this.http.obtener<tipos.PantallaDelDia>(`${RUTA}/pantalla`, { ...consulta });
   }

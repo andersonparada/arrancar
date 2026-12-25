@@ -22,12 +22,23 @@ const conConteo = (etiqueta: string, conteo: number | null): DetalleDeRegistro[]
 const sinCifras = (declaracion: Declaracion): DetalleDeRegistro[] =>
   declaracion.cifrasOcultas ? [{ etiqueta: 'Cifras', valor: 'No se muestran' }] : [];
 
+/** La cifra que resume la declaración según su estado: lo estimado, lo que se va a pagar o lo que se pagó. */
+function totalDeLaTarjeta(declaracion: Declaracion): DetalleDeRegistro[] {
+  const { estado, total, totalDeLaBoleta, totalPagado } = declaracion;
+  if (totalPagado !== null) return conMonto(etiquetaDeLoPagado(declaracion), totalPagado);
+  if (estado === 'preparada') return conMonto('Total de las cuotas', total);
+  return conMonto(estado === 'anulada' ? 'Boleta del portal' : 'Total a pagar', totalDeLaBoleta ?? total);
+}
+
+const etiquetaDeLoPagado = ({ estado }: Declaracion): string =>
+  estado === 'anulada' ? 'Total pagado (pago anulado)' : 'Total pagado';
+
 /** Lo que dice la tarjeta de una declaración en la lista. */
 export function detallesDeLaTarjetaDeDeclaracion(declaracion: Declaracion): DetalleDeRegistro[] {
   return [
     ...sinCifras(declaracion),
     ...conConteo('Personas', declaracion.trabajadores),
-    ...conMonto(declaracion.estado === 'preparada' ? 'Total de las cuotas' : 'Total a pagar', declaracion.total),
+    ...totalDeLaTarjeta(declaracion),
     ...(declaracion.numeroDePlanillaIgss
       ? [{ etiqueta: 'Planilla del IGSS', valor: declaracion.numeroDePlanillaIgss }]
       : []),
@@ -45,17 +56,38 @@ function detallesDeLasCuotas(cifras: Declaracion | VistaPreviaDeDeclaracion): De
   ];
 }
 
-/** Presentada, el total ya es el de la boleta del portal; antes, solo el de las cuotas y el estimado. */
+/** Presentada, ya hay cifra del portal; antes, solo las cuotas y el estimado. */
 const yaTieneBoleta = ({ estado, totalDeLaBoleta }: Declaracion): boolean =>
   estado !== 'preparada' && totalDeLaBoleta !== null;
+
+/**
+ * La cuenta de arriba abajo, para que sume: cuotas y ajuste, menos el redondeo, más los recargos, da lo que se paga (o
+ * lo que se pagó). Si los recargos cambiaron al pagar, la boleta presentada va aparte.
+ */
+function sumaDeLaBoleta(declaracion: Declaracion): DetalleDeRegistro[] {
+  const { recargos, recargosPagados, totalPagado } = declaracion;
+  const cuenta = [
+    ...conMonto('Cuotas y ajuste', declaracion.total),
+    ...conMontoPositivo('Redondeo a favor', declaracion.redondeoAFavor),
+    ...conMontoPositivo('Recargos', recargosPagados ?? recargos),
+  ];
+  if (totalPagado === null) {
+    const etiqueta = declaracion.estado === 'anulada' ? 'Boleta del portal' : 'Total a pagar';
+    return [...cuenta, ...conMonto(etiqueta, declaracion.totalDeLaBoleta)];
+  }
+  const cambio = recargosPagados !== recargos;
+  return [
+    ...cuenta,
+    ...conMonto(etiquetaDeLoPagado(declaracion), totalPagado),
+    ...(cambio ? conMonto('Boleta presentada (antes de pagar)', declaracion.totalDeLaBoleta) : []),
+  ];
+}
 
 function detallesDelAjuste(declaracion: Declaracion): DetalleDeRegistro[] {
   if (yaTieneBoleta(declaracion)) {
     return [
       ...conMonto('Ajuste a la cuota mínima (patrono)', declaracion.ajuste),
-      ...conMonto('Total a pagar', declaracion.total),
-      ...conMonto('Boleta del portal', declaracion.totalDeLaBoleta),
-      ...conMontoPositivo('Recargos', declaracion.recargosPagados ?? declaracion.recargos),
+      ...sumaDeLaBoleta(declaracion),
       ...(declaracion.motivoDelAjuste
         ? [{ etiqueta: 'Motivo de la diferencia', valor: declaracion.motivoDelAjuste, largo: true }]
         : []),

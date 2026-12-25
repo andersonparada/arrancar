@@ -18,6 +18,9 @@ import { cortesDe } from './ventas-plan.js';
 /** Lo que el representante pidió que el banco nunca baje, en centavos. */
 export const PISO_DEL_BANCO = 1_500_000;
 
+/** El concepto de la nota con la que Planilla paga la declaración del IGSS. */
+export const CUOTAS_DE_LA_DECLARACION = 'Pago de cuotas de IGSS, IRTRA e INTECAP';
+
 export interface MovimientoEsperado {
   concepto: string;
   fecha: string;
@@ -87,7 +90,7 @@ export function movimientosDePlanilla(plan: PlanDeLaFinca, semanas: SemanaPagada
   const cuotas = fechasDeCuotas(plan).map(({ mes, fecha }) => {
     const delMes = semanas.filter((semana) => semana.mes === mes);
     return sale(
-      'Cuotas del IGSS',
+      CUOTAS_DE_LA_DECLARACION,
       fecha,
       delMes.reduce((suma, semana) => suma + semana.cuotas, 0),
     );

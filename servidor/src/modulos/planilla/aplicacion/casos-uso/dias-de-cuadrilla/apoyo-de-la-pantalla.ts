@@ -1,7 +1,9 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type * as dto from '../../dto/dia-de-cuadrilla.dto.js';
 import type { DependenciasDeDias } from './dependencias-de-dias.js';
+import { sumarDias } from '../../../dominio/periodos-de-planilla.js';
 import { filasDePersonas } from './filas-de-personas.js';
+import { asuetosDelLugar, type AsuetoDelLugar } from './leer-descansos.js';
 import { cuadrillaDelDia } from './revisar-el-dia.js';
 
 export class ListarCuadrillasDelDia {
@@ -11,6 +13,24 @@ export class ListarCuadrillasDelDia {
   ejecutar(operador: Operador): Promise<dto.CuadrillaParaElDia[]> {
     const { unidadDeTrabajo, propuesta } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, () => propuesta.cuadrillas());
+  }
+}
+
+export class ListarAsuetosDeLaSemana {
+  constructor(private readonly dependencias: DependenciasDeDias) {}
+
+  /**
+   * Los asuetos de la semana que empieza en `desde` en el lugar de la cuadrilla, también si es futura: la hoja se
+   * imprime antes. Una cuadrilla que no es del alcance de quien pide no devuelve nada.
+   */
+  ejecutar(operador: Operador, datos: { cuadrillaId: string; desde: string }): Promise<AsuetoDelLugar[]> {
+    const { unidadDeTrabajo, propuesta } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const cuadrilla = (await propuesta.cuadrillas()).find(({ id }) => id === datos.cuadrillaId);
+      if (!cuadrilla) return [];
+      const periodo = { desde: datos.desde, hasta: sumarDias(datos.desde, 6) };
+      return asuetosDelLugar(this.dependencias, cuadrilla.localidadId, periodo);
+    });
   }
 }
 

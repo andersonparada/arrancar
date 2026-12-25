@@ -49,5 +49,7 @@ export function textoDeLaVariacion(monto: string): string {
   const anulada = monto.startsWith('-');
   const cuanto = formatearMonto(anulada ? monto.slice(1) : monto);
   const que = anulada ? 'Se anularon' : 'Llegaron';
-  return `${que} ${cuanto} de mano de obra de planillas con la siembra ya cerrada: ${anulada ? 'quedan restados en' : 'están en'} variación de producción y no cambian lo ya cosechado. Si la reabre, entran a su costo.`;
+  const donde = anulada ? 'siguen sumados en su costo' : 'no están sumados a su costo';
+  const alReabrir = anulada ? 'se le restan' : 'entran';
+  return `${que} ${cuanto} de mano de obra de planillas con la siembra ya cerrada: ${donde} y no cambian lo ya cosechado. Si la reabre, ${alReabrir}.`;
 }

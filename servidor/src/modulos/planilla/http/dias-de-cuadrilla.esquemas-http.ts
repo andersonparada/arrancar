@@ -122,6 +122,8 @@ export const esquemaConsultaDeLaPantalla = z.object({
   fecha: fechaObligatoria(),
 });
 
+export const esquemaConsultaDeAsuetos = z.object({ cuadrillaId: z.uuid(), desde: fechaObligatoria() });
+
 /** Lo que no se terminó de escribir: sin precios, sin DPI y, de una persona nueva, solo su nombre. */
 const esquemaContenido = z
   .strictObject({
@@ -169,6 +171,7 @@ export type ConsultaDePersonasDelDia = z.infer<typeof esquemaConsultaDePersonasD
 export type ConsultaDeFueraDelDia = z.infer<typeof esquemaConsultaDeFueraDelDia>;
 export type DuplicadosDelDia = z.infer<typeof esquemaDuplicadosDelDia>;
 export type DiaSolicitado = z.infer<typeof esquemaDia>;
+export type ConsultaDeAsuetosDeLaSemana = z.infer<typeof esquemaConsultaDeAsuetos>;
 export type PantallaSolicitada = z.infer<typeof esquemaConsultaDeLaPantalla>;
 export type CorreccionSolicitada = z.infer<typeof esquemaCorreccion>;
 export type AnulacionSolicitada = z.infer<typeof esquemaAnulacion>;
