@@ -1,5 +1,6 @@
 import type { DevolucionPedida, MercaderiaDeAnulacion } from './ventas.api';
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { CausaDeAnulacionDeFactura } from './tipos-de-venta-con-factura';
 import type { OperacionConVencidos } from './lotes-vencidos.api';
 
 /** Las acciones que el mostrador pide autorizar a otra persona. */
@@ -31,6 +32,9 @@ export interface SolicitudDeAutorizacion {
     motivo: string;
     mercaderia: MercaderiaDeAnulacion | null;
     devolucion: DevolucionPedida;
+    /** Solo en la venta con factura. */
+    causa?: CausaDeAnulacionDeFactura;
+    fechaDeAnulacionSat?: string | null;
   };
   /** Solo para un lote vencido: lo que se quiere sacar. */
   vencidos?: OperacionConVencidos;

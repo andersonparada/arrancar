@@ -1,0 +1,204 @@
+/**
+ * Lógica pura de la venta con factura: la factura y sus líneas tal como se escriben, si suman el total impreso, qué
+ * falta y lo que se manda. El servidor vuelve a calcular y a revisar todo.
+ */
+import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
+import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
+import type { TipoDeFactura, VentaConFacturaPedida } from '../../servicios/tipos-de-venta-con-factura';
+import type { CondicionDeVenta, VentaPedida } from '../../servicios/ventas.api';
+import {
+  problemaDelCarrito,
+  totalesDelCarrito,
+  type LineaDelCarrito,
+  type TotalesDelCarrito,
+} from '../edicion-de-venta';
+
+/** Las facturas que admite la venta, por nombre. */
+export const TIPOS_DE_FACTURA: { valor: TipoDeFactura; texto: string }[] = [
+  { valor: 'FACT' as const, texto: 'Factura (FACT)' },
+  { valor: 'FCAM' as const, texto: 'Factura cambiaria (FCAM)' },
+  { valor: 'FCAP' as const, texto: 'Factura cambiaria de pequeño contribuyente (FCAP)' },
+  { valor: 'FPEQ' as const, texto: 'Factura de pequeño contribuyente (FPEQ)' },
+  { valor: 'FPEC' as const, texto: 'Factura de pequeño contribuyente electrónico (FPEC)' },
+  { valor: 'FCPC' as const, texto: 'Factura cambiaria de pequeño contribuyente electrónico (FCPC)' },
+  { valor: 'FARP' as const, texto: 'Factura de contribuyente agropecuario (FARP)' },
+  { valor: 'FCRP' as const, texto: 'Factura cambiaria de contribuyente agropecuario (FCRP)' },
+].sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
+
+export interface FacturaEnEdicion {
+  tipoDte: TipoDeFactura;
+  serie: string;
+  numero: string;
+  autorizacion: string;
+  fechaDeEmision: string;
+  /** El total impreso: las líneas deben sumarlo al centavo. */
+  total: string;
+  localidadId: string | null;
+  condicion: CondicionDeVenta;
+}
+
+export const facturaVacia = (tipoDte: TipoDeFactura = 'FACT'): FacturaEnEdicion => ({
+  tipoDte,
+  serie: '',
+  numero: '',
+  autorizacion: '',
+  fechaDeEmision: '',
+  total: '',
+  localidadId: null,
+  condicion: 'contado',
+});
+
+export interface LineaEnFactura {
+  /** Para distinguir filas: un producto puede ir dos veces (un renglón por lote). */
+  clave: number;
+  productoId: string | null;
+  cantidad: string;
+  precio: string;
+  /** En quetzales, como lo dice la factura; vacío es sin descuento. */
+  descuento: string;
+  loteId: string | null;
+}
+
+export const lineaVacia = (clave: number): LineaEnFactura => ({
+  clave,
+  productoId: null,
+  cantidad: '',
+  precio: '',
+  descuento: '',
+  loteId: null,
+});
+
+/** La línea como la entienden los cálculos del carrito: los mismos redondeos que el mostrador y el servidor. */
+export const comoCarrito = (linea: LineaEnFactura, nombre: string): LineaDelCarrito => ({
+  productoId: linea.productoId ?? '',
+  nombre,
+  precioEnCentavos: aCentavos(linea.precio) ?? 0,
+  cantidad: linea.cantidad,
+  descuento: linea.descuento.trim() ? { tipo: 'monto', valor: linea.descuento } : null,
+  loteId: linea.loteId,
+});
+
+const PATRON_DE_AUTORIZACION = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Qué le falta a la autorización escrita o pegada; vacía no dice nada. */
+export function errorDeAutorizacion(texto: string): string | null {
+  const limpio = texto.trim();
+  if (!limpio || PATRON_DE_AUTORIZACION.test(limpio)) return null;
+  return 'La autorización son 36 caracteres: letras de la A a la F, números y 4 guiones. Cópiela de la factura.';
+}
+
+export interface Cuadre {
+  cuadra: boolean;
+  /** Total impreso menos lo que suman las líneas, en centavos; nulo mientras no se pueda comparar. */
+  diferencia: number | null;
+}
+
+export function cuadreDeLaFactura(totalImpreso: string, totales: TotalesDelCarrito): Cuadre {
+  const impreso = aCentavos(totalImpreso);
+  if (impreso === null || totales.porRevisar) return { cuadra: false, diferencia: null };
+  return { cuadra: impreso === totales.total, diferencia: impreso - totales.total };
+}
+
+const DATOS_OBLIGATORIOS: [keyof FacturaEnEdicion, string][] = [
+  ['serie', 'la serie'],
+  ['numero', 'el número'],
+  ['autorizacion', 'la autorización'],
+  ['fechaDeEmision', 'la fecha de emisión'],
+  ['total', 'el total de la factura'],
+  ['localidadId', 'la localidad'],
+];
+
+/** Lo primero que falta de la factura. */
+function problemaDeLosDatos(factura: FacturaEnEdicion): string | null {
+  const falta = DATOS_OBLIGATORIOS.find(([campo]) => !String(factura[campo] ?? '').trim());
+  if (falta) return `Escriba ${falta[1]}.`;
+  return errorDeAutorizacion(factura.autorizacion) ?? errorDeMonto(factura.total);
+}
+
+function problemaDeLasLineas(lineas: readonly LineaEnFactura[], carrito: readonly LineaDelCarrito[]): string | null {
+  if (lineas.some((linea) => !linea.productoId)) return 'Elija el producto de cada renglón.';
+  const sinPrecio = carrito.find((linea) => linea.precioEnCentavos <= 0);
+  if (sinPrecio) return `Escriba el precio de «${sinPrecio.nombre}».`;
+  return lineas.length === 0 ? 'Agregue los productos de la factura.' : problemaDelCarrito(carrito);
+}
+
+export interface PorRevisar {
+  factura: FacturaEnEdicion;
+  lineas: readonly LineaEnFactura[];
+  carrito: readonly LineaDelCarrito[];
+  conCliente: boolean;
+}
+
+/** Qué corregir antes de registrar, en el orden de la pantalla; `null` si la factura está completa y cuadra. */
+export function problemaDeLaFactura({ factura, lineas, carrito, conCliente }: PorRevisar): string | null {
+  const antes =
+    problemaDeLosDatos(factura) ??
+    (conCliente ? null : 'Elija el cliente de la factura.') ??
+    problemaDeLasLineas(lineas, carrito);
+  if (antes) return antes;
+  if (factura.tipoDte === 'FCAM' && factura.condicion === 'contado') {
+    return 'La factura cambiaria solo se registra al crédito o mixta.';
+  }
+  return cuadreDeLaFactura(factura.total, totalesDelCarrito(carrito)).cuadra
+    ? null
+    : 'Las líneas no suman el total de la factura: revise cantidades, precios y descuentos.';
+}
+
+/** Lo que se manda: lo común de la venta más la factura y el precio de cada renglón. */
+export function ventaConFactura(
+  venta: VentaPedida,
+  factura: FacturaEnEdicion,
+  lineas: readonly LineaEnFactura[],
+): VentaConFacturaPedida {
+  const { cajaId, claveDeIdempotencia, clienteId, pagos } = venta;
+  return {
+    ...{ cajaId, claveDeIdempotencia, pagos, clienteId: clienteId ?? '' },
+    tipoDte: factura.tipoDte,
+    serie: factura.serie.trim(),
+    numero: factura.numero.trim(),
+    autorizacion: factura.autorizacion.trim(),
+    fechaDeEmision: factura.fechaDeEmision,
+    total: sinMiles(factura.total).trim(),
+    localidadId: factura.localidadId ?? '',
+    condicion: factura.condicion,
+    lineas: venta.lineas.map((linea, i) => ({ ...linea, precioUnitario: sinMiles(lineas[i]!.precio).trim() })),
+    autorizacionDeLimiteId: venta.autorizacionDeLimiteId ?? null,
+    autorizacionDeCobroDirectoId: venta.autorizacionDeCobroDirectoId ?? null,
+  };
+}
+
+export interface ResumenDeRegistro {
+  factura: FacturaEnEdicion;
+  cliente: string;
+  renglones: number;
+  total: number;
+  pagado: number;
+  enMonto: (texto: string) => string;
+}
+
+/** Lo que va a pasar al registrar, para confirmarlo de un vistazo. */
+export function resumenDelRegistro(resumen: ResumenDeRegistro): string {
+  const { factura, cliente, renglones, total, pagado, enMonto } = resumen;
+  const monto = (centavos: number) => enMonto(centavosATexto(centavos));
+  const debe = total - pagado;
+  const dinero = [
+    pagado > 0 ? `se anota cobrado ${monto(pagado)}` : '',
+    debe > 0 ? `queda debiendo ${monto(debe)}` : '',
+  ].filter(Boolean);
+  const cuantos = renglones === 1 ? '1 renglón' : `${renglones} renglones`;
+  return (
+    `Factura ${factura.tipoDte} ${factura.serie.trim()}-${factura.numero.trim()} de ${cliente} por ${monto(total)}. ` +
+    `Se descargan de bodega los productos que llevan existencia (${cuantos}), la factura queda anotada para el IVA y ${dinero.join(' y ')}.`
+  );
+}
+
+/**
+ * El monto de la única fila de pago cuando cambia el total: lo sigue mientras no se haya escrito otra cosa.
+ * `null`: se deja como está.
+ */
+export function montoQueSigueAlTotal(escrito: string, anterior: number, nuevo: number): string | null {
+  const actual = aCentavos(escrito);
+  if (escrito.trim() && actual !== anterior) return null;
+  return nuevo > 0 ? centavosATexto(nuevo) : '';
+}

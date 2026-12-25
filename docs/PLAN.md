@@ -8543,3 +8543,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   registra y se anula en una sola operación (bodega, Libro de ventas, cartera y recibo); por error de captura la factura
   queda libre y anulada en la SAT sigue ocupada. Migraciones `0042` y `0043` de Cuentas por cobrar. Faltan las pantallas:
   `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-9 corta: commits 2 a 4».
+- 2026-12-25 — **VCJ-9 corta, commit 5 (pantallas).** «Venta con factura» con su ficha, la anulación con sus dos causas
+  (error de captura o anulada en la SAT) y el aviso en la ficha del Libro de ventas. Probado a 1366 y 360 px y en modo
+  oscuro. Decisiones y pendientes: `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-9 corta: commit 5».

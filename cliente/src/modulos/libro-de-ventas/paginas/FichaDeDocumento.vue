@@ -2,6 +2,7 @@
 import { Ban, Trash2 } from 'lucide-vue-next';
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -33,6 +34,7 @@ import { VENTANA_DE_DOCUMENTOS } from '../textos-de-documentos';
 const props = defineProps<{ documentoId: string }>();
 
 const router = useRouter();
+const sesion = usarSesion();
 const conCartera = usarCarteraEncendida();
 // Si se llegó desde el registro, trae los avisos del servidor (se entregan una sola vez).
 const avisosDelRegistro = ref(tomarAvisosDelRegistro(props.documentoId));
@@ -71,7 +73,7 @@ const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-ve
     <AvisosDelRegistro :avisos="avisosDelRegistro" @cerrar="avisosDelRegistro = []" />
     <EnlaceASaldosAFavor v-if="baja.quedoDineroAFavor.value" />
     <p
-      v-for="explicacion in explicacionesDeAcciones(ficha)"
+      v-for="explicacion in explicacionesDeAcciones(ficha, sesion.moduloActivo('cuentas-por-cobrar'))"
       :key="explicacion"
       class="text-sm text-tierra-600 dark:text-tierra-300"
     >

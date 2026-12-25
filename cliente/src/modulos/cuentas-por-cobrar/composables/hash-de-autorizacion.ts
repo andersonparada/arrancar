@@ -16,16 +16,19 @@ export interface OperacionAutorizada {
   monto: string | null;
   /** Solo al anular con merma o salida especial: quien autoriza también aprueba el faltante, así que no puede cambiar. */
   reclasificacion?: { causa: string; causaConcreta: string } | null;
+  /** Solo al anular una venta con factura: quien autoriza aprueba también por qué se anula. */
+  causa?: string | null;
 }
 
 /**
  * El hash que liga la autorización a la venta: `accion|cajaId|referencia|centavos`, y con merma o salida especial,
- * además `|causa|causaConcreta`. Es la misma fórmula del servidor,
+ * además `|causa|causaConcreta`, y al anular una venta con factura, `|causaDeAnulacion`. Es la misma fórmula del servidor,
  * que la vuelve a calcular al gastar la autorización; así la de una venta no sirve para otra.
  */
 export function hashDeLaOperacion(operacion: OperacionAutorizada): Promise<string> {
-  const { accion, cajaId, referencia, monto, reclasificacion } = operacion;
+  const { accion, cajaId, referencia, monto, reclasificacion, causa } = operacion;
   const delDestino = reclasificacion ? [reclasificacion.causa, reclasificacion.causaConcreta] : [];
   const centavos = monto === null ? '' : (aCentavos(monto) ?? '');
-  return sha256([accion, cajaId, referencia, centavos, ...delDestino].join('|'));
+  const deLaFactura = causa ? [causa] : [];
+  return sha256([accion, cajaId, referencia, centavos, ...delDestino, ...deLaFactura].join('|'));
 }

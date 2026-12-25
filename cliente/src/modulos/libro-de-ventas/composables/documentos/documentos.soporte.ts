@@ -37,6 +37,7 @@ export function fichaDeDocumento(cambios: Partial<FichaDeDocumento> = {}): Ficha
     regimenIsrDeLaEmpresa: null,
     regimenIvaDeLaEmpresa: 'general',
     facturaAnterior: null,
+    deUnaVenta: false,
     moneda: 'GTQ',
     observaciones: null,
     totales: {

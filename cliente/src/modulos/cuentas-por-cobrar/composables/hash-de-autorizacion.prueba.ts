@@ -11,4 +11,10 @@ describe('hash de la autorización', () => {
       await sha256('anular_venta|caja|venta|1250|merma|robo_o_hurto'),
     );
   });
+
+  it('al anular una venta con factura, la causa va al final, como la calcula el servidor', async () => {
+    expect(await hashDeLaOperacion({ ...operacion, causa: 'error_de_captura' })).toBe(
+      await sha256('anular_venta|caja|venta|1250|error_de_captura'),
+    );
+  });
 });

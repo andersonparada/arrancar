@@ -116,12 +116,22 @@ export function mensajeDeEliminacion(ficha: FichaDeDocumento): string {
   return `¿Eliminar ${descripcion(ficha)}? Se borra por completo, con sus líneas, y no se puede deshacer. Úselo solo si fue un error de captura; si no, anule el registro.`;
 }
 
+const SE_ANULA_DESDE_LA_VENTA =
+  'Esta factura nació de una venta: para anularla, abra la venta que la originó (desde «Por cobrar» o el reporte de ventas). Al anular la venta se anula también aquí.';
+const NACIO_DE_UNA_VENTA = 'Esta factura nació de una venta: desde el libro no se anula ni se elimina.';
+
 /**
  * Por qué no se ofrece anular o eliminar un documento vigente, con los datos que trae la ficha. Solo explica: la
  * decisión de poder o no poder la toma el servidor (`puedeAnular`, `puedeEliminar`).
  */
-export function explicacionesDeAcciones(ficha: FichaDeDocumento): string[] {
+export function explicacionesDeAcciones(ficha: FichaDeDocumento, conVentas: boolean): string[] {
   if (ficha.estado !== 'vigente') return [];
+  if (ficha.deUnaVenta) return [conVentas ? SE_ANULA_DESDE_LA_VENTA : NACIO_DE_UNA_VENTA];
+  return explicacionesDelLibro(ficha);
+}
+
+/** Las de un documento registrado en el libro. */
+function explicacionesDelLibro(ficha: FichaDeDocumento): string[] {
   const explicaciones: string[] = [];
   const vigentes = ficha.notas.filter((nota) => nota.estado === 'vigente');
   if (!ficha.puedeAnular && vigentes.length > 0) {

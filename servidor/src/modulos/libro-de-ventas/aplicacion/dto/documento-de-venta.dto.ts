@@ -92,6 +92,8 @@ export interface DocumentoDeVentaFichaDto extends DocumentoDeVentaListadoDto {
   localidadId: string | null;
   regimenIsrDeLaEmpresa: RegimenDeIsr | null;
   facturaAnterior: FacturaAnteriorDto | null;
+  /** Nació de una venta: se anula desde ella y no desde el libro. */
+  deUnaVenta: boolean;
   moneda: string;
   observaciones: string | null;
   totales: TotalesDeVentaDto;

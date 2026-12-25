@@ -6,7 +6,7 @@ import { ajustarLotes, detallesDeLineas, problemaDeLotes } from './lineas-contra
 import type { usarCarrito } from './usar-carrito';
 
 /** Lo que hay en la bodega de la caja elegida; se descarta la respuesta de una caja que ya no es la elegida. */
-function usarLecturaDeExistencias(cajaId: Ref<string | null>) {
+export function usarLecturaDeExistencias(cajaId: Ref<string | null>) {
   const existencias = ref<ExistenciasDelMostrador | null>(null);
   const fallo = ref(false);
   let pedido = 0;

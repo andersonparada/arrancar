@@ -68,6 +68,7 @@ function fichaDe(guardado: Guardado, notas: Guardado[]): DocumentoDeVentaFichaDt
     localidadId: documento.localidadId,
     regimenIsrDeLaEmpresa: documento.regimenIsrDeLaEmpresa,
     facturaAnterior: documento.facturaAnterior,
+    deUnaVenta: hechos.deUnaVenta,
     moneda: 'GTQ',
     observaciones: documento.observaciones,
     totales: {

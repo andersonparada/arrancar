@@ -14,6 +14,7 @@ import { ConsultasFormasDrizzle } from '../infraestructura/persistencia/consulta
 import { ConsultasMediosDePagoDrizzle } from '../infraestructura/persistencia/consultas-medios-de-pago.drizzle.js';
 import { ConsultasProductosDrizzle } from '../infraestructura/persistencia/consultas-productos.drizzle.js';
 import { ConsultasParaVenderDrizzle } from '../infraestructura/persistencia/consultas-para-vender.drizzle.js';
+import { LocalidadesParaVenderDrizzle } from '../infraestructura/persistencia/localidades-para-vender.drizzle.js';
 import { MenusDrizzle } from '../infraestructura/persistencia/menus.drizzle.js';
 import { RepositorioMediosDePagoDrizzle } from '../infraestructura/persistencia/repositorio-medios-de-pago.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
@@ -33,7 +34,11 @@ export function rutasDelMostrador() {
         consultas: new ConsultasMediosDePagoDrizzle(),
         repositorio: new RepositorioMediosDePagoDrizzle(),
       }),
-      datos: new ObtenerDatosDelMostrador({ guardia, paraVender: new ConsultasParaVenderDrizzle() }),
+      datos: new ObtenerDatosDelMostrador({
+        guardia,
+        paraVender: new ConsultasParaVenderDrizzle(),
+        localidades: new LocalidadesParaVenderDrizzle(),
+      }),
       menu: new ObtenerMenuDelMostrador({ guardia, consultas: new MenusDrizzle(), reloj }),
     }),
   );

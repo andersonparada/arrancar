@@ -37,6 +37,21 @@ const codigoDe = async (cambios: Record<string, unknown>, cliente = e.dueno) =>
 const contado = () => ({ condicion: 'contado', pagos: [{ medioId: e.medios.efectivo, monto: '11200.00' }] });
 
 describe('la venta con factura', () => {
+  it('la pantalla recibe las localidades para elegir dónde se emitió', async () => {
+    const { cuerpo } = await e.dueno.get(`/api/${P}/mostrador`);
+
+    expect(cuerpo.localidades).toEqual([{ id: e.localidadId, nombre: 'La finca' }]);
+  });
+
+  it('la ficha del Libro de ventas dice que nació de una venta', async () => {
+    const venta = await vender({ serie: 'LIB' });
+    const [documento] = (await estadoDe(venta.factura.autorizacion)).documentos;
+
+    const { cuerpo } = await e.dueno.get(`/api/libro-de-ventas/documentos/${documento!.id}`);
+
+    expect(cuerpo.deUnaVenta).toBe(true);
+  });
+
   it('al crédito deja un documento en el libro, un cargo y la existencia bajada', async () => {
     const antes = await existenciaDe(e.articuloId);
 

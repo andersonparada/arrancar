@@ -137,3 +137,7 @@ export function pagosPedidos(pagos: readonly PagoEnEdicion[], medios: readonly M
     };
   });
 }
+
+/** Los medios del catálogo tal como los usa el cobro; el cheque se reconoce por su clave de sistema. */
+export const mediosParaCobrar = <T extends { claveDeSistema: string | null }>(medios: T[]) =>
+  medios.map((medio) => ({ ...medio, esCheque: medio.claveDeSistema === 'cheque' }));

@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
-import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { DatosDeLaAnulacion } from '../composables/usar-anulacion-de-venta';
 import type { ArchivoSubido } from '../composables/usar-soporte-de-merma';
 import {
@@ -24,9 +24,12 @@ import {
   respuestasPropuestas,
   type RespuestaDeRegreso,
 } from '../composables/regreso-del-dinero';
+import { nombreDeLaVenta } from '../composables/venta-con-factura/detalles-de-factura';
+import type { CausaDeAnulacionDeFactura } from '../servicios/tipos-de-venta-con-factura';
 import RegresoDelDinero from './RegresoDelDinero.vue';
 import AceptacionDelTurno from './compartido/AceptacionDelTurno.vue';
 import PreguntaDeMercaderia from './PreguntaDeMercaderia.vue';
+import CausaDeLaAnulacion from './venta-con-factura/CausaDeLaAnulacion.vue';
 
 /**
  * Anular una venta: resumen de lo que va a pasar, el motivo y la autorización de otra persona con su usuario y
@@ -45,6 +48,9 @@ const props = defineProps<{
 const emit = defineEmits<{ anular: [datos: DatosDeLaAnulacion]; subir: [archivo: File]; quitar: []; cerrar: [] }>();
 
 const motivo = ref('');
+const causa = ref<CausaDeAnulacionDeFactura | null>(null);
+const fechaEnLaSat = ref('');
+const conFactura = computed(() => !!props.venta.factura);
 const usuario = ref('');
 const contrasena = ref('');
 const respuesta = ref<RespuestaDeMercaderia>({ ...RESPUESTA_VACIA });
@@ -68,7 +74,8 @@ const avisoDeAutorizacion = computed(() => {
 watch(
   () => props.abierta,
   () => {
-    motivo.value = '';
+    motivo.value = fechaEnLaSat.value = '';
+    causa.value = null;
     contrasena.value = contrasenaDelTurno.value = referencia.value = '';
     recibio.value = props.venta.nombreDelCliente;
     respuesta.value = { ...RESPUESTA_VACIA };
@@ -87,8 +94,10 @@ function devolucionEscrita() {
 
 function anular(): void {
   const mercaderia = mercaderiaPedida(props.venta, respuesta.value, props.archivo?.archivoId ?? null);
+  const porLaSat = causa.value === 'fel_anulada_en_la_sat';
   emit('anular', {
     ...{ motivo: motivo.value, usuario: usuario.value, contrasena: contrasena.value, mercaderia },
+    ...(causa.value && { causa: causa.value, fechaDeAnulacionSat: porLaSat ? fechaEnLaSat.value : null }),
     devolucion: devolucionEscrita(),
     aceptacion: { usuario: usuarioDelTurno.value, contrasena: contrasenaDelTurno.value },
   });
@@ -100,21 +109,28 @@ function anular(): void {
   <VentanaModal :abierta="abierta" titulo="Anular la venta" @cerrar="emit('cerrar')">
     <form id="formulario-de-anulacion" class="space-y-4" autocomplete="off" @submit.prevent="anular">
       <p class="rounded-lg bg-red-50 p-3 text-sm text-red-900 dark:bg-red-950 dark:text-red-200" role="note">
-        Se anulará el comprobante <strong>No. {{ venta.numeroImpreso ?? venta.numero }}</strong> por
+        Se anulará <strong>{{ nombreDeLaVenta(venta) }}</strong> por
         <strong class="tabular-nums">{{ formatearMonto(venta.total) }}</strong
-        >. Conserva su número<template v-if="venta.clienteId">, se anulan su deuda y sus recibos</template> y no se
-        puede deshacer.
+        >. <template v-if="conFactura">Deja también de estar anotada para el IVA</template>
+        <template v-else>Conserva su número</template
+        ><template v-if="venta.clienteId">, se anulan su deuda y sus recibos</template> y no se puede deshacer.
       </p>
       <p v-if="!previos" role="status" class="text-sm">Revisando la venta…</p>
       <p v-else-if="razon" role="alert" class="text-sm text-red-700 dark:text-red-400">{{ razon }}</p>
       <ul v-else-if="!previos.esDirecta && previos.pagos.length > 0" class="list-disc pl-5 text-sm">
         <li v-for="frase in destinoDeLosPagos(previos)" :key="frase">{{ frase }}</li>
       </ul>
+      <CausaDeLaAnulacion
+        v-if="conFactura"
+        v-model:causa="causa"
+        v-model:fecha="fechaEnLaSat"
+        :emitida-el="formatearFecha(venta.fecha)"
+      />
       <CampoTexto
         v-model="motivo"
         etiqueta="Motivo de la anulación"
         :error="errores.motivo"
-        :longitud-maxima="300"
+        :longitud-maxima="causa === 'fel_anulada_en_la_sat' ? 255 : 300"
         contar
         multilinea
         requerido

@@ -27,6 +27,10 @@ export interface EntornoDeCobro {
   esDirecta: () => boolean;
   lineas: () => LineaDelCarrito[];
   totales: () => TotalesDelCarrito;
+  /** La venta con factura se manda a otra ruta, con los datos de la factura y sus precios. */
+  enviar?: (venta: VentaPedida) => Promise<Venta>;
+  /** Lo que además cambia el contenido de la venta (la factura y sus precios). */
+  huellaExtra?: () => string;
 }
 
 export interface DatosDelCobro {
@@ -62,6 +66,19 @@ function condicionDe({ clienteId, condicion, entrega, anticipo }: DatosDelCobro)
   };
 }
 
+/** La clave del intento y lo que ya autorizaron para él. */
+function autorizacionesDelIntento({ clave, autorizaciones, vencido }: Intento) {
+  return {
+    claveDeIdempotencia: clave,
+    autorizacionDeDescuentoId: autorizaciones.descuento ?? null,
+    autorizacionDeCobroDirectoId: autorizaciones.cobro_directo_sobre_tope ?? null,
+    autorizacionDeLoteVencidoId: null,
+    motivoDeLoteVencido: null,
+    ...vencido,
+    ...(autorizaciones.exceder_limite ? { autorizacionDeLimiteId: autorizaciones.exceder_limite } : {}),
+  };
+}
+
 /**
  * El cobro de una venta, sin Vue: la clave de idempotencia que no cambia mientras el contenido sea el mismo, las
  * autorizaciones ligadas a esa clave y el último cobro, para repetirlo cuando llega la autorización.
@@ -89,17 +106,9 @@ export class CobroEnCurso {
       motivoDeControlTexto: motivo === 'otro' ? datos.motivoTexto.trim() : null,
       ...condicionDe(datos),
     };
-    const { clave, autorizaciones, vencido } = this.intentoPara(JSON.stringify(base));
-    return apiVentas.registrar({
-      ...base,
-      claveDeIdempotencia: clave,
-      autorizacionDeDescuentoId: autorizaciones.descuento ?? null,
-      autorizacionDeCobroDirectoId: autorizaciones.cobro_directo_sobre_tope ?? null,
-      autorizacionDeLoteVencidoId: null,
-      motivoDeLoteVencido: null,
-      ...vencido,
-      ...(autorizaciones.exceder_limite ? { autorizacionDeLimiteId: autorizaciones.exceder_limite } : {}),
-    } satisfies VentaPedida);
+    const contenido = JSON.stringify(base) + (this.entorno.huellaExtra?.() ?? '');
+    const enviar = this.entorno.enviar ?? ((venta: VentaPedida) => apiVentas.registrar(venta));
+    return enviar({ ...base, ...autorizacionesDelIntento(this.intentoPara(contenido)) });
   }
 
   /** Pide a quien autoriza su aprobación de lo que el servidor reclamó, ligada a esta venta. */

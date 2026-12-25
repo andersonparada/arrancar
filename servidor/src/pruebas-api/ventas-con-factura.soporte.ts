@@ -94,7 +94,7 @@ export async function intentoDeSoporte(entorno: EntornoApi, e: EscenarioConFactu
 }
 
 interface Estado {
-  documentos: { total: string; iva: string; estado: string }[];
+  documentos: { id: string; total: string; iva: string; estado: string }[];
   cargos: { total: string; saldo: string }[];
   recibos: { monto: string; clase: string }[];
 }
@@ -104,7 +104,7 @@ const DEL_LIBRO = `from libro_de_ventas.documentos d where d.autorizacion_fel = 
 /** Lo que quedó de una factura en el libro y en la cartera. */
 export async function estadoDe(autorizacion: string): Promise<Estado> {
   const documentos = await comoPropietario<Estado['documentos'][number]>(
-    `select d.total, d.iva, d.estado ${DEL_LIBRO}`,
+    `select d.id, d.total, d.iva, d.estado ${DEL_LIBRO}`,
     [autorizacion],
   );
   const cargos = await comoPropietario<Estado['cargos'][number]>(

@@ -1,0 +1,70 @@
+import { computed, ref, watch, type Ref } from 'vue';
+import type { ExistenciasDelMostrador, ProductoDelMostrador } from '../../servicios/mostrador.api';
+import { totalesDelCarrito, type LineaDelCarrito } from '../edicion-de-venta';
+import { catalogoDe, type Catalogo } from '../existencias-del-mostrador';
+import { ajustarLotes, detallesDeLineas, problemaDeLotes } from '../lineas-contra-existencia';
+import { porNombre } from '../reglas-del-mostrador';
+import { problemaDeConcepto } from './concepto-de-los-renglones';
+import { comoCarrito, lineaVacia, type LineaEnFactura } from './edicion-de-factura';
+
+/** Los renglones de la factura: agregar, quitar, elegir producto (trae su precio) y lote. */
+function usarRenglones(productos: () => ProductoDelMostrador[]) {
+  let siguiente = 1;
+  const lineas = ref<LineaEnFactura[]>([lineaVacia(siguiente)]);
+  const agregar = () => lineas.value.push(lineaVacia(++siguiente));
+  const quitar = (indice: number) => lineas.value.splice(indice, 1);
+
+  function elegirProducto(indice: number, productoId: string | null): void {
+    const precio = productos().find((producto) => producto.id === productoId)?.precio;
+    const conPrecio = precio && Number(precio) > 0 ? precio : '';
+    lineas.value[indice] = { ...lineas.value[indice]!, productoId, precio: conPrecio, loteId: null };
+  }
+
+  const reiniciar = () => (lineas.value = [lineaVacia(++siguiente)]);
+  return { lineas, agregar, quitar, elegirProducto, reiniciar };
+}
+
+interface ContraBodega {
+  lineas: Ref<LineaEnFactura[]>;
+  carrito: Ref<LineaDelCarrito[]>;
+  bodega: Ref<ExistenciasDelMostrador | null>;
+}
+
+/** Propone el lote de cada renglón (el que vence antes) cuando cambia lo escrito o la bodega. */
+function seguirLosLotes({ lineas, carrito, bodega }: ContraBodega, catalogo: Ref<Catalogo>): void {
+  watch([carrito, bodega], () => {
+    ajustarLotes(carrito.value, catalogo.value, bodega.value).forEach((ajustada, indice) => {
+      const loteId = ajustada.loteId ?? null;
+      if (lineas.value[indice]!.loteId !== loteId) lineas.value[indice] = { ...lineas.value[indice]!, loteId };
+    });
+  });
+}
+
+/** Los renglones frente a la bodega de la caja: totales, lotes a elegir, avisos de existencia. */
+export function usarLineasDeFactura(
+  productos: () => ProductoDelMostrador[],
+  existencias: Ref<ExistenciasDelMostrador | null>,
+) {
+  const renglones = usarRenglones(productos);
+  const { lineas } = renglones;
+  // Un combo no se registra con factura: se escriben sus productos.
+  const ofrecidos = computed(() => porNombre(productos().filter((p) => p.activo && p.tipo !== 'combo')));
+  const catalogo = computed(() => catalogoDe(productos()));
+  const carrito = computed(() =>
+    lineas.value.map((linea) => comoCarrito(linea, catalogo.value.get(linea.productoId ?? '')?.nombre ?? '')),
+  );
+  // Un lote vencido no se ofrece aquí: la factura no lleva su autorización.
+  const bodega = computed(() => existencias.value && { ...existencias.value, loteVencido: 'bloquear' as const });
+
+  seguirLosLotes({ lineas, carrito, bodega }, catalogo);
+
+  return {
+    ...renglones,
+    ofrecidos,
+    carrito,
+    totales: computed(() => totalesDelCarrito(carrito.value)),
+    detalles: computed(() => detallesDeLineas(carrito.value, catalogo.value, bodega.value)),
+    sinConcepto: computed(() => problemaDeConcepto(lineas.value, catalogo.value)),
+    problemaDeLotes: computed(() => problemaDeLotes(carrito.value, catalogo.value, bodega.value)),
+  };
+}

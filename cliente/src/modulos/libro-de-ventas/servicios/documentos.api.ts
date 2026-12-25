@@ -107,6 +107,8 @@ export interface FichaDeDocumento extends DocumentoEnLista {
   origen: 'manual' | 'bandeja_sat' | 'fel';
   autorizacionFel: string | null;
   localidadId: string | null;
+  /** Nació de una venta: se anula desde ella y no desde el libro. */
+  deUnaVenta: boolean;
   regimenIsrDeLaEmpresa: string | null;
   regimenIvaDeLaEmpresa: string;
   facturaAnterior: FacturaAnterior | null;

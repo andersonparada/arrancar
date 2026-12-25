@@ -1,8 +1,7 @@
 import { computed, ref, watch } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
-import type { MedioDelMostrador } from '../servicios/mostrador.api';
-import type { MedioParaCobrar } from './edicion-de-cobro';
+import { mediosParaCobrar } from './edicion-de-cobro';
 import type { DetalleDeLinea } from './lineas-contra-existencia';
 import { avisosDeCupo, estadosConCupo } from './menu-del-mostrador';
 import { usarBloqueoDelMostrador } from './usar-bloqueo-del-mostrador';
@@ -15,10 +14,6 @@ import { usarMenuDelMostrador } from './usar-menu-del-mostrador';
 import { admitePedido } from './ventas/condicion-de-venta';
 import { usarPermisosDeVenta } from './ventas/usar-permisos-de-venta';
 import { usarPuestoDeVenta } from './usar-puesto-de-venta';
-
-/** Los medios del catálogo tal como los usa la ventana de cobro; el cheque se reconoce por su clave de sistema. */
-const mediosParaCobrar = (medios: MedioDelMostrador[]): MedioParaCobrar[] =>
-  medios.map((medio) => ({ ...medio, esCheque: medio.claveDeSistema === 'cheque' }));
 
 /** El cobro de la venta de este puesto: caja, forma y carrito se leen en el momento de cobrar. */
 function cobroDelPuesto(puesto: ReturnType<typeof usarPuestoDeVenta>, carrito: ReturnType<typeof usarCarrito>) {

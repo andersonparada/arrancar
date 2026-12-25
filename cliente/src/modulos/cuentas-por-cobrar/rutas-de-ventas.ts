@@ -1,10 +1,26 @@
-import { CreditCard, FileText, ListOrdered, Receipt, ShoppingBag, SlidersHorizontal, Store } from 'lucide-vue-next';
+import {
+  CreditCard,
+  FileCheck,
+  FileText,
+  ListOrdered,
+  Receipt,
+  ShoppingBag,
+  SlidersHorizontal,
+  Store,
+} from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import { CON_CAJA } from './requisitos-de-la-caja';
 import { VENTANAS_CUENTAS_POR_COBRAR } from './textos';
 
 const PERMISO_DE_FUNCIONES = 'cuentas-por-cobrar.funciones.configurar';
+/** Vender con factura anota en el Libro de ventas y en la cartera: sin ellos no se ofrece. */
+const CON_FACTURA = {
+  permiso: 'cuentas-por-cobrar.ventas.crear',
+  ademasPermisos: ['cuentas-por-cobrar.dte.transcribir'],
+  requiereModulo: 'libro-de-ventas',
+  requiereFuncion: 'cuentas-por-cobrar.funciones.cartera',
+};
 
 /** Las rutas de funciones, mostrador y catálogos de venta (medios, conceptos, productos, formas, numeraciones, controles). */
 export const RUTAS_DE_VENTAS: RouteRecordRaw[] = [
@@ -19,6 +35,12 @@ export const RUTAS_DE_VENTAS: RouteRecordRaw[] = [
     name: 'cuentas-por-cobrar.mostrador',
     component: () => import('./paginas/MostradorDeVenta.vue'),
     meta: { permiso: 'cuentas-por-cobrar.ventas.crear', titulo: VENTANAS_CUENTAS_POR_COBRAR.mostrador.titulo },
+  },
+  {
+    path: '/ventas-y-cobros/venta-con-factura',
+    name: 'cuentas-por-cobrar.venta-con-factura',
+    component: () => import('./paginas/VentaConFactura.vue'),
+    meta: { ...CON_FACTURA, titulo: VENTANAS_CUENTAS_POR_COBRAR.ventaConFactura.titulo },
   },
   {
     path: '/ventas-y-cobros/ventas/:ventaId',
@@ -110,6 +132,13 @@ export const ENTRADAS_DE_VENTAS: EntradaMenu[] = [
     icono: Store,
     seccion: 'operacion',
     permiso: 'cuentas-por-cobrar.ventas.crear',
+  },
+  {
+    titulo: VENTANAS_CUENTAS_POR_COBRAR.ventaConFactura.titulo,
+    ruta: '/ventas-y-cobros/venta-con-factura',
+    icono: FileCheck,
+    seccion: 'operacion',
+    ...CON_FACTURA,
   },
   {
     titulo: VENTANAS_CUENTAS_POR_COBRAR.mediosDePago.titulo,

@@ -1,9 +1,13 @@
 import type { MotivoDeVencido } from '../composables/lotes-vencidos';
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { AnticipoSolicitado, ReciboDeCobro } from './tipos-de-cobros';
-import type { DestinoDeLaMercaderia, DocumentoDeInventarioDeVenta, MercaderiaDeAnulacion } from './tipos-de-mercaderia';
+import type { AnulacionPedida, DatosParaAnularVenta } from './tipos-de-anulacion-de-venta';
+import type { FacturaDeVenta, VentaConFacturaPedida } from './tipos-de-venta-con-factura';
+import type { DestinoDeLaMercaderia, DocumentoDeInventarioDeVenta } from './tipos-de-mercaderia';
 
 export type * from './tipos-de-mercaderia';
+export type * from './tipos-de-venta-con-factura';
+export type * from './tipos-de-anulacion-de-venta';
 
 export type TipoDeDescuento = 'monto' | 'porcentaje';
 export type MotivoDeControl = 'contingencia' | 'pendiente_de_fel' | 'otro' | 'pedido_sin_entrega';
@@ -151,58 +155,12 @@ export interface Venta {
   pideMotivoAlEntregar?: boolean;
   lineas: LineaDeVenta[];
   pagos: PagoDeVenta[];
+  /** La factura de una venta formal; nulo en las de control. */
+  factura?: FacturaDeVenta | null;
   /** Lo que quien registra, entrega o anula debe saber (mercadería, límite de crédito, anticipo). */
   avisos?: string[];
   /** Al registrar o entregar: los recibos de pago que nacieron de la venta. */
   recibos?: ReciboDeCobro[];
-}
-
-export interface ParteDeDevolucion {
-  pagoId: string;
-  devueltoCon:
-    'efectivo' | 'mismo_cheque' | 'transferencia' | 'tarjeta' | 'cheque_de_la_empresa' | 'otro' | 'no_se_cobro';
-  referencia?: string | null;
-}
-
-export interface DevolucionPedida {
-  referencia: string | null;
-  recibio: string | null;
-  /** Solo en la venta sin caja: con qué se regresó cada pago. */
-  partes?: ParteDeDevolucion[];
-}
-
-export interface AnulacionPedida {
-  motivo: string;
-  autorizacionId: string;
-  mercaderia: MercaderiaDeAnulacion | null;
-  devolucion?: DevolucionPedida | null;
-  autorizacionDeDevolucionId?: string | null;
-}
-
-export interface DatosParaAnularVenta {
-  delPasado: boolean;
-  faltaPermiso: boolean;
-  necesitaTurno: boolean;
-  cajaEncendida: boolean;
-  turnoId: string | null;
-  responsable: { id: string; nombre: string } | null;
-  esDirecta: boolean;
-  pideReferencia: boolean;
-  devuelveCheque: boolean;
-  conBancos: boolean;
-  /** El efectivo guardado no cubre lo cobrado en efectivo de esta venta sin caja. */
-  efectivoNoAlcanza?: boolean;
-  pagos: {
-    pagoId: string;
-    esCheque: boolean;
-    referencia: string | null;
-    bancoDelCheque: string | null;
-    medioId: string;
-    medio: string;
-    esEfectivo: boolean;
-    monto: string;
-    destino: 'deja_de_contar' | 'se_devuelve' | 'se_entrega';
-  }[];
 }
 
 const RUTA = '/cuentas-por-cobrar/ventas';
@@ -212,6 +170,10 @@ export class ApiVentas {
 
   registrar(venta: VentaPedida) {
     return this.http.crear<Venta>(RUTA, venta);
+  }
+
+  registrarConFactura(venta: VentaConFacturaPedida) {
+    return this.http.crear<Venta>(`${RUTA}/con-factura`, venta);
   }
 
   recibos(ventaId: string) {

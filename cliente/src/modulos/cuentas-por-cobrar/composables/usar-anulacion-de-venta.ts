@@ -9,6 +9,7 @@ import {
   type MercaderiaDeAnulacion,
   type Venta,
 } from '../servicios/ventas.api';
+import type { CausaDeAnulacionDeFactura } from '../servicios/tipos-de-venta-con-factura';
 import { solicitarAceptacion } from './aceptacion-de-devolucion';
 import { aceptacionDeLaVenta } from './anulacion-de-venta';
 import type { Credenciales } from './usar-cobro';
@@ -18,6 +19,9 @@ import { usarSoporteDeMerma } from './usar-soporte-de-merma';
 
 export interface DatosDeLaAnulacion extends Credenciales {
   motivo: string;
+  /** Solo en la venta con factura. */
+  causa?: CausaDeAnulacionDeFactura;
+  fechaDeAnulacionSat?: string | null;
   /** `null` si la venta no lleva mercadería. */
   mercaderia: MercaderiaDeAnulacion | null;
   devolucion: DevolucionPedida;
@@ -25,19 +29,25 @@ export interface DatosDeLaAnulacion extends Credenciales {
   aceptacion: Credenciales;
 }
 
+/** La causa de la anulación de una venta con factura; una de control no lleva nada. */
+const facturaDe = ({ causa, fechaDeAnulacionSat }: DatosDeLaAnulacion) =>
+  causa ? { causa, fechaDeAnulacionSat: fechaDeAnulacionSat ?? null } : {};
+
 /**
  * Lo que se autoriza: en la venta sin caja, la anulación tal como se va a hacer (la huella la calcula el servidor); en
  * las demás, la huella de la venta y su total.
  */
 async function autorizacionDe(origen: Venta, previos: DatosParaAnularVenta, datos: DatosDeLaAnulacion) {
   const { usuario, contrasena, motivo, mercaderia, devolucion } = datos;
+  const factura = facturaDe(datos);
   const comun = { accion: 'anular_venta' as const, cajaId: origen.cajaId, usuario, contrasena };
   if (previos.esDirecta) {
-    const anulacionDeVenta = { ventaId: origen.id, motivo: motivo.trim(), mercaderia, devolucion };
+    const anulacionDeVenta = { ventaId: origen.id, motivo: motivo.trim(), mercaderia, devolucion, ...factura };
     return apiAutorizaciones.solicitar({ ...comun, monto: origen.total, anulacionDeVenta });
   }
   const operacion = { ...comun, referencia: origen.id, monto: origen.total };
-  const hashDeOperacion = await hashDeLaOperacion({ ...operacion, reclasificacion: reclasificacionDe(mercaderia) });
+  const reclasificacion = reclasificacionDe(mercaderia);
+  const hashDeOperacion = await hashDeLaOperacion({ ...operacion, reclasificacion, causa: factura.causa });
   return apiAutorizaciones.solicitar({ ...comun, monto: origen.total, hashDeOperacion, delPasado: previos.delPasado });
 }
 
@@ -47,7 +57,10 @@ async function anularConAutorizacion(origen: Venta, previos: DatosParaAnularVent
   const { autorizacionId, autoaprobada } = await autorizacionDe(origen, previos, datos);
   const pedida = aceptacionDeLaVenta(previos, origen);
   const autorizacionDeDevolucionId = pedida ? await solicitarAceptacion(pedida, datos.aceptacion) : null;
-  const anulacion = { motivo: motivo.trim(), autorizacionId, mercaderia, devolucion, autorizacionDeDevolucionId };
+  const anulacion = {
+    ...{ motivo: motivo.trim(), autorizacionId, mercaderia, devolucion, autorizacionDeDevolucionId },
+    ...facturaDe(datos),
+  };
   return { venta: await apiVentas.anular(origen.id, anulacion), autoaprobada };
 }
 
@@ -67,7 +80,7 @@ function usarDatosPrevios(venta: Ref<Venta | null>, abierta: Ref<boolean>) {
 }
 
 /**
- * Anular una venta de control (§4.8): primero la autorización de otra persona, ligada a esa venta, y luego la anulación
+ * Anular una venta de control o con factura (§4.8): primero la autorización de otra persona, ligada a esa venta, y luego la anulación
  * con su motivo. La venta anulada queda con su número y su marca.
  */
 export function usarAnulacionDeVenta(venta: Ref<Venta | null>) {
