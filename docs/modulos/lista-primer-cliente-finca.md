@@ -230,7 +230,7 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 3. **¿Cómo le pagan los compradores: efectivo, depósito o cheque? ¿Cuánto es lo más que recibe en efectivo en una venta?**
    _Fija el tope del cobro. Si recibe cheques seguido, CXC-5v entra en el primer mes._
 4. **¿Compra abono, veneno o diésel con el mismo efectivo de la venta? ¿Cada cuánto?**
-   _CXC-DG-G ya se está programando. Si es seguido, la finca lo espera para empezar; si es cada semana o más, «Pagar de contado» sube al primer mes._
+   _CXC-DG-G ya está programado (falta verlo en la aplicación). Si es cada semana o más, «Pagar de contado» sube al primer mes._
 5. **El día de pago, ¿de dónde sale el dinero: de la venta, del banco o de su bolsa? ¿Pone usted dinero propio seguido?**
    _Pagar con la venta ya queda cubierto. Si pone dinero cada semana, hay que poder anotarlo._
 6. **¿Tiene cuenta de banco solo para la finca y quiere llevarla en el sistema?**
@@ -259,23 +259,23 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 
 > **Respuesta del representante del usuario (2026-12-25).** Se programa sin esperar la pregunta 4: hay capacidad libre, el día uno depende también del servidor (INST-6) y la salida manual deja viva una deuda ya pagada. La pregunta 4 solo decide si la finca lo espera para empezar: «seguido», sí; «a veces» o «nunca», no. Alcance: `diseno-dinero-guardado-salidas-y-conteo.md` §30.
 
-**Mientras no esté instalado**
-- Registrar la factura y anotar la salida el mismo día, en «Otra cosa», con el motivo «Pago de la factura [serie y número] de [proveedor]».
-- No pagarla otra vez aunque siga en Cuentas por pagar.
-- El contador hace la partida antes del cierre.
+_Instalado en el código (2026-12-25): servidor y pantallas. Falta verlo en la aplicación y en el recorrido._
 
-**Cuando esté instalado**
-- Compra **con factura**: Oficina la registra, el dueño la autoriza, y Oficina hace la contraseña y la paga «Del dinero guardado de las ventas». Todo el mismo día y antes de contar. No se anota además como gasto ni como «Otra cosa».
+**Cómo se hace**
+- Compra **con factura**: Oficina la registra, el dueño la autoriza, y Oficina hace la contraseña. En la contraseña pulsa **«Pagar con el dinero guardado»**, revisa el monto, escribe quién recibe y registra. Imprime el comprobante y lo firma quien recibe. Todo el mismo día y antes de contar.
+- No se anota además como gasto ni como «Otra cosa»: la salida queda sola, con destino «Proveedor».
 - Si el dueño no pudo autorizar antes del conteo, la diferencia **no se ajusta como faltante**: se autoriza, se paga con fecha de hoy, el motivo dice el día real y se cuenta de nuevo.
-- Compra **sin factura**: salida «Gasto», como hoy.
+- Si el pago quedó mal, el dueño lo anula en Cuentas por pagar, con fecha de hoy: el efectivo vuelve a estar guardado y la factura vuelve a deberse.
+- Compra **sin factura**: salida «Gasto», como hasta ahora.
 - Anticipo a un proveedor sin factura: «Otra cosa», con motivo y aviso al contador.
 - Si el proveedor devuelve dinero, pedirlo por depósito.
+- Lo que antes se anotó en «Otra cosa» como pago de factura: se anula hoy y se paga hoy desde la contraseña. Si el contador ya hizo la partida a mano, primero se reversa.
 
 ### Guía y hoja de alta
 
 **Roles.** La pantalla solo tiene casillas (H1): es molesto, pero se hace una vez. Después de armar cada rol, comparar lo guardado contra la lista.
 
-**Rol Oficina** (86 permisos; módulo, y luego recurso: acciones). Entrar una vez con él a «Registrar factura», «Asistencia del día» y la ficha de planilla: esa combinación no se ha probado. No lleva `cuentas-por-pagar.documentos.autorizar`, para que quien registra y paga no autorice; se le devuelve si la pregunta 7 dice que el dueño no entrará a autorizar. Tampoco lleva `cuentas-por-pagar.pagos.anular` ni `pagos.efectivo-sin-bancarizar`: los usa el dueño. `pagos.pagar-en-efectivo` se da al instalar CXC-DG-G.
+**Rol Oficina** (86 permisos; módulo, y luego recurso: acciones). Entrar una vez con él a «Registrar factura», «Asistencia del día» y la ficha de planilla: esa combinación no se ha probado. No lleva `cuentas-por-pagar.documentos.autorizar`, para que quien registra y paga no autorice; se le devuelve si la pregunta 7 dice que el dueño no entrará a autorizar. Tampoco lleva `cuentas-por-pagar.pagos.anular` ni `pagos.efectivo-sin-bancarizar`: los usa el dueño. `pagos.pagar-en-efectivo` y `salidas-de-valores.crear` (los dos están en la lista) son los que ofrecen «Pagar con el dinero guardado».
 
 - `bancos`. bancos: ver; cheques: emitir, ver; conceptos: ver; cuentas-bancarias: ver; movimientos: ver; notas: crear, ver; saldos-por-cuenta: ver; transferencias: ver.
 - `clientes`. crear, editar.

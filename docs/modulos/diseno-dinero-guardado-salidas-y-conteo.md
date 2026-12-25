@@ -1465,6 +1465,7 @@ A1 cambia un poco el texto del contador: quien vende puede no tener permiso para
 | 5 | A1 y A2 en la respuesta de la venta, del cobro y de anular o corregir un depósito; R1 y R2; `exigirSinFaltante` con `min(plan.fechaDeReversa, calculado.fecha)`; P1; ocultar lo contado por otros; ayuda del permiso de ajustar |
 | 6 | Sección «Anotado después de un ajuste» en el reporte y el Excel: fecha, documento, monto, y fecha y tipo del ajuste |
 | FINCA-RESTOS dinero | **Hecho** (§29): aviso del depósito atrasado, reporte y Excel, avisos fijos y textos de Planilla |
+| CXC-DG-G (pantallas) | **Hecho** (§32): pagar con el dinero guardado, destino «Proveedor», ficha, lista y textos |
 
 El commit 5 va antes del primer registro real; el 6, antes del primer cierre. No hay tablas ni migraciones.
 
@@ -1762,7 +1763,33 @@ Por estos pagos, `efectivo_para_pagos` queda en 0.00 el mismo día. Anular crea 
 - Quien tiene `salidas-de-valores.ver` ve el proveedor y el monto (§20 M-4).
 
 **Pendiente**
-- Commit 4: pantallas y textos (la opción de pagar, el destino «Proveedor», el texto en ficha y lista, el aviso del faltante y «Otra cosa»).
+- Commit 4: hecho (§32).
 - `contador-guatemala`: si el umbral se mide sobre el neto cuando hay retenciones; la fecha del mes anterior permite partir pagos entre dos meses; «Otra cosa» y «gasto» no suman a lo pagado al proveedor. Falta la revisión del commit 3 por `seguridad` y `contador-guatemala`.
 - Aparte: Planilla publica a Contabilidad antes de tomar el candado del dinero guardado (`RegistradorDePagos.guardar`), y con Contabilidad iniciada puede trabarse (`40P01`) contra otra salida; revisar también anticipos y anulaciones, en un commit propio.
 
+## 32. CXC-DG-G, pantallas (commit 4): cómo quedó (2026-12-25)
+
+**Hecho.** Sin migraciones ni permisos nuevos.
+
+**Qué quedó**
+- Página «Pagar con el dinero guardado» (`/cuentas-por-pagar/pagos/con-dinero-guardado`): un proveedor, sus documentos autorizados con el saldo propuesto, fecha, quién recibe, recibo del proveedor, motivo y, si el servidor bloquea por bancarización, la excepción. Confirma con el resumen y al terminar ofrece ver el pago, imprimir el comprobante y registrar otro.
+- Se entra desde la contraseña (con proveedor y contraseña ya elegidos), desde «Pagos» y desde «Pagar en efectivo» cuando no hay retiros. Solo con los dos permisos y Ventas y cobros activo.
+- Ficha y lista del pago: «Del dinero guardado de las ventas»; al anular, «El efectivo vuelve hoy a estar guardado».
+- Dinero guardado: destino «Proveedor»; la salida «se anula donde se hizo el pago».
+- Con Cuentas por pagar, «Un gasto», «Otra cosa» y las preguntas de ayuda ya no mandan a anotar a mano el pago de una factura; sin él, sigue la salida «Otra cosa».
+
+**Decisiones de interfaz**
+- No se muestra el saldo guardado (se cuenta a ciegas): si no alcanza, lo dice el servidor y no se guarda nada.
+- Los dos avisos (antes de contar y faltante ya ajustado) son texto fijo bajo el motivo.
+- El motivo se ve siempre y es obligatorio solo con una fecha anterior a hoy.
+- Se reutilizan las piezas del reparto de efectivo, con un solo proveedor y sin diferencias de centavos.
+- Con un solo retiro, «Pagar en efectivo» sigue pasando directo; desde la contraseña hay botón propio.
+
+**Anotado, no programado**
+- El rechazo por dinero ya contado dice «Anótela con fecha de hoy» (habla de la salida); el remedio es el mismo: fecha de hoy y el día real en el motivo.
+- La página no lleva ayuda «¿Cómo se usa?» propia.
+- Si el proveedor no tiene contraseña, sale sin documentos, como en el reparto de efectivo: primero se hace la contraseña.
+
+**Pendiente**
+- Verlo en el navegador y en el Android, y probarlo en el recorrido de la finca.
+- Siguen las revisiones del commit 3 por `seguridad` y `contador-guatemala` (§31).

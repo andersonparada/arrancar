@@ -8584,3 +8584,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   se anula y el dinero vuelve, y reaplicar un pago en efectivo vuelve a mirar el umbral de bancarización. Migraciones `0021` y
   `0022` de Cuentas por pagar y `0044` de Cuentas por cobrar. Faltan las pantallas (commit 4):
   `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §31.
+- **2026-12-25 — CXC-DG-G, pantallas (commit 4).** «Pagar con el dinero guardado» desde la contraseña y desde «Pagos»; la
+  ficha y la lista dicen de dónde salió el efectivo, Dinero guardado muestra el destino «Proveedor» y ya no manda a anotar a
+  mano el pago de una factura. Sin migraciones ni permisos nuevos. Falta verlo en la aplicación:
+  `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §32.
