@@ -45,21 +45,23 @@ describe.skipIf(!COMPLETA)('la demo en asueto', () => {
     vi.useRealTimers();
   });
 
-  const sube = async (dia: string): Promise<number> => {
+  /** Lo que sube en la aplicación y lo que las cuentas de la hoja dicen que sube desde lo que había. */
+  const sube = async (dia: string) => {
     const duena = await sesiones.de(DUENA_DE_LA_FINCA);
     const antes = await costoDeT1(duena);
     await anotarElDiaDeLaFinca(sesiones, dia);
-    return (await costoDeT1(duena)).estimado! - antes.estimado!;
+    const enPantalla = (await costoDeT1(duena)).estimado! - antes.estimado!;
+    return { enPantalla, enLaHoja: subidaDeT1(EN_T1, dia, antes.pendiente) };
   };
 
   it('en medio asueto T-1 sube solo lo de quien regó por la mañana, como dice la hoja', async () => {
     expect(hoja).toContain('**NO sirve para enseñar.');
-    expect(hoja).toContain('suben Q110.31');
-    expect(await sube(MEDIO_ASUETO)).toBe(subidaDeT1(EN_T1, MEDIO_ASUETO));
+    expect(hoja).toContain('suben Q110.30');
+    expect(await sube(MEDIO_ASUETO)).toEqual({ enPantalla: 11_030, enLaHoja: 11_030 });
   }, 120_000);
 
   it('en asueto entero no sube', async () => {
     vi.setSystemTime(reloj(ASUETO));
-    expect(await sube(ASUETO)).toBe(subidaDeT1(EN_T1, ASUETO));
+    expect(await sube(ASUETO)).toEqual({ enPantalla: 0, enLaHoja: 0 });
   }, 120_000);
 });

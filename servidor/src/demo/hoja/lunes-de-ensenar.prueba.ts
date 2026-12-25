@@ -13,6 +13,7 @@ import { cargarInstalacionDeLaDemo } from '../instalacion.soporte.js';
 import { costoDeT1 } from './finca-cifras.js';
 import { anotarElDiaDeLaFinca } from './guion-en-vivo.soporte.js';
 import { armarHoja } from './hoja.js';
+import { PLANILLAS } from './retiro-en-vivo.soporte.js';
 
 const LUNES = '2027-01-04';
 const entorno = usarEntornoApi();
@@ -44,11 +45,17 @@ describe.skipIf(!cargar)('la demo del lunes 4 de enero de 2027', () => {
   });
 
   it('da el estimado y el total de T-1 al centavo, antes y después de guardar el día', async () => {
-    expect(hoja).toContain('antes de guardarlo Q124,424.46; después Q126,189.35');
-    expect(hoja).toContain('Total, antes Q162,242.56; después Q164,007.45');
+    expect(hoja).toContain('«Costo registrado»: Q149,570.78');
+    expect(hoja).toContain('antes de guardarlo Q11,030.54; después Q12,795.42');
+    expect(hoja).toContain('Total, antes Q160,601.32; después Q162,366.20');
     const duena = await sesiones.de(DUENA_DE_LA_FINCA);
-    expect(await costoDeT1(duena)).toMatchObject({ estimado: 12_442_446, total: 16_224_256 });
+    const registrado = 14_957_078;
+    expect(await costoDeT1(duena)).toMatchObject({ registrado, estimado: 1_103_054, total: 16_060_132 });
     await anotarElDiaDeLaFinca(sesiones, LUNES);
-    expect(await costoDeT1(duena)).toMatchObject({ estimado: 12_618_935, total: 16_400_745 });
+    expect(await costoDeT1(duena)).toMatchObject({ registrado, estimado: 1_279_542, total: 16_236_620 });
+    // Al aprobar la semana (minuto 7 a 10), sus 13,738.10 de T-1 pasan a registrado y solo queda estimado lo de hoy.
+    const planillas = await duena.get<{ id: string; estado: string }[]>(PLANILLAS);
+    await duena.post(`${PLANILLAS}/${planillas.find(({ estado }) => estado === 'calculada')!.id}/aprobar`, {});
+    expect(await costoDeT1(duena)).toMatchObject({ registrado: 16_330_888, estimado: 176_489 });
   }, 120_000);
 });

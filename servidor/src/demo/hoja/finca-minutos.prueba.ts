@@ -23,20 +23,25 @@ describe('los minutos de la finca', () => {
   it('en un día completo dan T-1 antes y después de guardar, en la pestaña Costos', () => {
     const texto = textoDe('2027-01-04');
     expect(texto).toContain('la pestaña «Costos»');
-    expect(texto).toContain('antes de guardarlo Q124,424.46; después Q126,189.35');
+    expect(texto).toContain('antes de guardarlo Q11,030.54; después Q12,795.42');
     expect(texto).not.toContain('AVISO');
+  });
+
+  it('enseñan T-1 antes de aprobar la planilla, que cambia sus cifras', () => {
+    const texto = textoDe('2027-01-04');
+    expect(texto.indexOf('Lo que lleva el tabaco')).toBeLessThan(texto.indexOf('El recibo y aprobar la planilla'));
   });
 
   it('en medio asueto dicen lo poco que sí sube', () => {
     const texto = textoDe('2026-12-24');
-    expect(texto).toContain('suben Q110.31');
-    expect(texto).toContain('antes de guardarlo Q124,424.46; después Q124,534.77');
+    expect(texto).toContain('suben Q110.30');
+    expect(texto).toContain('antes de guardarlo Q11,030.54; después Q11,140.84');
   });
 
   it.each(['2026-12-25', '2026-12-27'])('el %s no prometen que T-1 suba', (dia) => {
     const texto = textoDe(dia);
     expect(texto).toContain('no suben');
-    expect(texto).toContain('antes de guardarlo Q124,424.46; después Q124,424.46');
+    expect(texto).toContain('antes de guardarlo Q11,030.54; después Q11,030.54');
     expect(texto).toContain('AVISO: hoy no es día completo');
   });
 

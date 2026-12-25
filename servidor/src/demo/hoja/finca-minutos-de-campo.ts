@@ -18,7 +18,7 @@ function minutoDeLaCuadrilla({ cuadrilla }: CifrasDeLaFinca, { dia }: PlanDeLaFi
 }
 
 function minutoDeLaPlanilla({ nomina: { semana } }: CifrasDeLaFinca): Minuto {
-  const base = { minutos: '6–9', usuario: DUENA_DE_LA_FINCA, titulo: 'El recibo y aprobar la planilla' };
+  const base = { minutos: '7–10', usuario: DUENA_DE_LA_FINCA, titulo: 'El recibo y aprobar la planilla' };
   if (!semana) return { ...base, pasos: [`Abra el ${menu('planillas')}: no hay ninguna semana sin aprobar.`] };
   return {
     ...base,
@@ -27,7 +27,10 @@ function minutoDeLaPlanilla({ nomina: { semana } }: CifrasDeLaFinca): Minuto {
       `Toque la pestaña «Recibos» y abra el de ${cortadores()[0]}.`,
       'Toque «Aprobar» y, en la ventana, «Aprobar planilla».',
     ],
-    cifras: [`Semana sin aprobar: ${quetzales(semana.neto)} a pagar`],
+    cifras: [
+      `Semana sin aprobar: ${quetzales(semana.neto)} a pagar`,
+      'Al aprobar, lo de esa semana en T-1 deja de estar estimado y pasa a «Costo registrado», con las cuotas y provisiones que calculó la planilla: por eso las cifras del tabaco cambian',
+    ],
   };
 }
 

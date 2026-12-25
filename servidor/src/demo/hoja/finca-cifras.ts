@@ -33,7 +33,14 @@ export async function gananciaDeM1(duena: ClienteDeDemo, plan: PlanDeLaFinca): P
   return { quintales, costo, venta: aCentavos(fila.ingresos), ganancia: aCentavos(fila.margen) };
 }
 
+/** Lo que del estimado es salario y bonificación, en centavos: de ellos sale cuánto lo sube un día más. */
+export interface EstimadoPendiente {
+  salarial: number;
+  bonificacion: number;
+}
+
 export interface CostoDeT1 {
+  pendiente: EstimadoPendiente;
   registrado: number;
   /** `null`: no se pudo estimar. */
   estimado: number | null;
@@ -45,10 +52,19 @@ export async function costoDeT1(duena: ClienteDeDemo): Promise<CostoDeT1> {
   const id = ciclos.find(({ codigo }) => codigo === 'T-1')!.id;
   const { costoReal, manoDeObraEstimada } = await duena.get<{
     costoReal: string;
-    manoDeObraEstimada: { total: string | null; totalConLoEstimado: string | null } | null;
+    manoDeObraEstimada: {
+      salarial: string;
+      bonificacion: string;
+      total: string | null;
+      totalConLoEstimado: string | null;
+    } | null;
   }>(`/api/cultivos/ciclos/${id}/costos`);
   const centavos = (monto: string | null | undefined) => (monto ? aCentavos(monto) : null);
   return {
+    pendiente: {
+      salarial: centavos(manoDeObraEstimada?.salarial) ?? 0,
+      bonificacion: centavos(manoDeObraEstimada?.bonificacion) ?? 0,
+    },
     registrado: aCentavos(costoReal),
     estimado: centavos(manoDeObraEstimada?.total),
     // Sin nada que estimar, el total es lo registrado.

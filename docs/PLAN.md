@@ -8519,3 +8519,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`herramientas/probar-en-fecha.sh`). Cliente en verde; en el servidor, 29 archivos daban por hecho que todo ocurría en 2026
   y se corrigieron sin aflojar lo que comprueban. El sistema no tuvo fallas por la fecha. Pendientes en
   `docs/modulos/lista-primer-cliente-finca.md`, Tanda 0.
+- **2026-12-24 — DEMO-COSTO-REAL hecho.** La hoja de la reunión enseña el costo real de T-1: lo de las planillas aprobadas es
+  «Costo registrado» y solo la semana sin aprobar y lo de hoy van estimados. Las cifras se calcularon a mano y coinciden al
+  centavo con la aplicación. El tabaco pasa al minuto 6 a 7, antes de aprobar la planilla. Explicación línea por línea en
+  `docs/modulos/diseno-empresas-de-ejemplo.md` (punto 11).
