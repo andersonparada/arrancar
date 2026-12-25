@@ -3,7 +3,7 @@ import { DUENA_DE_LA_FINCA } from '../finca/datos.js';
 import type { PlanDeLaFinca } from '../finca/plan.js';
 import { quedanEn, type Propuesta } from './cuadrilla.js';
 import type * as leer from './finca-cifras.js';
-import { minutosDeCampo } from './finca-minutos-de-campo.js';
+import { minutosDeCampo, traeAsueto } from './finca-minutos-de-campo.js';
 import { minutosDeVentaYDinero } from './finca-minutos-de-dinero.js';
 import { quetzales } from './formato.js';
 import { menu } from './pantallas.js';
@@ -35,12 +35,16 @@ function minutoDeM1({ m1, dinero }: CifrasDeLaFinca): Minuto {
   };
 }
 
-function minutoDeT1({ t1, cuadrilla }: CifrasDeLaFinca, { dia }: PlanDeLaFinca): Minuto {
+/** Lo que hay que advertir si la semana sin aprobar trae asueto: el estimado no lo cuenta. */
+const sinElAsueto = ({ semana }: leer.Nomina): string =>
+  semana && traeAsueto(semana) ? ' El asueto de esa semana todavía no está: entra al aprobar la planilla.' : '';
+
+function minutoDeT1({ t1, cuadrilla, nomina }: CifrasDeLaFinca, { dia }: PlanDeLaFinca): Minuto {
   return {
     ...{ minutos: '6–7', usuario: DUENA_DE_LA_FINCA, titulo: 'Lo que lleva el tabaco' },
     pasos: [
       `Abra el ${menu('ciclos')}, toque la siembra T-1 y la pestaña «Costos» (abre en el resumen, sin montos).`,
-      'Diga: “Lo de las planillas ya aprobadas está en el costo registrado; lo de la semana sin aprobar y lo de hoy van estimados”.',
+      `Diga: “Lo de las planillas ya aprobadas está en el costo registrado; lo de la semana sin aprobar y lo de hoy van estimados.${sinElAsueto(nomina)}”.`,
     ],
     cifras: lineasDeT1({ t1, personas: quedanEn(cuadrilla, 'T-1'), dia }),
   };
