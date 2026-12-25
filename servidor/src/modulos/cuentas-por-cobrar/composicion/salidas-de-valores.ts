@@ -3,7 +3,11 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
 import { AnularSalida } from '../aplicacion/casos-uso/salidas-de-valores/anular-salida.js';
 import { DarSalida } from '../aplicacion/casos-uso/salidas-de-valores/dar-salida.js';
-import { ListarSalidas, ObtenerSalida } from '../aplicacion/casos-uso/salidas-de-valores/leer-salidas.js';
+import {
+  ListarConceptosDeSalida,
+  ListarSalidas,
+  ObtenerSalida,
+} from '../aplicacion/casos-uso/salidas-de-valores/leer-salidas.js';
 import { SalidasDeValoresControlador } from '../http/salidas-de-valores.controlador.js';
 import { rutasDeSalidasDeValores } from '../http/salidas-de-valores.rutas.js';
 import { BancosActivoEnRegistro } from '../infraestructura/bancos-activo-en-registro.js';
@@ -44,6 +48,7 @@ export function rutasDeSalidasDeValoresComponidas(): FastifyPluginAsync {
       anular: new AnularSalida(dependencias),
       listar: new ListarSalidas(dependencias),
       obtener: new ObtenerSalida(dependencias),
+      conceptos: new ListarConceptosDeSalida(dependencias),
     }),
   );
 }

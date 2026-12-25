@@ -1,3 +1,4 @@
+import { laBaseLoGuarda } from '../texto-que-la-base-guarda.js';
 import { SalidaInvalida } from './errores-de-salidas.js';
 import type { DestinoDeSalida, EstadoDeSalida, TipoDeComprobanteDeSalida } from './tipos-de-salida.js';
 
@@ -85,12 +86,19 @@ function pagoDePlanilla(datos: DatosDeLaSalida) {
   return { pagoDePlanillaId, anticipoDePlanillaId };
 }
 
+/** La orden de Planilla no pasa por el esquema HTTP. */
+function exigirTextosQueSeGuardan(datos: DatosDeLaSalida): void {
+  const malo = Object.entries(datos).find(([, valor]) => typeof valor === 'string' && !laBaseLoGuarda(valor));
+  if (malo) throw new SalidaInvalida(malo[0], 'Quite los caracteres no válidos.');
+}
+
 /**
  * Deja la salida solo con lo de su destino, con los textos recortados.
  * @throws SalidaInvalida
  */
 export function contenidoDeLaSalida(datos: DatosDeLaSalida): ContenidoDeSalida {
   const { destino, efectivoCentavos } = datos;
+  exigirTextosQueSeGuardan(datos);
   if (efectivoCentavos <= 0) throw new SalidaInvalida('efectivo', 'El efectivo debe ser mayor que cero.');
   const entregadoA = obligatorio(datos.entregadoA, 'entregadoA', 'Escriba a quién se le dio.');
   const motivo =

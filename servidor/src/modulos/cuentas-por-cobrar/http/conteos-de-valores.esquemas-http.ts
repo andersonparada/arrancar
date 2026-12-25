@@ -13,7 +13,8 @@ export type ListarConteosSolicitado = z.infer<typeof esquemaListarConteos>;
 
 /** Estricto: la fecha y lo esperado los pone el servidor, mandarlos se rechaza. */
 export const esquemaContarElDinero = z.strictObject({
-  efectivo: montoEscrito(),
+  // Con menos cifras que la columna, la diferencia cabe aunque lo esperado sea negativo: no delata el saldo.
+  efectivo: montoEscrito(10),
   contadoPor: textoQueLaBaseGuarda(150).optional(),
   claveDeIdempotencia: z.uuid().optional(),
 });

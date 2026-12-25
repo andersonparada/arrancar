@@ -288,6 +288,13 @@
       "when": 1798166963663,
       "tag": "0040_cxc_dg_c_solo_se_anula",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798172249878,
+      "tag": "0041_cxc_dg_c_motivo_de_anulacion_fijo",
+      "breakpoints": true
     }
   ]
 }

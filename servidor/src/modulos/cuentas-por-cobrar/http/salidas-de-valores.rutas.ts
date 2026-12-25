@@ -11,20 +11,27 @@ import {
 const tags = ['Ventas y cobros'];
 const RUTA = '/cuentas-por-cobrar/salidas-de-valores';
 
+type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
+
+function rutasDeConsulta(app: Aplicacion, controlador: SalidasDeValoresControlador): void {
+  const ver = proteger({ permiso: 'cuentas-por-cobrar.salidas-de-valores.ver' });
+  app.get(RUTA, { schema: { tags, querystring: esquemaListarSalidas }, preHandler: ver, handler: controlador.listar });
+  app.get(`${RUTA}/conceptos`, {
+    schema: { tags },
+    preHandler: proteger({ permiso: 'cuentas-por-cobrar.salidas-de-valores.crear' }),
+    handler: controlador.conceptos,
+  });
+  app.get(`${RUTA}/:id`, {
+    schema: { tags, params: esquemaParamsDeSalida },
+    preHandler: ver,
+    handler: controlador.obtener,
+  });
+}
+
 /** Las salidas del dinero guardado (CXC-DG-C): ver, dar y anular. */
 export function rutasDeSalidasDeValores(controlador: SalidasDeValoresControlador): FastifyPluginAsyncZod {
   return async (app) => {
-    const ver = proteger({ permiso: 'cuentas-por-cobrar.salidas-de-valores.ver' });
-    app.get(RUTA, {
-      schema: { tags, querystring: esquemaListarSalidas },
-      preHandler: ver,
-      handler: controlador.listar,
-    });
-    app.get(`${RUTA}/:id`, {
-      schema: { tags, params: esquemaParamsDeSalida },
-      preHandler: ver,
-      handler: controlador.obtener,
-    });
+    rutasDeConsulta(app, controlador);
     app.post(RUTA, {
       schema: { tags, body: esquemaDarSalida },
       preHandler: proteger({ permiso: 'cuentas-por-cobrar.salidas-de-valores.crear' }),

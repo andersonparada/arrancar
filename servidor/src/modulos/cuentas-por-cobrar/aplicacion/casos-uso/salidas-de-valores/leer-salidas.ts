@@ -37,3 +37,16 @@ export class ObtenerSalida extends CasoDeUsoConFuncion<string, SalidaDeValoresDt
     return salidaDto(fila);
   }
 }
+
+/** Los conceptos que admite un gasto, para quien da salidas sin permiso de ver el catálogo. */
+export class ListarConceptosDeSalida extends CasoDeUsoConFuncion<void, Array<{ id: string; nombre: string }>> {
+  readonly requisito = exento('Solo lee');
+
+  constructor(private readonly dependencias: Pick<DependenciasDeSalidas, 'guardia' | 'conceptos'>) {
+    super(dependencias.guardia);
+  }
+
+  protected correr(): Promise<Array<{ id: string; nombre: string }>> {
+    return this.dependencias.conceptos.listar();
+  }
+}

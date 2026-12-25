@@ -70,6 +70,7 @@ describe('dar salida al dinero guardado', () => {
       detalles: { campo: 'motivo' },
     });
     await expect(dar({ efectivo: '0.00' })).rejects.toMatchObject({ detalles: { campo: 'efectivo' } });
+    await expect(dar({ entregadoA: 'A\u0000' })).rejects.toMatchObject({ detalles: { campo: 'entregadoA' } });
   });
 
   it('el gasto exige un concepto de gasto de la empresa', async () => {

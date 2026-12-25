@@ -54,4 +54,6 @@ export interface BancosDeLaCuenta {
 /** El concepto con que se anota un gasto; `null` si no existe en la empresa. */
 export interface ConceptosDeGasto {
   buscar(conceptoId: string): Promise<{ nombre: string; admiteGastos: boolean } | null>;
+  /** Los activos de tipo gasto, por nombre. */
+  listar(): Promise<Array<{ id: string; nombre: string }>>;
 }
