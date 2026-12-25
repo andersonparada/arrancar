@@ -1,4 +1,4 @@
-import { computed } from 'vue';
+import { computed, ref, type Ref } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { apiDepositosDeEfectivo } from '../../servicios/depositos-de-efectivo.api';
@@ -7,14 +7,13 @@ import { usarCuentasParaDepositar } from '../cobros/usar-datos-del-cobro';
 import { usarSegundaPersona, type SegundaPersona } from '../saldos/usar-segunda-persona';
 import { conAutorizacion } from '../usar-autorizacion';
 import { usarVentanaDeAccion } from '../usar-ventana-de-accion';
+import type { ContextoDelDeposito } from './cuentas-del-deposito';
 import { dejarAvisos } from './avisos-del-deposito';
+import { marcasDe } from './marcas-de-recibos';
 import { edicionParaCorregir, erroresDeLaCorreccion, recibosParaCorregir } from './correccion-de-deposito';
 import {
-  alternarRecibo,
   edicionInicialDeDeposito,
-  marcarOQuitarTodos,
   solicitudDeDeposito,
-  totalDelDeposito,
   totalMarcado,
   type EdicionDeDeposito,
 } from './edicion-de-deposito';
@@ -23,11 +22,11 @@ import { usarSumas, type OpcionesDeTope } from './usar-sumas-del-deposito';
 
 /** Envía la corrección; si el servidor dice que la autoriza otra persona, la pide y repite. */
 function enviarCorreccion(
-  { id, edicion, totalCentavos }: { id: string; edicion: EdicionDeDeposito; totalCentavos: number },
+  { id, edicion, contexto }: { id: string; edicion: EdicionDeDeposito; contexto: ContextoDelDeposito },
   segunda: SegundaPersona,
 ): Promise<DepositoDeEfectivo> {
   const solicitud = {
-    ...solicitudDeDeposito(edicion, totalCentavos),
+    ...solicitudDeDeposito(edicion, contexto),
     motivoDeCorreccion: edicion.motivoDeCorreccion.trim(),
   };
   return conAutorizacion(
@@ -45,16 +44,18 @@ function enviarCorreccion(
 
 function usarVentanaDeCorreccion(
   deposito: () => DepositoConRecibos | null,
-  recibos: { value: ReturnType<typeof recibosParaCorregir> },
+  { recibos, tope }: { recibos: { value: ReturnType<typeof recibosParaCorregir> }; tope: Ref<number | null> },
   alTerminar: (nuevo: DepositoDeEfectivo) => unknown,
 ) {
   const segunda = usarSegundaPersona();
-  const totalDe = (edicion: EdicionDeDeposito) =>
-    totalDelDeposito(edicion, totalMarcado(recibos.value, edicion.cobroIds));
+  const contextoDe = ({ cobroIds }: EdicionDeDeposito) => ({
+    marcadoCentavos: totalMarcado(recibos.value, cobroIds),
+    topeCentavos: tope.value,
+  });
   const ventana = usarVentanaDeAccion<EdicionDeDeposito, DepositoDeEfectivo>({
     inicial: () => (deposito() ? edicionParaCorregir(deposito()!) : edicionInicialDeDeposito()),
-    validar: (edicion) => erroresDeLaCorreccion(edicion, totalDe(edicion)),
-    enviar: (edicion) => enviarCorreccion({ id: deposito()!.id, edicion, totalCentavos: totalDe(edicion) }, segunda),
+    validar: (edicion) => erroresDeLaCorreccion(edicion, contextoDe(edicion)),
+    enviar: (edicion) => enviarCorreccion({ id: deposito()!.id, edicion, contexto: contextoDe(edicion) }, segunda),
     exito: 'Depósito corregido.',
     alTerminar: (nuevo) => {
       dejarAvisos(nuevo.id, nuevo.avisos);
@@ -65,7 +66,8 @@ function usarVentanaDeCorreccion(
 }
 
 /** Al cambiar la fecha solo se vuelve a pedir el tope: lo que el depósito llevaba sin recibo no se toca. */
-const topeAlCorregir = (deposito: () => DepositoConRecibos | null): OpcionesDeTope => ({
+const topeAlCorregir = (deposito: () => DepositoConRecibos | null, tope: Ref<number | null>): OpcionesDeTope => ({
+  tope,
   pedirTope: (fecha) => apiDepositosDeEfectivo.topeDeCorreccion(deposito()!.id, fecha),
   rellenaAlCambiarFecha: false,
 });
@@ -80,15 +82,6 @@ function sePuedeCorregir(deposito: DepositoConRecibos | null): boolean {
   );
 }
 
-/** Marcar y quitar recibos en la ventana. */
-function marcasDe(recibos: { value: ReturnType<typeof recibosParaCorregir> }, edicion: { value: EdicionDeDeposito }) {
-  const marcados = (nuevos: string[]): void => void (edicion.value.cobroIds = nuevos);
-  return {
-    alternar: (cobroId: string) => marcados(alternarRecibo(edicion.value.cobroIds, cobroId)),
-    marcarTodos: () => marcados(marcarOQuitarTodos(edicion.value.cobroIds, recibos.value)),
-  };
-}
-
 /** «Corregir depósito»: revierte el anterior y registra el nuevo en una sola operación. */
 export function usarCorreccionDeDeposito(
   deposito: () => DepositoConRecibos | null,
@@ -97,8 +90,9 @@ export function usarCorreccionDeDeposito(
   const cuentas = usarCuentasParaDepositar();
   const datos = usarPendientes();
   const recibos = computed(() => (deposito() ? recibosParaCorregir(deposito()!, datos.recibos.value) : []));
-  const { ventana, segunda } = usarVentanaDeCorreccion(deposito, recibos, alTerminar);
-  const { proponer, ...sumas } = usarSumas(recibos, ventana, topeAlCorregir(deposito));
+  const tope = ref<number | null>(null);
+  const { ventana, segunda } = usarVentanaDeCorreccion(deposito, { recibos, tope }, alTerminar);
+  const { proponer, ...sumas } = usarSumas(recibos, ventana, topeAlCorregir(deposito, tope));
   return {
     ...ventana,
     ...sumas,

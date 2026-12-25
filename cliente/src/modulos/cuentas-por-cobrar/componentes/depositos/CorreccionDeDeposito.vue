@@ -22,11 +22,9 @@ const { edicion } = props.correccion;
     :recibos="correccion.recibos.value"
     :cuentas="correccion.cuentas.opciones.value"
     :aviso-de-cuentas="correccion.cuentas.motivoDeFalla.value"
-    :marcado-centavos="correccion.marcado.value"
-    :total-centavos="correccion.total.value"
+    :calculo="correccion.calculo.value"
     :tope-centavos="correccion.tope.value"
-    :sobre-el-tope-centavos="correccion.sobreElTope.value"
-    :diferencia-centavos="correccion.diferencia.value"
+    al-corregir
     @cerrar="correccion.cerrar"
     @guardar="correccion.guardar"
     @alternar="correccion.alternar"

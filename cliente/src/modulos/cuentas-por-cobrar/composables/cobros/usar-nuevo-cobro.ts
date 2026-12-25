@@ -1,9 +1,6 @@
-import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { computed, reactive, watch, type Ref } from 'vue';
-import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import {
-  aplicarAlMasViejo,
   edicionInicialDeCobro,
   pideClaseDelAnticipo,
   resumenDelCobro,
@@ -29,6 +26,7 @@ import {
   usarCuentaDelCliente,
   usarCuentasParaDepositar,
 } from './usar-datos-del-cobro';
+import { usarMontosDelCobro } from './usar-montos-del-cobro';
 import { cargosPropuestos } from './retenciones-iniciales';
 import { usarRegistroDeCobro } from './usar-registro-de-cobro';
 
@@ -39,6 +37,7 @@ function usarReinicios(edicion: EdicionDeCobro): void {
     () =>
       Object.assign(edicion, {
         aplicado: {},
+        automaticos: [],
         retencionesElegidas: [],
         cargosDeRetencion: {},
         retencionesNuevas: [],
@@ -112,24 +111,14 @@ function usarClaseDelAnticipo({ edicion, resumen }: DatosDelCobro) {
   };
 }
 
-/** Repartir lo recibido desde la factura más vieja y dejar la pantalla lista para otro cobro. */
-function usarAccionesDelCobro(datos: DatosDelCobro, registro: ReturnType<typeof usarRegistroDeCobro>) {
-  const avisos = usarAvisos();
-  const { edicion, entorno, cuenta, resumen } = datos;
-  const repartir = (): void => {
-    if (resumen.value.recibidoCentavos <= 0) {
-      const malEscrito = errorDeMonto(edicion.monto);
-      return avisos.error(malEscrito ?? 'Escriba primero el monto recibido y después reparta.');
-    }
-    edicion.aplicado = aplicarAlMasViejo(cuenta.cargos.value, resumen.value.recibidoCentavos);
-  };
-  const cobrarOtro = (): void => {
+/** Deja la pantalla lista para otro cobro. */
+function usarOtroCobro({ edicion, entorno }: DatosDelCobro, registro: ReturnType<typeof usarRegistroDeCobro>) {
+  return (): void => {
     registro.resultado.value = null;
     Object.assign(edicion, edicionInicialDeCobro(null), { forma: formaDeApertura(entorno.value) });
     registro.errores.value = {};
     registro.otroCobro();
   };
-  return { repartir, cobrarOtro };
 }
 
 /** Lo que se ofrece para cobrar y lo que se explica cuando algo no está. */
@@ -151,12 +140,11 @@ const usarRetencionesNuevas = (edicion: EdicionDeCobro) => ({
 export function usarNuevoCobro(clienteInicial: string | null) {
   const datos = usarEdicionDelCobro(clienteInicial);
   const { edicion, cuenta, resumen } = datos;
-  const cargos = cuenta.cargos;
   const { faltantes, diferencias } = usarDiferencias(datos);
   const registro = usarRegistroDeCobro(edicion, {
     clientes: datos.clientes.clientes,
     cuentas: datos.cuentas.cuentas,
-    cargos,
+    cargos: cuenta.cargos,
     ...{ fallo: cuenta.fallo, retenciones: cuenta.retenciones },
     resumen,
     diferencias,
@@ -166,7 +154,8 @@ export function usarNuevoCobro(clienteInicial: string | null) {
     faltantes,
     ...registro,
     ...datos,
-    ...usarAccionesDelCobro(datos, registro),
+    ...usarMontosDelCobro(datos),
+    cobrarOtro: usarOtroCobro(datos, registro),
     ...usarFormasOfrecidas(datos),
     medios: computed(() => mediosDeLaForma(edicion.forma, datos.entorno.value)),
     ayudaDeEfectivo: computed(() => ayudaDeEfectivo(datos.entorno.value, edicion.forma)),

@@ -2,16 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { ReciboPendiente } from '../../servicios/tipos-de-depositos';
 import {
   alternarRecibo,
-  diferenciaDelDeposito,
   edicionInicialDeDeposito,
   erroresDelDeposito,
   marcarOQuitarTodos,
-  sinReciboEnCentavos,
-  sobreElTope,
   solicitudDeDeposito,
-  totalDelDeposito,
   totalMarcado,
 } from './edicion-de-deposito';
+import { cuentasDelDeposito } from './cuentas-del-deposito';
 
 const recibo = (cobroId: string, monto: string): ReciboPendiente => ({
   cobroId,
@@ -31,54 +28,82 @@ describe('edición del depósito de efectivo', () => {
     expect(totalMarcado(recibos, ['a', 'b'])).toBe(15050);
   });
 
+  const contexto = (marcadoCentavos: number, topeCentavos: number | null = null) => ({
+    marcadoCentavos,
+    topeCentavos,
+  });
+  const conCuenta = (cambios: Partial<ReturnType<typeof edicionInicialDeDeposito>>) => ({
+    ...edicionInicialDeDeposito(),
+    cuentaBancariaId: 'cta',
+    ...cambios,
+  });
+
   it('sin monto escrito deposita lo que suman los recibos, sin diferencia', () => {
-    const edicion = { ...edicionInicialDeDeposito(), cobroIds: ['a', 'b'], cuentaBancariaId: 'cta' };
-    expect(diferenciaDelDeposito(edicion, 15050)).toBe(0);
-    expect(erroresDelDeposito(edicion, 15050)).toEqual({});
-    expect(solicitudDeDeposito(edicion, 15050)).toEqual({
+    const edicion = conCuenta({ cobroIds: ['a', 'b'] });
+    expect(erroresDelDeposito(edicion, contexto(15050))).toEqual({});
+    expect(solicitudDeDeposito(edicion, contexto(15050))).toEqual({
       cuentaBancariaId: 'cta',
       cobroIds: ['a', 'b'],
       montoDepositado: '150.50',
     });
   });
 
-  it('una diferencia pide el motivo y viaja con él; sin diferencia el motivo no viaja', () => {
-    const edicion = {
-      ...edicionInicialDeDeposito(),
-      cobroIds: ['a'],
-      cuentaBancariaId: 'cta',
-      montoDepositado: '95.00',
-    };
-    expect(diferenciaDelDeposito(edicion, 10000)).toBe(-500);
-    expect(erroresDelDeposito(edicion, 10000)).toHaveProperty('motivoDeDiferencia');
+  it('depositar menos: por omisión el resto sigue guardado, con lo sin recibo en negativo y sin motivo', () => {
+    const edicion = conCuenta({ cobroIds: ['a'], montoDepositado: '4000.00' });
+    const hoy = contexto(570000, -12314);
+    expect(erroresDelDeposito(edicion, hoy)).toEqual({});
+    expect(solicitudDeDeposito(edicion, hoy)).toEqual({
+      ...{ cuentaBancariaId: 'cta', cobroIds: ['a'] },
+      ...{ montoSinRecibo: '-1700.00', montoDepositado: '4000.00' },
+    });
+    expect(cuentasDelDeposito(edicion, hoy)).toMatchObject({ preguntaPorElResto: true, noVaCentavos: 170000 });
+  });
+
+  it('si falta dinero es un faltante, que pide motivo', () => {
+    const edicion = conCuenta({ cobroIds: ['a'], montoDepositado: '95.00', eleccionDelResto: 'falta' });
+    expect(cuentasDelDeposito(edicion, contexto(10000)).diferenciaCentavos).toBe(-500);
+    expect(erroresDelDeposito(edicion, contexto(10000))).toHaveProperty('motivoDeDiferencia');
     const conMotivo = { ...edicion, motivoDeDiferencia: ' Faltó dinero ', referencia: ' B-1 ' };
-    expect(solicitudDeDeposito(conMotivo, 10000)).toMatchObject({
+    expect(solicitudDeDeposito(conMotivo, contexto(10000))).toMatchObject({
       montoDepositado: '95.00',
       motivoDeDiferencia: 'Faltó dinero',
       referencia: 'B-1',
     });
     const cuadra = { ...conMotivo, montoDepositado: '100.00' };
-    expect(solicitudDeDeposito(cuadra, 10000)).not.toHaveProperty('motivoDeDiferencia');
+    expect(solicitudDeDeposito(cuadra, contexto(10000))).not.toHaveProperty('motivoDeDiferencia');
+  });
+
+  it('con parte ya usada, sin monto escrito deposita lo marcado menos eso, sin mostrar negativos', () => {
+    const edicion = conCuenta({ cobroIds: ['a'] });
+    expect(cuentasDelDeposito(edicion, contexto(570000, -12314))).toMatchObject({
+      totalCentavos: 557686,
+      sinReciboCentavos: -12314,
+      diferenciaCentavos: 0,
+    });
+    expect(erroresDelDeposito(conCuenta({}), contexto(0, -12314))).toHaveProperty('cobroIds');
+    expect(cuentasDelDeposito(conCuenta({}), contexto(0, -12314)).faltanRecibos).toBe(true);
   });
 
   it('pide recibos, cuenta y un monto válido', () => {
-    const errores = erroresDelDeposito({ ...edicionInicialDeDeposito(), montoDepositado: 'abc' }, 0);
-    expect(Object.keys(errores).sort()).toEqual(['cobroIds', 'cuentaBancariaId', 'montoDepositado']);
+    const edicion = { ...edicionInicialDeDeposito(), montoDepositado: 'abc' };
+    expect(Object.keys(erroresDelDeposito(edicion, contexto(0))).sort()).toEqual([
+      'cobroIds',
+      'cuentaBancariaId',
+      'montoDepositado',
+    ]);
+    expect(erroresDelDeposito(conCuenta({ montoSinRecibo: '-3' }), contexto(0))).toHaveProperty('montoSinRecibo');
   });
 
-  it('deposita ventas sin recibo, solas o sumadas a los recibos', () => {
-    const edicion = { ...edicionInicialDeDeposito(), cuentaBancariaId: 'cta', montoSinRecibo: '400.00' };
-    expect(totalDelDeposito(edicion, 0)).toBe(40000);
-    expect(erroresDelDeposito(edicion, 40000)).toEqual({});
-    expect(solicitudDeDeposito(edicion, 40000)).toEqual({
+  it('deposita ventas sin recibo, y dice cuánto pasan de lo que hay', () => {
+    const edicion = conCuenta({ montoSinRecibo: '400.00' });
+    expect(solicitudDeDeposito(edicion, contexto(0))).toEqual({
       cuentaBancariaId: 'cta',
       cobroIds: [],
       montoSinRecibo: '400.00',
       montoDepositado: '400.00',
     });
-    expect(sobreElTope(edicion, 30000)).toBe(10000);
-    expect(sobreElTope(edicion, 50000)).toBe(0);
-    expect(sinReciboEnCentavos({ ...edicion, montoSinRecibo: '-3.50' })).toBe(-350);
+    expect(cuentasDelDeposito(edicion, contexto(0, 30000)).sobreElTopeCentavos).toBe(10000);
+    expect(cuentasDelDeposito(edicion, contexto(0, 50000)).sobreElTopeCentavos).toBe(0);
   });
 
   it('marca y quita recibos, de uno en uno o todos', () => {

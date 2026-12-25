@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { yaUsadoCentavos } from '../../composables/depositos/cuentas-del-deposito';
 import type { EdicionDeDeposito } from '../../composables/depositos/edicion-de-deposito';
 
 /** Lo que se deposita sin recibo y, si pasa de lo que hay, por qué. */
@@ -17,10 +18,11 @@ const props = defineProps<{
 const edicion = defineModel<EdicionDeDeposito>({ required: true });
 
 const enQuetzales = (centavos: number) => formatearMonto(centavosATexto(centavos));
+const yaUsado = computed(() => yaUsadoCentavos(props.topeCentavos));
 const ayuda = computed(() =>
-  props.topeCentavos === null
-    ? 'Ventas cobradas sin recibo que todavía no llevó al banco.'
-    : `Hoy puede depositar hasta ${enQuetzales(Math.max(0, props.topeCentavos))}. Puede bajarlo.`,
+  props.topeCentavos === null || yaUsado.value > 0
+    ? 'Ventas de contado y restos de depósitos que todavía no llevó al banco.'
+    : `Hoy puede depositar hasta ${enQuetzales(props.topeCentavos)}. Puede bajarlo.`,
 );
 const pideMotivo = computed(
   () => props.sobreElTopeCentavos > 0 || Boolean(props.errores.motivoDeExceso) || edicion.value.motivoDeExceso !== '',
@@ -38,9 +40,12 @@ const estaEnRecibos = computed(
 
 <template>
   <div class="space-y-2">
+    <p v-if="yaUsado > 0" class="text-sm font-semibold" role="status">
+      {{ enQuetzales(yaUsado) }} de este dinero ya se usó en pagos.
+    </p>
     <CampoTexto
       v-model="edicion.montoSinRecibo"
-      etiqueta="Ventas de contado y otros movimientos"
+      etiqueta="Dinero guardado sin recibo pendiente (ventas de contado y restos de depósitos)"
       modo-de-entrada="decimal"
       :ayuda="ayuda"
       :error="errores.montoSinRecibo"

@@ -59,7 +59,7 @@ const cargosDe = (retencion: RetencionPorDescontar) =>
     <h2 class="font-semibold">Retenciones del cliente</h2>
     <AvisoDeRetenciones v-if="aviso" :mensaje="aviso" @reintentar="$emit('reintentar')" />
     <fieldset v-if="cobrables.length > 0" class="space-y-2">
-      <legend class="text-sm text-tierra-600 dark:text-tierra-300">Ya informadas, todavía sin descontar</legend>
+      <legend class="text-sm text-tierra-600 dark:text-tierra-300">Retenciones de este cliente sin descontar</legend>
       <RetencionInformada
         v-for="retencion in cobrables"
         :key="retencion.id"

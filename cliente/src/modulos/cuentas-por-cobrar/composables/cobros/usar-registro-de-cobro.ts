@@ -14,6 +14,10 @@ import { solicitudDeCobro } from './edicion-de-cobro';
 import { conCargosDeRetencion } from './cargo-de-la-retencion';
 import { enviarCobro } from './enviar-cobro';
 import { erroresDelCobro } from './errores-del-cobro';
+import { marcarLaRetencion, retencionSinMarcar } from './retencion-sin-marcar';
+import { tituloDeDocumento } from '../detalles-de-documento';
+import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { usarSegundaPersona } from '../saldos/usar-segunda-persona';
 import { resumenDeConfirmacion } from './resumen-del-cobro';
 
@@ -67,6 +71,25 @@ function usarEnvioDelCobro(edicion: EdicionDeCobro, elegibles: Elegibles) {
   return { enviarLoEscrito, segunda, otroCobro };
 }
 
+/**
+ * Si una factura se cobra completa teniendo una retención sin marcar, pregunta. «Marcarla» la marca, baja el dinero y
+ * deja que la persona revise antes de registrar.
+ */
+async function confirmarRetencionesSinMarcar(edicion: EdicionDeCobro, { cargos, retenciones }: Elegibles) {
+  const caso = retencionSinMarcar(edicion, retenciones.value, cargos.value);
+  if (!caso) return true;
+  const pagoCompleto = await usarAvisos().confirmar({
+    titulo: 'Retención sin marcar',
+    mensaje: `${tituloDeDocumento(caso.cargo)}: tiene una retención de ${enQuetzales(caso.montoCentavos)} sin marcar. ¿El cliente pagó completo?`,
+    textoConfirmar: `Sí, pagó ${enQuetzales(caso.cobradoCentavos)}`,
+    textoCancelar: 'Marcarla',
+  });
+  if (!pagoCompleto) marcarLaRetencion(edicion, caso, { disponibles: retenciones.value, cargos: cargos.value });
+  return pagoCompleto;
+}
+
+const enQuetzales = (centavos: number): string => formatearMonto(centavosATexto(centavos));
+
 /** Revisar lo escrito, confirmar con el resumen de lo que va a pasar y enviar; los errores del servidor vuelven a su campo. */
 export function usarRegistroDeCobro(edicion: EdicionDeCobro, elegibles: Elegibles) {
   const avisos = usarAvisos();
@@ -78,6 +101,7 @@ export function usarRegistroDeCobro(edicion: EdicionDeCobro, elegibles: Elegible
 
   async function registrar(): Promise<boolean> {
     if (!revisar()) return false;
+    if (!(await confirmarRetencionesSinMarcar(edicion, elegibles))) return false;
     const aceptado = await avisos.confirmar({
       titulo: 'Confirmar el cobro',
       mensaje: mensajeDeConfirmacion(edicion, elegibles),

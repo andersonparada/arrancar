@@ -2,7 +2,7 @@ import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { NOMBRES_DE_ESTADO, NOMBRES_DE_FORMA, NOMBRES_DE_NATURALEZA } from '../../textos-de-cobros';
-import type { CobroResumen } from '../../servicios/tipos-de-cobros';
+import type { CobroConDetalle, CobroResumen } from '../../servicios/tipos-de-cobros';
 import { textoDelMedioConReferencia } from './lista-de-cobros';
 
 const hayMonto = (monto: string): boolean => (aCentavos(monto) ?? 0) > 0;
@@ -46,8 +46,20 @@ function detallesDelRechazo({ rechazo }: Pick<CobroResumen, 'rechazo'>, conBanco
   ];
 }
 
+/** Quién autorizó un cobro directo que pasó del tope. */
+function detallesDelTope({ autorizacionDelTope }: Pick<CobroConDetalle, 'autorizacionDelTope'>): DetalleDeRegistro[] {
+  if (!autorizacionDelTope) return [];
+  const { autorizadoPor, autoaprobada } = autorizacionDelTope;
+  const quien = autorizadoPor ?? 'No consta';
+  const valor = autoaprobada ? `${quien} (autoaprobado: nadie más podía autorizar)` : quien;
+  return [{ etiqueta: 'Autorizó pasar el tope del cobro directo', valor }];
+}
+
 /** Los datos de la ficha de un cobro, ya con formato. */
-export function detallesDeLaFicha(cobro: CobroResumen, conBancos: boolean): DetalleDeRegistro[] {
+export function detallesDeLaFicha(
+  cobro: CobroResumen & Pick<CobroConDetalle, 'autorizacionDelTope'>,
+  conBancos: boolean,
+): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
     { etiqueta: 'Cliente', valor: cobro.clienteNombre },
     { etiqueta: 'Fecha', valor: formatearFecha(cobro.fecha) },
@@ -63,12 +75,13 @@ export function detallesDeLaFicha(cobro: CobroResumen, conBancos: boolean): Deta
     detalles.push({ etiqueta: 'Queda a favor', valor: formatearMonto(cobro.saldoAFavor) });
   if (cobro.bancoDelCheque) detalles.push({ etiqueta: 'Banco del cheque', valor: cobro.bancoDelCheque });
   if (cobro.registradoPor) detalles.push({ etiqueta: 'Registrado por', valor: cobro.registradoPor });
+  detalles.push(...detallesDelTope(cobro));
   return [...detalles, ...detallesDelRechazo(cobro, conBancos), ...detallesDelAnticipo(cobro)];
 }
 
 /** Los datos de la ficha y, al final, el depósito del efectivo si lo tiene. */
 export const detallesConElDeposito = (
-  cobro: CobroResumen,
+  cobro: CobroResumen & Pick<CobroConDetalle, 'autorizacionDelTope'>,
   conBancos: boolean,
   deposito: DetalleDeRegistro | null | undefined,
 ): DetalleDeRegistro[] => [...detallesDeLaFicha(cobro, conBancos), ...(deposito ? [deposito] : [])];

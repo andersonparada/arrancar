@@ -88,11 +88,17 @@ function pedidoPorArticulo(lineas: readonly LineaDelCarrito[], catalogo: Catalog
   return pedido;
 }
 
-function avisoDeLote(linea: LineaDelCarrito, lotes: LoteDelMostrador[], unidad: string): string | null {
+function avisoDeLote(
+  linea: LineaDelCarrito,
+  lotes: LoteDelMostrador[],
+  { unidad, bloquea }: { unidad: string; bloquea: boolean },
+): string | null {
   const lote = lotes.find((candidato) => candidato.id === linea.loteId);
   if (!lote || Number(linea.cantidad) <= Number(lote.disponible)) return null;
   const hay = formatearCantidadDeInventario(lote.disponible, unidad);
-  return `El lote elegido tiene ${hay}. Baje la cantidad o elija otro lote.`;
+  if (bloquea) return `El lote elegido tiene ${hay}. Baje la cantidad o elija otro lote.`;
+  const pedido = formatearCantidadDeInventario(linea.cantidad, unidad);
+  return `El lote tiene ${hay}. Puede vender ${pedido}: la venta quedará por descargar hasta que corrija el lote o la existencia.`;
 }
 
 function avisoDeFalta(existencias: ExistenciasDelMostrador, articuloId: string): string {
@@ -116,10 +122,10 @@ interface Contexto {
 function problemaDelLote(
   linea: LineaDelCarrito,
   lotes: LoteDelMostrador[],
-  { unidad, hoy, autoriza }: { unidad: string; hoy: string; autoriza: boolean },
+  { unidad, hoy, autoriza, bloquea }: { unidad: string; hoy: string; autoriza: boolean; bloquea: boolean },
 ): string | null {
   if (!autoriza && lotes.length > 0 && lotesVigentes(lotes, hoy).length === 0) return SOLO_QUEDA_VENCIDO;
-  return avisoDeLote(linea, lotes, unidad);
+  return avisoDeLote(linea, lotes, { unidad, bloquea });
 }
 
 /** El problema del lote elegido en la línea de un producto que lleva lotes. */
@@ -132,7 +138,8 @@ function avisoDelLoteDeLinea(
   if (!lotes) return null;
   const { unidad } = articuloDe(existencias, requisitos[0]!.articuloId)!;
   const autoriza = autorizaVencidos(existencias);
-  return problemaDelLote(linea, lotes, { unidad, hoy: existencias.hoy, autoriza });
+  const bloquea = existencias.sinExistencia === 'bloquear';
+  return problemaDelLote(linea, lotes, { unidad, hoy: existencias.hoy, autoriza, bloquea });
 }
 
 /** Sin problema de lote: lo que falta del total del artículo, o que el lote está por vencer. */

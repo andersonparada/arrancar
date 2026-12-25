@@ -85,6 +85,8 @@ export interface CobroConDetalle extends CobroResumen {
   /** Las diferencias menores que se perdonaron al cobrar (también las anuladas). */
   ajustes: AjusteDeSaldo[];
   avisos: string[];
+  /** Solo en la ficha de un cobro directo que pasó del tope; `autorizadoPor` nulo: no consta. */
+  autorizacionDelTope?: { autorizadoPor: string | null; autoaprobada: boolean } | null;
 }
 
 export interface ReciboDeCobro {

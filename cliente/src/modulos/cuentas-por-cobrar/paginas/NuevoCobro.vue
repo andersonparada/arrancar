@@ -56,6 +56,8 @@ const mensajesDeError = computed(() => Object.values(errores.value));
             <CargosDelCobro
               v-model="edicion.aplicado"
               v-model:perdonadas="edicion.perdonadas"
+              v-model:automaticos="edicion.automaticos"
+              :retenidos="cobro.retenidos.value"
               :faltantes="cobro.faltantes.value"
               :cargos="cuenta.cargos.value"
               :cargando="cuenta.cargando.value"

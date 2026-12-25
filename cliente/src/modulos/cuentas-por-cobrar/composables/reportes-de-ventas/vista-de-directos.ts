@@ -18,7 +18,7 @@ const PASOS_DEL_CUADRE: [keyof CobradoSinCajaNiBanco['cuadre'], string][] = [
   ['rechazadoDeRecibosAnteriores', '− Rechazado de recibos anteriores'],
   ['devueltoEnEfectivo', '− Devuelto en efectivo'],
   ['devolucionesAnterioresAnuladas', '+ Devoluciones anteriores anuladas'],
-  ['depositado', '− Depositado'],
+  ['depositado', '− Recibos incluidos en depósitos'],
   ['depositosAnterioresAnulados', '+ Depósitos anteriores anulados'],
   ['diferenciaPorRevisar', 'Diferencia por revisar'],
   ['valoresPorDepositar', '= Recibos por depositar'],
