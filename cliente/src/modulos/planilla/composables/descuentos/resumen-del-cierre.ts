@@ -55,11 +55,19 @@ const SIN_PERDON_DE_EMBARGO = [
   'Deja de retenerse desde la próxima planilla. Lo ya retenido no es de la empresa: se entrega o se devuelve según lo que ordene el juzgado.',
 ];
 
+/** Terminar por error de registro no lleva resolución y siempre lo autoriza otra persona. */
+const POR_ERROR_DE_REGISTRO = [
+  'Queda solicitado: la orden sigue vigente y reteniendo hasta que otra persona lo autorice.',
+  'Lo ya retenido no es de la empresa: queda guardado y todavía no se entrega ni se devuelve.',
+];
+
 const ELIJA = 'Elija si se registró por error o si se le perdona al trabajador.';
 
 interface Eleccion {
   causa: CausaDeAnulacion | null;
   porError?: EdicionDeAnulacionPorError | undefined;
+  /** Solo al terminar un embargo mal registrado. */
+  porErrorDeRegistro?: boolean | undefined;
   persona?: string | undefined;
   bancosActivo?: boolean | undefined;
   /** Sin Contabilidad activa no se habla de partidas. */
@@ -94,18 +102,27 @@ function lineasAlAnular(descuento: Descuento, tratamientos: TratamientosDeCondon
 const LINEA_DE_SEGUNDA_PERSONA =
   'Si la persona tiene otra orden o dinero retenido, no se hace de inmediato: queda solicitado, lo autoriza otra persona y mientras tanto sigue vigente.';
 
+type OpcionesDelResumen = { tratamientos?: TratamientosDeCondonacion } & Partial<Eleccion>;
+
+/** Sin la casilla de error de registro: lo descontado, el saldo y el movimiento. */
+function lineasDeLaAccion(descuento: Descuento, accion: AccionDeCierre, opciones: OpcionesDelResumen) {
+  const { tratamientos = TRATAMIENTOS_POR_OMISION, causa = null, ...resto } = opciones;
+  if (accion === 'anular') {
+    return lineasSinPerdonar(descuento, { causa, ...resto }) ?? lineasAlAnular(descuento, tratamientos);
+  }
+  const sinPerdon = camposDeLaClase(descuento.clase).esEmbargo ? SIN_PERDON_DE_EMBARGO : SIN_PERDON;
+  return [...sinPerdon, lineaDelPerdon(descuento, accion, tratamientos)];
+}
+
 /** Lo que se le explica a quien va a terminar o anular: qué pasa con lo ya descontado y con el saldo. */
 export function resumenDelCierre(
   descuento: Descuento,
   accion: AccionDeCierre,
-  opciones: { tratamientos?: TratamientosDeCondonacion } & Partial<Eleccion> = {},
+  opciones: OpcionesDelResumen = {},
 ): string[] {
-  const { tratamientos = TRATAMIENTOS_POR_OMISION, causa = null, ...resto } = opciones;
   const { esEmbargo } = camposDeLaClase(descuento.clase);
-  const lineas =
-    accion === 'terminar'
-      ? [...(esEmbargo ? SIN_PERDON_DE_EMBARGO : SIN_PERDON), lineaDelPerdon(descuento, accion, tratamientos)]
-      : (lineasSinPerdonar(descuento, { causa, ...resto }) ?? lineasAlAnular(descuento, tratamientos));
-  if (esEmbargo) lineas.push(LINEA_DE_SEGUNDA_PERSONA);
-  return lineas.filter((linea) => linea !== null);
+  if (esEmbargo && accion === 'terminar' && opciones.porErrorDeRegistro) return [...POR_ERROR_DE_REGISTRO];
+  const lineas = lineasDeLaAccion(descuento, accion, opciones);
+  const todas = esEmbargo ? [...lineas, LINEA_DE_SEGUNDA_PERSONA] : lineas;
+  return todas.filter((linea) => linea !== null);
 }

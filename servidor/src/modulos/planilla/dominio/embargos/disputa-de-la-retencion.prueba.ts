@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { alimentos } from '../calculo/embargos.soporte.js';
+import { TEXTOS_DE_LA_RETENCION } from './avisos-de-la-retencion.js';
 import { medirRetenciones } from './disputa-de-la-retencion.js';
-import { comun, lineaRetenida, oficio, persona, posteriores, type Escenario, type Mes } from './retenciones.soporte.js';
+import {
+  comun,
+  lineaRetenida,
+  oficio,
+  paraMedir,
+  persona,
+  posteriores,
+  type Escenario,
+  type Mes,
+} from './retenciones.soporte.js';
 
 const REGLAS = { siempre: false };
 const medir = (escenario: Escenario, siempre = false) => medirRetenciones(persona(escenario), { siempre });
@@ -172,5 +183,21 @@ describe('lo pagado con liberación sigue contando como disputado', () => {
 
   it('si ya no hay causa, la disputa es solo lo que salió liberado y el resto queda libre', () => {
     expect(disputa({ lineas: [liberado(10_000)] })).toEqual({ noviembre: 10_000 });
+  });
+});
+
+describe('otra orden de alimentos después de retener para unos alimentos', () => {
+  it('avisa sin afirmar que se puede entregar: manda leer el oficio e informar a los dos juzgados', () => {
+    const medida = medir({
+      lineas: [lineaRetenida('noviembre', { clase: 'embargo_alimentos' })],
+      ordenesDeHoy: [paraMedir(alimentos({ id: 'comun', cuota: 30_000 })), posteriores()],
+    }).get('noviembre');
+    expect(medida?.avisos).toEqual(['otra_orden_de_alimentos']);
+
+    const texto = TEXTOS_DE_LA_RETENCION.otra_orden_de_alimentos;
+    expect(texto).toContain('Lea su oficio antes de entregar');
+    expect(texto).toContain('no pague y pida instrucciones al juzgado');
+    expect(texto).toContain('informe a los dos juzgados');
+    expect(texto).not.toContain('con otra fecha');
   });
 });

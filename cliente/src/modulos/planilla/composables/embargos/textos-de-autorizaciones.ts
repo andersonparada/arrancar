@@ -45,7 +45,7 @@ const EFECTOS: Record<TipoDeAutorizacion, string> = {
   anular: 'La orden queda anulada, como un error de registro. Si el juzgado la levantó, no la anule: se termina.',
   quitar_autorizacion: 'La devolución autorizada deja de valer: ese dinero no se podrá reintegrar con ella.',
   terminar_por_error:
-    'La orden deja de retener desde ahora, como mal registrada. Lo ya retenido no se entrega ni se devuelve todavía.',
+    'La orden deja de retener y ya no cuenta frente a las demás: puede soltar dinero retenido para otra orden. Lo que retuvo esta no se entrega ni se devuelve todavía. No se puede reabrir. Si el juzgado la levantó, rechácela: se termina con la resolución.',
 };
 
 const EFECTOS_CON_MONTO: Partial<Record<TipoDeAutorizacion, (monto: string) => string>> = {

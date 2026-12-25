@@ -166,11 +166,21 @@ const AYUDA_DEL_EMBARGO: Record<AccionDeCierre, string> = {
     'Solo si se registró por error. Si el juzgado la levantó, use «Terminar». Si la orden existe y tiene un dato equivocado, corríjalo; si hay que registrarla de nuevo, hágalo el mismo día para no dejar de retener.',
 };
 
+const AYUDA_DEL_MOTIVO_POR_ERROR =
+  'Explique qué se registró mal: por ejemplo, la orden es de otra persona o se registró dos veces. Si el juzgado la levantó, no use esta opción: elija la resolución.';
+
+const ayudaDelEmbargo = (accion: AccionDeCierre, porErrorDeRegistro: boolean): string =>
+  accion === 'terminar' && porErrorDeRegistro ? AYUDA_DEL_MOTIVO_POR_ERROR : AYUDA_DEL_EMBARGO[accion];
+
 /** La ayuda del motivo: terminar un anticipo o una deuda con el patrono es perdonar el saldo, no una devolución. */
-export function ayudaDelCierre(accion: AccionDeCierre, clase: ClaseDeDescuento | null): string {
+export function ayudaDelCierre(
+  accion: AccionDeCierre,
+  clase: ClaseDeDescuento | null,
+  porErrorDeRegistro = false,
+): string {
   if (accion === 'terminar' && clase !== null && ES_CUENTA_POR_COBRAR.includes(clase)) {
     return AYUDA_DE_TERMINAR_CUENTA_POR_COBRAR;
   }
-  if (clase !== null && camposDeLaClase(clase).esEmbargo) return AYUDA_DEL_EMBARGO[accion];
+  if (clase !== null && camposDeLaClase(clase).esEmbargo) return ayudaDelEmbargo(accion, porErrorDeRegistro);
   return TEXTOS_DE_CIERRE[accion].ayuda;
 }

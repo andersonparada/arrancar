@@ -16605,6 +16605,10 @@ difieren, manda el de aquí. Códigos de la tabla de §43.15:
 
 | Código | Texto |
 |---|---|
+| Resumen al terminar con la casilla de error de registro (revisión del paso 7) | «Queda solicitado: la orden sigue vigente y reteniendo hasta que otra persona lo autorice.» y «Lo ya retenido no es de la empresa: queda guardado y todavía no se entrega ni se devuelve.» |
+| Ayuda del motivo con la casilla (revisión del paso 7) | «Explique qué se registró mal: por ejemplo, la orden es de otra persona o se registró dos veces. Si el juzgado la levantó, no use esta opción: elija la resolución.» |
+| Efecto, a quien autoriza el cierre por error (revisión del paso 7) | «La orden deja de retener y ya no cuenta frente a las demás: puede soltar dinero retenido para otra orden. Lo que retuvo esta no se entrega ni se devuelve todavía. No se puede reabrir. Si el juzgado la levantó, rechácela: se termina con la resolución.» |
+| Aviso `otra_orden_de_alimentos` al entregar (revisión del paso 7) | «Después de retener este dinero llegó otra orden de alimentos. Lea su oficio antes de entregar: si alcanza dinero ya retenido o manda no entregarlo, no pague y pida instrucciones al juzgado. Si no, entregue solo lo que no está en disputa e informe a los dos juzgados.» |
 | `orden_por_error`, al querer pagar, liberar o devolver | «Esta orden se terminó, o se pidió terminar, por error de registro. Lo ya retenido no se entrega ni se devuelve todavía.» |
 | `resolucion_de_otra_orden`, al terminar | «Esta resolución está registrada en otra orden. Si también manda dejar de retener por esta, regístrela aquí; puede repetir el número.» |
 | Al anular una planilla, si hay una fecha posible | «Esta planilla se puede anular con fecha {fecha} o posterior.» |

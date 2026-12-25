@@ -37,7 +37,10 @@ const emit = defineEmits<{ cerrar: []; guardar: []; resoluciones: [] }>();
 const edicion = defineModel<EdicionDeCierre>({ required: true });
 
 const textos = computed(() => TEXTOS_DE_CIERRE[edicion.value.accion]);
-const ayuda = computed(() => ayudaDelCierre(edicion.value.accion, edicion.value.descuento?.clase ?? null));
+const ayuda = computed(() => {
+  const { accion, descuento, porErrorDeRegistro } = edicion.value;
+  return ayudaDelCierre(accion, descuento?.clase ?? null, porErrorDeRegistro);
+});
 const conContabilidad = usarSesion().moduloActivo('contabilidad');
 const resumen = computed(() =>
   edicion.value.descuento
@@ -45,6 +48,7 @@ const resumen = computed(() =>
         tratamientos: props.tratamientos,
         causa: edicion.value.causa,
         porError: edicion.value.porError,
+        porErrorDeRegistro: edicion.value.porErrorDeRegistro,
         persona: edicion.value.persona,
         bancosActivo: edicion.value.bancosActivo,
         conContabilidad,
