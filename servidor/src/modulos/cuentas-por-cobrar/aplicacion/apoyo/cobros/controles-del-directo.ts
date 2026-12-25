@@ -6,15 +6,18 @@ import {
   pideSegundaPersona,
   type OperacionDeCobroDirecto,
 } from '../../../dominio/cobros/controles-del-directo.js';
+import { avisosDelDineroRecibido } from '../../../dominio/conteos/papeles-atrasados.js';
 import { CobroDirectoSinSegundaPersona } from '../../../dominio/cobros/errores-de-anticipos.js';
 import type { DatosDeCobroDto } from '../../dto/cobro.dto.js';
 import type { AutorizacionesDeOperacion, ConfiguracionDeCobros } from '../../puertos/puertos-de-cobros.js';
+import type { AjustesVigentes } from '../../puertos/puertos-de-conteos.js';
 import { RECURSO_DE_COBROS } from './dependencias-de-cobros.js';
 
 interface Dependencias {
   configuracion: ConfiguracionDeCobros;
   autorizaciones: AutorizacionesDeOperacion;
   auditoria: Auditoria;
+  ajustesDeConteo: AjustesVigentes;
 }
 
 /**
@@ -24,6 +27,18 @@ interface Dependencias {
  */
 export class ControlesDelDirecto {
   constructor(private readonly dependencias: Dependencias) {}
+
+  /**
+   * El efectivo sin caja frente a los conteos ya ajustados.
+   * @returns los avisos que no bloquean el cobro. @throws DineroYaAnotadoComoSobrante
+   */
+  async avisosContraAjustes(
+    { forma, medio }: { forma: string; medio?: string | null | undefined },
+    fecha: string,
+  ): Promise<string[]> {
+    if (forma !== 'directo' || medio !== 'efectivo') return [];
+    return avisosDelDineroRecibido(fecha, await this.dependencias.ajustesDeConteo.desde(fecha));
+  }
 
   /** @throws CobroDirectoSinSegundaPersona si pasa del tope y no hay autorización válida. */
   async exigirSegundaPersona(

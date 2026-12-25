@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import type { Correlativos } from '../../../core/compartido/aplicacion/correlativos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -30,6 +30,14 @@ export class ConteosDelDineroDrizzle implements ConteosDelDinero {
 }
 
 export class ConceptosDeGastoDrizzle implements ConceptosDeGasto {
+  listar() {
+    return transaccionEnCurso()
+      .select({ id: conceptosDeCaja.id, nombre: conceptosDeCaja.nombre })
+      .from(conceptosDeCaja)
+      .where(and(eq(conceptosDeCaja.tipo, 'gasto'), eq(conceptosDeCaja.activo, true)))
+      .orderBy(asc(conceptosDeCaja.nombre));
+  }
+
   async buscar(conceptoId: string) {
     const [fila] = await transaccionEnCurso()
       .select({ nombre: conceptosDeCaja.nombre, tipo: conceptosDeCaja.tipo, activo: conceptosDeCaja.activo })

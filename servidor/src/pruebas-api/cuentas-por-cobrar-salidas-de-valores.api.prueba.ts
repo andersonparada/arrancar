@@ -67,6 +67,14 @@ describe('salidas sin el módulo Bancos', () => {
     await contado(e, 5000);
   });
 
+  it('da los conceptos de gasto y rechaza textos que la base no guarda al anular', async () => {
+    const conceptos = (await e.dueno.get(`${SALIDAS}/conceptos`)).cuerpo;
+    expect(conceptos).toContainEqual(expect.objectContaining({ id: conceptoId }));
+    const anulada = await e.dueno.post(`${SALIDAS}/${crypto.randomUUID()}/anular`, { motivo: 'a\u0000b' });
+    expect(anulada.estado).toBe(400);
+    expect((await e.autoriza.cliente.get(`${SALIDAS}/conceptos`)).estado).toBe(403);
+  });
+
   it('gasto, dueño y banco bajan el saldo, y no sale un centavo de más', async () => {
     await dada('300.00', gasto());
     const delDueno = await dada('700.00');
@@ -120,6 +128,8 @@ describe('salidas sin el módulo Bancos', () => {
       [una.id],
     );
     expect(rastro.map(({ accion }) => accion)).toEqual(['crear', 'anular']);
+    const cambiarElMotivo = `update cuentas_por_cobrar.salidas_de_valores set motivo_de_anulacion = 'Otro' where id = $1`;
+    await expect(comoPropietario(cambiarElMotivo, [una.id])).rejects.toThrow('se anota una sola vez');
   });
 
   it('el doble toque no duplica y dos salidas a la vez no sacan dos veces lo mismo', async () => {

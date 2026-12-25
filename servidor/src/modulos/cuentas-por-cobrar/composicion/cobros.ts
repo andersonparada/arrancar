@@ -4,6 +4,7 @@ import {
   cobrosDeLasNotas,
   movimientosDeVentasEnPie,
 } from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
+import { ControlDelGuardadoDrizzle } from '../infraestructura/persistencia/control-del-guardado.drizzle.js';
 import { RevisionDeDirectosDrizzle } from '../infraestructura/persistencia/revision-de-directos.drizzle.js';
 import { LibroDeVentasActivoEnRegistro } from '../infraestructura/libro-de-ventas-activo.js';
 import { ReporteDeCobrosDirectos } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
@@ -173,6 +174,7 @@ function reporteDeDirectos(paraLeer: {
     configuracion: new ConfiguracionDeCobrosEnElSistema(),
     rastroDelTope: new RastroDelTopeDirectoDrizzle(),
     revision: new RevisionDeDirectosDrizzle(),
+    guardado: new ControlDelGuardadoDrizzle(),
     libroDeVentas: new LibroDeVentasActivoEnRegistro(),
   });
 }

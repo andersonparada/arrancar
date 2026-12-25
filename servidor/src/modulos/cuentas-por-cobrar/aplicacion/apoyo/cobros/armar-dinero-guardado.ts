@@ -44,16 +44,11 @@ const saldosDto = ({ efectivoCentavos, chequesCentavos }: SaldosDelDinero): Sald
 const diaAnterior = (fecha: string): string =>
   new Date(Date.parse(`${fecha}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 
-const AVISO_SIN_SALIDAS =
-  'Aquí no se resta lo que ya se gastó o se llevó al banco sin anotarlo como depósito: todavía no hay dónde anotarlo.';
-
 /** Los decide el saldo único, no el auxiliar de recibos: las ventas de contado también guardan dinero. */
-const avisosDelDinero = ({ efectivoCentavos }: SaldosDelDinero): string[] => [
-  ...(efectivoCentavos < 0
+const avisosDelDinero = ({ efectivoCentavos }: SaldosDelDinero): string[] =>
+  efectivoCentavos < 0
     ? [`Se devolvió Q ${deCentavos(-efectivoCentavos)} más de lo que había guardado: cuente el dinero guardado.`]
-    : []),
-  AVISO_SIN_SALIDAS,
-];
+    : [];
 
 /** El dinero guardado del período, su total a la fecha final (efectivo más cheques) y lo que hay que avisar. */
 export async function leerElDineroGuardado(dinero: DineroGuardado, rango: { desde: string; hasta: string }) {

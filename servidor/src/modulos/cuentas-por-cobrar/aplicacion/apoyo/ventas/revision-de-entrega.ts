@@ -87,7 +87,7 @@ export class RevisorDeEntrega {
     const credito = await this.creditoDe(entrada, { pedido, porCobrar });
     const cobroDirecto = await this.cobroDirectoDe(entrada, { pedido, caja, pagos });
     const controlaExistencias = await this.controla(entrada.operador, { pedido, funciones });
-    const avisos = [...credito.avisos, ...avisosDeCaja(funciones, cobroDirecto)];
+    const avisos = [...credito.avisos, ...avisosDeCaja(funciones, cobroDirecto), ...(cobroDirecto?.avisos ?? [])];
     return {
       ...{ pedido, caja, turnoId, pagos, fiscal, credito, cobroDirecto, controlaExistencias, avisos },
       porCobrarEnCentavos: porCobrar,

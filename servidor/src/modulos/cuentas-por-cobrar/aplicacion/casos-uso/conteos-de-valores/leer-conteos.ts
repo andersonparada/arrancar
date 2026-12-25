@@ -22,7 +22,7 @@ async function vistaPara(
 ): Promise<ConteoDeValoresDto[]> {
   const asignaciones = await permisosDeUsuario.enCuenta(usuarioId, cuentaId);
   if (!PERMISOS_QUE_VEN_LAS_CIFRAS.some((permiso) => tienePermiso(asignaciones, permiso))) {
-    return filas.map(conteoSinCifrasDto);
+    return filas.map((fila) => conteoSinCifrasDto(fila, usuarioId));
   }
   const deEllos = await ajustes.deLosConteos(filas.map(({ conteo }) => conteo.id));
   return filas.map((fila) => conteoConCifrasDto(fila, deEllos));

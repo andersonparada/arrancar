@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { CobroDirectoNoDisponible, VentaInvalida } from '../../../dominio/errores-de-ventas.js';
-import { exigirSinSobrantePosterior } from '../../../dominio/conteos/reglas-de-ajuste.js';
+import { avisosDelDineroRecibido } from '../../../dominio/conteos/papeles-atrasados.js';
 import type { AutorizacionesDeVenta } from './autorizaciones-de-venta.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
 import type { CobroDirecto } from './venta-preparada.js';
@@ -36,15 +36,16 @@ export class ResolutorDeCobroDirecto {
    */
   async resolver(cobro: CobroDirectoPorResolver): Promise<CobroDirecto> {
     const medios = await this.revisarMedios(cobro);
+    const avisos = await this.avisosDelEfectivo(cobro.fecha, medios);
     const { operador, montoEnCentavos } = cobro;
-    const detalle = { montoEnCentavos, medios: medios.map(({ id, nombre }) => ({ id, nombre })) };
+    const detalle = { montoEnCentavos, avisos, medios: medios.map(({ id, nombre }) => ({ id, nombre })) };
     const tope = await this.dependencias.paraVender.topeDeCobroDirectoEnCentavos(operador);
     if (montoEnCentavos <= tope) return { ...detalle, autorizadoPor: null, autoaprobado: false };
     const consumida = await this.gastarLaAutorizacion(cobro);
     return { ...detalle, autorizadoPor: consumida.autorizadaPor, autoaprobado: consumida.autoaprobada };
   }
 
-  private async revisarMedios({ operador, pagos, fecha }: CobroDirectoPorResolver) {
+  private async revisarMedios({ operador, pagos }: CobroDirectoPorResolver) {
     const medios = await this.mediosDe(pagos);
     this.exigirReferencias(pagos, medios);
     const hayBancos = await this.dependencias.paraVender.bancosContratados(operador.cuentaId);
@@ -53,10 +54,13 @@ export class ResolutorDeCobroDirecto {
         'Con Bancos, la venta directa solo se cobra en efectivo: venda o tome el pedido al crédito y registre el dinero en Cobrar.',
       );
     }
-    if (medios.some((medio) => medio.esEfectivo)) {
-      exigirSinSobrantePosterior(fecha, await this.dependencias.ajustesDeConteo.fechaDelUltimo('sobrante'));
-    }
     return medios;
+  }
+
+  /** @throws DineroYaAnotadoComoSobrante */
+  private async avisosDelEfectivo(fecha: string, medios: { esEfectivo: boolean }[]): Promise<string[]> {
+    if (!medios.some((medio) => medio.esEfectivo)) return [];
+    return avisosDelDineroRecibido(fecha, await this.dependencias.ajustesDeConteo.desde(fecha));
   }
 
   /** Todo pago directo que no es efectivo lleva su referencia, aunque el medio no la pida (§24.8-E.1). */

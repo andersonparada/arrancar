@@ -20,7 +20,8 @@ export interface AjusteDeConteoDto extends Omit<AjusteDeConteo, 'montoCentavos'>
 }
 
 export interface ConteoDeValoresDto extends ConteoCiegoDto {
-  efectivoContado: string;
+  /** Nulo para quien no ve las cifras y no registró ese conteo. */
+  efectivoContado: string | null;
   contadoPor: string | null;
   registradoPor: string | null;
   /** Solo para quien puede ver las cifras, igual que la diferencia y los ajustes. */
@@ -47,16 +48,21 @@ export function ajusteDeConteoDto(fila: FilaDeAjusteDeConteo, conteo: ConteoDeVa
   };
 }
 
-/** Lo que ve cualquiera que ve los conteos: nada que diga cuánto se esperaba. */
-export function conteoSinCifrasDto({ conteo, registradoPor }: FilaDeConteo): ConteoDeValoresDto {
+const conteoLeidoDto = ({ conteo, registradoPor }: FilaDeConteo) => {
   const { contadoCentavos, contadoPor } = conteo;
   return { ...conteoCiegoDto(conteo), efectivoContado: deCentavos(contadoCentavos), contadoPor, registradoPor };
+};
+
+/** Lo que ve quien solo cuenta: lo contado en sus conteos y nada de los ajenos, o el conteo dejaría de ser a ciegas. */
+export function conteoSinCifrasDto(fila: FilaDeConteo, usuarioId: string): ConteoDeValoresDto {
+  const leido = conteoLeidoDto(fila);
+  return fila.conteo.registradoPorId === usuarioId ? leido : { ...leido, efectivoContado: null };
 }
 
 export function conteoConCifrasDto(fila: FilaDeConteo, ajustes: FilaDeAjusteDeConteo[]): ConteoDeValoresDto {
   const { conteo } = fila;
   return {
-    ...conteoSinCifrasDto(fila),
+    ...conteoLeidoDto(fila),
     efectivoEsperado: deCentavos(conteo.esperadoCentavos),
     diferencia: deCentavos(diferenciaDe(conteo)),
     ajustes: ajustes

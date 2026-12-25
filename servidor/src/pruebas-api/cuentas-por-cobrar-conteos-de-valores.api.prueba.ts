@@ -90,11 +90,27 @@ describe('conteo a ciegas y ajuste', () => {
     }
     await darPermiso('conteos-de-valores.ver');
     const sinCifras = (await e.autoriza.cliente.get(`${CONTEOS}/${noCuadra.id}`)).cuerpo;
-    expect(sinCifras).toMatchObject({ efectivoContado: '450.00' });
+    expect(sinCifras).toMatchObject({ efectivoContado: null, fecha: noCuadra.fecha });
     expect(sinCifras).not.toHaveProperty('efectivoEsperado');
     expect(sinCifras).not.toHaveProperty('diferencia');
     const conCifras = (await e.dueno.get(`${CONTEOS}/${noCuadra.id}`)).cuerpo;
     expect(conCifras).toMatchObject({ efectivoEsperado: '600.00', diferencia: '-150.00', ajustes: [] });
+  });
+
+  it('quien solo cuenta ve su monto y no el de otra persona, en la lista y en la ficha', async () => {
+    await darPermiso('conteos-de-valores.crear');
+    const delDueno = await contar('610.00');
+    const suyo = await contar('615.00', e.autoriza.cliente);
+    const montosQueVe = async (quien: ClienteApi) => {
+      const { filas } = (await quien.get(CONTEOS)).cuerpo;
+      const fichas = [delDueno.id, suyo.id].map(async (id) => (await quien.get(`${CONTEOS}/${id}`)).cuerpo);
+      return {
+        lista: filas.slice(0, 2).map((fila: { efectivoContado: string | null }) => fila.efectivoContado),
+        fichas: (await Promise.all(fichas)).map((ficha) => ficha.efectivoContado),
+      };
+    };
+    expect(await montosQueVe(e.autoriza.cliente)).toEqual({ lista: ['615.00', null], fichas: [null, '615.00'] });
+    expect(await montosQueVe(e.dueno)).toEqual({ lista: ['615.00', '610.00'], fichas: ['610.00', '615.00'] });
   });
 
   it('estando solo ajusta el faltante, baja el saldo y anular lo devuelve', async () => {

@@ -2,8 +2,6 @@ import { diferenciaDe, type ConteoDeValores } from './conteo.js';
 import {
   AjusteDeConteoInvalido,
   ConteoSinDiferencia,
-  DepositoAntesDeUnFaltante,
-  DineroYaAnotadoComoSobrante,
   SaldoInicialNoDisponible,
   SobranteConEsperadoNegativo,
 } from './errores-de-conteos.js';
@@ -83,14 +81,4 @@ export function exigirSaldoInicialPosible(fechaDelConteo: string, antecedentes: 
   if (huboSaldoInicialAnulado || fechaDelConteo === fechaDelPrimerConteo) return;
   if (antecedentes.mesDelPrimeroCerrado && antecedentes.esElPrimeroDeSuMes) return;
   throw new SaldoInicialNoDisponible();
-}
-
-/** El dinero de una venta o cobro anterior a un sobrante ya está en ese sobrante. @throws DineroYaAnotadoComoSobrante */
-export function exigirSinSobrantePosterior(fecha: string, ultimoSobrante: string | null): void {
-  if (ultimoSobrante !== null && fecha < ultimoSobrante) throw new DineroYaAnotadoComoSobrante();
-}
-
-/** Lo que se depositó antes de un faltante ya cambiaría lo que ese conteo midió. @throws DepositoAntesDeUnFaltante */
-export function exigirSinFaltantePosterior(fecha: string, ultimoFaltante: string | null): void {
-  if (ultimoFaltante !== null && fecha < ultimoFaltante) throw new DepositoAntesDeUnFaltante(ultimoFaltante);
 }

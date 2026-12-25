@@ -83,7 +83,7 @@ export class EscenarioDeSalidas {
       dinero: { menorSaldo: async () => this.saldo },
       conteos: { fechaDelUltimo: async () => this.ultimoConteo },
       bancos: { estaActivo: async () => this.conBancos },
-      conceptos: { buscar: async () => this.concepto },
+      conceptos: { buscar: async () => this.concepto, listar: async () => [] },
     };
   }
 }

@@ -8498,4 +8498,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `anular_documento` para la venta con factura hecha en otro sistema. La factura nacida de una venta queda marcada
   (`documentos.modulo_de_origen`, migración `0011`) y el Libro no la anula ni la elimina: responde que se anule la venta.
   Faltan los commits 2 a 5. Detalle en `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-9 corta: commit 1».
-
+- **2026-12-24 — CXC-DG-C corta, servidor de los commits 5 y 6.** Los papeles que llegan después de un conteo ajustado
+  entran con un aviso o se rechazan; quien solo cuenta no ve lo contado por otros; y «Cobrado sin caja ni banco» trae
+  salidas, conteos, ajustes (con los hechos por una sola persona) y lo anotado después de un ajuste, también en Excel.
+  Faltan las pantallas y el pago de Planilla (commit 3):
+  `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §24 y §25.
