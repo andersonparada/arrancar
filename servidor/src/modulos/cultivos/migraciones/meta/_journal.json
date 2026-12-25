@@ -561,6 +561,13 @@
       "when": 1798169028819,
       "tag": "0079_pl_11b_funciones_del_costo_de_planilla",
       "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1798171380824,
+      "tag": "0080_pl_11b_cargos_de_la_planilla",
+      "breakpoints": true
     }
   ]
 }

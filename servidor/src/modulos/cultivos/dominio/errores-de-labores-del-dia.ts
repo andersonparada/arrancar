@@ -52,3 +52,10 @@ export const laborDeLaPlanillaNoVisible = () =>
     'labor_de_la_planilla_no_visible',
     'No se encontró en Cultivos una labor de esta planilla: quien la aprueba debe ver todas sus fincas.',
   );
+
+/** Quitar solo lo que se ve dejaría costo de una planilla anulada en las demás fincas. */
+export const costoDeLaPlanillaNoVisible = () =>
+  new LaborDelDiaRechazada(
+    'costo_de_la_planilla_no_visible',
+    'Esta planilla cargó mano de obra en fincas que usted no ve: la anula quien las vea todas.',
+  );

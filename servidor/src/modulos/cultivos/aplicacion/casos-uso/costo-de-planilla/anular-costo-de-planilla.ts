@@ -3,9 +3,25 @@ import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { netoDe } from '../../../dominio/costo-de-planilla.js';
 import { CostoDePlanillaAnulado } from '../../../dominio/eventos.js';
 import type { CostoDePlanillaGuardado } from '../../puertos/costos-de-planilla.js';
+import { costoDeLaPlanillaNoVisible } from '../../../dominio/errores-de-labores-del-dia.js';
 import { exigirBolsaSinDeuda } from '../repartos/exigir-bolsa-sin-deuda.js';
 import { siembrasAbiertas, type DependenciasDelCostoDePlanilla } from './dependencias.js';
 import { lineasDe } from './lineas-del-evento.js';
+
+/**
+ * Lo que se quita de cada siembra o bolsa, y nada más: el monto por labor, día o salario dejaría deducir lo que ganó una
+ * persona a quien no ve montos de Planilla (§10.4).
+ */
+function totalesPorDestino(cargos: readonly CostoDePlanillaGuardado[]) {
+  const totales = new Map<string, { localidadId: string; cicloId: string | null; centavos: number }>();
+  for (const cargo of cargos) {
+    const { localidadId, cicloId } = cargo;
+    const llave = `${localidadId}:${cicloId}`;
+    const total = totales.get(llave) ?? { localidadId, cicloId, centavos: 0 };
+    totales.set(llave, { ...total, centavos: total.centavos + netoDe(cargo) });
+  }
+  return [...totales.values()].map(({ centavos, ...destino }) => ({ ...destino, neto: deCentavos(centavos) }));
+}
 
 export class AnularCostoDePlanilla {
   constructor(private readonly dependencias: DependenciasDelCostoDePlanilla) {}
@@ -13,15 +29,14 @@ export class AnularCostoDePlanilla {
   /**
    * Agrega la fila contraria de cada costo que la planilla cargó, en la siembra o en la bolsa, y lo deja en la
    * auditoría. Corre en la transacción de la anulación.
-   * @throws LaborDelDiaRechazada si una siembra ya está cerrada.
+   * @throws LaborDelDiaRechazada si una siembra ya está cerrada o no se ven todos los cargos de la planilla.
    * @throws BolsaSinSaldo si lo cargado a la bolsa ya se repartió.
    */
   async ejecutar(
     operador: Operador,
     { planillaId, fecha }: { planillaId: string; fecha: string },
   ): Promise<{ anuladas: number }> {
-    const { costos } = this.dependencias;
-    const cargos = await costos.cargosVigentes(planillaId);
+    const cargos = await this.cargosALaVista(planillaId);
     if (cargos.length === 0) return { anuladas: 0 };
     const ids = cargos.flatMap(({ cicloId }) => cicloId ?? []);
     const ciclos = await siembrasAbiertas(this.dependencias.ciclos, ids, 'anular');
@@ -31,7 +46,7 @@ export class AnularCostoDePlanilla {
       recurso: 'cultivos.costos-de-planilla',
       registroId: planillaId,
       accion: 'anular',
-      anterior: cargos.map((cargo) => ({ ...cargo, neto: deCentavos(netoDe(cargo)) })),
+      anterior: totalesPorDestino(cargos),
     });
     const lineas = lineasDe(
       cargos.map((costo) => ({ costo })),
@@ -40,6 +55,14 @@ export class AnularCostoDePlanilla {
     const datos = { empresaId: operador.empresaId, planillaId, fecha, lineas };
     if (lineas.length > 0) await this.dependencias.publicadorDeEventos.publicar([new CostoDePlanillaAnulado(datos)]);
     return { anuladas: cargos.length };
+  }
+
+  /** Todos los cargos de la planilla; si el usuario no ve alguno, no se quita ninguno. */
+  private async cargosALaVista(planillaId: string): Promise<CostoDePlanillaGuardado[]> {
+    const { costos } = this.dependencias;
+    const cargos = await costos.cargosVigentes(planillaId);
+    if (cargos.length !== (await costos.contarCargosVigentes(planillaId))) throw costoDeLaPlanillaNoVisible();
+    return cargos;
   }
 
   private async revertir(cargo: CostoDePlanillaGuardado, pedida: string): Promise<void> {

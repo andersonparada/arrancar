@@ -79,7 +79,11 @@ describe('el costo de cada tarjeta del día', () => {
     expect(tarjeta?.liberacionesCentavos).toBe(250);
   });
 
-  it('nada va a Cultivos sin su módulo o sin tarjeta', () => {
-    expect(calcular([fila({ moduloDeRubro: null }), fila({ tarjeta: null })])).toEqual([]);
+  it('nada va a Cultivos sin su módulo o si es de la persona', () => {
+    expect(calcular([fila({ moduloDeRubro: null }), fila({ tarjeta: null, deLaPersona: true })])).toEqual([]);
+  });
+
+  it('una labor cuya tarjeta no se ve detiene la aprobación en vez de perder su costo', () => {
+    expect(() => calcular([fila({ tarjeta: null, deLaPersona: false })])).toThrow('fincas que usted no ve');
   });
 });

@@ -147,4 +147,14 @@ describe('el costo real de la mano de obra', () => {
     expect(siembra.costoReal).toBe('0.00');
     expect(siembra.manoDeObraEstimada).toMatchObject({ laboresPendientes: 1 });
   });
+
+  it('el rastro de la anulación lleva totales por siembra o bolsa, sin labor, día ni salario', async () => {
+    const [rastro] = await comoPropietario<{ anterior: Record<string, unknown>[] }>(
+      `select anterior from core.auditoria where recurso = 'cultivos.costos-de-planilla' and registro_id = $1`,
+      [planillaId],
+    );
+
+    expect(rastro!.anterior).toHaveLength(3);
+    for (const total of rastro!.anterior) expect(Object.keys(total).sort()).toEqual(['cicloId', 'localidadId', 'neto']);
+  });
 });

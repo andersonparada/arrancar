@@ -37,4 +37,6 @@ export interface CostosDePlanilla {
   agregar(costo: CostoDePlanillaNuevo): Promise<string>;
   /** Los cargos de la planilla que no tienen reversa. */
   cargosVigentes(planillaId: string): Promise<CostoDePlanillaGuardado[]>;
+  /** Cuántos cargos sin reversa hay, también los de las fincas que el usuario no ve. */
+  contarCargosVigentes(planillaId: string): Promise<number>;
 }

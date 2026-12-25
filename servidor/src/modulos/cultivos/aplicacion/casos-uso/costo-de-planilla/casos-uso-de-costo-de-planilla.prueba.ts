@@ -32,6 +32,8 @@ let auxiliar: FilaNuevaDelAuxiliar[];
 let eventos: PublicadorEventosEnMemoria;
 let auditoria: AuditoriaEnMemoria;
 let saldoDeLaBolsa: number;
+/** Cargos de fincas que quien anula no ve. */
+let ocultos: number;
 
 function dependencias(): DependenciasDelCostoDePlanilla {
   const labor = { rubroId: 'mano-de-obra', parcelaId: null };
@@ -57,6 +59,7 @@ function dependencias(): DependenciasDelCostoDePlanilla {
         return id;
       },
       cargosVigentes: async () => guardados.filter(({ tipo }) => tipo === 'cargo'),
+      contarCargosVigentes: async () => guardados.filter(({ tipo }) => tipo === 'cargo').length + ocultos,
     },
     ciclos: { buscarBloqueando: async () => ciclo, guardar: async () => {} } as never,
     auxiliar: { agregar: async (fila: FilaNuevaDelAuxiliar) => void auxiliar.push(fila) } as never,
@@ -82,6 +85,7 @@ beforeEach(() => {
   eventos = new PublicadorEventosEnMemoria();
   auditoria = new AuditoriaEnMemoria();
   saldoDeLaBolsa = 0;
+  ocultos = 0;
 });
 
 describe('el costo de una planilla en Cultivos', () => {
@@ -110,6 +114,16 @@ describe('el costo de una planilla en Cultivos', () => {
     expect(auxiliar[1]).toMatchObject({ origenId: 'c1', montoCentavos: -1100, esReversa: true, fecha: '2026-05-20' });
     expect(guardados[1]).toMatchObject({ tipo: 'reversa' });
     expect(JSON.stringify(auditoria)).toContain('cultivos.costos-de-planilla');
+  });
+
+  it('no anula nada si no ve todos los cargos de la planilla, ni cuando no ve ninguno', async () => {
+    await asignar([tarjeta]);
+    ocultos = 1;
+    await expect(anular()).rejects.toMatchObject({ codigo: 'costo_de_la_planilla_no_visible' });
+
+    guardados = [];
+    await expect(anular()).rejects.toMatchObject({ codigo: 'costo_de_la_planilla_no_visible' });
+    expect(auxiliar).toHaveLength(1);
   });
 
   it('no anula si lo que fue a la bolsa ya se repartió', async () => {

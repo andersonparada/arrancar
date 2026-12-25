@@ -84,4 +84,11 @@ export class CostosDePlanillaDrizzle implements puertos.CostosDePlanilla {
       .orderBy(asc(c.localidadId), asc(c.id));
     return filas.map(aCargo);
   }
+
+  async contarCargosVigentes(planillaId: string): Promise<number> {
+    const { rows } = await transaccionEnCurso().execute<{ total: number }>(
+      sql`select cultivos.cargos_vigentes_de_la_planilla(${planillaId}::uuid) as total`,
+    );
+    return rows[0]!.total;
+  }
 }

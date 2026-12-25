@@ -4,6 +4,7 @@
  */
 import type { CostoDeTarjeta } from '../../core/contratos/cultivos-dia-de-cuadrilla.contratos.js';
 import type { LiberacionEnElEvento, PoliticasContablesEnElEvento } from '../../core/contratos/planilla.contratos.js';
+import { LaboresDeLaPlanillaFueraDeAlcance } from './errores-de-planilla.js';
 import type { LineaParaElEvento } from './eventos-de-planilla.js';
 import type { Naturaleza } from './naturalezas.js';
 import type { CargoDeLinea } from './provisiones/cargo-a-provisiones.js';
@@ -74,10 +75,21 @@ function restarLiberaciones(
   }
 }
 
+/**
+ * Una parte con tarjeta que no se ve (la finca donde se trabajó queda fuera del alcance) se perdería: la siembra no
+ * recibiría su costo y la transitoria quedaría con saldo.
+ * @throws LaboresDeLaPlanillaFueraDeAlcance
+ */
+function exigirTarjetaVisible({ deLaPersona, tarjeta }: LineaParaElEvento): void {
+  if (!deLaPersona && !tarjeta) throw new LaboresDeLaPlanillaFueraDeAlcance();
+}
+
 export function costoPorTarjeta(filas: readonly LineaParaElEvento[], asentado: LoAsentado): CostoDeTarjeta[] {
   const tarjetas = new Map<string, CostoDeTarjeta>();
   filas.forEach((fila, posicion) => {
-    if (fila.monto <= 0 || !fila.tarjeta || !esDeCultivos(fila)) return;
+    if (fila.monto <= 0 || !esDeCultivos(fila)) return;
+    exigirTarjetaVisible(fila);
+    if (!fila.tarjeta) return;
     const costo = alCosto(fila, { cargo: asentado.cargos.get(posicion), politicas: asentado.politicas });
     if (costo.monto === 0) return;
     const tarjeta = tarjetaDe(tarjetas, fila);

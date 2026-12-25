@@ -2201,14 +2201,21 @@ Decisiones:
 - Contabilidad descarga `mano_de_obra_por_asignar` por finca con `cultivos.costo_de_planilla_asignado` y la reversa con
   `…_anulado` (origen `cultivos.costos-de-planilla`, documento la planilla).
 
+- **Aprobar y anular exigen ver todas las fincas donde la planilla paga labores** (revisión): si una tarjeta no se ve, la
+  aprobación se rechaza, y la anulación también si no se ven todos sus cargos (Cultivos `0080`,
+  `cultivos.cargos_vigentes_de_la_planilla`, que solo cuenta).
+- La labor de alguien con sueldo anotada después de calcular y antes de aprobar detiene la aprobación («vuelva a
+  calcular»), aunque no deje novedad (Planilla `0150`).
+- La auditoría de la anulación en Cultivos guarda solo el total por siembra o bolsa, sin labor, día ni salario (§10.4).
+
 Pendientes (casos raros con salida manual, sin programar):
 
 - El rechazo del cierre no suma el séptimo de una semana que cruza el período y aún no se aprueba: si la siembra se cerró antes,
   aprobar pide reabrirla.
 - Apagar Cultivos entre calcular y aprobar, o después de aprobar, no manda ni anula la orden: la transitoria se ajusta a mano.
 - No hay aviso automático si la transitoria no cuadra (cuadra por construcción).
-- Si quien aprueba no ve una finca de las tarjetas, la aprobación se detiene: la aprueba quien la vea.
-- Corregir después de aprobar un día de gente con sueldo deja el costo en la labor anterior: se anula y se rehace la planilla.
+- Anotar o corregir **después de aprobar** un día de gente con sueldo no mueve el costo (la siembra queda sin lo nuevo, o lo
+  conserva en la labor anterior): se anula y se rehace la planilla.
 - La liberación de provisiones en la transitoria se probó solo con pruebas unitarias, no por la API.
 - «De Planilla» sigue bloqueada en empresas reales hasta PL-11c. Falta que `contador-guatemala` revise qué se manda como costo,
   y la revisión de Opus.
