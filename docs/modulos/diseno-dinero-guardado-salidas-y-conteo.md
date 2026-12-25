@@ -1,0 +1,916 @@
+# CXC-DG-C y CXC-DG-E: diseño final para programar
+
+Fecha: 24-dic-2026. Parte de `docs/modulos/diseno-ventas-y-caja.md`, apartado 9 (y lo que tocan de C y E los apartados 10, 11, 12 y 14), y de los dictámenes del contador y de seguridad. **Donde este documento dice algo distinto del apartado 9, rige este documento.** Ya incluye la respuesta del representante del usuario y las correcciones de las dos revisiones de `seguridad` y del contador, todas del 24-dic-2026. `seguridad` lo aprobó; el contador lo da por aprobado con la corrección de los cheques del ajuste, que ya está puesta (§7.8).
+
+- **C**: salidas del dinero guardado, conteos y ajustes de conteo.
+- **E**: con Bancos activo, anular una venta de la caja directa y devolver el dinero con un cheque o una nota de débito que sí se registra en Bancos.
+
+Abreviaturas: VpD = «Valores por depositar». Los signos [P1] a [P10], [C1] a [C3], [S1] y [S2] son las preguntas que ya se contestaron (apartado 16). [N1] a [N5] son las precisiones que salieron al ajustar y revisar el diseño; ninguna frena el trabajo (apartado 16).
+
+---
+
+## 1. En corto
+
+1. El dinero guardado baja por una **salida** con destino. Siete destinos: `banco`, `gasto`, `pago_registrado`, `dueno`, `fondo_de_caja`, `cambio_a_efectivo` y `otro`.
+2. Se **cuenta** a ciegas y siempre con fecha de hoy. El conteo no cambia el saldo; lo cambia el **ajuste**, con otra persona salvo lo que la empresa permita bajo un tope.
+3. Lo que un conteo ya explicó no se vuelve a explicar con un papel de fecha anterior: hay un **faltante pendiente** que limita salidas, devoluciones y depósitos con esa fecha.
+4. En E el dinero sale de la cuenta bancaria, no del dinero guardado. Una anulación crea un solo movimiento de Bancos, en la misma transacción.
+5. Antes de C van tres correcciones a lo ya hecho en A y B: A-3, A-4 y A-5. A-1 ya está hecha y A-2 va dentro de C (apartado 4).
+6. Los controles que son decisión de cada empresa se configuran: seis variables nuevas (§10.1). Una empresa de una sola persona no se traba (§8.4).
+
+---
+
+## 2. Qué frases del apartado 9 se reemplazan
+
+| Frase actual | Queda |
+|---|---|
+| Tabla de destinos (seis) | Siete destinos; se agrega `cambio_a_efectivo` (§7.1) |
+| `dueno`, `fondo_de_caja`, `otro`: «siempre, acción `retiro`»; `gasto` y `pago_registrado`: «acción `gasto`» | Otra persona según `salidas.destinos_con_otra_persona` (los cuatro destinos, por omisión). Toda salida usa la acción nueva **`dar_salida`**. En la caja directa se rechazan `gasto` y `retiro` |
+| `banco`: «no pide persona» | No pide, **salvo** con fecha anterior al último conteo, o con la misma fecha si queda faltante pendiente. La empresa puede cambiarlo a motivo obligatorio (§7.2) |
+| «El efectivo no pasa de `disponibleDesde(fecha, hoy)`» | No pasa de `menorSaldo(fecha, hoy)` **ni**, con fecha anterior al último conteo, del faltante pendiente (§7.2). El rechazo no dice la cifra |
+| «La huella: versión, acción, fecha, destino con sus datos, efectivo, cheques, monto, a quién y motivo» | Lista completa en §8.3 |
+| «Tope de gasto por día: suma lo que la persona sacó ese día» | Se suma de dos formas (por fecha de la salida y por día en que se registró) y rige la mayor (§7.4) |
+| «Si pidió otra persona, anularla también» | También pide otra persona anular una salida **ya verificada** |
+| «Un recibo o venta cuyo cheque salió no se anula sin anular antes la salida» | Se puede anular si el dinero se regresó con otro medio; la salida queda. No se admite «Su mismo cheque» ni «No se cobró» (§7.9). Un cheque **ajustado** como faltante sí exige anular antes el ajuste |
+| «Boleta repetida» (por banco, cuenta y boleta) | Única por cuenta y boleta normalizadas, sin el banco. La misma boleta en otra cuenta solo avisa |
+| Gasto: «Sin documento, se guarda y avisa que puede no ser deducible» | Datos del comprobante obligatorios según su tipo, foto o motivo sobre el tope y cuatro avisos (§7.5) |
+| «Desde el monto que la ley pide pagar por banco, avisa» | La suma es **por proveedor y mes**, no por salida (§7.6) |
+| `pago_registrado`: «Solo admite pagos de Planilla […] y documentos de Libro de compras» | Admite también **anticipos de Planilla** pagados en efectivo sin banco |
+| «La suma de las salidas vigentes no pasa de su monto» | En compras, no pasa de: total − retenciones − notas de crédito − salidas vigentes, sin contar los cheques rechazados (§7.6) |
+| `podia_ver_lo_esperado`: tiene uno de tres permisos | Lista ampliada, calculada por el servidor (§7.7) |
+| El ajuste siempre lo autoriza otra persona | Sí por omisión; la empresa puede fijar un tope por persona y día (§7.8) |
+| «Rige el último» (conteo) | El último por la hora del servidor (`contado_en`), tomada con el candado puesto |
+| Motivo de la diferencia, sin decir quién | Solo quien ve `reportes-de-cartera.ver`; quien contó no lo escribe si otra persona puede |
+| Tipos de ajuste: `faltante`, `sobrante`, `saldo_inicial` | Se agrega `dinero_del_dueno`. El faltante lleva **destino obligatorio** |
+| «`saldo_inicial` […] solo antes de cualquier otro ajuste» | En cualquier conteo del día del primero, o para reemplazar uno anulado (§7.8) |
+| «El efectivo se asienta por la diferencia exacta» | Igual, pero puede repartirse en dos partes de una misma operación (dueño + sobrante, o saldo inicial + sobrante) |
+| «Solo se ajusta el último conteo, y si después no se registró un depósito con diferencia» | Solo el último, y solo si no cambiaron **las entradas ni las bajas** hasta su fecha, ni se anotó después un «No se cobró» de dinero ya contado (§7.8). Si cambió: «Cuente de nuevo» |
+| Tabla «Contabilidad (VCJ-12)» | Tabla del §12.2 |
+
+**No cambia:** el conteo lleva «Fecha de hoy», como dice el apartado 9.
+
+**Apartado 10:** se reemplazan las tablas y permisos de C por §5 y §10 de aquí; en el check de acciones, `ajustar_conteo` y `anular_salida` más `dar_salida`. **Apartado 11:** los commits de C y E por §14. **Apartado 12, «Paso C»:** por §15; en particular «Tras un depósito con diferencia, ese conteo ya no se ajusta» se generaliza a cualquier movimiento. **Apartado 14, pregunta 3:** contestada por el contador: **sí**, al pagar una compra se carga la misma cuenta que abonó el documento.
+
+---
+
+## 3. Choques entre los dictámenes y cómo quedan
+
+| Tema | Contador | Seguridad | Queda |
+|---|---|---|---|
+| Fecha anterior a un conteo | Limita «lo que falta por explicar» | Fórmula con entradas y bajas al contar | La fórmula de seguridad, completada por el contador para las entradas anuladas después del conteo (§7.2) |
+| Mensaje de ese rechazo | Con la cifra | Sin cifras | Sin cifras para todos; con `reportes-de-cartera.ver` agrega «Con fecha anterior puede anotar hasta Q0.00» |
+| Cheque dado por faltante | Anular antes el ajuste | Con otro medio sí se anula | **Contador** (más estricto). Para el cheque que *salió*, seguridad |
+| Movimiento de Bancos en E | Columna en `ventas` | Tabla propia | **Tabla propia**: guarda también beneficiario, autorización y el historial de reposiciones |
+| Medio en E | Agrega `cheque_de_la_empresa` y `nota_de_debito` | No agregar valores a `devuelto_con` | Sin valores nuevos: la nota de débito es `devuelto_con = 'transferencia'`; la tabla de E dice `cheque` o `nota_de_debito` |
+| Cambiar el pago de la devolución | Con motivo y otra persona | «Con la misma autorización» | Una **autorización nueva**, `cambiar_pago_de_devolucion`, que cubre anular y emitir. Configurable (§13.5) |
+| Cheque perdido | «Pida que lo repongan» | — | Texto de ayuda del ajuste |
+| Leer el pago de venta con RLS | — | Sí | Excepción en §6.2, aceptada por `seguridad` |
+
+---
+
+## 4. Correcciones a lo ya hecho en A y B (van primero)
+
+- **A-1. Ya hecha en CXC-DG-A2.** `recursos-sensibles.ts` ya declara `cuentas-por-cobrar.depositos-de-efectivo` y `cuentas-por-cobrar-dinero-guardado-avisos.api.prueba.ts` ya prueba que sin el permiso no se lee `habiaSinRecibo`. No se declara otra vez; en el commit 1 solo se comprueba que esa prueba siga en verde.
+- **A-2.** Límite por conteo en el depósito. Va con C porque necesita la tabla de conteos: `cifrasDelDeposito` pide además el faltante pendiente; `medirElDeposito` lo aplica (§7.2); en `prepararCorreccion`, si cambia la fecha o el total y hay un conteo con fecha igual o posterior a la **menor** de las dos fechas, la reversa y el depósito nuevo van con fecha de hoy, sin otra persona (el mismo camino de «mes cerrado»).
+- **A-3.** En una caja `directa`, `anular_venta` sin `anulacionDeVenta`, y `devolver_otro_medio` pedida por el navegador, responden `OperacionDeAutorizacionIncompleta`. Antes de E.
+- **A-4.** `autorizarAnulacion` exige siempre `base.permiso` **y** sus `exigencias`. En ventas de otro día, `reglaDeLaSolicitud` hoy reemplaza la regla por la de `ventas.anular-turno-cerrado`; para que se **sume**, lleva además `exigencias: [['cuentas-por-cobrar.ventas.anular']]`.
+- **A-5 (hallazgo de este diseño).** `Autorizantes.conElPermiso` mira solo `regla.permiso` y no `exigencias`. Quien tiene un solo permiso de los dos cuenta como «hay otra persona» sin poder autorizar: la única persona que sí puede queda sin autoaprobar y la operación se traba. Debe contar solo a quien cumple todo. Afecta ya a `corregir_deposito`.
+  - Con `permiso: null` y `exigencias`, se cuentan las `exigencias`. Sin ninguna de las dos (`aceptar_turno`, `aceptar_devolucion`) sigue sin contar a nadie.
+  - **El bloqueo de 30 días va en el mismo commit; A-5 no se une sin esto.** `seQuitoAccesoAOtraPersona` recibe la regla completa: busca pérdidas de `regla.permiso` **y de todo permiso de `exigencias`**. `perdidasDeAccesoEnLosUltimosDias` recibe `permisos: string[]`. Una regla con `permiso: null` y `exigencias` también se revisa. Si no, bastaría quitarle a la otra persona solo `reportes-de-cartera.ver` para autoaprobarse el mismo día.
+
+---
+
+## 5. Tablas
+
+Todas en el esquema `cuentas_por_cobrar`, con `idPrimario`, `empresa_id uuid not null`, `...marcasDeTiempo`, `...autoria`, `politicaPorEmpresa()` y único `(id, empresa_id)`. Toda llave a otra tabla de empresa es **compuesta** con `empresa_id` y lleva índice.
+
+### 5.1 `salidas_de_valores` (nueva)
+
+| Columna | Tipo | Nulo | Nota |
+|---|---|---|---|
+| `anio_de_numero`, `numero` | integer | no | Correlativo por empresa y año, toda salida. Único `(empresa_id, anio_de_numero, numero)` |
+| `fecha` | date | no | No futura |
+| `destino` | text | no | check de los siete |
+| `efectivo`, `cheques` | numeric(14,2) | no | ≥ 0; suma > 0 |
+| `banco` / `cuenta` / `boleta` | text ≤60/40/60 | sí | Las tres obligatorias si `destino = 'banco'`; nulas si no |
+| `cuenta_normalizada`, `boleta_normalizada` | text generada | sí | Mayúsculas, solo letras y números; check: no vacías si `banco` |
+| `cuenta_bancaria_id` | uuid | sí | → `bancos.cuentas_bancarias`; solo `banco` y con Bancos activo |
+| `verificada_en` / `verificada_por` | timestamptz / uuid | sí | Las dos o ninguna; solo `banco` |
+| `concepto_id` | uuid | sí | → `conceptos_de_caja`; si y solo si `gasto` |
+| `tipo_de_comprobante` | text | sí | `factura`, `recibo`, `otro`, `ninguno`; si y solo si `gasto` |
+| `numero_de_comprobante` | text ≤60 | sí | Obligatorio si tipo ≠ `ninguno` |
+| `serie_del_comprobante` | text ≤60 | sí | Opcional |
+| `fecha_del_comprobante` | date | sí | Obligatoria si tipo ≠ `ninguno` |
+| `nombre_del_emisor` | text ≤150 | sí | Obligatorio si tipo ≠ `ninguno` |
+| `nit_del_emisor` | text ≤20 | sí | Obligatorio solo si `factura`; un papel sin NIT se anota como `otro`. Objeto de valor `Nit` |
+| `pago_de_planilla_id` | uuid | sí | → `planilla.pagos` |
+| `anticipo_de_planilla_id` | uuid | sí | → `planilla.descuentos_programados` |
+| `documento_de_compra_id` | uuid | sí | → `libro_de_compras.documentos` |
+| `caja_id` | uuid | sí | → `cajas`; si y solo si `fondo_de_caja`; nunca una directa (regla del caso de uso) |
+| `tercero_id`, `cuenta_id` | uuid | sí | Opcional en `gasto`, `dueno` y `otro`. Las dos o ninguna. Llaves `(tercero_id, cuenta_id)` → `terceros.terceros` y `(empresa_id, cuenta_id)` → `core.empresas` |
+| `entregado_a` | text ≤150 | no | A quién se le dio. En un pago de Planilla, quién lo recibió para repartirlo, no el trabajador (§7.6) |
+| `motivo` | text ≤300 | sí | Obligatorio en `dueno`, `otro` y `cambio_a_efectivo`; con fecha anterior a hoy; cuando `salidas.fecha_anterior_a_un_conteo` es `motivo` y aplica (§7.2); y en un `gasto` sobre el tope que no lleva foto (§7.5) |
+| `foto_archivo_id` | uuid | sí | → `core.archivos` `(id, empresa_id)`; solo en `gasto`. Único parcial: una foto respalda una sola salida. Regla en §7.5 |
+| `sobre_el_tope` | boolean | no | `false` por omisión. Si al registrarla pasó el tope del día. El reporte la necesita para «gastos sobre el tope sin foto», porque el tope puede cambiar después. La calcula el servidor, la API no la recibe y no se puede actualizar |
+| `autorizacion_id` | uuid | sí | → `autorizaciones_de_caja` |
+| `clave_de_idempotencia`, `hash_del_contenido` | uuid / text | sí | Las dos o ninguna |
+| `estado` | text | no | `vigente`, `anulado` |
+| `anulado_en`, `anulado_por`, `motivo_de_anulacion`, `fecha_de_anulacion` | — | sí | Todas si y solo si `anulado` |
+| `autorizacion_de_anulacion_id` | uuid | sí | Solo si `anulado` |
+
+Checks propios: `pago_registrado` ⇔ exactamente uno de los tres documentos; `cambio_a_efectivo` ⇒ `efectivo = 0` y `cheques > 0`; `fondo_de_caja` y pago o anticipo de Planilla ⇒ `cheques = 0`; `foto_archivo_id` ⇒ `gasto`; `fecha_de_anulacion >= fecha`.
+
+Índices: `(empresa_id, fecha)`; `(empresa_id, creado_por, fecha)`; `(empresa_id, creado_por, creado_en)`; único parcial `(empresa_id, cuenta_normalizada, boleta_normalizada) where destino = 'banco' and estado = 'vigente'`; único parcial `(empresa_id, clave_de_idempotencia)`; `(empresa_id, nit_del_emisor, fecha) where estado = 'vigente'`; parcial por cada llave opcional, y por verificar: `(empresa_id, fecha) where destino = 'banco' and verificada_en is null and estado = 'vigente'`.
+
+### 5.2 `salidas_de_valores_cheques` (nueva)
+
+`salida_id`, `cobro_id`, `pago_de_venta_id`, `ajuste_id` (exactamente uno de los tres últimos), `monto numeric(14,2) > 0`, `vigente boolean not null default true`. Tres únicos parciales, uno por origen, `where vigente`. La suma de `monto` es igual a `salidas_de_valores.cheques` (la valida el caso de uso; un cheque sale entero).
+
+### 5.3 `conteos_de_valores` (nueva)
+
+| Columna | Tipo | Nulo | Nota |
+|---|---|---|---|
+| `fecha` | date | no | Siempre es el día de Guatemala de `contado_en`; la pone el servidor y la API no la recibe. Lo esperado es el saldo a esa fecha, leído con el candado puesto |
+| `contado_en` | timestamptz | no | `clock_timestamp()` **después** de tomar el candado del dinero |
+| `efectivo_contado`, `cheques_contados` | numeric(14,2) | no | ≥ 0 |
+| `efectivo_esperado`, `cheques_esperados` | numeric(14,2) | no | El esperado puede ser negativo |
+| `efectivo_entradas_al_contar`, `efectivo_bajas_al_contar` | numeric(14,2) | no | ≥ 0; check `efectivo_esperado = entradas − bajas` |
+| `diferencia_de_efectivo`, `diferencia_de_cheques` | numeric(14,2) | no | check: contado − esperado |
+| `contado_por` | text ≤150 | **sí** | Texto libre: quién contó, si no fue quien registra; nulo si fue él. No da ni quita vetos |
+| `podia_ver_lo_esperado`, `manejo_el_dinero` | boolean | no | Los calcula el servidor |
+| `motivo_de_diferencia` / `motivo_escrito_por` | text ≤300 / uuid | sí | Los dos o ninguno |
+| `clave_de_idempotencia`, `hash_del_contenido` | — | sí | Las dos o ninguna |
+
+Índices: `(empresa_id, contado_en desc)`, `(empresa_id, fecha)`, único parcial de idempotencia. Un conteo no se edita ni se anula: si salió mal, se cuenta de nuevo.
+
+**Cierre del mes anterior.** Un conteo del día 1 al 15 vale además como el conteo del mes anterior, **solo en el reporte**, que muestra el saldo al último día de ese mes y lo que entró y salió hasta el conteo.
+
+**`conteos_de_valores_cheques`** (nueva): `conteo_id`, `numero` ≤30, `banco` ≤60, `monto > 0`, y la coincidencia que halla el servidor: `cobro_id`, `pago_de_venta_id`, `ajuste_id` (a lo más uno). Coincide por número normalizado y monto; el banco solo desempata, porque «BI» y «Banco Industrial» son lo mismo. La coincidencia solo se muestra con `reportes-de-cartera.ver`.
+
+### 5.4 `ajustes_de_conteo` (nueva)
+
+| Columna | Tipo | Nulo | Nota |
+|---|---|---|---|
+| `conteo_id` | uuid | no | |
+| `fecha` | date | no | La del conteo (copiada, para la pieza de saldo) |
+| `medio` | text | no | `efectivo`, `cheque` |
+| `tipo` | text | no | `faltante`, `sobrante`, `dinero_del_dueno`, `saldo_inicial` |
+| `monto` | numeric(14,2) | no | > 0; el tipo da el signo (solo `faltante` baja) |
+| `destino_del_faltante` | text | sí | `perdida`, `cobrar_al_responsable`; si y solo si `faltante` |
+| `tercero_id`, `cuenta_id` | uuid | sí | Obligatorias si `cobrar_al_responsable`; opcionales en `dinero_del_dueno`; nulas en lo demás |
+| `numero_de_denuncia` | text ≤60 | sí | Solo con `perdida` |
+| `cobro_id`, `pago_de_venta_id`, `cheque_de_ajuste_id` | uuid | sí | Cheque faltante: exactamente uno. El último es un cheque que entró por otro ajuste |
+| `cheque_contado_id` | uuid | sí | → `conteos_de_valores_cheques`; si y solo si el cheque entra |
+| `motivo` | text ≤300 | no | |
+| `autorizacion_id` | uuid | sí | → `autorizaciones_de_caja`. Nulo solo bajo el tope de ajuste (§7.8). Check: `tipo in ('faltante', 'sobrante') or autorizacion_id is not null` |
+| `estado` y anulación | — | — | Como en §5.1 |
+
+Checks: `dinero_del_dueno` ⇒ `medio = 'efectivo'`. Únicos parciales `where estado = 'vigente'`: `(conteo_id, tipo)` en efectivo; uno por cada referencia de cheque; `(empresa_id)` con `tipo = 'saldo_inicial' and medio = 'efectivo'` (uno por empresa). Índice `(empresa_id, creado_por, creado_en) where estado = 'vigente'`, para el tope del día.
+
+### 5.5 Tablas que cambian
+
+- `depositos_de_efectivo`: suma `sobre_el_conteo numeric(14,2) not null default 0` (≥ 0). El check del motivo se recrea: `(exceso > 0 or sobre_el_tope_de_hoy > 0 or sobre_el_conteo > 0) = (motivo_de_exceso is not null)`. Los datos existentes cumplen con 0. No sale en la API a quien solo tiene `cobros.ver`.
+- `conceptos_de_caja`: suma `clave_de_sistema text null` (`fondo_de_caja`, tipo ingreso; `jornales_de_cultivos`, tipo gasto), único parcial `(empresa_id, clave_de_sistema)`, columna protegida con `core.proteger_columnas` (el patrón de `medios_de_pago`). Un concepto de sistema no se elimina ni cambia de tipo; sí de nombre.
+- `autorizaciones_de_caja`: el check de acciones suma `dar_salida`, `anular_salida`, `ajustar_conteo`. La migración de E suma `cambiar_pago_de_devolucion`.
+- `devoluciones` no cambia de forma: la devolución en efectivo sin turno solo gana el límite de §7.2.
+
+**Datos existentes.** No hay relleno. Los conceptos de sistema se crean en la siembra perezosa, que hoy solo actúa si la empresa no tiene **ninguno**: debe pasar a completar los que falten por clave. Si ya hay uno con el mismo nombre, el de sistema se llama «Fondo de caja (sistema)».
+
+---
+
+## 6. RLS, funciones, disparadores y privilegios
+
+### 6.1 Privilegios (`restricciones-de-ventas-y-cobros.ts`)
+
+`ANULACION` = `estado, anulado_en, anulado_por, motivo_de_anulacion`; `SELLO` = `actualizado_en, actualizado_por`.
+
+| Tabla | Sin | Actualizar solo |
+|---|---|---|
+| `salidas_de_valores` | delete | `verificada_en, verificada_por, fecha_de_anulacion, autorizacion_de_anulacion_id`, ANULACION, SELLO |
+| `salidas_de_valores_cheques` | delete | `vigente`, SELLO |
+| `conteos_de_valores` | delete | `motivo_de_diferencia, motivo_escrito_por`, SELLO |
+| `conteos_de_valores_cheques` | update, delete | — |
+| `ajustes_de_conteo` | delete | `fecha_de_anulacion, autorizacion_de_anulacion_id`, ANULACION, SELLO |
+| `devoluciones_de_ventas_por_banco` (E) | delete | `vigente`, SELLO |
+
+### 6.2 Funciones `security definer`
+
+Las dos: `stable`, `search_path = pg_catalog, pg_temp`, `row_security = off`, filtran `empresa_id = app.empresa_id` en **cada** tabla unida, vacías sin esa variable, `revoke execute … from public`, declaradas en `core/base-datos/ejecucion-de-funciones.ts`.
+
+1. `cuentas_por_cobrar.manejaron_el_dinero_guardado(p_desde timestamptz) returns setof uuid`. Quienes vendieron o cobraron sin caja, devolvieron en efectivo, depositaron, dieron salida **o anularon** algo de eso desde `p_desde` (nulo: desde siempre). Hace falta porque la RLS de la caja directa esconde las ventas ajenas. `seguridad` aceptó que incluya a quien anuló ([S2]): anular también cambia lo esperado. Devuelve solo ids, y ninguna respuesta de la API los muestra.
+2. `cuentas_por_cobrar.cheques_del_dinero_guardado(p_fecha date)`. Los cheques que siguen guardados: origen, id, número, banco, monto y fecha; **sin** cliente ni número de venta. La usan la lista de cheques, el conteo y la validación al guardar.
+   *Se aparta de C-11* («leer el pago de venta con RLS»): si se leyera con RLS, quien no ve las ventas ajenas de la directa no podría llevar esos cheques al banco. A cambio, no devuelve ningún dato del cliente. **`seguridad` lo aceptó ([S1])** con estas condiciones: la lista solo sale por la ruta con `salidas-de-valores.crear`; el conteo no la devuelve ni dice qué cheque coincidió; y un cheque ajeno, inexistente o ya usado da el mismo error.
+
+### 6.3 Disparadores
+
+- `cuentas_por_cobrar.solo_se_anula()` (nuevo): `estado` solo pasa de `vigente` a `anulado`; `vigente` solo de `true` a `false`. En las tablas de salidas, sus cheques, ajustes y la de E.
+- `cuentas_por_cobrar.anotar_una_sola_vez()` (existe): en `verificada_en, verificada_por`, `motivo_de_diferencia, motivo_escrito_por`, `fecha_de_anulacion, autorizacion_de_anulacion_id, anulado_en, anulado_por`.
+- `core.recursos_de_auditoria_permanente`: `cuentas-por-cobrar.salidas-de-valores`, `.conteos-de-valores`, `.ajustes-de-conteo`.
+
+### 6.4 Migraciones
+
+Hoy Ventas y cobros termina en `0038`: CXC-DG-A2 ya se unió sin migración propia y ningún worktree tiene una `0039`. El número final lo da el orden de unión.
+
+| Número | Nombre | Tipo |
+|---|---|---|
+| `0039` | `cxc_dg_c_salidas_y_conteos` | Generada: §5.1 a §5.5 |
+| `0040` | `cxc_dg_c_funciones_y_disparadores` | `--custom`: §6.2, §6.3, protección de `clave_de_sistema` |
+| `0041` | `cxc_dg_e_devoluciones_por_banco` | Generada, con la acción nueva en el check de `autorizaciones_de_caja`; sus disparadores y la auditoría, en `0042` (`--custom`) |
+
+Planilla (hoy termina en `0143`), Libro de compras (`0047`) y core (`0051`) **no necesitan migración**: solo contratos y casos de uso. `cuentas-por-cobrar/modulo.ts` suma `planilla` a `usaTablasDe`; no hay ciclo (Planilla usa `terceros` y `bancos`).
+
+---
+
+## 7. Reglas
+
+### 7.1 Destinos
+
+| Destino | Lleva | Otra persona | Particular |
+|---|---|---|---|
+| `banco` | Efectivo y cheques | No, salvo §7.2 | Banco, cuenta y boleta. Queda «por verificar». El monto es el de la boleta; lo que falte sigue guardado y sale en el conteo. Con Bancos activo, solo dinero llevado **antes** del inicio de la cuenta bancaria |
+| `gasto` | Efectivo y cheques | Sobre el tope del día, y §7.2 | Concepto y comprobante (§7.5) |
+| `pago_registrado` | Efectivo; cheques de clientes solo en compras | Sobre el tope del día, y §7.2 | §7.6 y §9.2 |
+| `dueno` | Efectivo y cheques | Configurable* | Motivo; tercero opcional |
+| `fondo_de_caja` | Efectivo | Configurable* | Caja con turno, no directa. Al entrar al turno se anota como ingreso con el concepto de sistema |
+| `cambio_a_efectivo` | Solo cheques enteros | Configurable* | Baja los cheques y sube el efectivo por lo mismo y con la misma fecha. No hace partida |
+| `otro` | Efectivo y cheques | Configurable* | Motivo |
+
+\* Pide otra persona si está en `salidas.destinos_con_otra_persona` (por omisión, los cuatro). Un destino que se quite de la lista no queda libre: suma en el tope de gasto del día (§7.4).
+
+El fondo de caja y los pagos de Planilla salen solo en efectivo. Si solo hay cheques, primero se registra `cambio_a_efectivo`.
+
+### 7.2 Fecha y faltante pendiente
+
+Una salida no es futura. Si su mes está cerrado (`contabilidad.estado_de_la_fecha`), se rechaza. Sin Contabilidad toda fecha está abierta. Toda anulación lleva la fecha de hoy.
+
+```
+faltante pendiente = max(0, −diferencia_de_efectivo
+   − (bajas netas hoy − efectivo_bajas_al_contar)
+   − max(0, efectivo_entradas_al_contar − entradas netas hoy)
+   − «No se cobró» en efectivo registrados después de contado_en con fecha posterior
+     a la del conteo, de cobros o ventas con fecha igual o anterior a la del conteo)
+```
+
+«Bajas netas hoy» y «entradas netas hoy» son las que tienen fecha hasta la del conteo, calculadas en este momento. El último renglón pide fecha posterior para no restar dos veces los «No se cobró» del mismo día.
+
+Es siempre el del **último** conteo. «Bajas» y «entradas» son **netas**: un hecho y su reversa con la **misma fecha** no cuentan; de lo contrario, «Corregir depósito» para cambiar la boleta sumaría dos bajas y taparía el pendiente. El ajuste vigente cuenta como baja, así que un faltante ajustado deja pendiente 0.00.
+
+| Lo que se anota | Fecha anterior a la del conteo | Misma fecha |
+|---|---|---|
+| Salida | Otra persona o motivo*; efectivo ≤ pendiente; no puede llevar un cheque contado en ese conteo | Otra persona o motivo*, si hay pendiente |
+| Devolución en efectivo sin turno | Efectivo ≤ pendiente | Sin cambio |
+| Depósito, `monto_sin_recibo` | ≤ min(tope actual, max(0, pendiente − efectivo de los recibos marcados)) | Sin cambio |
+| Depósito, recibos marcados | Siempre se admiten; lo que pase del pendiente va a `sobre_el_conteo` y pide motivo | Sin cambio |
+
+\* Según `salidas.fecha_anterior_a_un_conteo`. `otra_persona` (omisión): la pide en **todos** los destinos, también en `gasto` y `pago_registrado` bajo el tope. `motivo`: basta el motivo y sale en el reporte; no quita la otra persona que se pida por el tope o por el destino. Los límites de efectivo de esta tabla son fijos: evitan contar dos veces el mismo dinero.
+
+Otro conteo no libera las salidas anteriores: su fecha también es la de hoy.
+
+Además, toda salida respeta `menorSaldo(fecha, hoy)`: el saldo no queda negativo ningún día.
+
+Una venta o un cobro con fecha anterior a un **sobrante** ajustado no se detiene: avisa y sale en el reporte.
+
+### 7.3 Saldo
+
+`renglonesHasta(hasta)` suma conceptos: `salida`, `salida_anulada`, `cambio_a_efectivo` (dos renglones), `cambio_a_efectivo_anulado`, `ajuste`, `ajuste_anulado`. El ajuste cuenta en la fecha del conteo y su reversa, en la de anulación. Un `recibo_anulado` por rechazo **no resta** el cheque si ese cheque está en una salida vigente. `restoAl` descuenta las salidas y ajustes de efectivo, para que nunca queden sumados dos veces con los recibos pendientes.
+
+### 7.4 Tope de gasto
+
+`movimientos.tope_de_gasto` deja de tener `requiereModulo: 'bancos'`. Para la persona de la sesión se suman sus salidas vigentes `gasto`, `pago_registrado` y las de los destinos que la empresa quitó de `salidas.destinos_con_otra_persona`, de dos formas: las de la misma `fecha`, y las registradas el mismo día de Guatemala. Rige la mayor más la nueva; si **supera** el tope, pide otra persona. Con tope 0 (el de omisión), siempre pide.
+
+### 7.5 Gasto
+
+**Foto.** Solo en `gasto`, cuando se pasa el tope del día, según `salidas.foto_del_gasto`:
+
+| Valor | Con comprobante (`factura`, `recibo`, `otro`) | Con `ninguno` |
+|---|---|---|
+| `foto_o_motivo` (omisión) | La foto, o escribir en `motivo` por qué no hay | Basta el motivo |
+| `exigir` | La foto | Basta el motivo |
+| `no_pedir` | Nada | Nada |
+
+El motivo se guarda en `motivo`, obligatorio en ese caso. El reporte marca los gastos sobre el tope sin foto. En `pago_registrado` no se pide. La caja con turno sigue como está.
+
+- `POST /salidas-de-valores/fotos`, con `salidas-de-valores.crear`, `limitarSubidas` y `documentos.revisar`. Guarda con `recursoDueno: 'cuentas-por-cobrar.salidas-de-valores'`. No depende de la función `caja`.
+- `GET /salidas-de-valores/:id/foto`, con `salidas-de-valores.ver`, abre con `abrirDocumentoAdjunto` y ese mismo recurso. Al registrar, `exigirNuevo` bloquea el archivo y comprueba que sea de la empresa, de ese recurso y que no esté usado; si no, responde igual que si no existiera.
+
+**NIT.** Obligatorio solo con `factura`. Ayuda: «Si el papel no trae NIT, escoja Otro».
+
+Avisos, ninguno bloquea:
+
+1. `recibo`, `otro` o `ninguno`: «Sin factura, este gasto puede no ser deducible».
+2. `factura` sin Libro de compras: «El IVA de esta factura no se toma como crédito fiscal aquí. Guarde la factura y désela a su contador».
+3. Mismo NIT, serie y número en otra salida vigente: «Esta factura ya está en la salida 2027-14».
+4. Siempre, como ayuda: «Para impuestos, IGSS o cuotas de un préstamo use Otro».
+
+Con Libro de compras activo, el servidor **rechaza** `gasto` con `factura`: la factura se registra allá y se paga con `pago_registrado`; la ventana lo ofrece. Concepto de sistema **«Jornales de Cultivos»**: solo con Cultivos activo y Planilla apagada; aviso «El costo ya está en la siembra: aquí solo se anota el pago».
+
+Toda salida imprime el **«Comprobante de salida de dinero»**: número, fecha, destino, monto, a quién, motivo y firma. Pie: «Documento de control interno. No es factura».
+
+### 7.6 Pago ya registrado
+
+- **Planilla**: pagos y anticipos vigentes con forma `efectivo_sin_banco`. Propone la fecha del pago; no puede ser anterior. No se pide otro comprobante. Se muestra solo «Pago del 15/01/2027, 8 recibos», sin nombres. Si es un solo recibo, «Pago del 15/01/2027», sin la cantidad; un anticipo, «Anticipo del 15/01/2027». Así, quien solo tiene `salidas-de-valores.ver` no liga un monto con una persona. Ayuda de «A quién se le dio»: «Escriba quién recibió el dinero para repartirlo, no el nombre del trabajador».
+- **Compras**: solo documentos vigentes, en quetzales, cuyo destino no los paga y sin marcar como procesados. Admite pagos parciales, con efectivo o cheques de clientes; con cheque avisa: «Revise que el cheque se pueda endosar».
+- **Pendiente de una compra**: total − retenciones − notas de crédito − salidas vigentes, **sin contar los cheques de esas salidas que el banco rechazó**. Esos cheques tampoco suman en la bancarización. La salida muestra «Un cheque de esta salida fue rechazado: vuelve a deber Q[monto]».
+- **Bancarización**: suma lo pagado a ese proveedor en el mes, más esta salida; si **llega** al umbral, avisa. Aquí nunca bloquea: el dinero ya salió, y rechazarlo obligaría a no anotarlo.
+  - Al evaluar y al contestar `pagado_al_proveedor_en_el_mes`, cada salida cuenta **antes de retenciones**: monto × (total − notas de crédito) ÷ (total − notas de crédito − retenciones), en centavos. La última salida, la que salda el documento, lleva la diferencia hasta completar total − notas de crédito. Es el criterio prudente que ya usa Libro de compras. Efectivo y cheques de clientes cuentan como efectivo: el cheque endosado de un cliente no es un pago bancarizado ([C2]).
+  - Con Libro de compras activo se usa su orden `libro-de-compras.evaluar_bancarizacion`, que ya existe, toma un candado por proveedor y suma efectivo y banco. Se muestra el `mensaje` que devuelve; si su resultado es «bloquear», aquí es un aviso. Ventas y cobros contesta además `libro-de-compras.pagado_al_proveedor_en_el_mes`.
+  - Con el Libro apagado, suma propia por NIT contra `libro-de-compras.bancarizacion.umbral`, que agrega `cuentas-por-cobrar` a su `conAlgunModulo`. Solo entonces se usa el texto de §11.3.
+  - El umbral es uno solo para todos los módulos. Su vigencia por fecha se agrega después, para todos los que lo usan y a más tardar cuando la ley cambie la cifra.
+
+### 7.7 Conteo a ciegas
+
+- La respuesta al guardar trae solo id, fecha y hora. Con `reportes-de-cartera.ver`, también lo esperado y la diferencia. La respuesta es **idéntica** cuadre o no; un cheque que no se esperaba se acepta sin decirlo.
+- `podia_ver_lo_esperado`: tiene alguno de `reportes-de-cartera.ver`, `cobros.depositar-efectivo`, `cobros.anular-deposito-de-efectivo`, `salidas-de-valores.crear`, `devoluciones.crear` (el rechazo por faltante pendiente deja averiguar la diferencia probando montos), `ajustes-de-conteo.crear`, `ajustes-de-conteo.anular` o `ventas.anular` (siempre: al anular, CXC-DG-A2 ya avisa «Quizá ya se depositó», y ese sí o no deja tantear el efectivo guardado).
+- **`manejo_el_dinero`**: quien registra aparece en la función de §6.2 desde el `contado_en` del último conteo **de referencia**: el que registró alguien con `manejo_el_dinero = false` y que quedó sin diferencia o con toda su diferencia ajustada y vigente, en efectivo y en cheques. Si no hay, desde siempre. Así, contar dos veces seguidas no borra el rastro.
+- **Si manejó el dinero**, según `conteos.quien_manejo_el_dinero`: `avisar` (omisión) avisa y va al reporte; `exigir_otra_persona` rechaza el conteo mientras otra persona activa pueda hacerlo. «Pueda» quiere decir que tiene `conteos-de-valores.crear` y no manejó el dinero desde la misma fecha [N2]. Sale de la misma lista de usuarios activos que usan las autorizaciones, que ya excluye al superacceso. Si nadie más puede, solo avisa.
+- **«Quien contó» es siempre `creado_por`.** `contado_por` es texto libre; el reporte muestra los dos.
+- No se recibe `fecha`: mandarla se rechaza.
+- Repetir el envío con la misma clave da la misma respuesta ciega.
+
+### 7.8 Ajuste
+
+- Solo el **último** conteo, y solo si las entradas **y** las bajas netas hasta su fecha siguen iguales a las guardadas, sin contar los ajustes de ese mismo conteo. Vale para todos los tipos. Tampoco se ajusta si después de `contado_en` se registró, con cualquier fecha, un «No se cobró» en efectivo de un cobro o venta con fecha igual o anterior a la del conteo. Un faltante en efectivo no pasa de `menorSaldo(fecha del conteo, hoy)`. Si algo no se cumple: «Después de este conteo se anotaron movimientos. Cuente de nuevo».
+- **Cheques.** Las cifras de entradas y bajas son solo de efectivo; cada cheque se comprueba aparte, con el candado puesto.
+  - **El que falta** cumple las cuatro: (a) entró con fecha igual o anterior a la del conteo; (b) se registró antes de `contado_en`; (c) ninguna fila de `conteos_de_valores_cheques` de ese conteo coincidió con él; (d) sigue guardado (función de §6.2).
+  - **El que entra** es una fila de ese mismo conteo que no coincidió al contar y que tampoco coincide ahora con un cheque guardado.
+  - Si falla (c): «Ese cheque sí se contó». Si falla otra: «Después de este conteo se anotaron movimientos. Cuente de nuevo».
+- **Otra persona.** Se pide según `conteos.tope_de_ajuste_sin_autorizacion` (0.00 por omisión: siempre). El tope se compara con la suma, en valor absoluto, de los ajustes vigentes `faltante` y `sobrante` que **esa persona** registró ese día de Guatemala, en efectivo y cheques, más los de la operación nueva. Se mide con el candado puesto. Si **supera** el tope, pide otra persona. `dinero_del_dueno`, `saldo_inicial` y anular un ajuste la piden siempre. El reporte lista los ajustes sin autorización.
+- El efectivo va en una operación con `partes`: una fila por tipo, misma autorización, y la suma es la diferencia exacta. Los cheques, uno por uno.
+- **Faltante**: hay que decir a dónde va, sin valor propuesto. Es un dato contable, por eso no es configurable. Antes de las dos opciones, la ventana ofrece otra salida: «¿Lo tomó el dueño o fue un gasto que no se anotó? Regístrelo como salida y no lo ajuste». «Cobrar al responsable» deja una cuenta por cobrar a esa persona; **no** se descuenta del salario. **No crea un cargo en Cartera**: el saldo es el propio ajuste vigente, que sale en el reporte, y la partida la hace VCJ-12. Con un cargo saldría dos veces y se cobraría por otro lado. Mientras se averigua, no se ajusta.
+  - Si la persona lo repone, se **anula el ajuste** con fecha de hoy: el dinero vuelve al saldo y la cuenta por cobrar baja. Si repone solo una parte, se anula, se cuenta de nuevo y se ajusta lo que falte. El reporte lista «Faltantes por cobrar al responsable», con persona, monto y fecha.
+- **Sobrante**: antes de guardar pregunta si es una venta o un cobro que no se anotó.
+- **Dinero del dueño**: solo si lo esperado es negativo, y hasta ese monto. Nunca es ingreso.
+- **Saldo inicial**: vale en cualquier conteo del **día del primero**, o para reemplazar uno anulado si no hay otro ajuste vigente. Nunca es ingreso. Sin esto, un «cuente de nuevo» dejaría a la empresa sin poder anotarlo.
+- **Anular**: con fecha de hoy y otra persona. No se anula un ajuste que subió dinero si ese dinero o ese cheque ya salió. Un ajuste anulado no se rehace: se cuenta de nuevo.
+- **Enero**: un ajuste de un conteo de los primeros 15 días de enero sale en el reporte y en los avisos de cierre de Contabilidad. El sistema no lo pasa solo al año anterior.
+
+### 7.9 Cheques que ya no están
+
+| Situación | «Su mismo cheque» / «No se cobró» | Anular con otro medio | Rechazo del banco |
+|---|---|---|---|
+| Salió (cualquier destino, menos cambio) | No | Sí; la salida queda | Sí; `cobro_rechazado` lleva `salidaId` y `salidaDestino` |
+| Salió por `cambio_a_efectivo` | No | Sí | No, hasta anular el cambio |
+| Se ajustó como faltante | No | No, hasta anular el ajuste | No, hasta anular el ajuste |
+
+Un recibo que se anula sin decir con qué se regresó se rechaza si su cheque salió. No se anula una salida que lleve un cheque rechazado después.
+
+### 7.10 Casos de uso
+
+`SubirFotoDeSalida`, `AbrirFotoDeSalida`, `DarSalida`, `VerificarSalida`, `AnularSalida`, `ListarSalidas`, `ObtenerSalida`, `ObtenerComprobanteDeSalida`, `ListarChequesGuardados`, `ListarPagosPorEntregar`, `ContarElDinero`, `ListarConteos`, `ObtenerConteo`, `EscribirMotivoDeDiferencia`, `RegistrarAjusteDeConteo`, `AnularAjusteDeConteo`; y `AtenderPagoDePlanillaPorAnular` y `AtenderDocumentoDeCompraPorCambiar` (manejadores `exento`). Los que escriben dinero, y también contar, llevan `bajandoElDinero(segunLaOperacion(...))`.
+
+Dominio puro: `faltante-pendiente.ts`, `destinos-de-salida.ts`, `partes-del-ajuste.ts`, `coincidencia-de-cheques.ts`, `tope-de-gasto-del-dia.ts`, `tope-de-ajuste-del-dia.ts`, `conteo-de-referencia.ts`, `valor-antes-de-retenciones.ts`. Puertos nuevos: `ConteosDelDinero` (último conteo, bajas y entradas netas hasta una fecha), `SalidasDeValores`, `AjustesDeConteo`, `PagosPorEntregar`.
+
+---
+
+## 8. Otra persona
+
+### 8.1 Acciones
+
+| Acción | Permiso de quien autoriza | Notas |
+|---|---|---|
+| `dar_salida` | `salidas-de-valores.crear` | Por el destino (§7.1), el tope del día (§7.4) o la fecha (§7.2) |
+| `anular_salida` | `salidas-de-valores.anular` | Se pide si la salida la pidió o si está verificada |
+| `ajustar_conteo` | `ajustes-de-conteo.crear` (o `.anular`) **y** `reportes-de-cartera.ver` | Sobre el tope de ajuste; siempre en `dinero_del_dueno`, `saldo_inicial` y al anular (§7.8) |
+| `cambiar_pago_de_devolucion` (E) | `ventas.anular`, más `permisosParaAutorizar` si Bancos pide aprobación | §13.5 |
+
+La solicitud lleva los datos (`salida`, `anulacionDeSalida`, `ajusteDeConteo` y, en E, `cambioDePagoDeDevolucion`), nunca la huella ni el monto; sin ellos, `OperacionDeAutorizacionIncompleta`. El servidor arma la huella al pedir y al gastar. Antes de medir se exige el permiso a quien pide. Se guardan con la caja directa de la empresa, porque `caja_id` es obligatoria. Vigencia, un solo uso y bloqueo: los actuales.
+
+### 8.2 Quién no puede
+
+En `ajustar_conteo` no autoriza quien manejó el dinero desde el conteo de referencia (§7.7) ni quien registró **cualquier** conteo desde entonces, **mientras otra persona activa (incluida quien pide) sí pueda**. Si es la única, se autoaprueba y queda marcada. Para verificar una salida al banco, igual: no quien la registró, si otra activa tiene `.verificar`. Se revisa al pedir y **otra vez** al gastar.
+
+### 8.3 Huellas (sha-256, versión 1)
+
+- `dar_salida`: versión, acción, fecha, destino, banco, cuenta, boleta, cuenta bancaria, concepto, tipo, serie, número, fecha, NIT y emisor del comprobante, pago, anticipo o documento, caja, tercero, efectivo, cheques ordenados con su monto, total, a quién, motivo y foto.
+- `anular_salida`: versión, acción, salida y motivo.
+- `ajustar_conteo`: versión, registrar o anular, conteo (o ajuste), medio, partes ordenadas (tipo y monto), destino del faltante, tercero, denuncia, cheque y motivo.
+- `cambiar_pago_de_devolucion`: §13.5.
+
+### 8.4 Que una empresa de una o dos personas no se trabe
+
+- **Una persona:** se autoaprueba en salidas, ajustes, anulaciones y verificación, y queda marcada. La excepción es la aprobación de Bancos, que ya decidió el dueño.
+- **Dos personas:** por eso A-5 va primero.
+- **Bloqueo de 30 días (VU-P8):** rige mientras el dueño no conteste la pregunta del apartado 16. El mensaje dice hasta qué fecha dura y cómo salir: darle el permiso a alguien de confianza.
+- Cuando se pide otra persona, el mensaje dice los **nombres** de quienes sí pueden autorizar. Se dan solo después de comprobar el permiso de quien pide, y nunca el usuario de inicio de sesión.
+- Ayuda de los permisos: «Si le da este permiso a su contador externo, él contará como otra persona y usted ya no podrá autorizarse solo».
+
+### 8.5 Lo que es fijo, y por qué
+
+Nada de esto es exigencia de ley; es control interno o cuadre de cifras.
+
+- No sacar más dinero del que hay, no usar dos veces un cheque o una boleta y no pagar más que el documento: sin eso el saldo sería falso.
+- Conteo a ciegas, rastro permanente y reporte que no se apaga: decididos el 23-dic-2026. No detienen a quien trabaja solo.
+- Autorizar exactamente lo que se paga y no autorizar con una contraseña puesta por otro: decisiones del dueño.
+
+---
+
+## 9. Candados y convivencia con otros módulos
+
+### 9.1 Orden único
+
+funciones → dinero guardado → pago de Planilla o documento de compra → turno del proveedor → venta → recibos (por id) → cargos (por id) → turno → autorización → Bancos. El turno del proveedor lo toma `libro-de-compras.evaluar_bancarizacion` (`pg_advisory_xact_lock` por empresa y proveedor), por eso se llama después de bloquear el documento de compra. Los avisos de Bancos **no** toman el candado del dinero. «Cambiar el pago de la devolución» no mueve dinero guardado y no lo toma: venta → su fila vigente → movimiento de Bancos → autorización → Bancos.
+
+### 9.2 Contratos nuevos
+
+| Contrato | Dueño | Qué hace |
+|---|---|---|
+| `planilla.pagos_en_efectivo_sin_banco` (pregunta) | Planilla | Pagos y anticipos por entregar. Exige `planilla.pagos.ver` y `planilla.montos.ver`; para anticipos, `planilla.descuentos.ver`. Solo los que la persona ve **completos** |
+| `planilla.bloquear_pago_en_efectivo` (orden) | Planilla | `for share` sobre la fila; repite los permisos y devuelve fecha, monto y estado. Ajeno: «no encontrado» |
+| `planilla.pago_por_anular` (aviso, vetable) | Planilla | Al anular un pago, y al anular **o corregir** un anticipo. Con su fila bloqueada y antes de cambiar nada |
+| `libro-de-compras.documentos_sin_pagador` (pregunta) | Libro de compras | Exige `libro-de-compras.documentos.ver` |
+| `libro-de-compras.bloquear_documento_sin_pagador` (orden) | Libro de compras | `for share`; devuelve total, retenciones, notas de crédito, moneda, destino y proveedor. Repite el permiso `libro-de-compras.documentos.ver`; sin él, o si es ajeno, «no encontrado» |
+| `libro-de-compras.documento_por_procesar` (aviso, vetable) | Libro de compras | Desde `marcar_procesado(true)` |
+
+Ventas y cobros escucha además `documento_por_anular` y `documento_por_eliminar`, que ya existen. Si la anulación viene del emisor (`fel_anulada_por_el_emisor`) no se veta: la salida queda y el reporte la marca.
+
+Por qué no hay carrera: si la anulación bloqueó primero, la salida espera y al leer ve «anulado»; si la salida bloqueó primero, la anulación espera y al leer ve la salida vigente. El manejador no toma el candado del dinero, así que no hay abrazo mortal.
+
+**Límites conocidos.** (1) Los avisos solo llegan si Ventas y cobros está activo. Con el módulo apagado se podría anular un pago que tiene salida; el reporte lista las salidas cuyo documento ya no está vigente. (2) Hoy no existe un caso de uso para cambiar el destino de un documento de compra; cuando exista debe usar el mismo aviso.
+
+### 9.3 Bancos
+
+Al encender Bancos se pide un conteo (como ya decía el apartado 9). CXC-DG-D: al pagar jornales o planilla con dinero guardado y Bancos activo hay **una** partida, Sueldos por pagar contra VpD, sin movimiento en Bancos.
+
+---
+
+## 10. Permisos, soporte, auditoría, configuración y Excel
+
+**Permisos** (prefijo `cuentas-por-cobrar.`): `salidas-de-valores.ver`, `.crear`, `.verificar`, `.anular`; `conteos-de-valores.ver`, `.crear`; `ajustes-de-conteo.crear`, `.anular` (ambos exigen también `reportes-de-cartera.ver`). Ninguno se reparte a roles existentes por migración: con «acceso total» ya se tienen.
+
+**Soporte** (`soloEmpresa`): los ocho menos los dos `.ver`. E no agrega permisos: usa `ventas.anular`, que ya es `soloEmpresa`.
+
+**Recursos sensibles** (piden `reportes-de-cartera.ver`): `conteos-de-valores` y `ajustes-de-conteo`; `depositos-de-efectivo` ya lo es. Las autorizaciones de `ajustar_conteo` guardan `monto: null` en la auditoría.
+
+**Auditoría permanente**: registrar, verificar, anular y escribir motivo, con quién autorizó y si fue autoaprobada.
+
+**`registro-seguro.ts`** suma `cuenta`, `boleta`, `efectivo`, `cheques`, `efectivoContado`, `chequesContados`, `efectivoEsperado`, `chequesEsperados`, `numeroDeDenuncia` y `nitDelEmisor`.
+
+**Configuración**: seis variables nuevas (§10.1). `movimientos.tope_de_gasto` pierde `requiereModulo`; `bancarizacion.umbral` amplía `conAlgunModulo`.
+
+**Excel**: «Dinero guardado» es operación y no tiene. Todo sale en el reporte «Cobrado sin caja ni banco», que imprime y exporta con `reportes-de-cartera.exportar`.
+
+### 10.1 Variables
+
+Todas de nivel empresa y `auditada`, con el prefijo `cuentas-por-cobrar.`. Se cambian en «Controles de ventas y caja» con `controles.configurar`. Los nombres son propuestos.
+
+| Variable | Valores | Predeterminado |
+|---|---|---|
+| `movimientos.tope_de_gasto` (ya existe) | Monto; `0.00`, siempre otra persona | `0.00` |
+| `salidas.destinos_con_otra_persona` | Lista de `dueno`, `fondo_de_caja`, `cambio_a_efectivo`, `otro` | Los cuatro |
+| `salidas.fecha_anterior_a_un_conteo` | `otra_persona`, `motivo` | `otra_persona` |
+| `salidas.foto_del_gasto` | `no_pedir`, `foto_o_motivo`, `exigir` | `foto_o_motivo` |
+| `conteos.quien_manejo_el_dinero` | `avisar`, `exigir_otra_persona` | `avisar` |
+| `conteos.tope_de_ajuste_sin_autorizacion` | Monto **por persona y día**; `0.00`, siempre otra persona | `0.00` |
+| `devoluciones.cambiar_pago_por_banco` (se declara en E) | `otra_persona`, `motivo` | `otra_persona` |
+
+**Aflojar pide otra persona**, igual que subir un tope (CXC-TOPE); endurecer pide solo motivo. `topesSubidos` hoy solo compara montos y se amplía. Aflojar es:
+
+- subir un tope;
+- quitar un destino de la lista, aunque a la vez se agregue otro;
+- pasar de `otra_persona` a `motivo`;
+- pasar de `exigir` a `foto_o_motivo`, o de cualquiera de los dos a `no_pedir`;
+- pasar de `exigir_otra_persona` a `avisar`.
+
+Las variables se leen dentro de la transacción de la operación. Un cambio rige para lo que se registre después; no toca lo ya guardado.
+
+---
+
+## 11. API y pantallas
+
+### 11.1 Rutas (`/api/cuentas-por-cobrar`)
+
+| Ruta | Permiso |
+|---|---|
+| `GET /salidas-de-valores`, `GET /salidas-de-valores/:id`, `GET …/:id/comprobante` | `.ver` |
+| `POST /salidas-de-valores` | `.crear` |
+| `POST /salidas-de-valores/:id/verificar`, `…/anular` | `.verificar`, `.anular` |
+| `POST /salidas-de-valores/fotos`; `GET /salidas-de-valores/:id/foto` | `.crear`; `.ver` |
+| `GET /dinero-guardado/cheques`, `GET /dinero-guardado/pagos-por-entregar` | `salidas-de-valores.crear` |
+| `GET /conteos-de-valores`, `GET …/:id`; `POST /conteos-de-valores` | `.ver`; `.crear` |
+| `PUT /conteos-de-valores/:id/motivo` | `reportes-de-cartera.ver` |
+| `POST /conteos-de-valores/:id/ajustes`; `POST /ajustes-de-conteo/:id/anular` | `ajustes-de-conteo.*` + reportes |
+| `POST /ventas/:id/devolucion-por-banco/cambiar` (E) | `ventas.anular` |
+
+### 11.2 Pantalla «Dinero guardado» (operación)
+
+Se muestra con `salidas-de-valores.ver` o `conteos-de-valores.ver`. Arriba, los botones **«Dar salida»** y **«Contar»**; las tarjetas de saldo solo con `reportes-de-cartera.ver`. Debajo, dos listas: «Salidas» (con el filtro «Por verificar») y «Conteos».
+
+- **Dar salida**: primero el destino, luego solo sus campos. Los cheques se marcan de una lista, sin total. Se reutilizan `VentanaDeAutorizacion`, `ConteoDeEfectivo` y `ChequesDelConteo`.
+- **Contar**: efectivo por denominación y cheques uno por uno. Al terminar: «Conteo guardado: 08/01/2027, 17:40».
+- **Ficha del conteo**: con reportes, lo esperado, la diferencia, el motivo y «Ajustar».
+- **Ajustar**: explica la diferencia, pide las partes y, si hace falta, a la otra persona.
+- **«Controles de ventas y caja»**: los controles nuevos de §10.1, cada uno con una frase que dice qué pasa si se afloja.
+
+### 11.3 Textos
+
+| Dónde | Texto |
+|---|---|
+| Efectivo insuficiente | «No hay tanto efectivo guardado en esa fecha.» |
+| Fecha anterior al conteo | «Ese dinero ya se contó el 08/01/2027. Use una fecha posterior, cuente de nuevo o anule antes el ajuste de ese conteo.» |
+| Lo mismo, si hay ajuste | Agrega: «Si este gasto es el faltante que se ajustó, anule el ajuste y anote el gasto con fecha de hoy; escriba en el motivo la fecha real.» |
+| Mes cerrado | «Ese mes ya se cerró. Regístrela con fecha de hoy y escriba en el motivo qué día salió el dinero.» |
+| Boleta repetida | «Esa boleta ya está en la salida 2027-14.» |
+| Boleta en otra cuenta (aviso) | «Hay otra salida con esa boleta en otra cuenta. Revise que no sea la misma.» |
+| Banco, ayuda | «Escriba lo que dice la boleta. Lo que falte sigue guardado y sale en el conteo.» |
+| Bancarización, solo con Libro de compras apagado | «Este mes ya pagó Q25,000.00 en efectivo a [proveedor]. Desde Q30,000.00 al mes la ley pide pagar por banco; si no, puede perder el gasto y el crédito fiscal.» (cifra del parámetro) |
+| Dueño, empresa jurídica | «El dinero de la sociedad no es del socio. Queda como cuenta por cobrar a su nombre. Si es reparto de utilidades, avise a su contador: paga 5 % de ISR.» |
+| Dueño, sin dato fiscal | El mismo texto, empezando por «Si la empresa es una sociedad:» |
+| Faltante, antes de las opciones | «¿Lo tomó el dueño o fue un gasto que no se anotó? Regístrelo como salida y no lo ajuste.» |
+| Faltante | «¿Es una pérdida de la empresa o la paga el responsable? Si todavía lo está averiguando, no lo ajuste: seguirá a la vista en cada conteo.» |
+| Pérdida | «Esta pérdida normalmente no es deducible. Si fue robo, guarde la denuncia y las pruebas presentadas.» |
+| Responsable | «Queda como cuenta por cobrar a su nombre. No se descuenta del salario.» |
+| Ajuste a cargo del responsable, en su ficha | «Si ya lo repuso, anule este ajuste. No lo anote como sobrante.» |
+| Sobrante | «¿Es una venta o un cobro que no se anotó? Si lo es, regístrelo y no lo ajuste.» |
+| Cheque que falta | «Pida al cliente que lo reponga. Ajústelo solo si ya no se puede cobrar.» |
+| Venta o cobro anterior a un sobrante | «Ya hay un sobrante de Q[monto] ajustado el [fecha]. Si es este mismo dinero, anule el ajuste.» (el monto, solo con reportes) |
+| Conteo movido | «Después de este conteo se anotaron movimientos. Cuente de nuevo.» |
+| Ajustar como faltante un cheque contado | «Ese cheque sí se contó.» |
+| Pago de Planilla, ayuda de «A quién se le dio» | «Escriba quién recibió el dinero para repartirlo, no el nombre del trabajador.» |
+| Cheque cambiado y rechazado | «Ese cheque ya se cambió por efectivo. Si el banco no lo pagó, anule antes ese cambio.» |
+| NIT, ayuda | «Si el papel no trae NIT, escoja Otro.» |
+| Gasto sobre el tope sin foto | «Agregue la foto del comprobante o escriba por qué no la tiene.» |
+| Compra pagada con cheque (aviso) | «Revise que el cheque se pueda endosar.» |
+| Salida con cheque rechazado | «Un cheque de esta salida fue rechazado: vuelve a deber Q[monto].» |
+| Cuenta quien manejó el dinero, si se exige otra persona | «Usted vendió, cobró o movió dinero desde el último conteo. Debe contar otra persona: [nombres].» |
+| Cambiar el pago, declaración | Cheque: «El cheque anterior no se cobró». Nota de débito: «La transferencia anterior no salió o el banco la devolvió» |
+| Cambiar el pago, movimiento marcado | «El banco ya pagó este movimiento, según la conciliación. No se puede cambiar.» |
+| Planilla o compra con salida | «Este pago ya tiene una salida de dinero (2027-14). Anúlela antes.» |
+
+**Leyes en pantalla** ([C3]): los textos no citan artículos, decretos ni plazos. El que devuelve la orden de Libro de compras es de ese módulo y no se cambia aquí. Antes de citar una ley sobre el pago de salarios con cheque o el endoso, la coteja `abogado-laboral-guatemala` o el contador.
+
+El tipo de persona de la empresa sale de `libro_de_compras.datos_fiscales_de_empresa.tipo_de_persona` (`individual` o `juridica`), vigente a la fecha; se lee aunque ese módulo esté apagado, como ya hace `FotoFiscalDeLaEmpresaDrizzle`.
+
+### 11.4 Reporte «Cobrado sin caja ni banco»
+
+Secciones nuevas: salidas por destino; por verificar (cantidad, total y antigüedad, **siempre** visibles); conteos con hora, quién registró y quién contó, diferencia, «Tenía permisos para conocer lo esperado» y «Contó una persona que también cobró»; ajustes, con los que no llevaron autorización; «Faltantes por cobrar al responsable» (persona, monto y fecha); gastos sobre el tope sin foto; salidas de fecha anterior a un conteo registradas solo con motivo; salidas con un cheque rechazado; cambios del pago de una devolución (E), con medio, cuenta, referencia, beneficiario y «no negociable» antes y después, y marcados los que no llevaron autorización; autoaprobadas; anotado después de un conteo con fecha igual o anterior; depósitos con `sobre_el_conteo`; ventas y cobros anteriores a un sobrante; salidas cuyo documento ya no está vigente; ajustes de enero: «Ajuste de conteo del 08/01/2027 por Q[monto]. Si es de diciembre, su contador lo decide».
+
+**Cierre del mes anterior:** para el conteo del día 1 al 15 muestra el saldo al último día del mes, más lo que entró y menos lo que salió hasta el conteo, y lo esperado ese día. Ejemplo: 1,000.00 + 500.00 = 1,500.00.
+
+---
+
+## 12. Contabilidad
+
+### 12.1 Eventos
+
+- `salida_de_valores_registrada` y `salida_de_valores_anulada`: salida, número, fecha (y fecha de anulación), destino, efectivo, cheques, concepto, comprobante con su fecha, documento enlazado, tercero, cuenta bancaria.
+- `ajuste_de_conteo_registrado` y `…_anulado`: ajuste, conteo, fecha, medio, tipo, monto, destino del faltante, tercero.
+- `cobro_rechazado` suma `salidaId` y `salidaDestino`, opcionales.
+- El faltante que nace **al depositar** no pregunta destino: su evento lleva `perdida` por omisión.
+
+### 12.2 Partidas (VCJ-12)
+
+| Hecho | Debe | Haber |
+|---|---|---|
+| Cobrar | VpD | Clientes, Ventas o Anticipos |
+| Depositar con Bancos | Cuenta bancaria (lo depositado) + Faltantes de caja | VpD (total) + Sobrantes de caja |
+| Salida `banco` | `banco_sin_modulo` (verificar no hace partida) | VpD |
+| Salida `gasto` | Gasto del concepto, por el total; sin factura, la cuenta que elija el contador o, si no, gastos no deducibles | VpD |
+| Concepto «Jornales de Cultivos» | `jornales_por_pagar` | VpD |
+| Pago o anticipo de Planilla | `caja_general_de_planilla` | VpD |
+| Compra | Proveedores o Documentos por asignar (la que abonó el documento) | VpD |
+| `dueno` | Retiro de capital (individual) o cuenta por cobrar al socio (jurídica) | VpD |
+| `fondo_de_caja`, al salir | Efectivo en tránsito a caja | VpD |
+| El mismo, al entrar al turno | Caja | Efectivo en tránsito a caja |
+| `otro` | Salidas por clasificar (transitoria; avisa al cerrar el mes) | VpD |
+| `cambio_a_efectivo` | Sin partida | |
+| Faltante, pérdida | Faltantes de caja (sin enlace: `perdidas_no_deducibles`) | VpD |
+| Faltante, responsable | `cuentas_por_cobrar_a_empleados`, con su tercero | VpD |
+| Sobrante | VpD | Sobrantes de caja (sin enlace: `otros_ingresos`) |
+| Dinero del dueño | VpD | Aporte de capital o cuenta por pagar al socio |
+| Saldo inicial | VpD | `puente_de_apertura` (sin partida si la apertura ya lo trae) |
+| Cheque rechazado que ya había salido | Clientes | La cuenta a donde fue la salida |
+| Anular cualquiera | Partida contraria con la fecha de anulación | |
+
+Los roles `valores_por_depositar`, `faltantes_de_caja`, `sobrantes_de_caja`, `banco_sin_modulo`, efectivo en tránsito a caja y salidas por clasificar **los crea VCJ-12**, no C. Hasta entonces los eventos quedan registrados.
+
+---
+
+## 13. CXC-DG-E: devolver por Bancos al anular una venta sin caja
+
+**Reemplaza** la fila de E del diseño y el error `devolucion_por_banco_no_disponible`.
+
+### 13.1 Alcance
+
+Solo ventas de control (lo que hoy admite `AnularVenta`) y sus recibos. La venta **formal** de contado queda para el paso **CXC-DG-F** (nombre propuesto), obligatorio antes de la primera empresa con Bancos que anule ventas formales de contado sin caja, con la misma condición: el movimiento de Bancos nace en la misma transacción. Si no volvió la mercadería, avisa: «El cliente se quedó con la mercadería. Si no la devolvió, esto no es una anulación: hable con su contador».
+
+### 13.2 Reglas
+
+1. Con Bancos activo se ofrecen `cheque_de_la_empresa` (chequera) y `transferencia` (nota de débito: cuenta y referencia), solo si crean el movimiento **en la misma transacción**. `tarjeta` y `otro` se rechazan. Sin Bancos, todo sigue igual.
+2. **Un solo** movimiento por anulación, por la suma de las partes que van por banco; fecha de hoy; sin cheques posfechados; cuentas en quetzales que no sean tarjeta; concepto `devolucion_a_cliente`; beneficiario obligatorio (el cliente o, en mostrador, quien recibe).
+3. El dinero guardado **no baja**: el efectivo que entró sigue guardado o ya se depositó.
+4. Un recibo ya depositado se puede anular si **toda** su parte se devuelve por banco; el depósito no se toca. En los demás casos sigue `CobroDepositado`.
+5. Si Bancos rechaza, no se anula nada.
+
+### 13.3 Otra persona
+
+| Bancos pide aprobación | Acción | Quién |
+|---|---|---|
+| Sí (`exigenciaDeBancos`) | `devolver_con_aprobacion` | Siempre otra persona, con `ventas.anular` **y** lo de `permisosParaAutorizar`. Nadie se autoaprueba, tampoco el dueño. Quien vendió o cobró, nunca |
+| No | `devolver_otro_medio` | Regla actual: quien vendió o cobró no autoriza si otra persona puede; la única se autoaprueba marcada |
+
+Se evalúa por el **total**: dividir el pago no baja el nivel. De otro día, `ventas.anular-turno-cerrado` se **suma**. Huella **versión 2**: agrega medio, cuenta o chequera, beneficiario, no negociable, referencia, total por Bancos y `soloAprobador`; una autorización versión 1 pendiente ya no sirve (dura 120 s). Quien autoriza lee el total, el beneficiario y si es distinto del cliente. Si el cheque del cliente sigue guardado: «Su cheque sigue guardado: puede no tener fondos».
+
+**La regla se arma para E; no se reutiliza tal cual la de devoluciones.** Hoy `devolver_con_aprobacion` tiene `permiso: null`, y `permisosParaAutorizar` acepta `devoluciones.crear` **o** `bancos.solicitudes.aprobar` si no es `soloAprobador`: así no pediría `ventas.anular`. En E lleva `permiso: 'cuentas-por-cobrar.ventas.anular'`; `exigencias`, las de Bancos más `['cuentas-por-cobrar.ventas.anular-turno-cerrado']` si es de otro día; y `vetados`, quienes vendieron o cobraron.
+
+Orden: funciones, dinero guardado, venta, recibos, cargos, gastar autorización, revertir, emitir en Bancos, guardar, auditar, publicar.
+
+### 13.4 Tabla `devoluciones_de_ventas_por_banco`
+
+`venta_id` → `ventas`; `movimiento_id` → `bancos.movimientos`; `medio` (`cheque`, `nota_de_debito`); `monto numeric(14,2) > 0`; `beneficiario` ≤150; `autorizacion_id` (nula solo si `reemplaza_a_id` no es nulo; check); `reemplaza_a_id` (nula; la fila anterior al cambiar el pago); `motivo_de_cambio` ≤300 y `declaracion` ≤200 (las dos si y solo si reemplaza); `vigente`. Únicos: `(empresa_id, venta_id) where vigente`, `(movimiento_id)` y parcial `(reemplaza_a_id)`. `politicaPorEmpresa()`, privilegios de §6.1, `solo_se_anula`. Recurso permanente `cuentas-por-cobrar.devoluciones-de-ventas-por-banco`.
+
+### 13.5 Bancos
+
+`AtenderMovimientoPorCambiar` rechaza anular, corregir, eliminar, blanquear o reclasificar un movimiento vigente de esta tabla, y `bancos.movimientos_ligados` lo informa (`respaldaAlgoEnPie`). Mensaje: «Este movimiento devolvió el dinero de la venta 2027-31. Use «Cambiar el pago de la devolución» en esa venta».
+
+**«Cambiar el pago de la devolución»** (cheque perdido, equivocado o con el nombre mal escrito). En una transacción anula el movimiento y registra otro por el **mismo monto**. El beneficiario se puede corregir.
+
+- **Acción** `cambiar_pago_de_devolucion`; la migración de E la suma al check.
+- **Ruta** `POST /ventas/:id/devolucion-por-banco/cambiar`, con el permiso `cuentas-por-cobrar.ventas.anular`, que ya es `soloEmpresa`. A quien autoriza se le exige `ventas.anular`, más `permisosParaAutorizar` si Bancos pide aprobación. `exigenciaDeBancos` se evalúa otra vez con el pago nuevo.
+- **Cuándo pide autorización:** siempre que cambie el beneficiario o que Bancos pida aprobación, diga lo que diga la variable. En los demás casos, según `devoluciones.cambiar_pago_por_banco`; con `motivo` basta el motivo. Falta decidir si pasar de cheque a nota de débito, o quitar «no negociable», también la pide siempre [N5]; mientras tanto rige lo escrito aquí.
+- **Quién no autoriza:** quien vendió o cobró. Si Bancos pide aprobación, nunca, y nadie se autoaprueba; si no, mientras otra persona pueda, y la única persona se autoaprueba marcada. Se revisa al pedir y al gastar.
+- **Huella** (la arma el servidor): versión, acción, venta, fila que se reemplaza, movimiento anterior, monto, medio, cuenta o chequera, referencia, no negociable, beneficiario anterior y nuevo, declaración, motivo y `soloAprobador`. Quien autoriza lee los dos beneficiarios y el monto. No sirve la autorización de `devolver_otro_medio` ni la de `devolver_con_aprobacion`.
+- **Conciliación:** con el movimiento bloqueado (`for update`), se rechaza si tiene `conciliacion_id`, aunque la conciliación siga en borrador, como ya hace Cuentas por pagar. `AnularCheque` no lo rechaza: crearía un inverso de un cheque ya cobrado. **No** se usa `bancos.conciliada_hasta`: un cheque perdido de un mes conciliado, pero que nunca se marcó, sí se puede cambiar, con inverso de hoy.
+- **Fechas:** la anulación del movimiento anterior y el nuevo llevan fecha de hoy. La anulación se pide a Bancos con `fecha` de hoy, `fechaExacta: true` **y `conInverso: true`**; si Bancos no la acepta, no cambia nada. Los dos hacen falta: `fechaExacta` evita `bancos.anulaciones.misma_fecha` en las notas, y sin `conInverso` un cheque de un mes abierto se anula sin inverso y el saldo cambia en su fecha original. La orden `bancos.anular_movimiento_de_origen` ya admite los dos.
+- **Declaración:** «El cheque anterior no se cobró» o, para una nota de débito, «La transferencia anterior no salió o el banco la devolvió». Se guarda en la fila y en la auditoría.
+- **Orden:** bloquear la venta y su fila vigente, medir, bloquear el movimiento, gastar la autorización si la hay, marcar la fila anterior como no vigente, anular y emitir en Bancos, guardar, auditar y publicar `cuentas-por-cobrar.pago_de_devolucion_cambiado`, con los dos movimientos, sus cuentas y la fecha. Dos cambios a la vez: entra uno.
+
+La lista de chequeras y cuentas **no muestra saldos** en E. Hoy la de devoluciones de saldo sí los muestra a quien solo tiene `devoluciones.crear`; conviene quitarlo en el mismo commit.
+
+### 13.6 Eventos y partidas
+
+`venta_anulada.pagosSinRecibo[]` y `cobro_anulado` suman `movimientoId` y `cuentaBancariaId`, opcionales. Venta de Q560.00:
+
+| Caso | Debe | Haber |
+|---|---|---|
+| Sin recibo | Ventas 500.00, IVA pendiente 60.00 | Cuenta bancaria 560.00 |
+| Con recibo, `venta_anulada` | Ventas 500.00, IVA pendiente 60.00 | Clientes 560.00 |
+| Con recibo, `cobro_anulado` | Clientes (o Anticipos) 560.00 | Cuenta bancaria 560.00 |
+| Cambiar el pago | Banco anterior 560.00 | Banco nuevo 560.00 |
+
+---
+
+## 14. Commits en orden
+
+Cada uno con `revisar:rapido` y `probar:cola` solo de lo tocado. CXC-DG-A2, que toca el mismo reporte, ya está unido.
+
+**Previos**
+1. A-4 y A-5 (de A-1 solo se comprueba su prueba): permiso base, ventas de otro día, conteo de autorizantes con `exigencias` y su bloqueo de 30 días.
+2. A-3: datos obligatorios de la anulación en la caja directa.
+
+**C, servidor**
+3. Tablas, checks, índices y privilegios (`0039`); `usaTablasDe: planilla`.
+4. Funciones, disparadores y auditoría permanente (`0040`); declaración en `ejecucion-de-funciones.ts`.
+5. Permisos, soporte, recursos sensibles, `registro-seguro`, conceptos de sistema, las cinco variables de C y qué es aflojar.
+6. Pieza de saldo: conceptos nuevos, entradas y bajas netas, «No se cobró» posteriores, cheques guardados.
+7. Contar, conteo de referencia, `exigir_otra_persona`, listar y escribir el motivo.
+8. Faltante pendiente y A-2: depósito, corrección y devolución en efectivo.
+9. Acciones `dar_salida` y `anular_salida`; dar salida a `banco`, `dueno`, `fondo_de_caja`, `cambio_a_efectivo` y `otro`; verificar y anular. Mensaje con los nombres de quienes pueden autorizar.
+10. Salida `gasto`: comprobante, foto (subir y ver), tope del día, avisos y comprobante impreso.
+11. Planilla: pregunta, orden y aviso (pago y anticipo).
+12. Libro de compras: pregunta, orden (con su permiso repetido) y aviso; bancarización.
+13. Salida `pago_registrado` sobre 11 y 12, sin cantidad cuando es un solo recibo.
+14. Ajustes: registrar y anular, con sus vetos, la comprobación cheque por cheque y el tope por persona y día.
+15. Cheques que ya no están: anular recibo o venta, rechazo y lo que vuelve a deberse de una compra.
+16. Eventos y reporte, con Excel e impresión.
+
+**C, cliente**
+17. Pantalla, salidas (con la ayuda de «A quién se le dio») y comprobante.
+18. Conteo a ciegas.
+19. Ajustes, avisos, reporte y los controles nuevos en «Controles de ventas y caja».
+
+**E**
+20. Tabla, disparadores, acción nueva en el check (`0041`, `0042`) y la variable de E.
+21. Anular con cheque o nota de débito, aprobación de Bancos con la regla propia de E (§13.3) y huella versión 2.
+22. Protección del movimiento en Bancos y «Cambiar el pago de la devolución».
+23. Eventos, pantallas, cambios del pago en el reporte (antes y después) y quitar los saldos de las listas.
+
+Al unir este diseño a `docs/`, antes de repartir los commits: corregir el apartado 9 y los demás según §2, agregar CXC-DG-F a la lista de pasos y anotar la bitácora. Seguridad revisa después de 9, 14, 21 y 22; el contador, después de 16 y 23. En el 9 y el 14, seguridad mirará sobre todo que la huella se arme en el servidor al pedir y al gastar, que los vetos se repitan al gastar y que el mensaje con nombres salga solo después de comprobar el permiso de quien pide.
+
+**Qué puede empezar.** Todo, desde el commit 1. `seguridad` lo aprobó y el contador no pidió otra vuelta una vez puesta la corrección de §7.8. Conviene que el representante conteste [N2] antes del commit 7, [N4] antes del 14 y [N5] antes del 22; si no contesta, se programa lo diseñado.
+
+---
+
+## 15. Pruebas con cifras
+
+**Saldo y fechas**
+1. Hay 1,000.00; el 08/01 se cuentan 400.00 (diferencia −600.00). Depósito sin recibos del 15/12: 600.00 pasa, 600.01 no. Con 200.00 en recibos marcados, sin recibo pasa hasta 400.00.
+2. Mismo caso con recibos marcados por 700.00: pasa con motivo y `sobre_el_conteo` = 100.00; sin motivo se rechaza.
+3. Mismo caso ya ajustado por 600.00: con fecha anterior se rechaza 0.01.
+4. Conteo con −400.00: salida anterior de 400.00 pide otra persona y pasa; 400.01 se rechaza; después, ajustar responde «Cuente de nuevo».
+5. Conteo sin diferencia: un gasto del mismo día bajo el tope pasa solo; uno con fecha anterior se rechaza.
+6. Hay 500.00, se cuentan 350.00 y se ajustan 150.00: saldo 350.00. El 10/01 se anula el ajuste (500.00) y se anota el gasto de 150.00: saldo 350.00; los cortes del 08 y 09/01 siguen en 350.00.
+7. Corregir solo la boleta de un depósito de 300.00 anterior al conteo: las bajas netas no cambian y el pendiente tampoco.
+8. Cambio a efectivo: cheque 600.00 y efectivo 100.00 dan cheques 0.00, efectivo 700.00 y total 700.00. Su anulación vuelve a 600.00 y 100.00.
+9. Saldo al 31/12 de 1,000.00, venta de 500.00 el 05/01, el 08/01 se cuentan 1,500.00: diferencia 0.00; el reporte del mes muestra 1,000.00 + 500.00 = 1,500.00. Mandar `fecha` se rechaza. Otro conteo tras el del 08/01 no libera las salidas del 07/01.
+10. Se esperan 1,000.00 y se cuentan 400.00; luego se anula como «No se cobró» un recibo de 600.00 de ese día. Con la anulación el mismo día y al día siguiente: el ajuste se rechaza y el pendiente es 0.00.
+
+**Ajustes**
+11. Esperado −500.00, contado 0.00: `dinero_del_dueno` 500.00; saldo 0.00; otros ingresos 0.00. Con 120.00 contados: 500.00 del dueño y 120.00 de sobrante; 500.01 del dueño se rechaza.
+12. Faltante de 150.00 a cobrar al responsable; repone 50.00; se anula, se cuenta y se ajustan 100.00: por cobrar 100.00 y sobrantes 0.00.
+13. Faltante sin destino, o «responsable» sin persona: se rechaza.
+14. `saldo_inicial` en el segundo día con conteos: se rechaza. En un segundo conteo del primer día: pasa.
+15. Quien contó o cobró no autoriza, aunque quien pide no vea la caja directa; si es la única persona, sí, y queda marcada.
+16. Alguien con `ajustes-de-conteo.crear` pero sin reportes no cuenta como «otra persona» (A-5).
+17. A la otra persona se le quita solo `reportes-de-cartera.ver`, directo y por rol: autoaprobar `ajustar_conteo` responde `AutoaprobacionBloqueada`. Lo mismo con `cobros.depositar-efectivo` en `corregir_deposito`.
+18. Quien cobró registra dos conteos seguidos: los dos con `manejo_el_dinero = true`. Con `exigir_otra_persona` y otra disponible, se rechazan los dos; sin nadie más que pueda contar, avisa y guarda.
+19. Tope de ajuste 10.00: un faltante de 10.00 pasa con motivo; otro de 0.01 el mismo día, en un conteo nuevo, pide otra persona; uno solo de 10.01 y dos cheques de 6.00, también. `dinero_del_dueno` de 1.00 la pide siempre.
+
+**Gasto y pagos**
+20. Tope 500.00: dos gastos de 300.00 con fechas distintas registrados hoy: el segundo pide otra persona (600.00).
+21. Destino `dueno` quitado de la lista, con tope 500.00: 500.00 pasa y 500.01 pide otra persona.
+22. Foto sobre el tope, en los tres valores de la variable; con `ninguno` basta el motivo. El archivo de otra empresa, de otro módulo o ya usado se rechaza igual que uno que no existe.
+23. `gasto` con `factura` y Libro de compras activo: se rechaza en el servidor.
+24. Compra de 1,120.00 con nota de crédito de 120.00 y una salida de 400.00: 600.00 pasa y 600.01 no.
+25. Compra de 1,000.00 pagada con un cheque de 600.00 y 400.00 en efectivo; se rechaza el cheque: 600.00 pasa y 600.01 no.
+26. Factura de 30,000.00 con 1,500.00 retenidos: una salida de 28,500.00 avisa. Factura de 33,000.00 con 1,500.00 retenidos y nota de crédito de 3,000.00: una salida de 28,500.00 cuenta como 30,000.00 y avisa.
+27. Proveedor con 25,000.00 en efectivo en el mes: 4,999.99 no avisa; 5,000.00 avisa y guarda.
+28. Boleta «A-123 45» y «a12345» en la misma cuenta: la segunda se rechaza; en otra cuenta, avisa.
+
+**Configuración y empresa pequeña**
+29. Una sola persona, con todo en su valor predeterminado: registra un gasto de 20.00 sin foto y con motivo, una salida al dueño, un conteo y un ajuste.
+30. Cada variable en cada valor. Aflojar sin otra persona se rechaza, incluso quitar un destino y agregar otro a la vez; el cambio en una empresa no afecta a otra de la misma cuenta.
+
+**Seguridad**
+31. `cheques_del_dinero_guardado` con otra empresa activa o sin empresa: vacía. Los nombres de quienes autorizan no salen para quien no tiene el permiso de pedir.
+32. La respuesta de un conteo es idéntica cuadre o no. La auditoría sin reportes no trae lo esperado ni `habiaSinRecibo`.
+33. Concurrencia real, en los dos órdenes: salida contra anular el pago de Planilla; salida contra anular el documento; conteo contra salida; ajuste contra salida. Nunca quedan los dos.
+34. Caja, concepto, cheque, pago, documento o tercero de otra empresa: «no encontrado». Un `update` directo para revivir `estado` o `vigente` falla.
+35. Misma clave y contenido: una sola salida; misma clave y otro contenido: se rechaza.
+36. Cheque que salió: «Su mismo cheque» se rechaza y con efectivo se anula. Cheque ajustado: ninguna de las dos hasta anular el ajuste.
+
+**E**
+37. Contado 560.00 sin depositar, devuelto con cheque: guardado sigue en 560.00 y banco −560.00. Ya depositado: guardado 0.00 y banco neto 0.00.
+38. Pedido con anticipo depositado: se anula sin tocar el depósito.
+39. Dos pagos, 300.00 devueltos en efectivo y 260.00 por nota: un solo movimiento de 260.00.
+40. Bancos exige aprobación: sin aprobador se rechaza; el vendedor no autoriza; quien tiene `devoluciones.crear` y no `ventas.anular`, tampoco; una venta de ayer pide además `ventas.anular-turno-cerrado`.
+41. Huella con otro beneficiario: se rechaza. Si Bancos falla, la venta sigue vigente y la autorización sin gastar.
+42. Reponer el cheque: un solo egreso vigente de 560.00. Anularlo desde Bancos se rechaza.
+43. Cheque con el beneficiario mal escrito: se corrige con autorización, aunque la variable diga `motivo`, y queda un solo egreso vigente.
+44. Cheque marcado en una conciliación, en borrador o autorizada: se rechaza y no queda ningún cambio. Cheque sin marcar de un mes conciliado: se cambia. Dos cambios a la vez: entra uno.
+45. Cheque del 28/12 repuesto el 05/01, con `misma_fecha` encendida y apagada: el 31/12 el banco sigue en −560.00 y el 05/01 queda un solo egreso vigente. Lo mismo con una nota de débito.
+46. Contabilidad: una partida por hecho; Ventas, IVA pendiente y Clientes terminan en 0.00.
+
+**Agregadas en la última revisión** (al final para no cambiar los números ya citados)
+47. *Ajustes de cheques.* Cheque 1201 de 600.00 contado y coincidente: ajustarlo como faltante se rechaza. Cheque 778 de 240.00 registrado después del conteo, con la misma fecha o con una anterior: se rechaza. Cheque 900 de 100.00 esperado y no contado: se ajusta, y los cheques bajan 100.00. Ajustar como sobrante una fila de otro conteo, o una que sí coincidió: se rechaza.
+48. *Documento de compra.* Con `salidas-de-valores.crear` y sin `libro-de-compras.documentos.ver`, dar salida con el id de un documento que existe responde «no encontrado», igual que con uno ajeno o inexistente y con cualquier monto.
+49. *Conteo.* Quien registra con `ventas.anular` y ninguno de los otros permisos de la lista queda con `podia_ver_lo_esperado = true`.
+50. *Pago de Planilla de un solo recibo.* La lista y la salida dicen «Pago del 15/01/2027», sin la cantidad ni el nombre.
+51. *Cobrar al responsable.* El ajuste no crea ningún cargo en Cartera; el reporte lo muestra una sola vez y, al anularlo, deja de salir como pendiente.
+52. *Reporte de cambios del pago.* Con la variable en `motivo`, cambiar un cheque no negociable por una nota de débito al mismo beneficiario sale con lo de antes y lo de después, marcado sin autorización.
+
+---
+
+## 16. Preguntas
+
+### 16.1 Abiertas
+
+**Al dueño (sin prisa; no frena C ni E)**
+
+- Usted decidió que, si se le quita el acceso a otra persona, la que queda no puede autorizarse sola durante 30 días (VU-P8). Con el dinero guardado eso pesa más: si despide a su único empleado con ese permiso, en 30 días no podrá anotar un gasto sobre el tope (que empieza en Q0.00), un retiro ni un ajuste, salvo que le dé el permiso a alguien de confianza. **¿Se exceptúa al dueño nombrado por Soporte?** *El representante recomienda sí, solo en salidas y ajustes del dinero guardado:* escribiría su contraseña y quedaría marcado en el reporte. A un empleado que se queda solo lo seguirían deteniendo los 30 días. Mientras no conteste, rigen los 30 días.
+
+**Al representante (no frenan; mientras tanto rige lo diseñado)**
+
+- **[N2] Quién cuenta como «otra persona que pueda contar».** Con `exigir_otra_persona`, ¿es solo quien no manejó el dinero? *Diseñado así, y `seguridad` está de acuerdo:* si bastara el permiso, dos personas que cobran se bloquearían entre sí y nadie podría contar. Falta que él lo confirme, antes del commit 7.
+- **[N4] El tope de ajuste.** Quedó «por persona y día» y no «por ajuste», como él dijo, para que no se evite partiendo el monto. `seguridad` y el contador están de acuerdo. Falta que él lo confirme, antes del commit 14.
+- **[N5] Cambiar la forma de pago de una devolución.** Con `devoluciones.cambiar_pago_por_banco` en `motivo` y sin aprobación de Bancos, una sola persona puede pasar de un cheque no negociable a una nota de débito o a un cheque negociable, con el mismo beneficiario escrito. ¿Debe pedir siempre autorización, como cambiar el beneficiario? *`seguridad` recomienda sí, y este diseño también:* lo autorizado al principio fue otra forma de pago. El valor predeterminado ya pide otra persona. Falta que conteste, antes del commit 22.
+
+### 16.2 Cerradas (24-dic-2026)
+
+| | Respuesta |
+|---|---|
+| P1 | El destino del faltante se elige siempre, sin valor propuesto; no es configurable |
+| P2 | `cambio_a_efectivo` entra en C; pide otra persona, configurable |
+| P3 | NIT obligatorio solo con `factura`; sin NIT, `otro` |
+| P4 | Se reutiliza el umbral; la vigencia por fecha, después y para todos los módulos |
+| P5 | Fecha anterior a un conteo pide otra persona; configurable a motivo |
+| P6 | Sobre el tope, la foto o el motivo de por qué no hay; configurable |
+| P7 | Una autorización nueva cubre anular y emitir; configurable. El beneficiario se puede corregir, siempre con autorización |
+| P8 | Si cuenta quien cobró, se avisa; la empresa puede exigir que cuente otra persona |
+| P9 | Fondo de caja y Planilla, solo efectivo; compras, también cheques de clientes |
+| P10 | La venta formal queda en CXC-DG-F, con condición de fecha |
+| C1 | Sí: `saldo_inicial` vale en cualquier conteo del día del primero, o para reemplazar uno anulado sin otro ajuste vigente. Es práctica contable; el contador no conoce una regla legal en contra |
+| C2 | Sí: el cheque endosado de un cliente cuenta como no bancarizado. Es el criterio prudente; el contador no halló uno de la SAT sobre endosos |
+| C3 | No citar artículos ni plazos en pantalla. Siguen sin cotejar en su texto oficial la Ley del IVA (art. 17), el Decreto 20-2006 (arts. 20 y 21) y la Res. SAT-DSI-1793-2026 |
+| S1 | Aceptado leer los cheques guardados con la función de §6.2, con condiciones |
+| S2 | Aceptado que `manejaron_el_dinero_guardado` incluya a quien anuló |
+| N1 | Sí, `seguridad` y el contador: se guarda `sobre_el_tope`. El reporte dice lo que pasó con el tope de ese día; calcularlo con el de hoy cambiaría reportes ya revisados |
+| N3 | No bastaba: se agregó que el cheque se esperara en ese conteo y no se hubiera contado (§7.8) |
+
+---
+
+## 17. Riesgos que quedan
+
+- Una pantalla alterada puede engañar a quien autoriza en el mismo equipo.
+- Quien ve recibos y ventas puede estimar lo esperado antes de contar.
+- Una salida falsa al banco solo se nota al verificar; por eso el reporte siempre muestra cantidad, total y antigüedad de las pendientes.
+- Con Ventas y cobros apagado, Planilla y Libro de compras no reciben el veto (§9.2).
+- Una venta de contado anulada con la misma fecha del conteo no se puede aparear en la función agregada: a lo más obliga a contar de nuevo.
+- Con `exigir`, quien no quiere subir la foto puede escoger `ninguno` y escribir un motivo; el reporte lo marca.
+- La declaración de que el cheque anterior no se cobró la hace una persona. Si el cheque se cobró y todavía no se marcó en la conciliación, el sistema no lo sabe.
+- Un tope de ajuste mayor que 0.00 deja que cada persona dé por perdido hasta ese monto cada día; el reporte los lista.
+- Registrar una venta o un cobro no toma el candado del dinero, y `creado_en` es la hora en que empezó su transacción. Un cheque que se esté guardando en el mismo instante en que se cuenta puede quedar «registrado antes» sin haber entrado en lo esperado, y pasar la condición (b) de §7.8. Es cosa de un instante, y quien ajusta debe confirmar que ese cheque falta.
+- Sin VCJ-12 no hay partidas de C ni de E.
+
+**Comprobado en el código:** los únicos `(id, empresa_id)` que piden las llaves nuevas ya existen en Planilla, Libro de compras y Bancos; las columnas generadas ya se usan en `cobros` y `bancos.movimientos`; y `LectorDeConfiguracion.obtener` no mira si el módulo está activo, así que el umbral se puede leer con Libro de compras apagado.
+
+---
+
+## 18. Respuesta del representante del usuario (2026-12-24): CXC-DG-C y CXC-DG-E
+
+_Cierra las preguntas [P1] a [P10]. En lo que aquí se hace configurable, precisa la respuesta del 2026-12-23. El dueño puede revisarla y cambiarla. Ya está aplicada en los apartados que se citan. **Una sola diferencia:** el tope de ajuste quedó por persona y día, no por ajuste, por la revisión de `seguridad` ([N4])._
+
+1. **Faltante.** El destino se elige siempre, sin valor propuesto. Es fijo porque es un dato contable, no un control. Antes, la ventana ofrece registrar una salida (§7.8).
+2. **Cambio a efectivo.** Entra en C y pide otra persona de forma predeterminada (§7.1).
+3. **NIT del emisor.** Obligatorio solo con `factura`; si el papel no trae NIT, `otro`. Se anota y avisa que puede no ser deducible (§7.5).
+4. **Bancarización.** Se reutiliza el umbral. Aquí siempre avisa y no bloquea, porque el dinero ya salió. La vigencia por fecha, después (§7.6).
+5. **Fecha anterior a un conteo.** Pide otra persona, también en `gasto` y `pago_registrado` bajo el tope, y lo mismo en la fecha del conteo si queda faltante pendiente. Configurable a motivo y reporte. Los límites de efectivo son fijos (§7.2).
+6. **Foto del gasto.** Sobre el tope del día, la foto o por qué no hay; con `ninguno` basta el motivo. En `pago_registrado` no se pide (§7.5).
+7. **Cambiar el pago de la devolución.** Una sola autorización cubre anular y emitir. Si Bancos pide aprobación, siempre la da otra persona. Se declara que el pago anterior no se cobró; si está conciliado, se rechaza. El beneficiario se puede corregir, siempre con autorización; el monto nunca cambia (§13.5).
+8. **Quién cuenta.** Si cuenta quien también cobró, se avisa y sale en el reporte. La empresa puede exigir otra persona; si nadie más puede contar, solo avisa (§7.7).
+9. **Medios.** El fondo de caja y Planilla, solo en efectivo; las compras, también con cheques de clientes (§7.1 y §7.6).
+10. **Venta formal.** Paso propio, CXC-DG-F, obligatorio antes de la primera empresa con Bancos que anule ventas formales de contado sin caja (§13.1).
+11. **Variables.** Seis nuevas, de nivel empresa y `auditada`; aflojarlas pide otra persona y endurecerlas, solo motivo (§10.1). Anular una salida pide otra persona si la salida la pidió o si ya está verificada (§8.1).
+12. **Empresas de una o dos personas.** §8.4. Lo que queda fijo y por qué: §8.5.
+13. **Pruebas.** Agregadas en el apartado 15.
+
+## Revisión final del contador (2026-12-24): dos textos por incorporar
+
+### M-1. Ajustar un conteo de un mes ya cerrado (§7.8, commit 14)
+
+**Qué pasa.** El ajuste lleva la fecha del conteo (§5.4). §7.2 rechaza una salida en un mes cerrado, pero §7.8 no dice nada del ajuste.
+
+Ejemplo:
+- El 31/01 se esperan Q1,000.00 y se cuentan Q900.00. Enero se cierra.
+- El 05/02 se ajusta el faltante de Q100.00.
+- El dinero guardado al 31/01 baja a Q900.00, en un corte ya revisado.
+- Contabilidad pone la partida en el primer día abierto (`generador-de-partida.ts`, `diaAbierto`), así que el mayor de enero sigue en Q1,000.00. El auxiliar y el mayor ya no cuadran al 31/01.
+
+**Texto para §7.8, después del primer punto:**
+
+> **Mes cerrado.** Si el mes de la fecha del conteo está cerrado (`contabilidad.estado_de_la_fecha`), no se registra ningún ajuste, sea de efectivo o de cheque y de cualquier tipo. Se revisa al pedir la autorización y otra vez al guardar. Mensaje: «El mes de ese conteo ya se cerró. Cuente de nuevo y ajuste el conteo de hoy». Anular un ajuste sí se puede, porque lleva la fecha de hoy. Para `saldo_inicial`, si el mes del primer conteo ya se cerró, vale también en el primer conteo hecho después de ese cierre, siempre que no haya otro ajuste vigente.
+
+La última frase evita que una empresa se quede sin poder anotar su saldo inicial.
+
+**Además:**
+- Agregar el mensaje a §11.3.
+- **Prueba 53:** conteo del 31/01 con −100.00 y enero cerrado. El ajuste se rechaza y el 31/01 sigue en 1,000.00. Se cuenta el 05/02, se ajustan 100.00 y el saldo del 05/02 baja 100.00. Sin Contabilidad, el ajuste del 31/01 pasa.
+
+### M-2. Corregir un depósito cuyo recibo se anuló con devolución por banco (§13.2, regla 4, commit 21)
+
+**Qué pasa.** E permite por primera vez un depósito vigente con un recibo anulado. Hoy `CobroDepositado` lo impide. Después, ese depósito no se puede corregir en su fecha, ni siquiera la boleta:
+- Con el recibo marcado, `exigirRecibosDepositables` lo rechaza: «no está vigente» (`deposito-de-efectivo.ts`, línea 67).
+- Como `monto_sin_recibo`, tampoco cabe. En la fecha del depósito el recibo todavía contaba como pendiente (`cobroContabaAl`), así que el resto es 560.00 − 560.00 = 0.00.
+
+Solo quedaría anotarlo con la fecha de hoy, que no coincide con el estado de cuenta.
+
+**Texto para §13.2, al final de la regla 4:**
+
+> Al **corregir** ese depósito, el recibo se puede volver a marcar aunque esté anulado. Tiene que cumplir tres cosas: es del depósito que se corrige, se anuló después de depositarse y toda su parte se devolvió por banco (hay fila en `devoluciones_de_ventas_por_banco` para su venta). Cuenta por el mismo monto. En un depósito nuevo se sigue rechazando. Si al corregir se deja fuera, su dinero queda guardado como dinero sin recibo.
+
+**Además, prueba 54:** recibo de 560.00 depositado el 15/12; la venta se anula el 10/01 con cheque.
+- Corregir solo la boleta: la reversa y el depósito nuevo llevan 15/12, el total sigue en 560.00, sin exceso y sin otra persona. Guardado: 0.00. Banco neto: 0.00.
+- Marcar ese recibo en un depósito nuevo se rechaza.
+
+## Precisiones de `seguridad`
+
+| # | Dónde y escenario | Corrección exacta |
+|---|---|---|
+| 1 | **§13.3, sin aprobación de Bancos (commit 21).** Llama «regla actual» a que quien vendió o cobró no autorice. Hoy `prepararAnulacionDirecta` solo llena `vetables` si alguna parte dice «No se cobró». Quien copie lo actual dejaría que el vendedor autorice la salida del banco | Cambiar «Regla actual:» por «**Se amplía la regla de «No se cobró»:** `vetables` se llena también si alguna parte se devuelve por Bancos». Prueba: sin aprobación de Bancos y con otra persona disponible, el vendedor no autoriza; si es la única, se autoaprueba y queda marcada |
+| 2 | **§13.3, con aprobación de Bancos (commit 21).** `autorizarAnulacion` arma la regla solo con la acción, y su veto se levanta si nadie más puede. Aquí el veto es absoluto | Agregar: «`autorizarAnulacion` recibe la regla ya armada para E (`permiso`, `exigencias` y `vetados`) y la comprueba entera **al gastar**. Con aprobación de Bancos los `vetados` rigen siempre, sin pasar por `vetadosQueRigen`» |
+| 3 | **§13.5, `AtenderMovimientoPorCambiar` (commit 22).** La lista omite `desmarcar`, que sí existe en `CambioDeMovimiento`. Tampoco dice qué pasa con el movimiento ya reemplazado | Decir: «rechaza **todo** cambio de un movimiento vigente de esta tabla, incluido `desmarcar`; de uno ya reemplazado, solo `eliminar`». Es lo que ya hace con las devoluciones |
+| 4 | **§6.2 y §11.3 (commit 7).** Dice que ninguna respuesta muestra los ids de quienes manejaron el dinero. Pero el rechazo de `exigir_otra_persona` da los nombres de quienes sí pueden contar, y por descarte se deduce quién lo manejó | Agregar: «Ese rechazo solo sale después de comprobar `conteos-de-valores.crear` y antes de comparar las cifras. Nombra a quienes pueden contar, nunca a quienes manejaron el dinero». Acepto lo que se deduce: esa persona necesita saber a quién llamar |
+| 5 | **§10.1 (commit 5).** `topesSubidos` solo compara montos. Con una lista o una opción podría no detectar que se aflojó un control | La función nueva compara cada variable por su tipo. Se evalúa antes de abrir la transacción y **otra vez** con el candado exclusivo, como hoy. La auditoría guarda qué control se aflojó, con el valor anterior y el nuevo |
+
+## Lo que debe contestar el representante
+
+| Pregunta | Antes de | Mi recomendación |
+|---|---|---|
+| [N2] ¿Quién cuenta como «otra persona que pueda contar»? | Commit 7 | Como está diseñado: solo quien no manejó el dinero |
+| [N4] ¿Tope de ajuste por persona y día? | Commit 14 | Sí |
+| [N5] ¿Cambiar la forma de pago pide siempre autorización? | Commit 22 | **Sí.** Con la variable en `motivo`, una sola persona puede pasar de un cheque no negociable a una nota de débito con el mismo nombre escrito. Lo que se autorizó fue otra forma de pago. Hoy lo contienen el valor predeterminado y el reporte |
+
+La pregunta al dueño sobre los 30 días tampoco frena. Mientras no conteste, rige lo más estricto.
+
+## Qué volveré a revisar
+
+Después de los commits 9, 14, 21 y 22:
+
+- La huella se arma en el servidor al pedir y al gastar.
+- Permisos, exigencias y vetos se repiten al gastar.
+- Los nombres de quienes autorizan solo salen después de comprobar el permiso de quien pide.
+- Un cheque, pago o documento ajeno, inexistente o ya usado responde igual.
+- Las pruebas 31 a 36, 40 a 45 y 47 a 49 pasan. La concurrencia se prueba con PostgreSQL real y en los dos órdenes.
+
+## Fuentes
+
+- [OWASP, Transaction Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Transaction_Authorization_Cheat_Sheet.html): quien autoriza ve los datos importantes; se exige en el servidor; cambiar los datos invalida la autorización; vale para una sola operación y por tiempo limitado. Respalda §8, §13.3, §13.5 y mi respuesta a [N5].
+- [PostgreSQL 16, `CREATE FUNCTION`](https://www.postgresql.org/docs/16/sql-createfunction.html): en una función `security definer`, `pg_temp` va al final del `search_path` y se quita `execute` a `PUBLIC`. Respalda §6.2.
+- Código revisado, en `/home/aparada/proyectos/arrancar/.claude/worktrees/integracion-b/servidor/src/modulos/`:
+  - `cuentas-por-cobrar/dominio/acciones-autorizables.ts`
+  - `cuentas-por-cobrar/dominio/controles-de-ventas.ts`
+  - `cuentas-por-cobrar/aplicacion/apoyo/autorizaciones/autorizantes.ts`
+  - `cuentas-por-cobrar/aplicacion/apoyo/autorizaciones/autorizar-anulacion.ts`
+  - `cuentas-por-cobrar/aplicacion/apoyo/autorizaciones/operacion-con-anulacion-de-venta.ts`
+  - `cuentas-por-cobrar/aplicacion/apoyo/ventas/anulacion-directa.ts`
+  - `cuentas-por-cobrar/aplicacion/casos-uso/cobros/atender-movimiento-por-cambiar.ts`
+  - `bancos/aplicacion/casos-uso/ordenes/anular-movimiento-de-origen.ts`

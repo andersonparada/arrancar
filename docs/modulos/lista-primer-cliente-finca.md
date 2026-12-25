@@ -11,6 +11,8 @@ Respuesta del representante del usuario, 2026-12-24.
 
 Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado en las empresas reales y que la reserva para indemnizaciones nace encendida. Lo demás lo tomo de los documentos y de los especialistas.
 
+> **Respuesta del dueño (2026-12-24).** Acepta el recorte. La primera finca es la de su papá. **Lleva la contabilidad dentro de Arrancar**, así que el supuesto que sigue ya no vale: los pasos de la pregunta 16 van antes de su primer cierre de mes.
+
 **Supuesto de partida:** la finca empieza **sin Contabilidad**, y su contador recibe los libros en Excel. Las ventas y los cobros todavía no hacen partidas solos (VCJ-12). Así 15 pasos salen del camino. Si la finca la quiere, esos pasos van antes de su primer cierre.
 
 ## Antes del primer día
