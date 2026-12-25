@@ -27,8 +27,11 @@ const solicitud = (cargoId: string) => ({
   ...{ motivo: 'No contesta', respaldo: 'Tres cartas' },
 });
 
-async function castigarUna() {
+/** La factura se emite en régimen general; el del castigo es el que tiene la empresa al castigar. */
+async function castigarUnaCon(columnas: string) {
+  await fiscal(GENERAL);
   const { id } = await e.facturar('1120.00');
+  await fiscal(columnas);
   return ok(await e.propietario.post(CASTIGOS, solicitud(id)), 201);
 }
 
@@ -37,25 +40,25 @@ const fiscal = (columnas: string) =>
     e.escenario.cuenta.empresaId,
   ]);
 
+const GENERAL = "regimen_iva = 'general', regimen_isr = 'utilidades'";
 const DEDUCIBLE = /Puede ser deducible del ISR/;
 const SIN_EFECTO = /No tiene efecto en el ISR en su régimen/;
 
 describe('régimen de ISR del castigo', () => {
   it.each([
-    ['utilidades', "regimen_iva = 'general', regimen_isr = 'utilidades'", DEDUCIBLE],
+    ['utilidades', GENERAL, DEDUCIBLE],
     ['opcional_simplificado', "regimen_isr = 'opcional_simplificado'", SIN_EFECTO],
     ['exento', "regimen_isr = 'exento'", SIN_EFECTO],
     ['no_aplica', "regimen_iva = 'pequeno_contribuyente', regimen_isr = null", SIN_EFECTO],
   ])('%s se guarda y avisa lo suyo', async (regimen, columnas, aviso) => {
-    await fiscal(columnas);
-
-    const castigo = await castigarUna();
+    const castigo = await castigarUnaCon(columnas);
 
     expect(castigo.regimenIsr).toBe(regimen);
     expect(castigo.avisos[1]).toMatch(aviso);
   });
 
   it('sin datos se guarda `sin_datos`; registrados después, manda el de la fecha y lo guardado no cambia', async () => {
+    await fiscal(GENERAL);
     const { id: cargoId } = await e.facturar('1120.00');
     await comoPropietario('delete from libro_de_compras.datos_fiscales_de_empresa where empresa_id = $1', [
       e.escenario.cuenta.empresaId,
