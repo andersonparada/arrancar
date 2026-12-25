@@ -8481,3 +8481,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   externa. Guía en `docs/INSTALACION.md`; comprobación repetible en `infra/pruebas/probar-instalacion.sh`. Falta la revisión
   de `seguridad` de R-7 y que el dueño elija servidor y destino externo. Detalle en
   `docs/modulos/lista-primer-cliente-finca.md`, «Tanda 3: cómo quedó».
+- **2026-12-24 — Infraestructura: INST-CIERRE.** Corregidos los restos de la revisión de INST-1 a INST-4: el respaldo nunca
+  se queda sin sus copias más nuevas ni guarda un mensual vacío, las copias externas van firmadas, la restauración dice qué
+  no cuadra y cómo repetir, «Actualizar» y «Volver atrás» no borran nada sin comprobar el paquete, la base quedó en una red
+  interna y el puerto de desarrollo solo en 127.0.0.1. Fallas provocadas en `infra/pruebas/probar-fallas-del-respaldo.sh`;
+  los bloques de `docs/INSTALACION.md` se ensayaron tal cual. Detalle en `docs/modulos/lista-primer-cliente-finca.md`.
