@@ -11,9 +11,10 @@ import { MODULOS_DE_CUENTAS_POR_PAGAR } from './soporte/cuentas-por-pagar.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { prepararEscenario } from './soporte/escenario-de-documentos.js';
-import { RUTA_DE_PARTIDAS, enlazarRol, prepararEscenarioDeHechos } from './soporte/escenario-de-hechos-api.js';
+import { enlazarRol, prepararEscenarioDeHechos } from './soporte/escenario-de-hechos-api.js';
 import type { EscenarioDeHechos } from './soporte/escenario-de-hechos-api.js';
 import { conceptoGeneral, crearCuentaBancaria } from './soporte/escenarios-de-bancos.js';
+import { enAnticipos, exitosa, partidasDelMovimiento } from './soporte/partidas-con-tercero.js';
 
 const entorno = usarEntornoApi();
 let escenario: EscenarioDeHechos;
@@ -23,12 +24,6 @@ let cuentaDeAnticipos = '';
 let terceroAjeno = '';
 
 const propietario = () => escenario.cuenta.propietario;
-
-async function exitosa(peticion: Promise<{ estado: number; cuerpo: any }>, estado = 200): Promise<any> {
-  const respuesta = await peticion;
-  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(estado);
-  return respuesta.cuerpo;
-}
 
 const nota = (cambios: Record<string, unknown> = {}) => ({
   cuentaBancariaId,
@@ -45,17 +40,7 @@ const nota = (cambios: Record<string, unknown> = {}) => ({
 const registrar = (cambios: Record<string, unknown> = {}, usuario: ClienteApi = propietario()) =>
   usuario.post('/api/bancos/notas', nota(cambios));
 
-/** Las líneas de las partidas vigentes o no de un movimiento, en la cuenta que pide tercero. */
-async function lineasDe(movimientoId: string) {
-  const partidas = await exitosa(
-    propietario().get(`${RUTA_DE_PARTIDAS}?origenModulo=bancos.movimientos&origenDocumentoId=${movimientoId}`),
-  );
-  const fichas = [];
-  for (const { id } of partidas.elementos) fichas.push(await exitosa(propietario().get(`${RUTA_DE_PARTIDAS}/${id}`)));
-  return fichas;
-}
-
-const enAnticipos = (partida: any) => partida.lineas.filter((l: any) => l.cuentaCodigo === '1.5');
+const lineasDe = (movimientoId: string) => partidasDelMovimiento(propietario(), movimientoId);
 
 beforeAll(async () => {
   escenario = await prepararEscenarioDeHechos(entorno, 'tercerobancos');
