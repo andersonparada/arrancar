@@ -12,6 +12,8 @@ export interface ControlesDeVentas {
   topeMaximoDeDescuento: number;
   /** Gasto desde la caja a partir del cual hace falta comprobante y una segunda persona. */
   topeDeGasto: string;
+  /** Cobro sin caja ni banco hasta el cual no se pide una segunda persona; con 0, siempre se pide. */
+  topeDeCobroDirecto: string;
   minutosDeBloqueo: number;
   sinExistencia: 'bloquear' | 'descarga_pendiente';
   /**
@@ -30,6 +32,7 @@ export const CLAVES_DE_CONTROLES = {
   topeDeDescuentoSinPermiso: 'cuentas-por-cobrar.descuentos.tope_sin_permiso',
   topeMaximoDeDescuento: 'cuentas-por-cobrar.descuentos.tope_maximo',
   topeDeGasto: 'cuentas-por-cobrar.movimientos.tope_de_gasto',
+  topeDeCobroDirecto: 'cuentas-por-cobrar.cobros.tope_directo',
   minutosDeBloqueo: 'cuentas-por-cobrar.mostrador.minutos_de_bloqueo',
   sinExistencia: 'cuentas-por-cobrar.inventario.sin_existencia',
   loteVencido: 'cuentas-por-cobrar.inventario.lote_vencido',
@@ -37,6 +40,23 @@ export const CLAVES_DE_CONTROLES = {
   arqueoCiego: 'cuentas-por-cobrar.cierre.arqueo_ciego',
   toleranciaDeCierre: 'cuentas-por-cobrar.cierre.tolerancia',
 } as const satisfies Record<keyof ControlesDeVentas, string>;
+
+/** Los topes que, al subir, dejan de pedir a otra persona: subirlos pide la autorización de esa persona. */
+const TOPES_QUE_PIDEN_SEGUNDA_PERSONA = ['topeDeCobroDirecto', 'topeDeGasto'] as const;
+export type TopeConSegundaPersona = (typeof TOPES_QUE_PIDEN_SEGUNDA_PERSONA)[number];
+
+export interface TopeSubido {
+  nombre: TopeConSegundaPersona;
+  antes: string;
+  despues: string;
+}
+
+/** Los topes que el cambio sube; bajarlos o dejarlos igual no cuenta. */
+export function topesSubidos(antes: ControlesDeVentas, despues: ControlesDeVentas): TopeSubido[] {
+  return TOPES_QUE_PIDEN_SEGUNDA_PERSONA.filter((nombre) => aCentavos(despues[nombre]) > aCentavos(antes[nombre])).map(
+    (nombre) => ({ nombre, antes: antes[nombre], despues: despues[nombre] }),
+  );
+}
 
 /** Los controles no son coherentes entre sí. */
 export class ControlesInvalidos extends DatoInvalido {
@@ -52,6 +72,9 @@ const TOLERANCIA_MAXIMA_EN_CENTAVOS = 10_000;
 export function exigirControlesCoherentes(controles: ControlesDeVentas): void {
   if (aCentavos(controles.topeDeGasto) < 0) {
     throw new ControlesInvalidos('El tope de gasto no puede ser negativo.');
+  }
+  if (aCentavos(controles.topeDeCobroDirecto) < 0) {
+    throw new ControlesInvalidos('El tope del cobro sin caja ni banco no puede ser negativo.');
   }
   if (aCentavos(controles.toleranciaDeCierre) < 0) {
     throw new ControlesInvalidos('La tolerancia de cierre no puede ser negativa.');

@@ -1953,6 +1953,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-DG-C** (nuevo, 2026-12-23) | **Pendiente.** CXC-4g (salidas) y CXC-4e (conteo y su ajuste) en «Dinero guardado». Ver «CXC-DG: diseño (2026-12-23)», al final. **Antes de la primera empresa que reciba efectivo o cheques sin caja, tenga o no Bancos;** se pregunta en la guía de alta y se programa enseguida después de A y B. La demo no lo espera | backend + frontend | CXC-DG-A | — | `seguridad` y `contador-guatemala` revisan el apartado 9 |
 | **CXC-DG-D** (nombre propuesto, 2026-12-23) | **Pendiente; primero, su diseño** (`arquitecto-de-datos` y `contador-guatemala`). Pagar jornales con lo cobrado cuando hay Bancos: hoy Planilla rechaza `efectivo_sin_banco`. **Antes del primer cliente que lo haga** | backend + frontend | CXC-DG-C | — | Diseño |
 | **CXC-DG-E** (nombre propuesto, 2026-12-23) | **Pendiente.** Al anular una venta de contado sin caja, devolver con cheque o nota de débito de Bancos. **Antes de la primera empresa con Bancos que venda de contado sin caja** | backend + frontend | CXC-DG-A | — | — |
+| **CXC-TOPE** (2026-12-23) | **Hecho (2026-12-24).** El tope del cobro directo se cambia en «Controles de ventas y caja»; subirlo, o el de gasto, pide a otra persona. Ver «CXC-TOPE: cómo quedó», al final. Falta la revisión de `seguridad`. **Antes del primer cliente que use Ventas y cobros** | backend + frontend | CXC-DG-B | — | `seguridad` |
 | **CXC-5** / CXC-5c | Cheque rechazado. Incluye quitar una retención aplicada, la pregunta por el cheque del turno abierto, los rechazados en «Cobrado sin caja ni banco», el mensaje de la devolución vigente y el evento completo (puntos 1, 3, 4, 5 y 6 de la respuesta); usa la función de fecha mínima de CXC-6 (se comprueba al unir); y el cierre del 2026-12-23 (puntos 9, 11 y 13); y la respuesta «CXC-5: la diferencia menor en el estado de cuenta de CXC-7» (2026-12-23) | backend y cliente — **hecho** (2026-12-22; unido con VCJ-8 y revisado el 2026-12-23; ver «CXC-5, decisiones y pendientes» y «CXC-5: reglas de unión con VCJ-8, programadas») | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | **CXC-5v** | **Pendiente.** Venta de contado pagada con cheque y salida del cheque de un turno abierto (puntos 2 y 3 de la respuesta); revisa `seguridad`. **Antes del primer cliente que reciba cheques en caja o mostrador**. Suma el punto 10 del cierre de CXC-5 (turno abierto de la caja donde está el cheque, con su candado) | backend + frontend | CXC-5, VCJ-8, VCJ-8a y la definición de «Cheques que quedan en la caja al cerrar» | — | `arquitecto-de-datos`, `seguridad` |
 | **CXC-5d** | **Hecho (2026-12-23, servidor y pantallas)**, según «CXC-5d y CXC-6d: diseño (2026-12-23)», al final; migración `0032_cxc_5d_cargo_por_devolucion`. El cheque se rechaza aunque lo que sobraba ya se haya devuelto: nace un cargo «Dinero devuelto» por línea, y anular la devolución lo anula si no tiene movimientos. **Decisiones al programar:** el número del cargo cita su recibo («12/2026 (recibo CV-88)»); en «Cobros realizados», «Devuelto de cheques rechazados» es lo cobrado de esos cargos, y en saldos y antigüedad, lo que aún se debe (la columna sale solo si hay algo); estos cargos no cuentan como venta al mover la fecha de inicio; la ventana del rechazo pide la preparación siempre y, con dinero devuelto, no dice que algo deja de estar a favor. **Pendiente:** el sumando de la conciliación (VCJ-9) y el asiento (VCJ-12); sin prueba propia de API quedaron el caso 11 (anular la venta después del rechazo), la otra empresa del 13 y la nota y la retención del 16 (la nota se cubre en el dominio). **Antes del primer cliente** | backend + frontend | CXC-5, CXC-6d (A a D), CXC-3b-R | — | `arquitecto-de-datos` |
@@ -9795,3 +9796,33 @@ _El dueño puede revisarla y cambiarla. No espera nada de él._
 **Pruebas:** quien tiene `cobros.directo` sin `controles.configurar` recibe 403; subir sin motivo o sin la otra persona se rechaza y no cambia nada; la única persona con el permiso queda autoaprobada, salvo durante el bloqueo; bajar no pide a nadie; el tope de una empresa no cambia el de otra de la misma cuenta.
 
 **Después, con AUD-2:** `ajustes.tope_diferencia_menor` pasa a `auditada` y a esta pantalla. La pantalla general «Configuración» sigue siendo solo de soporte (`PLAN.md` §3.5 y §3.6).
+
+### CXC-TOPE: cómo quedó (2026-12-24)
+
+**Hecho.** `cuentas-por-cobrar.cobros.tope_directo` es el décimo control de «Controles de ventas y caja»
+(`controles.configurar`). Subirlo, o subir `movimientos.tope_de_gasto`, pide a otra persona; bajar solo pide motivo.
+«Cobrado sin caja ni banco» (pantalla, impresión y Excel) muestra el tope vigente y su último cambio. Sin migraciones,
+permisos ni variables nuevas.
+
+**Decisiones al programar**
+
+- La segunda persona es la de «Funciones» (`PreparadorDeAutorizacion`): la contraseña se verifica fuera de la
+  transacción, los fallos se cuentan y se auditan, soporte no se autoaprueba y rige el bloqueo de 30 días. Quien fue
+  creado, recibió el permiso o una contraseña ajena hace menos de 30 días no sirve de segunda persona; mientras tanto
+  tampoco hay autoaprobación, porque ya hay otra persona con el permiso.
+- La autorización queda en la auditoría permanente (`cuentas-por-cobrar.autorizaciones` y `.controles`), no en
+  `autorizaciones_de_caja`: no hay nada que reutilizar y así no hace falta una acción nueva en la tabla.
+- El guardado toma el candado exclusivo de las funciones: dos cambios a la vez no suben un tope sin autorización.
+- El último cambio sale del rastro de la variable, así que también cuenta el que hace soporte por la ruta general (sale
+  como «sin segunda persona»).
+- La pantalla no decide quién debe autorizar: pide usuario y contraseña solo cuando el servidor los pide, con el resumen
+  de lo que sube. Si nadie más tiene el permiso, avisa al guardar que quedó autoaprobado.
+- El límite de 10 intentos por minuto cuenta solo los guardados que traen una contraseña.
+- El campo se ve también sin Bancos: el tope es del cobro sin caja ni banco, que no depende de ese módulo.
+
+**Pendiente**
+
+- Revisión de `seguridad`.
+- `devoluciones.tope_de_caja_sin_autorizacion` (punto 14) todavía no existe. Al programarlo se agrega a
+  `TOPES_QUE_PIDEN_SEGUNDA_PERSONA`.
+- Con AUD-2: `ajustes.tope_diferencia_menor` pasa a `auditada` y a esta pantalla.

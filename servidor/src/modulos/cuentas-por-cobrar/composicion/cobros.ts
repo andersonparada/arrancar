@@ -5,6 +5,7 @@ import {
   movimientosDeVentasEnPie,
 } from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
 import { ReporteDeCobrosDirectos } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
+import { RastroDelTopeDirectoDrizzle } from '../infraestructura/persistencia/rastro-del-tope-directo.consulta.js';
 import { DineroGuardadoDrizzle } from '../infraestructura/persistencia/dinero-guardado.drizzle.js';
 import { ConsultasDelEfectivoDirectoDrizzle } from '../infraestructura/persistencia/consultas-del-efectivo-directo.drizzle.js';
 import type { FastifyPluginAsync } from 'fastify';
@@ -179,6 +180,7 @@ export function rutasDeCobrosComponidas(): FastifyPluginAsync {
         efectivo: new ConsultasDelEfectivoDirectoDrizzle(),
         dinero: new DineroGuardadoDrizzle(),
         configuracion: new ConfiguracionDeCobrosEnElSistema(),
+        rastroDelTope: new RastroDelTopeDirectoDrizzle(),
       }),
     }),
   );

@@ -8463,3 +8463,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (peor caso medido, 77 ms por recibo); pasado, todo lo retenido queda en disputa y la medición guarda por qué. Las órdenes
   que no piden nada no cuentan, el día del registro es el de Guatemala y lo retenido no cambia. Pendiente para el paso 5:
   explicar ese motivo a quien paga.
+- **2026-12-24 — CXC-TOPE hecho.** El tope del cobro directo se cambia en «Controles de ventas y caja» y subirlo (o subir el
+  tope de gasto) pide a otra persona con `controles.configurar`; sola, queda autoaprobada salvo en el bloqueo de 30 días.
+  «Cobrado sin caja ni banco» muestra el tope y su último cambio. Sin migraciones ni permisos nuevos. Falta la revisión de
+  `seguridad`.

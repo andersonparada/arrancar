@@ -83,7 +83,22 @@ export interface CantidadYTotal {
   total: string;
 }
 
+/** El tope vigente del cobro sin caja ni banco y su último cambio (`null` si nunca se cambió). */
+export interface TopeDelCobroDirecto {
+  monto: string;
+  ultimoCambio: {
+    fecha: string;
+    cambiadoPor: string | null;
+    de: string;
+    a: string;
+    motivo: string | null;
+    autorizadoPor: string | null;
+    autoaprobado: boolean;
+  } | null;
+}
+
 export interface CobradoSinCajaNiBanco {
+  topeDirecto: TopeDelCobroDirecto;
   desde: string;
   hasta: string;
   cobros: CobroDirecto[];

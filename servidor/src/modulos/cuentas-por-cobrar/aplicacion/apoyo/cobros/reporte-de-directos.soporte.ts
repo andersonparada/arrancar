@@ -25,6 +25,7 @@ export const BASE = {
   contado: [],
   diferencias: SIN_DIFERENCIAS,
   parcial: false,
+  ultimoCambioDelTope: null,
   topeCentavos: 0,
 };
 

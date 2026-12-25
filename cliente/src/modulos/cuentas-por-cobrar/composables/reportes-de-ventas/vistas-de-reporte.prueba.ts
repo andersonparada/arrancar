@@ -42,6 +42,18 @@ const directos = {
     },
   ],
   juntosSobreElTope: [],
+  topeDirecto: {
+    monto: '500.00',
+    ultimoCambio: {
+      fecha: '2026-12-10T15:00:00.000Z',
+      cambiadoPor: 'Dora',
+      de: '100.00',
+      a: '500.00',
+      motivo: 'Temporada de venta',
+      autorizadoPor: 'Elena',
+      autoaprobado: false,
+    },
+  },
   totalesPorClase: {
     formal: { cobros: '0.00', contadoSinCaja: '0.00' },
     control: { cobros: '10.00', contadoSinCaja: '3.00' },
@@ -161,6 +173,14 @@ describe('vistas de los reportes', () => {
     expect(vista.totales[1]!.valor).toContain('1,200.50');
     expect(vista.parcial).toBe(true);
     expect(vista.lineas[1]).toBe('Caja: Uno');
+  });
+
+  it('«Cobrado sin caja ni banco» dice el tope vigente y quién lo cambió', () => {
+    const lineas = armarVista('cobrado-sin-caja-ni-banco', directos).lineas.join('\n');
+
+    expect(lineas).toContain('Tope para cobrar sin otra persona');
+    expect(lineas).toContain('Dora');
+    expect(lineas).toContain('motivo: Temporada de venta; autorizó Elena.');
   });
 
   it('«Cobrado sin caja ni banco» trae el cuadre, lo que hay que revisar y quién autorizó', () => {

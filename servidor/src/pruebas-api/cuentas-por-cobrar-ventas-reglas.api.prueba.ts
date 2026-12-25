@@ -33,6 +33,7 @@ const controles = (cambios: Record<string, unknown>) => ({
   topeDeDescuentoSinPermiso: 0,
   topeMaximoDeDescuento: 100,
   topeDeGasto: '0.00',
+  topeDeCobroDirecto: '0.00',
   minutosDeBloqueo: 5,
   sinExistencia: 'descarga_pendiente',
   loteVencido: 'bloquear',
@@ -103,7 +104,7 @@ describe('descuentos', () => {
 
   it('con el permiso de descontar no hace falta autorización, pero el máximo manda sobre todos', async () => {
     const permitido = await e.cuenta.propietario.post(VENTAS, conDescuento());
-    await e.cuenta.propietario.put(CONTROLES, controles({ topeMaximoDeDescuento: 30 }));
+    const conMaximo = await e.cuenta.propietario.put(CONTROLES, controles({ topeMaximoDeDescuento: 30 }));
     const sobreElMaximo = await e.cuenta.propietario.post(
       VENTAS,
       ventaDe(e, {
@@ -111,8 +112,9 @@ describe('descuentos', () => {
         pagos: [{ medioId: e.medios.efectivo, monto: '30.00' }],
       }),
     );
-    await e.cuenta.propietario.put(CONTROLES, controles({}));
+    const sinMaximo = await e.cuenta.propietario.put(CONTROLES, controles({}));
 
+    expect([conMaximo.estado, sinMaximo.estado]).toEqual([200, 200]);
     expect(permitido.estado).toBe(201);
     expect(sobreElMaximo.estado).toBe(422);
     expect(sobreElMaximo.cuerpo.error.codigo).toBe('descuento_sobre_el_maximo');

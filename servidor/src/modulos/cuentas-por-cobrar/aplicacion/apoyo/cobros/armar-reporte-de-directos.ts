@@ -11,6 +11,7 @@ import type {
   MovimientosDelEfectivoDirecto,
   SaldosDelEfectivoDirecto,
 } from '../../puertos/puertos-del-efectivo-directo.js';
+import type { CambioDelTopeDirecto } from '../../puertos/puertos-de-controles.js';
 import {
   contadoDe,
   controlDe,
@@ -24,6 +25,18 @@ import {
 import { directosQueJuntosPasan, type DirectosQueJuntosPasanDto } from './directos-juntos.js';
 
 export type { CuadreDeValoresDto };
+
+export interface TopeDirectoDto {
+  monto: string;
+  ultimoCambio: (Omit<CambioDelTopeDirecto, 'antesCentavos' | 'despuesCentavos'> & { de: string; a: string }) | null;
+}
+
+function topeDirectoDto(centavos: number, cambio: CambioDelTopeDirecto | null): TopeDirectoDto {
+  if (!cambio) return { monto: deCentavos(centavos), ultimoCambio: null };
+  const { antesCentavos, despuesCentavos, ...datos } = cambio;
+  const ultimoCambio = { ...datos, de: deCentavos(antesCentavos), a: deCentavos(despuesCentavos) };
+  return { monto: deCentavos(centavos), ultimoCambio };
+}
 
 export interface CobroDirectoDelReporteDto extends CobroDto {
   /** Quién vendió lo que este cobro abonó. */
@@ -72,6 +85,8 @@ export interface ReporteDeCobrosDirectosDto {
   control: ControlDeDirectosDto;
   /** Varios del mismo cliente y día que juntos pasan del tope; se marcan, no se bloquean. */
   juntosSobreElTope: DirectosQueJuntosPasanDto[];
+  /** El tope vigente y su último cambio, para que el dueño vea quién lo movió. */
+  topeDirecto: TopeDirectoDto;
   avisos: string[];
 }
 
@@ -90,6 +105,7 @@ export interface DatosDelReporte {
   parcial: boolean;
   /** El tope del cobro directo de la empresa. */
   topeCentavos: number;
+  ultimoCambioDelTope: CambioDelTopeDirecto | null;
 }
 
 const AVISO_DE_SALDO_NEGATIVO = 'Se ha devuelto más efectivo del que queda por depositar: cuente el dinero guardado.';
@@ -217,6 +233,7 @@ export function armarReporteDeDirectos(
     contadoSinCaja: contadoDe(datos.contado, rango, datos.parcial),
     control: controlDe({ devoluciones, cobros: filas, diferencias, rango }),
     juntosSobreElTope: directosQueJuntosPasan(delRango, datos.topeCentavos),
+    topeDirecto: topeDirectoDto(datos.topeCentavos, datos.ultimoCambioDelTope),
     avisos: avisosDe(datos, cuadre),
   };
 }

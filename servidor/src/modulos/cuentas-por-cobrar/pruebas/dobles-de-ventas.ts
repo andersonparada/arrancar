@@ -216,6 +216,7 @@ export class ControlesEnMemoria implements ConfiguracionDeControles {
     topeDeDescuentoSinPermiso: 10,
     topeMaximoDeDescuento: 50,
     topeDeGasto: '0.00',
+    topeDeCobroDirecto: '0.00',
     minutosDeBloqueo: 5,
     sinExistencia: 'descarga_pendiente',
     loteVencido: 'bloquear',

@@ -37,6 +37,10 @@ const LECTORES_DE_RECURSOS_ABIERTOS: Record<string, readonly string[]> = {
     'cuentas-por-cobrar.numeraciones',
   ],
   'cuentas-por-cobrar/infraestructura/persistencia/control-de-devoluciones.consulta.ts': ['core.usuarios'],
+  'cuentas-por-cobrar/infraestructura/persistencia/rastro-del-tope-directo.consulta.ts': [
+    'cuentas-por-cobrar.configuracion',
+    'cuentas-por-cobrar.controles',
+  ],
   'cuentas-por-cobrar/infraestructura/persistencia/reportes-de-ventas/vencidos.consulta.ts': [
     'cuentas-por-cobrar.ventas',
   ],

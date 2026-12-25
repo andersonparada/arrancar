@@ -39,6 +39,24 @@ export function guardiaDeFunciones(unidadDeTrabajo = dependenciasCompartidas().u
   });
 }
 
+/** La segunda persona que se identifica en el momento, con el permiso que la operación pide. */
+export function preparadorDeSegundaPersona(
+  guardia: GuardiaDeFunciones,
+  permiso: string,
+  textos?: { requerida: string; paraQue: string },
+): PreparadorDeAutorizacion {
+  return new PreparadorDeAutorizacion({
+    guardia,
+    segundaPersona: new SegundaPersona(new PersonasDeLaEmpresaEnIdentidad(), permiso),
+    perdidas: new PerdidasDeAccesoDrizzle(),
+    novedades: new NovedadesDeAccesoDrizzle(),
+    permiso,
+    limite: limiteDeFallos,
+    auditoria: dependenciasCompartidas().auditoria,
+    ...(textos ? { textos } : {}),
+  });
+}
+
 function casoDeUsoParaCambiar(guardia: GuardiaDeFunciones): CambiarFunciones {
   const { auditoria, reloj } = dependenciasCompartidas();
   return new CambiarFunciones({
@@ -47,15 +65,7 @@ function casoDeUsoParaCambiar(guardia: GuardiaDeFunciones): CambiarFunciones {
     candado: new CandadoDeFuncionesDrizzle(),
     revisor: new RevisorAlApagar(new ConsultasParaApagarDrizzle()),
     encendido: new RevisorAlEncender(new ModulosParaEncenderEnRegistro()),
-    autorizacion: new PreparadorDeAutorizacion({
-      guardia,
-      segundaPersona: new SegundaPersona(new PersonasDeLaEmpresaEnIdentidad(), PERMISO_PARA_CONFIGURAR),
-      perdidas: new PerdidasDeAccesoDrizzle(),
-      novedades: new NovedadesDeAccesoDrizzle(),
-      permiso: PERMISO_PARA_CONFIGURAR,
-      limite: limiteDeFallos,
-      auditoria,
-    }),
+    autorizacion: preparadorDeSegundaPersona(guardia, PERMISO_PARA_CONFIGURAR),
     autorizaciones: new AutorizacionesDeFuncionesDrizzle(),
     inventarios: new InventariosPeriodicosDrizzle(),
     auditoria,
