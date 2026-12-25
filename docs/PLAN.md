@@ -8554,3 +8554,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - 2026-12-25 — **VCJ-9 corta, commit 5 (pantallas).** «Venta con factura» con su ficha, la anulación con sus dos causas
   (error de captura o anulada en la SAT) y el aviso en la ficha del Libro de ventas. Probado a 1366 y 360 px y en modo
   oscuro. Decisiones y pendientes: `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-9 corta: commit 5».
+- 2026-12-25 — **VCJ-12 corta, commits 1 a 3.** Contabilidad asienta la venta sin factura con su costo, los cobros,
+  anticipos, retenciones y anulaciones; lo de Ventas y cobros y del Libro de ventas que aún no tiene regla queda «con
+  error» y se resuelve con la partida del contador. Antes, los restos de VCJ-9 que movían cifras o avisos. Faltan el
+  Libro de ventas, los depósitos y salidas, y el saldo de Clientes (commits 4 a 6): `docs/modulos/diseno-ventas-y-caja.md`,
+  «VCJ-12 corta: commits 1 a 3».
