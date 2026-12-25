@@ -123,6 +123,9 @@ function dependenciasDeVentas(): DependenciasDeVentas {
 /** Anular una venta puede sacar dinero del turno de hoy. */
 const dependenciasDeAnular = (dependencias: DependenciasDeVentas) => ({
   ...dependencias,
+  certificaciones: new CertificacionesDeVentasDrizzle(),
+  facturas: new OrdenesDeFacturaEnMediador(),
+  moduloDeFacturas: new ModuloDeFacturasEnRegistro(),
   turnos: new RepositorioDeTurnosDrizzle(),
   consultasDeTurnos: new ConsultasDeTurnosDrizzle(),
   anulacionDirecta: new AnulacionDirectaDrizzle(),

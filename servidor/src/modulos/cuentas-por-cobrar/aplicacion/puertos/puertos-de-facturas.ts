@@ -1,5 +1,6 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type {
+  AnulacionDeFacturaDeUnaVenta,
   FacturaDeUnaVenta,
   FacturaDeUnaVentaRegistrada,
 } from '../../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
@@ -13,4 +14,5 @@ export interface ModuloDeFacturas {
 /** Las órdenes al Libro de ventas sobre la factura de una venta; van en la misma transacción. */
 export interface OrdenesDeFactura {
   registrar(operador: Operador, factura: FacturaDeUnaVenta): Promise<FacturaDeUnaVentaRegistrada>;
+  anular(operador: Operador, anulacion: AnulacionDeFacturaDeUnaVenta): Promise<unknown>;
 }

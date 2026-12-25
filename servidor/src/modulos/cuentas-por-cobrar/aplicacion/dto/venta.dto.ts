@@ -1,3 +1,4 @@
+import type { CausaDeAnulacionDeFactura } from '../../dominio/anulacion-de-venta-con-factura.js';
 import type { DevolucionPedida } from '../../dominio/devolucion-de-venta-directa.js';
 import type { MotivoDeVencido } from '../../dominio/lotes-vencidos.js';
 import type { CausaConcreta, DestinoGuardado, MercaderiaDeAnulacion } from '../../dominio/descarga-de-venta.js';
@@ -65,6 +66,10 @@ export interface SolicitudDeEntrega {
 export interface SolicitudDeAnulacion {
   ventaId: string;
   motivo: string;
+  /** Obligatoria en una venta con factura; una de control no la lleva. */
+  causa?: CausaDeAnulacionDeFactura | null | undefined;
+  /** Con la causa `fel_anulada_en_la_sat`: el día en que la SAT la anuló. */
+  fechaDeAnulacionSat?: string | null | undefined;
   /** La autorización de una segunda persona (`anular_venta`), o la autoaprobada de un negocio de una sola persona. */
   autorizacionId: string;
   /** «¿Volvió la mercadería?»; obligatoria si la venta lleva mercadería (§11.2). */

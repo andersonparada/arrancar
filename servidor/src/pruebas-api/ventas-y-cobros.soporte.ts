@@ -197,6 +197,8 @@ export async function autorizarVenta(
     solicita?: ClienteApi;
     /** Al anular con merma o salida especial entra en la huella. */
     reclasificacion?: Reclasificacion | null;
+    /** Al anular una venta con factura entra en la huella. */
+    causa?: string | null;
   },
 ): Promise<string> {
   const cajaId = datos.cajaId ?? escenario.cajaId;
@@ -212,6 +214,7 @@ export async function autorizarVenta(
       referencia: datos.referencia,
       montoEnCentavos: datos.montoEnCentavos,
       reclasificacion: datos.reclasificacion,
+      causa: datos.causa,
     }),
   });
   return respuesta.cuerpo.autorizacionId as string;

@@ -26,6 +26,6 @@ export class ModuloDeFacturasEnRegistro implements ModuloDeFacturas {
   async exigirActivo({ cuentaId }: Operador): Promise<void> {
     await tomarCandadoCompartidoDeModulos(transaccionEnCurso(), cuentaId);
     const activos = await this.modulosActivos.activosPara(cuentaId);
-    if (!activos.has('libro-de-ventas')) throw new AccesoDenegado('En esta cuenta no se registran ventas con factura.');
+    if (!activos.has('libro-de-ventas')) throw new AccesoDenegado('En esta cuenta no se manejan ventas con factura.');
   }
 }

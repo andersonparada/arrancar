@@ -99,6 +99,8 @@ export interface FotoFiscalDeLaEmpresa {
 export interface VentaParaAnular {
   id: string;
   clase: 'formal' | 'control';
+  estadoFiscal: string;
+  certificacionId: string | null;
   estado: 'vigente' | 'anulada';
   condicion: 'contado' | 'credito' | 'mixto';
   clienteId: string | null;
@@ -108,7 +110,7 @@ export interface VentaParaAnular {
   fecha: string;
   total: string;
   vendidaPor: string;
-  /** «CV-000123»; nulo en una formal. */
+  /** «CV-000123» o, en una formal, la serie y el número de su factura. */
   numeroImpreso: string | null;
   documentoDeInventarioId: string | null;
   /** Las líneas que se descargaron después de la venta, cada una con su propia salida. */

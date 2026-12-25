@@ -77,6 +77,8 @@ export class VentasControlador {
     this.casosDeUso.anular.ejecutar(operadorDe(solicitud), {
       ventaId: solicitud.params.ventaId,
       motivo: solicitud.body.motivo,
+      causa: solicitud.body.causa,
+      fechaDeAnulacionSat: solicitud.body.fechaDeAnulacionSat,
       autorizacionId: solicitud.body.autorizacionId,
       mercaderia: solicitud.body.mercaderia,
       devolucion: solicitud.body.devolucion,

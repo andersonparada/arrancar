@@ -110,7 +110,7 @@ export function rutasDeDocumentosComponidas() {
   const anular = new AnularDocumentoDeVenta(dependencias);
   atenderFacturasDeVentas(
     new RegistrarFacturaDeUnaVenta({ ...dependencias, registrar }),
-    new AnularFacturaDeUnaVenta(anular),
+    new AnularFacturaDeUnaVenta({ ...dependencias, anular }),
   );
   return rutasDeDocumentos(
     new DocumentosControlador({

@@ -34,6 +34,8 @@ export interface AnulacionPorAutorizar {
   permisoDelPasado: string | null;
   /** Solo al anular una venta con merma o salida especial: quien autoriza también aprueba el faltante. */
   reclasificacion?: Reclasificacion | null;
+  /** Solo al anular una venta con factura. */
+  causa?: string | null;
 }
 
 /**
@@ -71,7 +73,7 @@ function gastar(dependencias: DependenciasDeAutorizarAnulacion, anulacion: Anula
       ...{ autorizacionId, accion, cajaId: caja.id, hash: huella, montoEnCentavos },
     });
   }
-  const { reclasificacion = null } = anulacion;
+  const { reclasificacion = null, causa = null } = anulacion;
   return autorizaciones.gastar(operador, {
     autorizacionId,
     // La corrección de un depósito y la devolución por otro medio llegan siempre con su huella.
@@ -81,6 +83,7 @@ function gastar(dependencias: DependenciasDeAutorizarAnulacion, anulacion: Anula
       referencia,
       montoEnCentavos,
       reclasificacion,
+      causa,
     },
   });
 }

@@ -1,3 +1,4 @@
+import type { CausaDeAnulacionDeFactura } from '../../dominio/anulacion-de-venta-con-factura.js';
 import type { PeticionDeCorreccion } from '../apoyo/depositos-de-efectivo/preparar-correccion.js';
 import type { MercaderiaDeAnulacion } from '../../dominio/descarga-de-venta.js';
 import type { DevolucionPedida } from '../../dominio/devolucion-de-venta-directa.js';
@@ -41,6 +42,9 @@ export interface AnulacionDeVentaPorAutorizar {
   motivo: string;
   mercaderia: MercaderiaDeAnulacion | null;
   devolucion: DevolucionPedida | null;
+  /** La de una venta con factura: quien autoriza la ve y queda en la huella. */
+  causa?: CausaDeAnulacionDeFactura | null | undefined;
+  fechaDeAnulacionSat?: string | null | undefined;
 }
 
 export interface CobroDirectoPorAutorizar {

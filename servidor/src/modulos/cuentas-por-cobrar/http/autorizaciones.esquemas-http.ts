@@ -29,7 +29,7 @@ export const esquemaSolicitarAutorizacion = z.object({
     .extend({ depositoId: z.uuid() })
     .optional(),
   anulacionDeVenta: esquemaAnularVenta
-    .pick({ motivo: true, mercaderia: true, devolucion: true })
+    .pick({ motivo: true, mercaderia: true, devolucion: true, causa: true, fechaDeAnulacionSat: true })
     .extend({ ventaId: z.uuid() })
     .optional(),
 });

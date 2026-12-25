@@ -10,7 +10,7 @@ import { crearArticulo, crearBodega } from './soporte/escenario-de-kardex.js';
 import { crearReferencias } from './inventarios.soporte.js';
 import { crearProducto, ingresar, ponerBodegaEnLaCaja } from './ventas-con-descarga.soporte.js';
 import { crearPersona, darCaja, prepararVcj8, type EscenarioVcj8 } from './ventas-vcj8.soporte.js';
-import { P } from './ventas-y-cobros.soporte.js';
+import { autorizarVenta, P } from './ventas-y-cobros.soporte.js';
 
 export const REGISTRAR_CON_FACTURA = `/api/${P}/ventas/con-factura`;
 const MODULOS = ['terceros', 'libro-de-compras', 'libro-de-ventas', 'inventarios', 'cuentas-por-cobrar'];
@@ -120,4 +120,27 @@ export async function estadoDe(autorizacion: string): Promise<Estado> {
     [autorizacion],
   );
   return { documentos, cargos, recibos };
+}
+
+export interface AnulacionDePrueba {
+  causa: 'fel_anulada_en_la_sat' | 'error_de_captura';
+  /** La causa con que se pidió la autorización; por omisión, la misma. */
+  causaAutorizada?: string;
+  motivo?: string;
+}
+
+/** El dueño anula la venta con factura, autorizado por la segunda persona, con la mercadería de regreso. */
+export async function anularConFactura(
+  e: EscenarioConFactura,
+  venta: { id: string; total: string },
+  { causa, causaAutorizada = causa, motivo = 'Se escribió mal' }: AnulacionDePrueba,
+) {
+  const autorizacionId = await autorizarVenta(e, {
+    ...{ accion: 'anular_venta', referencia: venta.id, causa: causaAutorizada },
+    montoEnCentavos: Math.round(Number(venta.total) * 100),
+  });
+  return e.dueno.post(`/api/${P}/ventas/${venta.id}/anular`, {
+    ...{ causa, motivo, autorizacionId, mercaderia: { volvio: true } },
+    ...(causa === 'fel_anulada_en_la_sat' && { fechaDeAnulacionSat: HOY }),
+  });
 }

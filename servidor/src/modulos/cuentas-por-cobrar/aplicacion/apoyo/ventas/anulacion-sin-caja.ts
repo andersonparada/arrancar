@@ -30,7 +30,7 @@ export async function revisarSinCaja(
 ): Promise<AnulacionSinCaja | null> {
   if (venta.claseDeCaja !== 'directa') return null;
   const revisada = await prepararAnulacionDirecta(piezasDeAnulacionDirecta(dependencias), operador, {
-    ...{ venta, motivo, devolucion: solicitud.devolucion },
+    ...{ venta, motivo, devolucion: solicitud.devolucion, causa: solicitud.causa },
     mercaderia: solicitud.mercaderia ?? null,
   });
   const regresos = await dependencias.anulacionDirecta.recibosDeLosPagos(venta.id, revisada.devolucion.partes);

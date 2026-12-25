@@ -32,7 +32,10 @@ beforeEach(() => {
     ...e,
     filasDeLaBandeja: { buscarPorAutorizacion: async () => filaDeLaSat },
   });
-  anularDesdeLaVenta = new AnularFacturaDeUnaVenta(e.anular);
+  anularDesdeLaVenta = new AnularFacturaDeUnaVenta({
+    ...e,
+    filasDeLaBandeja: { buscarPorAutorizacion: async () => filaDeLaSat },
+  });
 });
 
 const factura = (cambios: Partial<FacturaDeUnaVenta> = {}): FacturaDeUnaVenta => ({

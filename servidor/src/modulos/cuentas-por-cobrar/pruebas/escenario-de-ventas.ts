@@ -1,3 +1,4 @@
+import { SIN_CAJA_NI_FACTURAS } from './piezas-sin-uso.js';
 import { AjustesVigentesEnMemoria } from './dobles-de-conteos.js';
 import { TurnosEnMemoria } from './dobles-de-cajas.js';
 import { CatalogoEnMemoria, MovimientosEnMemoria, PartidasEnMemoria } from './dobles-de-movimientos.js';
@@ -38,19 +39,7 @@ import { guardiaDePrueba } from '../aplicacion/funciones/dobles-de-funciones.sop
 export const P = 'cuentas-por-cobrar';
 export const PERMISOS_DEL_VENDEDOR = [`${P}.ventas.crear`, `${P}.ventas.vender-control`];
 
-const SIN_ANULACION_DIRECTA = {
-  quienesVendieronOCobraron: async () => [],
-  recibosDeLosPagos: async () => new Map(),
-  anotarEnRecibos: async () => {},
-};
-
 /** Una empresa de prueba con una caja con turno, una forma, un servicio de Q50 y el efectivo, y los casos de uso armados. */
-/** Lo que solo usa la anulación de una venta sin caja. */
-const SIN_CAJA = {
-  anulacionDirecta: SIN_ANULACION_DIRECTA,
-  dinero: { saldosAl: async () => ({ efectivoCentavos: 0, chequesCentavos: 0 }) },
-};
-
 export class EscenarioDeVentasEnMemoria {
   readonly operador = operadorDePrueba();
   readonly empresa = Identificador.desde<'Empresa'>(this.operador.empresaId);
@@ -130,7 +119,7 @@ export class EscenarioDeVentasEnMemoria {
       ...this.vecinos,
     };
     this.registrar = new RegistrarVenta(dependencias);
-    this.anular = new AnularVenta({ ...dependencias, ...this.devolucion, ...SIN_CAJA });
+    this.anular = new AnularVenta({ ...dependencias, ...this.devolucion, ...SIN_CAJA_NI_FACTURAS });
     this.permisos.darPermisos(this.operador.usuarioId, PERMISOS_DEL_VENDEDOR);
   }
 
