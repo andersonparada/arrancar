@@ -30,11 +30,14 @@ import { rutasDeCargosDeDepreciacion } from './composicion/cargos-de-depreciacio
 import { rutasDeCargaInicial } from './composicion/carga-inicial.js';
 import { rutasDeLosReportesDeCultivos } from './composicion/reportes.js';
 import { atenderElDiaDeCuadrilla } from './composicion/dia-de-cuadrilla.js';
+import { atenderElCostoDePlanilla } from './composicion/costo-de-planilla.js';
 import { configuracionDeCultivos } from './configuracion.js';
 import { valoresDeSesionDeJornales } from './composicion/valores-de-sesion.js';
 import { PERMISOS_DE_LABORES } from './permisos-de-labores.js';
 import { PERMISOS_DE_PERDIDAS } from './permisos-de-perdidas.js';
+import { PERMISOS_DE_PLANTACIONES } from './permisos-de-plantaciones.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
+import { RECURSOS_SENSIBLES_DE_CULTIVOS } from './recursos-sensibles.js';
 // generador: importaciones
 
 /** Siembras, ciclos, labores, cosechas y costos por cultivo Ver `docs/modulos/cultivos.md`. */
@@ -56,8 +59,7 @@ export const moduloCultivos: DefinicionModulo = {
     'Si hay costos asignados o cargos por depreciación vigentes, sus documentos de origen no se podrán anular hasta ' +
     'volver a activar Cultivos y anular esas asignaciones o cargos.',
   impedimentosAlDesactivar: { planilla: impedimentoDePlanilla },
-  // La labor guarda la gente que la hizo: su rastro solo lo ve quien ve costos (`diseno-dia-de-la-cuadrilla.md` §10.2).
-  recursosSensibles: [{ recurso: 'cultivos.labores', permisoParaVer: 'cultivos.costos.ver' }],
+  recursosSensibles: RECURSOS_SENSIBLES_DE_CULTIVOS,
   permisosDeSoporte,
   permisos: [
     { clave: 'cultivos.rubros.ver', descripcion: 'Ver rubros' },
@@ -88,25 +90,7 @@ export const moduloCultivos: DefinicionModulo = {
     { clave: 'cultivos.datos-de-insumos.editar', descripcion: 'Registrar y corregir los datos de insumos' },
     { clave: 'cultivos.datos-de-insumos.importar', descripcion: 'Importar datos de insumos desde Excel' },
     { clave: 'cultivos.datos-de-insumos.exportar', descripcion: 'Exportar datos de insumos a Excel' },
-    { clave: 'cultivos.plantaciones.ver', descripcion: 'Ver plantaciones' },
-    { clave: 'cultivos.plantaciones.crear', descripcion: 'Registrar plantaciones (abre su ciclo de formación)' },
-    { clave: 'cultivos.plantaciones.editar', descripcion: 'Editar los datos descriptivos de las plantaciones' },
-    {
-      clave: 'cultivos.plantaciones.eliminar',
-      descripcion: 'Eliminar plantaciones en formación que no tienen movimientos',
-    },
-    { clave: 'cultivos.plantaciones.importar', descripcion: 'Importar plantaciones desde Excel' },
-    { clave: 'cultivos.plantaciones.exportar', descripcion: 'Exportar plantaciones a Excel' },
-    {
-      clave: 'cultivos.plantaciones.iniciar-produccion',
-      descripcion: 'Pasar una plantación a producción (su costo pasa a Activos fijos) y deshacerlo',
-      requiereModulo: 'activos-fijos',
-    },
-    {
-      clave: 'cultivos.plantaciones.retirar',
-      descripcion: 'Retirar plantaciones (renovación, zoca, plaga)',
-      requiereModulo: 'activos-fijos',
-    },
+    ...PERMISOS_DE_PLANTACIONES,
     { clave: 'cultivos.ciclos.ver', descripcion: 'Ver ciclos de cultivo' },
     { clave: 'cultivos.ciclos.crear', descripcion: 'Registrar ciclos de cultivo' },
     { clave: 'cultivos.ciclos.editar', descripcion: 'Editar ciclos, registrar la siembra y llevar el presupuesto' },
@@ -201,6 +185,7 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDeCargaInicial(),
     rutasDeLosReportesDeCultivos(),
     atenderElDiaDeCuadrilla(),
+    atenderElCostoDePlanilla(),
     // generador: rutas
   ]),
 };

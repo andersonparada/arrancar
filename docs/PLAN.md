@@ -8513,3 +8513,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   día de la cuadrilla y el destino de la persona (`planilla.repartos_de_linea`), el costo queda con una fila por labor y las tres
   consultas ya no repiten montos. Una labor de siembra va a producción de Cultivos; descargar la transitoria es PL-11b
   (migraciones `0145` a `0148` de Planilla; `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.19).
+- **2026-12-24 — Planilla y Cultivos PL-11b (costo real por labor).** Al aprobar la planilla, la mano de obra llega a cada
+  siembra, a las plantaciones en formación y a la bolsa del trabajo común, «Mano de obra por asignar» queda en cero y al
+  anularla se deshace; el estimado solo cuenta lo que falta por pagar. «De Planilla» sigue bloqueada hasta PL-11c
+  (migraciones `0078` y `0079` de Cultivos y `0149` de Planilla; `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.20).

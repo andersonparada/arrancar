@@ -4,7 +4,9 @@ import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { CostoDelCicloDto, CostosDelAuxiliarDto, TrasladoDelCicloDto } from '../../aplicacion/dto/labor.dto.js';
 import type { AuxiliarDeCostos, FilaNuevaDelAuxiliar } from '../../aplicacion/puertos/labores.js';
+import { juntarLaPlanilla } from '../../dominio/costos-de-planilla-juntos.js';
 import { ciclos } from './ciclos.tablas.js';
+import { costosDePlanilla } from './costos-de-planilla.tablas.js';
 import { costosDelCiclo, ORIGENES_DE_CARGO, type OrigenDeCosto } from './costos-del-ciclo.tablas.js';
 import { trasladosDelCiclo } from './traslados-del-ciclo.drizzle.js';
 import { GuardasDeDivision } from './guardas-de-division.drizzle.js';
@@ -73,7 +75,10 @@ export class AuxiliarDeCostosDrizzle implements AuxiliarDeCostos {
     return {
       cicloId,
       costoReal: deCentavos(costoRealDe(filas.map((f) => f.fila))),
-      filas: filas.map(({ fila, rubroNombre }) => aDto(fila, rubroNombre, traslados.get(fila.origenId) ?? null)),
+      filas: juntarLaPlanilla(
+        filas.map(({ fila, rubroNombre }) => aDto(fila, rubroNombre, traslados.get(fila.origenId) ?? null)),
+        await planillasDelCiclo(cicloId),
+      ),
     };
   }
 
@@ -88,6 +93,15 @@ export class AuxiliarDeCostosDrizzle implements AuxiliarDeCostos {
             where r.ciclo_id = c.ciclo_id and r.origen = c.origen and r.origen_id = c.origen_id and r.es_reversa)`);
     return rows[0]?.fecha ?? null;
   }
+}
+
+/** La planilla de cada fila del auxiliar con ese origen, por el id que ella tiene como `origen_id`. */
+async function planillasDelCiclo(cicloId: string): Promise<Map<string, string>> {
+  const filas = await transaccionEnCurso()
+    .select({ id: costosDePlanilla.id, planillaId: costosDePlanilla.planillaId })
+    .from(costosDePlanilla)
+    .where(eq(costosDePlanilla.cicloId, cicloId));
+  return new Map(filas.map(({ id, planillaId }) => [id, planillaId]));
 }
 
 /** El costo real: la suma de las filas de cargo (con sus reversas), sin cosecha, pérdida ni traslado (§3.5). */

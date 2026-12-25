@@ -1513,7 +1513,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-IGSS-MIN | Cuota mínima del IGSS por mes al preparar la declaración, a cargo del patrono y proporcional; con diseño propio y el acuerdo cotejado | Servidor y cliente | Dictamen del contador | Cliente con jornaleros afiliados |
 | PL-JC | Vincular jornaleros de Cultivos con trabajadores | Servidor y cliente | PL-DIA-8a | Cliente con Cultivos y Planilla |
 | PL-11a | **Hecho (2026-12-24), ver §19.19.** Corregir las tres consultas; módulo de rubro por parte de costo; `repartos_de_linea`; `tarjeta_id` en lugar de `labor_id` en `costos_de_recibo` | Servidor | PL-DIA-8b, PL-DIA-11 | Cliente con Cultivos y Planilla |
-| PL-11b | Asignar y anular el costo en Cultivos, con trabajo común, formación y liberaciones; transitoria en cero. Casos 8, 11 y 34 | Servidor | PL-11a | Cliente con Cultivos y Planilla |
+| PL-11b | **Hecho (2026-12-24), ver §19.20.** Asignar y anular el costo en Cultivos, con trabajo común, formación y liberaciones; transitoria en cero. Casos 8, 11 y 34 | Servidor | PL-11a | Cliente con Cultivos y Planilla |
 | PL-11c | Trabajo que llega con la siembra cerrada, aviso de fin de mes, las tres salidas del 31 de diciembre y desbloqueo de «De Planilla» con su fecha | Servidor y cliente | PL-11b | Cliente con Cultivos y Planilla |
 | PL-DIA-16 | Excepciones de precio por siembra, lote y persona | Servidor y cliente | PL-DIA-9 | Después |
 | PL-DIA-17 | Mover el costo de una labor a otra siembra | Servidor y cliente | PL-11b | Después |
@@ -2177,6 +2177,41 @@ Pendientes:
 - Los recibos calculados antes quedan enteros en el destino de la persona; recalcularlos los reparte.
 - Que `contador-guatemala` revise las reglas de la bonificación, los complementos y la semana que cruza el período, y la
   revisión de Opus del código.
+
+### 19.20 PL-11b, hecho (2026-12-24)
+
+Al aprobar, Planilla manda a Cultivos (`cultivos.asignar_costo_de_planilla`, misma transacción) lo que de cada tarjeta asentó
+como costo; al anular, `cultivos.anular_costo_de_planilla`. Migraciones: Cultivos `0078` (`cultivos.costos_de_planilla`, origen
+`planilla`) y `0079` (funciones del auxiliar y de la bolsa); Planilla `0149` (el estimado solo cuenta lo pendiente, con la
+función interna `planilla.aparte_ya_pagado`). Sin permisos, rutas ni pantallas nuevas; el cliente solo gana el nombre del
+origen, «Mano de obra de la planilla».
+
+Decisiones:
+
+- El trabajo común del campo lleva módulo `cultivos` cuando está activo: va a la bolsa de su finca y ya no a producción sin
+  módulo.
+- Lo que Planilla manda sale de las mismas filas y cargos que la partida (`P/dominio/costo-por-tarjeta.ts`), para que la
+  transitoria quede en cero. Lo liberado de una provisión lleva su `tarjetaId` en el evento y resta en esa tarjeta.
+- Una tarjeta con varias labores se reparte entre ellas por sus jornales.
+- **En el costo de la siembra la mano de obra va en una fila por planilla y rubro**, sin el monto de cada labor: dejaría deducir
+  lo que ganó una persona (§10.5).
+- **Con una siembra ya cerrada la planilla no se aprueba ni se anula**; el mensaje la nombra para reabrirla. PL-11c lo cambia
+  por la variación.
+- El costo estimado deja de contar lo aprobado, y sin nada pendiente no se ofrece: el cierre ya no espera lo pagado.
+- Contabilidad descarga `mano_de_obra_por_asignar` por finca con `cultivos.costo_de_planilla_asignado` y la reversa con
+  `…_anulado` (origen `cultivos.costos-de-planilla`, documento la planilla).
+
+Pendientes (casos raros con salida manual, sin programar):
+
+- El rechazo del cierre no suma el séptimo de una semana que cruza el período y aún no se aprueba: si la siembra se cerró antes,
+  aprobar pide reabrirla.
+- Apagar Cultivos entre calcular y aprobar, o después de aprobar, no manda ni anula la orden: la transitoria se ajusta a mano.
+- No hay aviso automático si la transitoria no cuadra (cuadra por construcción).
+- Si quien aprueba no ve una finca de las tarjetas, la aprobación se detiene: la aprueba quien la vea.
+- Corregir después de aprobar un día de gente con sueldo deja el costo en la labor anterior: se anula y se rehace la planilla.
+- La liberación de provisiones en la transitoria se probó solo con pruebas unitarias, no por la API.
+- «De Planilla» sigue bloqueada en empresas reales hasta PL-11c. Falta que `contador-guatemala` revise qué se manda como costo,
+  y la revisión de Opus.
 
 ## 20. Límites de este diseño
 

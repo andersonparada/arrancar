@@ -4,11 +4,12 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { BolsaDeLaLocalidad } from '../../aplicacion/puertos/repartos.js';
 import { asignaciones } from './asignaciones.tablas.js';
 import { cargosPorDepreciacion } from './cargos-por-depreciacion.tablas.js';
+import { costosDePlanilla } from './costos-de-planilla.tablas.js';
 import { repartos } from './repartos.tablas.js';
 
 /**
  * La bolsa común de una localidad: lo asignado sin ciclo y lo cargado por depreciación de la maquinaria (sin ciclo),
- * menos lo repartido. Las tablas tienen la seguridad por empresa y localidad (RLS): quien llega aquí ya vio la
+ * y lo del trabajo común de las planillas, menos lo repartido. Las tablas tienen la seguridad por empresa y localidad (RLS): quien llega aquí ya vio la
  * localidad, así que ve todas sus filas.
  */
 export class BolsaDeLaLocalidadDrizzle implements BolsaDeLaLocalidad {
@@ -21,8 +22,9 @@ export class BolsaDeLaLocalidadDrizzle implements BolsaDeLaLocalidad {
   async saldoCentavos(localidadId: string, hasta: string | null): Promise<number> {
     const asignado = await this.sumar('asignaciones', localidadId, hasta);
     const depreciado = await this.sumar('cargos', localidadId, hasta);
+    const dePlanilla = await this.sumar('planilla', localidadId, hasta);
     const repartido = await this.sumar('repartos', localidadId, null);
-    return asignado + depreciado - repartido;
+    return asignado + depreciado + dePlanilla - repartido;
   }
 
   async hayRepartosDesde(localidadId: string, mes: string): Promise<boolean> {
@@ -39,7 +41,7 @@ export class BolsaDeLaLocalidadDrizzle implements BolsaDeLaLocalidad {
   }
 }
 
-type TablaDeLaBolsa = 'asignaciones' | 'cargos' | 'repartos';
+type TablaDeLaBolsa = 'asignaciones' | 'cargos' | 'planilla' | 'repartos';
 
 function condicionesDeCargados(localidadId: string, hasta: string | null): SQL[] {
   const condiciones = [
@@ -75,6 +77,18 @@ const TOTALES: Record<TablaDeLaBolsa, (localidadId: string, hasta: string | null
       .select({ total: sum(cargosPorDepreciacion.monto) })
       .from(cargosPorDepreciacion)
       .where(and(...condicionesDeCargados(localidadId, hasta)));
+    return fila?.total ?? null;
+  },
+  // El trabajo común del campo que las planillas cargaron (PL-11b); la reversa de una planilla anulada lo resta.
+  planilla: async (localidadId, hasta) => {
+    const c = costosDePlanilla;
+    const condiciones = [eq(c.localidadId, localidadId), isNull(c.cicloId)];
+    if (hasta !== null) condiciones.push(lte(c.fecha, hasta));
+    const neto = sql`(${c.salarial} + ${c.cargas} - ${c.liberaciones})`;
+    const [fila] = await transaccionEnCurso()
+      .select({ total: sum(sql`case when ${c.tipo} = 'reversa' then -${neto} else ${neto} end`) })
+      .from(c)
+      .where(and(...condiciones));
     return fila?.total ?? null;
   },
   repartos: async (localidadId) => {

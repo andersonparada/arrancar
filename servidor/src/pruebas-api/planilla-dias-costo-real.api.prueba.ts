@@ -1,0 +1,150 @@
+/**
+ * PL-11b por la API: al aprobar la planilla, la mano de obra llega a la siembra, a la plantación en formación y a la
+ * bolsa del trabajo común, y «Mano de obra por asignar» queda en cero; al anularla, todo se deshace.
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { armarContabilidadDePlanilla, type ContabilidadDePlanilla } from './contabilidad-planilla.soporte.js';
+import * as cultivos from './planilla-dias-cultivos.soporte.js';
+import * as dias from './planilla-dias.soporte.js';
+import { RUTA_DE_PLANILLAS, crearPlanillaDeLaSemana } from './planilla-planillas.soporte.js';
+import { crearCuentaDeDetalle, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { usarEntornoApi } from './soporte/entorno-api.js';
+import { RUTA_DE_CICLOS } from './soporte/escenario-de-ciclos.js';
+
+const entorno = usarEntornoApi();
+let e: cultivos.EscenarioConSiembra;
+let contabilidad: ContabilidadDePlanilla;
+let formacion: { id: string; cicloId: string };
+let planillaId: string;
+const roles = {
+  enProceso: 'cultivos_en_proceso',
+  formacion: 'plantaciones_en_formacion',
+  porAsignar: 'mano_de_obra_por_asignar',
+  bolsa: 'costos_agricolas_por_distribuir',
+} as const;
+const cuentas = {} as Record<keyof typeof roles, string>;
+
+async function enlazarCultivos(): Promise<void> {
+  const propietario = e.cuenta.propietario;
+  await propietario.post('/api/contabilidad/cuentas', {
+    ...{ codigo: '3', nombre: 'Cultivos', esDeDetalle: false, naturaleza: 'deudora', tipo: 'balance' },
+  });
+  for (const [posicion, [clave, rol]] of Object.entries(roles).entries()) {
+    const cuenta = { codigo: `3.${posicion + 1}`, nombre: rol, rubro: 'otros_activos' as const };
+    cuentas[clave as keyof typeof roles] = await crearCuentaDeDetalle(propietario, cuenta);
+    await contabilidad.enlazar(rol, null, cuentas[clave as keyof typeof roles]);
+  }
+}
+
+/** Lunes: deshije en el lote y trabajo común del campo. Martes: deshije en la plantación. */
+async function anotarLaSemana(): Promise<void> {
+  const comun = await formaDeTrabajoComun();
+  const [uno, dos, tres, cuatro] = e.gente as [string, string, string, string];
+  const enElLote = dias.tarjeta(e.deshije, [uno, dos], { lugar: cultivos.enLaSiembra(e.cicloId, e.lotes[0]) });
+  const delCampo = dias.tarjeta(comun, [tres], { orden: 2, dondeTexto: 'Cercos' });
+  await anotar('2026-05-11', [uno, dos, tres], [enElLote, delCampo]);
+  const enFormacion = dias.tarjeta(e.deshije, [cuatro], { lugar: cultivos.enLaSiembra(formacion.cicloId) });
+  await anotar('2026-05-12', [cuatro], [enFormacion]);
+}
+
+async function formaDeTrabajoComun(): Promise<string> {
+  const labor = await e.cuenta.propietario.post('/api/planilla/labores', {
+    ...{ nombre: 'Cercos', destinoDelCosto: 'comun_del_campo', actividad: 'agricola' },
+  });
+  expect(labor.estado, JSON.stringify(labor.cuerpo)).toBe(201);
+  const conForma = await e.cuenta.propietario.post(`/api/planilla/labores/${labor.cuerpo.id}/formas`, {
+    ...{ forma: 'dia', usaJornalDeLaPersona: true },
+  });
+  return conForma.cuerpo.formas[0].id as string;
+}
+
+async function anotar(fecha: string, personas: string[], tarjetas: unknown[]): Promise<void> {
+  const cuerpo = dias.cuerpoDelDia(e.escenario, {
+    ...{ cuadrillaId: e.cuadrillaId, fecha, tarjetas },
+    personas: personas.map((id) => dias.presente(id)),
+  });
+  const respuesta = await e.cuenta.propietario.post(dias.RUTA_DE_DIAS, cuerpo);
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+}
+
+const aprobar = () =>
+  contabilidad.aprobador.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, {
+    motivoBajoMinimo: 'Acuerdo de la finca por temporada baja',
+    motivoSinDocumento: 'Documentos en trámite',
+  });
+
+const ciclo = (cicloId: string, estado: string, fechaDeCierre: string | null) =>
+  comoPropietario('update cultivos.ciclos set estado = $2, fecha_de_cierre = $3 where id = $1', [
+    ...[cicloId, estado, fechaDeCierre],
+  ]);
+
+const costosDe = async (cicloId: string) =>
+  (await e.cuenta.propietario.get(`${RUTA_DE_CICLOS}/${cicloId}/costos`)).cuerpo;
+
+const saldos = async () => ({
+  enProceso: await saldoDeLaCuenta(cuentas.enProceso),
+  formacion: await saldoDeLaCuenta(cuentas.formacion),
+  porAsignar: await saldoDeLaCuenta(cuentas.porAsignar),
+  bolsa: await saldoDeLaCuenta(cuentas.bolsa),
+});
+
+const centavos = (monto: string) => Math.round(Number(monto) * 100);
+
+beforeAll(async () => {
+  e = await cultivos.prepararLaSiembra(entorno, 'diacostoreal', ['activos-fijos', 'bancos', 'contabilidad']);
+  await cultivos.jornalesDePlanilla();
+  contabilidad = await armarContabilidadDePlanilla(entorno, e, { nombre: 'Costo real' });
+  await enlazarCultivos();
+  formacion = await cultivos.nuevaPlantacion(e);
+  await anotarLaSemana();
+  planillaId = (await crearPlanillaDeLaSemana(e.cuenta, e.escenario, 10)).id;
+  const calculo = await e.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planillaId}/calcular`, {});
+  expect(calculo.estado, JSON.stringify(calculo.cuerpo)).toBe(200);
+}, 180_000);
+
+afterAll(async () => {
+  await cultivos.quitarElOrigen();
+});
+
+describe('el costo real de la mano de obra', () => {
+  it('con una siembra ya cerrada la planilla no se aprueba y dice cuál reabrir', async () => {
+    await ciclo(e.cicloId, 'cerrado', '2026-05-30');
+
+    const rechazo = await aprobar();
+    await ciclo(e.cicloId, 'en_curso', null);
+
+    expect(rechazo.cuerpo.error).toMatchObject({ codigo: 'siembra_cerrada_para_la_planilla' });
+    expect(rechazo.cuerpo.error.mensaje).toContain('Maíz de primera');
+  });
+
+  it('al aprobar llega a cada siembra y a la bolsa, y la transitoria queda en cero', async () => {
+    const aprobada = await aprobar();
+    expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
+
+    const enCultivos = await saldos();
+    const siembra = await costosDe(e.cicloId);
+    const enFormacion = await costosDe(formacion.cicloId);
+
+    expect(enCultivos.porAsignar).toBe(0);
+    expect(enCultivos.enProceso).toBeGreaterThan(0);
+    expect(enCultivos.enProceso).toBe(centavos(siembra.costoReal));
+    expect(enCultivos.formacion).toBe(centavos(enFormacion.costoReal));
+    expect(enCultivos.bolsa).toBeGreaterThan(0);
+    expect(siembra.manoDeObraEstimada).toBeNull();
+    expect(siembra.filas).toEqual([expect.objectContaining({ origen: 'planilla', origenId: planillaId })]);
+  });
+
+  it('al anular la planilla sale de las siembras y de la bolsa, y el estimado vuelve', async () => {
+    const anulacion = await e.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planillaId}/anular`, {
+      motivo: 'Faltó una persona',
+    });
+    expect(anulacion.estado, JSON.stringify(anulacion.cuerpo)).toBe(200);
+
+    const siembra = await costosDe(e.cicloId);
+
+    expect(await saldos()).toEqual({ enProceso: 0, formacion: 0, porAsignar: 0, bolsa: 0 });
+    expect(siembra.costoReal).toBe('0.00');
+    expect(siembra.manoDeObraEstimada).toMatchObject({ laboresPendientes: 1 });
+  });
+});

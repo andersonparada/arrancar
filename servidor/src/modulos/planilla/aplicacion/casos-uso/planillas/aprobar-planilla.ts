@@ -1,3 +1,4 @@
+import type { CostoDeTarjeta } from '../../../../core/contratos/cultivos-dia-de-cuadrilla.contratos.js';
 import { FiniquitoConReintegroPorPagar } from '../../../dominio/errores-de-reintegro-pendiente.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { decidirAprobacion, type HallazgosDeLosRecibos } from '../../../dominio/aprobacion-de-planilla.js';
@@ -77,8 +78,11 @@ export class AprobarPlanilla {
     vista: VistaDeMontos,
   ): Promise<AvisoDePago[]> {
     const armador = new ArmadorDelEventoDeLaPlanilla(this.dependencias);
-    const evento = new PlanillaAprobada(await armador.aprobada(operador, planilla.instantanea()));
+    const propiedades = planilla.instantanea();
+    const { datos, costoDeTarjetas } = await armador.aprobada(operador, propiedades);
+    const evento = new PlanillaAprobada(datos);
     await this.dependencias.eventos.publicar([evento]);
+    await this.cargarElCostoEnCultivos(operador, propiedades, costoDeTarjetas);
     const reintegros = await this.avisosDeReintegros(planilla.id.valor);
     const { descuentos, reloj } = this.dependencias;
     const consulta = { planillaId: planilla.id.valor, verEmbargos: vista.verEmbargos };
@@ -108,6 +112,17 @@ export class AprobarPlanilla {
     const planillaId = id.valor;
     if (!(await descuentos.reintegrosPorPagarEnElFiniquito(planillaId))) return;
     throw new FiniquitoConReintegroPorPagar((await descuentos.personasConReintegroPorPagar(planillaId)).vigentes);
+  }
+
+  /** La mano de obra de las siembras y del trabajo común llega a Cultivos al aprobar (PL-11b). */
+  private async cargarElCostoEnCultivos(
+    operador: Operador,
+    { id, fechaDeDevengo }: Readonly<PropiedadesDePlanilla>,
+    tarjetas: CostoDeTarjeta[],
+  ): Promise<void> {
+    const { costoEnCultivos } = this.dependencias;
+    if (tarjetas.length === 0 || !(await costoEnCultivos.activo(operador))) return;
+    await costoEnCultivos.asignar(operador, { planillaId: id.valor, fecha: fechaDeDevengo, tarjetas });
   }
 
   /** El de un descuento ya terminado solo se avisa: se puede pagar después. */

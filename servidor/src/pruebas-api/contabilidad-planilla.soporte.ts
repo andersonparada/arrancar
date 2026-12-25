@@ -73,6 +73,15 @@ export async function prepararContabilidadDePlanilla(
     modulos: ['terceros', 'planilla', 'bancos', 'contabilidad'],
   });
   const escenario = await prepararPlanilla(cuenta, { jornalDelPuesto: '300' });
+  return armarContabilidadDePlanilla(entorno, { cuenta, escenario }, datos);
+}
+
+/** Lo mismo sobre una empresa ya armada, con su escenario de Planilla y esos tres módulos entre los suyos. */
+export async function armarContabilidadDePlanilla(
+  entorno: EntornoApi,
+  { cuenta, escenario }: Pick<ContabilidadDePlanilla, 'cuenta' | 'escenario'>,
+  datos: { nombre: string; inicio?: string },
+): Promise<ContabilidadDePlanilla> {
   const aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Aprobador',
     apellidos: datos.nombre,

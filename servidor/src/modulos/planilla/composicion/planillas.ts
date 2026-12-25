@@ -1,5 +1,6 @@
 import { RepartidorDeCostos } from '../aplicacion/repartidor-de-costos.js';
 import { LecturasDelRepartoDrizzle } from '../infraestructura/persistencia/lecturas-del-reparto.drizzle.js';
+import { CostoEnCultivosPorMediador } from '../infraestructura/costo-en-cultivos-por-mediador.js';
 import { LaboresEnCultivosPorMediador } from '../infraestructura/labores-en-cultivos-por-mediador.js';
 import { SembrarConceptosDeLey } from '../aplicacion/casos-uso/conceptos/sembrar-conceptos-de-ley.js';
 import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/repositorio-conceptos.drizzle.js';
@@ -124,10 +125,11 @@ function calculadorDeLaPlanilla(
   return new CalculadorDeLaPlanilla({ grupos, finiquito, conceptos, conceptosDeLey, personas, armador, politicas });
 }
 
-/** El cálculo de cada recibo y el reparto de sus líneas entre las tarjetas del día y la persona. */
+/** El cálculo de cada recibo, el reparto de sus líneas entre tarjetas y persona, y lo que de él va a Cultivos. */
 const calculoYReparto = (grupos: RepositorioGruposDePagoDrizzle, politicas: PoliticasDeLaPlanillaEnConfiguracion) => ({
   calculador: calculadorDeLaPlanilla(grupos, politicas),
   repartidor: new RepartidorDeCostos(new LecturasDelRepartoDrizzle(), new LaboresEnCultivosPorMediador()),
+  costoEnCultivos: new CostoEnCultivosPorMediador(),
 });
 
 function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): DependenciasDeCalculo {

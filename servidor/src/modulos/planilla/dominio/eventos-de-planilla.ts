@@ -46,6 +46,8 @@ export interface LineaParaElEvento {
   moduloDeRubro?: 'cultivos' | 'ganaderia' | null;
   /** La parte va al destino de la persona y no a una tarjeta del día. */
   deLaPersona?: boolean;
+  /** La tarjeta del día a la que va esta parte; sin siembra (`comun`), es trabajo común del campo. */
+  tarjeta?: { id: string; fecha: string; comun: boolean } | null;
   /** Centavos. */
   monto: number;
   /** El tercero que recibe lo retenido, si el descuento programado lo tiene (A4). */

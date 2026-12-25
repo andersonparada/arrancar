@@ -173,7 +173,7 @@ describe('el reparto de un recibo por labor (PL-11a)', () => {
     expect(sinCultivos).toMatchObject({ destino: 'produccion', moduloDeRubro: null });
   });
 
-  it('el trabajo común del campo es producción sin módulo y la labor sin destino toma el de la persona', () => {
+  it('el trabajo común del campo es producción de Cultivos y la labor sin destino toma el de la persona', () => {
     const novedades = [dia({ id: 'jornal', fecha: FECHA, cantidad: '1.00' })];
     const renglones = [
       renglon({ tarjeta: tarjeta('a', 1, { destinoDeLaLabor: 'comun_del_campo' }), novedadId: 'jornal', parte: 5000 }),
@@ -183,7 +183,7 @@ describe('el reparto de un recibo por labor (PL-11a)', () => {
     const { costos } = repartido({ novedades, condicion: jornalDe(13_000) }, renglones).reparto;
 
     expect(costos.slice(1).map(({ destino, moduloDeRubro }) => [destino, moduloDeRubro])).toEqual([
-      ['produccion', null],
+      ['produccion', 'cultivos'],
       ['administracion', null],
     ]);
   });

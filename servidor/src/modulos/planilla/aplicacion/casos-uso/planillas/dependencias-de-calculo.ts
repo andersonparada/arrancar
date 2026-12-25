@@ -1,3 +1,4 @@
+import type { CostoEnCultivos } from '../../puertos/costo-en-cultivos.js';
 import type { RetencionesDeLaPlanilla } from '../../puertos/puertos-de-retenciones-de-la-planilla.js';
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
@@ -55,6 +56,8 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   jornadas: JornadasAlAprobar;
   /** Lo que los días de cuadrilla todavía deben (PL-DIA). */
   diasDeCuadrilla: DiasAlAprobar;
+  /** La mano de obra de las siembras, que Cultivos recibe al aprobar y suelta al anular (PL-11b). */
+  costoEnCultivos: CostoEnCultivos;
   /** Lo retenido para terceros que aprobar y anular no pueden dejar sin respaldo (§43). */
   retenciones: RetencionesDeLaPlanilla;
 }

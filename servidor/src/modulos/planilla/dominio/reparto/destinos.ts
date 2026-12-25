@@ -14,26 +14,27 @@ export const destinoDeLaPersona = ({
   moduloDeRubro: null,
 });
 
-/** El trabajo común del campo se contabiliza como producción hasta que Cultivos lo reparta (PL-11b). */
+/** El trabajo común del campo es producción: Cultivos lo lleva a la bolsa de su finca. */
 const destinoDeLaLabor = (labor: DestinoDeLabor | null, persona: DestinoDelCosto): DestinoDelCosto => {
   if (labor === null) return persona;
   return labor === 'comun_del_campo' ? 'produccion' : labor;
 };
 
 /**
- * Toda tarjeta de siembra es de producción, sin mirar el destino de la persona ni el de la labor, y la asigna Cultivos si
- * está activo. El departamento de la persona solo vale en su misma finca.
+ * Toda tarjeta de siembra es de producción, sin mirar el destino de la persona ni el de la labor. Ella y la de trabajo
+ * común del campo las asigna Cultivos si está activo. El departamento de la persona solo vale en su misma finca.
  */
 export function destinoDeLaTarjeta(
   tarjeta: TarjetaParaRepartir,
   { persona, conCultivos }: { persona: DestinoDeLaPersona; conCultivos: boolean },
 ): DestinoDeUnaParte {
   const { enSiembra, localidadId } = tarjeta;
+  const deCultivos = enSiembra || tarjeta.destinoDeLaLabor === 'comun_del_campo';
   return {
     tarjetaId: tarjeta.tarjetaId,
     destino: enSiembra ? 'produccion' : destinoDeLaLabor(tarjeta.destinoDeLaLabor, persona.destino),
     localidadDeDestinoId: localidadId,
     departamentoId: localidadId === persona.localidadId ? persona.departamentoId : null,
-    moduloDeRubro: enSiembra && conCultivos ? 'cultivos' : null,
+    moduloDeRubro: deCultivos && conCultivos ? 'cultivos' : null,
   };
 }
