@@ -10,10 +10,12 @@ export function usarResolucionDeHecho(alResolver: () => Promise<void>) {
   const { enviando, errores, enviar } = usarFormulario();
   const hecho = ref<HechoSinPartida | null>(null);
   const motivo = ref('');
+  const partida = ref('');
 
   function abrir(elegido: HechoSinPartida): void {
     errores.value = {};
     motivo.value = '';
+    partida.value = '';
     hecho.value = elegido;
   }
 
@@ -22,11 +24,12 @@ export function usarResolucionDeHecho(alResolver: () => Promise<void>) {
     const problema = errorDelMotivoDeResolucion(motivo.value);
     errores.value = problema ? { motivo: problema } : {};
     if (!actual || problema) return;
-    if (!(await enviar(() => apiReportes.resolverHecho(actual.eventoId, motivo.value.trim())))) return;
+    const datos = { motivo: motivo.value.trim(), partida: partida.value.trim() || undefined };
+    if (!(await enviar(() => apiReportes.resolverHecho(actual.eventoId, datos)))) return;
     avisos.exito('El pendiente quedó resuelto.');
     hecho.value = null;
     await alResolver();
   }
 
-  return { hecho, motivo, enviando, errores, abrir, guardar, cerrar: () => (hecho.value = null) };
+  return { hecho, motivo, partida, enviando, errores, abrir, guardar, cerrar: () => (hecho.value = null) };
 }

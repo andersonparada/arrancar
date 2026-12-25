@@ -12,6 +12,7 @@ defineProps<{
   errores: Record<string, string>;
 }>();
 const motivo = defineModel<string>('motivo', { required: true });
+const partida = defineModel<string>('partida', { required: true });
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 </script>
 
@@ -28,6 +29,12 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
         :longitud-maxima="300"
         ayuda="Qué partida hizo, o por qué no hace falta."
         :error="errores.motivo"
+      />
+      <CampoTexto
+        v-model="partida"
+        etiqueta="Número de la partida (opcional)"
+        :longitud-maxima="30"
+        :error="errores.partida"
       />
     </form>
     <template #pie>

@@ -8580,3 +8580,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (sin datos de salud ni embargos); mensajes que mandaban al lugar equivocado; «Gastado», «Pasó a bodega» y «Queda en la
   siembra»; el desborde de «El día de la cuadrilla» a 360 px; y las configuraciones de M4 en la guía de alta. Sin
   migraciones. Decisiones y pendientes: `docs/modulos/lista-primer-cliente-finca.md`, «FINCA-ENSAYO».
+- 2026-12-25 — **VCJ-12-RESTOS.** Detalles de la revisión de VCJ-12 corta: la auditoría de los hechos resueltos a mano es
+  permanente (migración `0038` de Contabilidad), la anulación de lo atendido a mano siempre avisa, la factura con venta de
+  activo fijo ya no invita a repetir la partida, las notas de crédito iniciales van en Clientes y «Marcar resuelto» admite
+  el número de la partida. Condiciones del primer cierre y pendientes: `docs/modulos/diseno-ventas-y-caja.md`,
+  «VCJ-12-RESTOS».

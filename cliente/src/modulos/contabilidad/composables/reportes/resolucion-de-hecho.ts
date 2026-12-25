@@ -16,7 +16,7 @@ const RESUMENES: Partial<Record<string, string>> = {
     'empleados; si fue por conteo físico, Debe la cuenta de patrimonio de la apertura (o ajustes de ejercicios ' +
     'anteriores). Si la apertura no incluyó el anticipo, no hace falta partida.',
   [SIN_REGLA]:
-    'La contabilidad todavía no registra este movimiento sola. Haga la partida a mano (o pídala al contador) y ' +
+    'La contabilidad todavía no registra este movimiento sola. Haga lo que dice su motivo (usted o el contador) y ' +
     'después márquelo como resuelto.',
 };
 

@@ -267,6 +267,13 @@
       "when": 1798186641911,
       "tag": "0037_vcj12_roles_del_dinero_guardado",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798189160351,
+      "tag": "0038_vcj12_hechos_permanentes",
+      "breakpoints": true
     }
   ]
 }

@@ -21,11 +21,13 @@ const ALTAS: Record<string, readonly string[]> = {
   [RECURSO_DE_AJUSTES]: ['cuentas-por-cobrar.ajuste_de_conteo_registrado'],
 };
 
-const DETALLE = 'Lo que se anuló no se registró solo. Reverse la partida que hizo a mano y márquelo como resuelto.';
+const DETALLE =
+  'Lo que se anuló no se registró solo. Si hizo una partida a mano, revérsela; después márquelo como resuelto ' +
+  '(y también el registro original, si sigue pendiente).';
 
 /**
- * Anular algo cuya alta no tiene regla no puede quedar en silencio: la partida que haya hecho el contador sigue en el
- * mayor. No se reversa sola.
+ * Anular algo cuya alta no tiene regla, o se marcó resuelta a mano, no puede quedar en silencio: la partida que haya
+ * hecho el contador sigue en el mayor. No se reversa sola.
  *
  * @returns cómo queda el hecho de la anulación, o `null` si el alta sí se contabiliza sola.
  */
@@ -37,9 +39,11 @@ export async function porRevertirAMano(
   const nombres = ALTAS[modulo];
   if (!nombres) return null;
   const altas = await pendientes.deDocumento(nombres, documentoId);
-  const sinRegla = altas.some(
-    ({ evento, estado }) =>
-      estado !== 'anterior_al_inicio' && catalogo.de(evento.nombre)?.planear(evento, contexto).tipo === 'sin_regla',
+  // La resuelta a mano cuenta aunque con la configuración de hoy el alta ya se contabilice sola.
+  const aMano = altas.some(
+    ({ evento, estado, resueltoAMano }) =>
+      resueltoAMano ||
+      (estado !== 'anterior_al_inicio' && catalogo.de(evento.nombre)?.planear(evento, contexto).tipo === 'sin_regla'),
   );
-  return sinRegla ? { estado: 'con_error', errorCodigo: CODIGO_SIN_REGLA, detalle: DETALLE, reprocesar: [] } : null;
+  return aMano ? { estado: 'con_error', errorCodigo: CODIGO_SIN_REGLA, detalle: DETALLE, reprocesar: [] } : null;
 }

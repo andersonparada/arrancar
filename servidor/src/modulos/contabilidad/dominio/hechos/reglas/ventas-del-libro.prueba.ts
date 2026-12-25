@@ -54,6 +54,12 @@ describe('el documento del Libro de ventas en la contabilidad', () => {
     expect(planear(cambios).tipo).toBe('sin_regla');
   });
 
+  it('la venta de un activo fijo pide pasar el saldo a Clientes, no repetir la partida', () => {
+    const plan = planear({ tipo: 'factura', tieneVentaDeActivo: true });
+
+    expect(plan).toMatchObject({ detalle: expect.stringContaining('No repita la venta: pase ese saldo a Clientes') });
+  });
+
   it('anulado se reversa en su fecha y eliminado se cancela', () => {
     const regla = new ReglaDeDocumentoDeVentaDeBaja();
     const anulado = regla.planear(evento({ documentoId: 'd1', fechaDeAnulacion: '2026-12-05' }));

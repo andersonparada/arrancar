@@ -83,7 +83,7 @@ export class ReglaDeCobroRegistrado implements ReglaDeHecho {
   planear(evento: EventoParaRegla): PlanDeHecho {
     const cobro = datosDelEvento<Cobrado>(evento);
     const porQue = porQueSinRegla(cobro);
-    if (porQue) return planSinRegla(evento, porQue);
+    if (porQue) return planSinRegla(evento, { porQue });
     const partidas = partidasDelCobro(cobro);
     return partidas.length === 1 ? { tipo: 'partida', partida: partidas[0]! } : { tipo: 'partidas', partidas };
   }

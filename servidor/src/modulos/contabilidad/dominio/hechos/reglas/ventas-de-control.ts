@@ -52,7 +52,7 @@ function ingresos({ lineas }: Vendida): LineaPlanificada[] {
 function planDeLaVenta(evento: EventoParaRegla, datos: Vendida): PlanDeHecho {
   if (datos.clase === 'formal') return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
   const porQue = porQueSinRegla(datos);
-  if (porQue) return planSinRegla(evento, porQue);
+  if (porQue) return planSinRegla(evento, { porQue });
   return {
     tipo: 'partida',
     partida: {

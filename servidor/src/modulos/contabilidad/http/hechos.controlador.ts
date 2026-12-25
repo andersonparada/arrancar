@@ -27,7 +27,7 @@ export class HechosControlador {
     respuesta: FastifyReply,
   ) => {
     const { eventoId } = solicitud.params;
-    await this.casosDeUso.resolver.ejecutar(operadorDe(solicitud), { eventoId, motivo: solicitud.body.motivo });
+    await this.casosDeUso.resolver.ejecutar(operadorDe(solicitud), { eventoId, ...solicitud.body });
     return respuesta.status(204).send();
   };
 }

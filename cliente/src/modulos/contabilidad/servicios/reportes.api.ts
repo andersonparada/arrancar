@@ -215,9 +215,9 @@ export class ApiReportes {
     return this.http.obtener<AuxiliarPorTercero>(`${RUTA}/auxiliar-por-tercero`, consulta);
   }
 
-  /** Marca resuelto a mano un pendiente, con su motivo. */
-  resolverHecho(eventoId: string, motivo: string) {
-    return this.http.crear<void>(`/contabilidad/hechos/${eventoId}/resolver`, { motivo });
+  /** Marca resuelto a mano un pendiente, con su motivo y, si la hubo, el número de la partida. */
+  resolverHecho(eventoId: string, datos: { motivo: string; partida?: string | undefined }) {
+    return this.http.crear<void>(`/contabilidad/hechos/${eventoId}/resolver`, datos);
   }
 
   hechosSinPartida(consulta: ConsultaDeReporte) {

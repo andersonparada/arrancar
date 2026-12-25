@@ -1969,6 +1969,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-10** | Depósito de turno con Bancos | backend + frontend | VCJ-5, VC-0b | VCJ-8 | — |
 | **VCJ-11** | Avisos de prescripción y estado de cuenta con clase. **Pendiente de CXC-7:** avisar de los documentos, cobros, rechazos y anulaciones con fecha hasta el corte que se registraron después (como en CP5-b); cotejar con el texto oficial los arts. 1506, 1507, 1508 y 1514 del Código Civil y el art. 9 del Código de Comercio; **de la revisión de CXC-8:** cotejar el numeral de incobrables del art. 21 (las compilaciones coinciden en el 20; falta el texto oficial y revisar la inconstitucionalidad 293-2013) y preguntar a `contador-guatemala` si el archivo reemplazado de un castigo debe conservarse | backend + frontend | VCJ-8, CXC-7 | VCJ-9 | — |
 | VCJ-12 | **[Alcance corto HECHO 2026-12-25 (commits 1 a 6); faltan la revisión de `contador-guatemala` y la de Opus]** (decisiones y pendientes en «VCJ-12 corta: commits 1 a 3» y «commits 4 a 6»). Eventos y reglas de Contabilidad, con los roles de §24.8-B, D, E y H; **pendiente de CXC-4:** el asiento de la anulación de un cobro usa la `fechaDeAnulacion` del evento; la retención sobre un saldo inicial abona Clientes por el total y carga Bancos (neto) e «IVA retenido por compensar»; su ISR va a «ISR por pagar» o a «ISR pagado en exceso» (CXC-6, punto 8); **de VCJ-8:** un pedido pendiente no asienta venta; el pago con `cobroId` lo asienta solo `cobro_registrado`; el costo, solo Inventarios; del combo, solo la línea padre; la `devolucion` de una anulación no lleva asiento propio; lo que se revierte sale de `aplicaciones` y `saldoAFavorCentavos`, nunca de `esAnticipo` (punto 29). **Condición (VCJ-4j):** `cuentas-por-cobrar` nunca entra en `MODULOS_QUE_ASIENTAN_SU_SALIDA`; la venta se activa con `REGLA_DE_VENTA_ACTIVA`; **de CXC-5:** asientos según el punto 8 de su respuesta, y preguntar al contador qué cuenta usa un cheque que ya salió de la caja sin débito y confirmar el IVA «no exigible» de un servicio de control sin factura; del cierre de la revisión de CXC-5: en qué período entra el asiento si el rechazo cae en un mes contable ya cerrado (sin cambiar reportes cerrados), y la conciliación contempla el rechazo con fecha anterior al día en que se quitó una aplicación **De VCJ-6:** la descarga posterior llega con la **línea** como origen, no con la venta; el cierre de Contabilidad también muestra las ventas sin costo. **De CXC-5d y CXC-6d:** lo devuelto de un cheque rechazado va a Clientes desde la fecha de su cargo (`devoluciones` del evento), con subcuenta opcional y Clientes por omisión, y no entra en la base de la reserva para incobrables; lo libre que nunca se devolvió va contra Anticipos; el castigo mira `tipoDelCargo` y el de lo devuelto o de «Otro cargo» no se propone como deducible; ninguna partida de hechos anteriores a la fecha de inicio. | backend | VCJ-9, CT-3, VCJ-4j, CXC-5v, CXC-5d | — | Contador (S-e, S-f) |
+| VCJ-12-RESTOS | **Hecho (2026-12-25).** Detalles que dejaron los revisores de VCJ-12 corta (decisiones y pendientes en «VCJ-12-RESTOS») | backend + frontend | VCJ-12 | — | — |
 | **VCJ-8a** | Alta rápida de cliente en el mostrador (`cuentas-por-cobrar.clientes.alta-rapida`) y límite de crédito de cliente nuevo (`credito.limite_de_cliente_nuevo`, Q0.00) | backend + frontend; revisa `seguridad` | VCJ-8 | — | Antes del primer cliente |
 | **VCJ-8b** | **Absorbido por CXC-DG-A.** Depositar el efectivo de las ventas directas de contado (hoy solo queda en `pagos_de_venta`); lo diseña `arquitecto-de-datos`; lo que se lee de `pagos_de_venta` siempre pide un período y, sin `cajas.ver-todas` ni la directa asignada, el total se marca PARCIAL | backend + frontend | VCJ-8 | — | Antes del primer cliente |
 | **SOP-1** | Soporte solo consulta y configura en lo que mueve dinero (VCJ-8, punto 33): inventario de `seguridad`, regla común del core y pruebas. **De CXC-DG:** `seguridad` revisa si un administrador puede hacerse pasar por otra persona restableciendo su contraseña (volver a poner un plazo le toca al dueño). **Antes del primer cliente** | backend | VCJ-8 | — | — |
@@ -10005,8 +10006,8 @@ _El dueño puede revisarla y cambiarla. Sale de la lista si la finca no emite fa
 
 - El dinero guardado no es cuenta de auxiliar, porque comparte «Caja» con la planilla. Se compara al cerrar, y solo en
   las empresas que alguna vez guardaron dinero: quien vende con turnos de caja no recibe una diferencia falsa.
-- Clientes lleva lo que se debe y las notas sin aplicar; Anticipos, el dinero sin aplicar y lo que ya estaba a favor al
-  empezar.
+- Clientes lleva lo que se debe y las notas sin aplicar, también las del saldo inicial; Anticipos, el dinero sin
+  aplicar, incluido el saldo a favor que ya había al empezar.
 - La planilla pagada con dinero guardado baja «Caja» una sola vez: la salida va a la caja general de planilla y el pago
   la abona. Con los dos roles en la misma cuenta, la salida queda sin partida.
 - En el Libro de ventas quedan «con error»: moneda distinta de quetzales, factura especial recibida, venta de un activo
@@ -10025,6 +10026,49 @@ _El dueño puede revisarla y cambiarla. Sale de la lista si la finca no emite fa
 - Venta sin factura en régimen general («IVA pendiente»), cheque rechazado, castigos y devoluciones de saldo a favor:
   siguen manuales.
 - Revisión de `contador-guatemala` (commits 2 a 6) y de Opus.
+
+#### VCJ-12-RESTOS (hecho, 2026-12-25)
+
+**Qué quedó**
+
+- La auditoría de `contabilidad.hechos` (quién dio por resuelto un movimiento) ya no se depura: migración `0038` de
+  Contabilidad.
+- Anular algo atendido a mano dice «Si hizo una partida a mano, revérsela», y pide marcar también el registro original
+  si sigue pendiente.
+- La anulación avisa también cuando el alta se marcó «Resuelta a mano», aunque después la configuración haya cambiado y
+  hoy se contabilizaría sola.
+- La factura con venta de un activo fijo ya no pide repetir la partida: pide pasar el saldo de «Cuentas por cobrar
+  (otras)» a Clientes y asentar solo lo demás que lleve el documento.
+- En la apertura y en la cuadratura, la nota de crédito o de abono del saldo inicial va en Clientes; en Anticipos quedan
+  solo los recibos.
+- Se quitó la revisión repetida del alta en `deshacedor-de-hecho` (la hace `RequisitosDeCancelacion`).
+- «Marcar resuelto» admite, opcional, el número de la partida.
+
+**Decisiones al programar**
+
+- El número de la partida es texto libre de hasta 30 letras y no se comprueba contra las partidas. Se guarda junto al
+  motivo («… (partida 12)»), en el hecho y en la auditoría, sin columna ni tabla nueva.
+- El texto de la factura con activo fijo no nombra otro módulo. Los documentos guardados antes sin la marca del activo
+  siguen su regla de siempre; no hay datos de clientes.
+- **Quién ve los saldos:** la vista previa de la apertura muestra nombre y saldo de cada cliente con
+  `contabilidad.inicio.ver`, y la cuadratura el total del dinero guardado con `contabilidad.reportes.ver`, sin pedir
+  `cuentas-por-cobrar.reportes-de-cartera.ver`. Es el mismo criterio que con proveedores: son cifras del mayor, dentro
+  de la empresa.
+
+**Anotado, no programado**
+
+- **El primer cierre sale correcto si:** no hay ventas sin factura en régimen general («IVA pendiente» sin programar);
+  el tipo de persona está declarado; el efectivo se contó el primer día y no antes del inicio; los enlaces están
+  completos; el contador pasó la puente de apertura a capital, y no quedan hechos «con error». El cierre solo pide
+  motivo, no bloquea: hay que leer las diferencias antes de cerrar.
+- **Venta sin caja anulada y devuelta por transferencia:** el efectivo sigue guardado para el módulo, pero la partida
+  contraria abona el dinero guardado. La cuadratura muestra la diferencia hasta que se anota en Bancos la nota de débito
+  con un concepto enlazado a la cuenta del dinero guardado. Lo resuelve de fondo CXC-DG-E.
+- **Factura anulada en la SAT en un mes y registrada en el siguiente:** la partida lleva la fecha de la SAT y la cartera
+  al corte, el día del registro. Clientes no cuadra ese mes por el total de la factura y se arregla en el siguiente; el
+  mayor está bien. Si era de contado, el recibo se reversa en la fecha del registro.
+- **Ensayo de la finca:** sumar un depósito o una factura de marzo anulados en abril; la prueba del primer mes tampoco
+  cubre nota de crédito, costo de lo vendido ni anulaciones de un mes cerrado.
 
 ### VCJ-9 corta: dictamen con datos y pruebas
 

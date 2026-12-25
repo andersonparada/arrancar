@@ -10,7 +10,7 @@ import {
   type ReglaDeHecho,
 } from '../plan-de-hecho.js';
 import { glosaDe } from './glosas.js';
-import { planSinRegla } from './ventas-sin-regla.js';
+import { planSinRegla, type Explicacion } from './ventas-sin-regla.js';
 
 export const RECURSO_DE_DOCUMENTOS_DE_VENTA = 'libro-de-ventas.documentos';
 
@@ -22,14 +22,29 @@ const REBAJAN: readonly string[] = ['nota_de_credito', 'nota_de_abono'];
 const suma = ({ lineas }: Registrado, dato: 'baseCentavos' | 'ivaCentavos') =>
   lineas.reduce((total, linea) => total + linea[dato], 0);
 
+/** La venta del activo la asienta su propio registro: repetir aquí la partida duplicaría la venta. */
+const DE_ACTIVO_FIJO: Explicacion = {
+  porQue:
+    'El documento lleva la venta de un activo fijo. Al registrar la venta en el activo, el total queda en ' +
+    '«Cuentas por cobrar (otras)».',
+  queHacer:
+    'No repita la venta: pase ese saldo a Clientes, asiente solo lo demás que lleve el documento y márquelo como ' +
+    'resuelto.',
+};
+
 /** Por qué un documento del libro todavía no tiene partida; `null` si la tiene. */
 function porQueSinRegla(datos: Registrado): string | null {
   if (datos.destino !== 'cuentas-por-cobrar') return 'El documento no va a la cartera de clientes.';
   if (datos.moneda !== 'GTQ') return 'El documento está en otra moneda.';
   if (datos.tipo === 'factura_especial_recibida') return 'La factura especial todavía no se registra sola.';
-  if (datos.tieneVentaDeActivo) return 'El documento lleva la venta de un activo fijo, que se asienta al venderlo.';
   const cuadra = suma(datos, 'baseCentavos') + suma(datos, 'ivaCentavos') === datos.totalCentavos;
   return cuadra ? null : 'El documento lleva otros montos además de la base y el IVA.';
+}
+
+function sinReglaDe(datos: Registrado): Partial<Explicacion> | null {
+  const porQue = porQueSinRegla(datos);
+  if (porQue) return { porQue };
+  return datos.tieneVentaDeActivo ? DE_ACTIVO_FIJO : null;
 }
 
 /** Clientes por el total contra las ventas de cada concepto y el IVA débito (sin IVA, todo a las ventas). */
@@ -57,8 +72,8 @@ export class ReglaDeDocumentoDeVentaRegistrado implements ReglaDeHecho {
 
   planear(evento: EventoParaRegla): PlanDeHecho {
     const datos = datosDelEvento<Registrado>(evento);
-    const porQue = porQueSinRegla(datos);
-    if (porQue) return planSinRegla(evento, porQue);
+    const sinRegla = sinReglaDe(datos);
+    if (sinRegla) return planSinRegla(evento, sinRegla);
     return {
       tipo: 'partida',
       partida: {
