@@ -1,4 +1,5 @@
 import { construirAplicacion } from './aplicacion.js';
+import { CONSULTA_DEL_ROL, exigirArranqueSeguro, type RolConectado } from './arranque-seguro.js';
 import { configuracion, esProduccion } from './configuracion.js';
 import { grupoConexiones } from './modulos/core/base-datos/conexion.js';
 import { crearDepuradorDeArchivosHuerfanos } from './modulos/core/archivos/contexto.js';
@@ -12,6 +13,7 @@ const UNA_HORA = 60 * 60 * 1000;
 const UN_DIA = 24 * UNA_HORA;
 const QUINCE_MINUTOS = 15 * 60 * 1000;
 
+await revisarCredenciales();
 const app = await construirAplicacion();
 await revisarQpdf();
 
@@ -102,6 +104,13 @@ function programarDepuracionDeArchivos(): NodeJS.Timeout | null {
     app.log.error(error, 'Depuración de archivos huérfanos desactivada');
     return null;
   }
+}
+
+/** En producción la app no arranca con la credencial del dueño de la base ni conectada como él (R-7). */
+async function revisarCredenciales(): Promise<void> {
+  if (!esProduccion) return;
+  const { rows } = await grupoConexiones.query<RolConectado>(CONSULTA_DEL_ROL);
+  exigirArranqueSeguro(configuracion, rows[0]!);
 }
 
 /** En producción la app no arranca sin qpdf 11+; en desarrollo solo avisa (los PDF no se podrán revisar). */

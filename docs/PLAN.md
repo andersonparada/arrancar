@@ -313,7 +313,7 @@ Hecho:
 
 Pendiente en esta fase:
 
-- [ ] Guía de instalación paso a paso en un VPS (`docs/INSTALACION.md`). Debe incluir: revisar los ciclos de Cultivos rellenados por la migración `0039` si el archivo de la instalación fijaba `coproducto_aparte`, `subproducto_aparte` o `sin_produccion_esperada` (respuesta del 2026-12-21).
+- [x] Guía de instalación (`docs/INSTALACION.md`, INST-1, 2026-12-24).
 - [ ] Lint y formato (ESLint + Prettier).
 - [ ] Pruebas de API de las rutas del core (inyección con `app.inject`).
 - [ ] Cambio de contraseña propia y perfil del usuario.
@@ -322,47 +322,12 @@ Pendiente en esta fase:
 
 ### Respaldos y copia fuera del servidor
 
-El contenedor `respaldo` (`infra/respaldo.sh`) hace cada día un `pg_dump` y un
-`tar.gz` de las fotos en `infra/respaldos/`:
-
-- **Diarios**: se conservan `DIAS_RETENCION` días (14 por omisión).
-- **Mensuales**: el respaldo del día 1 de cada mes (si ese día no se hizo, el primero
-  del mes) se copia a `infra/respaldos/mensuales/` y se conserva
-  `MESES_RETENCION_MENSUAL` meses (60 = 5 años, por omisión). Sirven para recuperarse
-  de un desastre y como evidencia histórica; la auditoría de la app se conserva
-  además 60 meses como mínimo en la base (`core.depurar_auditoria`), salvo los recursos de
-  `core.recursos_de_auditoria_permanente`, que se conservan mientras exista la empresa.
-
-Ambas variables van en `infra/.env` (ver `infra/.env.ejemplo`). **Un respaldo que solo
-está en el servidor no sirve si el servidor se pierde**, así que los archivos deben
-copiarse fuera. Lo mínimo es copiar `mensuales/` cada mes (los diarios, si se puede):
-
-1. **Otro servidor de la red o VPS**, con `rsync` desde una tarea programada (cron)
-   del anfitrión: `rsync -a --ignore-existing /ruta/infra/respaldos/mensuales/ usuario@otro-servidor:/copias/arrancar/`.
-   Sin `--delete`, para que la copia externa conserve lo que el servidor ya depuró.
-2. **Un disco externo o una carpeta de red** en la oficina: mismo `rsync` hacia el
-   punto de montaje, o copiar la carpeta a mano cada mes.
-3. **Un drive en la nube** (S3/R2, Drive, etc.) con `rclone copy /ruta/infra/respaldos/mensuales remoto:arrancar`
-   desde cron; desde ahí el usuario los descarga y los graba en disco.
-
-Cada cierto tiempo hay que **probar una restauración**
-(`pg_restore -d <base> archivo.dump`) y comprobar que la copia externa abre.
-
-**Nunca restaure con `--no-privileges` ni `-x`**: las funciones que corren como el dueño quedarían abiertas a cualquiera y la
-aplicación perdería sus permisos. El rol `arrancar_app` debe existir antes de restaurar. **Después de restaurar, corra el
-migrador antes de abrir la app** (el contenedor `app` lo hace al arrancar; `docs/modulos/diseno-rls-de-core.md`, R-6 §7).
-
-**Restaurar solo los datos** en una base ya migrada (no un `pg_restore` completo) hace correr los disparadores: por
-ejemplo `cuentas_por_cobrar.preparar_empresa` crearía la fila de funciones y la caja directa antes del `COPY` y este
-chocaría con su llave primaria. Se hace como dueño de la base y con `pg_restore --data-only --disable-triggers`, o se
-usa la restauración completa, que crea los disparadores después de cargar los datos.
-
-La ubicación elegida por cliente queda pendiente de decidir con el usuario.
-
-**Antes de restaurar una base más vieja que los archivos**, apague la limpieza de archivos
-sueltos (`DEPURAR_HUERFANOS=false` y reinicie la app): una base vieja no conoce los archivos
-nuevos y la tarea diaria los tomaría por huérfanos y los borraría. Vuelva a encenderla cuando
-la restauración haya terminado y los archivos y la base coincidan.
+Cómo se hacen, cómo se copian fuera y cómo se restauran: `docs/INSTALACION.md` (INST-3 e INST-4). El contenedor `respaldo`
+(`infra/respaldo/respaldo.sh`) hace cada día un paquete con la base, los archivos y la configuración, con conservación
+diaria y mensual, y copia cada paquete **cifrado con `age`** a una carpeta externa configurable; en el servidor solo está
+la llave pública. La auditoría de la app se conserva además 60 meses como mínimo en la base (`core.depurar_auditoria`),
+salvo los recursos de `core.recursos_de_auditoria_permanente`, que se conservan mientras exista la empresa. El destino
+(disco, carpeta de red o un servicio en la nube) es una decisión pendiente del dueño.
 
 ## 6. Ideas por planificar (no programar todavía)
 
@@ -8509,3 +8474,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-24 — PL-PROV-0.** La reserva para indemnizaciones de Planilla nace apagada (cambia P-10 b) con un aviso que no
   bloquea; quien ya provisionaba con el valor de fábrica quedó en `fiscal` explícito y auditado (migración `0144`;
   `docs/modulos/diseno-planilla.md` §41.1).
+- **2026-12-24 — Infraestructura: R-7 e INST-1 a INST-4.** La aplicación en producción ya no recibe la clave del dueño de
+  la base ni la de soporte (y no arranca si las recibe o se conecta como dueño); migrar y sembrar corren en servicios de un
+  solo uso y el dueño es `arrancar_dueno`, sin superusuario. La imagen se construyó y se probó de punta a punta; el respaldo
+  es un solo paquete que se restaura en una instalación vacía con los mismos conteos, y sale cifrado hacia una carpeta
+  externa. Guía en `docs/INSTALACION.md`; comprobación repetible en `infra/pruebas/probar-instalacion.sh`. Falta la revisión
+  de `seguridad` de R-7 y que el dueño elija servidor y destino externo. Detalle en
+  `docs/modulos/lista-primer-cliente-finca.md`, «Tanda 3: cómo quedó».
