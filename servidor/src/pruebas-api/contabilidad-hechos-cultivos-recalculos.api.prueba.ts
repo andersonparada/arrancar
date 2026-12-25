@@ -36,8 +36,8 @@ describe('un flete que cubre dos aplicaciones y queda en espera', () => {
     await e.reprocesar();
 
     expect(await e.h.hechosConError()).toEqual([]);
-    // Sin cuadrar por fecha: la anulación lleva todavía la fecha de hoy (CU-CT-d).
     expect((await e.saldos())[2]).toBe(0);
+    await e.exigirCuadres();
     const [delSorgo] = await comoPropietario<{ centavos: string }>(
       `select round(sum(l.debe - l.haber) * 100)::bigint::text as centavos from contabilidad.lineas_de_partida l
          join contabilidad.partidas p on p.id = l.partida_id
