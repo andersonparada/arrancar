@@ -15,6 +15,9 @@ const PROPIOS: readonly Enlace[] = [
   ['isr_por_pagar', '', 'ISR por pagar'],
   ['proveedores', '', 'Proveedores'],
   ['iva_credito_fiscal', '', 'IVA crédito fiscal'],
+  ['clientes', '', 'Clientes'],
+  ['ingresos_por_ventas', '', 'Ventas'],
+  ['iva_debito_fiscal', '', 'IVA débito fiscal'],
   ['retencion_por_pagar', '', 'Retenciones de ISR por pagar'],
 ];
 

@@ -70,6 +70,17 @@ const POR_OMISION: Explicacion = {
   queHacer: 'Haga su partida y márquelo como resuelto.',
 };
 
+/** La factura ya pudo asentarse en Clientes al registrarse: repetirla duplicaría la deuda del cliente. */
+const INGRESO_DE_FACTURA: Explicacion = {
+  porQue: 'La factura entró a la cartera después de registrada.',
+  queHacer: 'Si ya tiene su partida en Clientes, no haga otra: márquelo como resuelto. Si no, hágala y márquelo.',
+};
+
+function explicacionDe({ nombre, datos }: EventoParaRegla): Partial<Explicacion> {
+  const deFactura = nombre === 'cuentas-por-cobrar.documento_ingresado_sin_auxiliar';
+  return deFactura && (datos as { clase?: string }).clase === 'por_cobrar_sin_cartera' ? INGRESO_DE_FACTURA : {};
+}
+
 /** El plan de un movimiento que todavía no tiene partida propia. */
 export function planSinRegla(evento: EventoParaRegla, explicacion: Partial<Explicacion> = {}) {
   const { porQue, queHacer } = { ...POR_OMISION, ...explicacion };
@@ -86,6 +97,6 @@ export class ReglaDeVentasSinRegla implements ReglaDeHecho {
   }
 
   planear(evento: EventoParaRegla): PlanDeHecho {
-    return planSinRegla(evento);
+    return planSinRegla(evento, explicacionDe(evento));
   }
 }

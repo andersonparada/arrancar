@@ -40,4 +40,21 @@ export const CIFRAS_DE_EJEMPLO_DE_LA_OFICINA: CifrasDeLaOficina = {
     ...{ planilla: 1_020_734, numeroDePlanilla: '4-2026', diferencias: 0, comparadas: [], dteSinRegistrar: 3 },
     ...{ arrendante: 'Quien alquila', firmantes: { representante: null, contador: null } },
   },
+  ventas: {
+    automaticas: 2,
+    mayor: {
+      cliente: 'Hotel de ejemplo',
+      lineas: [
+        { cuenta: 'Clientes', lado: 'debe', monto: 2_800_000 },
+        { cuenta: 'Ventas', lado: 'haber', monto: 2_500_000 },
+        { cuenta: 'IVA débito fiscal', lado: 'haber', monto: 300_000 },
+      ],
+    },
+    aMano: ['Liquidación del IVA de 2026-12', 'ISR de 2026-12'],
+    clientes: [
+      { nombre: 'Hotel de ejemplo', debe: 2_800_000 },
+      { nombre: 'Condominio de ejemplo', debe: 1_680_000 },
+    ],
+    saldo: 4_480_000,
+  },
 };

@@ -11,6 +11,8 @@ import {
   type SaldosEsperados,
 } from './comprobar-contabilidad.js';
 import { retencionesDe } from './comprobar-libros.js';
+import { comprobarPartidasDeVentas } from './comprobar-partidas-de-ventas.js';
+import { EMPRESA_B } from './datos.js';
 import { utilidadNeta } from './lecturas.js';
 import type { MesDeLaOficina, PlanDeLaOficina } from './plan.js';
 
@@ -44,6 +46,7 @@ export async function comprobarB(control: Control, plan: PlanDeLaOficina): Promi
     const retenido = await retencionesDe(control, mes.mes);
     control.diferencias.monto(`retenciones de ${mes.mes}`, retenido, 0);
   }
+  await comprobarPartidasDeVentas(control, plan, EMPRESA_B);
   await comprobarClientes(control, plan, SALDOS_DE_B.clientes);
   await comprobarResultadoDeB(control, plan);
   await comprobarSinNoCorriente(control, ultimo.hasta);

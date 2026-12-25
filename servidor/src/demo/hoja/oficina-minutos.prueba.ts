@@ -20,9 +20,14 @@ describe('los minutos de la oficina', () => {
     expect(texto).toContain('en la misma ficha, «Ver partida»');
   });
 
-  it('escriben los tres nombres de las partidas y cómo se buscan', () => {
-    expect(texto).toContain('en «Buscar por glosa» escriba 2026-12');
-    expect(texto).toContain('Ventas de 2026-12; Liquidación del IVA de 2026-12; ISR de 2026-12');
+  it('enseñan que las ventas se contabilizan solas y que quedan dos partidas al contador', () => {
+    expect(texto).toContain('Las ventas se contabilizan solas; el contador liquida los impuestos');
+    expect(texto).toContain('en «Buscar por glosa» escriba Venta con factura');
+    expect(texto).toContain('en «Buscar por glosa» escriba de 2026-12');
+    expect(texto).toContain('Liquidación del IVA de 2026-12; ISR de 2026-12');
+    expect(texto).toContain('Clientes Q28,000.00 al debe, Ventas Q25,000.00 al haber');
+    expect(texto).toContain('Hotel de ejemplo Q28,000.00 y Condominio de ejemplo Q16,800.00; total Q44,800.00');
+    expect(texto).not.toContain('tres partidas');
   });
 
   it('usan los nombres de las pantallas', () => {

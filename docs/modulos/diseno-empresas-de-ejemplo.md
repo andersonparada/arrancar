@@ -19,8 +19,8 @@ fórmulas del código cuando se indica. Lo marcado **[M]** hay que medirlo o con
 
 | # | Hecho comprobado en el código | Consecuencia |
 |---|---|---|
-| H1 | Contabilidad no tiene reglas para `libro-de-ventas.*` ni `cuentas-por-cobrar.*` (VCJ-12), y el costo de venta queda en espera (`REGLA_DE_VENTA_ACTIVA = false`) | Contabilidad junto con Ventas y cobros e Inventarios daría diferencias en Bancos e Inventario. **Finca y comercio van sin Contabilidad**, como ya decidió el representante (`estudio-modulos-apagados.md` §9) |
-| H2 | En la oficina, las facturas de venta tampoco generan partida | Las ventas se asientan con **tres partidas manuales al mes** (ventas, IVA e ISR). Los cobros entran como notas de crédito de Bancos con un concepto enlazado a Clientes, que sí generan partida |
+| H1 | Contabilidad no asentaba las ventas (VCJ-12). **Resuelto por VCJ-12 corta**, pero la demo de finca y comercio no se rehízo | **Finca y comercio siguen sin Contabilidad**, como ya decidió el representante (`estudio-modulos-apagados.md` §9) |
+| H2 | En la oficina, las facturas de venta no generaban partida. **Resuelto (DEMO-OFICINA, 2026-12-25)** | Cada factura sin cartera se asienta sola contra Clientes. El contador escribe **dos partidas al mes** (IVA e ISR). Los cobros entran como notas de crédito de Bancos con un concepto enlazado a Clientes |
 | H3 | Solo hay formas de venta de control; la certificación FEL es VCJ-9 | En una empresa inscrita, cada venta de control lleva motivo; se usa `pendiente_de_fel`. Una venta de control y una factura del Libro **nunca** son la misma venta: duplicaría la deuda |
 | H4 | Una factura del Libro de ventas no descarga inventario | En el comercio, la mercadería sale por el mostrador; por el Libro solo van **servicios** |
 | H5 | `cultivos.jornales.origen` y `origen_desde` son de la empresa y auditadas desde PL-11c (§10.3 y §19.21 de la cuadrilla); en el archivo de instalación no dejan arrancar | La demo las fija por empresa al cargar. La siembra que enseña **ganancia** se trabaja antes de esa fecha |
@@ -289,26 +289,28 @@ diciembre:
 
 | Hecho | Q | Cómo llega a Contabilidad |
 |---|---:|---|
-| Facturas de venta | 40,000.00 + IVA 4,800.00 | Libro de ventas y la partida manual 1 |
+| Facturas de venta | 40,000.00 + IVA 4,800.00 | Solas, desde Libro de ventas: una partida por factura, contra Clientes |
 | Compras y gastos, alquiler incluido | 18,000.00 + IVA 2,160.00 | Solas, desde Libro de compras |
 | De ellos, el alquiler | 3,000.00 + IVA 360.00, menos **150.00** de ISR retenido (5 %) | Sola; la retención se entera el mes siguiente |
 | Cobro de lo del mes anterior | 44,800.00 | Solo, desde Bancos |
 | Pago de lo del mes anterior | 20,010.00 a proveedores y 150.00 de retención | Solos, desde Cuentas por pagar y Bancos |
 | Planilla: dos personas, sueldos 4,200.00 y 6,000.00 más 250.00 de bonificación cada una | Líquido 10,207.34 | Sola |
 | Cuota laboral 492.66 y patronal 1,292.34 | 1,785.00 | Sola; se paga el mes siguiente |
-| IVA por pagar | 2,640.00 | Partida manual 2; se paga el mes siguiente |
-| ISR opcional simplificado: 5 % de 30,000 y 7 % de 10,000 | 2,200.00 | Partida manual 3; se paga el mes siguiente |
+| IVA por pagar | 2,640.00 | Partida manual 1; se paga el mes siguiente |
+| ISR opcional simplificado: 5 % de 30,000 y 7 % de 10,000 | 2,200.00 | Partida manual 2; se paga el mes siguiente |
 | Aguinaldo al 30 de noviembre, solo en diciembre | 2,543.01 (10,200 × 91 ÷ 365) | Sola, contra su provisión |
 
-**Las tres partidas manuales** llevan fecha del último día del mes y el Libro de ventas como respaldo:
+**Las ventas se asientan solas** (DEMO-OFICINA): cada factura, el día de su emisión, Clientes contra Ventas e IVA débito fiscal. La oficina no tiene Ventas y cobros, así que se enlazan `clientes`, `ingresos_por_ventas` e
+`iva_debito_fiscal`. El cobro no se duplica: la factura mueve Clientes, Ventas e IVA; la nota de Bancos, Bancos y Clientes. Ninguna partida a mano mueve Clientes.
 
-| # | Partida | Debe | Haber |
-|---|---|---|---|
-| 1 | Ventas del mes | Clientes 44,800.00, una línea por cliente con su tercero | Ventas 40,000.00 e IVA débito fiscal 4,800.00 |
-| 2 | Liquidación del IVA | IVA débito fiscal 4,800.00 | IVA crédito fiscal 2,160.00 e IVA por pagar 2,640.00 |
-| 3 | ISR del mes | Gasto de ISR 2,200.00 | ISR por pagar 2,200.00 |
+**Las dos partidas manuales** llevan fecha del último día del mes (8 en A y 3 en B en total):
 
-- Los pagos de impuestos en Bancos llevan conceptos enlazados a IVA por pagar, ISR por pagar y Retenciones de ISR por pagar. Con VCJ-12 solo se quita la partida 1.
+| # | Partida | Debe | Haber | Respaldo |
+|---|---|---|---|---|
+| 1 | Liquidación del IVA | IVA débito fiscal 4,800.00 | IVA crédito fiscal 2,160.00 e IVA por pagar 2,640.00 | Libros de compras y ventas (SAT-2237) |
+| 2 | ISR del mes | Gasto de ISR 2,200.00 | ISR por pagar 2,200.00 | Datos para el ISR mensual |
+
+- Los pagos de impuestos en Bancos llevan conceptos enlazados a IVA por pagar, ISR por pagar y Retenciones de ISR por pagar.
 - **Aguinaldo:** la planilla de A es mensual y la de diciembre saldría tarde. Va en una **complementaria de noviembre** pagada antes del 15 de diciembre, creada antes de cerrar noviembre **[M]**. Vale lo mismo que en la finca si la ruta no lo permite.
 - Las dos personas entran el 1 de septiembre, con contrato escrito y jornada diurna de 44 horas efectivas, pagadas como 48. Con cuatro meses de sueldo en el año, la retención de ISR esperada es cero **[M]**.
 
@@ -324,7 +326,7 @@ provisiones de aguinaldo, Bono 14 y vacaciones las calcula la aplicación y baja
 
 **Bandeja de la SAT de A:** tres DTE recibidos ficticios de enero, importados y **sin registrar**, para el guion. Uno es del arrendante, con retención. Llevan fecha entre el 2 de enero y `--dia`, y no mueven diciembre.
 
-**Empresa B, sobre utilidades** (noviembre y diciembre, sin planilla): apertura 25,000.00. Cada mes vende 12,000.00 + 1,440.00 y gasta 4,000.00 + 480.00; IVA 960.00. En diciembre, provisión del ISR: 25 % de 16,000.00 = 4,000.00. Bancos
+**Empresa B, sobre utilidades** (noviembre y diciembre, sin planilla): apertura 25,000.00. Cada mes vende 12,000.00 + 1,440.00 (su factura se asienta sola) y gasta 4,000.00 + 480.00; IVA 960.00. En diciembre, provisión del ISR: 25 % de 16,000.00 = 4,000.00. Bancos
 **33,000.00**, resultado **12,000.00** y patrimonio **37,000.00** (33,000 + 13,440 − 4,480 − 960 − 4,000). El trimestre de octubre a diciembre no lleva pago trimestral: se paga con la declaración anual, a más tardar el
 31 de marzo de 2027 (LAT, arts. 38 y 39). El ISO no aplica: B está en sus primeros cuatro trimestres de operación (Decreto 73-2008, art. 4, literal c). A tampoco lo paga, por estar en el opcional simplificado (literal f). Se carga de última.
 
@@ -403,7 +405,8 @@ Lee por la API con el propietario de cada empresa. Compara en centavos y con tol
 | A y B | Cuadraturas a cada fin de mes: `cuadra: true`, sin diferencias, `sinEnlace` vacío y `pendientes` vacío |
 | A y B | Hechos sin partida: 0; balance de comprobación con Debe = Haber; puente de apertura en 0.00 |
 | A | Los tres primeros meses cerrados; la revisión del cuarto (diciembre), sin hallazgos que impidan cerrar |
-| A, cada mes | Ventas del mayor = Libro de ventas sin IVA. **Es un enlace hecho a mano y por eso se revisa aparte** |
+| A, cada mes | Ventas del mayor = Libro de ventas sin IVA |
+| A y B | Cada factura de venta tiene exactamente una partida contabilizada, y ninguna partida a mano mueve Clientes |
 | A, cada mes | IVA débito y crédito en cero después de liquidar; IVA por pagar = datos del SAT-2237; ISR por pagar = «ISR mensual» del Libro de ventas |
 | A, cada mes | Retenciones por pagar = retenciones del Libro de compras; Clientes del mayor = facturas − cobros, cliente por cliente |
 | Comercio | Ningún pago de IVA ni de ISR |
@@ -434,7 +437,7 @@ DEMO-1 lo prueba en un celular real: iniciar sesión, ver los estilos y guardar 
 
 **En las tres se dice abiertamente (D3):**
 
-- «Todavía faltan la factura electrónica, la contabilidad automática de las ventas y el pago por lote del aguinaldo y del Bono 14.»
+- «Todavía faltan la factura electrónica y el pago por lote del aguinaldo y del Bono 14.» En la oficina, de las ventas: «la de efectivo, la de tarjeta, la de dólares, la factura especial y las retenciones que hace el cliente todavía no se contabilizan solas».
 - «El sistema prepara los datos de las declaraciones; no las presenta.»
 
 En finca y comercio, además: «Este comprobante no sustituye la factura. Mientras se conecta el certificador, la factura se emite aparte.»
@@ -495,13 +498,13 @@ En finca y comercio, además: «Este comprobante no sustituye la factura. Mientr
 | 5–8 | A: Libros de compras y ventas y SAT-2237 | Del último mes: IVA de Q2,640.00. «Son los datos para declarar.» |
 | 8–10 | A: Retenciones e ISR mensual | Retención de Q150.00 e ISR de Q2,200.00 |
 | 10–12 | A: Planillas, la **ordinaria** del último mes | Recibos y, en la misma ficha, «Ver partida». En «Planilla del período» se elige la ordinaria, no la complementaria del aguinaldo, que es la que abre |
-| 12–14 | A: partidas de ventas del mes | «Las compras, la planilla y el banco se contabilizan solos. **Las ventas, por ahora, con tres partidas al mes.**» |
+| 12–14 | A: **Las ventas se contabilizan solas; el contador liquida los impuestos** | Partidas del último mes con «Venta con factura» en «Buscar por glosa» (salen dos) y se abre la de Hotel Guayabal: Clientes Q28,000.00 contra Ventas Q25,000.00 e IVA débito Q3,000.00. Se busca «de 2026-12» (salen las dos a mano; con el mes a secas saldrían también las compras). Reportes → «Auxiliar por tercero» de Clientes, del mismo mes: Q28,000.00 y Q16,800.00, total Q44,800.00. «Cada factura del libro ya trae su partida, igual que las compras, la planilla y el banco. A usted le quedan dos al mes: la liquidación del IVA y el ISR, porque ahí decide el contador.» |
 | 14–16 | Cuadraturas y revisión del último mes | **Poner el corte** en el último día del último mes (la pantalla abre con la de hoy). Cada cuenta comparada: módulo, mayor y diferencia cero (Bancos, Proveedores y las provisiones de Planilla) |
 | 16–18 | Balance general, estado de resultados e impresión de libros | **Balance general:** poner la fecha de corte (31/12/2026; abre con la de hoy). **Estado de resultados:** pide un período y abre del 1 de enero a hoy: poner primero la inicial, 01/09/2026, y la final, 31/12/2026. Las firmas son ficticias, con «(ejemplo)». Imprimir y exportar. Si preguntan por los avisos de impresión: «El programa le recuerda lo que falta» |
 | 18–19 | Cerrar el último mes | «Se cierra el mes, no el ejercicio.» Solo si la revisión del ensayo salió limpia |
 | 19–20 | Servicios Llovizna (B) y Librería Madrugada (C); A es Mantenimientos Jocotal y el selector las ordena por nombre | Una sobre utilidades, y un pequeño contribuyente solo con libros. No se abren Planilla ni los formularios que no aplican |
 
-**Se evita:** decir que las ventas se contabilizan solas o que el sistema presenta declaraciones; registrar una compra sin destino (LC-DP); abrir Contabilidad en C; plantaciones sin Activos fijos.
+**Se evita:** decir que los impuestos se asientan solos, que el sistema presenta declaraciones o que **toda** venta se contabiliza sola; registrar una compra sin destino (LC-DP); abrir Contabilidad en C; plantaciones sin Activos fijos.
 
 #### Cifras con la demo del lunes 4 de enero de 2027 (DEMO-6e)
 
@@ -602,6 +605,7 @@ ventas `0011` y core `0046`. **Un defecto de la aplicación no se arregla dentro
 | **NUM-2b** | Hallazgos de pantalla de NUM-2 (dos altos, medios y bajos). **Hecho (2026-12-24)**, solo cliente, sin migraciones, permisos ni rutas. Decisiones: ninguna sección se cierra sola (`DetallePlegable` abre por un error o un dato y solo la persona la cierra; una prueba prohíbe enlazar `open` en un `<details>`); el aviso de `CasillaDeNumero` baja a su propio renglón y un `fieldset` puede encogerse (reglas en `estilos.css`); el error de lo escrito manda sobre el del formulario y sale al salir del campo (billetes, cheques y otros medios del turno, libro de ventas, mostrador, ajuste, conteo, «Monto que cubre», anticipo, fondo, tope, fondo inicial y horas de la cuadrilla); con una cifra mal escrita no se dice «cuadra» ni se muestran sumas ni totales (arqueos, líneas de compras y ventas, cobro), y el cobro no pide decir de qué es un anticipo; al liquidar, el otro monto queda vacío en vez de salir de una cifra a medias; la fila de la partida y la del cheque se alinean arriba. Pendientes: verlo en la aplicación (celular, teclado táctil y modo oscuro; el ancho de la casilla y del `fieldset` se comprobó con una maqueta en Chromium, no con las pantallas); las horas extra y unidades de las novedades, las partes del reparto y las aplicaciones de insumos siguen sin probar | NUM-2 | — Corrección de la revisión: el borrador de El día de la cuadrilla se envía aunque haya una casilla mal escrita (`admiteNumerosMalEscritos`; esa cifra viaja vacía); guardar el día sigue impedido. |
 | **NUM-2c** | Hallazgos de pantalla de NUM-2b. **Hecho (2026-12-24)**, solo cliente, sin migraciones, permisos ni rutas. Decisiones: con una cifra mal escrita se dice «hay cifras por revisar» y no hay total, resta ni «cuadra» (partida, mostrador, pedido y entrega, pagos, jornales de la labor, reparto y partes del costo, tarjeta del día); recepción, entrada manual, reparto, «Monto a asignar», área tratada, peso y condición corporal, metas del lote, jornada de cuadrilla, novedades y «Misma cantidad a todos» usan la revisión común; en la grilla la columna se ensancha para el aviso; lo que se revisa antes de enviar (cobro y registro de labor, aplicación, cosecha y pérdida) se quita al corregirlo; con una casilla mal escrita el día ya no dice que se puede guardar; «Anotar cada trabajador» sin jornaleros manda a Cultivos, Jornaleros solo a quien puede registrarlos; el ajuste usa una columna que puede encogerse en el celular. Pendientes: verlo en la aplicación (celular, teclado táctil y modo oscuro; el ancho del ajuste se comprobó con una maqueta en Chromium); quedan campos de número de otras pantallas sin la revisión común (entre ellos pesos de manga, ventas, compras y destete, leche y suministros en Ganadería) | NUM-2b |
 | **DEMO-COSTO-REAL** | La hoja y el guion con el costo real de T-1 tras PL-11a a PL-11c. **Hecho (2026-12-24)**, solo en `servidor/src/demo` y documentos, sin migraciones, permisos ni cambios de cálculo. Decisiones: el cálculo a mano coincide con la aplicación, así que no se corrigió el sistema; T-1 pasa al minuto 6–7, antes de aprobar la planilla, porque al aprobar cambian sus cifras; la subida se calcula como la redondea la pantalla. Pendientes: el factor de prestaciones de la demo (punto 11); la suite a pedido comprueba la aprobación, pero el guion no se recorrió en el navegador | PL-11c | 1 |
+| **DEMO-OFICINA** | Las ventas de la oficina después de VCJ-12 corta. **Hecho (2026-12-25)**, sin migraciones, permisos, rutas ni eventos nuevos. Decisiones: la oficina sigue **sin** Ventas y cobros; la factura sin cartera se asienta contra Clientes si todo lo liquidado es por cobrar o de banco (y sus rebajas y devoluciones) y suma el total; una partida por factura; consumidor final va a Clientes sin tercero; la ficha del Libro de ventas tiene «Ver partida»; la factura que después entra a la cartera avisa que no se repita su partida. **Pendientes (antes de la primera oficina contable):** efectivo y saldo a favor sin cartera (hoy sus roles son solo de Ventas y cobros); retenciones que hace el cliente (pide un evento nuevo). **Después:** tarjeta, compensación, especie y sin contraprestación; al activar la cartera, avisar de las facturas ya cobradas por Bancos antes de ingresarlas; decir en Cuadraturas que Clientes no se compara sin cartera | 4 | La regla y «Ver partida»; la carga, la comprobación y el guion |
 
 - **Un paso a la vez**, en el orden de la tabla (comercio antes que finca) y sin quitar turno a PL-DIA-10b, CXC-5d y CXC-6d E y F. Lo programa `programador-backend` y lo revisa Opus.
 - **La revisión de las tablas ya se hizo** (`contador-guatemala`, `agronomo-guatemala` y `abogado-laboral-guatemala`): punto 18. Nada frena DEMO-1.
@@ -642,7 +646,7 @@ por perfil) puede apoyarse en estas tres cuentas.
 | Tablas de datos, sin base | Con el 4-1-2027. M-1: 68,806.24 y 8,193.76. S-1: 19,566.72 y 1,433.28. Finca, con jornal parejo: 47,823.63 y mínimo 44,550.17, y nunca bajo 15,000.00 con el 11, 18, 19, 25 y 29 de enero; con cuatro cortadores fijos, 47,054.23 y 44,110.49, con tolerancia de unos centavos por el redondeo de cada recibo. Pagos de enero: A 86,537.63 y comercio 44,826.88. Comercio, diciembre: 46,296.88 / 24,560 / 20,048 / 17,900. A, diciembre: 90,672.63 y 111,230.64. B: 33,000.00, 12,000.00 y 37,000.00. C: 33,100.00 |
 | Cada empresa con PostgreSQL de pruebas y `--dia 2026-12-21`, fijo. **A pedido, fuera de la suite común** | Carga completa y comprobación en verde, con las cifras propias de esa fecha |
 | `cliente.ts` ante un 429 | Espera y reintenta; con cualquier otro error, se detiene |
-| Comprobación con un dato alterado (un cobro de más, una partida de ventas de menos) | **Falla** y dice cuál cifra |
+| Comprobación con un dato alterado (un cobro de más, una factura de venta anulada) | **Falla** y dice cuál cifra |
 | Cargar dos veces, a pedido | Mismas cifras |
 
 **Por qué el 21 de diciembre de 2026:** es una fecha ya pasada, así que la prueba no depende del reloj; su historia cabe entera en 2026, donde empiezan las cifras legales (H11), y cubre el aguinaldo de la finca y de A, la fiesta local y un asueto entre semana. No
@@ -657,7 +661,7 @@ Las pruebas con base usan `BD_PRUEBAS` y su prefijo, no `arrancar_demo`: el carg
 | PL-DIA-10 (unido) y PL-DIA-10b | Cambian textos y pantallas de la cuadrilla. DEMO-2 usa la API; el guion y DEMO-6 esperan a que se una PL-DIA-10b |
 | CXC-5d y CXC-6d E y F | Tocan cobros y depósitos. DEMO-3 y la parte de ventas de DEMO-2 se programan ya y se vuelven a comprobar al unirlos |
 | PL-11b y PL-11c | **Unidos.** La demo ya fija `origen` por empresa (el archivo de instalación ya no lo trae) y las cifras de T-1 son las de DEMO-COSTO-REAL (punto 11) |
-| VCJ-12 | Al contabilizar ventas y cobros, se quita la partida 1 de A (ventas); quedan la del IVA y la del ISR. Dejarla duplicaría los ingresos |
+| VCJ-12 | **Unido y aplicado** (DEMO-OFICINA): se quitó la partida de ventas de A y de B; quedan la del IVA y la del ISR |
 | VCJ-9 | Cambia lo que se dice de la factura electrónica en el comercio |
 | SOP-1b y SOP-1c | Limitan más a soporte. No afectan: solo da de alta |
 | Cables y pantes (bloque 2) | Otra cuenta más adelante, con la misma base de trabajo |
@@ -689,6 +693,8 @@ Las pruebas con base usan `BD_PRUEBAS` y su prefijo, no `arrancar_demo`: el carg
 > 17. **Los saldos de banco de los puntos 6, 7 y 8 se recalculan.** El banco inicial de la finca sube lo necesario para que nunca baje de Q15,000.00; no se quitan costos. Con las tablas recalculadas, el contador, el agrónomo y el abogado laboral las revisan una vez antes de cargar.
 >
 > **Queda para el dueño:** D1 y D2. Ninguna frena la programación.
+
+**Con VCJ-12 corta (DEMO-OFICINA, 2026-12-25)** la decisión 4 queda en dos partidas al mes (IVA e ISR): la de ventas sale sola.
 
 **Lo que cambió después, con la revisión del punto 18:** en la decisión 3, el factor patronal es 10.67; en la 5, M-1 cuesta 68,806.28 y gana 8,193.72; en la 9, la ley solo exige la mitad del aguinaldo en diciembre. La respuesta se deja como se dio.
 

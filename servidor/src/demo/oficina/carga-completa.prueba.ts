@@ -13,15 +13,10 @@ import { empresasDeLaOficina } from './cargar.js';
 import { comprobarOficina } from './comprobar.js';
 import { CONTADORA, EMPRESA_A } from './datos.js';
 import { activar } from './empresa.js';
+import { planDeLaOficina } from './plan.js';
 
 const entorno = usarEntornoApi();
 const calendario = calendarioDeLaDemo('2026-12-21', '2026-12-21');
-
-interface Partida {
-  id: string;
-  glosa: string;
-  fecha: string;
-}
 
 describe.skipIf(!process.env['DEMO_COMPLETA'])('la carga completa de la oficina', () => {
   let contadora: ClienteDeDemo;
@@ -55,12 +50,15 @@ describe.skipIf(!process.env['DEMO_COMPLETA'])('la carga completa de la oficina'
     expect(diferencias.join('\n')).toContain(`${EMPRESA_A.nombre}: banco en libros hoy`);
   }, 60_000);
 
-  it('sin la partida de ventas de un mes, falla y dice que las ventas no cuadran', async () => {
+  it('con una factura del último mes anulada, falla y dice que las ventas no cuadran', async () => {
     await enLaEmpresaA();
-    const { elementos } = await contadora.get<{ elementos: Partida[] }>('/api/contabilidad/partidas?limite=200');
-    const ventas = elementos.find(({ glosa }) => glosa === `Ventas de ${calendario.mesesCompletos[3]}`)!;
-    await contadora.post(`/api/contabilidad/partidas/${ventas.id}/anular`, {
-      ...{ motivo: 'Dato alterado de la prueba', fecha: ventas.fecha },
+    const { meses } = planDeLaOficina(calendario, EMPRESA_A);
+    const { desde, hasta } = meses[meses.length - 1]!;
+    const { elementos } = await contadora.get<{ elementos: { id: string }[] }>(
+      `/api/libro-de-ventas/documentos?periodo=${desde}`,
+    );
+    await contadora.post(`/api/libro-de-ventas/documentos/${elementos[0]!.id}/anular`, {
+      ...{ causa: 'fel_anulada_en_la_sat', fechaDeAnulacion: hasta, motivo: 'Dato alterado de la prueba' },
     });
     const diferencias = await comprobarOficina(contadora, calendario);
     expect(diferencias.join('\n')).toContain(`${EMPRESA_A.nombre}: Ventas al`);

@@ -8593,3 +8593,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   ficha y la lista dicen de dónde salió el efectivo, Dinero guardado muestra el destino «Proveedor» y ya no manda a anotar a
   mano el pago de una factura. Sin migraciones ni permisos nuevos. Falta verlo en la aplicación:
   `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §32.
+- **2026-12-25 — DEMO-OFICINA.** El Libro de ventas asienta solo, contra Clientes, la factura sin cartera que queda por
+  cobrar o entra al banco (antes quedaba «con error»), y su ficha tiene «Ver partida». La demo de la oficina deja la
+  partida de ventas a mano: quedan la del IVA y la del ISR. Sin migraciones ni permisos nuevos. Faltan el efectivo sin
+  cartera y las retenciones del cliente: `docs/modulos/diseno-empresas-de-ejemplo.md`, tabla de pasos.
