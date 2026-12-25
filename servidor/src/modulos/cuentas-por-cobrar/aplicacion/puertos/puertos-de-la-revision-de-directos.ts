@@ -21,7 +21,7 @@ export interface VentaSinCajaAnulada {
 }
 
 export type TipoDeRegistroTardio =
-  'recibo' | 'recibo_anulado' | 'venta' | 'devolucion' | 'deposito' | 'deposito_anulado';
+  'recibo' | 'recibo_anulado' | 'venta' | 'devolucion' | 'deposito' | 'deposito_anulado' | 'salida' | 'salida_anulada';
 
 /** Algo con fecha hasta el corte que se anotó después de él: cambia un saldo ya revisado. */
 export interface RegistroTardio {

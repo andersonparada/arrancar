@@ -11,6 +11,8 @@ const CONCEPTOS: Record<string, string> = {
   devolucion_anulada: 'Devoluciones anuladas',
   deposito: 'Depositado',
   deposito_anulado: 'Depósitos anulados',
+  salida: 'Salidas de dinero',
+  salida_anulada: 'Salidas anuladas',
 };
 
 type Guardado = CobradoSinCajaNiBanco['dineroGuardado'];

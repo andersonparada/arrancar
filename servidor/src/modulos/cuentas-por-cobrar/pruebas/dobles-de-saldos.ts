@@ -193,8 +193,9 @@ export class BancoDeDevolucionesEnMemoria implements OrdenesDeDevolucionAlBanco 
     return { movimientoId: crypto.randomUUID() };
   }
 
-  async anular(_operador: Operador, { movimientoId }: { movimientoId: string }): Promise<void> {
+  async anular(_operador: Operador, { movimientoId }: { movimientoId: string }) {
     this.anulados.push(movimientoId);
+    return { forma: 'con_inverso' as const };
   }
 
   async medios() {

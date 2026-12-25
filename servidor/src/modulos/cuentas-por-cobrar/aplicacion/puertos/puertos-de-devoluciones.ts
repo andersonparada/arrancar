@@ -1,3 +1,4 @@
+import type { FormaDeAnulacion } from '../../../core/contratos/bancos.contratos.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { Devolucion, DevolucionNueva } from '../../dominio/devolucion.js';
 import type { AnulacionConMotivo } from './puertos-de-saldo-a-favor.js';
@@ -109,7 +110,7 @@ export interface AnulacionesEnBancos {
   anular(
     operador: Operador,
     anulacion: { documentoId: string; movimientoId: string; motivo: string; fecha: string },
-  ): Promise<void>;
+  ): Promise<{ forma: FormaDeAnulacion }>;
 }
 
 /** Cuándo quedó libre por última vez el saldo de los recibos y las notas cuyo saldo se devuelve, se aplica o se cruza. */

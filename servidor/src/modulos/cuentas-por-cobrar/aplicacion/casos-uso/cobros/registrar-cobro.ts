@@ -24,6 +24,12 @@ const conFechaDeEfecto = <L extends { cargoId: string }>(
   lineas: readonly L[],
 ): Array<L & { fecha: string }> => lineas.map((linea) => ({ ...linea, fecha: de(linea.cargoId) }));
 
+/** La cuenta del depósito que se ordena o la de la nota que se liga. */
+const cuentaDondeEntro = (pedido: PeticionDeCobro, { dinero }: CobroRevisado): string | null => {
+  if (pedido.forma === 'deposito') return pedido.cuentaBancariaId!;
+  return pedido.forma === 'nota_ligada' ? dinero.nota!.cuentaBancariaId : null;
+};
+
 type CobroSinEstado = Omit<Cobro, 'estado' | 'depositoDeEfectivoId' | 'rechazo'>;
 type CobroPorGuardar = CobroRevisado & { diferencias: DiferenciaRevisada[]; efecto: FechasDeEfecto };
 type ConHuella = { huella: HuellaDelCobro };
@@ -101,7 +107,8 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
     await cobros.agregarAplicaciones(cobro, aplicaciones);
     await cobros.agregarRetenciones(cobro, revisado.retenciones);
     await this.avisarALibroDeVentas(operador, cobro, revisado);
-    return { cobro, evento: this.evento(operador, cobro, { revisado, aplicaciones }) };
+    const cuentaBancariaId = cuentaDondeEntro(pedido, revisado);
+    return { cobro, evento: this.evento(operador, cobro, { revisado, aplicaciones, cuentaBancariaId }) };
   }
 
   /** La deuda de la clase del recibo antes de aplicar nada y lo que quedará después, sin lo que se perdona al cobrar. */
@@ -160,19 +167,19 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
   private evento(
     operador: Operador,
     cobro: CobroSinEstado,
-    { revisado, aplicaciones }: { revisado: CobroPorGuardar; aplicaciones: NuevaAplicacionDeCobro[] },
+    {
+      revisado,
+      aplicaciones,
+      cuentaBancariaId,
+    }: { revisado: CobroPorGuardar; aplicaciones: NuevaAplicacionDeCobro[]; cuentaBancariaId: string | null },
   ): CobroRegistrado {
     const retenciones = conFechaDeEfecto(revisado.efecto, revisado.retenciones);
     const aFavor = saldoAFavorDelCobro(cobro.montoCentavos, revisado.lineas);
     return new CobroRegistrado({
       cobroId: cobro.id,
       empresaId: operador.empresaId,
-      clienteId: cobro.clienteId,
-      forma: cobro.forma,
-      medio: cobro.medio,
-      fecha: cobro.fecha,
-      montoCentavos: cobro.montoCentavos,
-      movimientoId: cobro.movimientoId,
+      ...{ clienteId: cobro.clienteId, forma: cobro.forma, medio: cobro.medio, fecha: cobro.fecha },
+      ...{ montoCentavos: cobro.montoCentavos, movimientoId: cobro.movimientoId, cuentaBancariaId },
       destinoDelDinero: destinoDelDinero(cobro),
       aplicaciones,
       retenciones: retenciones.map(({ retencionId, ...linea }) => ({ retencionRecibidaId: retencionId, ...linea })),

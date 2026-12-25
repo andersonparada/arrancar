@@ -1,0 +1,65 @@
+import { and, eq, sql } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
+import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type {
+  AnulacionDeSalidaDeValores,
+  HuellaDeSalida,
+  RepositorioDeSalidasDeValores,
+} from '../../aplicacion/puertos/puertos-de-salidas.js';
+import type { SalidaDeValores } from '../../dominio/salidas/salida-de-valores.js';
+import { aSalidaDeValores } from './salida-de-valores.mapeador.js';
+import { salidasDeValores as tabla } from './salidas-de-valores.tablas.js';
+
+const igualSinSignos = (columna: AnyPgColumn, valor: string) =>
+  sql`${columna} = upper(regexp_replace(${valor}, '[^A-Za-z0-9]', '', 'g'))`;
+
+export class RepositorioDeSalidasDeValoresDrizzle implements RepositorioDeSalidasDeValores {
+  async agregar({ efectivoCentavos, ...salida }: SalidaDeValores & HuellaDeSalida): Promise<void> {
+    const empresaId = sql<string>`nullif(current_setting('app.empresa_id', true), '')::uuid`;
+    await transaccionEnCurso()
+      .insert(tabla)
+      .values({ ...salida, empresaId, efectivo: deCentavos(efectivoCentavos) });
+  }
+
+  async bloquear(id: string): Promise<SalidaDeValores | null> {
+    const [fila] = await transaccionEnCurso().select().from(tabla).where(eq(tabla.id, id)).for('update');
+    return fila ? aSalidaDeValores(fila) : null;
+  }
+
+  async marcarAnulada(id: string, { fecha, motivo, anuladoPor }: AnulacionDeSalidaDeValores): Promise<void> {
+    await transaccionEnCurso()
+      .update(tabla)
+      .set({
+        estado: 'anulado',
+        fechaDeAnulacion: fecha,
+        anuladoEn: sql`now()`,
+        anuladoPor,
+        motivoDeAnulacion: motivo,
+      })
+      .where(eq(tabla.id, id));
+  }
+
+  async porClave(clave: string) {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: tabla.id, hashDelContenido: tabla.hashDelContenido })
+      .from(tabla)
+      .where(eq(tabla.claveDeIdempotencia, clave));
+    return fila ?? null;
+  }
+
+  async conLaBoleta(cuenta: string, boleta: string) {
+    const [fila] = await transaccionEnCurso()
+      .select({ anioDeNumero: tabla.anioDeNumero, numero: tabla.numero })
+      .from(tabla)
+      .where(
+        and(
+          eq(tabla.destino, 'banco'),
+          eq(tabla.estado, 'vigente'),
+          igualSinSignos(tabla.cuentaNormalizada, cuenta),
+          igualSinSignos(tabla.boletaNormalizada, boleta),
+        ),
+      );
+    return fila ?? null;
+  }
+}

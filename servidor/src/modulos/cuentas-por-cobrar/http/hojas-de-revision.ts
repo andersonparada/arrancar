@@ -30,6 +30,8 @@ const TIPOS_TARDIOS = {
   devolucion: 'Devolución',
   deposito: 'Depósito',
   deposito_anulado: 'Depósito anulado',
+  salida: 'Salida de dinero',
+  salida_anulada: 'Salida anulada',
 };
 
 const COLUMNAS_DE_ANULADAS = [

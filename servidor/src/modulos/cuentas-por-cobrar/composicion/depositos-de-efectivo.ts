@@ -60,13 +60,10 @@ function consultas(paraLeer: DependenciasDeLeerDepositos, dinero: DineroGuardado
  */
 export function rutasDeDepositosDeEfectivoComponidas(): FastifyPluginAsync {
   const guardia = guardiaDeFunciones();
-  const { auditoria, reloj } = dependenciasCompartidas();
+  const { auditoria, reloj, publicadorDeEventos: publicadorEventos } = dependenciasCompartidas();
   const lecturas = new ConsultasDeDepositosDeEfectivoDrizzle();
   const paraEscribir = {
-    guardia,
-    auditoria,
-    reloj,
-    lecturas,
+    ...{ guardia, auditoria, publicadorEventos, reloj, lecturas },
     depositos: new RepositorioDeDepositosDeEfectivoDrizzle(),
     banco: new OrdenesDeDepositoAlBancoEnMediador(),
     dinero: new DineroGuardadoDrizzle(),

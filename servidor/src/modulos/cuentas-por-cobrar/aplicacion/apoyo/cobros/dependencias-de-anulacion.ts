@@ -28,11 +28,17 @@ export interface DependenciasDeAnularCobro {
   libro: LibroDeVentasProcesado;
   retenciones: Pick<RetencionesDelLibro, 'marcarDescontada'>;
   banco: AnulacionesEnBancos;
+  /** De qué cuenta es la nota de un cobro: va en su evento de anulación. */
+  cuentasDeBancos: CuentasDeBancos;
   autorizaciones: AutorizacionesDeOperacion;
   publicadorEventos: PublicadorEventos;
   auditoria: Auditoria;
   reloj: Reloj;
   cargaInicial: CargaInicial;
+}
+
+export interface CuentasDeBancos {
+  cuentaDe(movimientoId: string): Promise<string | null>;
 }
 
 /** Lo que hace falta para deshacer un cobro ya revisado; lo usan la anulación de un cobro, de un recibo y de una venta. */
@@ -47,5 +53,6 @@ export type DependenciasDeDeshacerCobro = Pick<
   | 'libro'
   | 'retenciones'
   | 'banco'
+  | 'cuentasDeBancos'
   | 'auditoria'
 >;

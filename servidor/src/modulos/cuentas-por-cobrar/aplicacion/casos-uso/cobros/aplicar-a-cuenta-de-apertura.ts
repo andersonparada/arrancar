@@ -164,6 +164,7 @@ const evento = (operador: Operador, cobro: CobroDeApertura, lineas: readonly Apl
     fecha: cobro.fecha,
     montoCentavos: cobro.montoCentavos,
     movimientoId: null,
+    cuentaBancariaId: null,
     destinoDelDinero: destinoDelDinero(cobro),
     aplicaciones: lineas.map(({ cargoId, montoCentavos }) => ({ cargoId, montoCentavos, fecha: cobro.fecha })),
     retenciones: [],

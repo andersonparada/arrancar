@@ -1,4 +1,5 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
+import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type {
   ConsultasDeDepositosDeEfectivo,
@@ -15,6 +16,7 @@ export const RECURSO_DE_DEPOSITOS = 'cuentas-por-cobrar.depositos-de-efectivo';
 export interface DependenciasDeDepositar {
   guardia: GuardiaDeFunciones;
   auditoria: Auditoria;
+  publicadorEventos: PublicadorEventos;
   reloj: Reloj;
   depositos: RepositorioDeDepositosDeEfectivo;
   lecturas: ConsultasDeDepositosDeEfectivo;
