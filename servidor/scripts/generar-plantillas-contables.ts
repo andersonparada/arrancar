@@ -21,6 +21,7 @@ async function escribir({ nombre, hoja, filas }: ArchivoSugerido): Promise<void>
   datos.columns.forEach((columna) => Object.assign(columna, { width: 28, numFmt: '@' }));
   const firma = libro.addWorksheet('Firma del contador');
   firma.getColumn(1).width = 90;
+  firma.getColumn(1).alignment = { wrapText: true, vertical: 'top' };
   firma.addRows(HOJA_DE_FIRMA.map((linea) => [linea]));
   await libro.xlsx.writeFile(join(CARPETA, nombre));
 }

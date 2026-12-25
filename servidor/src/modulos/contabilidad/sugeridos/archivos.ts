@@ -10,8 +10,24 @@ export interface ArchivoSugerido {
   filas: string[][];
 }
 
+/** Lo que el contador revisa antes de firmar: recibe solo el Excel, sin la guía. */
+const PUNTOS_POR_REVISAR = [
+  '1. RTU: régimen de IVA y de ISR, y que sea persona individual (si es sociedad cambian el patrimonio y los socios).',
+  '2. Qué libros le tocan y con qué autorización (C. Com. art. 9).',
+  '3. Marco contable (NIIF para pymes o base fiscal) y si los cultivos van al costo, como supone la propuesta.',
+  '4. Plantaciones de varios años (papaya): plazo, y si van en 1.2.08 o en 1.1.07.',
+  '5. Lo deducible y lo no deducible, en especial 5.1.04, 5.1.09, 5.1.11, 5.1.13, 5.1.20 y 5.2.01.',
+  '6. La reserva para indemnizaciones (2.1.08) está apagada; si la enciende, confirma el tope y la parte de largo plazo.',
+  '7. Las cuentas unidas (1.1.17, 1.1.19 y 5.1.02); si quiere detalle, se separan antes de importar.',
+  '8. La categoría de cada artículo y el concepto de ingreso de cada producto.',
+  '9. La apertura: la puente a Capital, y los sueldos y cuotas por pagar.',
+  '10. Cada mes, en cero o explicadas: 1.1.08, 1.1.09, 1.1.24 a 1.1.28 y 3.1.06.',
+];
+
 /** El texto que firma el contador; cambia de versión cuando cambia la propuesta. */
 export const HOJA_DE_FIRMA = [
+  'Antes de firmar, revise:',
+  ...PUNTOS_POR_REVISAR,
   'Revisé la nomenclatura y los enlaces, hice los cambios anotados y autorizo su importación.',
   'Nombre:',
   'Número de colegiado o registro:',
