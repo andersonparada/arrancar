@@ -6,6 +6,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
+import EnlaceAPartida from '@/modulos/core/componentes/EnlaceAPartida.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import EnlaceASaldosAFavor from '../componentes/documentos/EnlaceASaldosAFavor.vue';
 import BotonReflejarAnulacion from '../componentes/documentos/BotonReflejarAnulacion.vue';
@@ -69,6 +70,7 @@ const volver = { texto: VENTANA_DE_DOCUMENTOS.titulo, ruta: { name: 'libro-de-ve
         Eliminar
       </BotonBase>
     </EncabezadoPagina>
+    <EnlaceAPartida :key="ficha.estado" origen="libro-de-ventas.documentos" :documento-id="documentoId" />
 
     <AvisosDelRegistro :avisos="avisosDelRegistro" @cerrar="avisosDelRegistro = []" />
     <EnlaceASaldosAFavor v-if="baja.quedoDineroAFavor.value" />

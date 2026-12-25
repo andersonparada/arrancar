@@ -19,6 +19,7 @@ const factura = {
   moneda: 'GTQ',
   destino: 'cuentas-por-cobrar',
   lineas: [{ conceptoDeIngresoId: 'maiz', baseCentavos: 1_000_000, ivaCentavos: 120_000 }],
+  liquidacion: [],
 };
 
 const planear = (cambios: object = {}) =>
@@ -44,8 +45,33 @@ describe('el documento del Libro de ventas en la contabilidad', () => {
     ]);
   });
 
+  const sinCartera = (...clases: [string, number][]) => ({
+    destino: null,
+    liquidacion: clases.map(([clase, montoCentavos]) => ({ clase, montoCentavos })),
+  });
+
+  it.each(['por_cobrar_sin_cartera', 'contado_banco'])('sin cartera, lo %s también carga Clientes', (clase) => {
+    expect(montos(planear(sinCartera([clase, 1_120_000])))).toEqual(montos(planear()));
+  });
+
+  it.each(['rebaja_por_cobrar_sin_cartera', 'devuelto_banco'])('la nota sin cartera con %s va al revés', (clase) => {
+    const nota = planear({ tipo: 'nota_de_credito', ...sinCartera([clase, 1_120_000]) });
+
+    expect(montos(nota)).toEqual(montos(planear({ tipo: 'nota_de_credito' })));
+  });
+
+  it('sin cliente, Clientes queda sin tercero', () => {
+    const plan = planear({ clienteId: null, ...sinCartera(['por_cobrar_sin_cartera', 1_120_000]) });
+
+    expect(plan).toMatchObject({ partida: { lineas: [{ rol: 'clientes', clienteId: null }, {}, {}] } });
+  });
+
   it.each([
-    ['sin ir a la cartera', { destino: null }],
+    ['en efectivo', sinCartera(['valores_por_depositar', 1_120_000])],
+    ['con tarjeta en parte', sinCartera(['contado_banco', 1_000_000], ['tarjeta_por_liquidar', 120_000])],
+    ['sin contraprestación', sinCartera(['sin_contraprestacion', 1_120_000])],
+    ['con una retención', sinCartera(['por_cobrar_sin_cartera', 1_100_000])],
+    ['sin liquidar', { destino: null }],
     ['en dólares', { moneda: 'USD' }],
     ['de un activo fijo', { tieneVentaDeActivo: true }],
     ['factura especial', { tipo: 'factura_especial_recibida' }],

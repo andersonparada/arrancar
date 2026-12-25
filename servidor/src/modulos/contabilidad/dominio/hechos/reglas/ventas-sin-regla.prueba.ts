@@ -19,6 +19,14 @@ describe('lo de Ventas y cobros y del Libro de ventas sin regla', () => {
     expect(regla.planear(delLibro)).toMatchObject({ detalle: expect.stringContaining('márquelo como resuelto') });
   });
 
+  it('de la factura que entra después a la cartera, avisa que no se repita su partida', () => {
+    const ingreso = (clase: string) =>
+      regla.planear(evento('cuentas-por-cobrar.documento_ingresado_sin_auxiliar', { clase, fecha: '2026-07-02' }));
+
+    expect(ingreso('por_cobrar_sin_cartera')).toMatchObject({ detalle: expect.stringContaining('no haga otra') });
+    expect(ingreso('saldo_a_favor_sin_cartera')).toMatchObject({ detalle: expect.stringContaining('Haga su partida') });
+  });
+
   it('no se ofrece a lo que ya tiene regla', () => {
     const resto = new ReglaDeVentasSinRegla(['cuentas-por-cobrar.cobro_registrado']);
 

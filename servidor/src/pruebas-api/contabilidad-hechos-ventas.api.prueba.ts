@@ -30,7 +30,10 @@ beforeAll(async () => {
 
 describe('un movimiento sin regla', () => {
   it('queda con error a la vista y se marca resuelto con un motivo', async () => {
-    const documento = await e.cuenta.propietario.post(RUTA_DOCUMENTOS_DE_VENTA, documentoDeVentaDePrueba(e));
+    const conTarjeta = documentoDeVentaDePrueba(e, {
+      liquidacion: [{ clase: 'tarjeta_por_liquidar', monto: '1120.00' }],
+    });
+    const documento = await e.cuenta.propietario.post(RUTA_DOCUMENTOS_DE_VENTA, conTarjeta);
     expect(documento.estado, JSON.stringify(documento.cuerpo)).toBe(201);
     const pendientes = async () =>
       (await e.cuenta.propietario.get(`${RUTA_DE_HECHOS}?estado=con_error`)).cuerpo.elementos;

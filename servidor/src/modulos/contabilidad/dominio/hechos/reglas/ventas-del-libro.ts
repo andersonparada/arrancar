@@ -22,6 +22,27 @@ const REBAJAN: readonly string[] = ['nota_de_credito', 'nota_de_abono'];
 const suma = ({ lineas }: Registrado, dato: 'baseCentavos' | 'ivaCentavos') =>
   lineas.reduce((total, linea) => total + linea[dato], 0);
 
+/**
+ * Sin cartera, lo que va a Clientes: lo que queda por cobrar y lo de banco, porque ese dinero lo asienta la nota de
+ * Bancos contra Clientes (cargarlo aquí lo duplicaría). Las rebajas y devoluciones van igual, al revés.
+ */
+const A_CLIENTES: readonly string[] = [
+  'por_cobrar_sin_cartera',
+  'contado_banco',
+  'rebaja_por_cobrar_sin_cartera',
+  'devuelto_banco',
+];
+
+/** Un documento sin destino se asienta si todo lo liquidado pasa por Clientes y suma su total. */
+function porQueNoPasaPorClientes({ destino, liquidacion = [], totalCentavos }: Registrado): string | null {
+  if (destino === 'cuentas-por-cobrar') return null;
+  if (!liquidacion.every(({ clase }) => A_CLIENTES.includes(clase))) {
+    return 'El documento se liquidó de una forma que todavía no se registra sola.';
+  }
+  const liquidado = liquidacion.reduce((total, { montoCentavos }) => total + montoCentavos, 0);
+  return liquidado === totalCentavos ? null : 'Lo liquidado no suma el total del documento (lleva una retención).';
+}
+
 /** La venta del activo la asienta su propio registro: repetir aquí la partida duplicaría la venta. */
 const DE_ACTIVO_FIJO: Explicacion = {
   porQue:
@@ -34,11 +55,10 @@ const DE_ACTIVO_FIJO: Explicacion = {
 
 /** Por qué un documento del libro todavía no tiene partida; `null` si la tiene. */
 function porQueSinRegla(datos: Registrado): string | null {
-  if (datos.destino !== 'cuentas-por-cobrar') return 'El documento no va a la cartera de clientes.';
   if (datos.moneda !== 'GTQ') return 'El documento está en otra moneda.';
   if (datos.tipo === 'factura_especial_recibida') return 'La factura especial todavía no se registra sola.';
   const cuadra = suma(datos, 'baseCentavos') + suma(datos, 'ivaCentavos') === datos.totalCentavos;
-  return cuadra ? null : 'El documento lleva otros montos además de la base y el IVA.';
+  return cuadra ? porQueNoPasaPorClientes(datos) : 'El documento lleva otros montos además de la base y el IVA.';
 }
 
 function sinReglaDe(datos: Registrado): Partial<Explicacion> | null {
@@ -66,7 +86,7 @@ function lineasDelDocumento(datos: Registrado): LineaPlanificada[] {
   ];
 }
 
-/** El documento de venta que va a la cartera es el ingreso; lo cobrado sale aparte, de sus recibos. */
+/** El documento de venta es el ingreso; lo cobrado sale aparte, de sus recibos o de la nota de Bancos. */
 export class ReglaDeDocumentoDeVentaRegistrado implements ReglaDeHecho {
   readonly nombres = ['libro-de-ventas.documento_registrado'] as const;
 
