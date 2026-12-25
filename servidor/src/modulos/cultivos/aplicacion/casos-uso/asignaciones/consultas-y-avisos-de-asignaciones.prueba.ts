@@ -69,7 +69,10 @@ describe('consultas', () => {
 
   it('la bandeja solo pide lo que se ofrece y dice qué se ofrece', async () => {
     const porAsignar = new PorAsignarFijo();
-    const bandeja = new ListarPorAsignar({ ...dependencias, porAsignar });
+    const bandeja = new ListarPorAsignar(
+      { ...dependencias, porAsignar },
+      { configuracion: { meses: async () => 3 }, consultas: { ciclosConSaldo: async () => [] } },
+    );
 
     const conTodo = await bandeja.ejecutar(operador, { filtros: {}, vista: TODO });
     const sinBancos = await bandeja.ejecutar(operador, {

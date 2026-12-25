@@ -2,6 +2,7 @@ import type { ErrorEsperado } from '../../../../core/compartido/dominio/errores.
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import { causasDeCostoSalido, SaldoInicialConCostoSalido } from '../../../dominio/costo-salido-del-ciclo.js';
 import { CicloNoAbierto } from '../../../dominio/errores-de-ciclos.js';
+import { SaldoInicialConComprasYaContadas } from '../../../dominio/errores-de-ya-contado.js';
 import type { ReferenciasDeSaldoInicial } from '../../puertos/carga-inicial.js';
 import type { FilasDelCiclo } from './filas-del-saldo-inicial.js';
 
@@ -27,4 +28,18 @@ export async function exigirCicloSinImpedimento(
 ): Promise<void> {
   const impedimento = await impedimentoDelCiclo(referencias, entrada);
   if (impedimento) throw impedimento;
+}
+
+/**
+ * El saldo no puede bajar por debajo de lo marcado «ya está contado»: serían compras sacadas del gasto que ya no están en
+ * el ciclo. Quitarlo es dejarlo en cero. Con el ciclo ya bloqueado.
+ * @throws SaldoInicialConComprasYaContadas
+ */
+export async function exigirSaldoQueCubraLasMarcas(
+  referencias: ReferenciasDeSaldoInicial,
+  { cicloId, anteriorCentavos, nuevoCentavos }: { cicloId: string; anteriorCentavos: number; nuevoCentavos: number },
+): Promise<void> {
+  if (nuevoCentavos >= anteriorCentavos) return;
+  const marcado = await referencias.marcadoComoYaContado(cicloId);
+  if (marcado > nuevoCentavos) throw new SaldoInicialConComprasYaContadas(marcado);
 }

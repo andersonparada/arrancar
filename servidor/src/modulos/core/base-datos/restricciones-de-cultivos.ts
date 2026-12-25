@@ -86,6 +86,7 @@ export const RESTRICCIONES_DE_CULTIVOS: Readonly<Record<string, RestriccionDePri
   'cultivos.aplicaciones': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
   // Lo mismo para lo asignado desde el libro y Bancos.
   'cultivos.asignaciones': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
+  'cultivos.compras_ya_contadas': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
   // Los repartos se anulan, y sus líneas solo se agregan.
   'cultivos.repartos': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
   'cultivos.lineas_de_reparto': { sin: ['update', 'delete'] },

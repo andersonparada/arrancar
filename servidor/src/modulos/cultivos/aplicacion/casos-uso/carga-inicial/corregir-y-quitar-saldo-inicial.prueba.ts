@@ -59,6 +59,33 @@ beforeEach(async () => {
   auditoria.entradas.length = 0;
 });
 
+describe('el saldo y lo marcado «ya está contado»', () => {
+  const corregirA = (monto: string) =>
+    new CorregirSaldoInicialDelCiclo(dependencias).ejecutar(operador, {
+      cicloId: ciclo.id.valor,
+      solicitud: { ...solicitud([{ rubroId: SIEMBRA, monto }]), motivo: 'Revisado' },
+    });
+
+  it('deja bajar hasta lo marcado, no por debajo ni quitarlo', async () => {
+    referencias.marcadoCentavos = 80_000;
+
+    await expect(corregirA('700.00')).rejects.toMatchObject({ codigo: 'saldo_inicial_con_compras_ya_contadas' });
+    await expect(
+      new QuitarSaldoInicialDelCiclo(dependencias).ejecutar(operador, {
+        cicloId: ciclo.id.valor,
+        solicitud: { motivo: 'Era de otro' },
+      }),
+    ).rejects.toThrow('por Q800.00');
+    await expect(corregirA('900.00')).resolves.toBeDefined();
+  });
+
+  it('subirlo no mira las marcas', async () => {
+    referencias.marcadoCentavos = 999_999_900;
+
+    await expect(corregirA('1600.00')).resolves.toBeDefined();
+  });
+});
+
 describe('CorregirSaldoInicialDelCiclo', () => {
   const corregir = (
     cambios: Partial<{ fechaDeCorte: string; motivo: string }> = {},

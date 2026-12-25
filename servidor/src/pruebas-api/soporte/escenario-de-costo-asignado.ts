@@ -117,7 +117,7 @@ export async function iniciarContabilidadDeCostoAsignado(
   expect(carga.estado, JSON.stringify(carga.cuerpo)).toBe(200);
   const inicio = await propietario.put(RUTA_DE_INICIO, {
     fecha: fechas.contabilidad,
-    caso: 'posterior',
+    caso: fechas.contabilidad === fechas.empresa ? 'desde_la_carga' : 'posterior',
     mascara: '9.9.99.99',
   });
   expect(inicio.estado, JSON.stringify(inicio.cuerpo)).toBe(200);

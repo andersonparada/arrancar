@@ -16,6 +16,8 @@ export interface ReferenciasDeSaldoInicial {
   conRegistrosPropios(cicloId: string): Promise<boolean>;
   /** Las compras anteriores al inicio cargadas vigentes al ciclo o a la bolsa común de su localidad. */
   comprasAnteriores(pedido: PedidoDeComprasAnteriores): Promise<CompraAnteriorDto[]>;
+  /** Lo marcado vigente como «ya contado» en el saldo del ciclo, en centavos. */
+  marcadoComoYaContado(cicloId: string): Promise<number>;
   /** Las cosechas vigentes del ciclo que entraron a la bodega en Q0.00. */
   cosechasSinCosto(cicloId: string): Promise<number>;
 }

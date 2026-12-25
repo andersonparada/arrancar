@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { LineaPorAsignarDto, MovimientoPorAsignarDto } from '../../aplicacion/dto/asignacion.dto.js';
+import type { LineaLeidaPorAsignar, MovimientoPorAsignarDto } from '../../aplicacion/dto/asignacion.dto.js';
 import type { FilaDeReporte, FiltroDeReporte } from '../../aplicacion/dto/reporte.dto.js';
 import type { ConsultasDeReportes } from '../../aplicacion/puertos/reportes.js';
 import { BolsaDeLaLocalidadDrizzle } from './bolsa-de-la-localidad.drizzle.js';
@@ -12,7 +12,7 @@ import { ConsultasDeRentabilidad } from './consultas-de-rentabilidad.drizzle.js'
 import { ConsultasPorAsignarDrizzle } from './consultas-por-asignar.drizzle.js';
 import { unoPorUno } from '../../../core/compartido/aplicacion/concurrencia.js';
 
-const filaDeLinea = (linea: LineaPorAsignarDto): FilaDeReporte => ({
+const filaDeLinea = (linea: LineaLeidaPorAsignar): FilaDeReporte => ({
   origen: 'Libro de compras',
   fecha: linea.fecha,
   documento: linea.documento,

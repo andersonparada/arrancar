@@ -10,10 +10,14 @@ export const PROTECCION_DEL_ORIGEN = 'AR011';
 const SI_ESTA_APAGADO = '(si el módulo está apagado, pida a soporte que lo active).';
 const SALIDA = `Anule primero la asignación en Cultivos ${SI_ESTA_APAGADO}`;
 
+const SALIDA_CON_MARCA = `Anule primero la asignación en Cultivos, o deshaga la marca ${SI_ESTA_APAGADO}`;
+
 const MENSAJES: Readonly<Record<string, (detalle: string) => string>> = {
-  documento_con_asignaciones: () => `Este documento tiene un costo asignado a un cultivo. ${SALIDA}`,
+  documento_con_asignaciones: () =>
+    `Este documento tiene un costo asignado a un cultivo, o ya contado en un saldo inicial. ${SALIDA_CON_MARCA}`,
   movimiento_con_asignaciones: () => `Este movimiento tiene un costo asignado a un cultivo. ${SALIDA}`,
-  linea_con_asignaciones: () => `Esta línea tiene un costo asignado a un cultivo. ${SALIDA}`,
+  linea_con_asignaciones: () =>
+    `Esta línea tiene un costo asignado a un cultivo, o ya contado en un saldo inicial. ${SALIDA_CON_MARCA}`,
   mes_con_cargos_de_depreciacion_de_cultivos: (mes) =>
     `La depreciación de ${mes} tiene cargos vigentes en cultivos. Anule primero esos cargos en Cultivos ` +
     SI_ESTA_APAGADO,
@@ -67,4 +71,8 @@ const mensajeAlEliminar = (documento: string, pronombre: string): string =>
 export const MENSAJES_DE_LLAVE_DE_ORIGEN_PROTEGIDO: Readonly<Record<string, string>> = {
   asignaciones_linea_fk: mensajeAlEliminar('El documento', 'el documento'),
   asignaciones_movimiento_fk: mensajeAlEliminar('El movimiento', 'el movimiento'),
+  compras_ya_contadas_linea_fk:
+    'El documento tiene una compra marcada como ya contada en un cultivo, aunque se haya deshecho, y no se puede ' +
+    `eliminar. Si la marca sigue vigente, deshágala primero en Cultivos ${SI_ESTA_APAGADO} Después, anule el ` +
+    'documento en lugar de eliminarlo.',
 };

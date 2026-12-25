@@ -20,6 +20,7 @@ import { rutasDeCatalogosDeCultivos } from './composicion/catalogos.js';
 import { rutasDeLabores } from './composicion/labores.js';
 import { rutasDeAplicaciones } from './composicion/aplicaciones.js';
 import { rutasDeAsignaciones } from './composicion/asignaciones.js';
+import { rutasDeComprasYaContadas } from './composicion/compras-ya-contadas.js';
 import { rutasDeRepartos } from './composicion/repartos.js';
 import { rutasDeDivisiones } from './composicion/divisiones.js';
 import { rutasDeCosechas } from './composicion/cosechas.js';
@@ -57,7 +58,7 @@ export const moduloCultivos: DefinicionModulo = {
     'planilla',
   ],
   avisoAlDesactivar:
-    'Si hay costos asignados o cargos por depreciación vigentes, sus documentos de origen no se podrán anular hasta ' +
+    'Si hay costos asignados, compras ya contadas o cargos por depreciación vigentes, sus documentos de origen no se podrán anular hasta ' +
     'volver a activar Cultivos y anular esas asignaciones o cargos.',
   impedimentosAlDesactivar: { planilla: impedimentoDePlanilla },
   recursosSensibles: RECURSOS_SENSIBLES_DE_CULTIVOS,
@@ -112,13 +113,17 @@ export const moduloCultivos: DefinicionModulo = {
     ...PERMISOS_DE_LABORES,
     {
       clave: 'cultivos.asignaciones.ver',
-      descripcion: 'Ver la bandeja y las asignaciones de costos a ciclos y a la bolsa',
+      descripcion: 'Ver la bandeja, las asignaciones de costos a ciclos y a la bolsa y lo marcado como ya contado',
     },
     {
       clave: 'cultivos.asignaciones.crear',
-      descripcion: 'Asignar a ciclos o a la bolsa costos de compras, de pagos y de la renta en especie',
+      descripcion:
+        'Asignar a ciclos o a la bolsa costos de compras, de pagos y de la renta en especie, y marcar compras ya contadas',
     },
-    { clave: 'cultivos.asignaciones.anular', descripcion: 'Anular asignaciones de costos' },
+    {
+      clave: 'cultivos.asignaciones.anular',
+      descripcion: 'Anular asignaciones de costos y deshacer lo marcado como ya contado',
+    },
     { clave: 'cultivos.repartos.ver', descripcion: 'Ver los repartos de la bolsa común y su propuesta' },
     {
       clave: 'cultivos.repartos.crear',
@@ -173,6 +178,7 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDeLabores(),
     rutasDeAplicaciones(),
     rutasDeAsignaciones(),
+    rutasDeComprasYaContadas(),
     rutasDeRepartos(),
     rutasDeDivisiones(),
     rutasDeCosechas(),

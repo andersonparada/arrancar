@@ -5,4 +5,5 @@
 export const RECURSOS_SENSIBLES_DE_CULTIVOS = [
   { recurso: 'cultivos.labores', permisoParaVer: 'cultivos.costos.ver' },
   { recurso: 'cultivos.costos-de-planilla', permisoParaVer: 'cultivos.costos.ver' },
+  { recurso: 'cultivos.compras-ya-contadas', permisoParaVer: 'cultivos.costos.ver' },
 ];

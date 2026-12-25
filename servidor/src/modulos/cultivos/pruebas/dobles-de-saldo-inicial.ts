@@ -3,6 +3,12 @@ import type { PedidoDeComprasAnteriores, ReferenciasDeSaldoInicial } from '../ap
 
 /** Las referencias del saldo inicial en memoria: cada prueba cambia lo que necesita. */
 export class ReferenciasDeSaldoEnMemoria implements ReferenciasDeSaldoInicial {
+  marcadoCentavos = 0;
+
+  async marcadoComoYaContado(): Promise<number> {
+    return this.marcadoCentavos;
+  }
+
   rubrosActivos = true;
   enDivision = false;
   registrosPropios = false;

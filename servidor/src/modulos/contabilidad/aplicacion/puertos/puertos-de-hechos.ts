@@ -93,6 +93,7 @@ export const LLAVES_DEL_DOCUMENTO = [
   'laborId',
   'cargoId',
   'asignacionId',
+  'compraYaContadaId',
   'repartoId',
   'perdidaId',
   'ajusteId',

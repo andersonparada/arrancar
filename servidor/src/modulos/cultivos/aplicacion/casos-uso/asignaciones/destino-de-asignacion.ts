@@ -1,12 +1,24 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { OrigenDeCompra } from '../../../dominio/asignacion.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import { AsignacionInvalida } from '../../../dominio/errores-de-asignaciones.js';
 import { fechaDeAsignacion, type FechaDeAsignacion } from '../../../dominio/fecha-de-asignacion.js';
+import { enDiaMesAnio } from '../../../dominio/subproducto-tras-cierre.js';
 import { cicloAbiertoParaLabores } from '../labores/dependencias-de-labores.js';
+import type { OrigenLeido } from '../../puertos/asignaciones.js';
 import type { DependenciasDeAsignaciones } from './dependencias-de-asignaciones.js';
 
 type Piezas = Pick<DependenciasDeAsignaciones, 'ciclos' | 'referencias' | 'fechas' | 'fechaDeInicio'>;
+
+function mensajeDeOrigenAnterior(origen: OrigenDeCompra, inicio: string): string {
+  if (origen === 'movimiento_bancario')
+    return `Este pago es de antes del inicio de la empresa (${enDiaMesAnio(inicio)}). Su costo va en el saldo inicial del ciclo.`;
+  return (
+    `Esta compra es de antes del inicio de la empresa (${enDiaMesAnio(inicio)}). Si su costo ya está en el saldo ` +
+    'inicial de la siembra, márquela como ya contada. Si faltaba, corrija primero el saldo inicial y después márquela.'
+  );
+}
 
 /** A dónde va un costo: el ciclo (o la bolsa común de una localidad), su rubro y su fecha contable. */
 export class DestinoDeAsignacion {
@@ -29,6 +41,16 @@ export class DestinoDeAsignacion {
 
   async exigirRubro(rubroId: string): Promise<void> {
     if (!(await this.piezas.referencias.rubroActivo(rubroId))) throw new RecursoNoEncontrado('El rubro');
+  }
+
+  /**
+   * Manda la fecha real del origen, no la movida: con el primer mes cerrado, una compra de antes del inicio pasaría y su
+   * costo contaría dos veces (CU-5g).
+   */
+  async exigirOrigenDesdeElInicio(operador: Operador, origen: Pick<OrigenLeido, 'origen' | 'fecha'>): Promise<void> {
+    const inicio = await this.piezas.fechaDeInicio.obtener(operador);
+    if (inicio === null || origen.fecha >= inicio) return;
+    throw new AsignacionInvalida(mensajeDeOrigenAnterior(origen.origen, inicio));
   }
 
   /** Un costo anterior a la fecha de inicio de la empresa contaría dos veces: el saldo inicial del ciclo ya lo cubre. */

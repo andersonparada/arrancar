@@ -60,7 +60,10 @@ export class DocumentoConAsignaciones extends ReglaDeNegocioInfringida {
   readonly codigo = 'documento_con_asignaciones';
 
   constructor() {
-    super('El documento tiene costos asignados en Cultivos; anule primero la asignación.');
+    super(
+      'El documento tiene costos asignados en Cultivos, o ya contados en un saldo inicial; anule primero la asignación ' +
+        'o deshaga la marca.',
+    );
   }
 }
 
@@ -69,7 +72,10 @@ export class LineaConAsignaciones extends ReglaDeNegocioInfringida {
   readonly codigo = 'linea_con_asignaciones';
 
   constructor() {
-    super('La línea tiene costos asignados en Cultivos; anule primero la asignación para llevarla al inventario.');
+    super(
+      'La línea tiene costos asignados en Cultivos, o ya contados en un saldo inicial; anule primero la asignación o ' +
+        'deshaga la marca para llevarla al inventario.',
+    );
   }
 }
 

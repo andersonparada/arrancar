@@ -7,6 +7,7 @@ export const ORIGENES_DE_CULTIVOS = {
   labores: 'cultivos.labores',
   cargos: 'cultivos.cargos-por-depreciacion',
   asignaciones: 'cultivos.asignaciones',
+  comprasYaContadas: 'cultivos.compras-ya-contadas',
   repartos: 'cultivos.repartos',
   perdidas: 'cultivos.perdidas',
   ajustesDeDivision: 'cultivos.ajustes-de-division',

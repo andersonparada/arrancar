@@ -6,7 +6,7 @@ import type {
   AsignacionDto,
   FiltrosDeAsignaciones,
   FiltrosPorAsignar,
-  LineaPorAsignarDto,
+  LineaLeidaPorAsignar,
   MovimientoPorAsignarDto,
 } from '../dto/asignacion.dto.js';
 
@@ -84,7 +84,7 @@ export interface OrigenesDeCosto {
 
 /** La bandeja «Por asignar»: lo que el libro y Bancos tienen y todavía no se ha cargado a la producción. */
 export interface ConsultasPorAsignar {
-  lineas(filtros: FiltrosPorAsignar): Promise<LineaPorAsignarDto[]>;
+  lineas(filtros: FiltrosPorAsignar): Promise<LineaLeidaPorAsignar[]>;
   movimientos(filtros: FiltrosPorAsignar): Promise<MovimientoPorAsignarDto[]>;
 }
 

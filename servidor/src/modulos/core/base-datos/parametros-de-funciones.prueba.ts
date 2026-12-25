@@ -15,9 +15,6 @@ import { revisarParametros } from './parametros-de-funciones.soporte.js';
  * función nueva se corrige (`funcion.parametro` o `$n`), no se apunta aquí.
  */
 const REVISADAS: readonly string[] = [
-  // Compara `a.origen` (columna) y no el parámetro. No cambia la cifra: la restricción de `cultivos.asignaciones` deja
-  // cada llave solo en la columna de su origen.
-  'cultivos.asignado_vigente(text,uuid): origen',
   // `ANY(descuentos)` está fuera de la subconsulta que lee `recibos`, así que solo puede ser el parámetro.
   'planilla.descuentos_que_se_devuelven_con_el_finiquito(uuid[],boolean): descuentos',
 ];

@@ -9,7 +9,7 @@ import { documentos } from '../../../libro-de-compras/infraestructura/persistenc
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import type {
   FiltrosPorAsignar,
-  LineaPorAsignarDto,
+  LineaLeidaPorAsignar,
   MovimientoPorAsignarDto,
 } from '../../aplicacion/dto/asignacion.dto.js';
 import type { ConsultasPorAsignar } from '../../aplicacion/puertos/asignaciones.js';
@@ -74,7 +74,7 @@ const COLUMNAS_DE_LINEAS = {
 
 /** La bandeja «Por asignar»: lo del libro y de Bancos que todavía no se carga a la producción. */
 export class ConsultasPorAsignarDrizzle implements ConsultasPorAsignar {
-  async lineas(filtros: FiltrosPorAsignar): Promise<LineaPorAsignarDto[]> {
+  async lineas(filtros: FiltrosPorAsignar): Promise<LineaLeidaPorAsignar[]> {
     const filas = await transaccionEnCurso()
       .select(COLUMNAS_DE_LINEAS)
       .from(lineasDeDocumento)

@@ -145,6 +145,16 @@ describe('AsignarCosto', () => {
     ]);
   });
 
+  it('manda la fecha real del origen: mover la asignación a un mes abierto no la deja pasar', async () => {
+    dependencias = { ...dependencias, fechaDeInicio: new FechaDeInicioFija('2026-06-01') };
+    fechas.primerDia = '2026-07-01';
+
+    await expect(asignar()).rejects.toThrow('márquela como ya contada');
+    await expect(asignar({ origen: 'movimiento_bancario', origenId: MOVIMIENTO.id })).rejects.toThrow(
+      'Su costo va en el saldo inicial del ciclo',
+    );
+  });
+
   it('rechaza un costo anterior a la fecha de inicio de la empresa (el saldo inicial ya lo cubre)', async () => {
     dependencias = { ...dependencias, fechaDeInicio: new FechaDeInicioFija('2026-06-01') };
 

@@ -134,6 +134,24 @@ const ASIGNACIONES: readonly DefinicionConfiguracion[] = [
     niveles: ['empresa', 'instalacion'],
     requiereModulo: 'contabilidad',
   }),
+  definirConfiguracion({
+    clave: 'cultivos.asignaciones.ya_contado_mayor_que_el_saldo',
+    descripcion:
+      'Qué pasa al marcar como «ya contadas» compras por más de lo anotado en «Ya gastado» de la siembra: avisar y pedir confirmación (es normal si la siembra empezó a media cosecha) o no dejar.',
+    esquema: z.enum(['avisar', 'bloquear']),
+    predeterminado: 'avisar',
+    niveles: ['empresa', 'instalacion'],
+    requiereModulo: 'libro-de-compras',
+  }),
+  definirConfiguracion({
+    clave: 'cultivos.asignaciones.meses_para_ya_contado',
+    descripcion:
+      'Hasta cuántos meses después del inicio de la empresa se ofrece marcar una compra como «ya contada» en el saldo inicial. Pasado el plazo lo ve el contador. Con 0, solo las compras de antes del inicio.',
+    esquema: z.number().int().min(0).max(12),
+    predeterminado: 3,
+    niveles: ['empresa', 'instalacion'],
+    requiereModulo: 'libro-de-compras',
+  }),
 ];
 
 export const configuracionDeCultivos: readonly DefinicionConfiguracion[] = [

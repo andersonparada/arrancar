@@ -20,9 +20,12 @@ import {
   type RenglonVigenteDeSaldoInicial,
 } from './filas-del-saldo-inicial.js';
 import { avisosDelSaldoCargado } from './avisos-del-saldo-cargado.js';
-import { exigirCicloSinImpedimento } from './impedimento-del-saldo-inicial.js';
+import { exigirCicloSinImpedimento, exigirSaldoQueCubraLasMarcas } from './impedimento-del-saldo-inicial.js';
 
 type Entrada = { cicloId: string; solicitud: SolicitudDeCorreccionDeSaldoInicial };
+
+const totalDe = (renglones: ReadonlyArray<{ montoCentavos: number }>): number =>
+  renglones.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
 
 export class CorregirSaldoInicialDelCiclo {
   private readonly filas: FilasDelSaldoInicial;
@@ -48,18 +51,19 @@ export class CorregirSaldoInicialDelCiclo {
   }
 
   private async corregir(operador: Operador, entrada: Entrada): Promise<SaldoInicialCorregidoDto> {
-    const { ciclos, referencias, auditoria, cargaInicial } = this.dependencias;
+    const { ciclos, referencias, auditoria } = this.dependencias;
     const { cicloId, solicitud } = entrada;
     const motivo = motivoDeCorreccion(solicitud.motivo);
     const renglones = renglonesValidosDeSaldoInicial(solicitud.renglones);
     const { fechaDeCorte } = solicitud;
-    const fechaDeInicio = await fechaDeInicioParaCorregir(cargaInicial, operador);
-    exigirCorteAnteriorAlInicio({ fechaDeCorte, fechaDeInicio });
+    const fechaDeInicio = await this.inicioParaElCorte(operador, fechaDeCorte);
     const ciclo = await cicloExistente(ciclos, cicloId);
     const { filas, vigentes } = await this.filas.delCiclo(cicloId);
     await exigirCicloSinImpedimento(referencias, { ciclo, filas });
     if (vigentes.length === 0) throw new CicloSinSaldoInicial();
     await exigirRubrosActivos(referencias, renglones);
+    const totales = { anteriorCentavos: totalDe(vigentes), nuevoCentavos: totalDe(renglones) };
+    await exigirSaldoQueCubraLasMarcas(referencias, { cicloId, ...totales });
     ciclo.corregirSaldoInicial(fechaDeCorte);
     await ciclos.guardar(ciclo);
     await this.reponer(ciclo, { vigentes, fechaDeCorte, renglones });
@@ -67,6 +71,12 @@ export class CorregirSaldoInicialDelCiclo {
     const registro = { recurso: 'cultivos.ciclos', registroId: cicloId, accion: 'corregir' } as const;
     await auditoria.registrar({ ...registro, anterior: resultado, motivo });
     return { ...resultado, ...(await avisosDelSaldoCargado(referencias, { ciclo, fechaDeCorte, fechaDeInicio })) };
+  }
+
+  private async inicioParaElCorte(operador: Operador, fechaDeCorte: string): Promise<string> {
+    const fechaDeInicio = await fechaDeInicioParaCorregir(this.dependencias.cargaInicial, operador);
+    exigirCorteAnteriorAlInicio({ fechaDeCorte, fechaDeInicio });
+    return fechaDeInicio;
   }
 
   /** La fila contraria de cada renglón vigente y los renglones nuevos. */

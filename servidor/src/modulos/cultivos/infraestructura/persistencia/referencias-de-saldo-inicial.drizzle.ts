@@ -5,12 +5,14 @@ import type { PedidoDeComprasAnteriores, ReferenciasDeSaldoInicial } from '../..
 import { asignaciones } from './asignaciones.tablas.js';
 import { ReferenciasDeLaboresDrizzle } from './referencias-de-labores.drizzle.js';
 import { ReferenciasDeSiembrasDrizzle } from './referencias-de-siembras.drizzle.js';
+import { RepositorioDeComprasYaContadasDrizzle } from './repositorio-de-compras-ya-contadas.drizzle.js';
 import { rubros } from './rubros.tablas.js';
 
 /** Lo que el saldo inicial mira de otros registros, por la RLS de la empresa (lo que la traspasa son funciones). */
 export class ReferenciasDeSaldoInicialDrizzle implements ReferenciasDeSaldoInicial {
   private readonly labores = new ReferenciasDeLaboresDrizzle();
   private readonly siembras = new ReferenciasDeSiembrasDrizzle();
+  private readonly marcas = new RepositorioDeComprasYaContadasDrizzle();
 
   rubroActivo(rubroId: string): Promise<boolean> {
     return this.labores.rubroActivo(rubroId);
@@ -33,6 +35,10 @@ export class ReferenciasDeSaldoInicialDrizzle implements ReferenciasDeSaldoInici
       sql`select cultivos.ciclo_con_registros_propios(${cicloId}::uuid) as tiene`,
     );
     return resultado.rows[0]?.tiene === true;
+  }
+
+  marcadoComoYaContado(cicloId: string): Promise<number> {
+    return this.marcas.marcadoVigente(cicloId);
   }
 
   async cosechasSinCosto(cicloId: string): Promise<number> {

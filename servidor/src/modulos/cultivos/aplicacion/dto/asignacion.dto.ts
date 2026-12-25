@@ -125,7 +125,17 @@ export interface LineaPorAsignarDto {
   asignado: string;
   porAsignar: string;
   sinFactura: boolean;
+  /**
+   * Cómo se ofrece «ya está contado» (CU-5g): `principal` en una compra de antes del inicio (no se puede asignar),
+   * `enlace` en una de los primeros meses, o `null` si no se ofrece.
+   */
+  yaContado: OfertaDeYaContado;
 }
+
+export type OfertaDeYaContado = 'principal' | 'enlace' | null;
+
+/** La línea tal como la lee la consulta, antes de decir si se puede marcar. */
+export type LineaLeidaPorAsignar = Omit<LineaPorAsignarDto, 'yaContado'>;
 
 /** Un movimiento de egreso de Bancos con saldo por asignar. */
 export interface MovimientoPorAsignarDto {

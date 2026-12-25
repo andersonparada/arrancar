@@ -27,6 +27,8 @@ import { FechaDeInicioEnMediador } from '../infraestructura/fecha-de-inicio-en-m
 import { FechasAbiertasEnContabilidadEInventarios } from '../infraestructura/fechas-abiertas.js';
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
 import { BolsaDeLaLocalidadDrizzle } from '../infraestructura/persistencia/bolsa-de-la-localidad.drizzle.js';
+import { ConfiguracionDeYaContadoEnConfiguracion } from '../infraestructura/configuracion-de-ya-contado-en-configuracion.js';
+import { ConsultasDeComprasYaContadasDrizzle } from '../infraestructura/persistencia/consultas-de-compras-ya-contadas.drizzle.js';
 import { ConsultasDeAsignacionesDrizzle } from '../infraestructura/persistencia/consultas-de-asignaciones.drizzle.js';
 import { ConsultasPorAsignarDrizzle } from '../infraestructura/persistencia/consultas-por-asignar.drizzle.js';
 import { ContadorDeAsignacionesDrizzle } from '../infraestructura/persistencia/contador-de-asignaciones.drizzle.js';
@@ -115,7 +117,10 @@ export function rutasDeAsignaciones() {
         rentas: new RentasDelCicloDrizzle(),
         configuracion: new ConfiguracionDeRentaEnConfiguracion(),
       }),
-      porAsignar: new ListarPorAsignar(dependencias),
+      porAsignar: new ListarPorAsignar(dependencias, {
+        configuracion: new ConfiguracionDeYaContadoEnConfiguracion(),
+        consultas: new ConsultasDeComprasYaContadasDrizzle(),
+      }),
     }),
   );
 }

@@ -10,7 +10,7 @@ import {
   FilasDelSaldoInicial,
   saldoVigenteDe,
 } from './filas-del-saldo-inicial.js';
-import { exigirCicloSinImpedimento } from './impedimento-del-saldo-inicial.js';
+import { exigirCicloSinImpedimento, exigirSaldoQueCubraLasMarcas } from './impedimento-del-saldo-inicial.js';
 
 type Entrada = { cicloId: string; solicitud: SolicitudDeMotivo };
 
@@ -46,6 +46,8 @@ export class QuitarSaldoInicialDelCiclo {
     const { filas, vigentes } = await this.filas.delCiclo(cicloId);
     await exigirCicloSinImpedimento(referencias, { ciclo, filas });
     if (vigentes.length === 0) throw new CicloSinSaldoInicial();
+    const anteriorCentavos = vigentes.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
+    await exigirSaldoQueCubraLasMarcas(referencias, { cicloId, anteriorCentavos, nuevoCentavos: 0 });
     ciclo.quitarSaldoInicial({ conRegistrosPropios: await referencias.conRegistrosPropios(cicloId) });
     await ciclos.guardar(ciclo);
     await this.filas.contrariar(ciclo, vigentes);

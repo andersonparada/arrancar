@@ -9,6 +9,10 @@ export const ETIQUETAS_DE_CULTIVOS: EtiquetasDeConfiguracion = {
   },
   'cultivos.cosecha.valuacion': { costo: 'Al costo' },
   'cultivos.cosecha.costo_provisional': { estimado: 'Estimado', acumulado: 'Acumulado a la fecha' },
+  'cultivos.asignaciones.ya_contado_mayor_que_el_saldo': {
+    avisar: 'Avisar y pedir confirmación',
+    bloquear: 'No dejar',
+  },
   'cultivos.reparto.base': { superficie_util_por_dias: 'Superficie útil por días', solo_sembrado: 'Solo lo sembrado' },
   'cultivos.cosechas.pedir_parcela': {
     opcional: 'Opcional',

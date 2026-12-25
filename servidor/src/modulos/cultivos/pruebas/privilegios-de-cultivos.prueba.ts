@@ -63,6 +63,7 @@ describe('tablas que no se borran y solo cambian en lo permitido', () => {
     'cosechas',
     'perdidas',
     'asignaciones',
+    'compras_ya_contadas',
     'repartos',
     'divisiones_de_ciclo',
     'cargos_por_depreciacion',
@@ -103,6 +104,13 @@ describe('tablas que no se borran y solo cambian en lo permitido', () => {
     for (const columna of ['monto', 'ciclo_id', 'fecha', 'linea_de_documento_id', 'movimiento_bancario_id']) {
       expect(await puedeActualizarColumna('asignaciones', columna), columna).toBe(false);
     }
+  });
+
+  it('una compra ya contada solo cambia en las columnas de la anulación', async () => {
+    expect(await puedeActualizarColumna('compras_ya_contadas', 'estado')).toBe(true);
+    expect(await puedeActualizarColumna('compras_ya_contadas', 'motivo_de_anulacion')).toBe(true);
+    for (const columna of ['monto', 'ciclo_id', 'fecha_del_origen', 'linea_de_documento_id'])
+      expect(await puedeActualizarColumna('compras_ya_contadas', columna), columna).toBe(false);
   });
 
   it('un reparto solo cambia en las columnas de la anulación', async () => {
@@ -152,6 +160,7 @@ const TABLAS_LIBRES = [
   'parcelas_de_plantaciones',
 ];
 const TABLAS_RESTRINGIDAS = [
+  'compras_ya_contadas',
   'costos_del_ciclo',
   'trabajadores_de_labor',
   'labores',

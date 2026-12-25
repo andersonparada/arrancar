@@ -74,6 +74,7 @@ export const EVENTOS_DE_ANULACION: readonly string[] = [
   ...['cosecha_anulada', 'inicio_de_produccion_anulado', 'perdida_anulada', 'renta_en_especie_anulada'].map(
     (nombre) => `cultivos.${nombre}`,
   ),
+  'cultivos.compra_ya_contada_anulada',
   ...['ciclo_reabierto', 'costo_de_planilla_anulado', 'jornales_anulados', 'reparto_anulado'].map(
     (nombre) => `cultivos.${nombre}`,
   ),
