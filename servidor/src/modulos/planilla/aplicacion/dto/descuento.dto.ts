@@ -162,6 +162,8 @@ export interface DatosDePagoDeAnticipo {
   pagador?: string | null;
   /** Con efectivo sin banco: firma o huella de quien recibe; obligatoria. */
   constancia?: ConstanciaDeEntrega | null | undefined;
+  /** Con efectivo sin banco: sale «del dinero guardado de las ventas», con Bancos activo o sin él. */
+  delDineroGuardado?: boolean | undefined;
 }
 
 /** Lo que se pide para registrar un anticipo y pagarlo; el monto de Bancos sale del servidor, no de la forma de pago. */

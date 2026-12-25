@@ -23,6 +23,7 @@ import type {
   RepositorioDePagos,
   RepositorioDeRetiros,
 } from '../../puertos/puertos-de-pagos.js';
+import type { DineroGuardadoDeVentas } from '../../puertos/puertos-del-dinero-guardado.js';
 import type { RepositorioDePlanillas } from '../../puertos/puertos-de-planillas.js';
 import type { PoliticasContables } from '../../puertos/puertos-de-provisiones.js';
 import type { EmbargosDelFiniquito } from '../../puertos/puertos-de-descuentos-del-finiquito.js';
@@ -38,6 +39,7 @@ export interface DependenciasDePagos {
   retiros: RepositorioDeRetiros;
   consultas: ConsultasDePagos;
   bancos: OrdenesABancos;
+  dineroGuardado: DineroGuardadoDeVentas;
   politicas: PoliticasDePagos;
   custodios: CustodiosDeRetiros;
   terceros: TercerosDeLaCuenta;

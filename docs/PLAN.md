@@ -8528,3 +8528,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   ciegas, explicar la diferencia y anular el ajuste; el reporte «Cobrado sin caja ni banco» muestra las secciones nuevas.
   La lista de conceptos de gasto se siembra también para quien no lleva caja. Falta la opción en Planilla (commit 3).
   Detalle en `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §26.
+- **2026-12-24 — CXC-DG-C corta, commit 3.** Planilla paga una planilla o un anticipo «Del dinero guardado de las ventas»,
+  con Bancos activo o sin él, en un solo acto y una sola transacción; sus anulaciones devuelven, dejan ligada o corrigen la
+  salida (M-5). Solo servidor y sin migraciones; la opción en pantalla va en el commit 5. Falta la revisión de `seguridad`:
+  `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §27.

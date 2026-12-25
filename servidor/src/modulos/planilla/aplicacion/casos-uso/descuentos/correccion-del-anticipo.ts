@@ -31,6 +31,14 @@ export const AVISO_DE_EFECTIVO_EN_CAJA: AvisoDePago = {
     'ingreso. Si no está, investigue el faltante.',
 };
 
+/** Si salió del dinero guardado, anular ya lo devolvió allí: registrarlo aparte lo contaría dos veces. */
+export const AVISO_DE_EFECTIVO_EN_LO_GUARDADO: AvisoDePago = {
+  codigo: 'efectivo_vuelve_al_dinero_guardado',
+  detalle:
+    'El efectivo volvió al dinero guardado de las ventas. Si lo lleva al banco, use «Depositar efectivo»; no lo ' +
+    'registre aparte en Bancos.',
+};
+
 /** Al responder «no salió», en libros el dinero ya volvió a la caja aunque no aparezca (§37.29, 12). */
 export const AVISO_SI_EL_EFECTIVO_NO_ESTA: AvisoDePago = {
   codigo: 'si_no_esta_el_efectivo',

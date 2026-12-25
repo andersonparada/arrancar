@@ -32,6 +32,7 @@ import { AnticiposDeRetiroControlador, rutasDeAnticiposDeRetiro } from '../http/
 import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
 import { RepositorioDeEntregasDrizzle } from '../infraestructura/persistencia/repositorio-de-entregas.drizzle.js';
 import { PoliticasDeAnticiposEnConfiguracion } from '../infraestructura/politicas-de-anticipos-en-configuracion.js';
+import { DineroGuardadoEnMediador } from '../infraestructura/dinero-guardado-en-mediador.js';
 import { PagosControlador } from '../http/pagos.controlador.js';
 import { rutasDePagos } from '../http/pagos.rutas.js';
 import { RetirosControlador } from '../http/retiros.controlador.js';
@@ -92,6 +93,7 @@ function dependenciasDePagos(): DependenciasDePagos {
     retiros: new RepositorioDeRetirosDrizzle(),
     consultas: new ConsultasDePagosDrizzle(),
     bancos: new OrdenesABancosEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
+    dineroGuardado: new DineroGuardadoEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
     politicas: new PoliticasDePagosEnConfiguracion(lectorDeCifras),
     custodios: new CustodiosDeRetirosDrizzle(),
     terceros: new TercerosDeLaCuentaDrizzle(),
