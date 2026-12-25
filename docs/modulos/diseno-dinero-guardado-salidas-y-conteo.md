@@ -1317,9 +1317,15 @@ El destino `planilla` reemplaza a `pago_registrado` para Planilla; el de compras
 (`/cuentas-por-cobrar/salidas-de-valores`: listar, ver, dar y anular), dentro del saldo guardado, del reporte y de «lo
 registrado después del corte». Eventos `salida_de_valores_registrada` y `_anulada`,
 `deposito_de_efectivo_registrado` y `_anulado`. A-1: `cobro_registrado` lleva `cuentaBancariaId`; `cobro_anulado`, además
-`forma`, `movimientoId` y `anulacionEnBancos`.
+`forma`, `movimientoId`, `anulacionEnBancos` y `fechaEnBancos`.
 
 **Decisiones**
+- `cobro_anulado` lleva dos fechas: `fechaDeAnulacion` (cuando Clientes o Anticipos vuelven a su saldo) y `fechaEnBancos`
+  (la de la anulación de la nota; con `bancos.anulaciones.misma_fecha` puede ser la del depósito). Cómo cuadra la partida
+  cuando difieren lo define `contador-guatemala` en VCJ-12.
+- La salida compara con el saldo de última y sus textos rechazan el carácter nulo: un pedido que falla por otra cosa
+  responde igual quepa o no el monto. La salida de Planilla (commit 3) sigue el mismo orden. Riesgo aceptado: probar con
+  salidas reales y anularlas, porque deja auditoría permanente.
 - Los eventos de salida no llevan `entregadoA` ni `motivo`: son datos de personas y la partida no los usa. Se leen de la
   salida.
 - Los eventos de venta ya llevaban lo que usará VCJ-12: no se cambiaron.

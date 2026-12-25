@@ -110,7 +110,7 @@ export interface AnulacionesEnBancos {
   anular(
     operador: Operador,
     anulacion: { documentoId: string; movimientoId: string; motivo: string; fecha: string },
-  ): Promise<{ forma: FormaDeAnulacion }>;
+  ): Promise<{ forma: FormaDeAnulacion; fecha: string }>;
 }
 
 /** Cuándo quedó libre por última vez el saldo de los recibos y las notas cuyo saldo se devuelve, se aplica o se cruza. */

@@ -11,6 +11,7 @@ import {
   guardadoAl,
   prepararGuardado,
   reciboDirecto,
+  viajarA,
   type EscenarioDeGuardado,
 } from './soporte/escenario-de-dinero-guardado.js';
 import { crearCuentaBancaria } from './soporte/escenarios-de-bancos.js';
@@ -102,8 +103,28 @@ describe('salidas, depósitos y cobros con el módulo Bancos', () => {
       expect.objectContaining({ movimientoId, cuentaBancariaId }),
       expect.objectContaining({
         ...{ forma: 'deposito', movimientoId, cuentaBancariaId },
-        anulacionEnBancos: expect.stringMatching(/^(sin|con)_inverso$/),
+        ...{ anulacionEnBancos: 'con_inverso', fechaDeAnulacion: '2026-12-14', fechaEnBancos: '2026-12-14' },
       }),
+    ]);
+  });
+
+  it('con misma_fecha, anulado otro día, el evento da las dos fechas', async () => {
+    const cobro = await e.dueno.post(COBROS, {
+      ...{ clienteId: e.clienteId, forma: 'deposito', medio: 'transferencia', cuentaBancariaId, monto: '1000.00' },
+      ...{ anticipo: { naturaleza: 'bien' }, claseDelSaldoAFavor: 'pago_de_control' },
+    });
+    expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
+    await viajarA('2026-12-20', [e.dueno]);
+    await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
+    const variable = '/api/configuracion/bancos.anulaciones.misma_fecha';
+    await entorno.soporte.put(variable, { nivel: 'empresa', valor: true, motivo: 'Prueba' });
+    eventos.length = 0;
+
+    const anulado = await e.dueno.post(`${COBROS}/${cobro.cuerpo.id}/anular`, { motivo: 'Error' });
+
+    expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
+    expect(eventos.map(({ datos }) => datos)).toEqual([
+      expect.objectContaining({ fechaDeAnulacion: '2026-12-20', fechaEnBancos: '2026-12-14' }),
     ]);
   });
 });

@@ -192,6 +192,11 @@ declare module '../eventos/bus-eventos.js' {
       cuentaBancariaId: string | null;
       /** Cómo se anuló la nota en Bancos; nulo si no se anuló ninguna. */
       anulacionEnBancos: 'sin_inverso' | 'con_inverso' | null;
+      /**
+       * La fecha de esa anulación en Bancos: la del inverso, o la de la nota si se anuló sin él. La línea del banco va
+       * con ella; lo demás, con `fechaDeAnulacion`. Nula si no se anuló ninguna.
+       */
+      fechaEnBancos: string | null;
       montoCentavos: number;
       fechaDeAnulacion: string;
       /** La venta de la que nació el recibo; nulo en un cobro suelto. */

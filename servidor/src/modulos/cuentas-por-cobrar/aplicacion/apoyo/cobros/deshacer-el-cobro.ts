@@ -19,6 +19,8 @@ export interface LoQuePasoEnBancos {
   movimientoId: string | null;
   cuentaBancariaId: string | null;
   anulacionEnBancos: FormaDeAnulacion | null;
+  /** La fecha con que Bancos anuló la nota, que puede no ser la de la anulación del cobro; nula si no anuló ninguna. */
+  fechaEnBancos: string | null;
 }
 
 /** Todo lo que cuelga de un cobro y se deshace al anularlo. */
@@ -107,12 +109,13 @@ export class DeshacerElCobro {
     { cobro, motivo, fecha }: AnulacionDelCobro,
   ): Promise<LoQuePasoEnBancos> {
     const { movimientoId } = cobro;
-    if (movimientoId === null) return { movimientoId, cuentaBancariaId: null, anulacionEnBancos: null };
+    const sinAnular = { movimientoId, anulacionEnBancos: null, fechaEnBancos: null };
+    if (movimientoId === null) return { ...sinAnular, cuentaBancariaId: null };
     const cuentaBancariaId = await this.dependencias.cuentasDeBancos.cuentaDe(movimientoId);
-    if (cobro.forma !== 'deposito') return { movimientoId, cuentaBancariaId, anulacionEnBancos: null };
+    if (cobro.forma !== 'deposito') return { ...sinAnular, cuentaBancariaId };
     const anulacion = { documentoId: cobro.id, movimientoId, motivo, fecha };
-    const { forma } = await this.dependencias.banco.anular(operador, anulacion);
-    return { movimientoId, cuentaBancariaId, anulacionEnBancos: forma };
+    const enBancos = await this.dependencias.banco.anular(operador, anulacion);
+    return { movimientoId, cuentaBancariaId, anulacionEnBancos: enBancos.forma, fechaEnBancos: enBancos.fecha };
   }
 
   private async devolverRetenciones(operador: Operador, retenciones: readonly RetencionPorDevolver[]): Promise<void> {
