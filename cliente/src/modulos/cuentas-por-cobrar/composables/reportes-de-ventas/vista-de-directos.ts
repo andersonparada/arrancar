@@ -5,6 +5,7 @@ import { cifra, dinero, texto } from '../reportes-de-cartera/tabla-de-cartera';
 import { lineasDelTope } from './lineas-del-tope';
 import { nombreDelValor } from './nombres-de-valores';
 import { seccionesDelDinero } from './secciones-del-dinero';
+import { seccionesDeRevision } from './secciones-de-revision';
 import { seccionesDeDetalle } from './secciones-de-directos';
 import { lineaDelPeriodo, seccionDe, type VistaDeReporte } from './vista-de-reporte';
 
@@ -90,12 +91,13 @@ export function vistaDeDirectos(reporte: CobradoSinCajaNiBanco): VistaDeReporte 
     titulo: 'Cobrado sin caja ni banco',
     lineas: [lineaDelPeriodo(reporte.desde, reporte.hasta), ...lineasDelTope(reporte.topeDirecto)],
     parcial: reporte.contadoSinCaja.parcial,
-    avisos: [
-      ...reporte.avisos,
-      lineaDelContado(reporte),
-      'Aquí no se resta lo que ya se gastó o se llevó al banco sin anotarlo como depósito: todavía no hay dónde anotarlo.',
-    ],
+    avisos: [...reporte.avisos, lineaDelContado(reporte)],
     totales: totales(reporte),
-    secciones: [...seccionesDelDinero(reporte), ...resumenes(reporte), ...seccionesDeDetalle(reporte, formatearFecha)],
+    secciones: [
+      ...seccionesDelDinero(reporte),
+      ...resumenes(reporte),
+      ...seccionesDeRevision(reporte.revision, formatearFecha(reporte.hasta)),
+      ...seccionesDeDetalle(reporte, formatearFecha),
+    ],
   };
 }

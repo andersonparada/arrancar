@@ -1,3 +1,7 @@
+import type {
+  ConsultasDeLaRevisionDeDirectos,
+  LibroDeVentasDeLaCuenta,
+} from '../../puertos/puertos-de-la-revision-de-directos.js';
 import type { RastroDelTopeDirecto } from '../../puertos/puertos-de-controles.js';
 import type { DineroGuardado } from '../../puertos/puerto-del-dinero-guardado.js';
 import type { ConsultasDelEfectivoDirecto } from '../../puertos/puertos-del-efectivo-directo.js';
@@ -67,4 +71,6 @@ export interface DependenciasDelReporteDeDirectos {
   dinero: DineroGuardado;
   configuracion: Pick<ConfiguracionDeCobros, 'topeDelDirectoCentavos'>;
   rastroDelTope: RastroDelTopeDirecto;
+  revision: ConsultasDeLaRevisionDeDirectos;
+  libroDeVentas: LibroDeVentasDeLaCuenta;
 }

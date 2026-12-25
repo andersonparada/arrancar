@@ -1,3 +1,5 @@
+import type { RevisionDeDirectos } from './tipos-de-revision-de-directos';
+
 /** Lo que entregan los reportes de ventas, caja y auditoría. El dinero viaja como texto en quetzales. */
 
 export type TipoDeDato = 'texto' | 'entero' | 'decimal' | 'fecha' | 'siNo';
@@ -131,6 +133,7 @@ export interface CobradoSinCajaNiBanco {
     saldoFinal: SaldosGuardados;
   };
   depositosPorRevisar: DepositoPorRevisar[];
+  revision: RevisionDeDirectos;
   contadoSinCaja: { ventas: VentaSinCaja[]; total: string; anulado: string; neto: string; parcial: boolean };
   control: {
     devolucionesAutoaprobadas: CantidadYTotal;
@@ -162,12 +165,14 @@ export interface DepositoPorRevisar {
   fecha: string;
   anotadoEl: string;
   total: string;
+  depositado: string;
   exceso: string;
   sobreElTope: string;
   motivoDeExceso: string | null;
   motivoDeCorreccion: string | null;
   fechaAnterior: string | null;
   totalAnterior: string | null;
+  depositadoAnterior: string | null;
   registradoPor: string | null;
   anulado: boolean;
 }

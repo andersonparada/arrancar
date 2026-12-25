@@ -56,4 +56,18 @@ describe('con qué se regresó el dinero', () => {
     expect(pideQuienRecibio(partes)).toBe(false);
     expect(avisoDeNoSeCobro(preguntas, partes)).toContain('250.00');
   });
+
+  it('avisa que quizá ya se depositó solo si lo declarado no cobrado es efectivo y el guardado no alcanza', () => {
+    const preguntas = preguntasDeRegreso(datos());
+    const con = (devueltoCon: 'no_se_cobro' | 'efectivo', clave: string) => {
+      const respuestas = respuestasPropuestas(preguntas);
+      respuestas[clave] = { devueltoCon, referencia: '' };
+      return partesDeLaDevolucion(preguntas, respuestas);
+    };
+    const efectivo = con('no_se_cobro', 'efectivo');
+
+    expect(avisoDeNoSeCobro(preguntas, efectivo, true)).toContain('Quizá ya se depositó.');
+    expect(avisoDeNoSeCobro(preguntas, efectivo, false)).not.toContain('Quizá');
+    expect(avisoDeNoSeCobro(preguntas, con('no_se_cobro', 'c'), true)).not.toContain('Quizá');
+  });
 });

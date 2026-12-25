@@ -25,6 +25,9 @@ export interface EfectivoSinDepositar {
   /** Solo en el reporte: lo guardado sin recibo y lo que no ha salido en 30 días. */
   ventasYOtros?: string;
   sinSalirEn30Dias?: string;
+  /** Antigüedad estimada de `ventasYOtros` y lo que no tiene (también un monto negativo). */
+  ventasYOtrosPorTramo?: Record<TramoDeAntiguedad, string>;
+  ventasYOtrosSinTramo?: string;
 }
 
 export interface ReciboDeDeposito {
@@ -49,8 +52,9 @@ export interface DepositoDeEfectivo {
   referencia: string | null;
   /** Lo depositado sin recibo: ventas de contado y otros movimientos. */
   montoSinRecibo: string;
-  excesoSobreLoGuardado: string;
-  sobreElTopeDeHoy: string;
+  /** Este y el siguiente solo llegan a quien ve el saldo del dinero guardado. */
+  excesoSobreLoGuardado?: string;
+  sobreElTopeDeHoy?: string;
   motivoDeExceso: string | null;
   /** Solo en el que corrige a otro. */
   reemplazaAId: string | null;

@@ -1949,6 +1949,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-4** / CXC-4c | Saldo a favor, devolución, diferencia menor, anular cobro. **CXC-4 hecho** (servidor, 2026-12-22; ver «CXC-4: decisiones» al final); **CXC-4c hecho** (pantallas, 2026-12-22; ver «CXC-4c: pantallas») | backend / frontend | CXC-3 | CXC-5, CXC-6, CXC-8 | — |
 | **CXC-4d** | **La constancia, hecha en CXC-DG-B (2026-12-23); lo demás, pendiente; obligatorio antes del primer cliente. Se programa como CXC-DG-B y CXC-DG-C (ver «CXC-DG: diseño (2026-12-23)»).** Constancia de devolución para firmar, con foto en las autoaprobadas en efectivo; conteo mensual del efectivo y los cheques guardados; otra persona al depositar de menos, configurable y apagada (punto 19); plazo del bloqueo de VU-P8 configurable, mínimo 30 días (punto 20); y, según responda el dueño, `devoluciones.misma_persona` (punto 17). Ver el visto bueno del 2026-12-22, al final. Lo diseñan antes `arquitecto-de-datos`, `contador-guatemala` y `seguridad`, porque guarda el DPI de un tercero | backend + frontend | CXC-3b-R, VCJ-7 | — | Punto 17 (dueño) |
 | **CXC-DG-A** (nuevo, 2026-12-23) | **Programado (2026-12-23), con pendientes del reporte**: ver «CXC-DG-A: cómo quedó». CXC-3e: saldo único del dinero sin caja ni banco, depósito con las ventas de contado en un solo monto, «Corregir depósito» y con qué se regresó el dinero de una venta anulada. Absorbe VCJ-8b. Ver «CXC-DG: diseño (2026-12-23)», al final. **Antes de cualquier cliente** | backend + frontend | CXC-3b-R (unido) | CXC-DG-B, salvo su reporte | `seguridad` y `contador-guatemala` releen los apartados 3 a 5 |
+| **CXC-DG-A2** (2026-12-24) | **Hecho (2026-12-24).** Lo que CXC-DG-A dejó pendiente: el resto de los reportes con su pantalla, impresión y Excel, «Quizá ya se depositó», las pruebas con cifras y el navegador; y cuánto pasó de lo guardado solo lo ve quien ve el saldo. Ver «CXC-DG-A2: cómo quedó», al final | backend + frontend | CXC-DG-A | — | `seguridad` y `contador-guatemala` antes de unir A y A2 |
 | **CXC-DG-B** (nuevo, 2026-12-23) | **Hecho (2026-12-23).** CXC-3f con clave de idempotencia, constancia para firmar (CXC-4d) y el dueño devuelve sin otra persona (CXC-4f). Ver «CXC-DG-B: cómo quedó», al final | backend + frontend | CXC-3b-R (unido); el reporte, CXC-DG-A | CXC-DG-A | — |
 | **CXC-DG-C** (nuevo, 2026-12-23) | **Pendiente.** CXC-4g (salidas) y CXC-4e (conteo y su ajuste) en «Dinero guardado». Ver «CXC-DG: diseño (2026-12-23)», al final. **Antes de la primera empresa que reciba efectivo o cheques sin caja, tenga o no Bancos;** se pregunta en la guía de alta y se programa enseguida después de A y B. La demo no lo espera | backend + frontend | CXC-DG-A | — | `seguridad` y `contador-guatemala` revisan el apartado 9 |
 | **CXC-DG-D** (nombre propuesto, 2026-12-23) | **Pendiente; primero, su diseño** (`arquitecto-de-datos` y `contador-guatemala`). Pagar jornales con lo cobrado cuando hay Bancos: hoy Planilla rechaza `efectivo_sin_banco`. **Antes del primer cliente que lo haga** | backend + frontend | CXC-DG-C | — | Diseño |
@@ -9732,7 +9733,7 @@ sobrantes por período y las ventas de contado sin depositar. Migraciones `cuent
 - `habia_sin_recibo` es un saldo: queda en la base y en la auditoría, no en la respuesta de los depósitos. Pedir la
   autorización de una corrección exige los dos permisos a quien la pide, porque medirla responde con el tope.
 
-**Pendiente** (del apartado 4, «Reportes», y del 5)
+**Pendiente** (del apartado 4, «Reportes», y del 5; hecho en CXC-DG-A2, ver su «cómo quedó»)
 
 - Antigüedad estimada del renglón «Ventas de contado y otros movimientos».
 - «Ventas de contado anuladas» con medio, con qué se regresó, quién vendió, anuló y autorizó; cantidad y total de
@@ -9743,6 +9744,36 @@ sobrantes por período y las ventas de contado sin depositar. Migraciones `cuent
 - Pruebas: las cifras del apartado 12 y de los dictámenes por API (solo hay una parte), el relleno de la migración
   `0035` y `0036`, el mes conciliado o cerrado al corregir y la prueba en el navegador.
 - Antes de unir, revisión de `seguridad` y `contador-guatemala`.
+
+### CXC-DG-A2: cómo quedó (2026-12-24)
+
+**Hecho.** En «Cobrado sin caja ni banco»: lo que salió al depositar, faltantes por persona, ventas de contado anuladas,
+«No se cobró» por persona, lo registrado después del corte con fecha anterior, el aviso del cheque devuelto y el del Libro de
+ventas anotado a mano (solo con el módulo activo), y el depositado anterior en las correcciones. En «Efectivo sin depositar»:
+la antigüedad estimada de las ventas de contado. Todo sale en pantalla, impresión y Excel. «Quizá ya se depositó» al anular.
+Sin migraciones ni permisos nuevos.
+
+**Decisiones**
+
+- `excesoSobreLoGuardado` y `sobreElTopeDeHoy` salen en las respuestas de los depósitos solo con
+  `cuentas-por-cobrar.reportes-de-cartera.ver`.
+- La antigüedad estimada reparte lo que no tiene recibo entre las ventas de contado netas en efectivo de cada día, de la más
+  nueva a la más vieja. Lo devuelto al anular una venta otro día consume las ventas de los días anteriores más cercanos.
+  Lo que no se explica con ventas, o un resto negativo, queda «Sin antigüedad».
+- El aviso del saldo negativo y el de lo gastado o llevado al banco los pone el servidor, desde el saldo único: salen
+  igual en pantalla, impresión y Excel.
+- La auditoría de los depósitos es sensible: sin `reportes-de-cartera.ver` sale sin el detalle ni el motivo.
+- «Quizá ya se depositó» es un sí o no: el efectivo de esa venta es mayor que el efectivo guardado hoy. No dice cuánto hay.
+- Los faltantes por persona son de quien registró el depósito, acumulados al corte.
+- «Registrado después del corte» reúne recibos, sus anulaciones, devoluciones, depósitos y sus reversas, y ventas de contado
+  (estas, parciales según las cajas que ve quien consulta).
+- La lista de anuladas trae todo pago de la venta directa con «con qué se regresó», aunque se anule el mismo día.
+
+**Pendiente**
+
+- Antes de unir, revisión de `seguridad` y `contador-guatemala` (la de CXC-DG-A y la de este paso).
+- La corrección con el mes **cerrado** en Contabilidad no tiene prueba propia por API (el conciliado sí).
+- Del apartado 12 se probaron las cifras de las empresas A y B; no todas las de los dictámenes.
 
 ### CXC-DG-B: cómo quedó (2026-12-23)
 

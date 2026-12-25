@@ -31,6 +31,24 @@ describe('efectivo sin depositar sin recibos pendientes', () => {
     expect(sinDatos?.descripcion).not.toContain('ya se llevó al banco');
   });
 
+  it('muestra la antigüedad estimada de las ventas y lo que no la tiene, aunque no haya recibos', () => {
+    const vista = vistaDePendientes({
+      ...reporte('150.00'),
+      ventasYOtrosPorTramo: {
+        hasta_2_dias: '100.00',
+        de_3_a_7_dias: '0.00',
+        de_8_a_30_dias: '0.00',
+        mas_de_30_dias: '0.00',
+      },
+      ventasYOtrosSinTramo: '50.00',
+    });
+    const filas = vista.secciones[0]!.tabla.secciones[0]!.filas;
+
+    expect(filas[0]!.celdas['ventas']).toBe('100.00');
+    expect(filas.at(-1)!.celdas).toMatchObject({ tramo: 'Sin antigüedad', ventas: '50.00' });
+    expect(vista.avisos[0]).toContain('150.00');
+  });
+
   it('sin nada guardado lo dice', () => {
     expect(vistaDePendientes(reporte('0.00')).sinDatos?.titulo).toBe('No hay efectivo por depositar');
   });

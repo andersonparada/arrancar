@@ -4,6 +4,7 @@ import type {
   ReporteDeDirectosConDineroDto,
 } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
 import { columnas, dinero, fecha, siNo, texto } from './columnas-de-efectivo.js';
+import { COLUMNAS_POR_REVISAR, hojasDeLaRevision, notaDeLaSalida } from './hojas-de-revision.js';
 import { notasDelTope } from './notas-del-tope.js';
 import type { HojaDeReporte } from './excel-de-reporte-de-cartera.js';
 
@@ -88,7 +89,7 @@ const NOMBRES_DEL_CUADRE: Record<keyof ReporteDeCobrosDirectosDto['cuadre'], str
   depositado: 'Depositado',
   depositosAnterioresAnulados: 'Depósitos anteriores anulados',
   diferenciaPorRevisar: 'Diferencia por revisar',
-  valoresPorDepositar: 'Valores por depositar',
+  valoresPorDepositar: 'Recibos por depositar',
 };
 
 const NOMBRES_DEL_CONTROL: Record<keyof ReporteDeCobrosDirectosDto['control'], string> = {
@@ -108,7 +109,11 @@ const notasPorClase = ({ totalesPorClase }: ReporteDeCobrosDirectosDto) =>
     return `${CLASES[clase]}: cobros ${cobros}; contado sin caja ${contadoSinCaja}`;
   });
 
-function notasDeDirectos(reporte: ReporteDeCobrosDirectosDto) {
+/** El total del saldo único, con recibos y ventas de contado. */
+const notaDeValores = ({ valoresPorDepositar, dineroGuardado: { saldoFinal } }: ReporteDeDirectosConDineroDto) =>
+  `Valores por depositar: ${valoresPorDepositar} (efectivo ${saldoFinal.efectivo}, cheques ${saldoFinal.cheques})`;
+
+function notasDeDirectos(reporte: ReporteDeDirectosConDineroDto) {
   const { desde, hasta, cuadre, control, contadoSinCaja, avisos } = reporte;
   const lineas = Object.entries(NOMBRES_DEL_CUADRE).map(
     ([clave, nombre]) => `${nombre}: ${cuadre[clave as keyof typeof cuadre]}`,
@@ -123,6 +128,8 @@ function notasDeDirectos(reporte: ReporteDeCobrosDirectosDto) {
     `Del ${desde} al ${hasta}.`,
     ...notasDelTope(reporte),
     ...avisos,
+    notaDeValores(reporte),
+    'Cuadre de los recibos:',
     ...lineas,
     contado,
     ...notasPorClase(reporte),
@@ -177,22 +184,18 @@ const hojasDelDinero = ({ dineroGuardado, depositosPorRevisar }: ReporteDeDirect
   ];
 };
 
-const COLUMNAS_POR_REVISAR = [
-  ...fecha(['fecha', 'Fecha'], ['anotadoEl', 'Anotado el']),
-  ...dinero(['total', 'Total'], ['exceso', 'De más sobre lo guardado'], ['sobreElTope', 'Anotado tarde']),
-  ...texto(['motivoDeExceso', 'Motivo'], ['motivoDeCorreccion', 'Corrección'], ['registradoPor', 'Registró']),
-  ...fecha(['fechaAnterior', 'Fecha anterior']),
-  ...dinero(['totalAnterior', 'Total anterior']),
-  ...siNo(['anulado', 'Anulado']),
-];
-
 /** «Cobrado sin caja ni banco»: cobros, anulados y rechazados de antes, devoluciones y contado sin caja; el cuadre en «Notas». */
 export function hojaDeDirectos(reporte: ReporteDeDirectosConDineroDto): HojaDeReporte {
   return {
     columnas: COLUMNAS_DE_COBRO,
     filas: reporte.cobros.map(filaDeCobro),
-    notas: notasDeDirectos(reporte),
-    hojasAdicionales: [...hojasDeBajas(reporte), ...hojasDelControl(reporte), ...hojasDelDinero(reporte)],
+    notas: [...notasDeDirectos(reporte), notaDeLaSalida(reporte)],
+    hojasAdicionales: [
+      ...hojasDeBajas(reporte),
+      ...hojasDelControl(reporte),
+      ...hojasDelDinero(reporte),
+      ...hojasDeLaRevision(reporte),
+    ],
   };
 }
 
@@ -207,10 +210,12 @@ const COLUMNAS_DE_PENDIENTE = [
 /** «Efectivo sin depositar», con su total por antigüedad en «Notas». */
 export function hojaDePendientes(reporte: ReporteDelDineroSinDepositarDto): HojaDeReporte {
   const { hoy, recibos, total, porTramo, ventasYOtros, sinSalirEn30Dias } = reporte;
+  const estimada = Object.entries(reporte.ventasYOtrosPorTramo).map(([tramo, monto]) => `${tramo}: Q ${monto}`);
   const tramos = Object.entries(porTramo).map(([tramo, t]) => `${tramo}: ${t.cantidad} por Q ${t.total}`);
   const notas = [
     ...[`Al ${hoy}.`, `Total de recibos: ${total}`, ...tramos],
     `Ventas de contado y otros movimientos: ${ventasYOtros}`,
+    `Antigüedad estimada de ese monto: ${estimada.join('; ')}; sin antigüedad: Q ${reporte.ventasYOtrosSinTramo}`,
     `Lo que no ha salido en los últimos 30 días: ${sinSalirEn30Dias}`,
   ];
   return { columnas: COLUMNAS_DE_PENDIENTE, filas: recibos, notas };

@@ -107,6 +107,7 @@ export interface DepositoPorRevisar {
   /** El día en que se anotó. */
   anotadoEl: string;
   totalCentavos: number;
+  depositadoCentavos: number;
   excesoCentavos: number;
   sobreElTopeCentavos: number;
   motivoDeExceso: string | null;
@@ -114,6 +115,7 @@ export interface DepositoPorRevisar {
   /** Del que reemplaza. */
   fechaAnterior: string | null;
   anteriorCentavos: number | null;
+  depositadoAnteriorCentavos: number | null;
   registradoPor: string | null;
   anulado: boolean;
 }

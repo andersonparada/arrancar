@@ -15,6 +15,8 @@ export interface DatosParaAnularVentaDto {
   devuelveCheque: boolean;
   /** Con Bancos, lo sin caja solo vuelve en efectivo, con su cheque o no se cobró. */
   conBancos: boolean;
+  /** Sin caja: el efectivo guardado hoy no cubre lo cobrado en efectivo de esta venta. */
+  efectivoNoAlcanza: boolean;
   pagos: {
     pagoId: string;
     esCheque: boolean;

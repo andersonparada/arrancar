@@ -47,8 +47,19 @@ export class ObtenerDatosParaAnularVenta extends CasoDeUsoConFuncion<
       faltaPermiso: delPasado && !tienePermiso(asignaciones, PERMISO_ANULAR_TURNO_CERRADO),
       ...(await this.turnoDeLaDevolucion(operador, { venta, dinero })),
       ...salidasDe(venta, dinero),
+      efectivoNoAlcanza: await this.efectivoNoAlcanza(venta, { dinero, hoy }),
       conBancos: await this.dependencias.cartera.entorno.bancosActivo(operador),
     };
+  }
+
+  /** Solo se dice sí o no, y sobre lo que esta venta cobró: no deja deducir el saldo. */
+  private async efectivoNoAlcanza(
+    venta: VentaParaAnular,
+    { dinero, hoy }: { dinero: DineroDeLaVenta; hoy: string },
+  ): Promise<boolean> {
+    const efectivo = dinero.pagos.filter((pago) => pago.esEfectivo).reduce((suma, p) => suma + p.montoCentavos, 0);
+    if (venta.claseDeCaja !== 'directa' || efectivo === 0) return false;
+    return (await this.dependencias.dinero.saldosAl(hoy)).efectivoCentavos < efectivo;
   }
 
   private async turnoDeLaDevolucion(

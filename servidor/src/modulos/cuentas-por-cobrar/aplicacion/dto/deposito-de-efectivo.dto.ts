@@ -14,8 +14,9 @@ export interface DatosDeDepositoDto {
   motivoDeDiferencia: string | null;
   referencia: string | null;
   montoSinRecibo: string;
-  excesoSobreLoGuardado: string;
-  sobreElTopeDeHoy: string;
+  /** Este y el siguiente solo se entregan a quien ve el saldo del dinero guardado. */
+  excesoSobreLoGuardado?: string;
+  sobreElTopeDeHoy?: string;
   motivoDeExceso: string | null;
   reemplazaAId: string | null;
   motivoDeCorreccion: string | null;

@@ -54,7 +54,7 @@ const respuestas = ref<Record<string, RespuestaDeRegreso>>({});
 const preguntas = computed(() => (props.previos?.esDirecta ? preguntasDeRegreso(props.previos) : []));
 watch(preguntas, (nuevas) => (respuestas.value = respuestasPropuestas(nuevas)));
 const partes = computed(() => partesDeLaDevolucion(preguntas.value, respuestas.value));
-const avisoSinCobro = computed(() => avisoDeNoSeCobro(preguntas.value, partes.value));
+const avisoSinCobro = computed(() => avisoDeNoSeCobro(preguntas.value, partes.value, props.previos?.efectivoNoAlcanza));
 const usuarioDelTurno = ref('');
 const contrasenaDelTurno = ref('');
 const razon = computed(() => (props.previos ? razonParaNoAnularLaVenta(props.previos) : null));

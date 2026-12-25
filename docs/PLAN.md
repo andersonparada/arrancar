@@ -8502,3 +8502,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-24 — PL-EMB-1, paso 7.** El pago de lo retenido y su anulación ya hacen partida: una sola línea por el total,
   con la reserva `EMB-` en los embargos, contra el banco o la caja general; el cierre cuenta lo pagado sin Bancos que no fue
   en efectivo. Sin migración ni pantalla (`docs/modulos/diseno-planilla.md` §43.14, «Paso 7 programado»).
+- **2026-12-24 — Ventas y cobros CXC-DG-A2 hecho.** Completados los reportes del dinero guardado (anuladas y «No se cobró»,
+  faltantes por persona, lo anotado después del corte, antigüedad estimada), «Quizá ya se depositó» y sus pruebas; cuánto pasó
+  de lo guardado solo lo ve quien ve el saldo. Sin migraciones ni permisos nuevos. Falta la revisión de `seguridad` y
+  `contador-guatemala`: `docs/modulos/diseno-ventas-y-caja.md`, «CXC-DG-A2: cómo quedó».

@@ -42,6 +42,14 @@ export class DineroGuardadoDrizzle implements DineroGuardado {
     return aCentavos(fila!['menor']!);
   }
 
+  async ventasEnEfectivoPorDia(hasta: string): Promise<Array<{ fecha: string; centavos: number }>> {
+    const filas = await filasDe(sql`${renglonesHasta(hasta)}
+      select fecha::text as fecha, sum(monto)::text as monto from renglones
+      where medio = 'efectivo' and concepto in ('venta', 'venta_anulada')
+      group by fecha having sum(monto) <> 0 order by fecha desc`);
+    return filas.map(({ fecha, monto }) => ({ fecha: fecha!, centavos: aCentavos(monto!) }));
+  }
+
   async restoAl(fecha: string): Promise<number> {
     const [fila] = await filasDe(sql`${renglonesHasta(fecha)}
       select (${saldoEfectivo(sql`${fecha}::date`)} - (${recibosPendientesAl(fecha)}))::text as resto`);

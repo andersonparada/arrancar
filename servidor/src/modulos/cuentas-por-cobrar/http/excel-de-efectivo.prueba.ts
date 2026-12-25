@@ -3,7 +3,31 @@ import { armarReporteDeDirectos } from '../aplicacion/apoyo/cobros/armar-reporte
 import { BASE, fila, RANGO, SIN_SALDO } from '../aplicacion/apoyo/cobros/reporte-de-directos.soporte.js';
 import { hojaDeDirectos } from './excel-de-efectivo.js';
 
+const SIN_REVISION = {
+  ventasAnuladas: [],
+  noSeCobro: [],
+  registradoDespuesDelCorte: [],
+  faltantesPorPersona: [],
+  salidaAlDepositar: { salio: '0.00', depositado: '0.00', faltante: '0.00', sobrante: '0.00' },
+};
+
 describe('Excel de «Cobrado sin caja ni banco»', () => {
+  it('con ventas de contado, «Valores por depositar» es el saldo único y el cuadre es solo de recibos', () => {
+    const saldo = { efectivo: '590.00', cheques: '1400.00' };
+    const hoja = hojaDeDirectos({
+      ...armarReporteDeDirectos(RANGO, { ...BASE, filas: [], alFinal: { ...SIN_SALDO, porDepositarCentavos: 140000 } }),
+      valoresPorDepositar: '1990.00',
+      dineroGuardado: { saldoAnterior: saldo, movimientos: [], saldoFinal: saldo },
+      depositosPorRevisar: [],
+      revision: SIN_REVISION,
+    });
+
+    expect(hoja.notas).toContain('Valores por depositar: 1990.00 (efectivo 590.00, cheques 1400.00)');
+    expect(hoja.notas).toContain('Cuadre de los recibos:');
+    expect(hoja.notas).toContain('Recibos por depositar: 1400.00');
+    expect(hoja.notas).not.toContain('Valores por depositar: 1400.00');
+  });
+
   it('el cheque rechazado de un período anterior va en su hoja y resta en el cuadre', () => {
     const base = fila(
       { fecha: '2026-01-31', medio: 'efectivo', montoCentavos: 50000 },
@@ -20,7 +44,19 @@ describe('Excel de «Cobrado sin caja ni banco»', () => {
       }),
       dineroGuardado: { saldoAnterior: saldo, movimientos: [], saldoFinal: saldo },
       depositosPorRevisar: [],
+      revision: {
+        ventasAnuladas: [],
+        noSeCobro: [],
+        registradoDespuesDelCorte: [],
+        faltantesPorPersona: [{ persona: 'Ana', cantidad: 1, total: '5.00' }],
+        salidaAlDepositar: { salio: '1100.00', depositado: '1095.00', faltante: '5.00', sobrante: '0.00' },
+      },
     });
+    const faltantes = hoja.hojasAdicionales!.find(({ nombre }) => nombre === 'Faltantes por persona')!;
+    expect(faltantes.filas).toEqual([{ persona: 'Ana', cantidad: 1, total: '5.00' }]);
+    expect(hoja.notas).toContain(
+      'Al depositar salió Q 1100.00: depositado Q 1095.00, faltante Q 5.00, sobrante Q 0.00',
+    );
     const rechazados = hoja.hojasAdicionales!.find(({ nombre }) => nombre === 'Rechazados de antes')!;
     expect(rechazados.filas).toEqual([
       expect.objectContaining({

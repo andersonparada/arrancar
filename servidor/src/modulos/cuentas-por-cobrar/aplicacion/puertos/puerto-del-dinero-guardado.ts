@@ -32,6 +32,11 @@ export interface DineroGuardado {
   porConcepto(rango: { desde: string; hasta: string }): Promise<RenglonPorConcepto[]>;
   /** El menor saldo de efectivo al final de cada día entre las dos fechas, incluidas; puede ser negativo. */
   menorSaldo(desde: string, hasta: string): Promise<number>;
+  /**
+   * Las ventas de contado en efectivo menos lo devuelto por anulaciones, por día hasta la fecha y del más nuevo al más
+   * antiguo. Un día en que se devolvió más de lo que se vendió sale en negativo.
+   */
+  ventasEnEfectivoPorDia(hasta: string): Promise<Array<{ fecha: string; centavos: number }>>;
   /** El efectivo guardado al día menos el de los recibos que ese día seguían sin depositar. */
   restoAl(fecha: string): Promise<number>;
   /** El resto de cada día posterior que tiene un depósito vigente con dinero sin recibo, ya restado ese depósito. */

@@ -16,6 +16,18 @@ beforeEach(() => {
   e = new EscenarioDeCobros();
 });
 
+const SIN_REVISION = {
+  ventasAnuladas: async () => [],
+  registradoDespuesDelCorte: async () => [],
+  faltantesPorPersona: async () => [],
+  salidaAlDepositar: async () => ({
+    salioCentavos: 0,
+    depositadoCentavos: 0,
+    faltanteCentavos: 0,
+    sobranteCentavos: 0,
+  }),
+};
+
 describe('cobro directo (§24.8-E)', () => {
   const directo = (cambios: Partial<PeticionDeCobro> = {}) =>
     e.pedido({ forma: 'directo', medio: 'efectivo', cuentaBancariaId: undefined, ...cambios });
@@ -151,6 +163,8 @@ describe('reporte «Cobrado sin caja ni banco»', () => {
       dinero: Object.assign(new DineroGuardadoEnMemoria(), { saldo: 14000 }),
       configuracion: e.configuracion,
       rastroDelTope: { ultimoCambio: () => Promise.resolve(null) },
+      revision: SIN_REVISION,
+      libroDeVentas: { estaActivo: async () => false },
     }).ejecutar(operador, { desde: '2026-03-15', hasta: '2026-03-20' });
     expect(reporte).toMatchObject({ valoresPorDepositar: '140.00', efectivoYChequesDelPeriodo: '70.00' });
     expect(reporte.cobros).toHaveLength(1);
@@ -207,6 +221,8 @@ describe('reporte «Cobrado sin caja ni banco»', () => {
       dinero: new DineroGuardadoEnMemoria(),
       configuracion: e.configuracion,
       rastroDelTope: { ultimoCambio: () => Promise.resolve(null) },
+      revision: SIN_REVISION,
+      libroDeVentas: { estaActivo: async () => false },
     }).ejecutar(operador, { desde: '2026-03-15', hasta: '2026-03-20' });
     expect(reporte).toMatchObject({ totalDevueltoEnEfectivo: '10.00', totalDevueltoPorOtrosMedios: '5.00' });
     expect(reporte.devoluciones.map(({ anulada, bajaElEfectivo }) => [anulada, bajaElEfectivo])).toEqual([
