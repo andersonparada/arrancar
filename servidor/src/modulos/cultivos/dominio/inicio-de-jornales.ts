@@ -29,7 +29,7 @@ export class JornalesYaAnotadosEnCultivos extends ReglaDeNegocioInfringida {
 
   constructor(hasta: string) {
     super(
-      `Ya hay labores con jornales anotadas en Cultivos hasta el ${enDiaMesAnio(hasta)}. Si esos días ya se pagaron, ponga como inicio el ${enDiaMesAnio(diaSiguiente(hasta))} o una fecha posterior. Si todavía no se han pagado, anule esas labores y anótelas en El día de la cuadrilla.`,
+      `Ya hay labores con jornales anotadas en Cultivos hasta el ${enDiaMesAnio(hasta)}. Si esos días ya se pagaron, ponga como inicio el ${enDiaMesAnio(diaSiguiente(hasta))} o una fecha posterior. Si solo faltan de pagar los últimos días, anule nada más las labores de esos días, guarde como inicio el primero de ellos y después anótelas en El día de la cuadrilla.`,
     );
   }
 }

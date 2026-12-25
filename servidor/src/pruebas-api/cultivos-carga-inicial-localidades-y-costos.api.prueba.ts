@@ -20,6 +20,7 @@ import {
 } from './soporte/escenario-de-carga-inicial-de-cultivos.js';
 import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { sinIdentificadores } from './soporte/sin-identificadores.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDeSiembras;
@@ -107,7 +108,7 @@ describe('la revisión del cierre de la carga', () => {
     const revision = await revisar(sinCostos);
 
     expect(revision!.cifras).toEqual([]);
-    expect(JSON.stringify(revision)).not.toMatch(/350|250\.00|100\.00/);
+    expect(sinIdentificadores(revision)).not.toMatch(/350|250\.00|100\.00/);
   });
 
   it('los avisos nombran solo lo que el usuario ve y cuentan el resto de la empresa', async () => {

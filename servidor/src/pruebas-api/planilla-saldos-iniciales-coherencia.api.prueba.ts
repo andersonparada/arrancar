@@ -9,6 +9,7 @@ import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { altaDeTrabajador, nuevaPersona, prepararEscenario } from './planilla-trabajadores.soporte.js';
+import { sinIdentificadores } from './soporte/sin-identificadores.js';
 
 const SALDOS = '/api/planilla/saldos-iniciales';
 const TOTALES = `${SALDOS}/totales`;
@@ -90,7 +91,7 @@ describe('avisos de coherencia en la revisión del cierre', () => {
     expect(aviso(completa).mensaje).not.toContain('persona más');
     expect(aviso(deQuienVe).mensaje).toContain('y 1 persona más');
     for (const m of [completa, deQuienVe]) {
-      expect(JSON.stringify(m)).not.toMatch(/777|1000|100\.00|50\.25|isr_retenido/);
+      expect(sinIdentificadores(m)).not.toMatch(/777|1000|100\.00|50\.25|isr_retenido/);
       expect(m.cifras.map((c: { clave: string }) => c.clave)).toEqual(['saldos']);
     }
   });
@@ -113,7 +114,7 @@ describe('avisos de coherencia en la revisión del cierre', () => {
       conMontos.cifras.map((c: { clave: string; valor: string }) => [c.clave, c.valor]),
     );
     expect(valores).toMatchObject({ saldos: '2', total_provision_aguinaldo: '100.00', total_provision_bono14: '0.00' });
-    expect(JSON.stringify(conMontos)).not.toContain('777');
+    expect(sinIdentificadores(conMontos)).not.toContain('777');
     expect(sinPermiso.cifras.map((c: { clave: string }) => c.clave)).toEqual(['saldos']);
     expect(JSON.stringify(sinPermiso)).not.toMatch(/total_provision|100\.00|150\.25/);
   });

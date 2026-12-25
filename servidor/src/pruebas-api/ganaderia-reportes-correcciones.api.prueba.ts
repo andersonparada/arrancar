@@ -4,6 +4,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearLocalidadDePrueba, cuerpoDeParcela, tipoDeParcelaDePrueba } from './soporte/escenario-de-parcelas.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { RUTA_DE_REPORTES as RUTA, nuevoAnimalDeReporte } from './ganaderia-reportes.soporte.js';
+import { sinIdentificadores } from './soporte/sin-identificadores.js';
 
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
@@ -162,7 +163,7 @@ describe('el kárdex y los permisos de cada sección', () => {
     expect(kardex.estado).toBe(200);
     expect(kardex.cuerpo).toMatchObject({ compra: null, pesajes: [], sanidad: [], bajas: [] });
     expect(kardex.cuerpo.seccionesSinPermiso.sort()).toEqual(['bajas', 'compra', 'pesajes', 'reproduccion', 'sanidad']);
-    expect(JSON.stringify(kardex.cuerpo)).not.toMatch(/precioTotal|9000/);
+    expect(sinIdentificadores(kardex.cuerpo)).not.toMatch(/precioTotal|9000/);
   });
 
   it('con pesajes.ver ve sus pesajes, y las demás secciones siguen cerradas', async () => {

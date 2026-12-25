@@ -12,6 +12,7 @@ import {
 } from './soporte/escenario-de-ciclos.js';
 import { crearBodega, entrada } from './soporte/escenario-de-kardex.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { sinIdentificadores } from './soporte/sin-identificadores.js';
 
 const RUTA = '/api/cultivos/catalogos';
 const entorno = usarEntornoApi();
@@ -110,7 +111,7 @@ describe.each([
       { articuloId: maizId, articuloNombre: expect.any(String), papel: 'principal', mermaNormalPct: null },
       { articuloId: rastrojoId, articuloNombre: expect.any(String), papel: 'subproducto', mermaNormalPct: '2.00' },
     ]);
-    expect(JSON.stringify(respuesta.cuerpo.productosDeCiclos)).not.toMatch(/300|37\.|50\./);
+    expect(sinIdentificadores(respuesta.cuerpo.productosDeCiclos)).not.toMatch(/300|37\.|50\./);
     expect(respuesta.cuerpo.cultivos).toEqual([]);
     expect(respuesta.cuerpo.rubros).toEqual([]);
   });

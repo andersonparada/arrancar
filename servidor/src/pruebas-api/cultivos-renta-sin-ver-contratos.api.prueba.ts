@@ -8,6 +8,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { cuerpoDeCiclo, RUTA_DE_CICLOS } from './soporte/escenario-de-ciclos.js';
 import { armarRentaAlCerrar, PORCENTAJE, type RentaAlCerrar } from './soporte/escenario-de-renta-al-cerrar.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { sinIdentificadores } from './soporte/sin-identificadores.js';
 
 const COSECHAS = '/api/cultivos/cosechas';
 const DE_LA_CUENTA = ['cuenta_de_la_renta', 'cosecha_repartida_por_area'];
@@ -102,11 +103,7 @@ describe('registrar y anular sin ver los contratos', () => {
       `Sin ella, el 20 % del contrato ${numero} sería 0 Libra de MAIZ, y ya hay 20 anotados (06/2026: 20).`,
     );
     expect(delDueno.cuerpo.error.detalles).toMatchObject({ numeroDeContrato: numero, producto: 'MAIZ' });
-    const sinIdentificadores = JSON.stringify(delDueno.cuerpo).replace(
-      /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g,
-      '',
-    );
-    expect(sinIdentificadores).not.toMatch(/monto|valorUnitario|175/i);
+    expect(sinIdentificadores(delDueno.cuerpo)).not.toMatch(/monto|valorUnitario|175/i);
     expect(otra.estado, JSON.stringify(otra.cuerpo)).toBe(200);
     expect(despues.cuerpo.estado).toBe('vigente');
   });

@@ -54,4 +54,10 @@ describe('las tres cifras del costo de la siembra', () => {
       'Todavía no sirve para sacar un costo por unidad.',
     ]);
   });
+
+  it('si las prestaciones ya se estiman solas, nombra solo las cuotas', () => {
+    const avisos = avisosDeLoEstimado({ ...estimada, cuotasPatronales: '0.00', faltanCargas: true });
+
+    expect(avisos[1]).toBe('Falta el porcentaje de cuotas patronales: póngalo en la configuración de Cultivos.');
+  });
 });

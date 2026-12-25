@@ -31,16 +31,22 @@ export function desgloseDeLoEstimado(estimada: ManoDeObraEstimada): CifraDeCosto
 
 const labores = (cuantas: number) => `${cuantas} ${cuantas === 1 ? 'labor' : 'labores'}`;
 
+/** Las prestaciones pueden estimarse solas con lo que Planilla aparta: se nombra solo lo que quedó en cero. */
+function losQueFaltan({ cuotasPatronales, prestaciones }: ManoDeObraEstimada): string {
+  const sinCuotas = Number(cuotasPatronales) === 0;
+  const sinPrestaciones = Number(prestaciones) === 0;
+  if (sinCuotas && !sinPrestaciones) return 'Falta el porcentaje de cuotas patronales: póngalo';
+  if (sinPrestaciones && !sinCuotas) return 'Falta el porcentaje de prestaciones: póngalo';
+  return 'Faltan los porcentajes de cuotas patronales y prestaciones: póngalos';
+}
+
 /** Lo que impide confiar en la cifra, dicho para corregirlo. */
 export function avisosDeLoEstimado(estimada: ManoDeObraEstimada): string[] {
   const { faltanCargas, laboresIncompletas, laboresPendientes } = estimada;
   const avisos: string[] = [];
   if (laboresPendientes) avisos.push(textoDeLoEstimadoDelDia(laboresPendientes));
   if (laboresIncompletas) avisos.push(`Faltan precios o cantidades en ${labores(laboresIncompletas)}.`);
-  if (faltanCargas)
-    avisos.push(
-      'Faltan los porcentajes de cuotas patronales y prestaciones: póngalos en la configuración de Cultivos.',
-    );
+  if (faltanCargas) avisos.push(`${losQueFaltan(estimada)} en la configuración de Cultivos.`);
   if (laboresIncompletas || faltanCargas) avisos.push('Todavía no sirve para sacar un costo por unidad.');
   return avisos;
 }

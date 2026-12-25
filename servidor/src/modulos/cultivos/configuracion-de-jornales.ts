@@ -47,7 +47,7 @@ export const JORNALES: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.jornales.factor_de_prestaciones',
     descripcion:
-      'Porcentaje de prestaciones (aguinaldo, bono 14, vacaciones e indemnización) sobre el salario sin bonificación, para todo trabajador. Referencia: 30.55 si reserva indemnización y 20.83 si no. Lo fija la empresa con su contador. Mientras no lo fije, la mano de obra por confirmar se estima con lo que la empresa provisiona.',
+      'Porcentaje de prestaciones (aguinaldo, bono 14, vacaciones e indemnización) sobre el salario sin bonificación, para todo trabajador. Referencia: 29.16 si Planilla aparta la reserva para indemnizaciones y 20.83 si no. Lo fija la empresa con su contador. Mientras no lo fije, lo anotado en El día de la cuadrilla se estima con lo que Planilla aparta para prestaciones; las labores anotadas en Cultivos, sin prestaciones.',
     esquema: porcentaje,
     predeterminado: 0,
     niveles: ['empresa'],

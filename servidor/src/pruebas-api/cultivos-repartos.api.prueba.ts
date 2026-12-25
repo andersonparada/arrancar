@@ -18,6 +18,7 @@ import {
   type EscenarioDeAsignaciones,
 } from './soporte/escenario-de-asignaciones.js';
 import { RUTA_DE_CICLOS, crearParcelaSembrable, cuerpoDeCiclo } from './soporte/escenario-de-ciclos.js';
+import { sinIdentificadores } from './soporte/sin-identificadores.js';
 
 const RUTA = '/api/cultivos/repartos';
 const MES = '2026-03-01';
@@ -133,7 +134,7 @@ describe('registrar un reparto', () => {
 
     expect(demasiado.estado).toBe(422);
     expect(demasiado.cuerpo.error).toMatchObject({ codigo: 'bolsa_sin_saldo' });
-    expect(JSON.stringify(demasiado.cuerpo)).not.toMatch(/300/);
+    expect(sinIdentificadores(demasiado.cuerpo)).not.toMatch(/300/);
     expect(parcial.estado).toBe(201);
     expect(repetido.cuerpo.error.codigo).toBe('reparto_repetido');
   });

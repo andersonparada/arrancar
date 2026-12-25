@@ -3,6 +3,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { sinIdentificadores } from './soporte/sin-identificadores.js';
 
 const RUTA = '/api/ganaderia/pesajes';
 const ANIMALES = '/api/ganaderia/animales';
@@ -124,7 +125,7 @@ describe('la clave de captura por API', () => {
     expect(reintento.cuerpo).toMatchObject({ repetido: true, pesaje: { id: primero.cuerpo.pesaje.id } });
     expect(distinto.estado).toBe(409);
     expect(distinto.cuerpo.error.codigo).toBe('clave_de_captura_reutilizada');
-    expect(JSON.stringify(distinto.cuerpo)).not.toContain('412');
+    expect(sinIdentificadores(distinto.cuerpo)).not.toContain('412');
     expect((await cuenta.propietario.get(`${RUTA}?animalId=${animalId}`)).cuerpo).toHaveLength(1);
   });
 
