@@ -18,6 +18,7 @@ export interface DatosDelDocumentoRegistrado {
   moneda: string;
   destino: DestinoDeDocumentoDeVenta | null;
   lineas: LineaDeVentaRegistrada[];
+  tieneVentaDeActivo?: boolean;
   /** Cómo se liquidó un documento sin destino; vacío si va a la cartera. */
   liquidacion: LiquidacionEnEvento[];
 }

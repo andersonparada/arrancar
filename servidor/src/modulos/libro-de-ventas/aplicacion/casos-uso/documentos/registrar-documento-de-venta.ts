@@ -1,9 +1,8 @@
-import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
-import { armarDocumentoDeVenta, type SolicitudArmada } from '../../../dominio/armado-del-documento.js';
+import { armarDocumentoDeVenta } from '../../../dominio/armado-del-documento.js';
 import type { DocumentoDeVenta } from '../../../dominio/documento-de-venta.js';
 import { confirmacionDeFespDePersonaJuridica } from '../../../dominio/fesp-a-persona-juridica.js';
 import { DocumentoDeVentaRegistrado } from '../../../dominio/eventos.js';
@@ -26,6 +25,7 @@ import type { RetencionesDeLasBajas } from '../retenciones/retenciones-de-las-ba
 import { CargadorDeContexto, type DependenciasDelCargador } from './cargador-de-contexto.js';
 import type { LiquidacionDeDocumento } from '../../../dominio/liquidacion/liquidacion-de-documento.js';
 import { paraElDestino, paraElEvento } from './documento-para-otros-modulos.js';
+import { claveDe, solicitudArmada } from './solicitud-armada.js';
 import { LiquidacionesDelDocumento, type DependenciasDeLiquidaciones } from './liquidaciones-del-documento.js';
 import { revisarElPeriodo } from './guardia-del-periodo.js';
 import { resolverLineas } from './resolutor-de-lineas.js';
@@ -49,21 +49,6 @@ export interface OpcionesDeRegistro {
   puedeLiquidarSinDinero?: boolean;
   /** Solo lo fija Ventas y cobros con un turno abierto; la ruta HTTP nunca lo pone. */
   conTurno?: boolean;
-}
-
-const claveDe = (documento: DocumentoDeVenta): ClaveDeDocumentoDeVenta => ({
-  tipoOTipoDte: documento.tipoDte ?? documento.tipo,
-  serie: documento.serie,
-  numero: documento.numero,
-  autorizacionFel: documento.autorizacionFel,
-});
-
-/** La solicitud con el tipo resuelto, las líneas en centavos y el IVA del DTE en centavos. */
-function solicitudArmada(
-  solicitud: SolicitudDeDocumentoDeVenta,
-  resto: Pick<SolicitudArmada, 'tipo' | 'tipoDte' | 'lineas'>,
-): SolicitudArmada {
-  return { ...solicitud, ...resto, ivaDelDte: solicitud.ivaDelDte ? aCentavos(solicitud.ivaDelDte) : null };
 }
 
 /**
@@ -94,21 +79,20 @@ export class RegistrarDocumentoDeVenta {
   ): Promise<RegistroDeDocumentoDeVentaDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const { documento, liquidaciones, salida } = await this.registrar(operador, solicitud, opciones);
-      await publicadorEventos.publicar([new DocumentoDeVentaRegistrado(paraElEvento(documento, liquidaciones))]);
+      const { evento, salida } = await this.registrar(operador, solicitud, opciones);
+      await publicadorEventos.publicar([new DocumentoDeVentaRegistrado(evento)]);
       return salida;
     });
   }
 
   private async registrar(operador: Operador, solicitud: SolicitudDeDocumentoDeVenta, opciones: OpcionesDeRegistro) {
-    const { retencionesAlRegistrar } = this.dependencias;
     const avisosDelPeriodo = await revisarElPeriodo(this.dependencias.control, primerDiaDelMes(solicitud.fechaEmision));
     const contexto = await this.armar(operador, solicitud);
     const { armado, regimen } = contexto;
     const { documento } = armado;
     const claveRepetida = claveDe(documento);
     await this.exigirQueNoEsteRepetido(claveRepetida);
-    const retenciones = await retencionesAlRegistrar.preparar(operador, documento, regimen);
+    const retenciones = await this.dependencias.retencionesAlRegistrar.preparar(operador, documento, regimen);
     const liquidaciones = await this.armarLiquidaciones(operador, { documento, solicitud, retenciones, opciones });
     const avisoDeReregistro = await this.avisoDeNuevoRegistro(claveRepetida);
     await this.guardar(documento, { retenciones, liquidaciones, confirmacion: contexto.confirmacion });
@@ -123,7 +107,8 @@ export class RegistrarDocumentoDeVenta {
       ...avisosDeLasNotas,
       ...avisosDelDestino,
     ];
-    return { documento, liquidaciones, salida: { documento: guardado!.ficha, avisos } };
+    const evento = paraElEvento(documento, { liquidaciones, tieneVentaDeActivo: contexto.tieneVentaDeActivo });
+    return { evento, salida: { documento: guardado!.ficha, avisos } };
   }
 
   /** La factura especial de una persona jurídica deja constancia de quién la confirmó y por qué. */

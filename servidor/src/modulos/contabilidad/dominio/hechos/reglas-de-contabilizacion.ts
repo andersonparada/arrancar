@@ -33,6 +33,7 @@ import { ReglaDeGastoAsignado, ReglaDeGastoQuitado } from './reglas/cuentas-por-
 import { ReglaDeAnticipoLiquidado, ReglaDeAnticipoReabierto } from './reglas/cuentas-por-liquidar-liquidacion.js';
 import { ReglaDeCierreCambiarioAnulado, ReglaDeCierreCambiarioRegistrado } from './reglas/multimoneda-cierre.js';
 import { ReglaDeVentaAnulada, ReglaDeVentaEntregada, ReglaDeVentaRegistrada } from './reglas/ventas-de-control.js';
+import { ReglaDeDocumentoDeVentaDeBaja, ReglaDeDocumentoDeVentaRegistrado } from './reglas/ventas-del-libro.js';
 import { ReglaDeVentasSinRegla } from './reglas/ventas-sin-regla.js';
 import { ReglaDeCobroAnulado, ReglaDeCobroRegistrado } from './reglas/cobros.js';
 import { ReglaDeRetencionDesaplicada, ReglaDeSaldoAplicado, ReglaDeSaldoDesaplicado } from './reglas/cobros-saldos.js';
@@ -107,9 +108,11 @@ export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
 const reglasDeReintegros = () => [new ReglaDeReintegroRegistrado(), new ReglaDeReintegroAnulado()];
 
 function reglasDeVentas(): ReglaDeHecho[] {
-  const conRegla = [...reglasDeVentaSinFactura(), ...reglasDeCobros()];
+  const conRegla = [...reglasDeVentaSinFactura(), ...reglasDeCobros(), ...reglasDelLibroDeVentas()];
   return [...conRegla, new ReglaDeVentasSinRegla(conRegla.flatMap((regla) => regla.nombres))];
 }
+
+const reglasDelLibroDeVentas = () => [new ReglaDeDocumentoDeVentaRegistrado(), new ReglaDeDocumentoDeVentaDeBaja()];
 
 const reglasDeVentaSinFactura = () => [
   new ReglaDeVentaRegistrada(),

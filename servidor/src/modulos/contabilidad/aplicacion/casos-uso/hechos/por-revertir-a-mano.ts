@@ -1,6 +1,7 @@
 import { CODIGO_SIN_REGLA } from '../../../dominio/hechos/errores-de-hechos.js';
 import type { ContextoDeReglas, OrigenDePartida } from '../../../dominio/hechos/plan-de-hecho.js';
 import { RECURSO_DE_COBROS } from '../../../dominio/hechos/reglas/cobros.js';
+import { RECURSO_DE_DOCUMENTOS_DE_VENTA } from '../../../dominio/hechos/reglas/ventas-del-libro.js';
 import { RECURSO_DE_VENTAS } from '../../../dominio/hechos/reglas/ventas-dinero.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import type { Generado } from './generador-de-hecho.js';
@@ -9,6 +10,7 @@ import type { Generado } from './generador-de-hecho.js';
 const ALTAS: Record<string, readonly string[]> = {
   [RECURSO_DE_VENTAS]: ['cuentas-por-cobrar.venta_registrada', 'cuentas-por-cobrar.venta_entregada'],
   [RECURSO_DE_COBROS]: ['cuentas-por-cobrar.cobro_registrado'],
+  [RECURSO_DE_DOCUMENTOS_DE_VENTA]: ['libro-de-ventas.documento_registrado'],
 };
 
 const DETALLE = 'Lo que se anuló no se registró solo. Reverse la partida que hizo a mano y márquelo como resuelto.';

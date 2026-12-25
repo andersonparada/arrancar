@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import type { EventoParaRegla, PlanDeHecho } from '../plan-de-hecho.js';
+import { ReglaDeDocumentoDeVentaDeBaja, ReglaDeDocumentoDeVentaRegistrado } from './ventas-del-libro.js';
+
+const evento = (datos: object): EventoParaRegla => ({
+  id: 'e1',
+  nombre: 'libro-de-ventas.documento_registrado',
+  version: 1,
+  datos,
+  ocurridoEn: new Date('2026-12-20T12:00:00Z'),
+});
+
+const factura = {
+  documentoId: 'd1',
+  tipo: 'factura',
+  clienteId: 'c1',
+  fechaEmision: '2026-12-01',
+  totalCentavos: 1_120_000,
+  moneda: 'GTQ',
+  destino: 'cuentas-por-cobrar',
+  lineas: [{ conceptoDeIngresoId: 'maiz', baseCentavos: 1_000_000, ivaCentavos: 120_000 }],
+};
+
+const planear = (cambios: object = {}) =>
+  new ReglaDeDocumentoDeVentaRegistrado().planear(evento({ ...factura, ...cambios }));
+
+const montos = (plan: PlanDeHecho) =>
+  plan.tipo === 'partida' ? plan.partida.lineas.map(({ rol, debe, haber }) => [rol, debe, haber]) : plan;
+
+describe('el documento del Libro de ventas en la contabilidad', () => {
+  it('carga Clientes por el total contra las ventas y el IVA débito', () => {
+    expect(montos(planear())).toEqual([
+      ['clientes', 1_120_000, 0],
+      ['ingresos_por_ventas', 0, 1_000_000],
+      ['iva_debito_fiscal', 0, 120_000],
+    ]);
+  });
+
+  it('la nota de crédito va al revés', () => {
+    expect(montos(planear({ tipo: 'nota_de_credito' }))).toEqual([
+      ['clientes', 0, 1_120_000],
+      ['ingresos_por_ventas', 1_000_000, 0],
+      ['iva_debito_fiscal', 120_000, 0],
+    ]);
+  });
+
+  it.each([
+    ['sin ir a la cartera', { destino: null }],
+    ['en dólares', { moneda: 'USD' }],
+    ['de un activo fijo', { tieneVentaDeActivo: true }],
+    ['factura especial', { tipo: 'factura_especial_recibida' }],
+    ['con otros montos', { totalCentavos: 1_130_000 }],
+  ])('queda a la vista si es un documento %s', (_caso, cambios) => {
+    expect(planear(cambios).tipo).toBe('sin_regla');
+  });
+
+  it('anulado se reversa en su fecha y eliminado se cancela', () => {
+    const regla = new ReglaDeDocumentoDeVentaDeBaja();
+    const anulado = regla.planear(evento({ documentoId: 'd1', fechaDeAnulacion: '2026-12-05' }));
+    const eliminado = regla.planear(evento({ documentoId: 'd1' }));
+
+    expect(anulado).toMatchObject({
+      cancelacion: { fechaDelHecho: '2026-12-05', cancelacion: { forma: 'reversar' } },
+    });
+    expect(eliminado).toMatchObject({
+      cancelacion: { fechaDelHecho: '2026-12-20', cancelacion: { forma: 'cancelar', sinVeto: true } },
+    });
+  });
+});

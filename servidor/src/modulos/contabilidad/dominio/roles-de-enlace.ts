@@ -114,7 +114,7 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   construcciones_en_curso: rol('Construcciones en curso', [ACTIVOS, INVENTARIOS], { auxiliar: true }),
   resultado_en_venta_de_activos: rol('Resultado en venta de activos', [ACTIVOS]),
   perdida_en_baja_de_activos: rol('Pérdida en baja de activos', [ACTIVOS]),
-  iva_debito_fiscal: rol('IVA débito fiscal', [ACTIVOS]),
+  iva_debito_fiscal: rol('IVA débito fiscal', [ACTIVOS, 'libro-de-ventas']),
   cuentas_por_cobrar_otras: rol('Cuentas por cobrar (otras)', [ACTIVOS]),
   diferencial_realizado_ganancia: rol('Diferencial realizado (ganancia)', ['multimoneda']),
   diferencial_realizado_perdida: rol('Diferencial realizado (pérdida)', ['multimoneda']),

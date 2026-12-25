@@ -13,6 +13,7 @@ export type RolDeVentas =
   | 'valores_por_depositar'
   | 'caja_de_ventas'
   | 'iva_retenido_por_acreditar'
+  | 'iva_debito_fiscal'
   | 'cuenta_bancaria'
   | 'concepto_bancario';
 
