@@ -8653,3 +8653,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-25 — Instalación INST-5.** Aviso de respaldos dentro de la aplicación: soporte ve qué copia falló, falta o está
   atrasada; en la empresa, quien tiene `respaldos.ver` ve «al día» o «avise a soporte». Sin correo ni servicios externos.
   Detalle y pendientes en `docs/modulos/lista-primer-cliente-finca.md` y `docs/INSTALACION.md`.
+- **2026-12-25 — DETALLES-QA.** Textos, formatos y avisos del recorrido del primer mes, y las decisiones 3 a 5 del
+  representante: la salida para quien lleva y aprueba solo la planilla se explica; Oficina de la finca atiende el recargo
+  de asueto; el aviso de respaldos que solo resuelve soporte no sale en la empresa. Sin migraciones ni permisos nuevos.
+  Detalle y pendientes en `docs/modulos/lista-primer-cliente-finca.md`.

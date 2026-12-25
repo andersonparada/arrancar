@@ -122,7 +122,11 @@ describe('rastro del cambio de la fecha de inicio', () => {
         recurso: 'empresas.cargas-iniciales',
         registroId: empresaId,
         accion: 'corregir',
-        anterior: expect.objectContaining({ fechaDeInicio: '2026-01-01', cerrada: false }),
+        anterior: expect.objectContaining({
+          fechaDeInicio: '2026-01-01',
+          fechaDeInicioNueva: '2026-02-01',
+          cerrada: false,
+        }),
       },
     ]);
   });

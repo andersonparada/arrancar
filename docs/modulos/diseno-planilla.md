@@ -16990,3 +16990,8 @@ Se puede escribir la migración C, con el paso 4 ya unido. **Notas bajas (no det
 - **`abogado-laboral-guatemala`:** los textos marcados en F, antes de unir los cinco pasos.
 - **Paso 4:** N1.
 - **`representante-del-usuario`:** solo si no está de acuerdo con M2.
+
+> **Respuesta del representante del usuario (2026-12-25): una sola persona que aprueba (P-6).** No cambia la regla:
+> `planilla.aprobacion.misma_persona` sigue en «no» y la cambia soporte, con motivo. Se enciende en el alta si el dueño o
+> representante legal es el único que aprueba. La guía de alta, el aviso antes de atender y el error al aprobar explican
+> esa salida (DETALLES-QA). La respuesta del dueño sobre devoluciones no se extiende a Planilla.

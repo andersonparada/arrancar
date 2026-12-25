@@ -47,6 +47,12 @@ export const esCierre = (entrada: EntradaDeAuditoriaDeCarga) => entrada.accion =
 const fechaAnteriorDe = (entrada: EntradaDeAuditoriaDeCarga) =>
   entrada.accion === 'corregir' ? (entrada.anterior as { fechaDeInicio: string }).fechaDeInicio : null;
 
+/** Los cambios anotados antes de guardar la fecha nueva no la traen. */
+const fechaNuevaDe = (entrada: EntradaDeAuditoriaDeCarga) =>
+  entrada.accion === 'corregir'
+    ? ((entrada.anterior as { fechaDeInicioNueva?: string }).fechaDeInicioNueva ?? null)
+    : null;
+
 export function aUltimoCierre(entrada: EntradaDeAuditoriaDeCarga): UltimoCierreDto {
   const { revision } = anteriorDelCierre(entrada);
   return {
@@ -68,6 +74,7 @@ export function aEntradaDelHistorial(entrada: EntradaDeAuditoriaDeCarga): Entrad
     diferencias: revision?.diferencias ?? null,
     avisos: revision?.avisos ?? null,
     fechaAnterior: fechaAnteriorDe(entrada),
+    fechaNueva: fechaNuevaDe(entrada),
   };
 }
 

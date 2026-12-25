@@ -28,7 +28,7 @@ describe('el tope al corregir un depósito', () => {
   it('sin adelantar la fecha no baja de lo que llevaba, ni su total es exceso', () => {
     expect(topesDeLaCorreccion(CIFRAS, ANTERIOR)).toEqual({ topeCentavos: 60000, disponibleCentavos: 110000 });
     expect(corregir(CIFRAS, 60000)).toMatchObject({ excesoCentavos: 0 });
-    expect(() => corregir(CIFRAS, 60001)).toThrow(/hasta Q600\.00/);
+    expect(() => corregir(CIFRAS, 60001)).toThrow(/hasta Q 600\.00/);
   });
 
   it('con una fecha anterior manda lo que había entre las dos fechas', () => {
@@ -45,7 +45,7 @@ describe('el tope al corregir un depósito', () => {
         mismosRecibos: true,
         recibos: [],
       }),
-    ).toThrow(/Q300\.00 más de lo que había guardado/);
+    ).toThrow(/Q 300\.00 más de lo que había guardado/);
   });
 
   it('con resto negativo se puede repetir lo mismo que llevaba', () => {

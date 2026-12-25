@@ -48,7 +48,7 @@ export class EstablecerFechaDeInicio {
       recurso: 'empresas.cargas-iniciales',
       registroId: cambio.empresaId,
       accion: 'corregir',
-      anterior,
+      anterior: { ...anterior, fechaDeInicioNueva: carga.instantanea().fechaDeInicio },
     });
   }
 }

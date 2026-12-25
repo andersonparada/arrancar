@@ -32,7 +32,7 @@ const cierre = (cambios: Partial<NonNullable<CargaInicial['ultimoCierre']>> = {}
 describe('textoDelUltimoCierre', () => {
   it('con varias diferencias y motivo', () => {
     expect(textoDelUltimoCierre(cerrada(cierre({ diferencias: 3, motivo: 'Falta el estado de cuenta' })))).toBe(
-      'Cerrada el 18/11/2026 por Ana Pérez, con 3 diferencias: Falta el estado de cuenta',
+      'Cerrada el 18/11/2026 por Ana Pérez, con 3 diferencias: Falta el estado de cuenta.',
     );
   });
 
@@ -46,7 +46,7 @@ describe('textoDelUltimoCierre', () => {
 
   it('sin diferencias pero con motivo lo muestra', () => {
     expect(textoDelUltimoCierre(cerrada(cierre({ motivo: 'Todo conciliado' })))).toBe(
-      'Cerrada el 18/11/2026 por Ana Pérez, sin diferencias: Todo conciliado',
+      'Cerrada el 18/11/2026 por Ana Pérez, sin diferencias: Todo conciliado.',
     );
   });
 
@@ -98,6 +98,7 @@ describe('lineaDelHistorial', () => {
     diferencias: 0,
     avisos: 0,
     fechaAnterior: null,
+    fechaNueva: null,
     ...cambios,
   });
 
@@ -125,6 +126,12 @@ describe('lineaDelHistorial', () => {
       detalle: 'La fecha anterior era el 01/01/2026.',
       conRevision: false,
     });
+  });
+
+  it('si se guardó la fecha que quedó, también la dice', () => {
+    const cambio = entrada({ accion: 'corregir', fechaAnterior: '2026-01-01', fechaNueva: '2026-02-01' });
+
+    expect(lineaDelHistorial(cambio).detalle).toBe('La fecha anterior era el 01/01/2026; quedó el 01/02/2026.');
   });
 
   it('reapertura y balance quitado no tienen revisión que abrir', () => {
@@ -156,6 +163,7 @@ describe('ultimoCierreDelHistorial', () => {
     diferencias: null,
     avisos: null,
     fechaAnterior: null,
+    fechaNueva: null,
   });
 
   it('toma el primer cierre, que es el más nuevo, saltando reaperturas', () => {

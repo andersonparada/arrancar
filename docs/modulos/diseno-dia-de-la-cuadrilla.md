@@ -3192,8 +3192,10 @@ Migración `0158` (solo `planilla.registros_antes_de`). Sin permisos ni rutas nu
 
 Pendientes, con salida manual:
 
-- En la demo, la oficina sola no puede atender: lo hace la dueña, que entonces necesita que apruebe otra persona o que la
-  empresa permita `misma_persona`. **Pregunta para el `representante-del-usuario`:** ¿quién atiende en la finca?
+- **Respuesta del representante del usuario (2026-12-25): quién atiende el recargo de asueto.** Oficina atiende y calcula;
+  la dueña aprueba. El rol Oficina de la finca, en la demo y en el alta, recibe `planilla.dias-de-cuadrilla.editar`;
+  reemplaza lo descartado arriba. El caporal no atiende. Sin oficina, atiende el dueño con
+  `planilla.aprobacion.misma_persona`. No se tocan los roles de otras empresas (hecho en DETALLES-QA).
 - Medio asueto trabajado por la tarde: sigue con «Se pagó aparte», uno por uno. Horas sobre el máximo, labor peligrosa y
   extra con tarea en descanso: igual que antes.
 - «Vino unas horas» (PL-DIA-19) y el recargo automático de la tarde del 24 y el 31.

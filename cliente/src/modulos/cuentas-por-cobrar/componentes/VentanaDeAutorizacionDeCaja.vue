@@ -35,8 +35,8 @@ const emit = defineEmits<{ cerrar: []; autorizar: [] }>();
         usuario.
       </p>
       <p v-else class="text-sm" role="note">
-        Para {{ resumen }} otra persona con permiso debe autorizarlo. Pásele el aparato y que escriba su usuario y
-        contraseña. Su sesión no se abre.
+        Para {{ resumen }}, otra persona con permiso debe autorizarlo. Pásele el aparato y que escriba su usuario y
+        contraseña. Su sesión no se abre. Si usted es la única persona con ese permiso, escriba los suyos.
       </p>
       <CampoTexto
         v-model="edicion.usuario"

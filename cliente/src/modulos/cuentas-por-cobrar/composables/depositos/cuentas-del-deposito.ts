@@ -27,6 +27,8 @@ export interface CuentasDelDeposito {
   totalCentavos: number;
   /** `null` si el monto escrito no sirve. */
   depositadoCentavos: number | null;
+  /** Se escribió cero o un negativo: no hay resto ni faltante que explicar. */
+  montoNoPositivo: boolean;
   /** Depositado menos el total: negativo es un faltante. */
   diferenciaCentavos: number;
   /** Se deposita menos de lo que hay: se pregunta qué pasa con el resto. */
@@ -98,12 +100,14 @@ export function cuentasDelDeposito(edicion: EdicionDeDeposito, contexto: Context
   const { escrito, menos, enviado, preguntaPorElExceso } = repartoDeLoDepositado(edicion, contexto);
   const total = marcadoCentavos + enviado;
   const depositado = escrito.depositado === undefined ? total : escrito.depositado;
+  const montoNoPositivo = typeof escrito.depositado === 'number' && escrito.depositado <= 0;
   return {
     marcadoCentavos,
     sinReciboCentavos: enviado,
     totalCentavos: total,
     depositadoCentavos: depositado,
-    diferenciaCentavos: depositado === null ? 0 : depositado - total,
+    montoNoPositivo,
+    diferenciaCentavos: depositado === null || montoNoPositivo ? 0 : depositado - total,
     preguntaPorElResto: menos,
     preguntaPorElExceso,
     excesoCentavos: excesoDe(total, contexto),

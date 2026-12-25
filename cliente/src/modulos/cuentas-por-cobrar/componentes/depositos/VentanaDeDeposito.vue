@@ -91,7 +91,7 @@ const sugerido = computed(() => (sinTotal.value ? '' : centavosATexto(props.calc
             modo-de-entrada="decimal"
             :placeholder="sugerido"
             ayuda="Si lo deja vacío se deposita el total."
-            :error="errores.montoDepositado"
+            :error="calculo.montoNoPositivo ? 'Lo depositado debe ser mayor que cero.' : errores.montoDepositado"
           />
           <CampoTexto
             v-model="edicion.referencia"

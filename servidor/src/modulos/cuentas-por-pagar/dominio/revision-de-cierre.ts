@@ -4,7 +4,8 @@ import type {
   HallazgoDeCierre,
   RevisionDeCierreDeModulo,
 } from '../../core/contratos/empresas.contratos.js';
-import { fechaLegible, quetzales } from './avisos.js';
+import { montoLegible } from '../../core/compartido/dominio/monto-legible.js';
+import { fechaLegible } from './avisos.js';
 
 /** Lo que suman los saldos iniciales vigentes de un proveedor (centavos). */
 export interface SumasDelProveedor {
@@ -29,6 +30,7 @@ export interface DatosDeLaRevision {
   librosAnteriores: DocumentosDelLibroAnteriores;
 }
 
+const quetzales = (centavos: number): string => montoLegible(deCentavos(centavos));
 const netoDe = (proveedor: SumasDelProveedor) => proveedor.cargosCentavos - proveedor.notasAFavorCentavos;
 const suma = (valores: number[]) => valores.reduce((total, valor) => total + valor, 0);
 const plural = (cantidad: number, singular: string, pluralDe: string) =>

@@ -37,7 +37,7 @@ function enviarCorreccion(
         accion: 'corregir_deposito',
         monto: null,
         correccionDeDeposito: { ...solicitud, depositoId: id },
-        resumen: `Se corrige un depósito: quedará en ${formatearMonto(solicitud.montoDepositado)}.`,
+        resumen: `corregir un depósito y dejarlo en ${formatearMonto(solicitud.montoDepositado)}`,
       }),
   );
 }
