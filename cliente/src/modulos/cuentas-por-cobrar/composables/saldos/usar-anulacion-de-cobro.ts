@@ -45,6 +45,7 @@ async function autorizacionDe(cobro: CobroConDetalle, segunda: SegundaPersona): 
   if (cobro.forma !== 'directo') return null;
   const id = await segunda.pedir({
     accion: 'anular_cobro_directo',
+    puedeSerUsted: true,
     monto: cobro.monto,
     hashDeOperacion: await hashDeAnulacionDeCobro(cobro.id),
     resumen: `anular el recibo ${cobro.numeroImpreso ?? cobro.numero} de ${cobro.clienteNombre}`,

@@ -35,6 +35,7 @@ function enviarCorreccion(
     () =>
       segunda.pedir({
         accion: 'corregir_deposito',
+        puedeSerUsted: true,
         monto: null,
         correccionDeDeposito: { ...solicitud, depositoId: id },
         resumen: `corregir un depósito y dejarlo en ${formatearMonto(solicitud.montoDepositado)}`,
