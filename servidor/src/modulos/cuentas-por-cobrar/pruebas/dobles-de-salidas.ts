@@ -10,6 +10,7 @@ import type {
   FilaDeSalida,
   HuellaDeSalida,
 } from '../aplicacion/puertos/puertos-de-salidas.js';
+import type { DocumentoPagadoConLoGuardado } from '../../core/contratos/planilla-dinero-guardado.contratos.js';
 import type { SalidaDeValores } from '../dominio/salidas/salida-de-valores.js';
 
 export const HOY_DE_LA_SALIDA = '2027-01-10';
@@ -29,6 +30,16 @@ export class SalidasEnMemoria {
 
   async marcarAnulada(id: string, anulacion: AnulacionDeSalidaDeValores) {
     Object.assign(this.salidas.get(id)!, { estado: 'anulado', anulacion });
+  }
+
+  async bloquearVigenteDePlanilla({ pagoDePlanillaId, anticipoDePlanillaId }: DocumentoPagadoConLoGuardado) {
+    const delDocumento = (s: Guardada) =>
+      pagoDePlanillaId ? s.pagoDePlanillaId === pagoDePlanillaId : s.anticipoDePlanillaId === anticipoDePlanillaId;
+    return [...this.salidas.values()].find((s) => s.estado === 'vigente' && delDocumento(s)) ?? null;
+  }
+
+  async ligarAlAnticipo(id: string, anticipo: { anticipoDePlanillaId: string; entregadoA: string }) {
+    Object.assign(this.salidas.get(id)!, anticipo);
   }
 
   async porClave(clave: string) {

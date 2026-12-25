@@ -100,6 +100,8 @@ const camposDelPago = {
   pagador: textoOpcional(150),
   /** Con efectivo sin banco: la persona firmó o puso su huella al recibir. */
   constancia: z.enum(CONSTANCIAS).optional(),
+  /** El efectivo sale «del dinero guardado de las ventas». */
+  delDineroGuardado: z.boolean().optional(),
 };
 
 /** Pagar un anticipo que quedó «por pagar». */

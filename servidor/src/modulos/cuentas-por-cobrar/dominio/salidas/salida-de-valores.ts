@@ -40,10 +40,20 @@ export interface DatosDeLaSalida {
 
 export type ContenidoDeSalida = Omit<SalidaDeValores, 'id' | 'anioDeNumero' | 'numero' | 'fecha' | 'estado'>;
 
-const texto = (valor: string | undefined): string | null => valor?.trim() || null;
+/**
+ * PostgreSQL no guarda el carácter nulo ni medio carácter suelto. Se revisa antes de comparar con el saldo: fallar al
+ * insertar delataría si el monto cabía, y la orden de Planilla no pasa por el esquema HTTP.
+ */
+function texto(valor: string | undefined, campo: string): string | null {
+  const limpio = valor?.trim() || null;
+  if (limpio !== null && (limpio.includes('\u0000') || /\p{Surrogate}/u.test(limpio))) {
+    throw new SalidaInvalida(campo, 'Quite los caracteres no válidos.');
+  }
+  return limpio;
+}
 
 function obligatorio(valor: string | undefined, campo: string, mensaje: string): string {
-  const limpio = texto(valor);
+  const limpio = texto(valor, campo);
   if (limpio === null) throw new SalidaInvalida(campo, mensaje);
   return limpio;
 }
@@ -96,7 +106,7 @@ export function contenidoDeLaSalida(datos: DatosDeLaSalida): ContenidoDeSalida {
   const motivo =
     destino === 'dueno' || destino === 'otro'
       ? obligatorio(datos.motivo, 'motivo', 'Escriba el motivo.')
-      : texto(datos.motivo);
+      : texto(datos.motivo, 'motivo');
   return {
     ...{ destino, efectivoCentavos, entregadoA, motivo },
     ...datosDeLaBoleta(datos),

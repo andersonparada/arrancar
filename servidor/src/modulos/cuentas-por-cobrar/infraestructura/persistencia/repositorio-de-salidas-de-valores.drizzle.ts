@@ -1,6 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import type { DocumentoPagadoConLoGuardado } from '../../../core/contratos/planilla-dinero-guardado.contratos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   AnulacionDeSalidaDeValores,
@@ -38,6 +39,22 @@ export class RepositorioDeSalidasDeValoresDrizzle implements RepositorioDeSalida
         motivoDeAnulacion: motivo,
       })
       .where(eq(tabla.id, id));
+  }
+
+  async bloquearVigenteDePlanilla({ pagoDePlanillaId, anticipoDePlanillaId }: DocumentoPagadoConLoGuardado) {
+    const delDocumento = pagoDePlanillaId
+      ? eq(tabla.pagoDePlanillaId, pagoDePlanillaId)
+      : eq(tabla.anticipoDePlanillaId, anticipoDePlanillaId!);
+    const [fila] = await transaccionEnCurso()
+      .select()
+      .from(tabla)
+      .where(and(delDocumento, eq(tabla.estado, 'vigente')))
+      .for('update');
+    return fila ? aSalidaDeValores(fila) : null;
+  }
+
+  async ligarAlAnticipo(id: string, anticipo: { anticipoDePlanillaId: string; entregadoA: string }): Promise<void> {
+    await transaccionEnCurso().update(tabla).set(anticipo).where(eq(tabla.id, id));
   }
 
   async porClave(clave: string) {

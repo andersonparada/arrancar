@@ -1,6 +1,11 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
+import '../../core/contratos/planilla-dinero-guardado.contratos.js';
+import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
+import { mediador } from '../../core/mediador/contexto.js';
+import { AnularSalidaDePlanilla } from '../aplicacion/casos-uso/salidas-de-valores/anular-salida-de-planilla.js';
+import { SacarParaPlanilla } from '../aplicacion/casos-uso/salidas-de-valores/sacar-para-planilla.js';
 import { AnularSalida } from '../aplicacion/casos-uso/salidas-de-valores/anular-salida.js';
 import { DarSalida } from '../aplicacion/casos-uso/salidas-de-valores/dar-salida.js';
 import { ListarSalidas, ObtenerSalida } from '../aplicacion/casos-uso/salidas-de-valores/leer-salidas.js';
@@ -17,7 +22,7 @@ import { DineroGuardadoDrizzle } from '../infraestructura/persistencia/dinero-gu
 import { RepositorioDeSalidasDeValoresDrizzle } from '../infraestructura/persistencia/repositorio-de-salidas-de-valores.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 
-/** Lo que necesita dar o anular una salida; también lo usará la orden de Planilla. */
+/** Lo que necesita dar o anular una salida. */
 export function dependenciasDeSalidas() {
   const { auditoria, reloj, correlativos, publicadorDeEventos } = dependenciasCompartidas();
   return {
@@ -36,8 +41,22 @@ export function dependenciasDeSalidas() {
   };
 }
 
+/** La orden y el aviso de Planilla: pagar con el dinero guardado y anular ese pago. */
+function atenderAPlanilla(dependencias: ReturnType<typeof dependenciasDeSalidas>): void {
+  const completas = { ...dependencias, permisosDeUsuario };
+  const sacar = new SacarParaPlanilla(completas);
+  const anular = new AnularSalidaDePlanilla(completas);
+  mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.sacar_para_planilla', (datos, operador) =>
+    sacar.ejecutar(operador, datos),
+  );
+  mediador.escuchar('cuentas-por-cobrar', 'planilla.pago_en_efectivo_anulado', (datos, operador) =>
+    anular.ejecutar(operador, datos),
+  );
+}
+
 export function rutasDeSalidasDeValoresComponidas(): FastifyPluginAsync {
   const dependencias = dependenciasDeSalidas();
+  atenderAPlanilla(dependencias);
   return rutasDeSalidasDeValores(
     new SalidasDeValoresControlador({
       dar: new DarSalida(dependencias),

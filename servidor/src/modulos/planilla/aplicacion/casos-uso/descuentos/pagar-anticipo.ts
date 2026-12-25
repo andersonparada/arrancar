@@ -10,6 +10,7 @@ import {
 import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
 import { registrarEntregaEnElActo } from './entrega-en-el-acto.js';
 import { publicarAnticipoPagado } from './eventos-de-anticipos.js';
+import { sacarElAnticipo } from './sacar-el-anticipo.js';
 import { PagadorDeAnticipos } from './pagador-de-anticipos.js';
 import type { DependenciasDeAnticipos } from './registrar-anticipo.js';
 import { ejecutarUnaVez } from '../../operacion-idempotente.js';
@@ -57,21 +58,31 @@ export class PagarAnticipo {
     await exigirSinAsignar(this.dependencias.entregas, antes.id);
     if (antes.registradoPor === operador.usuarioId) throw new QuienRegistroNoPagaElAnticipo();
     const montoCentavos = aCentavos(antes.montoTotal ?? '0');
+    if (datos.pago.delDineroGuardado) await this.dependencias.dineroGuardado.exigirDisponible(operador);
     const pagado = await this.sacarElDinero(operador, { datos, antes, montoCentavos });
     descuento.pagar(pagado.pago);
     await descuentos.guardar(descuento);
     const creado = await consultas.obtener(antes.id);
     const entrega = { operador, creado, montoCentavos, constancia: pagado.constancia };
     await registrarEntregaEnElActo(this.dependencias.entregas, entrega);
-    await auditoria.registrar({
-      recurso: RECURSO_DE_DESCUENTOS,
-      registroId: antes.id,
-      accion: 'pagar',
-      anterior: antes,
-    });
+    const entrada = { recurso: RECURSO_DE_DESCUENTOS, registroId: antes.id, anterior: antes };
+    await auditoria.registrar({ ...entrada, accion: 'pagar' });
     await publicarAnticipoPagado(this.dependencias, { operador, creado, pagado, montoCentavos });
+    await this.sacarSiVieneDeLoGuardado(operador, { datos, antes, montoCentavos, fecha: pagado.pago.fecha });
     const { avisos, advertencias } = pagado;
     return { descuento: proyectarDescuento(creado, datos.vista), avisos, advertencias };
+  }
+
+  /** Va de último: si el dinero guardado no alcanza, tampoco queda el pago. */
+  private async sacarSiVieneDeLoGuardado(
+    operador: Operador,
+    pagado: { datos: Datos; antes: DescuentoDto; montoCentavos: number; fecha: string },
+  ): Promise<void> {
+    if (!pagado.datos.pago.delDineroGuardado) return;
+    const { antes, montoCentavos, fecha } = pagado;
+    const { id: anticipoDePlanillaId, trabajadorId } = antes;
+    const anticipo = { anticipoDePlanillaId, trabajadorId, montoCentavos, fecha };
+    await sacarElAnticipo(this.dependencias, operador, anticipo);
   }
 
   private async sacarElDinero(operador: Operador, datos: { datos: Datos; antes: DescuentoDto; montoCentavos: number }) {

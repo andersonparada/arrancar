@@ -8511,3 +8511,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (pestaña «Ya gastado» del ciclo) y para ligar o desligar la plantación que ya producía; con la carga cerrada las compras
   anteriores salen solo en cantidad y total (P-7). Sin migración. Faltan la revisión de `seguridad` y el filtro de cifras de los
   cierres guardados (Empresas): `docs/modulos/diseno-cultivos.md`, «CU-9c hecho».
+- **2026-12-24 — CXC-DG-C corta, commit 3.** Planilla paga una planilla o un anticipo «Del dinero guardado de las ventas»,
+  con Bancos activo o sin él, en un solo acto y una sola transacción; sus anulaciones devuelven, dejan ligada o corrigen la
+  salida (M-5). Solo servidor y sin migraciones; la opción en pantalla va en el commit 5. Falta la revisión de `seguridad`:
+  `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §24.

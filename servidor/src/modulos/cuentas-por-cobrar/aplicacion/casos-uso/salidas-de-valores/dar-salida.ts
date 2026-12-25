@@ -3,19 +3,15 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { SalidaConClaveReutilizada } from '../../../dominio/salidas/errores-de-salidas.js';
-import { SalidaDeValoresRegistrada } from '../../../dominio/salidas/eventos-de-salidas.js';
 import {
   contenidoDeLaSalida,
   type ContenidoDeSalida,
   type DatosDeLaSalida,
-  type SalidaDeValores,
 } from '../../../dominio/salidas/salida-de-valores.js';
-import {
-  RECURSO_DE_SALIDAS,
-  type DependenciasDeSalidas,
-} from '../../apoyo/salidas-de-valores/dependencias-de-salidas.js';
+import type { DependenciasDeSalidas } from '../../apoyo/salidas-de-valores/dependencias-de-salidas.js';
+import { registrarLaSalida } from '../../apoyo/salidas-de-valores/registrar-la-salida.js';
 import { revisarLaSalida } from '../../apoyo/salidas-de-valores/revisar-la-salida.js';
-import { datosDeSalidaDto, salidaDto, type SalidaDeValoresDto } from '../../dto/salida-de-valores.dto.js';
+import { salidaDto, type SalidaDeValoresDto } from '../../dto/salida-de-valores.dto.js';
 import type { HuellaDeSalida } from '../../puertos/puertos-de-salidas.js';
 import { bajandoElDinero, CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 
@@ -57,11 +53,9 @@ export class DarSalida extends CasoDeUsoConFuncion<PeticionDeSalida, SalidaDeVal
     const hoy = await this.dependencias.reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
     const conceptoNombre = await revisarLaSalida(this.dependencias, operador, { contenido, fecha, hoy });
-    const salida = await this.guardar({ contenido, fecha, huella });
-    await this.dependencias.publicadorEventos.publicar([
-      new SalidaDeValoresRegistrada({ empresaId: operador.empresaId, salida, conceptoNombre }),
-    ]);
-    return this.leer(salida.id);
+    const { empresaId } = operador;
+    const nueva = { empresaId, contenido, fecha, huella, conceptoNombre };
+    return this.leer((await registrarLaSalida(this.dependencias, nueva)).id);
   }
 
   private async previa({ claveDeIdempotencia, hashDelContenido }: HuellaDeSalida): Promise<string | null> {
@@ -70,27 +64,6 @@ export class DarSalida extends CasoDeUsoConFuncion<PeticionDeSalida, SalidaDeVal
     if (!previa) return null;
     if (previa.hashDelContenido !== hashDelContenido) throw new SalidaConClaveReutilizada();
     return previa.id;
-  }
-
-  private async guardar({
-    contenido,
-    fecha,
-    huella,
-  }: {
-    contenido: ContenidoDeSalida;
-    fecha: string;
-    huella: HuellaDeSalida;
-  }): Promise<SalidaDeValores> {
-    const { salidas, numerador, auditoria } = this.dependencias;
-    const { numero, anio } = await numerador.siguiente(fecha);
-    const salida: SalidaDeValores = {
-      ...{ id: crypto.randomUUID(), anioDeNumero: anio, numero, fecha, estado: 'vigente' },
-      ...contenido,
-    };
-    await salidas.agregar({ ...salida, ...huella });
-    const anterior = datosDeSalidaDto(salida);
-    await auditoria.registrar({ recurso: RECURSO_DE_SALIDAS, registroId: salida.id, accion: 'crear', anterior });
-    return salida;
   }
 
   private async leer(id: string): Promise<SalidaDeValoresDto> {

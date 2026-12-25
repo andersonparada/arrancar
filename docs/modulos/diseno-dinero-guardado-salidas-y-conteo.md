@@ -947,7 +947,7 @@ _El dueño puede revisarla y cambiarla. Para la primera finca, este apartado man
 **Seis commits**
 1. Tablas, privilegios, permisos y auditoría. **Hecho (2026-12-24), §22.**
 2. Salidas, su saldo, y los eventos de salida **y de depósito**. `arquitecto-de-datos` revisa, una sola vez, que los eventos de venta, cobro, depósito y salida lleven todo lo que usará VCJ-12: un evento guardado no se completa después. Revisa `seguridad`. **Programado (2026-12-24), §22; faltan las dos revisiones.**
-3. Pago y anticipo de Planilla, y sus anulaciones. Después de unir PL-11b. Revisa `seguridad`.
+3. Pago y anticipo de Planilla, y sus anulaciones. Después de unir PL-11b. Revisa `seguridad`. **Hecho (2026-12-24), §24; falta la revisión.**
 4. Conteo y ajuste. Revisan `contador-guatemala` y `seguridad`. **Programado (2026-12-24), §23; faltan las dos revisiones.**
 5. Pantalla «Dinero guardado» y la opción nueva en Planilla.
 6. Reporte y Excel, quitar `AVISO_SIN_SALIDAS` y prueba de punta a punta.
@@ -1382,3 +1382,39 @@ M-1, A-3 (`dinero_del_dueno`) y la parte de M-6 sobre depósitos, ventas y cobro
 - Commit 6: conteos y ajustes en su sección del reporte y en el Excel, marcando los de una sola persona, y el aviso de la
   venta o el cobro con la misma fecha de un sobrante (M-6), que hoy entra sin avisar.
 - VCJ-12: partidas de los ajustes; `dinero_del_dueno` necesita el tipo de persona.
+
+## 24. CXC-DG-C corta, commit 3: cómo quedó (2026-12-24)
+
+**Hecho.** `POST /planilla/pagos/sin-banco`, `POST /planilla/anticipos` y `…/anticipos/:id/pagar` aceptan
+`delDineroGuardado`. Planilla guarda el pago y, en la misma transacción, envía la orden
+`cuentas-por-cobrar.sacar_para_planilla`; al anular emite el aviso `planilla.pago_en_efectivo_anulado`
+(`core/contratos/planilla-dinero-guardado.contratos.ts`). Sin migraciones ni pantallas.
+
+**Decisiones**
+- La orden va de última en todos los pagos, y el aviso de última en las anulaciones: la comparación con el saldo sigue
+  siendo lo último que puede fallar. Los textos no válidos se rechazan también en el dominio de la salida.
+- El pago se guarda como `efectivo_sin_banco` y no lleva columna nueva: si salió de lo guardado se sabe por su salida.
+- La salida dice a quién se le dio: el nombre si es una sola persona, o «N personas de la planilla». Su motivo es «Pago
+  anotado en Planilla».
+- Pide `salidas-de-valores.crear`, también cuando una corrección por otro monto vuelve a sacar dinero. Anular no pide
+  permiso de Ventas y cobros.
+- Lo que salió de lo guardado solo se anula con fecha de hoy: con otra fecha se rechaza (`salida_de_planilla_se_anula_hoy`),
+  no se cambia sola.
+- «Salió a otra persona» por el mismo monto liga la salida al anticipo correcto y cambia a quién se le dio (auditoría
+  `corregir`); para eso `arrancar_app` puede actualizar `anticipo_de_planilla_id` y `entregado_a`. No publica evento: el
+  dinero no se movió, y la anulación posterior lleva el anticipo nuevo. **VCJ-12 debe casar la partida por `salidaId`.**
+- Un anticipo pagado de lo guardado que se **condona** deja la salida vigente: el dinero sí salió.
+- Con Ventas y cobros apagado la opción se rechaza con «Esa forma de pago no está disponible.».
+- El anulador de una salida (`esquemaAnularSalida`) usa el mismo filtro de textos que al darla.
+
+**Anotado, no programado**
+- Con Ventas y cobros apagado al anular un pago, su salida queda vigente. Al encenderlo de nuevo no se puede anular desde
+  allí: se cuenta el dinero y la diferencia se ajusta como `dinero_del_dueno` o sobrante.
+- El motivo de una anulación sigue sin protegerlo el disparador `anotar_anulacion`.
+- Quien tiene `salidas-de-valores.ver` ve el monto de lo pagado, y el nombre si fue a una sola persona, aunque no vea
+  montos de Planilla (§20 M-4: toda salida dice a quién y cuánto). Que lo confirme `seguridad`.
+
+**Pendiente**
+- Revisión de `seguridad`.
+- Commit 5: la opción «Del dinero guardado de las ventas» en Planilla, solo con Ventas y cobros activo y con
+  `salidas-de-valores.crear`; y al anular, no ofrecer otra fecha que hoy.

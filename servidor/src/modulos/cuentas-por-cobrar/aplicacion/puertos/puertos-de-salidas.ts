@@ -1,3 +1,4 @@
+import type { DocumentoPagadoConLoGuardado } from '../../../core/contratos/planilla-dinero-guardado.contratos.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { SalidaDeValores } from '../../dominio/salidas/salida-de-valores.js';
 
@@ -19,6 +20,10 @@ export interface RepositorioDeSalidasDeValores {
   /** La salida con la fila bloqueada; `null` si no existe en la empresa. */
   bloquear(id: string): Promise<SalidaDeValores | null>;
   marcarAnulada(id: string, anulacion: AnulacionDeSalidaDeValores): Promise<void>;
+  /** La vigente que paga ese pago o anticipo, con la fila bloqueada. */
+  bloquearVigenteDePlanilla(documento: DocumentoPagadoConLoGuardado): Promise<SalidaDeValores | null>;
+  /** El dinero salió, pero a otra persona: la salida queda, ligada al anticipo correcto. */
+  ligarAlAnticipo(id: string, anticipo: { anticipoDePlanillaId: string; entregadoA: string }): Promise<void>;
   porClave(clave: string): Promise<{ id: string; hashDelContenido: string | null } | null>;
   /** La salida vigente al banco con esa boleta en esa cuenta, comparadas sin espacios ni signos. */
   conLaBoleta(cuenta: string, boleta: string): Promise<{ anioDeNumero: number; numero: number } | null>;

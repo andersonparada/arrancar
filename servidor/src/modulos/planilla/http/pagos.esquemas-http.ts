@@ -40,6 +40,7 @@ export const esquemaPagoSinBanco = z.object({
     .max(500),
   pagador: textoObligatorio(150),
   fecha: fechaOpcional(),
+  delDineroGuardado: z.boolean().optional(),
   claveDeIdempotencia,
 });
 

@@ -32,6 +32,7 @@ import { PagarAnticipo } from '../aplicacion/casos-uso/descuentos/pagar-anticipo
 import { TerminarDescuento } from '../aplicacion/casos-uso/descuentos/terminar-descuento.js';
 import { segundaPersonaDeEmbargos } from './solicitudes-de-embargo.js';
 import { intercambioDeDescuentos } from './descuentos-excel.js';
+import { DineroGuardadoEnMediador } from '../infraestructura/dinero-guardado-en-mediador.js';
 import { DescuentosControlador } from '../http/descuentos.controlador.js';
 import { SembrarConceptosDeLey } from '../aplicacion/casos-uso/conceptos/sembrar-conceptos-de-ley.js';
 import { NovedadesDeDescuentosDrizzle } from '../infraestructura/novedades-de-descuentos.drizzle.js';
@@ -91,6 +92,7 @@ function dependenciasDeDescuentos() {
     novedadesDeDescuentos: novedadesDeDescuentos(compartidas.reloj),
     bancarizacion: new PoliticasDePagosEnConfiguracion(lectorDeCifras),
     bancos: new OrdenesABancosEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
+    dineroGuardado: new DineroGuardadoEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
     reloj: compartidas.reloj,
     periodos: new PeriodosContablesEnMediador(),
     eventos: compartidas.publicadorDeEventos,

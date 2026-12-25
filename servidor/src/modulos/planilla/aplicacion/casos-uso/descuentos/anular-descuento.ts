@@ -31,6 +31,8 @@ import { avisosDelAnticipoCargado } from './correccion-del-anticipo.js';
 import { dejarRastroDelConflicto } from './rastro-del-conflicto.js';
 import type { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
 import { informarAnulacionDeDeuda, type DependenciasDeDeudaPorDanos } from './deuda-por-danos.js';
+import { anularLoDelAnticipo } from './sacar-el-anticipo.js';
+import type { DineroGuardadoDeVentas } from '../../puertos/puertos-del-dinero-guardado.js';
 import { AnticipoSinReversaEnBancos } from './errores-de-anticipos.js';
 import { publicarAnticipoAnulado } from './eventos-de-anticipos.js';
 import { cierrePorAutorizar, type DependenciasDeCierrePorAutorizar } from './cierre-por-autorizar.js';
@@ -53,6 +55,7 @@ export type DependenciasDeAnulacion = DependenciasDeDescuentos &
     politicas: PoliticasDeAnticipos;
     entregarAnticipo: DependenciasDeAnticipoPorError['entregarAnticipo'];
     entregas: RepositorioDeEntregas;
+    dineroGuardado: DineroGuardadoDeVentas;
     inicioContable: DependenciasDeAnticipoPorError['inicioContable'];
   };
 
@@ -119,6 +122,8 @@ export class AnularDescuento {
     await descuentos.guardar(descuento);
     if (porError) await informarAnulacionDeDeuda(this.dependencias, { operador, descuento: antes });
     await this.dejarRastro({ antes, motivo, condona, porError, diferencia: entrega.diferenciaEnCajaCentavos });
+    // Va de último: toma el candado del dinero guardado y puede rechazar la anulación entera.
+    if (entrega.enCaja) await anularLoDelAnticipo(this.dependencias, operador, entrega.enCaja);
     return { ...proyectarDescuento(await consultas.obtener(descuentoId), vista), advertencias };
   }
 
@@ -159,7 +164,7 @@ export class AnularDescuento {
     const fecha = await this.anularElPago(operador, { antes, motivo: datos.motivo });
     if (porError) marcarSiNoLoEsta(descuento);
     const advertencias = porError ? avisosDelAnticipoCargado(antes) : [];
-    return { advertencias, diferenciaEnCajaCentavos: 0, fecha };
+    return { advertencias, diferenciaEnCajaCentavos: 0, fecha, enCaja: undefined };
   }
 
   private async reversarLaEntrega(
@@ -169,7 +174,9 @@ export class AnularDescuento {
     const pedido = { operador, antes, vista: datos.vista, respuesta: datos };
     const { marca, ...entrega } = await reversarAnticipoPorError(this.dependencias, pedido);
     descuento.marcarErrorDeRegistro(marca);
-    return { ...entrega, fecha: undefined };
+    const { corregidoEnDescuentoId } = marca;
+    const enCaja = { anticipoDePlanillaId: antes.id, motivo: datos.motivo, corregidoEnDescuentoId };
+    return { ...entrega, fecha: undefined, enCaja };
   }
 
   /** `cerrar` con el saldo condonado si condona, y `anular` con el descuento como estaba (y la marca de error). */
