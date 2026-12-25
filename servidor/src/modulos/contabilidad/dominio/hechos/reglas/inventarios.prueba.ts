@@ -137,10 +137,10 @@ describe('Inventarios: salidas', () => {
     expect(especial('muestra')).toBe('donaciones_y_muestras:muestra 1000/0');
   });
 
-  it('la venta queda en espera con su partida completa', () => {
+  it('la venta asienta su costo', () => {
     const plan = planDe('salida_por_venta', { moduloDeOrigen: 'ventas', renglones: [RENGLON] }, 1);
 
-    expect(plan).toMatchObject({ tipo: 'en_espera', codigo: 'regla_de_venta_pendiente' });
+    expect(plan.tipo).toBe('partida');
     expect(lineas(plan)).toEqual(['costo_de_ventas:mercaderia 1000/0', 'inventario:mercaderia 0/1000']);
   });
 

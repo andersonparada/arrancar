@@ -67,11 +67,11 @@ describe('Inventarios: costo adicional y rebaja (versión 2)', () => {
     expect(planDe('costo_ajustado', { repartos: [], renglones: [] }, 1).tipo).toBe('sin_partida');
   });
 
-  it('espera a la regla de venta si algo de lo ya salido fue una venta, y si la obra ya está en uso', () => {
+  it('asienta lo de una venta y espera solo si la obra ya está en uso', () => {
     const venta = flete([{ ...salida({ clase: 'salida_por_venta' }), montoCentavos: 400 }]);
     const obra = flete([{ ...salida(), montoCentavos: 400 }], { obrasEnUso: ['activo'] });
 
-    expect(venta).toMatchObject({ tipo: 'en_espera', codigo: 'regla_de_venta_pendiente' });
+    expect(venta.tipo).not.toBe('en_espera');
     expect(obra).toMatchObject({ tipo: 'en_espera', codigo: 'obra_en_uso' });
   });
 });

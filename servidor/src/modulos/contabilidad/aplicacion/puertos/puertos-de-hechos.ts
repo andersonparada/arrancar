@@ -144,6 +144,8 @@ export interface DatosDeProveedor {
 export interface ProveedoresParaPartidas {
   /** Los que existen; los demás no vienen. */
   de(ids: readonly string[]): Promise<Map<string, DatosDeProveedor>>;
+  /** El tercero de cada cliente que exista. */
+  tercerosDeClientes(ids: readonly string[]): Promise<Map<string, string>>;
 }
 
 /** Las partidas automáticas vigentes de un documento de otro módulo. */

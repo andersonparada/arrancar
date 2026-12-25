@@ -103,11 +103,6 @@ const propias = (diferencias: readonly DiferenciaDeSalidaEnEvento[]) =>
     (d) => !MODULOS_QUE_ASIENTAN_SU_SALIDA.includes(d.moduloDeOrigen ?? '') && d.clase !== 'salida_de_traslado',
   );
 
-const clasesDe = ({ diferencias, repartos }: DatosDeRecalculo): string[] => [
-  ...diferencias.map((d) => d.clase),
-  ...repartos.flatMap((r) => (r.porSalida ?? []).map((salida) => salida.clase)),
-];
-
 const importesDe = ({ diferencias, repartos }: DatosDeRecalculo) => ({
   inventario: repartos.reduce((suma, r) => suma + r.diferenciaAbsorbidoCentavos, 0),
   salidas: [
@@ -135,7 +130,7 @@ export class ReglaDeCostoRecalculado extends ReglaDeInventarios<DatosDeRecalculo
       ...(datos.arrastres ?? []).map((arrastre) => partidaDelArrastre(datos.recalculoId, arrastre, evento)),
     ];
     const obrasEnUso = datos.obrasEnUso ?? [];
-    const cambio = { obrasEnUso, clases: clasesDe(datos), fecha: datos.fecha, importes: importesDe(datos) };
+    const cambio = { obrasEnUso, fecha: datos.fecha, importes: importesDe(datos) };
     return planDeCambioDeCosto(partidas, cambio);
   }
 }

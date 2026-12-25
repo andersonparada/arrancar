@@ -82,6 +82,7 @@ export const EVENTOS_DE_ANULACION: readonly string[] = [
   ),
   ...['documento_anulado', 'documento_eliminado'].map((nombre) => `libro-de-compras.${nombre}`),
   'multimoneda.cierre_cambiario_anulado',
+  'cuentas-por-cobrar.venta_anulada',
   ...['abono_anulado', 'anticipo_anulado', 'condonacion_anulada', 'deuda_anulada', 'pago_anulado'].map(
     (nombre) => `planilla.${nombre}`,
   ),

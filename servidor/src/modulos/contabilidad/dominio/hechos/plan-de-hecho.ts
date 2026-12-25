@@ -22,6 +22,8 @@ export interface LineaPlanificada {
   descripcion?: string | null;
   /** El proveedor de Terceros: da el tercero de la línea y, en `proveedores`, la categoría que es llave del enlace. */
   proveedorId?: string | null;
+  /** El cliente de Terceros: da el tercero de la línea. */
+  clienteId?: string | null;
   /** El tercero de la línea cuando no es un proveedor (el trabajador, el custodio, el beneficiario de una retención). */
   terceroId?: string | null;
   cuentaBancariaId?: string | null;
