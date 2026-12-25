@@ -34,7 +34,7 @@ const TEXTOS_DE_REVISION: Record<MotivoDeRevision, string> = {
   sin_pago_en_el_mes: 'No tiene pagos en el mes: consulte al IGSS qué reportar.',
   sin_circunscripcion: 'Falta el departamento de su lugar de trabajo: no se estimó.',
   varias_condiciones: 'Cambió de trabajo, lugar o grupo en el mes: revise.',
-  suspension_en_el_mes: 'Tuvo suspensión del IGSS en el mes: revise.',
+  suspension_en_el_mes: 'Tuvo suspensión del IGSS en el mes: el estimado puede salir más alto de lo debido. Revise.',
 };
 
 export const textosDeRevision = (persona: Pick<PersonaDeLaCuotaMinima, 'revisar'>): string[] =>
