@@ -181,8 +181,8 @@ function enDisputaDe(linea: LineaRetenida, parcial: Parcial | undefined, { atras
   return Math.min(linea.monto, Math.max(linea.piso, medido, porNoPagar));
 }
 
-/** Lo medido de cada línea de la persona; lo que no es embargo no tiene disputa. */
-export function medirRetenciones(persona: RetencionesDeUnaPersona, reglas: Reglas): Map<string, MedidaDeLaLinea> {
+/** Lo devuelto a cada línea, lo medido de cada embargo sin entregar y lo que se reparte entre ellos. */
+function repartir(persona: RetencionesDeUnaPersona, reglas: Reglas) {
   const devueltos = devueltoPorLinea(persona.lineas, persona.devuelto);
   const sinEntregar = (linea: LineaRetenida) =>
     Math.max(0, linea.monto - (devueltos.get(linea.lineaId) ?? 0) - linea.pagadoLibre - linea.pagadoLiberado);
@@ -193,6 +193,16 @@ export function medirRetenciones(persona: RetencionesDeUnaPersona, reglas: Regla
     atrasos: atrasosPorLinea(parciales, sinEntregar),
     detenido: detenidoPorLinea(persona, sinEntregar),
   };
+  return { devueltos, parciales, repartos };
+}
+
+/** Lo que de cada línea sin entregar toman los atrasos de los alimentos posteriores, encima de sus cuotas. */
+export const atrasosQueFrenan = (persona: RetencionesDeUnaPersona, reglas: Reglas): ReadonlyMap<string, number> =>
+  repartir(persona, reglas).repartos.atrasos;
+
+/** Lo medido de cada línea de la persona; lo que no es embargo no tiene disputa. */
+export function medirRetenciones(persona: RetencionesDeUnaPersona, reglas: Reglas): Map<string, MedidaDeLaLinea> {
+  const { devueltos, parciales, repartos } = repartir(persona, reglas);
   const porId = new Map(parciales.map((parcial) => [parcial.linea.lineaId, parcial]));
   return new Map(
     persona.lineas.map((linea) => {

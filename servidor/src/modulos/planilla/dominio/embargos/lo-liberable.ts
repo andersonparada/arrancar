@@ -3,7 +3,7 @@
  * disputa de hoy menos la que habría dejando delante solo las órdenes que la resolución no nombra.
  */
 import type { OrdenParaMedir } from '../calculo/orden-para-medir.js';
-import { medirRetenciones } from './disputa-de-la-retencion.js';
+import { atrasosQueFrenan, medirRetenciones } from './disputa-de-la-retencion.js';
 import type { LineaRetenida, RetencionesDeUnaPersona } from './retencion.js';
 
 export interface PedidoDeLiberable {
@@ -27,8 +27,8 @@ const comoSiSiguiera = (orden: OrdenParaMedir, linea: LineaRetenida): OrdenParaM
 
 /**
  * La persona como si las órdenes nombradas, salvo la de la línea, no estuvieran: sin el piso ni lo detenido por un no
- * pagar, que la resolución levanta, y con lo liberado ya pagado contado como cualquier pago. Tras el cese, la orden de
- * la línea pide lo que pidió al calcular y no cuenta su terminación por autorizar: así solo se mide lo que frenan otras.
+ * pagar, que la resolución levanta. Cada línea conserva lo que ya se le pagó. Tras el cese, la orden de la línea pide
+ * lo que pidió al calcular y no cuenta su terminación por autorizar: así solo se mide lo que frenan otras.
  */
 function sinLasNombradas(
   persona: RetencionesDeUnaPersona,
@@ -41,8 +41,6 @@ function sinLasNombradas(
     lineas: persona.lineas.map((otra) => ({
       ...otra,
       piso: 0,
-      pagadoLibre: otra.pagadoLibre + otra.pagadoLiberado,
-      pagadoLiberado: 0,
       comoAlCalcular: otra.lineaId === linea.lineaId && linea.trasElCese,
     })),
     ordenes: new Map([...persona.ordenes].map(([id, orden]) => [id, { ...orden, detieneTodo: false, detenido: 0 }])),
@@ -63,6 +61,16 @@ const alcanza = ({ descuento, pediria }: OrdenParaMedir, hasta: string): boolean
   );
 
 /**
+ * La medida hipotética para lo que se frena de la línea entera: lo liberado que de ella ya salió cuenta como sin
+ * entregar, para descontarle después lo consentido una sola vez; el de las demás líneas sigue contando como pagado,
+ * para que los atrasos con cifra no vuelvan a caer en ellas y dejen libre la que se mide.
+ */
+const conLaLineaEnBruto = (persona: RetencionesDeUnaPersona, lineaId: string): RetencionesDeUnaPersona => ({
+  ...persona,
+  lineas: persona.lineas.map((otra) => (otra.lineaId === lineaId ? { ...otra, pagadoLiberado: 0 } : otra)),
+});
+
+/**
  * Lo de la línea que frenan las órdenes que la resolución no nombra. Sin la medición del recibo no se sabe cuánto es:
  * si alguna la alcanza, todo. Tras el cese y sin ninguna, nada: la disputa era solo por la propia orden.
  */
@@ -77,7 +85,7 @@ function frenanLasDemas(
   if (linea.trasElCese && demas.length === 0) return 0;
   const sinMedicion = !persona.recibos.has(linea.reciboId);
   if (sinMedicion && demas.some((orden) => alcanza(orden, linea.periodoHasta))) return linea.monto;
-  const sinNombradas = sinLasNombradas(persona, linea, nombradas);
+  const sinNombradas = conLaLineaEnBruto(sinLasNombradas(persona, linea, nombradas), linea.lineaId);
   return medirRetenciones(sinNombradas, { siempre }).get(linea.lineaId)!.enDisputa;
 }
 
@@ -101,6 +109,19 @@ function porReservar(
   return frenado - Math.min(consentido, levantado(linea.liberaciones.flatMap((otra) => otra.nombradas)));
 }
 
+/**
+ * Lo que los atrasos de las órdenes sin nombrar toman de lo que la línea tiene sin entregar. Lo que ya salió liberado
+ * no les abona: por eso no se le descuenta ningún consentimiento.
+ */
+function atrasosDeLasDemas(
+  persona: RetencionesDeUnaPersona,
+  linea: LineaRetenida,
+  { nombradas, siempre }: Omit<PedidoDeLiberable, 'lineaId'>,
+): number {
+  const sinNombradas = sinLasNombradas(persona, linea, nombradas);
+  return atrasosQueFrenan(sinNombradas, { siempre }).get(linea.lineaId) ?? 0;
+}
+
 /** Lo que la resolución suelta de la línea. Las condiciones que ella debe cumplir las exige la base. */
 export function loLiberable(
   persona: RetencionesDeUnaPersona,
@@ -109,7 +130,8 @@ export function loLiberable(
   const linea = persona.lineas.find((otra) => otra.lineaId === lineaId);
   if (!linea) return null;
   const { enDisputa, devuelto } = medirRetenciones(persona, { siempre }).get(lineaId)!;
-  const reservado = porReservar(persona, linea, { nombradas, siempre });
+  const pedido = { nombradas, siempre };
+  const reservado = Math.max(porReservar(persona, linea, pedido), atrasosDeLasDemas(persona, linea, pedido));
   const porPagar = Math.max(0, linea.monto - devuelto - linea.pagadoLibre - linea.pagadoLiberado);
   const suelta = Math.min(enDisputa - reservado - linea.pagadoLiberado, porPagar - reservado);
   return { enDisputa, maximo: Math.max(0, suelta - linea.liberable) };

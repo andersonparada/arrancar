@@ -8486,3 +8486,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   autoriza viendo receptor, cuenta, resolución y demás órdenes; si cambian, debe verlos de nuevo. Nadie autoriza
   solicitudes de embargos con la contraseña que otra persona le puso. Sin migración ni pantalla; pagar lo liberado es el 6b
   (`docs/modulos/diseno-planilla.md` §43.14, «Paso 6a programado»).
+- **2026-12-24 — PL-EMB-1, paso 6a cerrado.** Lo liberable ya no descuenta dos veces lo liberado y pagado cuando lo que
+  frena una orden sin nombrar son sus atrasos, tampoco con la cifra repartida entre varios meses, y lo pagado con
+  liberación no abona a los atrasos de una orden que la nueva resolución no nombra. Lo vigila una prueba de
+  escenarios al azar contra un cálculo directo de la regla. Sin migración. Queda para el 6b volver a medir al pagar lo
+  liberado (`docs/modulos/diseno-planilla.md` §43.14, «Paso 6a programado»).

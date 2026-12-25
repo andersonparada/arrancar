@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { descuento } from '../calculo/embargos.soporte.js';
 import type { OrdenParaMedir } from '../calculo/orden-para-medir.js';
 import { loLiberable } from './lo-liberable.js';
+import type { LineaRetenida } from './retencion.js';
 import { comun, lineaRetenida, oficio, paraMedir, persona, posteriores } from './retenciones.soporte.js';
 
 const PROPIA = comun().descuento.id;
@@ -107,6 +108,35 @@ describe('lo que una resolución suelta de una línea frenada', () => {
       expect(pedir([PROPIA, 'otra'], pagado([PROPIA, 'otra']), conOtra)?.maximo).toBe(0);
       expect(pedir([PROPIA, 'otra'], porPagar([PROPIA, 'delante']), conOtra)?.maximo).toBe(10_000);
       expect(pedir([PROPIA, 'otra'], porPagar([PROPIA, 'otra']), conOtra)?.maximo).toBe(0);
+    });
+  });
+
+  describe('cuando lo que frena una orden sin nombrar son sus atrasos', () => {
+    const pagado = { pagadoLiberado: 20_000, liberaciones: [{ monto: 20_000, nombradas: [PROPIA, AJENA] }] };
+    const conAtrasos = (montoDeAtrasos: number | null, lineas: LineaRetenida[], lineaId = 'noviembre') =>
+      loLiberable(
+        persona({
+          lineas,
+          ordenesDeHoy: [comun(), posteriores()],
+          oficios: [oficio({ traeAtrasos: 'si', montoDeAtrasos })],
+        }),
+        { lineaId, nombradas: [PROPIA], siempre: false },
+      );
+
+    it.each([null, 30_000, 50_000])('lo ya pagado con liberación no se descuenta dos veces (atrasos %s)', (monto) => {
+      expect(conAtrasos(monto, [lineaRetenida('noviembre', pagado)])).toEqual({ enDisputa: 30_000, maximo: 0 });
+    });
+
+    it('con una cifra menor que la línea, lo pagado no le abona: los atrasos siguen frenando otro tanto', () => {
+      const salio = { pagadoLiberado: 10_000, liberaciones: [{ monto: 10_000, nombradas: [PROPIA, AJENA] }] };
+
+      expect(conAtrasos(10_000, [lineaRetenida('noviembre', salio)])).toEqual({ enDisputa: 20_000, maximo: 0 });
+    });
+
+    it('lo pagado con liberación de otra línea no vuelve a absorber los atrasos con cifra', () => {
+      const lineas = [lineaRetenida('octubre'), lineaRetenida('noviembre', { ...pagado, pagadoLiberado: 30_000 })];
+
+      expect(conAtrasos(30_000, lineas, 'octubre')).toEqual({ enDisputa: 30_000, maximo: 0 });
     });
   });
 
