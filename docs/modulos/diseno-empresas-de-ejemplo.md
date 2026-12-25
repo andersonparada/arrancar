@@ -413,7 +413,7 @@ Lee por la API con el propietario de cada empresa. Compara en centavos y con tol
 | Todas, con `--dia` de enero | Los pagos del punto 5, solo los que ya tocan |
 | Comercio y B | Ninguna retención propuesta: todos sus proveedores van sobre utilidades |
 | A | Tres DTE de enero en la bandeja, sin registrar |
-| A | Auxiliar de Clientes: lo de cada cliente más lo «sin tercero» (lo cobrado, -134,400.00) = el mayor (44,800.00) (DEMO-6e) |
+| A | Auxiliar de Clientes: lo de cada cliente = el mayor (44,800.00), y 0.00 «sin tercero»: cada cobro lleva su cliente (DEMO-6e y DEMO-OFICINA) |
 | Finca | Rentabilidad sin «Líneas del período sin asignar»: los conceptos de egreso son no asignables (DEMO-6e) |
 | Comercio | La factura del último mes, autorizada y en contraseña; lo que espera en contraseñas = lo que se debe (DEMO-6e) |
 | Todas | La guía de Inicio de cada empresa sin pasos pendientes, salvo Localidades, que es opcional (DEMO-6e) |
