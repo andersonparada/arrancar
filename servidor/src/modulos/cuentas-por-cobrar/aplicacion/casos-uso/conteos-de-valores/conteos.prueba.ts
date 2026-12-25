@@ -59,6 +59,17 @@ describe('contar a ciegas', () => {
     e.permisos = ['cuentas-por-cobrar.ajustes-de-conteo.crear'];
     expect((await listar()).filas[0]).toMatchObject({ efectivoEsperado: '600.00', diferencia: '-150.00' });
   });
+
+  it('quien solo cuenta ve lo contado en sus conteos y nada en los ajenos', async () => {
+    const { e, contar, listar } = escenario();
+    e.conteos.registra = operador.usuarioId;
+    await contar('450.00');
+    e.conteos.registra = 'otra-persona';
+    await contar('475.00');
+    expect((await listar()).filas.map((fila) => fila.efectivoContado)).toEqual([null, '450.00']);
+    e.permisos = ['cuentas-por-cobrar.reportes-de-cartera.ver'];
+    expect((await listar()).filas.map((fila) => fila.efectivoContado)).toEqual(['475.00', '450.00']);
+  });
 });
 
 describe('ajustar un conteo', () => {
@@ -156,6 +167,15 @@ describe('saldo inicial', () => {
     await expect(ajustar(enFebrero.id, inicial)).rejects.toMatchObject({ codigo: 'saldo_inicial_no_disponible' });
     e.mesesCerrados = ['2027-01'];
     expect((await ajustar(enFebrero.id, inicial)).ajustes).toMatchObject([{ monto: '800.00' }]);
+  });
+});
+
+describe('saldo inicial con lo esperado en negativo', () => {
+  it('se acepta por toda la diferencia: no es un ingreso', async () => {
+    const { contar, ajustar } = escenario(-20_000);
+    const { id } = await contar('50.00');
+    const { ajustes } = await ajustar(id, aFavor('saldo_inicial'));
+    expect(ajustes).toMatchObject([{ tipo: 'saldo_inicial', monto: '250.00' }]);
   });
 });
 

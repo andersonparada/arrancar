@@ -1382,3 +1382,84 @@ M-1, A-3 (`dinero_del_dueno`) y la parte de M-6 sobre depósitos, ventas y cobro
 - Commit 6: conteos y ajustes en su sección del reporte y en el Excel, marcando los de una sola persona, y el aviso de la
   venta o el cobro con la misma fecha de un sobrante (M-6), que hoy entra sin avisar.
 - VCJ-12: partidas de los ajustes; `dinero_del_dueno` necesita el tipo de persona.
+
+## 24. Respuesta del representante del usuario (2026-12-24): papeles atrasados, ajustes y quién ve los conteos
+
+_El dueño puede revisarla y cambiarla. Acepta el dictamen de `contador-guatemala` de hoy. Precisa §20 (A-3 y M-6) y §23._
+
+**Criterio.** Se rechaza solo cuando el mismo dinero quedaría como ingreso dos veces, o cuando cambiaría lo que ya midió un faltante. Lo demás entra con aviso: en el primer mes llegan papeles atrasados y no se traba a la finca. Ningún aviso lleva montos ni pide confirmación.
+
+### Qué se rechaza y qué avisa
+
+Vale para efectivo sin caja y ajustes vigentes.
+
+| Operación | Ajuste | Qué pasa |
+|---|---|---|
+| Venta o cobro con fecha **anterior** | `sobrante` | **Se rechaza** (R1). Manda aunque haya otros ajustes |
+| Venta o cobro con fecha **anterior** | `saldo_inicial`, `dinero_del_dueno` o `faltante` | Entra con aviso (A1) |
+| Venta o cobro del **mismo día**, anotado después del ajuste | `sobrante` | Entra con aviso (A2) y sale en el reporte |
+| Venta o cobro del **mismo día** | Los otros tres | Entra sin aviso |
+| Anular un depósito de fecha igual o anterior | Cualquiera | Entra con aviso (A1). Nunca se rechaza |
+| Corregir la fecha o el total de un depósito, si `min(fechaDeReversa, fecha nueva)` es anterior al último faltante | `faltante` | **Se rechaza** (R2) |
+| Corregir la fecha o el total de un depósito, si no se rechazó y `min(fecha anterior, fecha nueva)` es igual o anterior al ajuste | Cualquiera | Entra con aviso (A1) |
+| Corregir solo la boleta o la cuenta | Cualquiera | Libre, sin aviso |
+| `saldo_inicial` con lo esperado en negativo | — | Se acepta por toda la diferencia (contado − esperado), con pregunta antes (P1) |
+| `sobrante` con lo esperado en negativo | — | No pasa de lo contado; el resto solo puede ser `dinero_del_dueno`. Sigue igual |
+
+Si hay varios ajustes que avisan, sale un solo aviso, con la fecha del más reciente. Si corresponden A1 y A2, salen los dos.
+
+### Mensajes exactos
+
+- **R1** (cambia el texto de `dinero_ya_anotado_como_sobrante`):
+  > «Ese dinero ya se anotó como sobrante. Anule antes ese ajuste, anote la venta o el cobro y cuente de nuevo.»
+- **R2** (cambia el texto de `deposito_antes_de_un_faltante`, que también sale al depositar):
+  > «Hay un faltante ajustado el [fecha], posterior a ese depósito. Anule antes ese ajuste, anote o corrija el depósito y cuente de nuevo.»
+- **A1:**
+  > «El [fecha] se contó el dinero y se anotó un ajuste. Si este dinero ya estaba en lo contado, o ya se había gastado, anote hoy una salida por ese monto o pídala a quien lleva el dinero guardado. Si está aparte y no se contó, no haga nada.»
+- **A2:**
+  > «Ese día se anotó un sobrante. Si este dinero es el mismo, pida que anulen el ajuste y cuenten de nuevo. Si es una venta o un cobro nuevo, no haga nada.»
+- **P1** (en la ventana de ajuste, antes de guardar; es una pregunta, no un bloqueo):
+  > «Salió más dinero del que había anotado. ¿Falta anotar una venta o un cobro? Anótelo primero y cuente de nuevo.»
+
+  Botones: «Falta anotar algo» (cierra sin guardar) y «No falta nada, guardar».
+
+A1 cambia un poco el texto del contador: quien vende puede no tener permiso para dar salidas.
+
+### Texto de §20 A-3, reemplaza el «Además»
+
+> Si lo esperado era negativo, un `sobrante` no pasa de lo contado; el resto solo puede ser `dinero_del_dueno`. El `saldo_inicial` sí admite toda la diferencia.
+
+### Quien solo cuenta no ve las cifras de otras personas
+
+**Decisión: no las ve.** Con el último conteo ajeno y las ventas del día calcularía lo esperado antes de contar, y el conteo dejaría de ser a ciegas (§19, regla 6).
+
+- **Ve las cifras de todos** quien tiene `reportes-de-cartera.ver`, `ajustes-de-conteo.crear` o `ajustes-de-conteo.anular`, como hoy.
+- **Quien solo tiene `conteos-de-valores.ver`** ve lo contado únicamente en los conteos que él registró, sin lo esperado, la diferencia ni los ajustes. «Suyo» lo decide el usuario que lo registró (`registradoPorId`), no el nombre escrito en `contadoPor`.
+- **De los conteos ajenos** ve la fecha, la hora y quién contó. `efectivoContado` va en `null`, tanto en la lista como en la ficha. Lo oculta el servidor, no la pantalla.
+- **Texto en lugar del monto:**
+  > «Lo contó otra persona. El monto lo ve quien ajusta o ve los saldos.»
+- **Es fijo, sin variable:** sigue el conteo a ciegas, que ya es fijo (§21, apartado 5). Cada empresa decide con los permisos quién ve las cifras.
+- **En una finca de una sola persona no estorba:** quien también ajusta lo ve todo.
+- **Al dar permisos:** quien ajusta necesita también `conteos-de-valores.ver`; si no, no puede abrir el conteo. Ayuda del permiso de ajustar: «Dé también el permiso de ver los conteos: sin él, no podrá abrir el que debe ajustar».
+
+### Qué se programa y cuándo
+
+| Commit | Cambio |
+|---|---|
+| 5 | A1 y A2 en la respuesta de la venta, del cobro y de anular o corregir un depósito; R1 y R2; `exigirSinFaltante` con `min(plan.fechaDeReversa, calculado.fecha)`; P1; ocultar lo contado por otros; ayuda del permiso de ajustar |
+| 6 | Sección «Anotado después de un ajuste» en el reporte y el Excel: fecha, documento, monto, y fecha y tipo del ajuste |
+
+El commit 5 va antes del primer registro real; el 6, antes del primer cierre. No hay tablas ni migraciones.
+
+**Pruebas:** los ejemplos a, c, d, e y f, el de la regla 2 y el de la regla 3 del dictamen, con sus cifras. Además, dos personas que cuentan: cada una ve su monto y recibe `null` en el de la otra, en la lista y en la ficha; quien ajusta ve los dos.
+
+**Hoja de alta de la finca:**
+> «Anote las ventas, los gastos y los depósitos atrasados **antes** del primer conteo. Después cuente.»
+
+**A mano**
+- El dinero ya estaba en lo contado: salida `otro` con fecha de hoy y el motivo «Ya estaba en el saldo inicial del [fecha]» (o en el dinero del dueño, o en el sobrante). Antes del cierre, el contador hace la partida del dictamen contra Salidas por clasificar.
+- El sobrante ya se gastó y no se puede anular: la venta se anota al crédito con su fecha real, se cobra hoy y se da una salida `otro` por ese monto.
+
+**Riesgo aceptado:** si nadie atiende el aviso, el siguiente conteo muestra un faltante que no es pérdida. Lo frenan la pregunta antes de guardar un faltante y la sección nueva del reporte.
+
+**Por confirmar con `contador-guatemala` (no frena):** un depósito **nuevo** con fecha anterior a un `saldo_inicial`, `dinero_del_dueno` o `sobrante`. El dictamen no lo trata y hoy entra sin aviso. Ejemplo: había Q1,000.00 anotados, se cuentan Q5,000.00 y entran Q4,000.00 de `saldo_inicial`. Después se anota un depósito de Q1,000.00 de antes del conteo. Lo guardado baja a Q4,000.00 y el próximo conteo mostraría un sobrante que no es ingreso.

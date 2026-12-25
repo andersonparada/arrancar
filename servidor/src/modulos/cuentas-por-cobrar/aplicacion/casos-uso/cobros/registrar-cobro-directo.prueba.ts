@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { AVISO_DEL_SOBRANTE_DEL_DIA } from '../../../dominio/conteos/papeles-atrasados.js';
 import { hashDelCobroDirecto } from '../../../dominio/cobros/controles-del-directo.js';
 import { EfectivoDirectoEnMemoria } from '../../../pruebas/dobles-del-efectivo-directo.js';
 import { EscenarioDeCobros, HOY_DE_PRUEBA } from '../../../pruebas/escenario-de-cobros.js';
@@ -61,6 +62,15 @@ describe('cobro directo (§24.8-E)', () => {
     expect(cobro).toMatchObject({ forma: 'directo', medio: 'efectivo', monto: '60.00' });
     expect(e.auditoria.acciones()).toEqual(['cuentas-por-cobrar.cobros:crear']);
     await expect(llevar(autorizacionId)).rejects.toMatchObject({ codigo: 'cobro_directo_sin_segunda_persona' });
+  });
+
+  it('frente a un conteo ajustado: avisa al cobrar efectivo, o lo rechaza si es anterior a un sobrante', async () => {
+    e.configuracion.tope = 100_000;
+    const cobrar = () => e.caso().ejecutar(operador, directo({ monto: '50.00', anticipo: { naturaleza: 'bien' } }));
+    e.ajustesDeConteo.vigentes = [{ tipo: 'sobrante', fecha: HOY_DE_PRUEBA }];
+    expect((await cobrar()).avisos).toContain(AVISO_DEL_SOBRANTE_DEL_DIA);
+    e.ajustesDeConteo.vigentes = [{ tipo: 'sobrante', fecha: '2999-01-01' }];
+    await expect(cobrar()).rejects.toMatchObject({ codigo: 'dinero_ya_anotado_como_sobrante' });
   });
 
   it('bajo el tope no pide autorización, pero igual deja rastro y el efectivo queda por depositar', async () => {

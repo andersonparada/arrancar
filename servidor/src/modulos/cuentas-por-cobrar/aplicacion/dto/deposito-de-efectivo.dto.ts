@@ -41,6 +41,8 @@ export interface ReciboDeDepositoDto {
 
 export interface DepositoConRecibosDto extends DepositoDeEfectivoDto {
   recibos: ReciboDeDepositoDto[];
+  /** Solo al anular o corregir: lo que conviene revisar por un conteo ya ajustado. */
+  avisos?: string[];
 }
 
 export interface ReciboPendienteDto extends ReciboDeDepositoDto {

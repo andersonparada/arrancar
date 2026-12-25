@@ -4,6 +4,7 @@ import { Caja } from '../../../dominio/caja.js';
 import { CobroDirectoNoDisponible, VentaInvalida } from '../../../dominio/errores-de-ventas.js';
 import { AutorizacionInvalida, AutorizacionRequerida } from '../../../dominio/errores-de-turnos.js';
 import { huellaDeLaVentaDirecta } from '../../../dominio/cobros/controles-del-directo.js';
+import { AVISO_DEL_SOBRANTE_DEL_DIA, avisoDeDineroYaContado } from '../../../dominio/conteos/papeles-atrasados.js';
 import { MedioDePago } from '../../../dominio/medio-de-pago.js';
 import { EscenarioDeVentasEnMemoria, P } from '../../../pruebas/escenario-de-ventas.js';
 import { hashDeAutorizacionDeVenta } from '../../apoyo/ventas/hashes-de-venta.js';
@@ -102,6 +103,16 @@ describe('venta en la caja directa (§24.8-E)', () => {
     const venta = await registrar({ claveDeIdempotencia: clave, autorizacionDeCobroDirectoId: buena });
 
     expect(venta.total).toBe('50.00');
+  });
+
+  it('frente a un conteo ajustado: avisa, o rechaza lo anterior a un sobrante (§24)', async () => {
+    e.paraVender.topeDirecto = 100_000;
+    e.ajustesDeConteo.vigentes = [{ tipo: 'saldo_inicial', fecha: '2026-11-21' }];
+    await expect(registrar()).resolves.toMatchObject({ avisos: [avisoDeDineroYaContado('2026-11-21')] });
+    e.ajustesDeConteo.vigentes = [{ tipo: 'sobrante', fecha: '2026-11-20' }];
+    await expect(registrar()).resolves.toMatchObject({ avisos: [AVISO_DEL_SOBRANTE_DEL_DIA] });
+    e.ajustesDeConteo.vigentes = [{ tipo: 'sobrante', fecha: '2026-11-21' }];
+    await expect(registrar()).rejects.toMatchObject({ codigo: 'dinero_ya_anotado_como_sobrante' });
   });
 
   it('hasta el tope no pide autorización, y siempre queda en la auditoría con monto, medio y cliente', async () => {

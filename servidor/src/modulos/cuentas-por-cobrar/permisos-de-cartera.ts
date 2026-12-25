@@ -54,7 +54,11 @@ const PERMISOS_DEL_DINERO_GUARDADO: DefinicionPermiso[] = [
   { clave: `${P}.salidas-de-valores.anular`, descripcion: 'Anular salidas del dinero guardado' },
   { clave: `${P}.conteos-de-valores.ver`, descripcion: 'Ver los conteos del dinero guardado' },
   { clave: `${P}.conteos-de-valores.crear`, descripcion: 'Contar el dinero guardado' },
-  { clave: `${P}.ajustes-de-conteo.crear`, descripcion: 'Ajustar las diferencias de un conteo' },
+  {
+    clave: `${P}.ajustes-de-conteo.crear`,
+    descripcion:
+      'Ajustar las diferencias de un conteo. Dé también el permiso de ver los conteos: sin él, no podrá abrir el que debe ajustar',
+  },
   { clave: `${P}.ajustes-de-conteo.anular`, descripcion: 'Anular ajustes de un conteo' },
 ];
 

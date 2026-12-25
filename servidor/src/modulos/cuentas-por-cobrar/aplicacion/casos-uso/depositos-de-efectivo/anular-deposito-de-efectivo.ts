@@ -1,5 +1,6 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { avisosDelDepositoCambiado } from '../../../dominio/conteos/papeles-atrasados.js';
 import { DatoDeCobroFaltante } from '../../../dominio/cobros/errores-de-cobros.js';
 import { DepositoYaAnulado } from '../../../dominio/cobros/errores-de-depositos.js';
 import type { DepositoConRecibosDto } from '../../dto/deposito-de-efectivo.dto.js';
@@ -34,6 +35,8 @@ export class AnularDepositoDeEfectivo extends CasoDeUsoConFuncion<
     if (deposito === null) throw new RecursoNoEncontrado('El depósito');
     if (deposito.estado === 'anulado') throw new DepositoYaAnulado();
     await revertirElDeposito(this.dependencias, operador, { deposito, motivo: texto });
-    return detalleDelDeposito(this.dependencias.lecturas, id);
+    const ajustes = await this.dependencias.ajustesDeConteo.desde(deposito.fecha);
+    const avisos = avisosDelDepositoCambiado(deposito.fecha, ajustes);
+    return { ...(await detalleDelDeposito(this.dependencias.lecturas, id)), avisos };
   }
 }

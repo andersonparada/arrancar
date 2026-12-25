@@ -56,6 +56,7 @@ export class PrepararVenta {
       ...{ caja, turnoId, forma, calculo, sinExistencia, loteVencido, fecha, retrofecha },
       ...{ motivo, inscrita, fiscal, cliente },
       ...condiciones,
+      avisos: [...condiciones.avisos, ...(cobroDirecto?.avisos ?? [])],
       descuentoAutorizado,
       cobroDirecto,
     };

@@ -1,5 +1,6 @@
 import type { AjusteDeConteo } from '../../dominio/conteos/ajuste-de-conteo.js';
 import type { ConteoDeValores } from '../../dominio/conteos/conteo.js';
+import type { AjusteVigente } from '../../dominio/conteos/papeles-atrasados.js';
 
 /** La clave con que se reenvía el mismo conteo sin duplicarlo, y con qué contenido. */
 export interface HuellaDeConteo {
@@ -53,6 +54,6 @@ export interface RepositorioDeAjustesDeConteo {
 
 /** Lo que las ventas, los cobros y los depósitos necesitan saber de los ajustes. */
 export interface AjustesVigentes {
-  /** La fecha del conteo más reciente con un ajuste vigente de ese tipo. */
-  fechaDelUltimo(tipo: 'faltante' | 'sobrante'): Promise<string | null>;
+  /** Los ajustes vigentes de conteos de esa fecha en adelante. */
+  desde(fecha: string): Promise<AjusteVigente[]>;
 }

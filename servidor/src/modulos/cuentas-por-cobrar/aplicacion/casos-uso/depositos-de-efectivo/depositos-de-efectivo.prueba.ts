@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { operadorDePrueba, RelojFijo } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
+import { avisoDeDineroYaContado } from '../../../dominio/conteos/papeles-atrasados.js';
 import { EscenarioDeDepositos, HOY_DEL_DEPOSITO } from '../../../pruebas/dobles-de-depositos.js';
 import { AnularDepositoDeEfectivo } from './anular-deposito-de-efectivo.js';
 import { DepositarEfectivo } from './depositar-efectivo.js';
@@ -155,10 +156,20 @@ describe('un faltante ajustado después del depósito', () => {
   it('rechaza el depósito con fecha anterior; con la misma fecha entra', async () => {
     const recibo = e.depositos.sembrarRecibo({ montoCentavos: 10000, fecha: '2026-03-01' });
     const pedido = { cobroIds: [recibo.id], montoDepositado: '100.00' };
-    e.ajustesDeConteo.faltante = HOY_DEL_DEPOSITO;
+    e.ajustesDeConteo.vigentes = [{ tipo: 'faltante', fecha: HOY_DEL_DEPOSITO }];
     await expect(depositar({ ...pedido, fecha: '2026-03-02' })).rejects.toMatchObject({
       codigo: 'deposito_antes_de_un_faltante',
     });
     expect(await depositar(pedido)).toMatchObject({ estado: 'vigente' });
+  });
+});
+
+describe('anular un depósito de antes de un conteo ajustado', () => {
+  it('nunca se rechaza y avisa', async () => {
+    const recibo = e.depositos.sembrarRecibo({ montoCentavos: 10000 });
+    const { id } = await depositar({ cobroIds: [recibo.id], montoDepositado: '100.00' });
+    e.ajustesDeConteo.vigentes = [{ tipo: 'faltante', fecha: HOY_DEL_DEPOSITO }];
+    const anulado = await new AnularDepositoDeEfectivo(e.dependencias()).ejecutar(operador, { id, motivo: 'No fue' });
+    expect(anulado).toMatchObject({ estado: 'anulado', avisos: [avisoDeDineroYaContado(HOY_DEL_DEPOSITO)] });
   });
 });

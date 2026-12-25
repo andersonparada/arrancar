@@ -1,4 +1,5 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../../core/compartido/dominio/errores.js';
+import { fechaEscrita } from './fecha-escrita.js';
 
 export class AjusteDeConteoInvalido extends DatoInvalido {
   readonly codigo = 'ajuste_de_conteo_invalido';
@@ -110,7 +111,7 @@ export class DineroYaAnotadoComoSobrante extends ReglaDeNegocioInfringida {
   readonly codigo = 'dinero_ya_anotado_como_sobrante';
 
   constructor() {
-    super('Ese dinero ya se anotó como sobrante. Anule antes ese ajuste.');
+    super('Ese dinero ya se anotó como sobrante. Anule antes ese ajuste, anote la venta o el cobro y cuente de nuevo.');
   }
 }
 
@@ -118,6 +119,8 @@ export class DepositoAntesDeUnFaltante extends ReglaDeNegocioInfringida {
   readonly codigo = 'deposito_antes_de_un_faltante';
 
   constructor(fechaDelFaltante: string) {
-    super(`Hay un faltante ajustado el ${fechaDelFaltante}, posterior a ese depósito. Anule antes ese ajuste.`);
+    super(
+      `Hay un faltante ajustado el ${fechaEscrita(fechaDelFaltante)}, posterior a ese depósito. Anule antes ese ajuste, anote o corrija el depósito y cuente de nuevo.`,
+    );
   }
 }

@@ -34,6 +34,8 @@ export interface DescuentoAutorizado {
 
 /** Una venta de la caja directa: cobrada sin caja ni turno, con su rastro (§24.8-E). */
 export interface CobroDirecto {
+  /** Los de los conteos ya ajustados; no bloquean la venta. */
+  avisos: string[];
   montoEnCentavos: number;
   medios: { id: string; nombre: string }[];
   /** Quien autorizó el cobro sobre el tope; nulo si no pasó del tope. */
