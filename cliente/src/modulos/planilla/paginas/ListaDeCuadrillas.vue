@@ -10,7 +10,7 @@ import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue'
 import FiltrosDeCuadrillas from '../componentes/cuadrillas/FiltrosDeCuadrillas.vue';
 import { detallesDeLaTarjetaDeCuadrilla } from '../composables/cuadrillas/detalles-de-cuadrilla';
 import { usarCuadrillas } from '../composables/cuadrillas/usar-cuadrillas';
-import { vacioDeCuadrillas } from '../composables/cuadrillas/vacio-de-cuadrillas';
+import { vacioDeCuadrillas, veTodasLasCuadrillas } from '../composables/cuadrillas/vacio-de-cuadrillas';
 import { VENTANAS_PLANILLA } from '../textos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 
@@ -25,7 +25,7 @@ const insignia = (cerrada: boolean, avisos: string[]) => {
   if (cerrada) return 'Cerrada';
   return avisos.length ? 'Revisar' : undefined;
 };
-const veTodas = usarSesion().puede('empresas.localidades.ver-todas');
+const veTodas = veTodasLasCuadrillas(usarSesion().puede);
 const vacio = vacioDeCuadrillas(
   veTodas,
   'Una cuadrilla es un grupo de personas que trabaja junto (cosecha, carga, construcción, limpieza…). Créela con «Nueva cuadrilla» y después anote sus jornadas.',

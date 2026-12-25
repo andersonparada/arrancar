@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { vacioDeCuadrillas } from './vacio-de-cuadrillas';
+import { vacioDeCuadrillas, veTodasLasCuadrillas } from './vacio-de-cuadrillas';
 
 describe('vacioDeCuadrillas', () => {
   it('a quien ve todo, que todavía no hay', () => {
@@ -14,5 +14,12 @@ describe('vacioDeCuadrillas', () => {
 
     expect(vacio.titulo).toBe('No ve ninguna cuadrilla');
     expect(vacio.descripcion).toContain('no tenga asignada su localidad');
+  });
+});
+
+describe('veTodasLasCuadrillas', () => {
+  it('pide ver todas las localidades y todos los grupos de pago', () => {
+    expect(veTodasLasCuadrillas(() => true)).toBe(true);
+    expect(veTodasLasCuadrillas((permiso) => permiso === 'empresas.localidades.ver-todas')).toBe(false);
   });
 });

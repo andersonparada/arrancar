@@ -16,7 +16,8 @@ const EN_DESCANSO = sql`exists (select 1 from planilla.revisiones_del_dia z
   where z.asistencia_id = a.id and z.vigente and z.causa = 'descanso_o_asueto')`;
 
 const columnas = (tipo: SQL, revision: SQL = sql`null::uuid, null::text, null::text`) =>
-  sql`${tipo} as tipo, d.id, c.nombre, d.fecha::text, a.id, a.trabajador_id, te.nombre_mostrar, ${revision}`;
+  sql`${tipo} as tipo, d.id, c.nombre, d.fecha::text, a.id, a.trabajador_id, te.nombre_mostrar, ${revision},
+      ${EN_DESCANSO}`;
 
 const conRenglon = (tipo: string, condicion: SQL): SQL => sql`
   select distinct ${columnas(sql`${tipo}::text`)}
@@ -77,8 +78,9 @@ export class ConsultasDePendientesDrizzle implements ConsultasDePendientes {
     );
     const { rows } = await transaccionEnCurso().execute<PorAtenderDto & Record<string, unknown>>(sql`
       select tipo, dia_id as "diaId", cuadrilla, fecha, asistencia_id as "asistenciaId", trabajador_id as "trabajadorId",
-             nombre, revision_id as "revisionId", causa, horas
-        from (${union}) x(tipo, dia_id, cuadrilla, fecha, asistencia_id, trabajador_id, nombre, revision_id, causa, horas)
+             nombre, revision_id as "revisionId", causa, horas, en_descanso as "enDescanso"
+        from (${union})
+          x(tipo, dia_id, cuadrilla, fecha, asistencia_id, trabajador_id, nombre, revision_id, causa, horas, en_descanso)
        order by fecha, cuadrilla, nombre, tipo
        limit ${TOPE}`);
     return rows;

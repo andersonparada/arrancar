@@ -42,13 +42,15 @@ export function marcarVerYExportar(marcados: string[], mostrados: GrupoPermisos[
  */
 export function copiaDeRol(rol: Rol, catalogo: GrupoPermisos[]): EdicionDeRol {
   const ofrecidos = new Set(catalogo.flatMap((g) => g.permisos.map((p) => p.clave)));
+  const permisos = rol.permisos.filter((clave) => ofrecidos.has(clave));
   return {
     abierta: true,
+    sinCopiar: rol.permisos.length - permisos.length,
     rolId: null,
     copiaDe: rol.nombre,
     nombre: `Copia de ${rol.nombre}`.slice(0, LARGO_MAXIMO_DEL_NOMBRE),
     descripcion: rol.descripcion ?? '',
     accesoTotal: rol.accesoTotal,
-    permisos: rol.permisos.filter((clave) => ofrecidos.has(clave)),
+    permisos,
   };
 }

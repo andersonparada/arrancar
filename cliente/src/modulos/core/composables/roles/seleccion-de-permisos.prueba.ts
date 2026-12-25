@@ -72,3 +72,14 @@ describe('copiaDeRol', () => {
     expect(copiaDeRol({ ...rol, nombre: 'x'.repeat(60) }, CATALOGO).nombre).toHaveLength(60);
   });
 });
+
+describe('copiar un rol con permisos que hoy no se ofrecen', () => {
+  it('cuenta cuántos quedaron fuera', () => {
+    const rol = {
+      nombre: 'Oficina',
+      accesoTotal: false,
+      permisos: ['usuarios.ver', 'ventas.de-modulo-apagado'],
+    } as Rol;
+    expect(copiaDeRol(rol, CATALOGO)).toMatchObject({ permisos: ['usuarios.ver'], sinCopiar: 1 });
+  });
+});

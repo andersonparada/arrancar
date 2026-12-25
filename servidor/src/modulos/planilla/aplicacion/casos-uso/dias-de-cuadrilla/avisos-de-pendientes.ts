@@ -75,7 +75,13 @@ function deRevisiones(planes: PlanDeLaPersona[]): AvisoDelDia[] {
       codigo: 'horas_por_revisar',
       mensaje: `Las horas extra de ${persona.nombre} quedaron anotadas. La oficina las revisa antes de pagarlas.`,
     }));
-  return [...(enDescanso ? [descanso] : []), ...horas];
+  const peligrosas = planes
+    .filter((p) => p.extrasPeligrosasSinRevision)
+    .map(({ persona }) => ({
+      codigo: 'extra_en_labor_peligrosa',
+      mensaje: `${persona.nombre} trabajó horas extra en una labor peligrosa en descanso o asueto y la ley no las permite (Código de Trabajo, arts. 122 y 124). A destajo no se pagan aparte: avise a la oficina.`,
+    }));
+  return [...(enDescanso ? [descanso] : []), ...horas, ...peligrosas];
 }
 
 /** Lo que quedó esperando a alguien: se guardó, y se dice qué falta (§1.2 y §9.3). */

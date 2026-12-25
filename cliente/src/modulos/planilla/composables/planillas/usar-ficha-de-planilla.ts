@@ -103,7 +103,7 @@ function usarPestanas(datos: Datos, veNovedades: boolean) {
   );
 }
 
-/** Las ventanas que cambian la planilla (aprobar, anular, ajustar una línea), la de anular una novedad la del pago de aguinaldo o Bono 14 y la del trabajo en descanso. */
+/** Las ventanas que cambian la planilla (aprobar, anular, ajustar una línea), la de anular una novedad, la del pago de aguinaldo o Bono 14 y la del trabajo en descanso. */
 function usarVentanasDeLaFicha(datos: Datos, acciones: { planillaId: string; recargar: () => Promise<void> }) {
   const { planillaId, recargar } = acciones;
   const nombres = usarNombresDePlanilla();

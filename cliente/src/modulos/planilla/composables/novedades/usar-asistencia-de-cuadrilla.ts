@@ -3,6 +3,7 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiGruposDePago, type GrupoDePago } from '../../servicios/grupos-de-pago.api';
+import { enviarConAvisos } from './avisos-de-lo-guardado';
 import { apiNovedades, type Novedad } from '../../servicios/novedades.api';
 import { apiReferenciasDePlanilla, type LocalidadParaElegir } from '../../servicios/referencias-de-planilla.api';
 import { apiTrabajadores, type Trabajador } from '../../servicios/trabajadores.api';
@@ -73,6 +74,12 @@ function usarFilasDelDia(listas: ReturnType<typeof usarListasDeAsistencia>) {
   return { fecha, grupoDePagoId, localidadId, filas, recargarElDia: dia.cargar };
 }
 
+const confirmacionDeAsistencia = (fecha: string, filas: Parameters<typeof resumenDeAsistencia>[0]) => ({
+  titulo: 'Guardar la asistencia',
+  mensaje: `Se anota la asistencia del ${fecha}: ${resumenDeAsistencia(filas)}.`,
+  textoConfirmar: 'Guardar',
+});
+
 /** Lo que se manda: las novedades del día, lo que lo impide y el envío, con la confirmación y el resumen. */
 function usarEnvioDeAsistencia(
   dia: ReturnType<typeof usarFilasDelDia>,
@@ -89,13 +96,13 @@ function usarEnvioDeAsistencia(
 
   async function guardar(): Promise<void> {
     if (!novedades.value.length || problemas.value.length) return;
-    const mensaje = `Se anota la asistencia del ${fecha.value}: ${resumenDeAsistencia(filas.value)}.`;
-    const aceptado = await avisos.confirmar({ titulo: 'Guardar la asistencia', mensaje, textoConfirmar: 'Guardar' });
-    if (!aceptado) return;
+    if (!(await avisos.confirmar(confirmacionDeAsistencia(fecha.value, filas.value)))) return;
     const clave = claves.para(novedades.value);
-    if (!(await enviar(() => apiNovedades.registrarDeCampo(novedades.value, clave)))) return;
+    const deLoGuardado = await enviarConAvisos(enviar, () => apiNovedades.registrarDeCampo(novedades.value, clave));
+    if (!deLoGuardado) return;
     claves.olvidar();
     avisos.exito('Asistencia guardada.');
+    deLoGuardado.forEach(avisos.info);
     await dia.recargarElDia();
   }
 

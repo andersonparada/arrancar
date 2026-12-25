@@ -13,7 +13,7 @@ import VentanaDeAnulacion from '../componentes/dia/VentanaDeAnulacion.vue';
 import VentanaDeComparacion from '../componentes/dia/VentanaDeComparacion.vue';
 import { usarPantallaDelDia } from '../composables/dia/usar-pantalla-del-dia';
 import { hoyEnIso } from '../composables/labores/formatos';
-import { vacioDeCuadrillas } from '../composables/cuadrillas/vacio-de-cuadrillas';
+import { vacioDeCuadrillas, veTodasLasCuadrillas } from '../composables/cuadrillas/vacio-de-cuadrillas';
 import { VENTANAS_PLANILLA } from '../textos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 
@@ -27,7 +27,7 @@ const textos = VENTANAS_PLANILLA.diaDeCuadrilla;
 const nota = 'rounded-2xl bg-trigo-300/30 p-4 text-sm dark:bg-trigo-500/10';
 /** La fecha ya abierta se vuelve a traer: después de guardar muestra lo que quedó. */
 const elegirDia = (dia: string) => (dia === fecha.value ? recargarEntero() : (fecha.value = dia));
-const veTodas = usarSesion().puede('empresas.localidades.ver-todas');
+const veTodas = veTodasLasCuadrillas(usarSesion().puede);
 const vacio = vacioDeCuadrillas(veTodas, 'El día se anota por cuadrilla: es el grupo que trabaja junto.');
 </script>
 

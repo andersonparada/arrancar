@@ -88,6 +88,9 @@ describe('atender lo que quedó por revisar', () => {
     const persona = de.gente[5]!;
     const { diaId, revisionId } = await domingo(persona, '2026-03-15');
     const planilla = await crearPlanillaDeLaSemana(de.cuenta, de.escenario, 1);
+    expect((await atencion.pendientes(de.cuenta.propietario)).porAtender).toContainEqual(
+      expect.objectContaining({ revisionId, causa: 'descanso_o_asueto', enDescanso: true }),
+    );
 
     const comoExtra = await atencion.atender(de.cuenta.propietario, revisionId, { atencion: 'pagada_como_extra' });
     const aparte = await atencion.atender(de.cuenta.propietario, revisionId, {

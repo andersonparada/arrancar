@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { EdicionEnDescanso } from '../../composables/novedades/edicion-de-trabajo-en-descanso';
 import type { Rechazo } from '../../composables/novedades/usar-trabajo-en-descanso';
 import type { Trabajador } from '../../servicios/trabajadores.api';
@@ -10,7 +12,7 @@ import type { Trabajador } from '../../servicios/trabajadores.api';
  * Anotar a mano las horas trabajadas en el día de descanso o en un asueto, a varias personas a la vez. El sistema revisa
  * que la fecha lo sea para cada quien y que no se pague dos veces.
  */
-defineProps<{
+const props = defineProps<{
   personas: Trabajador[];
   errores: Record<string, string>;
   rechazos: Rechazo[];
@@ -20,6 +22,9 @@ defineProps<{
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionEnDescanso>({ required: true });
+const periodo = computed(() =>
+  props.desde && props.hasta ? `Del ${formatearFecha(props.desde)} al ${formatearFecha(props.hasta)}.` : undefined,
+);
 </script>
 
 <template>
@@ -28,7 +33,14 @@ const edicion = defineModel<EdicionEnDescanso>({ required: true });
       <p class="text-sm">
         Solo lo que no se anotó en El día de la cuadrilla. Estas horas se pagan con el recargo de ley, además del día.
       </p>
-      <CampoTexto v-model="edicion.fecha" etiqueta="Día trabajado" tipo="date" requerido :error="errores.fecha" />
+      <CampoTexto
+        v-model="edicion.fecha"
+        etiqueta="Día trabajado"
+        tipo="date"
+        requerido
+        :ayuda="periodo"
+        :error="errores.fecha"
+      />
       <CampoTexto
         v-model="edicion.horas"
         etiqueta="Horas trabajadas por cada persona"

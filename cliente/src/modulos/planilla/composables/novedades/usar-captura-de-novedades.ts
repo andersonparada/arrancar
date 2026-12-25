@@ -2,6 +2,7 @@ import { computed, ref, type ComputedRef, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { enviarConAvisos } from './avisos-de-lo-guardado';
 import { apiNovedades, type Novedad } from '../../servicios/novedades.api';
 import { apiPlanillas, type Planilla } from '../../servicios/planillas.api';
 import { apiTrabajadores, type Trabajador } from '../../servicios/trabajadores.api';
@@ -129,8 +130,12 @@ function usarEnvioDeLaGrilla(entrada: EntradaDelEnvio) {
   async function guardar(): Promise<void> {
     if (!nuevas.value.length || problemas.value.length) return;
     const cuantas = nuevas.value.length;
-    if (!(await enviar(() => apiNovedades.registrarEnLaPlanilla(entrada.planillaId, nuevas.value)))) return;
+    const deLoGuardado = await enviarConAvisos(enviar, () =>
+      apiNovedades.registrarEnLaPlanilla(entrada.planillaId, nuevas.value),
+    );
+    if (!deLoGuardado) return;
     avisos.exito(`Se guardaron ${cuantas} ${cuantas === 1 ? 'novedad' : 'novedades'}.`);
+    deLoGuardado.forEach(avisos.info);
     entrada.marcas.descartar();
     await entrada.recargar();
   }
