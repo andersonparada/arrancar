@@ -116,6 +116,15 @@ describe('cobro directo con Bancos activo y la caja apagada', () => {
       [cobro.cuerpo.id],
     );
     expect(rastro).toBeDefined();
+    const ficha = await e.propietario.get(`${RUTA}/cobros/${cobro.cuerpo.id}`);
+    expect(ficha.cuerpo.autorizacionDelTope).toEqual({ autorizadoPor: expect.any(String), autoaprobada: true });
+    // Un cobro anotado antes de que se guardara quién autorizó.
+    await comoPropietario(
+      "update core.auditoria set anterior = anterior - 'autorizacion' where accion = 'crear' and registro_id = $1",
+      [cobro.cuerpo.id],
+    );
+    const vieja = await e.propietario.get(`${RUTA}/cobros/${cobro.cuerpo.id}`);
+    expect(vieja.cuerpo.autorizacionDelTope).toEqual({ autorizadoPor: null, autoaprobada: false });
   });
 
   it('el reporte «Cobrado sin caja ni banco» suma lo cobrado y el efectivo por depositar', async () => {

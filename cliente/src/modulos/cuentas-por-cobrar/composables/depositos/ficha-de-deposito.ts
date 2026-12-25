@@ -15,11 +15,14 @@ function detallesDeLaDiferencia(deposito: DepositoDeEfectivo): DetalleDeRegistro
 
 /** Lo sin recibo y, si pasó de lo guardado o se anotó tarde, cuánto y por qué. */
 function detallesDeLoSinRecibo(deposito: DepositoDeEfectivo): DetalleDeRegistro[] {
+  const negativo = deposito.montoSinRecibo.startsWith('-');
   const campos = [
-    ['Ventas de contado y otros movimientos', deposito.montoSinRecibo],
+    negativo
+      ? ['De estos recibos no se depositó', deposito.montoSinRecibo.slice(1)]
+      : ['Dinero guardado sin recibo pendiente', deposito.montoSinRecibo],
     ['Depositado de más sobre lo guardado', deposito.excesoSobreLoGuardado],
     ['Anotado tarde sobre lo que había ese día', deposito.sobreElTopeDeHoy],
-  ] as const;
+  ] as [string, string | undefined][];
   const detalles: DetalleDeRegistro[] = campos
     .filter(([, monto]) => monto !== undefined && /[1-9]/.test(monto))
     .map(([etiqueta, monto]) => ({ etiqueta, valor: formatearMonto(monto!) }));
@@ -62,13 +65,13 @@ export function detallesDeLaFichaDeDeposito(deposito: DepositoDeEfectivo): Detal
 
 /** El renglón de la ficha del cobro que dice si el recibo ya está en el banco y en qué cuenta. */
 export function detalleDeDepositoDelCobro(
-  deposito: Pick<DepositoDeEfectivo, 'fecha' | 'cuentaBancariaNombre'> | null,
+  deposito: Pick<DepositoDeEfectivo, 'fecha' | 'cuentaBancariaNombre' | 'montoDepositado'> | null,
   porDepositar: boolean,
 ): DetalleDeRegistro | null {
   if (deposito) {
     return {
-      etiqueta: 'Depositado',
-      valor: `${formatearFecha(deposito.fecha)} en ${deposito.cuentaBancariaNombre}`,
+      etiqueta: 'Depósito',
+      valor: `Incluido en el depósito del ${formatearFecha(deposito.fecha)} (${formatearMonto(deposito.montoDepositado)}) en ${deposito.cuentaBancariaNombre}`,
       largo: true,
     };
   }

@@ -18,6 +18,8 @@ export interface Catalogos {
   /** Conceptos de gasto del Libro de compras. */
   gasto: { mercaderia: string; alquiler: string; luz: string };
   conceptoDeServicioId: string;
+  /** El de la mercadería: sin él un producto no se puede vender con factura. */
+  conceptoDeBienId: string;
   /** Conceptos de Bancos de lo que no pasa por Cuentas por pagar. */
   egreso: { sueldos: string; cuotas: string; aguinaldo: string };
 }

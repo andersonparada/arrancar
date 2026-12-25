@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import type { FormaDelMostrador } from '../servicios/mostrador.api';
 import type { Venta } from '../servicios/ventas.api';
-import AvisosDelCobro from './cobros/AvisosDelCobro.vue';
+import AvisosDeLaVenta from './AvisosDeLaVenta.vue';
 import ComprobanteDeVenta from './ComprobanteDeVenta.vue';
 
 /** La venta recién registrada en el mostrador: su comprobante y a dónde seguir. */
@@ -13,7 +13,7 @@ defineEmits<{ nueva: [] }>();
 </script>
 
 <template>
-  <AvisosDelCobro class="print:hidden" :avisos="venta.avisos ?? []" />
+  <AvisosDeLaVenta :venta="venta" />
   <ComprobanteDeVenta
     :venta="venta"
     :empresa="empresa"

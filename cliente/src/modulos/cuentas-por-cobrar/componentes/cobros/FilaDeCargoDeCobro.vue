@@ -7,10 +7,19 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { tituloDeDocumento } from '../../composables/detalles-de-documento';
+import { excesoPorRetencion, textoDelNeto } from '../../composables/cobros/neto-de-retencion';
 import type { CargoParaCobrar } from '../../servicios/tipos-de-cobros';
 
 /** Una factura con saldo: se marca para cobrarla o se escribe cuánto se le cobra. Vacío o cero es «no cobrar». */
-const props = defineProps<{ cargo: CargoParaCobrar; error?: string; faltante?: number }>();
+const props = defineProps<{
+  cargo: CargoParaCobrar;
+  error?: string;
+  faltante?: number;
+  /** Lo que las retenciones de este cobro le bajan a la factura, en centavos. */
+  retenido?: number;
+}>();
+/** `entero`: se pidió cubrirla completa; el monto lo pone el sistema. */
+const emit = defineEmits<{ entero: [monto: string] }>();
 const monto = defineModel<string>({ default: '' });
 const perdonar = defineModel<boolean>('perdonar', { default: false });
 const cobrando = computed(() => (aCentavos(monto.value) ?? 0) > 0);
@@ -18,8 +27,11 @@ const titulo = computed(() => tituloDeDocumento(props.cargo));
 const escribir = (valor: string | number | null | undefined): void => {
   monto.value = valor === null || valor === undefined ? '' : String(valor);
 };
+const neto = computed(() => textoDelNeto(props.cargo, props.retenido));
+const exceso = computed(() => excesoPorRetencion(monto.value, props.cargo, props.retenido));
 const alternar = (): void => {
-  monto.value = cobrando.value ? '' : props.cargo.saldo;
+  if (cobrando.value) monto.value = '';
+  else emit('entero', neto.value);
 };
 </script>
 
@@ -56,12 +68,15 @@ const alternar = (): void => {
           :revisar="errorDeMonto"
           tipo="number"
           paso="0.01"
-          :error="error"
+          :error="exceso ?? error"
           @update:model-value="escribir"
         />
       </div>
-      <BotonBase variante="secundario" @click="escribir(cargo.saldo)">Todo</BotonBase>
+      <BotonBase variante="secundario" @click="emit('entero', neto)">Todo</BotonBase>
     </div>
+    <BotonBase v-if="exceso && neto" class="mt-2 sm:ml-8" variante="secundario" pequeno @click="emit('entero', neto)">
+      Usar {{ formatearMonto(neto) }}
+    </BotonBase>
     <label v-if="faltante" class="mt-2 flex items-start gap-2 text-sm sm:ml-8">
       <input v-model="perdonar" type="checkbox" class="mt-0.5 size-5 shrink-0 rounded accent-campo-700" />
       <span>

@@ -8634,3 +8634,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   y cobros y sin retención se asienta contra Clientes; Enlaces contables cabe a 360 px; la partida avisa que se desliza;
   e «Ir a cerrar la carga inicial» lleva al botón. Sin migraciones ni permisos nuevos:
   `docs/modulos/lista-primer-cliente-finca.md`, «Antes del primer cierre».
+- **2026-12-25 — COBROS-QA: depósito parcial y retención al cobrar.** Se puede depositar menos de lo guardado sin motivo
+  (lo que no va del recibo queda como dinero sin recibo), lo recibido se ajusta a la retención de cada factura, la ficha
+  del cobro sobre el tope dice quién autorizó, vender más de lo que tiene el lote dice que queda por descargar y la
+  ferretería de la demo trae su concepto de ingreso. Sin migración. Pendientes en `docs/modulos/diseno-ventas-y-caja.md`.

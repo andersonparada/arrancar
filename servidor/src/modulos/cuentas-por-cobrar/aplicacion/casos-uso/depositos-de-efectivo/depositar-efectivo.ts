@@ -36,7 +36,7 @@ export class DepositarEfectivo extends CasoDeUsoConFuncion<PeticionDeDeposito, D
   }
 
   /**
-   * @throws DepositoSinRecibos, ReciboNoDepositable, SinReciboSobreElTope, SinReciboBajoElMinimo,
+   * @throws DepositoSinRecibos, ReciboNoDepositable, SinReciboSobreElTope, SinReciboBajoElMinimo, ReciboDeSobra,
    * DepositoAnotadoSinMotivo, DiferenciaDeDepositoSinMotivo, MotivoDeDiferenciaSobrante, FechaDeDepositoInvalida,
    * MontoDeCobroInvalido, BancosNoDisponible y los errores de Bancos (cuenta inexistente…).
    */
@@ -64,7 +64,7 @@ export class DepositarEfectivo extends CasoDeUsoConFuncion<PeticionDeDeposito, D
     const totalCentavos = totalDelDeposito(recibos, montoSinReciboCentavos);
     const cifras = await cifrasDelDeposito(this.dependencias.dinero, fecha, hoy);
     const medida = medirElDeposito(cifras, {
-      ...{ fecha, montoSinReciboCentavos, totalCentavos },
+      ...{ fecha, montoSinReciboCentavos, totalCentavos, recibos },
       motivo: pedido.motivoDeExceso,
     });
     const cuadre = cuadrarElDeposito(totalCentavos, {

@@ -1,6 +1,12 @@
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { ReciboPendiente, SolicitudDeDeposito } from '../../servicios/tipos-de-depositos';
+import {
+  cuentasDelDeposito,
+  type ContextoDelDeposito,
+  type EleccionDelExceso,
+  type EleccionDelResto,
+} from './cuentas-del-deposito';
 
 /** Lo que el usuario escribe al depositar efectivo. Los montos son texto: el servidor valida y avisa por campo. */
 export interface EdicionDeDeposito {
@@ -9,11 +15,16 @@ export interface EdicionDeDeposito {
   cuentaBancariaId: string | null;
   /** Vacío significa hoy. */
   fecha: string;
-  /** De ventas de contado y otros movimientos, sin recibo; vacío es nada. */
+  /** Dinero guardado sin recibo pendiente que también se deposita; vacío es nada. Nunca negativo. */
   montoSinRecibo: string;
   motivoDeExceso: string;
-  /** Vacío significa «lo mismo que suman los recibos y lo sin recibo». */
+  /** Vacío significa «lo mismo que suman los recibos y lo sin recibo, menos lo que ya se usó». */
   montoDepositado: string;
+  /** Qué pasa con lo que falta para el total cuando se deposita menos. */
+  eleccionDelResto: EleccionDelResto;
+  eleccionDelExceso: EleccionDelExceso;
+  /** Lo que el depósito que se corrige ya no llevaba de sus recibos, en centavos (cero o negativo). */
+  yaNoIbaCentavos: number;
   motivoDeDiferencia: string;
   referencia: string;
   /** Solo al corregir un depósito. */
@@ -27,6 +38,9 @@ export const edicionInicialDeDeposito = (): EdicionDeDeposito => ({
   montoSinRecibo: '',
   motivoDeExceso: '',
   montoDepositado: '',
+  eleccionDelResto: 'sigue_guardado',
+  eleccionDelExceso: 'recibos_completos',
+  yaNoIbaCentavos: 0,
   motivoDeDiferencia: '',
   referencia: '',
   motivoDeCorreccion: '',
@@ -39,69 +53,71 @@ export function totalMarcado(recibos: readonly ReciboPendiente[], cobroIds: read
     .reduce((suma, { monto }) => suma + (aCentavos(monto) ?? 0), 0);
 }
 
-/** Lo escrito sin recibo, en centavos (vacío es cero); `null` si no es un monto. Puede ser negativo. */
-export function sinReciboEnCentavos({ montoSinRecibo }: EdicionDeDeposito): number | null {
-  const texto = montoSinRecibo.trim();
-  if (texto === '') return 0;
-  const centavos = aCentavos(texto.replace(/^-/, ''));
-  return centavos !== null && texto.startsWith('-') ? -centavos : centavos;
-}
-
-/** Los recibos marcados más lo sin recibo: lo que el depósito saca del dinero guardado. */
-export const totalDelDeposito = (edicion: EdicionDeDeposito, marcadoCentavos: number): number =>
-  marcadoCentavos + (sinReciboEnCentavos(edicion) ?? 0);
-
-/** Si lo sin recibo pasa de lo que hay hoy: con fecha anterior se puede, explicando por qué se anota hasta ahora. */
-export function sobreElTope(edicion: EdicionDeDeposito, topeCentavos: number | null): number {
-  const sinRecibo = sinReciboEnCentavos(edicion);
-  return sinRecibo === null || topeCentavos === null ? 0 : Math.max(0, sinRecibo - Math.max(0, topeCentavos));
-}
-
-/** Lo que se depositó en centavos: lo escrito o, si se dejó vacío, el total de los recibos; `null` si no es un monto. */
-export function depositadoEnCentavos(edicion: EdicionDeDeposito, totalCentavos: number): number | null {
-  const texto = edicion.montoDepositado.trim();
-  return texto === '' ? totalCentavos : aCentavos(texto);
-}
-
-/** Depositado menos cobrado, en centavos (negativo es un faltante); `null` si el monto escrito no sirve. */
-export function diferenciaDelDeposito(edicion: EdicionDeDeposito, totalCentavos: number): number | null {
-  const depositado = depositadoEnCentavos(edicion, totalCentavos);
-  return depositado === null ? null : depositado - totalCentavos;
+/** Lo que las cuentas necesitan saber de los recibos pendientes según los que se marcaron. */
+export function contextoDelDeposito(
+  recibos: readonly ReciboPendiente[],
+  cobroIds: readonly string[],
+  topeCentavos: number | null,
+): ContextoDelDeposito {
+  const marcadoCentavos = totalMarcado(recibos, cobroIds);
+  const pendiente = totalMarcado(
+    recibos,
+    recibos.map(({ cobroId }) => cobroId),
+  );
+  return { marcadoCentavos, topeCentavos, sinMarcarCentavos: pendiente - marcadoCentavos };
 }
 
 /** Lo que falta o sobra escribir, por campo (el servidor repite estas reglas). */
-export function erroresDelDeposito(edicion: EdicionDeDeposito, totalCentavos: number): Record<string, string> {
+export function erroresDelDeposito(edicion: EdicionDeDeposito, contexto: ContextoDelDeposito): Record<string, string> {
   const errores: Record<string, string> = {};
-  if (sinReciboEnCentavos(edicion) === null) errores.montoSinRecibo = 'Escriba el monto con hasta dos decimales.';
-  else if (totalCentavos <= 0) errores.cobroIds = 'Marque un recibo o escriba cuánto deposita sin recibo.';
-  if (edicion.cuentaBancariaId === null) errores.cuentaBancariaId = 'Elija la cuenta donde se depositó.';
-  const diferencia = diferenciaDelDeposito(edicion, totalCentavos);
-  if (diferencia === null) errores.montoDepositado = 'Escriba el monto con hasta dos decimales.';
-  if (diferencia !== null && diferencia !== 0 && edicion.motivoDeDiferencia.trim() === '') {
-    errores.motivoDeDiferencia = 'Explique por qué lo depositado no es el total.';
+  const cuentas = cuentasDelDeposito(edicion, contexto);
+  if (cuentas.sinReciboMalEscrito) errores.montoSinRecibo = 'Escriba el monto con hasta dos decimales.';
+  else if (cuentas.faltanRecibos) errores.cobroIds = 'Marque los recibos de donde sale el dinero.';
+  else if (cuentas.totalCentavos <= 0 && cuentas.depositadoCentavos !== 0) {
+    errores.cobroIds = 'Marque un recibo o escriba cuánto deposita sin recibo.';
   }
-  return errores;
+  if (cuentas.excesoCentavos > 0 && !edicion.motivoDeExceso.trim()) {
+    errores.motivoDeExceso = 'Escriba por qué se deposita más de lo que había guardado.';
+  }
+  if (edicion.cuentaBancariaId === null) errores.cuentaBancariaId = 'Elija la cuenta donde se depositó.';
+  return { ...errores, ...erroresDeLoDepositado(edicion, cuentas) };
+}
+
+function erroresDeLoDepositado(
+  edicion: EdicionDeDeposito,
+  { depositadoCentavos, diferenciaCentavos }: ReturnType<typeof cuentasDelDeposito>,
+): Record<string, string> {
+  if (depositadoCentavos === null) return { montoDepositado: 'Escriba el monto con hasta dos decimales.' };
+  if (edicion.montoDepositado.trim() !== '' && depositadoCentavos <= 0) {
+    return { montoDepositado: 'Lo depositado debe ser mayor que cero.' };
+  }
+  if (diferenciaCentavos !== 0 && edicion.motivoDeDiferencia.trim() === '') {
+    return { motivoDeDiferencia: 'Explique por qué lo depositado no es el total.' };
+  }
+  return {};
 }
 
 /** La solicitud al servidor; el motivo solo viaja si hay diferencia. */
-export function solicitudDeDeposito(edicion: EdicionDeDeposito, totalCentavos: number): SolicitudDeDeposito {
-  const diferencia = diferenciaDelDeposito(edicion, totalCentavos);
-  const depositado = depositadoEnCentavos(edicion, totalCentavos) ?? totalCentavos;
+export function solicitudDeDeposito(edicion: EdicionDeDeposito, contexto: ContextoDelDeposito): SolicitudDeDeposito {
+  const cuentas = cuentasDelDeposito(edicion, contexto);
   const solicitud: SolicitudDeDeposito = {
     cuentaBancariaId: edicion.cuentaBancariaId!,
     cobroIds: edicion.cobroIds,
-    montoDepositado: centavosATexto(depositado),
+    montoDepositado: centavosATexto(cuentas.depositadoCentavos ?? cuentas.totalCentavos),
   };
-  const sinRecibo = sinReciboEnCentavos(edicion);
-  if (sinRecibo) solicitud.montoSinRecibo = centavosATexto(sinRecibo);
-  const motivoDeExceso = textoONulo(edicion.motivoDeExceso);
-  if (motivoDeExceso) solicitud.motivoDeExceso = motivoDeExceso;
-  if (edicion.fecha) solicitud.fecha = edicion.fecha;
-  const referencia = textoONulo(edicion.referencia);
-  if (referencia) solicitud.referencia = referencia;
-  const motivo = textoONulo(edicion.motivoDeDiferencia);
-  if (diferencia !== 0 && motivo) solicitud.motivoDeDiferencia = motivo;
-  return solicitud;
+  if (cuentas.sinReciboCentavos) solicitud.montoSinRecibo = centavosATexto(cuentas.sinReciboCentavos);
+  const conDiferencia = cuentas.diferenciaCentavos !== 0;
+  return { ...solicitud, ...textosDeLaSolicitud(edicion, conDiferencia) };
+}
+
+function textosDeLaSolicitud(edicion: EdicionDeDeposito, conDiferencia: boolean): Partial<SolicitudDeDeposito> {
+  const textos = {
+    motivoDeExceso: textoONulo(edicion.motivoDeExceso),
+    fecha: edicion.fecha || null,
+    referencia: textoONulo(edicion.referencia),
+    motivoDeDiferencia: conDiferencia ? textoONulo(edicion.motivoDeDiferencia) : null,
+  };
+  return Object.fromEntries(Object.entries(textos).filter(([, valor]) => valor));
 }
 
 /** Marca el recibo si no estaba marcado y lo quita si lo estaba. */

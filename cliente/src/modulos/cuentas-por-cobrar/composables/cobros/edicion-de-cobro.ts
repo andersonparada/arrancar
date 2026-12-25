@@ -45,6 +45,8 @@ export interface EdicionDeCobro extends CamposDelAnticipo {
   bancoDelCheque: string;
   /** Lo que se cobra a cada cargo (por id del cargo); solo están los que se marcaron. */
   aplicado: Record<string, string>;
+  /** Los cargos cuyo monto puso el sistema («Todo», la casilla o «Repartir»): siguen a la retención. */
+  automaticos: string[];
   retencionesElegidas: string[];
   /** De qué saldo inicial es cada retención que no trae documento (por id de la retención). */
   cargosDeRetencion: Record<string, string | null>;
@@ -66,6 +68,7 @@ export function edicionInicialDeCobro(clienteId: string | null = null): EdicionD
     referencia: '',
     bancoDelCheque: '',
     aplicado: {},
+    automaticos: [],
     retencionesElegidas: [],
     cargosDeRetencion: {},
     retencionesNuevas: [],

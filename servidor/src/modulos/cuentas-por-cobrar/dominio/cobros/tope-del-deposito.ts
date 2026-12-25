@@ -1,8 +1,5 @@
-import {
-  DepositoAnotadoSinMotivo,
-  SinReciboBajoElMinimo,
-  SinReciboSobreElTope,
-} from './errores-del-tope-del-deposito.js';
+import { DepositoAnotadoSinMotivo, SinReciboSobreElTope } from './errores-del-tope-del-deposito.js';
+import { exigirQueNoSobreUnRecibo, type ReciboMarcado } from './lo-que-no-se-lleva.js';
 
 /** Lo que se lee del dinero guardado para medir un depósito (CXC-DG-A, apartado 4). En centavos. */
 export interface CifrasDelDeposito {
@@ -43,6 +40,8 @@ export interface DepositoPorMedir {
   montoSinReciboCentavos: number;
   totalCentavos: number;
   motivo?: string | undefined;
+  /** Los recibos marcados. */
+  recibos: readonly ReciboMarcado[];
 }
 
 export interface MedidaDelDeposito {
@@ -54,15 +53,15 @@ export interface MedidaDelDeposito {
 }
 
 /**
- * Lo sin recibo cabe entre su mínimo y el tope de su fecha; los recibos marcados siempre se pueden depositar, y lo que
- * pase de lo guardado se anota con su motivo.
- * @throws SinReciboSobreElTope, SinReciboBajoElMinimo, DepositoAnotadoSinMotivo
+ * Lo sin recibo no pasa del tope de su fecha; puede ser negativo (dinero de los recibos que no va en este depósito)
+ * mientras no sobre un recibo entero, y lo que pase de lo guardado se anota con su motivo.
+ * @throws SinReciboSobreElTope, SinReciboBajoElMinimo, ReciboDeSobra, DepositoAnotadoSinMotivo
  */
 export function medirElDeposito(cifras: CifrasDelDeposito, deposito: DepositoPorMedir): MedidaDelDeposito {
   const topes = topesDelDeposito(cifras);
   const { montoSinReciboCentavos: sinRecibo, totalCentavos, fecha } = deposito;
   if (sinRecibo > topes.deSuFechaCentavos) throw new SinReciboSobreElTope(fecha, topes);
-  if (sinRecibo < topes.minimoCentavos) throw new SinReciboBajoElMinimo(fecha, topes.minimoCentavos);
+  exigirQueNoSobreUnRecibo(topes.minimoCentavos, deposito);
   const excesoCentavos = Math.max(0, totalCentavos - Math.max(0, cifras.menorSaldoCentavos));
   const sobreElTopeCentavos = Math.max(0, sinRecibo - topes.deHoyCentavos);
   if (excesoCentavos === 0 && sobreElTopeCentavos === 0) {

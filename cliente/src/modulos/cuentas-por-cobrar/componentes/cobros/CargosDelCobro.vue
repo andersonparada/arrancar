@@ -16,15 +16,27 @@ defineProps<{
   puedeRepartir: boolean;
   /** Por factura, lo que le quedaría debiendo y se puede perdonar (en centavos; cero si no). */
   faltantes?: Record<string, number>;
+  /** Por factura, lo que le bajan las retenciones de este cobro (en centavos). */
+  retenidos?: Record<string, number>;
 }>();
+const automaticos = defineModel<string[]>('automaticos', { default: () => [] });
 const perdonadas = defineModel<string[]>('perdonadas', { default: () => [] });
 const perdonar = (id: string, si: boolean): void => {
   perdonadas.value = si ? [...perdonadas.value, id] : perdonadas.value.filter((otro) => otro !== id);
 };
 const aplicado = defineModel<Record<string, string>>({ required: true });
 defineEmits<{ repartir: []; reintentar: [] }>();
-const actualizar = (id: string, monto: string): void => {
+const poner = (id: string, monto: string): void => {
   aplicado.value = { ...aplicado.value, [id]: monto };
+};
+/** Lo que escribe la persona deja de seguir a la retención. */
+const actualizar = (id: string, monto: string): void => {
+  poner(id, monto);
+  automaticos.value = automaticos.value.filter((otro) => otro !== id);
+};
+const cubrirEntero = (id: string, monto: string): void => {
+  poner(id, monto);
+  if (!automaticos.value.includes(id)) automaticos.value = [...automaticos.value, id];
 };
 </script>
 
@@ -59,7 +71,9 @@ const actualizar = (id: string, monto: string): void => {
         :model-value="aplicado[cargo.id] ?? ''"
         :error="errores[`cargo-${cargo.id}`]"
         :faltante="faltantes?.[cargo.id]"
+        :retenido="retenidos?.[cargo.id]"
         :perdonar="perdonadas.includes(cargo.id)"
+        @entero="cubrirEntero(cargo.id, $event)"
         @update:perdonar="perdonar(cargo.id, $event)"
         @update:model-value="actualizar(cargo.id, $event)"
       />

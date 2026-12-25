@@ -1,8 +1,5 @@
-import {
-  DepositoAnotadoSinMotivo,
-  SinReciboBajoElMinimo,
-  SinReciboSobreElTope,
-} from './errores-del-tope-del-deposito.js';
+import { DepositoAnotadoSinMotivo, SinReciboSobreElTope } from './errores-del-tope-del-deposito.js';
+import { exigirQueNoSobreUnRecibo, type ReciboMarcado } from './lo-que-no-se-lleva.js';
 import type { MedidaDelDeposito } from './tope-del-deposito.js';
 
 /** Lo que llevaba el depósito que se corrige. En centavos. */
@@ -57,6 +54,8 @@ export interface CorreccionPorMedir {
   totalCentavos: number;
   motivo?: string | undefined;
   mismosRecibos: boolean;
+  /** Los recibos marcados. */
+  recibos: readonly ReciboMarcado[];
 }
 
 function exigirLoSinRecibo(
@@ -72,11 +71,10 @@ function exigirLoSinRecibo(
   // Repetir lo que llevaba, con los mismos recibos y sin adelantar la fecha, siempre se admite.
   const repite =
     mismosRecibos && cifras.menorAntesDelAnteriorCentavos === null && sinRecibo === anterior.montoSinReciboCentavos;
-  const minimo = Math.min(0, cifras.restoDeSuFechaCentavos);
-  if (sinRecibo < minimo && !repite) throw new SinReciboBajoElMinimo(fecha, minimo);
+  if (!repite) exigirQueNoSobreUnRecibo(Math.min(0, cifras.restoDeSuFechaCentavos), nuevo);
 }
 
-/** @throws SinReciboSobreElTope, SinReciboBajoElMinimo, DepositoAnotadoSinMotivo */
+/** @throws SinReciboSobreElTope, SinReciboBajoElMinimo, ReciboDeSobra, DepositoAnotadoSinMotivo */
 export function medirLaCorreccion(
   cifras: CifrasDeLaCorreccion,
   anterior: AnteriorDelDeposito,

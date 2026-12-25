@@ -1,6 +1,7 @@
 import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { CargoParaCobrar, RetencionPorDescontar } from '../../servicios/tipos-de-cobros';
+import { excesoPorRetencion, retenidoPorCargo } from './neto-de-retencion';
 import { pideClaseDelAnticipo, resumenDelCobro, type EdicionDeCobro } from './edicion-de-cobro';
 
 type Errores = Record<string, string>;
@@ -29,23 +30,37 @@ function erroresDelMedio(edicion: EdicionDeCobro): Errores {
 }
 
 /** El error del monto que se cobra a una factura, o `undefined` si está bien. */
-function errorDelMontoDeLaFactura(monto: string, cargo: CargoParaCobrar | undefined): string | undefined {
+function errorDelMontoDeLaFactura(
+  monto: string,
+  cargo: CargoParaCobrar | undefined,
+  retenidoCentavos = 0,
+): string | undefined {
   const centavos = aCentavos(monto);
   if (centavos === null || centavos <= 0) return 'Escriba un monto mayor que cero, con hasta dos decimales.';
-  if (cargo && centavos > (aCentavos(cargo.saldo) ?? 0)) return 'No puede cobrar más de lo que debe esta factura.';
-  return undefined;
+  return cargo && excesoDeLaFactura(monto, cargo, retenidoCentavos);
+}
+
+/** Con retención se dice cuánto falta en dinero; sin ella, que pasa de lo que debe. */
+function excesoDeLaFactura(monto: string, cargo: CargoParaCobrar, retenidoCentavos: number): string | undefined {
+  const conRetencion = excesoPorRetencion(monto, cargo, retenidoCentavos);
+  if (conRetencion) return conRetencion;
+  if ((aCentavos(monto) ?? 0) <= (aCentavos(cargo.saldo) ?? 0)) return undefined;
+  return 'No puede cobrar más de lo que debe esta factura.';
 }
 
 /** Lo que se cobra a cada factura: un importe válido y que no pase de lo que debe. */
-function erroresDeLasFacturas(edicion: EdicionDeCobro, cargos: CargoParaCobrar[]): Errores {
+function erroresDeLasFacturas(
+  edicion: EdicionDeCobro,
+  cargos: CargoParaCobrar[],
+  retenciones: RetencionPorDescontar[],
+): Errores {
   const errores: Errores = {};
   if (edicion.forma === 'solo_retenciones') return errores;
+  const retenidos = retenidoPorCargo(edicion, retenciones, cargos);
   for (const [cargoId, monto] of Object.entries(edicion.aplicado)) {
     if (monto.trim() === '') continue;
-    const error = errorDelMontoDeLaFactura(
-      monto,
-      cargos.find(({ id }) => id === cargoId),
-    );
+    const cargo = cargos.find(({ id }) => id === cargoId);
+    const error = errorDelMontoDeLaFactura(monto, cargo, retenidos[cargoId]);
     if (error) errores[`cargo-${cargoId}`] = error;
   }
   return errores;
@@ -95,11 +110,24 @@ export function erroresDelCobro(
   const errores: Errores = {
     ...erroresDeLoBasico(edicion),
     ...erroresDelMedio(edicion),
-    ...erroresDeLasFacturas(edicion, cargos),
+    ...erroresDeLasFacturas(edicion, cargos, retenciones),
     ...erroresDelAnticipo(edicion),
     ...erroresDeLasRetenciones(edicion, retenciones),
   };
-  return { ...errores, ...erroresDelDinero(edicion) };
+  const dinero = erroresDelDinero(edicion);
+  // Lo que sobra por una retención se corrige en la factura, no en el monto recibido.
+  if (noCabePorRetencion(edicion, cargos, retenciones)) delete dinero.monto;
+  return { ...errores, ...dinero };
+}
+
+function noCabePorRetencion(
+  edicion: EdicionDeCobro,
+  cargos: CargoParaCobrar[],
+  retenciones: RetencionPorDescontar[],
+): boolean {
+  if (edicion.forma === 'solo_retenciones') return false;
+  const retenidos = retenidoPorCargo(edicion, retenciones, cargos);
+  return cargos.some((cargo) => excesoPorRetencion(edicion.aplicado[cargo.id] ?? '', cargo, retenidos[cargo.id]));
 }
 
 /** Lo recibido contra lo aplicado: que haya con qué cobrar y que no se cobre de más. */

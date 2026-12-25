@@ -66,6 +66,12 @@ export interface RetencionDeFichaDto extends RetencionDeCobroDto {
   constancia: string | null;
 }
 
+export interface AutorizacionDelTopeDto {
+  /** Nombre de quien autorizó; nulo si no consta. */
+  autorizadoPor: string | null;
+  autoaprobada: boolean;
+}
+
 /** El cobro con lo que rebajó y los avisos que no bloquearon el registro. */
 export interface CobroConDetalleDto extends CobroDto {
   aplicaciones: LineaDeCobroDto[];
@@ -73,6 +79,8 @@ export interface CobroConDetalleDto extends CobroDto {
   /** Las diferencias menores que se perdonaron al cobrar (también las anuladas). */
   ajustes: AjusteDto[];
   avisos: string[];
+  /** Solo en la ficha de un cobro directo que pasó del tope. */
+  autorizacionDelTope?: AutorizacionDelTopeDto | null;
 }
 
 /** El recibo para imprimir (de cobro o de pago), como se entregó: sin efecto fiscal, con las retenciones en línea aparte. */

@@ -131,6 +131,13 @@ describe('lotes y avisos de la venta', () => {
     expect(avisosDeLineas([linea('maiz', '9')], catalogo, pendiente).maiz).toContain('por descargar');
   });
 
+  it('vender más de lo que tiene el lote dice que se vende y queda por descargar, si la empresa no bloquea', () => {
+    const pendiente = existencias({ sinExistencia: 'descarga_pendiente' });
+    const aviso = avisosDeLineas([linea('queso', '50', 'l1')], catalogo, pendiente).queso;
+    expect(aviso).toContain('Puede vender 50');
+    expect(aviso).toContain('la venta quedará por descargar');
+  });
+
   it('muestra los lotes con su existencia y vencimiento', () => {
     expect(opcionesDeLotes([lote], { unidad: 'lb', hoy: '2026-12-22' })).toEqual([
       { valor: 'l1', texto: 'L-1 · 3 lb · vence 2027-01-01', deshabilitada: false },

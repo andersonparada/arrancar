@@ -19,11 +19,13 @@ async function fijarElTope(soporte: ClienteDeDemo, empresaId: string): Promise<v
   });
 }
 
-async function productos(dueno: ClienteDeDemo, { articulos }: Catalogos): Promise<Map<string, string>> {
+async function productos(dueno: ClienteDeDemo, catalogos: Catalogos): Promise<Map<string, string>> {
+  const { articulos, conceptoDeBienId: conceptoDeIngresoId } = catalogos;
   const creados = new Map<string, string>();
   for (const { codigo, nombre, precio } of ARTICULOS) {
     const producto = { nombre, codigo, tipo: 'articulo', articuloId: articulos.get(codigo), descarga: 'existencia' };
-    const id = await crear(dueno, `${RUTA}/productos`, { ...producto, precio: q(precio), claseFiscal: 'gravada' });
+    const venta = { precio: q(precio), claseFiscal: 'gravada', conceptoDeIngresoId };
+    const id = await crear(dueno, `${RUTA}/productos`, { ...producto, ...venta });
     creados.set(codigo, id);
   }
   return creados;

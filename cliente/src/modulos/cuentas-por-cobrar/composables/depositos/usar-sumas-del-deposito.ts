@@ -1,13 +1,8 @@
-import { computed, ref, watch, type Ref } from 'vue';
+import { computed, watch, type Ref } from 'vue';
+import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { ReciboPendiente } from '../../servicios/tipos-de-depositos';
-import {
-  diferenciaDelDeposito,
-  sinReciboEnCentavos,
-  sobreElTope,
-  totalDelDeposito,
-  totalMarcado,
-  type EdicionDeDeposito,
-} from './edicion-de-deposito';
+import { cuentasDelDeposito } from './cuentas-del-deposito';
+import { contextoDelDeposito, type EdicionDeDeposito } from './edicion-de-deposito';
 
 export type PedirTope = (fecha?: string) => Promise<{ montoSinRecibo: string }>;
 
@@ -19,41 +14,43 @@ interface VentanaConEdicion {
 /** `rellenaAlCambiarFecha` es falso al corregir: la ventana conserva lo que el depósito llevaba sin recibo. */
 export interface OpcionesDeTope {
   pedirTope: PedirTope;
+  /** Donde queda el tope; lo crea quien abre la ventana porque también lo usa al enviar. */
+  tope: Ref<number | null>;
   rellenaAlCambiarFecha?: boolean;
 }
 
+/** El tope llega como texto y puede ser negativo. */
+const centavosDelTope = (texto: string): number | null => {
+  const centavos = aCentavos(texto.replace(/^-/, ''));
+  return centavos !== null && texto.startsWith('-') ? -centavos : centavos;
+};
+
 /** El tope de lo que se deposita sin recibo con la fecha escrita; al cambiarla se vuelve a pedir. */
 function usarTope({ edicion, abierta }: VentanaConEdicion, opciones: OpcionesDeTope) {
-  const { pedirTope, rellenaAlCambiarFecha = true } = opciones;
-  const tope = ref<number | null>(null);
+  const { pedirTope, tope, rellenaAlCambiarFecha = true } = opciones;
   async function proponer(rellenar = true): Promise<void> {
     const texto = await pedirTope(edicion.value.fecha || undefined).then(
       ({ montoSinRecibo }) => montoSinRecibo,
       () => '',
     );
-    const centavos = sinReciboEnCentavos({ ...edicion.value, montoSinRecibo: texto });
-    tope.value = texto === '' ? null : centavos;
-    if (rellenar) edicion.value.montoSinRecibo = tope.value ? texto : '';
+    tope.value = texto === '' ? null : centavosDelTope(texto);
+    // Un tope negativo no se escribe en el campo: se explica aparte.
+    if (rellenar) edicion.value.montoSinRecibo = tope.value !== null && tope.value > 0 ? texto : '';
   }
   watch(
     () => edicion.value.fecha,
     () => void (abierta.value && proponer(rellenaAlCambiarFecha)),
   );
-  return { tope, proponer };
+  return { proponer };
 }
 
-/** Lo que suma la ventana: los recibos marcados, el total, el tope y la diferencia. */
+/** Lo que suma la ventana: los recibos marcados y las cuentas de lo que se deposita. */
 export function usarSumas(recibos: { value: ReciboPendiente[] }, ventana: VentanaConEdicion, opciones: OpcionesDeTope) {
   const { edicion } = ventana;
-  const marcado = computed(() => totalMarcado(recibos.value, edicion.value.cobroIds));
-  const total = computed(() => totalDelDeposito(edicion.value, marcado.value));
-  const { tope, proponer } = usarTope(ventana, opciones);
-  return {
-    marcado,
-    total,
-    tope,
-    proponer,
-    sobreElTope: computed(() => sobreElTope(edicion.value, tope.value)),
-    diferencia: computed(() => diferenciaDelDeposito(edicion.value, total.value)),
-  };
+  const { tope } = opciones;
+  const { proponer } = usarTope(ventana, opciones);
+  const calculo = computed(() =>
+    cuentasDelDeposito(edicion.value, contextoDelDeposito(recibos.value, edicion.value.cobroIds, tope.value)),
+  );
+  return { tope, proponer, calculo };
 }

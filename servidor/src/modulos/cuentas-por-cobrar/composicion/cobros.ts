@@ -1,3 +1,4 @@
+import { CreacionDeCobrosDrizzle } from '../infraestructura/persistencia/creacion-de-cobros.consulta.js';
 import { ligadosPorSuOrigen } from '../../core/contratos/bancos-movimientos-ligados.contratos.js';
 import { movimientosLigadosACobros } from '../dominio/cobros/cobros-que-ligan.js';
 import {
@@ -195,7 +196,11 @@ export function rutasDeCobrosComponidas(): FastifyPluginAsync {
       registrar: new RegistrarCobro(dependenciasDeCobrar(lecturas)),
       ...correccionesDeCobros(lecturas),
       listar: new ListarCobros(paraLeer),
-      obtener: new ObtenerCobro(paraLeer),
+      obtener: new ObtenerCobro({
+        ...paraLeer,
+        rastro: new CreacionDeCobrosDrizzle(),
+        configuracion: new ConfiguracionDeCobrosEnElSistema(),
+      }),
       recibo: new ObtenerReciboDeCobro(paraLeer),
       antecedentes: new ListarAntecedentesDeRetenciones({ guardia, cobros: new RepositorioDeCobrosDrizzle() }),
       claseSugerida: new ObtenerClaseDeReciboSugerida({ guardia, formas: new ClasesDeFormasDrizzle() }),

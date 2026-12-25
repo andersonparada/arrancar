@@ -10,7 +10,7 @@ const deposito = (montoSinRecibo: string) =>
   ({
     ...{ id: 'd1', fecha: '2026-12-20', cuentaBancariaId: 'c1', estado: 'vigente', cobroIds: [], recibos: [] },
     ...{ montoSinRecibo, montoDepositado: montoSinRecibo, motivoDeExceso: null, motivoDeDiferencia: null },
-    referencia: null,
+    ...{ referencia: null, diferencia: '0.00' },
   }) as unknown as DepositoConRecibos;
 
 const esperar = () => new Promise((resolver) => setTimeout(resolver));
@@ -40,13 +40,15 @@ describe('lo depositado sin recibo al corregir', () => {
     async (m0) => {
       const tope = vi.spyOn(apiDepositosDeEfectivo, 'topeDeCorreccion').mockResolvedValue({ montoSinRecibo: '200.00' });
       const { ventana, cerrar } = await abrirLaCorreccion(m0);
-      expect(ventana.edicion.value.montoSinRecibo).toBe(m0);
+      // Lo negativo no se escribe en el campo.
+      const escrito = m0.startsWith('-') ? '' : m0;
+      expect(ventana.edicion.value.montoSinRecibo).toBe(escrito);
       expect(ventana.tope.value).toBe(20000);
 
       ventana.edicion.value.fecha = '2026-12-19';
       await esperar();
       expect(tope).toHaveBeenLastCalledWith('d1', '2026-12-19');
-      expect(ventana.edicion.value.montoSinRecibo).toBe(m0);
+      expect(ventana.edicion.value.montoSinRecibo).toBe(escrito);
       cerrar();
     },
   );
