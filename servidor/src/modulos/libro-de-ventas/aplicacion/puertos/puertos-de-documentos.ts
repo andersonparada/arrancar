@@ -60,6 +60,8 @@ export interface RepositorioDeDocumentosDeVenta {
   /** La factura con sus notas vigentes sumadas; con `bloquear`, su fila con `for update`. */
   facturaConNotas(facturaId: string, bloquear: boolean): Promise<FacturaConNotasGuardada | null>;
   anular(documentoId: string, datos: DatosDeAnulacionGuardada): Promise<void>;
+  /** Su destino ya resolvió la anulación que se reflejó con él apagado. */
+  resolverPendienteEnDestino(documentoId: string): Promise<void>;
   /** Borra el documento y, en cascada, sus líneas. */
   eliminar(documentoId: string): Promise<void>;
   marcarProcesado(documentoId: string, procesado: boolean): Promise<void>;

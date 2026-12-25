@@ -4,6 +4,7 @@ import { ROLES_DE_INVENTARIOS } from './roles-de-inventarios.js';
 import { LLAVE_DE_RECUPERACION } from './hechos/reglas/recuperacion-de-costos.js';
 import { ROLES_DE_COSTOS_DE_ACTIVOS } from './roles-de-activos.js';
 import { ROLES_DE_PLANILLA } from './roles-de-planilla.js';
+import { ROLES_DE_VENTAS } from './roles-de-ventas.js';
 
 export type { DefinicionDeRol } from './definicion-de-rol.js';
 
@@ -79,7 +80,7 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   pagos_por_aplicar: rol('Pagos por aplicar', [BANCOS, PAGAR], { auxiliar: true }),
   saldos_por_regularizar: rol('Saldos por regularizar', [BANCOS, PAGAR]),
   efectivo_para_pagos: rol('Efectivo para pagos', [BANCOS, PAGAR], { auxiliar: true }),
-  cuenta_bancaria: rol('Cuenta bancaria', [BANCOS, PAGAR, LIQUIDAR, CAJA], {
+  cuenta_bancaria: rol('Cuenta bancaria', [BANCOS, PAGAR, LIQUIDAR, CAJA, 'cuentas-por-cobrar'], {
     llave: 'Cuenta bancaria',
     auxiliar: true,
   }),
@@ -132,6 +133,7 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   ...ROLES_DE_PLANILLA,
   ...ROLES_DE_INVENTARIOS,
   ...ROLES_DE_COSTOS_DE_ACTIVOS,
+  ...ROLES_DE_VENTAS,
 };
 
 /** El módulo activo bajo el que se muestra el rol; `null` si con estos módulos no hace falta. */

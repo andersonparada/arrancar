@@ -4,6 +4,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
   filaDeEmitidos,
@@ -87,5 +88,25 @@ describe('la finca sin caja', () => {
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
     expect(await guardado()).toBe('11200.00');
+  });
+
+  it('un abono posterior a una factura al crédito sigue diciendo quién vendió', async () => {
+    const solicitud = conFactura(e, { cajaId: e.cajaDirectaId });
+    const venta = await e.dueno.post(REGISTRAR_CON_FACTURA, solicitud);
+    expect(venta.estado, JSON.stringify(venta.cuerpo)).toBe(201);
+    const [{ cargoId }] = (await comoPropietario<{ cargoId: string }>(
+      'select cargo_id as "cargoId" from cuentas_por_cobrar.ventas where id = $1',
+      [venta.cuerpo.id],
+    )) as [{ cargoId: string }];
+    const abono = await e.dueno.post(`/api/${P}/cobros`, {
+      ...{ clienteId: e.clienteId, forma: 'directo', medio: 'efectivo', monto: '500.00', fecha: HOY },
+      aplicaciones: [{ cargoId, monto: '500.00' }],
+    });
+    expect(abono.estado, JSON.stringify(abono.cuerpo)).toBe(201);
+
+    const ruta = `/api/${P}/reportes/cobrado-sin-caja-ni-banco?desde=${HOY}&hasta=${HOY}`;
+    const cobros = (await e.dueno.get(ruta)).cuerpo.cobros as { id: string; vendedores: string[] }[];
+
+    expect(cobros.find((cobro) => cobro.id === abono.cuerpo.id)?.vendedores).toHaveLength(1);
   });
 });

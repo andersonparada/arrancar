@@ -19,23 +19,24 @@ beforeEach(async () => {
 const venta = () =>
   deInventarios('salida_por_venta', { documentoId: 'venta-1', fecha: '2026-03-15', renglones: [renglon()] }, 1);
 
-describe('venta en espera', () => {
-  it('queda con error visible (regla de venta pendiente), sin partida', async () => {
+describe('el costo de lo vendido', () => {
+  it('se asienta con la salida', async () => {
     const evento = venta();
 
     await e.avisar(evento);
 
-    expect(e.hechos.de(evento.id)).toMatchObject({ estado: 'con_error', errorCodigo: 'regla_de_venta_pendiente' });
-    expect(e.partidasAutomaticas()).toEqual([]);
+    expect(e.hechos.de(evento.id)).toMatchObject({ estado: 'contabilizado' });
+    expect(e.partidasAutomaticas()).toHaveLength(1);
   });
 
-  it('anularla queda como alta por contabilizar y nunca sin partida en silencio', async () => {
+  it('anular la salida lo deshace', async () => {
     const anulacion = deInventarios('documento_anulado', { documentoId: 'venta-1', fecha: '2026-03-15' });
 
     await e.avisar(venta());
     await e.avisar(anulacion);
 
-    expect(e.hechos.de(anulacion.id)).toMatchObject({ estado: 'con_error', errorCodigo: 'alta_por_contabilizar' });
+    expect(e.hechos.de(anulacion.id)).toMatchObject({ estado: 'contabilizado' });
+    expect(e.saldo('costo_de_ventas')).toBe(0);
   });
 });
 

@@ -48,7 +48,7 @@ export class EscenarioDeCobrosApi {
     readonly cuentaBancariaId: string,
   ) {}
 
-  static async preparar(entorno: EntornoApi, usuario: string): Promise<EscenarioDeCobrosApi> {
+  static async preparar(entorno: EntornoApi, usuario: string, otros: string[] = []): Promise<EscenarioDeCobrosApi> {
     responderElInterruptor();
     const escenario = await prepararEscenarioDeVentas(entorno, usuario, [
       'terceros',
@@ -56,6 +56,7 @@ export class EscenarioDeCobrosApi {
       'libro-de-ventas',
       'cuentas-por-cobrar',
       'bancos',
+      ...otros,
     ]);
     await hacerAgenteElCliente(escenario, { agenteDeRetencionIva: 'otro' });
     const cuentaBancariaId = await crearCuentaBancaria(escenario.cuenta.propietario, 'Cuenta de cobros');

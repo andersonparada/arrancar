@@ -8,7 +8,17 @@ const NOMBRES: Partial<Record<string, string>> = {
   'activos-fijos.concepto_de_gasto_completado': 'Activos fijos · concepto de gasto completado',
 };
 
-export const nombreDelHecho = (nombre: string): string => NOMBRES[nombre] ?? rotular(nombre.replaceAll('.', ' · '));
+/** Las claves de módulo que no se leen como las ve el usuario. */
+const MODULOS: Partial<Record<string, string>> = { 'cuentas-por-cobrar': 'Ventas' };
+
+const nombreSegunLaClave = (nombre: string): string => {
+  const [modulo = '', ...hecho] = nombre.split('.');
+  const conocido = MODULOS[modulo];
+  if (!conocido) return rotular(nombre.replaceAll('.', ' · '));
+  return `${conocido} · ${rotular(hecho.join('_')).toLowerCase()}`;
+};
+
+export const nombreDelHecho = (nombre: string): string => NOMBRES[nombre] ?? nombreSegunLaClave(nombre);
 
 /** Dónde se corrige un error: la pantalla del módulo que tiene el dato que falta. */
 export interface ArregloDeHecho {

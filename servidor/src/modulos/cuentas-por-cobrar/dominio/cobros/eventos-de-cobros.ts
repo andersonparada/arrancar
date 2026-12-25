@@ -92,6 +92,7 @@ export interface DatosDeLaRetencionDesaplicada {
   montoCentavos: number;
   /** El día en que se quitó: desde él la factura vuelve a deber ese monto. */
   fecha: string;
+  impuesto: 'iva' | 'isr';
 }
 
 export class RetencionDesaplicada extends EventoDominio<DatosDeLaRetencionDesaplicada> {

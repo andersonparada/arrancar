@@ -39,7 +39,7 @@ async function cambios(nombres: (keyof typeof cuentas)[], trabajo: () => Promise
 
 const anulada = (mercaderia: Record<string, unknown>) => anuladaEn(e, mercaderia);
 
-/** La salida por venta (y por eso su anulación) queda en espera hasta VCJ-12; aquí se miran los de lo que la reemplaza. */
+/** Los hechos de lo que reemplaza a la salida por venta. */
 const conError = () =>
   comoPropietario(
     `select nombre, error_codigo from contabilidad.hechos where empresa_id = $1 and estado = 'con_error'

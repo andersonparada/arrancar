@@ -1,12 +1,12 @@
 import { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
 import { AltaPorContabilizar } from '../../../dominio/hechos/errores-de-hechos.js';
 import {
-  planDesdeElInicio,
   type CancelacionPlanificada,
   type ContextoDeReglas,
   type PartidaPlanificada,
   type SiLoRecogioLaApertura,
 } from '../../../dominio/hechos/plan-de-hecho.js';
+import { planDesdeElInicio } from '../../../dominio/hechos/plan-desde-el-inicio.js';
 import type { EventoConEstado } from '../../puertos/puertos-de-hechos.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 

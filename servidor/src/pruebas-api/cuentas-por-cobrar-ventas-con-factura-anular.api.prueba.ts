@@ -114,6 +114,11 @@ describe('anular porque la SAT la anuló', () => {
 
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
     expect((await estadoDe(autorizacion)).cargos).toEqual([]);
+    const pendientes = await comoPropietario<{ pendiente: boolean }>(
+      `select anulacion_pendiente_en_destino_en is not null as pendiente from libro_de_ventas.documentos where id = $1`,
+      [documento!.id],
+    );
+    expect(pendientes).toEqual([{ pendiente: false }]);
   });
 });
 

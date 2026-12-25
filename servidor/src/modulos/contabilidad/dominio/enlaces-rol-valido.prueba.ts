@@ -16,6 +16,7 @@ describe('el check enlaces_rol_valido', () => {
     '0021_pl_8d_roles_de_asumida_y_danos',
     '0022_ct_inv_roles_de_inventario',
     '0031_ct_ori_g_costos_manuales_de_activos',
+    '0036_vcj12_roles_de_ventas',
   ];
   const listas = MIGRACIONES.map(rolesDe);
 

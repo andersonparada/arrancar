@@ -64,7 +64,7 @@ describe('el cierre de un ciclo, versión 2 (§9.2)', () => {
     expect(lineas(plan)[1]).toMatchObject({ rol: 'variacion_de_produccion_agricola', ...cuenta, debe: 12_000 });
   });
 
-  it('si algo se vendió, la partida completa espera y lleva el deterioro de lo vendido al costo de ventas', () => {
+  it('si algo se vendió, la partida lleva el deterioro de lo vendido al costo de ventas', () => {
     const vendida = salida({
       clase: 'salida_por_venta',
       destino: null,
@@ -75,7 +75,7 @@ describe('el cierre de un ciclo, versión 2 (§9.2)', () => {
 
     const plan = planear(cierre([vendida]));
 
-    expect(plan).toMatchObject({ tipo: 'en_espera', codigo: 'regla_de_venta_pendiente' });
+    expect(plan.tipo).toBe('partida');
     expect(lineas(plan)).toMatchObject([
       { rol: 'inventario', debe: 8_000 },
       { rol: 'costo_de_ventas', debe: 12_000 },

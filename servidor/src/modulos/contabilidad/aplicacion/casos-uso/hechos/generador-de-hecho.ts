@@ -22,6 +22,8 @@ import type { Hecho, Omitida, Resuelta } from './salida-resuelta.js';
 
 export interface Generado {
   estado: EstadoDeHecho;
+  /** Con `con_error`: por qué, cuando se deshizo lo que había y aun así queda algo por hacer. */
+  errorCodigo?: string;
   /** Una corrección de lo recogido por la apertura asentó en este acto la nota como quedó. */
   asentoLaNotaNueva?: boolean;
   /** Si quedó sin partida y hay algo que revisar, por qué. */

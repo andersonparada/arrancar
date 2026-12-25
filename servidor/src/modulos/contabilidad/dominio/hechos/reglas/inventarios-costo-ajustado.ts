@@ -136,7 +136,6 @@ export class ReglaDeCostoAjustado extends ReglaDeInventarios<DatosDeCosto> {
     ]);
     return planDeCambioDeCosto([partidaDelReparto(datos, { partes, lineas, evento })], {
       obrasEnUso: datos.obrasEnUso ?? [],
-      clases: datos.repartos.flatMap((r) => (r.porSalida ?? []).map((salida) => salida.clase)),
       fecha: datos.fecha,
       importes: importesDe(datos),
     });

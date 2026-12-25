@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   fechaDelPlan,
   partidasDeAlta,
-  planDesdeElInicio,
   type ContextoDeReglas,
   type EventoParaRegla,
   type PartidaPlanificada,
 } from './plan-de-hecho.js';
+import { planDesdeElInicio } from './plan-desde-el-inicio.js';
 
 const contexto: ContextoDeReglas = {
   fechaDeInicio: '2026-01-01',

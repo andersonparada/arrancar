@@ -11,6 +11,7 @@ import { anularElAjuste } from '../../apoyo/ajustes/anular-el-ajuste.js';
 import { avisosDeLaRetencionQuitada } from '../../apoyo/cobros/avisos-de-la-retencion-quitada.js';
 import type { DependenciasDeQuitarRetencion } from '../../apoyo/cobros/dependencias-de-quitar-retencion.js';
 import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
+import { impuestoDeLaRegla } from '../../apoyo/cobros/retenciones-del-evento.js';
 import { exigirDesdeElInicio } from '../../apoyo/fecha-desde-el-inicio.js';
 import { documentoBloqueado } from '../../apoyo/documentos/dependencias-de-documentos.js';
 import { soltarCargo } from '../../apoyo/saldo-a-favor/soltar-cargo.js';
@@ -31,6 +32,8 @@ interface Retiro {
   motivo: string;
   fecha: string;
 }
+
+type RetiroConImpuesto = Retiro & { impuesto: 'iva' | 'isr' };
 
 /**
  * Quita una retención ya aplicada de un recibo vigente o rechazado: la factura vuelve a deber ese monto desde hoy, la
@@ -60,7 +63,8 @@ export class QuitarRetencionDeCobro extends CasoDeUsoConFuncion<PeticionParaQuit
       cobroId: null,
       fecha: null,
     });
-    await this.publicar(operador, retiro, await this.anularDiferencias(operador, retiro));
+    const diferencias = await this.anularDiferencias(operador, retiro);
+    await this.publicar(operador, { ...retiro, impuesto: impuestoDeLaRegla(regla) }, diferencias);
     await soltarCargo(this.dependencias, operador, retencion.cargoId);
     return detalleDelCobro(this.dependencias.lecturas, cobro.id, avisosDeLaRetencionQuitada(regla, mesDeclarado));
   }
@@ -106,8 +110,8 @@ export class QuitarRetencionDeCobro extends CasoDeUsoConFuncion<PeticionParaQuit
     return eventos;
   }
 
-  private async publicar(operador: Operador, retiro: Retiro, diferencias: EventoDominio[]): Promise<void> {
-    const { cobro, retencion, fecha } = retiro;
+  private async publicar(operador: Operador, retiro: RetiroConImpuesto, diferencias: EventoDominio[]): Promise<void> {
+    const { cobro, retencion, fecha, impuesto } = retiro;
     const { cargoId, retencionRecibidaId, montoCentavos } = retencion;
     const desaplicada = new RetencionDesaplicada({
       empresaId: operador.empresaId,
@@ -117,6 +121,7 @@ export class QuitarRetencionDeCobro extends CasoDeUsoConFuncion<PeticionParaQuit
       retencionRecibidaId,
       montoCentavos,
       fecha,
+      impuesto,
     });
     await this.dependencias.publicadorEventos.publicar([desaplicada, ...diferencias]);
   }

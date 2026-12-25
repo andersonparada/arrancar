@@ -48,7 +48,7 @@ describe('la clave de lo ya salido', () => {
 });
 
 describe('un flete con una parte vendida', () => {
-  it('queda en espera entero y anularlo no deja nada por contabilizar', async () => {
+  it('se asienta entero y anularlo lo deja en cero', async () => {
     const articuloId = await crearArticulo(h.propietario, h.e.referencias);
     const compra = await comprar(h.e, articuloId, { cantidad: '10', costo: 1000 });
     await mediador.enviar(operador, 'inventarios.registrar_salida_por_venta', {
@@ -65,20 +65,14 @@ describe('un flete con una parte vendida', () => {
       ok(flete);
       fleteId = flete.cuerpo.id as string;
     });
-    expect(alRegistrar).toEqual([0, 0, 0]);
+    expect(alRegistrar).toEqual([5000, 5000, -10000]);
 
     const alAnular = await h.cambios([...cuentas], async () => {
       ok(await h.propietario.post(`/api/inventarios/costos-adicionales/${fleteId}/anular`, { motivo: 'Mal' }), 200);
       ok(await h.propietario.post('/api/contabilidad/hechos/reprocesar', {}), 200);
     });
-    expect(alAnular).toEqual([0, 0, 0]);
-    // La anulación espera a que se contabilice el alta: al activar la regla, se asienta y se deshace (neto cero).
-    expect(await h.hechosConError()).toEqual(
-      expect.arrayContaining([
-        { nombre: 'inventarios.costo_ajustado', error_codigo: 'regla_de_venta_pendiente' },
-        { nombre: 'inventarios.documento_anulado', error_codigo: 'alta_por_contabilizar' },
-      ]),
-    );
+    expect(alAnular).toEqual([-5000, -5000, 10000]);
+    expect(await h.hechosConError()).toEqual([]);
   });
 });
 

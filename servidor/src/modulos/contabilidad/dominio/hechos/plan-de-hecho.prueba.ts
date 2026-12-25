@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { planDesdeElInicio, type ContextoDeReglas, type EventoParaRegla, type PlanDeHecho } from './plan-de-hecho.js';
+import type { ContextoDeReglas, EventoParaRegla, PlanDeHecho } from './plan-de-hecho.js';
+import { planDesdeElInicio } from './plan-desde-el-inicio.js';
 
 const ARMADA = new Date('2026-07-05T12:00:00Z');
 const contexto = (aperturaArmada: boolean): ContextoDeReglas => ({

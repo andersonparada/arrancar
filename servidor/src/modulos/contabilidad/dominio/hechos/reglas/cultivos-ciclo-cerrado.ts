@@ -111,7 +111,6 @@ function planDelDesglose(datos: CierreDesglosado, hecho: Hecho): PlanDeHecho {
   ];
   return planDeCambioDeCosto([partidaDelCierre(datos, lineas)], {
     obrasEnUso: datos.obrasEnUso ?? [],
-    clases: datos.salidas.map((salida) => salida.clase),
     fecha: datos.fecha,
     importes: {
       inventario: suma(datos.entradas, (e) => e.absorbidoCentavos),

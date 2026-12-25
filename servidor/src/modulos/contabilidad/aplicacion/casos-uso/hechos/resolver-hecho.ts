@@ -5,6 +5,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import {
   CODIGO_DE_ANTICIPO_DE_APERTURA,
   CODIGO_DE_LO_RECOGIDO_POR_REVISAR,
+  CODIGO_SIN_REGLA,
   HechoNoSeResuelveAMano,
 } from '../../../dominio/hechos/errores-de-hechos.js';
 import { RESUELTO_A_MANO } from '../../../dominio/hechos/estado-de-hecho.js';
@@ -19,7 +20,11 @@ interface Dependencias {
 }
 
 /** Los pendientes que no tienen otra salida que la partida del contador. */
-const CODIGOS_A_MANO: Array<string | null> = [CODIGO_DE_ANTICIPO_DE_APERTURA, CODIGO_DE_LO_RECOGIDO_POR_REVISAR];
+const CODIGOS_A_MANO: Array<string | null> = [
+  CODIGO_DE_ANTICIPO_DE_APERTURA,
+  CODIGO_DE_LO_RECOGIDO_POR_REVISAR,
+  CODIGO_SIN_REGLA,
+];
 
 const seResuelveAMano = ({ estado, errorCodigo }: HechoGuardado) =>
   estado === 'con_error' && CODIGOS_A_MANO.includes(errorCodigo);

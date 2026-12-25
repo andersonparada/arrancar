@@ -34,6 +34,10 @@ const DE_UN_PASO_PENDIENTE: readonly RolDeCuenta[] = [
   'activo_fijo',
   'depreciacion_acumulada',
   'construcciones_en_curso',
+  // Los saldos de Ventas y cobros entran a la apertura con VCJ-12, commit 6.
+  'clientes',
+  'anticipos_de_clientes',
+  'valores_por_depositar',
   'provision_aguinaldo',
   'provision_bono_14',
   'provision_vacaciones',
@@ -110,6 +114,15 @@ const DE_NADIE: readonly RolDeCuenta[] = [
   'donaciones_y_muestras',
   'faltantes_de_inventario',
   'deterioro_de_inventarios',
+  'ingresos_por_ventas',
+  'caja_de_ventas',
+  'banco_sin_modulo',
+  'iva_retenido_por_acreditar',
+  'isr_retenido_por_acreditar',
+  'faltantes_de_caja',
+  'sobrantes_de_caja',
+  'efectivo_en_transito_a_caja',
+  'salidas_por_clasificar',
 ];
 
 /** Un rol nuevo debe decir quién lo informa antes de poder corregir algo recogido por la apertura. */

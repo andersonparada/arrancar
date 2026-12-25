@@ -32,6 +32,10 @@ import { ReglaDeAnticipoAnulado, ReglaDeAnticipoEntregado } from './reglas/cuent
 import { ReglaDeGastoAsignado, ReglaDeGastoQuitado } from './reglas/cuentas-por-liquidar-gastos.js';
 import { ReglaDeAnticipoLiquidado, ReglaDeAnticipoReabierto } from './reglas/cuentas-por-liquidar-liquidacion.js';
 import { ReglaDeCierreCambiarioAnulado, ReglaDeCierreCambiarioRegistrado } from './reglas/multimoneda-cierre.js';
+import { ReglaDeVentaAnulada, ReglaDeVentaEntregada, ReglaDeVentaRegistrada } from './reglas/ventas-de-control.js';
+import { ReglaDeVentasSinRegla } from './reglas/ventas-sin-regla.js';
+import { ReglaDeCobroAnulado, ReglaDeCobroRegistrado } from './reglas/cobros.js';
+import { ReglaDeRetencionDesaplicada, ReglaDeSaldoAplicado, ReglaDeSaldoDesaplicado } from './reglas/cobros-saldos.js';
 import { reglasDePlanilla } from './reglas-de-planilla.js';
 import { reglasDeInventarios } from './reglas/inventarios-catalogo.js';
 import { CatalogoDeReglas } from './catalogo-de-reglas.js';
@@ -73,7 +77,7 @@ const reglasDeBancos = (): ReglaDeHecho[] => [
   new ReglaDeTransferenciaAnulada(),
 ];
 
-/** Todas las reglas que Contabilidad sabe aplicar hoy (Libro de compras, Cuentas por pagar, Bancos, Caja chica, Cuentas por liquidar, Activos fijos, Multimoneda, Planilla, Cultivos e Inventarios). */
+/** Todas las reglas que Contabilidad sabe aplicar hoy (Libro de compras, Cuentas por pagar, Bancos, Caja chica, Cuentas por liquidar, Activos fijos, Multimoneda, Planilla, Cultivos, Inventarios, Ventas y cobros y Libro de ventas). */
 export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
   return new CatalogoDeReglas([
     new ReglaDeDocumentoRegistrado(),
@@ -86,8 +90,7 @@ export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
     new ReglaDePagoAnulado(),
     new ReglaDeAjusteRegistrado(),
     new ReglaDeAjusteAnulado(),
-    new ReglaDeReintegroRegistrado(),
-    new ReglaDeReintegroAnulado(),
+    ...reglasDeReintegros(),
     ...reglasDeRetiros(),
     ...reglasDeCajaChica(),
     ...reglasDeCuentasPorLiquidar(),
@@ -97,8 +100,30 @@ export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
     ...reglasDePlanilla(),
     ...reglasDeCultivos(),
     ...reglasDeInventarios(),
+    ...reglasDeVentas(),
   ]);
 }
+
+const reglasDeReintegros = () => [new ReglaDeReintegroRegistrado(), new ReglaDeReintegroAnulado()];
+
+function reglasDeVentas(): ReglaDeHecho[] {
+  const conRegla = [...reglasDeVentaSinFactura(), ...reglasDeCobros()];
+  return [...conRegla, new ReglaDeVentasSinRegla(conRegla.flatMap((regla) => regla.nombres))];
+}
+
+const reglasDeVentaSinFactura = () => [
+  new ReglaDeVentaRegistrada(),
+  new ReglaDeVentaEntregada(),
+  new ReglaDeVentaAnulada(),
+];
+
+const reglasDeCobros = () => [
+  new ReglaDeCobroRegistrado(),
+  new ReglaDeCobroAnulado(),
+  new ReglaDeSaldoAplicado(),
+  new ReglaDeSaldoDesaplicado(),
+  new ReglaDeRetencionDesaplicada(),
+];
 
 const reglasDeMultimoneda = () => [new ReglaDeCierreCambiarioRegistrado(), new ReglaDeCierreCambiarioAnulado()];
 
