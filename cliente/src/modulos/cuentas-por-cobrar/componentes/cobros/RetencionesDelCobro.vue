@@ -13,6 +13,7 @@ import {
 } from '../../composables/cobros/retenciones-iniciales';
 import type { CargoParaCobrar, RetencionPorDescontar } from '../../servicios/tipos-de-cobros';
 import { tituloDeDocumento } from '../../composables/detalles-de-documento';
+import AvisoDeRetenciones from './AvisoDeRetenciones.vue';
 import FilaDeRetencionNueva from './FilaDeRetencionNueva.vue';
 import RetencionInformada from './RetencionInformada.vue';
 
@@ -20,9 +21,15 @@ import RetencionInformada from './RetencionInformada.vue';
  * Las retenciones que el cliente descontó: las que ya están informadas en Libro de ventas se marcan, y las que no se
  * informan aquí. Una retención no es dinero: rebaja lo que el cliente debe, igual que un pago.
  */
-const props = defineProps<{ cargos: CargoParaCobrar[]; disponibles: RetencionPorDescontar[]; error?: string }>();
+const props = defineProps<{
+  cargos: CargoParaCobrar[];
+  disponibles: RetencionPorDescontar[];
+  error?: string;
+  /** Por qué no se ven las retenciones ya informadas. No impide cobrar. */
+  aviso?: string | null;
+}>();
 const edicion = defineModel<EdicionDeCobro>({ required: true });
-defineEmits<{ agregar: []; quitar: [indice: number] }>();
+defineEmits<{ agregar: []; quitar: [indice: number]; reintentar: [] }>();
 
 const opcionesDe = (cargos: CargoParaCobrar[]) => [
   { valor: null as string | null, texto: 'Elija la factura' },
@@ -50,6 +57,7 @@ const cargosDe = (retencion: RetencionPorDescontar) =>
 <template>
   <div class="space-y-3">
     <h2 class="font-semibold">Retenciones del cliente</h2>
+    <AvisoDeRetenciones v-if="aviso" :mensaje="aviso" @reintentar="$emit('reintentar')" />
     <fieldset v-if="cobrables.length > 0" class="space-y-2">
       <legend class="text-sm text-tierra-600 dark:text-tierra-300">Ya informadas, todavía sin descontar</legend>
       <RetencionInformada

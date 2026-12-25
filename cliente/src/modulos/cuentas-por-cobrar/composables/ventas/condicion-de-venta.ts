@@ -8,6 +8,8 @@ import type { CondicionDeVenta } from '../../servicios/ventas.api';
 export interface PermisosDeVenta {
   /** Crédito y cartera encendidos, permiso de fiar y una forma que lo admite. */
   puedeFiar: boolean;
+  /** Nombre de la forma de venta, solo si lo único que impide fiar es que no admite crédito. */
+  formaSinCredito?: string | null;
   cartera: boolean;
   esDirecta: boolean;
   /** Con la caja encendida, la venta directa solo fía sin recibir dinero: no tiene turno donde arquearlo (§24.3). */

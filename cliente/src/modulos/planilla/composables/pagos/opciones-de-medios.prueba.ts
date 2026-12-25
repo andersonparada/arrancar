@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChequeraParaPagar, CuentaParaPagar } from '../../servicios/referencias-de-planilla.api';
-import { opcionesDeChequeras, opcionesDeCuentas, unicaOpcion } from './opciones-de-medios';
+import { avisoSinPermisoDeMedios, opcionesDeChequeras, opcionesDeCuentas, unicaOpcion } from './opciones-de-medios';
 
 const cuenta = (id: string, nombre: string, extra: Partial<CuentaParaPagar> = {}): CuentaParaPagar => ({
   id,
@@ -66,5 +66,23 @@ describe('unicaOpcion', () => {
         { valor: 'y', texto: 'Y' },
       ]),
     ).toBe('');
+  });
+});
+
+describe('avisoSinPermisoDeMedios', () => {
+  it('con solo las cuentas, el cheque pide las chequeras y la transferencia no avisa', () => {
+    const permisos = { cuentas: true, chequeras: false };
+    expect(avisoSinPermisoDeMedios('cheques', permisos)).toContain('no puede ver las chequeras');
+    expect(avisoSinPermisoDeMedios('transferencia', permisos)).toBeNull();
+  });
+
+  it('con solo las chequeras, la transferencia pide las cuentas y el cheque no avisa', () => {
+    const permisos = { cuentas: false, chequeras: true };
+    expect(avisoSinPermisoDeMedios('transferencia', permisos)).toContain('cuentas bancarias');
+    expect(avisoSinPermisoDeMedios('cheques', permisos)).toBeNull();
+  });
+
+  it('el efectivo no depende de Bancos', () => {
+    expect(avisoSinPermisoDeMedios('efectivo', { cuentas: false, chequeras: false })).toBeNull();
   });
 });

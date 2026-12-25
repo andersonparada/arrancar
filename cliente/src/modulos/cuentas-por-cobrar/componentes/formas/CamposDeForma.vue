@@ -71,7 +71,7 @@ const edicion = defineModel<EdicionDeForma>({ required: true });
     <CampoInterruptor
       v-model="edicion.admiteCredito"
       etiqueta="Admite crédito"
-      descripcion="Se puede vender a crédito o con pago mixto con esta forma."
+      descripcion="Márquela si con esta forma se puede vender fiado."
     />
     <CampoInterruptor
       v-model="edicion.aplicaATodasLasCajas"

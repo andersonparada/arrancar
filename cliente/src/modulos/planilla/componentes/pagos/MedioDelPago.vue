@@ -5,6 +5,7 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import { AYUDA_DE_LO_GUARDADO } from '../../composables/pagos/nombre-de-lo-guardado';
+import { avisoSinPermisoDeMedios } from '../../composables/pagos/opciones-de-medios';
 import { numeroDelRetiro } from '../../composables/pagos/detalles-de-pago';
 import type { EdicionDePago } from '../../composables/pagos/edicion-de-pago';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
@@ -16,7 +17,8 @@ const props = defineProps<{
   chequeras: OpcionBuscable<string>[];
   retiros: Retiro[];
   errores: Record<string, string>;
-  puedeVerMedios: boolean;
+  puedeVerCuentas: boolean;
+  puedeVerChequeras: boolean;
 }>();
 const edicion = defineModel<EdicionDePago>({ required: true });
 
@@ -27,6 +29,12 @@ const opcionesDeRetiros = computed<OpcionBuscable<string>[]>(() =>
       valor: r.id,
       texto: `${numeroDelRetiro(r)} · ${r.custodio} · ${formatearFecha(r.fecha)}${r.disponible === null ? '' : ` · por repartir ${formatearMonto(r.disponible)}`}`,
     })),
+);
+const sinPermiso = computed(() =>
+  avisoSinPermisoDeMedios(edicion.value.forma, {
+    cuentas: props.puedeVerCuentas,
+    chequeras: props.puedeVerChequeras,
+  }),
 );
 const vacio = computed(() => {
   const forma = edicion.value.forma;
@@ -93,9 +101,7 @@ const vacio = computed(() => {
         >
         primero y luego reparta.
       </template>
-      <template v-else-if="!puedeVerMedios">
-        Su usuario no puede ver las cuentas bancarias: pida el permiso a quien las administra, o que haga este pago.
-      </template>
+      <template v-else-if="sinPermiso">{{ sinPermiso }}</template>
       <template v-else>
         No hay {{ edicion.forma === 'cheques' ? 'chequeras con cheques disponibles' : 'cuentas bancarias activas' }}.
         Créelas en

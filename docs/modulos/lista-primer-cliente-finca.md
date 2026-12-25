@@ -253,7 +253,9 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 | Paso | Estado | Decisiones | Pendiente |
 |---|---|---|---|
 | FINCA-ENSAYO | Hecho (2026-12-25) | **A1:** `GET /cuentas-por-cobrar/ventas` y página «Ventas» (permiso `cuentas-por-cobrar.ventas.ver`, cajas que ve el usuario, filtros de número, cliente, estado y fechas); sin exportar, totales ni enlaces desde los reportes. El número y el cliente se buscan por una parte del texto, sin tildes. Desde la ficha abierta en la lista se vuelve a la lista (los filtros empiezan de nuevo). **M1:** aviso `sin_presupuesto` al registrar el corte; la fórmula no cambia ni se bloquea. **M7:** la nota usa el mismo «pendiente» que la pestaña Costos. Sin migraciones ni permisos nuevos | Revisión de Opus (lista nueva con alcance por caja); probar «Ventas» en un navegador y en el Android; todo lo de «Se anota» |
-| FINCA-MENSAJES | Hecho (2026-12-25) | **Roles:** «Copiar» abre un rol nuevo «Copia de …» solo con lo que el catálogo ofrece hoy; buscador por descripción, clave o módulo; «Marcar ver y exportar» (de lo encontrado) solo suma, sin «ver todos» ni los permisos `reservado` que dice el servidor (`planilla.embargos.ver`, `planilla.embarazo-y-lactancia.ver`). **Mensajes:** conceptos sin permiso o sin señal ya no piden crearlos; cuadrillas y bodega vacías dicen que puede faltar la asignación; la superficie útil dice «en esa fecha»; el ciclo solo ofrece las clases del cultivo (`clasesDeCiclo` del servidor); el rechazo por dinero ya contado o mes cerrado habla del anticipo o del pago. **Costos:** «Gastado», «Pasó a bodega», lo de traslados, pérdidas y cierre, y «Queda en la siembra». **360 px:** el nombre largo de la cuadrilla ensanchaba el encabezado; medido en Chromium, ya no. **Guía de alta:** «Revise en cada empresa» con las configuraciones de M4, según los módulos activos. Sin migraciones ni permisos nuevos | Probar en el Android real; ver en el navegador las pantallas nuevas (solo se midió el encabezado del día); el aviso de bodega sin asignar no está en traslados, conteos ni cajas; «Marcar ver y exportar» sí marca «ver montos» (sueldos) |
+| FINCA-MENSAJES | Hecho (2026-12-25) | **Roles:** «Copiar» abre un rol nuevo «Copia de …» solo con lo que el catálogo ofrece hoy; buscador por descripción, clave o módulo; «Marcar ver y exportar» (de lo encontrado) solo suma, sin «ver todos» ni los permisos `reservado` que dice el servidor (`planilla.embargos.ver`, `planilla.embarazo-y-lactancia.ver`). **Mensajes:** conceptos sin permiso o sin señal ya no piden crearlos; cuadrillas y bodega vacías dicen que puede faltar la asignación; la superficie útil dice «en esa fecha»; el ciclo solo ofrece las clases del cultivo (`clasesDeCiclo` del servidor); el rechazo por dinero ya contado o mes cerrado habla del anticipo o del pago. **Costos:** «Gastado», «Pasó a bodega», lo de traslados, pérdidas y cierre, y «Queda en la siembra». **360 px:** el nombre largo de la cuadrilla ensanchaba el encabezado; medido en Chromium, ya no. **Guía de alta:** «Revise en cada empresa» con las configuraciones de M4, según los módulos activos. Sin migraciones ni permisos nuevos | Probar en el Android real; ver en el navegador las pantallas nuevas (solo se midió el encabezado del día); el aviso de bodega sin asignar no está en traslados, conteos ni cajas; los sueldos salen de «Marcar ver y exportar» en FINCA-QA-MENSAJES |
+| FINCA-QA-1 | Hecho (2026-12-25) | El tipo de factura sale del régimen de la fecha de emisión; el servidor lo valida y pide confirmar la factura que dice otro tipo (queda en la auditoría). Las cambiarias nunca son de contado. Los reportes deciden el IVA por el tipo de la factura. En la venta se recuerda el último tipo por empresa; en el registro del Libro, las familias que no corresponden se agrupan aparte en vez de ocultarse. Sin migraciones | Sin indicador mensual de «factura con tipo distinto al régimen» antes de declarar ni marca «por revisar con su contador» (pequeño con FACT en SAT-2046, base 700 contra 625); en ventas no se pide el IVA impreso cuando no cuadra; «exento» no es una afiliación; primario y pecuario sin separar (pide migración); confirmar la fecha de la derogación (2025-07-09 o 2025-07-31) |
+| FINCA-QA-MENSAJES | Hecho (2026-12-25) | **Permisos:** el cheque pide ver chequeras y la transferencia ver cuentas, cada uno con su aviso; la ficha de la cuenta solo muestra chequeras con su permiso; «Planilla del período» pide también ver montos y ver reportes en menú y ruta. **Venta y cobro:** la forma que no admite crédito se nombra; las retenciones que no se pueden ver o fallan se avisan sin impedir el cobro; «Ventas» limita la búsqueda a 100 y al fallar quita las filas y ofrece reintentar. **Corte:** un solo aviso si faltan producción esperada y presupuesto, y dice qué hacer. **Roles:** `planilla.montos.ver` es reservado; la Oficina de la demo suma cuatro permisos (sin retenciones: la finca de la demo no lleva Libro de ventas). Sin migraciones ni permisos nuevos | Sin probar en pantalla con los 91 permisos: pagar planilla con cheque, dar anticipo en efectivo y con dinero guardado, abrir «Planilla del período», cobrar sin 403 y el descuento autorizado por el dueño |
 
 ### A2: compra pagada con el efectivo de la venta (CXC-DG-G, se programa ya)
 
@@ -271,27 +273,58 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 - Anticipo a un proveedor sin factura: «Otra cosa», con motivo y aviso al contador.
 - Si el proveedor devuelve dinero, pedirlo por depósito.
 
+### Rol Oficina, conteo del efectivo y mensajes (QA del 2026-12-25)
+
+> **Respuesta del representante del usuario (2026-12-25).** Oficina suma cinco permisos: ver chequeras, ver reportes de planilla (sin exportar), ver retenciones recibidas, ver descuentos y pagar anticipos. No recibe conteo mientras guarde el dinero, ni ajustes de conteo nunca, ni precio ni descuento: el precio lo pone el dueño. **Quien guarda el efectivo no lo cuenta.** «Marcar ver y exportar» deja de marcar los sueldos, porque ese permiso también deja escribirlos. Se corrigen los mensajes que señalan el permiso equivocado, el menú que lleva a un «no tiene permiso», el crédito que desaparece sin explicación, las retenciones que fallan en silencio, el aviso del corte y el filtro largo de «Ventas» (paso FINCA-QA-MENSAJES, sin migraciones). El dueño puede revertirlo.
+
+**Quién cuenta el efectivo**
+
+| Quién guarda | Quién cuenta | Quién ajusta | Permisos |
+|---|---|---|---|
+| Oficina (así se arma el alta) | Dueño | Dueño. El reporte lo marca como hecho por una sola persona y el contador lo revisa cada mes | Ninguno más |
+| Dueño | Oficina | Dueño | Sumar a Oficina `cuentas-por-cobrar.conteos-de-valores`: ver, crear |
+| Cualquiera de los dos, y hay un familiar o encargado de confianza (**lo mejor**) | Esa persona, que no ve el saldo | Dueño | Rol «Cuenta el dinero»: `cuentas-por-cobrar.conteos-de-valores`: ver, crear. Nada más |
+
+- Lo decide la pregunta 7. Se cuenta el primer día y una vez por semana, después de anotar los anticipos y las salidas. Quien guarda el dinero puede estar presente, pero no cuenta ni escribe el monto.
+- `ajustes-de-conteo.crear` es solo del dueño. No se presta «por un rato»: si se le quita a otra persona, el dueño puede quedar 30 días sin poder ajustar lo que él mismo contó.
+- Si hay un segundo usuario con acceso total, él ajusta lo que el dueño contó, y al revés.
+
+**Quién hace lo que Oficina no puede**
+
+| Tarea | Quién |
+|---|---|
+| Cambiar el precio de un producto | Dueño, antes de la venta |
+| Vender por debajo del precio | Oficina pone el descuento y el dueño lo autoriza en esa misma venta |
+| Anular un corte, y anotar el presupuesto o la producción esperada | Dueño, antes de vender esa cosecha |
+| Corregir, anular o perdonar un anticipo; anotar lo que el trabajador devuelve | Dueño |
+| Revisar «Registrado y pagado por la misma persona» | Dueño, cada mes |
+| Bajar reportes de planilla a Excel | Dueño o contador |
+
+Si el papá dice que Oficina cierra el trato con el comprador, se le suma `cuentas-por-cobrar.productos.editar`; el cambio de precio queda en la auditoría.
+
 ### Guía y hoja de alta
 
 **Roles.** La pantalla solo tiene casillas (H1): es molesto, pero se hace una vez. Después de armar cada rol, comparar lo guardado contra la lista.
 
-**Rol Oficina** (86 permisos; módulo, y luego recurso: acciones). Entrar una vez con él a «Registrar factura», «Asistencia del día» y la ficha de planilla: esa combinación no se ha probado. No lleva `cuentas-por-pagar.documentos.autorizar`, para que quien registra y paga no autorice; se le devuelve si la pregunta 7 dice que el dueño no entrará a autorizar. Tampoco lleva `cuentas-por-pagar.pagos.anular` ni `pagos.efectivo-sin-bancarizar`: los usa el dueño. `pagos.pagar-en-efectivo` se da al instalar CXC-DG-G.
+**Rol Oficina** (**91** permisos; módulo, y luego recurso: acciones). Entrar una vez con él a «Registrar factura», «Asistencia del día» y la ficha de planilla: esa combinación no se ha probado. No lleva `cuentas-por-pagar.documentos.autorizar`, para que quien registra y paga no autorice; se le devuelve si la pregunta 7 dice que el dueño no entrará a autorizar. Tampoco lleva `cuentas-por-pagar.pagos.anular` ni `pagos.efectivo-sin-bancarizar`: los usa el dueño. `pagos.pagar-en-efectivo` se da al instalar CXC-DG-G.
 
-- `bancos`. bancos: ver; cheques: emitir, ver; conceptos: ver; cuentas-bancarias: ver; movimientos: ver; notas: crear, ver; saldos-por-cuenta: ver; transferencias: ver.
+- `bancos`. bancos: ver; **chequeras: ver;** cheques: emitir, ver; conceptos: ver; cuentas-bancarias: ver; movimientos: ver; notas: crear, ver; saldos-por-cuenta: ver; transferencias: ver.
 - `clientes`. crear, editar.
 - `cuentas-por-cobrar`. cajas: ver; cobros: crear, depositar-efectivo, directo, ver; documentos: ver; dte: transcribir; formas: ver; medios-de-pago: ver; pagos: recibir; productos: ver; reportes-de-cartera: ver; reportes-de-ventas: ver; salidas-de-valores: crear, ver; ventas: crear, credito, retrofechar, vender-control, vender-sin-turno, ver.
 - `cuentas-por-pagar`. contrasenas: crear, ver; documentos: registrar, ver; pagos: emitir, pagar-en-efectivo, ver; reportes-de-saldos: ver.
 - `cultivos`. ciclos: ver; cosechas: crear, ver; labores: ver.
 - `inventarios`. articulos: ver; bodegas: ver, ver-todas; costos: ver; existencias: ver; recepciones: crear, ver.
 - `libro-de-compras`. conceptos-de-gasto: ver; documentos: crear, ver; libro: ver; periodos: ver; combustibles: ver.
-- `libro-de-ventas`. conceptos-de-ingreso: ver; documentos: ver.
+- `libro-de-ventas`. conceptos-de-ingreso: ver; documentos: ver; **retenciones: ver**.
 - `parcelas`. parcelas: ver.
-- `planilla`. dias-de-cuadrilla: ver; grupos-de-pago: ver, ver-todos; labores: ver; montos: ver; novedades: crear, ver; pagos: pagar, ver; planillas: calcular, crear, ver; precios-de-labor: crear, ver; puestos: ver; trabajadores: crear, ver; conceptos: ver.
+- `planilla`. **anticipos: pagar;** conceptos: ver; **descuentos: ver;** dias-de-cuadrilla: ver; grupos-de-pago: ver, ver-todos; labores: ver; montos: ver; novedades: crear, ver; pagos: pagar, ver; planillas: calcular, crear, ver; precios-de-labor: crear, ver; puestos: ver; **reportes: ver;** trabajadores: crear, ver.
 - `proveedores`. crear, editar.
 - `terceros`. crear, editar, ver.
 - `empresas`. ver; localidades: ver.
 
 Oficina encuentra y reimprime una venta en «Ventas», pero no la anula (no lleva `cuentas-por-cobrar.ventas.anular`): la anula el dueño.
+
+No lleva `conteos-de-valores` (salvo que el dueño guarde el dinero), `ajustes-de-conteo`, `productos.editar`, `ventas.descontar`, `cosechas.anular` ni `reportes.exportar` de Planilla.
 
 **Rol Caporal** (3 permisos). Si además aplica abono, sumar el de aplicar insumos, `inventarios.bodegas.ver` y el acceso a la bodega.
 
@@ -335,7 +368,8 @@ Si la apertura se vuelve a armar al instalar VCJ-12, `inicio.editar` sigue hasta
 | Paso | Quién |
 |---|---|
 | Fecha de inicio, datos fiscales y saldos iniciales | Dueño |
-| Contar el efectivo del primer día | Dueño u Oficina |
+| Contar el efectivo del primer día | Quien **no** lo guarda; si lo guarda Oficina, el dueño |
+| Explicar la diferencia como «Saldo inicial» | Dueño |
 | Nomenclatura, enlaces, apertura y partidas | Contador |
 | Cerrar la carga inicial | Dueño, con el contador presente: solo el dueño ve la revisión previa y sube el balance firmado |
 | Resolver pendientes y cerrar el mes | Contador |
@@ -352,6 +386,7 @@ Si la apertura se vuelve a armar al instalar VCJ-12, `inicio.editar` sigue hasta
 
 - `cultivos.jornales.origen = planilla` y `cultivos.jornales.origen_desde` con la fecha de inicio.
 - `planilla.aprobacion.misma_persona` e `inventarios.ajustes.aprobar_lo_propio` quedan en «no». Se encienden solo si la finca la lleva una sola persona, con motivo escrito.
+- `planilla.anticipos.vales_del_periodo` encendida si la finca descuenta el anticipo completo en la planilla de esa misma semana (`diseno-planilla.md`: las fincas con jornaleros la encienden). Viene apagada y, sin ella, el anticipo se reparte en cinco planillas o más.
 - Autorizarse con la propia contraseña no es un hueco: solo se permite en un negocio de una sola persona y queda en la auditoría.
 
 **Orden de la carga (M1, M2, M6)**
@@ -363,8 +398,8 @@ Si la apertura se vuelve a armar al instalar VCJ-12, `inicio.editar` sigue hasta
 
 **Ventas sin factura (M3)**
 
-- El crédito existe. Pide cuatro cosas: cartera encendida, función Crédito encendida, permiso `cuentas-por-cobrar.ventas.credito` y una forma que admita crédito. En el ensayo faltaba al menos una, probablemente la función: probarlo en el alta.
-- El precio cambia en cada venta: actualizar el precio del producto antes de vender, sobre todo si sube. Para bajarlo sirve el descuento, con su tope configurado.
+- El crédito pide cinco cosas: Cartera encendida, Crédito encendido, permiso `cuentas-por-cobrar.ventas.credito`, elegir un cliente que no sea «Cliente de mostrador» y **la casilla «Admite crédito» en la forma de venta**. En el QA las dos funciones ya venían encendidas en una empresa nueva; lo que falta es la casilla, que nace apagada. Una empresa nueva tampoco tiene formas de venta: hay que crear una y marcarla.
+- El precio cambia en cada venta: **el dueño** actualiza el precio del producto antes de vender, sobre todo si sube. Para bajarlo sirve el descuento, que él autoriza.
 - No nombrar «Sin factura» a la forma de venta; por ejemplo, «Venta de campo».
 
 ### Se anota
@@ -376,6 +411,8 @@ Si la apertura se vuelve a armar al instalar VCJ-12, `inicio.editar` sigue hasta
 3. **Mensajes que mandan al lugar equivocado:** H2, `usar-conceptos-de-captura.ts` esconde el fallo de permiso y la pantalla pide crear un concepto que ya existe; H3 y M5, «Todavía no hay cuadrillas» y bodega vacía cuando falta la asignación; M6, «no tiene superficie útil medida» debe decir «en esa fecha», y el selector no debe ofrecer clases que el cultivo no admite; M2, el rechazo del anticipo habla como si fuera una salida.
 4. **M8:** no es cifra mala. El encabezado es lo gastado y la lista resta lo que pasó a bodega. Falta rotularlo: «Gastado», «Pasó a bodega» y «Queda en la siembra».
 5. **Desborde de 8 px en «El día de la cuadrilla» a 360.** Revisarlo en el Android real; sube solo si tapa un botón o un dato.
+
+**Del QA del 2026-12-25, se anota sin programar:** decir cuántos permisos se agregaron al marcar en bloque y permitir deshacerlo. «Precio de la venta escrito al vender» sigue igual: sube a «antes» si el papá dice que el precio cambia en casi cada venta.
 
 **Sin fecha:** H4, obligar el cambio de contraseña también cuando la pone el dueño; H5, imprimir una contraseña de pago con permiso de ver (no mueve dinero y es intencional); M4, mencionar estas configuraciones en la «Guía de alta» de la pantalla; bajos 2 a 8 del recorrido.
 

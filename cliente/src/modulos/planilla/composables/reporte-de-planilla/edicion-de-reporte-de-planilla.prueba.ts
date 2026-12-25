@@ -7,6 +7,7 @@ import {
   etiquetaDePlanilla,
   mensajeDeImpresion,
   montoDeCelda,
+  permisosQueFaltanDelReporte,
   ordenarPlanillas,
   planillaDeLaDireccion,
   puedeImprimirRecibos,
@@ -109,5 +110,18 @@ describe('planilla de la dirección', () => {
     expect(planillaDeLaDireccion(['a'], planillas)).toBe('a');
     expect(planillaDeLaDireccion('z', planillas)).toBeUndefined();
     expect(planillaDeLaDireccion(undefined, planillas)).toBeUndefined();
+  });
+});
+
+describe('permisosQueFaltanDelReporte', () => {
+  it('nombra solo lo que falta', () => {
+    const falta = permisosQueFaltanDelReporte((permiso) => permiso === 'planilla.montos.ver');
+    expect(falta).toContain('el permiso «Ver reportes de planilla»');
+    expect(falta).not.toContain('montos de la planilla');
+  });
+
+  it('nombra los dos cuando faltan los dos, y nada si no falta ninguno', () => {
+    expect(permisosQueFaltanDelReporte(() => false)).toContain('«Ver montos de la planilla» y «Ver reportes');
+    expect(permisosQueFaltanDelReporte(() => true)).toBeNull();
   });
 });

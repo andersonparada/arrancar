@@ -12,7 +12,7 @@ function usarPeticionDeVentas(construirConsulta: () => ConsultaDeVentas) {
   const ventas = ref<VentaEnLista[]>([]);
   const total = ref(0);
   const cargando = ref(true);
-  const fallo = ref(false);
+  const fallo = ref<string | null>(null);
   let ultima = 0;
 
   async function cargar(): Promise<void> {
@@ -21,11 +21,13 @@ function usarPeticionDeVentas(construirConsulta: () => ConsultaDeVentas) {
     try {
       const pagina = await apiVentas.listar(construirConsulta());
       if (peticion !== ultima) return;
-      [ventas.value, total.value, fallo.value] = [pagina.filas, pagina.total, false];
+      [ventas.value, total.value, fallo.value] = [pagina.filas, pagina.total, null];
     } catch (error) {
       if (peticion !== ultima) return;
-      fallo.value = true;
-      avisos.error(error instanceof Error ? error.message : 'No se pudo cargar la lista de ventas.');
+      // Las filas anteriores no responden a lo que se filtró: se quitan para no confundirlas con el resultado.
+      [ventas.value, total.value] = [[], 0];
+      fallo.value = error instanceof Error ? error.message : 'No se pudo cargar la lista de ventas.';
+      avisos.error(fallo.value);
     }
     cargando.value = false;
   }

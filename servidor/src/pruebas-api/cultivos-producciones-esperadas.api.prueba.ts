@@ -192,9 +192,7 @@ describe('cosecha del coproducto y la producción esperada', () => {
       'sin_produccion_esperada',
       'coproducto_sin_produccion_esperada',
     ]);
-    expect(cosecha.cuerpo.avisos[0].mensaje).toContain(
-      'Anote la producción esperada del ciclo para repartir mejor el costo',
-    );
+    expect(cosecha.cuerpo.avisos[0].mensaje).toContain('anotar la producción esperada y registrarlo otra vez');
   });
 
   it('con la del principal y la del coproducto repartidas, el frijol cuesta lo que le toca y no avisa', async () => {

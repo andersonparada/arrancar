@@ -31,7 +31,7 @@ const marcar = () => (permisos.value = marcarVerYExportar(permisos.value, mostra
       <p class="text-xs text-tierra-600 dark:text-tierra-300">
         «Marcar ver y exportar» no marca los que dan alcance sobre todos los registros («ver todos»)<template
           v-if="hayReservados"
-          >, ni los reservados (datos de salud y embargos)</template
+          >, ni los reservados (sueldos, datos de salud y embargos)</template
         >: márquelos a mano si hacen falta.
       </p>
     </div>

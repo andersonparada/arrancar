@@ -8580,3 +8580,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (sin datos de salud ni embargos); mensajes que mandaban al lugar equivocado; «Gastado», «Pasó a bodega» y «Queda en la
   siembra»; el desborde de «El día de la cuadrilla» a 360 px; y las configuraciones de M4 en la guía de alta. Sin
   migraciones. Decisiones y pendientes: `docs/modulos/lista-primer-cliente-finca.md`, «FINCA-ENSAYO».
+- **2026-12-25 — QA del recorrido de la finca, decisiones.** Rol Oficina con 91 permisos (suma chequeras, reportes de planilla, retenciones, descuentos y anticipos). Quien guarda el efectivo no lo cuenta, y los ajustes son solo del dueño. El precio lo pone el dueño. «Marcar ver y exportar» ya no marca los sueldos. Paso FINCA-QA-MENSAJES hecho, sin migraciones. Detalle: `docs/modulos/lista-primer-cliente-finca.md`.
+- **2026-12-25 — FINCA-QA-1.** El tipo de factura sale del régimen de la fecha de emisión, con validación en el servidor y confirmación auditada cuando la factura dice otro. Sin migraciones.

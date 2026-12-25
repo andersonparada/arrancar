@@ -33,10 +33,10 @@ const fichaDe = (ventaId: string) => ({
       Cargando…
     </p>
     <EstadoVacio
-      v-else-if="lista.fallo.value && lista.ventas.value.length === 0"
+      v-else-if="lista.fallo.value"
       :icono="RefreshCw"
       titulo="No se pudo traer la lista"
-      descripcion="Revise su conexión e inténtelo de nuevo."
+      :descripcion="lista.fallo.value"
     >
       <BotonBase variante="secundario" @click="lista.cargar">Reintentar</BotonBase>
     </EstadoVacio>

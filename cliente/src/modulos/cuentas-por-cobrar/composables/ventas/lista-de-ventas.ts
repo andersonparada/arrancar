@@ -3,6 +3,8 @@ import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/format
 import type { ConsultaDeVentas, EstadoDeVenta, VentaEnLista } from '../../servicios/tipos-de-lista-de-ventas';
 
 export const VENTAS_POR_PAGINA = 50;
+/** El máximo que admite el servidor al buscar por número o cliente. */
+export const LARGO_DE_LA_BUSQUEDA = 100;
 
 /** Lo que se escoge en la lista; el texto vacío es «todo». */
 export interface FiltrosDeVentas {

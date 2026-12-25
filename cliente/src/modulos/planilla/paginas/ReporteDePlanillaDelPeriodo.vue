@@ -17,6 +17,7 @@ import TablaDeReporteDePlanilla from '../componentes/reporte-de-planilla/TablaDe
 import {
   avisoDeImpresion,
   NOMBRES_DE_ESTADO,
+  permisosQueFaltanDelReporte,
   puedeImprimirRecibos,
 } from '../composables/reporte-de-planilla/edicion-de-reporte-de-planilla';
 import { usarImpresionDePlanilla } from '../composables/reporte-de-planilla/usar-impresion-de-planilla';
@@ -30,7 +31,8 @@ const { opciones, planillaId, planilla, reporte, cargandoLista, cargandoReporte,
   usarReporteDePlanilla();
 const { imprimiendo, imprimirRecibos, exportar } = usarImpresionDePlanilla();
 
-const verMontos = computed(() => sesion.puede('planilla.montos.ver') && sesion.puede('planilla.reportes.ver'));
+const sinPermisos = computed(() => permisosQueFaltanDelReporte((permiso) => sesion.puede(permiso)));
+const verMontos = computed(() => sinPermisos.value === null);
 const puedeVerRecibos = computed(() => verMontos.value && sesion.puede('planilla.planillas.ver'));
 const aviso = computed(() => (reporte.value ? avisoDeImpresion(reporte.value.planilla.estado) : null));
 const lineasDeImpresion = computed(() => {
@@ -65,10 +67,10 @@ const alImprimirRecibos = (): Promise<void> => imprimirRecibos(planillaId.value!
     </EncabezadoPagina>
 
     <EstadoVacio
-      v-if="!verMontos"
+      v-if="sinPermisos"
       :icono="FileSpreadsheet"
-      titulo="Falta el permiso para ver montos"
-      descripcion="Este reporte es todo dinero. Pida a quien administra los roles los permisos «Ver montos de la planilla» y «Ver reportes de planilla»."
+      titulo="Falta un permiso para ver este reporte"
+      :descripcion="sinPermisos"
     />
     <p v-else-if="cargandoLista" class="text-sm text-tierra-500">Cargando…</p>
     <EstadoVacio

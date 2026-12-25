@@ -91,17 +91,39 @@ async function conAntecedentes(clienteId: string, retenciones: RetencionPorDesco
   }));
 }
 
+export const SIN_PERMISO_DE_RETENCIONES =
+  'No puede ver las retenciones de este cliente. Antes de cobrar, pregunte si le retuvo impuesto.';
+export const FALLO_DE_RETENCIONES =
+  'No se pudieron traer las retenciones de este cliente. Vuelva a intentar antes de cobrar.';
+
+interface RetencionesDelCliente {
+  retenciones: RetencionPorDescontar[];
+  aviso: string | null;
+}
+
+const sinRetenciones = (aviso: string | null): RetencionesDelCliente => ({ retenciones: [], aviso });
+
+/** Las retenciones ya informadas. Se guardan en Libro de ventas: sin el módulo no se piden, y sin permiso se avisa. */
+async function traerRetenciones(clienteId: string): Promise<RetencionesDelCliente> {
+  const sesion = usarSesion();
+  if (!sesion.moduloActivo('libro-de-ventas')) return sinRetenciones(null);
+  if (!sesion.puede('libro-de-ventas.retenciones.ver')) return sinRetenciones(SIN_PERMISO_DE_RETENCIONES);
+  try {
+    const retenciones = await apiCobros.retencionesDelCliente(clienteId);
+    return { retenciones: await conAntecedentes(clienteId, retenciones), aviso: null };
+  } catch {
+    return sinRetenciones(FALLO_DE_RETENCIONES);
+  }
+}
+
 async function traerLaCuenta(clienteId: string) {
-  const [facturas, retenciones] = await Promise.all([
+  const [facturas, delCliente] = await Promise.all([
     apiCobros.cargosDelCliente(clienteId),
-    apiCobros
-      .retencionesDelCliente(clienteId)
-      .then((retenciones) => conAntecedentes(clienteId, retenciones))
-      .catch(() => []),
+    traerRetenciones(clienteId),
   ]);
   // Llegan de la más nueva a la más vieja: al revés, dos cargos de una factura quedan en el orden en que entraron.
   const cargos = [...facturas].reverse().sort((a, b) => a.fechaEmision.localeCompare(b.fechaEmision));
-  return { cargos, retenciones };
+  return { cargos, ...delCliente };
 }
 
 /** Lo que se sabe de la cuenta del cliente elegido; `fallo` dice por qué no se pudo traer. */
@@ -109,9 +131,18 @@ function estadoDeLaCuenta() {
   return {
     cargos: ref<CargoParaCobrar[]>([]),
     retenciones: ref<RetencionPorDescontar[]>([]),
+    avisoDeRetenciones: ref<string | null>(null),
     cargando: ref(false),
     fallo: ref<string | null>(null),
   };
+}
+
+/** Quita lo del cliente anterior antes de pedir lo del nuevo. */
+function vaciarCuenta({ cargos, retenciones, avisoDeRetenciones, fallo }: ReturnType<typeof estadoDeLaCuenta>): void {
+  cargos.value = [];
+  retenciones.value = [];
+  avisoDeRetenciones.value = null;
+  fallo.value = null;
 }
 
 /** Las facturas con saldo y las retenciones por descontar del cliente elegido; solo vale la respuesta del último cliente. */
@@ -121,9 +152,7 @@ export function usarCuentaDelCliente(clienteId: Ref<string | null>) {
 
   async function cargar(id: string | null): Promise<void> {
     const peticion = ++ultimo;
-    estado.cargos.value = [];
-    estado.retenciones.value = [];
-    estado.fallo.value = null;
+    vaciarCuenta(estado);
     estado.cargando.value = id !== null;
     if (!id) return;
     try {
@@ -131,6 +160,7 @@ export function usarCuentaDelCliente(clienteId: Ref<string | null>) {
       if (peticion !== ultimo) return;
       estado.cargos.value = cuenta.cargos;
       estado.retenciones.value = cuenta.retenciones;
+      estado.avisoDeRetenciones.value = cuenta.aviso;
     } catch (error) {
       if (peticion !== ultimo) return;
       estado.fallo.value = mensajeDe(error, 'No se pudo traer lo que debe el cliente.');
