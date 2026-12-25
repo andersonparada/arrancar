@@ -10331,3 +10331,35 @@ anulación en la SAT, y el aviso en el Libro de ventas. Sin desplazamiento horiz
 - Un lote vencido no se ofrece en la venta con factura (la autorización se calcula con el precio de lista): salida
   manual, ajuste de inventario y documento en el Libro de ventas.
 - Sigue pendiente para el representante del usuario el rechazo con la bandeja anulada (commits 2 a 4).
+
+## COBROS-QA: depósito menor a lo guardado y retención al cobrar (2026-12-25)
+
+| Paso | Qué | Estado |
+|---|---|---|
+| **COBROS-QA** | Depositar menos de lo guardado, lo recibido ajustado a la retención, quién autorizó el cobro sobre el tope, el aviso al vender más de lo que tiene el lote y los conceptos de ingreso de la demo | **Hecho (2026-12-25), sin migración** |
+
+**Decisiones**
+
+- El recibo se marca entero y lo que no se lleva viaja como `montoSinRecibo` negativo, sin motivo, mientras lo que
+  quede fuera (aparte de lo ya usado) sea menor que el recibo marcado más pequeño; si no, se rechaza nombrando ese recibo.
+- La ventana nunca muestra un negativo. Al depositar menos pregunta «El resto sigue guardado» (marcada) o «Falta dinero».
+  Al corregir un depósito con sobrante o faltante anotado, parte de «Falta dinero» para conservar su total.
+- La retención baja solo el dinero de su factura. Los montos que puso el sistema («Todo», la casilla, «Repartir») la
+  siguen; los escritos a mano no, y si no caben se ofrece «Usar Q…». El cargo de cada retención se calcula sin mirar el
+  dinero escrito.
+- La factura que se cobra completa con una retención informada sin marcar se pregunta antes de confirmar.
+- Quién autorizó el cobro sobre el tope queda en la auditoría de la creación y la ficha lo lee de ahí. «No consta» solo en
+  los cobros anteriores que pasan del tope de hoy.
+- «Por descargar» se ve en pantalla al vender y en la ficha, no en el papel del cliente. La regla no cambia; la revisión
+  del cierre del mes ya lista esas líneas.
+- La ferretería de la demo vende cada producto con «Venta de bienes», sin cambiar sus cifras.
+
+**Pendientes (anotados, no programados)**
+
+- La finca de la demo no tiene Libro de ventas: «Venta con factura» no se ofrece ahí y sus productos quedan sin concepto.
+- Corregir un depósito que dejaba dinero de un recibo y tenía además faltante, para quitar el faltante, se resuelve
+  anulando y depositando de nuevo.
+- Con una factura de dos cargos, la retención se propone sin mirar el dinero; si el servidor la pone en otro, se elige a
+  mano en la retención.
+- Los reportes de Ventas y cobros siguen diciendo «Ventas de contado y otros movimientos».
+- Cuando el cliente pagó completo, la retención informada que queda suelta se quita en el Libro de ventas.

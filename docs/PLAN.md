@@ -8629,3 +8629,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   motivo la entrega de efectivo de anticipos y recibos (retiro abierto o efectivo sin banco) y corrige la fecha de ingreso
   de la relación vigente sin recibos (migraciones `0154` a `0157`, sin permisos nuevos). PL-IGSS-MIN solo quedó anotado.
   Pendientes y revisiones en `docs/modulos/diseno-planilla.md` §16.
+- **2026-12-25 — COBROS-QA: depósito parcial y retención al cobrar.** Se puede depositar menos de lo guardado sin motivo
+  (lo que no va del recibo queda como dinero sin recibo), lo recibido se ajusta a la retención de cada factura, la ficha
+  del cobro sobre el tope dice quién autorizó, vender más de lo que tiene el lote dice que queda por descargar y la
+  ferretería de la demo trae su concepto de ingreso. Sin migración. Pendientes en `docs/modulos/diseno-ventas-y-caja.md`.
