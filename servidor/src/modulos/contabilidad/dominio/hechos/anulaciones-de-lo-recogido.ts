@@ -86,6 +86,9 @@ export const EVENTOS_DE_ANULACION: readonly string[] = [
   'cuentas-por-cobrar.cobro_anulado',
   'libro-de-ventas.documento_anulado',
   'libro-de-ventas.documento_eliminado',
+  'cuentas-por-cobrar.deposito_de_efectivo_anulado',
+  'cuentas-por-cobrar.salida_de_valores_anulada',
+  'cuentas-por-cobrar.ajuste_de_conteo_anulado',
   ...['abono_anulado', 'anticipo_anulado', 'condonacion_anulada', 'deuda_anulada', 'pago_anulado'].map(
     (nombre) => `planilla.${nombre}`,
   ),

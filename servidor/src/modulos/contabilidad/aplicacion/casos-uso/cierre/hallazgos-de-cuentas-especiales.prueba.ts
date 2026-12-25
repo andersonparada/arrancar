@@ -14,6 +14,7 @@ const especiales: Especiales = {
   ajustes: null,
   ivaPorRectificar: null,
   retenciones: null,
+  salidasPorClasificar: null,
 };
 const viejas: CuentaSinEnlace[] = [{ cuentaId: 'p1', rol: 'apertura_por_regularizar' }];
 const etiquetas = new Map([['p1', '1.0.01 Vieja']]);

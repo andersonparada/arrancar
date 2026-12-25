@@ -193,6 +193,7 @@ describe('catálogo de roles', () => {
       'donaciones_y_muestras',
       'faltantes_de_inventario',
       'ingresos_por_ventas',
+      'gastos_del_dinero_guardado',
     ]);
   });
 

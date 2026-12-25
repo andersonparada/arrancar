@@ -75,6 +75,7 @@ export async function armarEscenarioDeHechos() {
     calendario: new CalendarioEnMemoria(base.periodos),
     politicas: {
       comisionesConFactura: async () => 'por_libro_de_compras',
+      tipoDePersona: async () => 'individual',
       ajusteDeLoSalido: async () => 'segun_destino',
       ajusteDeLoProducido: async () => 'variacion',
     },

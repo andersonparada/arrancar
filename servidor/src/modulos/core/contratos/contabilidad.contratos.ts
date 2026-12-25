@@ -113,6 +113,10 @@ export const ROLES_DE_CUENTA = [
   'sobrantes_de_caja',
   'efectivo_en_transito_a_caja',
   'salidas_por_clasificar',
+  'gastos_del_dinero_guardado',
+  'cuentas_por_cobrar_a_socios',
+  'cuentas_por_pagar_a_socios',
+  'aportes_del_propietario',
 ] as const;
 
 export type RolDeCuenta = (typeof ROLES_DE_CUENTA)[number];

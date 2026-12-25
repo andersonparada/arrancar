@@ -1,9 +1,12 @@
+import { eq, sql } from 'drizzle-orm';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
+import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { datosFiscalesDeEmpresa } from '../../libro-de-compras/infraestructura/persistencia/datos-fiscales.tablas.js';
 import type { PoliticasDeContabilizacion } from '../aplicacion/puertos/puertos-de-hechos.js';
 import type { AjusteDeLoProducido, AjusteDeLoSalido, ComisionesConFactura } from '../dominio/hechos/plan-de-hecho.js';
 
-/** Las decisiones de la empresa, leídas de la configuración por niveles. */
+/** Las decisiones de la empresa: su configuración por niveles y sus datos fiscales. */
 export class PoliticasDeContabilizacionEnConfiguracion implements PoliticasDeContabilizacion {
   comisionesConFactura({ cuentaId, empresaId }: Operador): Promise<ComisionesConFactura> {
     return configuracion.lector.obtener<ComisionesConFactura>('contabilidad.bancos.comisiones_con_factura', {
@@ -24,5 +27,16 @@ export class PoliticasDeContabilizacionEnConfiguracion implements PoliticasDeCon
       cuentaId,
       empresaId,
     });
+  }
+
+  /** La del último período fiscal guardado (la tabla es de Libro de compras: se lee aunque esté apagado). */
+  async tipoDePersona({ empresaId }: Operador): Promise<'individual' | 'juridica' | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ tipo: datosFiscalesDeEmpresa.tipoDePersona })
+      .from(datosFiscalesDeEmpresa)
+      .where(eq(datosFiscalesDeEmpresa.empresaId, empresaId))
+      .orderBy(sql`${datosFiscalesDeEmpresa.vigenteDesde} desc nulls last`)
+      .limit(1);
+    return fila ? (fila.tipo === 'juridica' ? 'juridica' : 'individual') : null;
   }
 }

@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
+import '../../core/contratos/contabilidad.contratos.js';
 import '../../core/contratos/planilla-dinero-guardado.contratos.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { mediador } from '../../core/mediador/contexto.js';
@@ -22,6 +23,7 @@ import {
   ConteosDelDineroDrizzle,
   NumeradorDeSalidasDrizzle,
 } from '../infraestructura/persistencia/apoyos-de-salidas.drizzle.js';
+import { ConsultasConceptosDeCajaDrizzle } from '../infraestructura/persistencia/consultas-conceptos-de-caja.drizzle.js';
 import { RepositorioConceptosDeCajaDrizzle } from '../infraestructura/persistencia/repositorio-conceptos-de-caja.drizzle.js';
 import { ConsultasDeSalidasDeValoresDrizzle } from '../infraestructura/persistencia/consultas-de-salidas-de-valores.drizzle.js';
 import { DineroGuardadoDrizzle } from '../infraestructura/persistencia/dinero-guardado.drizzle.js';
@@ -64,9 +66,23 @@ function atenderAPlanilla(dependencias: ReturnType<typeof dependenciasDeSalidas>
   );
 }
 
+/** Cada concepto de gasto puede tener su cuenta (`contabilidad.llaves_de_enlace`). */
+function responderLlavesDeEnlace(): void {
+  const { unidadDeTrabajo } = dependenciasCompartidas();
+  const conceptos = new ConsultasConceptosDeCajaDrizzle();
+  mediador.responder('cuentas-por-cobrar', 'contabilidad.llaves_de_enlace', async ({ rol }, operador) => {
+    if (rol !== 'gastos_del_dinero_guardado') return null;
+    const todos = await unidadDeTrabajo.ejecutar(operador, () => conceptos.listar());
+    return todos
+      .filter(({ tipo }) => tipo === 'gasto')
+      .map(({ id, nombre, activo }) => ({ llave: id, nombre, activo }));
+  });
+}
+
 export function rutasDeSalidasDeValoresComponidas(): FastifyPluginAsync {
   const dependencias = dependenciasDeSalidas();
   atenderAPlanilla(dependencias);
+  responderLlavesDeEnlace();
   return rutasDeSalidasDeValores(
     new SalidasDeValoresControlador({
       dar: new DarSalida(dependencias),

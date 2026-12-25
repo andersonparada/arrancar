@@ -30,6 +30,7 @@ export async function cargarContextoDeReglas(
     comisionesConFactura: await dependencias.politicas.comisionesConFactura(operador),
     ajusteDeLoSalido: await dependencias.politicas.ajusteDeLoSalido(operador),
     ajusteDeLoProducido: await dependencias.politicas.ajusteDeLoProducido(operador),
+    tipoDePersona: await dependencias.politicas.tipoDePersona(operador),
   };
   return { inicio, contexto };
 }

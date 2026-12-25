@@ -27,4 +27,13 @@ export const ROLES_DE_VENTAS = {
   sobrantes_de_caja: rol('Sobrantes de caja', COBRAR, AL_USARSE),
   efectivo_en_transito_a_caja: rol('Efectivo en tránsito a caja', COBRAR, AL_USARSE),
   salidas_por_clasificar: rol('Salidas de dinero por clasificar', COBRAR, AL_USARSE),
+  gastos_del_dinero_guardado: rol('Gastos pagados con el dinero guardado', COBRAR, {
+    llave: 'Concepto de gasto',
+    opcional: true,
+    siFalta: 'el gasto va a Pérdidas no deducibles',
+    sinIngresos: true,
+  }),
+  cuentas_por_cobrar_a_socios: rol('Cuentas por cobrar a los socios', COBRAR, AL_USARSE),
+  cuentas_por_pagar_a_socios: rol('Cuentas por pagar a los socios', COBRAR, AL_USARSE),
+  aportes_del_propietario: rol('Aportes de capital del propietario', COBRAR, AL_USARSE),
 } as const satisfies Partial<Record<RolDeCuenta, DefinicionDeRol>>;

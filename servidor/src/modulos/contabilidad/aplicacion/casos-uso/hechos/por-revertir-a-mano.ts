@@ -1,16 +1,24 @@
 import { CODIGO_SIN_REGLA } from '../../../dominio/hechos/errores-de-hechos.js';
 import type { ContextoDeReglas, OrigenDePartida } from '../../../dominio/hechos/plan-de-hecho.js';
 import { RECURSO_DE_COBROS } from '../../../dominio/hechos/reglas/cobros.js';
+import {
+  RECURSO_DE_AJUSTES,
+  RECURSO_DE_DEPOSITOS,
+  RECURSO_DE_SALIDAS,
+} from '../../../dominio/hechos/reglas/dinero-guardado.js';
 import { RECURSO_DE_DOCUMENTOS_DE_VENTA } from '../../../dominio/hechos/reglas/ventas-del-libro.js';
 import { RECURSO_DE_VENTAS } from '../../../dominio/hechos/reglas/ventas-dinero.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 import type { Generado } from './generador-de-hecho.js';
 
-/** Los eventos que son el alta de cada origen de Ventas y cobros. */
+/** Los eventos que son el alta de cada origen de Ventas y cobros y del Libro de ventas. */
 const ALTAS: Record<string, readonly string[]> = {
   [RECURSO_DE_VENTAS]: ['cuentas-por-cobrar.venta_registrada', 'cuentas-por-cobrar.venta_entregada'],
   [RECURSO_DE_COBROS]: ['cuentas-por-cobrar.cobro_registrado'],
   [RECURSO_DE_DOCUMENTOS_DE_VENTA]: ['libro-de-ventas.documento_registrado'],
+  [RECURSO_DE_DEPOSITOS]: ['cuentas-por-cobrar.deposito_de_efectivo_registrado'],
+  [RECURSO_DE_SALIDAS]: ['cuentas-por-cobrar.salida_de_valores_registrada'],
+  [RECURSO_DE_AJUSTES]: ['cuentas-por-cobrar.ajuste_de_conteo_registrado'],
 };
 
 const DETALLE = 'Lo que se anuló no se registró solo. Reverse la partida que hizo a mano y márquelo como resuelto.';

@@ -203,6 +203,8 @@ export interface ContextoDeReglas {
   ajusteDeLoSalido: AjusteDeLoSalido;
   /** Sin él, la variación de quien lo produjo (su predeterminado). */
   ajusteDeLoProducido?: AjusteDeLoProducido;
+  /** Qué es la empresa: decide las cuentas del dinero que saca o pone el dueño. `null`: sin datos fiscales. */
+  tipoDePersona?: 'individual' | 'juridica' | null;
 }
 
 export type AjusteDeLoSalido = 'segun_destino' | 'costo_de_ventas';

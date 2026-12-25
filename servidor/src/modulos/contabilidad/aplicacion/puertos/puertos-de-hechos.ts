@@ -87,6 +87,8 @@ export const LLAVES_DEL_DOCUMENTO = [
   // Ventas y cobros: por ellas se halla la anulación de un recibo y el alta de lo anulado.
   'cobroId',
   'ventaId',
+  'depositoId',
+  'salidaId',
   // Los de Cultivos: sin ellos, una anulación que llega antes de contabilizar su alta se daría por resuelta.
   'laborId',
   'cargoId',
@@ -167,6 +169,8 @@ export interface PoliticasDeContabilizacion {
   comisionesConFactura(operador: Operador): Promise<ComisionesConFactura>;
   ajusteDeLoSalido(operador: Operador): Promise<AjusteDeLoSalido>;
   ajusteDeLoProducido(operador: Operador): Promise<AjusteDeLoProducido>;
+  /** Según sus datos fiscales; `null` si no los tiene. Se llama dentro de la unidad de trabajo. */
+  tipoDePersona(operador: Operador): Promise<'individual' | 'juridica' | null>;
 }
 
 /** Qué días admiten escribir. */

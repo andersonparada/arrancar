@@ -14,10 +14,20 @@ export type RolDeVentas =
   | 'caja_de_ventas'
   | 'iva_retenido_por_acreditar'
   | 'iva_debito_fiscal'
+  | 'faltantes_de_caja'
+  | 'sobrantes_de_caja'
+  | 'puente_de_apertura'
+  | 'salidas_por_clasificar'
+  | 'gastos_del_dinero_guardado'
+  | 'retiros_del_propietario'
+  | 'aportes_del_propietario'
   | 'cuenta_bancaria'
   | 'concepto_bancario';
 
 const DE_INGRESOS: readonly RolDeVentas[] = ['ingresos_por_ventas', 'concepto_bancario'];
+
+/** Los que solo admiten ciertos rubros. */
+const DE_CAPITAL: readonly RolDeVentas[] = ['retiros_del_propietario'];
 
 /** Empieza la contabilidad el primer día del año y enlaza cada rol pedido a una cuenta propia. */
 export async function iniciarContabilidadDeVentas<Rol extends RolDeVentas>(
@@ -44,6 +54,7 @@ export async function iniciarContabilidadDeVentas<Rol extends RolDeVentas>(
     cuentas[rol] = await crearCuentaDeDetalle(propietario, {
       ...{ codigo: `${resultados ? 6 : 1}.${indice + 1}`, nombre: rol, resultados },
       naturaleza: resultados ? 'acreedora' : 'deudora',
+      ...(DE_CAPITAL.includes(rol) && { rubro: 'capital' as const }),
     });
     const enlace = await propietario.put(`/api/contabilidad/enlaces/${rol}`, { llave, cuentaId: cuentas[rol] });
     expect(enlace.estado, `${rol}: ${JSON.stringify(enlace.cuerpo)}`).toBe(200);

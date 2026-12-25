@@ -14,7 +14,7 @@ export async function crearCuentaDeDetalle(
     resultados?: boolean;
     naturaleza?: 'deudora' | 'acreedora';
     /** Para los roles que solo admiten ciertos rubros; sin él, el de efectivo o el de gastos. */
-    rubro?: 'otros_activos';
+    rubro?: 'otros_activos' | 'capital';
   },
 ): Promise<string> {
   const resultados = por.resultados ?? false;

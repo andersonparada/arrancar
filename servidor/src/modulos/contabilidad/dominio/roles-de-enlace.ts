@@ -93,21 +93,32 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   caja_chica: rol('Caja chica', [CAJA], { llave: 'Fondo', auxiliar: true, generalObligatoria: true }),
   anticipos_por_liquidar: rol('Anticipos por liquidar', [LIQUIDAR, PAGAR, CAJA], { auxiliar: true }),
   cuentas_por_cobrar_a_empleados: rol('Cuentas por cobrar a empleados', [LIQUIDAR, PAGAR, CAJA, PLANILLA]),
-  perdidas_no_deducibles: rol('Pérdidas no deducibles', [CAJA, LIQUIDAR, PAGAR, PLANILLA, INVENTARIOS]),
-  otros_ingresos: rol('Otros ingresos', [CAJA, LIQUIDAR, PAGAR, PLANILLA, COMPRAS, ACTIVOS, INVENTARIOS, ...CULTIVOS], {
-    soloIngresos: true,
-    // Llave opcional: sin enlace propio, lo recuperado de años anteriores usa la cuenta general (decisión 10).
-    llave: 'Recuperación de costos',
-    cuentasPorLlave: {
-      [LLAVE_DE_RECUPERACION]: {
-        soloRubros: null,
-        sinIngresos: false,
-        soloIngresos: true,
-        siFalta: 'usa la cuenta general de «Otros ingresos»',
+  perdidas_no_deducibles: rol('Pérdidas no deducibles', [
+    'cuentas-por-cobrar',
+    CAJA,
+    LIQUIDAR,
+    PAGAR,
+    PLANILLA,
+    INVENTARIOS,
+  ]),
+  otros_ingresos: rol(
+    'Otros ingresos',
+    ['cuentas-por-cobrar', CAJA, LIQUIDAR, PAGAR, PLANILLA, COMPRAS, ACTIVOS, INVENTARIOS, ...CULTIVOS],
+    {
+      soloIngresos: true,
+      // Llave opcional: sin enlace propio, lo recuperado de años anteriores usa la cuenta general (decisión 10).
+      llave: 'Recuperación de costos',
+      cuentasPorLlave: {
+        [LLAVE_DE_RECUPERACION]: {
+          soloRubros: null,
+          sinIngresos: false,
+          soloIngresos: true,
+          siFalta: 'usa la cuenta general de «Otros ingresos»',
+        },
       },
     },
-  }),
-  puente_de_apertura: rol('Puente de apertura', PROPIOS),
+  ),
+  puente_de_apertura: rol('Puente de apertura', [...PROPIOS, 'cuentas-por-cobrar']),
   activo_fijo: rol('Activo fijo', [ACTIVOS], { llave: 'Clase de activo', auxiliar: true }),
   depreciacion_acumulada: rol('Depreciación acumulada', [ACTIVOS], { llave: 'Clase de activo', auxiliar: true }),
   gasto_de_depreciacion: rol('Gasto de depreciación', [ACTIVOS], { llave: 'Clase de activo' }),
