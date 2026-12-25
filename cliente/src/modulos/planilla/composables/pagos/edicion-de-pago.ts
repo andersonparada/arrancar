@@ -7,16 +7,21 @@ import type {
   DatosDeTransferencia,
 } from '../../servicios/pagos.tipos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { NOMBRE_DE_LO_GUARDADO } from './dinero-guardado';
 
 /** Cómo se va a pagar: lo que el operador elige, no lo que el servidor guarda. */
-export type FormaDeEleccion = 'transferencia' | 'cheques' | 'retiro' | 'sin_banco';
+export type FormaDeEleccion = 'transferencia' | 'cheques' | 'retiro' | 'sin_banco' | 'guardado';
 
 export const NOMBRES_DE_ELECCION: Record<FormaDeEleccion, string> = {
   transferencia: 'Transferencia',
   cheques: 'Cheques',
   retiro: 'Efectivo de un retiro',
   sin_banco: 'Efectivo',
+  guardado: NOMBRE_DE_LO_GUARDADO,
 };
+
+/** Las formas en que alguien entrega billetes: piden quién paga y la constancia de cada persona. */
+export const seEntregaEnMano = (forma: FormaDeEleccion): boolean => forma === 'sin_banco' || forma === 'guardado';
 
 /** Lo que se escribe en la pantalla de pagar. */
 export interface EdicionDePago {
@@ -31,9 +36,13 @@ export interface EdicionDePago {
   constancias: Record<string, ConstanciaDeEntrega | ''>;
 }
 
-/** Las formas que se ofrecen: con Bancos activo, las tres de Bancos; sin Bancos, solo el efectivo sin banco. */
-export function formasDisponibles(bancosActivo: boolean): FormaDeEleccion[] {
-  return bancosActivo ? ['transferencia', 'cheques', 'retiro'] : ['sin_banco'];
+/**
+ * Las formas que se ofrecen: con Bancos activo, las tres de Bancos; sin Bancos, el efectivo sin banco. El dinero
+ * guardado de las ventas, con Bancos o sin él, va al final y solo si quien paga puede usarlo.
+ */
+export function formasDisponibles(bancosActivo: boolean, conLoGuardado = false): FormaDeEleccion[] {
+  const propias: FormaDeEleccion[] = bancosActivo ? ['transferencia', 'cheques', 'retiro'] : ['sin_banco'];
+  return conLoGuardado ? [...propias, 'guardado'] : propias;
 }
 
 export function edicionDePagoVacia(forma: FormaDeEleccion, recibos: string[]): EdicionDePago {
@@ -69,7 +78,7 @@ function problemasDeSinBanco(edicion: EdicionDePago): Record<string, string> {
 /** Lo que falta o está mal antes de enviar, por campo; el servidor revisa lo demás. */
 export function problemasDelPago(edicion: EdicionDePago): Record<string, string> {
   if (edicion.recibos.length === 0) return { recibos: 'Elija al menos un recibo para pagar.' };
-  if (edicion.forma === 'sin_banco') return problemasDeSinBanco(edicion);
+  if (seEntregaEnMano(edicion.forma)) return problemasDeSinBanco(edicion);
   const requisito = FALTA_POR_FORMA[edicion.forma];
   if (!requisito) return {};
   const [campo, llave, mensaje] = requisito;
@@ -99,6 +108,7 @@ export const datosDePagoSinBanco = (edicion: EdicionDePago, clave: string): Dato
     constancia: edicion.constancias[reciboId] as ConstanciaDeEntrega,
   })),
   pagador: edicion.pagador.trim(),
+  ...(edicion.forma === 'guardado' ? { delDineroGuardado: true } : {}),
   claveDeIdempotencia: clave,
 });
 
@@ -107,13 +117,14 @@ const PREGUNTA_POR_FORMA: Record<FormaDeEleccion, string> = {
   cheques: 'se emite un cheque por persona de',
   retiro: 'se reparte del retiro',
   sin_banco: 'se paga en efectivo, lo entrega',
+  guardado: 'sale del dinero guardado de las ventas y lo entrega',
 };
 
 /** Lo que se le cuenta al operador antes de confirmar: a cuántos, cuánto y de dónde sale; sin ver montos, sin cifra. */
 export function resumenDelPago(edicion: EdicionDePago, datos: { total: number | null; medio: string }): string {
   const personas = edicion.recibos.length === 1 ? '1 recibo' : `${edicion.recibos.length} recibos`;
   const cifra = datos.total === null ? '' : ` por ${formatearMonto(centavosATexto(datos.total))}`;
-  const medio = edicion.forma === 'sin_banco' ? edicion.pagador.trim() : datos.medio;
+  const medio = seEntregaEnMano(edicion.forma) ? edicion.pagador.trim() : datos.medio;
   return `Se van a pagar ${personas}${cifra}: ${PREGUNTA_POR_FORMA[edicion.forma]} ${medio}. Quedará registrado a su nombre y, para deshacerlo, habrá que anular el pago.`;
 }
 

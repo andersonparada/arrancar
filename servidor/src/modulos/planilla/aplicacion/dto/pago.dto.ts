@@ -42,6 +42,8 @@ export interface PagoDto {
   recibos: ReciboDelPagoDto[];
   /** Los avisos de este registro (cuenta reciente o repetida, bancarización): solo vienen al pagar. */
   avisos: AvisoDePago[];
+  /** Solo en la ficha de un pago en efectivo: salió del dinero guardado y su anulación lo devuelve allí. */
+  salioDelDineroGuardado?: boolean;
 }
 
 /** Un retiro de efectivo; `repartido` es la suma de sus pagos vigentes y `disponible` lo que queda por repartir. */

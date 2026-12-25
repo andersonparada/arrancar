@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
+import { AYUDA_DE_LO_GUARDADO } from '../../composables/pagos/dinero-guardado';
 import { numeroDelRetiro } from '../../composables/pagos/detalles-de-pago';
 import type { EdicionDePago } from '../../composables/pagos/edicion-de-pago';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
@@ -73,6 +74,9 @@ const vacio = computed(() => {
       ayuda="Su nombre queda en el pago. En efectivo no hay otro control: conviene que la persona firme o ponga huella."
       :error="errores.pagador"
     />
+    <p v-if="edicion.forma === 'guardado'" class="text-sm text-tierra-700 dark:text-tierra-200">
+      {{ AYUDA_DE_LO_GUARDADO }}
+    </p>
     <CampoTexto
       v-if="edicion.forma === 'transferencia'"
       v-model="edicion.referencia"

@@ -150,7 +150,7 @@ function resumenDeLaPantalla(datos: Datos) {
 export function usarPagarPlanilla(planillaId: string) {
   const medios = usarMediosDePago();
   const datos = usarDatosParaPagar(planillaId, medios.bancosActivo);
-  const formas = formasDisponibles(medios.bancosActivo);
+  const formas = formasDisponibles(medios.bancosActivo, medios.conDineroGuardado);
   const edicion = usarEdicionDelPago(formas, medios);
   const eleccion = usarEleccionDeRecibos(datos, edicion);
   const envio = usarEnvioDelPago({

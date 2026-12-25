@@ -11,6 +11,8 @@ import { NOMBRES_DE_CONSTANCIA, NOMBRES_DE_SUBTIPO } from './constancia-de-descu
 import { detallesDelTercero } from './detalles-del-embargo';
 import { planillasDelAnticipo } from './edicion-de-anticipo';
 import { NOMBRES_DE_MEDIDA } from './edicion-en-la-liquidacion';
+import { NOMBRE_DE_LO_GUARDADO } from '../pagos/dinero-guardado';
+import type { FormaDeEntrega } from './edicion-de-anticipo';
 
 type Tono = 'campo' | 'trigo' | 'tierra' | 'rojo';
 
@@ -49,6 +51,12 @@ export const NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO: Record<FormaDePagoDeAnticipo,
   transferencia: 'Transferencia',
   cheque: 'Cheque',
   efectivo_sin_banco: 'Efectivo sin banco',
+};
+
+/** Lo que se ofrece en la ventana: además de las formas del servidor, el dinero guardado. */
+export const NOMBRES_DE_FORMA_DE_ENTREGA: Record<FormaDeEntrega, string> = {
+  ...NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO,
+  dinero_guardado: NOMBRE_DE_LO_GUARDADO,
 };
 
 /** Lo que explica cada clase al elegirla, para que el operador sepa qué está registrando y qué documento necesita. */

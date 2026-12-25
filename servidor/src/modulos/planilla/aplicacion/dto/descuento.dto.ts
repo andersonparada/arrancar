@@ -33,6 +33,8 @@ export interface VistaDeDescuentos {
  * salen en `null`; sin `planilla.embargos.ver` los embargos no se muestran.
  */
 export interface DescuentoDto {
+  /** Solo en la ficha de un anticipo en efectivo: salió del dinero guardado. */
+  salioDelDineroGuardado?: boolean;
   id: string;
   trabajadorId: string;
   localidadId: string;

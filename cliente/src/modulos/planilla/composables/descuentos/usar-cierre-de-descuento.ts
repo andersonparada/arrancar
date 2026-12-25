@@ -60,11 +60,20 @@ async function confirmarMontoMenor(avisos: ReturnType<typeof usarAvisos>, edicio
   return !mensaje || avisos.confirmar({ titulo: 'El monto es menor', mensaje });
 }
 
+/** La lista no dice si un anticipo en efectivo salió del dinero guardado: se pide la ficha al ir a anularlo. */
+async function averiguarDeDondeSalio(edicion: Ref<EdicionDeCierre>, accion: AccionDeCierre, descuento: Descuento) {
+  if (accion !== 'anular' || descuento.formaDePago !== 'efectivo_sin_banco') return;
+  const ficha = await apiDescuentos.obtener(descuento.id).catch(() => null);
+  if (edicion.value.descuento?.id !== descuento.id) return;
+  edicion.value.delDineroGuardado = ficha?.salioDelDineroGuardado ?? false;
+}
+
 /** Las formas de abrir la ventana: desde la tarjeta, o para terminar por lo que mandó el juzgado. */
 function usarAperturas(edicion: Ref<EdicionDeCierre>, { nombreDe, bancosActivo }: Contexto, alAbrir: () => void) {
   const abrir = (accion: AccionDeCierre, descuento: Descuento): void => {
     const persona = nombreDe(descuento.trabajadorId);
     edicion.value = cierreAbierto(accion, descuento, { persona, bancosActivo });
+    void averiguarDeDondeSalio(edicion, accion, descuento);
     alAbrir();
   };
   /** Deja elegida la resolución y el motivo escrito; si la ventana ya está en esa orden, no pierde lo escrito. */

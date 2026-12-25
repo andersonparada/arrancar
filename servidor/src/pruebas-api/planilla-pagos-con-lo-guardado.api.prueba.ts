@@ -117,6 +117,8 @@ describe('pagar la planilla del dinero guardado, con Bancos activo', () => {
     expect(aNumero(await efectivo())).toBe(300000 - netoCentavos);
     const [salida] = await salidasVigentes();
     expect(salida).toMatchObject({ destino: 'planilla', pagoDePlanillaId: pago.cuerpo.id });
+    const ficha = await e.dueno.get(`${RUTA_DE_PAGOS}/${pago.cuerpo.id}`);
+    expect(ficha.cuerpo.salioDelDineroGuardado).toBe(true);
     const desdeVentas = await e.dueno.post(`${SALIDAS}/${salida!.id}/anular`, { motivo: 'Error' });
     expect(desdeVentas.cuerpo.error.codigo).toBe('salida_de_planilla');
     const anular = `${RUTA_DE_PAGOS}/${pago.cuerpo.id}/anular`;
@@ -180,6 +182,8 @@ describe('anticipos del dinero guardado y sus anulaciones (M-5)', () => {
     const dado = await anticipo('200.00');
     ok(dado);
     expect(await efectivo()).toBe('2800.00');
+    const ficha = await e.dueno.get(`/api/planilla/descuentos/${dado.cuerpo.descuento.id}`);
+    expect(ficha.cuerpo.salioDelDineroGuardado).toBe(true);
 
     const anulado = await anularPorError(dado.cuerpo.descuento.id);
 

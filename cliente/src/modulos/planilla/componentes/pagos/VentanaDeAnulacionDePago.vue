@@ -7,7 +7,14 @@ import { ayudaDeLaFechaDeAnulacion } from '../../composables/planillas/ayuda-de-
 import type { EdicionDeAnulacionDePago } from '../../composables/pagos/anulacion-de-pago';
 
 /** Anular un pago o un retiro: dice qué pasa, pide el motivo y, si hace falta, otra fecha contable. */
-defineProps<{ titulo: string; consecuencias: string[]; errores: Record<string, string>; enviando: boolean }>();
+defineProps<{
+  titulo: string;
+  consecuencias: string[];
+  errores: Record<string, string>;
+  enviando: boolean;
+  /** Lo que salió del dinero guardado solo se anula con fecha de hoy: no se pide otra. */
+  soloHoy?: boolean;
+}>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeAnulacionDePago>({ required: true });
 const conContabilidad = usarSesion().moduloActivo('contabilidad');
@@ -28,7 +35,11 @@ const conContabilidad = usarSesion().moduloActivo('contabilidad');
         :error="errores.motivo"
         ayuda="Quedará en la bitácora. Por ejemplo: se pagó a la persona equivocada."
       />
+      <p v-if="soloHoy" class="text-sm text-tierra-700 dark:text-tierra-200">
+        Se anula con fecha de hoy, porque el dinero vuelve hoy a lo guardado.
+      </p>
       <CampoTexto
+        v-else
         v-model="edicion.fecha"
         etiqueta="Fecha de la anulación"
         tipo="date"

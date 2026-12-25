@@ -149,7 +149,7 @@ function controladorDeDescuentos(comunes: Comunes, conBancos: ConBancos, crear: 
   const registrar = new RegistrarAnticipo({ ...conBancos, operaciones: new RegistroDeOperacionesDrizzle() });
   return new DescuentosControlador({
     listar: new ListarDescuentos(comunes),
-    obtener: new ObtenerDescuento(comunes),
+    obtener: new ObtenerDescuento(conBancos),
     conceptosElegibles: new ListarConceptosElegibles(comunes),
     crear,
     editar: new EditarDescuento({ ...conBancos }),

@@ -7,6 +7,7 @@ import {
   type PlanDeAnticipo,
   type ResultadoDeAnticipo,
 } from '../../servicios/descuentos.api';
+import { conAyudaDeLoGuardado } from '../pagos/dinero-guardado';
 import { usarClaveDeIntento } from '../pagos/clave-de-intento';
 import type { usarMediosDePago } from '../pagos/usar-medios-de-pago';
 import { mostrarAdvertencias } from './avisos-de-descuentos';
@@ -34,19 +35,16 @@ interface Contexto {
 
 type Medios = ReturnType<typeof usarMediosDePago>;
 
-const formaInicial = (medios: Medios) =>
-  formaInicialDePago({
-    bancosActivo: medios.bancosActivo,
-    cuentas: medios.opcionesDeCuentas.value.length,
-    chequeras: medios.opcionesDeChequeras.value.length,
-  });
+const disponibles = (medios: Medios) => ({
+  bancosActivo: medios.bancosActivo,
+  cuentas: medios.opcionesDeCuentas.value.length,
+  chequeras: medios.opcionesDeChequeras.value.length,
+  conDineroGuardado: medios.conDineroGuardado,
+});
 
-const sinMedioPorOmision = (medios: Medios) =>
-  registraSinMedioPorOmision({
-    bancosActivo: medios.bancosActivo,
-    cuentas: medios.opcionesDeCuentas.value.length,
-    chequeras: medios.opcionesDeChequeras.value.length,
-  });
+const formaInicial = (medios: Medios) => formaInicialDePago(disponibles(medios));
+
+const sinMedioPorOmision = (medios: Medios) => registraSinMedioPorOmision(disponibles(medios));
 
 const mediosDe = (medios: Medios) => ({
   cuentas: medios.opcionesDeCuentas.value,
@@ -131,7 +129,8 @@ export function usarVentanaDeAnticipo(contexto: Contexto, medios: Medios) {
     if (!plan) return;
     const persona = contexto.nombreDe(actual.trabajadorId ?? '') || 'la persona';
     const resumen = resumenDelRegistro({ actual, persona, plan }, medios);
-    const enviarCon = (clave: string) => apiDescuentos.registrarAnticipo(datosDelAnticipo(actual, clave));
+    const enviarCon = (clave: string) =>
+      conAyudaDeLoGuardado(() => apiDescuentos.registrarAnticipo(datosDelAnticipo(actual, clave)));
     const soloRegistra = actual.paraQueOtroPague;
     if (await pagar({ contenido: actual, resumen, soloRegistra, enviarCon })) edicion.value.abierta = false;
   }
@@ -156,7 +155,8 @@ export function usarVentanaDePagoDeAnticipo(contexto: Contexto, medios: Medios) 
     errores.value = erroresDelPago(actual);
     if (Object.keys(errores.value).length || !actual.id) return;
     const resumen = resumenDelPago(actual, medios);
-    const enviarCon = (clave: string) => apiDescuentos.pagarAnticipo(actual.id!, datosDelPago(actual, clave));
+    const enviarCon = (clave: string) =>
+      conAyudaDeLoGuardado(() => apiDescuentos.pagarAnticipo(actual.id!, datosDelPago(actual, clave)));
     if (await pagar({ contenido: actual, resumen, enviarCon })) edicion.value.abierta = false;
   }
 

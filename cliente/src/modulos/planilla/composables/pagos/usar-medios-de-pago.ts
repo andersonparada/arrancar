@@ -6,6 +6,7 @@ import {
   type ChequeraParaPagar,
   type CuentaParaPagar,
 } from '../../servicios/referencias-de-planilla.api';
+import { puedePagarConLoGuardado } from './dinero-guardado';
 import { opcionesDeChequeras, opcionesDeCuentas } from './opciones-de-medios';
 
 const SIN_CUENTAS: CuentaParaPagar[] = [];
@@ -32,6 +33,7 @@ export function usarMediosDePago() {
   );
   return {
     bancosActivo,
+    conDineroGuardado: puedePagarConLoGuardado(sesion),
     puedeVerCuentas,
     puedeVerChequeras,
     cargando: computed(() => cuentas.cargando.value || chequeras.cargando.value),

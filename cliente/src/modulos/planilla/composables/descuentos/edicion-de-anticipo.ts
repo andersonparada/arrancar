@@ -8,9 +8,18 @@ import type {
 } from '../../servicios/descuentos.tipos';
 import type { ConstanciaDeEntrega } from '../../servicios/pagos.tipos';
 
+/** Lo que se elige en la ventana: las formas del servidor o el dinero guardado, que allá es efectivo sin banco. */
+export type FormaDeEntrega = FormaDePagoDeAnticipo | 'dinero_guardado';
+
+export const esEnEfectivo = (forma: FormaDeEntrega): boolean =>
+  forma === 'efectivo_sin_banco' || forma === 'dinero_guardado';
+
+const formaDelServidor = (forma: FormaDeEntrega): FormaDePagoDeAnticipo =>
+  forma === 'dinero_guardado' ? 'efectivo_sin_banco' : forma;
+
 /** Cómo sale el dinero de un anticipo, tal como se escribe en la ventana. */
 export interface EdicionDelPago {
-  forma: FormaDePagoDeAnticipo;
+  forma: FormaDeEntrega;
   /** Vacía: hoy. Nunca futura. */
   fecha: string;
   cuentaBancariaId: string | null;
@@ -56,21 +65,33 @@ export interface MediosDisponibles {
   bancosActivo: boolean;
   cuentas: number;
   chequeras: number;
+  /** Puede entregar del dinero guardado de las ventas. */
+  conDineroGuardado?: boolean;
 }
 
-/** Las formas que se ofrecen: con Bancos activo, transferencia o cheque; sin Bancos, solo el efectivo sin banco (P-5). */
-export const formasDePagoDisponibles = (bancosActivo: boolean): FormaDePagoDeAnticipo[] =>
-  bancosActivo ? ['transferencia', 'cheque'] : ['efectivo_sin_banco'];
+/**
+ * Las formas que se ofrecen: con Bancos activo, transferencia o cheque; sin Bancos, el efectivo sin banco (P-5). El
+ * dinero guardado, con Bancos o sin él, va al final.
+ */
+export function formasDePagoDisponibles(bancosActivo: boolean, conLoGuardado = false): FormaDeEntrega[] {
+  const propias: FormaDeEntrega[] = bancosActivo ? ['transferencia', 'cheque'] : ['efectivo_sin_banco'];
+  return conLoGuardado ? [...propias, 'dinero_guardado'] : propias;
+}
+
+const sinMediosDeBanco = ({ bancosActivo, cuentas, chequeras }: MediosDisponibles): boolean =>
+  bancosActivo && cuentas === 0 && chequeras === 0;
 
 /** Con Bancos activo abre en transferencia (aunque no vea medios: la ventana avisa); sin Bancos, en efectivo sin banco. */
-export const formaInicialDePago = (medios: MediosDisponibles): FormaDePagoDeAnticipo =>
-  medios.bancosActivo ? 'transferencia' : 'efectivo_sin_banco';
+export function formaInicialDePago(medios: MediosDisponibles): FormaDeEntrega {
+  if (sinMediosDeBanco(medios) && medios.conDineroGuardado) return 'dinero_guardado';
+  return medios.bancosActivo ? 'transferencia' : 'efectivo_sin_banco';
+}
 
-/** Quien no ve cuentas ni chequeras con Bancos activo no puede pagar: la ventana abre lista para registrarlo sin medio. */
+/** Quien no tiene de dónde pagar (ni cuentas, ni chequeras, ni dinero guardado) abre listo para registrar sin medio. */
 export const registraSinMedioPorOmision = (medios: MediosDisponibles): boolean =>
-  medios.bancosActivo && medios.cuentas === 0 && medios.chequeras === 0;
+  sinMediosDeBanco(medios) && !medios.conDineroGuardado;
 
-export const pagoVacio = (forma: FormaDePagoDeAnticipo = 'transferencia'): EdicionDelPago => ({
+export const pagoVacio = (forma: FormaDeEntrega = 'transferencia'): EdicionDelPago => ({
   forma,
   fecha: '',
   cuentaBancariaId: null,
@@ -82,7 +103,7 @@ export const pagoVacio = (forma: FormaDePagoDeAnticipo = 'transferencia'): Edici
 
 export const anticipoNuevo = (
   trabajadorId: string | null = null,
-  forma: FormaDePagoDeAnticipo = 'transferencia',
+  forma: FormaDeEntrega = 'transferencia',
   paraQueOtroPague = false,
 ): EdicionDeAnticipo => ({
   ...pagoVacio(forma),
@@ -98,7 +119,7 @@ export const anticipoNuevo = (
 
 export const pagoNuevo = (
   datos: { id: string; trabajadorNombre: string; monto: string; cuota?: string },
-  forma: FormaDePagoDeAnticipo = 'transferencia',
+  forma: FormaDeEntrega = 'transferencia',
 ): EdicionDePagoDeAnticipo => ({
   ...pagoVacio(forma),
   abierta: true,
@@ -108,14 +129,16 @@ export const pagoNuevo = (
 
 /** Lo que va al servidor de cómo sale el dinero: solo lo que la forma usa. */
 export function datosDelPago(pago: EdicionDelPago, clave: string): DatosDePagoDeAnticipo {
+  const enEfectivo = esEnEfectivo(pago.forma);
   return {
     fecha: textoONulo(pago.fecha),
-    forma: pago.forma,
+    forma: formaDelServidor(pago.forma),
     cuentaBancariaId: pago.forma === 'transferencia' ? pago.cuentaBancariaId : null,
     chequeraId: pago.forma === 'cheque' ? pago.chequeraId : null,
-    referencia: pago.forma === 'efectivo_sin_banco' ? null : textoONulo(pago.referencia),
-    pagador: pago.forma === 'efectivo_sin_banco' ? textoONulo(pago.pagador) : null,
-    ...(pago.forma === 'efectivo_sin_banco' && pago.constancia ? { constancia: pago.constancia } : {}),
+    referencia: enEfectivo ? null : textoONulo(pago.referencia),
+    pagador: enEfectivo ? textoONulo(pago.pagador) : null,
+    ...(enEfectivo && pago.constancia ? { constancia: pago.constancia } : {}),
+    ...(pago.forma === 'dinero_guardado' ? { delDineroGuardado: true } : {}),
     claveDeIdempotencia: clave,
   };
 }
@@ -161,7 +184,7 @@ export function erroresDelPago(pago: EdicionDelPago): Record<string, string> {
     return { cuentaBancariaId: 'Elija la cuenta de la empresa de donde sale el anticipo.' };
   }
   if (pago.forma === 'cheque' && !pago.chequeraId) return { chequeraId: 'Elija la chequera del cheque.' };
-  return pago.forma === 'efectivo_sin_banco' ? erroresDelEfectivo(pago) : {};
+  return esEnEfectivo(pago.forma) ? erroresDelEfectivo(pago) : {};
 }
 
 /** Sin banco, la constancia de quien recibe es el único control. */
