@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { LockKeyhole, LockKeyholeOpen } from 'lucide-vue-next';
 import AyudaAmpliada from '@/modulos/core/componentes/AyudaAmpliada.vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -12,6 +12,7 @@ import {
   avisoDeFechaDeInicio,
 } from '../composables/datos-de-empresa';
 import { CAMPOS_EMPRESAS } from '../ayuda';
+import { usarIrAlCierre } from '../composables/ir-al-cierre';
 import type { CargaInicialEnEdicion } from '../composables/usar-carga-inicial';
 import BalanceDeApertura from './BalanceDeApertura.vue';
 import ResumenDelCierre from './ResumenDelCierre.vue';
@@ -21,6 +22,7 @@ const props = defineProps<{
   errores: Record<string, string>;
   /** Hay fecha guardada y sin cambios pendientes en el campo. */
   puedeCerrar: boolean;
+  irAlCierre?: boolean;
 }>();
 const fechaDeInicio = defineModel<string>('fechaDeInicio', { required: true });
 
@@ -28,6 +30,8 @@ const carga = computed(() => props.estado.carga);
 const cerrada = computed(() => carga.value?.cerrada ?? false);
 const avisoDeFecha = computed(() => (cerrada.value ? null : avisoDeFechaDeInicio(fechaDeInicio.value)));
 const errorDeSecciones = computed(() => avisoDeErrorEnSecciones(props.errores));
+const botones = ref<HTMLElement | null>(null);
+usarIrAlCierre(botones, () => Boolean(props.irAlCierre) && carga.value !== null && !cerrada.value);
 </script>
 
 <template>
@@ -83,7 +87,7 @@ const errorDeSecciones = computed(() => avisoDeErrorEnSecciones(props.errores));
       @ver="estado.balance.abrirVisor()"
       @cerrar-visor="estado.balance.cerrarVisor()"
     />
-    <div class="flex flex-wrap gap-2">
+    <div ref="botones" tabindex="-1" class="flex flex-wrap gap-2">
       <BotonBase
         v-if="!cerrada"
         v-permiso="'empresas.carga-inicial.cerrar'"

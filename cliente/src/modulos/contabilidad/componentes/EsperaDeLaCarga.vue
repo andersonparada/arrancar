@@ -13,7 +13,7 @@ const puedeCerrar = sesion.puede('empresas.carga-inicial.cerrar') && sesion.pued
     La carga inicial sigue abierta: las aperturas se armarán solas cuando se cierre.
     <RouterLink
       v-if="puedeCerrar && sesion.empresa"
-      :to="{ name: 'empresas.ficha', params: { empresaId: sesion.empresa.id }, query: { editar: '1' } }"
+      :to="{ name: 'empresas.ficha', params: { empresaId: sesion.empresa.id }, query: { editar: 'carga' } }"
       class="font-medium text-campo-700 underline dark:text-campo-300"
     >
       Ir a cerrar la carga inicial

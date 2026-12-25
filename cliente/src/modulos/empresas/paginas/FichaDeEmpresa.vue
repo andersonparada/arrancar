@@ -14,8 +14,14 @@ import { AYUDA_EMPRESAS } from '../ayuda';
 import { usarFichaDeEmpresa } from '../composables/usar-ficha-de-empresa';
 
 const props = defineProps<{ empresaId: string }>();
-const { empresa, estado, detalles, edicion, enviando, errores, abrir, guardar, cargaInicial, recargarLista } =
-  usarFichaDeEmpresa(props.empresaId, { editarAlLlegar: useRoute().query.editar === '1' });
+/** `editar=1` abre la ventana de edición; `editar=carga` además lleva al botón de cerrar la carga inicial. */
+const { editar } = useRoute().query;
+const ficha = usarFichaDeEmpresa(props.empresaId, {
+  editarAlLlegar: editar === '1' || editar === 'carga',
+  cerrarAlLlegar: editar === 'carga',
+});
+const { empresa, estado, detalles, edicion, enviando, errores } = ficha;
+const { abrir, guardar, cargaInicial, recargarLista, irAlCierre } = ficha;
 const volver = { texto: 'Empresas', ruta: '/empresas' };
 </script>
 
@@ -42,6 +48,7 @@ const volver = { texto: 'Empresas', ruta: '/empresas' };
       :errores="errores"
       :enviando="enviando"
       :carga-inicial="cargaInicial"
+      :ir-al-cierre="irAlCierre"
       @cerrar="edicion.abierta = false"
       @guardar="guardar"
     />

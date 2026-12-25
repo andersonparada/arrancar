@@ -18,6 +18,8 @@ const props = defineProps<{
   errores: Record<string, string>;
   enviando: boolean;
   cargaInicial: CargaInicialEnEdicion;
+  /** Al abrir, lleva la vista y el foco al botón de cerrar la carga inicial. */
+  irAlCierre?: boolean;
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeEmpresa>({ required: true });
@@ -88,6 +90,7 @@ const cerrarVentana = () => (props.cargaInicial.hayVentanaEncima ? undefined : e
           :estado="cargaInicial"
           :errores="errores"
           :puede-cerrar="puedeCerrar"
+          :ir-al-cierre="irAlCierre"
         />
         <CampoInterruptor
           v-model="edicion.activa"

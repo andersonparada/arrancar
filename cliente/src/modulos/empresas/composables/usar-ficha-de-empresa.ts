@@ -1,4 +1,4 @@
-import { computed, watch, type Ref } from 'vue';
+import { computed, ref, watch, type Ref } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import type { Empresa } from '../servicios/empresas.api';
@@ -55,8 +55,20 @@ function abrirAlLlegar(empresa: Ref<Empresa | null>, abrir: (empresa: Empresa) =
   );
 }
 
+/** Quien llega a cerrar la carga inicial va derecho al botón, una sola vez: al cerrar la ventana se olvida. */
+function usarLlegadaAlCierre(pedido: boolean, edicion: Ref<{ abierta: boolean }>): Ref<boolean> {
+  const irAlCierre = ref(pedido);
+  watch(
+    () => edicion.value.abierta,
+    (abierta) => {
+      if (!abierta) irAlCierre.value = false;
+    },
+  );
+  return irAlCierre;
+}
+
 /** La ficha de una empresa: sus datos, la fecha de inicio y la ventana de edición, que es la misma de la lista. */
-export function usarFichaDeEmpresa(empresaId: string, { editarAlLlegar = false } = {}) {
+export function usarFichaDeEmpresa(empresaId: string, { editarAlLlegar = false, cerrarAlLlegar = false } = {}) {
   const pantalla = usarEmpresas();
   const { carga, fiscales } = usarDatosDeLaFicha(empresaId, pantalla.edicion);
   const empresa = computed(() => pantalla.empresas.value.find(({ id }) => id === empresaId) ?? null);
@@ -66,5 +78,6 @@ export function usarFichaDeEmpresa(empresaId: string, { editarAlLlegar = false }
   ]);
   const estado = estadoDeLaFicha(pantalla, empresa);
   if (editarAlLlegar) abrirAlLlegar(empresa, pantalla.abrir);
-  return { ...pantalla, empresa, detalles, estado };
+  const irAlCierre = usarLlegadaAlCierre(cerrarAlLlegar, pantalla.edicion);
+  return { ...pantalla, empresa, detalles, estado, irAlCierre };
 }
