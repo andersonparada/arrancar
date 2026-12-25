@@ -30,6 +30,16 @@ async function factores(prestaciones: number, cuotas: number): Promise<void> {
   }
 }
 
+async function reserva(valor: 'fiscal' | 'ninguna'): Promise<void> {
+  await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
+  const puesto = await entorno.soporte.put('/api/configuracion/planilla.provisiones.indemnizacion', {
+    nivel: 'empresa',
+    valor,
+    motivo: 'Lo que decidió la empresa con su contador',
+  });
+  expect(puesto.estado, JSON.stringify(puesto.cuerpo)).toBeLessThan(300);
+}
+
 beforeAll(async () => {
   e = await cultivos.prepararLaSiembra(entorno, 'diaestimado', ['activos-fijos']);
   await cultivos.jornalesDePlanilla(e.cuenta);
@@ -44,7 +54,7 @@ describe('el costo estimado de la mano de obra de una siembra', () => {
     expect((await costos()).manoDeObraEstimada).toBeNull();
   });
 
-  it('con labores anotadas va aparte del costo registrado, y sin factores dice que faltan las cargas', async () => {
+  it('con labores anotadas va aparte del costo registrado; sin factores, con las prestaciones provisionadas', async () => {
     const gente = e.gente.slice(0, 2);
     const cuerpo = dias.cuerpoDelDia(e.escenario, {
       cuadrillaId: e.cuadrillaId,
@@ -64,13 +74,23 @@ describe('el costo estimado de la mano de obra de una siembra', () => {
       salarial: '303.33',
       bonificacion: '19.44',
       cuotasPatronales: '0.00',
-      prestaciones: '0.00',
-      total: '322.77',
-      totalConLoEstimado: '322.77',
+      // Sin porcentaje propio: 20.83 % de aguinaldo, bono 14 y vacaciones, que es lo que la empresa provisiona.
+      prestaciones: '63.18',
+      total: '385.95',
+      totalConLoEstimado: '385.95',
       faltanCargas: true,
       laboresPendientes: 1,
       laboresIncompletas: 0,
     });
+  });
+
+  it('con la reserva para indemnizaciones, el estimado también la cuenta', async () => {
+    await reserva('fiscal');
+    const conReserva = await costos();
+    await reserva('ninguna');
+
+    expect(conReserva.manoDeObraEstimada).toMatchObject({ prestaciones: '88.45', total: '411.22' });
+    expect((await costos()).manoDeObraEstimada).toMatchObject({ prestaciones: '63.18' });
   });
 
   it('suma las cargas de la empresa: cuotas solo por quien cotiza', async () => {

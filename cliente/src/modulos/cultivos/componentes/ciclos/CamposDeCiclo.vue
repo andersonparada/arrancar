@@ -143,7 +143,7 @@ const ayudaDeClase = computed(() => AYUDA_DE_CLASE_DE_CICLO[edicion.value.clase 
           v-model="edicion.produccionEsperada"
           etiqueta="Producción esperada"
           paso="any"
-          ayuda="Total que espera cosechar del producto principal en todo el ciclo, en su unidad base (la de Inventarios), en el estado en que se vende. Después de una pérdida, corríjala con lo que espera cosechar del área que quedó. Si la siembra venía de antes, anote solo lo que falta por cosechar."
+          ayuda="Si la siembra venía de antes, anote solo lo que falta por cosechar. Si no, el total que espera cosechar del producto principal en todo el ciclo, en su unidad base (la de Inventarios), en el estado en que se vende. Después de una pérdida, corríjala con lo que espera cosechar del área que quedó."
           :error="errores.produccionEsperada"
         />
       </div>

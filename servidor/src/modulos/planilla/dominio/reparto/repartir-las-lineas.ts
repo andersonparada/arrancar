@@ -62,15 +62,17 @@ class Reparto {
 
   /**
    * El sueldo por el período: a cada tarjeta, su parte del día entre los días pagados; el resto, a la persona (todo, si
-   * ninguna tarjeta ocupa parte). Nulo si el recibo no paga sueldo.
+   * ninguna tarjeta ocupa parte). Nulo si el recibo no paga sueldo: un concepto propio de salario a quien va por jornal
+   * no lo es, y su bonificación sigue los días y las labores.
    */
   sueldo(): Bolsa | null {
     const lineas = this.lineas(esSueldo);
     const { periodo, diasPagados } = this.recibo;
-    if (lineas.length === 0) return null;
     const conSueldo = this.trabajo.renglones.filter(
       (r) => r.conSueldo && r.tarjeta.fecha >= periodo.desde && r.tarjeta.fecha <= periodo.hasta,
     );
+    const hayBase = lineas.some(({ claveDeSistema }) => claveDeSistema === 'sueldo_ordinario');
+    if (lineas.length === 0 || (!hayBase && conSueldo.length === 0)) return null;
     const dias = porParte(conSueldo);
     const resto = Math.round(Number(diasPagados) * DIEZMILESIMAS) - totalDe(dias);
     if (resto > 0) acumular(dias, new Map([[DE_LA_PERSONA, resto]]));

@@ -1,6 +1,6 @@
 /**
  * PL-11c: soporte fija «De Planilla» y su fecha por empresa, con motivo y rastro. Sin Planilla no se ofrece, y la fecha
- * no puede caer dentro de una planilla aprobada cuya mano de obra no llegó a las siembras.
+ * no puede caer dentro de una planilla aprobada que no dejó costo en ninguna siembra.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';

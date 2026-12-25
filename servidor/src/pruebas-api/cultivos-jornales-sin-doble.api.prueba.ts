@@ -47,7 +47,9 @@ describe('ningún jornal se cuenta dos veces', () => {
 
     const encima = await fijar(DESDE, '2026-05-11');
     expect(encima.cuerpo.error).toMatchObject({ codigo: 'inicio_de_jornales_con_labores_en_cultivos' });
-    expect(encima.cuerpo.error.mensaje).toContain('hasta el 11/05/2026. Ponga como inicio el 12/05/2026');
+    expect(encima.cuerpo.error.mensaje).toContain(
+      'hasta el 11/05/2026. Si esos días ya se pagaron, ponga como inicio el 12/05/2026',
+    );
 
     expect((await fijar(DESDE, '2026-05-12')).estado).toBe(204);
     const despues = await enCultivos('2026-05-13');

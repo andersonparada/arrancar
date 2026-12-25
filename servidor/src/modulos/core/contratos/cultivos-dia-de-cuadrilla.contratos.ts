@@ -1,6 +1,6 @@
 /**
  * Órdenes entre Planilla («El día de la cuadrilla») y Cultivos (`diseno-dia-de-la-cuadrilla.md` §10.1). Casi todas las envía
- * Planilla; el costo estimado lo pide Cultivos. Corren en la
+ * Planilla; el costo estimado y las prestaciones que provisiona los pide Cultivos. Corren en la
  * transacción de quien las envía, con la seguridad por fila de su operador, y no exigen permisos de Cultivos: basta el de
  * anotar el día. Con Cultivos apagado, Planilla no las envía.
  */
@@ -136,6 +136,11 @@ declare module './mediador.contratos.js' {
       /** `laboresDelDia`: las de la siembra; solo ellas se redondean, para que su suma no dependa de las demás. */
       datos: { localidadId: string; desde: string; hasta: string; laboresDelDia: string[] };
       respuesta: CostoEstimadoDeLaborDePlanilla[];
+    };
+    /** El porcentaje de prestaciones, en centésimas (20.83 es 2083), que la empresa provisiona hoy. */
+    'planilla.prestaciones_que_provisiona': {
+      datos: Record<string, never>;
+      respuesta: { factorDePrestaciones: number };
     };
     'cultivos.lugares_para_labores': { datos: { localidadId: string; fecha: string }; respuesta: LugaresParaLabores };
     'cultivos.asignar_costo_de_planilla': { datos: OrdenDeCostoDePlanilla; respuesta: { asignadas: number } };

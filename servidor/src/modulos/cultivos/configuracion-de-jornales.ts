@@ -36,7 +36,7 @@ export const JORNALES: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.jornales.origen_desde',
     descripcion:
-      'Desde qué fecha las labores de las siembras se anotan en «El día de la cuadrilla» de Planilla. Sin fecha, se anotan en Cultivos. No puede caer dentro de una planilla ya aprobada cuya mano de obra no llegó a las siembras, ni hacer que un jornal ya anotado en Cultivos o en El día de la cuadrilla se cuente dos veces.',
+      'Desde qué fecha las labores de las siembras se anotan en «El día de la cuadrilla» de Planilla. Sin fecha, se anotan en Cultivos. No puede caer dentro de una planilla ya aprobada que no dejó costo en ninguna siembra, ni hacer que un jornal ya anotado en Cultivos o en El día de la cuadrilla se cuente dos veces.',
     esquema: z.iso.date().nullable(),
     predeterminado: null,
     niveles: ['empresa'],
@@ -47,7 +47,7 @@ export const JORNALES: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.jornales.factor_de_prestaciones',
     descripcion:
-      'Porcentaje de prestaciones (aguinaldo, bono 14, vacaciones e indemnización) sobre el salario sin bonificación, para todo trabajador. Referencia: 30.55. Lo fija la empresa con su contador.',
+      'Porcentaje de prestaciones (aguinaldo, bono 14, vacaciones e indemnización) sobre el salario sin bonificación, para todo trabajador. Referencia: 30.55 si reserva indemnización y 20.83 si no. Lo fija la empresa con su contador. Mientras no lo fije, la mano de obra por confirmar se estima con lo que la empresa provisiona.',
     esquema: porcentaje,
     predeterminado: 0,
     niveles: ['empresa'],

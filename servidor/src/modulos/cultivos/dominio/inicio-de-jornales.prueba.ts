@@ -20,7 +20,7 @@ describe('ningún jornal se cuenta dos veces', () => {
 
   it('no empieza en una fecha con jornales ya anotados en Cultivos y dice desde cuándo sí', () => {
     expect(() => exigirQueNoSeCuentenDosVeces('2027-01-04', enCultivos)).toThrow(
-      'hasta el 05/01/2027. Ponga como inicio el 06/01/2027',
+      'hasta el 05/01/2027. Si esos días ya se pagaron, ponga como inicio el 06/01/2027',
     );
     expect(() => exigirQueNoSeCuentenDosVeces('2027-01-05', enCultivos)).toThrow('06/01/2027');
     expect(() => exigirQueNoSeCuentenDosVeces('2027-01-06', enCultivos)).not.toThrow();
