@@ -540,6 +540,13 @@
       "when": 1798074609521,
       "tag": "0076_cu7h_cosechado_por_parcela",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1798157881154,
+      "tag": "0077_ct_ter_tercero_sin_proteccion",
+      "breakpoints": true
     }
   ]
 }

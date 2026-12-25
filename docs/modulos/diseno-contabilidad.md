@@ -9701,7 +9701,9 @@ Un commit por paso.
 
 Decisiones al programar:
 
-- Asignar solo el tercero lleva la **fecha original** si el mes sigue abierto y el primer día abierto si ya se cerró. Saca la línea de la cuenta donde había quedado y la pone en la misma con el otro tercero, también si el movimiento es de un ejercicio anterior.
+- Asignar solo el tercero lleva la **fecha original** si el mes sigue abierto y el primer día abierto si ya se cerró. Saca la línea de la cuenta donde había quedado y la pone en la misma con el otro tercero, también si el movimiento es de un ejercicio anterior. **Límite:** si el movimiento ya se había reclasificado (o corregido), la asignación no va antes de la partida que llevó el monto a esa cuenta: la fecha mínima es la de su partida vigente más reciente.
+- Lo sin tercero que queda en cero dentro de un mismo documento de origen y cuenta (la línea original y la que la salda al asignar) no sale en el auxiliar ni en el hallazgo `lineas_sin_tercero`, a partir de la fecha en que se salda. Los montos opuestos de documentos distintos siguen saliendo.
+- Un cheque reclasificado a «Pago a proveedores» conserva su tercero: solo la nota marcada lo deja. El disparador de Cultivos que protege los movimientos con costo asignado no mira el tercero.
 - El aviso de «este concepto pide tercero» sale debajo del campo mientras se captura, no después de guardar. El campo es solo un botón discreto salvo que el concepto lo pida o ya haya uno puesto.
 - «Asignar después» se ofrece en la tarjeta de la nota y en el reporte de movimientos (una fila o varias). Los cheques se asignan desde el reporte, no desde la lista de cheques. Si en un lote van notas y cheques, son dos peticiones: cada una es todo o nada.
 - `terceros.ver` se exige en la ruta solo cuando se manda un tercero (quitarlo o no mandarlo no lo pide). Bancos suma `terceros` a `usaTablasDe`.
@@ -9710,7 +9712,7 @@ Decisiones al programar:
 
 Pendientes:
 
-- `contador-guatemala`: confirmar la pregunta 1 (fecha original al asignar con el mes abierto); quedó programado lo recomendado.
+- Pregunta 1 (fecha original al asignar con el mes abierto): **respondida que sí**, como criterio profesional y con el límite de la partida que llevó el monto a la cuenta.
 - Si se cambia el enlace de la cuenta de retenciones a terceros, las líneas que se sumen a la cuenta **anterior** ya no salen reservadas.
 - El reporte de movimientos no filtra por «sin tercero».
 
