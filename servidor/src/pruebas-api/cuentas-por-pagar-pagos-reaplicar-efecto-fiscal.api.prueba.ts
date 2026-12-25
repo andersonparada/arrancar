@@ -17,7 +17,7 @@ describe('reaplicar un efectivo sin efecto fiscal', () => {
     const proveedor = await e.mundo.unProveedor();
     const exenta = await e.cargoAutorizado(proveedor, '40000.00');
     await consultar(
-      `update libro_de_compras.documentos set iva_no_acreditable = iva
+      `update libro_de_compras.documentos set iva_no_acreditable = iva, motivo_sin_credito = 'no_vinculado'
         where id = (select documento_id from cuentas_por_pagar.documentos where id = $1)`,
       [exenta],
     );
