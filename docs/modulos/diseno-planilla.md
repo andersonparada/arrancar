@@ -16990,3 +16990,42 @@ Se puede escribir la migración C, con el paso 4 ya unido. **Notas bajas (no det
 - **`abogado-laboral-guatemala`:** los textos marcados en F, antes de unir los cinco pasos.
 - **Paso 4:** N1.
 - **`representante-del-usuario`:** solo si no está de acuerdo con M2.
+
+## 44. PL-IGSS-MIN programado: cuota mínima del IGSS (servidor y cliente, 2026-12-25)
+
+**Respuesta del representante del usuario (2026-12-25).** El estimado usa la base por días del período
+(`planilla.igss.base_minima_por_periodo`, `por_dias` o `mes_completo`, auditada) y además dice cuánto más podría pedir
+el IGSS. No se presenta sin el total de la boleta. Repartir el ajuste entre siembras va después; mientras tanto la
+rentabilidad dice cuánto queda sin repartir. La vista previa del mes en curso avisa con lo ya aprobado, como «Estimado
+parcial». El contador de la finca consulta al IGSS; no bloquea.
+
+**Lo que hace.**
+
+- Preparar estima por persona afiliada y por mes, y congela el detalle en `planilla.ajustes_minimos`. No asienta nada.
+  Si faltan planillas del mes por aprobar, no da el ajuste y avisa.
+- Presentar pide el total de la boleta del portal y sus recargos. El ajuste es boleta menos recargos menos las cuatro
+  cuotas; si difiere del estimado pide motivo. Una boleta menor que las cuotas no se presenta, salvo redondeo
+  (`planilla.igss.tolerancia_de_redondeo`, Q1.00). Aquí se asienta: gasto o costo del patrono, nunca un descuento a la
+  persona ni un gasto no deducible.
+- Pagar usa la cifra del portal y confirma los recargos. Anular una presentada o pagada revierte el asiento.
+- Nada va al recibo. La pantalla dice «estimado: manda la cifra del portal» y, si hay ajuste, que no se dé de baja y
+  alta cada semana para bajar la cuota.
+- Migraciones `0159` y `0160` de Planilla. Sin permisos nuevos; una ruta nueva
+  (`GET /planilla/declaraciones/:declaracionId/cuota-minima`, con `ver`).
+
+**Decisiones al programar.**
+
+- La columna `total` de la declaración sigue siendo las cuatro cuotas y no la puede cambiar la aplicación; lo que se
+  paga es `total` más `ajuste`.
+- Las columnas y los eventos se diseñaron al programar, sin pasada del `arquitecto-de-datos`.
+- La nota de rentabilidad solo cuenta lo de producción y no sale para quien ve una parte de la empresa.
+
+**Pendientes.**
+
+- **`contador-guatemala`:** confirmar la cuenta de los centavos cuando la boleta es menor que las cuotas dentro de la
+  tolerancia. Hoy van a «Otros ingresos».
+- **Contador de la finca, con el IGSS:** base por días o mes completo y circunscripción del mínimo.
+- Antes de cerrar la primera cosecha: repartir el ajuste entre siembras.
+- Anotado, sin programar: complementos y devoluciones del IGSS; dos circunscripciones en un mes y días de suspensión
+  (solo «revise»); serie C de diciembre; quien no contribuye a IVS; aviso al cerrar el mes contable si falta el ajuste.
+

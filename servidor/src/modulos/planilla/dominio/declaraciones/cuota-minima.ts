@@ -1,5 +1,4 @@
 import { porcentajesSumadosDe } from '../calculo/dinero.js';
-import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { ultimoDiaDelMes } from '../periodos-de-planilla.js';
 import type { MinimoDeLey } from '../salario-minimo.js';
 import type {
@@ -112,6 +111,3 @@ export function totalesDelEstimado(personas: readonly AjusteDePersona[]) {
     ajusteMaximoCentavos: personas.reduce((suma, { ajusteMaximoCentavos }) => suma + ajusteMaximoCentavos, 0),
   };
 }
-
-/** El texto de un monto del estimado para un mensaje. */
-export const quetzales = (centavos: number): string => `Q${deCentavos(centavos)}`;

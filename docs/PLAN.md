@@ -8653,3 +8653,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-25 — Instalación INST-5.** Aviso de respaldos dentro de la aplicación: soporte ve qué copia falló, falta o está
   atrasada; en la empresa, quien tiene `respaldos.ver` ve «al día» o «avise a soporte». Sin correo ni servicios externos.
   Detalle y pendientes en `docs/modulos/lista-primer-cliente-finca.md` y `docs/INSTALACION.md`.
+- **2026-12-25 — Planilla PL-IGSS-MIN (alcance corto).** Al preparar la declaración se estima por persona la cuota mínima
+  del IGSS, a cargo del patrono; al presentar se anota la boleta del portal, y solo esa cifra se asienta y se paga
+  (migraciones `0159` y `0160`, sin permisos nuevos). Falta que el contador confirme la cuenta del redondeo y repartir el
+  ajuste entre siembras antes de la primera cosecha. Detalle en `docs/modulos/diseno-planilla.md` §44.
