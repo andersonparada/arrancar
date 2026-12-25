@@ -108,6 +108,12 @@ export const esquemaAtencion = z.union([
   z.strictObject({ atencion: z.literal('pagada_aparte'), motivo, conceptoId: z.uuid(), monto: montoPositivo }),
 ]);
 
+export const esquemaConsultaDeFaltas = z.object({
+  desde: fechaObligatoria().optional(),
+  hasta: fechaObligatoria().optional(),
+  grupoDePagoId: z.uuid().optional(),
+});
+
 export const esquemaSinTrabajo = z.strictObject({ motivo });
 
 export const esquemaConsultaDeLaPantalla = z.object({
@@ -166,5 +172,6 @@ export type DiaSolicitado = z.infer<typeof esquemaDia>;
 export type PantallaSolicitada = z.infer<typeof esquemaConsultaDeLaPantalla>;
 export type CorreccionSolicitada = z.infer<typeof esquemaCorreccion>;
 export type AnulacionSolicitada = z.infer<typeof esquemaAnulacion>;
+export type ConsultaDeFaltas = z.infer<typeof esquemaConsultaDeFaltas>;
 export type AtencionSolicitada = z.infer<typeof esquemaAtencion>;
 export type SinTrabajoSolicitado = z.infer<typeof esquemaSinTrabajo>;

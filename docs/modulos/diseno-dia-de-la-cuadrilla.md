@@ -1505,12 +1505,12 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-RANGO | **Hecho (2026-12-23), ver §26.** Los rangos de fechas que no se aplicaban en funciones SQL y el séptimo pagado dos veces al pasar de semanal a quincenal | Servidor | PL-DESC-a | Demo, bloque 1 |
 | PL-ASU | **Hecho (2026-12-25): servidor en §27 y pantallas en §27.1.** Trabajo en asueto y descanso con 50 % más, para jornal, hora y destajo; convierte lo pendiente. Caso 29 | Servidor y cliente | PL-DIA-6b, pregunta 4 | Cliente con Planilla |
 | PL-ASU-QA | **Hecho (2026-12-25), ver §27.2.** Aviso de asueto o descanso antes de marcar, lista sin marcar en el día libre, «Pagar con recargo» a todas juntas y ventana manual sin fechas futuras | Servidor y cliente | PL-ASU | Cliente con Planilla |
-| PL-DIA-12 | Faltas por clasificar, reportes «Trabajo por día» y «Quién necesitó complemento», y hoja semanal en blanco | Servidor y cliente | PL-DIA-6a | Cliente con Planilla |
+| PL-DIA-12 | **Hecho (2026-12-25), ver §28.** Faltas por clasificar, reportes «Trabajo por día» y «Quién necesitó complemento», y hoja semanal en blanco | Servidor y cliente | PL-DIA-6a | Cliente con Planilla |
 | PL-DIA-13 | Horas extra de quien va por tarea, límite semanal, «Es el horario normal de ese día» y puestos sin límite de jornada. Caso 12 | Servidor y cliente | PL-DIA-2b, PL-DIA-7b, pregunta 5 | Cliente con Planilla |
 | PL-DIA-14 | Asueto nunca bajo el mínimo de su fecha y permiso con goce del destajista. Caso 32 | Servidor | PL-DIA-2a | Cliente con Planilla |
 | PL-DIA-15 | Alza de precio hacia atrás y diferencia en complementaria | Servidor y cliente | PL-DIA-6b | Cliente con Planilla |
 | PL-DIA-18 | Excel de labores y precios | Servidor y cliente | PL-DIA-4 | Cliente con Planilla |
-| PL-DIA-19 | Dos fincas en un día, «Hoy no le tocaba» y «Vino unas horas» | Servidor y cliente | PL-DIA-7b | Cliente con Planilla |
+| PL-DIA-19 | **Parte corta hecha (2026-12-25), ver §28; dos fincas sigue pendiente.** Dos fincas en un día, «Hoy no le tocaba» y «Vino unas horas» | Servidor y cliente | PL-DIA-7b | Cliente con Planilla |
 | PL-DIA-20 | Interruptor del pago por lluvia, con motivo y aviso | Servidor y cliente | PL-DIA-7b, pregunta 5 | Cliente con Planilla |
 | PL-DIA-21 | Señales contra personas inventadas en la ficha de aprobación y borrado diario de borradores | Servidor y cliente | PL-DIA-5b | Cliente con Planilla |
 | PL-IGSS-MIN | Cuota mínima del IGSS por mes al preparar la declaración, a cargo del patrono y proporcional; con diseño propio y el acuerdo cotejado | Servidor y cliente | Dictamen del contador | Cliente con jornaleros afiliados |
@@ -3201,3 +3201,45 @@ Pendientes, con salida manual:
 - **Abogado:** cuál es el descanso cuando rota; quien se comprometió a llegar en asueto y no llegó no queda con falta desde
   esta pantalla.
 - Falta verlo en la aplicación (celular, modo oscuro y un 25 de diciembre con una cuadrilla grande).
+
+## 28. PL-DIA-12 y PL-DIA-19 (parte corta), hechos (2026-12-25)
+
+Sin migraciones, sin permisos nuevos (la base ya admitía `no_le_tocaba` y las horas).
+
+**«Vino unas horas» y «Hoy no le tocaba».** Se eligen en el nombre de cada persona.
+
+- Las horas son **menos** que su jornada y van solas: sin «Medio día» ni horas extra. Su parte del día es horas ÷ jornada;
+  se pregunta el porqué igual que en el medio día (§6.4), y con lluvia u orden de la empresa se paga el día entero.
+- El pago por día **no** va en medios días: se paga la proporción, repartida entre sus labores como en §6.2.
+- «Hoy no le tocaba» no crea novedad, ni falta, ni sale en «Faltas por clasificar»; no quita séptimo por falta.
+
+**Faltas por clasificar** (`/planilla/faltas`, `GET …/dias-de-cuadrilla/faltas`; la pantalla pide
+`planilla.novedades.crear` y `planilla.dias-de-cuadrilla.ver`). Lista «Faltó» y «Pidió permiso» de días vigentes sin una
+ausencia que cubra la fecha; quien vino ese día con otra cuadrilla no sale. Se elige el motivo y se registra la ausencia de
+un día como novedad sin planilla. La ficha de la planilla dice cuántas esperan en su período y grupo.
+
+**Reportes** (en «Reportes de planilla», imprimen y exportan).
+
+- «Trabajo por día»: fecha, cuadrilla, persona, labor, lugar, forma, días, horas y cantidad. El importe es el **estimado**
+  al anotar (pago directo) y solo sale con `planilla.montos.ver`.
+- «Quién necesitó complemento»: las líneas de complemento de las planillas calculadas, aprobadas o pagadas, con la labor
+  de ese día.
+
+**Hoja semanal en blanco** (`/planilla/dia/hoja`, enlace desde El día): la gente que la pantalla propone hoy, en su orden,
+de lunes a domingo y con renglones libres. Se imprime con el navegador; no lleva dinero.
+
+Decisiones:
+
+- El aviso de faltas es de la pantalla de la planilla; no se guarda como advertencia del cálculo.
+- «Faltas por clasificar» tiene entrada de menú propia en Operación, solo para quien puede anotar novedades.
+
+Pendientes, con salida manual:
+
+- **Dos fincas en un día:** no se programó.
+- «Unas horas» de menos de medio día con una labor por día **y** otra por tarea: se rechaza; se quita una y la anota la
+  oficina.
+- Una suspensión o un permiso de varios días se anota en Novedades con todos sus días (desde la lista se registra uno).
+- La lista de faltas trae las 500 más antiguas.
+- A quien «no le tocaba» la propuesta del día siguiente lo trae otra vez marcado como presente.
+- La hoja no trae lo ya anotado de la semana: es para escribir a mano.
+- Falta verlo en la aplicación (celular, modo oscuro e impresión).

@@ -219,3 +219,4 @@ export interface PrecioPendiente {
 }
 
 export type * from './pendientes-de-dias.tipos';
+export type * from './faltas-por-clasificar.tipos';

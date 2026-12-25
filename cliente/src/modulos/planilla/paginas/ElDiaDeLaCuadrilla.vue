@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 import { UsersRound } from 'lucide-vue-next';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
@@ -56,6 +56,12 @@ const vacio = vacioDeCuadrillas(veTodas, 'El día se anota por cuadrilla: es el 
         :cuadrillas="cuadrillas"
         :bloqueado="encabezadoBloqueado"
       />
+      <RouterLink
+        :to="{ name: 'planilla.dia.hoja', query: cuadrillaId ? { cuadrillaId } : {} }"
+        class="inline-block text-sm font-medium text-campo-700 underline dark:text-campo-300"
+      >
+        Hoja semanal en blanco para imprimir
+      </RouterLink>
       <TiraDeLaSemana v-if="semana.length" :dias="semana" :bloqueada="encabezadoBloqueado" @elegir="elegirDia" />
       <p v-if="!cuadrillaId" :class="nota">Elija la cuadrilla para ver quién vino.</p>
       <p v-else-if="!fecha" :class="nota" role="status">Falta la fecha: elija el día que va a anotar.</p>

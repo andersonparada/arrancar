@@ -10,6 +10,7 @@ import type {
 } from '../dto/reporte.dto.js';
 import type { LectorDeCifras } from '../lector-de-cifras.js';
 import type { ConsultasDeReportesDeCuadrillas } from '../puertos/puertos-de-reportes-de-cuadrillas.js';
+import type { ConsultasDeReportesDelDia } from '../puertos/puertos-de-reportes-del-dia.js';
 import type {
   ConsultasDeReportes,
   LectorDePoliticaDeAnticipos,
@@ -21,6 +22,7 @@ import type {
 export interface FuentesDeReporte {
   consultas: ConsultasDeReportes;
   cuadrillas: ConsultasDeReportesDeCuadrillas;
+  dias: ConsultasDeReportesDelDia;
   politicaDelIsr: PoliticaDelMesDelIsr;
   politicaDeContingencia: LectorDePoliticaDeContingencia;
   politicaDeAnticipos: LectorDePoliticaDeAnticipos;

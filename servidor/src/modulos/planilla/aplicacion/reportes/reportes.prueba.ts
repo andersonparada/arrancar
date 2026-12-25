@@ -29,6 +29,7 @@ describe('catálogo de reportes', () => {
     expect(sinDinero.map((reporte) => reporte.clave)).toEqual([
       'datos-incompletos',
       'cuadrillas',
+      'trabajo-por-dia',
       'contingencia-laboral',
     ]);
   });

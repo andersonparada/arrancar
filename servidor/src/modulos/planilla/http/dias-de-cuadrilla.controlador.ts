@@ -1,3 +1,4 @@
+import type { ListarFaltasPorClasificar } from '../aplicacion/casos-uso/dias-de-cuadrilla/listar-faltas.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
@@ -23,6 +24,7 @@ export interface CasosDeUsoDeDias {
   atender: AtenderRevisionDelDia;
   sinTrabajo: MarcarSinTrabajo;
   pendientes: ListarPendientesDeDias;
+  faltas: ListarFaltasPorClasificar;
   corregir: CorregirDiaDeCuadrilla;
   anular: AnularDiaDeCuadrilla;
   preparar: PrepararDiaDeCuadrilla;
@@ -60,6 +62,9 @@ function atencionDe(revisionId: string, cuerpo: esquemas.AtencionSolicitada): So
 
 export class DiasDeCuadrillaControlador {
   constructor(private readonly casos: CasosDeUsoDeDias) {}
+
+  faltas = (solicitud: Con<esquemas.ConsultaDeFaltas>) =>
+    this.casos.faltas.ejecutar(operadorDe(solicitud), solicitud.query);
 
   pantalla = (solicitud: Con<esquemas.PantallaSolicitada>) =>
     this.casos.preparar.ejecutar(operadorDe(solicitud), solicitud.query);

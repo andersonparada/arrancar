@@ -43,6 +43,10 @@ export class ApiDiasDeCuadrilla {
     return this.http.crear<tipos.RespuestaDelDia>(`${RUTA}/${diaId}/anular`, { motivo });
   }
 
+  faltas(filtro: tipos.FiltroDeFaltas = {}) {
+    return this.http.obtener<tipos.FaltaPorClasificar[]>(`${RUTA}/faltas`, { ...filtro });
+  }
+
   pendientes() {
     return this.http.obtener<tipos.PendientesDeDias>(`${RUTA}/pendientes`);
   }

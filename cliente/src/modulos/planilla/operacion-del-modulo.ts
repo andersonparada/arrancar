@@ -1,4 +1,4 @@
-import { CalendarDays, HandCoins, PenLine, Receipt, ShieldCheck } from 'lucide-vue-next';
+import { CalendarDays, HandCoins, PenLine, Receipt, ShieldCheck, UserX } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import { VENTANAS_PLANILLA } from './textos';
@@ -10,6 +10,22 @@ export const RUTAS_DE_OPERACION: RouteRecordRaw[] = [
     name: 'planilla.dia',
     component: () => import('./paginas/ElDiaDeLaCuadrilla.vue'),
     meta: { permiso: 'planilla.dias-de-cuadrilla.crear', titulo: VENTANAS_PLANILLA.diaDeCuadrilla.titulo },
+  },
+  {
+    path: '/planilla/dia/hoja',
+    name: 'planilla.dia.hoja',
+    component: () => import('./paginas/HojaSemanal.vue'),
+    meta: { permiso: 'planilla.dias-de-cuadrilla.crear', titulo: VENTANAS_PLANILLA.hojaSemanal.titulo },
+  },
+  {
+    path: '/planilla/faltas',
+    name: 'planilla.faltas',
+    component: () => import('./paginas/FaltasPorClasificar.vue'),
+    meta: {
+      permiso: 'planilla.novedades.crear',
+      ademasPermisos: ['planilla.dias-de-cuadrilla.ver'],
+      titulo: VENTANAS_PLANILLA.faltasPorClasificar.titulo,
+    },
   },
   {
     path: '/planilla/planillas',
@@ -91,6 +107,14 @@ export const ENTRADAS_DE_OPERACION: EntradaMenu[] = [
     icono: CalendarDays,
     seccion: 'operacion',
     permiso: 'planilla.dias-de-cuadrilla.crear',
+  },
+  {
+    titulo: VENTANAS_PLANILLA.faltasPorClasificar.titulo,
+    ruta: '/planilla/faltas',
+    icono: UserX,
+    seccion: 'operacion',
+    permiso: 'planilla.novedades.crear',
+    ademasPermisos: ['planilla.dias-de-cuadrilla.ver'],
   },
   {
     titulo: VENTANAS_PLANILLA.planillas.titulo,

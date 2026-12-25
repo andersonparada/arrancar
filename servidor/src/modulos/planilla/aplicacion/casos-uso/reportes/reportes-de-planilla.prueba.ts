@@ -51,6 +51,7 @@ const dependencias: DependenciasDeReportes = {
     contratistasConJornadas: async () => [],
     sinRepartir: async () => [],
   },
+  dias: { trabajoPorDia: async () => [], complementos: async () => [] },
   politicaDelIsr: { criterio: async () => 'devengo' },
   politicaDeAnticipos: { diasPorPagarParaAvisar: async () => 3 },
   politicaDeContingencia: {

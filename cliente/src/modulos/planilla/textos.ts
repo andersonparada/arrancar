@@ -80,6 +80,15 @@ export const VENTANAS_PLANILLA = {
     titulo: 'El día de la cuadrilla',
     descripcion: 'Quién vino y qué hizo cada quien. Cada labor se escribe una sola vez.',
   },
+  faltasPorClasificar: {
+    titulo: 'Faltas por clasificar',
+    descripcion:
+      'Quienes faltaron o pidieron permiso en El día de la cuadrilla y todavía no tienen su ausencia anotada.',
+  },
+  hojaSemanal: {
+    titulo: 'Hoja semanal en blanco',
+    descripcion: 'La gente de la cuadrilla en el orden de la pantalla, para anotar en papel y pasarlo después.',
+  },
   asistenciaDeCuadrilla: {
     titulo: 'Asistencia del día',
     descripcion: 'Anote quién trabajó hoy, medio día o faltó, con un toque por persona.',

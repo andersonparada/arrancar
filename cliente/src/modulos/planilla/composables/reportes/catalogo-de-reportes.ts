@@ -54,6 +54,20 @@ export const CATALOGO_DE_REPORTES_DE_PLANILLA: readonly DefinicionDeReportePanta
     conMontos: false,
   },
   {
+    clave: 'trabajo-por-dia',
+    titulo: 'Trabajo por día',
+    descripcion: 'Lo anotado en El día de la cuadrilla: fecha, persona, labor, lugar y cantidad.',
+    grupo: 'personal',
+    conMontos: false,
+  },
+  {
+    clave: 'complementos',
+    titulo: 'Quién necesitó complemento',
+    descripcion: 'En qué labor no se alcanzó el mínimo o el jornal: para revisar un precio bajo.',
+    grupo: 'dinero',
+    conMontos: true,
+  },
+  {
     clave: 'contingencia-laboral',
     titulo: 'Contingencia laboral',
     descripcion: 'Lo que la empresa debe revisar o corregir para estar en regla, a la fecha final.',

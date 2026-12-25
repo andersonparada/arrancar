@@ -8643,3 +8643,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   lee quién lo hace (sin permisos nuevos); la ventana manual no acepta fechas futuras. Además, restos de PL-MES-1
   (migración `0158`). Detalle y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §27.2 y
   `docs/modulos/diseno-planilla.md` §16.
+- **2026-12-25 — Planilla PL-DIA-12 y PL-DIA-19 (parte corta).** El día de la cuadrilla admite «Vino unas horas» (se paga la
+  proporción) y «Hoy no le tocaba» (sin falta); la oficina clasifica las faltas en «Faltas por clasificar»; reportes
+  «Trabajo por día» y «Quién necesitó complemento»; hoja semanal en blanco para imprimir. Sin migraciones ni permisos
+  nuevos. Dos fincas en un día sigue pendiente. Detalle en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §28.

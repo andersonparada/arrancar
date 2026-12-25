@@ -9,6 +9,9 @@ import { CorregirDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrill
 import type { DependenciasDeAtencion } from '../aplicacion/casos-uso/dias-de-cuadrilla/dependencias-de-dias.js';
 import { AtenderRevisionDelDia } from '../aplicacion/casos-uso/dias-de-cuadrilla/atender-revision.js';
 import { ListarPendientesDeDias } from '../aplicacion/casos-uso/dias-de-cuadrilla/listar-pendientes.js';
+import { ListarFaltasPorClasificar } from '../aplicacion/casos-uso/dias-de-cuadrilla/listar-faltas.js';
+import type { ConsultasDeFaltas } from '../aplicacion/puertos/puertos-de-faltas.js';
+import { FaltasPorClasificarDrizzle } from '../infraestructura/persistencia/faltas-por-clasificar.drizzle.js';
 import { MarcarSinTrabajo } from '../aplicacion/casos-uso/dias-de-cuadrilla/marcar-sin-trabajo.js';
 import { MinimosDeLaLey } from '../aplicacion/minimos-de-labores.js';
 import type { ConsultasDePendientes } from '../aplicacion/puertos/puertos-de-atencion.js';
@@ -62,12 +65,17 @@ function dependenciasDeLasAltas() {
 }
 
 type Dependencias = altas.DependenciasDeApoyo &
-  DependenciasDeAtencion & { pendientesDeDias: ConsultasDePendientes; aprobacion: PoliticasDeLaPlanilla };
+  DependenciasDeAtencion & {
+    pendientesDeDias: ConsultasDePendientes;
+    aprobacion: PoliticasDeLaPlanilla;
+    faltas: ConsultasDeFaltas;
+  };
 
 /** Lo que la oficina usa para atender lo que el día dejó esperando. */
 function dependenciasDeLaOficina() {
   return {
     atencion: new AtencionDeDiasDrizzle(),
+    faltas: new FaltasPorClasificarDrizzle(),
     pendientesDeDias: new ConsultasDePendientesDrizzle(),
     aprobacion: new PoliticasDeLaPlanillaEnConfiguracion(),
     conceptos: new ConsultasDeNovedadesDrizzle(),
@@ -132,6 +140,7 @@ function casosDeLosDias(dependencias: Dependencias) {
     atender: new AtenderRevisionDelDia(dependencias),
     sinTrabajo: new MarcarSinTrabajo(dependencias),
     pendientes: new ListarPendientesDeDias(dependencias),
+    faltas: new ListarFaltasPorClasificar(dependencias),
     obtener: new ObtenerDiaDeCuadrilla(dependencias),
     corregir: new CorregirDiaDeCuadrilla(dependencias),
     anular: new AnularDiaDeCuadrilla(dependencias),

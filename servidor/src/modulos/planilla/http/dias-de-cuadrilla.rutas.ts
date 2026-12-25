@@ -80,6 +80,14 @@ function rutasDeUnDia(app: Aplicacion, controlador: DiasDeCuadrillaControlador) 
   });
 }
 
+function rutaDeLasFaltas(app: Aplicacion, controlador: DiasDeCuadrillaControlador) {
+  app.get(`${RUTA}/faltas`, {
+    schema: { tags: etiquetas, querystring: esquemas.esquemaConsultaDeFaltas },
+    preHandler: proteger({ permiso: 'planilla.dias-de-cuadrilla.ver' }),
+    handler: controlador.faltas,
+  });
+}
+
 /** Lo que la oficina atiende: ve importes, así que además de editar el día pide ver montos. */
 function rutasDeLaOficina(app: Aplicacion, controlador: DiasDeCuadrillaControlador) {
   const params = z.object({ id: z.uuid() });
@@ -119,6 +127,7 @@ export function rutasDiasDeCuadrilla(controlador: DiasDeCuadrillaControlador): F
     rutasDeUnDia(app, controlador);
     rutasDeApoyo(app, controlador);
     rutasDeLaOficina(app, controlador);
+    rutaDeLasFaltas(app, controlador);
     rutasDelBorrador(app, controlador);
     rutasDeLasAltas(app, controlador);
   };
