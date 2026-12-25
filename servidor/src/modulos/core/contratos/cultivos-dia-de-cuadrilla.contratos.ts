@@ -93,6 +93,30 @@ export interface EnlaceDeTipoDeLabor {
   laborId: string;
 }
 
+/** Lo que Contabilidad asentó como costo de una tarjeta del día al aprobar una planilla (§13). Nunca persona ni recibo. */
+export interface CostoDeTarjeta {
+  /** El `id` de la tarjeta del día en Planilla. */
+  laborDelDiaId: string;
+  /** La finca donde se trabajó. */
+  localidadId: string;
+  fechaDelTrabajo: string;
+  /** Sin siembra: trabajo común del campo, va a la bolsa de la finca. */
+  comun: boolean;
+  salarialCentavos: number;
+  cargasCentavos: number;
+  /** La parte de `salarial + cargas` de quienes no cotizan al IGSS. */
+  sinIgssCentavos: number;
+  /** Las provisiones liberadas: restan. */
+  liberacionesCentavos: number;
+}
+
+export interface OrdenDeCostoDePlanilla {
+  planillaId: string;
+  /** La fecha de devengo: la del costo en la siembra y la de la partida. */
+  fecha: string;
+  tarjetas: CostoDeTarjeta[];
+}
+
 /** El costo directo pendiente de una labor de siembra, sin las cargas y sin decir de quién es (§10.4). */
 export interface CostoEstimadoDeLaborDePlanilla {
   laborDelDiaId: string;
@@ -114,6 +138,11 @@ declare module './mediador.contratos.js' {
       respuesta: CostoEstimadoDeLaborDePlanilla[];
     };
     'cultivos.lugares_para_labores': { datos: { localidadId: string; fecha: string }; respuesta: LugaresParaLabores };
+    'cultivos.asignar_costo_de_planilla': { datos: OrdenDeCostoDePlanilla; respuesta: { asignadas: number } };
+    'cultivos.anular_costo_de_planilla': {
+      datos: { planillaId: string; fecha: string };
+      respuesta: { anuladas: number };
+    };
     'cultivos.registrar_labores_del_dia': { datos: OrdenDeLaboresDelDia; respuesta: LaboresDelDiaRegistradas };
     'cultivos.tipos_de_labor_para_planilla': { datos: Record<string, never>; respuesta: TipoDeLaborSinEnlace[] };
     'cultivos.enlazar_tipos_de_labor': {

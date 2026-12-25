@@ -1016,6 +1016,48 @@
       "when": 1798165158940,
       "tag": "0144_pl_prov_0_reserva_apagada",
       "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1798165943257,
+      "tag": "0145_pl_11a_quitar_labor",
+      "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1798165965699,
+      "tag": "0146_pl_11a_reparto_por_linea",
+      "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1798165969299,
+      "tag": "0147_pl_11a_funciones_del_reparto",
+      "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1798168392126,
+      "tag": "0148_pl_11a_sueldo_y_extra_en_el_reparto",
+      "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1798169046926,
+      "tag": "0149_pl_11b_estimado_solo_lo_pendiente",
+      "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1798171378124,
+      "tag": "0150_pl_11b_sueldo_sin_calcular",
+      "breakpoints": true
     }
   ]
 }

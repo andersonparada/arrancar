@@ -8,6 +8,7 @@ import type { Labor } from '../../servicios/labores.api';
 export const OPCIONES_DE_ORIGEN_DE_COSTO: Record<string, string> = {
   saldo_inicial: 'Saldo inicial',
   jornales: 'Jornales',
+  planilla: 'Mano de obra de la planilla',
   insumos: 'Insumos',
   asignacion: 'Asignación de costos',
   reparto: 'Reparto de costos comunes',

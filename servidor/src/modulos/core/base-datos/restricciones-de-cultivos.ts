@@ -74,6 +74,7 @@ export const RESTRICCIONES_DE_CULTIVOS: Readonly<Record<string, RestriccionDePri
   'cultivos.producciones_esperadas': null,
   // El auxiliar y el detalle de las labores solo se agregan: anular agrega la fila contraria (§5.16, §5.18).
   'cultivos.costos_del_ciclo': { sin: ['update', 'delete'] },
+  'cultivos.costos_de_planilla': { sin: ['update', 'delete'] },
   // Cambiar la gente de una labor de Planilla da de baja el renglón (`vigente`) y agrega el nuevo (§10.2).
   'cultivos.trabajadores_de_labor': { sin: ['delete'], actualizarSolo: ['vigente', ...MARCAS] },
   // Las labores no se borran ni se cambian: solo se anulan.

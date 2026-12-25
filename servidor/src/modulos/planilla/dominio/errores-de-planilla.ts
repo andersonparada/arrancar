@@ -225,3 +225,11 @@ export class LineaNoAjustable extends ReglaDeNegocioInfringida {
 export class CuotaLaboralSobreLaLegal extends ReglaDeNegocioInfringida {
   readonly codigo = 'cuota_laboral_sobre_la_legal';
 }
+
+export class LaboresDeLaPlanillaFueraDeAlcance extends ReglaDeNegocioInfringida {
+  readonly codigo = 'labores_de_la_planilla_fuera_de_alcance';
+
+  constructor() {
+    super('Esta planilla paga labores de fincas que usted no ve: la aprueba quien las vea todas.');
+  }
+}

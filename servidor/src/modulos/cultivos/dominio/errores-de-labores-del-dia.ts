@@ -39,3 +39,23 @@ export const laborDelDiaNoSeAnula = () =>
     'labor_del_dia_de_cuadrilla',
     'Esta labor se anotó en El día de la cuadrilla: corríjala allí.',
   );
+
+/** Una planilla no puede cargar ni quitar costo de una siembra cerrada: se reabre primero. */
+export const siembraCerradaParaLaPlanilla = (nombre: string, al: 'aprobar' | 'anular') =>
+  new LaborDelDiaRechazada(
+    'siembra_cerrada_para_la_planilla',
+    `La siembra «${nombre}» está cerrada. Reábrala para ${al} la planilla.`,
+  );
+
+export const laborDeLaPlanillaNoVisible = () =>
+  new LaborDelDiaRechazada(
+    'labor_de_la_planilla_no_visible',
+    'No se encontró en Cultivos una labor de esta planilla: quien la aprueba debe ver todas sus fincas.',
+  );
+
+/** Quitar solo lo que se ve dejaría costo de una planilla anulada en las demás fincas. */
+export const costoDeLaPlanillaNoVisible = () =>
+  new LaborDelDiaRechazada(
+    'costo_de_la_planilla_no_visible',
+    'Esta planilla cargó mano de obra en fincas que usted no ve: la anula quien las vea todas.',
+  );

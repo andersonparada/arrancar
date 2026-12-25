@@ -174,9 +174,10 @@ export function aLiberacion(datos: {
   politica: PoliticaContable;
 }): LiberacionEnElEvento {
   const { sobrante, conceptoId, fila, politica } = datos;
-  const { destino, localidadId } = fila;
+  const { destino, localidadId, moduloDeRubro = null } = fila;
   const terceroId = politica.detalleDeProvisiones === 'por_trabajador' ? fila.terceroId : null;
   const { tipo, montoCentavos } = sobrante;
   const { cotizaIgss } = fila;
-  return { conceptoId, tipo, destino, localidadId, moduloDeRubro: null, terceroId, cotizaIgss, montoCentavos };
+  const tarjetaId = fila.tarjeta?.id ?? null;
+  return { conceptoId, tipo, destino, localidadId, moduloDeRubro, terceroId, cotizaIgss, montoCentavos, tarjetaId };
 }

@@ -87,6 +87,9 @@ export class AnularPlanilla {
       fecha,
     );
     await eventos.publicar([new PlanillaAnulada(evento)]);
+    const { costoEnCultivos } = this.dependencias;
+    if (await costoEnCultivos.activo(operador))
+      await costoEnCultivos.anular(operador, { planillaId: registroId, fecha });
   }
 
   private async exigirPeriodo(operador: Operador, fecha: string): Promise<void> {

@@ -48,6 +48,7 @@ describe('tablas que solo se agregan (sin update ni delete)', () => {
     ['renglones_de_division', 'monto'],
     ['rebajas_de_presupuesto', 'monto_rebajado'],
     ['ajustes_de_renta_al_cerrar', 'monto'],
+    ['costos_de_planilla', 'salarial'],
   ])('%s solo admite insert', async (tabla, columnaDeDinero) => {
     expect(await tiene(tabla, 'INSERT')).toBe(true);
     for (const privilegio of ['UPDATE', 'DELETE'] as const) expect(await tiene(tabla, privilegio)).toBe(false);
@@ -173,6 +174,7 @@ const TABLAS_RESTRINGIDAS = [
   'cierres_de_ciclo',
   'ajustes_de_renta_al_cerrar',
   'deterioro_por_salida',
+  'costos_de_planilla',
   'ciclos',
   'plantaciones',
 ];

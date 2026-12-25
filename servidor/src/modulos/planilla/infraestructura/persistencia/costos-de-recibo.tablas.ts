@@ -13,9 +13,10 @@ const DESTINOS = sql.raw(DESTINOS_DEL_COSTO.map((destino) => `'${destino}'`).joi
 
 /**
  * Cómo se reparte el costo de un recibo (`docs/modulos/diseno-planilla.md` §3.14 y §5.17): destino, localidad y
- * departamento del costo y, con una labor de rubro, la labor y los jornales. La suma de `salarial` y `cargas` por recibo
- * cuadra con su devengado, aportes y provisiones (lo garantiza el dominio y su prueba). `labor_id` es un uuid sin llave
- * hasta que exista `cultivos.labores` (PL-CU). La localidad y el grupo son los del recibo (alcance, S4).
+ * departamento del costo y, si sale de un día de cuadrilla, su tarjeta y los jornales (PL-11a). Es el resumen de
+ * `repartos_de_linea`: una fila por tarjeta y la de la persona. La suma de `salarial` y `cargas` por recibo cuadra con su
+ * devengado, aportes y provisiones (lo garantiza el dominio y su prueba). La localidad y el grupo son los del recibo
+ * (alcance, S4).
  */
 export const costosDeRecibo = esquemaPlanilla.table(
   'costos_de_recibo',
@@ -30,8 +31,10 @@ export const costosDeRecibo = esquemaPlanilla.table(
     destino: text().$type<DestinoDelCosto>().notNull(),
     localidadDeDestinoId: uuid().notNull(),
     departamentoId: uuid(),
+    /** La tarjeta del día de la cuadrilla; nula en lo que es de la persona. */
+    tarjetaId: uuid(),
     moduloDeRubro: text().$type<'cultivos' | 'ganaderia'>(),
-    laborId: uuid(),
+    /** Las partes del día de la persona en esa tarjeta. */
     jornales: numeric({ precision: 8, scale: 2 }),
     salarial: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
     cargas: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
@@ -41,15 +44,11 @@ export const costosDeRecibo = esquemaPlanilla.table(
   (t) => [
     ...llavesDeCostoDeRecibo(t),
     index('costos_de_recibo_recibo_idx').on(t.reciboId, t.localidadId, t.grupoDePagoId),
-    index('costos_de_recibo_labor_idx')
-      .on(t.laborId)
-      .where(sql`${t.laborId} is not null`),
     check('costos_de_recibo_destino_valido', sql`${t.destino} in (${DESTINOS})`),
     check(
       'costos_de_recibo_rubro_valido',
       sql`${t.moduloDeRubro} is null or ${t.moduloDeRubro} in ('cultivos', 'ganaderia')`,
     ),
-    check('costos_de_recibo_labor_con_cultivos', sql`${t.laborId} is null or ${t.moduloDeRubro} = 'cultivos'`),
     check('costos_de_recibo_montos_no_negativos', sql`${t.salarial} >= 0 and ${t.cargas} >= 0`),
     politicaPorEmpresa(),
     politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),

@@ -5,7 +5,8 @@ import type { ReciboCalculado } from '../../dominio/calculo/salida.js';
 import type { ReciboRecalculado, LineaGuardada } from '../../dominio/ajuste-de-linea.js';
 import type { LineaParaElEvento } from '../../dominio/eventos-de-planilla.js';
 import type { NumeracionDePlanilla, TotalesDePlanilla } from '../../dominio/planilla.js';
-import type { CostoDeRecibo } from '../../dominio/reparto-de-costo.js';
+import type { RepartoDelRecibo } from '../../dominio/reparto/repartir-el-recibo.js';
+import type { DestinoDeLaPersona } from '../../dominio/reparto/tipos.js';
 import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
 import type { VistaDeMontos } from '../dto/planilla.dto.js';
 import type { CambioDeLaFicha, ReciboDto } from '../dto/recibo.dto.js';
@@ -19,7 +20,7 @@ export interface ReciboParaGuardar {
   >;
   numeracion: NumeracionDePlanilla;
   recibo: ReciboCalculado;
-  costo: CostoDeRecibo;
+  reparto: RepartoDelRecibo;
   /** El detalle de cada prestación, solo en un finiquito. */
   computos?: ComputoDeFiniquito[];
   /** El período del recibo si no es el de la planilla: un finiquito es de un solo día, la fecha de fin de la relación. */
@@ -40,6 +41,10 @@ export interface ReciboConLineas {
   relacionId: string;
   /** El último día del período del recibo (en un finiquito, la fecha de fin de la relación). */
   periodoHasta: string;
+  periodoDesde: string;
+  diasPagados: string;
+  /** El destino de la persona con que se calculó. */
+  persona: DestinoDeLaPersona;
 }
 
 /** Guarda los recibos de una planilla. Los disparadores de la base protegen los de una planilla aprobada. */
@@ -53,8 +58,8 @@ export interface RepositorioDeRecibos {
    * @throws RecursoNoEncontrado si el recibo no es de la planilla.
    */
   conLineasDeLaPersona(planillaId: string, reciboId: string): Promise<ReciboConLineas[]>;
-  /** Guarda el recibo ajustado: reescribe sus líneas, las bases, los totales y el aviso del salario mínimo. */
-  guardarAjuste(reciboId: string, ajuste: ReciboRecalculado): Promise<void>;
+  /** Guarda el recibo ajustado: reescribe sus líneas, su reparto, las bases, los totales y el aviso del salario mínimo. */
+  guardarAjuste(reciboId: string, ajuste: ReciboRecalculado, reparto: RepartoDelRecibo): Promise<void>;
   /** Cuántas líneas de la planilla se ajustaron a mano (recalcular las descarta). */
   contarAjustes(planillaId: string): Promise<number>;
   /** Marca los recibos como no vigentes (se anuló la planilla) y deja libres sus novedades. */

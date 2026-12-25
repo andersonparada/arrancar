@@ -1,3 +1,4 @@
+import type { CostoEnCultivos } from '../../puertos/costo-en-cultivos.js';
 import type { RetencionesDeLaPlanilla } from '../../puertos/puertos-de-retenciones-de-la-planilla.js';
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
@@ -6,6 +7,7 @@ import { MesDeIgssPresentado } from '../../../dominio/declaraciones/errores-de-d
 import { PeriodoContableCerrado, PlanillaFueraDeAlcance } from '../../../dominio/errores-de-planilla.js';
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import type { CalculadorDeLaPlanilla } from '../../calculador-de-planilla.js';
+import type { RepartidorDeCostos } from '../../repartidor-de-costos.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { DiasAlAprobar } from '../../puertos/puertos-de-dias-al-aprobar.js';
 import type { JornadasAlAprobar } from '../../puertos/puertos-de-jornadas-al-aprobar.js';
@@ -29,6 +31,8 @@ import type { DependenciasDePlanillas } from './dependencias-de-planillas.js';
 /** Lo que usan los casos de uso que calculan, ajustan, aprueban y anulan una planilla. */
 export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   calculador: CalculadorDeLaPlanilla;
+  /** A qué tarjetas y destinos va cada línea de cada recibo (PL-11a). */
+  repartidor: RepartidorDeCostos;
   politicas: PoliticasDeLaPlanilla;
   recibos: RepositorioDeRecibos;
   consultasDeRecibos: ConsultasDeRecibos;
@@ -52,6 +56,8 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   jornadas: JornadasAlAprobar;
   /** Lo que los días de cuadrilla todavía deben (PL-DIA). */
   diasDeCuadrilla: DiasAlAprobar;
+  /** La mano de obra de las siembras, que Cultivos recibe al aprobar y suelta al anular (PL-11b). */
+  costoEnCultivos: CostoEnCultivos;
   /** Lo retenido para terceros que aprobar y anular no pueden dejar sin respaldo (§43). */
   retenciones: RetencionesDeLaPlanilla;
 }

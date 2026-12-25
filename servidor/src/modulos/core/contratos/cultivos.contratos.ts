@@ -242,8 +242,29 @@ export interface DatosDeDepreciacionCargada extends Omit<
   montoCentavos: number;
 }
 
+/** Lo que un cultivo de una finca (o su bolsa común) recibe del costo de una planilla; negativo si pesan las liberaciones. */
+export interface LineaDeCostoDePlanilla {
+  localidadId: string;
+  /** Nulo en la bolsa. */
+  cultivoId: string | null;
+  claseDeCiclo: string | null;
+  aBolsa: boolean;
+  montoCentavos: number;
+}
+
+export interface DatosDeCostoDePlanilla {
+  empresaId: string;
+  planillaId: string;
+  fecha: string;
+  lineas: LineaDeCostoDePlanilla[];
+}
+
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
+    /** El costo de una planilla aprobada llegó a las siembras: descarga «Mano de obra por asignar». */
+    'cultivos.costo_de_planilla_asignado': DatosDeCostoDePlanilla;
+    /** Se anuló la planilla: compensa a `costo_de_planilla_asignado`. */
+    'cultivos.costo_de_planilla_anulado': DatosDeCostoDePlanilla;
     /** La depreciación de un mes de un activo se cargó a un ciclo o a la bolsa común. */
     'cultivos.depreciacion_cargada': DatosDeDepreciacionCargada;
     /** Se anuló el cargo por depreciación: compensa a `depreciacion_cargada`. */

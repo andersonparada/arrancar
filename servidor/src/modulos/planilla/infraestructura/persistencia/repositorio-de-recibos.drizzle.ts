@@ -1,8 +1,6 @@
-import { and, asc, count, eq, inArray, sql } from 'drizzle-orm';
-import { cargasDeCosto, costoSalarialDe } from '../../dominio/reparto-de-costo.js';
-import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
+import { and, asc, count, eq, inArray, isNull, sql } from 'drizzle-orm';
+import type { RepartoDelRecibo } from '../../dominio/reparto/repartir-el-recibo.js';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
-import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import type {
@@ -12,9 +10,12 @@ import type {
   RepositorioDeRecibos,
 } from '../../aplicacion/puertos/puertos-de-recibos.js';
 import type { ReciboRecalculado } from '../../dominio/ajuste-de-linea.js';
+import type { LineaCalculada } from '../../dominio/calculo/salida.js';
 import { computosDeFiniquito } from './computos-de-finiquito.tablas.js';
 import { filaDeComputo } from './computos-de-finiquito.mapeador.js';
 import { costosDeRecibo } from './costos-de-recibo.tablas.js';
+import { conIdentificador, filaDeCosto, filasDeReparto } from './repartos.mapeador.js';
+import { repartosDeLinea } from './repartos-de-linea.tablas.js';
 import { columnasDeLaLinea, lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import { medicionDelRecibo } from './medicion-de-disputa.mapeador.js';
 import {
@@ -28,8 +29,8 @@ import { novedades } from './novedades.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
 import { columnasDelRecibo, recibos } from './recibos.tablas.js';
 
-/** Cuántas líneas se insertan por consulta: una consulta lleva a lo más 65 535 parámetros. */
-const LINEAS_POR_CONSULTA = 500;
+/** Cuántas filas se insertan por consulta: una consulta lleva a lo más 65 535 parámetros. */
+const FILAS_POR_CONSULTA = 500;
 
 /** Guarda y reemplaza los recibos de una planilla, con la seguridad por empresa, localidad y grupo (RLS) de la base. */
 export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
@@ -79,19 +80,32 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
       .from(recibos)
       .where(and(eq(recibos.id, reciboId), eq(recibos.planillaId, planillaId)));
     if (!pedido) throw new RecursoNoEncontrado('El recibo');
-    const suyos = await transaccion
+    const suyos = await this.recibosDeLaPersona(planillaId, pedido.trabajadorId);
+    const resultado: ReciboConLineas[] = [];
+    for (const recibo of suyos) resultado.push({ ...recibo, lineas: await this.lineasDe(recibo.reciboId) });
+    return resultado;
+  }
+
+  /** Los recibos de la persona en la planilla con el destino de la persona: su fila de costo sin tarjeta. */
+  private recibosDeLaPersona(planillaId: string, trabajadorId: string) {
+    return transaccionEnCurso()
       .select({
         reciboId: recibos.id,
         trabajadorId: recibos.trabajadorId,
         relacionId: recibos.relacionId,
         periodoHasta: recibos.periodoHasta,
+        periodoDesde: recibos.periodoDesde,
+        diasPagados: recibos.diasPagados,
+        persona: {
+          destino: costosDeRecibo.destino,
+          localidadId: costosDeRecibo.localidadDeDestinoId,
+          departamentoId: costosDeRecibo.departamentoId,
+        },
       })
       .from(recibos)
-      .where(and(eq(recibos.planillaId, planillaId), eq(recibos.trabajadorId, pedido.trabajadorId)))
+      .innerJoin(costosDeRecibo, and(eq(costosDeRecibo.reciboId, recibos.id), isNull(costosDeRecibo.tarjetaId)))
+      .where(and(eq(recibos.planillaId, planillaId), eq(recibos.trabajadorId, trabajadorId)))
       .orderBy(asc(recibos.periodoHasta), asc(recibos.relacionId));
-    const resultado: ReciboConLineas[] = [];
-    for (const recibo of suyos) resultado.push({ ...recibo, lineas: await this.lineasDe(recibo.reciboId) });
-    return resultado;
   }
 
   private async lineasDe(reciboId: string) {
@@ -103,21 +117,19 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
     return filas.map(lineaGuardada);
   }
 
-  async guardarAjuste(reciboId: string, ajuste: ReciboRecalculado): Promise<void> {
+  async guardarAjuste(reciboId: string, ajuste: ReciboRecalculado, reparto: RepartoDelRecibo): Promise<void> {
     const transaccion = transaccionEnCurso();
     const [recibo] = await transaccion.select(columnasDelRecibo()).from(recibos).where(eq(recibos.id, reciboId));
     if (!recibo) throw new RecursoNoEncontrado('El recibo');
+    // Las líneas borran en cascada su reparto; el costo se reescribe, porque la aplicación no puede actualizarlo.
     await transaccion.delete(lineasDeRecibo).where(eq(lineasDeRecibo.reciboId, reciboId));
-    for (let i = 0; i < ajuste.lineas.length; i += LINEAS_POR_CONSULTA) {
-      const filas = ajuste.lineas.slice(i, i + LINEAS_POR_CONSULTA).map((linea) => filaDeLinea(linea, recibo));
-      await transaccion.insert(lineasDeRecibo).values(filas);
-    }
+    await transaccion.delete(costosDeRecibo).where(eq(costosDeRecibo.reciboId, reciboId));
+    await this.insertarLineas([{ lineas: ajuste.lineas, recibo, reparto }]);
     const avisos = avisosDespuesDelAjuste(recibo.avisos, ajuste);
     await transaccion
       .update(recibos)
       .set({ ...totalesDelRecibo(ajuste), ...medicionDelRecibo(ajuste.lineas), avisos })
       .where(eq(recibos.id, reciboId));
-    await this.actualizarCosto(reciboId, ajuste);
   }
 
   async contarAjustes(planillaId: string): Promise<number> {
@@ -127,22 +139,6 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
       .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
       .where(and(eq(recibos.planillaId, planillaId), eq(lineasDeRecibo.origen, 'ajuste_manual')));
     return Number(fila?.total ?? 0);
-  }
-
-  /**
-   * El costo por destino sigue cuadrando con el recibo: `salarial + cargas = devengado - reintegros + aportes + provisiones - cuota asumida`. La
-   * aplicación no puede actualizar el costo (se reescribe): se borra y se vuelve a insertar con los totales nuevos.
-   */
-  private async actualizarCosto(reciboId: string, { totales, lineas }: ReciboRecalculado): Promise<void> {
-    const transaccion = transaccionEnCurso();
-    const previos = await transaccion.select().from(costosDeRecibo).where(eq(costosDeRecibo.reciboId, reciboId));
-    await transaccion.delete(costosDeRecibo).where(eq(costosDeRecibo.reciboId, reciboId));
-    const nuevos = previos.map(({ id: _id, ...fila }) => ({
-      ...fila,
-      salarial: deCentavos(costoSalarialDe(totales.devengado, lineas)),
-      cargas: deCentavos(cargasDeCosto(totales, lineas)),
-    }));
-    if (nuevos.length > 0) await transaccion.insert(costosDeRecibo).values(nuevos);
   }
 
   async invalidar(planillaId: string): Promise<void> {
@@ -155,24 +151,36 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
     const transaccion = transaccionEnCurso();
     const filas = lista.map((datos) => ({ datos, fila: filaDeRecibo(planilla, datos) }));
     await transaccion.insert(recibos).values(filas.map(({ fila }) => fila));
-    const lineas = filas.flatMap(({ datos, fila }) => datos.recibo.lineas.map((linea) => filaDeLinea(linea, fila)));
-    for (let i = 0; i < lineas.length; i += LINEAS_POR_CONSULTA) {
-      await transaccion.insert(lineasDeRecibo).values(lineas.slice(i, i + LINEAS_POR_CONSULTA));
-    }
     const computos = filas.flatMap(({ datos, fila }) => (datos.computos ?? []).map((c) => filaDeComputo(c, fila)));
     if (computos.length > 0) await transaccion.insert(computosDeFiniquito).values(computos);
-    await transaccion.insert(costosDeRecibo).values(
-      filas.map(({ datos, fila }) => ({
-        empresaId: deLaTransaccion.empresa(),
-        reciboId: fila.id,
-        localidadId: fila.localidadId,
-        grupoDePagoId: fila.grupoDePagoId,
-        destino: datos.costo.destino,
-        localidadDeDestinoId: datos.costo.localidadDeDestinoId,
-        departamentoId: datos.costo.departamentoId,
-        salarial: deCentavos(datos.costo.salarial),
-        cargas: deCentavos(datos.costo.cargas),
-      })),
+    await this.insertarLineas(
+      filas.map(({ datos, fila }) => ({ lineas: datos.recibo.lineas, recibo: fila, reparto: datos.reparto })),
     );
   }
+
+  /** Las líneas de cada recibo con su reparto, y el resumen del costo por destino. */
+  private async insertarLineas(lista: LineasPorInsertar[]): Promise<void> {
+    const transaccion = transaccionEnCurso();
+    const conIds = lista.map(({ lineas, ...resto }) => ({ ...resto, lineas: lineas.map(conIdentificador) }));
+    await enTandas(
+      conIds.flatMap(({ lineas, recibo }) => lineas.map((linea) => filaDeLinea(linea, recibo))),
+      (filas) => transaccion.insert(lineasDeRecibo).values(filas),
+    );
+    await enTandas(conIds.flatMap(filasDeReparto), (filas) => transaccion.insert(repartosDeLinea).values(filas));
+    await enTandas(
+      conIds.flatMap(({ recibo, reparto }) => reparto.costos.map((costo) => filaDeCosto(costo, recibo))),
+      (filas) => transaccion.insert(costosDeRecibo).values(filas),
+    );
+  }
+}
+
+/** Las líneas de un recibo por insertar, en el orden en que se repartieron. */
+interface LineasPorInsertar {
+  lineas: (LineaCalculada & { id?: string; motivoDeAjuste?: string | null })[];
+  recibo: { id: string; localidadId: string; grupoDePagoId: string };
+  reparto: RepartoDelRecibo;
+}
+
+async function enTandas<T>(filas: T[], insertar: (tanda: T[]) => PromiseLike<unknown>): Promise<void> {
+  for (let i = 0; i < filas.length; i += FILAS_POR_CONSULTA) await insertar(filas.slice(i, i + FILAS_POR_CONSULTA));
 }

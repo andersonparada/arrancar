@@ -1,7 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { NumeracionDePlanilla, PropiedadesDePlanilla } from '../../../dominio/planilla.js';
+import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import { exigirDiasCompletos } from '../../../dominio/dias-de-cuadrilla/dias-al-aprobar.js';
-import { costoDelRecibo } from '../../../dominio/reparto-de-costo.js';
 import { totalesDeLaPlanilla } from '../../../dominio/totales-de-planilla.js';
 import { planillaParaLeerDe, type Calculados, type PersonaSinRecibo } from '../../calculador-de-planilla.js';
 import { proyectarMontosDePlanilla, type PlanillaDto, type VistaDeMontos } from '../../dto/planilla.dto.js';
@@ -85,7 +84,8 @@ export class CalcularPlanilla {
   ): Promise<void> {
     const { recibos, cambios, intervinientes } = this.dependencias;
     const novedadIds = calculados.recibos.flatMap(({ persona }) => persona.novedades.map(({ id }) => id));
-    await recibos.reemplazar(planilla, { recibos: await this.paraGuardar(planilla, calculados), novedadIds });
+    const porGuardar = await this.paraGuardar(operador, { planilla, calculados });
+    await recibos.reemplazar(planilla, { recibos: porGuardar, novedadIds });
     await this.dependencias.embargosDelFiniquito.anotarConsiderados(planilla.planillaId);
     const trabajadorIds = calculados.recibos.map(({ persona }) => persona.trabajadorId);
     const { cambios: delCalculo } = await cambios.desdeLaUltimaAprobada(planilla, trabajadorIds, { verMontos: true });
@@ -99,28 +99,44 @@ export class CalcularPlanilla {
     await intervinientes.anotar([propias, ...intervencionesDeCambios(planilla.planillaId, delCalculo)]);
   }
 
-  /** Los recibos con su numeración (la que ya tenían al recalcular, o la siguiente del correlativo) y su costo. */
-  private async paraGuardar(planilla: PlanillaParaLeer, calculados: Calculados): Promise<ReciboParaGuardar[]> {
-    const { recibos, correlativos } = this.dependencias;
+  /** Los recibos con su numeración (la que ya tenían al recalcular, o la siguiente del correlativo) y su reparto. */
+  private async paraGuardar(
+    operador: Operador,
+    { planilla, calculados }: { planilla: PlanillaParaLeer; calculados: Calculados },
+  ): Promise<ReciboParaGuardar[]> {
+    const { recibos, repartidor } = this.dependencias;
     const previos = await recibos.numerosDeLaPlanilla(planilla.planillaId);
+    const repartos = await repartidor.repartir(operador, {
+      planillaId: planilla.planillaId,
+      recibos: calculados.recibos.map((calculado) => porRepartir(planilla, calculado)),
+    });
     const resultado: ReciboParaGuardar[] = [];
-    for (const { persona, recibo, computos, periodo } of calculados.recibos) {
+    for (const [i, { persona, recibo, computos, periodo }] of calculados.recibos.entries()) {
       // En un finiquito una persona puede tener dos recibos: cada uno conserva el número de su relación.
       const previo = previos.find((otro) =>
         planilla.tipo === 'finiquito'
           ? otro.relacionId === persona.relacionId
           : otro.trabajadorId === persona.trabajadorId,
       );
-      const numeracion: NumeracionDePlanilla = previo
+      const numeracion = previo
         ? { numero: previo.numero, anio: previo.anio }
-        : await correlativos.siguiente('planilla.recibos', planilla.hasta);
-      const costo = costoDelRecibo(recibo, {
-        destino: persona.destinoDelCosto,
-        localidadId: persona.localidadId,
-        departamentoId: persona.departamentoId,
-      });
-      resultado.push({ persona, numeracion, recibo, costo, computos, periodo });
+        : await this.dependencias.correlativos.siguiente('planilla.recibos', planilla.hasta);
+      resultado.push({ persona, numeracion, recibo, reparto: repartos[i]!, computos, periodo });
     }
     return resultado;
   }
 }
+
+const porRepartir = (planilla: PlanillaParaLeer, { persona, recibo, periodo }: Calculados['recibos'][number]) => ({
+  trabajadorId: persona.trabajadorId,
+  recibo: {
+    lineas: recibo.lineas,
+    diasPagados: recibo.diasPagados,
+    periodo: periodo ?? { desde: planilla.desde, hasta: planilla.hasta },
+    persona: {
+      destino: persona.destinoDelCosto,
+      localidadId: persona.localidadId,
+      departamentoId: persona.departamentoId,
+    },
+  },
+});
