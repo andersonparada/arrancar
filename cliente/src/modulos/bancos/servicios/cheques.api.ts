@@ -53,6 +53,8 @@ export interface DatosDeEmisionDeCheque {
   fecha: string;
   monto: string;
   beneficiario: string;
+  /** Solo si se indica de quién es el dinero. */
+  terceroId?: string | null;
   noNegociable: boolean;
   /** «PARA ABONO EN CUENTA» (art. 521): apagado por omisión. */
   paraAbonoEnCuenta: boolean;

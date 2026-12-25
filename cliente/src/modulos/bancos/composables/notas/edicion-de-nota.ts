@@ -1,5 +1,6 @@
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { Movimiento } from '../../servicios/movimientos.api';
+import { datosDeTercero } from '../comunes/tercero-del-movimiento';
 import type { DatosNota } from '../../servicios/notas.api';
 
 export const OPCIONES_DE_TIPO = { credito: 'Nota de crédito', debito: 'Nota de débito' };
@@ -20,6 +21,10 @@ export interface EdicionDeNota {
   conceptoId: string | null;
   referencia: string;
   beneficiario: string;
+  /** De quién es el dinero (CT-TER-B), con lo que ya estaba guardado. */
+  terceroId: string | null;
+  terceroGuardado: string | null;
+  terceroNombre: string | null;
   observaciones: string;
   /** Solo en una nota de débito nueva y con Cuentas por pagar activo: se registra ya marcada (el concepto lo fija la marca). */
   marcarParaCuentasPorPagar: boolean;
@@ -38,6 +43,9 @@ const NOTA_NUEVA: Omit<EdicionDeNota, 'abierta' | 'id'> = {
   conceptoId: null,
   referencia: '',
   beneficiario: '',
+  terceroId: null,
+  terceroGuardado: null,
+  terceroNombre: null,
   observaciones: '',
   marcarParaCuentasPorPagar: false,
   confirmarTipoAnterior: false,
@@ -60,6 +68,9 @@ export function edicionDe(nota?: Movimiento, tipo: 'credito' | 'debito' = 'credi
     referencia: textoDeEdicion(nota.referencia),
     beneficiario: textoDeEdicion(nota.beneficiario),
     observaciones: textoDeEdicion(nota.observaciones),
+    terceroId: nota.terceroId,
+    terceroGuardado: nota.terceroId,
+    terceroNombre: nota.terceroNombre,
     marcarParaCuentasPorPagar: false,
     confirmarTipoAnterior: false,
   };
@@ -80,5 +91,5 @@ export const datosDeNota = (edicion: EdicionDeNota): DatosNota => ({
   ...(edicion.confirmarTipoAnterior ? { confirmarTipoAnterior: true } : {}),
   ...(edicion.marcarParaCuentasPorPagar && edicion.tipo === 'debito'
     ? { marcarParaCuentasPorPagar: true }
-    : { conceptoId: edicion.conceptoId ?? '' }),
+    : { conceptoId: edicion.conceptoId ?? '', ...datosDeTercero(edicion) }),
 });

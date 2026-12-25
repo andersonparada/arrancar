@@ -1,5 +1,6 @@
 import { formatearFecha, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
 import { detallesDeMoneda } from '../comunes/detalles-de-moneda';
+import { ETIQUETA_DE_TERCERO } from '../comunes/tercero-del-movimiento';
 import { formatearNumeroDeComprobante } from '../comunes/numero-de-comprobante';
 import { detalleDeApertura } from '../comunes/de-apertura';
 import { marcaDeReversion, motivoDeLaBaja } from '../movimientos/estado-de-reversion';
@@ -55,6 +56,11 @@ function detallesDeOrigen(nota: Movimiento, acceso: AccesoALigas): DetalleDeRegi
   return detalles;
 }
 
+const detallesDeQuien = ({ beneficiario, terceroNombre }: Movimiento): DetalleDeRegistro[] => [
+  { etiqueta: 'Beneficiario u origen', valor: formatearTexto(beneficiario) },
+  ...(terceroNombre ? [{ etiqueta: ETIQUETA_DE_TERCERO, valor: terceroNombre }] : []),
+];
+
 /** Lo que muestra la tarjeta de la nota; el monto va aparte, destacado y con color. */
 export function detallesDeNota(
   nota: Movimiento,
@@ -68,7 +74,7 @@ export function detallesDeNota(
     { etiqueta: 'Concepto', valor: formatearTexto(nota.conceptoNombre) },
     ...detallesDeMoneda(nota),
     { etiqueta: 'Referencia', valor: formatearTexto(nota.referencia) },
-    { etiqueta: 'Beneficiario u origen', valor: formatearTexto(nota.beneficiario) },
+    ...detallesDeQuien(nota),
   ];
   detalles.push(...detallesDeDesglose(nota));
   if (nota.interesBruto !== null) {

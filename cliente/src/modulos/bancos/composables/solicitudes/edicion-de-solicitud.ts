@@ -1,6 +1,7 @@
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
+import { datosDeTercero } from '../comunes/tercero-del-movimiento';
 import type { EdicionDeCheque } from '../cheques/edicion-de-cheque';
 import type { EdicionDeNota } from '../notas/edicion-de-nota';
 import type { EdicionDeTransferencia } from '../transferencias/edicion-de-transferencia';
@@ -40,6 +41,7 @@ export const solicitudDeCheque = (edicion: EdicionDeCheque, chequeraId: string):
   tipo: 'cheque',
   chequeraId,
   beneficiario: edicion.beneficiario.trim(),
+  ...datosDeTercero(edicion),
   conceptoId: edicion.conceptoId ?? '',
   noNegociable: edicion.noNegociable,
   paraAbonoEnCuenta: edicion.paraAbonoEnCuenta,
@@ -51,6 +53,7 @@ export const solicitudDeNota = (edicion: EdicionDeNota): DatosDeSolicitud => ({
   tipo: 'nota_de_debito',
   cuentaBancariaId: edicion.cuentaBancariaId ?? '',
   beneficiario: edicion.beneficiario.trim(),
+  ...datosDeTercero(edicion),
   conceptoId: edicion.conceptoId ?? '',
 });
 

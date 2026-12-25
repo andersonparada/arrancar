@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Users } from 'lucide-vue-next';
+import { RouterLink } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { avisoSinTercero, nombreDelSaldo } from '../../composables/reportes/auxiliar-sin-tercero';
 import type { AuxiliarPorTercero } from '../../servicios/reportes.api';
@@ -15,6 +17,8 @@ const props = defineProps<{ reporte: AuxiliarPorTercero; filtrado: boolean }>();
 
 const aviso = computed(() => avisoSinTercero(props.reporte));
 const saldo = computed(() => nombreDelSaldo(props.reporte));
+const sesion = usarSesion();
+const conEnlaceABancos = computed(() => sesion.moduloActivo('bancos') && sesion.puede('bancos.movimientos.ver'));
 const RENGLON = 'flex justify-between gap-3';
 </script>
 
@@ -55,6 +59,12 @@ const RENGLON = 'flex justify-between gap-3';
         :haber="reporte.sinTercero.haber"
         :saldo-final="reporte.sinTercero.saldoFinal"
       />
+      <p v-if="reporte.sinTercero && conEnlaceABancos" class="text-sm print:hidden">
+        Si son notas o cheques,
+        <RouterLink to="/bancos/movimientos" class="font-medium underline underline-offset-2">
+          indique de quién son en el reporte de movimientos de las cuentas bancarias</RouterLink
+        >.
+      </p>
       <p v-if="reporte.sinTercero?.movimientosOmitidos" class="text-sm text-tierra-600 dark:text-tierra-300">
         Hay demasiados movimientos sin tercero para listarlos: vea el detalle en el Mayor.
       </p>

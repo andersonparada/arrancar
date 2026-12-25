@@ -59,6 +59,9 @@ export interface Movimiento {
   saldoInicial: boolean;
   referencia: string | null;
   beneficiario: string | null;
+  /** De quién es el dinero (CT-TER-B) y cómo se llama. */
+  terceroId: string | null;
+  terceroNombre: string | null;
   observaciones: string | null;
   /** Cómo se clasifica el dinero (H3b): el concepto y su nombre. */
   conceptoId: string;
@@ -102,6 +105,8 @@ export interface Movimiento {
   puedeEliminar: boolean;
   /** Lo calcula el servidor: si se le puede cambiar solo el concepto (no un inverso, una transferencia ni el saldo inicial). */
   puedeReclasificar: boolean;
+  /** Lo calcula el servidor: si se le puede indicar o quitar de quién es. */
+  puedeAsignarTercero: boolean;
   /** Nota de débito suelta con el concepto «Pago a proveedores»: Cuentas por pagar puede aplicarla a facturas. */
   /** La clave del módulo para el que la nota está marcada (`cuentas-por-pagar`, `cuentas-por-cobrar`); nulo si no lo está. */
   marcadaParaModulo: string | null;

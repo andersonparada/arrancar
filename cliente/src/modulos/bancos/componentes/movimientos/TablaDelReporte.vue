@@ -32,10 +32,17 @@ const props = defineProps<{
   moneda?: string;
   /** Si el usuario puede y el servidor permite reclasificar esa fila; sin ninguna, no hay columna de acciones. */
   puedeReclasificar: (fila: FilaDelReporte) => boolean;
+  /** Si se le puede indicar o cambiar de quién es el dinero. */
+  puedeAsignar: (fila: FilaDelReporte) => boolean;
 }>();
-const emit = defineEmits<{ reclasificar: [fila: FilaDelReporte] }>();
+const emit = defineEmits<{ reclasificar: [fila: FilaDelReporte]; asignar: [fila: FilaDelReporte] }>();
 const sesion = usarSesion();
-const conAcciones = computed(() => props.reporte.filas.some(props.puedeReclasificar));
+const conAcciones = computed(() =>
+  props.reporte.filas.some((f) => props.puedeReclasificar(f) || props.puedeAsignar(f)),
+);
+/** Con Terceros apagado la columna solo sale si algo quedó guardado. */
+const conTercero = computed(() => sesion.moduloActivo('terceros') || props.reporte.filas.some((f) => f.terceroNombre));
+const antesDelSaldo = computed(() => 8 + Number(conTercero.value));
 const hayMonedaExtranjera = computed(() => props.reporte.filas.some((fila) => fila.moneda !== 'GTQ'));
 
 /** La columna de acciones queda fija al borde derecho: no se pierde al desplazar una tabla ancha (1280 px). */
@@ -62,6 +69,7 @@ const CLASE_DE_MARCA = {
           <th class="px-4 py-3 font-medium">Documento</th>
           <th class="px-4 py-3 font-medium">Concepto</th>
           <th class="px-4 py-3 font-medium">Beneficiario u origen</th>
+          <th v-if="conTercero" class="px-4 py-3 font-medium">Tercero</th>
           <th class="px-4 py-3 text-right font-medium">Débito</th>
           <th class="px-4 py-3 text-right font-medium">Crédito</th>
           <th v-if="conCuenta" class="px-4 py-3 text-right font-medium">Saldo</th>
@@ -72,7 +80,7 @@ const CLASE_DE_MARCA = {
       </thead>
       <tbody class="divide-y divide-tierra-100 dark:divide-tierra-700">
         <tr v-if="conCuenta" class="bg-tierra-50/60 font-medium dark:bg-tierra-900/40">
-          <td class="px-4 py-2.5" colspan="8">Saldo anterior</td>
+          <td class="px-4 py-2.5" :colspan="antesDelSaldo">Saldo anterior</td>
           <td class="px-4 py-2.5 text-right">{{ formatearMonto(reporte.saldoAnterior, moneda) }}</td>
           <td v-if="conAcciones" class="print:hidden"></td>
         </tr>
@@ -118,6 +126,7 @@ const CLASE_DE_MARCA = {
             </p>
           </td>
           <td class="px-4 py-2.5">{{ formatearTexto(fila.beneficiario) }}</td>
+          <td v-if="conTercero" class="px-4 py-2.5">{{ formatearTexto(fila.terceroNombre) }}</td>
           <td class="px-4 py-2.5 text-right whitespace-nowrap">
             {{ formatearMonto(debitoDeFila(fila), fila.moneda) }}
             <EquivalenteEnQuetzales
@@ -147,15 +156,27 @@ const CLASE_DE_MARCA = {
             >
               Reclasificar
             </BotonBase>
+            <BotonBase
+              v-if="puedeAsignar(fila)"
+              variante="fantasma"
+              pequeno
+              :aria-label="`Indicar de quién es ${documentoDeFila(fila).titulo} del ${formatearFecha(fila.fecha)}`"
+              @click="emit('asignar', fila)"
+            >
+              De quién es
+            </BotonBase>
           </td>
         </tr>
         <tr v-if="!reporte.filas.length">
-          <td class="px-4 py-6 text-center text-tierra-500" :colspan="8 + Number(conCuenta) + Number(conAcciones)">
+          <td
+            class="px-4 py-6 text-center text-tierra-500"
+            :colspan="antesDelSaldo + Number(conCuenta) + Number(conAcciones)"
+          >
             No hay movimientos con ese filtro.
           </td>
         </tr>
         <tr v-if="conCuenta" class="bg-tierra-50/60 font-medium dark:bg-tierra-900/40">
-          <td class="px-4 py-2.5" colspan="8">Saldo final</td>
+          <td class="px-4 py-2.5" :colspan="antesDelSaldo">Saldo final</td>
           <td class="px-4 py-2.5 text-right">{{ formatearMonto(reporte.saldoFinal, moneda) }}</td>
           <td v-if="conAcciones" class="print:hidden"></td>
         </tr>

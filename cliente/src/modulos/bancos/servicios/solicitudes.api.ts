@@ -25,6 +25,7 @@ export interface Solicitud {
   fecha: string;
   monto: string;
   beneficiario: string | null;
+  terceroNombre?: string | null;
   conceptoNombre: string | null;
   referencia: string | null;
   observaciones: string | null;
@@ -82,11 +83,18 @@ export type DatosDeSolicitud =
       tipo: 'cheque';
       chequeraId: string;
       beneficiario: string;
+      terceroId?: string | null;
       conceptoId: string;
       noNegociable: boolean;
       paraAbonoEnCuenta: boolean;
     })
-  | (DatosComunes & { tipo: 'nota_de_debito'; cuentaBancariaId: string; beneficiario: string; conceptoId: string })
+  | (DatosComunes & {
+      tipo: 'nota_de_debito';
+      cuentaBancariaId: string;
+      beneficiario: string;
+      terceroId?: string | null;
+      conceptoId: string;
+    })
   | (DatosComunes & {
       tipo: 'transferencia';
       cuentaOrigenId: string;

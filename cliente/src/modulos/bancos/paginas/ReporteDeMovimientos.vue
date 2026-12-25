@@ -10,6 +10,8 @@ import { formatearFecha, formatearTexto } from '@/modulos/core/utilidades/format
 import FiltrosDeMovimientos from '../componentes/movimientos/FiltrosDeMovimientos.vue';
 import ResumenDeSinClasificar from '../componentes/movimientos/ResumenDeSinClasificar.vue';
 import VentanaDeReclasificar from '../componentes/movimientos/VentanaDeReclasificar.vue';
+import VentanaDeTercero from '../componentes/movimientos/VentanaDeTercero.vue';
+import { usarAsignacionDeTercero } from '../composables/movimientos/usar-asignacion-de-tercero';
 import TablaDelReporte from '../componentes/movimientos/TablaDelReporte.vue';
 import { opcionesDeFiltroDeConcepto } from '../composables/conceptos/opciones-de-concepto';
 import { usarCatalogoDeConceptos } from '../composables/conceptos/usar-catalogo-de-conceptos';
@@ -26,6 +28,9 @@ const ventana = VENTANAS_BANCOS.movimientos;
 const sesion = usarSesion();
 const { filtros, reporte, cargando, cargar } = usarReporteDeMovimientos();
 const reclasificacion = usarReclasificacionDeFila(cargar);
+const asignacion = usarAsignacionDeTercero(cargar);
+/** Lo que todavía no dice de quién es, para indicarlo a varios a la vez. */
+const sinTercero = computed(() => reporte.value.filas.filter((f) => !f.terceroId && asignacion.puede(f)));
 const { filtroDeCuenta: opcionesDeCuenta, cuentasBancarias } = usarReferenciasDeCuenta();
 const { conceptos } = usarCatalogoDeConceptos();
 const opcionesDeConcepto = computed(() => opcionesDeFiltroDeConcepto(conceptos.value));
@@ -48,6 +53,9 @@ const exportar = (): Promise<void> => intercambio.exportar(filtroDeLaConsulta(fi
   <div class="space-y-4">
     <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" class="print:hidden">
       <AccionesDeIntercambio :permisos="PERMISOS_DE_INTERCAMBIO" @exportar="exportar" />
+      <BotonBase v-if="sinTercero.length > 1" variante="secundario" @click="asignacion.abrir(sinTercero)">
+        Indicar de quién es a varios
+      </BotonBase>
       <BotonBase variante="secundario" @click="imprimir">Imprimir</BotonBase>
     </EncabezadoPagina>
 
@@ -88,7 +96,18 @@ const exportar = (): Promise<void> => intercambio.exportar(filtroDeLaConsulta(fi
       :con-cuenta="conCuenta"
       :moneda="cuentaElegida?.moneda"
       :puede-reclasificar="reclasificacion.puede"
+      :puede-asignar="asignacion.puede"
       @reclasificar="reclasificacion.abrir"
+      @asignar="asignacion.abrir([$event])"
+    />
+    <VentanaDeTercero
+      v-model:elegidos="asignacion.elegidos.value"
+      v-model:tercero-id="asignacion.terceroId.value"
+      :candidatos="asignacion.candidatos.value"
+      :errores="asignacion.errores.value"
+      :enviando="asignacion.enviando.value"
+      @cerrar="asignacion.cerrar"
+      @confirmar="asignacion.confirmar"
     />
     <VentanaDeReclasificar
       v-model:concepto="reclasificacion.conceptoId.value"
