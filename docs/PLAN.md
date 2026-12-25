@@ -8664,3 +8664,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   representante: la salida para quien lleva y aprueba solo la planilla se explica; Oficina de la finca atiende el recargo
   de asueto; el aviso de respaldos que solo resuelve soporte no sale en la empresa. Sin migraciones ni permisos nuevos.
   Detalle y pendientes en `docs/modulos/lista-primer-cliente-finca.md`.
+- **2026-12-25 — PRUEBAS-MES.** Las pruebas que pidieron las revisiones de CU-5g, PL-IGSS-MIN y DETALLES-QA (dinero,
+  permisos y ley), y los textos que no eran ciertos: a dónde va una compra ya contada con el mes cerrado de un año a otro,
+  la partida al guardar, el aviso de suspensión del IGSS y «escriba los suyos» donde se exige otra persona. Sin
+  migraciones, permisos ni rutas nuevas. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`.
