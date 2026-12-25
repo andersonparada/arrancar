@@ -7,6 +7,9 @@ services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    # Restaurar carga todo en una sola transacción: con los 64 candados de omisión se acaban al crecer el esquema.
+    command: ['postgres', '-c', 'max_locks_per_transaction=256']
+    networks: [datos]
     environment:
       POSTGRES_DB: arrancar
       POSTGRES_USER: postgres
@@ -30,6 +33,7 @@ services:
     image: arrancar:${VERSION:-actual}
     pull_policy: never
     restart: 'no'
+    networks: [datos]
     command: ['node', 'dist/modulos/core/base-datos/migrar.js']
     depends_on:
       postgres:
@@ -46,6 +50,7 @@ services:
     pull_policy: never
     restart: 'no'
     profiles: [herramientas]
+    networks: [datos]
     command: ['node', 'dist/modulos/core/base-datos/sembrar.js']
     depends_on:
       migrar:
@@ -60,6 +65,7 @@ services:
     # Con la versión en la etiqueta se puede volver a la imagen anterior sin construirla (docs/INSTALACION.md).
     image: arrancar:${VERSION:-actual}
     restart: unless-stopped
+    networks: [frente, datos]
     # Una sola réplica: los límites de frecuencia (@fastify/rate-limit) cuentan en la memoria del proceso. Con más réplicas hay que
     # pasar el contador a Redis (opción `redis`); ver docs/ARQUITECTURA.md §4.7.1.
     # El PDF del libro de compras se dibuja en el proceso: el tope evita que una emisión grande tumbe el servidor.
@@ -97,6 +103,7 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    networks: [frente]
     logging: *registros
     depends_on: [app]
     ports:
@@ -113,6 +120,7 @@ services:
     build: ./respaldo
     image: arrancar-respaldo:${VERSION:-actual}
     restart: unless-stopped
+    networks: [datos]
     depends_on:
       postgres:
         condition: service_healthy
@@ -128,6 +136,7 @@ services:
       MESES_RETENCION_MENSUAL: ${MESES_RETENCION_MENSUAL:-60}
       # La llave pública con que se cifra la copia externa; la privada no se guarda en el servidor.
       RESPALDO_CLAVE_PUBLICA: ${RESPALDO_CLAVE_PUBLICA:-}
+      RESPALDO_CLAVE_FIRMA: ${RESPALDO_CLAVE_FIRMA:-}
     volumes:
       - ${RESPALDO_CARPETA_LOCAL:-./respaldos}:/respaldos
       - ${RESPALDO_CARPETA_EXTERNA:-./respaldos-externos}:/externo
@@ -142,11 +151,13 @@ services:
     build: ./respaldo
     image: arrancar-respaldo:${VERSION:-actual}
     profiles: [herramientas]
+    networks: [datos]
     depends_on:
       postgres:
         condition: service_healthy
     environment:
       PGPASSWORD: ${ARRANCAR_DUENO_PASSWORD}
+      RESPALDO_CLAVE_FIRMA: ${RESPALDO_CLAVE_FIRMA:-}
     volumes:
       - ${RESPALDO_CARPETA_LOCAL:-./respaldos}:/respaldos:ro
       - ${RESPALDO_CARPETA_EXTERNA:-./respaldos-externos}:/externo:ro
@@ -155,6 +166,12 @@ services:
       - ./respaldo/restaurar.sh:/restaurar.sh:ro
       - ./respaldo/conteos.sql:/conteos.sql:ro
     entrypoint: ['sh', '/restaurar.sh']
+
+# La base solo está en `datos`, una red sin salida: Caddy no la alcanza.
+networks:
+  frente:
+  datos:
+    internal: true
 
 volumes:
   datos-postgres:

@@ -1,13 +1,17 @@
 #!/bin/sh
 # Respaldo diario de la base de datos y de los archivos, en un solo paquete `arrancar_<fecha>.tar`.
 # - Diarios: los últimos DIAS_RETENCION días en /respaldos.
-# - Mensuales: el primero de cada mes se copia a /respaldos/mensuales y se conserva MESES_RETENCION_MENSUAL meses.
+# - Mensuales: el primer respaldo de cada mes que ya tenga cuentas se copia a /respaldos/mensuales y se conserva
+#   MESES_RETENCION_MENSUAL meses.
 # - Fuera del servidor: con RESPALDO_CLAVE_PUBLICA, cada paquete se cifra y se copia a /externo (una carpeta de otro
-#   equipo o disco, con el archivo `.destino-arrancar`). Lo que no se haya podido copiar se copia después.
-# Uso: respaldo.sh            (servicio: respalda cada día)
-#      respaldo.sh copiar     (lleva ahora al destino externo lo que falte)
-#      respaldo.sh una-vez    (ahora mismo; p. ej. antes de actualizar)
-#      respaldo.sh salud      (termina con error si no hay un respaldo correcto de las últimas 26 horas)
+#   equipo o disco, con el archivo `.destino-arrancar`). Con RESPALDO_CLAVE_FIRMA, cada copia lleva al lado su firma.
+#   Lo que no se haya podido copiar se copia después.
+# Lo vencido se borra, pero nunca las copias más nuevas: si el respaldo lleva tiempo fallando, no se queda sin ninguna.
+# Uso: respaldo.sh                     (servicio: respalda cada día)
+#      respaldo.sh una-vez             (ahora mismo; p. ej. antes de actualizar)
+#      respaldo.sh verificar <paquete> (comprueba que un paquete se puede leer entero)
+#      respaldo.sh copiar              (lleva ahora al destino externo lo que falte)
+#      respaldo.sh salud               (termina con error si no hay un respaldo correcto de las últimas 26 horas)
 set -eu
 umask 077
 
@@ -34,54 +38,115 @@ SQL
   [ -f "$1/volcado-completo" ]
 }
 
+# Las huellas se calculan sobre lo que quedó empaquetado, no sobre la carpeta: la aplicación sigue escribiendo en ella.
+huellas_de_lo_empaquetado() {
+  mkdir "$1/copia"
+  tar -xzf "$1/archivos.tar.gz" -C "$1/copia"
+  (cd "$1/copia" && find . -type f -exec sha256sum {} +) >"$1/archivos.sha256"
+  rm -rf "$1/copia"
+}
+
 armar_paquete() {
   trabajo="$1"
   volcar_base "${trabajo}"
-  (cd /archivos && find . -type f -exec sha256sum {} +) >"${trabajo}/archivos.sha256"
   tar -czf "${trabajo}/archivos.tar.gz" -C /archivos .
+  huellas_de_lo_empaquetado "${trabajo}"
   tar -czf "${trabajo}/config.tar.gz" -C /config .
   tar -cf "$2" -C "${trabajo}" base.dump conteos.txt archivos.tar.gz archivos.sha256 config.tar.gz
 }
 
+# Un mensual de una instalación todavía vacía no serviría y ocuparía el lugar del mes.
 guardar_mensual() {
   mes=$(date +%Y-%m)
   mkdir -p "${CARPETA}/mensuales"
+  find "${CARPETA}/mensuales" -name '.parcial.*' -mmin +1440 -delete
+  if ! grep -q '^core\.cuentas [1-9]' "$2"; then
+    echo 'Aún no hay cuentas: no se guarda respaldo mensual.'
+    return
+  fi
   if ls "${CARPETA}/mensuales/arrancar_${mes}"-* >/dev/null 2>&1; then
     return
   fi
-  cp -p "$1" "${CARPETA}/mensuales/"
+  # Se copia a un nombre aparte: un mensual cortado (disco lleno, apagón) pasaría por el del mes.
+  parcial=$(mktemp "${CARPETA}/mensuales/.parcial.XXXXXX")
+  cp -p "$1" "${parcial}" || { rm -f "${parcial}"; return 1; }
+  mv "${parcial}" "${CARPETA}/mensuales/$(basename "$1")"
   echo "Respaldo mensual ${mes} guardado"
 }
 
-# Borra los vencidos de una carpeta de respaldos y de su subcarpeta mensual.
+# Borra los paquetes de la carpeta $1 con más de $2 días, salvo los $3 más nuevos. El nombre lleva la fecha, así que
+# el orden alfabético es el del tiempo.
+borrar_vencidos() {
+  ls -1 "$1" | grep -E '^arrancar_.*\.tar(\.age)?$' | sort -r | tail -n "+$(($3 + 1))" |
+    while IFS= read -r nombre; do
+      [ -z "$(find "$1/${nombre}" -mtime "+$2")" ] || rm -f "$1/${nombre}" "$1/${nombre}.firma"
+    done
+}
+
 depurar() {
-  find "$1" -maxdepth 1 -type f -name 'arrancar_*' -mtime +"${DIAS_RETENCION}" -delete
-  if [ -d "$1/mensuales" ]; then
-    find "$1/mensuales" -type f -name 'arrancar_*' -mtime +$((MESES_RETENCION_MENSUAL * 31)) -delete
-  fi
+  borrar_vencidos "$1" "${DIAS_RETENCION}" "${DIAS_RETENCION}"
+  [ ! -d "$1/mensuales" ] ||
+    borrar_vencidos "$1/mensuales" $((MESES_RETENCION_MENSUAL * 31)) "${MESES_RETENCION_MENSUAL}"
 }
 
 respaldar() {
   nombre="arrancar_$(date +%Y-%m-%d_%H%M%S).tar"
+  # Restos de un respaldo cortado a la mitad (apagón, contenedor detenido).
+  find "${CARPETA}" -maxdepth 1 -name '.trabajo.*' -mmin +1440 -exec rm -rf {} +
   trabajo=$(mktemp -d "${CARPETA}/.trabajo.XXXXXX")
   trap 'rm -rf "${trabajo}"' EXIT
   armar_paquete "${trabajo}" "${trabajo}/paquete.tar"
   # Con el cambio de nombre al final, nunca queda a la vista un respaldo a medias.
   mv "${trabajo}/paquete.tar" "${CARPETA}/${nombre}"
-  guardar_mensual "${CARPETA}/${nombre}"
+  guardar_mensual "${CARPETA}/${nombre}" "${trabajo}/conteos.txt"
   depurar "${CARPETA}"
   touch "${MARCA}"
   echo "Respaldo completado: ${nombre}"
   [ -n "${RESPALDO_CLAVE_PUBLICA:-}" ] || echo 'AVISO: sin copia fuera del servidor (RESPALDO_CLAVE_PUBLICA vacía).'
 }
 
+# Lee el paquete entero: la base, los archivos y sus huellas.
+verificar() {
+  paquete="$1"
+  [ -f "${paquete}" ] || paquete="${CARPETA}/$1"
+  trabajo=$(mktemp -d)
+  trap 'rm -rf "${trabajo}"' EXIT
+  tar -xf "${paquete}" -C "${trabajo}"
+  pg_restore -f /dev/null "${trabajo}/base.dump"
+  huellas_de_lo_empaquetado_coinciden "${trabajo}"
+  tar -tzf "${trabajo}/config.tar.gz" >/dev/null
+  [ -s "${trabajo}/conteos.txt" ]
+  echo "Paquete correcto: $(basename "${paquete}")"
+}
+
+huellas_de_lo_empaquetado_coinciden() {
+  mv "$1/archivos.sha256" "$1/esperadas"
+  huellas_de_lo_empaquetado "$1"
+  sort "$1/esperadas" >"$1/esperadas.ordenadas"
+  sort "$1/archivos.sha256" | cmp -s - "$1/esperadas.ordenadas" || {
+    echo 'ERROR: los archivos del paquete no coinciden con sus huellas.' >&2
+    return 1
+  }
+}
+
+firma_de() {
+  openssl dgst -sha256 -hmac "${RESPALDO_CLAVE_FIRMA}" <"$1" | sed 's/^.*= *//'
+}
+
 # Cifra un paquete hacia el destino, si aún no está. Conserva su fecha, con la que se depura.
 cifrar_y_copiar() {
   destino="$2/$(basename "$1").age"
   [ ! -f "${destino}" ] || return 0
-  age -r "${RESPALDO_CLAVE_PUBLICA}" -o "${destino}.parcial" "$1"
-  touch -r "$1" "${destino}.parcial"
-  mv "${destino}.parcial" "${destino}"
+  parcial=$(mktemp "${destino}.parcial.XXXXXX")
+  # Si no cabe o el destino falla, no quedan pedazos que llenen el disco en cada reintento.
+  age -r "${RESPALDO_CLAVE_PUBLICA}" -o "${parcial}" "$1" || { rm -f "${parcial}"; return 1; }
+  # La firma se escribe antes: ninguna copia queda a la vista sin ella.
+  [ -z "${RESPALDO_CLAVE_FIRMA:-}" ] || firma_de "${parcial}" >"${destino}.firma"
+  touch -r "$1" "${parcial}"
+  # Van cifradas: cualquiera puede leerlas, para que otro programa las pueda subir o copiar sin ser root.
+  chmod 644 "${parcial}"
+  [ ! -f "${destino}.firma" ] || chmod 644 "${destino}.firma"
+  mv "${parcial}" "${destino}"
   echo "Copia externa: $(basename "${destino}")"
 }
 
@@ -92,7 +157,10 @@ copiar_fuera() {
     echo "ERROR: el destino externo no está disponible (falta su archivo .destino-arrancar)." >&2
     return 1
   fi
+  [ -n "${RESPALDO_CLAVE_FIRMA:-}" ] || echo 'AVISO: copias sin firma (RESPALDO_CLAVE_FIRMA vacía).'
   mkdir -p "${EXTERNO}/mensuales"
+  chmod 755 "${EXTERNO}/mensuales"
+  find "${EXTERNO}" -name '*.parcial.*' -mmin +1440 -delete
   for paquete in "${CARPETA}"/arrancar_*.tar; do
     [ ! -f "${paquete}" ] || cifrar_y_copiar "${paquete}" "${EXTERNO}"
   done
@@ -127,8 +195,10 @@ case "${1:-servicio}" in
   servicio) servir ;;
   una-vez)
     respaldar
-    copiar_fuera
+    # Un destino externo caído no invalida el respaldo recién hecho: no debe frenar «Actualizar» ni «Volver atrás».
+    sh "$0" copiar || echo 'ERROR: el respaldo quedó en el servidor, pero la copia externa falló.' >&2
     ;;
+  verificar) verificar "${2:?Diga qué paquete verificar}" ;;
   copiar) copiar_fuera ;;
   salud) al_dia ;;
   *) echo "Orden desconocida: $1" >&2 && exit 2 ;;

@@ -2,6 +2,7 @@
 # Comprobación repetible de la instalación de producción, de punta a punta, en un proyecto de Compose propio
 # (`arrancar-prueba`, puertos 8088 y 8443) que se borra con sus volúmenes al terminar. No toca nada más.
 #   bash infra/pruebas/probar-instalacion.sh
+# Las fallas del respaldo, una por una, están en probar-fallas-del-respaldo.sh.
 # Necesita Docker, openssl y Node 22. Las contraseñas se generan en cada corrida y no quedan en el repositorio.
 set -euo pipefail
 
@@ -24,6 +25,7 @@ SUPERACCESO_USUARIO=supergod
 SUPERACCESO_CONTRASENA=$(openssl rand -hex 12)
 RESPALDO_CARPETA_LOCAL=$TRABAJO/respaldos
 RESPALDO_CARPETA_EXTERNA=$TRABAJO/externo
+RESPALDO_CLAVE_FIRMA=$(openssl rand -hex 32)
 FIN
 
 compose() { docker compose -p "$PROYECTO" --env-file "$TRABAJO/env" -f "$INFRA/docker-compose.yml" "$@"; }
@@ -69,7 +71,7 @@ comprobar_credenciales() {
 comprobar_registros() {
   local registros
   registros=$(compose logs --no-color 2>&1)
-  for nombre in POSTGRES_PASSWORD ARRANCAR_DUENO_PASSWORD ARRANCAR_APP_PASSWORD SUPERACCESO_CONTRASENA; do
+  for nombre in POSTGRES_PASSWORD ARRANCAR_DUENO_PASSWORD ARRANCAR_APP_PASSWORD SUPERACCESO_CONTRASENA RESPALDO_CLAVE_FIRMA; do
     grep -qF "$(valor "$nombre")" <<<"$registros" && fallar "$nombre aparece en los registros"
   done
   return 0
@@ -92,6 +94,9 @@ node "$INFRA/pruebas/recorrido.mjs" crear "$TRABAJO/estado.json"
 curl -ksf "$URL/" | grep -q '<div id="app"' || fallar 'no se sirve la aplicación web'
 paso 'Credenciales'
 comprobar_credenciales
+paso 'Red: Caddy no alcanza la base; candados para restaurar'
+compose exec -T caddy sh -c 'nc -z -w 3 postgres 5432' && fallar 'Caddy alcanza PostgreSQL'
+[ "$(compose exec -T postgres psql -U postgres -Atc 'show max_locks_per_transaction')" = 256 ] || fallar 'faltan candados'
 paso 'Actualizar: volver a levantar vuelve a migrar y conserva los datos'
 compose up -d
 esperar_la_app
@@ -103,6 +108,7 @@ paso 'Respaldar ahora'
 compose run --rm respaldo una-vez
 paquete=$(compose exec -T respaldo sh -c 'ls /externo/arrancar_*.tar.age | tail -n 1')
 compose exec -T respaldo sh -c "head -n 1 $paquete | grep -q '^age-encryption.org'" || fallar 'la copia no va cifrada'
+compose run --rm respaldo verificar "$(compose exec -T respaldo sh -c 'ls /respaldos | grep ^arrancar_ | tail -n 1')"
 compose exec -T respaldo sh /respaldo.sh salud || fallar 'el respaldo no quedó al día'
 # Un destino que no está (disco sin montar) se avisa, no se da por copiado.
 mv "$TRABAJO/externo/.destino-arrancar" "$TRABAJO/marca"
