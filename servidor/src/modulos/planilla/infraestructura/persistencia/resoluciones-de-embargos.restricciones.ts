@@ -64,7 +64,7 @@ const reglasDeFirmeza = (t: Columnas) => [
   check(
     'resoluciones_firmeza_segun_el_tipo',
     sql`case when ${t.tipo} = 'levantamiento' then ${t.firmeza} is not null
-      when ${t.tipo} = 'sobre_lo_retenido' then true else ${t.firmeza} is null end`,
+        when ${t.tipo} = 'sobre_lo_retenido' then true else ${t.firmeza} is null end`,
   ),
 ];
 
