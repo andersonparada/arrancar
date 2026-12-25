@@ -1465,7 +1465,6 @@ A1 cambia un poco el texto del contador: quien vende puede no tener permiso para
 | 5 | A1 y A2 en la respuesta de la venta, del cobro y de anular o corregir un depósito; R1 y R2; `exigirSinFaltante` con `min(plan.fechaDeReversa, calculado.fecha)`; P1; ocultar lo contado por otros; ayuda del permiso de ajustar |
 | 6 | Sección «Anotado después de un ajuste» en el reporte y el Excel: fecha, documento, monto, y fecha y tipo del ajuste |
 | FINCA-RESTOS dinero | **Hecho** (§29): aviso del depósito atrasado, reporte y Excel, avisos fijos y textos de Planilla |
-| CXC-DG-G (pantallas) | **Hecho** (§32): pagar con el dinero guardado, destino «Proveedor», ficha, lista y textos |
 
 El commit 5 va antes del primer registro real; el 6, antes del primer cierre. No hay tablas ni migraciones.
 
