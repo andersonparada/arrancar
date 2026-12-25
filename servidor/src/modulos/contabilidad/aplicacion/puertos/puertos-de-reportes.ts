@@ -13,8 +13,12 @@ export interface RangoDeFechas {
   porPeriodo?: { desdeEsCierre: boolean; hastaEsCierre: boolean };
 }
 
-export interface FiltroDelDiario extends RangoDeFechas {
+/** Lo que elige las partidas del Diario, sin la paginación. */
+export interface RangoDelDiario extends RangoDeFechas {
   tipo?: TipoDePartida;
+}
+
+export interface FiltroDelDiario extends RangoDelDiario {
   pagina: number;
   tamano: number;
 }
@@ -22,6 +26,8 @@ export interface FiltroDelDiario extends RangoDeFechas {
 /** El Diario: las partidas contabilizadas y anuladas del rango, en el orden de V-1 (con la apertura primero). */
 export interface ConsultasDelDiario {
   listar(filtro: FiltroDelDiario): Promise<DiarioDto>;
+  /** Cuántas líneas traería el rango entero, anuladas incluidas. */
+  contarLineas(filtro: RangoDelDiario): Promise<number>;
 }
 
 /** Una línea de una partida contabilizada, para el Mayor y el auxiliar por tercero. */

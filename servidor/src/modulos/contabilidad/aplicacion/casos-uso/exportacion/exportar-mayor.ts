@@ -17,8 +17,20 @@ export class ExportarMayor {
     return this.exportador.escribir(operador, {
       reporte: 'Libro Mayor',
       periodo: `Del ${fechaCorta(filtro.desde)} al ${fechaCorta(filtro.hasta)}`,
+      filtros: await this.filtrosDe(operador, filtro),
       cuerpo: cuerpoDelMayor(mayor),
       notas: ['Un saldo positivo es deudor y uno negativo, acreedor.'],
     });
+  }
+
+  /** La cuenta elegida o, sin ella, el rango de códigos: como lo dice el encabezado de la pantalla. */
+  private async filtrosDe(operador: Operador, filtro: Omit<FiltroDelMayor, 'pagina' | 'tamano'>): Promise<string[]> {
+    const { cuentaId, codigoDesde, codigoHasta } = filtro;
+    if (cuentaId) {
+      const cuenta = await this.mayor.cuentaElegida(operador, cuentaId);
+      return cuenta ? [`Cuenta: ${cuenta.codigo} · ${cuenta.nombre}`] : [];
+    }
+    if (!codigoDesde && !codigoHasta) return [];
+    return [`Cuentas ${codigoDesde || 'primera'} a ${codigoHasta || 'última'}`];
   }
 }

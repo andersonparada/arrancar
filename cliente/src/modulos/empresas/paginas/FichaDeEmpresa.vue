@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { CloudOff, Pencil } from 'lucide-vue-next';
+import { useRoute } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import DuenosDeLaEmpresa from '@/modulos/core/componentes/DuenosDeLaEmpresa.vue';
@@ -14,7 +15,7 @@ import { usarFichaDeEmpresa } from '../composables/usar-ficha-de-empresa';
 
 const props = defineProps<{ empresaId: string }>();
 const { empresa, estado, detalles, edicion, enviando, errores, abrir, guardar, cargaInicial, recargarLista } =
-  usarFichaDeEmpresa(props.empresaId);
+  usarFichaDeEmpresa(props.empresaId, { editarAlLlegar: useRoute().query.editar === '1' });
 const volver = { texto: 'Empresas', ruta: '/empresas' };
 </script>
 

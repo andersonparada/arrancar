@@ -2,12 +2,16 @@ import { and, asc, between, count, eq, inArray, sql, sum } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { DiarioDto, LineaDelDiarioDto, PartidaDelDiarioDto } from '../../aplicacion/dto/reporte.dto.js';
-import type { ConsultasDelDiario, FiltroDelDiario } from '../../aplicacion/puertos/puertos-de-reportes.js';
+import type {
+  ConsultasDelDiario,
+  FiltroDelDiario,
+  RangoDelDiario,
+} from '../../aplicacion/puertos/puertos-de-reportes.js';
 import { lineasDelDiarioDe } from './lineas-del-diario.drizzle.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { partidas } from './partidas.tablas.js';
 
-const delFiltro = (filtro: FiltroDelDiario) =>
+const delFiltro = (filtro: RangoDelDiario) =>
   and(
     inArray(partidas.estado, ['contabilizada', 'anulada']),
     between(partidas.fecha, filtro.desde, filtro.hasta),
@@ -41,6 +45,15 @@ export class ConsultasDelDiarioDrizzle implements ConsultasDelDiario {
       total: await this.contar(filtro),
       ...(await this.sumas(filtro)),
     };
+  }
+
+  async contarLineas(filtro: RangoDelDiario): Promise<number> {
+    const [fila] = await transaccionEnCurso()
+      .select({ total: count() })
+      .from(lineasDePartida)
+      .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
+      .where(delFiltro(filtro));
+    return fila?.total ?? 0;
   }
 
   private async contar(filtro: FiltroDelDiario): Promise<number> {

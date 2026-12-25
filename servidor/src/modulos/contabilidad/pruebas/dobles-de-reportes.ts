@@ -130,7 +130,10 @@ export function armarDependenciasDeReportes() {
   const enlaces = new EnlacesFijos();
   const dependencias: DependenciasDeReportes = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
-    diario: { listar: async () => ({ partidas: [], total: 0, debe: '0.00', haber: '0.00' }) },
+    diario: {
+      listar: async () => ({ partidas: [], total: 0, debe: '0.00', haber: '0.00' }),
+      contarLineas: async () => 0,
+    },
     saldos,
     auxiliar,
     hechosSinPartida: { listar: async () => ({ elementos: [], total: 0 }) },

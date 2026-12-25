@@ -49,8 +49,8 @@ export function usarReporteDelAuxiliar() {
 }
 
 /** Lo que no llegó a contabilidad: hechos con error o pendientes y eventos sin hecho. */
-export function usarReporteDeHechos() {
-  const filtros = reactive({ desde: '', hasta: '' });
+export function usarReporteDeHechos(codigo = '') {
+  const filtros = reactive({ desde: '', hasta: '', codigo });
   const base = usarReporte(filtros, {
     validar: (f) => errorDeRangoOpcional(f.desde, f.hasta),
     traer: (f, pagina): Promise<PaginaDeReporte<HechoSinPartida>> =>

@@ -20,6 +20,7 @@ function encabezar(hoja: ExcelJS.Worksheet, datos: HojaDeReporte): void {
   hoja.addRow(['NIT', datos.nit ?? 'Sin NIT']);
   hoja.addRow(['Reporte', datos.reporte]);
   hoja.addRow(['Período', datos.periodo]);
+  if (datos.filtros.length > 0) hoja.addRow(['Filtros', datos.filtros.join('; ')]);
   hoja.addRow(['Generado el', fechaDeExcel(datos.generado)]).getCell(2).numFmt = 'dd/mm/yyyy';
   hoja.addRow([]);
 }

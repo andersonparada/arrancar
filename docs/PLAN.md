@@ -8610,3 +8610,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   pasa a 228); Enlaces separa lo que hace falta de lo que solo se usa a veces (marcas por confirmar con el contador);
   Inicio lleva a la partida de apertura; y cinco textos. Sin migraciones. Decisiones y pendientes:
   `docs/modulos/lista-primer-cliente-finca.md`, «Antes del primer cierre».
+- **2026-12-25 — CIERRE-MARCAS: marcas del contador, Excel sugeridos y restos de las ayudas del cierre.** Enlaces usa las
+  marcas y frases de `contador-guatemala`; la nomenclatura y los enlaces sugeridos quedan en `docs/plantillas/`
+  (`npm run plantillas:contables -w servidor`), pendientes de la firma del contador de la finca; y los reportes en Excel
+  dicen sus filtros y avisan si el balance no cuadra. Sin migraciones ni permisos nuevos:
+  `docs/modulos/lista-primer-cliente-finca.md`, «Antes del primer cierre».

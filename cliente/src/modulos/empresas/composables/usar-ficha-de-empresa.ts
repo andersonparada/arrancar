@@ -1,4 +1,5 @@
 import { computed, watch, type Ref } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import type { Empresa } from '../servicios/empresas.api';
 import { apiDatosDeEmpresa, type CargaInicial, type DatosFiscales } from '../servicios/datos-de-empresa.api';
@@ -39,8 +40,23 @@ function usarDatosDeLaFicha(empresaId: string, edicion: Ref<{ abierta: boolean }
   return { carga: carga.datos, fiscales: fiscales.datos };
 }
 
+/** Quien llega con el enlace para editar (a cerrar la carga inicial) encuentra la ventana abierta, si puede editar. */
+function abrirAlLlegar(empresa: Ref<Empresa | null>, abrir: (empresa: Empresa) => void): void {
+  if (!usarSesion().puede('empresas.editar')) return;
+  let pendiente = true;
+  watch(
+    empresa,
+    (cargada) => {
+      if (!cargada || !pendiente) return;
+      pendiente = false;
+      abrir(cargada);
+    },
+    { immediate: true },
+  );
+}
+
 /** La ficha de una empresa: sus datos, la fecha de inicio y la ventana de edición, que es la misma de la lista. */
-export function usarFichaDeEmpresa(empresaId: string) {
+export function usarFichaDeEmpresa(empresaId: string, { editarAlLlegar = false } = {}) {
   const pantalla = usarEmpresas();
   const { carga, fiscales } = usarDatosDeLaFicha(empresaId, pantalla.edicion);
   const empresa = computed(() => pantalla.empresas.value.find(({ id }) => id === empresaId) ?? null);
@@ -49,5 +65,6 @@ export function usarFichaDeEmpresa(empresaId: string) {
     ...(carga.value ? detallesDeCargaInicial(carga.value) : []),
   ]);
   const estado = estadoDeLaFicha(pantalla, empresa);
+  if (editarAlLlegar) abrirAlLlegar(empresa, pantalla.abrir);
   return { ...pantalla, empresa, detalles, estado };
 }

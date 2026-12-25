@@ -10,6 +10,7 @@ import { aprobarSemana } from './planilla-embargos-reintegro.soporte.js';
 import { crearDescuento, embargoDe } from './planilla-descuentos.soporte.js';
 import { PERMISOS_DE_PAGOS, fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 import { PERMISOS_DE_CAJERO } from './planilla-retenciones-pago.soporte.js';
+import { nuevaPersona } from './planilla-trabajadores.soporte.js';
 
 export async function prepararRetencionContable(entorno: EntornoApi, nombre: string, inicio?: string) {
   const usuario = nombre.toLowerCase().replaceAll(/[^a-z]/g, '');
@@ -28,7 +29,9 @@ export async function prepararRetencionContable(entorno: EntornoApi, nombre: str
     crearUsuarioConPermisos(entorno, cuenta, { nombres, apellidos: 'De retenciones', permisos });
   const cajero = await persona('Cajero', [...PERMISOS_DE_CAJERO, 'planilla.retenciones.anular']);
   const autorizador = await persona('Quien', [...PERMISOS_PARA_AUTORIZAR, ...PERMISOS_DE_PAGOS]);
-  const embargo = embargoDe(escenario, { cuota: '100.00' });
+  // Quien recibe el embargo es otra persona: así su nombre no puede salir por el renglón del sueldo del trabajador.
+  const beneficiarioTerceroId = await nuevaPersona(cuenta);
+  const embargo = embargoDe(escenario, { cuota: '100.00', beneficiarioTerceroId });
   const embargoId = (await crearDescuento(cuenta.propietario, embargo)).id;
   const planillaId = await aprobarSemana(contabilidad, 0);
   const lineaId = await lineaDe(embargoId, planillaId);

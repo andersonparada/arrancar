@@ -1,4 +1,4 @@
-import { computed, ref, type ComputedRef, type Ref } from 'vue';
+import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
@@ -118,15 +118,20 @@ function usarCambiosDeEnlace(datos: Ref<Datos>, cuentas: ComputedRef<Cuenta[]>) 
   return { ocupadas, elegir, quitar };
 }
 
-/** Cuántos movimientos están detenidos porque falta una cuenta; es la prueba de lo que la empresa sí usa. */
-function usarMovimientosEsperando(): Ref<number> {
+/**
+ * Cuántos movimientos están detenidos porque falta una cuenta; es la prueba de lo que la empresa sí usa. Se vuelve a
+ * preguntar cada vez que cambian los enlaces (elegir, quitar, importar o reintentar).
+ */
+function usarMovimientosEsperando(datos: Ref<Datos>): Ref<number> {
   const esperando = ref(0);
-  if (usarSesion().puede('contabilidad.reportes.ver')) {
+  if (!usarSesion().puede('contabilidad.reportes.ver')) return esperando;
+  const contar = () =>
     void apiReportes
       .hechosSinPartida({ codigo: 'falta_enlace', limite: 1 })
       .then(({ total }) => (esperando.value = total))
       .catch(() => undefined);
-  }
+  contar();
+  watch(() => datos.value.roles, contar);
   return esperando;
 }
 
@@ -134,7 +139,7 @@ function usarMovimientosEsperando(): Ref<number> {
 function usarPendientes(datos: Ref<Datos>) {
   return {
     pendientes: computed(() => contarPendientes(datos.value.roles, datos.value.llaves)),
-    esperando: usarMovimientosEsperando(),
+    esperando: usarMovimientosEsperando(datos),
   };
 }
 

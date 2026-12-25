@@ -26,6 +26,8 @@ export interface HojaDeReporte extends CuerpoDeHoja {
   nit: string | null;
   reporte: string;
   periodo: string;
+  /** Lo que se filtró, además del período; los totales son solo de eso. */
+  filtros: string[];
   /** El día en que se generó, `AAAA-MM-DD`. */
   generado: string;
   notas: string[];
