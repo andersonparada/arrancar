@@ -27,7 +27,6 @@ async function pedirAutorizacion(autorizacion: Autorizacion, turno: Turno, base:
     accion,
     monto,
     hashDeOperacion,
-    puedeSerUsted: true,
     resumen: `${queEs} de ${formatearMonto(monto)} en la caja «${turno.cajaNombre}»`,
   });
 }

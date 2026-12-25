@@ -4,6 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { puedeSerUsted } from '../composables/autoaprobacion';
 import type { Credenciales } from '../composables/usar-cobro';
 import type { AccionConMonto } from '../servicios/autorizaciones.api';
 
@@ -73,9 +74,12 @@ function autorizar(): void {
         Monto: <strong class="tabular-nums">{{ formatearMonto(monto) }}</strong
         >.
       </p>
-      <p class="text-sm text-tierra-600 dark:text-tierra-300">
-        Pida a un encargado con permiso que escriba aquí su usuario y contraseña. Si usted es la única persona con ese
-        permiso, escriba los suyos.
+      <p v-if="accion" class="text-sm text-tierra-600 dark:text-tierra-300">
+        Pida a un encargado con permiso que escriba aquí su usuario y contraseña.
+        <template v-if="puedeSerUsted(accion)">
+          Si usted es la única persona con ese permiso, escriba los suyos.
+        </template>
+        <template v-else>Los suyos no sirven: tiene que ser otra persona.</template>
       </p>
       <CampoTexto
         v-model="usuario"

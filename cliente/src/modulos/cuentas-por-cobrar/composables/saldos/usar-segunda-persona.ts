@@ -17,7 +17,6 @@ export interface PeticionDeSegundaPersona {
   resumen: string;
   detalle?: string;
   propia?: string;
-  puedeSerUsted?: boolean;
 }
 
 /**

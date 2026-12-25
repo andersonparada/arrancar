@@ -82,7 +82,7 @@ const otrosMedios = computed(() =>
     v-model="autorizacion.edicion"
     :abierta="autorizacion.abierta"
     :resumen="autorizacion.operacion?.resumen ?? 'esta operación'"
-    :puede-ser-usted="!!autorizacion.operacion?.puedeSerUsted"
+    :accion="autorizacion.operacion?.accion"
     :mensaje="autorizacion.mensaje"
     :enviando="autorizacion.enviando"
     @cerrar="autorizacion.cancelar()"
