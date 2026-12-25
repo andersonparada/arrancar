@@ -123,7 +123,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 
 12. **INST-5 (hecho, 2026-12-25):** aviso si falla el respaldo. Decisiones y pendientes en la tabla de la tanda 3.
 13. **LV-4-REAL:** probar la bandeja de facturas emitidas con un archivo real de la SAT.
-14. **E-1:** escribir cómo se devuelve una cuenta. Mientras tanto, dos personas de la finca administran usuarios.
+14. **E-1:** escribir cómo se devuelve una cuenta. **Propuesta escrita** en `propuesta-devolver-una-cuenta.md`; espera al dueño. Mientras tanto, dos personas de la finca administran usuarios.
 
 **Sin código (4)**
 - **Primera semana en paralelo con el cuaderno**, comparada persona por persona **antes de pagar**.
@@ -137,7 +137,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 
 | Pregunta | Si dice que sí |
 |---|---|
-| 1. ¿Paga a la gente con el efectivo de la venta y quiere llevar también sus bancos en el sistema? | **CXC-DG-D, sube a «antes».** Le falta diseño. Alternativa: empezar sin el módulo de Bancos. |
+| 1. ¿Paga a la gente con el efectivo de la venta y quiere llevar también sus bancos en el sistema? | **Ya programado** (CXC-DG-C corta): en Planilla se paga «Del dinero guardado de las ventas» con Bancos encendido, y el resto se deposita. Antes del primer pago real faltan la revisión de `seguridad`, el aviso «aprobó y paga» y probar la semana completa (PAGO-EFECTIVO). |
 | 2. ¿Da comida como parte del pago, o paga sueldo fijo más día o tarea? | **PL-DESC-b, sube a «antes».** |
 | 3. ¿Algún trabajador tiene embargo o pensión alimenticia? | **PL-EMB-1 (pasos 8 a 11) y la guía de consignación, antes de su primer pago.** Luego PL-EMB-2, PL-EMB-3, PL-8f-T y PL-8f-C. Si dice que no, PL-EMB-1 es lo primero después del arranque, porque estas órdenes llegan sin aviso. |
 | 4. ¿Tiene 10 o más trabajadores permanentes? | PL-INTECAP, antes de la primera declaración |
@@ -245,6 +245,8 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 Según el régimen cambia la partida mensual: el pequeño contribuyente lleva el 5 % a 5.1.17 contra 2.1.16, y lo que le retuvieron (1.1.04) rebaja 2.1.16; el general de IVA cruza débito, crédito y retenciones contra 2.1.15; primario o pecuario usa 5.1.17 y 2.1.16 con su tasa. Los datos en que se basa la propuesta están en `servidor/src/modulos/contabilidad/sugeridos/`; al cambiarlos se corre `npm run plantillas:contables -w servidor`.
 
 **Se suma a la hoja de alta**
+- Pagar a la gente con el efectivo de la venta: se aprueba la planilla, se paga en Planilla (no también en «Dar salida»), se deposita el resto y de último se cuenta. Si se contó antes de anotar el pago, no se ajusta el faltante: se anota el pago hoy y se cuenta de nuevo. Cada persona firma o pone su huella. Si Bancos se enciende después del primer día, ese día se cuenta el efectivo.
+- Dos personas con acceso total desde el alta (E-1).
 - «¿Las facturas de antes de empezar ya las declaró su contador anterior?» De eso depende si una compra se marca «Ya está contado» (CU-5g).
 - Antes de la primera declaración, el contador de la finca pregunta al IGSS cómo calcula la cuota mínima en planillas semanales y qué salario mínimo le toca a la finca (PL-IGSS-MIN). Mientras tanto manda la cifra del portal.
 - La empresa y la contabilidad empiezan el mismo día, el primero de un mes.

@@ -1818,3 +1818,288 @@ Por estos pagos, `efectivo_para_pagos` queda en 0.00 el mismo día. Anular crea 
 - Un pago en efectivo desde un retiro sigue ignorando en silencio una fecha distinta de hoy al anular (comportamiento anterior).
 - Falta cotejar el artículo 20 del Decreto 20-2006 (reformado por el 27 del 4-2012) con el texto oficial antes de citarlo en las ayudas.
 - Sigue pendiente la revisión de `seguridad` y `contador-guatemala` (§31).
+
+## CXC-DG-D: pagar a la gente con el efectivo de la venta y llevar Bancos (2026-12-25)
+
+> **Respuesta del representante del usuario (2026-12-25): CXC-DG-D.** _El dueño puede revisarla y cambiarla._
+>
+> 1. CXC-DG-D queda cubierto por CXC-DG-C corta (§27 y §28) para empresas con Planilla. Antes del primer pago real: revisión de `seguridad` del commit 3 y de `salioDelDineroGuardado`, prueba por API de la semana completa con factura y recibo, y esa semana en el recorrido de la finca.
+> 2. Quien aprobó la planilla puede pagarla en efectivo, con el aviso `aprobo_y_paga` y la entrada `autorizar` en la auditoría, sin bloqueo. Vale para las dos formas de `PagarSinBanco`. Aplica `diseno-planilla.md` §27.3, punto 1. Va antes del primer pago real.
+> 3. Anotado: opción por empresa `avisar` o `bloquear` (nombre propuesto: `planilla.pagos.aprobar_y_pagar_en_efectivo`; predeterminado `avisar`; auditada). Obligatoria antes de la primera empresa que encienda aprobaciones en Bancos y pague con efectivo guardado. Se adelanta si `seguridad` lo pide.
+> 4. Primer mes: «Fecha de entrega» opcional al pagar, solo en las dos formas en efectivo; vacía es hoy. Si es anterior al último día de la planilla, avisa y no bloquea. `contador-guatemala` confirma antes de unir el caso en que los dos días caen en meses distintos. El mensaje de dinero ya contado o mes cerrado deja de pedir un motivo que esa pantalla no tiene.
+> 5. Mientras tanto, el pago se anota el mismo día en que se hace.
+> 6. Los jornales de Cultivos sin Planilla quedan en «solo si lo usa»: salida «Otra cosa» con motivo y partida del contador.
+> 7. Al encender Bancos se cuenta el efectivo ese día. Va en la hoja de alta; el aviso automático queda anotado.
+
+### Dictamen del contador
+
+#### CXC-DG-D: pagar a la gente con el efectivo de la venta, llevando también los bancos
+
+Dictamen de `contador-guatemala`, 2026-12-25. Revisé el código de `integracion-b`, sin correr pruebas ni escribir archivos.
+
+##### 1. En corto
+
+**CXC-DG-D ya funciona para quien lleva Planilla.** No hace falta diseñarlo ni programarlo de nuevo.
+
+- Lo cubrió **CXC-DG-C corta, commit 3** (§27 y §28 de `diseno-dinero-guardado-salidas-y-conteo.md`), no CXC-DG-G. G paga a **proveedores**; a Planilla solo le dejó el candado del dinero y textos.
+- La lista del primer cliente (pregunta 1) y `diseno-ventas-y-caja.md` (líneas 1955, 8858, 9203 y 9610) siguen diciendo «falta su diseño» o «no hay cómo». **Están desactualizados.**
+- La alternativa «empezar sin Bancos» ya no hace falta. Recomiendo llevar Bancos desde el primer día.
+- Quedan una revisión de seguridad, una prueba de la semana completa y dos huecos menores.
+
+##### 2. Qué ya funciona hoy
+
+| Necesidad | Estado | Dónde se comprueba |
+|---|---|---|
+| Pagar la planilla «Del dinero guardado de las ventas» con Bancos activo | Funciona. Un solo acto: pago y salida, o nada | `planilla/aplicacion/casos-uso/pagos/pagar-sin-banco.ts`; `planilla-pagos-con-lo-guardado.api.prueba.ts` (con Bancos encendido) |
+| Efectivo sin decir de dónde sale, con Bancos activo | Se rechaza, y está bien | Misma prueba: `pago_sin_banco_con_bancos_activo` |
+| Anticipo de la semana con ese dinero | Funciona | Misma prueba |
+| No alcanza el dinero | No queda nada, y no dice cuánto hay | Misma prueba |
+| Anular el pago | El dinero vuelve con fecha de hoy. Se anula desde Planilla, no desde «Dinero guardado» | Misma prueba |
+| Una sola persona no recibió su dinero | «Deshacer entrega» | `planilla-pl-mes-1-deshacer-con-lo-guardado.api.prueba.ts` |
+| Unos por transferencia y otros en efectivo | Se puede: un pago por cada forma, escogiendo recibos | `edicion-de-pago.ts` |
+| Depositar solo el resto, aunque el recibo del cliente sea por todo | Funciona. Se marca el recibo, se escribe lo depositado y se elige «sigue guardado» | `cuentas-del-deposito.ts` y su prueba; `cuentas-por-cobrar-dinero-guardado-con-bancos.api.prueba.ts` |
+| Conteo a ciegas y ajuste | Funciona | §23 a §26 del diseño |
+| Partidas | Funcionan, y el mes cierra sin diferencias en Cuadraturas | `contabilidad-mes-de-la-finca.api.prueba.ts` (Bancos, Planilla y Contabilidad juntos) |
+
+**Permisos:** quien paga necesita `planilla.pagos.pagar` **y** `cuentas-por-cobrar.salidas-de-valores.crear`. El rol Oficina de la lista ya lleva los dos.
+
+##### 3. Qué falta de verdad
+
+| # | Falta | Peso | Qué propongo |
+|---|---|---|---|
+| 1 | La revisión de `seguridad` del commit 3 y de `salioDelDineroGuardado` figura pendiente (§28 y §29). No encontré que se haya hecho | **Antes del primer pago real** | Hacerla |
+| 2 | Ninguna prueba que vi recorre la semana completa con **factura y recibo**. La del mes usa venta sin factura y depósito sin recibo. §26 y §29 dejan sin ver en el navegador varios avisos del depósito con Bancos | **Antes del primer día** | Meter el ejemplo del apartado 5 en el recorrido de la finca (tanda 4) |
+| 3 | La pantalla de pagar planilla **no pide fecha**: siempre usa hoy. El servidor sí la acepta. Si se paga el sábado y se anota el lunes, queda el lunes. Importa si el fin de semana cruza de mes | Medio | Por ahora, regla: se anota el mismo día. Después, un campo de fecha opcional (sin migración) |
+| 4 | El diseño pide un conteo **al encender Bancos**. No encontré código que lo pida | Bajo si Bancos se enciende el primer día | Hoja de alta: contar ese mismo día |
+| 5 | Un mismo recibo no se paga con dos fuentes | Bajo | Repartir por personas |
+| 6 | **Jornales anotados en Cultivos sin usar Planilla:** no hay pago enlazado | No aplica a esta finca si usa Planilla | Salida «Otra cosa» con motivo. El contador hace: Debe Jornales por pagar (2.1.22), Haber Salidas por clasificar (1.1.27). Programarlo solo si un cliente lo usa |
+
+No hay cambios de datos que pedir a `arquitecto-de-datos`.
+
+##### 4. Regla contable
+
+**Principio.** Se asienta lo que pasó. Si el efectivo nunca entró al banco, **Bancos no lleva movimiento**. Anotar un depósito y un retiro que no existieron es incorrecto: el estado de cuenta no los traería y la conciliación no cuadraría.
+
+**El pago no es gasto.** El costo nace al **aprobar** la planilla. Pagar solo cancela la deuda con la gente. Anotar además una salida «Gasto» duplicaría la salida de efectivo y el costo.
+
+| Hecho | Debe | Haber |
+|---|---|---|
+| Pago en Planilla | Sueldos por pagar, por persona | `caja_general_de_planilla` |
+| Salida, en el mismo acto | `caja_general_de_planilla` | `valores_por_depositar` |
+| Depósito del resto | Cuenta bancaria | `valores_por_depositar` |
+| Faltante del conteo | Faltantes de caja | `valores_por_depositar` |
+
+**Una partida o dos.** En los enlaces sugeridos, los dos roles de caja van a **1.1.01 Caja (dinero guardado)**. La segunda línea se compensa sola y queda una partida: Sueldos por pagar contra Caja. Si el contador los enlaza a cuentas distintas salen dos, y la de planilla queda en 0.00 por estos pagos. Las dos formas son correctas.
+
+**No mezclar** con 1.1.10 «Efectivo retirado para pagos», que es dinero sacado del banco.
+
+##### 5. Una semana completa
+
+Supuestos: cifras inventadas; gente afiliada al IGSS; la planilla corta el viernes; está encendido el descuento del anticipo en la misma planilla (`planilla.anticipos.vales_del_periodo`). Al empezar hay **Q500.00** guardados y **Q3,000.00** en el banco.
+
+| Día | Qué se hace | Dinero guardado | Banco |
+|---|---|---:|---:|
+| Lun 04/01/2027 | Venta de papaya con factura, cobrada en efectivo: Q12,000.00 | 12,500.00 | 3,000.00 |
+| Mié 06/01 | Anticipo a un trabajador, de lo guardado: Q300.00 | 12,200.00 | 3,000.00 |
+| Vie 08/01 | Se aprueba la planilla y se paga de lo guardado: Q6,210.20 | 5,989.80 | 3,000.00 |
+| Sáb 09/01 | Depósito: Q5,400.00. El resto «sigue guardado» | 589.80 | 8,400.00 |
+| Sáb 09/01 | Conteo: hay Q585.00. Faltan Q4.80 y se ajustan | **585.00** | **8,400.00** |
+
+**Planilla:** devengado 6,800.00 (6,000.00 afectos al IGSS y 800.00 de bonificación incentivo) − IGSS 4.83 % 289.80 − anticipo 300.00 = **6,210.20**.
+
+**En el depósito:** se marca el recibo de Q12,000.00, se escribe Q5,400.00 y se elige «sigue guardado». El sistema ya sabe que parte de ese dinero salió.
+
+###### Partidas
+
+| # | Cuenta | Debe | Haber |
+|---|---|---:|---:|
+| 1. Factura | 1.1.03 Clientes | 12,000.00 | |
+| | 4.1.01 Ventas | | 12,000.00 |
+| 2. Cobro | 1.1.01 Caja | 12,000.00 | |
+| | 1.1.03 Clientes | | 12,000.00 |
+| 3. Anticipo | 1.1.17 Anticipos y préstamos a empleados | 300.00 | |
+| | 1.1.01 Caja | | 300.00 |
+| 4. Planilla aprobada | 1.1.08 Mano de obra por asignar | 6,800.00 | |
+| | 2.1.04 Cuotas del IGSS por pagar | | 289.80 |
+| | 1.1.17 Anticipos y préstamos a empleados | | 300.00 |
+| | 2.1.03 Sueldos por pagar | | 6,210.20 |
+| 5. Pago | 2.1.03 Sueldos por pagar | 6,210.20 | |
+| | 1.1.01 Caja | | 6,210.20 |
+| 6. Depósito | 1.1.02 Bancos | 5,400.00 | |
+| | 1.1.01 Caja | | 5,400.00 |
+| 7. Faltante | 5.1.04 Faltantes de caja | 4.80 | |
+| | 1.1.01 Caja | | 4.80 |
+
+**Comprobación**
+- Caja: 500.00 + 12,000.00 − 300.00 − 6,210.20 − 5,400.00 − 4.80 = **585.00**, igual a lo contado.
+- Banco: 3,000.00 + 5,400.00 = **8,400.00**. El estado de cuenta trae **un solo** depósito.
+- Clientes, anticipos y sueldos por pagar de esta semana: **0.00**.
+
+**Notas**
+- La partida 1 es de pequeño contribuyente. En el régimen general con tarifa del 12 %: Ventas 10,714.29 e IVA débito 1,285.71. **El régimen de la finca está por confirmar.**
+- Una venta **sin factura en el régimen general** no hace partida sola (`ventas-de-control.ts`): la asienta el contador.
+- Faltan a propósito la cuota patronal, las prestaciones, el costo de la papaya vendida y el paso de 1.1.08 a la siembra. No mueven el efectivo.
+- El faltante normalmente se trata como no deducible. Lo confirma el contador de la finca.
+
+##### 6. Reglas para la finca
+
+1. Primero se paga, después se deposita y de último se cuenta, todo con su fecha real.
+2. El pago se anota **solo en Planilla**, no también en «Dar salida».
+3. La planilla se aprueba antes de repartir el dinero.
+4. Si se pagó y se contó antes de anotarlo, **no se ajusta el faltante**: se anota el pago hoy y se cuenta de nuevo.
+5. Quien guarda el dinero no lo cuenta.
+6. Cada persona firma o pone su huella.
+
+##### 7. Ley, práctica y dudas
+
+| Punto | Qué es | Certeza |
+|---|---|---|
+| Pagar salarios en efectivo es lícito. La Constitución, art. 102 inciso d, manda pagar en moneda de curso legal y permite al trabajador del campo recibir, **si quiere**, alimentos hasta por el 30 % del salario ([Justia](https://guatemala.justia.com/nacionales/constitucion-de-la-republica-de-guatemala/titulo-ii/capitulo-ii/seccion-octava)) | Ley | Leído en copia no oficial |
+| No depositar primero lo cobrado | No conozco una norma que lo prohíba. Depositar todo y retirar para pagar es mejor control interno, no obligación | **Dudoso:** no lo cotejé en texto oficial |
+| Bancarización desde Q30,000.00, sumando los pagos del mes a un mismo proveedor ([Deloitte](https://www.deloitte.com/content/dam/Deloitte/gt/Documents/tax/GUATEMALA/Taxnewsletter/181119-taxnewsletter-noviembre.pdf); Decreto 20-2006, art. 20) | Ley, por fuente secundaria | **Dudoso:** no pude leer el artículo ni confirmar cómo se aplica a salarios |
+| El sistema avisa por **recibo** que llega al umbral; no suma los de la misma persona en el mes | Criterio del sistema | Poco probable que afecte a un jornalero |
+| Orden de pagar, depositar y contar | Buena práctica | Mi opinión |
+
+No cité el Código de Trabajo ni el de Comercio porque no pude leer sus artículos en el texto oficial.
+
+##### 8. Preguntas
+
+**Para el papá**
+1. ¿Pone dinero propio el día de pago? Si es así, se junta con el guardado, se cuenta y se ajusta como «dinero del dueño» **antes** de pagar.
+2. ¿Quién paga y quién puede contar aparte?
+
+**Para el representante**
+1. ¿Se da por cerrado CXC-DG-D para empresas con Planilla? **Recomiendo que sí.**
+2. ¿La fecha opcional al pagar entra en el primer mes? Recomiendo que sí: es pequeña y evita el error en el fin de semana que cruza de mes.
+3. ¿Los jornales de Cultivos sin Planilla quedan en «solo si lo usa»? Recomiendo que sí.
+
+##### 9. Texto para la lista del primer cliente (pregunta 1)
+
+> **Ya funciona** (CXC-DG-C corta, commit 3): en Planilla se paga «Del dinero guardado de las ventas» con Bancos encendido, y el resto se deposita. Falta la revisión de `seguridad` y probar la semana completa en el recorrido. Se lleva Bancos desde el primer día.
+
+También hay que corregir las cuatro menciones de `diseno-ventas-y-caja.md`.
+
+##### Veredicto
+
+**Correcto con ajustes.** Lo programado asienta bien el pago con efectivo de la venta y no toca Bancos. Antes del primer pago real: la revisión de `seguridad` y la prueba del apartado 5 con factura y recibo.
+
+### Diseño de datos
+
+#### CXC-DG-D: pagar a la gente con el efectivo de la venta, llevando también los bancos
+
+Diseño de `arquitecto-de-datos`, 2026-12-25, sobre el dictamen de `contador-guatemala` del mismo día. Leí el código de `integracion-b` (`d30adb70`). No corrí pruebas ni escribí archivos.
+
+##### 1. En corto
+
+**Casi todo existe.** El pago «Del dinero guardado de las ventas» con Bancos activo quedó hecho en CXC-DG-C corta (`diseno-dinero-guardado-salidas-y-conteo.md`, §27 y §28). No faltan tablas, migraciones, permisos, configuración, rutas ni reglas contables.
+
+El paso queda en esto:
+
+| # | Qué | Tamaño | Cuándo |
+|---|---|---|---|
+| 1 | Revisión de `seguridad` del commit 3 y de `salioDelDineroGuardado` | Sin código | Antes del primer pago real |
+| 2 | Una prueba por API de la semana completa, con factura y recibo | Un archivo de prueba | Antes del primer día |
+| 3 | Aviso y rastro cuando quien aprobó la planilla también la paga con lo guardado (**hallazgo nuevo**, apartado 3) | Pequeño, servidor | Antes del primer pago real, si se acepta |
+| 4 | Fecha opcional al pagar la planilla en efectivo, y corregir un mensaje | Pequeño, cliente | Primer mes |
+| 5 | Corregir los documentos desactualizados | Documentos | Ya |
+
+##### 2. Lo que ya existe y se reutiliza
+
+- **Datos.** El pago se guarda con forma `efectivo_sin_banco`. La salida en Ventas y cobros lleva destino `planilla` y `pago_de_planilla_id` o `anticipo_de_planilla_id`. Que salió de lo guardado se sabe por esa salida; no hace falta columna en Planilla.
+- **Estados.** No cambian. La planilla pasa de `aprobada` a `pagada` cuando no le quedan recibos pendientes, y vuelve a `aprobada` al anular o al deshacer una entrega. La salida es `vigente` o `anulado`.
+- **Casos de uso.** `PagarSinBanco`, `AnularPago`, `DeshacerEntregaDeRecibo`, y registrar o pagar un anticipo. Del otro lado, `SacarParaPlanilla` y `AnularSalidaDePlanilla`. Se hablan por el mediador, en una sola transacción y con el turno del dinero tomado antes de publicar a Contabilidad.
+- **Permisos.** `planilla.pagos.pagar` y `cuentas-por-cobrar.salidas-de-valores.crear`, además de ver montos. El segundo lo revisa la orden, no solo la pantalla.
+- **RLS, auditoría y Excel.** Sin cambios. El pago deja `pagar` en `planilla.pagos`. Es una pantalla de operación, así que no lleva Excel.
+- **Configuración.** Ninguna variable nueva.
+
+##### 3. Hallazgo nuevo: aprobar y pagar uno mismo no deja aviso
+
+Transferencia, cheques y reparto de un retiro llaman a `exigirQuienAproboNoPaga` (`planilla/aplicacion/casos-uso/pagos/doble-control.ts`):
+- Si Bancos pide aprobación para ese pago, quien aprobó la planilla no puede pagarla.
+- Si no la pide, sale el aviso `aprobo_y_paga` y queda en la auditoría.
+
+**`PagarSinBanco` no la llama.** Con Bancos activo, una empresa que exige aprobación puede pagar por lo guardado y saltarse ese control, sin aviso ni rastro propio. Antes no importaba, porque esta forma solo existía sin Bancos. La auditoría de la planilla y la del pago dicen quién hizo cada cosa, pero nadie las cruza.
+
+| Opción | A favor | En contra |
+|---|---|---|
+| a. Dejarlo así | Nada que programar | Es el pago con menos control y el único sin aviso |
+| **b. Avisar y dejar rastro, sin bloquear (recomendada)** | Reutiliza las tres funciones que hay; no traba a una finca de una o dos personas | No impide el abuso; solo lo deja a la vista |
+| c. Además, bloquear según la aprobación de Bancos | Igual que las otras formas | Aplica reglas de Bancos a dinero que no pasa por Bancos; habría que decidir con qué tipo de movimiento se evalúa |
+
+**Cómo se haría (b):** solo con `delDineroGuardado`, llamar a la función con `aplica: false`, guardar con `dejarRastroDeAproboYPaga` y sumar el aviso a la ficha. El rastro se escribe antes de `sacarDeLoGuardado`, que debe seguir de última.
+
+**Dudoso:** no encontré en los documentos si esta omisión fue decidida o un olvido. Que lo confirme `seguridad` en su revisión.
+
+##### 4. Fecha al pagar la planilla
+
+**Servidor: sin cambios.** `esquemaPagoSinBanco` ya acepta `fecha`. Ya se rechazan la fecha futura, el mes cerrado, la anterior al último conteo y la que no alcanza con el menor saldo desde ese día hasta hoy.
+
+**Cliente:**
+- `EdicionDePago` suma `fecha: ''`. Viaja en `datosDePagoSinBanco` solo si se escribió. La clave de idempotencia cambia sola, porque se calcula con lo escrito.
+- El campo «Fecha de entrega» va en `MedioDelPago.vue`, igual que en el anticipo: `tipo="date"`, máximo hoy, «Si la deja vacía es hoy.».
+- Se muestra solo en «Efectivo» y «Del dinero guardado de las ventas». En transferencias y cheques la fecha debe concordar con el banco. En el reparto de un retiro no vi que el servidor revise que no sea anterior al retiro.
+- La confirmación dice la fecha si no es hoy.
+- Después de pagar, la fecha se vacía, para que el siguiente pago no la herede.
+
+**Mensaje que hay que corregir a la vez.** `dinero-guardado.ts` cambia dos rechazos (`dinero_ya_contado` y `mes_de_salida_cerrado`) por «Deje vacía la «Fecha de entrega» y escriba en el motivo qué día se entregó». Eso sirve para el anticipo, pero la pantalla de pagar no tiene motivo. Hoy casi no se ve, porque siempre se paga con fecha de hoy; con el campo nuevo saldría seguido. Texto para el pago: «El dinero guardado ya se contó después de esa fecha. No se registró nada. Deje vacía la «Fecha de entrega» para registrarlo con fecha de hoy.»
+
+**Límites aceptados:**
+- La marca de cuándo se entregó (`entregado_en`) sigue siendo el momento en que se anota.
+- Si se usa hoy porque el día real ya se contó, ese día real no queda escrito.
+- Con la **misma** fecha del último conteo el pago sí pasa. Si se contó después de entregar el dinero y ese faltante ya se ajustó, se contaría dos veces. Lo cubre la regla 4 del dictamen: no ajustar, anotar el pago y contar de nuevo.
+
+##### 5. Pantallas afectadas
+
+| Pantalla | Cambio |
+|---|---|
+| Pagar la planilla | Fecha opcional, mensaje corregido y, con (b), el aviso «Usted aprobó esta planilla y también la paga» |
+| Ficha del pago, anticipo, Dinero guardado, Depositar efectivo | Ninguno |
+
+##### 6. Migraciones y datos existentes
+
+**Ninguna.** No hay datos que convertir. Los pagos ya hechos quedan igual.
+
+##### 7. Pruebas mínimas
+
+**Por API, archivo nuevo** (`planilla-semana-con-lo-guardado.api.prueba.ts`). Reutiliza `prepararGuardado`, `viajarA`, `armarContabilidadDePlanilla` y `planillaAprobada`, con Bancos, Planilla y Contabilidad encendidos:
+
+| # | Caso | Resultado |
+|---|---|---|
+| 1 | La semana del dictamen: factura, cobro con recibo, anticipo, pago, depósito parcial del recibo que «sigue guardado», conteo y ajuste | Caja igual a lo contado, un solo movimiento en Bancos (el depósito), Clientes y Sueldos por pagar en 0.00, Cuadraturas sin diferencias |
+| 2 | Pago con fecha anterior a hoy y sin conteo posterior | Pago, salida y partida llevan esa fecha |
+| 3 | Pago con fecha anterior al último conteo | `dinero_ya_contado`; no queda ni pago ni salida |
+| 4 | Pago con fecha anterior a la venta que trajo el dinero | `efectivo_guardado_insuficiente`, sin decir la cifra |
+| 5 | Con (b): quien aprobó paga de lo guardado; luego, otra persona | Aviso y entrada `autorizar`; con otra persona, ninguno de los dos |
+
+En el caso 1 conviene comparar contra el neto que calcula el servidor, como hace `contabilidad-mes-de-la-finca`. Las cifras exactas del dictamen (585.00 en caja y 8,400.00 en banco) van en el recorrido a mano. El anticipo se descuenta en la misma planilla solo con `planilla.anticipos.vales_del_periodo` encendido.
+
+**De cliente:** la fecha viaja solo si se escribió, solo aparece en las dos formas en efectivo, y el mensaje del pago no habla de «motivo».
+
+**En el navegador (tanda 4):** la semana del dictamen con el rol Oficina, y los avisos del depósito con Bancos, que §29 dejó sin ver.
+
+##### 8. Orden
+
+1. **Documentos.**
+   - `lista-primer-cliente-finca.md`, pregunta 1: el texto del apartado 9 del dictamen.
+   - `diseno-ventas-y-caja.md`: líneas 1955, 8858, 9203 y 9610, y también la 9647.
+   - `DONDE-QUEDAMOS.md`, línea 215, que lo da por pendiente; el dictamen no la menciona.
+   - Bitácora de `PLAN.md`.
+2. **Revisión de `seguridad`** del commit 3, con tres puntos: el apartado 3; que quien ve salidas vea el monto y, si es una sola persona, el nombre; y `salioDelDineroGuardado`.
+3. **Commit de prueba:** casos 1 a 4. No dependen de cambios en la aplicación.
+4. **Commit de servidor:** aviso y rastro, con el caso 5, si se acepta.
+5. **Commit de cliente:** fecha y mensaje.
+
+##### 9. Lo que no entra
+
+- **Conteo al encender Bancos:** va a la hoja de alta. No confirmé por mi cuenta que falte en el código; lo dice el dictamen.
+- **Un recibo pagado con dos fuentes:** se reparte por personas.
+- **Jornales de Cultivos sin Planilla:** sin pago enlazado. Se usa la salida «Otra cosa».
+- **Lo fiscal** (bancarización aplicada a salarios, no depositar primero lo cobrado) sigue **dudoso**, como lo marcó el contador. No cambia este diseño.
+
+##### 10. Preguntas de producto
+
+1. **¿Se da por cerrado CXC-DG-D para empresas con Planilla?** Recomiendo que sí, con la revisión de `seguridad` y la prueba de la semana como condiciones antes del primer pago real.
+2. **Cuando quien aprobó la planilla también la paga con lo guardado, ¿se avisa, se bloquea o se deja?** Recomiendo avisar y dejar rastro, sin bloquear. Primero opina `seguridad`.
+3. **¿La fecha opcional al pagar entra en el primer mes?** Recomiendo que sí: no toca el servidor y evita que un pago del sábado quede en otro mes. Mientras tanto, se anota el mismo día.
+4. **¿La fecha se ofrece solo en las dos formas en efectivo?** Recomiendo que sí. Las de Bancos se ven aparte si alguien lo pide.
+5. **¿Los jornales de Cultivos sin Planilla quedan en «solo si lo usa»?** Recomiendo que sí.

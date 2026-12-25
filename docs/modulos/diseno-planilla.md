@@ -17038,3 +17038,19 @@ parcial». El contador de la finca consulta al IGSS; no bloquea.
 > `planilla.aprobacion.misma_persona` sigue en «no» y la cambia soporte, con motivo. Se enciende en el alta si el dueño o
 > representante legal es el único que aprueba. La guía de alta, el aviso antes de atender y el error al aprobar explican
 > esa salida (DETALLES-QA). La respuesta del dueño sobre devoluciones no se extiende a Planilla.
+
+### 44.1 Revisión de la guía del IGSS (2026-12-25, abogado laboral)
+
+La guía para la oficina está en `docs/guias/planilla-al-portal-del-igss.md`. **Veredicto: correcto con ajustes.** El flujo sirve para declarar y cuadrar. No se probó con una planilla real en el portal.
+
+| Hallazgo | Recomendación | Certeza |
+|---|---|---|
+| `planilla.igss.base_minima_por_periodo` usa `por_dias` por omisión. El art. 5 reformado fija una base mensual (diario × 30.4167) «independiente» de los días laborados. En meses de 5 semanas el estimado puede pasarse (35 × Q126.36 = Q4,422.60 contra Q3,843.44) y el máximo mostrado no lo corrige | Cambiar la omisión a `mes_completo`, que ya prorratea por alta y baja. Confirmar antes con una planilla de prueba en el portal | Media-alta |
+| La suspensión médica con subsidio sí se prorratea (Acuerdo 31/2022, art. 1 c); Arrancar solo avisa | Programar el prorrateo | Alta |
+| El aviso «…o irá en el mes siguiente» puede inducir a declarar tarde | Mencionar la planilla complementaria | Media-alta |
+| El plazo siempre dice «día 20» | Correrlo al siguiente día hábil (art. 42) | Alta |
+| El libro equivalente no tiene folio por trabajador | Ofrecer una salida con el formato único del Ministerio, cuando se consiga la plantilla | Alta |
+
+**Pregunta para el `representante-del-usuario`:** ¿se cambia la omisión a `mes_completo` antes del primer cliente? Recomiendo que sí, después de la planilla de prueba.
+
+> **Coordinador (2026-12-25):** se conserva `por_dias`, que ya decidió el representante, hasta la planilla de prueba en el portal. La cifra que se asienta y se paga siempre es la del portal.
