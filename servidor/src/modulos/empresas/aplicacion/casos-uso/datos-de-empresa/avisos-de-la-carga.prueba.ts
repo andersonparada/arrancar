@@ -65,7 +65,9 @@ beforeEach(async () => {
     consultas: new ConsultasDeDatosDeEmpresaEnMemoria(fiscales, cargas, new Map([[empresaId, 'Rancho El Quiroa']])),
     auditoria,
     avisos: {
-      fechaDeInicioPorCambiar: async () => {},
+      fechaDeInicioPorCambiar: async () => {
+        if (fallo) throw fallo;
+      },
       cargaPorCerrar: avisar('cerrar'),
       cargaPorReabrir: avisar('reabrir'),
     },
@@ -106,5 +108,31 @@ describe('avisos de la carga inicial', () => {
 
     await expect(reabrir()).rejects.toThrow('período cerrado');
     expect(auditoria.entradas.some((entrada) => entrada.accion === 'reabrir')).toBe(false);
+  });
+});
+
+describe('rastro del cambio de la fecha de inicio', () => {
+  it('cambiarla deja en la auditoría la carga como estaba, sin motivo', async () => {
+    await fijarFecha('2026-01-01');
+
+    await fijarFecha('2026-02-01');
+
+    expect(auditoria.entradas).toEqual([
+      {
+        recurso: 'empresas.cargas-iniciales',
+        registroId: empresaId,
+        accion: 'corregir',
+        anterior: expect.objectContaining({ fechaDeInicio: '2026-01-01', cerrada: false }),
+      },
+    ]);
+  });
+
+  it('registrarla por primera vez, repetirla o que un módulo la rechace no deja rastro', async () => {
+    await fijarFecha('2026-01-01');
+    await fijarFecha('2026-01-01');
+    fallo = new Error('hay saldos');
+
+    await expect(fijarFecha('2026-02-01')).rejects.toThrow('hay saldos');
+    expect(auditoria.entradas).toEqual([]);
   });
 });

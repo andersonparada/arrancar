@@ -6,7 +6,7 @@ export class ListarHistorialDeCargaInicial {
   constructor(private readonly dependencias: DependenciasDelHistorialDeCarga) {}
 
   /**
-   * Los cierres, reaperturas y cambios del balance de apertura de la carga, de la más nueva a la más vieja.
+   * Los cierres, reaperturas y cambios de la fecha de inicio y del balance de apertura de la carga, de la más nueva a la más vieja.
    * @throws RecursoNoEncontrado si la empresa no es de la cuenta o el operador no tiene acceso a ella.
    */
   ejecutar(operador: Operador, empresaId: string): Promise<EntradaDelHistorialDeCargaDto[]> {

@@ -6,7 +6,7 @@ import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { lineaDelHistorial } from '../composables/resumen-de-cierre';
 import type { EntradaDelHistorial } from '../servicios/cierre-de-carga.tipos';
 
-/** Todo lo que pasó con la carga: cierres, reaperturas y balances quitados, del más nuevo al más viejo. */
+/** Todo lo que pasó con la carga: cierres, reaperturas, cambios de fecha y balances, del más nuevo al más viejo. */
 const props = defineProps<{ abierta: boolean; entradas: EntradaDelHistorial[]; cargando: boolean }>();
 const emit = defineEmits<{ cerrar: []; verRevision: [cierreId: string] }>();
 
@@ -17,7 +17,7 @@ const lineas = computed(() => props.entradas.map(lineaDelHistorial));
   <VentanaModal :abierta="abierta" titulo="Historial de la carga inicial" encima @cerrar="emit('cerrar')">
     <p v-if="cargando" role="status" class="text-sm text-tierra-500">Cargando el historial…</p>
     <p v-else-if="lineas.length === 0" class="text-sm text-tierra-500">
-      Todavía no hay cierres ni reaperturas registrados para esta carga.
+      Todavía no hay cierres, reaperturas ni cambios de la fecha de inicio en esta carga.
     </p>
     <ol v-else class="space-y-3">
       <li

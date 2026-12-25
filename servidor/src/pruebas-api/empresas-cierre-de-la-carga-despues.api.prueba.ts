@@ -59,6 +59,28 @@ describe('lo que se ve después del cierre', () => {
     expect((await historial(cuenta.empresaId)).cuerpo).toEqual([]);
   });
 
+  it('cambiar la fecha de inicio sale en el historial con la de antes, sin revisión que abrir', async () => {
+    const empresaId = (await cuenta.propietario.post('/api/empresas', { nombre: 'Lote de la Fecha' })).cuerpo.id;
+    await fijarFecha(empresaId, '2026-01-01');
+    await fijarFecha(empresaId, '2026-01-01');
+    await fijarFecha(empresaId, '2026-02-01');
+
+    const { cuerpo } = await historial(empresaId);
+    const comoCierre = await cuenta.propietario.get(`${base(empresaId)}/cierres/${cuerpo[0].id}`);
+
+    expect(cuerpo).toEqual([
+      expect.objectContaining({
+        accion: 'corregir',
+        fechaAnterior: '2026-01-01',
+        motivo: null,
+        diferencias: null,
+        porNombre: 'Dueño Despues',
+      }),
+    ]);
+    expect(comoCierre.estado).toBe(404);
+    expect((await cuenta.propietario.get(base(empresaId))).cuerpo.ultimoCierre).toBeNull();
+  });
+
   it('una carga cerrada antes de EM-2 no tiene revisión guardada y no se inventa una', async () => {
     await cerrar(cuenta.empresaId);
     await comoPropietario(

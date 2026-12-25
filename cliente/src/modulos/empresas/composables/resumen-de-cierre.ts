@@ -26,6 +26,7 @@ export function textoDeAvisosDelCierre(carga: CargaInicial): string {
 const TITULO_DE_ACCION: Record<AccionDelHistorial, string> = {
   cerrar: 'Cierre',
   reabrir: 'Reapertura',
+  corregir: 'Cambio de la fecha de inicio',
   quitar: 'Balance de apertura quitado',
   adjuntar: 'Balance de apertura adjuntado',
 };
@@ -46,15 +47,19 @@ function detalleDelCierre({ diferencias: d, avisos: a }: EntradaDelHistorial): s
   return partes.join(', ');
 }
 
+function detalleDe(entrada: EntradaDelHistorial): string | null {
+  if (entrada.accion === 'cerrar') return detalleDelCierre(entrada);
+  return entrada.fechaAnterior ? `La fecha anterior era el ${formatearFecha(entrada.fechaAnterior)}.` : null;
+}
+
 export function lineaDelHistorial(entrada: EntradaDelHistorial): LineaDelHistorial {
-  const esCierre = entrada.accion === 'cerrar';
   return {
     id: entrada.id,
     titulo: TITULO_DE_ACCION[entrada.accion],
     cuando: `${formatearFechaHora(entrada.fecha)}${entrada.porNombre ? ` · ${entrada.porNombre}` : ''}`,
-    detalle: esCierre ? detalleDelCierre(entrada) : null,
+    detalle: detalleDe(entrada),
     motivo: entrada.motivo,
-    conRevision: esCierre,
+    conRevision: entrada.accion === 'cerrar',
   };
 }
 

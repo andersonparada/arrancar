@@ -6,7 +6,10 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { textoDeAvisosDelCierre, textoDelUltimoCierre } from '../composables/resumen-de-cierre';
 import type { CargaInicial } from '../servicios/cierre-de-carga.tipos';
 
-/** La línea del último cierre y, con el permiso, ver su revisión, exportarla y abrir el historial. */
+/**
+ * La línea del último cierre y, con el permiso, ver su revisión, exportarla y abrir el historial. El historial también
+ * sale con la carga abierta: ahí están los cambios de la fecha de inicio.
+ */
 const props = defineProps<{ carga: CargaInicial; exportando: boolean }>();
 const emit = defineEmits<{ verRevision: []; exportar: []; verHistorial: [] }>();
 
@@ -21,8 +24,8 @@ const puedeExportar = computed(
 </script>
 
 <template>
-  <div v-if="linea" class="space-y-2">
-    <p class="break-words text-sm text-tierra-700 dark:text-tierra-200">
+  <div v-if="carga.fechaDeInicio" class="space-y-2">
+    <p v-if="linea" class="break-words text-sm text-tierra-700 dark:text-tierra-200">
       {{ linea }} <span v-if="avisos" class="text-tierra-500">{{ avisos }}</span>
     </p>
     <div class="flex flex-wrap gap-2">

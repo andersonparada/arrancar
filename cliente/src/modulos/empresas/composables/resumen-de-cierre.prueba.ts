@@ -97,6 +97,7 @@ describe('lineaDelHistorial', () => {
     motivo: null,
     diferencias: 0,
     avisos: 0,
+    fechaAnterior: null,
     ...cambios,
   });
 
@@ -113,6 +114,17 @@ describe('lineaDelHistorial', () => {
 
   it('un cierre limpio dice sin diferencias', () => {
     expect(lineaDelHistorial(entrada({})).detalle).toBe('sin diferencias');
+  });
+
+  it('el cambio de la fecha de inicio dice la que tenía antes y no tiene revisión', () => {
+    const linea = lineaDelHistorial(
+      entrada({ accion: 'corregir', fechaAnterior: '2026-01-01', diferencias: null, avisos: null }),
+    );
+    expect(linea).toMatchObject({
+      titulo: 'Cambio de la fecha de inicio',
+      detalle: 'La fecha anterior era el 01/01/2026.',
+      conRevision: false,
+    });
   });
 
   it('reapertura y balance quitado no tienen revisión que abrir', () => {
@@ -143,6 +155,7 @@ describe('ultimoCierreDelHistorial', () => {
     motivo: null,
     diferencias: null,
     avisos: null,
+    fechaAnterior: null,
   });
 
   it('toma el primer cierre, que es el más nuevo, saltando reaperturas', () => {

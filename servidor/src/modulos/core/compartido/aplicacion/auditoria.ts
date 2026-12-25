@@ -1,7 +1,7 @@
 /**
  * `devolver`: regresa un documento elaborado a en proceso (por ahora, solo conciliaciones).
  * `blanquear`: un cheque emitido por error vuelve a disponible y su movimiento se elimina (Bancos).
- * `corregir`: se cambió dinero o fechas de un registro; `anterior` guarda cómo estaba (Bancos: notas y saldo inicial).
+ * `corregir`: se cambió dinero o fechas de un registro; `anterior` guarda cómo estaba (Bancos: notas y saldo inicial; Empresas: la fecha de inicio).
  * `reabrir`: se reabrió algo que estaba cerrado, con su motivo (Empresas: la carga inicial).
  * `cerrar`: se cerró algo con su revisión como constancia (Empresas: la carga inicial; `anterior` lleva lo revisado).
  * `descartar`: se apartó una fila de una bandeja de trabajo sin registrarla, con su motivo (Libro de compras: DTE recibidos).

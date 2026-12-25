@@ -5,8 +5,8 @@ import type {
 } from '../dto/historial-de-carga.dto.js';
 
 /**
- * Lo que quedó en la auditoría de la carga inicial de una empresa: cierres, reaperturas y cambios del balance de
- * apertura. Solo lee. Corre dentro de la transacción de quien llama (con la empresa de la carga como contexto).
+ * Lo que quedó en la auditoría de la carga inicial de una empresa: cierres, reaperturas, cambios de la fecha de inicio
+ * y del balance de apertura. Solo lee. Corre dentro de la transacción de quien llama (con la empresa de la carga como contexto).
  */
 export interface HistorialDeLaCarga {
   /** El último cierre guardado, o `null` si no hay ninguno (por ejemplo, una carga cerrada antes de EM-2). */

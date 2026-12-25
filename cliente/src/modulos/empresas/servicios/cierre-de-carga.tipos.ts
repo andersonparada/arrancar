@@ -70,7 +70,7 @@ export interface RevisionDeCierre {
   huella: string;
 }
 
-export type AccionDelHistorial = 'cerrar' | 'reabrir' | 'quitar' | 'adjuntar';
+export type AccionDelHistorial = 'cerrar' | 'reabrir' | 'corregir' | 'quitar' | 'adjuntar';
 
 export interface EntradaDelHistorial {
   id: string;
@@ -80,6 +80,8 @@ export interface EntradaDelHistorial {
   motivo: string | null;
   diferencias: number | null;
   avisos: number | null;
+  /** Solo en los cambios de la fecha de inicio: la que tenía antes. */
+  fechaAnterior: string | null;
 }
 
 /** La revisión de un cierre tal como la vio quien cerró. */

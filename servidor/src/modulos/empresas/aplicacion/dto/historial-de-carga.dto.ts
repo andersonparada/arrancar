@@ -13,8 +13,8 @@ export interface UltimoCierreDto {
   revisionGuardada: boolean;
 }
 
-/** Lo que se hizo con la carga o con su balance de apertura, de la más nueva a la más vieja. */
-export type AccionDelHistorialDeCarga = 'cerrar' | 'reabrir' | 'quitar' | 'adjuntar';
+/** Lo que se hizo con la carga, con su fecha de inicio (`corregir`) o con su balance de apertura, de la más nueva a la más vieja. */
+export type AccionDelHistorialDeCarga = 'cerrar' | 'reabrir' | 'corregir' | 'quitar' | 'adjuntar';
 
 export interface EntradaDelHistorialDeCargaDto {
   /** Id de la entrada de auditoría: con él se abre la revisión guardada de un cierre. */
@@ -28,6 +28,8 @@ export interface EntradaDelHistorialDeCargaDto {
   diferencias: number | null;
   /** Solo en los cierres. */
   avisos: number | null;
+  /** Solo en los cambios de la fecha de inicio: la que tenía antes (`aaaa-mm-dd`). */
+  fechaAnterior: string | null;
 }
 
 /** El balance de apertura firmado que respaldó un cierre, tal como se guardó en la auditoría. */

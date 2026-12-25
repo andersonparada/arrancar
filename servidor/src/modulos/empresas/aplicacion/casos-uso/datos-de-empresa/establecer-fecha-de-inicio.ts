@@ -14,7 +14,7 @@ export class EstablecerFechaDeInicio {
 
   /**
    * Registra la fecha de inicio la primera vez y la corrige después, mientras la carga esté abierta. Los módulos con
-   * movimientos o cierres previos la revisan también la primera vez.
+   * movimientos o cierres previos la revisan también la primera vez. Cambiarla queda en la auditoría con la de antes.
    * @throws CargaInicialCerrada si la carga ya se cerró.
    * @throws FechaDeInicioInvalida si no es una fecha real.
    * @throws RecursoNoEncontrado si la empresa no es de la cuenta o el operador no tiene acceso a ella.
@@ -22,21 +22,33 @@ export class EstablecerFechaDeInicio {
   ejecutar(operador: Operador, { empresaId, fechaDeInicio }: CambioDeFechaDeInicio): Promise<CargaInicialDto> {
     const { ejecutorEnEmpresa, repositorioCargas, consultas } = this.dependencias;
     return ejecutorEnEmpresa.ejecutar(operador, empresaId, async () => {
-      const id = Identificador.desde<'Empresa'>(empresaId);
-      const carga = await repositorioCargas.buscar(id);
+      const carga = await repositorioCargas.buscar(Identificador.desde<'Empresa'>(empresaId));
       const cambio = { empresaId, fechaDeInicio };
       if (carga) await this.corregir(operador, carga, cambio);
-      else await this.dependencias.avisos.fechaDeInicioPorCambiar({ ...operador, empresaId }, cambio);
-      await repositorioCargas.guardar(carga ?? CargaInicial.iniciar(id, fechaDeInicio));
+      else await this.registrar(operador, cambio);
       return consultas.cargaInicial(empresaId);
     });
   }
 
+  private async registrar(operador: Operador, cambio: CambioDeFechaDeInicio): Promise<void> {
+    await this.dependencias.avisos.fechaDeInicioPorCambiar({ ...operador, empresaId: cambio.empresaId }, cambio);
+    const id = Identificador.desde<'Empresa'>(cambio.empresaId);
+    await this.dependencias.repositorioCargas.guardar(CargaInicial.iniciar(id, cambio.fechaDeInicio));
+  }
+
   /** Si la fecha cambia, los módulos con saldos iniciales dicen si la aceptan antes de guardarla. */
   private async corregir(operador: Operador, carga: CargaInicial, cambio: CambioDeFechaDeInicio): Promise<void> {
-    const anterior = carga.instantanea().fechaDeInicio;
+    const { avisos, repositorioCargas, consultas, auditoria } = this.dependencias;
+    const anterior = await consultas.cargaInicial(cambio.empresaId);
     carga.cambiarFechaDeInicio(cambio.fechaDeInicio);
-    if (anterior === carga.instantanea().fechaDeInicio) return;
-    await this.dependencias.avisos.fechaDeInicioPorCambiar({ ...operador, empresaId: cambio.empresaId }, cambio);
+    if (anterior.fechaDeInicio === carga.instantanea().fechaDeInicio) return;
+    await avisos.fechaDeInicioPorCambiar({ ...operador, empresaId: cambio.empresaId }, cambio);
+    await repositorioCargas.guardar(carga);
+    await auditoria.registrar({
+      recurso: 'empresas.cargas-iniciales',
+      registroId: cambio.empresaId,
+      accion: 'corregir',
+      anterior,
+    });
   }
 }
