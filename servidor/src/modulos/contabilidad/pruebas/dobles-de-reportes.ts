@@ -86,6 +86,7 @@ export class AuxiliarFijo implements ConsultasDelAuxiliar {
     debeCentavos: 0,
     haberCentavos: 0,
     movidoAntesCentavos: 0,
+    porAsignar: true,
   };
   lineasSinTerceroFijas: LineaDeLibro[] = [];
 

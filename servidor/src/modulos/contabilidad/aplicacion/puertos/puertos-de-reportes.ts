@@ -69,6 +69,8 @@ export interface SaldoDeTercero {
 export type SumasSinTercero = Pick<SaldoDeTercero, 'inicialCentavos' | 'debeCentavos' | 'haberCentavos'> & {
   /** Debe más Haber anteriores al rango: se ve aunque se anulen y el saldo anterior quede en cero. */
   movidoAntesCentavos: number;
+  /** Al final del rango queda algo sin tercero que no se saldó al asignarlo. */
+  porAsignar: boolean;
 };
 
 export interface ConsultasDelAuxiliar {

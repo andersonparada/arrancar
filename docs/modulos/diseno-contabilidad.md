@@ -9696,13 +9696,15 @@ Un commit por paso.
 | **B4** | Pregunta al mediador, hallazgo del cierre y columna del reporte de movimientos | Chico |
 | **B5** | Pantallas: campo, aviso, asignar y enlace desde «Sin tercero» | Mediano |
 | **B6** | La demo manda el tercero y compara por cliente en A y B | Chico |
+| **Restos** | Rangos posteriores, conteo del hallazgo, pantallas en Chromium y pruebas que faltaban. **Hecho (2026-12-24)**, con B1 a B6 | Chico |
 
-**Estado (2026-12-24): CT-TER-B hecho (B1 a B6).** Migración de Bancos `0053_ct_ter_tercero_del_movimiento`. Sin permisos ni variables nuevos.
+**Estado (2026-12-24): CT-TER-B hecho (B1 a B6).** Migraciones: Bancos `0053_ct_ter_tercero_del_movimiento` y Cultivos `0077_ct_ter_tercero_sin_proteccion`. Sin permisos ni variables nuevos.
 
 Decisiones al programar:
 
 - Asignar solo el tercero lleva la **fecha original** si el mes sigue abierto y el primer día abierto si ya se cerró. Saca la línea de la cuenta donde había quedado y la pone en la misma con el otro tercero, también si el movimiento es de un ejercicio anterior. **Límite:** si el movimiento ya se había reclasificado (o corregido), la asignación no va antes de la partida que llevó el monto a esa cuenta: la fecha mínima es la de su partida vigente más reciente.
-- Lo sin tercero que queda en cero dentro de un mismo documento de origen y cuenta (la línea original y la que la salda al asignar) no sale en el auxiliar ni en el hallazgo `lineas_sin_tercero`, a partir de la fecha en que se salda. Los montos opuestos de documentos distintos siguen saliendo.
+- Lo sin tercero de un mismo documento de origen y cuenta (la línea original y la que la salda al asignar) no sale en el auxiliar si **ya estaba en cero antes del rango y sigue en cero al final**. Lo que venía pendiente y se salda dentro del rango se ve completo (saldo anterior y la línea que lo salda), sin aviso ni «Saldo asignado» (`sinTercero.porAsignar`). Los montos opuestos de documentos distintos siguen saliendo.
+- El hallazgo `lineas_sin_tercero` corta por período y, dentro de un documento, anula las parejas opuestas del mismo monto de la más antigua a la más nueva: asignar y luego quitar cuenta una línea, no tres.
 - Un cheque reclasificado a «Pago a proveedores» conserva su tercero: solo la nota marcada lo deja. El disparador de Cultivos que protege los movimientos con costo asignado no mira el tercero.
 - El aviso de «este concepto pide tercero» sale debajo del campo mientras se captura, no después de guardar. El campo es solo un botón discreto salvo que el concepto lo pida o ya haya uno puesto.
 - «Asignar después» se ofrece en la tarjeta de la nota y en el reporte de movimientos (una fila o varias). Los cheques se asignan desde el reporte, no desde la lista de cheques. Si en un lote van notas y cheques, son dos peticiones: cada una es todo o nada.
@@ -9710,8 +9712,17 @@ Decisiones al programar:
 - Condición de seguridad (1) y (2): lo que cae en la cuenta del rol `retenciones_a_terceros_por_pagar` sale con la reserva de P-14 (referencia `RET-…`) y la glosa sin beneficiario ni concepto.
 - `GET /bancos/conceptos/que-piden-tercero` (con `bancos.conceptos.ver`) pregunta a Contabilidad; sin ella responde vacío.
 
+**Restos (2026-12-24, hechos), mirados en Chromium a 1366 y 360 px, claro y oscuro:**
+
+- El reporte de movimientos ocultaba Débito y Crédito detrás de la columna de acciones a 1366 px: los botones van apilados y las celdas más estrechas. En el celular la columna ya no queda fija.
+- A 360 px el reporte de movimientos (al quitar lo fijo) y el auxiliar y el Mayor (textos para lector de pantalla fuera de la caja de la tabla) desplazaban la página entera.
+- El enlace del auxiliar a Bancos abría el mes actual: ahora lleva las fechas del rango, o «desde siempre» si hay un saldo sin tercero de antes (`?desde=&hasta=`).
+- El tercero en la nota, el cheque y la ventana «De quién es el dinero» no necesitaron cambios.
+
 Pendientes:
 
+- El hallazgo, con un desglose de dos conceptos a la misma cuenta que se asigna y se quita en meses distintos ya cerrados, puede atribuir lo pendiente al primer mes y no al último (los montos por documento no se emparejan uno a uno).
+- El auxiliar sigue listando las tres líneas de asignar y quitar dentro del rango: es el historial y el saldo cuadra.
 - Pregunta 1 (fecha original al asignar con el mes abierto): **respondida que sí**, como criterio profesional y con el límite de la partida que llevó el monto a la cuenta.
 - Si se cambia el enlace de la cuenta de retenciones a terceros, las líneas que se sumen a la cuenta **anterior** ya no salen reservadas.
 - El reporte de movimientos no filtra por «sin tercero».

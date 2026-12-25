@@ -121,6 +121,8 @@ export interface AuxiliarSinTerceroDto {
   movimientos: MovimientoDeLibroDto[];
   /** El detalle pasó del tope: solo van los totales, el resto se ve en el Mayor. */
   movimientosOmitidos: boolean;
+  /** Queda algo por asignar al final del rango; si no, lo que se ve ya se saldó y no hay nada que avisar. */
+  porAsignar: boolean;
 }
 
 export interface AuxiliarPorTerceroDto {

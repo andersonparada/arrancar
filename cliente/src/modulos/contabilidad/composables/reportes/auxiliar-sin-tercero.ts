@@ -21,10 +21,22 @@ function montosDe({ debe, haber, saldoAnterior }: AuxiliarSinTercero): string {
 /** El aviso de una cuenta que pide tercero y tiene movimientos sin él; `null` si no hay nada que avisar. */
 export function avisoSinTercero(reporte: Pick<AuxiliarPorTercero, 'pideTercero' | 'sinTercero'>): string | null {
   const { pideTercero, sinTercero } = reporte;
-  if (!pideTercero || !sinTercero) return null;
+  if (!pideTercero || !sinTercero?.porAsignar) return null;
   return `Hay movimientos sin tercero ${montosDe(sinTercero)}. El saldo de cada tercero puede no ser lo que debe o se le debe.`;
 }
 
 /** Cómo se llama el saldo de cada tercero: «asignado» mientras haya algo sin asignar. */
 export const nombreDelSaldo = (reporte: Pick<AuxiliarPorTercero, 'pideTercero' | 'sinTercero'>): string =>
   avisoSinTercero(reporte) ? 'Saldo asignado' : 'Saldo final';
+
+/**
+ * El reporte de movimientos de Bancos con las fechas de lo que falta asignar: las del rango, o desde siempre si hay un
+ * saldo sin tercero de antes. Sin esto abriría en el mes actual y no se vería ninguno.
+ */
+export const destinoDeSinTercero = (
+  sinTercero: Pick<AuxiliarSinTercero, 'saldoAnterior'>,
+  { desde, hasta }: { desde: string; hasta: string },
+) => ({
+  path: '/bancos/movimientos',
+  query: { desde: Number(sinTercero.saldoAnterior) ? '' : desde, hasta },
+});

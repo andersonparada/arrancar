@@ -45,9 +45,12 @@ const conTercero = computed(() => sesion.moduloActivo('terceros') || props.repor
 const antesDelSaldo = computed(() => 8 + Number(conTercero.value));
 const hayMonedaExtranjera = computed(() => props.reporte.filas.some((fila) => fila.moneda !== 'GTQ'));
 
-/** La columna de acciones queda fija al borde derecho: no se pierde al desplazar una tabla ancha (1280 px). */
+/**
+ * La columna de acciones queda fija al borde derecho: no se pierde al desplazar una tabla ancha. En el celular no, que
+ * taparía media pantalla. Los botones van apilados y las celdas estrechas para que los montos quepan a 1366 px.
+ */
 const PEGADA_A_LA_DERECHA =
-  'sticky right-0 bg-white px-3 shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.15)] print:hidden dark:bg-tierra-800';
+  'relative sm:sticky sm:right-0 bg-white px-2 sm:shadow-[-8px_0_8px_-8px_rgb(0_0_0/0.15)] print:hidden dark:bg-tierra-800';
 
 const CLASE_DE_MARCA = {
   Anulado: 'text-red-500',
@@ -63,16 +66,16 @@ const CLASE_DE_MARCA = {
     <table class="w-full min-w-[60rem] text-left text-sm">
       <thead class="border-b border-tierra-100 text-xs tracking-wide text-tierra-500 uppercase dark:border-tierra-700">
         <tr>
-          <th class="px-4 py-3 font-medium">Fecha</th>
-          <th class="px-4 py-3 font-medium">Cuenta</th>
-          <th class="px-4 py-3 font-medium">No.</th>
-          <th class="px-4 py-3 font-medium">Documento</th>
-          <th class="px-4 py-3 font-medium">Concepto</th>
-          <th class="px-4 py-3 font-medium">Beneficiario u origen</th>
-          <th v-if="conTercero" class="px-4 py-3 font-medium">Tercero</th>
-          <th class="px-4 py-3 text-right font-medium">Débito</th>
-          <th class="px-4 py-3 text-right font-medium">Crédito</th>
-          <th v-if="conCuenta" class="px-4 py-3 text-right font-medium">Saldo</th>
+          <th class="px-2.5 py-3 font-medium">Fecha</th>
+          <th class="px-2.5 py-3 font-medium">Cuenta</th>
+          <th class="px-2.5 py-3 font-medium">No.</th>
+          <th class="px-2.5 py-3 font-medium">Documento</th>
+          <th class="px-2.5 py-3 font-medium">Concepto</th>
+          <th class="px-2.5 py-3 font-medium">Beneficiario u origen</th>
+          <th v-if="conTercero" class="px-2.5 py-3 font-medium">Tercero</th>
+          <th class="px-2.5 py-3 text-right font-medium">Débito</th>
+          <th class="px-2.5 py-3 text-right font-medium">Crédito</th>
+          <th v-if="conCuenta" class="px-2.5 py-3 text-right font-medium">Saldo</th>
           <th v-if="conAcciones" :class="[PEGADA_A_LA_DERECHA, 'py-3 font-medium']">
             <span class="sr-only">Acciones</span>
           </th>
@@ -80,8 +83,8 @@ const CLASE_DE_MARCA = {
       </thead>
       <tbody class="divide-y divide-tierra-100 dark:divide-tierra-700">
         <tr v-if="conCuenta" class="bg-tierra-50/60 font-medium dark:bg-tierra-900/40">
-          <td class="px-4 py-2.5" :colspan="antesDelSaldo">Saldo anterior</td>
-          <td class="px-4 py-2.5 text-right">{{ formatearMonto(reporte.saldoAnterior, moneda) }}</td>
+          <td class="px-2.5 py-2.5" :colspan="antesDelSaldo">Saldo anterior</td>
+          <td class="px-2.5 py-2.5 text-right">{{ formatearMonto(reporte.saldoAnterior, moneda) }}</td>
           <td v-if="conAcciones" class="print:hidden"></td>
         </tr>
         <tr
@@ -89,10 +92,10 @@ const CLASE_DE_MARCA = {
           :key="fila.id"
           :class="fila.anuladoEn ? 'text-tierra-400 line-through dark:text-tierra-500' : ''"
         >
-          <td class="px-4 py-2.5 whitespace-nowrap">{{ formatearFecha(fila.fecha) }}</td>
-          <td class="px-4 py-2.5">{{ formatearTexto(fila.cuentaBancariaNombre) }}</td>
-          <td class="px-4 py-2.5 whitespace-nowrap">{{ formatearTexto(formatearNumeroDeComprobante(fila)) }}</td>
-          <td class="px-4 py-2.5">
+          <td class="px-2.5 py-2.5 whitespace-nowrap">{{ formatearFecha(fila.fecha) }}</td>
+          <td class="px-2.5 py-2.5">{{ formatearTexto(fila.cuentaBancariaNombre) }}</td>
+          <td class="px-2.5 py-2.5 whitespace-nowrap">{{ formatearTexto(formatearNumeroDeComprobante(fila)) }}</td>
+          <td class="px-2.5 py-2.5">
             <p>{{ documentoDeFila(fila).titulo }}</p>
             <p v-if="documentoDeFila(fila).subtitulo" class="text-xs text-tierra-500">
               {{ documentoDeFila(fila).subtitulo }}
@@ -106,7 +109,7 @@ const CLASE_DE_MARCA = {
             </p>
             <p v-if="fila.parteDeApertura" class="text-xs text-tierra-500 no-underline">{{ INSIGNIA_DE_APERTURA }}</p>
           </td>
-          <td class="px-4 py-2.5">
+          <td class="px-2.5 py-2.5">
             <p>{{ formatearTexto(fila.conceptoNombre) }}</p>
             <p v-for="linea in fila.desglose" :key="linea.conceptoId" class="text-xs text-tierra-500 no-underline">
               {{ linea.concepto }}: {{ formatearMonto(linea.monto, fila.moneda) }}
@@ -125,9 +128,9 @@ const CLASE_DE_MARCA = {
               {{ texto }}
             </p>
           </td>
-          <td class="px-4 py-2.5">{{ formatearTexto(fila.beneficiario) }}</td>
-          <td v-if="conTercero" class="px-4 py-2.5">{{ formatearTexto(fila.terceroNombre) }}</td>
-          <td class="px-4 py-2.5 text-right whitespace-nowrap">
+          <td class="px-2.5 py-2.5">{{ formatearTexto(fila.beneficiario) }}</td>
+          <td v-if="conTercero" class="px-2.5 py-2.5">{{ formatearTexto(fila.terceroNombre) }}</td>
+          <td class="px-2.5 py-2.5 text-right whitespace-nowrap">
             {{ formatearMonto(debitoDeFila(fila), fila.moneda) }}
             <EquivalenteEnQuetzales
               :moneda="fila.moneda"
@@ -135,7 +138,7 @@ const CLASE_DE_MARCA = {
               :aplica="debitoDeFila(fila) !== null"
             />
           </td>
-          <td class="px-4 py-2.5 text-right whitespace-nowrap">
+          <td class="px-2.5 py-2.5 text-right whitespace-nowrap">
             {{ formatearMonto(creditoDeFila(fila), fila.moneda) }}
             <EquivalenteEnQuetzales
               :moneda="fila.moneda"
@@ -143,41 +146,43 @@ const CLASE_DE_MARCA = {
               :aplica="creditoDeFila(fila) !== null"
             />
           </td>
-          <td v-if="conCuenta" class="px-4 py-2.5 text-right whitespace-nowrap">
+          <td v-if="conCuenta" class="px-2.5 py-2.5 text-right whitespace-nowrap">
             {{ formatearMonto(fila.saldo, fila.moneda) }}
           </td>
-          <td v-if="conAcciones" :class="[PEGADA_A_LA_DERECHA, 'py-2.5 text-right whitespace-nowrap no-underline']">
-            <BotonBase
-              v-if="puedeReclasificar(fila)"
-              variante="secundario"
-              pequeno
-              :aria-label="`Reclasificar ${documentoDeFila(fila).titulo} del ${formatearFecha(fila.fecha)}`"
-              @click="emit('reclasificar', fila)"
-            >
-              Reclasificar
-            </BotonBase>
-            <BotonBase
-              v-if="puedeAsignar(fila)"
-              variante="fantasma"
-              pequeno
-              :aria-label="`Indicar de quién es ${documentoDeFila(fila).titulo} del ${formatearFecha(fila.fecha)}`"
-              @click="emit('asignar', fila)"
-            >
-              De quién es
-            </BotonBase>
+          <td v-if="conAcciones" :class="[PEGADA_A_LA_DERECHA, 'py-2.5 whitespace-nowrap no-underline']">
+            <div class="flex flex-col items-end gap-1">
+              <BotonBase
+                v-if="puedeReclasificar(fila)"
+                variante="secundario"
+                pequeno
+                :aria-label="`Reclasificar ${documentoDeFila(fila).titulo} del ${formatearFecha(fila.fecha)}`"
+                @click="emit('reclasificar', fila)"
+              >
+                Reclasificar
+              </BotonBase>
+              <BotonBase
+                v-if="puedeAsignar(fila)"
+                variante="fantasma"
+                pequeno
+                :aria-label="`Indicar de quién es ${documentoDeFila(fila).titulo} del ${formatearFecha(fila.fecha)}`"
+                @click="emit('asignar', fila)"
+              >
+                De quién es
+              </BotonBase>
+            </div>
           </td>
         </tr>
         <tr v-if="!reporte.filas.length">
           <td
-            class="px-4 py-6 text-center text-tierra-500"
+            class="px-2.5 py-6 text-center text-tierra-500"
             :colspan="antesDelSaldo + Number(conCuenta) + Number(conAcciones)"
           >
             No hay movimientos con ese filtro.
           </td>
         </tr>
         <tr v-if="conCuenta" class="bg-tierra-50/60 font-medium dark:bg-tierra-900/40">
-          <td class="px-4 py-2.5" :colspan="antesDelSaldo">Saldo final</td>
-          <td class="px-4 py-2.5 text-right">{{ formatearMonto(reporte.saldoFinal, moneda) }}</td>
+          <td class="px-2.5 py-2.5" :colspan="antesDelSaldo">Saldo final</td>
+          <td class="px-2.5 py-2.5 text-right">{{ formatearMonto(reporte.saldoFinal, moneda) }}</td>
           <td v-if="conAcciones" class="print:hidden"></td>
         </tr>
       </tbody>

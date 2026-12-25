@@ -104,6 +104,8 @@ export interface AuxiliarSinTercero {
   saldoFinal: string;
   movimientos: MovimientoDeLibro[];
   movimientosOmitidos: boolean;
+  /** Si al final del rango ya no queda nada por asignar, no hay aviso. */
+  porAsignar: boolean;
 }
 
 export interface AuxiliarPorTercero {

@@ -22,8 +22,12 @@ onMounted(() => {
   >
     <legend class="px-1 text-sm font-semibold">Autorización de otra persona</legend>
     <div class="text-sm">
-      <p>Está subiendo:</p>
-      <ul class="list-disc pl-5">
+      <p v-if="!topes.length">
+        El servidor pidió otra persona porque, frente a lo guardado ahora, el cambio sube un tope: puede que alguien lo
+        haya bajado mientras tenía la pantalla abierta. Si no quiere subirlo, recargue para ver lo vigente.
+      </p>
+      <p v-if="topes.length">Está subiendo:</p>
+      <ul v-if="topes.length" class="list-disc pl-5">
         <li v-for="tope in topes" :key="tope.etiqueta">
           {{ tope.etiqueta }}: de <strong class="tabular-nums">{{ formatearMonto(tope.antes) }}</strong> a
           <strong class="tabular-nums">{{ formatearMonto(tope.despues) }}</strong>
@@ -41,7 +45,7 @@ onMounted(() => {
         :error="errores['segundaPersona.usuario']"
         sin-correccion
         autocompletar="off"
-        requerido
+        :requerido="topes.length > 0"
       />
       <CampoTexto
         v-model="autorizacion.contrasena"
@@ -49,7 +53,7 @@ onMounted(() => {
         tipo="password"
         :error="errores['segundaPersona.contrasena']"
         autocompletar="off"
-        requerido
+        :requerido="topes.length > 0"
       />
     </div>
   </fieldset>

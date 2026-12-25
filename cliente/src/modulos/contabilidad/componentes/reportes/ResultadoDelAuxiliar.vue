@@ -4,7 +4,7 @@ import { Users } from 'lucide-vue-next';
 import { RouterLink } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
-import { avisoSinTercero, nombreDelSaldo } from '../../composables/reportes/auxiliar-sin-tercero';
+import { avisoSinTercero, destinoDeSinTercero, nombreDelSaldo } from '../../composables/reportes/auxiliar-sin-tercero';
 import type { AuxiliarPorTercero } from '../../servicios/reportes.api';
 import MontoConLado from './MontoConLado.vue';
 import TablaDeMovimientos from './TablaDeMovimientos.vue';
@@ -13,7 +13,12 @@ import TablaDeMovimientos from './TablaDeMovimientos.vue';
  * El auxiliar de una cuenta: cada tercero, lo que no tiene tercero y el saldo del Mayor para comparar. Con filtro de
  * tercero (`filtrado`) no se presenta la suma, porque faltan los demás.
  */
-const props = defineProps<{ reporte: AuxiliarPorTercero; filtrado: boolean }>();
+const props = defineProps<{
+  reporte: AuxiliarPorTercero;
+  filtrado: boolean;
+  /** Las fechas con que se pidió el reporte, para llevarlas al de movimientos. */
+  rango: { desde: string; hasta: string };
+}>();
 
 const aviso = computed(() => avisoSinTercero(props.reporte));
 const saldo = computed(() => nombreDelSaldo(props.reporte));
@@ -59,9 +64,12 @@ const RENGLON = 'flex justify-between gap-3';
         :haber="reporte.sinTercero.haber"
         :saldo-final="reporte.sinTercero.saldoFinal"
       />
-      <p v-if="reporte.sinTercero && conEnlaceABancos" class="text-sm print:hidden">
+      <p v-if="reporte.sinTercero?.porAsignar && conEnlaceABancos" class="text-sm print:hidden">
         Si son notas o cheques,
-        <RouterLink to="/bancos/movimientos" class="font-medium underline underline-offset-2">
+        <RouterLink
+          :to="destinoDeSinTercero(reporte.sinTercero!, rango)"
+          class="font-medium underline underline-offset-2"
+        >
           indique de quién son en el reporte de movimientos de las cuentas bancarias</RouterLink
         >.
       </p>

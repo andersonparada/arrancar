@@ -9,7 +9,7 @@ type CambioDeTope = NonNullable<ReporteDeCobrosDirectosDto['topeDirecto']['ultim
 
 /** La fecha y hora de Guatemala de un instante, como se escriben en las notas. */
 const enGuatemala = (instante: string) =>
-  new Date(instante).toLocaleString('es-GT', { timeZone: 'America/Guatemala', hour12: false });
+  new Date(instante).toLocaleString('es-GT', { timeZone: 'America/Guatemala', hourCycle: 'h23' });
 
 /** El tope vigente del cobro sin caja ni banco y quién lo cambió, para las notas de la hoja. */
 export function notasDelTope({ topeDirecto: { monto, ultimoCambio } }: ReporteDeCobrosDirectosDto): string[] {

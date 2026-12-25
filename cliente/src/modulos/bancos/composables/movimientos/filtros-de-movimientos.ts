@@ -34,6 +34,20 @@ export function filtrosPorOmision(
   return { cuentaBancariaId, desde: aTexto(primerDiaDelMes), hasta: aTexto(hoy), conceptoId: null };
 }
 
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Los filtros con lo que llegó en la ruta: `?cuenta=` desde la ficha de la cuenta y `?desde=&hasta=` desde un reporte
+ * que manda a ver sus movimientos; `desde` vacío es «desde siempre». Lo que no sea una fecha se ignora.
+ */
+export function filtrosDeLaRuta(query: Record<string, unknown>, hoy: Date = new Date()): FiltrosDeMovimientos {
+  const { cuenta, desde, hasta } = query;
+  const filtros = filtrosPorOmision(typeof cuenta === 'string' ? cuenta : null, hoy);
+  if (typeof desde === 'string' && (desde === '' || FECHA.test(desde))) filtros.desde = desde;
+  if (typeof hasta === 'string' && FECHA.test(hasta)) filtros.hasta = hasta;
+  return filtros;
+}
+
 /** Lo que se manda al servidor: solo lo que se eligió filtra. */
 export function filtroDeLaConsulta(filtros: FiltrosDeMovimientos): FiltroConsultado {
   return {

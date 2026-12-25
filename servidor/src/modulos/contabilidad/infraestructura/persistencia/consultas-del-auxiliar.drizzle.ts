@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lte } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, lte, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -10,7 +10,7 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-reportes.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { cuentas } from './cuentas.tablas.js';
-import { sinCompensarEnSuDocumento } from './lineas-compensadas.js';
+import { sinCompensarEnSuDocumento, type HastaElCorte } from './lineas-compensadas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { claveDelAuxiliar, nombreDelAuxiliar, terceroVisible } from './lectura-reservada.js';
 import { partidas } from './partidas.tablas.js';
@@ -41,12 +41,23 @@ function aSaldoDeTercero(fila: {
   };
 }
 
-const sinTerceroEnLaCuenta = (cuentaId: string, hasta: string) =>
+const alFinDelRango =
+  ({ hasta }: RangoDeFechas): HastaElCorte =>
+  (suPartida) =>
+    lte(suPartida.fecha, hasta);
+
+const antesDelRango =
+  ({ desde }: RangoDeFechas): HastaElCorte =>
+  (suPartida) =>
+    lt(suPartida.fecha, desde);
+
+/** Sale lo que no estaba en cero antes del rango o no lo está al final. */
+const sinTerceroEnLaCuenta = (cuentaId: string, rango: RangoDeFechas) =>
   and(
-    contabilizadasHasta(hasta),
+    contabilizadasHasta(rango.hasta),
     eq(lineasDePartida.cuentaId, cuentaId),
     isNull(lineasDePartida.terceroId),
-    sinCompensarEnSuDocumento((suPartida) => lte(suPartida.fecha, hasta)),
+    sinCompensarEnSuDocumento(antesDelRango(rango), alFinDelRango(rango)),
   );
 
 /** Las líneas de una cuenta por tercero: las tablas tienen seguridad por empresa y la de terceros, por cuenta (RLS). */
@@ -118,13 +129,15 @@ export class ConsultasDelAuxiliarDrizzle implements ConsultasDelAuxiliar {
         debe: debeDelRango(rango),
         haber: haberDelRango(rango),
         movidoAntes: movidoAntesDe(rango),
+        porAsignar: sql<boolean>`coalesce(bool_or(${sinCompensarEnSuDocumento(alFinDelRango(rango))}), false)`,
       })
       .from(lineasDePartida)
       .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
-      .where(sinTerceroEnLaCuenta(cuentaId, rango.hasta));
+      .where(sinTerceroEnLaCuenta(cuentaId, rango));
     // Una suma sin `group by` siempre devuelve una fila, con ceros si no hay líneas.
-    const { inicial, debe, haber, movidoAntes } = fila!;
+    const { inicial, debe, haber, movidoAntes, porAsignar } = fila!;
     return {
+      porAsignar,
       inicialCentavos: aCentavos(inicial),
       debeCentavos: aCentavos(debe),
       haberCentavos: aCentavos(haber),
@@ -138,7 +151,7 @@ export class ConsultasDelAuxiliarDrizzle implements ConsultasDelAuxiliar {
       .select(columnasDeLineaDeLibro)
       .from(lineasDePartida)
       .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
-      .where(and(sinTerceroEnLaCuenta(cuentaId, rango.hasta), gte(partidas.fecha, rango.desde)))
+      .where(and(sinTerceroEnLaCuenta(cuentaId, rango), gte(partidas.fecha, rango.desde)))
       .orderBy(...ordenDelDiario.map((columna) => asc(columna)))
       .limit(tope + 1);
     return filas.map(lineaDeLibro);

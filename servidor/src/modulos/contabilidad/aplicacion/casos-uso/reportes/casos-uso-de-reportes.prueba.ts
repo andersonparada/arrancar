@@ -133,7 +133,7 @@ describe('VerAuxiliarPorTercero', () => {
   it('avisa de lo sin tercero de antes del rango aunque su Debe y su Haber se anulen', async () => {
     const base = escenario();
     const ceros = { inicialCentavos: 0, debeCentavos: 0, haberCentavos: 0 };
-    base.auxiliar.sumasSinTercero = { ...ceros, movidoAntesCentavos: 20000 };
+    base.auxiliar.sumasSinTercero = { ...ceros, movidoAntesCentavos: 20000, porAsignar: true };
 
     const resultado = await base.ver.ejecutar(operador, { ...ENERO, cuentaId: 'proveedores' });
 
@@ -156,7 +156,7 @@ describe('VerAuxiliarPorTercero', () => {
 
   const sinTerceroDe = (base: ReturnType<typeof escenario>, debe: number, haber: number) => {
     const sumas = { inicialCentavos: 0, debeCentavos: debe, haberCentavos: haber };
-    base.auxiliar.sumasSinTercero = { ...sumas, movidoAntesCentavos: 0 };
+    base.auxiliar.sumasSinTercero = { ...sumas, movidoAntesCentavos: 0, porAsignar: true };
     base.saldos.movimientosFijos = [
       { cuentaId: 'proveedores', inicialCentavos: -10000, debeCentavos: debe, haberCentavos: 5000 + haber },
     ];
