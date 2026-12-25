@@ -126,8 +126,11 @@ services:
       PGPASSWORD: ${ARRANCAR_DUENO_PASSWORD}
       DIAS_RETENCION: ${DIAS_RETENCION:-14}
       MESES_RETENCION_MENSUAL: ${MESES_RETENCION_MENSUAL:-60}
+      # La llave pública con que se cifra la copia externa; la privada no se guarda en el servidor.
+      RESPALDO_CLAVE_PUBLICA: ${RESPALDO_CLAVE_PUBLICA:-}
     volumes:
       - ${RESPALDO_CARPETA_LOCAL:-./respaldos}:/respaldos
+      - ${RESPALDO_CARPETA_EXTERNA:-./respaldos-externos}:/externo
       - archivos:/archivos:ro
       - ./config:/config:ro
       - ./respaldo/respaldo.sh:/respaldo.sh:ro
@@ -146,6 +149,7 @@ services:
       PGPASSWORD: ${ARRANCAR_DUENO_PASSWORD}
     volumes:
       - ${RESPALDO_CARPETA_LOCAL:-./respaldos}:/respaldos:ro
+      - ${RESPALDO_CARPETA_EXTERNA:-./respaldos-externos}:/externo:ro
       - archivos:/archivos
       - ./config:/config
       - ./respaldo/restaurar.sh:/restaurar.sh:ro

@@ -23,6 +23,7 @@ ARRANCAR_APP_PASSWORD=$(openssl rand -hex 16)
 SUPERACCESO_USUARIO=supergod
 SUPERACCESO_CONTRASENA=$(openssl rand -hex 12)
 RESPALDO_CARPETA_LOCAL=$TRABAJO/respaldos
+RESPALDO_CARPETA_EXTERNA=$TRABAJO/externo
 FIN
 
 compose() { docker compose -p "$PROYECTO" --env-file "$TRABAJO/env" -f "$INFRA/docker-compose.yml" "$@"; }
@@ -33,7 +34,7 @@ fallar() { echo "FALLA: $1" >&2; exit 1; }
 limpiar() {
   compose down --volumes --remove-orphans >/dev/null 2>&1 || true
   # Los respaldos quedan a nombre de root: se borran desde un contenedor.
-  docker run --rm -v "$TRABAJO:/trabajo" postgres:16-alpine rm -rf /trabajo/respaldos >/dev/null 2>&1 || true
+  docker run --rm -v "$TRABAJO:/trabajo" postgres:16-alpine rm -rf /trabajo/respaldos /trabajo/externo >/dev/null 2>&1 || true
   docker image rm arrancar:prueba-instalacion arrancar-respaldo:prueba-instalacion >/dev/null 2>&1 || true
   rm -rf "$TRABAJO"
 }
@@ -74,6 +75,13 @@ comprobar_registros() {
   return 0
 }
 
+paso 'Llave de la copia externa: la privada queda fuera de lo que ve el servidor'
+mkdir "$TRABAJO/externo" && touch "$TRABAJO/externo/.destino-arrancar"
+docker build -q -t arrancar-respaldo:prueba-instalacion "$INFRA/respaldo" >/dev/null
+docker run --rm arrancar-respaldo:prueba-instalacion age-keygen 2>/dev/null >"$TRABAJO/llave.txt"
+chmod 600 "$TRABAJO/llave.txt"
+echo "RESPALDO_CLAVE_PUBLICA=$(sed -n 's/^# public key: //p' "$TRABAJO/llave.txt")" >>"$TRABAJO/env"
+
 paso 'Construir y levantar (migrar corre antes que la app)'
 compose up -d --build
 esperar_la_app
@@ -93,12 +101,19 @@ comprobar_registros
 
 paso 'Respaldar ahora'
 compose run --rm respaldo una-vez
-paquete=$(compose exec -T respaldo sh -c 'ls /respaldos/arrancar_*.tar | tail -n 1')
+paquete=$(compose exec -T respaldo sh -c 'ls /externo/arrancar_*.tar.age | tail -n 1')
+compose exec -T respaldo sh -c "head -n 1 $paquete | grep -q '^age-encryption.org'" || fallar 'la copia no va cifrada'
+compose exec -T respaldo sh /respaldo.sh salud || fallar 'el respaldo no quedó al día'
+# Un destino que no está (disco sin montar) se avisa, no se da por copiado.
+mv "$TRABAJO/externo/.destino-arrancar" "$TRABAJO/marca"
+compose exec -T respaldo sh /respaldo.sh copiar && fallar 'copió a un destino sin marca'
+mv "$TRABAJO/marca" "$TRABAJO/externo/.destino-arrancar"
 paso 'Instalación vacía: sin base ni archivos'
 compose down --volumes
 compose up -d postgres
-paso 'Restaurar'
-compose run --rm restaurar "$paquete"
+paso 'Restaurar desde la copia externa cifrada'
+compose run --rm restaurar "$paquete" >"$TRABAJO/sin-llave" 2>&1 && fallar 'descifró sin la llave privada'
+compose run --rm -v "$TRABAJO/llave.txt:/llave.txt:ro" restaurar "$paquete"
 compose run --rm restaurar "$paquete" >"$TRABAJO/segunda" 2>&1 && fallar 'restauró encima de datos'
 grep -q 'no está vacía' "$TRABAJO/segunda" || fallar 'no dijo por qué no restauró'
 paso 'Abrir la aplicación restaurada: entrar y abrir el PDF'

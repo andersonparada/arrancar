@@ -15,5 +15,6 @@ coverage/
 !.vscode/extensions.json
 
 infra/respaldos/
+infra/respaldos-externos/
 infra/config/*.json
 !infra/config/*.ejemplo.json

@@ -2,6 +2,8 @@
 # Restaura un paquete de respaldo en una instalación VACÍA (base sin tablas y sin archivos).
 # Uso (desde infra/): docker compose up -d postgres
 #                     docker compose run --rm restaurar arrancar_AAAA-MM-DD_HHMMSS.tar
+#   Una copia externa (cifrada) necesita la llave privada, que se presta solo para esto:
+#                     docker compose run --rm -v /ruta/llave.txt:/llave.txt:ro restaurar /externo/arrancar_...tar.age
 # Después: docker compose up -d   (migrar aplica lo pendiente antes de abrir la aplicación).
 set -eu
 
@@ -55,6 +57,13 @@ restaurar_configuracion() {
 exigir_instalacion_vacia
 trabajo=$(mktemp -d)
 trap 'rm -rf "${trabajo}"' EXIT
+case "${ORIGEN}" in
+  *.age)
+    [ -f /llave.txt ] || { echo 'Falta la llave privada en /llave.txt para descifrar la copia.' >&2 && exit 1; }
+    age -d -i /llave.txt -o "${trabajo}/paquete.tar" "${ORIGEN}"
+    ORIGEN="${trabajo}/paquete.tar"
+    ;;
+esac
 tar -xf "${ORIGEN}" -C "${trabajo}"
 restaurar_base "${trabajo}"
 restaurar_archivos "${trabajo}"
