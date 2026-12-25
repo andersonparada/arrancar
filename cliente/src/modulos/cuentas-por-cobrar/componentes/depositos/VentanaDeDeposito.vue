@@ -67,6 +67,7 @@ const textoDeLaDiferencia = computed(() => {
           :errores="errores"
           :tope-centavos="topeCentavos"
           :sobre-el-tope-centavos="sobreElTopeCentavos"
+          :hay-recibos-sin-marcar="recibos.length > edicion.cobroIds.length"
         />
         <p class="text-sm font-semibold" role="status">
           Total del depósito: {{ formatearMonto(centavosATexto(totalCentavos)) }}

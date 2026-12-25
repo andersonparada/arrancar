@@ -61,20 +61,32 @@ function mensajeDeLaPuente(cuadre: CuadreDeLaPuente): string {
   return `${diferencia}: los saldos de los módulos suman ${montoEnTexto(cuadre.deLosModulosCentavos)} (${desglose(cuadre)}) y la partida de apertura del contador lleva ${montoEnTexto(cuadre.delContadorCentavos)} a la puente.`;
 }
 
+/** Lo que se hace con lo que quedó en la puente; la misma frase que dice el Inicio de la contabilidad. */
+const COMO_SE_ESCRIBE_LA_APERTURA =
+  'Después de contar el efectivo del primer día, pase a capital lo que quedó en la cuenta puente. Si faltan ' +
+  'sueldos o cuotas por pagar, van en esta misma partida.';
+
+/** Lleva a una partida nueva con el tipo Apertura y la fecha de inicio puestos. */
+const escribirLaApertura = (fechaDeInicio: string) => ({
+  ruta: `/contabilidad/partidas/nueva?tipo=apertura&fecha=${fechaDeInicio}`,
+  texto: 'Escribir la partida de apertura',
+});
+
 /** Con la puente distinta de cero el cierre pide motivo: un balance de apertura así no cuadra con sus auxiliares. */
-function hallazgoDeLaPuente(cuadre: CuadreDeLaPuente): HallazgoDeCierre[] {
+function hallazgoDeLaPuente(cuadre: CuadreDeLaPuente, fechaDeInicio: string): HallazgoDeCierre[] {
   if (cuadre.diferenciaCentavos === 0) return [];
   return [
     {
       codigo: 'puente_de_apertura_no_cuadra',
       nivel: 'pide_motivo',
-      mensaje: mensajeDeLaPuente(cuadre),
+      mensaje: `${mensajeDeLaPuente(cuadre)} ${COMO_SE_ESCRIBE_LA_APERTURA}`,
       registro: null,
+      destino: escribirLaApertura(fechaDeInicio),
     },
   ];
 }
 
-function hallazgoSinPartida(cuadre: CuadreDeLaPuente): HallazgoDeCierre[] {
+function hallazgoSinPartida(cuadre: CuadreDeLaPuente, fechaDeInicio: string): HallazgoDeCierre[] {
   if (cuadre.hayPartidaDelContador) return [];
   return [
     {
@@ -82,6 +94,7 @@ function hallazgoSinPartida(cuadre: CuadreDeLaPuente): HallazgoDeCierre[] {
       nivel: 'aviso',
       mensaje: 'Aún no hay partida de apertura del contador: el balance de apertura queda sin escribir.',
       registro: null,
+      destino: escribirLaApertura(fechaDeInicio),
     },
   ];
 }
@@ -167,8 +180,8 @@ export function revisionDeLaApertura(datos: DatosDeLaRevisionDeApertura): Revisi
     hallazgos: [
       ...hallazgosDeAlcance(aperturas),
       ...hallazgoDeFechaDistinta(fechaDeInicio, fechaDeLaCargaSiDifiere),
-      ...hallazgoDeLaPuente(cuadre),
-      ...hallazgoSinPartida(cuadre),
+      ...hallazgoDeLaPuente(cuadre, fechaDeInicio),
+      ...hallazgoSinPartida(cuadre, fechaDeInicio),
       ...hallazgoSinEnlaces(sinEnlace),
       ...hallazgosDeLosModulos(aperturas),
       ...hallazgosDePerdidas(perdidas),

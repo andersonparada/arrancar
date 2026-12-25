@@ -14,6 +14,8 @@ export interface LineaDelDiarioDto {
   debe: string;
   haber: string;
   descripcion: string | null;
+  /** El nombre del tercero de la línea; si la lectura está reservada (P-14), su referencia. */
+  tercero?: string | null;
 }
 
 /** Una partida del Diario; la anulada se muestra marcada y no suma en los totales. */
@@ -53,6 +55,8 @@ export interface MovimientoDeLibroDto {
   haber: string;
   /** Saldo con signo después de este movimiento. */
   saldo: string;
+  /** Solo en el Mayor: el nombre del tercero o, si está reservado (P-14), su referencia. */
+  tercero?: string | null;
 }
 
 export interface MayorDeCuentaDto {

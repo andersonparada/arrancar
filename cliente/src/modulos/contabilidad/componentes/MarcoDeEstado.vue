@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Printer, TriangleAlert } from 'lucide-vue-next';
+import { FileSpreadsheet, Printer, TriangleAlert } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
@@ -20,8 +20,11 @@ defineProps<{
   error: string | null;
   errorDeLosFiltros: string | null;
   lineasParaImprimir: string[];
+  /** Solo los estados que tienen Excel, a quien puede exportar. */
+  puedeExportar?: boolean;
+  exportando?: boolean;
 }>();
-defineEmits<{ imprimir: []; reintentar: [] }>();
+defineEmits<{ imprimir: []; reintentar: []; exportar: [] }>();
 const filtros = defineModel<FiltrosDeEstado>({ required: true });
 </script>
 
@@ -30,6 +33,16 @@ const filtros = defineModel<FiltrosDeEstado>({ required: true });
     <EncabezadoPagina :titulo="definicion.titulo" :descripcion="definicion.descripcion" class="print:hidden">
       <BotonBase variante="secundario" :icono="Printer" :deshabilitado="!estado" @click="$emit('imprimir')">
         Imprimir
+      </BotonBase>
+      <BotonBase
+        v-if="puedeExportar"
+        variante="secundario"
+        :icono="FileSpreadsheet"
+        :deshabilitado="!estado"
+        :cargando="exportando"
+        @click="$emit('exportar')"
+      >
+        Exportar a Excel
       </BotonBase>
     </EncabezadoPagina>
     <FiltrosDelEstado v-model="filtros" :tipo="definicion.filtro" :error="errorDeLosFiltros" class="print:hidden" />

@@ -1,8 +1,9 @@
 import { computed, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { apiPartidas, type Partida } from '../servicios/partidas.api';
-import { cuadra, formularioDePartida, hoyEnTexto, lineaQueCuadra, partidaNueva, totalesDe } from './edicion-de-partida';
+import { cuadra, formularioDePartida, hoyEnTexto, lineaQueCuadra, totalesDe } from './edicion-de-partida';
+import { partidaDesdeLaDireccion } from './partida-desde-la-direccion';
 import { usarCatalogosDePartida } from './usar-catalogos-de-partida';
 import { usarGuardadoDePartida } from './usar-guardado-de-partida';
 
@@ -35,7 +36,7 @@ function usarBorrador(partidaId: string | null) {
 
 /** Alta de una partida o edición de su borrador, con las tres salidas: guardar, enviar a aprobar o contabilizar. */
 export function usarFormularioDePartida(partidaId: string | null) {
-  const formulario = ref(partidaNueva(hoyEnTexto()));
+  const formulario = ref(partidaDesdeLaDireccion(hoyEnTexto(), partidaId ? {} : useRoute().query));
   const { borrador, cargando, fallo } = usarBorrador(partidaId);
   const catalogos = usarCatalogosDePartida(computed(() => borrador.value?.lineas ?? []));
   const guardado = usarGuardadoDePartida(partidaId, formulario);

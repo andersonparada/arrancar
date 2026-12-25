@@ -61,6 +61,13 @@ const totalDeCifras = (bloque: BloqueDeRevision) => bloque.gruposDeCifras.reduce
             <span class="font-semibold">{{ hallazgo.nivel === 'pide_motivo' ? 'Diferencia: ' : 'Aviso: ' }}</span>
             <span v-if="hallazgo.registro" class="font-medium">{{ hallazgo.registro.nombre }}. </span>
             {{ hallazgo.mensaje }}
+            <RouterLink
+              v-if="hallazgo.destino && destino(hallazgo.destino.ruta)"
+              :to="hallazgo.destino.ruta"
+              class="block font-medium underline"
+            >
+              {{ hallazgo.destino.texto }}
+            </RouterLink>
           </p>
         </li>
       </ul>

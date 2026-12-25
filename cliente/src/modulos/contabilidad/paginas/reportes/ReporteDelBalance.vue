@@ -6,7 +6,9 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import MarcoDeReporte from '../../componentes/reportes/MarcoDeReporte.vue';
 import TablaDelBalance from '../../componentes/reportes/TablaDelBalance.vue';
+import { sinVacios } from '../../composables/reportes/filtros-de-reporte';
 import { usarReporteDelBalance } from '../../composables/reportes/usar-reportes-de-control';
+import { usarExportacionDeReporte } from '../../composables/usar-exportacion-de-reporte';
 import { REPORTES_DE_CONTABILIDAD } from '../../textos';
 
 const r = usarReporteDelBalance();
@@ -16,6 +18,8 @@ const lineas = computed(() => {
   const desde = u.desde ? formatearFecha(u.desde) : `1 de enero de ${u.hasta.slice(0, 4)}`;
   return [`Del ${desde} al ${formatearFecha(u.hasta)}`, u.nivel ? `Hasta el nivel ${u.nivel}` : ''].filter(Boolean);
 });
+const { puedeExportar, exportando, exportar } = usarExportacionDeReporte('balance-de-comprobacion');
+const aExcel = () => exportar(r.usados.value && sinVacios(r.usados.value));
 </script>
 
 <template>
@@ -26,7 +30,10 @@ const lineas = computed(() => {
     :hay-reporte="!!r.reporte.value"
     :cargando="r.cargando.value"
     :error="r.error.value"
+    :puede-exportar="puedeExportar"
+    :exportando="exportando"
     @generar="r.generar"
+    @exportar="aExcel"
   >
     <template #filtros>
       <CampoTexto

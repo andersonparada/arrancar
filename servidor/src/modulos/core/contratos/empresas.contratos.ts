@@ -13,6 +13,8 @@ export interface HallazgoDeCierre {
   /** Texto final, ya armado por el módulo. */
   mensaje: string;
   registro: { id: string; nombre: string } | null;
+  /** Adónde ir a arreglarlo, si no es la pantalla del módulo; el cliente lo ofrece solo a quien puede entrar. */
+  destino?: { ruta: string; texto: string };
 }
 
 /** Una cifra del cuadre de un módulo, tal como se guarda y se exporta con el cierre. */

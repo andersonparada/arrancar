@@ -77,5 +77,8 @@ export function usarEstado<T extends EncabezadoDeEstado>(
     lineasParaImprimir: lineas.value,
   }));
 
-  return { filtros, estado: pedido.estado, marco, consultar: pedido.consultar, imprimir: () => window.print() };
+  /** Los filtros del estado que se está viendo: con ellos se exporta. */
+  const consultados = pedido.filtrosDelEstado;
+  const imprimir = () => window.print();
+  return { filtros, consultados, estado: pedido.estado, marco, consultar: pedido.consultar, imprimir };
 }

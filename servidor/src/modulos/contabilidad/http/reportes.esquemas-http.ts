@@ -38,6 +38,8 @@ export const esquemaFiltroDelAuxiliar = z.object({ ...rango, cuentaId: z.uuid(),
 export const esquemaFiltroDeHechosSinPartida = z.object({
   desde: fecha.optional(),
   hasta: fecha.optional(),
+  /** Solo los que esperan una cuenta (falta un enlace). */
+  codigo: z.enum(['falta_enlace']).optional(),
   ...pagina,
 });
 

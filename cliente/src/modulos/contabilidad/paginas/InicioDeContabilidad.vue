@@ -26,6 +26,9 @@ const esNuevo = computed(() => i.datos.value.inicio === null);
 const inicioGuardado = computed(() => i.datos.value.inicio);
 const ap = usarAperturas({ fecha: () => i.formulario.value.fecha, motivo }, inicioGuardado, i.cargar);
 const marcos = usarMarcos(inicioGuardado);
+const fechaDeLaPartida = computed(() =>
+  sesion.puede('contabilidad.partidas.crear') ? (inicioGuardado.value?.fecha ?? null) : null,
+);
 </script>
 
 <template>
@@ -84,6 +87,7 @@ const marcos = usarMarcos(inicioGuardado);
       :puede-armar="ap.puedeArmar.value"
       :espera-la-carga="ap.esperaLaCarga.value"
       :armando="ap.armando.value"
+      :fecha-de-la-partida="fechaDeLaPartida"
       @armar="ap.armar"
       @reintentar="ap.traer"
     />

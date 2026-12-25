@@ -7,6 +7,8 @@ import type { ConsultasDeSaldos, LineaDeLibro, RangoDeFechas } from '../../aplic
 import type { CuentaDelBalance, MovimientoDeCuenta } from '../../dominio/reportes/balance-de-comprobacion.js';
 import { compararCodigos } from '../../dominio/reportes/seleccion-de-cuentas.js';
 import { cuentas } from './cuentas.tablas.js';
+import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
+import { nombreDelAuxiliar, terceroVisible } from './lectura-reservada.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { partidas } from './partidas.tablas.js';
 import {
@@ -68,9 +70,10 @@ export class ConsultasDeSaldosDrizzle implements ConsultasDeSaldos {
     const { rango, cuentaIds, tope } = datos;
     if (cuentaIds.length === 0) return [];
     const filas = await transaccionEnCurso()
-      .select(columnasDeLineaDeLibro)
+      .select({ ...columnasDeLineaDeLibro, tercero: nombreDelAuxiliar })
       .from(lineasDePartida)
       .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
+      .leftJoin(terceros, eq(terceros.id, terceroVisible))
       .where(
         and(contabilizadasHastaElFinDe(rango), desdeDelRango(rango), inArray(lineasDePartida.cuentaId, [...cuentaIds])),
       )

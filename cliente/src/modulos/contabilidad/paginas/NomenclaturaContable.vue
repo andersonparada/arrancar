@@ -107,6 +107,12 @@ const permisosDeExcel = { importar: 'contabilidad.cuentas.importar', exportar: '
       @plantilla="n.intercambio.bajarPlantilla"
       @importar="n.intercambio.importar"
       @cerrar="n.intercambio.cerrar"
-    />
+    >
+      <template #aviso>
+        <p class="font-medium">
+          Corriente = Sí se usa solo en cuentas de detalle de activo y pasivo. En las demás, déjela vacía.
+        </p>
+      </template>
+    </VentanaDeImportacion>
   </div>
 </template>

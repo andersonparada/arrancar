@@ -34,6 +34,7 @@ interface FilaDeLineaDeLibro {
   debe: string;
   haber: string;
   terceroId: string | null;
+  tercero?: string | null;
 }
 
 export function lineaDeLibro(fila: FilaDeLineaDeLibro): LineaDeLibro {

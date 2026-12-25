@@ -8,15 +8,16 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-reportes.js';
 import { hechos } from './hechos.tablas.js';
 
-type Rango = Pick<FiltroDeHechosSinPartida, 'desde' | 'hasta'>;
+type Rango = Pick<FiltroDeHechosSinPartida, 'desde' | 'hasta' | 'codigo'>;
 
-const hechosPorResolver = ({ desde, hasta }: Rango): SQL | undefined =>
+const hechosPorResolver = ({ desde, hasta, codigo }: Rango): SQL | undefined =>
   and(
     or(
       inArray(hechos.estado, ['pendiente', 'con_error']),
       // Los que no llevan partida por una razón que hay que ver (la marca de una compra ya anulada).
       and(eq(hechos.estado, 'sin_partida'), isNotNull(hechos.errorDetalle)),
     ),
+    codigo ? eq(hechos.errorCodigo, codigo) : undefined,
     desde ? gte(hechos.fechaDelHecho, desde) : undefined,
     hasta ? lte(hechos.fechaDelHecho, hasta) : undefined,
   );
@@ -42,13 +43,14 @@ export class ConsultasDeHechosSinPartidaDrizzle implements ConsultasDeHechosSinP
   /** Primero van los hechos con error o pendientes y después los eventos que nunca llegaron a hecho. */
   async listar(filtro: FiltroDeHechosSinPartida, nombres: readonly string[]): Promise<HechosSinPartidaDto> {
     const totalDeHechos = await this.contarHechos(filtro);
-    const totalDeEventos = await this.contarEventos(filtro, nombres);
+    const nombresAContar = filtro.codigo ? [] : nombres;
+    const totalDeEventos = await this.contarEventos(filtro, nombresAContar);
     const desde = (filtro.pagina - 1) * filtro.tamano;
     const deHechos = desde < totalDeHechos ? await this.hechos(filtro, desde) : [];
     const faltan = filtro.tamano - deHechos.length;
     const deEventos =
       faltan > 0
-        ? await this.eventos(filtro, nombres, { desde: Math.max(0, desde - totalDeHechos), limite: faltan })
+        ? await this.eventos(filtro, nombresAContar, { desde: Math.max(0, desde - totalDeHechos), limite: faltan })
         : [];
     return { total: totalDeHechos + totalDeEventos, elementos: [...deHechos, ...deEventos] };
   }

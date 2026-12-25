@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileSearch, Printer, Search, TriangleAlert } from 'lucide-vue-next';
+import { FileSpreadsheet, FileSearch, Printer, Search, TriangleAlert } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
@@ -9,7 +9,7 @@ import EncabezadoDeImpresion from '@/modulos/core/componentes/reportes/Encabezad
 /**
  * El marco común de los reportes de contabilidad: título, filtros (Enter o «Ver reporte» lo arma), estados de carga y de
  * fallo, y el encabezado con la empresa que sale solo en papel. Lo que cambia de un reporte a otro va en los espacios
- * `filtros`, `acciones` (botones del encabezado), `aviso` (lo que se ve haya o no reporte) y el principal. Un reporte no se importa; Excel llega con el permiso `contabilidad.reportes.exportar`.
+ * `filtros`, `acciones` (botones del encabezado), `aviso` (lo que se ve haya o no reporte) y el principal. Un reporte no se importa; Excel pide el permiso `contabilidad.reportes.exportar`.
  */
 defineProps<{
   titulo: string;
@@ -19,8 +19,11 @@ defineProps<{
   hayReporte: boolean;
   cargando: boolean;
   error: string | null;
+  /** Con permiso de exportar aparece «Exportar a Excel» junto a «Imprimir». */
+  puedeExportar?: boolean;
+  exportando?: boolean;
 }>();
-const emit = defineEmits<{ generar: [] }>();
+const emit = defineEmits<{ generar: []; exportar: [] }>();
 const imprimir = (): void => window.print();
 </script>
 
@@ -29,6 +32,15 @@ const imprimir = (): void => window.print();
     <EncabezadoPagina :titulo="titulo" :descripcion="descripcion" class="print:hidden">
       <slot name="acciones" />
       <BotonBase v-if="hayReporte" variante="secundario" :icono="Printer" @click="imprimir">Imprimir</BotonBase>
+      <BotonBase
+        v-if="hayReporte && puedeExportar"
+        variante="secundario"
+        :icono="FileSpreadsheet"
+        :cargando="exportando"
+        @click="emit('exportar')"
+      >
+        Exportar a Excel
+      </BotonBase>
     </EncabezadoPagina>
 
     <TarjetaBase class="print:hidden">

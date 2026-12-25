@@ -8605,3 +8605,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   trabarse con otra salida); reaplicar ya no se bloquea por lo pagado después si no sube lo pagado sobre el umbral; y se
   corrigieron textos al pagar con el dinero guardado. Sin migraciones ni permisos nuevos:
   `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §33.
+- **2026-12-25 — CIERRE-AYUDAS: ayudas para el contador antes del primer cierre.** Excel del balance de saldos, balance
+  general, estado de resultados, Diario y Mayor (permiso nuevo `contabilidad.reportes.exportar`; el rol Contador externo
+  pasa a 228); Enlaces separa lo que hace falta de lo que solo se usa a veces (marcas por confirmar con el contador);
+  Inicio lleva a la partida de apertura; y cinco textos. Sin migraciones. Decisiones y pendientes:
+  `docs/modulos/lista-primer-cliente-finca.md`, «Antes del primer cierre».

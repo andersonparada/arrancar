@@ -12,15 +12,20 @@ import { ConsultasDeEstadosDrizzle } from '../infraestructura/persistencia/consu
 import { RepositorioDeMarcosDrizzle } from '../infraestructura/persistencia/repositorio-de-marcos.drizzle.js';
 import { RepositorioIniciosDrizzle } from '../infraestructura/persistencia/repositorio-inicios.drizzle.js';
 
-/** Raíz de composición de los estados financieros y del Libro de Inventarios. */
-export function rutasDeEstados() {
-  const dependencias: DependenciasDeEstados = {
+/** Lo que leen los estados financieros; lo usan también sus exportaciones. */
+export function dependenciasDeEstados(): DependenciasDeEstados {
+  return {
     unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
     consultas: new ConsultasDeEstadosDrizzle(),
     inicios: new RepositorioIniciosDrizzle(),
     marcos: new RepositorioDeMarcosDrizzle(),
     configuracion: new ConfiguracionDeMarcoEnConfiguracion(),
   };
+}
+
+/** Raíz de composición de los estados financieros y del Libro de Inventarios. */
+export function rutasDeEstados() {
+  const dependencias = dependenciasDeEstados();
   return rutasEstados(
     new EstadosControlador({
       balance: new VerBalanceGeneral(dependencias),

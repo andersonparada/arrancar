@@ -37,6 +37,8 @@ export interface LineaDeLibro {
   debeCentavos: number;
   haberCentavos: number;
   terceroId: string | null;
+  /** El nombre que se puede mostrar (solo lo trae el Mayor). */
+  tercero?: string | null;
 }
 
 /** Las cuentas y los saldos que cuentan las líneas de las partidas contabilizadas. */
@@ -92,6 +94,8 @@ export interface ConsultasDelAuxiliar {
 export interface FiltroDeHechosSinPartida {
   desde?: string;
   hasta?: string;
+  /** Solo los hechos con este error; los eventos sin hecho no tienen ninguno y no salen. */
+  codigo?: string;
   pagina: number;
   tamano: number;
 }
