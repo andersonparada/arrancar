@@ -39,6 +39,8 @@ export interface LineaPlanificada {
   alternativa?: { rol: RolDeCuenta; llave?: string | null };
   /** La cuenta ya conocida (la que usó la partida de su origen o la que se deshace): no se busca por el rol. */
   cuentaId?: string;
+  /** La cuenta es la que abonó la partida vigente de ese origen (la nota de Bancos que un cobro liga). */
+  cuentaAbonadaPor?: OrigenDePartida;
   /** Los documentos cuya partida corrige esta línea, en el orden en que se buscan (un recálculo de costo). */
   corrigeA?: OrigenDePartida[];
   /** En una reclasificación, lo que sale: se quita de la cuenta que de verdad lo recibió. */

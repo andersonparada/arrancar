@@ -31,6 +31,8 @@ export interface RetencionDeCobroRegistrada {
   montoCentavos: number;
   /** Su fecha de efecto en Clientes, con la misma regla que las aplicaciones. No se guarda: se deduce. */
   fecha: string;
+  /** De qué impuesto es; lo dice `cobro_registrado` para que Contabilidad elija la cuenta. */
+  impuesto?: 'iva' | 'isr';
 }
 
 /** Saldo a favor de un recibo que se aplica (o se quita) de un cargo, en centavos; `cruceId` si cruzó clases. */
@@ -181,6 +183,7 @@ declare module '../eventos/bus-eventos.js' {
       retencionRecibidaId: string;
       montoCentavos: number;
       fecha: string;
+      impuesto?: 'iva' | 'isr';
     };
     'cuentas-por-cobrar.cobro_anulado': {
       cobroId: string;

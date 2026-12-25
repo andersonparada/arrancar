@@ -34,6 +34,8 @@ import { ReglaDeAnticipoLiquidado, ReglaDeAnticipoReabierto } from './reglas/cue
 import { ReglaDeCierreCambiarioAnulado, ReglaDeCierreCambiarioRegistrado } from './reglas/multimoneda-cierre.js';
 import { ReglaDeVentaAnulada, ReglaDeVentaEntregada, ReglaDeVentaRegistrada } from './reglas/ventas-de-control.js';
 import { ReglaDeVentasSinRegla } from './reglas/ventas-sin-regla.js';
+import { ReglaDeCobroAnulado, ReglaDeCobroRegistrado } from './reglas/cobros.js';
+import { ReglaDeRetencionDesaplicada, ReglaDeSaldoAplicado, ReglaDeSaldoDesaplicado } from './reglas/cobros-saldos.js';
 import { reglasDePlanilla } from './reglas-de-planilla.js';
 import { reglasDeInventarios } from './reglas/inventarios-catalogo.js';
 import { CatalogoDeReglas } from './catalogo-de-reglas.js';
@@ -105,9 +107,23 @@ export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
 const reglasDeReintegros = () => [new ReglaDeReintegroRegistrado(), new ReglaDeReintegroAnulado()];
 
 function reglasDeVentas(): ReglaDeHecho[] {
-  const conRegla = [new ReglaDeVentaRegistrada(), new ReglaDeVentaEntregada(), new ReglaDeVentaAnulada()];
+  const conRegla = [...reglasDeVentaSinFactura(), ...reglasDeCobros()];
   return [...conRegla, new ReglaDeVentasSinRegla(conRegla.flatMap((regla) => regla.nombres))];
 }
+
+const reglasDeVentaSinFactura = () => [
+  new ReglaDeVentaRegistrada(),
+  new ReglaDeVentaEntregada(),
+  new ReglaDeVentaAnulada(),
+];
+
+const reglasDeCobros = () => [
+  new ReglaDeCobroRegistrado(),
+  new ReglaDeCobroAnulado(),
+  new ReglaDeSaldoAplicado(),
+  new ReglaDeSaldoDesaplicado(),
+  new ReglaDeRetencionDesaplicada(),
+];
 
 const reglasDeMultimoneda = () => [new ReglaDeCierreCambiarioRegistrado(), new ReglaDeCierreCambiarioAnulado()];
 

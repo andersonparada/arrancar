@@ -1,3 +1,4 @@
+import { impuestoDeLaRegla } from './retenciones-del-evento.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { RetencionDelClienteParaDestino } from '../../../../core/contratos/libro-de-ventas.contratos.js';
@@ -179,7 +180,7 @@ export class RetencionesDelCobro {
       retencionId: null,
       cargoId: cargo.id,
       regla: pedida.regla,
-      impuesto: pedida.regla.startsWith('isr') ? 'isr' : 'iva',
+      impuesto: impuestoDeLaRegla(pedida.regla),
       montoCentavos: aCentavos(pedida.monto),
       referencia: null,
       campo: `retencionesNuevas.${indice}.cargoId`,

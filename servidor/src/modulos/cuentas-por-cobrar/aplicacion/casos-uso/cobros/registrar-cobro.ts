@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { RetencionDeCobroRegistrada } from '../../../../core/contratos/cuentas-por-cobrar.contratos.js';
 import type { Cobro, CobroNuevo } from '../../../dominio/cobros/cobro.js';
 import { CobroRegistrado, destinoDelDinero } from '../../../dominio/cobros/eventos-de-cobros.js';
 import { fotoDeSaldos } from '../../../dominio/cobros/clases-de-recibo.js';
@@ -10,6 +11,7 @@ import { armarElCobro } from '../../apoyo/cobros/armar-el-cobro.js';
 import { ControlesDelDirecto } from '../../apoyo/cobros/controles-del-directo.js';
 import type { DependenciasDeCobrar } from '../../apoyo/cobros/dependencias-de-cobros.js';
 import { detalleDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
+import { retencionesDelEvento } from '../../apoyo/cobros/retenciones-del-evento.js';
 import { fechasDeEfecto, type FechasDeEfecto } from '../../apoyo/cobros/fechas-de-efecto.js';
 import { lineasEnCentavos, type PeticionDeCobro } from '../../apoyo/cobros/peticion-de-cobro.js';
 import { OrigenDelDinero } from '../../apoyo/cobros/origen-del-dinero.js';
@@ -33,6 +35,12 @@ const cuentaDondeEntro = (pedido: PeticionDeCobro, { dinero }: CobroRevisado): s
 type CobroSinEstado = Omit<Cobro, 'estado' | 'depositoDeEfectivoId' | 'rechazo'>;
 type CobroPorGuardar = CobroRevisado & { diferencias: DiferenciaRevisada[]; efecto: FechasDeEfecto };
 type ConHuella = { huella: HuellaDelCobro };
+type DelEvento = {
+  revisado: CobroPorGuardar;
+  aplicaciones: NuevaAplicacionDeCobro[];
+  retenciones: RetencionDeCobroRegistrada[];
+  cuentaBancariaId: string | null;
+};
 
 /**
  * Registra un cobro (§8.3 de cartera, §24.8-E y §24.10-F): el dinero que entregó un cliente, aplicado a sus cargos y
@@ -110,7 +118,10 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
     await cobros.agregarRetenciones(cobro, revisado.retenciones);
     await this.avisarALibroDeVentas(operador, cobro, revisado);
     const cuentaBancariaId = cuentaDondeEntro(pedido, revisado);
-    return { cobro, evento: this.evento(operador, cobro, { revisado, aplicaciones, cuentaBancariaId }) };
+    const conFecha = conFechaDeEfecto(revisado.efecto, revisado.retenciones);
+    const retenciones = await retencionesDelEvento(this.dependencias.retenciones, operador, conFecha);
+    const delEvento = { revisado, aplicaciones, retenciones, cuentaBancariaId };
+    return { cobro, evento: this.evento(operador, cobro, delEvento) };
   }
 
   /** La deuda de la clase del recibo antes de aplicar nada y lo que quedará después, sin lo que se perdona al cobrar. */
@@ -169,14 +180,8 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
   private evento(
     operador: Operador,
     cobro: CobroSinEstado,
-    {
-      revisado,
-      aplicaciones,
-      cuentaBancariaId,
-    }: { revisado: CobroPorGuardar; aplicaciones: NuevaAplicacionDeCobro[]; cuentaBancariaId: string | null },
+    { revisado, aplicaciones, retenciones, cuentaBancariaId }: DelEvento,
   ): CobroRegistrado {
-    const retenciones = conFechaDeEfecto(revisado.efecto, revisado.retenciones);
-    const aFavor = saldoAFavorDelCobro(cobro.montoCentavos, revisado.lineas);
     return new CobroRegistrado({
       cobroId: cobro.id,
       empresaId: operador.empresaId,
@@ -184,8 +189,8 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
       ...{ montoCentavos: cobro.montoCentavos, movimientoId: cobro.movimientoId, cuentaBancariaId },
       destinoDelDinero: destinoDelDinero(cobro),
       aplicaciones,
-      retenciones: retenciones.map(({ retencionId, ...linea }) => ({ retencionRecibidaId: retencionId, ...linea })),
-      saldoAFavorCentavos: aFavor,
+      retenciones,
+      saldoAFavorCentavos: saldoAFavorDelCobro(cobro.montoCentavos, revisado.lineas),
       esAnticipo: revisado.anticipo !== null,
     });
   }
