@@ -17,6 +17,7 @@ import { usarAjustesDeSuperficie } from '../superficie/usar-ajustes-de-superfici
 import { modoDelDestino } from './campo-de-destino';
 import {
   cambioDeCiclo,
+  claseParaElCultivo,
   datosDeCiclo,
   edicionDeCiclo,
   edicionNuevaDeCiclo,
@@ -73,7 +74,7 @@ function usarGuardadoDeCiclo(cicloId: string | null, edicion: Ref<EdicionDeCiclo
   return { enviando, errores, guardar };
 }
 
-/** El «Destino» según el cultivo y la «Campaña» según haya una plantación en producción. */
+/** El «Destino» y las clases según el cultivo, y la «Campaña» según haya una plantación en producción. */
 function usarLoCondicionado(edicion: Ref<EdicionDeCiclo>, referencias: ReturnType<typeof usarReferenciasDeCiclo>) {
   const modoDestino = computed(() => {
     const cultivo = referencias.cultivos.value.find(({ id }) => id === edicion.value.cultivoId);
@@ -83,7 +84,13 @@ function usarLoCondicionado(edicion: Ref<EdicionDeCiclo>, referencias: ReturnTyp
   watch(conCampana, (hay) => {
     if (!hay && !edicion.value.id && edicion.value.clase === 'campana') edicion.value.clase = null;
   });
-  return { modoDestino, conCampana };
+  const clasesAdmitidas = computed(
+    () => referencias.cultivos.value.find(({ id }) => id === edicion.value.cultivoId)?.clasesDeCiclo ?? null,
+  );
+  watch(clasesAdmitidas, (admitidas) => {
+    if (!edicion.value.id) edicion.value.clase = claseParaElCultivo(edicion.value.clase, admitidas);
+  });
+  return { modoDestino, conCampana, clasesAdmitidas };
 }
 
 /** Lo que se ofrece en los selectores y los nombres que se ven cuando el registro ya existe (campos fijos). */

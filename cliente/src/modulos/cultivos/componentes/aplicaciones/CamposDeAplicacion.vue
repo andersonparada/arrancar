@@ -38,6 +38,9 @@ const sinLabor = computed(() => !edicion.value.laborId);
       :error="errores.bodegaId"
       requerido
     />
+    <p v-if="registro.avisoDeBodegas.value" class="-mt-3 text-sm text-red-700 dark:text-red-400" role="alert">
+      {{ registro.avisoDeBodegas.value }}
+    </p>
     <CampoSelector
       v-if="registro.puedeElegirLabor && registro.opcionesDeLabores.value.length > 1"
       v-model="edicion.laborId"

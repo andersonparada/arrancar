@@ -1,9 +1,10 @@
 import { ref } from 'vue';
 import { usarAvisos } from '../../almacenes/avisos';
-import { apiRoles, type Rol } from '../../servicios/roles.api';
+import { apiRoles, type GrupoPermisos, type Rol } from '../../servicios/roles.api';
 import { usarFormulario } from '../usar-formulario';
 import { recargandoSiTerminoElAlta } from '../usuarios/alta-para-soporte';
 import { datosDelRol, edicionDe, type EdicionDeRol } from './edicion-de-rol';
+import { copiaDeRol } from './seleccion-de-permisos';
 
 const guardarRol = (edicion: EdicionDeRol) =>
   edicion.rolId ? apiRoles.actualizar(edicion.rolId, datosDelRol(edicion)) : apiRoles.crear(datosDelRol(edicion));
@@ -14,10 +15,12 @@ export function usarEdicionDeRol(alGuardar: () => Promise<void>) {
   const { enviando, errores, enviar } = usarFormulario();
   const edicion = ref<EdicionDeRol>({ ...edicionDe(), abierta: false });
 
-  function abrir(rol?: Rol): void {
-    edicion.value = edicionDe(rol);
+  function mostrar(nueva: EdicionDeRol): void {
+    edicion.value = nueva;
     errores.value = {};
   }
+  const abrir = (rol?: Rol) => mostrar(edicionDe(rol));
+  const copiar = (rol: Rol, catalogo: GrupoPermisos[]) => mostrar(copiaDeRol(rol, catalogo));
 
   /** Si el alta terminó con la ventana abierta, se cierra y la lista queda como la puede ver. */
   const recargar = async () => {
@@ -32,5 +35,5 @@ export function usarEdicionDeRol(alGuardar: () => Promise<void>) {
     await alGuardar();
   }
 
-  return { edicion, enviando, errores, abrir, guardar };
+  return { edicion, enviando, errores, abrir, copiar, guardar };
 }

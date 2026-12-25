@@ -10,7 +10,9 @@ import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue'
 import FiltrosDeCuadrillas from '../componentes/cuadrillas/FiltrosDeCuadrillas.vue';
 import { detallesDeLaTarjetaDeCuadrilla } from '../composables/cuadrillas/detalles-de-cuadrilla';
 import { usarCuadrillas } from '../composables/cuadrillas/usar-cuadrillas';
+import { vacioDeCuadrillas } from '../composables/cuadrillas/vacio-de-cuadrillas';
 import { VENTANAS_PLANILLA } from '../textos';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 
 const ventana = VENTANAS_PLANILLA.cuadrillas;
 const PERMISOS_DE_INTERCAMBIO = {
@@ -23,6 +25,11 @@ const insignia = (cerrada: boolean, avisos: string[]) => {
   if (cerrada) return 'Cerrada';
   return avisos.length ? 'Revisar' : undefined;
 };
+const veTodas = usarSesion().puede('empresas.localidades.ver-todas');
+const vacio = vacioDeCuadrillas(
+  veTodas,
+  'Una cuadrilla es un grupo de personas que trabaja junto (cosecha, carga, construcción, limpieza…). Créela con «Nueva cuadrilla» y después anote sus jornadas.',
+);
 </script>
 
 <template>
@@ -44,12 +51,7 @@ const insignia = (cerrada: boolean, avisos: string[]) => {
     </EncabezadoPagina>
 
     <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
-    <EstadoVacio
-      v-else-if="!registros.length"
-      :icono="Inbox"
-      titulo="Todavía no hay cuadrillas"
-      descripcion="Una cuadrilla es un grupo de personas que trabaja junto (cosecha, carga, construcción, limpieza…). Créela con «Nueva cuadrilla» y después anote sus jornadas."
-    />
+    <EstadoVacio v-else-if="!registros.length" :icono="Inbox" v-bind="vacio" />
     <template v-else>
       <FiltrosDeCuadrillas v-model="filtros" />
       <EstadoVacio

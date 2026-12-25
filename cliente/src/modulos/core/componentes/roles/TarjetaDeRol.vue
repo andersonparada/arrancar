@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Pencil, Trash2 } from 'lucide-vue-next';
+import { Copy, Pencil, Trash2 } from 'lucide-vue-next';
 import type { Rol } from '../../servicios/roles.api';
 import BotonBase from '../BotonBase.vue';
 import InsigniaBase from '../InsigniaBase.vue';
@@ -9,7 +9,7 @@ import { motivoParaNoEliminarRol } from '../../composables/roles/motivo-para-no-
 
 /** `soloConsulta`: soporte con el alta terminada no los cambia. */
 defineProps<{ rol: Rol; resumen: string; soloConsulta?: boolean }>();
-const emit = defineEmits<{ editar: []; eliminar: [] }>();
+const emit = defineEmits<{ editar: []; copiar: []; eliminar: [] }>();
 </script>
 
 <template>
@@ -29,7 +29,16 @@ const emit = defineEmits<{ editar: []; eliminar: [] }>();
     >
       {{ motivoParaNoEliminarRol(rol.totalUsuarios) }}
     </p>
-    <div v-if="!soloConsulta" class="mt-auto flex justify-end gap-1">
+    <div v-if="!soloConsulta" class="mt-auto flex flex-wrap justify-end gap-1">
+      <BotonBase
+        v-permiso="'roles.crear'"
+        variante="fantasma"
+        pequeno
+        :icono="Copy"
+        :aria-label="`Copiar el rol ${rol.nombre}`"
+        @click="emit('copiar')"
+        >Copiar</BotonBase
+      >
       <BotonBase v-permiso="'roles.editar'" variante="fantasma" pequeno :icono="Pencil" @click="emit('editar')"
         >Editar</BotonBase
       >

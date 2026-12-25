@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { CostosDelCiclo, ManoDeObraEstimada } from '../../servicios/labores.api';
 import { avisosDeLoEstimado, desgloseDeLoEstimado, tresCifras } from './mano-de-obra-estimada';
 
-const costos: CostosDelCiclo = { cicloId: 'c', costoReal: '100.00', filas: [] };
+const costos: CostosDelCiclo = {
+  cicloId: 'c',
+  costoReal: '100.00',
+  pasoABodega: '0.00',
+  quedaEnElCiclo: '100.00',
+  filas: [],
+};
 const estimada: ManoDeObraEstimada = {
   salarial: '80.00',
   bonificacion: '10.00',

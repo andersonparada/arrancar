@@ -15,9 +15,11 @@ export interface Cultivo {
   unidadDeRendimiento: string | null;
   rendimientoEsperado: string | null;
   activo: boolean;
+  /** Las clases de ciclo que se pueden sembrar de este cultivo; las calcula el servidor. */
+  clasesDeCiclo: ('anual' | 'formacion' | 'campana' | 'productivo')[];
 }
 
-export type DatosCultivo = Omit<Cultivo, 'id'>;
+export type DatosCultivo = Omit<Cultivo, 'id' | 'clasesDeCiclo'>;
 
 const RUTA = '/cultivos/cultivos';
 

@@ -4,6 +4,7 @@ import type { VistaDeLaGuia } from '../../composables/plataforma/guia-de-alta';
 import BotonBase from '../BotonBase.vue';
 import VentanaModal from '../VentanaModal.vue';
 import EmpresaEnLaGuiaDeAlta from './EmpresaEnLaGuiaDeAlta.vue';
+import RevisionesDeLaGuiaDeAlta from './RevisionesDeLaGuiaDeAlta.vue';
 
 /** La guía avisa y no bloquea: nada de lo que muestra impide trabajar. */
 defineProps<{ abierta: boolean; cuenta: string; vista: VistaDeLaGuia | null; cargando: boolean; fallo: string }>();
@@ -57,6 +58,8 @@ const emit = defineEmits<{ cerrar: []; modulos: []; entrar: [empresaId: string] 
           />
         </ul>
       </section>
+
+      <RevisionesDeLaGuiaDeAlta :revisiones="vista.revisiones" />
 
       <section aria-labelledby="alta-instalacion">
         <h3 id="alta-instalacion" class="font-semibold">Instalación</h3>

@@ -1,5 +1,14 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../../core/compartido/dominio/errores.js';
 
+/** Qué se estaba pagando en Planilla, para que el rechazo hable de eso y no de la salida. */
+export type PagoDePlanilla = 'anticipo' | 'pago';
+
+const REMEDIO_DEL_PAGO: Record<PagoDePlanilla, string> = {
+  anticipo:
+    'Pague el anticipo con fecha de hoy y revise en qué planilla se le descuenta: puede no entrar en la que ya está abierta.',
+  pago: 'Registre el pago de la planilla con fecha de hoy.',
+};
+
 /** A la salida le falta un dato o le sobra uno que su destino no lleva. */
 export class SalidaInvalida extends DatoInvalido {
   readonly codigo = 'salida_de_valores_invalida';
@@ -21,18 +30,23 @@ export class EfectivoGuardadoInsuficiente extends ReglaDeNegocioInfringida {
 export class DineroYaContado extends ReglaDeNegocioInfringida {
   readonly codigo = 'dinero_ya_contado';
 
-  constructor(fechaDelConteo: string) {
-    super(
-      `Ese dinero ya se contó el ${fechaDelConteo}. Anótela con fecha de hoy y escriba en el motivo qué día salió el dinero.`,
-    );
+  constructor(fechaDelConteo: string, pagoDePlanilla?: PagoDePlanilla) {
+    const [anio, mes, dia] = fechaDelConteo.split('-');
+    const remedio = pagoDePlanilla
+      ? REMEDIO_DEL_PAGO[pagoDePlanilla]
+      : 'Anótela con fecha de hoy y escriba en el motivo qué día salió el dinero.';
+    super(`Ese dinero ya se contó el ${dia}/${mes}/${anio}. ${remedio}`);
   }
 }
 
 export class MesDeSalidaCerrado extends ReglaDeNegocioInfringida {
   readonly codigo = 'mes_de_salida_cerrado';
 
-  constructor() {
-    super('Ese mes ya se cerró. Regístrela con fecha de hoy y escriba en el motivo qué día salió el dinero.');
+  constructor(pagoDePlanilla?: PagoDePlanilla) {
+    const remedio = pagoDePlanilla
+      ? REMEDIO_DEL_PAGO[pagoDePlanilla]
+      : 'Regístrela con fecha de hoy y escriba en el motivo qué día salió el dinero.';
+    super(`Ese mes ya se cerró. ${remedio}`);
   }
 }
 

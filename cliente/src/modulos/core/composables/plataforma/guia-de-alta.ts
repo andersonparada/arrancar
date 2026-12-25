@@ -1,4 +1,5 @@
 import type { EstadoDeAlta, RequeridaDeAlta } from '../../servicios/plataforma.api';
+import { configuracionesPorRevisar, type ConfiguracionPorRevisar } from './configuraciones-por-revisar';
 
 const porNombre = (a: string, b: string) => a.localeCompare(b, 'es', { sensitivity: 'base' });
 
@@ -12,6 +13,8 @@ export interface EmpresaDeLaGuia {
 export interface VistaDeLaGuia {
   /** Nombres de los módulos contratados, por orden alfabético. */
   modulos: string[];
+  /** Configuraciones con valor de fábrica que conviene decidir al dar de alta. */
+  revisiones: ConfiguracionPorRevisar[];
   empresas: EmpresaDeLaGuia[];
   /** La cuenta no tiene ninguna empresa activa: cuenta como un pendiente. */
   sinEmpresas: boolean;
@@ -57,6 +60,7 @@ export function armarGuiaDeAlta(estado: EstadoDeAlta, nombres: { id: string; nom
       .filter((modulo) => modulo.activo)
       .map((modulo) => modulo.nombre)
       .sort(porNombre),
+    revisiones: configuracionesPorRevisar(new Set(estado.modulos.filter((m) => m.activo).map((m) => m.clave))),
     empresas,
     sinEmpresas: !empresas.length,
     instalacionPendiente,

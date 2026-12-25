@@ -8,6 +8,7 @@ import {
   edicionNuevaDeCiclo,
   llevaPlantacion,
   nombreSugerido,
+  claseParaElCultivo,
   clasesQueSeOfrecen,
 } from './edicion-de-ciclo';
 
@@ -113,5 +114,22 @@ describe('clases de ciclo que se ofrecen', () => {
     expect(claves(false, null)).toEqual(['anual', 'formacion', 'productivo']);
     expect(claves(true, null)).toContain('campana');
     expect(claves(false, 'campana')).toContain('campana');
+  });
+});
+
+describe('clases según el cultivo', () => {
+  it('ofrece solo las que el cultivo admite', () => {
+    expect(clasesQueSeOfrecen(true, null, ['formacion', 'campana']).map(({ valor }) => valor)).toEqual([
+      'campana',
+      'formacion',
+    ]);
+    expect(clasesQueSeOfrecen(false, null, ['productivo']).map(({ valor }) => valor)).toEqual(['productivo']);
+  });
+
+  it('al cambiar de cultivo quita lo que no admite y pone la única posible', () => {
+    expect(claseParaElCultivo('anual', ['productivo'])).toBe('productivo');
+    expect(claseParaElCultivo('anual', ['formacion', 'campana'])).toBeNull();
+    expect(claseParaElCultivo('formacion', ['formacion', 'campana'])).toBe('formacion');
+    expect(claseParaElCultivo('anual', null)).toBe('anual');
   });
 });

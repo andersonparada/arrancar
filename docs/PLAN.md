@@ -8576,3 +8576,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-25 — Planilla PL-ASU (pantallas).** «Pagar con recargo» en los pendientes, anotar a mano el trabajo en descanso o
   asueto a varias personas, y la lista con el día y el recargo antes de aprobar y en el recibo. El caporal no digita nada de
   más. Falta la confirmación del abogado y verlo en la aplicación: `docs/modulos/diseno-dia-de-la-cuadrilla.md` §27.1.
+- **2026-12-25 — FINCA-MENSAJES.** De lo anotado en el ensayo: copiar un rol, buscar permisos y «Marcar ver y exportar»
+  (sin datos de salud ni embargos); mensajes que mandaban al lugar equivocado; «Gastado», «Pasó a bodega» y «Queda en la
+  siembra»; el desborde de «El día de la cuadrilla» a 360 px; y las configuraciones de M4 en la guía de alta. Sin
+  migraciones. Decisiones y pendientes: `docs/modulos/lista-primer-cliente-finca.md`, «FINCA-ENSAYO».

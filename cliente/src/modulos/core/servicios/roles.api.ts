@@ -12,7 +12,8 @@ export interface Rol {
 export interface GrupoPermisos {
   modulo: string;
   nombre: string;
-  permisos: { clave: string; descripcion: string }[];
+  /** `reservado`: dato de una persona (salud, embargos) que no se marca en bloque. */
+  permisos: { clave: string; descripcion: string; reservado?: boolean | undefined }[];
 }
 
 export interface DatosRol {

@@ -1,7 +1,8 @@
 import { computed, type Ref } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
-import { avisoDeConceptosDeGasto, permisoParaVer } from '../compartido/referencias-que-faltan';
+import { avisoSinBodegas } from '@/modulos/core/utilidades/aviso-sin-bodegas';
+import { avisoDeConceptosDeGasto, permisoParaVer, usarAvisoDeReferencias } from '../compartido/referencias-que-faltan';
 import { apiArticulos, type ConceptoParaArticulo } from '../../servicios/articulos.api';
 import { apiActivosParaSalidas, type ActivoParaElegir } from '../../servicios/activos-fijos.api';
 import { apiBodegas, type Bodega } from '../../servicios/bodegas.api';
@@ -15,10 +16,19 @@ import {
 } from './opciones-de-documento';
 import { opcionesDeActivos, opcionesDeDestino } from './destinos-de-salida';
 
-/** Las bodegas del encabezado (solo si el usuario puede verlas); con una sola, el formulario la elige solo. */
+/**
+ * Las bodegas del encabezado (solo si el usuario puede verlas); con una sola, el formulario la elige solo. El aviso dice
+ * el permiso que falta o, si no hay ninguna para elegir, que puede faltar la asignación.
+ */
 export function usarBodegasDeDocumento(alCargar: (bodegaUnicaId: string | null) => void) {
-  const verBodegas = usarSesion().puede(permisoParaVer('bodegas'));
-  const { datos: bodegas } = usarCarga(
+  const sesion = usarSesion();
+  const verBodegas = sesion.puede(permisoParaVer('bodegas'));
+  const sinPermiso = usarAvisoDeReferencias();
+  const {
+    datos: bodegas,
+    cargando,
+    fallo,
+  } = usarCarga(
     async () => {
       const lista = verBodegas ? await apiBodegas.listar() : [];
       alCargar(bodegaUnica(lista));
@@ -27,7 +37,13 @@ export function usarBodegasDeDocumento(alCargar: (bodegaUnicaId: string | null) 
     [] as Bodega[],
     'No se pudieron cargar las bodegas.',
   );
-  return computed(() => opcionesDeBodegasActivas(bodegas.value));
+  const avisoDeReferencias = computed(() => {
+    if (sinPermiso.value || cargando.value || fallo.value || bodegas.value.some((b) => b.activo)) {
+      return sinPermiso.value;
+    }
+    return avisoSinBodegas(sesion.puede('inventarios.bodegas.ver-todas'));
+  });
+  return { opcionesDeBodegas: computed(() => opcionesDeBodegasActivas(bodegas.value)), avisoDeReferencias };
 }
 
 /** Localidades y departamentos (centro de costo): solo se piden a quien los ve en Empresas. */

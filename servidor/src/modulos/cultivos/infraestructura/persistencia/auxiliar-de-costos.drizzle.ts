@@ -74,7 +74,7 @@ export class AuxiliarDeCostosDrizzle implements AuxiliarDeCostos {
     const traslados = await trasladosDelCiclo(cicloId, idsDeTraslado);
     return {
       cicloId,
-      costoReal: deCentavos(costoRealDe(filas.map((f) => f.fila))),
+      ...cifrasDelCiclo(filas.map((f) => f.fila)),
       filas: juntarLaPlanilla(
         filas.map(({ fila, rubroNombre }) => aDto(fila, rubroNombre, traslados.get(fila.origenId) ?? null)),
         await planillasDelCiclo(cicloId),
@@ -108,6 +108,16 @@ async function planillasDelCiclo(cicloId: string): Promise<Map<string, string>> 
 function costoRealDe(filas: ReadonlyArray<typeof costosDelCiclo.$inferSelect>): number {
   const cargos: readonly string[] = ORIGENES_DE_CARGO;
   return filas.filter((fila) => cargos.includes(fila.origen)).reduce((suma, fila) => suma + aCentavos(fila.monto), 0);
+}
+
+/** Lo gastado, lo que pasó a bodega con las cosechas y lo que queda cargado a la siembra. */
+function cifrasDelCiclo(filas: ReadonlyArray<typeof costosDelCiclo.$inferSelect>) {
+  const suma = (lista: typeof filas) => lista.reduce((total, fila) => total + aCentavos(fila.monto), 0);
+  return {
+    costoReal: deCentavos(costoRealDe(filas)),
+    pasoABodega: deCentavos(0 - suma(filas.filter((fila) => fila.origen === 'cosecha'))),
+    quedaEnElCiclo: deCentavos(suma(filas)),
+  };
 }
 
 function aDto(

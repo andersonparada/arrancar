@@ -4,7 +4,6 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiSaldosIniciales, type DatosDeSaldoInicial, type SaldoInicial } from '../../servicios/saldos-iniciales.api';
 import { fechaDeHoy } from '../compartido/fechas';
-import { usarAvisoDeReferencias } from '../compartido/referencias-que-faltan';
 import { textoDeLote } from '../documentos/opciones-de-renglon';
 import { usarCatalogoDeRenglones } from '../documentos/usar-catalogo-de-renglones';
 import { usarBodegasDeDocumento } from '../documentos/usar-referencias-de-documento';
@@ -22,13 +21,14 @@ import { MENSAJE_DE_CORREGIR } from './textos-de-saldos';
 /** El catálogo de la ventana: artículos con sus lotes y unidades, bodegas, y lo que el artículo elegido pide. */
 function usarCatalogoDeLaVentana(edicion: Ref<EdicionDeSaldo>) {
   const bodegaUnica = ref<string | null>(null);
-  const opcionesDeBodegas = usarBodegasDeDocumento((unica) => (bodegaUnica.value = unica));
+  const { opcionesDeBodegas, avisoDeReferencias } = usarBodegasDeDocumento((unica) => (bodegaUnica.value = unica));
   const catalogo = usarCatalogoDeRenglones();
   const articulo = computed(() => catalogo.articuloDe(edicion.value.articuloId));
   const lotes = computed(() => catalogo.lotesDe(edicion.value.articuloId));
   return {
     bodegaUnica,
     opcionesDeBodegas,
+    avisoDeReferencias,
     catalogo,
     articulo,
     reglas: computed(() => ({
@@ -128,5 +128,5 @@ export function usarVentanaDeSaldo({ recargar }: Contexto) {
     else manejo.cerrar();
   }
 
-  return { edicion, ...manejo, ...base, enviando, errores, avisoDeReferencias: usarAvisoDeReferencias(), guardar };
+  return { edicion, ...manejo, ...base, enviando, errores, guardar };
 }

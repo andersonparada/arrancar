@@ -1,6 +1,7 @@
 import { computed, watch, type Ref } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
+import { avisoSinBodegas } from '@/modulos/core/utilidades/aviso-sin-bodegas';
 import { apiDatosDeInsumos, type DatosDeInsumoRegistrados } from '../../servicios/datos-de-insumos.api';
 import { apiLabores, type CamposRecientes, type Labor } from '../../servicios/labores.api';
 import {
@@ -17,6 +18,8 @@ const SIN_BODEGAS: BodegaParaAplicar[] = [];
 const SIN_EXISTENCIAS: ExistenciaParaAplicar[] = [];
 const SIN_DATOS: DatosDeInsumoRegistrados[] = [];
 const SIN_LABORES: Labor[] = [];
+const SIN_PERMISO_DE_BODEGAS =
+  'No tiene permiso para ver las bodegas: pida a quien administra los usuarios que se lo agregue a su rol.';
 
 /** Pide la lista solo si el usuario puede verla; si no, queda vacía sin molestar con un error. */
 function listaSiPuede<T>(puede: boolean, pedir: () => Promise<T>, vacia: T) {
@@ -45,16 +48,25 @@ function usarLaboresDelCiclo(ciclo: Ref<string | null>, puede: boolean) {
   return datos;
 }
 
+/** Las bodegas de las que puede sacar y, si no hay ninguna para elegir, por qué. */
+function usarBodegasParaAplicar() {
+  const sesion = usarSesion();
+  const puede = sesion.puede('inventarios.bodegas.ver');
+  const carga = listaSiPuede(puede, () => apiReferenciasDeAplicacion.bodegas(), SIN_BODEGAS);
+  const avisoDeBodegas = computed(() => {
+    if (!puede) return SIN_PERMISO_DE_BODEGAS;
+    if (carga.cargando.value || carga.fallo.value || carga.datos.value.length) return '';
+    return avisoSinBodegas(sesion.puede('inventarios.bodegas.ver-todas'));
+  });
+  return { bodegas: carga.datos, avisoDeBodegas };
+}
+
 /** Las listas que dependen de un permiso: sin él quedan vacías y la pantalla se adapta. */
 function usarListasConPermiso() {
   const sesion = usarSesion();
   const verLabores = sesion.puede('cultivos.labores.ver');
   const recientes = listaSiPuede(verLabores, () => apiLabores.recientes(), SIN_RECIENTES).datos;
-  const bodegas = listaSiPuede(
-    sesion.puede('inventarios.bodegas.ver'),
-    () => apiReferenciasDeAplicacion.bodegas(),
-    SIN_BODEGAS,
-  ).datos;
+  const { bodegas, avisoDeBodegas } = usarBodegasParaAplicar();
   const fichas = listaSiPuede(
     sesion.puede('cultivos.datos-de-insumos.ver'),
     () => apiDatosDeInsumos.listar(),
@@ -63,6 +75,7 @@ function usarListasConPermiso() {
   return {
     recientes,
     bodegas,
+    avisoDeBodegas,
     verLabores,
     puedeVerExistencias: sesion.puede('inventarios.existencias.ver'),
     fichasDeInsumos: computed(() => new Map(fichas.value.map((ficha) => [ficha.articuloId, ficha]))),
@@ -96,6 +109,7 @@ export function usarReferenciasDeAplicacion(entrada: { ciclo: Ref<string | null>
     puedeVerExistencias: permisos.puedeVerExistencias,
     puedeElegirLabor: permisos.verLabores,
     recientes: permisos.recientes,
+    avisoDeBodegas: permisos.avisoDeBodegas,
     fichasDeInsumos: permisos.fichasDeInsumos,
     opcionesDeBodegas: computed(() => opcionesDeBodegas(permisos.bodegas.value, permisos.recientes.value.bodegas)),
     opcionesDeLabores: computed(() => opcionesDeLaboresQueAplican(labores.value, deCatalogos.tipos.value)),

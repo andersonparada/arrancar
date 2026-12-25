@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { CircleCheck, Save, Users } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import DetallePlegable from '@/modulos/core/componentes/DetallePlegable.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
@@ -28,10 +29,10 @@ const porGuardar = computed(() => asistencia.novedades.value.length);
         :grupos="asistencia.grupos.value"
         :localidades="asistencia.localidades.value"
       />
-      <details class="mt-3">
+      <DetallePlegable class="mt-3" :abrir="!!asistencia.conceptos.fallo.value">
         <summary class="cursor-pointer text-sm font-medium">Conceptos con los que se paga</summary>
         <div class="mt-3"><ConceptosDeLaCaptura :conceptos="asistencia.conceptos" /></div>
-      </details>
+      </DetallePlegable>
     </TarjetaBase>
 
     <p v-if="asistencia.cargando.value" class="text-sm text-tierra-500" role="status">Cargando…</p>

@@ -17,6 +17,7 @@ export class AuxiliarConFilas extends AuxiliarEnMemoria {
       },
     }));
     const total = propias.reduce((suma, fila) => suma + fila.montoCentavos, 0);
-    return { cicloId, costoReal: deCentavos(total), filas };
+    const cifras = { costoReal: deCentavos(total), pasoABodega: '0.00', quedaEnElCiclo: deCentavos(total) };
+    return { cicloId, ...cifras, filas };
   }
 }

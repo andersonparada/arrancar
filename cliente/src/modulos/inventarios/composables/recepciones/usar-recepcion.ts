@@ -6,7 +6,6 @@ import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { Documento } from '../../servicios/documentos.api';
 import { apiRecepciones, type LineaPorRecibir } from '../../servicios/recepciones.api';
 import { fechaDeHoy } from '../compartido/fechas';
-import { usarAvisoDeReferencias } from '../compartido/referencias-que-faltan';
 import { usarCatalogoDeRenglones } from '../documentos/usar-catalogo-de-renglones';
 import { usarBodegasDeDocumento } from '../documentos/usar-referencias-de-documento';
 import {
@@ -55,7 +54,7 @@ function bodegaUnicaDe(opciones: OpcionDeRegistro[]): string | null {
 export function usarRecepcion(alTerminar: () => Promise<void>) {
   const edicion = ref<EdicionDeRecepcion>(cerrada());
   const catalogo = usarCatalogoDeRenglones();
-  const opcionesDeBodegas = usarBodegasDeDocumento(() => undefined);
+  const { opcionesDeBodegas, avisoDeReferencias } = usarBodegasDeDocumento(() => undefined);
   const { enviando, errores, guardar } = usarGuardadoDeRecepcion(edicion, opcionesDeBodegas);
 
   function abrir(lineas: LineaPorRecibir[]): void {
@@ -68,7 +67,7 @@ export function usarRecepcion(alTerminar: () => Promise<void>) {
   return {
     edicion,
     catalogo,
-    avisoDeReferencias: usarAvisoDeReferencias(),
+    avisoDeReferencias,
     opcionesDeBodegas,
     enviando,
     errores,

@@ -1,4 +1,4 @@
-import type { CostoDelCiclo } from '../../servicios/labores.api';
+import type { CostoDelCiclo, CostosDelCiclo } from '../../servicios/labores.api';
 import { OPCIONES_DE_ORIGEN_DE_COSTO } from './detalles-de-labor';
 
 /** El monto de un texto con dos decimales («-12.50»), en centavos enteros. */
@@ -24,4 +24,21 @@ export function totalesPorOrigen(filas: CostoDelCiclo[]): { origen: string; nomb
     nombre: nombreDeOrigen(origen),
     total: centavosATexto(centavos),
   }));
+}
+
+/**
+ * «Gastado», «Pasó a bodega» y «Queda en la siembra», con las cifras del servidor, para que el total de arriba y la lista
+ * se entiendan. Lo demás que mueve el costo (traslados, pérdidas, cierre) va en su renglón con signo. Vacío si no ha
+ * salido nada: ahí basta con lo gastado.
+ */
+export function cifrasDeLoGastado(costos: CostosDelCiclo): { nombre: string; monto: string }[] {
+  const [gastado, bodega, queda] = [costos.costoReal, costos.pasoABodega, costos.quedaEnElCiclo].map(aCentavosDeTexto);
+  const otros = queda! - gastado! + bodega!;
+  if (!bodega && !otros) return [];
+  return [
+    { nombre: 'Gastado', monto: costos.costoReal },
+    { nombre: 'Pasó a bodega', monto: costos.pasoABodega },
+    ...(otros ? [{ nombre: 'Traslados, pérdidas y cierre', monto: centavosATexto(otros) }] : []),
+    { nombre: 'Queda en la siembra', monto: costos.quedaEnElCiclo },
+  ];
 }

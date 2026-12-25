@@ -159,6 +159,10 @@ export interface CostosDelAuxiliarDto {
   cicloId: string;
   /** Suma de los cargos (sin cosecha, pérdida ni traslado, §3.5), con sus reversas. */
   costoReal: string;
+  /** Lo que las cosechas sacaron del ciclo hacia la bodega (positivo; las anuladas se descuentan). */
+  pasoABodega: string;
+  /** La suma de todas las filas: lo que todavía carga la siembra. */
+  quedaEnElCiclo: string;
   filas: CostoDelCicloDto[];
 }
 

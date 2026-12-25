@@ -20,7 +20,7 @@ export class CatalogoDePermisosEnRegistro implements CatalogoDePermisos {
         nombre: modulo.nombre,
         permisos: modulo.permisos
           .filter((permiso) => !permiso.soloSuperacceso && cumpleModulos(permiso, (m) => modulosActivos.has(m)))
-          .map(({ clave, descripcion }) => ({ clave, descripcion })),
+          .map(({ clave, descripcion, reservado }) => ({ clave, descripcion, ...(reservado && { reservado }) })),
       }))
       .filter((grupo) => grupo.permisos.length > 0);
   }

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { CostoDelCiclo } from '../../servicios/labores.api';
-import { aCentavosDeTexto, centavosATexto, nombreDeOrigen, totalesPorOrigen } from './costos-del-ciclo';
+import {
+  aCentavosDeTexto,
+  centavosATexto,
+  cifrasDeLoGastado,
+  nombreDeOrigen,
+  totalesPorOrigen,
+} from './costos-del-ciclo';
 
 const fila = (origen: string, monto: string): CostoDelCiclo => ({
   id: `${origen}-${monto}`,
@@ -35,5 +41,34 @@ describe('costos del ciclo', () => {
 
   it('muestra tal cual un origen que no conoce', () => {
     expect(nombreDeOrigen('algo_nuevo')).toBe('algo_nuevo');
+  });
+});
+
+describe('cifrasDeLoGastado', () => {
+  const costos = (pasoABodega: string, quedaEnElCiclo: string) => ({
+    cicloId: 'c',
+    costoReal: '100.00',
+    pasoABodega,
+    quedaEnElCiclo,
+    filas: [],
+  });
+
+  it('sin salidas no agrega cifras: basta lo gastado', () => {
+    expect(cifrasDeLoGastado(costos('0.00', '100.00'))).toEqual([]);
+  });
+
+  it('rotula lo gastado, lo que pasó a bodega y lo que queda', () => {
+    expect(cifrasDeLoGastado(costos('60.00', '40.00')).map((c) => [c.nombre, c.monto])).toEqual([
+      ['Gastado', '100.00'],
+      ['Pasó a bodega', '60.00'],
+      ['Queda en la siembra', '40.00'],
+    ]);
+  });
+
+  it('lo que salió por otra causa va aparte, para que la cuenta cierre', () => {
+    expect(cifrasDeLoGastado(costos('60.00', '30.00'))[2]).toEqual({
+      nombre: 'Traslados, pérdidas y cierre',
+      monto: '-10.00',
+    });
   });
 });

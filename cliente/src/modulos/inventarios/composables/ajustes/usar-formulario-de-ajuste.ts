@@ -5,7 +5,6 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiAjustes, type Ajuste } from '../../servicios/ajustes.api';
-import { usarAvisoDeReferencias } from '../compartido/referencias-que-faltan';
 import { usarCatalogoDeRenglones } from '../documentos/usar-catalogo-de-renglones';
 import { usarBodegasDeDocumento } from '../documentos/usar-referencias-de-documento';
 import { ajusteNuevo, datosDeAjuste, erroresDeAjuste, type EdicionDeAjuste } from './edicion-de-ajuste';
@@ -48,7 +47,7 @@ function usarRegistroDeAjuste(edicion: Ref<EdicionDeAjuste>, nombreDeLaBodega: (
 /** El formulario de un ajuste: bodega (con una sola, se elige sola), líneas con su causa y confirmación con resumen. */
 export function usarFormularioDeAjuste() {
   const edicion = ref(ajusteNuevo());
-  const opcionesDeBodegas = usarBodegasDeDocumento((unica) => {
+  const { opcionesDeBodegas, avisoDeReferencias } = usarBodegasDeDocumento((unica) => {
     if (unica && !edicion.value.bodegaId) edicion.value.bodegaId = unica;
   });
   const nombre = computed(() => opcionesDeBodegas.value.find((o) => o.valor === edicion.value.bodegaId)?.texto ?? '');
@@ -64,7 +63,7 @@ export function usarFormularioDeAjuste() {
     lineas: usarLineasDeAjuste(edicion, catalogo, salidas),
     verCostos,
     opcionesDeBodegas,
-    avisoDeReferencias: usarAvisoDeReferencias(),
+    avisoDeReferencias,
     debito: usarDebitoFiscal(() => edicion.value.fecha),
     ...usarRegistroDeAjuste(edicion, () => nombre.value),
   };

@@ -4,6 +4,8 @@ export interface EdicionDeRol extends DatosRol {
   abierta: boolean;
   rolId: string | null;
   descripcion: string;
+  /** El nombre del rol que se está copiando. */
+  copiaDe?: string;
 }
 
 const ROL_NUEVO = { rolId: null, nombre: '', descripcion: '', accesoTotal: false, permisos: [] };

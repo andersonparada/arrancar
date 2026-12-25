@@ -15,7 +15,7 @@ const datos: DatosCultivo = {
   rendimientoEsperado: '12.50',
   activo: true,
 };
-const cultivo: Cultivo = { id: 'registro-1', ...datos };
+const cultivo: Cultivo = { id: 'registro-1', clasesDeCiclo: ['formacion', 'campana'], ...datos };
 
 describe('ventana de cultivos', () => {
   it('lo que se abre para editar se manda igual si no se cambia nada', () => {

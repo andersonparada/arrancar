@@ -9,7 +9,7 @@ import type { MotivoDeAusencia } from '../../servicios/novedades.api';
  * concepto posible ya viene elegido. Los conceptos se crean en «Conceptos».
  */
 const props = defineProps<{ conceptos: ReturnType<typeof usarConceptosDeCaptura> }>();
-const { opciones, dia, horas, unidades, motivo, cargando } = props.conceptos;
+const { opciones, dia, horas, unidades, motivo, cargando, fallo } = props.conceptos;
 
 const motivos = (Object.entries(MOTIVOS_DE_AUSENCIA) as [MotivoDeAusencia, string][])
   .map(([valor, texto]) => ({ valor, texto }))
@@ -17,6 +17,7 @@ const motivos = (Object.entries(MOTIVOS_DE_AUSENCIA) as [MotivoDeAusencia, strin
 </script>
 
 <template>
+  <p v-if="fallo" class="mb-3 text-sm text-red-700 dark:text-red-300" role="alert">{{ fallo }}</p>
   <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
     <div>
       <CampoSelector
@@ -26,7 +27,7 @@ const motivos = (Object.entries(MOTIVOS_DE_AUSENCIA) as [MotivoDeAusencia, strin
         :deshabilitado="!opciones.dia.length"
         texto-vacio="Elija un concepto"
       />
-      <p v-if="!opciones.dia.length && !cargando" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">
+      <p v-if="!opciones.dia.length && !cargando && !fallo" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">
         No hay un concepto de ingreso «por día». Créelo en Conceptos.
       </p>
     </div>

@@ -57,10 +57,10 @@ export class ValidadorDeAreaSembrada {
       const datos = await this.dependencias.parcelas.enFecha(operador, parcela.parcelaId, pedido.rango.desde);
       this.exigirDisponible(datos, pedido);
       if (pedido.asociadoACicloId !== null) {
-        await this.exigirQueCabeEnElPrincipal(datos, parcela, pedido.asociadoACicloId);
+        await this.exigirQueCabeEnElPrincipal(datos, parcela, pedido);
         continue;
       }
-      if (datos.superficieUtilCentesimas === null) throw new ParcelaSinSuperficieUtil(datos.codigo);
+      if (datos.superficieUtilCentesimas === null) throw new ParcelaSinSuperficieUtil(datos.codigo, pedido.rango.desde);
       const siembra = { cicloId: pedido.excluirCicloId, rango: pedido.rango, parcelas: pedido.parcelas };
       const caso = { tierra, siembra, parcelaId: parcela.parcelaId };
       await exigirQueQuepaEnLaRama(this.dependencias.superficies, operador, caso);
@@ -78,10 +78,10 @@ export class ValidadorDeAreaSembrada {
   private async exigirQueCabeEnElPrincipal(
     parcela: ParcelaEnFecha,
     pedida: { parcelaId: string; areaCentesimas: number },
-    principalId: string,
+    { asociadoACicloId, rango }: PedidoDeArea,
   ): Promise<void> {
-    if (parcela.superficieUtilCentesimas === null) throw new ParcelaSinSuperficieUtil(parcela.codigo);
-    const principal = await this.dependencias.referencias.ciclo(principalId);
+    if (parcela.superficieUtilCentesimas === null) throw new ParcelaSinSuperficieUtil(parcela.codigo, rango.desde);
+    const principal = await this.dependencias.referencias.ciclo(asociadoACicloId!);
     const deLaParcela = principal?.parcelas.find((p) => p.parcelaId === pedida.parcelaId);
     if (!deLaParcela) throw new CicloInvalido(`La parcela ${parcela.codigo} no es del ciclo principal.`);
     if (pedida.areaCentesimas > deLaParcela.areaCentesimas)
