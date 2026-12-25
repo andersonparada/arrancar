@@ -1656,3 +1656,84 @@ ventanas esperan a saber de dónde salió el dinero y a que carguen las cuentas.
 **Pendiente**
 - Probar en el navegador los avisos fijos del depósito (con Bancos activo) y las ventanas de Planilla.
 - Revisión de `seguridad` del commit 3 de CXC-DG-C y de `salioDelDineroGuardado` (§28).
+
+## 30. Respuesta del representante del usuario (2026-12-25): CXC-DG-G, pagar una compra con el dinero guardado
+
+_El dueño puede revisarla y cambiarla. Reemplaza la salida manual de §20 A-4 cuando el paso esté instalado._
+
+**Cuándo.** Se programa ya, sin esperar la respuesta 4 del papá, después del dictamen de `arquitecto-de-datos` y `seguridad`. **No es condición del primer día**, salvo que el papá diga que compra seguido con el efectivo de la venta.
+
+**Orden con VCJ-12.** Comparten módulo y migraciones: Ventas y cobros toma el número libre al unir y VCJ-12 no se detiene. La regla contable del destino `proveedor` entra con el que se una de último de los dos. Sin ella no se cierra el primer mes, y el hecho queda «con error», a la vista.
+
+**Qué hace.** Es un solo acto en Cuentas por pagar, con el patrón de Planilla (§27). Guarda el pago y, de última en la misma transacción, ordena la salida a Ventas y cobros. Si no alcanza, no queda nada guardado y el rechazo no dice cuánto hay.
+
+**Reglas**
+1. Un proveedor por operación, de 1 a 100 documentos autorizados, en contraseña vigente, en quetzales y con saldo. También saldos iniciales. Se permiten abonos.
+2. Sale exactamente lo que se paga, sin pasar de `menorSaldo(fecha, hoy)`. Con retención se entrega el neto; lo retenido sigue por pagar a la SAT.
+3. Dos fuentes de dinero son dos pagos.
+4. La fecha no es futura, ni anterior a la emisión, al inicio o al último conteo (el mismo día sí), y cae en mes abierto. Si es anterior a hoy, lleva motivo. Si el dinero salió antes del conteo, se paga con fecha de hoy y el motivo dice el día real.
+5. Si hay un faltante ajustado vigente, la ventana avisa y no bloquea: «Si este dinero ya se ajustó como faltante, anule antes ese ajuste».
+6. Se anula desde Cuentas por pagar, con fecha de hoy y mes abierto, y solo si el dinero no salió o lo devolvieron. El efectivo vuelve hoy y la deuda reaparece. Desde «Dinero guardado» se rechaza: «Esta salida pagó a un proveedor: anule el pago en Cuentas por pagar».
+7. Reaplicar no mueve el efectivo ni la salida.
+8. El umbral de bancarización usa el evaluador y el parámetro que ya existen.
+9. Con Ventas y cobros apagado, pagar y anular se rechazan y el mensaje dice por qué.
+10. Un pago desde un retiro del banco funciona igual que hoy y no crea salida.
+
+**Permisos (ninguno nuevo)**
+- Pagar: `cuentas-por-pagar.pagos.pagar-en-efectivo` y `cuentas-por-cobrar.salidas-de-valores.crear`.
+- Llegar al umbral cuando la empresa pierde IVA o ISR: además, `cuentas-por-pagar.pagos.efectivo-sin-bancarizar` y motivo.
+- Anular: `cuentas-por-pagar.pagos.anular`.
+- La opción no se ofrece sin los dos permisos de pagar ni con Ventas y cobros apagado.
+
+**Datos (los confirma `arquitecto-de-datos`)**
+- Cuentas por pagar: se conserva `forma='efectivo'` y se agrega `del_dinero_guardado`. En efectivo vale exactamente uno entre `retiro_id` y `del_dinero_guardado`; en las demás formas, ninguno. Lleva clave de idempotencia y único `(id, empresa_id)`.
+- Ventas y cobros: destino `proveedor` y `pago_de_proveedor_id`, con llave compuesta y único parcial en las salidas vigentes. Existe si y solo si el destino es `proveedor`, y no se cambia después. `usaTablasDe` suma `cuentas-por-pagar`.
+- Contrato: `cuentas-por-cobrar.sacar_para_proveedor` y otra **orden**, no aviso, para devolver al anular.
+- El evento del pago lleva `delDineroGuardado` desde el primer día.
+
+**Partidas**
+
+| Hecho | Debe | Haber |
+|---|---|---|
+| Pago (regla actual, no cambia) | Proveedores | `efectivo_para_pagos` |
+| Salida con destino `proveedor` | `efectivo_para_pagos` | `valores_por_depositar` |
+
+Por estos pagos, `efectivo_para_pagos` queda en 0.00 el mismo día. Anular crea las dos partidas inversas con fecha de hoy.
+
+**No entra:** «Pagar de contado» (después; sube al primer mes si la finca compra así cada semana o más), anticipo sin factura, diferencias de centavos en esta ventana, reintegro directo al dinero guardado, tope interno menor que el de ley, y reportes, permisos o variables nuevas.
+
+**Cuatro commits**
+1. Datos y contrato. Revisan `arquitecto-de-datos` y `seguridad`.
+2. Servidor: pagar.
+3. Servidor: anular y lecturas. Con retiro nulo, la ficha, el comprobante, R9, los pagos realizados y las salidas (también en Excel) dicen «Del dinero guardado de las ventas». Revisan `seguridad` y `contador-guatemala`.
+4. Pantallas y textos. «Otra cosa» deja de pedir que se anote ahí el pago de una factura (`textos-de-dinero-guardado.ts` y su prueba). Se prueba en el recorrido de la finca.
+
+**Pruebas:** los casos 1 a 15 del dictamen del contador (2026-12-25), que se copian debajo de este apartado. Los casos 11 y 11b, con PostgreSQL real. La parte contable del caso 1 va con la regla de VCJ-12.
+
+**Transición:** lo anotado en «Otra cosa» se anula hoy y se paga hoy; el efecto neto es 0.00. Si el contador ya hizo la partida manual, primero se reversa.
+
+**Aparte, sin frenar:** `contador-guatemala` confirma si el umbral se mide sobre el neto cuando hay retenciones. Si es así, se corrige antes de que una empresa agente de retención pague en efectivo. También se cotejan los artículos y el umbral con el texto oficial antes de citarlos en las ayudas.
+
+### 30.1 Casos de prueba (dictamen de `contador-guatemala`, 2026-12-25)
+
+| # | Situación | Resultado |
+|---|---|---|
+| 1 | Guardado 10,000.00; factura 3,360.00 (3,000.00 + IVA 360.00) | Quedan 6,640.00; deuda 0.00; un pago y una salida; Bancos sin movimiento. Con VCJ-12: puente 0.00 y dinero guardado −3,360.00 |
+| 2 | Guardado 3,000.00; la misma factura | Se rechaza sin pago, sin salida y sin gastar número |
+| 3 | Abono de 1,000.00 a la factura de 3,360.00 | Saldo 2,360.00; luego 2,360.01 se rechaza y 2,360.00 la deja en 0.00 |
+| 4 | Guardado 12,000.00; factura 11,200.00 con ISR retenido 500.00 | Se pagan 10,700.00 y quedan 1,300.00; la retención de 500.00 sigue por pagar; 10,700.01 se rechaza |
+| 4b | La misma, con abono de 5,000.00 | Saldo 5,700.00; la retención se descuenta una sola vez |
+| 5 | En el mes ya se pagó 18,000.00 con cheque al proveedor | 11,999.99 pasa; 12,000.00 se bloquea; con permiso y motivo pasa y sale en R9; a un pequeño contribuyente le pasa |
+| 5b | Factura de 35,000.00, abono de 1,000.00 | Se bloquea |
+| 6 | Dos facturas de 29,000.00, pagadas el 31/01 y el 01/02 | Pasan las dos |
+| 7 | Caso 1 pagado el 10 y anulado el 15 | Del 10 al 14, 6,640.00; el 15, 10,000.00; deuda 3,360.00; se puede volver a pagar |
+| 8 | Conteo el 12 | Pago con fecha 11 se rechaza; con fecha 12 pasa |
+| 9 | Esperado 10,000.00, contado 6,640.00, sin ajustar | Se paga hoy 3,360.00 y el nuevo conteo da diferencia 0.00 |
+| 9b | Lo mismo, con el faltante de 3,360.00 ya ajustado | Pagar sin anular el ajuste dejaría 3,280.00: la ventana lo advierte |
+| 10 | Venta de 5,000.00 el 05, salida de 4,000.00 el 10 | Pago con fecha 06: 1,000.01 se rechaza y 1,000.00 pasa |
+| 11 | Hay 1,000.00 y entran a la vez dos pagos de 600.00, o un pago y una planilla | Entra uno solo (PostgreSQL real) |
+| 11b | Doble toque con la misma clave | Un solo pago |
+| 12 | Guardado inicial 10,000.00; «Otra cosa» de 3,360.00 anulada y luego pagada | Guardado 6,640.00; deuda 0.00 |
+| 13 | Reaplicar 1,000.00 de F1 a F2 | Guardado igual; F1 sube 1,000.00 y F2 baja 1,000.00 |
+| 14 | Otra empresa, sin permiso, módulo apagado, sin contraseña, sin autorizar, en dólares | Se rechaza y no queda nada |
+| 15 | Pago desde un retiro del banco | Funciona igual que hoy y no crea salida |

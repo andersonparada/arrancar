@@ -8559,6 +8559,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de obra de la rentabilidad sale solo si falta costo por sumar. Sin migraciones. La compra con el efectivo de la venta
   (CXC-DG-G) sigue esperando la respuesta 4. Roles, orden de la carga y lo anotado:
   `docs/modulos/lista-primer-cliente-finca.md`, «FINCA-ENSAYO».
+- **2026-12-25 — CXC-DG-G y rol del contador externo, decididos.** Pagar una compra con el dinero guardado se programa sin esperar la respuesta 4, después del dictamen de `arquitecto-de-datos` y `seguridad`; no es condición del primer día salvo que la finca compre así seguido. El contador externo suma 3 permisos permanentes y 4 temporales, y sigue sin pagar ni anular pagos. El dueño cierra la carga inicial y reabre meses. El efectivo inicial entra por el conteo, no a mano. `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §30 y `docs/modulos/lista-primer-cliente-finca.md`.
 - 2026-12-25 — **VCJ-12 corta, commits 1 a 3.** Contabilidad asienta la venta sin factura con su costo, los cobros,
   anticipos, retenciones y anulaciones; lo de Ventas y cobros y del Libro de ventas que aún no tiene regla queda «con
   error» y se resuelve con la partida del contador. Antes, los restos de VCJ-9 que movían cifras o avisos. Faltan el
