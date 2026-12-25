@@ -195,14 +195,59 @@ export function sinElegirSegunOperacion(rol: RolDeEnlace, llaves: LlavesDelRol =
   return rol.enlaces.length === 0 || llaves === null || llavesSinEnlace(rol, llaves).length > 0;
 }
 
-/** Cuántos roles «según la operación» siguen sin cuenta (no cuentan como faltantes, pero no están resueltos). */
-export function totalSegunOperacionSinElegir(roles: RolDeEnlace[], llavesPorRol: Record<string, LlavesDelRol>): number {
-  return roles.filter((rol) => sinElegirSegunOperacion(rol, llavesPorRol[rol.rol] ?? null)).length;
+/** Las cuentas de un rol que siguen sin elegir: las que faltan o, si es «según la operación», una. */
+export const sinElegirDelRol = (rol: RolDeEnlace, llaves: LlavesDelRol): number =>
+  faltantesDelRol(rol, llaves) || (sinElegirSegunOperacion(rol, llaves) ? 1 : 0);
+
+export interface PendientesDeEnlaces {
+  hacenFalta: number;
+  soloSiLasUsa: number;
 }
 
-/** El total de cuentas que faltan por elegir en todos los roles. */
-export function totalDeFaltantes(roles: RolDeEnlace[], llavesPorRol: Record<string, LlavesDelRol>): number {
-  return roles.reduce((suma, rol) => suma + faltantesDelRol(rol, llavesPorRol[rol.rol] ?? null), 0);
+/** Las cuentas sin elegir, separadas según la marca de su rol. */
+export function contarPendientes(
+  roles: RolDeEnlace[],
+  llavesPorRol: Record<string, LlavesDelRol>,
+): PendientesDeEnlaces {
+  const sumar = (haceFalta: boolean) =>
+    roles
+      .filter((rol) => rol.haceFalta === haceFalta)
+      .reduce((suma, rol) => suma + sinElegirDelRol(rol, llavesPorRol[rol.rol] ?? null), 0);
+  return { hacenFalta: sumar(true), soloSiLasUsa: sumar(false) };
+}
+
+const cuentas = (n: number): string => `${n} ${n === 1 ? 'cuenta' : 'cuentas'}`;
+
+/** El aviso de arriba: cuántas hacen falta y, aparte, cuántas más solo si las usa. */
+export function resumenDeEnlaces({ hacenFalta, soloSiLasUsa }: PendientesDeEnlaces): string {
+  const mas = `${soloSiLasUsa} más, solo si las usa`;
+  if (hacenFalta > 0) {
+    const verbo = hacenFalta === 1 ? 'Hace falta' : 'Hacen falta';
+    const aparte = soloSiLasUsa > 0 ? `, y ${mas}` : '';
+    return `${verbo} ${cuentas(hacenFalta)}${aparte}.`;
+  }
+  if (soloSiLasUsa === 0) return 'Todos los roles tienen su cuenta.';
+  return `No falta ninguna de las que hacen falta. Sin elegir, solo si las usa: ${cuentas(soloSiLasUsa)}.`;
+}
+
+export interface BloqueDeEnlaces {
+  /** `null` = la lista completa, sin separar. */
+  titulo: string | null;
+  grupos: GrupoDeRoles[];
+}
+
+/** Lo que se muestra: todo por módulo o, al pedir solo lo que falta, primero lo que hace falta y aparte lo demás. */
+export function bloquesDeEnlaces(
+  roles: RolDeEnlace[],
+  llaves: Record<string, LlavesDelRol>,
+  soloFaltantes: boolean,
+): BloqueDeEnlaces[] {
+  if (!soloFaltantes) return roles.length ? [{ titulo: null, grupos: agruparPorModulo(roles) }] : [];
+  const pendientes = roles.filter((rol) => sinElegirDelRol(rol, llaves[rol.rol] ?? null) > 0);
+  return [
+    { titulo: 'Hacen falta', grupos: agruparPorModulo(pendientes.filter((rol) => rol.haceFalta)) },
+    { titulo: 'Solo si las usa', grupos: agruparPorModulo(pendientes.filter((rol) => !rol.haceFalta)) },
+  ].filter((bloque) => bloque.grupos.length > 0);
 }
 
 /** Los roles de auxiliar que usan la cuenta: si deja de ser de control, el auxiliar queda sin su cuenta de control. */

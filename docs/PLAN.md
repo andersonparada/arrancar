@@ -8593,3 +8593,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   ficha y la lista dicen de dónde salió el efectivo, Dinero guardado muestra el destino «Proveedor» y ya no manda a anotar a
   mano el pago de una factura. Sin migraciones ni permisos nuevos. Falta verlo en la aplicación:
   `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §32.
+- **2026-12-25 — CIERRE-AYUDAS: ayudas para el contador antes del primer cierre.** Excel del balance de saldos, balance
+  general, estado de resultados, Diario y Mayor (permiso nuevo `contabilidad.reportes.exportar`; el rol Contador externo
+  pasa a 228); Enlaces separa lo que hace falta de lo que solo se usa a veces (marcas por confirmar con el contador);
+  Inicio lleva a la partida de apertura; y cinco textos. Sin migraciones. Decisiones y pendientes:
+  `docs/modulos/lista-primer-cliente-finca.md`, «Antes del primer cierre».

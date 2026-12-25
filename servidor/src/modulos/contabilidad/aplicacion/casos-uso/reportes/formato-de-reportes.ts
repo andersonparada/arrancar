@@ -22,6 +22,7 @@ export function movimientoDeLibro(linea: ConSaldoCorrido<LineaDeLibro>): Movimie
     debe: deCentavos(linea.debeCentavos),
     haber: deCentavos(linea.haberCentavos),
     saldo: deCentavos(linea.saldoCentavos),
+    ...(linea.tercero !== undefined && { tercero: linea.tercero }),
   };
 }
 

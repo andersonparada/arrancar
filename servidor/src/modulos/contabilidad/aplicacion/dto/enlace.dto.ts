@@ -23,6 +23,10 @@ export interface RolDeEnlaceDto {
    * activo y solo sale porque tiene cuentas enlazadas.
    */
   grupo: { clave: string; nombre: string };
+  /** Lo usa casi cualquier empresa con el módulo; si no, solo según su operación. Solo orienta. */
+  haceFalta: boolean;
+  /** Completa la frase «Se usa cuando…». */
+  seUsaCuando: string;
   admiteLlave: boolean;
   nombreDeLlave: string | null;
   esDeAuxiliar: boolean;

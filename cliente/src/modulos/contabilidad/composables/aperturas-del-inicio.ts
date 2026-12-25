@@ -4,6 +4,8 @@ import type { AperturaDeModulo, InicioContable, VistaPreviaDeAperturas } from '.
 export interface AvisoDeApertura {
   tono: 'alerta' | 'info';
   texto: string;
+  /** Se resuelve escribiendo la partida de apertura: el aviso ofrece el botón. */
+  escribirApertura?: true;
 }
 
 /** Si el texto es una fecha `AAAA-MM-DD` que existe en el calendario. */
@@ -63,11 +65,13 @@ export function avisosDeLaVistaPrevia(vista: VistaPreviaDeAperturas, nombres: Re
   }
   avisos.push(...avisosDeModulos(vista));
   if (!vista.puente.hayPartidaDelContador && !sinSaldos(vista)) {
-    avisos.push({ tono: 'info', texto: 'El contador todavía no ha escrito su partida de apertura.' });
+    const texto = 'El contador todavía no ha escrito su partida de apertura.';
+    avisos.push({ tono: 'info', texto, escribirApertura: true });
   } else if (!esCero(vista.puente.diferencia)) {
     avisos.push({
       tono: 'alerta',
       texto: 'La cuenta puente no quedaría en cero: la partida del contador y los saldos de los módulos no cuadran.',
+      escribirApertura: true,
     });
   }
   return avisos;
@@ -86,6 +90,11 @@ export const puedeArmarAperturas = (
 /** Si hay que explicar que las aperturas se armarán solas al cerrar la carga inicial. */
 export const aperturasEsperanLaCarga = (inicio: InicioContable | null, cargaCerrada: boolean | null): boolean =>
   inicio !== null && !inicio.iniciadaEn && cargaCerrada === false;
+
+/** Lo que se hace con lo que quedó en la puente; la misma frase del aviso de cierre de la carga. */
+export const AYUDA_DE_LA_APERTURA =
+  'Después de contar el efectivo del primer día, pase a capital lo que quedó en la cuenta puente. Si faltan ' +
+  'sueldos o cuotas por pagar, van en esta misma partida.';
 
 /** El resumen que se muestra al confirmar: qué módulos se llevan a la apertura y con qué fecha. */
 export function resumenParaConfirmar(vista: VistaPreviaDeAperturas | null, fecha: string): string {

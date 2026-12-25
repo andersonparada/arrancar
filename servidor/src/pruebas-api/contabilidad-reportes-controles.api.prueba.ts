@@ -105,6 +105,8 @@ describe('Hechos sin partida', () => {
       errorCodigo: 'falta_enlace',
       nombre: 'libro-de-compras.documento_registrado',
     });
+    // Enlaces contables cuenta con esto los movimientos que esperan una cuenta.
+    expect((await pedir('hechos-sin-partida', 'codigo=falta_enlace&limite=1')).total).toBe(1);
 
     await consultar('delete from contabilidad.hechos where empresa_id = $1 and evento_id = $2', [
       escenario.cuenta.empresaId,
@@ -115,6 +117,7 @@ describe('Hechos sin partida', () => {
       expect.objectContaining({ origen: 'evento', estado: 'sin_procesar', eventoId: conError.elementos[0].eventoId }),
     ]);
     expect((await pedir('hechos-sin-partida', 'desde=2999-01-01')).total).toBe(0);
+    expect((await pedir('hechos-sin-partida', 'codigo=falta_enlace')).total).toBe(0);
 
     await propietario().put('/api/contabilidad/enlaces/proveedores', {
       llave: null,

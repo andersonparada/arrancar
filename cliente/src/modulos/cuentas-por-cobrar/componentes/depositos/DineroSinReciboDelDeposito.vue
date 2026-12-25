@@ -11,6 +11,8 @@ const props = defineProps<{
   /** Hasta cuánto se deposita hoy sin dar explicaciones; `null` si no se pudo saber. */
   topeCentavos: number | null;
   sobreElTopeCentavos: number;
+  /** Quedan recibos en efectivo sin marcar: el dinero que falta puede estar ahí. */
+  hayRecibosSinMarcar: boolean;
 }>();
 const edicion = defineModel<EdicionDeDeposito>({ required: true });
 
@@ -29,6 +31,9 @@ const aviso = computed(() =>
       `depositado el ${formatearFecha(edicion.value.fecha)}, escriba por qué se anota hasta ahora.`
     : null,
 );
+const estaEnRecibos = computed(
+  () => props.hayRecibosSinMarcar && (props.sobreElTopeCentavos > 0 || Boolean(props.errores.montoSinRecibo)),
+);
 </script>
 
 <template>
@@ -40,6 +45,9 @@ const aviso = computed(() =>
       :ayuda="ayuda"
       :error="errores.montoSinRecibo"
     />
+    <p v-if="estaEnRecibos" class="text-sm font-semibold" role="alert">
+      Ese dinero está en recibos por depositar. Elija los recibos.
+    </p>
     <p v-if="aviso" class="text-sm font-semibold text-red-700 dark:text-red-400" role="alert">{{ aviso }}</p>
     <CampoTexto
       v-if="pideMotivo"

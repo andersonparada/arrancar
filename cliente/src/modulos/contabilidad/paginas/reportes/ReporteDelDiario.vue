@@ -9,9 +9,10 @@ import BotonVerMas from '../../componentes/reportes/BotonVerMas.vue';
 import CamposDeRango from '../../componentes/reportes/CamposDeRango.vue';
 import MarcoDeReporte from '../../componentes/reportes/MarcoDeReporte.vue';
 import TarjetaDelDiario from '../../componentes/reportes/TarjetaDelDiario.vue';
-import { faltanPorTraer, lineasDelRango } from '../../composables/reportes/filtros-de-reporte';
+import { faltanPorTraer, lineasDelRango, sinVacios } from '../../composables/reportes/filtros-de-reporte';
 import { OPCIONES_DE_TIPO_DEL_DIARIO } from '../../composables/reportes/opciones-de-reportes';
 import { usarReporteDelDiario } from '../../composables/reportes/usar-reportes-de-libros';
+import { usarExportacionDeReporte } from '../../composables/usar-exportacion-de-reporte';
 import { REPORTES_DE_CONTABILIDAD } from '../../textos';
 
 const r = usarReporteDelDiario();
@@ -20,6 +21,8 @@ const lineas = computed(() => {
   const tipo = OPCIONES_DE_TIPO_DEL_DIARIO.find((o) => o.valor === usados?.tipo && o.valor);
   return usados ? lineasDelRango(usados, [tipo ? `Tipo: ${tipo.texto}` : ''], formatearFecha) : [];
 });
+const { puedeExportar, exportando, exportar } = usarExportacionDeReporte('diario');
+const aExcel = () => exportar(r.usados.value && sinVacios(r.usados.value));
 </script>
 
 <template>
@@ -30,7 +33,10 @@ const lineas = computed(() => {
     :hay-reporte="!!r.reporte.value"
     :cargando="r.cargando.value"
     :error="r.error.value"
+    :puede-exportar="puedeExportar"
+    :exportando="exportando"
     @generar="r.generar"
+    @exportar="aExcel"
   >
     <template #filtros>
       <CamposDeRango

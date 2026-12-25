@@ -2,6 +2,7 @@
  * PL-EMB-1, paso 7 (§43.16 G, «7»): la partida del pago de lo retenido y de su anulación, el auxiliar por orden y lo que
  * no sale de Planilla.
  */
+import ExcelJS from 'exceljs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
@@ -46,6 +47,16 @@ const anular = async (pagoId: string, cuerpo: Record<string, unknown> = {}) => {
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
   return respuesta.cuerpo;
 };
+
+/** Lo escrito en las filas de retención judicial de un Excel: ahí va el beneficiario reservado. */
+async function retencionesDelExcel(respuesta: { estado: number; cuerpo: unknown }): Promise<string> {
+  expect(respuesta.estado).toBe(200);
+  const libro = new ExcelJS.Workbook();
+  await libro.xlsx.load(respuesta.cuerpo as ExcelJS.Buffer);
+  const filas: string[] = [];
+  libro.worksheets[0]!.eachRow((fila) => filas.push((fila.values as unknown[]).join('|')));
+  return filas.filter((fila) => fila.includes('Retención judicial')).join('\n');
+}
 
 const partidaDe = async (pagoId: string) => {
   const [partida] = await comoPropietario<{ id: string }>(
@@ -123,6 +134,28 @@ describe('pagar y anular lo retenido de un embargo', () => {
     expect(JSON.stringify(conPermiso.cuerpo)).toContain(tercero!.nombre);
     expect(JSON.stringify(sinPermiso.cuerpo)).not.toContain(tercero!.nombre);
     expect(JSON.stringify(sinPermiso.cuerpo)).toContain('EMB-');
+  });
+
+  it('el Excel del Diario y del Mayor tampoco nombra al beneficiario sin el permiso', async () => {
+    const lector = await crearUsuarioConPermisos(entorno, base.cuenta, {
+      nombres: 'Exporta',
+      apellidos: 'Sin embargos',
+      permisos: ['contabilidad.reportes.ver', 'contabilidad.reportes.exportar'],
+    });
+    const [tercero] = await comoPropietario<{ nombre: string }>(
+      `select t.nombre_mostrar as nombre from planilla.pagos_de_retenciones g
+         join terceros.terceros t on t.id = g.beneficiario_tercero_id where g.id = $1`,
+      [pago.id],
+    );
+
+    for (const reporte of ['diario', 'mayor']) {
+      const ruta = `/api/contabilidad/reportes/${reporte}/exportar?desde=2026-01-01&hasta=2026-12-31`;
+      const conPermiso = await retencionesDelExcel(await base.cuenta.propietario.get(ruta));
+      const sinPermiso = await retencionesDelExcel(await lector.get(ruta));
+      expect(conPermiso, reporte).toContain(tercero!.nombre);
+      expect(sinPermiso, reporte).not.toContain(tercero!.nombre);
+      expect(sinPermiso, reporte).toContain('Beneficiario de embargo (reservado) EMB-');
+    }
   });
 
   it('pagadas dos queda lo de la tercera y al anular el último pago vuelve lo suyo', async () => {

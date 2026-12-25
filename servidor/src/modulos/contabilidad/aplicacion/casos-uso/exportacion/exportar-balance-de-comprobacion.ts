@@ -1,0 +1,22 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { cuerpoDelBalance } from '../../exportacion/hojas-de-libros.js';
+import { fechaCorta } from '../impresion/formato-de-impresion.js';
+import type { FiltroDelBalance, VerBalanceDeComprobacion } from '../reportes/ver-balance-de-comprobacion.js';
+import type { ExportadorDeReportes } from './exportador-de-reportes.js';
+
+export class ExportarBalanceDeComprobacion {
+  constructor(
+    private readonly balance: VerBalanceDeComprobacion,
+    private readonly exportador: ExportadorDeReportes,
+  ) {}
+
+  /** El balance de saldos de la pantalla, en Excel. */
+  async ejecutar(operador: Operador, filtro: FiltroDelBalance): Promise<Buffer> {
+    const balance = await this.balance.ejecutar(operador, filtro);
+    return this.exportador.escribir(operador, {
+      reporte: 'Balance de comprobación (saldos)',
+      periodo: `Del ${fechaCorta(balance.desde)} al ${fechaCorta(balance.hasta)}`,
+      cuerpo: cuerpoDelBalance(balance),
+    });
+  }
+}

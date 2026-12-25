@@ -13,7 +13,9 @@ import {
   type AvisoDeApertura,
 } from '../composables/aperturas-del-inicio';
 import type { VistaPreviaDeAperturas } from '../servicios/inicio.api';
+import AvisosDeLaApertura from './AvisosDeLaApertura.vue';
 import DesgloseDeApertura from './DesgloseDeApertura.vue';
+import EsperaDeLaCarga from './EsperaDeLaCarga.vue';
 import ResueltasAMano from './ResueltasAMano.vue';
 
 /**
@@ -29,6 +31,8 @@ const props = defineProps<{
   puedeArmar: boolean;
   esperaLaCarga: boolean;
   armando: boolean;
+  /** La fecha de inicio ya guardada, para quien puede escribir partidas. */
+  fechaDeLaPartida: string | null;
 }>();
 /** El motivo de armar otra vez con anulaciones resueltas a mano. */
 const motivo = defineModel<string>('motivo', { default: '' });
@@ -61,21 +65,7 @@ const vacia = computed(() => props.vista !== null && sinSaldos(props.vista));
       <p v-if="vacia" class="mt-3 text-sm">
         Ningún módulo tiene saldos a esa fecha: no hay nada que llevar a la apertura.
       </p>
-      <ul v-if="avisos.length" class="mt-3 space-y-2" aria-label="Avisos de la apertura">
-        <li
-          v-for="aviso in avisos"
-          :key="aviso.texto"
-          class="flex items-start gap-2 rounded-lg p-3 text-sm"
-          :class="
-            aviso.tono === 'alerta'
-              ? 'bg-trigo-300/30 text-tierra-900 dark:bg-trigo-500/15 dark:text-trigo-300'
-              : 'bg-tierra-100 text-tierra-800 dark:bg-tierra-800 dark:text-tierra-200'
-          "
-        >
-          <TriangleAlert v-if="aviso.tono === 'alerta'" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <span>{{ aviso.texto }}</span>
-        </li>
-      </ul>
+      <AvisosDeLaApertura :avisos="avisos" :fecha-de-la-partida="fechaDeLaPartida" />
       <section v-for="m in vista.modulos" :key="m.modulo" class="mt-4" :aria-label="m.nombreDelModulo">
         <div v-if="tieneSaldos(m)" class="flex flex-wrap items-baseline justify-between gap-x-3">
           <h3 class="font-medium">{{ m.nombreDelModulo }}</h3>
@@ -111,9 +101,7 @@ const vacia = computed(() => props.vista !== null && sinSaldos(props.vista));
       </p>
     </template>
     <ResueltasAMano v-if="vista?.resueltasAMano?.casos.length" v-model="motivo" :resueltas="vista.resueltasAMano" />
-    <p v-if="esperaLaCarga" class="mt-6 text-sm text-tierra-600 dark:text-tierra-300" role="status">
-      La carga inicial sigue abierta: las aperturas se armarán solas cuando la cierre.
-    </p>
+    <EsperaDeLaCarga v-if="esperaLaCarga" />
     <div v-if="puedeArmar" class="mt-6 flex justify-end">
       <BotonBase :cargando="armando" :deshabilitado="cargando || !!fallo" @click="$emit('armar')">
         Armar las aperturas

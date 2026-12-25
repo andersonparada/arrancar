@@ -220,6 +220,11 @@ export class ApiReportes {
     return this.http.crear<void>(`/contabilidad/hechos/${eventoId}/resolver`, datos);
   }
 
+  /** El Excel de un reporte, con los mismos filtros de la pantalla. */
+  exportar(reporte: string, consulta: ConsultaDeReporte) {
+    return this.http.descargar(`${RUTA}/${reporte}/exportar`, consulta);
+  }
+
   hechosSinPartida(consulta: ConsultaDeReporte) {
     return this.http.obtener<PaginaDeReporte<HechoSinPartida>>(`${RUTA}/hechos-sin-partida`, consulta);
   }

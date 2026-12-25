@@ -55,3 +55,15 @@ describe('la revisión de la apertura con un módulo que reserva sus montos', ()
     expect(mensaje).toContain('-Q 7,000.00');
   });
 });
+
+describe('lo que se hace con la puente', () => {
+  it('dice cómo se escribe la apertura y lleva a la partida con su tipo y su fecha', () => {
+    const hallazgo = revisar().hallazgos.find(({ codigo }) => codigo === 'puente_de_apertura_no_cuadra')!;
+
+    expect(hallazgo.mensaje).toContain('pase a capital lo que quedó en la cuenta puente');
+    expect(hallazgo.destino).toEqual({
+      ruta: '/contabilidad/partidas/nueva?tipo=apertura&fecha=2027-01-01',
+      texto: 'Escribir la partida de apertura',
+    });
+  });
+});

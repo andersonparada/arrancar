@@ -1,17 +1,16 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiCuentas, type Cuenta } from '../servicios/cuentas.api';
 import { apiEnlaces, type RolDeEnlace } from '../servicios/enlaces.api';
+import { apiReportes } from '../servicios/reportes.api';
 import {
-  agruparPorModulo,
+  bloquesDeEnlaces,
   consecuenciaDeQuitar,
+  contarPendientes,
   cuentasEnlazables,
-  faltantesDelRol,
-  sinElegirSegunOperacion,
-  totalDeFaltantes,
-  totalSegunOperacionSinElegir,
   type FilaDeEnlace,
   type LlavesDelRol,
 } from './edicion-de-enlaces';
@@ -119,11 +118,24 @@ function usarCambiosDeEnlace(datos: Ref<Datos>, cuentas: ComputedRef<Cuenta[]>) 
   return { ocupadas, elegir, quitar };
 }
 
-/** Los grupos que se muestran; con el filtro, solo los roles con cuentas faltantes o «según la operación» sin elegir. */
-function gruposVisibles(roles: RolDeEnlace[], llaves: Record<string, LlavesDelRol>, soloFaltantes: boolean) {
-  const conFalta = (rol: RolDeEnlace) =>
-    faltantesDelRol(rol, llaves[rol.rol] ?? null) > 0 || sinElegirSegunOperacion(rol, llaves[rol.rol] ?? null);
-  return agruparPorModulo(roles.filter((rol) => !soloFaltantes || conFalta(rol)));
+/** Cuántos movimientos están detenidos porque falta una cuenta; es la prueba de lo que la empresa sí usa. */
+function usarMovimientosEsperando(): Ref<number> {
+  const esperando = ref(0);
+  if (usarSesion().puede('contabilidad.reportes.ver')) {
+    void apiReportes
+      .hechosSinPartida({ codigo: 'falta_enlace', limite: 1 })
+      .then(({ total }) => (esperando.value = total))
+      .catch(() => undefined);
+  }
+  return esperando;
+}
+
+/** Lo que falta: las cuentas sin elegir y los movimientos que ya esperan una. */
+function usarPendientes(datos: Ref<Datos>) {
+  return {
+    pendientes: computed(() => contarPendientes(datos.value.roles, datos.value.llaves)),
+    esperando: usarMovimientosEsperando(),
+  };
 }
 
 /** Los enlaces contables: roles por módulo, lo que falta y elegir, cambiar o quitar la cuenta de cada fila. */
@@ -135,13 +147,11 @@ export function usarEnlaces(puedeVerCuentas: boolean) {
     { roles: [], cuentas: [], llaves: {} },
     'No se pudieron traer los enlaces.',
   );
-  const resumen = {
-    faltantes: computed(() => totalDeFaltantes(datos.value.roles, datos.value.llaves)),
-    segunOperacion: computed(() => totalSegunOperacionSinElegir(datos.value.roles, datos.value.llaves)),
-  };
+  const { pendientes, esperando } = usarPendientes(datos);
   const cuentas = computed(() => cuentasEnlazables(datos.value.cuentas));
-  const grupos = computed(() => gruposVisibles(datos.value.roles, datos.value.llaves, soloFaltantes.value));
+  const bloques = computed(() => bloquesDeEnlaces(datos.value.roles, datos.value.llaves, soloFaltantes.value));
   const cambios = usarCambiosDeEnlace(datos, cuentas);
   const intercambio = usarIntercambio(apiEnlaces.intercambio, cargar);
-  return { ...resumen, grupos, cuentas, cargando, fallo, cargar, soloFaltantes, datos, intercambio, ...cambios };
+  const vista = { pendientes, esperando, bloques, soloFaltantes };
+  return { ...vista, cuentas, cargando, fallo, cargar, datos, intercambio, ...cambios };
 }

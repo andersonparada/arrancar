@@ -90,7 +90,7 @@ export function ayudaDelMotivoDeOtra({
 
 export const TEXTOS_DE_CONTEO = {
   aCiegas:
-    'Cuente el efectivo sin mirar ningún saldo. La aplicación no le dice si cuadra: así el conteo vale. Si se equivoca, cuente otra vez.',
+    'Cuente el efectivo antes de ver el saldo. Al guardar no se le dice si cuadra; la diferencia la revisa quien tiene permiso.',
   sinCheques: 'Cuente solo billetes y monedas; los cheques no entran en este conteo.',
   deOtro: 'Lo contó otra persona. El monto lo ve quien ajusta o ve los saldos.',
 };

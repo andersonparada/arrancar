@@ -42,6 +42,12 @@ export function sinVacios(datos: Record<string, string | number | null | undefin
   return consulta;
 }
 
+/** Lo que se pide del Mayor: con una cuenta elegida, el rango de códigos no cuenta. */
+export function consultaDelMayor(f: Record<'desde' | 'hasta' | 'cuentaId' | 'codigoDesde' | 'codigoHasta', string>) {
+  const codigos = f.cuentaId ? {} : { codigoDesde: f.codigoDesde, codigoHasta: f.codigoHasta };
+  return sinVacios({ desde: f.desde, hasta: f.hasta, cuentaId: f.cuentaId, ...codigos });
+}
+
 /** Un saldo con signo (positivo deudor, negativo acreedor) separado en monto y lado, para mostrarlo como «1,200.00 D». */
 export function partirSaldo(saldo: string): { monto: string; lado: 'D' | 'A' | null } {
   const numero = Number(saldo);

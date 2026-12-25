@@ -10,9 +10,15 @@ import BotonVerMas from '../../componentes/reportes/BotonVerMas.vue';
 import CamposDeRango from '../../componentes/reportes/CamposDeRango.vue';
 import MarcoDeReporte from '../../componentes/reportes/MarcoDeReporte.vue';
 import TablaDeMovimientos from '../../componentes/reportes/TablaDeMovimientos.vue';
-import { faltanPorTraer, lineasDelMayor, lineasDelRango } from '../../composables/reportes/filtros-de-reporte';
+import {
+  consultaDelMayor,
+  faltanPorTraer,
+  lineasDelMayor,
+  lineasDelRango,
+} from '../../composables/reportes/filtros-de-reporte';
 import { usarCuentasDeReporte } from '../../composables/reportes/usar-catalogos-de-reportes';
 import { usarReporteDelMayor } from '../../composables/reportes/usar-reportes-de-libros';
+import { usarExportacionDeReporte } from '../../composables/usar-exportacion-de-reporte';
 import { REPORTES_DE_CONTABILIDAD } from '../../textos';
 
 const r = usarReporteDelMayor();
@@ -22,6 +28,8 @@ const lineas = computed(() => {
   const cuenta = cuentas.opciones.value.find((o) => o.valor === u?.cuentaId && o.valor)?.texto;
   return u ? lineasDelRango(u, lineasDelMayor(u, cuenta), formatearFecha) : [];
 });
+const { puedeExportar, exportando, exportar } = usarExportacionDeReporte('mayor');
+const aExcel = () => exportar(r.usados.value && consultaDelMayor(r.usados.value));
 </script>
 
 <template>
@@ -32,7 +40,10 @@ const lineas = computed(() => {
     :hay-reporte="!!r.reporte.value"
     :cargando="r.cargando.value"
     :error="r.error.value"
+    :puede-exportar="puedeExportar"
+    :exportando="exportando"
     @generar="r.generar"
+    @exportar="aExcel"
   >
     <template #filtros>
       <CamposDeRango

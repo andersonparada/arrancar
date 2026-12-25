@@ -30,9 +30,13 @@ const estaOcupada = (fila: FilaDeEnlace): boolean => props.ocupadas.has(`${props
   <TarjetaBase>
     <div class="flex flex-wrap items-center gap-2">
       <h3 class="font-semibold">{{ rol.nombre }}</h3>
+      <InsigniaBase :tono="rol.haceFalta ? 'campo' : 'tierra'">{{
+        rol.haceFalta ? 'Hace falta' : 'Solo si lo usa'
+      }}</InsigniaBase>
       <InsigniaBase v-if="rol.esDeAuxiliar" tono="trigo">Cuenta de control</InsigniaBase>
       <InsigniaBase v-if="rol.admiteLlave && rol.nombreDeLlave">Por {{ rol.nombreDeLlave.toLowerCase() }}</InsigniaBase>
     </div>
+    <p class="mt-1 text-sm">Se usa cuando {{ rol.seUsaCuando }}</p>
     <p v-if="textoDeCuentasAdmitidas(rol, null)" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">
       {{ textoDeCuentasAdmitidas(rol, null) }}
     </p>

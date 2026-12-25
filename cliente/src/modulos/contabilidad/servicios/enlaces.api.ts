@@ -30,6 +30,10 @@ export interface RolDeEnlace {
   modulos: string[];
   /** El encabezado bajo el que se muestra; `guardados` = ya no lo pide ningún módulo activo. */
   grupo: { clave: string; nombre: string };
+  /** Lo usa casi cualquier empresa con el módulo; si no, solo según su operación. Solo orienta. */
+  haceFalta: boolean;
+  /** Completa la frase «Se usa cuando…». */
+  seUsaCuando: string;
   admiteLlave: boolean;
   nombreDeLlave: string | null;
   esDeAuxiliar: boolean;

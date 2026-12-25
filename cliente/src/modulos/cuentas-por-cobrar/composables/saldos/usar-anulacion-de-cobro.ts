@@ -32,7 +32,11 @@ export function resumenDeAnulacion(cobro: CobroConDetalle): string {
   if (!FORMAS_SIN_DINERO.includes(cobro.forma)) {
     lineas.push('Si recibió el dinero y se lo regresa al cliente, use Devolver.');
   }
-  if (cobro.forma === 'directo') lineas.push('Por ser un cobro directo, otra persona debe autorizarlo.');
+  if (cobro.forma === 'directo') {
+    lineas.push(
+      'Por ser un cobro directo, otra persona con permiso debe autorizarlo con su usuario y contraseña. Si usted es la única con ese permiso, escriba los suyos.',
+    );
+  }
   return lineas.join(' ');
 }
 

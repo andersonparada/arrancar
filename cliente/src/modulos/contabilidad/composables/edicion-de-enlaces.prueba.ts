@@ -9,8 +9,7 @@ import {
   filasDeRol,
   rolesDeAuxiliarDeLaCuenta,
   sinElegirSegunOperacion,
-  totalDeFaltantes,
-  totalSegunOperacionSinElegir,
+  contarPendientes,
 } from './edicion-de-enlaces';
 import { rolDePrueba } from './roles-de-prueba';
 import { avisoDeLaCuentaAnterior } from './ayudas-de-enlaces';
@@ -26,6 +25,8 @@ const enlace = (rol: string, llave: string | null, cuentaId = 'c1'): Enlace => (
 });
 
 const rol = rolDePrueba;
+const contarDeFaltantes = (...datos: Parameters<typeof contarPendientes>) =>
+  Object.values(contarPendientes(...datos)).reduce((suma, cuantas) => suma + cuantas, 0);
 
 const llaves: LlaveDeEnlace[] = [
   { llave: 'b', nombre: 'Banrural', activo: true },
@@ -73,7 +74,7 @@ describe('roles con llave', () => {
     const caja = rol('caja_chica', { admiteLlave: true });
     expect(faltantesDelRol(caja, [])).toBe(1);
     expect(filasDeRol(caja, [])[0]).toMatchObject({ llave: null, falta: true });
-    expect(totalDeFaltantes([caja], { caja_chica: [] })).toBe(1);
+    expect(contarDeFaltantes([caja], { caja_chica: [] })).toBe(1);
     expect(faltantesDelRol({ ...caja, enlaces: [enlace('caja_chica', null)] }, [])).toBe(0);
   });
 
@@ -88,7 +89,7 @@ describe('roles con llave', () => {
     expect(faltantesDelRol(conLlave, null)).toBe(1);
     expect(faltantesDelRol(conEnlace, null)).toBe(1);
     expect(faltantesDelRol({ ...conLlave, enlaces: [enlace('cuenta_bancaria', null)] }, null)).toBe(0);
-    expect(totalDeFaltantes([conLlave], {})).toBe(1);
+    expect(contarDeFaltantes([conLlave], {})).toBe(1);
   });
 
   it('un enlace huérfano no cubre el rol', () => {
@@ -106,12 +107,12 @@ describe('roles con llave', () => {
     const iva = rol('iva_no_acreditable', { opcional: true });
     expect(faltantesDelRol(iva, [])).toBe(0);
     expect(filasDeRol(iva, [])[0]?.falta).toBe(false);
-    expect(totalDeFaltantes([iva], {})).toBe(0);
+    expect(contarDeFaltantes([iva], {})).toBe(0);
   });
 
   it('suma los faltantes de todos los roles', () => {
     const roles = [rol('x'), conLlave];
-    expect(totalDeFaltantes(roles, { cuenta_bancaria: llaves })).toBe(3);
+    expect(contarDeFaltantes(roles, { cuenta_bancaria: llaves })).toBe(3);
   });
 });
 
@@ -190,7 +191,7 @@ describe('cuenta general obligatoria y roles según la operación', () => {
 
   it('proveedores con todas las categorías y sin cuenta general sigue faltando', () => {
     expect(faltantesDelRol(conCategorias, llaves)).toBe(1);
-    expect(totalDeFaltantes([conCategorias], { proveedores: llaves })).toBe(1);
+    expect(contarDeFaltantes([conCategorias], { proveedores: llaves })).toBe(1);
   });
 
   it('con la cuenta general ya no falta y las categorías no son obligatorias', () => {
@@ -210,13 +211,12 @@ describe('roles según la operación sin cuenta', () => {
       rol('iva_credito_fiscal', { segunOperacion: true }),
       rol('retencion_por_pagar', { segunOperacion: true }),
     ];
-    expect(totalDeFaltantes(roles, {})).toBe(0);
-    expect(totalSegunOperacionSinElegir(roles, {})).toBe(2);
+    expect(contarDeFaltantes(roles, {})).toBe(2);
   });
 
   it('uno con enlace ya no cuenta', () => {
     const roles = [rol('reserva_legal', { segunOperacion: true, enlaces: [enlace('reserva_legal', null)] })];
-    expect(totalSegunOperacionSinElegir(roles, {})).toBe(0);
+    expect(contarDeFaltantes(roles, {})).toBe(0);
   });
 
   describe('con llave y sin cuenta general', () => {
@@ -232,8 +232,8 @@ describe('roles según la operación sin cuenta', () => {
 
     it('queda sin elegir si falta una regla activa, sin sumarla a los faltantes', () => {
       expect(sinElegirSegunOperacion(retencion, reglas)).toBe(true);
-      expect(totalSegunOperacionSinElegir([retencion], { retencion_por_pagar: reglas })).toBe(1);
-      expect(totalDeFaltantes([retencion], { retencion_por_pagar: reglas })).toBe(0);
+      expect(contarDeFaltantes([retencion], { retencion_por_pagar: reglas })).toBe(1);
+      expect(faltantesDelRol(retencion, reglas)).toBe(0);
     });
 
     it('queda sin elegir si no se pudo traer la lista de reglas', () => {

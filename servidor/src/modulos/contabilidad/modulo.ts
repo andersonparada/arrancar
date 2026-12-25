@@ -11,6 +11,7 @@ import { respuestaDePoliticaDeInventarios } from './composicion/politica-de-inve
 import { respuestaDeConceptosQuePidenTercero } from './composicion/conceptos-que-piden-tercero.js';
 import { respuestaDeRolesConEnlace } from './composicion/roles-con-enlace.js';
 import { rutasDeEstados } from './composicion/estados.js';
+import { rutasDeExportacion } from './composicion/exportacion.js';
 import { rutasDeHechos } from './composicion/hechos.js';
 import { rutasDeImpresiones } from './composicion/impresiones.js';
 import { rutasDeInicio } from './composicion/inicio.js';
@@ -114,6 +115,11 @@ export const moduloContabilidad: DefinicionModulo = {
         'Ver los reportes contables: Diario, Mayor, Balance de comprobación, auxiliar por tercero, hechos sin partida, partidas por origen, cuadraturas, estados financieros y Libro de Inventarios',
     },
     {
+      clave: 'contabilidad.reportes.exportar',
+      descripcion:
+        'Exportar a Excel el balance de saldos, el balance general, el estado de resultados, el Diario y el Mayor',
+    },
+    {
       clave: 'contabilidad.impresiones.ver',
       descripcion:
         'Ver las impresiones de los libros contables y sus folios, sacar copias y abrir sus PDF, anexos y constancias',
@@ -140,6 +146,7 @@ export const moduloContabilidad: DefinicionModulo = {
     rutasDePeriodos(),
     rutasDeReportes(),
     rutasDeEstados(),
+    rutasDeExportacion(),
     rutasDeImpresiones(),
     respuestaDeEstadoDeLaFecha(),
     respuestaDeRolesConEnlace(),

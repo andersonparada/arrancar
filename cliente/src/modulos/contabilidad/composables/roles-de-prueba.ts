@@ -12,6 +12,8 @@ export const rolDePrueba = (clave: string, propios: Partial<RolDeEnlace> = {}): 
   opcional: false,
   generalObligatoria: false,
   segunOperacion: false,
+  haceFalta: true,
+  seUsaCuando: 'registra una compra.',
   soloRubros: null,
   soloIngresos: false,
   sinIngresos: false,

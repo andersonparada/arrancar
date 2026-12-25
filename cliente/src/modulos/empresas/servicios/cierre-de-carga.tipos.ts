@@ -4,6 +4,8 @@ export interface HallazgoDeCierre {
   nivel: 'pide_motivo' | 'aviso';
   mensaje: string;
   registro: { id: string; nombre: string } | null;
+  /** Adónde ir a arreglarlo, si no es la pantalla del módulo. */
+  destino?: { ruta: string; texto: string };
 }
 
 export interface CifraDelCuadre {
