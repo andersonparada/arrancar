@@ -29,7 +29,9 @@ beforeEach(() => {
   auditoria = new AuditoriaEnMemoria();
   hayTrabajadores = true;
   const trabajadores = { hayActivos: async () => hayTrabajadores };
-  const dependencias = { unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), repositorio, auditoria, trabajadores };
+  const reserva = { avisos: async () => [] };
+  const unidadDeTrabajo = new UnidadDeTrabajoEnMemoria();
+  const dependencias = { unidadDeTrabajo, repositorio, auditoria, trabajadores, reserva };
   obtener = new ObtenerDatosPatronales(dependencias);
   guardar = new GuardarDatosPatronales(dependencias);
 });

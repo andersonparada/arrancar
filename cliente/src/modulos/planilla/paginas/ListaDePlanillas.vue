@@ -4,11 +4,13 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
+import AvisosDeLaEmpresa from '../componentes/datos-patronales/AvisosDeLaEmpresa.vue';
 import FiltrosDePlanillas from '../componentes/planillas/FiltrosDePlanillas.vue';
 import VentanaDeFiniquitoNuevo from '../componentes/planillas/VentanaDeFiniquitoNuevo.vue';
 import VentanaDePlanillaNueva from '../componentes/planillas/VentanaDePlanillaNueva.vue';
 import { detallesDeLaTarjeta, nombreDelTipoDePlanilla } from '../composables/planillas/detalles-de-planilla';
 import { NOMBRES_DE_ESTADO_DE_PLANILLA, numeroDePlanilla } from '../composables/planillas/edicion-de-planilla';
+import { usarAvisoDeReserva } from '../composables/planillas/usar-aviso-de-reserva';
 import { usarPlanillas } from '../composables/planillas/usar-planillas';
 import { VENTANAS_PLANILLA } from '../textos';
 
@@ -26,6 +28,7 @@ const {
   finiquito,
   finiquitoHabilitado,
 } = usarPlanillas();
+const avisoDeReserva = usarAvisoDeReserva();
 </script>
 
 <template>
@@ -44,6 +47,8 @@ const {
         {{ ventana.nueva }}
       </BotonBase>
     </EncabezadoPagina>
+
+    <AvisosDeLaEmpresa class="mb-4" :avisos="avisoDeReserva" />
 
     <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
     <EstadoVacio

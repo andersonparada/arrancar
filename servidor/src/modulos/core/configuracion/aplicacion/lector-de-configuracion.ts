@@ -4,7 +4,7 @@ import type { Alcance, VariableDto } from './dto/variable.dto.js';
 import { controlDeLaVariable } from './control-de-la-variable.js';
 import type { CatalogoDeVariables, ValoresDeInstalacion } from './puertos/catalogo-de-variables.js';
 import type { RepositorioConfiguraciones } from './puertos/repositorio-configuraciones.js';
-import { resolverValor, valoresPorNivel, type ValoresPorNivel } from './resolucion.js';
+import { resolverValor, valoresPorNivel, type OrigenValor, type ValoresPorNivel } from './resolucion.js';
 
 interface Dependencias {
   repositorio: RepositorioConfiguraciones;
@@ -38,6 +38,14 @@ export class LectorDeConfiguracion {
         ];
       }),
     );
+  }
+
+  /** De qué nivel sale el valor efectivo; `predeterminado` si nadie lo eligió. */
+  async origenDe(clave: string, destino: DestinoConfiguracion): Promise<OrigenValor> {
+    const definicion = this.dependencias.catalogo.definiciones().find((d) => d.clave === clave);
+    if (!definicion) throw new Error(`La configuración "${clave}" no está declarada.`);
+    const guardados = await this.dependencias.repositorio.listar(destino);
+    return resolverValor(definicion, valoresPorNivel(clave, guardados, this.dependencias.instalacion)).origen;
   }
 
   async listar({ destino, modulosActivos }: Alcance): Promise<VariableDto[]> {

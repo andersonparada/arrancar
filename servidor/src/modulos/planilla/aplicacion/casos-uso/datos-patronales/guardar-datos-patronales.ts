@@ -2,6 +2,7 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { validarDatosPatronales } from '../../../dominio/datos-patronales.js';
+import type { AvisoDeReservaDeIndemnizacion } from '../../aviso-de-reserva-de-indemnizacion.js';
 import type { DatosPatronalesDto, SolicitudDeDatosPatronales } from '../../dto/datos-patronales.dto.js';
 import type { RepositorioDeDatosPatronales } from '../../puertos/repositorio-de-datos-patronales.js';
 import { dtoDeDatosPatronales, type ConsultaDeTrabajadoresActivos } from './obtener-datos-patronales.js';
@@ -11,6 +12,7 @@ interface Dependencias {
   repositorio: RepositorioDeDatosPatronales;
   auditoria: Auditoria;
   trabajadores: ConsultaDeTrabajadoresActivos;
+  reserva: Pick<AvisoDeReservaDeIndemnizacion, 'avisos'>;
 }
 
 export class GuardarDatosPatronales {
@@ -34,7 +36,8 @@ export class GuardarDatosPatronales {
         accion: 'corregir',
         anterior: { antes, despues },
       });
-      return dtoDeDatosPatronales(datos, await trabajadores.hayActivos());
+      const avisos = await this.dependencias.reserva.avisos(operador);
+      return dtoDeDatosPatronales(datos, await trabajadores.hayActivos(), avisos);
     });
   }
 }

@@ -50,7 +50,7 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
     descripcion:
       'Cómo se provisiona la indemnización en cada recibo: ninguna, o la fiscal (el porcentaje fiscal sobre la base de indemnización).',
     esquema: z.enum(['ninguna', 'fiscal']),
-    predeterminado: 'fiscal',
+    predeterminado: 'ninguna',
     niveles: NIVELES,
     publica: false,
     auditada: true,

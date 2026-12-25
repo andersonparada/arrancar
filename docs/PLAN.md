@@ -8502,3 +8502,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-24 — PL-EMB-1, paso 7.** El pago de lo retenido y su anulación ya hacen partida: una sola línea por el total,
   con la reserva `EMB-` en los embargos, contra el banco o la caja general; el cierre cuenta lo pagado sin Bancos que no fue
   en efectivo. Sin migración ni pantalla (`docs/modulos/diseno-planilla.md` §43.14, «Paso 7 programado»).
+- **2026-12-24 — PL-PROV-0.** La reserva para indemnizaciones de Planilla nace apagada (cambia P-10 b) con un aviso que no
+  bloquea; quien ya provisionaba con el valor de fábrica quedó en `fiscal` explícito y auditado (migración `0144`;
+  `docs/modulos/diseno-planilla.md` §41.1).
