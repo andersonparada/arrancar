@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import type { FacturaEnEdicion } from '../../composables/venta-con-factura/edicion-de-factura';
+import type { TipoDeLaFactura } from '../../composables/venta-con-factura/usar-tipo-de-factura';
 import type { ClienteDeLaVenta as Cliente } from '../../composables/ventas/usar-cliente-de-la-venta';
 import ClienteDeLaVenta from '../ventas/ClienteDeLaVenta.vue';
 import DatosDeLaFactura from './DatosDeLaFactura.vue';
@@ -12,6 +13,7 @@ const props = defineProps<{
   cajas: { id: string; nombre: string }[];
   errores: Record<string, string>;
   cliente: Cliente;
+  tipo: TipoDeLaFactura;
 }>();
 const factura = defineModel<FacturaEnEdicion>({ required: true });
 const cajaId = defineModel<string | null>('cajaId', { required: true });
@@ -30,6 +32,7 @@ const { texto, resultados, buscando, buscado } = busqueda;
       :localidades="localidades"
       :cajas="cajas"
       :errores="errores"
+      :tipo="tipo"
     />
     <div class="mt-4">
       <ClienteDeLaVenta

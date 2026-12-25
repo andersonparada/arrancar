@@ -14,20 +14,24 @@ import {
   type TotalesDelCarrito,
 } from '../edicion-de-venta';
 
-/** Las facturas que admite la venta, por nombre. */
-export const TIPOS_DE_FACTURA: { valor: TipoDeFactura; texto: string }[] = [
-  { valor: 'FACT' as const, texto: 'Factura (FACT)' },
-  { valor: 'FCAM' as const, texto: 'Factura cambiaria (FCAM)' },
-  { valor: 'FCAP' as const, texto: 'Factura cambiaria de pequeño contribuyente (FCAP)' },
-  { valor: 'FPEQ' as const, texto: 'Factura de pequeño contribuyente (FPEQ)' },
-  { valor: 'FPEC' as const, texto: 'Factura de pequeño contribuyente electrónico (FPEC)' },
-  { valor: 'FCPC' as const, texto: 'Factura cambiaria de pequeño contribuyente electrónico (FCPC)' },
-  { valor: 'FARP' as const, texto: 'Factura de contribuyente agropecuario (FARP)' },
-  { valor: 'FCRP' as const, texto: 'Factura cambiaria de contribuyente agropecuario (FCRP)' },
+/** Las facturas que admite la venta, por nombre; las cambiarias no existen de contado. */
+export const TIPOS_DE_FACTURA: { valor: TipoDeFactura; texto: string; cambiaria: boolean }[] = [
+  { valor: 'FACT' as const, texto: 'Factura (FACT)', cambiaria: false },
+  { valor: 'FCAM' as const, texto: 'Factura cambiaria (FCAM)', cambiaria: true },
+  { valor: 'FPEQ' as const, texto: 'Factura de pequeño contribuyente (FPEQ)', cambiaria: false },
+  { valor: 'FCAP' as const, texto: 'Factura cambiaria de pequeño contribuyente (FCAP)', cambiaria: true },
+  { valor: 'FARP' as const, texto: 'Factura del régimen primario (FARP)', cambiaria: false },
+  { valor: 'FCRP' as const, texto: 'Factura cambiaria del régimen primario (FCRP)', cambiaria: true },
+  { valor: 'FPEC' as const, texto: 'Factura del régimen pecuario (FPEC)', cambiaria: false },
+  { valor: 'FCPC' as const, texto: 'Factura cambiaria del régimen pecuario (FCPC)', cambiaria: true },
 ].sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
 
+export const esCambiaria = (tipo: string): boolean =>
+  TIPOS_DE_FACTURA.some((cada) => cada.valor === tipo && cada.cambiaria);
+
 export interface FacturaEnEdicion {
-  tipoDte: TipoDeFactura;
+  /** Vacío: todavía no se sabe cuál es; se elige leyendo la factura. */
+  tipoDte: TipoDeFactura | '';
   serie: string;
   numero: string;
   autorizacion: string;
@@ -38,7 +42,7 @@ export interface FacturaEnEdicion {
   condicion: CondicionDeVenta;
 }
 
-export const facturaVacia = (tipoDte: TipoDeFactura = 'FACT'): FacturaEnEdicion => ({
+export const facturaVacia = (tipoDte: TipoDeFactura | '' = ''): FacturaEnEdicion => ({
   tipoDte,
   serie: '',
   numero: '',
@@ -102,6 +106,7 @@ export function cuadreDeLaFactura(totalImpreso: string, totales: TotalesDelCarri
 }
 
 const DATOS_OBLIGATORIOS: [keyof FacturaEnEdicion, string][] = [
+  ['tipoDte', 'el tipo que trae impreso la factura'],
   ['serie', 'la serie'],
   ['numero', 'el número'],
   ['autorizacion', 'la autorización'],
@@ -138,7 +143,7 @@ export function problemaDeLaFactura({ factura, lineas, carrito, conCliente }: Po
     (conCliente ? null : 'Elija el cliente de la factura.') ??
     problemaDeLasLineas(lineas, carrito);
   if (antes) return antes;
-  if (factura.tipoDte === 'FCAM' && factura.condicion === 'contado') {
+  if (esCambiaria(factura.tipoDte) && factura.condicion === 'contado') {
     return 'La factura cambiaria solo se registra al crédito o mixta.';
   }
   return cuadreDeLaFactura(factura.total, totalesDelCarrito(carrito)).cuadra
@@ -151,11 +156,11 @@ export function ventaConFactura(
   venta: VentaPedida,
   factura: FacturaEnEdicion,
   lineas: readonly LineaEnFactura[],
-): VentaConFacturaPedida {
+): Omit<VentaConFacturaPedida, 'tipoConfirmado'> {
   const { cajaId, claveDeIdempotencia, clienteId, pagos } = venta;
   return {
     ...{ cajaId, claveDeIdempotencia, pagos, clienteId: clienteId ?? '' },
-    tipoDte: factura.tipoDte,
+    tipoDte: factura.tipoDte as TipoDeFactura,
     serie: factura.serie.trim(),
     numero: factura.numero.trim(),
     autorizacion: factura.autorizacion.trim(),

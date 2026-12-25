@@ -18,14 +18,16 @@ import { usarPagoDeFactura } from './usar-pago-de-factura';
 interface Partes {
   factura: ReturnType<typeof usarDatosDeFactura>['factura'];
   limpiar: () => void;
+  tipo: ReturnType<typeof usarDatosDeFactura>['tipo'];
   lineas: ReturnType<typeof usarLineasDeFactura>;
   cliente: ReturnType<typeof usarClienteDeLaVenta>;
   pago: ReturnType<typeof usarPagoDeFactura>;
 }
 
 /** Lo primero que impide registrar; sin ninguna forma de pago posible, eso se dice antes que nada. */
-function primerProblema({ factura, lineas, cliente, pago }: Partes): string | null {
+function primerProblema({ factura, tipo, lineas, cliente, pago }: Partes): string | null {
   return (
+    tipo.motivo ??
     pago.sinSalida.value ??
     problemaDeLaFactura({
       factura: factura.value,
@@ -63,7 +65,7 @@ function usarFormularioDeFactura() {
 type Formulario = ReturnType<typeof usarFormularioDeFactura>;
 
 /** El envío reutiliza el cobro del mostrador: misma clave al reintentar y las mismas autorizaciones. */
-function usarEnvio({ puesto, factura, lineas }: Formulario) {
+function usarEnvio({ puesto, factura, tipo, lineas }: Formulario) {
   const errores = usarErroresDeFactura();
   const cobro = usarCobro({
     cajaId: () => puesto.cajaId.value,
@@ -76,7 +78,10 @@ function usarEnvio({ puesto, factura, lineas }: Formulario) {
       errores.limpiar();
       const claves = lineas.lineas.value.map((linea) => linea.clave);
       try {
-        return await apiVentas.registrarConFactura(ventaConFactura(venta, factura.value, lineas.lineas.value));
+        return await apiVentas.registrarConFactura({
+          ...ventaConFactura(venta, factura.value, lineas.lineas.value),
+          tipoConfirmado: !!tipo.aviso,
+        });
       } catch (error) {
         errores.recibir(error, claves);
         throw error;
@@ -122,9 +127,20 @@ function usarDespuesDeRegistrar(formulario: Formulario, cobro: Cobro) {
   return { registrada, vuelta };
 }
 
+/** La pregunta antes de registrar; con un tipo que no es del régimen, decir que no es «corregirlo». */
+function preguntaDeRegistro(tipoDte: string, aviso: string | null, mensaje: string) {
+  if (!aviso) return { titulo: 'Registrar la venta', mensaje, textoConfirmar: 'Registrar' };
+  return {
+    titulo: 'El tipo de factura no es el de su régimen',
+    mensaje: `${aviso} ${mensaje}`,
+    textoConfirmar: `La factura dice ${tipoDte}: registrarla así`,
+    textoCancelar: 'Corregir el tipo',
+  };
+}
+
 /** Confirma con el resumen de lo que va a pasar y registra. */
 async function confirmarYRegistrar(formulario: Formulario, cobro: ReturnType<typeof usarCobro>): Promise<void> {
-  const { factura, lineas, cliente, pago } = formulario;
+  const { factura, tipo, lineas, cliente, pago } = formulario;
   const mensaje = resumenDelRegistro({
     factura: factura.value,
     cliente: cliente.cliente.value?.nombre ?? '',
@@ -133,7 +149,7 @@ async function confirmarYRegistrar(formulario: Formulario, cobro: ReturnType<typ
     pagado: pago.pagadoAhora.value,
     enMonto: formatearMonto,
   });
-  const pregunta = { titulo: 'Registrar la venta', mensaje, textoConfirmar: 'Registrar' };
+  const pregunta = preguntaDeRegistro(factura.value.tipoDte, tipo.aviso, mensaje);
   if (!(await usarAvisos().confirmar(pregunta))) return;
   await cobro.cobrar({
     ...{ pagos: pago.pedidos(), motivo: null, motivoTexto: '' },

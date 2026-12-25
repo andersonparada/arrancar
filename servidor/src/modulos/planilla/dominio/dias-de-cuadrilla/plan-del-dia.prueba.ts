@@ -184,6 +184,16 @@ describe('el plan del día de una persona', () => {
     expect(mixto.revisiones).toHaveLength(2);
   });
 
+  it('a destajo en descanso, las extra en labor peligrosa no se piden pero se avisan', () => {
+    const peligrosa = renglon(forma({ forma: 'destajo', unidad: 'caja', peligrosa: true }), { cantidad: 100 });
+
+    const conExtras = planear({ descanso: 'si', horasExtra: 200, renglones: [peligrosa] });
+    expect(conExtras.revisiones).toHaveLength(1);
+    expect(conExtras.extrasPeligrosasSinRevision).toBe(true);
+    const sinExtras = planear({ descanso: 'si', renglones: [peligrosa] });
+    expect(sinExtras.extrasPeligrosasSinRevision).toBe(false);
+  });
+
   it('en un medio asueto solo cuenta si trabajó más de medio día', () => {
     const medio = planear({ descanso: 'mas_de_medio_dia', medioDia: true, causa: 'acordado' });
 

@@ -3,6 +3,7 @@ import { leerDocumentoDeSolicitud } from '../../core/archivos/http/leer-document
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { ObtenerDatosParaAnularVenta } from '../aplicacion/casos-uso/ventas/obtener-datos-para-anular-venta.js';
 import type { AnularVenta } from '../aplicacion/casos-uso/ventas/anular-venta.js';
+import type { ObtenerTiposDeFacturaDeLaVenta } from '../aplicacion/casos-uso/ventas/obtener-tipos-de-factura-de-la-venta.js';
 import type { ObtenerExistenciasDelMostrador } from '../aplicacion/casos-uso/ventas/obtener-existencias-del-mostrador.js';
 import type { ListarVentas } from '../aplicacion/casos-uso/ventas/listar-ventas.js';
 import type { ObtenerVenta } from '../aplicacion/casos-uso/ventas/obtener-venta.js';
@@ -25,6 +26,7 @@ import type {
 export interface CasosDeUsoDeVentas {
   registrar: RegistrarVenta;
   registrarConFactura: RegistrarVentaConFactura;
+  tiposDeFactura: ObtenerTiposDeFacturaDeLaVenta;
   pedidos: ListarPedidosPendientes;
   entregar: EntregarVenta;
   recibos: ObtenerRecibosDeVenta;
@@ -44,6 +46,9 @@ export class VentasControlador {
     const venta = await this.casosDeUso.registrar.ejecutar(operadorDe(solicitud), solicitud.body);
     return respuesta.status(201).send(venta);
   };
+
+  tiposDeFactura = (solicitud: FastifyRequest<{ Querystring: { fecha: string } }>) =>
+    this.casosDeUso.tiposDeFactura.ejecutar(operadorDe(solicitud), solicitud.query.fecha);
 
   registrarConFactura = async (
     solicitud: FastifyRequest<{ Body: RegistrarVentaConFacturaSolicitada }>,

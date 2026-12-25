@@ -8,6 +8,7 @@ import { confirmacionDeFespDePersonaJuridica } from '../../../dominio/fesp-a-per
 import { DocumentoDeVentaRegistrado } from '../../../dominio/eventos.js';
 import { primerDiaDelMes } from '../../../dominio/fechas-del-libro.js';
 import { resolverTipoDeDocumento } from '../../../dominio/resolver-tipo.js';
+import { exigirTipoDelRegimen } from '../../../dominio/tipos-de-factura-del-regimen.js';
 import type { RegistroDeDocumentoDeVentaDto } from '../../dto/documento-de-venta.dto.js';
 import type { SolicitudDeDocumentoDeVenta } from '../../dto/solicitud-de-documento.js';
 import { DocumentoRepetido } from '../../errores.js';
@@ -49,6 +50,8 @@ export interface OpcionesDeRegistro {
   puedeLiquidarSinDinero?: boolean;
   /** Solo lo fija Ventas y cobros con un turno abierto; la ruta HTTP nunca lo pone. */
   conTurno?: boolean;
+  /** El documento sale de la bandeja de la SAT: el tipo lo dio ella. Solo lo fija la bandeja. */
+  deLaSat?: boolean;
 }
 
 /**
@@ -87,7 +90,7 @@ export class RegistrarDocumentoDeVenta {
 
   private async registrar(operador: Operador, solicitud: SolicitudDeDocumentoDeVenta, opciones: OpcionesDeRegistro) {
     const avisosDelPeriodo = await revisarElPeriodo(this.dependencias.control, primerDiaDelMes(solicitud.fechaEmision));
-    const contexto = await this.armar(operador, solicitud);
+    const contexto = await this.armar(operador, solicitud, opciones.deLaSat ?? false);
     const { armado, regimen } = contexto;
     const { documento } = armado;
     const claveRepetida = claveDe(documento);
@@ -95,7 +98,7 @@ export class RegistrarDocumentoDeVenta {
     const retenciones = await this.dependencias.retencionesAlRegistrar.preparar(operador, documento, regimen);
     const liquidaciones = await this.armarLiquidaciones(operador, { documento, solicitud, retenciones, opciones });
     const avisoDeReregistro = await this.avisoDeNuevoRegistro(claveRepetida);
-    await this.guardar(documento, { retenciones, liquidaciones, confirmacion: contexto.confirmacion });
+    await this.guardar(documento, { ...contexto, retenciones, liquidaciones });
     const avisosDeLasNotas = await this.ajustarLaFacturaDeLaNota(documento, liquidaciones);
     const avisosDelDestino = await this.enviarAlDestino(operador, documento, contexto);
     const guardado = await this.dependencias.repositorio.buscar(documento.id, false);
@@ -111,7 +114,7 @@ export class RegistrarDocumentoDeVenta {
     return { evento, salida: { documento: guardado!.ficha, avisos } };
   }
 
-  /** La factura especial de una persona jurídica deja constancia de quién la confirmó y por qué. */
+  /** Lo que se registró contra una advertencia deja constancia de quién lo confirmó y por qué. */
   private async auditarLaConfirmacion(documentoId: string, motivo: string | null): Promise<void> {
     if (motivo === null) return;
     const guardado = await this.dependencias.repositorio.buscar(documentoId, false);
@@ -120,7 +123,7 @@ export class RegistrarDocumentoDeVenta {
       registroId: documentoId,
       accion: 'confirmar',
       anterior: guardado!.ficha,
-      motivo: `fesp_a_persona_juridica: ${motivo}`,
+      motivo,
     });
   }
 
@@ -150,13 +153,16 @@ export class RegistrarDocumentoDeVenta {
       retenciones: RetencionesPreparadas;
       liquidaciones: readonly LiquidacionDeDocumento[];
       confirmacion: string | null;
+      tipoFueraDelRegimen: string | null;
     },
   ): Promise<void> {
     await this.dependencias.repositorio.agregar(documento);
     await this.enlazarConLaBandeja(documento);
     await this.dependencias.retencionesAlRegistrar.guardar(preparado.retenciones);
     await this.liquidaciones.guardar(preparado.liquidaciones);
-    await this.auditarLaConfirmacion(documento.id, preparado.confirmacion);
+    const { confirmacion, tipoFueraDelRegimen } = preparado;
+    await this.auditarLaConfirmacion(documento.id, confirmacion && `fesp_a_persona_juridica: ${confirmacion}`);
+    await this.auditarLaConfirmacion(documento.id, tipoFueraDelRegimen);
   }
 
   /** Un documento con FEL deja `registrado` la fila de la bandeja de la SAT con esa autorización, si la hay. */
@@ -187,14 +193,17 @@ export class RegistrarDocumentoDeVenta {
   }
 
   /** El contexto, las líneas y el documento armado con todas las reglas fiscales. */
-  private async armar(operador: Operador, solicitud: SolicitudDeDocumentoDeVenta) {
+  private async armar(operador: Operador, solicitud: SolicitudDeDocumentoDeVenta, deLaSat: boolean) {
     const { tipo, tipoDte } = resolverTipoDeDocumento(solicitud);
     const contexto = await this.cargador.cargar(operador, solicitud);
     const { lineas, tieneVentaDeActivo } = await resolverLineas(this.dependencias.catalogos, solicitud.lineas);
     const armado = armarDocumentoDeVenta(solicitudArmada(solicitud, { tipo, tipoDte, lineas }), contexto);
     const { regimen, destinosActivos } = contexto;
     const confirmacion = confirmacionDeFespDePersonaJuridica(armado.documento.tipo, regimen, solicitud.confirmar);
-    return { armado, tieneVentaDeActivo, regimen, destinosActivos, confirmacion };
+    const tipoFueraDelRegimen = exigirTipoDelRegimen(armado.documento, {
+      ...{ regimen: regimen.regimenIva, confirmado: solicitud.tipoConfirmado ?? false, deLaSat },
+    });
+    return { armado, tieneVentaDeActivo, regimen, destinosActivos, confirmacion, tipoFueraDelRegimen };
   }
 
   /**

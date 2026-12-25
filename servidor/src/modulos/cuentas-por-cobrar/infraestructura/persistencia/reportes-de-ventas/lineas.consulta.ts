@@ -30,8 +30,13 @@ const COSTO = sql`case when l.tipo = 'combo' then
       where h.linea_de_combo_id = l.id and h.tipo <> 'servicio') c)
   else ${costoDelKardex('l')} end`;
 
-/** Lo que es ingreso: el total sin el IVA si la venta es del régimen general y la línea gravada (como Cultivos). */
-const sinIva = (tasaDeIva: string) => sql`case when v.regimen_iva = 'general' and l.clase_fiscal = 'gravada'
+/**
+ * Lo que es ingreso: el total sin el IVA si la línea es gravada y la venta lo lleva (como el Libro de ventas y
+ * Cultivos). Con factura lo dice su tipo (FACT y FCAM), no el régimen; sin factura, el régimen general.
+ */
+const sinIva = (tasaDeIva: string) => sql`case when l.clase_fiscal = 'gravada' and coalesce(
+    (select f.tipo_dte in ('FACT', 'FCAM') from cuentas_por_cobrar.certificaciones_fel f where f.id = v.certificacion_id),
+    v.regimen_iva = 'general')
   then round(l.total / (1 + ${tasaDeIva}::numeric / 100), 2) else l.total end`;
 
 const columnas = ({ signo, tasaDeIva }: { signo: SQL; tasaDeIva: string }) => sql`v.id as "ventaId",

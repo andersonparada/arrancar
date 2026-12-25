@@ -8597,3 +8597,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cobrar o entra al banco (antes quedaba «con error»), y su ficha tiene «Ver partida». La demo de la oficina ya no
   lleva la partida de ventas a mano: quedan la del IVA y la del ISR. Sin migraciones ni permisos nuevos. Faltan el efectivo sin
   cartera y las retenciones del cliente: `docs/modulos/diseno-empresas-de-ejemplo.md`, tabla de pasos.
+- **2026-12-25 — QA del recorrido de la finca, decisiones.** Rol Oficina con 91 permisos (suma chequeras, reportes de planilla, retenciones, descuentos y anticipos). Quien guarda el efectivo no lo cuenta, y los ajustes son solo del dueño. El precio lo pone el dueño. «Marcar ver y exportar» ya no marca los sueldos. Paso FINCA-QA-MENSAJES hecho, sin migraciones. Detalle: `docs/modulos/lista-primer-cliente-finca.md`.
+- **2026-12-25 — FINCA-QA-1.** El tipo de factura sale del régimen de la fecha de emisión, con validación en el servidor y confirmación auditada cuando la factura dice otro. Sin migraciones.
+- **2026-12-25 — FINCA-QA-RESTOS.** Avisos de recargo (días a mano en descanso, horas en labor peligrosa, día mixto), copiar un rol avisa lo que no copió y arreglos menores de cuadrillas. Sin migraciones; lo demás de las notas queda anotado en la lista de la finca.

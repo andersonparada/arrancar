@@ -17,7 +17,7 @@ import {
 
 const AUTORIZACION = '1a2b3c4d-1111-4222-8333-444455556666';
 const factura = (cambio: Partial<FacturaEnEdicion> = {}): FacturaEnEdicion => ({
-  ...facturaVacia(),
+  ...facturaVacia('FACT'),
   serie: 'A',
   numero: '123',
   autorizacion: AUTORIZACION,
@@ -62,6 +62,10 @@ describe('lo que falta antes de registrar', () => {
   it('la cambiaria no es de contado', () => {
     expect(revisar({ tipoDte: 'FCAM' })).toContain('crédito o mixta');
     expect(revisar({ tipoDte: 'FCAM', condicion: 'credito' })).toBeNull();
+    for (const tipoDte of ['FCAP', 'FCRP', 'FCPC'] as const) {
+      expect(revisar({ tipoDte })).toContain('crédito o mixta');
+    }
+    expect(revisar({ tipoDte: '' })).toBe('Escriba el tipo que trae impreso la factura.');
   });
 
   it('la autorización pegada con espacios a los lados sirve', () => {

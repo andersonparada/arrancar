@@ -19,6 +19,7 @@ import {
 } from './edicion-de-documento';
 import { usarCatalogosDelRegistro } from './usar-catalogos-del-registro';
 import { usarConfirmacionDeFesp } from './usar-confirmacion-de-fesp';
+import { usarTiposDelRegistro } from './usar-tipos-del-registro';
 
 /** Si lo escrito se pierde al salir, pregunta antes (una vez registrado ya no hay nada que perder). */
 function preguntarAntesDeSalir(edicion: EdicionDeDocumento, registrado: Ref<boolean>) {
@@ -47,8 +48,8 @@ function usarPedidoDeIva(edicion: EdicionDeDocumento) {
   return { pideElIva, pendientesCon };
 }
 
-function datosParaRegistrar(edicion: EdicionDeDocumento, confirmar?: { motivo: string }) {
-  return { ...datosDeDocumento(edicion), ...(confirmar ? { confirmar } : {}) };
+function datosParaRegistrar(edicion: EdicionDeDocumento, tipoConfirmado: boolean, confirmar?: { motivo: string }) {
+  return { ...datosDeDocumento(edicion), ...(tipoConfirmado && { tipoConfirmado }), ...(confirmar && { confirmar }) };
 }
 
 function textoDelRechazo(error: unknown): string | null {
@@ -62,16 +63,16 @@ function usarEnvio(edicion: EdicionDeDocumento) {
   const problema = ref<string | null>(null);
   const intentado = ref(false);
   const { pideElIva, pendientesCon } = usarPedidoDeIva(edicion);
-  const confirmacion = usarConfirmacionDeFesp();
+  const [confirmacion, tipos] = [usarConfirmacionDeFesp(), usarTiposDelRegistro(edicion)];
 
   async function registrar(confirmar?: { motivo: string }): Promise<RegistroDeDocumento | null> {
     intentado.value = true;
     problema.value = avisoDeLaFalta(pendientesCon()) || null;
-    if (problema.value) return null;
+    if (problema.value || !(await tipos.confirmar())) return null;
     let creado: RegistroDeDocumento | null = null;
     await enviar(async () => {
       try {
-        creado = await apiDocumentos.registrar(datosParaRegistrar(edicion, confirmar));
+        creado = await apiDocumentos.registrar(datosParaRegistrar(edicion, !!tipos.aviso, confirmar));
       } catch (error) {
         if (pideConfirmarFesp(error)) return confirmacion.abrir();
         pideElIva.value = error instanceof ErrorApi && error.codigo === 'iva_de_la_nota_requerido';
@@ -82,7 +83,7 @@ function usarEnvio(edicion: EdicionDeDocumento) {
     return creado;
   }
 
-  return { enviando, errores, problema, intentado, pideElIva, confirmacion, pendientesCon, registrar };
+  return { enviando, errores, problema, intentado, pideElIva, confirmacion, pendientesCon, registrar, tipos };
 }
 
 /** Registrar: con éxito va a la ficha; «y seguir con otro» deja el formulario listo para el próximo documento. */
@@ -152,6 +153,7 @@ export function usarRegistroDeDocumento() {
     intentado,
     pideElIva,
     confirmacion,
+    tipos: envio.tipos,
     pendientes,
     erroresLocales,
     ...acciones,

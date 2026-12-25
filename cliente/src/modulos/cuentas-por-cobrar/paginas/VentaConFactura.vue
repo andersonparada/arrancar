@@ -31,6 +31,7 @@ const {
   errores,
   registrada,
   vuelta,
+  tipo,
 } = venta;
 // Aquí no se ofrecen lotes vencidos: toda autorización que se pida lleva un monto.
 const porAutorizar = computed(() => cobro.autorizacionPedida.value as AccionConMonto | null);
@@ -61,6 +62,7 @@ const sinTurno = computed(
         :hay-productos="lineas.ofrecidos.value.length > 0"
         :sin-turno="sinTurno"
         :sin-permiso-de-directa="sinPermisoDeDirecta"
+        :sin-tipos="tipo.motivo"
         @revisar="puesto.buscarTurno"
       />
       <form :key="vuelta" class="space-y-4" autocomplete="off" @submit.prevent="venta.registrar">
@@ -72,6 +74,7 @@ const sinTurno = computed(
           :cajas="catalogo.datos.value.cajas"
           :errores="errores.datos.value"
           :cliente="cliente"
+          :tipo="tipo"
         />
         <TarjetaBase>
           <h2 class="mb-3 font-semibold">Lo que dice la factura</h2>
@@ -86,19 +89,16 @@ const sinTurno = computed(
             @producto="lineas.elegirProducto"
           />
         </TarjetaBase>
-        <TarjetaBase>
-          <h2 class="mb-3 font-semibold">El pago</h2>
-          <PagoDeFactura
-            v-model:condicion="factura.condicion"
-            v-model:pagos="pago.pagos.value"
-            :condiciones="pago.condiciones.value"
-            :medios="pago.medios.value"
-            :total="lineas.totales.value.total"
-            :pagado="pago.pagado.value"
-            :sin-salida="pago.sinSalida.value"
-            @agregar="pago.agregar"
-          />
-        </TarjetaBase>
+        <PagoDeFactura
+          v-model:condicion="factura.condicion"
+          v-model:pagos="pago.pagos.value"
+          :condiciones="pago.condiciones.value"
+          :medios="pago.medios.value"
+          :total="lineas.totales.value.total"
+          :pagado="pago.pagado.value"
+          :sin-salida="pago.sinSalida.value"
+          @agregar="pago.agregar"
+        />
         <TarjetaBase>
           <CuadreDeFactura
             :total-impreso="factura.total"

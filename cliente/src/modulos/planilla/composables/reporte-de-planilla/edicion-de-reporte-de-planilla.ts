@@ -88,3 +88,16 @@ export const planillaDeLaDireccion = (valor: unknown, planillas: PlanillaDeLista
   const id = Array.isArray(valor) ? valor[0] : valor;
   return typeof id === 'string' && planillas.some((p) => p.id === id) ? id : undefined;
 };
+
+const PERMISOS_DE_MONTOS = [
+  ['planilla.montos.ver', 'Ver montos de la planilla'],
+  ['planilla.reportes.ver', 'Ver reportes de planilla'],
+] as const;
+
+/** Lo que hay que pedir para ver este reporte, nombrando solo lo que falta; nulo si no falta nada. */
+export function permisosQueFaltanDelReporte(puede: (permiso: string) => boolean): string | null {
+  const faltan = PERMISOS_DE_MONTOS.filter(([permiso]) => !puede(permiso)).map(([, nombre]) => `«${nombre}»`);
+  if (faltan.length === 0) return null;
+  const cuantos = faltan.length === 1 ? 'el permiso' : 'los permisos';
+  return `Este reporte es todo dinero. Pida a quien administra los roles ${cuantos} ${faltan.join(' y ')}.`;
+}

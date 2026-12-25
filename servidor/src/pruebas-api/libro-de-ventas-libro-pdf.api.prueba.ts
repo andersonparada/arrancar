@@ -209,7 +209,7 @@ describe('régimen sin libro habilitado propio (VC-P25 c)', () => {
   it('pequeño contribuyente: auxiliar con la nota del libro único, sin gastar folios', async () => {
     const pequeno = await prepararEscenarioDeVentas(entorno, 'ventaspdfpequeno');
     await configurarEmpresa(pequeno.cuenta, { regimenIva: 'pequeno_contribuyente', agenteDeRetencionIva: 'ninguno' });
-    await registrar({}, pequeno);
+    await registrar({ tipoConfirmado: true }, pequeno);
     const { propietario: dueno } = pequeno.cuenta;
 
     const vista = await dueno.get(`${RUTA}/${PERIODO}`);

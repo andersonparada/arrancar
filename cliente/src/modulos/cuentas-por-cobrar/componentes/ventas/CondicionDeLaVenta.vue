@@ -10,6 +10,7 @@ import {
   type PermisosDeVenta,
 } from '../../composables/ventas/condicion-de-venta';
 import type { CondicionDeVenta } from '../../servicios/ventas.api';
+import FormaSinCredito from './FormaSinCredito.vue';
 
 /** Contado, crédito o mixto, y si es un pedido que se entrega después. Solo ofrece lo que se permite. */
 const props = defineProps<{ permisos: PermisosDeVenta }>();
@@ -46,6 +47,7 @@ const cambiarAnticipo = (dejaAnticipo: boolean): void => void (eleccion.value = 
         </label>
       </div>
     </fieldset>
+    <FormaSinCredito v-if="permisos.formaSinCredito" :nombre="permisos.formaSinCredito" />
     <CampoInterruptor
       v-if="admitePedido(permisos, eleccion.condicion)"
       :model-value="eleccion.esPedido"

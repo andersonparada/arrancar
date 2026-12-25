@@ -23,7 +23,7 @@ describe('las reglas de la venta con factura', () => {
   });
 
   it('no admite FCAM de contado ni combos', () => {
-    expect(() => exigirReglasDeLaFactura(calculo([linea()]), { ...reglas, tipoDte: 'FCAM' })).toThrow('FCAM');
+    expect(() => exigirReglasDeLaFactura(calculo([linea()]), { ...reglas, tipoDte: 'FCAM' })).toThrow('cambiaria');
     expect(() => exigirReglasDeLaFactura(calculo([linea({ tipo: 'combo' })]), reglas)).toThrow('combo');
   });
 

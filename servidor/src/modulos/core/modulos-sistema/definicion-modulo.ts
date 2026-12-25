@@ -18,7 +18,7 @@ export interface DefinicionPermiso extends RequisitoDeModulos {
    */
   soloSuperacceso?: boolean;
   /**
-   * Abre un dato reservado de una persona (salud, embargos): «Marcar todo ver y exportar» al armar un rol no lo
+   * Abre un dato reservado de una persona (sueldos, salud, embargos): «Marcar ver y exportar» al armar un rol no lo
    * marca; se marca a mano.
    */
   reservado?: boolean;

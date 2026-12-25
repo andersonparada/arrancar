@@ -47,6 +47,11 @@ export const OFICINA_DE_LA_FINCA = [
   ...BANCOS,
   ...CALCULAR_PLANILLA,
   ...de('planilla.pagos', 'ver', 'pagar'),
+  // Cheques, reportes sin exportar, descuentos y anticipos (la finca de la demo no lleva Libro de ventas: sin retenciones).
+  'bancos.chequeras.ver',
+  'planilla.reportes.ver',
+  'planilla.descuentos.ver',
+  'planilla.anticipos.pagar',
   // Ella registra las fichas y los precios: quien los registra no puede aprobar la planilla, y aprueba la dueña.
   'planilla.trabajadores.crear',
   'planilla.puestos.ver',

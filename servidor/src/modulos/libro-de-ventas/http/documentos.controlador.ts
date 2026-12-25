@@ -6,6 +6,7 @@ import type {
   ListarDocumentosDeVenta,
   ObtenerDocumentoDeVenta,
 } from '../aplicacion/casos-uso/documentos/consultar-documentos-de-venta.js';
+import type { ConsultarTiposDeFactura } from '../aplicacion/casos-uso/documentos/consultar-tipos-de-factura.js';
 import type { EliminarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/eliminar-documento-de-venta.js';
 import type { ReflejarAnulacionDeLaSat } from '../aplicacion/casos-uso/documentos/reflejar-anulacion-de-la-sat.js';
 import type { RegistrarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/registrar-documento-de-venta.js';
@@ -24,6 +25,7 @@ export interface CasosDeUsoDeDocumentos {
   anular: AnularDocumentoDeVenta;
   eliminar: EliminarDocumentoDeVenta;
   reflejarAnulacion: ReflejarAnulacionDeLaSat;
+  tiposDeFactura: ConsultarTiposDeFactura;
 }
 
 const PERMISO_DE_LIQUIDAR_SIN_DINERO = 'libro-de-ventas.documentos.liquidar-sin-dinero';
@@ -44,6 +46,9 @@ export class DocumentosControlador {
     const { pagina, limite, ...filtro } = solicitud.query;
     return this.casosDeUso.listar.ejecutar(operadorDe(solicitud), filtro, { pagina, limite });
   };
+
+  tiposDeFactura = (solicitud: FastifyRequest<{ Querystring: { fecha: string } }>) =>
+    this.casosDeUso.tiposDeFactura.ejecutar(operadorDe(solicitud), solicitud.query.fecha);
 
   obtener = (solicitud: FastifyRequest<{ Params: ParamsDeDocumento }>) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.documentoId);

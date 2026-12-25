@@ -17,6 +17,7 @@ const anulacion = new AnulacionDeLaFacturaDeVenta({
   moduloDeFacturas: { exigirActivo: async () => undefined },
   facturas: {
     registrar: async () => Promise.reject(new Error('No se registra al anular.')),
+    tiposEnLaFecha: async () => Promise.reject(new Error('No se consultan al anular.')),
     // El libro ya había reflejado la anulación con la fecha de la bandeja de la SAT.
     anular: async () => ({ fechaDeAnulacion: '2026-03-02', avisos: ['Rectifique el IVA de marzo.'] }),
   },

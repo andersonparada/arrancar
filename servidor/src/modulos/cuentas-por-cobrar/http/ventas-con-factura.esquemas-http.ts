@@ -33,7 +33,11 @@ export const esquemaRegistrarVentaConFactura = z.object({
   condicion: z.enum(['contado', 'credito', 'mixto']).default('contado'),
   autorizacionDeLimiteId: idOpcional(),
   autorizacionDeCobroDirectoId: idOpcional(),
+  /** Confirma un tipo de factura que no es el del régimen del mes. */
+  tipoConfirmado: z.boolean().optional(),
   ...camposDeLoteVencido,
 });
+
+export const esquemaFechaDeTipos = z.object({ fecha: z.iso.date() });
 
 export type RegistrarVentaConFacturaSolicitada = z.infer<typeof esquemaRegistrarVentaConFactura>;

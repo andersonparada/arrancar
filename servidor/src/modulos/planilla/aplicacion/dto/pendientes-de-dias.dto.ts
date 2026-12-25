@@ -26,6 +26,8 @@ export interface PorAtenderDto {
   revisionId: string | null;
   causa: CausaDeRevision | null;
   horas: string | null;
+  /** Ese día fue además su descanso o asueto. */
+  enDescanso: boolean;
 }
 
 export interface PendientesDeDiasDto {

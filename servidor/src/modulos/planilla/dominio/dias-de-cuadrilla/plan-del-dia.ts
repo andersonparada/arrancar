@@ -26,6 +26,8 @@ export interface PlanDeLaPersona extends NovedadesDeLaPersona {
   /** Nulas si no vino. */
   partes: PartesDeLaPersona | null;
   revisiones: RevisionDelPlan[];
+  /** Hizo horas extra en una labor peligrosa, a destajo y en descanso: no hay revisión de pago, pero se avisa. */
+  extrasPeligrosasSinRevision?: boolean;
 }
 
 function partir(persona: PersonaDelDia): PersonaPartida {
@@ -83,11 +85,12 @@ function planDelPresente(partida: PersonaPartida, reglas: ReglasDelPlan): PlanDe
   const { pagable, revision } = revisarHoras(partida, reglas.jornadaTotalMaxima);
   const deHoras = revision ? [revision] : [];
   if (seTrabajoEnDescanso(persona.descanso, partes.trabajada)) {
-    const revisiones = [
-      { causa: 'descanso_o_asueto' as const, horas: null },
-      ...(loCubreLoProducido(persona) ? [] : deHoras),
-    ];
-    return { persona, partes, novedades: [], pagaA: persona.renglones.map(() => null), revisiones };
+    const cubierto = loCubreLoProducido(persona);
+    return {
+      ...{ persona, partes, novedades: [], pagaA: persona.renglones.map(() => null) },
+      revisiones: [{ causa: 'descanso_o_asueto' as const, horas: null }, ...(cubierto ? [] : deHoras)],
+      extrasPeligrosasSinRevision: cubierto && revision?.causa === 'horas_en_labor_peligrosa',
+    };
   }
   return { persona, partes, ...novedadesDeLaPersona(pagable, reglas.conceptos), revisiones: deHoras };
 }

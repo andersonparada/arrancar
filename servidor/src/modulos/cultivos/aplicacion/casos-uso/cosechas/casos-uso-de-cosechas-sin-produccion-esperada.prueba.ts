@@ -12,7 +12,7 @@ import {
   registrar,
 } from '../../../pruebas/escenario-de-cosechas.soporte.js';
 
-const ANOTE = 'Anote la producción esperada del ciclo para repartir mejor el costo';
+const ANOTE = 'anotar la producción esperada y registrarlo otra vez';
 
 const milpa = () => [
   productoDePrueba({ articuloId: MAIZ, precioDeReferencia: '200' }),
@@ -180,12 +180,14 @@ describe('cosecha sin presupuesto en el ciclo', () => {
     expect(cosecha.avisos).toEqual([]);
   });
 
-  it('sin producción esperada avisa de ella, no del presupuesto', async () => {
+  it('sin producción esperada ni presupuesto deja un solo aviso que nombra los dos', async () => {
     armar(milpa(), cicloNuevo({ produccionEsperada: null }));
     costos.costos.presupuestoTotalCentavos = 0;
 
     const cosecha = await registrar({ renglones: [producto(MAIZ, { cantidad: '10' })] });
 
-    expect(codigos(cosecha)).not.toContain('sin_presupuesto');
+    expect(codigos(cosecha)).toEqual(['sin_produccion_esperada']);
+    expect(cosecha.avisos[0]!.mensaje).toContain('no tiene presupuesto ni la producción esperada');
+    expect(cosecha.avisos[0]!.mensaje).toContain('antes de vender esta cosecha');
   });
 });

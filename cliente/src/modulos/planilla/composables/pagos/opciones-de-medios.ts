@@ -28,3 +28,18 @@ export function opcionesDeChequeras(chequeras: readonly ChequeraParaPagar[]): Op
 /** La opción elegida si es la única; si hay varias, hay que escoger (no se adivina de dónde sale el dinero). */
 export const unicaOpcion = (opciones: readonly OpcionBuscable<string>[]): string =>
   opciones.length === 1 ? opciones[0]!.valor : '';
+
+/**
+ * Lo que se dice si quien paga no puede ver de dónde sale el dinero con esa forma: cada forma pide su propio permiso.
+ * Nulo si puede verlo o si la forma no usa Bancos.
+ */
+export function avisoSinPermisoDeMedios(
+  forma: string,
+  permisos: { cuentas: boolean; chequeras: boolean },
+): string | null {
+  if (forma === 'cheques' && !permisos.chequeras)
+    return 'Su usuario no puede ver las chequeras: pida ese permiso, o que haga este pago quien lo tiene.';
+  if (forma === 'transferencia' && !permisos.cuentas)
+    return 'Su usuario no puede ver las cuentas bancarias: pida el permiso a quien las administra, o que haga este pago.';
+  return null;
+}

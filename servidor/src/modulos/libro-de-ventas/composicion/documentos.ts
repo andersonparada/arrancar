@@ -18,6 +18,7 @@ import {
   ConsultarSinAclarar,
   DarBajaSinCartera,
 } from '../aplicacion/casos-uso/documentos/dar-baja-sin-cartera.js';
+import { ConsultarTiposDeFactura } from '../aplicacion/casos-uso/documentos/consultar-tipos-de-factura.js';
 import { EliminarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/eliminar-documento-de-venta.js';
 import { MarcarDocumentoDeVentaProcesado } from '../aplicacion/casos-uso/documentos/marcar-documento-de-venta-procesado.js';
 import { RegistrarDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/registrar-documento-de-venta.js';
@@ -92,7 +93,14 @@ function atenderSinCartera(dependencias: ReturnType<typeof dependenciasDeDocumen
 }
 
 /** La venta con factura hecha en otro sistema registra y anula su documento por el mediador (VCJ-9). */
-function atenderFacturasDeVentas(registrar: RegistrarFacturaDeUnaVenta, anular: AnularFacturaDeUnaVenta): void {
+function atenderFacturasDeVentas(
+  registrar: RegistrarFacturaDeUnaVenta,
+  anular: AnularFacturaDeUnaVenta,
+  tipos: ConsultarTiposDeFactura,
+): void {
+  mediador.atender('libro-de-ventas', 'libro-de-ventas.tipos_de_factura', ({ fecha }, operador) =>
+    tipos.ejecutar(operador, fecha),
+  );
   mediador.atender('libro-de-ventas', 'libro-de-ventas.registrar_documento', (datos, operador) =>
     registrar.ejecutar(operador, datos),
   );
@@ -108,9 +116,11 @@ export function rutasDeDocumentosComponidas() {
   atenderSinCartera(dependencias);
   const registrar = new RegistrarDocumentoDeVenta(dependencias);
   const anular = new AnularDocumentoDeVenta(dependencias);
+  const tiposDeFactura = new ConsultarTiposDeFactura(dependencias);
   atenderFacturasDeVentas(
     new RegistrarFacturaDeUnaVenta({ ...dependencias, registrar }),
     new AnularFacturaDeUnaVenta({ ...dependencias, anular }),
+    tiposDeFactura,
   );
   return rutasDeDocumentos(
     new DocumentosControlador({
@@ -120,6 +130,7 @@ export function rutasDeDocumentosComponidas() {
       anular,
       eliminar: new EliminarDocumentoDeVenta(dependencias),
       reflejarAnulacion: new ReflejarAnulacionDeLaSat(dependencias),
+      tiposDeFactura,
     }),
   );
 }

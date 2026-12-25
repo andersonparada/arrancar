@@ -12,6 +12,7 @@ import {
   type SolicitudDeNovedad,
 } from '../../dto/novedad.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import { avisarDiasEnDescanso } from '../../avisar-dias-en-descanso.js';
 import { ejecutarUnaVez } from '../../operacion-idempotente.js';
 import { PreparadorDeNovedades, type AcumuladoDelLote } from '../../preparador-de-novedades.js';
 import { planillaExistente } from '../planillas/dependencias-de-planillas.js';
@@ -75,8 +76,11 @@ export class RegistrarNovedades {
     const creadas = await this.prepararTodas(novedades, { empresaId: operador.empresaId, planilla, vista });
     await this.dependencias.novedades.agregarVarias(creadas);
     await this.anotarYAuditar(operador, { creadas, planillaId });
-    const { consultas } = this.dependencias;
-    return unoPorUno(creadas, async (n) => proyectarMontosDeNovedad(await consultas.obtener(n.id.valor), vista));
+    const { consultas, descansos } = this.dependencias;
+    const guardadas = await unoPorUno(creadas, async (n) =>
+      proyectarMontosDeNovedad(await consultas.obtener(n.id.valor), vista),
+    );
+    return avisarDiasEnDescanso(descansos, guardadas);
   }
 
   private async planillaBorrador(planillaId: string | null): Promise<Readonly<PropiedadesDePlanilla> | null> {

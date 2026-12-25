@@ -128,3 +128,21 @@ export class IvaDeLaNotaRequerido extends DatoInvalido {
     );
   }
 }
+
+/** Sin inscripción en el IVA no hay factura propia (Ley del IVA art. 52). */
+export class NoAfiliadoNoEmiteFacturas extends ReglaDeNegocioInfringida {
+  readonly codigo = 'no_afiliado_no_emite_facturas';
+
+  constructor(mensaje: string) {
+    super(mensaje, [{ campo: 'tipoDte', mensaje }]);
+  }
+}
+
+/** El tipo de factura no es el del régimen del mes y quien registra no confirmó que así dice la factura. */
+export class TipoDeFacturaFueraDelRegimen extends ReglaDeNegocioInfringida {
+  readonly codigo = 'tipo_de_factura_fuera_del_regimen';
+
+  constructor(mensaje: string) {
+    super(mensaje, [{ campo: 'tipoDte', mensaje }]);
+  }
+}

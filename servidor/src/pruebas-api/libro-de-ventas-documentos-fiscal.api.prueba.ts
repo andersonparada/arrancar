@@ -44,9 +44,12 @@ beforeAll(async () => {
 afterAll(() => vi.restoreAllMocks());
 
 describe('familias que no son del régimen', () => {
-  it('una familia que no corresponde al régimen del mes avisa y no bloquea', async () => {
-    const respuesta = await registrar({ tipo: 'factura_pequeno_contribuyente', serie: 'AVI', numero: '1' });
+  it('una familia que no corresponde al régimen del mes pide confirmar, y confirmada avisa', async () => {
+    const factura = { tipo: 'factura_pequeno_contribuyente', serie: 'AVI', numero: '1' };
+    const sinConfirmar = await registrar(factura);
+    const respuesta = await registrar({ ...factura, tipoConfirmado: true });
 
+    expect(sinConfirmar.cuerpo.error.codigo).toBe('tipo_de_factura_fuera_del_regimen');
     expect(respuesta.estado).toBe(201);
     expect(respuesta.cuerpo.avisos).toEqual([expect.stringContaining('no corresponde al régimen')]);
   });
@@ -58,6 +61,7 @@ describe('familias derogadas', () => {
     const historico = await registrar({
       tipo: 'factura_contribuyente_agropecuario',
       fechaEmision: '2025-06-10',
+      tipoConfirmado: true,
       serie: 'DER',
       numero: '2',
     });

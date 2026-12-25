@@ -92,7 +92,11 @@ describe('catálogo de permisos', () => {
       .flatMap((g: { permisos: { clave: string; reservado?: boolean }[] }) => g.permisos)
       .filter((p: { reservado?: boolean }) => p.reservado)
       .map((p: { clave: string }) => p.clave);
-    expect(reservados.sort()).toEqual(['planilla.embarazo-y-lactancia.ver', 'planilla.embargos.ver']);
+    expect(reservados.sort()).toEqual([
+      'planilla.embarazo-y-lactancia.ver',
+      'planilla.embargos.ver',
+      'planilla.montos.ver',
+    ]);
   });
 
   it('rechaza asignar a un rol un permiso de configuración', async () => {

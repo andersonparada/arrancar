@@ -37,6 +37,10 @@ const CAUSAS: Record<api.CausaDeRevision, (horas: number) => string> = {
   horas_extra_con_tareas: (h) => `${h} h extra el mismo día de una tarea`,
 };
 
+/** En un día mixto, lo producido ya lleva su recargo: si las extra fueron de la tarea, se pagarían dos veces. */
+const YA_CON_RECARGO =
+  '. Fue descanso o asueto y lo producido ya se paga con recargo: si las horas extra fueron de la tarea, no las pague otra vez';
+
 const QUE_FALTA = {
   sin_cantidad: 'falta la cantidad',
   sin_jornal: 'no tiene jornal pactado: póngaselo y vuelva a guardar el día',
@@ -46,7 +50,8 @@ const QUE_FALTA = {
 export function queHayQueHacer(pendiente: api.PorAtender): string {
   if (pendiente.tipo !== 'por_revisar') return QUE_FALTA[pendiente.tipo];
   // El servidor puede traer una causa que esta versión de la pantalla todavía no conoce.
-  return CAUSAS[pendiente.causa!]?.(Number(pendiente.horas ?? 0)) ?? 'hay algo por revisar';
+  const texto = CAUSAS[pendiente.causa!]?.(Number(pendiente.horas ?? 0)) ?? 'hay algo por revisar';
+  return pendiente.enDescanso && pendiente.causa === 'horas_extra_con_tareas' ? `${texto}${YA_CON_RECARGO}` : texto;
 }
 
 export const tituloDePendiente = (p: api.PorAtender): string => `${p.nombre} · ${diaCorto(p.fecha)} · ${p.cuadrilla}`;

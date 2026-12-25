@@ -66,7 +66,7 @@ export class ConfirmadorDeFila {
     const motivo = await unidadDeTrabajo.ejecutar(operador, () => this.sincronizarBloqueo(operador, id));
     if (motivo) throw ERRORES_DE_BLOQUEO[motivo]();
     const preparada = await unidadDeTrabajo.ejecutar(operador, () => this.preparar(operador, id, opciones));
-    const registrado = await registrar.ejecutar(operador, preparada.solicitud);
+    const registrado = await registrar.ejecutar(operador, preparada.solicitud, { deLaSat: true });
     return { documentoId: registrado.documento.id!, avisos: [...new Set([...preparada.avisos, ...registrado.avisos])] };
   }
 

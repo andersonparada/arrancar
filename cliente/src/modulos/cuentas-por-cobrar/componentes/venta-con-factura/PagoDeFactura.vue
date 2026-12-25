@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import type { CondicionDeVenta } from '../../servicios/ventas.api';
 import type { MedioParaCobrar, PagoEnEdicion } from '../../composables/edicion-de-cobro';
 import PagosDeLaVenta from '../ventas/PagosDeLaVenta.vue';
@@ -18,7 +19,8 @@ defineEmits<{ agregar: [monto: number] }>();
 </script>
 
 <template>
-  <div class="space-y-3">
+  <TarjetaBase class="space-y-3">
+    <h2 class="font-semibold">El pago</h2>
     <fieldset v-if="condiciones.length > 0">
       <legend class="mb-1 text-sm font-medium">Cómo paga</legend>
       <div class="flex flex-wrap gap-2">
@@ -45,5 +47,5 @@ defineEmits<{ agregar: [monto: number] }>();
       :exacto="condicion === 'contado'"
       @agregar="$emit('agregar', $event)"
     />
-  </div>
+  </TarjetaBase>
 </template>

@@ -91,6 +91,7 @@ export const moduloPlanilla: DefinicionModulo = {
     {
       clave: 'planilla.montos.ver',
       descripcion: 'Ver y escribir salarios, valores y demás montos de la planilla (sin él salen en blanco)',
+      reservado: true,
     },
     { clave: 'planilla.puestos.ver', descripcion: 'Ver los puestos' },
     { clave: 'planilla.puestos.crear', descripcion: 'Registrar puestos' },

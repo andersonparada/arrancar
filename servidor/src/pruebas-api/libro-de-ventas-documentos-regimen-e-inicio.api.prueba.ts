@@ -113,6 +113,7 @@ describe('el IVA sale de la familia del documento', () => {
     const respuesta = await registrarEn(cambiante, {
       tipo: 'factura_pequeno_contribuyente',
       fechaEmision: dia(MES_PASADO, 12),
+      tipoConfirmado: true,
       ivaDelDte: '0.00',
       serie: 'FAM',
       numero: '1',
@@ -124,7 +125,9 @@ describe('el IVA sale de la familia del documento', () => {
   });
 
   it('una factura con IVA en un mes de pequeño contribuyente conserva el IVA del DTE y avisa', async () => {
-    const respuesta = await registrarEn(cambiante, { ivaDelDte: '120.00', serie: 'FAM', numero: '2' });
+    const respuesta = await registrarEn(cambiante, {
+      ...{ ivaDelDte: '120.00', serie: 'FAM', numero: '2', tipoConfirmado: true },
+    });
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
     expect(respuesta.cuerpo.documento.totales.iva).toBe('120.00');

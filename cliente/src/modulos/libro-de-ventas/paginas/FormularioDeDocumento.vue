@@ -52,6 +52,7 @@ function alPresionarEnter(evento: KeyboardEvent): void {
           :facturas="catalogos.facturas"
           :errores="errores()"
           :pide-el-iva="registro.pideElIva.value"
+          :tipos="registro.tipos"
           @buscar-facturas="catalogos.buscarFacturas"
         />
       </TarjetaBase>

@@ -5,6 +5,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import SeccionDeChequeras from '../componentes/chequeras/SeccionDeChequeras.vue';
 import SaldoDeLaCuenta from '../componentes/cuentas-bancarias/SaldoDeLaCuenta.vue';
@@ -16,6 +17,7 @@ import { VENTANAS_BANCOS } from '../textos';
 const props = defineProps<{ cuentaBancariaId: string }>();
 
 const ventana = VENTANAS_BANCOS.cuentasBancarias;
+const sesion = usarSesion();
 const { registro, cargando, editar } = usarFichaDeCuentaBancaria(props.cuentaBancariaId);
 const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'bancos.cuentas-bancarias' } };
 </script>
@@ -44,7 +46,10 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'bancos.cuen
 
     <SeccionDeSaldoInicial :cuenta-bancaria-id="cuentaBancariaId" />
 
-    <SeccionDeChequeras v-if="registro.tipo !== 'tarjeta_de_credito'" :cuenta-bancaria-id="cuentaBancariaId" />
+    <SeccionDeChequeras
+      v-if="registro.tipo !== 'tarjeta_de_credito' && sesion.puede('bancos.chequeras.ver')"
+      :cuenta-bancaria-id="cuentaBancariaId"
+    />
   </div>
   <p v-else-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
 </template>

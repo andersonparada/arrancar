@@ -61,7 +61,8 @@ const total = computed(() =>
           :chequeras="medios.opcionesDeChequeras.value"
           :retiros="pago.retiros.value"
           :errores="pago.errores.value"
-          :puede-ver-medios="medios.puedeVerCuentas && medios.puedeVerChequeras"
+          :puede-ver-cuentas="medios.puedeVerCuentas"
+          :puede-ver-chequeras="medios.puedeVerChequeras"
         />
       </TarjetaBase>
       <RecibosParaPagar

@@ -32,6 +32,8 @@ export interface Novedad {
   observaciones: string | null;
   /** La jornada de cuadrilla de la que salió: se corrige desde ella. */
   jornadaDeCuadrillaId?: string | null;
+  /** Solo al registrarla: algo que conviene revisar y no impidió guardarla. */
+  aviso?: string;
 }
 
 /** Lo que se escribe de una novedad. */

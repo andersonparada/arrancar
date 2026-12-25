@@ -15,9 +15,10 @@ export function usarPermisosDeVenta({ forma, esDirecta }: Puesto) {
   return computed<PermisosDeVenta>(() => {
     const cartera = sesion.config('cuentas-por-cobrar.funciones.cartera', false);
     const credito = sesion.config('cuentas-por-cobrar.funciones.credito', false);
-    const conPermiso = sesion.puede('cuentas-por-cobrar.ventas.credito');
+    const podriaFiar = cartera && credito && sesion.puede('cuentas-por-cobrar.ventas.credito');
     return {
-      puedeFiar: cartera && credito && conPermiso && forma.value?.admiteCredito === true,
+      puedeFiar: podriaFiar && forma.value?.admiteCredito === true,
+      formaSinCredito: podriaFiar && forma.value?.admiteCredito === false ? forma.value.nombre : null,
       cartera,
       esDirecta: esDirecta.value,
       cajaEncendida: sesion.config('cuentas-por-cobrar.funciones.caja', false),

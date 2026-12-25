@@ -34,4 +34,16 @@ export interface VentaConFacturaPedida {
   condicion: CondicionDeVenta;
   autorizacionDeLimiteId?: string | null;
   autorizacionDeCobroDirectoId?: string | null;
+  /** La factura dice un tipo que no es el del régimen y así se registra. */
+  tipoConfirmado?: boolean;
+}
+
+/** Lo que dice el servidor sobre las facturas que caben en el régimen en una fecha de emisión. */
+export interface TiposDeFactura {
+  regimenIva: string | null;
+  propuesto: TipoDeFactura | null;
+  ofrecidos: TipoDeFactura[];
+  motivoSinTipos: string | null;
+  /** Por cada tipo que no cabe pero se admite confirmándolo. */
+  avisos: Partial<Record<TipoDeFactura, string>>;
 }

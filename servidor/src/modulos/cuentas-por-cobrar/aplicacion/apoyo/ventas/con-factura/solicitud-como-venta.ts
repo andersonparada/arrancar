@@ -5,7 +5,14 @@ import { hashDelContenido } from '../hashes-de-venta.js';
 
 /** La misma venta que entienden las reglas comunes: de entrega inmediata, sin forma ni motivo de control. */
 export function comoSolicitudDeVenta(solicitud: SolicitudDeVentaConFactura): SolicitudDeVenta {
-  const { tipoDte: _tipo, serie: _serie, numero: _numero, autorizacion: _autorizacion, ...resto } = solicitud;
+  const {
+    tipoDte: _tipo,
+    serie: _serie,
+    numero: _numero,
+    autorizacion: _autorizacion,
+    tipoConfirmado: _confirmado,
+    ...resto
+  } = solicitud;
   const { fechaDeEmision, localidadId: _localidad, total: _total, ...venta } = resto;
   return {
     ...venta,

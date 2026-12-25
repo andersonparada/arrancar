@@ -72,6 +72,8 @@ const mensajesDeError = computed(() => Object.values(errores.value));
               :cargos="cuenta.cargos.value"
               :disponibles="cuenta.retenciones.value"
               :error="errores.retenciones"
+              :aviso="cuenta.avisoDeRetenciones.value"
+              @reintentar="cuenta.reintentar"
               @agregar="cobro.agregarRetencion()"
               @quitar="cobro.quitarRetencion"
             />

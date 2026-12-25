@@ -78,6 +78,8 @@ export const esquemaDocumento = z.object({
   ivaDelDte: decimalOpcional(2),
   observaciones: textoOpcional(500),
   lineas: z.array(esquemaLinea).min(1).max(MAXIMO_DE_LINEAS),
+  /** Confirma un tipo de factura que no es el del régimen del mes. */
+  tipoConfirmado: z.boolean().optional(),
   /** Solo en un documento sin destino; sin dato, queda sin liquidar. */
   liquidacion: z.array(esquemaLiquidacion).max(MAXIMO_DE_LIQUIDACIONES).nullish(),
   /** Confirmación expresa de la factura especial de una persona jurídica (§24.10-L2). */
@@ -122,6 +124,9 @@ export const esquemaAnulacionDeDocumento = z.object({
 /** Reflejar la anulación de la SAT: el motivo es opcional (por omisión, «Anulado por el emisor en la SAT»). */
 export const esquemaReflejoDeAnulacion = z.object({ motivo: textoOpcional(300) });
 export type ReflejoDeAnulacionSolicitado = z.output<typeof esquemaReflejoDeAnulacion>;
+
+/** La fecha de emisión por la que se preguntan los tipos de factura. */
+export const esquemaFechaDeTipos = z.object({ fecha: z.iso.date() });
 
 export type DocumentoSolicitado = z.output<typeof esquemaDocumento>;
 export type ParamsDeDocumento = z.infer<typeof esquemaParamsDeDocumento>;
