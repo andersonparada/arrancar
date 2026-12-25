@@ -14366,6 +14366,7 @@ y ninguna migración traía su porcentaje. La configuración la cambia solo sopo
 > Base: dictamen de `contador-guatemala` en `docs/modulos/estudio-provision-de-indemnizacion.md`.
 >
 > 1. **Valor de fábrica de `planilla.provisiones.indemnizacion`: ESCALADO AL DUEÑO.** P-10 b (8.33 % fiscal por omisión, configurable por empresa) la aceptó el dueño en persona el 2026-12-02 (§21.1). El representante no la cambia.
+>    - **Respuesta del dueño (2026-12-24): apagada con aviso (`ninguna`).** Cambia P-10 b. Se programa como paso **PL-PROV-0**, con lo de «Si el dueño acepta `ninguna`», al unir PL-EMB-1. Antes del primer cliente con Planilla.
 >    - **Mientras responde:** sigue en `fiscal`. La migración que carga `provision_indemnizacion_fiscal_pct` = 8.3300, vigente desde el 2026-01-01, avanza ya, con las condiciones del punto 4 del dictamen: insertar solo si la clave no tiene ninguna fila, dejar rastro en `core.bitacora_superacceso` y no editar la 0001. Con eso una empresa nueva puede calcular planillas.
 >    - **Recomendación al dueño:** pasar a `ninguna`, con la cifra cargada y un aviso que no bloquee. Motivos: pequeño contribuyente y opcional simplificado no deducen la reserva; sobre utilidades es una elección de método que después solo se cambia con autorización de la SAT (reglamento, art. 11, leído en copia secundaria); y Arrancar es para cualquier régimen.
 >    - **Si el dueño acepta `ninguna`:** se programa como cambio aparte. (a) Las empresas que ya tengan recibos con esa provisión y usaban el valor de fábrica reciben `fiscal` explícito, con motivo y auditoría, para que nada cambie en silencio; lo aprobado no se recalcula. (b) El aviso dice: «Está en régimen sobre utilidades: decida con su contador si llevará reserva para indemnizaciones». Nunca bloquea, y deja de salir cuando la empresa ya eligió un valor de forma explícita, aunque sea `ninguna`. `arquitecto-de-datos` define cómo lee Planilla el régimen; si no se puede leer, el texto es neutro: «Decida con su contador si llevará reserva para indemnizaciones». (c) Las pruebas que dependen del valor de fábrica fijan `fiscal`.
@@ -15771,6 +15772,8 @@ _La decidí con el criterio del dueño, que puede revisarla y cambiarla. Anteced
 7. **Anulación con el mes del pago cerrado:** `fechaExacta` con una fecha abierta, igual en banco, pago y partida.
 8. **Pasos:** 1, 2 y 3 se unen juntos. Los datos nuevos de los alimentos van en la migración A, así que el diseño se ajusta antes del paso 1.
 
+**Respuesta del dueño (2026-12-24) a la consulta con un litigante y el CENADOJ: no por ahora.** Se sigue con lo validado por `abogado-laboral-guatemala`; los puntos dudosos quedan con la regla prudente (retener y no pagar) y la consulta sigue anotada por si cambia de idea.
+
 **Escala al dueño:** nada nuevo. A la consulta legal ya escalada se agrega si los atrasos de hasta seis meses alcanzan lo ya retenido para un embargo común.
 
 También decidió que, si la devolución sale con la planilla o el finiquito, basta además la separación normal de la aprobación; que
@@ -16712,6 +16715,8 @@ _La decidí con el criterio del dueño, que puede revisarla y cambiarla. Anteced
 10. **Textos:** los del dictamen del abogado, con un solo código `resolucion_requerida`. Él confirma la casilla del cierre por error y los dos textos nuevos de P5 y P6.
 
 **Antes de la migración C:** `arquitecto-de-datos` incorpora los puntos 3 y 8 (hecho en §43.16), y `seguridad` los confirma (hecho, en su tercera revisión).
+
+**Respuesta del dueño (2026-12-24) a la consulta con un litigante y el CENADOJ: no por ahora.** Se sigue con lo validado por `abogado-laboral-guatemala`; los puntos dudosos quedan con la regla prudente (retener y no pagar) y la consulta sigue anotada por si cambia de idea.
 
 **Escala al dueño:** nada nuevo. A la consulta legal ya escalada (un litigante y el CENADOJ, antes del primer cliente con Planilla) se suman el oficio que no dice a quién entregar, el destino de lo retenido tras el levantamiento y la firmeza.
 

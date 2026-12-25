@@ -1015,6 +1015,7 @@ Nada de esto da cifras malas ni pierde datos, porque no hay clientes. **SOP-1b y
   - **a) Sí, del todo (recomendada).** Autorizar aprueba una deuda para pago y eso le toca a la empresa. El Propietario conserva su excepción, así que un negocio de una sola persona sigue igual.
   - **b) Solo lo ajeno.** Soporte autoriza lo que registró otra persona, pero no lo propio.
   - **c) Sigue como hoy.** Soporte autoriza todo, aunque con SOP-1 ya no registra documentos nuevos ni los paga.
+  - **Respuesta del dueño (2026-12-24): c), sigue como hoy.** Soporte autoriza y queda registrado; `documentos.autorizar` y `documentos.autorizar-propios` quedan en `configura`. D-1 cerrada: donde este documento la dé por pendiente, manda esta línea.
 
   Mientras no responda, vale c. El punto 6 dice qué cambia con cada respuesta.
 
