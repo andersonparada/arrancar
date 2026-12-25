@@ -114,7 +114,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 
 8. **CU-5g** y 9. **CU-5gc:** no sumar dos veces una compra que ya venía en el saldo inicial. Mientras tanto, esa compra no se asigna a la siembra.
 
-10. **EM-2.14** y 11. **EM-2.15:** rastro de la fecha de inicio y aviso de compras anteriores, antes de cerrar la carga inicial.
+10. **EM-2.14** y 11. **EM-2.15** (hechos, 2026-12-25): rastro de la fecha de inicio y aviso de compras anteriores, antes de cerrar la carga inicial.
 
 **Servidor, libros y soporte (3)**
 
