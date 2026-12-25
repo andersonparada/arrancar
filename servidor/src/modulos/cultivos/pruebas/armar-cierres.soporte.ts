@@ -106,6 +106,7 @@ export function armarCierres() {
     repartos: { mesesSinElCiclo: async () => [] },
     manoDeObra: { delCiclo: async () => null },
     devoluciones: { pendientesDe: async () => [], devolver: async () => ({ recalculo: null, ajustes: [] }) },
+    costosDePlanilla: { enVariacion: async () => [] } as unknown as DependenciasDeCierres['costosDePlanilla'],
     referencias: { insumos: async () => new Map() },
     reapertura: new ComprobadorDeReapertura({
       validador: parcelasOcupadas,

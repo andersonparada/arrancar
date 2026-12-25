@@ -8664,3 +8664,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   representante: la salida para quien lleva y aprueba solo la planilla se explica; Oficina de la finca atiende el recargo
   de asueto; el aviso de respaldos que solo resuelve soporte no sale en la empresa. Sin migraciones ni permisos nuevos.
   Detalle y pendientes en `docs/modulos/lista-primer-cliente-finca.md`.
+- **2026-12-25 — Planilla PL-11c, el resto.** Con la siembra ya cerrada se anota el trabajo de antes del cierre y la planilla se
+  aprueba y se anula: el costo va a la variación de producción, no cambia lo cosechado y vuelve a la siembra si se reabre. Las
+  labores de meses anteriores sin planilla aprobada se avisan en la lista de planillas y en la revisión del mes (migraciones
+  Cultivos `0085` y Planilla `0162`, sin permisos nuevos). Lo del 31 de diciembre queda para antes de diciembre de 2027.
+  Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.23.

@@ -13,8 +13,9 @@ export class CostoEnCultivosPorMediador implements CostoEnCultivos {
     return (await this.modulos.activosPara(cuentaId)).has('cultivos');
   }
 
-  async asignar(operador: Operador, orden: OrdenDeCostoDePlanilla): Promise<void> {
-    await mediador.enviar(operador, 'cultivos.asignar_costo_de_planilla', orden);
+  async asignar(operador: Operador, orden: OrdenDeCostoDePlanilla): Promise<string[]> {
+    const respuesta = await mediador.enviar(operador, 'cultivos.asignar_costo_de_planilla', orden);
+    return respuesta.siembrasCerradas;
   }
 
   async anular(operador: Operador, datos: { planillaId: string; fecha: string }): Promise<void> {

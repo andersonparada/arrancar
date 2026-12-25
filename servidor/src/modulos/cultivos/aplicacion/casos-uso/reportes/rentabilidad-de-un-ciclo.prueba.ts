@@ -135,3 +135,37 @@ describe('la cuota mínima del IGSS sin repartir', () => {
     expect((await pedir()).notas.join()).not.toContain('Cuota mínima');
   });
 });
+
+describe('la mano de obra que llegó con la siembra ya cerrada', () => {
+  const conVariacion = (siembras: { ciclo: string; centavos: number }[]) => {
+    const propias = new Proxy(consultas, {
+      get: (reales, consulta) =>
+        consulta === 'manoDeObraEnVariacion' ? async () => siembras : Reflect.get(reales, consulta),
+    });
+    const pedido = { clave: 'rentabilidad', vista: vista() };
+    return new ConsultarReporte({ ...dependencias, consultas: propias }).ejecutar(operador, pedido);
+  };
+
+  it('se dice cuánto no está restado en el margen y de qué siembras', async () => {
+    const { notas } = await conVariacion([
+      { ciclo: 'Tabaco 2026', centavos: 300000 },
+      { ciclo: 'Maíz 2026', centavos: 5000 },
+    ]);
+
+    expect(notas).toContain(
+      'Mano de obra que llegó con la siembra ya cerrada y no está restada en el margen: Q3050.00 (Tabaco 2026, Maíz 2026).',
+    );
+  });
+
+  it('lo anulado que sigue en el costo se dice al revés', async () => {
+    const { notas } = await conVariacion([{ ciclo: 'Tabaco 2026', centavos: -12050 }]);
+
+    expect(notas).toContain(
+      'Mano de obra anulada con la siembra ya cerrada que sigue restada en el margen: Q120.50 (Tabaco 2026).',
+    );
+  });
+
+  it('sin nada en variación no hay nota', async () => {
+    expect((await pedir()).notas.join()).not.toContain('siembra ya cerrada');
+  });
+});

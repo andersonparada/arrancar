@@ -1,3 +1,4 @@
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type * as api from '../../servicios/dias-de-cuadrilla.tipos';
 import type { TarjetaEnEdicion } from './tipos-del-dia';
 
@@ -59,11 +60,17 @@ export function elegirLote(tarjeta: TarjetaEnEdicion, parcelaId: string | null):
   tarjeta.dondeTexto = '';
 }
 
-/** Las siembras por nombre; si dos se llaman igual, con su código. */
+const conSuCierre = (nombre: string, cerradaEl?: string) =>
+  cerradaEl ? `${nombre} (cerrada el ${formatearFecha(cerradaEl)})` : nombre;
+
+/** Las siembras por nombre; si dos se llaman igual, con su código; las ya cerradas lo dicen. */
 export function opcionesDeSiembra(siembras: Siembras): { cicloId: string; nombre: string }[] {
   const repetido = (nombre: string) => siembras.filter((s) => s.nombre === nombre).length > 1;
   return siembras
-    .map((s) => ({ cicloId: s.cicloId, nombre: repetido(s.nombre) ? `${s.nombre} (${s.codigo})` : s.nombre }))
+    .map((s) => {
+      const nombre = repetido(s.nombre) ? `${s.nombre} (${s.codigo})` : s.nombre;
+      return { cicloId: s.cicloId, nombre: conSuCierre(nombre, s.cerradaEl) };
+    })
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { numeric: true }));
 }
 

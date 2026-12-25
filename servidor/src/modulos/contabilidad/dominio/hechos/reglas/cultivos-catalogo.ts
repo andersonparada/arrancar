@@ -5,7 +5,11 @@ import {
 } from './cultivos-ajustes-de-division.js';
 import { ReglaDeAsignacionAnulada, ReglaDeCostoAsignado } from './cultivos-asignaciones.js';
 import { ReglaDeCompraYaContada, ReglaDeCompraYaContadaAnulada } from './cultivos-compras-ya-contadas.js';
-import { ReglaDeCostoDePlanillaAnulado, ReglaDeCostoDePlanillaAsignado } from './cultivos-costo-de-planilla.js';
+import {
+  ReglaDeCostoDePlanillaAnulado,
+  ReglaDeCostoDePlanillaAsignado,
+  ReglaDeCostoDePlanillaReclasificado,
+} from './cultivos-costo-de-planilla.js';
 import { ReglaDeCicloCerrado } from './cultivos-ciclo-cerrado.js';
 import {
   ReglaDeCicloReabierto,
@@ -35,6 +39,7 @@ const reglasDeCostos = (): ReglaDeHecho[] => [
   new ReglaDeJornalesAnulados(),
   new ReglaDeCostoDePlanillaAsignado(),
   new ReglaDeCostoDePlanillaAnulado(),
+  new ReglaDeCostoDePlanillaReclasificado(),
   new ReglaDeDepreciacionCargada(),
   new ReglaDeCargoDeDepreciacionAnulado(),
   new ReglaDeCostoAsignado(),

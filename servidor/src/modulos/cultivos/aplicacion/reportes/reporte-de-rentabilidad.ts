@@ -1,7 +1,7 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { FiltroDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
-import type { ConsultasDeReportes } from '../puertos/reportes.js';
+import type { ConsultasDeReportes, FiltroDeRentabilidad } from '../puertos/reportes.js';
 import { avisoDePorDescargar } from './aviso-de-por-descargar.js';
 import {
   columna,
@@ -13,6 +13,7 @@ import {
 import { lineasQueSeOfrecen, seccionesDeLineasSinAsignar } from './secciones-comunes.js';
 import { leyendaDeBodegas, sinAjustesParciales } from './cifras-por-bodega.js';
 import { seccionPorParcela } from './seccion-por-parcela.js';
+import { notasDeVariacion } from './notas-de-variacion.js';
 import { columnasSegunVentas, ventasDelReporte } from './ventas-de-la-rentabilidad.js';
 
 /** Sin el alcance total de bodegas, la existencia estimada no puede contar lo que va de una a otra. */
@@ -60,14 +61,16 @@ export const notaDeCuotaMinima = (centavos: number): string =>
 /** Las ventas y sus notas; delante, si falta sumar mano de obra del período o de antes (§10.3). */
 async function ventasYNotas(
   { consultas, manoDeObra }: FuentesDeReporte,
-  { operador, filtro, vista }: { operador: Operador; filtro: FiltroDeReporte; vista: VistaDeReporte },
+  { operador, filtro, vista }: { operador: Operador; filtro: FiltroDeRentabilidad; vista: VistaDeReporte },
 ) {
   const { ventas, notasDeVentas } = await ventasDelPeriodo(consultas, filtro, vista);
   const falta = await manoDeObra.faltaPorSumar(operador, await consultas.laboresDelDia(filtro));
   const sinRepartir = (await manoDeObra.cuotaMinimaSinRepartir?.(operador, filtro)) ?? 0;
+  const variacion = await consultas.manoDeObraEnVariacion(filtro);
   const notas = [
     ...(falta ? [NOTA_SIN_LA_MANO_DE_OBRA_DEL_DIA] : []),
     ...(sinRepartir > 0 ? [notaDeCuotaMinima(sinRepartir)] : []),
+    ...notasDeVariacion(variacion, ventas.seMuestran),
     ...notasDeVentas,
   ];
   return { ventas, notas };
@@ -108,7 +111,7 @@ export const rentabilidad: DefinicionDeReporte = {
     const filas = await consultas.rentabilidad(pedido);
     const porParcela = await consultas.rentabilidadPorParcela(pedido);
     const sinAsignar = await loSinAsignar(fuentes, { operador, filtro, vista });
-    const { ventas, notas } = await ventasYNotas(fuentes, { operador, filtro, vista });
+    const { ventas, notas } = await ventasYNotas(fuentes, { operador, filtro: pedido, vista });
     const delCiclo = sinAjustesParciales(filas, CON_EL_AJUSTE, vista);
     return {
       columnas: columnasSegunVentas(COLUMNAS_POR_CICLO, ventas),

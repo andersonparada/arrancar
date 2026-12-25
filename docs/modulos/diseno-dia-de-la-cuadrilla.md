@@ -1517,7 +1517,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-JC | Vincular jornaleros de Cultivos con trabajadores | Servidor y cliente | PL-DIA-8a | Cliente con Cultivos y Planilla |
 | PL-11a | **Hecho (2026-12-24), ver §19.19.** Corregir las tres consultas; módulo de rubro por parte de costo; `repartos_de_linea`; `tarjeta_id` en lugar de `labor_id` en `costos_de_recibo` | Servidor | PL-DIA-8b, PL-DIA-11 | Cliente con Cultivos y Planilla |
 | PL-11b | **Hecho (2026-12-24), ver §19.20.** Asignar y anular el costo en Cultivos, con trabajo común, formación y liberaciones; transitoria en cero. Casos 8, 11 y 34 | Servidor | PL-11a | Cliente con Cultivos y Planilla |
-| PL-11c | **Parte corta hecha (2026-12-24), ver §19.21**; el resto es «PL-11c, el resto; primer mes». Trabajo que llega con la siembra cerrada, aviso de fin de mes, las tres salidas del 31 de diciembre y desbloqueo de «De Planilla» con su fecha | Servidor y cliente | PL-11b | Cliente con Cultivos y Planilla |
+| PL-11c | **Hecho (2026-12-25), ver §19.21 (desbloqueo) y §19.23 (siembra cerrada y aviso de fin de mes).** Lo del 31 de diciembre queda para antes de diciembre de 2027. Trabajo que llega con la siembra cerrada, aviso de fin de mes, las tres salidas del 31 de diciembre y desbloqueo de «De Planilla» con su fecha | Servidor y cliente | PL-11b | Cliente con Cultivos y Planilla |
 | FINCA-RESTOS (campo) | **Hecho (2026-12-24), ver §19.22.** Restos de PL-11a, PL-11b, PL-11c y CU-9c para la primera finca | Servidor y cliente | PL-11c | Primer cliente: la finca |
 | PL-DIA-16 | Excepciones de precio por siembra, lote y persona | Servidor y cliente | PL-DIA-9 | Después |
 | PL-DIA-17 | Mover el costo de una labor a otra siembra | Servidor y cliente | PL-11b | Después |
@@ -2204,8 +2204,8 @@ Decisiones:
 - Una tarjeta con varias labores se reparte entre ellas por sus jornales.
 - **En el costo de la siembra la mano de obra va en una fila por planilla y rubro**, sin el monto de cada labor: dejaría deducir
   lo que ganó una persona (§10.5).
-- **Con una siembra ya cerrada la planilla no se aprueba ni se anula**; el mensaje la nombra para reabrirla. PL-11c lo cambia
-  por la variación.
+- **Con una siembra ya cerrada la planilla no se aprueba ni se anula**; el mensaje la nombra para reabrirla. PL-11c lo cambió
+  por la variación (§19.23).
 - El costo estimado deja de contar lo aprobado, y sin nada pendiente no se ofrece: el cierre ya no espera lo pagado.
 - Contabilidad descarga `mano_de_obra_por_asignar` por finca con `cultivos.costo_de_planilla_asignado` y la reversa con
   `…_anulado` (origen `cultivos.costos-de-planilla`, documento la planilla).
@@ -2220,7 +2220,7 @@ Decisiones:
 Pendientes (casos raros con salida manual, sin programar):
 
 - El rechazo del cierre no suma el séptimo de una semana que cruza el período y aún no se aprueba: si la siembra se cerró antes,
-  aprobar pide reabrirla.
+  va a variación (§19.23).
 - Apagar Cultivos entre calcular y aprobar, o después de aprobar, no manda ni anula la orden: la transitoria se ajusta a mano.
 - No hay aviso automático si la transitoria no cuadra (cuadra por construcción).
 - Anotar o corregir **después de aprobar** un día de gente con sueldo no mueve el costo (la siembra queda sin lo nuevo, o lo
@@ -2288,6 +2288,47 @@ Pendientes (casos raros con salida manual):
 - Una empresa que fijó 30.55 sin llevar la reserva sigue viendo el estimado más alto: se cambia a 20.83 en Configuración.
 - El estimado no distingue los contratos a plazo o por obra, que sin `indemnizacion_en_contratos_a_plazo` no provisionan
   indemnización: con la reserva encendida queda algo más alto para ellos.
+
+### 19.23 PL-11c, el resto, hecho (2026-12-25)
+
+Con la siembra ya cerrada la planilla se aprueba y se anula, y las labores de meses anteriores sin planilla aprobada se
+avisan. Migraciones Cultivos `0085` (`costos_de_planilla.tratamiento`) y Planilla `0162` (`planilla.costo_estimado_de_labores`
+admite también las labores que no son de una siembra). Ruta nueva `GET /planilla/labores-sin-planilla`
+(`planilla.planillas.ver`; el monto, solo con `planilla.montos.ver`). Sin permisos nuevos.
+
+Decisiones:
+
+- **El día de la cuadrilla ofrece una siembra cerrada** en las fechas hasta la de su cierre («Tabaco (cerrada el …)»). Después de
+  esa fecha, no.
+- **Aprobar con la siembra cerrada:** el costo se guarda en `costos_de_planilla` como `a_variacion`, sin fila en el auxiliar (lo
+  cosechado y vendido no cambia). Contabilidad lo carga a `variacion_de_produccion_agricola` y «Mano de obra por asignar» queda
+  en cero. La aprobación avisa qué siembra era, sin cifras.
+- **Anular** agrega la fila contraria; con la siembra cerrada va a variación y la siembra no cambia. Si la contraria no va a la
+  cuenta del cargo (se cerró o se reabrió en medio), Contabilidad recibe además `cultivos.costo_de_planilla_reclasificado`, que
+  mueve la diferencia entre «en proceso» y la variación.
+- **Reabrir la siembra** (también por anular el inicio de producción o desligar el activo) mete a su auxiliar lo que estaba en
+  variación, con su aviso, como los insumos (`diseno-cultivos.md` §3.6).
+- La pestaña «Costos» de la siembra dice cuánto está en variación.
+- La «Rentabilidad por ciclo» dice en una nota cuánto de las siembras que muestra está en variación y por eso no está
+  restado en el margen (o, si se anuló, sigue restado). No cambia lo cosechado ni el margen.
+- Lo que la aprobación avisa se muestra al aprobar.
+- **Aviso de fin de mes:** cuenta las labores anotadas hasta el fin del mes anterior sin planilla aprobada, de siembra o no (también
+  sin Cultivos). Sale en la lista de planillas y, con Contabilidad, en la revisión del mes (hasta el fin de ese mes). El estimado
+  suma salario, séptimo, bonificación, cuotas patronales (IGSS y, si la empresa los paga, IRTRA e INTECAP) y lo que provisiona.
+  Cuenta solo las fincas que ve quien consulta. No pide motivo ni bloquea.
+
+Pendientes:
+
+- **Antes de diciembre de 2027:** las tres salidas del 31 de diciembre (§13, punto 5).
+- La nota de «Costo por centro» espera a que exista ese reporte (CC-10).
+- **Siembra dividida cuyo ciclo nuevo ya está cerrado:** la planilla con labores del origen anteriores a la división todavía se
+  rechaza (`ciclo_de_la_division_cerrado`), y reabrir el origen también. Salida manual: reabrir el ciclo nuevo, aprobar y
+  cerrarlo otra vez.
+- Una siembra cerrada se ofrece también en las fechas antiguas de sus labores de ayer propuestas; no hay aviso en la pantalla del
+  día de que ese costo irá a variación (sí lo dice el nombre y la aprobación).
+- El estimado del aviso es aproximado: no usa los factores de Cultivos, así que puede diferir del que muestra la siembra.
+- Falta que `contador-guatemala` revise la partida a variación y la reclasificación, y `seguridad` la función cambiada.
+- Los montos de las pantallas nuevas no se vieron en el navegador.
 
 ## 20. Límites de este diseño
 

@@ -41,16 +41,6 @@ export const laborDelDiaNoSeAnula = () =>
     'Esta labor se anotó en El día de la cuadrilla: corríjala allí.',
   );
 
-/** Una planilla no puede cargar ni quitar costo de una siembra cerrada: se reabre primero. */
-export const siembraCerradaParaLaPlanilla = (
-  { nombre, fechaDeCierre }: { nombre: string; fechaDeCierre: string | null },
-  al: 'aprobar' | 'anular',
-) =>
-  new LaborDelDiaRechazada(
-    'siembra_cerrada_para_la_planilla',
-    `La siembra «${nombre}» ${fechaDeCierre ? `se cerró el ${enDiaMesAnio(fechaDeCierre)}` : 'ya no está abierta'} y esta planilla tiene mano de obra suya. Pida que la reabran en Cultivos, vuelva a ${al} la planilla y ciérrela otra vez.`,
-  );
-
 export const laborDeLaPlanillaNoVisible = () =>
   new LaborDelDiaRechazada(
     'labor_de_la_planilla_no_visible',

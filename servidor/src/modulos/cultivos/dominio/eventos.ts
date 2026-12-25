@@ -171,6 +171,16 @@ export class CostoDePlanillaAsignado extends EventoDominio<DatosDeCostoDePlanill
   }
 }
 
+export class CostoDePlanillaReclasificado extends EventoDominio<
+  EventosDominio['cultivos.costo_de_planilla_reclasificado']
+> {
+  readonly nombre = 'cultivos.costo_de_planilla_reclasificado';
+
+  constructor(datos: EventosDominio['cultivos.costo_de_planilla_reclasificado']) {
+    super(datos);
+  }
+}
+
 /** Se anuló la planilla: compensa a `CostoDePlanillaAsignado`. */
 export class CostoDePlanillaAnulado extends EventoDominio<DatosDeCostoDePlanilla> {
   readonly nombre = 'cultivos.costo_de_planilla_anulado';

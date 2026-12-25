@@ -60,6 +60,8 @@ function dependencias(): DependenciasDelCostoDePlanilla {
       },
       cargosVigentes: async () => guardados.filter(({ tipo }) => tipo === 'cargo'),
       contarCargosVigentes: async () => guardados.filter(({ tipo }) => tipo === 'cargo').length + ocultos,
+      estaEnElAuxiliar: async (id) => auxiliar.some((fila) => fila.origenId === id && !fila.esReversa),
+      enVariacion: async () => [],
     },
     ciclos: { buscarBloqueando: async () => ciclo, guardar: async () => {} } as never,
     auxiliar: { agregar: async (fila: FilaNuevaDelAuxiliar) => void auxiliar.push(fila) } as never,
@@ -97,7 +99,7 @@ describe('el costo de una planilla en Cultivos', () => {
       ['deshije', false],
       ['cerco', true],
     ]);
-    expect(JSON.stringify(eventos.publicados)).toContain('"aBolsa":true,"montoCentavos":1100');
+    expect(JSON.stringify(eventos.publicados)).toContain('"aBolsa":true,"aVariacion":false,"montoCentavos":1100');
   });
 
   it('una tarjeta de siembra sin labor visible detiene la aprobación', async () => {
@@ -131,5 +133,45 @@ describe('el costo de una planilla en Cultivos', () => {
     saldoDeLaBolsa = -1100;
 
     await expect(anular()).rejects.toMatchObject({ codigo: 'bolsa_sin_saldo' });
+  });
+
+  describe('con la siembra ya cerrada', () => {
+    const cerrar = () => ciclo.cerrar('2026-05-12');
+    const reclasificadas = () =>
+      eventos.publicados.filter(({ nombre }) => nombre === 'cultivos.costo_de_planilla_reclasificado');
+
+    it('paga igual: el costo va a variación y no entra al auxiliar', async () => {
+      cerrar();
+
+      const respuesta = await asignar([tarjeta, comun]);
+
+      expect(respuesta.siembrasCerradas).toEqual([ciclo.instantanea().nombre]);
+      expect(auxiliar).toEqual([]);
+      expect(guardados.map((c) => c.tratamiento)).toEqual(['a_variacion', 'al_ciclo']);
+      expect(JSON.stringify(eventos.publicados)).toContain('"aVariacion":true,"montoCentavos":1100');
+    });
+
+    it('al anular lo que entró antes del cierre, la contraria va a variación y la siembra no cambia', async () => {
+      await asignar([tarjeta]);
+      cerrar();
+
+      await anular();
+
+      expect(auxiliar).toHaveLength(1);
+      expect(guardados[1]).toMatchObject({ tipo: 'reversa', tratamiento: 'a_variacion' });
+      expect(reclasificadas()).toHaveLength(1);
+      expect(JSON.stringify(reclasificadas())).toContain('"aVariacion":false,"montoCentavos":1100');
+    });
+
+    it('al anular lo que ya iba a variación no reclasifica nada', async () => {
+      cerrar();
+      await asignar([tarjeta]);
+
+      await anular();
+
+      expect(auxiliar).toEqual([]);
+      expect(guardados[1]).toMatchObject({ tratamiento: 'a_variacion' });
+      expect(reclasificadas()).toEqual([]);
+    });
   });
 });

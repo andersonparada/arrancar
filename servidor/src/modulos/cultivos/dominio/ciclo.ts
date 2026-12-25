@@ -163,6 +163,14 @@ export class Ciclo extends Entidad<CicloId> {
   }
 
   /**
+   * Abierto, o ya cerrado y el trabajo es de antes del cierre: lo que se anota tarde se admite y su costo va a variación.
+   */
+  admiteTrabajoDel(fecha: string): boolean {
+    const { estado, fechaDeCierre } = this.propiedades;
+    return this.estaAbierto() || (estado === 'cerrado' && fechaDeCierre !== null && fecha <= fechaDeCierre);
+  }
+
+  /**
    * La primera labor, aplicación o asignación de un ciclo planificado lo pasa a «en curso» sin tocar la fecha de siembra
    * (una labor puede ser la preparación del suelo). Devuelve si cambió algo.
    */

@@ -1,3 +1,4 @@
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { CostoDelCiclo, CostosDelCiclo } from '../../servicios/labores.api';
 import { OPCIONES_DE_ORIGEN_DE_COSTO } from './detalles-de-labor';
 
@@ -41,4 +42,12 @@ export function cifrasDeLoGastado(costos: CostosDelCiclo): { nombre: string; mon
     ...(otros ? [{ nombre: 'Traslados, pérdidas y cierre', monto: centavosATexto(otros) }] : []),
     { nombre: 'Queda en la siembra', monto: costos.quedaEnElCiclo },
   ];
+}
+
+/** La mano de obra que llegó tarde: dónde quedó y qué no cambió. Negativa si se anuló una planilla después del cierre. */
+export function textoDeLaVariacion(monto: string): string {
+  const anulada = monto.startsWith('-');
+  const cuanto = formatearMonto(anulada ? monto.slice(1) : monto);
+  const que = anulada ? 'Se anularon' : 'Llegaron';
+  return `${que} ${cuanto} de mano de obra de planillas con la siembra ya cerrada: ${anulada ? 'quedan restados en' : 'están en'} variación de producción y no cambian lo ya cosechado. Si la reabre, entran a su costo.`;
 }

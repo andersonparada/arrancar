@@ -1135,6 +1135,13 @@
       "when": 1798210977848,
       "tag": "0161_pl_igss_min_correcciones",
       "breakpoints": true
+    },
+    {
+      "idx": 162,
+      "version": "7",
+      "when": 1798211598846,
+      "tag": "0162_pl_11c_labores_sin_planilla",
+      "breakpoints": true
     }
   ]
 }

@@ -202,3 +202,11 @@ describe('el lugar al corregir y en el borrador', () => {
     expect(releer(sinElegir).faltaElLugar).toBe(true);
   });
 });
+
+describe('una siembra ya cerrada', () => {
+  it('se ofrece diciendo desde cuándo está cerrada', () => {
+    const [opcion] = opcionesDeSiembra([{ ...siembra('t', 'Tabaco'), cerradaEl: '2026-03-15' }]);
+
+    expect(opcion?.nombre).toBe('Tabaco (cerrada el 15/03/2026)');
+  });
+});

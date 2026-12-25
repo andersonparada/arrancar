@@ -10,7 +10,7 @@ import VentanaDeFiniquitoNuevo from '../componentes/planillas/VentanaDeFiniquito
 import VentanaDePlanillaNueva from '../componentes/planillas/VentanaDePlanillaNueva.vue';
 import { detallesDeLaTarjeta, nombreDelTipoDePlanilla } from '../composables/planillas/detalles-de-planilla';
 import { NOMBRES_DE_ESTADO_DE_PLANILLA, numeroDePlanilla } from '../composables/planillas/edicion-de-planilla';
-import { usarAvisoDeReserva } from '../composables/planillas/usar-aviso-de-reserva';
+import { usarAvisosDePlanillas } from '../composables/planillas/usar-avisos-de-planillas';
 import { usarPlanillas } from '../composables/planillas/usar-planillas';
 import { VENTANAS_PLANILLA } from '../textos';
 
@@ -28,7 +28,7 @@ const {
   finiquito,
   finiquitoHabilitado,
 } = usarPlanillas();
-const avisoDeReserva = usarAvisoDeReserva();
+const avisos = usarAvisosDePlanillas();
 </script>
 
 <template>
@@ -48,7 +48,7 @@ const avisoDeReserva = usarAvisoDeReserva();
       </BotonBase>
     </EncabezadoPagina>
 
-    <AvisosDeLaEmpresa class="mb-4" :avisos="avisoDeReserva" />
+    <AvisosDeLaEmpresa class="mb-4" :avisos="avisos" />
 
     <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
     <EstadoVacio

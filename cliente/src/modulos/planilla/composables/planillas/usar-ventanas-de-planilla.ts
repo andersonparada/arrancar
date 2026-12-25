@@ -5,7 +5,9 @@ import {
   type JornadasDeLaPlanilla,
   type Planilla,
 } from '../../servicios/planillas.api';
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
+import { mostrarAdvertencias } from '../descuentos/avisos-de-descuentos';
 import {
   AJUSTE_SOBRE_EL_PLAN,
   ajusteCerrado,
@@ -30,13 +32,18 @@ export function usarAprobacion(
   ficha: { cambios: Ref<FichaDeAprobacion | null>; jornadas: Ref<JornadasDeLaPlanilla | null> },
   recargar: () => Promise<void>,
 ) {
+  const avisos = usarAvisos();
   const pedidos = computed(() => motivosPedidos(ficha.cambios.value, ficha.jornadas.value));
   const accion = usarAccionConVentana({
     cerrada: aprobacionCerrada,
     validar: (edicion) => problemasDeAprobacion(edicion, pedidos.value),
     enviar: (edicion) => apiPlanillas.aprobar(planilla.value?.id ?? '', datosDeAprobacion(edicion, pedidos.value)),
     exito: (aprobada) => `Planilla ${numeroDePlanilla(aprobada)} aprobada.`,
-    alTerminar: recargar,
+    // Lo que la aprobación avisa solo viene en su respuesta: la ficha, ya aprobada, no lo vuelve a traer.
+    alTerminar: (aprobada) => {
+      mostrarAdvertencias(avisos, aprobada.advertencias);
+      return recargar();
+    },
   });
   return { ...accion, pedidos, abrir: () => accion.abrir({ ...aprobacionCerrada(), abierta: true }) };
 }

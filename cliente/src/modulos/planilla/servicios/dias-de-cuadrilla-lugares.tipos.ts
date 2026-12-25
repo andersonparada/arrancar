@@ -25,5 +25,7 @@ export interface SiembraParaLabores {
   cultivo: string;
   /** Cómo se lee la labor hecha en toda la siembra. */
   texto: string;
+  /** Solo si ya está cerrada: admite el trabajo de antes de esa fecha. */
+  cerradaEl?: string;
   parcelas: { id: string; codigo: string; nombre: string; texto: string }[];
 }

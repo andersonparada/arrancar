@@ -1,7 +1,9 @@
 import { sql } from 'drizzle-orm';
 import type { CicloDelReporte, FilaDeReporte } from '../../aplicacion/dto/reporte.dto.js';
-import type { FiltroDeRentabilidad } from '../../aplicacion/puertos/reportes.js';
+import type { FiltroDeRentabilidad, ManoDeObraFueraDelCiclo } from '../../aplicacion/puertos/reportes.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { enVariacionDe } from './en-variacion.sql.js';
 import { filasDe, periodoDe } from './lectura-de-reportes.js';
 import { CON_LOTES } from './lotes-del-ciclo.sql.js';
 import { AJUSTE_DEL_CIERRE, conAjusteEnElPeriodo, esCostoProvisional } from './ajuste-del-cierre.sql.js';
@@ -56,6 +58,17 @@ const rentabilidad = (filtro: FiltroDeRentabilidad) => sql`
    ${CIFRAS_DE_CADA_CICLO}
    order by c.codigo`;
 
+/** Las siembras que salen en el reporte y tienen mano de obra fuera de su costo (o anulada que sigue en él). */
+const manoDeObraEnVariacion = (filtro: FiltroDeRentabilidad) => sql`
+  with ${periodoDe(filtro)}, ${CON_LOTES}, ${ventasDeLosLotes(filtro.tasaDeIva)}, ${AJUSTE_DEL_CIERRE},
+  ${ciclosDeRentabilidad(filtro)}
+  select c.codigo as ciclo, v.monto::text as monto
+    from ciclos_r x
+    join cultivos.ciclos c on c.id = x.ciclo_id
+   cross join lateral (select ${enVariacionDe(sql`c.id`)} as monto) v
+   where v.monto <> 0
+   order by c.codigo`;
+
 /** Se mira en Inventarios y no en Ventas, cuya seguridad por cajas esconde las ventas a quien no las tiene asignadas. */
 const HAY_VENTAS_DE_LOTES = sql`select exists (
   select 1 from inventarios.movimientos m join inventarios.documentos d on d.id = m.documento_id
@@ -71,6 +84,11 @@ export class ConsultasDeRentabilidad {
   cicloDelReporte = async (cicloId: string): Promise<CicloDelReporte | null> => {
     const consulta = sql`select id, codigo || ' · ' || nombre as nombre from cultivos.ciclos where id = ${cicloId}::uuid`;
     return (await transaccionEnCurso().execute<CicloDelReporte & Record<string, unknown>>(consulta)).rows[0] ?? null;
+  };
+  manoDeObraEnVariacion = async (filtro: FiltroDeRentabilidad): Promise<ManoDeObraFueraDelCiclo[]> => {
+    type Fila = { ciclo: string; monto: string };
+    const { rows } = await transaccionEnCurso().execute<Fila>(manoDeObraEnVariacion(filtro));
+    return rows.map(({ ciclo, monto }) => ({ ciclo, centavos: aCentavos(monto) }));
   };
   hayVentasDeLotes = async (): Promise<boolean> =>
     (await transaccionEnCurso().execute<{ hay: boolean }>(HAY_VENTAS_DE_LOTES)).rows[0]!.hay;

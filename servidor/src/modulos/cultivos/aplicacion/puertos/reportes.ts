@@ -27,6 +27,12 @@ export interface VentasPorDescargar {
   total: string;
 }
 
+/** Una siembra con mano de obra en variación de producción; en negativo, la anulada que sigue en su costo. */
+export interface ManoDeObraFueraDelCiclo {
+  ciclo: string;
+  centavos: number;
+}
+
 /** Las lecturas de cada reporte de §13: filas planas, en la transacción del operador y con su seguridad (RLS). */
 export interface ConsultasDeReportes {
   hojaPorRubro(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
@@ -43,6 +49,8 @@ export interface ConsultasDeReportes {
   perdidas(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   rentabilidad(filtro: FiltroDeRentabilidad): Promise<FilaDeReporte[]>;
   rentabilidadPorParcela(filtro: FiltroDeRentabilidad): Promise<FilaDeReporte[]>;
+  /** De las siembras que salen en la rentabilidad, las que tienen mano de obra en variación. */
+  manoDeObraEnVariacion(filtro: FiltroDeRentabilidad): Promise<ManoDeObraFueraDelCiclo[]>;
   /** El ciclo por el que se filtra, si el operador lo ve. */
   cicloDelReporte(cicloId: string): Promise<CicloDelReporte | null>;
   /** Las labores anotadas en «El día de la cuadrilla» de las siembras vivas del período, hasta su fin. */

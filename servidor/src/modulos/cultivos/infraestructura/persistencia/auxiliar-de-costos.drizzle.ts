@@ -8,6 +8,7 @@ import { juntarLaPlanilla } from '../../dominio/costos-de-planilla-juntos.js';
 import { ciclos } from './ciclos.tablas.js';
 import { costosDePlanilla } from './costos-de-planilla.tablas.js';
 import { costosDelCiclo, ORIGENES_DE_CARGO, type OrigenDeCosto } from './costos-del-ciclo.tablas.js';
+import { enVariacionDe } from './en-variacion.sql.js';
 import { trasladosDelCiclo } from './traslados-del-ciclo.drizzle.js';
 import { GuardasDeDivision } from './guardas-de-division.drizzle.js';
 import { rubros } from './rubros.tablas.js';
@@ -72,9 +73,11 @@ export class AuxiliarDeCostosDrizzle implements AuxiliarDeCostos {
       .filter(({ fila }) => fila.origen === 'traslado_entre_ciclos')
       .map(({ fila }) => fila.origenId);
     const traslados = await trasladosDelCiclo(cicloId, idsDeTraslado);
+    const enVariacion = await manoDeObraEnVariacion(cicloId);
     return {
       cicloId,
       ...cifrasDelCiclo(filas.map((f) => f.fila)),
+      ...(enVariacion === 0 ? {} : { manoDeObraEnVariacion: deCentavos(enVariacion) }),
       filas: juntarLaPlanilla(
         filas.map(({ fila, rubroNombre }) => aDto(fila, rubroNombre, traslados.get(fila.origenId) ?? null)),
         await planillasDelCiclo(cicloId),
@@ -102,6 +105,13 @@ async function planillasDelCiclo(cicloId: string): Promise<Map<string, string>> 
     .from(costosDePlanilla)
     .where(eq(costosDePlanilla.cicloId, cicloId));
   return new Map(filas.map(({ id, planillaId }) => [id, planillaId]));
+}
+
+async function manoDeObraEnVariacion(cicloId: string): Promise<number> {
+  const { rows } = await transaccionEnCurso().execute<{ total: string }>(
+    sql`select ${enVariacionDe(sql`${cicloId}::uuid`)}::text as total`,
+  );
+  return aCentavos(rows[0]!.total);
 }
 
 /** El costo real: la suma de las filas de cargo (con sus reversas), sin cosecha, pérdida ni traslado (§3.5). */

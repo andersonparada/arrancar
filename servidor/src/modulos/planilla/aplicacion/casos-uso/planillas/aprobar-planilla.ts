@@ -4,6 +4,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { decidirAprobacion, type HallazgosDeLosRecibos } from '../../../dominio/aprobacion-de-planilla.js';
 import type { ConteoDeHallazgos } from '../../puertos/puertos-de-recibos.js';
 import type { Planilla, PropiedadesDePlanilla } from '../../../dominio/planilla.js';
+import { avisosDeSiembrasCerradas } from '../../../dominio/avisos-de-siembras-cerradas.js';
 import { avisosDeRetencionesSinBeneficiario } from '../../../dominio/retenciones-sin-beneficiario.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import { PlanillaAprobada } from '../../../dominio/eventos-de-planilla.js';
@@ -82,12 +83,17 @@ export class AprobarPlanilla {
     const { datos, costoDeTarjetas } = await armador.aprobada(operador, propiedades);
     const evento = new PlanillaAprobada(datos);
     await this.dependencias.eventos.publicar([evento]);
-    await this.cargarElCostoEnCultivos(operador, propiedades, costoDeTarjetas);
+    const enVariacion = await this.cargarElCostoEnCultivos(operador, propiedades, costoDeTarjetas);
     const reintegros = await this.avisosDeReintegros(planilla.id.valor);
     const { descuentos, reloj } = this.dependencias;
     const consulta = { planillaId: planilla.id.valor, verEmbargos: vista.verEmbargos };
     const levantamientos = await avisosDeLevantamientos(descuentos, { ...consulta, hoy: await reloj.hoy(operador) });
-    return [...avisosDeRetencionesSinBeneficiario(evento.datos.lineas), ...reintegros, ...levantamientos];
+    return [
+      ...avisosDeSiembrasCerradas(enVariacion),
+      ...avisosDeRetencionesSinBeneficiario(evento.datos.lineas),
+      ...reintegros,
+      ...levantamientos,
+    ];
   }
 
   /** Calculada, con su original vigente (si es complementaria), con el alcance completo de quien aprueba y con los descuentos al día. */
@@ -119,10 +125,10 @@ export class AprobarPlanilla {
     operador: Operador,
     { id, fechaDeDevengo }: Readonly<PropiedadesDePlanilla>,
     tarjetas: CostoDeTarjeta[],
-  ): Promise<void> {
+  ): Promise<string[]> {
     const { costoEnCultivos } = this.dependencias;
-    if (tarjetas.length === 0 || !(await costoEnCultivos.activo(operador))) return;
-    await costoEnCultivos.asignar(operador, { planillaId: id.valor, fecha: fechaDeDevengo, tarjetas });
+    if (tarjetas.length === 0 || !(await costoEnCultivos.activo(operador))) return [];
+    return costoEnCultivos.asignar(operador, { planillaId: id.valor, fecha: fechaDeDevengo, tarjetas });
   }
 
   /** El de un descuento ya terminado solo se avisa: se puede pagar después. */

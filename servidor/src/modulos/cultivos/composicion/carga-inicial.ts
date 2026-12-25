@@ -23,6 +23,7 @@ import { FechaDeInicioContableEnMediador } from '../infraestructura/fecha-de-ini
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { PermisosDelOperadorEnAutorizacion } from '../infraestructura/permisos-del-operador-en-autorizacion.js';
 import { FechasAbiertasEnContabilidadEInventarios } from '../infraestructura/fechas-abiertas.js';
+import { CostosDePlanillaDrizzle } from '../infraestructura/persistencia/costos-de-planilla.drizzle.js';
 import { DevolucionesDeVariacionDrizzle } from '../infraestructura/persistencia/devoluciones-de-variacion.drizzle.js';
 import { ReferenciasDeAplicacionesDrizzle } from '../infraestructura/persistencia/referencias-de-aplicaciones.drizzle.js';
 import { ActivosExistentesDrizzle } from '../infraestructura/persistencia/activos-existentes.drizzle.js';
@@ -59,6 +60,8 @@ function paraDevolverLaVariacion() {
   return {
     publicadorDeEventos: dependenciasCompartidas().publicadorDeEventos,
     devoluciones: new DevolucionesDeVariacionDrizzle(),
+    costosDePlanilla: new CostosDePlanillaDrizzle(),
+    auxiliar: new AuxiliarDeCostosDrizzle(),
     fechas: new FechasAbiertasEnContabilidadEInventarios(),
     referencias: new ReferenciasDeAplicacionesDrizzle(),
   };

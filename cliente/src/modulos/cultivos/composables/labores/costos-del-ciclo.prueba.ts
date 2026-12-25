@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { CostoDelCiclo } from '../../servicios/labores.api';
 import {
   aCentavosDeTexto,
@@ -6,6 +7,7 @@ import {
   cifrasDeLoGastado,
   nombreDeOrigen,
   totalesPorOrigen,
+  textoDeLaVariacion,
 } from './costos-del-ciclo';
 
 const fila = (origen: string, monto: string): CostoDelCiclo => ({
@@ -70,5 +72,15 @@ describe('cifrasDeLoGastado', () => {
       nombre: 'Traslados, pérdidas y cierre',
       monto: '-10.00',
     });
+  });
+});
+
+describe('la mano de obra en variación', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it('dice si llegó o si se anuló, sin signo', () => {
+    expect(textoDeLaVariacion('150.00')).toContain('Llegaron Q');
+    expect(textoDeLaVariacion('-150.00')).toContain('quedan restados en variación');
+    expect(textoDeLaVariacion('-150.00')).not.toContain('-');
   });
 });

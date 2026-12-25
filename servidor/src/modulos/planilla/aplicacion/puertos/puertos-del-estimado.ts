@@ -46,6 +46,11 @@ export interface ConsultasDeCostoEstimado {
   pendientes(localidadId: string, desde: string, hasta: string): Promise<FilaPendienteDeCosto[]>;
 }
 
+export interface ConsultasDeLaboresSinPlanilla {
+  /** Lo pendiente de todas las labores (de siembra o no) hasta una fecha, en las localidades que el usuario ve. */
+  pendientesDeTodas(hasta: string): Promise<FilaPendienteDeCosto[]>;
+}
+
 /** Si la empresa lleva la reserva para indemnizaciones (`planilla.provisiones.indemnizacion`). */
 export interface LectorDeReservaDeIndemnizacion {
   lleva(operador: { cuentaId: string; empresaId: string }): Promise<boolean>;

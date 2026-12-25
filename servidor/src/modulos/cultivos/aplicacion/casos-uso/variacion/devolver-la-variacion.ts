@@ -3,7 +3,6 @@ import type { EventoDominio } from '../../../../core/compartido/dominio/evento-d
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import type { RenglonDeInsumoRecalculado } from '../../../../core/contratos/cultivos.contratos.js';
 import type { ReferenciasDeAplicaciones } from '../../puertos/aplicaciones.js';
-import type { FechasAbiertas } from '../../puertos/asignaciones.js';
 import type {
   AjusteDevuelto,
   Devolucion,
@@ -14,10 +13,14 @@ import type {
 import { tiposDeInventarioDe } from '../aplicaciones/datos-de-aplicacion-para-otros.js';
 import { eventoDeAjuste } from '../aplicaciones/eventos-de-ajuste-de-division.js';
 import { eventoDeRecalculos } from '../aplicaciones/eventos-de-recalculo.js';
+import {
+  devolverLaManoDeObra,
+  type DependenciasDeManoDeObra,
+  type ManoDeObraDevuelta,
+} from './devolver-la-mano-de-obra.js';
 
-export interface DependenciasDeDevolucion {
+export interface DependenciasDeDevolucion extends DependenciasDeManoDeObra {
   devoluciones: DevolucionesDeVariacion;
-  fechas: FechasAbiertas;
   referencias: Pick<ReferenciasDeAplicaciones, 'insumos'>;
 }
 
@@ -26,11 +29,16 @@ type DevolucionDelCiclo = Omit<Devolucion, 'recalculo'> & { recalculo: Recalculo
 export interface VariacionDevuelta {
   recalculos: RecalculoDevuelto[];
   ajustes: AjusteDevuelto[];
+  manoDeObra: ManoDeObraDevuelta[];
   eventos: EventoDominio[];
 }
 
 /** Lo que entra a la auditoría de quien reabre. */
-export const paraAuditar = ({ recalculos, ajustes }: VariacionDevuelta) => ({ recalculos, ajustes });
+export const paraAuditar = ({ recalculos, ajustes, manoDeObra }: VariacionDevuelta) => ({
+  recalculos,
+  ajustes,
+  manoDeObra,
+});
 
 /** Uno por uno; cada uno con su fecha o, con ese mes cerrado, el primer día abierto. */
 async function devolverPendientes(
@@ -84,7 +92,7 @@ async function eventosDe(
 /**
  * Al reabrir un ciclo, lo que estaba en variación de producción vuelve a él: sus recálculos propios que llegaron cerrado
  * y lo que se le llevó por una división (con la parte que toca, en cadena, a los ciclos que salieron de él), aunque
- * después no se anule nada. El ciclo ya debe estar abierto y guardado.
+ * después no se anule nada, y la mano de obra de planillas que llegó con él cerrado. El ciclo ya debe estar abierto y guardado.
  */
 export async function devolverLaVariacion(
   dependencias: DependenciasDeDevolucion,
@@ -96,9 +104,11 @@ export async function devolverLaVariacion(
     recalculo: recalculo && delCiclo(ciclo, recalculo),
     ajustes,
   }));
+  const planillas = await devolverLaManoDeObra(dependencias, operador, ciclo);
   return {
     recalculos: devueltas.flatMap(({ recalculo }) => recalculo ?? []),
     ajustes: devueltas.flatMap(({ ajustes }) => ajustes),
-    eventos: await eventosDe(dependencias, operador, devueltas),
+    manoDeObra: planillas.manoDeObra,
+    eventos: [...(await eventosDe(dependencias, operador, devueltas)), ...planillas.eventos],
   };
 }

@@ -249,7 +249,20 @@ export interface LineaDeCostoDePlanilla {
   cultivoId: string | null;
   claseDeCiclo: string | null;
   aBolsa: boolean;
+  /** La siembra ya estaba cerrada: va a la variación de producción y no a «en proceso». */
+  aVariacion?: boolean;
   montoCentavos: number;
+}
+
+/**
+ * Lo que una planilla ya había cargado y cambia de cuenta: de la variación a «en proceso» (positivo, p. ej. al reabrir la
+ * siembra) o al revés (negativo).
+ */
+export interface DatosDeReclasificacionDePlanilla {
+  empresaId: string;
+  reclasificacionId: string;
+  fecha: string;
+  lineas: LineaDeCostoDePlanilla[];
 }
 
 export interface DatosDeCostoDePlanilla {
@@ -265,6 +278,8 @@ declare module '../eventos/bus-eventos.js' {
     'cultivos.costo_de_planilla_asignado': DatosDeCostoDePlanilla;
     /** Se anuló la planilla: compensa a `costo_de_planilla_asignado`. */
     'cultivos.costo_de_planilla_anulado': DatosDeCostoDePlanilla;
+    /** El costo de una planilla pasó de la variación a «en proceso», o al revés. Nunca se reversa: otro lo compensa. */
+    'cultivos.costo_de_planilla_reclasificado': DatosDeReclasificacionDePlanilla;
     /** La depreciación de un mes de un activo se cargó a un ciclo o a la bolsa común. */
     'cultivos.depreciacion_cargada': DatosDeDepreciacionCargada;
     /** Se anuló el cargo por depreciación: compensa a `depreciacion_cargada`. */

@@ -74,11 +74,6 @@ const aprobar = () =>
     motivoSinDocumento: 'Documentos en trámite',
   });
 
-const ciclo = (cicloId: string, estado: string, fechaDeCierre: string | null) =>
-  comoPropietario('update cultivos.ciclos set estado = $2, fecha_de_cierre = $3 where id = $1', [
-    ...[cicloId, estado, fechaDeCierre],
-  ]);
-
 const costosDe = async (cicloId: string) =>
   (await e.cuenta.propietario.get(`${RUTA_DE_CICLOS}/${cicloId}/costos`)).cuerpo;
 
@@ -117,16 +112,6 @@ afterAll(async () => {
 });
 
 describe('el costo real de la mano de obra', () => {
-  it('con una siembra ya cerrada la planilla no se aprueba y dice cuál reabrir', async () => {
-    await ciclo(e.cicloId, 'cerrado', '2026-05-30');
-
-    const rechazo = await aprobar();
-    await ciclo(e.cicloId, 'en_curso', null);
-
-    expect(rechazo.cuerpo.error).toMatchObject({ codigo: 'siembra_cerrada_para_la_planilla' });
-    expect(rechazo.cuerpo.error.mensaje).toContain('Maíz de primera» se cerró el 30/05/2026');
-  });
-
   it('sin aprobar, la rentabilidad avisa que falta sumar la mano de obra', async () => {
     expect(await notasDeRentabilidad()).toContain(NOTA_POR_SUMAR);
   });
