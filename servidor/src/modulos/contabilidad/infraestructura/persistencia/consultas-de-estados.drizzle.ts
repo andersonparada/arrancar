@@ -1,10 +1,11 @@
-import { and, eq, ne, or, sql, type SQL } from 'drizzle-orm';
+import { and, eq, ne, not, or, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDeEstados } from '../../aplicacion/puertos/puertos-de-estados.js';
 import type { RangoDeFechas } from '../../aplicacion/puertos/puertos-de-reportes.js';
 import type { CuentaDeEstado } from '../../dominio/estados/estado.js';
 import { compararCodigos } from '../../dominio/reportes/seleccion-de-cuentas.js';
+import { esDeApertura } from './condicion-de-apertura.js';
 import { cuentas } from './cuentas.tablas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { partidas } from './partidas.tablas.js';
@@ -27,8 +28,7 @@ async function saldosDe(condicion: SQL | undefined): Promise<Map<string, number>
  * Una apertura del 1 de enero trae resultados de ejercicios anteriores; una apertura posterior trae los del ejercicio en
  * curso (NIIF Pymes 6.3 c). Solo esta última cuenta como movimiento del ejercicio.
  */
-const aperturaDentroDelEjercicio = () =>
-  sql`(${partidas.tipo} <> 'apertura' or to_char(${partidas.fecha}, 'MM-DD') <> '01-01')`;
+const aperturaDentroDelEjercicio = () => or(not(esDeApertura()), sql`to_char(${partidas.fecha}, 'MM-DD') <> '01-01'`);
 
 /** Las tablas tienen seguridad por empresa (RLS): solo se cuenta lo de la empresa activa. */
 export class ConsultasDeEstadosDrizzle implements ConsultasDeEstados {
@@ -55,10 +55,7 @@ export class ConsultasDeEstadosDrizzle implements ConsultasDeEstados {
 
   saldosAlInicio(rango: RangoDeFechas): Promise<Map<string, number>> {
     return saldosDe(
-      and(
-        contabilizadasHasta(rango.hasta),
-        or(sql`${partidas.fecha} < ${rango.desde}::date`, eq(partidas.tipo, 'apertura')),
-      ),
+      and(contabilizadasHasta(rango.hasta), or(sql`${partidas.fecha} < ${rango.desde}::date`, esDeApertura())),
     );
   }
 
@@ -70,19 +67,17 @@ export class ConsultasDeEstadosDrizzle implements ConsultasDeEstados {
       and(
         contabilizadasHasta(rango.hasta),
         sql`${partidas.fecha} >= ${rango.desde}::date`,
-        opciones.incluirApertura ? aperturaDentroDelEjercicio() : ne(partidas.tipo, 'apertura'),
+        opciones.incluirApertura ? aperturaDentroDelEjercicio() : not(esDeApertura()),
         opciones.incluirCierre ? undefined : ne(partidas.tipo, 'cierre'),
       ),
     );
   }
 
   saldosDeLaAperturaDelDia(fecha: string): Promise<Map<string, number>> {
-    return saldosDe(
-      and(eq(partidas.estado, 'contabilizada'), eq(partidas.tipo, 'apertura'), sql`${partidas.fecha} = ${fecha}::date`),
-    );
+    return saldosDe(and(eq(partidas.estado, 'contabilizada'), esDeApertura(), sql`${partidas.fecha} = ${fecha}::date`));
   }
 
   saldosDeLaApertura(): Promise<Map<string, number>> {
-    return saldosDe(and(eq(partidas.estado, 'contabilizada'), eq(partidas.tipo, 'apertura')));
+    return saldosDe(and(eq(partidas.estado, 'contabilizada'), esDeApertura()));
   }
 }

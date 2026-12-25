@@ -8,6 +8,8 @@ interface DatosDeLaAnulacion {
   depositoId?: string;
   salidaId?: string;
   ajusteId?: string;
+  /** Solo en un ajuste de conteo. */
+  tipo?: EventosDominio['cuentas-por-cobrar.ajuste_de_conteo_anulado']['tipo'];
   anulacionEnBancos?: EventosDominio['cuentas-por-cobrar.deposito_de_efectivo_anulado']['anulacionEnBancos'];
 }
 
@@ -20,20 +22,23 @@ const ANULACIONES = {
 
 type Anulacion = keyof typeof ANULACIONES;
 
-/** Partida contraria con la fecha de la anulación; el depósito sin inverso en Bancos se cancela, como su nota. */
+/**
+ * Partida contraria con la fecha de la anulación. Se cancelan el depósito sin inverso en Bancos, como su nota, y el
+ * saldo inicial, que con su mes abierto nunca existió (si no, la apertura mostraría el mal contado y el bueno).
+ */
 export class ReglaDeDineroGuardadoAnulado implements ReglaDeHecho {
   readonly nombres = Object.keys(ANULACIONES) as Anulacion[];
 
   planear(evento: EventoParaRegla): PlanDeHecho {
     const datos = datosDelEvento<DatosDeLaAnulacion>(evento);
     const [modulo, llave, motivo] = ANULACIONES[evento.nombre as Anulacion];
-    const sinInverso = datos.anulacionEnBancos === 'sin_inverso';
+    const seCancela = datos.anulacionEnBancos === 'sin_inverso' || datos.tipo === 'saldo_inicial';
     return {
       tipo: 'cancelacion',
       cancelacion: {
         fechaDelHecho: datos.fechaDeAnulacion,
         origen: { modulo, documentoId: datos[llave]! },
-        cancelacion: sinInverso ? { forma: 'cancelar', sinVeto: true } : { forma: 'reversar' },
+        cancelacion: seCancela ? { forma: 'cancelar', sinVeto: true } : { forma: 'reversar' },
         motivo,
       },
     };

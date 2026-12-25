@@ -113,6 +113,17 @@ function lineasDelAjuste(
   return contra({ rol: tipoDePersona === 'juridica' ? 'cuentas_por_pagar_a_socios' : 'aportes_del_propietario' });
 }
 
+/**
+ * El `saldo_inicial` contado en el mes en que empieza la contabilidad es un saldo que ya existía: va con la fecha de
+ * inicio y los estados lo leen como apertura. Uno de un mes posterior queda con la suya, para que lo revise el contador.
+ */
+function fechaYGlosa({ tipo, fecha }: AjusteDeConteoEnEvento, { fechaDeInicio }: ContextoDeReglas) {
+  const alIniciar =
+    tipo === 'saldo_inicial' && fecha >= fechaDeInicio && fecha.slice(0, 7) === fechaDeInicio.slice(0, 7);
+  if (!alIniciar) return { fecha, glosa: 'Ajuste del conteo del dinero guardado' };
+  return { fecha: fechaDeInicio, glosa: 'Efectivo contado al iniciar la contabilidad' };
+}
+
 export class ReglaDeAjusteDeConteoRegistrado implements ReglaDeHecho {
   readonly nombres = ['cuentas-por-cobrar.ajuste_de_conteo_registrado'] as const;
 
@@ -121,8 +132,7 @@ export class ReglaDeAjusteDeConteoRegistrado implements ReglaDeHecho {
     const lineas = lineasDelAjuste(datos, contexto);
     if (!lineas) return planSinRegla(evento, { porQue: SIN_TIPO_DE_PERSONA });
     return partida({
-      fecha: datos.fecha,
-      glosa: 'Ajuste del conteo del dinero guardado',
+      ...fechaYGlosa(datos, contexto),
       origen: { modulo: RECURSO_DE_AJUSTES, documentoId: datos.ajusteId },
       lineas,
     });
