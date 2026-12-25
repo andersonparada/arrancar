@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PersonaDeLaCuotaMinima } from '../../servicios/declaraciones.tipos';
-import { boletaEstimada, difiereDelEstimado, montoAPagar, personasQueImportan } from './cuota-minima';
+import { boletaEstimada, difiereDelEstimado, montoAPagar, personasQueImportan, textosDeRevision } from './cuota-minima';
 
 const declaracion = { total: '868.30', ajusteEstimado: '365.60' };
 
@@ -28,5 +28,9 @@ describe('la boleta del portal contra el estimado', () => {
     expect(
       personasQueImportan([persona('0.00'), persona('3.00'), persona('0.00', ['sin_circunscripcion'])]),
     ).toHaveLength(2);
+  });
+
+  it('con suspensión en el mes avisa que el estimado puede salir más alto de lo debido', () => {
+    expect(textosDeRevision({ revisar: ['suspension_en_el_mes'] })[0]).toContain('más alto de lo debido');
   });
 });

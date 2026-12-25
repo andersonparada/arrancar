@@ -8669,3 +8669,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   labores de meses anteriores sin planilla aprobada se avisan en la lista de planillas y en la revisión del mes (migraciones
   Cultivos `0085` y Planilla `0162`, sin permisos nuevos). Lo del 31 de diciembre queda para antes de diciembre de 2027.
   Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.23.
+- **2026-12-25 — PRUEBAS-MES.** Las pruebas que pidieron las revisiones de CU-5g, PL-IGSS-MIN y DETALLES-QA (dinero,
+  permisos y ley), y los textos que no eran ciertos: a dónde va una compra ya contada con el mes cerrado de un año a otro,
+  la partida al guardar, el aviso de suspensión del IGSS y «escriba los suyos» donde se exige otra persona. Sin
+  migraciones, permisos ni rutas nuevas. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`.

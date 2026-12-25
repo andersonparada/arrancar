@@ -40,7 +40,7 @@ const opciones: OpcionesDeYaContado = {
     },
   ],
 };
-const edicion = edicionDeYaContado(linea, opciones);
+const edicion = edicionDeYaContado(linea, opciones, true);
 const marca = { monto: '800.00', estado: 'vigente', avisos: [] } as unknown as CompraYaContada;
 
 beforeEach(() => setActivePinia(createPinia()));
@@ -77,7 +77,20 @@ describe('la ventana «Este gasto ya está contado»', () => {
     expect(datosDeYaContado(edicion, true)).toMatchObject({ lineaId: 'l1', confirmarMayorQueElSaldo: true });
   });
 
-  it('solo nombra la apertura con Contabilidad y con partida', () => {
+  it('si el primer día abierto ya es de otro año, dice que va a otros ingresos, y sin Contabilidad no la nombra', () => {
+    const otroAnio = { ...opciones, primerDiaAbierto: '2028-01-01' };
+    const conContabilidad = plano(textoAntesDeMarcar({ ...edicion, opciones: otroAnio }));
+    const sinContabilidad = plano(textoAntesDeMarcar({ ...edicion, opciones: otroAnio, conContabilidad: false }));
+    const mismoAnio = { ...opciones, primerDiaAbierto: '2027-02-01' };
+
+    expect(conContabilidad).toContain('Q 800.00 se anotan como otros ingresos en enero de 2028');
+    expect(conContabilidad).toContain('quedó en 2027');
+    expect(sinContabilidad).toContain('salen del gasto de enero de 2028');
+    expect(plano(textoAntesDeMarcar({ ...edicion, opciones: mismoAnio }))).toContain('del gasto de febrero de 2027');
+  });
+
+  it('solo nombra la apertura con Contabilidad y sin dar por hecha la partida', () => {
+    expect(plano(textoDeGuardado(marca, true))).toContain('Si la contabilidad anota la partida');
     expect(plano(textoDeGuardado(marca, true))).toContain('saldar Q 800.00');
     expect(textoDeGuardado(marca, false)).toBe('Listo. No se sumó a la siembra.');
     const sinPartida = { ...marca, avisos: [{ codigo: 'ya_contado_sin_partida' as const, mensaje: 'Sin partida.' }] };

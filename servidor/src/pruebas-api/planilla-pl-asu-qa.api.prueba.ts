@@ -119,4 +119,46 @@ describe('la ventana manual', () => {
     expect(yaEnElDia.cuerpo.error?.mensaje).toContain('lo resuelve quien puede corregir días anotados');
     expect(futura.cuerpo.error?.codigo, JSON.stringify(futura.cuerpo)).toBe('trabajo_en_descanso_en_fecha_futura');
   }, 120_000);
+
+  it('con medio día y con horas extra, la ventana del grupo dice las horas que después se pagan', async () => {
+    const [medio, conExtra, pasado] = de.gente.slice(10, 13) as [string, string, string];
+    const cuerpo = dias.cuerpoDelDia(de.escenario, {
+      cuadrillaId,
+      fecha: '2026-03-22',
+      personas: [
+        dias.presente(medio, { medioDia: true, causaDelDiaIncompleto: 'acordado' }),
+        dias.presente(conExtra, { horasExtra: '2' }),
+        dias.presente(pasado, { horasExtra: '6' }),
+      ],
+      tarjetas: [dias.tarjeta(de.formas.porDia, [medio, conExtra, pasado])],
+    });
+    const guardado = await de.cuenta.propietario.post(dias.RUTA_DE_DIAS, cuerpo);
+    expect(guardado.estado, JSON.stringify(guardado.cuerpo)).toBe(201);
+    const { porAtender } = await atencion.pendientes(de.cuenta.propietario);
+    const delRecargo = (trabajadorId: string) =>
+      porAtender.find(
+        (p) =>
+          p.trabajadorId === trabajadorId &&
+          (p as { fecha?: string }).fecha === '2026-03-22' &&
+          (p as { causa?: string }).causa === 'descanso_o_asueto',
+      )!;
+
+    for (const trabajadorId of [medio, conExtra, pasado]) {
+      const { revisionId } = delRecargo(trabajadorId);
+      const hecha = await atencion.atender(de.cuenta.propietario, revisionId!, { atencion: 'pagada_con_recargo' });
+      expect(hecha.estado, JSON.stringify(hecha.cuerpo)).toBe(200);
+    }
+
+    const mostradas = [medio, conExtra, pasado].map((id) => Number(delRecargo(id).horas));
+    const novedades = await atencion.novedadesDelDia(guardado.cuerpo.diaId as string);
+    const pagadas = [medio, conExtra, pasado].map((id) =>
+      Number(novedades.find((n) => n.trabajador_id === id && n.clase === 'horas_en_descanso_o_asueto')?.cantidad),
+    );
+    // Las dos horas que pasan de la jornada máxima esperan en su propia revisión: aquí van las demás.
+    expect(porAtender).toContainEqual(
+      expect.objectContaining({ trabajadorId: pasado, causa: 'horas_sobre_el_maximo', horas: '2.00' }),
+    );
+    expect(mostradas).toEqual([4, 10, 12]);
+    expect(pagadas).toEqual(mostradas);
+  }, 120_000);
 });

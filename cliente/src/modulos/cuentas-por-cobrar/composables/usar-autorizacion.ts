@@ -24,8 +24,6 @@ export interface OperacionPorAutorizar {
   detalle?: string | undefined;
   /** Quien pide puede autorizarse (el dueño): su usuario, ya escrito; solo falta otra vez la contraseña. */
   propia?: string | undefined;
-  /** La acción admite que quien pide se autorice si es el único con el permiso (nunca una devolución). */
-  puedeSerUsted?: boolean;
 }
 
 /** Quien pidió la acción cerró la ventana sin que otra persona autorizara. */
@@ -55,7 +53,7 @@ async function conceder(estado: ReturnType<typeof crearEstado>): Promise<string 
   mensaje.value = '';
   try {
     // Lo que es solo para la pantalla no viaja.
-    const { resumen: _resumen, detalle: _detalle, propia: _propia, puedeSerUsted: _puede, ...pedido } = operacion.value;
+    const { resumen: _resumen, detalle: _detalle, propia: _propia, ...pedido } = operacion.value;
     return (await apiCaja.autorizar({ ...pedido, ...edicion.value })).autorizacionId;
   } catch (error) {
     mensaje.value = error instanceof Error ? error.message : 'No se pudo comprobar la autorización. Intente de nuevo.';

@@ -26,7 +26,6 @@ export function enviarCobro(
     () =>
       segunda.pedir({
         accion: 'cobro_directo_sobre_tope',
-        puedeSerUsted: true,
         monto: null,
         cobroDirecto: cobroPorAutorizar(solicitud),
         resumen: `anotar un cobro sin caja ni banco de ${formatearMonto(monto ?? '0')} de ${cliente}`,

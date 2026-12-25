@@ -41,7 +41,10 @@ export function usarYaContado(recargar: () => Promise<void>) {
     errores.value = {};
     await api
       .opciones(linea.lineaId)
-      .then((opciones) => (edicion.value = edicionDeYaContado(linea, opciones)))
+      .then((opciones) => {
+        const conContabilidad = usarSesion().moduloActivo('contabilidad');
+        edicion.value = edicionDeYaContado(linea, opciones, conContabilidad);
+      })
       .catch((error: Error) => avisos.error(error.message));
   }
 

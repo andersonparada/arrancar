@@ -2,6 +2,8 @@
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import { puedeSerUsted } from '../composables/autoaprobacion';
+import type { AccionAutorizable } from '../servicios/tipos-de-caja';
 
 /**
  * Otra persona con permiso autoriza una operación con su usuario y contraseña. No abre su sesión: la autorización sirve
@@ -14,8 +16,8 @@ defineProps<{
   detalle?: string | undefined;
   /** El dueño se autoriza a sí mismo escribiendo otra vez su contraseña. */
   propia?: boolean;
-  /** Quien es el único con el permiso puede escribir sus propios datos; las devoluciones nunca lo admiten. */
-  puedeSerUsted?: boolean;
+  /** Lo que se autoriza; según ella, quien es el único con el permiso puede escribir sus propios datos. */
+  accion?: AccionAutorizable | undefined;
   mensaje: string;
   enviando: boolean;
 }>();
@@ -39,7 +41,9 @@ const emit = defineEmits<{ cerrar: []; autorizar: [] }>();
       <p v-else class="text-sm" role="note">
         Para {{ resumen }}, otra persona con permiso debe autorizarlo. Pásele el aparato y que escriba su usuario y
         contraseña. Su sesión no se abre.
-        <template v-if="puedeSerUsted">Si usted es la única persona con ese permiso, escriba los suyos.</template>
+        <template v-if="accion && puedeSerUsted(accion)"
+          >Si usted es la única persona con ese permiso, escriba los suyos.</template
+        >
       </p>
       <CampoTexto
         v-model="edicion.usuario"
