@@ -8532,3 +8532,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   «Costo registrado» y solo la semana sin aprobar y lo de hoy van estimados. Las cifras se calcularon a mano y coinciden al
   centavo con la aplicación. El tabaco pasa al minuto 6 a 7, antes de aprobar la planilla. Explicación línea por línea en
   `docs/modulos/diseno-empresas-de-ejemplo.md` (punto 11).
+- **2026-12-24 — CXC-DG-C corta, commit 3.** Planilla paga una planilla o un anticipo «Del dinero guardado de las ventas»,
+  con Bancos activo o sin él, en un solo acto y una sola transacción; sus anulaciones devuelven, dejan ligada o corrigen la
+  salida (M-5). Solo servidor y sin migraciones; la opción en pantalla va en el commit 5. Falta la revisión de `seguridad`:
+  `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §27.
+- **2026-12-24 — CXC-DG-C corta, opción en Planilla. Hecho.** Se paga una planilla o un anticipo «Del dinero guardado de
+  las ventas» desde sus ventanas, y sus anulaciones dicen que el efectivo vuelve allí. Falta la revisión de `seguridad`:
+  `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §28.

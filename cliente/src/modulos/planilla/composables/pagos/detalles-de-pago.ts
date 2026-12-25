@@ -2,6 +2,7 @@ import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Pago, Retiro } from '../../servicios/pagos.tipos';
+import { NOMBRE_DE_LO_GUARDADO } from './nombre-de-lo-guardado';
 import {
   NOMBRES_DE_DESTINO_DEL_FALTANTE,
   NOMBRES_DE_FORMA_DE_PAGO,
@@ -29,6 +30,7 @@ export function detallesDeLaTarjetaDePago(pago: Pago): DetalleDeRegistro[] {
 export function detallesDeLaFichaDePago(pago: Pago): DetalleDeRegistro[] {
   const detalles = detallesDeLaTarjetaDePago(pago);
   if (pago.pagador) detalles.push({ etiqueta: 'Pagó', valor: pago.pagador });
+  if (pago.salioDelDineroGuardado) detalles.push({ etiqueta: 'Salió', valor: NOMBRE_DE_LO_GUARDADO });
   if (pago.estado === 'anulado') {
     detalles.push(
       { etiqueta: 'Anulado el', valor: pago.fechaDeAnulacion ? formatearFecha(pago.fechaDeAnulacion) : '' },

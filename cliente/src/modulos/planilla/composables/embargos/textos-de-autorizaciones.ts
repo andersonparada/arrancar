@@ -1,6 +1,6 @@
 import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Autorizacion, TipoDeAutorizacion } from '../../servicios/embargos.tipos';
-import { NOMBRES_DE_FORMA } from '../descuentos/textos-de-descuentos';
+import { NOMBRES_DE_FORMA } from '../descuentos/nombres-de-forma';
 import { NOMBRES_DE_MEDIDA } from '../descuentos/edicion-en-la-liquidacion';
 import { NOMBRES_DE_ALCANCE, NOMBRES_DE_ATRASOS, NOMBRES_DE_ENTREGA, NOMBRES_DE_INICIO } from './textos-del-oficio';
 

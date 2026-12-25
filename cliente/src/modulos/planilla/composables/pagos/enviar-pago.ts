@@ -8,6 +8,7 @@ import {
   datosDeTransferencia,
   type EdicionDePago,
 } from './edicion-de-pago';
+import { conAyudaDeLoGuardado } from './dinero-guardado';
 
 /** Lo que dejó el pago: los pagos creados (uno por cheque) y los avisos que no bloquean. */
 export interface ResultadoDelPago {
@@ -28,6 +29,8 @@ async function pagosCreados(edicion: EdicionDePago, clave: string): Promise<Pago
       return deUno(await apiRetiros.repartir(edicion.retiroId, datosDeReparto(edicion, clave)));
     case 'sin_banco':
       return deUno(await apiPagos.pagarSinBanco(datosDePagoSinBanco(edicion, clave)));
+    case 'guardado':
+      return deUno(await conAyudaDeLoGuardado(() => apiPagos.pagarSinBanco(datosDePagoSinBanco(edicion, clave))));
   }
 }
 

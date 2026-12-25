@@ -8,6 +8,7 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { numeroDePlanilla } from '../composables/planillas/edicion-de-planilla';
+import { seEntregaEnMano } from '../composables/pagos/edicion-de-pago';
 import { usarPagarPlanilla } from '../composables/pagos/usar-pagar-planilla';
 import AvisoDeEmbargoAlPagar from '../componentes/pagos/AvisoDeEmbargoAlPagar.vue';
 import BarraDePagar from '../componentes/pagos/BarraDePagar.vue';
@@ -69,7 +70,7 @@ const total = computed(() =>
         v-model:busqueda="eleccion.busqueda.value"
         :recibos="eleccion.visibles.value"
         :total="eleccion.pendientes.value.length"
-        :con-constancia="edicion.forma === 'sin_banco'"
+        :con-constancia="seEntregaEnMano(edicion.forma)"
         :error="pago.errores.value.recibos ?? pago.errores.value.constancias"
         @alternar="eleccion.alternar"
         @todos="eleccion.todos"

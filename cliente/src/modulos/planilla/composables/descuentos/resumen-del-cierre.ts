@@ -70,14 +70,16 @@ interface Eleccion {
   porErrorDeRegistro?: boolean | undefined;
   persona?: string | undefined;
   bancosActivo?: boolean | undefined;
+  /** El anticipo salió del dinero guardado de las ventas. */
+  delDineroGuardado?: boolean | undefined;
   /** Sin Contabilidad activa no se habla de partidas. */
   conContabilidad?: boolean | undefined;
 }
 
 function lineasDelAnticipo(descuento: Descuento, eleccion: Eleccion): string[] {
-  const { porError, persona = '', bancosActivo, conContabilidad } = eleccion;
+  const { porError, persona = '', bancosActivo, delDineroGuardado, conContabilidad } = eleccion;
   if (anticipoCargado(descuento)) return lineasDelAnticipoCargado(persona);
-  const efectivo = bancosActivo && porError ? lineasDelEfectivo(porError, descuento) : [];
+  const efectivo = porError ? lineasDelEfectivo(porError, descuento, { bancosActivo, delDineroGuardado }) : [];
   return [...lineasDelAnticipoPorError(porError, conContabilidad), ...efectivo];
 }
 

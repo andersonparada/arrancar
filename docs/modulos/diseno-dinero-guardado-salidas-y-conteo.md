@@ -947,9 +947,9 @@ _El dueño puede revisarla y cambiarla. Para la primera finca, este apartado man
 **Seis commits**
 1. Tablas, privilegios, permisos y auditoría. **Hecho (2026-12-24), §22.**
 2. Salidas, su saldo, y los eventos de salida **y de depósito**. `arquitecto-de-datos` revisa, una sola vez, que los eventos de venta, cobro, depósito y salida lleven todo lo que usará VCJ-12: un evento guardado no se completa después. Revisa `seguridad`. **Hecho (2026-12-24), §22, con sus dos revisiones.**
-3. Pago y anticipo de Planilla, y sus anulaciones. Después de unir PL-11b. Revisa `seguridad`.
+3. Pago y anticipo de Planilla, y sus anulaciones. Después de unir PL-11b. Revisa `seguridad`. **Hecho (2026-12-24), §27; falta la revisión.**
 4. Conteo y ajuste. Revisan `contador-guatemala` y `seguridad`. **Hecho (2026-12-24), §23, con sus dos revisiones.**
-5. Pantalla «Dinero guardado» y la opción nueva en Planilla. **Servidor y pantallas hechos (2026-12-24), §24 a §26; la opción en Planilla va con el commit 3.**
+5. Pantalla «Dinero guardado» y la opción nueva en Planilla. **Hecho (2026-12-24): servidor y pantallas, §24 a §26; la opción en Planilla, §27 y §28.**
 6. Reporte y Excel, quitar `AVISO_SIN_SALIDAS` y prueba de punta a punta. **Hecho (2026-12-24), §25.**
 
 **Pruebas:** las 13 del dictamen, más dos: un depósito publica un solo evento, y corregir su boleta publica la anulación y el nuevo.
@@ -1533,3 +1533,76 @@ usuarios de distinto permiso.
 **Pendiente**
 - Commit 3: pago y anticipo de Planilla con dinero guardado, con su opción en pantalla.
 - Hoja de alta de la finca y lo de `contador-guatemala` del §25.
+
+## 27. CXC-DG-C corta, commit 3: cómo quedó (2026-12-24)
+
+**Hecho.** `POST /planilla/pagos/sin-banco`, `POST /planilla/anticipos` y `…/anticipos/:id/pagar` aceptan
+`delDineroGuardado`. Planilla guarda el pago y, en la misma transacción, envía la orden
+`cuentas-por-cobrar.sacar_para_planilla`; al anular emite el aviso `planilla.pago_en_efectivo_anulado`
+(`core/contratos/planilla-dinero-guardado.contratos.ts`). Sin migraciones ni pantallas.
+
+**Decisiones**
+- La orden va de última en todos los pagos, y el aviso de última en las anulaciones: la comparación con el saldo sigue
+  siendo lo último que puede fallar. Los textos no válidos se rechazan también en el dominio de la salida.
+- El pago se guarda como `efectivo_sin_banco` y no lleva columna nueva: si salió de lo guardado se sabe por su salida.
+- La salida dice a quién se le dio: el nombre si es una sola persona, o «N personas de la planilla». Su motivo es «Pago
+  anotado en Planilla».
+- Pide `salidas-de-valores.crear`, también cuando una corrección por otro monto vuelve a sacar dinero. Anular no pide
+  permiso de Ventas y cobros.
+- Lo que salió de lo guardado solo se anula con fecha de hoy: con otra fecha se rechaza (`salida_de_planilla_se_anula_hoy`),
+  no se cambia sola.
+- «Salió a otra persona» por el mismo monto liga la salida al anticipo correcto y cambia a quién se le dio (auditoría
+  `corregir`); para eso `arrancar_app` puede actualizar `anticipo_de_planilla_id` y `entregado_a`. No publica evento: el
+  dinero no se movió, y la anulación posterior lleva el anticipo nuevo. **VCJ-12 debe casar la partida por `salidaId`.**
+- Un anticipo pagado de lo guardado que se **condona** deja la salida vigente: el dinero sí salió.
+- Al anular por error con Bancos activo, si el anticipo tiene salida vigente (pregunta
+  `planilla.salio_del_dinero_guardado`) no se manda a depositar contra la caja general de planilla: se avisa que el
+  efectivo volvió al dinero guardado y que se lleva al banco con «Depositar efectivo».
+- Con Ventas y cobros apagado la opción se rechaza con «Esa forma de pago no está disponible.».
+- El anulador de una salida (`esquemaAnularSalida`) usa el mismo filtro de textos que al darla.
+
+**Anotado, no programado**
+- Con Ventas y cobros apagado al anular un pago, su salida queda vigente. Al encenderlo de nuevo no se puede anular desde
+  allí: se cuenta el dinero y la diferencia se ajusta como `dinero_del_dueno` o sobrante.
+- El motivo de una anulación sigue sin protegerlo el disparador `anotar_anulacion`.
+- Quien tiene `salidas-de-valores.ver` ve el monto de lo pagado, y el nombre si fue a una sola persona, aunque no vea
+  montos de Planilla (§20 M-4: toda salida dice a quién y cuánto). Que lo confirme `seguridad`.
+
+**Pendiente**
+- Revisión de `seguridad`.
+- Commit 5: la opción «Del dinero guardado de las ventas» en Planilla, solo con Ventas y cobros activo y con
+  `salidas-de-valores.crear`; y al anular, no ofrecer otra fecha que hoy.
+- Commit 5, **obligatorio**: al anular por error un anticipo que salió de lo guardado, la pantalla no puede repetir antes de
+  confirmar «deposítelo y clasifique el depósito contra la caja general de planilla» (`lineasDelEfectivo`, que usan el
+  resumen y la confirmación del cierre): contaría el efectivo dos veces. Debe saber si hubo salida y decir lo mismo que el
+  servidor (`efectivo_vuelve_al_dinero_guardado`).
+
+## 28. CXC-DG-C corta, la opción en Planilla: cómo quedó (2026-12-24)
+
+**Hecho.** «Del dinero guardado de las ventas» al pagar una planilla y al registrar o pagar un anticipo, solo con Ventas y
+cobros encendido y con `salidas-de-valores.crear`. Al anular el pago o el anticipo, la ventana dice que el efectivo vuelve
+allí. Probado en el navegador a 1366 y 360 px: pagar, ver la ficha y anular; anticipo rechazado por falta de dinero,
+registrado y anulado por «no salió»; y las opciones con Bancos y sin él.
+
+**Decisiones**
+- En la planilla es una forma más, al final de las pestañas. Pide lo mismo que el efectivo (quién paga y firma o huella).
+- En el anticipo es una «Forma de pago» más. Con Bancos activo y sin cuentas ni chequeras a la vista, la ventana abre en
+  ella en vez de «registrar para que otra persona lo pague».
+- El servidor dice si salió de lo guardado: `salioDelDineroGuardado` en la ficha del pago y en la del descuento (no en las
+  listas). La ventana de anular un anticipo en efectivo pide la ficha al abrirse.
+- La ficha del pago muestra «Salió: Del dinero guardado de las ventas». Al anularlo no se pide fecha: es la de hoy.
+- Los tres rechazos del dinero guardado dicen cómo corregir desde Planilla, sin decir cuánto hay.
+- De paso se corrigió un fallo que ya estaba: un ciclo entre los textos de descuentos y los de autorizaciones dejaba sin
+  abrir «Descuentos» al entrar directo, al menos con el servidor de desarrollo (`composables/descuentos/nombres-de-forma.ts`).
+
+**Anotado, no programado**
+- Los avisos del servidor al anular un anticipo siguen diciendo «en libros ya volvió a la caja» y «vuelven a la caja en
+  libros», también cuando el efectivo volvió al dinero guardado.
+- Si la ficha no responde al abrir la anulación de un anticipo, la ventana habla como si no hubiera salido de lo guardado;
+  el aviso del servidor, después, sí lo dice.
+- Desde «Pagar la planilla» no se ve cuánto hay guardado: se ve en «Dinero guardado».
+
+**Pendiente**
+- Revisión de `seguridad` del commit 3 y de `salioDelDineroGuardado`.
+- Hoja de alta de la finca y lo de `contador-guatemala` del §25.
+

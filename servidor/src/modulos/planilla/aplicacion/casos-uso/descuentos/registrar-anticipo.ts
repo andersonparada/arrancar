@@ -18,6 +18,8 @@ import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
 import { registrarEntregaEnElActo } from './entrega-en-el-acto.js';
 import type { RepositorioDeEntregas } from '../../puertos/puertos-de-entregas.js';
+import { sacarElAnticipo } from './sacar-el-anticipo.js';
+import type { DineroGuardadoDeVentas } from '../../puertos/puertos-del-dinero-guardado.js';
 import { PagadorDeAnticipos, type AnticipoPagadoPor } from './pagador-de-anticipos.js';
 import type { PoliticasDePagos } from '../../puertos/puertos-de-pagos.js';
 import { exigirValesActivados } from './avisos-de-descuento.js';
@@ -41,6 +43,7 @@ import {
 /** Lo que registrar un anticipo necesita además de lo común: Bancos, el reloj, los períodos y los eventos. */
 export interface DependenciasDeAnticipos extends DependenciasDeDescuentos {
   bancos: OrdenesABancos;
+  dineroGuardado: DineroGuardadoDeVentas;
   reloj: Reloj;
   periodos: PeriodosContables;
   eventos: PublicadorEventos;
@@ -119,6 +122,7 @@ export class RegistrarAnticipo {
     const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
     const caso = { solicitud, vista, montoCentavos, fecha };
     const { forma } = solicitud;
+    if (solicitud.delDineroGuardado) await this.dependencias.dineroGuardado.exigirDisponible(operador);
     if (forma === undefined) return this.dejarPorPagar(operador, caso, { advertencias: [] });
     const decision = await separacionDelAnticipo(this.dependencias, { operador, solicitud, montoCentavos, fecha });
     return decision.separacion === 'bloquear'
@@ -156,11 +160,23 @@ export class RegistrarAnticipo {
     const rastro = { operador, creado, motivo: caso.solicitud.motivo, conBancosActivo };
     const aviso = await dejarRastroDeRegistroYPago(auditoria, rastro);
     await this.informarElPago(operador, { caso, creado, pagado });
+    await this.sacarSiVieneDeLoGuardado(operador, { caso, creado });
     return {
       descuento: proyectarDescuento(creado, caso.vista),
       avisos: pagado.avisos,
       advertencias: [aviso, ...pagado.advertencias],
     };
+  }
+
+  private async sacarSiVieneDeLoGuardado(
+    operador: Operador,
+    { caso, creado }: { caso: Caso; creado: DescuentoDto },
+  ): Promise<void> {
+    if (!caso.solicitud.delDineroGuardado) return;
+    const { montoCentavos, fecha } = caso;
+    const { id: anticipoDePlanillaId, trabajadorId } = creado;
+    const anticipo = { anticipoDePlanillaId, trabajadorId, montoCentavos, fecha };
+    await sacarElAnticipo(this.dependencias, operador, anticipo);
   }
 
   private informarElPago(

@@ -96,6 +96,8 @@ export interface Descuento extends DatosParaCorregir, EstadoDeLaPersona {
   terminadoPor: 'cubierto' | 'fin_de_la_relacion' | null;
   motivo: string | null;
   formaDePago: FormaDePagoDeAnticipo | 'efectivo_de_retiro' | null;
+  /** Solo al pedir un anticipo en efectivo: salió del dinero guardado. */
+  salioDelDineroGuardado?: boolean;
   /** El movimiento de Bancos con que salió un anticipo. */
   movimientoId?: string | null;
   /** Anulado porque se registró mal; no es condonación. */
@@ -144,6 +146,8 @@ export interface DatosDePagoDeAnticipo {
   pagador: string | null;
   /** Solo en efectivo sin banco: la persona firmó o puso su huella al recibir. */
   constancia?: ConstanciaDeEntrega;
+  /** El efectivo sale del dinero guardado de las ventas. */
+  delDineroGuardado?: boolean;
   /** Para que repetir el envío no pague dos veces. */
   claveDeIdempotencia: string;
 }

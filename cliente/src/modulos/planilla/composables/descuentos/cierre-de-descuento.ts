@@ -40,6 +40,8 @@ export interface EdicionDeCierre {
   porErrorDeRegistro: boolean;
   /** Con Bancos activo se dice qué hacer con el efectivo que vuelve a la caja. */
   bancosActivo: boolean;
+  /** El anticipo salió del dinero guardado de las ventas: al anularlo, vuelve allí. */
+  delDineroGuardado: boolean;
 }
 
 const sinResolucion = () => ({ resoluciones: [], resolucionId: null, porErrorDeRegistro: false });
@@ -57,6 +59,7 @@ export const cierreCerrado = (): EdicionDeCierre => ({
   causa: null,
   porError: anulacionPorErrorVacia(),
   bancosActivo: false,
+  delDineroGuardado: false,
   ...sinResolucion(),
 });
 
@@ -66,6 +69,7 @@ export const cierreAbierto = (
   { persona, bancosActivo = false }: { persona: string; bancosActivo?: boolean },
 ): EdicionDeCierre => ({
   bancosActivo,
+  delDineroGuardado: false,
   abierta: true,
   accion,
   descuento,
@@ -105,10 +109,10 @@ export function erroresDelCierre(edicion: EdicionDeCierre): Record<string, strin
 /** El mensaje que hay que confirmar antes de enviar, o `null`. */
 export function confirmacionDelCierre(edicion: EdicionDeCierre): string | null {
   if (!preguntaPorLaCaja(edicion)) return null;
-  const { porError, descuento, bancosActivo } = edicion;
-  const menor = confirmacionDeMontoMenor(porError, descuento!);
-  if (!menor || !bancosActivo) return menor;
-  return [menor, ...lineasDelEfectivo(porError, descuento!)].join(' ');
+  const { porError, descuento, bancosActivo, delDineroGuardado } = edicion;
+  const menor = confirmacionDeMontoMenor(porError, descuento!, delDineroGuardado);
+  if (!menor || !bancosActivo || delDineroGuardado) return menor;
+  return [menor, ...lineasDelEfectivo(porError, descuento!, { bancosActivo })].join(' ');
 }
 
 /** Lo que se envía al anular. */

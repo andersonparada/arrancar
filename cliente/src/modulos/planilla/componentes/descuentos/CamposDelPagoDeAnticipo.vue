@@ -1,16 +1,24 @@
 <script setup lang="ts" generic="T extends EdicionDelPago">
 import { computed } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
-import { formasDePagoDisponibles, type EdicionDelPago } from '../../composables/descuentos/edicion-de-anticipo';
-import { NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO } from '../../composables/descuentos/textos-de-descuentos';
+import {
+  esEnEfectivo,
+  formasDePagoDisponibles,
+  type EdicionDelPago,
+} from '../../composables/descuentos/edicion-de-anticipo';
+import { NOMBRES_DE_FORMA_DE_ENTREGA } from '../../composables/descuentos/textos-de-descuentos';
+import { puedePagarConLoGuardado } from '../../composables/pagos/dinero-guardado';
+import { AYUDA_DE_LO_GUARDADO } from '../../composables/pagos/nombre-de-lo-guardado';
 import { fechaDeHoy } from '../../composables/cifras/fecha-de-hoy';
 import ElegirConstancia from './ElegirConstancia.vue';
 
 /**
  * De dónde sale el dinero del anticipo. Con transferencia o cheque Bancos lleva el movimiento; en efectivo sin banco solo
- * se anota quién lo entrega. Con Bancos activo solo hay transferencia o cheque; sin Bancos, solo el efectivo (igual que al pagar la planilla).
+ * se anota quién lo entrega. Con Bancos activo hay transferencia o cheque; sin Bancos, el efectivo. El dinero guardado de
+ * las ventas se suma si se puede usar (igual que al pagar la planilla).
  */
 const props = defineProps<{
   errores: Record<string, string>;
@@ -20,10 +28,11 @@ const props = defineProps<{
 }>();
 const pago = defineModel<T>({ required: true });
 
+const conLoGuardado = puedePagarConLoGuardado(usarSesion());
 const formas = computed(() =>
-  formasDePagoDisponibles(props.bancosActivo).map((valor) => ({
+  formasDePagoDisponibles(props.bancosActivo, conLoGuardado).map((valor) => ({
     valor,
-    texto: NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO[valor],
+    texto: NOMBRES_DE_FORMA_DE_ENTREGA[valor],
   })),
 );
 const hoy = fechaDeHoy();
@@ -76,14 +85,14 @@ const sinOpciones = computed(
       :error="errores.pagador"
     />
     <ElegirConstancia
-      v-if="pago.forma === 'efectivo_sin_banco'"
+      v-if="esEnEfectivo(pago.forma)"
       v-model="pago.constancia"
       etiqueta="Al recibir el efectivo, la persona"
       ayuda="Sin banco no hay otro control: guarde el papel firmado o con huella."
       :error="errores.constancia"
     />
     <CampoTexto
-      v-if="pago.forma !== 'efectivo_sin_banco'"
+      v-if="!esEnEfectivo(pago.forma)"
       v-model="pago.referencia"
       etiqueta="Referencia"
       :longitud-maxima="60"
@@ -94,6 +103,11 @@ const sinOpciones = computed(
       No hay {{ pago.forma === 'cheque' ? 'chequeras con cheques disponibles' : 'cuentas en quetzales' }} para elegir.
       Pida acceso a una cuenta o a una chequera, o active «Registrar para que otra persona lo pague».
     </p>
-    <p v-if="!bancosActivo" class="text-sm text-tierra-600 dark:text-tierra-300">El anticipo se entrega en efectivo.</p>
+    <p v-if="pago.forma === 'dinero_guardado'" class="text-sm text-tierra-700 dark:text-tierra-200">
+      {{ AYUDA_DE_LO_GUARDADO }}
+    </p>
+    <p v-else-if="!bancosActivo" class="text-sm text-tierra-600 dark:text-tierra-300">
+      El anticipo se entrega en efectivo.
+    </p>
   </fieldset>
 </template>

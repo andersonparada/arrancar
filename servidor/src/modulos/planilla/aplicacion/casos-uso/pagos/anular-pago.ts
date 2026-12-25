@@ -26,7 +26,8 @@ export interface SolicitudDeAnulacionDePago {
 
 /**
  * Anula un pago (`planilla.pagos.anular`): si salió por Bancos, ordena anular su cheque o nota (a la antigua o con
- * inverso; si Bancos lanza, nada cambia); si fue efectivo de un retiro, lo repartido vuelve al retiro. Los recibos
+ * inverso; si Bancos lanza, nada cambia); si salió del dinero guardado, el efectivo vuelve allí y solo se anula con
+ * fecha de hoy; si fue efectivo de un retiro, lo repartido vuelve al retiro. Los recibos
  * quedan pendientes y la planilla, aprobada otra vez. Audita `anular` con el pago como estaba y publica
  * `planilla.pago_anulado` en la misma transacción. Un pago de un retiro ya liquidado no se anula, ni el que incluye recibos que el usuario no ve.
  */
@@ -63,7 +64,9 @@ export class AnularPago {
       await this.registrador.actualizarPlanillas(await this.planillasDe(pago), false);
       if (retiro) await this.desglose.fijar(operador, retiro);
       await this.dejarRastro(operador, { pago, antes, motivo, anulacion });
-      return fichaDelPagoPorId(this.dependencias, pago.id, { vista: datos.vista });
+      const ficha = await fichaDelPagoPorId(this.dependencias, pago.id, { vista: datos.vista });
+      await this.devolverALoGuardado(operador, { pago, motivo, fecha });
+      return ficha;
     });
   }
 
@@ -81,6 +84,15 @@ export class AnularPago {
       fecha,
     });
     return { fechaDeAnulacion: hecha.fechaDelInverso ?? fecha, anulacionEnBancos: hecha.forma };
+  }
+
+  /** Va de último, como al pagar: toma el candado del dinero después de las filas de Planilla. */
+  private async devolverALoGuardado(
+    operador: Operador,
+    { pago, motivo, fecha }: { pago: PagoDePlanilla; motivo: string; fecha: string },
+  ): Promise<void> {
+    if (pago.forma !== 'efectivo_sin_banco') return;
+    await this.dependencias.dineroGuardado.pagoAnulado(operador, { pagoDePlanillaId: pago.id, fecha, motivo });
   }
 
   private planillasDe(pago: PagoDePlanilla): Promise<string[]> {

@@ -37,6 +37,9 @@ export class PagadorDeAnticipos {
   ) {}
 
   async pagar(operador: Operador, orden: OrdenDeAnticipo): Promise<AnticipoPagadoPor> {
+    if (orden.solicitud.delDineroGuardado && orden.solicitud.forma !== 'efectivo_sin_banco') {
+      throw new AnticipoInvalido('El dinero guardado solo se entrega en efectivo.');
+    }
     if (orden.solicitud.forma === 'efectivo_sin_banco') return this.enEfectivo(operador, orden);
     await exigirBancos(this.bancos, operador);
     const movimiento =
@@ -60,7 +63,8 @@ export class PagadorDeAnticipos {
   }
 
   private async enEfectivo(operador: Operador, orden: OrdenDeAnticipo): Promise<AnticipoPagadoPor> {
-    if (!orden.dineroYaSalio && (await this.bancos.estaActivo(operador))) throw new PagoSinBancoConBancosActivo();
+    const seRevisa = !orden.dineroYaSalio && !orden.solicitud.delDineroGuardado;
+    if (seRevisa && (await this.bancos.estaActivo(operador))) throw new PagoSinBancoConBancosActivo();
     const pagador = (orden.solicitud.pagador ?? '').trim();
     if (pagador.length < 3 || pagador.length > 150) throw new AnticipoInvalido('Escriba quién entrega el efectivo.');
     const { constancia } = orden.solicitud;

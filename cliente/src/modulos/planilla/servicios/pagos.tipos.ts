@@ -39,6 +39,8 @@ export interface Pago {
   recibos: ReciboDelPago[];
   /** Solo vienen al pagar. */
   avisos: AvisoDePago[];
+  /** Solo en la ficha de un pago en efectivo. */
+  salioDelDineroGuardado?: boolean;
 }
 
 export interface Retiro {
@@ -106,6 +108,7 @@ export interface DatosDeCheques extends ConClave {
 export interface DatosDePagoSinBanco extends ConClave {
   recibos: { reciboId: string; constancia: ConstanciaDeEntrega }[];
   pagador: string;
+  delDineroGuardado?: boolean;
 }
 
 export interface DatosDeRetiro extends ConClave {

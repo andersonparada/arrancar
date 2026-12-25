@@ -76,6 +76,14 @@ export class SalidaDePlanilla extends ReglaDeNegocioInfringida {
   }
 }
 
+export class SalidaDePlanillaSeAnulaHoy extends ReglaDeNegocioInfringida {
+  readonly codigo = 'salida_de_planilla_se_anula_hoy';
+
+  constructor() {
+    super('Se pagó con el dinero guardado: anúlelo con fecha de hoy.');
+  }
+}
+
 export class SalidaConClaveReutilizada extends ReglaDeNegocioInfringida {
   readonly codigo = 'clave_de_idempotencia_reutilizada';
 

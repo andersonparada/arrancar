@@ -55,7 +55,8 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.pagos.titulo}`, ruta: { na
     <VentanaDeAnulacionDePago
       v-model="anulacion.edicion.value"
       :titulo="`Anular el pago ${ficha.numero.value}`"
-      :consecuencias="consecuenciasDeAnularElPago(pago.forma)"
+      :consecuencias="consecuenciasDeAnularElPago(pago.forma, pago.salioDelDineroGuardado)"
+      :solo-hoy="pago.salioDelDineroGuardado"
       :errores="anulacion.errores.value"
       :enviando="anulacion.enviando.value"
       @cerrar="anulacion.cerrar"

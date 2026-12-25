@@ -16,6 +16,9 @@ export function textoDelMedio(
   if (pago.forma === 'transferencia')
     return `por transferencia desde ${textoDe(opciones.cuentas, pago.cuentaBancariaId)}`;
   if (pago.forma === 'cheque') return `con un cheque de ${textoDe(opciones.chequeras, pago.chequeraId)}`;
+  if (pago.forma === 'dinero_guardado') {
+    return `en efectivo del dinero guardado de las ventas, que entrega ${pago.pagador.trim()}`;
+  }
   return `en efectivo, sin banco, que entrega ${pago.pagador.trim()}`;
 }
 
@@ -40,6 +43,15 @@ export function resumenDelRegistroPorPagar(datos: {
 const AVISO_DE_POSIBLE_PAGO_PENDIENTE =
   'Si su empresa separa las funciones o el pago necesita aprobación, queda por pagar y lo paga otra persona; se descontará cuando se entregue.';
 
+/** Qué control queda según cómo sale el dinero. */
+function lineaDelControl(forma: EdicionDelPago['forma']): string {
+  const firma = 'pida que la persona firme o ponga huella, y guarde ese papel.';
+  if (forma === 'efectivo_sin_banco') return `Sin banco no hay otro control: ${firma}`;
+  if (forma === 'dinero_guardado') return `No lo anote aparte como salida: ya queda anotada. Además, ${firma}`;
+  const nombre = NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO[forma].toLowerCase();
+  return `Forma de pago: ${nombre}; queda registrada en el libro de bancos.`;
+}
+
 /** Lo que se le dice a quien va a pagar un anticipo, para que confirme sabiendo qué pasa con el dinero. */
 export function resumenDelPagoDeAnticipo(datos: {
   persona: string;
@@ -56,9 +68,7 @@ export function resumenDelPagoDeAnticipo(datos: {
   const { persona, monto, pago, medios, cuota, autorizacionEscrita } = datos;
   const partes = [
     `Se entrega ${formatearMonto(sinMiles(monto))} a ${persona} ${textoDelMedio(pago, medios)}.`,
-    pago.forma === 'efectivo_sin_banco'
-      ? 'Sin banco no hay otro control: pida que la persona firme o ponga huella, y guarde ese papel.'
-      : `Forma de pago: ${NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO[pago.forma].toLowerCase()}; queda registrada en el libro de bancos.`,
+    lineaDelControl(pago.forma),
   ];
   const plan = textoDelPlan({ monto, cuota, autorizacionEscrita, plan: datos.plan });
   if (plan) partes.push(plan);

@@ -51,6 +51,7 @@ const resumen = computed(() =>
         porErrorDeRegistro: edicion.value.porErrorDeRegistro,
         persona: edicion.value.persona,
         bancosActivo: edicion.value.bancosActivo,
+        delDineroGuardado: edicion.value.delDineroGuardado,
         conContabilidad,
       })
     : [],

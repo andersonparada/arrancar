@@ -3,6 +3,7 @@ import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { DatosDeAnticipoCorrecto, Descuento, DineroDeLaCaja } from '../../servicios/descuentos.tipos';
 import type { ConstanciaDeEntrega } from '../../servicios/pagos.tipos';
+import { lineasDeLoGuardado } from './efectivo-de-lo-guardado';
 
 /** Las cuatro respuestas a «¿Salió el dinero de la caja?»; dos de ellas no son un error de registro. */
 export type RespuestaDeLaCaja = DineroDeLaCaja | 'lo_devolvio' | 'no_se_cobrara';
@@ -99,13 +100,18 @@ function errorDelMonto(edicion: EdicionDeAnulacionPorError, original: Original):
   return `No puede pasar de ${formatearMonto(original.montoTotal!)}, que es lo que se había registrado. Registre la diferencia como otro anticipo.`;
 }
 
-/** Con un monto menor se pide confirmar, porque la diferencia vuelve a la caja en libros; si no, `null`. */
-export function confirmacionDeMontoMenor(edicion: EdicionDeAnulacionPorError, original: Original): string | null {
+/** Con un monto menor se pide confirmar, porque la diferencia vuelve a la caja o a lo guardado; si no, `null`. */
+export function confirmacionDeMontoMenor(
+  edicion: EdicionDeAnulacionPorError,
+  original: Original,
+  delDineroGuardado = false,
+): string | null {
   if (edicion.dinero !== 'a_otra_persona') return null;
   const diferencia = diferenciaEnCentavos(edicion, original);
   if (diferencia <= 0) return null;
   const cuanto = formatearMonto((diferencia / 100).toFixed(2));
-  return `${cuanto} vuelven a la caja en libros: cuente el efectivo. Si faltan, investigue el faltante.`;
+  const destino = delDineroGuardado ? 'al dinero guardado de las ventas' : 'a la caja en libros';
+  return `${cuanto} vuelven ${destino}: cuente el efectivo. Si faltan, investigue el faltante.`;
 }
 
 /** El anticipo correcto, cuando el dinero salió a otra persona. */
@@ -153,11 +159,21 @@ const reversaDe = (conContabilidad: boolean): string[] => [
 const EFECTIVO_QUE_VUELVE =
   'Cuente el efectivo. Si está, deposítelo y clasifique el depósito contra la caja general de planilla, no como ingreso. Si no está, investigue el faltante.';
 
-/** Con Bancos activo, qué hacer con el efectivo que vuelve a la caja en libros (§37.27, 3). */
-export function lineasDelEfectivo(edicion: EdicionDeAnulacionPorError, original: Original): string[] {
-  if (edicion.dinero === 'no_salio') return [EFECTIVO_QUE_VUELVE, 'Si el dinero no está, no use esta respuesta.'];
-  const menor = edicion.dinero === 'a_otra_persona' && diferenciaEnCentavos(edicion, original) > 0;
-  return menor ? [EFECTIVO_QUE_VUELVE] : [];
+/**
+ * Qué hacer con el efectivo que vuelve. Lo que salió del dinero guardado vuelve allí; lo demás, con Bancos activo, vuelve
+ * a la caja en libros y hay que depositarlo (§37.27, 3).
+ */
+export function lineasDelEfectivo(
+  edicion: EdicionDeAnulacionPorError,
+  original: Original,
+  { bancosActivo = false, delDineroGuardado = false },
+): string[] {
+  const { dinero } = edicion;
+  const esMenor = dinero === 'a_otra_persona' && diferenciaEnCentavos(edicion, original) > 0;
+  if (delDineroGuardado) return lineasDeLoGuardado({ dinero, esMenor, bancosActivo });
+  if (!bancosActivo) return [];
+  if (dinero === 'no_salio') return [EFECTIVO_QUE_VUELVE, 'Si el dinero no está, no use esta respuesta.'];
+  return esMenor ? [EFECTIVO_QUE_VUELVE] : [];
 }
 
 /** Qué va a pasar según la respuesta sobre la caja. */

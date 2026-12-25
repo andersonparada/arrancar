@@ -33,6 +33,8 @@ export interface VistaDeDescuentos {
  * salen en `null`; sin `planilla.embargos.ver` los embargos no se muestran.
  */
 export interface DescuentoDto {
+  /** Solo en la ficha de un anticipo en efectivo: salió del dinero guardado. */
+  salioDelDineroGuardado?: boolean;
   id: string;
   trabajadorId: string;
   localidadId: string;
@@ -162,6 +164,8 @@ export interface DatosDePagoDeAnticipo {
   pagador?: string | null;
   /** Con efectivo sin banco: firma o huella de quien recibe; obligatoria. */
   constancia?: ConstanciaDeEntrega | null | undefined;
+  /** Con efectivo sin banco: sale «del dinero guardado de las ventas», con Bancos activo o sin él. */
+  delDineroGuardado?: boolean | undefined;
 }
 
 /** Lo que se pide para registrar un anticipo y pagarlo; el monto de Bancos sale del servidor, no de la forma de pago. */

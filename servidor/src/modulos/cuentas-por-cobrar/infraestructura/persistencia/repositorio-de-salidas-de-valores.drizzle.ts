@@ -1,6 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import type { DocumentoPagadoConLoGuardado } from '../../../core/contratos/planilla-dinero-guardado.contratos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   AnulacionDeSalidaDeValores,
@@ -10,6 +11,14 @@ import type {
 import type { SalidaDeValores } from '../../dominio/salidas/salida-de-valores.js';
 import { aSalidaDeValores } from './salida-de-valores.mapeador.js';
 import { salidasDeValores as tabla } from './salidas-de-valores.tablas.js';
+
+const vigenteDe = ({ pagoDePlanillaId, anticipoDePlanillaId }: DocumentoPagadoConLoGuardado) =>
+  and(
+    pagoDePlanillaId
+      ? eq(tabla.pagoDePlanillaId, pagoDePlanillaId)
+      : eq(tabla.anticipoDePlanillaId, anticipoDePlanillaId!),
+    eq(tabla.estado, 'vigente'),
+  );
 
 const igualSinSignos = (columna: AnyPgColumn, valor: string) =>
   sql`${columna} = upper(regexp_replace(${valor}, '[^A-Za-z0-9]', '', 'g'))`;
@@ -38,6 +47,20 @@ export class RepositorioDeSalidasDeValoresDrizzle implements RepositorioDeSalida
         motivoDeAnulacion: motivo,
       })
       .where(eq(tabla.id, id));
+  }
+
+  async hayVigenteDePlanilla(documento: DocumentoPagadoConLoGuardado) {
+    const filas = await transaccionEnCurso().select({ id: tabla.id }).from(tabla).where(vigenteDe(documento));
+    return filas.length > 0;
+  }
+
+  async bloquearVigenteDePlanilla(documento: DocumentoPagadoConLoGuardado) {
+    const [fila] = await transaccionEnCurso().select().from(tabla).where(vigenteDe(documento)).for('update');
+    return fila ? aSalidaDeValores(fila) : null;
+  }
+
+  async ligarAlAnticipo(id: string, anticipo: { anticipoDePlanillaId: string; entregadoA: string }): Promise<void> {
+    await transaccionEnCurso().update(tabla).set(anticipo).where(eq(tabla.id, id));
   }
 
   async porClave(clave: string) {
