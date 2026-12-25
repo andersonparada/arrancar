@@ -5,10 +5,13 @@ import { PERMISO_DE_VER_ESPERADO } from './dominio/reglas-de-arqueos.js';
 
 /**
  * El cierre, la reapertura y la anulación de un arqueo guardan lo esperado: con el arqueo ciego no lo ve cualquiera. El
- * depósito guarda lo que había sin recibo y cuánto se pasó de lo guardado: son saldos.
+ * depósito guarda lo que había sin recibo y cuánto se pasó de lo guardado: son saldos. El conteo
+ * del dinero guardado y su ajuste dicen lo que se esperaba.
  */
 export const RECURSOS_SENSIBLES_DE_VENTAS: readonly DefinicionRecursoSensible[] = [
   { recurso: 'cuentas-por-cobrar.turnos', permisoParaVer: PERMISO_DE_VER_ESPERADO },
   { recurso: 'cuentas-por-cobrar.arqueos', permisoParaVer: PERMISO_DE_VER_ESPERADO },
   { recurso: RECURSO_DE_DEPOSITOS, permisoParaVer: PERMISO_DE_VER_SALDOS },
+  { recurso: 'cuentas-por-cobrar.conteos-de-valores', permisoParaVer: PERMISO_DE_VER_SALDOS },
+  { recurso: 'cuentas-por-cobrar.ajustes-de-conteo', permisoParaVer: PERMISO_DE_VER_SALDOS },
 ];

@@ -78,6 +78,11 @@ const CAMPOS_DE_DINERO = [
   'precio',
   'montoAlcanzado',
   'montoDeAtrasos',
+  // Dinero guardado (CXC-DG-C): lo que sale, lo contado y la boleta.
+  ...['efectivo', 'efectivoContado', 'efectivoEsperado', 'cuenta', 'boleta'].flatMap((campo) => [
+    campo,
+    campo.replace(/[A-Z]/g, (letra) => `_${letra.toLowerCase()}`),
+  ]),
   // Embargos (PL-EMB): lo que está en disputa y con qué se midió.
   ...['montoEnDisputa', 'enDisputaMedido', 'medicionDeEmbargos'].flatMap((campo) => [
     campo,
