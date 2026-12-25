@@ -91,11 +91,7 @@ export function vistaDeDirectos(reporte: CobradoSinCajaNiBanco): VistaDeReporte 
     titulo: 'Cobrado sin caja ni banco',
     lineas: [lineaDelPeriodo(reporte.desde, reporte.hasta), ...lineasDelTope(reporte.topeDirecto)],
     parcial: reporte.contadoSinCaja.parcial,
-    avisos: [
-      ...reporte.avisos,
-      lineaDelContado(reporte),
-      'Aquí no se resta lo que ya se gastó o se llevó al banco sin anotarlo como depósito: todavía no hay dónde anotarlo.',
-    ],
+    avisos: [...reporte.avisos, lineaDelContado(reporte)],
     totales: totales(reporte),
     secciones: [
       ...seccionesDelDinero(reporte),

@@ -18,7 +18,8 @@ export interface AntiguedadDelResto {
 
 /**
  * La antigüedad **estimada** de lo guardado sin recibo (CXC-DG, apartado 4): se supone que es lo último que se vendió,
- * así que el resto se reparte entre las ventas más nuevas.
+ * así que el resto se reparte entre las ventas más nuevas. Lo devuelto al anular (un día en negativo) consume las ventas
+ * de los días anteriores más cercanos: la venta anulada no vuelve a contar.
  * @param ventas por día, de la más nueva a la más antigua.
  */
 export function repartirElResto(
@@ -31,9 +32,12 @@ export function repartirElResto(
     number
   >;
   let pendiente = restoCentavos;
+  let devuelto = 0;
   for (const { fecha, centavos } of ventas) {
     if (pendiente <= 0) break;
-    const parte = Math.min(pendiente, centavos);
+    const neto = centavos - devuelto;
+    devuelto = Math.max(0, -neto);
+    const parte = Math.min(pendiente, Math.max(0, neto));
     porTramo[tramoDeAntiguedad(diasSinDepositar(fecha, hoy))] += parte;
     pendiente -= parte;
   }

@@ -9758,7 +9758,11 @@ Sin migraciones ni permisos nuevos.
 - `excesoSobreLoGuardado` y `sobreElTopeDeHoy` salen en las respuestas de los depósitos solo con
   `cuentas-por-cobrar.reportes-de-cartera.ver`.
 - La antigüedad estimada reparte lo que no tiene recibo entre las ventas de contado netas en efectivo de cada día, de la más
-  nueva a la más vieja. Lo que no se explica con ventas, o un resto negativo, queda «Sin antigüedad».
+  nueva a la más vieja. Lo devuelto al anular una venta otro día consume las ventas de los días anteriores más cercanos.
+  Lo que no se explica con ventas, o un resto negativo, queda «Sin antigüedad».
+- El aviso del saldo negativo y el de lo gastado o llevado al banco los pone el servidor, desde el saldo único: salen
+  igual en pantalla, impresión y Excel.
+- La auditoría de los depósitos es sensible: sin `reportes-de-cartera.ver` sale sin el detalle ni el motivo.
 - «Quizá ya se depositó» es un sí o no: el efectivo de esa venta es mayor que el efectivo guardado hoy. No dice cuánto hay.
 - Los faltantes por persona son de quien registró el depósito, acumulados al corte.
 - «Registrado después del corte» reúne recibos, sus anulaciones, devoluciones, depósitos y sus reversas, y ventas de contado

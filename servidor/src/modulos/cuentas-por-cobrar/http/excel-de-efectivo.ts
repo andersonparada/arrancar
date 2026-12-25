@@ -89,7 +89,7 @@ const NOMBRES_DEL_CUADRE: Record<keyof ReporteDeCobrosDirectosDto['cuadre'], str
   depositado: 'Depositado',
   depositosAnterioresAnulados: 'Depósitos anteriores anulados',
   diferenciaPorRevisar: 'Diferencia por revisar',
-  valoresPorDepositar: 'Valores por depositar',
+  valoresPorDepositar: 'Recibos por depositar',
 };
 
 const NOMBRES_DEL_CONTROL: Record<keyof ReporteDeCobrosDirectosDto['control'], string> = {
@@ -109,7 +109,11 @@ const notasPorClase = ({ totalesPorClase }: ReporteDeCobrosDirectosDto) =>
     return `${CLASES[clase]}: cobros ${cobros}; contado sin caja ${contadoSinCaja}`;
   });
 
-function notasDeDirectos(reporte: ReporteDeCobrosDirectosDto) {
+/** El total del saldo único, con recibos y ventas de contado. */
+const notaDeValores = ({ valoresPorDepositar, dineroGuardado: { saldoFinal } }: ReporteDeDirectosConDineroDto) =>
+  `Valores por depositar: ${valoresPorDepositar} (efectivo ${saldoFinal.efectivo}, cheques ${saldoFinal.cheques})`;
+
+function notasDeDirectos(reporte: ReporteDeDirectosConDineroDto) {
   const { desde, hasta, cuadre, control, contadoSinCaja, avisos } = reporte;
   const lineas = Object.entries(NOMBRES_DEL_CUADRE).map(
     ([clave, nombre]) => `${nombre}: ${cuadre[clave as keyof typeof cuadre]}`,
@@ -124,6 +128,8 @@ function notasDeDirectos(reporte: ReporteDeCobrosDirectosDto) {
     `Del ${desde} al ${hasta}.`,
     ...notasDelTope(reporte),
     ...avisos,
+    notaDeValores(reporte),
+    'Cuadre de los recibos:',
     ...lineas,
     contado,
     ...notasPorClase(reporte),

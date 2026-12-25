@@ -46,7 +46,7 @@ export class DineroGuardadoDrizzle implements DineroGuardado {
     const filas = await filasDe(sql`${renglonesHasta(hasta)}
       select fecha::text as fecha, sum(monto)::text as monto from renglones
       where medio = 'efectivo' and concepto in ('venta', 'venta_anulada')
-      group by fecha having sum(monto) > 0 order by fecha desc`);
+      group by fecha having sum(monto) <> 0 order by fecha desc`);
     return filas.map(({ fecha, monto }) => ({ fecha: fecha!, centavos: aCentavos(monto!) }));
   }
 

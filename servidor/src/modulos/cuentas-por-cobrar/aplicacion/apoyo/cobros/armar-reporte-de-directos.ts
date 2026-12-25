@@ -108,7 +108,6 @@ export interface DatosDelReporte {
   ultimoCambioDelTope: CambioDelTopeDirecto | null;
 }
 
-const AVISO_DE_SALDO_NEGATIVO = 'Se ha devuelto más efectivo del que queda por depositar: cuente el dinero guardado.';
 const AVISO_DE_DIFERENCIA = 'El cuadre no cierra: revise la diferencia.';
 const AVISO_PARCIAL = 'PARCIAL: las ventas de contado sin caja solo incluyen las suyas.';
 
@@ -181,9 +180,8 @@ function devueltoPor(lineas: readonly LineaDeDevolucionDelReporte[], hasta: stri
   return deCentavos(total);
 }
 
-function avisosDe({ alFinal, parcial }: DatosDelReporte, cuadre: CuadreDeValoresDto): string[] {
+function avisosDe({ parcial }: DatosDelReporte, cuadre: CuadreDeValoresDto): string[] {
   return [
-    ...(alFinal.porDepositarCentavos < 0 ? [AVISO_DE_SALDO_NEGATIVO] : []),
     ...(cuadre.diferenciaPorRevisar === '0.00' ? [] : [AVISO_DE_DIFERENCIA]),
     ...(parcial ? [AVISO_PARCIAL] : []),
   ];
