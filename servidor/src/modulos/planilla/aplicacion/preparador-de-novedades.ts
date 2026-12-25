@@ -1,7 +1,7 @@
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import { aCentavos } from '../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
-import type { DatosDeNovedad } from '../dominio/datos-de-novedad.js';
+import { CLASE_EN_DESCANSO, type DatosDeNovedad } from '../dominio/datos-de-novedad.js';
 import { MontosSinPermiso } from '../dominio/errores-de-puesto.js';
 import {
   DiasNoSePagaAUnAsalariado,
@@ -22,10 +22,11 @@ import {
 import type { SolicitudDeNovedad } from './dto/novedad.dto.js';
 import type { VistaDeMontos } from './dto/planilla.dto.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
-import type { CondicionDeLaFecha, ConsultasDeNovedades } from './puertos/puertos-de-novedades.js';
+import type { CondicionDeLaFecha, ConsultasDeNovedades, DescansosDeLaPersona } from './puertos/puertos-de-novedades.js';
+import { exigirTrabajoEnDescanso } from './revisar-el-descanso.js';
 
 /** Lo ya registrado en el mismo lote, por persona y fecha (centésimas): dos novedades del lote cuentan juntas. */
-export type AcumuladoDelLote = Map<string, { dias: number; horas: number }>;
+export type AcumuladoDelLote = Map<string, { dias: number; horas: number; enDescanso?: boolean }>;
 
 /** La planilla contra la que se revisa (si la hay) y quién mira. */
 export interface ContextoDeNovedad {
@@ -42,6 +43,7 @@ export class PreparadorDeNovedades {
   constructor(
     private readonly consultas: ConsultasDeNovedades,
     private readonly cifras: Pick<LectorDeCifras, 'parametro'>,
+    private readonly descansos: DescansosDeLaPersona,
   ) {}
 
   /**
@@ -55,6 +57,10 @@ export class PreparadorDeNovedades {
     const condicion = await this.condicion(solicitud, contexto);
     const datos = datosDe(solicitud);
     await this.revisarConcepto(datos);
+    if (datos.clase === CLASE_EN_DESCANSO) {
+      const enElLote = contexto.acumulado.get(llaveDelLote(datos))?.enDescanso === true;
+      await exigirTrabajoEnDescanso(this.descansos, datos, enElLote);
+    }
     const limites = await this.limites(datos, { condicion, contexto });
     const novedad = Novedad.crear(Identificador.desde(contexto.empresaId), {
       datos,
@@ -135,7 +141,7 @@ function datosDe(solicitud: SolicitudDeNovedad): DatosDeNovedad {
 
 /** Suma lo que la novedad aporta a los días y a las horas de su persona y fecha en el lote. */
 function sumarAlLote(novedad: DatosDeNovedad, acumulado: AcumuladoDelLote): void {
-  if (novedad.clase !== 'dias' && novedad.clase !== 'horas') return;
+  if (novedad.clase !== 'dias' && novedad.clase !== 'horas' && novedad.clase !== CLASE_EN_DESCANSO) return;
   const llave = llaveDelLote(novedad);
   const actual = acumulado.get(llave) ?? { dias: 0, horas: 0 };
   const cantidad = aCentavos(novedad.cantidad ?? '0');
@@ -143,6 +149,10 @@ function sumarAlLote(novedad: DatosDeNovedad, acumulado: AcumuladoDelLote): void
     llave,
     novedad.clase === 'dias'
       ? { ...actual, dias: actual.dias + cantidad }
-      : { ...actual, horas: actual.horas + cantidad },
+      : {
+          ...actual,
+          horas: actual.horas + cantidad,
+          enDescanso: actual.enDescanso || novedad.clase === CLASE_EN_DESCANSO,
+        },
   );
 }

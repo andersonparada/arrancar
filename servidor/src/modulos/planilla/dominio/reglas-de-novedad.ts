@@ -1,5 +1,10 @@
 import { aCentavos, deCentavos } from '../../core/compartido/dominio/centavos.js';
-import { FORMA_DE_CALCULO_POR_CLASE, type ClaseDeNovedad, type DatosDeNovedad } from './datos-de-novedad.js';
+import {
+  CLASE_EN_DESCANSO,
+  FORMA_DE_CALCULO_POR_CLASE,
+  type ClaseDeNovedad,
+  type DatosDeNovedad,
+} from './datos-de-novedad.js';
 import type { FormaDeCalculo } from './datos-de-concepto.js';
 import type { Jornada } from './datos-de-puesto.js';
 import { ConceptoNoSirveParaLaNovedad, NovedadInvalida } from './errores-de-novedad.js';
@@ -27,6 +32,7 @@ export interface ConceptoDeNovedad {
   claveDeSistema?: string | null;
 }
 
+export const CONCEPTO_EN_DESCANSO = 'trabajo_en_descanso_o_asueto';
 const CENTESIMAS_DE_DIA = 100;
 const DE_SOLO_EL_SISTEMA: ReadonlySet<string> = new Set(['condonacion_de_deuda', 'reintegro_de_descuento']);
 const MEDIO_DIA = 50;
@@ -78,6 +84,17 @@ function validarHoras(datos: DatosDeNovedad, limites: LimitesDeNovedad): number 
   return cantidad;
 }
 
+/** En descanso o asueto el día ya está pagado: las horas trabajadas no pasan del tope de la jornada total. */
+function validarHorasEnDescanso(datos: DatosDeNovedad, limites: LimitesDeNovedad): number {
+  const cantidad = centesimas(datos.cantidad, 'Horas');
+  if (limites.horasRegistradas + cantidad > limites.jornadaTotalMaxima) {
+    throw new NovedadInvalida(
+      `Las horas de ese día no pueden pasar de ${deCentavos(limites.jornadaTotalMaxima)} (CT art. 122).`,
+    );
+  }
+  return cantidad;
+}
+
 /** La cantidad o el monto de la novedad, normalizados a dos decimales. */
 function cantidadYMonto(
   datos: DatosDeNovedad,
@@ -96,6 +113,7 @@ function cantidadYMonto(
     dias: () => validarDias(datos, limites),
     horas: () => validarHoras(datos, limites),
     unidades: () => centesimas(datos.cantidad, 'Unidades'),
+    horas_en_descanso_o_asueto: () => validarHorasEnDescanso(datos, limites),
     horas_ordinarias: () => {
       throw new NovedadInvalida('Las horas ordinarias solo se anotan en El día de la cuadrilla.');
     },
@@ -126,6 +144,11 @@ export function validarNovedad(datos: DatosDeNovedad, limites: LimitesDeNovedad)
 function exigirConceptoQueSeEscribe(clase: ClaseDeNovedad, concepto: ConceptoDeNovedad): void {
   if (concepto.naturaleza !== undefined && DE_SOLO_EL_SISTEMA.has(concepto.naturaleza)) {
     throw new ConceptoNoSirveParaLaNovedad('Ese concepto lo pone Arrancar al condonar o reintegrar un descuento.');
+  }
+  if (clase === CLASE_EN_DESCANSO && concepto.claveDeSistema !== CONCEPTO_EN_DESCANSO) {
+    throw new ConceptoNoSirveParaLaNovedad(
+      'El trabajo en descanso o asueto se anota con el concepto «Trabajo en descanso o asueto».',
+    );
   }
   if (clase === 'horas' && concepto.claveDeSistema === 'hora_ordinaria') {
     throw new ConceptoNoSirveParaLaNovedad(

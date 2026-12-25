@@ -23,6 +23,7 @@ import {
   NovedadesEnMemoria,
   OperacionesEnMemoria,
   PlanillasEnMemoria,
+  SIN_DESCANSOS,
 } from '../../../pruebas/dobles-de-planillas.js';
 import type { SolicitudDeNovedad } from '../../dto/novedad.dto.js';
 import { AnularNovedad } from './anular-novedad.js';
@@ -112,6 +113,7 @@ beforeEach(async () => {
     intervinientes,
     operaciones: new OperacionesEnMemoria(),
     cifras: { parametro: async () => ({ valor: '12.0000' }) as never },
+    descansos: SIN_DESCANSOS,
   };
   registrar = new RegistrarNovedades(dependencias);
   anular = new AnularNovedad(dependencias);

@@ -1,4 +1,5 @@
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
+import { CLASE_EN_DESCANSO } from '../datos-de-novedad.js';
 import { centavosDeTexto, numeroDeTexto } from './dinero.js';
 import type { ConceptoDeCalculo, NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
 import { ConceptoSinCalcular, ValorDeConceptoFaltante } from './errores-de-calculo.js';
@@ -17,9 +18,13 @@ export interface NovedadValuada {
   valor: string | null;
 }
 
-/** Las horas extra pagan el recargo del parámetro `recargo_hora_extra_pct`; otras horas (nocturnas) no. */
+/**
+ * Las horas extra y las trabajadas en descanso o asueto (CT art. 128) pagan el recargo del parámetro
+ * `recargo_hora_extra_pct`; otras horas (nocturnas) no.
+ */
 const esHoraExtra = (novedad: NovedadDeCalculo, concepto: ConceptoDeCalculo): boolean =>
-  novedad.clase === 'horas' && concepto.naturaleza === 'salario_extraordinario';
+  novedad.clase === CLASE_EN_DESCANSO ||
+  (novedad.clase === 'horas' && concepto.naturaleza === 'salario_extraordinario');
 
 /**
  * El precio copiado en la novedad manda sobre el pactado y sobre el salario (PL-DIA); la hora extra, además, nunca baja de

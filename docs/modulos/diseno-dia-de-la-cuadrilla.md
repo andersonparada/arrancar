@@ -1503,7 +1503,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-10b | **Hecho (2026-12-23), ver §19.17.** Lo que encontró la segunda medición (estudio 13): el toque perdido en «Ponerles lo mismo», la barra que tapa la pantalla, saltos al abrir otra tarjeta, primer día con fecha atrasada, sesión vencida sin aviso y la falta que se pierde al recargar. Volver a medir | Cliente | PL-DIA-10 | Demo, bloque 1 |
 | PL-DIA-9b | «Cada uno en lo suyo», cantidad por área y selector de pantes y cables en el día; medir la bananera | Servidor y cliente | PL-DIA-10, CC-8, CC-8b | Demo, bloque 2 |
 | PL-RANGO | **Hecho (2026-12-23), ver §26.** Los rangos de fechas que no se aplicaban en funciones SQL y el séptimo pagado dos veces al pasar de semanal a quincenal | Servidor | PL-DESC-a | Demo, bloque 1 |
-| PL-ASU | Trabajo en asueto y descanso con 50 % más, para jornal, hora y destajo; convierte lo pendiente. Caso 29 | Servidor y cliente | PL-DIA-6b, pregunta 4 | Cliente con Planilla |
+| PL-ASU | **Hecho el servidor (2026-12-25), ver §27; faltan las pantallas.** Trabajo en asueto y descanso con 50 % más, para jornal, hora y destajo; convierte lo pendiente. Caso 29 | Servidor y cliente | PL-DIA-6b, pregunta 4 | Cliente con Planilla |
 | PL-DIA-12 | Faltas por clasificar, reportes «Trabajo por día» y «Quién necesitó complemento», y hoja semanal en blanco | Servidor y cliente | PL-DIA-6a | Cliente con Planilla |
 | PL-DIA-13 | Horas extra de quien va por tarea, límite semanal, «Es el horario normal de ese día» y puestos sin límite de jornada. Caso 12 | Servidor y cliente | PL-DIA-2b, PL-DIA-7b, pregunta 5 | Cliente con Planilla |
 | PL-DIA-14 | Asueto nunca bajo el mínimo de su fecha y permiso con goce del destajista. Caso 32 | Servidor | PL-DIA-2a | Cliente con Planilla |
@@ -3097,3 +3097,45 @@ Pendientes (pueden pagar el séptimo dos veces, hasta Q126.36 con jornal de Q126
 - **Grupos cuyas semanas empiezan otro día** (anclas en distinto día de la semana): no hay semana común que restar.
 - El **asueto** no se duplica: lo paga quien tiene su fecha.
 - Lo aprobado antes de este paso no se recalcula: un descuento mensual pudo retener de menos (su saldo sigue debiéndose) y la quincena pudo pagar el séptimo dos veces.
+
+## 27. PL-ASU, hecho el servidor (2026-12-25)
+
+Migraciones `0151` (clase `horas_en_descanso_o_asueto` y atención `pagada_con_recargo`) y `0152` (concepto `TRAB_DESCANSO`
+en las empresas existentes y la verificación del día).
+
+- **Lo anotado en El día:** `POST …/revisiones/:id/atender` con `{ atencion: 'pagada_con_recargo', motivo, horas? }` crea la
+  novedad desde lo anotado. Sin `horas`, las de su jornada en la proporción que vino más las extra que no esperan en otra
+  revisión.
+- **Lo escrito a mano:** la clase nueva se admite en las novedades de una planilla en borrador y en `…/novedades/campo`, con
+  el concepto de sistema.
+- **Cifras con jornal de Q130:** 8 h son Q195.00 (caso 29); 5 h en una labor por hora de Q16 son Q121.88 (manda la hora del
+  jornal, Q16.25); 100 cajas a Q2 son Q300.00. El día ya pagado no cambia y con seis días más el séptimo pasa de Q130.00 a
+  Q162.50.
+
+Decisiones:
+
+- **La hora** es la mayor entre lo ganado ese día a precio ordinario por hora, la del jornal o sueldo y la mínima; se guarda
+  como precio de la novedad y el motor le pone el recargo. A destajo sale lo producido más su mitad. Lo que se suma al día va
+  encima de la hora.
+- **No cuenta como día ni da otra bonificación.** Entra en la base del séptimo de su semana (PE-4).
+- **Sin pagar dos veces:** una revisión ya atendida (también «Se pagó aparte») no se vuelve a atender; lo escrito a mano se
+  rechaza si ya está en El día o ya está anotado; y «Pagar con recargo» se rechaza si ya está escrito a mano.
+- **Planillas aprobadas:** no cambian. La novedad queda pendiente y, si su fecha ya la cubre una aprobada, entra con la
+  complementaria.
+- **Cultivos:** el costo estimado lo lleva como lo pagado aparte; el real se reparte entre las labores según su parte.
+- El libro de salarios suma estas horas en las extraordinarias y el recibo las detalla como «hora con recargo».
+- **Día de descanso cuando rota y recargo del destajo:** el abogado no los ha confirmado (§18, pregunta 4). Se programó la
+  recomendación: el último día de su semana o el que sigue a seis trabajados; lo producido más la mitad.
+
+Pendientes:
+
+- **Pantallas:** el botón «Pagar con recargo» (hoy solo por la API), la clase en «Novedades» y su nombre en las listas.
+- **Abogado:** confirmar lo anterior; y quien solo trabaja el último día de la semana cobra las horas con recargo sin contar
+  día, séptimo ni bonificación por ese trabajo.
+- **Medio asueto (24 y 31 de diciembre):** «Pagar con recargo» lo rechaza porque la mañana es día común; se paga con «Se pagó
+  aparte» (la mañana más la tarde con recargo).
+- **Más de 12 horas, labor peligrosa o extra con tarea en un descanso:** su revisión de horas sigue saliendo con «Se pagó
+  aparte».
+- Se atiende persona por persona; no hay «pagar a todos».
+- `planilla.recargos.hora_extra_pct` (que la empresa pague más del 50 %, §23.3 de Planilla) no se programó: rige el
+  parámetro de ley.

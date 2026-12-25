@@ -37,3 +37,17 @@ export interface ConsultasDeNovedades {
   concepto(conceptoId: string): Promise<ConceptoDeNovedad | null>;
   registradoEn(trabajadorId: string, fecha: string): Promise<RegistradoEnLaFecha>;
 }
+
+/** Dónde está ya anotado el trabajo de una persona en un día de descanso o asueto. */
+export interface TrabajoEnDescansoAnotado {
+  /** En El día de la cuadrilla, pendiente o ya pagado desde ahí. */
+  enElDia: boolean;
+  /** A mano, en «Novedades». */
+  enNovedades: boolean;
+}
+
+export interface DescansosDeLaPersona {
+  /** ¿La fecha es el día de descanso de su semana o un asueto suyo? */
+  esDescansoOAsueto(trabajadorId: string, fecha: string): Promise<boolean>;
+  yaAnotado(trabajadorId: string, fecha: string): Promise<TrabajoEnDescansoAnotado>;
+}

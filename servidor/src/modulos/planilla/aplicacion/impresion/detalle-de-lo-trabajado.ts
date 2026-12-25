@@ -1,6 +1,7 @@
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { MESES, montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
 import { deCentavosEnteros, numeroDeTexto } from '../../dominio/calculo/dinero.js';
+import { CLASE_EN_DESCANSO } from '../../dominio/datos-de-novedad.js';
 import { entre } from '../../dominio/calculo/fraccion.js';
 import { textoDePrecio } from '../../dominio/calculo/piso-de-la-hora-extra.js';
 import type { DetalleDeNovedad, LineaImprimible } from '../dto/impresion.dto.js';
@@ -40,7 +41,7 @@ const PAGADA_APARTE = 'Se pagó aparte';
 
 /** Lo que entra al detalle: días, horas y tareas; y el monto con que la oficina pagó aparte un día. */
 const esDeLoTrabajado = ({ clase, pagadaAparte }: DetalleDeNovedad): boolean =>
-  pagadaAparte || ['dias', 'horas', 'horas_ordinarias', 'unidades'].includes(clase);
+  pagadaAparte || ['dias', 'horas', 'horas_ordinarias', 'unidades', CLASE_EN_DESCANSO].includes(clase);
 
 function conDetalle(lineas: LineaImprimible[], detalle: DetalleDeNovedad[]): LineaConDetalle[] {
   const porNovedad = new Map(detalle.map((d) => [d.novedadId, d]));
@@ -129,12 +130,15 @@ const SE_PAGA_POR: Partial<Record<DetalleDeNovedad['clase'], string>> = {
 
 /** La misma regla con que el motor pone el recargo: las demás horas (nocturnas…) no son extraordinarias (CT art. 121). */
 const esHoraExtra = ({ linea, detalle }: LineaConDetalle): boolean =>
-  detalle.clase === 'horas' && linea.naturaleza === 'salario_extraordinario';
+  detalle.clase === CLASE_EN_DESCANSO || (detalle.clase === 'horas' && linea.naturaleza === 'salario_extraordinario');
 
 /** Las horas que no son extra dicen además su concepto: la tabla no tiene otra columna que lo aclare. */
 function comoSeDice(par: LineaConDetalle): Pick<FilaTrabajada, 'labores' | 'sePagaPor'> {
   const { linea, detalle } = par;
   const labores = [...new Set(detalle.labores.map(nombreDeLaLabor))];
+  if (detalle.clase === CLASE_EN_DESCANSO) {
+    return { labores: [...labores, linea.nombreDelConcepto], sePagaPor: 'hora con recargo' };
+  }
   if (esHoraExtra(par)) return { labores, sePagaPor: 'hora extra' };
   if (detalle.clase === 'horas') return { labores: [...labores, linea.nombreDelConcepto], sePagaPor: 'hora' };
   return { labores, sePagaPor: SE_PAGA_POR[detalle.clase] ?? detalle.unidad ?? 'unidad' };

@@ -4,6 +4,7 @@ import { usuarios } from '../../../core/identidad/infraestructura/persistencia/u
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type * as puertos from '../../aplicacion/puertos/puertos-de-dias.js';
 import { asuetosDeLaEmpresa, conAusencia, conFiniquitoAprobado, diasTrabajados } from './semana-del-dia.drizzle.js';
+import { CONCEPTO_EN_DESCANSO } from '../../dominio/reglas-de-novedad.js';
 import { conceptos } from './conceptos.tablas.js';
 import { condicionesDelDia } from './condiciones-del-dia.drizzle.js';
 import { diasDeCuadrilla } from './dias-de-cuadrilla.tablas.js';
@@ -73,18 +74,18 @@ export class ConsultasDeDiasDrizzle implements puertos.ConsultasDeDias {
     return tomarFormas(formaIds);
   }
 
-  async conceptosDelDia(): Promise<{ jornal: string; horasExtra: string }> {
+  async conceptosDelDia(): Promise<{ jornal: string; horasExtra: string; enDescanso: string }> {
     const filas = await transaccionEnCurso()
       .select({ id: conceptos.id, clave: conceptos.claveDeSistema })
       .from(conceptos)
-      .where(inArray(conceptos.claveDeSistema, ['jornal', 'horas_extra']))
+      .where(inArray(conceptos.claveDeSistema, ['jornal', 'horas_extra', CONCEPTO_EN_DESCANSO]))
       .orderBy(asc(conceptos.claveDeSistema));
     const de = (clave: string) => {
       const fila = filas.find((f) => f.clave === clave);
       if (!fila) throw new Error(`Falta el concepto de sistema «${clave}».`);
       return fila.id;
     };
-    return { jornal: de('jornal'), horasExtra: de('horas_extra') };
+    return { jornal: de('jornal'), horasExtra: de('horas_extra'), enDescanso: de(CONCEPTO_EN_DESCANSO) };
   }
 
   async registrado(

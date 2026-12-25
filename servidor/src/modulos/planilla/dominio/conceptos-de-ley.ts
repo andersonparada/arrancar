@@ -73,6 +73,14 @@ const DEFINICIONES: Record<string, Definicion> = {
   provision_indemnizacion: ['PROV_INDEMNIZ', 'Provisión de indemnización', 'provision_indemnizacion', 'sistema'],
   // C16: solo la calcula el motor si la empresa eligió provisionar las cuotas omitidas.
   provision_cuotas_omitidas: ['PROV_CUOTAS_OM', 'Provisión de cuotas omitidas', 'provision_cuotas_omitidas', 'sistema'],
+  // PL-ASU: el recargo del art. 128; su clase de novedad es la única que lo usa.
+  trabajo_en_descanso_o_asueto: [
+    'TRAB_DESCANSO',
+    'Trabajo en descanso o asueto',
+    'salario_extraordinario',
+    'sistema',
+    { ordenEnRecibo: 55 },
+  ],
   // PL-DIA: van al final, con su orden escrito, para no mover el de los demás (que sale de la posición).
   hora_ordinaria: ['HORA_ORD', 'Horas ordinarias', 'salario_ordinario', 'por_hora', { ordenEnRecibo: 25 }],
   complemento_salario_minimo: [

@@ -131,3 +131,19 @@ export class ConceptoNoEsDePrestacion extends DatoInvalido {
     super('Este Excel solo lleva pagos de aguinaldo o de Bono 14: elija un concepto de esa naturaleza.');
   }
 }
+
+export class FechaNoEsDescansoNiAsueto extends ReglaDeNegocioInfringida {
+  readonly codigo = 'fecha_no_es_descanso_ni_asueto';
+
+  constructor() {
+    super('Esa fecha no es el día de descanso de su semana ni un asueto suyo. Anote las horas como horas extra.');
+  }
+}
+
+export class TrabajoEnDescansoYaAnotado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'trabajo_en_descanso_ya_anotado';
+
+  constructor(mensaje: string) {
+    super(mensaje);
+  }
+}

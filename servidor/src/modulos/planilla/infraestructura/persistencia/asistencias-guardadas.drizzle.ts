@@ -3,6 +3,7 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type * as puertos from '../../aplicacion/puertos/puertos-de-atencion.js';
 import { DIA_ENTERO } from '../../dominio/dias-de-cuadrilla/partes-del-dia.js';
+import { importeConRecargo } from '../../dominio/dias-de-cuadrilla/pago-con-recargo.js';
 import { asistenciasDelDia, diasDeCuadrilla } from './dias-de-cuadrilla.tablas.js';
 import { formasDeLabor, labores } from './labores.tablas.js';
 import { novedades } from './novedades.tablas.js';
@@ -61,6 +62,7 @@ async function revisionesDe(asistenciaIds: string[]) {
       atencion: v.atencion,
       precio: novedades.precio,
       monto: novedades.monto,
+      cantidad: novedades.cantidad,
     })
     .from(v)
     .leftJoin(novedades, and(eq(novedades.id, v.novedadId), eq(novedades.estado, 'vigente')))
@@ -72,8 +74,14 @@ const aRevision = (v: Awaited<ReturnType<typeof revisionesDe>>[number]) => ({
   horas: centesimas(v.horas),
   atencion: v.atencion,
   precio: v.precio,
-  monto: centesimas(v.monto),
+  monto: montoPagado(v),
 });
+
+/** Lo pagado aparte es su monto; con recargo, lo que dan sus horas al precio guardado (para el costo estimado). */
+function montoPagado(v: Awaited<ReturnType<typeof revisionesDe>>[number]): number | null {
+  if (v.atencion !== 'pagada_con_recargo') return centesimas(v.monto);
+  return v.precio === null || v.cantidad === null ? null : importeConRecargo(v.precio, aCentavos(v.cantidad));
+}
 
 function aAsistencia(
   { asistencia, fecha }: { asistencia: typeof asistenciasDelDia.$inferSelect; fecha: string },

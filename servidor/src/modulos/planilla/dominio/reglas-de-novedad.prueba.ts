@@ -119,3 +119,21 @@ describe('concepto de la novedad', () => {
     expect(() => exigirConceptoDeLaClase('ausencia', concepto)).not.toThrow();
   });
 });
+
+describe('trabajo en descanso o asueto (PL-ASU)', () => {
+  const enDescanso = (cantidad: string) => novedad({ clase: 'horas_en_descanso_o_asueto', cantidad });
+
+  it('las horas no suman la jornada: hasta el total máximo de la ley', () => {
+    expect(validarNovedad(enDescanso('12'), limites()).cantidad).toBe('12.00');
+    expect(() => validarNovedad(enDescanso('12.5'), limites())).toThrow(NovedadInvalida);
+  });
+
+  it('solo con su concepto de sistema', () => {
+    const concepto = { formaDeCalculo: 'sistema', tipo: 'ingreso', activo: true } as const;
+    const con = (claveDeSistema: string) => () =>
+      exigirConceptoDeLaClase('horas_en_descanso_o_asueto', { ...concepto, claveDeSistema });
+
+    expect(con('trabajo_en_descanso_o_asueto')).not.toThrow();
+    expect(con('septimo_dia')).toThrow(ConceptoNoSirveParaLaNovedad);
+  });
+});

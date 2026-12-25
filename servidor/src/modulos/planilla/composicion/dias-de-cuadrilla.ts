@@ -46,6 +46,7 @@ import { PoliticasDeCuadrillasEnConfiguracion } from '../infraestructura/politic
 import { ReglasDelEstimadoEnConfiguracion } from '../infraestructura/reglas-del-estimado-en-configuracion.js';
 import { calendarioLaboralDePlanilla, lectorDeCifras } from './cifras.js';
 import { recalculoDeEstimados } from './costo-estimado.js';
+import { descansosDeLaPersona } from './descansos.js';
 import { dependenciasDeTrabajadores } from './trabajadores.js';
 
 /** Lo que hace falta para dar de alta desde el día, con las piezas de PL-CU. */
@@ -67,6 +68,7 @@ function dependenciasDeLaOficina() {
     pendientesDeDias: new ConsultasDePendientesDrizzle(),
     conceptos: new ConsultasDeNovedadesDrizzle(),
     estimados: recalculoDeEstimados(),
+    descansos: descansosDeLaPersona(),
   };
 }
 

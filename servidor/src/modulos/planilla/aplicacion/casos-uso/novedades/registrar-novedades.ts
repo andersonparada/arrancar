@@ -39,7 +39,7 @@ export class RegistrarNovedades {
   private readonly preparador: PreparadorDeNovedades;
 
   constructor(private readonly dependencias: DependenciasDeNovedades) {
-    this.preparador = new PreparadorDeNovedades(dependencias.consultas, dependencias.cifras);
+    this.preparador = new PreparadorDeNovedades(dependencias.consultas, dependencias.cifras, dependencias.descansos);
   }
 
   /**

@@ -10,6 +10,7 @@ import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/re
 import { RepositorioDeNovedadesDrizzle } from '../infraestructura/persistencia/repositorio-de-novedades.drizzle.js';
 import type { RepositorioDePlanillasDrizzle } from '../infraestructura/persistencia/repositorio-de-planillas.drizzle.js';
 import { lectorDeCifras } from './cifras.js';
+import { descansosDeLaPersona } from './descansos.js';
 
 /** Lo que usan los casos de uso de las novedades: el único lugar donde se eligen sus implementaciones. */
 export function dependenciasDeNovedades(planillas: RepositorioDePlanillasDrizzle): DependenciasDeNovedades {
@@ -23,6 +24,7 @@ export function dependenciasDeNovedades(planillas: RepositorioDePlanillasDrizzle
     operaciones: new RegistroDeOperacionesDrizzle(),
     intervinientes: new RegistroDeIntervinientesDrizzle(),
     cifras: lectorDeCifras,
+    descansos: descansosDeLaPersona(),
   };
 }
 

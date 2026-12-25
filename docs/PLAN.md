@@ -8559,3 +8559,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de obra de la rentabilidad sale solo si falta costo por sumar. Sin migraciones. La compra con el efectivo de la venta
   (CXC-DG-G) sigue esperando la respuesta 4. Roles, orden de la carga y lo anotado:
   `docs/modulos/lista-primer-cliente-finca.md`, «FINCA-ENSAYO».
+- **2026-12-25 — Planilla PL-ASU (servidor).** El trabajo en día de descanso o asueto se paga con 50 % más, para jornal, hora
+  y destajo: «Pagar con recargo» convierte lo anotado en El día de la cuadrilla y la clase nueva de novedad sirve para
+  escribirlo a mano. Migraciones `0151` y `0152` de Planilla. Faltan las pantallas y la confirmación del abogado sobre el
+  descanso que rota y el destajo: `docs/modulos/diseno-dia-de-la-cuadrilla.md` §27.

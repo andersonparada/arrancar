@@ -107,6 +107,9 @@ export const revisionYaAtendida = () =>
 export const noSePagaComoExtra = (motivo: string) =>
   new DiaNoSePuedeGuardar('revision_no_se_paga_como_extra', `${motivo} Elija «Se pagó aparte».`);
 
+export const noSePagaConRecargo = (motivo: string) =>
+  new DiaNoSePuedeGuardar('revision_no_se_paga_con_recargo', motivo);
+
 export const novedadNoSirveParaLaRevision = (nombre: string) =>
   new DiaNoSePuedeGuardar(
     'novedad_no_sirve_para_la_revision',

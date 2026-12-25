@@ -1,5 +1,7 @@
+/** El trabajo en el día de descanso o en un asueto: las horas se pagan con recargo, además del día ya pagado (PL-ASU). */
+export const CLASE_EN_DESCANSO = 'horas_en_descanso_o_asueto';
 /** Las que se pueden escribir en «Novedades» y en su Excel. */
-export const CLASES_QUE_SE_ESCRIBEN = ['ausencia', 'dias', 'horas', 'unidades', 'monto'] as const;
+export const CLASES_QUE_SE_ESCRIBEN = ['ausencia', 'dias', 'horas', 'unidades', 'monto', CLASE_EN_DESCANSO] as const;
 /** `horas_ordinarias` solo nace de El día de la cuadrilla: cuenta como día, a diferencia de las `horas` (extra o nocturnas). */
 export const CLASES_DE_NOVEDAD = [...CLASES_QUE_SE_ESCRIBEN, 'horas_ordinarias'] as const;
 export const MOTIVOS_DE_AUSENCIA = [
@@ -33,6 +35,7 @@ export const FORMA_DE_CALCULO_POR_CLASE = {
   horas_ordinarias: 'por_hora',
   unidades: 'por_unidad',
   monto: 'monto_fijo',
+  horas_en_descanso_o_asueto: 'sistema',
 } as const;
 
 /**
