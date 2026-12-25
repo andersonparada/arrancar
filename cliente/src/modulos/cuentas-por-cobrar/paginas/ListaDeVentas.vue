@@ -6,7 +6,12 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import PaginacionDeLista from '../componentes/PaginacionDeLista.vue';
 import FiltrosDeVentas from '../componentes/ventas/FiltrosDeVentas.vue';
-import { detallesDeLaVenta, marcaDeLaVenta, tituloDeLaVenta } from '../composables/ventas/lista-de-ventas';
+import {
+  detallesDeLaVenta,
+  hayFiltrosDeVentas,
+  marcaDeLaVenta,
+  tituloDeLaVenta,
+} from '../composables/ventas/lista-de-ventas';
 import { usarListaDeVentas } from '../composables/ventas/usar-lista-de-ventas';
 import { VENTANAS_CUENTAS_POR_COBRAR as textos } from '../textos';
 
@@ -35,6 +40,12 @@ const fichaDe = (ventaId: string) => ({
     >
       <BotonBase variante="secundario" @click="lista.cargar">Reintentar</BotonBase>
     </EstadoVacio>
+    <EstadoVacio
+      v-else-if="lista.ventas.value.length === 0 && !hayFiltrosDeVentas(lista.filtros)"
+      :icono="Receipt"
+      titulo="Todavía no hay ventas"
+      descripcion="Aquí aparecerá cada venta que se registre, para verla, reimprimirla o anularla."
+    />
     <EstadoVacio
       v-else-if="lista.ventas.value.length === 0"
       :icono="Receipt"

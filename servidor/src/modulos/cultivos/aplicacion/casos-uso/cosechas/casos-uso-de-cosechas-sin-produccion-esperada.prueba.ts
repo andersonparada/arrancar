@@ -159,6 +159,18 @@ describe('cosecha sin presupuesto en el ciclo', () => {
     expect(cosecha.avisos[0]!.mensaje).not.toMatch(/\d/);
   });
 
+  it('no avisa si el presupuesto no cambiaría la cifra: sin costo todavía o con lo esperado ya cosechado', async () => {
+    sinPresupuesto();
+    costos.costos.costoRealCentavos = 0;
+    const sinCosto = await registrar({ renglones: [producto(MAIZ, { cantidad: '10' })] });
+    expect(codigos(sinCosto)).not.toContain('sin_presupuesto');
+
+    sinPresupuesto();
+    costos.costos.cosechadoQueCuenta = '99999999.0000';
+    const pasada = await registrar({ renglones: [producto(MAIZ, { cantidad: '10' })] });
+    expect(codigos(pasada)).not.toContain('sin_presupuesto');
+  });
+
   it('con costo provisional acumulado no se esperaba presupuesto: no avisa', async () => {
     sinPresupuesto();
     configuracion.parametros.costoProvisional = 'acumulado';

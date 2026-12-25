@@ -1964,7 +1964,8 @@ Pendientes:
 - PL-DIA-6b debe recalcular los estimados al completar un precio o una cantidad y al atender una revisión. **Hecho en PL-DIA-8c (§19.12).**
 - Los días guardados antes de la migración no tienen estimado y salen como incompletos.
 - El estimado queda como se guardó: cambiar la condición de la persona no lo recalcula.
-- El aviso «No incluye la mano de obra anotada en El día de la cuadrilla» de la rentabilidad (§10.3) no está hecho.
+- El aviso de la rentabilidad (§10.3): **hecho; desde FINCA-ENSAYO (2026-12-25) dice «Falta sumar la mano de obra de los días cuya
+  planilla no se ha aprobado» y sale solo si falta costo por sumar.**
 - Pasar una plantación a producción también responde `falta_la_mano_de_obra` («A esta plantación le falta la mano de obra de 12
   labores») si el ciclo de formación las tiene: sin eso el activo nacería sin ese costo.
 - La propuesta de cierre no lo avisa antes; dividir un ciclo y ligar una plantación a un activo existente (carga inicial) no

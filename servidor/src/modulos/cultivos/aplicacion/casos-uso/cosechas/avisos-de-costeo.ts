@@ -17,7 +17,7 @@ const AVISO_DE_FORMACION: AvisoDeCosecha = {
 const AVISO_SIN_PRESUPUESTO: AvisoDeCosecha = {
   codigo: 'sin_presupuesto',
   mensaje:
-    'Esta siembra no tiene presupuesto: el corte se llevó todo el costo gastado hasta hoy y la ganancia saldrá baja. Anule el corte, anote el presupuesto de la siembra y regístrelo otra vez.',
+    'Esta siembra no tiene presupuesto: el corte tomó el costo gastado hasta hoy sin repartirlo con lo que falta cosechar, y la ganancia saldrá baja. Anule el corte, anote el presupuesto de la siembra y regístrelo otra vez.',
 };
 
 /** Los avisos que deja el costeo de una cosecha (el del costo sin absorber solo lo ve quien ve costos): no impiden guardarla (el cierre del ciclo corrige la diferencia). */

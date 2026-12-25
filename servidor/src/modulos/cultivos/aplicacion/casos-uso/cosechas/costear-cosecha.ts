@@ -210,9 +210,14 @@ const pendienteDelPresupuesto = (costos: CostosParaCosechar) =>
     posteriorCentavos: costos.presupuestoPosteriorCentavos,
   });
 
-/** El costo se iba a estimar con la producción esperada, pero sin presupuesto cayó al acumulado. */
+/**
+ * El costo se iba a estimar con la producción esperada, pero sin presupuesto cayó al acumulado. No avisa si todavía no hay
+ * costo ni si lo cosechado ya alcanzó lo esperado: ahí el presupuesto no cambiaría la cifra.
+ */
 function faltaElPresupuesto({ parametros, produccion, costos }: Contexto): boolean {
-  if (parametros.costoProvisional !== 'estimado' || (produccion?.esperada ?? null) === null) return false;
+  const esperada = produccion?.esperada ?? null;
+  if (parametros.costoProvisional !== 'estimado' || produccion === null || esperada === null) return false;
+  if (costos.costoRealCentavos <= 0 || produccion.cosechada >= esperada) return false;
   return pendienteDelPresupuesto(costos) === null;
 }
 

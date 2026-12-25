@@ -282,6 +282,8 @@ Falta que el dueño le haga al papá la **pregunta 4** antes de dar fecha de ini
 - `terceros`. crear, editar, ver.
 - `empresas`. ver; localidades: ver.
 
+Oficina encuentra y reimprime una venta en «Ventas», pero no la anula (no lleva `cuentas-por-cobrar.ventas.anular`): la anula el dueño.
+
 **Rol Caporal** (3 permisos). Si además aplica abono, sumar el de aplicar insumos, `inventarios.bodegas.ver` y el acceso a la bodega.
 
 - `planilla`. dias-de-cuadrilla: ver, crear, editar.
