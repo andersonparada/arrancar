@@ -7,17 +7,17 @@ import {
   quedoDeUnaVentaAnulada,
 } from '../../../dominio/anulacion-de-reclasificacion.js';
 import { TIPO_DE_MOVIMIENTO_POR_CLASE, type ClaseDeDocumento } from '../../../dominio/documento.js';
-import { DocumentoInvalido, DocumentoYaAnulado, MesCerrado } from '../../../dominio/errores-de-kardex.js';
+import { DocumentoInvalido } from '../../../dominio/errores-de-kardex.js';
 import { DocumentoDeOtroModulo } from '../../../dominio/errores-de-venta.js';
 import type { DocumentoDto, VistaDelKardex } from '../../dto/documento.dto.js';
 import type { DependenciasDelKardex } from '../../kardex/dependencias-del-kardex.js';
 import { EmisorDeCostos } from '../../kardex/emisor-de-costos.js';
 import { eventoDeAnulacion } from '../../kardex/eventos-del-kardex.js';
 import { avisarALaObra } from './aviso-a-la-obra.js';
+import { exigirVigenteYAbierto } from './exigir-vigente-y-abierto.js';
 import { exigirTipoSinCruce } from './tipo-sin-cruce.js';
 import { MetodoDeLaEmpresa } from '../../kardex/metodo-de-la-empresa.js';
 import { RecalculadorDeArticulo } from '../../kardex/recalculador-de-articulo.js';
-import { periodoDe } from '../../kardex/registrador-de-documento.js';
 import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
 import type { DocumentoGuardado } from '../../puertos/repositorio-de-documentos.js';
 
@@ -116,7 +116,7 @@ export class AnularDocumento {
    */
   async anularEnLaTransaccion(operador: Operador, pedido: AnulacionPedida): Promise<EventoDominio[]> {
     const { almacen, documentos, existencias, consultas } = this.dependencias;
-    const { documento, movimientos } = await this.cargarYBloquear(pedido);
+    const { documento, movimientos } = await this.cargarYBloquear(operador, pedido);
     // Lo que ordena otro módulo no se rechaza: su operación no puede quedar a medias.
     if (!pedido.moduloDelOrigen) await exigirTipoSinCruce(this.dependencias, operador, movimientos);
     const anterior = await consultas.documento(documento.id);
@@ -137,13 +137,13 @@ export class AnularDocumento {
   }
 
   /** Toma los candados antes de revisar el estado: otra anulación del mismo documento espera y lo ve ya anulado. */
-  private async cargarYBloquear({ documentoId, moduloDelOrigen }: AnulacionPedida) {
+  private async cargarYBloquear(operador: Operador, { documentoId, moduloDelOrigen }: AnulacionPedida) {
     const { almacen } = this.dependencias;
     const movimientos = await almacen.movimientosDelDocumento((await this.buscar(documentoId)).id);
     await almacen.bloquear(movimientos.map((m) => m.articuloId));
     const documento = await this.buscar(documentoId);
     if (documento.bodegaId) await this.dependencias.conteoEnCurso.exigirLibre(documento.bodegaId);
-    await this.exigirVigenteYAbierto(documento);
+    await exigirVigenteYAbierto(this.dependencias, operador, documento);
     exigirDelOrigen(documento, moduloDelOrigen);
     await this.guardia(documento);
     return { documento, movimientos };
@@ -153,13 +153,6 @@ export class AnularDocumento {
     const documento = await this.dependencias.documentos.buscar(documentoId);
     if (!documento || documento.clase !== this.clase) throw new RecursoNoEncontrado('El documento');
     return documento;
-  }
-
-  private async exigirVigenteYAbierto(documento: DocumentoGuardado): Promise<void> {
-    if (documento.estado === 'anulado') throw new DocumentoYaAnulado();
-    if (await this.dependencias.cierres.estaCerrado(periodoDe(documento.fecha))) {
-      throw new MesCerrado(periodoDe(documento.fecha));
-    }
   }
 
   private async recalcular(

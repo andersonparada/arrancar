@@ -9,7 +9,7 @@ import { renglonDeLaSalida } from './salidas-por-reemplazar.js';
 import type { DatosDeReclasificacion, DependenciasDeReclasificacion, SalidaPorReemplazar } from './dependencias.js';
 
 /**
- * Deja sin efecto una salida por venta: con su mes abierto la anula desde su origen; con el mes cerrado, la mercadería
+ * Deja sin efecto una salida por venta: la de este mes se anula desde su origen; la de otro mes, o de un mes cerrado,
  * entra como devolución de hoy al costo de la salida. Se arma desde los movimientos, sin resolver los artículos, para
  * que uno inactivo no lo impida.
  */
@@ -25,7 +25,10 @@ export class QuitadorDeSalida {
   /** @returns los eventos por publicar. @throws SalidaConDevoluciones, BodegaEnConteo, MesCerrado (el de hoy). */
   async quitar(operador: Operador, datos: DatosDeReclasificacion, salida: SalidaPorReemplazar) {
     const periodo = periodoDe(salida.documento.fecha);
-    if (await this.dependencias.cierres.estaCerrado(periodo)) return this.devolver(operador, datos, salida);
+    const deOtroMes = periodo !== periodoDe(datos.fecha);
+    if (deOtroMes || (await this.dependencias.cierres.estaCerrado(periodo))) {
+      return this.devolver(operador, datos, salida);
+    }
     return this.anulador.anularEnLaTransaccion(operador, {
       documentoId: salida.documento.id,
       motivo: datos.motivo,

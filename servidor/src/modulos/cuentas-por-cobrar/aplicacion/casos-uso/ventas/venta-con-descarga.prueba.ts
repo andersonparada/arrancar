@@ -167,6 +167,16 @@ describe('AnularVenta con mercadería', () => {
     expect(anulada.avisos).toEqual([]);
   });
 
+  it('la salida de otro mes entra como devolución de hoy, aunque su mes siga abierto', async () => {
+    const venta = await vender([refresco]);
+    e.inventarios.fechaDeLaSalida = '2026-10-15';
+
+    await anular(venta.id, { volvio: true, causa: null });
+
+    expect(e.inventarios.anulaciones).toHaveLength(0);
+    expect(e.inventarios.devoluciones).toMatchObject([{ origenId: venta.id, fecha: '2026-11-20' }]);
+  });
+
   it('con el mes cerrado, devuelve con fecha de hoy', async () => {
     const venta = await vender([refresco]);
     e.inventarios.mesCerrado = true;

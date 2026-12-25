@@ -1,3 +1,4 @@
+import type { EstadoContableDeLaFecha } from '../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import {
   AuditoriaEnMemoria,
   CorrelativosEnMemoria,
@@ -71,6 +72,12 @@ export class EscenarioDelKardex {
   readonly metodoInicial = new MetodoInicialFijo();
   readonly transito = new TransitoFijo();
   readonly conteoEnCurso = new BodegasEnConteoFijas();
+  /** Lo que contestaría Contabilidad; abierto salvo que una prueba lo cierre. */
+  estadoContable: EstadoContableDeLaFecha = { abierta: true, primerDiaAbierto: null, definitiva: false };
+  private readonly loDeContabilidad = {
+    politicaContable: { deAjustes: async () => ({ ajusteDeLoSalido: null, ajusteDeLoProducido: null }) },
+    periodosContables: { estadoDe: async () => this.estadoContable },
+  };
   readonly libroDeCompras = new LibroDeComprasFijo();
   readonly politicasDeObra = new PoliticasDeObraFijas();
   readonly activosFijos = new ActivosFijosFijos();
@@ -98,7 +105,7 @@ export class EscenarioDelKardex {
       libroDeCompras: this.libroDeCompras,
       politicasDeObra: this.politicasDeObra,
       activosFijos: this.activosFijos,
-      politicaContable: { deAjustes: async () => ({ ajusteDeLoSalido: null, ajusteDeLoProducido: null }) },
+      ...this.loDeContabilidad,
     };
   }
 

@@ -12,6 +12,7 @@ import { ConfiguracionDeCosechasEnConfiguracion } from '../infraestructura/confi
 import { EntradaDeProduccionEnMediador } from '../infraestructura/entrada-de-produccion-en-mediador.js';
 import { EnlacesDeOtrosIngresosEnMediador } from '../infraestructura/enlaces-de-otros-ingresos-en-mediador.js';
 import { FechaDeInicioEnMediador } from '../infraestructura/fecha-de-inicio-en-mediador.js';
+import { FechasAbiertasEnContabilidadEInventarios } from '../infraestructura/fechas-abiertas.js';
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
 import { ConsultasDeCosechasDrizzle } from '../infraestructura/persistencia/consultas-de-cosechas.drizzle.js';
 import { ConsultasParaCostearDrizzle } from '../infraestructura/persistencia/consultas-para-costear.drizzle.js';
@@ -36,6 +37,7 @@ function dependenciasDeCosechas(): DependenciasDeCosechas {
     configuracion: new ConfiguracionDeCosechasEnConfiguracion(),
     inventario: new EntradaDeProduccionEnMediador(),
     fechaDeInicio: new FechaDeInicioEnMediador(),
+    fechas: new FechasAbiertasEnContabilidadEInventarios(),
     enlaces: new EnlacesDeOtrosIngresosEnMediador(),
     renta: revisorDeRenta(),
   };

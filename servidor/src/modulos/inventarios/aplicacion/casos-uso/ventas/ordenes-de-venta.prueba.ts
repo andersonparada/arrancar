@@ -225,6 +225,20 @@ describe('inventarios.anular_documento_de_origen (A-14)', () => {
     await expect(anular('salida_por_venta', 'no-existe')).rejects.toThrow(RecursoNoEncontrado);
   });
 
+  it('con el mes cerrado en Contabilidad no se anula, con el mismo código que el cierre de Inventarios', async () => {
+    await e.registrarEntrada();
+    const venta = await vender('venta-1', '40');
+    e.estadoContable = { abierta: false, primerDiaAbierto: '2026-10-01', definitiva: false };
+
+    const anulacion = anular('salida_por_venta', 'venta-1');
+
+    await expect(anulacion).rejects.toMatchObject({
+      codigo: 'mes_cerrado',
+      message: expect.stringContaining('Septiembre ya está cerrado en Contabilidad. Pida reabrirlo'),
+    });
+    expect(documentoDe(venta.documentoId).estado).toBe('vigente');
+  });
+
   it('desde Inventarios, el documento de una venta no se anula: lo dice el módulo de origen', async () => {
     await e.registrarEntrada();
     const venta = await vender('venta-1', '40');

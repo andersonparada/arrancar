@@ -44,7 +44,7 @@ export class LecturasDeInventariosDrizzle implements LecturasDeInventarios {
   /** Los movimientos de una salida van en negativo y en el orden en que se pidieron. */
   async salida(documentoId: string): Promise<SalidaGuardadaDeVenta | null> {
     const filas = await transaccionEnCurso()
-      .select({ id: movimientos.id, cantidad: movimientos.cantidad })
+      .select({ id: movimientos.id, cantidad: movimientos.cantidad, fecha: movimientos.fecha })
       .from(movimientos)
       // Con las bodegas a la vista de quien opera: la seguridad por bodega decide si la salida se puede devolver.
       .innerJoin(bodegas, eq(bodegas.id, movimientos.bodegaId))
@@ -52,6 +52,7 @@ export class LecturasDeInventariosDrizzle implements LecturasDeInventarios {
       .orderBy(asc(movimientos.secuencia));
     if (filas.length === 0) return null;
     return {
+      fecha: filas[0]!.fecha,
       renglones: filas.map((fila) => ({ movimientoDeSalidaId: fila.id, cantidad: fila.cantidad.replace('-', '') })),
     };
   }

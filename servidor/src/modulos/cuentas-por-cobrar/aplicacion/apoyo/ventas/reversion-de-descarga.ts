@@ -91,7 +91,10 @@ export class ReversionDeDescarga {
     for (const salida of salidasDeLaVenta(pedido.venta)) await this.devolverSalida(pedido, salida);
   }
 
-  /** Anula la salida; con el mes ya cerrado, entra como devolución con fecha de hoy. */
+  /**
+   * Quita la salida de este mes; la de otro mes entra como devolución con fecha de hoy, esté cerrado o no el suyo: el
+   * costo se revierte el mismo día que el ingreso. Con el mes cerrado, también entra como devolución.
+   */
   private async devolverSalida(
     { operador, motivo, hoy }: PedidoDeReversion,
     { origenId, documentoId }: SalidaDeLaVenta,
@@ -99,7 +102,8 @@ export class ReversionDeDescarga {
     const { inventarios, ordenes } = this.dependencias;
     const salida = documentoId ? await inventarios.salida(documentoId) : null;
     if (!salida) throw new UsuarioSinBodegaDeLaCaja();
-    if (await ordenes.anularSalida(operador, { origenId, motivo })) return;
+    const esDeEsteMes = salida.fecha.slice(0, 7) === hoy.slice(0, 7);
+    if (esDeEsteMes && (await ordenes.anularSalida(operador, { origenId, motivo }))) return;
     await ordenes.devolverSalida(operador, { origenId, fecha: hoy, motivo, renglones: salida.renglones });
   }
 }
