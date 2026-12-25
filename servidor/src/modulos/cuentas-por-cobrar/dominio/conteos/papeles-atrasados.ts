@@ -18,6 +18,11 @@ export const avisoDeDineroYaContado = (fecha: string): string =>
   'había gastado, anote hoy una salida por ese monto o pídala a quien lleva el dinero guardado. Si está aparte y no se ' +
   'contó, no haga nada.';
 
+/** Un depósito baja lo guardado: si ya no estaba en lo contado, una salida lo bajaría dos veces. */
+export const avisoDeDepositoYaSalido = (fecha: string): string =>
+  `El ${fechaEscrita(fecha)} se contó el dinero y se anotó un ajuste. Si este depósito ya había salido antes de contar, ` +
+  'pida que anulen ese ajuste y cuenten de nuevo.';
+
 export const AVISO_DEL_SOBRANTE_DEL_DIA =
   'Ese día se anotó un sobrante. Si este dinero es el mismo, pida que anulen el ajuste y cuenten de nuevo. Si es una ' +
   'venta o un cobro nuevo, no haga nada.';
@@ -46,9 +51,41 @@ export function avisosDelDineroRecibido(fecha: string, ajustes: readonly AjusteV
   return [...avisoDelMasReciente(posteriores), ...delMismoDia];
 }
 
-/** Anular o corregir un depósito de esa fecha: avisa si hay un ajuste ese día o después. */
+/** Anular un depósito de esa fecha: avisa si hay un ajuste ese día o después. */
 export const avisosDelDepositoCambiado = (fecha: string, ajustes: readonly AjusteVigente[]): string[] =>
   avisoDelMasReciente(ajustes.filter((ajuste) => ajuste.fecha >= fecha));
+
+/**
+ * Un depósito nuevo con fecha anterior a un conteo ajustado (respuesta de `contador-guatemala`). El faltante no cuenta:
+ * ese depósito se rechaza.
+ */
+export function avisosDelDepositoNuevo(fecha: string, ajustes: readonly AjusteVigente[]): string[] {
+  const posterior = ultimaFecha(ajustes.filter((ajuste) => ajuste.tipo !== 'faltante' && ajuste.fecha > fecha));
+  return posterior === null ? [] : [avisoDeDepositoYaSalido(posterior)];
+}
+
+/** La fecha y el total de un depósito, para saber cuánto había salido a la fecha de un conteo. */
+export interface DepositoEnElTiempo {
+  fecha: string;
+  totalCentavos: number;
+}
+
+const salidoAl = (deposito: DepositoEnElTiempo, fecha: string): number =>
+  deposito.fecha <= fecha ? deposito.totalCentavos : 0;
+
+/**
+ * Corregir la fecha o el total de un depósito. Manda el ajuste más reciente para el que cambia lo que había salido: si
+ * ahora había salido más, lo guardado baja; si menos, sube. Si no cambia para ninguno, no hay aviso.
+ */
+export function avisosDelDepositoCorregido(
+  { antes, despues }: { antes: DepositoEnElTiempo; despues: DepositoEnElTiempo },
+  ajustes: readonly AjusteVigente[],
+): string[] {
+  const fecha = ultimaFecha(ajustes.filter((a) => salidoAl(antes, a.fecha) !== salidoAl(despues, a.fecha)));
+  if (fecha === null) return [];
+  const bajaLoGuardado = salidoAl(despues, fecha) > salidoAl(antes, fecha);
+  return [bajaLoGuardado ? avisoDeDepositoYaSalido(fecha) : avisoDeDineroYaContado(fecha)];
+}
 
 /** Lo que se depositó antes de un faltante cambiaría lo que ese conteo midió. @throws DepositoAntesDeUnFaltante */
 export function exigirSinFaltantePosterior(fecha: string, ajustes: readonly AjusteVigente[]): void {

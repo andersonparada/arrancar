@@ -8539,3 +8539,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-24 — CXC-DG-C corta, opción en Planilla. Hecho.** Se paga una planilla o un anticipo «Del dinero guardado de
   las ventas» desde sus ventanas, y sus anulaciones dicen que el efectivo vuelve allí. Falta la revisión de `seguridad`:
   `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §28.
+- **2026-12-24 — FINCA-RESTOS dinero. Hecho.** El depósito atrasado que baja lo guardado avisa y sale en el reporte; el
+  Excel de «Cobrado sin caja ni banco» cuadra y se explica; los avisos del depósito quedan fijos en pantalla y Planilla
+  dice de dónde salió el efectivo. Sin migraciones. Falta probarlo en el navegador:
+  `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §29.

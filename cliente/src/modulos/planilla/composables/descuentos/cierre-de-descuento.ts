@@ -42,7 +42,11 @@ export interface EdicionDeCierre {
   bancosActivo: boolean;
   /** El anticipo salió del dinero guardado de las ventas: al anularlo, vuelve allí. */
   delDineroGuardado: boolean;
+  /** Si ya se sabe de dónde salió; mientras no, no se dice qué hacer con el efectivo. */
+  procedencia: Procedencia;
 }
+
+export type Procedencia = 'sabida' | 'averiguando' | 'no_se_sabe';
 
 const sinResolucion = () => ({ resoluciones: [], resolucionId: null, porErrorDeRegistro: false });
 
@@ -60,6 +64,7 @@ export const cierreCerrado = (): EdicionDeCierre => ({
   porError: anulacionPorErrorVacia(),
   bancosActivo: false,
   delDineroGuardado: false,
+  procedencia: 'sabida',
   ...sinResolucion(),
 });
 
@@ -70,6 +75,7 @@ export const cierreAbierto = (
 ): EdicionDeCierre => ({
   bancosActivo,
   delDineroGuardado: false,
+  procedencia: 'sabida',
   abierta: true,
   accion,
   descuento,
@@ -93,6 +99,12 @@ export const preguntaPorLaCaja = (edicion: EdicionDeCierre): boolean =>
   !anticipoCargado(edicion.descuento) &&
   edicion.causa === 'registro_por_error';
 
+/** La pregunta sobre el dinero, nombrando de dónde salió cuando se sabe. */
+export function preguntaDelDinero({ procedencia, delDineroGuardado }: EdicionDeCierre): string {
+  if (procedencia !== 'sabida') return '¿Salió el dinero?';
+  return delDineroGuardado ? '¿Salió el dinero guardado de las ventas?' : '¿Salió el dinero de la caja?';
+}
+
 /** Los problemas que se ven sin el servidor, por campo. */
 export function erroresDelCierre(edicion: EdicionDeCierre): Record<string, string> {
   const problema = errorDelMotivo(edicion.motivo);
@@ -109,9 +121,10 @@ export function erroresDelCierre(edicion: EdicionDeCierre): Record<string, strin
 /** El mensaje que hay que confirmar antes de enviar, o `null`. */
 export function confirmacionDelCierre(edicion: EdicionDeCierre): string | null {
   if (!preguntaPorLaCaja(edicion)) return null;
-  const { porError, descuento, bancosActivo, delDineroGuardado } = edicion;
-  const menor = confirmacionDeMontoMenor(porError, descuento!, delDineroGuardado);
-  if (!menor || !bancosActivo || delDineroGuardado) return menor;
+  const { porError, descuento, bancosActivo, delDineroGuardado, procedencia } = edicion;
+  const sabida = procedencia === 'sabida';
+  const menor = confirmacionDeMontoMenor(porError, descuento!, sabida ? delDineroGuardado : null);
+  if (!menor || !sabida || !bancosActivo || delDineroGuardado) return menor;
   return [menor, ...lineasDelEfectivo(porError, descuento!, { bancosActivo })].join(' ');
 }
 

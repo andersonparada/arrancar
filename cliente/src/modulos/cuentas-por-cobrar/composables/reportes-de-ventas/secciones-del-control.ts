@@ -6,6 +6,7 @@ import { seccionDe } from './vista-de-reporte';
 const ANOTADOS: Record<ControlDelGuardado['anotadoDespuesDeUnAjuste'][number]['tipo'], string> = {
   recibo: 'Cobro',
   venta: 'Venta de contado',
+  deposito: 'Depósito atrasado',
   deposito_anulado: 'Depósito anulado',
   deposito_corregido: 'Depósito corregido',
 };
@@ -40,12 +41,23 @@ const filasDeSalidas = (salidas: SalidaDelReporte[]) =>
     estado: salida.fechaDeAnulacion ? `Anulada: ${salida.motivoDeAnulacion}` : 'Vigente',
   }));
 
-const salidas = ({ salidas: otras, porComprobar, salidasPorDestino }: ControlDelGuardado) => [
-  seccionDe(
+/** Por qué el total no es la suma de las listas de abajo. */
+const NOTAS_DEL_TOTAL = [
+  'Suma las salidas del período que seguían vigentes a su fecha final, también las del banco.',
+  'No resta las salidas de meses anteriores anuladas en este período; esas salen en la lista con su anulación.',
+];
+
+const porDestino = ({ salidasPorDestino }: ControlDelGuardado) => ({
+  ...seccionDe(
     'Salidas por destino',
     [texto('destino', 'Destino'), entero('cantidad', 'Salidas'), dinero('total', 'Total')],
     filasDe(salidasPorDestino, (fila) => ({ ...fila, destino: NOMBRES_DE_DESTINO[fila.destino] })),
   ),
+  notas: NOTAS_DEL_TOTAL,
+});
+
+const salidas = ({ salidas: otras, porComprobar, ...resto }: ControlDelGuardado) => [
+  porDestino({ salidas: otras, porComprobar, ...resto }),
   seccionDe('Salidas de dinero', COLUMNAS_DE_SALIDAS, filasDeSalidas(otras)),
   seccionDe('Por comprobar con el estado de cuenta', COLUMNAS_DE_SALIDAS, filasDeSalidas(porComprobar)),
 ];
@@ -76,12 +88,16 @@ const ajustes = ({ ajustes: hechos }: ControlDelGuardado) =>
       texto('sola', 'Contó y ajustó la misma persona'),
       dinero('monto', 'Monto'),
       fecha('fechaDeAnulacion', 'Anulado'),
+      texto('anuladoPor', 'Anuló'),
+      texto('motivoDeAnulacion', 'Motivo de la anulación'),
     ],
     filasDe(hechos, (a) => ({
       ...{ fecha: a.fecha, motivo: a.motivo, registradoPor: a.registradoPor, monto: a.monto },
       tipo: NOMBRES_DE_AJUSTE[a.tipo],
       sola: a.hechoPorUnaSolaPersona ? 'Sí' : 'No',
       fechaDeAnulacion: a.fechaDeAnulacion,
+      anuladoPor: a.anuladoPor,
+      motivoDeAnulacion: a.motivoDeAnulacion,
     })),
   );
 

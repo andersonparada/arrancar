@@ -85,6 +85,15 @@ describe('anular lo que Planilla pagó de lo guardado', () => {
     expect(guardadas()).toEqual([expect.objectContaining({ estado: 'anulado' })]);
   });
 
+  it('un motivo de 300 letras cabe: va sin el rótulo', async () => {
+    await sacar();
+    const motivo = 'x'.repeat(300);
+
+    await anular({ motivo });
+
+    expect(e.auditoria.entradas.at(-1)).toMatchObject({ accion: 'anular', motivo });
+  });
+
   it('a otra persona por lo mismo queda vigente, ligada al correcto', async () => {
     await sacar();
 

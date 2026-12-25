@@ -104,14 +104,16 @@ function errorDelMonto(edicion: EdicionDeAnulacionPorError, original: Original):
 export function confirmacionDeMontoMenor(
   edicion: EdicionDeAnulacionPorError,
   original: Original,
-  delDineroGuardado = false,
+  delDineroGuardado: boolean | null = false,
 ): string | null {
   if (edicion.dinero !== 'a_otra_persona') return null;
   const diferencia = diferenciaEnCentavos(edicion, original);
   if (diferencia <= 0) return null;
   const cuanto = formatearMonto((diferencia / 100).toFixed(2));
-  const destino = delDineroGuardado ? 'al dinero guardado de las ventas' : 'a la caja en libros';
-  return `${cuanto} vuelven ${destino}: cuente el efectivo. Si faltan, investigue el faltante.`;
+  // Nulo: no se sabe de dónde salió, y no se dice a dónde vuelve.
+  const destinos = { si: ' al dinero guardado de las ventas', no: ' a la caja en libros' };
+  const destino = delDineroGuardado === null ? '' : destinos[delDineroGuardado ? 'si' : 'no'];
+  return `${cuanto} vuelven${destino}: cuente el efectivo. Si faltan, investigue el faltante.`;
 }
 
 /** El anticipo correcto, cuando el dinero salió a otra persona. */

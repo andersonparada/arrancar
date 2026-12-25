@@ -1,15 +1,14 @@
 import { computed } from 'vue';
-import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiDepositosDeEfectivo } from '../../servicios/depositos-de-efectivo.api';
 import type { DepositoConRecibos } from '../../servicios/tipos-de-depositos';
 import { usarVentanaDeAccion } from '../usar-ventana-de-accion';
+import { dejarAvisos } from './avisos-del-deposito';
 
 /** La ficha de un depósito con sus recibos y, si se tiene el permiso, la anulación con su motivo. */
 export function usarFichaDeDeposito(id: () => string) {
   const sesion = usarSesion();
-  const avisos = usarAvisos();
   const { datos, cargando, fallo, cargar } = usarCarga<DepositoConRecibos | null>(
     () => apiDepositosDeEfectivo.obtener(id()),
     null,
@@ -22,7 +21,7 @@ export function usarFichaDeDeposito(id: () => string) {
     enviar: ({ motivo }) => apiDepositosDeEfectivo.anular(id(), motivo.trim()),
     exito: 'Depósito anulado: los recibos vuelven a estar por depositar.',
     alTerminar: (anulado) => {
-      anulado.avisos?.forEach((aviso) => avisos.info(aviso));
+      dejarAvisos(id(), anulado.avisos);
       return cargar();
     },
   });

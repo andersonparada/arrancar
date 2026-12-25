@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch } from 'vue';
+import { onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { Ban, Banknote, Pencil, RefreshCw } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -8,9 +8,11 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import AvisosDelCobro from '../componentes/cobros/AvisosDelCobro.vue';
 import CorreccionDeDeposito from '../componentes/depositos/CorreccionDeDeposito.vue';
 import RecibosDelDeposito from '../componentes/depositos/RecibosDelDeposito.vue';
 import VentanaDeMotivo from '../componentes/VentanaDeMotivo.vue';
+import { avisosDelDeposito, olvidarAvisos } from '../composables/depositos/avisos-del-deposito';
 import { detallesDeLaFichaDeDeposito } from '../composables/depositos/ficha-de-deposito';
 import { tituloDelDeposito } from '../composables/depositos/lista-de-depositos';
 import { usarCorreccionDeDeposito } from '../composables/depositos/usar-correccion-de-deposito';
@@ -28,6 +30,7 @@ const correccion = usarCorreccionDeDeposito(
 );
 // El corregido se ve en esta misma ficha: al cambiar el id se vuelve a traer.
 watch(() => props.id, cargar);
+onUnmounted(() => olvidarAvisos(props.id));
 const volver = { texto: VENTANAS_DE_DEPOSITOS.titulo, ruta: { name: 'cuentas-por-cobrar.depositos-de-efectivo' } };
 </script>
 
@@ -44,6 +47,7 @@ const volver = { texto: VENTANAS_DE_DEPOSITOS.titulo, ruta: { name: 'cuentas-por
       </BotonBase>
       <BotonBase v-if="puedeAnular" variante="secundario" :icono="Ban" @click="anulacion.abrir">Anular</BotonBase>
     </EncabezadoPagina>
+    <AvisosDelCobro :avisos="avisosDelDeposito(props.id)" />
     <VentanaDeMotivo
       v-model="anulacion.edicion.value"
       :abierta="anulacion.abierta.value"

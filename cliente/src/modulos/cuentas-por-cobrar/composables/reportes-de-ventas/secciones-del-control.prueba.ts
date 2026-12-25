@@ -28,12 +28,17 @@ describe('secciones de las salidas y los conteos en «Cobrado sin caja ni banco�
           motivo: 'Primer conteo',
           registradoPor: 'Ana',
           hechoPorUnaSolaPersona: true,
-          fechaDeAnulacion: null,
+          fechaDeAnulacion: '2027-01-09',
+          anuladoPor: 'Beto',
+          motivoDeAnulacion: 'Contado mal',
         },
       ],
     });
     expect(secciones.map(({ titulo }) => titulo)).toEqual(['Salidas por destino', 'Ajustes de conteos']);
     expect(secciones[0]?.tabla.secciones[0]?.filas[0]?.celdas.destino).toBe('Dueño');
-    expect(secciones[1]?.tabla.secciones[0]?.filas[0]?.celdas).toMatchObject({ tipo: 'Saldo inicial', sola: 'Sí' });
+    expect(secciones[0]?.notas).toContainEqual(expect.stringContaining('No resta las salidas de meses anteriores'));
+    expect(secciones[1]?.tabla.secciones[0]?.filas[0]?.celdas).toMatchObject({
+      ...{ tipo: 'Saldo inicial', sola: 'Sí', anuladoPor: 'Beto', motivoDeAnulacion: 'Contado mal' },
+    });
   });
 });

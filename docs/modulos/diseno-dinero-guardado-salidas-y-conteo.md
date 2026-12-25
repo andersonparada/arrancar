@@ -1397,9 +1397,12 @@ Vale para efectivo sin caja y ajustes vigentes.
 | Venta o cobro con fecha **anterior** | `saldo_inicial`, `dinero_del_dueno` o `faltante` | Entra con aviso (A1) |
 | Venta o cobro del **mismo día**, anotado después del ajuste | `sobrante` | Entra con aviso (A2) y sale en el reporte |
 | Venta o cobro del **mismo día** | Los otros tres | Entra sin aviso |
+| Depósito **nuevo** con fecha **anterior** | `saldo_inicial`, `dinero_del_dueno` o `sobrante` | Entra con aviso (D1) y sale en el reporte (respuesta de `contador-guatemala`) |
 | Anular un depósito de fecha igual o anterior | Cualquiera | Entra con aviso (A1). Nunca se rechaza |
 | Corregir la fecha o el total de un depósito, si `min(fechaDeReversa, fecha nueva)` es anterior al último faltante | `faltante` | **Se rechaza** (R2) |
-| Corregir la fecha o el total de un depósito, si no se rechazó y `min(fecha anterior, fecha nueva)` es igual o anterior al ajuste | Cualquiera | Entra con aviso (A1) |
+| Corregir la fecha o el total de un depósito, si no se rechazó, y a la fecha del ajuste ahora había salido **más** (lo guardado baja) | Cualquiera | Entra con aviso (D1) |
+| Lo mismo, si había salido **menos** (lo guardado sube) | Cualquiera | Entra con aviso (A1) |
+| Lo mismo, si a la fecha de ningún ajuste cambia lo que había salido | Cualquiera | Libre, sin aviso |
 | Corregir solo la boleta o la cuenta | Cualquiera | Libre, sin aviso |
 | `saldo_inicial` con lo esperado en negativo | — | Se acepta por toda la diferencia (contado − esperado), con pregunta antes (P1) |
 | `sobrante` con lo esperado en negativo | — | No pasa de lo contado; el resto solo puede ser `dinero_del_dueno`. Sigue igual |
@@ -1420,6 +1423,15 @@ Si hay varios ajustes que avisan, sale un solo aviso, con la fecha del más reci
   > «Salió más dinero del que había anotado. ¿Falta anotar una venta o un cobro? Anótelo primero y cuente de nuevo.»
 
   Botones: «Falta anotar algo» (cierra sin guardar) y «No falta nada, guardar».
+
+- **D1** (depósito que baja lo guardado):
+  > «El [fecha] se contó el dinero y se anotó un ajuste. Si este depósito ya había salido antes de contar, pida que anulen ese ajuste y cuenten de nuevo.»
+
+**Respuesta de `contador-guatemala` (2026-12-24): el depósito que baja lo guardado.** Un depósito nuevo con fecha anterior
+a un `saldo_inicial`, `dinero_del_dueno` o `sobrante` entra con aviso y sale en «Anotado después de un ajuste». No sirve
+A1: dar además una salida bajaría el dinero dos veces y el siguiente conteo mostraría un sobrante que no es ingreso. La
+misma regla vale al corregir un depósito cuando lo guardado a la fecha del ajuste baja (sube el total o se mueve a antes
+del conteo).
 
 A1 cambia un poco el texto del contador: quien vende puede no tener permiso para dar salidas.
 
@@ -1446,6 +1458,7 @@ A1 cambia un poco el texto del contador: quien vende puede no tener permiso para
 |---|---|
 | 5 | A1 y A2 en la respuesta de la venta, del cobro y de anular o corregir un depósito; R1 y R2; `exigirSinFaltante` con `min(plan.fechaDeReversa, calculado.fecha)`; P1; ocultar lo contado por otros; ayuda del permiso de ajustar |
 | 6 | Sección «Anotado después de un ajuste» en el reporte y el Excel: fecha, documento, monto, y fecha y tipo del ajuste |
+| FINCA-RESTOS dinero | **Hecho** (§29): aviso del depósito atrasado, reporte y Excel, avisos fijos y textos de Planilla |
 
 El commit 5 va antes del primer registro real; el 6, antes del primer cierre. No hay tablas ni migraciones.
 
@@ -1460,7 +1473,7 @@ El commit 5 va antes del primer registro real; el 6, antes del primer cierre. No
 
 **Riesgo aceptado:** si nadie atiende el aviso, el siguiente conteo muestra un faltante que no es pérdida. Lo frenan la pregunta antes de guardar un faltante y la sección nueva del reporte.
 
-**Por confirmar con `contador-guatemala` (no frena):** un depósito **nuevo** con fecha anterior a un `saldo_inicial`, `dinero_del_dueno` o `sobrante`. El dictamen no lo trata y hoy entra sin aviso. Ejemplo: había Q1,000.00 anotados, se cuentan Q5,000.00 y entran Q4,000.00 de `saldo_inicial`. Después se anota un depósito de Q1,000.00 de antes del conteo. Lo guardado baja a Q4,000.00 y el próximo conteo mostraría un sobrante que no es ingreso.
+**Confirmado por `contador-guatemala`:** el depósito nuevo anterior a un ajuste, con la respuesta de arriba.
 
 ## 25. CXC-DG-C corta, servidor de los commits 5 y 6: cómo quedó (2026-12-24)
 
@@ -1606,3 +1619,31 @@ registrado y anulado por «no salió»; y las opciones con Bancos y sin él.
 - Revisión de `seguridad` del commit 3 y de `salioDelDineroGuardado`.
 - Hoja de alta de la finca y lo de `contador-guatemala` del §25.
 
+## 29. FINCA-RESTOS dinero: cómo quedó (2026-12-24)
+
+**Hecho.** El depósito atrasado y la corrección que baja lo guardado avisan con D1 y salen en «Anotado después de un
+ajuste» («Depósito atrasado»). El reporte ya no marca «Depósito corregido» cuando solo cambió la boleta y prefiere
+«Depósito anulado»; el Excel dice el estado de cada salida, explica los totales y trae quién y por qué se anuló un
+ajuste, con una prueba que abre el archivo y compara cifras. Los avisos de anotar, corregir y anular un depósito quedan
+fijos en pantalla; «Otra cosa» explica cómo anotar el pago de una factura y que no se vuelve a pagar. En Planilla, los
+avisos ya no dicen «la caja» cuando el efectivo volvió al dinero guardado, el motivo de 300 letras se anula, y las
+ventanas esperan a saber de dónde salió el dinero y a que carguen las cuentas.
+
+**Decisiones**
+- Corregir un depósito se juzga con el ajuste más reciente para el que cambia lo que había salido. Si no cambia para
+  ninguno (mover la fecha entre dos días ya contados), ya no avisa: A1 pedía una salida que no hacía falta.
+- Un depósito nuevo del mismo día del ajuste no avisa: lo normal es contar y después ir al banco.
+- En «Anotado después de un ajuste», un depósito corregido dejó igual lo guardado si el total no cambió y quedó anotado
+  el día en que se revirtió el anterior. Así, con el mes cerrado, corregir solo la boleta no sale.
+- Al anular desde Planilla, si «Anulado desde Planilla: » más el motivo pasa de 300 letras, se guarda solo el motivo.
+- La advertencia de la factura dice «lo que debe a sus proveedores», sin nombrar el módulo, y solo sale si está activo.
+
+**Anotado, no programado**
+- Corregir dos veces solo la boleta de un depósito atrasado lo saca de «Anotado después de un ajuste».
+- «Depósito corregido» muestra la fecha y el total nuevos, no los anteriores (están en «Depósitos por revisar»).
+- Al anular un pago, la ficha deja de decir «Salió: Del dinero guardado de las ventas».
+- Con Ventas y cobros apagado, la ficha no puede saber que el pago salió de lo guardado (§27).
+
+**Pendiente**
+- Probar en el navegador los avisos fijos del depósito (con Bancos activo) y las ventanas de Planilla.
+- Revisión de `seguridad` del commit 3 de CXC-DG-C y de `salioDelDineroGuardado` (§28).

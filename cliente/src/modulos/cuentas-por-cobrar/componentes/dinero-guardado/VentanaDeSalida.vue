@@ -5,7 +5,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { DestinoEscogido, EdicionDeSalida } from '../../composables/dinero-guardado/edicion-de-salida';
-import { DESTINOS_QUE_SE_ESCOGEN, VENTANAS_DEL_DINERO } from '../../textos-de-dinero-guardado';
+import { DESTINOS_QUE_SE_ESCOGEN, VENTANAS_DEL_DINERO, ayudaDelMotivoDeOtra } from '../../textos-de-dinero-guardado';
 import CamposDelDestino from './CamposDelDestino.vue';
 import OpcionesEnBotones from './OpcionesEnBotones.vue';
 
@@ -18,6 +18,7 @@ const props = defineProps<{
   conceptos: { valor: string; texto: string }[];
   motivoObligatorio: boolean;
   conLibroDeCompras: boolean;
+  conCuentasPorPagar: boolean;
   /** Con Bancos, lo que va al banco se anota como depósito. */
   conDepositos: boolean;
 }>();
@@ -72,6 +73,7 @@ const opciones = computed(() => props.destinos.map((valor) => ({ valor, texto: D
         v-model="edicion.motivo"
         :etiqueta="motivoObligatorio ? 'Motivo' : 'Motivo (opcional)'"
         :requerido="motivoObligatorio"
+        :ayuda="edicion.destino === 'otro' ? ayudaDelMotivoDeOtra(props) : undefined"
         multilinea
         :longitud-maxima="300"
         :error="errores.motivo"

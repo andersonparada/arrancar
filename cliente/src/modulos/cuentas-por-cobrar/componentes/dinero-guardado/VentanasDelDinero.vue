@@ -23,6 +23,7 @@ const conDepositos = sesion.moduloActivo('bancos') && sesion.puede('cuentas-por-
     :conceptos="salida.conceptos.value"
     :motivo-obligatorio="salida.motivoObligatorio.value"
     :con-libro-de-compras="sesion.moduloActivo('libro-de-compras')"
+    :con-cuentas-por-pagar="sesion.moduloActivo('cuentas-por-pagar')"
     :con-depositos="conDepositos"
     @cerrar="salida.cerrar"
     @guardar="salida.guardar"

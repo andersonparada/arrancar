@@ -18,6 +18,9 @@ defineProps<{
   puedeEntregar: boolean;
   /** El día en que se registró la entrega del anticipo que se anula. */
   topeDeLaFecha: string | null;
+  pregunta: string;
+  /** Salió del dinero guardado y no puede registrar salidas: un monto menor vuelve a sacar dinero. */
+  faltaElPermiso: boolean;
 }>();
 const edicion = defineModel<EdicionDeAnulacionPorError>({ required: true });
 const nombre = useId();
@@ -27,7 +30,7 @@ const hoy = fechaDeHoy();
 <template>
   <div class="space-y-3">
     <fieldset class="space-y-1">
-      <legend class="text-sm font-semibold">¿Salió el dinero de la caja?</legend>
+      <legend class="text-sm font-semibold">{{ pregunta }}</legend>
       <label
         v-for="respuesta in RESPUESTAS_DE_LA_CAJA"
         :key="respuesta.valor"
@@ -50,6 +53,10 @@ const hoy = fechaDeHoy();
     </fieldset>
     <fieldset v-if="edicion.dinero === 'a_otra_persona'" class="space-y-3">
       <legend class="text-sm font-semibold">El anticipo que sí se entregó</legend>
+      <p v-if="faltaElPermiso" class="rounded-lg bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="note">
+        Para registrar un monto menor necesita además el permiso de registrar salidas del dinero guardado; con el mismo
+        monto no hace falta. Pídalo a quien administra los usuarios.
+      </p>
       <CampoSelector
         v-model="edicion.trabajadorId"
         etiqueta="Quién recibió el dinero"

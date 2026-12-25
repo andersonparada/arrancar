@@ -1,7 +1,7 @@
 import { camposDeLaClase } from './campos-de-la-clase';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Descuento } from '../../servicios/descuentos.tipos';
-import type { AccionDeCierre, CausaDeAnulacion } from './cierre-de-descuento';
+import type { AccionDeCierre, CausaDeAnulacion, Procedencia } from './cierre-de-descuento';
 import {
   anticipoCargado,
   anticipoQuePuedeSerError,
@@ -72,15 +72,28 @@ interface Eleccion {
   bancosActivo?: boolean | undefined;
   /** El anticipo salió del dinero guardado de las ventas. */
   delDineroGuardado?: boolean | undefined;
+  /** Si todavía no se sabe de dónde salió, no se dice qué hacer con el efectivo. */
+  procedencia?: Procedencia | undefined;
   /** Sin Contabilidad activa no se habla de partidas. */
   conContabilidad?: boolean | undefined;
 }
 
+const NO_SE_AVERIGUO =
+  'No se pudo averiguar de dónde salió este dinero. No lo deposite ni lo anote todavía: al anular, lea el aviso, que dice ' +
+  'a dónde volvió.';
+
+/** Qué hacer con el efectivo, cuando ya se sabe de dónde salió. */
+function lineasDeLaProcedencia(descuento: Descuento, eleccion: Eleccion): string[] {
+  const { porError, bancosActivo, delDineroGuardado, procedencia = 'sabida' } = eleccion;
+  if (!porError?.dinero || procedencia === 'averiguando') return [];
+  if (procedencia === 'no_se_sabe') return [NO_SE_AVERIGUO];
+  return lineasDelEfectivo(porError, descuento, { bancosActivo, delDineroGuardado });
+}
+
 function lineasDelAnticipo(descuento: Descuento, eleccion: Eleccion): string[] {
-  const { porError, persona = '', bancosActivo, delDineroGuardado, conContabilidad } = eleccion;
+  const { porError, persona = '', conContabilidad } = eleccion;
   if (anticipoCargado(descuento)) return lineasDelAnticipoCargado(persona);
-  const efectivo = porError ? lineasDelEfectivo(porError, descuento, { bancosActivo, delDineroGuardado }) : [];
-  return [...lineasDelAnticipoPorError(porError, conContabilidad), ...efectivo];
+  return [...lineasDelAnticipoPorError(porError, conContabilidad), ...lineasDeLaProcedencia(descuento, eleccion)];
 }
 
 /** Donde anular por error es distinto de perdonar, no se habla de perdonar sin haberlo elegido; `null` si no aplica. */

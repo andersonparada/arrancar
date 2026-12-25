@@ -2,6 +2,7 @@
  * CXC-DG-C (§24): los papeles que llegan después de un conteo ajustado. Lo que se rechaza, lo que entra con aviso y lo
  * que sale en el reporte, con Bancos para anular y corregir depósitos.
  */
+import ExcelJS from 'exceljs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
@@ -18,6 +19,7 @@ import { crearCuentaBancaria } from './soporte/escenarios-de-bancos.js';
 import { P } from './ventas-y-cobros.soporte.js';
 
 const CONTEOS = `/api/${P}/conteos-de-valores`;
+const SALIDAS = `/api/${P}/salidas-de-valores`;
 const entorno = usarEntornoApi();
 let e: EscenarioDeGuardado;
 let cuentaBancariaId: string;
@@ -26,6 +28,8 @@ let delCuatro: string;
 
 const ir = (fecha: string) => viajarA(fecha, [e.dueno, e.autoriza.cliente]);
 const yaContado = (fecha: string) => expect.stringMatching(new RegExp(`^El ${fecha} se contó el dinero`));
+const depositoYaSalido = (fecha: string) =>
+  expect.stringMatching(new RegExp(`^El ${fecha} .*Si este depósito ya había salido`));
 const delSobrante = expect.stringMatching(/^Ese día se anotó un sobrante/);
 
 async function contarYAjustar(efectivo: string, tipo: string) {
@@ -81,6 +85,7 @@ describe('después de un saldo inicial', () => {
 
     const deposito = await sinRecibo('500.00', '2027-01-04');
     expect(deposito.estado, JSON.stringify(deposito.cuerpo)).toBe(201);
+    expect(deposito.cuerpo.avisos).toEqual([depositoYaSalido('05/01/2027')]);
     delCuatro = deposito.cuerpo.id;
   });
 });
@@ -155,14 +160,51 @@ describe('de punta a punta, en el reporte y su Excel', () => {
       expect.objectContaining({ tipo: 'recibo', fecha: '2027-01-03', monto: '1000.00', tipoDeAjuste: 'saldo_inicial' }),
     );
     expect(filas).toContainEqual(expect.objectContaining({ tipo: 'deposito_anulado', fecha: '2027-01-04' }));
+    // El que solo cambió la boleta no es un depósito corregido, y el anulado sale una sola vez.
+    expect(filas.filter((fila) => fila.tipo === 'deposito_corregido')).toEqual([]);
     expect(filas).toContainEqual(expect.objectContaining({ tipo: 'venta', fecha: '2027-01-20', monto: '50.00' }));
     // Del mismo día de un saldo inicial no sale: no es dinero que estuviera en lo contado.
     expect(filas).not.toContainEqual(expect.objectContaining({ tipo: 'recibo', fecha: '2027-01-05' }));
     expect(avisos).not.toContainEqual(expect.stringContaining('todavía no hay dónde'));
   });
 
-  it('el Excel se baja con sus hojas', async () => {
-    const excel = await e.dueno.get(`${RUTA}/exportar?${enero}`);
+  it('el Excel cuadra: la salida de otro mes anulada en este no resta del total y la nota lo dice', async () => {
+    await ir('2027-01-25');
+    const salida = (efectivo: string) =>
+      e.dueno.post(SALIDAS, { destino: 'dueno', entregadoA: 'Ana', motivo: 'Retiro', efectivo });
+    const deEnero = await salida('70.00');
+    expect(deEnero.estado, JSON.stringify(deEnero.cuerpo)).toBe(201);
+    await ir('2027-02-03');
+    await e.dueno.post(`${SALIDAS}/${deEnero.cuerpo.id}/anular`, { motivo: 'No salió' });
+    expect((await salida('40.00')).estado).toBe(201);
+    const deFebrero = await salida('15.00');
+    await e.dueno.post(`${SALIDAS}/${deFebrero.cuerpo.id}/anular`, { motivo: 'Repetida' });
+
+    const excel = await e.dueno.get(`${RUTA}/exportar?desde=2027-02-01&hasta=2027-02-28`);
+
     expect(excel.estado).toBe(200);
+    const libro = new ExcelJS.Workbook();
+    await libro.xlsx.load(excel.cuerpo as unknown as ExcelJS.Buffer);
+    const filasDe = (hoja: string) => {
+      const filas: unknown[][] = [];
+      libro.getWorksheet(hoja)!.eachRow((fila) => filas.push((fila.values as unknown[]).slice(1)));
+      const [titulos, ...datos] = filas;
+      return datos.map((fila) => Object.fromEntries(titulos!.map((titulo, i) => [String(titulo), fila[i]])));
+    };
+    const salidas = filasDe('Salidas');
+    expect(salidas.map((fila) => [fila.Estado, Number(fila.Monto)])).toEqual([
+      ['Anulada, de antes del período', 70],
+      ['Vigente', 40],
+      ['Anulada', 15],
+    ]);
+    const vigentes = salidas.filter((fila) => fila.Estado === 'Vigente');
+    expect(filasDe('Salidas por destino').map((fila) => Number(fila.Total))).toEqual([
+      vigentes.reduce((suma, fila) => suma + Number(fila.Monto), 0),
+    ]);
+    const dinero = filasDe('Dinero guardado').filter((fila) => fila.Medio === 'Efectivo');
+    const de = (concepto: string) => Number(dinero.find((fila) => fila.Concepto === concepto)?.Monto ?? 0);
+    expect([de('Salida de dinero'), de('Salida anulada')]).toEqual([-55, 85]);
+    expect(de('Saldo anterior') + 30).toBeCloseTo(de('Saldo final'), 2);
+    expect(JSON.stringify(filasDe('Notas'))).toContain('No resta las salidas de meses anteriores');
   });
 });

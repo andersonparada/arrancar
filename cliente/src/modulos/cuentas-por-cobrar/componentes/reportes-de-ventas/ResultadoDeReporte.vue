@@ -39,6 +39,7 @@ const lineasDePapel = computed(() => [...(props.vista.parcial ? ['PARCIAL'] : []
     <template v-else>
       <section v-for="seccion in vista.secciones" :key="seccion.titulo" class="space-y-2" :aria-label="seccion.titulo">
         <h2 class="text-sm font-semibold text-tierra-800 dark:text-tierra-100">{{ seccion.titulo }}</h2>
+        <NotasDelReporte v-if="seccion.notas" :notas="seccion.notas" />
         <p v-if="sinFilas(seccion.tabla)" class="text-sm text-tierra-500 dark:text-tierra-300">Sin registros.</p>
         <template v-else>
           <TablaDeReporte :tabla="seccion.tabla" :titulo="seccion.titulo" />

@@ -12,6 +12,13 @@ import { opcionesDeChequeras, opcionesDeCuentas } from './opciones-de-medios';
 const SIN_CUENTAS: CuentaParaPagar[] = [];
 const SIN_CHEQUERAS: ChequeraParaPagar[] = [];
 
+type Carga = Pick<ReturnType<typeof usarCarga>, 'cargando' | 'fallo'>;
+
+const estadoDeLaCarga = (cuentas: Carga, chequeras: Carga) => ({
+  cargando: computed(() => cuentas.cargando.value || chequeras.cargando.value),
+  fallo: computed(() => cuentas.fallo.value || chequeras.fallo.value),
+});
+
 /**
  * Las cuentas y chequeras de Bancos para elegir de dónde sale el dinero. Sin Bancos activo no se piden; si quien paga no
  * puede verlas, quedan vacías y la pantalla le dice a quién pedirlas.
@@ -36,7 +43,7 @@ export function usarMediosDePago() {
     conDineroGuardado: puedePagarConLoGuardado(sesion),
     puedeVerCuentas,
     puedeVerChequeras,
-    cargando: computed(() => cuentas.cargando.value || chequeras.cargando.value),
+    ...estadoDeLaCarga(cuentas, chequeras),
     opcionesDeCuentas: computed(() => opcionesDeCuentas(cuentas.datos.value)),
     opcionesDeChequeras: computed(() => opcionesDeChequeras(chequeras.datos.value)),
   };

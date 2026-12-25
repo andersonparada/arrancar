@@ -64,6 +64,15 @@ export const TEXTOS_DE_SALIDA = {
   gastoSinLibro: 'Anote aquí lo que se pagó con este dinero.',
 };
 
+const SIGUE_PENDIENTE = 'En lo que debe a sus proveedores la factura seguirá pendiente: no la vuelva a pagar.';
+
+/** La ayuda del motivo de «Otra cosa»: cómo anotar el pago de una factura; `undefined` si no hay dónde registrarlas. */
+export function ayudaDelMotivoDeOtra({ conLibroDeCompras = false, conCuentasPorPagar = false }): string | undefined {
+  if (!conLibroDeCompras && !conCuentasPorPagar) return undefined;
+  const como = 'Si paga una factura, escriba «Pago de la factura [serie y número] de [proveedor]».';
+  return conCuentasPorPagar ? `${como} ${SIGUE_PENDIENTE}` : como;
+}
+
 export const TEXTOS_DE_CONTEO = {
   aCiegas:
     'Cuente el efectivo sin mirar ningún saldo. La aplicación no le dice si cuadra: así el conteo vale. Si se equivoca, cuente otra vez.',
@@ -99,6 +108,11 @@ export const AYUDA_DEL_DINERO_GUARDADO: AyudaDePantalla = {
       pregunta: 'Pagué con este dinero una compra con factura. ¿Dónde la anoto?',
       respuesta: `En los dos lados: ${COMPRA_CON_FACTURA}`,
       requiereModulo: 'libro-de-compras',
+    },
+    {
+      pregunta: 'Anoté aquí el pago de una factura y sigue pendiente en lo que debo a proveedores. ¿La pago?',
+      respuesta: 'No. Ya se pagó con este dinero: avise a su contador para que la salde.',
+      requiereModulo: 'cuentas-por-pagar',
     },
     {
       pregunta: '¿Por qué no veo cuánto debería haber antes de contar?',

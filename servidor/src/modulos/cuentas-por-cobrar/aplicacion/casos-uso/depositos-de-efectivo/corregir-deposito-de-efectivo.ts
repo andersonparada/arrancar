@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { avisosDelDepositoCambiado, exigirSinFaltantePosterior } from '../../../dominio/conteos/papeles-atrasados.js';
+import { avisosDelDepositoCorregido, exigirSinFaltantePosterior } from '../../../dominio/conteos/papeles-atrasados.js';
 import type { DepositoConRecibosDto } from '../../dto/deposito-de-efectivo.dto.js';
 import {
   autorizarCorreccion,
@@ -66,11 +66,12 @@ export class CorregirDepositoDeEfectivo extends CasoDeUsoConFuncion<SolicitudDeC
    */
   private async revisarContraAjustes(plan: PlanDeCorreccion, pedido: PeticionDeCorreccion): Promise<string[]> {
     const { anterior, calculado, fechaDeReversa } = plan;
-    const mismaFecha = (pedido.fecha ?? anterior.fecha) === anterior.fecha;
-    if (mismaFecha && calculado.totalDeRecibosCentavos === anterior.totalDeRecibosCentavos) return [];
-    const desde = menorFecha(anterior.fecha, calculado.fecha);
+    const antes = { fecha: anterior.fecha, totalCentavos: anterior.totalDeRecibosCentavos };
+    const despues = { fecha: pedido.fecha ?? anterior.fecha, totalCentavos: calculado.totalDeRecibosCentavos };
+    if (antes.fecha === despues.fecha && antes.totalCentavos === despues.totalCentavos) return [];
+    const desde = menorFecha(antes.fecha, menorFecha(despues.fecha, calculado.fecha));
     const ajustes = await this.dependencias.ajustesDeConteo.desde(desde);
     exigirSinFaltantePosterior(menorFecha(fechaDeReversa, calculado.fecha), ajustes);
-    return avisosDelDepositoCambiado(desde, ajustes);
+    return avisosDelDepositoCorregido({ antes, despues }, ajustes);
   }
 }

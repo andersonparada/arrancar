@@ -10,6 +10,7 @@ import {
   AYUDA_DEL_ERROR_DE_REGISTRO,
   TEXTOS_DE_CIERRE,
   pideCausa,
+  preguntaDelDinero,
   preguntaPorLaCaja,
   ayudaDelCierre,
   eligeResolucion,
@@ -36,12 +37,14 @@ const props = defineProps<{
 const emit = defineEmits<{ cerrar: []; guardar: []; resoluciones: [] }>();
 const edicion = defineModel<EdicionDeCierre>({ required: true });
 
+const sesion = usarSesion();
+const puedeSacar = sesion.puede('cuentas-por-cobrar.salidas-de-valores.crear');
 const textos = computed(() => TEXTOS_DE_CIERRE[edicion.value.accion]);
 const ayuda = computed(() => {
   const { accion, descuento, porErrorDeRegistro } = edicion.value;
   return ayudaDelCierre(accion, descuento?.clase ?? null, porErrorDeRegistro);
 });
-const conContabilidad = usarSesion().moduloActivo('contabilidad');
+const conContabilidad = sesion.moduloActivo('contabilidad');
 const resumen = computed(() =>
   edicion.value.descuento
     ? resumenDelCierre(edicion.value.descuento, edicion.value.accion, {
@@ -52,6 +55,7 @@ const resumen = computed(() =>
         persona: edicion.value.persona,
         bancosActivo: edicion.value.bancosActivo,
         delDineroGuardado: edicion.value.delDineroGuardado,
+        procedencia: edicion.value.procedencia,
         conContabilidad,
       })
     : [],
@@ -79,6 +83,8 @@ const resumen = computed(() =>
         :tope-de-la-fecha="edicion.descuento?.diaDeRegistroDeLaEntrega ?? null"
         :opciones-de-personas="opcionesDePersonas.filter((p) => p.valor !== edicion.descuento?.trabajadorId)"
         :puede-entregar="puedeEntregar"
+        :pregunta="preguntaDelDinero(edicion)"
+        :falta-el-permiso="edicion.delDineroGuardado && !puedeSacar"
       />
       <div v-if="eligeResolucion(edicion)" class="space-y-1">
         <label class="flex min-h-11 items-center gap-2 text-sm">

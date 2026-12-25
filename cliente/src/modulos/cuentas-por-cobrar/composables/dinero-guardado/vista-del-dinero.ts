@@ -62,7 +62,8 @@ export function textoDelAjuste(ajuste: AjusteDeConteo): string {
   const quien = registradoPor ? `, por ${registradoPor}` : '';
   const sola = hechoPorUnaSolaPersona ? ' (la misma persona que contó)' : '';
   const anulado = fechaDeAnulacion ? ` Anulado el ${formatearFecha(fechaDeAnulacion)}.` : '';
-  return `${NOMBRES_DE_AJUSTE[tipo]} de ${formatearMonto(monto)}${quien}${sola}: ${motivo}.${anulado}`;
+  const sinPunto = motivo.trim().replace(/[.\s]+$/, '');
+  return `${NOMBRES_DE_AJUSTE[tipo]} de ${formatearMonto(monto)}${quien}${sola}: ${sinPunto}.${anulado}`;
 }
 
 /**

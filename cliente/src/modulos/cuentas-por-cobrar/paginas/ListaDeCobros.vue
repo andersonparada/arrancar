@@ -4,6 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
+import AvisosDelCobro from '../componentes/cobros/AvisosDelCobro.vue';
 import FiltrosDeCobros from '../componentes/cobros/FiltrosDeCobros.vue';
 import VentanaDeDeposito from '../componentes/depositos/VentanaDeDeposito.vue';
 import PaginacionDeCobros from '../componentes/cobros/PaginacionDeCobros.vue';
@@ -28,6 +29,7 @@ const deposito = lista.deposito;
         {{ VENTANAS_DE_COBROS.nuevo }}
       </BotonBase>
     </EncabezadoPagina>
+    <AvisosDelCobro class="mb-4" :avisos="deposito.avisosDelServidor.value" titulo="Después del depósito" />
     <VentanaDeDeposito
       v-model="deposito.edicion.value"
       :abierta="deposito.abierta.value"

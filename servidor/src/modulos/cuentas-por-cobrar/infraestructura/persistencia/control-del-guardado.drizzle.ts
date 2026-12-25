@@ -51,7 +51,8 @@ async function ajustes(rango: Rango): Promise<AjusteLeido[]> {
   const filas = await filasDe(sql`
     select a.fecha::text as fecha, a.tipo, a.monto::text as monto, a.motivo,
       ${nombreDe(sql`a.creado_por`)} as "registradoPor", a.creado_por = x.creado_por as "hechoPorUnaSolaPersona",
-      a.fecha_de_anulacion::text as "fechaDeAnulacion"
+      a.fecha_de_anulacion::text as "fechaDeAnulacion", ${nombreDe(sql`a.anulado_por`)} as "anuladoPor",
+      a.motivo_de_anulacion as "motivoDeAnulacion"
     from cuentas_por_cobrar.ajustes_de_conteo a
     join cuentas_por_cobrar.conteos_de_valores x on x.id = a.conteo_id
     where ${enElRango(sql`a.fecha`, rango)} or ${enElRango(sql`a.fecha_de_anulacion`, rango)}

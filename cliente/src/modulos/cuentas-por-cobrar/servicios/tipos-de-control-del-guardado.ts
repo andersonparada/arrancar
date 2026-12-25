@@ -41,10 +41,12 @@ export interface ControlDelGuardado {
     registradoPor: string | null;
     hechoPorUnaSolaPersona: boolean;
     fechaDeAnulacion: string | null;
+    anuladoPor: string | null;
+    motivoDeAnulacion: string | null;
   }[];
   anotadoDespuesDeUnAjuste: {
     fecha: string;
-    tipo: 'recibo' | 'venta' | 'deposito_anulado' | 'deposito_corregido';
+    tipo: 'recibo' | 'venta' | 'deposito' | 'deposito_anulado' | 'deposito_corregido';
     documento: string | null;
     monto: string;
     fechaDelAjuste: string;

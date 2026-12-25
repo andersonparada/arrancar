@@ -2,6 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ConteoDeDinero } from '../../servicios/tipos-de-dinero-guardado';
 import {
+  ayudaDelMotivoDeOtra,
   AYUDA_DEL_DINERO_GUARDADO,
   DESTINOS_QUE_SE_ESCOGEN,
   TEXTOS_DE_AJUSTE,
@@ -22,7 +23,7 @@ import {
   resumenDeSalida,
   solicitudDeSalida,
 } from './edicion-de-salida';
-import { detallesDeConteo, marcaDelConteo, seAnuloSuAjuste, seOfreceAjustar } from './vista-del-dinero';
+import { detallesDeConteo, marcaDelConteo, seAnuloSuAjuste, seOfreceAjustar, textoDelAjuste } from './vista-del-dinero';
 
 beforeEach(() => setActivePinia(createPinia()));
 
@@ -184,5 +185,22 @@ describe('compra con factura pagada con el dinero guardado (§20 A-4)', () => {
 
   it('la pregunta del faltante no deja fuera el gasto con factura', () => {
     expect(TEXTOS_DE_AJUSTE.antesDeFaltante).toContain('tenga o no factura');
+  });
+});
+
+describe('la ayuda del motivo de «Otra cosa»', () => {
+  it('advierte que la factura sigue pendiente solo si se llevan las deudas con proveedores; sin dónde registrarla, no sale', () => {
+    expect(ayudaDelMotivoDeOtra({ conCuentasPorPagar: true })).toContain('no la vuelva a pagar');
+    expect(ayudaDelMotivoDeOtra({ conLibroDeCompras: true })).not.toContain('seguirá pendiente');
+    expect(ayudaDelMotivoDeOtra({})).toBeUndefined();
+  });
+
+  it('el motivo del ajuste escrito con punto final no sale con dos', () => {
+    const ajuste = {
+      ...{ id: 'a1', tipo: 'faltante' as const, monto: '5.00', motivo: 'Se perdió. ', registradoPor: null },
+      ...{ hechoPorUnaSolaPersona: false, fechaDeAnulacion: null, estado: 'vigente' },
+    } as unknown as Parameters<typeof textoDelAjuste>[0];
+
+    expect(textoDelAjuste(ajuste)).toMatch(/: Se perdió\.$/);
   });
 });

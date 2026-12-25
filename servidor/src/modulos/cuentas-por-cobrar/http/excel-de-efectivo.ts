@@ -4,7 +4,7 @@ import type {
 } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
 import { columnas, dinero, fecha, siNo, texto } from './columnas-de-efectivo.js';
 import { COLUMNAS_POR_REVISAR, hojasDeLaRevision, notaDeLaSalida } from './hojas-de-revision.js';
-import { hojasDelGuardado } from './hojas-del-guardado.js';
+import { hojasDelGuardado, notasDeSalidas } from './hojas-del-guardado.js';
 import { CONCEPTOS_DEL_DINERO, MEDIOS } from './nombres-del-efectivo.js';
 import { notasDelTope } from './notas-del-tope.js';
 import type { HojaDeReporte } from './excel-de-reporte-de-cartera.js';
@@ -137,6 +137,7 @@ function notasDeDirectos(reporte: ReporteDeDirectosConDineroDto) {
     contado,
     ...notasPorClase(reporte),
     ...revisar,
+    ...notasDeSalidas(reporte),
   ];
 }
 

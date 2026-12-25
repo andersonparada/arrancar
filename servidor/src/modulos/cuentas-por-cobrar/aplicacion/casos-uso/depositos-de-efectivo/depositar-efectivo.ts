@@ -7,7 +7,7 @@ import {
   totalDelDeposito,
   type ReciboPorDepositar,
 } from '../../../dominio/cobros/deposito-de-efectivo.js';
-import { exigirSinFaltantePosterior } from '../../../dominio/conteos/papeles-atrasados.js';
+import { avisosDelDepositoNuevo, exigirSinFaltantePosterior } from '../../../dominio/conteos/papeles-atrasados.js';
 import { MontoDeCobroInvalido } from '../../../dominio/cobros/errores-de-cobros.js';
 import { medirElDeposito } from '../../../dominio/cobros/tope-del-deposito.js';
 import type { DepositoConRecibosDto } from '../../dto/deposito-de-efectivo.dto.js';
@@ -46,8 +46,10 @@ export class DepositarEfectivo extends CasoDeUsoConFuncion<PeticionDeDeposito, D
     const recibos = await this.dependencias.depositos.bloquearRecibos(pedido.cobroIds);
     exigirRecibosDepositables(pedido.cobroIds, recibos);
     const calculado = await this.calcular(operador, pedido, recibos);
+    const ajustes = await this.dependencias.ajustesDeConteo.desde(calculado.fecha);
+    const avisos = avisosDelDepositoNuevo(calculado.fecha, ajustes);
     const id = await registrarElDeposito(this.dependencias, operador, { pedido, calculado });
-    return detalleDelDeposito(this.dependencias.lecturas, id);
+    return { ...(await detalleDelDeposito(this.dependencias.lecturas, id)), avisos };
   }
 
   /** Cuadra y mide el depósito contra el dinero guardado, sin escribir nada. */

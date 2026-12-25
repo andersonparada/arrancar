@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   AVISO_DEL_SOBRANTE_DEL_DIA,
+  avisoDeDepositoYaSalido,
   avisoDeDineroYaContado,
   avisosDelDepositoCambiado,
+  avisosDelDepositoCorregido,
+  avisosDelDepositoNuevo,
   avisosDelDineroRecibido,
   exigirSinFaltantePosterior,
   type AjusteVigente,
@@ -51,5 +54,40 @@ describe('cambios a un depósito frente a los ajustes', () => {
       'Hay un faltante ajustado el 15/01/2027, posterior a ese depósito. Anule antes ese ajuste, anote o corrija el depósito y cuente de nuevo.',
     );
     expect(() => exigirSinFaltantePosterior('2027-01-05', [ajuste('faltante'), ajuste('sobrante')])).not.toThrow();
+  });
+});
+
+describe('un depósito nuevo con fecha atrasada', () => {
+  it.each(['saldo_inicial', 'dinero_del_dueno', 'sobrante'] as const)(
+    'anterior a un %s avisa que no anote una salida; del mismo día o posterior, no',
+    (tipo) => {
+      expect(avisosDelDepositoNuevo('2027-01-03', [ajuste(tipo)])).toEqual([
+        'El 05/01/2027 se contó el dinero y se anotó un ajuste. Si este depósito ya había salido antes de contar, ' +
+          'pida que anulen ese ajuste y cuenten de nuevo.',
+      ]);
+      expect(avisosDelDepositoNuevo('2027-01-05', [ajuste(tipo)])).toEqual([]);
+      expect(avisosDelDepositoNuevo('2027-01-06', [ajuste(tipo)])).toEqual([]);
+    },
+  );
+});
+
+describe('corregir la fecha o el total de un depósito', () => {
+  const de = (fecha: string, totalCentavos: number) => ({ fecha, totalCentavos });
+  const corregir = (despues: ReturnType<typeof de>) =>
+    avisosDelDepositoCorregido({ antes: de('2027-01-04', 50000), despues }, [ajuste('saldo_inicial')]);
+
+  it('si ahora había salido más antes de contar, lo guardado baja', () => {
+    expect(corregir(de('2027-01-04', 60000))).toEqual([avisoDeDepositoYaSalido('2027-01-05')]);
+    const movido = { antes: de('2027-01-08', 50000), despues: de('2027-01-03', 50000) };
+    expect(avisosDelDepositoCorregido(movido, [ajuste('sobrante')])).toEqual([avisoDeDepositoYaSalido('2027-01-05')]);
+  });
+
+  it('si había salido menos, lo guardado sube', () => {
+    expect(corregir(de('2027-01-04', 40000))).toEqual([avisoDeDineroYaContado('2027-01-05')]);
+    expect(corregir(de('2027-01-09', 50000))).toEqual([avisoDeDineroYaContado('2027-01-05')]);
+  });
+
+  it('si a la fecha del conteo no cambia, no avisa', () => {
+    expect(corregir(de('2027-01-03', 50000))).toEqual([]);
   });
 });

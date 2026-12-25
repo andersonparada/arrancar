@@ -1,5 +1,4 @@
 import { computed } from 'vue';
-import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { apiDepositosDeEfectivo } from '../../servicios/depositos-de-efectivo.api';
@@ -8,6 +7,7 @@ import { usarCuentasParaDepositar } from '../cobros/usar-datos-del-cobro';
 import { usarSegundaPersona, type SegundaPersona } from '../saldos/usar-segunda-persona';
 import { conAutorizacion } from '../usar-autorizacion';
 import { usarVentanaDeAccion } from '../usar-ventana-de-accion';
+import { dejarAvisos } from './avisos-del-deposito';
 import { edicionParaCorregir, erroresDeLaCorreccion, recibosParaCorregir } from './correccion-de-deposito';
 import {
   alternarRecibo,
@@ -49,7 +49,6 @@ function usarVentanaDeCorreccion(
   alTerminar: (nuevo: DepositoDeEfectivo) => unknown,
 ) {
   const segunda = usarSegundaPersona();
-  const avisos = usarAvisos();
   const totalDe = (edicion: EdicionDeDeposito) =>
     totalDelDeposito(edicion, totalMarcado(recibos.value, edicion.cobroIds));
   const ventana = usarVentanaDeAccion<EdicionDeDeposito, DepositoDeEfectivo>({
@@ -58,7 +57,7 @@ function usarVentanaDeCorreccion(
     enviar: (edicion) => enviarCorreccion({ id: deposito()!.id, edicion, totalCentavos: totalDe(edicion) }, segunda),
     exito: 'Depósito corregido.',
     alTerminar: (nuevo) => {
-      nuevo.avisos?.forEach((aviso) => avisos.info(aviso));
+      dejarAvisos(nuevo.id, nuevo.avisos);
       return alTerminar(nuevo);
     },
   });

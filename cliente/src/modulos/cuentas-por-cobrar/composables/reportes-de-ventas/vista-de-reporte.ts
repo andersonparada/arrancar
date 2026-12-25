@@ -9,7 +9,7 @@ export interface VistaDeReporte {
   parcial: boolean;
   avisos: string[];
   totales: CifraDeCartera[];
-  secciones: { titulo: string; tabla: TablaDeCartera }[];
+  secciones: { titulo: string; tabla: TablaDeCartera; notas?: string[] }[];
   /** Qué decir si no hay filas, cuando «pruebe otros filtros» no aplica. */
   sinDatos?: { titulo: string; descripcion: string };
 }

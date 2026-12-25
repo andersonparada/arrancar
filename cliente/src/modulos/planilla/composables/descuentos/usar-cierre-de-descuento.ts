@@ -63,17 +63,20 @@ async function confirmarMontoMenor(avisos: ReturnType<typeof usarAvisos>, edicio
 /** La lista no dice si un anticipo en efectivo salió del dinero guardado: se pide la ficha al ir a anularlo. */
 async function averiguarDeDondeSalio(edicion: Ref<EdicionDeCierre>, accion: AccionDeCierre, descuento: Descuento) {
   if (accion !== 'anular' || descuento.formaDePago !== 'efectivo_sin_banco') return;
+  edicion.value.procedencia = 'averiguando';
   const ficha = await apiDescuentos.obtener(descuento.id).catch(() => null);
   if (edicion.value.descuento?.id !== descuento.id) return;
   edicion.value.delDineroGuardado = ficha?.salioDelDineroGuardado ?? false;
+  edicion.value.procedencia = ficha ? 'sabida' : 'no_se_sabe';
 }
 
 /** Las formas de abrir la ventana: desde la tarjeta, o para terminar por lo que mandó el juzgado. */
 function usarAperturas(edicion: Ref<EdicionDeCierre>, { nombreDe, bancosActivo }: Contexto, alAbrir: () => void) {
+  let averiguacion = Promise.resolve();
   const abrir = (accion: AccionDeCierre, descuento: Descuento): void => {
     const persona = nombreDe(descuento.trabajadorId);
     edicion.value = cierreAbierto(accion, descuento, { persona, bancosActivo });
-    void averiguarDeDondeSalio(edicion, accion, descuento);
+    averiguacion = averiguarDeDondeSalio(edicion, accion, descuento);
     alAbrir();
   };
   /** Deja elegida la resolución y el motivo escrito; si la ventana ya está en esa orden, no pierde lo escrito. */
@@ -84,7 +87,9 @@ function usarAperturas(edicion: Ref<EdicionDeCierre>, { nombreDe, bancosActivo }
     edicion.value.resolucionId = resolucion.id;
     edicion.value.motivo ||= motivoDelCierre(resolucion);
   };
-  return { abrir, terminarPor };
+  /** Nada se confirma antes de saber de dónde salió el dinero. */
+  const esperar = () => averiguacion.then(() => edicion.value);
+  return { abrir, terminarPor, esperar };
 }
 
 /** Terminar o anular un descuento con su motivo; el servidor decide si procede (permisos, condonación, planillas). */
@@ -101,7 +106,7 @@ export function usarCierreDeDescuento(contexto: Contexto) {
   });
 
   async function guardar(): Promise<void> {
-    const { descuento, accion } = edicion.value;
+    const { descuento, accion } = await aperturas.esperar();
     errores.value = erroresDelCierre(edicion.value);
     if (Object.keys(errores.value).length || !descuento) return;
     if (!(await confirmarMontoMenor(avisos, edicion.value))) return;

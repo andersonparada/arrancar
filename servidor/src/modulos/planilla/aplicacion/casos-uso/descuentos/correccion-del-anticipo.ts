@@ -45,6 +45,12 @@ export const AVISO_SI_EL_EFECTIVO_NO_ESTA: AvisoDePago = {
   detalle: 'Si el dinero no está, avise a su contador: en libros ya volvió a la caja',
 };
 
+/** Lo mismo cuando había salido del dinero guardado de las ventas. */
+export const AVISO_SI_NO_ESTA_EN_LO_GUARDADO: AvisoDePago = {
+  codigo: 'si_no_esta_el_efectivo',
+  detalle: 'Si el dinero no está, avise a su contador: en libros ya volvió al dinero guardado de las ventas.',
+};
+
 /**
  * El anticipo correcto no pasa de lo que se había registrado: un monto mayor sacaría dinero nuevo sin la segunda persona
  * (§37.25, 6). Devuelve los centavos que vuelven a la caja en libros (cero si es igual).
@@ -63,13 +69,16 @@ interface Aviso {
   vista: VistaDeDescuentos;
   diferencia: number;
   anteriorAlInicio: boolean;
+  /** El anticipo había salido del dinero guardado de las ventas. */
+  delDineroGuardado: boolean;
 }
 
-function avisoDeDiferencia({ vista, diferencia, anteriorAlInicio }: Aviso): AvisoDePago[] {
+function avisoDeDiferencia({ vista, diferencia, anteriorAlInicio, delDineroGuardado }: Aviso): AvisoDePago[] {
   if (diferencia === 0) return [];
   const cuanto = vista.verMontos ? `Q${deCentavos(diferencia)} vuelven` : 'La diferencia vuelve';
   const apertura = anteriorAlInicio ? ' Pida a su contador que la revise contra la apertura.' : '';
-  const detalle = `${cuanto} a la caja en libros: cuente el efectivo. Si faltan, investigue el faltante.${apertura}`;
+  const destino = delDineroGuardado ? 'al dinero guardado de las ventas' : 'a la caja en libros';
+  const detalle = `${cuanto} ${destino}: cuente el efectivo. Si faltan, investigue el faltante.${apertura}`;
   return [{ codigo: 'diferencia_en_caja', detalle }];
 }
 

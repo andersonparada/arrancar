@@ -19,6 +19,7 @@ import {
   AVISO_DE_EFECTIVO_EN_CAJA,
   AVISO_DE_EFECTIVO_EN_LO_GUARDADO,
   AVISO_SI_EL_EFECTIVO_NO_ESTA,
+  AVISO_SI_NO_ESTA_EN_LO_GUARDADO,
   avisosDelDinero,
   diferenciaEnCaja,
   exigirEntregaNoPosteriorAlRegistro,
@@ -141,32 +142,33 @@ async function avisoDeEjercicioCerrado(dependencias: DependenciasDeAnticipoPorEr
 
 async function avisosDeLaAnulacion(
   dependencias: DependenciasDeAnticipoPorError,
-  { operador, antes, vista, diferencia }: Anulacion & { diferencia: number },
+  { operador, antes, vista, ...datos }: Anulacion & { diferencia: number; delDineroGuardado: boolean },
 ) {
   const nombre = (await dependencias.consultas.nombreDelTrabajador(antes.trabajadorId)) ?? '';
   const inicio = await dependencias.inicioContable.fecha(operador);
-  return avisosDelDinero({ antes, vista, diferencia, nombre, inicio });
+  const { diferencia, delDineroGuardado } = datos;
+  return avisosDelDinero({ antes, vista, diferencia, delDineroGuardado, nombre, inicio });
 }
 
 /** A dónde volvió el efectivo dice qué hacer con él; sin Bancos no hay nada que depositar. */
 async function avisoDeDeposito(
-  { bancos, dineroGuardado }: DependenciasDeAnticipoPorError,
-  { operador, antes }: Anulacion,
+  { bancos }: DependenciasDeAnticipoPorError,
+  { operador, delDineroGuardado }: Anulacion & { delDineroGuardado: boolean },
 ): Promise<AvisoDePago[]> {
   if (!(await bancos.estaActivo(operador))) return [];
-  const guardado = await dineroGuardado.salioDeAhi(operador, { anticipoDePlanillaId: antes.id });
-  return [guardado ? AVISO_DE_EFECTIVO_EN_LO_GUARDADO : AVISO_DE_EFECTIVO_EN_CAJA];
+  return [delDineroGuardado ? AVISO_DE_EFECTIVO_EN_LO_GUARDADO : AVISO_DE_EFECTIVO_EN_CAJA];
 }
 
 /** Con efectivo de la caja que vuelve (no salió, o el correcto es menor), qué hacer con él. */
 async function avisoDeEfectivo(
   dependencias: DependenciasDeAnticipoPorError,
-  datos: Anulacion & { diferencia: number; deLaCaja: boolean },
+  datos: Anulacion & { diferencia: number; deLaCaja: boolean; delDineroGuardado: boolean },
 ): Promise<AvisoDePago[]> {
   const noSalio = datos.respuesta.dineroDeLaCaja === 'no_salio';
   if (!datos.deLaCaja || (!noSalio && datos.diferencia <= 0)) return [];
   const deposito = await avisoDeDeposito(dependencias, datos);
-  return [...deposito, ...(noSalio ? [AVISO_SI_EL_EFECTIVO_NO_ESTA] : [])];
+  const siNoEsta = datos.delDineroGuardado ? AVISO_SI_NO_ESTA_EN_LO_GUARDADO : AVISO_SI_EL_EFECTIVO_NO_ESTA;
+  return [...deposito, ...(noSalio ? [siNoEsta] : [])];
 }
 
 /** Sin monto no hay partida que reversar. */
@@ -205,10 +207,13 @@ export async function reversarAnticipoPorError(dependencias: DependenciasDeAntic
   const correcto = await anticipoCorrecto(dependencias, { ...datos, deLaCaja });
   await informarLaReversa(dependencias, { operador, antes, hoy, dineroDeLaCaja, correctoId: correcto.id });
   const { id: corregidoEnDescuentoId, diferencia } = correcto;
+  const delDineroGuardado =
+    deLaCaja && (await dependencias.dineroGuardado.salioDeAhi(operador, { anticipoDePlanillaId: antes.id }));
+  const conDinero = { ...datos, diferencia, delDineroGuardado };
   const advertencias = [
     ...correcto.advertencias,
-    ...(await avisosDeLaAnulacion(dependencias, { ...datos, diferencia })),
-    ...(await avisoDeEfectivo(dependencias, { ...datos, diferencia, deLaCaja })),
+    ...(await avisosDeLaAnulacion(dependencias, conDinero)),
+    ...(await avisoDeEfectivo(dependencias, { ...conDinero, deLaCaja })),
     ...(await avisoDeEjercicioCerrado(dependencias, datos)),
   ];
   const marca = { dineroDeLaCaja, corregidoEnDescuentoId };

@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import {
@@ -35,9 +35,21 @@ interface Contexto {
 
 type Medios = ReturnType<typeof usarMediosDePago>;
 
+/** Sin saber las cuentas no se puede decir que no hay: se espera a que carguen antes de elegir la forma. */
+const alCargarLosMedios = ({ cargando }: Medios): Promise<void> =>
+  new Promise((resolver) => {
+    if (!cargando.value) return resolver();
+    const dejarDeMirar = watch(cargando, (sigue) => {
+      if (sigue) return;
+      dejarDeMirar();
+      resolver();
+    });
+  });
+
 const disponibles = (medios: Medios) => ({
   bancosActivo: medios.bancosActivo,
-  cuentas: medios.opcionesDeCuentas.value.length,
+  // Si la carga falló, se toma como que sí hay: no se propone el dinero guardado a ciegas.
+  cuentas: medios.fallo.value ? 1 : medios.opcionesDeCuentas.value.length,
   chequeras: medios.opcionesDeChequeras.value.length,
   conDineroGuardado: medios.conDineroGuardado,
 });
@@ -135,12 +147,20 @@ export function usarVentanaDeAnticipo(contexto: Contexto, medios: Medios) {
     if (await pagar({ contenido: actual, resumen, soloRegistra, enviarCon })) edicion.value.abierta = false;
   }
 
-  const abrir = (): void => {
+  const abrir = async (): Promise<void> => {
+    await alCargarLosMedios(medios);
     errores.value = {};
     edicion.value = anticipoNuevo(contexto.trabajadorId, formaInicial(medios), sinMedioPorOmision(medios));
   };
   return { edicion, enviando, errores, guardar, abrir, cerrar: () => (edicion.value.abierta = false) };
 }
+
+const datosPorPagar = (descuento: Descuento, { nombreDe }: Contexto) => ({
+  id: descuento.id,
+  trabajadorNombre: nombreDe(descuento.trabajadorId) || 'la persona',
+  monto: descuento.montoTotal ?? '',
+  cuota: descuento.cuota ?? '',
+});
 
 /** Pagar un anticipo que quedó «por pagar»: lo registró otra persona y ahora sale el dinero. */
 export function usarVentanaDePagoDeAnticipo(contexto: Contexto, medios: Medios) {
@@ -160,13 +180,10 @@ export function usarVentanaDePagoDeAnticipo(contexto: Contexto, medios: Medios) 
     if (await pagar({ contenido: actual, resumen, enviarCon })) edicion.value.abierta = false;
   }
 
-  const abrir = (descuento: Descuento): void => {
+  const abrir = async (descuento: Descuento): Promise<void> => {
+    await alCargarLosMedios(medios);
     errores.value = {};
-    const trabajadorNombre = contexto.nombreDe(descuento.trabajadorId) || 'la persona';
-    edicion.value = pagoNuevo(
-      { id: descuento.id, trabajadorNombre, monto: descuento.montoTotal ?? '', cuota: descuento.cuota ?? '' },
-      formaInicial(medios),
-    );
+    edicion.value = pagoNuevo(datosPorPagar(descuento, contexto), formaInicial(medios));
   };
   return { edicion, enviando, errores, guardar, abrir, cerrar: () => (edicion.value.abierta = false) };
 }

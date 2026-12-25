@@ -42,9 +42,11 @@ export interface AjusteLeido {
   /** Lo registró quien contó. */
   hechoPorUnaSolaPersona: boolean;
   fechaDeAnulacion: string | null;
+  anuladoPor: string | null;
+  motivoDeAnulacion: string | null;
 }
 
-export type TipoAnotadoDespues = 'recibo' | 'venta' | 'deposito_anulado' | 'deposito_corregido';
+export type TipoAnotadoDespues = 'recibo' | 'venta' | 'deposito' | 'deposito_anulado' | 'deposito_corregido';
 
 /** Efectivo que se anotó o se deshizo después de un ajuste vigente, con la fecha de su conteo o antes (§24). */
 export interface AnotadoDespuesDeUnAjuste {

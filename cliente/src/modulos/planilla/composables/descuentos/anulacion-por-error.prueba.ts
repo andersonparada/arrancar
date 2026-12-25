@@ -93,3 +93,27 @@ describe('la fecha de la entrega a la otra persona', () => {
     expect(erroresPorError({ ...edicion, fecha: '2026-07-16' }, original).fecha).toContain('regístrelo como un');
   });
 });
+
+describe('mientras no se sabe de dónde salió el efectivo', () => {
+  const edicion = conRespuesta(porError({}, true), 'no_salio');
+  const resumenCon = (procedencia: EdicionDeCierre['procedencia']) =>
+    resumenDelCierre(edicion.descuento!, 'anular', {
+      ...{ causa: edicion.causa, porError: edicion.porError, bancosActivo: true, procedencia },
+    }).join(' ');
+
+  it('no dice qué hacer con él, y si no se pudo averiguar lo dice', () => {
+    expect(resumenCon('averiguando')).not.toContain('deposítelo');
+    expect(resumenCon('no_se_sabe')).toContain('No se pudo averiguar de dónde salió');
+    expect(resumenCon('no_se_sabe')).not.toContain('caja general');
+    expect(resumenCon('sabida')).toContain('caja general');
+  });
+
+  it('la confirmación del monto menor no dice a dónde vuelve', () => {
+    const menor = {
+      ...conRespuesta(porError({}, true), 'a_otra_persona', '300.00'),
+      procedencia: 'no_se_sabe' as const,
+    };
+
+    expect(confirmacionDelCierre(menor)).toContain('vuelven: cuente el efectivo');
+  });
+});

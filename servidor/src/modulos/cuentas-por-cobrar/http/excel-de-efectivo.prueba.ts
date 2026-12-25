@@ -81,6 +81,33 @@ describe('Excel de «Cobrado sin caja ni banco»', () => {
     expect(hoja.notas).toContain('Diferencia por revisar: 0.00');
   });
 
+  it('las salidas dicen su estado, y «Notas» por qué los totales no son la suma de la hoja', () => {
+    const saldos = { efectivo: '0.00', cheques: '0.00' };
+    const salida = (fecha: string, fechaDeAnulacion: string | null) => ({
+      ...{ fecha, numero: fecha, destino: 'dueno' as const, monto: '10.00', entregadoA: 'Ana', concepto: null },
+      ...{ tipoDeComprobante: null, numeroDeComprobante: null, banco: null, cuenta: null, boleta: null },
+      ...{ motivo: 'x', registradaPor: 'Ana', fechaDeAnulacion, motivoDeAnulacion: null },
+    });
+    const hoja = hojaDeDirectos({
+      ...armarReporteDeDirectos(RANGO, { ...BASE, filas: [] }),
+      dineroGuardado: { saldoAnterior: saldos, movimientos: [], saldoFinal: saldos },
+      depositosPorRevisar: [],
+      revision: SIN_REVISION,
+      ...SIN_CONTROL,
+      salidas: [
+        salida('2026-01-20', RANGO.desde),
+        salida(RANGO.desde, RANGO.desde),
+        salida(RANGO.desde, '2099-01-01'),
+        salida(RANGO.hasta, null),
+      ],
+    });
+    const salidas = hoja.hojasAdicionales!.find(({ nombre }) => nombre === 'Salidas')!.filas;
+    expect(salidas.map((fila) => (fila as { estado: string }).estado)).toEqual([
+      ...['Anulada, de antes del período', 'Anulada', 'Vigente', 'Vigente'],
+    ]);
+    expect(hoja.notas).toContainEqual(expect.stringContaining('No resta las salidas de meses anteriores'));
+  });
+
   it('las salidas, los conteos y lo anotado después de un ajuste salen con nombres que se leen', () => {
     const saldos = { efectivo: '0.00', cheques: '0.00' };
     const hoja = hojaDeDirectos({

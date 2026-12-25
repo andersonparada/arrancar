@@ -190,6 +190,8 @@ describe('anticipos del dinero guardado y sus anulaciones (M-5)', () => {
     ok(anulado);
     expect(codigosDe(anulado)).toContain('efectivo_vuelve_al_dinero_guardado');
     expect(codigosDe(anulado)).not.toContain('efectivo_vuelve_a_la_caja');
+    expect(JSON.stringify(anulado.cuerpo.advertencias)).toContain('ya volvió al dinero guardado');
+    expect(JSON.stringify(anulado.cuerpo.advertencias)).not.toContain('a la caja');
     expect(await efectivo()).toBe('3000.00');
   });
 
@@ -222,6 +224,8 @@ describe('anticipos del dinero guardado y sus anulaciones (M-5)', () => {
     ok(anulado);
     expect(codigosDe(anulado)).toContain('efectivo_vuelve_al_dinero_guardado');
     expect(codigosDe(anulado)).not.toContain('efectivo_vuelve_a_la_caja');
+    expect(JSON.stringify(anulado.cuerpo.advertencias)).toContain('Q200.00 vuelven al dinero guardado');
+    expect(JSON.stringify(anulado.cuerpo.advertencias)).not.toContain('a la caja');
     expect(await efectivo()).toBe('2700.00');
     const vigentes = await salidasVigentes();
     expect(vigentes).toEqual([expect.objectContaining({ efectivo: '300.00', destino: 'planilla' })]);

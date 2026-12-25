@@ -13,6 +13,12 @@ import { bajandoElDinero, CasoDeUsoConFuncion, segunLaOperacion } from '../../gu
 
 type Corregido = NonNullable<PagoEnEfectivoAnulado['corregido']>;
 
+/** El motivo de una salida admite 300 letras, igual que el de Planilla: si el rótulo no cabe, va solo el motivo. */
+const motivoDesdePlanilla = (motivo: string): string => {
+  const rotulado = `Anulado desde Planilla: ${motivo}`;
+  return [...rotulado].length <= 300 ? rotulado : motivo;
+};
+
 /**
  * Planilla anuló un pago o un anticipo (§20 M-5). Si se pagó con dinero guardado: lo que no salió vuelve con fecha de
  * hoy; lo que salió a otra persona por el mismo monto queda vigente, ligado al anticipo correcto; por otro monto, se
@@ -33,7 +39,7 @@ export class AnularSalidaDePlanilla extends CasoDeUsoConFuncion<PagoEnEfectivoAn
     if (aviso.fecha !== hoy) throw new SalidaDePlanillaSeAnulaHoy();
     const { corregido, motivo } = aviso;
     if (corregido?.montoCentavos === salida.efectivoCentavos) return this.ligar(salida, corregido, motivo);
-    await anularLaSalida(this.dependencias, operador, { salida, motivo: `Anulado desde Planilla: ${motivo}` });
+    await anularLaSalida(this.dependencias, operador, { salida, motivo: motivoDesdePlanilla(motivo) });
     if (corregido) await sacarLaDePlanilla(this.dependencias, operador, { ...corregido, fecha: hoy });
   }
 

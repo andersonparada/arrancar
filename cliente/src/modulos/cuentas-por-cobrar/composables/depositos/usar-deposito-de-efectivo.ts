@@ -38,7 +38,10 @@ export function usarPendientes() {
 }
 
 /** La ventana que pide los datos del depósito y los envía; el total de lo marcado sale de los recibos pendientes. */
-function usarVentanaDelDeposito(recibos: { value: ReciboPendiente[] }, alTerminar: () => unknown) {
+function usarVentanaDelDeposito(
+  recibos: { value: ReciboPendiente[] },
+  alTerminar: (nuevo: DepositoDeEfectivo) => unknown,
+) {
   const totalDe = (edicion: EdicionDeDeposito) =>
     totalDelDeposito(edicion, totalMarcado(recibos.value, edicion.cobroIds));
   return usarVentanaDeAccion<EdicionDeDeposito, DepositoDeEfectivo>({
@@ -48,6 +51,16 @@ function usarVentanaDelDeposito(recibos: { value: ReciboPendiente[] }, alTermina
     exito: (deposito) => `Depósito registrado por ${formatearMonto(deposito.montoDepositado)}.`,
     alTerminar,
   });
+}
+
+/** La ventana y lo que el servidor avisó del último depósito, para dejarlo fijo en la pantalla que la abrió. */
+function usarVentanaConAvisos(recibos: { value: ReciboPendiente[] }, alTerminar: () => unknown) {
+  const avisosDelServidor = ref<string[]>([]);
+  const ventana = usarVentanaDelDeposito(recibos, (nuevo) => {
+    avisosDelServidor.value = nuevo.avisos ?? [];
+    return alTerminar();
+  });
+  return { ventana, edicion: ventana.edicion, avisosDelServidor };
 }
 
 /** Al depositar, cambiar la fecha vuelve a proponer el tope entero. */
@@ -62,8 +75,7 @@ export function usarDepositoDeEfectivo(alTerminar: () => unknown) {
   const sesion = usarSesion();
   const cuentas = usarCuentasParaDepositar();
   const datos = usarPendientes();
-  const ventana = usarVentanaDelDeposito(datos.recibos, alTerminar);
-  const edicion = ventana.edicion;
+  const { ventana, edicion, avisosDelServidor } = usarVentanaConAvisos(datos.recibos, alTerminar);
   const { proponer, ...sumas } = usarSumas(datos.recibos, ventana, topeDelDia);
   const marcados = (nuevos: string[]): void => void (edicion.value.cobroIds = nuevos);
   return {
@@ -71,12 +83,14 @@ export function usarDepositoDeEfectivo(alTerminar: () => unknown) {
     ...datos,
     cuentas,
     ...sumas,
+    avisosDelServidor,
     disponible: computed(
       () => cuentas.bancosActivo.value && sesion.puede('cuentas-por-cobrar.cobros.depositar-efectivo'),
     ),
     alternar: (cobroId: string) => marcados(alternarRecibo(edicion.value.cobroIds, cobroId)),
     marcarTodos: () => marcados(marcarOQuitarTodos(edicion.value.cobroIds, datos.recibos.value)),
     abrir: async (): Promise<void> => {
+      avisosDelServidor.value = [];
       ventana.abrir();
       await Promise.all([datos.cargar(), proponer()]);
     },

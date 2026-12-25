@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { operadorDePrueba, RelojFijo } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { guardiaDePrueba } from '../../funciones/dobles-de-funciones.soporte.js';
-import { avisoDeDineroYaContado } from '../../../dominio/conteos/papeles-atrasados.js';
+import { avisoDeDepositoYaSalido, avisoDeDineroYaContado } from '../../../dominio/conteos/papeles-atrasados.js';
 import { EscenarioDeDepositos, HOY_DEL_DEPOSITO } from '../../../pruebas/dobles-de-depositos.js';
 import { AnularDepositoDeEfectivo } from './anular-deposito-de-efectivo.js';
 import { DepositarEfectivo } from './depositar-efectivo.js';
@@ -171,5 +171,19 @@ describe('anular un depósito de antes de un conteo ajustado', () => {
     e.ajustesDeConteo.vigentes = [{ tipo: 'faltante', fecha: HOY_DEL_DEPOSITO }];
     const anulado = await new AnularDepositoDeEfectivo(e.dependencias()).ejecutar(operador, { id, motivo: 'No fue' });
     expect(anulado).toMatchObject({ estado: 'anulado', avisos: [avisoDeDineroYaContado(HOY_DEL_DEPOSITO)] });
+  });
+});
+
+describe('un depósito atrasado después de un saldo inicial', () => {
+  it('entra con el aviso del depósito; uno del día del conteo, sin él', async () => {
+    const recibo = e.depositos.sembrarRecibo({ montoCentavos: 10000, fecha: '2026-03-01' });
+    const otro = e.depositos.sembrarRecibo({ montoCentavos: 5000, fecha: '2026-03-01' });
+    e.ajustesDeConteo.vigentes = [{ tipo: 'saldo_inicial', fecha: HOY_DEL_DEPOSITO }];
+
+    const atrasado = await depositar({ cobroIds: [recibo.id], montoDepositado: '100.00', fecha: '2026-03-02' });
+    const delDia = await depositar({ cobroIds: [otro.id], montoDepositado: '50.00' });
+
+    expect(atrasado).toMatchObject({ avisos: [avisoDeDepositoYaSalido(HOY_DEL_DEPOSITO)] });
+    expect(delDia).toMatchObject({ avisos: [] });
   });
 });

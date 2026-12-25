@@ -48,6 +48,7 @@ export const COMPROBANTES = { recibo: 'Recibo', otro: 'Otro', ninguno: 'Sin comp
 export const ANOTADOS_DESPUES = {
   recibo: 'Cobro',
   venta: 'Venta de contado',
+  deposito: 'Depósito atrasado',
   deposito_anulado: 'Depósito anulado',
   deposito_corregido: 'Depósito corregido',
 };
