@@ -10344,6 +10344,9 @@ anulación en la SAT, y el aviso en el Libro de ventas. Sin desplazamiento horiz
   quede fuera (aparte de lo ya usado) sea menor que el recibo marcado más pequeño; si no, se rechaza nombrando ese recibo.
 - La ventana nunca muestra un negativo. Al depositar menos pregunta «El resto sigue guardado» (marcada) o «Falta dinero».
   Al corregir un depósito con sobrante o faltante anotado, parte de «Falta dinero» para conservar su total.
+- Con parte del dinero ya usada, los recibos marcados se siguen depositando enteros (apartado 4, regla 4): con recibos
+  sin marcar, lo que cabe en los marcados no es sobrante ni pide motivo; con todos marcados pide el motivo de exceso, y
+  la persona puede cambiar a «Sobra dinero» para anotarlo como sobrante (la revisión pedía las dos salidas).
 - La retención baja solo el dinero de su factura. Los montos que puso el sistema («Todo», la casilla, «Repartir») la
   siguen; los escritos a mano no, y si no caben se ofrece «Usar Q…». El cargo de cada retención se calcula sin mirar el
   dinero escrito.

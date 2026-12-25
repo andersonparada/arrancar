@@ -1,7 +1,12 @@
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { ReciboPendiente, SolicitudDeDeposito } from '../../servicios/tipos-de-depositos';
-import { cuentasDelDeposito, type ContextoDelDeposito, type EleccionDelResto } from './cuentas-del-deposito';
+import {
+  cuentasDelDeposito,
+  type ContextoDelDeposito,
+  type EleccionDelExceso,
+  type EleccionDelResto,
+} from './cuentas-del-deposito';
 
 /** Lo que el usuario escribe al depositar efectivo. Los montos son texto: el servidor valida y avisa por campo. */
 export interface EdicionDeDeposito {
@@ -17,6 +22,7 @@ export interface EdicionDeDeposito {
   montoDepositado: string;
   /** Qué pasa con lo que falta para el total cuando se deposita menos. */
   eleccionDelResto: EleccionDelResto;
+  eleccionDelExceso: EleccionDelExceso;
   /** Lo que el depósito que se corrige ya no llevaba de sus recibos, en centavos (cero o negativo). */
   yaNoIbaCentavos: number;
   motivoDeDiferencia: string;
@@ -33,6 +39,7 @@ export const edicionInicialDeDeposito = (): EdicionDeDeposito => ({
   motivoDeExceso: '',
   montoDepositado: '',
   eleccionDelResto: 'sigue_guardado',
+  eleccionDelExceso: 'recibos_completos',
   yaNoIbaCentavos: 0,
   motivoDeDiferencia: '',
   referencia: '',
@@ -46,6 +53,20 @@ export function totalMarcado(recibos: readonly ReciboPendiente[], cobroIds: read
     .reduce((suma, { monto }) => suma + (aCentavos(monto) ?? 0), 0);
 }
 
+/** Lo que las cuentas necesitan saber de los recibos pendientes según los que se marcaron. */
+export function contextoDelDeposito(
+  recibos: readonly ReciboPendiente[],
+  cobroIds: readonly string[],
+  topeCentavos: number | null,
+): ContextoDelDeposito {
+  const marcadoCentavos = totalMarcado(recibos, cobroIds);
+  const pendiente = totalMarcado(
+    recibos,
+    recibos.map(({ cobroId }) => cobroId),
+  );
+  return { marcadoCentavos, topeCentavos, sinMarcarCentavos: pendiente - marcadoCentavos };
+}
+
 /** Lo que falta o sobra escribir, por campo (el servidor repite estas reglas). */
 export function erroresDelDeposito(edicion: EdicionDeDeposito, contexto: ContextoDelDeposito): Record<string, string> {
   const errores: Record<string, string> = {};
@@ -54,6 +75,9 @@ export function erroresDelDeposito(edicion: EdicionDeDeposito, contexto: Context
   else if (cuentas.faltanRecibos) errores.cobroIds = 'Marque los recibos de donde sale el dinero.';
   else if (cuentas.totalCentavos <= 0 && cuentas.depositadoCentavos !== 0) {
     errores.cobroIds = 'Marque un recibo o escriba cuánto deposita sin recibo.';
+  }
+  if (cuentas.excesoCentavos > 0 && !edicion.motivoDeExceso.trim()) {
+    errores.motivoDeExceso = 'Escriba por qué se deposita más de lo que había guardado.';
   }
   if (edicion.cuentaBancariaId === null) errores.cuentaBancariaId = 'Elija la cuenta donde se depositó.';
   return { ...errores, ...erroresDeLoDepositado(edicion, cuentas) };

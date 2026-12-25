@@ -14,7 +14,7 @@ import { edicionParaCorregir, erroresDeLaCorreccion, recibosParaCorregir } from 
 import {
   edicionInicialDeDeposito,
   solicitudDeDeposito,
-  totalMarcado,
+  contextoDelDeposito,
   type EdicionDeDeposito,
 } from './edicion-de-deposito';
 import { usarPendientes } from './usar-deposito-de-efectivo';
@@ -48,10 +48,7 @@ function usarVentanaDeCorreccion(
   alTerminar: (nuevo: DepositoDeEfectivo) => unknown,
 ) {
   const segunda = usarSegundaPersona();
-  const contextoDe = ({ cobroIds }: EdicionDeDeposito) => ({
-    marcadoCentavos: totalMarcado(recibos.value, cobroIds),
-    topeCentavos: tope.value,
-  });
+  const contextoDe = ({ cobroIds }: EdicionDeDeposito) => contextoDelDeposito(recibos.value, cobroIds, tope.value);
   const ventana = usarVentanaDeAccion<EdicionDeDeposito, DepositoDeEfectivo>({
     inicial: () => (deposito() ? edicionParaCorregir(deposito()!) : edicionInicialDeDeposito()),
     validar: (edicion) => erroresDeLaCorreccion(edicion, contextoDe(edicion)),

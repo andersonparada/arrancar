@@ -2,7 +2,7 @@ import { computed, watch, type Ref } from 'vue';
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { ReciboPendiente } from '../../servicios/tipos-de-depositos';
 import { cuentasDelDeposito } from './cuentas-del-deposito';
-import { totalMarcado, type EdicionDeDeposito } from './edicion-de-deposito';
+import { contextoDelDeposito, type EdicionDeDeposito } from './edicion-de-deposito';
 
 export type PedirTope = (fecha?: string) => Promise<{ montoSinRecibo: string }>;
 
@@ -50,10 +50,7 @@ export function usarSumas(recibos: { value: ReciboPendiente[] }, ventana: Ventan
   const { tope } = opciones;
   const { proponer } = usarTope(ventana, opciones);
   const calculo = computed(() =>
-    cuentasDelDeposito(edicion.value, {
-      marcadoCentavos: totalMarcado(recibos.value, edicion.value.cobroIds),
-      topeCentavos: tope.value,
-    }),
+    cuentasDelDeposito(edicion.value, contextoDelDeposito(recibos.value, edicion.value.cobroIds, tope.value)),
   );
   return { tope, proponer, calculo };
 }

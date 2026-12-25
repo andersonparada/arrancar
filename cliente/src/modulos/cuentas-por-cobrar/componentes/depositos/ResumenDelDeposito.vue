@@ -38,6 +38,10 @@ const OPCIONES = [
   { valor: 'sigue_guardado', texto: 'El resto sigue guardado' },
   { valor: 'falta', texto: 'Falta dinero' },
 ] as const;
+const OPCIONES_DE_EXCESO = [
+  { valor: 'recibos_completos', texto: 'Son los recibos completos' },
+  { valor: 'sobra', texto: 'Sobra dinero' },
+] as const;
 </script>
 
 <template>
@@ -46,6 +50,13 @@ const OPCIONES = [
       <legend class="text-sm font-semibold">Deposita menos del total. ¿Qué pasa con el resto?</legend>
       <label v-for="opcion in OPCIONES" :key="opcion.valor" class="flex items-center gap-2 py-1 text-sm">
         <input v-model="edicion.eleccionDelResto" type="radio" class="size-5 accent-campo-700" :value="opcion.valor" />
+        {{ opcion.texto }}
+      </label>
+    </fieldset>
+    <fieldset v-if="calculo.preguntaPorElExceso" class="space-y-1">
+      <legend class="text-sm font-semibold">Deposita más de lo que queda de esos recibos. ¿Qué es lo de más?</legend>
+      <label v-for="opcion in OPCIONES_DE_EXCESO" :key="opcion.valor" class="flex items-center gap-2 py-1 text-sm">
+        <input v-model="edicion.eleccionDelExceso" type="radio" class="size-5 accent-campo-700" :value="opcion.valor" />
         {{ opcion.texto }}
       </label>
     </fieldset>

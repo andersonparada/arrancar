@@ -7,11 +7,16 @@ import type { EdicionDeDeposito } from './edicion-de-deposito';
 
 export type EleccionDelResto = 'sigue_guardado' | 'falta';
 
+/** Con todos los recibos marcados y más dinero del que queda de ellos: qué es lo de más. */
+export type EleccionDelExceso = 'recibos_completos' | 'sobra';
+
 export interface ContextoDelDeposito {
   /** Lo que suman los recibos marcados. */
   marcadoCentavos: number;
   /** Lo que se puede llevar sin recibo; negativo si parte de los recibos ya se usó; `null` si no se pudo saber. */
   topeCentavos: number | null;
+  /** Lo que suman los recibos pendientes que no se marcaron. */
+  sinMarcarCentavos: number;
 }
 
 export interface CuentasDelDeposito {
@@ -26,6 +31,10 @@ export interface CuentasDelDeposito {
   diferenciaCentavos: number;
   /** Se deposita menos de lo que hay: se pregunta qué pasa con el resto. */
   preguntaPorElResto: boolean;
+  /** Se deposita más de lo que queda de todos los recibos pendientes: puede ser sobrante. */
+  preguntaPorElExceso: boolean;
+  /** Lo que se deposita de más sobre lo guardado, si parte ya se usó; pide motivo. */
+  excesoCentavos: number;
   /** De los recibos marcados, lo que no va en este depósito. */
   noVaCentavos: number;
   /** Lo sin recibo que pasa de lo que hay hoy. */
@@ -46,22 +55,47 @@ function loEscrito({ montoSinRecibo, montoDepositado }: EdicionDeDeposito) {
   return { sinRecibo, depositado: depositado === '' ? undefined : aCentavos(depositado) };
 }
 
-/** Lo que viaja sin recibo y lo que se le pregunta a la persona según lo que escribió depositar. */
-function repartoDeLoDepositado(edicion: EdicionDeDeposito, contexto: ContextoDelDeposito) {
+/** Lo que la persona escribió, contra lo que hoy queda de los recibos marcados más lo sin recibo. */
+function loQueSeCompara(edicion: EdicionDeDeposito, contexto: ContextoDelDeposito) {
   const escrito = loEscrito(edicion);
-  const deHoy = (escrito.sinRecibo ?? 0) - yaUsadoCentavos(contexto.topeCentavos);
-  const completo = contexto.marcadoCentavos + deHoy;
+  const sinRecibo = escrito.sinRecibo ?? 0;
+  const usado = yaUsadoCentavos(contexto.topeCentavos);
+  const completo = contexto.marcadoCentavos + sinRecibo - usado;
   const depositado = escrito.depositado ?? 0;
   const menos = depositado > 0 && depositado < completo;
-  const falta = edicion.eleccionDelResto === 'falta';
-  const enviado =
-    menos && !falta ? depositado - contexto.marcadoCentavos : deHoy + (falta ? edicion.yaNoIbaCentavos : 0);
-  return { escrito, menos, enviado };
+  const deMas = usado > 0 && contexto.marcadoCentavos > 0 && depositado > completo;
+  const preguntaPorElExceso = deMas && contexto.sinMarcarCentavos === 0 && completo > 0;
+  return { escrito, sinRecibo, depositado, deHoy: sinRecibo - usado, menos, deMas, preguntaPorElExceso };
+}
+
+/**
+ * Lo que viaja sin recibo y lo que se le pregunta a la persona según lo que escribió depositar. Los recibos marcados
+ * siempre se pueden depositar enteros: aunque parte ya se haya usado, solo es sobrante lo que pase de ellos más lo
+ * escrito sin recibo, salvo que con todos marcados la persona diga que sobra.
+ */
+function repartoDeLoDepositado(edicion: EdicionDeDeposito, contexto: ContextoDelDeposito) {
+  const comparado = loQueSeCompara(edicion, contexto);
+  const { depositado, sinRecibo, deHoy, menos, deMas, preguntaPorElExceso } = comparado;
+  const hastaLoDepositado = depositado - contexto.marcadoCentavos;
+  if (menos) {
+    const falta = edicion.eleccionDelResto === 'falta';
+    return { ...comparado, enviado: falta ? deHoy + edicion.yaNoIbaCentavos : hastaLoDepositado };
+  }
+  const sobra = preguntaPorElExceso && edicion.eleccionDelExceso === 'sobra';
+  return { ...comparado, enviado: deMas && !sobra ? Math.min(hastaLoDepositado, sinRecibo) : deHoy };
+}
+
+/** Lo que el total pasa de lo guardado. Solo se sabe aquí con parte ya usada; lo demás lo avisa el servidor. */
+function excesoDe(totalCentavos: number, contexto: ContextoDelDeposito): number {
+  const { marcadoCentavos, sinMarcarCentavos, topeCentavos } = contexto;
+  const usado = yaUsadoCentavos(topeCentavos);
+  if (usado === 0) return 0;
+  return Math.max(0, totalCentavos - Math.max(0, marcadoCentavos + sinMarcarCentavos - usado));
 }
 
 export function cuentasDelDeposito(edicion: EdicionDeDeposito, contexto: ContextoDelDeposito): CuentasDelDeposito {
   const { marcadoCentavos, topeCentavos } = contexto;
-  const { escrito, menos, enviado } = repartoDeLoDepositado(edicion, contexto);
+  const { escrito, menos, enviado, preguntaPorElExceso } = repartoDeLoDepositado(edicion, contexto);
   const total = marcadoCentavos + enviado;
   const depositado = escrito.depositado === undefined ? total : escrito.depositado;
   return {
@@ -71,6 +105,8 @@ export function cuentasDelDeposito(edicion: EdicionDeDeposito, contexto: Context
     depositadoCentavos: depositado,
     diferenciaCentavos: depositado === null ? 0 : depositado - total,
     preguntaPorElResto: menos,
+    preguntaPorElExceso,
+    excesoCentavos: excesoDe(total, contexto),
     noVaCentavos: marcadoCentavos > 0 ? Math.max(0, -enviado) : 0,
     sobreElTopeCentavos: topeCentavos === null ? 0 : Math.max(0, enviado - Math.max(0, topeCentavos)),
     faltanRecibos: marcadoCentavos === 0 && yaUsadoCentavos(topeCentavos) > 0,

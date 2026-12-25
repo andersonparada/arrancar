@@ -12,6 +12,7 @@ const props = defineProps<{
   /** Hasta cuánto se deposita hoy sin dar explicaciones; `null` si no se pudo saber. */
   topeCentavos: number | null;
   sobreElTopeCentavos: number;
+  excesoCentavos: number;
   /** Quedan recibos en efectivo sin marcar: el dinero que falta puede estar ahí. */
   hayRecibosSinMarcar: boolean;
 }>();
@@ -25,7 +26,11 @@ const ayuda = computed(() =>
     : `Hoy puede depositar hasta ${enQuetzales(props.topeCentavos)}. Puede bajarlo.`,
 );
 const pideMotivo = computed(
-  () => props.sobreElTopeCentavos > 0 || Boolean(props.errores.motivoDeExceso) || edicion.value.motivoDeExceso !== '',
+  () =>
+    props.sobreElTopeCentavos > 0 ||
+    props.excesoCentavos > 0 ||
+    Boolean(props.errores.motivoDeExceso) ||
+    edicion.value.motivoDeExceso !== '',
 );
 const aviso = computed(() =>
   props.sobreElTopeCentavos > 0 && edicion.value.fecha
@@ -54,6 +59,9 @@ const estaEnRecibos = computed(
       Ese dinero puede estar en recibos por depositar. Revise si le falta marcar alguno.
     </p>
     <p v-if="aviso" class="text-sm font-semibold text-red-700 dark:text-red-400" role="alert">{{ aviso }}</p>
+    <p v-if="excesoCentavos > 0" class="text-sm font-semibold text-red-700 dark:text-red-400" role="alert">
+      Se deposita {{ enQuetzales(excesoCentavos) }} más de lo que había guardado.
+    </p>
     <CampoTexto
       v-if="pideMotivo"
       v-model="edicion.motivoDeExceso"

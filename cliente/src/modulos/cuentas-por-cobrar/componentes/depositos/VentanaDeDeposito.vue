@@ -61,6 +61,7 @@ const sugerido = computed(() => (sinTotal.value ? '' : centavosATexto(props.calc
           :errores="errores"
           :tope-centavos="topeCentavos"
           :sobre-el-tope-centavos="calculo.sobreElTopeCentavos"
+          :exceso-centavos="calculo.excesoCentavos"
           :hay-recibos-sin-marcar="recibos.length > edicion.cobroIds.length"
         />
         <p class="text-sm font-semibold" role="status">Total del depósito: {{ enQuetzales(calculo.totalCentavos) }}</p>
@@ -111,6 +112,7 @@ const sugerido = computed(() => (sinTotal.value ? '' : centavosATexto(props.calc
     </form>
     <template #pie>
       <p v-if="calculo.faltanRecibos" class="mr-auto text-sm">Marque los recibos de donde sale el dinero.</p>
+      <p v-else-if="sinTotal && calculo.marcadoCentavos > 0" class="mr-auto text-sm">Escriba cuánto deposita.</p>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
       <BotonBase tipo="submit" form="form-de-deposito" :cargando="enviando" :deshabilitado="cargando || sinTotal">
         {{ textoDelBoton ?? 'Depositar' }}

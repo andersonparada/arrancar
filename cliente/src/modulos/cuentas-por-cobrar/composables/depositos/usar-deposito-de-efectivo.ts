@@ -11,7 +11,7 @@ import {
   edicionInicialDeDeposito,
   erroresDelDeposito,
   solicitudDeDeposito,
-  totalMarcado,
+  contextoDelDeposito,
   type EdicionDeDeposito,
 } from './edicion-de-deposito';
 import { usarSumas } from './usar-sumas-del-deposito';
@@ -45,10 +45,7 @@ function usarVentanaDelDeposito(
   { recibos, tope }: DatosDeLaVentana,
   alTerminar: (nuevo: DepositoDeEfectivo) => unknown,
 ) {
-  const contextoDe = ({ cobroIds }: EdicionDeDeposito) => ({
-    marcadoCentavos: totalMarcado(recibos.value, cobroIds),
-    topeCentavos: tope.value,
-  });
+  const contextoDe = ({ cobroIds }: EdicionDeDeposito) => contextoDelDeposito(recibos.value, cobroIds, tope.value);
   return usarVentanaDeAccion<EdicionDeDeposito, DepositoDeEfectivo>({
     inicial: edicionInicialDeDeposito,
     validar: (edicion) => erroresDelDeposito(edicion, contextoDe(edicion)),
