@@ -8629,3 +8629,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   motivo la entrega de efectivo de anticipos y recibos (retiro abierto o efectivo sin banco) y corrige la fecha de ingreso
   de la relación vigente sin recibos (migraciones `0154` a `0157`, sin permisos nuevos). PL-IGSS-MIN solo quedó anotado.
   Pendientes y revisiones en `docs/modulos/diseno-planilla.md` §16.
+- **2026-12-25 — Planilla PL-ASU-QA.** El día de la cuadrilla avisa el asueto o descanso antes de marcar y, en el día libre,
+  trae la lista sin marcar; los pendientes de recargo se atienden juntos, con rastro por persona; quien no puede resolverlos
+  lee quién lo hace (sin permisos nuevos); la ventana manual no acepta fechas futuras. Además, restos de PL-MES-1
+  (migración `0158`). Detalle y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §27.2 y
+  `docs/modulos/diseno-planilla.md` §16.
