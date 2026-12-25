@@ -22,3 +22,15 @@ export async function enElPago<T>(indice: number, paso: () => Promise<T> | T): P
     throw conIndiceDelPago(error, indice);
   }
 }
+
+/** En una operación de un solo pago, el campo sale sin el índice del reparto. */
+export async function sinIndiceDelPago<T>(paso: () => Promise<T>): Promise<T> {
+  try {
+    return await paso();
+  } catch (error) {
+    if (!(error instanceof ErrorEsperado)) throw error;
+    const { pago: _pago, campo, ...resto } = (error.detalles ?? {}) as Record<string, unknown>;
+    const propio = typeof campo === 'string' ? { campo: campo.replace(/^pagos\.\d+\./, '') } : {};
+    throw Object.assign(error, { detalles: { ...resto, ...propio } });
+  }
+}

@@ -1,10 +1,9 @@
-import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { SalidaParaPlanilla } from '../../../../core/contratos/planilla-dinero-guardado.contratos.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import { contenidoDeLaSalida, type SalidaDeValores } from '../../../dominio/salidas/salida-de-valores.js';
-import { operadorTienePermiso } from '../../exigir-permiso.js';
 import type { DependenciasDeSalidas } from './dependencias-de-salidas.js';
+import { exigirPermisoDeSacar } from './exigir-permiso-de-sacar.js';
 import { registrarLaSalida } from './registrar-la-salida.js';
 import { revisarLaSalida } from './revisar-la-salida.js';
 
@@ -12,8 +11,6 @@ export interface DependenciasDeSalidasDePlanilla extends DependenciasDeSalidas {
   permisosDeUsuario: PermisosDeUsuario;
 }
 
-const PERMISO_DE_SACAR = 'cuentas-por-cobrar.salidas-de-valores.crear';
-const SIN_PERMISO = 'Para pagar con el dinero guardado necesita además el permiso de registrar lo que sale de él.';
 const MOTIVO = 'Pago anotado en Planilla';
 
 /**
@@ -27,9 +24,7 @@ export async function sacarLaDePlanilla(
   { fecha, montoCentavos, ...pedido }: SalidaParaPlanilla,
 ): Promise<SalidaDeValores> {
   const { permisosDeUsuario, reloj } = dependencias;
-  if (!(await operadorTienePermiso(permisosDeUsuario, operador, PERMISO_DE_SACAR))) {
-    throw new AccesoDenegado(SIN_PERMISO);
-  }
+  await exigirPermisoDeSacar(permisosDeUsuario, operador);
   const contenido = contenidoDeLaSalida({
     ...pedido,
     destino: 'planilla',

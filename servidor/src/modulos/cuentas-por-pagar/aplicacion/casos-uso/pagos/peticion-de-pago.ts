@@ -76,7 +76,8 @@ export interface PeticionDeChequeDeApertura extends PeticionBase {
  */
 export interface PeticionDeEfectivo extends PeticionBase {
   forma: 'efectivo';
-  retiroId: string;
+  /** Nulo si el efectivo sale del dinero guardado de las ventas. */
+  retiroId: string | null;
   /** Quien recibió el efectivo por el proveedor (el que firma). */
   recibidoPor?: string | null;
   /** Solo si se usó la excepción de bancarización (1 a 300 caracteres). */

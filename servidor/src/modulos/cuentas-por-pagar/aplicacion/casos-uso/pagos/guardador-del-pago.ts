@@ -35,6 +35,8 @@ export interface PagoPorGuardar {
   restanteDeLaNotaCentavos?: number;
   /** Solo en la cuenta de apertura: si la carga inicial estaba cerrada. */
   conCargaCerrada?: boolean;
+  /** Solo si el efectivo sale del dinero guardado: con qué se reenvía sin duplicar el pago. */
+  huellaDelGuardado?: { claveDeIdempotencia: string; hashDelContenido: string };
   /** Solo en efectivo: los avisos de bancarización ya resueltos y si se usó la excepción (se publica en el evento). */
   avisosDeEfectivo?: string[];
   sinBancarizar?: boolean;
@@ -62,14 +64,14 @@ function datosDeApertura({ pedido, conCargaCerrada }: PagoPorGuardar) {
   };
 }
 
-/** Lo que solo lleva el efectivo: su retiro, quien recibió y el motivo de la excepción de bancarización; nulos en las demás formas. */
-function datosDeEfectivo(pedido: PeticionGuardable) {
+/** Lo que solo lleva el efectivo: de dónde salió, quien recibió y la excepción de bancarización; nulos en las demás formas. */
+function datosDeEfectivo({ pedido, huellaDelGuardado }: PagoPorGuardar) {
   if (pedido.forma !== 'efectivo') {
     return { retiroId: null, delDineroGuardado: false, recibidoPor: null, motivoSinBancarizar: null };
   }
   return {
     retiroId: pedido.retiroId,
-    delDineroGuardado: false,
+    delDineroGuardado: huellaDelGuardado !== undefined,
     recibidoPor: pedido.recibidoPor ?? null,
     motivoSinBancarizar: pedido.motivoSinBancarizar ?? null,
   };
@@ -107,7 +109,7 @@ function pagoGuardado(
     forma: por.pedido.forma,
     observaciones: por.pedido.observaciones ?? null,
     ...datosDeApertura(por),
-    ...datosDeEfectivo(por.pedido),
+    ...datosDeEfectivo(por),
     sinBancarizar: por.sinBancarizar ?? false,
     estado: 'vigente',
     anulacion: null,
@@ -158,7 +160,8 @@ export class GuardadorDelPago {
       referencia: referenciaPropia(pedido),
       observaciones: pedido.observaciones ?? null,
       ...datosDeApertura(por),
-      ...datosDeEfectivo(pedido),
+      ...datosDeEfectivo(por),
+      ...por.huellaDelGuardado,
       lineas: lineas.map((linea) => lineaNueva(linea)),
     });
   }

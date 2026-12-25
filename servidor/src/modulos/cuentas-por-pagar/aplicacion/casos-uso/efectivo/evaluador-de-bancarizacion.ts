@@ -54,12 +54,12 @@ export class EvaluadorDeBancarizacion {
     return { avisos: [mensaje], motivoSinBancarizar: this.motivo(por, mensaje) };
   }
 
-  /** El motivo de la excepción; sin él, quien tiene el permiso lo escribe y quien no lo tiene no puede pagar así. */
+  /** El motivo de la excepción: solo lo acepta de quien tiene el permiso, que además debe escribirlo. */
   private motivo({ pago, puedeSinBancarizar }: PagoPorBancarizar, mensaje: string): string {
+    if (!puedeSinBancarizar) throw new EfectivoSobreElUmbral(mensaje, pago.indice);
     const motivo = pago.peticion.motivoSinBancarizar?.trim();
-    if (motivo) return motivo;
-    if (puedeSinBancarizar) throw new MotivoSinBancarizarObligatorio(pago.indice);
-    throw new EfectivoSobreElUmbral(mensaje, pago.indice);
+    if (!motivo) throw new MotivoSinBancarizarObligatorio(pago.indice);
+    return motivo;
   }
 
   /** Los cargos para el libro: el id de su documento y, en un saldo inicial, lo que pierde según la fecha de inicio. */

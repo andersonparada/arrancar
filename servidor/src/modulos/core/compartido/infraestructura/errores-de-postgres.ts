@@ -21,6 +21,7 @@ import {
 } from './errores-de-origen-protegido.js';
 import { UNICOS_DE_DIAS } from './errores-de-dias.js';
 import { UNICOS_DE_LABORES } from './errores-de-labores.js';
+import { UNICOS_DE_PAGOS } from './errores-de-pagos.js';
 import { CAMPOS_DE_UNICOS_DE_CATALOGOS, MENSAJES_DE_UNICOS_DE_CATALOGOS } from './unicos-de-catalogos.js';
 
 const VIOLACION_DE_UNICIDAD = '23505';
@@ -76,8 +77,6 @@ const MENSAJES_POR_RESTRICCION: Readonly<Record<string, string>> = {
   documentos_numero_por_proveedor_unico:
     'Ese documento ya está en Cuentas por pagar (como saldo inicial o desde el libro de compras).',
   contrasena_documentos_vigente_unico: 'Ese documento ya está en otra contraseña vigente.',
-  aplicaciones_de_pagos_retencion_una_vez:
-    'Otro pago de este documento ya descontó su retención; vuelva a abrir la ventana.',
   facturas_anteriores_del_proveedor_unica: MENSAJE_FACTURA_ANTERIOR_REPETIDA,
   facturas_anteriores_autorizacion_fel_unica: MENSAJE_FACTURA_ANTERIOR_REPETIDA,
   datos_fiscales_de_empresa_vigencia_unica: 'Ya hay un régimen registrado desde ese mes.',
@@ -88,6 +87,7 @@ const MENSAJES_POR_RESTRICCION: Readonly<Record<string, string>> = {
   ...MENSAJES_DE_UNICOS_DE_CATALOGOS,
   ...UNICOS_DE_LABORES,
   ...UNICOS_DE_DIAS,
+  ...UNICOS_DE_PAGOS,
 };
 
 /** Llaves foráneas que se rechazan con un mensaje que guía, en vez del genérico «está relacionado con otros datos». */

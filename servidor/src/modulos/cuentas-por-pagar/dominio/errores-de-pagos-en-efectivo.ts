@@ -53,11 +53,9 @@ export class DemasiadosDocumentosEnElReparto extends DatoInvalido {
 export class FechaDePagoEnEfectivoInvalida extends DatoInvalido {
   readonly codigo = 'fecha_de_pago_invalida';
 
-  constructor(minima: string) {
-    super(
-      `La fecha no puede ser futura ni anterior al ${fechaLegible(minima)} (el retiro, la emisión de los documentos o la fecha de inicio).`,
-      { campo: 'fecha' },
-    );
+  constructor(minima: string, delRetiro = true) {
+    const limites = `${delRetiro ? 'el retiro, ' : ''}la emisión de los documentos o la fecha de inicio`;
+    super(`La fecha no puede ser futura ni anterior al ${fechaLegible(minima)} (${limites}).`, { campo: 'fecha' });
   }
 }
 
