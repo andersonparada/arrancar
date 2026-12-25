@@ -23,6 +23,8 @@ const DE_UN_MODULO: Partial<Record<RolDeCuenta, string>> = {
   cultivos_en_proceso: 'cultivos',
   plantaciones_en_formacion: 'cultivos',
   costos_agricolas_por_distribuir: 'cultivos',
+  clientes: 'cuentas-por-cobrar',
+  anticipos_de_clientes: 'cuentas-por-cobrar',
 };
 
 const DEL_CONTADOR: readonly RolDeCuenta[] = ['iva_credito_fiscal', 'iva_por_rectificar'];
@@ -34,10 +36,6 @@ const DE_UN_PASO_PENDIENTE: readonly RolDeCuenta[] = [
   'activo_fijo',
   'depreciacion_acumulada',
   'construcciones_en_curso',
-  // Los saldos de Ventas y cobros entran a la apertura con VCJ-12, commit 6.
-  'clientes',
-  'anticipos_de_clientes',
-  'valores_por_depositar',
   'provision_aguinaldo',
   'provision_bono_14',
   'provision_vacaciones',
@@ -123,6 +121,8 @@ const DE_NADIE: readonly RolDeCuenta[] = [
   'sobrantes_de_caja',
   'efectivo_en_transito_a_caja',
   'salidas_por_clasificar',
+  // El efectivo no entra en la apertura: se cuenta el primer día y entra como saldo inicial.
+  'valores_por_depositar',
   'gastos_del_dinero_guardado',
   'cuentas_por_cobrar_a_socios',
   'cuentas_por_pagar_a_socios',

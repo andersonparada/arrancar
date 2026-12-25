@@ -7,12 +7,12 @@ const VENTAS = ['cuentas-por-cobrar', 'libro-de-ventas'];
 const AL_USARSE = { segunOperacion: true };
 
 /**
- * Los roles de Ventas y cobros (VCJ-12). Clientes y anticipos todavía no son cuentas de auxiliar: lo serán cuando el
- * módulo responda sus saldos.
+ * Los roles de Ventas y cobros (VCJ-12). Clientes y anticipos son cuentas de auxiliar; el dinero guardado no, porque
+ * suele compartir la cuenta de Caja: se compara al cerrar el mes.
  */
 export const ROLES_DE_VENTAS = {
-  clientes: rol('Clientes', VENTAS, AL_USARSE),
-  anticipos_de_clientes: rol('Anticipos de clientes', COBRAR, AL_USARSE),
+  clientes: rol('Clientes', VENTAS, { ...AL_USARSE, auxiliar: true }),
+  anticipos_de_clientes: rol('Anticipos de clientes', COBRAR, { ...AL_USARSE, auxiliar: true }),
   ingresos_por_ventas: rol('Ingresos por ventas', VENTAS, {
     ...AL_USARSE,
     llave: 'Concepto de ingreso',
