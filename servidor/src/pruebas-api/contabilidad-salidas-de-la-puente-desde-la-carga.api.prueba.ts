@@ -23,6 +23,7 @@ import {
   prepararPuente,
   type EmpresaDePuente,
 } from './soporte/escenario-de-puente-de-activos.js';
+import { relojDeLaAplicacionEn } from './soporte/reloj.js';
 
 const entorno = usarEntornoApi();
 let p: EmpresaDePuente;
@@ -43,6 +44,8 @@ async function cambios(hacer: () => Promise<unknown>): Promise<number[]> {
 }
 
 describe('las causas antes de armar la apertura', () => {
+  relojDeLaAplicacionEn();
+
   it('«Ya está en los saldos iniciales» va a la transitoria sin tocar el gasto, y devolver la deshace', async () => {
     const { lineaId } = await comprar(p);
     const enSaldos = { ...p, causa: 'saldos_iniciales' as const };

@@ -16,6 +16,7 @@ import {
 import { crearArticulo, entrada } from './soporte/escenario-de-kardex.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { crearImagenPng } from './soporte/imagenes.js';
+import { relojDeLaAplicacionEn } from './soporte/reloj.js';
 
 const entorno = usarEntornoApi();
 let h: EscenarioDeHechosDeInventarios;
@@ -176,6 +177,8 @@ describe('dos faltantes iguales', () => {
 
 // Va al final: cierra meses de Inventarios y después no se puede registrar en ellos.
 describe('mismo ejercicio, con el mes de Inventarios cerrado', () => {
+  relojDeLaAplicacionEn();
+
   it('mueve lo vigente del faltante, sin lo que un error de registro ya devolvió', async () => {
     const primero = await faltante('5', '2026-04-05');
     // Sigue desde lo que la prueba anterior dejó cerrado; sola, cierra desde el primer mes.

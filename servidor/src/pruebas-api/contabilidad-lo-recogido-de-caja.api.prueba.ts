@@ -99,7 +99,9 @@ describe('devolver a la bandeja un comprobante que recogió la apertura', () => 
     const deCaja = hallazgos.find(({ mensaje }: { mensaje: string }) => mensaje.includes('1.5 Cuenta'));
     expect(deCaja.mensaje).toContain('La explica lo anterior al inicio que se corrigió después');
     expect(deCaja.mensaje).not.toContain('Falta explicar');
-    expect(deCaja.motivoPropuesto).toMatch(/^Registro anterior al inicio, anulado el \d\d\/\d\d\/2026/);
+    expect(deCaja.motivoPropuesto).toMatch(
+      new RegExp(`^Registro anterior al inicio, anulado el \\d\\d/\\d\\d/${HOY.slice(0, 4)}`),
+    );
   });
 
   it('lo asignado después del corte entra en la apertura que se arma luego', async () => {

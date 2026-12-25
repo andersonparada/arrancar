@@ -7,7 +7,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { crearCuentaDeDetalle, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { deMes } from './soporte/escenario-de-cierre-mensual.js';
-import { haceDias, HOY } from './soporte/escenario-de-documentos.js';
+import { diasDelEjercicio, haceDias, HOY } from './soporte/escenario-de-documentos.js';
 import {
   enlazar,
   prepararHechosDeInventarios,
@@ -25,9 +25,13 @@ const ok = (respuesta: { estado: number; cuerpo: unknown }, estado = 200) =>
 
 beforeAll(async () => {
   h = await prepararHechosDeInventarios(entorno, 'porlapartidaoriginal');
-  entradaId = (await comprar(h.e, h.e.articuloId, { cantidad: '10', costo: 100, dias: 20 })).entradaId as string;
+  entradaId = (await comprar(h.e, h.e.articuloId, { cantidad: '10', costo: 100, dias: diasDelEjercicio(20) }))
+    .entradaId as string;
   const renglones = [{ articuloId: h.e.articuloId, cantidad: '10' }];
-  ok(await salida(h.propietario, h.e, { bodegaId: h.e.bodegaId, fecha: haceDias(10), renglones }), 201);
+  ok(
+    await salida(h.propietario, h.e, { bodegaId: h.e.bodegaId, fecha: haceDias(diasDelEjercicio(10)), renglones }),
+    201,
+  );
 });
 
 const lineasDe = (condicion: string) =>
@@ -82,7 +86,7 @@ describe('con el enlace cambiado después de contabilizar', () => {
     ok(await enlazar(h.propietario, 'gasto_por_concepto', { cuentaId: nueva }));
 
     const cambios = await h.cambios(['gasto'], async () => {
-      ok(await costoAdicional(h.e, { entradaIds: [entradaId], monto: '50.00' }), 201);
+      ok(await costoAdicional(h.e, { entradaIds: [entradaId], monto: '50.00', dias: diasDelEjercicio(3) }), 201);
     });
 
     expect(cambios).toEqual([5_000]);

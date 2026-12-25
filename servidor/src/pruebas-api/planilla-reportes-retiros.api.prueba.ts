@@ -4,6 +4,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
+import { haceDias } from './soporte/escenario-de-documentos.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
@@ -22,7 +23,8 @@ const entorno = usarEntornoApi();
 const FUENTE = 'Acuerdo de prueba de reportes de retiros';
 const RUTA = '/api/planilla/reportes';
 const PLAZO = 'planilla.retiros.dias_para_aviso';
-const SUELDOS = `${RUTA}/sueldos-pagados-y-por-pagar`;
+// Las planillas son de marzo de 2026: sin `desde`, el reporte solo trae el año en curso (y admite hasta 366 días).
+const SUELDOS = `${RUTA}/sueldos-pagados-y-por-pagar?desde=${haceDias(365)}`;
 
 let cuenta: CuentaDePrueba;
 let conPagos: ClienteApi;

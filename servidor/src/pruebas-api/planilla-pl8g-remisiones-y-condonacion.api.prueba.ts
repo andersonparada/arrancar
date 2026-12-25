@@ -15,6 +15,7 @@ import {
 } from './planilla-descuentos.soporte.js';
 import { PERMISOS_DE_PAGOS, fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 import { RUTA_DE_PLANILLAS, prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
+import { haceDias, HOY } from './soporte/escenario-de-documentos.js';
 
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
@@ -163,7 +164,7 @@ describe('anular una planilla con un descuento que se condonó después', () => 
       'condona_quien_registro',
     ]);
     const reporte = await cuenta.propietario.get(
-      '/api/planilla/reportes/registrado-y-pagado-por-la-misma-persona?desde=2026-01-01&hasta=2026-12-31',
+      `/api/planilla/reportes/registrado-y-pagado-por-la-misma-persona?desde=${haceDias(30)}&hasta=${HOY}`,
     );
     const seccion = reporte.cuerpo.secciones.find(({ clave }: { clave: string }) => clave === 'condonado-o-anulado');
     expect(seccion.filas.map((fila: { que: string }) => fila.que)).toContain('Anuló la condonación que hizo');

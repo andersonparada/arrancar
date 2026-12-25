@@ -21,6 +21,7 @@ import {
   type EmpresaDePuente,
 } from './soporte/escenario-de-puente-de-activos.js';
 import { lineasDeAperturaEn } from './soporte/escenario-de-puente-de-inventarios.js';
+import { CIERRE_DE_2026 } from './soporte/reloj.js';
 
 const entorno = usarEntornoApi();
 let p: EmpresaDePuente;
@@ -32,7 +33,7 @@ beforeAll(async () => {
   const a = await comprar(p);
   await notaDeCredito(p, a.documentoId);
   descartada = (await comprar(p)).lineaId;
-  await descartar(p, descartada);
+  await descartar(p, descartada, CIERRE_DE_2026);
   exigir(await carga(p, 'cerrar'));
 });
 
@@ -54,7 +55,7 @@ describe('compras anteriores, con la contabilidad desde el inicio de la empresa'
   });
 
   it('devolver la línea descartada la regresa a la puente', async () => {
-    const respuesta = await devolver(p, descartada);
+    const respuesta = await devolver(p, descartada, CIERRE_DE_2026);
 
     exigir(respuesta);
     expect(await puente(p)).toBe(1_800_000);

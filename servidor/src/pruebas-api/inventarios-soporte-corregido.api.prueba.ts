@@ -13,8 +13,11 @@ import {
 } from './soporte/escenario-de-ajustes.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { crearImagenPng } from './soporte/imagenes.js';
+import { relojDeLaAplicacionEn } from './soporte/reloj.js';
 
 const entorno = usarEntornoApi();
+// Sus datos tienen fechas de 2026.
+relojDeLaAplicacionEn();
 let a: EscenarioDeAjustesApi;
 
 const codigo = (respuesta: { cuerpo: any }) => respuesta.cuerpo.error?.codigo;

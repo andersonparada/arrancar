@@ -22,6 +22,7 @@ import {
   type EmpresaDePuente,
 } from './soporte/escenario-de-puente-de-activos.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { relojDeLaAplicacionEn } from './soporte/reloj.js';
 
 const entorno = usarEntornoApi();
 let p: EmpresaDePuente;
@@ -73,6 +74,8 @@ describe('con la carga abierta', () => {
 });
 
 describe('con la carga cerrada', () => {
+  relojDeLaAplicacionEn();
+
   it('capitalizar en un activo y en un bien de control deja la puente en cero', async () => {
     const enActivo = (await comprar(p)).lineaId;
     const enControl = (await comprar(p)).lineaId;

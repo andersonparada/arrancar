@@ -3,7 +3,7 @@
  * 2025 con la contabilidad desde enero de 2026, sus compras de activos y lo que se hace con ellas antes o después. Cada
  * archivo llama una sola vez a `instalarDestinoFalso`.
  */
-import { expect, vi } from 'vitest';
+import { expect } from 'vitest';
 import { crearCuentaDeDetalle, fijarElInicioDeLaEmpresa, saldoDeLaCuenta } from './contabilidad-de-modulos.js';
 import { comoPropietario } from './consultas-de-propietario.js';
 import type { EntornoApi } from './entorno-api.js';
@@ -17,6 +17,9 @@ import {
   RUTA_BANDEJA,
   type EscenarioDeBandeja,
 } from './escenario-de-bandeja-de-activos.js';
+import { enElInstante } from './reloj.js';
+
+export { enElInstante };
 
 export const INICIO = '2026-01-01';
 export const CORTE = '2025-12-31';
@@ -158,17 +161,6 @@ export async function prepararPuente(
   await enlazarTodo(empresa);
   if (!sinPuente) await enlazar(empresa, 'puente_compras_de_activos', { cuentaId: empresa.cuentas.puente });
   return empresa;
-}
-
-/** Hace algo con el reloj de la aplicación en ese instante. */
-export async function enElInstante<T>(instante: string | undefined, hacer: () => Promise<T>): Promise<T> {
-  if (!instante) return hacer();
-  vi.useFakeTimers({ toFake: ['Date'], now: new Date(instante) });
-  try {
-    return await hacer();
-  } finally {
-    vi.useRealTimers();
-  }
 }
 
 /** Una factura de una línea de activo fijo; recibida el día en que se emitió. */

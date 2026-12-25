@@ -8515,3 +8515,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Planilla activa; la fecha no puede caer antes de una planilla aprobada cuya mano de obra no llegó a las siembras. El resto
   queda como «PL-11c, el resto; primer mes». La demo carga, pero las cifras de su hoja cambiaron desde PL-11b y están por
   decidir (`docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.21).
+- **2026-12-24 — SUITE-2027 hecho.** Todas las pruebas corridas con el reloj en enero de 2027
+  (`herramientas/probar-en-fecha.sh`). Cliente en verde; en el servidor, 29 archivos daban por hecho que todo ocurría en 2026
+  y se corrigieron sin aflojar lo que comprueban. El sistema no tuvo fallas por la fecha. Pendientes en
+  `docs/modulos/lista-primer-cliente-finca.md`, Tanda 0.

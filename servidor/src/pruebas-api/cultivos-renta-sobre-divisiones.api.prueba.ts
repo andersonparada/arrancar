@@ -10,8 +10,11 @@ import { RUTA_DE_CONTRATOS, cuerpoDeContrato } from './soporte/escenario-de-cont
 import { RUTA_DE_PARCELAS, cuerpoDeMedicion, cuerpoDeParcela } from './soporte/escenario-de-parcelas.js';
 import { CONDICIONES_EN_ESPECIE, cuerpoDeRentaDe } from './soporte/escenario-de-renta-en-especie.js';
 import { PORCENTAJE, armarRentaAlCerrar, type RentaAlCerrar } from './soporte/escenario-de-renta-al-cerrar.js';
+import { relojDeLaAplicacionEn } from './soporte/reloj.js';
 
 const entorno = usarEntornoApi();
+// Sus datos tienen fechas de 2026.
+relojDeLaAplicacionEn();
 let r: RentaAlCerrar;
 let contador = 0;
 

@@ -77,7 +77,7 @@ describe('el contenido', () => {
   });
 
   it('un saldo inicial informa la retención por emitir sin restarla y lleva la leyenda de constancias', async () => {
-    const saldo = await mundo.documentos.sembrarSaldoInicial({ fechaEmision: haceDias(40) });
+    const saldo = await mundo.documentos.sembrarSaldoInicial({ fechaEmision: haceDias(40), vencimiento: haceDias(10) });
     const creada = await mundo.crear(cuerpoDe(mundo.escenario.proveedorId, [saldo]));
     expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
 

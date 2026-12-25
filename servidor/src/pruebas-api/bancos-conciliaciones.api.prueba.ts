@@ -3,6 +3,7 @@ import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { conceptoGeneral, terminarConciliacionConSaldo } from './soporte/escenarios-de-bancos.js';
+import { HOY } from './soporte/escenario-de-documentos.js';
 
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
@@ -173,8 +174,8 @@ describe('conciliaciones por API', () => {
   it('no se concilia un mes que todavía no terminó', async () => {
     const rechazado = await cuenta.propietario.post('/api/bancos/conciliaciones', {
       cuentaBancariaId,
-      anio: 2026,
-      mes: 12,
+      anio: Number(HOY.slice(0, 4)),
+      mes: Number(HOY.slice(5, 7)),
     });
     expect(rechazado.estado).toBe(422);
   });

@@ -9,8 +9,11 @@ import {
   type EscenarioDeHechos,
 } from './soporte/escenario-de-hechos-api.js';
 import { conceptoGeneral, crearCuentaBancaria } from './soporte/escenarios-de-bancos.js';
+import { relojDeLaAplicacionEn } from './soporte/reloj.js';
 
 const entorno = usarEntornoApi();
+// Sus datos tienen fechas de 2026.
+relojDeLaAplicacionEn();
 let escenario: EscenarioDeHechos;
 let cuentaBancariaId = '';
 const conceptos = { inicial: '', sinEnlace: '', final: '', otro: '' };

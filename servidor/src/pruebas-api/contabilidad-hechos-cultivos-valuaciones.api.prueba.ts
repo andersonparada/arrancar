@@ -18,11 +18,14 @@ import {
   type EscenarioDeSiembras,
 } from './soporte/escenario-de-ciclos.js';
 import { crearBodega } from './soporte/escenario-de-kardex.js';
+import { relojDeLaAplicacionEn } from './soporte/reloj.js';
 
 const COSECHAS = '/api/cultivos/cosechas';
 const TRAS_CIERRE = '/api/configuracion/cultivos.cosechas.subproducto_tras_cierre';
 const AVISO = 'ingreso_de_formacion_antes_de_venta';
 const entorno = usarEntornoApi();
+// Sus datos tienen fechas de 2026.
+relojDeLaAplicacionEn();
 let e: EscenarioDeSiembras;
 let propietario: ClienteApi;
 let bodegaId = '';

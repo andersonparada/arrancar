@@ -8,6 +8,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { EscenarioDeCobrosApi, RUTA_DE_CARTERA } from './soporte/escenario-de-cobros.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { haceDias, HOY } from './soporte/escenario-de-documentos.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDeCobrosApi;
@@ -75,7 +76,7 @@ describe('los cargos para la cuenta de apertura', () => {
     });
     expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
     const estado = await e.propietario.get(
-      `${RUTA_DE_CARTERA}/reportes/estado-de-cuenta?clienteId=${e.clienteId}&desde=2025-01-01&hasta=2026-12-31`,
+      `${RUTA_DE_CARTERA}/reportes/estado-de-cuenta?clienteId=${e.clienteId}&desde=${haceDias(700)}&hasta=${HOY}`,
     );
     const conceptos = estado.cuerpo.lineas?.map((linea: { concepto: string }) => linea.concepto);
     expect(conceptos, JSON.stringify(estado.cuerpo)).toContain('apertura');

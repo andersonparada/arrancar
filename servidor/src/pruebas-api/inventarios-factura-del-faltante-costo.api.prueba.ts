@@ -17,6 +17,7 @@ import {
   type EscenarioDeRecepciones,
 } from './soporte/escenario-de-recepciones.js';
 import { crearImagenPng } from './soporte/imagenes.js';
+import { dentroDelEjercicioDe } from './soporte/reloj.js';
 
 const entorno = usarEntornoApi();
 const DIA_DEL_FALTANTE = haceDias(65);
@@ -91,7 +92,8 @@ const lineaDe = async ({ ajusteId }: Faltante) =>
 
 async function dejarSin({ ajusteId, lineaId }: Faltante): Promise<string> {
   const ruta = `${AJUSTES}/${ajusteId}/lineas/${lineaId}/dejar-sin-soporte`;
-  const respuesta = await e.cuenta.propietario.post(ruta, { motivo: 'El acta no sirve' });
+  const retirar = () => e.cuenta.propietario.post(ruta, { motivo: 'El acta no sirve' });
+  const respuesta = await dentroDelEjercicioDe(DIA_DEL_FALTANTE, retirar);
   ok(respuesta);
   return (respuesta.cuerpo.avisos as string[]).join(' ');
 }

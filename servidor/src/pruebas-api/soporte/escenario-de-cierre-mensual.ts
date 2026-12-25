@@ -17,8 +17,8 @@ export async function contabilizarEn(empresa: EmpresaConCuentas, fecha: string, 
 }
 
 /** La revisión del mes, con su huella. */
-export async function revisar(cliente: ClienteApi, mes: number) {
-  const revision = await cliente.get(`${deMes(mes)}/revision`);
+export async function revisar(cliente: ClienteApi, mes: number, ejercicio?: number) {
+  const revision = await cliente.get(`${deMes(mes, ejercicio)}/revision`);
   expect(revision.estado, JSON.stringify(revision.cuerpo)).toBe(200);
   return revision.cuerpo;
 }

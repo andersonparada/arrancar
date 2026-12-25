@@ -15,6 +15,7 @@ import {
 import { crearArticulo, entrada } from './soporte/escenario-de-kardex.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { crearImagenPng } from './soporte/imagenes.js';
+import { relojDeLaAplicacionEn } from './soporte/reloj.js';
 
 const entorno = usarEntornoApi();
 let h: EscenarioDeHechosDeInventarios;
@@ -113,6 +114,8 @@ describe('un año anterior', () => {
 
 // Va al final: cierra meses de Inventarios.
 describe('mismo año, con el mes cerrado', () => {
+  relojDeLaAplicacionEn();
+
   it('pasa solo lo que sigue faltando, y al anular el error de registro pasa el resto', async () => {
     const faltante = await faltanteCompletado('2026-04-05');
     await cerrarHasta('2026-04-01');
