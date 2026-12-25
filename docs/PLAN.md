@@ -8559,3 +8559,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de obra de la rentabilidad sale solo si falta costo por sumar. Sin migraciones. La compra con el efectivo de la venta
   (CXC-DG-G) sigue esperando la respuesta 4. Roles, orden de la carga y lo anotado:
   `docs/modulos/lista-primer-cliente-finca.md`, «FINCA-ENSAYO».
+- **2026-12-25 — FINCA-MENSAJES.** De lo anotado en el ensayo: copiar un rol, buscar permisos y «Marcar ver y exportar»
+  (sin datos de salud ni embargos); mensajes que mandaban al lugar equivocado; «Gastado», «Pasó a bodega» y «Queda en la
+  siembra»; el desborde de «El día de la cuadrilla» a 360 px; y las configuraciones de M4 en la guía de alta. Sin
+  migraciones. Decisiones y pendientes: `docs/modulos/lista-primer-cliente-finca.md`, «FINCA-ENSAYO».
