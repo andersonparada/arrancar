@@ -66,7 +66,7 @@ const cargos = async () =>
 /** Las personas son de la primera finca; una trabajó en su siembra y otra en el trabajo común de la segunda. */
 beforeAll(async () => {
   e = await cultivos.prepararLaSiembra(entorno, 'fincassinver', ['activos-fijos']);
-  await cultivos.jornalesDePlanilla();
+  await cultivos.jornalesDePlanilla(e.cuenta);
   const [uno, dos] = e.gente as [string, string];
   const otraFinca = (await prepararEscenario(e.cuenta)).localidadId;
   const enElLote = dias.tarjeta(e.deshije, [uno], { lugar: cultivos.enLaSiembra(e.cicloId, e.lotes[0]) });

@@ -30,7 +30,7 @@ export async function siembrasAbiertas(
   for (const id of [...new Set(cicloIds)].sort()) {
     const ciclo = await ciclos.buscarBloqueando(Identificador.desde(id));
     if (!ciclo) continue;
-    if (!ciclo.estaAbierto()) throw siembraCerradaParaLaPlanilla(ciclo.instantanea().nombre, al);
+    if (!ciclo.estaAbierto()) throw siembraCerradaParaLaPlanilla(ciclo.instantanea(), al);
     abiertas.set(id, ciclo);
   }
   return abiertas;

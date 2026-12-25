@@ -21,7 +21,7 @@ describe.skipIf(!process.env['DEMO_COMPLETA'])('la carga completa del comercio',
   let dueno: ClienteDeDemo;
 
   beforeAll(async () => {
-    cargarInstalacionDeLaDemo(calendario);
+    cargarInstalacionDeLaDemo();
     const credenciales = { soporte: CREDENCIALES_SOPORTE, contrasena: 'contrasena-de-la-demo' };
     sesiones = await cargarDemo(entorno.app, credenciales, calendario);
     dueno = await sesiones.de(DUENO_DEL_COMERCIO);

@@ -1,3 +1,4 @@
+import { createPinia, setActivePinia } from 'pinia';
 import { describe, expect, it } from 'vitest';
 import type { ControlDeVariable, VariableConfiguracion } from '../../servicios/configuracion.api';
 import { alternarOpcion, hayAlgoQueGuardar, heredadoDe, opcionesPorNombre, textoDelValor } from './control-de-variable';
@@ -41,6 +42,11 @@ describe('control de una variable de configuración', () => {
     expect(textoDelValor(variable({ tipo: 'opciones', opciones }), [])).toBe('Ninguna');
   });
 
+  it('una fecha se lee con el formato de la empresa', () => {
+    setActivePinia(createPinia());
+    expect(textoDelValor(variable({ tipo: 'fecha' }), '2027-01-04')).toBe('04/01/2027');
+  });
+
   it('un valor vacío se lee «Sin definir» y un objeto usa el formato del módulo', () => {
     expect(textoDelValor(variable({ tipo: 'numero' }), null)).toBe('Sin definir');
     expect(textoDelValor(variable({ tipo: 'texto' }), '')).toBe('Sin definir');
@@ -53,6 +59,7 @@ describe('control de una variable de configuración', () => {
     expect(hayAlgoQueGuardar(variable({ tipo: 'numero' }), '')).toBe(false);
     expect(hayAlgoQueGuardar(variable({ tipo: 'numero' }), 0)).toBe(true);
     expect(hayAlgoQueGuardar(variable({ tipo: 'texto' }), '')).toBe(true);
+    expect(hayAlgoQueGuardar(variable({ tipo: 'fecha' }), '')).toBe(false);
   });
 
   it('marca y desmarca conservando el orden del servidor', () => {

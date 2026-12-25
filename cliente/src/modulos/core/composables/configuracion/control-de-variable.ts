@@ -4,6 +4,7 @@ import type {
   OpcionDeVariable,
   VariableConfiguracion,
 } from '../../servicios/configuracion.api';
+import { formatearFecha } from '../../utilidades/formato';
 
 /** Las opciones por nombre (con los números en su orden natural: «30 días» antes que «100 días»). */
 export const opcionesPorNombre = (opciones: readonly OpcionDeVariable[]) =>
@@ -29,8 +30,10 @@ function textoSegunControl(control: ControlDeVariable, valor: unknown): string {
   if (control.tipo === 'opciones' && Array.isArray(valor)) {
     return valor.map((uno) => etiquetaDe(control.opciones, uno)).join(', ') || 'Ninguna';
   }
-  return typeof valor === 'object' ? JSON.stringify(valor) : String(valor);
+  return control.tipo === 'fecha' ? formatearFecha(String(valor)) : textoSimple(valor);
 }
+
+const textoSimple = (valor: unknown) => (typeof valor === 'object' ? JSON.stringify(valor) : String(valor));
 
 /** Un valor como lo lee el usuario; `formato` es el que aporta el módulo para objetos y listas. */
 export function textoDelValor(
@@ -42,9 +45,9 @@ export function textoDelValor(
   return formato ? formato(valor) : textoSegunControl(control, valor);
 }
 
-/** Sin nada escrito o elegido no se guarda: el nivel sigue heredando. Un número vacío no es un cero. */
+/** Sin nada escrito o elegido no se guarda: el nivel sigue heredando. Un número vacío no es un cero, ni hay fecha vacía. */
 export const hayAlgoQueGuardar = ({ control }: VariableConfiguracion, borrador: unknown) =>
-  !sinValor(borrador) && !(control.tipo === 'numero' && borrador === '');
+  !sinValor(borrador) && !(['numero', 'fecha'].includes(control.tipo) && borrador === '');
 
 /** Marca o desmarca una opción; la lista queda en el orden en que la declara el servidor. */
 export function alternarOpcion(

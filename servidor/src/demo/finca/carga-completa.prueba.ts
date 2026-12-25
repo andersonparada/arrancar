@@ -20,7 +20,7 @@ describe.skipIf(!process.env['DEMO_COMPLETA'])('la carga completa de la finca', 
   let duena: ClienteDeDemo;
 
   beforeAll(async () => {
-    cargarInstalacionDeLaDemo(calendario);
+    cargarInstalacionDeLaDemo();
     const credenciales = { soporte: CREDENCIALES_SOPORTE, contrasena: 'contrasena-de-la-demo' };
     sesiones = await cargarDemo(entorno.app, credenciales, calendario);
     duena = await sesiones.de(DUENA_DE_LA_FINCA);

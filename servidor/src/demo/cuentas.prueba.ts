@@ -7,7 +7,6 @@ import { RegistroModulos } from '../modulos/core/modulos-sistema/registro-modulo
 import { definicionesModulos } from '../modulos/indice.js';
 import { CREDENCIALES_SOPORTE } from '../pruebas-api/soporte/base-datos-de-prueba.js';
 import { usarEntornoApi } from '../pruebas-api/soporte/entorno-api.js';
-import { calendarioDeLaDemo } from './calendario.js';
 import { cargarDemo } from './carga.js';
 import { configuracionDeInstalacion } from './carpeta.js';
 import type { SesionesDeDemo } from './cliente.js';
@@ -61,7 +60,7 @@ describe('las cuentas de la demo', () => {
 describe('la configuración de instalación de la demo', () => {
   it('la aplicación la acepta', () => {
     const ruta = join(mkdtempSync(join(tmpdir(), 'demo-')), 'instalacion.json');
-    writeFileSync(ruta, JSON.stringify(configuracionDeInstalacion(calendarioDeLaDemo('2026-12-21', '2026-12-21'))));
+    writeFileSync(ruta, JSON.stringify(configuracionDeInstalacion()));
     expect(() => new ArchivoDeInstalacion().cargar(ruta, new RegistroModulos(definicionesModulos))).not.toThrow();
   });
 });

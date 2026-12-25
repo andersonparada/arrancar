@@ -20,7 +20,9 @@ const paso = <T>(nombre: string, trabajo: () => Promise<T>): Promise<T> => enPas
 async function preparar(actores: ActoresDeLaFinca, plan: PlanDeLaFinca): Promise<Finca> {
   const { duena, soporte } = actores;
   const { empresa } = await duena.get<Sesion>('/api/sesion');
-  await paso('configuración', () => configurarLaEmpresa(soporte, empresa.id));
+  await paso('configuración', () =>
+    configurarLaEmpresa(soporte, { empresaId: empresa.id, origenDesde: plan.calendario.origenDesde }),
+  );
   const catalogos = await paso('catálogos', () => crearCatalogos(duena, { plan, empresaId: empresa.id }));
   const localidadId = await paso('localidad', () => crearLocalidad(duena));
   const { articulos, bodegaId } = catalogos;

@@ -568,6 +568,13 @@
       "when": 1798171380824,
       "tag": "0080_pl_11b_cargos_de_la_planilla",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1798171867533,
+      "tag": "0081_pl_11c_ultima_planilla_sin_costo",
+      "breakpoints": true
     }
   ]
 }

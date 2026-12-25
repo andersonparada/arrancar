@@ -19,6 +19,7 @@ describe('control de una variable según su esquema', () => {
     [z.number().int().min(1).nullable(), 'numero'],
     [z.string().trim().max(5), 'texto'],
     [z.string().transform((texto) => texto.toLowerCase()), 'texto'],
+    [z.iso.date().nullable(), 'fecha'],
     [z.array(z.number()), 'otro'],
     [z.record(z.string(), z.number()), 'otro'],
     [z.union([z.literal(1), z.string()]), 'otro'],

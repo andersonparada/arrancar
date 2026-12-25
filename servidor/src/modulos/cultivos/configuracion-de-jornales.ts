@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+import {
+  alCambiarElInicioDeJornales,
+  alCambiarElOrigenDeJornales,
+} from './infraestructura/cambio-del-origen-de-jornales.js';
 
 const montoOpcional = z.number().positive().multipleOf(0.01).nullable();
 const porcentaje = z.number().min(0).max(100).multipleOf(0.01);
@@ -20,22 +24,25 @@ export const JORNALES: readonly DefinicionConfiguracion[] = [
   }),
   definirConfiguracion({
     clave: 'cultivos.jornales.origen',
-    descripcion: 'De dónde salen los jornales: de Cultivos, o de Planilla («El día de la cuadrilla»).',
+    descripcion:
+      'De dónde salen los jornales de las siembras: de Cultivos, o de Planilla («El día de la cuadrilla»). «De Planilla» rige desde la fecha que se ponga en la variable siguiente.',
     esquema: z.enum(['cultivos', 'planilla']),
     predeterminado: 'cultivos',
-    // Solo por instalación (la de la demo) hasta que el costo real de Planilla llegue a la siembra (PL-11c): no se lista, y
-    // un «planilla» guardado en una empresa se ignora. PL-11c lo pasa a `empresa`.
-    niveles: ['instalacion'],
+    niveles: ['empresa'],
     requiereModulo: 'planilla',
+    auditada: true,
+    alCambiar: alCambiarElOrigenDeJornales,
   }),
   definirConfiguracion({
     clave: 'cultivos.jornales.origen_desde',
     descripcion:
-      'Desde qué fecha las labores de las siembras se anotan en «El día de la cuadrilla» de Planilla. Sin fecha, se anotan en Cultivos.',
+      'Desde qué fecha las labores de las siembras se anotan en «El día de la cuadrilla» de Planilla. Sin fecha, se anotan en Cultivos. No puede caer dentro de una planilla ya aprobada cuya mano de obra no llegó a las siembras.',
     esquema: z.iso.date().nullable(),
     predeterminado: null,
-    niveles: ['instalacion'],
+    niveles: ['empresa'],
     requiereModulo: 'planilla',
+    auditada: true,
+    alCambiar: alCambiarElInicioDeJornales,
   }),
   definirConfiguracion({
     clave: 'cultivos.jornales.factor_de_prestaciones',

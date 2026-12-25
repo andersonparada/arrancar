@@ -39,6 +39,7 @@ export const DE_LA_APLICACION_DE_CULTIVOS: readonly string[] = [
   'cultivos.rubro_en_uso(uuid)',
   'cultivos.saldos_de_auxiliares(date)',
   'cultivos.tipo_de_labor_en_uso(uuid)',
+  'cultivos.ultimo_dia_de_planilla_sin_costo()',
   'cultivos.valor_cosechado_del_ciclo(uuid)',
   'cultivos.variacion_pendiente_del_ciclo(uuid)',
 ];

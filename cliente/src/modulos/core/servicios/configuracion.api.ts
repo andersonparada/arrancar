@@ -11,7 +11,8 @@ export interface OpcionDeVariable {
 
 /** Con qué se edita la variable (lo deduce el servidor de su esquema). */
 export type ControlDeVariable =
-  { tipo: 'si_no' | 'numero' | 'texto' | 'otro' } | { tipo: 'opcion' | 'opciones'; opciones: OpcionDeVariable[] };
+  | { tipo: 'si_no' | 'numero' | 'texto' | 'fecha' | 'otro' }
+  | { tipo: 'opcion' | 'opciones'; opciones: OpcionDeVariable[] };
 
 export interface VariableConfiguracion {
   clave: string;

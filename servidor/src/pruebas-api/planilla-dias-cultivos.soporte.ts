@@ -18,19 +18,19 @@ export const DESDE = '2026-05-04';
 
 const CLAVES = ['cultivos.jornales.origen', 'cultivos.jornales.origen_desde'];
 
-export const quitarElOrigen = () =>
-  comoPropietario(`delete from core.configuraciones where nivel = 'instalacion' and clave = any($1)`, [CLAVES]);
+export const quitarElOrigen = () => comoPropietario(`delete from core.configuraciones where clave = any($1)`, [CLAVES]);
 
-/** Lo que la instalación de la demo trae en su archivo, puesto en la base de pruebas. */
-export async function jornalesDePlanilla(): Promise<void> {
+/** Lo que soporte fija en la empresa para que las siembras tomen los jornales de Planilla. */
+export async function jornalesDePlanilla({ cuentaId, empresaId }: dias.EscenarioDelDia['cuenta']): Promise<void> {
   await quitarElOrigen();
   for (const [clave, valor] of [
     [CLAVES[0], 'planilla'],
     [CLAVES[1], DESDE],
   ]) {
     await comoPropietario(
-      `insert into core.configuraciones (nivel, clave, valor) values ('instalacion', $1, to_jsonb($2::text))`,
-      [clave, valor],
+      `insert into core.configuraciones (nivel, cuenta_id, empresa_id, clave, valor)
+       values ('empresa', $1, $2, $3, to_jsonb($4::text))`,
+      [cuentaId, empresaId, clave, valor],
     );
   }
 }

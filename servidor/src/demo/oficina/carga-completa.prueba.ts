@@ -27,7 +27,7 @@ describe.skipIf(!process.env['DEMO_COMPLETA'])('la carga completa de la oficina'
   let contadora: ClienteDeDemo;
 
   beforeAll(async () => {
-    cargarInstalacionDeLaDemo(calendario);
+    cargarInstalacionDeLaDemo();
     const credenciales = { soporte: CREDENCIALES_SOPORTE, contrasena: 'contrasena-de-la-demo' };
     const sesiones = await cargarDemo(entorno.app, credenciales, calendario);
     contadora = await sesiones.de(CONTADORA);
