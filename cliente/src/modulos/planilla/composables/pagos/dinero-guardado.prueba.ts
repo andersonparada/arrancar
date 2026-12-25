@@ -45,6 +45,16 @@ describe('errorDeLoGuardado', () => {
     expect(error.codigo).toBe('efectivo_guardado_insuficiente');
   });
 
+  it('al pagar la planilla no pide un motivo que esa pantalla no tiene', async () => {
+    for (const codigo of ['dinero_ya_contado', 'mes_de_salida_cerrado']) {
+      const pago = errorDeLoGuardado(rechazo(codigo), 'pago') as ErrorApi;
+
+      expect(pago.message).toContain('para registrarlo con fecha de hoy');
+      expect(pago.message).not.toContain('motivo');
+      expect((errorDeLoGuardado(rechazo(codigo)) as ErrorApi).message).toContain('escriba en el motivo');
+    }
+  });
+
   it('deja como vinieron los demás', () => {
     const otro = rechazo('recibo_ya_pagado');
 

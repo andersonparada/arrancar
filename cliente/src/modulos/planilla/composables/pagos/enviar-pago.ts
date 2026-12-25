@@ -30,7 +30,9 @@ async function pagosCreados(edicion: EdicionDePago, clave: string): Promise<Pago
     case 'sin_banco':
       return deUno(await apiPagos.pagarSinBanco(datosDePagoSinBanco(edicion, clave)));
     case 'guardado':
-      return deUno(await conAyudaDeLoGuardado(() => apiPagos.pagarSinBanco(datosDePagoSinBanco(edicion, clave))));
+      return deUno(
+        await conAyudaDeLoGuardado(() => apiPagos.pagarSinBanco(datosDePagoSinBanco(edicion, clave)), 'pago'),
+      );
   }
 }
 

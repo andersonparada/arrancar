@@ -11,6 +11,7 @@ import { usarNombresDePlanilla } from '../planillas/usar-nombres-de-planilla';
 import { usarClaveDeIntento } from './clave-de-intento';
 import { usarBloqueoDelPago } from './usar-bloqueo-del-pago';
 import {
+  avisoDeEntregaAntesDelFin,
   avisoDeExcesoEnElRetiro,
   edicionDePagoVacia,
   formasDisponibles,
@@ -114,7 +115,7 @@ function usarEnvioDelPago(contexto: ContextoDelEnvio) {
     if (!bien) return;
     claves.olvidar();
     await contexto.alTerminar();
-    edicion.value = { ...edicion.value, recibos: [], constancias: {}, referencia: '' };
+    edicion.value = { ...edicion.value, recibos: [], constancias: {}, referencia: '', fecha: '' };
   }
   return { enviando, errores, resultado, bloqueo, rechazo, pagar };
 }
@@ -135,6 +136,17 @@ function excesoDelRetiro(datos: Datos, actual: { edicion: EdicionDePago; total: 
   if (actual.edicion.forma !== 'retiro') return null;
   const retiro = datos.retiros.datos.value.find((r) => r.id === actual.edicion.retiroId);
   return avisoDeExcesoEnElRetiro(actual.total, retiro?.disponible ?? null);
+}
+
+/** Lo que conviene mirar antes de pagar y no impide el pago. */
+function avisosAntesDePagar(datos: Datos, actual: { edicion: Ref<EdicionDePago>; total: () => number | null }) {
+  const { edicion, total } = actual;
+  return {
+    excesoDelRetiro: computed(() => excesoDelRetiro(datos, { edicion: edicion.value, total: total() })),
+    entregaAntesDelFin: computed(() =>
+      avisoDeEntregaAntesDelFin(edicion.value, datos.planilla.datos.value?.hasta ?? ''),
+    ),
+  };
 }
 
 /** Lo que la pantalla muestra tal cual vino. */
@@ -167,7 +179,7 @@ export function usarPagarPlanilla(planillaId: string) {
     edicion,
     eleccion,
     nombreDelGrupo: usarNombresDePlanilla().nombreDelGrupo,
-    excesoDelRetiro: computed(() => excesoDelRetiro(datos, { edicion: edicion.value, total: eleccion.total.value })),
+    ...avisosAntesDePagar(datos, { edicion, total: () => eleccion.total.value }),
     nuevoPago: () => nuevoPago(envio.resultado, eleccion),
   };
 }

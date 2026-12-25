@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  avisoDeEntregaAntesDelFin,
   avisoDeExcesoEnElRetiro,
   datosDeCheques,
   datosDePagoSinBanco,
@@ -96,5 +97,35 @@ describe('avisoDeExcesoEnElRetiro', () => {
     expect(avisoDeExcesoEnElRetiro(10000, '100.00')).toBeNull();
     expect(avisoDeExcesoEnElRetiro(null, '100.00')).toBeNull();
     expect(avisoDeExcesoEnElRetiro(100, null)).toBeNull();
+  });
+});
+
+describe('la fecha de entrega', () => {
+  const edicion = { ...edicionDePagoVacia('sin_banco', ['r1']), pagador: 'Ana', constancias: { r1: 'firma' as const } };
+
+  it('viaja solo si se escribió, en las dos formas en efectivo y en ninguna de Bancos', () => {
+    expect(datosDePagoSinBanco(edicion, 'c')).not.toHaveProperty('fecha');
+    expect(datosDePagoSinBanco({ ...edicion, fecha: '2026-03-13' }, 'c').fecha).toBe('2026-03-13');
+    expect(datosDePagoSinBanco({ ...edicion, forma: 'guardado', fecha: '2026-03-13' }, 'c').fecha).toBe('2026-03-13');
+    expect(datosDeTransferencia({ ...edicion, forma: 'transferencia', fecha: '2026-03-13' }, 'c')).not.toHaveProperty(
+      'fecha',
+    );
+  });
+
+  it('avisa solo si es anterior al último día de la planilla', () => {
+    const aviso = (fecha: string, forma: 'sin_banco' | 'guardado' | 'transferencia' = 'guardado') =>
+      avisoDeEntregaAntesDelFin({ ...edicion, forma, fecha }, '2026-03-15');
+
+    expect(aviso('2026-03-13')).toContain('puede pagar así');
+    expect(aviso('2026-03-15')).toBeNull();
+    expect(aviso('')).toBeNull();
+    expect(aviso('2026-03-13', 'transferencia')).toBeNull();
+  });
+
+  it('la confirmación dice la fecha cuando no es hoy', () => {
+    const resumen = (fecha: string) => resumenDelPago({ ...edicion, fecha }, { total: null, medio: '' });
+
+    expect(resumen('2026-03-13')).toContain('Fecha de entrega: ');
+    expect(resumen('')).not.toContain('Fecha de entrega');
   });
 });

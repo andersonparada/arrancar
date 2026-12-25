@@ -10,29 +10,35 @@ interface Sesion {
 export const puedePagarConLoGuardado = (sesion: Sesion): boolean =>
   sesion.moduloActivo('cuentas-por-cobrar') && sesion.puede('cuentas-por-cobrar.salidas-de-valores.crear');
 
-const EN_OTRA_FECHA = 'Deje vacía la «Fecha de entrega» y escriba en el motivo qué día se entregó.';
+/** El anticipo tiene motivo, donde queda escrito el día real; la pantalla de pagar la planilla no. */
+const EN_OTRA_FECHA = {
+  anticipo: 'Deje vacía la «Fecha de entrega» y escriba en el motivo qué día se entregó.',
+  pago: 'Deje vacía la «Fecha de entrega» para registrarlo con fecha de hoy.',
+};
+
+type Operacion = keyof typeof EN_OTRA_FECHA;
 
 /** Cómo corregir cada rechazo del dinero guardado; ninguno dice cuánto hay. */
-const COMO_CORREGIR: Record<string, string> = {
+const comoCorregir = (operacion: Operacion): Record<string, string> => ({
   efectivo_guardado_insuficiente:
     'No hay tanto dinero guardado de las ventas en esa fecha. No se registró nada. Si falta anotar una venta o un ' +
     'cobro en efectivo, anótelo y vuelva a intentar; si no, pague menos o de otra forma.',
-  dinero_ya_contado: `El dinero guardado ya se contó después de esa fecha. No se registró nada. ${EN_OTRA_FECHA}`,
-  mes_de_salida_cerrado: `Ese mes ya se cerró. No se registró nada. ${EN_OTRA_FECHA}`,
-};
+  dinero_ya_contado: `El dinero guardado ya se contó después de esa fecha. No se registró nada. ${EN_OTRA_FECHA[operacion]}`,
+  mes_de_salida_cerrado: `Ese mes ya se cerró. No se registró nada. ${EN_OTRA_FECHA[operacion]}`,
+});
 
 /** El mismo error con un mensaje que dice cómo corregir desde Planilla; los demás quedan como vinieron. */
-export function errorDeLoGuardado(error: unknown): unknown {
+export function errorDeLoGuardado(error: unknown, operacion: Operacion = 'anticipo'): unknown {
   if (!(error instanceof ErrorApi)) return error;
-  const mensaje = COMO_CORREGIR[error.codigo];
+  const mensaje = comoCorregir(operacion)[error.codigo];
   return mensaje ? new ErrorApi(error.estado, { codigo: error.codigo, mensaje, detalles: error.detalles }) : error;
 }
 
 /** Hace la llamada y, si el servidor la rechaza por el dinero guardado, explica qué hacer. */
-export async function conAyudaDeLoGuardado<T>(llamada: () => Promise<T>): Promise<T> {
+export async function conAyudaDeLoGuardado<T>(llamada: () => Promise<T>, operacion?: Operacion): Promise<T> {
   try {
     return await llamada();
   } catch (error) {
-    throw errorDeLoGuardado(error);
+    throw errorDeLoGuardado(error, operacion);
   }
 }

@@ -6,8 +6,9 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import { AYUDA_DE_LO_GUARDADO } from '../../composables/pagos/nombre-de-lo-guardado';
 import { avisoSinPermisoDeMedios } from '../../composables/pagos/opciones-de-medios';
+import { fechaDeHoy } from '../../composables/cifras/fecha-de-hoy';
 import { numeroDelRetiro } from '../../composables/pagos/detalles-de-pago';
-import type { EdicionDePago } from '../../composables/pagos/edicion-de-pago';
+import { seEntregaEnMano, type EdicionDePago } from '../../composables/pagos/edicion-de-pago';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Retiro } from '../../servicios/pagos.tipos';
 
@@ -21,6 +22,7 @@ const props = defineProps<{
   puedeVerChequeras: boolean;
 }>();
 const edicion = defineModel<EdicionDePago>({ required: true });
+const hoy = fechaDeHoy();
 
 const opcionesDeRetiros = computed<OpcionBuscable<string>[]>(() =>
   [...props.retiros]
@@ -81,6 +83,15 @@ const vacio = computed(() => {
       :longitud-maxima="150"
       ayuda="Su nombre queda en el pago. En efectivo no hay otro control: conviene que la persona firme o ponga huella."
       :error="errores.pagador"
+    />
+    <CampoTexto
+      v-if="seEntregaEnMano(edicion.forma)"
+      v-model="edicion.fecha"
+      etiqueta="Fecha de entrega"
+      tipo="date"
+      :maximo="hoy"
+      ayuda="Si la deja vacía es hoy."
+      :error="errores.fecha"
     />
     <p v-if="edicion.forma === 'guardado'" class="text-sm text-tierra-700 dark:text-tierra-200">
       {{ AYUDA_DE_LO_GUARDADO }}

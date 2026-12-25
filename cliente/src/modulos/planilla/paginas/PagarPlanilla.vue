@@ -65,6 +65,13 @@ const total = computed(() =>
           :puede-ver-chequeras="medios.puedeVerChequeras"
         />
       </TarjetaBase>
+      <p
+        v-if="pago.entregaAntesDelFin.value"
+        class="rounded-xl bg-amber-50 p-3 text-sm text-amber-950 ring-1 ring-amber-300 dark:bg-amber-950/30 dark:text-amber-100 dark:ring-amber-700"
+        role="status"
+      >
+        {{ pago.entregaAntesDelFin.value }}
+      </p>
       <RecibosParaPagar
         v-model="edicion.recibos"
         v-model:constancias="edicion.constancias"
