@@ -102,7 +102,11 @@ describe('registrar y anular sin ver los contratos', () => {
       `Sin ella, el 20 % del contrato ${numero} sería 0 Libra de MAIZ, y ya hay 20 anotados (06/2026: 20).`,
     );
     expect(delDueno.cuerpo.error.detalles).toMatchObject({ numeroDeContrato: numero, producto: 'MAIZ' });
-    expect(JSON.stringify(delDueno.cuerpo)).not.toMatch(/monto|valorUnitario|175/i);
+    const sinIdentificadores = JSON.stringify(delDueno.cuerpo).replace(
+      /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g,
+      '',
+    );
+    expect(sinIdentificadores).not.toMatch(/monto|valorUnitario|175/i);
     expect(otra.estado, JSON.stringify(otra.cuerpo)).toBe(200);
     expect(despues.cuerpo.estado).toBe('vigente');
   });
