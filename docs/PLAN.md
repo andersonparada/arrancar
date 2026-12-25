@@ -8473,3 +8473,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   registrado queda sin tercero. Migración de Bancos `0053`; sin permisos ni variables nuevos. La demo de la oficina ya cuadra Clientes por
   persona. La asignación lleva la fecha original si el mes sigue abierto, como confirmó el contador. Cultivos `0077` deja asignar el tercero a un movimiento con costo repartido. Detalle en `docs/modulos/diseno-contabilidad.md`
   (CT-TER, punto 10).
+- **2026-12-24 — Restos de CXC-TOPE y CT-TER-B hechos.** El auxiliar de un rango posterior muestra lo que venía sin tercero y la
+  línea que lo salda; el aviso del cierre no cuenta doble al asignar y quitar; los controles muestran los campos de la otra
+  persona siempre que el servidor los pide. Vistas en el navegador, se corrigieron el reporte de movimientos (montos tapados a
+  1366 px), el desplazamiento de la página a 360 px y el enlace del auxiliar a Bancos. Sin migraciones ni permisos nuevos.
