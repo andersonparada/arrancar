@@ -1,17 +1,12 @@
 import { cuentaEsTarjeta } from '../../cuenta-de-tarjeta.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import {
-  CLAVE_DE_PAGO_A_PROVEEDORES,
-  exigirConceptoElegible,
-  type TipoDeMovimiento,
-} from '../../../dominio/asignacion-de-concepto.js';
+import { exigirConceptoElegible, type TipoDeMovimiento } from '../../../dominio/asignacion-de-concepto.js';
 import type { Concepto } from '../../../dominio/concepto.js';
 import {
   NoEsUnChequeParaReclasificar,
   UnChequeSeReclasificaComoCheque,
 } from '../../../dominio/errores-de-conceptos.js';
 import { NotaMarcadaConDesglose } from '../../../dominio/errores-de-origen.js';
-import { sinTercero } from '../../../dominio/asignacion-de-tercero.js';
 import type { Movimiento } from '../../../dominio/movimiento.js';
 import type { MovimientoDto } from '../../dto/movimiento.dto.js';
 import type { ModulosDeOrigen } from '../../puertos/modulos-de-origen.js';
@@ -59,8 +54,8 @@ export class ReclasificadorDeUnMovimiento {
     if (conceptoAnterior !== concepto.id.valor) await this.revisarCambio(operador, anterior);
     await this.exigirConceptoElegible(operador, concepto, anterior);
     if (conceptoAnterior === concepto.id.valor) return false;
-    const marca = concepto.instantanea().claveDeSistema === CLAVE_DE_PAGO_A_PROVEEDORES;
-    await repositorio.guardar(marca ? sinTercero(movimiento) : movimiento);
+    // El tercero se conserva: aquí «Pago a proveedores» solo lo recibe un cheque; el que lo limpia es marcar la nota.
+    await repositorio.guardar(movimiento);
     const sufijo = porSugerencia ? SUFIJO_DE_SUGERENCIA_ACEPTADA : '';
     const nombre = concepto.instantanea().nombre;
     await this.auditar(movimientoId, anterior, `Reclasificado de «${anterior.conceptoNombre}» a «${nombre}»${sufijo}`);
