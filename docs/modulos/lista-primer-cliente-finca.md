@@ -401,6 +401,8 @@ El cierre pide un motivo, pero no bloquea: leer las diferencias antes de cerrar.
    y contar de nuevo, **en el mismo mes**: en un mes posterior la anulación no cambia el mes del conteo (se hace la
    contraria con su fecha, y el conteo nuevo queda con la suya). El contador no digita Caja en su apertura: quedaría doble (se ve en Cuadraturas y se anula esa línea).
 4. Los enlaces contables están completos.
+   Si hubo que recontarlo en un mes posterior por otro monto, la diferencia queda en la puente: el contador la pasa a
+   capital. Entre el día 1 y el día del conteo, Cuadraturas puede mostrar una diferencia; a fin de mes ya no debe estar.
 5. La puente de apertura se pasó a capital **después de contar**, con **una partida de tipo Apertura** (Debe puente,
    Haber capital). Si ya la había hecho antes de contar, agrega otra, también de tipo Apertura, solo por lo contado. No
    usar una partida de Diario: el inventario inicial mostraría la puente en lugar del capital.
