@@ -2325,7 +2325,7 @@ criterio del dueño. El dueño puede revisarlas y cambiarlas. PE-6 la decide el 
 - **PE-6:** ver la respuesta del dueño abajo.
 - **PE-7 = sí.** `trabajadores.es_madre` (default `false`, solo con sexo femenino) y asueto automático el 10 de mayo sin
   traslado, en el calendario laboral de Planilla (no en el core). Se coteja el decreto antes de sembrar la fuente.
-- **PE-8 = un solo pago (el séptimo).** Además, el asueto pagado entre semana cuenta como día y monto en la base del
+- **PE-8 = un solo pago (el séptimo).** **[Reemplazado el 2026-12-23 por D22-6 (`diseno-dia-de-la-cuadrilla.md` §24), confirmado por `abogado-laboral-guatemala` el 2026-12-24: quien gana por día recibe el séptimo y, aparte, el asueto completo (CT art. 127); el asueto no acredita día ni entra en la base del séptimo. El sueldo por mes o quincena ya incluye ambos. No es configurable.]** Además, el asueto pagado entre semana cuenta como día y monto en la base del
   séptimo (con prueba).
 
 **Cambios de diseño aprobados:**
@@ -2556,7 +2556,7 @@ Motor (sin tablas nuevas):
   nunca menos; vale para toda hora extra.
 - Medio asueto (24 y 31 de diciembre): con novedad de días ≥ 0.5 esa fecha, jornal y bonificación de día completo; sin ella
   (o con ausencia injustificada), medio asueto y media bonificación. Sueldo `mes`/`quincena`: ya incluido (art. 129).
-- Asueto que cae en el día de descanso: solo el séptimo, sin línea de asueto. Asueto entre semana: cuenta como día y monto
+- Asueto que cae en el día de descanso: solo el séptimo, sin línea de asueto. **[Reemplazado el 2026-12-23 por D22-6 (`diseno-dia-de-la-cuadrilla.md` §24), confirmado por `abogado-laboral-guatemala` el 2026-12-24: quien gana por día recibe el séptimo y, aparte, el asueto completo (CT art. 127); el asueto no acredita día ni entra en la base del séptimo. El sueldo por mes o quincena ya incluye ambos. No es configurable.]** Asueto entre semana: cuenta como día y monto
   en la base del séptimo (prueba obligatoria: semana con 5 laborados y 1 asueto, séptimo igual al de 6 laborados).
 - 10 de mayo: asueto para `es_madre`, sin traslado.
 - **[§23] Nuevo, para PL-FT**: si la relación termina dentro de una semana de trabajo, el séptimo proporcional de esa

@@ -94,7 +94,7 @@ también entra en la escala.
 | PE-5 | Tipo de contrato | Lo fija el puesto por la naturaleza de la labor; temporada = plazo fijo por hecho |
 | PE-6 | Finiquito al terminar la temporada | Liquidación mínima en fase 1 (pendientes + aguinaldo, Bono 14 y vacaciones proporcionales) |
 | PE-7 | 10 de mayo | Dato `es_madre` y asueto automático |
-| PE-8 | Asueto en el día de descanso | Un solo pago (el séptimo) |
+| PE-8 | Asueto en el día de descanso | ~~Un solo pago (el séptimo)~~ Reemplazado el 2026-12-23 (D22-6): se pagan los dos a quien gana por día |
 
 ## Por cotejar
 
