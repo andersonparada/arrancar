@@ -57,6 +57,13 @@ export interface PagoRegistrado extends PagoPorRegistrar {
   incompleto: boolean;
 }
 
+/** Lo que Contabilidad necesita saber del origen de un pago y que el pago no guarda. */
+export interface OrigenContableDelPago {
+  clase: 'embargo_alimentos' | 'embargo_comun' | 'prestamo_de_tercero' | 'cuota_sindical' | 'otro_voluntario';
+  /** La referencia `EMB-…` de un embargo; nula en lo demás. */
+  referencia: string | null;
+}
+
 export interface RepositorioDePagosDeRetenciones {
   /** Persona, descuentos y recibos, en ese orden: se toman antes de medir (H11). */
   bloquear(ids: { descuentoIds: string[]; lineaIds: string[] }): Promise<void>;
@@ -64,6 +71,8 @@ export interface RepositorioDePagosDeRetenciones {
   /** El pago y todos sus renglones en una sola instrucción. */
   guardar(pago: PagoPorRegistrar, renglones: readonly RenglonPorPagar[]): Promise<void>;
   porId(id: string): Promise<PagoRegistrado | null>;
+  /** El de un renglón del pago: en un embargo todos son de la misma orden. */
+  origenContable(pagoId: string): Promise<OrigenContableDelPago>;
   anotarComprobante(id: string, comprobante: { numero: string; fecha: string }): Promise<void>;
   anular(id: string, anulacion: { fecha: string; motivo: string }): Promise<void>;
   /** Sin depender del alcance: ¿un pago vigente respalda ese movimiento de Bancos? */

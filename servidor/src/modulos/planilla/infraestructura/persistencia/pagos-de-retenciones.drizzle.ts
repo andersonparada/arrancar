@@ -4,6 +4,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type {
   DestinoDelPago,
+  OrigenContableDelPago,
   PagoPorRegistrar,
   PagoRegistrado,
   RepositorioDePagosDeRetenciones,
@@ -96,6 +97,18 @@ export class PagosDeRetencionesDrizzle implements RepositorioDePagosDeRetencione
       .from(renglonesDePagoDeRetencion)
       .where(eq(renglonesDePagoDeRetencion.pagoId, pagoId));
     return filas.map(({ monto, ...renglon }) => ({ ...renglon, montoCentavos: aCentavos(monto) }));
+  }
+
+  async origenContable(pagoId: string): Promise<OrigenContableDelPago> {
+    const { rows } = await transaccionEnCurso().execute<Record<keyof OrigenContableDelPago, string | null>>(sql`
+      select d.clase, o.referencia
+        from planilla.renglones_de_pago_de_retencion n
+        join planilla.descuentos_programados d on d.id = n.descuento_id
+        left join planilla.ordenes_de_embargo o on o.descuento_id = d.id
+       where n.pago_id = ${pagoId}
+       order by n.descuento_id
+       limit 1`);
+    return rows[0] as unknown as OrigenContableDelPago;
   }
 
   async anotarComprobante(id: string, { numero, fecha }: { numero: string; fecha: string }): Promise<void> {

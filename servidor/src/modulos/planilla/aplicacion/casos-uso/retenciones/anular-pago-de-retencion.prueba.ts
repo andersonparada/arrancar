@@ -25,12 +25,22 @@ const PAGO = {
 /** Lo que Bancos responde al anular su movimiento, y la fecha que queda en el pago. */
 async function fechaGuardada(enBancos: { forma: string; fechaDelInverso: string | null }) {
   const anular = vi.fn();
+  const publicar = vi.fn();
   const dependencias = {
     unidadDeTrabajo: { ejecutar: (_: Operador, operacion: () => Promise<unknown>) => operacion() },
-    pagos: { porId: vi.fn().mockResolvedValue(PAGO), anular },
+    pagos: {
+      porId: vi.fn().mockResolvedValue(PAGO),
+      anular,
+      origenContable: vi.fn().mockResolvedValue({ clase: 'cuota_sindical', referencia: null }),
+    },
+    eventos: { publicar },
     periodos: { estadoDe: vi.fn().mockResolvedValue({ abierta: true }) },
     reloj: { hoy: vi.fn().mockResolvedValue('2026-05-04') },
-    bancos: { estaActivo: vi.fn().mockResolvedValue(true), anularMovimiento: vi.fn().mockResolvedValue(enBancos) },
+    bancos: {
+      estaActivo: vi.fn().mockResolvedValue(true),
+      anularMovimiento: vi.fn().mockResolvedValue(enBancos),
+      cuentaDelMovimiento: vi.fn().mockResolvedValue('cuenta'),
+    },
     auditoria: { registrar: vi.fn() },
   } as unknown as DependenciasDeRetenciones;
   const vista = { verEmbargos: true, verMontos: true } as VistaDeDescuentos;
@@ -40,7 +50,12 @@ async function fechaGuardada(enBancos: { forma: string; fechaDelInverso: string 
     fecha: '2026-05-04',
     vista,
   });
-  return (anular.mock.calls[0]![1] as { fecha: string }).fecha;
+  const { fecha } = anular.mock.calls[0]![1] as { fecha: string };
+  expect(publicar.mock.calls[0]![0][0].datos).toMatchObject({
+    fechaDeAnulacion: fecha,
+    anulacionEnBancos: enBancos.forma === 'sin_inverso' ? 'sin_inverso' : 'con_inverso',
+  });
+  return fecha;
 }
 
 describe('la fecha contable de la anulación (A4, A8)', () => {

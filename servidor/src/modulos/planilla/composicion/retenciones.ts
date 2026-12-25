@@ -26,6 +26,7 @@ function dependenciasDeRetenciones(): DependenciasDeRetenciones {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
     auditoria: compartidas.auditoria,
     reloj: compartidas.reloj,
+    eventos: compartidas.publicadorDeEventos,
     correlativos: compartidas.correlativos,
     lector: new LectorDeRetencionesDrizzle(),
     politicas: new RetencionesEnConfiguracion(),

@@ -1,6 +1,7 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Correlativos } from '../../../../core/compartido/aplicacion/correlativos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import { PagoFueraDeAlcance } from '../../../dominio/pagos/errores-de-pago.js';
 import type { PagoRegistrado, RepositorioDePagosDeRetenciones } from '../../puertos/puertos-de-pagos-de-retenciones.js';
@@ -19,6 +20,7 @@ export interface DependenciasDeRetenciones extends DependenciasDeLaLista {
   bancos: OrdenesABancos;
   operaciones: RegistroDeOperaciones;
   planillas: RepositorioDePlanillas;
+  eventos: PublicadorEventos;
 }
 
 export const RECURSO_DE_PAGOS_DE_RETENCIONES = 'planilla.pagos-de-retenciones';

@@ -15,6 +15,7 @@ import {
   pagoVisible,
   type DependenciasDeRetenciones,
 } from './dependencias-de-retenciones.js';
+import { publicarRetencionPagada } from './eventos-de-retenciones.js';
 import type { LineaConEstado } from './estado-de-las-retenciones.js';
 import { prepararLoPedido } from './preparar-lo-pedido.js';
 import {
@@ -78,7 +79,7 @@ export class PagarRetencion {
     const nota = medio.forma === 'transferencia' ? await this.ordenar(operador, salida) : null;
     const pago = this.pagoDe(operador, { ...salida, medio, movimientoId: nota?.movimientoId ?? null, elegidas });
     await this.dependencias.pagos.guardar(pago, preparado.renglones);
-    await this.auditar(reservado.id, vista);
+    await this.informar(operador, { pagoId: reservado.id, vista });
     const deBancos = (nota?.avisos ?? []).map((detalle) => ({ codigo: 'aviso_de_bancos', detalle }));
     const deLoRetenido = [...avisosDeLoLiberado(elegidas, solicitud.lineaIdsLiberadas), ...avisosAlPagar(elegidas)];
     return { pagoId: reservado.id, avisos: [...deBancos, ...deLoRetenido] };
@@ -120,8 +121,13 @@ export class PagarRetencion {
     };
   }
 
-  private async auditar(pagoId: string, vista: VistaDeDescuentos): Promise<void> {
+  /** La auditoría y el evento de Contabilidad, con el pago como quedó guardado. */
+  private async informar(
+    operador: Operador,
+    { pagoId, vista }: { pagoId: string; vista: VistaDeDescuentos },
+  ): Promise<void> {
     const pago = await pagoVisible(this.dependencias.pagos, { id: pagoId, vista });
+    await publicarRetencionPagada(this.dependencias, { empresaId: operador.empresaId, pago });
     await this.dependencias.auditoria.registrar({
       recurso: RECURSO_DE_PAGOS_DE_RETENCIONES,
       registroId: pagoId,

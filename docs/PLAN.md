@@ -8499,3 +8499,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la resolución no nombra lo frena aunque ya esté autorizado, y quien autorizó no lo paga. La ficha de un pago de embargo
   muestra quién registró, quién pagó y quién autorizó, y si a esa persona le pusieron la contraseña. Sin migración ni
   pantalla (`docs/modulos/diseno-planilla.md` §43.14, «Paso 6b programado»).
+- **2026-12-24 — PL-EMB-1, paso 7.** El pago de lo retenido y su anulación ya hacen partida: una sola línea por el total,
+  con la reserva `EMB-` en los embargos, contra el banco o la caja general; el cierre cuenta lo pagado sin Bancos que no fue
+  en efectivo. Sin migración ni pantalla (`docs/modulos/diseno-planilla.md` §43.14, «Paso 7 programado»).

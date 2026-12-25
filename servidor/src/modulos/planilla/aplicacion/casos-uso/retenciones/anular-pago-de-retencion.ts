@@ -1,3 +1,4 @@
+import type { ComoLoAnuloBancos } from '../../../../core/contratos/planilla.contratos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { PagoDeRetencionInvalido } from '../../../dominio/embargos/errores-de-pago-de-retencion.js';
 import { exigirMotivoDePago } from '../../../dominio/pagos/reglas-de-pago.js';
@@ -12,6 +13,7 @@ import {
   pagoVisible,
   type DependenciasDeRetenciones,
 } from './dependencias-de-retenciones.js';
+import { publicarPagoDeRetencionAnulado } from './eventos-de-retenciones.js';
 import { numeroDelPago } from './salida-del-dinero.js';
 
 export interface AnulacionSolicitada {
@@ -45,8 +47,10 @@ export class AnularPagoDeRetencion {
       const pago = await pagoVisible(pagos, { id: datos.pagoId, vista: datos.vista });
       exigirPagoCompleto(pago);
       const fecha = await this.fechaDeLaAnulacion(operador, { pago, fecha: datos.fecha });
-      const guardada = await this.anularEnBancos(operador, { pago, fecha });
+      const { guardada, anulacionEnBancos } = await this.anularEnBancos(operador, { pago, fecha });
       await pagos.anular(pago.id, { fecha: guardada, motivo });
+      const informado = { empresaId: operador.empresaId, pago, fechaDeAnulacion: guardada, anulacionEnBancos };
+      await publicarPagoDeRetencionAnulado(this.dependencias, informado);
       await this.dejarRastro(pago, { vista: datos.vista, motivo });
       const anulado = await pagoVisible(pagos, { id: pago.id, vista: datos.vista });
       const avisos = esSalidaSinEfectivo(pago) ? [PARTIDA_A_MANO] : [];
@@ -64,12 +68,12 @@ export class AnularPagoDeRetencion {
     return pedida;
   }
 
-  /** @returns la fecha contable: la del inverso o, si Bancos anuló sin él, la del pago. */
+  /** @returns la fecha contable (la del inverso o, si Bancos anuló sin él, la del pago) y cómo la anuló. */
   private async anularEnBancos(
     operador: Operador,
     { pago, fecha }: { pago: PagoRegistrado; fecha: string },
-  ): Promise<string> {
-    if (pago.movimientoId === null) return fecha;
+  ): Promise<{ guardada: string } & ComoLoAnuloBancos> {
+    if (pago.movimientoId === null) return { guardada: fecha, anulacionEnBancos: null };
     const { bancos } = this.dependencias;
     await exigirBancos(bancos, operador);
     const { forma, fechaDelInverso } = await bancos.anularMovimiento(operador, {
@@ -78,7 +82,11 @@ export class AnularPagoDeRetencion {
       motivo: `Pago ${numeroDelPago(pago)} de retenciones`,
       fecha,
     });
-    return forma === 'sin_inverso' ? pago.fecha : (fechaDelInverso ?? fecha);
+    const sinInverso = forma === 'sin_inverso';
+    return {
+      guardada: sinInverso ? pago.fecha : (fechaDelInverso ?? fecha),
+      anulacionEnBancos: sinInverso ? 'sin_inverso' : 'con_inverso',
+    };
   }
 
   private async dejarRastro(

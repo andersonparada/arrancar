@@ -42,7 +42,8 @@ const ROLES_DE_PROVISION: RolDeCuenta[] = [
 ];
 
 const AVISO_SIN_AUXILIAR =
-  'Los sueldos por pagar, las cuotas del IGSS y el ISR por enterar al corte no tienen auxiliar en Planilla: van en la partida de apertura que arma el contador.';
+  'Los sueldos por pagar, las cuotas del IGSS y el ISR por enterar al corte no tienen auxiliar en Planilla: van en la partida de apertura que arma el contador. ' +
+  'Las retenciones a terceros por entregar al corte van en la partida de apertura: las cuotas y los préstamos, por beneficiario; las retenciones judiciales, en un solo total y sin nombres.';
 
 const CUOTAS: LlaveDeEnlace[] = [
   { llave: 'laboral', nombre: 'Cuota laboral del IGSS', activo: true },

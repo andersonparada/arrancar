@@ -15,6 +15,7 @@ import {
   ReglaDeReintegroDePlanillaAnulado,
   ReglaDeReintegroDePlanillaRegistrado,
 } from './reglas/planilla-reintegros.js';
+import { ReglaDePagoDeRetencionAnulado, ReglaDeRetencionPagada } from './reglas/planilla-retenciones.js';
 import { ReglaDeAnticipoDePlanillaAnulado, ReglaDeAnticipoDePlanillaPagado } from './reglas/planilla-anticipos.js';
 import {
   ReglaDePagoDePlanillaAnulado,
@@ -41,6 +42,15 @@ export function reglasDePlanilla(): ReglaDeHecho[] {
     new ReglaDePagoDeIsrAnulado(),
     new ReglaDeAnticipoDePlanillaPagado(),
     new ReglaDeAnticipoDePlanillaAnulado(),
+    ...reglasDeDescuentos(),
+    new ReglaDeRetencionPagada(),
+    new ReglaDePagoDeRetencionAnulado(),
+  ];
+}
+
+/** Las de lo que se le cobra o se le devuelve a una persona fuera de la planilla. */
+function reglasDeDescuentos(): ReglaDeHecho[] {
+  return [
     new ReglaDeAbonoDePlanillaRegistrado(),
     new ReglaDeAbonoDePlanillaAnulado(),
     new ReglaDeReintegroDePlanillaRegistrado(),
