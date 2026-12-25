@@ -1,0 +1,85 @@
+import { DatoInvalido, ReglaDeNegocioInfringida } from '../../../core/compartido/dominio/errores.js';
+
+/** A la salida le falta un dato o le sobra uno que su destino no lleva. */
+export class SalidaInvalida extends DatoInvalido {
+  readonly codigo = 'salida_de_valores_invalida';
+
+  constructor(campo: string, mensaje: string) {
+    super(mensaje, { campo });
+  }
+}
+
+/** No dice la cifra: quien cuenta a ciegas no debe poder averiguarla probando montos. */
+export class EfectivoGuardadoInsuficiente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'efectivo_guardado_insuficiente';
+
+  constructor() {
+    super('No hay tanto efectivo guardado en esa fecha.');
+  }
+}
+
+export class DineroYaContado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'dinero_ya_contado';
+
+  constructor(fechaDelConteo: string) {
+    super(
+      `Ese dinero ya se contó el ${fechaDelConteo}. Anótela con fecha de hoy y escriba en el motivo qué día salió el dinero.`,
+    );
+  }
+}
+
+export class MesDeSalidaCerrado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'mes_de_salida_cerrado';
+
+  constructor() {
+    super('Ese mes ya se cerró. Regístrela con fecha de hoy y escriba en el motivo qué día salió el dinero.');
+  }
+}
+
+export class SalidaAlBancoConBancos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'salida_al_banco_con_bancos';
+
+  constructor() {
+    super('Lo que va al banco se registra en «Depositar efectivo».');
+  }
+}
+
+export class BoletaRepetida extends ReglaDeNegocioInfringida {
+  readonly codigo = 'boleta_repetida';
+
+  constructor(numeroDeSalida: string) {
+    super(`Esa boleta ya está en la salida ${numeroDeSalida}.`);
+  }
+}
+
+export class ConceptoDeGastoNoDisponible extends ReglaDeNegocioInfringida {
+  readonly codigo = 'concepto_de_gasto_no_disponible';
+
+  constructor() {
+    super('Elija un concepto de gasto activo.');
+  }
+}
+
+export class SalidaYaAnulada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'salida_ya_anulada';
+
+  constructor() {
+    super('Esa salida ya está anulada.');
+  }
+}
+
+export class SalidaDePlanilla extends ReglaDeNegocioInfringida {
+  readonly codigo = 'salida_de_planilla';
+
+  constructor() {
+    super('Esta salida pagó Planilla: anule el pago en Planilla.');
+  }
+}
+
+export class SalidaConClaveReutilizada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'clave_de_idempotencia_reutilizada';
+
+  constructor() {
+    super('Esa salida ya se envió con otros datos. Revise la lista antes de registrarla de nuevo.');
+  }
+}

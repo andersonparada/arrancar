@@ -7,6 +7,7 @@ import {
   totalDelDeposito,
   type ReciboPorDepositar,
 } from '../../../dominio/cobros/deposito-de-efectivo.js';
+import { exigirSinFaltantePosterior } from '../../../dominio/conteos/reglas-de-ajuste.js';
 import { MontoDeCobroInvalido } from '../../../dominio/cobros/errores-de-cobros.js';
 import { medirElDeposito } from '../../../dominio/cobros/tope-del-deposito.js';
 import type { DepositoConRecibosDto } from '../../dto/deposito-de-efectivo.dto.js';
@@ -54,6 +55,7 @@ export class DepositarEfectivo extends CasoDeUsoConFuncion<PeticionDeDeposito, D
     const hoy = await this.dependencias.reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
     exigirFechaDelDeposito(fecha, recibos, hoy);
+    exigirSinFaltantePosterior(fecha, await this.dependencias.ajustesDeConteo.fechaDelUltimo('faltante'));
     const montoDepositadoCentavos = aCentavos(pedido.montoDepositado);
     if (montoDepositadoCentavos <= 0) throw new MontoDeCobroInvalido('Lo depositado debe ser mayor que cero.');
     const montoSinReciboCentavos = aCentavos(pedido.montoSinRecibo ?? '0');

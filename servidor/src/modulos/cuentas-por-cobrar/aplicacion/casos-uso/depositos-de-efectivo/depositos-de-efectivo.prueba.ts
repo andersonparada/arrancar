@@ -127,3 +127,38 @@ describe('anular un depósito de efectivo', () => {
     await expect(anular(crypto.randomUUID())).rejects.toMatchObject({ codigo: 'no_encontrado' });
   });
 });
+
+describe('eventos del depósito', () => {
+  it('publica uno al depositar, con el faltante como pérdida, y otro al anular', async () => {
+    const a = e.depositos.sembrarRecibo({ montoCentavos: 10000 });
+    const pedido = { cobroIds: [a.id], montoDepositado: '95.00', motivoDeDiferencia: 'Billete falso' };
+    const deposito = await depositar(pedido);
+    expect(e.publicador.publicados).toHaveLength(1);
+    const datos = {
+      ...{ depositoId: deposito.id, cuentaBancariaId: CUENTA, movimientoId: deposito.movimientoId },
+      ...{ totalCentavos: 10000, montoDepositadoCentavos: 9500, faltanteCentavos: 500, sobranteCentavos: 0 },
+      ...{ destinoDelFaltante: 'perdida', cobroIds: [a.id] },
+    };
+    expect(e.publicador.publicados[0]).toMatchObject({
+      nombre: 'cuentas-por-cobrar.deposito_de_efectivo_registrado',
+      datos,
+    });
+    await new AnularDepositoDeEfectivo(e.dependencias()).ejecutar(operador, { id: deposito.id, motivo: 'Error' });
+    expect(e.publicador.publicados[1]).toMatchObject({
+      nombre: 'cuentas-por-cobrar.deposito_de_efectivo_anulado',
+      datos: { ...datos, fechaDeAnulacion: HOY_DEL_DEPOSITO, anulacionEnBancos: 'con_inverso' },
+    });
+  });
+});
+
+describe('un faltante ajustado después del depósito', () => {
+  it('rechaza el depósito con fecha anterior; con la misma fecha entra', async () => {
+    const recibo = e.depositos.sembrarRecibo({ montoCentavos: 10000, fecha: '2026-03-01' });
+    const pedido = { cobroIds: [recibo.id], montoDepositado: '100.00' };
+    e.ajustesDeConteo.faltante = HOY_DEL_DEPOSITO;
+    await expect(depositar({ ...pedido, fecha: '2026-03-02' })).rejects.toMatchObject({
+      codigo: 'deposito_antes_de_un_faltante',
+    });
+    expect(await depositar(pedido)).toMatchObject({ estado: 'vigente' });
+  });
+});

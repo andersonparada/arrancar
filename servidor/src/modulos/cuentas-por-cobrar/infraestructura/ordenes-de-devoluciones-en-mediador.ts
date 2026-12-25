@@ -58,10 +58,10 @@ export class OrdenesDeDevolucionAlBancoEnMediador implements OrdenesDeDevolucion
   async anular(
     operador: Operador,
     anulacion: { documentoId: string; movimientoId: string; motivo: string; fecha: string },
-  ): Promise<void> {
+  ) {
     const { documentoId, ...datos } = anulacion;
     const origen = { modulo: MODULO_DE_ORIGEN, documentoId };
-    await conBancos(() => mediador.enviar(operador, 'bancos.anular_movimiento_de_origen', { origen, ...datos }));
+    return conBancos(() => mediador.enviar(operador, 'bancos.anular_movimiento_de_origen', { origen, ...datos }));
   }
 
   /** Solo cuentas en quetzales y de depósito: la cartera no maneja otra moneda. */

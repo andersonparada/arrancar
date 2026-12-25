@@ -41,6 +41,7 @@ describe('anular un cobro', () => {
   it('una nota ligada solo se suelta: su movimiento sigue en Bancos', async () => {
     await anular(e.recibo({ forma: 'nota_ligada' }).id);
     expect(e.banco.anulados).toEqual([]);
+    expect(e.publicador.publicados[0]!.datos).toMatchObject({ anulacionEnBancos: null, fechaEnBancos: null });
   });
 
   it('un cobro directo exige la autorización de una segunda persona', async () => {

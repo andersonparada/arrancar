@@ -52,6 +52,7 @@ import { PartidasDelTurnoDrizzle } from '../infraestructura/persistencia/partida
 import { RepositorioDeMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-de-movimientos.drizzle.js';
 import { RepositorioDeTurnosDrizzle } from '../infraestructura/persistencia/repositorio-de-turnos.drizzle.js';
 import { piezasParaDeshacerCobros } from './deshacer-cobro.js';
+import { RepositorioDeAjustesDeConteoDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes-de-conteo.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 
 /** La cartera de clientes de las ventas al fiado, mixtas y de pedidos. */
@@ -82,6 +83,14 @@ const dependenciasHaciaOtrosModulos = (correlativos: ReturnType<typeof dependenc
   cargaInicial: new CargaInicialEnMediador(),
 });
 
+/** Quién autoriza, quién usa la caja y lo que ya se explicó en un conteo. */
+const dependenciasDeRevision = () => ({
+  autorizaciones: new AutorizacionesDeCajaDrizzle(),
+  autorizantes: new ConsultasDeAutorizantesDrizzle(),
+  accesos: new ConsultasDeAccesosACajasDrizzle(),
+  ajustesDeConteo: new RepositorioDeAjustesDeConteoDrizzle(),
+});
+
 function dependenciasDeVentas(): DependenciasDeVentas {
   const guardia = guardiaDeFunciones();
   const { auditoria, publicadorDeEventos, reloj, correlativos } = dependenciasCompartidas();
@@ -101,9 +110,7 @@ function dependenciasDeVentas(): DependenciasDeVentas {
     consultas: new ConsultasDeVentasDrizzle(),
     paraVender: new ConsultasParaVenderDrizzle(),
     numeraciones: new NumeracionesParaVenderDrizzle(),
-    autorizaciones: new AutorizacionesDeCajaDrizzle(),
-    autorizantes: new ConsultasDeAutorizantesDrizzle(),
-    accesos: new ConsultasDeAccesosACajasDrizzle(),
+    ...dependenciasDeRevision(),
     ...dependenciasHaciaOtrosModulos(correlativos),
   };
 }

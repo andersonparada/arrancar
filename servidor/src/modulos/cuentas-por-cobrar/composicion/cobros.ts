@@ -56,6 +56,7 @@ import { RepositorioDeDepositosDeEfectivoDrizzle } from '../infraestructura/pers
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 import { MovimientosDeDocumentosDrizzle } from '../infraestructura/persistencia/movimientos-de-documentos.drizzle.js';
 import { RepositorioDeRechazosDrizzle } from '../infraestructura/persistencia/repositorio-de-rechazos.drizzle.js';
+import { RepositorioDeAjustesDeConteoDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes-de-conteo.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 import type { Reloj } from '../../core/compartido/aplicacion/reloj.js';
 import type { GuardiaDeFunciones } from '../aplicacion/guardia-de-funciones.js';
@@ -66,6 +67,7 @@ const deRetencionesYCarga = () => ({
   saldosIniciales: new SaldosInicialesDrizzle(),
   cargaInicial: new CargaInicialEnMediador(),
   cabida: new CabidaDeMovimientosDrizzle(),
+  ajustesDeConteo: new RepositorioDeAjustesDeConteoDrizzle(),
 });
 
 /** Lo que necesita registrar un cobro, con las implementaciones reales. */

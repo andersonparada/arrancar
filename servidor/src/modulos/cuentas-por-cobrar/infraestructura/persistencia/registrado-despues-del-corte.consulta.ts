@@ -24,7 +24,20 @@ const delResto = sql`
     from cuentas_por_cobrar.depositos_de_efectivo x
   union all
   select x.fecha_de_reversa, x.anulado_en, 'deposito_anulado', x.referencia, x.total_de_recibos, x.anulado_por
-    from cuentas_por_cobrar.depositos_de_efectivo x where x.fecha_de_reversa is not null`;
+    from cuentas_por_cobrar.depositos_de_efectivo x where x.fecha_de_reversa is not null
+  union all
+  select s.fecha, s.creado_en, 'salida', concat_ws('-', nullif(s.anio_de_numero, 0), s.numero), -s.efectivo, s.creado_por
+    from cuentas_por_cobrar.salidas_de_valores s
+  union all
+  select s.fecha_de_anulacion, s.anulado_en, 'salida_anulada', concat_ws('-', nullif(s.anio_de_numero, 0), s.numero), s.efectivo,
+    s.anulado_por from cuentas_por_cobrar.salidas_de_valores s where s.fecha_de_anulacion is not null
+  union all
+  select a.fecha, a.creado_en, a.tipo, a.motivo, case a.tipo when 'faltante' then -a.monto else a.monto end, a.creado_por
+    from cuentas_por_cobrar.ajustes_de_conteo a
+  union all
+  select a.fecha_de_anulacion, a.anulado_en, a.tipo || '_anulado', a.motivo_de_anulacion,
+    case a.tipo when 'faltante' then a.monto else -a.monto end, a.anulado_por
+    from cuentas_por_cobrar.ajustes_de_conteo a where a.fecha_de_anulacion is not null`;
 
 /** Las ventas sin caja que no tienen recibo: el dinero es del día de la venta si se pagó al registrarla. */
 const deLaVenta = sql`

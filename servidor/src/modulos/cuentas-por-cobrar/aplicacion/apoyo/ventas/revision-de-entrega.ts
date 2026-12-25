@@ -169,10 +169,10 @@ export class RevisorDeEntrega {
     });
   }
 
-  private cobroDirectoDe({ operador, solicitud }: EntregaPorRevisar, { pedido, caja, pagos }: Cobro) {
+  private cobroDirectoDe({ operador, solicitud, fecha }: EntregaPorRevisar, { pedido, caja, pagos }: Cobro) {
     if (!caja.esDirecta || pagos.length === 0) return Promise.resolve(null);
     return this.resolutores.cobrosDirectos.resolver({
-      ...{ operador, cajaId: pedido.cajaId, referencia: pedido.id },
+      ...{ operador, fecha, cajaId: pedido.cajaId, referencia: pedido.id },
       pagos: solicitud.pagos,
       montoEnCentavos: sumaDePagos(pagos),
       autorizacionId: solicitud.autorizacionDeCobroDirectoId ?? null,

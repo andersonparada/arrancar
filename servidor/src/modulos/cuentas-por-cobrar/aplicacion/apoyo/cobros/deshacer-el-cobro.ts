@@ -7,11 +7,21 @@ import { ajusteDto } from '../../dto/ajuste.dto.js';
 import { datosDeCobroDto } from '../../dto/cobro.dto.js';
 import type { LineaPorAnular, RetencionPorDevolver } from '../../puertos/puertos-de-anulacion.js';
 import type { AjusteDeSaldo } from '../../../dominio/ajuste-de-saldo.js';
+import type { FormaDeAnulacion } from '../../../../core/contratos/bancos.contratos.js';
 import { anularElAjuste } from '../ajustes/anular-el-ajuste.js';
 import { anularElCruce } from '../saldo-a-favor/anular-el-cruce.js';
 import { soltarCargo } from '../saldo-a-favor/soltar-cargo.js';
 import { RECURSO_DE_COBROS } from './dependencias-de-cobros.js';
 import type { DependenciasDeDeshacerCobro } from './dependencias-de-anulacion.js';
+
+/** La nota de Bancos del cobro y cómo quedó al anularlo. */
+export interface LoQuePasoEnBancos {
+  movimientoId: string | null;
+  cuentaBancariaId: string | null;
+  anulacionEnBancos: FormaDeAnulacion | null;
+  /** La fecha con que Bancos anuló la nota, que puede no ser la de la anulación del cobro; nula si no anuló ninguna. */
+  fechaEnBancos: string | null;
+}
 
 /** Todo lo que cuelga de un cobro y se deshace al anularlo. */
 export interface LoQueColgaDelCobro {
@@ -46,14 +56,14 @@ export class DeshacerElCobro {
     };
   }
 
-  /** @returns los eventos de los ajustes anulados, para publicarlos con el del cobro. */
+  /** @returns los eventos de los ajustes anulados y lo que pasó en Bancos, para publicarlos con el del cobro. */
   async ejecutar(
     operador: Operador,
     anulacion: AnulacionDelCobro,
     colgado: LoQueColgaDelCobro,
-  ): Promise<EventoDominio[]> {
+  ): Promise<{ eventos: EventoDominio[]; enBancos: LoQuePasoEnBancos }> {
     await this.auditar(anulacion, colgado);
-    await this.revertirBancos(operador, anulacion);
+    const enBancos = await this.revertirBancos(operador, anulacion);
     await this.devolverRetenciones(operador, colgado.retenciones);
     await this.anularCruces(operador, anulacion.motivo, colgado);
     const eventos: EventoDominio[] = [];
@@ -68,7 +78,7 @@ export class DeshacerElCobro {
       autorizacionId: anulacion.autorizacionId,
     });
     await this.soltarCargos(operador, colgado);
-    return eventos;
+    return { eventos, enBancos };
   }
 
   private async auditar(anulacion: AnulacionDelCobro, colgado: LoQueColgaDelCobro): Promise<void> {
@@ -93,10 +103,19 @@ export class DeshacerElCobro {
     });
   }
 
-  private async revertirBancos(operador: Operador, { cobro, motivo, fecha }: AnulacionDelCobro): Promise<void> {
-    if (cobro.forma !== 'deposito' || cobro.movimientoId === null) return;
-    const anulacion = { documentoId: cobro.id, movimientoId: cobro.movimientoId, motivo, fecha };
-    await this.dependencias.banco.anular(operador, anulacion);
+  /** Solo se anula la nota que creó el cobro; la que se ligó sigue en Bancos. */
+  private async revertirBancos(
+    operador: Operador,
+    { cobro, motivo, fecha }: AnulacionDelCobro,
+  ): Promise<LoQuePasoEnBancos> {
+    const { movimientoId } = cobro;
+    const sinAnular = { movimientoId, anulacionEnBancos: null, fechaEnBancos: null };
+    if (movimientoId === null) return { ...sinAnular, cuentaBancariaId: null };
+    const cuentaBancariaId = await this.dependencias.cuentasDeBancos.cuentaDe(movimientoId);
+    if (cobro.forma !== 'deposito') return { ...sinAnular, cuentaBancariaId };
+    const anulacion = { documentoId: cobro.id, movimientoId, motivo, fecha };
+    const enBancos = await this.dependencias.banco.anular(operador, anulacion);
+    return { movimientoId, cuentaBancariaId, anulacionEnBancos: enBancos.forma, fechaEnBancos: enBancos.fecha };
   }
 
   private async devolverRetenciones(operador: Operador, retenciones: readonly RetencionPorDevolver[]): Promise<void> {

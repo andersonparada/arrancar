@@ -25,7 +25,23 @@ export interface NoSeCobroPorPersona {
 export interface RegistroTardio {
   fecha: string;
   registradoEl: string;
-  tipo: 'recibo' | 'recibo_anulado' | 'venta' | 'devolucion' | 'deposito' | 'deposito_anulado';
+  tipo:
+    | 'recibo'
+    | 'recibo_anulado'
+    | 'venta'
+    | 'devolucion'
+    | 'deposito'
+    | 'deposito_anulado'
+    | 'salida'
+    | 'salida_anulada'
+    | 'faltante'
+    | 'faltante_anulado'
+    | 'sobrante'
+    | 'sobrante_anulado'
+    | 'saldo_inicial'
+    | 'saldo_inicial_anulado'
+    | 'dinero_del_dueno'
+    | 'dinero_del_dueno_anulado';
   documento: string | null;
   monto: string;
   persona: string | null;

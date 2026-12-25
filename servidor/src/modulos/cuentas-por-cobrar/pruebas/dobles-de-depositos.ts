@@ -1,6 +1,11 @@
+import { AjustesVigentesEnMemoria } from './dobles-de-conteos.js';
 import { guardiaDePrueba } from '../aplicacion/funciones/dobles-de-funciones.soporte.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import { AuditoriaEnMemoria, RelojFijo } from '../../core/compartido/pruebas/dobles-compartidos.js';
+import {
+  AuditoriaEnMemoria,
+  PublicadorEventosEnMemoria,
+  RelojFijo,
+} from '../../core/compartido/pruebas/dobles-compartidos.js';
 import type { DependenciasDeDepositar } from '../aplicacion/apoyo/depositos-de-efectivo/dependencias-de-depositos.js';
 import type {
   AnulacionDeDepositoEnBancos,
@@ -65,7 +70,7 @@ export class DepositosEnMemoria implements RepositorioDeDepositosDeEfectivo, Con
     for (const recibo of this.recibos.values()) {
       if (recibo.depositoDeEfectivoId === depositoId) recibo.depositoDeEfectivoId = null;
     }
-    this.depositos.get(depositoId)!.cobroIds = [];
+    this.depositos.set(depositoId, { ...this.depositos.get(depositoId)!, cobroIds: [] });
   }
 
   async marcarAnulado(depositoId: string, anulacion: AnulacionDelDeposito): Promise<void> {
@@ -125,9 +130,9 @@ export class BancoDeDepositosEnMemoria implements OrdenesDeDepositoAlBanco {
     return { movimientoId: crypto.randomUUID() };
   }
 
-  async anular(_operador: Operador, anulacion: AnulacionDeDepositoEnBancos): Promise<{ fecha: string }> {
+  async anular(_operador: Operador, anulacion: AnulacionDeDepositoEnBancos) {
     this.anulados.push(anulacion);
-    return { fecha: anulacion.fecha };
+    return { fecha: anulacion.fecha, forma: 'con_inverso' as const };
   }
 }
 
@@ -150,17 +155,21 @@ export class EscenarioDeDepositos {
   readonly depositos = new DepositosEnMemoria();
   readonly banco = new BancoDeDepositosEnMemoria();
   readonly auditoria = new AuditoriaEnMemoria();
+  readonly publicador = new PublicadorEventosEnMemoria();
   readonly dinero = new DineroGuardadoEnMemoria();
+  readonly ajustesDeConteo = new AjustesVigentesEnMemoria();
 
   dependencias(): DependenciasDeDepositar {
     return {
       guardia: guardiaDePrueba(),
       auditoria: this.auditoria,
+      publicadorEventos: this.publicador,
       reloj: new RelojFijo(HOY_DEL_DEPOSITO),
       depositos: this.depositos,
       lecturas: this.depositos,
       banco: this.banco,
       dinero: this.dinero,
+      ajustesDeConteo: this.ajustesDeConteo,
     };
   }
 }

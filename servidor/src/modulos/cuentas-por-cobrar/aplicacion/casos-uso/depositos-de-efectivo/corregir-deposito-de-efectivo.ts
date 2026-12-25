@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { exigirSinFaltantePosterior } from '../../../dominio/conteos/reglas-de-ajuste.js';
 import type { DepositoConRecibosDto } from '../../dto/deposito-de-efectivo.dto.js';
 import {
   autorizarCorreccion,
@@ -39,6 +40,7 @@ export class CorregirDepositoDeEfectivo extends CasoDeUsoConFuncion<SolicitudDeC
     exigirElTamanoDeLaLista(pedido.cobroIds);
     if (pedido.cobroIds.length) await this.dependencias.guardia.exigir('cartera');
     const plan = await prepararCorreccion(this.dependencias, operador, { id, pedido });
+    await this.exigirSinFaltante(plan);
     const autorizacionId = plan.requiereOtraPersona
       ? await autorizarCorreccion(this.dependencias, operador, { plan, autorizacionId: solicitud.autorizacionId })
       : null;
@@ -52,5 +54,12 @@ export class CorregirDepositoDeEfectivo extends CasoDeUsoConFuncion<SolicitudDeC
         }),
     });
     return detalleDelDeposito(this.dependencias.lecturas, nuevo);
+  }
+
+  /** Corregir solo la boleta o la cuenta no cambia lo que un conteo midió. */
+  private async exigirSinFaltante({ anterior, calculado }: Awaited<ReturnType<typeof prepararCorreccion>>) {
+    const mismaFecha = calculado.fecha === anterior.fecha;
+    if (mismaFecha && calculado.totalDeRecibosCentavos === anterior.totalDeRecibosCentavos) return;
+    exigirSinFaltantePosterior(calculado.fecha, await this.dependencias.ajustesDeConteo.fechaDelUltimo('faltante'));
   }
 }

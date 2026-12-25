@@ -30,6 +30,16 @@ const TIPOS_TARDIOS = {
   devolucion: 'Devolución',
   deposito: 'Depósito',
   deposito_anulado: 'Depósito anulado',
+  salida: 'Salida de dinero',
+  salida_anulada: 'Salida anulada',
+  faltante: 'Faltante de un conteo',
+  faltante_anulado: 'Faltante anulado',
+  sobrante: 'Sobrante de un conteo',
+  sobrante_anulado: 'Sobrante anulado',
+  saldo_inicial: 'Saldo inicial',
+  saldo_inicial_anulado: 'Saldo inicial anulado',
+  dinero_del_dueno: 'Dinero del dueño',
+  dinero_del_dueno_anulado: 'Dinero del dueño anulado',
 };
 
 const COLUMNAS_DE_ANULADAS = [

@@ -28,6 +28,7 @@ import { DineroGuardadoDrizzle } from '../infraestructura/persistencia/dinero-gu
 import { RepositorioDeDepositosDeEfectivoDrizzle } from '../infraestructura/persistencia/repositorio-de-depositos-de-efectivo.drizzle.js';
 import type { DependenciasDeLeerDepositos } from '../aplicacion/apoyo/depositos-de-efectivo/dependencias-de-depositos.js';
 import type { DineroGuardado } from '../aplicacion/puertos/puerto-del-dinero-guardado.js';
+import { RepositorioDeAjustesDeConteoDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes-de-conteo.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 
 /** Lo que además necesita corregir un depósito: los cierres y la autorización de otra persona. */
@@ -60,16 +61,14 @@ function consultas(paraLeer: DependenciasDeLeerDepositos, dinero: DineroGuardado
  */
 export function rutasDeDepositosDeEfectivoComponidas(): FastifyPluginAsync {
   const guardia = guardiaDeFunciones();
-  const { auditoria, reloj } = dependenciasCompartidas();
+  const { auditoria, reloj, publicadorDeEventos: publicadorEventos } = dependenciasCompartidas();
   const lecturas = new ConsultasDeDepositosDeEfectivoDrizzle();
   const paraEscribir = {
-    guardia,
-    auditoria,
-    reloj,
-    lecturas,
+    ...{ guardia, auditoria, publicadorEventos, reloj, lecturas },
     depositos: new RepositorioDeDepositosDeEfectivoDrizzle(),
     banco: new OrdenesDeDepositoAlBancoEnMediador(),
     dinero: new DineroGuardadoDrizzle(),
+    ajustesDeConteo: new RepositorioDeAjustesDeConteoDrizzle(),
   };
   const paraLeer = { guardia, depositos: lecturas, reloj };
   const paraCorregir = { ...paraEscribir, ...piezasParaCorregir() };

@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { CobroDirectoNoDisponible, VentaInvalida } from '../../../dominio/errores-de-ventas.js';
+import { exigirSinSobrantePosterior } from '../../../dominio/conteos/reglas-de-ajuste.js';
 import type { AutorizacionesDeVenta } from './autorizaciones-de-venta.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
 import type { CobroDirecto } from './venta-preparada.js';
@@ -8,6 +9,8 @@ import type { CobroDirecto } from './venta-preparada.js';
 export interface CobroDirectoPorResolver {
   operador: Operador;
   cajaId: string;
+  /** La del dinero: la de la venta, u hoy al entregar. */
+  fecha: string;
   /** Liga la autorización: la clave al vender, la venta al entregar. */
   referencia: string;
   pagos: readonly { medioId: string; referencia?: string | null | undefined }[];
@@ -41,7 +44,7 @@ export class ResolutorDeCobroDirecto {
     return { ...detalle, autorizadoPor: consumida.autorizadaPor, autoaprobado: consumida.autoaprobada };
   }
 
-  private async revisarMedios({ operador, pagos }: CobroDirectoPorResolver) {
+  private async revisarMedios({ operador, pagos, fecha }: CobroDirectoPorResolver) {
     const medios = await this.mediosDe(pagos);
     this.exigirReferencias(pagos, medios);
     const hayBancos = await this.dependencias.paraVender.bancosContratados(operador.cuentaId);
@@ -49,6 +52,9 @@ export class ResolutorDeCobroDirecto {
       throw new CobroDirectoNoDisponible(
         'Con Bancos, la venta directa solo se cobra en efectivo: venda o tome el pedido al crédito y registre el dinero en Cobrar.',
       );
+    }
+    if (medios.some((medio) => medio.esEfectivo)) {
+      exigirSinSobrantePosterior(fecha, await this.dependencias.ajustesDeConteo.fechaDelUltimo('sobrante'));
     }
     return medios;
   }

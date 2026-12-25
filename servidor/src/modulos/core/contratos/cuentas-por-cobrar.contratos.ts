@@ -125,6 +125,8 @@ declare module '../eventos/bus-eventos.js' {
       fecha: string;
       montoCentavos: number;
       movimientoId: string | null;
+      /** A qué cuenta bancaria entró (depósito o nota ligada); nulo si el cobro no pasa por Bancos. */
+      cuentaBancariaId: string | null;
       /** La venta de la que nace el recibo (§13.3); ausente o nulo en un cobro suelto. */
       ventaId?: string | null;
       destinoDelDinero: DestinoDelDineroDeUnCobro;
@@ -184,6 +186,17 @@ declare module '../eventos/bus-eventos.js' {
       cobroId: string;
       empresaId: string;
       clienteId: string;
+      /** La forma del cobro: una `nota_ligada` no carga ni abona el banco, ya lo hizo su movimiento. */
+      forma: string;
+      movimientoId: string | null;
+      cuentaBancariaId: string | null;
+      /** Cómo se anuló la nota en Bancos; nulo si no se anuló ninguna. */
+      anulacionEnBancos: 'sin_inverso' | 'con_inverso' | null;
+      /**
+       * La fecha de esa anulación en Bancos: la del inverso, o la de la nota si se anuló sin él. La línea del banco va
+       * con ella; lo demás, con `fechaDeAnulacion`. Nula si no se anuló ninguna.
+       */
+      fechaEnBancos: string | null;
       montoCentavos: number;
       fechaDeAnulacion: string;
       /** La venta de la que nació el recibo; nulo en un cobro suelto. */
