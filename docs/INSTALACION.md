@@ -146,9 +146,10 @@ buena en el servidor y fuera, y la etapa del último fallo. Sin secretos ni ruta
 | Quién | Qué ve |
 |---|---|
 | Soporte | Solo si algo anda mal: qué copia, si falló (y en qué etapa), si nunca se hizo, si tiene más de 26 horas o si no hay copia externa, y la fecha de la última buena |
-| Quien tenga el permiso «Ver si los respaldos del servidor están al día» (los roles con acceso total lo tienen) | En el inicio, «Los respaldos están al día»; si no, «Avise a soporte» |
+| Quien tenga el permiso «Ver si los respaldos del servidor están al día» (los roles con acceso total lo tienen) | En el inicio, «Los respaldos están al día»; si fallan, faltan o están viejos, «Avise a soporte». Si lo único que falta es configurar la copia externa, no ve ni aviso ni «están al día» |
 
-- Sin copia externa configurada **no está al día**: el aviso se quita al configurarla (abajo).
+- Sin copia externa configurada **no está al día**: el aviso lo ve soporte, que es quien puede configurarla (abajo).
+- Una copia con fecha futura (reloj del servidor adelantado) también avisa, y el servicio vuelve a respaldar.
 - La variable es `RUTA_ESTADO_DEL_RESPALDO` y ya viene en `docker-compose.yml`. Vacía (desarrollo y demo) no se vigila
   nada. Si el archivo falta o no se entiende, la aplicación funciona igual y avisa.
 - Después de instalar o actualizar, entre como soporte y compruebe que el aviso dice lo que espera.

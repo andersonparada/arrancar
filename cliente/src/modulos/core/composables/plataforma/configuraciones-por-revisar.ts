@@ -17,7 +17,7 @@ const POR_REVISAR: ConfiguracionPorRevisar[] = [
     claves: ['planilla.aprobacion.misma_persona'],
     modulos: ['planilla'],
     texto:
-      'Aprobar la planilla que uno mismo calculó: déjelo en «No». Enciéndalo solo si la lleva una sola persona, con el motivo escrito.',
+      '¿Una sola persona lleva y aprueba la planilla? Si es el dueño o representante legal, póngalo en «Sí» y escriba el motivo: sin esto no podrá aprobar lo que él mismo calcule o atienda. Si hay dos personas, déjelo en «No»: una la prepara y la otra la aprueba.',
   },
   {
     claves: ['inventarios.ajustes.aprobar_lo_propio'],

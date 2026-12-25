@@ -28,7 +28,7 @@ describe('aviso de respaldos', () => {
     const resumen = await cuenta.propietario.get('/api/respaldo');
     const detalle = await cuenta.propietario.get('/api/plataforma/respaldo');
 
-    expect(resumen.cuerpo).toEqual({ vigilado: false, alDia: true });
+    expect(resumen.cuerpo).toEqual({ vigilado: false, alDia: true, avisar: false });
     expect(detalle.estado).toBe(403);
   });
 

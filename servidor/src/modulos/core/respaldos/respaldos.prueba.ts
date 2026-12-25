@@ -37,6 +37,15 @@ describe('problemas del respaldo', () => {
     expect(problemasDelRespaldo({ local: alLimite, externa: alLimite }, AHORA)).toEqual([]);
   });
 
+  it('una fecha futura es un problema, salvo la pequeña diferencia entre relojes', () => {
+    const adelantada = { ...buena, ultima: hace(-1) };
+
+    expect(problemasDelRespaldo({ local: { ...buena, ultima: hace(-0.05) }, externa: buena }, AHORA)).toEqual([]);
+    expect(problemasDelRespaldo({ local: adelantada, externa: buena }, AHORA)).toEqual([
+      { copia: 'local', problema: 'fecha_futura', motivo: null },
+    ]);
+  });
+
   it.each([
     ['atrasado', { ...buena, ultima: hace(27) }, null],
     ['nunca', { ...buena, ultima: null }, null],
@@ -66,13 +75,44 @@ describe('estado del respaldo en el archivo', () => {
     const soporte = await consultaDe(JSON.stringify({ ...ESCRITO, error_local }));
 
     expect((await soporte.ejecutar()).problemas).toEqual([{ copia: 'local', problema: 'fallo', motivo: 'base' }]);
-    expect(await new ConsultarRespaldoParaLaEmpresa(soporte).ejecutar()).toEqual({ vigilado: true, alDia: false });
+    expect(await new ConsultarRespaldoParaLaEmpresa(soporte).ejecutar()).toEqual({
+      vigilado: true,
+      alDia: false,
+      avisar: true,
+    });
   });
 
   it.each(['', 'no es json', '{"ultimo_local":"ayer"}'])('lo ilegible («%s») no está al día', async (contenido) => {
     const consulta = await consultaDe(contenido);
 
     expect(await consulta.ejecutar()).toMatchObject({ vigilado: true, alDia: false, legible: false });
+  });
+
+  it.each([
+    ['solo falta configurar la externa', { externo_configurado: false }, false],
+    [
+      'además falla la local',
+      { externo_configurado: false, error_local: { en: AHORA.toISOString(), motivo: 'base' } },
+      true,
+    ],
+    ['la externa configurada nunca salió', { ultimo_externo: null }, true],
+  ])('a la empresa, si %s: avisar es %s', async (_caso, cambios, avisar) => {
+    const soporte = await consultaDe(JSON.stringify({ ...ESCRITO, ...cambios }));
+
+    const paraLaEmpresa = await new ConsultarRespaldoParaLaEmpresa(soporte).ejecutar();
+
+    expect(paraLaEmpresa).toEqual({ vigilado: true, alDia: false, avisar });
+  });
+
+  it('lo que no es un archivo normal o pasa del tope no se lee', async () => {
+    const enorme = await consultaDe(JSON.stringify({ ...ESCRITO, relleno: 'x'.repeat(5000) }));
+    const carpetaEnSuLugar = new ConsultarRespaldoParaSoporte({
+      lector: new EstadoDelRespaldoEnArchivo(carpeta),
+      ahora: () => AHORA,
+    });
+
+    expect(await enorme.ejecutar()).toMatchObject({ alDia: false, legible: false });
+    expect(await carpetaEnSuLugar.ejecutar()).toMatchObject({ alDia: false, legible: false });
   });
 
   it('sin archivo todavía no se ha respaldado nunca', async () => {
