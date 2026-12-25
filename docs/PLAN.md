@@ -8593,3 +8593,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   ficha y la lista dicen de dónde salió el efectivo, Dinero guardado muestra el destino «Proveedor» y ya no manda a anotar a
   mano el pago de una factura. Sin migraciones ni permisos nuevos. Falta verlo en la aplicación:
   `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §32.
+- **2026-12-25 — CXC-DG-G-RESTOS.** El umbral de bancarización se mide antes de retenciones (lo entregado más lo retenido)
+  en todos los lugares que lo suman; Planilla toma el candado del dinero guardado antes de publicar a Contabilidad (podía
+  trabarse con otra salida); reaplicar ya no se bloquea por lo pagado después si no sube lo pagado sobre el umbral; y se
+  corrigieron textos al pagar con el dinero guardado. Sin migraciones ni permisos nuevos:
+  `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §33.

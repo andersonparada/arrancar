@@ -1763,8 +1763,8 @@ Por estos pagos, `efectivo_para_pagos` queda en 0.00 el mismo día. Anular crea 
 
 **Pendiente**
 - Commit 4: hecho (§32).
-- `contador-guatemala`: si el umbral se mide sobre el neto cuando hay retenciones; la fecha del mes anterior permite partir pagos entre dos meses; «Otra cosa» y «gasto» no suman a lo pagado al proveedor. Falta la revisión del commit 3 por `seguridad` y `contador-guatemala`.
-- Aparte: Planilla publica a Contabilidad antes de tomar el candado del dinero guardado (`RegistradorDePagos.guardar`), y con Contabilidad iniciada puede trabarse (`40P01`) contra otra salida; revisar también anticipos y anulaciones, en un commit propio.
+- `contador-guatemala`: el umbral antes de retenciones ya está aplicado (§33); la fecha del mes anterior permite partir pagos entre dos meses; «Otra cosa» y «gasto» no suman a lo pagado al proveedor. Falta la revisión del commit 3 por `seguridad` y `contador-guatemala`.
+- El cruce de candados de Planilla con Contabilidad: corregido (§33).
 
 ## 32. CXC-DG-G, pantallas (commit 4): cómo quedó (2026-12-25)
 
@@ -1792,3 +1792,29 @@ Por estos pagos, `efectivo_para_pagos` queda en 0.00 el mismo día. Anular crea 
 **Pendiente**
 - Verlo en el navegador y en el Android, y probarlo en el recorrido de la finca.
 - Siguen las revisiones del commit 3 por `seguridad` y `contador-guatemala` (§31).
+
+## 33. CXC-DG-G-RESTOS: cómo quedó (2026-12-25)
+
+**Hecho.** Sin migraciones, permisos ni rutas nuevas.
+
+| Paso | Estado |
+|---|---|
+| CXC-DG-G-RESTOS | **Hecho (2026-12-25).** Falta verlo en el navegador y la suite completa al integrar. |
+
+**Qué quedó**
+- **Umbral antes de retenciones** (entregado más retenido que el pago descuenta): en el pago en efectivo (retiro y dinero guardado), en lo pagado del mes (lo que Cuentas por pagar responde al Libro, los avisos de cheques y notas, «lo pagado en el mes» de la ventana y R9), en los avisos anticipados de las dos ventanas y al reaplicar, donde solo se suma la diferencia entre lo retenido nuevo y lo anterior. En R9, «efectivo» sigue siendo lo entregado y lleva una leyenda que lo dice. Ejemplo probado: dos facturas de 15,400.00 con 687.50 retenidos se pagan con 29,425.00 y el segundo pago se bloquea por 30,800.00.
+- **Candados:** Planilla pide `cuentas-por-cobrar.tomar_dinero_guardado` con sus filas ya bloqueadas y antes de publicar, al pagar, al entregar un anticipo y al anular. Una prueba hace de salida a medias en PostgreSQL real y comprueba que Planilla espera sin tener el candado de contabilizar.
+- **Reaplicar** solo se rechaza si sube lo pagado en efectivo a un documento del umbral o más, o lo retenido (que suma al mes). Lo demás que diga el Libro, también el «avisar» sin datos fiscales, sale como aviso.
+- **Pantallas:** el faltante manda a pagar la factura «con el dinero guardado» si se llevan las deudas con proveedores; la página de un solo proveedor ya no habla de reparto; anular advierte «solo si el dinero no salió o si ya se lo devolvieron»; el selector se bloquea mientras envía y escoger el mismo proveedor no borra lo escrito; el rechazo por dinero ya contado o mes cerrado habla del pago.
+
+**Límites anotados, no programados**
+- Reaplicar no vuelve a mirar el umbral de un pago que ya usó la excepción (dictamen, punto 9): queda auditado como «corregir».
+- Reaplicar hacia un documento con efecto fiscal desde uno sin efecto, con el mes ya en el umbral por un pago posterior, ahora pasa con aviso. Es raro (un mismo proveedor suele tener el mismo régimen).
+- El reporte de Caja chica y Cuentas por liquidar ya sumaban antes de retenciones; no cambian.
+- El caso 5 del pequeño contribuyente se prueba por la vía del retiro (`cuentas-por-pagar-pagos-efectivo-bancarizacion`), no con el dinero guardado: usa el mismo evaluador.
+- El caso 9b (faltante ya ajustado) solo tiene el texto fijo de la ventana.
+- Sin prueba del composable de la página (conservar la clave tras un fallo), ni del texto de la lista de pagos o de la tarjeta de salida «Proveedor».
+- La prueba de la llave hacia otra empresa sigue sin comprobar el nombre de la restricción, y la de migración no parte de una base anterior.
+- Un pago en efectivo desde un retiro sigue ignorando en silencio una fecha distinta de hoy al anular (comportamiento anterior).
+- Falta cotejar el artículo 20 del Decreto 20-2006 (reformado por el 27 del 4-2012) con el texto oficial antes de citarlo en las ayudas.
+- Sigue pendiente la revisión de `seguridad` y `contador-guatemala` (§31).
