@@ -12,8 +12,11 @@ import {
   type RentaAlCerrar,
   type Siembra,
 } from './soporte/escenario-de-renta-al-cerrar.js';
+import { relojDeLaAplicacionEn } from './soporte/reloj.js';
 
 const entorno = usarEntornoApi();
+// Sus datos tienen fechas de 2026.
+relojDeLaAplicacionEn();
 let r: RentaAlCerrar;
 let grano = '';
 let silo = '';

@@ -210,3 +210,9 @@ export function nitValido(cuerpo: string): string {
 export function haceDias(dias: number, desde: string = HOY): string {
   return new Date(new Date(`${desde}T00:00:00Z`).getTime() - dias * 86_400_000).toISOString().slice(0, 10);
 }
+
+/** `dias`, sin pasar del 1 de enero: para que `haceDias` no salga del ejercicio en curso. */
+export function diasDelEjercicio(dias: number): number {
+  const desdeEnero = (Date.parse(HOY) - Date.parse(`${HOY.slice(0, 4)}-01-01`)) / 86_400_000;
+  return Math.min(dias, desdeEnero);
+}

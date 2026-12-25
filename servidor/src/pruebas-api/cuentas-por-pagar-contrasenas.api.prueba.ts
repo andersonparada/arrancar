@@ -63,7 +63,7 @@ describe('crear una contraseña', () => {
   });
 
   it('con un saldo inicial: su saldo ya va neto y las retenciones por practicar se informan sin restarlas', async () => {
-    const saldo = await mundo.documentos.sembrarSaldoInicial({ fechaEmision: haceDias(40) });
+    const saldo = await mundo.documentos.sembrarSaldoInicial({ fechaEmision: haceDias(40), vencimiento: haceDias(10) });
 
     const respuesta = await mundo.crear(cuerpoDe(mundo.escenario.proveedorId, [saldo]));
 

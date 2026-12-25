@@ -17,8 +17,11 @@ import {
 } from './soporte/escenario-de-asignaciones.js';
 import { crearTerceroDePrueba, RUTA_DE_CONTRATOS } from './soporte/escenario-de-contratos.js';
 import { cicloConContratoDe, cuerpoDeRentaDe } from './soporte/escenario-de-renta-en-especie.js';
+import { relojDeLaAplicacionEn } from './soporte/reloj.js';
 
 const entorno = usarEntornoApi();
+// Sus datos tienen fechas de 2026.
+relojDeLaAplicacionEn();
 let e: EscenarioDeAsignaciones;
 let articuloId = '';
 let referenciasDeArticulos: Awaited<ReturnType<typeof crearReferencias>>;

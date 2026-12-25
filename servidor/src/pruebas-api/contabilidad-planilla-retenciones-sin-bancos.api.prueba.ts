@@ -14,6 +14,7 @@ import {
 } from './contabilidad-planilla-retenciones.soporte.js';
 import { aprobarSemana } from './planilla-embargos-reintegro.soporte.js';
 import { RUTA_DE_PAGOS_DE_RETENCIONES as PAGOS, pagarPorApi } from './planilla-retenciones-pago.soporte.js';
+import { HOY } from './soporte/escenario-de-documentos.js';
 
 const entorno = usarEntornoApi();
 const INICIO = '2026-05-01';
@@ -46,8 +47,8 @@ const anular = async (pagoId: string) => {
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
 };
 
-const avisoDelMes = async (mes: number) => {
-  const revision = await revisar(base.cuenta.propietario, mes);
+const avisoDelMes = async (mes: number, ejercicio?: number) => {
+  const revision = await revisar(base.cuenta.propietario, mes, ejercicio);
   const hallazgos = revision.hallazgos as { codigo: string; mensaje: string; cantidad?: number }[];
   return hallazgos.find(({ codigo }) => codigo === 'retenciones_sin_efectivo');
 };
@@ -63,7 +64,7 @@ describe('pagado sin Bancos', () => {
     await anular(pago.id);
     expect(await saldoDeLaCuenta(base.caja)).toBe(0);
     expect(await avisoDelMes(6)).toBeDefined();
-    expect(await avisoDelMes(Number(new Date().toISOString().slice(5, 7)))).toBeDefined();
+    expect(await avisoDelMes(Number(HOY.slice(5, 7)), Number(HOY.slice(0, 4)))).toBeDefined();
   });
 
   it('en efectivo no avisa', async () => {

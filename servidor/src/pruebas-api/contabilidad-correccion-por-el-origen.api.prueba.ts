@@ -12,7 +12,7 @@ import { crearCuentaDeDetalle, saldoDeLaCuenta } from './soporte/contabilidad-de
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { AJUSTES, aprobarAjuste, registrarAjuste } from './soporte/escenario-de-ajustes.js';
 import { deMes } from './soporte/escenario-de-cierre-mensual.js';
-import { haceDias, HOY, RUTA_DOCUMENTOS } from './soporte/escenario-de-documentos.js';
+import { diasDelEjercicio, haceDias, HOY, RUTA_DOCUMENTOS } from './soporte/escenario-de-documentos.js';
 import {
   enlazar,
   prepararHechosDeInventarios,
@@ -109,13 +109,13 @@ async function notaDeUnaCompraAnterior() {
     fecha: ANTES_DE_LA_CONTABILIDAD,
   });
   ok(recibida, 201);
+  const reciente = haceDias(diasDelEjercicio(6));
   const nota = await registrarDocumento(h.e, {
-    ...{ fechaEmision: haceDias(6), fechaRecepcion: haceDias(6), tipo: 'nota_de_credito', serie: 'N' },
+    ...{ fechaEmision: reciente, fechaRecepcion: reciente, tipo: 'nota_de_credito', serie: 'N' },
     documentoAfectadoId: factura.documentoId,
     lineas: [lineaDeInventario(h.e, '224.00', { esInventario: false })],
   });
-  const entradaId = recibida.cuerpo.documentos[0].renglones[0].movimientoId as string;
-  return { lineaId: nota.lineaIds[0]!, entradaId };
+  return { lineaId: nota.lineaIds[0]!, entradaId: recibida.cuerpo.documentos[0].renglones[0].movimientoId as string };
 }
 
 describe('H3: la nota que fue a «otros ingresos»', () => {
@@ -131,7 +131,7 @@ describe('H3: la nota que fue a «otros ingresos»', () => {
     const nueva = creada.cuerpo.id as string;
     ok(await enlazar(h.propietario, 'otros_ingresos', { cuentaId: nueva }));
 
-    ok(await devolver(h.e, { ...nota, cantidad: '2', dias: 3 }), 201);
+    ok(await devolver(h.e, { ...nota, cantidad: '2', dias: diasDelEjercicio(3) }), 201);
 
     expect(await h.saldo('ingresos')).toBe(antes);
     expect(await saldoDeLaCuenta(nueva)).toBe(0);

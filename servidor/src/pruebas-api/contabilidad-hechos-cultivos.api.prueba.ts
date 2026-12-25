@@ -16,8 +16,11 @@ import {
   type EscenarioDeSiembras,
 } from './soporte/escenario-de-ciclos.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
+import { relojDeLaAplicacionEn } from './soporte/reloj.js';
 
 const entorno = usarEntornoApi();
+// Sus datos tienen fechas de 2026.
+relojDeLaAplicacionEn();
 let escenario: EscenarioDeSiembras;
 let propietario: ClienteApi;
 let tipoDeLaborId = '';

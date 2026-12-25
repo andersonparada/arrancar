@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { deMes } from './soporte/escenario-de-cierre-mensual.js';
-import { haceDias, HOY } from './soporte/escenario-de-documentos.js';
+import { diasDelEjercicio, haceDias, HOY } from './soporte/escenario-de-documentos.js';
 import {
   prepararHechosDeInventarios,
   type EscenarioDeHechosDeInventarios,
@@ -48,7 +48,7 @@ async function compraConNota(fecha: string) {
 }
 
 async function hallazgos() {
-  const dia = haceDias(3);
+  const dia = haceDias(diasDelEjercicio(3));
   const mes = deMes(Number(dia.slice(5, 7)), Number(dia.slice(0, 4)));
   const { cuerpo } = await h.propietario.get(`${mes}/revision`);
   return (cuerpo.hallazgos as { codigo: string; mensaje: string; nivel: string }[]).filter(
@@ -67,9 +67,9 @@ const avisosGuardados = async () => {
 
 describe('la nota de crédito y lo que la sigue en bodega', () => {
   it('del mismo año no avisa en el cierre', async () => {
-    const { lineaId, entradaId } = await compraConNota(haceDias(5));
+    const { lineaId, entradaId } = await compraConNota(haceDias(diasDelEjercicio(5)));
 
-    ok(await devolver(h.e, { lineaId, entradaId, cantidad: '2', dias: 3 }));
+    ok(await devolver(h.e, { lineaId, entradaId, cantidad: '2', dias: diasDelEjercicio(3) }));
 
     expect(await avisosGuardados()).toEqual([]);
     expect(await hallazgos()).toEqual([]);

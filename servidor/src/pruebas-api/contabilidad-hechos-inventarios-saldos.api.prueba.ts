@@ -30,6 +30,7 @@ import {
 import { fijarTransito, trasladar } from './soporte/escenario-de-traslados.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
+import { dentroDelEjercicioDe, ultimoDiaDelEjercicioDe } from './soporte/reloj.js';
 
 const entorno = usarEntornoApi();
 let h: EscenarioDeHechosDeInventarios;
@@ -196,10 +197,10 @@ describe('error de registro de una salida de un mes cerrado', () => {
     });
     const movimientoId = gasto.cuerpo.renglones[0].movimientoId;
 
-    const cambio = await h.cambios(['inventario', 'gasto', 'ingresos'], async () => {
+    const registrarElError = async () => {
       const ajuste = await registrarAjuste(h.propietario, {
         bodegaId: h.e.bodegaId,
-        fecha: HOY,
+        fecha: ultimoDiaDelEjercicioDe(fecha),
         lineas: [
           { articuloId: articulo, cantidad: '4', causa: 'error_de_registro', movimientoDeOrigenId: movimientoId },
         ],
@@ -207,7 +208,10 @@ describe('error de registro de una salida de un mes cerrado', () => {
       expect(ajuste.estado, JSON.stringify(ajuste.cuerpo)).toBe(201);
       const aprobado = await aprobarAjuste(aprobador, ajuste.cuerpo.id);
       expect(aprobado.estado, JSON.stringify(aprobado.cuerpo)).toBe(200);
-    });
+    };
+    const cambio = await h.cambios(['inventario', 'gasto', 'ingresos'], () =>
+      dentroDelEjercicioDe(fecha, registrarElError),
+    );
 
     expect(cambio).toEqual([40_000, -40_000, 0]);
     expect(await h.hechosConError()).toEqual([]);

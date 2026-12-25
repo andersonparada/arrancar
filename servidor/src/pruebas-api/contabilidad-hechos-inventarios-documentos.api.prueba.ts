@@ -191,7 +191,7 @@ describe('salida que ordena Ganadería y venta que ordena Cuentas por cobrar', (
     expect(await h.hechosConError()).toEqual([
       { nombre: 'inventarios.salida_por_venta', error_codigo: 'regla_de_venta_pendiente' },
     ]);
-    const revision = await revisar(h.propietario, Number(HOY.slice(5, 7)));
+    const revision = await revisar(h.propietario, Number(HOY.slice(5, 7)), Number(HOY.slice(0, 4)));
     expect(JSON.stringify(revision.hallazgos)).toContain('hechos');
   });
 });

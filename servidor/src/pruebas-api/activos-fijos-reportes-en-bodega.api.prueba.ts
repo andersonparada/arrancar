@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { claseDe, crearUbicaciones, datosDeActivo } from './soporte/escenario-de-activos.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { haceDias } from './soporte/escenario-de-documentos.js';
 
 const RUTA = '/api/activos-fijos/activos';
 const entorno = usarEntornoApi();
@@ -32,7 +33,9 @@ describe('en bodega desde que quedó disponible', () => {
       documentoDeSoporte: 'F-1',
     };
     expect((await cuenta.propietario.post(`${RUTA}/${id}/costos`, costo)).estado).toBe(201);
-    const uso = { activoIds: [id], fechaDeInicioDeUso: '2026-11-02' };
+    // Disponible hace menos de dos meses.
+    const disponible = haceDias(28);
+    const uso = { activoIds: [id], fechaDeInicioDeUso: disponible };
     const ubicacion = { localidadId, departamentoId: null, responsable: null };
     const puesto = await cuenta.propietario.post(`${RUTA}/poner-en-uso`, { ...uso, ubicacion });
     expect(puesto.estado, JSON.stringify(puesto.cuerpo)).toBe(200);
@@ -41,7 +44,7 @@ describe('en bodega desde que quedó disponible', () => {
       (f: { descripcion: string }) => f.descripcion === 'Obra antigua',
     );
 
-    expect(fila).toMatchObject({ desde: '2026-11-02', pasaDelAviso: false });
+    expect(fila).toMatchObject({ desde: disponible, pasaDelAviso: false });
     expect(fila.mesesEnBodega).toBeLessThan(2);
   });
 });
