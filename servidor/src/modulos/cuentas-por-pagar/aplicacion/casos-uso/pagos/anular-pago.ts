@@ -12,6 +12,7 @@ import { AnuladorDelPago, type AnulacionHechaEnBancos } from './anulador-del-pag
 import type { DependenciasDeCambiarPagos } from './dependencias-de-pagos.js';
 import { DesgloseDelPago } from './desglose-del-pago.js';
 import { DesgloseDelPagoEnEfectivo } from './desglose-del-pago-en-efectivo.js';
+import { DevolucionALoGuardado } from './devolucion-a-lo-guardado.js';
 import { LectorDelPago } from './lector-del-pago.js';
 import { MODULO_DE_ORIGEN } from './orden-a-bancos.js';
 
@@ -44,7 +45,8 @@ export async function pagoVigenteBloqueado(
  * pago `anulado` con su fecha contable, anula sus ajustes de diferencia, audita `anular` con el pago como estaba y publica
  * `pago_anulado` al confirmar. Una nota ligada, la cuenta de apertura y el efectivo no anulan nada en Bancos; la nota ligada
  * y el retiro del efectivo recuperan su disponible y su reparto por concepto se vuelve a fijar sin este pago. Un pago en
- * efectivo de un retiro ya liquidado no se anula (`RetiroLiquidado`): primero se reabre el retiro.
+ * efectivo de un retiro ya liquidado no se anula (`RetiroLiquidado`): primero se reabre el retiro. Si salió del dinero
+ * guardado de las ventas, ese dinero vuelve a estar guardado en la misma transacción.
  */
 export class AnularPago {
   private readonly anulador: AnuladorDelPago;
@@ -52,7 +54,10 @@ export class AnularPago {
   private readonly desglose: DesgloseDelPago;
   private readonly desgloseEnEfectivo: DesgloseDelPagoEnEfectivo;
 
+  private readonly devolucion: DevolucionALoGuardado;
+
   constructor(private readonly dependencias: DependenciasDeCambiarPagos) {
+    this.devolucion = new DevolucionALoGuardado(dependencias);
     this.anulador = new AnuladorDelPago(dependencias);
     this.lector = new LectorDelPago(dependencias);
     this.desglose = new DesgloseDelPago(dependencias);
@@ -75,12 +80,14 @@ export class AnularPago {
   private async anular(operador: Operador, pedido: PeticionParaAnularPago) {
     const { pagos, reglasParaAnular } = this.dependencias;
     const pago = await pagoVigenteBloqueado(this.dependencias, pedido.pagoId);
+    await this.devolucion.exigirPosible(operador, pago, pedido.fecha);
     const nota = await this.desglose.bloquearLaNota(pago);
     await this.anulador.revisar(pago, reglasParaAnular);
     const enBancos = await this.anularEnBancos(operador, pago, pedido);
     const eventos: EventoDominio[] = await this.anulador.anular(operador, pago, { motivo: pedido.motivo, ...enBancos });
     if (nota) await this.desglose.fijarLaNota(operador, nota);
     await this.desgloseEnEfectivo.fijar(operador, pago);
+    await this.devolucion.devolver(operador, pago, pedido.motivo);
     const anulado = (await pagos.buscar(pago.id))!;
     return { dto: (await this.lector.leer(operador, anulado)).dto, eventos };
   }

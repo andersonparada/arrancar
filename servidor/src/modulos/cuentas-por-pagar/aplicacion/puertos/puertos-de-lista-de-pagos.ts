@@ -43,6 +43,8 @@ export interface FilaDeListaDePagos {
   fechaDeAnulacion: string | null;
   /** El cheque o la nota de Bancos del pago, si tiene. */
   movimiento: { cuentaBancariaId: string; cuentaBancariaNombre: string; numero: number | null } | null;
+  /** El efectivo salió del dinero guardado de las ventas, no de un retiro. */
+  delDineroGuardado: boolean;
   /** El retiro de que sale el efectivo, si es en efectivo. */
   retiro: { id: string; numero: number; anioDeNumero: number; custodio: string } | null;
 }

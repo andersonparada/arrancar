@@ -99,3 +99,20 @@ export class SalidaConClaveReutilizada extends ReglaDeNegocioInfringida {
     super('Esa salida ya se envió con otros datos. Revise la lista antes de registrarla de nuevo.');
   }
 }
+
+/** Devolver lo de un pago anulado nunca se salta en silencio: el pago quedaría anulado y el dinero, afuera. */
+export class SalidaDelPagoNoCoincide extends ReglaDeNegocioInfringida {
+  readonly codigo = 'salida_del_pago_no_coincide';
+
+  constructor() {
+    super('No se encontró lo que salió del dinero guardado por este pago, o no coincide. No se anuló nada.');
+  }
+}
+
+export class MesCerradoParaDevolver extends ReglaDeNegocioInfringida {
+  readonly codigo = 'mes_de_salida_cerrado';
+
+  constructor() {
+    super('El mes de hoy ya se cerró: pida que lo reabran para anular este pago.');
+  }
+}

@@ -68,7 +68,7 @@ const COLUMNAS = sql`p.id::text as id, p.numero, p.anio_de_numero, p.proveedor_i
   p.moneda_de_los_cargos as moneda_de_los_cargos, p.moneda as moneda, p.monto_en_quetzales::text as monto_en_quetzales,
   p.estado, p.fecha_de_anulacion::text as fecha_de_anulacion, m.cuenta_bancaria_id::text as cuenta_id,
   cb.nombre as cuenta_nombre, coalesce(ch.numero, m.numero) as numero_del_documento, r.id::text as retiro_id,
-  r.numero as retiro_numero, r.anio_de_numero as retiro_anio, r.custodio,
+  r.numero as retiro_numero, r.anio_de_numero as retiro_anio, r.custodio, p.del_dinero_guardado,
   ${EFECTO_DEL_PAGO}::text as fecha_de_efecto`;
 
 const aMovimiento = (fila: Fila): FilaDeListaDePagos['movimiento'] =>
@@ -111,6 +111,7 @@ function aFila(fila: Fila, contrasenas: FilaDeListaDePagos['contrasenas']): Fila
     estado: fila.estado === 'anulado' ? 'anulado' : 'vigente',
     fechaDeAnulacion: textoONulo(fila.fecha_de_anulacion),
     movimiento: aMovimiento(fila),
+    delDineroGuardado: String(fila.del_dinero_guardado) === 'true',
     retiro: aRetiro(fila),
   };
 }

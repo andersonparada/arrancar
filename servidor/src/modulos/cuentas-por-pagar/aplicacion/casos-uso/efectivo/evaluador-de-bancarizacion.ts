@@ -1,5 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { CargoPorBancarizar } from '../../../../core/contratos/libro-de-compras.contratos.js';
+import type {
+  CargoPorBancarizar,
+  EvaluacionDeBancarizacion,
+} from '../../../../core/contratos/libro-de-compras.contratos.js';
 import { etiquetaDe } from '../../../dominio/documento-por-pagar.js';
 import {
   EfectivoSobreElUmbral,
@@ -27,6 +30,14 @@ export interface PagoPorBancarizar {
   puedeSinBancarizar: boolean;
 }
 
+export interface ConsultaDeBancarizacion {
+  proveedorId: string;
+  fecha: string;
+  fechaDeInicio: string | null;
+  montoCentavos: number;
+  lineas: readonly LineaRevisada[];
+}
+
 /**
  * La bancarización de un pago en efectivo (§5.3): le pide al libro que la evalúe (`libro-de-compras.evaluar_bancarizacion`:
  * suma lo pagado al proveedor en el mes por todos los módulos, mira qué perdería la empresa según su régimen y el documento y
@@ -40,18 +51,27 @@ export class EvaluadorDeBancarizacion {
    * @throws EfectivoSobreElUmbral, MotivoSinBancarizarObligatorio
    */
   async evaluar(operador: Operador, por: PagoPorBancarizar): Promise<BancarizacionDelPago> {
-    const { pago, fecha } = por;
-    const evaluacion = await this.dependencias.bancarizacionDelLibro.evaluar(operador, {
-      proveedorId: pago.peticion.proveedorId,
-      proveedorNombre: pago.lineas[0]!.fila.libro.proveedorNombre,
-      fecha,
-      montoEnEfectivoCentavos: pago.lineas.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0),
-      cargos: await this.cargos(pago.lineas, por.fechaDeInicio),
-    });
+    const { pago, fecha, fechaDeInicio } = por;
+    const { proveedorId } = pago.peticion;
+    const montoCentavos = pago.lineas.reduce((suma, linea) => suma + linea.montoCentavos, 0);
+    const consulta = { proveedorId, fecha, fechaDeInicio, montoCentavos, lineas: pago.lineas };
+    const evaluacion = await this.consultar(operador, consulta);
     if (evaluacion.resultado === 'libre') return { avisos: [], motivoSinBancarizar: null };
     const mensaje = evaluacion.mensaje ?? '';
     if (evaluacion.resultado === 'avisar') return { avisos: [mensaje], motivoSinBancarizar: null };
     return { avisos: [mensaje], motivoSinBancarizar: this.motivo(por, mensaje) };
+  }
+
+  /** Lo que dice el libro de pagar en efectivo esos cargos: `montoCentavos` es lo que aún no está en lo pagado. */
+  async consultar(operador: Operador, consulta: ConsultaDeBancarizacion): Promise<EvaluacionDeBancarizacion> {
+    const { proveedorId, fecha, montoCentavos, lineas, fechaDeInicio } = consulta;
+    return this.dependencias.bancarizacionDelLibro.evaluar(operador, {
+      proveedorId,
+      proveedorNombre: lineas[0]!.fila.libro.proveedorNombre,
+      fecha,
+      montoEnEfectivoCentavos: montoCentavos,
+      cargos: await this.cargos(lineas, fechaDeInicio),
+    });
   }
 
   /** El motivo de la excepción: solo lo acepta de quien tiene el permiso, que además debe escribirlo. */

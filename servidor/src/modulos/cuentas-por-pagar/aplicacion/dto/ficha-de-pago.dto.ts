@@ -65,6 +65,8 @@ export interface PagoResumenDto {
   /** Solo en un pago anulado. */
   fechaDeAnulacion: string | null;
   movimiento: { cuentaBancariaId: string; cuentaBancariaNombre: string; numero: number | null } | null;
+  /** El efectivo salió del dinero guardado de las ventas, no de un retiro. */
+  delDineroGuardado: boolean;
   retiro: { id: string; numero: string; custodio: string } | null;
 }
 

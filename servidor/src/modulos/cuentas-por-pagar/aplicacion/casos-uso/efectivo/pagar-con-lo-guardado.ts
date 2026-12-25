@@ -1,6 +1,10 @@
 import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { PagoConClaveReutilizada, PagoRepetidoYaAnulado } from '../../../dominio/errores-de-pagos-con-lo-guardado.js';
+import {
+  DineroGuardadoNoDisponible,
+  PagoConClaveReutilizada,
+  PagoRepetidoYaAnulado,
+} from '../../../dominio/errores-de-pagos-con-lo-guardado.js';
 import type { PagoDto } from '../../dto/registro-de-pago.dto.js';
 import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import { pedidoEnCentavos, sumaDe, type PedidoEnCentavos } from '../pagos/comunes-del-registro.js';
@@ -36,7 +40,7 @@ export class PagarConLoGuardado {
    */
   async ejecutar(operador: Operador, pedido: PedidoConLoGuardado): Promise<PagoDto> {
     const pedidas = pedidoEnCentavos({ forma: 'efectivo', retiroId: null, ...pedido });
-    await this.dependencias.dineroGuardado.exigirDisponible(operador);
+    if (!(await this.dependencias.dineroGuardado.estaDisponible(operador))) throw new DineroGuardadoNoDisponible();
     if (!pedido.puedeSacarDeLoGuardado) throw new AccesoDenegado(SIN_PERMISO);
     const { dto } = await ejecutarYPublicar(this.dependencias, operador, {
       trabajo: () => this.pagar(operador, pedido, pedidas),

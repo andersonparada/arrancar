@@ -17,6 +17,7 @@ const fila = (cambios: Partial<FilaDeListaDePagos> = {}): FilaDeListaDePagos => 
   estado: 'vigente',
   fechaDeAnulacion: null,
   movimiento: null,
+  delDineroGuardado: false,
   retiro: null,
   ...cambios,
 });

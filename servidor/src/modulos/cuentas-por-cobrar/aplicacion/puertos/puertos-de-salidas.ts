@@ -23,6 +23,8 @@ export interface RepositorioDeSalidasDeValores {
   /** La vigente que paga ese pago o anticipo, con la fila bloqueada. */
   hayVigenteDePlanilla(documento: DocumentoPagadoConLoGuardado): Promise<boolean>;
   bloquearVigenteDePlanilla(documento: DocumentoPagadoConLoGuardado): Promise<SalidaDeValores | null>;
+  /** La vigente de ese pago de Cuentas por pagar, con la fila bloqueada. */
+  bloquearVigenteDeProveedor(pagoDeProveedorId: string): Promise<SalidaDeValores | null>;
   /** El dinero salió, pero a otra persona: la salida queda, ligada al anticipo correcto. */
   ligarAlAnticipo(id: string, anticipo: { anticipoDePlanillaId: string; entregadoA: string }): Promise<void>;
   porClave(clave: string): Promise<{ id: string; hashDelContenido: string | null } | null>;
