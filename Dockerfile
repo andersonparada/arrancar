@@ -30,5 +30,6 @@ RUN mkdir -p /datos/archivos && chown -R node:node /datos
 USER node
 WORKDIR /app/servidor
 EXPOSE 3100
-# Aplica las migraciones pendientes antes de arrancar.
-CMD ["sh", "-c", "node dist/modulos/core/base-datos/migrar.js && exec node dist/principal.js"]
+# Solo la aplicación, sin la credencial del dueño de la base. Las migraciones las aplica antes el servicio `migrar`
+# de infra/docker-compose.yml con `node dist/modulos/core/base-datos/migrar.js` (R-7).
+CMD ["node", "dist/principal.js"]

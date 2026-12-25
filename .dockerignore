@@ -1,11 +1,14 @@
 **/node_modules
 **/dist
-servidor/almacenamiento
-servidor/almacenamiento-pruebas
-servidor/almacenamiento-demo
-.env
-.env.*
+**/almacenamiento
+**/almacenamiento-pruebas
+**/almacenamiento-demo
+# Ningún secreto ni dato entra a la imagen, ni siquiera a la etapa de construcción.
+**/.env
+**/.env.*
 .git
+.claude
 infra/respaldos
+infra/respaldos-externos
 infra/config
 docs

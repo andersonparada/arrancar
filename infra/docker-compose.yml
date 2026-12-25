@@ -2,39 +2,86 @@
 name: arrancar
 
 services:
+  # El superusuario `postgres` solo crea el servidor y sirve para emergencias: su contraseña no llega a ningún otro
+  # servicio. El dueño de la base es `arrancar_dueno`, sin superusuario (postgres/init/01-roles.sh).
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: arrancar
-      POSTGRES_USER: arrancar
+      POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD}
+      ARRANCAR_DUENO_PASSWORD: ${ARRANCAR_DUENO_PASSWORD:?Defina ARRANCAR_DUENO_PASSWORD}
       ARRANCAR_APP_PASSWORD: ${ARRANCAR_APP_PASSWORD:?Defina ARRANCAR_APP_PASSWORD}
     volumes:
       - datos-postgres:/var/lib/postgresql/data
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    logging: &registros
+      driver: json-file
+      options: { max-size: '10m', max-file: '5' }
     healthcheck:
-      test: ['CMD', 'pg_isready', '-U', 'arrancar', '-d', 'arrancar']
-      interval: 10s
-      retries: 10
+      # Por TCP: mientras la base nace, el servidor temporal solo escucha en el socket.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'arrancar']
+      interval: 5s
+      retries: 30
+
+  # Un solo uso: aplica las migraciones con el dueño de la base y termina. La aplicación arranca solo si terminó bien.
+  migrar:
+    image: arrancar:${VERSION:-actual}
+    pull_policy: never
+    restart: 'no'
+    command: ['node', 'dist/modulos/core/base-datos/migrar.js']
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *registros
+    environment: &entorno-del-dueno
+      URL_PUBLICA: ${URL_PUBLICA:-https://${DOMINIO:?Defina DOMINIO}}
+      DATABASE_URL: postgres://arrancar_app:${ARRANCAR_APP_PASSWORD}@postgres:5432/arrancar
+      DATABASE_URL_PROPIETARIO: postgres://arrancar_dueno:${ARRANCAR_DUENO_PASSWORD}@postgres:5432/arrancar
+
+  # A mano, una vez: `docker compose run --rm sembrar` crea el usuario de soporte. Es el único que ve su contraseña.
+  sembrar:
+    image: arrancar:${VERSION:-actual}
+    pull_policy: never
+    restart: 'no'
+    profiles: [herramientas]
+    command: ['node', 'dist/modulos/core/base-datos/sembrar.js']
+    depends_on:
+      migrar:
+        condition: service_completed_successfully
+    environment:
+      <<: *entorno-del-dueno
+      SUPERACCESO_USUARIO: ${SUPERACCESO_USUARIO:-}
+      SUPERACCESO_CONTRASENA: ${SUPERACCESO_CONTRASENA:-}
 
   app:
     build: ..
+    # Con la versión en la etiqueta se puede volver a la imagen anterior sin construirla (docs/INSTALACION.md).
+    image: arrancar:${VERSION:-actual}
     restart: unless-stopped
     # Una sola réplica: los límites de frecuencia (@fastify/rate-limit) cuentan en la memoria del proceso. Con más réplicas hay que
     # pasar el contador a Redis (opción `redis`); ver docs/ARQUITECTURA.md §4.7.1.
     # El PDF del libro de compras se dibuja en el proceso: el tope evita que una emisión grande tumbe el servidor.
     mem_limit: 1g
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrar:
+        condition: service_completed_successfully
+    logging: *registros
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3100/api/salud').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))
+      interval: 30s
+      start_period: 30s
+    # Sin DATABASE_URL_PROPIETARIO ni SUPERACCESO_*: en producción la app no arranca si los recibe (R-7).
     environment:
       PUERTO: 3100
-      URL_PUBLICA: https://${DOMINIO:?Defina DOMINIO}
+      URL_PUBLICA: ${URL_PUBLICA:-https://${DOMINIO}}
       DATABASE_URL: postgres://arrancar_app:${ARRANCAR_APP_PASSWORD}@postgres:5432/arrancar
-      DATABASE_URL_PROPIETARIO: postgres://arrancar:${POSTGRES_PASSWORD}@postgres:5432/arrancar
-      SUPERACCESO_USUARIO: ${SUPERACCESO_USUARIO:-}
-      SUPERACCESO_CONTRASENA: ${SUPERACCESO_CONTRASENA:-}
       RUTA_CONFIG_INSTALACION: ${RUTA_CONFIG_INSTALACION:-}
       DEPURAR_HUERFANOS: ${DEPURAR_HUERFANOS:-true}
       CARGAR_TIPOS_DE_CAMBIO: ${CARGAR_TIPOS_DE_CAMBIO:-}
@@ -50,10 +97,11 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    logging: *registros
     depends_on: [app]
     ports:
-      - '80:80'
-      - '443:443'
+      - '${PUERTO_HTTP:-80}:80'
+      - '${PUERTO_HTTPS:-443}:443'
     environment:
       DOMINIO: ${DOMINIO}
     volumes:
@@ -68,7 +116,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGPASSWORD: ${ARRANCAR_DUENO_PASSWORD}
       DIAS_RETENCION: ${DIAS_RETENCION:-14}
       MESES_RETENCION_MENSUAL: ${MESES_RETENCION_MENSUAL:-60}
     volumes:

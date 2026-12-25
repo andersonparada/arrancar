@@ -32,7 +32,7 @@ depurar_respaldos() {
 
 while true; do
   fecha=$(date +%Y-%m-%d_%H%M)
-  pg_dump -h postgres -U arrancar -d arrancar -Fc -f "/respaldos/arrancar_${fecha}.dump"
+  pg_dump -h postgres -U arrancar_dueno -d arrancar -Fc -f "/respaldos/arrancar_${fecha}.dump"
   tar -czf "/respaldos/archivos_${fecha}.tar.gz" -C /archivos .
   guardar_respaldo_mensual "${fecha}"
   depurar_respaldos
