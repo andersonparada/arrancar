@@ -247,11 +247,12 @@ docker compose run --rm restaurar "$paquete" &&
 docker compose up -d --build
 ```
 
-**Desde la copia externa** (monte el destino en `RESPALDO_CARPETA_EXTERNA` y traiga la llave privada):
+**Desde la copia externa** (monte el destino en `RESPALDO_CARPETA_EXTERNA` y **copie** la llave privada a una carpeta
+temporal del servidor; `llave` apunta a esa copia, porque el bloque la borra al terminar: nunca a su memoria USB):
 
 ```bash
 paquete=arrancar_AAAA-MM-DD_HHMMSS.tar.age    # o mensuales/arrancar_....tar.age
-llave=/ruta/llave-arrancar.txt
+llave=/root/temporal/llave-arrancar.txt    # la copia, no el original
 docker compose up -d postgres &&
 docker compose run --rm -v "$llave:/llave.txt:ro" restaurar "/externo/$paquete" &&
 rm "$llave" &&

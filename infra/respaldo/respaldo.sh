@@ -70,6 +70,7 @@ guardar_mensual() {
   # Se copia a un nombre aparte: un mensual cortado (disco lleno, apagón) pasaría por el del mes.
   parcial=$(mktemp "${CARPETA}/mensuales/.parcial.XXXXXX")
   cp -p "$1" "${parcial}" || { rm -f "${parcial}"; return 1; }
+  sync
   mv "${parcial}" "${CARPETA}/mensuales/$(basename "$1")"
   echo "Respaldo mensual ${mes} guardado"
 }
@@ -96,10 +97,12 @@ respaldar() {
   trabajo=$(mktemp -d "${CARPETA}/.trabajo.XXXXXX")
   trap 'rm -rf "${trabajo}"' EXIT
   armar_paquete "${trabajo}" "${trabajo}/paquete.tar"
-  # Con el cambio de nombre al final, nunca queda a la vista un respaldo a medias.
+  # Con el cambio de nombre al final, y lo escrito ya en el disco, nunca queda a la vista un respaldo a medias.
+  sync
   mv "${trabajo}/paquete.tar" "${CARPETA}/${nombre}"
-  guardar_mensual "${CARPETA}/${nombre}" "${trabajo}/conteos.txt"
+  # Se depura antes del mensual: con el disco justo, lo vencido le deja lugar.
   depurar "${CARPETA}"
+  guardar_mensual "${CARPETA}/${nombre}" "${trabajo}/conteos.txt"
   touch "${MARCA}"
   echo "Respaldo completado: ${nombre}"
   [ -n "${RESPALDO_CLAVE_PUBLICA:-}" ] || echo 'AVISO: sin copia fuera del servidor (RESPALDO_CLAVE_PUBLICA vacía).'
@@ -141,7 +144,9 @@ cifrar_y_copiar() {
   # Si no cabe o el destino falla, no quedan pedazos que llenen el disco en cada reintento.
   age -r "${RESPALDO_CLAVE_PUBLICA}" -o "${parcial}" "$1" || { rm -f "${parcial}"; return 1; }
   # La firma se escribe antes: ninguna copia queda a la vista sin ella.
-  [ -z "${RESPALDO_CLAVE_FIRMA:-}" ] || firma_de "${parcial}" >"${destino}.firma"
+  if [ -n "${RESPALDO_CLAVE_FIRMA:-}" ]; then
+    firma_de "${parcial}" >"${destino}.firma" || { rm -f "${parcial}" "${destino}.firma"; return 1; }
+  fi
   touch -r "$1" "${parcial}"
   # Van cifradas: cualquiera puede leerlas, para que otro programa las pueda subir o copiar sin ser root.
   chmod 644 "${parcial}"
