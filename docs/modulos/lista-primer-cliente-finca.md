@@ -155,3 +155,79 @@ Tiene fecha propia la planilla de **Bono 14** (parte de PL-20 a PL-25): lista en
 ## Texto para pegar en el diseño
 
 > **Respuesta del representante del usuario (2026-12-24).** El primer cliente es una finca de tabaco, milpa y papaya. Antes del primer día van 16 trabajos: SUITE-2027; PL-PROV-0, PL-11a, PL-11b, PL-11c (solo el desbloqueo con fecha) y CU-9c; CXC-DG-C y VCJ-9 (solo la venta con factura transcrita; se quita si la finca no está inscrita en el IVA); INST-6, R-7, INST-2, INST-3, INST-4, INST-1 e INST-8; y un solo recorrido de punta a punta en lugar de cinco pruebas. En el primer mes, 14. Lo demás depende de las respuestas de la finca o va después. Arranca sin Contabilidad. Un hallazgo nuevo entra en «antes» solo si, en el uso normal de esta finca, impide trabajar, da cifras malas, pierde datos, incumple la ley o abre un hueco de seguridad. Pendiente de que el dueño confirme el recorte, porque cambia pasos que `docs/PLAN.md` marca como obligatorios.
+
+**Las correcciones del contador de `diseno-dinero-guardado-salidas-y-conteo.md` §20 (A-1 a A-4 y M-1 a M-6) mandan sobre este texto.**
+
+## Contabilidad desde el primer día. Respuesta del representante del usuario (2026-12-24)
+
+_Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correctas en el uso normal, y lo raro con salida manual se anota. Por eso los 15 pasos de la pregunta 16 quedan en 2 trabajos. El dueño puede revertirlo._
+
+| Grupo | Trabajos |
+|---|---|
+| **Antes del primer día** | **16** (15 sin factura; uno más si compra seguido con el efectivo de la venta) y 5 tareas sin código |
+| **Antes del primer cierre** | **2** |
+| **Primer mes** | 14, sin cambio. EM-2.14 y EM-2.15 siguen yendo antes de cerrar la carga inicial |
+
+**Orden**
+
+| Tanda | Qué | Condición |
+|---|---|---|
+| 0 | SUITE-2027 | Antes del 31 de diciembre |
+| 1 | PL-PROV-0, PL-11a, PL-11b, PL-11c corta y CU-9c | **PL-11b no se une sin su regla contable** (§13, punto 4 del diseño de la cuadrilla): «Mano de obra por asignar» queda en 0.00 por planilla y localidad, también al anular |
+| 2 | CXC-DG-C corta y luego VCJ-9 corta | Una detrás de otra: comparten módulo y migraciones. El commit 3 de CXC-DG-C espera a PL-11b. El commit 1 de VCJ-9 puede adelantarse |
+| 3 | Servidor: INST-6, R-7, INST-2, INST-3, INST-4, INST-1 e INST-8 | A la par de las tandas 1 y 2 |
+| 4 | Recorrido de la finca | **La finca empieza** |
+| 5 | VCJ-12 corta | Después de CXC-DG-C y VCJ-9. Puede empezar antes de que la finca arranque |
+| 6 | Recorrido hasta cerrar el mes, contra un cálculo a mano (reemplaza CT-QA) | **Primer cierre** |
+
+**Tarea sin código nueva, antes del primer día: Excel de cuentas y enlaces** (reemplaza CT-1p). Lo propone `contador-guatemala` y lo firma el contador de la finca.
+
+**Se suma a la hoja de alta**
+- La empresa y la contabilidad empiezan el mismo día, el primero de un mes.
+- Cartera encendida desde el primer día.
+- La carga se revisa antes de cerrarla. El contador hace a mano, una vez, la apertura de sueldos y cuotas por pagar, efectivo y capital. Clientes la da el sistema cuando esté VCJ-12: **no se asienta a mano**.
+- Fijar el tope del cobro sin caja: empieza en Q0.00, y así todo cobro en efectivo pide a otra persona.
+- No marcar compras como activo fijo si ese módulo no se usa.
+
+**A mano, sin programar**
+
+| Paso | Qué se hace |
+|---|---|
+| CU-CT-d | Corregir en el mismo mes; si no, motivo en el cierre. **Es el siguiente en programarse**, a más tardar en el tercer mes |
+| CT-ORI-t | Sin partida; motivo en el cierre |
+| CT-ORI-r | Reabrir la carga y corregir; con un mes ya cerrado, partida del contador |
+| CT-ORI-p y q | Partida del contador y marcar como resuelto |
+| CT-ORI-s | Partida del contador; no aplica sin crédito fiscal |
+| CT-INV-d | Partida del contador |
+| CT-INV-c, CT-ORI-j y CT-ORI-l | No aplican a esta finca |
+| CU-CT-e y f | Revisión del contador en diciembre |
+| Cada mes | Impuesto del mes, depreciación y la semana partida entre dos meses. Esta última se evita cortando la planilla a fin de mes |
+
+**Con fecha propia:** la partida de cierre anual, antes de diciembre de 2027. El contador no la encontró programada; hay que confirmarlo.
+
+**Regla que sigue:** un hallazgo entra en «antes» solo si, en el uso normal de esta finca, impide trabajar, da cifras malas, pierde datos, incumple la ley o abre un hueco de seguridad.
+
+## Diez preguntas para el papá
+
+1. **¿Me presta su constancia del RTU, la hoja de la SAT? ¿La finca está a nombre suyo o de una sociedad?**
+   _Decide el impuesto, si VCJ-12 lleva «IVA pendiente» y si está obligado a llevar contabilidad completa. Eso último lo confirma su contador._
+2. **Cuando vende, ¿da factura siempre, a veces o nunca? ¿Dónde la hace? ¿Algún comprador le hace la factura a usted o le descuenta impuesto?**
+   _«Nunca» quita VCJ-9. Si está inscrito y vende sin factura, lo revisa su contador antes de empezar._
+3. **¿Cómo le pagan los compradores: efectivo, depósito o cheque? ¿Cuánto es lo más que recibe en efectivo en una venta?**
+   _Fija el tope del cobro. Si recibe cheques seguido, CXC-5v entra en el primer mes._
+4. **¿Compra abono, veneno o diésel con el mismo efectivo de la venta? ¿Cada cuánto?**
+   _Si es seguido, entra CXC-DG-G antes del primer día. Es la respuesta que más puede mover el trabajo._
+5. **El día de pago, ¿de dónde sale el dinero: de la venta, del banco o de su bolsa? ¿Pone usted dinero propio seguido?**
+   _Pagar con la venta ya queda cubierto. Si pone dinero cada semana, hay que poder anotarlo._
+6. **¿Tiene cuenta de banco solo para la finca y quiere llevarla en el sistema?**
+   _Recomiendo que sí. Si no, los depósitos se anotan como salida._
+7. **¿Quién cobra, quién guarda el dinero, quién paga y quién podría contarlo aparte? ¿Quién es su contador?**
+   _Define usuarios, permisos y quién firma las cuentas._
+8. **¿Da comida como parte del pago? ¿Alguien gana sueldo fijo y además le paga por día o por tarea?**
+   _Si dice que sí, PL-DESC-b sube a «antes»._
+9. **¿Cuántos trabajan con usted todo el año? ¿A alguno le descuentan por orden de un juez o por pensión?**
+   _Con 10 o más, PL-INTECAP. Con descuento por orden de juez, PL-EMB-1 antes de su primer pago._
+10. **¿Quiénes trabajan domingos o días de asueto, además del regador y el guardián?**
+    _Si son más, PL-ASU sube a «antes»._
+
+**Las más urgentes son la 1, la 2 y la 4:** conviene tenerlas antes de empezar VCJ-9.

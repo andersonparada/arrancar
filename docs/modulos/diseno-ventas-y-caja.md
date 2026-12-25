@@ -9868,3 +9868,246 @@ permisos ni variables nuevas.
 - `devoluciones.tope_de_caja_sin_autorizacion` (punto 14) todavía no existe. Al programarlo se agrega a
   `TOPES_QUE_PIDEN_SEGUNDA_PERSONA`.
 - Con AUD-2: `ajustes.tope_diferencia_menor` pasa a `auditada` y a esta pantalla.
+
+**Las correcciones del contador de `diseno-dinero-guardado-salidas-y-conteo.md` §20 (A-1 a A-4 y M-1 a M-6) mandan sobre este texto.**
+
+### VCJ-9, alcance corto. Respuesta del representante del usuario (2026-12-24)
+
+_El dueño puede revisarla y cambiarla. Sale de la lista si la finca no emite factura._
+
+**Qué es.** «Venta con factura»: un solo registro de una venta cuya factura se hizo en otro sistema. Saca la cosecha de bodega, la anota en el Libro de ventas y crea **un solo cargo**. Usa la venta formal `transcrito` que las tablas ya admiten.
+
+**Se captura:** cliente, tipo, serie, número, autorización, fecha de emisión, localidad, total escrito, líneas (producto, lote, cantidad, precio y descuento), condición, pagos y clave contra repetidos.
+
+**Reglas**
+1. Todo en una transacción: líneas, bodega, certificación y venta, Libro (que crea el cargo), recibos y auditoría.
+2. De contado también hay cargo, y el recibo RC lo paga completo.
+3. El total cuadra al centavo con el escrito.
+4. El ingreso y la salida de bodega llevan la fecha de emisión. No puede ser futura ni anterior al inicio; respeta el mes cerrado de Inventarios y el período declarado.
+5. Pide Libro de ventas y cartera encendidos, NIT, régimen y concepto de ingreso por producto.
+6. Tipos: FACT, FCAM (solo a crédito), FPEQ, FCAP, FARP, FCRP, FPEC y FCPC.
+7. Si el cliente retiene y se intenta cobrar más que el neto, se rechaza y se indica registrarla al crédito y cobrar desde «Cobrar».
+8. Permisos: `ventas.crear` y `dte.transcribir`, más los de crédito o venta sin turno cuando toque. **Sin segunda persona por el precio**, porque ya está en la factura. En la venta sin factura el precio lo sigue poniendo el servidor (S-09).
+9. No verifica con la SAT, y la ficha lo dice: «Transcrita: sin verificar con la SAT».
+
+**Anular:** solo desde la venta, con la segunda persona de siempre.
+- **Anulada en la SAT:** la factura sigue ocupada.
+- **Error de captura:** la certificación queda descartada y se puede registrar de nuevo.
+- Se rechaza con abonos posteriores, notas vigentes o mes declarado con el control encendido. Desde el Libro responde «Anule la venta».
+
+**Datos:** `certificaciones_fel.descartada_en`; los dos únicos pasan a índices parciales `where descartada_en is null`; se ajustan el disparador y los privilegios. Su migración se genera **después** de las de CXC-DG-C.
+
+**Cinco commits**
+1. Libro de ventas: órdenes para registrar y anular. Puede ir a la par de CXC-DG-C.
+2. Migración, forma interna oculta y certificación. Antes, visto bueno de `seguridad` a `descartada_en` y al candado de anulación.
+3. Registrar (pruebas 1 a 8, 12 y 13).
+4. Anular (pruebas 9 a 11).
+5. Pantalla, ficha, anulación y recorrido.
+
+**Se comprueba sí o sí:** una venta de contado sube el dinero guardado **una sola vez**, y los reportes muestran la serie y el número de la factura aunque no haya `numero_impreso`.
+
+**A mano**
+- Factura que llega después de una venta de control: anular esa venta y registrarla con factura.
+- Varios lotes: una línea por lote.
+- Devolución parcial: nota de crédito en el Libro y ajuste en Inventarios.
+- Factura anterior al inicio: saldos iniciales.
+- Factura especial que emite el comprador: va directo en el Libro.
+- Venta sin factura a otro precio: cambiar el precio del producto antes de vender, o usar el descuento.
+
+**Después:** PDF, importar XML o Excel, certificador, dólares y el resto de VCJ-9.
+
+### VCJ-12, alcance corto. Respuesta del representante del usuario (2026-12-24)
+
+**Plazo:** antes del primer cierre, no antes del primer día. Mientras tanto, **las ventas no se asientan a mano**, porque quedarían dobles. Si se atrasa, el mes queda abierto.
+
+**Partidas**
+
+| Hecho | Debe | Haber |
+|---|---|---|
+| Venta de control entregada, o pedido al entregarse | Clientes o dinero recibido | Ventas |
+| `libro-de-ventas.documento_registrado` que va a la cartera | Clientes, por el total | Ventas (base) e IVA débito si el documento lo trae |
+| `venta_registrada` y `venta_anulada` formales | Sin partida: salen del Libro y del cobro | |
+| Costo de lo vendido | Costo de ventas | Inventario (activar la regla que ya está escrita) |
+| Cobro | Dinero guardado o Banco | Clientes; lo que sobra, Anticipos de clientes |
+| Saldo a favor aplicado | Anticipos de clientes | Clientes |
+| Depósito | Banco y Faltantes de caja | Dinero guardado y Sobrantes de caja |
+| Salidas y ajustes | Tabla 12.2 del diseño del dinero guardado | |
+| Anulaciones y lo que se quita | Partida contraria, con su fecha de anulación | |
+
+**Reglas**
+1. **Un hecho, una fuente.** Si el pago tiene recibo, el dinero sale solo de su `cobro_registrado`. El anticipo de un pedido sale solo de `saldo_a_favor_aplicado`.
+2. Los roles van separados (`valores_por_depositar`, `caja_general_de_planilla`, `efectivo_para_pagos` y los demás). El Excel inicial los enlaza todos a una sola cuenta «Caja», y cada empresa puede separarlos. Si las dos líneas de un hecho caen en la misma cuenta, queda sin partida y sin error.
+3. **Todo evento de ventas, cobros o Libro de ventas sin regla queda «con error», a la vista,** y admite «Marcar como resuelto» con motivo. Vale para cheque rechazado, castigos, retenciones, devoluciones de saldo a favor, diferencias menores, permutas, ventas sin contraprestación, tarjeta, combos y dólares. Una venta que sí tiene regla y falla por un enlace **no** se marca resuelta: se corrige y se vuelve a procesar.
+4. Régimen vacío: con error, sin adivinar. Venta sin factura en régimen general: con error, hasta programar «IVA pendiente». Si la finca es de régimen general, esa línea entra en este paso.
+5. Ventas y cobros responde el saldo de Clientes en `contabilidad.saldos_de_auxiliares`, para la apertura y la revisión del cierre.
+6. El cierre pide motivo, no bloquea.
+
+**Seis commits**
+1. Roles, enlaces y eventos sin regla a la vista.
+2. Venta de control, su costo y su anulación.
+3. Cobros y saldos a favor.
+4. Libro de ventas.
+5. Depósitos, salidas y ajustes.
+6. Saldo de Clientes en la apertura y el cierre.
+
+`contador-guatemala` revisa del 2 al 6.
+
+**Pruebas que no se recortan**
+- Venta de contado con recibo: Clientes y Anticipos terminan en 0.00.
+- Venta con factura: un solo ingreso.
+- Eventos anteriores a la regla: una partida cada uno, aunque se vuelva a procesar dos veces.
+- Planilla pagada con dinero guardado: Caja baja una sola vez.
+
+**Dependencias que se sueltan:** VCJ-9 completa, CXC-5v, CXC-5d, VYC-0Lb, CXC-1n y CXC-1d. La cartera se enciende desde el primer día.
+
+### VCJ-9 corta: dictamen con datos y pruebas
+
+### VCJ-9, alcance corto: venta con factura hecha en otro sistema
+
+**Conclusión.** Se puede hacer en 5 commits, con una migración pequeña. Las tablas de la venta formal ya existen; falta quien las escriba, la orden entre módulos y la pantalla. Recomiendo una venta formal «transcrita» que use la venta, la bodega, los recibos y la anulación de hoy. El Libro de ventas queda como única fuente del cargo al cliente.
+
+**Qué comprobé.** Leí el código y los documentos, y consulté la base de desarrollo en solo lectura: 0 certificaciones, 0 ventas formales, 0 formas con `modo_fel` y 0 documentos en el Libro, así que no hay datos que convertir. No corrí pruebas ni cambié archivos.
+
+Rutas: `CxC` = `/home/aparada/proyectos/arrancar/.claude/worktrees/integracion-b/servidor/src/modulos/cuentas-por-cobrar`; `LV` = la misma ruta con `libro-de-ventas`.
+
+#### 1. Qué existe ya
+- **Venta de control completa** (`CxC/aplicacion/casos-uso/ventas/registrar-venta.ts`): clave contra repetidos, descarga de bodega con un lote por línea, crédito y límite, pagos, recibos, auditoría y evento.
+- **Tablas para la venta formal:**
+  - `ventas` admite `clase='formal'`, `estado_fiscal='transcrito'`, `certificacion_id` y `numeracion_id` nulo.
+  - `certificaciones_fel` admite el medio `transcripcion` y tiene `documento_de_libro_id`, RLS por empresa y un disparador que exige el NIT de la empresa.
+  - `formas_de_venta` admite `modo_fel='transcrito'`.
+- **Registro en el Libro** (`RegistrarDocumentoDeVenta`): valida régimen, período declarado y repetidos, calcula el IVA, enlaza la bandeja de la SAT y crea **un solo cargo** en la misma transacción.
+- **Anulación en el Libro:** maneja «anulada en la SAT» y «error de captura», y avisa a la cartera.
+- **`AnularVenta`:** segunda persona, regreso de mercadería y de dinero.
+- **Cobro posterior con retenciones:** ya se hace en «Cobrar».
+- **Permisos ya declarados:** `cuentas-por-cobrar.dte.transcribir`, `ventas.crear`, `ventas.credito`, `ventas.anular`, `ventas.anular-turno-cerrado` y `ventas.vender-sin-turno`.
+
+#### 2. Qué falta de verdad
+1. No hay orden para que Ventas pida al Libro registrar o anular un documento.
+2. El guardado de la venta, la foto fiscal y el evento fijan `clase:'control'`. Nadie escribe `certificaciones_fel`.
+3. **El mostrador no recibe precio:** usa el de lista. Con el intermediario el precio cambia en cada venta.
+4. De contado no se crea cargo, y el recibo siempre es «pago de control» (RP). La formal necesita cargo y recibo de cobro (RC).
+5. `AnularVenta` rechaza las formales. Además, anular desde el Libro una factura nacida de una venta quitaría el cargo y dejaría la mercadería fuera de bodega.
+6. **Un error de captura dejaría quemada la factura:** los únicos de `certificaciones_fel` (autorización, y tipo + serie + número) impiden registrarla de nuevo. El Libro sí lo permite.
+7. No hay pantalla. Además, las consultas de formas mostrarían la forma formal como si fuera de control.
+
+#### 3. Opciones
+
+| Opción | A favor | En contra |
+|---|---|---|
+| **A. Venta formal transcrita (recomendada)** | Un registro; reutiliza bodega, lotes, recibos y anulación | Toca el guardado de la venta |
+| B. Venta de control y factura después | El traslado de deuda existe a medias | Dos pasos; de contado no hay cargo que trasladar |
+| C. Factura del Libro con salida de bodega | Menos cambios en Ventas | Cultivos no vería el ingreso: lo toma de `lineas_de_venta` y `ventas` |
+
+#### 4. Datos
+**Lo que se captura** (`POST /cuentas-por-cobrar/ventas/con-factura`, nombre sugerido):
+- Cliente obligatorio, tipo de DTE, serie, número, autorización, fecha de emisión y localidad.
+- **Total escrito de la factura.**
+- Líneas: producto, lote, cantidad (4 decimales), precio (2 decimales) y descuento.
+- Condición (contado, crédito o mixto), pagos y clave contra repetidos.
+
+**Migración de CxC:**
+- `certificaciones_fel.descartada_en timestamptz null`. Solo pasa de nulo a valor, y solo con medio `transcripcion`.
+- Los dos únicos pasan a índices únicos parciales `where descartada_en is null`.
+- Se ajustan el disparador `proteger_certificacion_fel` y las columnas actualizables en `core/base-datos/restricciones-de-ventas-y-cobros.ts`.
+- La RLS no cambia y no hay datos que convertir.
+
+**Forma de venta:** una interna por tipo y localidad, creada al primer uso. No se muestra en Formas ni en el mostrador, ni cambia la clase de anticipo sugerida.
+
+**Número:** la venta lleva una referencia interna. En pantalla se ven la serie y el número de la factura.
+
+#### 5. Flujo y reglas
+**Todo en una transacción:**
+1. Permisos y clave contra repetidos.
+2. Calcular las líneas y cuadrarlas con el total escrito.
+3. Descargar la bodega con la fecha de emisión.
+4. Guardar certificación y venta.
+5. Pedir al Libro que registre; el Libro crea el cargo.
+6. Ligar documento y cargo a la venta.
+7. Guardar los pagos como recibos RC aplicados a ese cargo, **también de contado**.
+8. Auditoría y eventos con clase `formal`.
+
+**Reglas:**
+- Requiere Libro de ventas y cartera encendidos, y empresa con NIT y régimen. Cada producto lleva concepto de ingreso.
+- Sin combos ni menús, y con entrega inmediata.
+- El total debe cuadrar al centavo.
+- La fecha no puede ser futura ni anterior al inicio. No pide permiso de retrofechar, pero respeta el mes cerrado de Inventarios y el período declarado.
+- Existencia, límite de crédito, tope de cobro directo y turno funcionan como hoy. El superacceso sigue sin vender.
+- Tipos aceptados: FACT, FCAM, FPEQ, FCAP, FARP, FCRP, FPEC y FCPC. La cambiaria (FCAM), solo a crédito.
+- Si el cliente retiene y se paga más que total menos retención, se rechaza: «regístrela al crédito y cobre desde Cobrar, donde se descuenta la retención».
+
+**Permisos:** `ventas.crear` + `dte.transcribir`, y los de crédito o venta sin turno cuando toque. No hay permiso nuevo ni se pide el del Libro. **Excel:** no lleva, es operación.
+
+#### 6. Anulación
+Solo desde la venta, con la segunda persona de siempre y una de dos causas:
+- **Anulada en la SAT:** pide la fecha. La factura sigue ocupada y no se puede volver a registrar.
+- **Error de captura:** la certificación queda descartada y la factura se puede registrar de nuevo.
+
+Orden: revisar, mercadería (volvió o merma), recibos, venta y certificación, Libro. El Libro anula el cargo una sola vez.
+
+Se rechaza con abonos posteriores, notas vigentes o mes declarado con el control encendido. Desde el Libro, la factura de una venta responde «Anule la venta», aunque el usuario no vea esa caja. Quedan auditados la venta, la certificación, el cargo y el documento del Libro.
+
+#### 7. Partidas que hará VCJ-12
+Hoy Contabilidad no tiene reglas para ventas, cobros ni Libro de ventas, y el costo de venta queda en espera (`REGLA_DE_VENTA_ACTIVA = false`). Cada parte debe salir de una sola fuente:
+
+| Hecho | Debe | Haber |
+|---|---|---|
+| `libro-de-ventas.documento_registrado` | Clientes (total) | Ventas (base) e IVA débito; sin IVA, todo a Ventas |
+| `cobro_registrado` | Efectivo, Caja o Bancos, e IVA retenido si hay | Clientes |
+| `inventarios.salida_por_venta` | Costo de ventas | Inventario |
+| `venta_registrada` y `venta_anulada` formales | Sin partida | Sin partida |
+
+- La anulación se revierte desde esas mismas tres fuentes.
+- El §17 del diseño dice «Caja o Clientes» para el Libro; aquí debe ser **siempre Clientes**, con el cobro aparte.
+- VCJ-12 debe estar antes del primer cierre de mes de la finca.
+
+#### 8. Pruebas con cifras
+
+| # | Caso | Resultado esperado |
+|---|---|---|
+| 1 | FACT, 100 qq × Q112.00 al crédito, costo Q60.00 | Total 11,200.00; base 10,000.00; IVA 1,200.00; un cargo; bodega −100 qq; costo 6,000.00; margen en Cultivos 4,000.00 |
+| 2 | Igual, de contado en efectivo | Un cargo, un RC de 11,200.00, saldo 0.00; el dinero guardado sube 11,200.00 **una vez** |
+| 3 | Mixto: paga 5,000.00 | Saldo 6,200.00; con otro abono igual, 0.00 |
+| 4 | FPEQ por 11,200.00 | IVA 0.00; margen 5,200.00 |
+| 5 | Exportador que retiene 65 % del IVA (780.00) | De contado se rechaza; al crédito, 10,420.00 + 780.00 dejan 0.00 |
+| 6 | 23.5 qq × 87.35 | 2,052.73; con total escrito 2,052.72 se rechaza |
+| 7 | Misma clave dos veces | Una venta, un documento, un cargo y un recibo |
+| 8 | Autorización ya registrada | No queda nada, tampoco en bodega |
+| 9 | Error de captura y nuevo registro con 90 qq | Total 10,080.00; bodega −90 qq en total |
+| 10 | Anulada en la SAT y nuevo registro | Se rechaza |
+| 11 | Anular desde el Libro, o con abono posterior | Se rechaza y nada cambia |
+| 12 | Otra empresa, sin permiso y superacceso | Se rechaza |
+| 13 | Fila de la bandeja SAT con esa autorización | Se liga y no se duplica |
+
+La 2 es la más importante: no comprobé a fondo que el dinero guardado y el arqueo no cuenten doble el pago y su recibo. Falta revisar también cómo muestran los reportes una venta sin `numero_impreso`.
+
+#### 9. Commits
+1. **Libro de ventas:** órdenes para registrar y anular un documento, con contratos y pruebas.
+2. **Datos:** migración, privilegios, forma interna oculta y guardado de la certificación.
+3. **Servidor, registrar:** precio y total escritos, venta formal, cargo del Libro y recibos RC (pruebas 1 a 8, 12 y 13).
+4. **Servidor, anular:** las dos causas y el candado desde el Libro (9 a 11).
+5. **Cliente:** pantalla «Venta con factura», ficha, anulación y recorrido completo.
+
+El 1 y el 2 pueden ir en paralelo; los demás, en orden.
+
+#### 10. Se anota, no se programa
+
+| Caso | Salida manual |
+|---|---|
+| La factura llega después de una venta de control | Anular la de control y registrar con factura |
+| Varios lotes de un producto | Una línea por lote |
+| Precio con más de 2 decimales | Subir el precio y ajustar con descuento |
+| Devolución parcial | Nota de crédito en el Libro y ajuste en Inventarios |
+| Mes de Inventarios cerrado | Reabrir el mes |
+| Factura anterior al inicio | Saldos iniciales |
+| Factura especial que emite el comprador | Registrarla en el Libro; no es una factura emitida por la finca |
+| El IVA de la factura difiere por un centavo | Se acepta el calculado |
+
+También quedan fuera: PDF, verificación con la SAT, importar XML o Excel, certificador y moneda extranjera.
+
+#### 11. Preguntas
+1. **Dueño:** ¿la finca está inscrita, en qué régimen y qué tipo de factura emite? Si no está inscrita, VCJ-9 sale de la lista. Conviene saberlo antes de programar.
+2. **Dueño:** ¿algún comprador le retiene IVA o ISR? Recomiendo dejar la regla del punto 5 en ambos casos.
+3. **Contador:** ¿confirma las partidas del punto 7 y la fecha de emisión para ingreso y salida, aunque la entrega sea otro día? Recomiendo la de emisión.
+4. **Representante del usuario:** ¿basta `dte.transcribir` para escribir el precio, sin segunda persona? Recomiendo que sí: el precio ya está en la factura.
+5. **Seguridad:** ¿visto bueno a `descartada_en` y al candado de anulación? Recomiendo revisarlo antes del commit 2.

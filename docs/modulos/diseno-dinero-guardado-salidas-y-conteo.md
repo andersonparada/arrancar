@@ -914,3 +914,399 @@ Después de los commits 9, 14, 21 y 22:
   - `cuentas-por-cobrar/aplicacion/apoyo/ventas/anulacion-directa.ts`
   - `cuentas-por-cobrar/aplicacion/casos-uso/cobros/atender-movimiento-por-cambiar.ts`
   - `bancos/aplicacion/casos-uso/ordenes/anular-movimiento-de-origen.ts`
+
+## 19. Respuesta del representante del usuario (2026-12-24): alcance corto de CXC-DG-C
+
+_El dueño puede revisarla y cambiarla. Para la primera finca, este apartado manda sobre los apartados 5 a 10. Lo que no se nombra aquí queda para después._
+
+**Entra**
+1. **Salidas de efectivo** con destino `banco` (solo sin Bancos), `gasto`, `dueno`, `planilla` y `otro`.
+2. **Pagar planilla o un anticipo «Del dinero guardado de las ventas»**, con Bancos activo o sin él. Es un solo acto en Planilla: guarda el pago y, en la misma transacción, envía `cuentas-por-cobrar.sacar_para_planilla`. Si no alcanza, no queda nada. Cubre la parte corta de CXC-DG-D.
+3. **Conteo a ciegas y ajuste** (`faltante`, `sobrante`, `saldo_inicial`), con M-1 incorporado.
+4. **Eventos** de salida, ajuste y **depósito**, registrados y anulados. El de depósito lleva cuenta bancaria, fecha, total, faltante y sobrante. Corregir un depósito publica la anulación y el nuevo. **Deben existir antes del primer depósito real.**
+
+**Tablas** (migración `0039` generada y `0040 --custom`): `salidas_de_valores`, `conteos_de_valores` y `ajustes_de_conteo`, con las columnas del dictamen de efectivo del 24-dic-2026. RLS por empresa, llaves compuestas, sin `delete`; en salidas y ajustes solo se actualiza la anulación. `cuentas-por-cobrar` suma `planilla` a `usaTablasDe`. Planilla no apunta a Cultivos ni a Ventas y cobros.
+
+**Reglas**
+1. No sale más de `menorSaldo(fecha, hoy)`. El rechazo no dice la cifra.
+2. No se escribe en un mes cerrado ni con fecha futura. Con fecha anterior al último conteo se rechaza: se anota hoy y el motivo dice qué día salió el dinero.
+3. `gasto` no acepta facturas: van al Libro de compras.
+4. `dueno` y `otro` piden motivo y salen en el reporte. **No piden otra persona en este recorte.**
+5. Se anula con fecha de hoy. La salida de Planilla solo se anula desde Planilla y con su fecha. Un anticipo que «no salió» anula la salida; uno que «salió a otra persona» la deja vigente.
+6. La respuesta del conteo es igual cuadre o no. No se edita: se cuenta de nuevo.
+7. Solo se ajusta el último conteo, si el saldo a su fecha y el de hoy siguen iguales a lo esperado, y por la diferencia exacta que calcula el servidor.
+8. Quien contó no ajusta mientras otra persona pueda hacerlo. Si está solo, puede y queda marcado (`exigirQueSePuedaAutoaprobar`, con su bloqueo de 30 días).
+9. Un sobrante se rechaza si lo esperado era negativo. El faltante solo va a pérdida; si alguien lo repondrá, no se ajusta.
+10. Un depósito con fecha anterior a la de un faltante ajustado se rechaza hasta anular el ajuste. No se anula un sobrante o saldo inicial que ya salió.
+11. `saldo_inicial` vale, sin otro vigente, en tres casos: el día del primer conteo; para reemplazar uno anulado; o en el primer conteo de un mes abierto si el del primero ya cerró.
+
+**Candados:** filas de Planilla, después funciones, después dinero guardado. Reemplaza el orden del §9.1 solo para este caso.
+
+**Permisos:** `salidas-de-valores.ver`, `.crear` y `.anular`; `conteos-de-valores.ver` y `.crear`; `ajustes-de-conteo.crear` y `.anular`. Quien paga con dinero guardado necesita también `salidas-de-valores.crear`. El caporal no recibe ninguno.
+
+**Seis commits**
+1. Tablas, privilegios, permisos y auditoría.
+2. Salidas, su saldo, y los eventos de salida **y de depósito**. `arquitecto-de-datos` revisa, una sola vez, que los eventos de venta, cobro, depósito y salida lleven todo lo que usará VCJ-12: un evento guardado no se completa después. Revisa `seguridad`.
+3. Pago y anticipo de Planilla, y sus anulaciones. Después de unir PL-11b. Revisa `seguridad`.
+4. Conteo y ajuste. Revisan `contador-guatemala` y `seguridad`.
+5. Pantalla «Dinero guardado» y la opción nueva en Planilla.
+6. Reporte y Excel, quitar `AVISO_SIN_SALIDAS` y prueba de punta a punta.
+
+**Pruebas:** las 13 del dictamen, más dos: un depósito publica un solo evento, y corregir su boleta publica la anulación y el nuevo.
+
+**Obligatorio antes de la segunda empresa que guarde efectivo sin caja:** otra persona para dueño y otro, topes y variables configurables (apartado 18), y cheques en salidas y conteos.
+
+**Después:** foto del gasto, fondo de caja, cambio a efectivo, verificar el depósito sin Bancos, cobrar el faltante al responsable, faltante pendiente completo y CXC-DG-E.
+
+**A mano**
+- Cheque recibido: entregar contra cheque ya cobrado y anotar el cobro cuando el dinero esté en el banco.
+- Pago de la gente con dos fuentes de dinero: dos pagos.
+- **Compra con el efectivo de la venta:** no tiene salida manual limpia en Cuentas por pagar. No se anota un depósito que no existió. Mientras no haya paso, se paga desde el banco. Si la finca lo hace seguido, entra **CXC-DG-G** (nombre propuesto): pagar una compra con dinero guardado.
+
+## 20. Correcciones del contador al alcance corto (2026-12-24): mandan sobre §19
+
+«TEXTO 1» es §19; «TEXTO 2», VCJ-9 y VCJ-12 cortas en `diseno-ventas-y-caja.md`; «TEXTO 3», `lista-primer-cliente-finca.md`.
+
+El recorte es razonable y alcanza para cerrar el mes. Las altas van en el texto antes de programar. Casi todas son reglas o datos de un evento, no pasos nuevos.
+
+Lo revisé contra el código de `integracion-b`; no corrí pruebas ni consulté fuentes externas. Las correcciones son de cuadre y control interno (práctica contable y mi criterio), no exigencias de ley.
+
+**Confirmé en el código:**
+- Contabilidad no tiene reglas de ventas, cobros ni Libro de ventas, y `REGLA_DE_VENTA_ACTIVA = false`.
+- «Marcar como resuelto» acepta solo dos códigos.
+- Bancos no publica los movimientos que nacen en otro módulo.
+- Registrar un depósito de efectivo no publica ningún evento.
+- Planilla rechaza el pago sin banco si Bancos está activo.
+- El cierre anual no está programado: lo dice `docs/modulos/diseno-contabilidad.md`, línea 1247. Ya no hace falta «confirmarlo».
+
+### Altas
+
+#### A-1. El evento de cobro no dice a qué cuenta bancaria entró el dinero
+**Dónde:** `servidor/src/modulos/core/contratos/cuentas-por-cobrar.contratos.ts` y `…/casos-uso/cobros/registrar-cobro.ts`.
+
+**Qué pasa:** `cobro_registrado` lleva `movimientoId`, pero no `cuentaBancariaId`. `cobro_anulado` no lleva ninguno de los dos, ni dice si Bancos dejó inverso. La regla contable necesita la cuenta (`lineaDeBanco`). Con Bancos activo, todo lo que no es efectivo se cobra como depósito, así que es el uso normal. Un evento ya guardado no se completa después.
+
+**Texto (TEXTO 1, «Entra», punto 4, al final):**
+> Además, `cobro_registrado` y `cobro_anulado` suman `cuentaBancariaId`, y `cobro_anulado` suma `movimientoId` y `anulacionEnBancos` (`sin_inverso`, `con_inverso` o nulo), como ya hace Planilla. **Debe existir antes del primer cobro real**, igual que el evento de depósito.
+
+#### A-2. Cobrar con una nota que ya está en Bancos duplicaría el banco
+**Qué pasa:** la oficina anota la nota de crédito en Bancos y después la liga en «Cobrar» (`nota_ligada`). Esa nota no tiene módulo de origen, así que Bancos **sí** publica `movimiento_registrado` y Contabilidad ya carga el banco. La fila «Cobro» de VCJ-12 lo cargaría otra vez.
+
+**Texto (TEXTO 2, VCJ-12, regla 1, al final):**
+> Un cobro con forma `nota_ligada` **no carga el banco**: ya lo cargó el movimiento de Bancos. Carga la cuenta con que se contabilizó esa nota (la del concepto «Cobros a clientes») y abona Clientes o Anticipos, con el tercero en su línea. Prueba: nota de Q1,000.00 y su cobro ligado; el banco sube Q1,000.00 una sola vez, Clientes baja Q1,000.00 y la cuenta del concepto termina en 0.00.
+
+#### A-3. El dinero que pone el dueño saldría como ingreso
+**Qué pasa:** en una finca es normal pagar la cuadrilla con dinero propio antes de cosechar. Sin `dinero_del_dueno`, ese efectivo solo entra como `sobrante`, que va a «Sobrantes de caja»: un ingreso falso. Si no se anota, el pago se rechaza por falta de saldo. La pregunta 5 lo reconoce, pero no hay paso ni salida manual.
+
+**Texto (TEXTO 1, «Entra», punto 3):**
+> Conteo a ciegas y ajuste (`faltante`, `sobrante`, `saldo_inicial` y `dinero_del_dueno`), con M-1 incorporado.
+
+**Texto (TEXTO 1, regla 12, nueva):**
+> 12. `dinero_del_dueno` vale en cualquier conteo con diferencia a favor, con motivo. La diferencia se puede repartir entre `dinero_del_dueno` y `sobrante`, y la suma es la diferencia exacta. Nunca es ingreso: va a aporte de capital (persona individual) o a cuenta por pagar al socio (sociedad). Antes de guardar un `sobrante` la ventana pregunta: «¿Lo puso el dueño, o es una venta que no se anotó?». Para pagar con dinero propio: se junta con el guardado, se cuenta, se ajusta y se paga.
+
+**Además:** en la regla 9, la frase «Un sobrante se rechaza si lo esperado era negativo» queda: «Si lo esperado era negativo, esa parte solo puede ser `dinero_del_dueno`».
+
+#### A-4. La compra pagada con efectivo de la venta queda sin rastro
+**Qué pasa:** «Mientras no haya paso, se paga desde el banco» no resuelve la compra de diésel que ya se pagó en efectivo. `gasto` no acepta facturas y Cuentas por pagar exige un retiro. El efectivo saldría sin anotarse y el conteo lo daría por **pérdida**, cuando es un gasto con factura. Sí hay una salida manual con cifras correctas en el mayor.
+
+**Texto (TEXTO 1, «A mano», reemplaza el punto de la compra):**
+> **Compra con el efectivo de la venta:** la salida **se anota siempre, el mismo día**, con destino `otro` y el motivo «Pago de la factura [serie y número] de [proveedor]». La factura se registra en el Libro de compras. Antes del cierre, el contador hace una partida: Proveedores contra Salidas por clasificar. En Cuentas por pagar la factura seguirá apareciendo pendiente: no se vuelve a pagar, y esa diferencia se explica en el motivo del cierre. No se anota como faltante ni como depósito. Si pasa más de unas pocas veces al mes, entra **CXC-DG-G** antes del primer día.
+
+### Medias
+
+#### M-1. El efectivo inicial se contaría dos veces
+**Qué pasa:** el TEXTO 3 pide al contador asentar a mano la apertura del efectivo. El `saldo_inicial` del primer conteo también hace partida (tabla 12.2: dinero guardado contra puente de apertura). Caja quedaría al doble.
+
+**Texto (TEXTO 3, «Se suma a la hoja de alta», reemplaza el punto de la carga):**
+> - La carga se revisa antes de cerrarla. El contador hace a mano, una vez, la apertura de sueldos y cuotas por pagar y de capital. **El efectivo guardado no se asienta a mano:** se cuenta el primer día, antes de vender, y entra como `saldo_inicial` contra la puente de apertura; el contador pasa esa puente a capital. Clientes la da el sistema cuando esté VCJ-12: **no se asienta a mano**.
+
+#### M-2. La apertura de Clientes no entra sola
+**Qué pasa:** la apertura se arma al cerrar la carga, con lo que contestan los módulos en ese momento (`armar-aperturas.ts`). Si VCJ-12 llega después, Clientes ya quedó fuera. Los saldos a favor de clientes tampoco se mencionan.
+
+**Texto (TEXTO 2, VCJ-12, reemplaza la regla 5):**
+> 5. Ventas y cobros responde en `contabilidad.saldos_de_auxiliares` los saldos de **Clientes, Anticipos de clientes y dinero guardado**. En la apertura responde solo los dos primeros; el efectivo entra por `saldo_inicial`. Si la carga ya se cerró, al instalar VCJ-12 y antes del primer cierre se vuelve a armar la apertura. El commit 6 prueba ese camino con ventas y cobros ya registrados en el mes.
+
+#### M-3. Una sola cuenta «Caja» para todo esconde faltantes
+**Qué pasa:** `efectivo_para_pagos` y `efectivo_para_planilla` son dinero retirado del banco, en manos de quien paga. Si comparten cuenta con el dinero de las ventas, un retiro sin liquidar se confunde con la venta guardada. Separarlos es solo un enlace del Excel: no pide código.
+
+**Texto (TEXTO 2, VCJ-12, regla 2, reemplaza la segunda oración):**
+> El Excel inicial enlaza `valores_por_depositar` y `caja_general_de_planilla` a «Caja», y `efectivo_para_pagos` y `efectivo_para_planilla` a otra cuenta, «Efectivo retirado para pagos». Cada empresa puede cambiarlo. Al cerrar, «Caja» se compara con el dinero guardado.
+
+La decisión 3 se ajusta igual.
+
+#### M-4. `gasto` queda sin control ni reporte
+**Qué pasa:** la regla 4 pide motivo y reporte solo para `dueno` y `otro`. Sin tope, sin foto y sin otra persona, `gasto` sería la vía más fácil para sacar efectivo sin que nadie lo vea.
+
+**Texto (TEXTO 1, regla 4, reemplaza):**
+> 4. **Toda** salida guarda quién la registró, a quién se le dio, el destino y el monto, y sale en el reporte, también si se anuló. `gasto` pide concepto y el número del comprobante o, si no hay, el motivo. `dueno` y `otro` piden motivo. Ninguna pide otra persona en este recorte. Las salidas a `banco` salen aparte, como «Por comprobar con el estado de cuenta».
+
+#### M-5. Anulaciones de Planilla: fecha y monto
+**Qué pasa:**
+- «Con su fecha» permite anular con una fecha anterior al último conteo, y eso cambia un saldo ya contado. Planilla sí deja escoger la fecha (`anular-pago.ts`).
+- Si el anticipo «salió a otra persona» por un monto **menor**, Planilla devuelve la diferencia a la caja (`anticipo-por-error.ts`). La salida vigente seguiría por el monto original y Caja no cuadraría.
+
+**Texto (TEXTO 1, regla 5, reemplaza desde «La salida de Planilla»):**
+> La salida de Planilla solo se anula desde Planilla, en la misma transacción. Si se pagó con dinero guardado, la anulación lleva siempre la fecha de hoy. Un anticipo que «no salió» anula la salida. Uno que «salió a otra persona» por el mismo monto la deja vigente, ligada al anticipo correcto; si el monto es distinto, se anula y se crea otra por el monto correcto, las dos con fecha de hoy. El pago o anticipo se guarda como `efectivo_sin_banco`, que es la forma que Contabilidad ya sabe asentar.
+
+**Prueba:** anticipo de Q500.00 que en realidad fue de Q300.00 a otra persona: el dinero guardado y Caja bajan Q300.00 en total.
+
+#### M-6. Papeles que llegan después de un ajuste, y cobros con retención
+**Qué pasa:**
+- La regla 10 cubre el depósito anterior a un faltante, pero no la **venta** anterior a un sobrante: el mismo dinero quedaría como sobrante y como venta.
+- La regla 10 también impediría corregir solo la boleta de un depósito viejo.
+- La decisión 10 dice que cobrar con retención «ya funciona». Sin embargo, la regla 3 de VCJ-12 dejaría todo ese cobro «con error»: sin banco y sin rebajar Clientes. Si un comprador retiene en cada venta, deja de ser un caso raro.
+
+**Texto (TEXTO 1, regla 10, agregar):**
+> No aplica al corregir un depósito si no cambian la fecha ni el total. Una venta o un cobro en efectivo con fecha anterior a la de un sobrante ajustado vigente se rechaza: «Ese dinero ya se anotó como sobrante. Anule antes ese ajuste». Con la misma fecha, avisa y sale en el reporte.
+
+**Texto (TEXTO 2, VCJ-12, regla 3, agregar):**
+> Si en la pregunta 2 contestan que algún comprador le descuenta impuesto, las retenciones salen de esta lista y entran en el commit 3: el cobro carga «Retenciones de IVA por acreditar» o «Retenciones de ISR por acreditar» (cuentas de activo) por lo retenido, contra Clientes.
+
+La cuenta exacta según el régimen la confirma el contador de la finca.
+
+### Decisiones que me tocaba confirmar
+
+| # | Respuesta |
+|---|---|
+| 1, 2, 4 y 10 | De acuerdo, con A-1, A-2 y M-6 |
+| 3 | Con ajuste (M-3) |
+| 5 y 6 | Aceptables en una oficina pequeña, con M-4 |
+| 7 | «Saldos iguales» y el faltante solo como pérdida: **sí**. `saldo_inicial`: sí, con M-1 |
+| 9 | **Sí:** el ingreso y la salida de bodega llevan la fecha de emisión |
+| 11 y 12 | De acuerdo |
+
+**Qué bloquea:**
+- **Antes del primer registro real:** A-1, A-3, A-4, M-1, M-4, M-5 y la parte de M-6 del TEXTO 1.
+- **Antes del primer cierre:** A-2, M-2, M-3 y la parte de retenciones de M-6.
+- **Preguntas que más mueven el alcance:** 1, 2, 4 y 5. Subiría la **5** al grupo de urgentes.
+
+## 21. Dictamen del recorte: columnas, reglas y pruebas
+
+Con lo que cambien §19 y §20.
+
+### CXC-DG-C recortado para la finca (6 commits)
+
+Revisé el código en `/home/aparada/proyectos/arrancar/.claude/worktrees/integracion-b`. No escribí archivos ni corrí pruebas.
+
+#### 1. Qué falta de verdad
+
+| Necesidad | Hoy | Falta |
+|---|---|---|
+| Al banco, **con Bancos activo** | Hecho: `DepositarEfectivo` crea la nota, corrige y anula | Nada |
+| Al banco, **sin Bancos** | No hay forma | Destino `banco` |
+| Gasto y dueño | No hay forma. El reporte lo avisa (`AVISO_SIN_SALIDAS`, en `armar-dinero-guardado.ts`) | Destinos `gasto`, `dueno` y `otro` |
+| Pagar a la cuadrilla | Sin Bancos se paga, pero el dinero guardado no baja. **Con Bancos activo, Planilla lo rechaza** en `pagar-sin-banco.ts` y `pagador-de-anticipos.ts` | Ligar el pago con la salida y abrir ese rechazo |
+| Contar y ajustar | No existe para la caja directa | Dos tablas |
+
+Ya existen y se reutilizan:
+- el saldo único (`renglonesHasta`, `menorSaldo`, `restoAl`);
+- el candado del dinero (`bajandoElDinero`);
+- la regla de autoaprobación (`exigirQueSePuedaAutoaprobar`);
+- el correlativo, la auditoría permanente y el disparador `anotar_una_sola_vez`.
+
+**La parte corta de CXC-DG-D entra aquí.** Una finca con contabilidad casi seguro llevará Bancos, y sin esa parte no podría pagar a la gente con lo vendido.
+
+#### 2. El cambio que más acorta: el pago de Planilla crea la salida
+
+El diseño completo pide pagar en Planilla y luego anotar la salida aparte. Eso trae tres contratos, vetos y doble digitación, que el dueño no quiere. Propongo que sea un solo acto:
+
+- En Planilla, al pagar en efectivo, se elige **«Del dinero guardado de las ventas»**.
+- Planilla guarda el pago y, en la misma transacción, envía la orden `cuentas-por-cobrar.sacar_para_planilla` con: pago o anticipo, fecha, monto y a quién se le dio. Si no alcanza el dinero, no queda nada.
+- Con esa opción no se aplica `PagoSinBancoConBancosActivo`. Sin ella, todo sigue como hoy.
+- Al anular el pago, Planilla emite el aviso `planilla.pago_en_efectivo_anulado`. Ventas y cobros anula la salida con la misma fecha.
+- Anticipo anulado por «no salió»: la salida se anula. Por «salió a otra persona»: la salida queda, porque el dinero sí se fue.
+- Una salida de Planilla no se anula desde Ventas y cobros: «Anule el pago en Planilla».
+- **Candados:** siempre filas de Planilla, después funciones, después dinero guardado. Ventas y cobros nunca bloquea filas de Planilla, así que no hay abrazo mortal. Este orden **reemplaza** el del §9.1 para este caso.
+- La orden va **después** de guardar el pago o el anticipo, porque la llave foránea necesita la fila.
+- Quien paga necesita además `salidas-de-valores.crear`.
+
+No hay ciclo entre módulos: `cuentas-por-cobrar` suma `planilla` a `usaTablasDe`, y Planilla solo apunta a `terceros` y `bancos`. **PL-11 no debe hacer que Planilla apunte a Cultivos**, porque Cultivos ya usa a los dos.
+
+#### 3. Tablas de ahora
+
+Todas van en el esquema `cuentas_por_cobrar`, con `id`, `empresa_id not null`, marcas de tiempo, autoría, `politicaPorEmpresa()` y único `(id, empresa_id)`. Las llaves a tablas de empresa son compuestas y con índice.
+
+**`salidas_de_valores`**
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `anio_de_numero`, `numero` | integer | no | Único por empresa y año |
+| `fecha` | date | no | No futura |
+| `destino` | text | no | `banco`, `gasto`, `dueno`, `planilla`, `otro` |
+| `efectivo` | numeric(14,2) | no | > 0 |
+| `banco`, `cuenta`, `boleta` | text ≤60/40/60 | sí | Las tres si y solo si es `banco` |
+| `cuenta_normalizada`, `boleta_normalizada` | text generada | sí | Único parcial con `empresa_id`, en salidas `banco` vigentes |
+| `concepto_id` | uuid | sí | → `conceptos_de_caja`; si y solo si es `gasto` |
+| `tipo_de_comprobante` | text | sí | `recibo`, `otro`, `ninguno`; si y solo si es `gasto` |
+| `numero_de_comprobante` | text ≤60 | sí | Obligatorio si el tipo no es `ninguno` |
+| `pago_de_planilla_id` | uuid | sí | → `planilla.pagos` |
+| `anticipo_de_planilla_id` | uuid | sí | → `planilla.descuentos_programados` |
+| `entregado_a` | text ≤150 | no | |
+| `motivo` | text ≤300 | sí | Obligatorio en `dueno`, `otro` y con fecha anterior a hoy |
+| `clave_de_idempotencia`, `hash_del_contenido` | uuid, text | sí | Las dos o ninguna; único parcial |
+| `estado` y anulación | — | — | `vigente` o `anulado`, con `anulado_en`, `anulado_por`, `motivo_de_anulacion` y `fecha_de_anulacion >= fecha` |
+
+- `planilla` lleva exactamente una de sus dos llaves; los demás destinos, ninguna. Hay un único parcial por llave, en vigentes.
+- Índice `(empresa_id, fecha)`.
+
+**`conteos_de_valores`**
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `fecha` | date | no | La pone el servidor; la API no la recibe |
+| `contado_en` | timestamptz | no | Tomado con el candado puesto |
+| `efectivo_contado` | numeric(14,2) | no | ≥ 0 |
+| `efectivo_esperado` | numeric(14,2) | no | Puede ser negativo |
+| `diferencia_de_efectivo` | numeric(14,2) | no | Check: contado − esperado |
+| `contado_por` | text ≤150 | sí | Solo si contó otra persona |
+| idempotencia | — | sí | Igual que arriba |
+
+- Índice `(empresa_id, contado_en desc)`. No se edita ni se anula: se cuenta de nuevo.
+
+**`ajustes_de_conteo`**
+
+| Columna | Tipo | Nulo | Regla |
+|---|---|---|---|
+| `conteo_id` | uuid | no | Único parcial en vigentes: un ajuste por conteo |
+| `fecha` | date | no | La del conteo |
+| `tipo` | text | no | `faltante`, `sobrante`, `saldo_inicial` |
+| `monto` | numeric(14,2) | no | > 0 |
+| `destino_del_faltante` | text | sí | Si y solo si es `faltante`; hoy solo `perdida` |
+| `motivo` | text ≤300 | no | |
+| `estado` y anulación | — | — | Igual que en salidas |
+
+- Único parcial `(empresa_id)` para `saldo_inicial` vigente.
+
+**Base de datos**
+- `0039`, generada: las tres tablas.
+- `0040`, `--custom`: `solo_se_anula()`, `anotar_una_sola_vez` y tres recursos en `core.recursos_de_auditoria_permanente`.
+- Las tres tablas van en `restricciones-de-ventas-y-cobros.ts`: sin `delete`; solo se actualizan las columnas de anulación y el sello. En conteos, tampoco `update`.
+- **No hace falta** ninguna función `security definer` nueva, ni migración en Planilla, ni rellenar datos.
+
+#### 4. Reglas de ahora
+
+**Salidas**
+1. El efectivo no pasa de `menorSaldo(fecha, hoy)`. El rechazo no dice la cifra.
+2. Si el mes está cerrado, se rechaza: «Regístrela con fecha de hoy y escriba en el motivo qué día salió el dinero».
+3. **Con fecha anterior al último conteo, se rechaza.** Reemplaza el «faltante pendiente»: el gasto olvidado se anota hoy y el saldo coincide con lo contado.
+4. `banco` solo sin Bancos. Con Bancos, la ventana lleva a «Depositar efectivo».
+5. `gasto` no acepta facturas: esas van al Libro de compras.
+6. Se anula con fecha de hoy, salvo las de Planilla, que llevan la fecha de la anulación del pago.
+
+**Conteo**
+
+7. Es a ciegas: la respuesta trae solo id, fecha y hora, y es igual cuadre o no. La diferencia la ve quien tiene `ajustes-de-conteo.crear` o `reportes-de-cartera.ver`.
+
+**Ajuste**
+
+8. Solo el último conteo, y solo si el saldo a su fecha y el de hoy siguen iguales a lo esperado. Si no: «Después de este conteo se anotaron movimientos. Cuente de nuevo».
+9. El monto es siempre la diferencia exacta; lo calcula el servidor.
+10. **Quien registró el conteo no lo ajusta mientras otra persona pueda hacerlo.** Si está solo, puede, y el reporte lo marca. Usa `exigirQueSePuedaAutoaprobar`, con su bloqueo de 30 días. No hay ventana de contraseña ni huella: la otra persona entra con su usuario. Tampoco hace falta corregir antes A-5.
+11. `sobrante` se rechaza si lo esperado era negativo: primero se anota la venta o el cobro que falta.
+12. Antes de guardar un faltante: «¿Lo tomó el dueño o fue un gasto que no se anotó? Regístrelo como salida y no lo ajuste». Si alguien lo va a reponer, no se ajusta.
+13. Un depósito con fecha anterior a la de un faltante ajustado y vigente se rechaza: primero se anula el ajuste.
+14. Anular un ajuste lleva la fecha de hoy. No se anula un sobrante o saldo inicial si ese dinero ya salió.
+
+**M-1 del contador, incorporado**
+
+15. Si el mes del conteo está cerrado, no se ajusta: «El mes de ese conteo ya se cerró. Cuente de nuevo y ajuste el conteo de hoy». Como no hay solicitud de autorización, se revisa una vez, al guardar. Anular sí se puede.
+16. `saldo_inicial` vale en tres casos, siempre sin otro ajuste vigente: en un conteo del día del primero; para reemplazar uno anulado; o, si el mes del primer conteo ya se cerró, en el primer conteo de un mes abierto.
+
+M-2 no aplica: es de CXC-DG-E.
+
+**Permisos:** `salidas-de-valores.ver`, `.crear`, `.anular`; `conteos-de-valores.ver`, `.crear`; `ajustes-de-conteo.crear`, `.anular`.
+- En soporte, los de escritura son `soloEmpresa`.
+- `conteos-de-valores` y `ajustes-de-conteo` son recursos sensibles.
+- El caporal no recibe ninguno.
+
+**Excel:** la pantalla es de operación y no tiene. Salidas, conteos y ajustes salen en «Cobrado sin caja ni banco», que ya exporta.
+
+#### 5. Fijo por seguridad
+
+- No sacar más de lo que hay, con el candado del dinero en toda operación que lo baje.
+- Una boleta o un pago no se usa dos veces; el doble toque en el teléfono no duplica.
+- El conteo es a ciegas y no se edita.
+- Quien contó no ajusta si hay otra persona.
+- Nada se borra. Todo registro y anulación queda en la auditoría permanente.
+- RLS por empresa y llaves compuestas; un id ajeno responde «no encontrado».
+- El servidor pone fecha del conteo, montos esperados y montos de Planilla.
+- No se escribe en un mes cerrado.
+
+#### 6. Orden: 6 commits
+
+1. **Base.** Las dos migraciones, privilegios, permisos, soporte, recursos sensibles, `registro-seguro` y `usaTablasDe`.
+2. **Salidas, servidor.** Conceptos nuevos en `renglonesHasta` y en «registrado después del corte»; dar, anular, listar y ver; eventos `salida_de_valores_registrada` y `…_anulada`. Revisa `seguridad`.
+3. **Planilla, servidor.** Orden, aviso, pago y anticipo con dinero guardado, y sus anulaciones. Revisa `seguridad`.
+4. **Conteo y ajuste, servidor.** M-1, regla del depósito y eventos `ajuste_de_conteo_registrado` y `…_anulado`. Revisan el contador y `seguridad`.
+5. **Pantalla «Dinero guardado».** Dar salida, contar y ajustar. En Planilla, la opción nueva al pagar y al dar un anticipo.
+6. **Reporte y Excel.** Salidas por destino, conteos con su diferencia y ajustes, marcando los hechos por una sola persona. Quita `AVISO_SIN_SALIDAS`. Incluye la prueba de punta a punta.
+
+Con 1, 2, 3 y la parte de salidas del 5 ya se puede operar.
+
+**Contabilidad.** Las partidas son de VCJ-12, antes del primer cierre; hasta entonces los eventos quedan registrados. VpD es «Valores por depositar».
+
+| Hecho | Debe | Haber |
+|---|---|---|
+| `planilla` | `caja_general_de_planilla` (la que el pago ya abona: queda en cero) | VpD |
+| `gasto` | Cuenta del concepto | VpD |
+| `dueno` | Retiro de capital, o cuenta por cobrar al socio si es sociedad | VpD |
+| `banco` | `banco_sin_modulo` | VpD |
+| `otro` | Salidas por clasificar | VpD |
+| Faltante | Faltantes de caja; sin ese enlace, `perdidas_no_deducibles` | VpD |
+| Sobrante | VpD | Sobrantes de caja; sin ese enlace, `otros_ingresos` |
+| Saldo inicial | VpD | `puente_de_apertura` |
+
+#### 7. Pruebas mínimas
+
+1. Ventas por 5,000.00; gasto 300.00, dueño 700.00 y banco 1,000.00: quedan 3,000.00. Sacar 3,000.01 se rechaza; 3,000.00 pasa.
+2. Venta de 1,000.00 el 05/01 y salida de 800.00 el 10/01. Otra con fecha 06/01: 200.01 se rechaza; 200.00 pasa y queda 0.00.
+3. Recibo de 1,000.00 y gasto de 400.00. Se deposita el recibo con −400.00 sin recibo: depósito de 600.00, sin exceso, y queda 0.00.
+4. Bancos activo y 3,000.00 guardados: se paga una planilla de 2,400.00 y quedan 600.00. Se anula el pago y vuelven a 3,000.00. Con solo 2,000.00 se rechaza y los recibos siguen por pagar.
+5. Anticipo de 200.00: «no salió» devuelve 200.00; «a otra persona» no cambia el saldo.
+6. Se esperan 600.00 y se cuentan 450.00: la respuesta no trae cifras. Ajuste de 150.00: queda 450.00.
+7. Igual, pero antes de ajustar sale un gasto de 50.00: el ajuste se rechaza. Se cuentan 400.00 (esperado 550.00), se ajustan 150.00 y queda 400.00.
+8. Tras el ajuste de la 6, un gasto de 150.00 con fecha anterior al conteo se rechaza. Se anula el ajuste (600.00) y se anota hoy: 450.00.
+9. Primer conteo, esperado 0.00 y contado 2,000.00: `saldo_inicial` deja 2,000.00. Un segundo se rechaza.
+10. **M-1 (prueba 53):** conteo del 31/01 con esperado 1,000.00 y contado 900.00, y enero cerrado. El ajuste se rechaza y el 31/01 sigue en 1,000.00. Se cuenta el 05/02 y se ajustan 100.00: 900.00. Sin Contabilidad, el del 31/01 pasa.
+11. Dos personas con el permiso: quien contó no ajusta y la otra sí. Una sola persona: puede, y sale marcada.
+12. Con PostgreSQL real: hay 1,000.00 y dos salidas de 600.00 a la vez; entra una. Una salida contra un pago de Planilla, en los dos órdenes: nunca queda negativo.
+13. Misma clave y contenido: una sola salida. Boleta «A-123 45» y luego «a12345», misma cuenta: se rechaza. Pago, concepto o conteo de otra empresa: «no encontrado».
+
+#### 8. Después, sin rehacer tablas
+
+Todo se agrega con columnas que admiten nulo o tienen predeterminado, tablas nuevas o checks que se amplían:
+
+| Después | Cómo se agrega |
+|---|---|
+| Cheques en salidas, conteos y ajustes | `cheques` con predeterminado 0, columnas de cheque y dos tablas. El check `efectivo > 0` pasa a ser de la suma |
+| Otra persona con contraseña, topes y las seis variables | `autorizacion_id` y acciones nuevas. **No exigir por check la autorización en ajustes ya hechos** |
+| Foto y datos de la factura | Columnas |
+| `fondo_de_caja`, `cambio_a_efectivo` y pago de compras | Valores del check y sus llaves |
+| Verificar el depósito sin Bancos | Dos columnas |
+| Cobrar el faltante al responsable; dinero del dueño como ajuste | Valores del check y tercero |
+| Faltante pendiente completo | Dos cifras más en conteos; rige desde el primer conteo nuevo |
+| Quién manejó el dinero | Función y columnas; no se reconstruye hacia atrás |
+| A-3, A-4, A-5 y CXC-DG-E | No dependen de estas tablas |
+
+El destino `planilla` reemplaza a `pago_registrado` para Planilla; el de compras tendrá su propio nombre.
+
+**Casos raros con salida manual**
+- Cheque en la mano: anotar el cobro cuando ya esté en el banco.
+- Fondos de otro origen: `otro`, con motivo.
+- El dueño completa el pago de la gente: hoy el pago sale entero de una sola fuente. Se hacen dos pagos, uno del dinero guardado y otro de un retiro del banco.
+- Ventas y cobros apagado al anular un pago: la salida queda vigente; se enciende y se corrige.
+
+#### 9. Preguntas
+
+**A la finca**
+1. ¿Llevará Bancos? Recomiendo que sí. Este recorte sirve en los dos casos.
+2. **¿Paga facturas (abono, combustible) con el efectivo de la venta?** Con Cuentas por pagar activo no hay cómo anotarlo, y el diseño completo tampoco lo resuelve. Salida manual: depositar y pagar por banco. Si lo hace seguido, necesita su propio paso.
+3. ¿El dueño pone efectivo suyo para la planilla? Si es cada semana, conviene poder anotarlo. No está programado aquí ni en Planilla con Bancos activo.
+
+**Al representante**
+4. Sacar dinero para el dueño o para `otro` **sin pedir otra persona**, solo con permiso, motivo, auditoría y reporte. Se aparta de su respuesta del 24-dic-2026 (la pedía por omisión, configurable). Recomiendo aceptarlo en esta finca. Si no, suma un commit.
+5. Que el ajuste lo haga la otra persona con su propio usuario, en vez de autorizar con contraseña. Mantiene su intención con mucho menos código.
+
+**Al contador**
+6. Confirmar que la regla 8 (saldos iguales) y un faltante que solo admite «pérdida» bastan para empezar.
+7. Confirmar la forma simplificada de `saldo_inicial` (regla 16).
