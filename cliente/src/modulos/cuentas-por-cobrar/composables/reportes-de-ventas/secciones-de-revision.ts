@@ -21,6 +21,8 @@ const TIPOS = {
   devolucion: 'Devolución',
   deposito: 'Depósito',
   deposito_anulado: 'Depósito anulado',
+  salida: 'Salida de dinero',
+  salida_anulada: 'Salida anulada',
 };
 
 const anuladas = ({ ventasAnuladas }: RevisionDeDirectos) =>

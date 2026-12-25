@@ -47,6 +47,17 @@ const PERMISOS_DE_COBROS: DefinicionPermiso[] = [
   { clave: `${P}.castigos.recuperar`, descripcion: 'Registrar recuperaciones de saldos castigados' },
 ];
 
+/** El dinero cobrado sin caja: lo que sale, cuánto se contó y por qué no cuadró (CXC-DG-C). */
+const PERMISOS_DEL_DINERO_GUARDADO: DefinicionPermiso[] = [
+  { clave: `${P}.salidas-de-valores.ver`, descripcion: 'Ver las salidas del dinero guardado' },
+  { clave: `${P}.salidas-de-valores.crear`, descripcion: 'Dar salida al dinero guardado' },
+  { clave: `${P}.salidas-de-valores.anular`, descripcion: 'Anular salidas del dinero guardado' },
+  { clave: `${P}.conteos-de-valores.ver`, descripcion: 'Ver los conteos del dinero guardado' },
+  { clave: `${P}.conteos-de-valores.crear`, descripcion: 'Contar el dinero guardado' },
+  { clave: `${P}.ajustes-de-conteo.crear`, descripcion: 'Ajustar las diferencias de un conteo' },
+  { clave: `${P}.ajustes-de-conteo.anular`, descripcion: 'Anular ajustes de un conteo' },
+];
+
 const PERMISOS_DE_SALDOS_INICIALES: DefinicionPermiso[] = [
   { clave: `${P}.saldos-iniciales.ver`, descripcion: 'Ver los saldos iniciales de clientes' },
   { clave: `${P}.saldos-iniciales.crear`, descripcion: 'Registrar saldos iniciales de clientes' },
@@ -65,5 +76,6 @@ const PERMISOS_DE_SALDOS_INICIALES: DefinicionPermiso[] = [
 export const PERMISOS_DE_CARTERA: DefinicionPermiso[] = [
   ...PERMISOS_DE_DOCUMENTOS,
   ...PERMISOS_DE_COBROS,
+  ...PERMISOS_DEL_DINERO_GUARDADO,
   ...PERMISOS_DE_SALDOS_INICIALES,
 ];

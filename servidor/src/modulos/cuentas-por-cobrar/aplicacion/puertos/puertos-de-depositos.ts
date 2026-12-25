@@ -1,3 +1,4 @@
+import type { FormaDeAnulacion } from '../../../core/contratos/bancos.contratos.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { DepositoDeEfectivo, ReciboPorDepositar } from '../../dominio/cobros/deposito-de-efectivo.js';
 
@@ -25,7 +26,10 @@ export interface OrdenesDeDepositoAlBanco {
   /** La nota de crédito «Cobros a clientes» con el depósito como origen. @throws BancosNoDisponible */
   registrar(operador: Operador, deposito: DepositoDeEfectivoPorRegistrar): Promise<{ movimientoId: string }>;
   /** Anula la nota con su inverso. @throws BancosNoDisponible */
-  anular(operador: Operador, anulacion: AnulacionDeDepositoEnBancos): Promise<{ fecha: string }>;
+  anular(
+    operador: Operador,
+    anulacion: AnulacionDeDepositoEnBancos,
+  ): Promise<{ fecha: string; forma: FormaDeAnulacion }>;
 }
 
 export interface AnulacionDelDeposito {

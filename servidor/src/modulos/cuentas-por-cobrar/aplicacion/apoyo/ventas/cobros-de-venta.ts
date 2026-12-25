@@ -120,6 +120,7 @@ function eventoDelCobro(
   return new CobroRegistrado({
     ...{ cobroId: cobro.id, empresaId: operador.empresaId, clienteId: cobro.clienteId, fecha: cobro.fecha },
     ...{ forma: cobro.forma, medio: cobro.medio, montoCentavos, movimientoId: null, retenciones: [] },
+    cuentaBancariaId: null,
     destinoDelDinero: destino,
     ventaId: cobro.ventaId ?? null,
     aplicaciones: lineas,

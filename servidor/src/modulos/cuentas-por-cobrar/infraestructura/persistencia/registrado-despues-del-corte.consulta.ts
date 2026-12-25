@@ -24,7 +24,13 @@ const delResto = sql`
     from cuentas_por_cobrar.depositos_de_efectivo x
   union all
   select x.fecha_de_reversa, x.anulado_en, 'deposito_anulado', x.referencia, x.total_de_recibos, x.anulado_por
-    from cuentas_por_cobrar.depositos_de_efectivo x where x.fecha_de_reversa is not null`;
+    from cuentas_por_cobrar.depositos_de_efectivo x where x.fecha_de_reversa is not null
+  union all
+  select s.fecha, s.creado_en, 'salida', concat_ws('-', nullif(s.anio_de_numero, 0), s.numero), -s.efectivo, s.creado_por
+    from cuentas_por_cobrar.salidas_de_valores s
+  union all
+  select s.fecha_de_anulacion, s.anulado_en, 'salida_anulada', concat_ws('-', nullif(s.anio_de_numero, 0), s.numero), s.efectivo,
+    s.anulado_por from cuentas_por_cobrar.salidas_de_valores s where s.fecha_de_anulacion is not null`;
 
 /** Las ventas sin caja que no tienen recibo: el dinero es del día de la venta si se pagó al registrarla. */
 const deLaVenta = sql`

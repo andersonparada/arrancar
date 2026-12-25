@@ -39,6 +39,7 @@ export function carteraDeVentaEnMemoria(ventas = new VentasEnCarteraEnMemoria())
   return {
     ventas,
     deshacer: {
+      cuentasDeBancos: { cuentaDe: async () => null },
       anulaciones: { aplicacionesVigentes: async () => [], retencionesVigentes: async () => [] },
       documentos: { buscarPorId: async () => null },
       devoluciones: { tieneVigentesDelCobro: async () => false },

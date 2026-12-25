@@ -33,16 +33,16 @@ export class OrdenesDeDepositoAlBancoEnMediador implements OrdenesDeDepositoAlBa
     }
   }
 
-  async anular(operador: Operador, anulacion: AnulacionDeDepositoEnBancos): Promise<{ fecha: string }> {
+  async anular(operador: Operador, anulacion: AnulacionDeDepositoEnBancos) {
     try {
-      const { fecha } = await mediador.enviar(operador, 'bancos.anular_movimiento_de_origen', {
+      const { fecha, forma } = await mediador.enviar(operador, 'bancos.anular_movimiento_de_origen', {
         origen: { modulo: MODULO_DE_ORIGEN, documentoId: anulacion.depositoId },
         movimientoId: anulacion.movimientoId,
         motivo: anulacion.motivo,
         fecha: anulacion.fecha,
         ...(anulacion.fechaExacta && { fechaExacta: true as const }),
       });
-      return { fecha };
+      return { fecha, forma };
     } catch (error) {
       if (error instanceof ModuloNoDisponible) throw new BancosNoDisponible();
       throw error;

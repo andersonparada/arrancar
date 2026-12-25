@@ -112,6 +112,7 @@ export class EscenarioDeSaldos {
     return {
       ...this.comunes(),
       devoluciones: this.devoluciones,
+      cuentasDeBancos: { cuentaDe: async () => null },
       anulaciones: {
         aplicacionesVigentes: async (cobroId: string) =>
           this.saldos.aplicaciones

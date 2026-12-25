@@ -1,0 +1,26 @@
+import { DineroYaContado, SalidaDePlanilla, SalidaInvalida, SalidaYaAnulada } from './errores-de-salidas.js';
+import type { SalidaDeValores } from './salida-de-valores.js';
+
+export interface FechaDeSalida {
+  fecha: string;
+  hoy: string;
+  /** La fecha del último conteo; nula si nunca se ha contado. */
+  ultimoConteo: string | null;
+  motivo: string | null;
+}
+
+/**
+ * No es futura, no es anterior al último conteo (cambiaría un saldo ya contado) y, si es anterior a hoy, lleva motivo.
+ * @throws SalidaInvalida, DineroYaContado
+ */
+export function exigirFechaDeSalida({ fecha, hoy, ultimoConteo, motivo }: FechaDeSalida): void {
+  if (fecha > hoy) throw new SalidaInvalida('fecha', 'La fecha de la salida no puede ser futura.');
+  if (ultimoConteo !== null && fecha < ultimoConteo) throw new DineroYaContado(ultimoConteo);
+  if (fecha < hoy && motivo === null) throw new SalidaInvalida('motivo', 'Con una fecha anterior, escriba el motivo.');
+}
+
+/** @throws SalidaYaAnulada, SalidaDePlanilla */
+export function exigirSalidaAnulable({ estado, destino }: Pick<SalidaDeValores, 'estado' | 'destino'>): void {
+  if (estado === 'anulado') throw new SalidaYaAnulada();
+  if (destino === 'planilla') throw new SalidaDePlanilla();
+}

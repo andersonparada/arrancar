@@ -16,6 +16,7 @@ export interface DatosDelCobroRegistrado {
   fecha: string;
   montoCentavos: number;
   movimientoId: string | null;
+  cuentaBancariaId: string | null;
   /** La venta de la que nace el recibo; ausente o nulo si es un cobro suelto. */
   ventaId?: string | null;
   destinoDelDinero: DestinoDelDineroDeUnCobro;

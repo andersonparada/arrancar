@@ -1,4 +1,5 @@
 import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
+import { RESTRICCIONES_DEL_DINERO_GUARDADO } from './restricciones-del-dinero-guardado.js';
 
 const ANULACION = ['estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion'];
 const SELLO = ['actualizado_en', 'actualizado_por'];
@@ -152,6 +153,7 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
     sin: ['delete'],
     actualizarSolo: ['fecha_de_anulacion', 'fecha_de_reversa', ...ANULACION, ...SELLO],
   },
+  ...RESTRICCIONES_DEL_DINERO_GUARDADO,
   'cuentas_por_cobrar.depositos_de_efectivo_recibos': { sin: ['update', 'delete'] },
   'cuentas_por_cobrar.aplicaciones_de_cobros': { sin: ['delete'], actualizarSolo: ['vigente', ...SELLO] },
   'cuentas_por_cobrar.aplicaciones_de_abonos': { sin: ['delete'], actualizarSolo: ['vigente', ...SELLO] },

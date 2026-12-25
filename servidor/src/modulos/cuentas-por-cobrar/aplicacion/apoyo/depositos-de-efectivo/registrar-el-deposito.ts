@@ -5,6 +5,7 @@ import {
 } from '../../../dominio/cobros/deposito-de-efectivo.js';
 import { DatoDeCobroFaltante } from '../../../dominio/cobros/errores-de-cobros.js';
 import { ReciboNoDepositable } from '../../../dominio/cobros/errores-de-depositos.js';
+import { DepositoDeEfectivoRegistrado } from '../../../dominio/cobros/eventos-de-depositos.js';
 import { depositoAuditado } from '../../dto/deposito-de-efectivo.dto.js';
 import { RECURSO_DE_DEPOSITOS, type DependenciasDeDepositar } from './dependencias-de-depositos.js';
 
@@ -52,9 +53,9 @@ async function guardarYLigar(depositos: DependenciasDeDepositar['depositos'], de
   if (ligados !== cobroIds.length) throw new ReciboNoDepositable('otra persona ya depositó alguno de los recibos.');
 }
 
-/** Ordena la nota a Bancos, guarda el depósito, liga sus recibos y deja el rastro. @returns su id. */
+/** Ordena la nota a Bancos, guarda el depósito, liga sus recibos, deja el rastro y lo publica. @returns su id. */
 export async function registrarElDeposito(
-  { depositos, banco, auditoria }: DependenciasDeDepositar,
+  { depositos, banco, auditoria, publicadorEventos }: DependenciasDeDepositar,
   operador: Operador,
   { pedido, calculado, antesDeGuardar }: DepositoPorAsentar,
 ): Promise<string> {
@@ -74,5 +75,6 @@ export async function registrarElDeposito(
   await guardarYLigar(depositos, deposito);
   const anterior = depositoAuditado(deposito);
   await auditoria.registrar({ recurso: RECURSO_DE_DEPOSITOS, registroId: id, accion: 'crear', anterior });
+  await publicadorEventos.publicar([new DepositoDeEfectivoRegistrado(operador.empresaId, deposito)]);
   return id;
 }

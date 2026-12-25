@@ -18,6 +18,7 @@ import { ConfiguracionDeCobrosEnElSistema } from '../infraestructura/entorno-y-c
 import { LibroDeVentasEnMediador } from '../infraestructura/libro-de-ventas-en-mediador.js';
 import { RetencionesDelLibroEnMediador } from '../infraestructura/ordenes-de-cobros-en-mediador.js';
 import { OrdenesDeDevolucionAlBancoEnMediador } from '../infraestructura/ordenes-de-devoluciones-en-mediador.js';
+import { NotasDeBancosDrizzle } from '../infraestructura/persistencia/notas-de-bancos.drizzle.js';
 import { AnulacionDeCobrosDrizzle } from '../infraestructura/persistencia/anulacion-de-cobros.drizzle.js';
 import { AutorizacionesDeOperacionDrizzle } from '../infraestructura/persistencia/autorizaciones-de-operacion.drizzle.js';
 import { ConsultasDeCobrosDrizzle } from '../infraestructura/persistencia/consultas-de-cobros.drizzle.js';
@@ -60,6 +61,7 @@ function rutasDelSaldoAFavor(comunes: ReturnType<typeof piezasComunes>): Fastify
   const anular = new AnularCobro({
     ...comunes,
     anulaciones: new AnulacionDeCobrosDrizzle(),
+    cuentasDeBancos: new NotasDeBancosDrizzle(),
     devoluciones: new RepositorioDeDevolucionesDrizzle(),
     retenciones: new RetencionesDelLibroEnMediador(),
     banco: new OrdenesDeDevolucionAlBancoEnMediador(),

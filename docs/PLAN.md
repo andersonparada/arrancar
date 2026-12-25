@@ -8509,3 +8509,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-24 — PL-PROV-0.** La reserva para indemnizaciones de Planilla nace apagada (cambia P-10 b) con un aviso que no
   bloquea; quien ya provisionaba con el valor de fábrica quedó en `fiscal` explícito y auditado (migración `0144`;
   `docs/modulos/diseno-planilla.md` §41.1).
+- **2026-12-24 — CXC-DG-C corta, commits 1 y 2.** El dinero cobrado sin caja ya tiene salidas (banco sin Bancos, gasto,
+  dueño y otro) que bajan el saldo guardado, con sus eventos y los de depósito y cobro completos para la partida. Sin
+  pantallas todavía; faltan las revisiones de `arquitecto-de-datos` y `seguridad`:
+  `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §22.

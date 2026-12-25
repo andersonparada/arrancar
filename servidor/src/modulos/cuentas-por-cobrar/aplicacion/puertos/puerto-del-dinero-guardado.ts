@@ -9,7 +9,9 @@ export type ConceptoDelDinero =
   | 'devolucion'
   | 'devolucion_anulada'
   | 'deposito'
-  | 'deposito_anulado';
+  | 'deposito_anulado'
+  | 'salida'
+  | 'salida_anulada';
 
 export interface RenglonPorConcepto {
   concepto: ConceptoDelDinero;

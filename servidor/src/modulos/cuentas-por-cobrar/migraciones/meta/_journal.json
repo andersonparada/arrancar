@@ -274,6 +274,20 @@
       "when": 1798088004392,
       "tag": "0038_cxc_5d_cargo_por_devolucion",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798166960256,
+      "tag": "0039_cxc_dg_c_dinero_guardado",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798166963663,
+      "tag": "0040_cxc_dg_c_solo_se_anula",
+      "breakpoints": true
     }
   ]
 }

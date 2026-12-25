@@ -6,7 +6,12 @@ import { CobroAnulado } from '../../../dominio/eventos-de-saldo.js';
 import type { LineaPorAnular } from '../../puertos/puertos-de-anulacion.js';
 import type { RepositorioDeDevoluciones } from '../../puertos/puertos-de-devoluciones.js';
 import type { SaldosDeCobros } from '../../puertos/puertos-de-saldo-a-favor.js';
-import { DeshacerElCobro, type AnulacionDelCobro, type LoQueColgaDelCobro } from './deshacer-el-cobro.js';
+import {
+  DeshacerElCobro,
+  type AnulacionDelCobro,
+  type LoQueColgaDelCobro,
+  type LoQuePasoEnBancos,
+} from './deshacer-el-cobro.js';
 import type { DependenciasDeDeshacerCobro } from './dependencias-de-anulacion.js';
 
 export type PiezasParaAnularUnRecibo = DependenciasDeDeshacerCobro & {
@@ -25,10 +30,10 @@ export async function deshacerYAvisar(
 ): Promise<EventoDominio[]> {
   const deshacer = new DeshacerElCobro(piezas);
   const colgado = await deshacer.cargar(anulacion.cobro.id);
-  const eventos = await deshacer.ejecutar(operador, anulacion, colgado);
+  const { eventos, enBancos } = await deshacer.ejecutar(operador, anulacion, colgado);
   const fila = await piezas.lecturas.buscar(anulacion.cobro.id);
   const esAnticipo = Boolean(fila?.cobro.anticipo);
-  return [eventoDeCobroAnulado(operador, { ...anulacion, colgado, esAnticipo }), ...eventos];
+  return [eventoDeCobroAnulado(operador, { ...anulacion, colgado, esAnticipo, enBancos }), ...eventos];
 }
 
 /**
@@ -48,6 +53,11 @@ export async function anularUnRecibo(
 /** Lo que se revierte de un cargo, con la fecha desde la que contaba. */
 const loAplicado = ({ cargoId, montoCentavos, fecha }: LineaPorAnular) => ({ cargoId, montoCentavos, fecha });
 
+const retenido = (linea: LoQueColgaDelCobro['retenciones'][number]) => ({
+  ...loAplicado(linea),
+  retencionRecibidaId: linea.retencionRecibidaId,
+});
+
 function eventoDeCobroAnulado(
   operador: Operador,
   {
@@ -56,17 +66,16 @@ function eventoDeCobroAnulado(
     colgado,
     esAnticipo,
     devueltoCon,
-  }: AnulacionDelCobro & { colgado: LoQueColgaDelCobro; esAnticipo: boolean },
+    enBancos,
+  }: AnulacionDelCobro & { colgado: LoQueColgaDelCobro; esAnticipo: boolean; enBancos: LoQuePasoEnBancos },
 ): CobroAnulado {
   return new CobroAnulado({
     ...{ cobroId: cobro.id, empresaId: operador.empresaId, clienteId: cobro.clienteId },
     ...{ montoCentavos: cobro.montoCentavos, fechaDeAnulacion: fecha, ventaId: cobro.ventaId ?? null },
-    ...{ medio: cobro.medio, destinoDelDinero: destinoDelDinero(cobro) },
+    ...{ forma: cobro.forma, medio: cobro.medio, destinoDelDinero: destinoDelDinero(cobro) },
+    ...enBancos,
     aplicaciones: colgado.aplicaciones.map(loAplicado),
-    retenciones: colgado.retenciones.map((linea) => ({
-      ...loAplicado(linea),
-      retencionRecibidaId: linea.retencionRecibidaId,
-    })),
+    retenciones: colgado.retenciones.map(retenido),
     saldoAFavorCentavos: cobro.libreCentavos,
     esAnticipo,
     ...(devueltoCon ? { devueltoCon } : {}),
