@@ -52,6 +52,8 @@ export interface ConsultasDeApertura {
    * mueven de la puente. Sin `cuentaDeLaPuenteId` (aún sin enlazar) el saldo es cero.
    */
   partidaDelContador(cuentaDeLaPuenteId: string | null): Promise<PartidaDelContador>;
+  /** Lo que el efectivo contado al iniciar sacó de la puente, en centavos; cero si no se contó. */
+  efectivoContadoAlIniciar(): Promise<number>;
   /** Las líneas de esas mismas partidas, en el orden en que se escribieron. */
   lineasDelContador(): Promise<LineaDeAperturaDelContador[]>;
   /** Las aperturas de los módulos contabilizadas, bloqueadas hasta el fin de la transacción. */

@@ -53,7 +53,13 @@ export interface VistaPreviaDeAperturas {
   fechaDeInicio: string;
   fechaDeCorte: string;
   modulos: AperturaDeModulo[];
-  puente: { deLosModulos: string; delContador: string; diferencia: string; hayPartidaDelContador: boolean };
+  puente: {
+    deLosModulos: string;
+    efectivoContado: string;
+    delContador: string;
+    diferencia: string;
+    hayPartidaDelContador: boolean;
+  };
   /** Roles (llaves de rol) con saldos que aún no tienen cuenta enlazada. */
   sinEnlace: string[];
   /** Lo que se marcó como resuelto a mano y la apertura nueva puede repetir; con casos, armar pide motivo. */

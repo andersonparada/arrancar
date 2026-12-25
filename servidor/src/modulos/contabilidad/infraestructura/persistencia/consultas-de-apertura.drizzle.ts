@@ -11,9 +11,11 @@ import type {
   PartidaDelContador,
   RegistradaTarde,
 } from '../../aplicacion/puertos/puertos-de-apertura.js';
+import { ROL_DE_LA_PUENTE } from '../../dominio/apertura.js';
 import { EVENTOS_DE_CLASIFICACION } from '../../dominio/hechos/movimientos-de-la-linea.js';
 import type { Partida, PartidaId } from '../../dominio/partida.js';
 import { hechos } from './hechos.tablas.js';
+import { esEfectivoContadoAlIniciar } from './condicion-de-apertura.js';
 import { cuentas } from './cuentas.tablas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { terceroVisible } from './lectura-reservada.js';
@@ -45,6 +47,21 @@ export class ConsultasDeAperturaDrizzle implements ConsultasDeApertura {
       .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
       .where(and(delContador, eq(lineasDePartida.cuentaId, cuentaDeLaPuenteId)));
     return { existe: true, saldoEnLaPuenteCentavos: aCentavos(suma?.saldo ?? '0') };
+  }
+
+  async efectivoContadoAlIniciar(): Promise<number> {
+    const [suma] = await transaccionEnCurso()
+      .select({ monto: sql<string>`coalesce(sum(${lineasDePartida.haber} - ${lineasDePartida.debe}), 0)::text` })
+      .from(lineasDePartida)
+      .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
+      .where(
+        and(
+          eq(partidas.estado, 'contabilizada'),
+          eq(lineasDePartida.rol, ROL_DE_LA_PUENTE),
+          esEfectivoContadoAlIniciar(),
+        ),
+      );
+    return aCentavos(suma?.monto ?? '0');
   }
 
   async lineasDelContador(): Promise<LineaDeAperturaDelContador[]> {

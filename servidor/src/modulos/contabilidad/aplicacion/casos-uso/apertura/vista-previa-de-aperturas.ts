@@ -69,13 +69,17 @@ export class VistaPreviaDeAperturas {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const armador = new ArmadorDeLineasDeApertura(enlaces);
       const aperturas = await aperturasDeLosModulos(this.dependencias, { operador, fechaDeInicio });
-      const cuadre = cuadreDeLaPuente(aperturas, await apertura.partidaDelContador(await armador.puente()));
+      const cuadre = cuadreDeLaPuente(aperturas, {
+        contador: await apertura.partidaDelContador(await armador.puente()),
+        efectivoContadoCentavos: await apertura.efectivoContadoAlIniciar(),
+      });
       return {
         fechaDeInicio,
         fechaDeCorte: diaAnterior(fechaDeInicio),
         modulos: [...aperturas.map(aDto), ...(await this.perdidas(operador))],
         puente: {
           deLosModulos: deCentavos(cuadre.deLosModulosCentavos),
+          efectivoContado: deCentavos(cuadre.efectivoContadoCentavos),
           delContador: deCentavos(cuadre.delContadorCentavos),
           diferencia: deCentavos(cuadre.diferenciaCentavos),
           hayPartidaDelContador: cuadre.hayPartidaDelContador,

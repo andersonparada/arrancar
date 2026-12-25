@@ -23,6 +23,11 @@ const monto = (clave: string, etiqueta: string, centavos: number): CifraDelCuadr
  * Si algún módulo reserva sus montos (Planilla, §29 b) no se da el total de los módulos ni lo que lleva el contador: restando
  * los módulos visibles se obtendría lo reservado. Queda la diferencia de la puente, que es el total contable.
  */
+function cifraDelEfectivo({ efectivoContadoCentavos }: CuadreDeLaPuente): CifraDelCuadre[] {
+  if (efectivoContadoCentavos === 0) return [];
+  return [monto('efectivo_contado_al_iniciar', 'Efectivo contado el primer día', efectivoContadoCentavos)];
+}
+
 function cifrasDelCuadre(cuadre: CuadreDeLaPuente): CifraDelCuadre[] {
   const modulos = cuadre.modulos
     .filter((modulo) => !modulo.montosReservados)
@@ -30,9 +35,11 @@ function cifrasDelCuadre(cuadre: CuadreDeLaPuente): CifraDelCuadre[] {
       monto(`saldo_de_${modulo.modulo}`, `Saldo de ${modulo.nombreDelModulo}`, modulo.saldoNetoCentavos),
     );
   const diferencia = monto('diferencia_en_la_puente', 'Diferencia que queda en la puente', cuadre.diferenciaCentavos);
-  if (hayMontosReservados(cuadre)) return [...modulos, diferencia];
+  const efectivo = cifraDelEfectivo(cuadre);
+  if (hayMontosReservados(cuadre)) return [...modulos, ...efectivo, diferencia];
   return [
     ...modulos,
+    ...efectivo,
     monto('saldos_de_los_modulos', 'Saldos de los módulos', cuadre.deLosModulosCentavos),
     monto('puente_del_contador', 'Lo que la partida del contador lleva a la puente', cuadre.delContadorCentavos),
     diferencia,
@@ -53,12 +60,18 @@ function desglose(cuadre: CuadreDeLaPuente): string {
   return modulos.length === 0 ? 'ningún módulo con saldos' : modulos.join(', ');
 }
 
+/** Lo contado el primer día, dicho aparte: no es de ningún módulo y ya está en la puente. */
+function fraseDelEfectivo({ efectivoContadoCentavos }: CuadreDeLaPuente): string {
+  if (efectivoContadoCentavos === 0) return '';
+  return `, el efectivo contado el primer día ${montoEnTexto(efectivoContadoCentavos)}`;
+}
+
 function mensajeDeLaPuente(cuadre: CuadreDeLaPuente): string {
   const diferencia = `La puente de apertura quedaría con ${montoEnTexto(cuadre.diferenciaCentavos)}`;
   if (hayMontosReservados(cuadre)) {
-    return `${diferencia}: los saldos de los módulos (${desglose(cuadre)}) y lo que la partida de apertura del contador lleva a la puente no coinciden.`;
+    return `${diferencia}: los saldos de los módulos (${desglose(cuadre)})${fraseDelEfectivo(cuadre)} y lo que la partida de apertura del contador lleva a la puente no coinciden.`;
   }
-  return `${diferencia}: los saldos de los módulos suman ${montoEnTexto(cuadre.deLosModulosCentavos)} (${desglose(cuadre)}) y la partida de apertura del contador lleva ${montoEnTexto(cuadre.delContadorCentavos)} a la puente.`;
+  return `${diferencia}: los saldos de los módulos suman ${montoEnTexto(cuadre.deLosModulosCentavos)} (${desglose(cuadre)})${fraseDelEfectivo(cuadre)} y la partida de apertura del contador lleva ${montoEnTexto(cuadre.delContadorCentavos)} a la puente.`;
 }
 
 /** Lo que se hace con lo que quedó en la puente; la misma frase que dice el Inicio de la contabilidad. */

@@ -115,7 +115,10 @@ describe('cuadre de la puente', () => {
   };
 
   it('cuadra cuando el contador lleva a la puente lo mismo que los módulos sacaron', () => {
-    const cuadre = cuadreDeLaPuente([bancos, proveedores], { existe: true, saldoEnLaPuenteCentavos: 68_000 });
+    const cuadre = cuadreDeLaPuente([bancos, proveedores], {
+      contador: { existe: true, saldoEnLaPuenteCentavos: 68_000 },
+      efectivoContadoCentavos: 0,
+    });
 
     expect(cuadre.deLosModulosCentavos).toBe(68_000);
     expect(cuadre.diferenciaCentavos).toBe(0);
@@ -123,13 +126,27 @@ describe('cuadre de la puente', () => {
   });
 
   it('sin la partida del contador queda la diferencia de los módulos, al revés', () => {
-    const cuadre = cuadreDeLaPuente([bancos], { existe: false, saldoEnLaPuenteCentavos: 0 });
+    const cuadre = cuadreDeLaPuente([bancos], {
+      contador: { existe: false, saldoEnLaPuenteCentavos: 0 },
+      efectivoContadoCentavos: 0,
+    });
 
     expect(cuadre.diferenciaCentavos).toBe(-150_000);
     expect(cuadre.hayPartidaDelContador).toBe(false);
   });
 
-  it('sin módulos ni partida no hay nada que cuadrar', () => {
-    expect(cuadreDeLaPuente([], { existe: false, saldoEnLaPuenteCentavos: 0 }).diferenciaCentavos).toBe(0);
+  it('el efectivo contado el primer día se suma a lo que los módulos sacaron de la puente, una sola vez', () => {
+    const cuadre = cuadreDeLaPuente([bancos], {
+      contador: { existe: true, saldoEnLaPuenteCentavos: 215_000 },
+      efectivoContadoCentavos: 65_000,
+    });
+
+    expect(cuadre).toMatchObject({ deLosModulosCentavos: 150_000, diferenciaCentavos: 0 });
+  });
+
+  it('sin módulos, efectivo ni partida no hay nada que cuadrar', () => {
+    const nada = { contador: { existe: false, saldoEnLaPuenteCentavos: 0 }, efectivoContadoCentavos: 0 };
+
+    expect(cuadreDeLaPuente([], nada).diferenciaCentavos).toBe(0);
   });
 });

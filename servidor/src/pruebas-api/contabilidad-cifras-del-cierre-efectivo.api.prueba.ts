@@ -144,6 +144,23 @@ describe('el efectivo contado al iniciar la contabilidad', () => {
     expect(await saldoDeLaCuenta(cuentas.puente)).toBe(0);
   });
 
+  it('no aparece como diferencia en la puente al revisar el cierre de la carga', async () => {
+    const revision = await bien(e.dueno.get(`/api/empresas/${e.cuenta.empresaId}/carga-inicial/revision-de-cierre`));
+    const contabilidad = revision.modulos.find(
+      (m: { nombreDelModulo: string }) => m.nombreDelModulo === 'Contabilidad',
+    );
+    const vista = await bien(e.dueno.get(`/api/contabilidad/inicio/vista-previa-de-aperturas?fecha=${INICIO}`));
+
+    expect(await saldoDeLaCuenta(cuentas.puente)).toBe(0);
+    expect(contabilidad.hallazgos.map((h: { codigo: string }) => h.codigo)).not.toContain(
+      'puente_de_apertura_no_cuadra',
+    );
+    expect(contabilidad.cifras).toContainEqual(
+      expect.objectContaining({ clave: 'efectivo_contado_al_iniciar', valor: '800.00' }),
+    );
+    expect(vista.puente).toMatchObject({ efectivoContado: '800.00', diferencia: '0.00' });
+  });
+
   it('está en el inventario inicial y en el capital', async () => {
     const libro = await estado('libro-de-inventarios', 'ejercicio=2026');
 

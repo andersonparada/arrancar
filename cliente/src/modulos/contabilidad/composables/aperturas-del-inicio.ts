@@ -40,6 +40,10 @@ export const tieneSaldos = (m: AperturaDeModulo): boolean => m.lineas.length > 0
 export const sinSaldos = (vista: VistaPreviaDeAperturas): boolean =>
   vista.modulos.every((m) => !tieneSaldos(m) && m.pendientes.length === 0);
 
+/** Si algo se llevó a la puente antes de armar: saldos de un módulo o el efectivo contado el primer día. */
+export const hayQueCuadrar = (vista: VistaPreviaDeAperturas): boolean =>
+  !sinSaldos(vista) || !esCero(vista.puente.efectivoContado);
+
 /** Una cifra con signo (positivo = deudor) como «Debe 10» o «Haber 10»; el cero va solo, sin lado. */
 export function cifraConLado(monto: string, formatear: (sinSigno: string) => string): string {
   const texto = formatear(monto.replace('-', ''));
@@ -64,7 +68,7 @@ export function avisosDeLaVistaPrevia(vista: VistaPreviaDeAperturas, nombres: Re
     avisos.push({ tono: 'alerta', texto: `Falta enlazar una cuenta para: ${roles}. Hágalo en Enlaces contables.` });
   }
   avisos.push(...avisosDeModulos(vista));
-  if (!vista.puente.hayPartidaDelContador && !sinSaldos(vista)) {
+  if (!vista.puente.hayPartidaDelContador && hayQueCuadrar(vista)) {
     const texto = 'El contador todavía no ha escrito su partida de apertura.';
     avisos.push({ tono: 'info', texto, escribirApertura: true });
   } else if (!esCero(vista.puente.diferencia)) {

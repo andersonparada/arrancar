@@ -8,6 +8,7 @@ const cuadre: CuadreDeLaPuente = {
     { modulo: 'planilla', nombreDelModulo: 'Planilla', saldoNetoCentavos: -300_000, montosReservados: true },
   ],
   deLosModulosCentavos: 700_000,
+  efectivoContadoCentavos: 0,
   delContadorCentavos: 0,
   diferenciaCentavos: -700_000,
   hayPartidaDelContador: true,

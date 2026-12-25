@@ -37,6 +37,8 @@ export interface VistaPreviaDeAperturasDto {
   modulos: AperturaDeModuloDto[];
   puente: {
     deLosModulos: string;
+    /** Lo contado el primer día, que ya está asentado contra la puente. */
+    efectivoContado: string;
     delContador: string;
     /** Cero = la apertura cuadra con los auxiliares. */
     diferencia: string;

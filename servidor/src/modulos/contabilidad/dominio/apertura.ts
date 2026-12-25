@@ -112,6 +112,8 @@ export interface CuadreDeLaPuente {
   >;
   /** Σ de los saldos netos de los módulos: la puente los lleva al lado contrario. */
   deLosModulosCentavos: number;
+  /** Lo que el efectivo contado al iniciar sacó de la puente, fuera de los saldos de los módulos. */
+  efectivoContadoCentavos: number;
   /** Debe − Haber de las líneas de la puente en la partida del contador. */
   delContadorCentavos: number;
   /** Lo que queda en la puente (Debe − Haber): cero si el contador la dejó cuadrada. */
@@ -119,13 +121,21 @@ export interface CuadreDeLaPuente {
   hayPartidaDelContador: boolean;
 }
 
+/** Lo que movió la puente por fuera de las aperturas de los módulos. */
+export interface LoQueYaEstaEnLaPuente {
+  contador: { existe: boolean; saldoEnLaPuenteCentavos: number };
+  /** El efectivo contado el primer día: ya está asentado contra la puente y ningún módulo lo informa en su apertura. */
+  efectivoContadoCentavos: number;
+}
+
 /**
- * La puente queda en `delContador − deLosModulos`: el contador debe llevar a la puente, con su partida, lo mismo que
- * los módulos sacaron de ella. Cero = el balance de apertura cuadra con los auxiliares.
+ * La puente queda en `delContador − deLosModulos − efectivoContado`: el contador debe llevar a la puente, con su
+ * partida, lo mismo que los módulos y el efectivo contado sacaron de ella. Cero = el balance de apertura cuadra con los
+ * auxiliares.
  */
 export function cuadreDeLaPuente(
   aperturas: readonly AperturaDeModulo[],
-  contador: { existe: boolean; saldoEnLaPuenteCentavos: number },
+  { contador, efectivoContadoCentavos }: LoQueYaEstaEnLaPuente,
 ): CuadreDeLaPuente {
   const deLosModulos = aperturas.reduce((suma, { saldoNetoCentavos }) => suma + saldoNetoCentavos, 0);
   return {
@@ -136,8 +146,9 @@ export function cuadreDeLaPuente(
       montosReservados,
     })),
     deLosModulosCentavos: deLosModulos,
+    efectivoContadoCentavos,
     delContadorCentavos: contador.saldoEnLaPuenteCentavos,
-    diferenciaCentavos: contador.saldoEnLaPuenteCentavos - deLosModulos,
+    diferenciaCentavos: contador.saldoEnLaPuenteCentavos - deLosModulos - efectivoContadoCentavos,
     hayPartidaDelContador: contador.existe,
   };
 }

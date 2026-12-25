@@ -35,6 +35,8 @@ export class SaldosDeModulosFijos implements SaldosDeLosModulos {
 
 /** Las lecturas de la apertura sobre las partidas que hay en memoria. */
 export class AperturasEnMemoria implements ConsultasDeApertura {
+  efectivoContado = 0;
+
   constructor(
     private readonly partidas: PartidasEnMemoria,
     private readonly cuentas: CuentasEnMemoria,
@@ -56,6 +58,10 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
       existe: partidas.length > 0,
       saldoEnLaPuenteCentavos: enLaPuente.reduce((suma, { debe, haber }) => suma + debe - haber, 0),
     };
+  }
+
+  async efectivoContadoAlIniciar(): Promise<number> {
+    return this.efectivoContado;
   }
 
   async lineasDelContador(): Promise<LineaDeAperturaDelContador[]> {

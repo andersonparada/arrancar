@@ -7,6 +7,7 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
   esCero,
+  hayQueCuadrar,
   naturalezaDelSaldo,
   sinSaldos,
   tieneSaldos,
@@ -93,7 +94,11 @@ const vacia = computed(() => props.vista !== null && sinSaldos(props.vista));
           </li>
         </ul>
       </section>
-      <p v-if="!vacia" class="mt-4 flex items-center gap-2 text-sm">
+      <p v-if="!esCero(vista.puente.efectivoContado)" class="mt-4 text-sm">
+        Efectivo contado el primer día, ya asentado contra la cuenta puente:
+        <strong class="tabular-nums">{{ formatearMonto(vista.puente.efectivoContado) }}</strong>
+      </p>
+      <p v-if="hayQueCuadrar(vista)" class="mt-4 flex items-center gap-2 text-sm">
         <CircleCheck v-if="esCero(vista.puente.diferencia)" class="size-4 text-campo-600" aria-hidden="true" />
         <TriangleAlert v-else class="size-4 text-trigo-500" aria-hidden="true" />
         Diferencia en la cuenta puente:

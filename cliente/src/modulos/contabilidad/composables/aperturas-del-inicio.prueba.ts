@@ -28,7 +28,10 @@ const vacia = (): VistaPreviaDeAperturas => ({
   fechaDeInicio: '2026-02-01',
   fechaDeCorte: '2026-01-31',
   modulos: [modulo()],
-  puente: { deLosModulos: '0.00', delContador: '0.00', diferencia: '0.00', hayPartidaDelContador: false },
+  puente: {
+    ...{ deLosModulos: '0.00', efectivoContado: '0.00', delContador: '0.00', diferencia: '0.00' },
+    hayPartidaDelContador: false,
+  },
   sinEnlace: [],
 });
 const conSaldos = (pendientes: string[] = []): VistaPreviaDeAperturas => ({

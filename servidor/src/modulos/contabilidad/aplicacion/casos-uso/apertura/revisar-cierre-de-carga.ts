@@ -43,11 +43,12 @@ export class RevisarCierreDeCarga {
     const { apertura, enlaces } = this.dependencias;
     const armador = new ArmadorDeLineasDeApertura(enlaces);
     const aperturas = await aperturasDeLosModulos(this.dependencias, { operador, fechaDeInicio: inicio.fecha });
-    const delContador = await apertura.partidaDelContador(await armador.puente());
+    const contador = await apertura.partidaDelContador(await armador.puente());
+    const efectivoContadoCentavos = await apertura.efectivoContadoAlIniciar();
     const revision = revisionDeLaApertura({
       fechaDeInicio: inicio.fecha,
       aperturas,
-      cuadre: cuadreDeLaPuente(aperturas, delContador),
+      cuadre: cuadreDeLaPuente(aperturas, { contador, efectivoContadoCentavos }),
       sinEnlace: await this.sinEnlace(armador, aperturas),
       fechaDeLaCargaSiDifiere: inicioDesfasadoDeLaCarga(inicio, fechaDeLaCarga) ? fechaDeLaCarga : null,
       perdidas: await perdidasDeModulosApagados(this.dependencias, operador, {
