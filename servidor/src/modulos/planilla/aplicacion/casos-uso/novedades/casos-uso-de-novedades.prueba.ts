@@ -3,6 +3,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import {
   AuditoriaEnMemoria,
+  RelojFijo,
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
@@ -37,8 +38,7 @@ const TRABAJADOR = crypto.randomUUID();
 const JORNAL = crypto.randomUUID();
 const HORAS = crypto.randomUUID();
 const BONO = crypto.randomUUID();
-const conMontos = { verMontos: true };
-const sinMontos = { verMontos: false };
+const [conMontos, sinMontos] = [{ verMontos: true }, { verMontos: false }];
 let novedades: NovedadesEnMemoria;
 let planillas: PlanillasEnMemoria;
 let auditoria: AuditoriaEnMemoria;
@@ -114,6 +114,7 @@ beforeEach(async () => {
     operaciones: new OperacionesEnMemoria(),
     cifras: { parametro: async () => ({ valor: '12.0000' }) as never },
     descansos: SIN_DESCANSOS,
+    reloj: new RelojFijo('2027-12-31'),
   };
   registrar = new RegistrarNovedades(dependencias);
   anular = new AnularNovedad(dependencias);
@@ -128,7 +129,6 @@ describe('registrar novedades', () => {
       planillaId,
       vista: conMontos,
     });
-
     expect(creadas).toHaveLength(2);
     expect(creadas[0]).toMatchObject({
       localidadId: LOCALIDAD,

@@ -68,8 +68,12 @@ export interface PersonaDeLaPantalla {
   trabajadorId: string;
   nombre: string;
   codigo: string;
-  /** Viene marcada como presente; a los prestados a otra cuadrilla no se les marca. */
+  /** Viene marcada como presente; no a los prestados ni a quien la fecha le toca descanso o asueto entero. */
   presente: boolean;
+  /** La fecha es su descanso o asueto; `mas_de_medio_dia`, el asueto desde el mediodía. Sin él, día corriente. */
+  descanso?: 'si' | 'mas_de_medio_dia';
+  /** El nombre de su asueto ese día. */
+  asueto?: string;
   prestado: boolean;
   /** Se contrató después del último día de la cuadrilla: no se marca solo. */
   nuevo?: true;

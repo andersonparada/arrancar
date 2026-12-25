@@ -1,5 +1,6 @@
 import { anioDe } from '../../../../core/calendario/dominio/fecha-iso.js';
 import { asuetosDelDiaDeLaPersona } from '../../../dominio/asuetos-por-fiesta-local.js';
+import type { AsuetoDePlanilla } from '../../../dominio/asuetos-de-planilla.js';
 import { inicioDeLaSemana } from '../../../dominio/calculo/calendario-de-calculo.js';
 import { descansoDelDia, type DescansoDelDia } from '../../../dominio/dias-de-cuadrilla/descanso-o-asueto.js';
 import { sumarDias } from '../../../dominio/periodos-de-planilla.js';
@@ -28,12 +29,34 @@ async function diasDeLaSemana(
   return dias;
 }
 
+/** Si coinciden dos, se nombra el de día completo, que es el que manda. */
+function nombreDelAsueto(asuetos: readonly AsuetoDePlanilla[], fecha: string): string | null {
+  const delDia = asuetos.filter((asueto) => asueto.fecha === fecha);
+  return (delDia.find(({ medioDia }) => !medioDia) ?? delDia[0])?.nombre ?? null;
+}
+
+/** Si la fecha es descanso o asueto de una persona y, si es asueto, cómo se llama. */
+export interface DescansoConAsueto {
+  descanso: DescansoDelDia;
+  asueto: string | null;
+}
+
 /** Para quién la fecha es asueto o descanso (§6.7): el calendario de ley, el de su localidad, el de la empresa y su semana. */
 export async function descansosDelDia(
   dependencias: DependenciasDeDescansos,
   condiciones: Map<string, CondicionDelDia>,
   fecha: string,
 ): Promise<Map<string, DescansoDelDia>> {
+  const detalle = await descansosConAsueto(dependencias, condiciones, fecha);
+  return new Map([...detalle].map(([id, { descanso }]) => [id, descanso]));
+}
+
+/** Lo mismo que `descansosDelDia`, con el nombre del asueto para decirlo antes de marcar quién vino. */
+export async function descansosConAsueto(
+  dependencias: DependenciasDeDescansos,
+  condiciones: Map<string, CondicionDelDia>,
+  fecha: string,
+): Promise<Map<string, DescansoConAsueto>> {
   const { calendario, fiestas, consultas } = dependencias;
   const localidades = [...new Set([...condiciones.values()].map(({ localidadId }) => localidadId))];
   const deLey = await calendario.asuetosDelAnio(anioDe(fecha));
@@ -49,7 +72,8 @@ export async function descansosDelDia(
         periodo,
         esMadre,
       });
-      return [id, descansoDelDia({ fecha, fechaAncla, asuetos, diasTrabajados: dias.get(id) ?? 0 })];
+      const descanso = descansoDelDia({ fecha, fechaAncla, asuetos, diasTrabajados: dias.get(id) ?? 0 });
+      return [id, { descanso, asueto: nombreDelAsueto(asuetos, fecha) }];
     }),
   );
 }

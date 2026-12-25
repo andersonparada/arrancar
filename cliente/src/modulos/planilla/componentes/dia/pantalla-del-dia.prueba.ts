@@ -29,7 +29,7 @@ describe('las piezas de «El día de la cuadrilla»', () => {
   it('muestra quién vino con palabras de campo', async () => {
     const dia = propuesta();
     edicion.alternarMedioDiaParaTodos(dia);
-    const html = await pintar(AsistenciaDelDia, { modelValue: dia, formas });
+    const html = await pintar(AsistenciaDelDia, { modelValue: dia, formas, fecha: '2027-01-12' });
     expect(html).toContain('¿Quién vino?');
     expect(html).toContain('¿Por qué fue medio día?');
     expect(html).toContain('ya tiene el día anotado');
@@ -74,7 +74,7 @@ describe('las piezas de «El día de la cuadrilla»', () => {
 
   it('en un primer día lo dice y ofrece marcar a todos', async () => {
     const dia = propuesta();
-    const html = await pintar(AsistenciaDelDia, { modelValue: dia, formas, primerDia: true });
+    const html = await pintar(AsistenciaDelDia, { modelValue: dia, formas, fecha: '2027-01-12', primerDia: true });
     expect(html).toContain('Primer día de esta cuadrilla. Toque a quienes vinieron.');
     expect(html).toContain('Marcar a todos');
   });
@@ -83,7 +83,7 @@ describe('las piezas de «El día de la cuadrilla»', () => {
     const dia = propuesta();
     edicion.alternarMedioDiaParaTodos(dia);
     dia.causaComun = 'lluvia';
-    const html = await pintar(AsistenciaDelDia, { modelValue: dia, formas });
+    const html = await pintar(AsistenciaDelDia, { modelValue: dia, formas, fecha: '2027-01-12' });
     expect(html).toContain('¿Por qué fue medio día?');
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain('Medio día · llovió');
@@ -157,7 +157,7 @@ describe('las piezas de «El día de la cuadrilla»', () => {
 
   it('quien ya está en una planilla sale con su período y sin poder tocarse', async () => {
     const dia = diaGuardadoEnEdicion({ ...pantallaDePrueba(), diaId: 'dia' }, diaGuardadoDePrueba());
-    const html = await pintar(AsistenciaDelDia, { modelValue: dia, formas });
+    const html = await pintar(AsistenciaDelDia, { modelValue: dia, formas, fecha: '2027-01-12' });
     expect(html).toContain('En la planilla del');
     expect(html).toContain('disabled');
     expect(html).not.toContain('Nadie trabajó');

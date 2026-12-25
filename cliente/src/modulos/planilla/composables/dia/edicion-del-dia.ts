@@ -13,6 +13,7 @@ export function personaDeLaLista(persona: api.PersonaDeLaPantalla): PersonaDelDi
   return {
     ...datos,
     ...(nuevo ? { esNuevoEnLaFinca: true as const } : {}),
+    ...(prestado ? { prestado: true as const } : {}),
     ref: persona.trabajadorId,
     // Quien ya tiene el día completo en otro lado no se marca solo: el servidor no lo aceptaría.
     situacion: presente && persona.yaAnotado < 1 ? 'presente' : null,

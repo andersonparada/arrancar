@@ -12,6 +12,7 @@ import { ListarPendientesDeDias } from '../aplicacion/casos-uso/dias-de-cuadrill
 import { MarcarSinTrabajo } from '../aplicacion/casos-uso/dias-de-cuadrilla/marcar-sin-trabajo.js';
 import { MinimosDeLaLey } from '../aplicacion/minimos-de-labores.js';
 import type { ConsultasDePendientes } from '../aplicacion/puertos/puertos-de-atencion.js';
+import type { PoliticasDeLaPlanilla } from '../aplicacion/puertos/puertos-de-calculo.js';
 import { AtencionDeDiasDrizzle } from '../infraestructura/persistencia/atencion-de-dias.drizzle.js';
 import { ConsultasDePendientesDrizzle } from '../infraestructura/persistencia/consultas-de-pendientes.drizzle.js';
 import { ConsultasDeNovedadesDrizzle } from '../infraestructura/persistencia/consultas-de-novedades.drizzle.js';
@@ -41,6 +42,7 @@ import { RepositorioDeDiasDrizzle } from '../infraestructura/persistencia/reposi
 import { RepositorioDeNovedadesDrizzle } from '../infraestructura/persistencia/repositorio-de-novedades.drizzle.js';
 import { RepositorioDePreciosDeLaborDrizzle } from '../infraestructura/persistencia/repositorio-de-precios-de-labor.drizzle.js';
 import { LaboresEnCultivosPorMediador } from '../infraestructura/labores-en-cultivos-por-mediador.js';
+import { PoliticasDeLaPlanillaEnConfiguracion } from '../infraestructura/politicas-de-la-planilla-en-configuracion.js';
 import { PoliticaDeTrabajadoresEnConfiguracion } from '../infraestructura/politica-de-trabajadores-en-configuracion.js';
 import { PoliticasDeCuadrillasEnConfiguracion } from '../infraestructura/politicas-de-cuadrillas-en-configuracion.js';
 import { ReglasDelEstimadoEnConfiguracion } from '../infraestructura/reglas-del-estimado-en-configuracion.js';
@@ -59,13 +61,15 @@ function dependenciasDeLasAltas() {
   };
 }
 
-type Dependencias = altas.DependenciasDeApoyo & DependenciasDeAtencion & { pendientesDeDias: ConsultasDePendientes };
+type Dependencias = altas.DependenciasDeApoyo &
+  DependenciasDeAtencion & { pendientesDeDias: ConsultasDePendientes; aprobacion: PoliticasDeLaPlanilla };
 
 /** Lo que la oficina usa para atender lo que el día dejó esperando. */
 function dependenciasDeLaOficina() {
   return {
     atencion: new AtencionDeDiasDrizzle(),
     pendientesDeDias: new ConsultasDePendientesDrizzle(),
+    aprobacion: new PoliticasDeLaPlanillaEnConfiguracion(),
     conceptos: new ConsultasDeNovedadesDrizzle(),
     estimados: recalculoDeEstimados(),
     descansos: descansosDeLaPersona(),

@@ -115,6 +115,7 @@ export class TerminarRelacion {
   private async terminarYArmarLaFicha(operador: Operador, datos: Terminacion): Promise<FichaTerminada> {
     const { trabajadorId, terminacion, vista } = datos;
     await trabajadorExistente(this.dependencias.trabajadores, trabajadorId);
+    await this.dependencias.bloquearPersonas([trabajadorId]);
     const personas = [await this.personaATerminar(datos)];
     const reglas = await this.inamovilidad.revisarCasillas(operador, {
       personas,
@@ -157,7 +158,9 @@ export class TerminarRelacion {
     terminacion: TerminacionDeRelacion,
     opciones: OpcionesDeTerminacion = {},
   ): Promise<string[]> {
-    const { trabajadores, relaciones, consultas } = this.dependencias;
+    const { trabajadores, relaciones, consultas, bloquearPersonas } = this.dependencias;
+    // La relación se escribe entera: se lee después del candado para no deshacer lo que otro cambió a la vez.
+    await bloquearPersonas([trabajadorId]);
     const trabajador = await trabajadorExistente(trabajadores, trabajadorId);
     const relacion = await relaciones.vigenteDe(trabajadorId);
     if (!relacion) throw new RelacionEnOtroEstado('La persona no tiene una relación laboral vigente.');

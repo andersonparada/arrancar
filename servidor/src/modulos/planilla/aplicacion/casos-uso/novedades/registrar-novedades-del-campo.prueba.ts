@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   AuditoriaEnMemoria,
+  RelojFijo,
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
@@ -63,6 +64,7 @@ beforeEach(() => {
     operaciones: new OperacionesEnMemoria(),
     cifras: { parametro: async () => ({ valor: '12.0000' }) as never },
     descansos: SIN_DESCANSOS,
+    reloj: new RelojFijo('2027-12-31'),
   });
 });
 

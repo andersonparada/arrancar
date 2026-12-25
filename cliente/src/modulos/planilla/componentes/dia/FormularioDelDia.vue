@@ -54,6 +54,7 @@ watch(
         <AsistenciaDelDia
           v-model="dia"
           :formas="formas"
+          :fecha="datos!.fecha"
           :primer-dia="primerDia"
           :desde="datos!.gentePosteriorDesde"
           @falta="borrador.guardarAhora"

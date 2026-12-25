@@ -39,6 +39,8 @@ export interface DependenciasDeTrabajadores {
   preparador: PreparadorDeCondicion;
   avisosDeCondicion: AvisosDeCondicion;
   uso: UsoDePlanilla;
+  /** El candado de la persona: quien escribe su relación no pisa a otro que la escribe a la vez. */
+  bloquearPersonas: (trabajadorIds: string[]) => Promise<void>;
   /** Quién tiene una protección registrada, sin abrir el dato (solo un sí o un no por persona). */
   proteccion: ConsultaDeProteccionDeMaternidad;
   politica: PoliticaDeTrabajadores;

@@ -30,10 +30,7 @@ export interface CorreccionSolicitada {
   vista: VistaDelTrabajador;
 }
 
-export type DependenciasDeLaCorreccion = DependenciasDeTrabajadores & {
-  correccion: CorreccionDeInicio;
-  bloquearPersonas: (trabajadorIds: string[]) => Promise<void>;
-};
+export type DependenciasDeLaCorreccion = DependenciasDeTrabajadores & { correccion: CorreccionDeInicio };
 
 export type FichaConAdvertencias = FichaDeTrabajador & { advertencias: AvisoDeCorreccion[] };
 

@@ -151,8 +151,19 @@ const notaSinDiasAntes = (posterior?: string | null): string =>
 export function textoDeLaBarra(dia: DiaEnEdicion, ultimo: UltimoDia, posterior?: string | null): TextoDeLaBarra {
   if (dia.nadieTrabajo) return { texto: 'Nadie trabajó' };
   const sin = sinLabor(dia);
-  if (dia.tarjetas.length && sin.length) return { texto: `${sin.length} sin labor: ${algunos(sin)}.` };
-  return comparacionCon(dia, ultimo, posterior);
+  const sinLaborTexto = dia.tarjetas.length && sin.length ? `${sin.length} sin labor: ${algunos(sin)}.` : null;
+  const libres = enDescansoSinMarcar(dia);
+  if (libres) return { texto: libres, ...(sinLaborTexto ? { nota: sinLaborTexto } : {}) };
+  return sinLaborTexto ? { texto: sinLaborTexto } : comparacionCon(dia, ultimo, posterior);
+}
+
+/** En descanso o asueto la lista viene sin marcar: se dice quiénes quedan fuera, para no olvidar a quien sí trabajó. */
+function enDescansoSinMarcar(dia: DiaEnEdicion): string | null {
+  if (!dia.personas.some((p) => p.descanso === 'si')) return null;
+  const sinMarcar = dia.personas.filter((p) => p.situacion === null).length;
+  if (!sinMarcar) return null;
+  const quedan = sinMarcar === 1 ? 'no queda anotado' : 'no quedan anotados';
+  return `${cuentaDe(dia)} ${sinMarcar} sin marcar: ${quedan}.`;
 }
 
 /** «Dejó este día a medias a las 8:40 p. m.», con la fecha solo si no fue hoy. */

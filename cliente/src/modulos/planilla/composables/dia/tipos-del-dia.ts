@@ -18,6 +18,11 @@ export interface PersonaDelDiaEnEdicion {
   /** Contratado después del último día de la cuadrilla. */
   esNuevoEnLaFinca?: true;
   conAusencia: boolean;
+  /** La fecha es su descanso o asueto (lo dice el servidor; nunca se deduce aquí). */
+  descanso?: api.PersonaDeLaPantalla['descanso'];
+  asueto?: string;
+  /** De otra cuadrilla: «Marcar a todos» de un día de descanso no la incluye. */
+  prestado?: true;
   yaAnotado: number;
   horasDeJornada: number;
   nueva: PersonaEnEdicion | null;

@@ -1107,6 +1107,13 @@
       "when": 1798200963991,
       "tag": "0157_pl_mes_1_inicio_protecciones",
       "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1798203831022,
+      "tag": "0158_pl_asu_qa_registros_antes_de",
+      "breakpoints": true
     }
   ]
 }

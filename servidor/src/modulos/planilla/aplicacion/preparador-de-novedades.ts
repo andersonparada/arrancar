@@ -34,6 +34,8 @@ export interface ContextoDeNovedad {
   planilla: Readonly<PropiedadesDePlanilla> | null;
   vista: VistaDeMontos;
   acumulado: AcumuladoDelLote;
+  /** La fecha de hoy de la empresa. */
+  hoy: () => Promise<string>;
 }
 
 const DIAS_SIN_PLANILLA = 31;
@@ -60,7 +62,7 @@ export class PreparadorDeNovedades {
     await this.revisarConcepto(datos);
     if (datos.clase === CLASE_EN_DESCANSO) {
       const enElLote = (contexto.acumulado.get(llaveDelLote(datos))?.enDescanso ?? 0) > 0;
-      await exigirTrabajoEnDescanso(this.descansos, datos, enElLote);
+      await exigirTrabajoEnDescanso(this.descansos, datos, { enElLote, hoy: await contexto.hoy() });
     }
     const limites = await this.limites(datos, { condicion, contexto });
     const novedad = Novedad.crear(Identificador.desde(contexto.empresaId), {
