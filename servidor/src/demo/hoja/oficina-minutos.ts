@@ -3,6 +3,7 @@ import { RECIBIDOS } from '../oficina/bandeja.js';
 import { CONTADORA, EMPRESA_A, EMPRESA_B, EMPRESA_C, RETENCION_DEL_ALQUILER } from '../oficina/datos.js';
 import { nombreDelMes, quetzales } from './formato.js';
 import type * as leer from './oficina-cifras.js';
+import type { VentasDeA } from './oficina-ventas.js';
 import { minutosDeCierre } from './oficina-minutos-de-cierre.js';
 import { menu } from './pantallas.js';
 import type { Minuto } from './seccion.js';
@@ -19,6 +20,7 @@ export interface CifrasDeLaOficina {
   corte: string;
   impuestos: leer.ImpuestosDelMes;
   revision: leer.RevisionDeA;
+  ventas: VentasDeA;
   a: leer.CierreDeEmpresa;
   b: leer.CierreDeEmpresa;
   /** La fecha de inicio de la empresa B. */

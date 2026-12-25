@@ -4,18 +4,37 @@ import { RECIBIDOS } from '../oficina/bandeja.js';
 import { CONTADORA, EMPRESA_B, EMPRESA_C } from '../oficina/datos.js';
 import { fechaCorta, nombreDelMes, quetzales } from './formato.js';
 import { conLetra, usarEmpresa, type CifrasDeLaOficina } from './oficina-minutos.js';
+import type { VentasDeA } from './oficina-ventas.js';
 import { menu } from './pantallas.js';
 import type { Minuto } from './seccion.js';
 
 const de = (minutos: string, titulo: string) => ({ minutos, usuario: CONTADORA, titulo });
 
-function minutoDeLasPartidas({ mes }: CifrasDeLaOficina): Minuto {
+const partidaEnTexto = ({ cliente, lineas }: VentasDeA['mayor']): string =>
+  `La de ${cliente}: ${lineas.map(({ cuenta, lado, monto }) => `${cuenta} ${quetzales(monto)} al ${lado}`).join(', ')}`;
+
+function cifrasDeLasVentas({ automaticas, mayor, aMano, clientes, saldo }: VentasDeA): string[] {
+  const porCliente = clientes.map(({ nombre, debe }) => `${nombre} ${quetzales(debe)}`).join(' y ');
+  return [
+    `Buscando Venta con factura salen ${automaticas}. ${partidaEnTexto(mayor)}`,
+    `Con el mes salen las que escribe el contador: ${aMano.join('; ')}`,
+    `Auxiliar de Clientes: ${porCliente}; total ${quetzales(saldo)}`,
+  ];
+}
+
+function minutoDeLasPartidas({ mes, corte, ventas }: CifrasDeLaOficina): Minuto {
+  const rango = `«Desde» ${fechaCorta(`${mes}-01`)} y «Hasta» ${fechaCorta(corte)}`;
   return {
-    ...de('12–14', 'Las tres partidas de las ventas del mes'),
+    ...de('12–14', 'Las ventas se contabilizan solas; el contador liquida los impuestos'),
     pasos: [
-      `Abra el ${menu('partidas')} y en «Buscar por glosa» escriba ${mes}.`,
-      `Son: Ventas de ${mes}; Liquidación del IVA de ${mes}; ISR de ${mes}.`,
+      `Abra el ${menu('partidas')}: ponga ${rango}, y en «Buscar por glosa» escriba Venta con factura.`,
+      `Abra la de ${ventas.mayor.cliente}.`,
+      `Vuelva y en «Buscar por glosa» escriba ${mes}.`,
+      `Abra el ${menu('auxiliarPorTercero')}: en «Cuenta» elija Clientes, ${rango}, y toque «Ver reporte».`,
     ],
+    cifras: cifrasDeLasVentas(ventas),
+    decir:
+      'Cada factura del libro ya trae su partida, igual que las compras, la planilla y el banco. A usted le quedan dos al mes: la liquidación del IVA y el ISR, porque ahí decide el contador.',
   };
 }
 

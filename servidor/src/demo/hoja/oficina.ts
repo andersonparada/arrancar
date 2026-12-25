@@ -11,6 +11,7 @@ import { planDeLaOficina } from '../oficina/plan.js';
 import { aManoDeLaOficina } from './oficina-a-mano.js';
 import * as leer from './oficina-cifras.js';
 import { minutosDeLaOficina, type CifrasDeLaOficina } from './oficina-minutos.js';
+import { ventasDeA } from './oficina-ventas.js';
 import { usuariosDe, type SeccionDeLaHoja } from './seccion.js';
 
 async function cifrasDe(contadora: ClienteDeDemo, calendario: CalendarioDeLaDemo): Promise<CifrasDeLaOficina> {
@@ -28,6 +29,7 @@ async function cifrasDe(contadora: ClienteDeDemo, calendario: CalendarioDeLaDemo
     ...{ mes, corte, b, bancoDeC, inicio: planA.fechaDeInicio, inicioDeB: planB.fechaDeInicio, dia: calendario.dia },
     impuestos: await leer.impuestosDelMes(contadora, mes),
     revision: await leer.revisionDeA(contadora, planA),
+    ventas: await ventasDeA(contadora, planA),
     a: await leer.cierreDe(contadora, planA),
   };
 }

@@ -38,6 +38,7 @@ export const PANTALLAS = {
   partidas: ['Contabilidad', 'Operación', 'Partidas'],
   cierreDeMes: ['Contabilidad', 'Operación', 'Cierre de mes'],
   impresionDeLibros: ['Contabilidad', 'Operación', 'Impresión de libros'],
+  auxiliarPorTercero: ['Contabilidad', 'Reportes', 'Auxiliar por tercero'],
   cuadraturas: ['Contabilidad', 'Reportes', 'Cuadraturas'],
   balanceGeneral: ['Contabilidad', 'Reportes', 'Balance general'],
   estadoDeResultados: ['Contabilidad', 'Reportes', 'Estado de resultados'],

@@ -14,7 +14,9 @@ import {
   type SaldosEsperados,
 } from './comprobar-contabilidad.js';
 import { comprobarBandeja, comprobarLibrosDeA } from './comprobar-libros.js';
+import { comprobarPartidasDeVentas } from './comprobar-partidas-de-ventas.js';
 import { balanceAl } from './lecturas.js';
+import { EMPRESA_A } from './datos.js';
 import type { MesDeLaOficina, PlanDeLaOficina } from './plan.js';
 
 const PRESTACIONES = ['Aguinaldo', 'Bono 14', 'Vacaciones', 'Indemnización'];
@@ -80,6 +82,7 @@ export async function comprobarA(control: Control, plan: PlanDeLaOficina): Promi
     await comprobarFinDeMes(control, mes.hasta, saldosDelMes(plan, mes));
     await comprobarLibrosDeA(control, mes);
   }
+  await comprobarPartidasDeVentas(control, plan, EMPRESA_A);
   await comprobarCadaCliente(control, plan);
   await comprobarPatrimonio(control, plan);
   await comprobarGastos(control, plan);
