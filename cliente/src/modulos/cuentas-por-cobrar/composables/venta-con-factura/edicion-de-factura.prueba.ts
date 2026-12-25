@@ -69,10 +69,10 @@ describe('lo que falta antes de registrar', () => {
     expect(errorDeAutorizacion('')).toBeNull();
   });
 
-  it('no deja pasar lo que el servidor rechazaría: la versión o la variante mal copiadas', () => {
-    expect(errorDeAutorizacion('1a2b3c4d-1111-2222-3333-444455556666')).toContain('36 caracteres');
-    expect(errorDeAutorizacion('1a2b3c4d-1111-4222-3333-444455556666')).toContain('36 caracteres');
-    expect(errorDeAutorizacion('1a2b3c4d-1111-9222-8333-444455556666')).toContain('36 caracteres');
+  it('acepta la de cualquier certificador y no deja pasar la que está incompleta', () => {
+    expect(errorDeAutorizacion('1a2b3c4d-1111-2222-3333-444455556666')).toBeNull();
+    expect(errorDeAutorizacion('1a2b3c4d-1111-9222-3333-44445555666')).toContain('36 caracteres');
+    expect(errorDeAutorizacion('1a2b3c4d-1111-g222-3333-444455556666')).toContain('36 caracteres');
   });
 });
 
