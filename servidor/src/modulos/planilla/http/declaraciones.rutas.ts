@@ -43,6 +43,11 @@ function consultasDeDeclaraciones(app: Aplicacion, controlador: DeclaracionesCon
     preHandler: ver,
     handler: controlador.obtener,
   });
+  app.get(`${DECLARACIONES}/:declaracionId/cuota-minima`, {
+    schema: { tags, params: esquemaParamsDeclaracion },
+    preHandler: ver,
+    handler: controlador.cuotaMinima,
+  });
 }
 
 /** Preparar, presentar, pagar y anular la declaración; cada ruta exige el permiso de su acción. */

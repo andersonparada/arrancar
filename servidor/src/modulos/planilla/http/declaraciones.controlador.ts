@@ -4,6 +4,7 @@ import type { AnularDeclaracion } from '../aplicacion/casos-uso/declaraciones/an
 import type {
   ConsultarAvisosDeDeclaraciones,
   ListarDeclaraciones,
+  ObtenerCuotaMinima,
   ObtenerDeclaracion,
 } from '../aplicacion/casos-uso/declaraciones/consultas-de-declaraciones.js';
 import type { MarcarPresentada } from '../aplicacion/casos-uso/declaraciones/marcar-presentada.js';
@@ -22,6 +23,7 @@ import type {
 export interface CasosDeUsoDeDeclaraciones {
   listar: ListarDeclaraciones;
   obtener: ObtenerDeclaracion;
+  cuotaMinima: ObtenerCuotaMinima;
   avisos: ConsultarAvisosDeDeclaraciones;
   preparar: PrepararDeclaracion;
   presentar: MarcarPresentada;
@@ -41,6 +43,12 @@ export class DeclaracionesControlador {
 
   obtener = (solicitud: FastifyRequest<{ Params: ParamsDeclaracion }>) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), {
+      declaracionId: solicitud.params.declaracionId,
+      vista: vistaDeMontosDe(solicitud),
+    });
+
+  cuotaMinima = (solicitud: FastifyRequest<{ Params: ParamsDeclaracion }>) =>
+    this.casosDeUso.cuotaMinima.ejecutar(operadorDe(solicitud), {
       declaracionId: solicitud.params.declaracionId,
       vista: vistaDeMontosDe(solicitud),
     });

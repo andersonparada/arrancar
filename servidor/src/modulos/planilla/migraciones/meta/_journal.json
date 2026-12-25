@@ -1114,6 +1114,20 @@
       "when": 1798203831022,
       "tag": "0158_pl_asu_qa_registros_antes_de",
       "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1798209343252,
+      "tag": "0159_pl_igss_min",
+      "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1798209347192,
+      "tag": "0160_pl_igss_min_funciones",
+      "breakpoints": true
     }
   ]
 }

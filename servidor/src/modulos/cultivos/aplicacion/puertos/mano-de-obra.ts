@@ -21,6 +21,11 @@ export interface ManoDeObraDePlanilla {
 export interface ManoDeObraPorSumar {
   /** Si alguna de esas labores está pendiente de sumarse al costo de su siembra. Falso con Planilla apagada. */
   faltaPorSumar(operador: Operador, labores: readonly LaborDelDiaAnotada[]): Promise<boolean>;
+  /**
+   * La cuota mínima del IGSS de esos meses que ya está en las cuentas como mano de obra y todavía no se reparte entre las
+   * siembras, en centavos. Cero con Planilla apagada.
+   */
+  cuotaMinimaSinRepartir?(operador: Operador, periodo: { desde: string; hasta: string }): Promise<number>;
 }
 
 /** Las prestaciones con que se estima lo pendiente cuando la empresa no fijó su porcentaje en Cultivos. */

@@ -11,6 +11,16 @@ const avisosSinNumeros = (avisos: AvisoDeDeclaracion[]): AvisoDeDeclaracion[] =>
   avisoDeAlcanceParcial(),
 ];
 
+const SIN_LA_CUOTA_MINIMA = {
+  ajusteEstimado: null,
+  ajusteMaximo: null,
+  ajuste: null,
+  totalDeLaBoleta: null,
+  recargos: null,
+  recargosPagados: null,
+  motivoDelAjuste: null,
+} as const;
+
 export function declaracionSinCifras(ficha: DeclaracionDto): DeclaracionDto {
   return {
     ...ficha,
@@ -22,6 +32,7 @@ export function declaracionSinCifras(ficha: DeclaracionDto): DeclaracionDto {
     irtra: null,
     intecap: null,
     total: null,
+    ...SIN_LA_CUOTA_MINIMA,
     altas: null,
     bajas: null,
     pagoMovimientoId: null,

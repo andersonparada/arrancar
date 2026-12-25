@@ -27,7 +27,7 @@ async function presentada(opciones: OpcionesDelEntorno = {}) {
   const hecho = await preparada(opciones);
   const ficha = await new MarcarPresentada(hecho.dependencias).ejecutar(operador, {
     declaracionId: hecho.ficha.id,
-    solicitud: { numeroDePlanillaIgss: 'PL-0326' },
+    solicitud: { numeroDePlanillaIgss: 'PL-0326', totalDeLaBoleta: '1400.00' },
     vista,
   });
   return { ...hecho, ficha };
@@ -87,7 +87,7 @@ describe('presentar la declaración', () => {
     await expect(
       new MarcarPresentada(dependencias).ejecutar(operador, {
         declaracionId: ficha.id,
-        solicitud: { numeroDePlanillaIgss: 'PL-0326' },
+        solicitud: { numeroDePlanillaIgss: 'PL-0326', totalDeLaBoleta: '1400.00' },
         vista,
       }),
     ).rejects.toMatchObject({ codigo: 'declaracion_desactualizada' });
@@ -98,7 +98,7 @@ describe('presentar la declaración', () => {
     await expect(
       new MarcarPresentada(dependencias).ejecutar(operador, {
         declaracionId: ficha.id,
-        solicitud: { numeroDePlanillaIgss: 'PL-0327' },
+        solicitud: { numeroDePlanillaIgss: 'PL-0327', totalDeLaBoleta: '1400.00' },
         vista,
       }),
     ).rejects.toMatchObject({ codigo: 'declaracion_en_otro_estado' });

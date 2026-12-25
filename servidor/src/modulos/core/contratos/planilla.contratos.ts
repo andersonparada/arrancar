@@ -223,6 +223,20 @@ export interface DatosDeLaDeclaracionEnElEvento {
   patronalCentavos: number;
   irtraCentavos: number;
   intecapCentavos: number;
+  /** El ajuste a la cuota mínima que se asentó al presentar: va dentro de lo pagado. */
+  ajusteCentavos: number;
+  /** Lo que la boleta trajo de menos que las cuotas (dentro de la tolerancia). */
+  redondeoAFavorCentavos: number;
+}
+
+/** El ajuste a la cuota mínima del IGSS de un mes, a cargo del patrono: por destino y localidad, sin personas. */
+export interface DatosDelAjusteMinimoEnElEvento {
+  empresaId: string;
+  declaracionId: string;
+  mes: string;
+  /** El último día del mes declarado (devengo). */
+  fecha: string;
+  partes: { destino: 'administracion' | 'ventas' | 'produccion'; localidadId: string | null; montoCentavos: number }[];
 }
 
 /** El pago a la SAT del ISR retenido de un mes. */
@@ -241,6 +255,10 @@ declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
     /** Se pagó la declaración del IGSS: cancela `cuotas_de_seguridad_social_por_pagar`. */
     'planilla.declaracion_pagada': DatosDeLaDeclaracionEnElEvento;
+    /** Se presentó la declaración con el ajuste a la cuota mínima que dice el portal del IGSS. */
+    'planilla.ajuste_minimo_registrado': DatosDelAjusteMinimoEnElEvento;
+    /** Se anuló una declaración que tenía ajuste: se reversa su partida. */
+    'planilla.ajuste_minimo_anulado': DatosDelAjusteMinimoEnElEvento & { fechaDeAnulacion: string };
     /** Se anuló una declaración pagada: `fechaDeAnulacion` es la fecha contable de la reversa. */
     'planilla.pago_de_declaracion_anulado': DatosDeLaDeclaracionEnElEvento & { fechaDeAnulacion: string };
     /** Se pagó el ISR retenido de un mes: cancela `isr_de_asalariados_por_pagar`. */

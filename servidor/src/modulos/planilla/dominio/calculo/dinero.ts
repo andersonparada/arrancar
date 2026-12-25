@@ -1,5 +1,5 @@
 import { aEscalado, dividirRedondeando } from '../formula/escala.js';
-import { fraccion, type Fraccion } from './fraccion.js';
+import { fraccion, sumar, type Fraccion } from './fraccion.js';
 
 function escalado(texto: string): bigint {
   const valor = aEscalado(texto);
@@ -22,5 +22,12 @@ export const deCentavosEnteros = (centavos: number): Fraccion => fraccion(centav
 /** El porcentaje de un monto en centavos, redondeado a centavos (la mitad hacia arriba). */
 export function porcentajeDe(centavos: number, porcentaje: string): number {
   const { num, den } = porcentajeDeTexto(porcentaje);
+  return Number(dividirRedondeando(BigInt(centavos) * num, den));
+}
+
+/** El porcentaje de un monto con varias tasas sumadas antes de redondear (una sola contribución, p. ej. laboral más patronal). */
+export function porcentajesSumadosDe(centavos: number, porcentajes: readonly string[]): number {
+  const tasa = porcentajes.map(porcentajeDeTexto).reduce(sumar);
+  const { num, den } = tasa;
   return Number(dividirRedondeando(BigInt(centavos) * num, den));
 }

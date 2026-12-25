@@ -1,5 +1,6 @@
 import { and, eq, isNotNull } from 'drizzle-orm';
 import '../../core/contratos/cultivos-dia-de-cuadrilla.contratos.js';
+import '../../core/contratos/planilla-cuota-minima.contratos.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
 import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -58,6 +59,12 @@ export class ManoDeObraEnMediador implements ManoDeObraDePlanilla, ManoDeObraPor
       if (laboresSinPagar(await pendientesDe(operador, deLaFinca)) > 0) return true;
     }
     return false;
+  }
+
+  async cuotaMinimaSinRepartir(operador: Operador, { desde, hasta }: { desde: string; hasta: string }) {
+    if (!(await this.usaPlanilla(operador))) return 0;
+    const pedido = { desde, hasta };
+    return (await mediador.enviar(operador, 'planilla.cuota_minima_sin_repartir', pedido)).montoCentavos;
   }
 
   private async usaPlanilla({ cuentaId }: Operador): Promise<boolean> {

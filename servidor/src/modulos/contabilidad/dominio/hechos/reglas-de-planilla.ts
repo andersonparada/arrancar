@@ -5,6 +5,7 @@ import {
   ReglaDePagoDeDeclaracionAnulado,
   ReglaDePagoDeIsrAnulado,
 } from './reglas/planilla-declaraciones.js';
+import { ReglaDeAjusteMinimoAnulado, ReglaDeAjusteMinimoRegistrado } from './reglas/planilla-ajuste-minimo.js';
 import { ReglaDeAbonoDePlanillaAnulado, ReglaDeAbonoDePlanillaRegistrado } from './reglas/planilla-abonos.js';
 import { ReglaDeDeudaPorDanosAnulada, ReglaDeDeudaPorDanosRegistrada } from './reglas/planilla-deudas.js';
 import {
@@ -38,6 +39,8 @@ export function reglasDePlanilla(): ReglaDeHecho[] {
     new ReglaDeRetiroDePlanillaAbierto(),
     new ReglaDeRetiroDePlanillaLiquidado(),
     new ReglaDeRetiroDePlanillaAnulado(),
+    new ReglaDeAjusteMinimoRegistrado(),
+    new ReglaDeAjusteMinimoAnulado(),
     new ReglaDeDeclaracionPagada(),
     new ReglaDePagoDeDeclaracionAnulado(),
     new ReglaDeIsrRetenidoPagado(),

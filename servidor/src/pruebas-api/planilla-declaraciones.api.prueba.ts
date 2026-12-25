@@ -118,7 +118,12 @@ describe('preparar la declaración', () => {
       altas: 1,
       bajas: 0,
     });
-    expect(respuesta.cuerpo.avisos).toEqual([{ codigo: 'planillas_sin_aprobar', detalle: '1' }]);
+    expect(respuesta.cuerpo.avisos).toEqual([
+      { codigo: 'planillas_sin_aprobar', detalle: '1' },
+      { codigo: 'cuota_minima_sin_estimar', detalle: '' },
+    ]);
+    // Con una planilla del mes sin aprobar no se da el ajuste.
+    expect(respuesta.cuerpo.ajusteEstimado).toBeNull();
   });
 
   it('no se prepara dos veces el mismo mes', async () => {
@@ -146,6 +151,7 @@ describe('presentar y bloquear el mes', () => {
   it('pide el número de la planilla del IGSS y no deja pagar antes de presentar', async () => {
     const sinNumero = await declarante.post(`${RUTA_DE_DECLARACIONES}/${declaracionId}/presentada`, {
       numeroDePlanillaIgss: 'ab',
+      totalDeLaBoleta: '700.00',
     });
     const pagar = await declarante.post(`${RUTA_DE_DECLARACIONES}/${declaracionId}/pagar`, { cuentaBancariaId });
 
@@ -157,6 +163,7 @@ describe('presentar y bloquear el mes', () => {
   it('presentada, el mes no admite aprobar ni anular planillas', async () => {
     const presentada = await declarante.post(`${RUTA_DE_DECLARACIONES}/${declaracionId}/presentada`, {
       numeroDePlanillaIgss: 'PL-2026-03',
+      totalDeLaBoleta: '700.00',
     });
     const aprobar = await aprobador.post(`${RUTA_DE_PLANILLAS}/${pendiente}/aprobar`, APROBACION);
     const anular = await aprobador.post(`${RUTA_DE_PLANILLAS}/${aprobada}/anular`, {

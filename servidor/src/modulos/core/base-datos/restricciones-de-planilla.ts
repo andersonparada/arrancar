@@ -191,8 +191,17 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
       'motivo_de_anulacion',
       'actualizado_en',
       'actualizado_por',
+      // Al presentar se anota la boleta del portal y su ajuste; al pagar, los recargos. Las cuotas y el total no cambian.
+      'ajuste',
+      'ajuste_de_produccion',
+      'total_de_la_boleta',
+      'recargos',
+      'recargos_pagados',
+      'motivo_del_ajuste',
     ],
   },
+  /** El estimado por persona queda congelado al preparar. */
+  'planilla.ajustes_minimos': { sin: ['update', 'delete'] },
   /** El pago del ISR retenido no se borra: solo se anula. */
   'planilla.pagos_de_isr_retenido': {
     sin: ['delete'],

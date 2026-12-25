@@ -48,9 +48,9 @@ export async function inscribirEnElIgss(cuenta: CuentaDePrueba): Promise<void> {
  */
 export async function afiliadoConSueldoMensual(
   cuenta: CuentaDePrueba,
-  datos: { n: number; numeroDeAfiliacion: string | null },
+  datos: { n: number; numeroDeAfiliacion: string | null; salario?: string },
 ): Promise<EscenarioDeTrabajadores> {
-  const { n } = datos;
+  const { n, salario = '4000' } = datos;
   const tipos = (await cuenta.propietario.get('/api/empresas/tipos-de-localidad')).cuerpo as Array<{ id: string }>;
   const localidad = await crear(cuenta, '/api/empresas/localidades', {
     codigo: `DEC-${n}`,
@@ -78,7 +78,7 @@ export async function afiliadoConSueldoMensual(
     actividad: 'no_agricola',
     tipoDePago: 'sueldo',
     periodicidad: 'mensual',
-    salarioBase: '4000',
+    salarioBase: salario,
     unidadDelSalario: 'mes',
     jornada: 'diurna',
     horasSemanales: null,

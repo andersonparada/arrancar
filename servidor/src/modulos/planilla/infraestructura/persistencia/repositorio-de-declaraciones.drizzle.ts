@@ -12,9 +12,11 @@ import { totalDeCuotas } from '../../dominio/declaraciones/reglas-de-declaracion
 import { declaracionesDeIgss } from './declaraciones-de-igss.tablas.js';
 import { declaracionDeIgss } from './declaraciones.mapeadores.js';
 
+const textoONulo = (centavos: number | null): string | null => (centavos === null ? null : deCentavos(centavos));
+
 /** Guarda y recupera las declaraciones del IGSS; la seguridad por empresa (RLS) la pone la base. */
 export class RepositorioDeDeclaracionesDrizzle implements RepositorioDeDeclaraciones {
-  async agregar({ mes, resumen }: DeclaracionPorGuardar): Promise<string> {
+  async agregar({ mes, resumen, ...estimado }: DeclaracionPorGuardar): Promise<string> {
     const [fila] = await transaccionEnCurso()
       .insert(declaracionesDeIgss)
       .values({
@@ -27,6 +29,8 @@ export class RepositorioDeDeclaracionesDrizzle implements RepositorioDeDeclaraci
         irtra: deCentavos(resumen.irtraCentavos),
         intecap: deCentavos(resumen.intecapCentavos),
         total: deCentavos(totalDeCuotas(resumen)),
+        ajusteEstimado: textoONulo(estimado.ajusteEstimadoCentavos),
+        ajusteMaximo: textoONulo(estimado.ajusteMaximoCentavos),
       })
       .returning({ id: declaracionesDeIgss.id });
     return fila!.id;
@@ -62,14 +66,24 @@ export class RepositorioDeDeclaracionesDrizzle implements RepositorioDeDeclaraci
         numeroDePlanillaIgss: presentacion.numeroDePlanillaIgss,
         fechaDePresentacion: presentacion.fecha,
         observaciones: presentacion.observaciones,
+        totalDeLaBoleta: deCentavos(presentacion.boletaCentavos),
+        recargos: deCentavos(presentacion.recargosCentavos),
+        ajuste: deCentavos(presentacion.ajusteCentavos),
+        ajusteDeProduccion: deCentavos(presentacion.ajusteDeProduccionCentavos),
+        motivoDelAjuste: presentacion.motivoDelAjuste,
       })
       .where(eq(declaracionesDeIgss.id, id));
   }
 
-  async pagar(id: string, pago: { movimientoId: string; fecha: string }): Promise<void> {
+  async pagar(id: string, pago: { movimientoId: string; fecha: string; recargosCentavos: number }): Promise<void> {
     await transaccionEnCurso()
       .update(declaracionesDeIgss)
-      .set({ estado: 'pagada', pagoMovimientoId: pago.movimientoId, fechaDePago: pago.fecha })
+      .set({
+        estado: 'pagada',
+        pagoMovimientoId: pago.movimientoId,
+        fechaDePago: pago.fecha,
+        recargosPagados: deCentavos(pago.recargosCentavos),
+      })
       .where(eq(declaracionesDeIgss.id, id));
   }
 

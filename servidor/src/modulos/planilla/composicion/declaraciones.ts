@@ -9,6 +9,7 @@ import { AtenderMovimientoDeDeclaracion } from '../aplicacion/casos-uso/declarac
 import {
   ConsultarAvisosDeDeclaraciones,
   ListarDeclaraciones,
+  ObtenerCuotaMinima,
   ObtenerDeclaracion,
 } from '../aplicacion/casos-uso/declaraciones/consultas-de-declaraciones.js';
 import type { DependenciasDeDeclaraciones } from '../aplicacion/casos-uso/declaraciones/dependencias-de-declaraciones.js';
@@ -26,6 +27,11 @@ import { ConsultasDeDeclaracionesDrizzle } from '../infraestructura/persistencia
 import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
 import { RepositorioDeDeclaracionesDrizzle } from '../infraestructura/persistencia/repositorio-de-declaraciones.drizzle.js';
 import { RepositorioDePagosDeIsrDrizzle } from '../infraestructura/persistencia/repositorio-de-pagos-de-isr.drizzle.js';
+import { EstimadorDeLaCuotaMinima } from '../aplicacion/casos-uso/declaraciones/estimador-de-la-cuota-minima.js';
+import { RepositorioDeAjustesMinimosDrizzle } from '../infraestructura/persistencia/ajustes-minimos.drizzle.js';
+import { ConsultasDeLaCuotaMinimaDrizzle } from '../infraestructura/persistencia/cuota-minima.drizzle.js';
+import { lectorDeCifras } from './cifras.js';
+import { atenderLaCuotaMinimaSinRepartir } from './cuota-minima-sin-repartir.js';
 import { PoliticasDeDeclaracionesEnConfiguracion } from '../infraestructura/politicas-de-declaraciones-en-configuracion.js';
 
 /**
@@ -38,12 +44,20 @@ export function rutasDeDeclaracionesComponidas(): FastifyPluginAsyncZod {
   mediador.escuchar('planilla', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
     atender.ejecutar(operador, aviso),
   );
+  atenderLaCuotaMinimaSinRepartir();
   return rutasDeDeclaraciones(controladorDeDeclaraciones(dependencias), controladorDelIsr(dependencias));
 }
 
 function dependenciasDeDeclaraciones(): DependenciasDeDeclaraciones {
   const compartidas = dependenciasCompartidas();
+  const politicas = new PoliticasDeDeclaracionesEnConfiguracion();
   return {
+    estimador: new EstimadorDeLaCuotaMinima({
+      consultas: new ConsultasDeLaCuotaMinimaDrizzle(),
+      cifras: lectorDeCifras,
+      politicas,
+    }),
+    ajustes: new RepositorioDeAjustesMinimosDrizzle(),
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
     auditoria: compartidas.auditoria,
     reloj: compartidas.reloj,
@@ -54,7 +68,7 @@ function dependenciasDeDeclaraciones(): DependenciasDeDeclaraciones {
     pagosDeIsr: new RepositorioDePagosDeIsrDrizzle(),
     consultas: new ConsultasDeDeclaracionesDrizzle(),
     bancos: new OrdenesABancosEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
-    politicas: new PoliticasDeDeclaracionesEnConfiguracion(),
+    politicas,
   };
 }
 
@@ -62,6 +76,7 @@ function controladorDeDeclaraciones(dependencias: DependenciasDeDeclaraciones) {
   return new DeclaracionesControlador({
     listar: new ListarDeclaraciones(dependencias),
     obtener: new ObtenerDeclaracion(dependencias),
+    cuotaMinima: new ObtenerCuotaMinima(dependencias),
     avisos: new ConsultarAvisosDeDeclaraciones(dependencias),
     preparar: new PrepararDeclaracion(dependencias),
     presentar: new MarcarPresentada(dependencias),

@@ -12,6 +12,8 @@ import type {
   RepositorioDeDeclaraciones,
   RepositorioDePagosDeIsr,
 } from '../../puertos/puertos-de-declaraciones.js';
+import type { RepositorioDeAjustesMinimos } from '../../puertos/puertos-de-la-cuota-minima.js';
+import type { EstimadorDeLaCuotaMinima } from './estimador-de-la-cuota-minima.js';
 import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 
 /** Lo que usan los casos de uso de la declaración del IGSS y del pago del ISR retenido. */
@@ -27,6 +29,8 @@ export interface DependenciasDeDeclaraciones {
   consultas: ConsultasDeDeclaraciones;
   bancos: OrdenesABancos;
   politicas: PoliticasDeDeclaraciones;
+  estimador: EstimadorDeLaCuotaMinima;
+  ajustes: RepositorioDeAjustesMinimos;
 }
 
 export const RECURSO_DE_DECLARACIONES = 'planilla.declaraciones';

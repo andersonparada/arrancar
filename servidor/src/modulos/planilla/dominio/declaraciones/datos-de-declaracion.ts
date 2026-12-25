@@ -32,8 +32,21 @@ export interface DeclaracionDeIgss extends CuotasDelMes {
   mes: string;
   estado: EstadoDeDeclaracion;
   trabajadores: number;
-  /** Laboral + patronal + IRTRA + INTECAP: lo que se paga en una sola boleta. */
+  /** Laboral + patronal + IRTRA + INTECAP más el ajuste confirmado a la cuota mínima. */
   totalCentavos: number;
+  /** El estimado de la cuota mínima, congelado al preparar; `null` si faltaban planillas del mes. */
+  ajusteEstimadoCentavos: number | null;
+  /** Lo que el IGSS podría pedir con la base del mes completo. */
+  ajusteMaximoCentavos: number | null;
+  /** El ajuste que dice el portal, desde que se presenta. */
+  ajusteCentavos: number;
+  /** La parte del ajuste que es mano de obra de producción. */
+  ajusteDeProduccionCentavos: number;
+  /** El total de la boleta del portal, con sus recargos. */
+  boletaCentavos: number | null;
+  recargosCentavos: number;
+  recargosPagadosCentavos: number | null;
+  motivoDelAjuste: string | null;
   numeroDePlanillaIgss: string | null;
   fechaDePresentacion: string | null;
   pagoMovimientoId: string | null;

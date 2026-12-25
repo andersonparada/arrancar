@@ -43,7 +43,11 @@ const acciones = ({ dependencias, ficha, pago }: Datos): Array<() => Promise<unk
   return [
     () => new PrepararDeclaracion(dependencias).ejecutar(operador, { mes: '2026-02-01', vista }),
     () => new PrepararDeclaracion(dependencias).ejecutar(operador, { mes: '2026-04-01', vista }),
-    () => new MarcarPresentada(dependencias).ejecutar(operador, { ...id, solicitud: { numeroDePlanillaIgss: 'PL-1' } }),
+    () =>
+      new MarcarPresentada(dependencias).ejecutar(operador, {
+        ...id,
+        solicitud: { numeroDePlanillaIgss: 'PL-1', totalDeLaBoleta: '1400.00' },
+      }),
     () => new PagarDeclaracion(dependencias).ejecutar(operador, { ...id, solicitud: cuenta }),
     () => new AnularDeclaracion(dependencias).ejecutar(operador, { ...id, solicitud: motivo }),
     () => new PagarIsrRetenido(dependencias).ejecutar(operador, { solicitud: { mes: MES, ...cuenta }, vista }),

@@ -1,4 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { FiltroDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
 import type { ConsultasDeReportes } from '../puertos/reportes.js';
 import { avisoDePorDescargar } from './aviso-de-por-descargar.js';
@@ -53,6 +54,9 @@ async function ventasDelPeriodo(consultas: ConsultasDeReportes, filtro: FiltroDe
 export const NOTA_SIN_LA_MANO_DE_OBRA_DEL_DIA =
   'Falta sumar la mano de obra de los días cuya planilla no se ha aprobado.';
 
+export const notaDeCuotaMinima = (centavos: number): string =>
+  `Cuota mínima del IGSS sin repartir: Q${deCentavos(centavos)}.`;
+
 /** Las ventas y sus notas; delante, si falta sumar mano de obra del período o de antes (§10.3). */
 async function ventasYNotas(
   { consultas, manoDeObra }: FuentesDeReporte,
@@ -60,7 +64,13 @@ async function ventasYNotas(
 ) {
   const { ventas, notasDeVentas } = await ventasDelPeriodo(consultas, filtro, vista);
   const falta = await manoDeObra.faltaPorSumar(operador, await consultas.laboresDelDia(filtro));
-  return { ventas, notas: [...(falta ? [NOTA_SIN_LA_MANO_DE_OBRA_DEL_DIA] : []), ...notasDeVentas] };
+  const sinRepartir = (await manoDeObra.cuotaMinimaSinRepartir?.(operador, filtro)) ?? 0;
+  const notas = [
+    ...(falta ? [NOTA_SIN_LA_MANO_DE_OBRA_DEL_DIA] : []),
+    ...(sinRepartir > 0 ? [notaDeCuotaMinima(sinRepartir)] : []),
+    ...notasDeVentas,
+  ];
+  return { ventas, notas };
 }
 
 export const NOTA_CON_FILTRO_DE_CICLO = 'Quite el filtro de ciclo para ver lo que sigue sin asignar.';

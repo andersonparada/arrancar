@@ -194,8 +194,8 @@ describe('cada acción tiene su permiso', () => {
     const cuentaBancariaId = (await cuentaConChequera(propia.propietario, 'Seguridad', '50000.00')).cuentaBancariaId;
 
     const respuestas = await Promise.all([
-      soloPreparar.post(`${base}/presentada`, { numeroDePlanillaIgss: 'PL-SEG-1' }),
-      soloPagar.post(`${base}/presentada`, { numeroDePlanillaIgss: 'PL-SEG-1' }),
+      soloPreparar.post(`${base}/presentada`, { numeroDePlanillaIgss: 'PL-SEG-1', totalDeLaBoleta: '700.00' }),
+      soloPagar.post(`${base}/presentada`, { numeroDePlanillaIgss: 'PL-SEG-1', totalDeLaBoleta: '700.00' }),
       soloPresentar.post(`${base}/pagar`, { cuentaBancariaId }),
       soloAnular.post(`${base}/pagar`, { cuentaBancariaId }),
       soloPresentar.post(`${base}/anular`, { motivo: 'Sin permiso de anular' }),

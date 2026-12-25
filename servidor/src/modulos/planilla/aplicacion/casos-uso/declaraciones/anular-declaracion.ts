@@ -8,6 +8,7 @@ import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { exigirMontosParaPagar, fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
 import { RECURSO_DE_DECLARACIONES, type DependenciasDeDeclaraciones } from './dependencias-de-declaraciones.js';
 import { declaracionParaActuar } from './alcance-de-declaraciones.js';
+import { ajusteAnulado } from './eventos-del-ajuste.js';
 import { datosDelEventoDeDeclaracion } from './pagar-declaracion.js';
 import { fichaDeLaDeclaracion, fichaDeLaDeclaracionPorId } from './ficha-de-la-declaracion.js';
 
@@ -72,9 +73,14 @@ export class AnularDeclaracion {
     return hecha.fechaDelInverso ?? fecha;
   }
 
+  /** Lo contable que se reversa: el ajuste a la cuota mínima y, si estaba pagada, su pago. */
   private async publicar(operador: Operador, declaracion: DeclaracionDeIgss, fecha: string): Promise<void> {
+    if (declaracion.ajusteCentavos > 0) {
+      await this.dependencias.eventos.publicar([ajusteAnulado(operador, declaracion, fecha)]);
+    }
     if (declaracion.pagoMovimientoId === null || declaracion.fechaDePago === null) return;
-    const pago = { movimientoId: declaracion.pagoMovimientoId, fecha: declaracion.fechaDePago };
+    const recargosCentavos = declaracion.recargosPagadosCentavos ?? declaracion.recargosCentavos;
+    const pago = { movimientoId: declaracion.pagoMovimientoId, fecha: declaracion.fechaDePago, recargosCentavos };
     await this.dependencias.eventos.publicar([
       new PagoDeDeclaracionAnulado({
         ...(await datosDelEventoDeDeclaracion(this.dependencias, { operador, declaracion, pago })),

@@ -14,7 +14,7 @@ type Politicas = Aprobada['politicas'];
 /** La llave del gasto de quien no cotiza al IGSS cuando la empresa separa lo no deducible (LAT art. 23 f). */
 export const LLAVE_NO_DEDUCIBLE = 'no_deducible';
 
-const ROL_DEL_GASTO: Record<LineaDeEventoDePlanilla['destino'], RolDeCuenta> = {
+export const ROL_DEL_GASTO: Record<LineaDeEventoDePlanilla['destino'], RolDeCuenta> = {
   administracion: 'planilla_administracion',
   ventas: 'planilla_ventas',
   produccion: 'mano_de_obra_de_produccion',
