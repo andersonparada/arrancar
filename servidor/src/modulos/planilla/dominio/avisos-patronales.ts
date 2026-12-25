@@ -39,3 +39,24 @@ const AGRICOLA_CON_IRTRA: AvisoDeEmpresa = {
 export function avisosDeIrtra({ actividadPredeterminada, aplicaIrtra }: DatosPatronales): AvisoDeEmpresa[] {
   return actividadPredeterminada === 'agricola' && aplicaIrtra ? [AGRICOLA_CON_IRTRA] : [];
 }
+
+const CODIGO_DE_RESERVA = 'reserva_de_indemnizacion_sin_decidir';
+
+const RESERVA_SOBRE_UTILIDADES: AvisoDeEmpresa = {
+  codigo: CODIGO_DE_RESERVA,
+  mensaje: 'Está en régimen sobre utilidades: decida con su contador si llevará reserva para indemnizaciones.',
+};
+
+const RESERVA_SIN_REGIMEN: AvisoDeEmpresa = {
+  codigo: CODIGO_DE_RESERVA,
+  mensaje: 'Decida con su contador si llevará reserva para indemnizaciones.',
+};
+
+/**
+ * El aviso de la reserva para indemnizaciones mientras la empresa no elija (PL-PROV-0). Sin régimen conocido el texto es
+ * neutro; con un régimen que no es sobre utilidades no hay aviso, porque la reserva no baja su ISR.
+ */
+export function avisosDeReserva(regimen: { regimenIsr: string | null } | null): AvisoDeEmpresa[] {
+  if (regimen === null) return [RESERVA_SIN_REGIMEN];
+  return regimen.regimenIsr === 'utilidades' ? [RESERVA_SOBRE_UTILIDADES] : [];
+}

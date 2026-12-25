@@ -8506,3 +8506,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   faltantes por persona, lo anotado después del corte, antigüedad estimada), «Quizá ya se depositó» y sus pruebas; cuánto pasó
   de lo guardado solo lo ve quien ve el saldo. Sin migraciones ni permisos nuevos. Falta la revisión de `seguridad` y
   `contador-guatemala`: `docs/modulos/diseno-ventas-y-caja.md`, «CXC-DG-A2: cómo quedó».
+- **2026-12-24 — PL-PROV-0.** La reserva para indemnizaciones de Planilla nace apagada (cambia P-10 b) con un aviso que no
+  bloquea; quien ya provisionaba con el valor de fábrica quedó en `fiscal` explícito y auditado (migración `0144`;
+  `docs/modulos/diseno-planilla.md` §41.1).

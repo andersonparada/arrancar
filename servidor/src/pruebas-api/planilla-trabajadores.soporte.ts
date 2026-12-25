@@ -11,6 +11,18 @@ export function dpiValido(numero: number): string {
   return `${correlativo}${verificador}0101`;
 }
 
+/**
+ * La empresa lleva la reserva para indemnizaciones: el valor de fábrica es «ninguna» (PL-PROV-0) y las cifras de las
+ * pruebas la incluyen. Quien mide otra cosa la pone en «ninguna» después.
+ */
+export async function fijarReservaFiscal({ cuentaId, empresaId }: CuentaDePrueba): Promise<void> {
+  await comoPropietario(
+    `insert into core.configuraciones (nivel, cuenta_id, empresa_id, clave, valor)
+     values ('empresa', $1, $2, 'planilla.provisiones.indemnizacion', '"fiscal"') on conflict do nothing`,
+    [cuentaId, empresaId],
+  );
+}
+
 /** Lo que la mayoría de las pruebas de trabajadores necesita: una localidad, un grupo, un puesto y una persona. */
 export interface EscenarioDeTrabajadores {
   localidadId: string;
@@ -21,6 +33,7 @@ export interface EscenarioDeTrabajadores {
 
 export async function prepararEscenario(cuenta: CuentaDePrueba): Promise<EscenarioDeTrabajadores> {
   consecutivo += 1;
+  await fijarReservaFiscal(cuenta);
   const tipos = (await cuenta.propietario.get('/api/empresas/tipos-de-localidad')).cuerpo as Array<{ id: string }>;
   const localidad = await cuenta.propietario.post('/api/empresas/localidades', {
     codigo: `LOC-${consecutivo}`,

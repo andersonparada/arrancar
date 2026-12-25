@@ -4,7 +4,12 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { nitValido } from './soporte/escenario-de-documentos.js';
 import { RUTA_DE_PLANILLAS } from './planilla-planillas.soporte.js';
-import { altaDeTrabajador, nuevaPersona, type EscenarioDeTrabajadores } from './planilla-trabajadores.soporte.js';
+import {
+  altaDeTrabajador,
+  fijarReservaFiscal,
+  nuevaPersona,
+  type EscenarioDeTrabajadores,
+} from './planilla-trabajadores.soporte.js';
 
 /**
  * Casos de referencia con las cifras de la ley de 2026 leídas de `parametros_legales`, los datos patronales de una empresa
@@ -42,6 +47,7 @@ beforeAll(async () => {
     libroDeSalariosAutorizacion: null,
   });
   if (patronales.estado !== 200) throw new Error(`Patronales: ${patronales.estado}`);
+  await fijarReservaFiscal(cuenta);
 });
 
 afterAll(async () => {

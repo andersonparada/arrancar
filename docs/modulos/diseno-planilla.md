@@ -1519,6 +1519,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-8h** | **Pendiente; antes del primer cliente con Planilla.** Un finiquito por relación laboral terminada, con creación, aprobación, pago e impresión en lote (§40) | backend y frontend | PL-8b |  |
 | **PL-10e** | **Pendiente; antes del primer cliente con Planilla.** Rehacer un finiquito sin pagar con el mes del IGSS ya presentado, si las cifras del IGSS no cambian (§40) | backend y frontend | PL-8h |  |
 | **PL-PROV** | **Hecho (2026-12-23, §41).** Migración `0127`: carga `provision_indemnizacion_fiscal_pct` = 8.33 % (vigente desde 2026-01-01) solo si la clave no tiene filas, con fuente y rastro en la bitácora de superacceso. El valor de fábrica sigue en `fiscal` (cambiarlo está escalado al dueño). Prueba por la API: una empresa recién creada calcula su primera planilla sin configurar nada | backend | PL-4 | El dueño: valor de fábrica (§41, punto 1) |
+| **PL-PROV-0** | **Hecho (2026-12-24, §41.1).** La reserva para indemnizaciones nace en `ninguna` con un aviso que no bloquea (Datos patronales y lista de planillas). Migración `0144`: `fiscal` explícito y auditado a quien ya provisionaba con el de fábrica | backend + frontend | PL-PROV, PL-EMB-1 | — |
 | **PL-10** **(hecho 2026-12-14, servidor: §32)** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9). Decisiones: las cifras las suma el servidor de toda la empresa con dos funciones `security definer`; presentar revisa que las planillas no hayan cambiado; el ISR tiene su propia tabla de pagos (`pagos_de_isr_retenido`, un pago vigente por mes) y comparte los permisos `planilla.declaraciones.*`; migraciones 0031 (tablas), 0032 (funciones), 0033 (mes de retención del ISR), 0034 (el ISR por la fecha real del pago) y 0035 (el ISR de los recibos con neto 0); la auditoría permanente de `planilla.configuracion` la trae la 0029 de PL-13. **Corregido tras la revisión de Opus (2026-12-15), ver §32:** el IGSS solo se prepara, presenta y paga con el mes cerrado (`mes_no_cerrado`; el mes en curso es una vista previa), el ISR por pago cuenta por la fecha del pago vigente del recibo y pagar un mes no cerrado se configura con `planilla.isr.pago_antes_del_cierre`. Pendiente: la constancia anual con el mismo criterio de los recibos `sin_pago` (§32), el caso d de pruebas (finiquito con neto 0 por anticipo, con PL-8) y el reparto del anticipo en mínimo 5 períodos sin autorización escrita (art. 99, PL-8, revisión del abogado), el aviso `isr_retenido_con_diferencia` al aprobar en vez de solo al consultar (PL-6), PL-10c (con la vista previa del mes en curso), el aviso de pago en otro mes que `mes_de_seguridad_social` al aprobar y al pagar (§32, nota 4; PL-6 y PL-9), la constancia anual del ISR por fecha real de pago, eventos para Contabilidad (PL-CT), plazo legal y artículo del ISR y número exacto del artículo y del plazo del ISR (§18.1), pago complementario del ISR | backend | PL-6, PL-9 | — |
 | **PL-10d** **(hecho 2026-12-23; revisado por `seguridad` el 2026-12-23)** | Declaraciones del IGSS e ISR retenido con alcance parcial: por omisión ocultan las cifras de toda la empresa y no dejan actuar; configurable con `planilla.declaraciones.con_alcance_parcial` (§32, respuestas del representante del 2026-12-22 y del 2026-12-23). Para más adelante, fuera de este paso: alcance por cuenta bancaria (`diseno-bancos-segunda-parte.md` §11.4) | backend + frontend | PL-10 | — |
 | PL-10c [hecho 2026-12-15, ver §33] | Declaración del IGSS y pago del ISR retenido | frontend | PL-10 | — |
@@ -14397,6 +14398,31 @@ que solo soporte cambia, y no se toca.
 - DEMO-4: Jocotal en `ninguna` de forma explícita y el ajuste de `diseno-empresas-de-ejemplo.md` §8 (punto 2).
 - `contrato_verbal_obra_monto_max` no tiene cifra sembrada ni la lee ningún cálculo, pero la guía de alta de soporte exige
   todas las claves: «las cifras de ley vigentes de Planilla están cargadas» queda pendiente hasta que soporte la cargue.
+
+### 41.1 PL-PROV-0: la reserva nace apagada (hecho, 2026-12-24)
+
+Cumple la respuesta del dueño del 2026-12-24 y cambia P-10 b: el valor de fábrica de `planilla.provisiones.indemnizacion`
+es `ninguna`.
+
+- **(a) Migración `0144_pl_prov_0_reserva_apagada`** (`--custom`): la empresa sin valor guardado (empresa, cuenta ni
+  instalación) que tenía recibos con la línea de esa provisión, o saldo inicial de ella, recibe `fiscal` en el nivel
+  empresa, con su entrada `configurar` en `planilla.configuracion` (sin usuario). Lo aprobado no se recalcula.
+- **(b) Aviso** `reserva_de_indemnizacion_sin_decidir`, mientras nadie elija un valor (aunque sea `ninguna`). El régimen
+  del ISR se lee por el mediador (`libro-de-compras.regimen_en_la_fecha`): sobre utilidades dice su texto; sin ese
+  módulo o sin datos fiscales, el neutro. Sale en Datos patronales y sobre la lista de planillas.
+- **(c)** Las pruebas que medían con el valor de fábrica fijan `fiscal` (`fijarReservaFiscal`).
+
+**Decisiones de quien programó.**
+- Con un régimen conocido que no es sobre utilidades (opcional simplificado, exento o sin ISR) no hay aviso: el diseño
+  solo da el texto de utilidades y el neutro para cuando el régimen no se puede leer.
+- El saldo inicial de la provisión cuenta como haber provisionado, además de los recibos.
+- En la lista de planillas el aviso solo sale a quien tiene `planilla.datos-patronales.ver`.
+
+**Pendiente.**
+- La migración no ve el archivo de instalación (`RUTA_CONFIG_INSTALACION`): si fijara `ninguna`, la empresa afectada
+  quedaría con `fiscal` explícito. No hay clientes todavía.
+- La configuración la cambia solo soporte: quien lee el aviso decide con su contador y pide el cambio. El texto no lo dice.
+- Sin prueba de pantalla en el navegador (`pruebas-qa`).
 
 ## 42. PL-ORD: orden fijo de los descuentos (2026-12-24)
 

@@ -1009,6 +1009,13 @@
       "when": 1798153941544,
       "tag": "0143_pl_emb_1_auditoria_de_pagos",
       "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1798165158940,
+      "tag": "0144_pl_prov_0_reserva_apagada",
+      "breakpoints": true
     }
   ]
 }

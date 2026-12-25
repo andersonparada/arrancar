@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { altaDeTrabajador, prepararEscenario } from './planilla-trabajadores.soporte.js';
+import { altaDeTrabajador, fijarReservaFiscal, prepararEscenario } from './planilla-trabajadores.soporte.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
 const RUTA = '/api/planilla/datos-patronales';
@@ -26,6 +26,9 @@ beforeAll(async () => {
   const modulos = ['terceros', 'planilla'];
   cuenta = await darDeAltaCuenta(entorno, { nombre: 'Patrono', usuario: 'propietariopatrono', modulos });
   otraCuenta = await darDeAltaCuenta(entorno, { nombre: 'Patrono ajeno', usuario: 'propietarioajenopatrono', modulos });
+  // Sin aviso de la reserva (PL-PROV-0, con su propia prueba): aquí se miden los de la inscripción y el IRTRA.
+  await fijarReservaFiscal(cuenta);
+  await fijarReservaFiscal(otraCuenta);
 });
 
 describe('datos patronales por API', () => {
