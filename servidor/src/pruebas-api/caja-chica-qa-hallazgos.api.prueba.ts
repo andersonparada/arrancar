@@ -189,9 +189,9 @@ describe('bancarización entre Caja chica y Cuentas por pagar', () => {
     const registrada = await propietario.post(RUTA_DOCUMENTOS, factura);
 
     expect(registrada.estado, JSON.stringify(registrada.cuerpo)).toBe(201);
-    // 28,533.93 del cheque + 1,500.00 de la factura de caja chica: 30,033.93, sobre los Q30,000.00 del umbral.
+    // Antes de retenciones: 29,000.00 pagados con el cheque + 1,500.00 de caja chica: 30,500.00, sobre los Q30,000.00.
     expect(registrada.cuerpo.avisos).toHaveLength(1);
-    expect(registrada.cuerpo.avisos[0]).toMatch(/^Bancarización .* llega a Q\s?30,033\.93/);
+    expect(registrada.cuerpo.avisos[0]).toMatch(/^Bancarización .* llega a Q\s?30,500\.00/);
     // El IVA es de la factura, no de la caja: el texto dice quién la pagó.
     expect(registrada.cuerpo.avisos[0]).toMatch(/\(pagado por Caja chica\)/);
     expect(registrada.cuerpo.avisos[0]).not.toMatch(/IVA de Caja chica/);
