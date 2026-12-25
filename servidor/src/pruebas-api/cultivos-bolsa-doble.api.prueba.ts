@@ -24,6 +24,7 @@ let laborDeCultivos: string;
 let numero: string;
 let delDia: { codigo: string; mensaje?: string }[];
 let delDiaCorregido: { codigo: string }[];
+let aprobador: Awaited<ReturnType<typeof crearAprobador>>;
 
 async function formaDeTrabajoComun(): Promise<string> {
   const labor = await e.cuenta.propietario.post('/api/planilla/labores', {
@@ -64,8 +65,19 @@ async function enCultivos(fecha: string) {
   return creada.cuerpo as { id: string; numero: string };
 }
 
-async function propuesta() {
-  const ruta = `/api/cultivos/repartos/propuesta?localidadId=${e.escenario.localidadId}&mes=${MES}`;
+async function aprobarSemana(semana: number) {
+  const planillaId = (await crearPlanillaDeLaSemana(e.cuenta, e.escenario, semana)).id;
+  const calculada = await e.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planillaId}/calcular`, {});
+  expect(calculada.estado, JSON.stringify(calculada.cuerpo)).toBe(200);
+  const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, {
+    motivoBajoMinimo: 'Acuerdo de la finca por temporada baja',
+    motivoSinDocumento: 'Documentos en trámite',
+  });
+  expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
+}
+
+async function propuesta(mes = MES) {
+  const ruta = `/api/cultivos/repartos/propuesta?localidadId=${e.escenario.localidadId}&mes=${mes}`;
   const { estado, cuerpo } = await e.cuenta.propietario.get(ruta);
   expect(estado, JSON.stringify(cuerpo)).toBe(200);
   return cuerpo as { saldoDeLaBolsa: string; avisos: { codigo: string; mensaje: string }[] };
@@ -82,15 +94,8 @@ beforeAll(async () => {
   cercos = await formaDeTrabajoComun();
   delDia = (await anotar(FECHA, cercos)).avisos;
   delDiaCorregido = await corregidoConOtraPersona();
-  const planillaId = (await crearPlanillaDeLaSemana(e.cuenta, e.escenario, 10)).id;
-  const calculada = await e.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planillaId}/calcular`, {});
-  expect(calculada.estado, JSON.stringify(calculada.cuerpo)).toBe(200);
-  const aprobador = await crearAprobador(entorno, e.cuenta);
-  const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, {
-    motivoBajoMinimo: 'Acuerdo de la finca por temporada baja',
-    motivoSinDocumento: 'Documentos en trámite',
-  });
-  expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
+  aprobador = await crearAprobador(entorno, e.cuenta);
+  await aprobarSemana(10);
 }, 180_000);
 
 describe('el mismo día en Cultivos y en El día de la cuadrilla', () => {
@@ -142,5 +147,21 @@ describe('sin atender el aviso', () => {
     expect(reparto.estado, JSON.stringify(reparto.cuerpo)).toBe(201);
     expect(reparto.cuerpo.avisos.map(({ codigo }: { codigo: string }) => codigo)).toContain(AL_REPARTIR);
     expect(await origenesDeLaSiembra()).toEqual(expect.arrayContaining(['jornales', 'reparto']));
+  });
+});
+
+describe('una planilla aprobada después de repartir su mes', () => {
+  const avisoDeJunio = async () => (await propuesta('2026-06-01')).avisos.find(({ codigo }) => codigo === AL_REPARTIR);
+
+  it('avisa en el mes siguiente solo de lo que llegó a la bolsa después del reparto', async () => {
+    expect(await avisoDeJunio()).toBeUndefined();
+    await enCultivos('2026-05-18');
+    await anotar('2026-05-18', cercos);
+    await aprobarSemana(11);
+
+    const aviso = await avisoDeJunio();
+
+    expect(aviso?.mensaje).toContain('(18/05/2026)');
+    expect(aviso?.mensaje).not.toContain('(11/05/2026)');
   });
 });

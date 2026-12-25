@@ -113,6 +113,8 @@ export class CostosDePlanillaDrizzle implements puertos.CostosDePlanilla {
         cargas: deCentavos(cargasCentavos),
         sinIgss: deCentavos(sinIgssCentavos),
         liberaciones: deCentavos(liberacionesCentavos),
+        // La hora de guardarlo, ya con el candado de la bolsa: con ella se sabe si un reparto lo alcanzó a llevar.
+        creadoEn: sql`clock_timestamp()`,
       })
       .returning({ id: costosDePlanilla.id });
     return fila!.id;

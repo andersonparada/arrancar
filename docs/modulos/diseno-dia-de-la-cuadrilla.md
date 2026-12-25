@@ -2346,7 +2346,9 @@ Decisiones:
   Orden nueva del mediador: `cultivos.jornales_anotados` (`localidadId`, `fecha`; responde los números).
 - **A quien reparte:** la propuesta y el reparto confirmado avisan (`bolsa_con_jornales_ya_anotados`) cuando el trabajo común
   que la planilla cargó, sin repartir hasta ese mes, es de días con jornales en Cultivos. Nombra hasta cinco labores con su
-  fecha. También cubre la labor anotada en Cultivos después del día.
+  fecha. También cubre la labor anotada en Cultivos después del día. Un reparto solo da por repartido lo que ya estaba en la
+  bolsa cuando se hizo: lo de una planilla aprobada después se avisa en el reparto siguiente, aunque su fecha sea del mes ya
+  repartido (se compara la hora en que se guardó cada uno, ya con el candado de la bolsa).
 - **La oficina lo resuelve** anulando la labor de Cultivos (lo que ya se podía); el aviso desaparece. No hay regla contable
   nueva.
 - Se compara por finca y fecha, no por persona: los jornaleros de Cultivos no están unidos a los trabajadores (PL-JC). Si son

@@ -12,7 +12,10 @@ import { repartos } from './repartos.tablas.js';
 export const laborConJornalesDeCultivos = (l: typeof labores): SQL =>
   and(eq(l.estado, 'vigente'), eq(l.origenDeJornales, 'cultivos'), gt(l.jornales, '0'))!;
 
-/** El trabajo común de esa labor que la planilla cargó, sigue sin anular y ningún reparto de su mes o posterior llevó. */
+/**
+ * El trabajo común de esa labor que la planilla cargó, sigue sin anular y ningún reparto de su mes o posterior llevó. Un
+ * reparto solo llevó lo que ya estaba en la bolsa cuando se hizo: el cargo de una planilla aprobada después sigue pendiente.
+ */
 function pagadoYPorRepartir(hasta: string): SQL {
   const c = costosDePlanilla;
   return sql`exists (select 1 from ${c}
@@ -23,7 +26,8 @@ function pagadoYPorRepartir(hasta: string): SQL {
               and r.labor_id is null)
       and not exists (select 1 from ${repartos}
             where ${repartos.localidadId} = ${c.localidadId} and ${repartos.estado} = 'vigente'
-              and ${repartos.mes} >= date_trunc('month', ${c.fecha})))`;
+              and ${repartos.mes} >= date_trunc('month', ${c.fecha})
+              and ${repartos.creadoEn} > ${c.creadoEn}))`;
 }
 
 export class JornalesRepetidosDrizzle implements JornalesRepetidos {
