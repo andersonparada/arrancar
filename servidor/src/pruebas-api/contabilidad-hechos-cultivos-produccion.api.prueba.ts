@@ -74,6 +74,8 @@ describe('insumos y cosecha', () => {
     expect(await saldos()).toEqual(antes);
 
     expect((await cosechar()).estado).toBe(201);
+    // La cosecha se llevó todo lo acumulado: con otra aplicación el cierre tiene qué liquidar.
+    await aplicar(cicloId);
     const conLaCosecha = await saldos();
     const cierre = await propietario.post(`${RUTA_DE_CICLOS}/${cicloId}/cerrar`, { fecha: '2026-09-30' });
     expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBe(200);
