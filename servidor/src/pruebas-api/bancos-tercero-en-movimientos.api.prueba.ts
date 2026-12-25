@@ -5,6 +5,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { NIVELES_DE_PRUEBA, SIN_APROBACIONES, fijarAprobaciones } from './soporte/aprobaciones-de-bancos.js';
+import { cerrarMes } from './soporte/escenario-de-cierre-mensual.js';
 import { MODULOS_DE_CUENTAS_POR_PAGAR } from './soporte/cuentas-por-pagar.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
@@ -192,6 +194,55 @@ describe('indicarlo después', () => {
         [],
       ),
     ).rejects.toThrow(/movimientos_/);
+  });
+});
+
+describe('con solicitud de aprobación', () => {
+  it('lo pedido lleva de quién es hasta el movimiento aprobado', async () => {
+    const aprobaciones = { ...SIN_APROBACIONES, notas_de_debito: true, niveles: NIVELES_DE_PRUEBA };
+    await fijarAprobaciones(entorno, escenario.cuenta.empresaId, aprobaciones);
+    const aprobador = await crearUsuarioConPermisos(entorno, escenario.cuenta, {
+      nombres: 'Quien',
+      apellidos: 'Aprueba',
+      permisos: ['bancos.solicitudes.ver', 'bancos.solicitudes.aprobar'],
+    });
+
+    const pedida = await exitosa(
+      propietario().post('/api/bancos/solicitudes', {
+        ...{ tipo: 'nota_de_debito', cuentaBancariaId, conceptoId, fecha: '2026-02-16', monto: '300.00' },
+        ...{ beneficiario: 'Banca', referencia: null, observaciones: null, terceroId: escenario.terceroId },
+      }),
+      201,
+    );
+    const aprobada = await exitosa(aprobador.post(`/api/bancos/solicitudes/${pedida.id}/aprobar`, {}));
+
+    expect(aprobada).toMatchObject({ estado: 'aprobada', terceroId: escenario.terceroId });
+    const movimientos = await exitosa(propietario().get('/api/bancos/notas'));
+    const registrada = movimientos.find((m: any) => m.monto === '300.00');
+    expect(registrada.terceroId).toBe(escenario.terceroId);
+    await fijarAprobaciones(entorno, escenario.cuenta.empresaId, SIN_APROBACIONES);
+  });
+});
+
+describe('con el mes cerrado', () => {
+  it('pasa la línea de tercero con una partida en el primer mes abierto', async () => {
+    const creada = await exitosa(registrar({ fecha: '2026-01-10', monto: '25.00' }), 201);
+    const cierre = await cerrarMes(propietario(), 1, { motivo: 'Prueba de tercero con el mes cerrado' });
+    expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBe(200);
+
+    await exitosa(
+      propietario().post('/api/bancos/notas/asignar-tercero', {
+        asignaciones: [{ movimientoId: creada.id, terceroId: escenario.terceroId }],
+      }),
+    );
+
+    const partidas = await lineasDe(creada.id);
+    expect(partidas).toHaveLength(2);
+    const nueva = partidas.find((p: any) => p.fecha !== '2026-01-10');
+    expect(nueva.fecha >= '2026-02-01').toBe(true);
+    expect(enAnticipos(nueva).map((l: any) => l.terceroId)).toEqual(
+      expect.arrayContaining([null, escenario.terceroId]),
+    );
   });
 });
 
