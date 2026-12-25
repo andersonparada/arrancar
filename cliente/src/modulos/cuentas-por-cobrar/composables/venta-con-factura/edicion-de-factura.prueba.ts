@@ -15,7 +15,7 @@ import {
   type LineaEnFactura,
 } from './edicion-de-factura';
 
-const AUTORIZACION = '1a2b3c4d-1111-2222-3333-444455556666';
+const AUTORIZACION = '1a2b3c4d-1111-4222-8333-444455556666';
 const factura = (cambio: Partial<FacturaEnEdicion> = {}): FacturaEnEdicion => ({
   ...facturaVacia(),
   serie: 'A',
@@ -67,6 +67,12 @@ describe('lo que falta antes de registrar', () => {
   it('la autorización pegada con espacios a los lados sirve', () => {
     expect(errorDeAutorizacion(`  ${AUTORIZACION.toUpperCase()} `)).toBeNull();
     expect(errorDeAutorizacion('')).toBeNull();
+  });
+
+  it('no deja pasar lo que el servidor rechazaría: la versión o la variante mal copiadas', () => {
+    expect(errorDeAutorizacion('1a2b3c4d-1111-2222-3333-444455556666')).toContain('36 caracteres');
+    expect(errorDeAutorizacion('1a2b3c4d-1111-4222-3333-444455556666')).toContain('36 caracteres');
+    expect(errorDeAutorizacion('1a2b3c4d-1111-9222-8333-444455556666')).toContain('36 caracteres');
   });
 });
 

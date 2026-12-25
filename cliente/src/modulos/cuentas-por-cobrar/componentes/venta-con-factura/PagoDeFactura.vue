@@ -9,6 +9,8 @@ defineProps<{
   medios: MedioParaCobrar[];
   total: number;
   pagado: number;
+  /** Por qué no hay ninguna condición que ofrecer y qué hacer. */
+  sinSalida: string | null;
 }>();
 const condicion = defineModel<CondicionDeVenta>('condicion', { required: true });
 const pagos = defineModel<PagoEnEdicion[]>('pagos', { required: true });
@@ -17,7 +19,7 @@ defineEmits<{ agregar: [monto: number] }>();
 
 <template>
   <div class="space-y-3">
-    <fieldset>
+    <fieldset v-if="condiciones.length > 0">
       <legend class="mb-1 text-sm font-medium">Cómo paga</legend>
       <div class="flex flex-wrap gap-2">
         <label
@@ -30,9 +32,7 @@ defineEmits<{ agregar: [monto: number] }>();
         </label>
       </div>
     </fieldset>
-    <p v-if="condiciones.length === 0" class="text-sm text-amber-800 dark:text-amber-300">
-      En la venta directa con la caja encendida no se recibe dinero y usted no puede fiar: elija otra caja.
-    </p>
+    <p v-if="sinSalida" role="status" class="text-sm text-amber-800 dark:text-amber-300">{{ sinSalida }}</p>
     <p v-else-if="condicion === 'credito'" class="text-sm text-tierra-600 dark:text-tierra-300">
       Queda todo debiendo; cóbrelo después desde «Cobrar».
     </p>

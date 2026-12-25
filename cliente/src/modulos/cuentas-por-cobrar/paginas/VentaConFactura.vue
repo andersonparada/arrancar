@@ -5,11 +5,11 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import VentanaDeAutorizacion from '../componentes/VentanaDeAutorizacion.vue';
 import CuadreDeFactura from '../componentes/venta-con-factura/CuadreDeFactura.vue';
-import DatosDeLaFactura from '../componentes/venta-con-factura/DatosDeLaFactura.vue';
+import EstadoDeLaFactura from '../componentes/venta-con-factura/EstadoDeLaFactura.vue';
 import PagoDeFactura from '../componentes/venta-con-factura/PagoDeFactura.vue';
 import RenglonesDeFactura from '../componentes/venta-con-factura/RenglonesDeFactura.vue';
 import RequisitosDeLaFactura from '../componentes/venta-con-factura/RequisitosDeLaFactura.vue';
-import ClienteDeLaVenta from '../componentes/ventas/ClienteDeLaVenta.vue';
+import TarjetaDeLaFactura from '../componentes/venta-con-factura/TarjetaDeLaFactura.vue';
 import { usarVentaConFactura } from '../composables/venta-con-factura/usar-venta-con-factura';
 import type { AccionConMonto } from '../servicios/autorizaciones.api';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
@@ -17,8 +17,21 @@ import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 const textos = VENTANAS_CUENTAS_POR_COBRAR.ventaConFactura;
 const sesion = usarSesion();
 const venta = usarVentaConFactura();
-const { catalogo, puesto, lectura, factura, localidades, lineas, cliente, pago, problema, cobro, rechazo } = venta;
-const { cargando } = catalogo;
+const {
+  catalogo,
+  puesto,
+  lectura,
+  factura,
+  localidades,
+  lineas,
+  cliente,
+  pago,
+  problema,
+  cobro,
+  errores,
+  registrada,
+  vuelta,
+} = venta;
 // Aquí no se ofrecen lotes vencidos: toda autorización que se pida lleva un monto.
 const porAutorizar = computed(() => cobro.autorizacionPedida.value as AccionConMonto | null);
 const sinPermisoDeDirecta = computed(
@@ -32,8 +45,15 @@ const sinTurno = computed(
 <template>
   <div class="mx-auto max-w-4xl space-y-4">
     <EncabezadoPagina :titulo="textos.titulo" :descripcion="textos.descripcion" />
-    <p v-if="cargando" role="status" class="py-10 text-center">Cargando…</p>
-    <template v-else>
+    <EstadoDeLaFactura
+      :cargando="catalogo.cargando.value"
+      :catalogo="catalogo.fallo.value"
+      :bodega="lectura.fallo.value"
+      :registrada="registrada"
+      @reintentar-catalogo="catalogo.cargar"
+      @reintentar-bodega="lectura.recargar"
+    />
+    <template v-if="!catalogo.cargando.value && !catalogo.fallo.value">
       <RequisitosDeLaFactura
         :inscrita="catalogo.datos.value.pideMotivoDeControl"
         :hay-cajas="catalogo.datos.value.cajas.length > 0"
@@ -43,32 +63,16 @@ const sinTurno = computed(
         :sin-permiso-de-directa="sinPermisoDeDirecta"
         @revisar="puesto.buscarTurno"
       />
-      <form class="space-y-4" autocomplete="off" @submit.prevent="venta.registrar">
-        <TarjetaBase>
-          <h2 class="mb-3 font-semibold">La factura</h2>
-          <DatosDeLaFactura
-            v-model="factura"
-            v-model:caja-id="puesto.cajaId.value"
-            :hoy="lectura.existencias.value?.hoy ?? ''"
-            :localidades="localidades"
-            :cajas="catalogo.datos.value.cajas"
-          />
-          <div class="mt-4">
-            <ClienteDeLaVenta
-              v-model:buscador="cliente.buscador.value"
-              v-model:texto="cliente.busqueda.texto.value"
-              :cliente="cliente.cliente.value"
-              obligatorio
-              sin-enfocar
-              :resultados="cliente.busqueda.resultados.value"
-              :buscando="cliente.busqueda.buscando.value"
-              :buscado="cliente.busqueda.buscado.value"
-              :credito="cliente.credito.value"
-              :fallo-de-credito="cliente.fallo.value"
-              @elegir="cliente.elegir"
-            />
-          </div>
-        </TarjetaBase>
+      <form :key="vuelta" class="space-y-4" autocomplete="off" @submit.prevent="venta.registrar">
+        <TarjetaDeLaFactura
+          v-model="factura"
+          v-model:caja-id="puesto.cajaId.value"
+          :hoy="lectura.existencias.value?.hoy ?? ''"
+          :localidades="localidades"
+          :cajas="catalogo.datos.value.cajas"
+          :errores="errores.datos.value"
+          :cliente="cliente"
+        />
         <TarjetaBase>
           <h2 class="mb-3 font-semibold">Lo que dice la factura</h2>
           <RenglonesDeFactura
@@ -76,6 +80,7 @@ const sinTurno = computed(
             :productos="lineas.ofrecidos.value"
             :carrito="lineas.carrito.value"
             :detalles="lineas.detalles.value"
+            :errores="errores.lineas.value"
             @agregar="lineas.agregar"
             @quitar="lineas.quitar"
             @producto="lineas.elegirProducto"
@@ -90,6 +95,7 @@ const sinTurno = computed(
             :medios="pago.medios.value"
             :total="lineas.totales.value.total"
             :pagado="pago.pagado.value"
+            :sin-salida="pago.sinSalida.value"
             @agregar="pago.agregar"
           />
         </TarjetaBase>
@@ -99,7 +105,7 @@ const sinTurno = computed(
             :empezada="lineas.lineas.value.some((linea) => !!linea.cantidad.trim())"
             :totales="lineas.totales.value"
             :problema="sinTurno ? 'La caja no tiene turno abierto.' : problema"
-            :rechazo="rechazo"
+            :rechazo="errores.rechazo.value"
             :enviando="cobro.cobrando.value"
           />
         </TarjetaBase>

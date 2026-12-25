@@ -62,5 +62,10 @@ export function usarDatosDeFactura() {
     (tipo) => localStorage.setItem(RECUERDO_DEL_TIPO, tipo),
   );
   const localidades = computed(() => catalogo.datos.value.localidades ?? []);
-  return { catalogo, puesto, lectura, factura, localidades };
+  /** La factura en blanco para la siguiente: se queda el tipo, la localidad y la fecha de hoy. */
+  const limpiar = () => {
+    const { tipoDte, localidadId } = factura.value;
+    factura.value = { ...facturaVacia(tipoDte), localidadId, fechaDeEmision: lectura.existencias.value?.hoy ?? '' };
+  };
+  return { catalogo, puesto, lectura, factura, localidades, limpiar };
 }

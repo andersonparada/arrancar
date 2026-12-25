@@ -16,6 +16,7 @@ const props = defineProps<{
   detalle: DetalleDeLinea | undefined;
   totalEnCentavos: number;
   sePuedeQuitar: boolean;
+  errores?: Record<string, string>;
 }>();
 const linea = defineModel<LineaEnFactura>({ required: true });
 const emit = defineEmits<{ producto: [productoId: string | null]; quitar: [] }>();
@@ -31,6 +32,7 @@ const cambiar = (cambio: Partial<LineaEnFactura>) => (linea.value = { ...linea.v
         <CampoSelector
           :model-value="linea.productoId"
           etiqueta="Producto"
+          :error="errores?.productoId"
           :opciones="productos"
           texto-vacio="Elija el producto"
           requerido
@@ -41,6 +43,7 @@ const cambiar = (cambio: Partial<LineaEnFactura>) => (linea.value = { ...linea.v
         <CampoSelector
           :model-value="linea.loteId"
           etiqueta="Lote"
+          :error="errores?.loteId"
           :opciones="lotes"
           texto-vacio="Elija el lote"
           requerido
@@ -50,6 +53,7 @@ const cambiar = (cambio: Partial<LineaEnFactura>) => (linea.value = { ...linea.v
       <CampoTexto
         :model-value="linea.cantidad"
         etiqueta="Cantidad"
+        :error="errores?.cantidad"
         modo-de-entrada="decimal"
         requerido
         @update:model-value="cambiar({ cantidad: $event ?? '' })"
@@ -57,6 +61,7 @@ const cambiar = (cambio: Partial<LineaEnFactura>) => (linea.value = { ...linea.v
       <CampoTexto
         :model-value="linea.precio"
         etiqueta="Precio unitario (Q)"
+        :error="errores?.precioUnitario"
         modo-de-entrada="decimal"
         :revisar="errorDeMonto"
         requerido
@@ -65,6 +70,7 @@ const cambiar = (cambio: Partial<LineaEnFactura>) => (linea.value = { ...linea.v
       <CampoTexto
         :model-value="linea.descuento"
         etiqueta="Descuento (Q)"
+        :error="errores?.['descuento.valor']"
         modo-de-entrada="decimal"
         :revisar="errorDeMonto"
         @update:model-value="cambiar({ descuento: $event ?? '' })"

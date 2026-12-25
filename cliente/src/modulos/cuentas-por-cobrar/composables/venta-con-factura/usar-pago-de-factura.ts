@@ -4,17 +4,29 @@ import type { MedioDelMostrador } from '../../servicios/mostrador.api';
 import { mediosParaCobrar, pagosPedidos } from '../edicion-de-cobro';
 import { usarPagosDeLaVenta } from '../ventas/usar-pagos-de-la-venta';
 import type { CondicionDeVenta } from '../../servicios/ventas.api';
+import { motivoSinCondicion } from './condiciones-de-factura';
 import { montoQueSigueAlTotal, type FacturaEnEdicion } from './edicion-de-factura';
+
+/** Si la condición elegida deja de ofrecerse, pasa a la primera. */
+function seguirLaCondicion(factura: Ref<FacturaEnEdicion>, condiciones: Ref<{ valor: CondicionDeVenta }[]>): void {
+  watch(condiciones, (ofrecidas) => {
+    const [primera] = ofrecidas;
+    if (primera && !ofrecidas.some((c) => c.valor === factura.value.condicion)) factura.value.condicion = primera.valor;
+  });
+}
 
 /**
  * Qué condiciones puede ofrecer quien registra: fiar pide su función y su permiso, la cambiaria no es de contado y en
- * la venta directa con la caja encendida no se recibe dinero. Si la elegida deja de ofrecerse, pasa a la primera.
+ * la venta directa con la caja encendida no se recibe dinero.
  */
 function usarCondiciones(factura: Ref<FacturaEnEdicion>, esDirecta: () => boolean) {
   const sesion = usarSesion();
+  const credito = () => ({
+    creditoEncendido: sesion.config('cuentas-por-cobrar.funciones.credito', false),
+    puedeFiar: sesion.puede('cuentas-por-cobrar.ventas.credito'),
+  });
   const condiciones = computed(() => {
-    const puedeFiar =
-      sesion.config('cuentas-por-cobrar.funciones.credito', false) && sesion.puede('cuentas-por-cobrar.ventas.credito');
+    const puedeFiar = credito().creditoEncendido && credito().puedeFiar;
     const recibeDinero = !(esDirecta() && sesion.config('cuentas-por-cobrar.funciones.caja', false));
     return [
       { valor: 'contado' as const, texto: 'De contado', ofrecida: recibeDinero && factura.value.tipoDte !== 'FCAM' },
@@ -22,11 +34,13 @@ function usarCondiciones(factura: Ref<FacturaEnEdicion>, esDirecta: () => boolea
       { valor: 'mixto' as const, texto: 'Mixta (abona una parte)', ofrecida: puedeFiar && recibeDinero },
     ].filter((condicion) => condicion.ofrecida);
   });
-  watch(condiciones, (ofrecidas) => {
-    const [primera] = ofrecidas;
-    if (primera && !ofrecidas.some((c) => c.valor === factura.value.condicion)) factura.value.condicion = primera.valor;
-  });
-  return condiciones;
+  seguirLaCondicion(factura, condiciones);
+  const sinSalida = computed(() =>
+    condiciones.value.length > 0
+      ? null
+      : motivoSinCondicion({ cambiaria: factura.value.tipoDte === 'FCAM', ...credito() }),
+  );
+  return { condiciones, sinSalida };
 }
 
 type Filas = ReturnType<typeof usarPagosDeLaVenta>;
@@ -68,8 +82,9 @@ export function usarPagoDeFactura(
   return {
     ...filas,
     medios: paraCobrar,
-    condiciones: usarCondiciones(factura, esDirecta),
+    ...usarCondiciones(factura, esDirecta),
     problema: () => problemaDelPago(factura.value.condicion, total(), filas),
+    limpiar: () => filas.reiniciar(0),
     pedidos: () => (sinPago.value ? [] : pagosPedidos(filas.pagos.value, paraCobrar.value)),
     pagadoAhora: computed(() => (sinPago.value ? 0 : filas.pagado.value)),
   };

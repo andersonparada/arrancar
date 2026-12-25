@@ -79,13 +79,14 @@ export const comoCarrito = (linea: LineaEnFactura, nombre: string): LineaDelCarr
   loteId: linea.loteId,
 });
 
-const PATRON_DE_AUTORIZACION = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** La misma forma que exige el servidor: un identificador único, con su versión y su variante. */
+const PATRON_DE_AUTORIZACION = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /** Qué le falta a la autorización escrita o pegada; vacía no dice nada. */
 export function errorDeAutorizacion(texto: string): string | null {
   const limpio = texto.trim();
   if (!limpio || PATRON_DE_AUTORIZACION.test(limpio)) return null;
-  return 'La autorización son 36 caracteres: letras de la A a la F, números y 4 guiones. Cópiela de la factura.';
+  return 'La autorización no es válida: son 36 caracteres (letras de la A a la F, números y 4 guiones). Compárela con la factura, carácter por carácter.';
 }
 
 export interface Cuadre {

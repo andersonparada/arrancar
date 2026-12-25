@@ -12,6 +12,8 @@ const props = defineProps<{
   productos: { id: string; nombre: string; codigo: string | null }[];
   carrito: LineaDelCarrito[];
   detalles: Record<string, DetalleDeLinea>;
+  /** Lo que el servidor rechazó, por la clave del renglón. */
+  errores: Record<number, Record<string, string>>;
 }>();
 const lineas = defineModel<LineaEnFactura[]>({ required: true });
 defineEmits<{ agregar: []; quitar: [indice: number]; producto: [indice: number, productoId: string | null] }>();
@@ -30,6 +32,7 @@ const opciones = computed(() =>
       :key="linea.clave"
       v-model="lineas[indice]!"
       :numero="indice + 1"
+      :errores="errores[linea.clave]"
       :productos="opciones"
       :detalle="detalles[linea.productoId ?? '']"
       :total-en-centavos="totalDeLinea(carrito[indice]!)"
