@@ -10,7 +10,7 @@ import type {
 } from '../dto/reporte.dto.js';
 import { columnaDe, type CuerpoDeHoja, type FilaDeHoja } from './hoja-de-reporte.js';
 
-const NOMBRE_DEL_TIPO: Record<TipoDePartida, string> = {
+export const NOMBRE_DEL_TIPO: Record<TipoDePartida, string> = {
   diario: 'Diario',
   ajuste: 'Ajuste',
   reclasificacion: 'Reclasificación',
@@ -147,6 +147,6 @@ export function cuerpoDelBalance({ filas, totales }: BalanceDeComprobacionDto): 
   return { columnas: COLUMNAS_DEL_BALANCE, filas: [...filas.map(filaDelBalance), total] };
 }
 
-/** Cuántas líneas traen las partidas, para no cortar en silencio. */
-export const lineasDe = (diario: DiarioDto): number =>
-  diario.partidas.reduce((total, partida) => total + partida.lineas.length, 0);
+/** Lo que dice la pantalla cuando el balance de saldos no cuadra. */
+export const AVISO_DE_BALANCE_DE_SALDOS_SIN_CUADRAR =
+  'El balance no cuadra. Revise las partidas del período y consulte las cuadraturas.';

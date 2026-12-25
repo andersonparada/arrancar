@@ -15,13 +15,15 @@ export interface ReporteAExportar {
   periodo: string;
   cuerpo: CuerpoDeHoja;
   notas?: string[];
+  filtros?: string[];
 }
 
 /** Lo común de exportar: el nombre y el NIT de la empresa, la fecha de generación y la nota de copia. */
 export class ExportadorDeReportes {
   constructor(private readonly dependencias: DependenciasDeExportacion) {}
 
-  async escribir(operador: Operador, { reporte, periodo, cuerpo, notas = [] }: ReporteAExportar): Promise<Buffer> {
+  async escribir(operador: Operador, datos: ReporteAExportar): Promise<Buffer> {
+    const { reporte, periodo, cuerpo, notas = [], filtros = [] } = datos;
     const { identidad, escritor, reloj } = this.dependencias;
     const { nombre, nit } = await identidad.datos(operador);
     return escritor.escribir({
@@ -29,6 +31,7 @@ export class ExportadorDeReportes {
       nit,
       reporte,
       periodo,
+      filtros,
       generado: await reloj.hoy(operador),
       notas: [...notas, NOTA_DE_COPIA],
       ...cuerpo,

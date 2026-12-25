@@ -48,14 +48,14 @@ const anular = async (pagoId: string, cuerpo: Record<string, unknown> = {}) => {
   return respuesta.cuerpo;
 };
 
-/** Lo escrito en las filas de retención judicial de un Excel: ahí va el beneficiario reservado. */
-async function retencionesDelExcel(respuesta: { estado: number; cuerpo: unknown }): Promise<string> {
+/** Todo lo escrito en un Excel, en todas sus hojas y filas: el beneficiario reservado no puede salir en ninguna. */
+async function todoElExcel(respuesta: { estado: number; cuerpo: unknown }): Promise<string> {
   expect(respuesta.estado).toBe(200);
   const libro = new ExcelJS.Workbook();
   await libro.xlsx.load(respuesta.cuerpo as ExcelJS.Buffer);
   const filas: string[] = [];
-  libro.worksheets[0]!.eachRow((fila) => filas.push((fila.values as unknown[]).join('|')));
-  return filas.filter((fila) => fila.includes('Retención judicial')).join('\n');
+  libro.eachSheet((hoja) => hoja.eachRow((fila) => filas.push((fila.values as unknown[]).join('|'))));
+  return filas.join('\n');
 }
 
 const partidaDe = async (pagoId: string) => {
@@ -150,8 +150,8 @@ describe('pagar y anular lo retenido de un embargo', () => {
 
     for (const reporte of ['diario', 'mayor']) {
       const ruta = `/api/contabilidad/reportes/${reporte}/exportar?desde=2026-01-01&hasta=2026-12-31`;
-      const conPermiso = await retencionesDelExcel(await base.cuenta.propietario.get(ruta));
-      const sinPermiso = await retencionesDelExcel(await lector.get(ruta));
+      const conPermiso = await todoElExcel(await base.cuenta.propietario.get(ruta));
+      const sinPermiso = await todoElExcel(await lector.get(ruta));
       expect(conPermiso, reporte).toContain(tercero!.nombre);
       expect(sinPermiso, reporte).not.toContain(tercero!.nombre);
       expect(sinPermiso, reporte).toContain('Beneficiario de embargo (reservado) EMB-');

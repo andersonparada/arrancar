@@ -196,6 +196,36 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 
 **Tarea sin código nueva, antes del primer día: Excel de cuentas y enlaces** (reemplaza CT-1p). Lo propone `contador-guatemala` y lo firma el contador de la finca.
 
+**Los Excel ya están (CIERRE-MARCAS, 2026-12-25).** Son la «Propuesta 1» de `contador-guatemala`: nada está firmado.
+
+| Archivo de `docs/plantillas/` | Qué trae | Cuándo se importa |
+|---|---|---|
+| `contabilidad-nomenclatura-finca.xlsx` | 125 cuentas, para las máscaras `9.9.99.99` y `9.9.99.99.999` | Primero, en Nomenclatura |
+| `contabilidad-enlaces-finca.xlsx` | Enlaces con Cultivos | Después, en Enlaces contables |
+| `contabilidad-enlaces-finca-sin-cultivos.xlsx` | Lo mismo sin Cultivos | En lugar del anterior |
+| `contabilidad-enlaces-finca-otros-modulos.xlsx` | Caja chica, Activos fijos y Multimoneda | Solo si usa alguno: borrar antes las filas de los que no |
+
+**Cómo se usan**
+1. El contador de la finca revisa los archivos y hace sus cambios **antes** de importar.
+2. Con la empresa, sus módulos y el inicio de la contabilidad puestos, se importa la nomenclatura («Revisar» y luego confirmar) y después los enlaces. La importación es todo o nada: una fila con un registro de un módulo apagado detiene el archivo entero. Las filas de Planilla, Bancos o Inventarios que no correspondan se borran.
+3. Después, a mano: la cuenta de cada concepto de Bancos (comisiones 5.1.15, intereses ganados 4.2.02, préstamos 2.1.20 o 2.2.01 con su interés en 5.1.16, aporte de socios 3.1.02, retiro 3.1.04, anticipo a proveedores 1.1.19, un concepto por impuesto a 2.1.15, 2.1.16 o 2.1.17); cada tarjeta de crédito a 2.1.02 (si no, cae en Bancos) y cada clase de activo a su cuenta, 1.2.01 a 1.2.06 (si no, todas caen en 1.2.03).
+4. En Enlaces no debe quedar nada bajo «Hacen falta» (lo comprueba la prueba `contabilidad-sugeridos.api.prueba.ts`, que además cierra la carga y arma la apertura).
+5. La categoría de cada artículo de bodega decide su cuenta: abono y veneno, materia prima o suministros; la cosecha, producto terminado.
+
+**Qué firma el contador de la finca** (la segunda hoja de cada Excel trae el texto, la versión y sus datos)
+1. RTU: régimen de IVA y de ISR, y que sea persona individual (si es sociedad cambian el patrimonio y los socios).
+2. Qué libros le tocan y con qué autorización (C. Com. art. 9).
+3. Marco contable (NIIF para pymes o base fiscal) y si los cultivos van al costo, como supone la propuesta.
+4. Plantaciones de varios años (papaya): plazo, y si van en 1.2.08 o en 1.1.07.
+5. Lo deducible y lo no deducible, en especial 5.1.04, 5.1.09, 5.1.11, 5.1.13, 5.1.20 y 5.2.01.
+6. La reserva para indemnizaciones (2.1.08) está apagada; si la enciende, confirma el tope y la parte de largo plazo.
+7. Las cuentas unidas (1.1.17, 1.1.19 y 5.1.02); si quiere detalle, se separan antes de importar.
+8. La categoría de cada artículo y el concepto de ingreso de cada producto.
+9. La apertura: la puente a Capital, y los sueldos y cuotas por pagar.
+10. Cada mes, en cero o explicadas: 1.1.08, 1.1.09, 1.1.24 a 1.1.28 y 3.1.06.
+
+Según el régimen cambia la partida mensual: el pequeño contribuyente lleva el 5 % a 5.1.17 contra 2.1.16, y lo que le retuvieron (1.1.04) rebaja 2.1.16; el general de IVA cruza débito, crédito y retenciones contra 2.1.15; primario o pecuario usa 5.1.17 y 2.1.16 con su tasa. Los datos en que se basa la propuesta están en `servidor/src/modulos/contabilidad/sugeridos/`; al cambiarlos se corre `npm run plantillas:contables -w servidor`.
+
 **Se suma a la hoja de alta**
 - La empresa y la contabilidad empiezan el mismo día, el primero de un mes.
 - Cartera encendida desde el primer día.
@@ -266,6 +296,7 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 |---|---|---|---|
 | CIERRE-AYUDAS (CIERRE-EXCEL y CIERRE-GUIADO) | Hecho (2026-12-25), servidor y pantallas | **Excel:** «Exportar a Excel» en balance de saldos, balance general, estado de resultados, Diario y Mayor; mismos casos de uso y filtros que la pantalla; pide `contabilidad.reportes.exportar` **y** `reportes.ver`; 10 por minuto por usuario; sobre 20,000 líneas pide un rango menor, nunca recorta. Las partidas anuladas salen marcadas y no suman. Lecturas reservadas respetadas (con prueba). **Enlaces:** cada rol dice «Hace falta» o «Solo si lo usa» y «Se usa cuando…»; el aviso cuenta las dos cifras y los movimientos que esperan una cuenta. **Apertura:** «Escribir la partida de apertura» desde Inicio y desde la revisión del cierre de la carga, con tipo y fecha puestos; no llena la cuenta de capital. **Textos:** contar, anular cobro directo, depósito (el aviso sale cuando lo escrito fuera de los recibos no alcanza y quedan recibos sin marcar), importar nomenclatura y enlace para cerrar la carga. Sin migraciones; el permiso no se reparte (los dueños lo tienen y la demo no tiene rol de contador) | **Confirmar con `contador-guatemala`** las marcas y frases de `contabilidad/dominio/uso-de-roles.ts` (son una propuesta, no hubo dictamen) y la frase de «Corriente»; los dos Excel de nomenclatura y enlaces sugeridos; verlo en el navegador y repetir el recorrido de noviembre con los arreglos del contador; rechazar la anulación de recepciones, cosechas y aplicaciones de un mes cerrado |
 | CIERRE-CIFRAS | Hecho (2026-12-25) | Dictamen de `contador-guatemala`. **Efectivo contado al iniciar:** el `saldo_inicial` del mes en que empieza la contabilidad se asienta con la fecha de inicio, glosa «Efectivo contado al iniciar la contabilidad», y los estados lo leen como apertura (una sola condición en `condicion-de-apertura.ts`); anularlo en el mes del conteo cancela su partida; en un mes posterior (o con el mes cerrado) hace la contraria con la fecha de la anulación. **Venta de otro mes:** la mercadería entra como devolución de hoy, también con merma o salida especial. **Mes cerrado en Contabilidad:** Inventarios rechaza anular con `mes_cerrado`. **Cosecha y aplicación anuladas** con el mes abierto: fila contraria y evento con la fecha del documento. **Comprobante:** fecha de la venta y, si se anotó otro día, «Anotada el …». Sin migraciones ni permisos nuevos | El dinero guardado anterior al inicio dentro de la apertura (cambia M-2; antes de una empresa que ya operaba en el sistema); el cuadro «Libro de ventas y Contabilidad» en Cuadraturas (después del primer cierre; mientras, suma manual); fondo inicial de una caja con turnos, sin probar (antes de vender a un comercio); un `saldo_inicial` ya contado otro día del mes de inicio se corrige volviendo a contabilizar el mes; una venta anulada de otro mes con su artículo ya inactivo pide reactivarlo; si la SAT anuló un mes y se registra al siguiente, el ingreso y la mercadería quedan en meses distintos |
+| CIERRE-MARCAS | Hecho (2026-12-25) | **Marcas:** las marcas y frases del dictamen de `contador-guatemala` (31 «Hace falta»); la ayuda de «Corriente» ya no manda dejar celdas vacías. **Excel:** nomenclatura y enlaces sugeridos en `docs/plantillas/`, generados desde `contabilidad/sugeridos/` y probados por API con y sin Cultivos (cero en «Hacen falta» y apertura armada). Tres archivos de enlaces: con Cultivos, sin Cultivos y otros módulos («Anticipos por liquidar» va en el principal porque Cuentas por pagar ya lo pide). **Restos:** el Excel dice sus filtros, avisa si el balance no cuadra y sigue el orden de la pantalla; el Diario cuenta las líneas antes de traerlas; la prueba del embargo mira toda la hoja (beneficiario distinto del trabajador); «puede estar» en el depósito; «Ir a cerrar la carga inicial» abre la ventana (pide también `empresas.editar`); Enlaces vuelve a contar lo que espera cuenta y «Vea cuáles» filtra. Sin migraciones ni permisos nuevos | Firma del contador de la finca (nada está firmado); que `representante-del-usuario` confirme la marca fija (no según el módulo) y los tres archivos; probar en un navegador; los movimientos que esperan cuenta solo bajan al «Volver a procesar»; queda igual que el Diario y el Mayor dan el nombre del tercero con `reportes.ver` (P-11) |
 
 ### A2: compra pagada con el efectivo de la venta (CXC-DG-G, se programa ya)
 

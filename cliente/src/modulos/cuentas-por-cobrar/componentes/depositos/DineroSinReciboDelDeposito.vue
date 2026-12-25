@@ -46,7 +46,7 @@ const estaEnRecibos = computed(
       :error="errores.montoSinRecibo"
     />
     <p v-if="estaEnRecibos" class="text-sm font-semibold" role="alert">
-      Ese dinero está en recibos por depositar. Elija los recibos.
+      Ese dinero puede estar en recibos por depositar. Revise si le falta marcar alguno.
     </p>
     <p v-if="aviso" class="text-sm font-semibold text-red-700 dark:text-red-400" role="alert">{{ aviso }}</p>
     <CampoTexto

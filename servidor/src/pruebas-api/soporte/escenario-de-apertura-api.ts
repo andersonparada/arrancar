@@ -18,12 +18,12 @@ export interface CuentasDeApertura {
 }
 
 /** Bancos, Cuentas por pagar y Contabilidad de una empresa con la fecha de inicio puesta el 1 de enero de 2026. */
-export async function empresaConModulosDeApertura(entorno: EntornoApi, usuario: string) {
+export async function empresaConModulosDeApertura(entorno: EntornoApi, usuario: string, modulos = MODULOS_DE_HECHOS) {
   const pagos = await EscenarioDePagos.conModulos({
     entorno,
     usuario,
     fiscal: { agenteDeRetencionIva: 'contribuyente_especial', esAgenteDeRetencionIsr: true },
-    modulos: MODULOS_DE_HECHOS,
+    modulos,
   });
   const { escenario } = pagos.mundo;
   const carga = await escenario.cuenta.propietario.put(`/api/empresas/${escenario.cuenta.empresaId}/carga-inicial`, {

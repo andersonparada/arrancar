@@ -51,6 +51,14 @@ export class VerMayor {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.armar(filtro));
   }
 
+  /** La cuenta por la que se filtra (puede ser una de arriba), para decirlo en el encabezado del Excel. */
+  async cuentaElegida(operador: Operador, cuentaId: string): Promise<CuentaDelBalance | undefined> {
+    const cuentas = await this.dependencias.unidadDeTrabajo.ejecutar(operador, () =>
+      this.dependencias.saldos.cuentas(),
+    );
+    return cuentas.find(({ id }) => id === cuentaId);
+  }
+
   private async armar(filtro: FiltroDelMayor): Promise<MayorDto> {
     const { saldos } = this.dependencias;
     const rango = { desde: filtro.desde, hasta: filtro.hasta, porPeriodo: filtro.porPeriodo };

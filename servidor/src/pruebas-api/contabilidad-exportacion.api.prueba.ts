@@ -90,6 +90,22 @@ describe('el Excel de los reportes', () => {
   });
 });
 
+describe('el Excel dice con qué filtros salió', () => {
+  const filtrosDe = async (ruta: string) => (await excel(ruta)).find((fila) => fila[0] === 'Filtros')?.[1];
+
+  it('el tipo del Diario, la cuenta o los códigos del Mayor y el nivel del balance', async () => {
+    const [cuenta] = (await pedir(`mayor?${RANGO}`)).cuentas;
+
+    expect(await filtrosDe(`diario/exportar?${RANGO}&tipo=diario`)).toBe('Tipo: Diario');
+    expect(await filtrosDe(`mayor/exportar?${RANGO}&cuentaId=${cuenta.cuentaId}`)).toBe(
+      `Cuenta: ${cuenta.codigo} · ${cuenta.nombre}`,
+    );
+    expect(await filtrosDe(`mayor/exportar?${RANGO}&codigoDesde=1`)).toBe('Cuentas 1 a última');
+    expect(await filtrosDe('balance-de-comprobacion/exportar?hasta=2026-12-31&nivel=1')).toBe('Hasta el nivel 1');
+    expect(await filtrosDe(`diario/exportar?${RANGO}`)).toBeUndefined();
+  });
+});
+
 describe('quién puede exportar', () => {
   it('ver no da derecho a llevárselo, ni exportar sin ver', async () => {
     const soloVer = await crearUsuarioConPermisos(entorno, escenario.cuenta, {

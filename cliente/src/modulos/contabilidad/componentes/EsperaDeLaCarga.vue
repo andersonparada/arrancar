@@ -4,7 +4,8 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 
 /** La carga inicial sigue abierta: quien puede cerrarla va a donde se cierra; a los demás se les dice quién. */
 const sesion = usarSesion();
-const puedeCerrar = sesion.puede('empresas.carga-inicial.cerrar');
+// El cierre está en la ventana de edición de la empresa: el enlace la abre, y eso pide poder editarla.
+const puedeCerrar = sesion.puede('empresas.carga-inicial.cerrar') && sesion.puede('empresas.editar');
 </script>
 
 <template>
@@ -12,7 +13,7 @@ const puedeCerrar = sesion.puede('empresas.carga-inicial.cerrar');
     La carga inicial sigue abierta: las aperturas se armarán solas cuando se cierre.
     <RouterLink
       v-if="puedeCerrar && sesion.empresa"
-      :to="{ name: 'empresas.ficha', params: { empresaId: sesion.empresa.id } }"
+      :to="{ name: 'empresas.ficha', params: { empresaId: sesion.empresa.id }, query: { editar: '1' } }"
       class="font-medium text-campo-700 underline dark:text-campo-300"
     >
       Ir a cerrar la carga inicial

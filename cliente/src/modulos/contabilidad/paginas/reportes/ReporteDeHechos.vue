@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { CircleCheck, RefreshCw } from 'lucide-vue-next';
+import { useRoute } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
@@ -15,7 +16,14 @@ import { usarReprocesoDeHechos } from '../../composables/reportes/usar-reproceso
 import { usarResolucionDeHecho } from '../../composables/reportes/usar-resolucion-de-hecho';
 import { REPORTES_DE_CONTABILIDAD } from '../../textos';
 
-const r = usarReporteDeHechos();
+// Desde Enlaces se llega a ver solo lo que espera una cuenta: el reporte sale ya armado.
+const soloSinCuenta = useRoute().query.codigo === 'falta_enlace';
+const r = usarReporteDeHechos(soloSinCuenta ? 'falta_enlace' : '');
+if (soloSinCuenta) void r.generar();
+function verTodos(): void {
+  r.filtros.codigo = '';
+  void r.generar();
+}
 const { hecho, motivo, partida, enviando, errores, abrir, guardar, cerrar } = usarResolucionDeHecho(r.generar);
 const { procesando, resumen, reprocesar } = usarReprocesoDeHechos(r.generar);
 const lineas = computed(() => {
@@ -46,6 +54,10 @@ const lineas = computed(() => {
       </BotonBase>
     </template>
     <template #aviso>
+      <p v-if="r.filtros.codigo" class="flex flex-wrap items-center gap-2 text-sm print:hidden" role="status">
+        Se muestran solo los movimientos que esperan una cuenta.
+        <BotonBase variante="fantasma" pequeno @click="verTodos">Ver todos</BotonBase>
+      </p>
       <p class="text-sm font-medium empty:hidden print:hidden" role="status">
         {{ resumen }}
       </p>
@@ -58,8 +70,12 @@ const lineas = computed(() => {
       <EstadoVacio
         v-if="!r.reporte.value.elementos.length"
         :icono="CircleCheck"
-        titulo="No falta nada por contabilizar"
-        descripcion="Todo lo que los módulos registraron en este rango ya tiene su partida."
+        :titulo="r.filtros.codigo ? 'Ningún movimiento espera una cuenta' : 'No falta nada por contabilizar'"
+        :descripcion="
+          r.filtros.codigo
+            ? 'Pulse «Ver todos» para revisar lo que esté sin partida por otro motivo.'
+            : 'Todo lo que los módulos registraron en este rango ya tiene su partida.'
+        "
       />
       <template v-else>
         <p class="mb-2 text-sm text-tierra-600 dark:text-tierra-300" role="status">

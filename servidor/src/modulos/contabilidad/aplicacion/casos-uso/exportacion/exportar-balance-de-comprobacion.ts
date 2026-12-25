@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { cuerpoDelBalance } from '../../exportacion/hojas-de-libros.js';
+import { AVISO_DE_BALANCE_DE_SALDOS_SIN_CUADRAR, cuerpoDelBalance } from '../../exportacion/hojas-de-libros.js';
 import { fechaCorta } from '../impresion/formato-de-impresion.js';
 import type { FiltroDelBalance, VerBalanceDeComprobacion } from '../reportes/ver-balance-de-comprobacion.js';
 import type { ExportadorDeReportes } from './exportador-de-reportes.js';
@@ -16,7 +16,9 @@ export class ExportarBalanceDeComprobacion {
     return this.exportador.escribir(operador, {
       reporte: 'Balance de comprobación (saldos)',
       periodo: `Del ${fechaCorta(balance.desde)} al ${fechaCorta(balance.hasta)}`,
+      filtros: filtro.nivel ? [`Hasta el nivel ${filtro.nivel}`] : [],
       cuerpo: cuerpoDelBalance(balance),
+      notas: balance.cuadra ? [] : [AVISO_DE_BALANCE_DE_SALDOS_SIN_CUADRAR],
     });
   }
 }
