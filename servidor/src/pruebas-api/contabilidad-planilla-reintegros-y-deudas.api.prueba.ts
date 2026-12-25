@@ -245,6 +245,18 @@ describe('la cuota laboral asumida por el patrono', () => {
           where r.planilla_id = $1 and l.naturaleza = 'igss_patronal'`,
       [planillaId],
     );
+    // Como el cálculo, cada línea lleva su reparto: aquí, entera al destino de la persona (PL-11a).
+    await comoPropietario(
+      `insert into planilla.repartos_de_linea (empresa_id, linea_id, recibo_id, localidad_id, grupo_de_pago_id,
+          destino, localidad_de_destino_id, departamento_id, monto)
+         select l.empresa_id, l.id, l.recibo_id, l.localidad_id, l.grupo_de_pago_id, c.destino,
+                c.localidad_de_destino_id, c.departamento_id, l.monto
+           from planilla.lineas_de_recibo l
+           join planilla.recibos r on r.id = l.recibo_id
+           join planilla.costos_de_recibo c on c.recibo_id = r.id and c.tarjeta_id is null
+          where r.planilla_id = $1 and l.naturaleza = 'igss_laboral_asumida'`,
+      [planillaId],
+    );
 
     await aprobar(planillaId);
 

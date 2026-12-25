@@ -171,7 +171,9 @@ export class ProvisionadorDeLaPlanilla {
     const conceptos = await this.provisiones.conceptosDeProvision();
     return sobrantes.flatMap((sobrante) => {
       const conceptoId = conceptos.get(sobrante.tipo);
-      const fila = datos.filas.find((candidata) => candidata.relacionId === sobrante.relacionId);
+      const suyas = datos.filas.filter((candidata) => candidata.relacionId === sobrante.relacionId);
+      // La liberación va al destino de la persona; las partes de sus tarjetas son solo de sus líneas.
+      const fila = suyas.find(({ deLaPersona }) => deLaPersona) ?? suyas[0];
       if (conceptoId === undefined || fila === undefined) return [];
       const { politica } = datos;
       return [{ relacionId: sobrante.relacionId, liberacion: aLiberacion({ sobrante, conceptoId, fila, politica }) }];

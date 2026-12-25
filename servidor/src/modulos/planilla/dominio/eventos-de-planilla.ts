@@ -42,6 +42,10 @@ export interface LineaParaElEvento {
   naturaleza: Naturaleza;
   destino: DestinoDelCosto;
   localidadId: string;
+  /** El módulo de rubro que asigna esa parte del costo; nulo si ninguno. */
+  moduloDeRubro?: 'cultivos' | 'ganaderia' | null;
+  /** La parte va al destino de la persona y no a una tarjeta del día. */
+  deLaPersona?: boolean;
   /** Centavos. */
   monto: number;
   /** El tercero que recibe lo retenido, si el descuento programado lo tiene (A4). */
@@ -113,7 +117,7 @@ const conPersona = (fila: LineaParaElEvento, { detalleDeProvisiones }: OpcionesD
   esAnticipo(fila) || esDeLaPersona(fila) || (esDeProvision(fila) && detalleDeProvisiones === 'por_trabajador');
 
 /**
- * Las líneas del evento: agregadas por concepto, destino, localidad del costo y si la persona cotiza al IGSS; las de
+ * Las líneas del evento: agregadas por concepto, destino, localidad del costo, módulo de rubro y si la persona cotiza al IGSS; las de
  * provisión, las que la cancelan y los anticipos van por persona si la configuración lo pide. Las líneas en cero no se
  * informan.
  */
@@ -135,7 +139,7 @@ export function lineasDelEvento(
 }
 
 /**
- * La llave de agregación: concepto, destino, localidad, si cotiza al IGSS y, si va por persona, la relación (A6, A10). Las
+ * La llave de agregación: concepto, destino, localidad, módulo de rubro, si cotiza al IGSS y, si va por persona, la relación (A6, A10). Las
  * retenciones a terceros suman además el beneficiario y, en los embargos, la orden (A4): dos procesos del mismo juzgado no
  * se mezclan.
  */
@@ -144,6 +148,7 @@ const llaveDeAgregacion = (fila: LineaParaElEvento, conPersonaLaLinea: boolean):
     fila.conceptoId,
     fila.destino,
     fila.localidadId,
+    fila.moduloDeRubro ?? '',
     fila.cotizaIgss,
     conPersonaLaLinea ? fila.relacionId : '',
     esDeudaConElPatrono(fila) ? 'deuda' : '',
@@ -178,7 +183,7 @@ function sumarLinea(
     naturaleza: naturalezaDeLaLinea(fila),
     destino: fila.destino,
     localidadId: fila.localidadId,
-    moduloDeRubro: null,
+    moduloDeRubro: fila.moduloDeRubro ?? null,
     montoCentavos: (actual?.montoCentavos ?? 0) + fila.monto,
     ...persona,
     cotizaIgss: fila.cotizaIgss,

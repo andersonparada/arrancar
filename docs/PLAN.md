@@ -8509,3 +8509,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-24 — PL-PROV-0.** La reserva para indemnizaciones de Planilla nace apagada (cambia P-10 b) con un aviso que no
   bloquea; quien ya provisionaba con el valor de fábrica quedó en `fiscal` explícito y auditado (migración `0144`;
   `docs/modulos/diseno-planilla.md` §41.1).
+- **2026-12-24 — Planilla PL-11a (costo por labor, primera parte).** El recibo se reparte línea por línea entre las labores del
+  día de la cuadrilla y el destino de la persona (`planilla.repartos_de_linea`), el costo queda con una fila por labor y las tres
+  consultas ya no repiten montos. Una labor de siembra va a producción de Cultivos; descargar la transitoria es PL-11b
+  (migraciones `0145` a `0148` de Planilla; `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.19).

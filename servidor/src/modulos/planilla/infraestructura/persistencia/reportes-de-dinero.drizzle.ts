@@ -15,17 +15,30 @@ export function costoDeLaManoDeObra(filtro: FiltroDeReporte): Promise<FilaDeRepo
   return leerFilas(sql`
     select co.destino, lo.nombre as localidad, coalesce(de.nombre, 'Sin departamento') as departamento,
       count(distinct r.id)::int as recibos, sum(co.salarial) as salarial, sum(co.cargas) as cargas,
-      sum(co.salarial + co.cargas) as total,
-      sum((select coalesce(sum(a.monto), 0) from planilla.lineas_de_recibo a
-            where a.recibo_id = r.id and a.naturaleza = 'igss_laboral_asumida')) as cuota_asumida
+      sum(co.salarial + co.cargas) as total, sum(coalesce(ca.monto, 0)) as cuota_asumida
     from ${RECIBOS_Y_PLANILLAS}
-    join planilla.costos_de_recibo co on co.recibo_id = r.id
+    join lateral (${COSTO_POR_DESTINO}) co on true
     join empresas.localidades lo on lo.id = co.localidad_de_destino_id
     left join empresas.departamentos de on de.id = co.departamento_id
+    left join lateral (${CUOTA_ASUMIDA_DEL_DESTINO}) ca on true
     where ${recibosVigentesEn('r.periodo_hasta', filtro)}
     group by co.destino, lo.nombre, co.departamento_id, de.nombre
     order by co.destino, lo.nombre, 3`);
 }
+
+/** El costo de un recibo (`r`) por destino: un recibo puede tener una fila por tarjeta. */
+const COSTO_POR_DESTINO = sql`
+  select destino, localidad_de_destino_id, departamento_id, sum(salarial) as salarial, sum(cargas) as cargas
+    from planilla.costos_de_recibo where recibo_id = r.id
+   group by destino, localidad_de_destino_id, departamento_id`;
+
+/** La cuota laboral asumida del destino (`co`), de las partes de sus líneas: así se cuenta una sola vez. */
+const CUOTA_ASUMIDA_DEL_DESTINO = sql`
+  select sum(rp.monto) as monto
+    from planilla.repartos_de_linea rp
+    join planilla.lineas_de_recibo a on a.id = rp.linea_id and a.naturaleza = 'igss_laboral_asumida'
+   where rp.recibo_id = r.id and rp.destino = co.destino and rp.localidad_de_destino_id = co.localidad_de_destino_id
+     and rp.departamento_id is not distinct from co.departamento_id`;
 
 /** Lo provisionado y lo pagado de cada prestación, y lo que no se pudo descontar, sumando las líneas (`l`). */
 const COLUMNAS_DE_PROVISIONES = sql`

@@ -121,6 +121,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.nombre_para_entregar(uuid)',
   'planilla.pagos_de_retencion_sin_efectivo(date,date)',
   'planilla.frenado_mientras_estaba_pedida(uuid)',
+  'planilla.trabajo_para_repartir(uuid[],date,date,uuid[])',
 ];
 
 export const INTERNAS_DE_PLANILLA: readonly string[] = [
