@@ -16,6 +16,17 @@ export interface AutorizacionEnBandeja
   sinDineroQueDevolver: boolean;
   /** Antes de retirarla se avisa: lo calculado mientras estaba pedida seguiría frenado (B3). */
   retirarDejaFrenado: boolean;
+  /** Autorizó con la contraseña que le pusieron al crearlo, o no consta de dónde salió: se señala, no bloquea. */
+  senaDeContrasena: 'inicial' | 'no_consta' | null;
+}
+
+async function senaDeContrasena(
+  { contrasenas }: DependenciasDeEmbargos,
+  { resueltaPor, resueltaEn, estado }: AutorizacionDeEmbargo,
+): Promise<AutorizacionEnBandeja['senaDeContrasena']> {
+  if (resueltaPor === null || (estado !== 'autorizada' && estado !== 'sin_efecto')) return null;
+  const origen = await contrasenas.origenDe(resueltaPor, resueltaEn);
+  return origen === 'inicial' || origen === 'no_consta' ? origen : null;
 }
 
 type DeLaDevolucion = Pick<AutorizacionEnBandeja, 'sePuedeQuitar' | 'sinDineroQueDevolver'>;
@@ -71,6 +82,7 @@ export async function enLaBandeja(
       registreLaResolucion: resolucionRegistradaPor === operador.usuarioId,
       ...(await deLaDevolucion(dependencias, autorizacion)),
       retirarDejaFrenado: await dejariaFrenado(dependencias, operador, autorizacion),
+      senaDeContrasena: await senaDeContrasena(dependencias, autorizacion),
     });
   }
   return resultado;

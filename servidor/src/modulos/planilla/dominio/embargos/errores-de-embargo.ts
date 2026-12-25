@@ -128,6 +128,14 @@ export class ResolucionDeOtraOrden extends ReglaDeNegocioInfringida {
   }
 }
 
+export class AutorizadorConContrasenaPuesta extends ReglaDeNegocioInfringida {
+  readonly codigo = 'autorizador_con_contrasena_puesta';
+
+  constructor() {
+    super('Todavía usa la contraseña que otra persona le puso. Cámbiela y vuelva a autorizar.');
+  }
+}
+
 export class AutorizacionNoSeQuita extends ReglaDeNegocioInfringida {
   readonly codigo = 'autorizacion_que_no_se_quita';
 

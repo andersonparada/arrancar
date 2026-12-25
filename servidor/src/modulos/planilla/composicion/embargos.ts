@@ -1,5 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { OrigenesDeContrasenaDrizzle } from '../../core/identidad/infraestructura/persistencia/origen-de-las-contrasenas.drizzle.js';
 import { AnularResolucion } from '../aplicacion/casos-uso/embargos/anular-resolucion.js';
 import { ListarAutorizaciones } from '../aplicacion/casos-uso/embargos/listar-autorizaciones.js';
 import { CambiarEntrega } from '../aplicacion/casos-uso/embargos/cambiar-entrega.js';
@@ -39,6 +40,7 @@ export function rutasDeEmbargosComponidas(): FastifyPluginAsyncZod {
     consultas: new ConsultasDeDescuentosDrizzle(),
     devoluciones: new ConsultasDeDevolucionesDrizzle(),
     bandeja: new ConsultasDeLaBandejaDrizzle(),
+    contrasenas: new OrigenesDeContrasenaDrizzle(),
   };
   const bandeja = rutasDeEmbargos(controladorDeEmbargos(dependencias));
   const orden = rutasDeLaOrden(dependencias);

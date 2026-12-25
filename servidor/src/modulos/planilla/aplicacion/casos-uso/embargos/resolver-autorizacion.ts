@@ -1,7 +1,10 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { AutorizacionDesactualizada } from '../../../dominio/embargos/errores-de-embargo.js';
+import {
+  AutorizacionDesactualizada,
+  AutorizadorConContrasenaPuesta,
+} from '../../../dominio/embargos/errores-de-embargo.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import type { VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { AutorizacionDeEmbargo } from '../../puertos/puertos-de-embargos.js';
@@ -51,7 +54,7 @@ export class ResolverAutorizacion {
     if (!vista) throw new RecursoNoEncontrado('La solicitud');
     await devoluciones.bloquear(vista.descuentoId);
     const antes = (await autorizaciones.obtener(autorizacionId))!;
-    if (estado === 'autorizada') await this.medirOtraVez(antes);
+    if (estado === 'autorizada') await this.revisarAntesDeAutorizar(operador, antes);
     const escrito = motivoValido(motivo);
     const marcada = estado === 'autorizada' && revisoElDocumento === true && CON_CASILLA.includes(antes.tipo);
     await autorizaciones.resolver(autorizacionId, { estado, motivo: escrito, documentoRevisado: marcada || null });
@@ -66,6 +69,13 @@ export class ResolverAutorizacion {
       ...(escrito ? { motivo: escrito } : {}),
     });
     return (await autorizaciones.obtener(autorizacionId))!;
+  }
+
+  /** Con la contraseña que le puso otro no hace de segunda persona; rechazar y retirar, sí. */
+  private async revisarAntesDeAutorizar({ usuarioId }: Operador, autorizacion: AutorizacionDeEmbargo): Promise<void> {
+    const origen = await this.dependencias.contrasenas.origenDe(usuarioId);
+    if (origen === 'puesta_por_otro') throw new AutorizadorConContrasenaPuesta();
+    await this.medirOtraVez(autorizacion);
   }
 
   private async medirOtraVez({ tipo, descuentoId, monto, estado }: AutorizacionDeEmbargo): Promise<void> {

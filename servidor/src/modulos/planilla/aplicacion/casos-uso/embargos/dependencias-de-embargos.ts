@@ -2,6 +2,7 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type { OrigenesDeContrasena } from '../../../../core/identidad/aplicacion/puertos/origen-de-las-contrasenas.js';
 import { esEmbargo } from '../../../dominio/datos-de-descuento.js';
 import { EmbargosSinPermiso } from '../../../dominio/errores-de-descuento.js';
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
@@ -33,6 +34,7 @@ export interface DependenciasDeEmbargos {
   autorizaciones: RepositorioDeAutorizaciones;
   solicitudes: SolicitudesDeEmbargo;
   ordenes: RepositorioDeOrdenesDeEmbargo;
+  contrasenas: OrigenesDeContrasena;
 }
 
 export { RECURSO_DE_AUTORIZACIONES };
