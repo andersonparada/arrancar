@@ -50,9 +50,10 @@ const conLaAperturaVista = (
 
 /** El texto solo se guarda sin partida, salvo el de un aviso. */
 function hechoGenerado(evento: EventoParaRegla, fecha: string, generado: Generado): HechoPorAnotar {
-  const { estado, motivo, detalle, fechaDelHecho = fecha } = generado;
+  const { estado, errorCodigo, motivo, detalle, fechaDelHecho = fecha } = generado;
   const sinPartida = estado === 'sin_partida' || estado === 'pendiente';
-  return { ...hechoDe(evento, fechaDelHecho, estado), errorDetalle: detalle ?? (sinPartida ? motivo : undefined) };
+  const errorDetalle = detalle ?? (sinPartida ? motivo : undefined);
+  return { ...hechoDe(evento, fechaDelHecho, estado), errorCodigo, errorDetalle };
 }
 
 const soloEstado = (estado: EstadoDeHecho): Generado => ({ estado, reprocesar: [] });

@@ -9982,7 +9982,8 @@ _El dueño puede revisarla y cambiarla. Sale de la lista si la finca no emite fa
 - Commits 4 (Libro de ventas), 5 (depósitos, salidas y ajustes) y 6 (saldo de Clientes en apertura y cierre). Hasta el 4, el ingreso de la venta con factura y los documentos del Libro quedan «con error», y Clientes muestra los cobros sin su cargo. No asentar a mano esas ventas si el commit 4 va antes del primer cierre.
 - En régimen general, «IVA pendiente» (regla 4): hasta entonces el costo se asienta y el ingreso de la venta sin factura espera.
 - Cobro por banco sin cuenta identificada: el contador enlaza su cuenta a una de tránsito y, si luego anota la nota en Bancos, usa un concepto que apunte a ella. Lo define `contador-guatemala`.
-- La partida a mano de un movimiento sin regla no se reversa sola si después se anula.
+- La partida a mano de un movimiento sin regla no se reversa sola si después se anula. Al anular una venta o un recibo cuya alta no tiene regla, la anulación queda «con error» (`sin_regla_contable`) y pide reversarla; se marca como resuelta.
+- Una anulación que ya deshizo algo (lo aplicado de un recibo) sigue esperando al alta del mismo origen que aún no se contabiliza.
 - Si la nota se anula en Bancos en otra fecha que el recibo (`fechaEnBancos`), todo se reversa con la fecha de anulación del recibo; lo confirma `contador-guatemala`.
 - Revisión de `contador-guatemala` de los commits 2 y 3, y de Opus.
 
