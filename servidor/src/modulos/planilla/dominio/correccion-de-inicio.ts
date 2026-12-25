@@ -15,6 +15,8 @@ export interface SituacionDeLaCorreccion {
   actual: string;
   nueva: string;
   reciboEn: ReciboEnPlanilla | null;
+  /** Desde cuándo rige la primera condición que ve el usuario; tras un traslado puede no ver la más antigua. */
+  primeraCondicion: string | null;
   /** Desde cuándo rige la segunda condición de la relación; nulo si solo hay una. */
   segundoCambio: string | null;
   registros: RegistrosAnteriores;
@@ -32,6 +34,14 @@ function exigirSinRecibos({ reciboEn, actual, nueva }: SituacionDeLaCorreccion):
   }
   throw new CorreccionDeInicioNoPermitida(
     nueva < actual ? YA_TIENE_PAGOS : 'Ya tiene pagos: la fecha de ingreso no se puede atrasar.',
+  );
+}
+
+/** Sin ver la primera condición no se corrige: quedaría una condición de antes del ingreso. */
+function exigirPrimeraCondicion({ actual, primeraCondicion }: SituacionDeLaCorreccion): void {
+  if (primeraCondicion === actual) return;
+  throw new CorreccionDeInicioNoPermitida(
+    'Su usuario no ve todas las condiciones de la persona (pudo estar en otra localidad o grupo de pago): pida la corrección a quien las ve todas.',
   );
 }
 
@@ -58,6 +68,7 @@ function exigirQueSePuedaAtrasar(situacion: SituacionDeLaCorreccion): void {
 export function exigirCorreccionDeInicio(situacion: SituacionDeLaCorreccion): void {
   const { actual, nueva, fechaDeCorte } = situacion;
   exigirSinRecibos(situacion);
+  exigirPrimeraCondicion(situacion);
   if (fechaDeCorte !== null && fechaDeCorte < nueva) {
     throw new CorreccionDeInicioNoPermitida('Corrija primero el saldo inicial: su corte es anterior a esa fecha.');
   }

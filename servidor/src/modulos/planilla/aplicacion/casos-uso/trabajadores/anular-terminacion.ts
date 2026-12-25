@@ -24,8 +24,9 @@ export class AnularTerminacion {
     operador: Operador,
     { trabajadorId, vista }: { trabajadorId: string; vista: VistaDelTrabajador },
   ): Promise<FichaDeTrabajador> {
-    const { unidadDeTrabajo, trabajadores, relaciones, consultas, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, trabajadores, relaciones, consultas, auditoria, bloquearPersonas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      await bloquearPersonas([trabajadorId]);
       const trabajador = await trabajadorExistente(trabajadores, trabajadorId);
       const relacion = await relacionExistente(relaciones, trabajadorId);
       await this.exigirReabrible(trabajadorId, relacion);

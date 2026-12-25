@@ -22,6 +22,7 @@ export class RegistrarPapelesDelContrato {
    */
   ejecutar(operador: Operador, { trabajadorId, relacionId, papeles, vista }: Registro): Promise<FichaDeTrabajador> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      await this.dependencias.bloquearPersonas([trabajadorId]);
       const relacion = await relacionDeLaPersona(this.dependencias, { trabajadorId, relacionId });
       relacion.registrarPapeles(papeles);
       await this.dependencias.relaciones.guardar(relacion);

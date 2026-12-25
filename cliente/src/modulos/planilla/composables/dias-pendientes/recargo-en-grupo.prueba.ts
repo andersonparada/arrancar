@@ -34,6 +34,15 @@ describe('los pendientes de recargo', () => {
     );
   });
 
+  it('la tarde del 24 y del 31 de diciembre no se junta: no se paga entera con recargo', () => {
+    const lista = ['2026-12-24', '2026-12-31'].flatMap((fecha) => [
+      pendiente(`ana-${fecha}`, { fecha, diaId: fecha }),
+      pendiente(`beto-${fecha}`, { fecha, diaId: fecha }),
+    ]);
+
+    expect(separarRecargos(lista)).toEqual({ grupos: [], sueltos: lista });
+  });
+
   it('dice cuántas quedaron listas y cuántas faltan', () => {
     const base = { avisos: [], recalcular: false };
 

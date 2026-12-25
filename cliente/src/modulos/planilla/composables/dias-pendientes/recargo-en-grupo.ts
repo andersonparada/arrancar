@@ -22,9 +22,12 @@ export interface ResultadoDelGrupo {
   recalcular: boolean;
 }
 
+/** Medio asueto (CT art. 127): la mañana es día común, así que no se paga entera con recargo y se atiende una por una. */
+const esMedioAsueto = (fecha: string) => ['12-24', '12-31'].includes(fecha.slice(5));
+
 /** Solo lo del recargo se junta: las horas sobre el máximo, la labor peligrosa y las extra piden criterio una por una. */
 const vaEnGrupo = (p: PorAtender) =>
-  p.tipo === 'por_revisar' && p.causa === 'descanso_o_asueto' && p.revisionId !== null;
+  !esMedioAsueto(p.fecha) && p.tipo === 'por_revisar' && p.causa === 'descanso_o_asueto' && p.revisionId !== null;
 
 /** Los grupos de dos o más y, aparte, todo lo que se sigue atendiendo una por una. */
 export function separarRecargos(porAtender: readonly PorAtender[]): {

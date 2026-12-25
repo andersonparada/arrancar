@@ -99,6 +99,7 @@ export class CorregirFechaDeInicio {
       actual: antes.dto.fechaDeInicio,
       nueva,
       reciboEn: antes.planillas.reciboEn,
+      primeraCondicion: antes.condiciones[0]?.vigenteDesde ?? null,
       segundoCambio: antes.condiciones[1]?.vigenteDesde ?? null,
       registros: await this.dependencias.correccion.registrosAntesDe(relacionId, nueva),
       fechaDeCorte,
