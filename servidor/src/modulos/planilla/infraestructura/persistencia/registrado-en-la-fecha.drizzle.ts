@@ -22,7 +22,11 @@ const consulta = (trabajadorIds: string[], fecha: string, sinJornada: string) =>
        and n.documento_de_origen_id is distinct from ${sinJornada}::uuid
      group by n.trabajador_id),
   de_dias as (
-    select r.trabajador_id, r.dias
+    select r.trabajador_id,
+           -- Con horas con recargo el día ya está pagado: ocupa un día, o medio en el medio asueto de ley (CT art. 127).
+           r.dias + case when r.horas_en_descanso = 0 then 0
+                         when to_char(${fecha}::date, 'MM-DD') in ('12-24', '12-31') then 0.5
+                         else 1 end as dias
       from planilla.registrado_en_la_fecha(${sql.param(trabajadorIds)}::uuid[], ${fecha}::date, ${sinJornada}::uuid, null) r)
   select p.id as trabajador_id, (coalesce(d.dias, 0) * 100)::int::text as dias,
          coalesce(n.con_ausencia, false) as con_ausencia, n.conceptos

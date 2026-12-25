@@ -153,7 +153,7 @@ export class NovedadesEnMemoria implements RepositorioDeNovedades, ConsultasDeNo
   }
 
   async registradoEn(trabajadorId: string, fecha: string): Promise<RegistradoEnLaFecha> {
-    return this.registrado.get(`${trabajadorId}|${fecha}`) ?? { dias: 0, horas: 0 };
+    return this.registrado.get(`${trabajadorId}|${fecha}`) ?? { dias: 0, horas: 0, horasEnDescanso: 0 };
   }
 }
 
@@ -181,6 +181,6 @@ export class OperacionesEnMemoria implements RegistroDeOperaciones {
 
 /** Ninguna fecha es de descanso ni hay nada anotado: las pruebas que no miran el trabajo en descanso. */
 export const SIN_DESCANSOS: DescansosDeLaPersona = {
-  esDescansoOAsueto: async () => false,
+  descansoDe: async () => 'no',
   yaAnotado: async () => ({ enElDia: false, enNovedades: false }),
 };

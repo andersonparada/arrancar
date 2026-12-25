@@ -95,7 +95,7 @@ export class ConsultasDeDiasDrizzle implements puertos.ConsultasDeDias {
   ): Promise<Map<string, puertos.RegistradoEnElDia>> {
     if (trabajadorIds.length === 0) return new Map();
     const resultado = await transaccionEnCurso().execute<FilaRegistrada>(sql`
-      select trabajador_id, (dias * 10000)::int::text as dias, (horas_extra * 100)::int::text as horas_extra
+      select trabajador_id, (dias * 10000)::int::text as dias, ((horas_extra + horas_en_descanso) * 100)::int::text as horas_extra
         from planilla.registrado_en_la_fecha(${sql.param(trabajadorIds)}::uuid[], ${fecha}::date, null, ${sinDia ?? null}::uuid)`);
     return new Map(
       resultado.rows.map((f) => [f.trabajador_id, { dias: Number(f.dias), horasExtra: Number(f.horas_extra) }]),

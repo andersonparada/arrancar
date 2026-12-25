@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import * as cuadrillas from './planilla-cuadrillas.soporte.js';
 import * as atencion from './planilla-dias-atencion.soporte.js';
 import * as dias from './planilla-dias.soporte.js';
 import { RUTA_DE_PLANILLAS, crearPlanillaDeLaSemana } from './planilla-planillas.soporte.js';
@@ -94,28 +95,32 @@ describe('pagar con recargo', () => {
   }, 60_000);
 });
 
-describe('el trabajo en descanso escrito en «Novedades»', () => {
-  const anotar = async (planillaId: string, { trabajadorId, fecha }: { trabajadorId: string; fecha: string }) => {
-    const [concepto] = await comoPropietario<{ id: string }>(
-      `select c.id from planilla.conceptos c join planilla.condiciones x on x.empresa_id = c.empresa_id
-        where x.id = $1 and c.clave_de_sistema = 'trabajo_en_descanso_o_asueto'`,
-      [de.escenario.condicionId],
-    );
-    return de.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planillaId}/novedades`, {
-      novedades: [
-        { trabajadorId, fecha, clase: 'horas_en_descanso_o_asueto', conceptoId: concepto!.id, cantidad: '8' },
-      ],
-    });
-  };
+const comoRecargo = async (planillaId: string, pedida: { trabajadorId: string; fecha: string }) => {
+  const [concepto] = await comoPropietario<{ id: string }>(
+    `select c.id from planilla.conceptos c join planilla.condiciones x on x.empresa_id = c.empresa_id
+      where x.id = $1 and c.clave_de_sistema = 'trabajo_en_descanso_o_asueto'`,
+    [de.escenario.condicionId],
+  );
+  return novedadEn(planillaId, {
+    ...pedida,
+    clase: 'horas_en_descanso_o_asueto',
+    conceptoId: concepto!.id,
+    cantidad: '8',
+  });
+};
 
+const novedadEn = (planillaId: string, novedad: Record<string, unknown>) =>
+  de.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planillaId}/novedades`, { novedades: [novedad] });
+
+describe('el trabajo en descanso escrito en «Novedades»', () => {
   it('solo en su descanso o asueto, una vez, y nunca si ya está en El día', async () => {
     const [persona, delDia] = [de.gente[5]!, de.gente[6]!];
     await domingo(delDia, '2026-03-22');
 
     const planilla = await crearPlanillaDeLaSemana(de.cuenta, de.escenario, 2);
-    const domingoDe = (trabajadorId: string) => anotar(planilla.id, { trabajadorId, fecha: '2026-03-22' });
+    const domingoDe = (trabajadorId: string) => comoRecargo(planilla.id, { trabajadorId, fecha: '2026-03-22' });
 
-    const entreSemana = await anotar(planilla.id, { trabajadorId: persona, fecha: '2026-03-18' });
+    const entreSemana = await comoRecargo(planilla.id, { trabajadorId: persona, fecha: '2026-03-18' });
     const primera = await domingoDe(persona);
     const segunda = await domingoDe(persona);
     const yaEnElDia = await domingoDe(delDia);
@@ -125,5 +130,38 @@ describe('el trabajo en descanso escrito en «Novedades»', () => {
     expect(segunda.cuerpo.error?.codigo).toBe('trabajo_en_descanso_ya_anotado');
     expect(yaEnElDia.cuerpo.error?.codigo).toBe('trabajo_en_descanso_ya_anotado');
     expect((await calcular(planilla)).get(persona)).toBe('195.00');
+  }, 120_000);
+
+  it('no convive con un día común en ningún orden, y sus horas cuentan para las 12', async () => {
+    const [primero, despues] = [de.gente[7]!, de.gente[8]!];
+    const planilla = await crearPlanillaDeLaSemana(de.cuenta, de.escenario, 3);
+    const fecha = '2026-03-29';
+    const comun = (trabajadorId: string, clase: 'dias' | 'horas', cantidad: string) =>
+      novedadEn(planilla.id, {
+        trabajadorId,
+        fecha,
+        clase,
+        cantidad,
+        conceptoId: clase === 'dias' ? de.escenario.conceptos.jornal : de.escenario.conceptos.horasExtra,
+      });
+
+    expect((await comun(primero, 'dias', '1')).estado).toBe(201);
+    const sobreElDia = await comoRecargo(planilla.id, { trabajadorId: primero, fecha });
+    expect((await comoRecargo(planilla.id, { trabajadorId: despues, fecha })).estado).toBe(201);
+    const diaEncima = await comun(despues, 'dias', '1');
+    const demasiadas = await comun(despues, 'horas', '4.5');
+
+    for (const respuesta of [sobreElDia, diaEncima, demasiadas]) {
+      expect(respuesta.cuerpo.error?.codigo, JSON.stringify(respuesta.cuerpo)).toBe('novedad_invalida');
+    }
+    expect((await comun(despues, 'horas', '4')).estado).toBe(201);
+    // Tampoco una jornada de cuadrilla le puede dar otro día en esa fecha.
+    const { localidadId } = de.escenario;
+    const cuadrillaId = await cuadrillas.crearCuadrilla(de.cuenta, cuadrillas.cuadrillaPropia(de.escenario));
+    const jornadaId = await cuadrillas.anotarJornada(de.cuenta, { cuadrillaId, localidadId, fecha, personas: 1 });
+    const reparto = await cuadrillas.repartir(de.cuenta, jornadaId, {
+      asistentes: [{ trabajadorId: despues, jornales: '1' }],
+    });
+    expect(reparto.cuerpo.error?.codigo, JSON.stringify(reparto.cuerpo)).toBe('asistente_ya_registrado');
   }, 120_000);
 });

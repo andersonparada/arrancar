@@ -1,3 +1,4 @@
+import type { DescansoDelDia } from '../../dominio/dias-de-cuadrilla/descanso-o-asueto.js';
 import type { Jornada, TipoDePago } from '../../dominio/datos-de-puesto.js';
 import type { Novedad, NovedadId } from '../../dominio/novedad.js';
 import type { ConceptoDeNovedad } from '../../dominio/reglas-de-novedad.js';
@@ -26,6 +27,8 @@ export interface CondicionDeLaFecha {
 export interface RegistradoEnLaFecha {
   dias: number;
   horas: number;
+  /** Las horas con recargo del descanso o asueto. */
+  horasEnDescanso: number;
 }
 
 export interface ConsultasDeNovedades {
@@ -47,7 +50,7 @@ export interface TrabajoEnDescansoAnotado {
 }
 
 export interface DescansosDeLaPersona {
-  /** ¿La fecha es el día de descanso de su semana o un asueto suyo? */
-  esDescansoOAsueto(trabajadorId: string, fecha: string): Promise<boolean>;
+  /** Si la fecha es el día de descanso de su semana o un asueto suyo, entero o de medio día. */
+  descansoDe(trabajadorId: string, fecha: string): Promise<DescansoDelDia>;
   yaAnotado(trabajadorId: string, fecha: string): Promise<TrabajoEnDescansoAnotado>;
 }

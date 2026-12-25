@@ -21,6 +21,10 @@ export interface LimitesDeNovedad {
   /** Lo ya registrado de la misma persona y fecha, vigente, en centésimas de día y de hora. */
   diasRegistrados: number;
   horasRegistradas: number;
+  /** Las horas con recargo ya registradas ese día, en centésimas. */
+  horasEnDescanso: number;
+  /** Centésimas de día común que caben junto a horas con recargo: medio en un medio asueto; ninguno en los demás. */
+  diasQueAdmiteElDescanso: number;
 }
 
 /** El concepto elegido para una novedad. */
@@ -64,6 +68,10 @@ function validarDias(datos: DatosDeNovedad, limites: LimitesDeNovedad): number {
     if (cantidad > limites.diasDelPeriodo * CENTESIMAS_DE_DIA) {
       throw new NovedadInvalida('Las ausencias no pueden pasar de los días del período.');
     }
+  } else if (limites.horasEnDescanso > 0 && limites.diasRegistrados + cantidad > limites.diasQueAdmiteElDescanso) {
+    throw new NovedadInvalida(
+      'Ese día ya tiene horas con recargo: con un día común se pagaría dos veces. Anule esas horas o, si su planilla ya se aprobó, pague lo que falte como un monto.',
+    );
   } else if (limites.diasRegistrados + cantidad > CENTESIMAS_DE_DIA) {
     throw new NovedadInvalida(
       'Una persona no trabaja más de un día en la misma fecha. Si trabajó más tiempo, anótelo como horas extra.',
@@ -72,26 +80,42 @@ function validarDias(datos: DatosDeNovedad, limites: LimitesDeNovedad): number {
   return cantidad;
 }
 
-/** Las horas de la fecha, junto con las ordinarias de la jornada, no pasan del tope legal (S14, CT art. 122). */
+/** Centésimas de hora ordinaria ya cubiertas: con horas con recargo, solo la mañana de un medio asueto. */
+function horasOrdinariasDeLaFecha(limites: LimitesDeNovedad): number {
+  if (limites.horasEnDescanso === 0) return limites.horasOrdinarias;
+  const comunes = Math.min(limites.diasRegistrados, limites.diasQueAdmiteElDescanso);
+  return Math.round((limites.horasOrdinarias * comunes) / CENTESIMAS_DE_DIA);
+}
+
+/** @throws NovedadInvalida si lo trabajado ese día pasa de la jornada total máxima (S14, CT art. 122). */
+function exigirTopeDeHoras(trabajadas: number, maxima: number, conQue: string): void {
+  if (trabajadas > maxima) {
+    throw new NovedadInvalida(`Las horas de ese día${conQue} no pueden pasar de ${deCentavos(maxima)} (CT art. 122).`);
+  }
+}
+
+/** Las horas extra, con las ordinarias de la jornada y las que ya tienen recargo, no pasan del tope legal. */
 function validarHoras(datos: DatosDeNovedad, limites: LimitesDeNovedad): number {
   const cantidad = centesimas(datos.cantidad, 'Horas');
-  const permitidas = limites.jornadaTotalMaxima - limites.horasOrdinarias;
-  if (limites.horasRegistradas + cantidad > permitidas) {
-    throw new NovedadInvalida(
-      `Las horas de ese día, con las de la jornada, no pueden pasar de ${deCentavos(limites.jornadaTotalMaxima)} (CT art. 122).`,
-    );
-  }
+  const yaTrabajadas = horasOrdinariasDeLaFecha(limites) + limites.horasRegistradas + limites.horasEnDescanso;
+  exigirTopeDeHoras(yaTrabajadas + cantidad, limites.jornadaTotalMaxima, ', con las de la jornada,');
   return cantidad;
 }
 
-/** En descanso o asueto el día ya está pagado: las horas trabajadas no pasan del tope de la jornada total. */
+/**
+ * En descanso o asueto el día ya está pagado: las horas trabajadas no pasan del tope de la jornada total, y no conviven con
+ * un día común en la misma fecha (salvo la mañana de un medio asueto).
+ */
 function validarHorasEnDescanso(datos: DatosDeNovedad, limites: LimitesDeNovedad): number {
   const cantidad = centesimas(datos.cantidad, 'Horas');
-  if (limites.horasRegistradas + cantidad > limites.jornadaTotalMaxima) {
+  if (limites.diasRegistrados > limites.diasQueAdmiteElDescanso) {
     throw new NovedadInvalida(
-      `Las horas de ese día no pueden pasar de ${deCentavos(limites.jornadaTotalMaxima)} (CT art. 122).`,
+      'Esa fecha ya tiene anotado un día común y se pagaría dos veces. Anule ese día y anote las horas o, si su planilla ya se aprobó, pague la diferencia como un monto.',
     );
   }
+  const comunes = Math.round((limites.horasOrdinarias * limites.diasRegistrados) / CENTESIMAS_DE_DIA);
+  const yaTrabajadas = comunes + limites.horasRegistradas + limites.horasEnDescanso;
+  exigirTopeDeHoras(yaTrabajadas + cantidad, limites.jornadaTotalMaxima, '');
   return cantidad;
 }
 

@@ -3123,6 +3123,9 @@ Decisiones:
 - **No cuenta como día ni da otra bonificación.** Entra en la base del séptimo de su semana (PE-4).
 - **Sin pagar dos veces:** una revisión ya atendida (también «Se pagó aparte») no se vuelve a atender; lo escrito a mano se
   rechaza si ya está en El día o ya está anotado; y «Pagar con recargo» se rechaza si ya está escrito a mano.
+- **Sin día común encima:** las horas con recargo se rechazan si la fecha ya tiene días (a mano, de una jornada de cuadrilla
+  o de El día), y los días (o una jornada) se rechazan si ya tiene horas con recargo; en un medio asueto cabe la mañana. Las
+  horas con recargo cuentan para la jornada total máxima (migración `0153`).
 - **Planillas aprobadas:** no cambian. La novedad queda pendiente y, si su fecha ya la cubre una aprobada, entra con la
   complementaria.
 - **Cultivos:** el costo estimado lo lleva como lo pagado aparte; el real se reparte entre las labores según su parte.

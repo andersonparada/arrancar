@@ -17,6 +17,8 @@ const limites = (cambios: Partial<LimitesDeNovedad> = {}): LimitesDeNovedad => (
   horasOrdinarias: 800,
   diasRegistrados: 0,
   horasRegistradas: 0,
+  horasEnDescanso: 0,
+  diasQueAdmiteElDescanso: 0,
   ...cambios,
 });
 
@@ -126,6 +128,29 @@ describe('trabajo en descanso o asueto (PL-ASU)', () => {
   it('las horas no suman la jornada: hasta el total máximo de la ley', () => {
     expect(validarNovedad(enDescanso('12'), limites()).cantidad).toBe('12.00');
     expect(() => validarNovedad(enDescanso('12.5'), limites())).toThrow(NovedadInvalida);
+  });
+
+  it('no conviven con un día común en la fecha, salvo la mañana de un medio asueto', () => {
+    const conDia = limites({ diasRegistrados: 100 });
+    const medioAsueto = limites({ diasRegistrados: 50, diasQueAdmiteElDescanso: 50 });
+
+    expect(() => validarNovedad(enDescanso('8'), conDia)).toThrow('Anule ese día');
+    expect(() => validarNovedad(enDescanso('8'), medioAsueto)).not.toThrow();
+    expect(() => validarNovedad(enDescanso('8.5'), medioAsueto)).toThrow(NovedadInvalida);
+    expect(() => validarNovedad(novedad({ cantidad: '1' }), limites({ horasEnDescanso: 800 }))).toThrow(
+      'ya tiene horas con recargo',
+    );
+    const manana = limites({ horasEnDescanso: 400, diasQueAdmiteElDescanso: 50 });
+    expect(() => validarNovedad(novedad({ cantidad: '0.5' }), manana)).not.toThrow();
+  });
+
+  it('las horas extra cuentan las que ya tienen recargo para no pasar de 12', () => {
+    const extra = (cantidad: string) => novedad({ clase: 'horas', cantidad });
+    const conRecargo = limites({ horasEnDescanso: 800 });
+
+    expect(() => validarNovedad(extra('4'), conRecargo)).not.toThrow();
+    expect(() => validarNovedad(extra('4.5'), conRecargo)).toThrow(NovedadInvalida);
+    expect(() => validarNovedad(enDescanso('4.5'), conRecargo)).toThrow(NovedadInvalida);
   });
 
   it('solo con su concepto de sistema', () => {

@@ -156,7 +156,7 @@ describe('registrar novedades', () => {
   });
 
   it('cuenta lo ya registrado en la base', async () => {
-    novedades.registrado.set(`${TRABAJADOR}|2026-03-02`, { dias: 100, horas: 0 });
+    novedades.registrado.set(`${TRABAJADOR}|2026-03-02`, { dias: 100, horas: 0, horasEnDescanso: 0 });
 
     await expect(
       registrar.ejecutar(operador, { novedades: [dias('2026-03-02', '0.5')], planillaId, vista: conMontos }),

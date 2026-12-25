@@ -13,10 +13,10 @@ export function descansosDeLaPersona(): DescansosDeLaPersona {
     consultas: new ConsultasDeDiasDrizzle(),
   };
   return {
-    async esDescansoOAsueto(trabajadorId, fecha) {
+    async descansoDe(trabajadorId, fecha) {
       const condiciones = await dependencias.consultas.condiciones([trabajadorId], fecha);
       const descanso = (await descansosDelDia(dependencias, condiciones, fecha)).get(trabajadorId);
-      return descanso !== undefined && descanso !== 'no';
+      return descanso ?? 'no';
     },
     yaAnotado: trabajoEnDescansoAnotado,
   };

@@ -1072,6 +1072,13 @@
       "when": 1798188253841,
       "tag": "0152_pl_asu_concepto_y_verificacion",
       "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1798189944095,
+      "tag": "0153_pl_asu_registrado_en_descanso",
+      "breakpoints": true
     }
   ]
 }
