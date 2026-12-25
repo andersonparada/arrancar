@@ -1,3 +1,4 @@
+import { DineroGuardadoDrizzle } from '../infraestructura/persistencia/dinero-guardado.drizzle.js';
 import { AnulacionDirectaDrizzle } from '../infraestructura/persistencia/anulacion-directa.drizzle.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
@@ -113,6 +114,7 @@ const dependenciasDeAnular = (dependencias: DependenciasDeVentas) => ({
   turnos: new RepositorioDeTurnosDrizzle(),
   consultasDeTurnos: new ConsultasDeTurnosDrizzle(),
   anulacionDirecta: new AnulacionDirectaDrizzle(),
+  dinero: new DineroGuardadoDrizzle(),
   partidas: new PartidasDelTurnoDrizzle(),
   movimientos: new RepositorioDeMovimientosDrizzle(),
   catalogo: new CatalogoDeCajaDrizzle(),

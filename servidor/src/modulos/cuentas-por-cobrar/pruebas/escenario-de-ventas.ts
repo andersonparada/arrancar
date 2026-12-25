@@ -44,6 +44,12 @@ const SIN_ANULACION_DIRECTA = {
 };
 
 /** Una empresa de prueba con una caja con turno, una forma, un servicio de Q50 y el efectivo, y los casos de uso armados. */
+/** Lo que solo usa la anulación de una venta sin caja. */
+const SIN_CAJA = {
+  anulacionDirecta: SIN_ANULACION_DIRECTA,
+  dinero: { saldosAl: async () => ({ efectivoCentavos: 0, chequesCentavos: 0 }) },
+};
+
 export class EscenarioDeVentasEnMemoria {
   readonly operador = operadorDePrueba();
   readonly empresa = Identificador.desde<'Empresa'>(this.operador.empresaId);
@@ -123,7 +129,7 @@ export class EscenarioDeVentasEnMemoria {
       ...this.vecinos,
     };
     this.registrar = new RegistrarVenta(dependencias);
-    this.anular = new AnularVenta({ ...dependencias, ...this.devolucion, anulacionDirecta: SIN_ANULACION_DIRECTA });
+    this.anular = new AnularVenta({ ...dependencias, ...this.devolucion, ...SIN_CAJA });
     this.permisos.darPermisos(this.operador.usuarioId, PERMISOS_DEL_VENDEDOR);
   }
 

@@ -19,6 +19,7 @@ import {
   ReporteDelDineroSinDepositar,
 } from '../aplicacion/casos-uso/depositos-de-efectivo/leer-depositos.js';
 import { ObtenerTopeDelDeposito } from '../aplicacion/casos-uso/depositos-de-efectivo/obtener-tope-del-deposito.js';
+import { RecorteDeSaldosDelDeposito } from '../aplicacion/apoyo/depositos-de-efectivo/recorte-de-saldos.js';
 import { DepositosDeEfectivoControlador } from '../http/depositos-de-efectivo.controlador.js';
 import { rutasDeDepositosDeEfectivo } from '../http/depositos-de-efectivo.rutas.js';
 import { OrdenesDeDepositoAlBancoEnMediador } from '../infraestructura/ordenes-de-deposito-en-mediador.js';
@@ -72,13 +73,13 @@ export function rutasDeDepositosDeEfectivoComponidas(): FastifyPluginAsync {
   };
   const paraLeer = { guardia, depositos: lecturas, reloj };
   const paraCorregir = { ...paraEscribir, ...piezasParaCorregir() };
-  return rutasDeDepositosDeEfectivo(
-    new DepositosDeEfectivoControlador({
-      depositar: new DepositarEfectivo(paraEscribir),
-      anular: new AnularDepositoDeEfectivo(paraEscribir),
-      corregir: new CorregirDepositoDeEfectivo(paraCorregir),
-      topeDeCorreccion: new ObtenerTopeDeLaCorreccion(paraCorregir),
-      ...consultas(paraLeer, paraEscribir.dinero),
-    }),
-  );
+  const casos = {
+    depositar: new DepositarEfectivo(paraEscribir),
+    anular: new AnularDepositoDeEfectivo(paraEscribir),
+    corregir: new CorregirDepositoDeEfectivo(paraCorregir),
+    topeDeCorreccion: new ObtenerTopeDeLaCorreccion(paraCorregir),
+    ...consultas(paraLeer, paraEscribir.dinero),
+  };
+  const recorte = new RecorteDeSaldosDelDeposito(permisosDeUsuario);
+  return rutasDeDepositosDeEfectivo(new DepositosDeEfectivoControlador(casos, recorte));
 }

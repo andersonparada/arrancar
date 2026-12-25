@@ -10,6 +10,11 @@ import {
   type DepositoPorRevisarDto,
   type DineroGuardadoDto,
 } from '../../apoyo/cobros/armar-dinero-guardado.js';
+import {
+  avisosDeLaRevision,
+  leerLaRevision,
+  type RevisionDeDirectosDto,
+} from '../../apoyo/cobros/armar-revision-de-directos.js';
 import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 import { RECURSO_DE_CAJAS } from '../../ve-todas-las-cajas.js';
 
@@ -20,6 +25,7 @@ type Rango = { desde: string; hasta: string };
 export interface ReporteDeDirectosConDineroDto extends ReporteDeCobrosDirectosDto {
   dineroGuardado: DineroGuardadoDto;
   depositosPorRevisar: DepositoPorRevisarDto[];
+  revision: RevisionDeDirectosDto;
 }
 
 /** El día anterior a una fecha ISO. */
@@ -38,8 +44,21 @@ export class ReporteDeCobrosDirectos extends CasoDeUsoConFuncion<Rango, ReporteD
   }
 
   protected async correr(operador: Operador, rango: Rango): Promise<ReporteDeDirectosConDineroDto> {
-    const { efectivo } = this.dependencias;
-    const { cobros } = this.dependencias;
+    const reporte = await this.delRango(operador, rango);
+    const revision = await leerLaRevision(this.dependencias.revision, rango);
+    const conLibro = await this.dependencias.libroDeVentas.estaActivo(operador);
+    return {
+      ...reporte,
+      revision,
+      avisos: [...reporte.avisos, ...avisosDeLaRevision(revision, conLibro)],
+      // «Valores por depositar» suma recibos y ventas sin caja: sale del saldo único, no del cuadre de recibos.
+      ...(await leerElDineroGuardado(this.dependencias.dinero, rango)),
+      depositosPorRevisar: (await this.dependencias.efectivo.depositosPorRevisar(rango)).map(depositoPorRevisarDto),
+    };
+  }
+
+  private async delRango(operador: Operador, rango: Rango) {
+    const { efectivo, cobros } = this.dependencias;
     const filas = await cobros.directosDelRango(rango);
     const devoluciones = await efectivo.devolucionesDelRango(rango);
     const conRecibo = devoluciones.flatMap(({ cobroId }) => (cobroId ? [cobroId] : []));
@@ -48,13 +67,7 @@ export class ReporteDeCobrosDirectos extends CasoDeUsoConFuncion<Rango, ReporteD
     const ultimoCambioDelTope = await this.dependencias.rastroDelTope.ultimoCambio();
     const tope = { topeCentavos, ultimoCambioDelTope };
     const datos = { filas, devoluciones, origenes, ...tope, ...(await this.saldosYMovimientos(rango)) };
-    const reporte = armarReporteDeDirectos(rango, { ...datos, ...(await this.contadoDe(operador, rango)) });
-    return {
-      ...reporte,
-      // «Valores por depositar» suma recibos y ventas sin caja: sale del saldo único, no del cuadre de recibos.
-      ...(await leerElDineroGuardado(this.dependencias.dinero, rango)),
-      depositosPorRevisar: (await efectivo.depositosPorRevisar(rango)).map(depositoPorRevisarDto),
-    };
+    return armarReporteDeDirectos(rango, { ...datos, ...(await this.contadoDe(operador, rango)) });
   }
 
   private async saldosYMovimientos(rango: Rango) {

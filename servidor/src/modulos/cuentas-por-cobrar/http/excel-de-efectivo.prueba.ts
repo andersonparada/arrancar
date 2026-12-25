@@ -20,7 +20,19 @@ describe('Excel de «Cobrado sin caja ni banco»', () => {
       }),
       dineroGuardado: { saldoAnterior: saldo, movimientos: [], saldoFinal: saldo },
       depositosPorRevisar: [],
+      revision: {
+        ventasAnuladas: [],
+        noSeCobro: [],
+        registradoDespuesDelCorte: [],
+        faltantesPorPersona: [{ persona: 'Ana', cantidad: 1, total: '5.00' }],
+        salidaAlDepositar: { salio: '1100.00', depositado: '1095.00', faltante: '5.00', sobrante: '0.00' },
+      },
     });
+    const faltantes = hoja.hojasAdicionales!.find(({ nombre }) => nombre === 'Faltantes por persona')!;
+    expect(faltantes.filas).toEqual([{ persona: 'Ana', cantidad: 1, total: '5.00' }]);
+    expect(hoja.notas).toContain(
+      'Al depositar salió Q 1100.00: depositado Q 1095.00, faltante Q 5.00, sobrante Q 0.00',
+    );
     const rechazados = hoja.hojasAdicionales!.find(({ nombre }) => nombre === 'Rechazados de antes')!;
     expect(rechazados.filas).toEqual([
       expect.objectContaining({

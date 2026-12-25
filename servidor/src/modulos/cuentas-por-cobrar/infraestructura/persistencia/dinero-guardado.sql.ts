@@ -8,7 +8,7 @@ const diaDeAnulacion = sql`(d.anulado_en at time zone 'America/Guatemala')::date
  * Con qué medio baja un recibo que se anula: lo que se dijo que se regresó; sin decirlo, con el que entró. No importa el
  * medio de entrada: una transferencia devuelta en efectivo saca efectivo, igual que la venta sin recibo.
  */
-const medioDeLaBaja = sql`case coalesce(c.devuelto_con, 'no_se_cobro')
+export const medioDeLaBaja = sql`case coalesce(c.devuelto_con, 'no_se_cobro')
   when 'efectivo' then 'efectivo' when 'mismo_cheque' then 'cheque' when 'no_se_cobro' then c.medio end`;
 
 const recibos = sql`

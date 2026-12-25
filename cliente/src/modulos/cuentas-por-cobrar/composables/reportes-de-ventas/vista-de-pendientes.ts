@@ -14,14 +14,22 @@ const COLUMNAS = [
   dinero('monto', 'Monto'),
 ];
 
-const porTramo = ({ porTramo: tramos }: EfectivoSinDepositar) =>
-  seccionDe(
-    'Por antigüedad',
-    [texto('tramo', 'Antigüedad'), entero('cantidad', 'Recibos'), dinero('total', 'Total')],
-    (Object.keys(TEXTO_DE_TRAMO) as TramoDeAntiguedad[]).map((tramo) => ({
-      celdas: { tramo: TEXTO_DE_TRAMO[tramo], ...tramos[tramo] },
-    })),
-  );
+/** Los recibos por antigüedad y, junto a cada tramo, lo estimado de las ventas de contado y otros movimientos. */
+function porTramo({ porTramo: tramos, ventasYOtrosPorTramo: estimado, ventasYOtrosSinTramo }: EfectivoSinDepositar) {
+  const filas = (Object.keys(TEXTO_DE_TRAMO) as TramoDeAntiguedad[]).map((tramo) => ({
+    celdas: { tramo: TEXTO_DE_TRAMO[tramo], ...tramos[tramo], ...(estimado && { ventas: estimado[tramo] }) },
+  }));
+  const sinTramo = Number(ventasYOtrosSinTramo ?? 0)
+    ? [{ celdas: { tramo: 'Sin antigüedad', cantidad: 0, total: '0.00', ventas: ventasYOtrosSinTramo! } }]
+    : [];
+  const columnas = [
+    texto('tramo', 'Antigüedad'),
+    entero('cantidad', 'Recibos'),
+    dinero('total', 'Total de recibos'),
+    ...(estimado ? [dinero('ventas', 'Ventas de contado y otros (estimado)')] : []),
+  ];
+  return seccionDe('Por antigüedad', columnas, [...filas, ...sinTramo]);
+}
 
 const deMasDeSieteDias = (recibos: EfectivoSinDepositar['recibos']): number =>
   recibos.filter((r) => r.dias > 7).reduce((suma, r) => suma + Math.round(Number(r.monto) * 100), 0) / 100;
@@ -55,18 +63,24 @@ function sinRecibosPendientes(ventasYOtros: string | undefined) {
 export function vistaDePendientes(reporte: EfectivoSinDepositar): VistaDeReporte {
   const { hoy, recibos, total } = reporte;
   const filas = filasDe(recibos, (recibo) => ({ ...recibo, antiguedad: TEXTO_DE_TRAMO[recibo.tramo] }));
+  const sinDatos = sinRecibosPendientes(reporte.ventasYOtros);
+  const soloVentas = reporte.ventasYOtrosPorTramo !== undefined && Number(reporte.ventasYOtros) !== 0;
   return {
     titulo: 'Efectivo sin depositar',
     lineas: [lineaDelPeriodo(null, hoy)],
     parcial: false,
-    avisos: [],
-    sinDatos: sinRecibosPendientes(reporte.ventasYOtros),
+    // Sin recibos pero con dinero guardado, la tabla por antigüedad se muestra y lo que decía el vacío pasa a aviso.
+    avisos: !recibos.length && soloVentas ? [sinDatos.descripcion] : [],
+    sinDatos,
     totales: [
       cifra('Recibos sin depositar', total, true),
       ...delDineroGuardado(reporte),
       { etiqueta: 'Recibos', valor: String(recibos.length) },
       { etiqueta: 'Más de 7 días', valor: formatearMonto(deMasDeSieteDias(recibos)) },
     ],
-    secciones: recibos.length ? [porTramo(reporte), seccionDe('Recibos', COLUMNAS, filas)] : [],
+    secciones: [
+      ...(recibos.length || soloVentas ? [porTramo(reporte)] : []),
+      ...(recibos.length ? [seccionDe('Recibos', COLUMNAS, filas)] : []),
+    ],
   };
 }

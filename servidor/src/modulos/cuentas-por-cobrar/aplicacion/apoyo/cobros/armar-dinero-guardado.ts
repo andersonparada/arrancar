@@ -21,12 +21,19 @@ export interface DineroGuardadoDto {
 
 export interface DepositoPorRevisarDto extends Omit<
   DepositoPorRevisar,
-  'totalCentavos' | 'excesoCentavos' | 'sobreElTopeCentavos' | 'anteriorCentavos'
+  | 'totalCentavos'
+  | 'depositadoCentavos'
+  | 'excesoCentavos'
+  | 'sobreElTopeCentavos'
+  | 'anteriorCentavos'
+  | 'depositadoAnteriorCentavos'
 > {
   total: string;
+  depositado: string;
   exceso: string;
   sobreElTope: string;
   totalAnterior: string | null;
+  depositadoAnterior: string | null;
 }
 
 const saldosDto = ({ efectivoCentavos, chequesCentavos }: SaldosDelDinero): SaldosGuardadosDto => ({
@@ -55,11 +62,15 @@ export const depositoPorRevisarDto = ({
   excesoCentavos,
   sobreElTopeCentavos,
   anteriorCentavos,
+  depositadoCentavos,
+  depositadoAnteriorCentavos,
   ...fila
 }: DepositoPorRevisar): DepositoPorRevisarDto => ({
   ...fila,
   total: deCentavos(totalCentavos),
   exceso: deCentavos(excesoCentavos),
   sobreElTope: deCentavos(sobreElTopeCentavos),
+  depositado: deCentavos(depositadoCentavos),
   totalAnterior: anteriorCentavos === null ? null : deCentavos(anteriorCentavos),
+  depositadoAnterior: depositadoAnteriorCentavos === null ? null : deCentavos(depositadoAnteriorCentavos),
 });

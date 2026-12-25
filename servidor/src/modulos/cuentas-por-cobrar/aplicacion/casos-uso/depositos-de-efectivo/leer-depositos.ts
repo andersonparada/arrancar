@@ -6,6 +6,7 @@ import {
   tramoDeAntiguedad,
   type TramoDeAntiguedad,
 } from '../../../dominio/cobros/deposito-de-efectivo.js';
+import { repartirElResto, type AntiguedadDelResto } from '../../../dominio/cobros/antiguedad-del-resto.js';
 import {
   depositoDto,
   reciboPendienteDto,
@@ -109,7 +110,18 @@ export interface ReporteDelDineroSinDepositarDto extends ReporteDeEfectivoSinDep
   ventasYOtros: string;
   /** El menor saldo de los últimos 30 días: lo que no ha salido en todo ese plazo. */
   sinSalirEn30Dias: string;
+  /** La antigüedad estimada de `ventasYOtros`: se reparte entre las ventas más nuevas. */
+  ventasYOtrosPorTramo: Record<TramoDeAntiguedad, string>;
+  /** Lo que ninguna venta explica, o el resto negativo. */
+  ventasYOtrosSinTramo: string;
 }
+
+const antiguedadDe = ({ porTramo, sinTramoCentavos }: AntiguedadDelResto) => ({
+  ventasYOtrosPorTramo: Object.fromEntries(
+    TRAMOS_DE_ANTIGUEDAD.map((tramo) => [tramo, deCentavos(porTramo[tramo])]),
+  ) as Record<TramoDeAntiguedad, string>,
+  ventasYOtrosSinTramo: deCentavos(sinTramoCentavos),
+});
 
 /** El reporte, con el saldo completo: pide el permiso de los reportes de cartera, no el de depositar. */
 export class ReporteDelDineroSinDepositar extends CasoDeUsoConFuncion<void, ReporteDelDineroSinDepositarDto> {
@@ -123,9 +135,11 @@ export class ReporteDelDineroSinDepositar extends CasoDeUsoConFuncion<void, Repo
     const { depositos, reloj, dinero } = this.dependencias;
     const hoy = await reloj.hoy(operador);
     const desde = new Date(Date.parse(`${hoy}T00:00:00Z`) - 29 * 86_400_000).toISOString().slice(0, 10);
+    const resto = await dinero.restoAl(hoy);
     return {
       ...reporteDe(hoy, await depositos.pendientes()),
-      ventasYOtros: deCentavos(await dinero.restoAl(hoy)),
+      ...antiguedadDe(repartirElResto(resto, await dinero.ventasEnEfectivoPorDia(hoy), hoy)),
+      ventasYOtros: deCentavos(resto),
       sinSalirEn30Dias: deCentavos(Math.max(0, await dinero.menorSaldo(desde, hoy))),
     };
   }

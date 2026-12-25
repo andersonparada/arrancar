@@ -1,3 +1,4 @@
+import type { DineroGuardado } from '../../puertos/puerto-del-dinero-guardado.js';
 import type { AnulacionDirectaDeVenta } from '../../puertos/puertos-de-anulacion-directa.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Correlativos, PoliticaDeReinicioAnual } from '../../../../core/compartido/aplicacion/correlativos.js';
@@ -35,6 +36,7 @@ export type DependenciasDeAnularVenta = DependenciasDeVentas &
   DependenciasDeDevolucionDeCaja & {
     consultasDeTurnos: ConsultasDeTurnos;
     anulacionDirecta: AnulacionDirectaDeVenta;
+    dinero: Pick<DineroGuardado, 'saldosAl'>;
   };
 
 /** Lo que usan los casos de uso de las ventas. */

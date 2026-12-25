@@ -190,6 +190,8 @@ export interface DatosParaAnularVenta {
   pideReferencia: boolean;
   devuelveCheque: boolean;
   conBancos: boolean;
+  /** El efectivo guardado no cubre lo cobrado en efectivo de esta venta sin caja. */
+  efectivoNoAlcanza?: boolean;
   pagos: {
     pagoId: string;
     esCheque: boolean;

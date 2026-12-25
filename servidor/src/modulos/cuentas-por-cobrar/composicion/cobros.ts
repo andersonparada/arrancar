@@ -4,6 +4,8 @@ import {
   cobrosDeLasNotas,
   movimientosDeVentasEnPie,
 } from '../infraestructura/persistencia/movimientos-ligados.consulta.js';
+import { RevisionDeDirectosDrizzle } from '../infraestructura/persistencia/revision-de-directos.drizzle.js';
+import { LibroDeVentasActivoEnRegistro } from '../infraestructura/libro-de-ventas-activo.js';
 import { ReporteDeCobrosDirectos } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
 import { RastroDelTopeDirectoDrizzle } from '../infraestructura/persistencia/rastro-del-tope-directo.consulta.js';
 import { DineroGuardadoDrizzle } from '../infraestructura/persistencia/dinero-guardado.drizzle.js';
@@ -55,6 +57,8 @@ import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/
 import { MovimientosDeDocumentosDrizzle } from '../infraestructura/persistencia/movimientos-de-documentos.drizzle.js';
 import { RepositorioDeRechazosDrizzle } from '../infraestructura/persistencia/repositorio-de-rechazos.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
+import type { Reloj } from '../../core/compartido/aplicacion/reloj.js';
+import type { GuardiaDeFunciones } from '../aplicacion/guardia-de-funciones.js';
 
 /** Las retenciones del cliente y lo que el cobro lee de la carga inicial (la fecha de inicio y lo que se cargó). */
 const deRetencionesYCarga = () => ({
@@ -155,6 +159,22 @@ function responderMovimientosLigados(): void {
   });
 }
 
+function reporteDeDirectos(paraLeer: {
+  guardia: GuardiaDeFunciones;
+  cobros: ConsultasDeCobrosDrizzle;
+  reloj: Reloj;
+}): ReporteDeCobrosDirectos {
+  return new ReporteDeCobrosDirectos({
+    ...paraLeer,
+    efectivo: new ConsultasDelEfectivoDirectoDrizzle(),
+    dinero: new DineroGuardadoDrizzle(),
+    configuracion: new ConfiguracionDeCobrosEnElSistema(),
+    rastroDelTope: new RastroDelTopeDirectoDrizzle(),
+    revision: new RevisionDeDirectosDrizzle(),
+    libroDeVentas: new LibroDeVentasActivoEnRegistro(),
+  });
+}
+
 /**
  * Raíz de composición de los cobros: registrar (depósito, nota ligada, solo retenciones y directo), rechazar un cheque, listar, ver, el
  * recibo, el reporte de lo cobrado sin caja ni banco y el de anticipos de servicio vencidos. También atiende el aviso de
@@ -175,13 +195,7 @@ export function rutasDeCobrosComponidas(): FastifyPluginAsync {
       recibo: new ObtenerReciboDeCobro(paraLeer),
       antecedentes: new ListarAntecedentesDeRetenciones({ guardia, cobros: new RepositorioDeCobrosDrizzle() }),
       claseSugerida: new ObtenerClaseDeReciboSugerida({ guardia, formas: new ClasesDeFormasDrizzle() }),
-      reporteDeDirectos: new ReporteDeCobrosDirectos({
-        ...paraLeer,
-        efectivo: new ConsultasDelEfectivoDirectoDrizzle(),
-        dinero: new DineroGuardadoDrizzle(),
-        configuracion: new ConfiguracionDeCobrosEnElSistema(),
-        rastroDelTope: new RastroDelTopeDirectoDrizzle(),
-      }),
+      reporteDeDirectos: reporteDeDirectos(paraLeer),
     }),
   );
 }

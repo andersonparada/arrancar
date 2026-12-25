@@ -12,6 +12,7 @@ import type {
   ReporteDeEfectivoSinDepositar,
   ReporteDelDineroSinDepositar,
 } from '../aplicacion/casos-uso/depositos-de-efectivo/leer-depositos.js';
+import type { RecorteDeSaldosDelDeposito } from '../aplicacion/apoyo/depositos-de-efectivo/recorte-de-saldos.js';
 import type {
   AnularDepositoSolicitado,
   CorregirDepositoSolicitado,
@@ -35,21 +36,33 @@ export interface CasosDeUsoDeDepositos {
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
 export class DepositosDeEfectivoControlador {
-  constructor(private readonly casosDeUso: CasosDeUsoDeDepositos) {}
+  constructor(
+    private readonly casosDeUso: CasosDeUsoDeDepositos,
+    private readonly recorte: RecorteDeSaldosDelDeposito,
+  ) {}
 
   depositar = async (solicitud: FastifyRequest<{ Body: DepositarEfectivoSolicitado }>, respuesta: FastifyReply) => {
-    const deposito = await this.casosDeUso.depositar.ejecutar(operadorDe(solicitud), solicitud.body);
-    return respuesta.code(201).send(deposito);
+    const operador = operadorDe(solicitud);
+    const deposito = await this.casosDeUso.depositar.ejecutar(operador, solicitud.body);
+    return respuesta.code(201).send(await this.recorte.aUno(operador, deposito));
   };
 
-  anular = (solicitud: FastifyRequest<{ Params: ParamsDeDeposito; Body: AnularDepositoSolicitado }>) =>
-    this.casosDeUso.anular.ejecutar(operadorDe(solicitud), { id: solicitud.params.id, motivo: solicitud.body.motivo });
+  anular = async (solicitud: FastifyRequest<{ Params: ParamsDeDeposito; Body: AnularDepositoSolicitado }>) => {
+    const operador = operadorDe(solicitud);
+    const pedido = { id: solicitud.params.id, motivo: solicitud.body.motivo };
+    return this.recorte.aUno(operador, await this.casosDeUso.anular.ejecutar(operador, pedido));
+  };
 
-  listar = (solicitud: FastifyRequest<{ Querystring: ListarDepositosSolicitado }>) =>
-    this.casosDeUso.listar.ejecutar(operadorDe(solicitud), solicitud.query);
+  listar = async (solicitud: FastifyRequest<{ Querystring: ListarDepositosSolicitado }>) => {
+    const operador = operadorDe(solicitud);
+    const { filas, total } = await this.casosDeUso.listar.ejecutar(operador, solicitud.query);
+    return { filas: await this.recorte.aplicar(operador, filas), total };
+  };
 
-  obtener = (solicitud: FastifyRequest<{ Params: ParamsDeDeposito }>) =>
-    this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.id);
+  obtener = async (solicitud: FastifyRequest<{ Params: ParamsDeDeposito }>) => {
+    const operador = operadorDe(solicitud);
+    return this.recorte.aUno(operador, await this.casosDeUso.obtener.ejecutar(operador, solicitud.params.id));
+  };
 
   corregir = async (
     solicitud: FastifyRequest<{ Params: ParamsDeDeposito; Body: CorregirDepositoSolicitado }>,
@@ -57,8 +70,9 @@ export class DepositosDeEfectivoControlador {
   ) => {
     const { autorizacionId, ...pedido } = solicitud.body;
     const { id } = solicitud.params;
-    const nuevo = await this.casosDeUso.corregir.ejecutar(operadorDe(solicitud), { id, pedido, autorizacionId });
-    return respuesta.code(201).send(nuevo);
+    const operador = operadorDe(solicitud);
+    const nuevo = await this.casosDeUso.corregir.ejecutar(operador, { id, pedido, autorizacionId });
+    return respuesta.code(201).send(await this.recorte.aUno(operador, nuevo));
   };
 
   topeDeCorreccion = (

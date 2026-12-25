@@ -93,8 +93,17 @@ const sinCobrar = (preguntas: PreguntaDeRegreso[], partes: ParteDeDevolucion[]) 
 /** Si todo se contesta «No se cobró», nadie recibió dinero de vuelta. */
 export const pideQuienRecibio = (partes: ParteDeDevolucion[]) => partes.some((p) => p.devueltoCon !== 'no_se_cobro');
 
-/** Lo que se lee antes de la contraseña cuando se declara que no se cobró. */
-export function avisoDeNoSeCobro(preguntas: PreguntaDeRegreso[], partes: ParteDeDevolucion[]): string | null {
+/**
+ * Lo que se lee antes de la contraseña cuando se declara que no se cobró. Si es efectivo y el guardado no alcanza, quizá
+ * sí entró y ya se depositó.
+ */
+export function avisoDeNoSeCobro(
+  preguntas: PreguntaDeRegreso[],
+  partes: ParteDeDevolucion[],
+  efectivoNoAlcanza = false,
+): string | null {
   const pagos = sinCobrar(preguntas, partes);
-  return pagos.length ? `Se declara que este dinero nunca entró: ${total(pagos)}.` : null;
+  if (!pagos.length) return null;
+  const aviso = `Se declara que este dinero nunca entró: ${total(pagos)}.`;
+  return efectivoNoAlcanza && pagos.some((pago) => pago.esEfectivo) ? `${aviso} Quizá ya se depositó.` : aviso;
 }

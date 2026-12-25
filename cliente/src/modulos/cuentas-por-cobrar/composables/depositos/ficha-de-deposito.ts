@@ -22,7 +22,7 @@ function detallesDeLoSinRecibo(deposito: DepositoDeEfectivo): DetalleDeRegistro[
   ] as const;
   const detalles: DetalleDeRegistro[] = campos
     .filter(([, monto]) => monto !== undefined && /[1-9]/.test(monto))
-    .map(([etiqueta, monto]) => ({ etiqueta, valor: formatearMonto(monto) }));
+    .map(([etiqueta, monto]) => ({ etiqueta, valor: formatearMonto(monto!) }));
   if (deposito.motivoDeExceso) {
     detalles.push({ etiqueta: 'Por qué pasa de lo guardado', valor: deposito.motivoDeExceso, largo: true });
   }

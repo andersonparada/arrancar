@@ -37,10 +37,12 @@ const COLUMNAS_POR_REVISAR = [
   fecha('fecha', 'Fecha'),
   fecha('anotadoEl', 'Anotado el'),
   dinero('total', 'Total'),
+  dinero('depositado', 'Depositado'),
   dinero('exceso', 'De más sobre lo guardado'),
   dinero('sobreElTope', 'Anotado tarde'),
   texto('motivo', 'Motivo'),
   dinero('totalAnterior', 'Total antes de corregir'),
+  dinero('depositadoAnterior', 'Depositado antes de corregir'),
   texto('persona', 'Registró'),
   texto('estado', 'Estado'),
 ];
@@ -50,12 +52,14 @@ const porRevisar = (depositos: CobradoSinCajaNiBanco['depositosPorRevisar']) =>
     fecha: d.fecha,
     anotadoEl: d.anotadoEl,
     total: d.total,
+    depositado: d.depositado,
     exceso: d.exceso,
     sobreElTope: d.sobreElTope,
     motivo: [d.motivoDeExceso, d.motivoDeCorreccion && `Corrección: ${d.motivoDeCorreccion}`]
       .filter(Boolean)
       .join('. '),
     totalAnterior: d.totalAnterior,
+    depositadoAnterior: d.depositadoAnterior,
     persona: d.registradoPor,
     estado: d.anulado ? 'Anulado' : 'Vigente',
   }));

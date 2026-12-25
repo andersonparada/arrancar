@@ -4,6 +4,7 @@ import type {
   ReporteDeDirectosConDineroDto,
 } from '../aplicacion/casos-uso/cobros/reporte-de-cobros-directos.js';
 import { columnas, dinero, fecha, siNo, texto } from './columnas-de-efectivo.js';
+import { COLUMNAS_POR_REVISAR, hojasDeLaRevision, notaDeLaSalida } from './hojas-de-revision.js';
 import { notasDelTope } from './notas-del-tope.js';
 import type { HojaDeReporte } from './excel-de-reporte-de-cartera.js';
 
@@ -177,22 +178,18 @@ const hojasDelDinero = ({ dineroGuardado, depositosPorRevisar }: ReporteDeDirect
   ];
 };
 
-const COLUMNAS_POR_REVISAR = [
-  ...fecha(['fecha', 'Fecha'], ['anotadoEl', 'Anotado el']),
-  ...dinero(['total', 'Total'], ['exceso', 'De más sobre lo guardado'], ['sobreElTope', 'Anotado tarde']),
-  ...texto(['motivoDeExceso', 'Motivo'], ['motivoDeCorreccion', 'Corrección'], ['registradoPor', 'Registró']),
-  ...fecha(['fechaAnterior', 'Fecha anterior']),
-  ...dinero(['totalAnterior', 'Total anterior']),
-  ...siNo(['anulado', 'Anulado']),
-];
-
 /** «Cobrado sin caja ni banco»: cobros, anulados y rechazados de antes, devoluciones y contado sin caja; el cuadre en «Notas». */
 export function hojaDeDirectos(reporte: ReporteDeDirectosConDineroDto): HojaDeReporte {
   return {
     columnas: COLUMNAS_DE_COBRO,
     filas: reporte.cobros.map(filaDeCobro),
-    notas: notasDeDirectos(reporte),
-    hojasAdicionales: [...hojasDeBajas(reporte), ...hojasDelControl(reporte), ...hojasDelDinero(reporte)],
+    notas: [...notasDeDirectos(reporte), notaDeLaSalida(reporte)],
+    hojasAdicionales: [
+      ...hojasDeBajas(reporte),
+      ...hojasDelControl(reporte),
+      ...hojasDelDinero(reporte),
+      ...hojasDeLaRevision(reporte),
+    ],
   };
 }
 
@@ -207,10 +204,12 @@ const COLUMNAS_DE_PENDIENTE = [
 /** «Efectivo sin depositar», con su total por antigüedad en «Notas». */
 export function hojaDePendientes(reporte: ReporteDelDineroSinDepositarDto): HojaDeReporte {
   const { hoy, recibos, total, porTramo, ventasYOtros, sinSalirEn30Dias } = reporte;
+  const estimada = Object.entries(reporte.ventasYOtrosPorTramo).map(([tramo, monto]) => `${tramo}: Q ${monto}`);
   const tramos = Object.entries(porTramo).map(([tramo, t]) => `${tramo}: ${t.cantidad} por Q ${t.total}`);
   const notas = [
     ...[`Al ${hoy}.`, `Total de recibos: ${total}`, ...tramos],
     `Ventas de contado y otros movimientos: ${ventasYOtros}`,
+    `Antigüedad estimada de ese monto: ${estimada.join('; ')}; sin antigüedad: Q ${reporte.ventasYOtrosSinTramo}`,
     `Lo que no ha salido en los últimos 30 días: ${sinSalirEn30Dias}`,
   ];
   return { columnas: COLUMNAS_DE_PENDIENTE, filas: recibos, notas };
