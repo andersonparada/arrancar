@@ -38,7 +38,7 @@ describe('el aviso de la reserva para indemnizaciones', () => {
     const antes = await avisoDe(sinLibro);
     await fijarVariableDePlanilla(entorno, sinLibro.empresaId, { clave: CLAVE, valor: 'ninguna' });
 
-    expect(antes).toBe('Decida con su contador si llevará reserva para indemnizaciones.');
+    expect(antes).toBe('Decida con su contador si llevará reserva para indemnizaciones y pida el cambio a soporte.');
     expect(await avisoDe(sinLibro)).toBeUndefined();
   });
 

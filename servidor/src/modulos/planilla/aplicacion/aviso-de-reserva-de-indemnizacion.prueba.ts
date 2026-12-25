@@ -15,14 +15,16 @@ describe('el aviso de la reserva para indemnizaciones', () => {
     const [aviso] = await avisosCon(false, { regimenIsr: 'utilidades' });
 
     expect(aviso?.mensaje).toBe(
-      'Está en régimen sobre utilidades: decida con su contador si llevará reserva para indemnizaciones.',
+      'Está en régimen sobre utilidades: decida con su contador si llevará reserva para indemnizaciones y pida el cambio a soporte.',
     );
   });
 
   it('sin saber el régimen, el texto es neutro', async () => {
     const [aviso] = await avisosCon(false, null);
 
-    expect(aviso?.mensaje).toBe('Decida con su contador si llevará reserva para indemnizaciones.');
+    expect(aviso?.mensaje).toBe(
+      'Decida con su contador si llevará reserva para indemnizaciones y pida el cambio a soporte.',
+    );
   });
 
   it('no sale en otro régimen ni cuando no aplica el ISR', async () => {

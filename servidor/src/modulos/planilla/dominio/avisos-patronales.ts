@@ -44,12 +44,13 @@ const CODIGO_DE_RESERVA = 'reserva_de_indemnizacion_sin_decidir';
 
 const RESERVA_SOBRE_UTILIDADES: AvisoDeEmpresa = {
   codigo: CODIGO_DE_RESERVA,
-  mensaje: 'Está en régimen sobre utilidades: decida con su contador si llevará reserva para indemnizaciones.',
+  mensaje:
+    'Está en régimen sobre utilidades: decida con su contador si llevará reserva para indemnizaciones y pida el cambio a soporte.',
 };
 
 const RESERVA_SIN_REGIMEN: AvisoDeEmpresa = {
   codigo: CODIGO_DE_RESERVA,
-  mensaje: 'Decida con su contador si llevará reserva para indemnizaciones.',
+  mensaje: 'Decida con su contador si llevará reserva para indemnizaciones y pida el cambio a soporte.',
 };
 
 /**

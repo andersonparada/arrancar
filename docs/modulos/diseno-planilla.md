@@ -14394,7 +14394,7 @@ persona** la frena `planilla.aprobacion.misma_persona` (`false`: quien calculó 
 que solo soporte cambia, y no se toca.
 
 **Pendiente.**
-- El dueño: el valor de fábrica (punto 1).
+- Resuelto el 2026-12-24 (§41.1): el valor de fábrica (punto 1).
 - DEMO-4: Jocotal en `ninguna` de forma explícita y el ajuste de `diseno-empresas-de-ejemplo.md` §8 (punto 2).
 - `contrato_verbal_obra_monto_max` no tiene cifra sembrada ni la lee ningún cálculo, pero la guía de alta de soporte exige
   todas las claves: «las cifras de ley vigentes de Planilla están cargadas» queda pendiente hasta que soporte la cargue.
