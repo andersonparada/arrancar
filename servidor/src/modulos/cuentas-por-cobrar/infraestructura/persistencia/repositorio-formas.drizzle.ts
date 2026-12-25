@@ -1,15 +1,19 @@
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioFormas } from '../../aplicacion/puertos/puertos-de-formas.js';
 import type { FormaDeVenta, FormaDeVentaId } from '../../dominio/forma-de-venta.js';
 import { mapeadorDeForma } from './forma-de-venta.mapeador.js';
 import { formasDeVenta, formasPorCaja, formasPorUsuario } from './formas-de-venta.tablas.js';
+import { SOLO_FORMAS_DEL_USUARIO } from './solo-formas-del-usuario.js';
 
 /** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class RepositorioFormasDrizzle implements RepositorioFormas {
   async buscar(id: FormaDeVentaId): Promise<FormaDeVenta | null> {
     const tx = transaccionEnCurso();
-    const [fila] = await tx.select().from(formasDeVenta).where(eq(formasDeVenta.id, id.valor));
+    const [fila] = await tx
+      .select()
+      .from(formasDeVenta)
+      .where(and(eq(formasDeVenta.id, id.valor), SOLO_FORMAS_DEL_USUARIO));
     if (!fila) return null;
     const cajas = await tx
       .select({ cajaId: formasPorCaja.cajaId, predeterminada: formasPorCaja.predeterminada })

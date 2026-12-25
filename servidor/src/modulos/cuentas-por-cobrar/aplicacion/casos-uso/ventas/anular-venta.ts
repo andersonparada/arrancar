@@ -8,12 +8,13 @@ import {
   reclasificacionDe,
   type DestinoDeLaMercaderia,
 } from '../../../dominio/descarga-de-venta.js';
+import { VentaRegularizada } from '../../../dominio/errores-de-ventas.js';
 import {
-  AnulacionSoloDesdeElOrigen,
-  VentaInvalida,
-  VentaRegularizada,
-  VentaYaAnulada,
-} from '../../../dominio/errores-de-ventas.js';
+  anulacionDeLaFactura,
+  exigirAnulable,
+  motivoDeAnulacionDeVenta,
+  type AnulacionDeFactura,
+} from '../../../dominio/anulacion-de-venta-con-factura.js';
 import type { SolicitudDeAnulacion, VentaDto } from '../../dto/venta.dto.js';
 import type { VentaParaAnular } from '../../puertos/puertos-de-ventas.js';
 import { tienePermiso } from '../../tiene-permiso.js';
@@ -33,19 +34,11 @@ import {
   type PedidoDeReversion,
   type ResultadoDeReversion,
 } from '../../apoyo/ventas/reversion-de-descarga.js';
+import { AnulacionDeLaFacturaDeVenta } from '../../apoyo/ventas/con-factura/anulacion-de-la-factura.js';
 import { RECURSO_DE_VENTAS, type DependenciasDeAnularVenta } from '../../apoyo/ventas/dependencias-de-ventas.js';
 import { bajandoElDinero, CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 
 export const PERMISO_ANULAR_TURNO_CERRADO = 'cuentas-por-cobrar.ventas.anular-turno-cerrado';
-const LARGO_MAXIMO_DEL_MOTIVO = 300;
-
-/** Una venta que no se puede anular desde aquí, según su estado. */
-function exigirAnulable(venta: VentaParaAnular): void {
-  if (venta.estado === 'anulada') throw new VentaYaAnulada('La venta ya está anulada.');
-  if (venta.clase === 'formal') {
-    throw new AnulacionSoloDesdeElOrigen('Una venta formal se anula desde su documento, no desde aquí.');
-  }
-}
 
 interface Anulacion {
   operador: Operador;
@@ -55,6 +48,8 @@ interface Anulacion {
   dinero: DineroDeLaVenta;
   motivo: string;
   hoy: string;
+  /** Lo que se hace con su factura; nulo en una venta de control. */
+  factura: AnulacionDeFactura | null;
 }
 
 export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, VentaDto, AsignacionesDelUsuario> {
@@ -67,12 +62,14 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
   private readonly reversion: ReversionDeDescarga;
   private readonly cartera: ReversionDeCartera;
   private readonly devolucion: DevolucionDeLaVenta;
+  private readonly facturas: AnulacionDeLaFacturaDeVenta;
 
   constructor(private readonly dependencias: DependenciasDeAnularVenta) {
     super(dependencias.guardia);
     this.reversion = new ReversionDeDescarga(dependencias);
     this.cartera = new ReversionDeCartera(dependencias);
     this.devolucion = new DevolucionDeLaVenta(dependencias);
+    this.facturas = new AnulacionDeLaFacturaDeVenta(dependencias);
   }
 
   protected override antesDeAbrir(operador: Operador): Promise<AsignacionesDelUsuario> {
@@ -81,7 +78,7 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
   }
 
   /**
-   * Anula una venta de control: queda con su número y su motivo, y se anulan su cargo y sus recibos de la cartera. Los
+   * Anula una venta de control o una con factura transcrita (con su factura en el Libro de ventas): queda con su número y su motivo, y se anulan su cargo y sus recibos de la cartera. Los
    * pagos de un turno abierto dejan de contar; los de un turno cerrado se devuelven desde el turno de hoy. Nadie la anula
    * solo: una segunda persona la autoriza (§4.8), salvo en un negocio de una sola persona. La mercadería no se revierte
    * por omisión: se dice si volvió (§11.2).
@@ -110,8 +107,9 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     await this.anular(anulacion, {
       destino,
       sinCaja,
-      anterior: { ...anterior, ...rastro, ...(mercaderia && { mercaderia }) },
+      anterior: { ...anterior, ...rastro, ...(mercaderia && { mercaderia }), ...anulacion.factura },
     });
+    await this.facturas.anular(anulacion);
     await this.devolucion.sacar({ ...anulacion, autorizadorId }, { ...anulacion, aceptacionId });
     await this.publicar({ ...anulacion, sinCaja });
     return { ...(await this.dependencias.consultas.obtener(anulacion.venta.id)), avisos };
@@ -119,12 +117,13 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
 
   /** Los candados en el orden del módulo (venta, recibos, cargos, turno) antes de mirar nada. */
   private async preparar(operador: Operador, solicitud: SolicitudDeAnulacion): Promise<Anulacion> {
-    const motivo = this.motivoValido(solicitud.motivo);
+    const motivo = motivoDeAnulacionDeVenta(solicitud);
     const venta = await this.ventaAnulable(solicitud.ventaId);
     const hoy = await this.dependencias.reloj.hoy(operador);
+    const factura = anulacionDeLaFactura(venta, solicitud, hoy);
     const recibos = await this.cartera.bloquear(venta);
     const dinero = await this.devolucion.preparar(venta);
-    return { operador, solicitud, venta, recibos, dinero, motivo, hoy };
+    return { operador, solicitud, venta, recibos, dinero, motivo, hoy, factura };
   }
 
   private revertir(
@@ -134,14 +133,6 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     const mercaderia = solicitud.mercaderia ?? null;
     const pedido: PedidoDeReversion = { operador, venta, motivo, hoy, mercaderia, autorizadaPor };
     return this.reversion.revertir(pedido);
-  }
-
-  private motivoValido(texto: string): string {
-    const motivo = texto.trim();
-    if (!motivo || motivo.length > LARGO_MAXIMO_DEL_MOTIVO) {
-      throw new VentaInvalida(`Escriba el motivo de la anulación (hasta ${LARGO_MAXIMO_DEL_MOTIVO} caracteres).`);
-    }
-    return motivo;
   }
 
   private autorizar(
@@ -157,6 +148,7 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
       autorizacionId: solicitud.autorizacionId,
       permisoDelPasado: delPasado ? PERMISO_ANULAR_TURNO_CERRADO : null,
       reclasificacion: tieneMercaderia(venta) ? reclasificacionDe(solicitud.mercaderia ?? null) : null,
+      causa: solicitud.causa ?? null,
     });
   }
 

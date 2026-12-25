@@ -1,0 +1,160 @@
+import { computed, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { usarAvisoAlSalir } from '@/modulos/core/composables/usar-aviso-al-salir';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { apiVentas } from '../../servicios/ventas.api';
+import { usarCobro } from '../usar-cobro';
+import { usarClienteDeLaVenta } from '../ventas/usar-cliente-de-la-venta';
+import { problemaDeLaFactura, resumenDelRegistro, ventaConFactura } from './edicion-de-factura';
+import { dejarAvisosDeLaVenta } from './avisos-de-la-factura';
+import { despuesDeRegistrar, type FacturaRegistrada, type Salidas } from './despues-de-registrar';
+import { usarErroresDeFactura } from './usar-errores-de-factura';
+import { usarDatosDeFactura } from './usar-datos-de-factura';
+import { usarLineasDeFactura } from './usar-lineas-de-factura';
+import { usarPagoDeFactura } from './usar-pago-de-factura';
+
+interface Partes {
+  factura: ReturnType<typeof usarDatosDeFactura>['factura'];
+  limpiar: () => void;
+  lineas: ReturnType<typeof usarLineasDeFactura>;
+  cliente: ReturnType<typeof usarClienteDeLaVenta>;
+  pago: ReturnType<typeof usarPagoDeFactura>;
+}
+
+/** Lo primero que impide registrar; sin ninguna forma de pago posible, eso se dice antes que nada. */
+function primerProblema({ factura, lineas, cliente, pago }: Partes): string | null {
+  return (
+    pago.sinSalida.value ??
+    problemaDeLaFactura({
+      factura: factura.value,
+      lineas: lineas.lineas.value,
+      carrito: lineas.carrito.value,
+      conCliente: !!cliente.clienteId.value,
+    }) ??
+    lineas.sinConcepto.value ??
+    lineas.problemaDeLotes.value ??
+    pago.problema()
+  );
+}
+
+/** Deja todo listo para escribir la siguiente factura. */
+function limpiarTodo({ limpiar, lineas, cliente, pago }: Partes): void {
+  limpiar();
+  lineas.reiniciar();
+  cliente.elegir(null);
+  pago.limpiar();
+}
+
+/** Lo que se está escribiendo: la factura, el cliente, los renglones y el pago. */
+function usarFormularioDeFactura() {
+  const datos = usarDatosDeFactura();
+  const lineas = usarLineasDeFactura(() => datos.catalogo.datos.value.productos, datos.lectura.existencias);
+  const cliente = usarClienteDeLaVenta(() => datos.factura.value.condicion !== 'contado');
+  const pago = usarPagoDeFactura(datos.factura, () => lineas.totales.value.total, {
+    medios: () => datos.catalogo.datos.value.medios,
+    esDirecta: () => datos.puesto.esDirecta.value,
+  });
+  const partes = { ...datos, lineas, cliente, pago };
+  return { ...partes, problema: computed(() => primerProblema(partes)), limpiar: () => limpiarTodo(partes) };
+}
+
+type Formulario = ReturnType<typeof usarFormularioDeFactura>;
+
+/** El envío reutiliza el cobro del mostrador: misma clave al reintentar y las mismas autorizaciones. */
+function usarEnvio({ puesto, factura, lineas }: Formulario) {
+  const errores = usarErroresDeFactura();
+  const cobro = usarCobro({
+    cajaId: () => puesto.cajaId.value,
+    formaId: () => null,
+    esDirecta: () => puesto.esDirecta.value,
+    lineas: () => lineas.carrito.value,
+    totales: () => lineas.totales.value,
+    huellaExtra: () => JSON.stringify([factura.value, lineas.lineas.value.map((linea) => linea.precio)]),
+    enviar: async (venta) => {
+      errores.limpiar();
+      const claves = lineas.lineas.value.map((linea) => linea.clave);
+      try {
+        return await apiVentas.registrarConFactura(ventaConFactura(venta, factura.value, lineas.lineas.value));
+      } catch (error) {
+        errores.recibir(error, claves);
+        throw error;
+      }
+    },
+  });
+  return { cobro, errores };
+}
+
+type Cobro = ReturnType<typeof usarCobro>;
+
+/** A dónde se va con la venta hecha: a su ficha o, sin permiso, de vuelta al formulario limpio. */
+function salidasDe(formulario: Formulario, cobro: Cobro) {
+  const router = useRouter();
+  const sesion = usarSesion();
+  const registrada = ref<FacturaRegistrada | null>(null);
+  /** Cuántas veces se limpió: la pantalla vuelve a armar el formulario, con el foco al principio. */
+  const vuelta = ref(0);
+  const salidas: Salidas = {
+    puedeVerLaVenta: () => sesion.puede('cuentas-por-cobrar.ventas.ver'),
+    abrirLaFicha: (ventaId, avisos) => {
+      dejarAvisosDeLaVenta(ventaId, avisos);
+      return router.push({ name: 'cuentas-por-cobrar.venta', params: { ventaId } });
+    },
+    seguirAqui: (hecha) => {
+      registrada.value = hecha;
+      formulario.limpiar();
+      cobro.terminar();
+      vuelta.value++;
+      void formulario.lectura.recargar();
+    },
+  };
+  return { registrada, vuelta, salidas };
+}
+
+function usarDespuesDeRegistrar(formulario: Formulario, cobro: Cobro) {
+  const { registrada, vuelta, salidas } = salidasDe(formulario, cobro);
+  watch(cobro.venta, async (venta) => {
+    if (!venta) return;
+    usarAvisos().exito('Venta registrada.');
+    await despuesDeRegistrar(venta, formulario.factura.value, salidas);
+  });
+  return { registrada, vuelta };
+}
+
+/** Confirma con el resumen de lo que va a pasar y registra. */
+async function confirmarYRegistrar(formulario: Formulario, cobro: ReturnType<typeof usarCobro>): Promise<void> {
+  const { factura, lineas, cliente, pago } = formulario;
+  const mensaje = resumenDelRegistro({
+    factura: factura.value,
+    cliente: cliente.cliente.value?.nombre ?? '',
+    renglones: lineas.lineas.value.length,
+    total: lineas.totales.value.total,
+    pagado: pago.pagadoAhora.value,
+    enMonto: formatearMonto,
+  });
+  const pregunta = { titulo: 'Registrar la venta', mensaje, textoConfirmar: 'Registrar' };
+  if (!(await usarAvisos().confirmar(pregunta))) return;
+  await cobro.cobrar({
+    ...{ pagos: pago.pedidos(), motivo: null, motivoTexto: '' },
+    clienteId: cliente.clienteId.value,
+    condicion: factura.value.condicion,
+  });
+}
+
+/** La pantalla «Venta con factura»: escribir la factura hecha en otro sistema y registrarla de una vez. */
+export function usarVentaConFactura() {
+  const formulario = usarFormularioDeFactura();
+  const { cobro, errores } = usarEnvio(formulario);
+  usarAvisoAlSalir(() => !!formulario.factura.value.numero && !cobro.venta.value);
+
+  return {
+    ...formulario,
+    ...usarDespuesDeRegistrar(formulario, cobro),
+    cobro,
+    errores,
+    registrar: async () => {
+      if (!formulario.problema.value && !cobro.cobrando.value) await confirmarYRegistrar(formulario, cobro);
+    },
+  };
+}

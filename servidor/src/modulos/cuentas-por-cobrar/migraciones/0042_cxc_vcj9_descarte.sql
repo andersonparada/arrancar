@@ -1,0 +1,6 @@
+ALTER TABLE "cuentas_por_cobrar"."certificaciones_fel" DROP CONSTRAINT "certificaciones_fel_autorizacion_unica";--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."certificaciones_fel" DROP CONSTRAINT "certificaciones_fel_identidad_unica";--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."certificaciones_fel" ADD COLUMN "descartada_en" timestamp with time zone;--> statement-breakpoint
+CREATE UNIQUE INDEX "certificaciones_fel_autorizacion_unica" ON "cuentas_por_cobrar"."certificaciones_fel" USING btree ("empresa_id","autorizacion") WHERE "cuentas_por_cobrar"."certificaciones_fel"."descartada_en" is null;--> statement-breakpoint
+CREATE UNIQUE INDEX "certificaciones_fel_identidad_unica" ON "cuentas_por_cobrar"."certificaciones_fel" USING btree ("empresa_id","tipo_dte","serie","numero") WHERE "cuentas_por_cobrar"."certificaciones_fel"."descartada_en" is null;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."certificaciones_fel" ADD CONSTRAINT "certificaciones_fel_descartada_solo_transcrita" CHECK ("cuentas_por_cobrar"."certificaciones_fel"."descartada_en" is null or ("cuentas_por_cobrar"."certificaciones_fel"."medio" = 'transcripcion' and "cuentas_por_cobrar"."certificaciones_fel"."origen" = 'venta_formal' and "cuentas_por_cobrar"."certificaciones_fel"."estado_sat" = 'vigente'));

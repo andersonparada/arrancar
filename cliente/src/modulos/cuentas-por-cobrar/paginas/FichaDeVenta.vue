@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Ban } from 'lucide-vue-next';
+import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -11,7 +12,10 @@ import ComprobanteDeVenta from '../componentes/ComprobanteDeVenta.vue';
 import DestinoDeLaVenta from '../componentes/DestinoDeLaVenta.vue';
 import DineroDeLaVentaAnulada from '../componentes/ventas/DineroDeLaVentaAnulada.vue';
 import VentanaDeAnulacion from '../componentes/VentanaDeAnulacion.vue';
+import FichaDeFactura from '../componentes/venta-con-factura/FichaDeFactura.vue';
+import AccionesDeLaFactura from '../componentes/venta-con-factura/AccionesDeLaFactura.vue';
 import { usarFichaDeVenta } from '../composables/usar-ficha-de-venta';
+import { numeroDeFactura } from '../composables/venta-con-factura/detalles-de-factura';
 import { VENTANAS_CUENTAS_POR_COBRAR as textos } from '../textos';
 
 const props = defineProps<{ ventaId: string }>();
@@ -19,21 +23,36 @@ const sesion = usarSesion();
 const { venta, forma, cargando, anulable, porEntregar, conRecibos, descripcion, anulacion } = usarFichaDeVenta(
   props.ventaId,
 );
-const volver = { texto: `Volver a ${textos.mostrador.titulo}`, ruta: { name: 'cuentas-por-cobrar.mostrador' } };
+const volver = computed(() => {
+  const conFactura = !!venta.value?.factura && sesion.puede('cuentas-por-cobrar.dte.transcribir');
+  const destino = conFactura ? textos.ventaConFactura : textos.mostrador;
+  const name = conFactura ? 'cuentas-por-cobrar.venta-con-factura' : 'cuentas-por-cobrar.mostrador';
+  return { texto: `Volver a ${destino.titulo}`, ruta: { name } };
+});
+const titulo = computed(() => {
+  const factura = venta.value?.factura;
+  if (factura) return `Factura ${factura.tipoDte} ${numeroDeFactura(factura)}`;
+  return `${forma.value.tituloDelComprobante} No. ${venta.value?.numeroImpreso ?? venta.value?.numero}`;
+});
 </script>
 
 <template>
   <p v-if="cargando" role="status" class="py-10 text-center text-tierra-600 dark:text-tierra-300">Cargando la venta…</p>
   <div v-else-if="venta" class="space-y-4">
-    <EncabezadoPagina
-      class="print:hidden"
-      :titulo="`${forma.tituloDelComprobante} No. ${venta.numeroImpreso ?? venta.numero}`"
-      :descripcion="descripcion"
-      :volver="volver"
-    />
+    <EncabezadoPagina class="print:hidden" :titulo="titulo" :descripcion="descripcion" :volver="volver" />
     <AvisosDeLaVenta :venta="venta" />
     <DestinoDeLaVenta :venta="venta" />
+    <template v-if="venta.factura">
+      <FichaDeFactura :venta="venta" />
+      <AccionesDeLaFactura
+        :venta-id="venta.id"
+        :con-recibos="conRecibos"
+        :anulable="anulable"
+        @anular="anulacion.abierta.value = true"
+      />
+    </template>
     <ComprobanteDeVenta
+      v-else
       :venta="venta"
       :empresa="sesion.empresa?.nombre ?? ''"
       :titulo="forma.tituloDelComprobante"

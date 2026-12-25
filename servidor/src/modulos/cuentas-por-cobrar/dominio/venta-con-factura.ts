@@ -1,0 +1,57 @@
+import type { TipoDteDeUnaVenta } from '../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
+import type { CalculoDeVenta, LineaCalculada } from './calculo-de-lineas.js';
+import type { CondicionDeVenta } from './condicion-de-venta.js';
+import {
+  CobroSobreElNetoDeRetencion,
+  FacturaCambiariaDeContado,
+  TotalDeFacturaNoCuadra,
+} from './errores-de-facturas.js';
+import { VentaInvalida } from './errores-de-ventas.js';
+
+const LARGO_DE_LA_DESCRIPCION = 300;
+
+export interface ReglasDeLaFactura {
+  tipoDte: TipoDteDeUnaVenta;
+  condicion: CondicionDeVenta;
+  totalEscritoEnCentavos: number;
+}
+
+/**
+ * Lo que debe cumplir la venta que copia una factura ya emitida.
+ * @throws TotalDeFacturaNoCuadra, FacturaCambiariaDeContado o VentaInvalida si lleva un combo.
+ */
+export function exigirReglasDeLaFactura(calculo: CalculoDeVenta, reglas: ReglasDeLaFactura): void {
+  if (reglas.tipoDte === 'FCAM' && reglas.condicion === 'contado') throw new FacturaCambiariaDeContado();
+  if (calculo.lineas.some((linea) => linea.tipo === 'combo')) {
+    throw new VentaInvalida('Un combo no se registra con factura: escriba sus productos uno por uno.');
+  }
+  if (calculo.totalEnCentavos !== reglas.totalEscritoEnCentavos) {
+    throw new TotalDeFacturaNoCuadra(reglas.totalEscritoEnCentavos, calculo.totalEnCentavos);
+  }
+}
+
+/** Una línea del libro por cada línea de la venta, con el concepto de ingreso de su producto. */
+export function lineasParaElLibro(lineas: readonly LineaCalculada[], totales: readonly number[]) {
+  return lineas.map((linea, posicion) => {
+    if (!linea.conceptoDeIngresoId) {
+      throw new VentaInvalida(`El producto «${linea.descripcion}» no tiene concepto de ingreso: asígnele uno.`);
+    }
+    return {
+      conceptoDeIngresoId: linea.conceptoDeIngresoId,
+      descripcion: linea.descripcion.slice(0, LARGO_DE_LA_DESCRIPCION),
+      totalCentavos: totales[posicion]!,
+      claseFiscal: linea.claseFiscal,
+    };
+  });
+}
+
+/** Quien le retiene al vendedor no paga el total: lo cobrado al vender no pasa del neto. */
+export function exigirCobroDentroDelNeto(cobro: {
+  totalEnCentavos: number;
+  pagadoEnCentavos: number;
+  retencionesEnCentavos: number;
+}): void {
+  const { totalEnCentavos, pagadoEnCentavos, retencionesEnCentavos } = cobro;
+  const neto = totalEnCentavos - retencionesEnCentavos;
+  if (retencionesEnCentavos > 0 && pagadoEnCentavos > neto) throw new CobroSobreElNetoDeRetencion(neto);
+}

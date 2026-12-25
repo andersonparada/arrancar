@@ -6,6 +6,8 @@ export interface CajaDelMostrador {
   nombre: string;
   clase: 'con_turno' | 'directa';
   activa: boolean;
+  /** Nulo o ausente: la caja no es de una localidad en particular. */
+  localidadId?: string | null;
 }
 
 export interface TurnoAbierto {
@@ -40,6 +42,8 @@ export interface ProductoDelMostrador {
   activo: boolean;
   articuloId: string | null;
   descarga: 'existencia' | 'receta' | 'ninguna';
+  /** Nulo: sin concepto de ingreso, y con factura no se puede anotar en el Libro de ventas. */
+  conceptoDeIngresoId?: string | null;
   /** Solo en el mostrador: el menú del día del que sale su precio. */
   menuId?: string;
   /** Solo un combo trae componentes; la cantidad es por cada combo. */
@@ -102,6 +106,8 @@ export interface CatalogoServido {
   medios: MedioDelMostrador[];
   /** La empresa está inscrita: cada venta de control declara su motivo. */
   pideMotivoDeControl: boolean;
+  /** Las que el usuario ve, por nombre: dónde pudo emitirse una factura. */
+  localidades?: { id: string; nombre: string }[];
 }
 
 /** El crédito de un cliente; `limite` y `disponible` nulos si no tiene límite. */

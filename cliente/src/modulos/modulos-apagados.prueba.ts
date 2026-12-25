@@ -84,7 +84,10 @@ function abre(path: string, activos: Set<string>): boolean {
 
 describe('menú y rutas con módulos apagados', () => {
   it.each([
-    ['finca sin ganado', ['/cuentas-por-cobrar/sin-cartera', '/cultivos/depreciacion']],
+    [
+      'finca sin ganado',
+      ['/cuentas-por-cobrar/sin-cartera', '/cultivos/depreciacion', '/ventas-y-cobros/venta-con-factura'],
+    ],
     ['comercio', []],
     ['oficina contable', []],
   ])('%s: lo que esconden los requisitos', (perfil, esperadas) => {
@@ -110,6 +113,7 @@ describe('menú y rutas con módulos apagados', () => {
         '/cuentas-por-cobrar/por-descargar',
         '/cuentas-por-cobrar/sin-cartera',
         '/cuentas-por-cobrar/turnos',
+        '/ventas-y-cobros/venta-con-factura',
       ],
       cultivos: ['/cultivos/asignar-costos', '/cultivos/depreciacion', ...deInventarios, '/planilla/dia'],
       ganaderia: ['/ganaderia/alimento'],

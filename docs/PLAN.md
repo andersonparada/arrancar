@@ -8547,3 +8547,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   sus labores; el estimado de la mano de obra sigue lo que la empresa provisiona si no fijó su porcentaje (la demo lo fija y no
   cambia); textos de inicio de jornales, de lo gastado antes de empezar y de la hoja de la demo. Sin migraciones:
   `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.22.
+- **2026-12-25 — Ventas y cobros VCJ-9 corta, commits 2 a 4 (servidor).** La venta de una factura hecha en otro sistema se
+  registra y se anula en una sola operación (bodega, Libro de ventas, cartera y recibo); por error de captura la factura
+  queda libre y anulada en la SAT sigue ocupada. Migraciones `0042` y `0043` de Cuentas por cobrar. Faltan las pantallas:
+  `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-9 corta: commits 2 a 4».
+- 2026-12-25 — **VCJ-9 corta, commit 5 (pantallas).** «Venta con factura» con su ficha, la anulación con sus dos causas
+  (error de captura o anulada en la SAT) y el aviso en la ficha del Libro de ventas. Probado a 1366 y 360 px y en modo
+  oscuro. Decisiones y pendientes: `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-9 corta: commit 5».

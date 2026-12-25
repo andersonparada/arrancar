@@ -1,9 +1,10 @@
-import { asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { FormaDeVentaDto, NumeracionDeFormaDto } from '../../aplicacion/dto/forma-de-venta.dto.js';
 import type { ConsultasFormas } from '../../aplicacion/puertos/puertos-de-formas.js';
 import { mapeadorDeForma, type DetalleDeForma } from './forma-de-venta.mapeador.js';
+import { SOLO_FORMAS_DEL_USUARIO } from './solo-formas-del-usuario.js';
 import { formasDeVenta, formasPorCaja, formasPorUsuario } from './formas-de-venta.tablas.js';
 import { numeracionesDeControl } from './numeraciones-de-control.tablas.js';
 
@@ -18,13 +19,20 @@ function agruparPorForma<Fila extends { formaId: string | null }>(filas: readonl
 
 export class ConsultasFormasDrizzle implements ConsultasFormas {
   async listar(): Promise<FormaDeVentaDto[]> {
-    const filas = await transaccionEnCurso().select().from(formasDeVenta).orderBy(asc(formasDeVenta.nombre));
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(formasDeVenta)
+      .where(SOLO_FORMAS_DEL_USUARIO)
+      .orderBy(asc(formasDeVenta.nombre));
     const detalles = await this.detallesDe(filas.map((fila) => fila.id));
     return filas.map((fila) => mapeadorDeForma.aDto(fila, detalles(fila.id)));
   }
 
   async obtener(formaId: string): Promise<FormaDeVentaDto> {
-    const [fila] = await transaccionEnCurso().select().from(formasDeVenta).where(eq(formasDeVenta.id, formaId));
+    const [fila] = await transaccionEnCurso()
+      .select()
+      .from(formasDeVenta)
+      .where(and(eq(formasDeVenta.id, formaId), SOLO_FORMAS_DEL_USUARIO));
     if (!fila) throw new RecursoNoEncontrado('La forma de venta');
     return mapeadorDeForma.aDto(fila, (await this.detallesDe([formaId]))(formaId));
   }

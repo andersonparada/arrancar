@@ -1,0 +1,57 @@
+import type { Auditoria } from '../../../../../core/compartido/aplicacion/auditoria.js';
+import type { Operador } from '../../../../../core/compartido/aplicacion/operador.js';
+import type { AnulacionDeFactura } from '../../../../dominio/anulacion-de-venta-con-factura.js';
+import type { CertificacionesDeVentas, CertificacionGuardada } from '../../../puertos/puertos-de-certificaciones.js';
+import type { ModuloDeFacturas, OrdenesDeFactura } from '../../../puertos/puertos-de-facturas.js';
+import type { VentaParaAnular } from '../../../puertos/puertos-de-ventas.js';
+
+export const RECURSO_DE_CERTIFICACIONES = 'cuentas-por-cobrar.certificaciones-fel';
+
+export interface PiezasDeAnulacionDeFactura {
+  auditoria: Auditoria;
+  certificaciones: CertificacionesDeVentas;
+  facturas: OrdenesDeFactura;
+  moduloDeFacturas: ModuloDeFacturas;
+}
+
+export interface FacturaPorAnular {
+  operador: Operador;
+  venta: VentaParaAnular;
+  motivo: string;
+  factura: AnulacionDeFactura | null;
+}
+
+/**
+ * Lo que la anulación de una venta hace con su factura, con la venta ya anulada: la certificación se descarta o se
+ * anota como anulada en la SAT, el Libro de ventas anula su documento y queda en la auditoría como estaba.
+ */
+export class AnulacionDeLaFacturaDeVenta {
+  constructor(private readonly piezas: PiezasDeAnulacionDeFactura) {}
+
+  /** @throws CertificacionFelInmutable y las del Libro de ventas al anular. */
+  async anular({ operador, venta, motivo, factura }: FacturaPorAnular): Promise<void> {
+    if (!factura || !venta.certificacionId) return;
+    await this.piezas.moduloDeFacturas.exigirActivo(operador);
+    const anterior = (await this.piezas.certificaciones.buscar(venta.certificacionId))!;
+    await this.marcarLaCertificacion(anterior, { factura, motivo });
+    await this.piezas.facturas.anular(operador, {
+      documentoId: anterior.documentoDeLibroId!,
+      causa: factura.causa,
+      motivo,
+      fechaDeAnulacion: factura.fecha,
+    });
+    await this.piezas.auditoria.registrar({
+      ...{ recurso: RECURSO_DE_CERTIFICACIONES, registroId: anterior.id, accion: 'anular' },
+      ...{ motivo: `${factura.causa}: ${motivo}`, anterior },
+    });
+  }
+
+  private marcarLaCertificacion(
+    { id }: CertificacionGuardada,
+    { factura, motivo }: { factura: AnulacionDeFactura; motivo: string },
+  ): Promise<void> {
+    const { certificaciones } = this.piezas;
+    if (factura.causa === 'error_de_captura') return certificaciones.descartar(id);
+    return certificaciones.anotarAnulacionEnLaSat(id, { fecha: factura.fecha, motivo });
+  }
+}

@@ -49,6 +49,8 @@ const MENSAJE_DE_CONTRASENA_Y_DOCUMENTO =
 
 const MENSAJES_POR_RESTRICCION: Readonly<Record<string, string>> = {
   usuarios_usuario_unico: 'Ese nombre de usuario ya está en uso.',
+  certificaciones_fel_autorizacion_unica: 'Esa factura ya está registrada en otra venta de esta empresa.',
+  certificaciones_fel_identidad_unica: 'Esa factura ya está registrada en otra venta de esta empresa.',
   roles_nombre_por_cuenta: 'Ya existe un rol con ese nombre.',
   cuentas_bancarias_numero_por_banco_unico: 'Ya existe una cuenta con ese número en ese banco.',
   conceptos_nombre_unico: 'Ya existe un concepto con ese nombre.',

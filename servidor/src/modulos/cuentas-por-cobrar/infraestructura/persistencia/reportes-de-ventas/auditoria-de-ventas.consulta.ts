@@ -40,7 +40,7 @@ export async function entradasDeAuditoria(filtro: FiltroDeAuditoriaDeVentas): Pr
     select ${diaDeGuatemala('a.creado_en')}::text as fecha,
            to_char(a.creado_en at time zone 'America/Guatemala', 'HH24:MI:SS') as hora,
            ${nombreDeUsuario('a.usuario_id')} as usuario, a.accion, a.recurso, a.motivo, a.anterior,
-           coalesce((select coalesce(v.numero_impreso, v.numero::text) from cuentas_por_cobrar.ventas v
+           coalesce((select coalesce(v.numero_impreso, v.foto_fiscal->>'numeroDeFactura', v.numero::text) from cuentas_por_cobrar.ventas v
                       where v.id::text = a.registro_id), a.anterior->>'numeroImpreso', a.anterior->>'numero',
                     a.registro_id) as referencia
       from core.auditoria a

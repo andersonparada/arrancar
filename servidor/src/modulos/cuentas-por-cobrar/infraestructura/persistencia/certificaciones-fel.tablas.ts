@@ -14,6 +14,7 @@ import { documentos as documentosDeVenta } from '../../../libro-de-ventas/infrae
 import {
   restriccionesDeAnulacionSat,
   restriccionesDeArchivosDistintos,
+  restriccionesDeDescarte,
   restriccionesDeDiferencias,
   restriccionesDeIdentidad,
   restriccionesDeLaPruebaDelCertificador,
@@ -63,8 +64,12 @@ const unicos = (t: T) => [
   unique('certificaciones_fel_id_empresa_unico').on(t.id, t.empresaId),
   unique('certificaciones_fel_id_empresa_origen_unico').on(t.id, t.empresaId, t.origen),
   unique('certificaciones_fel_id_empresa_origen_medio_unico').on(t.id, t.empresaId, t.origen, t.medio),
-  unique('certificaciones_fel_autorizacion_unica').on(t.empresaId, t.autorizacion),
-  unique('certificaciones_fel_identidad_unica').on(t.empresaId, t.tipoDte, t.serie, t.numero),
+  uniqueIndex('certificaciones_fel_autorizacion_unica')
+    .on(t.empresaId, t.autorizacion)
+    .where(sql`${t.descartadaEn} is null`),
+  uniqueIndex('certificaciones_fel_identidad_unica')
+    .on(t.empresaId, t.tipoDte, t.serie, t.numero)
+    .where(sql`${t.descartadaEn} is null`),
   uniqueIndex('certificaciones_fel_pdf_unico')
     .on(t.pdfArchivoId)
     .where(sql`${t.pdfArchivoId} is not null`),
@@ -143,6 +148,8 @@ export const certificacionesFel = esquemaCuentasPorCobrar.table(
     anulacionRegistradaPor: uuid().references(() => usuarios.id),
     anulacionRegistradaEn: timestamp({ withTimezone: true }),
     anulacionArchivoId: uuid(),
+    /** Transcripción que se descartó por un error de captura (VCJ-9): deja libre la factura para registrarla bien. */
+    descartadaEn: timestamp({ withTimezone: true }),
     ...marcasDeTiempo,
     ...autoria,
   },
@@ -157,6 +164,7 @@ export const certificacionesFel = esquemaCuentasPorCobrar.table(
     ...restriccionesDeVerificacion(t),
     ...restriccionesDeDiferencias(t),
     ...restriccionesDeAnulacionSat(t),
+    ...restriccionesDeDescarte(t),
     politicaPorEmpresa(),
   ],
 );

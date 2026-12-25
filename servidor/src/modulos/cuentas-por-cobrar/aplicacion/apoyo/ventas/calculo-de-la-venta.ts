@@ -10,9 +10,13 @@ export interface LineasPorCalcular {
   /** Nula: hoy. */
   fecha: string | null;
   funciones: FuncionesDeLaEmpresa;
+  /** Copia una factura ya emitida: sus precios mandan y su descuento no pide segunda persona. */
+  precioEscrito?: boolean;
 }
 
 type Dependencias = Pick<DependenciasDeVentas, 'paraVender' | 'controles' | 'reloj'>;
+
+const SIN_TOPES = { sinPermisoEnCentesimas: 10_000, maximoEnCentesimas: 10_000 };
 
 /** Los menús nombrados que están activos el día de la venta. */
 async function menusDe(
@@ -35,10 +39,13 @@ export async function calcularLineas(dependencias: Dependencias, pedido: LineasP
   const calculadora = new CalculoDeLineas({
     controlaExistencias,
     menus: await menusDe(dependencias, pedido),
-    topes: {
-      sinPermisoEnCentesimas: Math.round(topeDeDescuentoSinPermiso * 100),
-      maximoEnCentesimas: Math.round(topeMaximoDeDescuento * 100),
-    },
+    precioEscrito: pedido.precioEscrito ?? false,
+    topes: pedido.precioEscrito
+      ? SIN_TOPES
+      : {
+          sinPermisoEnCentesimas: Math.round(topeDeDescuentoSinPermiso * 100),
+          maximoEnCentesimas: Math.round(topeMaximoDeDescuento * 100),
+        },
   });
   const porId = new Map<string, ProductoParaVender>(productos.map((p) => [p.id, p]));
   return { calculo: calculadora.calcular(lineas, porId), sinExistencia, loteVencido };

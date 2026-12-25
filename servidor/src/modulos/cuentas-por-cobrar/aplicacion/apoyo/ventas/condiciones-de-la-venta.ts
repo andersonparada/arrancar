@@ -32,7 +32,7 @@ export interface VentaPorCondicionar {
   entrada: EntradaDeVenta;
   calculo: CalculoDeVenta;
   funciones: FuncionesDeLaEmpresa;
-  forma: Readonly<PropiedadesDeForma>;
+  forma: Pick<PropiedadesDeForma, 'admiteCredito'>;
   clienteId: string | null;
   inscrita: boolean;
   fecha: string;

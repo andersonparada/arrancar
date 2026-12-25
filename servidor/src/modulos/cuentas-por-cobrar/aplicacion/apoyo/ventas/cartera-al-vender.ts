@@ -56,7 +56,7 @@ export class CarteraAlVender {
     return crearCargoDeVenta(this.dependencias.cartera, operador, {
       ventaId: venta.id,
       clienteId: venta.clienteId!,
-      numero: venta.numeroImpreso,
+      numero: venta.numeroImpreso!,
       fecha: venta.fecha,
       totalCentavos: aCentavos(venta.total),
     });

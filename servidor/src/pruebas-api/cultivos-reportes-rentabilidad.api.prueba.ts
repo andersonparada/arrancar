@@ -14,6 +14,7 @@ import { armarEscenarioDeLotes, type EscenarioDeLotes } from './soporte/escenari
 import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
 import { leerReporte, RUTA_DE_REPORTES, type ReporteLeido } from './soporte/escenario-de-reportes-de-cultivos.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { revivirVenta } from './soporte/revivir-venta.js';
 
 vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-10T18:00:00Z') });
 afterAll(() => vi.useRealTimers());
@@ -83,10 +84,7 @@ describe('ingresos sin IVA según el régimen de la venta', () => {
     );
 
     expect(await filaDelCiclo()).toMatchObject({ ingresos: '0.00', costoVendido: '0.00' });
-    await comoPropietario(
-      "update cuentas_por_cobrar.ventas set estado = 'vigente', anulado_en = null, fecha_de_anulacion = null, anulado_por = null, motivo_de_anulacion = null where id = $1",
-      [x.ventaId],
-    );
+    await revivirVenta(x.ventaId);
   });
 
   it('un pedido de un mes entregado al siguiente cuenta el día de la entrega', async () => {

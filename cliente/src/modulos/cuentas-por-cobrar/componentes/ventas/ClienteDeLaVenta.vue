@@ -15,6 +15,7 @@ const props = defineProps<{
   buscado: boolean;
   credito: CreditoDelCliente | null;
   falloDeCredito: boolean;
+  sinEnfocar?: boolean;
 }>();
 const buscador = defineModel<boolean>('buscador', { required: true });
 const texto = defineModel<string>('texto', { required: true });
@@ -37,6 +38,7 @@ function sinCobrarAlBuscar(evento: KeyboardEvent): void {
       v-if="buscando_"
       v-model="texto"
       etiqueta="Cliente"
+      :sin-enfocar="sinEnfocar"
       :resultados="resultados"
       :buscando="buscando"
       :buscado="buscado"

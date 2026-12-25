@@ -1,0 +1,131 @@
+import { randomUUID } from 'node:crypto';
+import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
+import { lineasConDescarga } from '../../../dominio/descarga-de-venta.js';
+import type { SolicitudDeVentaConFactura } from '../../dto/venta-con-factura.dto.js';
+import type { VentaDto } from '../../dto/venta.dto.js';
+import { ClaveDeIdempotenciaReutilizada, ClaveYaGuardada } from '../../errores-de-ventas.js';
+import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
+import { cajaParaVender, PERMISO_VENDER_SIN_TURNO } from '../../apoyo/ventas/caja-de-la-venta.js';
+import { recibosDeLaVenta } from '../../apoyo/ventas/cartera-de-venta.js';
+import { ResolutorDeCondicion } from '../../apoyo/ventas/condiciones-de-la-venta.js';
+import type { DependenciasDeVentasConFactura } from '../../apoyo/ventas/con-factura/dependencias-de-ventas-con-factura.js';
+import { GuardarVentaConFactura } from '../../apoyo/ventas/con-factura/guardar-venta-con-factura.js';
+import {
+  PrepararVentaConFactura,
+  type PreparacionConFactura,
+} from '../../apoyo/ventas/con-factura/preparar-venta-con-factura.js';
+import { comoSolicitudDeVenta, hashDeVentaConFactura } from '../../apoyo/ventas/con-factura/solicitud-como-venta.js';
+import { CreditoDeVenta } from '../../apoyo/ventas/credito-de-venta.js';
+import { exigirQuienVende } from '../../apoyo/ventas/exigir-quien-vende.js';
+import { ResolutorDeCobroDirecto } from '../../apoyo/ventas/resolutor-de-cobro-directo.js';
+import type { EntradaDeVenta } from '../../apoyo/ventas/venta-preparada.js';
+import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
+import { tienePermiso } from '../../tiene-permiso.js';
+
+export const PERMISO_TRANSCRIBIR = 'cuentas-por-cobrar.dte.transcribir';
+
+export class RegistrarVentaConFactura extends CasoDeUsoConFuncion<
+  SolicitudDeVentaConFactura,
+  VentaDto,
+  AsignacionesDelUsuario
+> {
+  readonly requisito = segunLaOperacion('La venta con factura decide qué exige de caja, cartera y crédito (§24.3)');
+
+  private readonly preparador: PrepararVentaConFactura;
+  private readonly guardado: GuardarVentaConFactura;
+
+  constructor(private readonly dependencias: DependenciasDeVentasConFactura) {
+    super(dependencias.guardia);
+    const autorizaciones = new AutorizacionesDeVenta(dependencias.autorizaciones);
+    this.preparador = new PrepararVentaConFactura(dependencias, {
+      cobrosDirectos: new ResolutorDeCobroDirecto(dependencias, autorizaciones),
+      condiciones: new ResolutorDeCondicion(dependencias, new CreditoDeVenta(dependencias, autorizaciones)),
+    });
+    this.guardado = new GuardarVentaConFactura(dependencias, autorizaciones);
+  }
+
+  /**
+   * Registra la venta de una factura hecha en otro sistema: baja la existencia, la anota en el Libro de ventas con su
+   * cargo y deja el recibo de lo pagado, todo en una sola transacción.
+   * @throws SuperaccesoNoVende, AccesoDenegado, TotalDeFacturaNoCuadra, CobroSobreElNetoDeRetencion y las del libro.
+   */
+  override async ejecutar(operador: Operador, solicitud: SolicitudDeVentaConFactura): Promise<VentaDto> {
+    try {
+      return await super.ejecutar(operador, solicitud);
+    } catch (error) {
+      // Dos envíos a la vez: el segundo choca con la factura, la existencia o la clave; si la venta ya está, responde.
+      const previa = await this.responderElReintento(operador, solicitud).catch(() => null);
+      if (previa) return previa;
+      throw error instanceof ClaveYaGuardada ? new ClaveDeIdempotenciaReutilizada() : error;
+    }
+  }
+
+  protected override async antesDeAbrir(operador: Operador): Promise<AsignacionesDelUsuario> {
+    exigirQuienVende(operador);
+    return this.dependencias.permisosDeUsuario.enCuenta(operador.usuarioId, operador.cuentaId);
+  }
+
+  protected async correr(
+    operador: Operador,
+    factura: SolicitudDeVentaConFactura,
+    asignaciones: AsignacionesDelUsuario,
+  ): Promise<VentaDto> {
+    const entrada = await this.autorizar(operador, factura, asignaciones);
+    const hashDelContenido = hashDeVentaConFactura(factura);
+    const previa = await this.ventaPrevia(entrada, hashDelContenido);
+    if (previa) return previa;
+    await this.dependencias.moduloDeFacturas.exigirActivo(operador);
+    const preparada = await this.preparador.preparar({ entrada, factura });
+    await this.exigirInventarios(operador, preparada);
+    const ventaId = randomUUID();
+    const avisos = await this.guardado.guardar({ entrada, factura, preparada, ventaId, hashDelContenido });
+    return { ...(await this.responder(ventaId)), avisos };
+  }
+
+  private async autorizar(
+    operador: Operador,
+    factura: SolicitudDeVentaConFactura,
+    asignaciones: AsignacionesDelUsuario,
+  ): Promise<EntradaDeVenta> {
+    const caja = await cajaParaVender(this.dependencias.cajas, factura.cajaId);
+    if (!tienePermiso(asignaciones, PERMISO_TRANSCRIBIR)) {
+      throw new AccesoDenegado('Registrar una venta con factura exige un permiso especial.');
+    }
+    if (caja.esDirecta && !tienePermiso(asignaciones, PERMISO_VENDER_SIN_TURNO)) {
+      throw new AccesoDenegado('Vender en la caja directa, sin turno, exige un permiso especial.');
+    }
+    return { operador, solicitud: comoSolicitudDeVenta(factura), caja, asignaciones };
+  }
+
+  private async ventaPrevia(
+    { operador, solicitud }: Pick<EntradaDeVenta, 'operador' | 'solicitud'>,
+    hash: string,
+  ): Promise<VentaDto | null> {
+    const existente = await this.dependencias.ventas.buscarPorClave({
+      cajaId: solicitud.cajaId,
+      vendidaPor: operador.usuarioId,
+      claveDeIdempotencia: solicitud.claveDeIdempotencia,
+    });
+    if (!existente) return null;
+    if (existente.hashDelContenido !== hash) throw new ClaveDeIdempotenciaReutilizada();
+    return this.responder(existente.id);
+  }
+
+  private responderElReintento(operador: Operador, factura: SolicitudDeVentaConFactura): Promise<VentaDto | null> {
+    return this.dependencias.guardia.ejecutar(operador, this.requisito, () =>
+      this.ventaPrevia({ operador, solicitud: comoSolicitudDeVenta(factura) }, hashDeVentaConFactura(factura)),
+    );
+  }
+
+  private async responder(ventaId: string): Promise<VentaDto> {
+    const venta = await this.dependencias.consultas.obtener(ventaId);
+    return { ...venta, recibos: await recibosDeLaVenta(this.dependencias.cartera, ventaId) };
+  }
+
+  private async exigirInventarios(operador: Operador, preparada: PreparacionConFactura): Promise<void> {
+    if (lineasConDescarga(preparada.calculo.lineas).length === 0) return;
+    await this.dependencias.modulos.exigirActivos(operador);
+  }
+}

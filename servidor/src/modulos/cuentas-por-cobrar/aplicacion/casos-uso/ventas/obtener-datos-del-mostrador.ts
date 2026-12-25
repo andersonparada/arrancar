@@ -5,11 +5,18 @@ import { CasoDeUsoConFuncion, exento, type GuardiaDeFunciones } from '../../guar
 export interface DatosDelMostradorDto {
   /** En una empresa inscrita cada venta de control declara su motivo: el mostrador lo pide desde el principio. */
   pideMotivoDeControl: boolean;
+  /** Dónde se puede haber emitido una factura hecha en otro sistema (venta con factura). */
+  localidades: { id: string; nombre: string }[];
+}
+
+export interface LocalidadesParaVender {
+  activas(): Promise<DatosDelMostradorDto['localidades']>;
 }
 
 interface Dependencias {
   guardia: GuardiaDeFunciones;
   paraVender: Pick<ConsultasParaVender, 'estaInscrita'>;
+  localidades: LocalidadesParaVender;
 }
 
 /** Lo que el mostrador sabe de la empresa antes de cobrar. */
@@ -21,6 +28,10 @@ export class ObtenerDatosDelMostrador extends CasoDeUsoConFuncion<void, DatosDel
   }
 
   protected async correr({ empresaId }: Operador): Promise<DatosDelMostradorDto> {
-    return { pideMotivoDeControl: await this.dependencias.paraVender.estaInscrita(empresaId) };
+    const { paraVender, localidades } = this.dependencias;
+    return {
+      pideMotivoDeControl: await paraVender.estaInscrita(empresaId),
+      localidades: await localidades.activas(),
+    };
   }
 }

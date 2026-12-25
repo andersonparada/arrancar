@@ -112,28 +112,35 @@ describe('anular un documento', () => {
 
 describe('por qué no se puede anular ni eliminar', () => {
   it('un documento anulado no explica nada', () => {
-    expect(explicacionesDeAcciones(fichaDeDocumento({ estado: 'anulado' }))).toEqual([]);
+    expect(explicacionesDeAcciones(fichaDeDocumento({ estado: 'anulado' }), true)).toEqual([]);
   });
 
   it('con notas vigentes pide anularlas primero', () => {
     const ficha = fichaDeDocumento({ puedeAnular: false, notas: [nota('vigente')] });
 
-    expect(explicacionesDeAcciones(ficha)[0]).toContain('primero anule las notas');
+    expect(explicacionesDeAcciones(ficha, true)[0]).toContain('primero anule las notas');
   });
 
   it('procesado por la cartera solo se puede anular', () => {
     const ficha = fichaDeDocumento({ procesado: true, puedeEliminar: false });
 
-    expect(explicacionesDeAcciones(ficha)).toEqual([expect.stringContaining('la cartera ya lo procesó')]);
+    expect(explicacionesDeAcciones(ficha, true)).toEqual([expect.stringContaining('la cartera ya lo procesó')]);
   });
 
   it('con notas anuladas tampoco se elimina', () => {
     const ficha = fichaDeDocumento({ puedeEliminar: false, notas: [nota('anulado')] });
 
-    expect(explicacionesDeAcciones(ficha)).toEqual([expect.stringContaining('tiene notas')]);
+    expect(explicacionesDeAcciones(ficha, true)).toEqual([expect.stringContaining('tiene notas')]);
+  });
+
+  it('la factura de una venta se anula desde la venta, y sin Ventas no la nombra', () => {
+    const ficha = fichaDeDocumento({ deUnaVenta: true, puedeAnular: false, puedeEliminar: false, procesado: true });
+
+    expect(explicacionesDeAcciones(ficha, true)).toEqual([expect.stringContaining('abra la venta que la originó')]);
+    expect(explicacionesDeAcciones(ficha, false)[0]).not.toContain('abra la venta');
   });
 
   it('si el servidor deja hacer todo, no explica nada', () => {
-    expect(explicacionesDeAcciones(fichaDeDocumento({ puedeEliminar: true }))).toEqual([]);
+    expect(explicacionesDeAcciones(fichaDeDocumento({ puedeEliminar: true }), true)).toEqual([]);
   });
 });
