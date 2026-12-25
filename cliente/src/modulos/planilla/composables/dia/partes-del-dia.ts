@@ -26,7 +26,14 @@ interface Renglon {
 const sumar = (lista: readonly number[]) => lista.reduce((a, b) => a + b, 0);
 const enDias = (horas: number, jornada: number) => Math.min(DIA, Math.round((horas * DIA) / jornada));
 
-function trabajada(renglones: readonly Renglon[], jornada: number, medioDia: boolean): number {
+/** Lo que la persona trabajó si sus labores no lo dicen: un día, medio o sus «unas horas». */
+interface Vino {
+  medioDia: boolean;
+  unasHoras: string | null;
+}
+
+function trabajada(renglones: readonly Renglon[], jornada: number, { medioDia, unasHoras }: Vino): number {
+  if (unasHoras !== null) return enDias(comoNumero(unasHoras) ?? 0, jornada);
   if (renglones.every((r) => r.forma === 'hora')) return enDias(sumar(renglones.map((r) => r.horas)), jornada);
   return medioDia ? MEDIO : DIA;
 }
@@ -55,8 +62,8 @@ export function repartoDelResto(dias: readonly (number | null)[], tareas: readon
   return [...deDias, ...repartir(tareas, queda - sumar(deDias))];
 }
 
-function seAcepta(renglones: readonly Renglon[], jornada: number, medioDia: boolean): boolean {
-  const total = trabajada(renglones, jornada, medioDia);
+function seAcepta(renglones: readonly Renglon[], jornada: number, vino: Vino): boolean {
+  const total = trabajada(renglones, jornada, vino);
   const porHoras = ocupadoPorHoras(renglones, jornada);
   const elegidas = (forma: FormaDePago) => renglones.filter((r) => r.forma === forma).map((r) => r.parte);
   const partes = repartoDelResto(elegidas('dia'), elegidas('destajo'), total - porHoras);
@@ -99,6 +106,6 @@ export function partesPosibles(contexto: Contexto): (typeof NOMBRES_DE_PARTE)[nu
   return NOMBRES_DE_PARTE.filter(
     ({ parte }) =>
       (parte !== 0.25 || forma.forma === 'destajo') &&
-      seAcepta(renglonesCon(contexto, parte), persona.horasDeJornada, persona.medioDia),
+      seAcepta(renglonesCon(contexto, parte), persona.horasDeJornada, persona),
   );
 }

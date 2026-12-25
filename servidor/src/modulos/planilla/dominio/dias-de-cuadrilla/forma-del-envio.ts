@@ -35,6 +35,16 @@ function exigirFichaOPersonaNueva({ personas }: DiaPorAnotar): void {
   }
 }
 
+/** «Vino unas horas» ya dice cuánto trabajó: no va con «Medio día» ni con horas de más, y solo de quien vino. */
+function exigirUnasHorasSolas({ personas }: DiaPorAnotar): void {
+  for (const { horas, situacion, medioDia, horasExtra } of personas) {
+    if (horas === null) continue;
+    if (situacion !== 'presente' || medioDia || horasExtra !== null) {
+      throw diaInvalido('«Vino unas horas» va solo: sin «Medio día» ni horas extra, y de quien vino.');
+    }
+  }
+}
+
 function exigirPersonas({ nadieTrabajo, personas, tarjetas }: DiaPorAnotar, presentes: Set<string>): void {
   const conFicha = personas.flatMap(({ trabajadorId }) => trabajadorId ?? []);
   if (repetidos(personas.map(({ ref }) => ref)) || repetidos(conFicha)) {
@@ -52,6 +62,7 @@ function exigirPersonas({ nadieTrabajo, personas, tarjetas }: DiaPorAnotar, pres
  */
 export function exigirEnvioCoherente(dia: DiaPorAnotar): void {
   exigirFichaOPersonaNueva(dia);
+  exigirUnasHorasSolas(dia);
   const presentes = new Set(dia.personas.filter((p) => p.situacion === 'presente').map(({ ref }) => ref));
   exigirPersonas(dia, presentes);
   if (dia.tarjetas.reduce((n, t) => n + t.renglones.length, 0) > 400) {

@@ -31,9 +31,13 @@ const pregunta = ref<HTMLElement | null>(null);
 /** El primer medio día pregunta la causa arriba de la lista: que se vea. */
 const verLaPregunta = () => void nextTick(() => pregunta.value?.scrollIntoView({ block: 'nearest' }));
 
-function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: 'vino' | 'medio' | 'falto' | 'permiso'): void {
+type Eleccion = 'vino' | 'medio' | 'horas' | 'falto' | 'permiso' | 'no_le_tocaba';
+
+function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: Eleccion): void {
+  // «Vino unas horas» deja la fila abierta: falta escribir cuántas.
+  if (valor === 'horas') return edicion.ponerUnasHoras(dia.value, persona);
   abierta.value = null;
-  if (valor === 'falto' || valor === 'permiso') {
+  if (valor === 'falto' || valor === 'permiso' || valor === 'no_le_tocaba') {
     edicion.marcar(dia.value, persona, valor);
     return emit('falta');
   }
@@ -94,10 +98,10 @@ function medioDiaParaTodos(): void {
         class="space-y-2 rounded-xl bg-trigo-300/30 p-3"
         :role="pendiente ? 'alert' : undefined"
       >
-        <p class="font-medium">¿Por qué fue medio día?</p>
+        <p class="font-medium">{{ reglas.preguntaDeLaCausa(dia) }}</p>
         <p class="text-sm">La respuesta vale para todos; si alguno fue distinto, toque su nombre.</p>
         <OpcionesDelDia
-          etiqueta="Por qué fue medio día"
+          etiqueta="Por qué no fue el día entero"
           :opciones="NOMBRES_DE_CAUSA"
           :elegida="dia.causaComun"
           @elegir="dia.causaComun = $event"
@@ -119,6 +123,7 @@ function medioDiaParaTodos(): void {
           @eleccion="elegir(persona, $event)"
           @causa="persona.causa = $event"
           @extra="persona.horasExtra = $event"
+          @horas="edicion.escribirUnasHoras(dia, persona, $event)"
           @quitar="edicion.quitarPersona(dia, persona.ref)"
           @sacar="sacar(persona)"
           @cerrar="abierta = null"

@@ -225,3 +225,36 @@ describe('cuando las labores no caben en el día', () => {
     );
   });
 });
+
+describe('«Vino unas horas» y «Hoy no le tocaba»', () => {
+  it('paga al jornal la proporción de sus horas, también con dos labores por día de distinto precio', () => {
+    const conPrecio = forma({ id: 'g', usaJornalDeLaPersona: false, conceptoId: 'faena' });
+
+    expect(resumen({ horas: 500, causa: 'acordado', renglones: [renglon(forma())] })).toEqual([['dias', 6250, null]]);
+    expect(resumen({ horas: 500, causa: 'acordado', renglones: [renglon(forma()), renglon(conPrecio)] })).toEqual([
+      ['dias', 3125, null],
+      ['dias', 3125, null],
+    ]);
+  });
+
+  it('sin labor, las horas van a su jornal; si lo cortó la empresa, el día sube a entero', () => {
+    expect(resumen({ horas: 300, causa: 'acordado' })).toEqual([['dias', 3750, null]]);
+    expect(resumen({ horas: 300, causa: 'lluvia' })).toEqual([['dias', 10_000, null]]);
+  });
+
+  it('a destajo reparte entre las tareas solo lo que vino', () => {
+    const renglones = [renglon(tarea, { cantidad: 300 }), renglon(tarea, { cantidad: 200 })];
+
+    expect(planear({ horas: 400, causa: 'acordado', renglones }).partes!.partes).toEqual([2500, 2500]);
+  });
+
+  it('no admite la jornada entera como «unas horas»', () => {
+    expect(codigoDe({ horas: 800 })).toBe('dia_invalido');
+  });
+
+  it('a quien no le tocaba no le nace nada', () => {
+    const plan = planear({ situacion: 'no_le_tocaba' });
+
+    expect([plan.partes, plan.novedades, plan.revisiones]).toEqual([null, [], []]);
+  });
+});

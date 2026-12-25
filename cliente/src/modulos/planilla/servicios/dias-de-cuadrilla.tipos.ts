@@ -3,7 +3,8 @@ import type { PersonaDeAltaRapida } from './trabajadores.api';
 
 export type * from './dias-de-cuadrilla-lugares.tipos';
 
-export type SituacionDelDia = 'presente' | 'falto' | 'permiso';
+/** `no_le_tocaba` es «Hoy no le tocaba»: sale del día sin falta. */
+export type SituacionDelDia = 'presente' | 'falto' | 'permiso' | 'no_le_tocaba';
 export type CausaDelDiaIncompleto = 'acordado' | 'lluvia' | 'empresa';
 export type ModoDeCantidad = 'por_persona' | 'total_del_grupo';
 export type FormaDePago = 'dia' | 'hora' | 'destajo';
@@ -103,7 +104,8 @@ export interface PersonaDelEnvio {
   situacion: SituacionDelDia;
   medioDia: boolean;
   causaDelDiaIncompleto: CausaDelDiaIncompleto | null;
-  horas: null;
+  /** «Vino unas horas»; con ellas `medioDia` es falso. */
+  horas: string | null;
   horasExtra: string | null;
 }
 
@@ -168,6 +170,7 @@ export interface PersonaGuardada {
   parte: string;
   medioDia: boolean;
   causaDelDiaIncompleto: CausaDelDiaIncompleto | null;
+  horas: string | null;
   horasExtra: string | null;
   conSueldo: boolean;
   /** Con valor, no se puede cambiar desde el día. */

@@ -22,10 +22,10 @@ function horasEscritas(dia: DiaEnEdicion, ref: string, formas: Formas): number |
   return suyas.reduce((total, t) => total + (comoNumero(t.renglones.find((r) => r.ref === ref)!.horas) ?? 0), 0);
 }
 
-/** A un presente le falta parte del día: se marcó medio, o sus horas no llegan a la jornada (§6.4). */
+/** A un presente le falta parte del día: se marcó medio o «unas horas», o las de sus labores no llegan a la jornada (§6.4). */
 export function estaIncompleto(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion, formas: Formas): boolean {
   if (persona.situacion !== 'presente') return false;
-  if (persona.medioDia) return true;
+  if (persona.medioDia || persona.unasHoras !== null) return true;
   const horas = horasEscritas(dia, persona.ref, formas);
   return horas !== null && horas > 0 && horas < persona.horasDeJornada;
 }
@@ -33,6 +33,10 @@ export function estaIncompleto(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicio
 /** En su descanso o asueto no se pregunta por qué fue medio día: es «así se acordó», salvo que se diga otra cosa. */
 export const causaDe = (dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion) =>
   persona.causa ?? (persona.descanso ? 'acordado' : dia.causaComun);
+
+/** La pregunta del porqué: «medio día», salvo que alguien haya venido unas horas. */
+export const preguntaDeLaCausa = (dia: DiaEnEdicion): string =>
+  presentes(dia).some((p) => p.unasHoras !== null) ? '¿Por qué no fue el día entero?' : '¿Por qué fue medio día?';
 
 /** ¿Hay alguien incompleto a quien haya que preguntarle el porqué para todos? */
 export const hayQuePreguntarLaCausa = (dia: DiaEnEdicion, formas: Formas): boolean =>

@@ -7,12 +7,18 @@ const GRIS = 'bg-tierra-100 text-tierra-800 dark:bg-tierra-700 dark:text-tierra-
 
 const CAUSAS = { acordado: 'así se acordó', lluvia: 'llovió', empresa: 'por la empresa' } as const;
 
-const FALTAS = { falto: 'Faltó', permiso: 'Pidió permiso' } as const;
+const NO_VINO = { falto: 'Faltó', permiso: 'Pidió permiso', no_le_tocaba: 'No le tocaba' } as const;
 
-function textoDePresente({ medioDia, horasExtra }: PersonaDelDiaEnEdicion, causa: CausaDelDiaIncompleto | null) {
+const comoVino = ({ medioDia, unasHoras }: PersonaDelDiaEnEdicion): string => {
+  if (unasHoras !== null) return unasHoras.trim() ? `Vino ${unasHoras.trim()} h` : 'Unas horas';
+  return medioDia ? 'Medio día' : 'Vino';
+};
+
+function textoDePresente(persona: PersonaDelDiaEnEdicion, causa: CausaDelDiaIncompleto | null) {
+  const { horasExtra } = persona;
   const extra = horasExtra.trim() ? ` + ${horasExtra.trim()} h` : '';
   const porque = causa ? ` · ${CAUSAS[causa]}` : '';
-  return `${medioDia ? 'Medio día' : 'Vino'}${extra}${porque}`;
+  return `${comoVino(persona)}${extra}${porque}`;
 }
 
 /** La etiqueta a la derecha del nombre; nunca depende solo del color. `causa`: solo si le faltó parte del día. */
@@ -20,10 +26,13 @@ export function estadoDe(
   persona: PersonaDelDiaEnEdicion,
   causa: CausaDelDiaIncompleto | null = null,
 ): { texto: string; clase: string } {
-  const { situacion, medioDia } = persona;
+  const { situacion, medioDia, unasHoras } = persona;
   if (situacion === null) return { texto: 'Sin marcar', clase: GRIS };
-  if (situacion !== 'presente') return { texto: FALTAS[situacion], clase: AMARILLO };
-  return { texto: textoDePresente(persona, causa), clase: medioDia || causa ? AMARILLO : VERDE };
+  if (situacion !== 'presente') {
+    return { texto: NO_VINO[situacion], clase: situacion === 'no_le_tocaba' ? GRIS : AMARILLO };
+  }
+  const incompleto = medioDia || unasHoras !== null || causa;
+  return { texto: textoDePresente(persona, causa), clase: incompleto ? AMARILLO : VERDE };
 }
 
 /** La línea pequeña bajo el nombre: código y lo que conviene saber antes de marcar. */

@@ -33,6 +33,7 @@ function anotada(persona: api.PersonaDelEnvio, base: PersonaDelDiaEnEdicion): Pe
     ...base,
     situacion: persona.situacion,
     medioDia: persona.medioDia,
+    unasHoras: persona.horas,
     causa: persona.causaDelDiaIncompleto,
     horasExtra: persona.horasExtra ?? '',
   };

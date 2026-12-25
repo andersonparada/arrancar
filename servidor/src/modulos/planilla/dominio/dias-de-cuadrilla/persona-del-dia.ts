@@ -1,4 +1,4 @@
-import type { CausaDelDiaIncompleto } from './datos-del-dia.js';
+import type { CausaDelDiaIncompleto, SituacionDelDia } from './datos-del-dia.js';
 import type { DescansoDelDia } from './descanso-o-asueto.js';
 import type { PartesDeLaPersona, RenglonPorPartir } from './partes-del-dia.js';
 
@@ -35,7 +35,7 @@ export interface RenglonDeLaPersona extends RenglonPorPartir {
 export interface PersonaDelDia {
   trabajadorId: string;
   nombre: string;
-  situacion: 'presente' | 'falto' | 'permiso';
+  situacion: SituacionDelDia;
   medioDia: boolean;
   causa: CausaDelDiaIncompleto | null;
   horas: number | null;

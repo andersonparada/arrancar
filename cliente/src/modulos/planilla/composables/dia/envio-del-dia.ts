@@ -20,13 +20,15 @@ export function quienesViajan(dia: DiaEnEdicion): PersonaDelDiaEnEdicion[] {
 
 function datosDe({ dia, formas }: Contexto, persona: PersonaDelDiaEnEdicion) {
   const presente = persona.situacion === 'presente';
+  const unasHoras = presente ? persona.unasHoras : null;
+  const conExtra = presente && unasHoras === null && !vaPorHora(dia, persona.ref, formas);
   return {
     ref: persona.ref,
     situacion: persona.situacion!,
     medioDia: presente && persona.medioDia,
     causaDelDiaIncompleto: estaIncompleto(dia, persona, formas) ? causaDe(dia, persona) : null,
-    horas: null,
-    horasExtra: presente && !vaPorHora(dia, persona.ref, formas) ? horasAEnviar(persona.horasExtra) : null,
+    horas: unasHoras === null ? null : horasAEnviar(unasHoras),
+    horasExtra: conExtra ? horasAEnviar(persona.horasExtra) : null,
   };
 }
 

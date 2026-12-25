@@ -11,7 +11,7 @@ const personaDe = (
   { nombres, detalle }: DiaLeido,
   enPlanilla: Map<string, PlanillaQueLaTomo>,
 ): dto.PersonaDelDiaGuardado => {
-  const { trabajadorId, situacion, parte, causaDelDiaIncompleto, horasExtra, conSueldo } = asistencia;
+  const { trabajadorId, situacion, parte, causaDelDiaIncompleto, horas, horasExtra, conSueldo } = asistencia;
   return {
     asistenciaId: asistencia.id,
     sinTrabajoAsignado: asistencia.sinTrabajoAsignado,
@@ -19,7 +19,8 @@ const personaDe = (
     ...nombres.get(trabajadorId)!,
     situacion,
     parte,
-    medioDia: situacion === 'presente' && Number(parte) < 1,
+    medioDia: situacion === 'presente' && horas === null && Number(parte) < 1,
+    horas,
     causaDelDiaIncompleto,
     horasExtra,
     conSueldo,

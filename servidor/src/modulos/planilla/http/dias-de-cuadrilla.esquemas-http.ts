@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import { fechaObligatoria, fechaOpcional, textoOpcional } from '../../core/compartido/http/esquemas-comunes.js';
 import { esquemaPersonaRapida } from './trabajadores.esquemas-http.js';
-import { CAUSAS_DEL_DIA_INCOMPLETO, MODOS_DE_CANTIDAD } from '../dominio/dias-de-cuadrilla/datos-del-dia.js';
+import {
+  CAUSAS_DEL_DIA_INCOMPLETO,
+  MODOS_DE_CANTIDAD,
+  SITUACIONES_DEL_DIA,
+} from '../dominio/dias-de-cuadrilla/datos-del-dia.js';
 
 const numeroDeDos = z.string().regex(/^\d{1,8}(\.\d{1,2})?$/, 'Escriba un número con hasta dos decimales.');
 const horas = numeroDeDos.refine((v) => Number(v) > 0 && Number(v) <= 24, 'Las horas van de 0.01 a 24.');
@@ -14,11 +18,11 @@ const esquemaPersona = z.strictObject({
   personaNueva: esquemaPersonaRapida.optional(),
   primerDia: fechaOpcional().transform((v) => v ?? undefined),
   motivoDelPrimerDia: textoOpcional(300),
-  situacion: z.enum(['presente', 'falto', 'permiso']),
+  situacion: z.enum(SITUACIONES_DEL_DIA),
   medioDia: z.boolean().default(false),
   causaDelDiaIncompleto: z.enum(CAUSAS_DEL_DIA_INCOMPLETO).nullable().default(null),
-  /** «Vino unas horas» llega con PL-DIA-19: hasta entonces se rechaza. */
-  horas: z.null('«Vino unas horas» todavía no está disponible: anote «Medio día».').default(null),
+  /** «Vino unas horas»: menos que su jornada (lo revisa el dominio). */
+  horas: horas.nullable().default(null),
   horasExtra: horas.nullable().default(null),
 });
 

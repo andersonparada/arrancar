@@ -13,6 +13,8 @@ export interface PersonaDelDiaGuardado {
   situacion: dia.SituacionDelDia;
   parte: string;
   medioDia: boolean;
+  /** «Vino unas horas»; con ellas `medioDia` es falso. */
+  horas: string | null;
   causaDelDiaIncompleto: dia.CausaDelDiaIncompleto | null;
   horasExtra: string | null;
   conSueldo: boolean;

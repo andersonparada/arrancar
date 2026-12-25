@@ -31,10 +31,10 @@ function personaGuardada(
   return {
     ref: guardada.trabajadorId,
     trabajadorId: guardada.trabajadorId,
-    nombre: guardada.nombre,
-    codigo: guardada.codigo,
+    ...{ nombre: guardada.nombre, codigo: guardada.codigo },
     situacion: guardada.situacion,
     medioDia: guardada.medioDia && !soloPorHora(dia, guardada.trabajadorId),
+    unasHoras: guardada.horas === null ? null : sinCerosDeSobra(guardada.horas),
     causa: guardada.causaDelDiaIncompleto,
     horasExtra: sinCerosDeSobra(guardada.horasExtra),
     conSueldo: guardada.conSueldo,
@@ -120,10 +120,17 @@ export function formasDelDia(pantalla: api.PantallaDelDia, dia: api.DiaGuardado 
   return [...pantalla.formas, ...viejas];
 }
 
-const NOMBRES_DE_SITUACION = { presente: 'vino', falto: 'faltó', permiso: 'pidió permiso' } as const;
+const NOMBRES_DE_SITUACION = {
+  presente: 'vino',
+  falto: 'faltó',
+  permiso: 'pidió permiso',
+  no_le_tocaba: 'no le tocaba',
+} as const;
 
-const comoVino = (p: api.PersonaGuardada) =>
-  p.situacion === 'presente' && p.medioDia ? 'medio día' : NOMBRES_DE_SITUACION[p.situacion];
+const comoVino = (p: api.PersonaGuardada) => {
+  if (p.horas !== null) return `vino ${sinCerosDeSobra(p.horas)} h`;
+  return p.situacion === 'presente' && p.medioDia ? 'medio día' : NOMBRES_DE_SITUACION[p.situacion];
+};
 
 const cantidadDe = (r: api.TarjetaGuardada['renglones'][number]) => {
   if (r.cantidad !== null) return ` ${Number(r.cantidad)}`;

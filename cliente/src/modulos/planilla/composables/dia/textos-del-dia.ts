@@ -92,7 +92,8 @@ function asistenciaDe(dia: DiaEnEdicion): string {
   const lista = (texto: string, personas: PersonaDelDiaEnEdicion[]) =>
     personas.length ? ` ${texto}: ${personas.map(nombreDe).join(', ')}.` : '';
   const faltas = lista('Faltaron', conSituacion('falto'));
-  return `${vinieronN(presentes(dia).length)}.${faltas}${lista('Con permiso', conSituacion('permiso'))}`;
+  const permisos = lista('Con permiso', conSituacion('permiso'));
+  return `${vinieronN(presentes(dia).length)}.${faltas}${permisos}${lista('No les tocaba', conSituacion('no_le_tocaba'))}`;
 }
 
 /** «Misma cantidad a todos», antes de aplicarlo: «4 personas × 45 = 180 cajas». */
@@ -129,6 +130,8 @@ function cuentaDe(dia: DiaEnEdicion): string {
   const partes = [vinieronN(presentes(dia).length)];
   if (faltas) partes.push(`${faltas} ${faltas === 1 ? 'faltó' : 'faltaron'}`);
   if (permisos) partes.push(`${permisos} con permiso`);
+  const libres = de('no_le_tocaba');
+  if (libres) partes.push(`a ${libres} no le${libres === 1 ? '' : 's'} tocaba`);
   return `${partes.join(', ')}.`;
 }
 

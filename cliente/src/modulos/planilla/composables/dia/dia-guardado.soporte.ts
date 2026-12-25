@@ -9,6 +9,7 @@ const persona = (trabajadorId: string, cambios: Partial<api.PersonaGuardada> = {
   parte: '1.0000',
   medioDia: false,
   causaDelDiaIncompleto: null,
+  horas: null,
   horasExtra: null,
   conSueldo: false,
   enPlanilla: null,

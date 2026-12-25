@@ -2,7 +2,7 @@ import type { LugarEscrito } from './lugar-de-la-tarjeta.js';
 
 /** Lo que se guarda de El día de la cuadrilla (`docs/modulos/diseno-dia-de-la-cuadrilla.md` §7). */
 export const ESTADOS_DE_DIA = ['vigente', 'anulado'] as const;
-/** `no_le_tocaba` («Hoy no le tocaba») llega con PL-DIA-19; la base ya lo admite. */
+/** `no_le_tocaba` es «Hoy no le tocaba»: sale del día sin falta. */
 export const SITUACIONES_DEL_DIA = ['presente', 'falto', 'permiso', 'no_le_tocaba'] as const;
 /** Por qué a un presente le faltó parte del día (§6.4). Sin causa escrita es `empresa`. */
 export const CAUSAS_DEL_DIA_INCOMPLETO = ['acordado', 'lluvia', 'empresa'] as const;
@@ -28,11 +28,10 @@ export type AtencionDeRevision = (typeof ATENCIONES_DE_REVISION)[number];
 export interface PersonaEscrita {
   ref: string;
   trabajadorId: string;
-  /** `no_le_tocaba` llega con PL-DIA-19. */
-  situacion: Exclude<SituacionDelDia, 'no_le_tocaba'>;
+  situacion: SituacionDelDia;
   medioDia: boolean;
   causaDelDiaIncompleto: CausaDelDiaIncompleto | null;
-  /** «Vino unas horas»: nulo si no se escribieron. */
+  /** «Vino unas horas»: las que vino, menos que su jornada; nulo si no se escribieron. */
   horas: string | null;
   horasExtra: string | null;
 }

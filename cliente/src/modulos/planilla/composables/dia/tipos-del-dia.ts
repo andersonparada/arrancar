@@ -11,6 +11,8 @@ export interface PersonaDelDiaEnEdicion {
   /** Nula: un prestado que todavía no se marcó; no viaja. */
   situacion: api.SituacionDelDia | null;
   medioDia: boolean;
+  /** «Vino unas horas»: nulo si no se eligió; vacío mientras no se escriben. */
+  unasHoras: string | null;
   /** La suya; nula usa la que se respondió para todos. */
   causa: api.CausaDelDiaIncompleto | null;
   horasExtra: string;

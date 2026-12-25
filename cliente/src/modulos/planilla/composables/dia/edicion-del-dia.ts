@@ -1,8 +1,10 @@
 import type * as api from '../../servicios/dias-de-cuadrilla.tipos';
 import { lugarInicial, lugarPropuesto } from './lugar-del-dia';
+import { marcar, olvidarPartes, presentes, tarjetasDe, vaciarReparto } from './marcas-del-dia';
 import type { DiaEnEdicion, PersonaDelDiaEnEdicion, RenglonEnEdicion, TarjetaEnEdicion } from './tipos-del-dia';
 import { personaNueva, type PersonaEnEdicion } from '../trabajadores/edicion-de-alta-rapida';
 
+export * from './marcas-del-dia';
 export type * from './tipos-del-dia';
 
 /** Las funciones de este archivo cambian el día en su sitio; no hay Vue aquí. */
@@ -18,6 +20,7 @@ export function personaDeLaLista(persona: api.PersonaDeLaPantalla): PersonaDelDi
     // Quien ya tiene el día completo en otro lado no se marca solo: el servidor no lo aceptaría.
     situacion: presente && persona.yaAnotado < 1 ? 'presente' : null,
     medioDia: false,
+    unasHoras: null,
     causa: null,
     horasExtra: '',
     nueva: null,
@@ -57,19 +60,6 @@ export const tarjetaNueva = (clave: number, forma: api.FormaDeLaPantalla): Tarje
 });
 
 export const renglonNuevo = (ref: string): RenglonEnEdicion => ({ ref, parte: null, cantidad: '', horas: '' });
-
-/** Al cambiar en cuántas labores está alguien, lo que se había partido a mano deja de valer. */
-export function olvidarPartes(dia: DiaEnEdicion, refs: readonly string[]): void {
-  for (const renglon of dia.tarjetas.flatMap((t) => t.renglones)) {
-    if (refs.includes(renglon.ref)) renglon.parte = null;
-  }
-}
-
-/** Con «Total del grupo», las cantidades de cada quien salen del reparto: si cambia el total o la gente, ya no valen. */
-function vaciarReparto(tarjeta: TarjetaEnEdicion): void {
-  if (tarjeta.modo !== 'total_del_grupo') return;
-  for (const renglon of tarjeta.renglones) renglon.cantidad = '';
-}
 
 /** Lo que se escribe en la labor misma: dónde, cómo se cuenta y el total. */
 export function escribirEnTarjeta(
@@ -125,12 +115,6 @@ export function tocarEnTarjeta(tarjeta: TarjetaEnEdicion, ref: string, dia?: Dia
   vaciarReparto(tarjeta);
 }
 
-export const presentes = (dia: DiaEnEdicion): PersonaDelDiaEnEdicion[] =>
-  dia.personas.filter((p) => p.situacion === 'presente');
-
-export const tarjetasDe = (dia: DiaEnEdicion, ref: string): TarjetaEnEdicion[] =>
-  dia.tarjetas.filter((t) => t.renglones.some((r) => r.ref === ref));
-
 /** Las labores que se guardan: las que tienen gente y, si «nadie trabajó», ninguna. */
 export const tarjetasQueViajan = (dia: DiaEnEdicion): TarjetaEnEdicion[] =>
   dia.nadieTrabajo ? [] : dia.tarjetas.filter((t) => t.renglones.length);
@@ -148,47 +132,6 @@ export function agregarLosQueQuedan(dia: DiaEnEdicion, tarjeta: TarjetaEnEdicion
   if (!quedan.length) return;
   tarjeta.renglones.push(...quedan.map((p) => renglonNuevo(p.ref)));
   vaciarReparto(tarjeta);
-}
-
-/** Quien deja de estar presente sale de las labores y pierde lo que solo aplica a quien vino. */
-export function marcar(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion, situacion: api.SituacionDelDia): void {
-  if (persona.candado !== null) return;
-  persona.situacion = situacion;
-  if (situacion === 'presente') return;
-  persona.medioDia = false;
-  persona.causa = null;
-  persona.horasExtra = '';
-  for (const tarjeta of tarjetasDe(dia, persona.ref)) {
-    tarjeta.renglones = tarjeta.renglones.filter((r) => r.ref !== persona.ref);
-    vaciarReparto(tarjeta);
-  }
-}
-
-/** «No estaba ese día»: queda sin marcar y no viaja; al corregir, con eso sale del día. */
-export function sacarDelDia(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion): void {
-  if (persona.candado !== null) return;
-  marcar(dia, persona, 'falto');
-  olvidarPartes(dia, [persona.ref]);
-  persona.situacion = null;
-}
-
-export function ponerMedioDia(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion, medioDia: boolean): void {
-  if (persona.candado !== null) return;
-  marcar(dia, persona, 'presente');
-  olvidarPartes(dia, [persona.ref]);
-  persona.medioDia = medioDia;
-  if (!medioDia) persona.causa = null;
-}
-
-/** Todos los presentes van de medio día: la siguiente pulsación los devuelve al día entero. */
-export const todosDeMedioDia = (dia: DiaEnEdicion): boolean => {
-  const vinieron = presentes(dia).filter((p) => p.candado === null);
-  return vinieron.length > 0 && vinieron.every((p) => p.medioDia);
-};
-
-export function alternarMedioDiaParaTodos(dia: DiaEnEdicion): void {
-  const medioDia = !todosDeMedioDia(dia);
-  for (const persona of presentes(dia)) ponerMedioDia(dia, persona, medioDia);
 }
 
 /** Agrega a quien ya existe y no salió en la propuesta, presente; si ya está en la lista, solo lo marca. */
@@ -223,6 +166,7 @@ export const personaSinFicha = (nueva: PersonaEnEdicion, horasDeJornada: number)
   codigo: '',
   situacion: 'presente',
   medioDia: false,
+  unasHoras: null,
   causa: null,
   horasExtra: '',
   conSueldo: false,

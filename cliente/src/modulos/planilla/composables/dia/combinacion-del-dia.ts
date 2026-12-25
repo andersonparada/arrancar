@@ -10,6 +10,8 @@ interface LoSuyo {
   porDia: number;
   porTarea: number;
   queda: number;
+  /** «Vino unas horas»: el pago por día no va en medios días. */
+  unasHoras: boolean;
 }
 
 /** Nulo mientras falte alguna hora o no combine nada. */
@@ -21,7 +23,9 @@ function loSuyo(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion, formas: Form
   if (!porDia && !porTarea) return null;
   if (horas.some((h) => h === null)) return null;
   const enHoras = horas.reduce<number>((total, h) => total + h!, 0) / persona.horasDeJornada;
-  return { enHoras, porDia, porTarea, queda: (persona.medioDia ? 0.5 : 1) - enHoras };
+  const unasHoras = persona.unasHoras !== null;
+  const vino = unasHoras ? (comoNumero(persona.unasHoras!) ?? 0) / persona.horasDeJornada : persona.medioDia ? 0.5 : 1;
+  return { enHoras, porDia, porTarea, queda: vino - enHoras, unasHoras };
 }
 
 function problemaDelPagoPorDia({ enHoras, porDia, queda }: LoSuyo): string | null {
@@ -33,7 +37,7 @@ function problemaDe(suyo: LoSuyo, conSueldo: boolean): string | null {
   const { porDia, porTarea, queda } = suyo;
   if (queda <= 0) return 'Las horas anotadas ya llenan su día';
   if (porDia && porTarea) return queda <= 0.5 ? 'No le queda día para la labor por día y la de por tarea' : null;
-  return conSueldo || !porDia ? null : problemaDelPagoPorDia(suyo);
+  return conSueldo || !porDia || suyo.unasHoras ? null : problemaDelPagoPorDia(suyo);
 }
 
 /**

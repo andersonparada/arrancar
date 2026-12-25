@@ -8,6 +8,7 @@ import { NOMBRES_DE_CAUSA } from '../../composables/dia/textos-del-dia';
 import type { CausaDelDiaIncompleto } from '../../servicios/dias-de-cuadrilla.tipos';
 import HorasExtraDelDia from './HorasExtraDelDia.vue';
 import OpcionesDelDia from './OpcionesDelDia.vue';
+import UnasHorasDelDia from './UnasHorasDelDia.vue';
 
 /** Una persona: su nombre abre lo que se puede decir de ella ese día. */
 const props = defineProps<{
@@ -26,9 +27,10 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   abrir: [];
-  eleccion: [valor: 'vino' | 'medio' | 'falto' | 'permiso'];
+  eleccion: [valor: 'vino' | 'medio' | 'horas' | 'falto' | 'permiso' | 'no_le_tocaba'];
   causa: [valor: CausaDelDiaIncompleto];
   extra: [horas: string];
+  horas: [horas: string];
   quitar: [];
   sacar: [];
   cerrar: [];
@@ -42,7 +44,7 @@ watch(
 /** Al elegir se cierra el menú: el foco vuelve a su nombre para no perderse. */
 const volverAlNombre = () => boton.value?.focus({ preventScroll: true });
 function elegir(valor: Eleccion): void {
-  volverAlNombre();
+  if (valor !== 'horas') volverAlNombre();
   if (valor === 'no_vino') emit('sacar');
   else emit('eleccion', valor);
 }
@@ -56,9 +58,16 @@ function sacar(): void {
   emit('sacar');
 }
 
-const OPCIONES = { vino: 'Vino', medio: 'Medio día', falto: 'Faltó', permiso: 'Pidió permiso' };
+const OPCIONES = {
+  vino: 'Vino',
+  medio: 'Medio día',
+  horas: 'Vino unas horas',
+  falto: 'Faltó',
+  permiso: 'Pidió permiso',
+  no_le_tocaba: 'Hoy no le tocaba',
+};
 /** En su día libre no falta ni pide permiso: o vino, o queda sin marcar. */
-const OPCIONES_EN_DESCANSO = { vino: 'Vino', medio: 'Medio día', no_vino: 'No vino' };
+const OPCIONES_EN_DESCANSO = { vino: 'Vino', medio: 'Medio día', horas: 'Vino unas horas', no_vino: 'No vino' };
 const enDescanso = computed(() => props.persona.descanso === 'si');
 type Eleccion = keyof typeof OPCIONES | keyof typeof OPCIONES_EN_DESCANSO;
 const opciones = computed(() => (enDescanso.value ? OPCIONES_EN_DESCANSO : OPCIONES) as Record<Eleccion, string>);
@@ -71,8 +80,8 @@ const marcaDirecta = computed(
 const tocar = () => (marcaDirecta.value ? emit('eleccion', 'vino') : emit('abrir'));
 const estado = computed(() => estadoDe(props.persona, props.incompleta ? props.causa : null));
 const elegida = computed(() => {
-  const { situacion, medioDia } = props.persona;
-  if (situacion === 'presente') return medioDia ? 'medio' : 'vino';
+  const { situacion, medioDia, unasHoras } = props.persona;
+  if (situacion === 'presente') return unasHoras !== null ? 'horas' : medioDia ? 'medio' : 'vino';
   return situacion;
 });
 </script>
@@ -111,6 +120,12 @@ const elegida = computed(() => {
         :elegida="elegida"
         @elegir="elegir"
       />
+      <UnasHorasDelDia
+        v-if="persona.unasHoras !== null"
+        :model-value="persona.unasHoras"
+        :jornada="persona.horasDeJornada"
+        @update:model-value="emit('horas', $event)"
+      />
       <template v-if="incompleta && !enDescanso">
         <p class="text-sm">¿Por qué no fue el día entero?</p>
         <OpcionesDelDia
@@ -121,7 +136,7 @@ const elegida = computed(() => {
         />
       </template>
       <HorasExtraDelDia
-        v-if="persona.situacion === 'presente' && !porHora"
+        v-if="persona.situacion === 'presente' && persona.unasHoras === null && !porHora"
         :model-value="persona.horasExtra"
         :jornada="persona.horasDeJornada"
         @update:model-value="emit('extra', $event)"
