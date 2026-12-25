@@ -6,7 +6,8 @@ import { centavos, filasDe, nombreDeUsuario, numeroDe, siFiltra } from './comune
 export const FILTROS_DE_VENTA = ({ cajaId, formaId, vendedorId }: FiltroDeVentas) =>
   sql`${siFiltra('v.caja_id', cajaId)} ${siFiltra('v.forma_id', formaId)} ${siFiltra('v.vendida_por', vendedorId)}`;
 
-export const NUMERO_DE_VENTA = sql`coalesce(v.numero_impreso, ${numeroDe('v')})`;
+/** El que se ve: el de control, el de la factura o el correlativo. */
+export const NUMERO_DE_VENTA = sql`coalesce(v.numero_impreso, v.foto_fiscal->>'numeroDeFactura', ${numeroDe('v')})`;
 
 const columnas = sql`v.id, v.fecha::text as fecha, v.fecha_de_entrega::text as "fechaDeEntrega",
   v.fecha_de_anulacion::text as "fechaDeAnulacion", ${NUMERO_DE_VENTA} as numero, v.clase, f.nombre as forma,

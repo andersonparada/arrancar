@@ -30,7 +30,9 @@ const COLUMNAS_PARA_ANULAR = {
   fecha: ventas.fecha,
   total: ventas.total,
   vendidaPor: ventas.vendidaPor,
-  numeroImpreso: ventas.numeroImpreso,
+  estadoFiscal: ventas.estadoFiscal,
+  certificacionId: ventas.certificacionId,
+  numeroImpreso: sql<string | null>`coalesce(${ventas.numeroImpreso}, ${ventas.fotoFiscal}->>'numeroDeFactura')`,
   documentoDeInventarioId: ventas.documentoDeInventarioId,
   esPedido: sql<boolean>`${ventas.entrega} = 'pendiente' or ${ventas.entregadaEn} is distinct from ${ventas.vendidaEn}`,
   fechaDeEntrega: ventas.fechaDeEntrega,
@@ -63,11 +65,7 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
     const { lineas, lotes, pagos, ...cabecera } = venta;
     const guardada = await transaccionEnCurso()
       .insert(ventas)
-      .values({
-        ...cabecera,
-        clase: 'control',
-        estadoFiscal: 'no_aplica',
-      })
+      .values(cabecera)
       .onConflictDoNothing({
         target: [ventas.empresaId, ventas.cajaId, ventas.vendidaPor, ventas.claveDeIdempotencia],
       })

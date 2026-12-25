@@ -34,7 +34,9 @@ export class CertificacionFelInmutable extends RecursoEnUso {
   override readonly codigo: string = 'certificacion_fel_inmutable';
 
   constructor() {
-    super('La certificación del DTE no se puede cambiar así: ya está verificada, anulada o ligada a una venta.');
+    super(
+      'La certificación del DTE no se puede cambiar así: ya está verificada, anulada, descartada o ligada a una venta.',
+    );
   }
 }
 

@@ -110,6 +110,7 @@ export const RESTRICCIONES_DE_VENTAS_Y_COBROS: Readonly<Record<string, Restricci
       'anulacion_registrada_por',
       'anulacion_registrada_en',
       'anulacion_archivo_id',
+      'descartada_en',
       ...SELLO,
     ],
   },

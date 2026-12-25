@@ -295,6 +295,20 @@
       "when": 1798172249878,
       "tag": "0041_cxc_dg_c_motivo_de_anulacion_fijo",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798179871151,
+      "tag": "0042_cxc_vcj9_descarte",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798179872615,
+      "tag": "0043_cxc_vcj9_descarte_reglas",
+      "breakpoints": true
     }
   ]
 }

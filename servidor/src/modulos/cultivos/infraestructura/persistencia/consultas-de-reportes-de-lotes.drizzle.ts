@@ -45,7 +45,7 @@ const salidasSinDocumento = (filtro: FiltroDeReporte) => sql`
 
 const ventasDeControlSinRegularizar = (filtro: FiltroDeReporte) => sql`
   with ${periodoDe(filtro)}, ${CON_LOTES}
-  select v.fecha_de_entrega::text as fecha, coalesce(v.numero_impreso, v.numero::text) as numero, v.nombre_del_cliente as cliente,
+  select v.fecha_de_entrega::text as fecha, coalesce(v.numero_impreso, v.foto_fiscal->>'numeroDeFactura', v.numero::text) as numero, v.nombre_del_cliente as cliente,
          v.total::text as total, coalesce(v.motivo_de_control, '') as motivo, (p.hasta - v.fecha_de_entrega)::text as dias
     from cuentas_por_cobrar.ventas v cross join p
    where v.clase = 'control' and v.estado = 'vigente' and v.fecha_de_entrega < p.hasta and v.fecha_de_entrega >= p.desde

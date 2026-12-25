@@ -27,6 +27,7 @@ export interface PedidoDeAnulacionDirecta {
   motivo: string;
   mercaderia: MercaderiaDeAnulacion | null;
   devolucion: DevolucionPedida | null | undefined;
+  causa?: string | null | undefined;
 }
 
 /** Lo que el servidor saca de la solicitud: nunca lo que diga el navegador. */
@@ -43,7 +44,7 @@ export interface AnulacionDirectaRevisada {
 export async function prepararAnulacionDirecta(
   piezas: PiezasDeAnulacionDirecta,
   operador: Operador,
-  { venta, motivo, mercaderia, devolucion: pedida }: PedidoDeAnulacionDirecta,
+  { venta, motivo, mercaderia, devolucion: pedida, causa }: PedidoDeAnulacionDirecta,
 ): Promise<AnulacionDirectaRevisada> {
   const pagos = await piezas.ventas.pagosPorAnular(venta.id);
   const devolucion = revisarDevolucion(pagos, pedida, await piezas.entorno.bancosActivo(operador));
@@ -54,6 +55,6 @@ export async function prepararAnulacionDirecta(
     : [];
   return {
     ...{ devolucion, accion, delPasado, vetables, montoEnCentavos: aCentavos(venta.total) },
-    hash: huellaDeAnulacionDirecta({ accion, venta, devolucion, motivo, mercaderia, delPasado }),
+    hash: huellaDeAnulacionDirecta({ accion, venta, devolucion, motivo, mercaderia, delPasado, causa }),
   };
 }

@@ -11,15 +11,16 @@ import {
 import { esquemaDeLinea } from './lineas.esquemas-http.js';
 import { camposDeLoteVencido } from './lotes-vencidos.esquemas-http.js';
 import { esquemaAnticipo } from './cobros.esquemas-http.js';
+import { CAUSAS_DE_ANULACION_DE_FACTURA } from '../dominio/anulacion-de-venta-con-factura.js';
 import { CAUSAS_CONCRETAS, CAUSAS_SIN_DEVOLUCION } from '../dominio/descarga-de-venta.js';
 import { MEDIOS_DE_REGRESO } from '../dominio/devolucion-de-venta-directa.js';
 import { MOTIVOS_ADMITIDOS } from '../dominio/motivo-y-fecha-de-venta.js';
 
 /** Hasta cuántas líneas lleva una venta: acota el trabajo que se hace con el número ya tomado (NC-P12, §25.4). */
 export const MAXIMO_DE_LINEAS_POR_VENTA = 500;
-const MAXIMO_DE_PAGOS_POR_VENTA = 20;
+export const MAXIMO_DE_PAGOS_POR_VENTA = 20;
 
-const esquemaDePago = z.object({
+export const esquemaDePago = z.object({
   medioId: idObligatorio(),
   monto: decimalObligatorio(2),
   recibido: decimalOpcional(2),
@@ -80,6 +81,9 @@ export const esquemaDevolucionDeAnulacion = z.object({
 });
 export const esquemaAnularVenta = z.object({
   motivo: textoObligatorio(300),
+  /** Solo en una venta con factura: la SAT la anuló o se escribió mal. */
+  causa: z.enum(CAUSAS_DE_ANULACION_DE_FACTURA).nullish(),
+  fechaDeAnulacionSat: fechaOpcional(),
   autorizacionId: idObligatorio(),
   /** La referencia de lo devuelto que no es efectivo y, en la venta directa, quién recibió el dinero. */
   devolucion: esquemaDevolucionDeAnulacion.nullish().transform((devolucion) => devolucion ?? null),

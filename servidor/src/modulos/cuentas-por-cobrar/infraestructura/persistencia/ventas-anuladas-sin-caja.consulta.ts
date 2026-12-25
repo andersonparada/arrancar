@@ -10,7 +10,7 @@ const autorizadora = sql`cuentas_por_cobrar.autorizadora_de_operacion(v.autoriza
 export async function ventasAnuladas(rango: { desde: string; hasta: string }): Promise<VentaSinCajaAnulada[]> {
   const { rows } = await transaccionEnCurso().execute<Record<string, unknown>>(sql`
     select v.id as "ventaId", v.fecha_de_anulacion::text as "fechaDeAnulacion", v.fecha::text as "fechaDeVenta",
-      coalesce(v.numero_impreso, v.numero::text) as numero, v.nombre_del_cliente as cliente, m.nombre as medio,
+      coalesce(v.numero_impreso, v.foto_fiscal->>'numeroDeFactura', v.numero::text) as numero, v.nombre_del_cliente as cliente, m.nombre as medio,
       p.monto::text as monto, p.devuelto_con as "devueltoCon", ${nombreDe(sql`v.vendida_por`)} as vendio,
       ${nombreDe(sql`v.anulado_por`)} as anulo, ${nombreDe(autorizadora)} as autorizo,
       coalesce(${autorizadora} = v.anulado_por, true) as autoaprobada

@@ -76,18 +76,22 @@ export interface OperacionDeVenta {
   montoEnCentavos: number | null;
   /** Solo al anular con merma o salida especial: quien autoriza también aprueba el faltante, así que no puede cambiar. */
   reclasificacion?: Reclasificacion | null;
+  /** Solo al anular una venta con factura: quien autoriza aprueba también por qué se anula. */
+  causa?: string | null;
 }
 
 /**
  * El hash que liga la autorización a la venta (`autorizaciones_de_caja.hash_de_operacion`): sha-256 de
- * `accion|cajaId|referencia|montoEnCentavos`, y con merma o salida especial, además `|destino|causa`. Quien pide la
+ * `accion|cajaId|referencia|montoEnCentavos`, con merma o salida especial `|destino|causa` y, al anular una venta con
+ * factura, `|causaDeAnulacion`. Quien pide la
  * autorización lo calcula con la misma fórmula, y el servidor lo vuelve a calcular al gastarla: una autorización de una
  * venta no sirve para otra.
  */
 export function hashDeAutorizacionDeVenta(operacion: OperacionDeVenta): string {
-  const { accion, cajaId, referencia, montoEnCentavos, reclasificacion } = operacion;
+  const { accion, cajaId, referencia, montoEnCentavos, reclasificacion, causa } = operacion;
   const delDestino = reclasificacion ? [reclasificacion.causa, reclasificacion.causaConcreta] : [];
-  return sha256([accion, cajaId, referencia, montoEnCentavos ?? '', ...delDestino].join('|'));
+  const deLaFactura = causa ? [causa] : [];
+  return sha256([accion, cajaId, referencia, montoEnCentavos ?? '', ...delDestino, ...deLaFactura].join('|'));
 }
 
 export interface LotesVencidosAutorizables {

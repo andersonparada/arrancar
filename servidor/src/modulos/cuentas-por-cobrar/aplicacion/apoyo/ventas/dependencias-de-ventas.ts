@@ -1,3 +1,4 @@
+import type { PiezasDeAnulacionDeFactura } from './con-factura/anulacion-de-la-factura.js';
 import type { AjustesVigentes } from '../../puertos/puertos-de-conteos.js';
 import type { DineroGuardado } from '../../puertos/puerto-del-dinero-guardado.js';
 import type { AnulacionDirectaDeVenta } from '../../puertos/puertos-de-anulacion-directa.js';
@@ -34,7 +35,8 @@ export const RECURSO_DE_VENTAS = 'cuentas-por-cobrar.ventas';
 
 /** Anular una venta además puede devolver dinero desde el turno de hoy. */
 export type DependenciasDeAnularVenta = DependenciasDeVentas &
-  DependenciasDeDevolucionDeCaja & {
+  DependenciasDeDevolucionDeCaja &
+  PiezasDeAnulacionDeFactura & {
     consultasDeTurnos: ConsultasDeTurnos;
     anulacionDirecta: AnulacionDirectaDeVenta;
     dinero: Pick<DineroGuardado, 'saldosAl'>;

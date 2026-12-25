@@ -17,7 +17,7 @@ import {
   porcentajeDe,
   porcentajeEnCentesimas,
 } from './importes-de-venta.js';
-import { conElPrecioDelMenu, type MenusDelDia } from './precio-del-menu.js';
+import { conElPrecioDelMenu, conElPrecioEscrito, type MenusDelDia } from './precio-del-menu.js';
 import { repartirCombo } from './reparto-de-combo.js';
 import type { ClaseFiscalDeProducto, DescargaDeProducto, TipoDeProducto } from './producto.js';
 
@@ -51,6 +51,8 @@ export interface LineaPedida {
   loteId?: string | null;
   /** El menú del día del que se toma el precio. */
   menuId?: string | null;
+  /** Solo en la venta con factura hecha en otro sistema: el precio que ella dice. Sin `precioEscrito` no se mira. */
+  precioUnitario?: string | null;
 }
 
 /** Los topes de descuento de la empresa, en centésimas de punto porcentual (10 % = 1000). */
@@ -100,6 +102,8 @@ export interface OpcionesDeCalculo {
   controlaExistencias: boolean;
   /** Los menús activos del día de la venta que se nombran en las líneas. */
   menus?: MenusDelDia;
+  /** Las líneas traen su precio porque copian una factura ya emitida (VCJ-9). */
+  precioEscrito?: boolean;
 }
 
 /** Revisa que el producto (y los componentes de un combo) se pueda vender según lo que la empresa usa. */
@@ -193,7 +197,8 @@ export class CalculoDeLineas {
     for (const pedida of pedidas) {
       const pedido = productos.get(pedida.productoId);
       if (!pedido) throw new ProductoNoVendible('Un producto de la venta no existe.');
-      const producto = conElPrecioDelMenu(pedido, pedida.menuId, this.opciones.menus);
+      const delDia = conElPrecioDelMenu(pedido, pedida.menuId, this.opciones.menus);
+      const producto = this.opciones.precioEscrito ? conElPrecioEscrito(delDia, pedida.precioUnitario) : delDia;
       const armada = this.armarLinea(producto, pedida);
       subtotal += armada.bruto;
       descuento += armada.descuento;

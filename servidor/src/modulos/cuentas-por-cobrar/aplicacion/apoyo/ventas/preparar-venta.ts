@@ -1,15 +1,6 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import type { Caja } from '../../../dominio/caja.js';
-import {
-  CajaDirectaConCajaEncendida,
-  FormaInactiva,
-  FormaNoPermitida,
-  FuncionApagada,
-  FuncionesSinConfigurar,
-  TurnoNoAbierto,
-  VentaInvalida,
-} from '../../../dominio/errores-de-ventas.js';
+import { FormaInactiva, FormaNoPermitida, VentaInvalida } from '../../../dominio/errores-de-ventas.js';
 import type { PropiedadesDeForma } from '../../../dominio/forma-de-venta.js';
 import { motivoDeControl } from '../../../dominio/motivo-y-fecha-de-venta.js';
 import type { FuncionesDeLaEmpresa } from '../../puertos/puertos-de-ventas.js';
@@ -19,6 +10,7 @@ import type { ResolutorDeCobroDirecto } from './resolutor-de-cobro-directo.js';
 import type { ResolutorDeDescuento } from './resolutor-de-descuento.js';
 import type { ResolutorDeFecha } from './resolutor-de-fecha.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
+import { funcionesParaVender, turnoParaVender } from './funciones-y-turno.js';
 import type { EntradaDeVenta, VentaPreparada } from './venta-preparada.js';
 
 /** Los resolutores que deciden lo que una venta necesita más allá de sus líneas. */
@@ -38,8 +30,8 @@ export class PrepararVenta {
 
   async preparar(entrada: EntradaDeVenta): Promise<VentaPreparada> {
     const { operador, solicitud, caja } = entrada;
-    const funciones = await this.funcionesDe(entrada);
-    const turnoId = await this.turnoDe(caja);
+    const funciones = await funcionesParaVender(this.dependencias.paraVender, caja, solicitud);
+    const turnoId = await turnoParaVender(this.dependencias.paraVender, caja);
     const forma = await this.formaDe(entrada);
     const { calculo, sinExistencia, loteVencido } = await this.calculoDe(entrada, funciones);
     const { inscrita, motivo } = await this.motivoDe(entrada);
@@ -82,27 +74,6 @@ export class PrepararVenta {
     const inscrita = await this.dependencias.paraVender.estaInscrita(operador.empresaId);
     const pedido = { motivo: solicitud.motivoDeControl, texto: solicitud.motivoDeControlTexto };
     return { inscrita, motivo: motivoDeControl(pedido, { inscrita, entrega: solicitud.entrega }) };
-  }
-
-  /** Con la caja encendida se vende con turno; la directa solo se usa con la caja apagada (§24.3). */
-  private async funcionesDe({ caja, solicitud }: EntradaDeVenta): Promise<FuncionesDeLaEmpresa> {
-    const funciones = await this.dependencias.paraVender.funciones();
-    if (!funciones) throw new FuncionesSinConfigurar('La empresa no tiene configuradas sus funciones de ventas.');
-    const alFiado = solicitud.condicion === 'credito' && solicitud.pagos.length === 0;
-    if (caja.esDirecta && funciones.caja && !alFiado) {
-      throw new CajaDirectaConCajaEncendida('Con la caja encendida, la venta directa solo se hace a crédito sin pago.');
-    }
-    if (!caja.esDirecta && !funciones.caja) {
-      throw new FuncionApagada('La caja está apagada para esta empresa: venda en la caja «Venta directa».');
-    }
-    return funciones;
-  }
-
-  private async turnoDe(caja: Caja): Promise<string | null> {
-    if (caja.esDirecta) return null;
-    const turnoId = await this.dependencias.paraVender.turnoAbierto(caja.id.valor);
-    if (!turnoId) throw new TurnoNoAbierto('La caja no tiene un turno abierto: ábralo para vender.');
-    return turnoId;
   }
 
   /** La forma de control, activa y permitida para esa caja y ese usuario (§3.3). */

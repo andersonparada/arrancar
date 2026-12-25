@@ -8539,3 +8539,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-24 — CXC-DG-C corta, opción en Planilla. Hecho.** Se paga una planilla o un anticipo «Del dinero guardado de
   las ventas» desde sus ventanas, y sus anulaciones dicen que el efectivo vuelve allí. Falta la revisión de `seguridad`:
   `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §28.
+- **2026-12-25 — Ventas y cobros VCJ-9 corta, commits 2 a 4 (servidor).** La venta de una factura hecha en otro sistema se
+  registra y se anula en una sola operación (bodega, Libro de ventas, cartera y recibo); por error de captura la factura
+  queda libre y anulada en la SAT sigue ocupada. Migraciones `0042` y `0043` de Cuentas por cobrar. Faltan las pantallas:
+  `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-9 corta: commits 2 a 4».

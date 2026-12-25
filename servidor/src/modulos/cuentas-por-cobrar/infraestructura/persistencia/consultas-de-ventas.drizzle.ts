@@ -3,8 +3,9 @@ import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores
 import { nombreCompleto } from '../../../core/identidad/infraestructura/persistencia/consultas-usuarios.drizzle.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
-import type { LineaDeVentaDto, PagoDeVentaDto, VentaDto } from '../../aplicacion/dto/venta.dto.js';
+import type { FacturaDeVentaDto, LineaDeVentaDto, PagoDeVentaDto, VentaDto } from '../../aplicacion/dto/venta.dto.js';
 import type { ConsultasDeVentas } from '../../aplicacion/puertos/puertos-de-ventas.js';
+import { certificacionesFel } from './certificaciones-fel.tablas.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
 import { documentosDeReemplazo } from './documentos-de-reemplazo.drizzle.js';
 import { leerPagosDeLaVenta } from './pagos-de-la-venta.drizzle.js';
@@ -48,10 +49,29 @@ const resultado = (venta: Fila) => ({
 });
 
 /** Lo que la pantalla ve de la cabecera de una venta; nunca el costo ni los datos de control internos. */
-const cabecera = (venta: Fila, vendedor: string): Omit<VentaDto, 'lineas' | 'pagos' | 'documentosDeInventario'> => ({
+const cabecera = (
+  venta: Fila,
+  vendedor: string,
+): Omit<VentaDto, 'lineas' | 'pagos' | 'documentosDeInventario' | 'factura'> => ({
   ...identidad(venta, vendedor),
   ...resultado(venta),
 });
+
+async function facturaDeLaVenta(certificacionId: string): Promise<FacturaDeVentaDto | null> {
+  const [fila] = await transaccionEnCurso()
+    .select({
+      tipoDte: certificacionesFel.tipoDte,
+      serie: certificacionesFel.serie,
+      numero: certificacionesFel.numero,
+      autorizacion: certificacionesFel.autorizacion,
+      fechaDeEmision: certificacionesFel.fechaDeEmision,
+      verificacion: certificacionesFel.verificacion,
+      estadoSat: certificacionesFel.estadoSat,
+    })
+    .from(certificacionesFel)
+    .where(eq(certificacionesFel.id, certificacionId));
+  return fila ?? null;
+}
 
 /** La seguridad por alcance de la caja limita lo que se ve; en la caja directa, cada quien ve sus ventas. */
 export class ConsultasDeVentasDrizzle implements ConsultasDeVentas {
@@ -61,6 +81,7 @@ export class ConsultasDeVentasDrizzle implements ConsultasDeVentas {
     const vendedor = await this.nombreDeQuienVendio(venta.vendidaPor);
     return {
       ...cabecera(venta, vendedor),
+      factura: venta.certificacionId ? await facturaDeLaVenta(venta.certificacionId) : null,
       documentosDeInventario: await documentosDeReemplazo(ventaId),
       lineas: await this.lineas(ventaId),
       pagos: await this.pagos(ventaId),

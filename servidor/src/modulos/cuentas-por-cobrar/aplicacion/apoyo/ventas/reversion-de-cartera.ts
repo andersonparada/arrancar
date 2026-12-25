@@ -45,7 +45,8 @@ export class ReversionDeCartera {
     if (!venta.cargoId && recibos.length === 0) return;
     await this.exigirQueSePueda(venta, recibos);
     await this.anularRecibos(anulacion, recibos);
-    if (venta.cargoId) await this.anularCargo(anulacion, venta.cargoId);
+    // El cargo de una factura lo anula el Libro de ventas al anular su documento.
+    if (venta.cargoId && venta.clase !== 'formal') await this.anularCargo(anulacion, venta.cargoId);
   }
 
   private async exigirQueSePueda(venta: VentaParaAnular, recibos: RecibosDeLaVenta): Promise<void> {
