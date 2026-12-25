@@ -13,6 +13,7 @@ vi.mock('@/modulos/core/almacenes/sesion', () => ({ usarSesion: () => ({ puede: 
 vi.mock('@/modulos/core/composables/usar-carga', () => ({
   usarCarga: () => ({ datos: ref(null), cargando: ref(false), fallo: ref(null), cargar: recargas.ficha }),
 }));
+vi.mock('../carga-inicial/usar-saldo-inicial', () => ({ usarSaldoInicial: () => null }));
 vi.mock('../../servicios/ciclos.api', () => ({ apiCiclos: {} }));
 vi.mock('../aplicaciones/usar-aplicaciones', () => ({ usarAplicaciones: () => ({}) }));
 vi.mock('../cosechas/usar-cosechas', () => ({ usarCosechas: () => ({}) }));
@@ -43,5 +44,11 @@ describe('usarFichaDeCiclo', () => {
     const base = { veCostos: true, veLabores: false, veAplicaciones: false, veCosechas: false, vePerdidas: false };
     expect(pestanasDeCiclo({ ...base, veCierre: true }).map((p) => p.clave)).toContain('cierre');
     expect(pestanasDeCiclo(base).map((p) => p.clave)).not.toContain('cierre');
+  });
+
+  it('la pestaña «Ya gastado» va junto al resumen y solo cuando hay algo que ver o anotar', () => {
+    const base = { veCostos: true, veLabores: true, veAplicaciones: false, veCosechas: false, vePerdidas: false };
+    expect(pestanasDeCiclo({ ...base, veGastado: true })[1]).toEqual({ clave: 'gastado', texto: 'Ya gastado' });
+    expect(pestanasDeCiclo(base).map((p) => p.clave)).not.toContain('gastado');
   });
 });

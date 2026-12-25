@@ -60,10 +60,13 @@ export const TEXTOS_DE_ACCION: Record<AccionDePlantacion, TextosDeAccionDePlanta
   },
 };
 
-/** Las acciones que el servidor puede aceptar según el estado de la plantación (el servidor decide al enviarlas). */
-export function accionesPosibles(estado: EstadoDePlantacion): AccionDePlantacion[] {
+/**
+ * Las acciones que el servidor puede aceptar según el estado de la plantación (el servidor decide al enviarlas). Si su
+ * activo ya existía al empezar (`ligada`), su baja se hace en Activos fijos y aquí no se ofrece nada de producción.
+ */
+export function accionesPosibles(estado: EstadoDePlantacion, ligada = false): AccionDePlantacion[] {
   if (estado === 'en_formacion') return ['iniciar'];
-  if (estado === 'en_produccion') return ['anular_inicio', 'retirar'];
+  if (estado === 'en_produccion' && !ligada) return ['anular_inicio', 'retirar'];
   return [];
 }
 

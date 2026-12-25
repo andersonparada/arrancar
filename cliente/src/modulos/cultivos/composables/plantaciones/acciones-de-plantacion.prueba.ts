@@ -38,3 +38,9 @@ describe('acciones de una plantación', () => {
     expect(faltaParaLaAccion(edicion({ accion: 'retirar', texto: 'Renovación' }))).toBeNull();
   });
 });
+
+describe('una plantación ligada a un activo que ya existía', () => {
+  it('no ofrece anular el inicio ni retirar: eso se hace en Activos fijos', () => {
+    expect(accionesPosibles('en_produccion', true)).toEqual([]);
+  });
+});
