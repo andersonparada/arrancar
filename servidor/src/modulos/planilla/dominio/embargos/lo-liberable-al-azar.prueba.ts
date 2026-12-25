@@ -124,6 +124,10 @@ function atrasosSinEntregar({ lineas, frenos }: Escenario, linea: LineaRetenida,
   return suyos.some(esTotal) ? porPagar(linea) : parteDeLaCifra(lineas, linea.lineaId, sumaDeCifras(suyos));
 }
 
+/** Todos los grupos de órdenes, sin el vacío. */
+const gruposDe = (ids: string[]): string[][] =>
+  ids.reduce<string[][]>((grupos, id) => [...grupos, ...grupos.map((grupo) => [...grupo, id])], [[]]).slice(1);
+
 /** La regla: la disputa menos lo que reclaman las no nombradas sin su consentimiento y menos lo que ya salió. */
 function maximoDirecto(escenario: Escenario, linea: LineaRetenida, nombradas: string[]): number {
   const sinNombrar = Object.keys(escenario.frenos).filter((id) => !nombradas.includes(id));
@@ -139,7 +143,11 @@ function maximoDirecto(escenario: Escenario, linea: LineaRetenida, nombradas: st
     linea.liberaciones.reduce((suma, { monto, nombradas: otras }) => suma + Math.min(monto, levanta([...otras])), 0),
     levanta(linea.liberaciones.flatMap(({ nombradas: otras }) => [...otras])),
   );
-  const reservado = Math.max(reclamado - consentido, atrasosSinEntregar(escenario, linea, sinNombrar));
+  const porGrupo = gruposDe(sinNombrar).map((grupo) => {
+    const salio = linea.liberaciones.filter(({ nombradas: otras }) => otras.some((id) => grupo.includes(id)));
+    return reclaman(escenario, linea, grupo) - salio.reduce((suma, { monto }) => suma + monto, 0);
+  });
+  const reservado = Math.max(reclamado - consentido, ...porGrupo, atrasosSinEntregar(escenario, linea, sinNombrar));
   const queda = porPagar(linea) - reservado;
   const suelta = Math.min(disputaDirecta(escenario, linea) - reservado - linea.pagadoLiberado, queda);
   return Math.max(0, suelta - linea.liberable);

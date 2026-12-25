@@ -15919,8 +15919,14 @@ disputado. **Decisiones al programar**
    toman otros Q100 y solo una resolución que nombre esa orden los suelta). El tope sobre lo que queda por pagar evita
    soltar lo de una orden sin nombrar cuando la disputa crece después de pagar la parte libre (corregido en la segunda
    revisión del 6a; el doble descuento con atrasos y este piso, en su cierre).
+   - **Lo consentido tiene un tope por orden** (corregido en la revisión del cierre del 6a): para cada grupo de órdenes
+     sin nombrar, lo reservado es al menos lo que el grupo frena solo, menos lo que salió o está autorizado con las
+     liberaciones que nombraban a alguna de él. Así lo que una orden ya no necesita no se le descuenta a otra (línea de
+     Q3,500, A frena Q500 y C Q1,000: tras liberar dos veces Q500 nombrando a A y una nombrando a C quedan Q1,500, no
+     Q2,000). Solo se combinan las órdenes sin nombrar que alguna liberación anterior nombró (las demás van en todos los
+     grupos, porque una orden más nunca frena menos); si pasan de 10, no se descuenta ningún consentimiento.
    - **Se frena de más** cuando dos órdenes frenan el mismo dinero y dos liberaciones separadas nombran una cada una:
-     ninguna levanta el freno por sí sola y no se descuenta nada. Nunca se frena de menos por eso.
+     ninguna levanta el freno por sí sola y no se descuenta nada.
    - También se frena de más si lo autorizado y aún sin pagar nombraba a una orden con atrasos y la resolución nueva no la
      nombra: el piso de los atrasos no le descuenta lo autorizado.
    - Pagar una liberación no aumenta lo que de una línea puede salir en total (libre, autorizado y por pedir). Lo que sí
