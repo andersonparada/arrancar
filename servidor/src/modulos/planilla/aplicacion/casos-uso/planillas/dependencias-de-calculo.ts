@@ -6,6 +6,7 @@ import { MesDeIgssPresentado } from '../../../dominio/declaraciones/errores-de-d
 import { PeriodoContableCerrado, PlanillaFueraDeAlcance } from '../../../dominio/errores-de-planilla.js';
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import type { CalculadorDeLaPlanilla } from '../../calculador-de-planilla.js';
+import type { RepartidorDeCostos } from '../../repartidor-de-costos.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { DiasAlAprobar } from '../../puertos/puertos-de-dias-al-aprobar.js';
 import type { JornadasAlAprobar } from '../../puertos/puertos-de-jornadas-al-aprobar.js';
@@ -29,6 +30,8 @@ import type { DependenciasDePlanillas } from './dependencias-de-planillas.js';
 /** Lo que usan los casos de uso que calculan, ajustan, aprueban y anulan una planilla. */
 export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   calculador: CalculadorDeLaPlanilla;
+  /** A qué tarjetas y destinos va cada línea de cada recibo (PL-11a). */
+  repartidor: RepartidorDeCostos;
   politicas: PoliticasDeLaPlanilla;
   recibos: RepositorioDeRecibos;
   consultasDeRecibos: ConsultasDeRecibos;

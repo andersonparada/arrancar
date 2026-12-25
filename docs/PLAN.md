@@ -8506,3 +8506,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   faltantes por persona, lo anotado después del corte, antigüedad estimada), «Quizá ya se depositó» y sus pruebas; cuánto pasó
   de lo guardado solo lo ve quien ve el saldo. Sin migraciones ni permisos nuevos. Falta la revisión de `seguridad` y
   `contador-guatemala`: `docs/modulos/diseno-ventas-y-caja.md`, «CXC-DG-A2: cómo quedó».
+- **2026-12-24 — Planilla PL-11a (costo por labor, primera parte).** El recibo se reparte línea por línea entre las labores del
+  día de la cuadrilla y el destino de la persona (`planilla.repartos_de_linea`), el costo queda con una fila por labor y las tres
+  consultas ya no repiten montos. Una labor de siembra va a producción de Cultivos; descargar la transitoria es PL-11b
+  (migraciones `0144` a `0146` de Planilla; `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.19).

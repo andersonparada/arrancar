@@ -11,7 +11,7 @@ import type { ComputoDeFiniquitoDto } from '../../aplicacion/dto/computo-de-fini
 import { computoDto } from './computos-de-finiquito.mapeador.js';
 import { computosDeFiniquito } from './computos-de-finiquito.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
-import { costosDeRecibo } from './costos-de-recibo.tablas.js';
+import { repartosDeLinea } from './repartos-de-linea.tablas.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { lineaDto, type FilaDeLinea } from './lineas-de-recibo.dto.mapeador.js';
 import { delDescuentoDe, referenciasDeEmbargo, type DelDescuento } from './descuento-de-la-linea.drizzle.js';
@@ -30,9 +30,11 @@ const COLUMNAS_DE_LA_LINEA_PARA_EL_EVENTO = {
   conceptoId: lineasDeRecibo.conceptoId,
   tipo: lineasDeRecibo.tipo,
   naturaleza: lineasDeRecibo.naturaleza,
-  monto: lineasDeRecibo.monto,
-  destino: costosDeRecibo.destino,
-  localidadId: costosDeRecibo.localidadDeDestinoId,
+  monto: repartosDeLinea.monto,
+  destino: repartosDeLinea.destino,
+  localidadId: repartosDeLinea.localidadDeDestinoId,
+  moduloDeRubro: repartosDeLinea.moduloDeRubro,
+  tarjetaId: repartosDeLinea.tarjetaId,
   lineaId: lineasDeRecibo.id,
 };
 
@@ -87,13 +89,14 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
       .from(lineasDeRecibo)
       .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
       .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))
-      .innerJoin(costosDeRecibo, eq(costosDeRecibo.reciboId, recibos.id))
+      .innerJoin(repartosDeLinea, eq(repartosDeLinea.lineaId, lineasDeRecibo.id))
       .where(eq(recibos.planillaId, planillaId))
-      .orderBy(asc(recibos.numero), asc(lineasDeRecibo.id));
+      .orderBy(asc(recibos.numero), asc(lineasDeRecibo.id), asc(repartosDeLinea.tarjetaId));
     const descuentos = await this.descuentosDeLasLineas(planillaId);
     const referencias = await referenciasDeEmbargo([...descuentos.values()].map(({ descuentoId }) => descuentoId));
-    return filas.map(({ lineaId, ...fila }) => ({
+    return filas.map(({ lineaId, tarjetaId, ...fila }) => ({
       ...fila,
+      deLaPersona: tarjetaId === null,
       monto: aCentavos(fila.monto),
       ...delDescuentoDe(descuentos.get(lineaId), referencias),
     }));

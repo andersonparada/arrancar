@@ -7,6 +7,7 @@ import {
   type AjusteDeLinea,
   type LineaGuardada,
   type RecalculoDeDependientes,
+  type ReciboRecalculado,
 } from '../../../dominio/ajuste-de-linea.js';
 import { exigirAjusteDentroDelPlan } from '../../../dominio/plan-del-ajuste.js';
 import { proyectarMontosDeRecibo, type ReciboDto, type SolicitudDeAjuste } from '../../dto/recibo.dto.js';
@@ -85,7 +86,7 @@ export class AjustarLinea {
     await this.exigirPlan(propiedades, { antes, nuevo });
     const recalculo = await this.recalculoDe(operador, { propiedades, suyos, posicion });
     const ajuste = ajustarLinea(suyos[posicion]!.lineas, nuevo, recalculo);
-    await recibos.guardarAjuste(linea.reciboId, ajuste);
+    await this.guardarRecibo(operador, { planillaId: linea.planillaId, recibo: suyos[posicion]!, ajuste });
     suyos[posicion] = { ...suyos[posicion]!, lineas: ajuste.lineas };
     await this.recalcularPosteriores(operador, { propiedades, suyos, posicion });
     const { planillaId, reciboId } = linea;
@@ -146,8 +147,23 @@ export class AjustarLinea {
     for (let posicion = datos.posicion + 1; posicion < suyos.length; posicion++) {
       const recalculo = await this.recalculoDe(operador, { ...datos, posicion });
       const recalculado = recalcularRecibo(suyos[posicion]!.lineas, recalculo);
-      await this.dependencias.recibos.guardarAjuste(suyos[posicion]!.reciboId, recalculado);
+      const planillaId = datos.propiedades.id.valor;
+      await this.guardarRecibo(operador, { planillaId, recibo: suyos[posicion]!, ajuste: recalculado });
       suyos[posicion] = { ...suyos[posicion]!, lineas: recalculado.lineas };
     }
+  }
+
+  /** El recibo ajustado se vuelve a repartir entre sus tarjetas y el destino de la persona. */
+  private async guardarRecibo(
+    operador: Operador,
+    datos: { planillaId: string; recibo: ReciboConLineas; ajuste: ReciboRecalculado },
+  ): Promise<void> {
+    const { planillaId, recibo, ajuste } = datos;
+    const { trabajadorId, reciboId, diasPagados, periodoDesde, periodoHasta, persona } = recibo;
+    const periodo = { desde: periodoDesde, hasta: periodoHasta };
+    const porRepartir = { lineas: ajuste.lineas, diasPagados, periodo, persona };
+    const recibos = [{ trabajadorId, recibo: porRepartir }];
+    const [reparto] = await this.dependencias.repartidor.repartir(operador, { planillaId, recibos });
+    await this.dependencias.recibos.guardarAjuste(reciboId, ajuste, reparto!);
   }
 }
