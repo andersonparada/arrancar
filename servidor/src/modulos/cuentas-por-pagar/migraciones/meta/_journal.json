@@ -148,6 +148,20 @@
       "when": 1798127204349,
       "tag": "0020_sop_1b_configuracion_permanente",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798189361514,
+      "tag": "0021_cxc_dg_g_dinero_guardado",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798189363759,
+      "tag": "0022_cxc_dg_g_columnas_fijas",
+      "breakpoints": true
     }
   ]
 }

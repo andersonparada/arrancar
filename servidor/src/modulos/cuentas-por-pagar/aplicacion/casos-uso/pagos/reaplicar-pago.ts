@@ -18,6 +18,7 @@ import { exigirLineasValidas, type LineaPedida } from '../../../dominio/registro
 import type { PagoDto } from '../../dto/registro-de-pago.dto.js';
 import { bloquear } from '../acciones/dependencias-de-acciones.js';
 import { AnuladorDelPago, RECURSO_DE_PAGOS } from './anulador-del-pago.js';
+import { BancarizacionAlReaplicar } from './bancarizacion-al-reaplicar.js';
 import { pagoVigenteBloqueado } from './anular-pago.js';
 import { aplicacionDelEvento } from './armado-del-pago.js';
 import { exigirFechaDesdeElInicio } from './comunes-del-registro.js';
@@ -77,7 +78,10 @@ export class ReaplicarPago {
   private readonly desglose: DesgloseDelPago;
   private readonly desgloseEnEfectivo: DesgloseDelPagoEnEfectivo;
 
+  private readonly bancarizacion: BancarizacionAlReaplicar;
+
   constructor(private readonly dependencias: DependenciasDeCambiarPagos) {
+    this.bancarizacion = new BancarizacionAlReaplicar(dependencias);
     this.revisor = new RevisorDelPago(dependencias);
     this.anulador = new AnuladorDelPago(dependencias);
     this.lector = new LectorDelPago(dependencias);
@@ -109,6 +113,7 @@ export class ReaplicarPago {
     const antes = await this.lector.leer(operador, pago);
     const previas = await this.revisor.revisar(pago.proveedorId, pedido.lineas, await this.devueltos(pago));
     exigirCargosNuevos(pago, previas, fechaDeInicio);
+    await this.bancarizacion.exigir(operador, { pago, lineas: previas, fechaDeInicio });
     const hoy = await reloj.hoy(operador);
     const ajustes = await this.anulador.anularDiferencias(operador, pago, { motivo: pedido.motivo, fecha: hoy });
     const despues = await this.guardarLineas(pago, previas);
@@ -151,6 +156,7 @@ export class ReaplicarPago {
       if (contrasena) contrasenaIds.add(contrasena.id);
     }
     const cargoIds = new Set([...pago.lineas, ...pedido.lineas].map(({ cargoId }) => cargoId));
+    await this.bancarizacion.bloquear(pago);
     for (const id of [...contrasenaIds].sort()) await contrasenas.bloquear(id);
     for (const id of [...cargoIds].sort()) await bloquear(documentos, id);
     return { pago, nota };

@@ -2,6 +2,10 @@ import type { FastifyPluginAsync } from 'fastify';
 import '../../core/contratos/bancos.contratos.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import type { DependenciasDeEfectivo } from '../aplicacion/casos-uso/efectivo/dependencias-de-efectivo.js';
+import { PagarConLoGuardado } from '../aplicacion/casos-uso/efectivo/pagar-con-lo-guardado.js';
+import { DineroGuardadoEnMediador } from '../infraestructura/dinero-guardado-en-mediador.js';
+import { PagosPorClaveDrizzle } from '../infraestructura/persistencia/pagos-por-clave.drizzle.js';
+import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
 import { RegistrarPagosEnEfectivo } from '../aplicacion/casos-uso/efectivo/registrar-pagos-en-efectivo.js';
 import { PagosEnEfectivoControlador } from '../http/pagos-en-efectivo.controlador.js';
 import { rutasDePagosEnEfectivo } from '../http/pagos-en-efectivo.rutas.js';
@@ -31,10 +35,18 @@ import { RepositorioDeRetirosDrizzle } from '../infraestructura/persistencia/rep
 import { TopeDeDiferenciaDelPagoEnConfiguracion } from '../infraestructura/tope-de-diferencia-del-pago-en-configuracion.js';
 import { UmbralDeBancarizacionEnConfiguracion } from '../infraestructura/umbral-de-bancarizacion-en-configuracion.js';
 
-/** Raíz de composición de los pagos en efectivo: repartir el efectivo de un retiro entre uno o varios proveedores. */
+/** Raíz de composición de los pagos en efectivo: repartir un retiro entre proveedores y pagar con el dinero guardado. */
 export function rutasDePagosEnEfectivoComponidas(): FastifyPluginAsync {
+  const paraRepartir = dependencias();
   return rutasDePagosEnEfectivo(
-    new PagosEnEfectivoControlador({ repartir: new RegistrarPagosEnEfectivo(dependencias()) }),
+    new PagosEnEfectivoControlador({
+      repartir: new RegistrarPagosEnEfectivo(paraRepartir),
+      conLoGuardado: new PagarConLoGuardado({
+        ...paraRepartir,
+        porClave: new PagosPorClaveDrizzle(),
+        dineroGuardado: new DineroGuardadoEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
+      }),
+    }),
   );
 }
 

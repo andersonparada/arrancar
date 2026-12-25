@@ -4,8 +4,10 @@ import { AccesoDenegado } from '../../core/compartido/aplicacion/errores.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { PERMISO_SIN_BANCARIZAR, type PagosEnEfectivoControlador } from './pagos-en-efectivo.controlador.js';
 import {
+  esquemaPagoConLoGuardado,
   esquemaPagosEnEfectivo,
   esquemaParamsDeRetiroConPagos,
+  type PagoConLoGuardadoSolicitado,
   type PagosEnEfectivoSolicitados,
 } from './pagos-en-efectivo.esquemas-http.js';
 
@@ -27,13 +29,23 @@ async function exigirLosPermisosDelCuerpo(solicitud: FastifyRequest<{ Body: Pago
   }
 }
 
-/** Repartir el efectivo de un retiro entre uno o varios proveedores (`pagos.pagar-en-efectivo`). */
+async function exigirSinBancarizarSiHayMotivo(solicitud: FastifyRequest<{ Body: PagoConLoGuardadoSolicitado }>) {
+  const pide = Boolean(solicitud.body?.motivoSinBancarizar);
+  if (pide && !solicitud.contexto?.permisos.has(PERMISO_SIN_BANCARIZAR)) throw new AccesoDenegado();
+}
+
+/** Pagar en efectivo (`pagos.pagar-en-efectivo`): repartir un retiro o pagar con el dinero guardado de las ventas. */
 export function rutasDePagosEnEfectivo(controlador: PagosEnEfectivoControlador): FastifyPluginAsyncZod {
   return async (app) => {
     app.post('/cuentas-por-pagar/retiros/:id/pagos', {
       schema: { tags, params: esquemaParamsDeRetiroConPagos, body: esquemaPagosEnEfectivo },
       preHandler: [proteger({ permiso: 'cuentas-por-pagar.pagos.pagar-en-efectivo' }), exigirLosPermisosDelCuerpo],
       handler: controlador.repartir,
+    });
+    app.post('/cuentas-por-pagar/pagos/con-dinero-guardado', {
+      schema: { tags, body: esquemaPagoConLoGuardado },
+      preHandler: [proteger({ permiso: 'cuentas-por-pagar.pagos.pagar-en-efectivo' }), exigirSinBancarizarSiHayMotivo],
+      handler: controlador.conLoGuardado,
     });
   };
 }

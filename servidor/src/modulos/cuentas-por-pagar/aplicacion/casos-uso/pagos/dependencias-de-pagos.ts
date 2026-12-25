@@ -26,6 +26,8 @@ import type {
   TopeDeDiferenciaDelPago,
 } from '../../puertos/puertos-de-pagos.js';
 import type { TiposDeCambioPorPagar } from '../../puertos/puertos-de-moneda.js';
+import type { BancarizacionDelLibro, BloqueoDeBancarizacion } from '../../puertos/puertos-de-efectivo.js';
+import type { DineroGuardadoDeVentas } from '../../puertos/puertos-del-dinero-guardado.js';
 import type { NotasParaLigar } from '../../puertos/puertos-de-notas-para-ligar.js';
 import type { ConsultasDeRetiros, RepositorioDeRetiros } from '../../puertos/puertos-de-retiros.js';
 import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
@@ -105,6 +107,12 @@ export interface DependenciasDeCambiarPagos {
   /** El retiro de un pago en efectivo: se bloquea antes que el pago, y su desglose se vuelve a fijar al anular o reaplicar. */
   retiros: RepositorioDeRetiros;
   consultasDeRetiros: ConsultasDeRetiros;
+  /** Para devolver lo que salió del dinero guardado al anular. */
+  dineroGuardado: DineroGuardadoDeVentas;
+  /** La bancarización de un pago en efectivo se vuelve a mirar al reaplicar. */
+  bloqueoDeBancarizacion: BloqueoDeBancarizacion;
+  bancarizacionDelLibro: BancarizacionDelLibro;
+  fiscal: DatosFiscalesDeLaEmpresa;
   topeDeDiferencia: TopeDeDiferenciaDelPago;
   cargaInicial: CargaInicial;
   auditoria: Auditoria;

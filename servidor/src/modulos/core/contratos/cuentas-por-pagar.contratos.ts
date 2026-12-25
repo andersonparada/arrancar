@@ -1,5 +1,9 @@
 import type { DatosDeChequeAnuladoEnElEvento } from './cuentas-por-pagar-cheques-anulados.contratos.js';
-import type { EfectoDePagoEnContrato, FormaDePagoEnContrato } from './cuentas-por-pagar-pagos.contratos.js';
+import type {
+  AplicacionDelPagoEnElEvento,
+  EfectoDePagoEnContrato,
+  FormaDePagoEnContrato,
+} from './cuentas-por-pagar-pagos.contratos.js';
 import type { DocumentoParaDestino, TipoDeDocumentoDeCompra } from './libro-de-compras.contratos.js';
 
 /**
@@ -151,6 +155,8 @@ declare module '../eventos/bus-eventos.js' {
       movimientoId: string | null;
       cuentaBancariaId: string | null;
       retiroId: string | null;
+      /** El efectivo salió del dinero guardado. Falta en los eventos guardados antes de esa opción. */
+      delDineroGuardado?: boolean;
       sinBancarizar: boolean;
       efecto: EfectoDePagoEnContrato;
       aplicaciones: Array<AplicacionDelPagoEnElEvento>;
@@ -192,6 +198,7 @@ declare module '../eventos/bus-eventos.js' {
       efecto: EfectoDePagoEnContrato;
       movimientoId: string | null;
       retiroId: string | null;
+      delDineroGuardado?: boolean;
     };
     /** Se registró un retiro de efectivo para pagos: el cheque o la nota de débito ya está en Bancos (efectivo que sigue siendo de la empresa). */
     'cuentas-por-pagar.retiro_registrado': {
@@ -285,16 +292,6 @@ declare module '../eventos/bus-eventos.js' {
     /** Se deshizo esa decisión: Contabilidad reversa lo que asentó. */
     'cuentas-por-pagar.cheque_de_apertura_anulado_deshecho': DatosDeChequeAnuladoEnElEvento & { motivo: string };
   }
-}
-
-/** Lo que un pago entregó a un cargo, para que Contabilidad reparta la partida. `retencionDescontadaCentavos` es informativa: Contabilidad no la usa. */
-interface AplicacionDelPagoEnElEvento {
-  documentoId: string;
-  documentoDeCompraId: string | null;
-  origen: OrigenDeDocumentoEnContrato;
-  montoCentavos: number;
-  retencionDescontadaCentavos: number;
-  tieneActivoFijo: boolean;
 }
 
 export {};

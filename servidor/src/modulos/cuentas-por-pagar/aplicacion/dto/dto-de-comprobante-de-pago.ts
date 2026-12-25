@@ -84,7 +84,7 @@ function totalesDelComprobante(ficha: FichaDePagoDto, letras: LetrasDeMoneda | n
 }
 
 function firmasDelComprobante(ficha: FichaDePagoDto): ComprobanteDePagoDto['firmas'] {
-  const rotulos = rotulosDeFirmas(ficha.forma);
+  const rotulos = rotulosDeFirmas(ficha.forma, ficha.delDineroGuardado);
   return {
     entrega: { rotulo: rotulos.entrega, nombre: ficha.retiro?.custodio ?? null },
     recibe: { rotulo: rotulos.recibe, nombre: ficha.recibidoPor },
@@ -125,7 +125,7 @@ export function dtoDelComprobante(
     ...medioYRetiroDelComprobante(ficha),
     contrasenas: contrasenasDelComprobante(ficha.aplicaciones),
     ...totalesDelComprobante(ficha, letras),
-    leyendas: leyendasDelComprobante(ficha.forma),
+    leyendas: leyendasDelComprobante(ficha.forma, ficha.delDineroGuardado),
     firmas: firmasDelComprobante(ficha),
   };
 }

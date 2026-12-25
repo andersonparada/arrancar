@@ -192,6 +192,10 @@ export interface PagoNuevo {
   chequeDeAperturaReferidoId?: string | null;
   /** Solo en efectivo: el retiro de donde sale el dinero, quien recibió por el proveedor y la excepción de bancarización. */
   retiroId?: string | null;
+  /** Solo en efectivo sin retiro, con la clave y la huella con que se reenvía sin duplicarlo. */
+  delDineroGuardado?: boolean;
+  claveDeIdempotencia?: string | null;
+  hashDelContenido?: string | null;
   recibidoPor?: string | null;
   motivoSinBancarizar?: string | null;
   observaciones: string | null;

@@ -410,6 +410,8 @@ Nada de esto es exigencia de ley; es control interno o cuadre de cifras.
 
 funciones → dinero guardado → pago de Planilla o documento de compra → turno del proveedor → venta → recibos (por id) → cargos (por id) → turno → autorización → Bancos. El turno del proveedor lo toma `libro-de-compras.evaluar_bancarizacion` (`pg_advisory_xact_lock` por empresa y proveedor), por eso se llama después de bloquear el documento de compra. Los avisos de Bancos **no** toman el candado del dinero. «Cambiar el pago de la devolución» no mueve dinero guardado y no lo toma: venta → su fila vigente → movimiento de Bancos → autorización → Bancos.
 
+**Excepción: pagar y anular con el dinero guardado (CXC-DG-G, §31).** Ahí el dinero va de último: retiro (si lo hay) → pago → turno del proveedor → contraseñas → cargos → funciones → dinero guardado → contabilización. Hoy no choca con el orden de arriba porque ninguna salida bloquea documentos de compra. Si algún día una salida de gasto toca una compra, primero hay que igualar los dos órdenes.
+
 ### 9.2 Contratos nuevos
 
 | Contrato | Dueño | Qué hace |
@@ -1737,3 +1739,30 @@ Por estos pagos, `efectivo_para_pagos` queda en 0.00 el mismo día. Anular crea 
 | 13 | Reaplicar 1,000.00 de F1 a F2 | Guardado igual; F1 sube 1,000.00 y F2 baja 1,000.00 |
 | 14 | Otra empresa, sin permiso, módulo apagado, sin contraseña, sin autorizar, en dólares | Se rechaza y no queda nada |
 | 15 | Pago desde un retiro del banco | Funciona igual que hoy y no crea salida |
+
+## 31. CXC-DG-G, servidor (commits 1 a 3): cómo quedó (2026-12-25)
+
+**Hecho.** Migraciones `0021` y `0022` de Cuentas por pagar y `0044` de Cuentas por cobrar. Contabilidad no lleva migración: la regla del destino `proveedor` (Debe `efectivo_para_pagos`, Haber `valores_por_depositar`) usa las reglas de VCJ-12.
+
+**Qué quedó**
+- `POST /cuentas-por-pagar/pagos/con-dinero-guardado`, con clave de idempotencia: guarda el pago y, en la misma transacción, ordena `cuentas-por-cobrar.sacar_para_proveedor`. Permisos `pagos.pagar-en-efectivo` y `salidas-de-valores.crear`; sobre el umbral, además la excepción y su motivo.
+- Anular (`pagos.anular`) ordena `cuentas-por-cobrar.devolver_de_proveedor`. Si no encuentra la salida vigente o el monto no coincide, no se anula nada.
+- Reaplicar **cualquier** pago en efectivo, también el de un retiro, vuelve a mirar el umbral con los cargos nuevos; si bloquea y el pago no usó la excepción: «Anule el pago y páguelo de nuevo».
+- Las lecturas: el comprobante lleva la leyenda «Del dinero guardado de las ventas» y firma «Entregado por (empresa)»; R9 lo pone en la columna del retiro; los pagos realizados, en la de la cuenta (pantalla y Excel). La ficha y la lista mandan `delDineroGuardado` para que la pantalla lo diga.
+
+**Decisiones**
+- «A quién se le dio» es el nombre del proveedor; quien recibió queda en el recibo (`recibidoPor`).
+- El motivo de la salida es `Pago a proveedor: <motivo>` solo si la persona escribió uno.
+- El aviso del faltante ya ajustado (regla 5) será un texto fijo de la ventana: no se agrega lectura nueva.
+- Anular exige la fecha de hoy y, con Ventas y cobros apagado, se rechaza con su propio mensaje.
+
+**Límites aceptados**
+- La base no garantiza que cada pago con dinero guardado tenga su salida vigente por el mismo monto: lo hace la transacción y lo revisan las pruebas.
+- Con Cuentas por pagar apagado, una salida a proveedor no se puede anular hasta encenderlo.
+- Quien tiene `salidas-de-valores.ver` ve el proveedor y el monto (§20 M-4).
+
+**Pendiente**
+- Commit 4: pantallas y textos (la opción de pagar, el destino «Proveedor», el texto en ficha y lista, el aviso del faltante y «Otra cosa»).
+- `contador-guatemala`: si el umbral se mide sobre el neto cuando hay retenciones; la fecha del mes anterior permite partir pagos entre dos meses; «Otra cosa» y «gasto» no suman a lo pagado al proveedor. Falta la revisión del commit 3 por `seguridad` y `contador-guatemala`.
+- Aparte: Planilla publica a Contabilidad antes de tomar el candado del dinero guardado (`RegistradorDePagos.guardar`), y con Contabilidad iniciada puede trabarse (`40P01`) contra otra salida; revisar también anticipos y anulaciones, en un commit propio.
+

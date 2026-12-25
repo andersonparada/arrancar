@@ -22,7 +22,9 @@ export type RolDeVentas =
   | 'retiros_del_propietario'
   | 'aportes_del_propietario'
   | 'cuenta_bancaria'
-  | 'concepto_bancario';
+  | 'concepto_bancario'
+  | 'efectivo_para_pagos'
+  | 'proveedores';
 
 const DE_INGRESOS: readonly RolDeVentas[] = ['ingresos_por_ventas', 'concepto_bancario'];
 

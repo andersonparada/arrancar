@@ -36,6 +36,13 @@ const aConversion = (fila: typeof pagos.$inferSelect): ConversionDelPago => ({
   montoEnQuetzalesCentavos: aCentavos(fila.montoEnQuetzales),
 });
 
+const delEfectivo = ({ retiroId, delDineroGuardado, recibidoPor, motivoSinBancarizar }: typeof pagos.$inferSelect) => ({
+  retiroId,
+  delDineroGuardado,
+  recibidoPor,
+  motivoSinBancarizar,
+});
+
 const aPago = (
   fila: typeof pagos.$inferSelect,
   lineas: Array<typeof aplicacionesDePagos.$inferSelect>,
@@ -49,9 +56,7 @@ const aPago = (
   montoCentavos: aCentavos(fila.monto),
   conversion: aConversion(fila),
   movimientoId: fila.movimientoId,
-  retiroId: fila.retiroId,
-  recibidoPor: fila.recibidoPor,
-  motivoSinBancarizar: fila.motivoSinBancarizar,
+  ...delEfectivo(fila),
   observaciones: fila.observaciones,
   motivo: fila.motivo,
   conCargaCerrada: fila.conCargaCerrada,

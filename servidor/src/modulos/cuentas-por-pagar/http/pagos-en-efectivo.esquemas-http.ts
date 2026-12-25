@@ -25,7 +25,28 @@ export const esquemaPagosEnEfectivo = z.object({
   pagos: z.array(pagoEnEfectivo).max(MAXIMO_DE_PAGOS_EN_REPARTO + 1),
 });
 
+/** PostgreSQL no guarda el carácter nulo ni medio carácter suelto: se rechaza por campo y no con un fallo. */
+const textoGuardable = (maximo: number, aviso: string) =>
+  textoOpcional(maximo, aviso).refine(
+    (texto) => !(texto ?? '').includes('\u0000') && !/\p{Surrogate}/u.test(texto ?? ''),
+    'Quite los caracteres no válidos.',
+  );
+
+/** Pagar a un proveedor con el dinero guardado de las ventas: sin diferencias de centavos y con clave obligatoria. */
+export const esquemaPagoConLoGuardado = z.strictObject({
+  proveedorId: pagoEnEfectivo.shape.proveedorId,
+  fecha: pagoEnEfectivo.shape.fecha,
+  recibidoPor: textoGuardable(150, 'El nombre de quien recibe admite hasta 150 caracteres.'),
+  referencia: textoGuardable(100, 'La referencia admite hasta 100 caracteres.'),
+  observaciones: textoGuardable(500, 'Las observaciones admiten hasta 500 caracteres.'),
+  motivo: textoGuardable(300, 'El motivo admite hasta 300 caracteres.'),
+  motivoSinBancarizar: textoGuardable(300, 'El motivo admite hasta 300 caracteres.'),
+  aplicaciones: pagoEnEfectivo.shape.aplicaciones,
+  claveDeIdempotencia: z.uuid({ error: 'Falta la clave del envío.' }),
+});
+
 export const esquemaParamsDeRetiroConPagos = z.object({ id: z.uuid() });
 
+export type PagoConLoGuardadoSolicitado = z.infer<typeof esquemaPagoConLoGuardado>;
 export type PagosEnEfectivoSolicitados = z.infer<typeof esquemaPagosEnEfectivo>;
 export type ParamsDeRetiroConPagos = z.infer<typeof esquemaParamsDeRetiroConPagos>;

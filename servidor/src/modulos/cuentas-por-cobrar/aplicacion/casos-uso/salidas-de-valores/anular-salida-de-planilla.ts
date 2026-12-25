@@ -4,6 +4,7 @@ import { SalidaDePlanillaSeAnulaHoy } from '../../../dominio/salidas/errores-de-
 import type { SalidaDeValores } from '../../../dominio/salidas/salida-de-valores.js';
 import { anularLaSalida } from '../../apoyo/salidas-de-valores/anular-la-salida.js';
 import { RECURSO_DE_SALIDAS } from '../../apoyo/salidas-de-valores/dependencias-de-salidas.js';
+import { motivoRotulado } from '../../apoyo/salidas-de-valores/motivo-rotulado.js';
 import {
   sacarLaDePlanilla,
   type DependenciasDeSalidasDePlanilla,
@@ -12,12 +13,6 @@ import { datosDeSalidaDto } from '../../dto/salida-de-valores.dto.js';
 import { bajandoElDinero, CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
 
 type Corregido = NonNullable<PagoEnEfectivoAnulado['corregido']>;
-
-/** El motivo de una salida admite 300 letras, igual que el de Planilla: si el rótulo no cabe, va solo el motivo. */
-const motivoDesdePlanilla = (motivo: string): string => {
-  const rotulado = `Anulado desde Planilla: ${motivo}`;
-  return [...rotulado].length <= 300 ? rotulado : motivo;
-};
 
 /**
  * Planilla anuló un pago o un anticipo (§20 M-5). Si se pagó con dinero guardado: lo que no salió vuelve con fecha de
@@ -39,7 +34,10 @@ export class AnularSalidaDePlanilla extends CasoDeUsoConFuncion<PagoEnEfectivoAn
     if (aviso.fecha !== hoy) throw new SalidaDePlanillaSeAnulaHoy();
     const { corregido, motivo } = aviso;
     if (corregido?.montoCentavos === salida.efectivoCentavos) return this.ligar(salida, corregido, motivo);
-    await anularLaSalida(this.dependencias, operador, { salida, motivo: motivoDesdePlanilla(motivo) });
+    await anularLaSalida(this.dependencias, operador, {
+      salida,
+      motivo: motivoRotulado('Anulado desde Planilla', motivo),
+    });
     if (corregido) await sacarLaDePlanilla(this.dependencias, operador, { ...corregido, fecha: hoy });
   }
 

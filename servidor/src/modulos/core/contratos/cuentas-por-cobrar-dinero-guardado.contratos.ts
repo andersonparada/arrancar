@@ -41,7 +41,7 @@ export interface SalidaDeValoresEnEvento {
   anioDeNumero: number;
   numero: number;
   fecha: string;
-  destino: 'banco' | 'gasto' | 'dueno' | 'planilla' | 'otro';
+  destino: 'banco' | 'gasto' | 'dueno' | 'planilla' | 'proveedor' | 'otro';
   efectivoCentavos: number;
   /** Solo en `gasto`: su cuenta sale del concepto, y sin comprobante puede no ser deducible. */
   conceptoId: string | null;
@@ -51,6 +51,8 @@ export interface SalidaDeValoresEnEvento {
   /** Solo en `planilla`: exactamente uno de los dos. */
   pagoDePlanillaId: string | null;
   anticipoDePlanillaId: string | null;
+  /** Solo en `proveedor`. Falta en los eventos guardados antes de ese destino. */
+  pagoDeProveedorId?: string | null;
   /** Solo en `banco` (empresa sin el módulo Bancos). */
   banco: string | null;
   cuenta: string | null;

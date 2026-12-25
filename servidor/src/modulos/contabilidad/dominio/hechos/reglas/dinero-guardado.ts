@@ -72,9 +72,11 @@ function cuentaDelDestino(datos: SalidaDeValoresEnEvento, { tipoDePersona }: Con
     if (!tipoDePersona) return null;
     return { rol: tipoDePersona === 'juridica' ? 'cuentas_por_cobrar_a_socios' : 'retiros_del_propietario' };
   }
-  const fijos: Record<'banco' | 'planilla' | 'otro', RolDeCuenta> = {
+  const fijos: Record<'banco' | 'planilla' | 'proveedor' | 'otro', RolDeCuenta> = {
     banco: 'banco_sin_modulo',
     planilla: 'caja_general_de_planilla',
+    // La partida del pago acredita la misma cuenta: queda en cero el mismo día.
+    proveedor: 'efectivo_para_pagos',
     otro: 'salidas_por_clasificar',
   };
   return { rol: fijos[datos.destino] };

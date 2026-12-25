@@ -31,6 +31,10 @@ import {
 import { REGLAS_PARA_ANULAR_PAGO, REGLAS_PARA_REAPLICAR_PAGO } from '../dominio/reglas-de-anulacion-de-pagos.js';
 import { PagosControlador, type CasosDeUsoDePagos } from '../http/pagos.controlador.js';
 import { rutasDePagos } from '../http/pagos.rutas.js';
+import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
+import { BancarizacionDelLibroEnMediador } from '../infraestructura/bancarizacion-del-libro-en-mediador.js';
+import { DineroGuardadoEnMediador } from '../infraestructura/dinero-guardado-en-mediador.js';
+import { BloqueoDeBancarizacionDrizzle } from '../infraestructura/persistencia/bloqueo-de-bancarizacion.drizzle.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { MovimientosDePagosDrizzle } from '../infraestructura/persistencia/movimientos-de-pagos.drizzle.js';
 import { NotasParaLigarDrizzle } from '../infraestructura/persistencia/notas-para-ligar.drizzle.js';
@@ -159,6 +163,9 @@ function piezasParaCambiar(
   return {
     ...paraRegistrar,
     movimientos,
+    dineroGuardado: new DineroGuardadoEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
+    bloqueoDeBancarizacion: new BloqueoDeBancarizacionDrizzle(),
+    bancarizacionDelLibro: new BancarizacionDelLibroEnMediador(),
     retiros: new RepositorioDeRetirosDrizzle(),
     consultasDeRetiros: new ConsultasDeRetirosDrizzle(),
     reglasParaAnular: REGLAS_PARA_ANULAR_PAGO,

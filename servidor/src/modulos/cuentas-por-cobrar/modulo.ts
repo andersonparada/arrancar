@@ -54,7 +54,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
   nombre: 'Ventas y cobros',
   descripcion: 'Ventas de mostrador y de control, caja, crédito y cartera de clientes',
   dependeDe: ['terceros'],
-  usaTablasDe: ['inventarios', 'libro-de-ventas', 'libro-de-compras', 'bancos', 'planilla'],
+  usaTablasDe: ['inventarios', 'libro-de-ventas', 'libro-de-compras', 'bancos', 'planilla', 'cuentas-por-pagar'],
   impedimentosAlDesactivar: {
     bancos: impedimentoDeBancos,
     'cuentas-por-cobrar': impedimentoDeVentas,

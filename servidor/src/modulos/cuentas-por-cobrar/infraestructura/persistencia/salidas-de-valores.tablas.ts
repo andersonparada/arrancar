@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { check, date, foreignKey, index, integer, numeric, text, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import { pagos as pagosAProveedores } from '../../../cuentas-por-pagar/infraestructura/persistencia/pagos.tablas.js';
 import { descuentosProgramados } from '../../../planilla/infraestructura/persistencia/descuentos-programados.tablas.js';
 import { pagos } from '../../../planilla/infraestructura/persistencia/pagos.tablas.js';
 import {
@@ -33,6 +34,7 @@ type T = Cols<
   | 'numeroDeComprobante'
   | 'pagoDePlanillaId'
   | 'anticipoDePlanillaId'
+  | 'pagoDeProveedorId'
   | 'entregadoA'
   | 'motivo'
   | 'claveDeIdempotencia'
@@ -63,6 +65,11 @@ const llaves = (t: T) => [
     columns: [t.anticipoDePlanillaId, t.empresaId],
     foreignColumns: [descuentosProgramados.id, descuentosProgramados.empresaId],
   }),
+  foreignKey({
+    name: 'salidas_de_valores_pago_de_proveedor_fk',
+    columns: [t.pagoDeProveedorId, t.empresaId],
+    foreignColumns: [pagosAProveedores.id, pagosAProveedores.empresaId],
+  }),
 ];
 
 const unicosEIndices = (t: T) => [
@@ -80,6 +87,9 @@ const unicosEIndices = (t: T) => [
   uniqueIndex('salidas_de_valores_anticipo_de_planilla_unico')
     .on(t.anticipoDePlanillaId)
     .where(sql`${t.anticipoDePlanillaId} is not null and ${t.estado} = 'vigente'`),
+  uniqueIndex('salidas_de_valores_pago_de_proveedor_unico')
+    .on(t.pagoDeProveedorId)
+    .where(sql`${t.pagoDeProveedorId} is not null and ${t.estado} = 'vigente'`),
   index('salidas_de_valores_fecha_idx').on(t.empresaId, t.fecha),
   index('salidas_de_valores_concepto_idx')
     .on(t.conceptoId)
@@ -99,6 +109,10 @@ const delDestino = (t: T) => [
   check(
     'salidas_de_valores_planilla_con_un_pago',
     sql`num_nonnulls(${t.pagoDePlanillaId}, ${t.anticipoDePlanillaId}) = case when ${t.destino} = 'planilla' then 1 else 0 end`,
+  ),
+  check(
+    'salidas_de_valores_proveedor_con_su_pago',
+    sql`(${t.destino} = 'proveedor') = (${t.pagoDeProveedorId} is not null)`,
   ),
   check('salidas_de_valores_motivo_obligatorio', sql`${t.destino} not in ('dueno', 'otro') or ${t.motivo} is not null`),
 ];
@@ -144,7 +158,7 @@ const restricciones = (t: T) => [
 
 /**
  * Lo que sale del dinero cobrado sin caja (CXC-DG-C). Nunca se borra ni se corrige: solo se anula. Las de Planilla las
- * crea y las anula Planilla por el mediador.
+ * crea y las anula Planilla por el mediador, y las de un proveedor, Cuentas por pagar.
  */
 export const salidasDeValores = esquemaCuentasPorCobrar.table(
   'salidas_de_valores',
@@ -168,6 +182,7 @@ export const salidasDeValores = esquemaCuentasPorCobrar.table(
     numeroDeComprobante: text(),
     pagoDePlanillaId: uuid(),
     anticipoDePlanillaId: uuid(),
+    pagoDeProveedorId: uuid(),
     entregadoA: text().notNull(),
     motivo: text(),
     claveDeIdempotencia: uuid(),

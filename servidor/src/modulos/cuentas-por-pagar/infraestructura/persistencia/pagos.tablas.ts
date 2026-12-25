@@ -81,6 +81,11 @@ export const pagos = esquemaCuentasPorPagar.table(
     /** Solo en la cuenta de apertura: si la carga inicial estaba cerrada al registrarlo. */
     conCargaCerrada: boolean(),
     observaciones: text(),
+    /** Solo en efectivo sin retiro: el efectivo salió del dinero guardado de las ventas (CXC-DG-G). */
+    delDineroGuardado: boolean().notNull().default(false),
+    /** Con qué se reenvía el mismo pago sin duplicarlo, y la huella de su contenido. */
+    claveDeIdempotencia: uuid(),
+    hashDelContenido: text(),
     estado: text().$type<'vigente' | 'anulado'>().notNull().default('vigente'),
     /** Fecha contable de la anulación (CP5): la del inverso en Bancos, la del registro si «nunca existió» o la del día. */
     fechaDeAnulacion: date(),
@@ -107,6 +112,7 @@ export const pagos = esquemaCuentasPorPagar.table(
     ...restriccionesDeMonedaDelPago(t),
     ...restriccionesDeEstadoYAnulacion('pagos', t),
     unique('pagos_numero_unico').on(t.empresaId, t.anioDeNumero, t.numero),
+    unique('pagos_id_empresa_unico').on(t.id, t.empresaId),
     unique('pagos_id_proveedor_unico').on(t.id, t.empresaId, t.proveedorId),
     uniqueIndex('pagos_movimiento_creado_unico')
       .on(t.movimientoId)

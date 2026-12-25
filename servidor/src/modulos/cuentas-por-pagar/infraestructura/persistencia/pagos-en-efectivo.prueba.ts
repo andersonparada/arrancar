@@ -149,4 +149,42 @@ describe('pagos en efectivo', () => {
 
     expect(alBorrar?.code).toBe('23503');
   });
+
+  const delGuardado = () => ({
+    retiroId: null,
+    delDineroGuardado: true,
+    claveDeIdempotencia: crypto.randomUUID(),
+    hashDelContenido: 'huella',
+  });
+
+  it('en efectivo va exactamente uno: el retiro o el dinero guardado, y este con su clave', async () => {
+    const retiro = await crearRetiro();
+    const pago = await crearPagoEnEfectivo(delGuardado());
+
+    expect(pago).toMatchObject({ retiroId: null, delDineroGuardado: true });
+    expect(await restriccion(crearPagoEnEfectivo({ ...delGuardado(), retiroId: retiro.id }))).toBe(
+      'pagos_retiro_de_su_forma',
+    );
+    expect(await restriccion(crearPagoEnEfectivo({ retiroId: null, delDineroGuardado: true }))).toBe(
+      'pagos_guardado_con_clave',
+    );
+    expect(await restriccion(crearPagoEnEfectivo({ ...delGuardado(), hashDelContenido: null }))).toBe(
+      'pagos_idempotencia_completa',
+    );
+    const movimientoId = await nuevoMovimiento();
+    expect(await restriccion(crearPagoEnEfectivo({ ...delGuardado(), forma: 'cheque', movimientoId }))).toBe(
+      'pagos_retiro_de_su_forma',
+    );
+  });
+
+  it('la clave no se repite en la empresa y de dónde salió el dinero no se cambia', async () => {
+    const pedido = delGuardado();
+    const pago = await crearPagoEnEfectivo(pedido);
+
+    expect(await restriccion(crearPagoEnEfectivo(pedido))).toBe('pagos_idempotencia_unica');
+    const cambio = enTransaccionSegura(contexto(), (tx) =>
+      tx.update(pagos).set({ claveDeIdempotencia: crypto.randomUUID() }).where(eq(pagos.id, pago.id)),
+    );
+    expect(await restriccion(cambio)).toBe('pagos_columnas_fijas');
+  });
 });

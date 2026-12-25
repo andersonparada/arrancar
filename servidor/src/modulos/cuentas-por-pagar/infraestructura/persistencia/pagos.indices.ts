@@ -8,6 +8,7 @@ type T = Record<
   | 'movimientoId'
   | 'chequeDeAperturaReferidoId'
   | 'retiroId'
+  | 'claveDeIdempotencia'
   | 'forma'
   | 'fecha'
   | 'estado'
@@ -21,6 +22,9 @@ export const indicesDePago = (t: T) => [
   uniqueIndex('pagos_cheque_de_apertura_vigente_unico')
     .on(t.movimientoId)
     .where(sql`${t.forma} = 'cheque_de_apertura' and ${t.estado} = 'vigente'`),
+  uniqueIndex('pagos_idempotencia_unica')
+    .on(t.empresaId, t.claveDeIdempotencia)
+    .where(sql`${t.claveDeIdempotencia} is not null`),
   index('pagos_movimiento_idx')
     .on(t.movimientoId)
     .where(sql`${t.movimientoId} is not null`),

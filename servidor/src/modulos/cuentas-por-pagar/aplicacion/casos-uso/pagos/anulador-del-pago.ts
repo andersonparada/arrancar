@@ -137,6 +137,7 @@ export class AnuladorDelPago {
       efecto: efectoDelPago(pago),
       movimientoId: pago.movimientoId,
       retiroId: pago.retiroId,
+      delDineroGuardado: pago.delDineroGuardado,
     });
   }
 }
