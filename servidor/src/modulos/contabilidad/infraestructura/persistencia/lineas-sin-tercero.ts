@@ -1,9 +1,10 @@
-import { and, asc, count, eq, sum } from 'drizzle-orm';
+import { and, asc, count, eq, sql, sum } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { LineasSinTerceroDeCuenta } from '../../aplicacion/puertos/puertos-de-cierre.js';
 import type { ClaveDePeriodo } from '../../dominio/periodo.js';
 import { cuentas } from './cuentas.tablas.js';
+import { sinCompensarEnSuDocumento } from './lineas-compensadas.js';
 import { sinTerceroRegistrado } from './lectura-reservada.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { partidas } from './partidas.tablas.js';
@@ -15,9 +16,13 @@ const sinTerceroDelPeriodo = ({ ejercicio, mes }: ClaveDePeriodo) =>
     eq(partidas.estado, 'contabilizada'),
     eq(cuentas.pideTercero, true),
     sinTerceroRegistrado,
+    sinCompensarEnSuDocumento((suPartida) => sql`(${suPartida.ejercicio}, ${suPartida.mes}) <= (${ejercicio}, ${mes})`),
   );
 
-/** Las líneas contabilizadas del período sin tercero en una cuenta que lo pide, sumadas por cuenta y en su orden. */
+/**
+ * Las líneas contabilizadas del período sin tercero en una cuenta que lo pide, sumadas por cuenta y en su orden; sin las
+ * que ya quedaron saldadas dentro de su documento hasta ese período.
+ */
 export async function lineasSinTerceroDelMes(clave: ClaveDePeriodo): Promise<LineasSinTerceroDeCuenta[]> {
   const filas = await transaccionEnCurso()
     .select({
