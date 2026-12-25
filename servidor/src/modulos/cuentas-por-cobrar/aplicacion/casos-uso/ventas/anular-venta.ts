@@ -109,7 +109,7 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
       sinCaja,
       anterior: { ...anterior, ...rastro, ...(mercaderia && { mercaderia }), ...anulacion.factura },
     });
-    await this.facturas.anular(anulacion);
+    avisos.push(...(await this.facturas.anular(anulacion)));
     await this.devolucion.sacar({ ...anulacion, autorizadorId }, { ...anulacion, aceptacionId });
     await this.publicar({ ...anulacion, sinCaja });
     return { ...(await this.dependencias.consultas.obtener(anulacion.venta.id)), avisos };

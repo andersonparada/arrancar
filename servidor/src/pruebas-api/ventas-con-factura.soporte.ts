@@ -57,8 +57,12 @@ async function crearMaiz(e: EscenarioVcj8) {
   return { bodegaId, articuloId, productoId };
 }
 
-export async function prepararConFactura(entorno: EntornoApi, nombre: string): Promise<EscenarioConFactura> {
-  const e = await prepararVcj8(entorno, nombre, MODULOS);
+export async function prepararConFactura(
+  entorno: EntornoApi,
+  nombre: string,
+  otros: string[] = [],
+): Promise<EscenarioConFactura> {
+  const e = await prepararVcj8(entorno, nombre, [...MODULOS, ...otros]);
   await configurarEmpresa(e.cuenta);
   const vendedor = await crearPersona(entorno, e, { nombres: 'Sofia', permisos: ['ventas.crear', 'cajas.ver'] });
   await darCaja(entorno, e, { usuarioId: vendedor.id, cajaIds: [e.cajaId] });

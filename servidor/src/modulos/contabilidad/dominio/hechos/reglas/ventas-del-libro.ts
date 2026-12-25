@@ -1,0 +1,100 @@
+import '../../../../core/contratos/libro-de-ventas.contratos.js';
+import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
+import {
+  datosDelEvento,
+  fechaDeOcurrencia,
+  type EventoParaRegla,
+  type FormaDeCancelacion,
+  type LineaPlanificada,
+  type PlanDeHecho,
+  type ReglaDeHecho,
+} from '../plan-de-hecho.js';
+import { glosaDe } from './glosas.js';
+import { planSinRegla } from './ventas-sin-regla.js';
+
+export const RECURSO_DE_DOCUMENTOS_DE_VENTA = 'libro-de-ventas.documentos';
+
+type Registrado = EventosDominio['libro-de-ventas.documento_registrado'];
+
+/** Las notas que rebajan lo que el cliente debe: su partida va al revés. */
+const REBAJAN: readonly string[] = ['nota_de_credito', 'nota_de_abono'];
+
+const suma = ({ lineas }: Registrado, dato: 'baseCentavos' | 'ivaCentavos') =>
+  lineas.reduce((total, linea) => total + linea[dato], 0);
+
+/** Por qué un documento del libro todavía no tiene partida; `null` si la tiene. */
+function porQueSinRegla(datos: Registrado): string | null {
+  if (datos.destino !== 'cuentas-por-cobrar') return 'El documento no va a la cartera de clientes.';
+  if (datos.moneda !== 'GTQ') return 'El documento está en otra moneda.';
+  if (datos.tipo === 'factura_especial_recibida') return 'La factura especial todavía no se registra sola.';
+  if (datos.tieneVentaDeActivo) return 'El documento lleva la venta de un activo fijo, que se asienta al venderlo.';
+  const cuadra = suma(datos, 'baseCentavos') + suma(datos, 'ivaCentavos') === datos.totalCentavos;
+  return cuadra ? null : 'El documento lleva otros montos además de la base y el IVA.';
+}
+
+/** Clientes por el total contra las ventas de cada concepto y el IVA débito (sin IVA, todo a las ventas). */
+function lineasDelDocumento(datos: Registrado): LineaPlanificada[] {
+  const porConcepto = new Map<string, number>();
+  for (const { conceptoDeIngresoId, baseCentavos } of datos.lineas) {
+    porConcepto.set(conceptoDeIngresoId, (porConcepto.get(conceptoDeIngresoId) ?? 0) + baseCentavos);
+  }
+  const abonos = [
+    ...[...porConcepto].map(([llave, monto]) => ({ rol: 'ingresos_por_ventas' as const, llave, monto })),
+    { rol: 'iva_debito_fiscal' as const, monto: suma(datos, 'ivaCentavos') },
+  ];
+  const invertido = REBAJAN.includes(datos.tipo);
+  const lado = (monto: number, alDebe: boolean) =>
+    alDebe !== invertido ? { debe: monto, haber: 0 } : { debe: 0, haber: monto };
+  return [
+    { rol: 'clientes', clienteId: datos.clienteId, ...lado(datos.totalCentavos, true) },
+    ...abonos.map(({ monto, ...linea }) => ({ ...linea, ...lado(monto, false) })),
+  ];
+}
+
+/** El documento de venta que va a la cartera es el ingreso; lo cobrado sale aparte, de sus recibos. */
+export class ReglaDeDocumentoDeVentaRegistrado implements ReglaDeHecho {
+  readonly nombres = ['libro-de-ventas.documento_registrado'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    const datos = datosDelEvento<Registrado>(evento);
+    const porQue = porQueSinRegla(datos);
+    if (porQue) return planSinRegla(evento, porQue);
+    return {
+      tipo: 'partida',
+      partida: {
+        fechaDelHecho: datos.fechaEmision,
+        glosa: glosaDe(REBAJAN.includes(datos.tipo) ? 'Nota que rebaja una venta' : 'Venta con factura'),
+        origen: { modulo: RECURSO_DE_DOCUMENTOS_DE_VENTA, documentoId: datos.documentoId },
+        lineas: lineasDelDocumento(datos),
+        soloSiCambiaDeCuenta: true,
+      },
+    };
+  }
+}
+
+const cancelacionDe = (
+  documentoId: string,
+  { fechaDelHecho, cancelacion }: { fechaDelHecho: string; cancelacion: FormaDeCancelacion },
+): PlanDeHecho => ({
+  tipo: 'cancelacion',
+  cancelacion: {
+    fechaDelHecho,
+    cancelacion,
+    origen: { modulo: RECURSO_DE_DOCUMENTOS_DE_VENTA, documentoId },
+    motivo: 'Documento de venta anulado en el Libro de ventas',
+  },
+});
+
+/** Anular deja la partida contraria con la fecha de la anulación; eliminar, como si no hubiera existido. */
+export class ReglaDeDocumentoDeVentaDeBaja implements ReglaDeHecho {
+  readonly nombres = ['libro-de-ventas.documento_anulado', 'libro-de-ventas.documento_eliminado'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    const datos = datosDelEvento<{ documentoId: string; fechaDeAnulacion?: string }>(evento);
+    const { fechaDeAnulacion } = datos;
+    return cancelacionDe(datos.documentoId, {
+      fechaDelHecho: fechaDeAnulacion ?? fechaDeOcurrencia(evento),
+      cancelacion: fechaDeAnulacion ? { forma: 'reversar' } : { forma: 'cancelar', sinVeto: true },
+    });
+  }
+}

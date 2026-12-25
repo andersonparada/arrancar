@@ -4,7 +4,7 @@ import type { CuentaSinEnlace } from '../../puertos/puertos-de-cierre.js';
 import { hallazgoDeCuentaSinEnlace, hallazgoDeSaldoPendiente } from './hallazgos-del-mes.js';
 
 export type Especiales = Record<
-  'puente' | 'porRegularizar' | 'ajustes' | 'ivaPorRectificar' | 'retenciones',
+  'puente' | 'porRegularizar' | 'ajustes' | 'ivaPorRectificar' | 'retenciones' | 'salidasPorClasificar',
   string | null
 >;
 
@@ -28,6 +28,13 @@ const REGLAS_DE_SALDO = [
     rol: 'retenciones_de_apertura',
     motivo:
       'Son retenciones de la apertura que no se sabe si se enteraron: el contador debe enterarlas o regularizarlas.',
+  },
+  {
+    codigo: 'salidas_por_clasificar_con_saldo',
+    clave: 'salidasPorClasificar',
+    rol: 'salidas_por_clasificar',
+    motivo:
+      'Es dinero guardado que salió como «Otra cosa»: el contador debe pasarlo a la cuenta que corresponda (una factura pagada va contra Proveedores).',
   },
 ] as const;
 

@@ -36,6 +36,8 @@ const VENTAS_DEL_PERIODO = sql`venta_p as (
  * El ingreso de lo vendido de los lotes del ciclo, en quetzales y sin IVA, con la misma regla de Ventas y cobros:
  * - `general` y línea `gravada`: `round(total ÷ (1 + tasa), 2)` por línea, como el Libro de ventas; la tasa es la de
  *   ley (`libro-de-compras.iva.tasa`), no una de Cultivos. El régimen es el copiado en la venta, no el actual.
+ * - Con factura que no lleva IVA (pequeño contribuyente, agropecuario o primario pecuario), aunque el mes esté en
+ *   régimen general: el total, como la dejó el Libro de ventas.
  * - `general` y línea `exenta`: el total. Pequeño contribuyente, agropecuario, primario, pecuario, no afiliado o sin
  *   régimen: el total (la cuota es un gasto, no se separa del precio).
  * - Se multiplica por el tipo de cambio de la venta. La retención de IVA del comprador no rebaja el ingreso.
@@ -53,9 +55,11 @@ export const ventasDeLosLotes = (tasaDeIva: string) => sql`
   neto_p as (
     select l.documento_de_inventario_id as documento_id, l.articulo_id, v.fecha_de_anulacion,
            sum(case when v.regimen_iva = 'general' and l.clase_fiscal = 'gravada'
+                         and coalesce(c.tipo_dte, 'FACT') in ('FACT', 'FCAM')
                     then round(l.total / (1 + ${tasaDeIva}::numeric / 100), 2) else l.total end
                * v.tipo_de_cambio) as neto
       from cuentas_por_cobrar.lineas_de_venta l join cuentas_por_cobrar.ventas v on v.id = l.venta_id
+      left join cuentas_por_cobrar.certificaciones_fel c on c.id = v.certificacion_id
      where l.documento_de_inventario_id in (select documento_id from salidas_de_venta_p)
      group by l.documento_de_inventario_id, l.articulo_id, v.fecha_de_anulacion),
   salida_p as (

@@ -75,8 +75,8 @@ export interface ConsultasDeHechos {
 
 /**
  * Las llaves de los datos de un evento donde va el id del documento de origen: el documento del Libro de compras
- * (`documentoId`), el movimiento de Bancos (`movimientoId`), el costo asignado de Cultivos (`origenDocumentoId`) y el
- * deterioro de Inventarios (`deterioroId`).
+ * (`documentoId`), el movimiento de Bancos (`movimientoId`), el costo asignado de Cultivos (`origenDocumentoId`), el
+ * deterioro de Inventarios (`deterioroId`) y el recibo (`cobroId`) y la venta (`ventaId`) de Ventas y cobros.
  * Se compara la llave exacta, nunca el texto de los datos (un id en otra llave no cuenta).
  */
 export const LLAVES_DEL_DOCUMENTO = [
@@ -84,6 +84,11 @@ export const LLAVES_DEL_DOCUMENTO = [
   'movimientoId',
   'origenDocumentoId',
   'deterioroId',
+  // Ventas y cobros: por ellas se halla la anulación de un recibo y el alta de lo anulado.
+  'cobroId',
+  'ventaId',
+  'depositoId',
+  'salidaId',
   // Los de Cultivos: sin ellos, una anulación que llega antes de contabilizar su alta se daría por resuelta.
   'laborId',
   'cargoId',
@@ -144,6 +149,8 @@ export interface DatosDeProveedor {
 export interface ProveedoresParaPartidas {
   /** Los que existen; los demás no vienen. */
   de(ids: readonly string[]): Promise<Map<string, DatosDeProveedor>>;
+  /** El tercero de cada cliente que exista. */
+  tercerosDeClientes(ids: readonly string[]): Promise<Map<string, string>>;
 }
 
 /** Las partidas automáticas vigentes de un documento de otro módulo. */
@@ -162,6 +169,8 @@ export interface PoliticasDeContabilizacion {
   comisionesConFactura(operador: Operador): Promise<ComisionesConFactura>;
   ajusteDeLoSalido(operador: Operador): Promise<AjusteDeLoSalido>;
   ajusteDeLoProducido(operador: Operador): Promise<AjusteDeLoProducido>;
+  /** Según sus datos fiscales; `null` si no los tiene. Se llama dentro de la unidad de trabajo. */
+  tipoDePersona(operador: Operador): Promise<'individual' | 'juridica' | null>;
 }
 
 /** Qué días admiten escribir. */

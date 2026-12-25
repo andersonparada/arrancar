@@ -8559,3 +8559,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de obra de la rentabilidad sale solo si falta costo por sumar. Sin migraciones. La compra con el efectivo de la venta
   (CXC-DG-G) sigue esperando la respuesta 4. Roles, orden de la carga y lo anotado:
   `docs/modulos/lista-primer-cliente-finca.md`, «FINCA-ENSAYO».
+- 2026-12-25 — **VCJ-12 corta, commits 1 a 3.** Contabilidad asienta la venta sin factura con su costo, los cobros,
+  anticipos, retenciones y anulaciones; lo de Ventas y cobros y del Libro de ventas que aún no tiene regla queda «con
+  error» y se resuelve con la partida del contador. Antes, los restos de VCJ-9 que movían cifras o avisos. Faltan el
+  Libro de ventas, los depósitos y salidas, y el saldo de Clientes (commits 4 a 6): `docs/modulos/diseno-ventas-y-caja.md`,
+  «VCJ-12 corta: commits 1 a 3».
+- 2026-12-25 — **VCJ-12 corta, commits 4 a 6.** Asientan el Libro de ventas y los depósitos, salidas y ajustes del dinero
+  guardado; Clientes y Anticipos entran a la apertura y al cierre, y una prueba lleva el primer mes de la finca de la
+  apertura al cierre. Migración `0037` de Contabilidad. Faltan las revisiones de `contador-guatemala` y de Opus:
+  `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-12 corta: commits 4 a 6».

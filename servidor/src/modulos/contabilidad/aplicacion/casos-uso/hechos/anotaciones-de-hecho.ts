@@ -1,4 +1,5 @@
 import { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
+import { CODIGO_SIN_REGLA } from '../../../dominio/hechos/errores-de-hechos.js';
 import type { EstadoDeHecho } from '../../../dominio/hechos/estado-de-hecho.js';
 import type { CancelacionPlanificada, EventoParaRegla, PlanDeHecho } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { HechoPorAnotar } from '../../puertos/puertos-de-hechos.js';
@@ -19,6 +20,11 @@ export function conError(evento: EventoParaRegla, fecha: string, error: unknown)
     errorCodigo: error.codigo,
     errorDetalle: error.message.slice(0, 500),
   };
+}
+
+/** El hecho de un movimiento sin regla: a la vista, con su explicación, hasta que alguien lo resuelva. */
+export function sinRegla(evento: EventoParaRegla, fecha: string, detalle: string): HechoPorAnotar {
+  return enEspera(evento, fecha, { tipo: 'en_espera', codigo: CODIGO_SIN_REGLA, detalle, partidas: [] });
 }
 
 /** El hecho de un plan en espera: `con_error` con el código de por qué espera. */

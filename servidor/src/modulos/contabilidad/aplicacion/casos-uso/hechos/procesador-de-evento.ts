@@ -6,11 +6,12 @@ import type {
   OrigenDePartida,
   PlanDeHecho,
 } from '../../../dominio/hechos/plan-de-hecho.js';
-import { fechaDelPlan, partidasDelPlan, planDesdeElInicio } from '../../../dominio/hechos/plan-de-hecho.js';
+import { fechaDelPlan, partidasDelPlan } from '../../../dominio/hechos/plan-de-hecho.js';
+import { planDesdeElInicio } from '../../../dominio/hechos/plan-desde-el-inicio.js';
 import { RECURSO_DE_DOCUMENTOS_DE_COMPRA } from '../../../dominio/hechos/reglas/libro-de-compras-registrado.js';
 import type { HechoGuardado, HechoPorAnotar } from '../../puertos/puertos-de-hechos.js';
 import type { HallazgoDeSalida } from '../../../dominio/hechos/salidas-de-la-puente.js';
-import { conError, enEspera, hechoDe } from './anotaciones-de-hecho.js';
+import { conError, enEspera, hechoDe, sinRegla } from './anotaciones-de-hecho.js';
 import { BuscadorDeAnulacion } from './buscador-de-anulacion.js';
 import { DeshacedorDeHecho } from './deshacedor-de-hecho.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
@@ -49,9 +50,10 @@ const conLaAperturaVista = (
 
 /** El texto solo se guarda sin partida, salvo el de un aviso. */
 function hechoGenerado(evento: EventoParaRegla, fecha: string, generado: Generado): HechoPorAnotar {
-  const { estado, motivo, detalle, fechaDelHecho = fecha } = generado;
+  const { estado, errorCodigo, motivo, detalle, fechaDelHecho = fecha } = generado;
   const sinPartida = estado === 'sin_partida' || estado === 'pendiente';
-  return { ...hechoDe(evento, fechaDelHecho, estado), errorDetalle: detalle ?? (sinPartida ? motivo : undefined) };
+  const errorDetalle = detalle ?? (sinPartida ? motivo : undefined);
+  return { ...hechoDe(evento, fechaDelHecho, estado), errorCodigo, errorDetalle };
 }
 
 const soloEstado = (estado: EstadoDeHecho): Generado => ({ estado, reprocesar: [] });
@@ -116,6 +118,7 @@ export class ProcesadorDeEvento {
     if (!desdeElInicio) return this.anotar(hechoDe(evento, fecha, 'anterior_al_inicio'));
     const plan = await this.anulaciones.sinAnulados(desdeElInicio, opciones.contexto);
     if (!plan) return this.anotar({ ...hechoDe(evento, fecha, 'sin_partida'), errorDetalle: anulado(desdeElInicio) });
+    if (plan.tipo === 'sin_regla') return this.anotar(sinRegla(evento, plan.fechaDelHecho, plan.detalle));
     if (plan.tipo === 'en_espera') return this.anotar(enEspera(evento, fecha, plan));
     if (plan.tipo === 'cancelacion') await this.deshacedor.exigirSinVeto({ plan, reproceso: opciones.reproceso });
     await this.dependencias.hechos.anotar(hechoDe(evento, fecha, 'pendiente'));

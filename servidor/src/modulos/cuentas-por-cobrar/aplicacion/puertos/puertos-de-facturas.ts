@@ -14,5 +14,9 @@ export interface ModuloDeFacturas {
 /** Las órdenes al Libro de ventas sobre la factura de una venta; van en la misma transacción. */
 export interface OrdenesDeFactura {
   registrar(operador: Operador, factura: FacturaDeUnaVenta): Promise<FacturaDeUnaVentaRegistrada>;
-  anular(operador: Operador, anulacion: AnulacionDeFacturaDeUnaVenta): Promise<unknown>;
+  /** La fecha es con la que quedó anulada en el libro, que puede no ser la pedida. */
+  anular(
+    operador: Operador,
+    anulacion: AnulacionDeFacturaDeUnaVenta,
+  ): Promise<{ fechaDeAnulacion: string; avisos: string[] }>;
 }

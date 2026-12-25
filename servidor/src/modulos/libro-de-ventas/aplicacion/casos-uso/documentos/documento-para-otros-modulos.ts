@@ -57,15 +57,26 @@ export function eventoDeAnulacion(
   });
 }
 
+const lineaDelEvento = (linea: DocumentoDeVenta['lineas'][number]) => ({
+  conceptoDeIngresoId: linea.conceptoDeIngresoId,
+  claseFiscal: linea.claseFiscal,
+  baseCentavos: linea.base,
+  ivaCentavos: linea.iva,
+});
+
 /**
  * Lo que cuenta el evento de que el documento quedó registrado: líneas con su concepto, clase fiscal, base e IVA, y
  * cómo se liquidó si no va a la cartera (§24.8-B).
  */
 export function paraElEvento(
   documento: DocumentoDeVenta,
-  liquidaciones: readonly LiquidacionDeDocumento[],
+  {
+    liquidaciones,
+    tieneVentaDeActivo,
+  }: { liquidaciones: readonly LiquidacionDeDocumento[]; tieneVentaDeActivo: boolean },
 ): DatosDelDocumentoRegistrado {
   return {
+    tieneVentaDeActivo,
     documentoId: documento.id,
     empresaId: documento.empresaId,
     tipo: documento.tipo,
@@ -75,12 +86,7 @@ export function paraElEvento(
     totalCentavos: documento.totales.total,
     moneda: MONEDA_DE_LOS_LIBROS,
     destino: documento.destino,
-    lineas: documento.lineas.map((linea) => ({
-      conceptoDeIngresoId: linea.conceptoDeIngresoId,
-      claseFiscal: linea.claseFiscal,
-      baseCentavos: linea.base,
-      ivaCentavos: linea.iva,
-    })),
+    lineas: documento.lineas.map(lineaDelEvento),
     liquidacion: paraLosEventos(liquidaciones),
   };
 }

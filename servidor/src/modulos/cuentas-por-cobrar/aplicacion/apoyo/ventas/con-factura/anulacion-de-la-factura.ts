@@ -28,30 +28,35 @@ export interface FacturaPorAnular {
 export class AnulacionDeLaFacturaDeVenta {
   constructor(private readonly piezas: PiezasDeAnulacionDeFactura) {}
 
-  /** @throws CertificacionFelInmutable y las del Libro de ventas al anular. */
-  async anular({ operador, venta, motivo, factura }: FacturaPorAnular): Promise<void> {
-    if (!factura || !venta.certificacionId) return;
+  /**
+   * @returns los avisos del Libro de ventas (mes por rectificar, plazo de la SAT, retenciones).
+   * @throws CertificacionFelInmutable y las del Libro de ventas al anular.
+   */
+  async anular({ operador, venta, motivo, factura }: FacturaPorAnular): Promise<string[]> {
+    if (!factura || !venta.certificacionId) return [];
     await this.piezas.moduloDeFacturas.exigirActivo(operador);
     const anterior = (await this.piezas.certificaciones.buscar(venta.certificacionId))!;
-    await this.marcarLaCertificacion(anterior, { factura, motivo });
-    await this.piezas.facturas.anular(operador, {
+    const { fechaDeAnulacion, avisos } = await this.piezas.facturas.anular(operador, {
       documentoId: anterior.documentoDeLibroId!,
       causa: factura.causa,
       motivo,
       fechaDeAnulacion: factura.fecha,
     });
+    // La fecha de la anulación en la SAT es una sola: la que quedó en el libro.
+    await this.marcarLaCertificacion(anterior, { factura, motivo, fecha: fechaDeAnulacion });
     await this.piezas.auditoria.registrar({
       ...{ recurso: RECURSO_DE_CERTIFICACIONES, registroId: anterior.id, accion: 'anular' },
       ...{ motivo: `${factura.causa}: ${motivo}`, anterior },
     });
+    return avisos;
   }
 
   private marcarLaCertificacion(
     { id }: CertificacionGuardada,
-    { factura, motivo }: { factura: AnulacionDeFactura; motivo: string },
+    { factura, motivo, fecha }: { factura: AnulacionDeFactura; motivo: string; fecha: string },
   ): Promise<void> {
     const { certificaciones } = this.piezas;
     if (factura.causa === 'error_de_captura') return certificaciones.descartar(id);
-    return certificaciones.anotarAnulacionEnLaSat(id, { fecha: factura.fecha, motivo });
+    return certificaciones.anotarAnulacionEnLaSat(id, { fecha, motivo });
   }
 }

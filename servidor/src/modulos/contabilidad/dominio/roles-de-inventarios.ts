@@ -57,7 +57,7 @@ export const ROLES_DE_INVENTARIOS = {
     soloRubros: DE_RESULTADOS,
     sinIngresos: true,
   }),
-  retiros_del_propietario: rol('Retiros del propietario o de los socios', INVENTARIOS, {
+  retiros_del_propietario: rol('Retiros del propietario o de los socios', [...INVENTARIOS, 'cuentas-por-cobrar'], {
     soloRubros: [
       'capital',
       'resultados_acumulados',

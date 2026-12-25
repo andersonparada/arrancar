@@ -146,6 +146,7 @@ export class RevisorDeCuentas {
       ajustes: await de('ajustes_de_ejercicios_anteriores'),
       ivaPorRectificar: await de('iva_por_rectificar'),
       retenciones: await de('retenciones_de_apertura'),
+      salidasPorClasificar: await de('salidas_por_clasificar'),
     };
   }
 }

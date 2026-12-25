@@ -286,3 +286,17 @@ export class PartidaSinRol extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** Contabilidad conoce el movimiento pero todavía no sabe su partida: queda a la vista y se resuelve con la del contador. */
+export const CODIGO_SIN_REGLA = 'sin_regla_contable';
+
+/** El cobro liga una nota de Bancos: hace falta la partida de la nota para saber qué cuenta descargar. */
+export class NotaDelCobroPorContabilizar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'nota_del_cobro_por_contabilizar';
+
+  constructor() {
+    super(
+      'La nota de Bancos de este cobro no está en la contabilidad con una sola cuenta de abono; contabilícela primero y vuelva a procesar.',
+    );
+  }
+}

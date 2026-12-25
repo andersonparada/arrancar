@@ -99,7 +99,14 @@ export class EnlacesPorRolEnMemoria implements ResolutorDeEnlaces {
 }
 
 export class ProveedoresEnMemoria implements ProveedoresParaPartidas {
-  constructor(private readonly proveedores: Record<string, DatosDeProveedor>) {}
+  constructor(
+    private readonly proveedores: Record<string, DatosDeProveedor>,
+    private readonly clientes: Record<string, string> = {},
+  ) {}
+
+  async tercerosDeClientes(ids: readonly string[]): Promise<Map<string, string>> {
+    return new Map(ids.filter((id) => id in this.clientes).map((id) => [id, this.clientes[id]!]));
+  }
 
   async de(ids: readonly string[]): Promise<Map<string, DatosDeProveedor>> {
     return new Map(ids.filter((id) => id in this.proveedores).map((id) => [id, this.proveedores[id]!]));

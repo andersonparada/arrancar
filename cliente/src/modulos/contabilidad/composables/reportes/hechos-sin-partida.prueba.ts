@@ -5,6 +5,7 @@ describe('hechos sin partida', () => {
   it('nombra el evento', () => {
     expect(nombreDelHecho('activos-fijos.linea_devuelta')).toBe('Activos fijos · línea devuelta');
     expect(nombreDelHecho('bancos.movimiento_anulado')).toBe('Bancos · movimiento anulado');
+    expect(nombreDelHecho('cuentas-por-cobrar.cobro_anulado')).toBe('Ventas · cobro anulado');
   });
 
   it('dice dónde completar un concepto de gasto pendiente', () => {

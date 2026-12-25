@@ -100,6 +100,23 @@ export const ROLES_DE_CUENTA = [
   'faltantes_de_inventario',
   'deterioro_de_inventarios',
   'estimacion_de_deterioro_de_inventarios',
+  // Ventas y cobros (VCJ-12, `docs/modulos/diseno-ventas-y-caja.md`)
+  'clientes',
+  'anticipos_de_clientes',
+  'ingresos_por_ventas',
+  'valores_por_depositar',
+  'caja_de_ventas',
+  'banco_sin_modulo',
+  'iva_retenido_por_acreditar',
+  'isr_retenido_por_acreditar',
+  'faltantes_de_caja',
+  'sobrantes_de_caja',
+  'efectivo_en_transito_a_caja',
+  'salidas_por_clasificar',
+  'gastos_del_dinero_guardado',
+  'cuentas_por_cobrar_a_socios',
+  'cuentas_por_pagar_a_socios',
+  'aportes_del_propietario',
 ] as const;
 
 export type RolDeCuenta = (typeof ROLES_DE_CUENTA)[number];

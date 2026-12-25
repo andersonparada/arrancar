@@ -4,6 +4,7 @@ import { ROLES_DE_INVENTARIOS } from './roles-de-inventarios.js';
 import { LLAVE_DE_RECUPERACION } from './hechos/reglas/recuperacion-de-costos.js';
 import { ROLES_DE_COSTOS_DE_ACTIVOS } from './roles-de-activos.js';
 import { ROLES_DE_PLANILLA } from './roles-de-planilla.js';
+import { ROLES_DE_VENTAS } from './roles-de-ventas.js';
 
 export type { DefinicionDeRol } from './definicion-de-rol.js';
 
@@ -79,7 +80,7 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   pagos_por_aplicar: rol('Pagos por aplicar', [BANCOS, PAGAR], { auxiliar: true }),
   saldos_por_regularizar: rol('Saldos por regularizar', [BANCOS, PAGAR]),
   efectivo_para_pagos: rol('Efectivo para pagos', [BANCOS, PAGAR], { auxiliar: true }),
-  cuenta_bancaria: rol('Cuenta bancaria', [BANCOS, PAGAR, LIQUIDAR, CAJA], {
+  cuenta_bancaria: rol('Cuenta bancaria', [BANCOS, PAGAR, LIQUIDAR, CAJA, 'cuentas-por-cobrar'], {
     llave: 'Cuenta bancaria',
     auxiliar: true,
   }),
@@ -92,28 +93,39 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   caja_chica: rol('Caja chica', [CAJA], { llave: 'Fondo', auxiliar: true, generalObligatoria: true }),
   anticipos_por_liquidar: rol('Anticipos por liquidar', [LIQUIDAR, PAGAR, CAJA], { auxiliar: true }),
   cuentas_por_cobrar_a_empleados: rol('Cuentas por cobrar a empleados', [LIQUIDAR, PAGAR, CAJA, PLANILLA]),
-  perdidas_no_deducibles: rol('Pérdidas no deducibles', [CAJA, LIQUIDAR, PAGAR, PLANILLA, INVENTARIOS]),
-  otros_ingresos: rol('Otros ingresos', [CAJA, LIQUIDAR, PAGAR, PLANILLA, COMPRAS, ACTIVOS, INVENTARIOS, ...CULTIVOS], {
-    soloIngresos: true,
-    // Llave opcional: sin enlace propio, lo recuperado de años anteriores usa la cuenta general (decisión 10).
-    llave: 'Recuperación de costos',
-    cuentasPorLlave: {
-      [LLAVE_DE_RECUPERACION]: {
-        soloRubros: null,
-        sinIngresos: false,
-        soloIngresos: true,
-        siFalta: 'usa la cuenta general de «Otros ingresos»',
+  perdidas_no_deducibles: rol('Pérdidas no deducibles', [
+    'cuentas-por-cobrar',
+    CAJA,
+    LIQUIDAR,
+    PAGAR,
+    PLANILLA,
+    INVENTARIOS,
+  ]),
+  otros_ingresos: rol(
+    'Otros ingresos',
+    ['cuentas-por-cobrar', CAJA, LIQUIDAR, PAGAR, PLANILLA, COMPRAS, ACTIVOS, INVENTARIOS, ...CULTIVOS],
+    {
+      soloIngresos: true,
+      // Llave opcional: sin enlace propio, lo recuperado de años anteriores usa la cuenta general (decisión 10).
+      llave: 'Recuperación de costos',
+      cuentasPorLlave: {
+        [LLAVE_DE_RECUPERACION]: {
+          soloRubros: null,
+          sinIngresos: false,
+          soloIngresos: true,
+          siFalta: 'usa la cuenta general de «Otros ingresos»',
+        },
       },
     },
-  }),
-  puente_de_apertura: rol('Puente de apertura', PROPIOS),
+  ),
+  puente_de_apertura: rol('Puente de apertura', [...PROPIOS, 'cuentas-por-cobrar']),
   activo_fijo: rol('Activo fijo', [ACTIVOS], { llave: 'Clase de activo', auxiliar: true }),
   depreciacion_acumulada: rol('Depreciación acumulada', [ACTIVOS], { llave: 'Clase de activo', auxiliar: true }),
   gasto_de_depreciacion: rol('Gasto de depreciación', [ACTIVOS], { llave: 'Clase de activo' }),
   construcciones_en_curso: rol('Construcciones en curso', [ACTIVOS, INVENTARIOS], { auxiliar: true }),
   resultado_en_venta_de_activos: rol('Resultado en venta de activos', [ACTIVOS]),
   perdida_en_baja_de_activos: rol('Pérdida en baja de activos', [ACTIVOS]),
-  iva_debito_fiscal: rol('IVA débito fiscal', [ACTIVOS]),
+  iva_debito_fiscal: rol('IVA débito fiscal', [ACTIVOS, 'libro-de-ventas']),
   cuentas_por_cobrar_otras: rol('Cuentas por cobrar (otras)', [ACTIVOS]),
   diferencial_realizado_ganancia: rol('Diferencial realizado (ganancia)', ['multimoneda']),
   diferencial_realizado_perdida: rol('Diferencial realizado (pérdida)', ['multimoneda']),
@@ -132,6 +144,7 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   ...ROLES_DE_PLANILLA,
   ...ROLES_DE_INVENTARIOS,
   ...ROLES_DE_COSTOS_DE_ACTIVOS,
+  ...ROLES_DE_VENTAS,
 };
 
 /** El módulo activo bajo el que se muestra el rol; `null` si con estos módulos no hace falta. */

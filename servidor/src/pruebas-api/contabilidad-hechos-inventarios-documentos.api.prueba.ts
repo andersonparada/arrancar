@@ -12,7 +12,6 @@ import { AVISO_DE_NOTA_SIN_MARCA } from '../modulos/inventarios/dominio/linea-de
 import { importarExcel, libroConFilas } from './soporte/apertura-por-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { claseDe, datosDeActivo } from './soporte/escenario-de-activos.js';
-import { revisar } from './soporte/escenario-de-cierre-mensual.js';
 import { haceDias, HOY } from './soporte/escenario-de-documentos.js';
 import {
   enlazar,
@@ -176,7 +175,7 @@ describe('salida que ordena Ganadería y venta que ordena Cuentas por cobrar', (
     ]);
   });
 
-  it('la venta queda en espera, visible en el cierre del mes', async () => {
+  it('la venta asienta su costo', async () => {
     const { articuloId } = await articuloConCompra();
     const operador = await operadorDeLaCuenta(h.e.cuenta);
 
@@ -187,12 +186,8 @@ describe('salida que ordena Ganadería y venta que ordena Cuentas por cobrar', (
       }),
     );
 
-    expect(cambio).toEqual([0, 0]);
-    expect(await h.hechosConError()).toEqual([
-      { nombre: 'inventarios.salida_por_venta', error_codigo: 'regla_de_venta_pendiente' },
-    ]);
-    const revision = await revisar(h.propietario, Number(HOY.slice(5, 7)), Number(HOY.slice(0, 4)));
-    expect(JSON.stringify(revision.hallazgos)).toContain('hechos');
+    expect(cambio).toEqual([40_000, -40_000]);
+    expect(await h.hechosConError()).toEqual([]);
   });
 });
 

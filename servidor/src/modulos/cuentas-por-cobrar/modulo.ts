@@ -40,6 +40,7 @@ import { rutasDeLotesVencidos } from './composicion/lotes-vencidos.js';
 import { responderElCierreDeInventarios, rutasDeLoPorDescargar } from './composicion/por-descargar.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
 import { RECURSOS_SENSIBLES_DE_VENTAS } from './recursos-sensibles.js';
+import { respuestaDeSaldosDeVentasComponida } from './composicion/saldos-de-auxiliares.js';
 // generador: importaciones
 
 /**
@@ -106,6 +107,7 @@ export const moduloCuentasPorCobrar: DefinicionModulo = {
     rutasDeReportesDeCarteraComponidas(),
     rutasDeSaldosInicialesComponidas(),
     rutasDeReportesDeVentasComponidas(),
+    respuestaDeSaldosDeVentasComponida(),
     // generador: rutas
   ]),
 };

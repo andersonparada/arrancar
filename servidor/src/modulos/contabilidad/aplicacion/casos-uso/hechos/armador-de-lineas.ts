@@ -11,6 +11,16 @@ function llaveDe(linea: LineaPlanificada, proveedor: DatosDeProveedor | undefine
 
 const tieneMonto = (linea: LineaPlanificada) => linea.debe > 0 || linea.haber > 0;
 
+/** Los ids distintos que traen las líneas en ese dato. */
+const idsDe = (lineas: readonly LineaPlanificada[], dato: 'proveedorId' | 'clienteId'): string[] => [
+  ...new Set(lineas.map((linea) => linea[dato]).filter((id): id is string => !!id)),
+];
+
+interface Terceros {
+  proveedores: ReadonlyMap<string, DatosDeProveedor>;
+  clientes: ReadonlyMap<string, string>;
+}
+
 type CuentaHallada = { cuentaId: string; rol: LineaSinNumerar['rol']; llave: string | null };
 
 /** Lo que guarda una línea cuya cuenta ya se conocía. */
@@ -40,22 +50,20 @@ export class ArmadorDeLineas {
 
   async armar(lineas: readonly LineaPlanificada[]): Promise<LineaSinNumerar[]> {
     const conMonto = lineas.filter(tieneMonto);
-    const ids = [...new Set(conMonto.map(({ proveedorId }) => proveedorId).filter((id): id is string => !!id))];
+    const ids = idsDe(conMonto, 'proveedorId');
     const proveedores = ids.length > 0 ? await this.proveedores.de(ids) : new Map<string, DatosDeProveedor>();
+    const clientes = await this.proveedores.tercerosDeClientes(idsDe(conMonto, 'clienteId'));
     const armadas: LineaSinNumerar[] = [];
-    for (const linea of conMonto) armadas.push(await this.armarUna(linea, proveedores));
+    for (const linea of conMonto) armadas.push(await this.armarUna(linea, { proveedores, clientes }));
     return armadas;
   }
 
-  private async armarUna(
-    linea: LineaPlanificada,
-    proveedores: ReadonlyMap<string, DatosDeProveedor>,
-  ): Promise<LineaSinNumerar> {
+  private async armarUna(linea: LineaPlanificada, { proveedores, clientes }: Terceros): Promise<LineaSinNumerar> {
     const proveedor = this.proveedorDe(linea, proveedores);
     const hallada = await this.cuentaDe(linea, llaveDe(linea, proveedor));
     return lineaSinNumerar(linea, {
       ...hallada,
-      terceroId: proveedor?.terceroId ?? linea.terceroId ?? null,
+      terceroId: proveedor?.terceroId ?? linea.terceroId ?? clientes.get(linea.clienteId ?? '') ?? null,
     });
   }
 

@@ -253,6 +253,20 @@
       "when": 1798130730196,
       "tag": "0035_ct_ori_n_aviso_de_reclasificacion",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798183133182,
+      "tag": "0036_vcj12_roles_de_ventas",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798186641911,
+      "tag": "0037_vcj12_roles_del_dinero_guardado",
+      "breakpoints": true
     }
   ]
 }

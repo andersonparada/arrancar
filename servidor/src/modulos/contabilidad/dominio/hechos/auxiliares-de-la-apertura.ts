@@ -23,6 +23,8 @@ const DE_UN_MODULO: Partial<Record<RolDeCuenta, string>> = {
   cultivos_en_proceso: 'cultivos',
   plantaciones_en_formacion: 'cultivos',
   costos_agricolas_por_distribuir: 'cultivos',
+  clientes: 'cuentas-por-cobrar',
+  anticipos_de_clientes: 'cuentas-por-cobrar',
 };
 
 const DEL_CONTADOR: readonly RolDeCuenta[] = ['iva_credito_fiscal', 'iva_por_rectificar'];
@@ -110,6 +112,21 @@ const DE_NADIE: readonly RolDeCuenta[] = [
   'donaciones_y_muestras',
   'faltantes_de_inventario',
   'deterioro_de_inventarios',
+  'ingresos_por_ventas',
+  'caja_de_ventas',
+  'banco_sin_modulo',
+  'iva_retenido_por_acreditar',
+  'isr_retenido_por_acreditar',
+  'faltantes_de_caja',
+  'sobrantes_de_caja',
+  'efectivo_en_transito_a_caja',
+  'salidas_por_clasificar',
+  // El efectivo no entra en la apertura: se cuenta el primer día y entra como saldo inicial.
+  'valores_por_depositar',
+  'gastos_del_dinero_guardado',
+  'cuentas_por_cobrar_a_socios',
+  'cuentas_por_pagar_a_socios',
+  'aportes_del_propietario',
 ];
 
 /** Un rol nuevo debe decir quién lo informa antes de poder corregir algo recogido por la apertura. */

@@ -122,6 +122,8 @@ describe('catálogo de roles', () => {
         'cultivos_en_proceso',
         'plantaciones_en_formacion',
         'costos_agricolas_por_distribuir',
+        'clientes',
+        'anticipos_de_clientes',
         'provision_aguinaldo',
         'provision_bono_14',
         'provision_vacaciones',
@@ -192,6 +194,8 @@ describe('catálogo de roles', () => {
       'entradas_sin_compra',
       'donaciones_y_muestras',
       'faltantes_de_inventario',
+      'ingresos_por_ventas',
+      'gastos_del_dinero_guardado',
     ]);
   });
 

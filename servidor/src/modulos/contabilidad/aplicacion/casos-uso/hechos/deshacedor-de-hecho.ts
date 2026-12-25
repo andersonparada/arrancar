@@ -20,6 +20,7 @@ import type { GeneradorDeHecho, Generado } from './generador-de-hecho.js';
 import { esLaNotaNuevaDe, reemplazadaDespues } from './lo-posterior-de-la-nota.js';
 import { ReplaneadorDeAsignaciones } from './replaneador-de-asignaciones.js';
 import { RequisitosDeCancelacion } from './requisitos-de-cancelacion.js';
+import { porRevertirAMano } from './por-revertir-a-mano.js';
 import { partidaPorLaApertura } from './salida-de-la-apertura.js';
 
 /** Una cancelación o una corrección por aplicar. */
@@ -68,7 +69,7 @@ export class DeshacedorDeHecho {
   }
 
   async deshacer(operador: Operador, datos: Deshaciendo): Promise<Generado> {
-    const { evento, plan, contexto } = datos;
+    const { evento, plan } = datos;
     // Una corrección deshace lo último que haya; una anulación, solo lo que había cuando llegó.
     const numero = plan.tipo === 'cancelacion' ? evento.numero : undefined;
     const causa = { eventoId: evento.id, numero };
@@ -77,10 +78,19 @@ export class DeshacedorDeHecho {
     const aparte = await this.porOtroCamino(operador, datos);
     if (aparte) return aparte;
     const deshechas = await this.deshacerPartidas(operador, datos, causa);
-    if (deshechas === 0 && (await this.altaPendiente.existe(plan.cancelacion.origen, contexto)))
-      throw new AltaPorContabilizar(evento.nombre);
+    if (await this.faltaElAlta(datos, deshechas)) throw new AltaPorContabilizar(evento.nombre);
     if (plan.tipo === 'correccion') return this.corregir(operador, { ...datos, plan, causa });
     return this.terminarLaCancelacion(operador, { ...datos, plan, causa, deshechas });
+  }
+
+  /**
+   * Sin nada que deshacer, el alta que falta puede ser cualquiera. Con algo deshecho, una anulación también espera a la
+   * anterior a ella: lo deshecho pudo ser solo accesorio, y el alta se asentaría después sin que nada la reverse.
+   */
+  private async faltaElAlta({ evento, plan, contexto }: Deshaciendo, deshechas: number): Promise<boolean> {
+    const { origen } = plan.cancelacion;
+    if (deshechas === 0) return this.altaPendiente.existe(origen, contexto);
+    return plan.tipo === 'cancelacion' && this.altaPendiente.existeAntesDe(origen, contexto, evento.id);
   }
 
   /** Al regenerar otro mes, la partida que esta misma corrección asentó puede seguir: no se deshace ni se repite. */
@@ -152,6 +162,8 @@ export class DeshacedorDeHecho {
     if (partida) return this.generadorDeHecho.generar(operador, { ...datos, partidas: [partida] });
     // La corrección quedó antes del inicio y sin partida nueva: el origen ya no tiene partida y sus costos cambian de Haber.
     if (datos.origenCorregido) await this.replanear(operador, datos, { origen: datos.origenCorregido, causa });
+    const aMano = await porRevertirAMano(this.dependencias, plan.cancelacion.origen, contexto);
+    if (aMano) return aMano;
     return { estado: estadoDeLaCancelacion(plan.cancelacion, deshechas, contexto.fechaDeInicio), reprocesar: [] };
   }
 
