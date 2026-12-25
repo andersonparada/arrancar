@@ -98,6 +98,7 @@ describe('cosechas por API', () => {
     expect(await existenciaDe(maizId)).toBe('50.0000');
     const costos = (await propietario.get(`${RUTA_DE_CICLOS}/${cicloId}/costos`)).cuerpo;
     expect(costos.filas.map((f: { origen: string }) => f.origen).sort()).toEqual(['cosecha', 'insumos']);
+    expect(costos).toMatchObject({ costoReal: '20.00', pasoABodega: '20.00', quedaEnElCiclo: '0.00' });
     const documento = await propietario.get(`/api/inventarios/documentos/${creada.cuerpo.documentoDeInventarioId}`);
     expect(documento.cuerpo).toMatchObject({ moduloDeOrigen: 'cultivos', documentoDeOrigenId: creada.cuerpo.id });
   });
@@ -148,7 +149,7 @@ describe('cosechas por API', () => {
     expect(anulada.cuerpo).toMatchObject({ estado: 'anulada', motivoDeAnulacion: 'Se pesó mal' });
     expect(Number(await existenciaDe(maizId))).toBe(Number(antes) - 50);
     const costos = (await propietario.get(`${RUTA_DE_CICLOS}/${cicloId}/costos`)).cuerpo;
-    expect(Number(costos.costoReal)).toBe(20);
+    expect(costos).toMatchObject({ costoReal: '20.00', pasoABodega: '0.00', quedaEnElCiclo: '20.00' });
     expect(otra.cuerpo.error.codigo).toBe('cosecha_ya_anulada');
     expect(await auditoriaDe(creada.cuerpo.id)).toEqual([{ accion: 'anular', recurso: 'cultivos.cosechas' }]);
   });

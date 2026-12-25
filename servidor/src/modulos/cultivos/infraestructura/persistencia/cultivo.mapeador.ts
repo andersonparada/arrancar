@@ -1,6 +1,7 @@
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
 import type { CultivoDto } from '../../aplicacion/dto/cultivo.dto.js';
 import { Cultivo } from '../../dominio/cultivo.js';
+import { clasesDeCicloDelCultivo } from '../../dominio/reglas-de-clase.js';
 import type { cultivos } from './cultivos.tablas.js';
 
 type Fila = typeof cultivos.$inferSelect;
@@ -21,6 +22,6 @@ export const mapeadorDeCultivo = {
   },
 
   aDto({ empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...dto }: Fila): CultivoDto {
-    return dto;
+    return { ...dto, clasesDeCiclo: clasesDeCicloDelCultivo(dto) };
   },
 };

@@ -84,6 +84,17 @@ describe('catálogo de permisos', () => {
     expect(claves).not.toContain('configuracion.gestionar');
   });
 
+  it('marca como reservados los embargos y el embarazo y lactancia, y nada más', async () => {
+    await entorno.soporte.put(`/api/plataforma/cuentas/${cuenta.cuentaId}/modulos/planilla`);
+    const respuesta = await cuenta.propietario.get('/api/permisos');
+
+    const reservados = respuesta.cuerpo
+      .flatMap((g: { permisos: { clave: string; reservado?: boolean }[] }) => g.permisos)
+      .filter((p: { reservado?: boolean }) => p.reservado)
+      .map((p: { clave: string }) => p.clave);
+    expect(reservados.sort()).toEqual(['planilla.embarazo-y-lactancia.ver', 'planilla.embargos.ver']);
+  });
+
   it('rechaza asignar a un rol un permiso de configuración', async () => {
     const respuesta = await cuenta.propietario.post('/api/roles', {
       nombre: 'Casi todo',

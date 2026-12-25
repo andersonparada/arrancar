@@ -1,6 +1,5 @@
 import { computed, watch, type Ref } from 'vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
-import { usarAvisoDeReferencias } from '../compartido/referencias-que-faltan';
 import type { EdicionDeRenglon } from './edicion-de-renglones';
 import { resumenDeDocumento } from './resumen-de-documento';
 import { usarCatalogoDeRenglones, type CatalogoDeRenglones } from './usar-catalogo-de-renglones';
@@ -39,7 +38,7 @@ function usarRenglonesDelDocumento(edicion: Ref<EncabezadoComun>, catalogo: Cata
  * acciones sobre los renglones y el registro con confirmación (que lleva a `rutaDeLaFicha` al terminar).
  */
 export function usarBaseDeDocumento(edicion: Ref<EncabezadoComun>, tipo: 'entrada' | 'salida', rutaDeLaFicha?: string) {
-  const opcionesDeBodegas = usarBodegasDeDocumento((unica) => {
+  const { opcionesDeBodegas, avisoDeReferencias } = usarBodegasDeDocumento((unica) => {
     if (unica && !edicion.value.bodegaId) edicion.value.bodegaId = unica;
   });
   const catalogo = usarCatalogoDeRenglones();
@@ -48,7 +47,7 @@ export function usarBaseDeDocumento(edicion: Ref<EncabezadoComun>, tipo: 'entrad
   const resumen = () => resumenDelEncabezado(edicion.value, opcionesDeBodegas.value, tipo);
 
   return {
-    avisoDeReferencias: usarAvisoDeReferencias(),
+    avisoDeReferencias,
     opcionesDeBodegas,
     catalogo,
     renglones,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { elegirElUnico } from './usar-conceptos-de-captura';
+import { elegirElUnico, falloDeConceptos } from './usar-conceptos-de-captura';
 
 describe('elegirElUnico', () => {
   it('con un solo concepto posible lo deja elegido', () => {
@@ -17,5 +17,16 @@ describe('elegirElUnico', () => {
 
   it('sin opciones no hay nada elegido', () => {
     expect(elegirElUnico([], 'a')).toBeNull();
+  });
+});
+
+describe('falloDeConceptos', () => {
+  it('sin permiso dice qué permiso pedir, no que falte crear el concepto', () => {
+    expect(falloDeConceptos(403)).toContain('No tiene permiso para ver los conceptos');
+    expect(falloDeConceptos(403)).not.toContain('Créelo');
+  });
+
+  it('cualquier otro fallo manda a revisar la señal', () => {
+    expect(falloDeConceptos(undefined)).toContain('Revise la señal');
   });
 });

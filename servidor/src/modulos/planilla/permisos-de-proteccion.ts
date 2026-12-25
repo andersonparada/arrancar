@@ -8,6 +8,7 @@ import type { DefinicionPermiso } from '../core/modulos-sistema/definicion-modul
 export const permisosDeProteccion: DefinicionPermiso[] = [
   {
     clave: 'planilla.embarazo-y-lactancia.ver',
+    reservado: true,
     descripcion: 'Ver los avisos de embarazo y lactancia de las trabajadoras (dato de salud)',
   },
   {

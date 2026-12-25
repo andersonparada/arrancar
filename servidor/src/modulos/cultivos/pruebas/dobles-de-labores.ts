@@ -136,7 +136,8 @@ export class AuxiliarEnMemoria implements AuxiliarDeCostos {
   async deCiclo(cicloId: string): Promise<CostosDelAuxiliarDto> {
     const filas = this.filas.filter((fila) => fila.cicloId === cicloId);
     const total = filas.reduce((suma, fila) => suma + fila.montoCentavos, 0);
-    return { cicloId, costoReal: deCentavos(total), filas: [] };
+    const cifras = { costoReal: deCentavos(total), pasoABodega: '0.00', quedaEnElCiclo: deCentavos(total) };
+    return { cicloId, ...cifras, filas: [] };
   }
 }
 

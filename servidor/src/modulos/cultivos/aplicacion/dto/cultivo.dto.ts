@@ -1,3 +1,5 @@
+import type { ClaseDeCiclo } from '../../dominio/reglas-de-clase.js';
+
 /** Cultivo tal como lo ve el usuario en pantalla. */
 export interface CultivoDto {
   id: string;
@@ -12,7 +14,9 @@ export interface CultivoDto {
   unidadDeRendimiento: string | null;
   rendimientoEsperado: string | null;
   activo: boolean;
+  /** Las clases de ciclo que se pueden sembrar de este cultivo; las calcula el servidor. */
+  clasesDeCiclo: readonly ClaseDeCiclo[];
 }
 
 /** Lo que se recibe para registrar o cambiar un cultivo, ya validado en su forma. */
-export type SolicitudDeCultivo = Omit<CultivoDto, 'id'>;
+export type SolicitudDeCultivo = Omit<CultivoDto, 'id' | 'clasesDeCiclo'>;

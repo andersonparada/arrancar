@@ -15,7 +15,7 @@ export const OPCIONES_DE_ORIGEN_DE_COSTO: Record<string, string> = {
   depreciacion: 'Depreciación',
   renta_en_especie: 'Renta que se paga con cosecha',
   recalculo_de_insumos: 'Recálculo de insumos',
-  cosecha: 'Cosecha',
+  cosecha: 'Cosecha (pasó a bodega)',
   perdida: 'Pérdida',
   liquidacion: 'Liquidación',
   traslado_a_activo: 'Traslado a activo fijo',

@@ -128,6 +128,9 @@ export interface AvisoDeCostos {
 export interface CostosDelCiclo {
   cicloId: string;
   costoReal: string;
+  /** Lo que las cosechas llevaron a la bodega y lo que todavía carga la siembra. */
+  pasoABodega: string;
+  quedaEnElCiclo: string;
   filas: CostoDelCiclo[];
   /** Solo para quien ve los contratos de Parcelas. */
   avisos?: AvisoDeCostos[];

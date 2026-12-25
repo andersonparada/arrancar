@@ -23,7 +23,7 @@ const dependencias = () => ({
     }),
   },
 });
-const sacar = (cambios: { entregadoA?: string; montoCentavos?: number } = {}) =>
+const sacar = (cambios: { entregadoA?: string; montoCentavos?: number; fecha?: string } = {}) =>
   new SacarParaPlanilla(dependencias()).ejecutar(operador, {
     ...{ anticipoDePlanillaId: 'mal', fecha: HOY_DE_LA_SALIDA, montoCentavos: 50000, entregadoA: 'Ana' },
     ...cambios,
@@ -56,6 +56,14 @@ describe('sacar del dinero guardado para Planilla', () => {
 
     await expect(sacar()).rejects.toMatchObject({ codigo: 'sin_permiso' });
     expect(guardadas()).toEqual([]);
+  });
+
+  it('si el dinero ya se contó, el rechazo habla del anticipo y no de la salida', async () => {
+    e.ultimoConteo = '2027-01-09';
+
+    await expect(sacar({ fecha: '2027-01-08' })).rejects.toThrow(
+      'Ese dinero ya se contó el 09/01/2027. Pague el anticipo con fecha de hoy',
+    );
   });
 
   it('un texto que la base no guarda responde igual quepa o no el monto', async () => {

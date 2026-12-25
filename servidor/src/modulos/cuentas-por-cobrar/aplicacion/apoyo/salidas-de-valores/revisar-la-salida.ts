@@ -6,6 +6,7 @@ import {
   EfectivoGuardadoInsuficiente,
   MesDeSalidaCerrado,
   SalidaAlBancoConBancos,
+  type PagoDePlanilla,
 } from '../../../dominio/salidas/errores-de-salidas.js';
 import { exigirFechaDeSalida } from '../../../dominio/salidas/reglas-de-salida.js';
 import { numeroDeSalida, type ContenidoDeSalida } from '../../../dominio/salidas/salida-de-valores.js';
@@ -17,6 +18,11 @@ export interface SalidaPorRevisar {
   hoy: string;
 }
 
+function loQuePaga({ destino, anticipoDePlanillaId }: ContenidoDeSalida): PagoDePlanilla | undefined {
+  if (destino !== 'planilla') return undefined;
+  return anticipoDePlanillaId ? 'anticipo' : 'pago';
+}
+
 /** La fecha no cae en lo ya contado ni en un mes cerrado, y ese día y los siguientes alcanza el efectivo. */
 async function exigirFechaYSaldo(
   { conteos, periodos, dinero }: DependenciasDeSalidas,
@@ -24,8 +30,9 @@ async function exigirFechaYSaldo(
   { contenido, fecha, hoy }: SalidaPorRevisar,
 ): Promise<void> {
   const ultimoConteo = await conteos.fechaDelUltimo();
-  exigirFechaDeSalida({ fecha, hoy, ultimoConteo, motivo: contenido.motivo });
-  if (!(await periodos.estadoDe(operador, fecha)).abierta) throw new MesDeSalidaCerrado();
+  const pagoDePlanilla = loQuePaga(contenido);
+  exigirFechaDeSalida({ fecha, hoy, ultimoConteo, motivo: contenido.motivo, pagoDePlanilla });
+  if (!(await periodos.estadoDe(operador, fecha)).abierta) throw new MesDeSalidaCerrado(pagoDePlanilla);
   if (contenido.efectivoCentavos > (await dinero.menorSaldo(fecha, hoy))) throw new EfectivoGuardadoInsuficiente();
 }
 

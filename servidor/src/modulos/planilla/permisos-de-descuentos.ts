@@ -23,6 +23,7 @@ export const permisosDeDescuentos: DefinicionPermiso[] = [
   },
   {
     clave: 'planilla.embargos.ver',
+    reservado: true,
     descripcion: 'Ver y registrar los embargos judiciales (juzgado, expediente, beneficiario y alimentos)',
   },
   {

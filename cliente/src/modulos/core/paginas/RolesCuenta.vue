@@ -19,7 +19,7 @@ import { VENTANAS_CORE } from '../textos';
 const sesion = usarSesion();
 const { roles, catalogo, alta, cargando, cargar, eliminar } = usarRoles();
 const soloConsulta = computed(() => soloRecupera(alta.value));
-const { edicion, errores, enviando, abrir, guardar } = usarEdicionDeRol(cargar);
+const { edicion, errores, enviando, abrir, copiar, guardar } = usarEdicionDeRol(cargar);
 </script>
 
 <template>
@@ -49,6 +49,7 @@ const { edicion, errores, enviando, abrir, guardar } = usarEdicionDeRol(cargar);
           :resumen="resumenDePermisos(rol)"
           :solo-consulta="soloConsulta"
           @editar="abrir(rol)"
+          @copiar="copiar(rol, catalogo)"
           @eliminar="eliminar(rol)"
         />
       </li>

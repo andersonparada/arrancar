@@ -22,6 +22,9 @@ const edicion = defineModel<EdicionDeRol>({ required: true });
     @cerrar="emit('cerrar')"
   >
     <form id="form-rol" class="space-y-5" @submit.prevent="emit('guardar')">
+      <p v-if="edicion.copiaDe" class="rounded-lg bg-trigo-300/30 px-3 py-2 text-sm dark:bg-trigo-500/20" role="note">
+        Copia de «{{ edicion.copiaDe }}». Cambie el nombre y lo que haga falta; el rol original no se modifica.
+      </p>
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <CampoTexto v-model="edicion.nombre" etiqueta="Nombre" requerido :error="errores.nombre" />
         <CampoTexto v-model="edicion.descripcion" etiqueta="Descripción" :error="errores.descripcion" />

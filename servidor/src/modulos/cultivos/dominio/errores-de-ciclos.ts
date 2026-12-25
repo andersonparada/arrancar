@@ -45,8 +45,12 @@ export class ParcelaSinUsoDeCultivo extends ReglaDeNegocioInfringida {
 export class ParcelaSinSuperficieUtil extends ReglaDeNegocioInfringida {
   readonly codigo = 'parcela_sin_superficie_util';
 
-  constructor(parcela: string) {
-    super(`La parcela ${parcela} no tiene superficie útil medida: regístrela en Parcelas.`, { parcela });
+  constructor(parcela: string, fecha: string) {
+    const [anio, mes, dia] = fecha.split('-');
+    super(
+      `La parcela ${parcela} no tiene superficie útil medida en esa fecha (${dia}/${mes}/${anio}): registre en Parcelas una medición con esa fecha o anterior, o cambie la fecha de siembra.`,
+      { parcela, fecha },
+    );
   }
 }
 

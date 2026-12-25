@@ -13,6 +13,7 @@ import {
 } from '../../composables/ciclos/edicion-de-ciclo';
 import type { ModoDelDestino } from '../../composables/ciclos/campo-de-destino';
 import type { AjustesDeSuperficie } from '../../composables/superficie/unidades-de-superficie';
+import type { ClaseDeCiclo } from '../../servicios/ciclos.api';
 import type { ParcelaParaSembrar } from '../../servicios/referencias-de-siembra.api';
 import ParcelasSembradas from '../siembra/ParcelasSembradas.vue';
 import CampoDeDestinoDelCiclo from './CampoDeDestinoDelCiclo.vue';
@@ -34,10 +35,12 @@ const props = defineProps<{
   modoDestino: ModoDelDestino;
   /** Hay una plantación en producción del cultivo en la localidad: solo entonces se ofrece «Campaña». */
   conCampana: boolean;
+  /** Las del cultivo elegido, según el servidor; nulo mientras no se elija. */
+  clasesAdmitidas: ClaseDeCiclo[] | null;
 }>();
 const edicion = defineModel<EdicionDeCiclo>({ required: true });
 
-const clases = computed(() => clasesQueSeOfrecen(props.conCampana, edicion.value.clase));
+const clases = computed(() => clasesQueSeOfrecen(props.conCampana, edicion.value.clase, props.clasesAdmitidas));
 const ayudaDeClase = computed(() => AYUDA_DE_CLASE_DE_CICLO[edicion.value.clase ?? 'sinElegir']);
 </script>
 

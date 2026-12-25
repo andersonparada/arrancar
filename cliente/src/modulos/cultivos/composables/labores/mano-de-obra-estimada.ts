@@ -11,7 +11,7 @@ export interface CifraDeCosto {
 const oSinCalcular = (monto: string | null) => (monto === null ? 'Sin calcular' : formatearMonto(monto));
 
 export const tresCifras = (costos: CostosDelCiclo, estimada: ManoDeObraEstimada): CifraDeCosto[] => [
-  { nombre: 'Costo registrado', valor: formatearMonto(costos.costoReal) },
+  { nombre: 'Gastado', valor: formatearMonto(costos.costoReal) },
   { nombre: 'Mano de obra estimada, por confirmar', valor: oSinCalcular(estimada.total) },
   { nombre: 'Total con lo estimado (provisional)', valor: oSinCalcular(estimada.totalConLoEstimado) },
 ];

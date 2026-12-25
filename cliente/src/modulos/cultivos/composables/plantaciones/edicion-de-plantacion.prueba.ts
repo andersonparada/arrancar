@@ -52,6 +52,7 @@ const cultivo = (cambios: Partial<Cultivo>): Cultivo => ({
   unidadDeRendimiento: null,
   rendimientoEsperado: null,
   activo: true,
+  clasesDeCiclo: ['formacion', 'campana'],
   ...cambios,
 });
 

@@ -3,10 +3,11 @@ import type { CultivoDto } from '../aplicacion/dto/cultivo.dto.js';
 import type { ConsultasCultivos } from '../aplicacion/puertos/consultas-cultivos.js';
 import type { RepositorioCultivos } from '../aplicacion/puertos/repositorio-cultivos.js';
 import type { Cultivo, CultivoId } from '../dominio/cultivo.js';
+import { clasesDeCicloDelCultivo } from '../dominio/reglas-de-clase.js';
 
 function aDto(cultivo: Cultivo): CultivoDto {
   const { id, empresaId, ...datos } = cultivo.instantanea();
-  return { ...datos, id: id.valor };
+  return { ...datos, id: id.valor, clasesDeCiclo: clasesDeCicloDelCultivo(datos) };
 }
 
 /** Guarda los cultivos en memoria y responde tanto de repositorio como de consultas. */

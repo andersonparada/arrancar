@@ -67,5 +67,8 @@ describe('ciclo asociado en el validador del área', () => {
     await expect(validador(sinMedir, principal()).validar(operador, pedido(1))).rejects.toThrow(
       ParcelaSinSuperficieUtil,
     );
+    await expect(validador(sinMedir, principal()).validar(operador, pedido(1))).rejects.toThrow(
+      'no tiene superficie útil medida en esa fecha (01/05/2026)',
+    );
   });
 });

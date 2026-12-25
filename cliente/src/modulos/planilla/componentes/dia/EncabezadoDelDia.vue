@@ -26,7 +26,7 @@ const escrita = computed({
 </script>
 
 <template>
-  <fieldset class="grid min-w-0 gap-3 sm:grid-cols-[2fr_1fr]" :disabled="bloqueado">
+  <fieldset class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]" :disabled="bloqueado">
     <legend class="sr-only">Cuadrilla y fecha</legend>
     <CampoSelector v-model="cuadrillaId" etiqueta="Cuadrilla" :opciones="opciones" texto-vacio="Elija la cuadrilla" />
     <CampoTexto v-model="escrita" etiqueta="Fecha" tipo="date" :maximo="hoyEnIso()" />
