@@ -124,6 +124,7 @@ export class EstimadorDeLaCuotaMinima {
     const regla: ReglaDeLaCuotaMinima = {
       mes: comun.mes,
       base: comun.base,
+      parcial: comun.parcial,
       tasas: comun.tasas,
       circunscripcion,
       diasDelPeriodo,

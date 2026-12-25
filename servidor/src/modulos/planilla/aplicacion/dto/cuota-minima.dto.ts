@@ -13,7 +13,7 @@ export interface PersonaDeLaCuotaMinimaDto {
   diasDelPeriodo: number;
   calculado: boolean;
   ajuste: string | null;
-  /** Lo más que el IGSS podría pedir por encima del estimado. */
+  /** Lo más que el IGSS podría pedir por encima del estimado; `null` en la vista previa parcial. */
   podriaPedirMas: string | null;
   revisar: MotivoDeRevision[];
 }
@@ -43,7 +43,7 @@ export function proyectarCuotaMinima(personas: readonly AjusteDePersona[], opcio
     completo,
     parcial,
     ajuste: conCifras ? texto(ajusteCentavos) : null,
-    podriaPedirMas: conCifras ? texto(ajusteMaximoCentavos - ajusteCentavos) : null,
+    podriaPedirMas: conCifras && !parcial ? texto(ajusteMaximoCentavos - ajusteCentavos) : null,
     personas: personas.map((persona) => ({
       trabajadorId: persona.trabajadorId,
       nombre: persona.nombre,
@@ -53,7 +53,8 @@ export function proyectarCuotaMinima(personas: readonly AjusteDePersona[], opcio
       diasDelPeriodo: persona.diasDelPeriodo,
       calculado: persona.calculado,
       ajuste: persona.calculado ? texto(persona.ajusteCentavos) : null,
-      podriaPedirMas: persona.calculado ? texto(persona.ajusteMaximoCentavos - persona.ajusteCentavos) : null,
+      podriaPedirMas:
+        persona.calculado && !parcial ? texto(persona.ajusteMaximoCentavos - persona.ajusteCentavos) : null,
       revisar: persona.revisar,
     })),
   };

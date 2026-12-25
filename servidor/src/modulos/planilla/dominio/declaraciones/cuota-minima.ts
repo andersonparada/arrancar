@@ -17,6 +17,8 @@ export interface ReglaDeLaCuotaMinima {
   tasas: readonly string[];
   circunscripcion: number | null;
   minimoDe: (fecha: string) => MinimoDeLey;
+  /** Vista previa de un mes en curso: el salario está incompleto y no se compara con el mes entero. */
+  parcial?: boolean;
   /** Los días de los períodos que se declaran (para quien cobra por semana o catorcena). */
   diasDelPeriodo: readonly string[];
 }
@@ -83,15 +85,17 @@ export function sinEstimar(persona: PersonaDelMes, circunscripcion: number | nul
 
 /**
  * El estimado de una persona (`docs/modulos/diseno-planilla.md`, PL-IGSS-MIN): semana y catorcena por los días del
- * período (o el mes completo, según la empresa); mensual y quincenal, por el mes. El máximo es el del mes completo. Sin
- * pago en el mes o sin circunscripción no se estima. Es un estimado: manda la cifra del portal.
+ * período (o el mes completo, según la empresa); mensual y quincenal, por el mes. El máximo es el del mes completo. En la
+ * vista previa parcial van siempre los días aprobados y no hay máximo. Sin pago en el mes o sin circunscripción no se
+ * estima. Es un estimado: manda la cifra del portal.
  */
 export function estimarPersona(persona: PersonaDelMes, regla: ReglaDeLaCuotaMinima): AjusteDePersona {
   if (!persona.conPagos || regla.circunscripcion === null) return sinEstimar(persona, regla.circunscripcion);
   const completo = baseDelMes(persona, regla);
-  const porDias = regla.base === 'por_dias' && cobraPorSemanas(persona);
+  const porDias = cobraPorSemanas(persona) && (regla.parcial === true || regla.base === 'por_dias');
   const medida = porDias ? basePorDias(persona, regla) : completo;
   const ajuste = ajusteDe(persona, medida.baseCentavos, regla.tasas);
+  const delMesCompleto = regla.parcial ? 0 : ajusteDe(persona, completo.baseCentavos, regla.tasas);
   return {
     ...sinEstimar(persona, regla.circunscripcion),
     baseCentavos: medida.baseCentavos,
@@ -100,7 +104,7 @@ export function estimarPersona(persona: PersonaDelMes, regla: ReglaDeLaCuotaMini
     diasDelPeriodo: medida.total,
     calculado: true,
     ajusteCentavos: ajuste,
-    ajusteMaximoCentavos: Math.max(ajuste, ajusteDe(persona, completo.baseCentavos, regla.tasas)),
+    ajusteMaximoCentavos: Math.max(ajuste, delMesCompleto),
   };
 }
 

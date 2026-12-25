@@ -17010,7 +17010,11 @@ parcial». El contador de la finca consulta al IGSS; no bloquea.
 - Pagar usa la cifra del portal y confirma los recargos. Anular una presentada o pagada revierte el asiento.
 - Nada va al recibo. La pantalla dice «estimado: manda la cifra del portal» y, si hay ajuste, que no se dé de baja y
   alta cada semana para bajar la cuota.
-- Migraciones `0159` y `0160` de Planilla. Sin permisos nuevos; una ruta nueva
+- Vista previa del mes en curso: semana y catorcena se estiman siempre por los días de los períodos aprobados (aunque
+  la variable diga `mes_completo`) y no se dice cuánto más podría pedir: el salario todavía está incompleto.
+- La relación laboral se lee desde 13 días antes del mes (la semana que cierra en él puede empezar antes). La
+  suspensión del IGSS es el motivo de ausencia `suspension_igss`; su `cantidad` de días se cuenta corrida desde la fecha.
+- Migraciones `0159` a `0161` de Planilla. Sin permisos nuevos; una ruta nueva
   (`GET /planilla/declaraciones/:declaracionId/cuota-minima`, con `ver`).
 
 **Decisiones al programar.**

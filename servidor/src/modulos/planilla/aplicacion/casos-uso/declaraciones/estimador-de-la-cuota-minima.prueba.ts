@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { PeriodoAprobado, PersonaDelMes } from '../../../dominio/declaraciones/datos-de-la-cuota-minima.js';
+import type {
+  BaseMinimaPorPeriodo,
+  PeriodoAprobado,
+  PersonaDelMes,
+} from '../../../dominio/declaraciones/datos-de-la-cuota-minima.js';
 import { periodosDelMes } from '../../../dominio/declaraciones/periodos-del-mes.js';
+import { proyectarCuotaMinima } from '../../dto/cuota-minima.dto.js';
 import { EstimadorDeLaCuotaMinima } from './estimador-de-la-cuota-minima.js';
 import { operador } from './dobles-de-declaraciones.soporte.js';
 
@@ -25,7 +30,7 @@ const semanal: PersonaDelMes = {
 const mensual: PersonaDelMes = { ...semanal, trabajadorId: 't2', grupoId: 'g2', periodicidad: 'mensual' };
 const semanas = periodosDelMes(semanal, MES).map((periodo) => ({ grupoId: 'g1', ...periodo }));
 
-function estimador(personas: PersonaDelMes[], periodos: PeriodoAprobado[]) {
+function estimador(personas: PersonaDelMes[], periodos: PeriodoAprobado[], base: BaseMinimaPorPeriodo = 'por_dias') {
   return new EstimadorDeLaCuotaMinima({
     consultas: { delMes: async () => ({ personas, periodos }) },
     cifras: {
@@ -33,7 +38,7 @@ function estimador(personas: PersonaDelMes[], periodos: PeriodoAprobado[]) {
       salarioMinimo: (async () => ({ diario: '126.36', mensual: '3843.44' })) as never,
       circunscripcionDe: (async () => ({ circunscripcion: 2 })) as never,
     },
-    politicas: { baseMinimaPorPeriodo: async () => 'por_dias', toleranciaDeRedondeo: async () => 100 },
+    politicas: { baseMinimaPorPeriodo: async () => base, toleranciaDeRedondeo: async () => 100 },
   });
 }
 
@@ -61,4 +66,24 @@ describe('el estimado del mes', () => {
     expect(parcial.personas.map(({ trabajadorId }) => trabajadorId)).toEqual(['t1']);
     expect(parcial.personas[0]).toMatchObject({ diasDelPeriodo: 14, baseCentavos: 176904 });
   });
+
+  it.each(['por_dias', 'mes_completo'] as const)(
+    'en el mes en curso, con las semanas aprobadas pagadas completas no hay ajuste ni máximo (%s)',
+    async (base) => {
+      // Cobró completos los catorce días aprobados.
+      const alDia = { ...semanal, salarioCentavos: 176904, cuotasCentavos: 27420 };
+      const parcial = await estimador([alDia], semanas.slice(0, 2), base).estimar(operador, {
+        ...pedido,
+        parcial: true,
+      });
+      expect(parcial).toMatchObject({ ajusteCentavos: 0, ajusteMaximoCentavos: 0 });
+      const dto = proyectarCuotaMinima(parcial.personas, {
+        vista: { verMontos: true },
+        completo: false,
+        parcial: true,
+      });
+      expect(dto).toMatchObject({ ajuste: '0.00', podriaPedirMas: null });
+      expect(dto.personas[0]).toMatchObject({ ajuste: '0.00', podriaPedirMas: null });
+    },
+  );
 });
