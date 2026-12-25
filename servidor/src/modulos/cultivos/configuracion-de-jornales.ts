@@ -36,7 +36,7 @@ export const JORNALES: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.jornales.origen_desde',
     descripcion:
-      'Desde qué fecha las labores de las siembras se anotan en «El día de la cuadrilla» de Planilla. Sin fecha, se anotan en Cultivos. No puede caer dentro de una planilla ya aprobada cuya mano de obra no llegó a las siembras.',
+      'Desde qué fecha las labores de las siembras se anotan en «El día de la cuadrilla» de Planilla. Sin fecha, se anotan en Cultivos. No puede caer dentro de una planilla ya aprobada cuya mano de obra no llegó a las siembras, ni hacer que un jornal ya anotado en Cultivos o en El día de la cuadrilla se cuente dos veces.',
     esquema: z.iso.date().nullable(),
     predeterminado: null,
     niveles: ['empresa'],

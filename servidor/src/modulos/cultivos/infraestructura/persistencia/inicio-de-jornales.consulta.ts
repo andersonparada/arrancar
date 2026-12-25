@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { bd } from '../../../core/base-datos/conexion.js';
 import { ejecutorActual } from '../../../core/compartido/infraestructura/ejecutor-actual.js';
+import type { JornalesAnotados } from '../../dominio/inicio-de-jornales.js';
 
 /**
  * Desde qué fecha cada empresa toma los jornales de Planilla: las que tienen «De Planilla» y además la fecha.
@@ -34,4 +35,13 @@ export async function ultimoDiaAprobadoSinCosto(): Promise<string | null> {
     sql`select cultivos.ultimo_dia_de_planilla_sin_costo()::text as hasta`,
   );
   return rows[0]?.hasta ?? null;
+}
+
+/** Lo vigente de toda la empresa que un inicio mal puesto haría contar dos veces, también en fincas que no se ven. */
+export async function jornalesAnotados(): Promise<JornalesAnotados> {
+  const { rows } = await ejecutorActual(bd).execute<Record<keyof JornalesAnotados, string | null>>(
+    sql`select ultimo_de_cultivos::text as "ultimoDeCultivos", primero_del_dia::text as "primeroDelDia"
+      from cultivos.jornales_anotados_de_la_empresa()`,
+  );
+  return rows[0]!;
 }

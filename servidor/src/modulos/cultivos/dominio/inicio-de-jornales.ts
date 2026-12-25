@@ -23,3 +23,45 @@ export class InicioDeJornalesInvalido extends ReglaDeNegocioInfringida {
 export function exigirInicioDeJornales(inicio: string | null, ultimoAprobado: string | null): void {
   if (inicio && ultimoAprobado && inicio <= ultimoAprobado) throw new InicioDeJornalesInvalido(ultimoAprobado);
 }
+
+export class JornalesYaAnotadosEnCultivos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'inicio_de_jornales_con_labores_en_cultivos';
+
+  constructor(hasta: string) {
+    super(
+      `Ya hay labores con jornales anotadas en Cultivos hasta el ${enDiaMesAnio(hasta)}. Ponga como inicio el ${enDiaMesAnio(diaSiguiente(hasta))} o una fecha posterior, o anule esas labores y anótelas en El día de la cuadrilla.`,
+    );
+  }
+}
+
+export class JornalesYaAnotadosEnElDia extends ReglaDeNegocioInfringida {
+  readonly codigo = 'inicio_de_jornales_despues_de_lo_anotado_en_el_dia';
+
+  constructor(desde: string) {
+    super(
+      `Hay labores anotadas en El día de la cuadrilla desde el ${enDiaMesAnio(desde)}, que se contarían dos veces. Deje «De Planilla» con inicio ese día o antes, o anule esos días (si su planilla ya está aprobada, anule primero la planilla).`,
+    );
+  }
+}
+
+/** Lo vigente de la empresa: el último jornal anotado en Cultivos y el primer día anotado en la cuadrilla. */
+export interface JornalesAnotados {
+  ultimoDeCultivos: string | null;
+  primeroDelDia: string | null;
+}
+
+/**
+ * Cada jornal se anota en un solo lado: desde el inicio no puede haber jornales de Cultivos, ni antes de él días de
+ * la cuadrilla.
+ *
+ * @param inicio desde cuándo salen los jornales de Planilla; `null` si salen de Cultivos.
+ * @throws JornalesYaAnotadosEnCultivos si Cultivos tiene jornales en el inicio o después.
+ * @throws JornalesYaAnotadosEnElDia si la cuadrilla tiene labores antes del inicio, o sin inicio.
+ */
+export function exigirQueNoSeCuentenDosVeces(inicio: string | null, anotados: JornalesAnotados): void {
+  const { ultimoDeCultivos, primeroDelDia } = anotados;
+  if (inicio && ultimoDeCultivos && inicio <= ultimoDeCultivos) {
+    throw new JornalesYaAnotadosEnCultivos(ultimoDeCultivos);
+  }
+  if (primeroDelDia && (!inicio || primeroDelDia < inicio)) throw new JornalesYaAnotadosEnElDia(primeroDelDia);
+}

@@ -575,6 +575,13 @@
       "when": 1798171867533,
       "tag": "0081_pl_11c_ultima_planilla_sin_costo",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1798174166862,
+      "tag": "0082_pl_11c_sin_contar_dos_veces",
+      "breakpoints": true
     }
   ]
 }

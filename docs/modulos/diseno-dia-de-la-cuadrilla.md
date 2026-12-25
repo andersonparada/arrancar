@@ -2241,10 +2241,12 @@ Pendientes:
 
 - **PL-11c, el resto; primer mes:** el trabajo que llega con la siembra cerrada (va a variación), el aviso de «Labores sin
   planilla aprobada» entre meses, las tres salidas del 31 de diciembre y la nota de «Costo por centro».
-- **Jornales ya anotados en Cultivos con fecha igual o posterior al inicio** se contarían dos veces; no se revisa. Salida
-  manual: poner una fecha posterior a la última labor con jornales, o anular esas labores.
-- Una planilla aprobada sin siembras (la de oficina) también cuenta como «sin costo»: después de ella ya no se puede volver a
-  guardar una fecha anterior, aunque fuera la misma de antes.
+- **Ningún jornal se cuenta dos veces** (migración Cultivos `0082`): no se fija un inicio con labores vigentes de Cultivos
+  con jornales en esa fecha o después; y con días de la cuadrilla vigentes no se atrasa el inicio ni se vuelve a «De
+  Cultivos» (se anulan antes; con la planilla aprobada, primero la planilla). Se mira toda la empresa. Por eso, con historia
+  ya aprobada, volver a «De Cultivos» (y desactivar Planilla) pide anularla: falta decidir si hace falta otra salida.
+- Una planilla aprobada sin siembras (la de oficina, o la de solo trabajo común, que va a la bolsa) también cuenta como «sin
+  costo»: después de ella ya no se puede volver a guardar una fecha anterior, aunque fuera la misma de antes.
 - Una demo cargada antes de este paso se vuelve a cargar: su archivo de instalación trae las dos claves y no arranca.
 - **Las cifras de la hoja de la demo cambiaron con PL-11b, no con este paso** (`src/demo/hoja`, 4 pruebas en rojo con
   `DEMO_COMPLETA=1`; en `integracion-b` pasan las 40). Lo pagado dejó de ser estimado y entra como costo registrado: con la

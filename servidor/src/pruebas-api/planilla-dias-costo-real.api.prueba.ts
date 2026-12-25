@@ -158,8 +158,9 @@ describe('el costo real de la mano de obra', () => {
     for (const total of rastro!.anterior) expect(Object.keys(total).sort()).toEqual(['cicloId', 'localidadId', 'neto']);
   });
 
-  it('«De Planilla» no puede empezar dentro de una planilla aprobada sin mano de obra en las siembras', async () => {
+  it('«De Planilla» no puede empezar dentro de una planilla aprobada que solo llevó trabajo común a la bolsa', async () => {
     await aprobadaSinCosto(planillaId, { desde: '2026-05-18', hasta: '2026-05-24' });
+    await soloConTrabajoComun('2026-05-24');
     await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
 
     const antes = await fijarElInicio('2026-05-24');
@@ -167,7 +168,8 @@ describe('el costo real de la mano de obra', () => {
 
     expect(antes.cuerpo.error).toMatchObject({ codigo: 'inicio_de_jornales_en_una_planilla_aprobada' });
     expect(antes.cuerpo.error.mensaje).toContain('el 25/05/2026 o una fecha posterior');
-    expect(despues.estado, JSON.stringify(despues.cuerpo)).toBe(204);
+    // Pasada la planilla, todavía la detienen los días de la cuadrilla que quedarían antes del inicio.
+    expect(despues.cuerpo.error).toMatchObject({ codigo: 'inicio_de_jornales_despues_de_lo_anotado_en_el_dia' });
   });
 });
 
@@ -186,4 +188,17 @@ const aprobadaSinCosto = (modelo: string, periodo: { desde: string; hasta: strin
          'estado', 'aprobada', 'desde', $2::text, 'hasta', $3::text))).*
        from planilla.planillas p where p.id = $1`,
     [modelo, periodo.desde, periodo.hasta],
+  );
+
+/** La planilla que termina ese día recibe una copia de una fila de la bolsa: costo sin siembra. */
+const soloConTrabajoComun = (hasta: string) =>
+  comoPropietario(
+    `insert into cultivos.costos_de_planilla
+       select (jsonb_populate_record(null::cultivos.costos_de_planilla,
+         to_jsonb(c) || jsonb_build_object('id', gen_random_uuid(), 'planilla_id', p.id))).*
+       from planilla.planillas p,
+         lateral (select * from cultivos.costos_de_planilla
+                   where empresa_id = p.empresa_id and ciclo_id is null and tipo <> 'reversa' limit 1) c
+      where p.empresa_id = $1 and p.hasta = $2`,
+    [e.cuenta.empresaId, hasta],
   );
