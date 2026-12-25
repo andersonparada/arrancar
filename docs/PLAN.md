@@ -8569,3 +8569,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   guardado; Clientes y Anticipos entran a la apertura y al cierre, y una prueba lleva el primer mes de la finca de la
   apertura al cierre. Migración `0037` de Contabilidad. Faltan las revisiones de `contador-guatemala` y de Opus:
   `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-12 corta: commits 4 a 6».
+- **2026-12-25 — CXC-DG-G, servidor (commits 1 a 3).** Se paga una compra con el dinero cobrado sin caja en un solo acto,
+  se anula y el dinero vuelve, y reaplicar un pago en efectivo vuelve a mirar el umbral de bancarización. Migraciones `0021` y
+  `0022` de Cuentas por pagar y `0044` de Cuentas por cobrar. Faltan las pantallas (commit 4):
+  `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §31.
