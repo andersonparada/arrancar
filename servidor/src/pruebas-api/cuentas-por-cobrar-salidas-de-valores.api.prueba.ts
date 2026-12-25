@@ -138,6 +138,27 @@ describe('salidas sin el módulo Bancos', () => {
     expect(respuesta.estado).toBe(404);
   });
 
+  it('lo que falla por otra cosa responde igual quepa o no el monto', async () => {
+    const respuestas = async (cambios: Record<string, unknown>) => {
+      const cabe = await salida('0.01', cambios);
+      const noCabe = await salida('999999.00', cambios);
+      return [cabe, noCabe].map(({ estado, cuerpo }) => ({ estado, codigo: cuerpo.error.codigo }));
+    };
+    const [cabe, noCabe] = await respuestas({ ...gasto(), conceptoId: crypto.randomUUID() });
+    expect(cabe!.estado).toBe(404);
+    expect(noCabe).toEqual(cabe);
+    const conTexto = [
+      { entregadoA: 'Ana\u0000' },
+      { motivo: 'Retiro\ud800' },
+      { ...gasto(), numeroDeComprobante: '4\u00005' },
+    ];
+    for (const cambios of conTexto) {
+      const [uno, otro] = await respuestas(cambios);
+      expect(uno!.estado, JSON.stringify(cambios)).toBe(400);
+      expect(otro).toEqual(uno);
+    }
+  });
+
   it('antes del último conteo no se anota nada', async () => {
     await comoPropietario(
       `insert into cuentas_por_cobrar.conteos_de_valores

@@ -41,7 +41,8 @@ async function exigirBoletaLibre(
 }
 
 /**
- * Todo lo que se revisa contra la base, ya con el candado del dinero puesto.
+ * Todo lo que se revisa contra la base, ya con el candado del dinero puesto. La comparación con el saldo va de última:
+ * un pedido que falla por otra cosa responde igual quepa o no el monto, y así no sirve para averiguar cuánto hay.
  * @returns el nombre del concepto del gasto, o nulo.
  */
 export async function revisarLaSalida(
@@ -51,8 +52,9 @@ export async function revisarLaSalida(
 ): Promise<string | null> {
   const { contenido } = salida;
   await exigirBoletaLibre(dependencias, operador, contenido);
+  const concepto = await nombreDelConcepto(dependencias, contenido.conceptoId);
   await exigirFechaYSaldo(dependencias, operador, salida);
-  return nombreDelConcepto(dependencias, contenido.conceptoId);
+  return concepto;
 }
 
 async function nombreDelConcepto({ conceptos }: DependenciasDeSalidas, conceptoId: string | null) {
