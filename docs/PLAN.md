@@ -8653,3 +8653,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-25 — Instalación INST-5.** Aviso de respaldos dentro de la aplicación: soporte ve qué copia falló, falta o está
   atrasada; en la empresa, quien tiene `respaldos.ver` ve «al día» o «avise a soporte». Sin correo ni servicios externos.
   Detalle y pendientes en `docs/modulos/lista-primer-cliente-finca.md` y `docs/INSTALACION.md`.
+- **2026-12-25 — Cultivos CU-5g y CU-5gc.** «Ya está contado»: una compra que ya venía en lo gastado antes de empezar sale de la
+  bandeja y del gasto sin sumarse otra vez a la siembra; se deshace con motivo. Se ofrece hasta 3 meses después del inicio y avisa al
+  pasar de lo anotado. Sin CU-5f. Decisiones y pendientes en `docs/modulos/diseno-cultivos.md`, «CU-5g hecho».
