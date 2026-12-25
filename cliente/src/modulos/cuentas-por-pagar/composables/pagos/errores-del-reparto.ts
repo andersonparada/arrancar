@@ -57,7 +57,7 @@ function erroresDeMontosMalEscritos(proveedor: ProveedorDelReparto): Errores {
   return errores;
 }
 
-function erroresDeLosTextos(proveedor: ProveedorDelReparto): Errores {
+function erroresDeLosTextos(proveedor: ProveedorDelReparto, unico: boolean): Errores {
   const errores: Errores = {};
   const recibe = contadorDeCaracteres(proveedor.recibidoPor, MAXIMO_DE_QUIEN_RECIBE).error;
   const referencia = contadorDeCaracteres(proveedor.edicion.referencia, MAXIMO_DE_REFERENCIA).error;
@@ -66,7 +66,7 @@ function erroresDeLosTextos(proveedor: ProveedorDelReparto): Errores {
   if (referencia) errores[claveDeProveedor(proveedor.proveedorId, 'referencia')] = referencia;
   if (proveedor.pedirMotivo && !proveedor.motivoSinBancarizar.trim()) {
     errores[claveDeProveedor(proveedor.proveedorId, 'motivoSinBancarizar')] =
-      'Escriba por qué se paga en efectivo sobre el umbral, o quite este proveedor y pague con cheque.';
+      `Escriba por qué se paga en efectivo sobre el umbral, o ${unico ? '' : 'quite este proveedor y '}pague con cheque.`;
   } else if (motivo) {
     errores[claveDeProveedor(proveedor.proveedorId, 'motivoSinBancarizar')] = motivo;
   }
@@ -74,17 +74,20 @@ function erroresDeLosTextos(proveedor: ProveedorDelReparto): Errores {
 }
 
 /** Un pago lleva hasta 100 documentos; por omisión se propone el saldo de todos, así que se avisa cómo reducirlos. */
-function erroresDeLaCantidad(proveedor: ProveedorDelReparto): Errores {
+function erroresDeLaCantidad(proveedor: ProveedorDelReparto, unico: boolean): Errores {
   const cuantos = lineasDelProveedor(proveedor).length;
   if (cuantos <= MAXIMO_DE_DOCUMENTOS_POR_PAGO) return {};
   return {
     [claveDeProveedor(proveedor.proveedorId, 'general')]:
       `Un pago lleva hasta ${MAXIMO_DE_DOCUMENTOS_POR_PAGO} documentos y este lleva ${cuantos}: quite contraseñas o ` +
-      'borre el monto de algunos documentos y págueles después en otro reparto.',
+      `borre el monto de algunos documentos y págueles después en otro ${unico ? 'pago' : 'reparto'}.`,
   };
 }
 
-/** Lo que hay que corregir en el pago de un proveedor; sin retiro (dinero guardado) no hay fecha de retiro que respetar. */
+/**
+ * Lo que hay que corregir en el pago de un proveedor. Sin retiro (dinero guardado) no hay fecha de retiro que respetar y
+ * el pago es de un solo proveedor: los textos no hablan de reparto.
+ */
 export function erroresDelProveedor(proveedor: ProveedorDelReparto, hoy: string, fechaDelRetiro?: string): Errores {
   if (!proveedor.datos) {
     return { [claveDeProveedor(proveedor.proveedorId, 'sinDatos')]: 'Espere a que carguen sus documentos.' };
@@ -96,12 +99,13 @@ export function erroresDelProveedor(proveedor: ProveedorDelReparto, hoy: string,
       ...erroresDeMontosMalEscritos(proveedor),
     };
   }
+  const unico = fechaDelRetiro === undefined;
   return {
-    ...erroresDeLaCantidad(proveedor),
+    ...erroresDeLaCantidad(proveedor, unico),
     ...erroresDeMontosMayoresAlSaldo(proveedor),
     ...erroresDeMontosMalEscritos(proveedor),
     ...erroresDeLaFecha(proveedor, hoy, fechaDelRetiro),
-    ...erroresDeLosTextos(proveedor),
+    ...erroresDeLosTextos(proveedor, unico),
   };
 }
 

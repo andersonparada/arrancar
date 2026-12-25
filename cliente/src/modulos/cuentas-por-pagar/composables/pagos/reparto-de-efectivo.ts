@@ -80,11 +80,12 @@ export function datosPagablesEnEfectivo(datos: ParaPagar): ParaPagar {
 }
 
 /** El aviso de lo que se dejó fuera por ser de otra moneda, con cómo pagarlo; `null` si no se dejó nada. */
-export function avisoDeMonedaExtranjera(proveedor: ProveedorDelReparto): string | null {
+export function avisoDeMonedaExtranjera(proveedor: ProveedorDelReparto, unico = false): string | null {
   const cuantos = cargosEnMonedaExtranjera(proveedor);
   if (cuantos === 0) return null;
   const documentos = cuantos === 1 ? '1 documento está' : `${cuantos} documentos están`;
-  return `${documentos} en moneda extranjera y no entra en el reparto: el efectivo solo paga quetzales. Págue${cuantos === 1 ? 'lo' : 'los'} con cheque o transferencia desde Nuevo pago.`;
+  const fuera = unico ? 'no se paga aquí' : 'no entra en el reparto';
+  return `${documentos} en moneda extranjera y ${fuera}: el efectivo solo paga quetzales. Págue${cuantos === 1 ? 'lo' : 'los'} con cheque o transferencia desde Nuevo pago.`;
 }
 
 /**

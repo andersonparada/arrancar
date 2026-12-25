@@ -95,6 +95,12 @@ export const TEXTOS_DE_CONTEO = {
   deOtro: 'Lo contó otra persona. El monto lo ve quien ajusta o ve los saldos.',
 };
 
+/** Lo que conviene preguntarse antes de anotar un faltante; con las deudas con proveedores, la factura no va como salida. */
+export const textoAntesDeFaltante = (conCuentasPorPagar: boolean): string =>
+  conCuentasPorPagar
+    ? '¿Lo tomó el dueño, pagó una compra con factura o fue un gasto que no se anotó? La factura páguela «con el dinero guardado» desde su contraseña; lo demás regístrelo como salida. No lo ajuste.'
+    : TEXTOS_DE_AJUSTE.antesDeFaltante;
+
 export const TEXTOS_DE_AJUSTE = {
   antesDeFaltante:
     '¿Lo tomó el dueño o fue un gasto que no se anotó? Regístrelo como salida, tenga o no factura, y no lo ajuste.',

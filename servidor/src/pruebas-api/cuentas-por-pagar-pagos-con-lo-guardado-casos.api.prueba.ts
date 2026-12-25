@@ -179,6 +179,8 @@ describe('pagar con lo guardado: los casos con cifras', () => {
     await viajar('2026-12-13');
 
     await rechazado(factura, '100.00', { codigo: 'dinero_ya_contado', fecha: '2026-12-11', motivo: 'Antes' });
+    const atrasado = await pagar(factura, '100.00', { fecha: '2026-12-11', motivo: 'Antes' });
+    expect(atrasado.cuerpo.error.mensaje).toContain('Registre el pago con fecha de hoy');
     await pagado(factura, '100.00', { fecha: '2026-12-12', motivo: 'El día del conteo' });
   });
 

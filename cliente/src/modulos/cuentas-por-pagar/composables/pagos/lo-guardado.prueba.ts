@@ -7,7 +7,7 @@ import {
   resumenConLoGuardado,
   solicitudConLoGuardado,
 } from './lo-guardado';
-import { conLosCargos, proveedorDelReparto } from './reparto-de-efectivo';
+import { avisoDeMonedaExtranjera, conLosCargos, proveedorDelReparto } from './reparto-de-efectivo';
 import { cargoDeEjemplo, datosDeEjemplo } from './ejemplos-de-pago';
 
 const HOY = '2026-12-25';
@@ -37,6 +37,17 @@ describe('a quién se le ofrece pagar con el dinero guardado', () => {
 });
 
 describe('pago con el dinero guardado', () => {
+  it('los textos de un solo proveedor no hablan de repartos ni de quitarlo', () => {
+    const proveedor = proveedorListo();
+    proveedor.pedirMotivo = true;
+    expect(erroresConLoGuardado(proveedor, '', HOY)['proveedor.p1.motivoSinBancarizar']).toBe(
+      'Escriba por qué se paga en efectivo sobre el umbral, o pague con cheque.',
+    );
+    conLosCargos(proveedor, datosDeEjemplo([cargoDeEjemplo('u', { moneda: 'USD' })]), null);
+    expect(avisoDeMonedaExtranjera(proveedor, true)).toContain('no se paga aquí');
+    expect(avisoDeMonedaExtranjera(proveedor, true)).not.toContain('reparto');
+  });
+
   it('manda el pago sin diferencias, con el motivo y la clave', () => {
     const solicitud = solicitudConLoGuardado(proveedorListo(), '  ', 'clave-1');
     expect(solicitud).toMatchObject({ proveedorId: 'p1', fecha: HOY, motivo: null, claveDeIdempotencia: 'clave-1' });

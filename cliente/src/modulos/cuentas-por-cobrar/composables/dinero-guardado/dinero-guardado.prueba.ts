@@ -6,7 +6,7 @@ import {
   ayudaDelMotivoDeOtra,
   AYUDA_DEL_DINERO_GUARDADO,
   DESTINOS_QUE_SE_ESCOGEN,
-  TEXTOS_DE_AJUSTE,
+  textoAntesDeFaltante,
 } from '../../textos-de-dinero-guardado';
 import {
   edicionDeAjuste,
@@ -199,7 +199,9 @@ describe('compra con factura pagada con el dinero guardado (§20 A-4 y §30)', (
   });
 
   it('la pregunta del faltante no deja fuera el gasto con factura', () => {
-    expect(TEXTOS_DE_AJUSTE.antesDeFaltante).toContain('tenga o no factura');
+    expect(textoAntesDeFaltante(false)).toContain('tenga o no factura');
+    expect(textoAntesDeFaltante(true)).toContain('con el dinero guardado');
+    expect(textoAntesDeFaltante(true)).not.toContain('tenga o no factura');
   });
 });
 

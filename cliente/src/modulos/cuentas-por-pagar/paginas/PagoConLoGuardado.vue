@@ -36,6 +36,7 @@ const volver = { texto: VENTANAS_CUENTAS_POR_PAGAR.pagos.titulo, ruta: { name: '
           :model-value="pago.proveedor.value?.proveedorId ?? ''"
           etiqueta="Proveedor al que se le paga"
           requerido
+          :deshabilitado="pago.enviando.value"
           :opciones="pago.opciones.value"
           @update:model-value="pago.elegir(String($event ?? ''))"
         />

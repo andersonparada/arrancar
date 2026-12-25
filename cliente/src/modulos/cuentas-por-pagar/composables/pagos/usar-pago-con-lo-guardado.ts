@@ -88,6 +88,8 @@ export function usarPagoConLoGuardado(inicio: PuntoDeInicioDelReparto) {
 
   /** Cambia de proveedor: es un pago por operación. */
   async function elegir(proveedorId: string): Promise<void> {
+    // Escoger otra vez el mismo no borra lo escrito.
+    if (proveedorId === lista.proveedores[0]?.proveedorId) return;
     vaciar();
     await lista.agregar(proveedorId);
   }
