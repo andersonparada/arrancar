@@ -59,7 +59,7 @@ const RENGLON = 'flex justify-between gap-3';
         :haber="reporte.sinTercero.haber"
         :saldo-final="reporte.sinTercero.saldoFinal"
       />
-      <p v-if="reporte.sinTercero && conEnlaceABancos" class="text-sm print:hidden">
+      <p v-if="reporte.sinTercero?.porAsignar && conEnlaceABancos" class="text-sm print:hidden">
         Si son notas o cheques,
         <RouterLink to="/bancos/movimientos" class="font-medium underline underline-offset-2">
           indique de quién son en el reporte de movimientos de las cuentas bancarias</RouterLink

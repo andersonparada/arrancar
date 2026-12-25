@@ -50,6 +50,7 @@ function auxiliarSinTercero(sumas: SumasSinTercero, lineas: readonly LineaDeLibr
     saldoFinal: deCentavos(saldoFinalDe(sumas)),
     movimientos: movimientos.map(movimientoDeLibro),
     movimientosOmitidos: omitidos,
+    porAsignar: sumas.porAsignar,
   };
 }
 

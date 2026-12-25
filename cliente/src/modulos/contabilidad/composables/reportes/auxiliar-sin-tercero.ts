@@ -21,7 +21,7 @@ function montosDe({ debe, haber, saldoAnterior }: AuxiliarSinTercero): string {
 /** El aviso de una cuenta que pide tercero y tiene movimientos sin él; `null` si no hay nada que avisar. */
 export function avisoSinTercero(reporte: Pick<AuxiliarPorTercero, 'pideTercero' | 'sinTercero'>): string | null {
   const { pideTercero, sinTercero } = reporte;
-  if (!pideTercero || !sinTercero) return null;
+  if (!pideTercero || !sinTercero?.porAsignar) return null;
   return `Hay movimientos sin tercero ${montosDe(sinTercero)}. El saldo de cada tercero puede no ser lo que debe o se le debe.`;
 }
 

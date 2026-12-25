@@ -9,6 +9,7 @@ const sinTercero = (cambios: Record<string, string> = {}) => ({
   saldoFinal: '-134400.00',
   movimientos: [],
   movimientosOmitidos: false,
+  porAsignar: true,
   ...cambios,
 });
 const reporte = (cambios: Record<string, string> = {}, pideTercero = true) => ({
@@ -40,6 +41,16 @@ describe('lo que el auxiliar no puede asignar', () => {
 
     expect(solo).toMatch(/anteriores a este rango, con un saldo de Q\s90\.00 al Haber/);
     expect(ambos).toMatch(/más un saldo anterior de Q\s90\.00 al Debe/);
+  });
+
+  it('lo que venía de antes y se saldó en el rango se ve sin aviso', () => {
+    const saldado = {
+      pideTercero: true,
+      sinTercero: { ...sinTercero({ saldoAnterior: '-40.00' }), porAsignar: false },
+    };
+
+    expect(avisoSinTercero(saldado)).toBeNull();
+    expect(nombreDelSaldo(saldado)).toBe('Saldo final');
   });
 
   it('una cuenta que no pide tercero, o sin nada sin asignar, no avisa', () => {

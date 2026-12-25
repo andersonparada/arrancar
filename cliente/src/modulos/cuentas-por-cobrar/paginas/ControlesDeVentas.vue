@@ -38,12 +38,7 @@ const { edicion, cargando, fallo, cargar, enviando, errores, guardar, motivo, au
           :error="errores.motivo"
         />
       </TarjetaBase>
-      <AutorizacionParaSubirTopes
-        v-if="autorizacion.pedida && topes.length"
-        v-model="autorizacion"
-        :topes="topes"
-        :errores="errores"
-      />
+      <AutorizacionParaSubirTopes v-if="autorizacion.pedida" v-model="autorizacion" :topes="topes" :errores="errores" />
       <div class="flex justify-end gap-2">
         <BotonBase tipo="submit" :cargando="enviando">Guardar controles</BotonBase>
       </div>
