@@ -15,6 +15,7 @@ const medir = (montoSinReciboCentavos: number, motivo?: string, cifras = TARDE) 
     montoSinReciboCentavos,
     totalCentavos: montoSinReciboCentavos + 10000,
     motivo,
+    recibos: [],
   });
 
 describe('el tope de un depósito anotado tarde', () => {
@@ -47,9 +48,54 @@ describe('el tope de un depósito anotado tarde', () => {
     expect(medir(30000, 'Recibos ya devueltos')).toMatchObject({ excesoCentavos: 10000, sobreElTopeCentavos: 0 });
   });
 
-  it('con resto negativo solo se puede ir de ese resto a cero', () => {
+  it('sin recibos marcados y con resto negativo solo se puede ir de ese resto a cero', () => {
     const cifras = { ...TARDE, restoDeSuFechaCentavos: -30000, menorSaldoCentavos: 100000 };
     expect(topesDelDeposito(cifras)).toMatchObject({ deSuFechaCentavos: 0, minimoCentavos: -30000 });
     expect(() => medir(-30001, undefined, cifras)).toThrow(/no puede ser menor/);
+  });
+});
+
+describe('depositar menos de lo guardado (recibo entero y lo demás sin recibo negativo)', () => {
+  /** Guardado 5,576.86 y un recibo de 5,700.00: el resto es -123.14. */
+  const CIFRAS: CifrasDelDeposito = {
+    restoDeSuFechaCentavos: -12314,
+    restoDeHoyCentavos: -12314,
+    menorSaldoCentavos: 557686,
+    restosPosterioresCentavos: [],
+  };
+  const GRANDE = { numeroImpreso: 'RC-000001', montoCentavos: 570000 };
+  const CHICO = { numeroImpreso: 'RC-000007', montoCentavos: 100000 };
+
+  const depositarMenos = (totalCentavos: number, recibos: (typeof GRANDE)[], cifras = CIFRAS) => {
+    const marcado = recibos.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
+    return medirElDeposito(cifras, {
+      ...{ fecha: '2026-11-30', totalCentavos, recibos },
+      montoSinReciboCentavos: totalCentavos - marcado,
+    });
+  };
+
+  it('4,000.00 con el recibo de 5,700.00 pasa sin exceso ni motivo', () => {
+    expect(depositarMenos(400000, [GRANDE])).toEqual({
+      ...{ excesoCentavos: 0, sobreElTopeCentavos: 0 },
+      motivoDeExceso: null,
+    });
+  });
+
+  it('si sobra un recibo entero, lo nombra', () => {
+    expect(() => depositarMenos(400000, [GRANDE, CHICO])).toThrow(
+      'Para depositar Q4000.00 no hace falta marcar el recibo RC-000007 de Q1000.00. Quítelo.',
+    );
+  });
+
+  it('el límite es el recibo marcado más pequeño', () => {
+    // Lo ya gastado son 123.14: 6,700.00 - 123.14 - 999.99 = 5,576.87.
+    const holgado = { ...CIFRAS, menorSaldoCentavos: 1000000 };
+    expect(() => depositarMenos(557687, [GRANDE, CHICO], holgado)).not.toThrow();
+    expect(() => depositarMenos(557686, [GRANDE, CHICO], holgado)).toThrow(/RC-000007/);
+  });
+
+  it('con resto positivo también puede quedar parte del recibo guardada', () => {
+    const conResto = { ...CIFRAS, restoDeSuFechaCentavos: 20000, restoDeHoyCentavos: 20000 };
+    expect(depositarMenos(400000, [GRANDE], conResto).excesoCentavos).toBe(0);
   });
 });

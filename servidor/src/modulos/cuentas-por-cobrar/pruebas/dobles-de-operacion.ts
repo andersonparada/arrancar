@@ -5,10 +5,10 @@ import type { AutorizacionesDeOperacion, AutorizacionPorConsumir } from '../apli
 export class AutorizacionesEnMemoria implements AutorizacionesDeOperacion {
   vigentes = new Map<string, { accion: string; hash: string }>();
 
-  async consumir(_operador: Operador, { autorizacionId, accion, hash }: AutorizacionPorConsumir): Promise<boolean> {
+  async consumir(_operador: Operador, { autorizacionId, accion, hash }: AutorizacionPorConsumir) {
     const autorizacion = this.vigentes.get(autorizacionId);
-    if (autorizacion?.accion !== accion || autorizacion.hash !== hash) return false;
+    if (autorizacion?.accion !== accion || autorizacion.hash !== hash) return null;
     this.vigentes.delete(autorizacionId);
-    return true;
+    return { autorizadaPor: 'otra-persona', autoaprobada: false };
   }
 }

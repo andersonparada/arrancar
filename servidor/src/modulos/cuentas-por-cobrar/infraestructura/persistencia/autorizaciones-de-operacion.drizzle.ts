@@ -1,6 +1,7 @@
 import { and, eq, gt, isNull, notInArray, sql } from 'drizzle-orm';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { AutorizacionConsumida } from '../../aplicacion/puertos/puertos-de-autorizaciones.js';
 import type { AutorizacionesDeOperacion, AutorizacionPorConsumir } from '../../aplicacion/puertos/puertos-de-cobros.js';
 import type {
   AutorizacionDeOtraPersona,
@@ -15,7 +16,10 @@ import { cajas } from './cajas.tablas.js';
  * es donde viven las operaciones sin caja. Quien la emite (VCJ-3b) calcula el mismo hash.
  */
 export class AutorizacionesDeOperacionDrizzle implements AutorizacionesDeOperacion, AutorizacionesDeDevolucion {
-  async consumir({ usuarioId }: Operador, { autorizacionId, accion, hash }: AutorizacionPorConsumir): Promise<boolean> {
+  async consumir(
+    { usuarioId }: Operador,
+    { autorizacionId, accion, hash }: AutorizacionPorConsumir,
+  ): Promise<AutorizacionConsumida | null> {
     const filas = await transaccionEnCurso()
       .update(autorizacionesDeCaja)
       .set({ usadaEn: new Date() })
@@ -30,8 +34,11 @@ export class AutorizacionesDeOperacionDrizzle implements AutorizacionesDeOperaci
           sql`${autorizacionesDeCaja.cajaId} in (select c.id from ${cajas} c where c.clase = 'directa')`,
         ),
       )
-      .returning({ id: autorizacionesDeCaja.id });
-    return filas.length > 0;
+      .returning({
+        autorizadaPor: autorizacionesDeCaja.autorizadaPor,
+        autoaprobada: autorizacionesDeCaja.autoaprobada,
+      });
+    return filas[0] ?? null;
   }
 
   async consumirPropia(

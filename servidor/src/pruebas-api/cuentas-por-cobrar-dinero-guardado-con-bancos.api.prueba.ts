@@ -93,8 +93,13 @@ describe('empresa B: un depósito con las ventas de contado y una anulación pos
 
   it('RC-11 se deposita con motivo y exceso 300.00; sin motivo, no; con el resto negativo, sin exceso', async () => {
     const rc = { cobroIds: [rc11] };
-    const demasiado = await depositar({ ...rc, montoSinRecibo: '-400.00', montoDepositado: '400.00' });
-    expect(demasiado.estado).toBe(400);
+    // Se llevan 400.00 del recibo de 800.00: 300.00 ya se habían usado y 100.00 siguen guardados.
+    const parcial = await depositado({ ...rc, montoSinRecibo: '-400.00', montoDepositado: '400.00' });
+    expect(parcial).toMatchObject({ totalDeRecibos: '400.00', diferencia: '0.00', excesoSobreLoGuardado: '0.00' });
+    expect((await guardadoAl(e, '2027-01-08')).efectivo).toBe('100.00');
+    expect((await sinDepositar(e)).ventasYOtros).toBe('100.00');
+    await anularDeposito(parcial.id);
+    expect((await sinDepositar(e)).ventasYOtros).toBe('-300.00');
     const sinMotivo = await depositar({ ...rc, montoDepositado: '800.00' });
     expect(sinMotivo.estado).toBe(400);
 

@@ -160,9 +160,13 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
       bancoDelCheque,
       documentos: lineas,
     };
-    await this.directo.exigirSegundaPersona(operador, { operacion, autorizacionId: pedido.autorizacionId });
+    const autorizacion = await this.directo.exigirSegundaPersona(operador, {
+      operacion,
+      autorizacionId: pedido.autorizacionId,
+    });
     await this.directo.auditarLaCreacion(
       datosDeCobroDto({ ...cobro, estado: 'vigente', depositoDeEfectivoId: null, rechazo: null }),
+      autorizacion,
     );
   }
 

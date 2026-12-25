@@ -24,11 +24,21 @@ const egreso = (nombre: string) => ({
   activo: true,
 });
 
-async function conceptos(dueno: ClienteDeDemo): Promise<Pick<Catalogos, 'gasto' | 'egreso' | 'conceptoDeServicioId'>> {
+/** La lista sugerida se siembra al abrir el catálogo vacío: se abre antes de agregar los conceptos propios. */
+async function conceptoDeBienes(dueno: ClienteDeDemo): Promise<string> {
+  const sugeridos = await dueno.get<{ id: string; nombre: string }[]>('/api/libro-de-ventas/conceptos-de-ingreso');
+  return sugeridos.find(({ nombre }) => nombre === 'Venta de bienes')!.id;
+}
+
+type Conceptos = Pick<Catalogos, 'gasto' | 'egreso' | 'conceptoDeServicioId' | 'conceptoDeBienId'>;
+
+async function conceptos(dueno: ClienteDeDemo): Promise<Conceptos> {
   const deGasto = (nombre: string, tipo: 'bien' | 'servicio') =>
     crear(dueno, '/api/libro-de-compras/conceptos-de-gasto', gasto(nombre, tipo));
   const deEgreso = (nombre: string) => crear(dueno, '/api/bancos/conceptos', egreso(nombre));
+  const conceptoDeBienId = await conceptoDeBienes(dueno);
   return {
+    conceptoDeBienId,
     gasto: {
       mercaderia: await deGasto('Mercadería para la venta', 'bien'),
       alquiler: await deGasto('Alquiler del local', 'servicio'),

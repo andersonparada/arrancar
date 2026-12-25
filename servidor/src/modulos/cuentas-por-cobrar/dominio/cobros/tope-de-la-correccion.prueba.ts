@@ -21,6 +21,7 @@ const corregir = (cifras: CifrasDeLaCorreccion, montoSinReciboCentavos: number, 
   medirLaCorreccion(cifras, ANTERIOR, {
     ...{ fecha: '2026-12-15', montoSinReciboCentavos, totalCentavos },
     mismosRecibos: true,
+    recibos: [],
   });
 
 describe('el tope al corregir un depósito', () => {
@@ -42,6 +43,7 @@ describe('el tope al corregir un depósito', () => {
       medirLaCorreccion(cifras, conExceso, {
         ...{ fecha: '2026-12-15', montoSinReciboCentavos: 60000, totalCentavos: 110000 },
         mismosRecibos: true,
+        recibos: [],
       }),
     ).toThrow(/Q300\.00 más de lo que había guardado/);
   });
@@ -49,7 +51,7 @@ describe('el tope al corregir un depósito', () => {
   it('con resto negativo se puede repetir lo mismo que llevaba', () => {
     const anterior = { ...ANTERIOR, montoSinReciboCentavos: -30000 };
     const cifras = { ...CIFRAS, restoDeSuFechaCentavos: -10000, menorHastaHoyCentavos: 200000 };
-    const nuevo = { fecha: '2026-12-15', montoSinReciboCentavos: -30000, totalCentavos: 50000 };
+    const nuevo = { fecha: '2026-12-15', montoSinReciboCentavos: -30000, totalCentavos: 50000, recibos: [] };
     expect(medirLaCorreccion(cifras, anterior, { ...nuevo, mismosRecibos: true }).excesoCentavos).toBe(0);
     expect(() => medirLaCorreccion(cifras, anterior, { ...nuevo, mismosRecibos: false })).toThrow(/menor que/);
   });

@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { cobroDto, type CobroConDetalleDto, type CobroDto, type ReciboDeCobroDto } from '../../dto/cobro.dto.js';
 import type { FiltroDeCobros, PaginacionDeCobros } from '../../puertos/puertos-de-cobros.js';
 import type { DependenciasDeLeerCobros } from '../../apoyo/cobros/dependencias-de-cobros.js';
+import { autorizacionDelTope, type PiezasDelTope } from '../../apoyo/cobros/autorizacion-del-tope.js';
 import { detalleDelCobro, reciboDelCobro } from '../../apoyo/cobros/detalle-del-cobro.js';
 import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 
@@ -30,13 +31,13 @@ export class ListarCobros extends CasoDeUsoConFuncion<
 export class ObtenerCobro extends CasoDeUsoConFuncion<string, CobroConDetalleDto> {
   readonly requisito = exento('Solo lee; no cambia nada');
 
-  constructor(private readonly dependencias: DependenciasDeLeerCobros) {
+  constructor(private readonly dependencias: DependenciasDeLeerCobros & PiezasDelTope) {
     super(dependencias.guardia);
   }
 
   protected async correr(operador: Operador, id: string): Promise<CobroConDetalleDto> {
-    const { cobros } = this.dependencias;
-    return detalleDelCobro(cobros, id);
+    const detalle = await detalleDelCobro(this.dependencias.cobros, id);
+    return { ...detalle, autorizacionDelTope: await autorizacionDelTope(this.dependencias, operador, detalle) };
   }
 }
 

@@ -34,6 +34,18 @@ export class SinReciboBajoElMinimo extends DatoInvalido {
   }
 }
 
+/** Lo que se deposita alcanza sin uno de los recibos marcados. */
+export class ReciboDeSobra extends DatoInvalido {
+  readonly codigo = 'recibo_de_sobra_en_el_deposito';
+
+  constructor(totalCentavos: number, recibo: { numeroImpreso: string | null; montoCentavos: number }) {
+    super(
+      `Para depositar Q${deCentavos(totalCentavos)} no hace falta marcar el recibo ${recibo.numeroImpreso ?? 'sin número'} de Q${deCentavos(recibo.montoCentavos)}. Quítelo.`,
+      { campo: 'cobroIds' },
+    );
+  }
+}
+
 /** El depósito pasa de lo guardado, o se anota tarde sobre lo que hay hoy, y no dice por qué. */
 export class DepositoAnotadoSinMotivo extends DatoInvalido {
   readonly codigo = 'deposito_sobre_lo_guardado_sin_motivo';

@@ -1,3 +1,4 @@
+import type { AutorizacionConsumida } from './puertos-de-autorizaciones.js';
 import type { AntecedenteDeRetencion } from '../../dominio/cobros/retencion-parecida.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type {
@@ -121,10 +122,22 @@ export interface AutorizacionPorConsumir {
   hash: string;
 }
 
+/** El cobro directo tal como quedó anotado al crearse: quién autorizó que pasara del tope. */
+export interface CreacionDeCobroDirecto {
+  /** Falso en los cobros anteriores a que se anotara. */
+  anotada: boolean;
+  autorizacion: { autorizadoPor: string | null; autoaprobada: boolean } | null;
+}
+
+export interface RastroDeCreacionDeCobros {
+  /** Nulo si el cobro no se creó desde «Cobrar». */
+  creacionDe(cobroId: string): Promise<CreacionDeCobroDirecto | null>;
+}
+
 /** La autorización de una segunda persona (`autorizaciones_de_caja`, §4.8): se usa una sola vez. */
 export interface AutorizacionesDeOperacion {
-  /** Verdadero si existía, era de esta operación y de quien la pide, no había vencido y ya no se puede reusar. */
-  consumir(operador: Operador, autorizacion: AutorizacionPorConsumir): Promise<boolean>;
+  /** Quién autorizó, si existía, era de esta operación y de quien la pide, no había vencido y no se había usado. */
+  consumir(operador: Operador, autorizacion: AutorizacionPorConsumir): Promise<AutorizacionConsumida | null>;
 }
 
 export interface NuevaAplicacionDeCobro {

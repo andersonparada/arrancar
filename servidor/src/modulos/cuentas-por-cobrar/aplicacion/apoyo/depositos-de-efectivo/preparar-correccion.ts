@@ -93,6 +93,7 @@ async function calcular(piezas: PiezasDeCorreccion, { anterior, pedido, recibos,
   const medida = medirLaCorreccion(cifras, del, {
     ...{ fecha, montoSinReciboCentavos, totalCentavos, motivo: pedido.motivoDeExceso },
     mismosRecibos: mismos(anterior.cobroIds, pedido.cobroIds),
+    recibos,
   });
   const cuadre = cuadrarElDeposito(totalCentavos, {
     montoDepositadoCentavos,
