@@ -90,11 +90,11 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 ## Primer mes (14)
 
 **Planilla (7)**
-1. **PL-ASU:** recargo por trabajar en descanso o asueto. A más tardar, antes de Semana Santa.
+1. **PL-ASU:** recargo por trabajar en descanso o asueto. **Hecho y publicado (2026-12-25).**
 2. **PL-8g-R, parte corta:** deshacer con motivo una entrega de efectivo marcada por error. **Hecho (2026-12-25, PL-MES-1).**
 3. **PL-CU-FI:** corregir la fecha de ingreso de una persona. **Hecho (2026-12-25, PL-MES-1).**
-4. **PL-DIA-12:** clasificar faltas, sus dos reportes y la hoja semanal.
-5. **PL-DIA-19, parte corta:** «Vino unas horas» y «Hoy no le tocaba».
+4. **PL-DIA-12:** clasificar faltas, sus dos reportes y la hoja semanal. **Hecho (2026-12-25).**
+5. **PL-DIA-19, parte corta:** «Vino unas horas» y «Hoy no le tocaba». **Hecho (2026-12-25).**
 6. **PL-IGSS-MIN:** cuota mínima del patrono, antes de la primera declaración con jornaleros afiliados.
    **Hecho en alcance corto (2026-12-25), ver `diseno-planilla.md` §44.** Lo que dice el dictamen del abogado laboral (2026-12-25, anotado en PL-MES-1):
    - La cuota mínima sigue vigente: Acuerdo 1520 de la Junta Directiva (reforma los arts. 4 y 5 del 1421), Acuerdo
@@ -245,6 +245,8 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 Según el régimen cambia la partida mensual: el pequeño contribuyente lleva el 5 % a 5.1.17 contra 2.1.16, y lo que le retuvieron (1.1.04) rebaja 2.1.16; el general de IVA cruza débito, crédito y retenciones contra 2.1.15; primario o pecuario usa 5.1.17 y 2.1.16 con su tasa. Los datos en que se basa la propuesta están en `servidor/src/modulos/contabilidad/sugeridos/`; al cambiarlos se corre `npm run plantillas:contables -w servidor`.
 
 **Se suma a la hoja de alta**
+- «¿Las facturas de antes de empezar ya las declaró su contador anterior?» De eso depende si una compra se marca «Ya está contado» (CU-5g).
+- Antes de la primera declaración, el contador de la finca pregunta al IGSS cómo calcula la cuota mínima en planillas semanales y qué salario mínimo le toca a la finca (PL-IGSS-MIN). Mientras tanto manda la cifra del portal.
 - La empresa y la contabilidad empiezan el mismo día, el primero de un mes.
 - Cartera encendida desde el primer día.
 - La carga se revisa antes de cerrarla. El contador hace a mano, una vez, la apertura de sueldos y cuotas por pagar y de capital. **El efectivo guardado no se asienta a mano:** se cuenta el primer día, antes de vender, y entra como `saldo_inicial` contra la puente de apertura; **después de contar**, el contador pasa esa puente a capital **con una partida de tipo Apertura**. Clientes la da el sistema cuando esté VCJ-12: **no se asienta a mano**.
