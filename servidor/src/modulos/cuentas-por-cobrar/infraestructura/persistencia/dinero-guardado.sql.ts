@@ -37,6 +37,14 @@ const salidas = sql`
   select s.fecha_de_anulacion, 'salida_anulada', 'efectivo', s.efectivo
     from cuentas_por_cobrar.salidas_de_valores s where s.fecha_de_anulacion is not null`;
 
+/** Los ajustes de conteo: el faltante baja el saldo; lo demás lo sube. */
+const ajustes = sql`
+  select a.fecha, a.tipo, 'efectivo', case a.tipo when 'faltante' then -a.monto else a.monto end
+    from cuentas_por_cobrar.ajustes_de_conteo a
+  union all
+  select a.fecha_de_anulacion, a.tipo || '_anulado', 'efectivo', case a.tipo when 'faltante' then a.monto else -a.monto end
+    from cuentas_por_cobrar.ajustes_de_conteo a where a.fecha_de_anulacion is not null`;
+
 /**
  * La tabla `renglones(fecha, concepto, medio, monto)` hasta una fecha, con signo. Las ventas sin caja salen de una función
  * `security definer`: quien no ve la caja directa también necesita el saldo completo.
@@ -47,6 +55,7 @@ export const renglonesHasta = (hasta: string): SQL => sql`with renglones(fecha, 
     union all ${devoluciones}
     union all ${depositos}
     union all ${salidas}
+    union all ${ajustes}
     union all select fecha, concepto, medio, monto
       from cuentas_por_cobrar.ventas_del_dinero_guardado(null, ${hasta}::date)
   ) t(fecha, concepto, medio, monto)

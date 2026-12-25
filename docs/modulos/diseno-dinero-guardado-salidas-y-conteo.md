@@ -948,7 +948,7 @@ _El dueño puede revisarla y cambiarla. Para la primera finca, este apartado man
 1. Tablas, privilegios, permisos y auditoría. **Hecho (2026-12-24), §22.**
 2. Salidas, su saldo, y los eventos de salida **y de depósito**. `arquitecto-de-datos` revisa, una sola vez, que los eventos de venta, cobro, depósito y salida lleven todo lo que usará VCJ-12: un evento guardado no se completa después. Revisa `seguridad`. **Programado (2026-12-24), §22; faltan las dos revisiones.**
 3. Pago y anticipo de Planilla, y sus anulaciones. Después de unir PL-11b. Revisa `seguridad`.
-4. Conteo y ajuste. Revisan `contador-guatemala` y `seguridad`.
+4. Conteo y ajuste. Revisan `contador-guatemala` y `seguridad`. **Programado (2026-12-24), §23; faltan las dos revisiones.**
 5. Pantalla «Dinero guardado» y la opción nueva en Planilla.
 6. Reporte y Excel, quitar `AVISO_SIN_SALIDAS` y prueba de punta a punta.
 
@@ -1347,3 +1347,38 @@ registrado después del corte». Eventos `salida_de_valores_registrada` y `_anul
 - Comprobante impreso de la salida: no se programó.
 - VCJ-12: el depósito del efectivo de un turno de caja no publica evento de dinero guardado, y Contabilidad tendrá que
   leer el tipo de persona para la partida de `dueno`.
+
+## 23. CXC-DG-C corta, commit 4: cómo quedó (2026-12-24)
+
+**Hecho.** Contar a ciegas (`POST /cuentas-por-cobrar/conteos-de-valores`), listar y ver los conteos, ajustar el último
+(`…/conteos-de-valores/:id/ajustes`) y anular un ajuste (`…/ajustes-de-conteo/:id/anular`). Los ajustes entran en el saldo
+guardado, en el reporte y en «lo registrado después del corte». Eventos `ajuste_de_conteo_registrado` y `_anulado`.
+M-1, A-3 (`dinero_del_dueno`) y la parte de M-6 sobre depósitos, ventas y cobros. Sin migraciones ni pantallas.
+
+**Decisiones**
+- Guardar un conteo responde solo `id`, `fecha` y `contadoEn`, también a quien ve los saldos. Lo esperado, la diferencia
+  y los ajustes se leen después, con `reportes-de-cartera.ver` o `ajustes-de-conteo.crear` o `.anular`.
+- El cliente no manda montos al ajustar: manda el tipo y, con `sobrante`, qué parte puso el dueño (`delDueno`). La suma
+  de las filas es siempre la diferencia exacta.
+- Un conteo se ajusta una sola vez. Anulado el ajuste, no se rehace: se cuenta de nuevo.
+- Con lo esperado en negativo, un sobrante no pasa de lo contado; lo que falta para llegar a cero es dinero del dueño.
+- «Sin otro ajuste vigente» para el saldo inicial (regla 16) se cumple a la letra: cualquier ajuste vigente de la empresa
+  lo impide, también al reemplazar uno anulado.
+- Quien registró el conteo recibe `quien_conto_no_ajusta` si otra persona activa tiene `ajustes-de-conteo.crear`. «Hecho
+  por una sola persona» no se guarda: sale de comparar quién contó y quién ajustó.
+- Anular un ajuste pide el mes de hoy abierto. Uno que no es faltante no se anula si su monto pasa de lo guardado hoy.
+- La venta o el cobro anterior a un sobrante solo se rechaza si mueve efectivo sin caja. Corregir un depósito sin cambiar
+  la fecha ni el total no mira los faltantes.
+- En «lo registrado después del corte», el documento de un ajuste es su motivo: no tiene número.
+
+**Anotado, no programado**
+- Una venta con fecha atrasada que entra a la vez que se ajusta un sobrante no toma el candado del dinero: en ese
+  instante podría pasar. Se corrige anulando el ajuste.
+
+**Pendiente**
+- Revisión de `contador-guatemala` y `seguridad`.
+- Commit 5: pantallas, con las dos preguntas antes de guardar (faltante: «¿Lo tomó el dueño o fue un gasto…?»; sobrante:
+  «¿Lo puso el dueño, o es una venta que no se anotó?»).
+- Commit 6: conteos y ajustes en su sección del reporte y en el Excel, marcando los de una sola persona, y el aviso de la
+  venta o el cobro con la misma fecha de un sobrante (M-6), que hoy entra sin avisar.
+- VCJ-12: partidas de los ajustes; `dinero_del_dueno` necesita el tipo de persona.

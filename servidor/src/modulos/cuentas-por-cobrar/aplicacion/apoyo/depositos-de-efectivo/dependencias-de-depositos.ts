@@ -6,6 +6,7 @@ import type {
   OrdenesDeDepositoAlBanco,
   RepositorioDeDepositosDeEfectivo,
 } from '../../puertos/puertos-de-depositos.js';
+import type { AjustesVigentes } from '../../puertos/puertos-de-conteos.js';
 import type { DineroGuardado } from '../../puertos/puerto-del-dinero-guardado.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 
@@ -22,6 +23,7 @@ export interface DependenciasDeDepositar {
   lecturas: ConsultasDeDepositosDeEfectivo;
   banco: OrdenesDeDepositoAlBanco;
   dinero: DineroGuardado;
+  ajustesDeConteo: AjustesVigentes;
 }
 
 /** Lo que necesita leer depósitos y el efectivo pendiente. */

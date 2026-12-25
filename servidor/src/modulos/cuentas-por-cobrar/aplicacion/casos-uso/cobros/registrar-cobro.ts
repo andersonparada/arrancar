@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Cobro, CobroNuevo } from '../../../dominio/cobros/cobro.js';
 import { CobroRegistrado, destinoDelDinero } from '../../../dominio/cobros/eventos-de-cobros.js';
+import { exigirSinSobrantePosterior } from '../../../dominio/conteos/reglas-de-ajuste.js';
 import { fotoDeSaldos } from '../../../dominio/cobros/clases-de-recibo.js';
 import { exigirLineasValidas } from '../../../dominio/aplicacion-de-abono.js';
 import { saldoAFavorDelCobro } from '../../../dominio/cobros/lineas-del-cobro.js';
@@ -147,6 +148,9 @@ export class RegistrarCobro extends CasoDeUsoConFuncion<PeticionDeCobro, CobroCo
       bancoDelCheque,
       documentos: lineas,
     };
+    if (medio === 'efectivo') {
+      exigirSinSobrantePosterior(fecha, await this.dependencias.ajustesDeConteo.fechaDelUltimo('sobrante'));
+    }
     await this.directo.exigirSegundaPersona(operador, { operacion, autorizacionId: pedido.autorizacionId });
     await this.directo.auditarLaCreacion(
       datosDeCobroDto({ ...cobro, estado: 'vigente', depositoDeEfectivoId: null, rechazo: null }),

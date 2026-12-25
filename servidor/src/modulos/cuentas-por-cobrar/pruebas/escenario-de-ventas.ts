@@ -1,3 +1,4 @@
+import { AjustesVigentesEnMemoria } from './dobles-de-conteos.js';
 import { TurnosEnMemoria } from './dobles-de-cajas.js';
 import { CatalogoEnMemoria, MovimientosEnMemoria, PartidasEnMemoria } from './dobles-de-movimientos.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
@@ -125,7 +126,7 @@ export class EscenarioDeVentasEnMemoria {
       paraVender: this.paraVender,
       numeraciones: this.numeraciones,
       autorizaciones: this.autorizaciones,
-      cartera: carteraDeVentaEnMemoria(this.carteraDeVentas),
+      ...{ cartera: carteraDeVentaEnMemoria(this.carteraDeVentas), ajustesDeConteo: new AjustesVigentesEnMemoria() },
       ...this.vecinos,
     };
     this.registrar = new RegistrarVenta(dependencias);

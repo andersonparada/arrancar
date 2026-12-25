@@ -150,3 +150,15 @@ describe('eventos del depósito', () => {
     });
   });
 });
+
+describe('un faltante ajustado después del depósito', () => {
+  it('rechaza el depósito con fecha anterior; con la misma fecha entra', async () => {
+    const recibo = e.depositos.sembrarRecibo({ montoCentavos: 10000, fecha: '2026-03-01' });
+    const pedido = { cobroIds: [recibo.id], montoDepositado: '100.00' };
+    e.ajustesDeConteo.faltante = HOY_DEL_DEPOSITO;
+    await expect(depositar({ ...pedido, fecha: '2026-03-02' })).rejects.toMatchObject({
+      codigo: 'deposito_antes_de_un_faltante',
+    });
+    expect(await depositar(pedido)).toMatchObject({ estado: 'vigente' });
+  });
+});

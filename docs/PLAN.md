@@ -8513,3 +8513,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   dueño y otro) que bajan el saldo guardado, con sus eventos y los de depósito y cobro completos para la partida. Sin
   pantallas todavía; faltan las revisiones de `arquitecto-de-datos` y `seguridad`:
   `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §22.
+- **2026-12-24 — CXC-DG-C corta, commit 4.** El dinero guardado ya se cuenta a ciegas y su diferencia se ajusta
+  (faltante, sobrante, saldo inicial o dinero del dueño) con rastro y eventos; quien contó no ajusta si hay otra persona.
+  Sin pantallas todavía; faltan las revisiones de `contador-guatemala` y `seguridad`:
+  `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §23.

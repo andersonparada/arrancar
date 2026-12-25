@@ -2,7 +2,7 @@ import type { FormaDeAnulacion } from './bancos.contratos.js';
 
 /**
  * Eventos del dinero cobrado sin caja (CXC-DG-C, `diseno-dinero-guardado-salidas-y-conteo.md` §12 y §19): lo que se
- * deposita y lo que sale. Se publican dentro de la transacción de su operación y llevan todo lo que usa la partida:
+ * deposita, lo que sale y los ajustes de sus conteos. Se publican dentro de la transacción de su operación y llevan todo lo que usa la partida:
  * un evento guardado no se completa después. El dinero va en centavos enteros (quetzales).
  */
 export interface DepositoDeEfectivoEnEvento {
@@ -61,6 +61,23 @@ export interface SalidaDeValoresAnuladaEnEvento extends SalidaDeValoresEnEvento 
   fechaDeAnulacion: string;
 }
 
+export interface AjusteDeConteoEnEvento {
+  empresaId: string;
+  ajusteId: string;
+  conteoId: string;
+  /** La del conteo. */
+  fecha: string;
+  /** `dinero_del_dueno` nunca es ingreso; solo `faltante` baja el dinero guardado. */
+  tipo: 'faltante' | 'sobrante' | 'saldo_inicial' | 'dinero_del_dueno';
+  montoCentavos: number;
+  /** Solo en `faltante`. */
+  destinoDelFaltante: 'perdida' | null;
+}
+
+export interface AjusteDeConteoAnuladoEnEvento extends AjusteDeConteoEnEvento {
+  fechaDeAnulacion: string;
+}
+
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
     /** Banco (lo depositado) y Faltantes de caja, contra Dinero guardado (el total) y Sobrantes de caja. */
@@ -69,6 +86,9 @@ declare module '../eventos/bus-eventos.js' {
     /** La cuenta de su destino contra Dinero guardado. */
     'cuentas-por-cobrar.salida_de_valores_registrada': SalidaDeValoresEnEvento;
     'cuentas-por-cobrar.salida_de_valores_anulada': SalidaDeValoresAnuladaEnEvento;
+    /** La cuenta de su tipo contra Dinero guardado. */
+    'cuentas-por-cobrar.ajuste_de_conteo_registrado': AjusteDeConteoEnEvento;
+    'cuentas-por-cobrar.ajuste_de_conteo_anulado': AjusteDeConteoAnuladoEnEvento;
   }
 }
 

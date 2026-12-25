@@ -1,6 +1,8 @@
 /** El dinero cobrado sin caja que sigue guardado (CXC-DG-A): no se guarda, se suma de cada hecho y su reversa. */
 export type MedioGuardado = 'efectivo' | 'cheque';
 
+type ConceptoDeAjuste = 'faltante' | 'sobrante' | 'saldo_inicial' | 'dinero_del_dueno';
+
 export type ConceptoDelDinero =
   | 'recibo'
   | 'recibo_anulado'
@@ -11,7 +13,9 @@ export type ConceptoDelDinero =
   | 'deposito'
   | 'deposito_anulado'
   | 'salida'
-  | 'salida_anulada';
+  | 'salida_anulada'
+  | ConceptoDeAjuste
+  | `${ConceptoDeAjuste}_anulado`;
 
 export interface RenglonPorConcepto {
   concepto: ConceptoDelDinero;

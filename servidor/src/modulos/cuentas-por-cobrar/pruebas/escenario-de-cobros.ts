@@ -1,3 +1,4 @@
+import { AjustesVigentesEnMemoria } from './dobles-de-conteos.js';
 import { CabidaEnMemoria } from './dobles-de-cabida.js';
 import {
   AuditoriaEnMemoria,
@@ -27,6 +28,7 @@ export const HOY_DE_PRUEBA = '2026-03-20';
 
 /** Todos los dobles de un cobro, armados juntos: cada prueba toma uno nuevo y cambia solo lo suyo. */
 export class EscenarioDeCobros {
+  readonly ajustesDeConteo = new AjustesVigentesEnMemoria();
   readonly cliente = crypto.randomUUID();
   readonly documentos = new DocumentosEnMemoria();
   readonly consultas = new ConsultasEnMemoria(this.documentos);
@@ -74,7 +76,7 @@ export class EscenarioDeCobros {
       entorno: this.entorno,
       configuracion: this.configuracion,
       ...{ autorizaciones: this.autorizaciones, cabida: this.cabida },
-      ajustes: this.ajustes,
+      ...{ ajustes: this.ajustes, ajustesDeConteo: this.ajustesDeConteo },
       tope: { topeDeDiferenciaMenorCentavos: async () => 100 },
     });
   }

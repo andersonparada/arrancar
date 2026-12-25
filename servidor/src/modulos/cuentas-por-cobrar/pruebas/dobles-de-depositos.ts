@@ -1,3 +1,4 @@
+import { AjustesVigentesEnMemoria } from './dobles-de-conteos.js';
 import { guardiaDePrueba } from '../aplicacion/funciones/dobles-de-funciones.soporte.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import {
@@ -156,6 +157,7 @@ export class EscenarioDeDepositos {
   readonly auditoria = new AuditoriaEnMemoria();
   readonly publicador = new PublicadorEventosEnMemoria();
   readonly dinero = new DineroGuardadoEnMemoria();
+  readonly ajustesDeConteo = new AjustesVigentesEnMemoria();
 
   dependencias(): DependenciasDeDepositar {
     return {
@@ -167,6 +169,7 @@ export class EscenarioDeDepositos {
       lecturas: this.depositos,
       banco: this.banco,
       dinero: this.dinero,
+      ajustesDeConteo: this.ajustesDeConteo,
     };
   }
 }

@@ -33,7 +33,15 @@ export interface RegistroTardio {
     | 'deposito'
     | 'deposito_anulado'
     | 'salida'
-    | 'salida_anulada';
+    | 'salida_anulada'
+    | 'faltante'
+    | 'faltante_anulado'
+    | 'sobrante'
+    | 'sobrante_anulado'
+    | 'saldo_inicial'
+    | 'saldo_inicial_anulado'
+    | 'dinero_del_dueno'
+    | 'dinero_del_dueno_anulado';
   documento: string | null;
   monto: string;
   persona: string | null;

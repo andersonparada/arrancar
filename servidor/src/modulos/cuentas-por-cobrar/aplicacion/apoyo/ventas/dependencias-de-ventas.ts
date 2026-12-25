@@ -1,3 +1,4 @@
+import type { AjustesVigentes } from '../../puertos/puertos-de-conteos.js';
 import type { DineroGuardado } from '../../puertos/puerto-del-dinero-guardado.js';
 import type { AnulacionDirectaDeVenta } from '../../puertos/puertos-de-anulacion-directa.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
@@ -74,4 +75,6 @@ export interface DependenciasDeVentas {
   reclasificacion: OrdenesDeReclasificacion;
   /** La cartera de clientes: crédito, mixto y anticipos de pedidos. */
   cartera: DependenciasDeCarteraDeVenta;
+  /** Para no anotar dos veces el efectivo que ya quedó como sobrante de un conteo. */
+  ajustesDeConteo: AjustesVigentes;
 }
