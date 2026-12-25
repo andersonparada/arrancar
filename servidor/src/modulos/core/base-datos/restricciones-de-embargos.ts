@@ -28,6 +28,15 @@ export const RESTRICCIONES_DE_EMBARGOS: Readonly<Record<string, RestriccionDePri
   ]),
   'planilla.resoluciones_de_embargos': soloEstas(['anulada_en', 'motivo_de_anulacion']),
   'planilla.ordenes_de_la_resolucion': { sin: ['update', 'delete'] },
-  'planilla.autorizaciones_de_embargos': soloEstas(['estado', 'motivo_de_resolucion']),
+  'planilla.autorizaciones_de_embargos': soloEstas(['estado', 'motivo_de_resolucion', 'documento_revisado']),
   'planilla.informes_al_juzgado': soloEstas(['acuse', 'estado', 'fecha_de_anulacion', 'motivo_de_anulacion']),
+  /** Quién anuló y cuándo lo pone la base. */
+  'planilla.pagos_de_retenciones': soloEstas([
+    'comprobante_numero',
+    'comprobante_fecha',
+    'estado',
+    'fecha_de_anulacion',
+    'motivo_de_anulacion',
+  ]),
+  'planilla.renglones_de_pago_de_retencion': { sin: ['update', 'delete'] },
 };

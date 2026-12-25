@@ -6,6 +6,8 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import {
   CAUSAS_DE_ANULACION,
+  ANTES_DEL_ERROR_DE_REGISTRO,
+  AYUDA_DEL_ERROR_DE_REGISTRO,
   TEXTOS_DE_CIERRE,
   pideCausa,
   preguntaPorLaCaja,
@@ -35,7 +37,10 @@ const emit = defineEmits<{ cerrar: []; guardar: []; resoluciones: [] }>();
 const edicion = defineModel<EdicionDeCierre>({ required: true });
 
 const textos = computed(() => TEXTOS_DE_CIERRE[edicion.value.accion]);
-const ayuda = computed(() => ayudaDelCierre(edicion.value.accion, edicion.value.descuento?.clase ?? null));
+const ayuda = computed(() => {
+  const { accion, descuento, porErrorDeRegistro } = edicion.value;
+  return ayudaDelCierre(accion, descuento?.clase ?? null, porErrorDeRegistro);
+});
 const conContabilidad = usarSesion().moduloActivo('contabilidad');
 const resumen = computed(() =>
   edicion.value.descuento
@@ -43,6 +48,7 @@ const resumen = computed(() =>
         tratamientos: props.tratamientos,
         causa: edicion.value.causa,
         porError: edicion.value.porError,
+        porErrorDeRegistro: edicion.value.porErrorDeRegistro,
         persona: edicion.value.persona,
         bancosActivo: edicion.value.bancosActivo,
         conContabilidad,
@@ -73,11 +79,21 @@ const resumen = computed(() =>
         :opciones-de-personas="opcionesDePersonas.filter((p) => p.valor !== edicion.descuento?.trabajadorId)"
         :puede-entregar="puedeEntregar"
       />
+      <div v-if="eligeResolucion(edicion)" class="space-y-1">
+        <label class="flex min-h-11 items-center gap-2 text-sm">
+          <input v-model="edicion.porErrorDeRegistro" type="checkbox" class="size-4" />
+          La orden está mal registrada (error de registro)
+        </label>
+        <template v-if="edicion.porErrorDeRegistro">
+          <p class="text-sm">{{ AYUDA_DEL_ERROR_DE_REGISTRO }}</p>
+          <p class="text-sm">{{ ANTES_DEL_ERROR_DE_REGISTRO }}</p>
+        </template>
+      </div>
       <ElegirResolucion
-        v-if="eligeResolucion(edicion)"
+        v-if="eligeResolucion(edicion) && !edicion.porErrorDeRegistro"
         v-model="edicion.resolucionId"
         :resoluciones="edicion.resoluciones"
-        :requerida="edicion.pideResolucion"
+        :error="errores.resolucionId"
         :puede-registrar="puedeRegistrarResolucion"
         :descuento-id="edicion.descuento!.id"
         @registrar="emit('resoluciones')"

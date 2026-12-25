@@ -43,6 +43,8 @@ export interface ResolucionRegistrada extends DatosDeResolucion {
   descuentoId: string;
   anulada: boolean;
   motivoDeAnulacion: string | null;
+  /** Si favorece a la orden de su ficha; nulo si no nombra otras. */
+  favoreceAEsta: boolean | null;
   /** Las órdenes que nombra, además de la de su ficha. */
   otrasOrdenes: { descuentoId: string; favorecida: boolean }[];
 }
@@ -63,6 +65,9 @@ export interface AutorizacionDeEmbargo {
   tipo: TipoDeAutorizacion;
   resolucionId: string | null;
   monto: string | null;
+  /** La línea y lo que de ella estaba en disputa al pedir; solo en las liberaciones. */
+  lineaDeReciboId: string | null;
+  enDisputaMedido: string | null;
   /** El dato de antes y el que se pide; solo en lo que cambia datos. */
   cambio: CambioAutorizado | null;
   /** La devolución o liberación que se pide retirar. */
@@ -82,6 +87,8 @@ export interface NuevaSolicitud extends UbicacionDeOrden {
   motivo: string;
   resolucionId?: string | null;
   monto?: string | null;
+  lineaDeReciboId?: string | null;
+  enDisputaMedido?: string | null;
   cambio?: CambioAutorizado | null;
   dejaSinEfectoAId?: string | null;
 }
@@ -91,7 +98,12 @@ export interface RepositorioDeAutorizaciones {
   obtener(autorizacionId: string): Promise<AutorizacionDeEmbargo | null>;
   listar(estado: EstadoDeAutorizacion | null): Promise<AutorizacionDeEmbargo[]>;
   /** Autorizada, rechazada o retirada: quién y cuándo los pone la base. */
-  resolver(autorizacionId: string, datos: { estado: EstadoDeAutorizacion; motivo: string | null }): Promise<void>;
+  resolver(
+    autorizacionId: string,
+    datos: { estado: EstadoDeAutorizacion; motivo: string | null; documentoRevisado: boolean | null },
+  ): Promise<void>;
+  /** ¿Algo calculado mientras estaba pedida quedó en disputa? Retirarla no lo suelta; rechazarla, sí. */
+  frenadoMientrasEstabaPedida(autorizacionId: string): Promise<boolean>;
   dejarSinEfecto(autorizacionId: string): Promise<void>;
   /** ¿Hay una solicitud de ese tipo para la orden esperando respuesta? */
   hayPendiente(descuentoId: string, tipo: TipoDeAutorizacion): Promise<boolean>;
@@ -105,8 +117,8 @@ export type ColumnasDeLaOrden = Record<string, unknown>;
  * el caso de uso no la repite.
  */
 export interface ReglasDeSegundaPersona {
-  /** El candado de las retenciones (§43.4), antes de bloquear la fila del descuento. */
-  bloquear(descuentoId: string): Promise<void>;
+  /** El candado de las retenciones (§43.4), antes de bloquear la fila del descuento o la de la resolución. */
+  bloquear(...descuentoIds: string[]): Promise<void>;
   /** El candado de la persona antes de registrar una orden suya: dos altas a la vez no se verían entre sí. */
   bloquearPersona(trabajadorId: string): Promise<void>;
   /** Qué autorizaciones pide dejar la orden con esas columnas; vacío si se hace directo. */
@@ -126,6 +138,9 @@ export interface ContextoDeAutorizacion {
   juzgado: string | null;
   expediente: string | null;
   solicitadaPorNombre: string;
+  /** Quién registró la orden y lo retenido de ella que no se ha entregado: lo ve quien va a decidir. */
+  ordenRegistradaPorNombre: string | null;
+  retenidoSinEntregar: string;
   resueltaPorNombre: string | null;
   /** El usuario que registró la resolución que la sustenta. */
   resolucionRegistradaPor: string | null;

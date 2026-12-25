@@ -34,9 +34,8 @@ describe('habiendo otra orden vigente', () => {
     expect(avisos(solicitado)).toContain('queda_por_autorizar');
     expect((await base.ficha(alimentos)).estado).toBe('vigente');
     expect(codigoDe(propia)).toBe('autoriza_otra_persona');
-    await expect(base.escribir(alimentos, "estado = 'terminado', causa_del_cierre = 'manual'")).rejects.toThrow(
-      /cambio_sin_autorizar/,
-    );
+    const terminada = `estado = 'terminado', causa_del_cierre = 'manual', resolucion_de_cierre_id = '${resolucionId}'`;
+    await expect(base.escribir(alimentos, terminada)).rejects.toThrow(/cambio_sin_autorizar/);
     const rechazada = await base.autorizador.post(
       `/api/planilla/autorizaciones-de-embargos/${solicitud!.id}/resolver`,
       { decision: 'rechazar' },

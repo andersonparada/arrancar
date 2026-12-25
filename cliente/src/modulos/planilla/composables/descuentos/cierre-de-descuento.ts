@@ -36,15 +36,15 @@ export interface EdicionDeCierre {
   /** Solo al terminar un embargo: las resoluciones de la orden y la que se elige. */
   resoluciones: ResolucionDeLaOrden[];
   resolucionId: string | null;
-  /** El servidor dijo que para terminar hace falta la resolución que lo ordena. */
-  pideResolucion: boolean;
+  /** El embargo está mal registrado: no lleva resolución y siempre lo autoriza otra persona. */
+  porErrorDeRegistro: boolean;
   /** Con Bancos activo se dice qué hacer con el efectivo que vuelve a la caja. */
   bancosActivo: boolean;
 }
 
-const sinResolucion = () => ({ resoluciones: [], resolucionId: null, pideResolucion: false });
+const sinResolucion = () => ({ resoluciones: [], resolucionId: null, porErrorDeRegistro: false });
 
-/** Se elige resolución al terminar un embargo; el servidor dice cuándo hace falta. */
+/** Al terminar un embargo se puede decir que está mal registrado. */
 export const eligeResolucion = ({ accion, descuento }: Pick<EdicionDeCierre, 'accion' | 'descuento'>): boolean =>
   accion === 'terminar' && !!descuento && camposDeLaClase(descuento.clase).esEmbargo;
 
@@ -94,6 +94,9 @@ export function erroresDelCierre(edicion: EdicionDeCierre): Record<string, strin
   const problema = errorDelMotivo(edicion.motivo);
   return {
     ...(problema ? { motivo: problema } : {}),
+    ...(eligeResolucion(edicion) && !edicion.porErrorDeRegistro && !edicion.resolucionId
+      ? { resolucionId: 'Elija la resolución, o regístrela primero.' }
+      : {}),
     ...(pideCausa(edicion) && !edicion.causa ? { causa: 'Elija por qué se anula.' } : {}),
     ...(preguntaPorLaCaja(edicion) ? erroresPorError(edicion.porError, edicion.descuento!) : {}),
   };
@@ -117,6 +120,14 @@ export const datosDeAnulacion = (edicion: EdicionDeCierre): DatosDeAnulacion => 
 
 export const LARGO_MINIMO_DEL_MOTIVO = 10;
 export const LARGO_MAXIMO_DEL_MOTIVO = 300;
+
+/** Cuándo usar el error de registro, y qué pasa. */
+export const AYUDA_DEL_ERROR_DE_REGISTRO =
+  'Use esta opción solo si esta persona no tiene esa orden o si se registró dos veces. Se deja de retener cuando otra ' +
+  'persona lo autorice, después de revisar el oficio. Lo ya retenido no se entrega ni se devuelve todavía.';
+
+export const ANTES_DEL_ERROR_DE_REGISTRO =
+  'Si ninguna planilla la aplicó, anúlela. Si ya se aplicó y nadie ha cobrado, anule primero la planilla y después la orden.';
 
 /** El motivo debe tener de 10 a 300 letras, igual que lo exige el servidor. */
 export function errorDelMotivo(motivo: string): string | null {
@@ -155,11 +166,21 @@ const AYUDA_DEL_EMBARGO: Record<AccionDeCierre, string> = {
     'Solo si se registró por error. Si el juzgado la levantó, use «Terminar». Si la orden existe y tiene un dato equivocado, corríjalo; si hay que registrarla de nuevo, hágalo el mismo día para no dejar de retener.',
 };
 
+const AYUDA_DEL_MOTIVO_POR_ERROR =
+  'Explique qué se registró mal: por ejemplo, la orden es de otra persona o se registró dos veces. Si el juzgado la levantó, no use esta opción: elija la resolución.';
+
+const ayudaDelEmbargo = (accion: AccionDeCierre, porErrorDeRegistro: boolean): string =>
+  accion === 'terminar' && porErrorDeRegistro ? AYUDA_DEL_MOTIVO_POR_ERROR : AYUDA_DEL_EMBARGO[accion];
+
 /** La ayuda del motivo: terminar un anticipo o una deuda con el patrono es perdonar el saldo, no una devolución. */
-export function ayudaDelCierre(accion: AccionDeCierre, clase: ClaseDeDescuento | null): string {
+export function ayudaDelCierre(
+  accion: AccionDeCierre,
+  clase: ClaseDeDescuento | null,
+  porErrorDeRegistro = false,
+): string {
   if (accion === 'terminar' && clase !== null && ES_CUENTA_POR_COBRAR.includes(clase)) {
     return AYUDA_DE_TERMINAR_CUENTA_POR_COBRAR;
   }
-  if (clase !== null && camposDeLaClase(clase).esEmbargo) return AYUDA_DEL_EMBARGO[accion];
+  if (clase !== null && camposDeLaClase(clase).esEmbargo) return ayudaDelEmbargo(accion, porErrorDeRegistro);
   return TEXTOS_DE_CIERRE[accion].ayuda;
 }

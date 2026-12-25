@@ -20,6 +20,7 @@ import {
 } from './dependencias-de-calculo.js';
 import { reabrirDescuentosCubiertos } from './cierre-de-descuentos.js';
 import { ArmadorDelEventoDeLaPlanilla } from './datos-del-evento.js';
+import { exigirFechaPosteriorALoEntregado } from './retenciones-al-aprobar.js';
 import { planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
 
 export class AnularPlanilla {
@@ -62,12 +63,13 @@ export class AnularPlanilla {
     });
   }
 
-  /** Sin pagos vigentes, y sin fecha anterior a la anulación de los que se deshicieron en otro mes. */
+  /** Sin pagos vigentes, sin fecha anterior a la anulación de los de otro mes, ni a la de lo entregado a terceros. */
   private async exigirPagosDeshechos(planillaId: string, fecha: string): Promise<void> {
     const { aprobacion } = this.dependencias;
     if (await aprobacion.tienePagosVigentes(planillaId)) throw new PlanillaConPagos();
     const ultima = ultimaAnulacionEnOtroMes(await aprobacion.pagosAnulados(planillaId));
     if (ultima !== null && fecha < ultima) throw new PlanillaAnuladaAntesQueSusPagos(ultima);
+    await exigirFechaPosteriorALoEntregado(this.dependencias, { planillaId, fecha });
   }
 
   /** La auditoría con la planilla como estaba y el evento con la reversa, en la misma transacción. */

@@ -65,7 +65,7 @@ async function crearElPlan(cuenta: CuentaDePrueba): Promise<RolesDePrueba> {
 /** Deja lista la empresa de las pruebas contables de planilla; el rol de deudas queda sin enlazar (cada prueba decide). */
 export async function prepararContabilidadDePlanilla(
   entorno: EntornoApi,
-  datos: { nombre: string; usuario: string },
+  datos: { nombre: string; usuario: string; inicio?: string },
 ): Promise<ContabilidadDePlanilla> {
   const cuenta = await darDeAltaCuenta(entorno, {
     nombre: datos.nombre,
@@ -78,9 +78,10 @@ export async function prepararContabilidadDePlanilla(
     apellidos: datos.nombre,
     permisos: [...PERMISOS_DE_PAGOS, 'planilla.montos.ver', 'planilla.planillas.aprobar'],
   });
-  await fijarElInicioDeLaEmpresa(cuenta, '2026-01-01');
+  const desde = datos.inicio ?? '2026-01-01';
+  await fijarElInicioDeLaEmpresa(cuenta, desde);
   const inicio = await cuenta.propietario.put('/api/contabilidad/inicio', {
-    fecha: '2026-01-01',
+    fecha: desde,
     caso: 'desde_la_carga',
     mascara: '9.9.99.99',
   });

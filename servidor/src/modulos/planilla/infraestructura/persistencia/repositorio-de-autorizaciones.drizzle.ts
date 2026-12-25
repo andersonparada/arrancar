@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   AutorizacionDeEmbargo,
@@ -16,6 +16,8 @@ const aAutorizacion = (fila: Fila): AutorizacionDeEmbargo => ({
   tipo: fila.tipo,
   resolucionId: fila.resolucionId,
   monto: fila.monto,
+  lineaDeReciboId: fila.lineaDeReciboId,
+  enDisputaMedido: fila.enDisputaMedido,
   cambio: fila.cambio,
   dejaSinEfectoAId: fila.dejaSinEfectoAId,
   motivo: fila.motivo,
@@ -58,12 +60,19 @@ export class RepositorioDeAutorizacionesDrizzle implements RepositorioDeAutoriza
 
   async resolver(
     autorizacionId: string,
-    { estado, motivo }: { estado: EstadoDeAutorizacion; motivo: string | null },
+    { estado, motivo, documentoRevisado }: Parameters<RepositorioDeAutorizaciones['resolver']>[1],
   ): Promise<void> {
     await transaccionEnCurso()
       .update(autorizacionesDeEmbargos)
-      .set({ estado, motivoDeResolucion: motivo })
+      .set({ estado, motivoDeResolucion: motivo, ...(documentoRevisado === null ? {} : { documentoRevisado }) })
       .where(eq(autorizacionesDeEmbargos.id, autorizacionId));
+  }
+
+  async frenadoMientrasEstabaPedida(autorizacionId: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute<{ frenado: boolean }>(
+      sql`select planilla.frenado_mientras_estaba_pedida(${autorizacionId}::uuid) as frenado`,
+    );
+    return rows[0]?.frenado === true;
   }
 
   async hayPendiente(descuentoId: string, tipo: TipoDeAutorizacion): Promise<boolean> {

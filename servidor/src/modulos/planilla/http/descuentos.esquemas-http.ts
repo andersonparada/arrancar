@@ -135,7 +135,11 @@ export const esquemaPlanDeAnticipo = esquemaAnticipo.pick({
 export const esquemaMotivoDeDescuento = z.object({ motivo: textoObligatorio(300) });
 
 /** Terminar un embargo que queda por autorizar pide además la resolución que lo ordena. */
-export const esquemaTerminacionDeDescuento = esquemaMotivoDeDescuento.extend({ resolucionId: idOpcional() });
+export const esquemaTerminacionDeDescuento = esquemaMotivoDeDescuento.extend({
+  resolucionId: idOpcional(),
+  /** La orden está mal registrada: no lleva resolución y siempre la autoriza otra persona. */
+  porErrorDeRegistro: z.boolean().optional(),
+});
 
 /** Anular una deuda con el patrono además dice por qué: se registró por error o se perdona (sin valor propuesto). */
 export const esquemaAnulacionDeDescuento = esquemaMotivoDeDescuento.extend({

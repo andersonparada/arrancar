@@ -1,3 +1,4 @@
+import type { RetencionesDeLaPlanilla } from '../../puertos/puertos-de-retenciones-de-la-planilla.js';
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { NovedadesDeDescuentos, RepositorioDeCondonaciones } from '../../puertos/puertos-de-condonaciones.js';
@@ -24,6 +25,7 @@ export interface DependenciasDeReintegros extends Omit<DependenciasDeAbonos, 'ba
   bancos: DependenciasDeAbonos['bancos'] & Pick<OrdenesABancos, 'emitirCheque' | 'evaluarAprobacion'>;
   novedadesDeDescuentos: NovedadesDeDescuentos;
   devoluciones: ConsultasDeDevoluciones;
+  retenciones: Pick<RetencionesDeLaPlanilla, 'noCabeEnSuPlanilla'>;
   finiquito: Pick<PoliticaDeTrabajadores, 'finiquitoHabilitado'>;
   condonaciones: Pick<RepositorioDeCondonaciones, 'hayPosteriorA'>;
   politicas: Pick<PoliticasDeAnticipos, 'formaDeReintegro' | 'separacionDeFunciones'>;

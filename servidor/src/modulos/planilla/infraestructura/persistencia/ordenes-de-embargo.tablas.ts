@@ -36,6 +36,8 @@ export const ordenesDeEmbargo = esquemaPlanilla.table(
     cuentaDeEntrega: text(),
     /** Quién puso o cambió por última vez el beneficiario o la entrega; lo fija un disparador. */
     receptorFijadoPor: uuid(),
+    /** Quién autorizó el cambio de entrega que rige hoy; nulo si la puso una sola persona. Lo fija un disparador. */
+    receptorAutorizadoPor: uuid(),
     queTraeElOficio: text().$type<ContenidoDelOficio>(),
     inicioSegunElOficio: text().$type<InicioSegunElOficio>(),
     /** Desde cuándo rige según el oficio, no la primera planilla en que se descuenta. */

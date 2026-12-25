@@ -1,14 +1,12 @@
 import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
-import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiDescuentos, type Descuento, type DescuentoConAdvertencias } from '../../servicios/descuentos.api';
 import { motivoDelCierre } from '../embargos/avisos-de-la-orden';
 import type { ResolucionQueTermina } from '../embargos/usar-resoluciones';
 import {
   ENLACE_A_LA_BANDEJA,
   QUEDA_POR_AUTORIZAR,
-  RESOLUCION_REQUERIDA,
   mensajeDelCierre,
   quedaPorAutorizar,
 } from '../embargos/resultado-por-autorizar';
@@ -32,16 +30,13 @@ interface Contexto {
   bancosActivo: boolean;
 }
 
-/** Envía el cierre; si el servidor pide la resolución, queda a la vista para elegirla. */
-async function llamarAlServidor(edicion: Ref<EdicionDeCierre>, id: string): Promise<DescuentoConAdvertencias> {
-  const actual = edicion.value;
+/** Envía el cierre. */
+function llamarAlServidor(actual: EdicionDeCierre, id: string): Promise<DescuentoConAdvertencias> {
   if (actual.accion === 'anular') return apiDescuentos.anular(id, datosDeAnulacion(actual));
-  try {
-    return await apiDescuentos.terminar(id, actual.motivo.trim(), actual.resolucionId);
-  } catch (error) {
-    if (error instanceof ErrorApi && error.codigo === RESOLUCION_REQUERIDA) actual.pideResolucion = true;
-    throw error;
-  }
+  const respaldo = actual.porErrorDeRegistro
+    ? { porErrorDeRegistro: true }
+    : { resolucionId: actual.resolucionId ?? undefined };
+  return apiDescuentos.terminar(id, actual.motivo.trim(), respaldo);
 }
 
 /** Dice lo que de verdad pasó: solicitado no es terminado ni anulado. */
@@ -102,7 +97,7 @@ export function usarCierreDeDescuento(contexto: Contexto) {
     if (Object.keys(errores.value).length || !descuento) return;
     if (!(await confirmarMontoMenor(avisos, edicion.value))) return;
     let respuesta: DescuentoConAdvertencias | undefined;
-    if (!(await enviar(async () => (respuesta = await llamarAlServidor(edicion, descuento.id))))) return;
+    if (!(await enviar(async () => (respuesta = await llamarAlServidor(edicion.value, descuento.id))))) return;
     avisarDelCierre(avisos, accion, respuesta?.advertencias);
     edicion.value.abierta = false;
     await recargar();

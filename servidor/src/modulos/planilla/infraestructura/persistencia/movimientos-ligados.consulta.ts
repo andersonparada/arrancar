@@ -5,9 +5,10 @@ import type { CasoDeOrigen } from '../../../core/contratos/bancos-movimientos-li
 const esDeUnRetiro = (estado: SQL) => sql`exists (select 1 from planilla.retiros_de_efectivo r
           where (r.movimiento_id = pedido.id or r.movimiento_de_deposito_id = pedido.id) and r.estado = ${estado})`;
 
-/** Lo que Planilla anula por su módulo: el pago vigente, el retiro abierto y los pagos del IGSS y del ISR retenido. */
+/** Lo que Planilla anula por su módulo: el pago vigente (de salarios o de retenciones), el retiro abierto, el IGSS y el ISR. */
 const seAnulaDesdePlanilla = sql`exists (select 1 from planilla.pagos p
           where p.movimiento_id = pedido.id and p.estado = 'vigente')
+   or planilla.respalda_pago_de_retencion(pedido.id)
    or ${esDeUnRetiro(sql`'abierto'`)}
    or exists (select 1 from planilla.declaraciones_de_igss i
           where i.pago_movimiento_id = pedido.id and i.estado = 'pagada')

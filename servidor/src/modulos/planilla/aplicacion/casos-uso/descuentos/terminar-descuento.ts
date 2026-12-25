@@ -1,4 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { esEmbargo, type CierreDelDescuento } from '../../../dominio/datos-de-descuento.js';
+import { ReintegroPorPagarPendiente } from '../../../dominio/errores-de-reintegro-pendiente.js';
 import { DescuentoInvalido } from '../../../dominio/errores-de-descuento.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import { proyectarDescuento, type DescuentoDto, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
@@ -8,13 +10,26 @@ import { registrarCondonacion, type DependenciasDeCondonacion } from './registra
 import { cierrePorAutorizar, type DependenciasDeCierrePorAutorizar } from './cierre-por-autorizar.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import { dejarRastroDelConflicto } from './rastro-del-conflicto.js';
-import { revisarReintegroAlTerminar } from './reintegro-pendiente.js';
+import { hayReintegroPorPagar, revisarReintegroAlTerminar } from './reintegro-pendiente.js';
 import {
   descuentoBloqueado,
   exigirPermisosDeCierre,
   RECURSO_DE_DESCUENTOS,
   type DependenciasDeDescuentos,
 } from './dependencias-de-descuentos.js';
+
+/** Cómo queda el cierre: con la resolución que lo ordena o, por error de registro, sin ninguna. */
+function cierreAMano(antes: DescuentoDto, { resolucionId, porErrorDeRegistro }: Datos): CierreDelDescuento {
+  const deEmbargo = esEmbargo(antes.clase);
+  if (!porErrorDeRegistro) {
+    return { causa: causaDelCierreManual(antes), abonoId: null, resolucionId: deEmbargo ? resolucionId : null };
+  }
+  if (!deEmbargo) throw new DescuentoInvalido('Terminar por error de registro es solo para un embargo.');
+  if (resolucionId) throw new DescuentoInvalido('Por error de registro no se elige ninguna resolución.');
+  // Ninguna planilla debe quedar detenida por un reintegro de una orden que nunca debió existir.
+  if (hayReintegroPorPagar(antes)) throw new ReintegroPorPagarPendiente();
+  return { causa: 'error_de_registro', abonoId: null };
+}
 
 /** Lo que terminar un descuento necesita además de lo común: la separación de funciones y el registro de la condonación. */
 export type DependenciasDeCierreDeDescuentos = DependenciasDeDescuentos &
@@ -24,8 +39,10 @@ export type DependenciasDeCierreDeDescuentos = DependenciasDeDescuentos &
 type Datos = {
   descuentoId: string;
   motivo: string;
-  /** La resolución que ordena terminar un embargo; se pide si queda por autorizar. */
+  /** La resolución que ordena terminar un embargo; sin ella no se termina. */
   resolucionId?: string | null | undefined;
+  /** El embargo está mal registrado (persona equivocada o repetido): se pide terminarlo sin resolución. */
+  porErrorDeRegistro?: boolean | undefined;
   vista: VistaDeDescuentos;
 };
 
@@ -56,7 +73,8 @@ export class TerminarDescuento {
     const antes = await consultas.obtener(descuentoId);
     exigirPermisosDeCierre(vista, antes, false);
     const pendiente = revisarReintegroAlTerminar(antes, vista);
-    descuento.terminar(motivo, { causa: causaDelCierreManual(antes), abonoId: null });
+    const cierre = cierreAMano(antes, datos);
+    descuento.terminar(motivo, cierre);
     const porAutorizar = await cierrePorAutorizar(this.dependencias, { operador, descuento, motivo, resolucionId });
     if (porAutorizar.length > 0) return { ...proyectarDescuento(antes, vista), advertencias: porAutorizar };
     const condonacion = await this.revisarCondonacion(operador, { antes, vista });

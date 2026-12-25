@@ -1,7 +1,8 @@
-import { foreignKey, jsonb, numeric, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { boolean, foreignKey, jsonb, numeric, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { idPrimario } from '../../../core/base-datos/columnas.js';
 import type {
   CambioAutorizado,
+  EntregaVista,
   EstadoDeAutorizacion,
   TipoDeAutorizacion,
 } from '../../dominio/embargos/datos-de-autorizacion.js';
@@ -39,6 +40,14 @@ export const autorizacionesDeEmbargos = esquemaPlanilla.table(
     resueltaPor: uuid(),
     resueltaEn: timestamp({ withTimezone: true }),
     motivoDeResolucion: text(),
+    /** La copia de lo que vio quien autorizó una liberación; la escribe la base al autorizar. */
+    entregaVista: text().$type<EntregaVista>(),
+    receptorVisto: text(),
+    cuentaVista: text(),
+    beneficiarioVistoId: uuid(),
+    receptorFijadoPorVisto: uuid(),
+    /** La casilla de quien autoriza: revisó la resolución o el oficio. */
+    documentoRevisado: boolean(),
     ...autoriaObligatoria(),
   },
   (t) => [

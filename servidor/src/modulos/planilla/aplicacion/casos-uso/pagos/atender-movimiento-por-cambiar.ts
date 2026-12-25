@@ -1,3 +1,4 @@
+import type { RepositorioDePagosDeRetenciones } from '../../puertos/puertos-de-pagos-de-retenciones.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { CambioDeMovimiento } from '../../../../core/contratos/bancos.contratos.js';
@@ -15,7 +16,7 @@ export interface AvisoDeMovimientoPorCambiar {
 
 /**
  * Responde al aviso `bancos.movimiento_por_cambiar`, que llega dentro de la transacción de Bancos antes de que cambie
- * nada. Si el movimiento respalda un pago vigente o un retiro (o el depósito de su sobrante) no anulado, el pago de un anticipo no anulado o un abono o reintegro vigente, lo rechaza:
+ * nada. Si el movimiento respalda un pago vigente o un retiro (o el depósito de su sobrante) no anulado, el pago de un anticipo no anulado, un abono o reintegro vigente o un pago de retenciones vigente, lo rechaza:
  * se anula desde Planilla, que ordena a Bancos la anulación sin volver a avisar. Sin pagos ni retiros no hace nada.
  */
 export class AtenderMovimientoPorCambiar {
@@ -26,6 +27,7 @@ export class AtenderMovimientoPorCambiar {
       retiros: Pick<RepositorioDeRetiros, 'delMovimiento'>;
       descuentos: Pick<ConsultasDeDescuentos, 'delMovimiento'>;
       abonos: Pick<RepositorioDeAbonos, 'respaldaAlguno'>;
+      retenciones: Pick<RepositorioDePagosDeRetenciones, 'respaldaAlguno'>;
     },
   ) {}
 
@@ -35,7 +37,8 @@ export class AtenderMovimientoPorCambiar {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const delPago = (await pagos.delMovimiento(aviso.movimientoId)).some(({ estado }) => estado === 'vigente');
       const delRetiro = (await retiros.delMovimiento(aviso.movimientoId)).some(({ estado }) => estado !== 'anulado');
-      if (delPago || delRetiro) throw new MovimientoDePlanilla();
+      const deRetencion = await this.dependencias.retenciones.respaldaAlguno(aviso.movimientoId);
+      if (delPago || delRetiro || deRetencion) throw new MovimientoDePlanilla();
       const delAnticipo = (await descuentos.delMovimiento(aviso.movimientoId)).some(
         ({ estado }) => estado !== 'anulado',
       );

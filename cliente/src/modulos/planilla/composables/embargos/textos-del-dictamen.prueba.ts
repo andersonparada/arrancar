@@ -26,6 +26,19 @@ describe('cerrar un embargo', () => {
     expect(resumenDelCierre(orden, 'terminar').join(' ')).toContain('no es de la empresa');
   });
 
+  it('mal registrada: ni el resumen ni la ayuda hablan de la resolución como si la hubiera', () => {
+    const orden = { clase: 'embargo_comun', saldo: null, montoTotal: null } as unknown as Descuento;
+    const resumen = resumenDelCierre(orden, 'terminar', { porErrorDeRegistro: true });
+    expect(resumen).toEqual([
+      'Queda solicitado: la orden sigue vigente y reteniendo hasta que otra persona lo autorice.',
+      'Lo ya retenido no es de la empresa: queda guardado y todavía no se entrega ni se devuelve.',
+    ]);
+    const ayuda = ayudaDelCierre('terminar', 'embargo_comun', true);
+    expect(ayuda).toContain('Explique qué se registró mal');
+    expect(ayuda).toContain('Si el juzgado la levantó, no use esta opción');
+    expect(ayuda).not.toContain('Por ejemplo, el juzgado levantó');
+  });
+
   it('rechazar la terminación avisa que la orden sigue reteniendo', () => {
     const solicitud = { tipo: 'terminar', trabajadorNombre: 'Juan' } as Autorizacion;
     expect(preguntaDe('rechazar', solicitud, null).mensaje).toContain('sigue reteniendo');
@@ -74,5 +87,12 @@ describe('quien autoriza', () => {
     expect(TITULOS_DE_AUTORIZACION.alta_anterior).toBe('Confirmar una orden recibida antes que otra');
     expect(efectoDeAutorizar({ tipo: 'anular', monto: null })).toContain('no la anule: se termina');
     expect(efectoDeAutorizar({ tipo: 'corregir_alcance', monto: null })).toContain('puede soltar dinero');
+  });
+
+  it('al cerrar por error sabe que la orden deja de contar, suelta dinero y no se reabre', () => {
+    const efecto = efectoDeAutorizar({ tipo: 'terminar_por_error', monto: null });
+    expect(efecto).toContain('ya no cuenta frente a las demás: puede soltar dinero retenido');
+    expect(efecto).toContain('No se puede reabrir');
+    expect(efecto).toContain('rechácela');
   });
 });

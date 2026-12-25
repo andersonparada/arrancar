@@ -1,5 +1,11 @@
 import { claseDeAlimentos } from './alimentos-en-el-recibo.js';
-import { baseConMarcas, baseDelEmbargo, pisoDelPeriodo, type MargenDelRecibo } from './base-de-embargo.js';
+import {
+  baseConMarcas,
+  baseDelEmbargo,
+  llaveDeLaBase,
+  pisoDelPeriodo,
+  type MargenDelRecibo,
+} from './base-de-embargo.js';
 import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import type { DescuentoDeCalculo } from './entrada.js';
 import type { ClaseEnElRecibo, DatosDeLaMedicion, MotivoSinMedir, OrdenParaMedir } from './orden-para-medir.js';
@@ -40,7 +46,7 @@ function basesPosibles(margen: MargenDelRecibo): Record<string, number> {
     for (const alcanzaAguinaldoYBono14 of SI_O_NO)
       for (const tomaIndemnizacion of SI_O_NO) {
         const marcas = { incluyeBonificacion, alcanzaAguinaldoYBono14, tomaIndemnizacion };
-        bases[Object.values(marcas).map(Number).join(',')] = baseConMarcas(marcas, margen);
+        bases[llaveDeLaBase(marcas)] = baseConMarcas(marcas, margen);
       }
   return bases;
 }

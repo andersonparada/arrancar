@@ -20,7 +20,7 @@ export const AVISO_DE_APROBO_Y_PAGA: AvisoDePago = {
  */
 export async function exigirQuienAproboNoPaga(
   dependencias: Pick<DependenciasDePagos, 'planillas'>,
-  datos: { operador: Operador; recibos: readonly ReciboPorPagar[]; decision: DecisionDeAprobacion },
+  datos: { operador: Operador; recibos: readonly Pick<ReciboPorPagar, 'planillaId'>[]; decision: DecisionDeAprobacion },
 ): Promise<AvisoDePago | null> {
   let aprobo = false;
   for (const planillaId of new Set(datos.recibos.map(({ planillaId }) => planillaId))) {
