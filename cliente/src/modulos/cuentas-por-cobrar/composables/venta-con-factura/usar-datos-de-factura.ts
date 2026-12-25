@@ -1,18 +1,10 @@
 import { computed, ref, watch } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
-import type { TipoDeFactura } from '../../servicios/tipos-de-venta-con-factura';
 import { usarCatalogoDelMostrador } from '../usar-catalogo-del-mostrador';
 import { usarLecturaDeExistencias } from '../usar-existencias-del-mostrador';
 import { usarPuestoDeVenta } from '../usar-puesto-de-venta';
-import { facturaVacia, TIPOS_DE_FACTURA, type FacturaEnEdicion } from './edicion-de-factura';
-
-const RECUERDO_DEL_TIPO = 'arrancar.venta-con-factura.tipo';
-
-/** El tipo de factura que se usó la última vez en este navegador: casi siempre es el mismo. */
-function tipoRecordado(): TipoDeFactura {
-  const recordado = localStorage.getItem(RECUERDO_DEL_TIPO);
-  return TIPOS_DE_FACTURA.find((tipo) => tipo.valor === recordado)?.valor ?? 'FACT';
-}
+import { facturaVacia, type FacturaEnEdicion } from './edicion-de-factura';
+import { usarTipoDeFactura } from './usar-tipo-de-factura';
 
 type Catalogo = ReturnType<typeof usarCatalogoDelMostrador>;
 type Puesto = ReturnType<typeof usarPuestoDeVenta>;
@@ -47,7 +39,7 @@ export function usarDatosDeFactura() {
   const catalogo = usarCatalogoDelMostrador();
   const puesto = usarPuestoDeVenta(catalogo.datos);
   const lectura = usarLecturaDeExistencias(puesto.cajaId);
-  const factura = ref<FacturaEnEdicion>(facturaVacia(tipoRecordado()));
+  const factura = ref<FacturaEnEdicion>(facturaVacia());
   proponerLocalidad(factura, catalogo, puesto);
   const sesion = usarSesion();
   const enDirecta =
@@ -57,15 +49,13 @@ export function usarDatosDeFactura() {
   watch(lectura.existencias, (leidas) => {
     if (leidas && !factura.value.fechaDeEmision) factura.value.fechaDeEmision = leidas.hoy;
   });
-  watch(
-    () => factura.value.tipoDte,
-    (tipo) => localStorage.setItem(RECUERDO_DEL_TIPO, tipo),
-  );
+  const tipo = usarTipoDeFactura(factura);
   const localidades = computed(() => catalogo.datos.value.localidades ?? []);
-  /** La factura en blanco para la siguiente: se queda el tipo, la localidad y la fecha de hoy. */
+  /** La factura en blanco para la siguiente: se queda la localidad y la fecha de hoy, y se vuelve a proponer el tipo. */
   const limpiar = () => {
-    const { tipoDte, localidadId } = factura.value;
-    factura.value = { ...facturaVacia(tipoDte), localidadId, fechaDeEmision: lectura.existencias.value?.hoy ?? '' };
+    const { localidadId } = factura.value;
+    factura.value = { ...facturaVacia(), localidadId, fechaDeEmision: lectura.existencias.value?.hoy ?? '' };
+    tipo.reiniciar();
   };
-  return { catalogo, puesto, lectura, factura, localidades, limpiar };
+  return { catalogo, puesto, lectura, factura, localidades, tipo, limpiar };
 }

@@ -62,6 +62,7 @@ export class RegistrarFacturaDeLaVenta {
       ...{ tipoDte: factura.tipoDte, serie: factura.serie, numero: factura.numero },
       ...{ autorizacionFel: factura.autorizacion, fechaEmision: factura.fechaDeEmision },
       ...{ clienteId: factura.clienteId, localidadId: factura.localidadId },
+      tipoConfirmado: factura.tipoConfirmado ?? false,
       lineas: lineasParaElLibro(
         lineas,
         lineas.map((linea) => aCentavos(linea.total)),

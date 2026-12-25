@@ -3,11 +3,9 @@ import { computed, onMounted, ref } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
-import {
-  errorDeAutorizacion,
-  TIPOS_DE_FACTURA,
-  type FacturaEnEdicion,
-} from '../../composables/venta-con-factura/edicion-de-factura';
+import { errorDeAutorizacion, type FacturaEnEdicion } from '../../composables/venta-con-factura/edicion-de-factura';
+import type { TipoDeLaFactura } from '../../composables/venta-con-factura/usar-tipo-de-factura';
+import TipoDeFactura from './TipoDeFactura.vue';
 
 /** Los datos impresos en la factura, en el orden en que se leen. La localidad y la caja solo si hay que elegirlas. */
 const props = defineProps<{
@@ -16,6 +14,7 @@ const props = defineProps<{
   cajas: { id: string; nombre: string }[];
   /** Lo que el servidor rechazó, por campo. */
   errores: Record<string, string>;
+  tipo: TipoDeLaFactura;
 }>();
 const factura = defineModel<FacturaEnEdicion>({ required: true });
 const cajaId = defineModel<string | null>('cajaId', { required: true });
@@ -24,22 +23,14 @@ const opcionesDe = (lista: { id: string; nombre: string }[]) =>
   lista.map(({ id, nombre }) => ({ valor: id, texto: nombre }));
 const localidades = computed(() => opcionesDe(props.localidades));
 const cajas = computed(() => opcionesDe(props.cajas));
-// Se empieza por la serie: el tipo casi siempre es el mismo de la vez anterior.
+// Se empieza por la serie: el tipo ya viene propuesto según el régimen.
 const raiz = ref<HTMLElement | null>(null);
 onMounted(() => raiz.value?.querySelector('input')?.focus());
 </script>
 
 <template>
   <div ref="raiz" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-    <div class="col-span-2">
-      <CampoSelector
-        v-model="factura.tipoDte"
-        etiqueta="Tipo de factura"
-        :opciones="TIPOS_DE_FACTURA"
-        :error="errores.tipoDte"
-        requerido
-      />
-    </div>
+    <TipoDeFactura class="col-span-2" :tipo="tipo" :elegido="factura.tipoDte" :error="errores.tipoDte" />
     <CampoTexto
       v-model="factura.serie"
       etiqueta="Serie"

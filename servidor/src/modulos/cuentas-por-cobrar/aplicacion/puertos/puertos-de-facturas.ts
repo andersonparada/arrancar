@@ -3,6 +3,7 @@ import type {
   AnulacionDeFacturaDeUnaVenta,
   FacturaDeUnaVenta,
   FacturaDeUnaVentaRegistrada,
+  TiposDeFacturaEnLaFecha,
 } from '../../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
 
 /** Sin el Libro de ventas activo no se registra una venta con factura; quien lo apaga toma el candado exclusivo. */
@@ -13,6 +14,8 @@ export interface ModuloDeFacturas {
 
 /** Las órdenes al Libro de ventas sobre la factura de una venta; van en la misma transacción. */
 export interface OrdenesDeFactura {
+  /** Qué facturas caben en el régimen de la empresa en esa fecha de emisión. */
+  tiposEnLaFecha(operador: Operador, fecha: string): Promise<TiposDeFacturaEnLaFecha>;
   registrar(operador: Operador, factura: FacturaDeUnaVenta): Promise<FacturaDeUnaVentaRegistrada>;
   /** La fecha es con la que quedó anulada en el libro, que puede no ser la pedida. */
   anular(

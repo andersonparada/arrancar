@@ -52,6 +52,8 @@ export interface SolicitudDeDocumentoDeVenta {
   liquidacion?: SolicitudDeLiquidacion[] | null;
   /** Confirmación expresa, con su motivo, de lo que advierte el dominio (`fesp_a_persona_juridica`); sin advertencia no hace nada. */
   confirmar?: { motivo: string } | null;
+  /** La factura dice un tipo que no es el del régimen del mes y quien registra confirma que así es. */
+  tipoConfirmado?: boolean;
   /** La fila de la bandeja de la SAT de la que sale el documento; solo la pone el servidor, nunca el cliente. */
   dteEmitidoId?: string | null;
   /** La venta que lo registra; solo la pone la orden del servidor, nunca el cliente. */

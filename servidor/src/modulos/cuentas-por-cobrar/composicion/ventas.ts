@@ -10,6 +10,7 @@ import { ControlDeExistenciasDrizzle } from '../infraestructura/persistencia/con
 import { ListarVentas } from '../aplicacion/casos-uso/ventas/listar-ventas.js';
 import { ObtenerVenta } from '../aplicacion/casos-uso/ventas/obtener-venta.js';
 import { RegistrarVenta } from '../aplicacion/casos-uso/ventas/registrar-venta.js';
+import { ObtenerTiposDeFacturaDeLaVenta } from '../aplicacion/casos-uso/ventas/obtener-tipos-de-factura-de-la-venta.js';
 import { RegistrarVentaConFactura } from '../aplicacion/casos-uso/ventas/registrar-venta-con-factura.js';
 import { OrdenesDeFacturaEnMediador } from '../infraestructura/ordenes-de-facturas-en-mediador.js';
 import { CertificacionesDeVentasDrizzle } from '../infraestructura/persistencia/certificaciones-de-ventas.drizzle.js';
@@ -153,6 +154,7 @@ export function rutasDeVentas() {
     pedidos: new ListarPedidosPendientes(conPedidos),
     registrar: new RegistrarVenta(dependencias),
     registrarConFactura: new RegistrarVentaConFactura(dependenciasConFactura(dependencias)),
+    tiposDeFactura: new ObtenerTiposDeFacturaDeLaVenta(dependenciasConFactura(dependencias)),
     entregar: new EntregarVenta(conPedidos),
     recibos: new ObtenerRecibosDeVenta(dependencias),
     anular: new AnularVenta(dependenciasDeAnular(dependencias)),

@@ -10,6 +10,9 @@ import { VentaInvalida } from './errores-de-ventas.js';
 
 const LARGO_DE_LA_DESCRIPCION = 300;
 
+/** Las cambiarias de cada régimen son título de crédito: no existen de contado. */
+const CAMBIARIAS: readonly TipoDteDeUnaVenta[] = ['FCAM', 'FCAP', 'FCRP', 'FCPC'];
+
 export interface ReglasDeLaFactura {
   tipoDte: TipoDteDeUnaVenta;
   condicion: CondicionDeVenta;
@@ -21,7 +24,7 @@ export interface ReglasDeLaFactura {
  * @throws TotalDeFacturaNoCuadra, FacturaCambiariaDeContado o VentaInvalida si lleva un combo.
  */
 export function exigirReglasDeLaFactura(calculo: CalculoDeVenta, reglas: ReglasDeLaFactura): void {
-  if (reglas.tipoDte === 'FCAM' && reglas.condicion === 'contado') throw new FacturaCambiariaDeContado();
+  if (CAMBIARIAS.includes(reglas.tipoDte) && reglas.condicion === 'contado') throw new FacturaCambiariaDeContado();
   if (calculo.lineas.some((linea) => linea.tipo === 'combo')) {
     throw new VentaInvalida('Un combo no se registra con factura: escriba sus productos uno por uno.');
   }

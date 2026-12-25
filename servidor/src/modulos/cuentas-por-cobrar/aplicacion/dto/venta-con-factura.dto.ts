@@ -12,6 +12,8 @@ export interface FacturaEscrita {
   localidadId: string;
   /** El total impreso en la factura: las líneas deben sumarlo al centavo. */
   total: string;
+  /** Confirma un tipo que no es el del régimen del mes: así dice la factura. */
+  tipoConfirmado?: boolean;
 }
 
 /** La venta de lo que ampara esa factura: cliente, líneas con su precio, condición y pagos. */

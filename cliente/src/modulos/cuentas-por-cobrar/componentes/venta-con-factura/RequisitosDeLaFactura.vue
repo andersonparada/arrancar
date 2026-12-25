@@ -12,9 +12,14 @@ defineProps<{
   hayProductos: boolean;
   sinTurno: boolean;
   sinPermisoDeDirecta: boolean;
+  /** Por qué el régimen de la empresa no admite facturar en la fecha escrita. */
+  sinTipos: string | null;
 }>();
 defineEmits<{ revisar: [] }>();
 const sesion = usarSesion();
+const rutaDeLaEmpresa = computed(() =>
+  sesion.empresa && sesion.puede('empresas.empresas.editar') ? `/empresas/${sesion.empresa.id}` : undefined,
+);
 const puedeAbrirTurno = computed(() => sesion.puede('cuentas-por-cobrar.turnos.abrir'));
 </script>
 
@@ -23,6 +28,13 @@ const puedeAbrirTurno = computed(() => sesion.puede('cuentas-por-cobrar.turnos.a
     <AvisoDeRequisito
       v-if="!inscrita"
       mensaje="Para vender con factura, registre primero el NIT y el régimen de la empresa en Empresas."
+      quien-lo-hace="cuenta"
+    />
+    <AvisoDeRequisito
+      v-if="sinTipos"
+      :mensaje="sinTipos"
+      :ruta="rutaDeLaEmpresa"
+      texto-del-enlace="Ir a la empresa"
       quien-lo-hace="cuenta"
     />
     <AvisoDeRequisito v-if="!hayCajas" mensaje="No tiene ninguna caja asignada." quien-lo-hace="cuenta" />

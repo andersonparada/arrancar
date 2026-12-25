@@ -16,7 +16,7 @@ export class FacturaCambiariaDeContado extends DatoInvalido {
   readonly codigo = 'factura_cambiaria_de_contado';
 
   constructor() {
-    super('La factura cambiaria (FCAM) solo se usa al crédito.');
+    super('La factura cambiaria solo se usa al crédito o mixta, no de contado.');
   }
 }
 

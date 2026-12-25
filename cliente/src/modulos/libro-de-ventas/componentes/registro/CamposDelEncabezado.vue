@@ -2,17 +2,13 @@
 import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
-import {
-  conCliente,
-  conTipo,
-  nitDelCliente,
-  type EdicionDeDocumento,
-} from '../../composables/documentos/edicion-de-documento';
+import { conCliente, nitDelCliente, type EdicionDeDocumento } from '../../composables/documentos/edicion-de-documento';
 import type { BusquedaDeFacturas } from '../../composables/documentos/busqueda-de-facturas';
-import { estaDerogado, opcionesDeTipo } from '../../composables/documentos/tipos-de-documento';
+import { estaDerogado } from '../../composables/documentos/tipos-de-documento';
 import type { ClienteParaVentas, TipoDeDocumento } from '../../servicios/documentos.api';
 import { FORMULARIO_DE_DOCUMENTO as textos } from '../../textos-de-documentos';
 import CamposDeLaNota from './CamposDeLaNota.vue';
+import type { TiposDelRegistro } from '../../composables/documentos/usar-tipos-del-registro';
 
 /** Lo básico de un documento: tipo, fecha, serie y número, cliente y, si es nota, la factura que corrige. */
 const props = defineProps<{
@@ -21,11 +17,11 @@ const props = defineProps<{
   facturas: BusquedaDeFacturas;
   errores: Record<string, string>;
   pideElIva: boolean;
+  tipos: TiposDelRegistro;
 }>();
 const emit = defineEmits<{ buscarFacturas: [texto: string] }>();
 const edicion = defineModel<EdicionDeDocumento>({ required: true });
 
-const tipos = opcionesDeTipo();
 const opcionesDeCliente = computed(() => [
   { valor: null, texto: 'Consumidor final (sin cliente)' },
   ...props.clientes.map(({ id, nombre }) => ({ valor: id, texto: nombre })),
@@ -36,9 +32,6 @@ const ayudaDelCliente = computed(() => {
   if (!edicion.value.clienteId) return textos.consumidorFinal;
   return nit.value ? `NIT del cliente: ${nit.value}` : 'El cliente no tiene NIT guardado: escríbalo en «Más datos».';
 });
-const cambiarTipo = (tipo: TipoDeDocumento): void => {
-  Object.assign(edicion.value, conTipo(edicion.value, tipo));
-};
 const cambiarCliente = (clienteId: string | null): void => {
   Object.assign(edicion.value, conCliente(edicion.value, clienteId));
 };
@@ -51,10 +44,12 @@ const cambiarCliente = (clienteId: string | null): void => {
         :model-value="edicion.tipo"
         etiqueta="Tipo de documento"
         requerido
-        :opciones="tipos"
-        :error="errores.tipo"
-        @update:model-value="cambiarTipo($event as TipoDeDocumento)"
+        :opciones="tipos.opciones"
+        :error="errores.tipo ?? errores.tipoDte"
+        @update:model-value="tipos.elegir($event as TipoDeDocumento)"
       />
+      <p v-if="tipos.motivo" role="status" class="text-sm text-red-700 dark:text-red-400">{{ tipos.motivo }}</p>
+      <p v-else-if="tipos.aviso" role="status" class="text-sm text-amber-800 dark:text-amber-300">{{ tipos.aviso }}</p>
       <p v-if="estaDerogado(edicion.tipo)" class="text-xs text-trigo-700 dark:text-trigo-300">{{ textos.derogado }}</p>
     </div>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">

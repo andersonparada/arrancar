@@ -27,6 +27,20 @@ export interface FacturaDeUnaVenta {
   clienteId: string;
   localidadId: string | null;
   lineas: LineaDeFacturaDeUnaVenta[];
+  /** Quien vende confirmó un tipo que no es el del régimen del mes. */
+  tipoConfirmado?: boolean;
+}
+
+/** Lo que dice el libro sobre las facturas que caben en el régimen de la empresa en una fecha de emisión. */
+export interface TiposDeFacturaEnLaFecha {
+  regimenIva: string | null;
+  /** El que conviene dejar escrito; `null` si no se puede adivinar. */
+  propuesto: string | null;
+  ofrecidos: string[];
+  /** Por qué no cabe ninguno. */
+  motivoSinTipos: string | null;
+  /** Por cada tipo que no cabe pero se admite confirmándolo, qué decirle al usuario. */
+  avisos: Record<string, string>;
 }
 
 export interface FacturaDeUnaVentaRegistrada {
@@ -52,6 +66,7 @@ export interface AnulacionDeFacturaDeUnaVenta {
 
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
+    'libro-de-ventas.tipos_de_factura': { datos: { fecha: string }; respuesta: TiposDeFacturaEnLaFecha };
     /** Anota la factura en el libro con destino en la cartera, que crea su único cargo. */
     'libro-de-ventas.registrar_documento': { datos: FacturaDeUnaVenta; respuesta: FacturaDeUnaVentaRegistrada };
     /** Anula la factura que nació de una venta: el único camino, porque desde el libro se rechaza. */

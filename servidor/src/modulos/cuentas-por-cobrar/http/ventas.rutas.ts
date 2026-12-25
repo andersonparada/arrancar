@@ -1,7 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { limitarSubidas } from '../../core/archivos/http/limite-de-subidas.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
-import { esquemaRegistrarVentaConFactura } from './ventas-con-factura.esquemas-http.js';
+import { esquemaFechaDeTipos, esquemaRegistrarVentaConFactura } from './ventas-con-factura.esquemas-http.js';
 import type { VentasControlador } from './ventas.controlador.js';
 import {
   esquemaAnularVenta,
@@ -32,6 +32,11 @@ function antesDeAnular(app: Parameters<FastifyPluginAsyncZod>[0], controlador: V
 
 /** La venta de una factura hecha en otro sistema; el caso de uso exige además `dte.transcribir` (VCJ-9). */
 function conFactura(app: Parameters<FastifyPluginAsyncZod>[0], controlador: VentasControlador): void {
+  app.get(`${RUTA}/tipos-de-factura`, {
+    schema: { tags: etiquetas, querystring: esquemaFechaDeTipos },
+    preHandler: permiso('crear'),
+    handler: controlador.tiposDeFactura,
+  });
   app.post(`${RUTA}/con-factura`, {
     schema: { tags: etiquetas, body: esquemaRegistrarVentaConFactura },
     preHandler: permiso('crear'),

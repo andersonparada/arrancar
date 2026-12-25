@@ -5,7 +5,7 @@ import { mediosParaCobrar, pagosPedidos } from '../edicion-de-cobro';
 import { usarPagosDeLaVenta } from '../ventas/usar-pagos-de-la-venta';
 import type { CondicionDeVenta } from '../../servicios/ventas.api';
 import { motivoSinCondicion } from './condiciones-de-factura';
-import { montoQueSigueAlTotal, type FacturaEnEdicion } from './edicion-de-factura';
+import { esCambiaria, montoQueSigueAlTotal, type FacturaEnEdicion } from './edicion-de-factura';
 
 /** Si la condición elegida deja de ofrecerse, pasa a la primera. */
 function seguirLaCondicion(factura: Ref<FacturaEnEdicion>, condiciones: Ref<{ valor: CondicionDeVenta }[]>): void {
@@ -29,7 +29,7 @@ function usarCondiciones(factura: Ref<FacturaEnEdicion>, esDirecta: () => boolea
     const puedeFiar = credito().creditoEncendido && credito().puedeFiar;
     const recibeDinero = !(esDirecta() && sesion.config('cuentas-por-cobrar.funciones.caja', false));
     return [
-      { valor: 'contado' as const, texto: 'De contado', ofrecida: recibeDinero && factura.value.tipoDte !== 'FCAM' },
+      { valor: 'contado' as const, texto: 'De contado', ofrecida: recibeDinero && !esCambiaria(factura.value.tipoDte) },
       { valor: 'credito' as const, texto: 'Al crédito', ofrecida: puedeFiar },
       { valor: 'mixto' as const, texto: 'Mixta (abona una parte)', ofrecida: puedeFiar && recibeDinero },
     ].filter((condicion) => condicion.ofrecida);
@@ -38,7 +38,7 @@ function usarCondiciones(factura: Ref<FacturaEnEdicion>, esDirecta: () => boolea
   const sinSalida = computed(() =>
     condiciones.value.length > 0
       ? null
-      : motivoSinCondicion({ cambiaria: factura.value.tipoDte === 'FCAM', ...credito() }),
+      : motivoSinCondicion({ cambiaria: esCambiaria(factura.value.tipoDte), ...credito() }),
   );
   return { condiciones, sinSalida };
 }

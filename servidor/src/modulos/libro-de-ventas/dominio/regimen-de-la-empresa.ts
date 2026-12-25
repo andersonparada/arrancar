@@ -25,7 +25,7 @@ export interface RegimenDelMes {
 }
 
 /** Los regímenes que el Decreto 31-2024 derogó: no se admiten desde la fecha de derogación. */
-const REGIMENES_DEROGADOS: readonly RegimenDeIva[] = [
+export const REGIMENES_DEROGADOS: readonly RegimenDeIva[] = [
   'pequeno_contribuyente_electronico',
   'contribuyente_agropecuario',
 ];
@@ -33,7 +33,7 @@ const REGIMENES_DEROGADOS: readonly RegimenDeIva[] = [
 const NOTAS: readonly TipoDeDocumento[] = ['nota_de_credito', 'nota_de_debito', 'nota_de_abono'];
 
 /** Los tipos que emite cada régimen (§3.4); la factura especial recibida va aparte, con su propio aviso. */
-const FAMILIAS_DEL_REGIMEN: Record<RegimenDeIva, readonly TipoDeDocumento[]> = {
+export const FAMILIAS_DEL_REGIMEN: Record<RegimenDeIva, readonly TipoDeDocumento[]> = {
   general: ['factura', 'factura_cambiaria', 'recibo', ...NOTAS],
   pequeno_contribuyente: ['factura_pequeno_contribuyente', ...NOTAS],
   pequeno_contribuyente_electronico: ['factura_pequeno_contribuyente_electronico', ...NOTAS],

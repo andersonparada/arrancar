@@ -2,7 +2,7 @@ import type { MotivoDeVencido } from '../composables/lotes-vencidos';
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { AnticipoSolicitado, ReciboDeCobro } from './tipos-de-cobros';
 import type { AnulacionPedida, DatosParaAnularVenta } from './tipos-de-anulacion-de-venta';
-import type { FacturaDeVenta, VentaConFacturaPedida } from './tipos-de-venta-con-factura';
+import type { FacturaDeVenta, TiposDeFactura, VentaConFacturaPedida } from './tipos-de-venta-con-factura';
 import type { ConsultaDeVentas, PaginaDeVentas } from './tipos-de-lista-de-ventas';
 import type { DestinoDeLaMercaderia, DocumentoDeInventarioDeVenta } from './tipos-de-mercaderia';
 
@@ -172,6 +172,10 @@ export class ApiVentas {
 
   registrar(venta: VentaPedida) {
     return this.http.crear<Venta>(RUTA, venta);
+  }
+
+  tiposDeFactura(fecha: string) {
+    return this.http.obtener<TiposDeFactura>(`${RUTA}/tipos-de-factura`, { fecha });
   }
 
   registrarConFactura(venta: VentaConFacturaPedida) {
