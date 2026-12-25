@@ -5,6 +5,7 @@ import { CATALOGO_DE_REPORTES } from './catalogo-de-reportes.js';
 import { hojasDeReporte } from './hojas-de-reporte.js';
 import { libroDeSalarios } from './libro-de-salarios.js';
 import { contingenciaLaboral } from './reportes-de-contingencia.js';
+import { trabajoPorDia } from './reportes-del-dia.js';
 
 const EMPRESA = { nombre: 'Finca de prueba', nit: '1234567-8' };
 const FILTRO = { desde: '2026-01-01', hasta: '2026-12-31' };
@@ -66,6 +67,22 @@ describe('armar el reporte', () => {
 
     expect(reporte.totales).toMatchObject({ liquido: '1000000.35', total: '1000000.35' });
     expect(reporte.desde).toBe('2026-01-01');
+  });
+
+  it('«Trabajo por día» suma los días y las horas extra sin recortar decimales, también sin ver montos', () => {
+    const reporte = armarReporte({
+      definicion: trabajoPorDia,
+      lectura: [
+        { dias: '0.625', horasExtra: '2', importe: '81.25' },
+        { dias: '1', horasExtra: null },
+        { dias: '0.125' },
+      ],
+      empresa: EMPRESA,
+      filtro: FILTRO,
+      verMontos: false,
+    });
+
+    expect(reporte.totales).toEqual({ dias: '1.75', horasExtra: '2' });
   });
 });
 

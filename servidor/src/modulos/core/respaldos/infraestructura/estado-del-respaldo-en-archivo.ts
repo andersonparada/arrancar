@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { z } from 'zod';
 import type {
   LectorDelEstadoDelRespaldo,
@@ -38,6 +38,16 @@ function interpretar(texto: string): EstadoDelRespaldo | null {
   }
 }
 
+/** El estado mide unos cientos de bytes; más que esto no es el que deja el respaldo. */
+const BYTES_COMO_MAXIMO = 4096;
+
+/** Solo un archivo normal y pequeño: uno enorme gastaría memoria y una tubería dejaría colgada la petición. */
+async function leerEstado(ruta: string): Promise<EstadoDelRespaldo | null> {
+  const datos = await stat(ruta);
+  if (!datos.isFile() || datos.size > BYTES_COMO_MAXIMO) return null;
+  return interpretar(await readFile(ruta, 'utf8'));
+}
+
 /** Sin ruta no se vigila. Con ruta y sin archivo, todavía no se ha respaldado nunca. */
 export class EstadoDelRespaldoEnArchivo implements LectorDelEstadoDelRespaldo {
   constructor(private readonly ruta: string | undefined) {}
@@ -45,7 +55,7 @@ export class EstadoDelRespaldoEnArchivo implements LectorDelEstadoDelRespaldo {
   async leer(): Promise<LecturaDelRespaldo> {
     if (!this.ruta) return { vigilado: false };
     try {
-      return { vigilado: true, estado: interpretar(await readFile(this.ruta, 'utf8')) };
+      return { vigilado: true, estado: await leerEstado(this.ruta) };
     } catch (error) {
       const falta = (error as NodeJS.ErrnoException).code === 'ENOENT';
       return { vigilado: true, estado: falta ? ESTADO_SIN_RESPALDOS : null };

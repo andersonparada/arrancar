@@ -66,7 +66,7 @@ describe('revisión de Cuentas por pagar al cerrar la carga inicial', () => {
       expect.objectContaining({
         codigo: 'retenciones_por_practicar',
         mensaje:
-          '3 documentos con retenciones por practicar por Q1,350.50. Verifique que no se hayan acreditado en cuenta ' +
+          '3 documentos con retenciones por practicar por Q 1,350.50. Verifique que no se hayan acreditado en cuenta ' +
           'antes del 01/03/2026: si así fue, la retención ya debía practicarse y enterarse.',
       }),
     ]);
@@ -79,7 +79,7 @@ describe('revisión de Cuentas por pagar al cerrar la carga inicial', () => {
       expect.objectContaining({
         codigo: 'documentos_del_libro_anteriores',
         mensaje:
-          '1 documento del Libro de compras, por Q560.00, tiene fecha de emisión anterior al 01/01/2026 y no es saldo ' +
+          '1 documento del Libro de compras, por Q 560.00, tiene fecha de emisión anterior al 01/01/2026 y no es saldo ' +
           'inicial: si se debían a esa fecha, deben estar en el balance de apertura y no contarse dos veces.',
       }),
     ]);
@@ -97,7 +97,7 @@ describe('revisión de Cuentas por pagar al cerrar la carga inicial', () => {
       expect.objectContaining({
         codigo: 'proveedores_con_saldo_a_favor',
         mensaje:
-          '1 proveedor tiene saldo a favor de la empresa por Q150.00: en el balance de apertura van como anticipo ' +
+          '1 proveedor tiene saldo a favor de la empresa por Q 150.00: en el balance de apertura van como anticipo ' +
           '(activo), sin restarlos de Proveedores.',
       }),
     ]);

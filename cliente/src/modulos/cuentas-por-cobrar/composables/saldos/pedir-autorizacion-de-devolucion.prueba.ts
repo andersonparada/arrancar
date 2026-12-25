@@ -18,4 +18,10 @@ describe('lo que se pide para autorizar una devolución', () => {
     expect(pedido.propia).toBeUndefined();
     expect(pedido.detalle).toContain('Con fecha de hoy.');
   });
+
+  it('nunca ofrece autorizarse a sí mismo, ni con aprobación del medio', () => {
+    for (const accion of ['devolver_saldo_directo', 'devolver_con_aprobacion']) {
+      expect(peticionDeDevolucion(rechazo({ ...base, accion }), solicitud, 'rosa').puedeSerUsted).toBeUndefined();
+    }
+  });
 });

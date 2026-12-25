@@ -90,7 +90,7 @@ describe('revisión de Cuentas por pagar', () => {
     expect(modulo.resumen).toBe('2 documentos de 1 proveedor');
     expect(modulo.hallazgos.map((h) => h.codigo)).toEqual(['retenciones_por_practicar']);
     expect(modulo.hallazgos[0]!.mensaje).toBe(
-      '2 documentos con retenciones por practicar por Q25.00. Verifique que no se hayan acreditado en cuenta antes del ' +
+      '2 documentos con retenciones por practicar por Q 25.00. Verifique que no se hayan acreditado en cuenta antes del ' +
         '01/01/2026: si así fue, la retención ya debía practicarse y enterarse.',
     );
     expect(cifra(modulo, 'documentos')).toBe('2');
@@ -117,7 +117,7 @@ describe('revisión de Cuentas por pagar', () => {
     expect(cifra(modulo, 'proveedores')).toBe('2');
     expect(modulo.hallazgos.map((h) => h.codigo)).toContain('proveedores_con_saldo_a_favor');
     expect(modulo.hallazgos.find((h) => h.codigo === 'proveedores_con_saldo_a_favor')!.mensaje).toContain(
-      '1 proveedor tiene saldo a favor de la empresa por Q80.00',
+      '1 proveedor tiene saldo a favor de la empresa por Q 80.00',
     );
   });
 
@@ -135,7 +135,7 @@ describe('revisión de Cuentas por pagar', () => {
 
     expect(vigente).not.toBe(anulado);
     expect(aviso?.mensaje).toContain(
-      '1 documento del Libro de compras, por Q1,120.00, tiene fecha de emisión anterior al 01/01/2026',
+      '1 documento del Libro de compras, por Q 1,120.00, tiene fecha de emisión anterior al 01/01/2026',
     );
   });
 

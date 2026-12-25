@@ -82,6 +82,8 @@ export interface EntradaDelHistorial {
   avisos: number | null;
   /** Solo en los cambios de la fecha de inicio: la que tenía antes. */
   fechaAnterior: string | null;
+  /** La que quedó; `null` en los cambios anotados antes de guardarla. */
+  fechaNueva: string | null;
 }
 
 /** La revisión de un cierre tal como la vio quien cerró. */

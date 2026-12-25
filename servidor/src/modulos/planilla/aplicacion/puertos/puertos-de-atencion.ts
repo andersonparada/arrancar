@@ -1,3 +1,4 @@
+import type { RenglonPorPartir } from '../../dominio/dias-de-cuadrilla/partes-del-dia.js';
 import type { PorAtenderDto, PrecioPendienteDto } from '../dto/pendientes-de-dias.dto.js';
 import type * as dia from '../../dominio/dias-de-cuadrilla/datos-del-dia.js';
 import type { UnidadDelSalario } from '../../dominio/datos-de-puesto.js';
@@ -96,4 +97,16 @@ export interface PendientesDePrecio {
 export interface ConsultasDePendientes {
   precios(): Promise<PrecioPendienteDto[]>;
   porAtender(): Promise<PorAtenderDto[]>;
+  /** Lo que hace falta para saber cuántas horas se pagarán en cada revisión de descanso o asueto. */
+  anotadoEnDescanso(asistenciaIds: string[]): Promise<AnotadoEnDescanso[]>;
+}
+
+export interface AnotadoEnDescanso {
+  asistenciaId: string;
+  /** La parte del día que vino, como texto decimal. */
+  parte: string;
+  horasExtra: string | null;
+  renglones: { forma: RenglonPorPartir['forma']; horas: string | null }[];
+  /** Las horas que ya esperan en sus otras revisiones. */
+  enOtrasRevisiones: string[];
 }

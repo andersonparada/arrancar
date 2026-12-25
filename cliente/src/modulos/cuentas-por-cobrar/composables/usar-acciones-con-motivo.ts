@@ -39,7 +39,8 @@ const accionDeAnularArqueo = (arqueo: Arqueo, autorizacion: Autorizacion): Accio
     const { cajaId, id } = arqueo;
     const hashDeOperacion = await hashDeAnulacionDeArqueo(cajaId, id);
     const resumen = 'anular un arqueo de caja';
-    const pedir = () => autorizacion.pedir({ cajaId, accion: 'anular_arqueo', monto: null, hashDeOperacion, resumen });
+    const base = { cajaId, accion: 'anular_arqueo' as const, monto: null, puedeSerUsted: true };
+    const pedir = () => autorizacion.pedir({ ...base, hashDeOperacion, resumen });
     return conAutorizacion((autorizacionId) => apiCaja.anularArqueo(id, motivo, autorizacionId), pedir);
   },
 });

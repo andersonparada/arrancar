@@ -25,7 +25,7 @@ export interface SituacionDeLaCorreccion {
 }
 
 const YA_TIENE_PAGOS =
-  'Ya tiene pagos. Corrija "Antigüedad desde": de ahí salen vacaciones, aguinaldo, Bono 14 e indemnización. Si trabajó días que no se le pagaron, páguelos aparte.';
+  'Ya tiene recibos en una planilla aprobada, aunque el pago se haya anulado. Corrija "Antigüedad desde": de ahí salen vacaciones, aguinaldo, Bono 14 e indemnización. Si trabajó días que no se le pagaron, páguelos aparte.';
 
 function exigirSinRecibos({ reciboEn, actual, nueva }: SituacionDeLaCorreccion): void {
   if (reciboEn === null) return;
@@ -33,7 +33,9 @@ function exigirSinRecibos({ reciboEn, actual, nueva }: SituacionDeLaCorreccion):
     throw new CorreccionDeInicioNoPermitida('Vuelva la planilla a borrador (eso borra sus recibos).');
   }
   throw new CorreccionDeInicioNoPermitida(
-    nueva < actual ? YA_TIENE_PAGOS : 'Ya tiene pagos: la fecha de ingreso no se puede atrasar.',
+    nueva < actual
+      ? YA_TIENE_PAGOS
+      : 'Ya tiene recibos en una planilla aprobada: la fecha de ingreso no se puede atrasar.',
   );
 }
 

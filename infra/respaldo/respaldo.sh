@@ -56,7 +56,10 @@ escribir_estado() {
 # Lo lee la aplicación, que no corre como root. Con cambio de nombre: nunca se lee a medias. Nunca detiene un respaldo.
 publicar_estado() {
   [ -d "${ESTADO}" ] || return 0
-  nuevo="${ESTADO}/.respaldo.$$"
+  nuevo=$(mktemp "${ESTADO}/.respaldo.XXXXXX") || {
+    echo 'AVISO: no se pudo dejar el estado del respaldo para la aplicación.' >&2
+    return 0
+  }
   { escribir_estado "${nuevo}" && chmod 644 "${nuevo}" && mv "${nuevo}" "${ESTADO}/respaldo.json"; } || {
     rm -f "${nuevo}"
     echo 'AVISO: no se pudo dejar el estado del respaldo para la aplicación.' >&2
@@ -241,8 +244,9 @@ copiar_fuera() {
   publicar_estado
 }
 
+# Una marca con fecha futura (reloj adelantado y luego corregido) no cuenta: detendría el respaldo hasta esa fecha.
 reciente() {
-  [ -n "$(find "$1" -mmin "-$2" 2>/dev/null)" ]
+  [ -n "$(find "$1" -mmin "-$2" 2>/dev/null)" ] && [ "$(date -r "$1" +%s)" -le $(($(date +%s) + 300)) ]
 }
 
 # 26 horas: el respaldo es diario y se deja un margen. La copia externa cuenta solo si está configurada.

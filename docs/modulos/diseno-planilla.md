@@ -17033,3 +17033,8 @@ parcial». El contador de la finca consulta al IGSS; no bloquea.
 - Anotado, sin programar: complementos y devoluciones del IGSS; dos circunscripciones en un mes y días de suspensión
   (solo «revise»); serie C de diciembre; quien no contribuye a IVS; aviso al cerrar el mes contable si falta el ajuste.
 
+
+> **Respuesta del representante del usuario (2026-12-25): una sola persona que aprueba (P-6).** No cambia la regla:
+> `planilla.aprobacion.misma_persona` sigue en «no» y la cambia soporte, con motivo. Se enciende en el alta si el dueño o
+> representante legal es el único que aprueba. La guía de alta, el aviso antes de atender y el error al aprobar explican
+> esa salida (DETALLES-QA). La respuesta del dueño sobre devoluciones no se extiende a Planilla.

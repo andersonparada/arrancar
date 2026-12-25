@@ -31,5 +31,8 @@ describe('la hoja semanal', () => {
     expect(html).toContain('V 2-45 / 3-1');
     expect(html).toContain('Labores de la semana');
     expect(html).toMatch(/>10<\/th>/);
+    // La clave y las labores salen en la primera hoja: van antes de la lista de la gente.
+    expect(html.indexOf('Labores de la semana')).toBeLessThan(html.indexOf('>Persona</th>'));
+    expect(html).toContain('descanso, o eventual que no se llamó');
   });
 });

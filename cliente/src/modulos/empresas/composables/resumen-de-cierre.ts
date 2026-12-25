@@ -3,6 +3,9 @@ import type { AccionDelHistorial, CargaInicial, EntradaDelHistorial } from '../s
 
 const diferencias = (n: number) => (n === 1 ? '1 diferencia' : `${n} diferencias`);
 
+/** El motivo lo escribe la persona, con o sin punto; después puede seguir otra frase. */
+const conPunto = (texto: string): string => (/[.!?…]$/.test(texto.trim()) ? texto.trim() : `${texto.trim()}.`);
+
 /**
  * La línea de la sección tras cerrar: «Cerrada el dd/mm/aaaa por X, con N diferencias: motivo».
  * `null` mientras la carga está abierta.
@@ -13,7 +16,7 @@ export function textoDelUltimoCierre(carga: CargaInicial): string | null {
   const cierre = carga.ultimoCierre;
   if (!cierre?.revisionGuardada) return `${inicio} (antes de que se guardara la revisión).`;
   const cuantas = cierre.diferencias === 0 ? 'sin diferencias' : `con ${diferencias(cierre.diferencias)}`;
-  return `${inicio}, ${cuantas}${cierre.motivo ? `: ${cierre.motivo}` : '.'}`;
+  return `${inicio}, ${cuantas}${cierre.motivo ? `: ${conPunto(cierre.motivo)}` : '.'}`;
 }
 
 /** Los avisos que dejó el último cierre, como «y 2 avisos»; vacío si no hubo o no hay revisión guardada. */
@@ -49,7 +52,9 @@ function detalleDelCierre({ diferencias: d, avisos: a }: EntradaDelHistorial): s
 
 function detalleDe(entrada: EntradaDelHistorial): string | null {
   if (entrada.accion === 'cerrar') return detalleDelCierre(entrada);
-  return entrada.fechaAnterior ? `La fecha anterior era el ${formatearFecha(entrada.fechaAnterior)}.` : null;
+  if (!entrada.fechaAnterior) return null;
+  const antes = `La fecha anterior era el ${formatearFecha(entrada.fechaAnterior)}`;
+  return entrada.fechaNueva ? `${antes}; quedó el ${formatearFecha(entrada.fechaNueva)}.` : `${antes}.`;
 }
 
 export function lineaDelHistorial(entrada: EntradaDelHistorial): LineaDelHistorial {

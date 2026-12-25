@@ -2,7 +2,7 @@ import { computed, ref, watch } from 'vue';
 import { usarAvisos } from '../../almacenes/avisos';
 import { usarSesion } from '../../almacenes/sesion';
 import { apiRespaldo, type RespaldoParaLaEmpresa, type RespaldoParaSoporte } from '../../servicios/respaldo.api';
-import { detalleDeRespaldo } from './aviso-de-respaldo';
+import { debeAvisar, detalleDeRespaldo } from './aviso-de-respaldo';
 
 type Respaldo = RespaldoParaLaEmpresa | RespaldoParaSoporte;
 
@@ -35,7 +35,7 @@ export function usarAvisoDeRespaldo(enInicio: () => boolean) {
 
   watch([() => sesion.usuario?.id, () => sesion.empresa?.id, () => enInicio()], cargar, { immediate: true });
 
-  const atrasado = computed(() => respaldo.value?.vigilado === true && !respaldo.value.alDia);
+  const atrasado = computed(() => debeAvisar(respaldo.value));
   return {
     atrasado,
     /** Solo en la empresa: soporte no necesita que le digan que todo va bien. */

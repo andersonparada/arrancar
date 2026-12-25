@@ -31,12 +31,12 @@ describe('el tope de un depósito anotado tarde', () => {
   it('entre el tope de hoy y el de su fecha pide motivo y no lo suma con el exceso', () => {
     const cifras = { ...TARDE, menorSaldoCentavos: 85000 };
     cifras.restoDeHoyCentavos = 30000;
-    expect(() => medir(75000, undefined, cifras)).toThrow(/Q450\.00 más de lo que hay hoy/);
+    expect(() => medir(75000, undefined, cifras)).toThrow(/Q 450\.00 más de lo que hay hoy/);
     expect(medir(75000, 'Se depositó ese día', cifras)).toMatchObject({
       excesoCentavos: 0,
       sobreElTopeCentavos: 45000,
     });
-    expect(() => medir(75001, 'Se depositó ese día', cifras)).toThrow(/hasta Q750\.00/);
+    expect(() => medir(75001, 'Se depositó ese día', cifras)).toThrow(/hasta Q 750\.00/);
   });
 
   it('un depósito posterior baja el tope de la fecha y lo dice', () => {
@@ -83,7 +83,7 @@ describe('depositar menos de lo guardado (recibo entero y lo demás sin recibo n
 
   it('si sobra un recibo entero, lo nombra', () => {
     expect(() => depositarMenos(400000, [GRANDE, CHICO])).toThrow(
-      'Para depositar Q4000.00 no hace falta marcar el recibo RC-000007 de Q1000.00. Quítelo.',
+      'Para depositar Q 4,000.00 no hace falta marcar el recibo RC-000007 de Q 1,000.00. Quítelo.',
     );
   });
 

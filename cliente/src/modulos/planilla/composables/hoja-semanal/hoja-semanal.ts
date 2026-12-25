@@ -23,7 +23,8 @@ export function diasDeLaSemana(fecha: string): { fecha: string; titulo: string }
 /** Renglones en blanco para quien llegue y no esté en la lista. */
 export const RENGLONES_EN_BLANCO = 5;
 
-export const CLAVE_DE_LA_HOJA = 'V vino · M medio día · H unas horas (cuántas) · F faltó · P permiso · N no le tocaba';
+export const CLAVE_DE_LA_HOJA =
+  'V vino · M medio día · H unas horas (cuántas) · F faltó · P permiso · N no le tocaba (descanso, o eventual que no se llamó)';
 
 /** Cómo anotar, junto a la marca, quién hizo cada labor y cuánto: es lo que después se paga por persona. */
 export const EJEMPLO_DE_LA_HOJA =

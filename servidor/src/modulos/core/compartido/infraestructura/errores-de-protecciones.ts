@@ -14,7 +14,7 @@ const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
   ...PROTECCIONES_DE_LABORES,
   planilla_no_editable: 'La planilla ya está aprobada, pagada o anulada y sus recibos no se pueden cambiar.',
   interviniente_no_puede_aprobar:
-    'Quien aprueba la planilla no puede ser quien intervino en ella (novedades, cálculo, altas o cambios de salario o de cuenta).',
+    'Usted calculó esta planilla, o registró o cambió algo que cuenta en ella: debe aprobarla otra persona. Si usted es el dueño y la lleva solo, pida a soporte que lo permita; quedará anotado en la planilla.',
   condicion_con_recibos: 'La condición ya tiene recibos: cree otra desde una fecha nueva.',
   relacion_con_recibos: 'La relación laboral ya tiene recibos: su fecha de ingreso no se puede cambiar.',
   relacion_con_finiquito:

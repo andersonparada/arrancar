@@ -101,7 +101,7 @@ export class IntervinienteNoPuedeAprobar extends ReglaDeNegocioInfringida {
 
   constructor() {
     super(
-      'Quien calculó la planilla, o registró o cambió algo que cuenta en ella, no puede aprobarla: pídalo a otra persona.',
+      'Usted calculó esta planilla, o registró o cambió algo que cuenta en ella: debe aprobarla otra persona. Si usted es el dueño y la lleva solo, pida a soporte que lo permita; quedará anotado en la planilla.',
     );
   }
 }

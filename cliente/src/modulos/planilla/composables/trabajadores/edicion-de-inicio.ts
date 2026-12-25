@@ -32,8 +32,9 @@ export const quitaTiempo = ({ actual, fechaDeInicio }: EdicionDeInicio): boolean
 
 export function problemasDeInicio(edicion: EdicionDeInicio): Record<string, string> {
   const problemas: Record<string, string> = {};
-  if (!edicion.fechaDeInicio || edicion.fechaDeInicio === edicion.actual) {
-    problemas.fechaDeInicio = 'Escriba la fecha de ingreso correcta.';
+  if (!edicion.fechaDeInicio) problemas.fechaDeInicio = 'Escriba la fecha de ingreso correcta.';
+  else if (edicion.fechaDeInicio === edicion.actual) {
+    problemas.fechaDeInicio = 'Es la misma fecha que ya tiene: escriba la correcta.';
   }
   const largo = edicion.motivo.trim().length;
   if (largo < 10 || largo > 300) problemas.motivo = 'Cuente por qué se corrige, con 10 a 300 letras.';

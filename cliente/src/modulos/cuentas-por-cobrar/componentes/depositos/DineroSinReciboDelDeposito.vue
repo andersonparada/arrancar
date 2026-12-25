@@ -46,7 +46,7 @@ const estaEnRecibos = computed(
 <template>
   <div class="space-y-2">
     <p v-if="yaUsado > 0" class="text-sm font-semibold" role="status">
-      {{ enQuetzales(yaUsado) }} de este dinero ya se usó en pagos.
+      {{ enQuetzales(yaUsado) }} de este dinero ya salió del dinero guardado (pagos o retiros).
     </p>
     <CampoTexto
       v-model="edicion.montoSinRecibo"

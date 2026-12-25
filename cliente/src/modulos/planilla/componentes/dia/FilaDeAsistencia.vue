@@ -58,6 +58,7 @@ function sacar(): void {
   emit('sacar');
 }
 
+const AYUDA_DE_NO_LE_TOCABA = '«Hoy no le tocaba» es para su descanso, o para el eventual que no se llamó.';
 const OPCIONES = {
   vino: 'Vino',
   medio: 'Medio día',
@@ -120,6 +121,7 @@ const elegida = computed(() => {
         :elegida="elegida"
         @elegir="elegir"
       />
+      <p v-if="!enDescanso" class="text-xs text-tierra-600 dark:text-tierra-300">{{ AYUDA_DE_NO_LE_TOCABA }}</p>
       <UnasHorasDelDia
         v-if="persona.unasHoras !== null"
         :model-value="persona.unasHoras"

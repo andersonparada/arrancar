@@ -29,9 +29,12 @@ async function diasDeLaSemana(
   return dias;
 }
 
-/** Si coinciden dos, se nombra el de día completo, que es el que manda. */
+/**
+ * Si coinciden dos, se nombra el de día completo, que es el que manda. El que no es de todos (el de las madres) no se
+ * nombra: lo lee quien solo anota la asistencia.
+ */
 function nombreDelAsueto(asuetos: readonly AsuetoDePlanilla[], fecha: string): string | null {
-  const delDia = asuetos.filter((asueto) => asueto.fecha === fecha);
+  const delDia = asuetos.filter((asueto) => asueto.fecha === fecha && asueto.aplicaA === 'todos');
   return (delDia.find(({ medioDia }) => !medioDia) ?? delDia[0])?.nombre ?? null;
 }
 

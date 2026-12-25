@@ -32,11 +32,16 @@ export class ResponsableSinAccesoALaCaja extends ReglaDeNegocioInfringida {
   }
 }
 
-/** Abrir a nombre de otra persona exige que ella acepte con su credencial (§4.8). */
+export const ACEPTACION_DEL_RESPONSABLE =
+  'Abrir el turno a nombre de otra persona exige que ella acepte con su usuario y contraseña.';
+
+/** Lo que solo sigue con la credencial de otra persona (§4.8); abrir un turno a su nombre trae su propio texto. */
 export class AutorizacionRequerida extends ReglaDeNegocioInfringida {
   readonly codigo = 'autorizacion_requerida';
 
-  constructor(mensaje = 'Abrir el turno a nombre de otra persona exige que ella acepte con su usuario y contraseña.') {
+  constructor(
+    mensaje = 'Esta operación la autoriza otra persona con permiso, con su usuario y contraseña. Si usted es la única con ese permiso, escriba los suyos.',
+  ) {
     super(mensaje);
   }
 }

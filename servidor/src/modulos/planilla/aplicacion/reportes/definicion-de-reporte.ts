@@ -62,6 +62,8 @@ export interface DefinicionDeReporte {
   columnas: ColumnaDeReporte[];
   /** Las columnas de dinero que se suman en la fila de totales. */
   sumar: string[];
+  /** Las columnas que no son dinero (días, horas) y también se totalizan, sin recortar decimales. */
+  sumarCantidades?: string[];
   notas: string[];
   /**
    * Un permiso más que exige exportar este reporte (ver una lista no da derecho a llevársela entera): el del libro de salarios
@@ -83,6 +85,13 @@ export function totalesDe(filas: FilaDeReporte[], claves: string[]): FilaDeRepor
     deCentavos(filas.reduce((suma, fila) => suma + aCentavos(String(fila[clave] ?? '0')), 0)),
   ]);
   return Object.fromEntries(sumas);
+}
+
+/** Suma días u horas en diezmilésimos: admiten hasta cuatro decimales. */
+export function totalesDeCantidades(filas: FilaDeReporte[], claves: string[]): FilaDeReporte {
+  const sumar = (clave: string) =>
+    filas.reduce((suma, fila) => suma + Math.round(Number(fila[clave] ?? 0) * 10_000), 0);
+  return Object.fromEntries(claves.map((clave) => [clave, String(sumar(clave) / 10_000)]));
 }
 
 /** Atajo para declarar una columna. */

@@ -2,7 +2,7 @@ import { computed, ref, type Ref } from 'vue';
 import { apiDiasDeCuadrilla } from '../../servicios/dias-de-cuadrilla.api';
 import type { PorAtender } from '../../servicios/dias-de-cuadrilla.tipos';
 import { MOTIVO_DEL_RECARGO } from './edicion-de-atencion';
-import type { GrupoDeRecargo, ResultadoDelGrupo } from './recargo-en-grupo';
+import { avisosConNombres, type GrupoDeRecargo, type ResultadoDelGrupo } from './recargo-en-grupo';
 
 export interface EdicionDelGrupo {
   grupo: GrupoDeRecargo;
@@ -24,18 +24,23 @@ function faltaEnElGrupo({ elegidas, motivo }: EdicionDelGrupo): string | null {
  * rechaza a alguien, se dice a quién y por qué y las demás quedan atendidas.
  */
 export async function atenderEnFila(pendientes: readonly PorAtender[], motivo: string) {
-  const resultado = { listas: 0, rechazados: [] as ResultadoDelGrupo['rechazados'], avisos: new Set<string>() };
+  const resultado = {
+    listas: 0,
+    rechazados: [] as ResultadoDelGrupo['rechazados'],
+    avisos: new Map<string, string[]>(),
+  };
   for (const { revisionId, nombre } of pendientes) {
     try {
       const { avisos } = await apiDiasDeCuadrilla.atender(revisionId!, { atencion: 'pagada_con_recargo', motivo });
       resultado.listas += 1;
-      avisos.forEach(({ mensaje }) => resultado.avisos.add(mensaje));
+      for (const { mensaje } of avisos)
+        resultado.avisos.set(mensaje, [...(resultado.avisos.get(mensaje) ?? []), nombre]);
     } catch (error) {
       const mensaje = error instanceof Error ? error.message : 'Ocurrió un error inesperado.';
       resultado.rechazados.push({ nombre, mensaje });
     }
   }
-  return { ...resultado, avisos: [...resultado.avisos] };
+  return { ...resultado, avisos: avisosConNombres(resultado.avisos) };
 }
 
 async function atenderElGrupo({ grupo, elegidas, motivo }: EdicionDelGrupo) {
@@ -63,11 +68,14 @@ export function usarRecargoEnGrupo(calculada: () => boolean, alGuardar: () => Pr
     const actual = estado.edicion.value;
     if (!actual || estado.enviando.value || falta.value) return;
     estado.enviando.value = true;
-    const recalcular = calculada();
-    const hecho = await atenderElGrupo(actual);
-    estado.resultado.value = { ...hecho, recalcular: recalcular && hecho.listas > 0 };
-    await alGuardar();
-    estado.enviando.value = false;
+    try {
+      const recalcular = calculada();
+      const hecho = await atenderElGrupo(actual);
+      estado.resultado.value = { ...hecho, recalcular: recalcular && hecho.listas > 0 };
+      await alGuardar();
+    } finally {
+      estado.enviando.value = false;
+    }
   }
 
   const cerrar = () => void (estado.enviando.value || (estado.edicion.value = null));

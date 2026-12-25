@@ -51,6 +51,6 @@ export async function pendientes(cliente: ClienteApi) {
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
   return respuesta.cuerpo as {
     precios: { formaDeLaborId: string; personas: number; cantidad: string | null }[];
-    porAtender: { tipo: string; trabajadorId: string; revisionId: string | null }[];
+    porAtender: { tipo: string; trabajadorId: string; revisionId: string | null; horas: string | null }[];
   };
 }

@@ -14,6 +14,8 @@ defineProps<{
   detalle?: string | undefined;
   /** El dueño se autoriza a sí mismo escribiendo otra vez su contraseña. */
   propia?: boolean;
+  /** Quien es el único con el permiso puede escribir sus propios datos; las devoluciones nunca lo admiten. */
+  puedeSerUsted?: boolean;
   mensaje: string;
   enviando: boolean;
 }>();
@@ -35,8 +37,9 @@ const emit = defineEmits<{ cerrar: []; autorizar: [] }>();
         usuario.
       </p>
       <p v-else class="text-sm" role="note">
-        Para {{ resumen }} otra persona con permiso debe autorizarlo. Pásele el aparato y que escriba su usuario y
+        Para {{ resumen }}, otra persona con permiso debe autorizarlo. Pásele el aparato y que escriba su usuario y
         contraseña. Su sesión no se abre.
+        <template v-if="puedeSerUsted">Si usted es la única persona con ese permiso, escriba los suyos.</template>
       </p>
       <CampoTexto
         v-model="edicion.usuario"

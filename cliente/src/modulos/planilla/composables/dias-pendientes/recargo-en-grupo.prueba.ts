@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PorAtender } from '../../servicios/dias-de-cuadrilla.tipos';
-import { separarRecargos, textoDelResultado, tituloDeGrupo } from './recargo-en-grupo';
+import { aCuantas, nombreConHoras, separarRecargos, textoDelResultado, tituloDeGrupo } from './recargo-en-grupo';
 
 const pendiente = (nombre: string, cambios: Partial<PorAtender> = {}): PorAtender => ({
   tipo: 'por_revisar',
@@ -50,5 +50,13 @@ describe('los pendientes de recargo', () => {
     expect(textoDelResultado({ ...base, listas: 13, rechazados: [{ nombre: 'Berta', mensaje: 'x' }] })).toBe(
       'Listas 13. Falta 1:',
     );
+  });
+});
+
+describe('cómo se dice a quiénes y cuánto', () => {
+  it('en singular y en plural, con las horas de cada quien', () => {
+    expect([aCuantas(1), aCuantas(14)]).toEqual(['a 1 persona', 'a las 14 personas']);
+    expect(nombreConHoras({ nombre: 'Berta', horas: '8.00' } as never)).toBe('Berta · 8 h');
+    expect(nombreConHoras({ nombre: 'Berta', horas: null } as never)).toBe('Berta');
   });
 });

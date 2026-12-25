@@ -2,17 +2,22 @@ import { clienteHttp, type ClienteHttp } from './cliente-http';
 
 export interface ProblemaDeRespaldo {
   copia: 'local' | 'externa';
-  problema: 'nunca' | 'atrasado' | 'fallo' | 'sin_configurar';
+  problema: 'nunca' | 'atrasado' | 'fallo' | 'sin_configurar' | 'fecha_futura';
   motivo: string | null;
 }
 
-export interface RespaldoParaLaEmpresa {
+interface EstadoGeneralDelRespaldo {
   /** Falso en desarrollo y en la demo: no hay respaldo que mirar. */
   vigilado: boolean;
   alDia: boolean;
 }
 
-export interface RespaldoParaSoporte extends RespaldoParaLaEmpresa {
+export interface RespaldoParaLaEmpresa extends EstadoGeneralDelRespaldo {
+  /** Falso si lo único que falta lo resuelve soporte, aunque no esté al día. */
+  avisar: boolean;
+}
+
+export interface RespaldoParaSoporte extends EstadoGeneralDelRespaldo {
   legible: boolean;
   ultimoLocal: string | null;
   ultimoExterno: string | null;

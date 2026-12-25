@@ -5,6 +5,7 @@ import type { Caja } from '../../../dominio/caja.js';
 import { CajaInactiva } from '../../../dominio/errores-de-cajas.js';
 import {
   AutorizacionInvalida,
+  ACEPTACION_DEL_RESPONSABLE,
   AutorizacionRequerida,
   CajaSinTurnos,
   ResponsableSinAccesoALaCaja,
@@ -85,7 +86,7 @@ export class AbrirTurno extends CasoDeUsoConFuncion<SolicitudDeTurno, TurnoDto> 
     if (!(await this.usaLaCaja(operador, { responsableId, cajaId: caja.id.valor }))) {
       throw new ResponsableSinAccesoALaCaja();
     }
-    if (!solicitud.autorizacionId) throw new AutorizacionRequerida();
+    if (!solicitud.autorizacionId) throw new AutorizacionRequerida(ACEPTACION_DEL_RESPONSABLE);
     const consumida = await this.dependencias.autorizaciones.consumirAceptacion({
       autorizacionId: solicitud.autorizacionId,
       cajaId: caja.id.valor,

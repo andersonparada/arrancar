@@ -30,6 +30,8 @@ export interface EntradaDelHistorialDeCargaDto {
   avisos: number | null;
   /** Solo en los cambios de la fecha de inicio: la que tenía antes (`aaaa-mm-dd`). */
   fechaAnterior: string | null;
+  /** Solo en los cambios de la fecha de inicio: la que quedó; `null` en los anotados antes de guardarla. */
+  fechaNueva: string | null;
 }
 
 /** El balance de apertura firmado que respaldó un cierre, tal como se guardó en la auditoría. */

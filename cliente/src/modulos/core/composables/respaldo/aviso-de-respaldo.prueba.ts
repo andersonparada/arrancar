@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RespaldoParaSoporte } from '../../servicios/respaldo.api';
-import { detalleDeRespaldo } from './aviso-de-respaldo';
+import { debeAvisar, detalleDeRespaldo } from './aviso-de-respaldo';
 
 const respaldo: RespaldoParaSoporte = {
   vigilado: true,
@@ -39,5 +39,17 @@ describe('detalle del respaldo para soporte', () => {
 
   it('lo que no se puede leer se dice sin fechas', () => {
     expect(detalleDeRespaldo({ ...respaldo, legible: false })).toHaveLength(1);
+  });
+});
+
+describe('quién ve el aviso', () => {
+  it('la empresa solo si el servidor lo dice; soporte, siempre que no esté al día', () => {
+    const empresa = { vigilado: true, alDia: false };
+
+    expect(debeAvisar({ ...empresa, avisar: false })).toBe(false);
+    expect(debeAvisar({ ...empresa, avisar: true })).toBe(true);
+    expect(debeAvisar(respaldo)).toBe(true);
+    expect(debeAvisar({ ...respaldo, alDia: true })).toBe(false);
+    expect(debeAvisar(null)).toBe(false);
   });
 });

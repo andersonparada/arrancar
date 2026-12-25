@@ -1,4 +1,4 @@
-import type { ProblemaDeRespaldo, RespaldoParaSoporte } from '../../servicios/respaldo.api';
+import type { ProblemaDeRespaldo, RespaldoParaLaEmpresa, RespaldoParaSoporte } from '../../servicios/respaldo.api';
 import { formatearFechaHora } from '../../utilidades/formato';
 
 const COPIAS = { local: 'La copia en el servidor', externa: 'La copia fuera del servidor' } as const;
@@ -15,8 +15,15 @@ const FRASES: Record<ProblemaDeRespaldo['problema'], (motivo: string | null) => 
   nunca: () => 'nunca se ha hecho',
   atrasado: () => 'está atrasada: la última buena tiene más de 26 horas',
   sin_configurar: () => 'no está configurada',
+  fecha_futura: () => 'tiene una fecha futura: revise el reloj del servidor',
   fallo: (motivo) => `falló: ${MOTIVOS[motivo ?? ''] ?? 'revise el registro del respaldo'}`,
 };
+
+/** Soporte ve todo lo que no está al día; la empresa, solo lo que el servidor dice que le toca. */
+export function debeAvisar(respaldo: RespaldoParaLaEmpresa | RespaldoParaSoporte | null): boolean {
+  if (!respaldo?.vigilado || respaldo.alDia) return false;
+  return !('avisar' in respaldo) || respaldo.avisar;
+}
 
 const ultima = (instante: string | null) => (instante ? formatearFechaHora(instante) : 'nunca');
 

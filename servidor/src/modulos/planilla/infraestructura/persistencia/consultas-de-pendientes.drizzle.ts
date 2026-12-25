@@ -1,7 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PorAtenderDto, PrecioPendienteDto } from '../../aplicacion/dto/pendientes-de-dias.dto.js';
-import type { ConsultasDePendientes } from '../../aplicacion/puertos/puertos-de-atencion.js';
+import type { AnotadoEnDescanso, ConsultasDePendientes } from '../../aplicacion/puertos/puertos-de-atencion.js';
 
 const TOPE = 500;
 
@@ -83,6 +83,19 @@ export class ConsultasDePendientesDrizzle implements ConsultasDePendientes {
           x(tipo, dia_id, cuadrilla, fecha, asistencia_id, trabajador_id, nombre, revision_id, causa, horas, en_descanso)
        order by fecha, cuadrilla, nombre, tipo
        limit ${TOPE}`);
+    return rows;
+  }
+
+  async anotadoEnDescanso(asistenciaIds: string[]): Promise<AnotadoEnDescanso[]> {
+    if (asistenciaIds.length === 0) return [];
+    const { rows } = await transaccionEnCurso().execute<AnotadoEnDescanso & Record<string, unknown>>(sql`
+      select a.id as "asistenciaId", a.parte::text as parte, a.horas_extra::text as "horasExtra",
+             (select coalesce(json_agg(json_build_object('forma', r.forma, 'horas', r.horas::text)), '[]')
+                from planilla.renglones_del_dia r where r.asistencia_id = a.id and r.vigente) as renglones,
+             (select coalesce(json_agg(v.horas::text), '[]') from planilla.revisiones_del_dia v
+               where v.asistencia_id = a.id and v.vigente and v.horas is not null) as "enOtrasRevisiones"
+        from planilla.asistencias_del_dia a
+       where a.id in ${asistenciaIds}`);
     return rows;
   }
 }
