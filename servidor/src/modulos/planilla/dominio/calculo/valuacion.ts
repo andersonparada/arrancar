@@ -4,7 +4,7 @@ import { centavosDeTexto, numeroDeTexto } from './dinero.js';
 import type { ConceptoDeCalculo, NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
 import { ConceptoSinCalcular, ValorDeConceptoFaltante } from './errores-de-calculo.js';
 import { aEntero, aTexto, por, type Fraccion } from './fraccion.js';
-import { baseDeLaHoraExtra } from './piso-de-la-hora-extra.js';
+import { baseDeLaHoraExtra, textoDePrecio } from './piso-de-la-hora-extra.js';
 import { precioEscrito, valorPactado } from './tarifas.js';
 
 /** Una novedad ya valuada con la tarifa de la condición que regía en su fecha. */
@@ -53,7 +53,9 @@ function montoPorCantidad(novedad: NovedadDeCalculo, concepto: ConceptoDeCalculo
   const cantidad: Fraccion = numeroDeTexto(novedad.cantidad ?? '0');
   const bruto = por(tarifa.centavos, cantidad);
   const monto = aEntero(esHoraExtra(novedad, concepto) ? por(bruto, contexto.recargoDeHorasExtra) : bruto);
-  return { tramo, monto, valor: tarifa.texto, cantidad: aTexto(cantidad) };
+  // Del descanso o asueto se anota siempre el precio de la hora: con él se revisa el recargo (PL-ASU §27.1).
+  const valor = novedad.clase === CLASE_EN_DESCANSO ? (tarifa.texto ?? textoDePrecio(tarifa.centavos)) : tarifa.texto;
+  return { tramo, monto, valor, cantidad: aTexto(cantidad) };
 }
 
 /**

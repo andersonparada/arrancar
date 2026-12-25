@@ -68,4 +68,11 @@ describe('el trabajo en descanso o asueto de una planilla', () => {
 
     expect(cuentaDelDescanso(sinMontos!)).toBe('8 h');
   });
+
+  it('de una línea sin precio con monto visible no adivina el precio ni el recargo', () => {
+    const [sinPrecio] = trabajosEnDescanso([recibo('Ana', [linea('x', { valor: null })])], []);
+
+    expect(cuentaDelDescanso(sinPrecio!)).toBe('8 h');
+    expect(totalesDelDescanso([sinPrecio!])).toEqual({ total: 195, recargo: null });
+  });
 });

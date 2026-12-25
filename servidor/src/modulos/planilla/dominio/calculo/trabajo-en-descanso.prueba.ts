@@ -35,6 +35,12 @@ describe('motor: trabajo en descanso o asueto (CT art. 128)', () => {
     expect(montoDe(con, 'JORNAL')).toBe(montoDe(sin, 'JORNAL'));
   });
 
+  it('anota el precio de la hora sin recargo aunque salga del jornal y no se haya escrito ninguno', () => {
+    const linea = semana([domingo()]).lineas.find(({ codigo }) => codigo === 'TRAB_DESCANSO');
+
+    expect(linea?.valor).toBe('16.2500');
+  });
+
   it('entra en la base del séptimo de su semana: (6 × Q130 + Q195) ÷ 6', () => {
     expect(montoDe(semana([]), 'SEPTIMO')).toBe(13_000);
     expect(montoDe(semana([domingo()]), 'SEPTIMO')).toBe(16_250);
