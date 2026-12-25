@@ -16,6 +16,8 @@ export interface EdicionDeYaContado {
   opciones: OpcionesDeYaContado | null;
   cicloId: string | null;
   monto: string;
+  /** Con Contabilidad se puede decir a qué cuenta va; sin ella no se la nombra. */
+  conContabilidad: boolean;
 }
 
 export const YA_CONTADO_CERRADO: EdicionDeYaContado = {
@@ -24,16 +26,22 @@ export const YA_CONTADO_CERRADO: EdicionDeYaContado = {
   opciones: null,
   cicloId: null,
   monto: '',
+  conContabilidad: false,
 };
 
 export const AVISO_PASA_DE_LO_GASTADO =
   'Ya marcó más de lo que anotó en «Ya gastado». Es normal si la siembra empezó a media cosecha. Si no, revise el monto.';
 
 /** La ventana recién abierta: propone todo lo pendiente y, si solo hay una siembra, la elige. */
-export const edicionDeYaContado = (linea: LineaPorAsignar, opciones: OpcionesDeYaContado): EdicionDeYaContado => ({
+export const edicionDeYaContado = (
+  linea: LineaPorAsignar,
+  opciones: OpcionesDeYaContado,
+  conContabilidad: boolean,
+): EdicionDeYaContado => ({
   abierta: true,
   linea,
   opciones,
+  conContabilidad,
   cicloId: opciones.ciclos.length === 1 ? opciones.ciclos[0]!.cicloId : null,
   monto: opciones.porAsignar,
 });
@@ -76,13 +84,26 @@ export function pasaDeLoGastado(edicion: EdicionDeYaContado): boolean {
   return marcado > (centavosDe(ciclo.saldo) ?? 0);
 }
 
+/**
+ * De dónde sale el monto. Si el mes está cerrado y el primer día abierto ya es de otro año, el gasto de la compra quedó
+ * en el ejercicio anterior y la contabilidad lo anota como otros ingresos.
+ */
+function destinoDelMonto({ opciones, monto, conContabilidad }: EdicionDeYaContado): string {
+  const { primerDiaAbierto, fechaDeEfecto } = opciones!;
+  const fecha = primerDiaAbierto ?? fechaDeEfecto;
+  const mes = nombreDelMes(fecha).toLowerCase();
+  const anio = fechaDeEfecto.slice(0, 4);
+  if (conContabilidad && fecha.slice(0, 4) > anio) {
+    return `${formatearMonto(monto)} se anotan como otros ingresos en ${mes}, porque el gasto de la compra quedó en ${anio}.`;
+  }
+  return `${formatearMonto(monto)} salen del gasto de ${mes}.`;
+}
+
 /** Lo que va a pasar, dicho antes de guardar. */
 export function textoAntesDeMarcar(edicion: EdicionDeYaContado): string {
   if (faltaParaMarcar(edicion)) return '';
-  const { primerDiaAbierto, fechaDeEfecto } = edicion.opciones!;
-  const mes = nombreDelMes(primerDiaAbierto ?? fechaDeEfecto).toLowerCase();
   return (
-    `La siembra se queda con el mismo costo. ${formatearMonto(edicion.monto)} salen del gasto de ${mes}. ` +
+    `La siembra se queda con el mismo costo. ${destinoDelMonto(edicion)} ` +
     'La factura sigue registrada y lo que le debe al proveedor no cambia.'
   );
 }
@@ -105,12 +126,15 @@ export const datosDeYaContado = (edicion: EdicionDeYaContado, confirmado: boolea
   confirmarMayorQueElSaldo: confirmado,
 });
 
-/** El aviso al guardar. A la apertura solo se la nombra con Contabilidad y si hubo partida. */
+/**
+ * El aviso al guardar. A la apertura solo se la nombra con Contabilidad, y sin dar por hecha la partida: puede no haberla
+ * (la apertura ya recogió la compra o la contabilidad no ha empezado).
+ */
 export function textoDeGuardado(marca: CompraYaContada, conContabilidad: boolean): string {
   const sinPartida = marca.avisos.some((aviso) => aviso.codigo === 'ya_contado_sin_partida');
   const apertura =
     conContabilidad && !sinPartida
-      ? `Su contador debe saldar ${formatearMonto(marca.monto)} en «Apertura por regularizar».`
+      ? `Si la contabilidad anota la partida, su contador debe saldar ${formatearMonto(marca.monto)} en «Apertura por regularizar».`
       : '';
   const sinConfirmados = marca.avisos.filter((aviso) => aviso.codigo !== 'ya_contado_pasa_del_saldo_inicial');
   return ['Listo. No se sumó a la siembra.', apertura, ...sinConfirmados.map((aviso) => aviso.mensaje)]
