@@ -1561,7 +1561,7 @@ carga_laboral     = prestaciones + cuotas_patronales
 
 | Clave | Nivel | Por omisión | Para qué |
 |---|---|---|---|
-| `cultivos.jornales.factor_de_prestaciones` | empresa | `0` | % de prestaciones sobre la base, para todos (referencia: 30.55 = 8.33 + 8.33 + 4.17 + 9.72, M) |
+| `cultivos.jornales.factor_de_prestaciones` | empresa | `0` | % de prestaciones sobre la base, para todos (referencia: 30.55 = 8.33 + 8.33 + 4.17 + 9.72, M). Sin fijarlo, la mano de obra por confirmar de «El día de la cuadrilla» se estima con lo que Planilla provisiona (`diseno-dia-de-la-cuadrilla.md` §19.22) |
 | `cultivos.jornales.factor_de_cuotas_patronales` | empresa | `0` | % de cuotas sobre la base, **solo afiliados** (referencia: 12.67 = IGSS 10.67 + IRTRA 1 + INTECAP 1, M) |
 | `cultivos.jornales.bonificacion_diaria` | empresa | sin valor | Parte de la tarifa que es bonificación incentivo (Q250 ÷ días del mes). Se **exige** cuando algún factor es mayor que 0 (`bonificacion_no_configurada`) |
 | `cultivos.jornales.salario_minimo_agricola_diario` | empresa, instalación | sin valor | Sin bonificación. Con valor, avisa cuando la base queda por debajo |

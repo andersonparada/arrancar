@@ -3,7 +3,7 @@ import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { estimarManoDeObra } from '../../../dominio/mano-de-obra-estimada.js';
 import type { ManoDeObraDelCicloDto } from '../../dto/labor.dto.js';
 import type { ConfiguracionDeJornales } from '../../puertos/labores.js';
-import type { ManoDeObraDePlanilla } from '../../puertos/mano-de-obra.js';
+import type { ManoDeObraDePlanilla, PrestacionesDeLoEstimado } from '../../puertos/mano-de-obra.js';
 
 const oNulo = (centavos: number | null) => (centavos === null ? null : deCentavos(centavos));
 
@@ -13,7 +13,7 @@ const oNulo = (centavos: number | null) => (centavos === null ? null : deCentavo
  */
 export class ManoDeObraDelCiclo {
   constructor(
-    private readonly planilla: ManoDeObraDePlanilla,
+    private readonly planilla: ManoDeObraDePlanilla & PrestacionesDeLoEstimado,
     private readonly configuracion: ConfiguracionDeJornales,
   ) {}
 
@@ -23,7 +23,7 @@ export class ManoDeObraDelCiclo {
   ): Promise<ManoDeObraDelCicloDto | null> {
     const labores = await this.planilla.delCiclo(operador, cicloId);
     if (labores === null || labores.length === 0) return null;
-    const estimada = estimarManoDeObra(labores, await this.configuracion.obtener(operador));
+    const estimada = estimarManoDeObra(labores, await this.factores(operador));
     const { totalCentavos, faltanCargas, laboresPendientes, laboresIncompletas } = estimada;
     return {
       salarial: deCentavos(estimada.salarialCentavos),
@@ -36,5 +36,12 @@ export class ManoDeObraDelCiclo {
       laboresPendientes,
       laboresIncompletas,
     };
+  }
+
+  /** Los factores de la empresa; sin porcentaje de prestaciones propio, lo que provisiona. */
+  private async factores(operador: Operador) {
+    const factores = await this.configuracion.obtener(operador);
+    const provisionadas = await this.planilla.porOmision(operador);
+    return provisionadas === null ? factores : { ...factores, factorDePrestaciones: provisionadas };
   }
 }

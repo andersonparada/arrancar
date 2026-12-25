@@ -265,7 +265,7 @@ Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aq
     revisión de contratos que se traslapan y en el control del área sembrada (`validador-de-area-sembrada.ts:83-97`: la madre y la hija se pueden sembrar a la vez sin aviso).
     Antes de cables y pantes, y de la demo. El representante decidió: manda el contrato más cercano que rija ese día (estudio 8). **CU-5dec entra también a la lista cerrada** (sin él, editar un contrato importado le quita
     el producto o la unidad). Nuevos para después de la demo y antes del primer cliente con Cultivos: CU-9e (aumentar el saldo inicial con cosechas, si el contador lo valida) y CU-TXT (palabras de finca).
-  - **Después:** empezar a media cosecha (S-1 y S-2, con CU-9c); parte del dueño apartada en el campo (R-2); textos de «corte» y «devengar» (con CU-5dec); mano de obra que llega con la siembra
+  - **Después:** parte del dueño apartada en el campo (R-2); textos de «corte» y «devengar» (con CU-5dec); mano de obra que llega con la siembra
     cerrada (C-1, requisito de PL-DIA); cierre por año en banano y plátano (C-2); notas del reporte por parcela (C-3).
 - **La suite en enero de 2027:** varias pruebas usan fechas fijas de 2026 junto con la fecha de hoy. Antes del 31 de diciembre hay que correr la suite con el reloj en enero y corregir las
   que fallen (una ya se corrigió al unir VCJ-4j).

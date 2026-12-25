@@ -44,7 +44,7 @@ function minutoDeT1({ t1, cuadrilla, nomina }: CifrasDeLaFinca, { dia }: PlanDeL
     ...{ minutos: '6–7', usuario: DUENA_DE_LA_FINCA, titulo: 'Lo que lleva el tabaco' },
     pasos: [
       `Abra el ${menu('ciclos')}, toque la siembra T-1 y la pestaña «Costos» (abre en el resumen, sin montos).`,
-      `Diga: “Lo de las planillas ya aprobadas está en el costo registrado; lo de la semana sin aprobar y lo de hoy van estimados.${sinElAsueto(nomina)}”.`,
+      `Diga: “Lo de las planillas ya aprobadas está en el costo registrado; lo de la semana sin aprobar y lo de esta semana van estimados.${sinElAsueto(nomina)}”.`,
     ],
     cifras: lineasDeT1({ t1, personas: quedanEn(cuadrilla, 'T-1'), dia }),
   };

@@ -148,4 +148,31 @@ describe('los casos del reparto', () => {
       [[null, 25_000]],
     ]);
   });
+
+  it('un concepto propio de salario a quien va por jornal no le quita a las labores su bonificación', () => {
+    const propio = {
+      ...lineaDe(conceptoDe('sueldo_ordinario'), { monto: 5000, origen: 'condicion' }),
+      claveDeSistema: null,
+    };
+    const destajo = (novedadId: string, monto: number) =>
+      linea('destajo', { monto, origen: 'novedad', novedadId, cantidad: '1.00' });
+    const trabajo = {
+      renglones: [
+        renglon('a', 1, { forma: 'destajo', novedadId: 'uno' }),
+        renglon('b', 2, { forma: 'destajo', novedadId: 'dos' }),
+      ],
+      novedades: ['uno', 'dos'].map((id) => ({ ...extraDe('asistencia'), id, clase: 'unidades' as const })),
+    };
+    const bonificacion = linea('bonificacion_incentivo', { monto: 1000 });
+
+    expect(partes([propio, destajo('uno', 6000), destajo('dos', 2000), bonificacion], trabajo)).toEqual([
+      [[null, 5000]],
+      [['a', 6000]],
+      [['b', 2000]],
+      [
+        ['a', 750],
+        ['b', 250],
+      ],
+    ]);
+  });
 });

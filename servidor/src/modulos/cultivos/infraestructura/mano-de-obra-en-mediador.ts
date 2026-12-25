@@ -1,10 +1,11 @@
 import { and, eq, isNotNull } from 'drizzle-orm';
 import '../../core/contratos/cultivos-dia-de-cuadrilla.contratos.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import { configuracion } from '../../core/configuracion/contexto.js';
 import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
-import type { ManoDeObraDePlanilla } from '../aplicacion/puertos/mano-de-obra.js';
+import type { ManoDeObraDePlanilla, PrestacionesDeLoEstimado } from '../aplicacion/puertos/mano-de-obra.js';
 import type { LaborPendiente } from '../dominio/mano-de-obra-estimada.js';
 import { labores } from './persistencia/labores.tablas.js';
 
@@ -23,8 +24,15 @@ async function laboresDelCiclo(cicloId: string): Promise<LaborDePlanilla[]> {
 }
 
 /** Pide a Planilla, en la misma transacción, lo pendiente de las labores de la siembra. */
-export class ManoDeObraEnMediador implements ManoDeObraDePlanilla {
+export class ManoDeObraEnMediador implements ManoDeObraDePlanilla, PrestacionesDeLoEstimado {
   private readonly modulos = new ModulosActivosDeLaCuentaEnRegistro();
+
+  async porOmision(operador: Operador): Promise<number | null> {
+    const { cuentaId, empresaId } = operador;
+    const clave = 'cultivos.jornales.factor_de_prestaciones';
+    if ((await configuracion.lector.origenDe(clave, { cuentaId, empresaId })) !== 'predeterminado') return null;
+    return (await mediador.enviar(operador, 'planilla.prestaciones_que_provisiona', {})).factorDePrestaciones;
+  }
 
   async delCiclo(operador: Operador, cicloId: string): Promise<LaborPendiente[] | null> {
     if (!(await this.modulos.activosPara(operador.cuentaId)).has('planilla')) return null;

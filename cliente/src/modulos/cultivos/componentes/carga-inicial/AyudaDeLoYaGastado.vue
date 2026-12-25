@@ -14,10 +14,14 @@ const conBodega = usarSesion().moduloActivo('inventarios');
       <li>Lo gastado en esta siembra antes de empezar: semilla, abonos, jornales, fletes… sumado por rubro.</li>
       <li>{{ RESTE_LO_QUE_YA_SALIO }}</li>
       <li>Lo que sume aquí no lo registre otra vez como labor, compra o asignación.</li>
-      <li>Se puede corregir o quitar mientras la carga inicial siga abierta y la siembra no haya sacado costo.</li>
       <li>
-        Con la carga cerrada, el ajuste se le pide al contador. No toca los cultivos en proceso: va contra la
-        existencia, el costo de ventas o el resultado.
+        Se puede corregir o quitar mientras la carga inicial siga abierta y no haya anotado cosechas ni pérdidas de la
+        siembra, ni la haya dividido o cerrado.
+      </li>
+      <li>Con la carga cerrada, el ajuste se le pide al contador.</li>
+      <li class="text-xs">
+        Para el contador: ese ajuste no va a los cultivos en proceso, sino a la existencia, al costo de ventas o al
+        resultado.
       </li>
       <li>
         Si cambia la fecha en que empezó la empresa y ya hay aplicaciones o cosechas, revise este saldo<template

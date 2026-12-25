@@ -1056,7 +1056,9 @@ dos veces:
 | `bonificacionCentavos` | Mensual ÷ 30 × parte del día × (1 + 1 ÷ divisor); con sueldo, sin el descanso |
 | `renglonesPendientes`, `renglonesIncompletos` | Conteos: los que faltan de aprobar, y los que están sin precio o sin cantidad |
 
-Cultivos suma `salarial × factor_de_prestaciones + salarialConIgss × factor_de_cuotas_patronales`. **Si un factor está en 0**, dice «Faltan las cargas: póngalas en la
+Cultivos suma `salarial × factor_de_prestaciones + salarialConIgss × factor_de_cuotas_patronales`. **Si la empresa no fijó su factor de
+prestaciones**, el estimado usa lo que provisiona (orden `planilla.prestaciones_que_provisiona`): 20.83 % o, con la reserva para
+indemnizaciones, 20.83 % más su cifra vigente (§19.22). **Si un factor está en 0**, dice «Faltan las cargas: póngalas en la
 configuración» y no da costo por caja. Con algún renglón incompleto dice «Faltan precios o cantidades en 2 labores», nunca Q0.00, y tampoco hay costo por caja.
 
 **Lo que no trae**, y la pantalla lo dice: las horas extra por revisar y el trabajo en asueto o descanso. Cuando la oficina los
@@ -1515,6 +1517,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-11a | **Hecho (2026-12-24), ver §19.19.** Corregir las tres consultas; módulo de rubro por parte de costo; `repartos_de_linea`; `tarjeta_id` en lugar de `labor_id` en `costos_de_recibo` | Servidor | PL-DIA-8b, PL-DIA-11 | Cliente con Cultivos y Planilla |
 | PL-11b | **Hecho (2026-12-24), ver §19.20.** Asignar y anular el costo en Cultivos, con trabajo común, formación y liberaciones; transitoria en cero. Casos 8, 11 y 34 | Servidor | PL-11a | Cliente con Cultivos y Planilla |
 | PL-11c | **Parte corta hecha (2026-12-24), ver §19.21**; el resto es «PL-11c, el resto; primer mes». Trabajo que llega con la siembra cerrada, aviso de fin de mes, las tres salidas del 31 de diciembre y desbloqueo de «De Planilla» con su fecha | Servidor y cliente | PL-11b | Cliente con Cultivos y Planilla |
+| FINCA-RESTOS (campo) | **Hecho (2026-12-24), ver §19.22.** Restos de PL-11a, PL-11b, PL-11c y CU-9c para la primera finca | Servidor y cliente | PL-11c | Primer cliente: la finca |
 | PL-DIA-16 | Excepciones de precio por siembra, lote y persona | Servidor y cliente | PL-DIA-9 | Después |
 | PL-DIA-17 | Mover el costo de una labor a otra siembra | Servidor y cliente | PL-11b | Después |
 | PL-DIA-22 | Entrar de nuevo sin salir de la pantalla, lista de precios para el contrato, aviso de tiempo parcial y motivo en toda corrección | Servidor y cliente | PL-DIA-12 | Después |
@@ -2163,6 +2166,9 @@ Decisiones:
 - El departamento de la persona solo se copia a las tarjetas de su misma finca.
 - **Lo que pagó la oficina aparte** (asueto, descanso u horas por revisar) va a las tarjetas de esa asistencia por sus partes; las
   horas extra, a la de mayor parte.
+- **El sueldo** llega a toda tarjeta que ocupe parte del día, sea cual sea su forma de pago, y la extra de una labor por hora va
+  a la labor que la hizo. Un concepto propio de salario a quien va por jornal no es un sueldo: su bonificación sigue los días y
+  las labores (§19.22).
 - **Complementos:** «según lo que faltó» es lo que a cada tarjeta le falta para ganar lo mismo por parte del día que las demás.
 - **Semana que cruza el período** (quincena): el séptimo y el asueto pesan también lo que repartieron las planillas aprobadas de
   esos días.
@@ -2172,8 +2178,8 @@ Decisiones:
 
 Pendientes:
 
-- **PL-11b descarga la transitoria.** Hasta entonces, donde «De Planilla» esté encendida (hoy solo la demo), aprobar deja la mano
-  de obra de las siembras en `mano_de_obra_por_asignar` sin asignar a Cultivos.
+- Pasar de jornal a sueldo (o al revés) dentro de un período reparte el sueldo entre todos los días pagados del recibo, no solo
+  los del tramo con sueldo. Caso raro: se corrige el costo en Cultivos.
 - Los recibos calculados antes quedan enteros en el destino de la persona; recalcularlos los reparte.
 - Que `contador-guatemala` revise las reglas de la bonificación, los complementos y la semana que cruza el período, y la
   revisión de Opus del código.
@@ -2182,8 +2188,9 @@ Pendientes:
 
 Al aprobar, Planilla manda a Cultivos (`cultivos.asignar_costo_de_planilla`, misma transacción) lo que de cada tarjeta asentó
 como costo; al anular, `cultivos.anular_costo_de_planilla`. Migraciones: Cultivos `0078` (`cultivos.costos_de_planilla`, origen
-`planilla`) y `0079` (funciones del auxiliar y de la bolsa); Planilla `0149` (el estimado solo cuenta lo pendiente, con la
-función interna `planilla.aparte_ya_pagado`). Sin permisos, rutas ni pantallas nuevas; el cliente solo gana el nombre del
+`planilla`), `0079` (funciones del auxiliar y de la bolsa) y `0080` (`cultivos.cargos_vigentes_de_la_planilla`); Planilla `0149`
+(el estimado solo cuenta lo pendiente, con la función interna `planilla.aparte_ya_pagado`) y `0150` (la labor anotada después de
+calcular). Sin permisos, rutas ni pantallas nuevas; el cliente solo gana el nombre del
 origen, «Mano de obra de la planilla».
 
 Decisiones:
@@ -2216,15 +2223,17 @@ Pendientes (casos raros con salida manual, sin programar):
 - No hay aviso automático si la transitoria no cuadra (cuadra por construcción).
 - Anotar o corregir **después de aprobar** un día de gente con sueldo no mueve el costo (la siembra queda sin lo nuevo, o lo
   conserva en la labor anterior): se anula y se rehace la planilla.
+- Quitar a alguien con sueldo de una labor, o cambiar su parte del día, **entre calcular y aprobar** no detiene la aprobación si
+  la tarjeta sigue vigente: la siembra conserva el costo de ese día. Se recalcula antes de aprobar (sale el aviso de recalcular).
 - La liberación de provisiones en la transitoria se probó solo con pruebas unitarias, no por la API.
-- «De Planilla» sigue bloqueada en empresas reales hasta PL-11c. Falta que `contador-guatemala` revise qué se manda como costo,
-  y la revisión de Opus.
+- Falta que `contador-guatemala` revise qué se manda como costo.
 
 ### 19.21 PL-11c, parte corta, hecho (2026-12-24)
 
 «De Planilla» ya se puede fijar en una empresa real. `cultivos.jornales.origen` y `…origen_desde` pasan a nivel `empresa`,
-se ofrecen solo con Planilla activa y son auditadas (motivo y rastro en `cultivos.configuracion`). Migración Cultivos `0081`
-(`cultivos.ultimo_dia_de_planilla_sin_costo`, `security definer`, devuelve solo una fecha). Sin permisos, rutas ni pantallas
+se ofrecen solo con Planilla activa y son auditadas (motivo y rastro en `cultivos.configuracion`). Migraciones Cultivos `0081`
+(`cultivos.ultimo_dia_de_planilla_sin_costo`, `security definer`, devuelve solo una fecha) y `0082` (la misma, contando solo el
+costo en siembras, y `cultivos.jornales_anotados_de_la_empresa`). Sin permisos, rutas ni pantallas
 nuevas; Configuración ahora edita las variables de fecha (control `fecha`).
 
 Decisiones:
@@ -2236,23 +2245,47 @@ Decisiones:
 - Planilla no se desactiva mientras alguna empresa de la cuenta tenga «De Planilla» con fecha.
 - Con una siembra cerrada, aprobar o anular la planilla dice cuándo se cerró y qué hacer (reabrirla en Cultivos, repetir y
   cerrarla otra vez).
+- **Ningún jornal se cuenta dos veces** (migración Cultivos `0082`): no se fija un inicio con labores vigentes de Cultivos
+  con jornales en esa fecha o después; y con días de la cuadrilla vigentes no se atrasa el inicio ni se vuelve a «De
+  Cultivos» (se anulan antes; con la planilla aprobada, primero la planilla). Se mira toda la empresa.
+- **Las cifras de la hoja de la demo cambiaron con PL-11b** (lo pagado pasó de estimado a registrado) y ya están al día en la
+  hoja (`diseno-empresas-de-ejemplo.md`, DEMO-COSTO-REAL).
 
 Pendientes:
 
 - **PL-11c, el resto; primer mes:** el trabajo que llega con la siembra cerrada (va a variación), el aviso de «Labores sin
   planilla aprobada» entre meses, las tres salidas del 31 de diciembre y la nota de «Costo por centro».
-- **Ningún jornal se cuenta dos veces** (migración Cultivos `0082`): no se fija un inicio con labores vigentes de Cultivos
-  con jornales en esa fecha o después; y con días de la cuadrilla vigentes no se atrasa el inicio ni se vuelve a «De
-  Cultivos» (se anulan antes; con la planilla aprobada, primero la planilla). Se mira toda la empresa. Por eso, con historia
-  ya aprobada, volver a «De Cultivos» (y desactivar Planilla) pide anularla: falta decidir si hace falta otra salida.
+- Con historia ya aprobada, volver a «De Cultivos» (y desactivar Planilla) pide anularla: falta decidir si hace falta otra
+  salida, como una fecha de fin.
 - Una planilla aprobada sin siembras (la de oficina, o la de solo trabajo común, que va a la bolsa) también cuenta como «sin
   costo»: después de ella ya no se puede volver a guardar una fecha anterior, aunque fuera la misma de antes.
+- **Doble costo por la bolsa (conviene un paso aparte antes del primer cierre):** los días ya anotados en Cultivos que se anoten
+  otra vez en «El día de la cuadrilla» como trabajo general, para pagarlos, entran a la bolsa de la finca; al repartirla vuelven a
+  cargar a las siembras. Salida manual: anular las labores de Cultivos y anotarlas en El día.
 - Una demo cargada antes de este paso se vuelve a cargar: su archivo de instalación trae las dos claves y no arranca.
-- **Las cifras de la hoja de la demo cambiaron con PL-11b, no con este paso** (`src/demo/hoja`, 4 pruebas en rojo con
-  `DEMO_COMPLETA=1`; en `integracion-b` pasan las 40). Lo pagado dejó de ser estimado y entra como costo registrado: con la
-  demo del 21/12/2026, registrado Q37,818.10 → Q149,054.78, estimado Q129,719.12 → Q15,001.53 y total Q167,537.22 →
-  Q164,056.31; en medio asueto, T-1 sube un centavo menos. Falta decidir si se aceptan las cifras nuevas y ajustar la hoja.
-- Falta la revisión de `seguridad` de la función nueva y la de Opus del código.
+- Falta la revisión de `seguridad` de las dos funciones nuevas.
+
+### 19.22 FINCA-RESTOS (campo), hecho (2026-12-24)
+
+Restos de PL-11a a PL-11c y CU-9c. Sin migraciones, permisos, rutas ni pantallas nuevas.
+
+Decisiones:
+
+- **La bonificación de quien va por jornal** ya no se va toda a la persona cuando tiene un concepto propio de salario ordinario:
+  los días del sueldo solo mandan si hay «sueldo ordinario» o tarjetas de alguien con sueldo. El concepto propio sigue yendo a
+  la persona.
+- **El estimado de la mano de obra sigue lo que la empresa provisiona** mientras no fije `cultivos.jornales.factor_de_prestaciones`
+  (orden `planilla.prestaciones_que_provisiona`, sin que Cultivos importe a Planilla). Quien fijó un porcentaje, también 0, lo
+  conserva. Solo cambia el estimado: las labores que se anotan en Cultivos siguen con el factor configurado.
+- **La demo no cambia de cifras:** fija 30.55, que es el de sus jornales de temporada con indemnización.
+- El rechazo por planilla aprobada dice que «no dejó costo en ninguna siembra», y el de los jornales ya anotados dice cuándo
+  conviene cada salida.
+
+Pendientes (casos raros con salida manual):
+
+- Una empresa que fijó 30.55 sin llevar la reserva sigue viendo el estimado más alto: se cambia a 20.83 en Configuración.
+- El estimado no distingue los contratos a plazo o por obra, que sin `indemnizacion_en_contratos_a_plazo` no provisionan
+  indemnización: con la reserva encendida queda algo más alto para ellos.
 
 ## 20. Límites de este diseño
 

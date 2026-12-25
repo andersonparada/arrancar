@@ -9,6 +9,18 @@ const DOCEAVA = fraccion(1, 12);
 /** Vacaciones: 15 días de cada 360 (CT art. 130). */
 const VACACIONES = fraccion(15, 360);
 
+/** Cien por ciento en centésimas: 20.83 % es 2083. */
+const CIEN_POR_CIENTO = 10_000;
+
+/**
+ * El porcentaje sobre el salario que se provisiona, en centésimas: aguinaldo, bono 14, vacaciones y, si la empresa la
+ * reserva, la indemnización con su cifra vigente.
+ */
+export function centesimasProvisionadas(indemnizacionPct: string | null): number {
+  const deLey = 2 * proporcion(CIEN_POR_CIENTO * 100, DOCEAVA) + proporcion(CIEN_POR_CIENTO * 100, VACACIONES);
+  return Math.round(deLey / 100 + Number(indemnizacionPct ?? 0) * 100);
+}
+
 function provision(
   contexto: ContextoDeCalculo,
   clave: string,

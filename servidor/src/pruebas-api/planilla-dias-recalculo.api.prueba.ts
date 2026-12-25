@@ -8,7 +8,10 @@ import { RUTA_DE_PLANILLAS, crearPlanillaDeLaSemana } from './planilla-planillas
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { RUTA_DE_CICLOS } from './soporte/escenario-de-ciclos.js';
 
-/** PL-DIA-8c: lo que cambia la oficina después de anotar el día llega al costo estimado de la siembra. */
+/**
+ * PL-DIA-8c: lo que cambia la oficina después de anotar el día llega al costo estimado de la siembra. Sin porcentaje
+ * propio, el total lleva además las prestaciones que se provisionan (20.83 % del salario).
+ */
 const entorno = usarEntornoApi();
 let e: cultivos.EscenarioConSiembra;
 let formas: { porCaja: string; porHora: string };
@@ -108,7 +111,7 @@ describe('el costo estimado sigue a lo que se paga', () => {
     expect(await estimado()).toEqual({
       salarial: '478.33',
       bonificacion: '19.44',
-      total: '497.77',
+      total: '597.41',
       laboresIncompletas: 1,
     });
   });
@@ -125,7 +128,7 @@ describe('el costo estimado sigue a lo que se paga', () => {
     expect(await estimado()).toEqual({
       salarial: '665.00',
       bonificacion: '29.17',
-      total: '694.17',
+      total: '832.69',
       laboresIncompletas: 0,
     });
   });
@@ -140,7 +143,7 @@ describe('el costo estimado sigue a lo que se paga', () => {
     expect(await estimado()).toEqual({
       salarial: '950.00',
       bonificacion: '29.17',
-      total: '979.17',
+      total: '1177.06',
       laboresIncompletas: 0,
     });
   });
@@ -209,7 +212,7 @@ describe('el costo estimado sigue a lo que se paga', () => {
     expect(await estimado()).toEqual({
       salarial: '1930.00',
       bonificacion: '68.06',
-      total: '1998.06',
+      total: '2400.08',
       laboresIncompletas: 0,
     });
   }, 60_000);

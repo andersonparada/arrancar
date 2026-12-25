@@ -45,3 +45,8 @@ export interface ConsultasDeCostoEstimado {
   /** Solo si quien pregunta ve la localidad; si no, ninguna fila. */
   pendientes(localidadId: string, desde: string, hasta: string): Promise<FilaPendienteDeCosto[]>;
 }
+
+/** Si la empresa lleva la reserva para indemnizaciones (`planilla.provisiones.indemnizacion`). */
+export interface LectorDeReservaDeIndemnizacion {
+  lleva(operador: { cuentaId: string; empresaId: string }): Promise<boolean>;
+}

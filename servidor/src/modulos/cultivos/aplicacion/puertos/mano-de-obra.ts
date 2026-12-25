@@ -9,3 +9,9 @@ export interface ManoDeObraDePlanilla {
    */
   delCiclo(operador: Operador, cicloId: string): Promise<LaborPendiente[] | null>;
 }
+
+/** Las prestaciones con que se estima lo pendiente cuando la empresa no fijó su porcentaje en Cultivos. */
+export interface PrestacionesDeLoEstimado {
+  /** En centésimas, lo que Planilla provisiona; nulo si la empresa fijó su propio porcentaje, que se respeta. */
+  porOmision(operador: Operador): Promise<number | null>;
+}

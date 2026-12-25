@@ -8,7 +8,7 @@ export class InicioDeJornalesInvalido extends ReglaDeNegocioInfringida {
 
   constructor(hasta: string) {
     super(
-      `Hay una planilla aprobada hasta el ${enDiaMesAnio(hasta)} cuya mano de obra no llegó a las siembras. Ponga como inicio el ${enDiaMesAnio(diaSiguiente(hasta))} o una fecha posterior.`,
+      `Hay una planilla aprobada hasta el ${enDiaMesAnio(hasta)} que no dejó costo en ninguna siembra. Ponga como inicio el ${enDiaMesAnio(diaSiguiente(hasta))} o una fecha posterior.`,
     );
   }
 }
@@ -29,7 +29,7 @@ export class JornalesYaAnotadosEnCultivos extends ReglaDeNegocioInfringida {
 
   constructor(hasta: string) {
     super(
-      `Ya hay labores con jornales anotadas en Cultivos hasta el ${enDiaMesAnio(hasta)}. Ponga como inicio el ${enDiaMesAnio(diaSiguiente(hasta))} o una fecha posterior, o anule esas labores y anótelas en El día de la cuadrilla.`,
+      `Ya hay labores con jornales anotadas en Cultivos hasta el ${enDiaMesAnio(hasta)}. Si esos días ya se pagaron, ponga como inicio el ${enDiaMesAnio(diaSiguiente(hasta))} o una fecha posterior. Si todavía no se han pagado, anule esas labores y anótelas en El día de la cuadrilla.`,
     );
   }
 }

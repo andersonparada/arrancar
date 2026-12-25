@@ -8543,3 +8543,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Excel de «Cobrado sin caja ni banco» cuadra y se explica; los avisos del depósito quedan fijos en pantalla y Planilla
   dice de dónde salió el efectivo. Sin migraciones. Falta probarlo en el navegador:
   `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md` §29.
+- **2026-12-24 — FINCA-RESTOS (campo). Hecho.** La bonificación de quien va por jornal con un concepto propio de salario sigue
+  sus labores; el estimado de la mano de obra sigue lo que la empresa provisiona si no fijó su porcentaje (la demo lo fija y no
+  cambia); textos de inicio de jornales, de lo gastado antes de empezar y de la hoja de la demo. Sin migraciones:
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.22.
