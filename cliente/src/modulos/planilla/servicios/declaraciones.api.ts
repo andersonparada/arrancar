@@ -1,6 +1,7 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type {
   AvisoDeDeclaracion,
+  CuotaMinima,
   Declaracion,
   DatosDeAnulacionDeDeclaracion,
   DatosDePagoABanco,
@@ -26,6 +27,11 @@ export class ApiDeclaraciones {
 
   obtener(id: string) {
     return this.http.obtener<Declaracion>(`${RUTA}/${id}`);
+  }
+
+  /** El estimado por persona de la cuota mínima, como quedó al preparar. */
+  cuotaMinima(id: string) {
+    return this.http.obtener<CuotaMinima>(`${RUTA}/${id}/cuota-minima`);
   }
 
   /** Lo pendiente con el IGSS y la SAT (sin cifras). */

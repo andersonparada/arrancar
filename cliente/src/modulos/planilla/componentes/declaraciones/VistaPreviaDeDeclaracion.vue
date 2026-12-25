@@ -7,6 +7,7 @@ import {
 } from '../../composables/declaraciones/detalles-de-declaracion';
 import type { VistaPreviaDeDeclaracion } from '../../servicios/declaraciones.tipos';
 import AvisosDeDeclaraciones from './AvisosDeDeclaraciones.vue';
+import CuotaMinimaDelIgss from './CuotaMinimaDelIgss.vue';
 
 /** Las cifras de un mes que todavía no termina: no se guarda nada y el mes no se bloquea. */
 defineProps<{ vista: VistaPreviaDeDeclaracion }>();
@@ -26,5 +27,6 @@ const emit = defineEmits<{ cerrar: [] }>();
     </div>
     <AvisosDeDeclaraciones :avisos="vista.avisos" />
     <DatosDelRegistro :detalles="detallesDeLaVistaPrevia(vista)" />
+    <CuotaMinimaDelIgss :cuota="vista.cuotaMinima" />
   </section>
 </template>

@@ -19,6 +19,13 @@ const BASE: Declaracion = {
   irtra: '100.00',
   intecap: '100.00',
   total: '1950.00',
+  ajusteEstimado: '0.00',
+  ajusteMaximo: '0.00',
+  ajuste: '0.00',
+  totalDeLaBoleta: '1950.00',
+  recargos: '0.00',
+  recargosPagados: null,
+  motivoDelAjuste: null,
   numeroDePlanillaIgss: 'PL-99',
   fechaDePresentacion: '2026-12-02',
   fechaDePago: null,
@@ -40,7 +47,9 @@ describe('detalles de la declaración', () => {
   });
 
   it('no muestra dinero a quien no ve montos', () => {
-    const sinMontos = { ...BASE, base: null, laboral: null, patronal: null, irtra: null, intecap: null, total: null };
+    const sinDinero = { ajusteEstimado: null, ajusteMaximo: null, ajuste: null, totalDeLaBoleta: null, recargos: null };
+    const cuotas = { base: null, laboral: null, patronal: null, irtra: null, intecap: null, total: null };
+    const sinMontos = { ...BASE, ...cuotas, ...sinDinero };
     expect(valores(sinMontos)).not.toContain('Total a pagar');
     expect(detallesDeLaTarjetaDeDeclaracion(sinMontos).map((d) => d.etiqueta)).toEqual([
       'Personas',
@@ -60,12 +69,25 @@ describe('detalles de la declaración', () => {
       irtra: null,
       intecap: null,
       total: null,
+      ajuste: null,
+      ajusteEstimado: null,
+      totalDeLaBoleta: null,
+      recargos: null,
       altas: null,
       bajas: null,
       fechaDeAnulacion: '2026-12-10',
     };
     expect(valores(oculta)).toEqual(['Cifras', 'Planilla del IGSS', 'Presentada el', 'Fecha de anulación']);
     expect(detallesDeLaTarjetaDeDeclaracion(oculta).map((d) => d.etiqueta)).toEqual(['Cifras', 'Planilla del IGSS']);
+  });
+
+  it('preparada muestra el ajuste como estimado; presentada, la boleta del portal', () => {
+    const preparada = { ...BASE, estado: 'preparada' as const, ajusteEstimado: '365.60', totalDeLaBoleta: null };
+    expect(valores(preparada)).toContain('Ajuste a la cuota mínima (estimado: manda la cifra del portal)');
+    expect(valores(preparada)).not.toContain('Total a pagar');
+    expect(valores({ ...BASE, motivoDelAjuste: 'Otro' })).toEqual(
+      expect.arrayContaining(['Total a pagar', 'Boleta del portal', 'Motivo de la diferencia']),
+    );
   });
 
   it('muestra las fechas y el motivo solo cuando existen', () => {

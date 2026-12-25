@@ -9,6 +9,7 @@ import {
 } from './edicion-de-declaracion';
 
 const HOY = '2026-12-15';
+const BOLETA = { totalDeLaBoleta: '1950' };
 
 describe('presentar la declaración', () => {
   it('pide el número de la planilla del IGSS', () => {
@@ -19,16 +20,24 @@ describe('presentar la declaración', () => {
   });
 
   it('no deja una fecha futura', () => {
-    const edicion = { ...presentacionCerrada(), numeroDePlanillaIgss: 'PL-123', fecha: '2026-12-16' };
+    const edicion = { ...presentacionCerrada(), ...BOLETA, numeroDePlanillaIgss: 'PL-123', fecha: '2026-12-16' };
     expect(problemasDePresentacion(edicion, HOY)).toHaveProperty('fecha');
     expect(problemasDePresentacion({ ...edicion, fecha: HOY }, HOY)).toEqual({});
   });
 
+  it('pide el total de la boleta y manda los recargos y el motivo', () => {
+    const edicion = { ...presentacionCerrada(), numeroDePlanillaIgss: 'PL-123' };
+    expect(problemasDePresentacion(edicion, HOY)).toHaveProperty('totalDeLaBoleta');
+    const completa = { ...edicion, ...BOLETA, recargos: '5', motivoDelAjuste: ' Otro ' };
+    expect(datosDePresentacion(completa)).toMatchObject({ recargos: '5.00', motivoDelAjuste: 'Otro' });
+  });
+
   it('manda solo lo escrito y sin espacios sobrantes', () => {
-    const edicion = { ...presentacionCerrada(), numeroDePlanillaIgss: ' PL-123 ', observaciones: '  ' };
-    expect(datosDePresentacion(edicion)).toEqual({ numeroDePlanillaIgss: 'PL-123' });
+    const edicion = { ...presentacionCerrada(), ...BOLETA, numeroDePlanillaIgss: ' PL-123 ', observaciones: '  ' };
+    expect(datosDePresentacion(edicion)).toEqual({ numeroDePlanillaIgss: 'PL-123', totalDeLaBoleta: '1950.00' });
     expect(datosDePresentacion({ ...edicion, fecha: HOY, observaciones: 'Ok' })).toEqual({
       numeroDePlanillaIgss: 'PL-123',
+      totalDeLaBoleta: '1950.00',
       fecha: HOY,
       observaciones: 'Ok',
     });

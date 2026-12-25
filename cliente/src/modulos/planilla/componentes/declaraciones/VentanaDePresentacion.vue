@@ -3,9 +3,17 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { EdicionDePresentacion } from '../../composables/declaraciones/edicion-de-declaracion';
+import type { Declaracion } from '../../servicios/declaraciones.tipos';
+import CamposDeLaBoleta from './CamposDeLaBoleta.vue';
 
 /** Marcar la declaración como presentada: la presentación se hace en el portal del IGSS y aquí se anota el número. */
-defineProps<{ titulo: string; errores: Record<string, string>; enviando: boolean; hoy: string }>();
+defineProps<{
+  titulo: string;
+  declaracion: Declaracion;
+  errores: Record<string, string>;
+  enviando: boolean;
+  hoy: string;
+}>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDePresentacion>({ required: true });
 </script>
@@ -24,6 +32,7 @@ const edicion = defineModel<EdicionDePresentacion>({ required: true });
         :longitud-maxima="30"
         :error="errores.numeroDePlanillaIgss"
       />
+      <CamposDeLaBoleta v-model="edicion" :declaracion="declaracion" :errores="errores" />
       <CampoTexto
         v-model="edicion.fecha"
         etiqueta="Fecha de presentación"

@@ -8,6 +8,8 @@ import { accionesDeLaDeclaracion } from './acciones-de-declaracion';
 import { tituloDeLaDeclaracion } from './detalles-de-declaracion';
 import { consecuenciasDeAnularLaDeclaracion, resumenDePagar } from './resumenes-de-declaracion';
 import { usarPagoABanco } from './usar-pago-a-banco';
+import { montoAPagar } from './cuota-minima';
+import { usarCuotaMinima } from './usar-cuota-minima';
 import { usarPermisosDeDeclaraciones } from './usar-permisos-de-declaraciones';
 import { usarPresentacion } from './usar-presentacion';
 
@@ -17,10 +19,12 @@ function usarPagoDeLaBoleta(declaracion: () => Declaracion | null, recargar: () 
   const avisos = ref<AvisoDeDeclaracion[]>([]);
   const pago = usarPagoABanco({
     medios,
-    resumen: (cuenta) => {
-      const { mes, total } = declaracion()!;
-      return resumenDePagar({ destino: 'de cuotas al IGSS', mes, monto: total, cuenta });
+    resumen: (cuenta, { recargos }) => {
+      const actual = declaracion()!;
+      const monto = montoAPagar(actual, recargos);
+      return resumenDePagar({ destino: 'de cuotas al IGSS', mes: actual.mes, monto, cuenta });
     },
+    inicial: () => ({ recargos: declaracion()!.recargos ?? '' }),
     enviar: (datos) => apiDeclaraciones.pagar(declaracion()!.id, datos),
     exito: 'Boleta pagada: la declaración quedó pagada.',
     alTerminar: async (pagada) => {
@@ -66,6 +70,7 @@ export function usarFichaDeDeclaracion(declaracionId: string) {
     consecuenciasDeAnular: anular.consecuencias,
     avisosDelPago: boleta.avisos,
     pago: boleta.pago,
+    cuotaMinima: usarCuotaMinima(declaracion),
     presentacion: usarPresentacion(() => declaracion.value, carga.cargar),
     anulacion: anular.anulacion,
   };

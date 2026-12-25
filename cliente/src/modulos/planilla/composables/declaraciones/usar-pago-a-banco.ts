@@ -14,7 +14,9 @@ import {
 interface OpcionesDelPago<R> {
   medios: ReturnType<typeof usarMediosDePago>;
   /** Lo que se le dice a quien paga antes de confirmar: cuánto, a quién y de dónde sale. */
-  resumen: (cuenta: string) => string;
+  resumen: (cuenta: string, edicion: EdicionDePagoABanco) => string;
+  /** Lo que ya viene escrito al abrir la ventana (los recargos de la boleta). */
+  inicial?: () => Partial<EdicionDePagoABanco>;
   enviar: (datos: ReturnType<typeof datosDePagoABanco>) => Promise<R>;
   exito: string;
   alTerminar: (resultado: R) => Promise<void> | void;
@@ -25,7 +27,7 @@ function confirmarElPago<R>(opciones: OpcionesDelPago<R>, edicion: EdicionDePago
   const cuenta = opciones.medios.opcionesDeCuentas.value.find((o) => o.valor === edicion.cuentaBancariaId)?.texto;
   return usarAvisos().confirmar({
     titulo: 'Confirmar el pago',
-    mensaje: opciones.resumen(cuenta ?? 'la cuenta elegida'),
+    mensaje: opciones.resumen(cuenta ?? 'la cuenta elegida', edicion),
     textoConfirmar: 'Pagar',
   });
 }
@@ -49,6 +51,12 @@ export function usarPagoABanco<R>(opciones: OpcionesDelPago<R>) {
   });
   const cuentaUnica = (): string => unicaOpcion(opciones.medios.opcionesDeCuentas.value);
   const abrir = (): void =>
-    accion.abrir({ ...pagoABancoCerrado(), abierta: true, fecha: fechaDeHoy(), cuentaBancariaId: cuentaUnica() });
+    accion.abrir({
+      ...pagoABancoCerrado(),
+      ...opciones.inicial?.(),
+      abierta: true,
+      fecha: fechaDeHoy(),
+      cuentaBancariaId: cuentaUnica(),
+    });
   return { ...accion, abrir };
 }

@@ -56,6 +56,8 @@ const TEXTOS: Record<string, (detalle: string) => string> = {
     d === ''
       ? 'Hay planillas de este mes sin aprobar, que no suman en las cifras. Si se aprueban después de presentar, irán en el mes siguiente.'
       : `${d} ${plural(d, 'planilla de este mes sigue', 'planillas de este mes siguen')} sin aprobar y no ${plural(d, 'suma', 'suman')} en estas cifras. Apruébela antes de presentar o irá en el mes siguiente.`,
+  cuota_minima_sin_estimar: () =>
+    'Faltan planillas de este mes por aprobar: no se estimó la cuota mínima del IGSS. Apruébelas, anule esta declaración y prepárela otra vez; si no, escriba la cifra del portal y su motivo al presentar.',
   declaracion_igss_pendiente: (d) =>
     `La declaración del IGSS de ${nombreDelMes(d)} sigue sin pagarse. El plazo legal vence el día 20.`,
   isr_retenido_pendiente: (d) =>
