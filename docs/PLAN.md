@@ -8370,7 +8370,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-24 — Core SOP-1c (soporte no suplanta después del alta).** El alta termina cuando el propietario cambia la
   contraseña que le puso soporte; desde ahí soporte no crea usuarios ni da permisos y solo recupera al propietario, con
   motivo, aviso por correo y cambio obligatorio al entrar. Las cuentas que ya había quedan con el alta terminada. Se
-  cerraron además los menores de la revisión de SOP-1b. Migraciones `core/0046` y `0047`. Falta la revisión de
+  cerraron además los menores de la revisión de SOP-1b. Migraciones `core/0046` y `0047`. Revisado por
   `seguridad` (`docs/modulos/diseno-rls-de-core.md`, «SOP-1c: lo programado»).
 - **2026-12-24 — Core SOP-1c, correcciones de su revisión.** El fin del alta ya no depende del rol del propietario; las
   temporales pendientes se anulan al terminarla; a un dueño que soporte no recupera lo restablece quien tenga acceso
@@ -8465,7 +8465,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   explicar ese motivo a quien paga.
 - **2026-12-24 — CXC-TOPE hecho.** El tope del cobro directo se cambia en «Controles de ventas y caja» y subirlo (o subir el
   tope de gasto) pide a otra persona con `controles.configurar`; sola, queda autoaprobada salvo en el bloqueo de 30 días.
-  «Cobrado sin caja ni banco» muestra el tope y su último cambio. Sin migraciones ni permisos nuevos. Falta la revisión de
+  «Cobrado sin caja ni banco» muestra el tope y su último cambio. Sin migraciones ni permisos nuevos. Revisado por
   `seguridad`.
 - **2026-12-24 — CT-TER-B (de quién es el dinero en la nota y el cheque de Bancos).** Campo opcional «Cliente, proveedor u otro»
   al capturar, en la solicitud de aprobación y después (hasta 200 a la vez, también en meses conciliados); llega a la línea contable y
