@@ -414,8 +414,28 @@ compras está activo (`sesion` conoce los módulos). Se deja anotado; no es part
 | **EM-2.11** (cliente, Empresas: después del cierre) | `resumen-de-cierre.ts`, `ResumenDelCierre`, historial, revisión guardada, exportar | `resumen-de-cierre.prueba.ts` (todas las variantes del texto); botones ocultos sin permiso | EM-2.4 y EM-2.10 |
 | **EM-2.12** (cliente, Empresas: balance) | `BalanceDeApertura.vue` y su composable | Composable: subir, reemplazar, quitar; con la carga cerrada solo subir si falta | EM-2.5 y EM-2.9 |
 | **EM-2.13** (QA, navegador) | Cerrar sin hallazgos, con avisos, con un `no_cuadra` (exige motivo); saldos que cambian en otra pestaña; la línea tras cerrar; historial y Excel; adjuntar un PDF real, intentar una foto; reabrir y volver a cerrar; con Libro de compras y Bancos apagados. Al final, docs: `bancos.md`, `cuentas-por-pagar.md`, bitácora de `PLAN.md` y `DONDE-QUEDAMOS.md` | — | EM-2.6 a EM-2.8, EM-2.11 y EM-2.12 |
-| **EM-2.14** (servidor, Empresas: auditar la fecha de inicio) | **Pendiente; obligatorio antes del primer cliente en producción.** Cambiar la fecha de inicio deja `corregir` en `empresas.cargas-iniciales`, que ya es un recurso permanente, con la fecha de antes. Sale también en el historial de la carga, que hoy filtra por acción (`historial-de-la-carga.drizzle.ts:37`). No pide motivo: solo se puede con la carga abierta. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`; ver «Respuesta del representante del usuario (2026-12-23): CU-9d», punto 3, en `diseno-cultivos.md` | Cambio aceptado (una entrada, con la fecha de antes, y sale en el historial); cambio rechazado por un módulo, misma fecha y primera captura (sin entrada) | — |
-| **EM-2.15** (servidor, Libro de compras: compras anteriores al inicio) | **Pendiente; obligatorio antes del primer cliente en producción.** En la revisión del cierre avisa, sin bloquear, cuántas compras emitidas antes del inicio hay, para revisar que no estén también en el libro del sistema anterior. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`; ver «Respuesta del representante del usuario (2026-12-23): CU-9d», punto 3, en `diseno-cultivos.md` | Ninguna, una, varias y anuladas (no cuentan) | — |
+| **EM-2.14** (servidor, Empresas: auditar la fecha de inicio) | **Hecho (2026-12-25), servidor y pantallas; ver «EM-2.14 y EM-2.15 hechos» bajo la tabla.** Cambiar la fecha de inicio deja `corregir` en `empresas.cargas-iniciales`, que ya es un recurso permanente, con la fecha de antes. Sale también en el historial de la carga, que hoy filtra por acción (`historial-de-la-carga.drizzle.ts:37`). No pide motivo: solo se puede con la carga abierta. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`; ver «Respuesta del representante del usuario (2026-12-23): CU-9d», punto 3, en `diseno-cultivos.md` | Cambio aceptado (una entrada, con la fecha de antes, y sale en el historial); cambio rechazado por un módulo, misma fecha y primera captura (sin entrada) | — |
+| **EM-2.15** (servidor, Libro de compras: compras anteriores al inicio) | **Hecho (2026-12-25), servidor y pantallas; ver «EM-2.14 y EM-2.15 hechos» bajo la tabla.** En la revisión del cierre avisa, sin bloquear, cuántas compras emitidas antes del inicio hay, para revisar que no estén también en el libro del sistema anterior. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`; ver «Respuesta del representante del usuario (2026-12-23): CU-9d», punto 3, en `diseno-cultivos.md` | Ninguna, una, varias y anuladas (no cuentan) | — |
+
+**EM-2.14 y EM-2.15 hechos (2026-12-25).** Sin migraciones, permisos, rutas ni claves de configuración nuevas.
+
+Decisiones:
+
+- **El rastro no pide motivo**, como dice la fila EM-2.14 y la respuesta del representante: solo se puede cambiar con la
+  carga abierta. La entrada `corregir` guarda la carga como estaba (igual que `reabrir`); la primera captura, la misma
+  fecha y un cambio rechazado no dejan entrada. La misma fecha ya no vuelve a guardar la carga.
+- El historial dice «Cambio de la fecha de inicio» y «La fecha anterior era el dd/mm/aaaa». Su botón sale ahora también
+  con la carga abierta, si ya hay fecha y la persona tiene `ver-cierres`: antes solo salía con la carga cerrada.
+- **EM-2.15 cuenta todos los documentos de compra vigentes** emitidos antes del inicio (facturas, notas y recibos,
+  también los marcados fuera del libro), sin los anulados. Es un aviso (`compras_anteriores_al_inicio`), no pide motivo,
+  no lleva cifras y enlaza a los documentos de compra. No nombra crédito fiscal: vale para cualquier régimen.
+
+Pendiente:
+
+- Que alguien con `cerrar` pero sin `libro-de-compras.documentos.ver` vea la lista: ve el número, sin el enlace.
+- La lista de documentos no se abre ya filtrada por «emitidos antes del inicio»; se filtra a mano.
+- Si el dueño quiere un motivo escrito al cambiar la fecha, es un campo más en el formulario de la empresa.
+- Falta la validación de `contador-guatemala` del texto del aviso y la prueba en navegador.
 
 Paralelos: EM-2.1, EM-2.2 y EM-2.9 entre sí; EM-2.4, EM-2.5, EM-2.6, EM-2.7, EM-2.8 y EM-2.10 entre sí una vez unido
 EM-2.3. Migraciones: revisar al programar el número siguiente del core (`0024`) y de Empresas (`0011`, `0012`; la `0010` la tomó el Excel de Empresas); si otro

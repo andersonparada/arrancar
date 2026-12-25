@@ -1,35 +1,34 @@
-import type { RevisionDeCierreDeModulo } from '../../../../core/contratos/empresas.contratos.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type { HallazgoDeCierre, RevisionDeCierreDeModulo } from '../../../../core/contratos/empresas.contratos.js';
+import { hallazgoDeComprasAnteriores, hallazgoDeMesPartido } from '../../../dominio/hallazgos-de-cierre-de-carga.js';
+import type { ComprasEmitidasAntes } from '../../puertos/puertos-de-fecha-de-inicio.js';
 
-/** `aaaa-mm-dd`, de una fecha que ya viene validada por Empresas. */
-const PARTES_DE_FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
+interface Dependencias {
+  unidadDeTrabajo: UnidadDeTrabajo;
+  compras: ComprasEmitidasAntes;
+}
 
 /**
- * La revisión del Libro de compras al cerrar la carga inicial: si la fecha de inicio no es día 1, el mes de esa fecha
- * queda partido (las compras anteriores no están en el libro de Arrancar). Con día 1 no tiene nada que decir.
+ * La revisión del Libro de compras al cerrar la carga inicial: cuántas compras registradas se emitieron antes de la
+ * fecha de inicio y si el mes de esa fecha queda partido. Ninguno pide motivo.
  *
- * El texto lo arma este módulo y no Empresas a propósito: con el Libro de compras apagado la frase sería falsa.
+ * Los textos los arma este módulo y no Empresas a propósito: con el Libro de compras apagado serían falsos.
  */
 export class RevisarCierreDeCargaEnElLibro {
-  /** @returns `null` si la fecha de inicio es día 1. */
-  ejecutar({ fechaDeInicio }: { fechaDeInicio: string }): RevisionDeCierreDeModulo | null {
-    const [, anio, mes, dia] = PARTES_DE_FECHA.exec(fechaDeInicio) ?? [];
-    if (!anio || !mes || !dia || Number(dia) === 1) return null;
-    const ultimoDiaAnterior = Number(dia) - 1;
-    return {
-      nombreDelModulo: 'Libro de compras',
-      resumen: null,
-      ruta: null,
-      hallazgos: [
-        {
-          codigo: 'mes_partido',
-          nivel: 'aviso',
-          mensaje:
-            `El mes de ${mes}/${anio} queda partido: las compras del 1 al ${ultimoDiaAnterior} no están en el Libro de ` +
-            'compras de Arrancar; la declaración de ese mes debe sumarlas.',
-          registro: null,
-        },
-      ],
-      cifras: [],
-    };
+  constructor(private readonly dependencias: Dependencias) {}
+
+  /** @returns `null` si no tiene nada que decir. */
+  ejecutar(operador: Operador, { fechaDeInicio }: { fechaDeInicio: string }): Promise<RevisionDeCierreDeModulo | null> {
+    const { unidadDeTrabajo, compras } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const anteriores = await compras.contarEmitidasAntesDe(fechaDeInicio);
+      const hallazgos = [
+        hallazgoDeComprasAnteriores(anteriores, fechaDeInicio),
+        hallazgoDeMesPartido(fechaDeInicio),
+      ].filter((hallazgo): hallazgo is HallazgoDeCierre => hallazgo !== null);
+      if (hallazgos.length === 0) return null;
+      return { nombreDelModulo: 'Libro de compras', resumen: null, ruta: null, hallazgos, cifras: [] };
+    });
   }
 }

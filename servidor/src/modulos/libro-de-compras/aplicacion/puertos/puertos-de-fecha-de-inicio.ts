@@ -7,3 +7,8 @@ export interface NotasPorFechaDeInicio {
   /** Las notas con factura anterior recibidas antes de la fecha (`AAAA-MM-DD`). */
   recibidasAntesDe(fecha: string): Promise<NotasQueEstorban>;
 }
+
+/** Cuántos documentos de compra vigentes de la empresa de la transacción se emitieron antes de una fecha. */
+export interface ComprasEmitidasAntes {
+  contarEmitidasAntesDe(fecha: string): Promise<number>;
+}

@@ -1,4 +1,4 @@
-const aDdMmAaaa = (fecha: string): string => `${fecha.slice(8, 10)}/${fecha.slice(5, 7)}/${fecha.slice(0, 4)}`;
+export const aDdMmAaaa = (fecha: string): string => `${fecha.slice(8, 10)}/${fecha.slice(5, 7)}/${fecha.slice(0, 4)}`;
 
 /**
  * Aviso que no bloquea: una factura emitida antes de la fecha de inicio de la empresa pudo ya estar en el libro de

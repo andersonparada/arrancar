@@ -8620,3 +8620,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (`npm run plantillas:contables -w servidor`), pendientes de la firma del contador de la finca; y los reportes en Excel
   dicen sus filtros y avisan si el balance no cuadra. Sin migraciones ni permisos nuevos:
   `docs/modulos/lista-primer-cliente-finca.md`, «Antes del primer cierre».
+- **2026-12-25 — EM-2.14 y EM-2.15: rastro de la fecha de inicio y aviso de compras anteriores.** Cambiar la fecha de
+  inicio deja `corregir` en `empresas.cargas-iniciales` con la fecha de antes (sin motivo, como estaba acordado) y sale en
+  el historial de la carga, que ya se ve con la carga abierta. Al revisar el cierre, el Libro de compras avisa cuántos
+  documentos de compra vigentes se emitieron antes del inicio. Sin migraciones ni permisos nuevos. Detalle y pendientes en
+  `docs/modulos/diseno-em2-cierre-de-la-carga.md` §9.
