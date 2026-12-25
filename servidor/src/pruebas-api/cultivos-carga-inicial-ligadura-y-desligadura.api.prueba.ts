@@ -70,3 +70,34 @@ describe('ligar una plantación cuyo saldo de formación se quitó', () => {
     expect(respuesta.cuerpo.error.codigo).toBe('plantacion_con_costo_de_formacion');
   });
 });
+
+describe('lo que la ficha de la plantación ofrece', () => {
+  const carga = async (id: string) => (await propietario.get(`${RUTA_DE_PLANTACIONES}/${id}/carga-inicial`)).cuerpo;
+
+  it('en formación ofrece los activos libres; ligada, desligar, y el activo ya no se ofrece', async () => {
+    const plantacion = await crearPlantacion(e);
+    const otra = await crearPlantacion(e);
+    const activo = await cargarActivo(e.cuenta, vehiculosId, { descripcion: 'Papayera de la loma' });
+
+    const antes = await carga(plantacion.id);
+    await ligar(plantacion.id, activo.activoId);
+    const despues = await carga(plantacion.id);
+    const delaOtra = await carga(otra.id);
+
+    const ids = (lectura: { activos: { id: string }[] }) => lectura.activos.map(({ id }) => id);
+    expect(antes).toMatchObject({ ligada: false, puedeLigar: true, puedeDesligar: false, motivoSinLigar: null });
+    expect(ids(antes)).toContain(activo.activoId);
+    expect(despues).toMatchObject({ ligada: true, puedeLigar: false, puedeDesligar: true, activos: null });
+    expect(ids(delaOtra)).not.toContain(activo.activoId);
+  });
+
+  it('con costo en la formación dice por qué no se puede ligar', async () => {
+    const plantacion = await crearPlantacion(e);
+    await cargarEnFormacion(plantacion.cicloId);
+
+    expect(await carga(plantacion.id)).toMatchObject({
+      ...{ puedeLigar: false, activos: null },
+      motivoSinLigar: { codigo: 'plantacion_con_costo_de_formacion' },
+    });
+  });
+});

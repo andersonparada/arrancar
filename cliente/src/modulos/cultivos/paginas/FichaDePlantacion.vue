@@ -10,6 +10,8 @@ import { detallesDePlantacion, parcelasDeLaPlantacion } from '../composables/pla
 import { OPCIONES_DE_ESTADO_DE_PLANTACION } from '../composables/plantaciones/edicion-de-plantacion';
 import { usarFichaDePlantacion } from '../composables/plantaciones/usar-ficha-de-plantacion';
 import { usarAjustesDeSuperficie } from '../composables/superficie/usar-ajustes-de-superficie';
+import AccionesDeLigadura from '../componentes/carga-inicial/AccionesDeLigadura.vue';
+import CargaDeLaPlantacion from '../componentes/carga-inicial/CargaDeLaPlantacion.vue';
 import AccionesDeLaPlantacion from '../componentes/plantaciones/AccionesDeLaPlantacion.vue';
 import VentanaDeAccionDePlantacion from '../componentes/plantaciones/VentanaDeAccionDePlantacion.vue';
 import CiclosDeLaPlantacion from '../componentes/plantaciones/CiclosDeLaPlantacion.vue';
@@ -18,7 +20,8 @@ import { VENTANAS_CULTIVOS } from '../textos';
 
 const props = defineProps<{ plantacionId: string }>();
 const router = useRouter();
-const { plantacion, ciclos, veCiclos, cargando, fallo, acciones } = usarFichaDePlantacion(props.plantacionId);
+const ficha = usarFichaDePlantacion(props.plantacionId);
+const { plantacion, ciclos, veCiclos, cargando, fallo, acciones, ligadura } = ficha;
 const { mostrar } = usarAjustesDeSuperficie();
 const volver = { texto: `Volver a ${VENTANAS_CULTIVOS.plantaciones.titulo}`, ruta: { name: 'cultivos.plantaciones' } };
 const editar = () =>
@@ -35,12 +38,19 @@ const editar = () =>
       <InsigniaBase :tono="plantacion.estado === 'retirada' || plantacion.estado === 'perdida' ? 'rojo' : 'campo'">
         {{ OPCIONES_DE_ESTADO_DE_PLANTACION[plantacion.estado] }}
       </InsigniaBase>
-      <AccionesDeLaPlantacion :estado="plantacion.estado" @accion="acciones.abrir" />
+      <AccionesDeLaPlantacion :estado="plantacion.estado" :ligada="ligadura?.ligada.value" @accion="acciones.abrir" />
+      <AccionesDeLigadura
+        v-if="ligadura"
+        :lectura="ligadura.lectura.value"
+        @ligar="ligadura.ligado.abrir"
+        @desligar="ligadura.desligado.abrir"
+      />
       <BotonBase v-permiso="'cultivos.plantaciones.editar'" variante="secundario" :icono="Pencil" @click="editar">
         Editar
       </BotonBase>
     </EncabezadoPagina>
 
+    <CargaDeLaPlantacion v-if="ligadura" :ligadura="ligadura" :plantacion="plantacion.codigo" />
     <DatosDelRegistro :detalles="detallesDePlantacion(plantacion, mostrar)" />
     <ParcelasDelRegistro titulo="Parcelas sembradas" :parcelas="parcelasDeLaPlantacion(plantacion, mostrar)" />
     <CiclosDeLaPlantacion v-if="veCiclos" :ciclos="ciclos" :cargando="cargando" />

@@ -8507,3 +8507,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   siembra, a las plantaciones en formación y a la bolsa del trabajo común, «Mano de obra por asignar» queda en cero y al
   anularla se deshace; el estimado solo cuenta lo que falta por pagar. «De Planilla» sigue bloqueada hasta PL-11c
   (migraciones `0078` y `0079` de Cultivos y `0149` de Planilla; `docs/modulos/diseno-dia-de-la-cuadrilla.md` §19.20).
+- **2026-12-24 — Cultivos CU-9c hecho.** Pantallas para anotar, corregir y quitar lo ya gastado en una siembra en marcha
+  (pestaña «Ya gastado» del ciclo) y para ligar o desligar la plantación que ya producía; con la carga cerrada las compras
+  anteriores salen solo en cantidad y total (P-7). Sin migración. Faltan la revisión de `seguridad` y el filtro de cifras de los
+  cierres guardados (Empresas): `docs/modulos/diseno-cultivos.md`, «CU-9c hecho».

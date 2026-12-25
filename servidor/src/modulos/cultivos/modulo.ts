@@ -37,6 +37,7 @@ import { PERMISOS_DE_LABORES } from './permisos-de-labores.js';
 import { PERMISOS_DE_PERDIDAS } from './permisos-de-perdidas.js';
 import { PERMISOS_DE_PLANTACIONES } from './permisos-de-plantaciones.js';
 import { permisosDeSoporte } from './permisos-de-soporte.js';
+import { PERMISO_DE_CARGA_INICIAL } from './permisos-de-carga-inicial.js';
 import { RECURSOS_SENSIBLES_DE_CULTIVOS } from './recursos-sensibles.js';
 // generador: importaciones
 
@@ -98,10 +99,7 @@ export const moduloCultivos: DefinicionModulo = {
     { clave: 'cultivos.ciclos.anular', descripcion: 'Anular ciclos de cultivo' },
     { clave: 'cultivos.ciclos.importar', descripcion: 'Importar ciclos y su presupuesto desde Excel' },
     { clave: 'cultivos.ciclos.exportar', descripcion: 'Exportar ciclos y su presupuesto a Excel' },
-    {
-      clave: 'cultivos.ciclos.cargar-saldo-inicial',
-      descripcion: 'Cargar el costo acumulado de los ciclos al corte de la carga inicial (crea costo sin documento)',
-    },
+    PERMISO_DE_CARGA_INICIAL,
     {
       clave: 'cultivos.ciclos.cerrar',
       descripcion: 'Cerrar ciclos: liquida el costo contra lo cosechado y ajusta Inventarios',

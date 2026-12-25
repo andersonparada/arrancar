@@ -44,6 +44,12 @@ export interface AvisosDelSaldoInicialDto {
 /** El saldo inicial recién cargado, con sus avisos. */
 export type SaldoInicialConAvisosDto = SaldoInicialCargadoDto & AvisosDelSaldoInicialDto;
 
+/** Cuántas compras anteriores hay en un destino y cuánto suman. */
+export interface ResumenDeComprasAnterioresDto {
+  cantidad: number;
+  total: string;
+}
+
 /** Lo que la pantalla necesita saber del saldo inicial de un ciclo antes de escribir el monto. */
 export interface SaldoInicialDelCicloDto {
   cicloId: string;
@@ -55,7 +61,9 @@ export interface SaldoInicialDelCicloDto {
     total: string;
     renglones: { rubroId: string; rubroNombre: string; monto: string }[];
   } | null;
+  /** Con la carga cerrada va vacía: queda solo `resumenDeCompras` (P-7). */
   comprasAnteriores: CompraAnteriorDto[];
+  resumenDeCompras: { ciclo: ResumenDeComprasAnterioresDto; bolsa: ResumenDeComprasAnterioresDto };
   /** El mismo error que daría la acción, sin lanzarlo. */
   impedimento: { codigo: string; mensaje: string } | null;
 }

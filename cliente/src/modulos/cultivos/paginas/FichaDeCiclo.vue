@@ -11,6 +11,7 @@ import AccionesDelCiclo from '../componentes/ciclos/AccionesDelCiclo.vue';
 import PanelDelCierre from '../componentes/cierres/PanelDelCierre.vue';
 import VentanaDeCierreDeCiclo from '../componentes/cierres/VentanaDeCierreDeCiclo.vue';
 import VentanaDeReaperturaDeCiclo from '../componentes/cierres/VentanaDeReaperturaDeCiclo.vue';
+import PanelDeLoYaGastado from '../componentes/carga-inicial/PanelDeLoYaGastado.vue';
 import PanelesDeCosecha from '../componentes/ciclos/PanelesDeCosecha.vue';
 import PanelDeDivisiones from '../componentes/divisiones/PanelDeDivisiones.vue';
 import VentanasDeDivision from '../componentes/divisiones/VentanasDeDivision.vue';
@@ -58,6 +59,7 @@ const volver = { texto: `Volver a ${VENTANAS_CULTIVOS.ciclos.titulo}`, ruta: { n
         :detalles="detallesDeCiclo(ciclo, mostrar)"
         :parcelas="parcelasDelCiclo(ciclo, mostrar)"
       />
+      <PanelDeLoYaGastado v-else-if="pestana === 'gastado' && ficha.saldo" :saldo="ficha.saldo" :ciclo="ciclo.nombre" />
       <PanelDeLabores v-else-if="pestana === 'labores' && ficha.labores" :labores="ficha.labores" />
       <PanelDeAplicaciones v-else-if="pestana === 'insumos' && ficha.aplicaciones" :aplicaciones="ficha.aplicaciones" />
       <CostosDelCiclo v-else-if="pestana === 'costos' && ficha.costos" :auxiliar="ficha.costos" />

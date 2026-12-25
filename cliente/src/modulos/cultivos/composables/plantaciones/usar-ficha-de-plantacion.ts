@@ -1,6 +1,7 @@
 import { computed } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
+import { usarLigadura } from '../carga-inicial/usar-ligadura';
 import { apiCiclos, type Ciclo } from '../../servicios/ciclos.api';
 import { apiPlantaciones, type Plantacion } from '../../servicios/plantaciones.api';
 import { usarAccionesDePlantacion } from './usar-acciones-de-plantacion';
@@ -25,9 +26,13 @@ export function usarFichaDePlantacion(plantacionId: string) {
   );
 
   const plantacion = computed(() => datos.value.plantacion);
+  const ligadura = usarLigadura({ plantacionId, plantacion, recargar: cargar });
+  const recargar = async () => void (await Promise.all([cargar(), ligadura?.refrescar()]));
+
   return {
     plantacion,
-    acciones: usarAccionesDePlantacion(plantacion, cargar),
+    ligadura,
+    acciones: usarAccionesDePlantacion(plantacion, recargar),
     ciclos: computed(() => datos.value.ciclos),
     veCiclos,
     cargando,

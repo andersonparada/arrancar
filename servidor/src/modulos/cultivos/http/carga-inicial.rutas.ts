@@ -45,12 +45,17 @@ function rutasDeSaldoInicial(app: Aplicacion, controlador: CargaInicialControlad
   });
 }
 
-/** Ligar una plantación a su activo existente y deshacer la ligadura. */
+/** Ver qué se puede, ligar una plantación a su activo existente y deshacer la ligadura. */
 function rutasDeActivoExistente(app: Aplicacion, controlador: CargaInicialControlador): void {
   const preHandler = [
     proteger({ permiso: 'cultivos.plantaciones.iniciar-produccion' }),
     exigirActivosFijosParaPlantaciones,
   ];
+  app.get('/cultivos/plantaciones/:plantacionId/carga-inicial', {
+    schema: { tags: etiquetas, params: esquemaParamsPlantacion },
+    preHandler,
+    handler: controlador.obtenerDePlantacion,
+  });
   app.post('/cultivos/plantaciones/:plantacionId/ligar-activo', {
     schema: { tags: etiquetas, params: esquemaParamsPlantacion, body: esquemaActivoExistente },
     preHandler,

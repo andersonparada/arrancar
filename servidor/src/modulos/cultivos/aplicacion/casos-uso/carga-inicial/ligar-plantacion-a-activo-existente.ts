@@ -2,12 +2,10 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
-import type { Ciclo } from '../../../dominio/ciclo.js';
-import { CicloNoAbierto, PlantacionInvalida } from '../../../dominio/errores-de-ciclos.js';
+import { PlantacionInvalida } from '../../../dominio/errores-de-ciclos.js';
 import { PlantacionFueraDeEstado } from '../../../dominio/errores-de-cierres.js';
 import {
   ActivoNoSirveParaPlantacion,
-  PlantacionConCostoDeFormacion,
   SaldoInicialConCargaCerrada,
   SaldoInicialSinFechaDeInicio,
 } from '../../../dominio/errores-de-saldo-inicial.js';
@@ -16,9 +14,8 @@ import type { ActivosExistentes, CargaInicialDeLaEmpresa } from '../../puertos/c
 import type { AuxiliarDeCostos } from '../../puertos/labores.js';
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
 import type { ConsultasPlantaciones, RepositorioPlantaciones } from '../../puertos/repositorio-plantaciones.js';
-import { soloSaldoInicialQuitado } from './filas-del-saldo-inicial.js';
+import { cicloSinCostos } from './ciclo-sin-costos.js';
 import { plantacionExistente } from '../plantaciones/dependencias-de-plantaciones.js';
-import { cicloDeFormacionDe } from '../plantaciones/dependencias-de-produccion.js';
 
 /** Lo que usa ligar una plantación a un activo que ya existía. */
 export interface DependenciasDeLigadura {
@@ -61,7 +58,7 @@ export class LigarPlantacionAActivoExistente {
     const anterior = await consultasDePlantaciones.obtener(plantacionId);
     if (anterior.estado !== 'en_formacion') throw new PlantacionFueraDeEstado('La plantación no está en formación.');
     await this.exigirFechaDeCarga(operador, fecha);
-    const ciclo = await this.cicloSinCostos(anterior);
+    const ciclo = await cicloSinCostos(this.dependencias, anterior);
     await this.exigirActivo(activoFijoId);
     plantacion.iniciarProduccion({ fecha, activoFijoId });
     await plantaciones.guardar(plantacion);
@@ -76,16 +73,6 @@ export class LigarPlantacionAActivoExistente {
       motivo,
     });
     return consultasDePlantaciones.obtener(plantacionId);
-  }
-
-  /** El ciclo de formación, abierto y sin costo vigente: solo admite un saldo inicial ya quitado, con su fila contraria. */
-  private async cicloSinCostos(plantacion: PlantacionDto): Promise<Ciclo> {
-    const ciclo = await cicloDeFormacionDe(this.dependencias.ciclos, plantacion);
-    if (!ciclo.estaAbierto()) throw new CicloNoAbierto();
-    const { filas } = await this.dependencias.auxiliar.deCiclo(ciclo.id.valor);
-    if (ciclo.instantanea().saldoInicialEn !== null || !soloSaldoInicialQuitado(filas))
-      throw new PlantacionConCostoDeFormacion();
-    return ciclo;
   }
 
   private async exigirFechaDeCarga(operador: Operador, fecha: string): Promise<void> {

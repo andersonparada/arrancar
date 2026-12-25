@@ -14,10 +14,10 @@ import type { EstadoDePlantacion } from '../../servicios/plantaciones.api';
  * Los pasos de la plantación (producción y retiro). Son de Activos fijos: sin ese módulo activo no se ofrecen. El
  * servidor dice al final si se puede; aquí solo se muestran los que corresponden al estado y al permiso.
  */
-const props = defineProps<{ estado: EstadoDePlantacion }>();
+const props = defineProps<{ estado: EstadoDePlantacion; ligada?: boolean }>();
 const emit = defineEmits<{ accion: [accion: AccionDePlantacion] }>();
 const activa = usarSesion().moduloActivo('activos-fijos');
-const acciones = computed(() => (activa ? accionesPosibles(props.estado) : []));
+const acciones = computed(() => (activa ? accionesPosibles(props.estado, props.ligada) : []));
 const ICONOS = { iniciar: Sprout, anular_inicio: Undo2, retirar: Trash2 } as const;
 const PERMISOS = {
   iniciar: 'cultivos.plantaciones.iniciar-produccion',

@@ -49,6 +49,7 @@ describe('ObtenerSaldoInicialDelCiclo', () => {
     await expect(leer()).resolves.toEqual({
       ...{ cicloId: ciclo.id.valor, fechaDeInicio: '2027-01-01', corteEsperado: '2026-12-31' },
       ...{ saldo: null, comprasAnteriores: [], impedimento: null },
+      resumenDeCompras: { ciclo: { cantidad: 0, total: '0.00' }, bolsa: { cantidad: 0, total: '0.00' } },
     });
   });
 
@@ -76,6 +77,22 @@ describe('ObtenerSaldoInicialDelCiclo', () => {
     carga.cerrada = true;
 
     await expect(leer()).resolves.toMatchObject({ impedimento: { codigo: 'correccion_con_carga_cerrada' } });
+  });
+
+  it('con la carga cerrada solo dice cuántas compras anteriores hay y cuánto suman, sin su detalle', async () => {
+    const compra = { asignacionId: 'a1', anio: 2026, numero: 1, fechaDelOrigen: '2026-12-20', fecha: '2027-01-01' };
+    const rubro = { rubroId: RUBRO, rubroNombre: 'Fletes' };
+    referencias.compras = [
+      { ...compra, ...rubro, destino: 'ciclo', monto: '800.10' },
+      { ...compra, ...rubro, destino: 'ciclo', monto: '0.20' },
+      { ...compra, ...rubro, destino: 'bolsa', monto: '300.00' },
+    ];
+    const resumenDeCompras = { ciclo: { cantidad: 2, total: '800.30' }, bolsa: { cantidad: 1, total: '300.00' } };
+
+    await expect(leer()).resolves.toMatchObject({ comprasAnteriores: referencias.compras, resumenDeCompras });
+
+    carga.cerrada = true;
+    await expect(leer()).resolves.toMatchObject({ comprasAnteriores: [], resumenDeCompras });
   });
 
   it('pide los dos permisos', async () => {

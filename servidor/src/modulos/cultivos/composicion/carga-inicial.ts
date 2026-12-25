@@ -9,6 +9,7 @@ import {
 } from '../aplicacion/casos-uso/carga-inicial/cargar-saldo-inicial-del-ciclo.js';
 import { CorregirSaldoInicialDelCiclo } from '../aplicacion/casos-uso/carga-inicial/corregir-saldo-inicial-del-ciclo.js';
 import { DesligarActivoDePlantacion } from '../aplicacion/casos-uso/carga-inicial/desligar-activo-de-plantacion.js';
+import { ObtenerCargaInicialDePlantacion } from '../aplicacion/casos-uso/carga-inicial/obtener-carga-inicial-de-plantacion.js';
 import { LigarPlantacionAActivoExistente } from '../aplicacion/casos-uso/carga-inicial/ligar-plantacion-a-activo-existente.js';
 import { ObtenerSaldoInicialDelCiclo } from '../aplicacion/casos-uso/carga-inicial/obtener-saldo-inicial-del-ciclo.js';
 import { QuitarSaldoInicialDelCiclo } from '../aplicacion/casos-uso/carga-inicial/quitar-saldo-inicial-del-ciclo.js';
@@ -97,6 +98,21 @@ function ligadura(): LigarPlantacionAActivoExistente {
   });
 }
 
+function cargaDePlantacion(): ObtenerCargaInicialDePlantacion {
+  const activos = new ActivosExistentesDrizzle();
+  return new ObtenerCargaInicialDePlantacion({
+    unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
+    consultasDePlantaciones: new ConsultasPlantacionesDrizzle(),
+    ciclos: new RepositorioCiclosDrizzle(),
+    auxiliar: new AuxiliarDeCostosDrizzle(),
+    costos: new ConsultasParaCerrarDrizzle(),
+    activosExistentes: activos,
+    activosLigables: activos,
+    cargaInicial: new CargaInicialEnMediador(),
+    permisos: new PermisosDelOperadorEnAutorizacion(),
+  });
+}
+
 /** Lo que Cultivos responde a Contabilidad y a Empresas, y lo que escucha de Empresas. */
 function registrarEnElMediador(): void {
   const { unidadDeTrabajo } = dependenciasCompartidas();
@@ -131,6 +147,7 @@ export function rutasDeCargaInicial(): FastifyPluginAsync {
       cargarSaldo: casoDeCargaDeSaldoInicial(),
       obtenerSaldo: new ObtenerSaldoInicialDelCiclo(dependenciasDeSaldoInicial()),
       ligarActivo: ligadura(),
+      obtenerDePlantacion: cargaDePlantacion(),
       ...correcciones(),
     }),
   );
