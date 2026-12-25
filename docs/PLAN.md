@@ -8471,5 +8471,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   al capturar, en la solicitud de aprobación y después (hasta 200 a la vez, también en meses conciliados); llega a la línea contable y
   al auxiliar por tercero, la revisión del cierre avisa lo que falta y el reporte de movimientos suma la columna «Tercero». Lo ya
   registrado queda sin tercero. Migración de Bancos `0053`; sin permisos ni variables nuevos. La demo de la oficina ya cuadra Clientes por
-  persona. Falta confirmar con el contador la fecha de la asignación con el mes abierto. Detalle en `docs/modulos/diseno-contabilidad.md`
+  persona. La asignación lleva la fecha original si el mes sigue abierto, como confirmó el contador. Cultivos `0077` deja asignar el tercero a un movimiento con costo repartido. Detalle en `docs/modulos/diseno-contabilidad.md`
   (CT-TER, punto 10).
