@@ -1,6 +1,7 @@
 import { computed, reactive, watch } from 'vue';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiAsignaciones, type Asignacion, type FiltrosDeAsignaciones } from '../../servicios/asignaciones.api';
+import { usarComprasYaContadas } from '../ya-contado/usar-compras-ya-contadas';
 import { usarOpcionesDeFiltros } from '../aplicaciones/usar-aplicaciones';
 import { usarAnulacionDeAsignacion } from './usar-anulacion-de-asignacion';
 
@@ -15,7 +16,8 @@ export function usarAsignaciones() {
     SIN_ASIGNACIONES,
     'No se pudieron cargar las asignaciones.',
   );
-  watch(filtros, () => void cargar());
+  const contadas = usarComprasYaContadas(() => filtros);
+  watch(filtros, () => void Promise.all([cargar(), contadas?.cargar()]));
   const hayFiltros = computed(() => Object.values(filtros).some(Boolean));
   const limpiar = () => Object.assign(filtros, { ...SIN_FILTROS });
 
@@ -26,6 +28,7 @@ export function usarAsignaciones() {
     cargando,
     hayFiltros,
     limpiar,
+    contadas,
     anulacion: usarAnulacionDeAsignacion(cargar),
   };
 }

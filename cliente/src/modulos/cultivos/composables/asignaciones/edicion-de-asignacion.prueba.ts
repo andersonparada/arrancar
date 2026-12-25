@@ -30,6 +30,7 @@ const linea = (cambios: Partial<LineaPorAsignar> = {}): OrigenElegido => ({
     asignado: '100.00',
     porAsignar: '400.00',
     sinFactura: false,
+    yaContado: null,
     ...cambios,
   },
 });

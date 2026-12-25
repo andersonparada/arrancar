@@ -11,6 +11,7 @@ import {
   tituloDeLinea,
   tituloDeMovimiento,
 } from '../../composables/asignaciones/detalles-de-asignacion';
+import { insigniaDeAntes } from '../../composables/ya-contado/edicion-de-ya-contado';
 import type { OrigenElegido } from '../../composables/asignaciones/edicion-de-asignacion';
 import type { LineaPorAsignar, MovimientoPorAsignar } from '../../servicios/asignaciones.api';
 
@@ -24,7 +25,11 @@ defineProps<{
   hayFiltros: boolean;
 }>();
 const { moduloActivo } = usarSesion();
-const emit = defineEmits<{ asignar: [origen: OrigenElegido]; reintentar: [] }>();
+const emit = defineEmits<{ asignar: [origen: OrigenElegido]; contar: [linea: LineaPorAsignar]; reintentar: [] }>();
+const insigniaDe = (linea: LineaPorAsignar) => {
+  if (linea.yaContado === 'principal') return insigniaDeAntes(linea);
+  return linea.sinFactura ? 'Sin factura' : undefined;
+};
 </script>
 
 <template>
@@ -62,14 +67,25 @@ const emit = defineEmits<{ asignar: [origen: OrigenElegido]; reintentar: [] }>()
             :titulo="tituloDeLinea(linea)"
             :detalles="resumenDeLinea(linea)"
             permiso="cultivos.asignaciones.crear"
-            :insignia="linea.sinFactura ? 'Sin factura' : undefined"
+            :insignia="insigniaDe(linea)"
             sin-editar
           >
             <template #acciones-extra>
               <span v-permiso="'cultivos.asignaciones.crear'" class="contents">
-                <BotonBase pequeno :icono="ArrowRightLeft" @click="emit('asignar', { tipo: 'linea', linea })">
+                <BotonBase v-if="linea.yaContado === 'principal'" pequeno @click="emit('contar', linea)">
+                  Ya está contado
+                </BotonBase>
+                <BotonBase v-else pequeno :icono="ArrowRightLeft" @click="emit('asignar', { tipo: 'linea', linea })">
                   Asignar
                 </BotonBase>
+                <button
+                  v-if="linea.yaContado === 'enlace'"
+                  type="button"
+                  class="text-sm underline"
+                  @click="emit('contar', linea)"
+                >
+                  ¿Ya estaba en lo gastado antes de empezar?
+                </button>
               </span>
             </template>
           </TarjetaDeRegistro>

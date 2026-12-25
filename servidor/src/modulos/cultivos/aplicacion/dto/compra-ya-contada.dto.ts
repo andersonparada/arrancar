@@ -40,6 +40,7 @@ export interface FiltrosDeComprasYaContadas {
 /** Un ciclo donde se puede marcar: lo que se anotó en «Ya gastado» y lo que ya se marcó de ello. */
 export interface CicloConSaldoDto {
   cicloId: string;
+  localidadId: string;
   codigo: string;
   nombre: string;
   fechaDeCorte: string;

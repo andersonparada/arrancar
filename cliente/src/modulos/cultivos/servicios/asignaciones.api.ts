@@ -59,6 +59,8 @@ export interface LineaPorAsignar {
   asignado: string;
   porAsignar: string;
   sinFactura: boolean;
+  /** Cómo se ofrece «Ya está contado»: en vez de asignar (compra de antes de empezar), como enlace, o nada. */
+  yaContado: 'principal' | 'enlace' | null;
 }
 
 /** Un egreso de Bancos con saldo por asignar. */

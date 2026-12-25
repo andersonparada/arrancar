@@ -16,6 +16,7 @@ export interface RepositorioDeComprasYaContadas {
 
 export interface CicloConSaldoInicial {
   cicloId: string;
+  localidadId: string;
   codigo: string;
   nombre: string;
 }

@@ -8,6 +8,7 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetasDeAsignaciones from '../componentes/asignaciones/TarjetasDeAsignaciones.vue';
 import VentanaDeAnulacionDeAsignacion from '../componentes/asignaciones/VentanaDeAnulacionDeAsignacion.vue';
 import FiltrosDeLaboresDeCampo from '../componentes/labores/FiltrosDeLaboresDeCampo.vue';
+import ListaDeYaContadas from '../componentes/ya-contado/ListaDeYaContadas.vue';
 import { CON_COSTOS_POR_ASIGNAR } from '../composables/asignaciones/detalles-de-asignacion';
 import { usarAsignaciones } from '../composables/asignaciones/usar-asignaciones';
 import { VENTANAS_CULTIVOS } from '../textos';
@@ -44,6 +45,12 @@ const hayPorAsignar = cumpleModulos(CON_COSTOS_POR_ASIGNAR, usarSesion().moduloA
       :cargando="asignaciones.cargando.value"
       :hay-filtros="asignaciones.hayFiltros.value"
       @anular="anulacion.abrir"
+    />
+    <ListaDeYaContadas
+      v-if="asignaciones.contadas"
+      class="mt-6"
+      :contadas="asignaciones.contadas"
+      titulo="Ya contado en el saldo inicial"
     />
     <VentanaDeAnulacionDeAsignacion
       v-model="anulacion.edicion.value"

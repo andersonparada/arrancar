@@ -88,7 +88,7 @@ export class ConsultasDeComprasYaContadasDrizzle implements ConsultasDeComprasYa
 
   ciclosConSaldo(): Promise<CicloConSaldoInicial[]> {
     return transaccionEnCurso()
-      .select({ cicloId: ciclos.id, codigo: ciclos.codigo, nombre: ciclos.nombre })
+      .select({ cicloId: ciclos.id, localidadId: ciclos.localidadId, codigo: ciclos.codigo, nombre: ciclos.nombre })
       .from(ciclos)
       .where(isNotNull(ciclos.saldoInicialEn))
       .orderBy(asc(ciclos.codigo));

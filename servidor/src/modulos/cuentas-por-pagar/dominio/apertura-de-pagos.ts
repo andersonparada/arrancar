@@ -58,7 +58,8 @@ export function avisosDeLaApertura({
   cargaCerrada,
   fechaDeInicio,
 }: Pick<DatosDeLaFechaDeApertura, 'cargaCerrada' | 'fechaDeInicio'>): string[] {
-  const aviso = 'Use esta forma solo si el documento ya se había pagado antes de la fecha de inicio.';
+  const aviso =
+    'Use esta forma solo si el documento ya se había pagado antes de la fecha de inicio o si su deuda está dos veces.';
   if (cargaCerrada) {
     return [
       aviso,

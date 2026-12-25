@@ -6,12 +6,13 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FiltrosDeBandeja from '../componentes/asignaciones/FiltrosDeBandeja.vue';
 import TarjetasDeBandeja from '../componentes/asignaciones/TarjetasDeBandeja.vue';
 import VentanaDeAsignar from '../componentes/asignaciones/VentanaDeAsignar.vue';
+import VentanaDeYaContado from '../componentes/ya-contado/VentanaDeYaContado.vue';
 import { usarAsignarCostos } from '../composables/asignaciones/usar-asignar-costos';
 import { VENTANAS_CULTIVOS } from '../textos';
 
 const ventana = VENTANAS_CULTIVOS.asignarCostos;
 const router = useRouter();
-const { bandeja, asignacion } = usarAsignarCostos();
+const { bandeja, asignacion, yaContado } = usarAsignarCostos();
 const { filtros, busqueda, datos, lineas, movimientos, cargando, fallo, hayFiltros } = bandeja;
 </script>
 
@@ -41,6 +42,7 @@ const { filtros, busqueda, datos, lineas, movimientos, cargando, fallo, hayFiltr
       :fallo="fallo"
       :hay-filtros="hayFiltros"
       @asignar="asignacion.abrir"
+      @contar="yaContado.abrir"
       @reintentar="bandeja.cargar"
     />
     <VentanaDeAsignar
@@ -55,6 +57,13 @@ const { filtros, busqueda, datos, lineas, movimientos, cargando, fallo, hayFiltr
       :rubros="asignacion.opcionesDeRubro.value"
       @cerrar="asignacion.cerrar"
       @asignar="asignacion.guardar"
+    />
+    <VentanaDeYaContado
+      v-model="yaContado.edicion.value"
+      :errores="yaContado.errores.value"
+      :enviando="yaContado.enviando.value"
+      @cerrar="yaContado.cerrar"
+      @guardar="yaContado.guardar"
     />
   </div>
 </template>

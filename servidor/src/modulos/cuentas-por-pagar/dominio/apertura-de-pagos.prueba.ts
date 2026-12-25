@@ -67,7 +67,8 @@ describe('la fecha de la aplicación a la cuenta de apertura', () => {
 
 describe('los avisos de la cuenta de apertura', () => {
   it('siempre dicen que es solo para lo pagado antes de la fecha de inicio', () => {
-    const cabecera = 'Use esta forma solo si el documento ya se había pagado antes de la fecha de inicio.';
+    const cabecera =
+      'Use esta forma solo si el documento ya se había pagado antes de la fecha de inicio o si su deuda está dos veces.';
     expect(avisosDeLaApertura({ cargaCerrada: false, fechaDeInicio: '2026-01-01' })[0]).toBe(cabecera);
     expect(avisosDeLaApertura({ cargaCerrada: true, fechaDeInicio: '2026-01-01' })[0]).toBe(cabecera);
   });

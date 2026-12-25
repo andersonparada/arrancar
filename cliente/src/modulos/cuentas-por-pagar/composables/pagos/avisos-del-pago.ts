@@ -145,7 +145,7 @@ export function avisosDelPago({ edicion, datos, lineas, hoy, nota, tipoAcordado 
 export function avisosDeApertura(datos: ParaPagar): string[] {
   const inicio = datos.fechaDeInicio ? formatearFecha(datos.fechaDeInicio) : '';
   return [
-    'Use esta forma solo si el documento ya se había pagado antes de la fecha de inicio.',
+    'Use esta forma solo si el documento ya se había pagado antes de la fecha de inicio o si su deuda está dos veces.',
     datos.cargaCerrada
       ? 'La carga inicial está cerrada: es una corrección de error de períodos anteriores. Avise a su contador, que elige la cuenta.'
       : `La carga inicial está abierta: se registra con la fecha de inicio (${inicio}) contra la cuenta puente de apertura.`,

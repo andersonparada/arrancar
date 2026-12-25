@@ -20,6 +20,7 @@ import {
   totalEscrito,
   type EdicionDeSaldo,
 } from './edicion-de-saldo';
+import { usarComprasYaContadas } from '../ya-contado/usar-compras-ya-contadas';
 
 interface Contexto {
   cicloId: string;
@@ -121,6 +122,7 @@ export function usarSaldoInicial(entrada: { cicloId: string; nombre: () => strin
     ofrecido: computed(() => seOfreceElSaldo(datos.value)),
     refrescar: cargar,
     guardado,
+    contadas: usarComprasYaContadas(() => ({ cicloId })),
     quitado: usarQuitado(contexto, () => (guardado.avisosDelGuardado.value = [])),
   };
 }

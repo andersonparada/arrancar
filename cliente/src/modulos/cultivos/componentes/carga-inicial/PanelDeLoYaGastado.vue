@@ -4,6 +4,7 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { RESTE_LO_QUE_YA_SALIO } from '../../composables/carga-inicial/textos-de-lo-gastado';
 import type { SaldoInicial } from '../../composables/carga-inicial/usar-saldo-inicial';
+import ListaDeYaContadas from '../ya-contado/ListaDeYaContadas.vue';
 import AvisosDelPaso from '../cierres/AvisosDelPaso.vue';
 import AyudaDeLoYaGastado from './AyudaDeLoYaGastado.vue';
 import ComprasAnteriores from './ComprasAnteriores.vue';
@@ -39,6 +40,7 @@ const { lectura, guardado, quitado } = props.saldo;
       @accion="guardado.abrir('cargar')"
     />
     <ComprasAnteriores :lectura="lectura" />
+    <ListaDeYaContadas v-if="saldo.contadas" :contadas="saldo.contadas" titulo="Compras ya contadas" />
     <AyudaDeLoYaGastado />
     <VentanaDeSaldoInicial
       v-model="guardado.edicion.value"

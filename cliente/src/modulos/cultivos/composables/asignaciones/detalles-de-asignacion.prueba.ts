@@ -83,6 +83,7 @@ describe('resumen antes de asignar', () => {
       asignado: '0.00',
       porAsignar: '500.00',
       sinFactura: false,
+      yaContado: null,
     },
   };
 

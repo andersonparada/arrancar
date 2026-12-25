@@ -54,13 +54,15 @@ export class ObtenerOpcionesDeYaContado {
       cargaCerrada: (await cargaInicial.obtener(operador)).cerrada,
       fechaDeEfecto,
       primerDiaAbierto: await mesesContables.primerDiaAbierto(operador, fechaDeEfecto),
-      ciclos: await this.ciclos(),
+      ciclos: await this.ciclos(origen.localidadId),
     };
   }
 
-  private async ciclos(): Promise<CicloConSaldoDto[]> {
+  /** Solo los de la localidad del gasto, si la compra ya la dice. */
+  private async ciclos(localidadId: string | null): Promise<CicloConSaldoDto[]> {
     const ciclos: CicloConSaldoDto[] = [];
     for (const ciclo of await this.dependencias.consultas.ciclosConSaldo()) {
+      if (localidadId !== null && ciclo.localidadId !== localidadId) continue;
       const conSaldo = await this.conSaldo(ciclo);
       if (conSaldo) ciclos.push(conSaldo);
     }
