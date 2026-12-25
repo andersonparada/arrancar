@@ -2,6 +2,12 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { ConteoDeDinero } from '../../servicios/tipos-de-dinero-guardado';
 import {
+  AYUDA_DEL_DINERO_GUARDADO,
+  DESTINOS_QUE_SE_ESCOGEN,
+  TEXTOS_DE_AJUSTE,
+  TEXTOS_DE_SALIDA,
+} from '../../textos-de-dinero-guardado';
+import {
   edicionDeAjuste,
   erroresDeAjuste,
   preguntaDelAjuste,
@@ -153,5 +159,30 @@ describe('las tarjetas de los conteos', () => {
     expect(seOfreceAjustar(ajeno, true)).toBe(false);
     expect(marcaDelConteo(conteo())).toContain('Faltan');
     expect(marcaDelConteo(conteo({ diferencia: '0.00' }))).toBe('Cuadró');
+  });
+});
+
+describe('compra con factura pagada con el dinero guardado (§20 A-4)', () => {
+  const comoSeAnota = [
+    'facturas de compra',
+    'el mismo día',
+    `«${DESTINOS_QUE_SE_ESCOGEN.otro}»`,
+    'Pago de la factura [serie y número] de [proveedor]',
+  ];
+  const pregunta = AYUDA_DEL_DINERO_GUARDADO.preguntas?.find(({ pregunta }) => pregunta.includes('factura'));
+
+  it('al escoger «Un gasto» y en la ayuda dice que la salida se anota y cómo', () => {
+    for (const parte of comoSeAnota) {
+      expect(TEXTOS_DE_SALIDA.gasto).toContain(parte);
+      expect(pregunta?.respuesta).toContain(parte);
+    }
+  });
+
+  it('la ayuda solo lo pregunta con Libro de compras', () => {
+    expect(pregunta?.requiereModulo).toBe('libro-de-compras');
+  });
+
+  it('la pregunta del faltante no deja fuera el gasto con factura', () => {
+    expect(TEXTOS_DE_AJUSTE.antesDeFaltante).toContain('tenga o no factura');
   });
 });

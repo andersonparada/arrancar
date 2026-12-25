@@ -52,11 +52,15 @@ export const NOMBRES_DE_AJUSTE: Record<TipoDeAjuste, string> = {
   dinero_del_dueno: 'Dinero del dueño',
 };
 
+/** §20 A-4: la compra con factura pagada con este dinero también sale, para que el conteo no la dé por faltante. */
+const COMPRA_CON_FACTURA =
+  'regístrela en las facturas de compra y anote aquí, el mismo día, la salida con «Otra cosa»; en el motivo escriba «Pago de la factura [serie y número] de [proveedor]».';
+
 export const TEXTOS_DE_SALIDA = {
   dueno:
     'Si la empresa es una sociedad: el dinero de la sociedad no es del socio. Queda como cuenta por cobrar a su nombre. Si es reparto de utilidades, avise a su contador: paga 5 % de ISR.',
   banco: 'Escriba lo que dice la boleta. Lo que falte sigue guardado y sale en el conteo.',
-  gasto: 'Las compras con factura no van aquí: se registran con las facturas de compra.',
+  gasto: `Si tiene factura, ${COMPRA_CON_FACTURA}`,
   gastoSinLibro: 'Anote aquí lo que se pagó con este dinero.',
 };
 
@@ -68,7 +72,8 @@ export const TEXTOS_DE_CONTEO = {
 };
 
 export const TEXTOS_DE_AJUSTE = {
-  antesDeFaltante: '¿Lo tomó el dueño o fue un gasto que no se anotó? Regístrelo como salida y no lo ajuste.',
+  antesDeFaltante:
+    '¿Lo tomó el dueño o fue un gasto que no se anotó? Regístrelo como salida, tenga o no factura, y no lo ajuste.',
   faltante:
     'Anótelo solo si es una pérdida de la empresa. Si alguien lo va a reponer, o todavía lo está averiguando, no lo ajuste: seguirá a la vista en cada conteo.',
   perdida: 'Esta pérdida normalmente no es deducible. Si fue robo, guarde la denuncia y las pruebas presentadas.',
@@ -90,6 +95,11 @@ export const AYUDA_DEL_DINERO_GUARDADO: AyudaDePantalla = {
     'Antes del primer conteo anote las ventas, los gastos y los depósitos atrasados.',
   ],
   preguntas: [
+    {
+      pregunta: 'Pagué con este dinero una compra con factura. ¿Dónde la anoto?',
+      respuesta: `En los dos lados: ${COMPRA_CON_FACTURA}`,
+      requiereModulo: 'libro-de-compras',
+    },
     {
       pregunta: '¿Por qué no veo cuánto debería haber antes de contar?',
       respuesta: 'Para que el conteo diga lo que de verdad hay. Lo esperado lo ve quien ajusta o ve los saldos.',
