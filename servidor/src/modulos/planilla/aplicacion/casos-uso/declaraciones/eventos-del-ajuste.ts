@@ -16,6 +16,6 @@ const datosDelAjuste = (operador: Operador, declaracion: DeclaracionDeIgss, part
 export const ajusteRegistrado = (operador: Operador, declaracion: DeclaracionDeIgss, partes: ParteDelAjuste[]) =>
   new AjusteMinimoRegistrado(datosDelAjuste(operador, declaracion, partes));
 
-/** La reversa del ajuste al anular la declaración, con la fecha de la anulación. */
+/** La anulación del ajuste al anular la declaración. Contabilidad reversa con la fecha del ajuste, no con `fecha`. */
 export const ajusteAnulado = (operador: Operador, declaracion: DeclaracionDeIgss, fecha: string) =>
   new AjusteMinimoAnulado({ ...datosDelAjuste(operador, declaracion, []), fechaDeAnulacion: fecha });

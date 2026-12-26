@@ -41,7 +41,10 @@ export class ReglaDeAjusteMinimoRegistrado implements ReglaDeHecho {
   }
 }
 
-/** Anular la declaración reversa el ajuste con la fecha de la anulación. */
+/**
+ * Anular la declaración reversa el ajuste con la fecha del propio ajuste, para que el gasto salga del mes que lo tiene; con
+ * ese mes cerrado, la reversa cae en el primer día abierto. La fecha de la anulación es la del pago en Bancos, no esta.
+ */
 export class ReglaDeAjusteMinimoAnulado implements ReglaDeHecho {
   readonly nombres = ['planilla.ajuste_minimo_anulado'] as const;
 
@@ -50,7 +53,7 @@ export class ReglaDeAjusteMinimoAnulado implements ReglaDeHecho {
     return {
       tipo: 'cancelacion',
       cancelacion: {
-        fechaDelHecho: datos.fechaDeAnulacion,
+        fechaDelHecho: datos.fecha,
         origen: { modulo: RECURSO_DE_AJUSTES_MINIMOS, documentoId: datos.declaracionId },
         cancelacion: { forma: 'reversar' },
         motivo: `${CONCEPTO} de ${datos.mes.slice(0, 7)} anulado`,

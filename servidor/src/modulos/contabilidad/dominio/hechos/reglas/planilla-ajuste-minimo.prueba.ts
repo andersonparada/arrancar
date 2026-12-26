@@ -37,11 +37,14 @@ describe('el ajuste a la cuota mínima en Contabilidad', () => {
     ]);
   });
 
-  it('se reversa al anular', () => {
+  it('se reversa al anular, con la fecha del ajuste y no con la de la anulación', () => {
     const plan = new ReglaDeAjusteMinimoAnulado().planear(
       evento('planilla.ajuste_minimo_anulado', { ...ajuste, partes: [], fechaDeAnulacion: '2027-04-02' }),
     );
-    expect(plan).toMatchObject({ tipo: 'cancelacion', cancelacion: { cancelacion: { forma: 'reversar' } } });
+    expect(plan).toMatchObject({
+      tipo: 'cancelacion',
+      cancelacion: { fechaDelHecho: '2027-03-31', cancelacion: { forma: 'reversar' } },
+    });
   });
 
   it('el pago cancela el ajuste, manda la mora a no deducibles y no toca el gasto', () => {
