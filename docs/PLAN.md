@@ -8693,3 +8693,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   entrega en un mes anterior al fin de la planilla se avisa también con la fecha vacía y en la confirmación, y la guía del
   primer cliente lleva el ajuste del cierre. Decisiones y pendientes en
   `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md`, «PAGO-EFECTIVO».
+- **2026-12-25 — Contabilidad CUADRE-12.** Dos descuadres anotados, comprobados con pruebas. La rebaja anulada con la siembra
+  cerrada cuadra (los Q12.00 eran de una rebaja fechada antes que su nota: diferencia de corte ya decidida). El jornal dos
+  veces con una labor sin destino sí pasaba: ahora se avisa a quien anota el día. Sin migraciones, permisos ni rutas nuevas.
+  Detalle en `docs/modulos/diseno-contabilidad.md`, «CUADRE-12».

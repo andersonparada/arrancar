@@ -2360,8 +2360,10 @@ Pendientes (casos raros con salida manual, sin programar):
 - El aviso del día sale al guardar, no antes. Cultivos no avisa al anotar la labor: lo dice el reparto.
 - Después de un reparto de una parte del saldo, lo que queda de ese mes ya no se avisa en los meses siguientes.
 - Si el reparto ya se hizo, se anula el reparto, se anula la labor y se reparte otra vez. Con la siembra cerrada, se reabre.
-- El trabajo común con una labor **sin destino** no carga dos veces a la siembra, pero la contabilidad podría tener el jornal
-  dos veces (el devengado de Cultivos y la partida de la planilla). No se probó; falta que `contador-guatemala` lo revise.
+- El trabajo con una labor **sin destino** no carga dos veces a la siembra, pero la contabilidad sí tiene el jornal dos veces
+  (comprobado en CUADRE-12: «en proceso» contra jornales por pagar por Cultivos, y gasto contra sueldos por pagar por la
+  planilla). Desde CUADRE-12 el aviso a quien anota sale también en ese caso, con su propio texto. Falta que
+  `contador-guatemala` revise la salida (`diseno-contabilidad.md`, «CUADRE-12»).
 
 ## 20. Límites de este diseño
 

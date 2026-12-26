@@ -9942,3 +9942,40 @@ Cierra los puntos que quedaban del dictamen sobre CT-ORI-u. Sin migraciones ni p
 - El error `apertura_sin_enlace` de la apertura sigue armando su texto con la clave del rol; no es un motivo de la bandeja.
 - El aviso de la revisión del cierre «Al revisar, N hechos siguen con error» no tiene enlace propio; el enlace va en el
   hallazgo `hechos_sin_partida`.
+
+## CUADRE-12: dos posibles descuadres anotados (2026-12-25, servidor)
+
+| Paso | Contenido | Estado |
+|---|---|---|
+| **CUADRE-12** | Comprobar con pruebas la rebaja anulada con la siembra cerrada (CU-CT-d) y el jornal dos veces con una labor sin destino (día de la cuadrilla §19.24), y corregir el que sea real | **Hecho (2026-12-25)** |
+
+**1. Rebaja anulada con la siembra cerrada: no hay descuadre.** Anulada, materia prima cuadra con el kardex en todas las fechas
+(`contabilidad-cuadre-rebaja-anulada.api.prueba.ts`). Los Q12.00 que se vieron son de otra rebaja, vigente y fechada antes que
+su nota de crédito: la partida lleva la fecha de la nota y el kardex la suya. Es la decisión del 2026-12-24 (contador y
+representante), y no se cambia. El ayudante de pruebas `rebaja` admite ahora los días, sin cambiar lo que hacía.
+
+**2. El jornal dos veces con una labor sin destino: es real.** Con «De Cultivos», el mismo trabajo anotado en Cultivos con
+jornales y en «El día de la cuadrilla» queda en el devengado de Cultivos y en la partida de la planilla
+(`contabilidad-cuadre-jornales-dos-veces.api.prueba.ts`). La causa es la doble anotación y que nadie la avisaba: el aviso de
+BOLSA-DOBLE solo miraba el trabajo común.
+
+Decisiones:
+
+- El aviso `jornales_ya_anotados_en_cultivos` sale también con una labor sin destino y sin siembra (las que trae «Traer de
+  Cultivos»). Con trabajo común conserva su texto; sin él dice que la contabilidad lo tendría dos veces. Sin montos.
+- Como en BOLSA-DOBLE: se avisa, no se impide, y el día se paga. No hay regla contable nueva, migraciones, permisos ni pantallas.
+- Las labores con destino propio (administración, ventas, producción) no avisan: no son el trabajo de Cultivos.
+- Guardar un día con una labor sin destino hace una consulta más (si Cultivos está encendido), sin crecer con la gente: el
+  tope de `planilla-dias-de-pantalla` pasa de 60 a 61 consultas.
+- Con «De Planilla» no puede pasar desde la fecha de inicio: Cultivos ya no admite jornales. **Para la primera finca, fijar
+  «De Planilla»** es lo que evita la doble anotación.
+
+Pendientes (salida a mano, sin programar):
+
+- El aviso sale solo a quien anota el día; la oficina no lo ve al aprobar la planilla.
+- Se compara por finca y fecha, no por persona (PL-JC): si son trabajos distintos, el aviso se ignora.
+- Si ya quedó dos veces: anular la labor de Cultivos (la siembra deja de tener ese jornal) o, si el costo debe quedar en la
+  siembra, partida manual que baje el gasto de la planilla. Falta que `contador-guatemala` diga cuál recomienda.
+- Falta que el representante confirme que basta el aviso.
+- La cuadratura todavía no presenta como diferencia de corte la de la rebaja fechada antes que su nota (ya anotado el
+  2026-12-24). Lo mismo puede pasar con un costo adicional fechado antes que su factura, si la factura fue al gasto: no se probó.

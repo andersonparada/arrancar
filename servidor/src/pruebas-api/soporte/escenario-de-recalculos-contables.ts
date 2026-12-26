@@ -124,9 +124,10 @@ export async function armarRecalculosContables(entorno: EntornoApi, sufijo: stri
   async function anular(ruta: string): Promise<void> {
     exigir(await propietario.post(`${ruta}/anular`, { motivo: 'Se anotó mal' }), 200);
   }
-  async function rebaja(facturaId: string, monto: string): Promise<string> {
+  /** La nota de crédito se registra hoy; la rebaja, por omisión, con fecha de hace tres días. */
+  async function rebaja(facturaId: string, monto: string, dias?: number): Promise<string> {
     const { lineaIds } = await nota(h.e, facturaId, Number(monto));
-    const creada = await rebajar(h.e, { lineaId: lineaIds[0]!, monto });
+    const creada = await rebajar(h.e, { lineaId: lineaIds[0]!, monto, dias });
     exigir(creada);
     return creada.cuerpo.id as string;
   }

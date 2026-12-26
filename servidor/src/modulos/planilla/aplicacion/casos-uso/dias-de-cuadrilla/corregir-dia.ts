@@ -6,7 +6,7 @@ import { avisosDelDia } from './avisos-del-dia.js';
 import type { DependenciasDeCorreccion } from './dependencias-de-dias.js';
 import { escribirLaCorreccion, hayCambios } from './escribir-la-correccion.js';
 import { ordenDeLaCorreccion } from './labores-de-la-correccion.js';
-import { enviarACultivos, hayTrabajoComun, ponerTextos } from './labores-en-siembras.js';
+import { enviarACultivos, trabajoSinSiembra, ponerTextos } from './labores-en-siembras.js';
 import * as preparacion from './preparar-correccion.js';
 import { resumenDe } from './resumen-del-envio.js';
 import { proyectarDia } from './ver-el-dia.js';
@@ -99,8 +99,7 @@ export class CorregirDiaDeCuadrilla {
       fecha: abierto.solicitud.fecha,
       grupoDelDia: abierto.cuadrilla.grupoDePagoId,
       posiblesDuplicados: plan.fichas.posiblesDuplicados,
-      trabajoComunEn:
-        cambiados.size > 0 && hayTrabajoComun(abierto.solicitud, abierto.formas) ? abierto.solicitud.localidadId : null,
+      sinSiembra: cambiados.size > 0 ? trabajoSinSiembra(abierto.solicitud, abierto.formas) : null,
     });
   }
 
