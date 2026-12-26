@@ -27,6 +27,25 @@ export interface DatosDelPagoDeRetencionEnElEvento {
   reserva: ReservaDeLecturaEnLinea | null;
 }
 
+/** Un lado de una reasignación: la orden que pierde o la que recibe lo retenido. */
+export interface LadoDeLaReasignacion {
+  clase: 'embargo_alimentos' | 'embargo_comun';
+  /** El acreditado en la línea, en la que pierde; el que vio quien autorizó, en la que recibe. */
+  beneficiarioTerceroId: string;
+  reserva: ReservaDeLecturaEnLinea;
+}
+
+/** Lo retenido pasó de una orden a otra. No lleva trabajador, expediente ni motivo. */
+export interface DatosDeLaReasignacionEnElEvento {
+  empresaId: string;
+  autorizacionId: string;
+  /** El día en que se autorizó o, al quitarla, en que se quitó. */
+  fecha: string;
+  montoCentavos: number;
+  origen: LadoDeLaReasignacion;
+  destino: LadoDeLaReasignacion;
+}
+
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
     /** Se pagó a un tercero lo retenido. */
@@ -34,5 +53,9 @@ declare module '../eventos/bus-eventos.js' {
     /** Se anuló ese pago: `fechaDeAnulacion` es la fecha contable de la reversa. */
     'planilla.pago_de_retencion_anulado': DatosDelPagoDeRetencionEnElEvento &
       ComoLoAnuloBancos & { fechaDeAnulacion: string };
+    /** Lo retenido por una orden pasó a otra. */
+    'planilla.retencion_reasignada': DatosDeLaReasignacionEnElEvento;
+    /** Se quitó ese traslado antes de pagarlo. */
+    'planilla.reasignacion_de_retencion_quitada': DatosDeLaReasignacionEnElEvento;
   }
 }

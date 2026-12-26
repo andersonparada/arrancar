@@ -16,7 +16,12 @@ import {
   ReglaDeReintegroDePlanillaAnulado,
   ReglaDeReintegroDePlanillaRegistrado,
 } from './reglas/planilla-reintegros.js';
-import { ReglaDePagoDeRetencionAnulado, ReglaDeRetencionPagada } from './reglas/planilla-retenciones.js';
+import {
+  ReglaDePagoDeRetencionAnulado,
+  ReglaDeReasignacionDeRetencionQuitada,
+  ReglaDeRetencionPagada,
+  ReglaDeRetencionReasignada,
+} from './reglas/planilla-retenciones.js';
 import { ReglaDeAnticipoDePlanillaAnulado, ReglaDeAnticipoDePlanillaPagado } from './reglas/planilla-anticipos.js';
 import {
   ReglaDeEntregaDePagoDeshecha,
@@ -50,6 +55,8 @@ export function reglasDePlanilla(): ReglaDeHecho[] {
     ...reglasDeDescuentos(),
     new ReglaDeRetencionPagada(),
     new ReglaDePagoDeRetencionAnulado(),
+    new ReglaDeRetencionReasignada(),
+    new ReglaDeReasignacionDeRetencionQuitada(),
   ];
 }
 

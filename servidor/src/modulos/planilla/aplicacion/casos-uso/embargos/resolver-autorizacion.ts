@@ -9,6 +9,7 @@ import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import type { VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { AutorizacionDeEmbargo } from '../../puertos/puertos-de-embargos.js';
 import { aplicarAutorizacion } from './aplicar-autorizacion.js';
+import { publicarElTraslado } from './eventos-de-traslados.js';
 import {
   exigirPermisosDeEmbargos,
   RECURSO_DE_AUTORIZACIONES,
@@ -63,6 +64,7 @@ export class ResolverAutorizacion {
     await autorizaciones.resolver(autorizacionId, { estado, motivo: escrito, documentoRevisado: marcada || null });
     if (estado === 'autorizada') {
       await aplicarAutorizacion(this.dependencias, { operador, autorizacion: antes, motivo: antes.motivo });
+      await publicarElTraslado(this.dependencias, operador, antes);
     }
     await auditoria.registrar({
       recurso: RECURSO_DE_AUTORIZACIONES,

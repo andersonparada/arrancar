@@ -68,3 +68,47 @@ export class ReglaDePagoDeRetencionAnulado implements ReglaDeHecho {
     };
   }
 }
+
+export const RECURSO_DE_REASIGNACIONES_DE_RETENCIONES = 'planilla.reasignaciones-de-retenciones';
+
+type Reasignada = EventosDominio['planilla.retencion_reasignada'];
+
+/** Cada lado con su tercero, su descripción neutra y su reserva; se asienta aunque sea el mismo beneficiario. */
+const ladoDe = (lado: Reasignada['origen'], importe: { debe: number } | { haber: number }): LineaPlanificada =>
+  lineaDelRolDeOrigen({ ...lado, terceroId: lado.beneficiarioTerceroId }, importe);
+
+/** Lo retenido deja de deberse al beneficiario de una orden y se le debe al de la otra. */
+export class ReglaDeRetencionReasignada implements ReglaDeHecho {
+  readonly nombres = ['planilla.retencion_reasignada'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    const { autorizacionId, fecha, montoCentavos, origen, destino } = datosDelEvento<Reasignada>(evento);
+    return {
+      tipo: 'partida',
+      partida: {
+        fechaDelHecho: fecha,
+        glosa: glosaDe('Reasignación de retenciones a terceros'),
+        origen: { modulo: RECURSO_DE_REASIGNACIONES_DE_RETENCIONES, documentoId: autorizacionId },
+        lineas: [ladoDe(origen, { debe: montoCentavos }), ladoDe(destino, { haber: montoCentavos })],
+      },
+    };
+  }
+}
+
+/** Quitado el traslado, la partida contraria con la fecha en que se quitó. */
+export class ReglaDeReasignacionDeRetencionQuitada implements ReglaDeHecho {
+  readonly nombres = ['planilla.reasignacion_de_retencion_quitada'] as const;
+
+  planear(evento: EventoParaRegla): PlanDeHecho {
+    const { autorizacionId, fecha } = datosDelEvento<Reasignada>(evento);
+    return {
+      tipo: 'cancelacion',
+      cancelacion: {
+        fechaDelHecho: fecha,
+        origen: { modulo: RECURSO_DE_REASIGNACIONES_DE_RETENCIONES, documentoId: autorizacionId },
+        cancelacion: { forma: 'reversar' },
+        motivo: 'Reasignación de retenciones quitada',
+      },
+    };
+  }
+}

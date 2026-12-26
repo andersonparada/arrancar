@@ -1,5 +1,6 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { OrigenesDeContrasena } from '../../../../core/identidad/aplicacion/puertos/origen-de-las-contrasenas.js';
@@ -40,6 +41,7 @@ export interface DependenciasDeEmbargos {
   liberaciones: ConsultasDeLiberaciones;
   retenciones: LectorDeRetenciones;
   politicas: PoliticasDeRetenciones;
+  eventos: PublicadorEventos;
 }
 
 export { RECURSO_DE_AUTORIZACIONES };

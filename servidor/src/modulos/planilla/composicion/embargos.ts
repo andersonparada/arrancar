@@ -38,13 +38,14 @@ import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/
 
 /** Raíz de composición de las resoluciones y autorizaciones de embargos (PL-EMB). */
 export function rutasDeEmbargosComponidas(): FastifyPluginAsyncZod {
-  const { unidadDeTrabajo, auditoria: rastro, reloj } = dependenciasCompartidas();
+  const { unidadDeTrabajo, auditoria: rastro, reloj, publicadorDeEventos: eventos } = dependenciasCompartidas();
   const auditoria = new AuditoriaDeDescuentos(rastro);
   const dependencias = {
     ...segundaPersonaDeEmbargos(auditoria),
     unidadDeTrabajo,
     auditoria,
     reloj,
+    eventos,
     descuentos: new RepositorioDeDescuentosDrizzle(),
     consultas: new ConsultasDeDescuentosDrizzle(),
     devoluciones: new ConsultasDeDevolucionesDrizzle(),

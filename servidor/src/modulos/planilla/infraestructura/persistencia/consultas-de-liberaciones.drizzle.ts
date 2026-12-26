@@ -5,7 +5,9 @@ import { nombreCompleto } from '../../../core/identidad/infraestructura/persiste
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import type {
   ConsultasDeLiberaciones,
+  LadoDelTraslado,
   PedidoDeDestino,
+  TrasladoParaContabilidad,
   ReceptorDeLaOrden,
 } from '../../aplicacion/puertos/puertos-de-liberaciones.js';
 import { destinoDeReasignacion } from './destino-de-reasignacion.drizzle.js';
@@ -15,6 +17,24 @@ async function filas<Fila extends Record<string, unknown>>(consulta: SQL): Promi
 }
 
 export class ConsultasDeLiberacionesDrizzle implements ConsultasDeLiberaciones {
+  async datosDelTraslado(autorizacionId: string): Promise<TrasladoParaContabilidad> {
+    const [fila] = await filas<{ monto: string; origen: LadoDelTraslado; destino: LadoDelTraslado }>(sql`
+      select a.monto::text as monto,
+             json_build_object('clase', d.clase, 'beneficiarioTerceroId', l.beneficiario_acreditado_id,
+               'referencia', o.referencia) as origen,
+             json_build_object('clase', e.clase, 'beneficiarioTerceroId', a.beneficiario_visto_id,
+               'referencia', p.referencia) as destino
+        from planilla.autorizaciones_de_embargos a
+        join planilla.lineas_de_recibo l on l.id = a.linea_de_recibo_id
+        join planilla.descuentos_programados d on d.id = a.descuento_id
+        join planilla.descuentos_programados e on e.id = a.orden_destino_id
+        left join planilla.ordenes_de_embargo o on o.descuento_id = d.id
+        left join planilla.ordenes_de_embargo p on p.descuento_id = e.id
+       where a.id = ${autorizacionId}::uuid`);
+    const { monto, origen, destino } = fila!;
+    return { montoCentavos: aCentavos(monto), origen, destino };
+  }
+
   destinoDeReasignacion(pedido: PedidoDeDestino) {
     return destinoDeReasignacion(pedido);
   }

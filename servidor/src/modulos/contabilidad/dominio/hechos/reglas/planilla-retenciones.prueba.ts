@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { claseDeLaAnulacion } from '../anulaciones-de-lo-recogido.js';
 import { HechoIncompleto } from '../errores-de-hechos.js';
-import { ReglaDePagoDeRetencionAnulado, ReglaDeRetencionPagada } from './planilla-retenciones.js';
+import {
+  ReglaDePagoDeRetencionAnulado,
+  ReglaDeReasignacionDeRetencionQuitada,
+  ReglaDeRetencionPagada,
+  ReglaDeRetencionReasignada,
+} from './planilla-retenciones.js';
 import { descuadre, evento, lineasDe } from './pruebas-de-reglas.soporte.js';
 
 const reserva = { permiso: 'planilla.embargos.ver', referencia: 'EMB-1234ABCD' };
@@ -67,5 +72,41 @@ describe('el pago de lo retenido', () => {
       cancelacion: { fechaDelHecho: '2027-02-03', cancelacion: { forma } },
     });
     expect(claseDeLaAnulacion(anulado)).toBe(clase);
+  });
+});
+
+describe('pasar lo retenido de una orden a otra', () => {
+  const lado = (tercero: string, referencia: string) => ({
+    clase: 'embargo_comun',
+    beneficiarioTerceroId: tercero,
+    reserva: { permiso: 'planilla.embargos.ver', referencia },
+  });
+  const traslado = {
+    empresaId: 'e',
+    autorizacionId: 'a-1',
+    fecha: '2027-02-01',
+    montoCentavos: 40_000,
+    origen: lado('ter-a', 'EMB-AAAAAAAA'),
+    destino: lado('ter-b', 'EMB-BBBBBBBB'),
+  };
+
+  it('carga al beneficiario de la que pierde y abona al de la que recibe, cada línea con su reserva', () => {
+    const plan = new ReglaDeRetencionReasignada().planear(evento('planilla.retencion_reasignada', traslado));
+
+    expect(descuadre(plan)).toBe(0);
+    expect(lineasDe(plan)).toMatchObject([
+      { terceroId: 'ter-a', debe: 40_000, descripcion: 'Retención judicial', reserva: traslado.origen.reserva },
+      { terceroId: 'ter-b', haber: 40_000, descripcion: 'Retención judicial', reserva: traslado.destino.reserva },
+    ]);
+    expect(plan).toMatchObject({ partida: { glosa: 'Reasignación de retenciones a terceros' } });
+  });
+
+  it('quitado, se reversa con la fecha en que se quitó', () => {
+    const quitado = evento('planilla.reasignacion_de_retencion_quitada', { ...traslado, fecha: '2027-02-09' });
+
+    expect(new ReglaDeReasignacionDeRetencionQuitada().planear(quitado)).toMatchObject({
+      tipo: 'cancelacion',
+      cancelacion: { fechaDelHecho: '2027-02-09', cancelacion: { forma: 'reversar' } },
+    });
   });
 });

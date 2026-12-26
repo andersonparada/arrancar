@@ -10,6 +10,19 @@ export interface ReceptorDeLaOrden {
   fijadoPorNombre: string | null;
 }
 
+export interface LadoDelTraslado {
+  clase: 'embargo_alimentos' | 'embargo_comun';
+  beneficiarioTerceroId: string;
+  /** La referencia reservada `EMB-…`. */
+  referencia: string | null;
+}
+
+export interface TrasladoParaContabilidad {
+  montoCentavos: number;
+  origen: LadoDelTraslado;
+  destino: LadoDelTraslado;
+}
+
 export interface PedidoDeDestino {
   destinoId: string;
   reciboId: string;
@@ -24,6 +37,8 @@ export interface DestinoDeReasignacion {
 }
 
 export interface ConsultasDeLiberaciones {
+  /** Lo que Contabilidad necesita de un traslado, sin trabajador ni expediente. */
+  datosDelTraslado(autorizacionId: string): Promise<TrasladoParaContabilidad>;
   destinoDeReasignacion(pedido: PedidoDeDestino): Promise<DestinoDeReasignacion>;
   receptorDe(descuentoId: string): Promise<ReceptorDeLaOrden>;
   /** Quién registró cada orden, por su id. */
