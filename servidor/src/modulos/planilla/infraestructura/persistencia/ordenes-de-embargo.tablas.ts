@@ -1,4 +1,5 @@
-import { boolean, date, numeric, text, time, unique, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { boolean, date, foreignKey, index, numeric, text, time, unique, uuid } from 'drizzle-orm/pg-core';
 import { autoria, marcasDeTiempo } from '../../../core/base-datos/columnas.js';
 import type {
   AlcanceDeLoRetenido,
@@ -8,6 +9,7 @@ import type {
   InicioSegunElOficio,
   OrigenDeLaHora,
 } from '../../dominio/embargos/datos-de-orden.js';
+import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { columnasDelDescuento, llaveDelDescuento, politicasDelDescuento } from './alcance-de-descuento.js';
 import { esquemaPlanilla } from './esquema-planilla.tablas.js';
 import { reglasDeOrden } from './ordenes-de-embargo.restricciones.js';
@@ -47,12 +49,22 @@ export const ordenesDeEmbargo = esquemaPlanilla.table(
     alcanzaLoRetenido: text().$type<AlcanceDeLoRetenido>(),
     /** Orden anterior a PL-EMB: retiene, pero no se paga hasta completarla. */
     porCompletar: boolean().notNull().default(false),
+    /** La primera orden de la cadena, si esta continúa a otra (reducción, aclaración o reemplazo). No cambia. */
+    ordenOriginalId: uuid(),
     ...marcasDeTiempo,
     ...autoria,
   },
   (t) => [
     unique('ordenes_de_embargo_referencia_unica').on(t.empresaId, t.referencia),
     llaveDelDescuento('ordenes_de_embargo_descuento_fk', t).onDelete('cascade'),
+    foreignKey({
+      name: 'ordenes_de_embargo_original_fk',
+      columns: [t.ordenOriginalId, t.empresaId],
+      foreignColumns: [descuentosProgramados.id, descuentosProgramados.empresaId],
+    }),
+    index('ordenes_de_embargo_original_idx')
+      .on(t.ordenOriginalId)
+      .where(sql`${t.ordenOriginalId} is not null`),
     ...reglasDeOrden(t),
     ...politicasDelDescuento(),
   ],

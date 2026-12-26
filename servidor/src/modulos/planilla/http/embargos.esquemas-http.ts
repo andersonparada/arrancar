@@ -60,6 +60,10 @@ export const esquemaConsultaDeLoLiberable = z.object({ resolucionId: z.uuid(), l
 export type ConsultaDeLoLiberable = z.infer<typeof esquemaConsultaDeLoLiberable>;
 export const esquemaConsultaDeLasQueLiberan = z.object({ lineaDeReciboId: z.uuid() });
 export type ConsultaDeLasQueLiberan = z.infer<typeof esquemaConsultaDeLasQueLiberan>;
+export const esquemaReasignacion = esquemaLiberacion.extend({ ordenDestinoId: z.uuid() });
+export const esquemaConsultaDeLoReasignable = z.object({ lineaDeReciboId: z.uuid() });
+export type ConsultaDeLoReasignable = z.infer<typeof esquemaConsultaDeLoReasignable>;
+export type ReasignacionSolicitada = z.infer<typeof esquemaReasignacion>;
 export const esquemaDecision = z.object({
   decision: z.enum(['autorizar', 'rechazar']),
   motivo: z.string().trim().max(300).optional(),
@@ -69,10 +73,15 @@ export const esquemaDecision = z.object({
 export const esquemaMotivoDeAnulacion = z.object({ motivo: textoObligatorio(300) });
 export const esquemaFiltroDeAutorizaciones = z.object({ estado: z.enum(ESTADOS_DE_AUTORIZACION).optional() });
 
+export const esquemaConsultaDeContinuables = z.object({
+  trabajadorId: z.uuid(),
+  clase: z.enum(['embargo_alimentos', 'embargo_comun']),
+});
 export const esquemaParamsDeOrden = z.object({ descuentoId: z.uuid() });
 export const esquemaParamsDeResolucion = z.object({ resolucionId: z.uuid() });
 export const esquemaParamsDeAutorizacion = z.object({ autorizacionId: z.uuid() });
 
+export type ConsultaDeContinuables = z.infer<typeof esquemaConsultaDeContinuables>;
 export type EntregaSolicitada = z.infer<typeof esquemaEntrega>;
 export type RecepcionSolicitada = z.infer<typeof esquemaRecepcion>;
 export type OficioSolicitado = z.infer<typeof esquemaOficio>;

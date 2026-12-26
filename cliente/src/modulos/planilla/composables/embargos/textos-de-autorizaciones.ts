@@ -6,6 +6,7 @@ import { NOMBRES_DE_ALCANCE, NOMBRES_DE_ATRASOS, NOMBRES_DE_ENTREGA, NOMBRES_DE_
 
 export const TITULOS_DE_AUTORIZACION: Record<TipoDeAutorizacion, string> = {
   liberar: 'Pagar lo frenado',
+  reasignar: 'Pasar lo retenido a otra orden',
   devolver: 'Devolver al trabajador',
   cambiar_entrega: 'Cambiar a quién se entrega',
   corregir_recepcion: 'Corregir la fecha de recepción',
@@ -29,6 +30,7 @@ export const NOMBRES_DE_ESTADO_DE_AUTORIZACION: Record<Autorizacion['estado'], s
 
 const EFECTOS: Record<TipoDeAutorizacion, string> = {
   liberar: 'Lo frenado se podrá pagar.',
+  reasignar: 'El dinero pasará a la otra orden y se le pagará a quien la recibe.',
   devolver: 'Se podrá devolver ese dinero. Después lo registra en «Reintegros» una persona distinta de usted.',
   cambiar_entrega: 'Lo retenido se entregará como dice la columna «Queda». Compárelo con el oficio o la resolución.',
   corregir_recepcion:
@@ -52,6 +54,7 @@ const EFECTOS_CON_MONTO: Partial<Record<TipoDeAutorizacion, (monto: string) => s
   devolver: (monto) =>
     `Se podrán devolver ${monto} a la persona. Después lo registra en «Reintegros» una persona distinta de usted.`,
   liberar: (monto) => `Se podrán pagar ${monto} que estaban frenados.`,
+  reasignar: (monto) => `${monto} pasarán a la otra orden y se pagarán a quien la recibe.`,
   quitar_autorizacion: (monto) =>
     `La devolución de ${monto} deja de valer: ese dinero no se podrá reintegrar con ella.`,
 };
@@ -128,7 +131,7 @@ const REVISE_EL_OFICIO =
 /** La casilla que hay que marcar para autorizar; `null` si la solicitud no la lleva. */
 export function casillaDeAutorizar(solicitud: Pick<Autorizacion, 'tipo' | 'cambio' | 'resolucionId'>): string | null {
   if (solicitud.tipo === 'terminar_por_error') return REVISE_EL_OFICIO;
-  if (solicitud.tipo === 'liberar') return REVISE_LA_RESOLUCION;
+  if (solicitud.tipo === 'liberar' || solicitud.tipo === 'reasignar') return REVISE_LA_RESOLUCION;
   const desdeNoLoDice = solicitud.cambio?.anterior.entrega_ordenada === 'no_lo_dice';
   if (solicitud.tipo !== 'cambiar_entrega' || !desdeNoLoDice || solicitud.resolucionId) return null;
   return 'Revisé el oficio y dice a quién entregar';

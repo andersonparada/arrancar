@@ -117,6 +117,8 @@ export interface DescuentoDto {
 
 /** Lo que se escribe de un descuento; el dinero va como texto y el concepto, si falta, es el de sistema de la clase. */
 export interface SolicitudDeDescuento extends SolicitudDeOficio {
+  /** La orden terminada a la que esta continúa (reducción, aclaración o reemplazo del mismo embargo). */
+  continuaAId?: string | null | undefined;
   trabajadorId: string;
   conceptoId?: string | null;
   clase: ClaseDeDescuento;

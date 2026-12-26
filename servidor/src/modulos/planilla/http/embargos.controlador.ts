@@ -12,12 +12,16 @@ import type { RegistrarResolucion } from '../aplicacion/casos-uso/embargos/regis
 import type { ResolverAutorizacion } from '../aplicacion/casos-uso/embargos/resolver-autorizacion.js';
 import type { VerResolucionesQueLiberan } from '../aplicacion/casos-uso/embargos/ver-resoluciones-que-liberan.js';
 import type { VerLoLiberable } from '../aplicacion/casos-uso/embargos/ver-lo-liberable.js';
+import type { SolicitarReasignacion } from '../aplicacion/casos-uso/embargos/solicitar-reasignacion.js';
+import type { VerLoReasignable } from '../aplicacion/casos-uso/embargos/ver-lo-reasignable.js';
 import type { SolicitarLiberacion } from '../aplicacion/casos-uso/embargos/solicitar-liberacion.js';
 import type { SolicitarDevolucion } from '../aplicacion/casos-uso/embargos/solicitar-devolucion.js';
 import { vistaDeDescuentosDe } from './descuentos.controlador.js';
 import type {
   ConsultaDeLasQueLiberan,
   ConsultaDeLoLiberable,
+  ConsultaDeLoReasignable,
+  ReasignacionSolicitada,
   DecisionSolicitada,
   DevolucionSolicitada,
   FiltroDeAutorizaciones,
@@ -42,6 +46,8 @@ export interface CasosDeUsoDeEmbargos {
   resoluciones: ListarResoluciones;
   confirmarAnulacion: SolicitarConfirmacionDeAnulacion;
   quitarAutorizacion: SolicitarQuitarAutorizacion;
+  solicitarReasignacion: SolicitarReasignacion;
+  reasignable: VerLoReasignable;
 }
 
 /** Traduce las peticiones HTTP de las resoluciones y autorizaciones de embargos; no contiene reglas. */
@@ -96,6 +102,25 @@ export class EmbargosControlador {
     });
     return respuesta.status(201).send(autorizacion);
   };
+
+  solicitarReasignacion = async (
+    solicitud: FastifyRequest<{ Params: ParamsDeOrden; Body: ReasignacionSolicitada }>,
+    respuesta: FastifyReply,
+  ) => {
+    const autorizacion = await this.casosDeUso.solicitarReasignacion.ejecutar(operadorDe(solicitud), {
+      descuentoId: solicitud.params.descuentoId,
+      solicitud: solicitud.body,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+    return respuesta.status(201).send(autorizacion);
+  };
+
+  reasignable = (solicitud: FastifyRequest<{ Params: ParamsDeOrden; Querystring: ConsultaDeLoReasignable }>) =>
+    this.casosDeUso.reasignable.ejecutar(operadorDe(solicitud), {
+      descuentoId: solicitud.params.descuentoId,
+      ...solicitud.query,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
 
   liberable = (solicitud: FastifyRequest<{ Params: ParamsDeOrden; Querystring: ConsultaDeLoLiberable }>) =>
     this.casosDeUso.liberable.ejecutar(operadorDe(solicitud), {

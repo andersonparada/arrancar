@@ -3,8 +3,10 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { RetencionesPorEntregarDto } from '../../dto/retencion.dto.js';
+import type { ReasignacionPorPagar } from '../../puertos/puertos-de-retenciones.js';
 import {
   aFaltaInformarDto,
+  aReasignacionDto,
   aRetencionDto,
   aSinComprobanteDto,
   cifraSegun,
@@ -46,6 +48,21 @@ function lineasYPendientes(lineas: readonly LineaConEstado[], { hoy, plazoEnDias
   };
 }
 
+/** Suma lo que pasó de otra orden y falta pagar, que se cobra en el grupo de la que lo recibe. */
+function conTraslados(
+  lista: ReturnType<typeof lineasYPendientes>,
+  { traslados, estado, verMontos }: { traslados: ReasignacionPorPagar[]; estado: LineaConEstado[]; verMontos: boolean },
+) {
+  const cifra = cifraSegun(verMontos);
+  const deLineas = estado.reduce((suma, linea) => suma + linea.estado.porPagar, 0);
+  const deTraslados = traslados.reduce((suma, { porPagarCentavos }) => suma + porPagarCentavos, 0);
+  return {
+    ...lista,
+    reasignaciones: traslados.map((uno) => aReasignacionDto(uno, cifra)),
+    totalPorPagar: cifra(deLineas + deTraslados),
+  };
+}
+
 /**
  * Lo retenido para terceros que todavía no se entrega (§43.6), con sus pendientes: lo que falta informar al juzgado y los
  * pagos sin comprobante. Sale de las líneas, no de las órdenes vigentes. Sin `planilla.embargos.ver` los embargos no
@@ -63,8 +80,13 @@ export class ListarRetencionesPorEntregar {
       const hoy = await reloj.hoy(operador);
       const plazoEnDias = await politicas.diasParaResolver(operador);
       const sinComprobante = await lector.pagosSinComprobante(filtro);
+      const traslados = vista.verEmbargos ? await lector.reasignacionesPorPagar() : [];
       return {
-        ...lineasYPendientes(estado.lineas, { hoy, plazoEnDias, verMontos: vista.verMontos }),
+        ...conTraslados(lineasYPendientes(estado.lineas, { hoy, plazoEnDias, verMontos: vista.verMontos }), {
+          traslados,
+          estado: estado.lineas,
+          verMontos: vista.verMontos,
+        }),
         sinComprobante: sinComprobante.map((pago) =>
           aSinComprobanteDto(pago, { hoy, cifra: cifraSegun(vista.verMontos) }),
         ),

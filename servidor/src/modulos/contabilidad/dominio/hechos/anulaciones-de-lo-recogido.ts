@@ -98,6 +98,7 @@ export const EVENTOS_DE_ANULACION: readonly string[] = [
   ),
   'planilla.retiro_anulado',
   'planilla.pago_de_retencion_anulado',
+  'planilla.reasignacion_de_retencion_quitada',
   'planilla.ajuste_minimo_anulado',
 ];
 
@@ -149,6 +150,11 @@ export const ALTAS_QUE_SE_ANULAN: readonly AltaQueSeAnula[] = [
     anulacion: 'cuentas-por-liquidar.gasto_quitado',
     llave: 'gastoId',
     soloSi: { dato: 'volvioALaBandeja', valor: 'false' },
+  },
+  {
+    alta: 'planilla.retencion_reasignada',
+    anulacion: 'planilla.reasignacion_de_retencion_quitada',
+    llave: 'autorizacionId',
   },
 ];
 

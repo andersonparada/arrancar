@@ -1,5 +1,6 @@
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
+import { esEmbargo } from '../../../dominio/datos-de-descuento.js';
 import type { DatosDelOficio } from '../../../dominio/embargos/datos-de-orden.js';
 import { validarOficio } from '../../../dominio/embargos/datos-del-oficio.js';
 import { FaltaQueTraeElOficio, OficioConNuevoTotal } from '../../../dominio/embargos/errores-de-embargo.js';
@@ -11,6 +12,8 @@ type Pedido = {
   solicitud: SolicitudDeDescuento;
   /** Al corregir, la ficha de antes. */
   antes?: DescuentoDto | undefined;
+  /** Al registrar una continuación, que todavía no está guardada. */
+  oficioHasta?: string | undefined;
 };
 
 const resta = (nuevo: string, otro: string): number => Math.round((Number(nuevo) - Number(otro)) * 10_000) / 10_000;
@@ -61,7 +64,10 @@ export async function oficioDelEmbargo(
   ordenes: RepositorioDeOrdenesDeEmbargo,
   pedido: Pedido,
 ): Promise<DatosDelOficio | null> {
-  const oficio = validarOficio(soloElOficio(pedido.solicitud), pedido.descuento.instantanea());
+  const instantanea = pedido.descuento.instantanea();
+  const guardado = esEmbargo(instantanea.clase) ? await ordenes.oficioHasta(instantanea.id.valor) : null;
+  const oficioHasta = pedido.oficioHasta ?? guardado;
+  const oficio = validarOficio(soloElOficio(pedido.solicitud), { ...instantanea, oficioHasta });
   if (oficio === null) return null;
   return { ...oficio, queTraeElOficio: await queTrae(ordenes, pedido) };
 }

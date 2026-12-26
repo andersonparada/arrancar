@@ -3,6 +3,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import { fechasPosibles } from '../../dominio/calculo/dudas-de-la-orden.js';
 import type { OrdenParaMedir } from '../../dominio/calculo/orden-para-medir.js';
+import { antecesorasPorOrden } from './cadenas-para-medir.drizzle.js';
 import { PlanillaFueraDeAlcance } from '../../dominio/errores-de-planilla.js';
 import { sumasDeAbonosPorDescuento } from './abonos-de-descuentos.drizzle.js';
 import { aDescuentoDeCalculo, descontadoDe, registradoEn, type Fila } from './descuento-de-calculo.mapeador.js';
@@ -68,6 +69,20 @@ async function filasDe(ids: string[]): Promise<Map<string, Fila>> {
   return new Map(filas.map((fila) => [fila.id, fila]));
 }
 
+function paraMedir(
+  { duda, fila, planilla }: { duda: Duda; fila: Fila; planilla: PlanillaParaLeer },
+  sumas: Parameters<typeof aDescuentoDeCalculo>[2],
+): Omit<OrdenParaMedir, 'antecesoras'> {
+  const version = (otra: Fila | null) => (otra === null ? null : aDescuentoDeCalculo(otra, planilla, sumas));
+  return {
+    descuento: aDescuentoDeCalculo(fila, planilla, sumas),
+    pediria: version(duda.lo_que_pediria === null ? null : conElCambio(fila, duda.lo_que_pediria)),
+    sinLugar: duda.lugar_sin_confirmar,
+    otrasFechas: otrasFechasDe(fila, duda),
+    sinEfectoDesde: duda.sin_efecto_desde,
+  };
+}
+
 /**
  * Las órdenes de embargo de esas personas que cuentan en el período de la planilla, cada una con lo que no ha confirmado
  * otra persona (`planilla.embargos_para_medir`) y con su saldo, para medir lo que está en disputa (§43.5).
@@ -84,17 +99,12 @@ export async function ordenesParaMedir(
   const filas = await filasDe(dudas.map((duda) => duda.descuento_id));
   const descontado = await descontadoDe(planilla, trabajadorIds);
   const abonos = await sumasDeAbonosPorDescuento([...filas.keys()]);
+  const antecesoras = await antecesorasPorOrden([...filas.values()]);
   for (const duda of dudas) {
     const fila = filas.get(duda.descuento_id)!;
     const sumas = { descontado: descontado.get(fila.id), abonos: abonos.get(fila.id), delVale: undefined };
-    const version = (otra: Fila | null) => (otra === null ? null : aDescuentoDeCalculo(otra, planilla, sumas));
-    resultado.get(duda.trabajador_id)?.push({
-      descuento: aDescuentoDeCalculo(fila, planilla, sumas),
-      pediria: version(duda.lo_que_pediria === null ? null : conElCambio(fila, duda.lo_que_pediria)),
-      sinLugar: duda.lugar_sin_confirmar,
-      otrasFechas: otrasFechasDe(fila, duda),
-      sinEfectoDesde: duda.sin_efecto_desde,
-    });
+    const orden = paraMedir({ duda, fila, planilla }, sumas);
+    resultado.get(duda.trabajador_id)?.push({ ...orden, antecesoras: antecesoras.get(fila.id) ?? [] });
   }
   return resultado;
 }

@@ -8807,3 +8807,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   confirmación antes de borrar el archivo de un papel de respaldo de Ganadería, leyenda de «deducible» en CC-R1 y CC-R2,
   y la guía de instalación (sesiones y usuarios de soporte tras restaurar, llave privada, `caddy`). CT-ORI-t y CT-ORI-s
   quedan cerrados. Sin migraciones ni permisos. Detalle en `docs/modulos/lista-primer-cliente-finca.md`, «DETALLES-6».
+- **2026-12-26 — Planilla PL-EMB-2 (servidor y pantallas).** La orden que continúa a otra conserva su fecha y cuenta lo
+  retenido, y lo frenado se puede pasar a la orden que una resolución favorece, con segunda persona, pago aparte y partida
+  (Planilla `0169` a `0172`, sin permisos nuevos). El resto pasó a PL-EMB-2b. Falta validar la partida con el contador.
+  Detalle en `docs/modulos/diseno-planilla.md` §43.17.

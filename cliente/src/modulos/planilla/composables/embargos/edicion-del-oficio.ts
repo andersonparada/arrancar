@@ -31,6 +31,10 @@ export interface EdicionDelOficio {
   traeAtrasos: AtrasosDelOficio | null;
   montoDeAtrasos: string;
   alcanzaLoRetenido: AlcanceDeLoRetenido | null;
+  /** La orden que se continúa (reducción, aclaración o reemplazo); `null` si es una orden nueva. */
+  continuaAId: string | null;
+  /** En una continuación, hasta qué día puede fecharse el oficio; vacío, hasta la recepción. */
+  oficioHasta: string;
 }
 
 /** El código con que el servidor pregunta qué trae el oficio. */
@@ -53,6 +57,8 @@ export const oficioVacio = (): EdicionDelOficio => ({
   traeAtrasos: null,
   montoDeAtrasos: '',
   alcanzaLoRetenido: null,
+  continuaAId: null,
+  oficioHasta: '',
 });
 
 /** ¿Hay que decir qué trae el oficio? Al cambiar el expediente la pregunta deja de tener sentido. */
@@ -82,6 +88,9 @@ export function oficioDe(orden: OrdenDeEmbargo | null | undefined, expediente: s
     traeAtrasos: orden.traeAtrasos,
     montoDeAtrasos: textoDeEdicion(orden.montoDeAtrasos),
     alcanzaLoRetenido: orden.alcanzaLoRetenido,
+    continuaAId: null,
+    // El día de la resolución no viene con la orden: en una continuación lo revisa el servidor.
+    oficioHasta: orden.ordenOriginalId ? '9999-12-31' : '',
   };
 }
 
@@ -119,6 +128,7 @@ export function datosDelOficio(
     ...deLaEntrega(edicion),
     queTraeElOficio: preguntaQueTrae(edicion) ? edicion.queTraeElOficio : null,
     ...deLosAlimentos(edicion, esAlimentos),
+    ...(edicion.continuaAId ? { continuaAId: edicion.continuaAId } : {}),
   };
 }
 

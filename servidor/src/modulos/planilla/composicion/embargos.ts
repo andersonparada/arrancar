@@ -6,6 +6,7 @@ import { ListarAutorizaciones } from '../aplicacion/casos-uso/embargos/listar-au
 import { CambiarEntrega } from '../aplicacion/casos-uso/embargos/cambiar-entrega.js';
 import { CompletarDatosDelOficio } from '../aplicacion/casos-uso/embargos/completar-datos-del-oficio.js';
 import { CorregirRecepcion } from '../aplicacion/casos-uso/embargos/corregir-recepcion.js';
+import { ListarContinuables } from '../aplicacion/casos-uso/embargos/listar-continuables.js';
 import { ListarResoluciones } from '../aplicacion/casos-uso/embargos/listar-resoluciones.js';
 import { ObtenerAutorizacion } from '../aplicacion/casos-uso/embargos/obtener-autorizacion.js';
 import { RegistrarResolucion } from '../aplicacion/casos-uso/embargos/registrar-resolucion.js';
@@ -13,6 +14,8 @@ import { ResolverAutorizacion } from '../aplicacion/casos-uso/embargos/resolver-
 import { SolicitarDevolucion } from '../aplicacion/casos-uso/embargos/solicitar-devolucion.js';
 import { VerLoLiberable } from '../aplicacion/casos-uso/embargos/ver-lo-liberable.js';
 import { VerResolucionesQueLiberan } from '../aplicacion/casos-uso/embargos/ver-resoluciones-que-liberan.js';
+import { SolicitarReasignacion } from '../aplicacion/casos-uso/embargos/solicitar-reasignacion.js';
+import { VerLoReasignable } from '../aplicacion/casos-uso/embargos/ver-lo-reasignable.js';
 import { SolicitarLiberacion } from '../aplicacion/casos-uso/embargos/solicitar-liberacion.js';
 import {
   SolicitarConfirmacionDeAnulacion,
@@ -35,13 +38,14 @@ import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/
 
 /** Raíz de composición de las resoluciones y autorizaciones de embargos (PL-EMB). */
 export function rutasDeEmbargosComponidas(): FastifyPluginAsyncZod {
-  const { unidadDeTrabajo, auditoria: rastro, reloj } = dependenciasCompartidas();
+  const { unidadDeTrabajo, auditoria: rastro, reloj, publicadorDeEventos: eventos } = dependenciasCompartidas();
   const auditoria = new AuditoriaDeDescuentos(rastro);
   const dependencias = {
     ...segundaPersonaDeEmbargos(auditoria),
     unidadDeTrabajo,
     auditoria,
     reloj,
+    eventos,
     descuentos: new RepositorioDeDescuentosDrizzle(),
     consultas: new ConsultasDeDescuentosDrizzle(),
     devoluciones: new ConsultasDeDevolucionesDrizzle(),
@@ -65,6 +69,7 @@ function rutasDeLaOrden(dependencias: DependenciasDeEmbargos): FastifyPluginAsyn
       completarDatos: new CompletarDatosDelOficio(dependencias),
       cambiarEntrega: new CambiarEntrega(dependencias),
       corregirRecepcion: new CorregirRecepcion(dependencias),
+      continuables: new ListarContinuables(dependencias),
     }),
   );
 }
@@ -83,5 +88,7 @@ function controladorDeEmbargos(dependencias: DependenciasDeEmbargos) {
     resoluciones: new ListarResoluciones(dependencias),
     confirmarAnulacion: new SolicitarConfirmacionDeAnulacion(dependencias),
     quitarAutorizacion: new SolicitarQuitarAutorizacion(dependencias),
+    solicitarReasignacion: new SolicitarReasignacion(dependencias),
+    reasignable: new VerLoReasignable(dependencias),
   });
 }

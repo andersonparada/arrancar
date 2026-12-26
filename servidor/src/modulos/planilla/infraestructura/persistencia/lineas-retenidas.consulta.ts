@@ -26,12 +26,16 @@ export type FilaRetenida = {
   tras_el_cese: boolean;
   pagado_libre: string;
   pagado_liberado: string;
+  /** La parte de lo liberado que pasó a otra orden. */
+  reasignado: string;
   liberaciones: Array<{
     id: string;
     monto: string;
     pendiente: string;
     propia: boolean;
     nombradas: string[];
+    /** Pasó a otra orden. */
+    traslado: boolean;
   }>;
   coincidencias: string[];
   beneficiario_id: string | null;
@@ -44,15 +48,20 @@ export type FilaRetenida = {
   aprobada_el: string;
   no_cupo: boolean;
   informada: boolean;
+  reasignado_a: string[];
+  puede_pasarse: boolean;
 };
 
 /** Lo pagado con pagos vigentes, sin liberación y con ella. */
 const pagado = sql`left join lateral (
   select coalesce(sum(n.monto) filter (where n.autorizacion_id is null), 0)::text as libre,
-         coalesce(sum(n.monto) filter (where n.autorizacion_id is not null), 0)::text as liberado
+         (coalesce(sum(n.monto) filter (where n.autorizacion_id is not null), 0)
+           + planilla.reasignado_de_la_linea(l.id))::text as liberado,
+         planilla.reasignado_de_la_linea(l.id)::text as reasignado
     from planilla.renglones_de_pago_de_retencion n
     join planilla.pagos_de_retenciones g on g.id = n.pago_id and g.estado = 'vigente'
-   where n.linea_de_recibo_id = l.id) pg on true`;
+   where n.linea_de_recibo_id = l.id and not exists (select 1 from planilla.autorizaciones_de_embargos y
+           where y.id = n.autorizacion_id and y.tipo = 'reasignar')) pg on true`;
 
 /** Lo pagado con pagos vigentes de la autorización `a`. */
 const pagadoCon = sql`coalesce((select sum(n.monto) from planilla.renglones_de_pago_de_retencion n
@@ -64,7 +73,7 @@ const pagadoCon = sql`coalesce((select sum(n.monto) from planilla.renglones_de_p
  * por pagar, si es de quien pregunta, y las órdenes que nombra su resolución.
  */
 const liberaciones = sql`left join lateral (
-  select coalesce(json_agg(json_build_object('id', x.id, 'propia', x.propia, 'nombradas', x.nombradas,
+  select coalesce(json_agg(json_build_object('id', x.id, 'propia', x.propia, 'nombradas', x.nombradas, 'traslado', x.traslado,
              'monto', (case when x.sirve then x.monto else x.pagado end)::text,
              'pendiente', (case when x.sirve then greatest(x.monto - x.pagado, 0) else 0 end)::text)
            order by x.resuelta_en, x.id), '[]') as lista
@@ -72,10 +81,16 @@ const liberaciones = sql`left join lateral (
                  coalesce(a.resuelta_por = nullif(current_setting('app.usuario_id', true), '')::uuid, false) as propia,
                  array(select r.descuento_id union
                        select m.descuento_id from planilla.ordenes_de_la_resolucion m
-                        where m.resolucion_id = r.id) as nombradas
+                        where m.resolucion_id = r.id) as nombradas, false as traslado
             from planilla.autorizaciones_de_embargos a
             join planilla.resoluciones_de_embargos r on r.id = a.resolucion_id and r.anulada_en is null
-           where a.linea_de_recibo_id = l.id and a.tipo = 'liberar' offset 0) x
+           where a.linea_de_recibo_id = l.id and a.tipo = 'liberar'
+          union all
+          select a.id, a.monto, a.resuelta_en, a.monto as pagado, false as sirve, false as propia,
+                 array(select m.descuento_id from planilla.ordenes_de_la_resolucion m
+                        where m.resolucion_id = a.resolucion_id) as nombradas, true as traslado
+            from planilla.autorizaciones_de_embargos a
+           where a.linea_de_recibo_id = l.id and a.tipo = 'reasignar' and a.estado = 'autorizada' offset 0) x
    where x.sirve or x.pagado > 0) lc on true`;
 
 /** El día en que se aprobó, en Guatemala. */
@@ -93,7 +108,7 @@ const columnas = sql`
          rc.periodo_hasta::text as periodo_hasta, p.fecha_de_devengo::text as fecha_de_devengo,
          rc.medicion_de_embargos as medicion, l.monto::text as monto, l.monto_en_disputa::text as monto_en_disputa,
          planilla.piso_de_disputa(l.id)::text as piso, planilla.hubo_otro_embargo(l.id) as hubo_otro,
-         planilla.linea_tras_el_cese(l.id) as tras_el_cese, pg.libre as pagado_libre, pg.liberado as pagado_liberado,
+         planilla.linea_tras_el_cese(l.id) as tras_el_cese, pg.libre as pagado_libre, pg.liberado as pagado_liberado, pg.reasignado,
          lc.lista as liberaciones,
          planilla.coincidencias_al_pagar(d.id, array[l.id]) as coincidencias,
          l.beneficiario_acreditado_id as beneficiario_id, tb.nombre_mostrar as beneficiario_nombre, o.referencia,
@@ -102,6 +117,15 @@ const columnas = sql`
                    join planilla.descuentos_programados a on a.id = x.descuento_programado_id
                   where x.recibo_id = rc.id and a.clase = 'embargo_alimentos' and x.pendiente_no_descontado > 0)
            as alimentos_sin_caber,
+         array(select distinct od.referencia from planilla.autorizaciones_de_embargos t
+                  join planilla.ordenes_de_embargo od on od.descuento_id = t.orden_destino_id
+                 where t.linea_de_recibo_id = l.id and t.tipo = 'reasignar' and t.estado = 'autorizada'
+                 order by 1) as reasignado_a,
+         exists (select 1 from planilla.ordenes_de_la_resolucion x
+                   join planilla.resoluciones_de_embargos r on r.id = x.resolucion_id and r.anulada_en is null
+                    and r.tipo <> 'no_pagar'
+                   join planilla.ordenes_de_la_resolucion y on y.resolucion_id = r.id and y.favorecida
+                  where x.descuento_id = d.id and not x.favorecida) as puede_pasarse,
          ${aprobadaEl}::text as aprobada_el, l.pendiente_no_descontado > 0 as no_cupo, ${informada} as informada`;
 
 const origen = sql`

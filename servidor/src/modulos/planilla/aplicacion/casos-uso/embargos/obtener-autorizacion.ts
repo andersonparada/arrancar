@@ -5,7 +5,7 @@ import { proyectarDescuento, type VistaDeDescuentos } from '../../dto/descuento.
 import type { AutorizacionDeEmbargo, ResolucionRegistrada } from '../../puertos/puertos-de-embargos.js';
 import { enLaBandeja } from './autorizaciones-en-la-bandeja.js';
 import { exigirPermisosDeEmbargos, type DependenciasDeEmbargos } from './dependencias-de-embargos.js';
-import { liberacionMedida, type LoRevisado } from './lo-revisado.js';
+import { liberacionMedida, trasladoRevisado, type LoRevisado } from './lo-revisado.js';
 
 type Datos = { autorizacionId: string; vista: VistaDeDescuentos };
 
@@ -37,9 +37,11 @@ export class ObtenerAutorizacion {
     });
   }
 
-  /** Solo de una liberación por autorizar: lo que se ve y el resumen que se devuelve al autorizar (H2). */
+  /** De una liberación o un traslado por autorizar: lo que se ve y el resumen que se devuelve al autorizar (H2). */
   private async loRevisado(operador: Operador, autorizacion: AutorizacionDeEmbargo): Promise<LoRevisado | null> {
-    if (autorizacion.tipo !== 'liberar' || autorizacion.estado !== 'solicitada') return null;
+    if (autorizacion.estado !== 'solicitada') return null;
+    if (autorizacion.tipo === 'reasignar') return trasladoRevisado(this.dependencias, autorizacion);
+    if (autorizacion.tipo !== 'liberar') return null;
     return (await liberacionMedida(this.dependencias, operador, autorizacion)).revisado;
   }
 

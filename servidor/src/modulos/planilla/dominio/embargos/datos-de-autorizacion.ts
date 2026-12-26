@@ -22,6 +22,7 @@ export type Firmeza = (typeof FIRMEZAS)[number];
 
 export const TIPOS_DE_AUTORIZACION = [
   'liberar',
+  'reasignar',
   'devolver',
   'cambiar_entrega',
   'corregir_recepcion',

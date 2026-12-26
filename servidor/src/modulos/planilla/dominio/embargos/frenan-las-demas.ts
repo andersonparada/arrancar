@@ -1,5 +1,5 @@
 /** Lo que de una línea frenan las órdenes que una resolución no nombra, medido sin las nombradas. */
-import type { OrdenParaMedir } from '../calculo/orden-para-medir.js';
+import { sonDelMismoEmbargo, type OrdenParaMedir } from '../calculo/orden-para-medir.js';
 import { atrasosQueFrenan, medirRetenciones } from './disputa-de-la-retencion.js';
 import type { LineaRetenida, RetencionesDeUnaPersona } from './retencion.js';
 
@@ -68,8 +68,13 @@ export function frenanLasDemas(
   linea: LineaRetenida,
   { nombradas, siempre }: PedidoSobreUnaLinea,
 ): number {
-  const demas = (persona.paraMedir.get(linea.reciboId) ?? []).filter(
-    ({ descuento }) => descuento.id !== linea.descuentoId && !nombradas.includes(descuento.id),
+  const todas = persona.paraMedir.get(linea.reciboId) ?? [];
+  const suya = todas.find(({ descuento }) => descuento.id === linea.descuentoId);
+  const demas = todas.filter(
+    (orden) =>
+      orden.descuento.id !== linea.descuentoId &&
+      !nombradas.includes(orden.descuento.id) &&
+      !(suya && sonDelMismoEmbargo(suya, orden)),
   );
   if (linea.trasElCese && demas.length === 0) return 0;
   const sinMedicion = !persona.recibos.has(linea.reciboId);

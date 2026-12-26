@@ -27,7 +27,7 @@ const apagar = async (modulo: string) => {
 };
 
 beforeAll(async () => {
-  base = await prepararRetencionContable(entorno, 'Retenciones sin banco', INICIO);
+  base = await prepararRetencionContable(entorno, 'Retenciones sin banco', { inicio: INICIO });
   await apagar('bancos');
 });
 

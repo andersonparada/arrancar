@@ -1,3 +1,4 @@
+import type { ClaseDeDescuento } from '../../dominio/datos-de-descuento.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { RetencionesDeUnaPersona } from '../../dominio/embargos/retencion.js';
 
@@ -18,6 +19,10 @@ export interface PresentacionDeLaLinea {
   aprobadaEl: string;
   /** La orden de esta línea pidió más de lo que se retuvo. */
   noCupo: boolean;
+  /** Las referencias de las órdenes a las que pasó parte de lo retenido. */
+  reasignadoA?: string[];
+  /** Alguna resolución favorece a otra orden y no a esta. */
+  puedePasarse?: boolean;
   /** Consta un informe vigente al juzgado que cubre esta planilla. */
   informada: boolean;
 }
@@ -42,7 +47,36 @@ export interface RetencionesLeidas {
 }
 
 /** Lee, en la transacción en curso, lo retenido para terceros con lo que decide cuánto se puede pagar. */
+/** Lo que pasó de una orden a otra y falta pagarle a la que lo recibe. */
+export interface ReasignacionPorPagar {
+  autorizacionId: string;
+  resolucionId: string;
+  lineaId: string;
+  planillaId: string;
+  periodoDesde: string;
+  periodoHasta: string;
+  descuentoDeOrigenId: string;
+  /** La orden que lo recibe. */
+  descuentoId: string;
+  clase: ClaseDeDescuento;
+  trabajadorId: string;
+  trabajadorNombre: string | null;
+  beneficiarioId: string;
+  beneficiarioNombre: string | null;
+  referencia: string | null;
+  referenciaDeOrigen: string | null;
+  localidadId: string;
+  grupoDePagoId: string;
+  montoCentavos: number;
+  porPagarCentavos: number;
+  sirve: boolean;
+  /** La autorizó quien pregunta: no puede pagarla. */
+  propia: boolean;
+  coincidencias: string[];
+}
+
 export interface LectorDeRetenciones {
+  reasignacionesPorPagar(): Promise<ReasignacionPorPagar[]>;
   /**
    * @param conEmbargos Si no, las líneas de embargos no se entregan (ni sus órdenes se leen).
    * @throws PlanillaFueraDeAlcance si no se ven todas las órdenes de una persona.

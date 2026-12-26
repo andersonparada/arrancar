@@ -18,6 +18,8 @@ const pago = z.object({
   lineaIds: lineas,
   /** Y de estas, lo liberado. */
   lineaIdsLiberadas: lineas,
+  /** Lo que pasó a una misma orden; se paga aparte. */
+  reasignaciones: lineas,
   forma: z.enum(['transferencia', 'sin_banco']),
   cuentaBancariaId: idOpcional(),
   medioReal: z.enum(['efectivo', 'cheque', 'transferencia']).nullable().default(null),
@@ -29,10 +31,17 @@ const pago = z.object({
   claveDeIdempotencia: z.uuid().optional(),
 });
 
-export const esquemaPagoDeRetencion = pago.refine(
-  ({ lineaIds, lineaIdsLiberadas }) => lineaIds.length + lineaIdsLiberadas.length > 0,
-  { message: 'Elija qué va a pagar.', path: ['lineaIds'] },
-);
+export const esquemaPagoDeRetencion = pago
+  .refine(
+    ({ lineaIds, lineaIdsLiberadas, reasignaciones }) =>
+      lineaIds.length + lineaIdsLiberadas.length + reasignaciones.length > 0,
+    { message: 'Elija qué va a pagar.', path: ['lineaIds'] },
+  )
+  .refine(
+    ({ lineaIds, lineaIdsLiberadas, reasignaciones }) =>
+      reasignaciones.length === 0 || lineaIds.length + lineaIdsLiberadas.length === 0,
+    { message: 'Lo que pasó de otra orden se paga aparte.', path: ['reasignaciones'] },
+  );
 
 export const esquemaComprobante = comprobante;
 export const esquemaAnulacionDePagoDeRetencion = z.object({ motivo: textoObligatorio(300), fecha: fechaOpcional() });

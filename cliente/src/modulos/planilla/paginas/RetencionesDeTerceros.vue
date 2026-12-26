@@ -56,6 +56,7 @@ const { urgentes, vacio } = pantalla;
         :grupo="grupo"
         :con-ficha="conFicha"
         @pagar="pago.abrir(grupo)"
+        @pagar-traslados="pago.abrir(grupo, { deTraslados: true })"
         @liberar="liberacion.abrir($event)"
       />
       <PagosRecientes :pagos="pagos" />

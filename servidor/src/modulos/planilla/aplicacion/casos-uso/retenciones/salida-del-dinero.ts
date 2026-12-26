@@ -16,6 +16,8 @@ export interface SolicitudDePagoDeRetencion {
   lineaIds: string[];
   /** Y de estas, lo liberado. */
   lineaIdsLiberadas?: string[] | undefined;
+  /** Los traslados a una misma orden que se pagan; van solos. */
+  reasignaciones?: string[] | undefined;
   forma: 'transferencia' | 'sin_banco';
   cuentaBancariaId?: string | null | undefined;
   medioReal?: 'efectivo' | 'cheque' | 'transferencia' | null | undefined;

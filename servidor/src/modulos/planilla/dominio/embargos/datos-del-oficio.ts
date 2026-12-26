@@ -11,6 +11,8 @@ export interface OrdenDelOficio {
   clase: ClaseDeDescuento;
   fechaDeNotificacion: string | null;
   alimentosAtrasadosDesde: string | null;
+  /** En una continuación, el día en que se recibió la resolución que cambió la orden anterior. */
+  oficioHasta?: string | null;
 }
 
 const texto = (valor: string | null | undefined): string | null => valor?.trim() || null;
@@ -36,7 +38,8 @@ function delOficio(s: SolicitudDeOficio, orden: OrdenDelOficio) {
   exigir(oficioSinNumero === (oficioNumero === null), 'Escriba el número del oficio o marque que no lo trae.');
   exigir(oficioNumero === null || oficioNumero.length <= 60, 'El número del oficio va hasta 60 letras.');
   exigir(oficioFecha !== null && esFechaIso(oficioFecha), 'Escriba la fecha del oficio.');
-  exigir(oficioFecha! <= orden.fechaDeNotificacion!, 'El oficio no puede ser posterior a la fecha en que se recibió.');
+  const recibidoEl = orden.oficioHasta ?? orden.fechaDeNotificacion!;
+  exigir(oficioFecha! <= recibidoEl, 'El oficio no puede ser posterior a la fecha en que se recibió.');
   exigir(largo(recibidaPor, 3, 150), 'Escriba quién recibió el oficio: nombre y puesto.');
   exigir(recibidaALas === null || HORA.test(recibidaALas), 'La hora va como 14:30.');
   exigir((recibidaALas === null) === (origenDeLaHora === null), 'La hora lleva de dónde sale, y solo con hora.');

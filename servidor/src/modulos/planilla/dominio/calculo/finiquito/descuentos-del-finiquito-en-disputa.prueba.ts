@@ -18,6 +18,7 @@ const medida = (descuento: DescuentoDeCalculo, pediria: DescuentoDeCalculo | nul
   sinLugar: false,
   otrasFechas: [],
   sinEfectoDesde: null,
+  antecesoras: [],
 });
 
 const ordenado = (id: string, cambios: Partial<DescuentoDeCalculo> = {}) =>

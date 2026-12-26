@@ -20,6 +20,7 @@ export interface DatosDelOficio {
   receptorOrdenado: string | null;
   cuentaDeEntrega: string | null;
   queTraeElOficio: RespuestaSobreElExpediente | null;
+  continuaAId?: string | null;
   inicioSegunElOficio: InicioSegunElOficio | null;
   rigeDesde: string | null;
   traeAtrasos: AtrasosDelOficio | null;
@@ -36,7 +37,18 @@ export interface EntregaPorEnviar {
 }
 
 /** La orden guardada: lo del oficio, su referencia y si falta completarla. */
+/** Una orden reducida o aclarada que otra puede continuar; `puedeContinuarse` es falso si sigue vigente. */
+export interface OrdenContinuable {
+  descuentoId: string;
+  expediente: string | null;
+  fechaDeNotificacion: string | null;
+  resolucionRecibidaEl: string | null;
+  puedeContinuarse: boolean;
+}
+
 export interface OrdenDeEmbargo extends DatosDelOficio {
+  /** La primera de su cadena, si continúa a otra. */
+  ordenOriginalId?: string | null;
   referencia: string;
   porCompletar: boolean;
 }
@@ -99,6 +111,7 @@ export interface ResolucionConTerminacion extends Resolucion {
 
 export type TipoDeAutorizacion =
   | 'liberar'
+  | 'reasignar'
   | 'devolver'
   | 'cambiar_entrega'
   | 'corregir_recepcion'
@@ -126,6 +139,8 @@ export interface Autorizacion {
   descuentoId: string;
   tipo: TipoDeAutorizacion;
   resolucionId: string | null;
+  /** La orden a la que pasa lo retenido, en un traslado. */
+  ordenDestinoId?: string | null;
   monto: string | null;
   cambio: { anterior: Record<string, unknown>; nuevo: Record<string, unknown> } | null;
   motivo: string;
@@ -155,7 +170,7 @@ export interface Autorizacion {
   senaDeContrasena?: 'inicial' | 'no_consta' | null;
 }
 
-/** Lo que ve quien va a autorizar una liberación; la huella se devuelve al autorizar. */
+/** Lo que ve quien va a autorizar una liberación o un traslado; la huella se devuelve al autorizar. */
 export interface LoRevisado {
   entregaOrdenada: EntregaOrdenada | null;
   receptorOrdenado: string | null;
@@ -166,6 +181,8 @@ export interface LoRevisado {
   periodoHasta: string;
   otrasOrdenes: { descuentoId: string; registradaPorNombre: string | null }[];
   huellaDeLoRevisado: string;
+  /** Solo en un traslado: el beneficiario de la orden que recibe. */
+  beneficiarioNombre?: string | null;
 }
 
 export interface DetalleDeAutorizacion {
@@ -174,4 +191,12 @@ export interface DetalleDeAutorizacion {
   resolucion: Resolucion | null;
   orden: Descuento;
   otrasOrdenes: Descuento[];
+}
+
+/** Una orden a la que una resolución permite pasar lo retenido; sin `maximo`, el caso todavía no se puede. */
+export interface TrasladoPosible {
+  resolucionId: string;
+  ordenDestinoId: string;
+  expediente: string | null;
+  maximo: string | null;
 }

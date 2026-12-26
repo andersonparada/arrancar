@@ -8,6 +8,7 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-ordenes.js';
 import type { DatosDelOficio } from '../../dominio/embargos/datos-de-orden.js';
 import { nuevaReferenciaDeEmbargo } from '../../dominio/referencia-de-embargo.js';
+import { ContinuacionesDeOrdenesDrizzle } from './continuaciones-de-ordenes.drizzle.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { ordenesDeEmbargo } from './ordenes-de-embargo.tablas.js';
 
@@ -22,12 +23,19 @@ function aDto(fila: Fila): OrdenDeEmbargoDto {
   return orden;
 }
 
-export class RepositorioDeOrdenesDrizzle implements RepositorioDeOrdenesDeEmbargo {
-  async agregar(ubicacion: UbicacionDeOrden, oficio: DatosDelOficio): Promise<void> {
+export class RepositorioDeOrdenesDrizzle
+  extends ContinuacionesDeOrdenesDrizzle
+  implements RepositorioDeOrdenesDeEmbargo
+{
+  async agregar(
+    ubicacion: UbicacionDeOrden,
+    oficio: DatosDelOficio,
+    ordenOriginalId: string | null = null,
+  ): Promise<void> {
     for (let intento = 0; intento < INTENTOS; intento += 1) {
       const creadas = await transaccionEnCurso()
         .insert(ordenesDeEmbargo)
-        .values({ ...ubicacion, ...oficio, referencia: nuevaReferenciaDeEmbargo() })
+        .values({ ...ubicacion, ...oficio, ordenOriginalId, referencia: nuevaReferenciaDeEmbargo() })
         .onConflictDoNothing({ target: [ordenesDeEmbargo.empresaId, ordenesDeEmbargo.referencia] })
         .returning({ descuentoId: ordenesDeEmbargo.descuentoId });
       if (creadas.length > 0) return;

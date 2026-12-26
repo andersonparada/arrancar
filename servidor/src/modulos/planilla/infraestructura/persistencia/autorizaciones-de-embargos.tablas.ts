@@ -13,6 +13,7 @@ import {
   politicasDelDescuento,
 } from './alcance-de-descuento.js';
 import { reglasDeAutorizacion } from './autorizaciones-de-embargos.restricciones.js';
+import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { esquemaPlanilla } from './esquema-planilla.tablas.js';
 import { resolucionesDeEmbargos } from './resoluciones-de-embargos.tablas.js';
 
@@ -35,6 +36,8 @@ export const autorizacionesDeEmbargos = esquemaPlanilla.table(
     cambio: jsonb().$type<CambioAutorizado>(),
     /** La liberación o devolución que se retira. */
     dejaSinEfectoAId: uuid(),
+    /** La orden que recibe lo reasignado; `descuentoId` es la que lo pierde. */
+    ordenDestinoId: uuid(),
     motivo: text().notNull(),
     estado: text().$type<EstadoDeAutorizacion>().notNull().default('solicitada'),
     resueltaPor: uuid(),
@@ -53,6 +56,11 @@ export const autorizacionesDeEmbargos = esquemaPlanilla.table(
   (t) => [
     unique('autorizaciones_de_embargos_id_empresa_unico').on(t.id, t.empresaId),
     llaveDelDescuento('autorizaciones_descuento_fk', t),
+    foreignKey({
+      name: 'autorizaciones_destino_fk',
+      columns: [t.ordenDestinoId, t.empresaId],
+      foreignColumns: [descuentosProgramados.id, descuentosProgramados.empresaId],
+    }),
     foreignKey({
       name: 'autorizaciones_resolucion_fk',
       columns: [t.resolucionId, t.empresaId],

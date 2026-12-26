@@ -26,7 +26,9 @@ type Columnas = Record<
   | 'traeAtrasos'
   | 'montoDeAtrasos'
   | 'alcanzaLoRetenido'
-  | 'porCompletar',
+  | 'porCompletar'
+  | 'descuentoId'
+  | 'ordenOriginalId',
   AnyPgColumn
 >;
 
@@ -77,6 +79,7 @@ export const reglasDeOrden = (t: Columnas) => [
   ...reglasDelOficio(t),
   ...reglasDeLaEntrega(t),
   ...reglasDeLosAlimentos(t),
+  check('ordenes_de_embargo_original_es_otra', sql`${t.ordenOriginalId} <> ${t.descuentoId}`),
   check(
     'ordenes_de_embargo_completa',
     sql`${t.porCompletar} or ((${t.oficioNumero} is not null or ${t.oficioSinNumero}) and ${t.oficioFecha} is not null

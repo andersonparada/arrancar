@@ -19,6 +19,22 @@ export class LiberacionExcedeLaLinea extends ReglaDeNegocioInfringida {
   }
 }
 
+export class ReasignacionNoCorresponde extends ReglaDeNegocioInfringida {
+  readonly codigo = 'reasignacion_no_corresponde';
+
+  constructor() {
+    super('Este caso todavía no se puede pasar a otra orden. El dinero sigue retenido; pida instrucciones al juzgado.');
+  }
+}
+
+export class ReasignacionExcedeLaLinea extends ReglaDeNegocioInfringida {
+  readonly codigo = 'reasignacion_excede_la_linea';
+
+  constructor(maximo: number) {
+    super(`Lo que se pide pasar es más de lo que puede recibir esa orden: hasta Q${deCentavos(maximo)}.`);
+  }
+}
+
 export class DatosCambiadosAlAutorizar extends ReglaDeNegocioInfringida {
   readonly codigo = 'datos_cambiados_al_autorizar';
 

@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import type { Autorizacion, DetalleDeAutorizacion, LoRevisado } from '../../servicios/embargos.tipos';
 import type { Retencion } from '../../servicios/retenciones.tipos';
-import { detallesDeLaResolucionDelLote, detallesDeLoRevisado, lotesDeLiberaciones } from '../embargos/lo-revisado';
+import {
+  detallesDeLaResolucionDelLote,
+  detallesDeLoRevisado,
+  lotesDeLiberaciones,
+  rotulosDeLaDecision,
+} from '../embargos/lo-revisado';
 import { casillaDeAutorizar } from '../embargos/textos-de-autorizaciones';
 import { autorizarEnOrden } from '../embargos/usar-lote-de-liberaciones';
 import {
@@ -39,6 +44,7 @@ const linea = (cambios: Partial<Retencion> = {}): Retencion => ({
   liberada: parte('0.00', false),
   ...{ liberacionFrenada: null, situacion: null, urgente: false, vencido: false, alimentosEnCero: false },
   ...{ porInformar: [], impedimento: null, avisos: [], frenos: [] },
+  ...{ reasignado: '0.00', reasignadoA: [], puedePasarse: false },
   ...cambios,
 });
 
@@ -203,7 +209,7 @@ describe('liberaciones', () => {
     ({ id, tipo: 'liberar', estado: 'solicitada', resolucionId: 'r', cambio: null, ...cambios }) as Autorizacion;
 
   it('la solicitud pide resolución, monto y motivo', () => {
-    const vacia = { linea: linea(), resolucionId: null, monto: '', motivo: 'corto' };
+    const vacia = { linea: linea(), resolucionId: null, ordenDestinoId: null, monto: '', motivo: 'corto' };
     expect(Object.keys(erroresDeLiberacion(vacia))).toEqual(['resolucionId', 'monto', 'motivo']);
   });
 
@@ -219,6 +225,19 @@ describe('liberaciones', () => {
       if (d.autorizacion.id === 'a') throw new Error('Cambió.');
     });
     expect(resultado).toEqual({ hechas: 1, fallos: ['a: Cambió.'] });
+  });
+
+  it('en un traslado rotula a quién se entrega, su beneficiario y la orden que pierde', () => {
+    expect(rotulosDeLaDecision('reasignar')).toEqual({
+      entrega: 'Se entregará a',
+      orden: 'La orden que pierde el dinero',
+    });
+    const detalles = detallesDeLoRevisado({
+      beneficiarioNombre: 'Ana Pérez',
+      periodoDesde: '2026-12-01',
+      periodoHasta: '2026-12-15',
+    } as LoRevisado);
+    expect(detalles[0]).toMatchObject({ etiqueta: 'Beneficiario', valor: 'Ana Pérez' });
   });
 
   it('dice a quién iría el dinero', () => {

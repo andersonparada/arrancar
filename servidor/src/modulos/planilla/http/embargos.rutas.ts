@@ -4,6 +4,8 @@ import type { EmbargosControlador } from './embargos.controlador.js';
 import {
   esquemaConsultaDeLasQueLiberan,
   esquemaConsultaDeLoLiberable,
+  esquemaConsultaDeLoReasignable,
+  esquemaReasignacion,
   esquemaDecision,
   esquemaDevolucion,
   esquemaFiltroDeAutorizaciones,
@@ -32,7 +34,13 @@ export function rutasDeEmbargos(controlador: EmbargosControlador): FastifyPlugin
       preHandler: proteger({ permiso: 'planilla.descuentos.anular' }),
       handler: controlador.confirmarAnulacion,
     });
-    for (const rutas of [rutasDeLiberaciones, rutasDeResoluciones, rutasDeLaBandeja, rutasDeAutorizaciones])
+    for (const rutas of [
+      rutasDeLiberaciones,
+      rutasDeReasignaciones,
+      rutasDeResoluciones,
+      rutasDeLaBandeja,
+      rutasDeAutorizaciones,
+    ])
       await app.register(rutas(controlador));
   };
 }
@@ -55,6 +63,23 @@ function rutasDeLiberaciones(controlador: EmbargosControlador): FastifyPluginAsy
       schema: { tags, params: esquemaParamsDeOrden, body: esquemaLiberacion },
       preHandler,
       handler: controlador.solicitarLiberacion,
+    });
+  };
+}
+
+/** A qué órdenes se puede pasar lo retenido de una línea y pedirlo. */
+function rutasDeReasignaciones(controlador: EmbargosControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    const preHandler = proteger({ permiso: 'planilla.retenciones.solicitar_liberacion' });
+    app.get(`${RUTA_DE_LA_ORDEN}/reasignable`, {
+      schema: { tags, params: esquemaParamsDeOrden, querystring: esquemaConsultaDeLoReasignable },
+      preHandler,
+      handler: controlador.reasignable,
+    });
+    app.post(`${RUTA_DE_LA_ORDEN}/reasignaciones`, {
+      schema: { tags, params: esquemaParamsDeOrden, body: esquemaReasignacion },
+      preHandler,
+      handler: controlador.solicitarReasignacion,
     });
   };
 }

@@ -7,7 +7,7 @@ import { formasDe, supuestosPosibles, type Supuesto } from './dudas-de-la-orden.
 import { retenerEnOrden } from './embargos.js';
 import type { DescuentoDeCalculo } from './entrada.js';
 import { esAlimentosVigentes, fechaDeLaOrden, porOrdenDeEmbargo } from './orden-de-embargos.js';
-import type { MotivoSinMedir, OrdenParaMedir } from './orden-para-medir.js';
+import { reemplazadasEn, sonDelMismoEmbargo, type MotivoSinMedir, type OrdenParaMedir } from './orden-para-medir.js';
 import type { LineaCalculada } from './salida.js';
 import { esEmbargo } from '../datos-de-descuento.js';
 
@@ -17,6 +17,7 @@ const sinDudas = (descuento: DescuentoDeCalculo): OrdenParaMedir => ({
   sinLugar: false,
   otrasFechas: [],
   sinEfectoDesde: null,
+  antecesoras: [],
 });
 
 /** Las órdenes que cuentan: las leídas, con el descuento tal como se calculó si es uno de los del recibo. */
@@ -51,7 +52,8 @@ function lugaresDe(supuestos: readonly Supuesto[]): ReadonlyMap<DescuentoDeCalcu
 function lasDeDelante(medicion: Medicion, medida: OrdenParaMedir, supuesto: Supuesto): DescuentoDeCalculo[] {
   const propia = { orden: medida, forma: supuesto.get(medida.descuento.id)! };
   return medicion.ordenes
-    .filter((orden) => orden.descuento.id !== medida.descuento.id)
+    .filter((orden) => orden.descuento.id !== medida.descuento.id && !medicion.reemplazadas.has(orden.descuento.id))
+    .filter((orden) => !sonDelMismoEmbargo(orden, medida))
     .flatMap((orden) => {
       const forma = supuesto.get(orden.descuento.id)!;
       const delante = loQuePide(medicion, forma) > 0 && podriaIrDelante({ orden, forma }, propia);
@@ -135,6 +137,16 @@ function medidorDe(medicion: Medicion) {
   return { sinMedir, enDisputa };
 }
 
+/** La medición antes de saber qué pide cada orden. */
+function medicionDe(
+  contexto: ContextoDeEmbargos,
+  { margen, ordenes, corren }: Pick<Medicion, 'margen' | 'ordenes' | 'corren'>,
+): Medicion {
+  const reemplazadas = reemplazadasEn(ordenes, contexto.entrada.periodo.hasta);
+  const vacia = { pedidos: new Map(), lugares: new Map(), sinPedir: 'no' as const };
+  return { contexto, margen, ordenes, corren, reemplazadas, ...vacia };
+}
+
 /** Las órdenes que el cálculo tuvo presentes: las que corren y las que tienen línea, también la fijada a mano. */
 const presentesEn = (contexto: ContextoDeEmbargos, lineas: readonly LineaCalculada[]): ReadonlySet<string> =>
   new Set([
@@ -153,8 +165,7 @@ export function conLaDisputaMedida(
   const ordenes = conConceptoConocido(contexto, ordenesDe(contexto));
   if (ordenes.length === 0) return lineas;
   const corren = presentesEn(contexto, lineas);
-  const vacia = { pedidos: new Map(), lugares: new Map(), sinPedir: 'no' as const };
-  const medicion: Medicion = { contexto, margen, ordenes, corren, ...vacia };
+  const medicion = medicionDe(contexto, { margen, ordenes, corren });
   const { sinMedir, enDisputa } = medidorDe(medicion);
   const datos = datosDeLaMedicion(medicion, sinMedir);
   const porId = new Map(ordenes.map((orden) => [orden.descuento.id, orden]));
@@ -179,8 +190,7 @@ export function disputaDeLaOrden(
   contexto: ContextoDeEmbargos,
   { margen, ordenes, corren, id, monto }: OrdenesAMedir,
 ): { enDisputa: number; sinMedir: MotivoSinMedir | null } {
-  const vacia = { pedidos: new Map(), lugares: new Map(), sinPedir: 'no' as const };
-  const { sinMedir, enDisputa } = medidorDe({ contexto, margen, ordenes, corren, ...vacia });
+  const { sinMedir, enDisputa } = medidorDe(medicionDe(contexto, { margen, ordenes, corren }));
   const orden = ordenes.find(({ descuento }) => descuento.id === id);
   return { enDisputa: orden === undefined ? monto : enDisputa(orden, monto), sinMedir };
 }
