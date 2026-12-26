@@ -2,7 +2,7 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { PagoPorGuardar, RepositorioDePagos } from '../../aplicacion/puertos/puertos-de-pagos.js';
+import type { DatosCorregidos, PagoPorGuardar, RepositorioDePagos } from '../../aplicacion/puertos/puertos-de-pagos.js';
 import type { ConstanciaDeEntrega, PagoDePlanilla } from '../../dominio/pagos/datos-de-pago.js';
 import { pagoDePlanilla, reciboDelPago } from './pagos.mapeadores.js';
 import { pagosDeRecibos } from './pagos-de-recibos.tablas.js';
@@ -41,18 +41,7 @@ const delRecibo = (pagoId: string, reciboId: string) =>
 export class RepositorioDePagosDrizzle implements RepositorioDePagos {
   async agregar(pago: PagoPorGuardar): Promise<void> {
     const transaccion = transaccionEnCurso();
-    await transaccion.insert(pagos).values({
-      id: pago.id,
-      empresaId: deLaTransaccion.empresa(),
-      numero: pago.numero,
-      anio: pago.anio,
-      forma: pago.forma,
-      fecha: pago.fecha,
-      monto: deCentavos(pago.montoCentavos),
-      movimientoId: pago.movimientoId,
-      retiroId: pago.retiroId,
-      pagador: pago.pagador,
-    });
+    await transaccion.insert(pagos).values(filaDePago(pago));
     await transaccion.insert(pagosDeRecibos).values(pago.recibos.map((item) => this.filaDeRecibo(pago, item)));
     await transaccion
       .update(recibos)
@@ -133,11 +122,24 @@ export class RepositorioDePagosDrizzle implements RepositorioDePagos {
     return pagosConSusRecibos(filas);
   }
 
+  async corregir(id: string, { pagador, fechaDeEntrega, usuarioId, motivo }: DatosCorregidos): Promise<void> {
+    await transaccionEnCurso()
+      .update(pagos)
+      .set({ pagador, fechaDeEntrega, corregidoEn: new Date(), corregidoPor: usuarioId, motivoDeCorreccion: motivo })
+      .where(eq(pagos.id, id));
+  }
+
+  async cambiarConstancia(
+    pagoId: string,
+    { reciboId, constancia }: { reciboId: string; constancia: ConstanciaDeEntrega },
+  ): Promise<void> {
+    await transaccionEnCurso().update(pagosDeRecibos).set({ constancia }).where(delRecibo(pagoId, reciboId));
+  }
+
   private filaDeRecibo(
     pago: PagoPorGuardar,
     { recibo, localidadId, grupoDePagoId }: PagoPorGuardar['recibos'][number],
   ) {
-    const constancia = pago.entrega?.constancias.get(recibo.reciboId) ?? null;
     return {
       empresaId: deLaTransaccion.empresa(),
       pagoId: pago.id,
@@ -145,9 +147,40 @@ export class RepositorioDePagosDrizzle implements RepositorioDePagos {
       localidadId,
       grupoDePagoId,
       monto: deCentavos(recibo.netoCentavos),
-      entregadoEn: constancia === null ? null : new Date(),
-      entregadoPor: constancia === null ? null : (pago.entrega?.usuarioId ?? null),
-      constancia,
+      ...marcaDeEntrega(pago, recibo.reciboId),
     };
   }
+}
+
+function filaDePago(pago: PagoPorGuardar) {
+  const { id, numero, anio, forma, fecha, movimientoId, retiroId, pagador } = pago;
+  return {
+    ...{ id, numero, anio, forma, fecha, movimientoId, retiroId, pagador },
+    empresaId: deLaTransaccion.empresa(),
+    monto: deCentavos(pago.montoCentavos),
+    fechaDeEntrega: pago.fechaDeEntrega ?? null,
+    ...columnasDelReemplazo(pago.reemplazo),
+  };
+}
+
+function columnasDelReemplazo(reemplazo: PagoPorGuardar['reemplazo']) {
+  if (!reemplazo) return {};
+  return {
+    reemplazaAId: reemplazo.pagoAnteriorId,
+    corregidoEn: new Date(),
+    corregidoPor: reemplazo.usuarioId,
+    motivoDeCorreccion: reemplazo.motivo,
+  };
+}
+
+/** La marca conservada del pago que se corrige o, si no, la que se anota ahora. */
+function marcaDeEntrega({ entrega, entregasConservadas }: PagoPorGuardar, reciboId: string) {
+  const conservada = entregasConservadas?.get(reciboId);
+  if (conservada) {
+    const { en, por, constancia } = conservada;
+    return { entregadoEn: new Date(en), entregadoPor: por, constancia };
+  }
+  const constancia = entrega?.constancias.get(reciboId);
+  if (!entrega || !constancia) return { entregadoEn: null, entregadoPor: null, constancia: null };
+  return { entregadoEn: new Date(), entregadoPor: entrega.usuarioId, constancia };
 }

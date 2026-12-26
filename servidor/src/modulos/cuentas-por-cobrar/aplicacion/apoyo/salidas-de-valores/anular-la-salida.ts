@@ -8,19 +8,21 @@ import { RECURSO_DE_SALIDAS, type DependenciasDeSalidas } from './dependencias-d
 export interface SalidaPorAnular {
   salida: SalidaDeValores;
   motivo: string;
+  /** Solo al corregir la fecha de un pago: la reversa lleva la fecha original. Sin ella, hoy. */
+  fecha?: string;
 }
 
 /**
- * Anula con fecha de hoy una salida ya bloqueada y revisada: el dinero vuelve a estar guardado. Deja el rastro y publica
+ * Anula (con fecha de hoy, si no se dice otra) una salida ya bloqueada y revisada: el dinero vuelve a estar guardado. Deja el rastro y publica
  * la anulación en la transacción en curso.
  * @throws MesDeSalidaCerrado
  */
 export async function anularLaSalida(
   { salidas, auditoria, reloj, periodos, lecturas, publicadorEventos }: DependenciasDeSalidas,
   operador: Operador,
-  { salida, motivo }: SalidaPorAnular,
+  { salida, motivo, fecha: pedida }: SalidaPorAnular,
 ): Promise<void> {
-  const fecha = await reloj.hoy(operador);
+  const fecha = pedida ?? (await reloj.hoy(operador));
   if (!(await periodos.estadoDe(operador, fecha)).abierta) throw new MesDeSalidaCerrado();
   await auditoria.registrar({
     ...{ recurso: RECURSO_DE_SALIDAS, registroId: salida.id, accion: 'anular', motivo },

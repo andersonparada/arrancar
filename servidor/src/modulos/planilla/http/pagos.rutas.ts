@@ -7,6 +7,7 @@ import {
   esquemaCheques,
   esquemaConsultaDePagos,
   esquemaConsultaDeRetiros,
+  esquemaCorreccionDePago,
   esquemaDeshacerEntrega,
   esquemaEntregas,
   esquemaLiquidacion,
@@ -68,9 +69,25 @@ function rutasDeLasEntregas(app: Aplicacion, controlador: PagosControlador) {
   });
 }
 
+/** Anular o corregir: la corrección exige además, en el caso de uso, pagar y sacar del dinero guardado. */
+function rutasDeLoYaPagado(app: Aplicacion, controlador: PagosControlador) {
+  const { anular } = guardias();
+  const conId = { tags, params: esquemaParamsPago };
+  app.post(`${PAGOS}/:pagoId/anular`, {
+    schema: { ...conId, body: esquemaAnulacionDePago },
+    preHandler: anular,
+    handler: controlador.anular,
+  });
+  app.post(`${PAGOS}/:pagoId/corregir`, {
+    schema: { ...conId, body: esquemaCorreccionDePago },
+    preHandler: anular,
+    handler: controlador.corregir,
+  });
+}
+
 /** Lo que se hace con un pago ya registrado: verlo, anularlo, marcar la entrega y pedir el archivo de la banca. */
 function rutasDeUnPago(app: Aplicacion, controlador: PagosControlador) {
-  const { ver, anular } = guardias();
+  const { ver } = guardias();
   const conId = { tags, params: esquemaParamsPago };
   app.get(PAGOS, {
     schema: { tags, querystring: esquemaConsultaDePagos },
@@ -78,11 +95,7 @@ function rutasDeUnPago(app: Aplicacion, controlador: PagosControlador) {
     handler: controlador.listar,
   });
   app.get(`${PAGOS}/:pagoId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
-  app.post(`${PAGOS}/:pagoId/anular`, {
-    schema: { ...conId, body: esquemaAnulacionDePago },
-    preHandler: anular,
-    handler: controlador.anular,
-  });
+  rutasDeLoYaPagado(app, controlador);
   rutasDeLasEntregas(app, controlador);
   app.get(`${PAGOS}/:pagoId/archivo-de-banca`, {
     schema: conId,

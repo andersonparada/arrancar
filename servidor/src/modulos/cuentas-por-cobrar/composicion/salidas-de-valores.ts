@@ -5,6 +5,10 @@ import '../../core/contratos/contabilidad.contratos.js';
 import '../../core/contratos/planilla-dinero-guardado.contratos.js';
 import '../../core/contratos/cuentas-por-pagar-dinero-guardado.contratos.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
+import type { DependenciasDeSalidasDePlanilla } from '../aplicacion/apoyo/salidas-de-valores/sacar-la-de-planilla.js';
+import { ReponerSalidaDePlanilla } from '../aplicacion/casos-uso/salidas-de-valores/reponer-salida-de-planilla.js';
+import { RevisarPagoDePlanilla } from '../aplicacion/casos-uso/salidas-de-valores/revisar-pago-de-planilla.js';
+import { RepositorioDeAjustesDeConteoDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes-de-conteo.drizzle.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { AnularSalidaDePlanilla } from '../aplicacion/casos-uso/salidas-de-valores/anular-salida-de-planilla.js';
 import { DevolverDeProveedor } from '../aplicacion/casos-uso/salidas-de-valores/devolver-de-proveedor.js';
@@ -66,11 +70,27 @@ function atenderAPlanilla(dependencias: ReturnType<typeof dependenciasDeSalidas>
   mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.sacar_para_planilla', (datos, operador) =>
     sacar.ejecutar(operador, datos),
   );
+  atenderLaCorreccionDePagos(completas);
   mediador.responder('cuentas-por-cobrar', 'planilla.salio_del_dinero_guardado', async (documento) =>
     (await dependencias.salidas.hayVigenteDePlanilla(documento)) ? true : null,
   );
   mediador.escuchar('cuentas-por-cobrar', 'planilla.pago_en_efectivo_anulado', (datos, operador) =>
     anular.ejecutar(operador, datos),
+  );
+}
+
+/** «Corregir el pago»: revisar el dinero guardado y reponer la salida con la fecha real. */
+function atenderLaCorreccionDePagos(completas: DependenciasDeSalidasDePlanilla): void {
+  const revisar = new RevisarPagoDePlanilla({
+    ...completas,
+    ajustesDeConteo: new RepositorioDeAjustesDeConteoDrizzle(),
+  });
+  const reponer = new ReponerSalidaDePlanilla(completas);
+  mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.revisar_pago_de_planilla', (datos, operador) =>
+    revisar.ejecutar(operador, datos),
+  );
+  mediador.atender('cuentas-por-cobrar', 'cuentas-por-cobrar.reponer_salida_de_planilla', (datos, operador) =>
+    reponer.ejecutar(operador, datos),
   );
 }
 

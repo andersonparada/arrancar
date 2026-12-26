@@ -1,13 +1,14 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { avisosDeBancarizacion } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { ConstanciaDeEntrega, ReciboPorPagar } from '../../../dominio/pagos/datos-de-pago.js';
 import { PagoSinBancoConBancosActivo } from '../../../dominio/pagos/errores-de-pago.js';
-import { exigirPagador } from '../../../dominio/pagos/reglas-de-pago.js';
+import { fechaAparte } from '../../../dominio/pagos/correccion-de-pago.js';
+import { exigirFechaDePago, exigirPagador } from '../../../dominio/pagos/reglas-de-pago.js';
 import { exigirConstancia } from '../../../dominio/pagos/reglas-de-retiro.js';
 import type { PagoPorGuardar } from '../../puertos/puertos-de-pagos.js';
 import type { PagoDto } from '../../dto/pago.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { armarElPago, reservarElPago } from './armado-del-pago.js';
+import { avisosAlPagar } from './avisos-al-pagar-sin-banco.js';
 import {
   ejecutarUnaVezEnPagos,
   exigirMontosParaPagar,
@@ -34,6 +35,8 @@ export interface SolicitudSinBanco {
   fecha?: string | null;
   /** «Del dinero guardado de las ventas»: el efectivo sale de ahí, con Bancos activo o sin él. */
   delDineroGuardado?: boolean | undefined;
+  /** `AAAA-MM-DD`: el día en que de verdad se entregó, si no es `fecha` (p. ej. se anota después de contar). */
+  fechaDeEntrega?: string | null;
 }
 
 interface PedidoRevisado {
@@ -91,9 +94,11 @@ export class PagarSinBanco {
     const recibos = await this.registrador.recibosPagables(solicitud.recibos.map(({ reciboId }) => reciboId));
     if (solicitud.delDineroGuardado) await this.dependencias.dineroGuardado.tomarTurno(operador);
     const aviso = await exigirQuienAproboNoPaga(this.dependencias, { operador, recibos, decision: SIN_APROBACION });
-    const pago = await this.pagar(operador, { pagador, recibos, fecha, constancias });
+    const entregadoEl = await this.diaDeEntrega(operador, solicitud.fechaDeEntrega, fecha);
+    const pago = await this.pagar(operador, { pagador, recibos, fecha, constancias, entregadoEl });
     await dejarRastroDeAproboYPaga(this.dependencias, { pagoId: pago.id, aviso });
-    const avisos = conAvisoDeAproboYPaga(await this.avisos(recibos, fecha), aviso);
+    const delDia = await avisosAlPagar(this.dependencias, { operador, solicitud, recibos, fecha, entregadoEl });
+    const avisos = conAvisoDeAproboYPaga(delDia, aviso);
     const ficha = await fichaDelPagoPorId(this.dependencias, pago.id, { vista, avisos });
     if (solicitud.delDineroGuardado) await this.sacarDeLoGuardado(operador, { pago, recibos });
     return ficha;
@@ -135,25 +140,25 @@ export class PagarSinBanco {
       recibos: ReciboPorPagar[];
       fecha: string;
       constancias: ReadonlyMap<string, ConstanciaDeEntrega>;
+      entregadoEl: string;
     },
   ) {
-    const { pagador, recibos, fecha, constancias } = datos;
+    const { pagador, recibos, fecha, constancias, entregadoEl } = datos;
     const reservado = await reservarElPago(this.dependencias, fecha);
     const pago = await armarElPago(
       this.dependencias,
       { reservado, recibos, pago: { forma: 'efectivo_sin_banco', fecha, pagador } },
       { usuarioId: operador.usuarioId, constancias },
     );
-    await this.registrador.guardar(operador, pago);
-    return pago;
+    const conDia = { ...pago, fechaDeEntrega: fechaAparte(entregadoEl, fecha) };
+    await this.registrador.guardar(operador, conDia);
+    return conDia;
   }
 
-  /** La bancarización por recibo (C8): un solo recibo en efectivo que llega al umbral. */
-  private async avisos(recibos: ReciboPorPagar[], fecha: string) {
-    const umbral = await this.dependencias.politicas.umbralDeBancarizacion(fecha);
-    return avisosDeBancarizacion(
-      recibos.map((recibo) => ({ nombre: recibo.nombreDelTrabajador, montoCentavos: recibo.netoCentavos })),
-      umbral,
-    );
+  /** El día real de entrega: el escrito aparte, que no puede ser futuro, o el de los libros. */
+  private async diaDeEntrega(operador: Operador, escrito: string | null | undefined, fecha: string): Promise<string> {
+    if (!escrito) return fecha;
+    exigirFechaDePago(escrito, await this.dependencias.reloj.hoy(operador));
+    return escrito;
   }
 }

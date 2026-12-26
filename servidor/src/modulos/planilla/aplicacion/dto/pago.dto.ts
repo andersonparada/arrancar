@@ -44,6 +44,15 @@ export interface PagoDto {
   avisos: AvisoDePago[];
   /** Solo en la ficha de un pago en efectivo: salió del dinero guardado y su anulación lo devuelve allí. */
   salioDelDineroGuardado?: boolean;
+  fechaDeEntrega: string | null;
+  reemplazaAId: string | null;
+  corregidoEn: string | null;
+  corregidoPor: string | null;
+  motivoDeCorreccion: string | null;
+  /** Solo en la ficha: el pago al que sustituye, el que lo corrigió y quién hizo la corrección. */
+  reemplazaA?: { id: string; numero: number; anio: number } | null;
+  reemplazadoPor?: { id: string; numero: number; anio: number } | null;
+  corregidoPorNombre?: string | null;
 }
 
 /** Un retiro de efectivo; `repartido` es la suma de sus pagos vigentes y `disponible` lo que queda por repartir. */

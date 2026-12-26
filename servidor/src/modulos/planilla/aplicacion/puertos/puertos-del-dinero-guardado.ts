@@ -2,6 +2,9 @@ import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type {
   DocumentoPagadoConLoGuardado,
   PagoEnEfectivoAnulado,
+  PagoPorRevisar,
+  ReposicionDeSalida,
+  RevisionDelPago,
   SalidaParaPlanilla,
 } from '../../../core/contratos/planilla-dinero-guardado.contratos.js';
 
@@ -20,4 +23,7 @@ export interface DineroGuardadoDeVentas {
   salioDeAhi(operador: Operador, documento: DocumentoPagadoConLoGuardado): Promise<boolean>;
   /** Quien guardó la salida la anula o la corrige; si el pago no salió de ahí, no pasa nada. */
   pagoAnulado(operador: Operador, anulado: PagoEnEfectivoAnulado): Promise<void>;
+  revisar(operador: Operador, pago: PagoPorRevisar): Promise<RevisionDelPago>;
+  /** Va de último: anula la salida anterior con su fecha y saca la nueva con la suya. */
+  reponer(operador: Operador, reposicion: ReposicionDeSalida): Promise<void>;
 }

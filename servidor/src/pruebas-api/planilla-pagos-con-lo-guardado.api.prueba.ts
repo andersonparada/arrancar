@@ -141,7 +141,7 @@ describe('pagar la planilla del dinero guardado, con Bancos activo', () => {
       codigo: 'efectivo_guardado_insuficiente',
       mensaje:
         'No alcanza el efectivo guardado en esa fecha, porque el pago anulado volvió con fecha de hoy. ' +
-        'No se registró nada. Deje vacía la «Fecha de entrega» para registrarlo con fecha de hoy.',
+        'No se registró nada. Anótelo con fecha de hoy y guarde el día en que se entregó.',
     });
     expect(await estadoDe(planillaId)).toEqual({ planilla: 'aprobada', recibo: 'pendiente' });
     expect(await efectivo()).toBe('3000.00');

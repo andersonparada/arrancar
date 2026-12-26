@@ -50,6 +50,12 @@ export interface PagoDePlanilla {
   estado: EstadoDelPago;
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
+  /** El día en que se entregó el efectivo, si no es `fecha` (la de los libros). Manda en el ISR y en la boleta. */
+  fechaDeEntrega: string | null;
+  reemplazaAId: string | null;
+  corregidoEn: string | null;
+  corregidoPor: string | null;
+  motivoDeCorreccion: string | null;
   recibos: ReciboDelPago[];
 }
 

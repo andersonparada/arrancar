@@ -41,6 +41,19 @@ export const esquemaPagoSinBanco = z.object({
   pagador: textoObligatorio(150),
   fecha: fechaOpcional(),
   delDineroGuardado: z.boolean().optional(),
+  /** El día en que de verdad se entregó, si no es el de los libros. */
+  fechaDeEntrega: fechaOpcional(),
+  claveDeIdempotencia,
+});
+
+export const esquemaCorreccionDePago = z.object({
+  motivo,
+  fechaDeEntrega: z.iso.date('Escriba qué día se entregó el dinero.'),
+  pagador: textoObligatorio(150),
+  constancias: z
+    .array(z.object({ reciboId: idObligatorio(), constancia }))
+    .max(500)
+    .optional(),
   claveDeIdempotencia,
 });
 
@@ -107,6 +120,7 @@ export const esquemaConsultaDeRetiros = z.object({ estado: z.enum(['abierto', 'l
 export type TransferenciaSolicitada = z.infer<typeof esquemaTransferencia>;
 export type ChequesSolicitados = z.infer<typeof esquemaCheques>;
 export type PagoSinBancoSolicitado = z.infer<typeof esquemaPagoSinBanco>;
+export type CorreccionDePagoSolicitada = z.infer<typeof esquemaCorreccionDePago>;
 export type AnulacionDePagoSolicitada = z.infer<typeof esquemaAnulacionDePago>;
 export type RetiroSolicitado = z.infer<typeof esquemaRetiro>;
 export type RepartoSolicitado = z.infer<typeof esquemaReparto>;

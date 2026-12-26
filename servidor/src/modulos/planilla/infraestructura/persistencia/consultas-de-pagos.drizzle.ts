@@ -8,6 +8,7 @@ import type {
   CuentaBancariaDelTrabajador,
   FiltroDePagos,
 } from '../../aplicacion/puertos/puertos-de-pagos.js';
+import { anotadoEn, hayIsrEn, ligasDelPago } from './consultas-de-correccion.drizzle.js';
 import type { PagoDePlanilla, ReciboPorPagar, RetiroDePlanilla } from '../../dominio/pagos/datos-de-pago.js';
 import { retiroDePlanilla } from './pagos.mapeadores.js';
 import { pagos } from './pagos.tablas.js';
@@ -120,6 +121,12 @@ export class ConsultasDePagosDrizzle implements ConsultasDePagos {
       .limit(200);
     return pagosConSusRecibos(filas);
   }
+
+  anotadoEn = anotadoEn;
+
+  ligasDe = ligasDelPago;
+
+  tienenIsr = hayIsrEn;
 
   async nombresDeTrabajadores(ids: readonly string[]): Promise<Map<string, string>> {
     if (ids.length === 0) return new Map();

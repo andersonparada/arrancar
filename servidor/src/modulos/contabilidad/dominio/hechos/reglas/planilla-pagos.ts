@@ -42,6 +42,12 @@ function debeDeSueldos(recibos: Pago['recibos']): LineaPlanificada[] {
   }));
 }
 
+/** «Corrige el pago 2027-14: se entregó el 09/01/2027», en la reversa y en el pago nuevo. */
+function glosaDeLaCorreccion({ anio, numero, entregadoEl }: NonNullable<Pago['correccion']>): string {
+  const [a, mes, dia] = entregadoEl.split('-');
+  return `Corrige el pago ${anioConNumero(anio, numero)}: se entregó el ${dia}/${mes}/${a}`;
+}
+
 /** Pagar recibos cancela sueldos por pagar por persona contra el banco, el efectivo del retiro o la caja general. */
 export class ReglaDePagoDePlanillaRegistrado implements ReglaDeHecho {
   readonly nombres = ['planilla.pago_registrado'] as const;
@@ -53,7 +59,11 @@ export class ReglaDePagoDePlanillaRegistrado implements ReglaDeHecho {
       tipo: 'partida',
       partida: {
         fechaDelHecho: datos.fecha,
-        glosa: glosaDe(`Pago ${anioConNumero(datos.anio, datos.numero)} de planilla (${nombreEnGlosa(datos.forma)})`),
+        glosa: glosaDe(
+          datos.correccion
+            ? glosaDeLaCorreccion(datos.correccion)
+            : `Pago ${anioConNumero(datos.anio, datos.numero)} de planilla (${nombreEnGlosa(datos.forma)})`,
+        ),
         origen: { modulo: RECURSO_DE_PAGOS_DE_PLANILLA, documentoId: datos.pagoId },
         lineas: [...debeDeSueldos(datos.recibos), haberDelPago(datos, evento.nombre)],
       },
@@ -73,7 +83,9 @@ export class ReglaDePagoDePlanillaAnulado implements ReglaDeHecho {
         fechaDelHecho: datos.fechaDeAnulacion,
         origen: { modulo: RECURSO_DE_PAGOS_DE_PLANILLA, documentoId: datos.pagoId },
         cancelacion: formaSegunBancos(datos.anulacionEnBancos),
-        motivo: `Pago ${anioConNumero(datos.anio, datos.numero)} de planilla anulado`,
+        motivo: datos.correccion
+          ? glosaDeLaCorreccion(datos.correccion)
+          : `Pago ${anioConNumero(datos.anio, datos.numero)} de planilla anulado`,
       },
     };
   }

@@ -269,9 +269,8 @@ declare module '../eventos/bus-eventos.js' {
     /** Se anuló un pago: `fechaDeAnulacion` es la fecha contable de la reversa. */
     'planilla.pago_anulado': DatosDelPagoEnElEvento & AnulacionContable;
     /**
-     * Una persona de un pago en efectivo sin banco no recibió su dinero: sale del pago, el efectivo vuelve a la caja y su
-     * sueldo queda por pagar. `recibos` trae solo ese recibo, `montoCentavos` es el suyo y `fecha`, el día en que se
-     * deshizo. El resto del pago no cambia.
+     * Una persona de un pago en efectivo sin banco no recibió: sale del pago, el efectivo vuelve a la caja y su sueldo queda
+     * por pagar. `recibos` y `montoCentavos` son solo los suyos; `fecha`, el día en que se deshizo.
      */
     'planilla.entrega_de_pago_deshecha': DatosDelPagoEnElEvento;
     'planilla.retiro_abierto': DatosDelRetiroEnElEvento;

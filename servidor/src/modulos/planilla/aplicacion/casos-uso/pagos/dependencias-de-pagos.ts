@@ -26,6 +26,7 @@ import type {
 import type { DineroGuardadoDeVentas } from '../../puertos/puertos-del-dinero-guardado.js';
 import type { RepositorioDePlanillas } from '../../puertos/puertos-de-planillas.js';
 import type { PoliticasContables } from '../../puertos/puertos-de-provisiones.js';
+import type { PoliticasDeDeclaraciones } from '../../puertos/puertos-de-declaraciones.js';
 import type { EmbargosDelFiniquito } from '../../puertos/puertos-de-descuentos-del-finiquito.js';
 
 /** Lo que usan los casos de uso de pagos y retiros. */
@@ -49,6 +50,7 @@ export interface DependenciasDePagos {
   politicasContables: PoliticasContables;
   operaciones: RegistroDeOperaciones;
   embargosDelFiniquito: Pick<EmbargosDelFiniquito, 'recibosSinConsiderar'>;
+  politicasDelIsr: Pick<PoliticasDeDeclaraciones, 'mesDeRetencionDelIsr'>;
 }
 
 export const RECURSO_DE_PAGOS = 'planilla.pagos';

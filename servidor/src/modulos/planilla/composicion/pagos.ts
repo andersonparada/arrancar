@@ -15,6 +15,7 @@ import {
   ObtenerRetiro,
 } from '../aplicacion/casos-uso/pagos/consultas-de-pagos.js';
 import type { DependenciasDePagos } from '../aplicacion/casos-uso/pagos/dependencias-de-pagos.js';
+import { CorregirPago } from '../aplicacion/casos-uso/pagos/corregir-pago.js';
 import { GenerarArchivoDeBanca } from '../aplicacion/casos-uso/pagos/generar-archivo-de-banca.js';
 import { PagarConCheques } from '../aplicacion/casos-uso/pagos/pagar-con-cheques.js';
 import { PagarPorTransferencia } from '../aplicacion/casos-uso/pagos/pagar-por-transferencia.js';
@@ -53,6 +54,7 @@ import { PagosDeRetencionesDrizzle } from '../infraestructura/persistencia/pagos
 import { RepositorioDeAbonosDrizzle } from '../infraestructura/persistencia/repositorio-de-abonos.drizzle.js';
 import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/consultas-de-descuentos.drizzle.js';
 import { PoliticasDePagosEnConfiguracion } from '../infraestructura/politicas-de-pagos-en-configuracion.js';
+import { PoliticasDeDeclaracionesEnConfiguracion } from '../infraestructura/politicas-de-declaraciones-en-configuracion.js';
 import { lectorDeCifras } from './cifras.js';
 import { EmbargosDelFiniquitoDrizzle } from '../infraestructura/persistencia/embargos-del-finiquito.drizzle.js';
 
@@ -105,6 +107,7 @@ function dependenciasDePagos(): DependenciasDePagos {
     politicasContables: new PoliticasContablesEnConfiguracion(new VigenciasDeProvisionesDrizzle()),
     operaciones: new RegistroDeOperacionesDrizzle(),
     embargosDelFiniquito: new EmbargosDelFiniquitoDrizzle(),
+    politicasDelIsr: new PoliticasDeDeclaracionesEnConfiguracion(),
   };
 }
 
@@ -116,6 +119,7 @@ function controladorDePagos(dependencias: DependenciasDePagos) {
     cheques: new PagarConCheques(dependencias),
     sinBanco: new PagarSinBanco(dependencias),
     anular: new AnularPago(dependencias),
+    corregir: new CorregirPago(dependencias),
     entregar: new MarcarEntregado(dependencias),
     deshacerEntrega: new DeshacerEntregaDeRecibo({
       ...dependencias,

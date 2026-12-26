@@ -27,7 +27,11 @@ interface DatosDeLaCondicion {
 /** El día en que se entregó cada recibo, según su pago vigente. */
 async function entregasDe(reciboIds: string[]): Promise<Map<string, string>> {
   const filas = await transaccionEnCurso()
-    .select({ reciboId: pagosDeRecibos.reciboId, fecha: pagos.fecha })
+    // El día real: con el de los libros parecería que se pagó tarde.
+    .select({
+      reciboId: pagosDeRecibos.reciboId,
+      fecha: sql<string>`coalesce(${pagos.fechaDeEntrega}, ${pagos.fecha})::text`,
+    })
     .from(pagosDeRecibos)
     .innerJoin(pagos, eq(pagos.id, pagosDeRecibos.pagoId))
     .where(and(inArray(pagosDeRecibos.reciboId, reciboIds), eq(pagosDeRecibos.vigente, true)));

@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { DeshacerEntregaDeRecibo } from '../aplicacion/casos-uso/pagos/deshacer-entrega-de-recibo.js';
+import type { CorregirPago } from '../aplicacion/casos-uso/pagos/corregir-pago.js';
 import type { AnularPago } from '../aplicacion/casos-uso/pagos/anular-pago.js';
 import type { ListarPagos, ObtenerPago } from '../aplicacion/casos-uso/pagos/consultas-de-pagos.js';
 import type { GenerarArchivoDeBanca } from '../aplicacion/casos-uso/pagos/generar-archivo-de-banca.js';
@@ -15,6 +16,7 @@ import type {
   AnulacionDePagoSolicitada,
   ChequesSolicitados,
   ConsultaDePagos,
+  CorreccionDePagoSolicitada,
   EntregaPorDeshacer,
   EntregasSolicitadas,
   PagoSinBancoSolicitado,
@@ -29,6 +31,7 @@ export interface CasosDeUsoDePagos {
   cheques: PagarConCheques;
   sinBanco: PagarSinBanco;
   anular: AnularPago;
+  corregir: CorregirPago;
   entregar: MarcarEntregado;
   deshacerEntrega: DeshacerEntregaDeRecibo;
   archivoDeBanca: GenerarArchivoDeBanca;
@@ -86,6 +89,14 @@ export class PagosControlador {
       pagoId: solicitud.params.pagoId,
       solicitud: solicitud.body,
       vista: vistaDeMontosDe(solicitud),
+    });
+
+  corregir = (solicitud: FastifyRequest<{ Params: ParamsPago; Body: CorreccionDePagoSolicitada }>) =>
+    this.casosDeUso.corregir.ejecutar(operadorDe(solicitud), {
+      pagoId: solicitud.params.pagoId,
+      solicitud: solicitud.body,
+      vista: vistaDeMontosDe(solicitud),
+      puedePagar: contextoDe(solicitud).permisos.has('planilla.pagos.pagar'),
     });
 
   entregar = (solicitud: FastifyRequest<{ Params: ParamsPago; Body: EntregasSolicitadas }>) =>

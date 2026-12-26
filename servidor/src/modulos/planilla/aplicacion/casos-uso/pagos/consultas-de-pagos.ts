@@ -1,6 +1,6 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { EstadoDelRetiro } from '../../../dominio/pagos/datos-de-pago.js';
+import type { EstadoDelRetiro, PagoDePlanilla } from '../../../dominio/pagos/datos-de-pago.js';
 import { proyectarPago, proyectarRetiro, type PagoDto, type RetiroDto } from '../../dto/pago.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { FiltroDePagos } from '../../puertos/puertos-de-pagos.js';
@@ -31,18 +31,28 @@ export class ListarPagos {
 
 /** Un pago con sus recibos y, si fue en efectivo, si salió del dinero guardado. @throws RecursoNoEncontrado */
 export class ObtenerPago {
-  constructor(private readonly dependencias: Lectura & Pick<DependenciasDePagos, 'dineroGuardado'>) {}
+  constructor(private readonly dependencias: Lectura & Pick<DependenciasDePagos, 'dineroGuardado' | 'custodios'>) {}
 
   ejecutar(operador: Operador, datos: { pagoId: string; vista: VistaDeMontos }): Promise<PagoDto> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const pago = await this.dependencias.pagos.buscar(datos.pagoId);
       if (!pago) throw new RecursoNoEncontrado('El pago');
-      const ficha = await fichaDelPago(this.dependencias, pago, { vista: datos.vista });
+      const ficha = {
+        ...(await fichaDelPago(this.dependencias, pago, { vista: datos.vista })),
+        ...(await this.correcciones(pago)),
+      };
       if (pago.forma !== 'efectivo_sin_banco') return ficha;
       const documento = { pagoDePlanillaId: pago.id };
       const salio = await this.dependencias.dineroGuardado.salioDeAhi(operador, documento);
       return { ...ficha, salioDelDineroGuardado: salio };
     });
+  }
+
+  private async correcciones(pago: PagoDePlanilla) {
+    const { consultas, custodios } = this.dependencias;
+    const { anterior, posterior } = await consultas.ligasDe(pago);
+    const corregidoPorNombre = pago.corregidoPor ? await custodios.nombreDelUsuario(pago.corregidoPor) : null;
+    return { reemplazaA: anterior, reemplazadoPor: posterior, corregidoPorNombre };
   }
 }
 

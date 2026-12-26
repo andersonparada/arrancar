@@ -40,6 +40,8 @@ export interface FilaDeSalida {
   conceptoNombre: string | null;
   registradaPor: string | null;
   anulacion: { fecha: string; motivo: string } | null;
+  /** El día en que se entregó el pago de Planilla, si no es la fecha de la salida. */
+  entregadoEl?: string | null;
 }
 
 export interface ConsultasDeSalidasDeValores {

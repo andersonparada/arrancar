@@ -38,6 +38,11 @@ export function pagoDePlanilla(fila: FilaDePago, recibos: ReciboDelPago[]): Pago
     estado: fila.estado,
     fechaDeAnulacion: fila.fechaDeAnulacion,
     motivoDeAnulacion: fila.motivoDeAnulacion,
+    fechaDeEntrega: fila.fechaDeEntrega,
+    reemplazaAId: fila.reemplazaAId,
+    corregidoEn: fila.corregidoEn?.toISOString() ?? null,
+    corregidoPor: fila.corregidoPor,
+    motivoDeCorreccion: fila.motivoDeCorreccion,
     recibos,
   };
 }

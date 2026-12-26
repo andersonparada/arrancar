@@ -3,6 +3,8 @@ import {
   AVISO_DEL_SOBRANTE_DEL_DIA,
   avisoDeDepositoYaSalido,
   avisoDeDineroYaContado,
+  avisoDeFaltanteQueEraElPago,
+  avisosDelPagoCorregido,
   avisosDelDepositoCambiado,
   avisosDelDepositoCorregido,
   avisosDelDepositoNuevo,
@@ -121,5 +123,21 @@ describe('un depósito anotado después del ajuste: el ajuste no lo tomó en cue
 
   it('bajar su total sigue avisando que el depósito baja lo guardado', () => {
     expect(corregir('2027-01-03', 40000)).toEqual([avisoDeDepositoYaSalido('2027-01-05')]);
+  });
+});
+
+describe('el día real de un pago de Planilla y un faltante ya ajustado', () => {
+  const faltante = [ajuste('faltante', '2027-01-10', ANTES_DE_ANOTARLO)];
+  const antes = { fecha: '2027-01-11', totalCentavos: 650000 };
+  const corregir = (fecha: string, ajustes = faltante) =>
+    avisosDelPagoCorregido({ antes, despues: { ...antes, fecha }, anotadoEn: ANOTADO }, ajustes);
+
+  it('avisa si el pago pasa a antes de un conteo que se ajustó sin tomarlo en cuenta', () => {
+    expect(corregir('2027-01-09')).toEqual([avisoDeFaltanteQueEraElPago('2027-01-10')]);
+  });
+
+  it('no avisa si queda después del conteo ni por un sobrante', () => {
+    expect(corregir('2027-01-12')).toEqual([]);
+    expect(corregir('2027-01-09', [ajuste('sobrante', '2027-01-10', ANTES_DE_ANOTARLO)])).toEqual([]);
   });
 });

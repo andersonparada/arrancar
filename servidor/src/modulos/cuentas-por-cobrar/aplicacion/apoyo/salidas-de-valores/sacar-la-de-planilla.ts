@@ -32,7 +32,7 @@ async function explicarElPagoAnulado(
 export async function sacarLaDePlanilla(
   dependencias: DependenciasDeSalidasDePlanilla,
   operador: Operador,
-  { fecha, montoCentavos, pagosAnulados = [], ...pedido }: SalidaParaPlanilla,
+  { fecha, montoCentavos, pagosAnulados = [], motivo = MOTIVO, ...pedido }: SalidaParaPlanilla,
 ): Promise<SalidaDeValores> {
   const { permisosDeUsuario, reloj } = dependencias;
   await exigirPermisoDeSacar(permisosDeUsuario, operador);
@@ -40,7 +40,7 @@ export async function sacarLaDePlanilla(
     ...pedido,
     destino: 'planilla',
     efectivoCentavos: montoCentavos,
-    motivo: MOTIVO,
+    motivo,
   });
   const hoy = await reloj.hoy(operador);
   await revisarLaSalida(dependencias, operador, { contenido, fecha, hoy }).catch((rechazo: unknown) =>
