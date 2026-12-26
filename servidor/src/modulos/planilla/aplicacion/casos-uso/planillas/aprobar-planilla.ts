@@ -45,7 +45,7 @@ export class AprobarPlanilla {
    * `planilla.planilla_aprobada` dentro de la misma transacción. Avisa (`retencion_sin_beneficiario`) de lo retenido sin
    * beneficiario, sin bloquear.
    * @throws EmbargoFijadoSobreElTope, MontosSinPermiso, PlanillaNoCalculada, OriginalDeLaComplementariaNoVigente, PlanillaFueraDeAlcance, MesDeIgssPresentado, PeriodoContableCerrado,
-   *   IntervinienteNoPuedeAprobar, MotivoBajoMinimoRequerido, MotivoSinDocumentoRequerido, LocalidadSinDepartamentoAlAprobar o MotivoDiasSinAnotarRequerido.
+   *   IntervinienteNoPuedeAprobar, MotivoBajoMinimoRequerido, MotivoSinDocumentoRequerido, LocalidadSinDepartamentoAlAprobar, MotivoDiasSinAnotarRequerido o MotivoSinIgssRequerido.
    */
   ejecutar(
     operador: Operador,
@@ -166,12 +166,12 @@ export class AprobarPlanilla {
     planilla: Readonly<PropiedadesDePlanilla>,
     solicitud: SolicitudDeAprobacionDto,
   ) {
-    const { motivoJornadasSinRepartir: motivo, motivoDiasSinAnotar } = solicitud;
+    const { motivoJornadasSinRepartir: motivo } = solicitud;
     await exigirJornadasRepartidas(this.dependencias, operador, { planilla, motivo });
     const { politicas, aprobacion } = this.dependencias;
     await exigirDiasAlDia(this.dependencias, operador, planilla.id.valor);
     const politica = await politicas.paraAprobar(operador);
-    await exigirLaRevision(this.dependencias, operador, { planilla, politica, motivo: motivoDiasSinAnotar });
+    await exigirLaRevision(this.dependencias, operador, { planilla, politica, solicitud });
     if (politica.exigirPeriodoAbierto) await this.exigirPeriodo(operador, planilla);
     const hallazgos = hallazgosParaDecidir(await aprobacion.hallazgos(planilla.id.valor));
     return decidirAprobacion(

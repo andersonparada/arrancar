@@ -154,6 +154,12 @@ describe('CambiarFunciones: los fallos de autorización', () => {
   });
 });
 
+const perdidaDe = (usuarioId: string, comprobada = true) => ({
+  usuarioId,
+  quitadaEn: new Date('2026-11-14T18:00:00Z'),
+  comprobada,
+});
+
 describe('CambiarFunciones: la autoaprobación y los cambios de acceso recientes', () => {
   beforeEach(() => {
     personas.usuariosConPermiso = [YO];
@@ -163,7 +169,9 @@ describe('CambiarFunciones: la autoaprobación y los cambios de acceso recientes
     await cambiar.ejecutar(operador, solicitud({ caja: false }));
 
     expect(autorizaciones.registradas).toMatchObject([{ autoaprobada: true }]);
-    expect(perdidas.preguntadas).toEqual([30]);
+    expect(perdidas.preguntadas).toEqual([
+      { dias: 30, permiso: 'cuentas-por-cobrar.funciones.configurar', verTodas: null },
+    ]);
   });
 
   it('soporte, sin nadie más que autorice, no queda autoaprobado y la función sigue encendida', async () => {
@@ -177,18 +185,35 @@ describe('CambiarFunciones: la autoaprobación y los cambios de acceso recientes
     expect(autorizaciones.registradas).toEqual([]);
   });
 
-  it('con una pérdida de acceso en los últimos 30 días no se autoaprueba y nada cambia', async () => {
-    perdidas.hubo = true;
+  it('si otra persona perdió el permiso en los últimos 30 días no se autoaprueba y nada cambia', async () => {
+    perdidas.perdidas = [perdidaDe(OTRA)];
 
     await expect(cambiar.ejecutar(operador, solicitud({ caja: false }))).rejects.toMatchObject({
       codigo: 'autoaprobacion_bloqueada',
+      message: expect.stringContaining('hasta el 14/12/2026, porque hace poco'),
     });
     expect(funciones.actuales).toEqual(CON_CAJA);
     expect(autorizaciones.registradas).toEqual([]);
   });
 
+  it('lo que perdió quien pide no lo bloquea', async () => {
+    perdidas.perdidas = [perdidaDe(YO)];
+
+    await cambiar.ejecutar(operador, solicitud({ caja: false }));
+
+    expect(funciones.actuales).toEqual(SIN_CAJA);
+  });
+
+  it('si no se puede comprobar que tenía el permiso, la duda también bloquea y se dice', async () => {
+    perdidas.perdidas = [perdidaDe(OTRA, false)];
+
+    await expect(cambiar.ejecutar(operador, solicitud({ caja: false }))).rejects.toMatchObject({
+      message: expect.stringContaining('no se puede comprobar'),
+    });
+  });
+
   it('con otra persona que autoriza no se revisa el bloqueo', async () => {
-    perdidas.hubo = true;
+    perdidas.perdidas = [perdidaDe(OTRA)];
     personas.usuariosConPermiso = [YO, OTRA];
 
     await cambiar.ejecutar(operador, intento('clave-de-otra'));

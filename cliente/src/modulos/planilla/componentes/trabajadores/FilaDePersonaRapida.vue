@@ -58,7 +58,7 @@ const erroresDeVecindad = (): Record<string, string> => ({
         etiqueta="DPI (opcional)"
         modo-de-entrada="numeric"
         sin-correccion
-        ayuda="Sin DPI queda con datos incompletos."
+        ayuda="Con DPI, si la empresa está inscrita, entra al IGSS como «en trámite». Sin DPI queda pendiente."
         :error="error('dpi')"
       />
       <CampoTexto v-model="persona.nit" etiqueta="NIT (opcional)" sin-correccion :error="error('nit')" />

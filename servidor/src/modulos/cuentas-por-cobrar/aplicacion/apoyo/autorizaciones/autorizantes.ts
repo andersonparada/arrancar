@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import { DIAS_DE_BLOQUEO_DE_AUTOAPROBACION, type ReglaDeAccion } from '../../../dominio/acciones-autorizables.js';
 import { exigirQueSePuedaAutoaprobar } from '../../../dominio/autoaprobacion.js';
+import { bloqueoPorPerdidas } from '../../../dominio/perdidas-de-autorizacion.js';
 import type { Bloqueo } from '../../../dominio/textos-de-quien-autoriza.js';
 import {
   AutorizadorCobroElDinero,
@@ -28,8 +29,6 @@ export interface Contexto {
   caja: Pick<CajaDto, 'id' | 'clase'>;
   regla: ReglaDeAccion;
 }
-
-const MILISEGUNDOS_POR_DIA = 86_400_000;
 
 /** Responde quién puede autorizar en una caja y si quien pide puede autorizarse a sí mismo (§4.8, §24.8-M). */
 export class Autorizantes {
@@ -71,11 +70,7 @@ export class Autorizantes {
    * autoaprueba hasta que pasen los días desde la última pérdida. `null` si no hay bloqueo.
    */
   async bloqueadaHasta(contexto: Contexto): Promise<Bloqueo | null> {
-    const perdidas = await this.perdidasQueCuentan(contexto);
-    if (!perdidas.length) return null;
-    const ultima = Math.max(...perdidas.map(({ quitadaEn }) => quitadaEn.getTime()));
-    const comprobada = perdidas.some((perdida) => perdida.comprobada && perdida.quitadaEn.getTime() === ultima);
-    return { hasta: new Date(ultima + DIAS_DE_BLOQUEO_DE_AUTOAPROBACION * MILISEGUNDOS_POR_DIA), comprobada };
+    return bloqueoPorPerdidas(await this.perdidasQueCuentan(contexto));
   }
 
   /**

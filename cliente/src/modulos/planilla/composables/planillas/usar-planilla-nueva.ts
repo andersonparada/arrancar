@@ -11,6 +11,7 @@ import {
   problemasDePlanillaNueva,
   type EdicionDePlanillaNueva,
 } from './edicion-de-planilla';
+import { finDelPeriodo } from './fin-del-periodo';
 import { usarAccionConVentana } from './usar-accion-con-ventana';
 
 /** Al elegir el grupo trae del servidor el período que sigue; si falla, la persona escribe las fechas. */
@@ -38,6 +39,21 @@ function usarSugerenciaDelPeriodo(edicion: Ref<EdicionDePlanillaNueva>) {
   return sugiriendo;
 }
 
+/** Al cambiar «Del», «Al» se corre al fin de ese período; y la fecha de pago y el mes del IGSS siguen al fin. */
+function usarFechasDelPeriodo(edicion: Ref<EdicionDePlanillaNueva>, grupos: () => GrupoDePago[]): void {
+  watch(
+    () => edicion.value.desde,
+    (desde) => {
+      const grupo = grupos().find((g) => g.id === edicion.value.grupoDePagoId);
+      if (grupo && desde) edicion.value = { ...edicion.value, hasta: finDelPeriodo(grupo, desde) };
+    },
+  );
+  watch(
+    () => edicion.value.hasta,
+    (_, finAnterior) => (edicion.value = conElNuevoFin(edicion.value, finAnterior)),
+  );
+}
+
 /** La ventana de «Nueva planilla»: grupo, período y fechas, con el período que sigue ya escrito. */
 export function usarPlanillaNueva(grupos: () => GrupoDePago[]) {
   const router = useRouter();
@@ -50,10 +66,7 @@ export function usarPlanillaNueva(grupos: () => GrupoDePago[]) {
       void router.push({ name: 'planilla.planillas.ficha', params: { planillaId: planilla.id } }),
   });
   const sugiriendo = usarSugerenciaDelPeriodo(accion.edicion);
-  watch(
-    () => accion.edicion.value.hasta,
-    (_, finAnterior) => (accion.edicion.value = conElNuevoFin(accion.edicion.value, finAnterior)),
-  );
+  usarFechasDelPeriodo(accion.edicion, grupos);
 
   /** Con un solo grupo activo no hay nada que elegir: queda puesto. */
   function abrir(): void {

@@ -23,6 +23,12 @@ const POR_REVISAR: ConfiguracionPorRevisar[] = [
       '¿Una sola persona lleva y aprueba la planilla? Si es el dueño o representante legal, póngalo en «Sí» y escriba el motivo: sin esto no podrá aprobar lo que él mismo calcule o atienda. Si hay dos personas, déjelo en «No»: una la prepara y la otra la aprueba.',
   },
   {
+    claves: ['cuentas-por-cobrar.cobros.tope_directo'],
+    modulos: ['cuentas-por-cobrar'],
+    texto:
+      'Hasta qué monto puede cobrar en efectivo una persona sola, sin caja con turno. Viene en Q0.00: así cada cobro pide a otra persona. La dueña lo fija en «Controles de ventas y caja», antes de crear a otra persona con acceso total.',
+  },
+  {
     claves: ['inventarios.ajustes.aprobar_lo_propio'],
     modulos: ['inventarios'],
     texto:

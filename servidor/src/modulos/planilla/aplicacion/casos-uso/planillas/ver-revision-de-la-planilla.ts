@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { RevisionDeLaPlanillaDto } from '../../dto/revision-de-la-planilla.dto.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { planillaExistente } from './dependencias-de-planillas.js';
+import { personasSinIgssDe } from './revision-sin-igss.js';
 
 export class VerRevisionDeLaPlanilla {
   constructor(private readonly dependencias: DependenciasDeCalculo) {}
@@ -16,6 +17,8 @@ export class VerRevisionDeLaPlanilla {
         diasSinAnotar: await revision.diasSinAnotar(operador, planilla, politica.semanasDeFinDeSemana),
         exigeMotivoDeDias: politica.exigirMotivoDiasSinAnotar,
         laboresSinDestino: await revision.laboresSinDestino(operador, planilla),
+        personasSinIgss: await personasSinIgssDe(this.dependencias, planilla),
+        exigeMotivoSinIgss: politica.exigirMotivoSinIgss,
         localidadesSinDepartamento: await aprobacion.localidadesSinDepartamento(planillaId),
       };
     });

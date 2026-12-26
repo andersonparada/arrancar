@@ -100,4 +100,23 @@ describe('la autoaprobación y los cambios de acceso recientes (§24.8-M.4)', ()
     expect(respuesta.cuerpo.error.codigo).toBe('autoaprobacion_bloqueada');
     expect((await leerFila(cuenta.empresaId)).control_de_existencias).toBe(true);
   });
+
+  it('inactivar a quien nunca pudo configurar las funciones no bloquea a quien está solo (ALTA-3)', async () => {
+    const cuenta = await darDeAltaCuenta(entorno, {
+      nombre: 'Contador que se va',
+      usuario: 'contadorquesefue',
+      modulos: MODULOS_DE_VENTAS,
+    });
+    const contador = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Contador',
+      apellidos: 'Temporal',
+      permisos: ['cuentas-por-cobrar.cajas.ver'],
+    });
+    const { id } = (await contador.get('/api/sesion')).cuerpo.usuario;
+    expect((await cuenta.propietario.patch(`/api/usuarios/${id}`, { activo: false })).estado).toBe(204);
+
+    const respuesta = await cuenta.propietario.put(RUTA_DE_FUNCIONES, cambio({ controlDeExistencias: false }));
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+  });
 });

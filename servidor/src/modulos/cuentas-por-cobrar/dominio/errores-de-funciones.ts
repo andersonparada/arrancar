@@ -160,18 +160,6 @@ export class AutorizacionInvalida extends ReglaDeNegocioInfringida {
   }
 }
 
-/** Hubo cambios de acceso en la cuenta hace poco: apagar sin segunda persona sería una ventana sin control (§24.8-M.4). */
-export class AutoaprobacionBloqueada extends ReglaDeNegocioInfringida {
-  readonly codigo = 'autoaprobacion_bloqueada';
-
-  constructor(dias: number, para = 'apagar esto') {
-    super(
-      `En los últimos ${dias} días alguien perdió acceso o permisos. Para ${para} se necesita la autorización de otra persona con permiso; si no la hay, espere a que pasen los ${dias} días.`,
-      { dias },
-    );
-  }
-}
-
 /** Demasiados intentos fallidos de autorizar con el mismo usuario (HTTP 429). */
 export class DemasiadosIntentosDeAutorizacion extends DemasiadasSolicitudes {
   readonly codigo = 'demasiados_intentos_de_autorizacion';

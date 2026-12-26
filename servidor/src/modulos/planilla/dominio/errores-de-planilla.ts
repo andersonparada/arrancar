@@ -141,6 +141,14 @@ export class MotivoDiasSinAnotarRequerido extends DatoInvalido {
   }
 }
 
+export class MotivoSinIgssRequerido extends DatoInvalido {
+  readonly codigo = 'motivo_sin_igss_al_aprobar_requerido';
+
+  constructor() {
+    super('Hay personas sin IGSS: escriba por qué aprueba así (de 10 a 300 caracteres).');
+  }
+}
+
 /** Aprobar con personas que pasaron los días permitidos sin DPI exige un motivo escrito (P-15). */
 export class MotivoSinDocumentoRequerido extends DatoInvalido {
   readonly codigo = 'motivo_sin_documento_requerido';

@@ -8764,3 +8764,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   (Cultivos `0086`). No se aprueba una planilla cuyo destino guardado ya no es el de la labor (Planilla `0168`), y las
   labores enlazadas sin destino pasan a trabajo común al traerlas. Dictamen y pendientes en
   `docs/modulos/diseno-dia-de-la-cuadrilla.md` §31.
+- **2026-12-26 — Finca ALTA-3 (segundo ensayo del alta).** Un sábado o domingo con horario fijado se espera siempre;
+  aprobar con personas sin IGSS en una empresa inscrita o en trámite pide un motivo por planilla (configurable); aviso
+  del IRTRA al elegir «Agrícola»; «Al» de la planilla nueva sigue a «Del»; Oficina ve y crea tipos de labor (103
+  permisos); subir topes y apagar funciones usan la regla de BLOQUEO-30; y la hoja de alta se completa. Sin migración ni
+  permisos nuevos del sistema. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`, «ALTA-3: cómo
+  quedó».

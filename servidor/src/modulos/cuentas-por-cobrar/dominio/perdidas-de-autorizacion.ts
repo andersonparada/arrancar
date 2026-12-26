@@ -2,6 +2,8 @@
  * VU-P8: cuándo cada persona dejó de poder autorizar. Recorre la auditoría del cambio más nuevo al más viejo y, por
  * cada transacción, compara lo que podía antes y después. No cuentan el superacceso ni, al bloquear, quien pide.
  */
+import { DIAS_DE_BLOQUEO_DE_AUTOAPROBACION } from './acciones-autorizables.js';
+import type { Bloqueo } from './textos-de-quien-autoriza.js';
 import { datosDe, deshacer, type CambioDeAcceso, type Dato, type Interes } from './cambios-de-acceso.js';
 import {
   DUDA,
@@ -123,6 +125,16 @@ function porTransaccion(cambios: readonly CambioDeAcceso[]): CambioDeAcceso[][] 
   const grupos = new Map<string, CambioDeAcceso[]>();
   for (const cambio of cambios) grupos.set(cambio.momento, [...(grupos.get(cambio.momento) ?? []), cambio]);
   return [...grupos.values()];
+}
+
+const MILISEGUNDOS_POR_DIA = 86_400_000;
+
+/** Hasta cuándo no puede autoaprobarse quien tiene esas pérdidas a su alrededor, o `null` si no hay ninguna. */
+export function bloqueoPorPerdidas(perdidas: readonly PerdidaDeAcceso[]): Bloqueo | null {
+  if (!perdidas.length) return null;
+  const ultima = Math.max(...perdidas.map(({ quitadaEn }) => quitadaEn.getTime()));
+  const comprobada = perdidas.some((perdida) => perdida.comprobada && perdida.quitadaEn.getTime() === ultima);
+  return { hasta: new Date(ultima + DIAS_DE_BLOQUEO_DE_AUTOAPROBACION * MILISEGUNDOS_POR_DIA), comprobada };
 }
 
 /** La pérdida más reciente de cada persona que dejó de poder autorizar en la empresa. */

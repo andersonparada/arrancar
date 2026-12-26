@@ -12,12 +12,15 @@ import {
   anotar,
   anotarLaSemana,
   anotarHorasExtraDelMiercoles,
+  calcularLaPlanilla,
   cambiarLaCuadrilla,
   cargadoALaBolsa,
   creado,
   crearTipoDeCultivos,
   cuerpoDeLabor,
+  fijarElSabadoCorto,
   ponerDepartamento,
+  revisionDe,
 } from './planilla-alta-campo.soporte.js';
 import * as cultivos from './planilla-dias-cultivos.soporte.js';
 import * as dias from './planilla-dias.soporte.js';
@@ -47,16 +50,9 @@ const usuario = (nombres: string, permisos: string[]) =>
 const uno = () => e.gente[1]!;
 const todosMenos = (...fuera: string[]) => e.gente.filter((id) => !fuera.includes(id));
 
-const calcular = async (id: string) => {
-  const calculo = await e.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${id}/calcular`, {});
-  expect(calculo.estado, JSON.stringify(calculo.cuerpo)).toBe(200);
-};
+const calcular = (id: string) => calcularLaPlanilla(e, id);
 
-const revision = async (id: string) => {
-  const respuesta = await e.cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${id}/revision`);
-  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
-  return respuesta.cuerpo;
-};
+const revision = (id: string) => revisionDe(e, id);
 
 const aprobar = (cambios: Record<string, unknown> = {}) =>
   duena.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, { ...MOTIVOS, ...cambios });
@@ -210,6 +206,14 @@ describe('el día, la planilla y el costo en la siembra', () => {
     expect((await e.cuenta.propietario.get(`${ruta}2026-05-13`)).cuerpo).toEqual(['2026-05-07']);
   });
 
+  it('el sábado con horario fijado se espera aunque nadie haya trabajado ninguno', async () => {
+    const anular = await fijarElSabadoCorto(e);
+
+    const { cuadrillas } = (await revision(planillaId)).diasSinAnotar;
+    await anular();
+    expect(cuadrillas).toEqual([expect.objectContaining({ fechas: ['2026-05-13', '2026-05-16'] })]);
+  });
+
   it('sin departamento en la localidad calcula, pero no deja aprobar', async () => {
     await ponerDepartamento(e, null);
     await calcular(planillaId);
@@ -260,7 +264,7 @@ describe('las labores sin decir en qué se trabajan', () => {
     await anotar(e, '2026-05-18', { personas: todosMenos(), tarjetas });
     otraPlanilla = (await crearPlanillaDeLaSemana(e.cuenta, e.escenario, 11)).id;
     await calcular(otraPlanilla);
-    // Quien es de planta se avisa aunque no tenga ni un día; un temporal, solo si viene seguido.
+    // De planta otra vez, como en el primer bloque.
     await comoPropietario(
       `update planilla.relaciones_laborales set tipo_de_contrato = 'indefinido', fecha_de_fin_estimada = null where trabajador_id = $1`,
       [uno()],

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { DatosPatronales } from '../../servicios/datos-patronales.api';
 import {
+  avisaDelIrtra,
   camposDeInscripcion,
   confirmacionDeLaInscripcion,
   datosPatronales,
   edicionDe,
   edicionVacia,
+  sinIrtraPorElCampo,
 } from './edicion-de-datos-patronales';
 
 const inscrita: DatosPatronales = {
@@ -65,6 +67,27 @@ describe('datos patronales', () => {
     const conMotivo = { ...edicionDe(inscrita), motivoSinIntecap: 'Exención agrícola vigente' };
     expect(datosPatronales(conMotivo).motivoSinIntecap).toBeNull();
     expect(datosPatronales({ ...conMotivo, aplicaIntecap: false }).motivoSinIntecap).toBe('Exención agrícola vigente');
+  });
+});
+
+describe('el aviso del IRTRA', () => {
+  it('sale con «Agrícola» y el IRTRA encendido, y no apaga nada solo', () => {
+    const agricola = edicionDe(inscrita);
+
+    expect(avisaDelIrtra(agricola)).toBe(true);
+    expect(agricola.aplicaIrtra).toBe(true);
+    expect(avisaDelIrtra({ ...agricola, actividadPredeterminada: 'no_agricola' })).toBe(false);
+  });
+
+  it('«No lo paga» apaga la casilla y escribe el motivo', () => {
+    const sinIrtra = sinIrtraPorElCampo(edicionDe(inscrita));
+
+    expect(avisaDelIrtra(sinIrtra)).toBe(false);
+    expect(datosPatronales(sinIrtra)).toMatchObject({
+      aplicaIrtra: false,
+      motivoSinIrtra: 'Actividad agrícola, no afecta al impuesto de recreación',
+      aplicaIntecap: true,
+    });
   });
 });
 

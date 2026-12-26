@@ -44,7 +44,7 @@ describe('avisos de los descuentos del finiquito', () => {
 
 describe('agruparAvisos', () => {
   const recibos = [
-    recibo('1', 'Ana', ['sin_igss', 'salario_bajo_el_minimo']),
+    recibo('1', 'Ana', ['inscripcion_en_tramite', 'salario_bajo_el_minimo']),
     recibo('2', 'Beto', ['salario_bajo_el_minimo']),
     recibo('3', 'Carla', []),
   ];
@@ -56,7 +56,7 @@ describe('agruparAvisos', () => {
   });
 
   it('pone primero lo que hay que revisar y después lo informativo', () => {
-    expect(agruparAvisos(recibos).map((g) => g.codigo)).toEqual(['salario_bajo_el_minimo', 'sin_igss']);
+    expect(agruparAvisos(recibos).map((g) => g.codigo)).toEqual(['salario_bajo_el_minimo', 'inscripcion_en_tramite']);
   });
 
   it('sin avisos no hay grupos', () => {
@@ -67,7 +67,8 @@ describe('agruparAvisos', () => {
 describe('textos', () => {
   it('un código desconocido se muestra legible y cuenta como por revisar', () => {
     expect(textoDeAvisoDeRecibo('algo_nuevo')).toBe('algo nuevo');
-    expect(recibosPorRevisar([recibo('1', 'Ana', ['algo_nuevo']), recibo('2', 'Beto', ['sin_igss'])])).toBe(1);
+    const otros = [recibo('1', 'Ana', ['algo_nuevo']), recibo('2', 'Beto', ['inscripcion_en_tramite'])];
+    expect(recibosPorRevisar(otros)).toBe(1);
   });
 
   it('la suspensión sin cobertura del IGSS dice que se paga, no que se descuenta', () => {
@@ -80,6 +81,12 @@ describe('textos', () => {
     for (const codigo of ['salario_bajo_el_minimo', 'dias_sin_dpi_excedidos']) {
       expect(textoDeAvisoDeRecibo(codigo)).toContain('solo si la empresa lo exige');
     }
+  });
+});
+
+describe('avisos del IGSS', () => {
+  it('quien va sin afiliar pide revisar', () => {
+    expect(gravedadDeAviso('sin_igss')).toBe('revisar');
   });
 });
 

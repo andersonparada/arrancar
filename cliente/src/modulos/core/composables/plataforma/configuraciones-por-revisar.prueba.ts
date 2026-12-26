@@ -10,6 +10,10 @@ describe('configuracionesPorRevisar', () => {
     expect(claves('planilla')).toEqual(['planilla.aprobacion.misma_persona']);
   });
 
+  it('pide el tope del cobro sin caja solo con Ventas y cobros', () => {
+    expect(claves('cuentas-por-cobrar')).toEqual(['cuentas-por-cobrar.cobros.tope_directo']);
+  });
+
   it('pide traer las labores solo con Cultivos y Planilla', () => {
     const textos = (...activos: string[]) => configuracionesPorRevisar(new Set(activos)).map((c) => c.texto);
 

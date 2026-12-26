@@ -61,6 +61,22 @@ export const edicionVacia = (): EdicionDeDatosPatronales =>
     libroDeSalariosAutorizacion: null,
   });
 
+export const AVISO_DE_IRTRA_EN_EL_CAMPO =
+  'La agricultura y la ganadería normalmente no pagan IRTRA. Déjelo encendido si también procesa o comercia, o si su boleta del IGSS lo cobra.';
+
+export const MOTIVO_SIN_IRTRA_EN_EL_CAMPO = 'Actividad agrícola, no afecta al impuesto de recreación';
+
+/** Se avisa antes de guardar; el sistema no apaga solo un impuesto. */
+export const avisaDelIrtra = ({ actividadPredeterminada, aplicaIrtra }: EdicionDeDatosPatronales): boolean =>
+  actividadPredeterminada === 'agricola' && aplicaIrtra;
+
+/** Apaga el IRTRA con un motivo que se puede cambiar. */
+export const sinIrtraPorElCampo = (edicion: EdicionDeDatosPatronales): EdicionDeDatosPatronales => ({
+  ...edicion,
+  aplicaIrtra: false,
+  motivoSinIrtra: MOTIVO_SIN_IRTRA_EN_EL_CAMPO,
+});
+
 /** Qué datos de la inscripción se piden según el estado. */
 export function camposDeInscripcion(estado: EstadoDeInscripcion) {
   return {

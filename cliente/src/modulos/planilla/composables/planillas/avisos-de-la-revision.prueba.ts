@@ -13,6 +13,8 @@ const revision = (personas: PersonaSinAnotar[]): RevisionDeLaPlanilla => ({
   },
   exigeMotivoDeDias: true,
   laboresSinDestino: [],
+  personasSinIgss: [],
+  exigeMotivoSinIgss: true,
   localidadesSinDepartamento: [],
 });
 
@@ -22,7 +24,7 @@ describe('los avisos antes de aprobar', () => {
 
     expect(avisos.map((a) => a.texto)).toEqual([
       'Cuadrilla de Mario: nada anotado el miércoles 23 y el sábado 26.',
-      'Pedro no tiene nada anotado el jueves 24. Ese día no se le está pagando.',
+      'Pedro no tiene nada anotado el jueves 24. Ese día no se le está pagando y puede bajarle el séptimo.',
     ]);
     expect(avisos[1]!.fecha).toBe('2026-12-24');
   });
@@ -43,7 +45,7 @@ describe('los avisos antes de aprobar', () => {
     expect(aviso).toMatchObject({
       cuadrillaId: null,
       texto:
-        'Beto no tiene nada anotado el jueves 24 y no se sabe con qué cuadrilla trabaja. Ese día no se le está pagando.',
+        'Beto no tiene nada anotado el jueves 24 y no se sabe con qué cuadrilla trabaja. Ese día no se le está pagando y puede bajarle el séptimo.',
     });
   });
 

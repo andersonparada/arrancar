@@ -53,8 +53,11 @@ export async function calcular({ cuenta }: Contexto, planillaId: string): Promis
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
 }
 
+/** La persona del escenario va sin IGSS: con la empresa inscrita, aprobar pide decir por qué. */
+const MOTIVOS_AL_APROBAR = { ...BAJO_MINIMO, motivoSinIgss: 'Persona de prueba sin afiliación' };
+
 export const pedirAprobacion = ({ aprobador }: Contexto, planillaId: string) =>
-  aprobador.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, BAJO_MINIMO);
+  aprobador.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, MOTIVOS_AL_APROBAR);
 
 export async function aprobar(contexto: Contexto, planillaId: string): Promise<void> {
   const respuesta = await pedirAprobacion(contexto, planillaId);

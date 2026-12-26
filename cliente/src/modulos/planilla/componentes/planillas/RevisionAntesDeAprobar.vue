@@ -10,8 +10,9 @@ import {
   textoDeLocalidad,
 } from '../../composables/planillas/avisos-de-la-revision';
 import type { RevisionDeLaPlanilla } from '../../servicios/revision.api';
+import PersonasSinIgss from './PersonasSinIgss.vue';
 
-/** Lo que se avisa de una planilla calculada: localidades que detienen, días sin anotar y labores sin siembra. */
+/** Lo que se avisa de una planilla calculada: localidades que detienen, personas sin IGSS, días sin anotar y labores sin siembra. */
 const props = defineProps<{ revision: RevisionDeLaPlanilla; conAcciones?: boolean }>();
 defineEmits<{ registrarAusencia: [] }>();
 const { puede } = usarSesion();
@@ -44,6 +45,7 @@ const enlace = 'font-medium text-campo-700 underline dark:text-campo-300';
         <p v-else>Pídalo a quien administra la empresa.</p>
       </template>
     </div>
+    <PersonasSinIgss :personas="revision.personasSinIgss" />
     <section v-if="dias.length" class="space-y-2 rounded-xl bg-trigo-300/30 p-3 dark:bg-trigo-500/10">
       <h3 class="font-medium">Días sin anotar</h3>
       <ul class="max-h-48 space-y-1 overflow-y-auto">
