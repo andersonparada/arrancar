@@ -1371,8 +1371,8 @@ pide Libro de compras o Bancos. Falta la revisión de `agronomo-guatemala`.
 | **CU-CT-c** | **Programado (servidor, 2026-12-23); unido; la medición de volumen pide el paso de mejora CU-CT-j (ver §14, «CU-CT-c hecho» y «CU-CT-c: respuesta del representante a la revisión»; migraciones `0065` a `0068`). Antes del primer cliente que use Cultivos, Inventarios y Contabilidad.** Partidas del cierre y la reapertura (contrato con `entradas[]`, `salidas[]` y deterioro, separando lo ya salido), del deterioro (`deterioro_de_produccion_agricola`) y del recálculo de insumos; reparto exacto por salida para la rentabilidad. De la respuesta a la revisión de CU-CT-b: el caso inverso del ajuste (b) (al reabrir X vuelve su recálculo llegado con él cerrado, menos lo que ya recibieron los ciclos nuevos) y quitar el rechazo temporal `aplicacion_con_recalculo_repartido`; reabrir solo Z con Y cerrado: su parte vuelve de variación, sin dársela otra vez al reabrir Y; al reprocesar un cierre en espera se **vuelve a planear** la partida (la de hoy solo lleva el deterioro); `ciclo_cerrado` sube a la versión 2 con `entradas[]` y `salidas[]`, el hecho de versión 1 sigue `en_espera` con un detalle que pide reabrir y volver a cerrar (si el mes ya cerró, Inventarios calcula el reparto de esos documentos), sin copiar `ReglaDeInventarios` para la versión 1. La parte ya vendida del cierre espera a VCJ-12. **Flete de un insumo ya aplicado (B-P7 de CT-INV-b):** Cultivos toma `porSalida` de `costo_ajustado` y de los repartos recalculados (con el ciclo abierto, al ciclo o a la plantación en formación; con el ciclo cerrado, a variación) y Contabilidad cambia en el mismo paso; regla fija; lo planifica `arquitecto-de-datos`. El aviso temporal de B-P7 y su ayuda se retiraron (P9 de la respuesta a la revisión) | backend | CT-INV-b, CU-CT-b | — |
 | **CU-CT-d** | **Hecho (servidor, 2026-12-25; ver «CU-CT-d: fecha de las anulaciones», al final).** Fecha de las anulaciones (P2): con el mes abierto, cumplido; con el mes cerrado se rechaza y la contraria queda para CU-CT-k. Validado por `contador-guatemala` (correcto con ajustes); sin migraciones | backend | CU-CT-c | — |
 | **CU-CT-k** | **Pendiente.** La anulación con el mes cerrado (lo que falta de P2): no quita el documento original; entrada contraria (aplicación) o salida contraria (cosecha) con el primer día abierto y al costo original, con esa fecha en kardex, auxiliar y partida; incluye los recálculos y, en la cosecha, exige existencia. Lo diseña `arquitecto-de-datos` | backend y frontend | CU-CT-d | Antes de que un cliente imprima un libro en definitivo o cierre su primer ejercicio |
-| **CU-CT-e** | Aviso en diciembre y en el cierre anual con el saldo de variación que viene de hechos en espera: no bloquea, se apaga por empresa y nace encendido. Antes del primer cierre anual de un cliente | backend y frontend | CU-CT-c | — |
-| **CU-CT-f** | Detalle del deterioro por destino para la conciliación del ISR, desde `deterioro_por_salida`, sin cambiar la partida y sin afirmar que algo sea deducible. Antes del primer cierre anual de un cliente | backend y frontend | CU-CT-c | — |
+| **CU-CT-e** | **Hecho (CU-CT-EF, 2026-12-26; «CU-CT-EF hecho», al final).** Aviso en diciembre y en el cierre anual con el saldo de variación que viene de hechos en espera: no bloquea, se apaga por empresa y nace encendido. Antes del primer cierre anual de un cliente | backend y frontend | CU-CT-c | — |
+| **CU-CT-f** | **Hecho (CU-CT-EF, 2026-12-26; «CU-CT-EF hecho», al final).** Detalle del deterioro por destino para la conciliación del ISR, desde `deterioro_por_salida`, sin cambiar la partida y sin afirmar que algo sea deducible. Antes del primer cierre anual de un cliente | backend y frontend | CU-CT-c | — |
 | **CU-CT-g** | Pantallas: ayuda del costo adicional con soporte escrito (P9: «Si este costo ya se asignó directo a una producción (por ejemplo, el flete de la materia prima), no lo registre también aquí.») y «Flete», «Rebaja» o «Ajuste de otro ciclo» con fecha y número en la hoja de costo (P13; el monto, solo con `cultivos.costos.ver`) | frontend | CU-CT-c | — |
 | **CU-CT-h** | Al encender Cultivos, avisar cuántas aplicaciones tienen costo pendiente, confirmar y ponerse al día por lotes (P14). Antes de que un cliente apague Cultivos con datos | backend y frontend | CU-CT-c | — |
 | **CU-CT-i** | Que `ProcesarEventos` busque las anulaciones una sola vez por publicación; `seguridad` decide si los costos en la auditoría de Cultivos se ven sin `cultivos.costos.ver`. No frenan | backend | CU-CT-c | — |
@@ -10550,3 +10550,36 @@ de inicio no revisa las marcas; el mensaje al anular una compra marcada no nombr
   era de la anulación ni de la siembra cerrada**. Los Q12.00 son de la rebaja que queda vigente, fechada tres días antes que su
   nota de crédito: su partida lleva la fecha de la nota (hoy, en la prueba) y el kardex la de la rebaja. Es la diferencia de
   corte decidida el 2026-12-24. Anulada, la rebaja cuadra en todas las fechas (`contabilidad-cuadre-rebaja-anulada`).
+
+## CU-CT-EF hecho (2026-12-26): aviso de fin de año y deterioro por destino
+
+Sin migraciones, sin permisos nuevos y sin cambios en ninguna partida.
+
+**CU-CT-e, el aviso.** Sale en la revisión de diciembre y del período de cierre (Contabilidad), con Cultivos activo, con nivel
+`aviso` (`variacion_agricola_con_hechos_en_espera`): «La cuenta de variación de la producción agrícola tiene al cierre del año
+Q … de saldo deudor|acreedor que viene de hechos en espera».
+
+- **Cómo se calcula.** No se lee el mayor: se arman, sin guardar nada, las partidas de los eventos de Cultivos y de Inventarios
+  que todavía no tienen una (sin hecho, pendientes o con error) y se suman sus líneas de variación con fecha hasta el corte. Con
+  el signo contrario es lo que hoy sobra en la cuenta. Así, un flete y su recálculo que esperan juntos se compensan y no avisan.
+- **Configuración.** `contabilidad.cierre.avisar_variacion_en_espera`, por empresa, encendida; no se ofrece con Cultivos
+  apagado. No es auditada: solo apaga un aviso. La pantalla del cierre y la de configuración ya la muestran sin cambios.
+
+**CU-CT-f, el reporte «Deterioro del cierre por destino»** (`/cultivos/reportes/deterioro-por-destino`, con los permisos de los
+demás reportes de dinero y su Excel).
+
+- Toma los cierres vigentes con deterioro y fecha en el período. Por ciclo: lo que tocó a cada salida (`deterioro_por_salida`),
+  agrupado por destino, y «Sin salida a la fecha del cierre» por la diferencia contra el total del cierre. Suma lo mismo que el
+  deterioro de esos cierres. Trae un resumen «Total por destino».
+- Los montos salen completos aunque el usuario no vea la bodega de una salida; esa fila dice «Salida de una bodega que usted no
+  ve». La localidad sí limita, como en todos los reportes.
+- Una salida anulada después del cierre sigue (la partida no cambió) y lo dice.
+- No afirma que nada sea deducible ni nombra módulos ajenos (lo de otro módulo dice «Consumo de otra área»).
+
+**Pendientes y casos anotados, sin programar.**
+
+- El aviso arma las partidas con las reglas, sin buscar la cuenta de la partida de origen: si una línea terminaría en otra cuenta
+  por esa búsqueda, el monto puede diferir. El contador lo ve hecho por hecho en «Hechos sin partida».
+- Un cierre de ciclo de la versión 1 con documentos (espera desde antes de CU-CT-c) no suma al aviso.
+- Falta que `contador-guatemala` lea los dos textos en pantalla.
+

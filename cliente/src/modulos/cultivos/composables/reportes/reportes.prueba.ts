@@ -11,11 +11,12 @@ const con =
     permisos.includes(permiso);
 
 describe('quién abre y exporta los reportes de Cultivos', () => {
-  it('son trece, y los de dinero piden ver costos', () => {
-    expect(reportesVisibles(con('cultivos.reportes.ver', 'cultivos.costos.ver'))).toHaveLength(13);
+  it('son catorce, y los de dinero piden ver costos', () => {
+    expect(reportesVisibles(con('cultivos.reportes.ver', 'cultivos.costos.ver'))).toHaveLength(14);
     const sinCostos = reportesVisibles(con('cultivos.reportes.ver')).map((r) => r.clave);
     expect(sinCostos).toContain('balance-de-produccion');
     expect(sinCostos).not.toContain('rentabilidad');
+    expect(sinCostos).not.toContain('deterioro-por-destino');
     expect(reportesVisibles(con('cultivos.costos.ver'))).toEqual([]);
     expect(reporteDeLaClave('no-existe')).toBeUndefined();
   });
