@@ -35,6 +35,7 @@ const CAUSAS: Record<api.CausaDeRevision, (horas: number) => string> = {
   horas_sobre_el_maximo: (h) => `${h} h pasan del máximo del día`,
   horas_en_labor_peligrosa: (h) => `${h} h extra en una labor peligrosa`,
   horas_extra_con_tareas: (h) => `${h} h extra el mismo día de una tarea`,
+  horas_antes_del_limite: (h) => `${h} h después de la salida`,
 };
 
 /** En un día mixto, lo producido ya lleva su recargo: si las extra fueron de la tarea, se pagarían dos veces. */
@@ -51,6 +52,10 @@ export function queHayQueHacer(pendiente: api.PorAtender): string {
   if (pendiente.tipo !== 'por_revisar') return QUE_FALTA[pendiente.tipo];
   // El servidor puede traer una causa que esta versión de la pantalla todavía no conoce.
   const texto = CAUSAS[pendiente.causa!]?.(Number(pendiente.horas ?? 0)) ?? 'hay algo por revisar';
+  if (pendiente.semana) {
+    const { lleva, limite } = pendiente.semana;
+    return `${texto}; lleva ${Number(lleva)} de ${Number(limite)} en la semana`;
+  }
   return pendiente.enDescanso && pendiente.causa === 'horas_extra_con_tareas' ? `${texto}${YA_CON_RECARGO}` : texto;
 }
 

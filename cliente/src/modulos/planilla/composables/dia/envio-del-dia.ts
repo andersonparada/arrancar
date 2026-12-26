@@ -72,6 +72,7 @@ export function contenidoDelDia(contexto: Contexto, labores?: TarjetaEnEdicion[]
   const { dia } = contexto;
   return {
     nadieTrabajo: dia.nadieTrabajo,
+    ...(dia.horasCortas && !dia.nadieTrabajo ? { horasDelDiaCorto: dia.horasCortas } : {}),
     personas: quienesViajan(dia).map((p) => personaDelEnvio(contexto, p)),
     tarjetas: tarjetasOrdenadas(dia, labores).map((t, i) => tarjetaDelEnvio(contexto, t, i + 1)),
   };

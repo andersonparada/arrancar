@@ -170,6 +170,8 @@ export interface CambioDeLaFicha {
     personas: number;
     jornadaNormal?: number;
     todosPidieronSalir?: boolean;
+    cuadrillaId?: string;
+    sinHorarioFijo?: boolean;
   };
   precio?: { labor: string; fecha: string };
 }

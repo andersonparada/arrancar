@@ -22,7 +22,7 @@ export const MOTIVO_DEL_RECARGO = 'Trabajó en día de descanso o asueto.';
 
 /** Solo las que pasan del máximo y las de una labor peligrosa se pagan como extra (§6.3); el servidor lo revisa. */
 export const sePuedeComoExtra = (causa: CausaDeRevision | null): boolean =>
-  causa === 'horas_sobre_el_maximo' || causa === 'horas_en_labor_peligrosa';
+  causa === 'horas_sobre_el_maximo' || causa === 'horas_en_labor_peligrosa' || causa === 'horas_antes_del_limite';
 
 export const sePagaConRecargo = (causa: CausaDeRevision | null): boolean => causa === 'descanso_o_asueto';
 

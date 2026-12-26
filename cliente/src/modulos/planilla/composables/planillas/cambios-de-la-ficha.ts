@@ -33,10 +33,14 @@ export function ordenarCambios(cambios: CambioDeLaFicha[]): CambioDeLaFicha[] {
   );
 }
 
-/** Lo que quien aprueba conviene que vea de un sábado corto. */
+/** La cuadrilla a la que conviene proponer un horario fijo: hubo jornada corta y nadie lo ha fijado. */
+export const cuadrillaSinHorario = ({ dia }: CambioDeLaFicha): string | null =>
+  dia?.jornadaNormal && dia.sinHorarioFijo ? (dia.cuadrillaId ?? null) : null;
+
+/** Lo que quien aprueba conviene que vea de un día corto. */
 function delSabado({ jornadaNormal, todosPidieronSalir }: NonNullable<CambioDeLaFicha['dia']>): string {
   if (todosPidieronSalir) return '. Sábado: todos pidieron salir antes; si se repite, quizá ya es costumbre';
-  return jornadaNormal ? `. Sábado de jornada normal: ${jornadaNormal} persona(s)` : '';
+  return jornadaNormal ? `. Jornada normal corta: ${jornadaNormal} persona(s)` : '';
 }
 
 /** A quién o a qué se refiere el cambio y qué se hizo; un reparto o un día dicen la fecha y cuántas personas. */

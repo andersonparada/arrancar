@@ -1,6 +1,7 @@
 import type * as api from '../../servicios/dias-de-cuadrilla.tipos';
 import { personaNueva } from '../trabajadores/edicion-de-alta-rapida';
 import { conCausaComun } from './causa-comun';
+import { aplicarHorario } from './horario-del-dia';
 import { diaGuardadoEnEdicion, formasDelDia } from './dia-guardado';
 import {
   diaPropuesto,
@@ -81,6 +82,16 @@ function personasDelBorrador(base: DiaEnEdicion, contenido: api.ContenidoDelDia,
   return lista;
 }
 
+/** En un día nuevo manda el horario fijado hoy; si no lo hay, o al corregir, lo que traía el borrador. */
+function horarioDelBorrador(
+  { horario }: api.PantallaDelDia,
+  { horasDelDiaCorto }: api.ContenidoDelDia,
+  guardado: api.DiaGuardado | null,
+): string | null {
+  if (!guardado && horario && horario.modo !== 'se_pregunta') return horario.horas;
+  return horasDelDiaCorto ?? null;
+}
+
 /**
  * Vuelve a armar el día desde un borrador sobre lo que trae la pantalla (el servidor incluye en la lista a quien el
  * borrador traía). En una corrección se arma sobre el día guardado, que puede usar labores hoy inactivas y tener gente ya
@@ -99,5 +110,12 @@ export function diaDelBorrador(
     .map((t, i) => tarjetaDelBorrador({ ...t, renglones: t.renglones.filter((r) => lista.has(r.persona)) }, i + 1));
   const tarjetas = guardado ? sobreLasGuardadas(escritas, base) : escritas;
   const { nadieTrabajo } = contenido;
-  return conCausaComun({ ...base, causaComun: null, nadieTrabajo, personas: [...lista.values()], tarjetas });
+  const armado = conCausaComun({
+    ...base,
+    causaComun: null,
+    nadieTrabajo,
+    personas: [...lista.values()],
+    tarjetas,
+  });
+  return aplicarHorario(armado, horarioDelBorrador(pantalla, contenido, guardado));
 }

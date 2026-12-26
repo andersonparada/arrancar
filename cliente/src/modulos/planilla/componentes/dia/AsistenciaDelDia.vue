@@ -5,13 +5,23 @@ import * as edicion from '../../composables/dia/edicion-del-dia';
 import { franjaDelDia, notaDeDescanso } from '../../composables/dia/descanso-del-dia';
 import { avisoDeCombinacion } from '../../composables/dia/combinacion-del-dia';
 import * as reglas from '../../composables/dia/reglas-del-dia';
-import { causasDeUnaPersona, causasParaTodos, esSabado, NOTA_DEL_SABADO } from '../../composables/dia/causas-del-dia';
+import { causasDeUnaPersona, causasParaTodos, NOTA_DEL_SABADO } from '../../composables/dia/causas-del-dia';
+import { esCorta, ofreceElSabado, usarHorario } from '../../composables/dia/horario-del-dia';
+import type { CausaDelDiaIncompleto, HorarioDeLaPantalla } from '../../servicios/dias-de-cuadrilla.tipos';
 import { avisoSinDiasAntes } from '../../composables/dia/textos-del-dia';
 import FilaDeAsistencia from './FilaDeAsistencia.vue';
+import HorarioDelDia from './HorarioDelDia.vue';
 import OpcionesDelDia from './OpcionesDelDia.vue';
 
 /** ¿Quién vino? Todos presentes como se propuso; solo se toca a quien es distinto. */
-const props = defineProps<{ formas: reglas.Formas; fecha: string; primerDia?: boolean; desde?: string | null }>();
+const props = defineProps<{
+  formas: reglas.Formas;
+  fecha: string;
+  primerDia?: boolean;
+  desde?: string | null;
+  horario?: HorarioDeLaPantalla;
+}>();
+const conSabado = computed(() => ofreceElSabado(dia.value, props.fecha, props.horario));
 /** Alguien faltó, pidió permiso o se quitó: se guarda en el borrador al momento. */
 const emit = defineEmits<{ falta: [] }>();
 const dia = defineModel<edicion.DiaEnEdicion>({ required: true });
@@ -34,9 +44,22 @@ const verLaPregunta = () => void nextTick(() => pregunta.value?.scrollIntoView({
 
 type Eleccion = 'vino' | 'medio' | 'horas' | 'falto' | 'permiso' | 'no_le_tocaba';
 
+/** En un día corto, «Se fue antes» ya dice por qué; se puede cambiar abajo. */
+function ponerHoras(persona: edicion.PersonaDelDiaEnEdicion): void {
+  edicion.ponerUnasHoras(dia.value, persona);
+  if (esCorta(persona) && !dia.value.causaComun) persona.causa ??= 'acordado';
+}
+
+/** «Así es nuestro sábado» no es un porqué de medio día: es el horario de ese día, para todos. */
+function porElSabado(causa: CausaDelDiaIncompleto): boolean {
+  const esDelHorario = causa === 'horario_normal' && !dia.value.horasCortas && props.horario?.modo === 'se_pregunta';
+  if (esDelHorario) usarHorario(dia.value, '4');
+  return esDelHorario;
+}
+
 function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: Eleccion): void {
   // «Vino unas horas» deja la fila abierta: falta escribir cuántas.
-  if (valor === 'horas') return edicion.ponerUnasHoras(dia.value, persona);
+  if (valor === 'horas') return ponerHoras(persona);
   abierta.value = null;
   if (valor === 'falto' || valor === 'permiso' || valor === 'no_le_tocaba') {
     edicion.marcar(dia.value, persona, valor);
@@ -77,11 +100,12 @@ function medioDiaParaTodos(): void {
       <p v-if="primerDia && sinMarcar.length" class="rounded-xl bg-trigo-300/30 p-3 text-sm" role="status">
         {{ avisoSinDiasAntes(desde) }}
       </p>
+      <HorarioDelDia v-model="dia" :fecha="fecha" :horario="horario" />
       <div class="flex flex-wrap gap-2">
         <BotonBase v-if="porMarcar.length" variante="secundario" pequeno @click="marcarATodos">
           Marcar a todos
         </BotonBase>
-        <BotonBase variante="secundario" pequeno @click="medioDiaParaTodos">
+        <BotonBase v-if="!dia.horasCortas" variante="secundario" pequeno @click="medioDiaParaTodos">
           {{ edicion.todosDeMedioDia(dia) ? 'Todo el día para todos' : 'Medio día para todos' }}
         </BotonBase>
         <BotonBase
@@ -103,11 +127,11 @@ function medioDiaParaTodos(): void {
         <p class="text-sm">La respuesta vale para todos; si alguno fue distinto, toque su nombre.</p>
         <OpcionesDelDia
           etiqueta="Por qué no fue el día entero"
-          :opciones="causasParaTodos(fecha)"
+          :opciones="causasParaTodos(fecha, conSabado)"
           :elegida="dia.causaComun"
-          @elegir="dia.causaComun = $event"
+          @elegir="porElSabado($event) || (dia.causaComun = $event)"
         />
-        <p v-if="esSabado(fecha)" class="text-sm">{{ NOTA_DEL_SABADO }}</p>
+        <p v-if="conSabado" class="text-sm">{{ NOTA_DEL_SABADO }}</p>
       </div>
       <ul class="space-y-1.5">
         <FilaDeAsistencia
@@ -117,14 +141,14 @@ function medioDiaParaTodos(): void {
           :abierta="abierta === persona.ref"
           :incompleta="reglas.estaIncompleto(dia, persona, formas)"
           :causa="reglas.causaDe(dia, persona)"
-          :causas="causasDeUnaPersona(fecha)"
+          :causas="causasDeUnaPersona(fecha, conSabado)"
           :aviso="avisoDeCombinacion(dia, persona, formas)"
           :por-hora="reglas.vaPorHora(dia, persona.ref, formas)"
           :directo="primerDia"
           :descanso="franja ? null : notaDeDescanso(persona)"
           @abrir="abierta = abierta === persona.ref ? null : persona.ref"
           @eleccion="elegir(persona, $event)"
-          @causa="persona.causa = $event"
+          @causa="porElSabado($event) || (persona.causa = $event)"
           @extra="persona.horasExtra = $event"
           @horas="edicion.escribirUnasHoras(dia, persona, $event)"
           @quitar="edicion.quitarPersona(dia, persona.ref)"

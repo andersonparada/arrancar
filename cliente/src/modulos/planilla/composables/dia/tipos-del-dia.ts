@@ -27,6 +27,8 @@ export interface PersonaDelDiaEnEdicion {
   prestado?: true;
   yaAnotado: number;
   horasDeJornada: number;
+  /** La suya de siempre, cuando en un día corto `horasDeJornada` son las de ese día. */
+  jornadaPropia?: number;
   nueva: PersonaEnEdicion | null;
   primerDia: string;
   motivoDelPrimerDia: string;
@@ -59,6 +61,8 @@ export interface TarjetaEnEdicion {
 
 export interface DiaEnEdicion {
   nadieTrabajo: boolean;
+  /** El horario corto con que se anota; sin él, día corriente. */
+  horasCortas?: string;
   causaComun: api.CausaDelDiaIncompleto | null;
   personas: PersonaDelDiaEnEdicion[];
   tarjetas: TarjetaEnEdicion[];

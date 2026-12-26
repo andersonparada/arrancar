@@ -66,6 +66,7 @@ describe('los pendientes del día', () => {
       '2 h pasan del máximo del día',
       '2 h extra en una labor peligrosa',
       '2 h extra el mismo día de una tarea',
+      '2 h después de la salida',
     ]);
     expect(de('otra' as never)).toBe('hay algo por revisar');
   });

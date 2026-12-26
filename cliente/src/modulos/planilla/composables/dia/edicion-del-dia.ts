@@ -1,4 +1,5 @@
 import type * as api from '../../servicios/dias-de-cuadrilla.tipos';
+import { ajustarJornada, aplicarHorario } from './horario-del-dia';
 import { lugarInicial, lugarPropuesto } from './lugar-del-dia';
 import { marcar, olvidarPartes, presentes, tarjetasDe, vaciarReparto } from './marcas-del-dia';
 import type { DiaEnEdicion, PersonaDelDiaEnEdicion, RenglonEnEdicion, TarjetaEnEdicion } from './tipos-del-dia';
@@ -47,7 +48,8 @@ export function diaPropuesto(pantalla: api.PantallaDelDia): DiaEnEdicion {
       modo: t.modoDeCantidad ?? formas.get(t.formaDeLaborId)!.cantidadPropuesta,
       renglones: t.personas.filter((ref) => presentes.has(ref)).map(renglonNuevo),
     }));
-  return { ...diaVacio(), personas, tarjetas };
+  const horario = pantalla.horario?.modo === 'corto' ? pantalla.horario.horas : null;
+  return aplicarHorario({ ...diaVacio(), personas, tarjetas }, horario);
 }
 
 export const tarjetaNueva = (clave: number, forma: api.FormaDeLaPantalla): TarjetaEnEdicion => ({
@@ -138,7 +140,11 @@ export function agregarLosQueQuedan(dia: DiaEnEdicion, tarjeta: TarjetaEnEdicion
 export function agregarPersona(dia: DiaEnEdicion, hallada: api.PersonaDeLaPantalla): void {
   const actual = dia.personas.find((p) => p.ref === hallada.trabajadorId);
   if (actual) marcar(dia, actual, 'presente');
-  else dia.personas.push({ ...personaDeLaLista(hallada), situacion: 'presente' });
+  else {
+    const persona: PersonaDelDiaEnEdicion = { ...personaDeLaLista(hallada), situacion: 'presente' };
+    ajustarJornada(persona, dia.horasCortas);
+    dia.personas.push(persona);
+  }
 }
 
 export interface Vecindad {
@@ -156,7 +162,9 @@ export function agregarNueva(
   const nueva = { ...personaNueva(clave, nuevas.at(-1)), nombres };
   nueva.departamentoCodigo ??= vecindad.departamentoCodigo;
   nueva.municipioCodigo ??= vecindad.municipioCodigo;
-  dia.personas.push(personaSinFicha(nueva, horasDeJornada));
+  const persona = personaSinFicha(nueva, horasDeJornada);
+  ajustarJornada(persona, dia.horasCortas);
+  dia.personas.push(persona);
 }
 
 export const personaSinFicha = (nueva: PersonaEnEdicion, horasDeJornada: number): PersonaDelDiaEnEdicion => ({

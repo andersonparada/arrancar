@@ -4,7 +4,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { comoNumero, malEscrito } from '../../composables/dia/numeros-del-dia';
 
 /** «Vino unas horas»: cuántas, de las de su jornada. */
-const props = defineProps<{ jornada: number }>();
+const props = defineProps<{ jornada: number; corto?: boolean }>();
 const horas = defineModel<string>({ required: true });
 const campo = ref<HTMLElement | null>(null);
 /** La casilla aparece al elegir la opción: el foco pasa a ella, salvo que ya venga escrita. */
@@ -25,7 +25,7 @@ const error = computed(() => {
       v-model="escritas"
       etiqueta="¿Cuántas horas vino?"
       modo-de-entrada="decimal"
-      :ayuda="`De ${jornada} horas de su jornada.`"
+      :ayuda="`De ${jornada} horas ${corto ? 'de ese día' : 'de su jornada'}.`"
       :error="error"
     />
   </div>

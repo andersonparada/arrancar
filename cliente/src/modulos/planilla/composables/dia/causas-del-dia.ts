@@ -13,15 +13,17 @@ export function esSabado(fecha: string): boolean {
   return new Date(anio!, mes! - 1, dia!).getDay() === SABADO;
 }
 
-const causas = (fecha: string, seFue: string): CausasParaElegir =>
+const causas = (conSabado: boolean, seFue: string): CausasParaElegir =>
   ({
-    ...(esSabado(fecha) && { horario_normal: 'Así es nuestro sábado' }),
+    ...(conSabado && { horario_normal: 'Así es nuestro sábado' }),
     acordado: seFue,
     ...SIEMPRE,
   }) as CausasParaElegir;
 
-export const causasParaTodos = (fecha: string): CausasParaElegir => causas(fecha, 'Ellos pidieron salir antes');
+export const causasParaTodos = (fecha: string, conSabado = esSabado(fecha)): CausasParaElegir =>
+  causas(conSabado, 'Ellos pidieron salir antes');
 
-export const causasDeUnaPersona = (fecha: string): CausasParaElegir => causas(fecha, 'Se fue antes');
+export const causasDeUnaPersona = (fecha: string, conSabado = esSabado(fecha)): CausasParaElegir =>
+  causas(conSabado, 'Se fue antes');
 
 export const NOTA_DEL_SABADO = '«Así es nuestro sábado» cuenta el día completo.';

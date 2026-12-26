@@ -8,6 +8,7 @@ import {
   type PersonaDelDiaEnEdicion,
   type TarjetaEnEdicion,
 } from './edicion-del-dia';
+import { esCorta, horasEnTexto } from './horario-del-dia';
 import { causaDe, estaIncompleto, type Formas } from './reglas-del-dia';
 import type { FormaDeLaPantalla } from '../../servicios/dias-de-cuadrilla.tipos';
 
@@ -78,12 +79,16 @@ export function sumasDelDia(dia: DiaEnEdicion, formas: Formas): string[] {
   return [asistenciaDe(dia), ...delSabado(dia, formas), ...labores];
 }
 
-/** Cuántos quedan con el sábado de jornada normal: la oficina lo coteja de un vistazo. */
+/** Cuántos quedan con la jornada normal corta: la oficina lo coteja de un vistazo. */
 function delSabado(dia: DiaEnEdicion, formas: Formas): string[] {
-  const cuantos = presentes(dia).filter(
-    (p) => estaIncompleto(dia, p, formas) && causaDe(dia, p) === 'horario_normal',
+  const cuantos = presentes(dia).filter((p) =>
+    dia.horasCortas
+      ? esCorta(p) && !estaIncompleto(dia, p, formas)
+      : estaIncompleto(dia, p, formas) && causaDe(dia, p) === 'horario_normal',
   ).length;
-  return cuantos ? [`Sábado de jornada normal: ${personasEn(cuantos)}`] : [];
+  if (!cuantos) return [];
+  const titulo = dia.horasCortas ? `Jornada normal de ${horasEnTexto(dia.horasCortas)}` : 'Sábado de jornada normal';
+  return [`${titulo}: ${personasEn(cuantos)}`];
 }
 
 const vinieronN = (cuantos: number) => `${cuantos} ${cuantos === 1 ? 'vino' : 'vinieron'}`;

@@ -1,6 +1,7 @@
 import type * as api from '../../servicios/dias-de-cuadrilla.tipos';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { conCausaComun } from './causa-comun';
+import { aplicarHorario } from './horario-del-dia';
 import * as edicion from './edicion-del-dia';
 import { partesElegidas } from './partes-guardadas';
 
@@ -89,12 +90,13 @@ function tarjetaGuardada(
 export function diaGuardadoEnEdicion(pantalla: api.PantallaDelDia, dia: api.DiaGuardado): edicion.DiaEnEdicion {
   const guardadas = [...dia.tarjetas].sort((a, b) => a.orden - b.orden);
   const elegida = partesElegidas(dia, guardadas);
-  return conCausaComun({
+  const enEdicion = conCausaComun({
     nadieTrabajo: dia.nadieTrabajo,
     causaComun: null,
     personas: personasDe(pantalla, dia),
     tarjetas: guardadas.map((t, i) => tarjetaGuardada(t, i, elegida)),
   });
+  return aplicarHorario(enEdicion, dia.horasDelDiaCorto);
 }
 
 const formaDe = (tarjeta: api.TarjetaGuardada): api.FormaDePago => {

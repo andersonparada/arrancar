@@ -4,6 +4,7 @@ import { ChevronDown, Lock } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { nombreDe, type PersonaDelDiaEnEdicion } from '../../composables/dia/edicion-del-dia';
 import { estadoDe, notaDe } from '../../composables/dia/estado-de-la-persona';
+import { esCorta } from '../../composables/dia/horario-del-dia';
 import type { CausasParaElegir } from '../../composables/dia/causas-del-dia';
 import type { CausaDelDiaIncompleto } from '../../servicios/dias-de-cuadrilla.tipos';
 import HorasExtraDelDia from './HorasExtraDelDia.vue';
@@ -70,9 +71,21 @@ const OPCIONES = {
 };
 /** En su día libre no falta ni pide permiso: o vino, o queda sin marcar. */
 const OPCIONES_EN_DESCANSO = { vino: 'Vino', medio: 'Medio día', horas: 'Vino unas horas', no_vino: 'No vino' };
+/** En un día corto no hay «medio día»: o vino, o se fue antes. */
+const OPCIONES_EN_DIA_CORTO = {
+  vino: 'Vino',
+  horas: 'Se fue antes',
+  falto: 'Faltó',
+  permiso: 'Pidió permiso',
+  no_le_tocaba: 'Hoy no le tocaba',
+};
+const corto = computed(() => esCorta(props.persona));
 const enDescanso = computed(() => props.persona.descanso === 'si');
 type Eleccion = keyof typeof OPCIONES | keyof typeof OPCIONES_EN_DESCANSO;
-const opciones = computed(() => (enDescanso.value ? OPCIONES_EN_DESCANSO : OPCIONES) as Record<Eleccion, string>);
+const opciones = computed(() => {
+  if (enDescanso.value) return OPCIONES_EN_DESCANSO as Record<Eleccion, string>;
+  return (corto.value ? OPCIONES_EN_DIA_CORTO : OPCIONES) as Record<Eleccion, string>;
+});
 const marcaDirecta = computed(
   () =>
     (props.directo || props.persona.esNuevoEnLaFinca || enDescanso.value) &&
@@ -127,6 +140,7 @@ const elegida = computed(() => {
         v-if="persona.unasHoras !== null"
         :model-value="persona.unasHoras"
         :jornada="persona.horasDeJornada"
+        :corto="corto"
         @update:model-value="emit('horas', $event)"
       />
       <template v-if="incompleta && !enDescanso">
@@ -142,6 +156,7 @@ const elegida = computed(() => {
         v-if="persona.situacion === 'presente' && persona.unasHoras === null && !porHora"
         :model-value="persona.horasExtra"
         :jornada="persona.horasDeJornada"
+        :corto="corto"
         @update:model-value="emit('extra', $event)"
       />
       <BotonBase v-if="persona.nueva" variante="fantasma" pequeno @click="emit('quitar')">Quitar de la lista</BotonBase>

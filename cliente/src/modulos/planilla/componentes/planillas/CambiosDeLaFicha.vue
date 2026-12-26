@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { formatearFechaHora } from '@/modulos/core/utilidades/formato';
 import {
+  cuadrillaSinHorario,
   esCambioDeDinero,
   fraseDeLaUltimaAprobada,
   ordenarCambios,
@@ -38,6 +39,14 @@ const cambios = computed(() => ordenarCambios(props.ficha.cambios));
         >
           <span class="font-medium">{{ textoDelCambio(cambio).sujeto }}</span>
           <span class="text-tierra-600 dark:text-tierra-300"> · {{ textoDelCambio(cambio).accion }}</span>
+          <span v-if="cuadrillaSinHorario(cambio)" v-permiso="'planilla.horarios-cortos.crear'" class="block">
+            <RouterLink
+              class="underline"
+              :to="{ name: 'planilla.cuadrillas.ficha', params: { cuadrillaId: cuadrillaSinHorario(cambio)! } }"
+            >
+              ¿Dejarlo fijo para esta cuadrilla?
+            </RouterLink>
+          </span>
           <span class="block text-xs text-tierra-500"
             >{{ cambio.nombreDelUsuario }} · {{ formatearFechaHora(cambio.en) }}</span
           >

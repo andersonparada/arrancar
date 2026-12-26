@@ -13,6 +13,8 @@ export interface PorAtender {
   horas: string | null;
   /** Ese día fue además su descanso o asueto. */
   enDescanso?: boolean;
+  /** Solo en `horas_antes_del_limite`: horas ordinarias de la semana, con ese día, y el límite. */
+  semana?: { lleva: string; limite: string };
 }
 
 export interface PendientesDeDias {

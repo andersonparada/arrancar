@@ -99,6 +99,14 @@ export interface PantallaDelDia {
   siembras?: SiembraParaLabores[];
   borrador: BorradorDelDia | null;
   semana: { fecha: string; diaId: string | null }[];
+  /** El horario corto que rige esa fecha, y si quien anota puede decirlo cuando nadie lo ha fijado. */
+  horario?: HorarioDeLaPantalla;
+}
+
+export interface HorarioDeLaPantalla {
+  modo: 'corto' | 'todo_el_dia' | 'se_pregunta';
+  horas: string | null;
+  puedeResponder: boolean;
 }
 
 export interface PersonaDelEnvio {
@@ -129,6 +137,8 @@ export interface TarjetaDelEnvio {
 }
 
 export interface ContenidoDelDia {
+  /** El horario corto con que se anota el día; sin él, día corriente. */
+  horasDelDiaCorto?: string | null;
   nadieTrabajo: boolean;
   personas: PersonaDelEnvio[];
   tarjetas: TarjetaDelEnvio[];
@@ -206,12 +216,18 @@ export interface DiaGuardado {
   version: number;
   nadieTrabajo: boolean;
   personasQueNoVe: number;
+  /** El horario corto con que se anotó; nulo, día corriente. */
+  horasDelDiaCorto?: string | null;
   personas: PersonaGuardada[];
   tarjetas: TarjetaGuardada[];
 }
 
 export type CausaDeRevision =
-  'descanso_o_asueto' | 'horas_sobre_el_maximo' | 'horas_en_labor_peligrosa' | 'horas_extra_con_tareas';
+  | 'descanso_o_asueto'
+  | 'horas_sobre_el_maximo'
+  | 'horas_en_labor_peligrosa'
+  | 'horas_extra_con_tareas'
+  | 'horas_antes_del_limite';
 
 export interface PrecioPendiente {
   formaDeLaborId: string;

@@ -57,6 +57,7 @@ watch(
           :fecha="datos!.fecha"
           :primer-dia="primerDia"
           :desde="datos!.gentePosteriorDesde"
+          :horario="datos!.horario"
           @falta="borrador.guardarAhora"
         />
         <template v-if="!dia.nadieTrabajo">

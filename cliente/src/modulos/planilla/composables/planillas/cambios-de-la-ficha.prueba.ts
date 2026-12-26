@@ -60,8 +60,8 @@ describe('el sábado corto en los cambios de la ficha', () => {
     textoDelCambio({ dia: { ...dia, ...extra }, papel: 'dia_de_cuadrilla' } as CambioDeLaFicha).accion;
 
   it('dice cuántos quedaron con la jornada normal, o que todos pidieron salir antes', () => {
-    expect(accion({ jornadaNormal: 15 })).toContain('Sábado de jornada normal: 15 persona(s)');
+    expect(accion({ jornadaNormal: 15 })).toContain('Jornada normal corta: 15 persona(s)');
     expect(accion({ jornadaNormal: 0, todosPidieronSalir: true })).toContain('todos pidieron salir antes');
-    expect(accion({})).not.toContain('Sábado');
+    expect(accion({})).not.toContain('Jornada normal');
   });
 });
