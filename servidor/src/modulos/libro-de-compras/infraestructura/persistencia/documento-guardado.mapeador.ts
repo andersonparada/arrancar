@@ -173,6 +173,7 @@ export const mapeadorDeDocumentoGuardado = {
     return {
       documento: documentoDeDominio(documento, filas),
       estado: documento.estado,
+      creadoEn: documento.creadoEn,
       anuladoEn: documento.anuladoEn,
       anuladoPor: documento.anuladoPor,
       anuladoPorNombre: filas.anuladoPorNombre,

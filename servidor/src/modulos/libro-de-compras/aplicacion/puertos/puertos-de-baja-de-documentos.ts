@@ -23,6 +23,8 @@ export interface NotaDeFactura {
 export interface DocumentoGuardado {
   documento: DocumentoDeCompra;
   estado: 'vigente' | 'anulado';
+  /** Cuándo se registró: una declaración posterior de su período lo incluyó. */
+  creadoEn: Date;
   anuladoEn: Date | null;
   anuladoPor: string | null;
   /** Nombre de quien anuló; `null` si no se pudo leer el usuario. */

@@ -23,6 +23,11 @@ export interface ControlDePeriodos {
   estadoDe(periodo: string, modo: ModoDeControl): Promise<EstadoDelPeriodo>;
   /** Los períodos declarados que hoy bloquean: ninguno si el bloqueo está apagado. */
   bloqueados(): Promise<string[]>;
+  /**
+   * La última declaración o rectificación del período hecha desde `creadoEn` (la que incluyó un documento creado
+   * entonces), o `null`. Reabrir no la borra y el bloqueo no influye.
+   */
+  declaradoDesde(periodo: string, creadoEn: Date): Promise<DeclaracionCitada | null>;
 }
 
 /** El bloqueo de períodos declarados de una empresa, con quién lo cambió por última vez. */

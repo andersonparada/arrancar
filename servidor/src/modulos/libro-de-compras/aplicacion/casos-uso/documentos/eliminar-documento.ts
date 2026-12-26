@@ -18,6 +18,7 @@ import type { ControlDePeriodos } from '../../puertos/puertos-de-periodos.js';
 import type { RepositorioDeDatosFiscalesDeEmpresa } from '../../puertos/repositorios-de-datos-fiscales.js';
 import { avisarEliminacion } from './destino-de-la-baja.js';
 import { bajaDelPeriodo } from './credito-de-la-empresa.js';
+import { exigirSinDeclaracion } from './declaracion-del-documento.js';
 import { exigirSinConstanciaNiEntero, type DependenciasDeRetencionesDeLaBaja } from './retenciones-de-la-baja.js';
 import { exigirPeriodoAbierto } from './guardia-del-periodo.js';
 import type { GuardiaContableDeLaBaja } from './guardia-contable-de-la-baja.js';
@@ -49,13 +50,15 @@ export interface PeticionDeEliminacion {
  * Elimina de verdad un documento «limpio»: vigente, sin procesar en el destino y sin notas de crédito ni de débito. Avisa al
  * destino (`documento_por_eliminar`) para que borre lo suyo, devuelve a `pendiente` su fila de la bandeja de DTE (la llave la impide borrar si no), lo audita con la ficha anterior, lo borra (líneas y
  * retenciones en cascada) y, tras confirmar, publica `documento_eliminado`. Si el período es anterior al mes actual
- * avisa que puede estar declarado.
+ * avisa que puede estar declarado. Lo que ya iba en
+ * una declaración no se elimina si la empresa tiene crédito fiscal.
  */
 export class EliminarDocumento {
   constructor(private readonly dependencias: Dependencias) {}
 
   /**
    * @throws RecursoNoEncontrado si no existe.
+   * @throws DocumentoYaDeclarado si iba en una declaración y la empresa tiene crédito fiscal (se anula).
    * @throws DocumentoYaAnulado, DocumentoProcesadoEnElDestino, DocumentoConNotas o NotaDeDebitoSostieneNotasDeCredito si no está limpio.
    * @throws DocumentoContabilizadoEnPeriodoCerrado si el mes de su fecha de efecto ya cerró en Contabilidad (se anula).
    * @throws DocumentoConConstancia o DocumentoConRetencionEnterada si una retención ya tiene constancia o entero: solo se anula.
@@ -74,14 +77,10 @@ export class EliminarDocumento {
   }
 
   private async eliminar(operador: Operador, { documentoId, origen }: PeticionDeEliminacion) {
-    const { repositorio, destinos, control, auditoria } = this.dependencias;
+    const { repositorio, destinos, auditoria } = this.dependencias;
     const guardado = await repositorio.buscar(documentoId, true);
     if (!guardado) throw new RecursoNoEncontrado('El documento');
-    exigirEliminable(hechosDe(guardado));
-    await exigirQueLaBajaRespeteElTope(this.dependencias, guardado);
-    await exigirPeriodoAbierto(control, guardado.documento.periodo);
-    await this.dependencias.guardiaContable?.exigirMesAbierto(operador, guardado.documento.fechaEmision);
-    await exigirSinConstanciaNiEntero(this.dependencias, documentoId);
+    const baja = await this.exigirQueSePuedaEliminar(operador, guardado);
     const { destino } = guardado.documento;
     await avisarEliminacion(destinos, operador, { documentoId, destino, origen });
     await this.dependencias.bandeja.soltar(documentoId);
@@ -94,9 +93,21 @@ export class EliminarDocumento {
       anterior: dtoDeFicha(guardado),
     });
     const hoy = await this.dependencias.reloj.hoy(operador);
-    const { periodo } = guardado.documento;
-    const baja = await bajaDelPeriodo(this.dependencias.datosFiscalesDeEmpresa, operador.empresaId, periodo);
     return { destino, fecha: hoy, avisos: avisosDeBajaPorPeriodo(baja, hoy) };
+  }
+
+  /** Todo lo que impide eliminar; devuelve lo que el período dice para los avisos. */
+  private async exigirQueSePuedaEliminar(operador: Operador, guardado: DocumentoGuardado) {
+    const { control, datosFiscalesDeEmpresa, guardiaContable } = this.dependencias;
+    const { id, periodo, fechaEmision } = guardado.documento;
+    exigirEliminable(hechosDe(guardado));
+    await exigirQueLaBajaRespeteElTope(this.dependencias, guardado);
+    await exigirPeriodoAbierto(control, periodo);
+    const baja = await bajaDelPeriodo(datosFiscalesDeEmpresa, operador.empresaId, periodo);
+    await exigirSinDeclaracion(control, guardado, baja);
+    await guardiaContable?.exigirMesAbierto(operador, fechaEmision);
+    await exigirSinConstanciaNiEntero(this.dependencias, id);
+    return baja;
   }
 
   /** Si era la última nota que citaba su factura del sistema anterior, la fila ya no sirve (el rastro va en la auditoría). */
