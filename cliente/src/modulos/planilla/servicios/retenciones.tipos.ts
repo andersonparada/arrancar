@@ -54,7 +54,7 @@ export interface PagoDeRetencion {
 export type Situacion = 'por_aclarar' | 'tras_el_cese' | 'orden_por_error';
 export type Impedimento =
   'orden_por_completar' | 'entrega_sin_decir' | 'orden_por_error' | 'tras_el_cese' | 'destino_no_deja_pagar';
-export type FrenoDeLaLinea = 'no_pagar' | 'oficio_de_alimentos';
+export type FrenoDeLaLinea = 'no_pagar' | 'oficio_de_alimentos' | 'alimentos_lo_alcanzan';
 export type MotivoDeInformePendiente = 'no_alcanza' | 'disputa' | 'pide_aclaracion';
 
 export interface ParteDeRetencion {
@@ -80,6 +80,8 @@ export interface Retencion {
   pagado: string | null;
   devuelto: string | null;
   enDisputa: string | null;
+  /** Lo que hoy no puede salir; `enDisputa` incluye además lo liberado. */
+  frenado: string | null;
   porPagar: string | null;
   sinDisputa: ParteDeRetencion;
   liberada: ParteDeRetencion;

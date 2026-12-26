@@ -37,7 +37,10 @@ export const pagableDe = ({ sinDisputa, liberada }: Retencion): (string | null)[
 
 export const sePuedePagar = (linea: Retencion): boolean => linea.sinDisputa.puedePagar || linea.liberada.puedePagar;
 
-const claveDe = (linea: Retencion): string =>
+/** Algo de la línea sigue sin poder salir; sin ver montos no consta. */
+export const estaFrenada = ({ frenado }: Retencion): boolean => Number(frenado ?? 0) > 0;
+
+export const claveDe = (linea: Retencion): string =>
   esDeEmbargo(linea) ? `orden:${linea.descuentoId}` : `tercero:${linea.beneficiario.id ?? linea.descuentoId}`;
 
 function grupoDe(clave: string, lineas: Retencion[]): GrupoDeRetencion {
@@ -48,7 +51,7 @@ function grupoDe(clave: string, lineas: Retencion[]): GrupoDeRetencion {
     referencia: primera.referencia,
     retenido: sumar(lineas.map(({ retenido }) => retenido)),
     pagado: sumar(lineas.map(({ pagado }) => pagado)),
-    enDisputa: sumar(lineas.map(({ enDisputa }) => enDisputa)),
+    enDisputa: sumar(lineas.map(({ frenado }) => frenado)),
     sePuedePagar: sumar(lineas.flatMap(pagableDe)),
     urgente: lineas.some(({ urgente }) => urgente),
     vencido: lineas.some(({ vencido }) => vencido),
@@ -66,7 +69,7 @@ export function agrupar(lineas: readonly Retencion[]): GrupoDeRetencion[] {
 const CUMPLE: Partial<Record<FiltroDeRetenciones, (linea: Retencion) => boolean>> = {
   todo: () => true,
   por_pagar: sePuedePagar,
-  en_disputa: ({ enDisputa }) => Number(enDisputa ?? 0) > 0,
+  en_disputa: estaFrenada,
   por_aclarar: ({ situacion }) => situacion !== null,
   sin_beneficiario: ({ beneficiario }) => beneficiario.id === null,
 };

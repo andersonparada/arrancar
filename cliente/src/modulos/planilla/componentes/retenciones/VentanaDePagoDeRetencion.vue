@@ -5,12 +5,14 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
+  avisosDeLoElegido,
   pideExcepcion,
   totalDelPago,
   type EdicionDePagoDeRetencion,
 } from '../../composables/retenciones/edicion-de-pago-de-retencion';
 import type { usarMediosDePago } from '../../composables/pagos/usar-medios-de-pago';
 import type { DestinoDeRetencion } from '../../servicios/retenciones.tipos';
+import AvisosDelPago from '../pagos/AvisosDelPago.vue';
 import CamposDeSalida from './CamposDeSalida.vue';
 import PeriodosDelPago from './PeriodosDelPago.vue';
 
@@ -26,6 +28,7 @@ defineProps<{
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDePagoDeRetencion>({ required: true });
 const total = computed(() => totalDelPago(edicion.value));
+const avisos = computed(() => avisosDeLoElegido(edicion.value));
 </script>
 
 <template>
@@ -41,6 +44,7 @@ const total = computed(() => totalDelPago(edicion.value));
       </div>
       <PeriodosDelPago v-model="edicion" />
       <p v-if="errores.elegidas" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ errores.elegidas }}</p>
+      <AvisosDelPago :avisos="avisos" titulo="Antes de entregar" />
       <CampoTexto
         v-if="pideExcepcion(edicion)"
         v-model="edicion.motivoDeSeparacion"

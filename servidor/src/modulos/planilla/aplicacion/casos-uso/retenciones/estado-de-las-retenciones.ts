@@ -22,7 +22,8 @@ export interface DependenciasDelEstado {
   aprobaciones: AprobacionesDeNotas;
 }
 
-export type FrenoDeLaLinea = 'no_pagar' | 'oficio_de_alimentos';
+/** `oficio_de_alimentos`: su oficio no está claro o falta completarlo; `alimentos_lo_alcanzan`: está claro y frena. */
+export type FrenoDeLaLinea = 'no_pagar' | 'oficio_de_alimentos' | 'alimentos_lo_alcanzan';
 
 export interface LineaConEstado {
   linea: LineaRetenida;
@@ -49,13 +50,14 @@ interface Reglas {
 function frenosDe(
   { frenadaPorAlimentos }: MedidaDeLaLinea,
   orden: OrdenDeLaRetencion | undefined,
-  enDisputa: number,
+  frenado: number,
 ): FrenoDeLaLinea[] {
-  if (enDisputa <= 0) return [];
+  if (frenado <= 0) return [];
   const noPagar = orden !== undefined && (orden.detieneTodo || orden.detenido > 0);
   const frenos: (FrenoDeLaLinea | false | undefined)[] = [
     noPagar && 'no_pagar',
-    frenadaPorAlimentos && 'oficio_de_alimentos',
+    frenadaPorAlimentos === 'por_aclarar' && 'oficio_de_alimentos',
+    frenadaPorAlimentos === 'lo_alcanzan' && 'alimentos_lo_alcanzan',
   ];
   return frenos.filter((freno) => !!freno) as FrenoDeLaLinea[];
 }
@@ -72,7 +74,7 @@ function lineasDe(
     const orden = persona.ordenes.get(linea.descuentoId);
     const { porPagar: liberado, seLiberaHoy } = porLiberar.get(linea.lineaId) ?? { porPagar: [], seLiberaHoy: null };
     const estado = estadoDeLaLinea(linea, { medida, orden, reglas: { conExcepcion }, liberado, seLiberaHoy });
-    const frenos = frenosDe(medida, orden, estado.enDisputa);
+    const frenos = frenosDe(medida, orden, estado.frenado);
     return { linea, presentacion: presentaciones.get(linea.lineaId)!, estado, avisos: medida.avisos, frenos };
   });
 }

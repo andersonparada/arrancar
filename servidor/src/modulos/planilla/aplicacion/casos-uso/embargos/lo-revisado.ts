@@ -11,6 +11,9 @@ import { medirLiberable, type LineaLiberable } from './medir-liberable.js';
 export interface LoRevisado extends Omit<ReceptorDeLaOrden, 'fijadoPor' | 'beneficiarioId'> {
   /** Lo retenido después del cese: está en disputa por la propia orden. */
   trasElCese: boolean;
+  /** El período del recibo del que sale el dinero: quien autoriza confirma que la resolución lo alcanza. */
+  periodoDesde: string;
+  periodoHasta: string;
   otrasOrdenes: { descuentoId: string; registradaPorNombre: string | null }[];
   huellaDeLoRevisado: string;
 }
@@ -54,11 +57,13 @@ export async function liberacionMedida(
   const receptor = await liberaciones.receptorDe(descuentoId);
   const otras = await demasOrdenes(dependencias, descuentoId);
   const nombres = await liberaciones.registradores(otras);
-  const { trasElCese } = medida.linea;
+  const { trasElCese, periodoDesde, periodoHasta } = medida.linea;
   const { fijadoPor: _fijadoPor, beneficiarioId: _beneficiarioId, ...visible } = receptor;
   const revisado: LoRevisado = {
     ...visible,
     trasElCese,
+    periodoDesde,
+    periodoHasta,
     otrasOrdenes: otras.map((id) => ({ descuentoId: id, registradaPorNombre: nombres.get(id) ?? null })),
     huellaDeLoRevisado: huellaDe(receptor, [monto, resolucion, otras, trasElCese]),
   };

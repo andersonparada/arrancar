@@ -25,6 +25,14 @@ describe('las partes de una línea retenida', () => {
     });
   });
 
+  it('lo frenado no cuenta lo liberado, ni el que se paga todavía ni el ya pagado', () => {
+    const liberado = [autorizado('a', 10_000)];
+    expect(estado({}, { enDisputa: 10_000 }).frenado).toBe(10_000);
+    expect(estado({}, { enDisputa: 10_000, liberado })).toMatchObject({ enDisputa: 10_000, frenado: 0 });
+    const yaPagado = estado({ pagadoLiberado: 10_000 }, { enDisputa: 10_000 });
+    expect(yaPagado).toMatchObject({ porPagar: 20_000, sinDisputa: { monto: 20_000 }, frenado: 0 });
+  });
+
   it('lo liberado sirve hasta lo que está en disputa y no lo paga quien lo autorizó', () => {
     const autorizada = estado({}, { enDisputa: 10_000, liberado: [autorizado('a', 30_000, true)] });
     expect(autorizada.liberada).toMatchObject({ monto: 10_000, puedePagar: false, porQueNo: ['paga_quien_libero'] });

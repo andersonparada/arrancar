@@ -62,7 +62,8 @@ describe('lo retenido por entregar', () => {
       liberada: { monto: '0.00', puedePagar: false },
       situacion: null,
       urgente: false,
-      avisos: [],
+      // Nadie ha cobrado todavía ese recibo: se dice antes de decidir si se entrega.
+      avisos: [{ codigo: 'trabajador_sin_cobrar' }],
     });
     expect(respuesta.lineas[0].referencia).toMatch(/^EMB-/);
   });
@@ -121,7 +122,10 @@ describe('alimentos que llegan después', () => {
     const linea = await lineaDelEmbargo();
 
     expect(linea).toMatchObject({ enDisputa: '0.00', sinDisputa: { monto: '100.00' } });
-    expect(linea.avisos.map(({ codigo }: { codigo: string }) => codigo)).toEqual(['alimentos_posteriores']);
+    expect(linea.avisos.map(({ codigo }: { codigo: string }) => codigo)).toEqual([
+      'alimentos_posteriores',
+      'trabajador_sin_cobrar',
+    ]);
   });
 
   it('con «siempre» frena lo que el común perdería', async () => {
@@ -131,8 +135,12 @@ describe('alimentos que llegan después', () => {
 
     const linea = await lineaDelEmbargo();
 
-    expect(linea.avisos).toEqual([]);
-    expect(Number(linea.enDisputa)).toBeGreaterThan(0);
+    expect(linea.avisos.map(({ codigo }: { codigo: string }) => codigo)).toEqual([
+      'trabajador_sin_cobrar',
+      'falta_informar_al_juzgado',
+    ]);
+    expect(Number(linea.frenado)).toBeGreaterThan(0);
+    expect(linea.frenos).toEqual(['alimentos_lo_alcanzan']);
     await fijar('segun_la_orden');
   });
 });

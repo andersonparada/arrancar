@@ -16738,6 +16738,9 @@ difieren, manda el de aquí. Códigos de la tabla de §43.15:
 | `resolucion_de_otra_orden`, al terminar | «Esta resolución está registrada en otra orden. Si también manda dejar de retener por esta, regístrela aquí; puede repetir el número.» |
 | Al anular una planilla, si hay una fecha posible | «Esta planilla se puede anular con fecha {fecha} o posterior.» |
 | Al anular una planilla, si no la hay | «No se puede anular todavía: parte de lo descontado ya se entregó o se devolvió. Pida a quien administra los descuentos que lo revise.» |
+| Freno por alimentos con el oficio sin aclarar o sin completar (revisión de EMB-9 y 10) | «El oficio de unos alimentos no está claro o falta completar sus datos. No entregue este dinero: complételos o pida al juzgado que lo aclare.» |
+| Freno por alimentos que alcanzan el dinero (revisión de EMB-9 y 10) | «Llegó una orden de alimentos que alcanza o puede alcanzar este dinero. No lo entregue: hace falta una resolución del juzgado.» |
+| Avisos de alimentos con el pago ya registrado (revisión de EMB-9 y 10) | «… Si alcanza este dinero y todavía no lo entregó, no lo entregue y anule el pago; si ya lo entregó, informe al juzgado.» La lista y la ventana de pago llevan los avisos de antes de pagar. |
 
 #### G. Pruebas nuevas
 

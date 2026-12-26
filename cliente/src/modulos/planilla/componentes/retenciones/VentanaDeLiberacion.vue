@@ -15,7 +15,7 @@ const { edicion, errores, enviando, opciones, resoluciones, maximo, porQueNo } =
   <VentanaModal :abierta="edicion !== null" titulo="Pedir liberación" @cerrar="pantalla.cerrar">
     <form v-if="edicion" id="form-liberacion" class="space-y-3" @submit.prevent="pantalla.guardar">
       <p class="text-sm wrap-break-word">
-        {{ edicion.linea.trabajador.nombre }}: en disputa {{ formatearMonto(edicion.linea.enDisputa) }}.
+        {{ edicion.linea.trabajador.nombre }}: en disputa {{ formatearMonto(edicion.linea.frenado) }}.
       </p>
       <p v-if="resoluciones && !opciones.length" class="text-sm" role="status">
         Primero registre la resolución del juzgado en la ficha de la orden.

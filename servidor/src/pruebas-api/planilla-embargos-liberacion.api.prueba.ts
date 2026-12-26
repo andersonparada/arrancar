@@ -101,7 +101,10 @@ describe('dos personas: quien puso el receptor y quien registra la resolución',
     const autorizada = await autorizarLiberacion(y, solicitudId);
 
     expect(autorizada.estado, JSON.stringify(autorizada.cuerpo)).toBe(200);
-    expect((await lineaEnLaLista(y, base.linea.id)).liberada.monto).toBe(base.linea.monto);
+    const liberada = await lineaEnLaLista(y, base.linea.id);
+    expect(liberada.liberada.monto).toBe(base.linea.monto);
+    // Autorizado y sin pagar ya no está frenado, aunque siga contando como disputado.
+    expect(liberada).toMatchObject({ enDisputa: base.linea.monto, frenado: '0.00', frenos: [] });
   });
 
   it('de cada liberación se lee cuánto y qué órdenes nombraba su resolución', async () => {
@@ -153,6 +156,8 @@ describe('la huella de lo revisado', () => {
     expect(detalle.cuerpo.loRevisado).toMatchObject({
       receptorOrdenado: 'Otro Receptor 99',
       trasElCese: false,
+      periodoDesde: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      periodoHasta: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       otrasOrdenes: [{ descuentoId: base.delanteId }],
     });
     expect(detalle.cuerpo.loRevisado.fijadoPorNombre).toBeTruthy();

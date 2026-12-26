@@ -162,6 +162,8 @@ export interface LoRevisado {
   cuentaDeEntrega: string | null;
   fijadoPorNombre: string | null;
   trasElCese: boolean;
+  periodoDesde: string;
+  periodoHasta: string;
   otrasOrdenes: { descuentoId: string; registradaPorNombre: string | null }[];
   huellaDeLoRevisado: string;
 }

@@ -1,16 +1,19 @@
-import { TEXTOS_DE_LA_RETENCION } from '../../../dominio/embargos/avisos-de-la-retencion.js';
+import { TEXTOS_DE_LA_RETENCION, TEXTOS_TRAS_PAGAR } from '../../../dominio/embargos/avisos-de-la-retencion.js';
 import { motivosPorInformar } from '../../../dominio/embargos/seguimiento-de-la-retencion.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { LineaConEstado } from './estado-de-las-retenciones.js';
 
 const REVISE: AvisoDePago = {
   codigo: 'revise_el_recibo',
-  detalle: 'Revise que el recibo esté correcto: lo que entregue puede ser difícil de recuperar.',
+  detalle: 'Antes de entregar, revise que el recibo esté correcto; si hay un error, anule el pago.',
 };
 
-const SIN_COBRAR: AvisoDePago = {
+const SIN_COBRAR = {
   codigo: 'trabajador_sin_cobrar',
-  detalle: 'El trabajador todavía no ha cobrado este recibo: si hay un error, aún se puede anular la planilla.',
+  antes: 'El trabajador todavía no ha cobrado este recibo: si hay un error, aún se puede anular la planilla.',
+  despues:
+    'El trabajador todavía no ha cobrado este recibo. Si hay un error y no ha entregado este dinero, anule primero ' +
+    'este pago para poder anular la planilla.',
 };
 
 const ALIMENTOS_SIN_CABER: AvisoDePago = {
@@ -44,16 +47,31 @@ export const avisosDeLoLiberado = (
     ? [LIBERADO_EN_PARTE]
     : [];
 
-/** Lo que no impide pagar pero conviene mirar antes de entregar (§43.6). */
-export function avisosAlPagar(elegidas: readonly LineaConEstado[]): AvisoDePago[] {
-  const embargos = elegidas.filter(({ presentacion }) => presentacion.referencia !== null);
-  if (embargos.length === 0) return [];
+type Momento = 'antes' | 'despues';
+
+const TEXTOS: Record<Momento, typeof TEXTOS_DE_LA_RETENCION> = {
+  antes: TEXTOS_DE_LA_RETENCION,
+  despues: TEXTOS_TRAS_PAGAR,
+};
+
+/** Solo lo de un embargo lleva avisos; cada motivo sale una vez. */
+function avisosDe(lineas: readonly LineaConEstado[], momento: Momento): AvisoDePago[] {
+  const embargos = lineas.filter(({ presentacion }) => presentacion.referencia !== null);
   const medidos = new Set(embargos.flatMap(({ avisos }) => avisos));
+  const sinCobrar = { codigo: SIN_COBRAR.codigo, detalle: SIN_COBRAR[momento] };
   return [
-    ...[...medidos].map((codigo) => ({ codigo, detalle: TEXTOS_DE_LA_RETENCION[codigo] })),
-    ...(embargos.some(({ presentacion }) => !presentacion.cobrado) ? [SIN_COBRAR] : []),
+    ...[...medidos].map((codigo) => ({ codigo, detalle: TEXTOS[momento][codigo] })),
+    ...(embargos.some(({ presentacion }) => !presentacion.cobrado) ? [sinCobrar] : []),
     ...(embargos.some(({ presentacion }) => presentacion.alimentosSinCaber) ? [ALIMENTOS_SIN_CABER] : []),
     ...(embargos.some(faltaInformar) ? [FALTA_INFORMAR] : []),
-    REVISE,
   ];
+}
+
+/** Lo que conviene mirar de una línea antes de decidir si se entrega: va en la lista y en la ventana de pago. */
+export const avisosDeLaLinea = (linea: LineaConEstado): AvisoDePago[] => avisosDe([linea], 'antes');
+
+/** Lo que se avisa con el pago ya registrado (§43.6). */
+export function avisosAlPagar(elegidas: readonly LineaConEstado[]): AvisoDePago[] {
+  const hayEmbargo = elegidas.some(({ presentacion }) => presentacion.referencia !== null);
+  return hayEmbargo ? [...avisosDe(elegidas, 'despues'), REVISE] : [];
 }

@@ -1,19 +1,29 @@
 /** Cómo se dice lo retenido: por qué está frenado, por qué no se puede pagar y qué pide prisa. */
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { FrenoDeLaLinea, Impedimento, Retencion, Situacion } from '../../servicios/retenciones.tipos';
+import { estaFrenada } from './grupos-de-retencion';
 
 const FRENOS: Record<FrenoDeLaLinea, string> = {
   no_pagar: 'Hay una orden de no pagar.',
-  oficio_de_alimentos: 'Falta aclarar el oficio de alimentos.',
+  oficio_de_alimentos:
+    'El oficio de unos alimentos no está claro o falta completar sus datos. No entregue este dinero: complételos o ' +
+    'pida al juzgado que lo aclare.',
+  alimentos_lo_alcanzan:
+    'Llegó una orden de alimentos que alcanza o puede alcanzar este dinero. No lo entregue: hace falta una resolución ' +
+    'del juzgado.',
 };
 
 const SITUACIONES: Record<Situacion, string> = {
   por_aclarar: 'Por aclarar: el juzgado no ha dicho a quién o qué hacer con el dinero.',
   tras_el_cese:
-    'Se retuvo después de que la orden dejó de regir. Si nadie ha cobrado, anule la planilla; si no, avise al juzgado y ' +
-    'pida instrucciones.',
-  orden_por_error: 'La orden se terminó, o se pidió terminar, por error de registro.',
+    'Se retuvo después de que la orden dejó de regir. No lo entregue ni lo devuelva todavía: avise al juzgado y pida ' +
+    'instrucciones. Si la persona aún no ha cobrado, anule la planilla y calcúlela de nuevo.',
+  orden_por_error:
+    'Esta orden se terminó, o se pidió terminar, por error de registro. Lo ya retenido no se entrega ni se devuelve ' +
+    'todavía.',
 };
+
+const TRAS_EL_CESE_LIBERADO = 'Se retuvo después de que la orden dejó de regir. Ya se autorizó liberarlo.';
 
 const IMPEDIMENTOS: Record<Impedimento, string> = {
   orden_por_completar: 'Complete los datos de la orden antes de pagar lo que retuvo.',
@@ -33,13 +43,22 @@ const POR_QUE_NO: Record<string, string> = {
   paga_quien_libero: 'usted autorizó la liberación',
 };
 
-const frenado = ({ enDisputa }: Retencion): boolean => Number(enDisputa ?? 0) > 0;
+/** Lo de una orden puesta por error no sale con ninguna resolución: no se pide liberar. */
+export const sePuedePedirLiberacion = (linea: Retencion): boolean =>
+  estaFrenada(linea) && linea.situacion !== 'orden_por_error';
 
-/** Qué frena lo que está en disputa; sin otra causa, falta la resolución. */
+/** Qué frena lo que está frenado; sin otra causa, falta la resolución. */
 export function porQueEstaFrenado(linea: Retencion): string[] {
-  if (!frenado(linea)) return [];
+  if (!estaFrenada(linea)) return [];
   const causas = linea.frenos.map((freno) => FRENOS[freno]);
-  return causas.length ? causas : ['Falta la resolución del juzgado.'];
+  if (causas.length) return causas;
+  return linea.situacion === 'orden_por_error' ? [] : ['Falta la resolución del juzgado.'];
+}
+
+/** Tras el cese y ya liberado todo, «no lo entregue» contradiría la autorización. */
+function textoDeLaSituacion(linea: Retencion, situacion: Situacion): string {
+  const liberada = !estaFrenada(linea) && Number(linea.liberada.monto ?? 0) > 0;
+  return situacion === 'tras_el_cese' && liberada ? TRAS_EL_CESE_LIBERADO : SITUACIONES[situacion];
 }
 
 /** «No la paga usted porque registró la orden y aprobó la planilla», por las dos partes. */
@@ -60,7 +79,7 @@ export function explicacionesDeLaLinea(linea: Retencion): string[] {
     : [];
   return [
     ...porQueEstaFrenado(linea),
-    ...(situacion ? [SITUACIONES[situacion]] : []),
+    ...(situacion ? [textoDeLaSituacion(linea, situacion)] : []),
     ...delImpedimento,
     ...porQueNoLaPaga(linea),
     ...deLaLiberacion,

@@ -123,6 +123,16 @@ describe('alimentos que llegan después de un embargo común', () => {
     expect(disputa({ ...noviembre({}), oficios })).toEqual({ noviembre: 30_000 });
   });
 
+  it.each([
+    ['está claro y rige desde ese período', { rigeDesde: '2026-11-15' }, 'lo_alcanzan'],
+    ['alcanza lo ya retenido', { alcanzaLoRetenido: 'si' as const }, 'lo_alcanzan'],
+    ['no dice claro desde cuándo rige', { inicioSegunElOficio: 'no_esta_claro' as const }, 'por_aclarar'],
+    ['no dice claro si trae atrasos', { traeAtrasos: 'no_esta_claro' as const }, 'por_aclarar'],
+    ['está por completar', { porCompletar: true }, 'por_aclarar'],
+  ])('distingue si falta aclarar el oficio o si alcanza el dinero: %s', (_caso, cambios, freno) => {
+    expect(medir(noviembre(cambios)).get('noviembre')?.frenadaPorAlimentos).toBe(freno);
+  });
+
   it('con «siempre» frena aunque el oficio no diga nada de ese período', () => {
     expect(disputa(noviembre({}), true)).toEqual({ noviembre: 30_000 });
   });

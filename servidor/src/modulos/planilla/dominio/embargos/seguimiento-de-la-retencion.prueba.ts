@@ -7,6 +7,7 @@ const parte = (monto: number): Parte => ({ monto, puedePagar: monto > 0, porQueN
 const estado = (cambios: Partial<EstadoDeLaLinea> = {}): EstadoDeLaLinea => ({
   devuelto: 0,
   enDisputa: 0,
+  frenado: 0,
   pagado: 0,
   porPagar: 10_000,
   sinDisputa: parte(10_000),

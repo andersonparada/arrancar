@@ -29,13 +29,14 @@ const partes = computed(() => opcionesDePartes(edicion.value.lineas));
     </fieldset>
     <fieldset class="space-y-2">
       <legend class="font-medium">Períodos</legend>
+      <p v-if="!edicion.lineas.length" role="status">Ya no hay nada que pagar aquí: cambió desde que abrió la lista.</p>
       <label v-for="linea in edicion.lineas" :key="linea.lineaId" class="flex items-start gap-2">
         <input v-model="edicion.elegidas" type="checkbox" class="mt-1" :value="linea.lineaId" />
         <span class="min-w-0 wrap-break-word">
           {{ linea.trabajador.nombre }}, del {{ formatearFecha(linea.periodoDesde) }} al
           {{ formatearFecha(linea.periodoHasta) }}: por pagar {{ formatearMonto(linea.porPagar) }}
           <span v-if="porQueEstaFrenado(linea).length" class="block text-amber-800 dark:text-amber-200">
-            Queda frenado {{ formatearMonto(linea.enDisputa) }}. {{ porQueEstaFrenado(linea).join(' ') }}
+            Queda frenado {{ formatearMonto(linea.frenado) }}. {{ porQueEstaFrenado(linea).join(' ') }}
           </span>
         </span>
       </label>

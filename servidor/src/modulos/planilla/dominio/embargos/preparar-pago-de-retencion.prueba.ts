@@ -21,6 +21,7 @@ const elegida = (
     estado: {
       devuelto: 0,
       enDisputa: 0,
+      frenado: 0,
       pagado: 0,
       porPagar: 30_000,
       sinDisputa: parte(),

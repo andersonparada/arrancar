@@ -1,10 +1,10 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { TEXTOS_DE_LA_RETENCION } from '../../../dominio/embargos/avisos-de-la-retencion.js';
 import { LIBERACION_FRENADA_EN_PARTE } from '../../../dominio/embargos/errores-de-pago-de-retencion.js';
 import type { Parte } from '../../../dominio/embargos/partes-de-la-retencion.js';
 import { diasEntre, seguimientoDe, type Seguimiento } from '../../../dominio/embargos/seguimiento-de-la-retencion.js';
 import type { FaltaInformarDto, PagoSinComprobanteDto, ParteDto, RetencionDto } from '../../dto/retencion.dto.js';
 import type { PagoSinComprobante } from '../../puertos/puertos-de-retenciones.js';
+import { avisosDeLaLinea } from './avisos-al-pagar.js';
 import type { LineaConEstado } from './estado-de-las-retenciones.js';
 
 export type Cifra = (centavos: number) => string | null;
@@ -44,7 +44,7 @@ export function seguida(conEstado: LineaConEstado, dia: { hoy: string; plazoEnDi
 }
 
 export function aRetencionDto(conEstado: LineaSeguida, { hoy, cifra }: { hoy: string; cifra: Cifra }): RetencionDto {
-  const { linea, estado, avisos, seguimiento, frenos } = conEstado;
+  const { linea, estado, seguimiento, frenos } = conEstado;
   return {
     ...datosDeLaLinea(conEstado),
     ...seguimiento,
@@ -53,6 +53,7 @@ export function aRetencionDto(conEstado: LineaSeguida, { hoy, cifra }: { hoy: st
     pagado: cifra(estado.pagado),
     devuelto: cifra(estado.devuelto),
     enDisputa: cifra(estado.enDisputa),
+    frenado: cifra(estado.frenado),
     porPagar: cifra(estado.porPagar),
     sinDisputa: parteDe(estado.sinDisputa, cifra),
     liberada: parteDe(estado.liberada, cifra),
@@ -60,7 +61,7 @@ export function aRetencionDto(conEstado: LineaSeguida, { hoy, cifra }: { hoy: st
     situacion: estado.situacion,
     impedimento: estado.impedimento,
     frenos,
-    avisos: avisos.map((codigo) => ({ codigo, detalle: TEXTOS_DE_LA_RETENCION[codigo] })),
+    avisos: avisosDeLaLinea(conEstado),
   };
 }
 

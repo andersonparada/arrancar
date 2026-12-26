@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { detallesDeLaResolucionDelLote } from '../../composables/embargos/lo-revisado';
 import { casillaDeAutorizar } from '../../composables/embargos/textos-de-autorizaciones';
 import type { usarLoteDeLiberaciones } from '../../composables/embargos/usar-lote-de-liberaciones';
 import LoRevisadoDeLiberacion from './LoRevisadoDeLiberacion.vue';
@@ -14,7 +16,11 @@ const { abierta, detalles, marcadas, enviando } = props.pantalla;
 <template>
   <VentanaModal :abierta="abierta" titulo="Liberaciones de una resolución" ancha @cerrar="pantalla.cerrar">
     <p v-if="!detalles" class="text-sm text-tierra-500" role="status">Cargando…</p>
-    <ul v-else class="divide-y divide-tierra-200 text-sm dark:divide-tierra-700">
+    <section v-if="detalles" class="mb-3 space-y-2 text-sm">
+      <h3 class="font-semibold">La resolución</h3>
+      <DatosDelRegistro :detalles="detallesDeLaResolucionDelLote(detalles)" />
+    </section>
+    <ul v-if="detalles" class="divide-y divide-tierra-200 text-sm dark:divide-tierra-700">
       <li v-for="{ autorizacion, loRevisado } in detalles" :key="autorizacion.id" class="space-y-2 py-3">
         <p class="font-semibold wrap-break-word">
           {{ autorizacion.trabajadorNombre }}: {{ formatearMonto(autorizacion.monto) }}

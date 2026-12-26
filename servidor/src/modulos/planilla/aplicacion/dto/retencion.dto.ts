@@ -32,6 +32,8 @@ export interface RetencionDto {
   pagado: string | null;
   devuelto: string | null;
   enDisputa: string | null;
+  /** Lo que hoy no puede salir: ni libre ni liberado. Es lo que se le dice «frenado» a la persona. */
+  frenado: string | null;
   porPagar: string | null;
   sinDisputa: ParteDto;
   liberada: ParteDto;
@@ -46,7 +48,7 @@ export interface RetencionDto {
   impedimento: Impedimento | null;
   avisos: AvisoDePago[];
   /** Qué frena lo que está en disputa además de que falte la resolución. */
-  frenos: ('no_pagar' | 'oficio_de_alimentos')[];
+  frenos: ('no_pagar' | 'oficio_de_alimentos' | 'alimentos_lo_alcanzan')[];
 }
 
 /** Lo que todavía no consta que se informó al juzgado; sale de las líneas, aunque ya no haya nada por pagar. */

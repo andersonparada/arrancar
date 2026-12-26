@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { explicacionesDeLaLinea } from '../../composables/retenciones/textos-de-retenciones';
+import { estaFrenada } from '../../composables/retenciones/grupos-de-retencion';
+import { explicacionesDeLaLinea, sePuedePedirLiberacion } from '../../composables/retenciones/textos-de-retenciones';
 import type { Retencion } from '../../servicios/retenciones.tipos';
 
 /** Un período retenido, con lo que queda por pagar y por qué algo está frenado. */
@@ -18,14 +19,14 @@ const emit = defineEmits<{ liberar: [] }>();
       </span>
       <span class="tabular-nums">
         Por pagar {{ linea.porPagar === null ? '—' : formatearMonto(linea.porPagar) }}
-        <template v-if="Number(linea.enDisputa) > 0">(en disputa {{ formatearMonto(linea.enDisputa) }})</template>
+        <template v-if="estaFrenada(linea)">(en disputa {{ formatearMonto(linea.frenado) }})</template>
       </span>
     </p>
     <p v-for="texto in explicacionesDeLaLinea(linea)" :key="texto" class="text-amber-800 dark:text-amber-200">
       {{ texto }}
     </p>
     <span
-      v-if="esEmbargo && Number(linea.enDisputa) > 0"
+      v-if="esEmbargo && sePuedePedirLiberacion(linea)"
       v-permiso="'planilla.retenciones.solicitar_liberacion'"
       class="contents"
     >

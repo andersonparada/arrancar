@@ -40,13 +40,14 @@ export function detallesDeLaOrden(orden: Descuento, persona: string): DetalleDeR
   ];
 }
 
-type OrdenesDeLaPersona = Pick<DetalleDeAutorizacion, 'orden' | 'otrasOrdenes'>;
+/** Sin `orden`, ninguna es «esta»: así se muestra una resolución que comparten varias solicitudes. */
+type OrdenesDeLaPersona = Pick<DetalleDeAutorizacion, 'otrasOrdenes'> & { orden: Descuento | null };
 
 function nombreDeLaOrden(id: string, { orden, otrasOrdenes }: OrdenesDeLaPersona): string {
-  const hallada = [orden, ...otrasOrdenes].find((una) => una.id === id);
+  const hallada = [...(orden ? [orden] : []), ...otrasOrdenes].find((una) => una.id === id);
   if (!hallada) return 'Otra orden de la persona';
   const nombre = `${NOMBRES_DE_CLASE[hallada.clase]}, expediente ${hallada.expediente ?? '—'}`;
-  return id === orden.id ? `Esta orden (${nombre})` : nombre;
+  return id === orden?.id ? `Esta orden (${nombre})` : nombre;
 }
 
 /** Las órdenes que nombra además de la de su ficha, separando las que favorece; la de su ficha si es otra. */
@@ -55,7 +56,7 @@ function ordenesQueNombra(resolucion: Resolucion, ordenes: OrdenesDeLaPersona): 
     ids.length ? [dato(etiqueta, ids.map((id) => nombreDeLaOrden(id, ordenes)).join('; '), true)] : [];
   const con = (favorecida: boolean) =>
     resolucion.otrasOrdenes.filter((una) => una.favorecida === favorecida).map((una) => una.descuentoId);
-  const ficha = resolucion.descuentoId === ordenes.orden.id ? [] : [resolucion.descuentoId];
+  const ficha = resolucion.descuentoId === ordenes.orden?.id ? [] : [resolucion.descuentoId];
   const favorecidaLaFicha = resolucion.favoreceAEsta ? [resolucion.descuentoId] : [];
   return [
     ...lista('Registrada en la orden', ficha),

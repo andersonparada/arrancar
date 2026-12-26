@@ -1,12 +1,15 @@
 /** Lo que se muestra antes de autorizar una liberación, y qué liberaciones se pueden autorizar juntas. */
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
-import type { Autorizacion, LoRevisado } from '../../servicios/embargos.tipos';
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import type { Autorizacion, DetalleDeAutorizacion, LoRevisado } from '../../servicios/embargos.tipos';
+import { detallesDeLaResolucion } from './detalles-de-autorizacion';
 import { porQueNoLaResuelve } from './textos-de-autorizaciones';
 import { NOMBRES_DE_ENTREGA } from './textos-del-oficio';
 
 export function detallesDeLoRevisado(revisado: LoRevisado): DetalleDeRegistro[] {
-  const { entregaOrdenada, receptorOrdenado, cuentaDeEntrega, fijadoPorNombre } = revisado;
+  const { entregaOrdenada, receptorOrdenado, cuentaDeEntrega, fijadoPorNombre, periodoDesde, periodoHasta } = revisado;
   return [
+    { etiqueta: 'Período', valor: `del ${formatearFecha(periodoDesde)} al ${formatearFecha(periodoHasta)}` },
     { etiqueta: 'Se entrega', valor: entregaOrdenada ? NOMBRES_DE_ENTREGA[entregaOrdenada] : 'No lo dice' },
     { etiqueta: 'Quién recibe', valor: receptorOrdenado ?? 'El beneficiario', largo: true },
     ...(cuentaDeEntrega ? [{ etiqueta: 'Cuenta', valor: cuentaDeEntrega }] : []),
@@ -15,13 +18,22 @@ export function detallesDeLoRevisado(revisado: LoRevisado): DetalleDeRegistro[] 
 }
 
 export const AVISO_TRAS_EL_CESE =
-  'Se retuvo después de que la orden dejó de regir: confirme que la resolución habla de ese período.';
+  'Este dinero es de un período posterior al cese de la orden. Autorice solo si la resolución alcanza también ese ' +
+  'período.';
 
 export function textosDeOtrasOrdenes({ otrasOrdenes }: LoRevisado): string[] {
   return otrasOrdenes.map(
     ({ registradaPorNombre }) =>
       `Otra orden de la persona, registrada por ${registradaPorNombre ?? 'quien no consta'}.`,
   );
+}
+
+/** La resolución de un lote, una sola vez: es la misma para todas sus solicitudes. */
+export function detallesDeLaResolucionDelLote(detalles: readonly DetalleDeAutorizacion[]): DetalleDeRegistro[] {
+  const resolucion = detalles[0]?.resolucion;
+  if (!resolucion) return [];
+  const ordenes = detalles.flatMap(({ orden, otrasOrdenes }) => [orden, ...otrasOrdenes]);
+  return detallesDeLaResolucion(resolucion, { orden: null, otrasOrdenes: ordenes });
 }
 
 export interface LoteDeLiberaciones {

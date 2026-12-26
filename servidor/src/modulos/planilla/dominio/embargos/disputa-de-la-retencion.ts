@@ -23,7 +23,7 @@ interface Parcial {
   hastaElLimite: number;
   atrasos: number;
   avisos: MotivoDeAviso[];
-  frenadaPorAlimentos?: true;
+  frenadaPorAlimentos?: MedidaDeLaLinea['frenadaPorAlimentos'];
 }
 
 const completa = (linea: LineaRetenida, avisos: MotivoDeAviso[] = []): Parcial => ({
@@ -94,8 +94,12 @@ const conLasForzadas =
   (forzadas: Forzada[]): number =>
     forzadas.length === 0 ? hoy : medirAlPagar(recibo, { ...base, forzadas }).enDisputa;
 
-const frenoDeAlimentos = (posteriores: readonly Posterior[]): { frenadaPorAlimentos?: true } =>
-  posteriores.some(({ causa }) => causa !== null) ? { frenadaPorAlimentos: true } : {};
+/** Con varios alimentos que frenan, basta que a uno le falte aclararse para pedirlo antes que nada. */
+function frenoDeAlimentos(posteriores: readonly Posterior[]): Pick<Parcial, 'frenadaPorAlimentos'> {
+  const causas = posteriores.flatMap(({ causa }) => (causa === null ? [] : [causa]));
+  if (causas.length === 0) return {};
+  return { frenadaPorAlimentos: causas.some(({ porAclarar }) => porAclarar) ? 'por_aclarar' : 'lo_alcanzan' };
+}
 
 function medirConDatos(
   recibo: ReciboMedido,
@@ -132,10 +136,10 @@ function parcialDe(persona: RetencionesDeUnaPersona, linea: LineaRetenida, { sie
   const recibo = persona.recibos.get(linea.reciboId);
   if (recibo !== undefined) return medirConDatos(recibo, { linea, ordenes, posteriores });
   // Sin medición guardada no se sabe cuánto es la diferencia: unos alimentos que frenan, frenan la línea entera.
-  const frena = posteriores.some(({ causa }) => causa !== null);
+  const freno = frenoDeAlimentos(posteriores);
   const avisos = avisosDe(posteriores, { sinMedir: false, otros: false });
-  return frena
-    ? { ...completa(linea, avisos), frenadaPorAlimentos: true }
+  return freno.frenadaPorAlimentos
+    ? { ...completa(linea, avisos), ...freno }
     : { linea, conCuotas: 0, hastaElLimite: 0, atrasos: 0, avisos };
 }
 

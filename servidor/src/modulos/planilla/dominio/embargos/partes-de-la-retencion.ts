@@ -22,6 +22,11 @@ export interface Parte {
 export interface EstadoDeLaLinea {
   devuelto: number;
   enDisputa: number;
+  /**
+   * Lo que sigue sin poder salir: lo pendiente menos lo libre y lo liberado. `enDisputa` no sirve para decirlo, porque
+   * incluye lo que ya salió con una liberación y lo autorizado que todavía no se paga.
+   */
+  frenado: number;
   pagado: number;
   porPagar: number;
   sinDisputa: Parte;
@@ -124,6 +129,7 @@ export function estadoDeLaLinea(linea: LineaRetenida, datos: DatosDelEstado): Es
   return {
     devuelto,
     enDisputa,
+    frenado: Math.max(0, porPagar - libre - liberada.monto),
     pagado,
     porPagar,
     sinDisputa: parteSinDisputa(linea, { monto: libre, impedido, reglas }),

@@ -20,6 +20,8 @@ export interface OficioDeAlimentos {
 export interface CausaDeFreno {
   cuota: boolean;
   atrasos: number;
+  /** Algún dato del oficio no está claro o falta completarlo: aclararlo puede soltar el dinero. */
+  porAclarar: boolean;
 }
 
 interface Reglas {
@@ -40,6 +42,9 @@ function atrasosQueFrenan({ porCompletar, traeAtrasos, montoDeAtrasos }: OficioD
   return montoDeAtrasos ?? Number.POSITIVE_INFINITY;
 }
 
+const faltaAclarar = ({ porCompletar, inicioSegunElOficio, traeAtrasos }: OficioDeAlimentos): boolean =>
+  porCompletar || inicioSegunElOficio === 'no_esta_claro' || traeAtrasos === 'no_esta_claro';
+
 /**
  * La causa de freno de unos alimentos con prioridad para lo retenido en un período que terminó el día `hasta`, con la peor
  * de sus versiones (hoy y cada cambio por autorizar); nulo si no frenan nada.
@@ -52,6 +57,7 @@ export function causaDeFreno(
   const causa = {
     cuota: siempre || versiones.some((oficio) => frenaPorLaCuota(oficio, hasta)),
     atrasos: Math.max(0, ...versiones.map(atrasosQueFrenan)),
+    porAclarar: versiones.some(faltaAclarar),
   };
   return causa.cuota || causa.atrasos > 0 ? causa : null;
 }

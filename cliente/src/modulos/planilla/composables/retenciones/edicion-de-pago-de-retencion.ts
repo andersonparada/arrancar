@@ -1,8 +1,10 @@
 /** La ventana de pago: qué partes se pagan, cuánto, cómo salió el dinero y qué falta escribir. */
+import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { AvisoDePago } from '../../servicios/pagos.tipos';
 import type { DatosDePagoDeRetencion, MedioRealDeRetencion, Retencion } from '../../servicios/retenciones.tipos';
-import { sumar } from './grupos-de-retencion';
+import { esDeEmbargo, sumar } from './grupos-de-retencion';
 
 /** En un pago no van juntas una excepción y algo liberado: se eligen aparte. */
 export type PartesPorPagar = 'libre' | 'liberado' | 'ambas';
@@ -53,6 +55,44 @@ export function pagoVacio(lineas: readonly Retencion[]): EdicionDePagoDeRetencio
     ...{ cuentaBancariaId: null, medioReal: null, pagador: '', referenciaDelMedio: '', fecha: '' },
     ...{ motivoDeSeparacion: '', comprobanteNumero: '', comprobanteFecha: '' },
   };
+}
+
+/**
+ * La ventana con lo retenido traído de nuevo, sin borrar lo escrito. Al reintentar siguen marcadas las que lo estaban.
+ */
+export function conLineasAlDia(
+  edicion: EdicionDePagoDeRetencion,
+  lineas: readonly Retencion[],
+  { conservarMarcas }: { conservarMarcas: boolean },
+): EdicionDePagoDeRetencion {
+  const { lineas: pagables, elegidas, partes } = pagoVacio(lineas);
+  const opciones = opcionesDePartes(pagables);
+  return {
+    ...edicion,
+    lineas: pagables,
+    elegidas: conservarMarcas ? elegidas.filter((id) => edicion.elegidas.includes(id)) : elegidas,
+    partes: conservarMarcas && opciones.includes(edicion.partes) ? edicion.partes : partes,
+  };
+}
+
+const RECIBO = 'Revise que el recibo esté correcto: lo que entregue puede ser difícil de recuperar.';
+
+/** Lo que hay que mirar de lo marcado antes de entregar: los avisos de cada línea y, en un embargo, el recibo. */
+export function avisosDeLoElegido(edicion: EdicionDePagoDeRetencion): AvisoDePago[] {
+  const { libres, liberadas } = loElegido(edicion);
+  const lineas = [...new Set([...libres, ...liberadas])];
+  const todos = lineas.flatMap(({ avisos }) => avisos);
+  if (lineas.some(esDeEmbargo)) todos.push({ codigo: 'revise_el_recibo', detalle: RECIBO });
+  return [...new Map(todos.map((aviso) => [aviso.detalle, aviso])).values()];
+}
+
+/** Si cambió lo que se podía pagar entre confirmar y registrar, se dice; sin ver montos no se sabe. */
+export function avisoDeMontoDistinto(confirmado: string | null, registrado: string | null): AvisoDePago[] {
+  if (confirmado === null || registrado === null || aCentavos(confirmado) === aCentavos(registrado)) return [];
+  const detalle =
+    `Usted confirmó ${formatearMonto(confirmado)} y se registraron ${formatearMonto(registrado)}, porque cambió lo ` +
+    'que se podía pagar. Entregue solo lo registrado; si ya entregó más, recupere la diferencia.';
+  return [{ codigo: 'monto_distinto', detalle }];
 }
 
 function loElegido({ lineas, elegidas, partes }: EdicionDePagoDeRetencion) {
@@ -120,7 +160,8 @@ export function datosDelPago(edicion: EdicionDePagoDeRetencion, conBancos: boole
 export function resumenDelPago(edicion: EdicionDePagoDeRetencion, receptor: string): string {
   const total = totalDelPago(edicion);
   const frase = `Va a pagar ${total === null ? 'lo elegido' : formatearMonto(total)} a ${receptor}.`;
-  return loElegido(edicion).liberadas.length
-    ? `${frase} Revise bien antes de confirmar: si hay un error, tendrá que anularlo otra persona.`
-    : frase;
+  const liberado = loElegido(edicion).liberadas.length
+    ? ['Revise bien antes de confirmar: si hay un error, tendrá que anularlo otra persona.']
+    : [];
+  return [frase, ...avisosDeLoElegido(edicion).map(({ detalle }) => detalle), ...liberado].join(' ');
 }
