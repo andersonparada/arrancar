@@ -20,11 +20,39 @@ const conMonto = (etiqueta: string, monto: string | null): DetalleDeRegistro[] =
 const personasDe = (pago: Pago): number =>
   pago.estado === 'anulado' ? pago.recibos.length : pago.recibos.filter((recibo) => recibo.vigente).length;
 
+/** El día de entrega manda en la boleta y el ISR; si difiere del de los libros, se dicen los dos. */
+function fechasDe({ fecha, fechaDeEntrega }: Pago): DetalleDeRegistro[] {
+  if (!fechaDeEntrega) return [{ etiqueta: 'Fecha', valor: formatearFecha(fecha) }];
+  return [
+    { etiqueta: 'Entregado el', valor: formatearFecha(fechaDeEntrega) },
+    { etiqueta: 'En libros', valor: formatearFecha(fecha) },
+  ];
+}
+
+/** De dónde viene un pago corregido y qué se le hizo. */
+function correccionesDe(pago: Pago): DetalleDeRegistro[] {
+  const { reemplazaA, reemplazadoPor, corregidoEn, corregidoPorNombre, motivoDeCorreccion } = pago;
+  const porQuien = corregidoPorNombre ? ` por ${corregidoPorNombre}` : '';
+  return [
+    ...(reemplazaA ? [{ etiqueta: 'Sustituye al pago', valor: numeroDelPago(reemplazaA) }] : []),
+    ...(reemplazadoPor ? [{ etiqueta: 'Corregido por el pago', valor: numeroDelPago(reemplazadoPor) }] : []),
+    ...(corregidoEn
+      ? [
+          {
+            etiqueta: 'Corregido',
+            valor: `${formatearFecha(corregidoEn)}${porQuien}: ${motivoDeCorreccion}`,
+            largo: true,
+          },
+        ]
+      : []),
+  ];
+}
+
 /** Lo que dice la tarjeta de un pago en la lista. */
 export function detallesDeLaTarjetaDePago(pago: Pago): DetalleDeRegistro[] {
   return [
     { etiqueta: 'Forma', valor: NOMBRES_DE_FORMA_DE_PAGO[pago.forma] },
-    { etiqueta: 'Fecha', valor: formatearFecha(pago.fecha) },
+    ...fechasDe(pago),
     { etiqueta: 'Personas', valor: String(personasDe(pago)) },
     ...conMonto('Total', pago.monto),
   ];
@@ -35,6 +63,7 @@ export function detallesDeLaFichaDePago(pago: Pago): DetalleDeRegistro[] {
   const detalles = detallesDeLaTarjetaDePago(pago);
   if (pago.pagador) detalles.push({ etiqueta: 'Pagó', valor: pago.pagador });
   if (pago.salioDelDineroGuardado) detalles.push({ etiqueta: 'Salió', valor: NOMBRE_DE_LO_GUARDADO });
+  detalles.push(...correccionesDe(pago));
   if (pago.estado === 'anulado') {
     detalles.push(
       { etiqueta: 'Anulado el', valor: pago.fechaDeAnulacion ? formatearFecha(pago.fechaDeAnulacion) : '' },

@@ -86,7 +86,10 @@ export class RegistradorDePagos {
     const guardado = (await pagos.buscar(pago.id))!;
     await auditoria.registrar({ recurso: RECURSO_DE_PAGOS, registroId: pago.id, accion: 'pagar', anterior: guardado });
     await eventos.publicar([
-      new PagoRegistrado(await datosDelEventoDePago(this.dependencias, { operador, pago: guardado })),
+      new PagoRegistrado({
+        ...(await datosDelEventoDePago(this.dependencias, { operador, pago: guardado })),
+        ...(pago.glosa && { correccion: pago.glosa }),
+      }),
     ]);
     return guardado;
   }
@@ -109,7 +112,7 @@ export class RegistradorDePagos {
   async eventoDeAnulacion(
     operador: Operador,
     pago: PagoDePlanilla,
-    anulacion: AnulacionContable,
+    anulacion: AnulacionContable & Pick<DatosDelPagoEnElEvento, 'correccion'>,
   ): Promise<PagoAnulado> {
     return new PagoAnulado({
       ...(await datosDelEventoDePago(this.dependencias, { operador, pago })),

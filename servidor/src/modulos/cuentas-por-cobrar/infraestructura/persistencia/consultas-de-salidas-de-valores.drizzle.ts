@@ -1,6 +1,7 @@
 import { count, desc, eq, getTableColumns } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDeSalidasDeValores, FilaDeSalida } from '../../aplicacion/puertos/puertos-de-salidas.js';
+import { pagos } from '../../../planilla/infraestructura/persistencia/pagos.tablas.js';
 import { conceptosDeCaja } from './catalogos-de-caja.tablas.js';
 import { nombreDe } from './directos-del-rango.consulta.js';
 import { aSalidaDeValores } from './salida-de-valores.mapeador.js';
@@ -12,14 +13,21 @@ const consulta = () =>
       salida: getTableColumns(tabla),
       conceptoNombre: conceptosDeCaja.nombre,
       registradaPor: nombreDe(tabla.creadoPor),
+      entregadoEl: pagos.fechaDeEntrega,
     })
     .from(tabla)
-    .leftJoin(conceptosDeCaja, eq(conceptosDeCaja.id, tabla.conceptoId));
+    .leftJoin(conceptosDeCaja, eq(conceptosDeCaja.id, tabla.conceptoId))
+    .leftJoin(pagos, eq(pagos.id, tabla.pagoDePlanillaId));
 
-function aFila({ salida, conceptoNombre, registradaPor }: Awaited<ReturnType<typeof consulta>>[number]): FilaDeSalida {
+function aFila({
+  salida,
+  conceptoNombre,
+  registradaPor,
+  entregadoEl,
+}: Awaited<ReturnType<typeof consulta>>[number]): FilaDeSalida {
   const { fechaDeAnulacion, motivoDeAnulacion } = salida;
   const anulacion = fechaDeAnulacion === null ? null : { fecha: fechaDeAnulacion, motivo: motivoDeAnulacion! };
-  return { salida: aSalidaDeValores(salida), conceptoNombre, registradaPor, anulacion };
+  return { salida: aSalidaDeValores(salida), conceptoNombre, registradaPor, anulacion, entregadoEl };
 }
 
 export class ConsultasDeSalidasDeValoresDrizzle implements ConsultasDeSalidasDeValores {

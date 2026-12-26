@@ -10,7 +10,12 @@ type Columnas = Record<
   | 'pagador'
   | 'estado'
   | 'fechaDeAnulacion'
-  | 'motivoDeAnulacion',
+  | 'motivoDeAnulacion'
+  | 'fecha'
+  | 'fechaDeEntrega'
+  | 'corregidoEn'
+  | 'corregidoPor'
+  | 'motivoDeCorreccion',
   AnyPgColumn
 >;
 
@@ -31,6 +36,11 @@ export function reglasDePago(t: Columnas) {
     check(
       'pagos_anulacion_completa',
       sql`(${t.estado} = 'anulado') = (${t.fechaDeAnulacion} is not null) and (${t.fechaDeAnulacion} is not null) = (${t.motivoDeAnulacion} is not null)`,
+    ),
+    check('pagos_entrega_en_otro_dia', sql`${t.fechaDeEntrega} is null or ${t.fechaDeEntrega} <> ${t.fecha}`),
+    check(
+      'pagos_correccion_completa',
+      sql`num_nonnulls(${t.corregidoEn}, ${t.corregidoPor}, ${t.motivoDeCorreccion}) in (0, 3)`,
     ),
   ];
 }

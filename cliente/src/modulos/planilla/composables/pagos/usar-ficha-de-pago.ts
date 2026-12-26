@@ -8,6 +8,7 @@ import { recibosPorDeshacer } from './deshacer-entrega';
 import { usarDeshacerEntrega } from './usar-deshacer-entrega';
 import { accionesDelPago } from './acciones-de-pago';
 import { numeroDelPago } from './detalles-de-pago';
+import { usarCorreccionDePago } from './usar-correccion-de-pago';
 import { usarAnulacionDePago } from './usar-anulacion-de-pago';
 import { usarPermisosDePagos } from './usar-permisos-de-pagos';
 
@@ -65,16 +66,18 @@ export function usarFichaDePago(pagoId: string) {
   const carga = usarCarga(() => apiPagos.obtener(pagoId), null, 'No se pudo cargar el pago.');
   const permisos = usarPermisosDePagos();
   const pago = carga.datos;
+  const anulacion = usarAnulacionDePago({
+    enviar: (datos) => apiPagos.anular(pagoId, datos),
+    exito: 'Pago anulado: los recibos vuelven a quedar por pagar.',
+    alTerminar: carga.cargar,
+  });
   return {
     pago,
     cargando: carga.cargando,
     numero: computed(() => (pago.value ? numeroDelPago(pago.value) : '')),
     acciones: computed(() => (pago.value ? accionesDelPago(pago.value, permisos) : null)),
-    anulacion: usarAnulacionDePago({
-      enviar: (datos) => apiPagos.anular(pagoId, datos),
-      exito: 'Pago anulado: los recibos vuelven a quedar por pagar.',
-      alTerminar: carga.cargar,
-    }),
+    anulacion,
+    correccion: usarCorreccionDePago(pagoId, { pago, anular: anulacion.abrir, alTerminar: carga.cargar }),
     banca: usarArchivoDeBanca(pagoId),
     entregas: usarEntregasPorDeshacer(pago, carga.cargar),
   };

@@ -8730,3 +8730,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `planilla/0164` y `0165`, permisos `planilla.horarios-cortos.*`): el día corto abre con todos en «Vino», quien se va antes
   se mide sobre esas horas, lo que pasa de ellas es extra y la corrección usa el horario con que se anotó. Decisiones y
   pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §6.4.
+- **2026-12-26 — Planilla CORREGIR-PAGO.** Un pago en efectivo hecho con lo guardado se corrige (día de entrega, quién
+  pagó, firma o huella) en una sola transacción: con los meses abiertos y sin conteo posterior, reversa con la fecha
+  original y pago nuevo con la real; si no, solo se escribe el día real, que rige la boleta y el ISR. Decisiones y
+  pendientes en `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md`, «CORREGIR-PAGO».

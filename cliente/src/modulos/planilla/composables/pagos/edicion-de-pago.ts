@@ -35,6 +35,8 @@ export interface EdicionDePago {
   pagador: string;
   /** «Fecha de entrega», solo en las dos formas en efectivo; vacía es hoy. */
   fecha: string;
+  /** Con la fecha vacía (hoy): el día en que de verdad se entregó, tras un rechazo que lo permite. */
+  fechaDeEntrega?: string;
   /** Solo en el efectivo sin banco: la constancia de cada recibo. */
   constancias: Record<string, ConstanciaDeEntrega | ''>;
 }
@@ -113,6 +115,7 @@ export const datosDePagoSinBanco = (edicion: EdicionDePago, clave: string): Dato
   })),
   pagador: edicion.pagador.trim(),
   ...(edicion.fecha ? { fecha: edicion.fecha } : {}),
+  ...(edicion.fechaDeEntrega ? { fechaDeEntrega: edicion.fechaDeEntrega } : {}),
   ...(edicion.forma === 'guardado' ? { delDineroGuardado: true } : {}),
   claveDeIdempotencia: clave,
 });
@@ -162,8 +165,12 @@ export function avisoDeEntregaAntesDelFin(
   return `La fecha de entrega es anterior al último día de la planilla (${formatearFecha(ultimoDia)}). Revise que sea el día en que se entregó el dinero${edicion.forma === 'guardado' ? '; si el dinero guardado ya se contó después, no se podrá registrar con esa fecha.' : '; puede pagar así.'}`;
 }
 
-const conFechaDeEntrega = ({ forma, fecha }: EdicionDePago): string =>
-  seEntregaEnMano(forma) && fecha && fecha !== fechaDeHoy() ? ` Fecha de entrega: ${formatearFecha(fecha)}.` : '';
+function conFechaDeEntrega({ forma, fecha, fechaDeEntrega }: EdicionDePago): string {
+  if (!seEntregaEnMano(forma)) return '';
+  if (fechaDeEntrega)
+    return ` Se anota con fecha de hoy y queda escrito que se entregó el ${formatearFecha(fechaDeEntrega)}.`;
+  return fecha && fecha !== fechaDeHoy() ? ` Fecha de entrega: ${formatearFecha(fecha)}.` : '';
+}
 
 /** Lo que la confirmación dice además de lo escrito. */
 export interface DatosDelResumen {

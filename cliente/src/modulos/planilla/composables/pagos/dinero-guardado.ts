@@ -13,7 +13,7 @@ export const puedePagarConLoGuardado = (sesion: Sesion): boolean =>
 /** El anticipo tiene motivo, donde queda escrito el día real; la pantalla de pagar la planilla no. */
 const EN_OTRA_FECHA = {
   anticipo: 'Deje vacía la «Fecha de entrega» y escriba en el motivo qué día se entregó.',
-  pago: 'Deje vacía la «Fecha de entrega» para registrarlo con fecha de hoy.',
+  pago: 'Use «Anotarlo hoy» para registrarlo con fecha de hoy y guardar el día en que se entregó.',
 };
 
 type Operacion = keyof typeof EN_OTRA_FECHA;
@@ -30,6 +30,8 @@ const comoCorregir = (operacion: Operacion): Record<string, string> => ({
 /** El mismo error con un mensaje que dice cómo corregir desde Planilla; los demás quedan como vinieron. */
 export function errorDeLoGuardado(error: unknown, operacion: Operacion = 'anticipo'): unknown {
   if (!(error instanceof ErrorApi)) return error;
+  // El que explica que el dinero volvió al anular un pago ya viene dicho por el servidor.
+  if ((error.detalles as { seAnotaHoy?: boolean } | undefined)?.seAnotaHoy) return error;
   const mensaje = comoCorregir(operacion)[error.codigo];
   return mensaje ? new ErrorApi(error.estado, { codigo: error.codigo, mensaje, detalles: error.detalles }) : error;
 }

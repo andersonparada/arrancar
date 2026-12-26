@@ -6,7 +6,7 @@ export type PagoEnOtroModulo = 'anticipo' | 'pago' | 'proveedor';
 const REMEDIO_DEL_PAGO: Record<PagoEnOtroModulo, string> = {
   anticipo:
     'Pague el anticipo con fecha de hoy y revise en qué planilla se le descuenta: puede no entrar en la que ya está abierta.',
-  pago: 'Registre el pago de la planilla con fecha de hoy.',
+  pago: 'Registre el pago de la planilla con fecha de hoy y escriba qué día se entregó.',
   proveedor: 'Registre el pago con fecha de hoy y escriba en el motivo qué día salió el dinero.',
 };
 
@@ -40,7 +40,8 @@ export class EfectivoDeUnPagoAnulado extends ReglaDeNegocioInfringida {
     const cuando = anuladoEl === hoy ? 'con fecha de hoy' : `con fecha ${dia}/${mes}/${anio}`;
     super(
       `No alcanza el efectivo guardado en esa fecha, porque el pago anulado volvió ${cuando}. No se registró nada. ` +
-        'Deje vacía la «Fecha de entrega» para registrarlo con fecha de hoy.',
+        'Anótelo con fecha de hoy y guarde el día en que se entregó.',
+      { seAnotaHoy: true },
     );
   }
 }

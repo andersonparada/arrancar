@@ -151,6 +151,12 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
       'monto',
       'fecha_de_anulacion',
       'motivo_de_anulacion',
+      // «Corregir el pago»: quién pagó y el día real de entrega, sin tocar la fecha de los libros.
+      'pagador',
+      'fecha_de_entrega',
+      'corregido_en',
+      'corregido_por',
+      'motivo_de_correccion',
       'actualizado_en',
       'actualizado_por',
     ],

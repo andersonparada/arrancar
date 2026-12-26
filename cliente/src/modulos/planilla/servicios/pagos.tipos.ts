@@ -41,6 +41,27 @@ export interface Pago {
   avisos: AvisoDePago[];
   /** Solo en la ficha de un pago en efectivo. */
   salioDelDineroGuardado?: boolean;
+  /** El día en que se entregó el efectivo, si no es `fecha` (la de los libros). */
+  fechaDeEntrega?: string | null;
+  corregidoEn?: string | null;
+  motivoDeCorreccion?: string | null;
+  /** Solo en la ficha. */
+  corregidoPorNombre?: string | null;
+  reemplazaA?: LigaDePago | null;
+  reemplazadoPor?: LigaDePago | null;
+}
+
+export interface LigaDePago {
+  id: string;
+  numero: number;
+  anio: number;
+}
+
+export interface DatosDeCorreccionDePago extends ConClave {
+  motivo: string;
+  fechaDeEntrega: string;
+  pagador: string;
+  constancias: { reciboId: string; constancia: ConstanciaDeEntrega }[];
 }
 
 export interface Retiro {
@@ -111,6 +132,8 @@ export interface DatosDePagoSinBanco extends ConClave {
   /** `AAAA-MM-DD`; si falta, el servidor pone hoy. */
   fecha?: string;
   delDineroGuardado?: boolean;
+  /** El día en que de verdad se entregó, cuando se anota con fecha de hoy. */
+  fechaDeEntrega?: string;
 }
 
 export interface DatosDeRetiro extends ConClave {

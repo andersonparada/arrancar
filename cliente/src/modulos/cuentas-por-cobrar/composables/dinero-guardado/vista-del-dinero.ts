@@ -20,6 +20,7 @@ const boletaDe = ({ banco, cuenta, boleta }: SalidaDeDinero): string | null =>
 export function detallesDeSalida(salida: SalidaDeDinero): DetalleDeRegistro[] {
   return [
     ...detalle('Fecha', formatearFecha(salida.fecha)),
+    ...detalle('Se entregó el', salida.entregadoEl ? formatearFecha(salida.entregadoEl) : null),
     ...detalle('Salida', salida.numero),
     ...detalle('Se le dio a', salida.entregadoA, true),
     ...detalle('En qué', salida.conceptoNombre),

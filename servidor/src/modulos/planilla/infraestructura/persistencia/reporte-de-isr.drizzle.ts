@@ -7,7 +7,7 @@ import { PLANILLA_CERRADA, RECIBOS_Y_PLANILLAS, leerFilas, veLaEmpresaEntera } f
 /**
  * Las líneas de ISR de los recibos que el usuario ve y la fecha en que cuenta cada una, con la **misma regla** que
  * `planilla.isr_retenido_del_mes` (la función `fecha_de_retencion_del_isr`, migración 0049): con el criterio `pago`, la fecha
- * del pago vigente del recibo (sin pago vigente todavía no cuenta) o, si es `sin_pago`, la mayor entre la fecha de pago de la
+ * de entrega del pago vigente del recibo (la `fecha` del pago si se entregó ese día; sin pago vigente todavía no cuenta) o, si es `sin_pago`, la mayor entre la fecha de pago de la
  * planilla y la de su aprobación; con `devengo`, la del devengo.
  */
 const lineasDeIsr = (criterio: CriterioDelMesDelIsr): SQL => sql`
@@ -16,7 +16,7 @@ const lineasDeIsr = (criterio: CriterioDelMesDelIsr): SQL => sql`
       pl.aprobada_en, pago.fecha) as fecha
   from ${RECIBOS_Y_PLANILLAS} join planilla.lineas_de_recibo l on l.recibo_id = r.id and l.naturaleza = 'isr'
   left join lateral (
-    select g.fecha from planilla.pagos_de_recibos pr
+    select coalesce(g.fecha_de_entrega, g.fecha) as fecha from planilla.pagos_de_recibos pr
     join planilla.pagos g on g.id = pr.pago_id and g.estado = 'vigente'
     where pr.recibo_id = r.id and pr.vigente limit 1
   ) pago on true

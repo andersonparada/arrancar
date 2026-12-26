@@ -10,6 +10,8 @@ import {
   unique,
   uniqueIndex,
   uuid,
+  timestamp,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
@@ -18,6 +20,32 @@ import type { EstadoDelPago, FormaDePago } from '../../dominio/pagos/datos-de-pa
 import { esquemaPlanilla } from './esquema-planilla.tablas.js';
 import { reglasDePago } from './pagos.restricciones.js';
 import { retirosDeEfectivo } from './retiros-de-efectivo.tablas.js';
+
+type ColumnasConLlave = Record<'id' | 'empresaId' | 'movimientoId' | 'retiroId' | 'reemplazaAId', AnyPgColumn>;
+
+/** Las llaves hacia el movimiento, el retiro y el pago que reemplaza. */
+function llaves(t: ColumnasConLlave) {
+  return [
+    foreignKey({
+      name: 'pagos_movimiento_fk',
+      columns: [t.movimientoId, t.empresaId],
+      foreignColumns: [movimientos.id, movimientos.empresaId],
+    }),
+    foreignKey({
+      name: 'pagos_retiro_fk',
+      columns: [t.retiroId, t.empresaId],
+      foreignColumns: [retirosDeEfectivo.id, retirosDeEfectivo.empresaId],
+    }),
+    foreignKey({
+      name: 'pagos_reemplaza_fk',
+      columns: [t.reemplazaAId, t.empresaId],
+      foreignColumns: [t.id, t.empresaId],
+    }),
+    uniqueIndex('pagos_reemplazo_unico')
+      .on(t.reemplazaAId)
+      .where(sql`${t.reemplazaAId} is not null`),
+  ];
+}
 
 /**
  * Un pago de planilla (`docs/modulos/diseno-planilla.md` §3.12 y §5.19): una transferencia en lote (una nota de
@@ -45,20 +73,18 @@ export const pagos = esquemaPlanilla.table(
     estado: text().$type<EstadoDelPago>().notNull().default('vigente'),
     fechaDeAnulacion: date({ mode: 'string' }),
     motivoDeAnulacion: text(),
+    /** El día en que de verdad se entregó el efectivo, si no es `fecha` (la de los libros). */
+    fechaDeEntrega: date({ mode: 'string' }),
+    /** El pago que este reemplaza al corregir su fecha con partidas. */
+    reemplazaAId: uuid(),
+    corregidoEn: timestamp({ withTimezone: true }),
+    corregidoPor: uuid(),
+    motivoDeCorreccion: text(),
     ...marcasDeTiempo,
     ...autoria,
   },
   (t) => [
-    foreignKey({
-      name: 'pagos_movimiento_fk',
-      columns: [t.movimientoId, t.empresaId],
-      foreignColumns: [movimientos.id, movimientos.empresaId],
-    }),
-    foreignKey({
-      name: 'pagos_retiro_fk',
-      columns: [t.retiroId, t.empresaId],
-      foreignColumns: [retirosDeEfectivo.id, retirosDeEfectivo.empresaId],
-    }),
+    ...llaves(t),
     unique('pagos_numero_unico').on(t.empresaId, t.anio, t.numero),
     unique('pagos_id_empresa_unico').on(t.id, t.empresaId),
     uniqueIndex('pagos_movimiento_unico')

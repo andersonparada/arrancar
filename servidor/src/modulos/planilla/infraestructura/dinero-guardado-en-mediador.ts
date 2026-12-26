@@ -3,6 +3,9 @@ import '../../core/contratos/planilla-dinero-guardado.contratos.js';
 import type {
   DocumentoPagadoConLoGuardado,
   PagoEnEfectivoAnulado,
+  PagoPorRevisar,
+  ReposicionDeSalida,
+  RevisionDelPago,
   SalidaParaPlanilla,
 } from '../../core/contratos/planilla-dinero-guardado.contratos.js';
 import type { ModulosActivosDeLaCuenta } from '../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
@@ -28,6 +31,14 @@ export class DineroGuardadoEnMediador implements DineroGuardadoDeVentas {
 
   async sacar(operador: Operador, salida: SalidaParaPlanilla): Promise<void> {
     await mediador.enviar(operador, 'cuentas-por-cobrar.sacar_para_planilla', salida);
+  }
+
+  revisar(operador: Operador, pago: PagoPorRevisar): Promise<RevisionDelPago> {
+    return mediador.enviar(operador, 'cuentas-por-cobrar.revisar_pago_de_planilla', pago);
+  }
+
+  async reponer(operador: Operador, reposicion: ReposicionDeSalida): Promise<void> {
+    await mediador.enviar(operador, 'cuentas-por-cobrar.reponer_salida_de_planilla', reposicion);
   }
 
   async salioDeAhi(operador: Operador, documento: DocumentoPagadoConLoGuardado): Promise<boolean> {

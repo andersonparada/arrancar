@@ -116,6 +116,29 @@ export function avisosDelDepositoCorregido(
   return [bajaLoGuardado ? avisoDeDepositoYaSalido(ajuste.fecha) : avisoDeDineroYaContado(ajuste.fecha)];
 }
 
+export const avisoDeFaltanteQueEraElPago = (fecha: string): string =>
+  `El ${fechaEscrita(fecha)} se contó el dinero y se anotó un ajuste. Si ese faltante era este pago, pida que anulen ` +
+  'el ajuste y cuenten de nuevo.';
+
+/**
+ * Como el de un depósito, salvo que el dinero entregado el mismo día de un conteo que se ajustó sin tomarlo en cuenta
+ * también cuenta: pagar y contar el mismo día es lo normal.
+ */
+function cambioEnLoPagado(correccion: CorreccionEnElTiempo, ajuste: AjusteVigente): number {
+  if (loTomoEnCuenta(ajuste, correccion.anotadoEn)) return cambioEnLoSalido(correccion, ajuste);
+  return salidoAl(correccion.despues, ajuste.fecha);
+}
+
+/**
+ * El día real de un pago de Planilla cambia lo que había salido a la fecha de un faltante ya ajustado: ese dinero puede
+ * estar restado dos veces. No bloquea.
+ */
+export function avisosDelPagoCorregido(correccion: CorreccionEnElTiempo, ajustes: readonly AjusteVigente[]): string[] {
+  const afectados = ajustes.filter((a) => a.tipo === 'faltante' && cambioEnLoPagado(correccion, a) !== 0);
+  const fecha = ultimaFecha(afectados);
+  return fecha === null ? [] : [avisoDeFaltanteQueEraElPago(fecha)];
+}
+
 /** Lo que se depositó antes de un faltante cambiaría lo que ese conteo midió. @throws DepositoAntesDeUnFaltante */
 export function exigirSinFaltantePosterior(fecha: string, ajustes: readonly AjusteVigente[]): void {
   const faltante = ultimaFecha(ajustes.filter((ajuste) => ajuste.tipo === 'faltante' && ajuste.fecha > fecha));

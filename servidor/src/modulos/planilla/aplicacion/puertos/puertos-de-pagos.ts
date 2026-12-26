@@ -24,6 +24,35 @@ export interface PagoPorGuardar {
   pagador: string | null;
   recibos: { recibo: ReciboPorPagar; localidadId: string; grupoDePagoId: string }[];
   entrega: { usuarioId: string; constancias: ReadonlyMap<string, 'firma' | 'huella'> } | null;
+  fechaDeEntrega?: string | null;
+  /** Al corregir la fecha: a qué pago reemplaza, quién lo corrigió y por qué. */
+  reemplazo?: { pagoAnteriorId: string; usuarioId: string; motivo: string };
+  /** Con qué se rotulan sus partidas al corregir la fecha. */
+  glosa?: CorreccionEnLaGlosa;
+  /** Las marcas de entrega del pago que se corrige: no se marca a nadie nuevo. */
+  entregasConservadas?: ReadonlyMap<string, EntregaConservada>;
+}
+
+/** El pago que se corrige y el día en que de verdad se entregó, para la glosa. */
+export interface CorreccionEnLaGlosa {
+  numero: number;
+  anio: number;
+  entregadoEl: string;
+}
+
+/** Cuándo, quién y cómo se anotó que una persona recibió. */
+export interface EntregaConservada {
+  en: string;
+  por: string;
+  constancia: ConstanciaDeEntrega;
+}
+
+/** Lo que «Corregir el pago» escribe en un pago vigente sin tocar su fecha ni su monto. */
+export interface DatosCorregidos {
+  pagador: string;
+  fechaDeEntrega: string | null;
+  usuarioId: string;
+  motivo: string;
 }
 
 /** Un retiro por guardar. */
@@ -63,6 +92,9 @@ export interface RepositorioDePagos {
     pagoId: string,
     entrega: { reciboId: string; usuarioId: string; constancia: ConstanciaDeEntrega },
   ): Promise<void>;
+  corregir(id: string, datos: DatosCorregidos): Promise<void>;
+  /** Cambia la constancia anotada por error; quién y cuándo anotó la entrega no cambian. */
+  cambiarConstancia(pagoId: string, cambio: { reciboId: string; constancia: ConstanciaDeEntrega }): Promise<void>;
   /** Borra la marca de entrega de un recibo; quién la puso queda en la auditoría. */
   deshacerEntrega(pagoId: string, reciboId: string): Promise<void>;
   /**
@@ -84,6 +116,17 @@ export interface RepositorioDeRetiros {
   anular(id: string, anulacion: { fecha: string; motivo: string }): Promise<void>;
   /** Los retiros que usaron ese movimiento de Bancos (como retiro o como depósito del sobrante). */
   delMovimiento(movimientoId: string): Promise<RetiroDePlanilla[]>;
+}
+
+export interface LigaDePago {
+  id: string;
+  numero: number;
+  anio: number;
+}
+
+export interface LigasDelPago {
+  anterior: LigaDePago | null;
+  posterior: LigaDePago | null;
 }
 
 /** Un registro de la lista de pagos o de retiros con sus montos repartidos. */
@@ -125,6 +168,12 @@ export interface ConsultasDePagos {
   sinRepartirEnRetirosAbiertos(): Promise<number>;
   /** De los anticipos por pagar sin asignar que cuentan en el tope, los que registraron esos usuarios. */
   anticiposPorPagarRegistradosPor(usuarioIds: readonly string[]): Promise<number>;
+  /** Cuándo se anotó el pago. */
+  anotadoEn(pagoId: string): Promise<Date>;
+  /** El número del pago que ese reemplazó (`anterior`) y del que lo reemplazó (`posterior`). */
+  ligasDe(pago: { id: string; reemplazaAId: string | null }): Promise<LigasDelPago>;
+  /** Si alguno de esos recibos retiene o devuelve ISR. */
+  tienenIsr(reciboIds: readonly string[]): Promise<boolean>;
   /** Para las listas de retiros: lo repartido de cada uno. */
   repartidoDe(retiroIds: readonly string[]): Promise<Map<string, number>>;
 }

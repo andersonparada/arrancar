@@ -20,6 +20,36 @@ export interface SalidaParaPlanilla extends DocumentoPagadoConLoGuardado {
    * guarda el dinero explica que volvió al anularlo.
    */
   pagosAnulados?: string[];
+  /** Con qué motivo queda la salida; sin él, «Pago anotado en Planilla». */
+  motivo?: string;
+}
+
+/** Lo que Planilla pregunta antes de corregir el día de un pago o de anotarlo con un día real anterior. */
+export interface PagoPorRevisar {
+  /** El pago que se corrige; `null` si todavía no se registra. */
+  pagoDePlanillaId: string | null;
+  /** La fecha del pago en los libros. */
+  fechaContable: string;
+  /** El día en que de verdad se entregó. */
+  fechaDeEntrega: string;
+  montoCentavos: number;
+  /** Cuándo se anotó el pago (ISO). */
+  anotadoEn: string;
+}
+
+export interface RevisionDelPago {
+  /** Algún conteo desde la menor de las dos fechas, incluida. */
+  hayConteoDesde: boolean;
+  /** La salida del pago sigue con su misma fecha. */
+  salidaEnLaFecha: boolean;
+  avisos: { codigo: string; detalle: string }[];
+}
+
+/** La salida del pago anterior se anula con su misma fecha y sale la del pago nuevo con la suya. */
+export interface ReposicionDeSalida {
+  pagoAnteriorId: string;
+  motivo: string;
+  salida: SalidaParaPlanilla;
 }
 
 export interface PagoEnEfectivoAnulado extends DocumentoPagadoConLoGuardado {
@@ -30,6 +60,13 @@ export interface PagoEnEfectivoAnulado extends DocumentoPagadoConLoGuardado {
   corregido?: { anticipoDePlanillaId: string; montoCentavos: number; entregadoA: string };
 }
 
+declare module './planilla.contratos.js' {
+  interface DatosDelPagoEnElEvento {
+    /** Solo al corregir la fecha de un pago: rotula la reversa y el pago nuevo. */
+    correccion?: { numero: number; anio: number; entregadoEl: string };
+  }
+}
+
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /**
@@ -38,6 +75,9 @@ declare module './mediador.contratos.js' {
      */
     'cuentas-por-cobrar.tomar_dinero_guardado': { datos: Record<string, never>; respuesta: void };
     'cuentas-por-cobrar.sacar_para_planilla': { datos: SalidaParaPlanilla; respuesta: { salidaId: string } };
+    /** No escribe nada; exige el permiso de sacar, como pagar. */
+    'cuentas-por-cobrar.revisar_pago_de_planilla': { datos: PagoPorRevisar; respuesta: RevisionDelPago };
+    'cuentas-por-cobrar.reponer_salida_de_planilla': { datos: ReposicionDeSalida; respuesta: void };
   }
   interface PreguntasEntreModulos {
     /** ¿Ese pago o anticipo tiene una salida vigente del dinero guardado? Quien no la tiene responde `null`. */

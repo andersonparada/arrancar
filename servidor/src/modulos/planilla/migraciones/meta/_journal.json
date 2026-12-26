@@ -1163,6 +1163,20 @@
       "when": 1798269906993,
       "tag": "0165_pl_dia_horario_corto_funciones",
       "breakpoints": true
+    },
+    {
+      "idx": 166,
+      "version": "7",
+      "when": 1798275242927,
+      "tag": "0166_pl_corregir_pago",
+      "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1798275243927,
+      "tag": "0167_pl_corregir_pago_funciones",
+      "breakpoints": true
     }
   ]
 }

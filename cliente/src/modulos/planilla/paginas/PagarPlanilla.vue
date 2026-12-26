@@ -96,6 +96,8 @@ const total = computed(() =>
         :total="total"
         :rechazo="pago.rechazo.value"
         :enviando="pago.enviando.value"
+        :dia-de-entrega="pago.diaDeEntrega.value"
+        @anotar-hoy="pago.anotarHoy"
       />
     </form>
   </div>
