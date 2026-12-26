@@ -522,6 +522,33 @@ el día corto puede quedar por debajo del salario semanal íntegro (Constitució
 falta verlo en pantalla. Sin programar, con salida manual por un monto en Novedades: cambiar el horario de un día que ya entró
 en una planilla cerrada.
 
+**REMATES, hecho (2026-12-26),** servidor y pantallas, sin migraciones ni permisos nuevos.
+
+- **Límite del día de entrega (dictamen del contador):** se rechaza un día anterior al `desde` de la planilla más reciente
+  del pago menos 31 días (`dia_de_entrega_muy_anterior`), en efectivo (las dos fechas), transferencia, cheques, reparto de
+  retiro, «Corregir el pago» y «Anotarlo hoy»; no aplica a anticipos, abonos, retiros, declaraciones ni anulaciones. Entre
+  el límite y el `desde` se avisa; en un finiquito, además, si es antes del fin de la relación.
+- **Mes cerrado:** el rechazo de un pago dice la fecha como se muestra y qué hacer; el aviso del cruce de mes ya no pide
+  avisar «antes de cerrar».
+- **Cambiar las horas del día** («Ese día se trabajó completo, no 4 horas», «Usar el horario», «No fue así»): las horas de
+  más que ahora caben en la jornada se descuentan y se avisa. Las de una labor por hora no se cambian: se avisa.
+- **Motivo:** tras «Se fue antes» no se vuelve a preguntar («Fue por otra cosa» lo cambia); la pregunta para todos sale
+  solo si alguien está sin contestar o ya se contestó para todos.
+- **Recibo:** el día que completa una labor por hora se llama «Sábado de jornada completa», «Complemento del sábado» o su
+  igual entre semana. El límite semanal cita la Constitución, art. 102 g.
+- **Alta:** la Oficina (demo y hoja de la finca, 98 permisos) lleva cuadrillas y horarios cortos.
+
+Pendientes anotados, sin programar:
+
+- En «Corregir», un día anterior al inicio de la contabilidad debe solo escribirse, sin mover partidas (dictamen).
+- La consulta de una sola vez de pagos vigentes ya fuera del límite; si el ISR de esos meses se declaró, decide el
+  contador.
+- La frase del mes del ISR y el aviso del finiquito salen en la respuesta del servidor, no antes de confirmar.
+- Que el representante acepte los 31 días fijos, iguales para todas las empresas (recomendado por el contador).
+- Un borrador escrito con un horario y reabierto con otro no ajusta las horas de más.
+- En pantalla, el detalle del recibo sigue sin fecha ni cantidad en cada línea de jornal y destajo.
+- Falta verlo en el navegador (pagar, corregir, el día a 360 px y el recibo en PDF).
+
 ### 6.5 Qué novedades nacen
 
 | Caso | Novedad | Documento de origen |
@@ -1249,6 +1276,7 @@ importar en qué pantalla se anotó**, así que cubre toda novedad de días, hor
 | Hoja semanal en blanco, con los nombres en el orden de la pantalla | PL-DIA-12 | — |
 | Lista de precios vigente, para anexarla al contrato | PL-DIA-22 | `planilla.precios-de-labor.ver` |
 | SABADO-2 | **Hecho (2026-12-26), ver §6.4.** Horario corto por empresa y cuadrilla; el día corto se mide sobre sus horas; extra tras la salida o desde el límite semanal | Servidor y cliente | SEMANA-QA | Primera finca |
+| REMATES | **Hecho (2026-12-26),** servidor y pantallas, sin migraciones. Ver «REMATES» al final de §6.4 | Servidor y cliente | — | — |
 | Precios distintos en la misma labor (E10, 6) | Con las excepciones por persona | `planilla.precios-de-labor.ver` |
 
 La captura es operación: no lleva Excel.

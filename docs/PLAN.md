@@ -8734,3 +8734,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   pagó, firma o huella) en una sola transacción: con los meses abiertos y sin conteo posterior, reversa con la fecha
   original y pago nuevo con la real; si no, solo se escribe el día real, que rige la boleta y el ISR. Decisiones y
   pendientes en `docs/modulos/diseno-dinero-guardado-salidas-y-conteo.md`, «CORREGIR-PAGO».
+- **2026-12-26 — Planilla REMATES (primera finca).** Un pago no admite un día anterior en más de 31 días al inicio de su
+  planilla (antes de eso avisa); mes cerrado con mensaje propio; al cambiar las horas del día se ajustan o se avisan las
+  ya escritas; el complemento por hora se lee en el recibo; la Oficina fija el horario corto. Decisiones y pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §6.4, «REMATES».

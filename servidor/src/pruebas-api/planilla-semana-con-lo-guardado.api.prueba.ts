@@ -159,7 +159,7 @@ const autorizadas = async (pagoId: string) =>
 
 const movimientosDelBanco = async () =>
   comoPropietario<{ monto: string }>(
-    `select monto from bancos.movimientos where cuenta_bancaria_id = $1 and empresa_id = $2`,
+    `select monto from bancos.movimientos where cuenta_bancaria_id = $1 and empresa_id = $2 order by creado_en`,
     [c.cuentaBancariaId, e.cuenta.empresaId],
   );
 
