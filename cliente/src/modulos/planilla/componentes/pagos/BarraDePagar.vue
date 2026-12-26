@@ -1,9 +1,18 @@
 <script setup lang="ts">
 import { HandCoins } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
 
 /** La barra fija del pago: a cuántos y cuánto, por qué no se pudo (sin desplazarse) y el botón «Pagar». */
-defineProps<{ personas: number; total: string; rechazo: string | null; enviando: boolean }>();
+defineProps<{
+  personas: number;
+  total: string;
+  rechazo: string | null;
+  enviando: boolean;
+  /** `AAAA-MM-DD` del día de entrega que se puede guardar anotando hoy; vacío si no aplica. */
+  diaDeEntrega?: string;
+}>();
+const emit = defineEmits<{ anotarHoy: [] }>();
 </script>
 
 <template>
@@ -18,6 +27,9 @@ defineProps<{ personas: number; total: string; rechazo: string | null; enviando:
     >
       {{ rechazo }}
     </p>
+    <BotonBase v-if="rechazo && diaDeEntrega" variante="secundario" :cargando="enviando" @click="emit('anotarHoy')">
+      Anotarlo hoy y guardar que se entregó el {{ formatearFecha(diaDeEntrega) }}
+    </BotonBase>
     <div class="flex items-center justify-between gap-3">
       <p class="min-w-0 text-sm" aria-live="polite">
         <strong>{{ personas }}</strong> {{ personas === 1 ? 'persona' : 'personas' }}

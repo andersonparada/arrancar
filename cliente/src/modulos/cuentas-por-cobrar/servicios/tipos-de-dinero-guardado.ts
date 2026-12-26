@@ -7,6 +7,8 @@ export interface SalidaDeDinero {
   id: string;
   numero: string;
   fecha: string;
+  /** El día real de entrega de un pago de planilla anotado con otra fecha. */
+  entregadoEl?: string | null;
   destino: DestinoDeSalida;
   efectivo: string;
   entregadoA: string;

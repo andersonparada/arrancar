@@ -8,6 +8,7 @@ import { apiPlanillas } from '../../servicios/planillas.api';
 import { apiRetiros } from '../../servicios/retiros.api';
 import type { Retiro } from '../../servicios/pagos.tipos';
 import { usarNombresDePlanilla } from '../planillas/usar-nombres-de-planilla';
+import { diaPorGuardar, paraAnotarHoy } from './anotar-hoy';
 import { usarClaveDeIntento } from './clave-de-intento';
 import { usarBloqueoDelPago } from './usar-bloqueo-del-pago';
 import {
@@ -93,31 +94,56 @@ interface ContextoDelEnvio {
   alTerminar: () => Promise<void>;
 }
 
+/** Lo que, al cambiar, hace que un rechazo ya no venga al caso. */
+const loQueSePaga = ({ forma, recibos }: EdicionDePago) => [forma, recibos.join()];
+
 /** Paga con la clave de este intento y, si sale bien, refresca lo que quedó por pagar. */
 function usarEnvioDelPago(contexto: ContextoDelEnvio) {
   const { enviando, errores, enviar } = usarFormulario();
   const claves = usarClaveDeIntento();
   const resultado = ref<ResultadoDelPago | null>(null);
   const { edicion } = contexto;
-  const { bloqueo, rechazo, vigilar } = usarBloqueoDelPago(() => [edicion.value.forma, edicion.value.recibos.join()]);
+  const { bloqueo, rechazo, porLaFecha, vigilar } = usarBloqueoDelPago(() => loQueSePaga(edicion.value));
 
-  async function pagar(): Promise<void> {
+  async function pagar(): Promise<boolean> {
     errores.value = problemasDelPago(edicion.value);
-    if (Object.keys(errores.value).length > 0) return;
-    if (!(await confirmarElPago(edicion.value, contexto.resumen()))) return;
+    if (Object.keys(errores.value).length > 0) return false;
+    if (!(await confirmarElPago(edicion.value, contexto.resumen()))) return false;
     const clave = claves.para(edicion.value);
     const bien = await enviar(() =>
       vigilar(async () => {
         resultado.value = await enviarElPago(edicion.value, clave);
       }),
     );
-    if (!bien) return;
+    if (!bien) return false;
     claves.olvidar();
     await contexto.alTerminar();
-    edicion.value = { ...edicion.value, recibos: [], constancias: {}, referencia: '', fecha: '' };
+    edicion.value = { ...edicion.value, recibos: [], constancias: {}, referencia: '', ...SIN_FECHAS };
+    return true;
   }
-  return { enviando, errores, resultado, bloqueo, rechazo, pagar };
+
+  const hoy = ofertaDeAnotarHoy({ edicion, porLaFecha, pagar });
+  return { enviando, errores, resultado, bloqueo, rechazo, pagar, ...hoy };
 }
+
+/** Tras un rechazo por la fecha: con fecha de hoy y el día escrito como día de entrega. Si no sale, queda como estaba. */
+function ofertaDeAnotarHoy(envio: {
+  edicion: Ref<EdicionDePago>;
+  porLaFecha: Ref<boolean>;
+  pagar: () => Promise<boolean>;
+}) {
+  const { edicion, porLaFecha, pagar } = envio;
+  return {
+    diaDeEntrega: computed(() => (porLaFecha.value ? diaPorGuardar(edicion.value) : '')),
+    async anotarHoy(): Promise<void> {
+      const antes = edicion.value;
+      edicion.value = paraAnotarHoy(antes);
+      if (!(await pagar())) edicion.value = antes;
+    },
+  };
+}
+
+const SIN_FECHAS = { fecha: '', fechaDeEntrega: '' };
 
 /** Después de ver el resultado, se vuelve a la lista con todos los que faltan elegidos. */
 function nuevoPago(resultado: Ref<ResultadoDelPago | null>, eleccion: { todos: () => void }): void {

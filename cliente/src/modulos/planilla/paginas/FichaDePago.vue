@@ -9,6 +9,9 @@ import { consecuenciasDeAnularElPago } from '../composables/pagos/consecuencias-
 import { detallesDeLaFichaDePago } from '../composables/pagos/detalles-de-pago';
 import { NOMBRES_DE_ESTADO_DE_PAGO, TONOS_DE_ESTADO_DE_PAGO } from '../composables/pagos/textos-de-pagos';
 import { usarFichaDePago } from '../composables/pagos/usar-ficha-de-pago';
+import { AVISO_DE_PAGAR_DE_NUEVO } from '../composables/pagos/correccion-de-pago';
+import AvisosDelPago from '../componentes/pagos/AvisosDelPago.vue';
+import VentanasDeCorreccion from '../componentes/pagos/VentanasDeCorreccion.vue';
 import RecibosDeUnPago from '../componentes/pagos/RecibosDeUnPago.vue';
 import VentanaDeAnulacionDePago from '../componentes/pagos/VentanaDeAnulacionDePago.vue';
 import VentanaDeDeshacerEntrega from '../componentes/pagos/VentanaDeDeshacerEntrega.vue';
@@ -17,7 +20,7 @@ import { VENTANAS_PLANILLA } from '../textos';
 
 const props = defineProps<{ pagoId: string }>();
 const ficha = usarFichaDePago(props.pagoId);
-const { pago, acciones, anulacion, entregas } = ficha;
+const { pago, acciones, anulacion, entregas, correccion } = ficha;
 const volver = { texto: `Volver a ${VENTANAS_PLANILLA.pagos.titulo}`, ruta: { name: 'planilla.pagos' } };
 </script>
 
@@ -44,12 +47,13 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.pagos.titulo}`, ruta: { na
         v-permiso="'planilla.pagos.anular'"
         variante="peligro"
         :icono="Ban"
-        @click="anulacion.abrir"
+        @click="correccion.alAnular"
       >
         Anular
       </BotonBase>
     </EncabezadoPagina>
 
+    <AvisosDelPago :avisos="correccion.avisos.value" />
     <DatosDelRegistro :detalles="detallesDeLaFichaDePago(pago)" />
     <RecibosDeUnPago
       :recibos="pago.recibos"
@@ -70,13 +74,17 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.pagos.titulo}`, ruta: { na
     <VentanaDeAnulacionDePago
       v-model="anulacion.edicion.value"
       :titulo="`Anular el pago ${ficha.numero.value}`"
-      :consecuencias="consecuenciasDeAnularElPago(pago.forma, pago.salioDelDineroGuardado)"
+      :consecuencias="[
+        ...consecuenciasDeAnularElPago(pago.forma, pago.salioDelDineroGuardado),
+        ...(correccion.pagaDeNuevo.value ? [AVISO_DE_PAGAR_DE_NUEVO] : []),
+      ]"
       :solo-hoy="pago.salioDelDineroGuardado"
       :errores="anulacion.errores.value"
       :enviando="anulacion.enviando.value"
       @cerrar="anulacion.cerrar"
       @guardar="anulacion.guardar"
     />
+    <VentanasDeCorreccion :correccion="correccion" />
     <VentanaDeArchivoDeBanca :archivo="ficha.banca.archivo.value" @cerrar="ficha.banca.cerrar" />
   </div>
 </template>

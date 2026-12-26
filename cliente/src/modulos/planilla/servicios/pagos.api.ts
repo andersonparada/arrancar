@@ -4,6 +4,7 @@ import type {
   ConstanciaDeEntrega,
   DatosDeAnulacionDePago,
   DatosDeCheques,
+  DatosDeCorreccionDePago,
   DatosDePagoSinBanco,
   DatosDeTransferencia,
   FiltroDePagos,
@@ -41,6 +42,11 @@ export class ApiPagos {
 
   anular(id: string, datos: DatosDeAnulacionDePago) {
     return this.http.crear<Pago>(`${RUTA}/${id}/anular`, datos);
+  }
+
+  /** «El dinero sí se entregó, pero anoté mal un dato»: responde el pago que queda vigente, con sus avisos. */
+  corregir(id: string, datos: DatosDeCorreccionDePago) {
+    return this.http.crear<Pago>(`${RUTA}/${id}/corregir`, datos);
   }
 
   /** Solo el custodio del retiro marca la entrega; cada recibo dice si la persona firmó o puso huella. */
