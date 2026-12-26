@@ -26,6 +26,7 @@ import type {
   ConsultasDeRecibos,
   RepositorioDeRecibos,
 } from '../../puertos/puertos-de-recibos.js';
+import type { RevisionDeLaPlanilla } from '../../dias-sin-anotar/revision-de-la-planilla.js';
 import type { DependenciasDePlanillas } from './dependencias-de-planillas.js';
 
 /** Lo que usan los casos de uso que calculan, ajustan, aprueban y anulan una planilla. */
@@ -56,6 +57,8 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   jornadas: JornadasAlAprobar;
   /** Lo que los días de cuadrilla todavía deben (PL-DIA). */
   diasDeCuadrilla: DiasAlAprobar;
+  /** Los días sin anotar y las labores sin destino, que se avisan antes de aprobar. */
+  revision: RevisionDeLaPlanilla;
   /** La mano de obra de las siembras, que Cultivos recibe al aprobar y suelta al anular (PL-11b). */
   costoEnCultivos: CostoEnCultivos;
   /** Lo retenido para terceros que aprobar y anular no pueden dejar sin respaldo (§43). */

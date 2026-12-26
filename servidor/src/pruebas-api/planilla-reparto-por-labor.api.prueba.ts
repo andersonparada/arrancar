@@ -73,6 +73,7 @@ const lineasDescuadradas = (planillaId: string) =>
 async function aprobar(planillaId: string): Promise<void> {
   const aprobada = await de.aprobador.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, {
     motivoSinDocumento: 'Documentos en trámite',
+    motivoDiasSinAnotar: 'Solo se anota el lunes de cada semana',
   });
   expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
 }

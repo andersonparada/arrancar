@@ -1,10 +1,7 @@
 import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import type {
-  DatosDeAprobacion,
   DatosDePlanillaNueva,
   EstadoDePlanilla,
-  FichaDeAprobacion,
-  JornadasDeLaPlanilla,
   Planilla,
   SugerenciaDePlanilla,
 } from '../../servicios/planillas.api';
@@ -127,71 +124,7 @@ export function datosDePlanillaNueva(edicion: EdicionDePlanillaNueva): DatosDePl
   };
 }
 
-const LARGO_MINIMO_DEL_MOTIVO = 10;
-const LARGO_MAXIMO_DEL_MOTIVO = 300;
-
-/** Qué motivos pide aprobar: los que la ficha encontró y la política de la empresa exige. */
-export interface MotivosPedidos {
-  bajoMinimo: boolean;
-  sinDocumento: boolean;
-  /** La empresa deja aprobar con jornadas sin repartir, explicándolo. */
-  jornadasSinRepartir: boolean;
-}
-
-const pide = (hallazgos: number | undefined, exige: boolean | undefined): boolean =>
-  (hallazgos ?? 0) > 0 && exige === true;
-
-export const motivosPedidos = (
-  ficha: FichaDeAprobacion | null,
-  jornadas: JornadasDeLaPlanilla | null = null,
-): MotivosPedidos => ({
-  jornadasSinRepartir:
-    jornadas?.alAprobar === 'avisar' && jornadas.jornadas.some((j) => j.pendiente === 'sin_repartir'),
-  bajoMinimo: pide(ficha?.recibosBajoElMinimo, ficha?.exigeMotivoBajoMinimo),
-  sinDocumento: pide(ficha?.recibosSinDocumentoExcedido, ficha?.exigeMotivoSinDocumento),
-});
-
-function problemaDelMotivo(texto: string): string | null {
-  const largo = texto.trim().length;
-  if (largo < LARGO_MINIMO_DEL_MOTIVO) return `Explique el motivo con al menos ${LARGO_MINIMO_DEL_MOTIVO} letras.`;
-  if (largo > LARGO_MAXIMO_DEL_MOTIVO) return `El motivo lleva hasta ${LARGO_MAXIMO_DEL_MOTIVO} letras.`;
-  return null;
-}
-
-export interface EdicionDeAprobacion {
-  abierta: boolean;
-  motivoBajoMinimo: string;
-  motivoSinDocumento: string;
-  motivoJornadasSinRepartir: string;
-}
-
-export const aprobacionCerrada = (): EdicionDeAprobacion => ({
-  abierta: false,
-  motivoBajoMinimo: '',
-  motivoSinDocumento: '',
-  motivoJornadasSinRepartir: '',
-});
-
-/** Los motivos que faltan o son muy cortos, solo de los que la planilla pide. */
-export function problemasDeAprobacion(edicion: EdicionDeAprobacion, pedidos: MotivosPedidos): Record<string, string> {
-  const problemas: Record<string, string> = {};
-  const bajo = pedidos.bajoMinimo ? problemaDelMotivo(edicion.motivoBajoMinimo) : null;
-  const sinDocumento = pedidos.sinDocumento ? problemaDelMotivo(edicion.motivoSinDocumento) : null;
-  if (bajo) problemas.motivoBajoMinimo = bajo;
-  if (sinDocumento) problemas.motivoSinDocumento = sinDocumento;
-  const jornadas = pedidos.jornadasSinRepartir ? problemaDelMotivo(edicion.motivoJornadasSinRepartir) : null;
-  if (jornadas) problemas.motivoJornadasSinRepartir = jornadas;
-  return problemas;
-}
-
-/** Manda solo los motivos que la planilla pide. */
-export function datosDeAprobacion(edicion: EdicionDeAprobacion, pedidos: MotivosPedidos): DatosDeAprobacion {
-  return {
-    motivoBajoMinimo: pedidos.bajoMinimo ? edicion.motivoBajoMinimo.trim() : null,
-    motivoSinDocumento: pedidos.sinDocumento ? edicion.motivoSinDocumento.trim() : null,
-    motivoJornadasSinRepartir: pedidos.jornadasSinRepartir ? edicion.motivoJornadasSinRepartir.trim() : null,
-  };
-}
+export * from './aprobacion-de-planilla';
 
 export interface EdicionDeAnulacion {
   abierta: boolean;

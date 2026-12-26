@@ -5,6 +5,7 @@ import {
   type JornadasDeLaPlanilla,
   type Planilla,
 } from '../../servicios/planillas.api';
+import type { RevisionDeLaPlanilla } from '../../servicios/revision.api';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { mostrarAdvertencias } from '../descuentos/avisos-de-descuentos';
@@ -29,11 +30,15 @@ import { usarAccionConVentana } from './usar-accion-con-ventana';
 /** Aprobar: la ventana resume la planilla y pide solo los motivos que la ficha de aprobación encontró. */
 export function usarAprobacion(
   planilla: Ref<Planilla | null>,
-  ficha: { cambios: Ref<FichaDeAprobacion | null>; jornadas: Ref<JornadasDeLaPlanilla | null> },
+  ficha: {
+    cambios: Ref<FichaDeAprobacion | null>;
+    jornadas: Ref<JornadasDeLaPlanilla | null>;
+    revision?: Ref<RevisionDeLaPlanilla | null>;
+  },
   recargar: () => Promise<void>,
 ) {
   const avisos = usarAvisos();
-  const pedidos = computed(() => motivosPedidos(ficha.cambios.value, ficha.jornadas.value));
+  const pedidos = computed(() => motivosPedidos(ficha.cambios.value, ficha.jornadas.value, ficha.revision?.value));
   const accion = usarAccionConVentana({
     cerrada: aprobacionCerrada,
     validar: (edicion) => problemasDeAprobacion(edicion, pedidos.value),

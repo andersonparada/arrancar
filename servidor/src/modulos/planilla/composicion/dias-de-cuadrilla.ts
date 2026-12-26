@@ -4,6 +4,8 @@ import { AltaRapidaDeTrabajadores } from '../aplicacion/casos-uso/alta-rapida/al
 import { SembrarConceptosDeLey } from '../aplicacion/casos-uso/conceptos/sembrar-conceptos-de-ley.js';
 import * as apoyo from '../aplicacion/casos-uso/dias-de-cuadrilla/apoyo-de-la-pantalla.js';
 import * as altas from '../aplicacion/casos-uso/dias-de-cuadrilla/altas-de-apoyo.js';
+import { VerDiasPorAnotar } from '../aplicacion/casos-uso/dias-de-cuadrilla/ver-dias-por-anotar.js';
+import { diasSinAnotar } from './dias-sin-anotar.js';
 import { AnularDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/anular-dia.js';
 import { CorregirDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/corregir-dia.js';
 import type { DependenciasDeAtencion } from '../aplicacion/casos-uso/dias-de-cuadrilla/dependencias-de-dias.js';
@@ -152,6 +154,7 @@ function casosDeLosDias(dependencias: Dependencias) {
     guardar: new GuardarDiaDeCuadrilla(dependencias),
     cuadrillas: new apoyo.ListarCuadrillasDelDia(dependencias),
     asuetos: new apoyo.ListarAsuetosDeLaSemana(dependencias),
+    sinAnotar: diasPorAnotar(dependencias),
     personas: new apoyo.BuscarPersonasDelDia(dependencias),
     guardarBorrador: new borradores.GuardarBorradorDelDia(dependencias),
     descartarBorrador: new borradores.DescartarBorradorDelDia(dependencias),
@@ -159,6 +162,10 @@ function casosDeLosDias(dependencias: Dependencias) {
     fueraDelDia: new altas.BuscarFueraDelDia(dependencias),
     posiblesDuplicados: new altas.RevisarDuplicadosDelDia(dependencias),
   };
+}
+
+function diasPorAnotar({ unidadDeTrabajo, reloj, aprobacion }: Dependencias) {
+  return new VerDiasPorAnotar({ unidadDeTrabajo, reloj, politicas: aprobacion, ...diasSinAnotar() });
 }
 
 /** Raíz de composición de El día de la cuadrilla. */

@@ -59,7 +59,9 @@ async function procesar(finca: Finca, semana: Semana): Promise<void> {
   if (numero === SEMANA_DEL_AGUINALDO) await cargarAguinaldo(finca, id);
   await oficina.post(`${RUTA}/${id}/calcular`, {});
   if (!aprobada) return;
-  await duena.post(`${RUTA}/${id}/aprobar`, {});
+  await duena.post(`${RUTA}/${id}/aprobar`, {
+    motivoDiasSinAnotar: 'Semana de ejemplo: no se anotaron todos los días',
+  });
   await pagarSemana(finca, id, fechaDePago);
 }
 

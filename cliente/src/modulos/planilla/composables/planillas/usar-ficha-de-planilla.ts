@@ -37,6 +37,7 @@ function usarDatosDeLaFicha(carga: Carga) {
     cambios: computed(() => carga.ficha.value?.cambios ?? null),
     computos: computed(() => carga.ficha.value?.computos ?? null),
     jornadas: computed(() => carga.ficha.value?.jornadas ?? null),
+    revision: computed(() => carga.ficha.value?.revision ?? null),
     acciones: computed(() => (planilla.value ? accionesDeLaPlanilla(planilla.value) : null)),
     costo: computed(() => (planilla.value ? costoDeLaPlanilla(planilla.value) : null)),
     avisos: computed(() => agruparAvisos(recibos.value)),
@@ -120,6 +121,18 @@ function usarVentanasDeLaFicha(datos: Datos, acciones: { planillaId: string; rec
   };
 }
 
+const estadoDeLaCarga = ({ cargando, fallo, recargar }: Carga) => ({ cargando, fallo, recargar });
+
+/** Las ausencias se capturan en borrador: la planilla vuelve a él (preguntando) y se abre la captura. */
+function usarRegistroDeAusencia(planilla: ComputedRef<Planilla | null>, volverABorrador: () => Promise<void>) {
+  const router = useRouter();
+  return async function registrar(): Promise<void> {
+    if (planilla.value?.estado === 'calculada') await volverABorrador();
+    if (planilla.value?.estado !== 'borrador') return;
+    await router.push({ name: 'planilla.planillas.novedades', params: { planillaId: planilla.value.id } });
+  };
+}
+
 /** Todo lo que necesita la ficha de una planilla: sus datos, las acciones por estado y por permiso, y las ventanas. */
 export function usarFichaDePlanilla(planillaId: string) {
   const carga = usarCargaDeLaPlanilla(planillaId);
@@ -127,21 +140,21 @@ export function usarFichaDePlanilla(planillaId: string) {
   const permisos = usarPermisosDeLaFicha(datos.acciones, datos.planilla);
   const router = useRouter();
   const impresion = usarImpresionDePlanilla();
+  const acciones = usarAccionesDePlanilla(datos.planilla, carga.recargar);
   return {
+    registrarAusencia: usarRegistroDeAusencia(datos.planilla, acciones.volverABorrador),
     sugerencia: computed(() =>
       sugerenciaDeLaPlanilla(datos.planilla.value, datos.porRevisar.value, permisos.puedeAprobar),
     ),
     imprimiendo: impresion.imprimiendo,
     imprimirConstancias: (trabajadorId?: string) => impresion.imprimirConstancias(planillaId, trabajadorId),
     irAPagar: () => router.push({ name: 'planilla.planillas.pagar', params: { planillaId } }),
-    cargando: carga.cargando,
-    fallo: carga.fallo,
-    recargar: carga.recargar,
+    ...estadoDeLaCarga(carga),
     ...datos,
     ...usarLineasEnDescanso(datos),
     ...permisos,
     pestanas: usarPestanas(datos, permisos.veNovedades),
-    ...usarAccionesDePlanilla(datos.planilla, carga.recargar),
+    ...acciones,
     ...usarVentanasDeLaFicha(datos, { planillaId, recargar: carga.recargar }),
   };
 }

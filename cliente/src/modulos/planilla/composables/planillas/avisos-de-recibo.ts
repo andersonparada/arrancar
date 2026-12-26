@@ -48,7 +48,8 @@ const TEXTOS: Record<string, TextoDeAviso> = {
     gravedad: 'revisar',
   },
   localidad_sin_departamento: {
-    texto: 'Su localidad no tiene departamento, así que no se pudo comparar con el mínimo. Complete la localidad.',
+    texto:
+      'Su localidad no tiene departamento, así que no se pudo comparar con el mínimo y la planilla no se puede aprobar. Complete la localidad y vuelva a calcular.',
     gravedad: 'revisar',
   },
   novedad_fuera_de_la_relacion: {

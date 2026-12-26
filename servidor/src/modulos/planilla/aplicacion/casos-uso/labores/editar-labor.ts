@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { auditarEdicion } from '../../auditar-edicion.js';
 import type { LaborDto, SolicitudDeLabor, VistaDeLabores } from '../../dto/labor.dto.js';
 import { datosDeLaLabor } from './datos-de-la-labor.js';
+import { enlazarConCultivos } from './enlazar-con-cultivos.js';
 import {
   laborExistente,
   laborVisible,
@@ -18,7 +19,7 @@ interface CambioDeLabor {
 export class EditarLabor {
   constructor(private readonly dependencias: DependenciasDeLabores) {}
 
-  /** @throws RecursoNoEncontrado, LaborInvalida o RecursoDuplicado. */
+  /** @throws RecursoNoEncontrado, LaborInvalida, RecursoDuplicado o LaborDeCultivosYaEnlazada. */
   ejecutar(operador: Operador, { laborId, solicitud, vista }: CambioDeLabor): Promise<LaborDto> {
     const { unidadDeTrabajo, labores, consultas, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
@@ -29,7 +30,11 @@ export class EditarLabor {
       await labores.guardar(labor);
       const despues = await consultas.obtener(laborId);
       await auditarEdicion(auditoria, { recurso: RECURSO_DE_LABORES, antes, despues });
-      return laborVisible(this.dependencias, operador, { laborId, vista });
+      const enlace = { laborId, tipoDeLaborId: solicitud.tipoDeLaborId };
+      const enlazada = await enlazarConCultivos(this.dependencias, operador, enlace);
+      const visible = await laborVisible(this.dependencias, operador, { laborId, vista });
+      if (!enlazada) return visible;
+      return { ...visible, diasSinSiembra: await this.dependencias.uso.diasSinSiembra(laborId) };
     });
   }
 }

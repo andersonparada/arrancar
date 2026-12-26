@@ -248,7 +248,10 @@ describe('conceptos de ley en empresas que ya existen', () => {
 
 describe('el finiquito y el día de la cuadrilla', () => {
   it('caso 18: con horas sin planilla aprobada no se liquida', async () => {
-    const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, MOTIVO);
+    const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, {
+      ...MOTIVO,
+      motivoDiasSinAnotar: 'Solo se anotó el día de prueba',
+    });
     expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
     await insertarNovedadDelDia({
       conceptoId: horaOrdinariaId,

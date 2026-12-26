@@ -129,6 +129,8 @@ export const esquemaConsultaDeLaPantalla = z.object({
 });
 
 export const esquemaConsultaDeAsuetos = z.object({ cuadrillaId: z.uuid(), desde: fechaObligatoria() });
+/** La cuadrilla y el día abierto: se mira la semana que termina en él. */
+export const esquemaConsultaDeDiasPorAnotar = z.object({ cuadrillaId: z.uuid(), fecha: fechaObligatoria() });
 
 /** Lo que no se terminó de escribir: sin precios, sin DPI y, de una persona nueva, solo su nombre. */
 const esquemaContenido = z
@@ -181,6 +183,7 @@ export type ConsultaDeFueraDelDia = z.infer<typeof esquemaConsultaDeFueraDelDia>
 export type DuplicadosDelDia = z.infer<typeof esquemaDuplicadosDelDia>;
 export type DiaSolicitado = z.infer<typeof esquemaDia>;
 export type ConsultaDeAsuetosDeLaSemana = z.infer<typeof esquemaConsultaDeAsuetos>;
+export type ConsultaDeDiasPorAnotar = z.infer<typeof esquemaConsultaDeDiasPorAnotar>;
 export type PantallaSolicitada = z.infer<typeof esquemaConsultaDeLaPantalla>;
 export type CorreccionSolicitada = z.infer<typeof esquemaCorreccion>;
 export type AnulacionSolicitada = z.infer<typeof esquemaAnulacion>;

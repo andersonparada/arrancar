@@ -47,6 +47,8 @@ export interface RepositorioDePrecios {
 export interface UsoDeLabores {
   formaEnUso(formaId: string): Promise<boolean>;
   precioEnUso(precioId: string): Promise<boolean>;
+  /** Hasta cinco días con la labor anotada sin siembra y sin planilla aprobada. */
+  diasSinSiembra(laborId: string): Promise<string[]>;
   /** El último día pagado con precio en ese destino antes de `antesDe` (nulo: sin límite). */
   ultimoDiaConPrecio(
     destino: Pick<DestinoDelPrecio, 'formaDeLaborId' | 'localidadId'>,

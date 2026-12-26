@@ -49,6 +49,15 @@ export const configuracionDeDias: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.dias.semanas_para_avisar_fin_de_semana',
+    descripcion:
+      'Un sábado o un domingo sin anotar se avisa solo si la cuadrilla anotó ese día de la semana en las últimas tantas semanas. Con 0 no se avisan sábados ni domingos.',
+    esquema: z.number().int().min(0).max(12),
+    predeterminado: 4,
+    niveles: NIVELES,
+    publica: false,
+  }),
+  definirConfiguracion({
     clave: 'planilla.dias.sabados_cortos_para_avisar',
     descripcion:
       'Con cuántos sábados anotados seguidos en que todos pidieron salir antes se avisa que ya puede ser costumbre.',

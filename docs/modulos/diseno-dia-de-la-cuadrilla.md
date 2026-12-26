@@ -1604,6 +1604,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-DIA-15 | Alza de precio hacia atrás y diferencia en complementaria | Servidor y cliente | PL-DIA-6b | Cliente con Planilla |
 | PL-DIA-18 | Excel de labores y precios | Servidor y cliente | PL-DIA-4 | Cliente con Planilla |
 | PL-DIA-19 | **Parte corta hecha (2026-12-25), ver §28; dos fincas sigue pendiente.** Dos fincas en un día, «Hoy no le tocaba» y «Vino unas horas» | Servidor y cliente | PL-DIA-7b | Cliente con Planilla |
+| ALTA-CAMPO | **Hecho (2026-12-26), ver §29.** «¿En qué se trabaja?», Oficina crea labores y completa el día, días sin anotar y localidad sin departamento | Servidor y cliente | PL-DIA-12, PL-11b | Primer cliente |
 | PL-DIA-20 | Interruptor del pago por lluvia, con motivo y aviso | Servidor y cliente | PL-DIA-7b, pregunta 5 | Cliente con Planilla |
 | PL-DIA-21 | Señales contra personas inventadas en la ficha de aprobación y borrado diario de borradores | Servidor y cliente | PL-DIA-5b | Cliente con Planilla |
 | PL-IGSS-MIN | **Alcance corto hecho (2026-12-25), ver `diseno-planilla.md` §44.** Cuota mínima del IGSS por mes al preparar la declaración, a cargo del patrono y proporcional; con diseño propio y el acuerdo cotejado | Servidor y cliente | Dictamen del contador | Cliente con jornaleros afiliados |
@@ -3424,3 +3425,47 @@ Pendientes, con salida manual:
 - A quien «no le tocaba» la propuesta del día siguiente lo trae otra vez marcado como presente.
 - La hoja no trae lo ya anotado de la semana: es para escribir a mano.
 - Falta verlo en la aplicación (celular, modo oscuro e impresión).
+
+## 29. ALTA-CAMPO, hecho (2026-12-26)
+
+Lo que encontró la prueba del alta de la primera finca en la parte de campo. Sin migraciones ni permisos nuevos.
+
+> **Respuesta del representante del usuario (2026-12-26): hallazgos del alta.** Con Cultivos activo y los jornales saliendo de Planilla, toda labor nueva responde «¿En qué se trabaja?»: en una siembra (se enlaza), para toda la finca o no es del campo. Las enlazadas guardan «Trabajo común del campo», así que lo anotado sin siembra se reparte (lo confirma `contador-guatemala`). El caporal no enlaza nada. Las labores sin responder se avisan al calcular y al aprobar, sin bloquear. Los días sin anotar se avisan una vez por planilla, por cuadrilla y persona; aprobar así pide un solo motivo, que cada empresa puede apagar, pero la lista queda siempre en la auditoría. Un día en blanco nunca se llama «falta». Una localidad sin departamento permite calcular, pero no aprobar, y eso es fijo porque el salario mínimo es de ley; no cambia P-12, que trata de quien paga menos a sabiendas. Si falta la cifra del mínimo de una fecha, se pide motivo. Oficina suma `planilla.labores.crear` y `planilla.dias-de-cuadrilla.crear` (100 permisos): crea la labor con su precio y corrige o completa el día; sigue sin aprobar. La caja sin bodega no se asigna sola: el mensaje dice quién la arregla y la hoja lo pide antes de vender. La hoja de alta se reescribe en el orden real, con quién hace cada paso y una prueba de salida. Principios: el día de pago no se detiene por algo dudoso, se bloquea solo donde alguien cobraría de menos sin que nadie lo sepa, y el caporal anota en minutos. El dueño puede revertirlo.
+
+Configuración nueva (empresa e instalación): `planilla.aprobacion.exigir_motivo_dias_sin_anotar` (sí, auditada) y
+`planilla.dias.semanas_para_avisar_fin_de_semana` (4; 0 a 12). Rutas nuevas: `GET /planilla/labores/en-cultivos`,
+`GET /planilla/planillas/:planillaId/revision` y `GET /planilla/dias-de-cuadrilla/sin-anotar`. Orden nueva del mediador:
+`cultivos.enlaces_con_planilla`. Prueba de punta a punta: `pruebas-api/planilla-alta-campo.api.prueba.ts`.
+
+Decisiones:
+
+- La pregunta es obligatoria en la pantalla. El servidor acepta una labor sin responder (las que ya existen) y la lista
+  la marca.
+- Una labor ya enlazada muestra con cuál, sin cambiarla. «Traer de Cultivos» crea las nuevas con trabajo común.
+- No hay tabla de quién es de cada cuadrilla, y se decide por fecha: entre las que rigen ese día, aquella con la que más
+  ha venido; si con ninguna, la única de su finca. Así, cerrar una cuadrilla no calla los días siguientes de su gente. Si
+  no se puede saber y es de planta sin sueldo fijo, sale por persona, sin cuadrilla (entra en el motivo y en la
+  auditoría); no se le esperan fines de semana ni días anteriores a la primera cuadrilla de su finca. Quien tiene días en
+  blanco de dos cuadrillas sale una vez por cada una.
+- Se miran las cuadrillas propias que existían en el período, también las cerradas con días anotados, y no se esperan
+  fechas de una cuadrilla fuera de su vigencia. El día es de la cuadrilla si no tiene día anotado y a alguien de ella le queda en blanco.
+- Las horas extra o nocturnas escritas en Novedades no dan el día por anotado.
+- Solo se revisa la planilla ordinaria. «Nadie trabajó» cuenta como anotado. «Temporal o eventual» es todo contrato que
+  no sea por tiempo indefinido, también el de obra.
+- «Registrar ausencia» devuelve la planilla a borrador (preguntando) y abre la captura de novedades. Los botones están en
+  la ficha; la ventana de aprobar solo muestra los avisos.
+- Sin Ganadería, el destino dice «Otra producción». Los textos que nombran a Cultivos están en `traer-de-cultivos.ts`,
+  que la prueba de módulos nombrados ya exceptúa.
+- Las pruebas anteriores que anotan semanas a medias apagan el motivo o lo mandan.
+
+Pendientes antes de unir o con salida manual:
+
+- `contador-guatemala` confirma «Trabajo común del campo» en las labores enlazadas.
+- `abogado-laboral-guatemala` revisa los textos de los días sin anotar.
+- `agronomo-guatemala` mira la pregunta y la línea del caporal en pantalla. Falta verlo todo en el navegador.
+- Se anotan sin programar: el botón «No se trabajó» para toda la cuadrilla (lo cubre el motivo); «Sin anotar: {fechas}»
+  en el recibo impreso; «Falta la mano de obra» en Cosechas y Costos; el aviso de «No agrícola» por persona; enlazar dos
+  labores de Planilla con una de Cultivos; desenlazar una labor desde su ventana.
+- Quien aprueba sin ver a alguien (otra localidad) no lo ve en el aviso.
+- Si en el período ya no queda ninguna cuadrilla del grupo (todas cerradas antes de que empezara), no se avisa nada.
+- Oficina no tiene `planilla.labores.editar`: responde al crear; las labores que ya existen las contesta el dueño.

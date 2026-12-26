@@ -9,7 +9,7 @@ import VentanaDeAprobacion from './VentanaDeAprobacion.vue';
 
 /** Las ventanas que cambian la planilla: aprobar, anular, ajustar una línea, registrar el pago de aguinaldo o Bono 14 y el trabajo en descanso. */
 const props = defineProps<{ ficha: ReturnType<typeof usarFichaDePlanilla> }>();
-const { planilla, recibos, cambios, jornadas, aprobacion, anulacion, ajuste, avisosDeEmbargos } = props.ficha;
+const { planilla, recibos, cambios, jornadas, revision, aprobacion, anulacion, ajuste, avisosDeEmbargos } = props.ficha;
 const pago = props.ficha.pagoDePrestacion;
 const descanso = props.ficha.trabajoEnDescanso;
 </script>
@@ -22,6 +22,7 @@ const descanso = props.ficha.trabajoEnDescanso;
       :recibos="recibos.length"
       :cambios="cambios"
       :jornadas="jornadas"
+      :revision="revision"
       :avisos-de-embargos="avisosDeEmbargos"
       :en-descanso="ficha.enDescanso.value"
       :pedidos="aprobacion.pedidos.value"

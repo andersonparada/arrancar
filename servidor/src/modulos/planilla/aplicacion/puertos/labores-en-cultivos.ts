@@ -8,6 +8,8 @@ export interface LaboresEnCultivos {
   registrar(operador: Operador, orden: contrato.OrdenDeLaboresDelDia): Promise<contrato.LaboresDelDiaRegistradas>;
   /** Los números de las labores de ese día y finca con jornales anotados en Cultivos. */
   jornalesAnotados(operador: Operador, de: { localidadId: string; fecha: string }): Promise<string[]>;
+  /** Con Cultivos apagado no se llama. */
+  enlaces(operador: Operador): Promise<contrato.EnlacesConLasLaboresDePlanilla>;
   tiposSinEnlace(operador: Operador): Promise<contrato.TipoDeLaborSinEnlace[]>;
   enlazar(operador: Operador, enlaces: contrato.EnlaceDeTipoDeLabor[]): Promise<{ enlazados: number }>;
 }

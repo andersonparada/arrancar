@@ -19,6 +19,8 @@ export const esquemaLabor = z.object({
   actividad: opcionOpcional(ACTIVIDADES_DE_SALARIO_MINIMO),
   construccionOMejora: z.boolean().default(false),
   peligrosa: z.boolean().default(false),
+  /** La labor de Cultivos donde se trabaja («En una siembra»). */
+  tipoDeLaborId: idOpcional(),
 });
 
 export const esquemaForma = z.object({

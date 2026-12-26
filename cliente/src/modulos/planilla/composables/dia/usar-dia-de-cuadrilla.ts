@@ -1,4 +1,5 @@
 import { computed, ref, shallowRef, watch, type Ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiDiasDeCuadrilla, type CuadrillaParaElDia } from '../../servicios/dias-de-cuadrilla.api';
@@ -43,9 +44,16 @@ function usarEnlazado(carga: ReturnType<typeof usarCarga<CuadrillaParaElDia[]>>,
   return { enlazado, diaCerrado, dejarElEnlace };
 }
 
-/** La última cuadrilla y hoy; o el día que quedó a medias cuando venció la sesión. */
+/** La cuadrilla y la fecha de un enlace (`?cuadrillaId=…&fecha=…`), como los de los avisos de la planilla. */
+function delEnlaceDeLaRuta(): { cuadrillaId?: string; fecha?: string } {
+  const { cuadrillaId, fecha } = useRoute()?.query ?? {};
+  if (typeof cuadrillaId !== 'string' || typeof fecha !== 'string') return {};
+  return /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? { cuadrillaId, fecha } : {};
+}
+
+/** La última cuadrilla y hoy; lo que pida el enlace; o el día que quedó a medias cuando venció la sesión. */
 function usarCuadrillaYFecha(lista: Ref<CuadrillaParaElDia[]>) {
-  const pendiente = tomarElDia();
+  const pendiente = tomarElDia() ?? delEnlaceDeLaRuta();
   const cuadrillaId = ref<string | null>(null);
   const fecha = ref(pendiente?.fecha ?? hoyEnIso());
   watch(lista, (cuadrillas) => {

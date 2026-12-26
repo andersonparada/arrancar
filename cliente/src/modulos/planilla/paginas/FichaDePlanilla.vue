@@ -10,6 +10,7 @@ import PendientesDeLaPlanilla from '../componentes/dias-pendientes/PendientesDeL
 import AdvertenciasDeLaPlanilla from '../componentes/planillas/AdvertenciasDeLaPlanilla.vue';
 import AccionesDeLaPlanilla from '../componentes/planillas/AccionesDeLaPlanilla.vue';
 import PanelesDeLaPlanilla from '../componentes/planillas/PanelesDeLaPlanilla.vue';
+import RevisionAntesDeAprobar from '../componentes/planillas/RevisionAntesDeAprobar.vue';
 import PestanasDeLaPlanilla from '../componentes/planillas/PestanasDeLaPlanilla.vue';
 import TotalesDeLaPlanilla from '../componentes/planillas/TotalesDeLaPlanilla.vue';
 import VentanasDeLaPlanilla from '../componentes/planillas/VentanasDeLaPlanilla.vue';
@@ -80,6 +81,12 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.planillas.titulo}`, ruta: 
       :desde="planilla.desde"
       :hasta="planilla.hasta"
       :grupo-de-pago-id="planilla.grupoDePagoId"
+    />
+    <RevisionAntesDeAprobar
+      v-if="ficha.revision.value"
+      :revision="ficha.revision.value"
+      con-acciones
+      @registrar-ausencia="ficha.registrarAusencia"
     />
     <PestanasDeLaPlanilla v-model="pestana" :pestanas="ficha.pestanas.value" />
     <PanelesDeLaPlanilla :ficha="ficha" :pestana="pestana" />

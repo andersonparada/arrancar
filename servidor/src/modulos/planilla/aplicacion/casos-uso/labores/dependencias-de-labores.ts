@@ -10,6 +10,7 @@ import type { Labor } from '../../../dominio/labor.js';
 import type { LaborDto, VistaDeLabores } from '../../dto/labor.dto.js';
 import { proyectarLabor } from '../../proyector-de-labores.js';
 import type * as puertos from '../../puertos/puertos-de-labores.js';
+import type { LaboresEnCultivos } from '../../puertos/labores-en-cultivos.js';
 import type { SembrarConceptosDeLey } from '../conceptos/sembrar-conceptos-de-ley.js';
 
 export const RECURSO_DE_LABORES = 'planilla.labores';
@@ -26,6 +27,7 @@ export interface DependenciasDeLabores {
   conceptos: puertos.ConceptosDeFormas;
   localidades: puertos.LocalidadesDeLabores;
   sembrar: Pick<SembrarConceptosDeLey, 'ejecutar'>;
+  cultivos: Pick<LaboresEnCultivos, 'enlaces' | 'enlazar'>;
 }
 
 export async function conCultivos(dependencias: Pick<DependenciasDeLabores, 'modulos'>, operador: Operador) {

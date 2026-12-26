@@ -47,6 +47,23 @@ export class UsoDeLaboresDrizzle implements puertos.UsoDeLabores {
     return (await this.valor<boolean>(sql`planilla.precio_de_labor_en_uso(${precioId})`)) === true;
   }
 
+  async diasSinSiembra(laborId: string): Promise<string[]> {
+    const { rows } = await transaccionEnCurso().execute<{ fecha: string }>(sql`
+      select distinct d.fecha::text as fecha
+        from planilla.tarjetas_del_dia t
+        join planilla.formas_de_labor f on f.id = t.forma_de_labor_id
+        join planilla.dias_de_cuadrilla d on d.id = t.dia_id and d.estado = 'vigente'
+       where f.labor_id = ${laborId}::uuid and t.vigente and t.modulo_de_rubro is null
+         and not exists (
+           select 1 from planilla.renglones_del_dia r
+             join planilla.novedades n on n.id = r.novedad_id
+             join planilla.planillas p on p.id = n.planilla_id
+            where r.tarjeta_id = t.id and r.vigente and p.estado in ('aprobada', 'pagada'))
+       order by fecha
+       limit 5`);
+    return rows.map(({ fecha }) => fecha);
+  }
+
   ultimoDiaConPrecio(
     { formaDeLaborId, localidadId }: { formaDeLaborId: string; localidadId: string | null },
     antesDe: string | null,

@@ -129,6 +129,10 @@ export interface PoliticaDeCalculo {
 
 /** Las reglas de la empresa para aprobar y anular una planilla. */
 export interface PoliticaDeAprobacionLeida extends PoliticaDeAprobacion {
+  /** Pedir un motivo cuando quedan días sin anotar. */
+  exigirMotivoDiasSinAnotar: boolean;
+  /** Cuántas semanas atrás se mira para saber si un fin de semana se trabaja. */
+  semanasDeFinDeSemana: number;
   /** Aprobar o anular exige el período contable abierto. */
   exigirPeriodoAbierto: boolean;
 }

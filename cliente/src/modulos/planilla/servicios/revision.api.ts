@@ -1,0 +1,37 @@
+import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { DatosDeAprobacion } from './planillas.tipos';
+
+export interface PersonaSinAnotar {
+  trabajadorId: string;
+  nombre: string;
+  /** Nula si no se sabe con cuál trabaja. */
+  cuadrillaId: string | null;
+  tipoDePago: string;
+  fechas: string[];
+}
+
+export interface CuadrillaSinAnotar {
+  cuadrillaId: string;
+  nombre: string;
+  fechas: string[];
+}
+
+/** Lo que se dice de una planilla calculada antes de aprobarla. */
+export interface RevisionDeLaPlanilla {
+  diasSinAnotar: { cuadrillas: CuadrillaSinAnotar[]; personas: PersonaSinAnotar[] };
+  exigeMotivoDeDias: boolean;
+  laboresSinDestino: string[];
+  localidadesSinDepartamento: { id: string; nombre: string; personas: number }[];
+}
+
+export type DatosDeAprobacionConDias = DatosDeAprobacion & { motivoDiasSinAnotar?: string | null };
+
+export class ApiRevisionDePlanilla {
+  constructor(private readonly http: ClienteHttp) {}
+
+  obtener(planillaId: string) {
+    return this.http.obtener<RevisionDeLaPlanilla>(`/planilla/planillas/${planillaId}/revision`);
+  }
+}
+
+export const apiRevisionDePlanilla = new ApiRevisionDePlanilla(clienteHttp);

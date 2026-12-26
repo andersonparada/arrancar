@@ -12,6 +12,8 @@ export interface DatosDeLabor {
   actividad: ActividadDeLabor | null;
   construccionOMejora: boolean;
   peligrosa: boolean;
+  /** La labor de Cultivos con la que se enlaza al guardar. */
+  tipoDeLaborId?: string | null;
 }
 
 /** Lo que se escribe de una forma de pago. Sin `conceptoId`, el servidor conserva o pone el de ley. */
@@ -49,6 +51,8 @@ export interface FormaDeLabor extends DatosDeForma {
 
 export interface Labor extends DatosDeLabor {
   id: string;
+  /** Al enlazarla: fechas de días ya anotados que se quedaron sin siembra. */
+  diasSinSiembra?: string[];
   activo: boolean;
   formas: FormaDeLabor[];
 }
@@ -101,4 +105,11 @@ export interface PrecioQueNoAlcanza {
   /** Solo en los precios por hora: lo que dan en el día y el precio por hora que alcanzaría. */
   porHora: { horas: number; enElDia: string; haceFalta: string } | null;
   desde: string;
+}
+
+/** Lo que se necesita para preguntar «¿En qué se trabaja?». */
+export interface EnlacesDeLabores {
+  preguntar: boolean;
+  libres: { tipoDeLaborId: string; nombre: string }[];
+  enlazadas: { tipoDeLaborId: string; nombre: string; laborId: string }[];
 }

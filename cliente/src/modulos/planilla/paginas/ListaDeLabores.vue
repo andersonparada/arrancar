@@ -69,13 +69,13 @@ const traer = pantalla.traer;
       <FiltrosDeLabores v-model:texto="texto" v-model:con-inactivas="conInactivas" />
       <EstadoVacio v-if="!visibles.length" :icono="SearchX" titulo="Ninguna labor coincide" />
       <ul v-else class="grid gap-3 md:grid-cols-2" aria-live="polite">
-        <li v-for="{ labor, detalles } in visibles" :key="labor.id">
+        <li v-for="{ labor, detalles, insignia } in visibles" :key="labor.id">
           <TarjetaDeRegistro
             :titulo="labor.nombre"
             :detalles="detalles"
             permiso="planilla.labores.editar"
             :inactivo="!labor.activo"
-            :insignia="labor.peligrosa ? 'Peligrosa' : undefined"
+            :insignia="insignia"
             :destino="{ name: 'planilla.labores.ficha', params: { laborId: labor.id } }"
           />
         </li>
@@ -85,6 +85,8 @@ const traer = pantalla.traer;
     <VentanaDeLabor
       v-model="nueva.edicion.value"
       :destinos="nueva.destinos"
+      :fuera="nueva.fuera"
+      :pregunta="nueva.pregunta.value"
       :errores="nueva.errores.value"
       :enviando="nueva.enviando.value"
       @guardar="nueva.guardar"

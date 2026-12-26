@@ -18,6 +18,7 @@ import type { GuardarDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuad
 import type { PrepararDiaDeCuadrilla } from '../aplicacion/casos-uso/dias-de-cuadrilla/preparar-dia.js';
 import type * as esquemas from './dias-de-cuadrilla.esquemas-http.js';
 import { vistaDelTrabajadorDe } from './trabajadores.controlador.js';
+import type { VerDiasPorAnotar } from '../aplicacion/casos-uso/dias-de-cuadrilla/ver-dias-por-anotar.js';
 
 export interface CasosDeUsoDeDias {
   obtener: ObtenerDiaDeCuadrilla;
@@ -31,6 +32,7 @@ export interface CasosDeUsoDeDias {
   guardar: GuardarDiaDeCuadrilla;
   cuadrillas: apoyo.ListarCuadrillasDelDia;
   asuetos: apoyo.ListarAsuetosDeLaSemana;
+  sinAnotar: VerDiasPorAnotar;
   personas: apoyo.BuscarPersonasDelDia;
   guardarBorrador: borradores.GuardarBorradorDelDia;
   descartarBorrador: borradores.DescartarBorradorDelDia;
@@ -72,6 +74,9 @@ export class DiasDeCuadrillaControlador {
     this.casos.preparar.ejecutar(operadorDe(solicitud), solicitud.query, permisosDelDia(solicitud));
 
   cuadrillas = (solicitud: Con) => this.casos.cuadrillas.ejecutar(operadorDe(solicitud));
+
+  sinAnotar = (solicitud: Con<esquemas.ConsultaDeDiasPorAnotar>) =>
+    this.casos.sinAnotar.ejecutar(operadorDe(solicitud), solicitud.query);
 
   asuetos = (solicitud: Con<esquemas.ConsultaDeAsuetosDeLaSemana>) =>
     this.casos.asuetos.ejecutar(operadorDe(solicitud), solicitud.query);

@@ -45,6 +45,9 @@ export function atenderElDiaDeCuadrilla(): FastifyPluginAsync {
     labores: await dependencias.labores.conJornalesDeCultivos(localidadId, fecha),
   }));
   mediador.atender('cultivos', 'cultivos.tipos_de_labor_para_planilla', () => enlaces.sinEnlace());
+  mediador.atender('cultivos', 'cultivos.enlaces_con_planilla', async (_datos, operador) =>
+    enlaces.conPlanilla((await dependencias.jornales.rigeDesde(operador)) !== null),
+  );
   mediador.atender('cultivos', 'cultivos.enlazar_tipos_de_labor', ({ enlaces: pares }) => enlaces.enlazar(pares));
   return async () => {};
 }

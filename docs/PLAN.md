@@ -8746,3 +8746,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   quien pide es la única persona, quién más puede autorizar (con nombre) o hasta qué fecha está bloqueada; «Cobrado sin
   caja ni banco» muestra quién autorizó y suma los cobros autoaprobados. La regla no cambia. Sin migración. Decisiones y
   pendientes en `docs/modulos/diseno-ventas-y-caja.md`, «COBRO-SOLO».
+- **2026-12-26 — Finca ALTA-CAMPO.** Toda labor nueva dice en qué se trabaja (y se enlaza con Cultivos), Oficina crea
+  labores y completa el día, la planilla avisa los días sin anotar (pide un motivo, configurable) y no se aprueba con una
+  localidad sin departamento. Sin migración. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §29.

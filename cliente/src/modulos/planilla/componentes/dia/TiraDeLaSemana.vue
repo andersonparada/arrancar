@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import type { DiaDeLaTira } from '../../composables/dia/semana-del-dia';
+import { computed } from 'vue';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import { enumerar } from '../../composables/labores/pregunta-de-trabajo';
+import { diaEnPalabras, type DiaDeLaTira } from '../../composables/dia/semana-del-dia';
 
 /** La semana de un vistazo: lleno, a medias (con pendientes) o vacío. Tocar un día lo abre. */
-defineProps<{ dias: DiaDeLaTira[]; bloqueada?: boolean }>();
+const props = defineProps<{ dias: DiaDeLaTira[]; bloqueada?: boolean }>();
 defineEmits<{ elegir: [fecha: string] }>();
+const faltan = computed(() => props.dias.filter((dia) => dia.falta).map((dia) => dia.fecha));
+const aviso = computed(() => enumerar(faltan.value.map((fecha) => `el ${diaEnPalabras(fecha)}`)));
 // La forma del símbolo cambia además del color.
 const SIMBOLOS = { completo: '●', pendiente: '◐', vacio: '○' } as const;
 </script>
@@ -30,5 +35,9 @@ const SIMBOLOS = { completo: '●', pendiente: '◐', vacio: '○' } as const;
         </button>
       </li>
     </ul>
+    <p v-if="faltan.length" class="mt-2 flex flex-wrap items-center gap-2 text-sm text-amber-800 dark:text-amber-200">
+      Falta anotar {{ aviso }}.
+      <BotonBase variante="secundario" :disabled="bloqueada" @click="$emit('elegir', faltan[0]!)">Anotarlo</BotonBase>
+    </p>
   </nav>
 </template>
