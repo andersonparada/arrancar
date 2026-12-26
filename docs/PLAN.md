@@ -8770,3 +8770,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   permisos); subir topes y apagar funciones usan la regla de BLOQUEO-30; y la hoja de alta se completa. Sin migración ni
   permisos nuevos del sistema. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`, «ALTA-3: cómo
   quedó».
+- **2026-12-26 — Planilla PL-EMB-2 (servidor y pantallas).** La orden que continúa a otra conserva su fecha y cuenta lo
+  retenido, y lo frenado se puede pasar a la orden que una resolución favorece, con segunda persona, pago aparte y partida
+  (Planilla `0169` a `0172`, sin permisos nuevos). El resto pasó a PL-EMB-2b. Falta validar la partida con el contador.
+  Detalle en `docs/modulos/diseno-planilla.md` §43.17.

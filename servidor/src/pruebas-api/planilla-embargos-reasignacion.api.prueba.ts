@@ -115,8 +115,18 @@ describe('pagar lo que pasó a otra orden', () => {
     expect(codigoDe(await pagar(autorizaYPaga))).toBe('paga_quien_libero');
   });
 
-  it('lo paga otra persona, una sola vez, y ya no se puede quitar', async () => {
-    const pagado = await pagar(base.cuenta.propietario);
+  it('la planilla de la línea no se anula con el dinero pasado a otra orden', async () => {
+    const anulada = await base.cuenta.propietario.post(`/api/planilla/planillas/${base.planillaDeLaLineaId}/anular`, {
+      motivo: 'Se calculó con un error',
+    });
+
+    expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(422);
+  });
+
+  it('lo paga otra persona, una sola vez aunque lleguen dos juntas, y ya no se puede quitar', async () => {
+    const respuestas = await Promise.all([pagar(base.cuenta.propietario), pagar(base.cuenta.propietario)]);
+    expect(respuestas.filter(({ estado }) => estado === 201)).toHaveLength(1);
+    const pagado = respuestas.find(({ estado }) => estado === 201)!;
 
     expect(pagado.estado, JSON.stringify(pagado.cuerpo)).toBe(201);
     expect(pagado.cuerpo.monto).toBe('100.00');
