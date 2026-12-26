@@ -83,14 +83,13 @@ function loCubreLoProducido({ renglones }: PersonaDelDia): boolean {
 function planDelPresente(partida: PersonaPartida, reglas: ReglasDelPlan): PlanDeLaPersona {
   exigirBienEscrito(partida);
   const { persona, partes } = partida;
-  const { pagable, revision } = revisarHoras(partida, reglas.jornadaTotalMaxima);
-  const deHoras = revision ? [revision] : [];
+  const { pagable, revisiones: deHoras } = revisarHoras(partida, reglas.jornadaTotalMaxima);
   if (seTrabajoEnDescanso(persona.descanso, partes.trabajada)) {
     const cubierto = loCubreLoProducido(persona);
     return {
       ...{ persona, partes, novedades: [], pagaA: persona.renglones.map(() => null) },
       revisiones: [{ causa: 'descanso_o_asueto' as const, horas: null }, ...(cubierto ? [] : deHoras)],
-      extrasPeligrosasSinRevision: cubierto && revision?.causa === 'horas_en_labor_peligrosa',
+      extrasPeligrosasSinRevision: cubierto && deHoras[0]?.causa === 'horas_en_labor_peligrosa',
     };
   }
   return { persona, partes, ...novedadesDeLaPersona(pagable, reglas.conceptos), revisiones: deHoras };

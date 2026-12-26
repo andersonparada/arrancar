@@ -101,6 +101,8 @@ export class CorregirDiaDeCuadrilla {
       planillas,
       soloQuita: cambios.personas.agregadas.length === 0 && cambios.personas.retiradas.length > 0,
       fecha: abierto.solicitud.fecha,
+      cuadrillaId: abierto.solicitud.cuadrillaId,
+      horasDelDiaCorto: abierto.solicitud.horasDelDiaCorto ?? null,
       grupoDelDia: abierto.cuadrilla.grupoDePagoId,
       posiblesDuplicados: plan.fichas.posiblesDuplicados,
       sinSiembra: cambiados.size > 0 ? trabajoSinSiembra(abierto.solicitud, abierto.formas) : null,

@@ -239,4 +239,47 @@ describe('el día corto', () => {
 
     expect(respuesta.cuerpo.error.codigo, JSON.stringify(respuesta.cuerpo)).toBe('horario_solo_la_oficina');
   });
+
+  it('con la extra desde el límite, lo que cabe en la semana espera a la oficina con lo que lleva', async () => {
+    const api = de.cuenta.propietario;
+    const otra = await dias.nuevaCuadrilla(de.cuenta, de.escenario);
+    const persona = de.gente[9]!;
+    await configurar({ entorno, cuenta: de.cuenta }, 'planilla.dias.extra_del_dia_corto', 'desde_el_limite_semanal');
+    await api.post(HORARIOS, horario({ cuadrillaId: otra }));
+    const anotarSuyo = async (fecha: string, cambios: Record<string, unknown> = {}) => {
+      const sabado = fecha === '2026-04-11' ? { horasDelDiaCorto: '4' } : {};
+      const datos = { cuadrillaId: otra, fecha, personas: [dias.presente(persona, cambios)], ...sabado };
+      const respuesta = await api.post(dias.RUTA_DE_DIAS, dias.cuerpoDelDia(de.escenario, datos));
+      expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+    };
+    for (const dia of ['06', '07', '08', '09']) await anotarSuyo(`2026-04-${dia}`);
+
+    await anotarSuyo('2026-04-11', { horasExtra: '2' });
+
+    const pendientes = await api.get(`${dias.RUTA_DE_DIAS}/pendientes`);
+    const suyo = (pendientes.cuerpo.porAtender as Record<string, unknown>[]).find((p) => p.trabajadorId === persona);
+    expect(suyo, JSON.stringify(pendientes.cuerpo)).toMatchObject({
+      causa: 'horas_antes_del_limite',
+      semana: { lleva: '36.00', limite: '44.00' },
+    });
+  });
+
+  it('al segundo sábado seguido en que todos salen antes, avisa que ya puede ser costumbre', async () => {
+    const api = de.cuenta.propietario;
+    const otra = await dias.nuevaCuadrilla(de.cuenta, de.escenario);
+    await api.post(HORARIOS, horario({ cuadrillaId: otra, modo: 'se_pregunta', horas: null }));
+    const salenAntes = async (fecha: string) => {
+      const personas = [dias.presente(de.gente[10]!, { medioDia: true, causaDelDiaIncompleto: 'acordado' })];
+      const cuerpo = dias.cuerpoDelDia(de.escenario, { cuadrillaId: otra, fecha, personas });
+      const respuesta = await api.post(dias.RUTA_DE_DIAS, cuerpo);
+      const avisos = (respuesta.cuerpo.avisos ?? []) as { codigo: string; mensaje: string }[];
+      return avisos.find((a) => a.codigo === 'todos_pidieron_salir_antes')?.mensaje;
+    };
+
+    const primero = await salenAntes('2026-04-18');
+    const segundo = await salenAntes('2026-04-25');
+
+    expect(primero).toBe('Es sábado y todos pidieron salir antes. Avise a la oficina.');
+    expect(segundo).toContain('Ya van 2 sábados');
+  });
 });

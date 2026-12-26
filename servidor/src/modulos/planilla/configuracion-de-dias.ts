@@ -28,4 +28,33 @@ export const configuracionDeDias: DefinicionConfiguracion[] = [
     publica: false,
     auditada: true,
   }),
+  definirConfiguracion({
+    clave: 'planilla.dias.extra_del_dia_corto',
+    descripcion:
+      'En un día corto, desde cuándo es hora extra: desde la salida, o solo lo que pasa del límite de la semana (lo que cabe en el límite queda por revisar, nunca se descarta).',
+    esquema: z.enum(['desde_la_salida', 'desde_el_limite_semanal']),
+    predeterminado: 'desde_la_salida',
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.jornada.limite_semanal',
+    descripcion:
+      'Horas ordinarias de una semana (Código de Trabajo, art. 116). Solo cuenta para las horas extra del día corto; no decide cuándo un día está completo.',
+    esquema: z.enum(['44', '45', '48']),
+    predeterminado: '44',
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.dias.sabados_cortos_para_avisar',
+    descripcion:
+      'Con cuántos sábados anotados seguidos en que todos pidieron salir antes se avisa que ya puede ser costumbre.',
+    esquema: z.number().int().min(1).max(8),
+    predeterminado: 2,
+    niveles: NIVELES,
+    publica: false,
+  }),
 ];

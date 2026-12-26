@@ -16,6 +16,11 @@ export const ETIQUETAS_DE_PLANILLA: EtiquetasDeConfiguracion = {
     minimo_garantizado: 'Las horas, con el mínimo garantizado',
   },
   'planilla.dias.quien_dice_el_dia_corto': { caporal: 'El caporal', oficina: 'Solo la oficina' },
+  'planilla.dias.extra_del_dia_corto': {
+    desde_la_salida: 'Desde la salida',
+    desde_el_limite_semanal: 'Desde el límite semanal',
+  },
+  'planilla.jornada.limite_semanal': { '44': '44 horas', '45': '45 horas', '48': '48 horas' },
   'planilla.cuadrillas.jornadas_sin_repartir_al_aprobar': {
     bloquear: 'Bloquear',
     avisar: 'Avisar y dejar seguir',

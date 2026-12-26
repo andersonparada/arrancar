@@ -124,6 +124,31 @@ describe('el día con horario corto', () => {
   });
 });
 
+describe('la extra del día corto desde el límite semanal (44 horas)', () => {
+  const conExtra = (llevadas: number) => planear({ horasExtra: 200, libreEnLaSemana: 4400 - llevadas });
+
+  it('con la semana completa (40 + 4) las 2 horas son extra y se pagan', () => {
+    const plan = conExtra(4000);
+
+    expect(plan.revisiones).toEqual([]);
+    expect(plan.novedades).toMatchObject([{ clase: 'dias' }, { clase: 'horas', cantidad: 200 }]);
+  });
+
+  it('con una falta (32 + 4) las 2 horas quedan por revisar, nunca se descartan', () => {
+    const plan = conExtra(3200);
+
+    expect(plan.revisiones).toEqual([{ causa: 'horas_antes_del_limite', horas: 200 }]);
+    expect(plan.novedades.map(({ clase }) => clase)).toEqual(['dias']);
+  });
+
+  it('lo que cruza el límite se reparte: una hora espera y la otra se paga', () => {
+    const plan = conExtra(3900);
+
+    expect(plan.revisiones).toEqual([{ causa: 'horas_antes_del_limite', horas: 100 }]);
+    expect(plan.novedades).toMatchObject([{ clase: 'dias' }, { clase: 'horas', cantidad: 100 }]);
+  });
+});
+
 describe('el horario con que llega el día', () => {
   const sabado = { fecha: '2026-03-07', horas: '4', dijoElSabado: false };
   const corto = { modo: 'corto' as const, horas: '4.00', vigenteDesde: '2026-01-01', deLaCuadrilla: false };

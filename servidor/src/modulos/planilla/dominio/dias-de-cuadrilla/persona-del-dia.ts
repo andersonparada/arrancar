@@ -50,6 +50,8 @@ export interface PersonaDelDia {
   horasCortas?: number | null;
   /** Por hora, en el día corto no se completa el día: solo lo protege el mínimo. */
   porHoraSoloMinimo?: boolean;
+  /** Centésimas ordinarias que aún caben en la semana antes de este día; solo si la extra espera el límite. */
+  libreEnLaSemana?: number;
   /** Con qué concepto se paga su jornal. */
   conceptoDelJornal: string;
   renglones: RenglonDeLaPersona[];

@@ -15,4 +15,16 @@ export class PoliticasDelDiaCortoEnConfiguracion implements PoliticasDelDiaCorto
   quienDice(operador: ContextoEmpresa) {
     return leer<'caporal' | 'oficina'>(operador, 'dias.quien_dice_el_dia_corto');
   }
+
+  async extraDesdeElLimite(operador: ContextoEmpresa) {
+    return (await leer<string>(operador, 'dias.extra_del_dia_corto')) === 'desde_el_limite_semanal';
+  }
+
+  async limiteSemanal(operador: ContextoEmpresa) {
+    return Number(await leer<string>(operador, 'jornada.limite_semanal'));
+  }
+
+  sabadosParaAvisar(operador: ContextoEmpresa) {
+    return leer<number>(operador, 'dias.sabados_cortos_para_avisar');
+  }
 }

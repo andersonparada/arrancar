@@ -9,6 +9,7 @@ import { fichasDelDia, type DiaConFichas } from './altas-del-dia.js';
 import { avisosDelDia } from './avisos-del-dia.js';
 import type { DependenciasDeDias } from './dependencias-de-dias.js';
 import { escribirElDia } from './escribir-el-dia.js';
+import { conLoQueCabeEnLaSemana } from './horas-de-la-semana.js';
 import { estimarElDia } from './estimar-el-dia.js';
 import * as siembras from './labores-en-siembras.js';
 import { filasDeLaPersona, filasDeTarjetas, type DatosDeLasFilas } from './filas-del-dia.js';
@@ -96,7 +97,9 @@ export async function planearElDia(dependencias: DependenciasDeDias, operador: O
   await exigirElGrupo(dependencias, operador, { leido, grupo: dia.cuadrilla.grupoDePagoId, yaEstaban });
   const porHoraSoloMinimo =
     !!fichas.escrito.horasDelDiaCorto && (await dependencias.delDiaCorto.porHoraSoloMinimo(operador));
-  const personas = armarPersonas(fichas.escrito, dia.formas, { ...leido, porHoraSoloMinimo });
+  const armadas = armarPersonas(fichas.escrito, dia.formas, { ...leido, porHoraSoloMinimo });
+  const semana = { personas: armadas, condiciones: leido.condiciones, fecha: dia.solicitud.fecha };
+  const personas = await conLoQueCabeEnLaSemana(dependencias, operador, semana);
   const planes = await planear(dependencias, operador, { ...dia, personas, leido });
   exigirTopeDeUnDia(planes, leido);
   const porEstimar = { fecha: dia.solicitud.fecha, planes, condiciones: leido.condiciones, formas: dia.formas.formas };
@@ -127,6 +130,13 @@ function registrarEnCultivos(
   return siembras.enviarACultivos(dependencias, operador, { ...orden, tarjetas: nuevas });
 }
 
+/** Lo del envío que los avisos necesitan. */
+const delEnvio = ({ fecha, cuadrillaId, horasDelDiaCorto = null }: SolicitudDeDia) => ({
+  fecha,
+  cuadrillaId,
+  horasDelDiaCorto,
+});
+
 /** Anota el día entero: cada tabla se escribe de una vez. */
 export async function anotarElDia(
   dependencias: DependenciasDeDias,
@@ -145,7 +155,7 @@ export async function anotarElDia(
     planes: plan.planes,
     condiciones: plan.leido.condiciones,
     planillas: plan.planillas,
-    fecha: dia.solicitud.fecha,
+    ...delEnvio(dia.solicitud),
     grupoDelDia: dia.cuadrilla.grupoDePagoId,
     posiblesDuplicados: plan.fichas.posiblesDuplicados,
     sinSiembra: siembras.trabajoSinSiembra(dia.solicitud, dia.formas),

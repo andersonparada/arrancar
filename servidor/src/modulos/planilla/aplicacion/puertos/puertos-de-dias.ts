@@ -173,6 +173,10 @@ export interface ConsultasDeDias {
   conAusencia(trabajadorIds: string[], fecha: string): Promise<Set<string>>;
   /** Cuántos días trabajó cada quien entre las dos fechas, en cualquier lado. */
   diasTrabajados(trabajadorIds: string[], desde: string, hasta: string): Promise<Map<string, number>>;
+  /** Jornadas ordinarias acumuladas entre las dos fechas, de lo que el usuario ve. */
+  jornadasOrdinarias(trabajadorIds: string[], desde: string, hasta: string): Promise<Map<string, number>>;
+  /** Para los últimos sábados anotados de la cuadrilla antes de la fecha: ¿todos pidieron salir antes? */
+  sabadosAnteriores(cuadrillaId: string, fecha: string, cuantos: number): Promise<boolean[]>;
   /** Los asuetos activos que concede la empresa: los de esas localidades y los de todas (localidad nula). */
   asuetosDeLaEmpresa(localidadIds: string[]): Promise<AsuetoDeLaEmpresa[]>;
   /** Las unidades que la oficina anotó a mano ese día: el tope de días no las ve. */

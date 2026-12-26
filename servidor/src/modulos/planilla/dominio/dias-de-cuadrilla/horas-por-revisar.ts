@@ -1,4 +1,5 @@
 import type { CausaDeRevision } from './datos-del-dia.js';
+import { DIA_ENTERO } from './partes-del-dia.js';
 import { jornadaDelDia, type PersonaPartida } from './persona-del-dia.js';
 
 /** Algo del día que la oficina debe atender antes de aprobar. */
@@ -11,7 +12,7 @@ export interface RevisionDelPlan {
 export interface HorasRevisadas {
   /** La persona con las horas extra que sí se pagan ya. */
   pagable: PersonaPartida;
-  revision: RevisionDelPlan | null;
+  revisiones: RevisionDelPlan[];
 }
 
 const sumar = (lista: readonly number[]) => lista.reduce((a, b) => a + b, 0);
@@ -45,13 +46,26 @@ function queCaben({ persona, partes }: PersonaPartida, maxima: number): number {
   return Math.max(0, maxima - ordinarias - persona.horasExtraYaAnotadas);
 }
 
+/** En un día corto con la extra desde el límite semanal, lo que todavía cabe en la semana espera a la oficina. */
+function bajoElLimite({ persona, partes }: PersonaPartida, extra: number): number {
+  if (persona.libreEnLaSemana === undefined) return 0;
+  const deHoy = Math.round((jornadaDelDia(persona) * partes.trabajada) / DIA_ENTERO);
+  return Math.max(0, Math.min(extra, persona.libreEnLaSemana - deHoy));
+}
+
+const esperan = (causa: CausaDeRevision, horas: number): RevisionDelPlan[] => (horas > 0 ? [{ causa, horas }] : []);
+
 /** No se rechaza lo que se trabajó: se paga lo que ya se puede y lo demás queda por revisar. */
 export function revisarHoras(partida: PersonaPartida, jornadaTotalMaxima: number): HorasRevisadas {
   const extra = (partida.persona.horasExtra ?? 0) + sumar(partida.partes.extras);
-  if (extra === 0) return { pagable: partida, revision: null };
+  if (extra === 0) return { pagable: partida, revisiones: [] };
   const deTodas = causaDeTodas(partida);
-  const caben = deTodas ? 0 : Math.min(extra, queCaben(partida, jornadaTotalMaxima));
-  if (caben === extra) return { pagable: partida, revision: null };
-  const revision = { causa: deTodas ?? ('horas_sobre_el_maximo' as const), horas: extra - caben };
-  return { pagable: recortadas(partida, caben), revision };
+  if (deTodas) return { pagable: recortadas(partida, 0), revisiones: esperan(deTodas, extra) };
+  const bajo = bajoElLimite(partida, extra);
+  const caben = Math.min(extra - bajo, queCaben(partida, jornadaTotalMaxima));
+  const revisiones = [
+    ...esperan('horas_antes_del_limite', bajo),
+    ...esperan('horas_sobre_el_maximo', extra - bajo - caben),
+  ];
+  return { pagable: caben === extra ? partida : recortadas(partida, caben), revisiones };
 }

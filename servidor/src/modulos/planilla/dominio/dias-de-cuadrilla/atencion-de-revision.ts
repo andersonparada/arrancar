@@ -5,6 +5,7 @@ import { separarHoras } from './partes-del-dia.js';
 const CON_HORAS_QUE_SE_PAGAN: ReadonlySet<CausaDeRevision> = new Set([
   'horas_sobre_el_maximo',
   'horas_en_labor_peligrosa',
+  'horas_antes_del_limite',
 ]);
 
 /** Lo que de una labor por hora hace falta para saber qué horas esperan. */

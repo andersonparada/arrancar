@@ -3,7 +3,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type * as puertos from '../../aplicacion/puertos/puertos-de-dias.js';
-import { asuetosDeLaEmpresa, conAusencia, conFiniquitoAprobado, diasTrabajados } from './semana-del-dia.drizzle.js';
+import * as semana from './semana-del-dia.drizzle.js';
 import { CONCEPTO_EN_DESCANSO } from '../../dominio/reglas-de-novedad.js';
 import { conceptos } from './conceptos.tablas.js';
 import { condicionesDelDia } from './condiciones-del-dia.drizzle.js';
@@ -103,19 +103,27 @@ export class ConsultasDeDiasDrizzle implements puertos.ConsultasDeDias {
   }
 
   conFiniquitoAprobado(trabajadorIds: string[], fecha: string): Promise<Set<string>> {
-    return conFiniquitoAprobado(trabajadorIds, fecha);
+    return semana.conFiniquitoAprobado(trabajadorIds, fecha);
   }
 
   conAusencia(trabajadorIds: string[], fecha: string): Promise<Set<string>> {
-    return conAusencia(trabajadorIds, fecha);
+    return semana.conAusencia(trabajadorIds, fecha);
   }
 
   diasTrabajados(trabajadorIds: string[], desde: string, hasta: string): Promise<Map<string, number>> {
-    return diasTrabajados(trabajadorIds, desde, hasta);
+    return semana.diasTrabajados(trabajadorIds, desde, hasta);
+  }
+
+  jornadasOrdinarias(trabajadorIds: string[], desde: string, hasta: string): Promise<Map<string, number>> {
+    return semana.jornadasOrdinarias(trabajadorIds, desde, hasta);
+  }
+
+  sabadosAnteriores(cuadrillaId: string, fecha: string, cuantos: number): Promise<boolean[]> {
+    return semana.sabadosAnteriores(cuadrillaId, fecha, cuantos);
   }
 
   asuetosDeLaEmpresa(localidadIds: string[]): Promise<puertos.AsuetoDeLaEmpresa[]> {
-    return asuetosDeLaEmpresa(localidadIds);
+    return semana.asuetosDeLaEmpresa(localidadIds);
   }
 
   async unidadesAMano(trabajadorIds: string[], fecha: string): Promise<Map<string, string>> {
