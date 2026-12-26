@@ -24,6 +24,7 @@ const marcarFuera = (evento: Event) =>
     <p v-if="parte.fueraDeLista" role="status">El lote se elegirá después, al descargar la venta.</p>
     <p v-else-if="sinLotes" role="alert">No hay lotes con existencia.</p>
     <template v-else>
+      <p v-if="parte.revisarSiembra" class="text-amber-800 dark:text-amber-300">Revise de qué siembra sale.</p>
       <ul v-if="parte.resumen.length > 0" class="space-y-1">
         <li v-for="texto in parte.resumen" :key="texto" class="break-words">{{ texto }}</li>
       </ul>

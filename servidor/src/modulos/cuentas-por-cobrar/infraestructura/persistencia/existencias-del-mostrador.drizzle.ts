@@ -31,7 +31,10 @@ async function disponibles(bodegaId: string, ids: string[]): Promise<Map<string,
   return new Map(filas.map((fila) => [fila.articuloId, fila.disponible]));
 }
 
-/** Los lotes con existencia, primero el que vence antes. */
+/** La antigüedad de un lote: cuándo se fabricó (o cosechó) y, sin ese dato, cuándo se anotó. */
+const antiguedad = sql`coalesce(${lotes.fechaDeFabricacion}, ${lotes.creadoEn}::date)`;
+
+/** Los lotes con existencia: primero el que vence antes; los sin vencimiento, del más antiguo al más nuevo. */
 async function lotesConExistencia(bodegaId: string, ids: string[]) {
   return transaccionEnCurso()
     .select({
@@ -46,7 +49,7 @@ async function lotesConExistencia(bodegaId: string, ids: string[]) {
     .where(
       and(eq(existencias.bodegaId, bodegaId), inArray(existencias.articuloId, ids), sql`${existencias.cantidad} > 0`),
     )
-    .orderBy(asc(lotes.fechaDeVencimiento), asc(lotes.codigo));
+    .orderBy(asc(lotes.fechaDeVencimiento), asc(antiguedad), asc(lotes.creadoEn), asc(lotes.codigo));
 }
 
 /** Los lotes de cada artículo, en una sola pasada. */

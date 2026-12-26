@@ -12,12 +12,15 @@ import {
   type ParteConLote,
   type ReglasDeLotes,
 } from './lotes-de-la-linea';
-import { estaVencido } from './lotes-vencidos';
+import { estaVencido, lotesVigentes } from './lotes-vencidos';
 import { tomasDe } from './por-descargar/reparto-de-lotes';
 
+/** En un pedido los lotes no se guardan: se dice en vez de ofrecerlos. */
+export const LOTES_AL_ENTREGAR = 'Los lotes se eligen al entregar.';
+
 /**
- * «L-001 · 5 lb · vence 01/02/2027», en el orden del servidor: primero el que vence antes. El vencido se ve apagado y no
- * se puede elegir, salvo que la empresa deje sacarlo con autorización.
+ * «Lote L-001 (hay 5 lb) · vence 01/02/2027», en el orden del servidor. El vencido se ve apagado y no se puede elegir,
+ * salvo que la empresa deje sacarlo con autorización.
  */
 export function opcionesDeLotes(
   lotes: readonly LoteDelMostrador[],
@@ -29,7 +32,7 @@ export function opcionesDeLotes(
     const vence = fecha ? ` · ${vencido ? 'Vencido el' : 'vence'} ${fecha}` : '';
     return {
       valor: lote.id,
-      texto: `${lote.codigo} · ${formatearCantidadDeInventario(lote.disponible, unidad)}${vence}`,
+      texto: `Lote ${lote.codigo} (hay ${formatearCantidadDeInventario(lote.disponible, unidad)})${vence}`,
       deshabilitada: vencido && !autoriza,
     };
   });
@@ -37,7 +40,7 @@ export function opcionesDeLotes(
 
 export interface LoteEnPantalla {
   id: string;
-  /** «L-001 · 5 lb · vence 01/02/2027». */
+  /** «Lote L-001 (hay 5 lb) · vence 01/02/2027». */
   texto: string;
   escrito: string;
   bloqueado: boolean;
@@ -52,12 +55,29 @@ export interface ParteEnPantalla {
   modo: ModoDeLotes;
   fueraDeLista: boolean;
   permiteFuera: boolean;
+  /** Con Cultivos y dos o más lotes que se pueden sacar, conviene confirmar la siembra. */
+  revisarSiembra: boolean;
 }
 
 export interface DetalleDeLinea {
   partes: ParteEnPantalla[];
   aviso: string | null;
+  /** La línea lleva lotes, pero es un pedido y todavía no se eligen. */
+  lotesAlEntregar?: boolean;
 }
+
+/** En un pedido no se ofrecen los lotes ni se avisa de ellos: nada de eso se manda. */
+export function detallesDePedido(detalles: Record<string, DetalleDeLinea>): Record<string, DetalleDeLinea> {
+  return Object.fromEntries(
+    Object.entries(detalles).map(([id, detalle]) => [
+      id,
+      detalle.partes.length > 0 ? { partes: [], aviso: null, lotesAlEntregar: true } : detalle,
+    ]),
+  );
+}
+
+const hayVariasSiembras = ({ lotes }: ParteConLote, { hoy, autoriza, conCultivos }: ReglasDeLotes): boolean =>
+  !!conCultivos && (autoriza ? lotes : lotesVigentes(lotes, hoy)).length > 1;
 
 /** Una parte tal como se muestra: sus lotes, lo que sale de cada uno y si cabe decir que el lote no está. */
 export function parteEnPantalla(
@@ -72,7 +92,7 @@ export function parteEnPantalla(
     nombre: parte.nombre,
     resumen: opciones.flatMap(({ valor, texto }) => {
       const cantidad = tomas.get(valor);
-      return cantidad ? [`${formatearCantidadDeInventario(cantidad, parte.unidad)} del lote ${texto}`] : [];
+      return cantidad ? [`${formatearCantidadDeInventario(cantidad, parte.unidad)} del l${texto.slice(1)}`] : [];
     }),
     lotes: opciones.map(({ valor, texto, deshabilitada }) => ({
       ...{ id: valor, texto, bloqueado: deshabilitada },
@@ -81,6 +101,7 @@ export function parteEnPantalla(
     modo: eleccion.modo,
     fueraDeLista: eleccion.fueraDeLista,
     permiteFuera: permiteFueraDeLista(parte, reglas),
+    revisarSiembra: !eleccion.fueraDeLista && hayVariasSiembras(parte, reglas),
   };
 }
 

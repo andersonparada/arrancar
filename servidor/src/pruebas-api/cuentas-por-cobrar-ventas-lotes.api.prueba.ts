@@ -127,6 +127,23 @@ describe('venta de un artículo con lotes', () => {
     expect(articulo.lotes.map((l: { codigo: string }) => l.codigo)).toEqual(['VENCIDO', 'LEJANO', 'SIN-FECHA']);
     expect(articulo.lotes[1]).toMatchObject({ fechaDeVencimiento: sumarDias(HOY, 90), disponible: '10.0000' });
   });
+
+  it('los lotes sin vencimiento van del más antiguo al más nuevo, no por su código', async () => {
+    const { articuloId, lote } = await articuloConLotes();
+    await lote('Z-PRIMERO', null);
+    await lote('A-SEGUNDO', null);
+    const anterior = await e.cuenta.propietario.post(`/api/inventarios/articulos/${articuloId}/lotes`, {
+      codigo: 'M-DE-ANTES',
+      fechaDeVencimiento: null,
+      fechaDeFabricacion: sumarDias(HOY, -400),
+    });
+    await ingresar(e, { articuloId, cantidad: 1, loteId: anterior.cuerpo.id, fecha: sumarDias(HOY, -2) });
+
+    const respuesta = await e.vendedor.get(`/api/${P}/mostrador/${e.cajaId}/existencias`);
+
+    const articulo = respuesta.cuerpo.articulos.find((a: { articuloId: string }) => a.articuloId === articuloId);
+    expect(articulo.lotes.map((l: { codigo: string }) => l.codigo)).toEqual(['M-DE-ANTES', 'Z-PRIMERO', 'A-SEGUNDO']);
+  });
 });
 
 describe('lotes vencidos', () => {

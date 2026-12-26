@@ -1,6 +1,7 @@
 import { computed, ref, watch, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { pagosPedidos, type MedioParaCobrar } from '../edicion-de-cobro';
 import { apiMostrador, type CreditoDelCliente, type ProductoDelMostrador } from '../../servicios/mostrador.api';
@@ -18,7 +19,7 @@ import {
   type ElegidosDeLaEntrega,
   type LineaConLote,
 } from './edicion-de-entrega';
-import { cambiarEleccion, type CambioDeLotes, type ReglasDeLotes } from '../lotes-de-la-linea';
+import { cambiarEleccion, faltaEnLotes, type CambioDeLotes, type ReglasDeLotes } from '../lotes-de-la-linea';
 import { parteEnPantalla } from '../lotes-en-pantalla';
 import { usarEnvioDeLaEntrega } from './usar-envio-de-la-entrega';
 import { usarPagosDeLaVenta } from './usar-pagos-de-la-venta';
@@ -45,7 +46,11 @@ const SIN_LOTES: LotesDeLaEntrega = {
 };
 
 /** Los lotes de la bodega de la caja; si no se pueden leer y el pedido lleva existencia, se avisa. */
-async function lotesDe(venta: Venta, productos: ProductoDelMostrador[]): Promise<LotesDeLaEntrega> {
+async function lotesDe(
+  venta: Venta,
+  productos: ProductoDelMostrador[],
+  conCultivos: boolean,
+): Promise<LotesDeLaEntrega> {
   const existencias = await apiMostrador.existencias(venta.cajaId).catch(() => null);
   if (!existencias) {
     const llevaExistencia = venta.lineas.some(
@@ -55,25 +60,28 @@ async function lotesDe(venta: Venta, productos: ProductoDelMostrador[]): Promise
   }
   if (!existencias.controlaExistencias) return SIN_LOTES;
   const { articulos, hoy, loteVencido, sinExistencia } = existencias;
-  const catalogo = { productos, articulos, hoy, sinExistencia, autoriza: loteVencido === 'autorizar' };
+  const autoriza = loteVencido === 'autorizar';
+  const catalogo = { productos, articulos, hoy, sinExistencia, autoriza, conCultivos };
   return { lineas: lineasConLote(venta, catalogo), reglas: reglasDeLaEntrega(catalogo), avisoDeLotes: null };
 }
 
-async function traer(ventaId: string): Promise<DatosDeLaEntregaEnPantalla> {
+async function traer(ventaId: string, conCultivos: boolean): Promise<DatosDeLaEntregaEnPantalla> {
   const [venta, { medios, productos }] = await Promise.all([apiVentas.obtener(ventaId), apiMostrador.catalogo()]);
   return {
     venta,
     medios: medios.filter((medio) => medio.activo).map((m) => ({ ...m, esCheque: m.claveDeSistema === 'cheque' })),
-    ...(await lotesDe(venta, productos)),
+    ...(await lotesDe(venta, productos, conCultivos)),
   };
 }
 
-const usarDatosDeLaEntrega = (ventaId: string) =>
-  usarCarga<DatosDeLaEntregaEnPantalla>(
-    () => traer(ventaId),
+function usarDatosDeLaEntrega(ventaId: string) {
+  const sesion = usarSesion();
+  return usarCarga<DatosDeLaEntregaEnPantalla>(
+    () => traer(ventaId, sesion.moduloActivo('cultivos')),
     { venta: null, medios: [], ...SIN_LOTES },
     'No se pudo abrir el pedido.',
   );
+}
 
 const pendiente = (venta: Venta | null): boolean => venta?.estado === 'vigente' && venta.entrega === 'pendiente';
 
@@ -84,6 +92,7 @@ function usarLotesDeLaEntrega(datos: Ref<DatosDeLaEntregaEnPantalla>, elegidos: 
     datos.value.lineas.map((linea) => ({
       lineaId: linea.lineaId,
       parte: parteEnPantalla(linea, resueltos.value[linea.lineaId]!, datos.value.reglas),
+      aviso: faltaEnLotes(linea, resueltos.value[linea.lineaId], datos.value.reglas),
     })),
   );
   const cambiarLotes = (lineaId: string, cambio: CambioDeLotes) =>

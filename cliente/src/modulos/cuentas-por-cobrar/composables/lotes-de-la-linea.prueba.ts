@@ -3,12 +3,14 @@ import type { LoteDelMostrador } from '../servicios/mostrador.api';
 import {
   ajustarParte,
   cambiarEleccion,
+  faltaEnLotes,
   problemaDeParte,
   type CambioDeLotes,
   type EleccionDeLotes,
   type ParteConLote,
   type ReglasDeLotes,
 } from './lotes-de-la-linea';
+import { detallesDePedido, parteEnPantalla } from './lotes-en-pantalla';
 
 vi.mock('@/modulos/core/utilidades/formato', () => ({
   formatearCantidadDeInventario: (valor: string | number, unidad?: string) => `${Number(valor)} ${unidad ?? ''}`.trim(),
@@ -74,5 +76,50 @@ describe('lo que cambia la persona', () => {
 
     const vencido = parte([lote('viejo', '2026-12-01')]);
     expect(tocar(ajustar(vencido), { tipo: 'fuera', marcada: true }, vencido).fueraDeLista).toBe(false);
+  });
+});
+
+describe('cuál lote no alcanza', () => {
+  const corta = parte([lote('S-12', null, '3')], 8);
+  const aviso = (cambios: Partial<ReglasDeLotes>) => {
+    const conEstas = { ...reglas, ...cambios };
+    return faltaEnLotes(corta, ajustarParte(corta, conEstas, { previa: undefined, usado: new Map() }), conEstas);
+  };
+
+  it('si se bloquea dice cómo seguir; la cosecha solo con Cultivos', () => {
+    expect(aviso({ sinExistencia: 'bloquear', conCultivos: true })).toBe(
+      'El lote S-12 tiene 3 lb. Baje la cantidad, elija otro lote o, si falta anotar la cosecha, regístrela primero.',
+    );
+    expect(aviso({ sinExistencia: 'bloquear' })).toBe('El lote S-12 tiene 3 lb. Baje la cantidad o elija otro lote.');
+  });
+
+  it('si se deja por descargar dice qué se vende y hasta cuándo queda así', () => {
+    const inicio = 'El lote S-12 tiene 3 lb. Puede vender 8 lb: la venta quedará por descargar hasta que ';
+    expect(aviso({ conCultivos: true })).toBe(`${inicio}registre la cosecha o corrija el lote.`);
+    expect(aviso({})).toBe(`${inicio}corrija el lote o la existencia.`);
+  });
+});
+
+describe('lo que se muestra de los lotes', () => {
+  const mostrar = (de: ParteConLote, conCultivos: boolean) =>
+    parteEnPantalla(de, ajustar(de), { ...reglas, conCultivos });
+
+  it('pide revisar la siembra con Cultivos y dos o más lotes que se pueden sacar', () => {
+    expect(mostrar(dos, true).revisarSiembra).toBe(true);
+    expect(mostrar(dos, false).revisarSiembra).toBe(false);
+    expect(mostrar(parte([lote('a', null)]), true).revisarSiembra).toBe(false);
+    expect(mostrar(parte([lote('viejo', '2026-12-01'), lote('a', null)]), true).revisarSiembra).toBe(false);
+  });
+
+  it('en un pedido no se ofrecen ni se avisa de ellos', () => {
+    const detalles = {
+      p: { partes: [mostrar(dos, true)], aviso: 'El lote a tiene 5 lb.' },
+      q: { partes: [], aviso: 'x' },
+    };
+
+    expect(detallesDePedido(detalles)).toEqual({
+      p: { partes: [], aviso: null, lotesAlEntregar: true },
+      q: { partes: [], aviso: 'x' },
+    });
   });
 });

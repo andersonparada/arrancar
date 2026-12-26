@@ -54,6 +54,7 @@ function descontar(descuento: DescuentoEnEdicion | null): void {
 <template>
   <VentanaDeCobro
     v-model:es-pedido="esPedido"
+    :con-lotes="lineas.some((linea) => !!linea.lotes?.length)"
     :abierta="cobroAbierto"
     :total-en-centavos="totalEnCentavos"
     :medios="medios"

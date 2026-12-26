@@ -6,7 +6,7 @@ import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { descuentoDeLinea, lineaPorRevisar, totalDeLinea, type LineaDelCarrito } from '../composables/edicion-de-venta';
 import type { CambioDeLotes } from '../composables/lotes-de-la-linea';
-import type { DetalleDeLinea } from '../composables/lotes-en-pantalla';
+import { LOTES_AL_ENTREGAR, type DetalleDeLinea } from '../composables/lotes-en-pantalla';
 import LotesDeLaParte from './lotes/LotesDeLaParte.vue';
 
 /** Una línea del carrito: cantidad con + y −, también escrita (para libras o litros), descuento y quitar. */
@@ -84,6 +84,7 @@ const botonDeCantidad =
       :parte="parte"
       @cambio="$emit('lotes', parte.productoId, $event)"
     />
+    <p v-if="detalle?.lotesAlEntregar" class="text-sm text-tierra-600 dark:text-tierra-300">{{ LOTES_AL_ENTREGAR }}</p>
     <p v-if="detalle?.aviso" role="status" class="text-sm text-amber-800 dark:text-amber-300">{{ detalle.aviso }}</p>
   </li>
 </template>

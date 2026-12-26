@@ -5,6 +5,7 @@
 import { formatearCantidadDeInventario } from '@/modulos/core/utilidades/formato';
 import type { LoteDelMostrador } from '../servicios/mostrador.api';
 import { estaVencido, lotesVigentes, SOLO_QUEDA_VENCIDO } from './lotes-vencidos';
+import { avisoDelLoteCorto } from './aviso-del-lote-corto';
 import { comoTexto, enDiezmilesimas, tomasDe, type Reparto } from './por-descargar/reparto-de-lotes';
 
 /** `propuesto` se recalcula; `de_uno` sigue la cantidad; `repartido` es lo escrito; `fuera`, el lote no está. */
@@ -39,16 +40,20 @@ export interface ReglasDeLotes {
   /** La empresa deja sacar un vencido con la autorización de otra persona. */
   autoriza: boolean;
   sinExistencia: 'bloquear' | 'descarga_pendiente';
+  /** Cultivos está activo: los lotes pueden venir de una cosecha. */
+  conCultivos?: boolean | undefined;
 }
 
 export const reglasDe = (datos: {
   hoy: string;
   loteVencido?: 'bloquear' | 'autorizar' | undefined;
   sinExistencia: ReglasDeLotes['sinExistencia'];
+  conCultivos?: boolean | undefined;
 }): ReglasDeLotes => ({
   hoy: datos.hoy,
   autoriza: datos.loteVencido === 'autorizar',
   sinExistencia: datos.sinExistencia,
+  conCultivos: datos.conCultivos,
 });
 
 const soloVencidos = ({ lotes }: ParteConLote, hoy: string): boolean =>
@@ -171,17 +176,6 @@ export function problemaDeParte(
   return problemaDeLaSuma(parte, suma);
 }
 
-function avisoDelLoteCorto(
-  { lote, cantidad }: { lote: LoteDelMostrador; cantidad: string },
-  { unidad }: ParteConLote,
-  { sinExistencia }: ReglasDeLotes,
-): string {
-  const hay = formatearCantidadDeInventario(lote.disponible, unidad);
-  if (sinExistencia === 'bloquear') return `El lote elegido tiene ${hay}. Baje la cantidad o elija otro lote.`;
-  const pedido = formatearCantidadDeInventario(cantidad, unidad);
-  return `El lote tiene ${hay}. Puede vender ${pedido}: la venta quedará por descargar hasta que corrija el lote o la existencia.`;
-}
-
 /** El lote que no tiene lo que se le pide. */
 export function faltaEnLotes(
   parte: ParteConLote,
@@ -192,7 +186,7 @@ export function faltaEnLotes(
   for (const { loteId, cantidad } of tomasDe(eleccion?.reparto ?? {})) {
     const lote = parte.lotes.find((candidato) => candidato.id === loteId);
     if (lote && Number(cantidad) > Number(lote.disponible)) {
-      return avisoDelLoteCorto({ lote, cantidad }, parte, reglas);
+      return avisoDelLoteCorto(lote, { cantidad, unidad: parte.unidad }, reglas);
     }
   }
   return null;

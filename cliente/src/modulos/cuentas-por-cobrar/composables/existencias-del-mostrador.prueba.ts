@@ -133,7 +133,7 @@ describe('lotes y avisos de la venta', () => {
   });
 
   it('avisa que el lote no alcanza y que quedará pendiente', () => {
-    expect(avisosDeLineas([linea('queso', '4', 'l1')], catalogo, existencias()).queso).toContain('El lote elegido');
+    expect(avisosDeLineas([linea('queso', '4', 'l1')], catalogo, existencias()).queso).toContain('El lote L-1 tiene 3');
     const pendiente = existencias({ sinExistencia: 'descarga_pendiente' });
     expect(avisosDeLineas([linea('maiz', '9')], catalogo, pendiente).maiz).toContain('por descargar');
   });
@@ -147,7 +147,7 @@ describe('lotes y avisos de la venta', () => {
 
   it('muestra los lotes con su existencia y vencimiento', () => {
     expect(opcionesDeLotes([lote], { unidad: 'lb', hoy: '2026-12-22' })).toEqual([
-      { valor: 'l1', texto: 'L-1 · 3 lb · vence 2027-01-01', deshabilitada: false },
+      { valor: 'l1', texto: 'Lote L-1 (hay 3 lb) · vence 2027-01-01', deshabilitada: false },
     ]);
   });
 });

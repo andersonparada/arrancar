@@ -1,9 +1,10 @@
 import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { apiMostrador, type ExistenciasDelMostrador, type ProductoDelMostrador } from '../servicios/mostrador.api';
 import { catalogoDe, estadoDeProducto, type Catalogo, type EstadoDeProducto } from './existencias-del-mostrador';
 import { ajustarLotes, problemaDeLotes } from './lineas-contra-existencia';
-import { detallesDeLineas } from './lotes-en-pantalla';
+import { detallesDeLineas, detallesDePedido } from './lotes-en-pantalla';
 import type { usarCarrito } from './usar-carrito';
 
 /** Lo que hay en la bodega de la caja elegida; se descarta la respuesta de una caja que ya no es la elegida. */
@@ -11,6 +12,7 @@ export function usarLecturaDeExistencias(cajaId: Ref<string | null>) {
   const existencias = ref<ExistenciasDelMostrador | null>(null);
   const fallo = ref(false);
   let pedido = 0;
+  const sesion = usarSesion();
 
   async function recargar(): Promise<void> {
     const actual = ++pedido;
@@ -18,7 +20,7 @@ export function usarLecturaDeExistencias(cajaId: Ref<string | null>) {
     try {
       const leidas = await apiMostrador.existencias(cajaId.value);
       if (actual !== pedido) return;
-      [existencias.value, fallo.value] = [leidas, false];
+      [existencias.value, fallo.value] = [{ ...leidas, conCultivos: sesion.moduloActivo('cultivos') }, false];
     } catch {
       if (actual === pedido) [existencias.value, fallo.value] = [null, true];
     }
@@ -39,7 +41,10 @@ function usarVentaContraExistencia(
     () => (carrito.lineas.value = ajustarLotes(carrito.lineas.value, catalogo.value, existencias.value)),
   );
   return {
-    detalles: computed(() => detallesDeLineas(carrito.lineas.value, catalogo.value, existencias.value)),
+    detalles: computed(() => {
+      const detalles = detallesDeLineas(carrito.lineas.value, catalogo.value, existencias.value);
+      return esPedido.value ? detallesDePedido(detalles) : detalles;
+    }),
     // En un pedido la existencia y el lote son solo información: se revisan al entregar (§4.5).
     problema: computed(
       () =>

@@ -70,7 +70,7 @@ describe('lotes vencidos en el mostrador', () => {
     const datos = existencias(ayer, lote('lejano', '2027-06-01'));
 
     expect(opcionesDeLotes([ayer], { unidad: 'lb', hoy: HOY })[0]).toMatchObject({
-      texto: 'ayer · 3 lb · Vencido el 2026-12-21',
+      texto: 'Lote ayer (hay 3 lb) · Vencido el 2026-12-21',
       deshabilitada: true,
     });
     expect(estadoDeProducto(queso, catalogo, { existencias: datos }).nota).toBe('Hay 3 lb');

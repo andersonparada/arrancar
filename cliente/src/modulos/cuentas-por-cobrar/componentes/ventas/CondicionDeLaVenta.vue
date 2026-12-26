@@ -9,11 +9,12 @@ import {
   type EleccionDeCondicion,
   type PermisosDeVenta,
 } from '../../composables/ventas/condicion-de-venta';
+import { LOTES_AL_ENTREGAR } from '../../composables/lotes-en-pantalla';
 import type { CondicionDeVenta } from '../../servicios/ventas.api';
 import FormaSinCredito from './FormaSinCredito.vue';
 
 /** Contado, crédito o mixto, y si es un pedido que se entrega después. Solo ofrece lo que se permite. */
-const props = defineProps<{ permisos: PermisosDeVenta }>();
+const props = defineProps<{ permisos: PermisosDeVenta; conLotes?: boolean }>();
 const eleccion = defineModel<EleccionDeCondicion>({ required: true });
 const condiciones = computed(() => condicionesDisponibles(props.permisos));
 
@@ -54,6 +55,7 @@ const cambiarAnticipo = (dejaAnticipo: boolean): void => void (eleccion.value = 
       etiqueta="Es un pedido: se entrega después"
       @update:model-value="cambiarPedido(Boolean($event))"
     />
+    <p v-if="conLotes && eleccion.esPedido" role="status" class="text-sm">{{ LOTES_AL_ENTREGAR }}</p>
     <CampoInterruptor
       v-if="eleccion.esPedido && eleccion.condicion === 'contado' && admiteAnticipo(permisos)"
       :model-value="eleccion.dejaAnticipo"

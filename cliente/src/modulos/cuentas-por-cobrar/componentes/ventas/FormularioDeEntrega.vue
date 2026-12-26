@@ -15,7 +15,7 @@ import PagosDeLaVenta from './PagosDeLaVenta.vue';
 /** Lo que se va a entregar, los lotes, lo que se cobra y lo que quedará debiendo. */
 const props = defineProps<{
   venta: Venta;
-  lotes: { lineaId: string; parte: ParteEnPantalla }[];
+  lotes: { lineaId: string; parte: ParteEnPantalla; aviso: string | null }[];
   medios: MedioParaCobrar[];
   seCobra: boolean;
   /** Por qué no se puede cobrar aquí, si es el caso. */
@@ -55,12 +55,10 @@ const quedaDebiendo = computed(() =>
   </TarjetaBase>
   <TarjetaBase v-if="lotes.length > 0" class="space-y-3">
     <h2 class="font-semibold">Lotes que se entregan</h2>
-    <LotesDeLaParte
-      v-for="{ lineaId, parte } in lotes"
-      :key="lineaId"
-      :parte="parte"
-      @cambio="$emit('lotes', lineaId, $event)"
-    />
+    <div v-for="{ lineaId, parte, aviso } in lotes" :key="lineaId" class="space-y-1">
+      <LotesDeLaParte :parte="parte" @cambio="$emit('lotes', lineaId, $event)" />
+      <p v-if="aviso" role="status" class="text-sm text-amber-800 dark:text-amber-300">{{ aviso }}</p>
+    </div>
   </TarjetaBase>
   <TarjetaBase v-if="motivoPedido">
     <MotivoDeControl v-model:motivo="motivo" v-model:texto="motivoTexto" :es-pedido="false" />

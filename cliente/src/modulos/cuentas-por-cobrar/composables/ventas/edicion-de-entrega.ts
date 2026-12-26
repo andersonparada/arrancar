@@ -36,13 +36,13 @@ export interface CatalogoDeLaEntrega {
   productos: readonly ProductoDelMostrador[];
   articulos: readonly ArticuloDelMostrador[];
   hoy: string;
+  conCultivos?: boolean;
 }
 
-export const reglasDeLaEntrega = ({ hoy, autoriza, sinExistencia }: CatalogoDeLaEntrega): ReglasDeLotes => ({
-  hoy,
-  autoriza: !!autoriza,
-  sinExistencia: sinExistencia ?? 'bloquear',
-});
+export const reglasDeLaEntrega = (catalogo: CatalogoDeLaEntrega): ReglasDeLotes => {
+  const { hoy, autoriza, sinExistencia, conCultivos } = catalogo;
+  return { hoy, autoriza: !!autoriza, sinExistencia: sinExistencia ?? 'bloquear', conCultivos };
+};
 
 /** Las líneas que manejan lotes, con lo que hay de cada uno. */
 export function lineasConLote(venta: Pick<Venta, 'lineas'>, catalogo: CatalogoDeLaEntrega): LineaConLote[] {
