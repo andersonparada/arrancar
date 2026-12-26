@@ -16,7 +16,7 @@ const regla = (cambios: Partial<ReglaDeAccion> = {}): ReglaDeAccion => ({
 
 const entorno = (cambios: { otras?: boolean; quitado?: boolean } = {}): EntornoDeAutoaprobacion => ({
   hayOtrasPersonas: async () => cambios.otras ?? false,
-  seQuitoAccesoAOtraPersona: async () => cambios.quitado ?? false,
+  bloqueadaHasta: async () => (cambios.quitado ? new Date('2027-01-26T15:00:00Z') : null),
 });
 
 describe('exigirQueSePuedaAutoaprobar', () => {
@@ -37,7 +37,7 @@ describe('exigirQueSePuedaAutoaprobar', () => {
     const consultas: string[] = [];
     const espia: EntornoDeAutoaprobacion = {
       hayOtrasPersonas: async () => (consultas.push('otras'), false),
-      seQuitoAccesoAOtraPersona: async () => (consultas.push('quitado'), false),
+      bloqueadaHasta: async () => (consultas.push('quitado'), null),
     };
 
     await expect(exigirQueSePuedaAutoaprobar(regla({ soloOtraPersona: true }), espia)).rejects.toBeInstanceOf(
@@ -50,6 +50,6 @@ describe('exigirQueSePuedaAutoaprobar', () => {
     const intento = exigirQueSePuedaAutoaprobar(regla(), entorno({ quitado: true }));
 
     await expect(intento).rejects.toBeInstanceOf(AutoaprobacionBloqueada);
-    await expect(intento).rejects.toThrow('30 días');
+    await expect(intento).rejects.toThrow('hasta el 26/01/2027');
   });
 });

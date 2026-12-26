@@ -10366,3 +10366,44 @@ anulación en la SAT, y el aviso en el Libro de ventas. Sin desplazamiento horiz
   mano en la retención.
 - Los reportes de Ventas y cobros siguen diciendo «Ventas de contado y otros movimientos».
 - Cuando el cliente pagó completo, la retención informada que queda suelta se quita en el Libro de ventas.
+
+## COBRO-SOLO: cobro sobre el tope cuando autoriza una sola persona (2026-12-26)
+
+### Respuesta del representante del usuario (2026-12-26): cobro directo sobre el tope cuando autoriza una sola persona
+
+_El dueño puede revisarla y cambiarla._
+
+**Decisión.** No cambia la regla de §4.8, §24.8-M.3 y VU-P8. Si nadie más activo en la empresa tiene `cobros.directo`, quien cobra escribe otra vez su usuario y contraseña y el cobro queda `autoaprobada`. Si hay otra persona, autoriza ella, aunque quien cobre sea el dueño. En los 30 días de VU-P8 no hay autoaprobación.
+
+**Cambia.** La ventana y el rechazo dicen cuál de los tres casos es, con los nombres de quienes pueden autorizar (solo para quien puede cobrar, nunca el usuario de inicio de sesión) o la fecha en que termina el bloqueo. Vale para toda acción que admite autoaprobación. «Cobrado sin caja ni banco» agrega la columna «Autorizó» y la cantidad y el total de cobros autoaprobados.
+
+**Configurable:** el tope por empresa (Q0.00) y quién tiene el permiso; el plazo de VU-P8, solo para alargarlo (punto 20). **Fijo:** la marca, el rastro y la otra persona cuando existe; es control interno, no ley.
+
+**Cuándo:** textos, antes de la demo; reporte, antes del primer cliente.
+
+| Paso | Qué | Estado |
+|---|---|---|
+| **COBRO-SOLO** | La ventana y el rechazo dicen quién puede autorizar; «Autorizó» y «Cobros autoaprobados» en «Cobrado sin caja ni banco» | **Hecho (2026-12-26), sin migración** |
+
+**Decisiones**
+
+- El texto lo escribe el servidor (`GET /cuentas-por-cobrar/autorizaciones/quien`). Mientras no responde, o si falla, la
+  ventana usa el texto general.
+- Hay un cuarto caso: quien pide no tiene el permiso y nadie más lo tiene. No se le dice que es «la única persona».
+- Ve los nombres quien tiene `cobros.crear`, `cobros.directo`, `pagos.crear`, `ventas.crear` o el permiso de la propia
+  acción.
+- El bloqueo dura 30 días desde la última pérdida de acceso que cuenta; la fecha es la de Guatemala.
+- La columna «Autorizó» va en «Cobros del período» y también en «Ventas de contado sin caja», porque la venta directa de
+  contado pasa por el mismo tope; «Cobros autoaprobados» suma las dos, incluidas las que después se anularon. En Excel,
+  la columna de la anulación pasa a «Autorizó la anulación».
+- La ayuda del permiso va en la descripción de `cobros.directo`.
+- La demo conserva sus permisos; `diseno-empresas-de-ejemplo.md` dice que, si vende la dueña sobre el tope, autoriza
+  `fincaoficina`.
+
+**Pendientes (anotados, no programados)**
+
+- En las anulaciones donde quien cobró el dinero queda vetado, la ventana puede nombrarlo igual; el servidor lo rechaza y
+  autoriza otra persona.
+- Al corregir un depósito, la ventana nombra a quien tiene el primer permiso aunque le falte el segundo.
+- Al anular algo de un turno cerrado desde una ventana que no lo dice, los nombres salen del permiso común.
+- El plazo de VU-P8 sigue fijo en el código (punto 20).

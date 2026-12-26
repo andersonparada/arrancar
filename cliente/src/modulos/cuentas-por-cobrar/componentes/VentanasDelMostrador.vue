@@ -23,6 +23,7 @@ const props = defineProps<{
   problemaSinPedido: string | null;
   autorizacion: AccionAAutorizar | null;
   montoAutorizado: string;
+  cajaId: string | null;
   /** Lo que se vendería, cuando lo que se pide es autorizar un lote vencido. */
   salidaConVencidos: SalidaConVencidos | null;
   autorizando: boolean;
@@ -67,6 +68,7 @@ function descontar(descuento: DescuentoEnEdicion | null): void {
   <VentanaDeAutorizacion
     :accion="autorizacion === 'vender_lote_vencido' ? null : autorizacion"
     :monto="montoAutorizado"
+    :caja-id="cajaId"
     :enviando="autorizando"
     :errores="erroresDeAutorizacion"
     @autorizar="emit('autorizar', $event)"

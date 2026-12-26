@@ -47,8 +47,19 @@ export interface AutorizacionConcedida {
   expiraEn: string;
 }
 
+/** En cuál de los casos está quien pide, con el texto que escribe el servidor. */
+export interface QuienAutoriza {
+  caso: 'sola' | 'otra' | 'bloqueada' | 'nadie';
+  texto: string;
+}
+
 export class ApiAutorizaciones {
   constructor(private readonly http: ClienteHttp) {}
+
+  /** Solo para las acciones que admiten autoaprobación. */
+  quienAutoriza(cajaId: string, accion: string) {
+    return this.http.obtener<QuienAutoriza>('/cuentas-por-cobrar/autorizaciones/quien', { cajaId, accion });
+  }
 
   /** Verifica el usuario y la contraseña de quien autoriza sin abrir su sesión; la autorización sirve una vez. */
   solicitar(solicitud: SolicitudDeAutorizacion) {

@@ -1,6 +1,8 @@
 import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { CredencialIncorrecta } from '../../../../core/identidad/dominio/errores.js';
+import type { AccionSolicitable } from '../../../dominio/acciones-autorizables.js';
+import { QuienPuedeAutorizar } from '../../apoyo/autorizaciones/quien-puede-autorizar.js';
 import { AutorizacionRechazada } from '../../../dominio/errores-de-autorizaciones.js';
 import type { AutorizacionConcedidaDto, SolicitudDeAutorizacion } from '../../dto/autorizacion.dto.js';
 import type { AutorizacionEmitida } from '../../puertos/puertos-de-autorizaciones.js';
@@ -23,6 +25,7 @@ import { conLaDevolucion } from '../../apoyo/autorizaciones/operacion-con-devolu
 import { conLoVencido } from '../../apoyo/autorizaciones/operacion-con-vencidos.js';
 
 type Rechazo = Error & { codigo?: string };
+type Pedido = { contexto: Contexto; accion: AccionSolicitable };
 
 export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutorizacion, AutorizacionConcedidaDto> {
   readonly requisito = exento(
@@ -30,10 +33,12 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutori
   );
   private readonly autorizantes: Autorizantes;
   private readonly dueno: ExcepcionDelDueno;
+  private readonly quien: QuienPuedeAutorizar;
 
   constructor(private readonly dependencias: DependenciasDeAutorizaciones) {
     super(dependencias.guardia);
     this.autorizantes = new Autorizantes(dependencias);
+    this.quien = new QuienPuedeAutorizar(dependencias);
     this.dueno = new ExcepcionDelDueno(dependencias);
   }
 
@@ -78,7 +83,7 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutori
         fecha: solicitud.devolucion?.fecha,
       }));
     const contexto = await this.conVetados({ operador, caja, regla }, vetables);
-    const autoaprobada = esElDueno || (await this.comprobar(contexto, autorizadorId));
+    const autoaprobada = esElDueno || (await this.comprobar({ contexto, accion: solicitud.accion }, autorizadorId));
     const concedida = { solicitud: { ...solicitud, monto }, operador, autorizadorId, autoaprobada };
     const emitida = await this.guardar(concedida, hash ?? hashDeLaOperacion(solicitud, autorizadorId));
     return aDto(emitida, concedida);
@@ -99,11 +104,21 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutori
   }
 
   /** @returns si la autorización es una autoaprobación. */
-  private async comprobar(contexto: Contexto, autorizadorId: string): Promise<boolean> {
+  private async comprobar(pedido: Pedido, autorizadorId: string): Promise<boolean> {
+    const { contexto, accion } = pedido;
     await this.autorizantes.exigirQuePuedaAutorizar(contexto, autorizadorId);
     const autoaprobada = autorizadorId === contexto.operador.usuarioId;
-    if (autoaprobada) await this.autorizantes.exigirQueSePuedaAutoaprobar(contexto);
+    if (autoaprobada) await this.exigirAutoaprobacion(contexto, accion);
     return autoaprobada;
+  }
+
+  /** Habiendo otra persona, el rechazo dice su nombre a quien puede cobrar. */
+  private async exigirAutoaprobacion(contexto: Contexto, accion: AccionSolicitable): Promise<void> {
+    try {
+      await this.autorizantes.exigirQueSePuedaAutoaprobar(contexto);
+    } catch (error) {
+      throw await this.quien.conNombres(error, contexto, accion);
+    }
   }
 
   private async guardar(

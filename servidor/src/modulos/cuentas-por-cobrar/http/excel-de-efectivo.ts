@@ -12,10 +12,10 @@ import type { HojaDeReporte } from './excel-de-reporte-de-cartera.js';
 const COLUMNAS_DE_COBRO = [
   ...fecha(['fecha', 'Fecha']),
   ...texto(['numeroImpreso', 'Recibo'], ['clienteNombre', 'Cliente'], ['medio', 'Medio'], ['registradoPor', 'Cobró']),
-  ...texto(['vendio', 'Vendió'], ['clase', 'Clase']),
+  ...texto(['autorizo', 'Autorizó'], ['vendio', 'Vendió'], ['clase', 'Clase']),
   ...dinero(['monto', 'Monto']),
   ...fecha(['anulado', 'Anulado']),
-  ...texto(['motivo', 'Motivo'], ['anuladoPor', 'Anuló'], ['autorizadoPor', 'Autorizó']),
+  ...texto(['motivo', 'Motivo'], ['anuladoPor', 'Anuló'], ['autorizadoPor', 'Autorizó la anulación']),
   ...fecha(['rechazado', 'Cheque rechazado']),
   ...texto(['motivoDelRechazo', 'Motivo del rechazo'], ['rechazadoPor', 'Registró el rechazo']),
 ];
@@ -27,11 +27,15 @@ const filaDeCobro = ({ anulacion, ...cobro }: ReporteDeCobrosDirectosDto['cobros
   const { fecha: rechazado = null, motivo: motivoDelRechazo = null } = cobro.rechazo ?? {};
   return {
     ...cobro,
+    autorizo: quienAutorizoElCobro(cobro.autorizacion),
     ...{ vendio: cobro.vendedores.join(', '), clase: nombreDeClases(cobro.clases) },
     ...{ medio: cobro.medio && MEDIOS[cobro.medio] },
     ...{ anulado, motivo, anuladoPor, autorizadoPor, rechazado, motivoDelRechazo },
   };
 };
+
+const quienAutorizoElCobro = (autorizacion: ReporteDeCobrosDirectosDto['cobros'][number]['autorizacion']) =>
+  autorizacion && `${autorizacion.autorizadoPor}${autorizacion.autoaprobada ? ' (autoaprobado)' : ''}`;
 
 const CLASES = { formal: 'Formal', control: 'De control' };
 const nombreDeClases = (clases: readonly (keyof typeof CLASES)[]) => clases.map((clase) => CLASES[clase]).join(' y ');
@@ -64,7 +68,7 @@ const filaDeDevolucion = ({ autorizador, ...linea }: ReporteDeCobrosDirectosDto[
 const COLUMNAS_DE_CONTADO = [
   ...fecha(['fecha', 'Fecha']),
   ...texto(['numero', 'Venta'], ['cliente', 'Cliente'], ['vendedor', 'Vendedor'], ['medio', 'Medio']),
-  ...texto(['clase', 'Clase']),
+  ...texto(['autorizo', 'Autorizó'], ['clase', 'Clase']),
   ...dinero(['monto', 'Monto']),
   ...fecha(['fechaDeAnulacion', 'Anulada']),
   ...texto(['recibioLaDevolucion', 'Devuelto a'], ['referenciaDeDevolucion', 'Referencia de la devolución']),
@@ -72,6 +76,7 @@ const COLUMNAS_DE_CONTADO = [
 
 const filaDeContado = (venta: ReporteDeCobrosDirectosDto['contadoSinCaja']['ventas'][number]) => ({
   ...venta,
+  autorizo: quienAutorizoElCobro(venta.autorizacion),
   clase: nombreDeClases([venta.clase]),
 });
 
@@ -96,6 +101,7 @@ const NOMBRES_DEL_CUADRE: Record<keyof ReporteDeCobrosDirectosDto['cuadre'], str
 };
 
 const NOMBRES_DEL_CONTROL: Record<keyof ReporteDeCobrosDirectosDto['control'], string> = {
+  cobrosAutoaprobados: 'Cobros autoaprobados',
   devolucionesAutoaprobadas: 'Devoluciones autoaprobadas',
   devolucionesAnuladas: 'Devoluciones anuladas',
   recibosAnuladosSinOtraPersona: 'Recibos anulados sin otra persona',

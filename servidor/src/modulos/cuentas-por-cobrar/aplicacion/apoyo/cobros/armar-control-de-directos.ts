@@ -101,6 +101,8 @@ export interface CantidadYTotalDto {
 
 /** Lo que el dueño revisa aparte, con cantidad y total (§24.10, punto 18). No se apaga. */
 export interface ControlDeDirectosDto {
+  /** Cobros y ventas de contado sin caja que pasaron del tope y autorizó quien cobró. */
+  cobrosAutoaprobados: CantidadYTotalDto;
   devolucionesAutoaprobadas: CantidadYTotalDto;
   devolucionesAnuladas: CantidadYTotalDto;
   recibosAnuladosSinOtraPersona: CantidadYTotalDto;
@@ -128,6 +130,7 @@ const conDiferencia = ({ cantidad, centavos }: { cantidad: number; centavos: num
 export interface DatosDelControl {
   devoluciones: readonly LineaDeDevolucionDelReporte[];
   cobros: readonly CobroDirectoDelRango[];
+  contado: readonly ContadoSinCaja[];
   diferencias: DiferenciasAlDepositar;
   rango: { desde: string; hasta: string };
 }
@@ -143,11 +146,23 @@ function deLasHojas(devoluciones: readonly LineaDeDevolucionDelReporte[], enElRa
   };
 }
 
-export function controlDe({ devoluciones, cobros, diferencias, rango }: DatosDelControl): ControlDeDirectosDto {
+/** Del período, también los que después se anularon: lo que importa es que nadie más los revisó. */
+function autoaprobadosDe({ cobros, contado, rango: { desde, hasta } }: DatosDelControl): CantidadYTotalDto {
+  const delDirecto = [...cobros.map((c) => ({ ...c.cobro, autorizacion: c.autorizacion })), ...contado];
+  const propios = delDirecto.filter((c) => c.autorizacion?.autoaprobada && c.fecha >= desde && c.fecha <= hasta);
+  return {
+    cantidad: propios.length,
+    total: deCentavos(propios.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0)),
+  };
+}
+
+export function controlDe(datos: DatosDelControl): ControlDeDirectosDto {
+  const { devoluciones, cobros, diferencias, rango } = datos;
   const { desde, hasta } = rango;
   const enElRango = (fecha: string | null | undefined) => !!fecha && fecha >= desde && fecha <= hasta;
   const solos = cobros.filter(({ anulacion: a }) => a?.sinOtraPersona && enElRango(a.fecha));
   return {
+    cobrosAutoaprobados: autoaprobadosDe(datos),
     devolucionesAutoaprobadas: deDevoluciones(devoluciones.filter((l) => l.autoaprobada && enElRango(l.fecha))),
     devolucionesAnuladas: deDevoluciones(devoluciones.filter((l) => enElRango(l.fechaDeAnulacion))),
     recibosAnuladosSinOtraPersona: {

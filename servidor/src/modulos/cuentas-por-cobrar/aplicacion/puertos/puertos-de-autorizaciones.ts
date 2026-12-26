@@ -54,12 +54,16 @@ export interface PerdidaDeAcceso {
    * autorizar); `false` si ya perdió el permiso o la empresa y cuenta siempre.
    */
   soloSiSigueConPermiso: boolean;
+  /** Cuándo se lo quitaron: de ahí corre el bloqueo. */
+  quitadaEn: Date;
 }
 
 /** Lecturas de quién puede autorizar (con la seguridad de la empresa del operador). */
 export interface ConsultasDeAutorizantes {
   /** Los usuarios activos (no de soporte) que trabajan en la empresa. */
   usuariosActivosDeLaEmpresa(): Promise<string[]>;
+  /** Nombres y apellidos de esas personas, nunca su usuario de inicio de sesión. */
+  nombresDe(usuarioIds: readonly string[]): Promise<{ id: string; nombre: string }[]>;
   /** Si el último cambio de su contraseña lo hizo otra persona (§24.10-Z.2). */
   usaContrasenaPuestaPorOtro(usuarioId: string): Promise<boolean>;
   /**

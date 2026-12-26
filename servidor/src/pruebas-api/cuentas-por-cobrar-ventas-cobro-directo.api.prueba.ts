@@ -97,5 +97,13 @@ describe('caja directa: cobro directo (§24.8-E)', () => {
     expect(sin.estado).toBe(422);
     expect(con.estado).toBe(201);
     expect(rastro!.anterior.cobroDirecto.montoEnCentavos).toBe(5000);
+    const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guatemala' });
+    const { cuerpo } = await e.cuenta.propietario.get(
+      `/api/${P}/reportes/cobrado-sin-caja-ni-banco?desde=${hoy}&hasta=${hoy}`,
+    );
+    const autorizadas = cuerpo.contadoSinCaja.ventas.filter((venta: { autorizacion: unknown }) => venta.autorizacion);
+    expect(autorizadas).toEqual([
+      expect.objectContaining({ autorizacion: { autorizadoPor: expect.any(String), autoaprobada: false } }),
+    ]);
   });
 });

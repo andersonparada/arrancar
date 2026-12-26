@@ -1,4 +1,7 @@
-import { EntornoDelCobroEnElSistema } from '../infraestructura/entorno-y-configuracion-del-cobro.js';
+import {
+  ConfiguracionDeCobrosEnElSistema,
+  EntornoDelCobroEnElSistema,
+} from '../infraestructura/entorno-y-configuracion-del-cobro.js';
 import { AnulacionDirectaDrizzle } from '../infraestructura/persistencia/anulacion-directa.drizzle.js';
 import { RepositorioDeVentasDrizzle } from '../infraestructura/persistencia/repositorio-de-ventas.drizzle.js';
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
@@ -12,6 +15,7 @@ import { PreparadorDeDevolucion } from '../aplicacion/apoyo/devoluciones/prepara
 import { dependenciasDeDevolver } from './devoluciones.js';
 import { ObtenerCajaDeAutorizaciones } from '../aplicacion/casos-uso/autorizaciones/obtener-caja-de-autorizaciones.js';
 import { SolicitarAutorizacion } from '../aplicacion/casos-uso/autorizaciones/solicitar-autorizacion.js';
+import { VerQuienAutoriza } from '../aplicacion/casos-uso/autorizaciones/ver-quien-autoriza.js';
 import { AutorizacionesControlador } from '../http/autorizaciones.controlador.js';
 import { rutasAutorizaciones } from '../http/autorizaciones.rutas.js';
 import { AutorizacionesDeCajaDrizzle } from '../infraestructura/persistencia/autorizaciones-de-caja.drizzle.js';
@@ -28,6 +32,18 @@ function piezasDeDepositos() {
     dinero: new DineroGuardadoDrizzle(),
     cierres: new CierresDelDepositoEnMediador(new PeriodosContablesEnMediador()),
   };
+}
+
+/** Lo que la ventana pregunta antes de escribir las credenciales. */
+function verQuienAutoriza(guardia: ReturnType<typeof guardiaDeFunciones>) {
+  return new VerQuienAutoriza({
+    guardia,
+    permisosDeUsuario,
+    cajas: new ConsultasDeCajasDrizzle(),
+    accesos: new ConsultasDeAccesosACajasDrizzle(),
+    autorizantes: new ConsultasDeAutorizantesDrizzle(),
+    configuracion: new ConfiguracionDeCobrosEnElSistema(),
+  });
 }
 
 /** Raíz de composición de las autorizaciones de una segunda persona en la caja. */
@@ -53,5 +69,6 @@ export function rutasDeAutorizaciones() {
     devoluciones: new PreparadorDeDevolucion(dependenciasDeDevolver(), permisosDeUsuario),
   });
   const obtenerCaja = new ObtenerCajaDeAutorizaciones({ guardia, cajas: new ConsultasDeCajasDrizzle() });
-  return rutasAutorizaciones(new AutorizacionesControlador({ solicitar, obtenerCaja }));
+  const quienAutoriza = verQuienAutoriza(guardia);
+  return rutasAutorizaciones(new AutorizacionesControlador({ solicitar, obtenerCaja, quienAutoriza }));
 }

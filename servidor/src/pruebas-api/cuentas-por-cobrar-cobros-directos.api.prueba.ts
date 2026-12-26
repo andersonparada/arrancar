@@ -118,6 +118,10 @@ describe('cobro directo con Bancos activo y la caja apagada', () => {
     expect(rastro).toBeDefined();
     const ficha = await e.propietario.get(`${RUTA}/cobros/${cobro.cuerpo.id}`);
     expect(ficha.cuerpo.autorizacionDelTope).toEqual({ autorizadoPor: expect.any(String), autoaprobada: true });
+    // Se autorizó ella misma: el reporte lo dice sin abrir el cobro, y lo suma aparte.
+    const reporte = await e.propietario.get(`${RUTA}/reportes/cobrado-sin-caja-ni-banco?desde=${HOY}&hasta=${HOY}`);
+    expect(reporte.cuerpo.cobros[0].autorizacion).toEqual(ficha.cuerpo.autorizacionDelTope);
+    expect(reporte.cuerpo.control.cobrosAutoaprobados).toEqual({ cantidad: 1, total: '400.00' });
     // Un cobro anotado antes de que se guardara quién autorizó.
     await comoPropietario(
       "update core.auditoria set anterior = anterior - 'autorizacion' where accion = 'crear' and registro_id = $1",

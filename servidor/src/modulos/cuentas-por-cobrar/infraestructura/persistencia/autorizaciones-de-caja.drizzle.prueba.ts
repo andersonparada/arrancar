@@ -138,7 +138,7 @@ describe('consultas de autorizantes', () => {
 
     const consulta = (dias: number) => ({ dias, permiso: PERMISO });
     const cajas = (dias: number) => comoA(() => consultas.perdidasDeAccesoEnLosUltimosDias(consulta(dias)));
-    expect(await cajas(30)).toEqual([{ usuarioId: quitado, soloSiSigueConPermiso: true }]);
+    expect(await cajas(30)).toEqual([{ usuarioId: quitado, soloSiSigueConPermiso: true, quitadaEn: expect.any(Date) }]);
     expect((await cajas(60)).map((perdida) => perdida.usuarioId).sort()).toEqual([quitado, e.usuarioB].sort());
   });
 

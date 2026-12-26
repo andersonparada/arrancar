@@ -66,6 +66,7 @@ export function fila(
     devueltoCentavos: 0,
     saldoAFavorCentavos: 0,
     rechazadoPor,
+    autorizacion: null,
     ...baja,
   };
 }

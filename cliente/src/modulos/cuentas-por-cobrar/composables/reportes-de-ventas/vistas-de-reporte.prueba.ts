@@ -67,6 +67,12 @@ describe('vistas de los reportes', () => {
       'Ventas de contado sin caja',
     ]);
     expect(celdas(vista, 'Cobros del período')[0]).toMatchObject({ vendio: 'Caro, Dani', clase: 'Control' });
+    expect(celdas(vista, 'Cobros del período')[0]!.autorizo).toBe('Elena (autoaprobado)');
+    expect(celdas(vista, 'Para revisar')).toContainEqual({
+      concepto: 'Cobros autoaprobados',
+      cantidad: '1',
+      total: '10.00',
+    });
     expect(celdas(vista, 'Ventas de contado sin caja')[0]).toMatchObject({
       devueltoA: 'La señora Ana',
       referencia: 'D-7',

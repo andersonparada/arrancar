@@ -4,7 +4,7 @@ import { renderToString, type SSRContext } from 'vue/server-renderer';
 import type { AccionAutorizable } from '../servicios/tipos-de-caja';
 import VentanaDeAutorizacionDeCaja from './VentanaDeAutorizacionDeCaja.vue';
 
-const FRASE = 'Si usted es la única persona con ese permiso, escriba los suyos.';
+const FRASE = 'Si nadie más lo tiene, escriba los suyos.';
 
 /** La ventana se pinta fuera de su sitio (en `body`): se lee de lo teletransportado. */
 async function pintar(props: { accion: AccionAutorizable }): Promise<string> {

@@ -5,7 +5,7 @@ import { decimalOpcional, textoObligatorio } from '../../core/compartido/http/es
 import { esquemaCobroDirectoPorAutorizar } from './cobros.esquemas-http.js';
 import { esquemaRegistrarDevolucion } from './saldos.esquemas-http.js';
 import { esquemaSalidaConVencidos } from './lotes-vencidos.esquemas-http.js';
-import { ACCIONES_SOLICITABLES } from '../dominio/acciones-autorizables.js';
+import { ACCIONES_SOLICITABLES, REGLAS_DE_ACCION } from '../dominio/acciones-autorizables.js';
 
 /** Forma de lo que llega al pedir la autorización de otra persona; los permisos los revisa el caso de uso. */
 export const esquemaSolicitarAutorizacion = z.object({
@@ -35,3 +35,13 @@ export const esquemaSolicitarAutorizacion = z.object({
 });
 
 export type SolicitarAutorizacionSolicitado = z.infer<typeof esquemaSolicitarAutorizacion>;
+
+/** Solo se pregunta por lo que admite autoaprobación: lo demás siempre es de otra persona. */
+export const esquemaQuienAutoriza = z.object({
+  cajaId: z.uuid(),
+  accion: z
+    .enum(ACCIONES_SOLICITABLES)
+    .refine((accion) => !REGLAS_DE_ACCION[accion].soloOtraPersona, 'Esta operación siempre la autoriza otra persona.'),
+});
+
+export type QuienAutorizaPreguntado = z.infer<typeof esquemaQuienAutoriza>;

@@ -6,6 +6,7 @@ import type {
   DiferenciasAlDepositar,
   MovimientosDelEfectivoDirecto,
 } from '../../aplicacion/puertos/puertos-del-efectivo-directo.js';
+import { autorizacionDeLaVenta } from './autorizacion-del-cobro.sql.js';
 import { saleDeSuRecibo } from './efectivo-por-depositar.sql.js';
 import { cobroContabaAl } from './vigencia-al-corte.sql.js';
 
@@ -59,6 +60,8 @@ const DIA_DEL_DINERO = sql`case when p.creado_en = v.creado_en then v.fecha
 const tieneReciboDirecto = sql`exists (select 1 from cuentas_por_cobrar.cobros c
   where c.empresa_id = p.empresa_id and c.venta_id = p.venta_id and c.forma = 'directo' and c.creado_en = p.creado_en)`;
 
+const AUTORIZACION = autorizacionDeLaVenta(sql.raw('v.id'), sql.raw('p.creado_en'));
+
 export async function contadoSinCaja({ desde, hasta }: Rango): Promise<ContadoSinCaja[]> {
   const { rows } = await transaccionEnCurso().execute<Record<string, unknown>>(sql`
     select (${DIA_DEL_DINERO})::text as fecha, coalesce(v.numero_impreso, v.foto_fiscal->>'numeroDeFactura', v.numero::text) as numero,
@@ -66,7 +69,10 @@ export async function contadoSinCaja({ desde, hasta }: Rango): Promise<ContadoSi
       v.fecha_de_anulacion::text as "fechaDeAnulacion", p.recibio_la_devolucion as "recibioLaDevolucion",
       p.referencia_de_devolucion as "referenciaDeDevolucion",
       (select nullif(trim(u.nombres || ' ' || u.apellidos), '') from core.usuarios u
-        where u.id = v.vendida_por) as vendedor
+        where u.id = v.vendida_por) as vendedor,
+      (select nullif(trim(u.nombres || ' ' || u.apellidos), '') from core.usuarios u
+        where u.id = (${AUTORIZACION}->>'autorizadaPor')::uuid) as "autorizadoPor",
+      (${AUTORIZACION}->>'autoaprobada')::boolean as autoaprobada
     from cuentas_por_cobrar.pagos_de_venta p
     join cuentas_por_cobrar.ventas v on v.id = p.venta_id
     join cuentas_por_cobrar.medios_de_pago m on m.id = p.medio_id
@@ -75,10 +81,12 @@ export async function contadoSinCaja({ desde, hasta }: Rango): Promise<ContadoSi
       and ((${DIA_DEL_DINERO}) between ${desde}::date and ${hasta}::date
         or ((${DIA_DEL_DINERO}) < ${desde}::date and v.fecha_de_anulacion between ${desde}::date and ${hasta}::date))
     order by 1, v.anio_de_numero, v.numero`);
-  return rows.map(({ monto, ...fila }) => ({
-    ...(fila as unknown as ContadoSinCaja),
-    montoCentavos: aCentavos(String(monto)),
-  }));
+  return rows.map(aContado);
+}
+
+function aContado({ monto, autorizadoPor, autoaprobada, ...fila }: Record<string, unknown>): ContadoSinCaja {
+  const autorizacion = autorizadoPor ? { autorizadoPor, autoaprobada: autoaprobada === true } : null;
+  return { ...fila, autorizacion, montoCentavos: aCentavos(String(monto)) } as ContadoSinCaja;
 }
 
 /** El depósito cuenta en su período y su reversa en el suyo, como en el saldo: anular en enero no borra diciembre. */

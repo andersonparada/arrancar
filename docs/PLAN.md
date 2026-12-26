@@ -8738,3 +8738,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   planilla (antes de eso avisa); mes cerrado con mensaje propio; al cambiar las horas del día se ajustan o se avisan las
   ya escritas; el complemento por hora se lee en el recibo; la Oficina fija el horario corto. Decisiones y pendientes en
   `docs/modulos/diseno-dia-de-la-cuadrilla.md` §6.4, «REMATES».
+- **2026-12-26 — Ventas COBRO-SOLO.** La ventana y el rechazo de una autorización que admite autoaprobación dicen si
+  quien pide es la única persona, quién más puede autorizar (con nombre) o hasta qué fecha está bloqueada; «Cobrado sin
+  caja ni banco» muestra quién autorizó y suma los cobros autoaprobados. La regla no cambia. Sin migración. Decisiones y
+  pendientes en `docs/modulos/diseno-ventas-y-caja.md`, «COBRO-SOLO».

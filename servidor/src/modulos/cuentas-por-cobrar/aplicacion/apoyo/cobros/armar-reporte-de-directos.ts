@@ -4,6 +4,7 @@ import { cobroDto, type CobroDto } from '../../dto/cobro.dto.js';
 import type { OrigenDeVentaDelCobro } from '../../puertos/puertos-de-cobros.js';
 import type {
   AnulacionLeida,
+  AutorizacionDelDirecto,
   CobroDirectoDelRango,
   ContadoSinCaja,
   DiferenciasAlDepositar,
@@ -47,6 +48,8 @@ export interface CobroDirectoDelReporteDto extends CobroDto {
   anulacion: AnulacionLeida | null;
   /** Junto a `rechazo`: quién registró que el banco devolvió el cheque. */
   rechazadoPor: string | null;
+  /** Quién autorizó el cobro sobre el tope; nulo si no hizo falta. */
+  autorizacion: AutorizacionDelDirecto | null;
 }
 
 export interface DevolucionDelReporteDto extends Omit<LineaDeDevolucionDelReporte, 'montoCentavos' | 'cobroId'> {
@@ -158,6 +161,7 @@ const cobroDelReporte = (fila: CobroDirectoDelRango, origenes: DatosDelReporte['
   clases: origenes.get(fila.cobro.id)?.clases ?? [],
   anulacion: fila.anulacion,
   rechazadoPor: fila.rechazadoPor,
+  autorizacion: fila.autorizacion,
 });
 
 const lineaDto = (
@@ -229,7 +233,7 @@ export function armarReporteDeDirectos(
     cuadre,
     valoresPorDepositar: deCentavos(alFinal.porDepositarCentavos),
     contadoSinCaja: contadoDe(datos.contado, rango, datos.parcial),
-    control: controlDe({ devoluciones, cobros: filas, diferencias, rango }),
+    control: controlDe({ devoluciones, cobros: filas, contado: datos.contado, diferencias, rango }),
     juntosSobreElTope: directosQueJuntosPasan(delRango, datos.topeCentavos),
     topeDirecto: topeDirectoDto(datos.topeCentavos, datos.ultimoCambioDelTope),
     avisos: avisosDe(datos, cuadre),

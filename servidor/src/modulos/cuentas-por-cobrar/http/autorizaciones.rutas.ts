@@ -3,7 +3,7 @@ import { DemasiadasSolicitudes } from '../../core/compartido/dominio/errores.js'
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { AutorizacionesControlador } from './autorizaciones.controlador.js';
-import { esquemaSolicitarAutorizacion } from './autorizaciones.esquemas-http.js';
+import { esquemaQuienAutoriza, esquemaSolicitarAutorizacion } from './autorizaciones.esquemas-http.js';
 
 const etiquetas = ['Ventas y cobros'];
 
@@ -16,6 +16,20 @@ class DemasiadasAutorizacionesPedidas extends DemasiadasSolicitudes {
   }
 }
 
+/** Lo que se lee antes de pedirla: la caja de las autorizaciones y quién puede darla. */
+function rutasDeConsulta(app: Parameters<FastifyPluginAsyncZod>[0], controlador: AutorizacionesControlador): void {
+  app.get('/cuentas-por-cobrar/autorizaciones/caja', {
+    schema: { tags: etiquetas },
+    preHandler: proteger({ modulo: 'cuentas-por-cobrar' }),
+    handler: controlador.caja,
+  });
+  app.get('/cuentas-por-cobrar/autorizaciones/quien', {
+    schema: { tags: etiquetas, querystring: esquemaQuienAutoriza },
+    preHandler: proteger({ modulo: 'cuentas-por-cobrar' }),
+    handler: controlador.quien,
+  });
+}
+
 /**
  * Pedir la autorización de otra persona (§4.8): basta la sesión, la empresa y el módulo; quien debe tener el permiso es
  * quien autoriza, y eso lo comprueba el caso de uso. Además del límite por usuario y caja (que cuenta los fallos de la
@@ -23,11 +37,7 @@ class DemasiadasAutorizacionesPedidas extends DemasiadasSolicitudes {
  */
 export function rutasAutorizaciones(controlador: AutorizacionesControlador): FastifyPluginAsyncZod {
   return async (app) => {
-    app.get('/cuentas-por-cobrar/autorizaciones/caja', {
-      schema: { tags: etiquetas },
-      preHandler: proteger({ modulo: 'cuentas-por-cobrar' }),
-      handler: controlador.caja,
-    });
+    rutasDeConsulta(app, controlador);
     app.post('/cuentas-por-cobrar/autorizaciones', {
       schema: { tags: etiquetas, body: esquemaSolicitarAutorizacion },
       preHandler: [

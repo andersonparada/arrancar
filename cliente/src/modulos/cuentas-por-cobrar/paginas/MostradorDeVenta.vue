@@ -102,6 +102,7 @@ usarAvisoAlSalir(() => carrito.lineas.value.length > 0 && !cobro.venta.value);
     :cobrando="cobro.cobrando.value"
     :autorizacion="cobro.autorizacionPedida.value"
     :monto-autorizado="cobro.montoAutorizado.value"
+    :caja-id="puesto.cajaId.value"
     :salida-con-vencidos="cobro.salidaConVencidos.value"
     :permisos="mostrador.permisos.value"
     :autorizando="cobro.autorizando.value"

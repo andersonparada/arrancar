@@ -87,7 +87,7 @@ paga directo sin autorización (art. 46).
 
 | Cuenta | Usuario | Rol | Puede |
 |---|---|---|---|
-| Finca | `fincaduena` | Propietaria | Todo; aprueba planillas y retiros, y autoriza las ventas de contado de más de 5,000.00 |
+| Finca | `fincaduena` | Propietaria | Todo; aprueba planillas y retiros, y autoriza las ventas de contado de más de 5,000.00 (si quien vende es ella, autoriza `fincaoficina`, que también tiene `cobros.directo`: la ventana da su nombre) |
 | Finca | `fincaoficina` | Oficina | Compras, pagos, ventas, cobros, calcular planilla. **Carga el historial:** `ventas.retrofechar` y `ventas.vender-sin-turno`. **Sin** `libro-de-compras.retenciones.ver`: la finca no retiene (DEMO-6e) |
 | Finca | `fincacaporal` | Caporal | Solo El día de la cuadrilla de su finca, **sin ver montos** |
 | Comercio | `tiendadueno` | Propietario | Todo. Carga el historial |

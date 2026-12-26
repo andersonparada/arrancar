@@ -1,4 +1,4 @@
-import { and, eq, gt, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, or, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { auditoria } from '../../../core/compartido/infraestructura/persistencia/auditoria.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -12,6 +12,11 @@ const ACCESOS_A_CAJAS = 'cuentas-por-cobrar.accesos-a-cajas';
 /** Verlas todas cuenta como usar cada caja: perderlo es perder acceso (VU-P8). */
 const VER_TODAS_LAS_CAJAS = 'cuentas-por-cobrar.cajas.ver-todas';
 const PERMISOS_DE_ROL = 'core.permisos-de-rol';
+
+/** Una pérdida por persona y clase: la más reciente, que es la que alarga el bloqueo (vienen de la más vieja). */
+function laUltimaDeCada(filas: PerdidaDeAcceso[]): PerdidaDeAcceso[] {
+  return [...new Map(filas.map((fila) => [`${fila.usuarioId}|${fila.soloSiSigueConPermiso}`, fila])).values()];
+}
 
 /** Quién puede autorizar y a quién se le quitó un acceso hace poco (la auditoría de la ventana de accesos a cajas). */
 export class ConsultasDeAutorizantesDrizzle implements ConsultasDeAutorizantes {
@@ -32,6 +37,14 @@ export class ConsultasDeAutorizantesDrizzle implements ConsultasDeAutorizantes {
     return filas.map((fila) => fila.id);
   }
 
+  async nombresDe(usuarioIds: readonly string[]): Promise<{ id: string; nombre: string }[]> {
+    return transaccionEnCurso()
+      .select({ id: usuarios.id, nombre: sql<string>`trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos})` })
+      .from(usuarios)
+      .where(inArray(usuarios.id, [...usuarioIds]))
+      .orderBy(asc(usuarios.nombres), asc(usuarios.apellidos));
+  }
+
   /**
    * La contraseña inicial no bloquea (punto 13 del 2026-12-22: se cerraría la salida que ofrece el mensaje; el reporte
    * la señala); la que otra persona le puso después, sí, hasta que la cambie él (§24.10-Z.2).
@@ -43,11 +56,12 @@ export class ConsultasDeAutorizantesDrizzle implements ConsultasDeAutorizantes {
   async perdidasDeAccesoEnLosUltimosDias(consulta: { dias: number; permiso: string }): Promise<PerdidaDeAcceso[]> {
     const { dias, permiso } = consulta;
     const filas = await transaccionEnCurso()
-      .selectDistinct({
+      .select({
         usuarioId: sql<string | null>`case when ${auditoria.recurso} = ${PERMISOS_DE_ROL} then null
           when ${auditoria.recurso} = ${ACCESOS_A_CAJAS} then ${auditoria.anterior}->>'usuarioId'
           else ${auditoria.registroId} end`,
         soloSiSigueConPermiso: sql<boolean>`${auditoria.recurso} = ${ACCESOS_A_CAJAS}`,
+        quitadaEn: auditoria.creadoEn,
       })
       .from(auditoria)
       .where(
@@ -55,8 +69,9 @@ export class ConsultasDeAutorizantesDrizzle implements ConsultasDeAutorizantes {
           gt(auditoria.creadoEn, sql`now() - make_interval(days => ${dias})`),
           or(this.quitaDeCaja(), this.quitaDeLaEmpresa(), this.quitaDelPermiso(permiso)),
         ),
-      );
-    return filas;
+      )
+      .orderBy(asc(auditoria.creadoEn));
+    return laUltimaDeCada(filas);
   }
 
   private quitaDeCaja() {

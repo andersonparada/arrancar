@@ -5,6 +5,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { puedeSerUsted } from '../composables/autoaprobacion';
+import { SIN_SABER_QUIEN_AUTORIZA, usarQuienAutoriza } from '../composables/usar-quien-autoriza';
 import type { Credenciales } from '../composables/usar-cobro';
 import type { AccionConMonto } from '../servicios/autorizaciones.api';
 
@@ -17,6 +18,8 @@ const props = defineProps<{
   monto: string;
   enviando: boolean;
   errores: Record<string, string>;
+  /** La caja donde se autoriza: con ella se pregunta quién puede hacerlo. */
+  cajaId: string | null;
 }>();
 const emit = defineEmits<{ autorizar: [credenciales: Credenciales]; cerrar: [] }>();
 
@@ -50,6 +53,10 @@ const TEXTOS: Record<AccionConMonto, { titulo: string; explicacion: string }> = 
   },
 };
 
+const quien = usarQuienAutoriza(() =>
+  props.accion && props.cajaId && puedeSerUsted(props.accion) ? { cajaId: props.cajaId, accion: props.accion } : null,
+);
+
 watch(
   () => props.accion,
   () => (contrasena.value = ''),
@@ -70,16 +77,17 @@ function autorizar(): void {
   >
     <form id="formulario-de-autorizacion" class="space-y-4" autocomplete="off" @submit.prevent="autorizar">
       <p v-if="accion" class="text-sm">
-        {{ TEXTOS[accion].explicacion }}
+        <!-- El texto del cobro sobre el tope ya lo explica, con el tope de la empresa. -->
+        <template v-if="!(quien && accion === 'cobro_directo_sobre_tope')">{{ TEXTOS[accion].explicacion }} </template>
         Monto: <strong class="tabular-nums">{{ formatearMonto(monto) }}</strong
         >.
       </p>
-      <p v-if="accion" class="text-sm text-tierra-600 dark:text-tierra-300">
-        Pida a un encargado con permiso que escriba aquí su usuario y contraseña.
-        <template v-if="puedeSerUsted(accion)">
-          Si usted es la única persona con ese permiso, escriba los suyos.
+      <p v-if="accion" class="text-sm text-tierra-600 dark:text-tierra-300" role="note">
+        <template v-if="puedeSerUsted(accion)">{{ quien?.texto ?? SIN_SABER_QUIEN_AUTORIZA }}</template>
+        <template v-else>
+          Pida a un encargado con permiso que escriba aquí su usuario y contraseña. Los suyos no sirven: tiene que ser
+          otra persona.
         </template>
-        <template v-else>Los suyos no sirven: tiene que ser otra persona.</template>
       </p>
       <CampoTexto
         v-model="usuario"

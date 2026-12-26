@@ -1,4 +1,4 @@
-import { DIAS_DE_BLOQUEO_DE_AUTOAPROBACION, type ReglaDeAccion } from './acciones-autorizables.js';
+import type { ReglaDeAccion } from './acciones-autorizables.js';
 import {
   AutoanulacionNoPermitida,
   AutoaprobacionBloqueada,
@@ -9,8 +9,8 @@ import {
 export interface EntornoDeAutoaprobacion {
   /** Otras personas activas con el permiso (y con la caja, si no es la directa) que podrían autorizar. */
   hayOtrasPersonas: () => Promise<boolean>;
-  /** Se le quitó el acceso a otra persona con el permiso en los últimos días (VU-P8). */
-  seQuitoAccesoAOtraPersona: () => Promise<boolean>;
+  /** Hasta cuándo dura el bloqueo por haberle quitado el acceso a otra persona con el permiso (VU-P8), o `null`. */
+  bloqueadaHasta: () => Promise<Date | null>;
 }
 
 /**
@@ -25,5 +25,6 @@ export async function exigirQueSePuedaAutoaprobar(
   const rechazo = () => (regla.esAnulacion ? new AutoanulacionNoPermitida() : new AutoaprobacionNoPermitida());
   if (regla.soloOtraPersona) throw rechazo();
   if (await entorno.hayOtrasPersonas()) throw rechazo();
-  if (await entorno.seQuitoAccesoAOtraPersona()) throw new AutoaprobacionBloqueada(DIAS_DE_BLOQUEO_DE_AUTOAPROBACION);
+  const hasta = await entorno.bloqueadaHasta();
+  if (hasta) throw new AutoaprobacionBloqueada(hasta);
 }

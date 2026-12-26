@@ -23,11 +23,15 @@ const COLUMNAS_DE_COBRO = [
   texto('cliente', 'Cliente'),
   texto('medio', 'Medio'),
   texto('cobro', 'Cobró'),
+  texto('autorizo', 'Autorizó'),
   texto('vendio', 'Vendió'),
   texto('clase', 'Clase'),
   dinero('monto', 'Monto'),
   texto('baja', 'Anulación o rechazo'),
 ];
+
+const autorizacionDe = ({ autorizacion }: Pick<CobroDirecto, 'autorizacion'>): string | null =>
+  autorizacion && `${autorizacion.autorizadoPor}${autorizacion.autoaprobada ? ' (autoaprobado)' : ''}`;
 
 function anulacionDe({ anulacion }: CobroDirecto, enFecha: Fecha): string | null {
   if (!anulacion) return null;
@@ -53,6 +57,7 @@ const cobros = (lista: CobroDirecto[], enFecha: Fecha) =>
     cliente: c.clienteNombre,
     medio: medio(c.medio),
     cobro: c.registradoPor,
+    autorizo: autorizacionDe(c),
     vendio: c.vendedores.join(', '),
     clase: nombreDeClases(c.clases),
     monto: c.monto,
@@ -119,6 +124,7 @@ const COLUMNAS_DE_CONTADO = [
   texto('cliente', 'Cliente'),
   texto('vendedor', 'Vendedor'),
   texto('medio', 'Medio'),
+  texto('autorizo', 'Autorizó'),
   texto('clase', 'Clase'),
   dinero('monto', 'Monto'),
   fecha('anulada', 'Anulada'),
@@ -127,8 +133,9 @@ const COLUMNAS_DE_CONTADO = [
 ];
 
 const contado = (ventas: VentaSinCaja[]) =>
-  filasDe(ventas, (v) => ({
+  filasDe(ventas, ({ autorizacion, ...v }) => ({
     ...v,
+    autorizo: autorizacionDe({ autorizacion }),
     clase: nombreDeClases([v.clase]),
     anulada: v.fechaDeAnulacion,
     devueltoA: v.recibioLaDevolucion,

@@ -16,6 +16,7 @@ const { edicion } = props.autorizacion;
     :detalle="autorizacion.operacion.value?.detalle"
     :propia="!!autorizacion.operacion.value?.propia"
     :accion="autorizacion.operacion.value?.accion"
+    :caja-id="autorizacion.operacion.value?.cajaId"
     :mensaje="autorizacion.mensaje.value"
     :enviando="autorizacion.enviando.value"
     @cerrar="autorizacion.cancelar"
