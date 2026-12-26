@@ -47,6 +47,16 @@ describe('los avisos antes de aprobar', () => {
     });
   });
 
+  it('quien cambió de cuadrilla sale una vez por cada una, con clave propia', () => {
+    const antes = persona('Ana', ['2026-12-21']);
+    const despues = { ...persona('Ana', ['2026-12-24']), cuadrillaId: null };
+
+    const claves = avisosDeDias(revision([antes, despues])).map((a) => a.clave);
+
+    expect(new Set(claves).size).toBe(claves.length);
+    expect(claves).toHaveLength(3);
+  });
+
   it('nombra las labores que no van a ninguna siembra y la localidad que detiene', () => {
     expect(textoDeLabores([])).toBeNull();
     expect(textoDeLabores(['Chapeo', 'Corte'])).toBe(

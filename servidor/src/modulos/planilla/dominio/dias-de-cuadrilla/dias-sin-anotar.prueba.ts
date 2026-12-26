@@ -113,12 +113,55 @@ describe('los días sin anotar', () => {
     expect(fechasDe(anotado, 'Beto')).toEqual([]);
   });
 
-  it('no espera días fuera de la vigencia de la cuadrilla', () => {
+  it('no espera días anteriores al inicio de la primera cuadrilla', () => {
     const desdeElJueves = loAnotado({ cuadrillas: [cuadrilla({ vigenteDesde: '2026-05-14' })] });
-    const hastaElMartes = loAnotado({ cuadrillas: [cuadrilla({ vigenteHasta: '2026-05-12' })] });
 
     expect(diasSinAnotar(desdeElJueves, PERIODO)).toEqual({ cuadrillas: [], personas: [] });
-    expect(diasSinAnotar(hastaElMartes, PERIODO)).toEqual({ cuadrillas: [], personas: [] });
+  });
+
+  /** La de Mario se cierra el martes 12; antes, Ana vino mucho con ella. */
+  const cerradaElMartes = (cambios: Partial<LoAnotado> = {}) => {
+    const antes = ['2026-05-04', '2026-05-05', '2026-05-06', '2026-05-07', '2026-05-08'];
+    return loAnotado({
+      cuadrillas: [cuadrilla({ vigenteHasta: '2026-05-12' })],
+      asistencias: [...antes, '2026-05-11', '2026-05-12'].map((fecha) => vino('Ana', fecha)),
+      dias: ['2026-05-11', '2026-05-12'].map((fecha) => dia(fecha)),
+      ...cambios,
+    });
+  };
+
+  it('cerrada la cuadrilla y sin otra, al de planta se le avisa lo que sigue; al temporal, no', () => {
+    const temporal = cerradaElMartes({ tramos: [tramo('Ana', { tipoDeContrato: 'obra_determinada' })] });
+
+    expect(diasSinAnotar(cerradaElMartes(), PERIODO)).toEqual({
+      cuadrillas: [],
+      personas: [expect.objectContaining({ cuadrillaId: null, fechas: LUNES_A_VIERNES.slice(2) })],
+    });
+    expect(diasSinAnotar(temporal, PERIODO).personas).toEqual([]);
+  });
+
+  it('cerrada a mitad del período, los días siguientes son de la cuadrilla con la que sigue', () => {
+    const base = cerradaElMartes();
+    const conJuan = ['2026-05-13', '2026-05-15'];
+    const juan = cuadrilla({ id: 'juan', nombre: 'Cuadrilla de Juan', vigenteDesde: '2026-05-13' });
+    const anotado = cerradaElMartes({
+      cuadrillas: [...base.cuadrillas, juan],
+      tramos: [tramo('Ana'), tramo('Beto')],
+      asistencias: [...base.asistencias, ...conJuan.map((fecha) => vino('Ana', fecha, { cuadrillaId: 'juan' }))],
+      dias: [...base.dias, ...conJuan.map((fecha) => ({ cuadrillaId: 'juan', fecha, conGente: true }))],
+    });
+
+    const resultado = diasSinAnotar(anotado, PERIODO);
+
+    expect(resultado.cuadrillas).toEqual([{ cuadrillaId: 'juan', nombre: juan.nombre, fechas: ['2026-05-14'] }]);
+    expect(resultado.personas.filter((p) => p.trabajadorId === 'Ana')).toEqual([
+      expect.objectContaining({ cuadrillaId: 'juan', fechas: ['2026-05-14'] }),
+    ]);
+    // Beto no vino nunca: antes del cierre era de la de Mario (la única) y después, de la de Juan.
+    expect(resultado.personas.filter((p) => p.trabajadorId === 'Beto')).toEqual([
+      expect.objectContaining({ cuadrillaId: 'mario', fechas: LUNES_A_VIERNES.slice(0, 2) }),
+      expect.objectContaining({ cuadrillaId: 'juan', fechas: LUNES_A_VIERNES.slice(2) }),
+    ]);
   });
 
   it('al recién contratado que nunca se anotó se le avisa aunque la cuadrilla haya anotado toda la semana', () => {
@@ -131,7 +174,7 @@ describe('los días sin anotar', () => {
     expect(beto).toEqual(expect.objectContaining({ cuadrillaId: 'mario', fechas: LUNES_A_VIERNES }));
   });
 
-  it('con dos cuadrillas en su finca avisa sin cuadrilla al de planta, desde que empezó la primera', () => {
+  it('sin haber venido es de la única que regía ese día; con dos, de ninguna, y solo se espera al de planta', () => {
     const dos = [
       cuadrilla({ vigenteDesde: '2026-05-12' }),
       cuadrilla({ id: 'juan', nombre: 'Cuadrilla de Juan', vigenteDesde: '2026-05-14' }),
@@ -143,7 +186,8 @@ describe('los días sin anotar', () => {
     });
 
     expect(diasSinAnotar(anotado, PERIODO).personas).toEqual([
-      expect.objectContaining({ trabajadorId: 'Beto', cuadrillaId: null, fechas: LUNES_A_VIERNES.slice(1) }),
+      expect.objectContaining({ trabajadorId: 'Beto', cuadrillaId: 'mario', fechas: LUNES_A_VIERNES.slice(1, 3) }),
+      expect.objectContaining({ trabajadorId: 'Beto', cuadrillaId: null, fechas: LUNES_A_VIERNES.slice(3) }),
     ]);
   });
 });

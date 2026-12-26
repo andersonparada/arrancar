@@ -59,13 +59,13 @@ export interface CuadrillaSinAnotar {
 export interface PersonaSinAnotar {
   trabajadorId: string;
   nombre: string;
-  /** Nula si no se sabe con cuál trabaja. */
+  /** La de esas fechas; nula si no se sabe con cuál trabaja. */
   cuadrillaId: string | null;
   tipoDePago: TipoDePago;
   fechas: string[];
 }
 
-/** Los días sin trabajo ni ausencia anotados. `personas` trae todas sus fechas, también las de toda la cuadrilla. */
+/** Los días sin trabajo ni ausencia anotados. `personas` trae todas sus fechas, también las de toda la cuadrilla, en una entrada por cuadrilla. */
 export interface DiasSinAnotar {
   cuadrillas: CuadrillaSinAnotar[];
   personas: PersonaSinAnotar[];

@@ -42,7 +42,12 @@ export function avisosDeDias({ diasSinAnotar: { cuadrillas, personas } }: Revisi
     const dichas = tipoDePago === 'mixto' ? undefined : yaDichas.get(cuadrillaId);
     const fechas = persona.fechas.filter((fecha) => !dichas?.has(fecha));
     if (fechas.length === 0) return [];
-    return { clave: trabajadorId, cuadrillaId, fecha: fechas[0]!, texto: textoDeLaPersona(persona, fechas) };
+    return {
+      clave: `${trabajadorId}:${cuadrillaId}`,
+      cuadrillaId,
+      fecha: fechas[0]!,
+      texto: textoDeLaPersona(persona, fechas),
+    };
   });
   return [...deCuadrilla, ...dePersona];
 }

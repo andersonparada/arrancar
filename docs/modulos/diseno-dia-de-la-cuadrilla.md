@@ -3442,11 +3442,13 @@ Decisiones:
 - La pregunta es obligatoria en la pantalla. El servidor acepta una labor sin responder (las que ya existen) y la lista
   la marca.
 - Una labor ya enlazada muestra con cuál, sin cambiarla. «Traer de Cultivos» crea las nuevas con trabajo común.
-- No hay tabla de quién es de cada cuadrilla: es aquella con la que más ha venido; si nunca se anotó, la única de su
-  finca. Si no se puede saber y es de planta sin sueldo fijo, sale por persona, sin cuadrilla (entra en el motivo y en la
-  auditoría); no se le esperan fines de semana ni días anteriores a la primera cuadrilla de su finca.
+- No hay tabla de quién es de cada cuadrilla, y se decide por fecha: entre las que rigen ese día, aquella con la que más
+  ha venido; si con ninguna, la única de su finca. Así, cerrar una cuadrilla no calla los días siguientes de su gente. Si
+  no se puede saber y es de planta sin sueldo fijo, sale por persona, sin cuadrilla (entra en el motivo y en la
+  auditoría); no se le esperan fines de semana ni días anteriores a la primera cuadrilla de su finca. Quien tiene días en
+  blanco de dos cuadrillas sale una vez por cada una.
 - Se miran las cuadrillas propias que existían en el período, también las cerradas con días anotados, y no se esperan
-  fechas fuera de su vigencia. El día es de la cuadrilla si no tiene día anotado y a alguien de ella le queda en blanco.
+  fechas de una cuadrilla fuera de su vigencia. El día es de la cuadrilla si no tiene día anotado y a alguien de ella le queda en blanco.
 - Las horas extra o nocturnas escritas en Novedades no dan el día por anotado.
 - Solo se revisa la planilla ordinaria. «Nadie trabajó» cuenta como anotado. «Temporal o eventual» es todo contrato que
   no sea por tiempo indefinido, también el de obra.
@@ -3465,5 +3467,5 @@ Pendientes antes de unir o con salida manual:
   en el recibo impreso; «Falta la mano de obra» en Cosechas y Costos; el aviso de «No agrícola» por persona; enlazar dos
   labores de Planilla con una de Cultivos; desenlazar una labor desde su ventana.
 - Quien aprueba sin ver a alguien (otra localidad) no lo ve en el aviso.
-- Si una cuadrilla se cierra a mitad del período, a quien venía con ella no se le esperan días después del cierre.
+- Si en el período ya no queda ninguna cuadrilla del grupo (todas cerradas antes de que empezara), no se avisa nada.
 - Oficina no tiene `planilla.labores.editar`: responde al crear; las labores que ya existen las contesta el dueño.

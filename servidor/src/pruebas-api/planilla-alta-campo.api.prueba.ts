@@ -8,6 +8,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { configurar } from './planilla-cuadrillas-revision.soporte.js';
 import {
   DE_LA_OFICINA,
+  abrirOtraCuadrilla,
+  anotar,
+  anotarLaSemana,
   anotarHorasExtraDelMiercoles,
   cambiarLaCuadrilla,
   creado,
@@ -39,28 +42,8 @@ let diaDelLunes: string;
 const usuario = (nombres: string, permisos: string[]) =>
   crearUsuarioConPermisos(entorno, e.cuenta, { nombres, apellidos: 'De Campo', permisos });
 
-async function anotar(fecha: string, personas: string[], tarjetas: unknown[]): Promise<string> {
-  const cuerpo = dias.cuerpoDelDia(e.escenario, {
-    ...{ cuadrillaId: e.cuadrillaId, fecha, tarjetas },
-    personas: personas.map((id) => dias.presente(id)),
-  });
-  return (await creado(e.cuenta.propietario, dias.RUTA_DE_DIAS, cuerpo)).diaId as string;
-}
-
 const uno = () => e.gente[1]!;
 const todosMenos = (...fuera: string[]) => e.gente.filter((id) => !fuera.includes(id));
-
-/** El viernes anterior vinieron todos; en la semana, el miércoles queda en blanco y a una persona no se le anota nada. */
-async function anotarLaSemana(): Promise<void> {
-  const enLaSiembra = (personas: string[]) =>
-    dias.tarjeta(chapeo.formaId, personas, { lugar: cultivos.enLaSiembra(e.cicloId, e.lotes[0]) });
-  const sinSiembra = (personas: string[]) => dias.tarjeta(e.formas.porDia, personas);
-  await anotar('2026-05-08', e.gente, [sinSiembra(e.gente)]);
-  diaDelLunes = await anotar('2026-05-11', todosMenos(uno()), [enLaSiembra(todosMenos(uno()))]);
-  for (const fecha of ['2026-05-12', '2026-05-14', '2026-05-15']) {
-    await anotar(fecha, todosMenos(uno()), [sinSiembra(todosMenos(uno()))]);
-  }
-}
 
 const calcular = async (id: string) => {
   const calculo = await e.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${id}/calcular`, {});
@@ -143,7 +126,7 @@ describe('una labor nueva', () => {
 
 describe('el día, la planilla y el costo en la siembra', () => {
   beforeAll(async () => {
-    await anotarLaSemana();
+    diaDelLunes = await anotarLaSemana(e, chapeo.formaId, uno());
     planillaId = (await crearPlanillaDeLaSemana(e.cuenta, e.escenario, 10)).id;
     await anotarHorasExtraDelMiercoles(e, planillaId, uno());
     await calcular(planillaId);
@@ -203,6 +186,24 @@ describe('el día, la planilla y el costo en la siembra', () => {
     await cambiarLaCuadrilla(e, `estado = 'abierta', vigente_hasta = null`);
   });
 
+  it('cerrada a mitad de semana, los días siguientes se esperan de la cuadrilla que sigue', async () => {
+    const otraId = await abrirOtraCuadrilla(e, '2026-05-13');
+    await cambiarLaCuadrilla(e, `estado = 'cerrada', vigente_hasta = '2026-05-12'`);
+
+    const { diasSinAnotar } = await revision(planillaId);
+
+    const siguientes = ['2026-05-13', '2026-05-14', '2026-05-15'];
+    expect(diasSinAnotar.cuadrillas).toEqual([expect.objectContaining({ cuadrillaId: otraId, fechas: siguientes })]);
+    const ruta = `${dias.RUTA_DE_DIAS}/sin-anotar?cuadrillaId=${otraId}&fecha=2026-05-15`;
+    expect((await e.cuenta.propietario.get(ruta)).cuerpo).toEqual(siguientes.slice(0, 2));
+
+    await comoPropietario('delete from planilla.cuadrillas where id = $1', [otraId]);
+    const sinOtra = (await revision(planillaId)).diasSinAnotar;
+    const deUno = sinOtra.personas.filter((p: { trabajadorId: string }) => p.trabajadorId === uno());
+    expect(deUno).toContainEqual(expect.objectContaining({ cuadrillaId: null, fechas: siguientes }));
+    await cambiarLaCuadrilla(e, `estado = 'abierta', vigente_hasta = null`);
+  });
+
   it('al caporal le dice qué día de la semana falta anotar, sin contar el que tiene abierto', async () => {
     const ruta = `${dias.RUTA_DE_DIAS}/sin-anotar?cuadrillaId=${e.cuadrillaId}&fecha=`;
 
@@ -256,7 +257,8 @@ describe('las labores sin decir en qué se trabajan', () => {
     laborId = labor.id;
     const forma = { forma: 'dia', usaJornalDeLaPersona: true };
     const conForma = await creado(e.cuenta.propietario, `${LABORES}/${laborId}/formas`, forma);
-    await anotar('2026-05-18', todosMenos(), [dias.tarjeta(conForma.formas[0].id, todosMenos())]);
+    const tarjetas = [dias.tarjeta(conForma.formas[0].id, todosMenos())];
+    await anotar(e, '2026-05-18', { personas: todosMenos(), tarjetas });
     otraPlanilla = (await crearPlanillaDeLaSemana(e.cuenta, e.escenario, 11)).id;
     await calcular(otraPlanilla);
     // Quien es de planta se avisa aunque no tenga ni un día; un temporal, solo si viene seguido.
