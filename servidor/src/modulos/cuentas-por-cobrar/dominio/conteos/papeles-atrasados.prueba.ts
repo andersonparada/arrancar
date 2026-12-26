@@ -136,6 +136,16 @@ describe('el día real de un pago de Planilla y un faltante ya ajustado', () => 
     expect(corregir('2027-01-09')).toEqual([avisoDeFaltanteQueEraElPago('2027-01-10')]);
   });
 
+  it('avisa también si se entregó el mismo día del conteo', () => {
+    expect(corregir('2027-01-10')).toEqual([avisoDeFaltanteQueEraElPago('2027-01-10')]);
+  });
+
+  it('si el ajuste ya lo tomó en cuenta, solo avisa cuando cambia lo que había salido a ese día', () => {
+    const tomado = [ajuste('faltante', '2027-01-10')];
+    expect(corregir('2027-01-10', tomado)).toEqual([avisoDeFaltanteQueEraElPago('2027-01-10')]);
+    expect(corregir('2027-01-12', tomado)).toEqual([]);
+  });
+
   it('no avisa si queda después del conteo ni por un sobrante', () => {
     expect(corregir('2027-01-12')).toEqual([]);
     expect(corregir('2027-01-09', [ajuste('sobrante', '2027-01-10', ANTES_DE_ANOTARLO)])).toEqual([]);

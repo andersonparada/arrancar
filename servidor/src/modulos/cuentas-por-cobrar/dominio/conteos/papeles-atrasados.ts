@@ -121,11 +121,20 @@ export const avisoDeFaltanteQueEraElPago = (fecha: string): string =>
   'el ajuste y cuenten de nuevo.';
 
 /**
+ * Como el de un depósito, salvo que el dinero entregado el mismo día de un conteo que se ajustó sin tomarlo en cuenta
+ * también cuenta: pagar y contar el mismo día es lo normal.
+ */
+function cambioEnLoPagado(correccion: CorreccionEnElTiempo, ajuste: AjusteVigente): number {
+  if (loTomoEnCuenta(ajuste, correccion.anotadoEn)) return cambioEnLoSalido(correccion, ajuste);
+  return salidoAl(correccion.despues, ajuste.fecha);
+}
+
+/**
  * El día real de un pago de Planilla cambia lo que había salido a la fecha de un faltante ya ajustado: ese dinero puede
  * estar restado dos veces. No bloquea.
  */
 export function avisosDelPagoCorregido(correccion: CorreccionEnElTiempo, ajustes: readonly AjusteVigente[]): string[] {
-  const afectados = ajustes.filter((a) => a.tipo === 'faltante' && cambioEnLoSalido(correccion, a) !== 0);
+  const afectados = ajustes.filter((a) => a.tipo === 'faltante' && cambioEnLoPagado(correccion, a) !== 0);
   const fecha = ultimaFecha(afectados);
   return fecha === null ? [] : [avisoDeFaltanteQueEraElPago(fecha)];
 }
