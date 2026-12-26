@@ -272,10 +272,10 @@ Según el régimen cambia la partida mensual: el pequeño contribuyente lleva el
 | Paso | Qué se hace |
 |---|---|
 | CU-CT-k | CU-CT-d quedó hecho. Con el mes cerrado: reabrirlo, anular y volver a cerrar. Antes de imprimir un libro en definitivo o cerrar el primer ejercicio |
-| CT-ORI-t | Sin partida; motivo en el cierre |
+| CT-ORI-t | Hecho (2026-12-26): la conciliatoria lo explica, sin motivo |
 | CT-ORI-r | Reabrir la carga y corregir; con un mes ya cerrado, partida del contador |
 | CT-ORI-p | Partida del contador y marcar como resuelto |
-| CT-ORI-s | Partida del contador; no aplica sin crédito fiscal |
+| CT-ORI-s | Hecho (2026-12-26); al rectificar, partida del contador contra «IVA por rectificar» |
 | CT-INV-c, CT-ORI-j y CT-ORI-l | No aplican a esta finca |
 | CU-CT-e y f | Revisión del contador en diciembre |
 | Cada mes | Impuesto del mes, depreciación y la semana partida entre dos meses. Esta última se evita cortando la planilla a fin de mes |

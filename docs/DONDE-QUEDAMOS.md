@@ -10,6 +10,8 @@ decisiones e investigación con Opus).
 
 Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aquí y siga con la entrada «En marcha» más abajo.
 
+**CT-ORI-ST (2026-12-26), en su rama:** CT-ORI-s programado y CT-ORI-t cerrado con pruebas; faltan las confirmaciones de `diseno-contabilidad.md`, «CT-ORI-ST hecho».
+
 **Cómo se trabaja:**
 - **Agentes:** cada paso lo programa Sonnet (`programador-backend`/`-frontend`) en su worktree, con revisión adversarial de Opus
   (o de `seguridad`). Luego Sonnet corrige lo alto y lo medio. Los agentes corren `npm run revisar` y solo las pruebas de lo

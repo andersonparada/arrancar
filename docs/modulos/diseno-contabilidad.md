@@ -1338,8 +1338,8 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-ORI-p** | **Pendiente; antes del primer cliente que use Planilla con Contabilidad.** La partida automática al anular lo que recogió la apertura en Planilla: planilla, pago, abono, deuda, reintegro, retiro, condonación, declaración del IGSS, pago de ISR y anticipo anulado desde Bancos. Mientras tanto queda `con_error`, visible (CT-ORI-h1). Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «CT-ORI-h: diseño (2026-12-23)», sección 6, en `diseno-contabilidad.md` | backend | CT-ORI-h1 | — |
 | **CT-ORI-q** | **Hecho (2026-12-25) solo para quien empieza la contabilidad el mismo día que la empresa:** ahí no ocurre y queda la prueba (ver «CT-ORI-q hecho», al final). **Pendiente antes del primer cliente cuya contabilidad empiece después** (caso `posterior`): La partida automática al anular lo que recogió la apertura en Cultivos, salvo las labores (van en CT-ORI-h3): cargos, asignaciones, repartos, pérdidas, aplicaciones, cosechas, cierres y rentas. Mientras tanto queda `con_error`, visible. Lo anterior al inicio de la empresa sigue la regla de CU-9d. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «CT-ORI-h: diseño (2026-12-23)», sección 6, en `diseno-contabilidad.md` | backend | CT-ORI-h3 | — |
 | **CT-ORI-r** | **Pendiente; antes del primer cliente que use cada módulo con Contabilidad.** La partida automática al anular lo que recogió la apertura en Multimoneda (cierre cambiario), Inventarios (salidas, ajustes, traslados, deterioro y saldos iniciales), Caja chica y Cuentas por liquidar (fondo, reposición, arqueo, anticipo y liquidación) y Cuentas por pagar (saldos iniciales). Se puede partir por módulo. Mientras tanto queda `con_error`, visible. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «CT-ORI-h: diseño (2026-12-23)», sección 6, en `diseno-contabilidad.md` | backend | CT-ORI-h1 | — |
-| **CT-ORI-s** | **Pendiente; obligatorio antes del primer cliente en producción.** IVA de un mes declarado y reabierto: `periodoDeclarado` pasa a falso al reabrir y la anulación rebaja el IVA crédito en lugar de `iva_por_rectificar`. Debe decidir que la declaración **se presentó**, no que el período esté abierto hoy, para toda compra y nota, con `libro-de-compras.periodos.control_de_declarados` encendido o apagado. El diseño dice cómo se salda `iva_por_rectificar` al presentar la rectificación. La nota de crédito anulada (el crédito aumentaría) la dictamina antes `contador-guatemala`, con el texto oficial del art. 20 de la Ley del IVA. Prueba: la fila «período declarado» de CT-ORI-h1 con el mes reabierto. Ver «Respuesta del representante del usuario (2026-12-23): CT-ORI-h, P-1 a P-7 y hallazgos de la revisión», punto 4 | backend | CT-ORI-h1 | — |
-| **CT-ORI-t** | **Pendiente; obligatorio antes del primer cliente en producción.** Compra con partida propia, anulada por error de captura en un mes posterior con el suyo abierto: la partida se anula y el mayor de ese mes queda en 0, pero Cuentas por pagar la sigue contando hasta la anulación (Q11,200 de diferencia, ya hoy). El diseño compara reversar siempre que la anulación caiga en un mes posterior (lo que recomienda el contador) con que el auxiliar siga al mayor, como en CT-ORI-j; dice qué pasa al regenerar un mes, revisa la compra reversada con una accesoria anulada y deja una sola regla para CT-ORI-j y CT-ORI-t. La valida `contador-guatemala` y vuelve al representante. Ver «Respuesta del representante del usuario (2026-12-23): CT-ORI-h, P-1 a P-7 y hallazgos de la revisión», punto 8 | backend | CT-ORI-h1 | — |
+| **CT-ORI-s** | **Hecho (2026-12-26, servidor y textos del cliente; marcado CT-ORI-ST).** «Se declaró» es un hecho del documento (hay una declaración de su período posterior a su registro); con IVA declarado se reversa aunque el mes siga abierto, y lo declarado se anula, no se elimina. Sin migración, permisos ni configuración. Ver «CT-ORI-ST hecho (2026-12-26)», al final | backend | CT-ORI-h1 | — |
+| **CT-ORI-t** | **Hecho (2026-12-26; marcado CT-ORI-ST): sin código nuevo.** La diferencia de Q11,200 ya la explica la conciliatoria de DEMO-6j (`anulada_despues`); R3 del dictamen no se programó (D-1, pendiente de que la confirmen el contador y el representante). Se agregaron las pruebas. Ver «CT-ORI-ST hecho (2026-12-26)», al final | backend | CT-ORI-h1 | — |
 | **CT-ORI-i** | **Hecho (2026-12-23)**, con sus decisiones y pendientes en «CT-ORI-i hecho (2026-12-23)», al final. Con la apertura sin armar no se imprime ningún libro en definitivo (`apertura_sin_armar`, 422); la copia sí, con una leyenda. El cierre del ejercicio, cuando se programe, lleva la misma regla. La revisión del cierre de la carga y la vista previa nombran también al módulo apagado que solo tenía registros tardíos, y avisan, con el módulo y el monto, de la compra tardía con líneas de activo fijo o de inventario de un módulo apagado. Pruebas: los cuatro libros rechazados con la carga abierta, con la apertura cancelada y por falta de enlaces, sin gastar folios ni dejar meses definitivos; permitidos al armarla, también sin saldos que llevar; la copia con su leyenda; los dos avisos cuando salen y cuando no. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8», decisiones 3 y 5 | backend | CT-ORI-f | — |
 | **CT-ORI-j** | **Pendiente; antes del primer cliente con Inventarios, Activos fijos y Contabilidad.** Salida de Inventarios a una obra, anulada en otro mes: el auxiliar sigue contando el costo hasta el día antes de anularlo y el mayor ya no lo tiene. El auxiliar debe seguir al mayor: si la partida se anuló, el costo no cuenta en ningún corte; si se reversó porque el mes estaba cerrado, cuenta hasta el día antes de la reversa (`costoSql` y su copia en la `0027`, con una migración nueva). Pruebas: primero, una que reproduzca el descuadre; anulada dos meses después, con el mes de la salida abierto y cerrado en Contabilidad; la cuadratura de cada mes sin diferencias; salida anterior al inicio de la contabilidad, con la apertura rearmada y sin rearmar; eliminar el activo. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 6 | backend | CT-ORI-f | — |
 | **CT-FI-a** | **Hecho (servidor, 2026-12-23; ver «CT-FI hecho», al final).** La fecha de efecto de una compra sale de su emisión (`fechaEmision`, que ya viene en el evento) y del inicio vigente de la empresa, al contabilizar y al reprocesar, no de la que guardó el evento. No mueve partidas ya hechas. Es el que más importa de los cinco que salieron de CU-9d: sin él, una deuda puede quedar fuera de la contabilidad. Pruebas: compra al crédito del 20/12/2026 por Q896.00, registrada con inicio el 01/01/2027, y la empresa y la contabilidad pasan al 01/02/2027: lleva partida del 01/02/2027 (Debe gasto 800.00 e IVA crédito 96.00; Haber Proveedores 896.00), no está en la apertura al 31/01/2027 y febrero cuadra; igual con una del 10/01/2027; sin crédito fiscal, todo va al gasto. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Diseño: «CT-FI: diseño de datos (2026-12-23)», al final; se programa junto con los otros dos. Ver «Respuesta del representante del usuario (2026-12-23): CU-9d», punto 3, en `diseno-cultivos.md` | backend | — | — |
@@ -8995,7 +8995,7 @@ El dato sale del **primer** cambio que la apertura no recogió, sea cual sea el 
 | En la puente, con crédito y el módulo de la puente **apagado al armar** | Proveedores 11,200 | Transitoria 10,000; IVA crédito 1,200 |
 
 - **Las notas no llevan retenciones:** `calculador-de-retenciones.ts` no propone ninguna para ellas. Por eso no importa que Cuentas por pagar use el total de la nota y Contabilidad el neto.
-- **Período declarado.** Con `libro-de-compras.periodos.control_de_declarados` encendido hay que reabrir el mes para anular, y al reabrir `periodoDeclarado` pasa a falso: esa fila solo se puede probar con el control apagado. CT-ORI-s lo corrige.
+- **Período declarado.** Desde CT-ORI-ST (2026-12-26), `periodoDeclarado` sale de la declaración que incluyó el documento, no del estado del mes: reabrirlo no la borra y la fila vale con el control encendido o apagado.
 - **Nota de crédito anulada de un mes declarado:** el crédito aumentaría y quizá no se pueda rectificar. La ayuda pide que el contador lo revise y no promete que ese IVA se recupere (CT-ORI-s).
 - **Con F = E la apertura no recoge ninguna compra:** la fecha de efecto nunca es anterior a E. Las pruebas necesitan E antes de F.
 - **Causa del emisor en Caja chica:** el comprobante sigue vigente «por resolver» y `documentos_por_asignar` queda con saldo hasta resolverlo, como hoy.
@@ -9034,7 +9034,7 @@ En `activos-fijos/…/puente-de-compras.drizzle.ts` y en `inventarios/…/lectur
 - La segunda la sabe Contabilidad, no el módulo. La pregunta `contabilidad.saldos_de_auxiliares` gana un campo opcional, `comprasReversadasDespues` (ids de documentos), solo con propósito de cuadratura. Así no se crea una dependencia circular entre módulos.
 - Va **en el mismo commit** que la partida: si no, una compra anulada antes de armar llegaría a la apertura en cero y el Haber dejaría la puente en −10,000.
 - **Prueba obligada:** compra con partida propia del 10/02, por Q10,000, anulada el 05/03 por error de captura con febrero abierto. El mayor y la puente dan 0 en febrero y en marzo.
-- **Queda fuera:** Cuentas por pagar cuenta esa misma compra en febrero (Q11,200 de diferencia). Ya pasa hoy y lo corrige **CT-ORI-t**.
+- **Queda fuera:** Cuentas por pagar cuenta esa misma compra en febrero (Q11,200 de diferencia). Ya pasa hoy y lo corrige **CT-ORI-t**. (Cerrado: DEMO-6j la explica en las Cuadraturas y CT-ORI-ST lo probó.)
 
 La bandeja «Por capitalizar» y la de «Por recibir» no cambian: ahí una compra anulada sigue sin verse.
 
@@ -10042,3 +10042,193 @@ la carga sale en `costos_anteriores_al_inicio`, que pide motivo, y al anular que
 2. Se confirma la salida a mano del reparto, solo hasta CT-ORI-p. Ese paso define qué hace Planilla con un período terminado antes del inicio de la empresa y prueba anular ese reparto.
 3. En la primera finca, la contabilidad empieza el mismo día que la empresa.
 
+
+
+## CT-ORI-ST hecho (2026-12-26)
+
+Programado según el dictamen de abajo, con las correcciones del plan técnico vistas en el código. Sin migración,
+permisos, configuración, RLS ni Excel.
+
+**Qué hace**
+
+- **R1.** El libro pregunta `declaradoDesde(periodo, creadoEn)`: la última declaración o rectificación del período hecha
+  desde que se registró el documento. Lo de fuera del libro (`muestraEnReportesSat` falso) nunca iba en ella. El evento
+  `documento_anulado` sigue en versión 2.
+- **R2.** `conElIvaDeclarado`: si el documento se declaró y alguna partida vigente tiene una línea de IVA crédito, se
+  reversan todas. El descarte de Activos fijos tiene otro origen y lo deshace su propio evento; cuadra con descarte en el
+  mes de la compra y en el de la anulación.
+- **R4.** Con crédito fiscal, eliminar lo declarado responde 409 `documento_ya_declarado`, con el bloqueo encendido o no
+  (encendido y sin reabrir sigue saliendo `periodo_declarado`).
+- Al anular lo declarado se pide rectificar (y en la nota de crédito, consultarlo); los textos no citan artículos.
+- **Cómo se salda «IVA por rectificar»:** partida manual al presentar la rectificación (dictamen, sección 3).
+
+**Decisiones (el representante puede revertirlas)**
+
+- **D-1. R3 no se programó; CT-ORI-t se cierra con DEMO-6j.** La compra anulada por error de captura sigue contando en
+  el auxiliar del mes hasta el día de anularla, y la conciliatoria `anulada_despues` la explica: nada queda sin
+  explicar ni pide motivo. Con R3 y esa regla a la vez habría una diferencia nueva de −Q11,200. **Contradice R3 del
+  dictamen: falta que lo confirmen `contador-guatemala` y el representante.** Si prefieren R3, es un paso aparte que
+  además quita la regla C, excluye esas compras de la regla B y rehace las pruebas de DEMO-6j.
+- **D-2. Lo declarado no se elimina**, aun con el bloqueo apagado: cambia lo que antes se permitía. Falta la
+  confirmación del representante.
+- **Art. 20.** El representante pidió su texto oficial antes de programar y no se pudo leer: se programó igual porque
+  las partidas no dependen de él y los textos no citan artículos. Falta cotejarlo.
+- Los textos de la pantalla de períodos aclaran «con crédito fiscal» en lo de no eliminar.
+
+**Pendientes y casos con salida a mano**
+
+- Lo de la sección 8 del dictamen; CT-ORI-j sigue aparte.
+- Las partidas sin rol de línea (anteriores a CT-ORI-m) no se reconocen como IVA y se anulan como antes; no hay
+  empresas en producción.
+- Regla B en las puentes: si la baja cae en un mes ya cerrado puede dar una diferencia falsa; motivo en el cierre.
+- Registrar y declarar al mismo tiempo con el bloqueo apagado puede contar el documento como declarado.
+- Ventas declaradas y anuladas: R2 solo mira el IVA crédito; el débito fiscal no se revisó.
+- El plazo de CT-ORI-s («antes del primer cliente que use Contabilidad con crédito fiscal») ya no aplica: está hecho.
+
+### Dictamen del contador (CT-ORI-s y CT-ORI-t, 2026-12-26)
+
+**Veredicto:** el diseño escrito es **correcto con ajustes**. Los dos pasos caben en uno solo de servidor, sin migración, permisos ni configuración nuevos. Es lectura de código y diseños; no se corrió ninguna prueba.
+
+**Prioridad:** ninguno frena a la finca. `lista-primer-cliente-finca.md` (líneas 275 y 278) ya los dejó «a mano». `diseno-contabilidad.md` (1341 y 1342) todavía dice «obligatorio antes del primer cliente en producción»: hay que alinear las dos.
+
+#### 1. Qué está hecho de verdad
+
+| Tema | En el código | Falta |
+|---|---|---|
+| IVA a `iva_por_rectificar` | Sí. `AjustadorDeReversa` lo hace por el rol de la línea (CT-ORI-m), también en lo que recogió la apertura | Solo actúa al **reversar** |
+| Error de captura con el mes contable abierto | `CanceladorDePartidas.deshacer` **anula** la partida e ignora `periodoDeclarado` | El mayor pierde un IVA ya declarado. **El diseño no lo menciona** |
+| Mes declarado y reabierto | `ControlDePeriodosEnBaseDeDatos.estadoDe` solo mira el estado de hoy | Al reabrir da falso. El historial (`declaraciones_de_periodos`) sí conserva la declaración |
+| Compra registrada **después** de declarar | Con el control apagado, da «declarado» | Ese IVA nunca se declaró: no va a rectificar |
+| Eliminar en un mes declarado | Permitido con el control apagado; su evento no dice si se declaró | Se borra la prueba de algo declarado |
+| Puentes de Activos fijos e Inventarios | Ya siguen al mayor (`compraQueCuentaEnLaPuente` y `comprasReversadasDespues`) | — |
+| Cuentas por pagar | Cuenta lo anulado hasta el día de anularlo (`saldos-al-corte.sql.ts`) y no usa `comprasReversadasDespues` | Es la diferencia de Q11,200 |
+
+#### 2. Reglas
+
+**R1. «Se declaró» es un hecho del documento, no del estado del mes (s).** `periodoDeclarado` es verdadero si existe una declaración o rectificación de ese período, distinta de una reapertura, con `creado_en` igual o posterior al del documento. Reabrir no la borra y el control encendido o apagado no influye.
+
+**R2. IVA declarado: siempre se reversa (s).** Si `periodoDeclarado` es verdadero y alguna partida vigente del documento tiene una línea `iva_credito_fiscal`, se reversan **todas** sus partidas (también descarte o marca) con la fecha de la anulación, aunque el mes siga abierto. Se decide una vez por documento, para no reversar la compra y anular su accesoria. Sin línea de IVA crédito, R2 no aplica.
+
+**R3. El auxiliar sigue al mayor (t).** En la cuadratura, una compra anulada cuenta en Cuentas por pagar solo si la recogió la apertura y se anuló después del corte, o si su partida se reversó después del corte. Si la partida se **anuló**, no cuenta en ningún corte. Es la regla de las puentes y la ya decidida para CT-ORI-j: queda una sola.
+
+**R4. No se elimina lo ya declarado (s).** Si la empresa tiene crédito fiscal y el documento estaba en una declaración, solo se puede **anular**.
+
+##### Por qué cambio mi recomendación en CT-ORI-t
+Antes recomendé reversar siempre que la anulación cayera en un mes posterior. La retiro:
+
+| | Reversar siempre | El auxiliar sigue al mayor (**elegida**) |
+|---|---|---|
+| Error de captura de febrero | Febrero conserva Q10,000 de gasto que nunca existió | Febrero queda en 0 |
+| Contra el Libro de compras | Mayor con IVA de 1,200; libro en 0 | Los dos en 0 |
+| Error de diciembre visto en enero, sin declarar | El gasto queda en el año equivocado | Año correcto |
+| Regenerar febrero | Bloqueado (`reversa_en_otro_periodo`) | Se puede |
+| Código | Cambia el motor | Una condición que ya existe |
+
+Con IVA declarado sí se reversa, porque el mayor debe conservar lo que se presentó.
+
+#### 3. Partidas y cuadre
+Compra del 10/02/2027 por Q11,200.00 (10,000.00 más IVA de 1,200.00), anulada el 05/03/2027, con febrero contable abierto.
+
+**A. General, error de captura, sin declarar.** La partida de febrero se anula; no hay partida nueva.
+
+**B. General, febrero ya declarado, reabierto o no, con cualquier causa.** Partida del 05/03:
+
+| Cuenta | Debe | Haber |
+|---|---:|---:|
+| Proveedores | 11,200.00 | |
+| Gasto | | 10,000.00 |
+| IVA por rectificar | | 1,200.00 |
+
+**C. Pequeño contribuyente o empresa sin crédito fiscal.** La compra fue Debe gasto 11,200.00 / Haber Proveedores 11,200.00.
+- Error de captura: se anula, aunque el mes esté declarado.
+- FEL anulada por el emisor: el 05/03, Debe Proveedores 11,200.00 / Haber gasto 11,200.00.
+
+**D. Nota de crédito de Q1,120.00 ya declarada y luego anulada (general).** El 05/03: Debe gasto 1,000.00 e IVA por rectificar 120.00 / Haber Proveedores 1,120.00.
+
+**Cuadre (saldos acumulados):**
+
+| Caso | Corte | Proveedores, mayor | CxP, cuadratura | IVA crédito | IVA por rectificar | Libro de compras de febrero |
+|---|---|---:|---:|---:|---:|---|
+| A | 28/02 | 0 | 0 (hoy 11,200) | 0 | 0 | 0 |
+| A | 31/03 | 0 | 0 | 0 | 0 | 0 |
+| B | 28/02 | 11,200 | 11,200 | 1,200 | 0 | Declarado: 1,200 |
+| B | 31/03 | 0 | 0 | 1,200 | −1,200 | Hoy: 0 = 1,200 − 1,200 |
+| C, error | 28/02 y 31/03 | 0 | 0 | — | — | 0 |
+| C, emisor | 28/02 | 11,200 | 11,200 | — | — | 0 |
+| C, emisor | 31/03 | 0 | 0 | — | — | 0 |
+
+El IVA crédito se muestra antes de la partida mensual de liquidación que hace el contador.
+
+**Cómo se salda «IVA por rectificar»** (partida manual al presentar la rectificación):
+- **Resulta impuesto por pagar:** Debe IVA por rectificar 1,200.00 / Haber Bancos 1,200.00. Intereses y mora, en líneas aparte; su deducibilidad la decide el contador.
+- **Solo baja el remanente de crédito:** Debe IVA por rectificar 1,200.00 / Haber IVA crédito fiscal 1,200.00.
+- **Nota de crédito (D), si la SAT acepta el aumento:** Debe IVA crédito 120.00 / Haber IVA por rectificar 120.00. **Si no lo acepta:** Debe gasto (el contador define si es deducible) / Haber IVA por rectificar.
+
+#### 4. Dictamen sobre la nota de crédito anulada
+
+| | |
+|---|---|
+| **Ley** | Art. 20 de la Ley del IVA: el crédito se reporta en su mes o, como máximo, en los dos siguientes. Art. 106 del Código Tributario: se puede rectificar antes de ser notificado de la audiencia; si resulta impuesto y se paga junto con la rectificación, los intereses bajan 50 % y la mora 85 % |
+| **Práctica** | Según Deloitte (2019), el sistema de la SAT no deja aumentar el crédito al rectificar meses anteriores. Prensa Libre dice lo mismo, pasado el plazo del art. 20 |
+| **Mi opinión** | El crédito de la factura original se reportó a tiempo y la nota anulada solo lo había rebajado. Es defendible, pero no seguro: se deja en «IVA por rectificar» y no se promete recuperarlo |
+
+**Límite de las fuentes:** no pude leer el texto oficial de los arts. 17 y 20 (los PDF no se dejaron extraer). El art. 20 viene de una transcripción secundaria; el 106, de un resumen de Wikisource; Deloitte y Prensa Libre, de extractos del buscador. El representante pidió el texto oficial antes de programar CT-ORI-s. Las partidas no dependen de él, pero **los textos no deben citar artículos** hasta cotejarlo.
+
+#### 5. Qué se programa
+**Sin tablas ni migración**: la restricción única `(empresa, período, secuencia)` ya sirve de índice. Permisos: los de hoy.
+
+| Dónde | Cambio |
+|---|---|
+| Libro de compras: `ControlDePeriodos`, su versión Drizzle y su doble | Método nuevo `declaradoDesde(periodo, creadoEn)`: devuelve la última declaración que incluyó el documento, o `null` |
+| `anular-documento.ts` | El evento usa ese método en vez de `estadoDe`. Sigue en versión 2 |
+| Caso de uso de eliminar | Rechazo de R4 (409, `documento_ya_declarado`) |
+| `cancelador-de-partidas.ts`, `cancelar` | R2: decide la forma una vez, mirando todas las partidas vigentes |
+| Cuentas por pagar: `responder-saldos-de-auxiliares.ts` y `saldos-para-contabilidad.drizzle.ts` | R3: recibe `comprasReversadasDespues` y el inicio contable, y reutiliza `compraQueCuentaEnLaPuente` con `documento_id`. Solo para documentos con origen `libro_de_compras`; los saldos iniciales, como hoy. Solo con propósito de cuadratura |
+
+El reporte de saldos de Cuentas por pagar **no cambia**: sigue mostrando lo que se debía según lo registrado ese día.
+
+**Textos**
+- Al anular, en vez del aviso genérico: «Este documento ya se declaró en 2027-02 (SAT-2237 nº 123). Presente la rectificación en la SAT y declare otra vez ese mes aquí.»
+- Si es nota de crédito, se agrega: «Al anularla sube su crédito fiscal y la SAT puede no aceptarlo. Consúltelo con su contador antes de rectificar.»
+- Al eliminar: «Este documento ya se declaró en 2027-02. No se puede eliminar: anúlelo, para que quede el registro.»
+- `textos-de-periodos.ts`, línea 21: quitar «y eliminar» y agregar «Lo que ya iba en una declaración se anula, no se elimina».
+- Sin crédito fiscal no sale ninguno.
+
+#### 6. Pruebas
+
+| # | Caso | Resultado |
+|---|---|---|
+| 1 | A | Partida anulada; mayor y CxP en 0 en febrero y marzo |
+| 2 | B sin reabrir (control apagado) y B reabierto (encendido) | La misma partida; mayor y CxP: 11,200 en febrero y 0 en marzo; IVA crédito 1,200 y por rectificar −1,200 |
+| 3 | Declarado el 15/03, compra registrada el 20/03 en febrero y anulada el 22/03 | Se anula; IVA por rectificar 0 |
+| 4 | Pequeño contribuyente y sin crédito, mes declarado, error de captura | Se anula; sin línea de IVA ni aviso |
+| 5 | FEL anulada por el emisor, sin crédito | Reversa por 11,200; CxP 11,200 en febrero y 0 en marzo |
+| 6 | D | Por rectificar +120; Proveedores 0 |
+| 7 | B con ISR retenido de 500 | Debe Proveedores 10,700 y retención 500 / Haber gasto 10,000 e IVA por rectificar 1,200 |
+| 8 | B en la puente, con descarte en febrero y con descarte en marzo | Puente igual a su auxiliar en los dos cortes |
+| 9 | Febrero contable cerrado, sin declarar | Reversa en marzo con IVA crédito −1,200; CxP cuadra |
+| 10 | Compra recogida por la apertura y anulada después | CxP como hoy, sin cambio |
+| 11 | Regenerar febrero | En A se puede; en B, `reversa_en_otro_periodo` |
+| 12 | Eliminar lo declarado, con y sin crédito fiscal | 409; sin crédito, como hoy |
+| 13 | Sin enlace de «IVA por rectificar» | `con_error`, `falta_enlace`; se resuelve al reprocesar |
+
+#### 7. Decisiones de producto (resueltas con criterio escrito; el representante puede revertirlas)
+
+| # | Decisión | Criterio usado |
+|---|---|---|
+| D-1 | En CT-ORI-t, el auxiliar sigue al mayor, y no reversar siempre | «Lo más corto que dé cifras correctas en el uso normal» (2026-12-24) y la regla ya aprobada para CT-ORI-j. **Debe volver al representante**: su punto 8 así lo pide |
+| D-2 | R4: no eliminar lo declarado, aun con el control apagado | «La regla vale con el control encendido o apagado» (punto 4). **Cambia lo que hoy se permite** |
+| D-3 | El reporte de saldos de CxP no cambia | Lo más corto; el cierre ya cuadra |
+
+#### 8. Qué queda fuera
+- **Compra de diciembre ya declarada, anulada en 2027 con 2026 abierto:** el gasto se rebaja en 2027. A mano: el 31/12/2026, Debe ajustes de ejercicios anteriores 10,000 / Haber gasto 10,000; en la fecha de la reversa, Debe gasto 10,000 / Haber ajustes 10,000. Conviene decirlo en la ayuda del cierre.
+- **FEL anulada por el emisor antes de declarar (general):** el mayor muestra Q1,200 de IVA en febrero y el libro 0; se iguala en marzo.
+- **Compra registrada tarde en un mes declarado:** ese IVA adicional lo revisa el contador.
+- **Declaración presentada en la SAT pero no marcada en Arrancar:** el sistema no la conoce; sigue el aviso genérico.
+- **Partida automática al presentar la rectificación:** es manual (sección 3).
+- **CT-ORI-j:** adopta R3, pero su `costoSql` se programa aparte.
+- **Sin revisar:** el mismo corte en Caja chica y Cuentas por liquidar (`documentos_por_asignar`), y qué hace Cuentas por pagar al anular una compra que ya tiene pagos.
+
+**Preguntas al representante:** ¿confirma D-1 y D-2? ¿La fila de s y t pasa a «antes del primer cliente que use Contabilidad con crédito fiscal» (s) y «con Contabilidad» (t)?
+
+**Fuentes:** [Ley del IVA, transcripción secundaria del art. 20](https://livinginguatemala.com/es/tramites/visor-iva-sat/) · [Decreto 27-92, PDF del TSE, no leído](https://www.tse.org.gt/images/UECFFPP/leyes/decreto_27-92-iva.pdf) · [Código Tributario, art. 106](https://es.wikisource.org/wiki/C%C3%B3digo_Tributario_de_la_Rep%C3%BAblica_de_Guatemala_(Decreto_Ley_6-91)) · [Deloitte, septiembre de 2019](https://www.deloitte.com/content/dam/Deloitte/gt/Documents/tax/notas-fiscales/190912-taxalert-septiembre.pdf) · [Prensa Libre](https://www.prensalibre.com/?p=7620117) (enlace probable: el buscador no ligó cada extracto con su página)

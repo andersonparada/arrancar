@@ -678,7 +678,7 @@ Mientras no se arregle, la demo no debe abrir Cuadraturas al 30/11 después de r
 
 ### DEMO-6j
 
-- Para el representante (pregunta 2 del contador): que Cuentas por pagar deje de mostrar en cortes pasados las facturas anuladas por error de captura o que no son de la empresa; iría en un paso aparte.
+- Para el representante (pregunta 2 del contador): que Cuentas por pagar deje de mostrar en cortes pasados las facturas anuladas por error de captura o que no son de la empresa; iría en un paso aparte. CT-ORI-ST (2026-12-26) lo deja como está (la conciliatoria lo explica); falta confirmarlo.
 - Para el representante (pregunta 3): avisar al registrar una factura de un mes cerrado con qué fecha se asentará.
 - Pregunta 1 del contador: implementé su recomendación (lo explicado por completo solo avisa); conviene que el representante la confirme.
 - Ventas y cobros necesitará la misma regla de conciliatorias al conectarse a Contabilidad. Kárdex, Cultivos, Activos fijos y Planilla quedan sin revisar.

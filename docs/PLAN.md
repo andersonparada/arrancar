@@ -8770,3 +8770,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   permisos); subir topes y apagar funciones usan la regla de BLOQUEO-30; y la hoja de alta se completa. Sin migración ni
   permisos nuevos del sistema. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`, «ALTA-3: cómo
   quedó».
+- **2026-12-26 — Contabilidad CT-ORI-s y t (marcado CT-ORI-ST).** El IVA de un documento que ya se declaró se conserva en
+  el mayor: al anularlo se reversa y va a «IVA por rectificar», aunque el mes se haya reabierto o siga abierto, y con
+  crédito fiscal lo declarado ya no se elimina. La diferencia de una compra anulada en un mes posterior ya la explicaba
+  DEMO-6j: solo se probó. Sin migración ni permisos. Por confirmar (contador y representante) las decisiones en
+  `docs/modulos/diseno-contabilidad.md`, «CT-ORI-ST hecho».
