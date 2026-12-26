@@ -81,6 +81,9 @@ const OPCIONES_EN_DIA_CORTO = {
 };
 const corto = computed(() => esCorta(props.persona));
 const enDescanso = computed(() => props.persona.descanso === 'si');
+/** En un día corto, «Se fue antes» ya dio el motivo: no se vuelve a preguntar, salvo que fuera otro. */
+const otroMotivo = ref(false);
+const yaDicho = computed(() => corto.value && props.causa === 'acordado' && !enDescanso.value && !otroMotivo.value);
 type Eleccion = keyof typeof OPCIONES | keyof typeof OPCIONES_EN_DESCANSO;
 const opciones = computed(() => {
   if (enDescanso.value) return OPCIONES_EN_DESCANSO as Record<Eleccion, string>;
@@ -143,7 +146,11 @@ const elegida = computed(() => {
         :corto="corto"
         @update:model-value="emit('horas', $event)"
       />
-      <template v-if="incompleta && !enDescanso">
+      <p v-if="incompleta && yaDicho" class="text-sm">
+        Motivo: se fue antes.
+        <BotonBase variante="fantasma" pequeno @click="otroMotivo = true">Fue por otra cosa</BotonBase>
+      </p>
+      <template v-else-if="incompleta && !enDescanso">
         <p class="text-sm">¿Por qué no fue el día entero?</p>
         <OpcionesDelDia
           etiqueta="Por qué no fue el día entero"

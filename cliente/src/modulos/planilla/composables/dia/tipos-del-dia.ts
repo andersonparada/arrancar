@@ -63,6 +63,8 @@ export interface DiaEnEdicion {
   nadieTrabajo: boolean;
   /** El horario corto con que se anota; sin él, día corriente. */
   horasCortas?: string;
+  /** Qué horas escritas revisar tras cambiar cuántas es el día; no viaja. */
+  avisoDeHoras?: string;
   causaComun: api.CausaDelDiaIncompleto | null;
   personas: PersonaDelDiaEnEdicion[];
   tarjetas: TarjetaEnEdicion[];

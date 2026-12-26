@@ -37,6 +37,8 @@ const porMarcar = computed(() =>
 const marcarATodos = () => porMarcar.value.forEach((p) => edicion.marcar(dia.value, p, 'presente'));
 const franja = computed(() => franjaDelDia(dia.value.personas, props.fecha));
 const pendiente = computed(() => reglas.sinCausa(dia.value, props.formas).length > 0);
+/** Se pregunta mientras alguien no tenga motivo; contestada para todos, queda a la vista para cambiarla. */
+const preguntaGeneral = computed(() => incompletos.value && (pendiente.value || !!dia.value.causaComun));
 
 const pregunta = ref<HTMLElement | null>(null);
 /** El primer medio día pregunta la causa arriba de la lista: que se vea. */
@@ -118,7 +120,7 @@ function medioDiaParaTodos(): void {
         </BotonBase>
       </div>
       <div
-        v-if="incompletos"
+        v-if="preguntaGeneral"
         ref="pregunta"
         class="space-y-2 rounded-xl bg-trigo-300/30 p-3"
         :role="pendiente ? 'alert' : undefined"

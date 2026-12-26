@@ -29,7 +29,7 @@ const HORAS = { '3': '3 horas', '4': '4 horas', '5': '5 horas', '6': '6 horas' }
         :elegida="String(Number(dia.horasCortas)) as keyof typeof HORAS"
         @elegir="horarios.usarHorario(dia, $event)"
       />
-      <BotonBase variante="fantasma" pequeno @click="horarios.aplicarHorario(dia, null)">No fue así</BotonBase>
+      <BotonBase variante="fantasma" pequeno @click="horarios.usarDiaCompleto(dia)">No fue así</BotonBase>
     </template>
   </div>
   <BotonBase v-if="porUsar" variante="secundario" pequeno @click="horarios.usarHorario(dia, porUsar)">
@@ -41,7 +41,14 @@ const HORAS = { '3': '3 horas', '4': '4 horas', '5': '5 horas', '6': '6 horas' }
     pequeno
     @click="horarios.usarDiaCompleto(dia)"
   >
-    Usar el día completo en este día
+    Ese día se trabajó completo, no {{ horarios.horasEnTexto(dia.horasCortas!) }}
   </BotonBase>
+  <p
+    v-if="dia.avisoDeHoras"
+    class="rounded-xl bg-amber-50 p-3 text-sm text-amber-950 ring-1 ring-amber-300 dark:bg-amber-950/30 dark:text-amber-100 dark:ring-amber-700"
+    role="alert"
+  >
+    {{ dia.avisoDeHoras }}
+  </p>
   <p v-if="horarios.debeAvisarALaOficina(dia, fecha, horario)" class="text-sm">{{ horarios.AVISE_A_LA_OFICINA }}</p>
 </template>

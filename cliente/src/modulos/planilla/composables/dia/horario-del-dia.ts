@@ -1,4 +1,5 @@
 import { esSabado } from './causas-del-dia';
+import { revisarLasHoras } from './horas-al-cambiar-el-horario';
 import { comoNumero } from './numeros-del-dia';
 import type { DiaEnEdicion, PersonaDelDiaEnEdicion } from './tipos-del-dia';
 import type { HorarioDeLaPantalla } from '../../servicios/dias-de-cuadrilla.tipos';
@@ -36,10 +37,19 @@ function olvidarLaJornadaNormal(dia: DiaEnEdicion): void {
   }
 }
 
-/** «Así es nuestro sábado» o «usar el horario»: se rehace para todos, y nadie queda de «medio día». */
-export function usarHorario(dia: DiaEnEdicion, horas: string): void {
+/** Cambiar en la pantalla cuántas horas es el día: lo escrito en horas se ajusta o se avisa. */
+function cambiarHorario(dia: DiaEnEdicion, horas: string | null): void {
+  const antes = new Map(dia.personas.map((p) => [p.ref, p.horasDeJornada]));
   aplicarHorario(dia, horas);
   olvidarLaJornadaNormal(dia);
+  const aviso = revisarLasHoras(dia, antes);
+  if (aviso) dia.avisoDeHoras = aviso;
+  else delete dia.avisoDeHoras;
+}
+
+/** «Así es nuestro sábado» o «usar el horario»: se rehace para todos, y nadie queda de «medio día». */
+export function usarHorario(dia: DiaEnEdicion, horas: string): void {
+  cambiarHorario(dia, horas);
   for (const persona of dia.personas) {
     if (persona.candado === null) persona.medioDia = false;
   }
@@ -47,8 +57,7 @@ export function usarHorario(dia: DiaEnEdicion, horas: string): void {
 
 /** Ahora rige «todo el día»: las horas cortas se quitan y lo que cada quien vino se mide sobre su jornada. */
 export function usarDiaCompleto(dia: DiaEnEdicion): void {
-  aplicarHorario(dia, null);
-  olvidarLaJornadaNormal(dia);
+  cambiarHorario(dia, null);
 }
 
 /** El horario que rige y el del día no coinciden: se ofrece usar el que rige, nunca solo. */

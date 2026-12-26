@@ -11,6 +11,7 @@ import { porId } from '../../composables/dia/reglas-del-dia';
 import { usarPantallaDelDia } from '../../composables/dia/usar-pantalla-del-dia';
 import AsistenciaDelDia from './AsistenciaDelDia.vue';
 import EncabezadoDelDia from './EncabezadoDelDia.vue';
+import FilaDeAsistencia from './FilaDeAsistencia.vue';
 import FormularioDelDia from './FormularioDelDia.vue';
 import PersonasNuevasDelDia from './PersonasNuevasDelDia.vue';
 import TarjetaDeLabor from './TarjetaDeLabor.vue';
@@ -87,6 +88,25 @@ describe('las piezas de «El día de la cuadrilla»', () => {
     expect(html).toContain('¿Por qué fue medio día?');
     expect(html).toContain('aria-pressed="true"');
     expect(html).toContain('Medio día · llovió');
+  });
+
+  it('tras «Se fue antes» en un día corto no se vuelve a preguntar el motivo, ni arriba ni en la fila', async () => {
+    const horario = { modo: 'corto' as const, horas: '4.00', puedeResponder: true };
+    const dia = edicion.diaPropuesto({ ...pantallaDePrueba(), horario });
+    const ana = dia.personas[0]!;
+    edicion.ponerUnasHoras(dia, ana);
+    edicion.escribirUnasHoras(dia, ana, '2');
+    ana.causa = 'acordado';
+
+    const lista = await pintar(AsistenciaDelDia, { modelValue: dia, formas, fecha: '2027-01-16', horario });
+    const causas = { acordado: 'Se fue antes', lluvia: 'Llovió' };
+    const datos = { persona: ana, abierta: true, incompleta: true, causa: 'acordado', causas, porHora: false };
+    const fila = await pintar(FilaDeAsistencia, datos);
+
+    expect(lista).not.toContain('¿Por qué no fue el día entero?');
+    expect(fila).toContain('Motivo: se fue antes.');
+    expect(fila).toContain('Fue por otra cosa');
+    expect(fila).not.toContain('¿Por qué no fue el día entero?');
   });
 
   it('bloqueado, no se puede cambiar de cuadrilla ni de fecha', async () => {
