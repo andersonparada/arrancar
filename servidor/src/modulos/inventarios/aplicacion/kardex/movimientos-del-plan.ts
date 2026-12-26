@@ -42,6 +42,7 @@ function referenciasDelLibro(documento: DocumentoGuardado, renglon: RenglonDePla
     lineaDeCompraId,
     documentoDeCompraId: lineaDeCompraId ? documento.documentoDeCompraId : null,
     movimientoDeOrigenId: renglon.movimientoDeOrigenId ?? null,
+    lineaDeOrigenId: renglon.lineaDeOrigenId ?? null,
     fechaDeCapa: renglon.fechaDeCapa ?? null,
   };
 }

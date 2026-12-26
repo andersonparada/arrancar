@@ -114,7 +114,10 @@ describe('cálculo de las líneas de una venta', () => {
     expect(() => calcular([articulo], [pedida('a')])).toThrow(RequiereInventarios);
     expect(() => calcular([platillo], [pedida('p')], conControl)).toThrow(RequiereProduccion);
     const lineas = calcular([articulo], [{ ...pedida('a'), loteId: 'lote' }], conControl).lineas;
-    expect(lineas[0]).toMatchObject({ descarga: 'existencia', articuloId: 'x', loteId: 'lote' });
+    expect(lineas[0]).toMatchObject({
+      ...{ descarga: 'existencia', articuloId: 'x' },
+      lotes: [{ loteId: 'lote', cantidad: expect.any(String) }],
+    });
   });
 
   it('un bien sin existencia se vende solo si la empresa no controla existencias', () => {

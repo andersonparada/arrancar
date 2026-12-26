@@ -2,10 +2,11 @@ import { aCentavos } from '../../../../../core/compartido/dominio/centavos.js';
 import type { SolicitudDeVentaConFactura } from '../../../dto/venta-con-factura.dto.js';
 import { ClaveYaGuardada } from '../../../errores-de-ventas.js';
 import type { VentaParaGuardar } from '../../../puertos/puertos-de-ventas.js';
-import { armarVentaSinNumero } from '../armar-venta-para-guardar.js';
+import { armarVentaSinNumero, idsPara } from '../armar-venta-para-guardar.js';
 import type { AutorizacionesDeVenta } from '../autorizaciones-de-venta.js';
 import { CobrosDeVenta, type ReciboDeUnPagoDeVenta } from '../cobros-de-venta.js';
 import { DescargaDeVenta, type DescargaHecha } from '../descarga-de-venta.js';
+import { descargarLoEntregado } from '../descargar-lo-entregado.js';
 import { pagosDelEvento } from '../pagos-de-los-eventos.js';
 import { auditarLoExcepcional, auditarVencidos, eventoDeVentaRegistrada } from '../rastro-de-venta.js';
 import type { EntradaDeVenta, VentaPreparada } from '../venta-preparada.js';
@@ -22,6 +23,13 @@ export interface VentaConFacturaPorGuardar {
   preparada: PreparacionConFactura;
   ventaId: string;
   hashDelContenido: string;
+}
+
+interface VentaPorArmar {
+  preparada: VentaPreparada;
+  anotada: FacturaDeLaVenta;
+  descarga: DescargaHecha;
+  idsDeLineas: ReadonlyMap<number, string>;
 }
 
 interface VentaYaGuardada {
@@ -51,10 +59,16 @@ export class GuardarVentaConFactura {
   /** @returns los avisos para quien vende. */
   async guardar(datos: VentaConFacturaPorGuardar): Promise<string[]> {
     const { entrada, factura, preparada: preparacion, ventaId } = datos;
-    const descarga = await this.descargar(datos);
+    const idsDeLineas = idsPara(preparacion.calculo.lineas);
+    const descarga = await descargarLoEntregado(this.descargas, {
+      entrada,
+      preparada: preparacion,
+      ventaId,
+      idsDeLineas,
+    });
     const anotada = await this.facturas.registrar(entrada.operador, { factura, preparada: preparacion });
     const preparada: VentaPreparada = { ...preparacion, forma: anotada.forma };
-    const venta = await this.armar(datos, { preparada, anotada, descarga });
+    const venta = await this.armar(datos, { preparada, anotada, descarga, idsDeLineas });
     if (!(await this.dependencias.ventas.agregar(venta))) throw new ClaveYaGuardada();
     await auditarVencidos(this.dependencias.auditoria, ventaId, descarga.vencidos);
     const recibos = await this.cobrar(entrada, { venta, preparada });
@@ -62,35 +76,16 @@ export class GuardarVentaConFactura {
     return [...preparada.avisos, ...anotada.avisos];
   }
 
-  private descargar({ entrada, preparada, ventaId }: VentaConFacturaPorGuardar) {
-    const { operador, solicitud } = entrada;
-    return this.descargas.descargar({
-      operador,
-      origenId: ventaId,
-      caja: preparada.caja,
-      fecha: preparada.fecha.fecha,
-      lineas: preparada.calculo.lineas,
-      sinExistencia: preparada.sinExistencia,
-      vencidos: {
-        politica: preparada.loteVencido,
-        autorizacionId: solicitud.autorizacionDeLoteVencidoId,
-        motivo: solicitud.motivoDeLoteVencido,
-        motivoTexto: solicitud.motivoDeLoteVencidoTexto,
-        referencia: solicitud.claveDeIdempotencia,
-        clienteId: preparada.cliente.id,
-        vendidoPor: operador.usuarioId,
-      },
-    });
-  }
-
   /** El número interno de referencia se toma al final; el que se ve es el de la factura. */
   private async armar(
     { entrada, ventaId, hashDelContenido }: VentaConFacturaPorGuardar,
-    hecho: { preparada: VentaPreparada; anotada: FacturaDeLaVenta; descarga: DescargaHecha },
+    hecho: VentaPorArmar,
   ): Promise<VentaParaGuardar> {
-    const { preparada, anotada, descarga } = hecho;
+    const { preparada, anotada, descarga, idsDeLineas } = hecho;
     const vendidaEn = this.dependencias.ahora();
-    const venta = armarVentaSinNumero({ entrada, preparada, hashDelContenido, vendidaEn, ventaId, descarga });
+    const venta = armarVentaSinNumero({
+      ...{ entrada, preparada, hashDelContenido, vendidaEn, ventaId, descarga, idsDeLineas },
+    });
     const { numero, anio } = await this.dependencias.correlativos.siguiente(
       CORRELATIVO_DE_VENTAS_CON_FACTURA,
       preparada.fecha.fecha,

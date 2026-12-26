@@ -49,6 +49,7 @@ const filaNueva = (m: NuevoMovimiento) => ({
   lineaDeDocumentoDeCompraId: m.lineaDeCompraId ?? null,
   documentoDeCompraId: m.documentoDeCompraId ?? null,
   movimientoDeOrigenId: m.movimientoDeOrigenId ?? null,
+  lineaDeOrigenId: m.lineaDeOrigenId ?? null,
   fechaDeCapa: m.fechaDeCapa ?? null,
   saldoCantidad: '0',
   saldoValor: '0',

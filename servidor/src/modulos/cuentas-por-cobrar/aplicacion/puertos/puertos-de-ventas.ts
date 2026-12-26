@@ -11,7 +11,7 @@ import type { CausaConcreta, DestinoGuardado, EstadoDeDescarga } from '../../dom
 import type { PagoCalculado } from '../../dominio/pagos-de-venta.js';
 import type { VentaDto } from '../dto/venta.dto.js';
 
-export interface LineaParaGuardar extends Omit<LineaCalculada, 'loteId'> {
+export interface LineaParaGuardar extends Omit<LineaCalculada, 'lotes' | 'lotePorRegistrar'> {
   id: string;
   lineaDeComboId: string | null;
   descuentoDadoPor: string | null;

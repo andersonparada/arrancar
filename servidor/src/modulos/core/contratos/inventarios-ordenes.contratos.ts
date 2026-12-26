@@ -16,6 +16,8 @@ export interface RenglonDeOrdenDeInventarios {
   loteId?: string | null;
   cantidad: string;
   unidadId?: string | null;
+  /** La línea del documento que ordena (la de la venta): el movimiento la recuerda. */
+  lineaDeOrigenId?: string | null;
 }
 
 /** Lo que costó cada renglón, en el mismo orden en que se pidió; en centavos enteros, siempre en positivo. */

@@ -77,8 +77,8 @@ describe('RegistrarVenta con descarga', () => {
         bodegaId: BODEGA,
         fecha: '2026-11-20',
         renglones: [
-          { articuloId: articuloDe(refresco), loteId: null, cantidad: '2' },
-          { articuloId: articuloDe(agua), loteId: null, cantidad: '2' },
+          { articuloId: articuloDe(refresco), loteId: null, cantidad: '2', lineaDeOrigenId: expect.any(String) },
+          { articuloId: articuloDe(agua), loteId: null, cantidad: '2', lineaDeOrigenId: expect.any(String) },
         ],
       },
     ]);

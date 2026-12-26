@@ -53,6 +53,8 @@ const columnas = {
   lineaDeDocumentoDeCompraId: uuid(),
   documentoDeCompraId: uuid(),
   movimientoDeOrigenId: uuid(),
+  /** La línea del documento de otro módulo que ordenó el movimiento (la de la venta); sin llave. */
+  lineaDeOrigenId: uuid(),
   fechaDeCapa: date({ mode: 'string' }),
   montoAResultados: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
   vigente: boolean().notNull().default(true),

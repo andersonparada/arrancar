@@ -6,6 +6,8 @@ export interface RenglonPorDescargar {
   articuloId: string;
   loteId: string | null;
   cantidad: string;
+  /** La línea de la venta: el movimiento la recuerda. */
+  lineaDeOrigenId: string | null;
 }
 
 export interface PedidoDeSalida {

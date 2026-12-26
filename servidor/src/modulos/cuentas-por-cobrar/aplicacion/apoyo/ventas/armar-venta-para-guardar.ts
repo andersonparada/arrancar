@@ -16,7 +16,12 @@ export interface DatosDeLaVenta {
   /** La identifica ante Inventarios antes de guardarse. */
   ventaId: string;
   descarga: DescargaHecha;
+  /** El id de cada línea por su orden: Inventarios lo necesita antes de guardar la venta. */
+  idsDeLineas: ReadonlyMap<number, string>;
 }
+
+export const idsPara = (lineas: readonly Pick<LineaCalculada, 'orden'>[]): ReadonlyMap<number, string> =>
+  new Map(lineas.map((linea) => [linea.orden, randomUUID()]));
 
 export type DatosParaArmar = DatosDeLaVenta & {
   numeracion: { id: string; prefijo: string; asignado: NumeroAsignado };
@@ -37,7 +42,7 @@ export type NumeroYClase = Pick<
 
 /** Quién dio el descuento de una línea: el autorizado si pasa del tope sin permiso; si no, quien vende. */
 function descuentoDadoPor(
-  linea: Omit<LineaCalculada, 'loteId'>,
+  linea: Omit<LineaCalculada, 'lotes' | 'lotePorRegistrar'>,
   { entrada, preparada }: DatosDeLaVenta,
 ): string | null {
   if (linea.descuento === '0.00') return null;
@@ -46,7 +51,7 @@ function descuentoDadoPor(
 }
 
 function lineasParaGuardar(datos: DatosDeLaVenta, ids: ReadonlyMap<number, string>): LineaParaGuardar[] {
-  return datos.preparada.calculo.lineas.map(({ loteId: _lote, ...linea }) => ({
+  return datos.preparada.calculo.lineas.map(({ lotes: _lotes, lotePorRegistrar: _porRegistrar, ...linea }) => ({
     ...linea,
     documentoDeInventarioId: datos.descarga.lineas.get(linea.orden)?.documentoId ?? null,
     estadoDeDescarga: datos.descarga.lineas.get(linea.orden)?.estado ?? 'no_aplica',
@@ -60,8 +65,8 @@ function lineasParaGuardar(datos: DatosDeLaVenta, ids: ReadonlyMap<number, strin
 /** El lote elegido de cada línea entregada, aunque quede por descargar; un pedido lo elige al entregarse. */
 function lotesParaGuardar({ preparada }: DatosDeLaVenta, ids: ReadonlyMap<number, string>): LoteParaGuardar[] {
   if (preparada.entrega !== 'entregada') return [];
-  return preparada.calculo.lineas.flatMap(({ orden, loteId, cantidad }) =>
-    loteId ? [{ lineaId: ids.get(orden)!, loteId, cantidad }] : [],
+  return preparada.calculo.lineas.flatMap(({ orden, lotes }) =>
+    lotes.map(({ loteId, cantidad }) => ({ lineaId: ids.get(orden)!, loteId, cantidad })),
   );
 }
 
@@ -125,7 +130,7 @@ function contextoDeLaVenta({ entrada, preparada, vendidaEn }: DatosDeLaVenta) {
 /** Todo de la venta menos su número y su clase. */
 export function armarVentaSinNumero(datos: DatosDeLaVenta): Omit<VentaParaGuardar, keyof NumeroYClase> {
   const { entrada, preparada, hashDelContenido } = datos;
-  const ids = new Map(preparada.calculo.lineas.map((linea) => [linea.orden, randomUUID()]));
+  const ids = datos.idsDeLineas;
   return {
     id: datos.ventaId,
     documentoDeInventarioId: datos.descarga.documentoId,
