@@ -151,7 +151,7 @@ function medioDiaParaTodos(): void {
           @abrir="abierta = abierta === persona.ref ? null : persona.ref"
           @eleccion="elegir(persona, $event)"
           @causa="porElSabado($event) || (persona.causa = $event)"
-          @extra="persona.horasExtra = $event"
+          @extra="edicion.escribirHorasExtra(persona, $event)"
           @horas="edicion.escribirUnasHoras(dia, persona, $event)"
           @quitar="edicion.quitarPersona(dia, persona.ref)"
           @sacar="sacar(persona)"

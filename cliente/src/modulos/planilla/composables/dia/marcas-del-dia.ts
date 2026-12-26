@@ -22,6 +22,12 @@ export const presentes = (dia: DiaEnEdicion): PersonaDelDiaEnEdicion[] =>
 export const tarjetasDe = (dia: DiaEnEdicion, ref: string): TarjetaEnEdicion[] =>
   dia.tarjetas.filter((t) => t.renglones.some((r) => r.ref === ref));
 
+/** Lo que se escribe (o se quita) en las horas de más vale desde ahora: se olvida lo escrito antes. */
+export function escribirHorasExtra(persona: PersonaDelDiaEnEdicion, horas: string): void {
+  persona.horasExtra = horas;
+  delete persona.extraEscrita;
+}
+
 /** Quien deja de estar presente sale de las labores y pierde lo que solo aplica a quien vino. */
 export function marcar(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion, situacion: api.SituacionDelDia): void {
   if (persona.candado !== null) return;
@@ -30,7 +36,7 @@ export function marcar(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicion, situa
   persona.medioDia = false;
   persona.unasHoras = null;
   persona.causa = null;
-  persona.horasExtra = '';
+  escribirHorasExtra(persona, '');
   for (const tarjeta of tarjetasDe(dia, persona.ref)) {
     tarjeta.renglones = tarjeta.renglones.filter((r) => r.ref !== persona.ref);
     vaciarReparto(tarjeta);
@@ -60,7 +66,7 @@ export function ponerUnasHoras(dia: DiaEnEdicion, persona: PersonaDelDiaEnEdicio
   marcar(dia, persona, 'presente');
   olvidarPartes(dia, [persona.ref]);
   persona.medioDia = false;
-  persona.horasExtra = '';
+  escribirHorasExtra(persona, '');
   persona.unasHoras = '';
 }
 

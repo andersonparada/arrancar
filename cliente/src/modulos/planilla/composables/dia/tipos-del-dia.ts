@@ -16,6 +16,8 @@ export interface PersonaDelDiaEnEdicion {
   /** La suya; nula usa la que se respondió para todos. */
   causa: api.CausaDelDiaIncompleto | null;
   horasExtra: string;
+  /** Las horas de más que se escribieron y sobre qué jornada, si el horario las ha cambiado desde entonces; no viaja. */
+  extraEscrita?: { horas: string; jornada: number };
   conSueldo: boolean;
   /** Contratado después del último día de la cuadrilla. */
   esNuevoEnLaFinca?: true;

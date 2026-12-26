@@ -531,7 +531,9 @@ en una planilla cerrada.
 - **Mes cerrado:** el rechazo de un pago dice la fecha como se muestra y qué hacer; el aviso del cruce de mes ya no pide
   avisar «antes de cerrar».
 - **Cambiar las horas del día** («Ese día se trabajó completo, no 4 horas», «Usar el horario», «No fue así»): las horas de
-  más que ahora caben en la jornada se descuentan y se avisa. Las de una labor por hora no se cambian: se avisa.
+  más que ahora caben en la jornada se descuentan y se avisa. Se calculan siempre desde lo que se escribió (un toque
+  equivocado y su corrección no borran nada), hasta que se vuelva a escribir la casilla. Las de una labor por hora no se
+  cambian: se avisa.
 - **Motivo:** tras «Se fue antes» no se vuelve a preguntar («Fue por otra cosa» lo cambia); la pregunta para todos sale
   solo si alguien está sin contestar o ya se contestó para todos.
 - **Recibo:** el día que completa una labor por hora se llama «Sábado de jornada completa», «Complemento del sábado» o su
@@ -545,7 +547,8 @@ Pendientes anotados, sin programar:
   contador.
 - La frase del mes del ISR y el aviso del finiquito salen en la respuesta del servidor, no antes de confirmar.
 - Que el representante acepte los 31 días fijos, iguales para todas las empresas (recomendado por el contador).
-- Un borrador escrito con un horario y reabierto con otro no ajusta las horas de más.
+- Un borrador escrito con un horario y reabierto con otro no ajusta las horas de más; y el borrador guarda las horas ya
+  descontadas, así que al reabrirlo y volver al horario anterior no se recuperan las escritas.
 - En pantalla, el detalle del recibo sigue sin fecha ni cantidad en cada línea de jornal y destajo.
 - Falta verlo en el navegador (pagar, corregir, el día a 360 px y el recibo en PDF).
 

@@ -3,20 +3,24 @@ import type { DiaEnEdicion, PersonaDelDiaEnEdicion } from './tipos-del-dia';
 
 /**
  * Lo escrito en horas cuando el día cambia de duración. Las «horas de más» que ahora caben en la jornada se descuentan:
- * quien se quedó 4 sobre un día de 4 y en realidad trabajó el día completo no hizo 8 + 4. Las horas de una labor por
- * hora no se cambian (son las que se pagan): se dice quiénes hay que revisar.
+ * quien se quedó 4 sobre un día de 4 y en realidad trabajó el día completo no hizo 8 + 4. Se calculan siempre desde lo
+ * que se escribió, así un toque equivocado y su corrección no borran nada. Las horas de una labor por hora no se
+ * cambian (son las que se pagan): se dice quiénes hay que revisar.
  */
 
 const redondear = (horas: number) => Math.round(horas * 100) / 100;
 
-function descontarLoQueYaCabe(persona: PersonaDelDiaEnEdicion, antes: number): boolean {
-  const cabe = persona.horasDeJornada - antes;
-  const extra = comoNumero(persona.horasExtra);
-  if (cabe <= 0 || !extra || persona.unasHoras !== null) return false;
-  const queda = redondear(Math.max(0, extra - cabe));
-  persona.horasExtra = queda ? String(queda) : '';
-  return true;
+function rehacerExtra(persona: PersonaDelDiaEnEdicion, antes: number): void {
+  if (persona.unasHoras !== null || !comoNumero(persona.extraEscrita?.horas ?? persona.horasExtra)) return;
+  const escrita = (persona.extraEscrita ??= { horas: persona.horasExtra, jornada: antes });
+  const cabe = persona.horasDeJornada - escrita.jornada;
+  const queda = redondear(Math.max(0, comoNumero(escrita.horas)! - cabe));
+  persona.horasExtra = cabe <= 0 ? escrita.horas : queda ? String(queda) : '';
 }
+
+/** Cuánto más (o menos, en negativo) dura el día que aquel sobre el que se escribieron sus horas de más. */
+const sobraSobreLoEscrito = ({ extraEscrita, unasHoras, horasDeJornada }: PersonaDelDiaEnEdicion): number =>
+  extraEscrita && unasHoras === null ? horasDeJornada - extraEscrita.jornada : 0;
 
 const horasPorLabor = (dia: DiaEnEdicion, ref: string): number =>
   dia.tarjetas
@@ -65,8 +69,9 @@ export function revisarLasHoras(dia: DiaEnEdicion, jornadasDeAntes: ReadonlyMap<
   const cambiadas = dia.personas.filter(
     (p) => p.candado === null && p.situacion === 'presente' && p.horasDeJornada !== jornadasDeAntes.get(p.ref),
   );
-  const descontadas = cambiadas.filter((p) => descontarLoQueYaCabe(p, jornadasDeAntes.get(p.ref)!));
-  const acortadas = cambiadas.filter((p) => p.horasDeJornada < jornadasDeAntes.get(p.ref)! && comoNumero(p.horasExtra));
+  for (const persona of cambiadas) rehacerExtra(persona, jornadasDeAntes.get(persona.ref)!);
+  const descontadas = cambiadas.filter((p) => sobraSobreLoEscrito(p) > 0);
+  const acortadas = cambiadas.filter((p) => sobraSobreLoEscrito(p) < 0);
   const porHora = cambiadas.filter((p) => conOtrasHoras(dia, p));
   return textoDelAviso({ descontadas, acortadas, porHora });
 }
