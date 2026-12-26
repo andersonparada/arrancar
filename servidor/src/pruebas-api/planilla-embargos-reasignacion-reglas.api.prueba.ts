@@ -40,18 +40,23 @@ describe('las resoluciones que detienen el traslado', () => {
 
   it('la de devolver anterior a la que favorece a la otra no lo detiene', async () => {
     expect(await reasignable(base)).toContainEqual(expect.objectContaining({ resolucionId, maximo: '100.00' }));
+    const pedido = await pedirTraslado(base, resolucionId, '1.00');
+    expect(pedido.estado, JSON.stringify(pedido.cuerpo)).toBe(201);
+    const rechazo = { decision: 'rechazar', motivo: 'Solo se comprobaba que se podía pedir' };
+    const rechazada = await base.autorizador.post(`${BANDEJA}/${pedido.cuerpo.id}/resolver`, rechazo);
+    expect(rechazada.estado, JSON.stringify(rechazada.cuerpo)).toBe(200);
   });
 
   it('con «entregar al juzgado» no pasa a una orden que se entrega al beneficiario', async () => {
     const alJuzgado = await favorecerALaOtra(base, { destinoDeLoRetenido: 'entregar_al_juzgado' });
 
-    expect(codigoDe(await pedirTraslado(base, alJuzgado, '100.00'))).toBe('destino_no_deja_pagar');
+    expect(codigoDe(await pedirTraslado(base, alJuzgado, '50.00'))).toBe('destino_no_deja_pagar');
   });
 
   it('la de devolver que llega después lo detiene', async () => {
     await levantar(base);
 
-    expect(codigoDe(await pedirTraslado(base, resolucionId, '100.00'))).toBe('resolucion_no_favorece');
+    expect(codigoDe(await pedirTraslado(base, resolucionId, '50.00'))).toBe('resolucion_no_favorece');
   });
 });
 
