@@ -16,10 +16,11 @@ const props = defineProps<{
   credito: CreditoDelCliente | null;
   falloDeCredito: boolean;
   sinEnfocar?: boolean;
+  puedeRegistrar?: boolean;
 }>();
 const buscador = defineModel<boolean>('buscador', { required: true });
 const texto = defineModel<string>('texto', { required: true });
-defineEmits<{ elegir: [cliente: ClienteDeCaja | null] }>();
+defineEmits<{ elegir: [cliente: ClienteDeCaja | null]; registrar: [] }>();
 const buscando_ = computed(() => !props.cliente && (buscador.value || props.obligatorio));
 const plazo = computed(() => {
   const dias = props.credito?.diasDeCredito;
@@ -42,7 +43,9 @@ function sinCobrarAlBuscar(evento: KeyboardEvent): void {
       :resultados="resultados"
       :buscando="buscando"
       :buscado="buscado"
+      :puede-registrar="puedeRegistrar"
       @elegir="$emit('elegir', $event)"
+      @registrar="$emit('registrar')"
     />
     <p v-else class="flex flex-wrap items-center justify-between gap-2 text-sm">
       <span>

@@ -12,6 +12,10 @@ import { TEXTOS_DE_FINIQUITO, textoDelSaldoSinCubrir } from './avisos-de-finiqui
 const TEXTOS: Record<string, TextoDeAviso> = {
   ...TEXTOS_DE_AVISOS_DE_EMBARGOS,
   ...TEXTOS_DE_AVISOS_DEL_DESCANSO,
+  datos_incompletos: {
+    texto: 'Falta su DPI o su fecha de nacimiento. Complételo desde su ficha y vuelva a calcular.',
+    gravedad: 'revisar',
+  },
   cuota_del_igss_recortada: { texto: 'La cuota del IGSS bajó porque cambió el salario', gravedad: 'revisar' },
   salario_bajo_el_minimo: {
     texto:

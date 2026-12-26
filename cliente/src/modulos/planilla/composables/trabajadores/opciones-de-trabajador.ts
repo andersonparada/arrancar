@@ -54,7 +54,7 @@ export const OPCIONES_DE_ESTADO_CIVIL: Record<string, string> = {
 /** Lo que el servidor avisa de una persona, dicho para quien lo lee (no bloquea nada). */
 export const TEXTOS_DE_AVISOS: Record<string, string> = {
   datos_incompletos:
-    'Faltan datos de esta persona. Complételos cuanto antes: cobrar sin documento es un control interno y el IGSS identifica por DPI.',
+    'Falta su DPI o su fecha de nacimiento. Complételos cuanto antes: cobrar sin documento es un control interno y el IGSS identifica por DPI.',
   sin_igss:
     'No está afiliada al IGSS. Es un incumplimiento que queda registrado: la ficha y cada recibo lo indican y la contingencia lo lista.',
   afiliado_sin_numero:

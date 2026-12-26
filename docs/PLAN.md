@@ -8770,3 +8770,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   permisos); subir topes y apagar funciones usan la regla de BLOQUEO-30; y la hoja de alta se completa. Sin migración ni
   permisos nuevos del sistema. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`, «ALTA-3: cómo
   quedó».
+- **2026-12-26 — Finca ALTA-4 (tercer ensayo del alta).** Toda contraseña que una persona le pone a otra es temporal,
+  también la inicial: hay que cambiarla al entrar y mientras tanto no autoriza (core `0052` marca las que ya existían).
+  Desde «Venta con factura» se registra al cliente nuevo; la ficha del trabajador ofrece «Anotar su DPI»; el aviso
+  «datos incompletos» dice qué falta; y la hoja de alta se completa. Decisiones y pendientes en
+  `docs/modulos/lista-primer-cliente-finca.md`, «ALTA-4: cómo quedó».

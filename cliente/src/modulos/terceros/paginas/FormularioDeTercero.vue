@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -18,18 +18,23 @@ const props = defineProps<{ papel: PapelTercero; terceroId?: string }>();
 
 const router = useRouter();
 const sesion = usarSesion();
-const formulario = usarFormularioDeTercero(props.papel, props.terceroId ?? null);
+/** Se llega desde otra pantalla a anotar un dato de la persona (su DPI): su papel no se toca. */
+const soloDatos = !!props.terceroId && useRoute().query.soloDatos === '1';
+const formulario = usarFormularioDeTercero(props.papel, props.terceroId ?? null, { soloDatos });
 const { datos, papeles, contactos, categorias, departamentos, municipios, esNuevo, nombreActual, secciones, idsPapel } =
   formulario;
 const ventana = VENTANA_DEL_PAPEL[props.papel];
 const permisosDelPapel = PERMISOS_DEL_PAPEL[props.papel];
-const puedeGestionarElPapel = sesion.puede(esNuevo ? permisosDelPapel.crear : permisosDelPapel.editar);
-const titulo = esNuevo ? ventana.nuevo : ventana.editar;
-const volver = props.terceroId ? volverALaFicha(props.papel, props.terceroId) : volverALaLista(props.papel);
+const puedeGestionarElPapel = !soloDatos && sesion.puede(esNuevo ? permisosDelPapel.crear : permisosDelPapel.editar);
+const titulo = soloDatos ? 'Datos de la persona' : esNuevo ? ventana.nuevo : ventana.editar;
+const volverAlPapel = props.terceroId ? volverALaFicha(props.papel, props.terceroId) : volverALaLista(props.papel);
+const volver = soloDatos ? undefined : volverAlPapel;
 
 async function guardar(): Promise<void> {
   const id = await formulario.guardar();
-  if (id) await router.push({ name: `${RUTAS_DEL_PAPEL[props.papel]}.ficha`, params: { terceroId: id } });
+  if (!id) return;
+  if (soloDatos) return router.back();
+  await router.push({ name: `${RUTAS_DEL_PAPEL[props.papel]}.ficha`, params: { terceroId: id } });
 }
 </script>
 
