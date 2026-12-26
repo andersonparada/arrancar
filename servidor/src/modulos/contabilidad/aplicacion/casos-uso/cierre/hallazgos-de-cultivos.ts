@@ -1,4 +1,4 @@
-import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { deCentavos, deCentavosConMiles } from '../../../../core/compartido/dominio/centavos.js';
 import type { SaldoDeAuxiliarEnlazado } from '../../../dominio/cierre/cuadratura.js';
 import type { HallazgoDeCierre } from '../../../dominio/cierre/revision-de-cierre.js';
 
@@ -21,6 +21,22 @@ export function hallazgoDeLaBolsaAgricola(saldos: readonly SaldoDeAuxiliarEnlaza
         `La bolsa de costos agrícolas por distribuir tiene saldo (Q ${deCentavos(total)}) al cierre del año. ` +
         'Haga el reparto de cierre en Cultivos: lo que no se reparta a un ciclo pasa a «costos agrícolas no absorbidos» ' +
         '(gasto del año).',
+    },
+  ];
+}
+
+/** Lo que sobra en la variación por hechos sin partida (CU-CT-e): positivo es saldo deudor. Solo aviso. */
+export function hallazgoDeLaVariacionEnEspera(centavos: number): HallazgoDeCierre[] {
+  if (centavos === 0) return [];
+  const lado = centavos > 0 ? 'deudor' : 'acreedor';
+  return [
+    {
+      codigo: 'variacion_agricola_con_hechos_en_espera',
+      nivel: 'aviso',
+      mensaje:
+        `La cuenta de variación de la producción agrícola tiene al cierre del año Q ${deCentavosConMiles(Math.abs(centavos))} ` +
+        `de saldo ${lado} que viene de hechos en espera (todavía sin partida). Revíselos en «Hechos sin partida»: al ` +
+        'asentarlos se corrige ese saldo.',
     },
   ];
 }

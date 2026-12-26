@@ -16,6 +16,7 @@ import type { ConfiguracionDeMarco, RepositorioDeMarcos } from '../../puertos/pu
 import type { ResolutorDeEnlaces } from '../../puertos/puertos-de-hechos.js';
 import type { CuentasParaPartidas } from '../../puertos/puertos-de-partidas.js';
 import type { RepositorioInicios } from '../../puertos/repositorio-inicios.js';
+import type { SaldoDeVariacionEnEspera } from './variacion-en-espera.js';
 
 /** El recurso de la auditoría del cierre y la reapertura de los meses. */
 export const RECURSO_DE_PERIODOS = 'contabilidad.periodos';
@@ -46,6 +47,8 @@ export interface DependenciasDeCierre {
   marcos: RepositorioDeMarcos;
   configuracionDeMarco: ConfiguracionDeMarco;
   modulosActivos: ModulosActivosDeLaCuentaActual;
+  /** Cuánto de la variación agrícola se debe a hechos sin partida (CU-CT-e). */
+  variacionEnEspera: SaldoDeVariacionEnEspera;
   /** Los nombres de los eventos que Contabilidad sabe contabilizar. */
   nombresDeEventos: readonly string[];
 }
