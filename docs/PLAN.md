@@ -8706,3 +8706,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   retenido dice qué falta informar, qué pagos no tienen comprobante, qué pasó el plazo de la empresa
   (`planilla.embargos.dias_para_resolver_disputa`, 5 días) y qué urge desde el primer día, como unos alimentos en cero. Sin
   migraciones ni permisos nuevos; faltan las pantallas (pasos 9 y 10). Detalle en `docs/modulos/diseno-planilla.md` §43.14.
+- **2026-12-25 — PL-EMB-1, pasos 9 y 10 (EMB-9 y 10).** Ya hay pantallas para los embargos: la ficha de la orden, «Lo
+  retenido» (pagar, pedir liberación, informes y comprobantes pendientes), la ficha de cada pago y la bandeja con lo que
+  hay que ver antes de autorizar. Sin migraciones ni permisos nuevos. Faltan la prueba en navegador y las revisiones de
+  seguridad y del abogado. Detalle en `docs/modulos/diseno-planilla.md` §43.14.
