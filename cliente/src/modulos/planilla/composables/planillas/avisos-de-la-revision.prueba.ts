@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { RevisionDeLaPlanilla } from '../../servicios/revision.api';
+import type { PersonaSinAnotar, RevisionDeLaPlanilla } from '../../servicios/revision.api';
 import { avisosDeDias, textoDeLabores, textoDeLocalidad } from './avisos-de-la-revision';
 
 const persona = (nombre: string, fechas: string[], tipoDePago = 'jornal') => ({
   ...{ trabajadorId: nombre, nombre, cuadrillaId: 'c1', tipoDePago, fechas },
 });
 
-const revision = (personas: ReturnType<typeof persona>[]): RevisionDeLaPlanilla => ({
+const revision = (personas: PersonaSinAnotar[]): RevisionDeLaPlanilla => ({
   diasSinAnotar: {
     cuadrillas: [{ cuadrillaId: 'c1', nombre: 'Cuadrilla de Mario', fechas: ['2026-12-23', '2026-12-26'] }],
     personas,
@@ -33,6 +33,18 @@ describe('los avisos antes de aprobar', () => {
     expect(aviso!.texto).toBe(
       'Ana tiene 2 días sin trabajo ni ausencia anotados. Su sueldo se está pagando completo: si faltó, registre la ausencia.',
     );
+  });
+
+  it('dice que no se sabe la cuadrilla, sin dar día que abrir a ninguna', () => {
+    const suelto = { ...persona('Beto', ['2026-12-24']), cuadrillaId: null };
+
+    const [, aviso] = avisosDeDias(revision([suelto]));
+
+    expect(aviso).toMatchObject({
+      cuadrillaId: null,
+      texto:
+        'Beto no tiene nada anotado el jueves 24 y no se sabe con qué cuadrilla trabaja. Ese día no se le está pagando.',
+    });
   });
 
   it('nombra las labores que no van a ninguna siembra y la localidad que detiene', () => {

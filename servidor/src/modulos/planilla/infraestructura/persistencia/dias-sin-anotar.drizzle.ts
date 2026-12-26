@@ -1,4 +1,4 @@
-import { and, asc, between, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, between, eq, exists, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type * as puertos from '../../aplicacion/puertos/puertos-de-dias-sin-anotar.js';
@@ -16,12 +16,26 @@ import { trabajadores } from './trabajadores.tablas.js';
 
 const propiaYAbierta = and(eq(cuadrillas.clase, 'propia'), eq(cuadrillas.estado, 'abierta'));
 
-function cuadrillasDel(grupoDePagoId: string): Promise<tipos.CuadrillaQueAnota[]> {
-  const c = cuadrillas;
+/** Las propias del grupo que existían en el período; de las cerradas, solo las que tienen días anotados. */
+function cuadrillasDel({ grupoDePagoId, desde, hasta, atras }: puertos.LecturaDeLoAnotado) {
+  const [c, d] = [cuadrillas, diasDeCuadrilla];
+  const conDias = transaccionEnCurso()
+    .select({ uno: sql`1` })
+    .from(d)
+    .where(and(eq(d.cuadrillaId, c.id), eq(d.estado, 'vigente'), between(d.fecha, atras, hasta)));
+  const { vigenteDesde, vigenteHasta, localidadId } = c;
   return transaccionEnCurso()
-    .select({ id: c.id, nombre: c.nombre, localidadId: c.localidadId })
+    .select({ id: c.id, nombre: c.nombre, localidadId, vigenteDesde, vigenteHasta })
     .from(c)
-    .where(and(propiaYAbierta, eq(c.grupoDePagoId, grupoDePagoId)))
+    .where(
+      and(
+        eq(c.clase, 'propia'),
+        eq(c.grupoDePagoId, grupoDePagoId),
+        lte(vigenteDesde, hasta),
+        or(isNull(vigenteHasta), gte(vigenteHasta, desde)),
+        or(eq(c.estado, 'abierta'), exists(conDias)),
+      ),
+    )
     .orderBy(asc(c.nombre));
 }
 
@@ -91,8 +105,8 @@ async function diasDe(cuadrillaIds: string[], desde: string, hasta: string): Pro
 }
 
 /**
- * Lo escrito en Novedades (menos lo nacido de un día, que ya está en las asistencias; un monto o las horas extra solas no
- * dicen qué día se trabajó) y las jornadas de cuadrilla repartidas.
+ * Lo escrito en Novedades (menos lo nacido de un día, que ya está en las asistencias; un monto o las horas extra o
+ * nocturnas solas no dicen que el día se trabajó, ni el cálculo lo paga) y las jornadas de cuadrilla repartidas.
  */
 async function aManoDe(ids: string[], desde: string, hasta: string): Promise<tipos.CoberturaAMano[]> {
   if (ids.length === 0) return [];
@@ -102,7 +116,7 @@ async function aManoDe(ids: string[], desde: string, hasta: string): Promise<tip
            (case when n.clase in ('dias', 'ausencia') then coalesce(n.cantidad, 1) else 1 end)::text as dias
       from planilla.novedades n
      where n.trabajador_id = any (${personas}) and n.estado = 'vigente' and n.origen <> 'dia_de_cuadrilla'
-       and n.clase <> 'monto' and n.fecha between ${desde}::date and ${hasta}::date
+       and n.clase not in ('monto', 'horas') and n.fecha between ${desde}::date and ${hasta}::date
     union all
     select a.trabajador_id, j.fecha::text, a.jornales::text
       from planilla.asistentes_de_jornada a
@@ -113,8 +127,8 @@ async function aManoDe(ids: string[], desde: string, hasta: string): Promise<tip
 
 export class DiasSinAnotarDrizzle implements puertos.ConsultasDeDiasSinAnotar {
   async anotado(lectura: puertos.LecturaDeLoAnotado) {
-    const { grupoDePagoId, hasta, atras } = lectura;
-    const suyas = await cuadrillasDel(grupoDePagoId);
+    const { hasta, atras } = lectura;
+    const suyas = await cuadrillasDel(lectura);
     if (suyas.length === 0) return { cuadrillas: [], tramos: [], asistencias: [], dias: [], aMano: [] };
     const tramos = await tramosDel(lectura);
     const ids = [...new Set(tramos.map(({ trabajadorId }) => trabajadorId))];

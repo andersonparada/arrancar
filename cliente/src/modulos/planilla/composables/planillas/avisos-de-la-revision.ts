@@ -7,22 +7,27 @@ export const PIE_DE_LOS_DIAS =
 
 const enDias = (fechas: string[]): string => enumerar(fechas.map((fecha) => `el ${diaEnPalabras(fecha)}`));
 
-/** Un aviso de días sin anotar, con la cuadrilla y la fecha que abre su botón. */
+/** Un aviso de días sin anotar, con la cuadrilla y la fecha que abre su botón; sin cuadrilla no hay día que abrir. */
 export interface AvisoDeDias {
   clave: string;
   texto: string;
-  cuadrillaId: string;
+  cuadrillaId: string | null;
   fecha: string;
 }
 
-function textoDeLaPersona({ nombre, tipoDePago }: PersonaSinAnotar, fechas: string[]): string {
+const SUELDO_COMPLETO = 'Su sueldo se está pagando completo: si faltó, registre la ausencia.';
+
+function textoDeLaPersona({ nombre, cuadrillaId, tipoDePago }: PersonaSinAnotar, fechas: string[]): string {
   const varios = fechas.length > 1;
-  if (tipoDePago === 'mixto') {
-    const cuantos = varios ? `${fechas.length} días` : 'un día';
-    return `${nombre} tiene ${cuantos} sin trabajo ni ausencia anotados. Su sueldo se está pagando completo: si faltó, registre la ausencia.`;
+  const mixto = tipoDePago === 'mixto';
+  const sinPago = varios ? 'Esos días no se le están pagando.' : 'Ese día no se le está pagando.';
+  const pago = mixto ? SUELDO_COMPLETO : sinPago;
+  if (cuadrillaId === null) {
+    return `${nombre} no tiene nada anotado ${enDias(fechas)} y no se sabe con qué cuadrilla trabaja. ${pago}`;
   }
-  const pago = varios ? 'Esos días no se le están pagando.' : 'Ese día no se le está pagando.';
-  return `${nombre} no tiene nada anotado ${enDias(fechas)}. ${pago}`;
+  if (!mixto) return `${nombre} no tiene nada anotado ${enDias(fechas)}. ${pago}`;
+  const cuantos = varios ? `${fechas.length} días` : 'un día';
+  return `${nombre} tiene ${cuantos} sin trabajo ni ausencia anotados. ${pago}`;
 }
 
 /** Primero las cuadrillas enteras; de cada persona, solo lo que su cuadrilla no dice ya (al de sueldo mixto, todo). */
@@ -31,7 +36,7 @@ export function avisosDeDias({ diasSinAnotar: { cuadrillas, personas } }: Revisi
     ...{ clave: cuadrillaId, cuadrillaId, fecha: fechas[0]! },
     texto: `${nombre}: nada anotado ${enDias(fechas)}.`,
   }));
-  const yaDichas = new Map(cuadrillas.map((c) => [c.cuadrillaId, new Set(c.fechas)]));
+  const yaDichas = new Map<string | null, Set<string>>(cuadrillas.map((c) => [c.cuadrillaId, new Set(c.fechas)]));
   const dePersona = personas.flatMap((persona) => {
     const { trabajadorId, cuadrillaId, tipoDePago } = persona;
     const dichas = tipoDePago === 'mixto' ? undefined : yaDichas.get(cuadrillaId);

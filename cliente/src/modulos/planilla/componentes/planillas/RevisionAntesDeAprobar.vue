@@ -50,7 +50,7 @@ const enlace = 'font-medium text-campo-700 underline dark:text-campo-300';
         <li v-for="aviso in dias" :key="aviso.clave">
           {{ aviso.texto }}
           <RouterLink
-            v-if="conAcciones && abreDias"
+            v-if="conAcciones && abreDias && aviso.cuadrillaId"
             :to="{ name: 'planilla.dia', query: { cuadrillaId: aviso.cuadrillaId, fecha: aviso.fecha } }"
             :class="enlace"
           >

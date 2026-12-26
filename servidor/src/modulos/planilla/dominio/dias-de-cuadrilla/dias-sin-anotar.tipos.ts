@@ -1,11 +1,13 @@
 import type { TipoDeContrato, TipoDePago } from '../datos-de-puesto.js';
 import type { SituacionDelDia } from './datos-del-dia.js';
 
-/** Una cuadrilla propia y abierta del grupo de pago que se revisa. */
+/** Una cuadrilla propia del grupo de pago que existía en el período: abierta, o cerrada con días anotados. */
 export interface CuadrillaQueAnota {
   id: string;
   nombre: string;
   localidadId: string;
+  vigenteDesde: string;
+  vigenteHasta: string | null;
 }
 
 /** Lo que rige a una persona mientras coinciden su relación laboral y su condición. */
@@ -57,7 +59,8 @@ export interface CuadrillaSinAnotar {
 export interface PersonaSinAnotar {
   trabajadorId: string;
   nombre: string;
-  cuadrillaId: string;
+  /** Nula si no se sabe con cuál trabaja. */
+  cuadrillaId: string | null;
   tipoDePago: TipoDePago;
   fechas: string[];
 }

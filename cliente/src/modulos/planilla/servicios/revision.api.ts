@@ -4,7 +4,8 @@ import type { DatosDeAprobacion } from './planillas.tipos';
 export interface PersonaSinAnotar {
   trabajadorId: string;
   nombre: string;
-  cuadrillaId: string;
+  /** Nula si no se sabe con cuál trabaja. */
+  cuadrillaId: string | null;
   tipoDePago: string;
   fechas: string[];
 }

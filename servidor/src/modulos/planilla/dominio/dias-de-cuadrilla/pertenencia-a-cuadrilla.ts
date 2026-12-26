@@ -3,7 +3,6 @@ import type * as tipos from './dias-sin-anotar.tipos.js';
 export interface DeQuienEs {
   cuadrillas: readonly tipos.CuadrillaQueAnota[];
   asistencias: readonly tipos.AsistenciaAnotada[];
-  dias: readonly tipos.DiaAnotadoDeCuadrilla[];
 }
 
 /** La cuadrilla con la que más ha venido la persona. */
@@ -17,22 +16,31 @@ function dondeMasVino(trabajadorId: string, { cuadrillas, asistencias }: DeQuien
   return [...veces].sort(([, a], [, b]) => b - a)[0]?.[0] ?? null;
 }
 
-const ultimoDiaConGente = (cuadrillaId: string, { dias }: DeQuienEs): string =>
-  dias
-    .filter((d) => d.cuadrillaId === cuadrillaId && d.conGente)
-    .map(({ fecha }) => fecha)
-    .sort()
-    .at(-1) ?? '';
+const deSuFinca = (localidadId: string, cuadrillas: DeQuienEs['cuadrillas']) =>
+  cuadrillas.filter((c) => c.localidadId === localidadId);
 
 /**
- * De qué cuadrilla es: aquella con la que ha venido o, si nunca se anotó, la única de su finca cuyo último día con gente es
- * anterior a su ingreso (como la propone El día de la cuadrilla). Nula si no se puede saber.
+ * De qué cuadrilla es: aquella con la que ha venido o, si nunca se anotó, la única de su finca. Nula si no se puede saber.
  */
 export function cuadrillaDeLaPersona(tramo: tipos.TramoDeCondicion, de: DeQuienEs): string | null {
   const vino = dondeMasVino(tramo.trabajadorId, de);
   if (vino) return vino;
-  const suyas = de.cuadrillas.filter(
-    ({ id, localidadId }) => localidadId === tramo.localidadId && tramo.fechaDeInicio > ultimoDiaConGente(id, de),
-  );
+  const suyas = deSuFinca(tramo.localidadId, de.cuadrillas);
   return suyas.length === 1 ? suyas[0]!.id : null;
+}
+
+/**
+ * Entre qué fechas se puede esperar algo de la persona: lo que dura su cuadrilla. Sin saber cuál es, desde que empezó la
+ * primera de su finca (o del grupo, si su finca no tiene): antes nadie podía anotarla.
+ */
+export function vigenciaEsperada(
+  cuadrillaId: string | null,
+  localidadId: string,
+  cuadrillas: DeQuienEs['cuadrillas'],
+): { desde: string; hasta: string | null } {
+  const suya = cuadrillas.find((c) => c.id === cuadrillaId);
+  if (suya) return { desde: suya.vigenteDesde, hasta: suya.vigenteHasta };
+  const enSuFinca = deSuFinca(localidadId, cuadrillas);
+  const inicios = (enSuFinca.length > 0 ? enSuFinca : cuadrillas).map((c) => c.vigenteDesde);
+  return { desde: inicios.sort()[0]!, hasta: null };
 }

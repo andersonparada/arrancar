@@ -3,9 +3,10 @@ import { quedaSinExplicar } from './cobertura-del-dia.js';
 import { descansoDelDia, type SemanaDeLaPersona } from './descanso-o-asueto.js';
 import type * as tipos from './dias-sin-anotar.tipos.js';
 import { inicioDeLaSemana } from '../calculo/calendario-de-calculo.js';
-import { cuadrillaDeLaPersona, type DeQuienEs } from './pertenencia-a-cuadrilla.js';
+import { cuadrillaDeLaPersona, vigenciaEsperada, type DeQuienEs } from './pertenencia-a-cuadrilla.js';
 
 export interface LoAnotado extends DeQuienEs {
+  dias: readonly tipos.DiaAnotadoDeCuadrilla[];
   tramos: readonly tipos.TramoDeCondicion[];
   aMano: readonly tipos.CoberturaAMano[];
 }
@@ -20,7 +21,7 @@ export interface PeriodoPorRevisar {
 
 interface LoDeLaPersona {
   trabajadorId: string;
-  cuadrillaId: string;
+  cuadrillaId: string | null;
   tramos: readonly tipos.TramoDeCondicion[];
   suyas: tipos.AsistenciaAnotada[];
 }
@@ -28,12 +29,6 @@ interface LoDeLaPersona {
 interface Vistas {
   suyas: tipos.AsistenciaAnotada[];
   p: PeriodoPorRevisar;
-}
-
-interface Revisado {
-  persona: tipos.PersonaSinAnotar;
-  /** Las fechas en que se esperaba algo de ella, anotadas o no. */
-  esperadas: string[];
 }
 
 const fechasEntre = (desde: string, hasta: string): string[] => {
@@ -52,7 +47,7 @@ const esFinDeSemana = (fecha: string): boolean => [0, 6].includes(new Date(`${fe
 
 /** Un sábado o un domingo se esperan solo si la cuadrilla ha trabajado ese día de la semana hace poco. */
 function seTrabaja(
-  cuadrillaId: string,
+  cuadrillaId: string | null,
   fecha: string,
   { dias, semanas }: { dias: LoAnotado['dias']; semanas: number },
 ) {
@@ -82,7 +77,9 @@ function vieneSeguido({ cuadrillaId, suyas }: LoDeLaPersona, anotado: LoAnotado,
 /** Las fechas en que se esperaba que se anotara algo de la persona. */
 function fechasEsperadas(de: LoDeLaPersona, anotado: LoAnotado, p: PeriodoPorRevisar): string[] {
   const opciones = { dias: anotado.dias, semanas: p.semanasDeFinDeSemana };
+  const { desde, hasta } = vigenciaEsperada(de.cuadrillaId, de.tramos.at(-1)!.localidadId, anotado.cuadrillas);
   return fechasEntre(p.desde, p.hasta).filter((fecha) => {
+    if (fecha < desde || (hasta !== null && fecha > hasta)) return false;
     const tramo = de.tramos.find((t) => rige(t, fecha));
     if (!tramo || tramo.tipoDePago === 'sueldo') return false;
     return seTrabaja(de.cuadrillaId, fecha, opciones) && !descansa(tramo, fecha, { suyas: de.suyas, p });
@@ -100,17 +97,19 @@ function enBlanco(esperadas: string[], { cuadrillaId, trabajadorId, suyas }: LoD
   });
 }
 
-function revisar(tramos: tipos.TramoDeCondicion[], anotado: LoAnotado, p: PeriodoPorRevisar): Revisado | null {
+function revisar(
+  tramos: tipos.TramoDeCondicion[],
+  anotado: LoAnotado,
+  p: PeriodoPorRevisar,
+): tipos.PersonaSinAnotar | null {
   const ultimo = tramos.at(-1)!;
   const { trabajadorId, nombre, tipoDePago, tipoDeContrato } = ultimo;
   const cuadrillaId = cuadrillaDeLaPersona(ultimo, anotado);
-  if (!cuadrillaId) return null;
   const suyas = anotado.asistencias.filter((a) => a.trabajadorId === trabajadorId);
   const de = { trabajadorId, cuadrillaId, tramos, suyas };
   if (tipoDeContrato !== 'indefinido' && !vieneSeguido(de, anotado, p)) return null;
-  const esperadas = fechasEsperadas(de, anotado, p);
-  const fechas = enBlanco(esperadas, de, anotado);
-  return { persona: { trabajadorId, nombre, cuadrillaId, tipoDePago, fechas }, esperadas };
+  const fechas = enBlanco(fechasEsperadas(de, anotado, p), de, anotado);
+  return { trabajadorId, nombre, cuadrillaId, tipoDePago, fechas };
 }
 
 function porPersona(tramos: LoAnotado['tramos']): tipos.TramoDeCondicion[][] {
@@ -119,15 +118,19 @@ function porPersona(tramos: LoAnotado['tramos']): tipos.TramoDeCondicion[][] {
   return [...grupos.values()];
 }
 
-/** Los días en que la cuadrilla no anotó nada y a todos los que se esperaba les queda en blanco. */
-function deTodaLaCuadrilla(cuadrilla: tipos.CuadrillaQueAnota, revisados: Revisado[], { dias }: LoAnotado) {
-  const suyos = revisados.filter(({ persona }) => persona.cuadrillaId === cuadrilla.id);
+/**
+ * Los días en que la cuadrilla no anotó nada y a alguien de ella le queda en blanco: quien ya tiene el día explicado (una
+ * ausencia, otra cuadrilla) no calla el de los demás.
+ */
+function deTodaLaCuadrilla(
+  cuadrilla: tipos.CuadrillaQueAnota,
+  revisados: tipos.PersonaSinAnotar[],
+  { dias }: LoAnotado,
+) {
+  const suyos = revisados.filter((persona) => persona.cuadrillaId === cuadrilla.id);
   const conDia = new Set(dias.filter((d) => d.cuadrillaId === cuadrilla.id).map((d) => d.fecha));
-  const esperadas = new Set(suyos.flatMap((r) => r.esperadas));
-  const fechas = [...esperadas]
-    .filter((fecha) => !conDia.has(fecha))
-    .filter((fecha) => suyos.every((r) => !r.esperadas.includes(fecha) || r.persona.fechas.includes(fecha)))
-    .sort();
+  const enBlancoDeAlguien = new Set(suyos.flatMap(({ fechas }) => fechas));
+  const fechas = [...enBlancoDeAlguien].filter((fecha) => !conDia.has(fecha)).sort();
   return { cuadrillaId: cuadrilla.id, nombre: cuadrilla.nombre, fechas };
 }
 
@@ -139,7 +142,6 @@ export function diasSinAnotar(anotado: LoAnotado, periodo: PeriodoPorRevisar): t
       .map((cuadrilla) => deTodaLaCuadrilla(cuadrilla, revisados, anotado))
       .filter(({ fechas }) => fechas.length > 0),
     personas: revisados
-      .map(({ persona }) => persona)
       .filter(({ fechas }) => fechas.length > 0)
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
   };

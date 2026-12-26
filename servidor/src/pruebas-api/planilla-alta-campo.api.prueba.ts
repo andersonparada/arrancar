@@ -6,7 +6,14 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { configurar } from './planilla-cuadrillas-revision.soporte.js';
-import { DE_LA_OFICINA } from './planilla-alta-campo.soporte.js';
+import {
+  DE_LA_OFICINA,
+  anotarHorasExtraDelMiercoles,
+  cambiarLaCuadrilla,
+  creado,
+  cuerpoDeLabor,
+  ponerDepartamento,
+} from './planilla-alta-campo.soporte.js';
 import * as cultivos from './planilla-dias-cultivos.soporte.js';
 import * as dias from './planilla-dias.soporte.js';
 import { RUTA_DE_PLANILLAS, crearPlanillaDeLaSemana } from './planilla-planillas.soporte.js';
@@ -31,19 +38,6 @@ let diaDelLunes: string;
 
 const usuario = (nombres: string, permisos: string[]) =>
   crearUsuarioConPermisos(entorno, e.cuenta, { nombres, apellidos: 'De Campo', permisos });
-
-const cuerpoDeLabor = (nombre: string, cambios: Record<string, unknown> = {}) => ({
-  nombre,
-  destinoDelCosto: null,
-  actividad: 'agricola',
-  ...cambios,
-});
-
-async function creado(cliente: ClienteApi, ruta: string, cuerpo: unknown) {
-  const respuesta = await cliente.post(ruta, cuerpo);
-  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
-  return respuesta.cuerpo;
-}
 
 async function anotar(fecha: string, personas: string[], tarjetas: unknown[]): Promise<string> {
   const cuerpo = dias.cuerpoDelDia(e.escenario, {
@@ -81,13 +75,6 @@ const revision = async (id: string) => {
 
 const aprobar = (cambios: Record<string, unknown> = {}) =>
   duena.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, { ...MOTIVOS, ...cambios });
-
-const ponerDepartamento = (departamento: string | null) =>
-  comoPropietario('update empresas.localidades set departamento_codigo = $2, municipio_codigo = $3 where id = $1', [
-    e.escenario.localidadId,
-    departamento,
-    departamento && '01',
-  ]);
 
 beforeAll(async () => {
   e = await cultivos.prepararLaSiembra(entorno, 'altacampo');
@@ -158,6 +145,7 @@ describe('el día, la planilla y el costo en la siembra', () => {
   beforeAll(async () => {
     await anotarLaSemana();
     planillaId = (await crearPlanillaDeLaSemana(e.cuenta, e.escenario, 10)).id;
+    await anotarHorasExtraDelMiercoles(e, planillaId, uno());
     await calcular(planillaId);
   }, 180_000);
 
@@ -194,6 +182,27 @@ describe('el día, la planilla y el costo en la siembra', () => {
     expect(diasSinAnotar.personas).toHaveLength(e.gente.length);
   });
 
+  it('no espera días anteriores al inicio de la cuadrilla', async () => {
+    await cambiarLaCuadrilla(e, `vigente_desde = '2026-05-14'`);
+
+    const { diasSinAnotar } = await revision(planillaId);
+
+    expect(diasSinAnotar.cuadrillas).toEqual([]);
+    const fechas = diasSinAnotar.personas.flatMap((p: { fechas: string[] }) => p.fechas);
+    expect(fechas.sort()[0]).toBe('2026-05-14');
+    await cambiarLaCuadrilla(e, `vigente_desde = '2026-01-01'`);
+  });
+
+  it('avisa igual con la cuadrilla cerrada antes de aprobar', async () => {
+    await cambiarLaCuadrilla(e, `estado = 'cerrada', vigente_hasta = '2026-05-17'`);
+
+    const { diasSinAnotar } = await revision(planillaId);
+
+    expect(diasSinAnotar.cuadrillas).toEqual([expect.objectContaining({ fechas: ['2026-05-13'] })]);
+    expect(diasSinAnotar.personas).toHaveLength(e.gente.length);
+    await cambiarLaCuadrilla(e, `estado = 'abierta', vigente_hasta = null`);
+  });
+
   it('al caporal le dice qué día de la semana falta anotar, sin contar el que tiene abierto', async () => {
     const ruta = `${dias.RUTA_DE_DIAS}/sin-anotar?cuadrillaId=${e.cuadrillaId}&fecha=`;
 
@@ -202,7 +211,7 @@ describe('el día, la planilla y el costo en la siembra', () => {
   });
 
   it('sin departamento en la localidad calcula, pero no deja aprobar', async () => {
-    await ponerDepartamento(null);
+    await ponerDepartamento(e, null);
     await calcular(planillaId);
 
     const rechazada = await aprobar({ motivoDiasSinAnotar: DIAS });
@@ -211,7 +220,7 @@ describe('el día, la planilla y el costo en la siembra', () => {
     expect(rechazada.cuerpo.error.mensaje).toContain('no tiene departamento');
     const { localidadesSinDepartamento } = await revision(planillaId);
     expect(localidadesSinDepartamento).toEqual([expect.objectContaining({ id: e.escenario.localidadId })]);
-    await ponerDepartamento('01');
+    await ponerDepartamento(e, '01');
     await calcular(planillaId);
   });
 
