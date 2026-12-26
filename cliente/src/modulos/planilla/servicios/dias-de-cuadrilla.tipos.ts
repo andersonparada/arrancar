@@ -5,7 +5,7 @@ export type * from './dias-de-cuadrilla-lugares.tipos';
 
 /** `no_le_tocaba` es «Hoy no le tocaba»: sale del día sin falta. */
 export type SituacionDelDia = 'presente' | 'falto' | 'permiso' | 'no_le_tocaba';
-export type CausaDelDiaIncompleto = 'acordado' | 'lluvia' | 'empresa';
+export type CausaDelDiaIncompleto = 'acordado' | 'lluvia' | 'empresa' | 'horario_normal';
 export type ModoDeCantidad = 'por_persona' | 'total_del_grupo';
 export type FormaDePago = 'dia' | 'hora' | 'destajo';
 

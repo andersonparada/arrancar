@@ -8,14 +8,8 @@ import {
   type PersonaDelDiaEnEdicion,
   type TarjetaEnEdicion,
 } from './edicion-del-dia';
-import type { Formas } from './reglas-del-dia';
+import { causaDe, estaIncompleto, type Formas } from './reglas-del-dia';
 import type { FormaDeLaPantalla } from '../../servicios/dias-de-cuadrilla.tipos';
-
-export const NOMBRES_DE_CAUSA = {
-  acordado: 'Se fue antes o así quedamos',
-  lluvia: 'Llovió',
-  empresa: 'Faltó material o lo mandó la empresa',
-} as const;
 
 const DIAS_DE_LA_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
@@ -81,7 +75,15 @@ export function sumasDelDia(dia: DiaEnEdicion, formas: Formas): string[] {
     const forma = formas.get(tarjeta.formaDeLaborId)!;
     return `${tituloDeTarjeta(forma)}: ${sumaDeLaTarjeta(tarjeta, forma)}`;
   });
-  return [asistenciaDe(dia), ...labores];
+  return [asistenciaDe(dia), ...delSabado(dia, formas), ...labores];
+}
+
+/** Cuántos quedan con el sábado de jornada normal: la oficina lo coteja de un vistazo. */
+function delSabado(dia: DiaEnEdicion, formas: Formas): string[] {
+  const cuantos = presentes(dia).filter(
+    (p) => estaIncompleto(dia, p, formas) && causaDe(dia, p) === 'horario_normal',
+  ).length;
+  return cuantos ? [`Sábado de jornada normal: ${personasEn(cuantos)}`] : [];
 }
 
 const vinieronN = (cuantos: number) => `${cuantos} ${cuantos === 1 ? 'vino' : 'vinieron'}`;

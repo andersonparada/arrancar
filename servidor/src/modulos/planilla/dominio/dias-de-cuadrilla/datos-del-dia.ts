@@ -4,8 +4,11 @@ import type { LugarEscrito } from './lugar-de-la-tarjeta.js';
 export const ESTADOS_DE_DIA = ['vigente', 'anulado'] as const;
 /** `no_le_tocaba` es «Hoy no le tocaba»: sale del día sin falta. */
 export const SITUACIONES_DEL_DIA = ['presente', 'falto', 'permiso', 'no_le_tocaba'] as const;
-/** Por qué a un presente le faltó parte del día (§6.4). Sin causa escrita es `empresa`. */
-export const CAUSAS_DEL_DIA_INCOMPLETO = ['acordado', 'lluvia', 'empresa'] as const;
+/**
+ * Por qué a un presente le faltó parte del día (§6.4). Sin causa escrita es `empresa`. `horario_normal` es el sábado que
+ * termina a mediodía por costumbre o acuerdo: cuenta el día completo.
+ */
+export const CAUSAS_DEL_DIA_INCOMPLETO = ['acordado', 'lluvia', 'empresa', 'horario_normal'] as const;
 export const MODOS_DE_CANTIDAD = ['por_persona', 'total_del_grupo'] as const;
 export const CAUSAS_DE_REVISION = [
   'descanso_o_asueto',

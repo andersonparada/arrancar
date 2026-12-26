@@ -112,7 +112,15 @@ export interface CambioDeLaFicha {
   referenciaId: string | null;
   reparto?: { cuadrilla: string; fecha: string; personas: number; altas: number };
   /** Solo en `dia_de_cuadrilla`. */
-  dia?: { cuadrilla: string; fecha: string; personas: number };
+  dia?: {
+    cuadrilla: string;
+    fecha: string;
+    personas: number;
+    /** Solo de un sábado que se ve: cuántos quedaron con la jornada normal. */
+    jornadaNormal?: number;
+    /** Solo de un sábado que se ve: todos pidieron salir antes. */
+    todosPidieronSalir?: boolean;
+  };
   /** Solo en `precio_de_labor`: la labor y la última fecha que se paga con ese precio. */
   precio?: { labor: string; fecha: string };
 }

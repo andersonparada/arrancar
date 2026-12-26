@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { esJornadaAntigua } from '../../../dominio/cuadrillas/jornada-antigua.js';
 import type { PlanDeLaPersona } from '../../../dominio/dias-de-cuadrilla/plan-del-dia.js';
+import { diaDeLaSemana } from '../../../../core/calendario/dominio/fecha-iso.js';
 import { fechaLegible } from '../../../dominio/relato-de-precios.js';
 import type { AvisoDelDia } from '../../dto/dia-de-cuadrilla.dto.js';
 import type { PlanillaDeLaFecha } from '../../puertos/puertos-de-cuadrillas.js';
@@ -22,6 +23,8 @@ export interface DatosDeLosAvisos {
   /** Lo anotado sin siembra que puede estar ya en Cultivos. */
   sinSiembra: TrabajoSinSiembra | null;
 }
+
+const SABADO = 6;
 
 const enumerar = (textos: string[]) => textos.join(', ');
 
@@ -154,6 +157,16 @@ async function deJornalesEnCultivos(
   return [{ codigo: 'jornales_ya_anotados_en_cultivos', mensaje }];
 }
 
+/** Un sábado en que todos pidieron salir antes se le dice a la oficina: repetido, ya es costumbre (§6.4). */
+function deTodosSalieronAntes({ planes, fecha }: DatosDeLosAvisos): AvisoDelDia[] {
+  const presentes = presentesDe(planes);
+  const todos = presentes.length > 0 && presentes.every(({ causa }) => causa === 'acordado');
+  if (!todos || diaDeLaSemana(fecha) !== SABADO) return [];
+  const mensaje =
+    'Es sábado y todos pidieron salir antes. Avise a la oficina: si se repite, quizá ya es costumbre y el sábado se debe completo.';
+  return [{ codigo: 'todos_pidieron_salir_antes', mensaje }];
+}
+
 /** Lo que conviene saber y no detiene el guardado (§9.3). */
 export async function avisosDelDia(
   dependencias: DependenciasDeDias,
@@ -166,6 +179,7 @@ export async function avisosDelDia(
     .map(({ nombre }) => ({ codigo: 'de_otro_grupo', mensaje: `${nombre} cobra con otro grupo de pago.` }));
   return [
     ...avisosDePendientes(datos.planes),
+    ...deTodosSalieronAntes(datos),
     ...(await deFiniquitos(dependencias, datos)),
     ...(await deAusencias(dependencias, datos)),
     ...deDuplicados(datos),

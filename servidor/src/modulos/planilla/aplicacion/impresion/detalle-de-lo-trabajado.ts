@@ -169,13 +169,18 @@ const CON_RECARGO = 'El precio de la hora extra ya incluye su recargo.';
 
 const CORTES = { lluvia: 'por lluvia', empresa: 'porque la empresa cortó el día' } as const;
 
-/** Una nota por fecha cortada por la lluvia o por la empresa. */
+function notaDelCorte(fecha: string, causa: keyof typeof CORTES | 'horario_normal', parte: number): string {
+  const dia = ddmmaaaaConBarras(fecha);
+  if (causa === 'horario_normal') return `${dia}: Sábado de jornada normal: cuenta el día completo.`;
+  return `${dia}: ${parte === 0.5 ? 'Medio día' : 'Día incompleto'} pagado completo ${CORTES[causa]}.`;
+}
+
+/** Una nota por fecha cortada por la lluvia o por la empresa, o de jornada normal corta. */
 function notasDeLosCortes(detalle: readonly DetalleDeNovedad[]): string[] {
   const notas = new Map<string, string>();
   for (const { fecha, causa, parte } of detalle) {
     if (causa === null || causa === 'acordado' || parte === null || Number(parte) >= 1) continue;
-    const cuanto = Number(parte) === 0.5 ? 'Medio día' : 'Día incompleto';
-    notas.set(fecha, `${ddmmaaaaConBarras(fecha)}: ${cuanto} pagado completo ${CORTES[causa]}.`);
+    notas.set(fecha, notaDelCorte(fecha, causa, Number(parte)));
   }
   return [...notas].sort().map(([, nota]) => nota);
 }

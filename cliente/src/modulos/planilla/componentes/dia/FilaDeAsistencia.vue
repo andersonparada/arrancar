@@ -4,7 +4,7 @@ import { ChevronDown, Lock } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { nombreDe, type PersonaDelDiaEnEdicion } from '../../composables/dia/edicion-del-dia';
 import { estadoDe, notaDe } from '../../composables/dia/estado-de-la-persona';
-import { NOMBRES_DE_CAUSA } from '../../composables/dia/textos-del-dia';
+import type { CausasParaElegir } from '../../composables/dia/causas-del-dia';
 import type { CausaDelDiaIncompleto } from '../../servicios/dias-de-cuadrilla.tipos';
 import HorasExtraDelDia from './HorasExtraDelDia.vue';
 import OpcionesDelDia from './OpcionesDelDia.vue';
@@ -17,6 +17,7 @@ const props = defineProps<{
   /** Le falta parte del día: se pregunta o se corrige el porqué. */
   incompleta: boolean;
   causa: CausaDelDiaIncompleto | null;
+  causas: CausasParaElegir;
   porHora: boolean;
   /** Sus labores quizá no se puedan guardar juntas. */
   aviso?: string | null;
@@ -132,7 +133,7 @@ const elegida = computed(() => {
         <p class="text-sm">¿Por qué no fue el día entero?</p>
         <OpcionesDelDia
           etiqueta="Por qué no fue el día entero"
-          :opciones="NOMBRES_DE_CAUSA"
+          :opciones="causas"
           :elegida="causa"
           @elegir="emit('causa', $event)"
         />

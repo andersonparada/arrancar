@@ -53,3 +53,15 @@ describe('cambios de la ficha', () => {
     expect(textoParaVerLosCambios([cambio('novedad', '')])).toBe('Ver el cambio');
   });
 });
+
+describe('el sábado corto en los cambios de la ficha', () => {
+  const dia = { cuadrilla: 'Corte', fecha: '2026-03-07', personas: 15 };
+  const accion = (extra: { jornadaNormal?: number; todosPidieronSalir?: boolean }) =>
+    textoDelCambio({ dia: { ...dia, ...extra }, papel: 'dia_de_cuadrilla' } as CambioDeLaFicha).accion;
+
+  it('dice cuántos quedaron con la jornada normal, o que todos pidieron salir antes', () => {
+    expect(accion({ jornadaNormal: 15 })).toContain('Sábado de jornada normal: 15 persona(s)');
+    expect(accion({ jornadaNormal: 0, todosPidieronSalir: true })).toContain('todos pidieron salir antes');
+    expect(accion({})).not.toContain('Sábado');
+  });
+});

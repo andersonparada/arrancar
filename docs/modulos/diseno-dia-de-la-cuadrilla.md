@@ -447,7 +447,8 @@ guarda **por persona**: llovió y todos salieron a mediodía, pero Juan ya se ha
 
 | Respuesta | Guarda | Efecto |
 |---|---|---|
-| Se fue o así se acordó | `acordado` | Paga lo trabajado; el mínimo baja en proporción |
+| Así es nuestro sábado (solo sábado, primera) | `horario_normal` | Día completo |
+| Se fue antes (una persona); Ellos pidieron salir antes (todos) | `acordado` | Paga lo trabajado; el mínimo baja en proporción |
 | Llovió | `lluvia` | Día completo |
 | Faltó material o lo mandó la empresa | `empresa` | Día completo |
 
@@ -458,8 +459,35 @@ guarda **por persona**: llovió y todos salieron a mediodía, pero Juan ya se ha
   con PL-DIA-20. **Falta de material u orden de la empresa no se configura.**
 - Una petición sin causa se guarda como `empresa`: ante la duda no se reduce lo que se debe. La pantalla no deja guardar sin responder.
 - **La oficina se entera.** En la planilla, una línea: «Medios días que paga la empresa: 12 personas, Q780.00», con cuántos fueron por lluvia.
-- **«Es el horario normal de ese día»** (PL-DIA-13): el medio sábado que completa una semana de 44 horas cuenta y paga un día. Sale según el
-  límite semanal de la empresa (44, 45 o 48). El guion de la demo no usa sábados de medio día.
+- **«Así es nuestro sábado»** (SEMANA-QA, paso 1): el medio sábado en que termina la jornada normal cuenta y paga un día. Lo decide la
+  costumbre o el acuerdo, no el límite semanal.
+
+**Respuesta del representante del usuario (2026-12-26): sábado de medio día**
+
+1. Si a mediodía termina la jornada normal, el sábado cuenta y paga **un día** (causa `horario_normal`). Lo decide la costumbre o el acuerdo, no el límite semanal. Quien se fue antes sigue proporcional, entre 6 (P-19).
+2. Por hora se completa el día ordinario: `planilla.dias.dia_corto_por_hora` = `dia_completo`; la otra opción es `minimo_garantizado`, con motivo y aviso.
+3. El caporal puede responder «Así es nuestro sábado» por ese día (`planilla.dias.quien_dice_el_dia_corto` = `caporal`). Dejarlo fijo es de la oficina, que ve cuántas personas fueron.
+4. No se ofrece «medio sábado, medio jornal». Es fijo por el art. 102 g de la Constitución; el tiempo parcial va en la condición de la persona.
+5. El horario corto se define en la empresa y por cuadrilla, con fecha «desde» y auditoría, para cualquier día y número de horas. Predeterminado: «Sin definir: se pregunta». Ya definido, el día abre marcado y no pregunta.
+6. Lo trabajado después de la salida normal es extra: `planilla.dias.extra_del_dia_corto` = `desde_la_salida`; la otra opción es `desde_el_limite_semanal`.
+7. `planilla.jornada.limite_semanal` queda en 44 de forma predeterminada. El abogado define el aviso entre 44 y 48.
+8. «Se fue antes o así quedamos» se separa en «Se fue antes» y, para todos, «Ellos pidieron salir antes». Esta última avisa a la oficina y, tras `planilla.dias.sabados_cortos_para_avisar` (2) seguidos, dice que quizá ya es costumbre. No bloquea.
+9. Lo ya anotado no se reinterpreta. Los dos pasos del dictamen van antes del primer cliente con Planilla; las configuraciones, con el segundo.
+
+**Paso 1, hecho (2026-12-26, SEMANA-QA).** Migración `planilla/0163`: la causa nueva en `asistencias_del_dia`,
+`tiempo_trabajado_del_recibo` y `trabajo_para_repartir`. El séptimo no cambió: cambió la clasificación del día.
+
+- Jornal y destajo cobran el día entero; por hora nace una novedad de `dias` por lo que falta, al precio de la hora por las
+  horas de la jornada. Todo el costo va a la labor, nada a «tiempo que cortó la empresa». El recibo dice «Sábado de jornada
+  normal: cuenta el día completo».
+- El servidor solo la acepta en sábado. La asistencia guarda el medio día real.
+- Quien aprueba ve, en el día anotado, cuántos quedaron con la jornada normal (A2), o que todos pidieron salir antes. Al
+  caporal se le avisa al guardar, sin bloquear.
+
+Pendientes del paso 2: la configuración por empresa y cuadrilla y los valores de A1, A2, A6 y A7; el aviso tras sábados
+seguidos (hoy se avisa cada vez); medir a quien se fue antes sobre las horas del día corto (hoy sobre 8). Con salida manual,
+un monto en Novedades: quien salió antes en sábado corto y las horas de quien va por hora pasadas las cuatro. Con varias
+labores por hora en el mismo sábado, lo que falta se paga al precio de la primera.
 
 ### 6.5 Qué novedades nacen
 

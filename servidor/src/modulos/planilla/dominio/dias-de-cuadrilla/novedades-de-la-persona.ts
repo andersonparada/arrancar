@@ -1,3 +1,4 @@
+import { comoDiaEntero, complementoPorHora, esHorarioNormal } from './horario-normal.js';
 import { DIA_ENTERO } from './partes-del-dia.js';
 import { esperaUnDato, parteSinLabor, precioQueFalta } from './pendientes-del-dia.js';
 import {
@@ -113,7 +114,7 @@ function deLaAsistencia(partida: PersonaPartida, plan: NovedadesDeLaPersona, con
 }
 
 const laCortoLaEmpresa = ({ persona, partes }: PersonaPartida): boolean =>
-  partes.trabajada < DIA_ENTERO && persona.causa !== 'acordado' && !conSueldo(persona);
+  partes.trabajada < DIA_ENTERO && persona.causa !== 'acordado' && !esHorarioNormal(persona) && !conSueldo(persona);
 
 /** Lo que nace de cada labor elegida, sin lo que nace de la asistencia. */
 function deLasLabores(
@@ -140,8 +141,10 @@ export function novedadesDeLosRenglones(
   conceptos: ConceptosDelDia,
   cuales: ReadonlySet<number>,
 ): NovedadesDeLaPersona {
-  const plan = deLasLabores(partida, conceptos, cuales);
+  const plan = deLasLabores(comoDiaEntero(partida), conceptos, cuales);
   if (laCortoLaEmpresa(partida)) for (const novedad of plan.novedades) novedad.parteGarantizada = DIA_ENTERO;
+  const falta = complementoPorHora(partida);
+  if (falta && cuales.has(falta.renglon!)) plan.novedades.push(falta);
   return plan;
 }
 
@@ -165,8 +168,11 @@ function completarElDia(partida: PersonaPartida, plan: NovedadesDeLaPersona): vo
 
 /** Qué novedades nacen del día de una persona presente (§6.5). */
 export function novedadesDeLaPersona(partida: PersonaPartida, conceptos: ConceptosDelDia): NovedadesDeLaPersona {
-  const plan = deLasLabores(partida, conceptos);
-  deLaAsistencia(partida, plan, conceptos);
-  completarElDia(partida, plan);
+  const comoSePaga = comoDiaEntero(partida);
+  const plan = deLasLabores(comoSePaga, conceptos);
+  deLaAsistencia(comoSePaga, plan, conceptos);
+  completarElDia(comoSePaga, plan);
+  const falta = complementoPorHora(partida);
+  if (falta) plan.novedades.push(falta);
   return plan;
 }

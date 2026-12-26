@@ -16,7 +16,11 @@ function exigirPosible({ leido, condicion, trabajadorId, nombre }: DiaDeLaOficin
   exigirSinTrabajoPosible({
     nombre,
     situacion: asistencia.situacion,
-    parte: Math.round(Number(asistencia.parte) * DIA_ENTERO),
+    // El sábado de jornada normal es su día entero.
+    parte:
+      asistencia.causaDelDiaIncompleto === 'horario_normal'
+        ? DIA_ENTERO
+        : Math.round(Number(asistencia.parte) * DIA_ENTERO),
     tipoDePago: asistencia.conSueldo ? 'sueldo' : condicion.tipoDePago,
     conLabores: renglones.some((r) => r.asistenciaId === asistencia.id),
     enDescanso: revisiones.some((r) => r.asistenciaId === asistencia.id && r.causa === 'descanso_o_asueto'),

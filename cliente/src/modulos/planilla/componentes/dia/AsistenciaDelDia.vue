@@ -5,7 +5,8 @@ import * as edicion from '../../composables/dia/edicion-del-dia';
 import { franjaDelDia, notaDeDescanso } from '../../composables/dia/descanso-del-dia';
 import { avisoDeCombinacion } from '../../composables/dia/combinacion-del-dia';
 import * as reglas from '../../composables/dia/reglas-del-dia';
-import { avisoSinDiasAntes, NOMBRES_DE_CAUSA } from '../../composables/dia/textos-del-dia';
+import { causasDeUnaPersona, causasParaTodos, esSabado, NOTA_DEL_SABADO } from '../../composables/dia/causas-del-dia';
+import { avisoSinDiasAntes } from '../../composables/dia/textos-del-dia';
 import FilaDeAsistencia from './FilaDeAsistencia.vue';
 import OpcionesDelDia from './OpcionesDelDia.vue';
 
@@ -102,10 +103,11 @@ function medioDiaParaTodos(): void {
         <p class="text-sm">La respuesta vale para todos; si alguno fue distinto, toque su nombre.</p>
         <OpcionesDelDia
           etiqueta="Por qué no fue el día entero"
-          :opciones="NOMBRES_DE_CAUSA"
+          :opciones="causasParaTodos(fecha)"
           :elegida="dia.causaComun"
           @elegir="dia.causaComun = $event"
         />
+        <p v-if="esSabado(fecha)" class="text-sm">{{ NOTA_DEL_SABADO }}</p>
       </div>
       <ul class="space-y-1.5">
         <FilaDeAsistencia
@@ -115,6 +117,7 @@ function medioDiaParaTodos(): void {
           :abierta="abierta === persona.ref"
           :incompleta="reglas.estaIncompleto(dia, persona, formas)"
           :causa="reglas.causaDe(dia, persona)"
+          :causas="causasDeUnaPersona(fecha)"
           :aviso="avisoDeCombinacion(dia, persona, formas)"
           :por-hora="reglas.vaPorHora(dia, persona.ref, formas)"
           :directo="primerDia"

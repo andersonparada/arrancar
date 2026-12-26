@@ -5,7 +5,12 @@ const VERDE = 'bg-campo-100 text-campo-900 dark:bg-campo-900/60 dark:text-campo-
 const AMARILLO = 'bg-trigo-300/50 text-tierra-900 dark:bg-trigo-500/30 dark:text-white';
 const GRIS = 'bg-tierra-100 text-tierra-800 dark:bg-tierra-700 dark:text-tierra-100';
 
-const CAUSAS = { acordado: 'así se acordó', lluvia: 'llovió', empresa: 'por la empresa' } as const;
+const CAUSAS = {
+  acordado: 'se fue antes',
+  lluvia: 'llovió',
+  empresa: 'por la empresa',
+  horario_normal: 'así es el sábado',
+} as const;
 
 const NO_VINO = { falto: 'Faltó', permiso: 'Pidió permiso', no_le_tocaba: 'No le tocaba' } as const;
 
@@ -17,7 +22,9 @@ const comoVino = ({ medioDia, unasHoras }: PersonaDelDiaEnEdicion): string => {
 function textoDePresente(persona: PersonaDelDiaEnEdicion, causa: CausaDelDiaIncompleto | null) {
   const { horasExtra } = persona;
   const extra = horasExtra.trim() ? ` + ${horasExtra.trim()} h` : '';
-  const porque = causa ? ` · ${CAUSAS[causa]}` : '';
+  // En su día libre no se pregunta por qué no fue entero: no hay nada que decir.
+  const callada = !causa || (persona.descanso === 'si' && causa === 'acordado');
+  const porque = callada ? '' : ` · ${CAUSAS[causa]}`;
   return `${comoVino(persona)}${extra}${porque}`;
 }
 

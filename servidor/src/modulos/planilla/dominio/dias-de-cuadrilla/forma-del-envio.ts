@@ -1,5 +1,8 @@
+import { diaDeLaSemana } from '../../../core/calendario/dominio/fecha-iso.js';
 import type { DiaPorAnotar, TarjetaEscrita } from './datos-del-dia.js';
 import { diaInvalido } from './errores-de-dia.js';
+
+const SABADO = 6;
 
 const repetidos = (lista: string[]) => new Set(lista).size !== lista.length;
 
@@ -45,6 +48,13 @@ function exigirUnasHorasSolas({ personas }: DiaPorAnotar): void {
   }
 }
 
+/** La jornada normal corta solo se ofrece en sábado. */
+function exigirSabadoSiEsSuHorario({ fecha, personas }: DiaPorAnotar): void {
+  if (diaDeLaSemana(fecha) !== SABADO && personas.some((p) => p.causaDelDiaIncompleto === 'horario_normal')) {
+    throw diaInvalido('«Así es nuestro sábado» solo va en un día sábado.');
+  }
+}
+
 function exigirPersonas({ nadieTrabajo, personas, tarjetas }: DiaPorAnotar, presentes: Set<string>): void {
   const conFicha = personas.flatMap(({ trabajadorId }) => trabajadorId ?? []);
   if (repetidos(personas.map(({ ref }) => ref)) || repetidos(conFicha)) {
@@ -63,6 +73,7 @@ function exigirPersonas({ nadieTrabajo, personas, tarjetas }: DiaPorAnotar, pres
 export function exigirEnvioCoherente(dia: DiaPorAnotar): void {
   exigirFichaOPersonaNueva(dia);
   exigirUnasHorasSolas(dia);
+  exigirSabadoSiEsSuHorario(dia);
   const presentes = new Set(dia.personas.filter((p) => p.situacion === 'presente').map(({ ref }) => ref));
   exigirPersonas(dia, presentes);
   if (dia.tarjetas.reduce((n, t) => n + t.renglones.length, 0) > 400) {

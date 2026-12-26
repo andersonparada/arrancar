@@ -163,7 +163,13 @@ export interface CambioDeLaFicha {
   en: string;
   referenciaId: string | null;
   reparto?: { cuadrilla: string; fecha: string; personas: number; altas: number };
-  dia?: { cuadrilla: string; fecha: string; personas: number };
+  dia?: {
+    cuadrilla: string;
+    fecha: string;
+    personas: number;
+    jornadaNormal?: number;
+    todosPidieronSalir?: boolean;
+  };
   precio?: { labor: string; fecha: string };
 }
 

@@ -33,13 +33,19 @@ export function ordenarCambios(cambios: CambioDeLaFicha[]): CambioDeLaFicha[] {
   );
 }
 
+/** Lo que quien aprueba conviene que vea de un sábado corto. */
+function delSabado({ jornadaNormal, todosPidieronSalir }: NonNullable<CambioDeLaFicha['dia']>): string {
+  if (todosPidieronSalir) return '. Sábado: todos pidieron salir antes; si se repite, quizá ya es costumbre';
+  return jornadaNormal ? `. Sábado de jornada normal: ${jornadaNormal} persona(s)` : '';
+}
+
 /** A quién o a qué se refiere el cambio y qué se hizo; un reparto o un día dicen la fecha y cuántas personas. */
 export function textoDelCambio(cambio: CambioDeLaFicha): { sujeto: string; accion: string } {
   const { reparto, dia, precio } = cambio;
   const accion = TEXTOS_DE_PAPEL[cambio.papel];
   if (dia) {
     const texto = `Anotó el día del ${formatearFecha(dia.fecha)}: ${dia.personas} persona(s)`;
-    return { sujeto: dia.cuadrilla, accion: texto };
+    return { sujeto: dia.cuadrilla, accion: `${texto}${delSabado(dia)}` };
   }
   if (precio) return { sujeto: precio.labor, accion: `${accion} (pagada hasta el ${formatearFecha(precio.fecha)})` };
   if (!reparto) return { sujeto: cambio.nombreDelTrabajador, accion };

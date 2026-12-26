@@ -6,6 +6,7 @@ import { proporcionDeLaJornada } from '../calculo/jornada-parcial.js';
 import { baseDeLaHoraExtra } from '../calculo/piso-de-la-hora-extra.js';
 import { salarioDiario, salarioHora } from '../calculo/tarifas.js';
 import { SIN_COMPLEMENTOS } from '../calculo/ya-pagado.js';
+import { comoDiaEntero, esHorarioNormal } from './horario-normal.js';
 import type { NovedadDelPlan } from './novedades-de-la-persona.js';
 import { DIA_ENTERO } from './partes-del-dia.js';
 import { esperaUnDato, parteSinLabor } from './pendientes-del-dia.js';
@@ -75,6 +76,12 @@ function sumarLaExtra(ganado: Ganado, { plan, novedad }: Anotada, tarifas: Tarif
   if (i !== null) sumarEn(ganado.extra, i, extraDe(novedad, tarifas));
 }
 
+/** Lo que falta para el día de quien trabajó por hora en su sábado normal es de la labor con que nace. */
+function sumarLoQueFalta(ganado: Ganado, { novedad }: Anotada, tarifas: TarifasDeLaPersona): void {
+  const tarifa = novedad.precio === null ? jornalDe(tarifas) : centavosDeTexto(novedad.precio);
+  sumarEn(ganado.ordinario, novedad.renglon!, por(tarifa, deParte(novedad.cantidad)));
+}
+
 /** La novedad por día la comparten las tarjetas del mismo precio: a cada una, su parte. */
 function sumarLosDias(ganado: Ganado, { plan, novedad, posicion }: Anotada, tarifas: TarifasDeLaPersona): void {
   const tarifa = novedad.precio === null ? jornalDe(tarifas) : centavosDeTexto(novedad.precio);
@@ -88,7 +95,10 @@ function sumarNovedad(ganado: Ganado, anotada: Anotada, tarifas: TarifasDeLaPers
   if (clase === 'horas') return sumarLaExtra(ganado, anotada, tarifas);
   // Sin renglón es el rato sin labor, que se cuenta aparte por su parte del día.
   if (renglon === null) return;
-  if (clase === 'dias') return sumarLosDias(ganado, anotada, tarifas);
+  if (clase === 'dias') {
+    const deLasTarjetas = anotada.plan.pagaA.includes(anotada.posicion);
+    return (deLasTarjetas ? sumarLosDias : sumarLoQueFalta)(ganado, anotada, tarifas);
+  }
   const tarifa = clase === 'unidades' ? centavosDeTexto(precio ?? '0') : horaDe(anotada.novedad, tarifas);
   sumarEn(ganado.ordinario, renglon, por(tarifa, fraccion(cantidad, 100)));
 }
@@ -117,7 +127,7 @@ function complementoDelDia(plan: PlanDeLaPersona, ganado: Ganado, tarifas: Tarif
   const { condicion, minimoDiario, reglas } = tarifas;
   const total = aEntero(sumaDe([...ganado.ordinario, ganado.sinLabor]));
   const aparte = aEntero(sumaDe(ganado.ordinario.filter((_, i) => persona.renglones[i]!.seSumaAlDia)));
-  const trabajada = menor(fraccion(1), deParte(partes!.trabajada));
+  const trabajada = esHorarioNormal(persona) ? fraccion(1) : menor(fraccion(1), deParte(partes!.trabajada));
   const del = complementosDelDia(
     {
       ganado: total,
@@ -151,11 +161,12 @@ function repartirComplemento(plan: PlanDeLaPersona, ganado: Ganado, total: numbe
  * El pago directo y los complementos de cada renglón, en su orden (§7.4). Nulos mientras el día lo revisa la oficina o al
  * renglón le falta precio, jornal o cantidad. Con algo pendiente en el día no se estima complemento.
  */
-export function estimarLosRenglones(plan: PlanDeLaPersona, tarifas: TarifasDeLaPersona): EstimadoDelRenglon[] {
-  const { persona, partes, revisiones } = plan;
+export function estimarLosRenglones(anotado: PlanDeLaPersona, tarifas: TarifasDeLaPersona): EstimadoDelRenglon[] {
+  const { persona, partes, revisiones } = anotado;
   if (!partes || revisiones.some(({ causa }) => causa === 'descanso_o_asueto')) {
     return persona.renglones.map(() => ({ importe: null, complemento: null }));
   }
+  const plan = { ...anotado, ...comoDiaEntero({ persona, partes }) };
   const ganado = ganadoDe(plan, tarifas);
   const esperan = persona.renglones.map((renglon) => esperaUnDato(persona, renglon));
   const completo = !conSueldo(persona) && !esperan.includes(true) && persona.renglones.length > 0;

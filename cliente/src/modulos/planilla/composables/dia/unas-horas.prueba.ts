@@ -28,7 +28,7 @@ describe('«Vino unas horas» y «Hoy no le tocaba»', () => {
     const enviada = contenidoDelDia({ dia, formas }).personas.find((p) => p.ref === ana.ref);
 
     expect(enviada).toMatchObject({ horas: '5', medioDia: false, horasExtra: null, causaDelDiaIncompleto: 'acordado' });
-    expect(estadoDe(ana, 'acordado').texto).toBe('Vino 5 h · así se acordó');
+    expect(estadoDe(ana, 'acordado').texto).toBe('Vino 5 h · se fue antes');
   });
 
   it('a quien no le tocaba sale de las labores y viaja sin nada más', () => {

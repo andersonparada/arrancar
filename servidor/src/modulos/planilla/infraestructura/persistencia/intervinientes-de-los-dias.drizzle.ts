@@ -3,6 +3,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { CUADRILLA_FUERA_DE_ALCANCE } from '../../aplicacion/casos-uso/planillas/repartos-fuera-de-alcance.js';
 import type { CambioDeLaFicha } from '../../aplicacion/dto/recibo.dto.js';
 import { diasVisibles } from './dias-al-aprobar.drizzle.js';
+import { sabadosDeLosDias } from './sabados-de-los-dias.sql.js';
 
 type FilaDeDia = {
   dia_id: string;
@@ -23,6 +24,7 @@ async function quienesAnotaron(planillaId: string): Promise<CambioDeLaFicha[]> {
     select dia_id, cuadrilla, fecha::text, usuario_id, en, personas
       from planilla.intervinientes_de_los_dias(${planillaId}::uuid)`);
   const seVen = await diasVisibles(rows.map((f) => f.dia_id));
+  const sabados = await sabadosDeLosDias([...seVen]);
   return rows.map(({ dia_id, cuadrilla, fecha, usuario_id, en, personas }) => {
     const nombre = seVen.has(dia_id) ? cuadrilla : CUADRILLA_FUERA_DE_ALCANCE;
     return {
@@ -34,7 +36,7 @@ async function quienesAnotaron(planillaId: string): Promise<CambioDeLaFicha[]> {
       usuarioId: usuario_id,
       en: new Date(en).toISOString(),
       referenciaId: dia_id,
-      dia: { cuadrilla: nombre, fecha, personas },
+      dia: { cuadrilla: nombre, fecha, personas, ...sabados.get(dia_id) },
     };
   });
 }
