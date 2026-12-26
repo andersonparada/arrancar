@@ -1956,6 +1956,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **CXC-DG-E** (nombre propuesto, 2026-12-23) | **Pendiente.** Al anular una venta de contado sin caja, devolver con cheque o nota de débito de Bancos. **Antes de la primera empresa con Bancos que venda de contado sin caja** | backend + frontend | CXC-DG-A | — | — |
 | **CXC-DG-G** (2026-12-25) | **Hecho (2026-12-25), servidor y pantallas; falta verlo en la aplicación.** Pagar una compra con el dinero guardado de las ventas, anular el pago y devolverlo. Ver `diseno-dinero-guardado-salidas-y-conteo.md` §31 y §32. | — | — | — | — |
 | **CXC-DG-G-RESTOS** (2026-12-25) | **Hecho (2026-12-25).** Umbral de bancarización antes de retenciones, candados de Planilla con Contabilidad, reaplicar sin bloqueo por lo pagado después, casos del dictamen con cifras y textos de pantalla. Ver `diseno-dinero-guardado-salidas-y-conteo.md` §33. |
+| **BLOQUEO-30** (2026-12-26) | **Hecho (2026-12-26), servidor y pantallas; falta verlo en la aplicación.** El bloqueo de 30 días de VU-P8 corre solo si la otra persona dejó de poder autorizar, reconstruido desde la auditoría; más los hallazgos de «Pagar», ISR retenido, «Corregir el pago» y la ventana bloqueada. Sin migración. Ver «BLOQUEO-30: decisiones y pendientes», al final | backend + frontend | COBRO-SOLO | — | — |
 | **CXC-TOPE** (2026-12-23) | **Hecho (2026-12-24).** El tope del cobro directo se cambia en «Controles de ventas y caja»; subirlo, o el de gasto, pide a otra persona. Ver «CXC-TOPE: cómo quedó», al final. **Restos hechos (2026-12-24):** campos de la otra persona, medianoche del Excel y las pruebas que faltaban. **Antes del primer cliente que use Ventas y cobros** | backend + frontend | CXC-DG-B | — | `seguridad` |
 | **CXC-5** / CXC-5c | Cheque rechazado. Incluye quitar una retención aplicada, la pregunta por el cheque del turno abierto, los rechazados en «Cobrado sin caja ni banco», el mensaje de la devolución vigente y el evento completo (puntos 1, 3, 4, 5 y 6 de la respuesta); usa la función de fecha mínima de CXC-6 (se comprueba al unir); y el cierre del 2026-12-23 (puntos 9, 11 y 13); y la respuesta «CXC-5: la diferencia menor en el estado de cuenta de CXC-7» (2026-12-23) | backend y cliente — **hecho** (2026-12-22; unido con VCJ-8 y revisado el 2026-12-23; ver «CXC-5, decisiones y pendientes» y «CXC-5: reglas de unión con VCJ-8, programadas») | CXC-3 | CXC-4, CXC-6, CXC-8 | — |
 | **CXC-5v** | **Pendiente.** Venta de contado pagada con cheque y salida del cheque de un turno abierto (puntos 2 y 3 de la respuesta); revisa `seguridad`. **Antes del primer cliente que reciba cheques en caja o mostrador**. Suma el punto 10 del cierre de CXC-5 (turno abierto de la caja donde está el cheque, con su candado) | backend + frontend | CXC-5, VCJ-8, VCJ-8a y la definición de «Cheques que quedan en la caja al cerrar» | — | `arquitecto-de-datos`, `seguridad` |
@@ -10407,3 +10408,42 @@ _El dueño puede revisarla y cambiarla._
 - Al corregir un depósito, la ventana nombra a quien tiene el primer permiso aunque le falte el segundo.
 - Al anular algo de un turno cerrado desde una ventana que no lo dice, los nombres salen del permiso común.
 - El plazo de VU-P8 sigue fijo en el código (punto 20).
+
+## BLOQUEO-30: decisiones y pendientes (2026-12-26)
+
+**Regla (VU-P8).** `podía(persona, momento)` = activa, en la empresa y con el permiso (directo, por rol o por acceso total
+del rol). No cuentan el superacceso ni quien pide. Hay pérdida cuando era verdadero antes de una transacción y falso
+después; cuenta la más reciente y de su fecha corren los 30 días. En cajas con turno cuenta además perder una caja o
+`cajas.ver-todas` si en ese momento podía. Vale para toda acción que se autoaprueba (todas pasan por
+`Autorizantes.bloqueadaHasta`).
+
+**Cómo está hecho.** Una sola consulta (`foto-de-accesos.consulta.ts`) trae el estado de hoy y lo auditado en la cuenta en
+30 días; la reconstrucción hacia atrás es pura, en `dominio/` (`perdidas-de-autorizacion.ts`, `cambios-de-acceso.ts`,
+`estado-de-accesos.ts`). No se guarda nada nuevo ni hay migración.
+
+**Decisiones.**
+
+- Si la auditoría no permite saberlo (falta el rol, el permiso o la empresa; el rol no existe ni consta eliminado; o dice
+  que se dio algo que hoy no tiene), bloquea desde la fecha de esa entrada solo si la duda decide, y el mensaje es «No
+  puede autorizarlo usted hasta el [fecha]: hubo un cambio de accesos y no se puede comprobar si esa persona tenía este
+  permiso». Por eso quitar un rol o un permiso por SQL directo también bloquea.
+- Un permiso dado sin auditoría (migración, alta) se toma como si siempre lo hubiera tenido.
+- **Regla desde ahora:** una migración que quite o renombre un permiso autorizable deja su entrada `quitar` en
+  `core.auditoria`.
+- En la ventana bloqueada ya no se piden usuario y contraseña (no podían servir), y el tope se escribe «Q 5,000.00», como
+  los demás montos.
+- «Pagar»: transferencia, cheques y retiro tienen fecha (vacía es hoy), con el mismo límite de 31 días y el control de mes
+  cerrado del servidor. El aviso de «anterior al último día de la planilla» sigue solo en el efectivo en mano.
+- ISR retenido: si el mes no ha terminado y la empresa lo bloquea, no se ofrece «Pagar a la SAT» y se dice por qué.
+- «Corregir el pago»: el aviso del ISR compara lo retenido con lo pagado de cada mes ya corregido; si solo se escribe el
+  día, dice por qué no se movieron los libros (mes cerrado, conteo o salida sin la fecha del pago).
+
+**Pendiente.**
+
+- **Para el `representante-del-usuario`:** `perdidas-de-acceso.drizzle.ts` (apagar funciones y subir topes) sigue
+  bloqueando por cualquier pérdida de acceso de la cuenta, sin mirar permiso ni empresa. ¿Se pasa a esta regla con
+  `controles.configurar` o se deja conservador?
+- La ficha de un pago muestra «Entregado el» y «En libros» sin explicar la diferencia: la explicación sale al corregir.
+  La ficha la cambia otra rama.
+- Ver en la aplicación la ventana bloqueada y «Pagar» a 360 px.
+

@@ -8746,3 +8746,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   quien pide es la única persona, quién más puede autorizar (con nombre) o hasta qué fecha está bloqueada; «Cobrado sin
   caja ni banco» muestra quién autorizó y suma los cobros autoaprobados. La regla no cambia. Sin migración. Decisiones y
   pendientes en `docs/modulos/diseno-ventas-y-caja.md`, «COBRO-SOLO».
+- **2026-12-26 — Ventas BLOQUEO-30.** El bloqueo de 30 días de la autoaprobación (VU-P8) corre solo si la otra persona
+  dejó de poder autorizar (inactivar a quien nunca tuvo el permiso ya no bloquea); se reconstruye desde la auditoría, sin
+  migración. En «Pagar», transferencia, cheques y retiro admiten el día en que se pagó, y se corrigen cuatro avisos y
+  ventanas de Planilla y Ventas. Decisiones y pendientes en `docs/modulos/diseno-ventas-y-caja.md`, «BLOQUEO-30».
+
