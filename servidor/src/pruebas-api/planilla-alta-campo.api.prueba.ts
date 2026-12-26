@@ -5,8 +5,8 @@
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { OFICINA_DE_LA_FINCA } from '../demo/permisos-de-roles.js';
 import { configurar } from './planilla-cuadrillas-revision.soporte.js';
+import { DE_LA_OFICINA } from './planilla-alta-campo.soporte.js';
 import * as cultivos from './planilla-dias-cultivos.soporte.js';
 import * as dias from './planilla-dias.soporte.js';
 import { RUTA_DE_PLANILLAS, crearPlanillaDeLaSemana } from './planilla-planillas.soporte.js';
@@ -102,10 +102,7 @@ beforeAll(async () => {
   const tipo = { nombre: 'Chapeo de ronda', rubroId: rubros[0]!.id, activo: true };
   const banderas = { aplicaInsumos: false, esCosecha: false, esTransformacion: false };
   chapeoDeCultivos = (await creado(e.cuenta.propietario, '/api/cultivos/tipos-de-labor', { ...tipo, ...banderas })).id;
-  oficina = await usuario(
-    'Oficina',
-    OFICINA_DE_LA_FINCA.filter((permiso) => /^(planilla|empresas)\./.test(permiso)),
-  );
+  oficina = await usuario('Oficina', DE_LA_OFICINA);
   // Como en la finca: a la Oficina se le asignan sus localidades.
   const { usuario: suya } = (await oficina.get('/api/sesion')).cuerpo;
   const acceso = { localidadIds: [e.escenario.localidadId] };
