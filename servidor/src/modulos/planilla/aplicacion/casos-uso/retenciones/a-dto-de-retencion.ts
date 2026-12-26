@@ -2,8 +2,14 @@ import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { LIBERACION_FRENADA_EN_PARTE } from '../../../dominio/embargos/errores-de-pago-de-retencion.js';
 import type { Parte } from '../../../dominio/embargos/partes-de-la-retencion.js';
 import { diasEntre, seguimientoDe, type Seguimiento } from '../../../dominio/embargos/seguimiento-de-la-retencion.js';
-import type { FaltaInformarDto, PagoSinComprobanteDto, ParteDto, RetencionDto } from '../../dto/retencion.dto.js';
-import type { PagoSinComprobante } from '../../puertos/puertos-de-retenciones.js';
+import type {
+  FaltaInformarDto,
+  PagoSinComprobanteDto,
+  ParteDto,
+  ReasignacionPorPagarDto,
+  RetencionDto,
+} from '../../dto/retencion.dto.js';
+import type { PagoSinComprobante, ReasignacionPorPagar } from '../../puertos/puertos-de-retenciones.js';
 import { avisosDeLaLinea } from './avisos-al-pagar.js';
 import type { LineaConEstado } from './estado-de-las-retenciones.js';
 
@@ -50,7 +56,9 @@ export function aRetencionDto(conEstado: LineaSeguida, { hoy, cifra }: { hoy: st
     ...seguimiento,
     antiguedadEnDias: diasEntre(linea.fechaDeDevengo, hoy),
     retenido: cifra(linea.monto),
-    pagado: cifra(estado.pagado),
+    pagado: cifra(estado.pagado - linea.reasignado),
+    reasignado: cifra(linea.reasignado),
+    reasignadoA: conEstado.presentacion.reasignadoA ?? [],
     devuelto: cifra(estado.devuelto),
     enDisputa: cifra(estado.enDisputa),
     frenado: cifra(estado.frenado),
@@ -62,6 +70,21 @@ export function aRetencionDto(conEstado: LineaSeguida, { hoy, cifra }: { hoy: st
     impedimento: estado.impedimento,
     frenos,
     avisos: avisosDeLaLinea(conEstado),
+  };
+}
+
+export function aReasignacionDto(uno: ReasignacionPorPagar, cifra: Cifra): ReasignacionPorPagarDto {
+  const { autorizacionId, lineaId, periodoDesde, periodoHasta, descuentoId, descuentoDeOrigenId, clase } = uno;
+  return {
+    ...{ autorizacionId, lineaId, periodoDesde, periodoHasta, descuentoId, descuentoDeOrigenId, clase },
+    trabajador: { id: uno.trabajadorId, nombre: uno.trabajadorNombre },
+    beneficiario: { id: uno.beneficiarioId, nombre: uno.beneficiarioNombre },
+    referencia: uno.referencia,
+    referenciaDeOrigen: uno.referenciaDeOrigen,
+    porPagar: cifra(uno.porPagarCentavos),
+    puedePagar: uno.sirve && !uno.propia,
+    propia: uno.propia,
+    yaNoSirve: !uno.sirve,
   };
 }
 

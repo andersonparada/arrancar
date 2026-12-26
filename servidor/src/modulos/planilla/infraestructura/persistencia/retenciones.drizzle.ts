@@ -17,6 +17,7 @@ import { esEmbargo } from '../../dominio/datos-de-descuento.js';
 import type { LineaRetenida, RetencionesDeUnaPersona } from '../../dominio/embargos/retencion.js';
 import { ordenesDeLasRetenciones } from './ordenes-de-las-retenciones.drizzle.js';
 import { ordenesParaMedir } from './ordenes-para-medir.drizzle.js';
+import { reasignacionesPorPagar } from './reasignaciones-por-pagar.drizzle.js';
 import { consultaDeLineasRetenidas, type FilaRetenida } from './lineas-retenidas.consulta.js';
 
 export const lista = (ids: readonly string[]): SQL =>
@@ -29,10 +30,10 @@ async function filas<Fila extends Record<string, unknown>>(consulta: SQL): Promi
   return (await transaccionEnCurso().execute<Fila>(consulta)).rows as Fila[];
 }
 
-function liberacionDe({ id, monto, pendiente, propia, nombradas }: FilaRetenida['liberaciones'][number]) {
+function liberacionDe({ id, monto, pendiente, propia, nombradas, traslado }: FilaRetenida['liberaciones'][number]) {
   const falta = aCentavos(pendiente);
   const porPagar = falta > 0 ? { autorizacionId: id, monto: falta, propia } : undefined;
-  return { monto: aCentavos(monto), nombradas, porPagar };
+  return { monto: aCentavos(monto), nombradas, porPagar, ...(traslado ? { reasignacionId: id } : {}) };
 }
 
 /** Lo pagado y lo liberado de la línea. */
@@ -124,6 +125,7 @@ const presentacionDe = (fila: FilaRetenida) => ({
   aprobadaEl: fila.aprobada_el,
   noCupo: fila.no_cupo,
   informada: fila.informada,
+  reasignadoA: fila.reasignado_a,
 });
 
 async function personasDe(leidas: readonly FilaRetenida[]): Promise<RetencionesDeUnaPersona[]> {
@@ -149,6 +151,10 @@ async function personasDe(leidas: readonly FilaRetenida[]): Promise<RetencionesD
 }
 
 export class LectorDeRetencionesDrizzle implements LectorDeRetenciones {
+  reasignacionesPorPagar() {
+    return reasignacionesPorPagar();
+  }
+
   async pagosSinComprobante({ conEmbargos }: { conEmbargos: boolean }): Promise<PagoSinComprobante[]> {
     const pagos = await filas<Omit<PagoSinComprobante, 'montoCentavos'> & { monto: string }>(sql`
       select g.id as "pagoId", g.anio, g.numero, g.fecha::text as fecha, g.monto::text as monto,

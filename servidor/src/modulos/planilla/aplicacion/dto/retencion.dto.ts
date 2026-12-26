@@ -30,6 +30,9 @@ export interface RetencionDto {
   grupoDePagoId: string;
   retenido: string | null;
   pagado: string | null;
+  /** Lo que pasó a otra orden y las referencias de las que lo recibieron. */
+  reasignado: string | null;
+  reasignadoA: string[];
   devuelto: string | null;
   enDisputa: string | null;
   /** Lo que hoy no puede salir: ni libre ni liberado. Es lo que se le dice «frenado» a la persona. */
@@ -79,8 +82,30 @@ export interface PagoSinComprobanteDto {
   incompleto: boolean;
 }
 
+/** Lo que pasó de otra orden a esta y falta pagarle. */
+export interface ReasignacionPorPagarDto {
+  autorizacionId: string;
+  lineaId: string;
+  periodoDesde: string;
+  periodoHasta: string;
+  descuentoId: string;
+  descuentoDeOrigenId: string;
+  clase: ClaseDeDescuento;
+  trabajador: { id: string; nombre: string | null };
+  beneficiario: { id: string; nombre: string | null };
+  referencia: string | null;
+  referenciaDeOrigen: string | null;
+  porPagar: string | null;
+  puedePagar: boolean;
+  /** La autorizó quien pregunta: la paga otra persona. */
+  propia: boolean;
+  /** Cambió la resolución o a quién se entrega: hay que quitar el traslado y pedir otro. */
+  yaNoSirve: boolean;
+}
+
 export interface RetencionesPorEntregarDto {
   lineas: RetencionDto[];
+  reasignaciones: ReasignacionPorPagarDto[];
   faltaInformar: FaltaInformarDto[];
   sinComprobante: PagoSinComprobanteDto[];
   /** `planilla.embargos.dias_para_resolver_disputa`. */

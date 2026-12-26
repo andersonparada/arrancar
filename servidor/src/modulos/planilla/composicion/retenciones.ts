@@ -17,21 +17,41 @@ import { OrdenesABancosEnMediador } from '../infraestructura/ordenes-a-bancos-en
 import { PagosDeRetencionesDrizzle } from '../infraestructura/persistencia/pagos-de-retenciones.drizzle.js';
 import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
 import { RepositorioDePlanillasDrizzle } from '../infraestructura/persistencia/repositorio-de-planillas.drizzle.js';
+import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/consultas-de-descuentos.drizzle.js';
+import { ConsultasDeLiberacionesDrizzle } from '../infraestructura/persistencia/consultas-de-liberaciones.drizzle.js';
+import { RepositorioDeResolucionesDrizzle } from '../infraestructura/persistencia/repositorio-de-resoluciones.drizzle.js';
 import { LectorDeRetencionesDrizzle } from '../infraestructura/persistencia/retenciones.drizzle.js';
 import { SenalesDelPagoDrizzle } from '../infraestructura/persistencia/senales-del-pago.drizzle.js';
 import { RetencionesEnConfiguracion } from '../infraestructura/retenciones-en-configuracion.js';
 
+/** Con lo que se vuelve a medir un traslado antes de pagarlo. */
+function dependenciasDeTraslados(
+  retenciones: LectorDeRetencionesDrizzle,
+  politicas: RetencionesEnConfiguracion,
+): DependenciasDeRetenciones['traslados'] {
+  return {
+    retenciones,
+    politicas,
+    liberaciones: new ConsultasDeLiberacionesDrizzle(),
+    consultas: new ConsultasDeDescuentosDrizzle(),
+    resoluciones: new RepositorioDeResolucionesDrizzle(),
+  };
+}
+
 function dependenciasDeRetenciones(): DependenciasDeRetenciones {
   const compartidas = dependenciasCompartidas();
   const modulosActivos = new ModulosActivosDeLaCuentaEnRegistro();
+  const lector = new LectorDeRetencionesDrizzle();
+  const politicas = new RetencionesEnConfiguracion();
   return {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
     auditoria: compartidas.auditoria,
     reloj: compartidas.reloj,
     eventos: compartidas.publicadorDeEventos,
     correlativos: compartidas.correlativos,
-    lector: new LectorDeRetencionesDrizzle(),
-    politicas: new RetencionesEnConfiguracion(),
+    lector,
+    politicas,
+    traslados: dependenciasDeTraslados(lector, politicas),
     aprobaciones: new AprobacionesDeNotasEnMediador(modulosActivos),
     pagos: new PagosDeRetencionesDrizzle(),
     bancos: new OrdenesABancosEnMediador(modulosActivos),

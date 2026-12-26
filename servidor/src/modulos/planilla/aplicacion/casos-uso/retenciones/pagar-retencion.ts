@@ -9,15 +9,13 @@ import type { DestinoDelPago, PagoPorRegistrar } from '../../puertos/puertos-de-
 import { ejecutarUnaVez } from '../../operacion-idempotente.js';
 import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
 import { aPagoDeRetencionDto } from './a-dto-de-pago-de-retencion.js';
-import { avisosAlPagar, avisosDeLoLiberado } from './avisos-al-pagar.js';
 import {
   RECURSO_DE_PAGOS_DE_RETENCIONES,
   pagoVisible,
   type DependenciasDeRetenciones,
 } from './dependencias-de-retenciones.js';
 import { publicarRetencionPagada } from './eventos-de-retenciones.js';
-import type { LineaConEstado } from './estado-de-las-retenciones.js';
-import { prepararLoPedido } from './preparar-lo-pedido.js';
+import { prepararLoPedido, type LoPedido } from './preparar-lo-pedido.js';
 import {
   medioDelPago,
   ordenarLaNotaDeRetencion,
@@ -70,19 +68,18 @@ export class PagarRetencion {
   private async registrar(operador: Operador, { solicitud, vista }: PedidoDePago): Promise<Registrado> {
     const medio = await medioDelPago(this.dependencias, operador, solicitud);
     const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
-    const { elegidas, preparado } = await prepararLoPedido(this.dependencias, operador, { solicitud, vista });
+    const pedido = await prepararLoPedido(this.dependencias, operador, { solicitud, vista });
+    const { preparado, planillaIds, ubicacion } = pedido;
     const destino = await this.destinoVigente(preparado);
     const { numero, anio } = await this.dependencias.correlativos.siguiente(CLAVE_DEL_CORRELATIVO, fecha);
     const reservado = { id: crypto.randomUUID(), numero, anio };
-    const planillaIds = [...new Set(elegidas.map(({ linea }) => linea.planillaId))];
     const salida = { solicitud, preparado, destino, reservado, planillaIds, fecha };
     const nota = medio.forma === 'transferencia' ? await this.ordenar(operador, salida) : null;
-    const pago = this.pagoDe(operador, { ...salida, medio, movimientoId: nota?.movimientoId ?? null, elegidas });
+    const pago = this.pagoDe(operador, { ...salida, medio, movimientoId: nota?.movimientoId ?? null, ubicacion });
     await this.dependencias.pagos.guardar(pago, preparado.renglones);
     await this.informar(operador, { pagoId: reservado.id, vista });
     const deBancos = (nota?.avisos ?? []).map((detalle) => ({ codigo: 'aviso_de_bancos', detalle }));
-    const deLoRetenido = [...avisosDeLoLiberado(elegidas, solicitud.lineaIdsLiberadas), ...avisosAlPagar(elegidas)];
-    return { pagoId: reservado.id, avisos: [...deBancos, ...deLoRetenido] };
+    return { pagoId: reservado.id, avisos: [...deBancos, ...pedido.avisos] };
   }
 
   private ordenar(operador: Operador, salida: DatosDeLaSalida) {
@@ -100,18 +97,21 @@ export class PagarRetencion {
 
   private pagoDe(
     operador: Operador,
-    datos: DatosDeLaSalida & { medio: MedioDelPago; movimientoId: string | null; elegidas: LineaConEstado[] },
+    datos: DatosDeLaSalida & {
+      medio: MedioDelPago;
+      movimientoId: string | null;
+      ubicacion: LoPedido['ubicacion'];
+    },
   ): PagoPorRegistrar {
-    const { solicitud, preparado, destino, reservado, medio, movimientoId, elegidas, fecha } = datos;
-    const { presentacion } = elegidas[0]!;
+    const { solicitud, preparado, destino, reservado, medio, movimientoId, ubicacion, fecha } = datos;
     const { deEmbargo, beneficiarioId, montoCentavos, coincidencias, separacion, motivoDeSeparacion } = preparado;
     return {
       ...reservado,
       ...medio,
       empresaId: operador.empresaId,
       descuentoId: deEmbargo ? preparado.descuentoId : null,
-      localidadId: deEmbargo ? presentacion.localidadId : null,
-      grupoDePagoId: deEmbargo ? presentacion.grupoDePagoId : null,
+      localidadId: deEmbargo ? ubicacion.localidadId : null,
+      grupoDePagoId: deEmbargo ? ubicacion.grupoDePagoId : null,
       entrega: destino.entrega,
       receptor: destino.receptor,
       cuentaDeEntrega: destino.cuentaDeEntrega,

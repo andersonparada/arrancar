@@ -9,6 +9,8 @@ import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 import type { RepositorioDePlanillas } from '../../puertos/puertos-de-planillas.js';
 import type { RegistroDeOperaciones } from '../../puertos/registro-de-operaciones.js';
 import type { VistaDeDescuentos } from '../../dto/descuento.dto.js';
+import type { DependenciasDeEmbargos } from '../embargos/dependencias-de-embargos.js';
+import type { DependenciasDeTraslados } from '../embargos/medir-reasignable.js';
 import type { DependenciasDeLaLista } from './listar-retenciones-por-entregar.js';
 
 /** Lo que usan los casos de uso que mueven el dinero retenido. */
@@ -21,6 +23,8 @@ export interface DependenciasDeRetenciones extends DependenciasDeLaLista {
   operaciones: RegistroDeOperaciones;
   planillas: RepositorioDePlanillas;
   eventos: PublicadorEventos;
+  /** Con lo que se vuelve a medir un traslado antes de pagarlo. */
+  traslados: DependenciasDeTraslados & Pick<DependenciasDeEmbargos, 'resoluciones'>;
 }
 
 export const RECURSO_DE_PAGOS_DE_RETENCIONES = 'planilla.pagos-de-retenciones';

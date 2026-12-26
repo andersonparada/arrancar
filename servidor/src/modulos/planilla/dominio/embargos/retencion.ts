@@ -11,6 +11,8 @@ export interface LiberacionDeLaLinea {
   nombradas: readonly string[];
   /** Lo que de esa autorización todavía no se ha pagado, si sigue sirviendo. */
   porPagar?: PorPagarDeUnaLiberacion | undefined;
+  /** Si es lo que pasó a otra orden, la autorización del traslado. */
+  reasignacionId?: string | undefined;
 }
 
 export interface PorPagarDeUnaLiberacion {

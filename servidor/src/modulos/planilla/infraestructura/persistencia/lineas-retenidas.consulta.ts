@@ -34,6 +34,8 @@ export type FilaRetenida = {
     pendiente: string;
     propia: boolean;
     nombradas: string[];
+    /** Pasó a otra orden. */
+    traslado: boolean;
   }>;
   coincidencias: string[];
   beneficiario_id: string | null;
@@ -46,6 +48,7 @@ export type FilaRetenida = {
   aprobada_el: string;
   no_cupo: boolean;
   informada: boolean;
+  reasignado_a: string[];
 };
 
 /** Lo pagado con pagos vigentes, sin liberación y con ella. */
@@ -69,7 +72,7 @@ const pagadoCon = sql`coalesce((select sum(n.monto) from planilla.renglones_de_p
  * por pagar, si es de quien pregunta, y las órdenes que nombra su resolución.
  */
 const liberaciones = sql`left join lateral (
-  select coalesce(json_agg(json_build_object('id', x.id, 'propia', x.propia, 'nombradas', x.nombradas,
+  select coalesce(json_agg(json_build_object('id', x.id, 'propia', x.propia, 'nombradas', x.nombradas, 'traslado', x.traslado,
              'monto', (case when x.sirve then x.monto else x.pagado end)::text,
              'pendiente', (case when x.sirve then greatest(x.monto - x.pagado, 0) else 0 end)::text)
            order by x.resuelta_en, x.id), '[]') as lista
@@ -77,14 +80,14 @@ const liberaciones = sql`left join lateral (
                  coalesce(a.resuelta_por = nullif(current_setting('app.usuario_id', true), '')::uuid, false) as propia,
                  array(select r.descuento_id union
                        select m.descuento_id from planilla.ordenes_de_la_resolucion m
-                        where m.resolucion_id = r.id) as nombradas
+                        where m.resolucion_id = r.id) as nombradas, false as traslado
             from planilla.autorizaciones_de_embargos a
             join planilla.resoluciones_de_embargos r on r.id = a.resolucion_id and r.anulada_en is null
            where a.linea_de_recibo_id = l.id and a.tipo = 'liberar'
           union all
           select a.id, a.monto, a.resuelta_en, a.monto as pagado, false as sirve, false as propia,
                  array(select m.descuento_id from planilla.ordenes_de_la_resolucion m
-                        where m.resolucion_id = a.resolucion_id) as nombradas
+                        where m.resolucion_id = a.resolucion_id) as nombradas, true as traslado
             from planilla.autorizaciones_de_embargos a
            where a.linea_de_recibo_id = l.id and a.tipo = 'reasignar' and a.estado = 'autorizada' offset 0) x
    where x.sirve or x.pagado > 0) lc on true`;
@@ -113,6 +116,10 @@ const columnas = sql`
                    join planilla.descuentos_programados a on a.id = x.descuento_programado_id
                   where x.recibo_id = rc.id and a.clase = 'embargo_alimentos' and x.pendiente_no_descontado > 0)
            as alimentos_sin_caber,
+         array(select distinct od.referencia from planilla.autorizaciones_de_embargos t
+                  join planilla.ordenes_de_embargo od on od.descuento_id = t.orden_destino_id
+                 where t.linea_de_recibo_id = l.id and t.tipo = 'reasignar' and t.estado = 'autorizada'
+                 order by 1) as reasignado_a,
          ${aprobadaEl}::text as aprobada_el, l.pendiente_no_descontado > 0 as no_cupo, ${informada} as informada`;
 
 const origen = sql`
