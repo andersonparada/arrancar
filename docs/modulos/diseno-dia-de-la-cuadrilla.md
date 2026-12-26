@@ -3442,6 +3442,8 @@ Decisiones:
   falta, con la descripción que se ve al armar el rol.
 - El paso de «Traer las labores de Cultivos» de la guía de alta cruza dos módulos: está en
   `cliente/src/modulos/pasos-de-alta.ts`.
+- **Método de costeo (revisión):** se elige en el paso 7 de la hoja. Si no, el primer movimiento (la cosecha de la prueba
+  de salida) fija el de la instalación, y anularlo no lo suelta.
 - **Hoja, distinto del texto del representante:** la bodega y el grupo de pago no existen cuando se crean los usuarios,
   así que sus «Accesos» van en los pasos 7 y 12.
 

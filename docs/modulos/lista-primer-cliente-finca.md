@@ -541,7 +541,7 @@ factura y se arregla en el segundo. El mayor está bien. Registrar las anulacion
 | 5 | Roles y usuarios. Cada quien cambia su contraseña. Con «Accesos»: la localidad en Localidades y la caja en Cajas. El grupo de pago y la bodega todavía no existen: se asignan en los pasos 7 y 12 | Dueño |
 | **C** | **Campo** | |
 | 6 | Parcela con su superficie medida y, en la pestaña **Usos**, «Cambiar uso»: «Cultivo anual» o «Cultivo permanente» (la papaya admite los dos). Las fechas, iguales o anteriores a la siembra | Dueño |
-| 7 | Bodega y, en Bodegas, «Accesos» para Oficina. Artículo de la cosecha (Papaya) con **«Maneja lotes»** encendido | Dueño |
+| 7 | Bodega y, en Bodegas, «Accesos» para Oficina. Artículo de la cosecha (Papaya) con **«Maneja lotes»** encendido. En Inventarios, **«Política de costeo»**: elegir «Promedio ponderado» o «PEPS», según diga el contador, y **«Guardar método»** (también si es el que sale propuesto). **Antes del primer movimiento de bodega**, que es la cosecha de la prueba de salida: después solo se cambia con la autorización de la SAT, y anular lo de prueba no lo suelta | Dueño, con lo que diga el contador |
 | 8 | Ficha del cultivo, **«Editar productos»**: agregar el producto con ese «Artículo de Inventarios» y «Guardar productos». Papaya no lo trae de fábrica | Dueño |
 | 9 | En **Ciclos**, «Nuevo ciclo» (papaya: «Ciclo productivo (planta de vida corta)», no «Anual»): «Producción esperada», solo lo que falta por cosechar, en la unidad del artículo. En su ficha: «Registrar siembra», el presupuesto («Agregar renglón») y «Anotar lo ya gastado». El presupuesto incluye lo ya gastado. Sin producción esperada y presupuesto, el costo del primer corte sale mal | Dueño |
 | **D** | **Trabajo y pago** | |
