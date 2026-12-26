@@ -1,5 +1,6 @@
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
+import { esEmbargo } from '../../../dominio/datos-de-descuento.js';
 import type { DatosDelOficio } from '../../../dominio/embargos/datos-de-orden.js';
 import { validarOficio } from '../../../dominio/embargos/datos-del-oficio.js';
 import { FaltaQueTraeElOficio, OficioConNuevoTotal } from '../../../dominio/embargos/errores-de-embargo.js';
@@ -64,7 +65,8 @@ export async function oficioDelEmbargo(
   pedido: Pedido,
 ): Promise<DatosDelOficio | null> {
   const instantanea = pedido.descuento.instantanea();
-  const oficioHasta = pedido.oficioHasta ?? (await ordenes.oficioHasta(instantanea.id.valor));
+  const guardado = esEmbargo(instantanea.clase) ? await ordenes.oficioHasta(instantanea.id.valor) : null;
+  const oficioHasta = pedido.oficioHasta ?? guardado;
   const oficio = validarOficio(soloElOficio(pedido.solicitud), { ...instantanea, oficioHasta });
   if (oficio === null) return null;
   return { ...oficio, queTraeElOficio: await queTrae(ordenes, pedido) };
