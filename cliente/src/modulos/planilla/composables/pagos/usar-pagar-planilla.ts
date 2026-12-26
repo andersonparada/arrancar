@@ -189,7 +189,9 @@ function datosDelResumen(
 ): DatosDelResumen {
   const { datos, medios, total } = actual;
   const medio = nombreDelMedio(edicion, { medios, retiros: datos.retiros.datos.value });
-  return { total, medio, ultimoDia: datos.planilla.datos.value?.hasta ?? '' };
+  const planilla = datos.planilla.datos.value;
+  const laAprobo = !!planilla?.aprobadaPor && planilla.aprobadaPor === medios.usuarioId;
+  return { total, medio, ultimoDia: planilla?.hasta ?? '', laAprobo };
 }
 
 /** El nombre de la cuenta, la chequera o el retiro de donde sale el dinero, para el resumen. */

@@ -19,6 +19,8 @@ export interface LineaImprimible extends LineaDeReciboDto {
 export interface ReciboImprimible extends Omit<ReciboDto, 'lineas'> {
   codigoDelTrabajador: string;
   nombreDelPuesto: string;
+  /** El día en que se entregó su dinero, si el recibo ya está pagado. */
+  pagadoEl?: string | null;
   /** Las horas por semana si la condición es de jornada parcial: con ellas la bonificación puede ser proporcional. */
   horasSemanales?: string | null;
   lineas: LineaImprimible[];

@@ -12,6 +12,8 @@ export interface Boleta {
   numero: string;
   trabajador: { nombre: string; codigo: string; puesto: string };
   diasPagados: string;
+  /** El día de la entrega de un recibo ya pagado: es el que se imprime para firmar. */
+  pagadoEl?: string;
   ingresos: FilaDeBoleta[];
   descuentos: FilaDeBoleta[];
   /** Solo si la empresa decide mostrar lo que ella paga además del sueldo. */
@@ -96,6 +98,7 @@ export function armarBoleta(recibo: ReciboImprimible, opciones: OpcionesDeBoleta
       puesto: recibo.nombreDelPuesto,
     },
     diasPagados: sinCerosDeSobra(recibo.diasPagados),
+    ...(recibo.pagadoEl ? { pagadoEl: recibo.pagadoEl } : {}),
     ...ingresosDe(lineasDe(recibo, 'ingreso'), fila, opciones.detalle),
     descuentos: filasDe(lineasDe(recibo, 'descuento'), fila, opciones.conReparto),
     aportes: opciones.mostrarAportesPatronales ? filasDe(lineasDe(recibo, 'aporte_patronal'), fila) : [],
@@ -104,4 +107,11 @@ export function armarBoleta(recibo: ReciboImprimible, opciones: OpcionesDeBoleta
     neto: montoDe(recibo.neto),
     notas: notasDelIgss(recibo),
   };
+}
+
+/** Qué fecha se imprime: la de la entrega; sin pagar aún, la prevista, dicha como prevista. */
+export function fechaDelRecibo(boleta: Pick<Boleta, 'pagadoEl'>, prevista: string): { rotulo: string; fecha: string } {
+  return boleta.pagadoEl
+    ? { rotulo: 'Fecha de pago', fecha: boleta.pagadoEl }
+    : { rotulo: 'Pago previsto', fecha: prevista };
 }

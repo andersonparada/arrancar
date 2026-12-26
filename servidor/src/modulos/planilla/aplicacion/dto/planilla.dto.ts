@@ -27,6 +27,8 @@ export interface PlanillaDto {
   estado: EstadoDePlanilla;
   calculadaEn: string | null;
   aprobadaEn: string | null;
+  /** Con él la pantalla de pagar avisa a quien aprobó que también la va a pagar. */
+  aprobadaPor?: string | null;
   anuladaEn: string | null;
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;

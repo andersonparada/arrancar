@@ -1,5 +1,5 @@
 import { numeroConAnio } from '../../../core/compartido/dominio/numero-con-anio.js';
-import type { Boleta, FilaDeBoleta } from '../../aplicacion/impresion/boleta-de-pago.js';
+import { fechaDelRecibo, type Boleta, type FilaDeBoleta } from '../../aplicacion/impresion/boleta-de-pago.js';
 import type { EmpresaParaImprimir, PlanillaParaImprimir } from '../../aplicacion/dto/impresion.dto.js';
 import type { PincelDelPdf } from '../../../core/impresion/pdf/pincel-del-pdf.js';
 import { ddmmaaaaConBarras, MARCA_DE_PROYECTO, nitConGuion } from '../../aplicacion/impresion/marcas-del-impreso.js';
@@ -113,7 +113,12 @@ export class HojaDeBoleta {
     this.par('Puesto', trabajador.puesto);
     const fecha = (valor: string) => this.comoSeEscribe(valor, ddmmaaaaConBarras);
     this.par('Período', `${fecha(planilla.desde)} al ${fecha(planilla.hasta)} · Grupo ${planilla.grupo}`);
-    this.par('Fecha de pago', `${fecha(planilla.fechaDePago)} · Días pagados: ${diasPagados}`);
+    // La constancia conserva el rótulo con que se emitió.
+    const pago =
+      this.datos.titulo === undefined
+        ? fechaDelRecibo(this.datos.boleta, planilla.fechaDePago)
+        : { rotulo: 'Fecha de pago', fecha: planilla.fechaDePago };
+    this.par(pago.rotulo, `${fecha(pago.fecha)} · Días pagados: ${diasPagados}`);
     this.y += 6;
   }
 

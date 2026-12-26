@@ -33,6 +33,7 @@ export interface Planilla {
   estado: EstadoDePlanilla;
   calculadaEn: string | null;
   aprobadaEn: string | null;
+  aprobadaPor?: string | null;
   anuladaEn: string | null;
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;

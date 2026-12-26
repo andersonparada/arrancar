@@ -122,7 +122,8 @@ describe('la fecha de entrega', () => {
     const aviso = (fecha: string, forma: 'sin_banco' | 'guardado' | 'transferencia' = 'guardado') =>
       avisoDeEntregaAntesDelFin({ ...edicion, forma, fecha }, '2026-03-15', '2026-03-14');
 
-    expect(aviso('2026-03-13')).toContain('puede pagar así');
+    expect(aviso('2026-03-13', 'sin_banco')).toContain('puede pagar así');
+    expect(aviso('2026-03-13')).toContain('ya se contó después');
     expect(aviso('2026-03-13')).not.toContain('contador');
     expect(aviso('2026-03-15')).toBeNull();
     expect(aviso('')).toBeNull();
@@ -137,7 +138,7 @@ describe('la fecha de entrega', () => {
       avisoDeEntregaAntesDelFin({ ...edicion, forma, fecha }, '2027-01-03', '2026-12-31');
 
     expect(aviso('')).toBe(DEL_CRUCE);
-    expect(aviso('2026-12-30', 'guardado')).toBe(DEL_CRUCE);
+    expect(aviso('2026-12-30', 'guardado')).toContain('ya se contó después del 30/12/2026');
     expect(aviso('', 'transferencia')).toBeNull();
   });
 
@@ -158,5 +159,22 @@ describe('la fecha de entrega', () => {
 
     expect(resumen('2026-03-13')).toContain('Fecha de entrega: ');
     expect(resumen('')).not.toContain('Fecha de entrega');
+  });
+});
+
+describe('lo que se dice antes de confirmar', () => {
+  const edicion = { ...edicionDePagoVacia('guardado', ['r1']), pagador: 'Ana', fecha: '2026-11-30' };
+  const datos = { total: null, medio: '', ultimoDia: '2026-12-06' };
+
+  it('avisa a quien aprobó la planilla que también la paga', () => {
+    expect(resumenDelPago(edicion, { ...datos, laAprobo: true })).toContain('usted aprobó esta planilla');
+    expect(resumenDelPago(edicion, datos)).not.toContain('aprobó');
+  });
+
+  it('del dinero guardado no promete que se pueda pagar en una fecha que quizá ya se contó', () => {
+    const resumen = resumenDelPago(edicion, datos);
+
+    expect(resumen).not.toContain('Puede pagar así');
+    expect(resumen).toContain('ya se contó después del 30/11/2026');
   });
 });

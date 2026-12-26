@@ -111,10 +111,15 @@ const enLista = (textos: string[]) =>
 
 export { enLista };
 
-const algunos = (personas: PersonaDelDiaEnEdicion[]) =>
-  personas.length > 3
-    ? `${personas.slice(0, 3).map(nombreDe).join(', ')} y ${personas.length - 3} más`
-    : enLista(personas.map(nombreDe));
+/** Tres nombres y cuántos más: una cuadrilla entera no cabe en un aviso del celular. */
+export const algunosNombres = (nombres: string[]): string =>
+  nombres.length > 3 ? `${nombres.slice(0, 3).join(', ')} y ${nombres.length - 3} más` : enLista(nombres);
+
+const algunos = (personas: PersonaDelDiaEnEdicion[]) => algunosNombres(personas.map(nombreDe));
+
+/** Con todos en una planilla no queda nada que guardar en ese día. */
+export const todosEnPlanilla = ({ personas }: DiaEnEdicion): boolean =>
+  personas.length > 0 && personas.every((p) => p.candado !== null);
 
 /** El último día en que alguien vino; nulo en el primer día de la cuadrilla. */
 type UltimoDia = { fecha: string; personas: readonly string[] } | null;

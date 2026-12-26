@@ -5,6 +5,7 @@ import { catalogoDe, type Catalogo } from '../existencias-del-mostrador';
 import { ajustarLotes, detallesDeLineas, problemaDeLotes } from '../lineas-contra-existencia';
 import { porNombre } from '../reglas-del-mostrador';
 import { problemaDeConcepto } from './concepto-de-los-renglones';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { comoCarrito, lineaVacia, type LineaEnFactura } from './edicion-de-factura';
 
 /** Los renglones de la factura: agregar, quitar, elegir producto (trae su precio) y lote. */
@@ -41,6 +42,14 @@ function seguirLosLotes({ lineas, carrito, bodega }: ContraBodega, catalogo: Ref
 }
 
 /** Los renglones frente a la bodega de la caja: totales, lotes a elegir, avisos de existencia. */
+/** El aviso de un producto sin concepto de ingreso, según si quien vende puede asignarlo. */
+function conceptoQueFalta(lineas: Ref<LineaEnFactura[]>, catalogo: Ref<Catalogo>) {
+  const sesion = usarSesion();
+  return computed(() =>
+    problemaDeConcepto(lineas.value, catalogo.value, sesion.puede('cuentas-por-cobrar.productos.editar')),
+  );
+}
+
 export function usarLineasDeFactura(
   productos: () => ProductoDelMostrador[],
   existencias: Ref<ExistenciasDelMostrador | null>,
@@ -64,7 +73,7 @@ export function usarLineasDeFactura(
     carrito,
     totales: computed(() => totalesDelCarrito(carrito.value)),
     detalles: computed(() => detallesDeLineas(carrito.value, catalogo.value, bodega.value)),
-    sinConcepto: computed(() => problemaDeConcepto(lineas.value, catalogo.value)),
+    sinConcepto: conceptoQueFalta(lineas, catalogo),
     problemaDeLotes: computed(() => problemaDeLotes(carrito.value, catalogo.value, bodega.value)),
   };
 }

@@ -19,6 +19,12 @@ const estadoDeLaCarga = (cuentas: Carga, chequeras: Carga) => ({
   fallo: computed(() => cuentas.fallo.value || chequeras.fallo.value),
 });
 
+/** Lo que depende de quién está pagando. */
+const quienPaga = (sesion: ReturnType<typeof usarSesion>) => ({
+  conDineroGuardado: puedePagarConLoGuardado(sesion),
+  usuarioId: sesion.usuario?.id ?? null,
+});
+
 /**
  * Las cuentas y chequeras de Bancos para elegir de dónde sale el dinero. Sin Bancos activo no se piden; si quien paga no
  * puede verlas, quedan vacías y la pantalla le dice a quién pedirlas.
@@ -40,7 +46,7 @@ export function usarMediosDePago() {
   );
   return {
     bancosActivo,
-    conDineroGuardado: puedePagarConLoGuardado(sesion),
+    ...quienPaga(sesion),
     puedeVerCuentas,
     puedeVerChequeras,
     ...estadoDeLaCarga(cuentas, chequeras),

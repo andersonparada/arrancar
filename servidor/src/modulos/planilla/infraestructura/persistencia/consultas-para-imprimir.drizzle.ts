@@ -1,4 +1,6 @@
-import { eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
+import { pagos } from './pagos.tablas.js';
+import { pagosDeRecibos } from './pagos-de-recibos.tablas.js';
 import { esEmbargo } from '../../dominio/datos-de-descuento.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -22,6 +24,16 @@ interface DatosDeLaCondicion {
   horasSemanales: string | null;
 }
 
+/** El día en que se entregó cada recibo, según su pago vigente. */
+async function entregasDe(reciboIds: string[]): Promise<Map<string, string>> {
+  const filas = await transaccionEnCurso()
+    .select({ reciboId: pagosDeRecibos.reciboId, fecha: pagos.fecha })
+    .from(pagosDeRecibos)
+    .innerJoin(pagos, eq(pagos.id, pagosDeRecibos.pagoId))
+    .where(and(inArray(pagosDeRecibos.reciboId, reciboIds), eq(pagosDeRecibos.vigente, true)));
+  return new Map(filas.map((f) => [f.reciboId, f.fecha]));
+}
+
 const sinRepetir = (ids: string[]): string[] => [...new Set(ids)];
 
 /** Lo que los recibos aún no dicen: el código del trabajador, el nombre de su puesto y el nombre de cada concepto. */
@@ -38,8 +50,10 @@ export class ConsultasParaImprimirDrizzle implements ConsultasParaImprimir {
     const datosDeConceptos = await this.datosDeConceptos(sinRepetir(idsDeConceptos));
     const expedientes = await this.expedientesDeEmbargos(idsDeDescuentos);
     const deTerceros = await this.nombresDeTerceros(idsDeDescuentos);
+    const entregas = await entregasDe(lista.map((recibo) => recibo.id));
     return lista.map((recibo) => ({
       ...recibo,
+      pagadoEl: entregas.get(recibo.id) ?? null,
       codigoDelTrabajador: codigos.get(recibo.trabajadorId) ?? '',
       nombreDelPuesto: puestos.get(recibo.condicionId)?.puesto ?? '',
       horasSemanales: puestos.get(recibo.condicionId)?.horasSemanales ?? null,

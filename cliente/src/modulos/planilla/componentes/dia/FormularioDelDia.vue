@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import * as edicion from '../../composables/dia/edicion-del-dia';
 import * as casillas from '../../composables/dia/ir-a-la-casilla';
-import { resumenDeAvisos } from '../../composables/dia/textos-del-dia';
+import { resumenDeAvisos, todosEnPlanilla } from '../../composables/dia/textos-del-dia';
 import type { DestinoEnLasLabores } from '../../composables/dia/usar-avisos-de-captura';
 import type { usarPantallaDelDia } from '../../composables/dia/usar-pantalla-del-dia';
 import AgregarAlDia from './AgregarAlDia.vue';
@@ -101,6 +101,7 @@ watch(
       @confirmar="captura.confirmar"
     />
     <BarraDeGuardar
+      v-if="!todosEnPlanilla(dia)"
       v-model:motivo="envio.motivo.value"
       :texto="barra.texto"
       :nota="barra.nota"

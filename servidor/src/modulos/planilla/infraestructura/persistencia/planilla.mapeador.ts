@@ -28,7 +28,6 @@ export const mapeadorDePlanilla = {
     const {
       empresaId,
       calculadaPor,
-      aprobadaPor,
       anuladaPor,
       creadoEn,
       actualizadoEn,

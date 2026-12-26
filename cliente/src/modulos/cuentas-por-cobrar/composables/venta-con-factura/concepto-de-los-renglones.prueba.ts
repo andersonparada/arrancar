@@ -17,4 +17,11 @@ describe('el concepto de ingreso de los renglones', () => {
   it('no estorba si lo tiene, si el servidor no lo manda o si no se ha elegido producto', () => {
     expect(problemaDeConcepto([renglon('b'), renglon('d'), lineaVacia(2)], catalogo)).toBeNull();
   });
+
+  it('a quien no puede editar productos le dice que se lo pida al dueño', () => {
+    const texto = problemaDeConcepto([renglon('a')], catalogo, false);
+
+    expect(texto).toContain('pida al dueño');
+    expect(texto).not.toContain('asígneselo en Productos.');
+  });
 });
