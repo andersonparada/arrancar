@@ -115,6 +115,8 @@ export async function prepararElDia(
   const escenario = await prepararPlanilla(cuenta, { jornalDelPuesto: '130' });
   await apagarElComplemento(entorno, cuenta);
   await configurar({ entorno, cuenta }, 'planilla.provisiones.indemnizacion', 'ninguna');
+  // Estas semanas se anotan a medias a propósito: el motivo por días sin anotar lo prueba `planilla-alta-campo`.
+  await configurar({ entorno, cuenta }, 'planilla.aprobacion.exigir_motivo_dias_sin_anotar', false);
   const [fila] = await comoPropietario<{ puesto_id: string }>(
     'select puesto_id from planilla.condiciones where id = $1',
     [escenario.condicionId],
