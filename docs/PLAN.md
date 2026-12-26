@@ -8798,3 +8798,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-26** (Ganadería GAN-ARc, cliente): se suben y se ven la imagen y el documento de cada fierro y el archivo de cada
   papel de compras, ventas, bajas y traslados, también con la cámara del celular. Sin cambios en el servidor. Decisiones y
   pendientes en `docs/modulos/diseno-ganaderia.md`, «GAN-ARc hecho».
+
+- **2026-12-26 — DETALLES-6.** Respuestas del representante del usuario: nuevo mensaje de espera al entrar (R-7),
+  confirmación antes de borrar el archivo de un papel de respaldo de Ganadería, leyenda de «deducible» en CC-R1 y CC-R2,
+  y la guía de instalación (sesiones y usuarios de soporte tras restaurar, llave privada, `caddy`). CT-ORI-t y CT-ORI-s
+  quedan cerrados. Sin migraciones ni permisos. Detalle en `docs/modulos/lista-primer-cliente-finca.md`, «DETALLES-6».

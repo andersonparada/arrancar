@@ -2940,3 +2940,17 @@ Alcance del conteo y corte «Sin potrero», servidor (respuesta del representant
 - *Compra:* un solo «Potrero que los recibe» para todos los animales (opcional si la empresa no lo pide), que se manda como
   `parcelaId` en cada uno y sale en el resumen de confirmación. Repartirlos en varios potreros se hace después con «Mover».
 - *Compra, avisos (revisión):* un aviso igual en varios animales (el potrero sin pastoreo) sale una sola vez en «Compra registrada».
+
+## Respuesta del representante del usuario (2026-12-26): archivos de los papeles de respaldo (DETALLES-6)
+
+Cambia la decisión 5 de «GAN-ARc hecho» **solo para los papeles de respaldo** (compra, venta, baja y traslado); los
+archivos del fierro y los demás módulos siguen igual.
+
+- Reemplazar, o tomar otra foto, con un archivo ya guardado pide confirmar: «Este papel ya tiene un archivo. Si lo
+  reemplaza, el anterior se borra y no se puede recuperar.», con el botón «Reemplazar». El primer archivo se sube sin
+  preguntar.
+- Quitar un papel que tiene archivo agrega: «También se borra su foto o PDF, y no se puede recuperar.»
+- **Caso raro anotado:** si se elige un segundo archivo mientras el primero del mismo papel todavía se envía, no pregunta
+  (la lista aún no lo muestra); queda el último.
+
+El dueño puede cambiarlas.

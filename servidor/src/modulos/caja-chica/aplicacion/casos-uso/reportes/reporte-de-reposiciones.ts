@@ -8,12 +8,18 @@ import type {
   ReporteDeReposicionesDto,
 } from '../../dto/reportes.dto.js';
 import type { ReposicionDeReporte } from '../../puertos/puertos-de-reportes.js';
-import { periodoDe, type DependenciasDeReportes, type SolicitudDePeriodo } from './reportes-de-comprobantes.js';
+import {
+  LEYENDA_DE_DEDUCIBLE,
+  periodoDe,
+  type DependenciasDeReportes,
+  type SolicitudDePeriodo,
+} from './reportes-de-comprobantes.js';
 
 export const LEYENDAS_DE_REPOSICIONES = [
   'Cuenta las reposiciones vigentes del período, por la fecha de la reposición; las anuladas no cuentan.',
   'Cada comprobante repuesto va a su concepto de gasto; un documento con líneas de varios conceptos va en «Varios conceptos».',
-  'Solo son deducibles los documentos que quedaron dentro del libro de compras; los vales de gasto y los faltantes no.',
+  'Los vales de gasto y los faltantes no son deducibles.',
+  LEYENDA_DE_DEDUCIBLE,
 ];
 
 const NOMBRES_DE_FORMA: Record<FormaDeReposicion, string> = {

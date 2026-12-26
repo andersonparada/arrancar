@@ -1362,3 +1362,12 @@ Los hallazgos en pantalla de SOP-1d y los bajos de su revisión que eran errores
 - No hay aviso dentro de la aplicación ni por correo de un ataque: hay que mirar el registro, que rota (50 MB) y se pierde
   al recrear el contenedor; una inundación de intentos puede desplazar líneas viejas.
 - La contraseña de la segunda persona y la actual al cambiarla no cambian en este paso.
+
+## Respuesta del representante del usuario (2026-12-26): espera al entrar (R-7)
+
+- Se mantiene la espera de 1 a 30 **segundos** tras cinco fallos, sin bloqueo ni variable.
+- Cambia el mensaje (DETALLES-6): «Van varios intentos con datos incorrectos. Espere {n} segundos y pruebe otra vez. Si
+  no recuerda su contraseña, pida una nueva a quien administra los usuarios.» Con un segundo: «Espere 1 segundo». Es el
+  mismo exista o no el usuario.
+
+El dueño puede cambiarlas.
