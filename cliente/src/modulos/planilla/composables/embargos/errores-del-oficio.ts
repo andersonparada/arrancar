@@ -23,7 +23,7 @@ const delOficio = (e: OrdenQueSeRevisa): Regla[] => [
   ['oficioFecha', !e.oficioFecha, 'Escriba la fecha del oficio.'],
   [
     'oficioFecha',
-    !!e.oficioFecha && !!e.fechaDeNotificacion && e.oficioFecha > e.fechaDeNotificacion,
+    !!e.oficioFecha && !!e.fechaDeNotificacion && e.oficioFecha > (e.oficioHasta || e.fechaDeNotificacion),
     'El oficio no puede ser posterior al día en que se recibió.',
   ],
   ['recibidaPor', !entre(e.recibidaPor, 3, 150), 'Escriba quién lo recibió: nombre y puesto.'],

@@ -54,6 +54,7 @@ export const NOTAS_DE_DESCUENTOS = [
   'Beneficiario (quien recibe lo retenido): obligatorio en embargos, préstamos de terceros, cuotas sindicales y otros voluntarios.',
   'Entrega: «A una cuenta» pide la cuenta y el titular; «Al juzgado», el juzgado que recibe; «Al beneficiario» no pide nada más. La hora se escribe como 14:30 y lleva de dónde sale.',
   'Embargos por alimentos: desde cuándo rigen, si mandan cobrar atrasos (con «Alimentos atrasados desde») y si alcanzan lo ya retenido a otros embargos.',
+  'La importación no crea órdenes que continúan a otra (reducción, aclaración o reemplazo): regístrelas en la pantalla.',
   'Si ya hay una orden vigente con el mismo expediente, diga si el oficio trae solo el aumento u otra parte; no registre el nuevo total.',
   'Cuota: el monto de cada planilla (o el tope del mes); Porcentaje: solo con la forma «Porcentaje de la base». Se escribe uno u otro.',
   'Embargos: «En la liquidación» es obligatoria y se lee de la orden del juzgado; el monto solo va con «Monto ordenado».',

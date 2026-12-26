@@ -10,6 +10,7 @@ import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { SolicitudesDeEmbargo } from '../embargos/solicitudes-de-embargo.js';
 import { ubicacionDelDescuento, ubicacionDelEmbargo } from './ubicacion-del-descuento.js';
 import { avisosDelEmbargo } from './avisos-del-embargo.js';
+import { conSuContinuacion, type ConContinuacion } from './con-su-continuacion.js';
 import { oficioDelEmbargo } from './oficio-del-embargo.js';
 import type { RepositorioDeOrdenesDeEmbargo } from '../../puertos/puertos-de-ordenes.js';
 import {
@@ -71,14 +72,15 @@ export class CrearDescuento {
 
   private async registrar(
     operador: Operador,
-    { solicitud, vista }: { solicitud: SolicitudDeDescuento; vista: VistaDeDescuentos },
+    { solicitud: pedida, vista }: { solicitud: SolicitudDeDescuento; vista: VistaDeDescuentos },
   ): Promise<DescuentoCreado> {
-    const { consultas, auditoria, reloj, solicitudes } = this.dependencias;
+    const { consultas, auditoria, reloj, solicitudes, ordenes } = this.dependencias;
     // Antes de mirar las otras órdenes de la persona: quien registra otra a la vez espera aquí.
-    if (esEmbargo(solicitud.clase)) await solicitudes.reglas.bloquearPersona(solicitud.trabajadorId);
+    if (esEmbargo(pedida.clase)) await solicitudes.reglas.bloquearPersona(pedida.trabajadorId);
+    const { solicitud, continuacion } = await conSuContinuacion(ordenes, pedida);
     const hoy = await reloj.hoy(operador);
     const descuento = await this.armar(operador, { solicitud, hoy });
-    const porAutorizar = await this.guardar(descuento, solicitud);
+    const porAutorizar = await this.guardar(descuento, { solicitud, continuacion });
     const creado = await consultas.obtener(descuento.id.valor);
     const { avisos, motivo } = await avisosDelEmbargo(consultas, { orden: creado, hoy, revisarFiniquitos: true });
     await auditoria.registrar({
@@ -100,14 +102,15 @@ export class CrearDescuento {
   }
 
   /** El descuento y, en un embargo, su oficio; la fecha de uno anterior a otro la confirma otra persona. */
-  private async guardar(descuento: DescuentoProgramado, solicitud: SolicitudDeDescuento) {
+  private async guardar(descuento: DescuentoProgramado, { solicitud, continuacion }: ConContinuacion) {
     const { descuentos, ordenes, solicitudes } = this.dependencias;
-    const oficio = await oficioDelEmbargo(ordenes, { descuento, solicitud });
+    const oficioHasta = continuacion?.oficioHasta;
+    const oficio = await oficioDelEmbargo(ordenes, { descuento, solicitud, oficioHasta });
     await descuentos.agregar(descuento);
     if (oficio === null) return [];
     const { id, empresaId, localidadId, grupoDePagoId } = descuento.instantanea();
     const orden = { empresaId: empresaId.valor, descuentoId: id.valor, localidadId, grupoDePagoId };
-    await ordenes.agregar(orden, oficio);
+    await ordenes.agregar(orden, oficio, continuacion?.ordenOriginalId);
     return solicitudes.altaAnterior(orden);
   }
 

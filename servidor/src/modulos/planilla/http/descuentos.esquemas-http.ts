@@ -42,6 +42,7 @@ export const camposDelOficio = {
   entregaOrdenada: opcionOpcional(ENTREGAS_ORDENADAS),
   receptorOrdenado: textoOpcional(150),
   cuentaDeEntrega: textoOpcional(60),
+  continuaAId: z.uuid().nullish(),
   queTraeElOficio: opcionOpcional(RESPUESTAS_SOBRE_EL_EXPEDIENTE),
   inicioSegunElOficio: opcionOpcional(INICIOS_SEGUN_EL_OFICIO),
   rigeDesde: fechaOpcional(),

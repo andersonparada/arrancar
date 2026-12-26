@@ -6,6 +6,7 @@ import { ListarAutorizaciones } from '../aplicacion/casos-uso/embargos/listar-au
 import { CambiarEntrega } from '../aplicacion/casos-uso/embargos/cambiar-entrega.js';
 import { CompletarDatosDelOficio } from '../aplicacion/casos-uso/embargos/completar-datos-del-oficio.js';
 import { CorregirRecepcion } from '../aplicacion/casos-uso/embargos/corregir-recepcion.js';
+import { ListarContinuables } from '../aplicacion/casos-uso/embargos/listar-continuables.js';
 import { ListarResoluciones } from '../aplicacion/casos-uso/embargos/listar-resoluciones.js';
 import { ObtenerAutorizacion } from '../aplicacion/casos-uso/embargos/obtener-autorizacion.js';
 import { RegistrarResolucion } from '../aplicacion/casos-uso/embargos/registrar-resolucion.js';
@@ -65,6 +66,7 @@ function rutasDeLaOrden(dependencias: DependenciasDeEmbargos): FastifyPluginAsyn
       completarDatos: new CompletarDatosDelOficio(dependencias),
       cambiarEntrega: new CambiarEntrega(dependencias),
       corregirRecepcion: new CorregirRecepcion(dependencias),
+      continuables: new ListarContinuables(dependencias),
     }),
   );
 }

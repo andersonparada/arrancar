@@ -1,3 +1,4 @@
+import type { OrdenContinuable, OrdenPorContinuar } from '../../dominio/embargos/continuacion.js';
 import type { DatosDelOficio } from '../../dominio/embargos/datos-de-orden.js';
 import type { FormaDeDescuento } from '../../dominio/datos-de-descuento.js';
 import type { OrdenDeEmbargoDto } from '../dto/orden-de-embargo.dto.js';
@@ -10,9 +11,17 @@ export interface OrdenDelMismoExpediente {
   porcentaje: string | null;
 }
 
-export interface RepositorioDeOrdenesDeEmbargo {
+export interface ConsultasDeContinuaciones {
+  /** La orden elegida para continuarla; nulo si no es la última de su cadena. */
+  porContinuar(descuentoId: string): Promise<OrdenPorContinuar | null>;
+  continuables(de: { trabajadorId: string; clase: string }): Promise<OrdenContinuable[]>;
+  oficioHasta(descuentoId: string): Promise<string | null>;
+  estaEncadenada(descuentoId: string): Promise<boolean>;
+}
+
+export interface RepositorioDeOrdenesDeEmbargo extends ConsultasDeContinuaciones {
   /** Con una referencia nueva y única en la empresa. */
-  agregar(ubicacion: UbicacionDeOrden, oficio: DatosDelOficio): Promise<void>;
+  agregar(ubicacion: UbicacionDeOrden, oficio: DatosDelOficio, ordenOriginalId?: string | null): Promise<void>;
   /** Escribe el oficio y, salvo que algo siga por autorizar, da la orden por completa; la referencia no cambia. */
   corregir(descuentoId: string, oficio: DatosDelOficio, porCompletar: boolean): Promise<void>;
   /** Quita la marca de «por completar» a la orden que ya tiene todo lo obligatorio. */

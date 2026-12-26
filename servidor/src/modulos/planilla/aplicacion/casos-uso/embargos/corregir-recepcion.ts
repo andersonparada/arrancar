@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { CambioDeLaOrdenInvalido } from '../../../dominio/embargos/errores-de-embargo.js';
+import { RecepcionDeCadena } from '../../../dominio/embargos/errores-de-continuacion.js';
 import { esFechaIso } from '../../../dominio/fecha-iso.js';
 import type { DescuentoDto, VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import { cambiarLaOrden, motivoDelCambio, ordenPorCambiar } from './cambio-de-la-orden.js';
@@ -36,6 +37,7 @@ export class CorregirRecepcion {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const { fechaDeNotificacion } = datos.solicitud;
       const { ubicacion, antes } = await ordenPorCambiar(this.dependencias, datos.descuentoId);
+      if (await this.dependencias.ordenes.estaEncadenada(datos.descuentoId)) throw new RecepcionDeCadena();
       exigirFechaPosible(fechaDeNotificacion, antes, await this.dependencias.reloj.hoy(operador));
       const cambio = {
         ubicacion,

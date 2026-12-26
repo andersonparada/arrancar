@@ -19,6 +19,7 @@ import type {
   FiltroDeDescuentos,
   ResultadoDeAnticipo,
 } from './descuentos.tipos';
+import type { OrdenContinuable } from './embargos.tipos';
 
 export type * from './descuentos.tipos';
 
@@ -44,6 +45,11 @@ export class ApiDescuentos {
   /** Los conceptos que se pueden elegir en cada clase. */
   conceptosElegibles() {
     return this.http.obtener<ConceptoElegible[]>(`${RUTA}/conceptos-elegibles`);
+  }
+
+  /** Las órdenes reducidas o aclaradas de la persona que una nueva puede continuar. */
+  continuables(trabajadorId: string, clase: string) {
+    return this.http.obtener<OrdenContinuable[]>(`${RUTA}/continuables`, { trabajadorId, clase });
   }
 
   crear(datos: DatosDeDescuento) {

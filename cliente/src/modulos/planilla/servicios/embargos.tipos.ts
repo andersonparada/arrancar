@@ -20,6 +20,7 @@ export interface DatosDelOficio {
   receptorOrdenado: string | null;
   cuentaDeEntrega: string | null;
   queTraeElOficio: RespuestaSobreElExpediente | null;
+  continuaAId?: string | null;
   inicioSegunElOficio: InicioSegunElOficio | null;
   rigeDesde: string | null;
   traeAtrasos: AtrasosDelOficio | null;
@@ -36,7 +37,18 @@ export interface EntregaPorEnviar {
 }
 
 /** La orden guardada: lo del oficio, su referencia y si falta completarla. */
+/** Una orden reducida o aclarada que otra puede continuar; `puedeContinuarse` es falso si sigue vigente. */
+export interface OrdenContinuable {
+  descuentoId: string;
+  expediente: string | null;
+  fechaDeNotificacion: string | null;
+  resolucionRecibidaEl: string | null;
+  puedeContinuarse: boolean;
+}
+
 export interface OrdenDeEmbargo extends DatosDelOficio {
+  /** La primera de su cadena, si continúa a otra. */
+  ordenOriginalId?: string | null;
   referencia: string;
   porCompletar: boolean;
 }

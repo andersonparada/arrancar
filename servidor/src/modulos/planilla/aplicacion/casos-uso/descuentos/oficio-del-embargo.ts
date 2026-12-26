@@ -11,6 +11,8 @@ type Pedido = {
   solicitud: SolicitudDeDescuento;
   /** Al corregir, la ficha de antes. */
   antes?: DescuentoDto | undefined;
+  /** Al registrar una continuación, que todavía no está guardada. */
+  oficioHasta?: string | undefined;
 };
 
 const resta = (nuevo: string, otro: string): number => Math.round((Number(nuevo) - Number(otro)) * 10_000) / 10_000;
@@ -61,7 +63,9 @@ export async function oficioDelEmbargo(
   ordenes: RepositorioDeOrdenesDeEmbargo,
   pedido: Pedido,
 ): Promise<DatosDelOficio | null> {
-  const oficio = validarOficio(soloElOficio(pedido.solicitud), pedido.descuento.instantanea());
+  const instantanea = pedido.descuento.instantanea();
+  const oficioHasta = pedido.oficioHasta ?? (await ordenes.oficioHasta(instantanea.id.valor));
+  const oficio = validarOficio(soloElOficio(pedido.solicitud), { ...instantanea, oficioHasta });
   if (oficio === null) return null;
   return { ...oficio, queTraeElOficio: await queTrae(ordenes, pedido) };
 }

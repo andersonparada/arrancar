@@ -2,9 +2,11 @@ import type { FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { CambiarEntrega } from '../aplicacion/casos-uso/embargos/cambiar-entrega.js';
 import type { CompletarDatosDelOficio } from '../aplicacion/casos-uso/embargos/completar-datos-del-oficio.js';
+import type { ListarContinuables } from '../aplicacion/casos-uso/embargos/listar-continuables.js';
 import type { CorregirRecepcion } from '../aplicacion/casos-uso/embargos/corregir-recepcion.js';
 import { vistaDeDescuentosDe } from './descuentos.controlador.js';
 import type {
+  ConsultaDeContinuables,
   EntregaSolicitada,
   OficioSolicitado,
   ParamsDeOrden,
@@ -15,11 +17,18 @@ export interface CasosDeUsoDeLaOrden {
   completarDatos: CompletarDatosDelOficio;
   cambiarEntrega: CambiarEntrega;
   corregirRecepcion: CorregirRecepcion;
+  continuables: ListarContinuables;
 }
 
 /** Traduce las peticiones que cambian la orden de un embargo; no contiene reglas. */
 export class OrdenDeEmbargoControlador {
   constructor(private readonly casosDeUso: CasosDeUsoDeLaOrden) {}
+
+  continuables = (solicitud: FastifyRequest<{ Querystring: ConsultaDeContinuables }>) =>
+    this.casosDeUso.continuables.ejecutar(operadorDe(solicitud), {
+      ...solicitud.query,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
 
   completarDatos = (solicitud: FastifyRequest<{ Params: ParamsDeOrden; Body: OficioSolicitado }>) =>
     this.casosDeUso.completarDatos.ejecutar(operadorDe(solicitud), {

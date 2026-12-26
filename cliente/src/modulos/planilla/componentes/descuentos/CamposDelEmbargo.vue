@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { EdicionDeDescuento } from '../../composables/descuentos/edicion-de-descuento';
+import CamposDeContinuacion from './CamposDeContinuacion.vue';
 import CamposDeLaRecepcion from './CamposDeLaRecepcion.vue';
 import CamposDelOficio from './CamposDelOficio.vue';
 import CamposDeLoQueOrdena from './CamposDeLoQueOrdena.vue';
@@ -14,8 +15,9 @@ const edicion = defineModel<EdicionDeDescuento>({ required: true });
     <p v-if="edicion.id" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10">
       Si la persona tiene otra orden o dinero retenido, algunos cambios no rigen hasta que otra persona los autorice.
     </p>
+    <CamposDeContinuacion v-if="!edicion.id" v-model="edicion" />
     <CamposDelOficio v-model="edicion" :errores="errores" />
-    <CamposDeLaRecepcion v-model="edicion" :errores="errores" />
+    <CamposDeLaRecepcion v-model="edicion" :errores="errores" :sin-fecha="!!edicion.oficioHasta && !edicion.id" />
     <CamposDeLoQueOrdena v-model="edicion" :errores="errores" :es-alimentos="esAlimentos" />
   </div>
 </template>

@@ -1,0 +1,4 @@
+ALTER TABLE "planilla"."ordenes_de_embargo" ADD COLUMN "orden_original_id" uuid;--> statement-breakpoint
+ALTER TABLE "planilla"."ordenes_de_embargo" ADD CONSTRAINT "ordenes_de_embargo_original_fk" FOREIGN KEY ("orden_original_id","empresa_id") REFERENCES "planilla"."descuentos_programados"("id","empresa_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "ordenes_de_embargo_original_idx" ON "planilla"."ordenes_de_embargo" USING btree ("orden_original_id") WHERE "planilla"."ordenes_de_embargo"."orden_original_id" is not null;--> statement-breakpoint
+ALTER TABLE "planilla"."ordenes_de_embargo" ADD CONSTRAINT "ordenes_de_embargo_original_es_otra" CHECK ("planilla"."ordenes_de_embargo"."orden_original_id" <> "planilla"."ordenes_de_embargo"."descuento_id");

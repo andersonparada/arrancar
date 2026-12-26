@@ -60,7 +60,11 @@ const respuestas = opcionesDe(NOMBRES_DE_RESPUESTA);
       requerido
       texto-vacio="Elija según el oficio"
       :opciones="respuestas"
-      ayuda="Nunca se registra el nuevo total encima de la orden vigente: se registra solo lo que aumenta."
+      :ayuda="
+        edicion.queTraeElOficio === 'solo_el_aumento'
+          ? 'Registre solo lo que aumenta. Cuenta desde el día en que se recibió este oficio.'
+          : 'Nunca se registra el nuevo total encima de la orden vigente: se registra solo lo que aumenta.'
+      "
       :error="errores.queTraeElOficio"
     />
   </fieldset>
