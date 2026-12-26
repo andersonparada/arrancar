@@ -25,18 +25,21 @@ export function hallazgoDeLaBolsaAgricola(saldos: readonly SaldoDeAuxiliarEnlaza
   ];
 }
 
-/** Lo que sobra en la variación por hechos sin partida (CU-CT-e): positivo es saldo deudor. Solo aviso. */
+/**
+ * Lo que le falta por asentar a la variación por hechos sin partida (CU-CT-e): negativo falta al Debe y positivo, al
+ * Haber. No afirma el saldo de la cuenta, porque no se lee el mayor. Solo aviso.
+ */
 export function hallazgoDeLaVariacionEnEspera(centavos: number): HallazgoDeCierre[] {
   if (centavos === 0) return [];
-  const lado = centavos > 0 ? 'deudor' : 'acreedor';
+  const lado = centavos < 0 ? 'Debe' : 'Haber';
   return [
     {
       codigo: 'variacion_agricola_con_hechos_en_espera',
       nivel: 'aviso',
       mensaje:
-        `La cuenta de variación de la producción agrícola tiene al cierre del año Q ${deCentavosConMiles(Math.abs(centavos))} ` +
-        `de saldo ${lado} que viene de hechos en espera (todavía sin partida). Revíselos en «Hechos sin partida»: al ` +
-        'asentarlos se corrige ese saldo.',
+        `A la cuenta de variación de la producción agrícola le faltan Q ${deCentavosConMiles(Math.abs(centavos))} al ` +
+        `${lado} al cierre del año, por hechos en espera (todavía sin partida). Revíselos en «Hechos sin partida»: al ` +
+        'asentarlos cambia el saldo de esa cuenta.',
     },
   ];
 }

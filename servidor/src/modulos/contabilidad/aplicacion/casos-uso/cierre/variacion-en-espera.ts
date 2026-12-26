@@ -20,14 +20,14 @@ export interface AvisoDeVariacionEnEspera {
 }
 
 export interface SaldoDeVariacionEnEspera {
-  /** Lo que la cuenta de variación tiene de más (positivo: deudor) por hechos que aún no tienen partida. */
+  /** Lo que falta por asentar en la variación, por hechos sin partida: negativo al Debe y positivo al Haber. */
   centavosHasta(operador: Operador, hasta: string): Promise<number>;
 }
 
 /**
- * Cuánto del saldo de «Variación de la producción agrícola» a una fecha se debe a hechos en espera (`diseno-cultivos.md`,
- * CU-CT-e): arma, sin guardar, las partidas de lo que aún no tiene una y suma sus líneas de variación. Lo que les falta
- * por asentar es, con el signo contrario, lo que hoy sobra en la cuenta.
+ * Cuánto le falta a «Variación de la producción agrícola» a una fecha por los hechos en espera (`diseno-cultivos.md`,
+ * CU-CT-e): arma, sin guardar, las partidas de lo que aún no tiene una y suma sus líneas de variación. No lee el mayor:
+ * lo que falta puede corregir un saldo o ser un cargo definitivo (un ciclo ya cerrado).
  */
 export class VariacionEnEspera implements SaldoDeVariacionEnEspera {
   constructor(

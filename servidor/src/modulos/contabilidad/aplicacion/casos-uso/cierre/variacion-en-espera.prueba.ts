@@ -3,6 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { CatalogoDeReglas } from '../../../dominio/hechos/catalogo-de-reglas.js';
 import { HechoIncompleto } from '../../../dominio/hechos/errores-de-hechos.js';
 import type { EventoParaRegla, ReglaDeHecho } from '../../../dominio/hechos/plan-de-hecho.js';
+import { hallazgoDeLaVariacionEnEspera } from './hallazgos-de-cultivos.js';
 import { VariacionEnEspera, type DependenciasDeVariacionEnEspera } from './variacion-en-espera.js';
 
 const operador = { cuentaId: 'c', empresaId: 'e' } as Operador;
@@ -52,6 +53,15 @@ function armar(eventos: EventoParaRegla[], activo = true) {
 }
 
 describe('cuánto de la variación viene de hechos en espera', () => {
+  it('un cargo definitivo de un ciclo ya cerrado sale como faltante al Debe, no como saldo que sobra', async () => {
+    const calculo = armar([evento('1', { fecha: '2026-11-10', debe: 120000, haber: 0 })]);
+
+    const [aviso] = hallazgoDeLaVariacionEnEspera(await calculo.centavosHasta(operador, '2026-12-31'));
+
+    expect(aviso!.mensaje).toContain('le faltan Q 1,200.00 al Debe');
+    expect(aviso!.mensaje).not.toContain('saldo acreedor');
+  });
+
   it('suma lo que falta por asentar y lo devuelve con el signo contrario', async () => {
     const calculo = armar([evento('1', { fecha: '2026-11-10', debe: 1200, haber: 0 })]);
 

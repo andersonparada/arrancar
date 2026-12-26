@@ -63,7 +63,7 @@ export const configuracionDeContabilidad: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'contabilidad.cierre.avisar_variacion_en_espera',
     descripcion:
-      'Avisar al revisar diciembre y el cierre del año cuánto de la variación de la producción agrícola viene de hechos que todavía no tienen partida. Es un aviso: no impide cerrar.',
+      'Avisar al revisar diciembre y el cierre del año cuánto le falta asentar a la variación de la producción agrícola por hechos que todavía no tienen partida. Es un aviso: no impide cerrar.',
     requiereModulo: 'cultivos',
     esquema: z.boolean(),
     predeterminado: true,

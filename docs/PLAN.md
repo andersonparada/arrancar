@@ -8771,7 +8771,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   permisos nuevos del sistema. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`, «ALTA-3: cómo
   quedó».
 - **2026-12-26 — CU-CT-e y f (Contabilidad y Cultivos, servidor y catálogo de reportes).** Aviso en diciembre y en el cierre del año
-  con el saldo de variación agrícola que viene de hechos en espera (`contabilidad.cierre.avisar_variacion_en_espera`, encendido) y
+  con lo que le falta asentar a la variación agrícola por hechos en espera (`contabilidad.cierre.avisar_variacion_en_espera`, encendido) y
   reporte «Deterioro del cierre por destino» para la conciliación del ISR. Sin migraciones ni cambios en partidas. Detalle en
   `docs/modulos/diseno-cultivos.md`, «CU-CT-EF hecho».
 
