@@ -6,6 +6,8 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import HorarioCorto from '../componentes/horarios/HorarioCorto.vue';
 import JornadasDeLaCuadrilla from '../componentes/cuadrillas/JornadasDeLaCuadrilla.vue';
 import VentanaDeVigencia from '../componentes/cuadrillas/VentanaDeVigencia.vue';
 import { detallesDeLaFichaDeCuadrilla, textoDeAviso } from '../composables/cuadrillas/detalles-de-cuadrilla';
@@ -13,6 +15,7 @@ import { usarFichaDeCuadrilla } from '../composables/cuadrillas/usar-ficha-de-cu
 import { VENTANAS_PLANILLA } from '../textos';
 
 const props = defineProps<{ cuadrillaId: string }>();
+const veHorarios = usarSesion().puede('planilla.horarios-cortos.ver');
 const router = useRouter();
 const { cuadrilla, cargando, verMontos, veJornadas, vigencia, eliminar } = usarFichaDeCuadrilla(props.cuadrillaId);
 const volver = { texto: `Volver a ${VENTANAS_PLANILLA.cuadrillas.titulo}`, ruta: { name: 'planilla.cuadrillas' } };
@@ -61,6 +64,7 @@ async function eliminarYVolver(): Promise<void> {
       </li>
     </ul>
     <DatosDelRegistro :detalles="detallesDeLaFichaDeCuadrilla(cuadrilla, verMontos)" />
+    <HorarioCorto v-if="veHorarios && cuadrilla.clase === 'propia'" :cuadrilla-id="cuadrilla.id" />
     <JornadasDeLaCuadrilla
       v-if="veJornadas"
       :cuadrilla-id="cuadrilla.id"

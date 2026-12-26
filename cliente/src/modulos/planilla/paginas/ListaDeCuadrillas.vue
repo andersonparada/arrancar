@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Inbox, Plus, SearchX } from 'lucide-vue-next';
+import { Clock, Inbox, Plus, SearchX } from 'lucide-vue-next';
+import { ref } from 'vue';
 import { useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -7,6 +8,7 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import AccionesDeIntercambio from '@/modulos/core/componentes/intercambio/AccionesDeIntercambio.vue';
 import VentanaDeImportacion from '@/modulos/core/componentes/intercambio/VentanaDeImportacion.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
+import HorarioCorto from '../componentes/horarios/HorarioCorto.vue';
 import FiltrosDeCuadrillas from '../componentes/cuadrillas/FiltrosDeCuadrillas.vue';
 import { detallesDeLaTarjetaDeCuadrilla } from '../composables/cuadrillas/detalles-de-cuadrilla';
 import { usarCuadrillas } from '../composables/cuadrillas/usar-cuadrillas';
@@ -15,6 +17,7 @@ import { VENTANAS_PLANILLA } from '../textos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 
 const ventana = VENTANAS_PLANILLA.cuadrillas;
+const conHorario = ref(false);
 const PERMISOS_DE_INTERCAMBIO = {
   importar: 'planilla.cuadrillas.importar',
   exportar: 'planilla.cuadrillas.exportar',
@@ -42,6 +45,15 @@ const vacio = vacioDeCuadrillas(
         @importar="intercambio.abrir"
       />
       <BotonBase
+        v-permiso="'planilla.horarios-cortos.ver'"
+        variante="secundario"
+        :icono="Clock"
+        :aria-expanded="conHorario"
+        @click="conHorario = !conHorario"
+      >
+        Horario de la empresa
+      </BotonBase>
+      <BotonBase
         v-permiso="'planilla.cuadrillas.crear'"
         :icono="Plus"
         @click="router.push({ name: 'planilla.cuadrillas.nueva' })"
@@ -49,6 +61,7 @@ const vacio = vacioDeCuadrillas(
         {{ ventana.nueva }}
       </BotonBase>
     </EncabezadoPagina>
+    <HorarioCorto v-if="conHorario" class="mb-4" :cuadrilla-id="null" />
 
     <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
     <EstadoVacio v-else-if="!registros.length" :icono="Inbox" v-bind="vacio" />
