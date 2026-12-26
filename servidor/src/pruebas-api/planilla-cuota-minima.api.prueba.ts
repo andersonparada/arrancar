@@ -112,6 +112,12 @@ describe('la cuota mínima del IGSS', () => {
 
     const anulada = await declarante.post(ruta('/anular'), { motivo: 'El portal traía otra cifra' });
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
+    const [anulado] = await comoPropietario<{ motivo: string }>(
+      `select coalesce(motivo_de_reversion, motivo_de_anulacion) as motivo from bancos.movimientos where id = $1`,
+      [pagada.cuerpo.pagoMovimientoId],
+    );
+    // Bancos pone el rótulo: Planilla no lo repite.
+    expect(anulado!.motivo).toBe('Anulado desde Planilla: El portal traía otra cifra');
     expect(await eventosDelRegistro('declaracionId', declaracionId)).toEqual([
       'planilla.ajuste_minimo_registrado',
       'planilla.declaracion_pagada',

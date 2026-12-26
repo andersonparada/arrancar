@@ -1,10 +1,10 @@
-import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { deCentavosConMiles } from '../../../core/compartido/dominio/centavos.js';
 import type { ManoDeObraFueraDelCiclo } from '../puertos/reportes.js';
 
 function nota(frase: string, siembras: readonly ManoDeObraFueraDelCiclo[]): string[] {
   if (siembras.length === 0) return [];
   const total = Math.abs(siembras.reduce((suma, { centavos }) => suma + centavos, 0));
-  return [`${frase}: Q${deCentavos(total)} (${siembras.map(({ ciclo }) => ciclo).join(', ')}).`];
+  return [`${frase}: Q${deCentavosConMiles(total)} (${siembras.map(({ ciclo }) => ciclo).join(', ')}).`];
 }
 
 const ACUMULADO = 'Esa mano de obra es la acumulada de cada siembra hasta hoy, no solo la del período del reporte.';

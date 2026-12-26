@@ -34,14 +34,19 @@ const GASTO_DE_PLANILLA: readonly [llave: string, cuenta: string][] = [
   ['Provisión de indemnización', 'Indemnización'],
 ];
 
+/** Los jornaleros de producción, si la oficina los agrega, cargan a las mismas cuentas de gasto. */
+const ROLES_DEL_GASTO = ['planilla_administracion', 'mano_de_obra_de_produccion'];
+
 const PLANILLA: readonly Enlace[] = [
-  ...GASTO_DE_PLANILLA.map(([llave, cuenta]): Enlace => ['planilla_administracion', llave, cuenta]),
+  ...ROLES_DEL_GASTO.flatMap((rol) => GASTO_DE_PLANILLA.map(([llave, cuenta]): Enlace => [rol, llave, cuenta])),
   ['sueldos_por_pagar', '', 'Sueldos por pagar'],
-  ...['Cuota laboral del IGSS', 'Cuota patronal del IGSS', 'IRTRA', 'INTECAP'].map((llave): Enlace => [
-    'cuotas_de_seguridad_social_por_pagar',
-    llave,
-    'Cuotas del IGSS por pagar',
-  ]),
+  ...[
+    'Cuota laboral del IGSS',
+    'Cuota patronal del IGSS',
+    'IRTRA',
+    'INTECAP',
+    'Ajuste a la cuota mínima del IGSS (patrono)',
+  ].map((llave): Enlace => ['cuotas_de_seguridad_social_por_pagar', llave, 'Cuotas del IGSS por pagar']),
   ['isr_de_asalariados_por_pagar', '', 'ISR retenido a asalariados por pagar'],
   ['efectivo_para_planilla', '', 'Efectivo para planilla'],
   ['provision_aguinaldo', '', 'Provisión de aguinaldo'],

@@ -1,4 +1,5 @@
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Declaracion, MotivoDeRevision, PersonaDeLaCuotaMinima } from '../../servicios/declaraciones.tipos';
 
 const centavos = (texto: string | null): number => aCentavos(texto ?? '0') ?? 0;
@@ -39,6 +40,17 @@ const TEXTOS_DE_REVISION: Record<MotivoDeRevision, string> = {
 
 export const textosDeRevision = (persona: Pick<PersonaDeLaCuotaMinima, 'revisar'>): string[] =>
   persona.revisar.map((motivo) => TEXTOS_DE_REVISION[motivo]);
+
+/**
+ * Con qué se rehace el ajuste de una persona: lo que ganó, los días de su relación laboral (no los que trabajó) y la base
+ * mínima de esos días. `null` sin ver montos o sin estimado.
+ */
+export function textoDeLoGanado(persona: PersonaDeLaCuotaMinima): string | null {
+  const { salario, base, ajuste, diasDeRelacion, diasDelPeriodo } = persona;
+  if (salario === null || base === null || ajuste === null) return null;
+  const dias = `${diasDeRelacion} de ${diasDelPeriodo} días de relación laboral`;
+  return `Ganó ${formatearMonto(salario)}; ${dias}. Base mínima ${formatearMonto(base)}; ajuste ${formatearMonto(ajuste)}.`;
+}
 
 /** Solo las personas con ajuste o con algo que revisar. */
 export const personasQueImportan = (personas: readonly PersonaDeLaCuotaMinima[]): PersonaDeLaCuotaMinima[] =>

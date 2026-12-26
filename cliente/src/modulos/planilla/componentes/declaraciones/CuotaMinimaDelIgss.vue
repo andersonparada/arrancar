@@ -5,6 +5,7 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
   AVISO_DEL_EVENTUAL,
   personasQueImportan,
+  textoDeLoGanado,
   textosDeRevision,
 } from '../../composables/declaraciones/cuota-minima';
 import type { CuotaMinima } from '../../servicios/declaraciones.tipos';
@@ -42,10 +43,7 @@ const hayAjuste = computed(() => Number(props.cuota.ajuste ?? '0') > 0);
       <ul v-if="personas.length" class="divide-y divide-tierra-200 dark:divide-tierra-700">
         <li v-for="persona in personas" :key="persona.trabajadorId" class="py-2">
           <p class="font-medium">{{ persona.nombre }}</p>
-          <p v-if="persona.ajuste !== null && persona.salario !== null">
-            Ganó {{ formatearMonto(persona.salario) }} en {{ persona.diasDeRelacion }} de
-            {{ persona.diasDelPeriodo }} días; ajuste {{ formatearMonto(persona.ajuste) }}.
-          </p>
+          <p v-if="textoDeLoGanado(persona)">{{ textoDeLoGanado(persona) }}</p>
           <p v-for="texto in textosDeRevision(persona)" :key="texto" class="text-tierra-600 dark:text-tierra-300">
             {{ texto }}
           </p>

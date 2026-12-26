@@ -130,6 +130,10 @@ describe('el texto del aviso', () => {
     expect(textoDe([vuelve(250)], false, [750])).toBe(`${agregados} y ajustes de una división.`);
   });
 
+  it('escribe el monto con separador de miles', () => {
+    expect(textoDe([], true, [848_272])).toContain('subió Q 8,482.72 ');
+  });
+
   it('sin nada devuelto no hay aviso', () => {
     expect(textoDe([])).toBeUndefined();
   });

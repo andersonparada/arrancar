@@ -165,7 +165,7 @@ describe('la mano de obra que llegó con la siembra ya cerrada', () => {
     ]);
 
     expect(notas).toContain(
-      'Mano de obra que llegó con la siembra ya cerrada y no está restada en el margen: Q3050.00 (Tabaco 2026, Maíz 2026).',
+      'Mano de obra que llegó con la siembra ya cerrada y no está restada en el margen: Q3,050.00 (Tabaco 2026, Maíz 2026).',
     );
   });
 

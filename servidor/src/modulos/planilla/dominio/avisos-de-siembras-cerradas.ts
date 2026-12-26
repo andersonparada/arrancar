@@ -11,6 +11,6 @@ export function avisosDeSiembrasCerradas(nombres: readonly string[]): AvisoDePag
   const reabrir = una
     ? 'Si la reabren en Cultivos, entra a su costo'
     : 'Si las reabren en Cultivos, entra a sus costos';
-  const detalle = `La mano de obra de ${siembras} no entró ${porque}: no cambia lo que ya se cosechó. ${reabrir}`;
+  const detalle = `La mano de obra de ${siembras} no entró ${porque}: no cambia lo que ya se cosechó. ${reabrir}.`;
   return [{ codigo: 'mano_de_obra_a_variacion', detalle }];
 }

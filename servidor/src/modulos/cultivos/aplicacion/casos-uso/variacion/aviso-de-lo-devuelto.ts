@@ -1,4 +1,4 @@
-import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { deCentavosConMiles } from '../../../../core/compartido/dominio/centavos.js';
 import type { AvisoDeCierre } from '../../dto/cierre.dto.js';
 import type { AjusteDevuelto } from '../../puertos/devoluciones-de-variacion.js';
 import type { VariacionDevuelta } from './devolver-la-variacion.js';
@@ -37,7 +37,7 @@ function textoDelNeto(devuelto: Devuelto, cicloId: string): string {
   const neto = netoDelCiclo(devuelto, cicloId);
   if (neto === 0) return textoSinCambio(devuelto);
   const sentido = neto > 0 ? 'subió' : 'bajó';
-  return `El costo de este ciclo ${sentido} Q ${deCentavos(Math.abs(neto))}${causaDe(devuelto)}.`;
+  return `El costo de este ciclo ${sentido} Q ${deCentavosConMiles(Math.abs(neto))}${causaDe(devuelto)}.`;
 }
 
 function textoSinMontos({ recalculos, ajustes }: Devuelto): string {
@@ -56,7 +56,7 @@ function cambioOtroCiclo(ajustes: readonly AjusteDevuelto[], cicloId: string): b
 function avisoDeLaManoDeObra({ manoDeObra = [] }: Devuelto, verCostos: boolean): AvisoDeCierre[] {
   const centavos = manoDeObra.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
   if (manoDeObra.length === 0 || centavos === 0) return [];
-  const monto = verCostos ? ` (Q ${deCentavos(Math.abs(centavos))}${centavos < 0 ? ' menos' : ''})` : '';
+  const monto = verCostos ? ` (Q ${deCentavosConMiles(Math.abs(centavos))}${centavos < 0 ? ' menos' : ''})` : '';
   const mensaje = `Entró a este ciclo la mano de obra de planillas que llegó mientras estaba cerrado${monto}.`;
   return [{ codigo: 'mano_de_obra_devuelta_al_ciclo', mensaje }];
 }

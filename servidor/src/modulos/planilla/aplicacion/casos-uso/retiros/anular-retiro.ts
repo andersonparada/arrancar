@@ -82,7 +82,7 @@ export class AnularRetiro {
     const hecha = await this.dependencias.bancos.anularMovimiento(operador, {
       documentoId: retiro.id,
       movimientoId: retiro.movimientoId,
-      motivo: `Anulado desde Planilla: ${motivo}`,
+      motivo,
       fecha,
       ...encadenado,
     });

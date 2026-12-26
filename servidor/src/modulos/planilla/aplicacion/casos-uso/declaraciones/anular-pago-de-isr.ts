@@ -50,7 +50,7 @@ export class AnularPagoDeIsr {
     const hecha = await bancos.anularMovimiento(operador, {
       documentoId: pago.id,
       movimientoId: pago.movimientoId,
-      motivo: `Anulado desde Planilla: ${motivo}`,
+      motivo,
       fecha,
     });
     const contable = hecha.fechaDelInverso ?? fecha;

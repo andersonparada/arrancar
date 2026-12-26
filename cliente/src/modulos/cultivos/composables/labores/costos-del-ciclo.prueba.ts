@@ -84,3 +84,9 @@ describe('la mano de obra en variación', () => {
     expect(textoDeLaVariacion('-150.00')).not.toContain('-');
   });
 });
+
+describe('el nombre de cada origen del costo', () => {
+  it('ningún origen del cierre sale con su código interno', () => {
+    for (const origen of ['deterioro_del_ciclo', 'ajuste_de_renta']) expect(nombreDeOrigen(origen)).not.toBe(origen);
+  });
+});

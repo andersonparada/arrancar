@@ -67,7 +67,7 @@ export class AnularDeclaracion {
     const hecha = await this.dependencias.bancos.anularMovimiento(operador, {
       documentoId: declaracion.id,
       movimientoId: declaracion.pagoMovimientoId,
-      motivo: `Anulado desde Planilla: ${motivo}`,
+      motivo,
       fecha,
     });
     return hecha.fechaDelInverso ?? fecha;
