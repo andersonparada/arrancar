@@ -8697,3 +8697,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cerrada cuadra (los Q12.00 eran de una rebaja fechada antes que su nota: diferencia de corte ya decidida). El jornal dos
   veces con una labor sin destino sí pasaba: ahora se avisa a quien anota el día. Sin migraciones, permisos ni rutas nuevas.
   Detalle en `docs/modulos/diseno-contabilidad.md`, «CUADRE-12».
+- **2026-12-25 — CIERRE-2 del primer mes.** Hallazgos medios y bajos de seguridad y del recorrido: la cuota mínima sin repartir
+  no da el monto sin `planilla.montos.ver`, la reversa de su ajuste queda en el mes del ajuste si sigue abierto, las salidas del
+  dinero guardado son recurso sensible en la auditoría, recargos distintos de la boleta piden motivo, y arreglos de textos, de la
+  demo y de la prueba del asueto. Sin migraciones, permisos ni rutas nuevas. Detalle en
+  `docs/modulos/lista-primer-cliente-finca.md`, «CIERRE-2».
