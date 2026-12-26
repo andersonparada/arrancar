@@ -28,7 +28,7 @@ const usarSobreElSaldo = (contexto: Parameters<typeof usarCondonaciones>[0], per
 });
 
 /** Terminar o anular, y las resoluciones que se registran desde ahí o desde la tarjeta. */
-function usarCierreConResoluciones(
+export function usarCierreConResoluciones(
   contexto: Parameters<typeof usarCondonaciones>[0],
   { bancosActivo, editar }: { bancosActivo: boolean; editar: boolean },
 ) {

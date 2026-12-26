@@ -11,6 +11,8 @@ import {
   resumenDeLaResolucion,
   type EdicionDeResolucion,
 } from './edicion-de-resolucion';
+import { edicionRepetida } from './repetir-resolucion';
+import type { Resolucion, TipoDeResolucion } from '../../servicios/embargos.tipos';
 import type { VentanaDeLaOrden } from './usar-resoluciones';
 
 export interface PartesDeLaOrden {
@@ -68,10 +70,13 @@ function usarGuardado({ ventana, despues, terminar }: PartesDelRegistro, edicion
 export function usarRegistroDeResolucion(partes: PartesDelRegistro) {
   const edicion = ref<EdicionDeResolucion | null>(null);
   const { enviando, errores, guardar } = usarGuardado(partes, edicion);
-  const empezar = () => {
+  const abrirCon = (nueva: EdicionDeResolucion) => {
     errores.value = {};
-    edicion.value = resolucionVacia(fechaDeHoy());
+    edicion.value = nueva;
   };
+  /** Con `tipo`, el formulario ya sale con lo que dice la resolución. */
+  const empezar = (tipo: TipoDeResolucion | null = null) => abrirCon({ ...resolucionVacia(fechaDeHoy()), tipo });
+  const repetir = (resolucion: Resolucion) => abrirCon(edicionRepetida(resolucion, fechaDeHoy()));
   const cancelar = () => (edicion.value = null);
-  return { edicion, enviando, errores, empezar, cancelar, guardar };
+  return { edicion, enviando, errores, empezar, repetir, cancelar, guardar };
 }

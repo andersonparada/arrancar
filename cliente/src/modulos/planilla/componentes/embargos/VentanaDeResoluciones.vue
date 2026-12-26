@@ -49,6 +49,7 @@ const { edicion, errores, enviando } = registro;
           :anulacion="anulacion"
           :puede-anular="puedeRegistrar"
           :descuento-id="ventana.descuento.id"
+          @repetir="registro.repetir"
         />
         <PedirDevolucion v-if="puedeDevolver" :resumen="resumen" :devolucion="devolucion" />
       </template>
@@ -60,7 +61,7 @@ const { edicion, errores, enviando } = registro;
       </template>
       <template v-else>
         <BotonBase variante="secundario" @click="pantalla.cerrar">Cerrar</BotonBase>
-        <BotonBase v-if="puedeRegistrar" @click="registro.empezar">Registrar resolución</BotonBase>
+        <BotonBase v-if="puedeRegistrar" @click="registro.empezar()">Registrar resolución</BotonBase>
       </template>
     </template>
   </VentanaModal>

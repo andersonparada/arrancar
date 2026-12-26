@@ -1,9 +1,10 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, desc, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type {
   DestinoDelPago,
+  FiltroDePagos,
   OrigenContableDelPago,
   PagoPorRegistrar,
   PagoRegistrado,
@@ -13,6 +14,16 @@ import type { RenglonPorPagar } from '../../dominio/embargos/preparar-pago-de-re
 import { pagosDeRetenciones } from './pagos-de-retenciones.tablas.js';
 import { renglonesDePagoDeRetencion } from './renglones-de-pago-de-retencion.tablas.js';
 import { lista } from './retenciones.drizzle.js';
+
+/** Cuántos pagos trae la lista: los más recientes. */
+const MAXIMO_DE_PAGOS = 200;
+
+const condicionesDe = ({ descuentoId, conEmbargos }: FiltroDePagos): SQL | undefined =>
+  and(
+    descuentoId === null ? undefined : eq(pagosDeRetenciones.descuentoId, descuentoId),
+    // Solo el pago de un embargo lleva la orden.
+    conEmbargos ? undefined : isNull(pagosDeRetenciones.descuentoId),
+  );
 
 const filaDe = ({ montoCentavos, beneficiarioId, ...pago }: PagoPorRegistrar) => ({
   ...pago,
@@ -58,6 +69,19 @@ export class PagosDeRetencionesDrizzle implements RepositorioDePagosDeRetencione
       select ${pago.empresaId}::uuid, ${pago.id}::uuid, ${pago.beneficiarioId}::uuid, r.*
         from jsonb_to_recordset(${JSON.stringify(filas)}::jsonb) as r(linea_de_recibo_id uuid, descuento_id uuid,
           localidad_id uuid, grupo_de_pago_id uuid, monto numeric, en_disputa_al_pagar numeric, autorizacion_id uuid)`);
+  }
+
+  async listar(filtro: FiltroDePagos): Promise<PagoRegistrado[]> {
+    const ids = await transaccionEnCurso()
+      .select({ id: pagosDeRetenciones.id })
+      .from(pagosDeRetenciones)
+      .where(condicionesDe(filtro))
+      .orderBy(desc(pagosDeRetenciones.fecha), desc(pagosDeRetenciones.anio), desc(pagosDeRetenciones.numero))
+      .limit(MAXIMO_DE_PAGOS);
+    const pagos: PagoRegistrado[] = [];
+    // De uno en uno: la transacción no admite dos consultas a la vez.
+    for (const { id } of ids) pagos.push((await this.porId(id))!);
+    return pagos;
   }
 
   async porId(id: string): Promise<PagoRegistrado | null> {

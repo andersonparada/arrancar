@@ -52,6 +52,11 @@ export class ApiEmbargos {
     return this.http.reemplazar<DescuentoConAdvertencias>(`${DE_LA_ORDEN}/${descuentoId}/recepcion`, datos);
   }
 
+  /** Pide que otra persona confirme que la anulación fue un error de registro. */
+  confirmarAnulacion(descuentoId: string, motivo: string) {
+    return this.http.crear<unknown>(`${DE_LA_ORDEN}/${descuentoId}/confirmar-anulacion`, { motivo });
+  }
+
   autorizaciones(estado: EstadoDeAutorizacion | null) {
     return this.http.obtener<Autorizacion[]>(BANDEJA, estado ? { estado } : {});
   }

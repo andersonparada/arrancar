@@ -57,6 +57,12 @@ export interface PagoRegistrado extends PagoPorRegistrar {
   incompleto: boolean;
 }
 
+export interface FiltroDePagos {
+  descuentoId: string | null;
+  /** Sin permiso de ver embargos, los pagos de embargos no salen. */
+  conEmbargos: boolean;
+}
+
 /** Lo que Contabilidad necesita saber del origen de un pago y que el pago no guarda. */
 export interface OrigenContableDelPago {
   clase: 'embargo_alimentos' | 'embargo_comun' | 'prestamo_de_tercero' | 'cuota_sindical' | 'otro_voluntario';
@@ -71,6 +77,8 @@ export interface RepositorioDePagosDeRetenciones {
   /** El pago y todos sus renglones en una sola instrucción. */
   guardar(pago: PagoPorRegistrar, renglones: readonly RenglonPorPagar[]): Promise<void>;
   porId(id: string): Promise<PagoRegistrado | null>;
+  /** Los que el alcance deja ver, el más reciente primero; con `descuentoId`, solo los de esa orden de embargo. */
+  listar(filtro: FiltroDePagos): Promise<PagoRegistrado[]>;
   /** El de un renglón del pago: en un embargo todos son de la misma orden. */
   origenContable(pagoId: string): Promise<OrigenContableDelPago>;
   anotarComprobante(id: string, comprobante: { numero: string; fecha: string }): Promise<void>;

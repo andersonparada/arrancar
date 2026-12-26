@@ -4,6 +4,7 @@ import type { RetencionesControlador } from './retenciones.controlador.js';
 import {
   esquemaAnulacionDePagoDeRetencion,
   esquemaComprobante,
+  esquemaFiltroDePagos,
   esquemaPagoDeRetencion,
   esquemaParamsDePagoDeRetencion,
 } from './retenciones.esquemas-http.js';
@@ -24,6 +25,7 @@ const guardias = () => ({
 function rutasDeLosPagos(app: Aplicacion, controlador: RetencionesControlador) {
   const { ver, pagar, anular } = guardias();
   const conId = { tags, params: esquemaParamsDePagoDeRetencion };
+  app.get(PAGOS, { schema: { tags, querystring: esquemaFiltroDePagos }, preHandler: ver, handler: controlador.pagos });
   app.post(PAGOS, { schema: { tags, body: esquemaPagoDeRetencion }, preHandler: pagar, handler: controlador.pagar });
   app.get(`${PAGOS}/:pagoId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
   app.put(`${PAGOS}/:pagoId/comprobante`, {

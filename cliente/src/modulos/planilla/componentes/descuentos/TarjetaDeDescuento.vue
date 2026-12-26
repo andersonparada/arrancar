@@ -5,12 +5,14 @@ import {
   Coins,
   Copy,
   FilePen,
+  FileText,
   Gavel,
   HandCoins,
   HeartHandshake,
   Pencil,
   Undo2,
 } from 'lucide-vue-next';
+import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
@@ -73,6 +75,13 @@ const emit = defineEmits<{
       <li v-for="bloqueo in acciones.bloqueos" :key="bloqueo">{{ bloqueo }}</li>
     </ul>
     <div class="mt-auto flex flex-wrap justify-end gap-1">
+      <RouterLink
+        v-if="acciones.ficha"
+        :to="{ name: 'planilla.descuentos.orden', params: { descuentoId: descuento.id } }"
+        class="inline-flex min-h-11 items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium text-campo-800 hover:bg-campo-50 focus-visible:outline-2 focus-visible:outline-campo-500 sm:min-h-0 dark:text-campo-300 dark:hover:bg-tierra-800"
+      >
+        <FileText class="size-4" aria-hidden="true" />Ficha de la orden
+      </RouterLink>
       <BotonBase v-if="acciones.pagar" variante="secundario" pequeno :icono="HandCoins" @click="emit('pagar')"
         >Pagar</BotonBase
       >

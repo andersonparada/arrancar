@@ -19,6 +19,7 @@ const props = defineProps<{
   puedeAnular: boolean;
   descuentoId: string;
 }>();
+const emit = defineEmits<{ repetir: [resolucion: ResolucionDeLaOrden] }>();
 const { anulando, motivo, errores, enviando } = props.anulacion;
 </script>
 
@@ -78,7 +79,8 @@ const { anulando, motivo, errores, enviando } = props.anulacion;
           <BotonBase tipo="submit" variante="peligro" pequeno :cargando="enviando">Anular resolución</BotonBase>
         </div>
       </form>
-      <div v-else-if="puedeAnular && !resolucion.anulada" class="flex justify-end">
+      <div v-else-if="puedeAnular && !resolucion.anulada" class="flex flex-wrap justify-end gap-2">
+        <BotonBase variante="fantasma" pequeno @click="emit('repetir', resolucion)">Registrarla de nuevo</BotonBase>
         <BotonBase variante="fantasma" pequeno @click="props.anulacion.empezar(resolucion.id)">
           Se registró por error
         </BotonBase>

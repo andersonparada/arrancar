@@ -13,6 +13,8 @@ export interface PermisosDeDescuentos {
   pagarAnticipos: boolean;
   reintegrar: boolean;
   condonar: boolean;
+  /** Ver embargos: abre la ficha de la orden. */
+  verEmbargos?: boolean;
   /** Ver montos y ver embargos: lo de un embargo mueve dinero. */
   verResoluciones: boolean;
 }
@@ -31,6 +33,8 @@ export interface AccionesDeDescuento {
   reintegros: boolean;
   /** Ver lo perdonado y anular lo que se condonó por error. */
   condonaciones: boolean;
+  /** La ficha de la orden de un embargo; solo está cuando se puede abrir. */
+  ficha?: true;
   /** Lo que el juzgado comunicó sobre un embargo. */
   resoluciones: boolean;
   /** Los datos del oficio, la recepción y la entrega de una orden que ya no se corrige entera. */
@@ -69,8 +73,11 @@ function conPermiso(descuento: Descuento, permisos: PermisosDeDescuentos): Recor
 
 /** Un embargo con su oficio: las resoluciones y, si ya no se corrige entero, sus datos por aparte. */
 function accionesDelEmbargo(descuento: Descuento, permisos: PermisosDeDescuentos, corregir: boolean) {
-  const embargo = camposDeLaClase(descuento.clase).esEmbargo && descuento.estado !== 'anulado';
+  const deEmbargo = camposDeLaClase(descuento.clase).esEmbargo;
+  const embargo = deEmbargo && descuento.estado !== 'anulado';
   return {
+    // La anulada también: en la ficha se confirma el error.
+    ...(deEmbargo && permisos.verEmbargos && { ficha: true as const }),
     resoluciones: embargo && permisos.verResoluciones,
     corregirOrden: embargo && permisos.verResoluciones && permisos.editar && !corregir,
   };

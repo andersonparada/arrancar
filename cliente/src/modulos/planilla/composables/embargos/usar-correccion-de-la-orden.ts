@@ -17,6 +17,7 @@ import {
   recepcionPorEnviar,
   resumenDeLaCorreccion,
   type CorreccionDeLaOrden,
+  type ParteDeLaOrden,
 } from './correccion-de-la-orden';
 import { FALTA_QUE_TRAE } from './edicion-del-oficio';
 import { ENLACE_A_LA_BANDEJA, QUEDA_POR_AUTORIZAR, quedaPorAutorizar } from './resultado-por-autorizar';
@@ -114,10 +115,12 @@ async function traerOrden(avisos: ReturnType<typeof usarAvisos>, id: string): Pr
   }
 }
 
-function ventanaPara(descuento: Descuento, persona: string): VentanaDeCorreccion {
-  const libre = partesDeLaOrden(descuento).find(({ bloqueo }) => bloqueo === null)!;
+/** La parte pedida si hoy se puede; si no, la primera que se puede. */
+function ventanaPara(descuento: Descuento, persona: string, pedida?: ParteDeLaOrden): VentanaDeCorreccion {
+  const libres = partesDeLaOrden(descuento).filter(({ bloqueo }) => bloqueo === null);
+  const parte = (libres.find(({ valor }) => valor === pedida) ?? libres[0]!).valor;
   return {
-    ...{ descuento, persona, parte: libre.valor, motivo: '', resolucionId: null, resoluciones: [] },
+    ...{ descuento, persona, parte, motivo: '', resolucionId: null, resoluciones: [] },
     edicion: edicionDe(descuento, persona),
   };
 }
@@ -131,14 +134,14 @@ export function usarCorreccionDeLaOrden({ nombreDe, recargar }: Contexto) {
 
   let abriendo = false;
 
-  async function abrir(elegido: Descuento): Promise<void> {
+  async function abrir(elegido: Descuento, parte?: ParteDeLaOrden): Promise<void> {
     if (abriendo) return;
     abriendo = true;
     guardado.errores.value = {};
     const descuento = await traerOrden(avisos, elegido.id);
     abriendo = false;
     if (!descuento) return;
-    ventana.value = ventanaPara(descuento, nombreDe(descuento.trabajadorId) || 'la persona');
+    ventana.value = ventanaPara(descuento, nombreDe(descuento.trabajadorId) || 'la persona', parte);
     // La resolución es opcional: si no se puede traer la lista, se corrige sin nombrarla.
     const resumen = await apiEmbargos.resoluciones(descuento.id).catch(() => null);
     if (ventana.value?.descuento.id === descuento.id) ventana.value.resoluciones = resumen?.resoluciones ?? [];
