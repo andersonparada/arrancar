@@ -2,6 +2,7 @@ import type * as api from '../../servicios/dias-de-cuadrilla.tipos';
 import { personaNueva } from '../trabajadores/edicion-de-alta-rapida';
 import { conCausaComun } from './causa-comun';
 import { aplicarHorario } from './horario-del-dia';
+import { extraPorGuardar, recuperarLasHoras } from './horas-al-cambiar-el-horario';
 import { diaGuardadoEnEdicion, formasDelDia } from './dia-guardado';
 import {
   diaPropuesto,
@@ -13,7 +14,7 @@ import {
 } from './edicion-del-dia';
 import { contenidoDelDia, quienesViajan } from './envio-del-dia';
 import { lugarDelBorrador } from './lugar-del-dia';
-import { porId, type Formas } from './reglas-del-dia';
+import { porId, vaPorHora, type Formas } from './reglas-del-dia';
 import { sobreLasGuardadas } from './tarjetas-del-borrador';
 
 /** El borrador es lo mismo que se guardaría, pero de una persona nueva solo su nombre (§7.6). */
@@ -24,7 +25,12 @@ export function contenidoDeBorrador(dia: DiaEnEdicion, formas: Formas): api.Cont
     ...contenido,
     personas: contenido.personas.map(({ primerDia, motivoDelPrimerDia, ...persona }, i) => {
       const { nueva } = enviadas[i]!;
-      return nueva ? { ...persona, personaNueva: { nombres: nueva.nombres, apellidos: nueva.apellidos } } : persona;
+      const escrita = vaPorHora(dia, persona.ref, formas) ? null : extraPorGuardar(enviadas[i]!);
+      return {
+        ...persona,
+        ...(escrita && { extraEscrita: escrita }),
+        ...(nueva && { personaNueva: { nombres: nueva.nombres, apellidos: nueva.apellidos } }),
+      };
     }),
   };
 }
@@ -37,6 +43,7 @@ function anotada(persona: api.PersonaDelEnvio, base: PersonaDelDiaEnEdicion): Pe
     unasHoras: persona.horas,
     causa: persona.causaDelDiaIncompleto,
     horasExtra: persona.horasExtra ?? '',
+    ...(persona.extraEscrita && { extraEscrita: { ...persona.extraEscrita } }),
   };
 }
 
@@ -110,12 +117,12 @@ export function diaDelBorrador(
     .map((t, i) => tarjetaDelBorrador({ ...t, renglones: t.renglones.filter((r) => lista.has(r.persona)) }, i + 1));
   const tarjetas = guardado ? sobreLasGuardadas(escritas, base) : escritas;
   const { nadieTrabajo } = contenido;
-  const armado = conCausaComun({
-    ...base,
-    causaComun: null,
-    nadieTrabajo,
-    personas: [...lista.values()],
-    tarjetas,
-  });
-  return aplicarHorario(armado, horarioDelBorrador(pantalla, contenido, guardado));
+  const horas = horarioDelBorrador(pantalla, contenido, guardado);
+  const armado = conCausaComun(
+    { ...base, causaComun: null, nadieTrabajo, personas: [...lista.values()], tarjetas },
+    horas,
+  );
+  const conHorario = aplicarHorario(armado, horas);
+  recuperarLasHoras(conHorario);
+  return conHorario;
 }

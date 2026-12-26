@@ -141,6 +141,8 @@ const esquemaContenido = z
           personaNueva: z
             .strictObject({ nombres: z.string().max(80), apellidos: z.string().max(80).default('') })
             .optional(),
+          /** Las horas de más como se escribieron, antes de descontar las que caben en la jornada de ahora. */
+          extraEscrita: z.strictObject({ horas, jornada: z.number().positive().max(24) }).optional(),
         }),
       )
       .max(100),

@@ -80,9 +80,9 @@ describe('el ISR ya pagado cuyo mes cambia', () => {
     expect(igual.cuerpo).toMatchObject({ retenido: '400.00', avisos: [] });
     expect(distinto.cuerpo).toMatchObject({
       retenido: '800.00',
-      avisos: [{ codigo: 'isr_retenido_con_diferencia', detalle: MES }],
+      avisos: [{ codigo: 'isr_pagado_de_menos', detalle: MES }],
     });
-    expect(generales.cuerpo).toContainEqual({ codigo: 'isr_retenido_con_diferencia', detalle: MES });
+    expect(generales.cuerpo).toContainEqual({ codigo: 'isr_pagado_de_menos', detalle: MES });
   });
 
   it('anular el pago y pagar otra vez deja el mes sin diferencia', async () => {

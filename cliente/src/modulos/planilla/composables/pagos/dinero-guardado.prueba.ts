@@ -124,3 +124,14 @@ describe('dar un anticipo de lo guardado', () => {
     expect(formaInicialDePago({ ...medios, bancosActivo: false })).toBe('efectivo_sin_banco');
   });
 });
+
+describe('«Corregir el pago» sin efectivo en esa fecha', () => {
+  it('dice qué hacer, sin cifra y sin ofrecer pagar menos', () => {
+    const rechazo = new ErrorApi(422, { codigo: 'efectivo_guardado_insuficiente', mensaje: 'No hay tanto.' });
+    const { message } = errorDeLoGuardado(rechazo, 'correccion') as ErrorApi;
+
+    expect(message).toContain('escriba la fecha en que de verdad lo sacó, o anule el pago');
+    expect(message).not.toContain('pague menos');
+    expect(message).not.toMatch(/\d/);
+  });
+});

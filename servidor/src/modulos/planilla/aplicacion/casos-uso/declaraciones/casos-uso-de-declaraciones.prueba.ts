@@ -236,7 +236,27 @@ describe('el ISR pagado que cambió después', () => {
     const generales = await new ConsultarAvisosDeDeclaraciones(dependencias).ejecutar(operador);
 
     expect(igual.avisos).toEqual([]);
-    expect(distinto.avisos).toEqual([{ codigo: 'isr_retenido_con_diferencia', detalle: MES }]);
-    expect(generales.map(({ codigo }) => codigo)).toContain('isr_retenido_con_diferencia');
+    expect(distinto.avisos).toEqual([{ codigo: 'isr_pagado_de_menos', detalle: MES }]);
+    expect(generales.map(({ codigo }) => codigo)).toContain('isr_pagado_de_menos');
+  });
+
+  it('en un mes sin pago avisa antes de pagar que en otro se pagó de más', async () => {
+    const opciones: OpcionesDelEntorno = { hoy: '2026-05-03' };
+    const { dependencias } = entornoDeDeclaraciones(opciones);
+    await new PagarIsrRetenido(dependencias).ejecutar(operador, { solicitud: { mes: MES, ...cuenta }, vista });
+    const delMes = () => new ConsultarIsrDelMes(dependencias).ejecutar(operador, { mes: '2026-04-01', vista });
+    const antes = await delMes();
+    opciones.isrCentavos = 15000;
+    const despues = await delMes();
+
+    expect(antes.avisos).toEqual([]);
+    expect(despues.avisos).toEqual([
+      {
+        codigo: 'isr_pagado_en_otro_mes',
+        detalle:
+          'Antes de pagar abril de 2026, hable con su contador: por marzo de 2026 se pagó de más y parte de este ' +
+          'ISR puede ser el mismo. Hágalo antes de que venza el plazo.',
+      },
+    ]);
   });
 });

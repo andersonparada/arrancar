@@ -1,6 +1,11 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { consecuenciasDeAnularLaDeclaracion, resumenDePagar, resumenDePresentar } from './resumenes-de-declaracion';
+import {
+  CONSECUENCIAS_DE_ANULAR_EL_PAGO_DE_ISR,
+  consecuenciasDeAnularLaDeclaracion,
+  resumenDePagar,
+  resumenDePresentar,
+} from './resumenes-de-declaracion';
 
 beforeEach(() => setActivePinia(createPinia()));
 
@@ -22,5 +27,17 @@ describe('resúmenes de la declaración', () => {
     expect(texto).toContain('al IGSS');
     expect(texto).toContain('1,950.00');
     expect(texto).toContain('Monetaria');
+  });
+});
+
+describe('el ISR ya pagado', () => {
+  it('anular el pago no invita a anular lo que sí salió del banco', () => {
+    expect(CONSECUENCIAS_DE_ANULAR_EL_PAGO_DE_ISR[1]).toContain('Si ya se pagó a la SAT, no lo anule');
+  });
+
+  it('antes de confirmar el pago va lo que hay que hablar con el contador', () => {
+    const datos = { destino: 'de ISR retenido a la SAT', mes: '2026-12-01', monto: '750.00', cuenta: 'Banco' };
+
+    expect(resumenDePagar({ ...datos, antes: 'Antes de pagar, hable.' })).toMatch(/^Antes de pagar, hable\. Se pagará/);
   });
 });

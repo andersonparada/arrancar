@@ -148,10 +148,14 @@ async function contarYAjustar(efectivo: string, ajuste: Record<string, unknown>)
   await bien(e.dueno.post(`/api/${P}/conteos-de-valores/${conteo.id}/ajustes`, { motivo: 'Corte', ...ajuste }));
 }
 
-const pagar = (recibo: PlanillaAprobada, fecha?: string, cliente: ClienteApi = e.dueno) =>
+const pagar = (
+  recibo: PlanillaAprobada,
+  { fecha, fechaDeEntrega }: { fecha?: string; fechaDeEntrega?: string } = {},
+  cliente: ClienteApi = e.dueno,
+) =>
   cliente.post(`${RUTA_DE_PAGOS}/sin-banco`, {
     ...{ recibos: [{ reciboId: recibo.reciboId, constancia: 'firma' }], pagador: 'Caja de la finca' },
-    ...{ delDineroGuardado: true, ...(fecha && { fecha }) },
+    ...{ delDineroGuardado: true, ...(fecha && { fecha }), ...(fechaDeEntrega && { fechaDeEntrega }) },
   });
 
 const autorizadas = async (pagoId: string) =>
@@ -205,7 +209,7 @@ describe('la semana de la finca pagando con el efectivo de la venta', () => {
     await ir(dia(4));
     const recibo = await planillaAprobada(e.cuenta, { escenario: c.escenario, semana: SEMANA, aprobador });
     await ir(dia(5));
-    const pago = await bien(pagar(recibo, dia(4)));
+    const pago = await bien(pagar(recibo, { fecha: dia(4) }));
     expect(pago.fecha).toBe(dia(4));
     expect(pago.avisos.map(({ codigo }: { codigo: string }) => codigo)).not.toContain('aprobo_y_paga');
     expect(await autorizadas(pago.id)).toEqual([]);
@@ -238,16 +242,18 @@ describe('la semana de la finca pagando con el efectivo de la venta', () => {
     const recibo = await planillaAprobada(e.cuenta, { escenario: c.escenario, semana: SEMANA + 1, aprobador });
     await ir(dia(14));
 
-    const contada = await pagar(recibo, dia(4), aprobador);
+    const contada = await pagar(recibo, { fecha: dia(4) }, aprobador);
     expect(contada.cuerpo.error.codigo).toBe('dinero_ya_contado');
-    const antesDeLaVenta = await pagar(recibo, dia(6), aprobador);
+    const antesDeLaVenta = await pagar(recibo, { fecha: dia(6) }, aprobador);
     expect(antesDeLaVenta.cuerpo.error).toMatchObject({
       codigo: 'efectivo_guardado_insuficiente',
       mensaje: 'No hay tanto efectivo guardado en esa fecha.',
     });
     expect(await estadoDe(recibo.planillaId)).toEqual({ planilla: 'aprobada', recibo: 'pendiente' });
 
-    const pago = await bien(pagar(recibo, dia(11), aprobador));
+    // Se anota el viernes y se dice que el dinero salió el jueves, con el viernes todavía por trabajar en el recibo.
+    const pago = await bien(pagar(recibo, { fecha: dia(11), fechaDeEntrega: dia(10) }, aprobador));
+    expect(pago.avisos.map(({ codigo }: { codigo: string }) => codigo)).toContain('antes_de_lo_trabajado');
 
     const fechas = await comoPropietario<{ fecha: string }>(
       `select s.fecha::text as fecha from cuentas_por_cobrar.salidas_de_valores s where s.pago_de_planilla_id = $1

@@ -1,5 +1,5 @@
 import { complementosDelDia, type ReglasDelComplemento } from '../calculo/complementos-de-la-fecha.js';
-import { centavosDeTexto, deCentavosEnteros } from '../calculo/dinero.js';
+import { centavosDeTexto, deCentavosEnteros, parteDeDiezmilesimas } from '../calculo/dinero.js';
 import type { CondicionDeCalculo } from '../calculo/entrada.js';
 import { CERO, aEntero, fraccion, menor, por, sumaDe, sumar, type Fraccion } from '../calculo/fraccion.js';
 import { proporcionDeLaJornada } from '../calculo/jornada-parcial.js';
@@ -42,7 +42,7 @@ interface Ganado {
   sinLabor: Fraccion;
 }
 
-const deParte = (parte: number) => fraccion(parte, DIA_ENTERO);
+const deParte = parteDeDiezmilesimas;
 
 function jornalDe({ valorDelConceptoPorDia, condicion }: TarifasDeLaPersona): Fraccion {
   if (valorDelConceptoPorDia !== null) return centavosDeTexto(valorDelConceptoPorDia);

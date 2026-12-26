@@ -8738,3 +8738,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   planilla (antes de eso avisa); mes cerrado con mensaje propio; al cambiar las horas del día se ajustan o se avisan las
   ya escritas; el complemento por hora se lee en el recibo; la Oficina fija el horario corto. Decisiones y pendientes en
   `docs/modulos/diseno-dia-de-la-cuadrilla.md` §6.4, «REMATES».
+- **2026-12-26 — Planilla ISR-MES (primera finca).** Corregir el día de un pago con el ISR ya pagado a la SAT avisa sin
+  mandar anular; antes del inicio contable no mueve partidas; 2 de 6 horas pagan el tercio exacto; se avisa un día
+  anterior a lo trabajado; y cuatro arreglos del día de la cuadrilla y del mensaje sin efectivo. Decisiones y pendientes en
+  `docs/modulos/diseno-planilla.md` §16, «ISR-MES».

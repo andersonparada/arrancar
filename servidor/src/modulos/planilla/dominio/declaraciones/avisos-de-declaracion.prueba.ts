@@ -72,9 +72,9 @@ describe('el ISR pagado que ya no coincide', () => {
     const base = { mes: '2026-02-01', retenidoCentavos: 40000, pagadoCentavos: 40000 };
     expect(avisoDeIsrConDiferencia(base)).toBeNull();
     expect(avisoDeIsrConDiferencia({ ...base, retenidoCentavos: 45000 })).toEqual({
-      codigo: 'isr_retenido_con_diferencia',
+      codigo: 'isr_pagado_de_menos',
       detalle: '2026-02-01',
     });
-    expect(avisoDeIsrConDiferencia({ ...base, retenidoCentavos: 0 })).not.toBeNull();
+    expect(avisoDeIsrConDiferencia({ ...base, retenidoCentavos: 0 })?.codigo).toBe('isr_pagado_de_mas');
   });
 });

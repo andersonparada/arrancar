@@ -56,6 +56,8 @@ import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/co
 import { PoliticasDePagosEnConfiguracion } from '../infraestructura/politicas-de-pagos-en-configuracion.js';
 import { PoliticasDeDeclaracionesEnConfiguracion } from '../infraestructura/politicas-de-declaraciones-en-configuracion.js';
 import { lectorDeCifras } from './cifras.js';
+import { RepositorioDePagosDeIsrDrizzle } from '../infraestructura/persistencia/repositorio-de-pagos-de-isr.drizzle.js';
+import { InicioContableEnMediador } from '../infraestructura/inicio-contable-en-mediador.js';
 import { EmbargosDelFiniquitoDrizzle } from '../infraestructura/persistencia/embargos-del-finiquito.drizzle.js';
 
 /**
@@ -107,7 +109,16 @@ function dependenciasDePagos(): DependenciasDePagos {
     politicasContables: new PoliticasContablesEnConfiguracion(new VigenciasDeProvisionesDrizzle()),
     operaciones: new RegistroDeOperacionesDrizzle(),
     embargosDelFiniquito: new EmbargosDelFiniquitoDrizzle(),
+    inicioContable: new InicioContableEnMediador(),
+    ...delIsrRetenido(),
+  };
+}
+
+/** Lo que pagar y corregir miran del ISR retenido: en qué mes cuenta y si ese mes ya se pagó a la SAT. */
+function delIsrRetenido(): Pick<DependenciasDePagos, 'politicasDelIsr' | 'pagosDeIsr'> {
+  return {
     politicasDelIsr: new PoliticasDeDeclaracionesEnConfiguracion(),
+    pagosDeIsr: new RepositorioDePagosDeIsrDrizzle(),
   };
 }
 

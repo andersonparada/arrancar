@@ -580,8 +580,10 @@ código.
 - El ISR retenido se paga a la SAT por Bancos con el concepto `pago_de_isr_retenido` (fase 1: un pago por mes con el total
   del reporte; fase 2, la constancia anual). **[C9] Plazo**: dentro de los primeros 10 días hábiles del mes siguiente (LAT,
   rentas del trabajo; artículo por confirmar, §18.1). Aviso desde `planilla.isr.dia_de_aviso` si el ISR retenido del mes
-  anterior no tiene pago registrado. Si después de pagar se aprueba o anula otra planilla de ese mes, el aviso `isr_retenido_con_diferencia`
-  (en `del-mes` y en `/avisos`) dice que lo pagado ya no es lo retenido; se corrige anulando el pago y pagando el total vigente.
+  anterior no tiene pago registrado. **[ISR-MES]** Si después de pagar se corrige, anula o aprueba algo de ese mes, se avisa
+  (en `del-mes` y en `/avisos`) `isr_pagado_de_mas` o `isr_pagado_de_menos`: **no** se manda anular el pago (el dinero ya
+  salió del banco) ni pagar el total otra vez; lo decide el contador. Un mes con retenido y sin pago, si otro tiene pago de
+  más, avisa `isr_pagado_en_otro_mes` antes de pagar. Límite: un solo pago de ISR por mes.
 
 ### 3.14 Costo de la mano de obra en Cultivos y Ganadería
 
@@ -1515,6 +1517,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-EMB-1** | **Diseñado (§43, 2026-12-24); pasos 1 a 10 programados (pantallas en los pasos 9 y 10, 2026-12-25; faltan la revisión y la prueba en navegador) y textos del dictamen del abogado (A1 a A10) hechos (2026-12-24, detalle en §43.14). Obligatorio antes del primer cliente con Planilla.** Datos del oficio, medición de lo que está en disputa al calcular y al pagar, pago de lo que no lo está (embargos, cuotas y préstamos de terceros), liberación con resolución a favor de la misma orden, levantamiento, cierre de los demás reintegros de embargos, autorización única de segunda persona, informes al juzgado, anulación y partidas. 11 pasos (§43.14); los tres primeros cierran un hueco de hoy: se puede reintegrar todo lo retenido de un embargo vigente | backend, frontend, QA | PL-8b, PL-ORD, PL-9 | Dos preguntas al representante antes del paso 5 (§43.15) |
 | **PL-EMB-2** | **Pendiente de diseño; obligatorio antes del primer cliente con Planilla.** Reasignación a otra orden, lugar o monto fijado por el juez (con «La resolución no la menciona»), ampliación y sustitución con la fecha heredada, recálculo al levantar una orden, devolución de lo retenido de más, hora como desempate, beneficiario completado con reclasificación, archivos protegidos, reporte a una fecha de corte y reserva en líneas contables manuales | `arquitecto-de-datos`, `seguridad`, backend y frontend | PL-EMB-1 |  |
 | **PL-EMB-3** | **Pendiente de diseño.** Consignación propia y cheque para embargos. Antes del primer cliente con Planilla basta la guía escrita de consignación, validada por el contador y el abogado | `arquitecto-de-datos`, `contador-guatemala`, `abogado-laboral-guatemala`, backend y frontend | PL-EMB-2, PL-CHQ y reserva del nombre en Bancos | consulta a un litigante (escalada al dueño) |
+| **ISR-MES** | **Hecho (2026-12-26),** servidor y pantallas, sin migraciones ni permisos. Ver «ISR-MES» bajo la tabla | backend y frontend | CORREGIR-PAGO | — |
 | **PL-CHQ** | **Hecho (2026-12-24)** en sueldos, retiros, anticipos y reintegros; **PL-CHQ-b** revisa lo que quedó entre dos meses. Un cheque anulado sin movimiento inverso debe cancelar su partida y no reversarla en la fecha de anulación (`formaSegunBancos`). Alcanza sueldos, anticipos, reintegros y retiros (§43.13, contador C3) | backend, `contador-guatemala` | PL-CT |  |
 | **PL-8h** | **Pendiente; antes del primer cliente con Planilla.** Un finiquito por relación laboral terminada, con creación, aprobación, pago e impresión en lote (§40) | backend y frontend | PL-8b |  |
 | **PL-10e** | **Pendiente; antes del primer cliente con Planilla.** Rehacer un finiquito sin pagar con el mes del IGSS ya presentado, si las cifras del IGSS no cambian (§40) | backend y frontend | PL-8h |  |
@@ -1540,6 +1543,34 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-13** | Saldos iniciales (Excel) y respuesta a la carga inicial. **Servidor y cliente hechos (2026-12-14), ver §29 y §30; corregido tras la revisión de Opus (alcance de la fecha y de la revisión, llaves compuestas, personas al corte, eliminar ficha con saldo) y con la decisión del representante (§29): avisos de coherencia sin dinero, `montos_en_revision`, tope de vacaciones, `detalle_de_provisiones` declarado y totales por tipo de provisión en la pantalla y su Excel.** **Revisión de seguridad (2026-12-14, §29): `totales` no lleva mínimo de saldos, exige `planilla.montos.ver` y suma solo lo que el operador ve; el cambio de la fecha de inicio también rechaza saldos de relaciones ya terminadas al corte (migración `0030`).** Pendiente: que `seguridad` confirme el RLS de `saldos_iniciales`, las funciones `0028`, `0029` y `0030` y la exportación con montos; que Empresas filtre las cifras de tipo monto al leer los cierres guardados (hoy las lee quien tiene `empresas.carga-inicial.ver-cierres`); y la respuesta de `abogado-laboral-guatemala` (tope de vacaciones, art. 136). **Corregido en PL-FT (2026-12-15, §26.7): el formulario y el Excel piden confirmar «Pendiente del período anterior: Q0.00, pagado en su totalidad» (aguinaldo y Bono 14) y avisan si el corte cae en la época de pago.** Lo de PL-CT y PL-FT está en sus filas | backend + frontend | PL-3 | — |
 | PL-QA | Punta a punta: conceptos con un bono propio ajustado → **puestos «Secretaria» (sueldo mensual) y «Cortador» (jornal y destajo semanal)** → trabajador afiliado, uno sin IGSS, un jornalero **dado de alta solo con su nombre** y una **cuadrilla de corte** → **cambiar el puesto y aplicarlo a una condición** → planilla semanal con asistencia del celular → calcular → aprobar con otra persona → pagar por transferencia y por retiro → declaración del mes → partida → costo en un ciclo | pruebas-qa | todo lo anterior | — |
 | PL-20 a PL-25 (fase 2) | Aguinaldo y bono 14 · vacaciones · finiquito · ISR por proyección (con el texto del Decreto 13-2026) · archivos del IGSS y del MINTRAB · Ganadería en GA-2 | varios | fase 1 | diseño de cada uno |
+
+**ISR-MES (2026-12-26): cuatro restos de «Corregir el pago», con el dictamen del contador.** Decisiones:
+
+- El ISR de un mes ya pagado a la SAT **se avisa, no se bloquea** (§3.13): el día de entrega es un hecho. Al corregir, el
+  aviso dice de qué mes a cuál pasa y cuál de los dos ya se pagó.
+- Un día de entrega **anterior al inicio de la contabilidad** solo se escribe: los libros se mueven solo si la menor de las
+  dos fechas es desde el inicio. Sin Contabilidad o sin inicio no aplica.
+- La parte de día guardada con cuatro decimales **se lee como su fracción** (denominador hasta 36): 2 de 6 horas con Q128
+  pagan Q42.67. Lo aprobado no se mueve ni se ajusta hacia atrás. En el detalle del recibo, si cantidad por precio no da el
+  importe, dice «2 de 6 horas» o «Parte del día».
+- Un día de entrega anterior a la **última labor que se paga** se avisa (`antes_de_lo_trabajado`); si además es anterior a
+  la planilla, sale solo el aviso que ya existía.
+- En el día de la cuadrilla: la causa de una sola persona se queda en su fila al reabrir (la de todos es la que comparten
+  dos o más, y «se fue antes» de un día corto es de cada quien); la fila sin contestar dice «falta el motivo»; el borrador
+  guarda las horas de más como se escribieron y las recalcula al seguirlo. «Corregir el pago» sin efectivo dice qué hacer.
+
+Pendientes, con salida manual:
+
+- No se puede registrar un segundo pago de ISR del mismo mes (el complemento de una rectificación) ni una compensación
+  aceptada por la SAT; mientras tanto basta el aviso. Pregunta para el representante: si se programa antes de que un cliente
+  rectifique (el contador lo recomienda).
+- Tres tareas por día de precios distintos que se parten un día entero en tercios (0.3333, 0.3333 y 0.3334) pueden pagar
+  uno o dos centavos de más: la última parte no es una fracción reconocible. Se ajusta la línea a mano si molesta.
+- El costo estimado por labor lee la fracción de la suma de partes; con varias personas puede quedar en el decimal.
+- Al pagar (no al corregir) con un día anterior al inicio contable, o con otro mes de ISR ya pagado, los avisos son los de
+  antes.
+- Sin verificar por el contador: arts. 75 a 80 de la LAT, plazo para asalariados y art. 153 del Código Tributario.
+- Falta verlo en el navegador.
 
 **Notas de las revisiones de PL-MES-1 (2026-12-25).** Ya corregido en PL-ASU-QA (migración `0158`): el aviso al deshacer un
 recibo se ve; `registros_antes_de` cuenta cada día una vez y mide el anticipo por la entrega; «1 registros»; el texto de los

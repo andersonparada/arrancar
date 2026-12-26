@@ -18,6 +18,15 @@ describe('textos de los avisos de la declaración', () => {
     );
   });
 
+  it('según el sentido de la diferencia del ISR no manda anular ni pagar el total', () => {
+    const deMas = textoDelAvisoDeDeclaracion({ codigo: 'isr_pagado_de_mas', detalle: '2026-11-01' });
+    const deMenos = textoDelAvisoDeDeclaracion({ codigo: 'isr_pagado_de_menos', detalle: '2026-11-01' });
+
+    expect(deMas).toContain('Por noviembre de 2026 se pagó a la SAT más');
+    expect(deMas).toContain('No anule este pago');
+    expect(deMenos).toContain('solo la diferencia, no el total otra vez');
+  });
+
   it('muestra tal cual la frase que manda el servidor', () => {
     const detalle = 'El mes 2026-12-01 todavía no termina.';
     expect(textoDelAvisoDeDeclaracion({ codigo: 'isr_pagado_antes_del_cierre', detalle })).toBe(detalle);

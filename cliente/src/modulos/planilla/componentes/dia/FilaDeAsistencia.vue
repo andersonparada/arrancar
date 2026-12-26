@@ -96,7 +96,7 @@ const marcaDirecta = computed(
     props.persona.yaAnotado < 1,
 );
 const tocar = () => (marcaDirecta.value ? emit('eleccion', 'vino') : emit('abrir'));
-const estado = computed(() => estadoDe(props.persona, props.incompleta ? props.causa : null));
+const estado = computed(() => estadoDe(props.persona, props.incompleta ? (props.causa ?? 'falta') : null));
 const elegida = computed(() => {
   const { situacion, medioDia, unasHoras } = props.persona;
   if (situacion === 'presente') return unasHoras !== null ? 'horas' : medioDia ? 'medio' : 'vino';

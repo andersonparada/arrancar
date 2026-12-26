@@ -10,7 +10,11 @@ const CAUSAS = {
   lluvia: 'llovió',
   empresa: 'por la empresa',
   horario_normal: 'así es el sábado',
+  falta: 'falta el motivo',
 } as const;
+
+/** `falta`: le faltó parte del día y todavía no se ha dicho por qué. */
+export type CausaEnLaFila = CausaDelDiaIncompleto | 'falta' | null;
 
 const NO_VINO = { falto: 'Faltó', permiso: 'Pidió permiso', no_le_tocaba: 'No le tocaba' } as const;
 
@@ -19,7 +23,7 @@ const comoVino = ({ medioDia, unasHoras }: PersonaDelDiaEnEdicion): string => {
   return medioDia ? 'Medio día' : 'Vino';
 };
 
-function textoDePresente(persona: PersonaDelDiaEnEdicion, causa: CausaDelDiaIncompleto | null) {
+function textoDePresente(persona: PersonaDelDiaEnEdicion, causa: CausaEnLaFila) {
   const { horasExtra } = persona;
   const extra = horasExtra.trim() ? ` + ${horasExtra.trim()} h` : '';
   // En su día libre no se pregunta por qué no fue entero: no hay nada que decir.
@@ -31,7 +35,7 @@ function textoDePresente(persona: PersonaDelDiaEnEdicion, causa: CausaDelDiaInco
 /** La etiqueta a la derecha del nombre; nunca depende solo del color. `causa`: solo si le faltó parte del día. */
 export function estadoDe(
   persona: PersonaDelDiaEnEdicion,
-  causa: CausaDelDiaIncompleto | null = null,
+  causa: CausaEnLaFila = null,
 ): { texto: string; clase: string } {
   const { situacion, medioDia, unasHoras } = persona;
   if (situacion === null) return { texto: 'Sin marcar', clase: GRIS };

@@ -56,11 +56,60 @@ export interface CondicionesDeLaFecha {
   salidaEnLaFecha: boolean;
   /** Los meses de las dos fechas admiten partidas. */
   mesesAbiertos: boolean;
+  /** La menor de las dos fechas no es anterior al inicio de la contabilidad (cierto si no hay inicio). */
+  desdeElInicio: boolean;
 }
 
 /** Con partidas (la fecha de los libros se mueve) o solo escribiendo el día en que se entregó. */
-export const seMuevenLosLibros = ({ hayConteoDesde, salidaEnLaFecha, mesesAbiertos }: CondicionesDeLaFecha): boolean =>
-  !hayConteoDesde && salidaEnLaFecha && mesesAbiertos;
+export const seMuevenLosLibros = (condiciones: CondicionesDeLaFecha): boolean => {
+  const { hayConteoDesde, salidaEnLaFecha, mesesAbiertos, desdeElInicio } = condiciones;
+  return !hayConteoDesde && salidaEnLaFecha && mesesAbiertos && desdeElInicio;
+};
+
+/** Un día anterior al inicio de la contabilidad no mueve los libros: se avisa dónde quedó el pago. */
+export function avisoDeAntesDelInicio(datos: { dia: string; inicio: string | null; fecha: string }): AvisoDePago[] {
+  const { dia, inicio, fecha } = datos;
+  if (inicio === null || dia >= inicio) return [];
+  const detalle =
+    `El ${fechaEnPalabras(dia)} es anterior al inicio de la contabilidad (${fechaEnPalabras(inicio)}). Se guardó el ` +
+    `día de entrega, pero en los libros el pago sigue el ${fechaEnPalabras(fecha)}. Avise a su contador para que ` +
+    'revise los saldos de apertura.';
+  return [{ codigo: 'antes_del_inicio_de_la_contabilidad', detalle }];
+}
+
+/** Lo que ya se pagó a la SAT de los dos meses entre los que pasó el ISR. */
+export interface PagosDeLosMeses {
+  origenPagado: boolean;
+  destinoPagado: boolean;
+}
+
+function sobreLoPagado(antes: string, despues: string, { origenPagado, destinoPagado }: PagosDeLosMeses): string[] {
+  const frases = [
+    ...(origenPagado
+      ? [
+          `El ISR de ${mesConAnio(antes)} ya se pagó a la SAT. No anule ese pago ni pague otra vez en ` +
+            `${mesConAnio(despues)} sin hablar antes con su contador.`,
+        ]
+      : []),
+    ...(destinoPagado
+      ? [`El ISR de ${mesConAnio(despues)} ya se pagó a la SAT sin esta parte: falta la diferencia, no el total.`]
+      : []),
+  ];
+  return frases.length ? frases : ['Si alguno de los dos meses ya se declaró, avise a su contador.'];
+}
+
+/** Al corregir el día con el ISR contado por pago: de qué mes a cuál pasa y qué no hacer con lo ya pagado. */
+export function avisoDeCambioDeMesDelIsr(cambio: { antes: string; despues: string } & PagosDeLosMeses): AvisoDePago[] {
+  const { antes, despues } = cambio;
+  if (antes.slice(0, 7) === despues.slice(0, 7)) return [];
+  const detalle = [
+    `El dinero se entregó el ${fechaEnPalabras(despues)}: el ISR retenido pasa de ${mesConAnio(antes)} a ` +
+      `${mesConAnio(despues)}.`,
+    ...sobreLoPagado(antes, despues, cambio),
+    'El IGSS no cambia.',
+  ].join(' ');
+  return [{ codigo: 'isr_cambia_de_mes', detalle }];
+}
 
 const MESES = [
   ...['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio'],

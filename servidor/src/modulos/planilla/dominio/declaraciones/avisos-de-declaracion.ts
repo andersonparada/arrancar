@@ -1,3 +1,4 @@
+import { mesConAnio } from '../pagos/correccion-de-pago.js';
 import type { EstadoDeDeclaracion, ResumenDelMes } from './datos-de-declaracion.js';
 
 /** Un aviso de la declaración o del ISR: su código y un detalle sin cifras de dinero. */
@@ -76,8 +77,8 @@ export function avisoDeIsrPendiente(datos: {
 }
 
 /**
- * El aviso de un mes con ISR ya pagado cuyo retenido cambió después (se aprobó o anuló una planilla devengada o pagada en
- * ese mes): lo pagado a la SAT ya no es lo retenido. Se corrige anulando el pago y pagando el total vigente.
+ * El aviso de un mes con ISR ya pagado cuyo retenido cambió después (se corrigió, anuló o aprobó algo), según se haya
+ * pagado de más o de menos. No se manda anular: el dinero ya salió del banco.
  */
 export function avisoDeIsrConDiferencia(datos: {
   mes: string;
@@ -85,7 +86,18 @@ export function avisoDeIsrConDiferencia(datos: {
   pagadoCentavos: number;
 }): AvisoDeDeclaracion | null {
   if (datos.retenidoCentavos === datos.pagadoCentavos) return null;
-  return { codigo: 'isr_retenido_con_diferencia', detalle: datos.mes };
+  const sentido = datos.pagadoCentavos > datos.retenidoCentavos ? 'de_mas' : 'de_menos';
+  return { codigo: `isr_pagado_${sentido}`, detalle: datos.mes };
+}
+
+/** Antes de pagar un mes: en otro se pagó de más y parte de este ISR puede ser el mismo. */
+export function avisoDeIsrPagadoEnOtroMes({ mes, otroMes }: { mes: string; otroMes: string }): AvisoDeDeclaracion {
+  return {
+    codigo: 'isr_pagado_en_otro_mes',
+    detalle:
+      `Antes de pagar ${mesConAnio(mes)}, hable con su contador: por ${mesConAnio(otroMes)} se pagó de más y parte ` +
+      'de este ISR puede ser el mismo. Hágalo antes de que venza el plazo.',
+  };
 }
 
 /**

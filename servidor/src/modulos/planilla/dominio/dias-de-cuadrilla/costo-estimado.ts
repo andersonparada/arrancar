@@ -1,5 +1,5 @@
 import { CERO, aEntero, entre, fraccion, por, sumar, type Fraccion } from '../calculo/fraccion.js';
-import { DIA_ENTERO } from './partes-del-dia.js';
+import { parteDeDiezmilesimas } from '../calculo/dinero.js';
 
 /** El mes de la bonificación incentivo son 30 días (D22-2). */
 const DIAS_DE_LA_BONIFICACION = 30;
@@ -45,7 +45,7 @@ function sumarFila(exacto: Exacto, fila: PendienteDeLaLabor, divisor: number): E
   const conDescanso = fila.conSueldo ? fraccion(1) : fraccion(divisor + 1, divisor);
   const salarial = sumar(por(fraccion(fila.salarialCentavos), conDescanso), fraccion(fila.aparteCentavos));
   const diaria = entre(fraccion(fila.bonificacionMensualCentavos), fraccion(DIAS_DE_LA_BONIFICACION));
-  const bonificacion = por(por(diaria, fraccion(fila.partes, DIA_ENTERO)), conDescanso);
+  const bonificacion = por(por(diaria, parteDeDiezmilesimas(fila.partes)), conDescanso);
   return {
     salarial: sumar(exacto.salarial, salarial),
     conIgss: fila.cotiza ? sumar(exacto.conIgss, salarial) : exacto.conIgss,

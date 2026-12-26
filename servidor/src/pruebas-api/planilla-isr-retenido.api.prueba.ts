@@ -194,8 +194,10 @@ describe('el mes del ISR retenido por pago (criterio por omisión)', () => {
     const despues = await delMes(fila!.mes);
 
     expect(delPago.cuerpo.retenido).toBe('400.00');
-    expect(delPago.cuerpo.avisos).toEqual([]);
+    // Marzo ya se había pagado a la SAT y ahora no retiene nada: parte de lo del mes del pago puede ser lo mismo.
+    expect(delPago.cuerpo.avisos.map(({ codigo }: { codigo: string }) => codigo)).toEqual(['isr_pagado_en_otro_mes']);
     expect(delDevengo.cuerpo.retenido).toBe('0.00');
+    expect(delDevengo.cuerpo.avisos.map(({ codigo }: { codigo: string }) => codigo)).toContain('isr_pagado_de_mas');
     expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
     expect(despues.cuerpo.retenido).toBe('0.00');
   });

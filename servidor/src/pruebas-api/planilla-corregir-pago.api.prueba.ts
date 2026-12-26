@@ -185,6 +185,21 @@ describe('corregir sin conteo y con los meses abiertos', () => {
 });
 
 describe('cuando los libros ya no se mueven', () => {
+  it('un día anterior al inicio de la contabilidad solo se escribe, y se avisa', async () => {
+    const antes = await partidasDe(pagoId);
+
+    const corregido = await bien(corregir(pagoId, { fechaDeEntrega: '2026-02-27', pagador: 'Don Luis' }));
+
+    expect(corregido).toMatchObject({ id: pagoId, fecha: '2026-03-31', fechaDeEntrega: '2026-02-27' });
+    expect(await partidasDe(pagoId)).toEqual(antes);
+    expect(codigos(corregido)).toEqual([
+      ...['antes_del_inicio_de_la_planilla', 'isr_cambia_de_mes'],
+      ...['antes_del_inicio_de_la_contabilidad', 'boleta_por_reimprimir'],
+    ]);
+    expect([await isrDe('2026-02-01'), await isrDe('2026-03-01')]).toEqual(['400.00', '0.00']);
+    await bien(corregir(pagoId, { fechaDeEntrega: '2026-03-31', pagador: 'Don Luis' }));
+  });
+
   it('con marzo cerrado solo se escribe el día real, y el ISR pasa a abril', async () => {
     await bien(cerrarMes(e.cuenta.propietario, 3, { motivo: 'Cierre de la prueba' }));
     const antes = await partidasDe(pagoId);

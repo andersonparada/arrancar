@@ -5,6 +5,7 @@ import type { PagoDePlanilla } from '../../../dominio/pagos/datos-de-pago.js';
 import {
   AVISO_DE_DICIEMBRE_CERRADO,
   AVISO_DE_LA_BOLETA,
+  avisoDeAntesDelInicio,
   constanciasQueCambian,
   diaDeEntrega,
   exigirAlgunCambio,
@@ -21,7 +22,7 @@ import type { PagoDto } from '../../dto/pago.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { planillaParaModificar } from '../planillas/dependencias-de-planillas.js';
 import { exigirAlcanceCompletoDelPago } from './alcance-del-pago.js';
-import { avisosDelIsr } from './avisos-del-dia-de-entrega.js';
+import { avisosDelIsrAlCorregir } from './avisos-del-dia-de-entrega.js';
 import { avisosDelDiaDeEntrega, exigirDiaDeEntrega } from './dia-de-entrega.js';
 import { CorregirFechaConPartidas } from './corregir-fecha-con-partidas.js';
 import {
@@ -122,12 +123,14 @@ export class CorregirPago {
       anotadoEn: (await consultas.anotadoEn(pago.id)).toISOString(),
     });
     const abiertos = await this.mesesAbiertos(operador, pago.fecha, cambios.fechaDeEntrega);
+    const inicio = await this.dependencias.inicioContable.fecha(operador);
+    const situacion = { revision, abiertos, inicio };
     const aviso = await exigirQuienAproboNoPaga(this.dependencias, {
       ...{ operador, decision: SIN_APROBACION },
       recibos: deLasPlanillas.map((planillaId) => ({ planillaId })),
     });
-    const avisos = await this.avisos(operador, datos, { revision, abiertos });
-    const vigente = await this.aplicar(operador, datos, { revision, abiertos });
+    const avisos = await this.avisos(operador, datos, situacion);
+    const vigente = await this.aplicar(operador, datos, situacion);
     await dejarRastroDeAproboYPaga(this.dependencias, { pagoId: vigente, aviso });
     return fichaDelPagoPorId(this.dependencias, vigente, { vista, avisos: conAvisoDeAproboYPaga(avisos, aviso) });
   }
@@ -145,10 +148,11 @@ export class CorregirPago {
     const { pago, cambios, motivo } = datos;
     const { fechaDeEntrega: fecha, pagador, constancias } = cambios;
     const mesesAbiertos = situacion.abiertos.antes && situacion.abiertos.despues;
+    const desdeElInicio = situacion.inicio === null || (fecha >= situacion.inicio && pago.fecha >= situacion.inicio);
     const mueve =
       fecha !== diaDeEntrega(pago) &&
       fecha !== pago.fecha &&
-      seMuevenLosLibros({ ...situacion.revision, mesesAbiertos });
+      seMuevenLosLibros({ ...situacion.revision, mesesAbiertos, desdeElInicio });
     if (mueve) return (await this.conPartidas.ejecutar(operador, { pago, fecha, pagador, constancias, motivo })).id;
     await this.anotar(operador, datos);
     return pago.id;
@@ -181,8 +185,12 @@ export class CorregirPago {
     });
     if (antes === despues) return adelantado;
     const cambio = { operador, reciboIds: vigentesDe(pago), antes, despues };
-    const avisos: AvisoDePago[] = [...adelantado, ...(await avisosDelIsr(this.dependencias, cambio))];
-    if (diciembreCerrado(situacion.abiertos, { antes: pago.fecha, despues })) avisos.push(AVISO_DE_DICIEMBRE_CERRADO);
+    const delIsr = await avisosDelIsrAlCorregir(this.dependencias, cambio);
+    const delInicio = avisoDeAntesDelInicio({ dia: despues, inicio: situacion.inicio, fecha: pago.fecha });
+    const avisos: AvisoDePago[] = [...adelantado, ...delIsr, ...delInicio];
+    // Antes del inicio no hay diciembre que corregir: es cosa de los saldos de apertura, que ya se avisan.
+    const fechas = { antes: pago.fecha, despues: delInicio.length ? pago.fecha : despues };
+    if (diciembreCerrado(situacion.abiertos, fechas)) avisos.push(AVISO_DE_DICIEMBRE_CERRADO);
     return [...avisos, ...situacion.revision.avisos, AVISO_DE_LA_BOLETA];
   }
 }
@@ -195,6 +203,8 @@ interface MesesAbiertos {
 interface Situacion {
   revision: RevisionDelPago;
   abiertos: MesesAbiertos;
+  /** El inicio de la contabilidad; `null` sin ella o sin inicio definido. */
+  inicio: string | null;
 }
 
 const esDiciembre = (fecha: string): boolean => fecha.slice(5, 7) === '12';

@@ -17,7 +17,7 @@ export function consecuenciasDeAnularLaDeclaracion(estado: EstadoDeDeclaracion):
 /** Lo que pasa al anular el pago del ISR retenido. */
 export const CONSECUENCIAS_DE_ANULAR_EL_PAGO_DE_ISR = [
   'Se anula la nota de débito en el banco.',
-  'El mes vuelve a quedar con el ISR retenido sin pagar: podrá pagarlo otra vez por el total vigente.',
+  'Anúlelo solo si el dinero no salió del banco o si se anotó mal. Si ya se pagó a la SAT, no lo anule: hable con su contador.',
 ];
 
 /** La pregunta de sí o no al presentar: el número y lo que el mes deja de permitir. */
@@ -26,7 +26,15 @@ export function resumenDePresentar(datos: { mes: string; numero: string }): stri
 }
 
 /** La pregunta de sí o no al pagar: cuánto, a quién y de dónde sale. */
-export function resumenDePagar(datos: { destino: string; mes: string; monto: string | null; cuenta: string }): string {
+export function resumenDePagar(datos: {
+  destino: string;
+  mes: string;
+  monto: string | null;
+  cuenta: string;
+  /** Lo que conviene leer antes de confirmar (en el mes se pagó de más otro ISR). */
+  antes?: string | undefined;
+}): string {
   const monto = datos.monto === null ? 'el total' : formatearMonto(datos.monto);
-  return `Se pagará ${monto} ${datos.destino} de ${nombreDelMes(datos.mes)} desde ${datos.cuenta}. Se registra una nota de débito en el libro de bancos.`;
+  const resumen = `Se pagará ${monto} ${datos.destino} de ${nombreDelMes(datos.mes)} desde ${datos.cuenta}. Se registra una nota de débito en el libro de bancos.`;
+  return datos.antes ? `${datos.antes} ${resumen}` : resumen;
 }
