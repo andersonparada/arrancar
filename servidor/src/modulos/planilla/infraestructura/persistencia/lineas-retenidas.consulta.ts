@@ -41,6 +41,9 @@ export type FilaRetenida = {
   grupo_de_pago_id: string;
   cobrado: boolean;
   alimentos_sin_caber: boolean;
+  aprobada_el: string;
+  no_cupo: boolean;
+  informada: boolean;
 };
 
 /** Lo pagado con pagos vigentes, sin liberación y con ella. */
@@ -75,6 +78,14 @@ const liberaciones = sql`left join lateral (
            where a.linea_de_recibo_id = l.id and a.tipo = 'liberar' offset 0) x
    where x.sirve or x.pagado > 0) lc on true`;
 
+/** El día en que se aprobó, en Guatemala. */
+const aprobadaEl = sql`coalesce((p.aprobada_en at time zone 'America/Guatemala')::date, p.fecha_de_devengo)`;
+
+/** Un informe cubre su planilla; sin planilla, todas las aprobadas hasta su fecha. */
+const informada = sql`exists (select 1 from planilla.informes_al_juzgado i
+  where i.descuento_id = d.id and i.estado = 'vigente'
+    and (i.planilla_id = p.id or (i.planilla_id is null and i.fecha >= ${aprobadaEl})))`;
+
 const columnas = sql`
   select l.id, d.id as descuento_id, d.clase, rc.trabajador_id, tt.nombre_mostrar as trabajador_nombre,
          rc.id as recibo_id, p.id as planilla_id, p.tipo as tipo_de_planilla, p.grupo_de_pago_id as grupo_de_la_planilla,
@@ -90,7 +101,8 @@ const columnas = sql`
          exists (select 1 from planilla.lineas_de_recibo x
                    join planilla.descuentos_programados a on a.id = x.descuento_programado_id
                   where x.recibo_id = rc.id and a.clase = 'embargo_alimentos' and x.pendiente_no_descontado > 0)
-           as alimentos_sin_caber`;
+           as alimentos_sin_caber,
+         ${aprobadaEl}::text as aprobada_el, l.pendiente_no_descontado > 0 as no_cupo, ${informada} as informada`;
 
 const origen = sql`
     from planilla.lineas_de_recibo l

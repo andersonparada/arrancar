@@ -1,4 +1,5 @@
 import { TEXTOS_DE_LA_RETENCION } from '../../../dominio/embargos/avisos-de-la-retencion.js';
+import { motivosPorInformar } from '../../../dominio/embargos/seguimiento-de-la-retencion.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { LineaConEstado } from './estado-de-las-retenciones.js';
 
@@ -15,6 +16,16 @@ const SIN_COBRAR: AvisoDePago = {
 const ALIMENTOS_SIN_CABER: AvisoDePago = {
   codigo: 'alimentos_sin_caber',
   detalle: 'En ese período una pensión de alimentos no cupo entera: avise al juzgado.',
+};
+
+const FALTA_INFORMAR: AvisoDePago = {
+  codigo: 'falta_informar_al_juzgado',
+  detalle: 'Todavía no consta que se haya informado al juzgado: anote el informe en la orden.',
+};
+
+const faltaInformar = ({ linea, presentacion, estado, avisos }: LineaConEstado): boolean => {
+  const { clase, monto } = linea;
+  return motivosPorInformar({ clase, monto, ...presentacion }, { estado, avisos }).length > 0;
 };
 
 const LIBERADO_EN_PARTE: AvisoDePago = {
@@ -42,6 +53,7 @@ export function avisosAlPagar(elegidas: readonly LineaConEstado[]): AvisoDePago[
     ...[...medidos].map((codigo) => ({ codigo, detalle: TEXTOS_DE_LA_RETENCION[codigo] })),
     ...(embargos.some(({ presentacion }) => !presentacion.cobrado) ? [SIN_COBRAR] : []),
     ...(embargos.some(({ presentacion }) => presentacion.alimentosSinCaber) ? [ALIMENTOS_SIN_CABER] : []),
+    ...(embargos.some(faltaInformar) ? [FALTA_INFORMAR] : []),
     REVISE,
   ];
 }

@@ -14,6 +14,22 @@ export interface PresentacionDeLaLinea {
   cobrado: boolean;
   /** En ese recibo una pensión de alimentos no cupo entera. */
   alimentosSinCaber: boolean;
+  /** El día en que se aprobó la planilla (Guatemala). */
+  aprobadaEl: string;
+  /** La orden de esta línea pidió más de lo que se retuvo. */
+  noCupo: boolean;
+  /** Consta un informe vigente al juzgado que cubre esta planilla. */
+  informada: boolean;
+}
+
+/** Un pago vigente del que todavía no se anotó el comprobante del receptor. */
+export interface PagoSinComprobante {
+  pagoId: string;
+  anio: number;
+  numero: number;
+  fecha: string;
+  montoCentavos: number;
+  deEmbargo: boolean;
 }
 
 export interface RetencionesLeidas {
@@ -30,9 +46,13 @@ export interface LectorDeRetenciones {
    * @throws PlanillaFueraDeAlcance si no se ven todas las órdenes de una persona.
    */
   leer(filtro: { conEmbargos: boolean }): Promise<RetencionesLeidas>;
+  /** Del más antiguo al más reciente; sin `conEmbargos`, los de embargos no salen. */
+  pagosSinComprobante(filtro: { conEmbargos: boolean }): Promise<PagoSinComprobante[]>;
 }
 
 export interface PoliticasDeRetenciones {
+  /** `planilla.embargos.dias_para_resolver_disputa`. */
+  diasParaResolver(operador: Operador): Promise<number>;
   /** `planilla.embargos.separacion_al_pagar = 'avisar'`. */
   permiteExcepcion(operador: Operador): Promise<boolean>;
   /** `planilla.embargos.freno_por_alimentos_posteriores = 'siempre'`. */

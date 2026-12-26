@@ -61,6 +61,12 @@ describe('las partes de una línea retenida', () => {
     { situacion: 'tras_el_cese', impedimento: 'tras_el_cese', urgente: true, linea: { trasElCese: true } },
     { situacion: null, impedimento: 'orden_por_completar', urgente: false, orden: { porCompletar: true } },
     {
+      situacion: 'por_aclarar',
+      impedimento: 'destino_no_deja_pagar',
+      urgente: false,
+      orden: { destino: 'no_lo_dice' },
+    },
+    {
       situacion: null,
       impedimento: 'destino_no_deja_pagar',
       urgente: false,

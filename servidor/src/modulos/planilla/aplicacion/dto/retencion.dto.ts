@@ -1,6 +1,7 @@
 import type { AvisoDePago } from '../../dominio/pagos/avisos-de-pago.js';
 import type { ClaseDeDescuento } from '../../dominio/datos-de-descuento.js';
 import type { Impedimento, Situacion } from '../../dominio/embargos/partes-de-la-retencion.js';
+import type { MotivoDeInforme } from '../../dominio/embargos/seguimiento-de-la-retencion.js';
 
 /** Una parte de lo retenido; el dinero va como texto y es nulo sin `planilla.montos.ver`. */
 export interface ParteDto {
@@ -18,6 +19,8 @@ export interface RetencionDto {
   periodoHasta: string;
   fechaDeDevengo: string;
   antiguedadEnDias: number;
+  /** Con lo que se compara el plazo para resolver. */
+  diasDesdeLaAprobacion: number;
   trabajador: { id: string; nombre: string | null };
   descuentoId: string;
   clase: ClaseDeDescuento;
@@ -36,12 +39,45 @@ export interface RetencionDto {
   liberacionFrenada: (AvisoDePago & { seLiberaHoy: string | null }) | null;
   situacion: Situacion | null;
   urgente: boolean;
+  /** Algo sigue sin resolver y ya pasó el plazo de la empresa. */
+  vencido: boolean;
+  alimentosEnCero: boolean;
+  porInformar: MotivoDeInforme[];
   impedimento: Impedimento | null;
   avisos: AvisoDePago[];
 }
 
+/** Lo que todavía no consta que se informó al juzgado; sale de las líneas, aunque ya no haya nada por pagar. */
+export interface FaltaInformarDto {
+  lineaId: string;
+  planillaId: string;
+  descuentoId: string;
+  referencia: string | null;
+  trabajador: { id: string; nombre: string | null };
+  periodoDesde: string;
+  periodoHasta: string;
+  motivos: MotivoDeInforme[];
+  diasDesdeLaAprobacion: number;
+  vencido: boolean;
+  urgente: boolean;
+}
+
+export interface PagoSinComprobanteDto {
+  pagoId: string;
+  anio: number;
+  numero: number;
+  fecha: string;
+  antiguedadEnDias: number;
+  monto: string | null;
+  deEmbargo: boolean;
+}
+
 export interface RetencionesPorEntregarDto {
   lineas: RetencionDto[];
+  faltaInformar: FaltaInformarDto[];
+  sinComprobante: PagoSinComprobanteDto[];
+  /** `planilla.embargos.dias_para_resolver_disputa`. */
+  plazoEnDias: number;
   /** La suma de lo visible por pagar. */
   totalPorPagar: string | null;
   /** Hay retenido que no se ve: no se dice cuánto ni de quién. */

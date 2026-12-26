@@ -8702,3 +8702,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   dinero guardado son recurso sensible en la auditoría, recargos distintos de la boleta piden motivo, y arreglos de textos, de la
   demo y de la prueba del asueto. Sin migraciones, permisos ni rutas nuevas. Detalle en
   `docs/modulos/lista-primer-cliente-finca.md`, «CIERRE-2».
+- **2026-12-25 — PL-EMB-1, paso 8 (EMB-8).** Ya se anota lo informado al juzgado (con acuse y anulación), y la lista de lo
+  retenido dice qué falta informar, qué pagos no tienen comprobante, qué pasó el plazo de la empresa
+  (`planilla.embargos.dias_para_resolver_disputa`, 5 días) y qué urge desde el primer día, como unos alimentos en cero. Sin
+  migraciones ni permisos nuevos; faltan las pantallas (pasos 9 y 10). Detalle en `docs/modulos/diseno-planilla.md` §43.14.

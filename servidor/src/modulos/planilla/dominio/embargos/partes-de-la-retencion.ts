@@ -53,7 +53,8 @@ export interface DatosDelEstado {
 function situacionDe(linea: LineaRetenida, orden: OrdenDeLaRetencion | undefined): Situacion | null {
   if (orden?.porError) return 'orden_por_error';
   if (linea.trasElCese) return 'tras_el_cese';
-  return orden?.entregaOrdenada === 'no_lo_dice' ? 'por_aclarar' : null;
+  // Falta que el juzgado aclare a quién se entrega, o qué se hace con lo retenido al levantar.
+  return [orden?.entregaOrdenada, orden?.destino].includes('no_lo_dice') ? 'por_aclarar' : null;
 }
 
 const destinoNoDejaPagar = ({ destino, entregaOrdenada }: OrdenDeLaRetencion): boolean =>

@@ -52,6 +52,16 @@ export const configuracionDeEmbargos: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.embargos.dias_para_resolver_disputa',
+    descripcion:
+      'Días calendario desde que se aprueba la planilla para resolver lo retenido que no se puede entregar. Pasado el plazo solo se resalta; no suelta dinero.',
+    esquema: z.number().int().min(1).max(60),
+    predeterminado: 5,
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.embargos.separacion_al_pagar',
     descripcion:
       'Qué pasa si quien paga lo retenido de un embargo registró la orden, aprobó la planilla o puso a quién se entrega: bloquear o permitirlo con un motivo (avisar).',

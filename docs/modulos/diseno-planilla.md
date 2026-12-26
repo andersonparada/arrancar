@@ -15453,7 +15453,7 @@ corrigen en ese mismo commit.
 | 5b **(hecho, 2026-12-24)** | Migraciones C, lista, medición al pagar con los alimentos posteriores, pago, comprobante y anulación; anular planilla; aviso de Bancos. Declara los permisos `retenciones.ver`, `.pagar` y `.anular`, y las configuraciones `separacion_al_pagar` y `freno_por_alimentos_posteriores` | backend | Doble envío; dos pagos, y pago con reintegro, a la vez; **la línea de B sin confirmar paga Q300 y no Q700, en los tres estados de la solicitud**; pagar una cuota al sindicato y luego reintegrarla: rechazado, también con el reintegro `por_pagar`; **enero pagado, febrero retenido y un reintegro con fecha de enero: rechazado; igual un pago con fecha pasada tras un reintegro, y si el negativo cae en un día posterior**; enero pagado, febrero sin pagar y un reintegro: anular febrero, rechazado; anular por error, confirmar, registrar de nuevo y pagar; orden con `creado_por` o `receptor_fijado_por` nulos: bloquea la parte sin disputa; alta de otra orden mientras se paga; orden que aparece después; recibo sin medir; línea fuera del alcance; quien registró, aprobó o fijó el receptor; aprobación de Bancos encendida, y con la consulta fallando: bloquea; `sin_banco` con Bancos encendido y `transferencia` con Bancos apagado: rechazados; nombre del tercero cambiado; **entrega, cuenta o tercero acreditado distintos de los de la orden o la línea, por SQL: rechazado; anular un pago después de un `cambiar_entrega`: se puede**; orden recién llegada con fecha de pago pasada; fecha del pago anterior a la fecha de pago de la planilla; pagar de nuevo o anular la planilla antes de la reversa, también la de un reintegro; anulación con `misma_fecha` y el mes abierto: pago y evento con la fecha del inverso; **con el mes del pago cerrado: `fechaExacta`, y la misma fecha abierta en banco, pago y evento**; anular la planilla sin `embargos.ver`: texto neutro. **Alimentos posteriores:** cada fila de la tabla de §43.5; Q900 y Q500 de atrasos: Q400 pagables y Q500 frenados; recibidos el 20 de diciembre y que rigen desde el 1 de noviembre: alcanzan los dos meses; aclarar el oficio con segunda persona suelta lo frenado; `siempre` |
 | 6 **(6a y 6b hechos, 2026-12-24)** | Liberación: solicitar, autorizar, retirar y pagar | backend | Orden no nombrada sigue frenada; favorece a otra: rechazada; nueva orden entre autorizar y pagar; cambiar el receptor o el nombre del tercero después de autorizar deja de servir; quien autoriza no paga, tampoco con `avisar` ni siendo superacceso; **con dos usuarios, X registra la orden y fija el receptor, Y autoriza y X paga**; `excepcion` en lo liberado: rechazada; lo detenido por una `no_pagar` solo sale con una resolución posterior |
 | 7 **(hecho, 2026-12-24)** | Contabilidad: reglas, anulación, avisos, medio real en la revisión del cierre y rol sin auxiliar (ver «Paso 7 programado») | backend | Auxiliar en cero por orden; mismo total con y sin permiso; anulación con el mes del pago cerrado: partida en la fecha abierta; pago «transferencia» sin Bancos: sale en la revisión del cierre, sin nombres; Contabilidad y Bancos apagados; ningún nombre ni motivo fuera de Planilla |
-| 8 | Informes, pendientes, antigüedad y `dias_para_resolver_disputa` | backend | Alimentos en cero: urgente el primer día; plazo por empresa |
+| 8 **(EMB-8 hecho, 2026-12-25)** | Informes, pendientes, antigüedad y `dias_para_resolver_disputa` (sin migración; ver «Paso 8 programado») | backend | Alimentos en cero: urgente el primer día; plazo por empresa |
 | 9 | Pantalla 2 (la 1 va en el 3c) | frontend | Lógica pura, permisos, móvil |
 | 10 | Pantallas 3 a 5 | frontend | Doble toque; sin permiso no aparece |
 | 11 | Punta a punta, datos de ejemplo, ayuda y documentos | QA | Dos embargos del mismo día: alta, planilla, pago parcial, resolución, liberación y pago final |
@@ -15775,6 +15775,43 @@ Pendiente:
 - Una orden terminada sigue contando según `actualizado_en` (§43.4), y mover la ficha de localidad o de grupo lo renueva:
   una orden cerrada hace tiempo puede volver a frenar. Frena de más, nunca de menos; conviene una fecha de cierre propia.
 - `seguridad` revisa la función nueva y la de los eventos.
+
+#### Paso 8 programado (PL-EMB-1, EMB-8, 2026-12-25)
+
+Sin migración ni permisos nuevos: la tabla `informes_al_juzgado`, sus privilegios y su autoría ya estaban desde el paso 1.
+
+- **Informes:** `GET` y `POST /planilla/descuentos/:descuentoId/informes`, `PUT /planilla/informes-al-juzgado/:informeId/acuse`
+  y `POST …/:informeId/anular`. Usan `planilla.descuentos.ver`, `.crear` y `.editar`, y todos piden `planilla.embargos.ver`
+  (no piden ver montos: no llevan dinero). Quedan en la auditoría de `planilla.descuentos`.
+- **Pendientes:** la respuesta de `GET /planilla/retenciones` suma `faltaInformar`, `sinComprobante` y `plazoEnDias`, y cada
+  línea `diasDesdeLaAprobacion`, `vencido`, `alimentosEnCero` y `porInformar`. Los demás filtros de §43.12 salen de lo que la
+  línea ya traía (por pagar, en disputa, situación, beneficiario).
+- **Plazo:** `planilla.embargos.dias_para_resolver_disputa`, 5 por omisión, de 1 a 60, empresa e instalación, auditada.
+- El pago de un embargo sin informe avisa `falta_informar_al_juzgado`, sin bloquear.
+
+Decisiones al programar:
+
+1. «Falta informar» se deriva por orden y planilla: `no_alcanza` (alimentos en los que no cupo todo), `disputa` (dinero en
+   disputa, u otra orden de alimentos posterior) y `pide_aclaracion` (por aclarar, tras el cese o por error). Un común que no
+   cabe entero no se pide informar: es el límite de la ley.
+2. Cualquier informe vigente cubre todos los motivos de su planilla; sin planilla, todas las aprobadas hasta su fecha. El
+   asunto es para leerlo, no para casarlo con el motivo.
+3. «Alimentos en cero»: no se retuvo nada de lo que la orden pedía, o todo lo retenido está frenado y nada se ha entregado.
+   Urge desde el primer día. Si no se retuvo nada, deja de salir al anotar el informe.
+4. Vencido es pasar el plazo (día 6 con el plazo de 5), contado desde el día de Guatemala en que se aprobó la planilla. Solo
+   resalta.
+5. «No lo dice» también en qué hacer con lo retenido: un levantamiento así deja la línea «por aclarar» (§43.7).
+6. Se agregó anotar el acuse después, que la tabla ya permitía.
+
+Pendientes:
+
+- Un informe anotado antes de que aparezca una disputa nueva de la misma planilla la da por informada: si hace falta otro,
+  se anota a mano.
+- Lo que no alcanzó en un finiquito con «No alcanza la liquidación» no deja línea, así que no sale en «falta informar»: el
+  informe se anota desde la orden.
+- Las pantallas (pasos 9 y 10): la ficha de la orden con sus informes y los filtros de la lista.
+- `abogado-laboral-guatemala`: los textos nuevos (errores del informe, `informe_sin_acuse`, `falta_informar_al_juzgado` y la
+  descripción del plazo). `seguridad`: las rutas nuevas.
 
 ### 43.15 Preguntas y respuestas
 

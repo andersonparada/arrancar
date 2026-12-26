@@ -6,7 +6,11 @@ import { sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
-import type { LectorDeRetenciones, RetencionesLeidas } from '../../aplicacion/puertos/puertos-de-retenciones.js';
+import type {
+  LectorDeRetenciones,
+  PagoSinComprobante,
+  RetencionesLeidas,
+} from '../../aplicacion/puertos/puertos-de-retenciones.js';
 import type { ReciboMedido } from '../../dominio/calculo/disputa-al-pagar.js';
 import type { DatosDeLaMedicion, OrdenParaMedir } from '../../dominio/calculo/orden-para-medir.js';
 import { esEmbargo } from '../../dominio/datos-de-descuento.js';
@@ -116,6 +120,9 @@ const presentacionDe = (fila: FilaRetenida) => ({
   grupoDePagoId: fila.grupo_de_pago_id,
   cobrado: fila.cobrado,
   alimentosSinCaber: fila.alimentos_sin_caber,
+  aprobadaEl: fila.aprobada_el,
+  noCupo: fila.no_cupo,
+  informada: fila.informada,
 });
 
 async function personasDe(leidas: readonly FilaRetenida[]): Promise<RetencionesDeUnaPersona[]> {
@@ -141,6 +148,16 @@ async function personasDe(leidas: readonly FilaRetenida[]): Promise<RetencionesD
 }
 
 export class LectorDeRetencionesDrizzle implements LectorDeRetenciones {
+  async pagosSinComprobante({ conEmbargos }: { conEmbargos: boolean }): Promise<PagoSinComprobante[]> {
+    const pagos = await filas<Omit<PagoSinComprobante, 'montoCentavos'> & { monto: string }>(sql`
+      select id as "pagoId", anio, numero, fecha::text as fecha, monto::text as monto, de_embargo as "deEmbargo"
+        from planilla.pagos_de_retenciones
+       where empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid and estado = 'vigente'
+         and comprobante_numero is null and (${conEmbargos} or not de_embargo)
+       order by fecha, anio, numero`);
+    return pagos.map(({ monto, ...pago }) => ({ ...pago, montoCentavos: aCentavos(monto) }));
+  }
+
   async leer({ conEmbargos }: { conEmbargos: boolean }): Promise<RetencionesLeidas> {
     const todas = await filas<FilaRetenida>(consultaDeLineasRetenidas());
     const visibles = conEmbargos ? todas : todas.filter(({ clase }) => !esEmbargo(clase));
