@@ -14,6 +14,11 @@ interface ErrorDeApi {
   error?: { codigo?: string; mensaje?: string; detalles?: { campo?: string; mensaje?: string }[] };
 }
 
+interface SesionDeDemo {
+  empresa: { id: string } | null;
+  empresasDisponibles: { id: string }[];
+}
+
 const COOKIE_DE_SESION = 'arrancar_sesion';
 const DEMASIADAS = 429;
 const INTENTOS = 10;
@@ -60,6 +65,13 @@ export class ClienteDeDemo {
 
   async iniciarSesion(usuario: string, contrasena: string): Promise<void> {
     await this.post('/api/autenticacion/iniciar-sesion', { usuario, contrasena });
+  }
+
+  /** Lo que hace la pantalla del cambio obligatorio: quien tiene varias empresas y ninguna activa usa la primera. */
+  async entrarEnUnaEmpresa(): Promise<void> {
+    const sesion = await this.get<SesionDeDemo>('/api/sesion');
+    const [primera] = sesion?.empresasDisponibles ?? [];
+    if (!sesion?.empresa && primera) await this.put('/api/sesion/empresa-activa', { empresaId: primera.id });
   }
 
   get<Cuerpo>(url: string): Promise<Cuerpo> {
@@ -111,13 +123,18 @@ export class SesionesDeDemo {
     private readonly contrasena: string,
   ) {}
 
-  /** El primer ingreso de un propietario: cambia la contraseña que le puso soporte y vuelve a entrar con la suya. */
+  /** El primer ingreso de quien recibió una contraseña de otra persona: la cambia y vuelve a entrar con la suya. */
   async estrenar(usuario: string, inicial: string): Promise<ClienteDeDemo> {
+    await this.cambiarLaInicial(usuario, inicial);
+    return this.de(usuario);
+  }
+
+  /** Cambia la temporal sin volver a entrar: el inicio de sesión tiene un tope por minuto. */
+  async cambiarLaInicial(usuario: string, inicial: string): Promise<void> {
     const cliente = new ClienteDeDemo(this.app);
     await cliente.iniciarSesion(usuario, inicial);
-    await cliente.get('/api/sesion');
+    await cliente.entrarEnUnaEmpresa();
     await cliente.put('/api/sesion/contrasena', { contrasena: this.contrasena, contrasenaActual: inicial });
-    return this.de(usuario);
   }
 
   async de(usuario: string): Promise<ClienteDeDemo> {

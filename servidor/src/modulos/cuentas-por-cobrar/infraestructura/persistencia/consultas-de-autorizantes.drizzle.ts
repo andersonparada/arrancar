@@ -40,11 +40,15 @@ export class ConsultasDeAutorizantesDrizzle implements ConsultasDeAutorizantes {
   }
 
   /**
-   * La contraseña inicial no bloquea (punto 13 del 2026-12-22: se cerraría la salida que ofrece el mensaje; el reporte
-   * la señala); la que otra persona le puso después, sí, hasta que la cambie él (§24.10-Z.2).
+   * La que otra persona le puso, también la inicial, hasta que la cambie él (§24.10-Z.2). La marca de «debe cambiarla»
+   * cubre además a quien no tiene registro del cambio.
    */
   async usaContrasenaPuestaPorOtro(usuarioId: string): Promise<boolean> {
-    return (await this.contrasenas.origenDe(usuarioId)) === 'puesta_por_otro';
+    const [usuario] = await transaccionEnCurso()
+      .select({ pendiente: usuarios.debeCambiarContrasena })
+      .from(usuarios)
+      .where(eq(usuarios.id, usuarioId));
+    return !!usuario?.pendiente || (await this.contrasenas.origenDe(usuarioId)) === 'puesta_por_otro';
   }
 
   async perdidasDeAccesoEnLosUltimosDias({ dias, ...consulta }: ConsultaDeAccesosPerdidos): Promise<PerdidaDeAcceso[]> {

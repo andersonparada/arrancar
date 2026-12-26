@@ -63,7 +63,7 @@ export class CredencialIncorrecta extends ReglaDeNegocioInfringida {
   readonly codigo = 'credencial_incorrecta';
 
   constructor() {
-    super('Usuario o contraseña incorrectos.');
+    super('Usuario o contraseña incorrectos. Si es la contraseña que le dieron, primero entre con ella y cámbiela.');
   }
 }
 
@@ -76,7 +76,7 @@ export class DemasiadosIntentosDeCredencial extends DemasiadasSolicitudes {
   }
 }
 
-/** La contraseña temporal que puso soporte no se puede repetir: la conoce otra persona. */
+/** La contraseña temporal que puso otra persona no se puede repetir: la conoce quien la puso. */
 export class ContrasenaRepetida extends DatoInvalido {
   readonly codigo = 'contrasena_repetida';
 

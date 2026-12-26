@@ -25,7 +25,7 @@ export const AYUDA_CORE = {
       {
         pregunta: '¿Y si no me pide cambiarla?',
         respuesta:
-          'La primera vez, y después de que soporte le restableció la contraseña, la aplicación siempre pide cambiarla. Si no lo pide, alguien ya entró con ella: cámbiela y avise.',
+          'La primera vez, y después de que soporte o quien administra los usuarios le restableció la contraseña, la aplicación siempre pide cambiarla. Si no lo pide, alguien ya entró con ella: cámbiela y avise.',
       },
     ],
   },
@@ -34,7 +34,7 @@ export const AYUDA_CORE = {
     antes: [{ texto: 'Cree primero los roles.', ruta: '/roles', destino: 'Roles', permiso: 'roles.ver' }],
     pasos: [
       'Pulse «Nuevo usuario», escriba nombres y apellidos; el usuario para iniciar sesión se sugiere solo.',
-      'Ponga una contraseña inicial y entréguesela en persona o por un mensaje privado; pídale que la cambie al entrar, con el botón de la llave que verá junto a su nombre, al pie del menú (en el celular, abra primero el menú).',
+      'Ponga una contraseña inicial y entréguesela en persona o por un mensaje privado. Es temporal: al entrar tendrá que cambiarla. Mientras no lo haga, no puede usar la aplicación ni autorizar.',
       'Marque las empresas a las que entra y asígnele un rol.',
     ],
     preguntas: [
@@ -46,7 +46,7 @@ export const AYUDA_CORE = {
       {
         pregunta: 'Soporte me dio una contraseña y al entrar no me pidió cambiarla. ¿Es normal?',
         respuesta:
-          'No. La primera vez, y después de que soporte le restableció la contraseña, siempre se pide cambiarla. Alguien ya entró con ella: cámbiela y avise.',
+          'No. La primera vez, y después de que soporte o quien administra los usuarios le restableció la contraseña, siempre se pide cambiarla. Alguien ya entró con ella: cámbiela y avise.',
       },
       {
         pregunta: '¿Por qué un usuario nuevo no ve nada?',
@@ -119,8 +119,9 @@ export const VACIOS_CORE = {
 /** Ayuda breve y ampliada de los campos difíciles. */
 export const CAMPOS_CORE = {
   contrasenaInicial:
-    'Mínimo 10 caracteres. Entréguesela en persona o por un mensaje privado y pídale que la cambie al entrar, con el botón de la llave que verá junto a su nombre, al pie del menú (en el celular, abra primero el menú).',
-  entregaDeContrasenaAjena: 'Entréguesela en persona o por un mensaje privado y pídale que la cambie al entrar.',
+    'Mínimo 10 caracteres. Entréguesela en persona o por un mensaje privado. Es temporal: al entrar tendrá que cambiarla. Mientras no lo haga, no puede usar la aplicación ni autorizar.',
+  entregaDeContrasenaAjena:
+    'Entréguesela en persona o por un mensaje privado. Es temporal: al entrar tendrá que cambiarla. Mientras no lo haga, no puede usar la aplicación ni autorizar.',
   empresasDelUsuario: {
     texto:
       'Marque cada empresa a la que la persona puede entrar. Lo que puede hacer en ellas lo dicen sus roles y permisos, que valen en todas.',

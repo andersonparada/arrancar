@@ -84,7 +84,8 @@ describe('la segunda persona no se puede fabricar (§24.8-K)', () => {
 
     await colega.iniciarSesion(usuario, 'puesta-por-otro-123');
     await colega.get('/api/sesion');
-    const propia = await colega.put(`/api/usuarios/${id}/contrasena`, {
+    // Con la que le pusieron solo puede cambiarla, por «Mi contraseña».
+    const propia = await colega.put('/api/sesion/contrasena', {
       contrasena: 'la-suya-propia-456',
       contrasenaActual: 'puesta-por-otro-123',
     });

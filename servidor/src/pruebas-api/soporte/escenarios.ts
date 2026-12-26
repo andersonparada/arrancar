@@ -35,8 +35,9 @@ export async function encenderLaCaja(empresaId: string): Promise<void> {
 }
 
 /**
- * Quita el cambio obligatorio de la contraseña que puso soporte, sin terminar el alta: así las pruebas usan al
- * propietario y soporte sigue preparando la cuenta. El recorrido real está en `soporte-tras-el-alta.api.prueba.ts`.
+ * Quita el cambio obligatorio de la contraseña que puso otra persona, sin terminar el alta: así las pruebas usan al
+ * usuario y soporte sigue preparando la cuenta. El recorrido real está en `soporte-tras-el-alta.api.prueba.ts` y en
+ * `usuarios-contrasena-temporal.api.prueba.ts`.
  */
 export async function darPorSuyaLaContrasena(usuario: string): Promise<void> {
   await comoPropietario('update core.usuarios set debe_cambiar_contrasena = false where usuario = lower($1)', [
@@ -97,6 +98,7 @@ export async function crearUsuarioConPermisos(
     rolIds: [rol.cuerpo.id],
   });
   expect(creado.estado).toBe(201);
+  await darPorSuyaLaContrasena(creado.cuerpo.usuario);
 
   const usuario = entorno.nuevoCliente();
   await usuario.iniciarSesion(creado.cuerpo.usuario, CONTRASENA_DE_PRUEBA);

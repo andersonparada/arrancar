@@ -53,8 +53,8 @@ type Clase = ClaseDeCambioAjeno | 'propia';
 
 /**
  * Asigna una contraseña nueva y cierra todas las sesiones del usuario. Quien cambia la suya debe escribir la actual;
- * quien administra la de otro usuario, no. La que pone soporte, y la de un dueño que restablece la empresa, es
- * temporal: hay que cambiarla al entrar. Todo cambio queda en la auditoría (sin el hash).
+ * quien administra la de otro usuario, no. Toda contraseña que le pone otra persona es temporal: hay que cambiarla al
+ * entrar. Todo cambio queda en la auditoría (sin el hash).
  */
 export class CambiarContrasena {
   constructor(private readonly dependencias: Dependencias) {}
@@ -86,7 +86,7 @@ export class CambiarContrasena {
     const administrado = await usuarioParaModificar(repositorio, cambio.nueva.usuarioId, operador);
     const { usuario, pertenencia } = administrado;
     const clase = await this.revisar(operador, administrado, cambio);
-    this.asignar(operador, administrado, { clase, hashContrasena: cambio.hashContrasena });
+    this.asignar(administrado, { clase, hashContrasena: cambio.hashContrasena });
     await repositorio.actualizarContrasena(usuario);
     await this.anotarLaDeLaEmpresa(operador, clase, usuario);
     const { consecuencias, anulados } = await this.consecuenciasDe(operador, usuario, { ...cambio, clase });
@@ -127,13 +127,11 @@ export class CambiarContrasena {
   }
 
   private asignar(
-    operador: Operador,
     { usuario, pertenencia }: UsuarioAdministrado,
     { clase, hashContrasena }: { clase: Clase; hashContrasena: string },
   ): void {
     if (clase === 'recuperacion') return usuario.ponerContrasenaTemporal(hashContrasena);
-    const temporal = clase === 'de_dueno_por_la_empresa' || (operador.esSuperacceso && !pertenencia.esElMismo);
-    usuario.cambiarContrasena(hashContrasena, pertenencia, temporal);
+    usuario.cambiarContrasena(hashContrasena, pertenencia, !pertenencia.esElMismo);
   }
 
   private async consecuenciasDe(

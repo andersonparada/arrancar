@@ -8,6 +8,7 @@ import {
   CONTRASENA_DE_PRUEBA,
   crearUsuarioConPermisos,
   darDeAltaCuenta,
+  darPorSuyaLaContrasena,
   type CuentaDePrueba,
 } from './soporte/escenarios.js';
 
@@ -44,6 +45,7 @@ async function crearUsuario(cliente: ClienteApi, nombres: string, extra: Record<
     ...extra,
   });
   expect(respuesta.estado).toBe(201);
+  await darPorSuyaLaContrasena((respuesta.cuerpo as { usuario: string }).usuario);
   return respuesta.cuerpo as { id: string; usuario: string };
 }
 
