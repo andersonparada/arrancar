@@ -8710,3 +8710,11 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   retenido» (pagar, pedir liberación, informes y comprobantes pendientes), la ficha de cada pago y la bandeja con lo que
   hay que ver antes de autorizar. Sin migraciones ni permisos nuevos. Faltan la prueba en navegador y las revisiones de
   seguridad y del abogado. Detalle en `docs/modulos/diseno-planilla.md` §43.14.
+- **2026-12-25 — Contabilidad CT-INV-d.** La devolución o la rebaja de costo que sigue a una nota de crédito sin marca de
+  un ejercicio anterior ya no carga el gasto de este año: va a «Ajustes de ejercicios anteriores». El aviso del cierre dice
+  que no corrige la declaración de ISR. Sin migraciones, permisos ni rutas nuevas. Detalle en
+  `docs/modulos/diseno-contabilidad.md`, «CT-INV-d hecho».
+- **2026-12-25 — Contabilidad CT-ORI-q (primera finca).** Con la contabilidad empezando el mismo día que la empresa,
+  Cultivos no deja registrar nada que la apertura pueda recoger: no se programó la partida automática, quedó la prueba.
+  Sigue pendiente antes del primer cliente cuya contabilidad empiece después; falta que el representante confirme el plazo.
+  Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-q hecho».

@@ -1,13 +1,15 @@
 /**
  * El aviso del cierre por devolver o rebajar con una nota de crédito de un año anterior (§CT-INV-b.10): desde que se
- * contabiliza el hecho hasta el hallazgo del mes, con la base real.
+ * contabiliza el hecho hasta el hallazgo del mes, con la base real, y a qué cuenta va (CT-INV-d).
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { crearCuentaDeDetalle, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { deMes } from './soporte/escenario-de-cierre-mensual.js';
 import { diasDelEjercicio, haceDias, HOY } from './soporte/escenario-de-documentos.js';
 import {
+  enlazar,
   prepararHechosDeInventarios,
   type EscenarioDeHechosDeInventarios,
 } from './soporte/escenario-de-hechos-de-inventarios.js';
@@ -22,9 +24,21 @@ import {
 
 const entorno = usarEntornoApi();
 let h: EscenarioDeHechosDeInventarios;
+let ajustes: string;
+
+/** Lo que cambian ajustes y el gasto al hacer `trabajo`, en centavos. */
+async function cambiosDe(trabajo: () => Promise<unknown>) {
+  const antes = await saldoDeLaCuenta(ajustes);
+  const [gasto] = await h.cambios(['gasto'], trabajo);
+  return { ajustes: (await saldoDeLaCuenta(ajustes)) - antes, gasto };
+}
 
 beforeAll(async () => {
   h = await prepararHechosDeInventarios(entorno, 'notasantiguas', { inicioDeLaEmpresa: '2025-01-01' });
+  const datos = { codigo: '6.7', nombre: 'Ajustes de ejercicios anteriores', resultados: true };
+  ajustes = await crearCuentaDeDetalle(h.propietario, datos);
+  const enlace = await enlazar(h.propietario, 'ajustes_de_ejercicios_anteriores', { cuentaId: ajustes });
+  expect(enlace.estado, JSON.stringify(enlace.cuerpo)).toBe(200);
 });
 
 const ok = (respuesta: { estado: number; cuerpo: unknown }) =>
@@ -69,8 +83,12 @@ describe('la nota de crédito y lo que la sigue en bodega', () => {
   it('del mismo año no avisa en el cierre', async () => {
     const { lineaId, entradaId } = await compraConNota(haceDias(diasDelEjercicio(5)));
 
-    ok(await devolver(h.e, { lineaId, entradaId, cantidad: '2', dias: diasDelEjercicio(3) }));
+    const cambios = await cambiosDe(async () =>
+      ok(await devolver(h.e, { lineaId, entradaId, cantidad: '2', dias: diasDelEjercicio(3) })),
+    );
 
+    expect(cambios).toMatchObject({ ajustes: 0 });
+    expect(cambios.gasto).toBeGreaterThan(0);
     expect(await avisosGuardados()).toEqual([]);
     expect(await hallazgos()).toEqual([]);
   });
@@ -80,8 +98,13 @@ describe('la nota de crédito y lo que la sigue en bodega', () => {
     const devuelta = await compraConNota(fecha);
     const rebajada = await compraConNota(fecha);
 
-    ok(await devolver(h.e, { ...devuelta, cantidad: '2', dias: 3 }));
-    ok(await rebajar(h.e, { lineaId: rebajada.lineaId, monto: '200.00' }));
+    const cambios = await cambiosDe(async () => {
+      ok(await devolver(h.e, { ...devuelta, cantidad: '2', dias: 3 }));
+      ok(await rebajar(h.e, { lineaId: rebajada.lineaId, monto: '200.00' }));
+    });
+
+    expect(cambios.gasto).toBe(0);
+    expect(cambios.ajustes).toBeGreaterThan(0);
 
     expect(await avisosGuardados()).toHaveLength(2);
     expect(await h.hechosConError()).toEqual([]);

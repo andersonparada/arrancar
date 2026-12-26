@@ -100,9 +100,30 @@ describe('la nota de un ejercicio anterior', () => {
     expect(await devolver('2027-01-20')).toBe('nota_de_ejercicio_anterior');
   });
 
-  it('del mismo año no avisa', async () => {
+  it('del mismo año no avisa y abona el gasto, como siempre', async () => {
     expect(await devolver('2026-03-20')).toBeUndefined();
     expect(e.partidasAutomaticas()).toHaveLength(3);
+    expect(e.saldo('ajustes_de_ejercicios_anteriores')).toBe(0);
+  });
+
+  it('carga ajustes de ejercicios anteriores, también el IVA no acreditable, y no el gasto', async () => {
+    const enPuente = { enPuente: false, ivaNoAcreditable: 12_000 };
+    await e.avisar(compra([enPuente]), notaDeCredito(enPuente));
+    const antes = [e.saldo('gasto_por_concepto'), e.saldo('iva_no_acreditable')];
+
+    await e.avisar(devolucion({ ivaNoAcreditableCentavos: 12_000 }, '2027-01-20'));
+
+    expect(e.saldo('ajustes_de_ejercicios_anteriores')).toBe(100_000);
+    expect([e.saldo('gasto_por_concepto'), e.saldo('iva_no_acreditable')]).toEqual(antes);
+    expect(e.saldo('inventario')).toBe(-100_000);
+  });
+
+  it('anular la devolución deja ajustes en cero', async () => {
+    await devolver('2027-01-20');
+    await e.avisar(anulacion('devolucion-1'));
+
+    expect(e.saldo('ajustes_de_ejercicios_anteriores')).toBe(0);
+    expect(e.saldo('inventario')).toBe(0);
   });
 });
 

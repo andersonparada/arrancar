@@ -128,11 +128,12 @@ describe('devolución con una nota de crédito sin la marca (C-3)', () => {
     expect(saldos()).toEqual({ ...EN_CERO, puente: 112_000 });
   });
 
-  it('con la nota en un ejercicio anterior carga el gasto del concepto', async () => {
+  it('con la nota en un ejercicio anterior carga ajustes y no toca el gasto ni el IVA', async () => {
     await comprarYAcreditar();
     await e.avisar(devolucion(CON_IVA, '2027-01-15'));
 
-    expect(saldos()).toEqual({ ...EN_CERO, puente: 112_000, gasto: 12_000, ivaNoAcreditable: -12_000 });
+    expect(saldos()).toEqual({ ...EN_CERO, puente: 112_000, gasto: -100_000, ivaNoAcreditable: -12_000 });
+    expect(e.saldo('ajustes_de_ejercicios_anteriores')).toBe(112_000);
   });
 
   it('con la nota recogida por la apertura carga la transitoria', async () => {

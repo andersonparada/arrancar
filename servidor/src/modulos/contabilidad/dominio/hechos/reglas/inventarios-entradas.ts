@@ -103,9 +103,9 @@ const alGasto: Cargo = (renglon, evento) =>
 /** La nota corrigió una factura de un ejercicio cerrado: lo que abonó fue otros ingresos. */
 const aOtrosIngresos: Cargo = (renglon) => partesDelGasto(renglon, { lado: 'debe', cuenta: RECUPERACION_DE_COSTOS });
 
-/** La nota es de un ejercicio anterior: todo, también el IVA no acreditable, va al gasto del concepto. */
-const alGastoEntero: Cargo = (renglon, evento) => [
-  { ...gastoDelConcepto(renglon.conceptoDeGastoId, evento), ...enLado('debe', renglon.costoCentavos) },
+/** La nota es de un ejercicio anterior: todo, también el IVA no acreditable, va a ajustes y no al gasto de este año. */
+const aAjustes: Cargo = (renglon) => [
+  { rol: 'ajustes_de_ejercicios_anteriores', ...enLado('debe', renglon.costoCentavos) },
 ];
 
 const aLaApertura: Cargo = (renglon) => [{ rol: 'apertura_por_regularizar', ...enLado('debe', renglon.costoCentavos) }];
@@ -137,7 +137,7 @@ export function segunLaNota(
     origen: { modulo: RECURSO_DE_DOCUMENTOS_DE_COMPRA, documentoId },
     siElOrigenAbono: { ...RECUPERACION_DE_COSTOS, lineas: debeCon(aOtrosIngresos) },
     avisoDeEjercicioAnterior: 'nota_de_ejercicio_anterior',
-    ejercicioAnterior: debeCon(alGastoEntero),
+    ejercicioAnterior: debeCon(aAjustes),
     recogidoPorLaApertura: debeCon(aLaApertura),
   };
 }

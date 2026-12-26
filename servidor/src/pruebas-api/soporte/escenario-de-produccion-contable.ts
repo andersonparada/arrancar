@@ -57,18 +57,21 @@ export async function armarProduccionContable(entorno: EntornoApi, sufijo: strin
     await enlazar('activo_fijo', cuentas.activo);
   }
 
-  async function nuevoCiclo(): Promise<string> {
-    const parcelaId = await crearParcelaSembrable(e, { codigo: `CP-${(contador += 1)}`, uso: 'cultivo_anual' });
-    const cuerpo = cuerpoDeCiclo(e, parcelaId, { codigo: `CP-${contador}`, produccionEsperada: '36000' });
+  async function nuevoCiclo(cambios: Record<string, unknown> = {}): Promise<string> {
+    const desde = cambios.fechaDeSiembraPlaneada as string | undefined;
+    const datos = { codigo: `CP-${(contador += 1)}`, uso: 'cultivo_anual' as const, desde };
+    const parcelaId = await crearParcelaSembrable(e, datos);
+    const base = { codigo: `CP-${contador}`, produccionEsperada: '36000' };
+    const cuerpo = cuerpoDeCiclo(e, parcelaId, { ...base, ...cambios });
     const creado = await propietario.post(RUTA_DE_CICLOS, cuerpo);
     expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
     return creado.cuerpo.id as string;
   }
 
   /** Q20.00 de insumos: 10 de las unidades que costaron Q2.00 cada una. */
-  async function aplicar(cicloId: string): Promise<string> {
+  async function aplicar(cicloId: string, fecha = '2026-05-10'): Promise<string> {
     const aplicada = await propietario.post('/api/cultivos/aplicaciones', {
-      ...{ cicloId, fecha: '2026-05-10', bodegaId, rubroId },
+      ...{ cicloId, fecha, bodegaId, rubroId },
       renglones: [{ articuloId: insumoId, cantidad: '10' }],
     });
     expect(aplicada.estado, JSON.stringify(aplicada.cuerpo)).toBe(201);
