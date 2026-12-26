@@ -2111,6 +2111,7 @@ En el caso 1 conviene comparar contra el neto que calcula el servidor, como hace
 | Paso | Estado |
 |---|---|
 | PAGO-EFECTIVO (lo que faltaba de CXC-DG-D) | **Hecho (2026-12-25).** Faltan la revisión de `seguridad`, la confirmación de `contador-guatemala` sobre los meses distintos y verlo en el navegador. |
+| CORREGIR-PAGO | **Hecho (2026-12-26),** servidor y pantallas, con el dictamen del contador de abajo. Faltan la revisión de `seguridad` y verlo en el navegador. |
 
 **Decisiones**
 - El aviso `aprobo_y_paga` y la entrada `autorizar` en `planilla.pagos` salen en las dos formas de `PagarSinBanco` (efectivo sin banco y dinero guardado), con Bancos o sin él. No bloquea: este efectivo no pasa por la aprobación de Bancos.
@@ -2135,4 +2136,34 @@ En el caso 1 conviene comparar contra el neto que calcula el servidor, como hace
 4. Exige los permisos de anular, pagar y sacar dinero guardado, con motivo y auditoría. No cambia lo contado ni un mes cerrado: es fijo.
 5. `contador-guatemala` valida las partidas y las fechas antes de programar. El mensaje va ya; la corrección, antes del primer pago real de un cliente.
 
-**Cómo quedó el mensaje (SEMANA-QA, 2026-12-26).** Planilla manda con la orden de salida los pagos anulados de las mismas planillas. Si el efectivo no alcanza en la fecha escrita y lo de alguno de esos pagos volvió después, el rechazo (código `efectivo_guardado_insuficiente`, sin cifra) es: «No alcanza el efectivo guardado en esa fecha, porque el pago anulado volvió con fecha de hoy. No se registró nada. Deje vacía la «Fecha de entrega» para registrarlo con fecha de hoy.» Si la anulación no fue hoy, dice su fecha, para no decir algo falso. **Pendiente:** «Corregir el pago» (puntos 1, 2 y 4) y guardar el día real de entrega de un pago repetido (punto 3), después de que `contador-guatemala` valide; antes del primer pago real de un cliente.
+**Cómo quedó el mensaje (SEMANA-QA, 2026-12-26).** Planilla manda con la orden de salida los pagos anulados de las mismas planillas. Si el efectivo no alcanza en la fecha escrita y lo de alguno de esos pagos volvió después, el rechazo (código `efectivo_guardado_insuficiente`, sin cifra) es: «No alcanza el efectivo guardado en esa fecha, porque el pago anulado volvió con fecha de hoy. No se registró nada. Deje vacía la «Fecha de entrega» para registrarlo con fecha de hoy.» Si la anulación no fue hoy, dice su fecha, para no decir algo falso. «Corregir el pago» y el día real de entrega quedaron programados en CORREGIR-PAGO (abajo); el mensaje ahora termina en «Anótelo con fecha de hoy y guarde el día en que se entregó.»
+
+### CORREGIR-PAGO: cómo quedó (2026-12-26)
+
+**Dictamen de `contador-guatemala` (2026-12-26), en resumen. Manda sobre la respuesta del representante del mismo día.**
+- Solo se corrigen el día en que se entregó, quién pagó y la firma o huella. Quitar a una persona es «Deshacer entrega»; agregarla es otro pago; un monto mal es corregir la planilla.
+- **Caso A** (cambia el día, sin conteo desde la menor de las dos fechas inclusive, los dos meses abiertos, el día real no es futuro ni anterior al inicio de la contabilidad y la salida vigente tiene la fecha del pago): reversa del pago y de la salida con la fecha **original** y pago y salida nuevos con la **real**, midiendo el saldo sin contar el anterior.
+- **Caso B** (lo demás): sin partidas y sin anular nada; se escribe el día real en el mismo pago, con motivo y auditoría. Sustituye al punto 2 del representante, que anulaba y registraba con fecha de hoy.
+- El día real rige el ISR retenido (criterio `pago`), la constancia anual, la boleta y el umbral de bancarización. Libros, caja y conteos usan la fecha contable. El IGSS sigue el mes de la planilla. Con criterio `devengo` nada se mueve.
+- Avisos que no bloquean: cambio de mes del ISR (con diciembre cerrado, además, que el contador decida), ajuste de un conteo que pudo ser este pago, boleta por reimprimir (se conserva la firmada) y quien aprobó y paga.
+- Un pago ya anulado, o anotado tarde, se registra con fecha de hoy y su día real. No se ofrece si el rechazo es que ese día no había dinero.
+
+**Hecho**
+- Migraciones `planilla/0164_pl_corregir_pago` y `0165_pl_corregir_pago_funciones`. Cuentas por cobrar no cambia de esquema.
+- `POST /planilla/pagos/:pagoId/corregir` y `fechaDeEntrega` opcional al pagar sin banco.
+- En la ficha, «Anular» de un pago de lo guardado pregunta «¿El dinero sí se entregó?» (cuatro respuestas); «Corregir el pago»; «Sustituye al pago», «Corregido por el pago», día de entrega y fecha en libros; al pagar, «Anotarlo hoy y guardar que se entregó el [fecha]»; en la salida, «Se entregó el».
+
+**Decisiones**
+- Permisos: la ruta exige `planilla.pagos.anular`; el caso de uso, además, `planilla.pagos.pagar`, y Cuentas por cobrar, `cuentas-por-cobrar.salidas-de-valores.crear`. Sin permisos nuevos. Cada corrección lleva motivo, auditoría y clave de idempotencia.
+- La reversa del caso A usa órdenes propias (`revisar_pago_de_planilla` y `reponer_salida_de_planilla`): M-5 no se afloja para anular.
+- De «Corregir depósito» se reutiliza la idea (anular primero y medir dentro de la misma transacción), no el código.
+- El aviso del ISR sale solo si cambia el mes.
+- El pago y la salida quedan ligados por el pago que sustituye y por el motivo de la anulación.
+
+**Pendiente**
+- El reporte de conteos todavía no explica «Pago entregado el X y anotado el Y» (dictamen, B1).
+- El hueco al corregir un depósito con un conteo posterior sin ajuste (dictamen, §7) es un paso aparte.
+- Los anticipos no tienen «Corregir»: se anulan y se vuelven a registrar.
+- No existe todavía la constancia anual de ISR; cuando exista, debe usar el día real.
+- El caso de corregir después de «Deshacer entrega» se cubre en las reglas, sin prueba de API.
+- Antes del primer pago real: revisión de `seguridad`, confirmar con el contador los límites legales que dejó por verificar y verlo en el navegador y en el Android.
