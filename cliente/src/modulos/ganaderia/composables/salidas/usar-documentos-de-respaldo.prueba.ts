@@ -187,3 +187,51 @@ describe('agregar un papel con mala señal', () => {
     expect(controlador.edicion.value.abierta).toBe(false);
   });
 });
+
+describe('reemplazar o quitar un papel con archivo', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.restoreAllMocks();
+  });
+
+  const controladorDe = () =>
+    usarDocumentosDeRespaldo(
+      'venta',
+      () => 'v1',
+      async () => {},
+    );
+  const conArchivo = { ...PAPEL, archivoId: 'a1' };
+
+  it('pide confirmar antes de reemplazar y sin confirmación no sube nada', async () => {
+    const confirmar = vi.spyOn(usarAvisos(), 'confirmar').mockResolvedValue(false);
+    const subir = vi.spyOn(apiDocumentosDeRespaldo, 'subirArchivo').mockResolvedValue({} as never);
+    await controladorDe().cambiarArchivo(conArchivo, FOTO);
+    expect(confirmar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mensaje: 'Este papel ya tiene un archivo. Si lo reemplaza, el anterior se borra y no se puede recuperar.',
+        textoConfirmar: 'Reemplazar',
+      }),
+    );
+    expect(subir).not.toHaveBeenCalled();
+    confirmar.mockResolvedValue(true);
+    await controladorDe().cambiarArchivo(conArchivo, FOTO);
+    expect(subir).toHaveBeenCalledWith('venta', { id: 'v1', documentoId: 'd1' }, FOTO);
+  });
+
+  it('el primer archivo se sube sin preguntar', async () => {
+    const confirmar = vi.spyOn(usarAvisos(), 'confirmar');
+    const subir = vi.spyOn(apiDocumentosDeRespaldo, 'subirArchivo').mockResolvedValue({} as never);
+    await controladorDe().cambiarArchivo(creado('d1'), FOTO);
+    expect(confirmar).not.toHaveBeenCalled();
+    expect(subir).toHaveBeenCalledOnce();
+  });
+
+  it('al quitar avisa del archivo solo si lo tiene', async () => {
+    const confirmar = vi.spyOn(usarAvisos(), 'confirmar').mockResolvedValue(false);
+    const aviso = 'También se borra su foto o PDF, y no se puede recuperar.';
+    await controladorDe().quitar(conArchivo);
+    await controladorDe().quitar(creado('d1'));
+    expect(confirmar.mock.calls[0]![0].mensaje).toContain(aviso);
+    expect(confirmar.mock.calls[1]![0].mensaje).not.toContain(aviso);
+  });
+});

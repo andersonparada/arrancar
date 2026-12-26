@@ -10232,3 +10232,16 @@ El reporte de saldos de Cuentas por pagar **no cambia**: sigue mostrando lo que 
 **Preguntas al representante:** ¿confirma D-1 y D-2? ¿La fila de s y t pasa a «antes del primer cliente que use Contabilidad con crédito fiscal» (s) y «con Contabilidad» (t)?
 
 **Fuentes:** [Ley del IVA, transcripción secundaria del art. 20](https://livinginguatemala.com/es/tramites/visor-iva-sat/) · [Decreto 27-92, PDF del TSE, no leído](https://www.tse.org.gt/images/UECFFPP/leyes/decreto_27-92-iva.pdf) · [Código Tributario, art. 106](https://es.wikisource.org/wiki/C%C3%B3digo_Tributario_de_la_Rep%C3%BAblica_de_Guatemala_(Decreto_Ley_6-91)) · [Deloitte, septiembre de 2019](https://www.deloitte.com/content/dam/Deloitte/gt/Documents/tax/notas-fiscales/190912-taxalert-septiembre.pdf) · [Prensa Libre](https://www.prensalibre.com/?p=7620117) (enlace probable: el buscador no ligó cada extracto con su página)
+
+## Respuesta del representante del usuario (2026-12-26): CT-ORI-t y CT-ORI-s (D-1 y D-2)
+
+- **D-1, cerrado.** CT-ORI-t queda cerrado con DEMO-6j. R3 («el auxiliar sigue al mayor») no se programa; el contador lo
+  confirmó al revisar.
+- **Caso raro anotado, sin programar:** el mismo corte en Caja chica y Cuentas por liquidar
+  (`documentos_por_asignar`). Si sale una diferencia en el cierre, se cierra con motivo.
+- **D-2, regla fija.** Con crédito fiscal, lo declarado se anula y nunca se elimina, con el bloqueo de períodos
+  declarados encendido o apagado.
+- **Pendiente anotado:** la pantalla todavía ofrece «Eliminar» en lo declarado; el servidor lo rechaza con 409
+  `documento_ya_declarado`.
+
+El dueño puede cambiarlas.

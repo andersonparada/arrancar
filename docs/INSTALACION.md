@@ -227,12 +227,16 @@ git checkout main && git pull &&
 sed -i "s/^VERSION=.*/VERSION=$nueva/" .env &&
 docker compose pull postgres caddy &&
 docker compose build --pull --no-cache &&
-docker compose up -d
+docker compose up -d &&
+docker compose up -d --no-deps --force-recreate caddy
 ```
 
 ```bash
-docker compose ps && docker compose logs --tail 20 migrar app
+docker compose ps && docker compose logs --tail 20 migrar app caddy
 ```
+
+La última orden del bloque recrea `caddy`: sin eso seguiría con el `Caddyfile` anterior, porque `up` no nota que el
+archivo cambió.
 
 Anote el nombre del paquete que dijo «Respaldo completado». Entre a la aplicación y abra un documento subido antes.
 
@@ -276,7 +280,8 @@ anterior=abc1234          # la versión de antes (git log --oneline)
 version=2026-12-24        # su VERSION
 git checkout "$anterior" &&
 sed -i "s/^VERSION=.*/VERSION=$version/" .env &&
-docker compose up -d --no-build
+docker compose up -d --no-build &&
+docker compose up -d --no-deps --force-recreate caddy
 ```
 
 **Si aplicó migraciones**, la versión vieja no entiende la base nueva: hay que volver también los datos al respaldo previo.
@@ -296,11 +301,14 @@ git checkout "$anterior" &&
 sed -i "s/^VERSION=.*/VERSION=$version/" .env &&
 docker compose up -d postgres &&
 docker compose run --rm restaurar "$previo" &&
+docker compose exec -T postgres psql -U postgres -d arrancar -c "delete from core.sesiones" &&
 docker compose up -d --no-build
 ```
 
 Si se detuvo antes de `docker volume rm`, no se borró nada: `docker compose start app` (o `docker compose up -d` si ya
 había hecho `down`).
+
+Si llegó a restaurar, revise además los usuarios de soporte («Después de restaurar»).
 
 ## Restaurar
 
@@ -314,20 +322,24 @@ destinos; las contraseñas de la base pueden ser nuevas) y, **sin** `up -d` comp
 paquete=arrancar_AAAA-MM-DD_HHMMSS.tar
 docker compose up -d postgres &&
 docker compose run --rm restaurar "$paquete" &&
+docker compose exec -T postgres psql -U postgres -d arrancar -c "delete from core.sesiones" &&
 docker compose up -d --build
 ```
 
 **Desde la copia externa** (monte el destino en `RESPALDO_CARPETA_EXTERNA` y **copie** la llave privada a una carpeta
-temporal del servidor; `llave` apunta a esa copia, porque el bloque la borra al terminar: nunca a su memoria USB):
+temporal del servidor; `llave` apunta a esa copia, porque el bloque la borra al terminar, **también si la restauración
+falla**: nunca a su memoria USB; para repetir, cópiela otra vez):
 
 ```bash
 paquete=arrancar_AAAA-MM-DD_HHMMSS.tar.age    # o mensuales/arrancar_....tar.age
 llave=/root/temporal/llave-arrancar.txt    # la copia, no el original
 docker compose up -d postgres &&
 docker compose run --rm -v "$llave:/llave.txt:ro" restaurar "/externo/$paquete" &&
-rm "$llave" &&
-docker compose up -d --build
+docker compose exec -T postgres psql -U postgres -d arrancar -c "delete from core.sesiones" &&
+docker compose up -d --build; rm -f "$llave"
 ```
+
+Si cortó el bloque antes de que terminara (Ctrl+C o se cayó la conexión), borre la llave a mano: `rm -f "$llave"`.
 
 `restaurar` comprueba la firma, carga la base en una sola transacción, compara los conteos de cada tabla, comprueba la
 huella de cada archivo y devuelve `config/*.json` si falta. Los usuarios y sus contraseñas vuelven con la base: no hay que
@@ -336,9 +348,30 @@ sembrar. Al terminar, entre y abra un documento.
 - Si falla la carga de la base, queda vacía: corrija y repita.
 - Si la base cargó pero algo no cuadra (conteos o archivos), dice qué y **queda incompleta**: para repetir hay que vaciar
   con `docker compose down`, `docker volume rm arrancar_datos-postgres arrancar_archivos` y volver a empezar. Si solo
-  falló un archivo y prefiere trabajar así, anote cuál y abra con `docker compose up -d --build`.
+  falló un archivo y prefiere trabajar así, anote cuál, borre las sesiones (la orden `delete from core.sesiones` de los
+  bloques de arriba) y abra con `docker compose up -d --build`.
 - Si la copia es anterior a la llave de firma, o esa llave se perdió, deje `RESPALDO_CLAVE_FIRMA` vacía **solo** si está
   seguro de dónde salió la copia.
+
+### Después de restaurar
+
+La copia trae las sesiones y los usuarios como estaban el día que se hizo. Los bloques de arriba borran las sesiones
+(`core.sesiones`), para que nadie siga dentro con una vieja. Revise además los usuarios de soporte, que entran a todas
+las empresas:
+
+```bash
+docker compose exec postgres psql -U postgres -d arrancar \
+  -c "select usuario, activo, ultimo_acceso_en from core.usuarios where es_superacceso"
+```
+
+Desactive el que no deba estar (uno que dio de baja después de esa copia vuelve activo) y cambie la contraseña del que
+se quede: vuelve la de aquel día.
+
+```bash
+anterior=nombreanterior   # el usuario de soporte que se desactiva
+docker compose exec postgres psql -U postgres -d arrancar \
+  -c "update core.usuarios set activo = false where usuario = '$anterior'"
+```
 
 Si tiene que restaurar a mano con `pg_restore`: nunca con `--no-privileges` ni `-x` (las funciones quedarían abiertas y la
 aplicación sin permisos), siempre como `arrancar_dueno` con `--no-owner`, y corra `migrar` antes de abrir la aplicación.

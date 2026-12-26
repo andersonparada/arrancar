@@ -19,6 +19,30 @@ const ADVERTENCIA_DE_QUITAR: Record<DuenoDeDocumento, string> = {
   traslado: '',
 };
 
+/** Con archivo guardado, quitar el papel también lo borra. */
+const AVISO_DEL_ARCHIVO = ' También se borra su foto o PDF, y no se puede recuperar.';
+
+/** Reemplazar el archivo borra el anterior: se confirma antes. El primero se sube sin preguntar. */
+function usarCambiarArchivo(id: () => string, archivos: ReturnType<typeof usarArchivoDeDocumento>) {
+  const avisos = usarAvisos();
+
+  async function cambiarArchivo(documento: DocumentoDeRespaldo, archivo: File): Promise<void> {
+    // El dueño se fija antes de preguntar: mientras tanto la pantalla puede pasar a otro registro.
+    const envio = { duenoId: id() };
+    const confirmado =
+      !documento.archivoId ||
+      (await avisos.confirmar({
+        titulo: 'Reemplazar el archivo',
+        mensaje: 'Este papel ya tiene un archivo. Si lo reemplaza, el anterior se borra y no se puede recuperar.',
+        textoConfirmar: 'Reemplazar',
+        peligroso: true,
+      }));
+    if (confirmado) await archivos.subirArchivo(documento.id, archivo, envio);
+  }
+
+  return { cambiarArchivo };
+}
+
 /** Quitar un papel, después de confirmar: queda en la auditoría. */
 function usarQuitarDocumento(dueno: DuenoDeDocumento, id: () => string, recargar: () => Promise<void>) {
   const avisos = usarAvisos();
@@ -26,9 +50,10 @@ function usarQuitarDocumento(dueno: DuenoDeDocumento, id: () => string, recargar
 
   async function quitar(documento: DocumentoDeRespaldo): Promise<void> {
     const nombre = `${NOMBRES_DE_CLASE_DE_DOCUMENTO[documento.clase]} ${documento.numero}`;
+    const delArchivo = documento.archivoId ? AVISO_DEL_ARCHIVO : '';
     const confirmado = await avisos.confirmar({
       titulo: 'Quitar el papel',
-      mensaje: `¿Quitar «${nombre}»? Queda anotado en la auditoría.${ADVERTENCIA_DE_QUITAR[dueno]}`,
+      mensaje: `¿Quitar «${nombre}»? Queda anotado en la auditoría.${delArchivo}${ADVERTENCIA_DE_QUITAR[dueno]}`,
       textoConfirmar: 'Quitar',
       peligroso: true,
     });
@@ -113,7 +138,7 @@ function usarAgregarDocumento(dueno: DuenoDeDocumento, id: () => string, recarga
     });
   }
 
-  return { edicion, enviando, errores, abrir, guardar, ...archivos };
+  return { edicion, enviando, errores, abrir, guardar, ...archivos, ...usarCambiarArchivo(id, archivos) };
 }
 
 /** Agregar y quitar los documentos de respaldo de una compra, una venta, una baja o un traslado, con sus archivos. */

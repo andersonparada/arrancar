@@ -8802,3 +8802,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   lote no alcanza (la cosecha y la siembra, solo con Cultivos) y en un pedido los lotes se eligen al entregar. Sin
   migraciones ni permisos. Decisiones y pendientes en `docs/modulos/diseno-ventas-y-caja.md`, «LOTES-UX: decisiones y
   pendientes».
+
+- **2026-12-26 — DETALLES-6.** Respuestas del representante del usuario: nuevo mensaje de espera al entrar (R-7),
+  confirmación antes de borrar el archivo de un papel de respaldo de Ganadería, leyenda de «deducible» en CC-R1 y CC-R2,
+  y la guía de instalación (sesiones y usuarios de soporte tras restaurar, llave privada, `caddy`). CT-ORI-t y CT-ORI-s
+  quedan cerrados. Sin migraciones ni permisos. Detalle en `docs/modulos/lista-primer-cliente-finca.md`, «DETALLES-6».

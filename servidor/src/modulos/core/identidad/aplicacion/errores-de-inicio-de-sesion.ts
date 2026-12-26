@@ -19,6 +19,10 @@ export class DemasiadosIntentosDeInicioDeSesion extends DemasiadasSolicitudes {
     override readonly reintentarEnSegundos: number,
     readonly usuarioConocido: string | null,
   ) {
-    super(`Demasiados intentos fallidos. Espere ${reintentarEnSegundos} segundos e inténtelo de nuevo.`);
+    const espera = reintentarEnSegundos === 1 ? '1 segundo' : `${reintentarEnSegundos} segundos`;
+    super(
+      `Van varios intentos con datos incorrectos. Espere ${espera} y pruebe otra vez. ` +
+        'Si no recuerda su contraseña, pida una nueva a quien administra los usuarios.',
+    );
   }
 }

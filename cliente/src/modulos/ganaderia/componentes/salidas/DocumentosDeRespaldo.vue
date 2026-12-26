@@ -75,7 +75,7 @@ const c = reactive(props.controlador);
           :permiso="permisoEscribir"
           :puede-subir="!cerrado"
           :enviando="c.enCurso === documento.id"
-          @subir="c.subirArchivo(documento.id, $event)"
+          @subir="c.cambiarArchivo(documento, $event)"
         />
       </li>
     </ul>

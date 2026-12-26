@@ -3544,3 +3544,10 @@ anterior. Las cosechas de la demo que lo sufran se rehacen.
 - Pasar una labor de «Administración» a «sin destino» después de calcular no se detecta.
 - Lo aprobado con la labor sin destino queda en el gasto: si importa y no está pagado, se anula y se rehace; no usar una
   partida manual a la bolsa, porque el auxiliar no la ve.
+
+## Respuesta del representante del usuario (2026-12-26): «Traer de Cultivos»
+
+Con solo «crear labores», trae y enlaza. Dar destino a labores que ya existían pide «editar». Así está programado
+(§31, «Labores sin destino»).
+
+El dueño puede cambiarlas.

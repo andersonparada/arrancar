@@ -1525,3 +1525,11 @@ Para el usuario:
 | **DA-6** | Cliente del libro: estado, ventana, archivo y acciones en el aviso de importación; Caja chica muestra «tiene archivo» | frontend | DA-3, DA-4, DA-5 |
 | **DA-7** | Contabilidad: rol `iva_en_reclamo`, respuesta de auxiliares del libro y partidas de `disputa_abierta`/`disputa_cerrada` | backend | DA-0 y que Contabilidad escuche `documento_anulado` |
 | **DA-8** | QA de punta a punta | `pruebas-qa` | DA-6 |
+
+## Respuesta del representante del usuario (2026-12-26): leyenda de «deducible» (DETALLES-6)
+
+CC-R1 y CC-R2 dicen en la pantalla y en el Excel: «Deducible: tiene documento vigente en el libro de compras. Que se
+pueda deducir depende también de los requisitos del ISR y de su régimen; confírmelo con su contador. Los montos incluyen
+IVA.» Reemplaza a «Solo son deducibles los documentos que quedaron dentro del libro de compras».
+
+El dueño puede cambiarlas.
