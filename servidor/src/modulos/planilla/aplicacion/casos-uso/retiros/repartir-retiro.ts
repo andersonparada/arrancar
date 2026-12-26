@@ -1,7 +1,11 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { CustodioSinAlcance } from '../../../dominio/pagos/errores-de-pago.js';
 import { avisosDeBancarizacion } from '../../../dominio/pagos/avisos-de-pago.js';
-import { exigirRetiroAbierto, exigirSaldoParaRepartir } from '../../../dominio/pagos/reglas-de-retiro.js';
+import {
+  exigirPagoDesdeElRetiro,
+  exigirRetiroAbierto,
+  exigirSaldoParaRepartir,
+} from '../../../dominio/pagos/reglas-de-retiro.js';
 import type { ReciboPorPagar, RetiroDePlanilla } from '../../../dominio/pagos/datos-de-pago.js';
 import { totalDeLosRecibos } from '../../../dominio/pagos/reglas-de-pago.js';
 import type { PagoDto } from '../../dto/pago.dto.js';
@@ -45,7 +49,7 @@ export class RepartirRetiro {
 
   /**
    * @throws MontosSinPermiso, RecursoNoEncontrado, RetiroNoAbierto, RetiroSinSaldo, CustodioSinAlcance, FechaDePagoInvalida,
-   *   PeriodoContableCerrado, RecibosDelPagoInvalidos, ReciboYaPagado, ReciboNoPagable y QuienAproboNoPaga.
+   *   PagoAnteriorAlRetiro, PeriodoContableCerrado, RecibosDelPagoInvalidos, ReciboYaPagado, ReciboNoPagable y QuienAproboNoPaga.
    */
   ejecutar(
     operador: Operador,
@@ -78,6 +82,7 @@ export class RepartirRetiro {
     { recibos, dia }: { recibos: ReciboPorPagar[]; dia: DiaDelPago },
   ): Promise<void> {
     await exigirDiaDeEntrega(this.dependencias, dia);
+    exigirPagoDesdeElRetiro(retiro, dia.dia);
     await this.exigirCustodioConAlcance(retiro, recibos);
     await this.exigirSaldo(retiro, recibos);
   }

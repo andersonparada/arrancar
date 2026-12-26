@@ -136,4 +136,29 @@ describe('transferencia, cheques y reparto de un retiro', () => {
 
     expect([transferencia, cheques, reparto].map(codigoDe)).toEqual([RECHAZO, RECHAZO, RECHAZO]);
   });
+
+  it('el reparto no admite una fecha anterior a la del retiro; el mismo día sí', async () => {
+    const { propietario } = conBancos.cuenta;
+    const { reciboId, netoCentavos } = await nueva(conBancos);
+    const { chequeraId } = await cuentaConChequera(propietario, 'Antes del retiro', '50000.00');
+    const custodioUsuarioId = (await operadorDeLaCuenta(conBancos.cuenta)).usuarioId;
+    const retiro = await propietario.post(RUTA_DE_RETIROS, {
+      ...{ forma: 'cheque', chequeraId, monto: (netoCentavos / 100).toFixed(2), custodioUsuarioId },
+    });
+    expect(retiro.estado, JSON.stringify(retiro.cuerpo)).toBe(201);
+    const { id, fecha } = retiro.cuerpo as { id: string; fecha: string };
+    const vispera = new Date(Date.parse(fecha) - 86_400_000).toISOString().slice(0, 10);
+    const repartirEl = (dia: string) =>
+      propietario.post(`${RUTA_DE_RETIROS}/${id}/repartir`, { reciboIds: [reciboId], fecha: dia });
+
+    const antes = await repartirEl(vispera);
+    const elMismoDia = await repartirEl(fecha);
+
+    expect(antes.estado, JSON.stringify(antes.cuerpo)).toBe(400);
+    expect(antes.cuerpo.error).toMatchObject({
+      codigo: 'pago_anterior_al_retiro',
+      mensaje: `El efectivo se retiró el ${fecha.split('-').reverse().join('/')}: no pudo pagarse antes.`,
+    });
+    expect(elMismoDia.estado, JSON.stringify(elMismoDia.cuerpo)).toBe(201);
+  });
 });

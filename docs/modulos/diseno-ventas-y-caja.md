@@ -10434,6 +10434,8 @@ después; cuenta la más reciente y de su fecha corren los 30 días. En cajas co
   los demás montos.
 - «Pagar»: transferencia, cheques y retiro tienen fecha (vacía es hoy), con el mismo límite de 31 días y el control de mes
   cerrado del servidor. El aviso de «anterior al último día de la planilla» sigue solo en el efectivo en mano.
+- El reparto de un retiro rechaza una fecha anterior a la del retiro (`pago_anterior_al_retiro`), en el servidor y en la
+  pantalla: el efectivo no pudo pagarse antes de salir del banco. El mismo día se acepta.
 - ISR retenido: si el mes no ha terminado y la empresa lo bloquea, no se ofrece «Pagar a la SAT» y se dice por qué.
 - «Corregir el pago»: el aviso del ISR compara lo retenido con lo pagado de cada mes ya corregido; si solo se escribe el
   día, dice por qué no se movieron los libros (mes cerrado, conteo o salida sin la fecha del pago).

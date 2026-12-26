@@ -1,7 +1,6 @@
 import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import { computed, ref, watch, type Ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiPlanillas } from '../../servicios/planillas.api';
@@ -12,16 +11,17 @@ import { diaPorGuardar, paraAnotarHoy } from './anotar-hoy';
 import { usarClaveDeIntento } from './clave-de-intento';
 import { usarBloqueoDelPago } from './usar-bloqueo-del-pago';
 import {
-  avisoDeExcesoEnElRetiro,
   edicionDePagoVacia,
   formasDisponibles,
   type FormaDeEleccion,
   problemasDelPago,
   type EdicionDePago,
 } from './edicion-de-pago';
-import { avisoDelDiaDePago, resumenDelPago, type DatosDelResumen } from './resumen-del-pago';
+import { avisoDelDiaDePago, type DatosDelResumen } from './resumen-del-pago';
+import { confirmarElPago } from './confirmar-el-pago';
 import { enviarElPago, type ResultadoDelPago } from './enviar-pago';
 import { unicaOpcion } from './opciones-de-medios';
+import { excesoDelRetiro, retiradoEl } from './retiro-elegido';
 import { alternarRecibo, buscarPorNombre, recibosPorPagar, totalDeLosElegidos } from './seleccion-de-recibos';
 import { usarMediosDePago } from './usar-medios-de-pago';
 
@@ -77,18 +77,10 @@ function usarEdicionDelPago(formas: FormaDeEleccion[], medios: Medios) {
   return edicion;
 }
 
-/** La pregunta de sí o no con el resumen de lo que va a pasar. */
-function confirmarElPago(edicion: EdicionDePago, datos: DatosDelResumen): Promise<boolean> {
-  return usarAvisos().confirmar({
-    titulo: 'Confirmar el pago',
-    mensaje: resumenDelPago(edicion, datos),
-    textoConfirmar: 'Pagar',
-  });
-}
-
 interface ContextoDelEnvio {
   edicion: Ref<EdicionDePago>;
   resumen: () => DatosDelResumen;
+  retiradoEl: () => string;
   alTerminar: () => Promise<void>;
 }
 
@@ -104,7 +96,7 @@ function usarEnvioDelPago(contexto: ContextoDelEnvio) {
   const { bloqueo, rechazo, porLaFecha, vigilar } = usarBloqueoDelPago(() => loQueSePaga(edicion.value));
 
   async function pagar(): Promise<boolean> {
-    errores.value = problemasDelPago(edicion.value, contexto.resumen().primerDia);
+    errores.value = problemasDelPago(edicion.value, contexto.resumen().primerDia, contexto.retiradoEl());
     if (Object.keys(errores.value).length > 0) return false;
     if (!(await confirmarElPago(edicion.value, contexto.resumen()))) return false;
     const clave = claves.para(edicion.value);
@@ -154,13 +146,6 @@ async function recargarTodo(datos: Datos): Promise<void> {
   await Promise.all([datos.recibos.cargar(), datos.planilla.cargar(), datos.retiros.cargar()]);
 }
 
-/** El aviso de que lo que se reparte pasa de lo que queda del retiro elegido, si es el caso. */
-function excesoDelRetiro(datos: Datos, actual: { edicion: EdicionDePago; total: number | null }): string | null {
-  if (actual.edicion.forma !== 'retiro') return null;
-  const retiro = datos.retiros.datos.value.find((r) => r.id === actual.edicion.retiroId);
-  return avisoDeExcesoEnElRetiro(actual.total, retiro?.disponible ?? null);
-}
-
 const periodoDe = ({ planilla }: Datos) => ({
   desde: planilla.datos.value?.desde ?? '',
   hasta: planilla.datos.value?.hasta ?? '',
@@ -170,8 +155,15 @@ const periodoDe = ({ planilla }: Datos) => ({
 function avisosAntesDePagar(datos: Datos, actual: { edicion: Ref<EdicionDePago>; total: () => number | null }) {
   const { edicion, total } = actual;
   return {
-    excesoDelRetiro: computed(() => excesoDelRetiro(datos, { edicion: edicion.value, total: total() })),
-    entregaAntesDelFin: computed(() => avisoDelDiaDePago(edicion.value, periodoDe(datos))),
+    excesoDelRetiro: computed(() =>
+      excesoDelRetiro(datos.retiros.datos.value, { edicion: edicion.value, total: total() }),
+    ),
+    entregaAntesDelFin: computed(() =>
+      avisoDelDiaDePago(edicion.value, {
+        ...periodoDe(datos),
+        retiradoEl: retiradoEl(datos.retiros.datos.value, edicion.value),
+      }),
+    ),
   };
 }
 
@@ -194,6 +186,7 @@ export function usarPagarPlanilla(planillaId: string) {
   const envio = usarEnvioDelPago({
     edicion,
     resumen: () => datosDelResumen(edicion.value, { datos, medios, total: eleccion.total.value }),
+    retiradoEl: () => retiradoEl(datos.retiros.datos.value, edicion.value),
     alTerminar: () => recargarTodo(datos),
   });
   return {

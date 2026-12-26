@@ -7,7 +7,7 @@ import type {
   DatosDeTransferencia,
 } from '../../servicios/pagos.tipos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { diaMuyAnterior } from './limite-de-entrega';
+import { diaAntesDelRetiro, diaMuyAnterior } from './limite-de-entrega';
 import { NOMBRE_DE_LO_GUARDADO } from './nombre-de-lo-guardado';
 
 /** Cómo se va a pagar: lo que el operador elige, no lo que el servidor guarda. */
@@ -90,12 +90,15 @@ function problemasDeSinBanco(edicion: EdicionDePago): Record<string, string> {
   return problemas;
 }
 
-/** Lo que falta o está mal antes de enviar, por campo; `primerDia` es el inicio de la planilla. */
-export function problemasDelPago(edicion: EdicionDePago, primerDia = ''): Record<string, string> {
+/**
+ * Lo que falta o está mal antes de enviar, por campo; `primerDia` es el inicio de la planilla y `retiradoEl`, la fecha del
+ * retiro elegido.
+ */
+export function problemasDelPago(edicion: EdicionDePago, primerDia = '', retiradoEl = ''): Record<string, string> {
   if (edicion.recibos.length === 0) return { recibos: 'Elija al menos un recibo para pagar.' };
-  const lejano = diaMuyAnterior(edicion.fecha, primerDia);
+  const deLaFecha = diaMuyAnterior(edicion.fecha, primerDia) ?? diaAntesDelRetiro(edicion.fecha, retiradoEl);
   const problemas = seEntregaEnMano(edicion.forma) ? problemasDeSinBanco(edicion) : problemasDelMedio(edicion);
-  return { ...problemas, ...(lejano ? { fecha: lejano } : {}) };
+  return { ...problemas, ...(deLaFecha ? { fecha: deLaFecha } : {}) };
 }
 
 function problemasDelMedio(edicion: EdicionDePago): Record<string, string> {

@@ -16,6 +16,7 @@ import {
   RetiroSinSaldo,
   SoloElCustodioEntrega,
 } from './errores-de-pago.js';
+import { PagoAnteriorAlRetiro } from './errores-de-reparto.js';
 import { CobroAlCustodioNoPermitido, CustodioSinTercero, TerceroDelCustodioNoExiste } from './errores-de-custodio.js';
 
 /** El monto del retiro en centavos. @throws MontoDeRetiroInvalido */
@@ -38,6 +39,11 @@ export function nombreDelCustodio(escrito: string | null | undefined, delUsuario
     throw new CustodioInvalido('El retiro sale a nombre del usuario custodio: no puede ser otro nombre.');
   }
   return nombre;
+}
+
+/** Lo que sale de un retiro se paga desde el día en que se retiró. @throws PagoAnteriorAlRetiro */
+export function exigirPagoDesdeElRetiro(retiro: Pick<RetiroDePlanilla, 'fecha'>, fecha: string): void {
+  if (fecha < retiro.fecha) throw new PagoAnteriorAlRetiro(retiro.fecha);
 }
 
 /** @throws RetiroNoAbierto */

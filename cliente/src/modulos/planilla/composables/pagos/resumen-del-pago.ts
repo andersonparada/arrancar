@@ -2,7 +2,7 @@ import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearFecha, formatearMes, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { fechaDeHoy } from '../cifras/fecha-de-hoy';
 import { seEntregaEnMano, type EdicionDePago, type FormaDeEleccion } from './edicion-de-pago';
-import { avisoAntesDeLaPlanilla, diaMuyAnterior } from './limite-de-entrega';
+import { avisoAntesDeLaPlanilla, diaAntesDelRetiro, diaMuyAnterior } from './limite-de-entrega';
 
 /** El día en que sale el dinero: el escrito; si no, hoy. */
 const diaDelPago = ({ fecha, fechaDeEntrega }: EdicionDePago, hoy: string): string => fechaDeEntrega || fecha || hoy;
@@ -49,6 +49,8 @@ function avisoDeEntregaEnMesAnterior(edicion: EdicionDePago, ultimoDia: string, 
 export interface PeriodoQueSePaga {
   desde: string;
   hasta: string;
+  /** La fecha del retiro elegido, si el pago sale de uno. */
+  retiradoEl?: string;
 }
 
 /** Desde el inicio de la planilla: el cruce de mes o, en el mismo mes, un día escrito antes del fin. */
@@ -65,11 +67,12 @@ function avisoDesdeElInicio(edicion: EdicionDePago, ultimoDia: string, hoy: stri
  */
 export function avisoDelDiaDePago(
   edicion: EdicionDePago,
-  { desde, hasta }: PeriodoQueSePaga,
+  { desde, hasta, retiradoEl = '' }: PeriodoQueSePaga,
   hoy = fechaDeHoy(),
 ): string | null {
   const dia = diaDelPago(edicion, hoy);
-  return diaMuyAnterior(dia, desde) ?? avisoAntesDeLaPlanilla(dia, desde) ?? avisoDesdeElInicio(edicion, hasta, hoy);
+  const rechazo = diaMuyAnterior(dia, desde) ?? diaAntesDelRetiro(dia, retiradoEl);
+  return rechazo ?? avisoAntesDeLaPlanilla(dia, desde) ?? avisoDesdeElInicio(edicion, hasta, hoy);
 }
 
 function conFechaEscrita({ forma, fecha, fechaDeEntrega }: EdicionDePago): string {

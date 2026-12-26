@@ -63,3 +63,23 @@ describe('el día del pago frente al inicio de la planilla', () => {
     }
   });
 });
+
+describe('reparto de un retiro', () => {
+  const reparto = { ...edicionDePagoVacia('retiro', ['1']), retiroId: 'r' };
+  const periodo = { desde: '2026-11-16', hasta: '2026-11-30', retiradoEl: '2026-12-02' };
+  const frase = 'El efectivo se retiró el 02/12/2026: no pudo pagarse antes.';
+
+  it('una fecha anterior al retiro se dice al escribirla y detiene el envío', () => {
+    const antes = { ...reparto, fecha: '2026-11-30' };
+
+    expect(avisoDelDiaDePago(antes, periodo, '2026-12-26')).toBe(frase);
+    expect(problemasDelPago(antes, periodo.desde, periodo.retiradoEl).fecha).toBe(frase);
+  });
+
+  it('el día del retiro se acepta', () => {
+    const elMismoDia = { ...reparto, fecha: '2026-12-02' };
+
+    expect(problemasDelPago(elMismoDia, periodo.desde, periodo.retiradoEl)).toEqual({});
+    expect(avisoDelDiaDePago(elMismoDia, periodo, '2026-12-26')).toBeNull();
+  });
+});
