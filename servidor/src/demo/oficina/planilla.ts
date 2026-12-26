@@ -101,7 +101,9 @@ interface Recibo {
 /** La contadora saca el efectivo, lo entrega contra firma y liquida el retiro. */
 export async function aprobarYPagar(libros: Libros, planillaId: string, fecha: string): Promise<void> {
   const { contadora, cuentaBancariaId } = libros;
-  await contadora.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, {});
+  await contadora.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, {
+    motivoDiasSinAnotar: 'Semana de ejemplo: no se anotaron todos los días',
+  });
   const recibos = await contadora.get<Recibo[]>(`${RUTA_DE_PLANILLAS}/${planillaId}/recibos`);
   const total = recibos.reduce((suma, { neto }) => suma + aCentavos(neto), 0);
   const { usuario } = await contadora.get<{ usuario: { id: string } }>('/api/sesion');

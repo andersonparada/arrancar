@@ -112,8 +112,32 @@ export class MotivoBajoMinimoRequerido extends DatoInvalido {
 
   constructor() {
     super(
-      'Hay recibos con salario bajo el mínimo de ley o con días sin completar: escriba el motivo (de 10 a 300 caracteres) para aprobar.',
+      'Hay recibos bajo el salario mínimo, sin comparar o con días sin completar: escriba el motivo (de 10 a 300 caracteres) para aprobar.',
     );
+  }
+}
+
+const personas = (cuantas: number) => (cuantas === 1 ? '1 persona' : `${cuantas} personas`);
+
+/** El salario mínimo es de ley: sin saber cuál toca, no se aprueba. */
+export class LocalidadSinDepartamentoAlAprobar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'localidad_sin_departamento';
+
+  constructor(localidades: readonly { id: string; nombre: string; personas: number }[]) {
+    const lugares = localidades
+      .map((l) => `${l.nombre} no tiene departamento y no se sabe qué salario mínimo le toca a ${personas(l.personas)}`)
+      .join('; ');
+    super(`No se puede aprobar: ${lugares}. Complete el departamento de la localidad y vuelva a calcular.`, {
+      localidades,
+    });
+  }
+}
+
+export class MotivoDiasSinAnotarRequerido extends DatoInvalido {
+  readonly codigo = 'motivo_dias_sin_anotar_requerido';
+
+  constructor() {
+    super('Hay días sin anotar: escriba por qué aprueba así (de 10 a 300 caracteres).');
   }
 }
 

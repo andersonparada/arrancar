@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, notExists } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, notExists } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { TipoDeLaborSinEnlace } from '../../../core/contratos/cultivos-dia-de-cuadrilla.contratos.js';
@@ -13,6 +13,16 @@ export class EnlacesDeTiposDeLaborDrizzle implements EnlacesDeTiposDeLabor {
       .from(t)
       .where(and(eq(t.activo, true), isNull(t.laborDePlanillaId)))
       .orderBy(asc(t.nombre));
+  }
+
+  async enlazados(): Promise<{ tipoDeLaborId: string; nombre: string; laborId: string }[]> {
+    const t = tiposDeLabor;
+    const filas = await transaccionEnCurso()
+      .select({ tipoDeLaborId: t.id, nombre: t.nombre, laborId: t.laborDePlanillaId })
+      .from(t)
+      .where(isNotNull(t.laborDePlanillaId))
+      .orderBy(asc(t.nombre));
+    return filas.map((fila) => ({ ...fila, laborId: fila.laborId! }));
   }
 
   async enlazar(tipoDeLaborId: string, laborId: string): Promise<boolean> {

@@ -95,6 +95,14 @@ export interface EnlaceDeTipoDeLabor {
   laborId: string;
 }
 
+/** Lo que Planilla necesita saber para preguntar «¿En qué se trabaja?» de una labor. */
+export interface EnlacesConLasLaboresDePlanilla {
+  /** Verdadero si los jornales de las siembras salen de Planilla (`cultivos.jornales.origen`). */
+  seDice: boolean;
+  libres: TipoDeLaborSinEnlace[];
+  enlazados: { tipoDeLaborId: string; nombre: string; laborId: string }[];
+}
+
 /** Lo que Contabilidad asentó como costo de una tarjeta del día al aprobar una planilla (§13). Nunca persona ni recibo. */
 export interface CostoDeTarjeta {
   /** El `id` de la tarjeta del día en Planilla. */
@@ -163,6 +171,7 @@ declare module './mediador.contratos.js' {
     /** Los números de las labores de ese día y finca con jornales anotados en Cultivos. */
     'cultivos.jornales_anotados': { datos: { localidadId: string; fecha: string }; respuesta: { labores: string[] } };
     'cultivos.tipos_de_labor_para_planilla': { datos: Record<string, never>; respuesta: TipoDeLaborSinEnlace[] };
+    'cultivos.enlaces_con_planilla': { datos: Record<string, never>; respuesta: EnlacesConLasLaboresDePlanilla };
     'cultivos.enlazar_tipos_de_labor': {
       datos: { enlaces: EnlaceDeTipoDeLabor[] };
       respuesta: { enlazados: number };

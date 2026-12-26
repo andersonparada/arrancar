@@ -25,6 +25,10 @@ export class LaboresEnCultivosPorMediador implements LaboresEnCultivos {
     return (await mediador.enviar(operador, 'cultivos.jornales_anotados', de)).labores;
   }
 
+  enlaces(operador: Operador): Promise<contrato.EnlacesConLasLaboresDePlanilla> {
+    return mediador.enviar(operador, 'cultivos.enlaces_con_planilla', {});
+  }
+
   tiposSinEnlace(operador: Operador): Promise<contrato.TipoDeLaborSinEnlace[]> {
     return mediador.enviar(operador, 'cultivos.tipos_de_labor_para_planilla', {});
   }

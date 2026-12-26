@@ -4,11 +4,12 @@ import { CostoEnCultivosPorMediador } from '../infraestructura/costo-en-cultivos
 import { LaboresEnCultivosPorMediador } from '../infraestructura/labores-en-cultivos-por-mediador.js';
 import { SembrarConceptosDeLey } from '../aplicacion/casos-uso/conceptos/sembrar-conceptos-de-ley.js';
 import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/repositorio-conceptos.drizzle.js';
+import { deLosDias } from './dias-sin-anotar.js';
+import { VerRevisionDeLaPlanilla } from '../aplicacion/casos-uso/planillas/ver-revision-de-la-planilla.js';
+import { rutasDeRevisionDeLaPlanilla } from '../http/revision-de-la-planilla.rutas.js';
 import { ConsultarJornadasDeLaPlanilla } from '../aplicacion/casos-uso/planillas/consultar-jornadas-de-la-planilla.js';
 import { rutasDeJornadasDeLaPlanilla } from '../http/jornadas-de-la-planilla.rutas.js';
 import { RetencionesDeLaPlanillaDrizzle } from '../infraestructura/persistencia/retenciones-de-la-planilla.drizzle.js';
-import { DiasAlAprobarDrizzle } from '../infraestructura/persistencia/dias-al-aprobar.drizzle.js';
-import { JornadasAlAprobarDrizzle } from '../infraestructura/persistencia/jornadas-al-aprobar.drizzle.js';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/consultas-de-descuentos.drizzle.js';
 import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
@@ -78,8 +79,10 @@ export function rutasDeLasPlanillas(): FastifyPluginAsyncZod {
   const rutasBase = rutasDePlanillasYNovedades(controladorDePlanillas(dependencias), controladorDeNovedades(planillas));
   const rutasDelCalculo = rutasDeCalculo(controladorDeCalculo(dependencias));
   const rutasDeJornadas = rutasDeJornadasDeLaPlanilla(new ConsultarJornadasDeLaPlanilla(dependencias));
+  const rutasDeRevision = rutasDeRevisionDeLaPlanilla(new VerRevisionDeLaPlanilla(dependencias));
   return async (app) => {
     await app.register(rutasBase);
+    await app.register(rutasDeRevision);
     await app.register(rutasDelCalculo);
     await app.register(rutasDeLasLaboresSinPlanilla());
     await app.register(rutasDeJornadas);
@@ -155,8 +158,7 @@ function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): Depend
     provisiones: new RepositorioDeProvisionesDrizzle(),
     politicasContables: new PoliticasContablesEnConfiguracion(new VigenciasDeProvisionesDrizzle()),
     ...cierreDeDescuentos(),
-    jornadas: new JornadasAlAprobarDrizzle(),
-    diasDeCuadrilla: new DiasAlAprobarDrizzle(),
+    ...deLosDias(),
   };
 }
 

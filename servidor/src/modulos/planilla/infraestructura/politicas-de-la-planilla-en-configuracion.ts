@@ -40,6 +40,11 @@ export class PoliticasDeLaPlanillaEnConfiguracion implements PoliticasDeLaPlanil
       exigirMotivoBajoMinimo: await leer('exigir_motivo_bajo_minimo'),
       exigirMotivoSinDocumento: await leer('exigir_motivo_sin_documento'),
       exigirPeriodoAbierto: await leer('exigir_periodo_abierto'),
+      exigirMotivoDiasSinAnotar: await leer('exigir_motivo_dias_sin_anotar'),
+      semanasDeFinDeSemana: await configuracion.lector.obtener<number>(
+        'planilla.dias.semanas_para_avisar_fin_de_semana',
+        destino,
+      ),
     };
   }
 }

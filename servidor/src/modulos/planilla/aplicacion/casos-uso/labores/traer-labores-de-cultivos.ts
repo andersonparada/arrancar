@@ -61,7 +61,13 @@ export class TraerLaboresDeCultivos {
   private async crear(operador: Operador, tipo: TipoDeLaborSinEnlace): Promise<string> {
     const { labores } = this.dependencias;
     const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
-    const datos = { destinoDelCosto: null, actividad: null, construccionOMejora: false, peligrosa: false };
+    // Así lo anotado sin siembra se reparte entre las siembras, como en las demás labores enlazadas.
+    const datos = {
+      destinoDelCosto: 'comun_del_campo',
+      actividad: null,
+      construccionOMejora: false,
+      peligrosa: false,
+    } as const;
     const labor = Labor.crear(empresaId, { ...datos, nombre: nombreDeLabor(tipo.nombre) });
     await labores.agregar(labor);
     const forma = await datosDeLaForma(this.dependencias, operador, { solicitud: formaPara(tipo), actual: null });

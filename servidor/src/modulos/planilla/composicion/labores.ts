@@ -20,6 +20,7 @@ import { ConsultasDeDiasDrizzle } from '../infraestructura/persistencia/consulta
 import { ConsultasDeJornadasDrizzle } from '../infraestructura/persistencia/consultas-de-jornadas.drizzle.js';
 import { PendientesDePrecioDrizzle } from '../infraestructura/persistencia/pendientes-de-precio.drizzle.js';
 import { RepositorioDeNovedadesDrizzle } from '../infraestructura/persistencia/repositorio-de-novedades.drizzle.js';
+import { VerEnlacesDeLabores } from '../aplicacion/casos-uso/labores/ver-enlaces-de-labores.js';
 import { TraerLaboresDeCultivos } from '../aplicacion/casos-uso/labores/traer-labores-de-cultivos.js';
 import { MinimosDeLaLey } from '../aplicacion/minimos-de-labores.js';
 import { FormasDeLaborControlador } from '../http/formas-de-labor.controlador.js';
@@ -36,13 +37,18 @@ import { RepositorioDePreciosDeLaborDrizzle } from '../infraestructura/persisten
 import { lectorDeCifras } from './cifras.js';
 import { recalculoDeEstimados } from './costo-estimado.js';
 
+const deOtrosModulos = () => ({
+  modulos: new ModulosActivosDeLaCuentaEnRegistro(),
+  cultivos: new LaboresEnCultivosPorMediador(),
+});
+
 function dependenciasDeLabores(): DependenciasDePrecios {
   const { unidadDeTrabajo, auditoria, reloj } = dependenciasCompartidas();
   return {
     unidadDeTrabajo,
     auditoria,
     reloj,
-    modulos: new ModulosActivosDeLaCuentaEnRegistro(),
+    ...deOtrosModulos(),
     labores: new RepositorioDeLaboresDrizzle(),
     consultas: new ConsultasDeLaboresDrizzle(),
     precios: new RepositorioDePreciosDeLaborDrizzle(),
@@ -71,6 +77,7 @@ const casosDeLabores = (dependencias: DependenciasDePrecios) => ({
   reactivar: new ReactivarLabor(dependencias),
   eliminar: new EliminarLabor(dependencias),
   traerDeCultivos: new TraerLaboresDeCultivos({ ...dependencias, cultivos: new LaboresEnCultivosPorMediador() }),
+  enlaces: new VerEnlacesDeLabores(dependencias),
 });
 
 const casosDeFormas = (dependencias: DependenciasDePrecios) => ({

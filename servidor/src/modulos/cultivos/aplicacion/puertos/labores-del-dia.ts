@@ -81,6 +81,8 @@ export interface LaboresDelDia {
 
 export interface EnlacesDeTiposDeLabor {
   sinEnlace(): Promise<TipoDeLaborSinEnlace[]>;
+  /** Los que ya tienen su labor en Planilla, activos o no. */
+  enlazados(): Promise<{ tipoDeLaborId: string; nombre: string; laborId: string }[]>;
   /** `false` si el tipo ya tenía enlace, no existe o esa labor ya está enlazada con otro. */
   enlazar(tipoDeLaborId: string, laborId: string): Promise<boolean>;
 }

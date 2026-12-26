@@ -38,6 +38,16 @@ export const configuracionDeAprobacion: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.aprobacion.exigir_motivo_dias_sin_anotar',
+    descripcion:
+      'Si al aprobar una planilla con días sin anotar (ni trabajo ni ausencia) hay que escribir un motivo. Apagada, se avisa igual y la lista queda en la auditoría.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.aprobacion.exigir_periodo_abierto',
     requiereModulo: 'contabilidad',
     descripcion:

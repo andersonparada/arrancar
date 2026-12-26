@@ -150,6 +150,8 @@ export interface SolicitudDeAprobacionDto {
   motivoSinDocumento?: string | null;
   /** Aprobar con jornadas de cuadrilla sin repartir, si la empresa lo permite (`avisar`). */
   motivoJornadasSinRepartir?: string | null;
+  /** Aprobar con días sin anotar: un solo motivo para toda la planilla. */
+  motivoDiasSinAnotar?: string | null;
 }
 
 /** Lo que se escribe para anular una planilla aprobada. */

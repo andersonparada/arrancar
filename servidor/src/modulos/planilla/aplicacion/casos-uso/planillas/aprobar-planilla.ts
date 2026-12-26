@@ -24,6 +24,7 @@ import { cerrarLosDescuentos, exigirDescuentosAlDia, exigirDescuentosDentroDelSa
 import { ArmadorDelEventoDeLaPlanilla } from './datos-del-evento.js';
 import { exigirDiasParaAprobar } from '../../../dominio/dias-de-cuadrilla/dias-al-aprobar.js';
 import { exigirJornadasRepartidas } from './jornadas-al-aprobar.js';
+import { exigirLaRevision } from './revision-al-aprobar.js';
 import { exigirReintegrosConFecha } from './retenciones-al-aprobar.js';
 
 /** Lo que los recibos piden revisar, como lo decide la aprobación. */
@@ -44,7 +45,7 @@ export class AprobarPlanilla {
    * `planilla.planilla_aprobada` dentro de la misma transacción. Avisa (`retencion_sin_beneficiario`) de lo retenido sin
    * beneficiario, sin bloquear.
    * @throws EmbargoFijadoSobreElTope, MontosSinPermiso, PlanillaNoCalculada, OriginalDeLaComplementariaNoVigente, PlanillaFueraDeAlcance, MesDeIgssPresentado, PeriodoContableCerrado,
-   *   IntervinienteNoPuedeAprobar, MotivoBajoMinimoRequerido o MotivoSinDocumentoRequerido.
+   *   IntervinienteNoPuedeAprobar, MotivoBajoMinimoRequerido, MotivoSinDocumentoRequerido, LocalidadSinDepartamentoAlAprobar o MotivoDiasSinAnotarRequerido.
    */
   ejecutar(
     operador: Operador,
@@ -156,18 +157,22 @@ export class AprobarPlanilla {
     await intervinientes.anotar(intervencionesDeCambios(planillaId, lista));
   }
 
+  private exigirPeriodo(operador: Operador, { fechaDeDevengo: fecha }: Readonly<PropiedadesDePlanilla>) {
+    return exigirPeriodoAbierto(this.dependencias.periodos, { operador, fecha });
+  }
+
   private async decidir(
     operador: Operador,
     planilla: Readonly<PropiedadesDePlanilla>,
     solicitud: SolicitudDeAprobacionDto,
   ) {
-    const { motivoJornadasSinRepartir: motivo } = solicitud;
+    const { motivoJornadasSinRepartir: motivo, motivoDiasSinAnotar } = solicitud;
     await exigirJornadasRepartidas(this.dependencias, operador, { planilla, motivo });
-    const { politicas, aprobacion, periodos, diasDeCuadrilla } = this.dependencias;
+    const { politicas, aprobacion, diasDeCuadrilla } = this.dependencias;
     exigirDiasParaAprobar(await diasDeCuadrilla.pendientes(planilla.id.valor));
     const politica = await politicas.paraAprobar(operador);
-    if (politica.exigirPeriodoAbierto)
-      await exigirPeriodoAbierto(periodos, { operador, fecha: planilla.fechaDeDevengo });
+    await exigirLaRevision(this.dependencias, operador, { planilla, politica, motivo: motivoDiasSinAnotar });
+    if (politica.exigirPeriodoAbierto) await this.exigirPeriodo(operador, planilla);
     const hallazgos = hallazgosParaDecidir(await aprobacion.hallazgos(planilla.id.valor));
     return decidirAprobacion(
       {

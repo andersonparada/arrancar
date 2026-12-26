@@ -55,7 +55,9 @@ describe.skipIf(!cargar)('la demo del lunes 4 de enero de 2027', () => {
     expect(await costoDeT1(duena)).toMatchObject({ registrado, estimado: 1_279_542, total: 16_236_620 });
     // Al aprobar la semana (minuto 7 a 10), sus 13,738.10 de T-1 pasan a registrado y solo queda estimado lo de hoy.
     const planillas = await duena.get<{ id: string; estado: string }[]>(PLANILLAS);
-    await duena.post(`${PLANILLAS}/${planillas.find(({ estado }) => estado === 'calculada')!.id}/aprobar`, {});
+    await duena.post(`${PLANILLAS}/${planillas.find(({ estado }) => estado === 'calculada')!.id}/aprobar`, {
+      motivoDiasSinAnotar: 'Semana de ejemplo: no se anotaron todos los días',
+    });
     expect(await costoDeT1(duena)).toMatchObject({ registrado: 16_330_888, estimado: 176_489 });
   }, 120_000);
 });

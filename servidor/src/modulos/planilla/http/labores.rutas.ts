@@ -23,6 +23,7 @@ function rutasDeLasLabores(app: Aplicacion, controlador: LaboresControlador) {
   const unaLabor = `${RUTA}/:laborId`;
 
   app.get(RUTA, { schema: { tags }, preHandler: ver, handler: controlador.listar });
+  app.get(`${RUTA}/en-cultivos`, { schema: { tags }, preHandler: ver, handler: controlador.enlaces });
   app.get(unaLabor, { schema: conLabor, preHandler: ver, handler: controlador.obtener });
   app.post(RUTA, { schema: { tags, body }, preHandler: puede('labores.crear'), handler: controlador.crear });
   app.post(`${RUTA}/traer-de-cultivos`, {

@@ -56,12 +56,13 @@ export const OFICINA_DE_LA_FINCA = [
   'planilla.trabajadores.crear',
   'planilla.puestos.ver',
   ...de('planilla.precios-de-labor', 'ver', 'crear'),
-  'planilla.labores.ver',
+  // Crea la labor, dice en qué se trabaja, le agrega la forma de pago y el precio. No la edita ni la elimina.
+  ...de('planilla.labores', 'ver', 'crear'),
   // La oficina fija el horario corto (p. ej. el sábado) de la empresa y de cada cuadrilla, desde Cuadrillas.
   ...de('planilla.cuadrillas', 'ver', 'crear', 'editar'),
   ...de('planilla.horarios-cortos', 'ver', 'crear', 'anular'),
-  // Oficina atiende el recargo de asueto o descanso y calcula; la dueña aprueba.
-  ...de('planilla.dias-de-cuadrilla', 'ver', 'editar'),
+  // Oficina corrige el día, anota el olvidado, atiende el recargo de asueto o descanso y calcula; la dueña aprueba.
+  ...de('planilla.dias-de-cuadrilla', 'ver', 'crear', 'editar'),
   ...de('cuentas-por-cobrar.ventas', 'ver', 'crear', 'vender-control', 'vender-sin-turno', 'credito', 'retrofechar'),
   ...de('cuentas-por-cobrar.cobros', 'ver', 'crear', 'directo', 'depositar-efectivo'),
   'cuentas-por-cobrar.pagos.recibir',

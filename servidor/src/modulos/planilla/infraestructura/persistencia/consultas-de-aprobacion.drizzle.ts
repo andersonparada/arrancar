@@ -1,7 +1,12 @@
-import { and, count, eq, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, ne, or, sql } from 'drizzle-orm';
+import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import type { HechoEncadenado } from '../../../core/compartido/dominio/anulaciones-encadenadas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { ConsultasDeAprobacion, ConteoDeHallazgos } from '../../aplicacion/puertos/puertos-de-recibos.js';
+import type {
+  ConsultasDeAprobacion,
+  ConteoDeHallazgos,
+  LocalidadSinDepartamento,
+} from '../../aplicacion/puertos/puertos-de-recibos.js';
 import { pagos } from './pagos.tablas.js';
 import { declaracionesDeIgss } from './declaraciones-de-igss.tablas.js';
 import { pagosDeRecibos } from './pagos-de-recibos.tablas.js';
@@ -10,8 +15,13 @@ import { recibos } from './recibos.tablas.js';
 
 const conAviso = (codigo: string) => sql`${recibos.avisos} @> ${JSON.stringify([{ codigo }])}::jsonb`;
 
-/** Los tres piden el mismo motivo: ganar menos del mínimo y que el día quedara sin completar (PL-DIA §4.4). */
-const AVISOS_BAJO_EL_MINIMO = ['salario_bajo_el_minimo', 'complemento_no_pagado', 'jornal_no_completado'];
+/** Todos piden el mismo motivo: ganar menos del mínimo, un día sin completar (PL-DIA §4.4) o sin cifra para compararlo. */
+const AVISOS_BAJO_EL_MINIMO = [
+  'salario_bajo_el_minimo',
+  'complemento_no_pagado',
+  'jornal_no_completado',
+  'sin_minimo_para_la_fecha',
+];
 
 /** Lo que la aprobación pregunta de una planilla: quiénes intervinieron, qué hay que revisar y si el usuario lo ve todo. */
 export class ConsultasDeAprobacionDrizzle implements ConsultasDeAprobacion {
@@ -37,6 +47,17 @@ export class ConsultasDeAprobacionDrizzle implements ConsultasDeAprobacion {
       recibosSinDocumentoExcedido: await contar('dias_sin_dpi_excedidos'),
       recibosConEmbargoFijadoSobreElTope: await contar('embargo_fijado_excede_limite'),
     };
+  }
+
+  /** Las de los recibos que no se pudieron comparar con el mínimo, con cuántas personas son. */
+  async localidadesSinDepartamento(planillaId: string): Promise<LocalidadSinDepartamento[]> {
+    return transaccionEnCurso()
+      .select({ id: localidades.id, nombre: localidades.nombre, personas: count() })
+      .from(recibos)
+      .innerJoin(localidades, eq(localidades.id, recibos.localidadId))
+      .where(and(eq(recibos.planillaId, planillaId), conAviso('localidad_sin_departamento')))
+      .groupBy(localidades.id, localidades.nombre)
+      .orderBy(asc(localidades.nombre));
   }
 
   /** Compara los recibos visibles con los que la base cuenta sin limitar por alcance (`planilla.recibos_de_la_planilla`). */

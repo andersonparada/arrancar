@@ -115,6 +115,7 @@ function usoDe(escenario: EscenarioDeLabores): puertos.UsoDeLabores {
   return {
     formaEnUso: async (id) => escenario.usadas.has(id),
     precioEnUso: async (id) => escenario.usadas.has(id),
+    diasSinSiembra: async () => [],
     ultimoDiaConPrecio: async () => escenario.ultimoDia,
   };
 }
@@ -125,6 +126,16 @@ export const finca = (id: string, nombre = 'La finca'): puertos.LocalidadDeLabor
   departamentoCodigo: '05',
   activo: true,
 });
+
+const SIN_ENLACES: DependenciasDePrecios['cultivos'] = {
+  enlaces: async () => ({ seDice: false, libres: [], enlazados: [] }),
+  enlazar: async () => ({ enlazados: 0 }),
+};
+
+const SIN_PENDIENTES: DependenciasDePrecios['pendientes'] = {
+  tomarDias: async () => undefined,
+  completar: async () => ({ renglones: 0, sinVer: 0, enPlanillaCerrada: false }),
+};
 
 const escenarioInicial = (): EscenarioDeLabores => ({
   modulos: new Set(['planilla']),
@@ -145,6 +156,7 @@ export function escenarioDeLabores() {
     auditoria,
     reloj: new RelojFijo('2026-12-23'),
     modulos: { activosPara: async () => escenario.modulos },
+    cultivos: SIN_ENLACES,
     labores,
     consultas: labores,
     precios,
@@ -153,10 +165,7 @@ export function escenarioDeLabores() {
     localidades: { visibles: async () => escenario.localidades },
     sembrar: { ejecutar: async () => {} },
     minimos: minimosDe(escenario),
-    pendientes: {
-      tomarDias: async () => undefined,
-      completar: async () => ({ renglones: 0, sinVer: 0, enPlanillaCerrada: false }),
-    },
+    pendientes: SIN_PENDIENTES,
   };
   return { escenario, labores, precios, auditoria, dependencias };
 }

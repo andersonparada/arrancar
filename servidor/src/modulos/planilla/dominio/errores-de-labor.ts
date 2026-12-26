@@ -28,6 +28,14 @@ export class FormaDeLaborConPrecios extends ReglaDeNegocioInfringida {
   }
 }
 
+export class LaborDeCultivosYaEnlazada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'labor_de_cultivos_ya_enlazada';
+
+  constructor() {
+    super('Esa labor de Cultivos ya está enlazada con otra. Elija otra.');
+  }
+}
+
 export class FormaNoLlevaPrecio extends ReglaDeNegocioInfringida {
   readonly codigo = 'precio_no_aplica';
 

@@ -43,9 +43,14 @@ export interface LaborDto extends Omit<DatosDeLabor, 'destinoDelCosto'> {
   destinoDelCosto: DatosDeLabor['destinoDelCosto'];
   activo: boolean;
   formas: FormaDeLaborDto[];
+  /** Al enlazarla: días ya anotados sin siembra y sin planilla aprobada, que no cambian solos. */
+  diasSinSiembra?: string[];
 }
 
-export type SolicitudDeLabor = DatosDeLabor;
+export interface SolicitudDeLabor extends DatosDeLabor {
+  /** La labor de Cultivos con la que se enlaza al guardar («¿En qué se trabaja?»: en una siembra). */
+  tipoDeLaborId?: string | null;
+}
 
 /** Sin concepto se usa el de ley de su forma; sin `usaJornalDeLaPersona`, lo propio de la forma. */
 export type SolicitudDeForma = Omit<DatosDeForma, 'conceptoId' | 'usaJornalDeLaPersona'> & {

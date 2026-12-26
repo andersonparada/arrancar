@@ -11,9 +11,13 @@ import { conCultivos, type DependenciasDeLabores } from './dependencias-de-labor
 export async function datosDeLaLabor(
   dependencias: Pick<DependenciasDeLabores, 'modulos'>,
   operador: Operador,
-  { solicitud, actual }: { solicitud: SolicitudDeLabor; actual: DatosDeLabor | null },
+  { solicitud: pedida, actual }: { solicitud: SolicitudDeLabor; actual: DatosDeLabor | null },
 ): Promise<DatosDeLabor> {
-  if (await conCultivos(dependencias, operador)) return solicitud;
+  const { tipoDeLaborId, ...solicitud } = pedida;
+  if (await conCultivos(dependencias, operador)) {
+    return tipoDeLaborId ? { ...solicitud, destinoDelCosto: 'comun_del_campo' } : solicitud;
+  }
+  if (tipoDeLaborId) throw new LaborInvalida('La labor de Cultivos no es válida.');
   if (solicitud.destinoDelCosto === 'comun_del_campo') throw new LaborInvalida('El destino del costo no es válido.');
   const guardado = actual?.destinoDelCosto === 'comun_del_campo' && solicitud.destinoDelCosto === null;
   return guardado ? { ...solicitud, destinoDelCosto: 'comun_del_campo' } : solicitud;

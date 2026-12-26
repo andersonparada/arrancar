@@ -76,7 +76,9 @@ describe.skipIf(!process.env['DEMO_COMPLETA'])('la hoja de la reunión con la de
     const duena = await sesiones.de(DUENA_DE_LA_FINCA);
     const planillas = await duena.get<{ id: string; estado: string; totalNeto: string }[]>(PLANILLAS);
     const semana = planillas.find(({ estado }) => estado === 'calculada')!;
-    await duena.post(`${PLANILLAS}/${semana.id}/aprobar`, {});
+    await duena.post(`${PLANILLAS}/${semana.id}/aprobar`, {
+      motivoDiasSinAnotar: 'Semana de ejemplo: no se anotaron todos los días',
+    });
     // Los 14,014.14 de T-1 en esa semana; de lo estimado queda solo el día guardado hoy.
     expect(await costoDeT1(duena)).toMatchObject({ registrado: 16_306_892, estimado: 176_489 });
     await expect(pagarEnEfectivo(duena, { planillaId: semana.id, monto: semana.totalNeto, fecha: hoy })).resolves.toBe(
