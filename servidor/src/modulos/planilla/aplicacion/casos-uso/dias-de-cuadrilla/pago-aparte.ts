@@ -13,7 +13,7 @@ import type { AvisoDelDia } from '../../dto/dia-de-cuadrilla.dto.js';
 import type { LugarDelMinimo } from '../../puertos/puertos-de-atencion.js';
 import type { DiaDeLaOficina } from './cambio-de-la-oficina.js';
 import type { DependenciasDeAtencion } from './dependencias-de-dias.js';
-import { crearNovedad, laboresDe, type PorPagar } from './pago-de-la-revision.js';
+import { crearNovedad, jornadaDeEseDia, laboresDe, type PorPagar } from './pago-de-la-revision.js';
 
 /** Con qué se paga aparte: una novedad que ya existe, o el monto que se escribe ahora. */
 export type PagoAparte = { novedadId: string } | { conceptoId: string; monto: string };
@@ -118,7 +118,8 @@ export function horasDeLaRevision({ revision, dia }: PorPagar, jornada: number):
 function deLasLabores(porPagar: PorPagar, jornada: number) {
   const { causa, horas } = porPagar.revision;
   const esperan = causa === 'descanso_o_asueto' ? null : aCentavos(horas!);
-  return tarifasDeLasLabores(laboresDe(porPagar), { jornada, esperan });
+  const horasDelDia = jornadaDeEseDia(porPagar, jornada);
+  return tarifasDeLasLabores(laboresDe(porPagar), { jornada, horasDelDia, esperan });
 }
 
 /** Lo menos que toca por lo que esperaba la revisión, con el mínimo, el jornal y la labor de la persona ese día. */

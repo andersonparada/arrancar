@@ -4,6 +4,7 @@ import { precioQueRige } from '../../../dominio/reglas-de-precio.js';
 import type * as dto from '../../dto/dia-de-cuadrilla.dto.js';
 import type { DependenciasDeDias } from './dependencias-de-dias.js';
 import { filasDePersonas } from './filas-de-personas.js';
+import { horarioDeLaFecha, puedeResponderElHorario } from './horario-del-dia.js';
 import {
   formaDeLaPantalla,
   lugaresDeLaPantalla,
@@ -24,6 +25,9 @@ function anotadasEn(borrador: dto.BorradorDeLaPantalla | null): string[] {
   return personas.flatMap(({ trabajadorId }) => (typeof trabajadorId === 'string' ? [trabajadorId] : []));
 }
 
+/** Sin siembras donde elegir, la pantalla no recibe el dato. */
+const conSiembras = <T>(siembras: T[]) => (siembras.length > 0 ? { siembras } : {});
+
 export class PrepararDiaDeCuadrilla {
   constructor(private readonly dependencias: DependenciasDeDias) {}
 
@@ -32,30 +36,50 @@ export class PrepararDiaDeCuadrilla {
    * elegir, si el día ya está anotado y la última semana. Sin precios ni cantidades.
    * @throws RecursoNoEncontrado, JornadaEnFechaFutura, FechaFueraDeLaCuadrilla…
    */
-  ejecutar(operador: Operador, consulta: dto.ConsultaDeLaPantalla): Promise<dto.PantallaDelDiaDto> {
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      const cuadrilla = await cuadrillaDelDia(this.dependencias, operador, consulta);
-      const { localidadId, fecha, cuadrillaId } = consulta;
-      const de = { cuadrillaId, localidadId, fecha, grupoDePagoId: cuadrilla.grupoDePagoId };
-      const { consultas } = this.dependencias;
-      const anotado = await consultas.anotado(cuadrillaId, localidadId, fecha);
-      const lugares = await lugaresDeLaPantalla(this.dependencias, operador, consulta);
-      const { tarjetas, ...personas } = await this.conElBorrador(operador, de);
-      return {
-        cuadrilla: { id: cuadrillaId, nombre: cuadrilla.nombre },
-        localidadId,
-        fecha,
-        diaId: anotado?.id ?? null,
-        hayJornada: await consultas.hayJornada(cuadrillaId, localidadId, fecha),
-        ...personas,
-        tarjetas: tarjetasQueSeProponen(tarjetas, lugares),
-        ultimoConGente: await this.ultimoConGente(de, personas.personas),
-        gentePosteriorDesde: await this.dependencias.propuesta.gentePosteriorDesde(de),
-        ...(lugares.siembras.length > 0 ? { siembras: lugares.siembras } : {}),
-        formas: await this.formas(de, lugares),
-        semana: await this.semana(de),
-      };
-    });
+  ejecutar(
+    operador: Operador,
+    consulta: dto.ConsultaDeLaPantalla,
+    permisos: dto.PermisosDelDia,
+  ): Promise<dto.PantallaDelDiaDto> {
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => ({
+      ...(await this.pantalla(operador, consulta)),
+      horario: await this.horario(operador, consulta, permisos),
+    }));
+  }
+
+  private async pantalla(
+    operador: Operador,
+    consulta: dto.ConsultaDeLaPantalla,
+  ): Promise<Omit<dto.PantallaDelDiaDto, 'horario'>> {
+    const { nombre, grupoDePagoId } = await cuadrillaDelDia(this.dependencias, operador, consulta);
+    const { localidadId, fecha, cuadrillaId } = consulta;
+    const [de, { consultas, propuesta }] = [{ cuadrillaId, localidadId, fecha, grupoDePagoId }, this.dependencias];
+    const diaId = (await consultas.anotado(cuadrillaId, localidadId, fecha))?.id ?? null;
+    const lugares = await lugaresDeLaPantalla(this.dependencias, operador, consulta);
+    const { tarjetas, ...personas } = await this.conElBorrador(operador, de);
+    return {
+      cuadrilla: { id: cuadrillaId, nombre },
+      localidadId,
+      fecha,
+      diaId,
+      hayJornada: await consultas.hayJornada(cuadrillaId, localidadId, fecha),
+      ...personas,
+      tarjetas: tarjetasQueSeProponen(tarjetas, lugares),
+      ultimoConGente: await this.ultimoConGente(de, personas.personas),
+      gentePosteriorDesde: await propuesta.gentePosteriorDesde(de),
+      ...conSiembras(lugares.siembras),
+      formas: await this.formas(de, lugares),
+      semana: await this.semana(de),
+    };
+  }
+
+  private async horario(
+    operador: Operador,
+    consulta: dto.ConsultaDeLaPantalla,
+    permisos: dto.PermisosDelDia,
+  ): Promise<dto.HorarioDelDiaDto> {
+    const { modo, horas } = await horarioDeLaFecha(this.dependencias, consulta);
+    return { modo, horas, puedeResponder: await puedeResponderElHorario(this.dependencias, operador, permisos) };
   }
 
   private async conElBorrador(operador: Operador, de: CuadrillaDeLaPropuesta) {

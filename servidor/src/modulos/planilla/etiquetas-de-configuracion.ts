@@ -11,6 +11,11 @@ export const ETIQUETAS_DE_PLANILLA: EtiquetasDeConfiguracion = {
     destajo_y_horas: 'Solo a los días de tareas u horas',
     apagado: 'No pagarlo',
   },
+  'planilla.dias.dia_corto_por_hora': {
+    dia_completo: 'El día ordinario completo',
+    minimo_garantizado: 'Las horas, con el mínimo garantizado',
+  },
+  'planilla.dias.quien_dice_el_dia_corto': { caporal: 'El caporal', oficina: 'Solo la oficina' },
   'planilla.cuadrillas.jornadas_sin_repartir_al_aprobar': {
     bloquear: 'Bloquear',
     avisar: 'Avisar y dejar seguir',

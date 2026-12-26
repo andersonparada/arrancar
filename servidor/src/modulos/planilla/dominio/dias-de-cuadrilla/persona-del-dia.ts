@@ -46,6 +46,10 @@ export interface PersonaDelDia {
   tipoDePago: 'sueldo' | 'jornal' | 'destajo' | 'mixto';
   /** Si la fecha es su asueto o su descanso; `mas_de_medio_dia` es el medio asueto, que solo cuenta pasado el medio día. */
   descanso: DescansoDelDia;
+  /** Las horas del día corto que se le aplican, en centésimas; nulas o sin ellas, el día es de su jornada. */
+  horasCortas?: number | null;
+  /** Por hora, en el día corto no se completa el día: solo lo protege el mínimo. */
+  porHoraSoloMinimo?: boolean;
   /** Con qué concepto se paga su jornal. */
   conceptoDelJornal: string;
   renglones: RenglonDeLaPersona[];
@@ -55,6 +59,10 @@ export interface PersonaPartida {
   persona: PersonaDelDia;
   partes: PartesDeLaPersona;
 }
+
+/** Las horas sobre las que se mide su parte ese día: las del día corto o las de su jornada. */
+export const jornadaDelDia = ({ jornada, horasCortas }: Pick<PersonaDelDia, 'jornada' | 'horasCortas'>): number =>
+  horasCortas ?? jornada;
 
 export const conSueldo = ({ tipoDePago }: PersonaDelDia) => tipoDePago === 'sueldo';
 export const conJornal = ({ tipoDePago }: PersonaDelDia) => tipoDePago === 'jornal' || tipoDePago === 'mixto';

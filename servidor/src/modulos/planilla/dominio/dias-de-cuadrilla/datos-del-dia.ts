@@ -69,6 +69,8 @@ export interface DiaEscrito {
   localidadId: string;
   fecha: string;
   nadieTrabajo: boolean;
+  /** El horario corto con que se anota el día (p. ej. «4»); nulo, el día corriente. */
+  horasDelDiaCorto?: string | null | undefined;
   personas: PersonaEscrita[];
   tarjetas: TarjetaEscrita[];
 }

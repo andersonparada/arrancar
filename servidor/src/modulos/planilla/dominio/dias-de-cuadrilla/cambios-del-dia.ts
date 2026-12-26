@@ -22,6 +22,7 @@ export interface AsistenciaComparable {
   horas: string | null;
   horasExtra: string | null;
   conSueldo: boolean;
+  parteDeLaJornada?: string | null;
 }
 
 export interface RenglonComparable {
@@ -87,7 +88,9 @@ function loEscrito({ asistencia: a, renglones }: PersonaComparable): string {
     .map((r) => JSON.stringify([r.tarjetaId, numero(r.parte), numero(r.horas), numero(r.cantidad)]))
     .sort();
   const { situacion, causaDelDiaIncompleto: causa } = a;
-  return JSON.stringify([situacion, numero(a.parte), causa, numero(a.horas), numero(a.horasExtra), suyos]);
+  const delDiaCorto = numero(a.parteDeLaJornada ?? null);
+  const suyo = [situacion, numero(a.parte), causa, numero(a.horas), numero(a.horasExtra), delDiaCorto];
+  return JSON.stringify([...suyo, suyos]);
 }
 
 /** Además, con qué se le paga: un pendiente que ya se puede pagar también es un cambio. */

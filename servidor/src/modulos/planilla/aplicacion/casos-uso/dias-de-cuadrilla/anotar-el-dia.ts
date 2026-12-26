@@ -94,7 +94,9 @@ export async function planearElDia(dependencias: DependenciasDeDias, operador: O
   const leido = await leerPersonas(dependencias, operador, escrito);
   const yaEstaban = dia.yaEstaban ?? new Set<string>();
   await exigirElGrupo(dependencias, operador, { leido, grupo: dia.cuadrilla.grupoDePagoId, yaEstaban });
-  const personas = armarPersonas(fichas.escrito, dia.formas, leido);
+  const porHoraSoloMinimo =
+    !!fichas.escrito.horasDelDiaCorto && (await dependencias.delDiaCorto.porHoraSoloMinimo(operador));
+  const personas = armarPersonas(fichas.escrito, dia.formas, { ...leido, porHoraSoloMinimo });
   const planes = await planear(dependencias, operador, { ...dia, personas, leido });
   exigirTopeDeUnDia(planes, leido);
   const porEstimar = { fecha: dia.solicitud.fecha, planes, condiciones: leido.condiciones, formas: dia.formas.formas };

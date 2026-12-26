@@ -8,6 +8,7 @@ import { datosDeLasFilas, planearElDia, type DiaAbierto } from './anotar-el-dia.
 import type { DependenciasDeCorreccion } from './dependencias-de-dias.js';
 import * as cambiar from './dia-por-cambiar.js';
 import { compararElDia } from './escribir-la-correccion.js';
+import { exigirHorario } from './horario-del-dia.js';
 import { leerFormas } from './leer-para-guardar.js';
 
 export interface PeticionDeCorreccionDeDia {
@@ -23,14 +24,24 @@ function comoEnvio({ dia }: cambiar.DiaLeido, solicitud: SolicitudDeCorreccionDe
   return { ...contenido, cuadrillaId, localidadId, fecha };
 }
 
+/** Con qué horario se anotó el día: es el que manda al corregirlo. */
+const horarioGuardado = ({ dia, detalle }: cambiar.DiaLeido) => ({
+  horas: dia.horasDelDiaCorto,
+  dijoElSabado: detalle.asistencias.some(
+    (a) => a.causaDelDiaIncompleto === 'horario_normal' && a.parteDeLaJornada === null,
+  ),
+});
+
 async function abrir(
   dependencias: DependenciasDeCorreccion,
-  leido: cambiar.DiaLeido,
-  { solicitud, permisos }: PeticionDeCorreccionDeDia,
+  operador: Operador,
+  { leido, peticion }: { leido: cambiar.DiaLeido; peticion: PeticionDeCorreccionDeDia },
 ): Promise<DiaAbierto> {
+  const { solicitud, permisos } = peticion;
   const envio = comoEnvio(leido, solicitud);
   exigirEnvioCoherente(envio);
   const cuadrilla = await cuadrillaExistente(dependencias.cuadrillas, leido.dia.cuadrillaId);
+  await exigirHorario(dependencias, operador, { solicitud: envio, permisos, guardado: horarioGuardado(leido) });
   const { grupoDePagoId, id: diaId } = leido.dia;
   const delDia = new Set(leido.detalle.tarjetas.map(({ formaDeLaborId }) => formaDeLaborId));
   return {
@@ -54,7 +65,7 @@ export async function prepararCorreccion(
   const ids = peticion.solicitud.personas.flatMap(({ trabajadorId }) => trabajadorId ?? []);
   // Cuentan también las planillas de quienes se quitan, que el plan (solo lo enviado) no ve.
   const { planillas, pagos } = await cambiar.tomarAlDia(dependencias, leido, ids);
-  const abierto = await abrir(dependencias, leido, peticion);
+  const abierto = await abrir(dependencias, operador, { leido, peticion });
   const plan = await planearElDia(dependencias, operador, abierto);
   const enPlanilla = cambiar.enPlanillaPorPersona(leido, pagos);
   const datos = datosDeLasFilas(operador, abierto, plan);

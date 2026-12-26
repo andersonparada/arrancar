@@ -4,6 +4,7 @@ import { configuracionDeAnticipos } from './configuracion-de-anticipos.js';
 import { configuracionDeDescuentos } from './configuracion-de-descuentos.js';
 import { configuracionDeCuadrillas } from './configuracion-de-cuadrillas.js';
 import { configuracionDelMinimo } from './configuracion-del-minimo.js';
+import { configuracionDeDias } from './configuracion-de-dias.js';
 import { configuracionDeAprobacion } from './configuracion-de-aprobacion.js';
 import { configuracionDeContingencia } from './configuracion-de-contingencia.js';
 import { configuracionDeDescuentosDelFiniquito } from './configuracion-de-descuentos-del-finiquito.js';
@@ -178,4 +179,5 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
   ...configuracionDeContabilidad,
   ...configuracionDeCuadrillas,
   ...configuracionDelMinimo,
+  ...configuracionDeDias,
 ];

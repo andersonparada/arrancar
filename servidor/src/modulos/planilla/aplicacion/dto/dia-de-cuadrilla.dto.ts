@@ -22,12 +22,15 @@ export interface SolicitudDeDia extends Omit<dia.DiaEscrito, 'personas'> {
 /** Quién puede dar de alta y cómo ve: lo decide el controlador con los permisos de la solicitud. */
 export interface PermisosDelDia {
   puedeDarDeAlta: boolean;
+  /** Puede fijar horarios cortos: es «la oficina». */
+  puedeFijarElHorario: boolean;
   vista: VistaDelTrabajador;
 }
 
 /** El borrador del día (§7.6): ids, situaciones, causas, partes y cantidades; de una persona nueva, solo el nombre. */
 export interface ContenidoDeBorrador {
   nadieTrabajo: boolean;
+  horasDelDiaCorto?: string | null;
   personas: unknown[];
   tarjetas: unknown[];
 }
@@ -150,6 +153,14 @@ export interface PantallaDelDiaDto {
   borrador: BorradorDeLaPantalla | null;
   /** Los últimos siete días, con el día anotado si lo hay. */
   semana: { fecha: string; diaId: string | null }[];
+  /** El horario que rige esa fecha y si quien pregunta puede decirlo cuando no hay ninguno. */
+  horario: HorarioDelDiaDto;
+}
+
+export interface HorarioDelDiaDto {
+  modo: 'corto' | 'todo_el_dia' | 'se_pregunta';
+  horas: string | null;
+  puedeResponder: boolean;
 }
 
 /** Lo que hace falta saber de la cuadrilla y su puesto antes de dar de alta a alguien desde el día. */

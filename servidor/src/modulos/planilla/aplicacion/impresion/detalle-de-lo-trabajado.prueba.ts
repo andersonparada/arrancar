@@ -177,4 +177,23 @@ describe('el recibo con el detalle de lo trabajado', () => {
     expect(fechasEnPalabras(['2027-01-02', '2026-12-30', '2026-12-31'])).toBe('30 y 31 de diciembre y 2 de enero');
     expect(renglonesDeLabores(['Corte', 'Limpia', 'Ensarte'], 16)).toEqual(['Corte, Limpia y', 'Ensarte']);
   });
+
+  it('en el día corto dice que cuenta completo, o cuántas de sus horas trabajó', () => {
+    const corto = (novedadId: string, cambios: Partial<DetalleDeNovedad>) =>
+      detalleDe({ novedadId, horasDelDiaCorto: '4.00', ...cambios });
+    const { trabajado } = boleta(
+      [tarea('a', '1.00'), tarea('b', '1.00')],
+      [
+        corto('a', { fecha: '2026-01-10', causa: 'horario_normal' }),
+        corto('b', { fecha: '2026-01-17', causa: 'acordado', parte: '0.7500' }),
+      ],
+    );
+
+    expect(trabajado?.notas).toEqual(
+      expect.arrayContaining([
+        '10/01/2026: Jornada normal de 4 horas: cuenta el día completo.',
+        '17/01/2026: Trabajó 3 de las 4 horas de ese día.',
+      ]),
+    );
+  });
 });

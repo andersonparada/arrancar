@@ -19,6 +19,8 @@ export interface FilaDeDia extends UbicacionDelDia {
   fecha: string;
   nadieTrabajo: boolean;
   sinCambiosDeAsistencia: boolean;
+  /** El horario corto con que se anotó; nulo, día corriente. */
+  horasDelDiaCorto: string | null;
 }
 
 interface FilaDelDetalle extends UbicacionDelDia {
@@ -35,6 +37,9 @@ export interface FilaDeAsistencia extends FilaDelDetalle {
   horasExtra: string | null;
   conSueldo: boolean;
   altaEnElDia: boolean;
+  /** Horas del día corto entre su jornada; nula: no se le aplicó. */
+  parteDeLaJornada: string | null;
+  porHoraSoloMinimo: boolean;
 }
 
 export interface FilaDeTarjeta extends FilaDelDetalle {

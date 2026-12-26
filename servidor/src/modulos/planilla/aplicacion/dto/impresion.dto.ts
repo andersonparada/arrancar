@@ -38,6 +38,8 @@ export interface DetalleDeNovedad {
   causa: CausaDelDiaIncompleto | null;
   /** La parte del día que la persona trabajó, según la asistencia. */
   parte: string | null;
+  /** El horario corto de ese día, solo si a la persona se le aplicó. */
+  horasDelDiaCorto?: string | null;
   /** La puso la oficina al atender el día («Se pagó aparte»): no es de ninguna labor. */
   pagadaAparte: boolean;
 }

@@ -1,11 +1,12 @@
 import type { ModoDeCantidad } from './datos-del-dia.js';
+import { conCausaDelDiaCorto } from './dia-corto.js';
 import { seTrabajoEnDescanso } from './descanso-o-asueto.js';
 import { DiaNoSePuedeGuardar } from './errores-de-dia.js';
 import { exigirBienEscrito } from './exigencias-del-dia.js';
 import { revisarHoras, type RevisionDelPlan } from './horas-por-revisar.js';
 import { novedadesDeLaPersona, type ConceptosDelDia, type NovedadesDeLaPersona } from './novedades-de-la-persona.js';
 import { partirElDia, type PartesDeLaPersona } from './partes-del-dia.js';
-import type { PersonaDelDia, PersonaPartida, RenglonDeLaPersona } from './persona-del-dia.js';
+import { jornadaDelDia, type PersonaDelDia, type PersonaPartida, type RenglonDeLaPersona } from './persona-del-dia.js';
 import { repartirTotal } from './reparto-de-total.js';
 
 export interface TotalDeTarjeta {
@@ -31,9 +32,9 @@ export interface PlanDeLaPersona extends NovedadesDeLaPersona {
 }
 
 function partir(persona: PersonaDelDia): PersonaPartida {
-  const partes = partirElDia(persona.renglones, persona);
+  const partes = partirElDia(persona.renglones, { ...persona, jornada: jornadaDelDia(persona) });
   const renglones = persona.renglones.map((r, i) => ({ ...r, horasExtraDeLaLabor: partes.extras[i]! }));
-  return { persona: { ...persona, renglones }, partes };
+  return { persona: { ...conCausaDelDiaCorto(persona, partes.trabajada), renglones }, partes };
 }
 
 interface DeLaTarjeta {

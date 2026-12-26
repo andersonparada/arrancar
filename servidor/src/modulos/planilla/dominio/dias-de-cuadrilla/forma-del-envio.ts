@@ -48,9 +48,10 @@ function exigirUnasHorasSolas({ personas }: DiaPorAnotar): void {
   }
 }
 
-/** La jornada normal corta solo se ofrece en sábado. */
-function exigirSabadoSiEsSuHorario({ fecha, personas }: DiaPorAnotar): void {
-  if (diaDeLaSemana(fecha) !== SABADO && personas.some((p) => p.causaDelDiaIncompleto === 'horario_normal')) {
+/** Sin horario corto, la jornada normal corta solo se ofrece en sábado. */
+function exigirSabadoSiEsSuHorario({ fecha, personas, horasDelDiaCorto }: DiaPorAnotar): void {
+  if (horasDelDiaCorto || diaDeLaSemana(fecha) === SABADO) return;
+  if (personas.some((p) => p.causaDelDiaIncompleto === 'horario_normal')) {
     throw diaInvalido('«Así es nuestro sábado» solo va en un día sábado.');
   }
 }

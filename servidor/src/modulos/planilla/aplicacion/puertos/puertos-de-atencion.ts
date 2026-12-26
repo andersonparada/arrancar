@@ -64,6 +64,9 @@ export interface AsistenciaPorCompletar {
   /** La del día: con ella rige el precio. */
   localidadId: string;
   conSueldo: boolean;
+  /** Las horas del día corto que se le aplicaron, en centésimas. */
+  horasCortas?: number | null;
+  porHoraSoloMinimo?: boolean;
   causa: dia.CausaDelDiaIncompleto | null;
   /** Diezmilésimas de día. */
   trabajada: number;

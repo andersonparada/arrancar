@@ -3,7 +3,7 @@ import type { CausaDelDiaIncompleto } from './datos-del-dia.js';
 import { novedadesDeLosRenglones, type ConceptosDelDia, type NovedadesDeLaPersona } from './novedades-de-la-persona.js';
 import { recortadas } from './horas-por-revisar.js';
 import { separarHoras } from './partes-del-dia.js';
-import type { PersonaDelDia, PersonaPartida, RenglonDeLaPersona } from './persona-del-dia.js';
+import { jornadaDelDia, type PersonaDelDia, type PersonaPartida, type RenglonDeLaPersona } from './persona-del-dia.js';
 
 export type RenglonGuardado = Omit<RenglonDeLaPersona, 'tarjeta' | 'parte' | 'horasExtraDeLaLabor'> & {
   /** La guardada, en diezmilésimas. */
@@ -19,6 +19,8 @@ export interface PersonaGuardada {
   tipoDePago: TipoDePago;
   /** Centésimas de hora de su jornada. */
   jornada: number;
+  horasCortas?: number | null;
+  porHoraSoloMinimo?: boolean;
   /** Centésimas de las horas extra que están o estuvieron por revisar. */
   horasQueEsperan: number;
   /** Con qué concepto se paga su jornal. */
@@ -31,8 +33,8 @@ export interface PersonaGuardada {
  * recortan desde el final (§6.3).
  */
 export function partirLoGuardado(guardada: PersonaGuardada & { horasExtra?: number | null }) {
-  const { renglones, jornada, trabajada, horasQueEsperan, horasExtra = null } = guardada;
-  const { ordinarias, extras } = separarHoras(renglones, jornada);
+  const { renglones, trabajada, horasQueEsperan, horasExtra = null } = guardada;
+  const { ordinarias, extras } = separarHoras(renglones, jornadaDelDia(guardada));
   const persona = {
     ...guardada,
     situacion: 'presente',

@@ -18,6 +18,8 @@ export interface PersonaDelDiaGuardado {
   causaDelDiaIncompleto: dia.CausaDelDiaIncompleto | null;
   horasExtra: string | null;
   conSueldo: boolean;
+  /** Horas del día corto entre su jornada; nula: no se le aplicó. */
+  parteDeLaJornada: string | null;
   /** Con valor, sale con candado: no se puede cambiar desde el día. */
   enPlanilla: PlanillaQueLaTomo | null;
   revisiones: {
@@ -60,6 +62,8 @@ export interface DiaGuardadoDto {
   version: number;
   estado: dia.EstadoDeDia;
   nadieTrabajo: boolean;
+  /** El horario corto con que se anotó; nulo, día corriente. */
+  horasDelDiaCorto: string | null;
   motivoDeAnulacion: string | null;
   personasQueNoVe: number;
   personas: PersonaDelDiaGuardado[];

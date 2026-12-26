@@ -1,4 +1,5 @@
 import type { DiaEscrito } from '../../../dominio/dias-de-cuadrilla/datos-del-dia.js';
+import { parteDeLaJornada } from '../../../dominio/dias-de-cuadrilla/dia-corto.js';
 import { DIA_ENTERO } from '../../../dominio/dias-de-cuadrilla/partes-del-dia.js';
 import { precioQueFalta } from '../../../dominio/dias-de-cuadrilla/pendientes-del-dia.js';
 import { conSueldo } from '../../../dominio/dias-de-cuadrilla/persona-del-dia.js';
@@ -53,20 +54,43 @@ export function filasDeTarjetas({ escrito, dia, formas }: DatosDeLasFilas): fila
   });
 }
 
-export function filaDeAsistencia(
-  { persona, partes }: PlanDeLaPersona,
-  { dia, altas }: DatosDeLasFilas,
-): filas.FilaDeAsistencia {
-  const trabajada = partes?.trabajada ?? 0;
-  const incompleto = persona.situacion === 'presente' && trabajada < DIA_ENTERO;
+type ColumnasDelDia = Pick<
+  filas.FilaDeAsistencia,
+  'parte' | 'causaDelDiaIncompleto' | 'parteDeLaJornada' | 'porHoraSoloMinimo'
+>;
+
+/** Ante la duda no se reduce lo que se debe: sin causa escrita es `empresa`. */
+function causaDe({ persona }: PlanDeLaPersona, trabajada: number, delDiaCorto: boolean) {
+  if (persona.situacion === 'presente' && trabajada < DIA_ENTERO) return persona.causa ?? 'empresa';
+  return delDiaCorto ? 'horario_normal' : null;
+}
+
+/** La proporción del día corto contra la jornada y cómo se paga ahí a quien va por hora. */
+function delDiaCorto({
+  persona,
+  partes,
+}: PlanDeLaPersona): Pick<ColumnasDelDia, 'parteDeLaJornada' | 'porHoraSoloMinimo'> {
+  const deLaJornada = partes ? parteDeLaJornada(persona) : null;
+  if (deLaJornada === null) return { parteDeLaJornada: null, porHoraSoloMinimo: false };
+  return { parteDeLaJornada: enDias(deLaJornada), porHoraSoloMinimo: persona.porHoraSoloMinimo === true };
+}
+
+/** La parte trabajada, por qué no fue entera y, en el día corto, cuánto pesa contra la jornada. */
+function delDia(plan: PlanDeLaPersona): ColumnasDelDia {
+  const trabajada = plan.partes?.trabajada ?? 0;
+  const corto = delDiaCorto(plan);
+  const causaDelDiaIncompleto = causaDe(plan, trabajada, corto.parteDeLaJornada !== null);
+  return { ...corto, parte: enDias(trabajada), causaDelDiaIncompleto };
+}
+
+export function filaDeAsistencia(plan: PlanDeLaPersona, { dia, altas }: DatosDeLasFilas): filas.FilaDeAsistencia {
+  const { persona, partes } = plan;
   return {
     ...dia,
+    ...delDia(plan),
     id: nuevoId(),
     trabajadorId: persona.trabajadorId,
     situacion: persona.situacion,
-    parte: enDias(trabajada),
-    /** Ante la duda no se reduce lo que se debe: sin causa escrita es `empresa`. */
-    causaDelDiaIncompleto: incompleto ? (persona.causa ?? 'empresa') : null,
     horas: partes ? enCentesimas(persona.horas) : null,
     horasExtra: partes ? enCentesimas(persona.horasExtra) : null,
     conSueldo: conSueldo(persona),

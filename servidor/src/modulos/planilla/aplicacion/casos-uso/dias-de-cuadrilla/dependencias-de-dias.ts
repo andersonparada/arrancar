@@ -15,6 +15,8 @@ import type { MinimosDeLabores, RepositorioDePrecios } from '../../puertos/puert
 import type { RepositorioDeNovedades } from '../../puertos/puertos-de-novedades.js';
 import type { ConsultasDeJornadas, RepositorioDeCuadrillas } from '../../puertos/puertos-de-cuadrillas.js';
 import type { ConsultasDeUbicacion } from '../../puertos/puertos-de-la-ficha.js';
+import type { RepositorioDeHorariosCortos } from '../../puertos/puertos-de-horarios-cortos.js';
+import type { PoliticasDelDiaCorto } from '../../puertos/politicas-del-dia-corto.js';
 import type { RegistroDeOperaciones } from '../../puertos/registro-de-operaciones.js';
 import type { LaboresEnCultivos } from '../../puertos/labores-en-cultivos.js';
 import type { SembrarConceptosDeLey } from '../conceptos/sembrar-conceptos-de-ley.js';
@@ -35,6 +37,8 @@ export interface DependenciasDeAtencion extends DependenciasDeCorreccion {
 
 export interface DependenciasDeDias extends DependenciasDeLasAltas {
   cultivos: LaboresEnCultivos;
+  horarios: Pick<RepositorioDeHorariosCortos, 'listar'>;
+  delDiaCorto: PoliticasDelDiaCorto;
   minimos: Pick<MinimosDeLabores, 'diario'>;
   estimado: LectorDeReglasDelEstimado;
   calendario: Pick<CalendarioLaboralDePlanilla, 'asuetosDelAnio'>;

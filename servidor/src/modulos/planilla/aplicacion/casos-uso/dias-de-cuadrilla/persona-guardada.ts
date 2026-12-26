@@ -21,6 +21,8 @@ export function personaGuardada(
     tipoDePago: asistencia.conSueldo ? 'sueldo' : deHoy,
     jornada: horasOrdinariasDelDia(condicion.jornada, condicion.horasSemanales),
     horasQueEsperan: asistencia.horasQueEsperan,
+    horasCortas: asistencia.horasCortas ?? null,
+    porHoraSoloMinimo: asistencia.porHoraSoloMinimo ?? false,
     conceptoDelJornal: condicion.conceptoPorDiaId ?? jornal,
     renglones: asistencia.renglones.map((r) => ({
       ...r,

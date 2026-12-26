@@ -20,14 +20,19 @@ export interface TarifasDeLasLabores {
 export interface LoQueSeMide {
   /** Centésimas de las horas de su jornada. */
   jornada: number;
+  /** Las horas sobre las que se midió ese día, si tuvo horario corto. */
+  horasDelDia?: number;
   /** Centésimas de las horas extra que esperaban; nulas en el descanso o asueto. */
   esperan: number | null;
 }
 
 /** Las labores por hora donde quedaron las horas que esperan; si se escribieron aparte o es descanso, todas. */
-function lasQueMandan(labores: readonly LaborDelPago[], { jornada, esperan }: LoQueSeMide): readonly LaborDelPago[] {
+function lasQueMandan(
+  labores: readonly LaborDelPago[],
+  { jornada, horasDelDia = jornada, esperan }: LoQueSeMide,
+): readonly LaborDelPago[] {
   if (esperan === null) return labores;
-  const porLabor = esperanPorLabor(labores, jornada, esperan);
+  const porLabor = esperanPorLabor(labores, horasDelDia, esperan);
   const conHoras = labores.filter((_, i) => porLabor[i]! > 0);
   return conHoras.length > 0 ? conHoras : labores;
 }

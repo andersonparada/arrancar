@@ -1,6 +1,6 @@
 import { DiaNoSePuedeGuardar, diaInvalido } from './errores-de-dia.js';
 import { DIA_ENTERO, MEDIO } from './partes-del-dia.js';
-import { conSueldo, type PersonaPartida } from './persona-del-dia.js';
+import { conSueldo, jornadaDelDia, type PersonaPartida } from './persona-del-dia.js';
 
 /** El pago por día va en medios días: cada precio suma ½ o 1. Con «Vino unas horas» se paga la proporción de ellas. */
 function exigirMediosDias({ persona, partes }: PersonaPartida): void {
@@ -29,9 +29,10 @@ function exigirExtraDeUnaSolaForma({ persona }: PersonaPartida): void {
 
 /** «Vino unas horas» es menos que la jornada: la jornada entera es «Vino» y lo de más, horas extra. */
 function exigirUnasHoras({ persona }: PersonaPartida): void {
-  if (persona.horas !== null && persona.horas >= persona.jornada) {
+  const jornada = jornadaDelDia(persona);
+  if (persona.horas !== null && persona.horas >= jornada) {
     throw diaInvalido(
-      `${persona.nombre} trabaja ${persona.jornada / 100} horas al día: si las hizo todas marque «Vino», y anote lo de más como horas extra.`,
+      `${persona.nombre} trabaja ${jornada / 100} horas ${persona.horasCortas ? 'ese día' : 'al día'}: si las hizo todas marque «Vino», y anote lo de más como horas extra.`,
     );
   }
 }

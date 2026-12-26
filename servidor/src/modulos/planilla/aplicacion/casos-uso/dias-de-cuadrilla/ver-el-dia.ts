@@ -24,6 +24,7 @@ const personaDe = (
     causaDelDiaIncompleto,
     horasExtra,
     conSueldo,
+    parteDeLaJornada: asistencia.parteDeLaJornada,
     enPlanilla: enPlanilla.get(trabajadorId) ?? null,
     revisiones: detalle.revisiones
       .filter((r) => r.trabajadorId === trabajadorId)
@@ -68,6 +69,7 @@ export function proyectarDia(leido: DiaLeido, enPlanilla: Map<string, PlanillaQu
     version: dia.version,
     estado: dia.estado,
     nadieTrabajo: dia.nadieTrabajo,
+    horasDelDiaCorto: dia.horasDelDiaCorto,
     motivoDeAnulacion: dia.motivoDeAnulacion,
     personasQueNoVe,
     personas,

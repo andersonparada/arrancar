@@ -83,8 +83,14 @@ function montoPagado(v: Awaited<ReturnType<typeof revisionesDe>>[number]): numbe
   return v.precio === null || v.cantidad === null ? null : importeConRecargo(v.precio, aCentavos(v.cantidad));
 }
 
+interface FilaDeAsistencia {
+  asistencia: typeof asistenciasDelDia.$inferSelect;
+  fecha: string;
+  horasCortas: string | null;
+}
+
 function aAsistencia(
-  { asistencia, fecha }: { asistencia: typeof asistenciasDelDia.$inferSelect; fecha: string },
+  { asistencia, fecha, horasCortas }: FilaDeAsistencia,
   { renglones, revisiones }: { renglones: FilaDeRenglon[]; revisiones: Awaited<ReturnType<typeof revisionesDe>> },
 ): puertos.AsistenciaPorCompletar {
   const suyas = revisiones.filter((v) => v.asistenciaId === asistencia.id);
@@ -95,6 +101,8 @@ function aAsistencia(
     fecha,
     localidadId: asistencia.localidadId,
     conSueldo: asistencia.conSueldo,
+    horasCortas: asistencia.parteDeLaJornada === null ? null : centesimas(horasCortas),
+    porHoraSoloMinimo: asistencia.porHoraSoloMinimo,
     causa: asistencia.causaDelDiaIncompleto,
     trabajada: diezmilesimas(asistencia.parte),
     enDescanso: suyas.some(({ causa }) => causa === 'descanso_o_asueto'),
@@ -110,11 +118,11 @@ export async function asistenciasGuardadas(asistenciaIds: string[]): Promise<pue
   if (asistenciaIds.length === 0) return [];
   const a = asistenciasDelDia;
   const filas = await transaccionEnCurso()
-    .select({ asistencia: a, fecha: diasDeCuadrilla.fecha })
+    .select({ asistencia: a, fecha: diasDeCuadrilla.fecha, horasCortas: diasDeCuadrilla.horasDelDiaCorto })
     .from(a)
     .innerJoin(diasDeCuadrilla, eq(diasDeCuadrilla.id, a.diaId))
     .where(and(inArray(a.id, asistenciaIds), eq(a.vigente, true)));
   const renglones = await renglonesDe(asistenciaIds);
   const revisiones = await revisionesDe(asistenciaIds);
-  return filas.map(({ asistencia, fecha }) => aAsistencia({ asistencia, fecha }, { renglones, revisiones }));
+  return filas.map((fila) => aAsistencia(fila, { renglones, revisiones }));
 }

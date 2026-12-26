@@ -11,7 +11,8 @@ import { repartirTotal } from './reparto-de-total.js';
  * El sábado de medio día que es la jornada normal de la finca (causa `horario_normal`, §6.4): cuenta y paga un día
  * entero, aunque se anoten las horas que de verdad se trabajaron.
  */
-export const esHorarioNormal = ({ causa }: Pick<PersonaDelDia, 'causa'>): boolean => causa === 'horario_normal';
+export const esHorarioNormal = ({ causa, horasCortas }: Pick<PersonaDelDia, 'causa' | 'horasCortas'>): boolean =>
+  causa === 'horario_normal' && !horasCortas;
 
 /**
  * Las partes de lo que ocupa su día, llevadas a un día entero en la misma proporción. Si ya cubrían lo trabajado (salvo
@@ -40,14 +41,14 @@ function precioDelDiaPorHora({ deLaForma, precio }: RenglonDeLaPersona, jornada:
   return deCentavos(Number((num + den - 1n) / den));
 }
 
-interface LaborPorHora {
+export interface LaborPorHora {
   renglon: number;
   /** Diezmilésimas de día que faltan para que su parte llegue a la del día entero. */
   falta: number;
 }
 
 /** La novedad por día que completa una labor por hora, a su precio; nula si no toca o si todavía no tiene precio. */
-function loQueFalta(persona: PersonaDelDia, { renglon, falta }: LaborPorHora): NovedadDelPlan | null {
+export function loQueFalta(persona: PersonaDelDia, { renglon, falta }: LaborPorHora): NovedadDelPlan | null {
   const suyo = persona.renglones[renglon]!;
   if (falta <= 0 || precioQueFalta(persona, suyo) !== null) return null;
   const precio = precioDelDiaPorHora(suyo, persona.jornada);

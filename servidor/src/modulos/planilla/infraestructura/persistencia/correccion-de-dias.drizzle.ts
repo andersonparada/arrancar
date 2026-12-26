@@ -86,10 +86,11 @@ export class CorreccionDeDiasDrizzle implements puertos.CorreccionDeDias {
       .where(eq(tarjetasDelDia.id, id));
   }
 
-  async avanzar({ id, version, nadieTrabajo, sinCambiosDeAsistencia }: puertos.DiaGuardado): Promise<void> {
+  async avanzar(dia: puertos.DiaGuardado): Promise<void> {
+    const { id, version, nadieTrabajo, sinCambiosDeAsistencia, horasDelDiaCorto } = dia;
     await transaccionEnCurso()
       .update(diasDeCuadrilla)
-      .set({ version: version + 1, nadieTrabajo, sinCambiosDeAsistencia })
+      .set({ version: version + 1, nadieTrabajo, sinCambiosDeAsistencia, horasDelDiaCorto })
       .where(eq(diasDeCuadrilla.id, id));
   }
 

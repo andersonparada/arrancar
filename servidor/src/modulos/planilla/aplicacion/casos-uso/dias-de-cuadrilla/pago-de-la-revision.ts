@@ -27,6 +27,13 @@ export function laboresDe({ dia, revision }: PorPagar) {
     .map((r) => ({ ...r, horas: r.horas === null ? null : aCentavos(r.horas) }));
 }
 
+/** Las horas sobre las que se midió ese día: las del día corto si se le aplicó, o las de su jornada. */
+export function jornadaDeEseDia({ dia, revision }: PorPagar, jornada: number): number {
+  const asistencia = dia.leido.detalle.asistencias.find(({ id }) => id === revision.asistenciaId);
+  const horas = dia.leido.dia.horasDelDiaCorto;
+  return asistencia?.parteDeLaJornada && horas ? aCentavos(horas) : jornada;
+}
+
 export async function crearNovedad(dependencias: DependenciasDeAtencion, novedad: Novedad): Promise<string> {
   await dependencias.novedades.agregarVarias([novedad]);
   return novedad.id.valor;
@@ -45,7 +52,8 @@ export async function pagarComoExtra(
     suyas.map(({ causa }) => causa),
   );
   const esperan = aCentavos(revision.horas!);
-  const jornada = horasOrdinariasDelDia(dia.condicion.jornada, dia.condicion.horasSemanales);
+  const deSuJornada = horasOrdinariasDelDia(dia.condicion.jornada, dia.condicion.horasSemanales);
+  const jornada = jornadaDeEseDia(porPagar, deSuJornada);
   const precio = precioDeLasHorasQueEsperan(laboresDe(porPagar), { jornada, esperan });
   const { horasExtra } = await dependencias.consultas.conceptosDelDia();
   return crearNovedad(

@@ -1,5 +1,5 @@
 import type { CausaDeRevision } from './datos-del-dia.js';
-import type { PersonaPartida } from './persona-del-dia.js';
+import { jornadaDelDia, type PersonaPartida } from './persona-del-dia.js';
 
 /** Algo del día que la oficina debe atender antes de aprobar. */
 export interface RevisionDelPlan {
@@ -41,7 +41,7 @@ export function recortadas({ persona, partes }: PersonaPartida, caben: number): 
 
 /** Cuántas extra caben antes de pasar de la jornada total máxima, con lo ya anotado en otro lado. */
 function queCaben({ persona, partes }: PersonaPartida, maxima: number): number {
-  const ordinarias = persona.horasExtra ? persona.jornada : sumar(partes.ordinarias);
+  const ordinarias = persona.horasExtra ? jornadaDelDia(persona) : sumar(partes.ordinarias);
   return Math.max(0, maxima - ordinarias - persona.horasExtraYaAnotadas);
 }
 

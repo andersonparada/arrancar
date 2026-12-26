@@ -175,12 +175,31 @@ function notaDelCorte(fecha: string, causa: keyof typeof CORTES | 'horario_norma
   return `${dia}: ${parte === 0.5 ? 'Medio día' : 'Día incompleto'} pagado completo ${CORTES[causa]}.`;
 }
 
+const enHoras = (horas: number) => `${Math.round(horas * 100) / 100}`;
+
+/** La nota de un día con horario corto: quién hizo sus horas y quién se fue antes. Nula si no le toca ninguna. */
+function notaDelDiaCorto({ fecha, causa, parte, horasDelDiaCorto }: DetalleDeNovedad): string | null {
+  const horas = Number(horasDelDiaCorto);
+  const dia = ddmmaaaaConBarras(fecha);
+  if (causa === 'horario_normal') return `${dia}: Jornada normal de ${enHoras(horas)} horas: cuenta el día completo.`;
+  if (causa !== 'acordado') return null;
+  return `${dia}: Trabajó ${enHoras(Number(parte) * horas)} de las ${enHoras(horas)} horas de ese día.`;
+}
+
+function notaDeLaFecha(detalle: DetalleDeNovedad): string | null {
+  const { fecha, causa, parte, horasDelDiaCorto } = detalle;
+  const corto = horasDelDiaCorto ? notaDelDiaCorto(detalle) : null;
+  if (corto) return corto;
+  if (causa === null || causa === 'acordado' || parte === null || Number(parte) >= 1) return null;
+  return notaDelCorte(fecha, causa, Number(parte));
+}
+
 /** Una nota por fecha cortada por la lluvia o por la empresa, o de jornada normal corta. */
 function notasDeLosCortes(detalle: readonly DetalleDeNovedad[]): string[] {
   const notas = new Map<string, string>();
-  for (const { fecha, causa, parte } of detalle) {
-    if (causa === null || causa === 'acordado' || parte === null || Number(parte) >= 1) continue;
-    notas.set(fecha, notaDelCorte(fecha, causa, Number(parte)));
+  for (const uno of detalle) {
+    const nota = notaDeLaFecha(uno);
+    if (nota) notas.set(uno.fecha, nota);
   }
   return [...notas].sort().map(([, nota]) => nota);
 }

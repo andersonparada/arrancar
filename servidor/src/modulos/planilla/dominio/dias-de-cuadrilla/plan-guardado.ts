@@ -4,6 +4,7 @@ import { partirLoGuardado, type PersonaGuardada } from './completar-pendientes.j
 import { novedadesDeLaPersona, type ConceptosDelDia, type NovedadDelPlan } from './novedades-de-la-persona.js';
 import { DIA_ENTERO } from './partes-del-dia.js';
 import type { PlanDeLaPersona } from './plan-del-dia.js';
+import { jornadaDelDia } from './persona-del-dia.js';
 import { repartirTotal } from './reparto-de-total.js';
 
 /** Lo que quedó por revisar de una persona y, si la oficina ya lo atendió, con qué lo pagó. */
@@ -29,7 +30,7 @@ export interface PersonaPorEstimar extends PersonaGuardada {
 /** Las horas que esperan, por labor (se recortaron desde el final); el resto eran de las escritas aparte. */
 function horasPorLabor({ persona }: Pick<PlanDeLaPersona, 'persona'>, horas: number) {
   const labores = persona.renglones.map((r) => ({ ...r, precio: null, precioPendiente: false }));
-  const porLabor = esperanPorLabor(labores, persona.jornada, horas);
+  const porLabor = esperanPorLabor(labores, jornadaDelDia(persona), horas);
   return { porLabor, aparte: horas - porLabor.reduce((a, b) => a + b, 0) };
 }
 

@@ -5,6 +5,8 @@ import { ejecutarUnaVez } from '../../operacion-idempotente.js';
 import { anotarElDia } from './anotar-el-dia.js';
 import type { DependenciasDeDias } from './dependencias-de-dias.js';
 import { nuevoId } from './filas-del-dia.js';
+import { conElCalendarioRecordado } from './calendario-recordado.js';
+import { exigirHorario } from './horario-del-dia.js';
 import { leerFormas } from './leer-para-guardar.js';
 import { vinieronComoSeProponia } from './propuesta-del-dia.js';
 import { resumenDe } from './resumen-del-envio.js';
@@ -39,17 +41,20 @@ export class GuardarDiaDeCuadrilla {
     { solicitud, permisos }: { solicitud: SolicitudDeDia; permisos: PermisosDelDia },
   ): Promise<RespuestaDeDia> {
     exigirEnvioCoherente(solicitud);
+    const dependencias = conElCalendarioRecordado(this.dependencias);
     const cuadrilla = await cuadrillaDelDia(this.dependencias, operador, solicitud);
     await exigirQueSePuedaAnotar(this.dependencias, solicitud);
+    await exigirHorario(this.dependencias, operador, { solicitud, permisos });
     const formas = await leerFormas(this.dependencias, solicitud);
-    const diaId = await this.abrirElDia(operador, { solicitud, cuadrilla });
+    const diaId = await this.abrirElDia(dependencias, operador, { solicitud, cuadrilla });
     const dia = { solicitud, permisos, cuadrilla, formas, diaId };
-    const respuesta = await anotarElDia(this.dependencias, operador, dia);
+    const respuesta = await anotarElDia(dependencias, operador, dia);
     await this.descartarElBorrador(operador, solicitud);
     return respuesta;
   }
 
   private async abrirElDia(
+    dependencias: DependenciasDeDias,
     operador: Operador,
     { solicitud, cuadrilla }: { solicitud: SolicitudDeDia; cuadrilla: CuadrillaDelDia },
   ): Promise<string> {
@@ -63,9 +68,10 @@ export class GuardarDiaDeCuadrilla {
       grupoDePagoId,
       fecha,
       nadieTrabajo,
-      sinCambiosDeAsistencia: await vinieronComoSeProponia(this.dependencias, solicitud, grupoDePagoId),
+      horasDelDiaCorto: solicitud.horasDelDiaCorto ?? null,
+      sinCambiosDeAsistencia: await vinieronComoSeProponia(dependencias, solicitud, grupoDePagoId),
     };
-    if (!(await this.dependencias.dias.insertar(fila))) throw anotacionDe(null);
+    if (!(await dependencias.dias.insertar(fila))) throw anotacionDe(null);
     return fila.id;
   }
 

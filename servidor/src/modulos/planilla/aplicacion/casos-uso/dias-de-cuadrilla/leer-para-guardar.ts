@@ -4,6 +4,7 @@ import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type * as dia from '../../../dominio/dias-de-cuadrilla/datos-del-dia.js';
 import { diaInvalido, personaSinCondicion } from '../../../dominio/dias-de-cuadrilla/errores-de-dia.js';
 import type { PersonaDelDia, RenglonDeLaPersona } from '../../../dominio/dias-de-cuadrilla/persona-del-dia.js';
+import { horasCortasDe } from '../../../dominio/dias-de-cuadrilla/dia-corto.js';
 import { descansosDelDia } from './leer-descansos.js';
 import type { DescansoDelDia } from '../../../dominio/dias-de-cuadrilla/descanso-o-asueto.js';
 import { precioQueRige, type PrecioVigente } from '../../../dominio/reglas-de-precio.js';
@@ -38,6 +39,8 @@ interface PersonasLeidas {
   registrado: Map<string, { dias: number; horasExtra: number }>;
   conceptos: { jornal: string; horasExtra: string };
   descansos: Map<string, DescansoDelDia>;
+  /** Lo que dice hoy la empresa del pago por hora en el día corto. */
+  porHoraSoloMinimo?: boolean;
 }
 
 /** Con las personas ya tomadas: sus condiciones y lo que tienen registrado ese día no cambian hasta guardar. */
@@ -100,15 +103,33 @@ function renglonesDe(
   );
 }
 
+interface DeLaPersona {
+  condicion: CondicionDelDia;
+  descanso: DescansoDelDia;
+  /** Las horas cortas del día, en centésimas. */
+  horasDelDia: number | null;
+  porHoraSoloMinimo: boolean;
+}
+
+/** Con qué jornada se le mide ese día y cómo se le paga. */
+function medidaDe({ condicion, descanso, horasDelDia, porHoraSoloMinimo }: DeLaPersona) {
+  const jornada = horasOrdinariasDelDia(condicion.jornada, condicion.horasSemanales);
+  const horasCortas = horasCortasDe({ jornada, descanso }, horasDelDia);
+  return { jornada, descanso, horasCortas, porHoraSoloMinimo: horasCortas !== null && porHoraSoloMinimo };
+}
+
 /** Cada persona escrita con lo que hace falta de ella para repartir y pagar su día. */
 export function armarPersonas(
   escrito: dia.DiaEscrito,
   deFormas: FormasDelDia,
-  { condiciones, nombres, registrado, conceptos, descansos }: PersonasLeidas,
+  { condiciones, nombres, registrado, conceptos, descansos, porHoraSoloMinimo = false }: PersonasLeidas,
 ): PersonaDelDia[] {
+  const horasDelDia = centesimas(escrito.horasDelDiaCorto ?? null);
   return escrito.personas.map((persona) => {
     const condicion = condiciones.get(persona.trabajadorId)!;
+    const descanso = descansos.get(persona.trabajadorId) ?? 'no';
     return {
+      ...medidaDe({ condicion, descanso, horasDelDia, porHoraSoloMinimo }),
       trabajadorId: persona.trabajadorId,
       nombre: nombres.get(persona.trabajadorId)?.nombre ?? '',
       situacion: persona.situacion,
@@ -117,9 +138,7 @@ export function armarPersonas(
       horas: centesimas(persona.horas),
       horasExtra: centesimas(persona.horasExtra),
       horasExtraYaAnotadas: registrado.get(persona.trabajadorId)?.horasExtra ?? 0,
-      jornada: horasOrdinariasDelDia(condicion.jornada, condicion.horasSemanales),
       tipoDePago: condicion.tipoDePago,
-      descanso: descansos.get(persona.trabajadorId) ?? 'no',
       conceptoDelJornal: condicion.conceptoPorDiaId ?? conceptos.jornal,
       renglones: renglonesDe(persona.ref, escrito, deFormas),
     };

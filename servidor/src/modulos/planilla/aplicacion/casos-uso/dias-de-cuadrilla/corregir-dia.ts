@@ -28,6 +28,8 @@ function exigirMotivo(
   }
 }
 
+const numero = (horas: string | null) => (horas === null ? null : Number(horas));
+
 export class CorregirDiaDeCuadrilla {
   constructor(private readonly dependencias: DependenciasDeCorreccion) {}
 
@@ -53,7 +55,8 @@ export class CorregirDiaDeCuadrilla {
     const { leido, abierto, cambios } = preparada;
     const { diaId, solicitud } = peticion;
     const { version } = leido.dia;
-    if (!hayCambios(cambios, leido.dia.nadieTrabajo, abierto.solicitud.nadieTrabajo)) {
+    const mismoHorario = numero(leido.dia.horasDelDiaCorto) === numero(abierto.solicitud.horasDelDiaCorto ?? null);
+    if (mismoHorario && !hayCambios(cambios, leido.dia.nadieTrabajo, abierto.solicitud.nadieTrabajo)) {
       return { diaId, version, avisos: [], labores: [] };
     }
     exigirMotivo(operador, preparada, solicitud.motivo);
@@ -80,7 +83,8 @@ export class CorregirDiaDeCuadrilla {
         retiradas,
         agregadas.map(({ asistencia }) => asistencia),
       );
-    await correccion.avanzar({ ...leido.dia, nadieTrabajo, sinCambiosDeAsistencia });
+    const horasDelDiaCorto = abierto.solicitud.horasDelDiaCorto ?? null;
+    await correccion.avanzar({ ...leido.dia, nadieTrabajo, sinCambiosDeAsistencia, horasDelDiaCorto });
     const registro = { recurso: RECURSO_DE_DIAS, registroId: leido.dia.id, accion: 'corregir' as const };
     await auditoria.registrar({ ...registro, motivo, anterior: antes });
   }

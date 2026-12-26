@@ -45,6 +45,8 @@ import { RepositorioDeDiasDrizzle } from '../infraestructura/persistencia/reposi
 import { RepositorioDeNovedadesDrizzle } from '../infraestructura/persistencia/repositorio-de-novedades.drizzle.js';
 import { RepositorioDePreciosDeLaborDrizzle } from '../infraestructura/persistencia/repositorio-de-precios-de-labor.drizzle.js';
 import { LaboresEnCultivosPorMediador } from '../infraestructura/labores-en-cultivos-por-mediador.js';
+import { PoliticasDelDiaCortoEnConfiguracion } from '../infraestructura/politicas-del-dia-corto-en-configuracion.js';
+import { RepositorioDeHorariosCortosDrizzle } from '../infraestructura/persistencia/repositorio-de-horarios-cortos.drizzle.js';
 import { PoliticasDeLaPlanillaEnConfiguracion } from '../infraestructura/politicas-de-la-planilla-en-configuracion.js';
 import { PoliticaDeTrabajadoresEnConfiguracion } from '../infraestructura/politica-de-trabajadores-en-configuracion.js';
 import { PoliticasDeCuadrillasEnConfiguracion } from '../infraestructura/politicas-de-cuadrillas-en-configuracion.js';
@@ -93,6 +95,7 @@ function dependenciasDeDias(): Dependencias {
     ...dependenciasDeLaOficina(),
     correccion: new CorreccionDeDiasDrizzle(),
     cultivos: new LaboresEnCultivosPorMediador(),
+    delDiaCorto: new PoliticasDelDiaCortoEnConfiguracion(),
     minimos: new MinimosDeLaLey(lectorDeCifras, new RepositorioDeDatosPatronalesDrizzle()),
     estimado: new ReglasDelEstimadoEnConfiguracion(),
     unidadDeTrabajo,
@@ -132,6 +135,7 @@ function repositoriosDelDia() {
     novedades: new RepositorioDeNovedadesDrizzle(),
     borradores: new RepositorioDeBorradoresDrizzle(),
     fiestas: new LectorDeFiestasDrizzle(),
+    horarios: new RepositorioDeHorariosCortosDrizzle(),
   };
 }
 

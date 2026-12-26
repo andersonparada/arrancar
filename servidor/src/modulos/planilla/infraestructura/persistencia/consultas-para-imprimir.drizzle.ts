@@ -66,7 +66,7 @@ export class ConsultasParaImprimirDrizzle implements ConsultasParaImprimir {
     if (novedadIds.length === 0) return [];
     const { rows } = await transaccionEnCurso().execute<Record<string, unknown>>(sql`
       select novedad_id as "novedadId", fecha::text as fecha, clase, labores, unidad, causa, parte::text as parte,
-             pagada_aparte as "pagadaAparte"
+             pagada_aparte as "pagadaAparte", horas_del_dia_corto::text as "horasDelDiaCorto"
         from planilla.detalle_de_las_novedades(${sql.param(novedadIds)}::uuid[])`);
     return rows as unknown as DetalleDeNovedad[];
   }

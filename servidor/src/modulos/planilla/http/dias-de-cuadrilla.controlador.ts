@@ -47,6 +47,7 @@ type DeUnDia<Body = unknown> = FastifyRequest<{ Params: { id: string }; Body: Bo
 
 const permisosDelDia = (solicitud: FastifyRequest) => ({
   puedeDarDeAlta: contextoDe(solicitud).permisos.has(PERMISO_DE_DAR_DE_ALTA),
+  puedeFijarElHorario: contextoDe(solicitud).permisos.has('planilla.horarios-cortos.crear'),
   vista: vistaDelTrabajadorDe(solicitud),
 });
 
@@ -68,7 +69,7 @@ export class DiasDeCuadrillaControlador {
     this.casos.faltas.ejecutar(operadorDe(solicitud), solicitud.query);
 
   pantalla = (solicitud: Con<esquemas.PantallaSolicitada>) =>
-    this.casos.preparar.ejecutar(operadorDe(solicitud), solicitud.query);
+    this.casos.preparar.ejecutar(operadorDe(solicitud), solicitud.query, permisosDelDia(solicitud));
 
   cuadrillas = (solicitud: Con) => this.casos.cuadrillas.ejecutar(operadorDe(solicitud));
 

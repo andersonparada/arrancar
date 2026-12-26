@@ -9,6 +9,10 @@ import {
 
 const numeroDeDos = z.string().regex(/^\d{1,8}(\.\d{1,2})?$/, 'Escriba un número con hasta dos decimales.');
 const horas = numeroDeDos.refine((v) => Number(v) > 0 && Number(v) <= 24, 'Las horas van de 0.01 a 24.');
+const horasCortas = numeroDeDos.refine(
+  (v) => Number(v) > 0 && Number(v) < 8,
+  'Las horas del día corto van de más de 0 a menos de 8.',
+);
 const ref = z.string().min(1).max(40);
 
 const esquemaPersona = z.strictObject({
@@ -78,6 +82,8 @@ export const esquemaDia = z.strictObject({
   localidadId: z.uuid(),
   fecha: fechaObligatoria(),
   nadieTrabajo: z.boolean().default(false),
+  /** El horario corto con que se anota; el servidor lo compara con el suyo. */
+  horasDelDiaCorto: horasCortas.nullable().default(null),
   personas: z.array(esquemaPersona).max(100),
   tarjetas: z.array(esquemaTarjeta).max(30).default([]),
 });
@@ -128,6 +134,7 @@ export const esquemaConsultaDeAsuetos = z.object({ cuadrillaId: z.uuid(), desde:
 const esquemaContenido = z
   .strictObject({
     nadieTrabajo: z.boolean().default(false),
+    horasDelDiaCorto: horasCortas.nullable().default(null),
     personas: z
       .array(
         esquemaPersona.omit({ personaNueva: true, primerDia: true, motivoDelPrimerDia: true }).extend({

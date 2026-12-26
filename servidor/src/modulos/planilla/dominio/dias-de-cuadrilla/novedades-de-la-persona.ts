@@ -1,3 +1,4 @@
+import { completarElDiaCorto } from './dia-corto.js';
 import { comoDiaEntero, completarLasHoras, esHorarioNormal } from './horario-normal.js';
 import { DIA_ENTERO } from './partes-del-dia.js';
 import { esperaUnDato, parteSinLabor, precioQueFalta } from './pendientes-del-dia.js';
@@ -144,6 +145,7 @@ export function novedadesDeLosRenglones(
   const plan = deLasLabores(comoDiaEntero(partida), conceptos, cuales);
   if (laCortoLaEmpresa(partida)) for (const novedad of plan.novedades) novedad.parteGarantizada = DIA_ENTERO;
   completarLasHoras(partida, plan.novedades, cuales);
+  completarElDiaCorto(partida, plan.novedades, cuales);
   return plan;
 }
 
@@ -172,5 +174,6 @@ export function novedadesDeLaPersona(partida: PersonaPartida, conceptos: Concept
   deLaAsistencia(comoSePaga, plan, conceptos);
   completarElDia(comoSePaga, plan);
   completarLasHoras(partida, plan.novedades);
+  completarElDiaCorto(partida, plan.novedades);
   return plan;
 }
