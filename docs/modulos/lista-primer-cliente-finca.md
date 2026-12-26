@@ -4,7 +4,7 @@ Respuesta del representante del usuario, 2026-12-24.
 
 | Grupo | Trabajos | Claves de la lista que cubre |
 |---|---|---|
-| **Antes del primer día** | **23** (15 de programar, 8 de instalar, contratar o probar) y 4 tareas sin código | 22 |
+| **Antes del primer día** | **24** (16 de programar, 8 de instalar, contratar o probar) y 4 tareas sin código | 22 |
 | **Primer mes** | **14** y 4 tareas sin código | 13, más el resto de PL-11c |
 | **Solo si lo usa** | **79** en 27 preguntas, más 1 que no estaba en la lista | 84 (5 repetidas) |
 | **Después** | **67** | 68 (1 repetida) |
@@ -44,7 +44,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 21. **BLOQUEO-30:** inactivar a quien nunca pudo autorizar ya no impide autorizarse a la única persona con permiso.
 22. **COSTO-ANULADO:** el costo de una cosecha y el reparto de la bolsa no cuentan una planilla anulada después (segundo ensayo del alta). **Hecho (2026-12-26),** `diseno-dia-de-la-cuadrilla.md` §31.
 23. **ALTA-3:** sábado olvidado con horario corto fijado, tope de cobro para que la Oficina venda sola, trabajadores sin afiliar al IGSS y la hoja completa. **Hecho (2026-12-26);** falta verlo en la aplicación (ver «ALTA-3: cómo quedó»).
-24. **ALTA-4:** la contraseña que una persona le pone a otra es temporal (también la inicial); registrar al cliente desde «Venta con factura»; «Anotar su DPI» en la ficha del trabajador; el aviso «datos incompletos» dice qué falta; y la hoja. **Hecho (2026-12-26);** falta la revisión de `seguridad` del punto de la contraseña, verlo en la aplicación y volver a cargar la demo (ver «ALTA-4: cómo quedó»).
+24. **ALTA-4:** la contraseña que una persona le pone a otra es temporal (también la inicial); registrar al cliente desde «Venta con factura»; «Anotar su DPI» en la ficha del trabajador; el aviso «datos incompletos» dice qué falta; y la hoja. **Hecho (2026-12-26);** revisado por `seguridad`; falta verlo en la aplicación y volver a cargar la demo (ver «ALTA-4: cómo quedó»).
 
 ### Tanda 3. Servidor (7; puede avanzar a la par de las tandas 1 y 2)
 9. **INST-6:** servidor, dominio y https (lo contrata el dueño).
@@ -615,7 +615,7 @@ Hecho, servidor y pantallas. Migración de datos de core `0052`; sin columnas, r
 - *Decisiones al programar:* «Anotar su DPI» abre el formulario del contacto solo con sus datos (`?soloDatos=1`): sin eso, quien tiene `clientes.editar` habría vuelto cliente al trabajador al guardar; al guardar regresa a la ficha del trabajador. La demo crea a sus empleados con una contraseña inicial y la cambia por ellos. La marca de «debe cambiarla» basta para decir en la ventana de autorización «antes debe entrar y cambiar su contraseña».
 - *Al publicar:* aplicar la migración fuera de horario (una sesión abierta pasa a pedir el cambio) y volver a cargar la base de la demo.
 - *Riesgo que queda (dictamen de `seguridad`, medio):* quien puso la contraseña puede entrar primero, cambiarla y autorizar como la otra persona. Cerrarlo pide una invitación al correo o teléfono del titular.
-- *Pendientes:* revisión de `seguridad`; el próximo recorrido confirma en pantalla que al anular el día desaparece la mano de obra estimada.
+- *Pendientes:* el próximo recorrido confirma en pantalla que al anular el día desaparece la mano de obra estimada.
 
 **Ventas sin factura (M3)**
 
