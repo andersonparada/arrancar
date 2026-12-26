@@ -8718,3 +8718,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Cultivos no deja registrar nada que la apertura pueda recoger: no se programó la partida automática, quedó la prueba.
   Sigue pendiente antes del primer cliente cuya contabilidad empiece después; falta que el representante confirme el plazo.
   Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-q hecho».
+- **2026-12-26 — SEMANA-QA (primera finca).** Arreglos de la semana recorrida: fecha de pago y mes del IGSS según el
+  período, fechas en día de Guatemala, mensaje del pago repetido tras anularlo, sábado de jornada normal como día
+  completo (migración `planilla/0163`, sin permisos ni rutas nuevas), avisos al pagar, fecha de entrega en el recibo y
+  textos cortos. Pendiente el paso 2 del sábado antes del primer cliente con Planilla. Decisiones y pendientes en
+  `docs/modulos/lista-primer-cliente-finca.md`, «SEMANA-QA».
