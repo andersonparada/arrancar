@@ -9981,3 +9981,8 @@ Pendientes (salida a mano, sin programar):
 - Falta que el representante confirme que basta el aviso.
 - La cuadratura todavía no presenta como diferencia de corte la de la rebaja fechada antes que su nota (ya anotado el
   2026-12-24). Lo mismo puede pasar con un costo adicional fechado antes que su factura, si la factura fue al gasto: no se probó.
+
+> **Contador (2026-12-25), sobre CUADRE-12:** se recomienda anular la labor repetida en Cultivos: quita el jornal y su carga de una vez.
+> La partida manual queda solo para cuando el costo deba permanecer en la siembra. Además del jornal, debita las prestaciones y
+> cuotas patronales de jornales que Cultivos haya calculado, contra el gasto donde la planilla cargó lo mismo, y va en el mes del
+> jornal si sigue abierto.
