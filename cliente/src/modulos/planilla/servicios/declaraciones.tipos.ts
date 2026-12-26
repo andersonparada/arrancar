@@ -29,6 +29,9 @@ export interface Declaracion {
   totalDeLaBoleta: string | null;
   recargos: string | null;
   recargosPagados: string | null;
+  /** Lo que salió del banco; `null` si no se ha pagado. */
+  totalPagado: string | null;
+  redondeoAFavor: string | null;
   motivoDelAjuste: string | null;
   numeroDePlanillaIgss: string | null;
   fechaDePresentacion: string | null;

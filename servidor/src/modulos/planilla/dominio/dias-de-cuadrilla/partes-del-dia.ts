@@ -100,7 +100,7 @@ export function partirElDia(renglones: readonly RenglonPorPartir[], datos: Jorna
   const sinLugar = [...dias, ...tareas].some((i) => partes[i] === 0);
   if (sinLugar || sumar(partes) > trabajada) {
     throw diaInvalido(
-      `Las labores anotadas de ${datos.nombre} piden más de lo que trabajó ese día. Quítelo de una de ellas y avise a la oficina para que la anote.`,
+      `Las labores anotadas de ${datos.nombre} piden más de lo que trabajó ese día. Quite una de ellas y avise a la oficina para que la anote.`,
     );
   }
   return { trabajada, partes, ordinarias, extras };

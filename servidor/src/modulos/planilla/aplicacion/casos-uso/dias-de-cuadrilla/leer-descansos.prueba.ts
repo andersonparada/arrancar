@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CondicionDelDia } from '../../puertos/puertos-de-dias.js';
 import type { DependenciasDeDias } from './dependencias-de-dias.js';
-import { descansosConAsueto, descansosDelDia } from './leer-descansos.js';
+import { asuetosDelLugar, descansosConAsueto, descansosDelDia } from './leer-descansos.js';
 
 const asueto = (localidadId: string | null, datos: Record<string, unknown>) => ({
   localidadId,
@@ -50,5 +50,23 @@ describe('el asueto que no es de todos', () => {
     const delDia = await descansosConAsueto(conElDeLey, new Map([['ella', madre]]), '2026-05-10');
 
     expect(delDia.get('ella')).toEqual({ descanso: 'si', asueto: null });
+  });
+});
+
+describe('los asuetos de la semana en un lugar', () => {
+  it('uno por fecha, sin los de las madres ni los de otra localidad', async () => {
+    const deLey = [
+      { fecha: '2026-07-20', nombre: 'Solo madres', medioDia: false, aplicaA: 'madres', origen: 'ley' },
+      { fecha: '2026-07-24', nombre: 'De ley', medioDia: true, aplicaA: 'todos', origen: 'ley' },
+    ];
+    const conLey = {
+      ...dependencias,
+      calendario: { asuetosDelAnio: async () => deLey },
+    } as unknown as DependenciasDeDias;
+    const semana = { desde: '2026-07-20', hasta: '2026-07-26' };
+
+    expect(await asuetosDelLugar(conLey, 'b', semana)).toEqual([
+      { fecha: '2026-07-24', nombre: 'De ley', medioDia: true },
+    ]);
   });
 });

@@ -20,6 +20,26 @@ export function diasDeLaSemana(fecha: string): { fecha: string; titulo: string }
   });
 }
 
+export interface DiaDeLaHoja {
+  fecha: string;
+  titulo: string;
+  /** Lo que se lee bajo el día cuando es asueto. */
+  marca?: string;
+}
+
+/** Los días de la semana con su asueto señalado, sea el día entero o desde el mediodía. */
+export function conAsuetos(
+  dias: DiaDeLaHoja[],
+  asuetos: readonly { fecha: string; nombre: string; medioDia: boolean }[],
+): DiaDeLaHoja[] {
+  return dias.map((dia) => {
+    const asueto = asuetos.find(({ fecha }) => fecha === dia.fecha);
+    if (!asueto) return dia;
+    const cuando = asueto.medioDia ? 'Asueto desde el mediodía' : 'Asueto';
+    return { ...dia, marca: `${cuando}: ${asueto.nombre}` };
+  });
+}
+
 /** Renglones en blanco para quien llegue y no esté en la lista. */
 export const RENGLONES_EN_BLANCO = 5;
 

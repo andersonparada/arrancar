@@ -147,6 +147,7 @@ function casosDeLosDias(dependencias: Dependencias) {
     preparar: new PrepararDiaDeCuadrilla(dependencias),
     guardar: new GuardarDiaDeCuadrilla(dependencias),
     cuadrillas: new apoyo.ListarCuadrillasDelDia(dependencias),
+    asuetos: new apoyo.ListarAsuetosDeLaSemana(dependencias),
     personas: new apoyo.BuscarPersonasDelDia(dependencias),
     guardarBorrador: new borradores.GuardarBorradorDelDia(dependencias),
     descartarBorrador: new borradores.DescartarBorradorDelDia(dependencias),

@@ -18,6 +18,11 @@ export class CostoEnCultivosPorMediador implements CostoEnCultivos {
     return respuesta.siembrasCerradas;
   }
 
+  async siembrasCerradas(operador: Operador, planillaId: string): Promise<string[]> {
+    const respuesta = await mediador.enviar(operador, 'cultivos.siembras_cerradas_de_la_planilla', { planillaId });
+    return respuesta.siembrasCerradas;
+  }
+
   async anular(operador: Operador, datos: { planillaId: string; fecha: string }): Promise<void> {
     await mediador.enviar(operador, 'cultivos.anular_costo_de_planilla', datos);
   }

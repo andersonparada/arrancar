@@ -3,7 +3,7 @@ import { createPinia } from 'pinia';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import TablaDeLaHoja from '../../componentes/dia/TablaDeLaHoja.vue';
-import { diasDeLaSemana, PAPEL_DE_LA_HOJA } from './hoja-semanal';
+import { conAsuetos, diasDeLaSemana, PAPEL_DE_LA_HOJA } from './hoja-semanal';
 
 describe('la hoja semanal', () => {
   it('va de lunes a domingo, también si se pide un domingo o cruza el mes', () => {
@@ -34,5 +34,32 @@ describe('la hoja semanal', () => {
     // La clave y las labores salen en la primera hoja: van antes de la lista de la gente.
     expect(html.indexOf('Labores de la semana')).toBeLessThan(html.indexOf('>Persona</th>'));
     expect(html).toContain('descanso, o eventual que no se llamó');
+  });
+});
+
+describe('la hoja señala los asuetos y repite la semana', () => {
+  const dias = conAsuetos(diasDeLaSemana('2026-12-21'), [
+    { fecha: '2026-12-24', nombre: 'Nochebuena', medioDia: true },
+    { fecha: '2026-12-25', nombre: 'Navidad', medioDia: false },
+  ]);
+
+  it('distingue el día entero del medio día', () => {
+    expect(dias.map(({ marca }) => marca).filter(Boolean)).toEqual([
+      'Asueto desde el mediodía: Nochebuena',
+      'Asueto: Navidad',
+    ]);
+  });
+
+  it('la cuadrilla, el lugar y la semana van en el encabezado de la tabla, que se repite en cada página', async () => {
+    const datos = { cuadrilla: { nombre: 'Corte', localidadNombre: 'La Vega' }, dias, personas: [] };
+
+    const html = await renderToString(
+      createSSRApp({ render: () => h(TablaDeLaHoja, datos as never) }).use(createPinia()),
+    );
+    const encabezado = html.slice(html.lastIndexOf('<thead'), html.lastIndexOf('</thead>'));
+
+    expect(encabezado).toContain('La Vega');
+    expect(encabezado).toContain('print:table-row');
+    expect(encabezado).toContain('Asueto: Navidad');
   });
 });

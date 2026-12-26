@@ -56,7 +56,12 @@ function casos() {
   };
   return {
     listar: new ListarPlanillas(dependencias),
-    obtener: new ObtenerPlanilla({ ...dependencias, descuentos: {} as never, retenciones: {} as never }),
+    obtener: new ObtenerPlanilla({
+      ...dependencias,
+      descuentos: {} as never,
+      retenciones: {} as never,
+      costoEnCultivos: {} as never,
+    }),
     sugerir: new SugerirPlanilla(dependencias),
     crear: new CrearPlanilla(dependencias),
     descartar: new DescartarPlanilla({ ...dependencias, aprobacion: { veTodosLosRecibos: async () => true } as never }),

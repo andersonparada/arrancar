@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   datosDePagoABanco,
+  datosDePagoDeLaBoleta,
   datosDePresentacion,
   pagoABancoCerrado,
   presentacionCerrada,
   problemasDePagoABanco,
   problemasDePresentacion,
 } from './edicion-de-declaracion';
+import { montoAPagar } from './cuota-minima';
 
 const HOY = '2026-12-15';
 const BOLETA = { totalDeLaBoleta: '1950' };
@@ -55,5 +57,15 @@ describe('pagar a Bancos', () => {
   it('manda siempre la clave de idempotencia y nunca montos', () => {
     const datos = datosDePagoABanco({ ...pagoABancoCerrado(), cuentaBancariaId: 'c1', referencia: ' B-1 ' }, 'clave');
     expect(datos).toEqual({ cuentaBancariaId: 'c1', referencia: 'B-1', claveDeIdempotencia: 'clave' });
+  });
+
+  it('en la boleta del IGSS, la casilla de recargos vacía se manda como cero, igual que el monto mostrado', () => {
+    const presentada = { total: '8800.00', totalDeLaBoleta: '8850.00', recargos: '50.00' };
+    const edicion = { ...pagoABancoCerrado(), cuentaBancariaId: 'c1', recargos: '  ' };
+    const { recargos } = datosDePagoDeLaBoleta(edicion, 'clave');
+    expect(recargos).toBe('0.00');
+    expect(montoAPagar(presentada, edicion.recargos)).toBe('8800.00');
+    expect(montoAPagar(presentada, recargos!)).toBe(montoAPagar(presentada, edicion.recargos));
+    expect(datosDePagoDeLaBoleta({ ...edicion, recargos: '12.5' }, 'clave').recargos).toBe('12.50');
   });
 });

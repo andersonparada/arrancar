@@ -4,6 +4,7 @@ import { aCentavos } from '../../modulos/core/compartido/dominio/centavos.js';
 import type { ClienteDeDemo } from '../cliente.js';
 import { sumar, type Diferencias } from '../comparar.js';
 import * as leer from '../lecturas.js';
+import { CUOTAS_DE_LA_DECLARACION } from './banco-esperado.js';
 import { delUltimoDia, devengadoHasta, SEMANA_DEL_AGUINALDO } from './aguinaldo.js';
 import { diasDeCuadrilla } from './dias.js';
 import { recibosDe, RUTA, type Recibo } from './planillas.js';
@@ -100,7 +101,9 @@ const porcion = (base: string, factor: number): number => Math.round((aCentavos(
 
 /** Las cuotas de cada mes: 15.50 % de cada base, y eso es lo que salió del banco. */
 async function comprobarCuotas(duena: ClienteDeDemo, semanas: Semana[], d: Diferencias): Promise<void> {
-  const pagos = (await leer.movimientos(duena)).filter(({ conceptoNombre }) => conceptoNombre === 'Cuotas del IGSS');
+  const pagos = (await leer.movimientos(duena)).filter(
+    ({ conceptoNombre }) => conceptoNombre === CUOTAS_DE_LA_DECLARACION,
+  );
   const noviembre = semanas.filter((s) => s.mesDeSeguridadSocial.slice(5, 7) === '11' && s.estado === 'pagada');
   const recibos = noviembre.flatMap((semana) => semana.recibos);
   if (recibos.length === 0) return;

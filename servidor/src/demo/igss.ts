@@ -1,11 +1,21 @@
 /** El IGSS del mes: se declara, se presenta y se paga desde Planilla, que deja el movimiento y su partida. */
-import { aCentavos, deCentavos } from '../../modulos/core/compartido/dominio/centavos.js';
-import { crear } from '../comunes.js';
-import type { Libros } from './empresa.js';
+import { aCentavos, deCentavos } from '../modulos/core/compartido/dominio/centavos.js';
+import { crear } from './comunes.js';
+import type { ClienteDeDemo } from './cliente.js';
 
 const RUTA = '/api/planilla/declaraciones';
 
-export async function pagarElIgss({ contadora, cuentaBancariaId }: Libros, mes: string, fecha: string): Promise<void> {
+/** Quien declara y paga, y la cuenta de la que sale. */
+export interface QuienPagaElIgss {
+  contadora: ClienteDeDemo;
+  cuentaBancariaId: string;
+}
+
+export async function pagarElIgss(
+  { contadora, cuentaBancariaId }: QuienPagaElIgss,
+  mes: string,
+  fecha: string,
+): Promise<void> {
   const id = await crear(contadora, RUTA, { mes: `${mes}-01` });
   // En la finca de ejemplo el portal cobra lo mismo que el estimado.
   const { total, ajusteEstimado } = await contadora.get<{ total: string; ajusteEstimado: string | null }>(

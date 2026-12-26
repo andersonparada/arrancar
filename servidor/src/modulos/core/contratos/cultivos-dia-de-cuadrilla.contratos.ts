@@ -150,6 +150,11 @@ declare module './mediador.contratos.js' {
       /** `siembrasCerradas`: los nombres de las que ya estaban cerradas, cuyo costo quedó en variación. */
       respuesta: { asignadas: number; siembrasCerradas: string[] };
     };
+    'cultivos.siembras_cerradas_de_la_planilla': {
+      datos: { planillaId: string };
+      /** Las que siguen sin el costo de esa planilla por haber estado cerradas al aprobarla. */
+      respuesta: { siembrasCerradas: string[] };
+    };
     'cultivos.anular_costo_de_planilla': {
       datos: { planillaId: string; fecha: string };
       respuesta: { anuladas: number };

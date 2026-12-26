@@ -100,3 +100,11 @@ export function datosDePagoABanco(edicion: EdicionDePagoABanco, claveDeIdempoten
     claveDeIdempotencia,
   };
 }
+
+/**
+ * El pago de la boleta del IGSS manda siempre los recargos, y vacío es cero, como el monto que se muestra: si se
+ * omitieran, el servidor cobraría los de la presentación.
+ */
+export function datosDePagoDeLaBoleta(edicion: EdicionDePagoABanco, claveDeIdempotencia: string): DatosDePagoABanco {
+  return { ...datosDePagoABanco(edicion, claveDeIdempotencia), recargos: montoNormalizado(edicion.recargos) };
+}

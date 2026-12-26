@@ -25,7 +25,8 @@ export function debeAvisar(respaldo: RespaldoParaLaEmpresa | RespaldoParaSoporte
   return !('avisar' in respaldo) || respaldo.avisar;
 }
 
-const ultima = (instante: string | null) => (instante ? formatearFechaHora(instante) : 'nunca');
+/** Sin el punto final de la hora («12:36 a. m.»), para que la frase no termine en dos. */
+const ultima = (instante: string | null) => (instante ? formatearFechaHora(instante).replace(/\.$/, '') : 'nunca');
 
 /** Las líneas que lee soporte: qué anda mal y de cuándo es la última copia buena. */
 export function detalleDeRespaldo(respaldo: RespaldoParaSoporte): string[] {

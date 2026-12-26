@@ -13,6 +13,7 @@ import {
 } from '../../dominio/declaraciones/avisos-de-declaracion.js';
 import type { EstimadoDelMes } from '../casos-uso/declaraciones/estimador-de-la-cuota-minima.js';
 import { proyectarCuotaMinima, type CuotaMinimaDto } from './cuota-minima.dto.js';
+import { montoAPagar } from '../../dominio/declaraciones/cierre-de-la-boleta.js';
 import { totalDeCuotas } from '../../dominio/declaraciones/reglas-de-declaracion.js';
 import type { VistaDeMontos } from './planilla.dto.js';
 
@@ -38,6 +39,10 @@ export interface DeclaracionDto {
   totalDeLaBoleta: string | null;
   recargos: string | null;
   recargosPagados: string | null;
+  /** Lo que salió del banco: la boleta con los recargos que de verdad se cobraron; `null` si no se ha pagado. */
+  totalPagado: string | null;
+  /** Lo que la boleta trae de menos que las cuotas y su ajuste (redondeo del portal); `null` si no trae. */
+  redondeoAFavor: string | null;
   motivoDelAjuste: string | null;
   numeroDePlanillaIgss: string | null;
   fechaDePresentacion: string | null;
@@ -104,6 +109,18 @@ const texto = (centavos: number, vista: VistaDeMontos): string | null =>
 const textoONulo = (centavos: number | null, vista: VistaDeMontos): string | null =>
   centavos === null ? null : texto(centavos, vista);
 
+/** Lo pagado y el redondeo del portal, con la misma cuenta que hace la nota de débito. */
+function cifrasDeLaBoleta(declaracion: DeclaracionDeIgss, vista: VistaDeMontos) {
+  const { boletaCentavos, recargosPagadosCentavos: pagados } = declaracion;
+  if (boletaCentavos === null) return { totalPagado: null, redondeoAFavor: null };
+  const recargosAlPagarCentavos = pagados ?? declaracion.recargosCentavos;
+  const { montoCentavos, redondeoCentavos } = montoAPagar({ ...declaracion, recargosAlPagarCentavos });
+  return {
+    totalPagado: pagados === null ? null : texto(montoCentavos, vista),
+    redondeoAFavor: redondeoCentavos > 0 ? texto(redondeoCentavos, vista) : null,
+  };
+}
+
 /** Los dineros de la cuota mínima de una declaración. */
 function cifrasDelAjuste(declaracion: DeclaracionDeIgss, vista: VistaDeMontos) {
   return {
@@ -113,6 +130,7 @@ function cifrasDelAjuste(declaracion: DeclaracionDeIgss, vista: VistaDeMontos) {
     totalDeLaBoleta: textoONulo(declaracion.boletaCentavos, vista),
     recargos: texto(declaracion.recargosCentavos, vista),
     recargosPagados: textoONulo(declaracion.recargosPagadosCentavos, vista),
+    ...cifrasDeLaBoleta(declaracion, vista),
   };
 }
 

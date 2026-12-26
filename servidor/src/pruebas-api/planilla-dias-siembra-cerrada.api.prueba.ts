@@ -108,6 +108,12 @@ async function cosechar(): Promise<void> {
   expect(cosecha.estado, JSON.stringify(cosecha.cuerpo)).toBe(201);
 }
 
+/** Lo que la ficha de la planilla sigue avisando. */
+const advertenciasDe = async (planillaId: string): Promise<string> => {
+  const ficha = await e.cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${planillaId}`);
+  return ((ficha.cuerpo.advertencias ?? []) as { codigo: string }[]).map(({ codigo }) => codigo).join();
+};
+
 const notasDeRentabilidad = async (): Promise<string> => {
   const reporte = await leerReporte('rentabilidad', e.cuenta.propietario);
   return reporte.notas.filter((nota) => nota.includes('siembra ya cerrada')).join();
@@ -150,6 +156,18 @@ describe('el aviso de las labores sin planilla aprobada', () => {
   });
 });
 
+describe('los asuetos de la hoja semanal', () => {
+  it('salen los de la semana pedida, también si es futura', async () => {
+    const consulta = `cuadrillaId=${e.cuadrillaId}&desde=2026-12-21`;
+
+    const respuesta = await e.cuenta.propietario.get(`${dias.RUTA_DE_DIAS}/asuetos?${consulta}`);
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    expect(respuesta.cuerpo).toContainEqual(expect.objectContaining({ fecha: '2026-12-25', medioDia: false }));
+    expect(respuesta.cuerpo).toContainEqual(expect.objectContaining({ fecha: '2026-12-24', medioDia: true }));
+  });
+});
+
 describe('el trabajo que llega con la siembra ya cerrada', () => {
   let antesDeCerrar: Awaited<ReturnType<typeof costos>>;
   let tardia = '';
@@ -172,8 +190,9 @@ describe('el trabajo que llega con la siembra ya cerrada', () => {
     expect(enContabilidad.variacion).toBeGreaterThan(0);
     expect(centavos(despues.manoDeObraEnVariacion)).toBe(enContabilidad.variacion);
     expect(await notasDeRentabilidad()).toContain(
-      `no está restada en el costo de la siembra: Q${despues.manoDeObraEnVariacion} (`,
+      `no está sumada al costo de la siembra: Q${despues.manoDeObraEnVariacion} (`,
     );
+    expect(await advertenciasDe(tardia)).toContain('mano_de_obra_a_variacion');
   });
 
   it('al reabrir la siembra entra a su costo y sale de la variación', async () => {
@@ -186,6 +205,7 @@ describe('el trabajo que llega con la siembra ya cerrada', () => {
     const enContabilidad = await saldos();
     expect(ahora.manoDeObraEnVariacion).toBeUndefined();
     expect(await notasDeRentabilidad()).toBe('');
+    expect(await advertenciasDe(tardia)).not.toContain('mano_de_obra_a_variacion');
     expect(centavos(ahora.costoReal) - centavos(antesDeCerrar.costoReal)).toBe(variacion);
     expect(enContabilidad.variacion).toBe(0);
     expect(enContabilidad.enProceso).toBeGreaterThan(enProceso);
@@ -205,7 +225,7 @@ describe('el trabajo que llega con la siembra ya cerrada', () => {
     expect(despues.variacion).toBeLessThan(antes.variacion);
     expect(centavos((await costos()).manoDeObraEnVariacion)).toBe(despues.variacion - antes.variacion);
     expect(await notasDeRentabilidad()).toContain(
-      'anulada con la siembra ya cerrada que sigue restada en el costo de la siembra',
+      'anulada con la siembra ya cerrada que sigue sumada en el costo de la siembra',
     );
   });
 

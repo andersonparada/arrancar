@@ -5,12 +5,13 @@ import {
   EJEMPLO_DE_LA_HOJA,
   RENGLONES_DE_LABORES,
   RENGLONES_EN_BLANCO,
+  type DiaDeLaHoja,
 } from '../../composables/hoja-semanal/hoja-semanal';
 import type { CuadrillaParaElDia, PersonaDeLaPantalla } from '../../servicios/dias-de-cuadrilla.tipos';
 
 defineProps<{
   cuadrilla: CuadrillaParaElDia;
-  dias: { fecha: string; titulo: string }[];
+  dias: DiaDeLaHoja[];
   personas: PersonaDeLaPantalla[];
 }>();
 const celda = 'border border-tierra-400 px-2 py-2';
@@ -48,10 +49,18 @@ const COLUMNAS_DE_LABOR = ['Labor', 'Lugar', 'Unidad'];
     </table>
     <table class="w-full border-collapse">
       <thead>
+        <!-- El encabezado de la tabla se repite en cada página impresa: así ninguna hoja suelta queda sin semana. -->
+        <tr class="hidden print:table-row">
+          <th :colspan="dias.length + 1" scope="colgroup" :class="celda" class="text-left">
+            {{ cuadrilla.nombre }} · {{ cuadrilla.localidadNombre }} · del {{ formatearFecha(dias[0]!.fecha) }} al
+            {{ formatearFecha(dias.at(-1)!.fecha) }}
+          </th>
+        </tr>
         <tr>
           <th scope="col" :class="celda" class="text-left">Persona</th>
           <th v-for="dia in dias" :key="dia.fecha" scope="col" :class="celda" class="w-28 min-w-28">
             {{ dia.titulo }}
+            <span v-if="dia.marca" class="block text-xs font-normal">{{ dia.marca }}</span>
           </th>
         </tr>
       </thead>

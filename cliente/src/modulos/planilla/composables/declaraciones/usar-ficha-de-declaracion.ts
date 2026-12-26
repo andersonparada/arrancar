@@ -6,6 +6,7 @@ import { usarAnulacionDePago } from '../pagos/usar-anulacion-de-pago';
 import { usarMediosDePago } from '../pagos/usar-medios-de-pago';
 import { accionesDeLaDeclaracion } from './acciones-de-declaracion';
 import { tituloDeLaDeclaracion } from './detalles-de-declaracion';
+import { datosDePagoDeLaBoleta } from './edicion-de-declaracion';
 import { consecuenciasDeAnularLaDeclaracion, resumenDePagar } from './resumenes-de-declaracion';
 import { usarPagoABanco } from './usar-pago-a-banco';
 import { montoAPagar } from './cuota-minima';
@@ -25,6 +26,7 @@ function usarPagoDeLaBoleta(declaracion: () => Declaracion | null, recargar: () 
       return resumenDePagar({ destino: 'de cuotas al IGSS', mes: actual.mes, monto, cuenta });
     },
     inicial: () => ({ recargos: declaracion()!.recargos ?? '' }),
+    armarDatos: datosDePagoDeLaBoleta,
     enviar: (datos) => apiDeclaraciones.pagar(declaracion()!.id, datos),
     exito: 'Boleta pagada: la declaración quedó pagada.',
     alTerminar: async (pagada) => {
@@ -32,7 +34,11 @@ function usarPagoDeLaBoleta(declaracion: () => Declaracion | null, recargar: () 
       await recargar();
     },
   });
-  return { medios, avisos, pago };
+  const montoQueSePaga = computed(() => {
+    const actual = declaracion();
+    return actual ? montoAPagar(actual, pago.edicion.value.recargos) : null;
+  });
+  return { medios, avisosDelPago: avisos, pago, montoQueSePaga };
 }
 
 /** Anular la declaración: lo que pasa depende de en qué estado esté. */
@@ -57,19 +63,17 @@ export function usarFichaDeDeclaracion(declaracionId: string) {
     'No se pudo cargar la declaración.',
   );
   const declaracion = carga.datos;
-  const boleta = usarPagoDeLaBoleta(() => declaracion.value, carga.cargar);
-  const { medios } = boleta;
+  const { medios, ...boleta } = usarPagoDeLaBoleta(() => declaracion.value, carga.cargar);
   const anular = usarAnulacionDeLaDeclaracion(() => declaracion.value, carga.cargar);
   const permisos = usarPermisosDeDeclaraciones(medios.bancosActivo && medios.puedeVerCuentas);
   return {
     declaracion,
     cargando: carga.cargando,
+    ...boleta,
     medios,
     titulo: computed(() => (declaracion.value ? tituloDeLaDeclaracion(declaracion.value.mes) : '')),
     acciones: computed(() => (declaracion.value ? accionesDeLaDeclaracion(declaracion.value, permisos) : null)),
     consecuenciasDeAnular: anular.consecuencias,
-    avisosDelPago: boleta.avisos,
-    pago: boleta.pago,
     cuotaMinima: usarCuotaMinima(declaracion),
     presentacion: usarPresentacion(() => declaracion.value, carga.cargar),
     anulacion: anular.anulacion,
