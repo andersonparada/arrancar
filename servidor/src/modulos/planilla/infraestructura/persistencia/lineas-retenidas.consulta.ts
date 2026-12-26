@@ -49,6 +49,7 @@ export type FilaRetenida = {
   no_cupo: boolean;
   informada: boolean;
   reasignado_a: string[];
+  puede_pasarse: boolean;
 };
 
 /** Lo pagado con pagos vigentes, sin liberación y con ella. */
@@ -120,6 +121,11 @@ const columnas = sql`
                   join planilla.ordenes_de_embargo od on od.descuento_id = t.orden_destino_id
                  where t.linea_de_recibo_id = l.id and t.tipo = 'reasignar' and t.estado = 'autorizada'
                  order by 1) as reasignado_a,
+         exists (select 1 from planilla.ordenes_de_la_resolucion x
+                   join planilla.resoluciones_de_embargos r on r.id = x.resolucion_id and r.anulada_en is null
+                    and r.tipo <> 'no_pagar'
+                   join planilla.ordenes_de_la_resolucion y on y.resolucion_id = r.id and y.favorecida
+                  where x.descuento_id = d.id and not x.favorecida) as puede_pasarse,
          ${aprobadaEl}::text as aprobada_el, l.pendiente_no_descontado > 0 as no_cupo, ${informada} as informada`;
 
 const origen = sql`

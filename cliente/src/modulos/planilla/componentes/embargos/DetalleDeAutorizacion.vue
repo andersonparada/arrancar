@@ -19,6 +19,7 @@ import OtrasOrdenes from './OtrasOrdenes.vue';
 const props = defineProps<{ detalle: DetalleDeAutorizacion }>();
 const solicitud = computed(() => props.detalle.autorizacion);
 const cambios = computed(() => lineasDelCambio(solicitud.value.cambio));
+const destino = computed(() => props.detalle.otrasOrdenes.find(({ id }) => id === solicitud.value.ordenDestinoId));
 const aviso = computed(() => avisoDeFirmeza(solicitud.value.tipo, props.detalle.resolucion));
 </script>
 
@@ -26,6 +27,10 @@ const aviso = computed(() => avisoDeFirmeza(solicitud.value.tipo, props.detalle.
   <div class="space-y-4 text-sm">
     <p class="rounded-xl bg-trigo-300/30 p-3 dark:bg-trigo-500/10">
       <span class="font-semibold">Si se autoriza:</span> {{ efectoDeAutorizar(solicitud) }}
+    </p>
+    <p v-if="destino" class="wrap-break-word">
+      El dinero pasa a la orden <span class="font-semibold">{{ destino.expediente ?? 'sin expediente' }}</span
+      >.
     </p>
     <p v-if="solicitud.sinDineroQueDevolver" role="alert" class="text-amber-800 dark:text-amber-200">
       {{ YA_NO_HAY_QUE_DEVOLVER }}

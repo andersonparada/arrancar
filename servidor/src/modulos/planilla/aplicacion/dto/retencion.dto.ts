@@ -33,6 +33,8 @@ export interface RetencionDto {
   /** Lo que pasó a otra orden y las referencias de las que lo recibieron. */
   reasignado: string | null;
   reasignadoA: string[];
+  /** Alguna resolución favorece a otra orden: se puede pedir pasarle lo retenido. */
+  puedePasarse: boolean;
   devuelto: string | null;
   enDisputa: string | null;
   /** Lo que hoy no puede salir: ni libre ni liberado. Es lo que se le dice «frenado» a la persona. */

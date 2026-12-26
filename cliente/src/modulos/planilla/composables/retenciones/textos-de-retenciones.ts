@@ -56,7 +56,15 @@ const POR_QUE_NO: Record<string, string> = {
 
 /** Lo de una orden puesta por error no sale con ninguna resolución: no se pide liberar. */
 export const sePuedePedirLiberacion = (linea: Retencion): boolean =>
-  linea.frenado !== null && estaFrenada(linea) && linea.situacion !== 'orden_por_error';
+  linea.frenado !== null &&
+  (estaFrenada(linea) || (linea.puedePasarse && Number(linea.porPagar) > 0)) &&
+  linea.situacion !== 'orden_por_error';
+
+/** Lo que de la línea ya pasó a otra orden. */
+function loQuePaso({ reasignado, reasignadoA }: Retencion): string[] {
+  if (!Number(reasignado ?? 0)) return [];
+  return [`${formatearMonto(reasignado)} pasaron a la orden ${reasignadoA.join(', ')}.`];
+}
 
 /** Qué frena lo que está frenado; sin otra causa, falta la resolución. */
 export function porQueEstaFrenado(linea: Retencion): string[] {
@@ -89,6 +97,7 @@ export function explicacionesDeLaLinea(linea: Retencion): string[] {
     ? [`${liberacionFrenada.detalle} Hoy se libera ${formatearMonto(liberacionFrenada.seLiberaHoy)}.`]
     : [];
   return [
+    ...loQuePaso(linea),
     ...porQueEstaFrenado(linea),
     ...(situacion ? [textoDeLaSituacion(linea, situacion)] : []),
     ...delImpedimento,

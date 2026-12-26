@@ -1,6 +1,6 @@
 /** Lo retenido agrupado como se paga: por beneficiario y, en un embargo, además por orden. */
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
-import type { Retencion } from '../../servicios/retenciones.tipos';
+import type { ReasignacionPorPagar, Retencion } from '../../servicios/retenciones.tipos';
 
 export type FiltroDeRetenciones =
   'todo' | 'por_pagar' | 'en_disputa' | 'por_aclarar' | 'sin_beneficiario' | 'sin_comprobante' | 'falta_informar';
@@ -12,6 +12,8 @@ export interface GrupoDeRetencion {
   esEmbargo: boolean;
   descuentoId: string;
   lineas: Retencion[];
+  /** Lo que pasó de otras órdenes a esta y falta pagarle. */
+  traslados: ReasignacionPorPagar[];
   retenido: string | null;
   pagado: string | null;
   enDisputa: string | null;
@@ -48,10 +50,12 @@ export const estaFrenada = ({ frenado, frenos }: Retencion): boolean =>
 export const claveDe = (linea: Retencion): string =>
   esDeEmbargo(linea) ? `orden:${linea.descuentoId}` : `tercero:${linea.beneficiario.id ?? linea.descuentoId}`;
 
-function grupoDe(clave: string, lineas: Retencion[]): GrupoDeRetencion {
-  const primera = lineas[0]!;
+type Cabecera = Pick<Retencion, 'descuentoId' | 'clase' | 'referencia' | 'beneficiario'>;
+
+function grupoDe(clave: string, lineas: Retencion[], traslados: ReasignacionPorPagar[]): GrupoDeRetencion {
+  const primera: Cabecera = lineas[0] ?? traslados[0]!;
   return {
-    ...{ clave, lineas, descuentoId: primera.descuentoId, esEmbargo: esDeEmbargo(primera) },
+    ...{ clave, lineas, traslados, descuentoId: primera.descuentoId, esEmbargo: esDeEmbargo(primera) },
     titulo: primera.beneficiario.nombre ?? 'Sin beneficiario',
     referencia: primera.referencia,
     retenido: sumar(lineas.map(({ retenido }) => retenido)),
@@ -65,10 +69,19 @@ function grupoDe(clave: string, lineas: Retencion[]): GrupoDeRetencion {
 }
 
 /** Respeta el orden en que llegan: primero lo urgente y lo más antiguo. */
-export function agrupar(lineas: readonly Retencion[]): GrupoDeRetencion[] {
-  const porClave = new Map<string, Retencion[]>();
-  for (const linea of lineas) porClave.set(claveDe(linea), [...(porClave.get(claveDe(linea)) ?? []), linea]);
-  return [...porClave].map(([clave, suyas]) => grupoDe(clave, suyas));
+export function agrupar(
+  lineas: readonly Retencion[],
+  traslados: readonly ReasignacionPorPagar[] = [],
+): GrupoDeRetencion[] {
+  const porClave = new Map<string, { lineas: Retencion[]; traslados: ReasignacionPorPagar[] }>();
+  const grupo = (clave: string) => {
+    const suyo = porClave.get(clave) ?? { lineas: [], traslados: [] };
+    porClave.set(clave, suyo);
+    return suyo;
+  };
+  for (const linea of lineas) grupo(claveDe(linea)).lineas.push(linea);
+  for (const traslado of traslados) grupo(`orden:${traslado.descuentoId}`).traslados.push(traslado);
+  return [...porClave].map(([clave, suyo]) => grupoDe(clave, suyo.lineas, suyo.traslados));
 }
 
 const CUMPLE: Partial<Record<FiltroDeRetenciones, (linea: Retencion) => boolean>> = {

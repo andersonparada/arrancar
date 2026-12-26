@@ -108,7 +108,7 @@ describe('pagar lo que pasó a otra orden', () => {
 
     expect(reasignaciones).toMatchObject([{ descuentoId: base.destinoId, porPagar: '100.00' }]);
     const deA = lineas.find((linea: { lineaId: string }) => linea.lineaId === base.linea.id);
-    expect(deA).toMatchObject({ reasignado: '100.00', pagado: '0.00' });
+    expect(deA).toMatchObject({ reasignado: '100.00', pagado: '0.00', puedePasarse: true });
   });
 
   it('no lo paga quien lo autorizó', async () => {

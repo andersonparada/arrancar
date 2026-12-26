@@ -29,7 +29,17 @@ const partes = computed(() => opcionesDePartes(edicion.value.lineas));
     </fieldset>
     <fieldset class="space-y-2">
       <legend class="font-medium">Períodos</legend>
-      <p v-if="!edicion.lineas.length" role="status">Ya no hay nada que pagar aquí: cambió desde que abrió la lista.</p>
+      <label v-for="traslado in edicion.traslados" :key="traslado.autorizacionId" class="flex items-start gap-2">
+        <input v-model="edicion.elegidas" type="checkbox" class="mt-1" :value="traslado.autorizacionId" />
+        <span class="min-w-0 wrap-break-word">
+          {{ traslado.trabajador.nombre }}, del {{ formatearFecha(traslado.periodoDesde) }} al
+          {{ formatearFecha(traslado.periodoHasta) }}: por pagar {{ formatearMonto(traslado.porPagar) }}
+          <span class="block">Viene de la orden {{ traslado.referenciaDeOrigen }}.</span>
+        </span>
+      </label>
+      <p v-if="!edicion.lineas.length && !edicion.traslados.length" role="status">
+        Ya no hay nada que pagar aquí: cambió desde que abrió la lista.
+      </p>
       <label v-for="linea in edicion.lineas" :key="linea.lineaId" class="flex items-start gap-2">
         <input v-model="edicion.elegidas" type="checkbox" class="mt-1" :value="linea.lineaId" />
         <span class="min-w-0 wrap-break-word">

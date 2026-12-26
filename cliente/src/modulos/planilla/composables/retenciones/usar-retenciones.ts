@@ -13,12 +13,18 @@ const NOMBRES: Record<FiltroDeRetenciones, string> = {
   falta_informar: 'Falta informar',
 };
 
+/** Lo que pasó de otra orden sale en el grupo de la que lo recibió, mientras haya algo que pagar. */
+function gruposDe(datos: RetencionesPorEntregar, filtro: FiltroDeRetenciones) {
+  const conTraslados = filtro === 'todo' || filtro === 'por_pagar';
+  return agrupar(filtrarLineas(datos.lineas, filtro), conTraslados ? datos.reasignaciones : []);
+}
+
 function opcionesDeFiltro(datos: RetencionesPorEntregar | null) {
   const cuantos = (filtro: FiltroDeRetenciones): number => {
     if (!datos) return 0;
     if (filtro === 'sin_comprobante') return datos.sinComprobante.length;
     if (filtro === 'falta_informar') return datos.faltaInformar.length;
-    return agrupar(filtrarLineas(datos.lineas, filtro)).length;
+    return gruposDe(datos, filtro).length;
   };
   return (Object.keys(NOMBRES) as FiltroDeRetenciones[]).map((valor) => ({
     valor,
@@ -34,7 +40,7 @@ export function usarRetenciones() {
     null,
     'No se pudo cargar lo retenido.',
   );
-  const grupos = computed(() => agrupar(filtrarLineas(datos.value?.lineas ?? [], filtro.value)));
+  const grupos = computed(() => (datos.value ? gruposDe(datos.value, filtro.value) : []));
   const filtros = computed(() => opcionesDeFiltro(datos.value));
   return { filtro, filtros, datos, grupos, cargando, fallo, cargar };
 }

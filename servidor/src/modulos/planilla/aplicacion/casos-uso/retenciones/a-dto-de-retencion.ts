@@ -59,6 +59,7 @@ export function aRetencionDto(conEstado: LineaSeguida, { hoy, cifra }: { hoy: st
     pagado: cifra(estado.pagado - linea.reasignado),
     reasignado: cifra(linea.reasignado),
     reasignadoA: conEstado.presentacion.reasignadoA ?? [],
+    puedePasarse: conEstado.presentacion.puedePasarse ?? false,
     devuelto: cifra(estado.devuelto),
     enDisputa: cifra(estado.enDisputa),
     frenado: cifra(estado.frenado),

@@ -21,6 +21,8 @@ export interface PresentacionDeLaLinea {
   noCupo: boolean;
   /** Las referencias de las órdenes a las que pasó parte de lo retenido. */
   reasignadoA?: string[];
+  /** Alguna resolución favorece a otra orden y no a esta. */
+  puedePasarse?: boolean;
   /** Consta un informe vigente al juzgado que cubre esta planilla. */
   informada: boolean;
 }

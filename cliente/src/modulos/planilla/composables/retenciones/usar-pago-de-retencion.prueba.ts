@@ -25,7 +25,11 @@ const linea = (monto: string) =>
 /** La API responde en cada consulta con lo siguiente de la fila. */
 function conLoRetenido(...montos: string[]) {
   const espia = vi.spyOn(apiRetenciones, 'porEntregar');
-  for (const monto of montos) espia.mockResolvedValueOnce({ lineas: [linea(monto)] } as RetencionesPorEntregar);
+  for (const monto of montos)
+    espia.mockResolvedValueOnce({
+      lineas: [linea(monto)],
+      reasignaciones: [] as never[],
+    } as unknown as RetencionesPorEntregar);
   vi.spyOn(apiRetenciones, 'destino').mockResolvedValue({
     entrega: 'al_beneficiario',
     receptor: 'Luis',

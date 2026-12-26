@@ -111,6 +111,7 @@ export interface ResolucionConTerminacion extends Resolucion {
 
 export type TipoDeAutorizacion =
   | 'liberar'
+  | 'reasignar'
   | 'devolver'
   | 'cambiar_entrega'
   | 'corregir_recepcion'
@@ -138,6 +139,8 @@ export interface Autorizacion {
   descuentoId: string;
   tipo: TipoDeAutorizacion;
   resolucionId: string | null;
+  /** La orden a la que pasa lo retenido, en un traslado. */
+  ordenDestinoId?: string | null;
   monto: string | null;
   cambio: { anterior: Record<string, unknown>; nuevo: Record<string, unknown> } | null;
   motivo: string;
@@ -186,4 +189,12 @@ export interface DetalleDeAutorizacion {
   resolucion: Resolucion | null;
   orden: Descuento;
   otrasOrdenes: Descuento[];
+}
+
+/** Una orden a la que una resolución permite pasar lo retenido; sin `maximo`, el caso todavía no se puede. */
+export interface TrasladoPosible {
+  resolucionId: string;
+  ordenDestinoId: string;
+  expediente: string | null;
+  maximo: string | null;
 }

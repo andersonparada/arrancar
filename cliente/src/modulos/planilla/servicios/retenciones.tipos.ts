@@ -78,6 +78,11 @@ export interface Retencion {
   beneficiario: { id: string | null; nombre: string | null };
   retenido: string | null;
   pagado: string | null;
+  /** Lo que pasó a otra orden y las referencias de las que lo recibieron. */
+  reasignado: string | null;
+  reasignadoA: string[];
+  /** Alguna resolución favorece a otra orden. */
+  puedePasarse: boolean;
   devuelto: string | null;
   enDisputa: string | null;
   /** Lo que hoy no puede salir; `enDisputa` incluye además lo liberado. */
@@ -121,8 +126,27 @@ export interface PagoSinComprobante {
   incompleto: boolean;
 }
 
+/** Lo que pasó de otra orden a esta y falta pagarle. */
+export interface ReasignacionPorPagar {
+  autorizacionId: string;
+  lineaId: string;
+  periodoDesde: string;
+  periodoHasta: string;
+  descuentoId: string;
+  clase: ClaseDeDescuento;
+  trabajador: { id: string; nombre: string | null };
+  beneficiario: { id: string; nombre: string | null };
+  referencia: string | null;
+  referenciaDeOrigen: string | null;
+  porPagar: string | null;
+  puedePagar: boolean;
+  propia: boolean;
+  yaNoSirve: boolean;
+}
+
 export interface RetencionesPorEntregar {
   lineas: Retencion[];
+  reasignaciones: ReasignacionPorPagar[];
   faltaInformar: FaltaInformar[];
   sinComprobante: PagoSinComprobante[];
   plazoEnDias: number;
@@ -140,6 +164,8 @@ export interface DestinoDeRetencion {
 export interface DatosDePagoDeRetencion {
   lineaIds: string[];
   lineaIdsLiberadas: string[];
+  /** Lo que pasó de otras órdenes; se paga aparte. */
+  reasignaciones?: string[];
   forma: FormaDePagoDeRetencion;
   cuentaBancariaId?: string | null;
   medioReal?: MedioRealDeRetencion | null;

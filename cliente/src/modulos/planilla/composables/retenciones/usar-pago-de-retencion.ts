@@ -81,10 +81,15 @@ function usarEnvioDelPago({ formulario, conBancos, registrar }: Envio) {
   };
 }
 
-/** Lo retenido de unas líneas, como está ahora. */
-async function lineasDeHoy(ids: ReadonlySet<string>) {
-  const { lineas } = await apiRetenciones.porEntregar();
-  return lineas.filter(({ lineaId }) => ids.has(lineaId));
+/** Lo retenido de la ventana, como está ahora. */
+async function loDeHoy(grupo: GrupoDeRetencion) {
+  const { lineas, reasignaciones } = await apiRetenciones.porEntregar();
+  const ids = new Set(grupo.lineas.map(({ lineaId }) => lineaId));
+  const autorizaciones = new Set(grupo.traslados.map(({ autorizacionId }) => autorizacionId));
+  return {
+    lineas: lineas.filter(({ lineaId }) => ids.has(lineaId)),
+    traslados: reasignaciones.filter(({ autorizacionId }) => autorizaciones.has(autorizacionId)),
+  };
 }
 
 /**
@@ -100,9 +105,9 @@ function usarPuestaAlDia(edicion: Ref<EdicionDePagoDeRetencion>) {
     if (!actual) return;
     limpiar();
     try {
-      const lineas = await lineasDeHoy(new Set(actual.lineas.map(({ lineaId }) => lineaId)));
+      const { lineas, traslados } = await loDeHoy(actual);
       if (grupo !== actual) return;
-      edicion.value = conLineasAlDia(edicion.value, lineas, { conservarMarcas });
+      edicion.value = conLineasAlDia(edicion.value, lineas, { conservarMarcas, traslados });
       await cargar(actual.descuentoId, () => grupo === actual);
     } catch (error) {
       if (grupo === actual) fallar(error, 'No se pudo revisar lo retenido. Cierre y vuelva a abrir.');
@@ -116,10 +121,13 @@ function usarPuestaAlDia(edicion: Ref<EdicionDePagoDeRetencion>) {
 function usarVentana(errores: Ref<Record<string, string>>) {
   const edicion = ref<EdicionDePagoDeRetencion>(cerrada());
   const { destino, fallo, ponerAlDia, elegirGrupo } = usarPuestaAlDia(edicion);
-  const abrir = (grupo: GrupoDeRetencion): Promise<void> => {
+  /** Lo que pasó de otra orden se paga aparte: `deTraslados` abre la ventana solo con eso. */
+  const abrir = (grupo: GrupoDeRetencion, { deTraslados = false } = {}): Promise<void> => {
     errores.value = {};
-    elegirGrupo(grupo);
-    edicion.value = pagoVacio(grupo.lineas);
+    const lineas = deTraslados ? [] : grupo.lineas;
+    const traslados = deTraslados ? grupo.traslados : [];
+    elegirGrupo({ ...grupo, lineas, traslados });
+    edicion.value = pagoVacio(lineas, traslados);
     return ponerAlDia(false);
   };
   const cerrar = (): void => {

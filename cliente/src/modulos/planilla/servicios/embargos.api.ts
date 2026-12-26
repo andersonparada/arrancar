@@ -8,6 +8,7 @@ import type {
   ResumenDeResoluciones,
   DatosDelOficio,
   EntregaPorEnviar,
+  TrasladoPosible,
 } from './embargos.tipos';
 import type { DescuentoConAdvertencias } from './descuentos.tipos';
 
@@ -76,6 +77,18 @@ export class ApiEmbargos {
       `${DE_LA_ORDEN}/${descuentoId}/liberaciones`,
       datos,
     );
+  }
+
+  /** A qué órdenes se puede pasar lo retenido de esa línea, con qué resolución y hasta cuánto. */
+  reasignable(descuentoId: string, lineaDeReciboId: string) {
+    return this.http.obtener<TrasladoPosible[]>(`${DE_LA_ORDEN}/${descuentoId}/reasignable`, { lineaDeReciboId });
+  }
+
+  solicitarReasignacion(
+    descuentoId: string,
+    datos: { resolucionId: string; lineaDeReciboId: string; ordenDestinoId: string; monto: string; motivo: string },
+  ) {
+    return this.http.crear<unknown>(`${DE_LA_ORDEN}/${descuentoId}/reasignaciones`, datos);
   }
 
   autorizaciones(estado: EstadoDeAutorizacion | null) {

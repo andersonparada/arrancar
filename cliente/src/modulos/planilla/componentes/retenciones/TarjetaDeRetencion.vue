@@ -6,10 +6,11 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { sePuedePagar, veLosMontos, type GrupoDeRetencion } from '../../composables/retenciones/grupos-de-retencion';
 import type { Retencion } from '../../servicios/retenciones.tipos';
 import LineaRetenida from './LineaRetenida.vue';
+import TrasladosRecibidos from './TrasladosRecibidos.vue';
 
 /** Lo retenido para una persona u orden: sus cifras, sus períodos y lo que se puede hacer. */
 const props = defineProps<{ grupo: GrupoDeRetencion; conFicha: boolean }>();
-const emit = defineEmits<{ pagar: []; liberar: [linea: Retencion] }>();
+const emit = defineEmits<{ pagar: []; pagarTraslados: []; liberar: [linea: Retencion] }>();
 
 const cifras = () =>
   [
@@ -33,7 +34,7 @@ const cifras = () =>
         <InsigniaBase v-if="grupo.alimentosEnCero" tono="rojo">Alimentos en cero</InsigniaBase>
       </div>
     </div>
-    <dl class="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+    <dl v-if="grupo.lineas.length" class="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
       <div v-for="[nombre, monto] in cifras()" :key="nombre">
         <dt class="text-tierra-500 dark:text-tierra-400">{{ nombre }}</dt>
         <dd class="font-medium tabular-nums">{{ monto === null ? '—' : formatearMonto(monto) }}</dd>
@@ -48,6 +49,7 @@ const cifras = () =>
         @liberar="emit('liberar', linea)"
       />
     </ul>
+    <TrasladosRecibidos v-if="grupo.traslados.length" :traslados="grupo.traslados" @pagar="emit('pagarTraslados')" />
     <div class="flex flex-wrap gap-2">
       <span v-if="grupo.lineas.some(sePuedePagar)" v-permiso="'planilla.retenciones.pagar'" class="contents">
         <BotonBase v-if="veLosMontos(grupo)" @click="emit('pagar')">Pagar</BotonBase>

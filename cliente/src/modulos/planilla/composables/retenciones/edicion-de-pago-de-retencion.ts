@@ -3,7 +3,12 @@ import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { AvisoDePago } from '../../servicios/pagos.tipos';
-import type { DatosDePagoDeRetencion, MedioRealDeRetencion, Retencion } from '../../servicios/retenciones.tipos';
+import type {
+  DatosDePagoDeRetencion,
+  MedioRealDeRetencion,
+  ReasignacionPorPagar,
+  Retencion,
+} from '../../servicios/retenciones.tipos';
 import { esDeEmbargo, sumar } from './grupos-de-retencion';
 
 /** En un pago no van juntas una excepción y algo liberado: se eligen aparte. */
@@ -12,7 +17,9 @@ export type PartesPorPagar = 'libre' | 'liberado' | 'ambas';
 export interface EdicionDePagoDeRetencion {
   abierta: boolean;
   lineas: Retencion[];
-  /** Las líneas que se van a pagar. */
+  /** Lo que pasó de otra orden; con ellos la ventana no lleva líneas, porque se paga aparte. */
+  traslados: ReasignacionPorPagar[];
+  /** Las líneas o los traslados que se van a pagar. */
   elegidas: string[];
   partes: PartesPorPagar;
   cuentaBancariaId: string | null;
@@ -45,12 +52,21 @@ export function opcionesDePartes(lineas: readonly Retencion[]): PartesPorPagar[]
 export const lineasPagables = (lineas: readonly Retencion[]): Retencion[] =>
   lineas.filter((linea) => tieneLibre(linea) || tieneLiberado(linea));
 
-export function pagoVacio(lineas: readonly Retencion[]): EdicionDePagoDeRetencion {
+export const trasladosPagables = (traslados: readonly ReasignacionPorPagar[]): ReasignacionPorPagar[] =>
+  traslados.filter(({ puedePagar }) => puedePagar);
+
+export function pagoVacio(
+  lineas: readonly Retencion[],
+  traslados: readonly ReasignacionPorPagar[] = [],
+): EdicionDePagoDeRetencion {
   const pagables = lineasPagables(lineas);
   return {
     abierta: true,
     lineas: pagables,
-    elegidas: pagables.map(({ lineaId }) => lineaId),
+    traslados: trasladosPagables(traslados),
+    elegidas: traslados.length
+      ? trasladosPagables(traslados).map(({ autorizacionId }) => autorizacionId)
+      : pagables.map(({ lineaId }) => lineaId),
     partes: opcionesDePartes(pagables)[0] ?? 'libre',
     ...{ cuentaBancariaId: null, medioReal: null, pagador: '', referenciaDelMedio: '', fecha: '' },
     ...{ motivoDeSeparacion: '', comprobanteNumero: '', comprobanteFecha: '' },
@@ -63,13 +79,15 @@ export function pagoVacio(lineas: readonly Retencion[]): EdicionDePagoDeRetencio
 export function conLineasAlDia(
   edicion: EdicionDePagoDeRetencion,
   lineas: readonly Retencion[],
-  { conservarMarcas }: { conservarMarcas: boolean },
+  { conservarMarcas, traslados = [] }: { conservarMarcas: boolean; traslados?: readonly ReasignacionPorPagar[] },
 ): EdicionDePagoDeRetencion {
-  const { lineas: pagables, elegidas, partes } = pagoVacio(lineas);
+  const nueva = pagoVacio(lineas, traslados);
+  const { lineas: pagables, elegidas, partes } = nueva;
   const opciones = opcionesDePartes(pagables);
   return {
     ...edicion,
     lineas: pagables,
+    traslados: nueva.traslados,
     elegidas: conservarMarcas ? elegidas.filter((id) => edicion.elegidas.includes(id)) : elegidas,
     partes: conservarMarcas && opciones.includes(edicion.partes) ? edicion.partes : partes,
   };
@@ -95,6 +113,9 @@ export function avisoDeMontoDistinto(confirmado: string | null, registrado: stri
   return [{ codigo: 'monto_distinto', detalle }];
 }
 
+const trasladosElegidos = ({ traslados, elegidas }: EdicionDePagoDeRetencion): ReasignacionPorPagar[] =>
+  traslados.filter(({ autorizacionId }) => elegidas.includes(autorizacionId));
+
 function loElegido({ lineas, elegidas, partes }: EdicionDePagoDeRetencion) {
   const marcadas = lineas.filter(({ lineaId }) => elegidas.includes(lineaId));
   return {
@@ -105,7 +126,11 @@ function loElegido({ lineas, elegidas, partes }: EdicionDePagoDeRetencion) {
 
 export function totalDelPago(edicion: EdicionDePagoDeRetencion): string | null {
   const { libres, liberadas } = loElegido(edicion);
-  return sumar([...libres.map((l) => l.sinDisputa.monto), ...liberadas.map((l) => l.liberada.monto)]);
+  return sumar([
+    ...libres.map((l) => l.sinDisputa.monto),
+    ...liberadas.map((l) => l.liberada.monto),
+    ...trasladosElegidos(edicion).map(({ porPagar }) => porPagar),
+  ]);
 }
 
 export const pideExcepcion = (edicion: EdicionDePagoDeRetencion): boolean => conExcepcionEn(loElegido(edicion).libres);
@@ -116,8 +141,9 @@ export function erroresDelPago(
 ): Record<string, string> {
   const { libres, liberadas } = loElegido(edicion);
   const { comprobanteNumero: numero, comprobanteFecha: fecha, motivoDeSeparacion: motivo } = edicion;
+  const nada = ![libres, liberadas, trasladosElegidos(edicion)].some((elegidos) => elegidos.length);
   const reglas: [string, boolean, string][] = [
-    ['elegidas', !libres.length && !liberadas.length, 'Marque al menos un período para pagar.'],
+    ['elegidas', nada, 'Marque al menos un período para pagar.'],
     ['cuentaBancariaId', conBancos && !edicion.cuentaBancariaId, 'Elija la cuenta de la que sale.'],
     ['medioReal', !conBancos && !edicion.medioReal, 'Indique cómo se entregó el dinero.'],
     ['pagador', !conBancos && !edicion.pagador.trim(), 'Escriba quién entregó el dinero.'],
@@ -149,6 +175,9 @@ export function datosDelPago(edicion: EdicionDePagoDeRetencion, conBancos: boole
   return {
     lineaIds: libres.map(({ lineaId }) => lineaId),
     lineaIdsLiberadas: liberadas.map(({ lineaId }) => lineaId),
+    ...(edicion.traslados.length
+      ? { reasignaciones: trasladosElegidos(edicion).map(({ autorizacionId }) => autorizacionId) }
+      : {}),
     ...delMedio(edicion, conBancos),
     fecha: textoONulo(edicion.fecha),
     motivoDeSeparacion: pideExcepcion(edicion) ? edicion.motivoDeSeparacion.trim() : null,
