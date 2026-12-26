@@ -8706,3 +8706,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   un ejercicio anterior ya no carga el gasto de este año: va a «Ajustes de ejercicios anteriores». El aviso del cierre dice
   que no corrige la declaración de ISR. Sin migraciones, permisos ni rutas nuevas. Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-INV-d hecho».
+- **2026-12-25 — Contabilidad CT-ORI-q (primera finca).** Con la contabilidad empezando el mismo día que la empresa,
+  Cultivos no deja registrar nada que la apertura pueda recoger: no se programó la partida automática, quedó la prueba.
+  Sigue pendiente antes del primer cliente cuya contabilidad empiece después; falta que el representante confirme el plazo.
+  Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-q hecho».

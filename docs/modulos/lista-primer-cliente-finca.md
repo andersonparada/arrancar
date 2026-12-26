@@ -152,7 +152,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 | 13. ¿Paga comisiones? | PL-COM-a, PL-COM-b |
 | 14. ¿Ya tenía jornaleros anotados en Cultivos? | PL-JC |
 | 15. ¿Tiene ganado y anota ahí jornales? | PL-GA |
-| 16. ¿Quiere la contabilidad dentro de Arrancar? | VCJ-12, CT-ORI-t, CT-ORI-s, CT-ORI-p, CT-ORI-q, CT-ORI-r, CT-ORI-j, CT-ORI-l, CT-INV-c, CU-CT-k, CU-CT-e, CU-CT-f, CT-1p, CT-QA |
+| 16. ¿Quiere la contabilidad dentro de Arrancar? | VCJ-12, CT-ORI-t, CT-ORI-s, CT-ORI-p, CT-ORI-r, CT-ORI-j, CT-ORI-l, CT-INV-c, CU-CT-k, CU-CT-e, CU-CT-f, CT-1p, CT-QA |
 | 17. ¿Pagará, devolverá o imprimirá cheques desde Bancos, o aprobarán pagos varias personas? | PL-COB, PL-REAB, CXC-DG-E, AB-9, IC-11 |
 | 18. ¿Usa caja chica? | CC-COB, AUD-1b |
 | 19. ¿Vende con caja y turnos, con varias personas? | VCJ-DEP, VCJ-4k |
@@ -250,6 +250,7 @@ Según el régimen cambia la partida mensual: el pequeño contribuyente lleva el
 - «¿Las facturas de antes de empezar ya las declaró su contador anterior?» De eso depende si una compra se marca «Ya está contado» (CU-5g).
 - Antes de la primera declaración, el contador de la finca pregunta al IGSS cómo calcula la cuota mínima en planillas semanales y qué salario mínimo le toca a la finca (PL-IGSS-MIN). Mientras tanto manda la cifra del portal.
 - La empresa y la contabilidad empiezan el mismo día, el primero de un mes.
+- No haga en Planilla períodos terminados antes del inicio de la empresa.
 - Cartera encendida desde el primer día.
 - La carga se revisa antes de cerrarla. El contador hace a mano, una vez, la apertura de sueldos y cuotas por pagar y de capital. **El efectivo guardado no se asienta a mano:** se cuenta el primer día, antes de vender, y entra como `saldo_inicial` contra la puente de apertura; **después de contar**, el contador pasa esa puente a capital **con una partida de tipo Apertura**. Clientes la da el sistema cuando esté VCJ-12: **no se asienta a mano**.
 - Fijar el tope del cobro sin caja: empieza en Q0.00, y así todo cobro en efectivo pide a otra persona.
@@ -262,7 +263,7 @@ Según el régimen cambia la partida mensual: el pequeño contribuyente lleva el
 | CU-CT-k | CU-CT-d quedó hecho. Con el mes cerrado: reabrirlo, anular y volver a cerrar. Antes de imprimir un libro en definitivo o cerrar el primer ejercicio |
 | CT-ORI-t | Sin partida; motivo en el cierre |
 | CT-ORI-r | Reabrir la carga y corregir; con un mes ya cerrado, partida del contador |
-| CT-ORI-p y q | Partida del contador y marcar como resuelto |
+| CT-ORI-p | Partida del contador y marcar como resuelto |
 | CT-ORI-s | Partida del contador; no aplica sin crédito fiscal |
 | CT-INV-c, CT-ORI-j y CT-ORI-l | No aplican a esta finca |
 | CU-CT-e y f | Revisión del contador en diciembre |

@@ -52,10 +52,14 @@ export async function armarEscenarioDeSiembras(
   return { cuenta, localidadId, tipoId, anualId, permanenteId };
 }
 
-/** Una parcela con superficie útil de 1 manzana (6,987.37 m²) y el uso pedido desde el 1 de enero de 2026. */
+/** Una parcela con superficie útil de 1 manzana (6,987.37 m²) y el uso pedido desde el 1 de enero de 2026 o `desde`. */
 export async function crearParcelaSembrable(
   escenario: EscenarioDeSiembras,
-  { codigo, uso }: { codigo: string; uso: 'cultivo_anual' | 'cultivo_permanente' },
+  {
+    codigo,
+    uso,
+    desde = '2026-01-01',
+  }: { codigo: string; uso: 'cultivo_anual' | 'cultivo_permanente'; desde?: string },
 ): Promise<string> {
   const { cuenta, localidadId, tipoId } = escenario;
   const creada = await cuenta.propietario.post(
@@ -66,10 +70,10 @@ export async function crearParcelaSembrable(
   const id = creada.cuerpo.id as string;
   const medida = await cuenta.propietario.post(
     `${RUTA_DE_PARCELAS}/${id}/mediciones`,
-    cuerpoDeMedicion({ cantidadOriginal: '2', cantidadUtil: '1' }),
+    cuerpoDeMedicion({ cantidadOriginal: '2', cantidadUtil: '1', vigenteDesde: desde }),
   );
   expect(medida.estado).toBe(201);
-  const abierto = await cuenta.propietario.post(`${RUTA_DE_PARCELAS}/${id}/usos`, { uso, desde: '2026-01-01' });
+  const abierto = await cuenta.propietario.post(`${RUTA_DE_PARCELAS}/${id}/usos`, { uso, desde });
   expect(abierto.estado).toBe(201);
   return id;
 }
