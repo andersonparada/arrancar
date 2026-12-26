@@ -19,6 +19,8 @@ interface OpcionesDelPago<R> {
   inicial?: () => Partial<EdicionDePagoABanco>;
   /** Cómo se arma lo que se manda; por omisión, sin recargos si la casilla está vacía. */
   armarDatos?: typeof datosDePagoABanco;
+  /** Lo que además se exige antes de confirmar. */
+  problemasPropios?: (edicion: EdicionDePagoABanco) => Record<string, string>;
   enviar: (datos: ReturnType<typeof datosDePagoABanco>) => Promise<R>;
   exito: string;
   alTerminar: (resultado: R) => Promise<void> | void;
@@ -34,6 +36,11 @@ function confirmarElPago<R>(opciones: OpcionesDelPago<R>, edicion: EdicionDePago
   });
 }
 
+const problemasDelPago = <R>(opciones: OpcionesDelPago<R>, edicion: EdicionDePagoABanco) => ({
+  ...problemasDePagoABanco(edicion, fechaDeHoy()),
+  ...opciones.problemasPropios?.(edicion),
+});
+
 /**
  * Pagar a la SAT o al IGSS desde una cuenta de Bancos: elige la cuenta (si hay una sola ya viene elegida), confirma con
  * un resumen y manda siempre la clave de idempotencia, así un reintento no paga dos veces.
@@ -43,7 +50,7 @@ export function usarPagoABanco<R>(opciones: OpcionesDelPago<R>) {
   const armarDatos = opciones.armarDatos ?? datosDePagoABanco;
   const accion = usarAccionConVentana<EdicionDePagoABanco, R>({
     cerrada: pagoABancoCerrado,
-    validar: (edicion) => problemasDePagoABanco(edicion, fechaDeHoy()),
+    validar: (edicion) => problemasDelPago(opciones, edicion),
     confirmar: (edicion) => confirmarElPago(opciones, edicion),
     enviar: (edicion) => opciones.enviar(armarDatos(edicion, claves.para(edicion))),
     exito: () => opciones.exito,

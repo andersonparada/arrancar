@@ -150,6 +150,25 @@ describe('cerrar un mes', () => {
     });
   });
 
+  it('el monto que otro módulo estima se ve al revisar y no queda en el cierre ni en la auditoría', async () => {
+    const aviso = { codigo: 'labores_sin_planilla', etiqueta: 'Labores sin planilla', cantidad: 2 };
+    escenario.avisosDeModulos.delMes = async () => [{ ...aviso, montoCentavos: 123456 }];
+    const revision = await escenario.revisar.ejecutar(operador, enero);
+    expect(revision.hallazgos).toContainEqual({
+      ...{ codigo: 'labores_sin_planilla', nivel: 'aviso' },
+      mensaje: 'Labores sin planilla: 2 (estimado Q 1,234.56)',
+    });
+    // Sin el monto, al cerrar: la huella que se vio al revisar sigue valiendo.
+    escenario.avisosDeModulos.delMes = async () => [{ ...aviso, montoCentavos: null }];
+
+    await escenario.cerrar.ejecutar(operador, enero, { huella: revision.huella, motivo: 'Cierre del mes' });
+
+    const guardado = JSON.stringify(escenario.auditoria.entradas[0]!.anterior);
+    expect(guardado).toContain('Labores sin planilla: 2');
+    expect(guardado).not.toContain('1,234.56');
+    expect(guardado).not.toContain('soloAlRevisar');
+  });
+
   it('crea los meses del ejercicio desde el inicio y no deja saltarse ninguno', async () => {
     const intento = cerrarConSuHuella(escenario, 3);
 

@@ -34,6 +34,10 @@ interface Opciones {
   parcial: boolean;
 }
 
+/** La suspensión del IGSS indica la salud de la persona: solo la lee quien puede ver las ausencias. */
+const motivosVisibles = (motivos: MotivoDeRevision[], { verNovedades }: VistaDeMontos): MotivoDeRevision[] =>
+  verNovedades ? motivos : motivos.filter((motivo) => motivo !== 'suspension_en_el_mes');
+
 export function proyectarCuotaMinima(personas: readonly AjusteDePersona[], opciones: Opciones): CuotaMinimaDto {
   const { vista, completo, parcial } = opciones;
   const texto = (centavos: number) => (vista.verMontos ? deCentavos(centavos) : null);
@@ -55,7 +59,7 @@ export function proyectarCuotaMinima(personas: readonly AjusteDePersona[], opcio
       ajuste: persona.calculado ? texto(persona.ajusteCentavos) : null,
       podriaPedirMas:
         persona.calculado && !parcial ? texto(persona.ajusteMaximoCentavos - persona.ajusteCentavos) : null,
-      revisar: persona.revisar,
+      revisar: motivosVisibles(persona.revisar, vista),
     })),
   };
 }

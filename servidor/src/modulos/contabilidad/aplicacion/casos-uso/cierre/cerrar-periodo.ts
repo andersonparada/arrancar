@@ -8,6 +8,7 @@ import {
   MotivoDeCierreRequerido,
   RevisionCambio,
 } from '../../../dominio/cierre/errores-de-cierre.js';
+import { sinLoSoloAlRevisar } from '../../../dominio/cierre/revision-de-cierre.js';
 import { ContabilidadSinIniciar } from '../../../dominio/errores.js';
 import type { ClaveDePeriodo } from '../../../dominio/periodo.js';
 import type { CierreDto } from '../../dto/cierre.dto.js';
@@ -86,7 +87,8 @@ export class CerrarPeriodo {
     const delMes = await saldos.calcular(clave);
     await saldos.guardar(clave, delMes);
     const partidasNumeradas = await diario.numerar(clave);
-    const revision = { hallazgos: armada.revision.hallazgos, cifras: armada.revision.cifras, huella: armada.huella };
+    const { hallazgos, cifras } = sinLoSoloAlRevisar(armada.revision);
+    const revision = { hallazgos, cifras, huella: armada.huella };
     await periodos.marcarCerrado(clave, { usuarioId: operador.usuarioId, ahora: new Date(), revision, motivo });
     await auditoria.registrar({
       recurso: RECURSO_DE_PERIODOS,

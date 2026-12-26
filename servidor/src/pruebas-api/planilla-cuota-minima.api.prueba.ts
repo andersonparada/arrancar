@@ -92,13 +92,23 @@ describe('la cuota mínima del IGSS', () => {
     expect(presentada.estado, JSON.stringify(presentada.cuerpo)).toBe(200);
     expect(presentada.cuerpo).toMatchObject({ ajuste, total: boleta, totalDeLaBoleta: boleta });
 
-    const pagada = await declarante.post(ruta('/pagar'), { cuentaBancariaId, recargos: '5.00' });
+    const sinMotivo = await declarante.post(ruta('/pagar'), { cuentaBancariaId, recargos: '5.00' });
+    expect(sinMotivo.cuerpo.error.codigo).toBe('motivo_de_los_recargos_requerido');
+    const conMotivo = { cuentaBancariaId, recargos: '5.00', motivoDeLosRecargos: 'Mora al pagar tarde' };
+    const pagada = await declarante.post(ruta('/pagar'), conMotivo);
     expect(pagada.estado, JSON.stringify(pagada.cuerpo)).toBe(200);
     const [movimiento] = await comoPropietario<{ monto: string }>(
       'select monto::text as monto from bancos.movimientos where id = $1',
       [pagada.cuerpo.pagoMovimientoId],
     );
     expect(movimiento!.monto).toBe(sumados(boleta, '5.00'));
+    const [rastro] = await comoPropietario<{ motivo: string }>(
+      `select motivo from core.auditoria where registro_id = $1 and accion = 'pagar'`,
+      [declaracionId],
+    );
+    expect(rastro!.motivo).toBe(
+      'Se pagaron recargos de Q 5.00 y la boleta presentada traía Q 0.00: Mora al pagar tarde',
+    );
 
     const anulada = await declarante.post(ruta('/anular'), { motivo: 'El portal traía otra cifra' });
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);

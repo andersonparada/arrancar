@@ -42,7 +42,7 @@
 
 8. En la ficha del mes, toque «Marcar como presentada». Llene «Número de la planilla del IGSS», «Total de la boleta del IGSS» (con recargos incluidos), «Recargos, si los trae» y «Fecha de presentación».
 9. Pague en un banco autorizado: banca virtual, efectivo, cheque de caja o de gerencia, cheque propio del mismo banco o tarjeta (Instructivo 08-SGF/2026, núm. 12).
-10. Toque «Pagar la boleta» y anote cuenta, fecha y número de comprobante. Este botón necesita el módulo Bancos. **Solo registra el pago: no mueve dinero.**
+10. Toque «Pagar la boleta» y anote cuenta, fecha y número de comprobante. Este botón necesita el módulo Bancos. **Solo registra el pago: no mueve dinero.** Si los recargos que le cobran no son los de la boleta presentada, anótelos y escriba por qué.
 11. Guarde juntos la planilla, el recibo y el comprobante. Unos días después, revise que el portal la muestre pagada (el IGSS habla de 4 a 5 días hábiles).
 
 ## 3. Comprobar que cuadre

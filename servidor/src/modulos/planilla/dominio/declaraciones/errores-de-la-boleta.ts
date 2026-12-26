@@ -28,3 +28,12 @@ export class RecargosInvalidos extends DatoInvalido {
     super('Los recargos no pueden ser negativos ni mayores que el total de la boleta.');
   }
 }
+
+/** Al pagar se cobran recargos distintos de los de la boleta presentada y falta decir por qué. */
+export class MotivoDeLosRecargosRequerido extends DatoInvalido {
+  readonly codigo = 'motivo_de_los_recargos_requerido';
+
+  constructor() {
+    super('Los recargos no son los de la boleta presentada: escriba el motivo.', { campo: 'motivoDeLosRecargos' });
+  }
+}

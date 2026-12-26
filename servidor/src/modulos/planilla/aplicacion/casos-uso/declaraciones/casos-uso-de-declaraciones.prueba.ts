@@ -126,7 +126,7 @@ describe('pagar y anular la declaración', () => {
 
     const pagada = await new PagarDeclaracion(dependencias).ejecutar(operador, {
       declaracionId: ficha.id,
-      solicitud: { ...cuenta, recargos: '80.00' },
+      solicitud: { ...cuenta, recargos: '80.00', motivoDeLosRecargos: 'Mora al pagar' },
       vista,
     });
 

@@ -128,6 +128,8 @@ export interface DatosDePagoABanco {
   referencia?: string;
   /** Solo en la boleta del IGSS: los recargos que de verdad se cobraron. */
   recargos?: string;
+  /** Obligatorio si no son los de la boleta presentada. */
+  motivoDeLosRecargos?: string;
   claveDeIdempotencia: string;
 }
 

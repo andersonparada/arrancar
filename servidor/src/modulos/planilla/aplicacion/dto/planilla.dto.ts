@@ -7,6 +7,8 @@ import type { EstadoDePlanilla, TipoDePlanilla } from '../../dominio/datos-de-pl
 export interface VistaDeMontos {
   verMontos: boolean;
   verEmbargos?: boolean;
+  /** Si puede ver las novedades: las ausencias, y entre ellas la suspensión del IGSS, que es un dato de salud. */
+  verNovedades?: boolean;
 }
 
 /** Una planilla como la ve la pantalla. Los totales van como texto con dos decimales, o `null` sin permiso de ver montos. */

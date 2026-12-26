@@ -21,6 +21,8 @@ export interface EdicionDePagoABanco {
   referencia: string;
   /** Solo en la boleta del IGSS; vacío en el ISR. */
   recargos: string;
+  /** Solo si los recargos no son los de la boleta presentada. */
+  motivoDeLosRecargos: string;
 }
 
 export const presentacionCerrada = (): EdicionDePresentacion => ({
@@ -39,6 +41,7 @@ export const pagoABancoCerrado = (): EdicionDePagoABanco => ({
   fecha: '',
   referencia: '',
   recargos: '',
+  motivoDeLosRecargos: '',
 });
 
 /** Un monto escrito en una boleta: cero o positivo, con hasta dos decimales. */
@@ -106,5 +109,22 @@ export function datosDePagoABanco(edicion: EdicionDePagoABanco, claveDeIdempoten
  * omitieran, el servidor cobraría los de la presentación.
  */
 export function datosDePagoDeLaBoleta(edicion: EdicionDePagoABanco, claveDeIdempotencia: string): DatosDePagoABanco {
-  return { ...datosDePagoABanco(edicion, claveDeIdempotencia), recargos: montoNormalizado(edicion.recargos) };
+  const motivo = edicion.motivoDeLosRecargos.trim();
+  return {
+    ...datosDePagoABanco(edicion, claveDeIdempotencia),
+    recargos: montoNormalizado(edicion.recargos),
+    ...(motivo ? { motivoDeLosRecargos: motivo } : {}),
+  };
+}
+
+/** Si lo escrito no es lo que traía la boleta presentada: entonces el pago pide motivo. Vacío es cero. */
+export const cambianLosRecargos = (presentados: string | null, escritos: string): boolean =>
+  montoValido(escritos.trim() || '0') && aCentavos(escritos.trim() || '0') !== aCentavos(presentados ?? '0');
+
+export function problemaDeLosRecargos(
+  presentados: string | null,
+  edicion: EdicionDePagoABanco,
+): Record<string, string> {
+  if (!cambianLosRecargos(presentados, edicion.recargos) || edicion.motivoDeLosRecargos.trim().length >= 3) return {};
+  return { motivoDeLosRecargos: 'Escriba por qué los recargos no son los de la boleta presentada.' };
 }

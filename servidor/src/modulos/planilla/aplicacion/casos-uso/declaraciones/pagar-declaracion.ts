@@ -4,7 +4,7 @@ import type { DeclaracionDeIgss } from '../../../dominio/declaraciones/datos-de-
 import { DeclaracionPagada } from '../../../dominio/declaraciones/eventos-de-declaracion.js';
 import { exigirMesCerrado, exigirPagable } from '../../../dominio/declaraciones/reglas-de-declaracion.js';
 import type { DeclaracionDto } from '../../dto/declaracion.dto.js';
-import { montoAPagar } from '../../../dominio/declaraciones/cierre-de-la-boleta.js';
+import { montoAPagar, motivoDeLosRecargos } from '../../../dominio/declaraciones/cierre-de-la-boleta.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { exigirBancos, exigirMontosParaPagar, fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
@@ -27,6 +27,8 @@ export interface SolicitudDePagoDeDeclaracion {
   referencia?: string | null;
   /** Los recargos que de verdad se cobraron (la mora aparece después); por omisión, los de la boleta. */
   recargos?: string | null;
+  /** Obligatorio si los recargos no son los de la boleta presentada. */
+  motivoDeLosRecargos?: string | null;
 }
 
 export interface PagoHecho {
@@ -39,6 +41,17 @@ export interface PagoHecho {
 /** La cifra del portal más los recargos que se confirman al pagar. */
 const montoDe = (declaracion: DeclaracionDeIgss, recargosCentavos: number) =>
   montoAPagar({ ...declaracion, recargosAlPagarCentavos: recargosCentavos });
+
+/** Los recargos que se pagan (los de la boleta si no se confirman otros) y, si cambian, su motivo para la auditoría. */
+function recargosDelPago(declaracion: DeclaracionDeIgss, solicitud: SolicitudDePagoDeDeclaracion) {
+  const { recargosCentavos: presentadosCentavos } = declaracion;
+  const recargosCentavos = solicitud.recargos ? aCentavos(solicitud.recargos) : presentadosCentavos;
+  const cambio = { presentadosCentavos, pagadosCentavos: recargosCentavos };
+  return {
+    recargosCentavos,
+    motivo: motivoDeLosRecargos({ ...cambio, motivo: solicitud.motivoDeLosRecargos ?? null }),
+  };
+}
 
 /** Lo que el evento informa de una declaración pagada: el total y lo de cada cuota, sin nada de personas. */
 export async function datosDelEventoDeDeclaracion(
@@ -95,9 +108,9 @@ export class PagarDeclaracion {
       exigirPagable(declaracion);
       const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
       exigirMesCerrado(declaracion.mes, { hoy: await this.dependencias.reloj.hoy(operador), fecha });
-      const recargosCentavos = solicitud.recargos ? aCentavos(solicitud.recargos) : declaracion.recargosCentavos;
+      const { recargosCentavos, motivo } = recargosDelPago(declaracion, solicitud);
       const nota = await this.ordenarLaNota(operador, { declaracion, solicitud, fecha, recargosCentavos });
-      return this.dejarPagada(operador, { declaracion, nota, fecha, vista, recargosCentavos });
+      return this.dejarPagada(operador, { declaracion, nota, fecha, vista, recargosCentavos, motivo });
     });
   }
 
@@ -134,13 +147,14 @@ export class PagarDeclaracion {
       fecha: string;
       vista: VistaDeMontos;
       recargosCentavos: number;
+      motivo: string | null;
     },
   ): Promise<DeclaracionDto> {
-    const { declaracion, nota, fecha, vista, recargosCentavos } = datos;
+    const { declaracion, nota, fecha, vista, recargosCentavos, motivo } = datos;
     const antes = await fichaDeLaDeclaracion(this.dependencias, declaracion, { vista });
     const pago = { movimientoId: nota.movimientoId, fecha, recargosCentavos };
     await this.dependencias.declaraciones.pagar(declaracion.id, pago);
-    await this.dejarRastro(operador, { declaracion, antes, pago });
+    await this.dejarRastro(operador, { declaracion, antes, pago, motivo });
     return fichaDeLaDeclaracionPorId(this.dependencias, declaracion.id, {
       vista,
       avisos: avisosDeBancos(nota.avisos, nota.aprobadores),
@@ -150,14 +164,15 @@ export class PagarDeclaracion {
   /** La auditoría `pagar` y el evento, en la misma transacción. */
   private async dejarRastro(
     operador: Operador,
-    datos: { declaracion: DeclaracionDeIgss; antes: DeclaracionDto; pago: PagoHecho },
+    datos: { declaracion: DeclaracionDeIgss; antes: DeclaracionDto; pago: PagoHecho; motivo: string | null },
   ): Promise<void> {
-    const { declaracion, antes, pago } = datos;
+    const { declaracion, antes, pago, motivo } = datos;
     await this.dependencias.auditoria.registrar({
       recurso: RECURSO_DE_DECLARACIONES,
       registroId: declaracion.id,
       accion: 'pagar',
       anterior: antes,
+      motivo,
     });
     await this.dependencias.eventos.publicar([
       new DeclaracionPagada(await datosDelEventoDeDeclaracion(this.dependencias, { operador, declaracion, pago })),

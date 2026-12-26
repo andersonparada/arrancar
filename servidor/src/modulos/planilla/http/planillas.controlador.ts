@@ -29,6 +29,7 @@ export interface CasosDeUsoDePlanillas {
 export const vistaDeMontosDe = (solicitud: FastifyRequest): VistaDeMontos => ({
   verMontos: contextoDe(solicitud).permisos.has(PERMISO_VER_MONTOS),
   verEmbargos: contextoDe(solicitud).permisos.has(PERMISO_VER_EMBARGOS),
+  verNovedades: contextoDe(solicitud).permisos.has('planilla.novedades.ver'),
 });
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */

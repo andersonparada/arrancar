@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   datosDePagoABanco,
   datosDePagoDeLaBoleta,
+  problemaDeLosRecargos,
   datosDePresentacion,
   pagoABancoCerrado,
   presentacionCerrada,
@@ -67,5 +68,22 @@ describe('pagar a Bancos', () => {
     expect(montoAPagar(presentada, edicion.recargos)).toBe('8800.00');
     expect(montoAPagar(presentada, recargos!)).toBe(montoAPagar(presentada, edicion.recargos));
     expect(datosDePagoDeLaBoleta({ ...edicion, recargos: '12.5' }, 'clave').recargos).toBe('12.50');
+  });
+});
+
+describe('los recargos que cambian al pagar', () => {
+  const con = (recargos: string, motivoDeLosRecargos = '') => ({
+    ...pagoABancoCerrado(),
+    recargos,
+    motivoDeLosRecargos,
+  });
+
+  it('piden motivo solo si no son los de la boleta presentada', () => {
+    expect(problemaDeLosRecargos('50.00', con('50'))).toEqual({});
+    expect(problemaDeLosRecargos(null, con(''))).toEqual({});
+    expect(problemaDeLosRecargos('0.00', con('5'))).toHaveProperty('motivoDeLosRecargos');
+    expect(problemaDeLosRecargos('50.00', con(''))).toHaveProperty('motivoDeLosRecargos');
+    expect(problemaDeLosRecargos('0.00', con('5', 'Mora'))).toEqual({});
+    expect(datosDePagoDeLaBoleta(con('5', ' Mora '), 'clave').motivoDeLosRecargos).toBe('Mora');
   });
 });

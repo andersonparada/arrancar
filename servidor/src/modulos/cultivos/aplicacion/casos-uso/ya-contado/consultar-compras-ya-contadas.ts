@@ -3,6 +3,7 @@ import type { VistaDeAsignaciones } from '../../dto/asignacion.dto.js';
 import type { CompraYaContadaDto, FiltrosDeComprasYaContadas } from '../../dto/compra-ya-contada.dto.js';
 import { exigirCostos } from '../asignaciones/dependencias-de-asignaciones.js';
 import type { DependenciasDeYaContado } from './dependencias-de-ya-contado.js';
+import { segunElLibro } from './recorte-del-libro.js';
 
 type Entrada = { filtros: FiltrosDeComprasYaContadas; vista: VistaDeAsignaciones };
 
@@ -18,8 +19,7 @@ export class ListarComprasYaContadas {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       exigirCostos(vista);
       const marcas = await this.dependencias.consultas.listar(filtros);
-      if (vista.libro === 'permitido') return marcas;
-      return marcas.map((marca) => ({ ...marca, documentoDeCompraId: null, documento: null, proveedorNombre: null }));
+      return marcas.map((marca) => segunElLibro(marca, vista));
     });
   }
 }

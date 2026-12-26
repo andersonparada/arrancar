@@ -142,4 +142,20 @@ describe('DeshacerCompraYaContada', () => {
     expect(publicador.nombres().at(-1)).toBe('cultivos.compra_ya_contada_anulada');
     await expect(deshacer()).rejects.toBeInstanceOf(CompraYaContadaYaDeshecha);
   });
+
+  it('sin el Libro de compras no devuelve el documento ni el proveedor, ni los deja en la auditoría', async () => {
+    await conSaldo();
+    const marca = await marcar();
+    expect(marca.proveedorNombre).toBeTruthy();
+    const vista = { ...TODO, libro: 'sin_permiso' as const };
+
+    const deshecha = await new DeshacerCompraYaContada(dependencias).ejecutar(operador, {
+      id: marca.id,
+      motivo: 'No estaba contada',
+      vista,
+    });
+
+    expect(deshecha).toMatchObject({ documentoDeCompraId: null, documento: null, proveedorNombre: null });
+    expect(auditoria.entradas[0]!.anterior).toMatchObject({ documento: null, proveedorNombre: null });
+  });
 });

@@ -1,3 +1,4 @@
+import type { AvisoDeCierreDeModulo } from '../../core/contratos/contabilidad.contratos.js';
 import { UnidadDeTrabajoEnMemoria } from '../../core/compartido/pruebas/dobles-compartidos.js';
 import { CerrarPeriodo } from '../aplicacion/casos-uso/cierre/cerrar-periodo.js';
 import type { DependenciasDeCierre } from '../aplicacion/casos-uso/cierre/dependencias-de-cierre.js';
@@ -33,6 +34,7 @@ export async function armarEscenarioDeCierre() {
   const marcos = new MarcosEnMemoria();
   const marcoPorOmision = new MarcoPorOmisionFijo('base_fiscal');
   const modulosActivos = new ModulosActivosFijos(['contabilidad']);
+  const avisosDeModulos = { delMes: async (): Promise<AvisoDeCierreDeModulo[]> => [] };
   const dependencias: DependenciasDeCierre = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     auditoria: base.auditoria,
@@ -43,7 +45,7 @@ export async function armarEscenarioDeCierre() {
     diario,
     consultas,
     modulos,
-    avisosDeModulos: { delMes: async () => [] },
+    avisosDeModulos,
     enlaces,
     cuentas: new CuentasDeLineasEnMemoria(base.cuentas),
     reprocesador,
@@ -59,7 +61,7 @@ export async function armarEscenarioDeCierre() {
     diario,
     consultas,
     modulos,
-    avisosDeModulos: { delMes: async () => [] },
+    avisosDeModulos,
     enlaces,
     reprocesador,
     marcos,

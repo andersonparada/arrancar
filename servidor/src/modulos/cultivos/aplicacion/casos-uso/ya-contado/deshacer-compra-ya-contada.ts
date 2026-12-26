@@ -7,15 +7,17 @@ import type { VistaDeAsignaciones } from '../../dto/asignacion.dto.js';
 import type { CompraYaContadaDto } from '../../dto/compra-ya-contada.dto.js';
 import { exigirCostos } from '../asignaciones/dependencias-de-asignaciones.js';
 import { datosDeEventoDeYaContado, type DependenciasDeYaContado } from './dependencias-de-ya-contado.js';
+import { segunElLibro, sinElDocumento } from './recorte-del-libro.js';
 
-type Entrada = { id: string; motivo: string; vista: Pick<VistaDeAsignaciones, 'verCostos'> };
+type Entrada = { id: string; motivo: string; vista: Pick<VistaDeAsignaciones, 'verCostos' | 'libro'> };
 
 export class DeshacerCompraYaContada {
   constructor(private readonly dependencias: DependenciasDeYaContado) {}
 
   /**
    * Deshace la marca: la compra vuelve a la bandeja, se anuncia (Contabilidad hace la contraria) y queda en la auditoría
-   * como estaba. La fecha es la mayor entre hoy, la de la compra y el inicio de la empresa. Vale con el ciclo cerrado.
+   * como estaba, sin el número del documento ni el proveedor: la auditoría la lee quien ve costos, no solo el Libro de
+   * compras. La respuesta se recorta igual que la lista. La fecha es la mayor entre hoy, la de la compra y el inicio de la empresa. Vale con el ciclo cerrado.
    * @throws SinPermisoDeCostos, RecursoNoEncontrado, CompraYaContadaYaDeshecha o CompraYaContadaInvalida.
    */
   ejecutar(operador: Operador, entrada: Entrada): Promise<CompraYaContadaDto> {
@@ -33,10 +35,10 @@ export class DeshacerCompraYaContada {
         recurso: 'cultivos.compras-ya-contadas',
         registroId: entrada.id,
         accion: 'anular',
-        anterior,
+        anterior: sinElDocumento(anterior),
         motivo: entrada.motivo.trim(),
       });
-      return consultas.obtener(entrada.id);
+      return segunElLibro(await consultas.obtener(entrada.id), entrada.vista);
     });
   }
 

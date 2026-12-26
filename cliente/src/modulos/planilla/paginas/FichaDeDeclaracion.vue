@@ -79,6 +79,7 @@ const hoy = fechaDeHoy();
       :titulo="`Pagar la boleta de ${ficha.titulo.value}`"
       explicacion="Se paga la cifra de la boleta del portal, en un solo pago a nombre del IGSS."
       con-recargos
+      :pide-motivo="ficha.pideMotivoDeRecargos.value"
       :monto="ficha.montoQueSePaga.value"
       :cuentas="ficha.medios.opcionesDeCuentas.value"
       :errores="pago.errores.value"

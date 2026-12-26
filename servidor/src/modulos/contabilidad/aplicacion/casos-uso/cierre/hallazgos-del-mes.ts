@@ -145,13 +145,14 @@ export function hallazgosDePendientes(respuestas: ReadonlyArray<{ nombre: string
   );
 }
 
-/** Lo que otro módulo tiene pendiente: solo el conteo, sin montos. */
+/** Lo que otro módulo tiene pendiente: el conteo y, solo para quien revisa, su monto. */
 export function hallazgosDeAvisos(avisos: readonly AvisoDeCierreDeModulo[]): HallazgoDeCierre[] {
   return avisos
     .filter(({ cantidad }) => cantidad > 0)
     .map(({ codigo, etiqueta, cantidad, montoCentavos }) => {
-      const monto = montoCentavos === null ? '' : ` (estimado ${montoEnTexto(montoCentavos)})`;
-      return { codigo, nivel: 'aviso', mensaje: `${etiqueta}: ${cantidad}${monto}` };
+      const hallazgo: HallazgoDeCierre = { codigo, nivel: 'aviso', mensaje: `${etiqueta}: ${cantidad}` };
+      if (montoCentavos === null) return hallazgo;
+      return { ...hallazgo, soloAlRevisar: ` (estimado ${montoEnTexto(montoCentavos)})` };
     });
 }
 

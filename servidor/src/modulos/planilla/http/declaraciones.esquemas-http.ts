@@ -37,6 +37,7 @@ export const esquemaPagoDeDeclaracion = z.object({
   fecha: fechaOpcional(),
   referencia: textoOpcional(100),
   recargos: montoDelPortal.nullish(),
+  motivoDeLosRecargos: textoOpcional(300),
   claveDeIdempotencia,
 });
 

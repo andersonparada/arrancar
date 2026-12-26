@@ -85,6 +85,24 @@ describe('la cuota mínima al preparar', () => {
   });
 });
 
+describe('la suspensión del IGSS en el detalle', () => {
+  const suspendida = { ...persona, revisar: ['suspension_en_el_mes' as const, 'varias_condiciones' as const] };
+
+  it.each([
+    { verNovedades: true, revisar: ['suspension_en_el_mes', 'varias_condiciones'] },
+    { verNovedades: false, revisar: ['varias_condiciones'] },
+  ])('la lee solo quien ve las ausencias (ver novedades: $verNovedades)', async ({ verNovedades, revisar }) => {
+    const hecho = await preparada({ estimado: { ...conAjuste.estimado, personas: [suspendida] } });
+
+    const detalle = await new ObtenerCuotaMinima(hecho.dependencias).ejecutar(operador, {
+      declaracionId: hecho.ficha.id,
+      vista: { verMontos: true, verNovedades },
+    });
+
+    expect(detalle.personas[0]!.revisar).toEqual(revisar);
+  });
+});
+
 describe('la boleta del portal al presentar, pagar y anular', () => {
   it('asienta el ajuste al presentar, con el total de la boleta, y paga esa cifra con los recargos', async () => {
     const hecho = await preparada();
@@ -94,7 +112,7 @@ describe('la boleta del portal al presentar, pagar y anular', () => {
 
     await new PagarDeclaracion(hecho.dependencias).ejecutar(operador, {
       declaracionId: hecho.ficha.id,
-      solicitud: { cuentaBancariaId: 'cuenta-1', recargos: '5.00' },
+      solicitud: { cuentaBancariaId: 'cuenta-1', recargos: '5.00', motivoDeLosRecargos: 'Mora del mes' },
       vista,
     });
     expect(hecho.anotaciones.montos).toEqual([177060]);

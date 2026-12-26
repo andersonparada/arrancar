@@ -19,6 +19,8 @@ defineProps<{
   hoy: string;
   /** La boleta del IGSS pide además los recargos, que pueden aparecer después de presentar. */
   conRecargos?: boolean;
+  /** Los recargos escritos no son los de la boleta presentada. */
+  pideMotivo?: boolean;
   /** Lo que se va a pagar con lo escrito hasta ahora; `null` si no se ven montos. */
   monto?: string | null;
 }>();
@@ -50,6 +52,14 @@ const conContabilidad = usarSesion().moduloActivo('contabilidad');
         tipo="number"
         :error="errores.recargos"
         ayuda="La mora puede aparecer después de presentar: confirme lo que de verdad le cobran."
+      />
+      <CampoTexto
+        v-if="pideMotivo"
+        v-model="edicion.motivoDeLosRecargos"
+        etiqueta="Por qué cambian los recargos"
+        requerido
+        :longitud-maxima="300"
+        :error="errores.motivoDeLosRecargos"
       />
       <p v-if="monto" class="text-base font-semibold text-tierra-900 dark:text-tierra-50" aria-live="polite">
         Se pagará {{ formatearMonto(monto) }}

@@ -12,7 +12,10 @@ export function aRevisionDto(armada: RevisionArmada): RevisionDelCierreDto {
   return {
     ejercicio: revision.periodo.ejercicio,
     mes: revision.periodo.mes,
-    hallazgos: revision.hallazgos,
+    hallazgos: revision.hallazgos.map(({ soloAlRevisar = '', mensaje, ...hallazgo }) => ({
+      ...hallazgo,
+      mensaje: `${mensaje}${soloAlRevisar}`,
+    })),
     cifras: revision.cifras,
     exigeMotivo,
     huella,

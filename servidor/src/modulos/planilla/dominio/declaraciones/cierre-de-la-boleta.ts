@@ -1,4 +1,10 @@
-import { BoletaMenorQueLasCuotas, MotivoDelAjusteRequerido, RecargosInvalidos } from './errores-de-la-boleta.js';
+import { deCentavosConMiles } from '../../../core/compartido/dominio/centavos.js';
+import {
+  BoletaMenorQueLasCuotas,
+  MotivoDeLosRecargosRequerido,
+  MotivoDelAjusteRequerido,
+  RecargosInvalidos,
+} from './errores-de-la-boleta.js';
 
 /** Lo que el usuario copia del portal del IGSS, contra lo que el sistema tiene calculado. */
 export interface BoletaDelPortal {
@@ -58,4 +64,22 @@ export function montoAPagar(declaracion: {
     montoCentavos: sinRecargos + recargosAlPagarCentavos,
     redondeoCentavos: Math.max(0, totalCentavos - sinRecargos),
   };
+}
+
+/**
+ * Recargos distintos de los presentados piden motivo. Devuelve lo que se anota en la auditoría, con las dos cifras, o
+ * `null` si no cambiaron. @throws MotivoDeLosRecargosRequerido
+ */
+export function motivoDeLosRecargos(datos: {
+  presentadosCentavos: number;
+  pagadosCentavos: number;
+  motivo: string | null;
+}): string | null {
+  const { presentadosCentavos, pagadosCentavos, motivo } = datos;
+  if (presentadosCentavos === pagadosCentavos) return null;
+  const limpio = motivo?.trim() ?? '';
+  if (limpio.length < 3) throw new MotivoDeLosRecargosRequerido();
+  const pagados = deCentavosConMiles(pagadosCentavos);
+  const presentados = deCentavosConMiles(presentadosCentavos);
+  return `Se pagaron recargos de Q ${pagados} y la boleta presentada traía Q ${presentados}: ${limpio}`;
 }
