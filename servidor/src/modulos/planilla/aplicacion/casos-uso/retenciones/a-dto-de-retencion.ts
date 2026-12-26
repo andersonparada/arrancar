@@ -79,5 +79,7 @@ export function aSinComprobanteDto(
   { montoCentavos, ...pago }: PagoSinComprobante,
   { hoy, cifra }: { hoy: string; cifra: Cifra },
 ): PagoSinComprobanteDto {
-  return { ...pago, antiguedadEnDias: diasEntre(pago.fecha, hoy), monto: cifra(montoCentavos) };
+  // Como en el detalle del pago: con líneas sin ver, el total revelaría por resta lo de otra localidad o grupo.
+  const monto = pago.incompleto ? null : cifra(montoCentavos);
+  return { ...pago, antiguedadEnDias: diasEntre(pago.fecha, hoy), monto };
 }

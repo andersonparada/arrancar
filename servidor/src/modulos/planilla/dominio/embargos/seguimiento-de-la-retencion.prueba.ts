@@ -54,6 +54,18 @@ describe('seguimiento de lo retenido', () => {
     expect(seguimiento.vencido).toBe(false);
   });
 
+  it('fijada a mano en cero en el recibo, sin pendiente, urge y pide informar hasta que se anota', () => {
+    const aMano = { monto: 0, noCupo: false };
+    const sinPagar = { porPagar: 0, sinDisputa: parte(0) };
+
+    expect(seguir(aMano, sinPagar)).toMatchObject({
+      alimentosEnCero: true,
+      urgente: true,
+      porInformar: ['no_alcanza'],
+    });
+    expect(seguir({ ...aMano, informada: true }, sinPagar)).toMatchObject({ porInformar: [] });
+  });
+
   it('unos alimentos con todo frenado también', () => {
     expect(seguir({}, frenada)).toMatchObject({ alimentosEnCero: true, urgente: true, porInformar: ['disputa'] });
   });

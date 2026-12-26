@@ -68,8 +68,11 @@ export interface PagoSinComprobanteDto {
   numero: number;
   fecha: string;
   antiguedadEnDias: number;
+  /** Nulo sin `planilla.montos.ver` o si el pago está incompleto. */
   monto: string | null;
   deEmbargo: boolean;
+  /** Tiene líneas que no se ven. */
+  incompleto: boolean;
 }
 
 export interface RetencionesPorEntregarDto {

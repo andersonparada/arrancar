@@ -30,6 +30,8 @@ export interface PagoSinComprobante {
   fecha: string;
   montoCentavos: number;
   deEmbargo: boolean;
+  /** Tiene líneas que el alcance no deja ver. */
+  incompleto: boolean;
 }
 
 export interface RetencionesLeidas {
@@ -46,7 +48,10 @@ export interface LectorDeRetenciones {
    * @throws PlanillaFueraDeAlcance si no se ven todas las órdenes de una persona.
    */
   leer(filtro: { conEmbargos: boolean }): Promise<RetencionesLeidas>;
-  /** Del más antiguo al más reciente; sin `conEmbargos`, los de embargos no salen. */
+  /**
+   * Del más antiguo al más reciente; sin `conEmbargos`, los de embargos no salen, ni tampoco los pagos de los que no se ve
+   * ninguna línea.
+   */
   pagosSinComprobante(filtro: { conEmbargos: boolean }): Promise<PagoSinComprobante[]>;
 }
 

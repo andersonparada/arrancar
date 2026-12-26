@@ -12,27 +12,31 @@ import { darDeAltaLaSegundaLocalidad, planillaDeDosLocalidades } from './planill
 import { PERMISOS_DE_PAGOS } from './planilla-pagos.soporte.js';
 import { prepararPlanilla } from './planilla-planillas.soporte.js';
 import { lineasPorPagar, pagarPorApi, porTransferencia } from './planilla-retenciones-pago.soporte.js';
-import { RUTA_DE_PAGOS_DE_RETENCIONES as PAGOS } from './planilla-retenciones-pago.soporte.js';
+import { RUTA_DE_PAGOS_DE_RETENCIONES as PAGOS, RUTA_DE_RETENCIONES } from './planilla-retenciones-pago.soporte.js';
 import { prepararEscenario } from './planilla-trabajadores.soporte.js';
 
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 let encargado: ClienteApi;
+let sinGrupo: ClienteApi;
 let pago: { id: string; monto: string; incompleto: boolean; movimientoId: string };
 
 const DE_RETENCIONES = ['ver', 'pagar', 'anular'].map((accion) => `planilla.retenciones.${accion}`);
 
-/** Ve el grupo de pago, pero solo la localidad A. */
-async function encargadoDeUnaLocalidad(localidadId: string, grupoDePagoId: string): Promise<ClienteApi> {
+/** Solo la localidad A y los grupos de pago que se le asignen. */
+async function encargadoDeUnaLocalidad(
+  localidadId: string,
+  { nombres, grupoIds }: { nombres: string; grupoIds: string[] },
+): Promise<ClienteApi> {
   const cliente = await crearUsuarioConPermisos(entorno, cuenta, {
-    nombres: 'Encargado',
+    nombres,
     apellidos: 'De la finca',
     permisos: [...DE_RETENCIONES, 'planilla.montos.ver', 'empresas.localidades.ver'],
   });
   const usuarioId = (await cliente.get('/api/sesion')).cuerpo.usuario.id as string;
   const accesos = [
     await cuenta.propietario.put(`/api/empresas/localidades/accesos/${usuarioId}`, { localidadIds: [localidadId] }),
-    await cuenta.propietario.put(`/api/planilla/grupos-de-pago/accesos/${usuarioId}`, { grupoIds: [grupoDePagoId] }),
+    await cuenta.propietario.put(`/api/planilla/grupos-de-pago/accesos/${usuarioId}`, { grupoIds }),
   ];
   for (const acceso of accesos) expect(acceso.estado, JSON.stringify(acceso.cuerpo)).toBeLessThan(300);
   return cliente;
@@ -61,7 +65,9 @@ beforeAll(async () => {
   const { cuentaBancariaId } = await cuentaConChequera(cuenta.propietario, 'Retenciones', '50000.00');
   const lineas = (await lineasPorPagar(cuenta.propietario)).map(({ lineaId }) => lineaId);
   pago = await pagarPorApi(cuenta.propietario, porTransferencia({ cuentaBancariaId }, lineas));
-  encargado = await encargadoDeUnaLocalidad(dos.localidadA, escenario.grupoDePagoId);
+  const grupoIds = [escenario.grupoDePagoId];
+  encargado = await encargadoDeUnaLocalidad(dos.localidadA, { nombres: 'Encargado', grupoIds });
+  sinGrupo = await encargadoDeUnaLocalidad(dos.localidadA, { nombres: 'Vecino', grupoIds: [] });
 });
 
 describe('un pago con líneas de dos localidades', () => {
@@ -77,6 +83,19 @@ describe('un pago con líneas de dos localidades', () => {
 
     expect(parcial.cuerpo).toMatchObject({ monto: null, incompleto: true });
     expect(parcial.cuerpo.lineas).toEqual([expect.objectContaining({ monto: '15.00' })]);
+  });
+
+  it('en la lista de pagos sin comprobante tampoco sale el total, y sin ninguna línea no sale', async () => {
+    const sinComprobanteDe = async (cliente: ClienteApi) =>
+      (await cliente.get(RUTA_DE_RETENCIONES)).cuerpo.sinComprobante;
+
+    expect(await sinComprobanteDe(cuenta.propietario)).toEqual([
+      expect.objectContaining({ pagoId: pago.id, monto: '30.00', incompleto: false }),
+    ]);
+    expect(await sinComprobanteDe(encargado)).toEqual([
+      expect.objectContaining({ pagoId: pago.id, monto: null, incompleto: true }),
+    ]);
+    expect(await sinComprobanteDe(sinGrupo)).toEqual([]);
   });
 
   it('ni lo anula ni le anota el comprobante, y en Bancos no cambia nada', async () => {

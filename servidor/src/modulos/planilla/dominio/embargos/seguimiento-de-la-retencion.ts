@@ -43,17 +43,17 @@ const pideAclaracion = ({ porPagar, situacion }: EstadoDeLaLinea): boolean => po
 export function motivosPorInformar(linea: LineaQueSeSigue, { estado, avisos }: Medido): MotivoDeInforme[] {
   if (!esEmbargo(linea.clase) || linea.informada) return [];
   const motivos: [MotivoDeInforme, boolean][] = [
-    ['no_alcanza', linea.clase === 'embargo_alimentos' && linea.noCupo],
+    ['no_alcanza', linea.clase === 'embargo_alimentos' && (linea.noCupo || linea.monto === 0)],
     ['disputa', hayDisputa(estado) || avisos.includes('otra_orden_de_alimentos')],
     ['pide_aclaracion', pideAclaracion(estado)],
   ];
   return motivos.flatMap(([motivo, falta]) => (falta ? [motivo] : []));
 }
 
-/** No se retuvo nada, o lo retenido no puede salir: está todo frenado y nada se ha entregado. */
-function alimentosEnCero({ clase, monto, noCupo }: LineaQueSeSigue, estado: EstadoDeLaLinea): boolean {
+/** No se retuvo nada (tampoco si se fijó en cero a mano, que no deja pendiente), o lo retenido no puede salir: está todo frenado y nada se ha entregado. */
+function alimentosEnCero({ clase, monto }: LineaQueSeSigue, estado: EstadoDeLaLinea): boolean {
   if (clase !== 'embargo_alimentos') return false;
-  if (monto === 0) return noCupo;
+  if (monto === 0) return true;
   const { porPagar, pagado, impedimento, sinDisputa, liberada } = estado;
   return porPagar > 0 && pagado === 0 && (impedimento !== null || sinDisputa.monto + liberada.monto === 0);
 }

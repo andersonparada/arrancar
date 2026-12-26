@@ -150,11 +150,14 @@ async function personasDe(leidas: readonly FilaRetenida[]): Promise<RetencionesD
 export class LectorDeRetencionesDrizzle implements LectorDeRetenciones {
   async pagosSinComprobante({ conEmbargos }: { conEmbargos: boolean }): Promise<PagoSinComprobante[]> {
     const pagos = await filas<Omit<PagoSinComprobante, 'montoCentavos'> & { monto: string }>(sql`
-      select id as "pagoId", anio, numero, fecha::text as fecha, monto::text as monto, de_embargo as "deEmbargo"
-        from planilla.pagos_de_retenciones
-       where empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid and estado = 'vigente'
-         and comprobante_numero is null and (${conEmbargos} or not de_embargo)
-       order by fecha, anio, numero`);
+      select g.id as "pagoId", g.anio, g.numero, g.fecha::text as fecha, g.monto::text as monto,
+             g.de_embargo as "deEmbargo", planilla.lineas_de_la_retencion(null, g.id) > v.lineas as incompleto
+        from planilla.pagos_de_retenciones g
+        join lateral (select count(distinct n.linea_de_recibo_id) as lineas
+                        from planilla.renglones_de_pago_de_retencion n where n.pago_id = g.id) v on v.lineas > 0
+       where g.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid and g.estado = 'vigente'
+         and g.comprobante_numero is null and (${conEmbargos} or not g.de_embargo)
+       order by g.fecha, g.anio, g.numero`);
     return pagos.map(({ monto, ...pago }) => ({ ...pago, montoCentavos: aCentavos(monto) }));
   }
 

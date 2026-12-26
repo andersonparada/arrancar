@@ -15786,6 +15786,8 @@ Sin migración ni permisos nuevos: la tabla `informes_al_juzgado`, sus privilegi
 - **Pendientes:** la respuesta de `GET /planilla/retenciones` suma `faltaInformar`, `sinComprobante` y `plazoEnDias`, y cada
   línea `diasDesdeLaAprobacion`, `vencido`, `alimentosEnCero` y `porInformar`. Los demás filtros de §43.12 salen de lo que la
   línea ya traía (por pagar, en disputa, situación, beneficiario).
+- **Alcance en `sinComprobante`:** como en el detalle del pago, con líneas que no se ven van `monto: null` e
+  `incompleto: true`; un pago del que no se ve ninguna línea no sale.
 - **Plazo:** `planilla.embargos.dias_para_resolver_disputa`, 5 por omisión, de 1 a 60, empresa e instalación, auditada.
 - El pago de un embargo sin informe avisa `falta_informar_al_juzgado`, sin bloquear.
 
@@ -15797,7 +15799,8 @@ Decisiones al programar:
 2. Cualquier informe vigente cubre todos los motivos de su planilla; sin planilla, todas las aprobadas hasta su fecha. El
    asunto es para leerlo, no para casarlo con el motivo.
 3. «Alimentos en cero»: no se retuvo nada de lo que la orden pedía, o todo lo retenido está frenado y nada se ha entregado.
-   Urge desde el primer día. Si no se retuvo nada, deja de salir al anotar el informe.
+   Urge desde el primer día. Si no se retuvo nada, deja de salir al anotar el informe. Cuenta igual si el monto se fijó en
+   cero a mano en el recibo, aunque el ajuste no deje pendiente.
 4. Vencido es pasar el plazo (día 6 con el plazo de 5), contado desde el día de Guatemala en que se aprobó la planilla. Solo
    resalta.
 5. «No lo dice» también en qué hacer con lo retenido: un levantamiento así deja la línea «por aclarar» (§43.7).
