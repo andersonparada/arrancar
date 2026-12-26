@@ -15,6 +15,7 @@ export const CAUSAS_DE_REVISION = [
   'horas_sobre_el_maximo',
   'horas_en_labor_peligrosa',
   'horas_extra_con_tareas',
+  'horas_antes_del_limite',
 ] as const;
 export const ESTADOS_DE_REVISION = ['pendiente', 'atendida'] as const;
 export const ATENCIONES_DE_REVISION = ['pagada_como_extra', 'pagada_aparte', 'pagada_con_recargo'] as const;

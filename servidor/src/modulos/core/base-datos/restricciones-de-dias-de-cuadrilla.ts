@@ -13,6 +13,7 @@ export const RESTRICCIONES_DE_DIAS_DE_CUADRILLA: Readonly<Record<string, Restric
     'nadie_trabajo',
     'sin_cambios_de_asistencia',
     'observaciones',
+    'horas_del_dia_corto',
     'estado',
     'anulado_en',
     'anulado_por',
@@ -40,6 +41,8 @@ export const RESTRICCIONES_DE_DIAS_DE_CUADRILLA: Readonly<Record<string, Restric
     'novedad_id',
     'bajo_lo_de_ley',
   ),
+  /** El horario corto se agrega y se anula; no se corrige. */
+  'planilla.horarios_cortos': soloCambia('estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion'),
   /** Un borrador no es un registro: se guarda, se cambia y se borra. */
   'planilla.borradores_del_dia': null,
 };

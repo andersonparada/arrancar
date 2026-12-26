@@ -3,6 +3,7 @@ export const UNICOS_DE_DIAS: Readonly<Record<string, string>> = {
   dias_de_cuadrilla_unico: 'Esa cuadrilla ya tiene anotado ese día. Pida ayuda a la oficina.',
   asistencias_del_dia_persona_unica: 'Esa persona está dos veces en el mismo día.',
   renglones_del_dia_unico: 'Esa persona está dos veces en la misma labor.',
+  horarios_cortos_unico: 'Ya hay un horario de ese día desde esa fecha: anúlelo o escoja otra.',
 };
 
 export const PROTECCIONES_DE_DIAS: Readonly<Record<string, string>> = {
@@ -22,5 +23,6 @@ export const LLAVES_DE_DIAS: Readonly<Record<string, string>> = {
   asistencias_del_dia_trabajador_fk: 'El trabajador ya tiene días anotados y no se puede eliminar.',
   tarjetas_del_dia_forma_fk: 'Esa forma de pago ya se usó en un día: inactívela en lugar de eliminarla.',
   renglones_del_dia_precio_fk: 'Ese precio ya se usó en un día y no se puede eliminar.',
+  horarios_cortos_cuadrilla_fk: 'Esa cuadrilla tiene un horario corto: ciérrela en lugar de eliminarla.',
   novedades_asistencia_del_dia_fk: 'La novedad del día no coincide con su asistencia.',
 };

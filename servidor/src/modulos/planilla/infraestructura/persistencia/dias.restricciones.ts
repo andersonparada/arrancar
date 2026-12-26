@@ -32,6 +32,7 @@ type ColumnasDeDia = Columnas<
   | 'fecha'
   | 'version'
   | 'observaciones'
+  | 'horasDelDiaCorto'
   | 'estado'
   | 'anuladoEn'
   | 'anuladoPor'
@@ -67,6 +68,7 @@ export const reglasDeDia = (t: ColumnasDeDia) => [
   ...llavesDeDia(t),
   check('dias_de_cuadrilla_version_valida', sql`${t.version} >= 1`),
   check('dias_de_cuadrilla_observaciones_validas', textoRecortado(t.observaciones, 300)),
+  check('dias_de_cuadrilla_horas_del_dia_corto_validas', sql`${t.horasDelDiaCorto} > 0 and ${t.horasDelDiaCorto} < 8`),
   check('dias_de_cuadrilla_estado_valido', sql`${t.estado} in (${enSql(datos.ESTADOS_DE_DIA)})`),
   check(
     'dias_de_cuadrilla_anulacion_completa',
@@ -84,6 +86,7 @@ type ColumnasDeAsistencia = ColumnasDeUbicacion &
     | 'horas'
     | 'horasExtra'
     | 'sinTrabajoAsignado'
+    | 'parteDeLaJornada'
     | 'vigente'
   >;
 
@@ -106,7 +109,11 @@ const reglasDeSituacion = (t: ColumnasDeAsistencia) => [
   ),
   check(
     'asistencias_del_dia_causa_valida',
-    sql`(${t.situacion} = 'presente' and ${t.parte} < 1) = (${t.causaDelDiaIncompleto} is not null) and (${t.causaDelDiaIncompleto} is null or ${t.causaDelDiaIncompleto} in (${enSql(datos.CAUSAS_DEL_DIA_INCOMPLETO)}))`,
+    sql`(${t.causaDelDiaIncompleto} is null or ${t.causaDelDiaIncompleto} in (${enSql(datos.CAUSAS_DEL_DIA_INCOMPLETO)})) and case when ${t.causaDelDiaIncompleto} = 'horario_normal' and ${t.parte} = 1 then ${t.situacion} = 'presente' and ${t.parteDeLaJornada} is not null else (${t.situacion} = 'presente' and ${t.parte} < 1) = (${t.causaDelDiaIncompleto} is not null) end`,
+  ),
+  check(
+    'asistencias_del_dia_parte_de_la_jornada_valida',
+    sql`${t.parteDeLaJornada} is null or (${t.parteDeLaJornada} > 0 and ${t.parteDeLaJornada} < 1 and ${t.situacion} = 'presente')`,
   ),
 ];
 

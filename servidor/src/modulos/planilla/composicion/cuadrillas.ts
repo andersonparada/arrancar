@@ -57,6 +57,7 @@ import { ConsultasDeTrabajadoresDrizzle } from '../infraestructura/persistencia/
 import { JornadasAlAprobarDrizzle } from '../infraestructura/persistencia/jornadas-al-aprobar.drizzle.js';
 import { PoliticaDeTrabajadoresEnConfiguracion } from '../infraestructura/politica-de-trabajadores-en-configuracion.js';
 import { PoliticasDeCuadrillasEnConfiguracion } from '../infraestructura/politicas-de-cuadrillas-en-configuracion.js';
+import { rutasDeHorariosCortos } from './horarios-cortos.js';
 import { dependenciasDeTrabajadores } from './trabajadores.js';
 
 function dependenciasDeCuadrillas() {
@@ -189,5 +190,6 @@ export function rutasDeCuadrillas() {
   return [
     rutasCuadrillas(new CuadrillasControlador(casos), intercambioDeCuadrillas(casos)),
     rutasJornadasDeCuadrilla(new JornadasDeCuadrillaControlador(casosDeJornadas())),
+    rutasDeHorariosCortos(),
   ];
 }

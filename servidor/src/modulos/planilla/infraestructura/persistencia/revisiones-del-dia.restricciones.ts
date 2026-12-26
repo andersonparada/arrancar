@@ -25,7 +25,7 @@ const reglasDeAtencion = (t: Columnas) => [
   ),
   check(
     'revisiones_del_dia_atencion_segun_causa',
-    sql`${t.atencion} is null or ${t.atencion} = 'pagada_aparte' or (${t.atencion} = 'pagada_con_recargo' and ${t.causa} = 'descanso_o_asueto') or (${t.atencion} = 'pagada_como_extra' and ${t.causa} in ('horas_sobre_el_maximo', 'horas_en_labor_peligrosa'))`,
+    sql`${t.atencion} is null or ${t.atencion} = 'pagada_aparte' or (${t.atencion} = 'pagada_con_recargo' and ${t.causa} = 'descanso_o_asueto') or (${t.atencion} = 'pagada_como_extra' and ${t.causa} in ('horas_sobre_el_maximo', 'horas_en_labor_peligrosa', 'horas_antes_del_limite'))`,
   ),
 ];
 

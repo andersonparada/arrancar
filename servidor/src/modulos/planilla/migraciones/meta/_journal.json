@@ -1149,6 +1149,20 @@
       "when": 1798267132859,
       "tag": "0163_pl_dia_sabado_normal",
       "breakpoints": true
+    },
+    {
+      "idx": 164,
+      "version": "7",
+      "when": 1798269889307,
+      "tag": "0164_pl_dia_horario_corto",
+      "breakpoints": true
+    },
+    {
+      "idx": 165,
+      "version": "7",
+      "when": 1798269906993,
+      "tag": "0165_pl_dia_horario_corto_funciones",
+      "breakpoints": true
     }
   ]
 }

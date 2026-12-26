@@ -43,6 +43,8 @@ export const diasDeCuadrilla = esquemaPlanilla.table(
     /** La calcula el servidor al comparar con lo que propuso: señal contra gente inventada. */
     sinCambiosDeAsistencia: boolean().notNull().default(false),
     observaciones: text(),
+    /** El horario corto con que se anotó el día: queda fijo aunque cambie la configuración. */
+    horasDelDiaCorto: numeric({ precision: 4, scale: 2 }),
     estado: text().$type<datos.EstadoDeDia>().notNull().default('vigente'),
     anuladoEn: timestamp({ withTimezone: true }),
     anuladoPor: uuid(),
@@ -68,6 +70,10 @@ export const asistenciasDelDia = esquemaPlanilla.table(
     sinTrabajoAsignado: boolean().notNull().default(false),
     conSueldo: boolean().notNull(),
     altaEnElDia: boolean().notNull().default(false),
+    /** Horas del día corto entre su jornada; nula: no se le aplicó. */
+    parteDeLaJornada: numeric({ precision: 5, scale: 4 }),
+    /** Lo que decía `planilla.dias.dia_corto_por_hora` al anotar: se usa si el precio llega después. */
+    porHoraSoloMinimo: boolean().notNull().default(false),
     vigente: boolean().notNull().default(true),
     ...marcasDeTiempo,
     ...autoria,

@@ -29,6 +29,7 @@ export const permisosDeSoporte: PermisosDeSoporte = {
     'planilla.cuadrillas': ['editar'],
     'planilla.jornadas-de-cuadrilla': ['crear', 'anular', 'repartir'],
     'planilla.precios-de-labor': ['crear', 'anular'],
+    'planilla.horarios-cortos': ['crear', 'anular'],
     'planilla.dias-de-cuadrilla': ['crear', 'editar', 'anular'],
   },
 };
