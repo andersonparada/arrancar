@@ -31,15 +31,23 @@ const formaPara = ({ unidadSugerida }: TipoDeLaborSinEnlace): SolicitudDeForma =
   predeterminada: true,
 });
 
+export interface LoTraido {
+  creadas: number;
+  enlazadas: number;
+  /** Las que ya existían sin destino y quedaron como trabajo común del campo. */
+  conDestino: number;
+}
+
 export class TraerLaboresDeCultivos {
   constructor(private readonly dependencias: DependenciasDeTraer) {}
 
   /**
    * Cada tipo de labor sin enlace queda enlazado con la labor del mismo nombre, que se crea si falta. Si los jornales
-   * salen de Planilla, toda labor enlazada sin destino queda como trabajo común. Repetirlo no duplica nada.
+   * salen de Planilla, toda labor enlazada sin destino queda como trabajo común, si quien trae también puede editar
+   * labores. Repetirlo no duplica nada.
    * @throws ModuloNoDisponible con Cultivos apagado.
    */
-  ejecutar(operador: Operador): Promise<{ creadas: number; enlazadas: number }> {
+  ejecutar(operador: Operador, { puedeEditar }: { puedeEditar: boolean }): Promise<LoTraido> {
     const { unidadDeTrabajo, cultivos, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const tipos = await cultivos.tiposSinEnlace(operador);
@@ -56,9 +64,13 @@ export class TraerLaboresDeCultivos {
         enlaces.push({ tipoDeLaborId: tipo.tipoDeLaborId, laborId: porNombre.get(llave)! });
       }
       const { enlazados } = await cultivos.enlazar(operador, enlaces);
-      if (seDice) await ponerTrabajoComun(this.dependencias, (await cultivos.enlaces(operador)).enlazados);
-      return { creadas, enlazadas: enlazados };
+      const conDestino = seDice && puedeEditar ? await this.darDestino(operador) : 0;
+      return { creadas, enlazadas: enlazados, conDestino };
     });
+  }
+
+  private async darDestino(operador: Operador): Promise<number> {
+    return ponerTrabajoComun(this.dependencias, (await this.dependencias.cultivos.enlaces(operador)).enlazados);
   }
 
   /**

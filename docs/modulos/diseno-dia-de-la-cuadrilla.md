@@ -3505,7 +3505,8 @@ Pendientes:
 
 ## 31. COSTO-ANULADO, hecho (2026-12-26)
 
-Del segundo ensayo del alta, con dictamen del contador. Sin cambios de datos ni de partidas, y sin preguntas para el dueño.
+Del segundo ensayo del alta, con dictamen del contador. Sin cambios de datos ni de partidas (dos
+migraciones, solo de funciones), y sin preguntas para el dueño.
 
 **Dos fechas, dos preguntas (decisión del contador).**
 
@@ -3526,7 +3527,8 @@ aprobación responde `dias_sin_calcular` nombrando la labor. Cambiar el nombre o
 se toca.
 
 **Labores sin destino.** Con los jornales saliendo de Planilla, «Traer de Cultivos» pone «Trabajo común del campo» a
-toda labor enlazada y vacía, también a las ya enlazadas, con su auditoría; un destino escogido se respeta. La revisión de
+toda labor enlazada y vacía, también a las ya enlazadas, con su auditoría, si quien trae puede editar
+labores (con solo crear, trae y enlaza, pero no cambia las que ya existían); un destino escogido se respeta. La revisión de
 la planilla vuelve a avisar las enlazadas sin destino.
 
 **Qué hacer con una cosecha ya costeada.** No se recalcula sola: lo que faltó sigue en proceso y lo absorben las cosechas
@@ -3542,4 +3544,3 @@ anterior. Las cosechas de la demo que lo sufran se rehacen.
 - Pasar una labor de «Administración» a «sin destino» después de calcular no se detecta.
 - Lo aprobado con la labor sin destino queda en el gasto: si importa y no está pagado, se anula y se rehace; no usar una
   partida manual a la bolsa, porque el auxiliar no la ve.
-- Si al traer de Cultivos solo cambian destinos, el aviso de la pantalla dice que no había labores por traer.

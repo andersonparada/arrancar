@@ -1,10 +1,12 @@
 const cuantas = (n: number) => `${n} ${n === 1 ? 'labor' : 'labores'}`;
 
 /** Lo que pasó al traer las labores, en una frase, y qué falta por hacer. */
-export function resultadoDeTraer({ creadas, enlazadas }: { creadas: number; enlazadas: number }): string {
-  if (!enlazadas) return 'No había labores de Cultivos por traer.';
+export function resultadoDeTraer(traido: { creadas: number; enlazadas: number; conDestino: number }): string {
+  const { creadas, enlazadas, conDestino } = traido;
+  const comunes = conDestino ? ` ${cuantas(conDestino)} sin destino ahora van al trabajo común del campo.` : '';
+  if (!enlazadas) return `No había labores de Cultivos por traer.${comunes}`;
   const nuevas = creadas ? `Se crearon ${cuantas(creadas)}: póngales precio.` : 'No hizo falta crear ninguna.';
-  return `Se enlazaron ${cuantas(enlazadas)} de Cultivos. ${nuevas}`;
+  return `Se enlazaron ${cuantas(enlazadas)} de Cultivos. ${nuevas}${comunes}`;
 }
 
 /** La pregunta «¿En qué se trabaja?» nombra a Cultivos: solo sale cuando la empresa lo tiene activo. */

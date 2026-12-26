@@ -10456,4 +10456,4 @@ después; cuenta la más reciente y de su fecha corren los 30 días. En cajas co
 > dejaba a una dueña sola 30 días sin poder subir el tope, sin proteger nada. El dueño puede revertirlo.
 
 **Hecho en ALTA-3 (2026-12-26).** `PreparadorDeAutorizacion` usa `perdidasDeAccesoEnLosUltimosDias` con el permiso que ya
-recibe; `PerdidasDeAccesoDrizzle` se borró. Falta la revisión de `seguridad`.
+recibe; `PerdidasDeAccesoDrizzle` se borró. Revisado por `seguridad` (2026-12-26).

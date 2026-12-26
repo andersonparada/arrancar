@@ -279,10 +279,8 @@ describe('las labores sin decir en qué se trabajan', () => {
   it('al enlazarla dice qué días no cambian solos', async () => {
     const enlazada = await oficina.put(`${LABORES}/${laborId}`, cuerpoDeLabor('Riego suelto'));
     expect(enlazada.estado).toBe(403);
-    const respuesta = await e.cuenta.propietario.put(
-      `${LABORES}/${laborId}`,
-      cuerpoDeLabor('Riego suelto', { tipoDeLaborId: tipoDeRiego }),
-    );
+    const conTipo = cuerpoDeLabor('Riego suelto', { tipoDeLaborId: tipoDeRiego });
+    const respuesta = await e.cuenta.propietario.put(`${LABORES}/${laborId}`, conTipo);
 
     expect(respuesta.cuerpo.diasSinSiembra).toEqual(['2026-05-18']);
     expect((await revision(otraPlanilla)).laboresSinDestino).toEqual([]);

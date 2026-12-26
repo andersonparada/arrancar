@@ -3,7 +3,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { jornalesDePlanilla, quitarElOrigen } from './planilla-dias-cultivos.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
 const entorno = usarEntornoApi();
 type Labor = { id: string; destinoDelCosto: string | null };
@@ -55,9 +55,14 @@ describe('traer las labores de Cultivos', () => {
     const cuenta = await cuentaConCultivos('traerluego');
     expect(await destinosDeLasTraidas(cuenta)).toEqual([null]);
     await jornalesDePlanilla(cuenta);
+    const permisos = ['planilla.labores.ver', 'planilla.labores.crear'];
+    const soloCrea = await crearUsuarioConPermisos(entorno, cuenta, { nombres: 'Solo', apellidos: 'Crea', permisos });
 
-    await cuenta.propietario.post('/api/planilla/labores/traer-de-cultivos', {});
+    const sinEditar = await soloCrea.post('/api/planilla/labores/traer-de-cultivos', {});
+    const conEditar = await cuenta.propietario.post('/api/planilla/labores/traer-de-cultivos', {});
 
+    expect(sinEditar.cuerpo).toEqual({ creadas: 0, enlazadas: 0, conDestino: 0 });
+    expect(conEditar.cuerpo).toEqual({ creadas: 0, enlazadas: 0, conDestino: 1 });
     const labores = (await cuenta.propietario.get('/api/planilla/labores')).cuerpo as Labor[];
     expect(labores.map(({ destinoDelCosto }) => destinoDelCosto)).toEqual(['comun_del_campo']);
     const rastro = await comoPropietario(`select accion from core.auditoria where registro_id = $1`, [labores[0]!.id]);

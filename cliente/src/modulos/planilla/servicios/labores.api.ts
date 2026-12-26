@@ -38,7 +38,7 @@ export class ApiLabores {
 
   /** Crea las labores que falten a partir de los tipos de labor de Cultivos, sin precio. */
   traerDeCultivos() {
-    return this.http.crear<{ creadas: number; enlazadas: number }>(`${RUTA}/traer-de-cultivos`, {});
+    return this.http.crear<{ creadas: number; enlazadas: number; conDestino: number }>(`${RUTA}/traer-de-cultivos`, {});
   }
 
   crearForma(laborId: string, datos: tipos.DatosDeForma) {

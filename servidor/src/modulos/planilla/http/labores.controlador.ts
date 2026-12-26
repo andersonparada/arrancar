@@ -36,7 +36,10 @@ export class LaboresControlador {
 
   listar = (solicitud: FastifyRequest) => this.casos.listar.ejecutar(operadorDe(solicitud), vistaDeLabores(solicitud));
 
-  traerDeCultivos = (solicitud: FastifyRequest) => this.casos.traerDeCultivos.ejecutar(operadorDe(solicitud));
+  traerDeCultivos = (solicitud: FastifyRequest) =>
+    this.casos.traerDeCultivos.ejecutar(operadorDe(solicitud), {
+      puedeEditar: contextoDe(solicitud).permisos.has('planilla.labores.editar'),
+    });
 
   enlaces = (solicitud: FastifyRequest) => this.casos.enlaces.ejecutar(operadorDe(solicitud));
 

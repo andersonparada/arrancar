@@ -366,7 +366,7 @@ _Instalado en el código (2026-12-25): servidor y pantallas. Falta verlo en la a
 | Cualquiera de los dos, y hay un familiar o encargado de confianza (**lo mejor**) | Esa persona, que no ve el saldo | Dueño | Rol «Cuenta el dinero»: `cuentas-por-cobrar.conteos-de-valores`: ver, crear. Nada más |
 
 - Lo decide la pregunta 7. Se cuenta el primer día y una vez por semana, después de anotar los anticipos y las salidas. Quien guarda el dinero puede estar presente, pero no cuenta ni escribe el monto.
-- `ajustes-de-conteo.crear` es solo del dueño. No se presta «por un rato»: si se le quita a otra persona, el dueño puede quedar 30 días sin poder ajustar lo que él mismo contó.
+- `ajustes-de-conteo.crear` es solo de quienes tienen acceso total; nunca de Oficina. No se presta «por un rato»: si se le quita a otra persona, el dueño puede quedar 30 días sin poder ajustar lo que él mismo contó.
 - Si hay un segundo usuario con acceso total, él ajusta lo que el dueño contó, y al revés.
 
 **Quién hace lo que Oficina no puede**
@@ -406,7 +406,7 @@ Oficina crea la labor, dice en qué se trabaja, agrega la forma de pago y pone e
 
 Oficina fija desde Cuadrillas el horario corto de la semana (p. ej. el sábado de medio día), antes del primer día que se anote.
 
-Oficina encuentra y reimprime una venta en «Ventas», pero no la anula (no lleva `cuentas-por-cobrar.ventas.anular`): la anula el dueño.
+Oficina encuentra y reimprime una venta en «Ventas», pero no la anula (no lleva `cuentas-por-cobrar.ventas.anular`): la anula el dueño y, si hay otra persona con acceso total, ella lo autoriza.
 
 No lleva `conteos-de-valores` (salvo que el dueño guarde el dinero), `ajustes-de-conteo`, `productos.editar`, `ventas.descontar`, `cosechas.anular` ni `reportes.exportar` de Planilla.
 

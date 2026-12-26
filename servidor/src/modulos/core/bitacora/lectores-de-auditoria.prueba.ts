@@ -61,14 +61,6 @@ const LECTORES_DE_RECURSOS_ABIERTOS: Record<string, readonly string[]> = {
     'core.permisos-de-rol',
     'core.usuarios',
   ],
-  'cuentas-por-cobrar/infraestructura/persistencia/perdidas-de-acceso.drizzle.ts': [
-    'core.permisos-de-rol',
-    'core.empresas-de-usuario',
-    'core.roles',
-    'core.usuarios',
-    'core.roles-de-usuario',
-    'core.permisos-de-usuario',
-  ],
 };
 
 function archivosDe(carpeta: string): string[] {
