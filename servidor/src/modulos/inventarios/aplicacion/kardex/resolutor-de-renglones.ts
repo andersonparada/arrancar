@@ -74,6 +74,7 @@ export class ResolutorDeRenglones {
       cantidadEscrita,
       unidadEscritaId: unidadId,
       costoTotal: aCentavosEnteros(solicitado.costoTotal ?? '0'),
+      ...(solicitado.lineaDeOrigenId ? { lineaDeOrigenId: solicitado.lineaDeOrigenId } : {}),
     };
   }
 

@@ -2,7 +2,7 @@ import { computed, ref, watch } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { mediosParaCobrar } from './edicion-de-cobro';
-import type { DetalleDeLinea } from './lineas-contra-existencia';
+import type { DetalleDeLinea } from './lotes-en-pantalla';
 import { avisosDeCupo, estadosConCupo } from './menu-del-mostrador';
 import { usarBloqueoDelMostrador } from './usar-bloqueo-del-mostrador';
 import { usarBusquedaDeProductos } from './usar-busqueda-de-productos';

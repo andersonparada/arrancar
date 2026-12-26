@@ -2,11 +2,12 @@
 import { errorDeCantidad } from '@/modulos/core/utilidades/cifra-escrita';
 import CasillaDeNumero from '@/modulos/core/componentes/CasillaDeNumero.vue';
 import { Minus, Percent, Plus, Trash2 } from 'lucide-vue-next';
-import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { descuentoDeLinea, lineaPorRevisar, totalDeLinea, type LineaDelCarrito } from '../composables/edicion-de-venta';
-import type { DetalleDeLinea } from '../composables/lineas-contra-existencia';
+import type { CambioDeLotes } from '../composables/lotes-de-la-linea';
+import type { DetalleDeLinea } from '../composables/lotes-en-pantalla';
+import LotesDeLaParte from './lotes/LotesDeLaParte.vue';
 
 /** Una línea del carrito: cantidad con + y −, también escrita (para libras o litros), descuento y quitar. */
 defineProps<{ linea: LineaDelCarrito; detalle?: DetalleDeLinea }>();
@@ -15,7 +16,7 @@ defineEmits<{
   cantidad: [texto: string];
   descuento: [];
   quitar: [];
-  lote: [loteId: string | null];
+  lotes: [productoId: string, cambio: CambioDeLotes];
 }>();
 
 const enMonto = (centavos: number) => formatearMonto(centavosATexto(centavos));
@@ -77,13 +78,11 @@ const botonDeCantidad =
         <Trash2 class="size-5" aria-hidden="true" />
       </button>
     </div>
-    <CampoSelector
-      v-if="detalle?.lotes"
-      :model-value="linea.loteId ?? null"
-      :etiqueta="`Lote de ${linea.nombre}`"
-      :opciones="detalle.lotes"
-      requerido
-      @update:model-value="$emit('lote', $event ?? null)"
+    <LotesDeLaParte
+      v-for="parte in detalle?.partes"
+      :key="parte.productoId"
+      :parte="parte"
+      @cambio="$emit('lotes', parte.productoId, $event)"
     />
     <p v-if="detalle?.aviso" role="status" class="text-sm text-amber-800 dark:text-amber-300">{{ detalle.aviso }}</p>
   </li>

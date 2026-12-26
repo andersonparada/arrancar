@@ -2,7 +2,8 @@ import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { apiMostrador, type ExistenciasDelMostrador, type ProductoDelMostrador } from '../servicios/mostrador.api';
 import { catalogoDe, estadoDeProducto, type Catalogo, type EstadoDeProducto } from './existencias-del-mostrador';
-import { ajustarLotes, detallesDeLineas, problemaDeLotes } from './lineas-contra-existencia';
+import { ajustarLotes, problemaDeLotes } from './lineas-contra-existencia';
+import { detallesDeLineas } from './lotes-en-pantalla';
 import type { usarCarrito } from './usar-carrito';
 
 /** Lo que hay en la bodega de la caja elegida; se descarta la respuesta de una caja que ya no es la elegida. */

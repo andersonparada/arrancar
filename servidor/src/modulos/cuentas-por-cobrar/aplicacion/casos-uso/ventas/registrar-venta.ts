@@ -10,7 +10,7 @@ import type { SolicitudDeVenta, VentaDto } from '../../dto/venta.dto.js';
 import { ClaveDeIdempotenciaReutilizada, ClaveYaGuardada } from '../../errores-de-ventas.js';
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
 import { tienePermiso } from '../../tiene-permiso.js';
-import { armarVentaParaGuardar } from '../../apoyo/ventas/armar-venta-para-guardar.js';
+import { armarVentaParaGuardar, idsPara } from '../../apoyo/ventas/armar-venta-para-guardar.js';
 import { AutorizacionesDeVenta } from '../../apoyo/ventas/autorizaciones-de-venta.js';
 import { cajaParaVender, PERMISO_VENDER_SIN_TURNO } from '../../apoyo/ventas/caja-de-la-venta.js';
 import { pagosDelEvento } from '../../apoyo/ventas/pagos-de-los-eventos.js';
@@ -18,6 +18,7 @@ import { CarteraAlVender, type VentaEnCartera } from '../../apoyo/ventas/cartera
 import { recibosDeLaVenta } from '../../apoyo/ventas/cartera-de-venta.js';
 import { ResolutorDeCondicion } from '../../apoyo/ventas/condiciones-de-la-venta.js';
 import { CreditoDeVenta } from '../../apoyo/ventas/credito-de-venta.js';
+import { descargarLoEntregado } from '../../apoyo/ventas/descargar-lo-entregado.js';
 import { DescargaDeVenta } from '../../apoyo/ventas/descarga-de-venta.js';
 import { claveDeCorrelativo } from '../../apoyo/numeraciones/presentar-numeraciones.js';
 import type { DependenciasDeVentas } from '../../apoyo/ventas/dependencias-de-ventas.js';
@@ -164,7 +165,8 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
   private async guardar(datos: VentaPorGuardar): Promise<VentaEnEspera> {
     const { entrada, preparada, hash } = datos;
     const ventaId = randomUUID();
-    const descarga = await this.descargar(entrada, preparada, ventaId);
+    const idsDeLineas = idsPara(preparada.calculo.lineas);
+    const descarga = await descargarLoEntregado(this.descargas, { entrada, preparada, ventaId, idsDeLineas });
     const venta = armarVentaParaGuardar({
       entrada,
       preparada,
@@ -173,32 +175,12 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
       vendidaEn: this.dependencias.ahora(),
       ventaId,
       descarga,
+      idsDeLineas,
     });
     if (!(await this.dependencias.ventas.agregar(venta))) throw new ClaveYaGuardada();
     await auditarVencidos(this.dependencias.auditoria, venta.id, descarga.vencidos);
     const cartera = await this.carteras.registrar(entrada.operador, { venta, preparada });
     return { venta, cartera };
-  }
-
-  private descargar({ operador, solicitud }: EntradaDeVenta, preparada: VentaPreparada, ventaId: string) {
-    return this.descargas.descargar({
-      operador,
-      origenId: ventaId,
-      caja: preparada.caja,
-      fecha: preparada.fecha.fecha,
-      // Un pedido no descarga hasta entregarse (§4.5).
-      lineas: preparada.entrega === 'entregada' ? preparada.calculo.lineas : [],
-      sinExistencia: preparada.sinExistencia,
-      vencidos: {
-        politica: preparada.loteVencido,
-        autorizacionId: solicitud.autorizacionDeLoteVencidoId,
-        motivo: solicitud.motivoDeLoteVencido,
-        motivoTexto: solicitud.motivoDeLoteVencidoTexto,
-        referencia: solicitud.claveDeIdempotencia,
-        clienteId: preparada.cliente.id,
-        vendidoPor: operador.usuarioId,
-      },
-    });
   }
 
   /** Con mercadería, aunque todavía no salga, el módulo Inventarios no se desactiva a la vez. */

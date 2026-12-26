@@ -1931,7 +1931,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-5** | Movimientos, arqueos, cierre, reabrir; compra sin factura solo con `controla_existencias` | backend | VCJ-4 | VCJ-4i, CXC-3 | — |
 | VCJ-5c | Caja: movimientos, arqueo, cierre | frontend | VCJ-5 | — | — |
 | **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre; lote vencido en la descarga posterior (contra la fecha de la venta o la de entrega, la posterior) y `inventario.lote_vencido` con `autorizar`; líneas que pasaron a `no_aplica` a la vista | backend + frontend — **hecho** (2026-12-22; decisiones en las notas «VCJ-6» al final de §24.5). **Pendiente del `contador-guatemala`** (no detiene el paso): cotejar las leyes con el Diario de Centro América antes de citarlas en pantalla, y confirmar ahí su interpretación sobre alimento para animales, reproceso y reciclaje y si alimentos, medicinas o agroquímicos tienen normas propias | VCJ-4i, INV-8 | VCJ-7 | — |
-| **VCJ-6b** (nuevo) | Vender y entregar de varios lotes en una línea, con el reparto propuesto; combos con artículos que llevan lote; «El lote no está en la lista»; `inventarios.movimientos.linea_de_origen_id` (punto 6 de la respuesta de VCJ-6). **Obligatorio antes del primer cliente que venda artículos con lotes** | backend + frontend | VCJ-6, VCJ-8 | VCJ-7 | — |
+| **VCJ-6b** | **Hecho (2026-12-26): servidor y pantallas** (decisiones y pendientes en «VCJ-6b: decisiones y pendientes», al final; falta probarlas en el navegador). Vender y entregar de varios lotes en una línea, con el reparto propuesto; combos con artículos que llevan lote; «El lote no está en la lista»; `inventarios.movimientos.linea_de_origen_id` (punto 6 de la respuesta de VCJ-6). **Obligatorio antes del primer cliente que venda artículos con lotes** | backend + frontend | VCJ-6, VCJ-8 | VCJ-7 | — |
 | **VCJ-7** | **Hecho (2026-12-23): servidor y pantallas** (ver «VCJ-7: decisiones y pendientes del servidor» y «VCJ-7: pantallas», al final; falta probarlas en el navegador). Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones», la de «Anulados de períodos anteriores» y el cuadre con «Anulado de recibos anteriores»; «depositado» desde los depósitos reales con «Diferencia por revisar»; lo anulado de devoluciones y depósitos anteriores, aparte; y lo que pide el **punto 18** del visto bueno del 2026-12-22, al final: quién cobró, recibió, registró y autorizó cada devolución, y aparte lo autoaprobado, los faltantes al depositar y las devoluciones sin constancia), Auditoría (A-12). **De VCJ-8:** usa `ventas.fecha_de_entrega`; suma a «Cobrado sin caja ni banco» el contado directo desde `pagos_de_venta`; filtra también por el estado de la venta; una venta anulada después del período sigue contando y resta en la fecha de la anulación. También la lista de los documentos «por venta anulada» que se anularon después, con quién, cuándo y por qué, y si no se registró otro (VCJ-4j). **Obligatorio antes del primer cliente**; de CXC-5: la línea «Rechazado de recibos anteriores» y la sección «Rechazados de períodos anteriores» (nombre, fecha y motivo), y un pago que ya tiene recibo no se suma otra vez desde `pagos_de_venta`. **Obligatorio antes del primer cliente**; lo que se lee de `pagos_de_venta` siempre pide un período y, si quien lo ve no tiene `cajas.ver-todas` ni la directa asignada, la pantalla dice que el total es parcial. **Pendiente de CXC-7:** impresión y Excel de «Efectivo sin depositar» **De VCJ-6:** los vencidos autorizados van en «Descuentos y anulaciones»; «Ventas de bienes sin descarga» incluye lo anulado que nunca salió. Índice `(empresa_id, solicitada_por, creado_en)` en `cuentas_por_cobrar.autorizaciones_de_caja`, en la primera migración que toque esa tabla (las 0025 a 0027 no se rehacen). | backend + frontend | VCJ-5, VCJ-4j, VCJ-8 | CXC-7 | — |
 | **INV-SF** (paso de Inventarios; su alcance completo en `diseno-inventarios.md` y `diseno-contabilidad.md`) | Soporte y factura del faltante. De VCJ-4j: quitar las citas que quedan en la pantalla de salidas especiales (la frase general de `avisosDeSalidaEspecial` en el servidor y la de `avisoDeIvaDeSalidaEspecial` en el cliente; texto sugerido: «Requiere factura, con base no menor que el costo{ de Q …}. Emítala y anote su número aquí.») y resolver con una persona la marca de una donación entre familiares. **Antes de la primera empresa en producción** | backend + frontend — pendiente | VCJ-4j | — | `contador-guatemala` |
 | **CXC-1** | Condiciones, `recibir_documento` (rechaza con cartera apagada), documentos, vencimiento, contraseña, avisos | backend | VYC-E2, LV-2 | VCJ-1, VCJ-2 | — |
@@ -10457,3 +10457,39 @@ después; cuenta la más reciente y de su fecha corren los 30 días. En cajas co
 
 **Hecho en ALTA-3 (2026-12-26).** `PreparadorDeAutorizacion` usa `perdidasDeAccesoEnLosUltimosDias` con el permiso que ya
 recibe; `PerdidasDeAccesoDrizzle` se borró. Revisado por `seguridad` (2026-12-26).
+
+#### VCJ-6b: decisiones y pendientes (2026-12-26)
+
+Lo acordado en «VCJ-6: Respuesta del representante del usuario», punto 6. No agrega permisos, rutas ni variables.
+
+**Decisiones**
+
+1. La línea pedida admite `loteId` (todo de un lote, como antes), `lotes: [{ productoId?, loteId, cantidad }]` y
+   `lotesPorRegistrar: [productoId]` («El lote no está en la lista»). `productoId` nombra el componente de un combo; sin él
+   es el producto de la línea. Cada reparto suma exactamente lo vendido: el servidor no reparte.
+2. La entrega de un pedido admite `lotes: [{ lineaId, loteId, cantidad? }]` y `lotesPorRegistrar: [lineaId]`.
+3. Una línea se descarga completa o no se descarga: si un lote no alcanza y la empresa deja descargar después, queda
+   pendiente con todos sus lotes. Con un lote vencido en la línea, si algo no alcanza se rechaza toda la operación.
+4. «El lote no está en la lista» solo con `descarga_pendiente` (`lote_por_registrar_no_admitido`), y no si lo único con
+   existencia está vencido (`solo_quedan_lotes_vencidos`). La línea, o el componente, queda pendiente sin lotes guardados.
+5. `inventarios.movimientos.linea_de_origen_id` (migración `inventarios/0039`, sin llave) guarda la línea de la venta en
+   cada movimiento de la salida, al vender, al entregar y al descargar después.
+6. En pantalla se propone lo que vence antes (un vencido nunca), descontando lo que ya tomó otra línea; lo que no alcance
+   queda en el último lote, con su aviso. «Todo de este lote» sigue la cantidad; lo escrito a mano se conserva. Sin ningún
+   lote y con `descarga_pendiente`, la línea queda sola como «no está en la lista».
+7. La bandeja «Por descargar» propone primero lo vendido de cada lote.
+8. Un pedido no manda lotes al tomarse: se escogen al entregarlo.
+
+**Pendiente**
+
+- Probar las pantallas en el navegador, a 360 px.
+- VCJ-14 (devolución parcial): la devolución al anular no copia `linea_de_origen_id`; si la parcial lo necesita, se agrega
+  ahí.
+
+**Casos raros, con salida manual**
+
+- Parte de una línea de un lote registrado y parte de uno que aún no está en la lista: se vende en dos ventas, o se marca
+  toda la línea y se reparte en la bandeja.
+- Un combo que repite el mismo producto en dos componentes: los lotes van al primero; se venden por separado.
+- El aviso de ventas por descargar de Cultivos cuenta el total de una línea pendiente repartida entre lotes de dos
+  siembras en cada filtro que toque uno de ellos.

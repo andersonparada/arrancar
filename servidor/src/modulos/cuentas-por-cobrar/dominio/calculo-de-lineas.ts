@@ -18,6 +18,7 @@ import {
   porcentajeEnCentesimas,
 } from './importes-de-venta.js';
 import { conElPrecioDelMenu, conElPrecioEscrito, type MenusDelDia } from './precio-del-menu.js';
+import { lotesDeLasFilas, type LotesDeFila, type LotesPedidos } from './lotes-de-linea.js';
 import { repartirCombo } from './reparto-de-combo.js';
 import type { ClaseFiscalDeProducto, DescargaDeProducto, TipoDeProducto } from './producto.js';
 
@@ -43,12 +44,10 @@ export interface ComponenteParaVender {
 /** El descuento que pide quien vende: un monto o un porcentaje de la línea. El servidor decide el resto (S-09). */
 export type DescuentoPedido = { tipo: 'monto' | 'porcentaje'; valor: string };
 
-export interface LineaPedida {
+export interface LineaPedida extends LotesPedidos {
   productoId: string;
   cantidad: string;
   descuento: DescuentoPedido | null;
-  /** El lote que se vende, si el artículo maneja lotes. */
-  loteId?: string | null;
   /** El menú del día del que se toma el precio. */
   menuId?: string | null;
   /** Solo en la venta con factura hecha en otro sistema: el precio que ella dice. Sin `precioEscrito` no se mira. */
@@ -61,7 +60,7 @@ export interface TopesDeDescuento {
   maximoEnCentesimas: number;
 }
 
-export interface LineaCalculada {
+export interface LineaCalculada extends LotesDeFila {
   orden: number;
   /** El orden de la línea del combo a la que pertenece, si es un componente. */
   ordenDelCombo: number | null;
@@ -70,8 +69,6 @@ export interface LineaCalculada {
   tipo: TipoDeProducto;
   descarga: DescargaDeProducto;
   articuloId: string | null;
-  /** Solo de la línea pedida; no se guarda en la venta. */
-  loteId: string | null;
   /** El menú del que salió el precio; los componentes de un combo no lo llevan. */
   menuId: string | null;
   cantidad: string;
@@ -120,13 +117,6 @@ export function exigirVendible(
   producto.componentes.forEach(({ producto: componente }) => exigirVendible(componente, { controlaExistencias }));
 }
 
-/** Solo lo que sale de la bodega lleva lote: en un servicio, un bien sin existencia o un combo no se ignora, se rechaza. */
-function exigirLoteSoloConExistencia(producto: ProductoParaVender, { loteId }: LineaPedida): void {
-  if (loteId && producto.descarga !== 'existencia') {
-    throw new VentaInvalida(`«${producto.nombre}» no lleva lote.`);
-  }
-}
-
 /** El descuento de una línea, en centavos, y si pasa del tope sin permiso; rechaza lo que pasa del máximo o deja el total en cero. */
 function descuentoDeLinea(pedido: DescuentoPedido | null, bruto: number, topes: TopesDeDescuento) {
   if (!pedido) return { enCentavos: 0, sobreElTope: false };
@@ -152,7 +142,8 @@ function lineaDe(producto: ProductoParaVender, cantidad: number, totalEnCentavos
     tipo: producto.tipo,
     descarga: producto.descarga,
     articuloId: producto.articuloId,
-    loteId: null,
+    lotes: [],
+    lotePorRegistrar: false,
     menuId: null,
     cantidad: cantidadComoTexto(cantidad),
     precioUnitario: deCentavos(producto.precioEnCentavos),
@@ -216,7 +207,6 @@ export class CalculoDeLineas {
 
   private armarLinea(producto: ProductoParaVender, pedida: LineaPedida) {
     exigirVendible(producto, this.opciones);
-    exigirLoteSoloConExistencia(producto, pedida);
     if (producto.precioEnCentavos <= 0) throw new LineaSinPrecio(`«${producto.nombre}» no tiene precio.`);
     const cantidad = cantidadEnDiezmilesimas(pedida.cantidad);
     const bruto = importeBruto(producto.precioEnCentavos, cantidad);
@@ -224,12 +214,13 @@ export class CalculoDeLineas {
     const total = bruto - enCentavos;
     const padre = {
       ...lineaDe(producto, cantidad, total),
-      loteId: pedida.loteId ?? null,
       menuId: pedida.menuId ?? null,
       descuentoEnCentavos: enCentavos,
     };
     const hijos = producto.tipo === 'combo' ? componentesDelCombo(producto, cantidad, total) : [];
-    return { bruto, descuento: enCentavos, sobreElTope, filas: [padre, ...hijos] };
+    const filas = [padre, ...hijos];
+    const lotes = lotesDeLasFilas(pedida, filas);
+    return { bruto, descuento: enCentavos, sobreElTope, filas: filas.map((fila, i) => ({ ...fila, ...lotes[i]! })) };
   }
 
   /** Numera las filas en orden; las que siguen a la primera son componentes de ella. */

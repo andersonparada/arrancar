@@ -23,6 +23,8 @@ export interface RenglonDePlan {
   lineaDeCompraId?: string | null;
   /** La entrada que devuelve una devolución, o la que recibe la parte de una rebaja. */
   movimientoDeOrigenId?: string | null;
+  /** La línea del documento de otro módulo que ordena el renglón (sin llave: el módulo puede estar apagado). */
+  lineaDeOrigenId?: string | null;
   /** Solo en un saldo inicial: el día de la compra real del renglón (el que ordena su capa con PEPS). */
   fechaDeCapa?: string | null;
   /** Solo en una rebaja: lo que le toca a la entrada (con signo) y con qué base se repartió. */

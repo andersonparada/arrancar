@@ -1,11 +1,11 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { MotivoDeVencido } from '../composables/lotes-vencidos';
-import type { LineaPedida } from './ventas.api';
+import type { EntregaPedida, LineaPedida } from './ventas.api';
 
 /** Lo que se quiere sacar con un lote vencido; de aquí el servidor calcula la huella y el monto. */
 export type SalidaConVencidos =
   | { tipo: 'venta'; cajaId: string; claveDeIdempotencia: string; clienteId: string | null; lineas: LineaPedida[] }
-  | { tipo: 'entrega'; ventaId: string; lotes: { lineaId: string; loteId: string }[] }
+  | ({ tipo: 'entrega'; ventaId: string } & Pick<EntregaPedida, 'lotes' | 'lotesPorRegistrar'>)
   | { tipo: 'descarga'; lineaId: string; lotes: { loteId: string; cantidad: string }[] };
 
 export interface MotivoElegido {

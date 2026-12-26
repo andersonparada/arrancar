@@ -52,8 +52,10 @@ export interface SolicitudDeEntrega {
   pagos: PagoPedido[];
   motivoDeControl: MotivoAdmitido | null;
   motivoDeControlTexto: string | null;
-  /** El lote que se entrega de cada línea que maneja lotes. */
-  lotes: { lineaId: string; loteId: string }[];
+  /** Los lotes que se entregan de cada línea que maneja lotes, con su cantidad si salen de varios. */
+  lotes: { lineaId: string; loteId: string; cantidad?: string | undefined }[];
+  /** «El lote no está en la lista»: las líneas cuyo lote se elegirá al descargar. */
+  lotesPorRegistrar?: string[];
   autorizacionDeLimiteId: string | null;
   autorizacionDeLoteVencidoId?: string | null;
   motivoDeLoteVencido?: MotivoDeVencido | null;

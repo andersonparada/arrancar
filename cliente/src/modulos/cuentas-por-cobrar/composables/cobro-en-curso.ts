@@ -66,6 +66,10 @@ function condicionDe({ clienteId, condicion, entrega, anticipo }: DatosDelCobro)
   };
 }
 
+/** Un pedido escoge sus lotes al entregarse. */
+const lineasALlevar = (lineas: LineaDelCarrito[], { entrega }: DatosDelCobro): LineaDelCarrito[] =>
+  entrega === 'pendiente' ? lineas.map(({ lotes: _lotes, ...linea }) => linea) : lineas;
+
 /** La clave del intento y lo que ya autorizaron para él. */
 function autorizacionesDelIntento({ clave, autorizaciones, vencido }: Intento) {
   return {
@@ -100,7 +104,7 @@ export class CobroEnCurso {
     const base = {
       cajaId: this.entorno.cajaId() ?? '',
       formaId: this.entorno.formaId() ?? '',
-      lineas: lineasPedidas(this.entorno.lineas()),
+      lineas: lineasPedidas(lineasALlevar(this.entorno.lineas(), datos)),
       pagos: datos.pagos,
       motivoDeControl: motivo,
       motivoDeControlTexto: motivo === 'otro' ? datos.motivoTexto.trim() : null,

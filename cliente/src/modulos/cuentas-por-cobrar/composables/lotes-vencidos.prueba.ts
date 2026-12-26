@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ExistenciasDelMostrador, LoteDelMostrador, ProductoDelMostrador } from '../servicios/mostrador.api';
 import { catalogoDe, estadoDeProducto } from './existencias-del-mostrador';
-import { ajustarLotes, avisosDeLineas, opcionesDeLotes, problemaDeLotes } from './lineas-contra-existencia';
+import { ajustarLotes, avisosDeLineas, problemaDeLotes } from './lineas-contra-existencia';
+import { opcionesDeLotes } from './lotes-en-pantalla';
 
 vi.mock('@/modulos/core/utilidades/formato', () => ({
   formatearCantidadDeInventario: (valor: string | number, unidad?: string) => `${Number(valor)} ${unidad ?? ''}`.trim(),
@@ -47,17 +48,22 @@ const linea = (loteId?: string) => ({
   precioEnCentavos: 1000,
   cantidad: '1',
   descuento: null,
-  loteId,
+  ...(loteId
+    ? { lotes: [{ productoId: 'queso', modo: 'de_uno' as const, reparto: { [loteId]: '1' }, fueraDeLista: false }] }
+    : {}),
 });
+
+/** El lote que queda propuesto o conservado en la primera línea. */
+const loteDe = (lineas: ReturnType<typeof ajustarLotes>) => Object.keys(lineas[0]!.lotes![0]!.reparto)[0] ?? null;
 
 const ayer = lote('ayer', '2026-12-21');
 
 describe('lotes vencidos en el mostrador', () => {
   it('preselecciona el primero sin vencer, incluso el que vence hoy', () => {
-    const [ajustada] = ajustarLotes([linea()], catalogo, existencias(ayer, lote('hoy', HOY), lote('sin', null)));
+    const ajustadas = ajustarLotes([linea()], catalogo, existencias(ayer, lote('hoy', HOY), lote('sin', null)));
 
-    expect(ajustada!.loteId).toBe('hoy');
-    expect(ajustarLotes([linea('ayer')], catalogo, existencias(ayer, lote('sin', null)))[0]!.loteId).toBe('sin');
+    expect(loteDe(ajustadas)).toBe('hoy');
+    expect(loteDe(ajustarLotes([linea('ayer')], catalogo, existencias(ayer, lote('sin', null))))).toBe('sin');
   });
 
   it('el vencido se ve apagado y no cuenta como disponible', () => {
@@ -73,7 +79,7 @@ describe('lotes vencidos en el mostrador', () => {
   it('con solo vencidos no elige ninguno y lo dice', () => {
     const datos = existencias(ayer);
 
-    expect(ajustarLotes([linea('ayer')], catalogo, datos)[0]!.loteId).toBeNull();
+    expect(loteDe(ajustarLotes([linea('ayer')], catalogo, datos))).toBeNull();
     expect(problemaDeLotes([linea()], catalogo, datos)).toContain('Solo queda producto vencido');
     expect(avisosDeLineas([linea()], catalogo, datos).queso).toContain('Solo queda producto vencido');
     expect(estadoDeProducto(queso, catalogo, { existencias: datos }).bloqueo).toContain('Solo queda producto vencido');

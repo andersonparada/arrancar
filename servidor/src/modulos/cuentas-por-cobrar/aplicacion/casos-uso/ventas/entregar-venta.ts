@@ -91,7 +91,7 @@ export class EntregarVenta extends CasoDeUsoConFuncion<SolicitudDeEntrega, Venta
   }
 
   private lineas({ solicitud, revisada }: Entrega) {
-    return revisada.controlaExistencias ? lineasDeLaEntrega(revisada.pedido, solicitud.lotes) : [];
+    return revisada.controlaExistencias ? lineasDeLaEntrega(revisada.pedido, solicitud) : [];
   }
 
   private async descargar(entrega: Entrega): Promise<DescargaHecha> {

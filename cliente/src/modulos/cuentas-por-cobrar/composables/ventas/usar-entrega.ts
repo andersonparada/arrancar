@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
@@ -9,13 +9,17 @@ import {
   faltaPorCubrir,
   lineasConLote,
   lotesPedidos,
-  lotesPorOmision,
   problemaDeLaEntrega,
+  reglasDeLaEntrega,
+  resolverLotes,
   cobroAlEntregar,
   propuestaDeCobro,
   textoDeEntregar,
+  type ElegidosDeLaEntrega,
   type LineaConLote,
 } from './edicion-de-entrega';
+import { cambiarEleccion, type CambioDeLotes, type ReglasDeLotes } from '../lotes-de-la-linea';
+import { parteEnPantalla } from '../lotes-en-pantalla';
 import { usarEnvioDeLaEntrega } from './usar-envio-de-la-entrega';
 import { usarPagosDeLaVenta } from './usar-pagos-de-la-venta';
 import { usarPermisosDeEntrega } from './usar-permisos-de-venta';
@@ -24,6 +28,7 @@ export interface DatosDeLaEntregaEnPantalla {
   venta: Venta | null;
   medios: MedioParaCobrar[];
   lineas: LineaConLote[];
+  reglas: ReglasDeLotes;
   /** Por qué no se pueden escoger los lotes, si no se leyeron las existencias. */
   avisoDeLotes: string | null;
 }
@@ -31,7 +36,13 @@ export interface DatosDeLaEntregaEnPantalla {
 export const SIN_EXISTENCIAS_PARA_LOS_LOTES =
   'No se pudieron leer las existencias y aquí no se pueden escoger los lotes. Revise su conexión y toque Reintentar.';
 
-type LotesDeLaEntrega = Pick<DatosDeLaEntregaEnPantalla, 'lineas' | 'avisoDeLotes'>;
+type LotesDeLaEntrega = Pick<DatosDeLaEntregaEnPantalla, 'lineas' | 'reglas' | 'avisoDeLotes'>;
+
+const SIN_LOTES: LotesDeLaEntrega = {
+  lineas: [],
+  reglas: { hoy: '', autoriza: false, sinExistencia: 'bloquear' },
+  avisoDeLotes: null,
+};
 
 /** Los lotes de la bodega de la caja; si no se pueden leer y el pedido lleva existencia, se avisa. */
 async function lotesDe(venta: Venta, productos: ProductoDelMostrador[]): Promise<LotesDeLaEntrega> {
@@ -40,12 +51,12 @@ async function lotesDe(venta: Venta, productos: ProductoDelMostrador[]): Promise
     const llevaExistencia = venta.lineas.some(
       (linea) => productos.find((producto) => producto.id === linea.productoId)?.descarga === 'existencia',
     );
-    return { lineas: [], avisoDeLotes: llevaExistencia ? SIN_EXISTENCIAS_PARA_LOS_LOTES : null };
+    return { ...SIN_LOTES, avisoDeLotes: llevaExistencia ? SIN_EXISTENCIAS_PARA_LOS_LOTES : null };
   }
-  if (!existencias.controlaExistencias) return { lineas: [], avisoDeLotes: null };
-  const { articulos, hoy, loteVencido } = existencias;
-  const catalogo = { productos, articulos, hoy, autoriza: loteVencido === 'autorizar' };
-  return { lineas: lineasConLote(venta, catalogo), avisoDeLotes: null };
+  if (!existencias.controlaExistencias) return SIN_LOTES;
+  const { articulos, hoy, loteVencido, sinExistencia } = existencias;
+  const catalogo = { productos, articulos, hoy, sinExistencia, autoriza: loteVencido === 'autorizar' };
+  return { lineas: lineasConLote(venta, catalogo), reglas: reglasDeLaEntrega(catalogo), avisoDeLotes: null };
 }
 
 async function traer(ventaId: string): Promise<DatosDeLaEntregaEnPantalla> {
@@ -60,15 +71,29 @@ async function traer(ventaId: string): Promise<DatosDeLaEntregaEnPantalla> {
 const usarDatosDeLaEntrega = (ventaId: string) =>
   usarCarga<DatosDeLaEntregaEnPantalla>(
     () => traer(ventaId),
-    { venta: null, medios: [], lineas: [], avisoDeLotes: null },
+    { venta: null, medios: [], ...SIN_LOTES },
     'No se pudo abrir el pedido.',
   );
 
 const pendiente = (venta: Venta | null): boolean => venta?.estado === 'vigente' && venta.entrega === 'pendiente';
 
+/** Los lotes de cada línea: lo propuesto más lo que la persona cambió, y como se muestran. */
+function usarLotesDeLaEntrega(datos: Ref<DatosDeLaEntregaEnPantalla>, elegidos: Ref<ElegidosDeLaEntrega>) {
+  const resueltos = computed(() => resolverLotes(datos.value.lineas, elegidos.value, datos.value.reglas));
+  const partes = computed(() =>
+    datos.value.lineas.map((linea) => ({
+      lineaId: linea.lineaId,
+      parte: parteEnPantalla(linea, resueltos.value[linea.lineaId]!, datos.value.reglas),
+    })),
+  );
+  const cambiarLotes = (lineaId: string, cambio: CambioDeLotes) =>
+    (elegidos.value = { ...elegidos.value, [lineaId]: cambiarEleccion(resueltos.value[lineaId]!, cambio) });
+  return { resueltos, partes, cambiarLotes };
+}
+
 /** Lo que la persona elige: lotes, motivo y pagos; al cargar quedan los de siempre. */
 function usarEleccionDeEntrega(ventaId: string) {
-  const elegidos = ref<Record<string, string>>({});
+  const elegidos = ref<ElegidosDeLaEntrega>({});
   const motivo = ref<MotivoDeControl | null>(null);
   const motivoTexto = ref('');
   const carga = usarDatosDeLaEntrega(ventaId);
@@ -76,19 +101,20 @@ function usarEleccionDeEntrega(ventaId: string) {
   // Con los datos ya asignados: la fila de pago propuesta necesita los medios para quedar en efectivo.
   watch(
     carga.datos,
-    ({ venta, lineas }) => {
-      elegidos.value = lotesPorOmision(lineas);
+    ({ venta }) => {
+      elegidos.value = {};
       if (venta) filas.reiniciar(propuestaDeCobro(venta));
     },
     { flush: 'sync' },
   );
-  return { carga, filas, elegidos, motivo, motivoTexto };
+  const lotes = usarLotesDeLaEntrega(carga.datos, elegidos);
+  return { carga, filas, motivo, motivoTexto, ...lotes };
 }
 
 type Eleccion = ReturnType<typeof usarEleccionDeEntrega>;
 
 /** Lo que falta, lo que se cobra hoy y qué corregir. */
-function usarCuentaDeLaEntrega({ carga, filas, elegidos }: Eleccion) {
+function usarCuentaDeLaEntrega({ carga, filas, resueltos }: Eleccion) {
   const venta = computed(() => carga.datos.value.venta);
   const permisos = usarPermisosDeEntrega();
   const cobro = computed(() => (venta.value ? cobroAlEntregar(venta.value, permisos.value) : undefined));
@@ -98,8 +124,8 @@ function usarCuentaDeLaEntrega({ carga, filas, elegidos }: Eleccion) {
   const problema = computed(() => {
     if (!venta.value) return null;
     const malEscrito = seCobra.value && filas.porRevisar.value ? filas.problema() : null;
-    const { lineas } = carga.datos.value;
-    const cuenta = { cobrado: cobrado.value, lineas, elegidos: elegidos.value, cobro: cobro.value };
+    const { lineas, reglas } = carga.datos.value;
+    const cuenta = { cobrado: cobrado.value, lineas, reglas, elegidos: resueltos.value, cobro: cobro.value };
     return malEscrito ?? problemaDeLaEntrega(venta.value, cuenta) ?? (cobrado.value > 0 ? filas.problema() : null);
   });
   const textoDelBoton = computed(() => {
@@ -117,12 +143,12 @@ function problemaDelMotivo(pedido: boolean, { motivo, motivoTexto }: Eleccion): 
 }
 
 /** Lo que se manda al entregar. */
-function pedidoDe({ carga, filas, elegidos, motivo, motivoTexto }: Eleccion, cobrado: number) {
+function pedidoDe({ carga, filas, resueltos, motivo, motivoTexto }: Eleccion, cobrado: number) {
   return {
     pagos: cobrado > 0 ? pagosPedidos(filas.pagos.value, carga.datos.value.medios) : [],
     motivoDeControl: motivo.value,
     motivoDeControlTexto: motivo.value === 'otro' ? motivoTexto.value.trim() : null,
-    lotes: lotesPedidos(carga.datos.value.lineas, elegidos.value),
+    ...lotesPedidos(carga.datos.value.lineas, resueltos.value),
   };
 }
 

@@ -13,6 +13,7 @@ import {
   type LineaDelCarrito,
   type TotalesDelCarrito,
 } from '../edicion-de-venta';
+import type { EleccionDeLotes } from '../lotes-de-la-linea';
 
 /** Las facturas que admite la venta, por nombre; las cambiarias no existen de contado. */
 export const TIPOS_DE_FACTURA: { valor: TipoDeFactura; texto: string; cambiaria: boolean }[] = [
@@ -54,14 +55,14 @@ export const facturaVacia = (tipoDte: TipoDeFactura | '' = ''): FacturaEnEdicion
 });
 
 export interface LineaEnFactura {
-  /** Para distinguir filas: un producto puede ir dos veces (un renglón por lote). */
+  /** Para distinguir filas: un producto puede ir en más de un renglón de la factura. */
   clave: number;
   productoId: string | null;
   cantidad: string;
   precio: string;
   /** En quetzales, como lo dice la factura; vacío es sin descuento. */
   descuento: string;
-  loteId: string | null;
+  lotes: EleccionDeLotes[];
 }
 
 export const lineaVacia = (clave: number): LineaEnFactura => ({
@@ -70,7 +71,7 @@ export const lineaVacia = (clave: number): LineaEnFactura => ({
   cantidad: '',
   precio: '',
   descuento: '',
-  loteId: null,
+  lotes: [],
 });
 
 /** La línea como la entienden los cálculos del carrito: los mismos redondeos que el mostrador y el servidor. */
@@ -80,7 +81,7 @@ export const comoCarrito = (linea: LineaEnFactura, nombre: string): LineaDelCarr
   precioEnCentavos: aCentavos(linea.precio) ?? 0,
   cantidad: linea.cantidad,
   descuento: linea.descuento.trim() ? { tipo: 'monto', valor: linea.descuento } : null,
-  loteId: linea.loteId,
+  lotes: linea.lotes,
 });
 
 /** La misma forma que exige el servidor. Cada certificador genera el suyo: no se exige versión ni variante. */

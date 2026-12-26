@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
-import { formatearCantidadDeInventario, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearCantidadDeInventario, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { CreditoDelCliente } from '../../servicios/mostrador.api';
 import { hayPagosPorRevisar, type MedioParaCobrar, type PagoEnEdicion } from '../../composables/edicion-de-cobro';
-import type { LineaConLote } from '../../composables/ventas/edicion-de-entrega';
+import type { CambioDeLotes } from '../../composables/lotes-de-la-linea';
+import type { ParteEnPantalla } from '../../composables/lotes-en-pantalla';
+import LotesDeLaParte from '../lotes/LotesDeLaParte.vue';
 import type { MotivoDeControl as Motivo, Venta } from '../../servicios/ventas.api';
 import MotivoDeControl from './MotivoDeControl.vue';
 import PagosDeLaVenta from './PagosDeLaVenta.vue';
@@ -14,7 +15,7 @@ import PagosDeLaVenta from './PagosDeLaVenta.vue';
 /** Lo que se va a entregar, los lotes, lo que se cobra y lo que quedará debiendo. */
 const props = defineProps<{
   venta: Venta;
-  lineas: LineaConLote[];
+  lotes: { lineaId: string; parte: ParteEnPantalla }[];
   medios: MedioParaCobrar[];
   seCobra: boolean;
   /** Por qué no se puede cobrar aquí, si es el caso. */
@@ -25,25 +26,15 @@ const props = defineProps<{
   credito: CreditoDelCliente | null;
 }>();
 const pagos = defineModel<PagoEnEdicion[]>('pagos', { required: true });
-const elegidos = defineModel<Record<string, string>>('elegidos', { required: true });
 const motivo = defineModel<Motivo | null>('motivo', { required: true });
 const motivoTexto = defineModel<string>('motivoTexto', { required: true });
-defineEmits<{ agregar: [monto: number] }>();
+defineEmits<{ agregar: [monto: number]; lotes: [lineaId: string, cambio: CambioDeLotes] }>();
 
 const enMonto = (centavos: number) => formatearMonto(centavosATexto(centavos));
 const porRevisar = computed(() => props.seCobra && hayPagosPorRevisar(pagos.value, props.medios));
 const quedaDebiendo = computed(() =>
   props.venta.condicion === 'contado' || porRevisar.value ? 0 : props.falta - props.cobrado,
 );
-const vence = (fecha: string | null, vencido: boolean) =>
-  fecha ? ` · ${vencido ? 'Vencido el' : 'vence'} ${formatearFecha(fecha)}` : '';
-const opcionesDe = (linea: LineaConLote) =>
-  linea.lotes.map((lote) => ({
-    valor: lote.id,
-    texto: `${lote.codigo}${vence(lote.fechaDeVencimiento, lote.vencido)}`,
-  }));
-const elegir = (lineaId: string, loteId: string | null | undefined): void =>
-  void (elegidos.value = { ...elegidos.value, [lineaId]: loteId ?? '' });
 </script>
 
 <template>
@@ -62,17 +53,13 @@ const elegir = (lineaId: string, loteId: string | null | undefined): void =>
       <span>Total</span><span class="tabular-nums">{{ formatearMonto(venta.total) }}</span>
     </p>
   </TarjetaBase>
-  <TarjetaBase v-if="lineas.length > 0" class="space-y-3">
+  <TarjetaBase v-if="lotes.length > 0" class="space-y-3">
     <h2 class="font-semibold">Lotes que se entregan</h2>
-    <CampoSelector
-      v-for="linea in lineas"
-      :key="linea.lineaId"
-      :model-value="elegidos[linea.lineaId] ?? null"
-      :etiqueta="linea.descripcion"
-      :opciones="opcionesDe(linea)"
-      :error="linea.lotes.length === 0 ? 'No hay un lote vigente en la bodega: revise sus existencias.' : undefined"
-      requerido
-      @update:model-value="elegir(linea.lineaId, $event)"
+    <LotesDeLaParte
+      v-for="{ lineaId, parte } in lotes"
+      :key="lineaId"
+      :parte="parte"
+      @cambio="$emit('lotes', lineaId, $event)"
     />
   </TarjetaBase>
   <TarjetaBase v-if="motivoPedido">

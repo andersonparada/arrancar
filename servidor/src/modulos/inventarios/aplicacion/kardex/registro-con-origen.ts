@@ -92,6 +92,7 @@ export abstract class RegistroConOrigen<Datos extends DatosDeOrdenConOrigen> {
     const solicitados: RenglonSolicitado[] = [];
     for (const renglon of orden.renglones) {
       solicitados.push({
+        lineaDeOrigenId: renglon.lineaDeOrigenId ?? null,
         articuloId: renglon.articuloId,
         loteId: await this.loteDe(operador, renglon),
         cantidad: renglon.cantidad,

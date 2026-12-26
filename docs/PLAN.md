@@ -8792,3 +8792,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-26, Caja chica CC-COB:** la apertura o el aumento que el banco ya pagó no se anula, ni desde Caja chica ni desde
   Bancos, que lo dice como «cobrado». CC-R2 (reposiciones del período) ya estaba hecho desde CC-10. Sin migración ni permisos.
   Detalle en `docs/modulos/diseno-caja-chica-y-cuentas-por-liquidar.md`.
+- **2026-12-26 — Ventas VCJ-6b.** Vender y entregar de varios lotes en una línea, combos con artículos que llevan lote y
+  «El lote no está en la lista» (solo dejando por descargar). `inventarios/0039`: cada movimiento de la salida recuerda su
+  línea de venta. Decisiones y pendientes en `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-6b: decisiones y pendientes».

@@ -6,7 +6,8 @@ import {
   faltaPorCubrir,
   lineasConLote,
   lotesPedidos,
-  lotesPorOmision,
+  reglasDeLaEntrega,
+  resolverLotes,
   problemaDeLaEntrega,
   propuestaDeCobro,
   seCobraAlEntregar,
@@ -39,6 +40,7 @@ const catalogo = {
     },
   ],
 } as unknown as CatalogoDeLaEntrega;
+const reglas = reglasDeLaEntrega(catalogo);
 
 describe('entrega de un pedido', () => {
   it('calcula lo que falta sin contar pagos anulados', () => {
@@ -49,20 +51,20 @@ describe('entrega de un pedido', () => {
 
   it('ofrece los lotes vigentes, el que vence antes primero', () => {
     const lineas = lineasConLote(pedido(), catalogo);
-    expect(lineas[0]!.lotes.map(({ id }) => id)).toEqual(['pronto', 'sin']);
-    const elegidos = lotesPorOmision(lineas);
-    expect(lotesPedidos(lineas, elegidos)).toEqual([{ lineaId: 'l1', loteId: 'pronto' }]);
+    expect(lineas[0]!.lotes.map(({ id }) => id)).toEqual(['viejo', 'pronto', 'sin']);
+    const elegidos = resolverLotes(lineas, {}, reglas);
+    expect(lotesPedidos(lineas, elegidos)).toEqual({ lotes: [{ lineaId: 'l1', loteId: 'pronto', cantidad: '2' }] });
   });
 
   it('pide el lote y el cobro justo', () => {
     const lineas = lineasConLote(pedido(), catalogo);
-    const elegidos = lotesPorOmision(lineas);
-    expect(problemaDeLaEntrega(pedido(), { cobrado: 6000, lineas, elegidos: {} })).toContain('Vacuna');
-    expect(problemaDeLaEntrega(pedido(), { cobrado: 5000, lineas, elegidos })).toContain('exactamente');
-    expect(problemaDeLaEntrega(pedido(), { cobrado: 6000, lineas, elegidos })).toBeNull();
+    const elegidos = resolverLotes(lineas, {}, reglas);
+    expect(problemaDeLaEntrega(pedido(), { cobrado: 6000, lineas, elegidos: {}, reglas })).toContain('Vacuna');
+    expect(problemaDeLaEntrega(pedido(), { cobrado: 5000, lineas, elegidos, reglas })).toContain('exactamente');
+    expect(problemaDeLaEntrega(pedido(), { cobrado: 6000, lineas, elegidos, reglas })).toBeNull();
     const mixto = pedido({ condicion: 'mixto' });
-    expect(problemaDeLaEntrega(mixto, { cobrado: 0, lineas, elegidos })).toBeNull();
-    expect(problemaDeLaEntrega(mixto, { cobrado: 7000, lineas, elegidos })).toContain('pasa');
+    expect(problemaDeLaEntrega(mixto, { cobrado: 0, lineas, elegidos, reglas })).toBeNull();
+    expect(problemaDeLaEntrega(mixto, { cobrado: 7000, lineas, elegidos, reglas })).toContain('pasa');
   });
 });
 
@@ -103,7 +105,7 @@ describe('lo que propone cobrar la entrega y lo que dice su botón', () => {
 describe('cobrar en la venta directa sin el permiso de vender sin turno', () => {
   const sinPermiso = { cobrarSinTurno: false, fiar: true };
   const directo = (cambios: Partial<Venta> = {}) => pedido({ turnoId: null, ...cambios });
-  const nada = { cobrado: 0, lineas: [], elegidos: {} };
+  const nada = { cobrado: 0, lineas: [], elegidos: {}, reglas };
 
   it('de contado con saldo lo dice y no deja confirmar', () => {
     const cobro = cobroAlEntregar(directo(), sinPermiso);

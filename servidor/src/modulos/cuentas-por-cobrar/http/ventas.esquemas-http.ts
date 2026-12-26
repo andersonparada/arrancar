@@ -10,7 +10,7 @@ import {
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 import { esquemaDeLinea } from './lineas.esquemas-http.js';
-import { camposDeLoteVencido } from './lotes-vencidos.esquemas-http.js';
+import { camposDeLoteVencido, camposDeLotesDeEntrega } from './lotes-vencidos.esquemas-http.js';
 import { esquemaAnticipo } from './cobros.esquemas-http.js';
 import { CAUSAS_DE_ANULACION_DE_FACTURA } from '../dominio/anulacion-de-venta-con-factura.js';
 import { CAUSAS_CONCRETAS, CAUSAS_SIN_DEVOLUCION } from '../dominio/descarga-de-venta.js';
@@ -62,10 +62,8 @@ export const esquemaEntregarVenta = z.object({
     .nullish()
     .transform((motivo) => motivo ?? null),
   motivoDeControlTexto: textoOpcional(200),
-  lotes: z
-    .array(z.object({ lineaId: idObligatorio(), loteId: idObligatorio() }))
-    .max(MAXIMO_DE_LINEAS_POR_VENTA)
-    .default([]),
+  ...camposDeLotesDeEntrega,
+  lotes: camposDeLotesDeEntrega.lotes.default([]),
   autorizacionDeLimiteId: idOpcional(),
   autorizacionDeCobroDirectoId: idOpcional(),
   ...camposDeLoteVencido,
