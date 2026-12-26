@@ -8795,3 +8795,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-26 — Ventas VCJ-6b.** Vender y entregar de varios lotes en una línea, combos con artículos que llevan lote y
   «El lote no está en la lista» (solo dejando por descargar). `inventarios/0039`: cada movimiento de la salida recuerda su
   línea de venta. Decisiones y pendientes en `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-6b: decisiones y pendientes».
+- **2026-12-26** (Ganadería GAN-ARc, cliente): se suben y se ven la imagen y el documento de cada fierro y el archivo de cada
+  papel de compras, ventas, bajas y traslados, también con la cámara del celular. Sin cambios en el servidor. Decisiones y
+  pendientes en `docs/modulos/diseno-ganaderia.md`, «GAN-ARc hecho».

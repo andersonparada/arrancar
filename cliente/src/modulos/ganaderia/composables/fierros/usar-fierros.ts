@@ -5,6 +5,7 @@ import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-int
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { usarEliminacionDeCatalogo } from '../usar-eliminacion-de-catalogo';
 import { apiFierros, type Fierro } from '../../servicios/fierros.api';
+import { usarArchivosDeFierro } from './usar-archivos-de-fierro';
 import { datosDeFierro, edicionDe, type EdicionDeFierro } from './edicion-de-fierro';
 
 const SIN_REGISTROS: Fierro[] = [];
@@ -55,5 +56,7 @@ export function usarFierros() {
 
   const intercambio = usarIntercambio(apiFierros.intercambio, cargar);
 
-  return { registros, cargando, cargar, intercambio, eliminar, ...ventana };
+  const archivos = usarArchivosDeFierro(registros, cargar);
+
+  return { registros, cargando, cargar, intercambio, eliminar, archivos, ...ventana };
 }
