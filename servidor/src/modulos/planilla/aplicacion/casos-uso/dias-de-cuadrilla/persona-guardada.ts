@@ -6,8 +6,13 @@ import type { CondicionDelDia } from '../../puertos/puertos-de-dias.js';
 /**
  * Lo guardado de una persona, con el precio de cada labor, visto con su condición de esa fecha. Quien no tenía sueldo ese
  * día no pasa a tenerlo porque su condición se haya cambiado después.
+ * `jornal` es el concepto del jornal de la finca, para quien su condición no tiene uno propio.
  */
-export function personaGuardada(asistencia: AsistenciaPorCompletar, condicion: CondicionDelDia): PersonaGuardada {
+export function personaGuardada(
+  asistencia: AsistenciaPorCompletar,
+  condicion: CondicionDelDia,
+  jornal: string,
+): PersonaGuardada {
   const deHoy = condicion.tipoDePago === 'sueldo' ? 'destajo' : condicion.tipoDePago;
   return {
     trabajadorId: asistencia.trabajadorId,
@@ -16,6 +21,7 @@ export function personaGuardada(asistencia: AsistenciaPorCompletar, condicion: C
     tipoDePago: asistencia.conSueldo ? 'sueldo' : deHoy,
     jornada: horasOrdinariasDelDia(condicion.jornada, condicion.horasSemanales),
     horasQueEsperan: asistencia.horasQueEsperan,
+    conceptoDelJornal: condicion.conceptoPorDiaId ?? jornal,
     renglones: asistencia.renglones.map((r) => ({
       ...r,
       precio: r.precio === null ? null : { id: r.precioDeLaborId!, precio: r.precio },

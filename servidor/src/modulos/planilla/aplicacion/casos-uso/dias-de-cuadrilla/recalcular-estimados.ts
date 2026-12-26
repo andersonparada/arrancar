@@ -32,9 +32,8 @@ function porEstimar(
   conceptoDelJornal: string,
 ): PersonaPorEstimar {
   const { horasExtra, enDescanso, revisiones } = asistencia;
-  const conceptoPropio = condicion.conceptoPorDiaId ?? conceptoDelJornal;
-  const guardada = personaGuardada(asistencia, condicion);
-  return { ...guardada, horasExtra, enDescanso, revisiones, conceptoDelJornal: conceptoPropio };
+  const guardada = personaGuardada(asistencia, condicion, conceptoDelJornal);
+  return { ...guardada, horasExtra, enDescanso, revisiones };
 }
 
 /**

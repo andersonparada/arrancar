@@ -95,6 +95,34 @@ describe('el sábado de jornada normal', () => {
     expect(partes).toEqual([{ parte: '1.00', cuenta: '1.00' }]);
   });
 
+  it('si el precio de la labor por hora llega después, completa las horas y lo que falta del día', async () => {
+    const forma = await dias.crearForma(de.cuenta, { forma: 'hora', usaJornalDeLaPersona: false });
+    const cuadrillaId = await dias.nuevaCuadrilla(de.cuenta, de.escenario);
+    const tarjetas = [dias.tarjeta(forma, [porHora], { renglones: [{ persona: porHora, horas: '4' }] })];
+    const personas = [dias.presente(porHora, normal)];
+    const fecha = '2026-03-21';
+    const cuerpo = dias.cuerpoDelDia(de.escenario, { cuadrillaId, fecha, personas, tarjetas });
+    const guardado = await de.cuenta.propietario.post(dias.RUTA_DE_DIAS, cuerpo);
+    expect(guardado.estado, JSON.stringify(guardado.cuerpo)).toBe(201);
+
+    const puesto = await de.cuenta.propietario.post('/api/planilla/precios-de-labor', {
+      ...{ formaDeLaborId: forma, localidadId: null, precio: '16', vigenteDesde: '2026-03-02' },
+      ...{ motivo: 'Precio de la temporada', acuerdoFirmadoEn: null },
+    });
+
+    expect(puesto.estado, JSON.stringify(puesto.cuerpo)).toBe(201);
+    const nacidas = await comoPropietario<{ clase: string; monto: string }>(
+      `select n.clase, (n.cantidad * n.precio)::numeric(14,2)::text as monto
+         from planilla.novedades n where n.trabajador_id = $1 and n.fecha = $2 and n.estado = 'vigente'
+        order by n.clase`,
+      [porHora, fecha],
+    );
+    expect(nacidas).toEqual([
+      { clase: 'dias', monto: '64.00' },
+      { clase: 'horas_ordinarias', monto: '64.00' },
+    ]);
+  });
+
   it('si todos pidieron salir antes un sábado, avisa que se lo digan a la oficina, sin detener', async () => {
     const cuadrillaId = await dias.nuevaCuadrilla(de.cuenta, de.escenario);
     const personas = [dias.presente(de.gente[4]!, { medioDia: true, causaDelDiaIncompleto: 'acordado' })];

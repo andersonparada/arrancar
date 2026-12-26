@@ -477,8 +477,8 @@ guarda **por persona**: llovió y todos salieron a mediodía, pero Juan ya se ha
 **Paso 1, hecho (2026-12-26, SEMANA-QA).** Migración `planilla/0163`: la causa nueva en `asistencias_del_dia`,
 `tiempo_trabajado_del_recibo` y `trabajo_para_repartir`. El séptimo no cambió: cambió la clasificación del día.
 
-- Jornal y destajo cobran el día entero; por hora nace una novedad de `dias` por lo que falta, al precio de la hora por las
-  horas de la jornada. Todo el costo va a la labor, nada a «tiempo que cortó la empresa». El recibo dice «Sábado de jornada
+- Jornal y destajo cobran el día entero; cada labor por hora, sola o mezclada con otras, completa su parte del día con una
+  novedad de `dias` por lo que falta, al precio de su hora por las horas de la jornada. Todo el costo va a la labor, nada a «tiempo que cortó la empresa». El recibo dice «Sábado de jornada
   normal: cuenta el día completo».
 - El servidor solo la acepta en sábado. La asistencia guarda el medio día real.
 - Quien aprueba ve, en el día anotado, cuántos quedaron con la jornada normal (A2), o que todos pidieron salir antes. Al
@@ -486,8 +486,7 @@ guarda **por persona**: llovió y todos salieron a mediodía, pero Juan ya se ha
 
 Pendientes del paso 2: la configuración por empresa y cuadrilla y los valores de A1, A2, A6 y A7; el aviso tras sábados
 seguidos (hoy se avisa cada vez); medir a quien se fue antes sobre las horas del día corto (hoy sobre 8). Con salida manual,
-un monto en Novedades: quien salió antes en sábado corto y las horas de quien va por hora pasadas las cuatro. Con varias
-labores por hora en el mismo sábado, lo que falta se paga al precio de la primera.
+un monto en Novedades: quien salió antes en sábado corto y las horas de quien va por hora pasadas las cuatro.
 
 ### 6.5 Qué novedades nacen
 

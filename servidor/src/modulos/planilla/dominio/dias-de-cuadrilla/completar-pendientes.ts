@@ -21,6 +21,8 @@ export interface PersonaGuardada {
   jornada: number;
   /** Centésimas de las horas extra que están o estuvieron por revisar. */
   horasQueEsperan: number;
+  /** Con qué concepto se paga su jornal. */
+  conceptoDelJornal: string;
   renglones: RenglonGuardado[];
 }
 

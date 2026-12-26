@@ -1,4 +1,4 @@
-import { comoDiaEntero, complementoPorHora, esHorarioNormal } from './horario-normal.js';
+import { comoDiaEntero, completarLasHoras, esHorarioNormal } from './horario-normal.js';
 import { DIA_ENTERO } from './partes-del-dia.js';
 import { esperaUnDato, parteSinLabor, precioQueFalta } from './pendientes-del-dia.js';
 import {
@@ -143,8 +143,7 @@ export function novedadesDeLosRenglones(
 ): NovedadesDeLaPersona {
   const plan = deLasLabores(comoDiaEntero(partida), conceptos, cuales);
   if (laCortoLaEmpresa(partida)) for (const novedad of plan.novedades) novedad.parteGarantizada = DIA_ENTERO;
-  const falta = complementoPorHora(partida);
-  if (falta && cuales.has(falta.renglon!)) plan.novedades.push(falta);
+  completarLasHoras(partida, plan.novedades, cuales);
   return plan;
 }
 
@@ -172,7 +171,6 @@ export function novedadesDeLaPersona(partida: PersonaPartida, conceptos: Concept
   const plan = deLasLabores(comoSePaga, conceptos);
   deLaAsistencia(comoSePaga, plan, conceptos);
   completarElDia(comoSePaga, plan);
-  const falta = complementoPorHora(partida);
-  if (falta) plan.novedades.push(falta);
+  completarLasHoras(partida, plan.novedades);
   return plan;
 }

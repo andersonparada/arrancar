@@ -22,7 +22,6 @@ export interface RevisionPagada {
 export interface PersonaPorEstimar extends PersonaGuardada {
   /** Las horas extra escritas aparte, en centésimas. */
   horasExtra: number | null;
-  conceptoDelJornal: string;
   enDescanso: boolean;
   revisiones: RevisionPagada[];
 }

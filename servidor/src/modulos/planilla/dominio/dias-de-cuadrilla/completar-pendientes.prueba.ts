@@ -22,6 +22,7 @@ const persona = (horasQueEsperan: number): PersonaGuardada => ({
   tipoDePago: 'destajo',
   jornada: 800,
   horasQueEsperan,
+  conceptoDelJornal: 'jornal',
   renglones: [porHora(1300)],
 });
 
@@ -33,6 +34,22 @@ describe('completar los pendientes', () => {
     expect(horas).toEqual([
       ['horas_ordinarias', 800],
       ['horas', 400],
+    ]);
+  });
+
+  it('en el sábado normal, lo que falta para el día nace con el concepto del jornal de la persona', () => {
+    const sabado: PersonaGuardada = {
+      ...persona(0),
+      causa: 'horario_normal',
+      trabajada: DIA_ENTERO / 2,
+      renglones: [{ ...porHora(400), parte: DIA_ENTERO / 2 }],
+    };
+
+    const { novedades } = completarPendientes(sabado, conceptos, new Set([0]));
+
+    expect(novedades.map((n) => [n.clase, n.conceptoId, n.cantidad, n.precio])).toEqual([
+      ['horas_ordinarias', 'por-hora', 400, '16'],
+      ['dias', 'jornal', 5000, '128.00'],
     ]);
   });
 

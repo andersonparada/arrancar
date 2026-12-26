@@ -64,6 +64,29 @@ describe('el sábado de jornada normal', () => {
     ]);
   });
 
+  it('con una labor por hora y otra por día, cada una completa su mitad del día a su precio', () => {
+    const porDia = renglon('dia', {
+      deLaForma: { ...FORMAS.dia, conceptoId: 'dia', usaJornalDeLaPersona: false, seSumaAlDia: false },
+      precio: { id: 'q', precio: '128' },
+    });
+    const renglones = [renglon('hora', { horas: 200 }), porDia];
+
+    expect(novedades({ tipoDePago: 'destajo', medioDia: false, horas: 400, renglones })).toEqual([
+      dias(5000, '128'),
+      { clase: 'horas_ordinarias', cantidad: 200, precio: '16', parteDelDia: 2500, parteGarantizada: null },
+      dias(2500, '128.00'),
+    ]);
+  });
+
+  it('con dos labores por hora, lo que falta de cada una va a su precio', () => {
+    const otra = renglon('hora', { horas: 200, precio: { id: 'q', precio: '25' } });
+    const renglones = [renglon('hora', { horas: 200 }), otra];
+
+    const completado = novedades({ medioDia: false, renglones }).filter((n) => n.clase === 'dias');
+
+    expect(completado).toEqual([dias(2500, '128.00'), dias(2500, '200.00')]);
+  });
+
   it('a destajo lo producido cuenta como el día entero: el mínimo se mide completo', () => {
     const renglones = [renglon('destajo', { cantidad: 4000 })];
 

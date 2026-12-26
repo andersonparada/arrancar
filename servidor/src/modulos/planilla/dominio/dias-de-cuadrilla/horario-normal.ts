@@ -4,6 +4,7 @@ import { fraccion, por } from '../calculo/fraccion.js';
 import type { NovedadDelPlan } from './novedades-de-la-persona.js';
 import { DIA_ENTERO } from './partes-del-dia.js';
 import { conSueldo, type PersonaDelDia, type PersonaPartida, type RenglonDeLaPersona } from './persona-del-dia.js';
+import { precioQueFalta } from './pendientes-del-dia.js';
 import { repartirTotal } from './reparto-de-total.js';
 
 /**
@@ -12,47 +13,61 @@ import { repartirTotal } from './reparto-de-total.js';
  */
 export const esHorarioNormal = ({ causa }: Pick<PersonaDelDia, 'causa'>): boolean => causa === 'horario_normal';
 
-const primeraQueOcupa = ({ renglones }: PersonaDelDia): number => renglones.findIndex((r) => !r.seSumaAlDia);
-
-/** Lo que ocupa su día son solo labores por hora: se pagan sus horas y aparte lo que falta para el día. */
-function soloPorHora({ renglones }: PersonaDelDia): boolean {
-  const ocupan = renglones.filter((r) => !r.seSumaAlDia);
-  return ocupan.length > 0 && ocupan.every(({ forma }) => forma === 'hora');
+/**
+ * Las partes de lo que ocupa su día, llevadas a un día entero en la misma proporción. Si ya cubrían lo trabajado (salvo
+ * una diezmilésima de redondeo por labor) suman justo un día; lo que se suma al día no se toca.
+ */
+function partesEnteras({ persona, partes }: PersonaPartida): number[] {
+  const suyas = persona.renglones.map((r, i) => (r.seSumaAlDia ? 0 : partes.partes[i]!));
+  const ocupadas = suyas.reduce((a, b) => a + b, 0);
+  const cubre = ocupadas >= partes.trabajada - persona.renglones.length;
+  const total = cubre ? DIA_ENTERO : Math.round((ocupadas * DIA_ENTERO) / partes.trabajada);
+  const enteras = repartirTotal(total, suyas);
+  return persona.renglones.map((r, i) => (r.seSumaAlDia ? partes.partes[i]! : enteras[i]!));
 }
 
-/**
- * Las partes con que se paga y se valora: las de lo trabajado llevadas a un día entero, en la misma proporción. A quien
- * solo trabajó por hora se le dejan las suyas: lo que falta lo pone `complementoPorHora`.
- */
+/** Las partes con que se paga y se valora: las de lo trabajado llevadas a un día entero. */
 export function comoDiaEntero(partida: PersonaPartida): PersonaPartida {
   const { persona, partes } = partida;
-  if (!esHorarioNormal(persona) || soloPorHora(persona) || partes.trabajada === 0) return partida;
-  const escritas = partes.partes.reduce((a, b) => a + b, 0);
-  const total = Math.round((escritas * DIA_ENTERO) / partes.trabajada);
-  return {
-    persona,
-    partes: { ...partes, trabajada: DIA_ENTERO, partes: repartirTotal(total, partes.partes) },
-  };
+  if (!esHorarioNormal(persona) || partes.trabajada === 0) return partida;
+  return { persona, partes: { ...partes, trabajada: DIA_ENTERO, partes: partesEnteras(partida) } };
 }
 
 /** El precio de la hora por las horas de su jornada, hacia arriba al centavo; nulo es el jornal de la persona. */
-function precioDelDiaPorHora({ deLaForma, precio }: RenglonDeLaPersona, jornada: number): string | null | undefined {
+function precioDelDiaPorHora({ deLaForma, precio }: RenglonDeLaPersona, jornada: number): string | null {
   if (deLaForma.usaJornalDeLaPersona) return null;
-  if (!precio) return undefined;
-  const { num, den } = por(centavosDeTexto(precio.precio), fraccion(jornada, 100));
+  const { num, den } = por(centavosDeTexto(precio!.precio), fraccion(jornada, 100));
   return deCentavos(Number((num + den - 1n) / den));
 }
 
-/**
- * Por hora, la parte del día que falta para la jornada, a su precio (el de la primera labor por hora). Nulo si no toca o
- * si esa labor todavía no tiene precio: nace cuando se le ponga.
- */
-export function complementoPorHora({ persona, partes }: PersonaPartida): NovedadDelPlan | null {
-  const cantidad = DIA_ENTERO - partes.trabajada;
-  if (!esHorarioNormal(persona) || conSueldo(persona) || !soloPorHora(persona) || cantidad <= 0) return null;
-  const renglon = primeraQueOcupa(persona);
-  const precio = precioDelDiaPorHora(persona.renglones[renglon]!, persona.jornada);
-  if (precio === undefined) return null;
-  const datos = { clase: 'dias' as const, conceptoId: persona.conceptoDelJornal, cantidad, precio, renglon };
+interface LaborPorHora {
+  renglon: number;
+  /** Diezmilésimas de día que faltan para que su parte llegue a la del día entero. */
+  falta: number;
+}
+
+/** La novedad por día que completa una labor por hora, a su precio; nula si no toca o si todavía no tiene precio. */
+function loQueFalta(persona: PersonaDelDia, { renglon, falta }: LaborPorHora): NovedadDelPlan | null {
+  const suyo = persona.renglones[renglon]!;
+  if (falta <= 0 || precioQueFalta(persona, suyo) !== null) return null;
+  const precio = precioDelDiaPorHora(suyo, persona.jornada);
+  const datos = { clase: 'dias' as const, conceptoId: persona.conceptoDelJornal, cantidad: falta, precio, renglon };
   return { ...datos, parteDelDia: null, parteGarantizada: null };
+}
+
+/**
+ * Por hora, cada labor completa su parte del día ordinario a su precio: las horas anotadas conservan la parte trabajada
+ * y lo que falta nace aparte (si no tiene precio, cuando se le ponga). `cuales` limita a esas posiciones.
+ */
+export function completarLasHoras(partida: PersonaPartida, novedades: NovedadDelPlan[], cuales?: ReadonlySet<number>) {
+  const { persona, partes } = partida;
+  if (!esHorarioNormal(persona) || conSueldo(persona) || partes.trabajada === 0) return;
+  const enteras = partesEnteras(partida);
+  persona.renglones.forEach((r, i) => {
+    if (r.forma !== 'hora' || r.seSumaAlDia || cuales?.has(i) === false) return;
+    const anotadas = novedades.find((n) => n.clase === 'horas_ordinarias' && n.renglon === i);
+    if (anotadas) anotadas.parteDelDia = partes.partes[i]!;
+    const complemento = loQueFalta(persona, { renglon: i, falta: enteras[i]! - partes.partes[i]! });
+    if (complemento) novedades.push(complemento);
+  });
 }

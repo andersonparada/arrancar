@@ -50,7 +50,7 @@ interface ParaCompletar {
   asistencia: atencion.AsistenciaPorCompletar;
   condicion: CondicionDelDia;
   precio: PrecioVigente;
-  horasExtra: string;
+  conceptos: { jornal: string; horasExtra: string };
   empresaId: string;
 }
 
@@ -63,18 +63,19 @@ const queEsperan = ({ renglones }: atencion.AsistenciaPorCompletar, formaDeLabor
   );
 
 /** Lo guardado, con el precio que ahora rige en los renglones que lo esperaban. */
-function guardadaDe({ asistencia, condicion, precio }: ParaCompletar, cuales: ReadonlySet<number>): PersonaGuardada {
-  const guardada = personaGuardada(asistencia, condicion);
+function guardadaDe(para: ParaCompletar, cuales: ReadonlySet<number>): PersonaGuardada {
+  const { asistencia, condicion, precio, conceptos } = para;
+  const guardada = personaGuardada(asistencia, condicion, conceptos.jornal);
   return { ...guardada, renglones: guardada.renglones.map((r, i) => (cuales.has(i) ? { ...r, precio } : r)) };
 }
 
 /** Las novedades de una persona y lo que queda escrito en sus renglones; en asueto o descanso no nace ninguna. */
 function completarUna(para: ParaCompletar, formaDeLaborId: string): Lote {
-  const { asistencia, condicion, precio, horasExtra, empresaId } = para;
+  const { asistencia, condicion, precio, conceptos, empresaId } = para;
   const cuales = queEsperan(asistencia, formaDeLaborId);
   const plan = asistencia.enDescanso
     ? { novedades: [], pagaA: [] }
-    : completarPendientes(guardadaDe(para, cuales), { horasExtra }, cuales);
+    : completarPendientes(guardadaDe(para, cuales), conceptos, cuales);
   const de = { asistencia, fecha: asistencia.fecha, empresaId, ubicacion: condicion };
   const novedades = plan.novedades.map((n) =>
     novedadDelDia(n, { ...de, documento: asistencia.renglones[n.renglon!]!.id }),
@@ -144,7 +145,7 @@ export class CompletarPendientesDePrecio {
     const { formaDeLaborId } = forma;
     const asistencias = await pendientes.asistencias([...new Set(visibles.map((v) => v.asistenciaId))]);
     const vigentes = await precios.vigentes([formaDeLaborId]);
-    const { horasExtra } = await consultas.conceptosDelDia();
+    const conceptos = await consultas.conceptosDelDia();
     const condiciones = new Map<string, Map<string, CondicionDelDia>>();
     for (const [fecha, ids] of porFecha(visibles)) condiciones.set(fecha, await consultas.condiciones(ids, fecha));
     return asistencias.flatMap((asistencia) => {
@@ -152,7 +153,7 @@ export class CompletarPendientesDePrecio {
       const condicion = condiciones.get(fecha)?.get(trabajadorId);
       const precio = precioQueRige(vigentes, { formaDeLaborId, localidadId, fecha });
       if (!condicion || !precio) return [];
-      const para = { asistencia, condicion, precio, horasExtra, empresaId: operador.empresaId };
+      const para = { asistencia, condicion, precio, conceptos, empresaId: operador.empresaId };
       return [completarUna(para, formaDeLaborId)];
     });
   }
