@@ -98,16 +98,19 @@ describe('la nota de crédito y lo que la sigue en bodega', () => {
     const devuelta = await compraConNota(fecha);
     const rebajada = await compraConNota(fecha);
 
-    const cambios = await cambiosDe(async () => {
-      ok(await devolver(h.e, { ...devuelta, cantidad: '2', dias: 3 }));
-      ok(await rebajar(h.e, { lineaId: rebajada.lineaId, monto: '200.00' }));
-    });
+    const alDevolver = await cambiosDe(async () => ok(await devolver(h.e, { ...devuelta, cantidad: '2', dias: 3 })));
+    const alRebajar = await cambiosDe(async () =>
+      ok(await rebajar(h.e, { lineaId: rebajada.lineaId, monto: '200.00' })),
+    );
 
-    expect(cambios.gasto).toBe(0);
-    expect(cambios.ajustes).toBeGreaterThan(0);
+    // Q200.00 de cada nota, en centavos, y nada al gasto de este año.
+    expect(alDevolver).toMatchObject({ ajustes: 20_000, gasto: 0 });
+    expect(alRebajar).toMatchObject({ ajustes: 20_000, gasto: 0 });
 
     expect(await avisosGuardados()).toHaveLength(2);
     expect(await h.hechosConError()).toEqual([]);
-    expect(await hallazgos()).toMatchObject([{ nivel: 'aviso', mensaje: expect.stringMatching(/^2 /) }]);
+    const [hallazgo] = await hallazgos();
+    expect(hallazgo).toMatchObject({ nivel: 'aviso', mensaje: expect.stringMatching(/^2 /) });
+    expect(hallazgo!.mensaje).toContain('quedó en Ajustes de ejercicios anteriores');
   });
 });

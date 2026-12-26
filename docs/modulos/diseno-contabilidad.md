@@ -9169,7 +9169,7 @@ Toda anulación o corrección de algo recogido cuya regla todavía no sepa qué 
 
 **Plazo de p, q y r:** antes del primer cliente que use ese módulo con Contabilidad, aunque F sea igual a E. Ninguno es condición de la primera demo.
 
-*Precisión (2026-12-25, CT-ORI-q):* «aunque F sea igual a E» no aplica a Cultivos: su saldo inicial no se puede anular con la apertura armada y no deja registrar nada más anterior a E.
+*Precisión (2026-12-25, CT-ORI-q):* «aunque F sea igual a E» no aplica a Cultivos: su saldo inicial no se puede anular con la apertura armada y no deja registrar nada más anterior a E, salvo el reparto de la bolsa común de un período de planilla anterior a E (ver «CT-ORI-q hecho»).
 
 ### 7. Eliminar una compra recogida se rechaza
 
@@ -9347,7 +9347,7 @@ Nada queda para el dueño. En lo contable se sigue a `contador-guatemala` y en l
 | **CT-ORI-h2** | Cuentas por pagar, Caja chica, Cuentas por liquidar y recepciones | Igual |
 | **CT-ORI-h3** | Bancos y labores de Cultivos. La corrección de notas bancarias, en su propio commit | Igual |
 | **CT-ORI-p** | Planilla | Antes del primer cliente que use Planilla con Contabilidad |
-| **CT-ORI-q** | Lo demás de Cultivos | Antes del primer cliente que use Cultivos con Contabilidad |
+| **CT-ORI-q** | Lo demás de Cultivos | Antes de la primera empresa con Cultivos cuya contabilidad empiece después que la empresa |
 | **CT-ORI-r** | Multimoneda, Inventarios, fondos y anticipos, y saldos iniciales de Cuentas por pagar. Se puede partir por módulo | Antes del primer cliente que use cada módulo con Contabilidad |
 | **CT-ORI-s** | IVA de un mes declarado y reabierto (punto 4) | Antes del primer cliente en producción |
 | **CT-ORI-t** | Compra con partida propia anulada en un mes posterior (punto 8) | Antes del primer cliente en producción |
@@ -10028,7 +10028,6 @@ la carga sale en `costos_anteriores_al_inicio`, que pide motivo, y al anular que
 
 **Pendientes**
 
-- Que el representante del usuario confirme el plazo nuevo y la excepción del reparto.
 - **Caso `posterior` (F después de E)**, punto de partida que valida `contador-guatemala` antes de programar:
   `aplicacion_anulada`, `cosecha_anulada`, `ciclo_reabierto`, `ajuste_de_renta_anulado` e `inicio_de_produccion_anulado`
   traen la fecha del documento y van en los dos conjuntos; `asignacion_anulada`, `renta_en_especie_anulada`,
@@ -10036,3 +10035,10 @@ la carga sale en `costos_anteriores_al_inicio`, que pide motivo, y al anular que
   `cargo_de_depreciacion_anulado` depende de quién lo anuló y el evento tendría que decirlo. `aplicacion_anulada` usa una
   partida accesoria y no el motor de lo recogido: hay que cambiar la regla y comprobar qué le pasa al rearmar. El inicio
   de producción toca `activo_fijo`, hoy en `DE_UN_PASO_PENDIENTE`.
+
+**Respuesta del representante del usuario (2026-12-26)**
+
+1. Se confirma el plazo: el caso `posterior` va antes de la primera empresa con Cultivos cuya contabilidad empiece después que la empresa, incluida la que ya usa Arrancar y enciende Contabilidad más tarde.
+2. Se confirma la salida a mano del reparto, solo hasta CT-ORI-p. Ese paso define qué hace Planilla con un período terminado antes del inicio de la empresa y prueba anular ese reparto.
+3. En la primera finca, la contabilidad empieza el mismo día que la empresa.
+

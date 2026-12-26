@@ -53,9 +53,10 @@ export function hallazgoDeNotasAntiguas(cantidad: number): HallazgoDeCierre[] {
       codigo: 'notas_de_ejercicio_anterior',
       nivel: 'aviso',
       mensaje:
-        `${plural(cantidad, 'devolución o rebaja corrige', 'devoluciones o rebajas corrigen')} notas de un año ` +
-        'anterior: revise si el gasto es de otro período. No corrige la declaración de ISR del año anterior; su ' +
-        'contador decide si se rectifica.',
+        `${plural(cantidad, 'movimiento de bodega corrige', 'movimientos de bodega corrigen')} notas de un año ` +
+        'anterior: lo de devoluciones y rebajas quedó en Ajustes de ejercicios anteriores, y un cambio de la marca ' +
+        'de inventario va al gasto de este año; revise que corresponda. No corrige la declaración de ISR del año ' +
+        'anterior; su contador decide si se rectifica.',
     },
   ];
 }
