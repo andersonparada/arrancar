@@ -103,7 +103,10 @@ export function usarClienteNuevo(alCrear: (nuevo: ClienteDeCaja) => void, api: R
     errores.value = {};
     edicion.value = clienteNuevoDesde(busqueda);
   };
-  const cerrar = (): void => void (edicion.value = null);
+  /** Mientras se registra no se cierra: el cliente quedaría creado y elegido después de haber cancelado. */
+  const cerrar = (): void => {
+    if (!enviando.value) edicion.value = null;
+  };
 
   async function guardar(): Promise<void> {
     if (!edicion.value || enviando.value) return;

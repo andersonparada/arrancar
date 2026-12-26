@@ -15,7 +15,7 @@ export interface ResumenSesion {
     usuario: string;
     nombre: string;
     esSuperacceso: boolean;
-    /** Soporte le puso la contraseña: debe cambiarla antes de usar la aplicación. */
+    /** Otra persona le puso la contraseña: debe cambiarla antes de usar la aplicación. */
     debeCambiarContrasena?: boolean;
     /** El cambio solo se pide en la empresa activa (una cuenta nueva): en sus otras cuentas puede trabajar. */
     contrasenaPendienteSoloAqui?: boolean;
