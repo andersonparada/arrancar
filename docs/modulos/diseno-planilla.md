@@ -15315,7 +15315,8 @@ lo entrega.
    pagar. Filtros: «Por pagar», «En disputa», «Por aclarar», «Sin beneficiario», «Sin comprobante», «Falta informar». Se
    resalta al pasar los días configurados y, si unos alimentos quedaron en cero, desde el primero.
 4. **Ventana de pago:** a quién (sin campo para escribirlo), cuánto, qué queda frenado y por qué, y los avisos. El porqué
-   distingue «Falta la resolución», «Falta aclarar el oficio de alimentos» y «Hay una orden de no pagar».
+   distingue «Falta la resolución», «Hay una orden de no pagar», «El oficio de unos alimentos no está claro» y «Llegó una
+   orden de alimentos que alcanza este dinero» (§43.16 F).
 5. **Autorizaciones de embargos** (`/planilla/autorizaciones-de-embargos`, operación): quién pidió, antes y después, el efecto
    en quetzales por orden y la resolución. Permite resolver varias liberaciones de una misma resolución.
 6. Ningún texto cita artículos, promete que la empresa queda liberada ni llama «Pagado» a lo que se consigne fuera.
@@ -15456,7 +15457,7 @@ corrigen en ese mismo commit.
 | 8 **(EMB-8 hecho, 2026-12-25)** | Informes, pendientes, antigüedad y `dias_para_resolver_disputa` (sin migración; ver «Paso 8 programado») | backend | Alimentos en cero: urgente el primer día; plazo por empresa |
 | 9 **(EMB-9 hecho, 2026-12-25)** | Pantalla 2 (la 1 va en el 3c) | frontend | Lógica pura, permisos, móvil |
 | 10 **(EMB-10 hecho, 2026-12-25; ver «Pasos 9 y 10 programados»)** | Pantallas 3 a 5 | frontend | Doble toque; sin permiso no aparece |
-| 11 | Punta a punta, datos de ejemplo, ayuda y documentos | QA | Dos embargos del mismo día: alta, planilla, pago parcial, resolución, liberación y pago final |
+| 11 **(EMB-11 hecho, 2026-12-26; ver «Paso 11 programado»)** | Punta a punta, datos de ejemplo, ayuda y documentos | QA | Dos embargos del mismo día: alta, planilla, pago parcial, resolución, liberación y pago final |
 
 - **`seguridad` revisa** este diseño antes del paso 1 y el código después de 3b, 5, 6 y 7. **Antes de la migración C confirma
   la regla de quién paga lo liberado.** `contador-guatemala`, el 7; `abogado-laboral-guatemala`, los textos de 3c, 9 y 10, y **antes
@@ -15959,7 +15960,9 @@ Sin migraciones ni permisos nuevos.
 - **Pantalla 5, bandeja:** a quién iría el dinero, casilla del abogado y huella al autorizar; «Autorizar juntas» las
   liberaciones de una misma resolución, cada una con su casilla y su huella.
 - **Servidor, solo lectura:** `GET …/retenciones/pagos`, `GET …/retenciones/destino`,
-  `GET …/descuentos/:descuentoId/liberaciones/posible` y `frenos` en cada línea retenida (`no_pagar`, `oficio_de_alimentos`).
+  `GET …/descuentos/:descuentoId/liberaciones/posible` y `frenos` en cada línea retenida (`no_pagar`,
+  `oficio_de_alimentos`, `alimentos_lo_alcanzan`), junto con `frenado` (lo que sigue sin poder salir; nulo sin ver montos) y,
+  al autorizar una liberación, el período dentro de `loRevisado`.
 
 Decisiones al programar:
 
@@ -15973,6 +15976,34 @@ Pendiente anotado (ninguno bloquea el uso normal):
 - Quien puede terminar una orden pero no ve montos no lista sus resoluciones desde la ficha.
 - Falta la prueba en navegador a 360 px (`pruebas-qa`) y la revisión de `seguridad` (tres rutas de lectura) y del
   `abogado-laboral-guatemala` (textos nuevos).
+
+#### Paso 11 programado (PL-EMB-1, EMB-11, 2026-12-26)
+
+Cierre con los hallazgos del recorrido. Sin migraciones ni permisos nuevos y sin cambiar reglas de dinero.
+
+- **Doble toque:** toda confirmación de la aplicación ignora «Aceptar» durante medio segundo tras aparecer (en el celular
+  quedaba justo donde estaba «Pagar»).
+- **Lo retenido:** aviso arriba con lo urgente que falta informar (unos alimentos en cero no tienen nada por pagar y no salen
+  en «Todo lo pendiente»); ayuda «¿Cómo se usa?»; sin ver montos no hay «Se puede pagar Q 0.00» ni «Pagar», y se dicen los
+  frenos; sin ver embargos los vacíos dicen «que usted pueda ver» (también en Descuentos).
+- **Pedir liberación:** solo ofrece las resoluciones que la sirven, con
+  `GET …/descuentos/:descuentoId/liberaciones/resoluciones`. La regla de `resolucion_permite_liberar` (`0142`) está repetida
+  en `resolucion-que-libera.ts`; quien decide al pedir sigue siendo la base.
+- **Autorizaciones en la ficha del pago:** el servidor manda el instante y no solo el día.
+- **Errores que se explican:** notas y acuse largos del informe, fecha futura al anular y la de los pagos.
+- **Volver:** las fichas de orden y de pago vuelven a Lo retenido o a la orden si de ahí se vino.
+- **Textos:** orden de no pagar (dice qué hacer), orden por error, liberación parcial tras el cese, avisos con el pago ya
+  registrado. La ventana de pago no nombra al receptor de otra orden si la respuesta llega tarde.
+
+Pendiente anotado (ninguno bloquea el uso normal):
+
+- **Orden de no pagar sin monto:** lo de cada período posterior sigue frenado aunque haya un «Manda entregar» más reciente, y
+  cada uno pide liberación de dos personas (§43.16). Lo confirma el `representante-del-usuario`.
+- No hay datos de ejemplo de embargos en la siembra `--demo`.
+- Los textos nuevos esperan al `abogado-laboral-guatemala`; la ruta nueva de lectura, a `seguridad`; el doble toque y el
+  aviso de urgentes, la vista a 360 px (no se comprobó en navegador).
+- Unos alimentos rebajados a mano a más de cero siguen sin salir en «Falta informar»; un informe anterior cubre una disputa
+  nueva de la misma planilla (ya anotados en el paso 8).
 
 #### Paso 5a programado (PL-EMB-1, 2026-12-24)
 

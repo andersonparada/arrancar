@@ -8718,3 +8718,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Cultivos no deja registrar nada que la apertura pueda recoger: no se programó la partida automática, quedó la prueba.
   Sigue pendiente antes del primer cliente cuya contabilidad empiece después; falta que el representante confirme el plazo.
   Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-q hecho».
+- **2026-12-26 — Planilla PL-EMB-1 cerrado (EMB-11).** Corregidos los hallazgos del recorrido de embargos: doble toque
+  que confirmaba un pago en celular, urgentes que no se veían, resoluciones que no liberan, hora inventada en las
+  autorizaciones y errores mudos. Detalle y pendientes en `docs/modulos/diseno-planilla.md`, «Paso 11 programado».
