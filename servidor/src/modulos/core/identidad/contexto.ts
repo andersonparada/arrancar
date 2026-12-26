@@ -22,6 +22,7 @@ import { CerrarSesion } from './aplicacion/casos-uso/cerrar-sesion.js';
 import { ConsultarAltaParaSoporte } from './aplicacion/casos-uso/consultar-alta-para-soporte.js';
 import { CrearUsuario } from './aplicacion/casos-uso/crear-usuario.js';
 import { IniciarSesion } from './aplicacion/casos-uso/iniciar-sesion.js';
+import { frenoDeInicioDeSesion } from './infraestructura/freno-de-inicio-de-sesion-en-memoria.js';
 import { LimpiarSesionesVencidas } from './aplicacion/casos-uso/limpiar-sesiones-vencidas.js';
 import { ListarUsuarios } from './aplicacion/casos-uso/listar-usuarios.js';
 import { ObtenerPermisosDeUsuario } from './aplicacion/casos-uso/obtener-permisos-de-usuario.js';
@@ -190,6 +191,7 @@ function controladorDeSesion({ unidadDeTrabajo }: DependenciasCompartidas): Sesi
       sesiones,
       tokens,
       vigencia,
+      freno: frenoDeInicioDeSesion(),
     }),
     cerrar: new CerrarSesion({ sesiones, tokens }),
     obtenerResumen: new ObtenerResumenDeSesion({

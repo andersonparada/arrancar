@@ -54,7 +54,9 @@ Si `app` no arranca: `docker compose logs migrar app`.
 
 ### Usuario de soporte
 
-Con `SUPERACCESO_USUARIO` y `SUPERACCESO_CONTRASENA` (12 caracteres o más, al azar) en `.env`:
+Con `SUPERACCESO_USUARIO` (solo letras, de 3 a 30) y `SUPERACCESO_CONTRASENA` (12 caracteres o más, al azar) en `.env`.
+Elija un nombre que no sea `supergod` ni otro que se adivine: ese usuario entra a todas las empresas y quien ataca empieza
+por los nombres conocidos.
 
 ```bash
 docker compose run --rm sembrar
@@ -71,19 +73,33 @@ Después:
 La contraseña se escribe en `.env`, nunca en la orden: quedaría en el historial y a la vista en la lista de procesos.
 
 ```bash
-sed -i 's/^SUPERACCESO_USUARIO=.*/SUPERACCESO_USUARIO=soportedos/' .env &&
-nano .env                 # escriba la contraseña nueva en SUPERACCESO_CONTRASENA
+nano .env                 # un SUPERACCESO_USUARIO nuevo y su SUPERACCESO_CONTRASENA
 ```
 
 ```bash
+anterior=nombreanterior   # el usuario de soporte que se desactiva
 docker compose run --rm sembrar &&
 sed -i 's/^SUPERACCESO_CONTRASENA=.*/SUPERACCESO_CONTRASENA=/' .env &&
 docker compose exec postgres psql -U postgres -d arrancar \
-  -c "update core.usuarios set activo = false where usuario = 'supergod'"
+  -c "update core.usuarios set activo = false where usuario = '$anterior'"
 ```
 
 Entre con el usuario nuevo y **cambie la contraseña** con «Mi contraseña». El usuario desactivado ya no entra, tampoco con
 una sesión que tuviera abierta.
+
+### Intentos de entrar
+
+Además del tope de 10 intentos por minuto por dirección, cada nombre de usuario admite cinco fallos seguidos y después
+pide esperar 1, 2, 4, 8, 16 y hasta 30 segundos entre intentos; no es un bloqueo. La dirección desde la que ese usuario ya
+entró lleva su propia cuenta: los fallos de extraños no la frenan. Los contadores viven en la memoria de `app` y se borran
+al reiniciarla.
+
+Cada intento rechazado queda en el registro, con la dirección y el usuario (solo si existe; nunca la contraseña). Revíselo
+de vez en cuando, y siempre **antes de actualizar**: al recrear el contenedor el registro anterior se pierde.
+
+```bash
+docker compose logs app | grep '"evento":"inicio_de_sesion'
+```
 
 ### Cambiar las contraseñas de la base
 
@@ -199,13 +215,19 @@ viendo la carpeta vacía: `docker compose restart respaldo`.
 La aplicación se detiene antes del respaldo: así no se anota nada que después se pueda perder. Anote primero la versión de
 hoy (`git log --oneline -1` y `grep VERSION .env`).
 
+`git pull` solo trae la aplicación. Los parches de Caddy, PostgreSQL, Node y qpdf llegan con `pull` y con
+`build --pull --no-cache`; sin ellos `up` reutiliza lo que ya está descargado, y `unattended-upgrades` no entra en los
+contenedores.
+
 ```bash
-nueva=2027-01-15          # una etiqueta que no haya usado; no borre las imágenes anteriores
+nueva=2027-01-15          # una etiqueta que no haya usado; no borre la imagen anterior
 docker compose stop app &&
 docker compose run --rm respaldo una-vez &&
 git checkout main && git pull &&
 sed -i "s/^VERSION=.*/VERSION=$nueva/" .env &&
-docker compose up -d --build
+docker compose pull postgres caddy &&
+docker compose build --pull --no-cache &&
+docker compose up -d
 ```
 
 ```bash
@@ -214,9 +236,35 @@ docker compose ps && docker compose logs --tail 20 migrar app
 
 Anote el nombre del paquete que dijo «Respaldo completado». Entre a la aplicación y abra un documento subido antes.
 
-Si se detuvo **antes de `up`** (el respaldo o `git pull` fallaron), nada cambió: `docker compose start app`. Si falló al
+Si se detuvo **antes de `up`** (el respaldo, `git pull` o la descarga fallaron), nada cambió: `docker compose start app`. Si falló al
 **construir** la imagen, vuelva como en el primer caso de «Volver atrás». Si falló `migrar`, la base puede haber quedado a
 medias: siga el segundo caso.
+
+## Cada mes
+
+Aunque no haya versión nueva de la aplicación: Caddy atiende a internet y qpdf abre los PDF que suben los usuarios. La
+aplicación solo se detiene mientras se respalda y se levanta; las imágenes se preparan antes.
+
+```bash
+nueva=2027-02-15          # una etiqueta que no haya usado
+anterior=$(sed -n 's/^VERSION=//p' .env) &&
+sed -i "s/^VERSION=.*/VERSION=$nueva/" .env &&
+docker compose pull postgres caddy &&
+docker compose build --pull --no-cache &&
+docker compose stop app &&
+docker compose run --rm respaldo una-vez &&
+docker compose up -d &&
+echo "Para volver atrás: VERSION=$anterior"
+```
+
+```bash
+docker compose ps && docker compose logs --tail 20 migrar app
+```
+
+Si algo falla antes de `up`, ponga en `VERSION` la de antes y `docker compose start app`. Si la aplicación nueva no
+funciona, vuelva como en el primer caso de «Volver atrás» (sin el `git checkout`): la imagen anterior sigue en el
+servidor. Cuando todo ande, libere disco: `docker builder prune -f` y `docker image rm` de las etiquetas `arrancar` y
+`arrancar-respaldo` más viejas que la anterior.
 
 ## Volver atrás
 

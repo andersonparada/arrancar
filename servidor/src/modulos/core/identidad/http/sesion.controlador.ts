@@ -5,6 +5,7 @@ import type { CambiarEmpresaActiva } from '../aplicacion/casos-uso/cambiar-empre
 import type { CerrarSesion } from '../aplicacion/casos-uso/cerrar-sesion.js';
 import type { IniciarSesion } from '../aplicacion/casos-uso/iniciar-sesion.js';
 import type { ObtenerResumenDeSesion } from '../aplicacion/casos-uso/obtener-resumen-de-sesion.js';
+import { anotarIntentoRechazado } from './registro-de-intentos.js';
 import type { CambioEmpresa, InicioSesion } from './sesion.esquemas-http.js';
 
 export interface CasosDeUsoDeSesion {
@@ -19,17 +20,27 @@ export class SesionControlador {
   constructor(private readonly casosDeUso: CasosDeUsoDeSesion) {}
 
   iniciar = async (solicitud: FastifyRequest<{ Body: InicioSesion }>, respuesta: FastifyReply) => {
-    const { token, expiraEn } = await this.casosDeUso.iniciar.ejecutar({
-      ...solicitud.body,
-      direccionIp: solicitud.ip,
-      agenteUsuario: solicitud.headers['user-agent'] ?? null,
-    });
+    const { token, expiraEn } = await this.abrirSesion(solicitud);
     // Entrar de nuevo desde un equipo con sesión (cambio de usuario en el mostrador) no deja viva la anterior.
     const anterior = leerCookieSesion(solicitud);
     if (anterior) await this.casosDeUso.cerrar.ejecutar(anterior);
     escribirCookieSesion(respuesta, token, expiraEn);
     return respuesta.status(204).send();
   };
+
+  /** El intento que no abre sesión queda en el registro del servidor. */
+  private async abrirSesion(solicitud: FastifyRequest<{ Body: InicioSesion }>) {
+    try {
+      return await this.casosDeUso.iniciar.ejecutar({
+        ...solicitud.body,
+        direccionIp: solicitud.ip,
+        agenteUsuario: solicitud.headers['user-agent'] ?? null,
+      });
+    } catch (error) {
+      anotarIntentoRechazado(solicitud, error);
+      throw error;
+    }
+  }
 
   cerrar = async (solicitud: FastifyRequest, respuesta: FastifyReply) => {
     const token = leerCookieSesion(solicitud);
