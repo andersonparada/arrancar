@@ -4,6 +4,7 @@ import { CambioDeMontoAnulado } from '../../../dominio/eventos-de-fondos.js';
 import { RECURSO_DE_FONDOS, type CambioDeMonto, type Fondo } from '../../../dominio/fondos.js';
 import {
   exigirAnulacionDeAumentoPosible,
+  exigirEntregaSinCobrar,
   fondoSinElAumento,
   exigirFondoSinUso,
   fechaDeAnulacionDelCambio,
@@ -34,11 +35,11 @@ interface EventoPorArmar {
   enBancos: DatosDeAnularElCambio['enBancos'];
 }
 
-type Dependencias = Pick<DependenciasDeFondos, 'fondos' | 'consultas' | 'auditoria' | 'reloj'>;
+type Dependencias = Pick<DependenciasDeFondos, 'fondos' | 'consultas' | 'conciliacion' | 'auditoria' | 'reloj'>;
 
 /**
- * Anular la apertura o un aumento de un fondo, venga de la ventana de aquí o del aviso de Bancos: revisa que el fondo no
- * se haya usado, deja el cambio `anulado` con su fecha contable, cierra el fondo si era la apertura, lo audita como
+ * Anular la apertura o un aumento de un fondo, venga de la ventana de aquí o del aviso de Bancos: revisa que el banco no
+ * lo haya pagado y que el fondo no se haya usado, deja el cambio `anulado` con su fecha contable, cierra el fondo si era la apertura, lo audita como
  * estaba y arma el evento que quien llama publica al confirmar.
  */
 export class AnuladorDeCambios {
@@ -48,15 +49,22 @@ export class AnuladorDeCambios {
     this.lector = new LectorDelFondo(dependencias);
   }
 
-  /** @throws FondoConMovimientos si el fondo ya tiene comprobantes, arqueos, vales o reposiciones (o más cambios de monto);
+  /** @throws AperturaCobrada o AumentoCobrado si el banco ya lo pagó; FondoConMovimientos si el fondo ya tiene comprobantes, arqueos, vales o reposiciones (o más cambios de monto);
    * AnulacionDejaElFondoSinMonto si al quitar un aumento el fondo quedaría en cero o negativo. */
   async revisar(fondo: Fondo, cambio: CambioDeMonto): Promise<void> {
     const { fondos, consultas } = this.dependencias;
+    await this.exigirQueElBancoNoLoHayaPagado(cambio);
     const uso = await consultas.usoDelFondo(fondo.id);
     const vigentes = (await fondos.cambios(fondo.id)).filter(({ estado }) => estado === 'vigente');
     const otros = cambio.tipo === 'apertura' ? vigentes.filter(({ id }) => id !== cambio.id).length : 0;
     exigirFondoSinUso(uso, otros);
     if (cambio.tipo !== 'apertura') await this.exigirQueElFondoQuedeConMonto(fondo, cambio);
+  }
+
+  /** Un saldo inicial no tiene movimiento en Bancos. */
+  private async exigirQueElBancoNoLoHayaPagado(cambio: CambioDeMonto): Promise<void> {
+    if (cambio.movimientoId === null) return;
+    exigirEntregaSinCobrar(cambio, await this.dependencias.conciliacion.estaConciliado(cambio.movimientoId));
   }
 
   /** Sin el aumento, el monto y el efectivo esperado deben seguir siendo mayores que cero. */

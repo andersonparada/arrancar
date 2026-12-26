@@ -215,6 +215,7 @@ export async function armarEscenario(montoDelFondoCentavos = 100_000): Promise<E
             valeMasViejo: null,
             ultimoArqueo: null,
             aperturaAnulada: false,
+            aperturaCobrada: false,
             documentosPorResolver: 0,
             disputasVencidas: 0,
           },

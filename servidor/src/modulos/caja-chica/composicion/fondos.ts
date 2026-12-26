@@ -21,7 +21,10 @@ import {
   MovimientosDeFondosDrizzle,
   ReferenciasDeFondosDrizzle,
 } from '../infraestructura/persistencia/apoyos-de-fondos.drizzle.js';
-import { LibroParaReponerEnMediador } from '../infraestructura/apoyos-de-reposiciones.js';
+import {
+  ConciliacionDeMovimientosDrizzle,
+  LibroParaReponerEnMediador,
+} from '../infraestructura/apoyos-de-reposiciones.js';
 import { ConsultasDeFondosDrizzle } from '../infraestructura/persistencia/consultas-de-fondos.drizzle.js';
 import {
   ComprobantesParaReponerDrizzle,
@@ -62,6 +65,7 @@ export function dependenciasDeFondos(): DependenciasDeFondos {
     referencias: new ReferenciasDeFondosDrizzle(),
     bancos: new FondosEnBancosEnMediador(movimientos),
     movimientos,
+    conciliacion: new ConciliacionDeMovimientosDrizzle(),
     auditoria,
     publicadorEventos,
     reloj,

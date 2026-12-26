@@ -1,6 +1,8 @@
 import {
   AnulacionDejaElFondoSinMonto,
+  AperturaCobrada,
   AperturaYaAnulada,
+  AumentoCobrado,
   BeneficiarioInvalido,
   CustodioObligatorio,
   EfectivoNegativoAlCerrar,
@@ -15,7 +17,7 @@ import {
   NombreDelFondoInvalido,
   TopeDelFondoInvalido,
 } from './errores-de-fondos.js';
-import type { CifrasDelFondo, Fondo, UsoDelFondo } from './fondos.js';
+import type { CifrasDelFondo, Fondo, TipoDeCambioDeMonto, UsoDelFondo } from './fondos.js';
 import { efectivoEsperado } from './monto-del-fondo.js';
 
 const MAXIMO_DEL_NOMBRE = 80;
@@ -140,6 +142,15 @@ export function exigirFondoSinUso(uso: UsoDelFondo, otrosCambios = 0): void {
   const detalle = descripcionDelUso(uso);
   if (detalle !== null) throw new FondoConMovimientos(detalle);
   if (otrosCambios > 0) throw new FondoConMovimientos(plural(otrosCambios, 'cambio de monto', 'cambios de monto'));
+}
+
+/**
+ * Una apertura o un aumento que el banco ya pagó (está conciliado) no se anula: el efectivo está entregado.
+ * @throws AperturaCobrada, AumentoCobrado
+ */
+export function exigirEntregaSinCobrar({ tipo }: { tipo: TipoDeCambioDeMonto }, conciliado: boolean): void {
+  if (!conciliado) return;
+  throw tipo === 'apertura' ? new AperturaCobrada() : new AumentoCobrado();
 }
 
 /** @throws AperturaYaAnulada */

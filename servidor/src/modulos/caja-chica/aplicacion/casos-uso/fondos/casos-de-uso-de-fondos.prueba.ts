@@ -10,6 +10,7 @@ import type { CambioDeMonto } from '../../../dominio/fondos.js';
 import type { DatosDeLectura } from '../../puertos/puertos-de-fondos.js';
 import { AbrirFondo } from './abrir-fondo.js';
 import { AnuladorDeCambios } from './anulador-de-cambios.js';
+import { AnularApertura } from './anular-apertura.js';
 import { AumentarFondo } from './aumentar-fondo.js';
 import type { DependenciasDeFondos } from './dependencias-de-fondos.js';
 import { BancosFalso, consultas, FondosEnMemoria } from './dobles-de-fondos.soporte.js';
@@ -22,8 +23,11 @@ let auditoria: AuditoriaEnMemoria;
 let publicador: PublicadorEventosEnMemoria;
 let dependencias: DependenciasDeFondos;
 const operador = operadorDePrueba();
+/** Los movimientos de Bancos que el banco ya pagó. */
+let conciliados: Set<string>;
 
 function armar(cifras: Partial<DatosDeLectura> = {}) {
+  conciliados = new Set();
   repo = new FondosEnMemoria();
   bancos = new BancosFalso();
   auditoria = new AuditoriaEnMemoria();
@@ -36,6 +40,7 @@ function armar(cifras: Partial<DatosDeLectura> = {}) {
     referencias: { exigirLocalidad: async () => {}, exigirCuentaBancaria: async () => {} },
     bancos,
     movimientos: { fechaDe: async () => null },
+    conciliacion: { estaConciliado: async (id) => conciliados.has(id) },
     auditoria,
     publicadorEventos: publicador,
     reloj: new RelojFijo('2026-11-18'),
@@ -196,6 +201,28 @@ describe('AumentarFondo y DisminuirFondo', () => {
       codigo: 'anulacion_deja_el_fondo_sin_monto',
     });
     await expect(anulador(150_000).revisar(fondo, aumento)).resolves.toBeUndefined();
+  });
+
+  it('Bancos no puede anular un aumento que el banco ya pagó (CC-COB)', async () => {
+    const fondo = (await repo.buscar(await fondoAbierto()))!;
+    const aumento = { id: 'aumento-1', tipo: 'aumento', montoCentavos: 50_000, movimientoId: 'm-1' } as CambioDeMonto;
+    conciliados.add('m-1');
+
+    await expect(new AnuladorDeCambios(dependencias).revisar(fondo, aumento)).rejects.toMatchObject({
+      codigo: 'aumento_cobrado',
+      message: 'El banco ya pagó este aumento: no se anula. Disminuya el fondo y deposite el efectivo.',
+    });
+  });
+
+  it('la apertura que el banco ya pagó no se anula: Bancos no recibe nada (CC-COB)', async () => {
+    const fondoId = await fondoAbierto();
+    conciliados.add(repo.cambiosDe.get(fondoId)![0]!.movimientoId!);
+
+    await expect(
+      new AnularApertura(dependencias).ejecutar(operador, { fondoId, motivo: 'Error' }),
+    ).rejects.toMatchObject({ codigo: 'apertura_cobrada' });
+    expect(repo.fondos.get(fondoId)).toMatchObject({ estado: 'abierto' });
+    expect(auditoria.entradas).toEqual([]);
   });
 
   function armarConCifras(cifras: Partial<DatosDeLectura>) {

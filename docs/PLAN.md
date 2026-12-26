@@ -8770,3 +8770,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   permisos); subir topes y apagar funciones usan la regla de BLOQUEO-30; y la hoja de alta se completa. Sin migración ni
   permisos nuevos del sistema. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`, «ALTA-3: cómo
   quedó».
+- **2026-12-26, Caja chica CC-COB:** la apertura o el aumento que el banco ya pagó no se anula, ni desde Caja chica ni desde
+  Bancos, que lo dice como «cobrado». CC-R2 (reposiciones del período) ya estaba hecho desde CC-10. Sin migración ni permisos.
+  Detalle en `docs/modulos/diseno-caja-chica-y-cuentas-por-liquidar.md`.

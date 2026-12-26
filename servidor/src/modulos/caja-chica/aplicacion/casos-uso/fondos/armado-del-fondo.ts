@@ -98,6 +98,6 @@ export function fichaDelFondo(por: FondoPorArmar): FondoDto {
     puedeAumentar: abierto,
     puedeDisminuir: abierto,
     puedeCambiarCustodio: abierto,
-    puedeAnularApertura: abierto && soloLaApertura && por.sinUso,
+    puedeAnularApertura: abierto && soloLaApertura && por.sinUso && !por.lectura.aperturaCobrada,
   };
 }
