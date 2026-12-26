@@ -12,6 +12,7 @@ const CUENTAS: Array<[RolDeCuenta, string, Partial<DatosDeCuenta>]> = [
   ['puente_compras_de_inventario', '1.8.02', {}],
   ['retiros_del_propietario', '1.8.03', {}],
   ['apertura_por_regularizar', '1.8.04', {}],
+  ['ajustes_de_ejercicios_anteriores', '1.8.05', {}],
   ['iva_no_acreditable', '2.3', { ...RESULTADOS, rubro: 'otros_gastos' }],
   ['otros_ingresos', '2.4', { ...RESULTADOS, rubro: 'otros_gastos' }],
   ['costo_de_ventas', '2.5', { ...RESULTADOS, rubro: 'costo_de_ventas' }],

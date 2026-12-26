@@ -8702,3 +8702,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   dinero guardado son recurso sensible en la auditoría, recargos distintos de la boleta piden motivo, y arreglos de textos, de la
   demo y de la prueba del asueto. Sin migraciones, permisos ni rutas nuevas. Detalle en
   `docs/modulos/lista-primer-cliente-finca.md`, «CIERRE-2».
+- **2026-12-25 — Contabilidad CT-INV-d.** La devolución o la rebaja de costo que sigue a una nota de crédito sin marca de
+  un ejercicio anterior ya no carga el gasto de este año: va a «Ajustes de ejercicios anteriores». El aviso del cierre dice
+  que no corrige la declaración de ISR. Sin migraciones, permisos ni rutas nuevas. Detalle en
+  `docs/modulos/diseno-contabilidad.md`, «CT-INV-d hecho».

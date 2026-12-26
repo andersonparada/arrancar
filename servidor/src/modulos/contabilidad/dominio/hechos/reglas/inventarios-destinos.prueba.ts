@@ -89,7 +89,7 @@ describe('rebaja con nota sin la marca de inventario', () => {
     expect(lineas(partida).slice(-2)).toEqual(['gasto_por_concepto:f 1000/0', 'iva_no_acreditable: 120/0']);
     // Mismo ejercicio con la factura de un año cerrado, año anterior y recogida por la apertura.
     expect(debe(segunElOrigen!.siElOrigenAbono!.lineas)).toEqual(['otros_ingresos 1000', 'iva_no_acreditable 120']);
-    expect(debe(segunElOrigen!.ejercicioAnterior)).toEqual(['gasto_por_concepto 1120']);
+    expect(debe(segunElOrigen!.ejercicioAnterior)).toEqual(['ajustes_de_ejercicios_anteriores 1120']);
     expect(debe(segunElOrigen!.recogidoPorLaApertura)).toEqual(['apertura_por_regularizar 1120']);
     expect(segunElOrigen!.avisoDeEjercicioAnterior).toBe('nota_de_ejercicio_anterior');
   });

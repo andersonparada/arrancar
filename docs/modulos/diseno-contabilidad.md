@@ -1358,7 +1358,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-INV-bc** (**hecho** 2026-12-22; ver «CT-INV-bc: hecho» al final) | Pantallas de CT-INV-b: completar el soporte de un faltante aprobado, la clave `ajuste_de_lo_salido`, la llave `recuperacion_de_costos` y los hallazgos nuevos del cierre. De la respuesta del representante: ayuda de la clave (B-P1: «Si tiene rentas exentas o gastos no deducibles, use “Según el destino de cada salida”»); aviso y ayuda del flete de una obra en uso (B-P3, decisión 5); ayuda del soporte tardío («Un acta hecha después puede no servir para el ISR. Consulte a su contador»; «con soporte» nunca se muestra como «deducible»); aviso de la factura del faltante si la empresa genera débito fiscal y `requiere_factura` (B-P5, decisión 7); la pantalla muestra que sigue trabajando y no deja enviar dos veces (B-P6); la fila de recuperación solo ofrece cuentas de ingresos. Mejora posterior, no frena: guardar la fecha del soporte | frontend | CT-INV-b | — |
 | **INV-SF** (**hecho** en el servidor, 2026-12-23: migraciones de Contabilidad `0030` y de Inventarios `0038`; ver «CT-INV-bc: respuesta del representante» y «Hecho al programar» en `diseno-inventarios.md`) | Soporte y factura del faltante: resolver la marca «Requiere factura», corregir o quitar el soporte y lo demás de su decisión 5. Diseño: `diseno-inventarios.md`, «INV-SF: diseño de datos (2026-12-23)»; lo contable, en sus apartados G.5 y K. **Antes de la primera empresa en producción que use Inventarios** | backend | CT-INV-b | — |
 | **INV-SFc** (**hecho**, 2026-12-23) | Pantallas de INV-SF, incluida la causa y el soporte de un faltante de conteo | frontend | INV-SF | — |
-| **CT-INV-d** | **Pendiente; antes del primer cliente en producción con Inventarios.** La nota de crédito sin marca de un ejercicio anterior va a `ajustes_de_ejercicios_anteriores` y no al gasto del concepto, en la devolución y en la rebaja de costo. Solo hechos nuevos. El aviso del cierre se conserva y dice que no corrige la declaración de ISR. Pruebas: mismo ejercicio (sin cambio), otro ejercicio, su anulación, con y sin crédito fiscal, y lo ya contabilizado sin reprocesar. Validado por `contador-guatemala` (C-3 de CT-ORI-g) | backend | CT-INV-b | — |
+| **CT-INV-d** | **Hecho (2026-12-25)**, ver «CT-INV-d hecho» al final. La nota de crédito sin marca de un ejercicio anterior va a `ajustes_de_ejercicios_anteriores` y no al gasto del concepto, en la devolución y en la rebaja de costo. Solo hechos nuevos. El aviso del cierre se conserva y dice que no corrige la declaración de ISR. Pruebas: mismo ejercicio (sin cambio), otro ejercicio, su anulación, con y sin crédito fiscal, y lo ya contabilizado sin reprocesar. Validado por `contador-guatemala` (C-3 de CT-ORI-g) | backend | CT-INV-b | — |
 | Regla de venta | Activar `salida_por_venta` y `devolucion_de_venta`, que esperan desde CT-INV-a | backend | CT-INV-a, junto con VCJ-12 | — |
 | CT-INV-c | Sistema `periodico` y reclasificación del tipo de un artículo; diseño propio | backend y frontend | CT-INV-b; antes del primer cliente que lo pida | — |
 | CT-14 | Fase 2: impuesto diferido | backend y frontend | CT-9 | Diseño propio |
@@ -2869,7 +2869,7 @@ salidas, obra, ajustes, deterioro, anulaciones y venta en espera; llaves y saldo
    | Situación de la nota | Debe de la devolución |
    |---|---|
    | Mismo ejercicio que la devolución | Las cuentas que abonó: gasto del concepto (u `otros_ingresos`, si fue ahí) y, aparte, `iva_no_acreditable` |
-   | De un ejercicio anterior | Gasto del concepto. El cierre avisa que puede ser de otro período. *Cambia a `ajustes_de_ejercicios_anteriores` con CT-INV-d (2026-12-23)* |
+   | De un ejercicio anterior | Gasto del concepto. El cierre avisa que puede ser de otro período. *Desde CT-INV-d (2026-12-25) va entero a `ajustes_de_ejercicios_anteriores`* |
    | Recogida por la apertura o `sin_partida` | `apertura_por_regularizar` |
    | Pendiente o con error | Espera a la nota |
 
@@ -9986,3 +9986,13 @@ Pendientes (salida a mano, sin programar):
 > La partida manual queda solo para cuando el costo deba permanecer en la siembra. Además del jornal, debita las prestaciones y
 > cuotas patronales de jornales que Cultivos haya calculado, contra el gasto donde la planilla cargó lo mismo, y va en el mes del
 > jornal si sigue abierto.
+
+## CT-INV-d hecho (2026-12-25)
+
+La nota de crédito sin marca de un ejercicio anterior va entera (con su IVA no acreditable) al Debe de
+`ajustes_de_ejercicios_anteriores`, en la devolución y en la rebaja de costo. El aviso del cierre agrega que no corrige
+la declaración de ISR del año anterior. Sin migraciones, permisos ni rutas nuevas.
+
+- Sin el enlace de ajustes, el hecho queda en `falta_enlace`, como los demás que usan ese rol.
+- Lo ya contabilizado no se reprocesa. Si se regenera un mes a pedido, se vuelve a planear con la regla nueva.
+- El aviso del cierre también cuenta las notas con marca de otro año, así que la frase del ISR les aplica igual.

@@ -54,7 +54,8 @@ export function hallazgoDeNotasAntiguas(cantidad: number): HallazgoDeCierre[] {
       nivel: 'aviso',
       mensaje:
         `${plural(cantidad, 'devolución o rebaja corrige', 'devoluciones o rebajas corrigen')} notas de un año ` +
-        'anterior: revise si el gasto es de otro período.',
+        'anterior: revise si el gasto es de otro período. No corrige la declaración de ISR del año anterior; su ' +
+        'contador decide si se rectifica.',
     },
   ];
 }
