@@ -17,6 +17,8 @@ import CambiosDeLaFicha from './CambiosDeLaFicha.vue';
 import TrabajoEnDescansoAlAprobar from './TrabajoEnDescansoAlAprobar.vue';
 import type { TrabajoEnDescanso } from '../../composables/planillas/trabajo-en-descanso';
 import JornadasAlAprobar from './JornadasAlAprobar.vue';
+import RevisionAntesDeAprobar from './RevisionAntesDeAprobar.vue';
+import type { RevisionDeLaPlanilla } from '../../servicios/revision.api';
 import AvisosDeEmbargosAlAprobar from './AvisosDeEmbargosAlAprobar.vue';
 
 /**
@@ -28,6 +30,8 @@ const props = defineProps<{
   recibos: number;
   cambios: FichaDeAprobacion | null;
   jornadas: JornadasDeLaPlanilla | null;
+  /** Días sin anotar, labores sin siembra y localidades que detienen. */
+  revision: RevisionDeLaPlanilla | null;
   /** Los avisos de embargos del cálculo, para verlos antes de aprobar. */
   avisosDeEmbargos: AvisoAgrupado[];
   enDescanso: TrabajoEnDescanso[];
@@ -38,7 +42,12 @@ const props = defineProps<{
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeAprobacion>({ required: true });
 const hayEmbargoSobreElTope = computed(() => (props.cambios?.recibosConEmbargoFijadoSobreElTope ?? 0) > 0);
-const bloqueada = computed(() => hayEmbargoSobreElTope.value || detieneLaAprobacion(props.jornadas));
+const bloqueada = computed(
+  () =>
+    hayEmbargoSobreElTope.value ||
+    detieneLaAprobacion(props.jornadas) ||
+    Boolean(props.revision?.localidadesSinDepartamento.length),
+);
 </script>
 
 <template>
@@ -55,7 +64,7 @@ const bloqueada = computed(() => hayEmbargoSobreElTope.value || detieneLaAprobac
           <dd>{{ formatearFecha(planilla.desde) }} al {{ formatearFecha(planilla.hasta) }}</dd>
         </div>
         <div>
-          <dt class="text-xs text-tierra-500">Fecha de pago</dt>
+          <dt class="text-xs text-tierra-500">Pago previsto</dt>
           <dd>{{ formatearFecha(planilla.fechaDePago) }}</dd>
         </div>
         <div>
@@ -76,7 +85,18 @@ const bloqueada = computed(() => hayEmbargoSobreElTope.value || detieneLaAprobac
       <AdvertenciasDeLaPlanilla :advertencias="planilla.advertencias" />
       <AvisosDeEmbargosAlAprobar :avisos="avisosDeEmbargos" :bloquea="hayEmbargoSobreElTope" />
       <JornadasAlAprobar v-if="jornadas" :datos="jornadas" />
+      <RevisionAntesDeAprobar v-if="revision" :revision="revision" />
       <CambiosDeLaFicha v-if="cambios" :ficha="cambios" />
+      <CampoTexto
+        v-if="pedidos.diasSinAnotar"
+        v-model="edicion.motivoDiasSinAnotar"
+        etiqueta="Por qué aprueba con días sin anotar"
+        multilinea
+        requerido
+        :longitud-maxima="300"
+        :error="errores.motivoDiasSinAnotar"
+        ayuda="Mínimo 10 letras. Queda anotado a su nombre con la lista de personas y días. No libera de pagar un día trabajado."
+      />
       <CampoTexto
         v-if="pedidos.jornadasSinRepartir"
         v-model="edicion.motivoJornadasSinRepartir"
@@ -90,12 +110,12 @@ const bloqueada = computed(() => hayEmbargoSobreElTope.value || detieneLaAprobac
       <CampoTexto
         v-if="pedidos.bajoMinimo"
         v-model="edicion.motivoBajoMinimo"
-        etiqueta="Por qué hay recibos bajo el mínimo o con días sin completar"
+        etiqueta="Por qué hay recibos bajo el mínimo, sin comparar o con días sin completar"
         multilinea
         requerido
         :longitud-maxima="300"
         :error="errores.motivoBajoMinimo"
-        :ayuda="`${cambios?.recibosBajoElMinimo ?? 0} recibo(s) quedan debajo del mínimo de ley o del jornal pactado. Mínimo 10 letras. No escriba cifras: el motivo se ve en los reportes.`"
+        :ayuda="`${cambios?.recibosBajoElMinimo ?? 0} recibo(s) quedan debajo del mínimo de ley o del jornal pactado, o no se pudieron comparar. Mínimo 10 letras. No escriba cifras: el motivo se ve en los reportes.`"
       />
       <CampoTexto
         v-if="pedidos.sinDocumento"

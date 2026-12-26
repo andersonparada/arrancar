@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
@@ -11,6 +12,7 @@ import type { MotivoDeAusencia } from '../../servicios/novedades.api';
 defineProps<{ falta: FaltaPorClasificar; enviando: boolean }>();
 const motivo = defineModel<MotivoDeAusencia | null | undefined>({ required: true });
 const emit = defineEmits<{ registrar: [] }>();
+const abreDias = usarSesion().puede('planilla.dias-de-cuadrilla.crear');
 const opciones = Object.entries(MOTIVOS_DE_AUSENCIA).map(([valor, texto]) => ({ valor, texto }));
 </script>
 
@@ -21,13 +23,16 @@ const opciones = Object.entries(MOTIVOS_DE_AUSENCIA).map(([valor, texto]) => ({ 
       <span class="text-sm text-tierra-600 dark:text-tierra-300"> · {{ falta.codigo }}</span>
     </p>
     <p class="text-sm">
-      {{ SITUACIONES_DE_FALTA[falta.situacion] }} el {{ formatearFecha(falta.fecha) }} · {{ falta.cuadrilla }} ·
-      <RouterLink
-        :to="{ name: 'planilla.dia', query: { dia: falta.diaId } }"
-        class="font-medium text-campo-700 underline dark:text-campo-300"
-      >
-        Ver el día
-      </RouterLink>
+      {{ SITUACIONES_DE_FALTA[falta.situacion] }} el {{ formatearFecha(falta.fecha) }} · {{ falta.cuadrilla }}
+      <template v-if="abreDias">
+        ·
+        <RouterLink
+          :to="{ name: 'planilla.dia', query: { dia: falta.diaId } }"
+          class="font-medium text-campo-700 underline dark:text-campo-300"
+        >
+          Ver el día
+        </RouterLink>
+      </template>
     </p>
     <div class="flex flex-wrap items-end gap-2">
       <CampoSelector

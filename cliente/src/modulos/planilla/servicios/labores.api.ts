@@ -11,6 +11,11 @@ export class ApiLabores {
     return this.http.obtener<tipos.Labor[]>(RUTA);
   }
 
+  /** Qué labores de Cultivos están libres o enlazadas, y si toca preguntar en qué se trabaja. */
+  enlaces() {
+    return this.http.obtener<tipos.EnlacesDeLabores>(`${RUTA}/en-cultivos`);
+  }
+
   obtener(laborId: string) {
     return this.http.obtener<tipos.Labor>(`${RUTA}/${laborId}`);
   }

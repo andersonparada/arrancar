@@ -24,6 +24,8 @@ defineProps<{
   <VentanaDeLabor
     :model-value="labor.edicion.value"
     :destinos="labor.destinos"
+    :fuera="labor.fuera"
+    :pregunta="labor.pregunta.value"
     :errores="labor.errores.value"
     :enviando="labor.enviando.value"
     @guardar="labor.guardar"

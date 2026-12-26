@@ -2,7 +2,6 @@ import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-
 import type {
   DatosDeAjusteDeLinea,
   DatosDeAnulacion,
-  DatosDeAprobacion,
   DatosDePlanillaNueva,
   FichaDeAprobacion,
   FiltroDePlanillas,
@@ -30,6 +29,8 @@ export type PlanillaDeLista = Pick<
   Planilla,
   'id' | 'tipo' | 'numero' | 'anio' | 'grupoDePagoId' | 'desde' | 'hasta' | 'fechaDePago' | 'estado' | 'totalNeto'
 >;
+
+import type { DatosDeAprobacionConDias } from './revision.api';
 
 const RUTA = '/planilla/planillas';
 
@@ -81,7 +82,7 @@ export class ApiPlanillas {
     return this.http.crear<Planilla>(`${RUTA}/${id}/volver-a-borrador`);
   }
 
-  aprobar(id: string, datos: DatosDeAprobacion) {
+  aprobar(id: string, datos: DatosDeAprobacionConDias) {
     return this.http.crear<Planilla>(`${RUTA}/${id}/aprobar`, datos);
   }
 

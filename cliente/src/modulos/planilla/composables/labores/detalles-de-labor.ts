@@ -1,5 +1,5 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
-import type { FormaDeLabor, Labor, PrecioRige } from '../../servicios/labores.tipos';
+import type { FormaDeLabor, EnlacesDeLabores, Labor, PrecioRige } from '../../servicios/labores.tipos';
 import { NOMBRES_DE_ACTIVIDAD, NOMBRES_DE_DESTINO, NOMBRES_DE_FORMA } from './opciones-de-labor';
 
 /** Cómo se escribe el dinero y las fechas; lo da la pantalla con los formatos de la empresa. */
@@ -76,4 +76,15 @@ export function filtrarLabores(labores: readonly Labor[], texto: string, conInac
   return labores
     .filter((labor) => (conInactivas || labor.activo) && sinTildes(labor.nombre).includes(buscado))
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+}
+
+/** Lo que se resalta en la tarjeta: primero, que nadie ha dicho en qué se trabaja (y su costo no llega a la siembra). */
+export function insigniaDeLaLabor(labor: Labor, enlaces: EnlacesDeLabores | null): string | undefined {
+  const sinResponder =
+    enlaces?.preguntar &&
+    labor.activo &&
+    labor.destinoDelCosto === null &&
+    !enlaces.enlazadas.some(({ laborId }) => laborId === labor.id);
+  if (sinResponder) return 'Falta decir en qué se trabaja';
+  return labor.peligrosa ? 'Peligrosa' : undefined;
 }

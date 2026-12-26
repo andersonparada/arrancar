@@ -3,6 +3,7 @@ import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiNovedades, type Novedad } from '../../servicios/novedades.api';
 import { apiPagos } from '../../servicios/pagos.api';
 import type { Pago } from '../../servicios/pagos.tipos';
+import { apiRevisionDePlanilla, type RevisionDeLaPlanilla } from '../../servicios/revision.api';
 import {
   apiPlanillas,
   type ComputoDeFiniquito,
@@ -24,6 +25,8 @@ export interface DatosDeLaFicha {
   computos: ComputoDeFiniquito[] | null;
   /** Jornadas de cuadrilla sin pagar; `null` en un finiquito o una planilla ya cerrada. */
   jornadas: JornadasDeLaPlanilla | null;
+  /** Lo que se avisa antes de aprobar; `null` si la planilla no está calculada. */
+  revision: RevisionDeLaPlanilla | null;
 }
 
 /** La ficha de cambios solo tiene sentido mientras la planilla espera o ya tuvo aprobación. */
@@ -40,15 +43,16 @@ async function traerLaFicha(
   puede: { novedades: boolean; pagos: boolean },
 ): Promise<DatosDeLaFicha> {
   const planilla = await apiPlanillas.obtener(planillaId);
-  const [recibos, cambios, novedades, pagos, computos, jornadas] = await Promise.all([
+  const [recibos, cambios, novedades, pagos, computos, jornadas, revision] = await Promise.all([
     apiPlanillas.recibos(planillaId),
     conFichaDeCambios(planilla) ? apiPlanillas.cambios(planillaId).catch(() => null) : null,
     puede.novedades ? apiNovedades.deLaPlanilla(planillaId).catch(() => []) : [],
     puede.pagos ? apiPagos.listar({ planillaId }).catch(() => null) : null,
     planilla.tipo === 'finiquito' ? apiPlanillas.computos(planillaId).catch(() => []) : null,
     conJornadas(planilla) ? apiPlanillas.jornadasDeCuadrilla(planillaId).catch(() => null) : null,
+    planilla.estado === 'calculada' ? apiRevisionDePlanilla.obtener(planillaId).catch(() => null) : null,
   ]);
-  return { planilla, recibos, cambios, novedades, pagos, computos, jornadas };
+  return { planilla, recibos, cambios, novedades, pagos, computos, jornadas, revision };
 }
 
 /** La ficha de una planilla, que se vuelve a traer entera después de cada acción. */

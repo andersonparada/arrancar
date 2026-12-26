@@ -51,6 +51,11 @@ export class ApiDiasDeCuadrilla {
     return this.http.obtener<tipos.FaltaPorClasificar[]>(`${RUTA}/faltas`, { ...filtro });
   }
 
+  /** Los días de la semana que termina en `fecha` en que la cuadrilla no anotó nada. */
+  porAnotar(cuadrillaId: string, fecha: string) {
+    return this.http.obtener<string[]>(`${RUTA}/sin-anotar`, { cuadrillaId, fecha });
+  }
+
   pendientes() {
     return this.http.obtener<tipos.PendientesDeDias>(`${RUTA}/pendientes`);
   }

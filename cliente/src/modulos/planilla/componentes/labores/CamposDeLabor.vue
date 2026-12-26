@@ -5,9 +5,16 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import type { EdicionDeLabor } from '../../composables/labores/edicion-de-labor';
 import { NOMBRES_DE_ACTIVIDAD } from '../../composables/labores/opciones-de-labor';
+import type { PreguntaDeLaLabor } from '../../composables/labores/pregunta-de-trabajo';
 import type { DestinoDeLabor } from '../../servicios/labores.tipos';
+import PreguntaDeTrabajo from './PreguntaDeTrabajo.vue';
 
-defineProps<{ destinos: { valor: DestinoDeLabor | null; texto: string }[]; errores: Record<string, string> }>();
+defineProps<{
+  destinos: { valor: DestinoDeLabor | null; texto: string }[];
+  fuera: { valor: DestinoDeLabor; texto: string }[];
+  pregunta: PreguntaDeLaLabor;
+  errores: Record<string, string>;
+}>();
 const edicion = defineModel<EdicionDeLabor>({ required: true });
 const actividades = opcionesDeLista(NOMBRES_DE_ACTIVIDAD, true).map((opcion) =>
   opcion.valor === null ? { ...opcion, texto: 'La de la persona' } : opcion,
@@ -24,7 +31,15 @@ const actividades = opcionesDeLista(NOMBRES_DE_ACTIVIDAD, true).map((opcion) =>
       :longitud-maxima="60"
       :error="errores.nombre"
     />
+    <PreguntaDeTrabajo
+      v-if="pregunta.preguntar"
+      v-model="edicion"
+      :pregunta="pregunta"
+      :fuera="fuera"
+      :errores="errores"
+    />
     <CampoSelector
+      v-else
       v-model="edicion.destinoDelCosto"
       etiqueta="Destino"
       :opciones="destinos"
