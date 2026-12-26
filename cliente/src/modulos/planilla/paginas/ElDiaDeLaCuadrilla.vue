@@ -46,7 +46,6 @@ const vacio = vacioDeCuadrillas(veTodas, 'El día se anota por cuadrilla: es el 
       :icono="UsersRound"
       v-bind="vacio"
       :accion="puedeCrearCuadrillas ? 'Crear una cuadrilla' : undefined"
-      pedir-a="cuenta"
       @accion="router.push({ name: 'planilla.cuadrillas.nueva' })"
     />
     <template v-else>

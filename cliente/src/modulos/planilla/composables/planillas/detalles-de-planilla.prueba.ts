@@ -29,7 +29,7 @@ describe('detalles de la planilla', () => {
 
   it('la tarjeta muestra el neto solo si el servidor lo mandó', () => {
     const sin = detallesDeLaTarjeta(planilla(), 'Quincenal').map((d) => d.etiqueta);
-    expect(sin).toEqual(['Grupo de pago', 'Período', 'Se paga']);
+    expect(sin).toEqual(['Grupo de pago', 'Período', 'Pago previsto']);
     const con = detallesDeLaTarjeta(planilla({ totalNeto: '1500.00' }), 'Quincenal').map((d) => d.etiqueta);
     expect(con).toContain('Neto');
   });

@@ -22,7 +22,7 @@ export function detallesDeLaTarjeta(planilla: Planilla, nombreDelGrupo: string):
   const detalles: DetalleDeRegistro[] = [
     { etiqueta: 'Grupo de pago', valor: nombreDelGrupo },
     { etiqueta: 'Período', valor: periodo(planilla) },
-    { etiqueta: 'Se paga', valor: formatearFecha(planilla.fechaDePago) },
+    { etiqueta: 'Pago previsto', valor: formatearFecha(planilla.fechaDePago) },
   ];
   if (planilla.totalNeto !== null) detalles.push({ etiqueta: 'Neto', valor: formatearMonto(planilla.totalNeto) });
   return detalles;

@@ -1614,7 +1614,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-11c | **Hecho (2026-12-25), ver §19.21 (desbloqueo) y §19.23 (siembra cerrada y aviso de fin de mes).** Lo del 31 de diciembre queda para antes de diciembre de 2027. Trabajo que llega con la siembra cerrada, aviso de fin de mes, las tres salidas del 31 de diciembre y desbloqueo de «De Planilla» con su fecha | Servidor y cliente | PL-11b | Cliente con Cultivos y Planilla |
 | BOLSA-DOBLE | **Hecho (2026-12-25), ver §19.24.** Aviso a quien anota y a quien reparte cuando un día con jornales en Cultivos va otra vez a la bolsa como trabajo común | Servidor | PL-11b | Cliente con Cultivos y Planilla |
 | FINCA-RESTOS (campo) | **Hecho (2026-12-24), ver §19.22.** Restos de PL-11a, PL-11b, PL-11c y CU-9c para la primera finca | Servidor y cliente | PL-11c | Primer cliente: la finca |
-| ALTA-HOJA | **Hecho (2026-12-26), ver §29.** Hallazgos 4, 8 a 11 y 1 a 3, 5 y 6 (hoja) del alta de la primera finca | Servidor, cliente y documentos | ALTA-CAMPO (para los pasos marcados en la hoja) | Primer cliente: la finca |
+| ALTA-HOJA | **Hecho (2026-12-26), ver §30.** Hallazgos 4, 8 a 11 y 1 a 3, 5 y 6 (hoja) del alta de la primera finca | Servidor, cliente y documentos | ALTA-CAMPO (para los pasos marcados en la hoja) | Primer cliente: la finca |
 | PL-DIA-16 | Excepciones de precio por siembra, lote y persona | Servidor y cliente | PL-DIA-9 | Después |
 | PL-DIA-17 | Mover el costo de una labor a otra siembra | Servidor y cliente | PL-11b | Después |
 | PL-DIA-22 | Entrar de nuevo sin salir de la pantalla, lista de precios para el contrato, aviso de tiempo parcial y motivo en toda corrección | Servidor y cliente | PL-DIA-12 | Después |
@@ -3471,7 +3471,7 @@ Pendientes antes de unir o con salida manual:
 - Si en el período ya no queda ninguna cuadrilla del grupo (todas cerradas antes de que empezara), no se avisa nada.
 - Oficina no tiene `planilla.labores.editar`: responde al crear; las labores que ya existen las contesta el dueño.
 
-## 29. ALTA-HOJA, hecho (2026-12-26)
+## 30. ALTA-HOJA, hecho (2026-12-26)
 
 Sin migraciones, permisos ni rutas nuevas. La hoja de alta quedó en `lista-primer-cliente-finca.md`, «Orden de la carga».
 
@@ -3494,9 +3494,6 @@ Decisiones:
 
 Pendientes:
 
-- **`ElDiaDeLaCuadrilla.vue` (lo cambia otra rama):** quitar `pedir-a="cuenta"` de su `EstadoVacio`. Mientras esté, quien
-  no ve todas las cuadrillas lee dos veces a quién pedirlo. `vacioDeCuadrillas` ya lo trae donde hace falta.
-- Los pasos marcados (*) en la hoja valen cuando se una ALTA-CAMPO; comprobar entonces los textos en pantalla.
 - El rol Oficina de la hoja (100 permisos) pide los dos permisos que ALTA-CAMPO suma también a la demo.
 - Falta verlo en la aplicación.
 - Anotado por el representante, sin programar: «No se trabajó» para toda la cuadrilla, «Sin anotar» en el recibo impreso,
