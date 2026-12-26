@@ -123,7 +123,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 
 12. **INST-5 (hecho, 2026-12-25):** aviso si falla el respaldo. Decisiones y pendientes en la tabla de la tanda 3.
 13. **LV-4-REAL:** probar la bandeja de facturas emitidas con un archivo real de la SAT.
-14. **E-1:** escribir cómo se devuelve una cuenta. **Propuesta escrita** en `propuesta-devolver-una-cuenta.md`; espera al dueño. Mientras tanto, dos personas de la finca administran usuarios.
+14. **E-1:** escribir cómo se devuelve una cuenta. **Hecho (2026-12-25)** en `propuesta-devolver-una-cuenta.md`, con las respuestas del dueño. Mientras tanto, dos personas de la finca administran usuarios.
 
 **Sin código (4)**
 - **Primera semana en paralelo con el cuaderno**, comparada persona por persona **antes de pagar**.

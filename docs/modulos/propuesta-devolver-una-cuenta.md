@@ -1,6 +1,12 @@
 # E-1: devolver el acceso a una cuenta (propuesta, 2026-12-25)
 
-**Estado:** propuesta de `seguridad`. No rige hasta que el dueño del sistema conteste las preguntas del final. Lo del sistema se leyó en el código de `integracion-b` y no se probó. Lo legal está marcado **(dudoso)** y lo confirma un abogado.
+> **Respuestas del dueño (2026-12-25).** 1) El acceso se devuelve **solo en persona y solo lo hace él**. 2) En pleito **no se
+> entrega ni se suspende** hasta tener acuerdo firmado u orden de juez. 3) El segundo paso para entrar con el usuario de
+> soporte (F2) se programa **después** de tener clientes, no antes. Con esto el procedimiento rige. Quedan con la
+> recomendación, hasta que él diga otra cosa: sin mandatarios al principio, espera de 3 días hábiles, testigo en el caso normal
+> y dos personas con acceso total desde el alta. Sigue pendiente de él la revisión de un abogado, junto con el contrato.
+
+**Estado:** propuesta de `seguridad`, aprobada en lo principal por el dueño del sistema. Lo del sistema se leyó en el código de `integracion-b` y no se probó. Lo legal está marcado **(dudoso)** y lo confirma un abogado.
 
 **En una línea:** el acceso se devuelve en persona, lo hace solo el dueño del sistema, con documento de identidad y representación comprobada. Si hay pleito, no se le entrega a nadie hasta que haya acuerdo firmado u orden de juez.
 
