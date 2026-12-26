@@ -25,6 +25,8 @@ export interface RepositorioDeSalidasDeValores {
   bloquearVigenteDePlanilla(documento: DocumentoPagadoConLoGuardado): Promise<SalidaDeValores | null>;
   /** La vigente de ese pago de Cuentas por pagar, con la fila bloqueada. */
   bloquearVigenteDeProveedor(pagoDeProveedorId: string): Promise<SalidaDeValores | null>;
+  /** La fecha de la última anulación, posterior a `fecha`, de lo que salió por esos pagos de Planilla; o `null`. */
+  anuladaDespuesDe(pagosDePlanillaIds: readonly string[], fecha: string): Promise<string | null>;
   /** El dinero salió, pero a otra persona: la salida queda, ligada al anticipo correcto. */
   ligarAlAnticipo(id: string, anticipo: { anticipoDePlanillaId: string; entregadoA: string }): Promise<void>;
   porClave(clave: string): Promise<{ id: string; hashDelContenido: string | null } | null>;

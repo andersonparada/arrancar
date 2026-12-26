@@ -28,6 +28,23 @@ export class EfectivoGuardadoInsuficiente extends ReglaDeNegocioInfringida {
   }
 }
 
+/**
+ * No alcanza en la fecha escrita porque lo de un pago anulado volvió después: no hay ninguna venta por anotar. Tampoco
+ * dice la cifra.
+ */
+export class EfectivoDeUnPagoAnulado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'efectivo_guardado_insuficiente';
+
+  constructor(anuladoEl: string, hoy: string) {
+    const [anio, mes, dia] = anuladoEl.split('-');
+    const cuando = anuladoEl === hoy ? 'con fecha de hoy' : `con fecha ${dia}/${mes}/${anio}`;
+    super(
+      `No alcanza el efectivo guardado en esa fecha, porque el pago anulado volvió ${cuando}. No se registró nada. ` +
+        'Deje vacía la «Fecha de entrega» para registrarlo con fecha de hoy.',
+    );
+  }
+}
+
 export class DineroYaContado extends ReglaDeNegocioInfringida {
   readonly codigo = 'dinero_ya_contado';
 

@@ -15,6 +15,11 @@ export interface SalidaParaPlanilla extends DocumentoPagadoConLoGuardado {
   fecha: string;
   montoCentavos: number;
   entregadoA: string;
+  /**
+   * Los pagos anulados de las mismas planillas. Si en `fecha` no alcanza el efectivo y lo de alguno volvió después, quien
+   * guarda el dinero explica que volvió al anularlo.
+   */
+  pagosAnulados?: string[];
 }
 
 export interface PagoEnEfectivoAnulado extends DocumentoPagadoConLoGuardado {

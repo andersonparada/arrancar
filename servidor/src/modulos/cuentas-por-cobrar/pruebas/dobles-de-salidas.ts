@@ -49,6 +49,13 @@ export class SalidasEnMemoria {
     return [...this.salidas.values()].find((s) => s.estado === 'vigente' && delDocumento(s)) ?? null;
   }
 
+  async anuladaDespuesDe(pagoIds: readonly string[], fecha: string) {
+    const fechas = [...this.salidas.values()]
+      .filter((s) => pagoIds.includes(s.pagoDePlanillaId ?? ''))
+      .flatMap((s) => (s.anulacion && s.anulacion.fecha > fecha ? [s.anulacion.fecha] : []));
+    return fechas.sort().at(-1) ?? null;
+  }
+
   async ligarAlAnticipo(id: string, anticipo: { anticipoDePlanillaId: string; entregadoA: string }) {
     Object.assign(this.salidas.get(id)!, anticipo);
   }

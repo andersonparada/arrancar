@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { DocumentoPagadoConLoGuardado } from '../../../core/contratos/planilla-dinero-guardado.contratos.js';
@@ -63,6 +63,15 @@ export class RepositorioDeSalidasDeValoresDrizzle implements RepositorioDeSalida
     const suya = and(eq(tabla.pagoDeProveedorId, pagoDeProveedorId), eq(tabla.estado, 'vigente'));
     const [fila] = await transaccionEnCurso().select().from(tabla).where(suya).for('update');
     return fila ? aSalidaDeValores(fila) : null;
+  }
+
+  async anuladaDespuesDe(pagosDePlanillaIds: readonly string[], fecha: string): Promise<string | null> {
+    if (pagosDePlanillaIds.length === 0) return null;
+    const [fila] = await transaccionEnCurso()
+      .select({ fecha: sql<string | null>`max(${tabla.fechaDeAnulacion})::text` })
+      .from(tabla)
+      .where(and(inArray(tabla.pagoDePlanillaId, [...pagosDePlanillaIds]), gt(tabla.fechaDeAnulacion, fecha)));
+    return fila?.fecha ?? null;
   }
 
   async ligarAlAnticipo(id: string, anticipo: { anticipoDePlanillaId: string; entregadoA: string }): Promise<void> {

@@ -129,6 +129,24 @@ describe('pagar la planilla del dinero guardado, con Bancos activo', () => {
     expect(await salidasVigentes()).toEqual([]);
   });
 
+  it('al repetir un pago anulado con una fecha anterior, el rechazo dice que ese dinero volvió hoy', async () => {
+    const { reciboId, planillaId } = await nueva();
+    const pago = await pagar(reciboId);
+    ok(pago);
+    ok(await e.dueno.post(`${RUTA_DE_PAGOS}/${pago.cuerpo.id}/anular`, { motivo: 'Se anotó mal la fecha' }));
+
+    const repetido = await pagar(reciboId, { fecha: '2026-12-13' });
+
+    expect(repetido.cuerpo.error).toMatchObject({
+      codigo: 'efectivo_guardado_insuficiente',
+      mensaje:
+        'No alcanza el efectivo guardado en esa fecha, porque el pago anulado volvió con fecha de hoy. ' +
+        'No se registró nada. Deje vacía la «Fecha de entrega» para registrarlo con fecha de hoy.',
+    });
+    expect(await estadoDe(planillaId)).toEqual({ planilla: 'aprobada', recibo: 'pendiente' });
+    expect(await efectivo()).toBe('3000.00');
+  });
+
   it('quien no puede registrar salidas no paga de lo guardado, y no queda nada', async () => {
     const { reciboId, planillaId } = await nueva();
     await darPermisos(['planilla.pagos.ver', 'planilla.pagos.pagar']);

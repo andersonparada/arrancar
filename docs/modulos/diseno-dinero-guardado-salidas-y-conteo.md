@@ -2127,3 +2127,12 @@ En el caso 1 conviene comparar contra el neto que calcula el servidor, como hace
 - Antes de la primera empresa que encienda aprobaciones en Bancos y pague con efectivo guardado: la opción `avisar` o `bloquear` (punto 3).
 - Hoja de alta: contar el efectivo el día en que se enciende Bancos (punto 7).
 - Siguen sin corregir las menciones desactualizadas de `diseno-ventas-y-caja.md` (apartado 8 del diseño de datos, punto 1).
+
+**Respuesta del representante del usuario (2026-12-26): corregir un pago de lo guardado**
+1. Al anular se pregunta «¿El dinero sí se entregó?». Si sí, «Corregir el pago» deshace y registra en una sola transacción, midiendo el saldo sin contar el anterior. Si no, se anula con fecha de hoy (M-5).
+2. Sin conteo desde la menor de las dos fechas (inclusive) y con los dos meses abiertos, la reversa lleva la fecha original y el pago nuevo, la real. Si no, las dos van con fecha de hoy, el día real queda escrito y, si cae en otro mes, se avisa que el contador revise el ISR y el IGSS.
+3. Un pago ya anulado se repite con fecha de hoy, con el día real escrito. El mensaje explica que el dinero anulado volvió hoy, sin decir cuánto hay.
+4. Exige los permisos de anular, pagar y sacar dinero guardado, con motivo y auditoría. No cambia lo contado ni un mes cerrado: es fijo.
+5. `contador-guatemala` valida las partidas y las fechas antes de programar. El mensaje va ya; la corrección, antes del primer pago real de un cliente.
+
+**Cómo quedó el mensaje (SEMANA-QA, 2026-12-26).** Planilla manda con la orden de salida los pagos anulados de las mismas planillas. Si el efectivo no alcanza en la fecha escrita y lo de alguno de esos pagos volvió después, el rechazo (código `efectivo_guardado_insuficiente`, sin cifra) es: «No alcanza el efectivo guardado en esa fecha, porque el pago anulado volvió con fecha de hoy. No se registró nada. Deje vacía la «Fecha de entrega» para registrarlo con fecha de hoy.» Si la anulación no fue hoy, dice su fecha, para no decir algo falso. **Pendiente:** «Corregir el pago» (puntos 1, 2 y 4) y guardar el día real de entrega de un pago repetido (punto 3), después de que `contador-guatemala` valide; antes del primer pago real de un cliente.

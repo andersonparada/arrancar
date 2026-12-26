@@ -105,16 +105,27 @@ export class PagarSinBanco {
     if (await bancos.estaActivo(operador)) throw new PagoSinBancoConBancosActivo();
   }
 
-  private sacarDeLoGuardado(
+  private async sacarDeLoGuardado(
     operador: Operador,
     { pago, recibos }: { pago: PagoPorGuardar; recibos: ReciboPorPagar[] },
   ): Promise<void> {
     return this.dependencias.dineroGuardado.sacar(operador, {
+      pagosAnulados: await this.pagosAnuladosDe(recibos),
       pagoDePlanillaId: pago.id,
       fecha: pago.fecha,
       montoCentavos: pago.montoCentavos,
       entregadoA: aQuienSeEntrego(recibos.map(({ nombreDelTrabajador }) => nombreDelTrabajador)),
     });
+  }
+
+  /** Los pagos anulados de las planillas de esos recibos: si no alcanza, explican dónde quedó el dinero. */
+  private async pagosAnuladosDe(recibos: ReciboPorPagar[]): Promise<string[]> {
+    const anulados: string[] = [];
+    for (const planillaId of new Set(recibos.map((recibo) => recibo.planillaId))) {
+      const pagos = await this.dependencias.consultas.listar({ planillaId, estado: 'anulado' });
+      anulados.push(...pagos.map(({ id }) => id));
+    }
+    return anulados;
   }
 
   private async pagar(
