@@ -20,8 +20,10 @@ export type EntregaDeVenta = 'entregada' | 'pendiente';
 /** Una línea de la venta: producto y cantidad; nunca un precio, el servidor lo pone (S-09). */
 export interface LineaPedida {
   productoId: string;
-  /** Solo si el artículo maneja lotes. */
-  loteId?: string;
+  /** Solo de lo que lleva lotes: cuánto sale de cada uno; `productoId`, el componente de un combo. */
+  lotes?: { productoId: string; loteId: string; cantidad: string }[];
+  /** «El lote no está en la lista»: los productos cuyo lote se elegirá al descargar. */
+  lotesPorRegistrar?: string[];
   /** El menú del día con cuyo precio se vende; sin él se cobra el precio del producto. */
   menuId?: string;
   cantidad: string;
@@ -65,7 +67,9 @@ export interface EntregaPedida {
   pagos: PagoPedido[];
   motivoDeControl: MotivoDeControl | null;
   motivoDeControlTexto: string | null;
-  lotes: { lineaId: string; loteId: string }[];
+  lotes: { lineaId: string; loteId: string; cantidad: string }[];
+  /** «El lote no está en la lista», por línea del pedido. */
+  lotesPorRegistrar?: string[];
   autorizacionDeLimiteId: string | null;
   autorizacionDeLoteVencidoId?: string | null;
   motivoDeLoteVencido?: MotivoDeVencido | null;

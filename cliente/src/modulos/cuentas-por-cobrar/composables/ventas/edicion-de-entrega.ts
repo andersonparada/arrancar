@@ -1,9 +1,18 @@
 /** Entregar un pedido, sin Vue: cuánto falta, qué lotes se escogen y qué corregir antes de enviar. */
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { ArticuloDelMostrador, LoteDelMostrador, ProductoDelMostrador } from '../../servicios/mostrador.api';
-import type { Venta } from '../../servicios/ventas.api';
-import { estaVencido, lotesVigentes } from '../lotes-vencidos';
+import type { ArticuloDelMostrador, ProductoDelMostrador } from '../../servicios/mostrador.api';
+import type { EntregaPedida, Venta } from '../../servicios/ventas.api';
+import { cantidadEnDiezmilesimas } from '../edicion-de-venta';
+import {
+  ajustarParte,
+  apartar,
+  problemaDeParte,
+  type EleccionDeLotes,
+  type ParteConLote,
+  type ReglasDeLotes,
+} from '../lotes-de-la-linea';
+import { tomasDe } from '../por-descargar/reparto-de-lotes';
 
 /** Lo que ya entró del pedido: un cheque rechazado no cuenta. */
 export function anticipado(venta: Pick<Venta, 'pagos'>): number {
@@ -15,54 +24,72 @@ export function anticipado(venta: Pick<Venta, 'pagos'>): number {
 export const faltaPorCubrir = (venta: Pick<Venta, 'pagos' | 'total'>): number =>
   Math.max((aCentavos(venta.total) ?? 0) - anticipado(venta), 0);
 
-export interface LineaConLote {
+/** Una línea del pedido que sale de un artículo con lotes. */
+export interface LineaConLote extends ParteConLote {
   lineaId: string;
-  descripcion: string;
-  cantidad: string;
-  /** Los vigentes primero, en el orden en que vencen; los vencidos, al final y solo si se pueden autorizar. */
-  lotes: (LoteDelMostrador & { vencido: boolean })[];
 }
 
 export interface CatalogoDeLaEntrega {
   /** La empresa deja sacar un lote vencido con la autorización de otra persona. */
   autoriza?: boolean;
+  sinExistencia?: ReglasDeLotes['sinExistencia'];
   productos: readonly ProductoDelMostrador[];
   articulos: readonly ArticuloDelMostrador[];
   hoy: string;
 }
 
-/** Los lotes que se pueden elegir: los vigentes y, si la empresa deja autorizarlos, los vencidos al final. */
-function lotesDeLaEntrega(lotes: readonly LoteDelMostrador[], { hoy, autoriza }: CatalogoDeLaEntrega) {
-  const porVencer = [...lotes].sort((a, b) =>
-    (a.fechaDeVencimiento ?? '9999').localeCompare(b.fechaDeVencimiento ?? '9999'),
-  );
-  const vigentes = lotesVigentes(porVencer, hoy);
-  const vencidos = autoriza ? porVencer.filter((lote) => estaVencido(lote, hoy)) : [];
-  return [
-    ...vigentes.map((lote) => ({ ...lote, vencido: false })),
-    ...vencidos.map((lote) => ({ ...lote, vencido: true })),
-  ];
-}
+export const reglasDeLaEntrega = ({ hoy, autoriza, sinExistencia }: CatalogoDeLaEntrega): ReglasDeLotes => ({
+  hoy,
+  autoriza: !!autoriza,
+  sinExistencia: sinExistencia ?? 'bloquear',
+});
 
-/** Las líneas que manejan lotes, con los que se pueden entregar. */
+/** Las líneas que manejan lotes, con lo que hay de cada uno. */
 export function lineasConLote(venta: Pick<Venta, 'lineas'>, catalogo: CatalogoDeLaEntrega): LineaConLote[] {
   return venta.lineas.flatMap((linea) => {
     const producto = catalogo.productos.find((candidato) => candidato.id === linea.productoId);
     const articulo = catalogo.articulos.find((candidato) => candidato.articuloId === producto?.articuloId);
     if (producto?.descarga !== 'existencia' || !articulo?.manejaLotes) return [];
-    const lotes = lotesDeLaEntrega(articulo.lotes, catalogo);
-    return [{ lineaId: linea.id, descripcion: linea.descripcion, cantidad: linea.cantidad, lotes }];
+    const lotes = [...articulo.lotes].sort((a, b) =>
+      (a.fechaDeVencimiento ?? '9999').localeCompare(b.fechaDeVencimiento ?? '9999'),
+    );
+    const cantidad = cantidadEnDiezmilesimas(linea.cantidad) ?? 0;
+    const { id: lineaId, productoId, descripcion: nombre } = linea;
+    return [{ lineaId, productoId, nombre, unidad: articulo.unidad, cantidad, lotes }];
   });
 }
 
-/** El primer lote sin vencer de cada línea; uno vencido nunca viene elegido. */
-export const lotesPorOmision = (lineas: readonly LineaConLote[]): Record<string, string> =>
-  Object.fromEntries(
-    lineas.flatMap(({ lineaId, lotes }) => (lotes[0] && !lotes[0].vencido ? [[lineaId, lotes[0].id]] : [])),
-  );
+/** Lo elegido en cada línea del pedido, por su id. */
+export type ElegidosDeLaEntrega = Record<string, EleccionDeLotes>;
 
-export const lotesPedidos = (lineas: readonly LineaConLote[], elegidos: Record<string, string>) =>
-  lineas.flatMap(({ lineaId }) => (elegidos[lineaId] ? [{ lineaId, loteId: elegidos[lineaId] }] : []));
+/** Lo de la persona, o lo que se propone: cada línea descuenta de lo que se le propone a la siguiente. */
+export function resolverLotes(
+  lineas: readonly LineaConLote[],
+  elegidos: ElegidosDeLaEntrega,
+  reglas: ReglasDeLotes,
+): ElegidosDeLaEntrega {
+  const usado = new Map<string, number>();
+  return Object.fromEntries(
+    lineas.map((linea) => {
+      const eleccion = ajustarParte(linea, reglas, { previa: elegidos[linea.lineaId], usado });
+      apartar(usado, eleccion);
+      return [linea.lineaId, eleccion];
+    }),
+  );
+}
+
+export function lotesPedidos(
+  lineas: readonly LineaConLote[],
+  elegidos: ElegidosDeLaEntrega,
+): Pick<EntregaPedida, 'lotes' | 'lotesPorRegistrar'> {
+  const fuera = lineas.filter(({ lineaId }) => elegidos[lineaId]?.fueraDeLista).map(({ lineaId }) => lineaId);
+  const lotes = lineas.flatMap(({ lineaId }) => {
+    const eleccion = elegidos[lineaId];
+    if (!eleccion || eleccion.fueraDeLista) return [];
+    return tomasDe(eleccion.reparto).map((toma) => ({ lineaId, ...toma }));
+  });
+  return { lotes, ...(fuera.length > 0 ? { lotesPorRegistrar: fuera } : {}) };
+}
 
 /** Si al entregar se cobra algo: nunca al crédito, ni cuando ya está todo pagado. */
 export const seCobraAlEntregar = (venta: Pick<Venta, 'condicion' | 'pagos' | 'total'>): boolean =>
@@ -117,16 +144,19 @@ function problemaDelCobrado(venta: Venta, cobrado: number): string | null {
 export interface CuentaDeLaEntrega {
   cobrado: number;
   lineas: LineaConLote[];
-  elegidos: Record<string, string>;
+  elegidos: ElegidosDeLaEntrega;
+  reglas: ReglasDeLotes;
   cobro?: CobroDeLaEntrega;
 }
 
 export function problemaDeLaEntrega(
   venta: Venta,
-  { cobrado, lineas, elegidos, cobro }: CuentaDeLaEntrega,
+  { cobrado, lineas, elegidos, reglas, cobro }: CuentaDeLaEntrega,
 ): string | null {
   if (cobro?.impide) return cobro.aviso;
-  const sinLote = lineas.find(({ lineaId }) => !elegidos[lineaId]);
-  if (sinLote) return `Elija el lote de ${sinLote.descripcion}.`;
+  for (const linea of lineas) {
+    const problema = problemaDeParte(linea, elegidos[linea.lineaId], reglas);
+    if (problema) return problema;
+  }
   return problemaDelCobrado(venta, cobrado);
 }

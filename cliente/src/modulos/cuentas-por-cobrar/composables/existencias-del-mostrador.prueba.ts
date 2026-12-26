@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ExistenciasDelMostrador, ProductoDelMostrador } from '../servicios/mostrador.api';
 import type { LineaDelCarrito } from './edicion-de-venta';
 import { catalogoDe, estadoDeProducto } from './existencias-del-mostrador';
-import { ajustarLotes, avisosDeLineas, opcionesDeLotes, problemaDeLotes } from './lineas-contra-existencia';
+import { ajustarLotes, avisosDeLineas, problemaDeLotes } from './lineas-contra-existencia';
+import { opcionesDeLotes } from './lotes-en-pantalla';
 
 vi.mock('@/modulos/core/utilidades/formato', () => ({
   formatearCantidadDeInventario: (valor: string | number, unidad?: string) => `${Number(valor)} ${unidad ?? ''}`.trim(),
@@ -49,13 +50,19 @@ const existencias = (cambios: Partial<ExistenciasDelMostrador> = {}): Existencia
   ...cambios,
 });
 
+const deUnLote = (productoId: string, loteId: string, cantidad: string) => ({
+  productoId,
+  modo: 'de_uno' as const,
+  reparto: { [loteId]: cantidad },
+  fueraDeLista: false,
+});
 const linea = (productoId: string, cantidad: string, loteId?: string): LineaDelCarrito => ({
   productoId,
   nombre: productoId,
   precioEnCentavos: 1000,
   cantidad,
   descuento: null,
-  loteId,
+  ...(loteId ? { lotes: [deUnLote(productoId, loteId, cantidad)] } : {}),
 });
 
 const estado = (p: ProductoDelMostrador, e: ExistenciasDelMostrador | null = existencias()) =>
@@ -96,10 +103,10 @@ describe('cómo se ofrece cada producto', () => {
     expect(estado(producto('maiz'), vacio('descarga_pendiente')).nota).toContain('por descargar');
   });
 
-  it('explica el problema de la bodega y los lotes en combo', () => {
+  it('explica el problema de la bodega; un combo con lotes se vende', () => {
     expect(estado(producto('maiz'), existencias({ problema: 'caja_sin_bodega' })).bloqueo).toContain('bodega');
     const comboDeQueso = { ...combo, componentes: [{ productoId: 'queso', cantidad: '1' }] };
-    expect(estado(comboDeQueso).bloqueo).toContain('lotes');
+    expect(estado(comboDeQueso).bloqueo).toBeNull();
   });
 
   it('sin datos todavía no oculta ni bloquea: decide el servidor', () => {
@@ -110,7 +117,7 @@ describe('cómo se ofrece cada producto', () => {
 describe('lotes y avisos de la venta', () => {
   it('elige el primer lote y conserva la lista si nada cambia', () => {
     const lineas = ajustarLotes([linea('queso', '1'), linea('maiz', '1')], catalogo, existencias());
-    expect(lineas.map((l) => l.loteId ?? null)).toEqual(['l1', null]);
+    expect(lineas.map((l) => l.lotes?.map((e) => e.reparto) ?? [])).toEqual([[{ l1: '1' }], []]);
     expect(ajustarLotes(lineas, catalogo, existencias())).toBe(lineas);
   });
 

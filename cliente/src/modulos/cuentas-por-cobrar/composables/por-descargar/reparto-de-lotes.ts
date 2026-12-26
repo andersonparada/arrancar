@@ -10,13 +10,13 @@ import { estaVencido, lotesVigentes } from '../lotes-vencidos';
 export type Reparto = Record<string, string>;
 
 /** La cantidad en diezmilésimas, para sumar sin errores de coma flotante; `null` si lo escrito no es una cantidad. */
-function enDiezmilesimas(texto: string): number | null {
+export function enDiezmilesimas(texto: string): number | null {
   const limpio = texto.trim();
   if (limpio === '') return 0;
   return /^\d+(\.\d{1,4})?$/.test(limpio) ? Math.round(Number(limpio) * 10000) : null;
 }
 
-const comoTexto = (diezmilesimas: number): string => String(diezmilesimas / 10000);
+export const comoTexto = (diezmilesimas: number): string => String(diezmilesimas / 10000);
 
 /** Los lotes sin vencer, en el orden en que se proponen. */
 function enOrdenDePropuesta({ lotes, lotesVendidos, fechaDeDescarga }: LineaPorDescargar) {
@@ -26,15 +26,22 @@ function enOrdenDePropuesta({ lotes, lotesVendidos, fechaDeDescarga }: LineaPorD
   return lotesVigentes(lotes, fechaDeDescarga).sort((a, b) => orden(a).localeCompare(orden(b)));
 }
 
+/** Primero lo mismo que se vendió de cada lote; lo que falte, en el orden de la propuesta. */
 export function repartoPropuesto(linea: LineaPorDescargar): Reparto {
   let falta = enDiezmilesimas(linea.cantidad) ?? 0;
-  const reparto: Reparto = {};
-  for (const lote of enOrdenDePropuesta(linea)) {
-    const toma = Math.min(falta, enDiezmilesimas(lote.disponible) ?? 0);
-    if (toma > 0) reparto[lote.id] = comoTexto(toma);
-    falta -= toma;
+  const tomas = new Map<string, number>();
+  const tomar = (loteId: string, tope: number) => {
+    const toma = Math.min(falta, tope - (tomas.get(loteId) ?? 0));
+    if (toma > 0) tomas.set(loteId, (tomas.get(loteId) ?? 0) + toma);
+    falta -= Math.max(toma, 0);
+  };
+  const lotes = enOrdenDePropuesta(linea);
+  const disponibleDe = (loteId: string) => enDiezmilesimas(lotes.find((l) => l.id === loteId)?.disponible ?? '') ?? 0;
+  for (const { loteId, cantidad } of linea.lotesVendidos) {
+    tomar(loteId, Math.min(enDiezmilesimas(cantidad) ?? 0, disponibleDe(loteId)));
   }
-  return reparto;
+  lotes.forEach((lote) => tomar(lote.id, disponibleDe(lote.id)));
+  return Object.fromEntries([...tomas].map(([loteId, toma]) => [loteId, comoTexto(toma)]));
 }
 
 /** Los lotes de los que se toma algo. */

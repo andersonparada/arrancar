@@ -5,7 +5,8 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { textoDelTotal, type LineaDelCarrito, type TotalesDelCarrito } from '../composables/edicion-de-venta';
-import type { DetalleDeLinea } from '../composables/lineas-contra-existencia';
+import type { CambioDeLotes } from '../composables/lotes-de-la-linea';
+import type { DetalleDeLinea } from '../composables/lotes-en-pantalla';
 import FilaDelCarrito from './FilaDelCarrito.vue';
 
 /** La venta en curso: sus líneas, el total y el botón grande de cobrar. Si algo está mal, dice qué corregir. */
@@ -21,7 +22,7 @@ defineEmits<{
   cantidad: [productoId: string, texto: string];
   descuento: [productoId: string];
   quitar: [productoId: string];
-  lote: [productoId: string, loteId: string | null];
+  lotes: [productoId: string, parte: string, cambio: CambioDeLotes];
   vaciar: [];
   cobrar: [];
 }>();
@@ -45,7 +46,7 @@ const conDescuento = ({ descuento, porRevisar }: TotalesDelCarrito) => !porRevis
           :key="linea.productoId"
           :linea="linea"
           :detalle="detalles[linea.productoId]"
-          @lote="$emit('lote', linea.productoId, $event)"
+          @lotes="(parte, cambio) => $emit('lotes', linea.productoId, parte, cambio)"
           @sumar="$emit('sumar', linea.productoId, $event)"
           @cantidad="$emit('cantidad', linea.productoId, $event)"
           @descuento="$emit('descuento', linea.productoId)"
