@@ -28,6 +28,8 @@ export interface Planilla {
   desde: string;
   hasta: string;
   fechaDePago: string;
+  /** Solo en la ficha de una planilla pagada: el último día en que se entregó. */
+  entrega?: { fecha: string; varias: boolean };
   fechaDeDevengo: string;
   mesDeSeguridadSocial: string;
   estado: EstadoDePlanilla;

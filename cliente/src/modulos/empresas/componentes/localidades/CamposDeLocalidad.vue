@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
@@ -12,6 +13,10 @@ defineProps<{
   referencias: Record<'tipoId' | 'departamentoCodigo' | 'municipioCodigo', OpcionDeRegistro[]>;
 }>();
 const edicion = defineModel<EdicionDeLocalidad>({ required: true });
+/** Solo con Planilla: Empresas es general y el departamento no es obligatorio. */
+const ayudaDelDepartamento = usarSesion().moduloActivo('planilla')
+  ? 'Si aquí se paga planilla, elíjalo: de él depende el salario mínimo.'
+  : undefined;
 </script>
 
 <template>
@@ -41,6 +46,7 @@ const edicion = defineModel<EdicionDeLocalidad>({ required: true });
         etiqueta="Departamento"
         :opciones="referencias.departamentoCodigo"
         :error="errores.departamentoCodigo"
+        :ayuda="ayudaDelDepartamento"
       />
       <CampoSelector
         v-model="edicion.municipioCodigo"

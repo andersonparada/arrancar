@@ -1,3 +1,4 @@
+import type { EntregaDePlanilla } from './planilla.dto.js';
 import type { ClaseDeNovedad } from '../../dominio/datos-de-novedad.js';
 import type { EstadoDePlanilla, TipoDePlanilla } from '../../dominio/datos-de-planilla.js';
 import type { CausaDelDiaIncompleto } from '../../dominio/dias-de-cuadrilla/datos-del-dia.js';
@@ -68,6 +69,7 @@ export interface PlanillaParaImprimir {
   desde: string;
   hasta: string;
   fechaDePago: string;
+  entrega?: EntregaDePlanilla;
   estado: EstadoDePlanilla;
   tipo: TipoDePlanilla;
   grupo: string;

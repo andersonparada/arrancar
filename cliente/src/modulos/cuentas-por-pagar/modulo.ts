@@ -1,6 +1,7 @@
 import { Banknote, ClipboardCheck, FileClock, FileMinus, HandCoins, Inbox, Receipt, Scale } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_CUENTAS_POR_PAGAR, TITULO_SECCION_DE_PAGO, VENTANAS_CUENTAS_POR_PAGAR } from './textos';
+import { formasDisponibles } from './composables/pagos/opciones-del-pago';
 import { entradasDePlazos, rutasDePlazos } from './plazos-del-modulo';
 import { entradasDeAvisos, rutasDeAvisos } from './avisos-del-modulo';
 import { entradasDeReportes, rutasDeReportes } from './reportes-del-modulo';
@@ -178,6 +179,8 @@ export const moduloCuentasPorPagar: DefinicionModuloCliente = {
           icono: Banknote,
           seccion: 'operacion',
           permiso: 'cuentas-por-pagar.pagos.ver',
+          // Sin ninguna forma de pagar la opción no lleva a nada; por enlace, la pantalla explica por qué.
+          disponible: ({ puede }) => formasDisponibles(puede, null).length > 0,
         },
         ...entradasDeAvisos,
         ...entradasDePlazos,

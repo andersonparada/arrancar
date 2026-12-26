@@ -27,7 +27,7 @@ export class CajaSinBodega extends ReglaDeNegocioInfringida {
   readonly codigo = 'caja_sin_bodega';
 
   constructor() {
-    super('La caja no tiene una bodega: asígnele una en Cajas para vender lo que lleva existencia.');
+    super('La caja no tiene bodega: la asigna quien administra la cuenta, en Cajas.');
   }
 }
 

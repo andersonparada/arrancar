@@ -6,6 +6,7 @@ describe('vacioDeCuadrillas', () => {
     expect(vacioDeCuadrillas(true, 'Créela.')).toEqual({
       titulo: 'Todavía no hay cuadrillas',
       descripcion: 'Créela.',
+      pedirA: 'cuenta',
     });
   });
 
@@ -14,6 +15,7 @@ describe('vacioDeCuadrillas', () => {
 
     expect(vacio.titulo).toBe('No ve ninguna cuadrilla');
     expect(vacio.descripcion).toContain('no tenga asignada su localidad');
+    expect(vacio.pedirA).toBeUndefined();
   });
 });
 

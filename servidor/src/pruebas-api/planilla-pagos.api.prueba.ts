@@ -101,6 +101,16 @@ describe('pagar una planilla por transferencia', () => {
     });
   });
 
+  it('la planilla pagada dice el día de la entrega; sin pagar, solo la fecha prevista', async () => {
+    const { planillaId, reciboId } = await nuevaPlanilla();
+    const ficha = () => cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${planillaId}`);
+
+    expect((await ficha()).cuerpo.entrega).toBeUndefined();
+    const pago = await transferir([reciboId]);
+
+    expect((await ficha()).cuerpo.entrega).toEqual({ fecha: pago.cuerpo.fecha, varias: false });
+  });
+
   it('no paga dos veces el mismo recibo', async () => {
     const { reciboId } = await nuevaPlanilla();
     await transferir([reciboId]);

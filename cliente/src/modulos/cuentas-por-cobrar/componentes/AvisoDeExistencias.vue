@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import type { ExistenciasDelMostrador } from '../servicios/mostrador.api';
 
@@ -11,6 +12,8 @@ import type { ExistenciasDelMostrador } from '../servicios/mostrador.api';
 const props = defineProps<{ cajaId: string | null; existencias: ExistenciasDelMostrador | null; fallo: boolean }>();
 defineEmits<{ reintentar: [] }>();
 
+const sesion = usarSesion();
+const puedeAsignar = computed(() => sesion.puede('cuentas-por-cobrar.cajas.editar'));
 const controla = computed(() => props.existencias?.controlaExistencias ?? false);
 const caja = 'rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100';
 </script>
@@ -27,9 +30,9 @@ const caja = 'rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-95
     :class="caja"
   >
     Esta caja no tiene bodega: lo que descuenta existencias no se puede vender.
+    <span v-if="!puedeAsignar"> Pídalo a quien administra la cuenta: en Cajas, abra esta caja, Editar, Bodega. </span>
     <RouterLink
-      v-if="cajaId"
-      v-permiso="'cuentas-por-cobrar.cajas.editar'"
+      v-else-if="cajaId"
       class="font-semibold underline"
       :to="{ name: 'cuentas-por-cobrar.cajas.editar', params: { cajaId } }"
     >

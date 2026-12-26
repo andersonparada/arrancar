@@ -33,6 +33,9 @@ function hojaDeLaPlanilla(reporte: ReporteDePlanilla): HojaSimple {
   };
 }
 
+const filaDeLaEntrega = (entrega: ReporteDePlanilla['planilla']['entrega']): string[][] =>
+  entrega ? [[entrega.varias ? 'Última entrega' : 'Pagada el', ddmmaaaaConBarras(entrega.fecha)]] : [];
+
 function hojaDeLosDatos({ empresa, planilla }: ReporteDePlanilla): HojaSimple {
   return {
     nombre: 'Datos',
@@ -44,7 +47,8 @@ function hojaDeLosDatos({ empresa, planilla }: ReporteDePlanilla): HojaSimple {
       ['Grupo de pago', planilla.grupo],
       ['Desde', ddmmaaaaConBarras(planilla.desde)],
       ['Hasta', ddmmaaaaConBarras(planilla.hasta)],
-      ['Fecha de pago', ddmmaaaaConBarras(planilla.fechaDePago)],
+      ['Pago previsto', ddmmaaaaConBarras(planilla.fechaDePago)],
+      ...filaDeLaEntrega(planilla.entrega),
       ['Estado', planilla.estado],
     ],
   };

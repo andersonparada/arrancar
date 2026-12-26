@@ -47,6 +47,16 @@ describe('detalles de la planilla', () => {
     );
   });
 
+  it('separa el pago previsto del día en que se entregó', () => {
+    const etiquetas = (datos: Partial<Planilla>) =>
+      detallesDeLaFicha(planilla(datos), 'Quincenal').map((d) => d.etiqueta);
+
+    expect(etiquetas({})).toContain('Pago previsto');
+    expect(etiquetas({})).not.toContain('Pagada el');
+    expect(etiquetas({ entrega: { fecha: '2026-12-17', varias: false } })).toContain('Pagada el');
+    expect(etiquetas({ entrega: { fecha: '2026-12-18', varias: true } })).toContain('Última entrega');
+  });
+
   it('nombra los tipos', () => {
     expect(nombreDelTipoDePlanilla('bono_14')).toBe('Bono 14');
   });

@@ -63,7 +63,7 @@ export function hayDe(existencias: ExistenciasDelMostrador, articuloId: string):
 }
 
 const PROBLEMAS = {
-  caja_sin_bodega: 'La caja no tiene bodega.',
+  caja_sin_bodega: 'La caja no tiene bodega: la asigna quien administra la cuenta, en Cajas.',
   usuario_sin_bodega_de_la_caja: 'No tiene acceso a la bodega de la caja.',
 };
 
