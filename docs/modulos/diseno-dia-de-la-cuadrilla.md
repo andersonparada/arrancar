@@ -1613,6 +1613,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-11c | **Hecho (2026-12-25), ver §19.21 (desbloqueo) y §19.23 (siembra cerrada y aviso de fin de mes).** Lo del 31 de diciembre queda para antes de diciembre de 2027. Trabajo que llega con la siembra cerrada, aviso de fin de mes, las tres salidas del 31 de diciembre y desbloqueo de «De Planilla» con su fecha | Servidor y cliente | PL-11b | Cliente con Cultivos y Planilla |
 | BOLSA-DOBLE | **Hecho (2026-12-25), ver §19.24.** Aviso a quien anota y a quien reparte cuando un día con jornales en Cultivos va otra vez a la bolsa como trabajo común | Servidor | PL-11b | Cliente con Cultivos y Planilla |
 | FINCA-RESTOS (campo) | **Hecho (2026-12-24), ver §19.22.** Restos de PL-11a, PL-11b, PL-11c y CU-9c para la primera finca | Servidor y cliente | PL-11c | Primer cliente: la finca |
+| ALTA-HOJA | **Hecho (2026-12-26), ver §29.** Hallazgos 4, 8 a 11 y 1 a 3, 5 y 6 (hoja) del alta de la primera finca | Servidor, cliente y documentos | ALTA-CAMPO (para los pasos marcados en la hoja) | Primer cliente: la finca |
 | PL-DIA-16 | Excepciones de precio por siembra, lote y persona | Servidor y cliente | PL-DIA-9 | Después |
 | PL-DIA-17 | Mover el costo de una labor a otra siembra | Servidor y cliente | PL-11b | Después |
 | PL-DIA-22 | Entrar de nuevo sin salir de la pantalla, lista de precios para el contrato, aviso de tiempo parcial y motivo en toda corrección | Servidor y cliente | PL-DIA-12 | Después |
@@ -3424,3 +3425,33 @@ Pendientes, con salida manual:
 - A quien «no le tocaba» la propuesta del día siguiente lo trae otra vez marcado como presente.
 - La hoja no trae lo ya anotado de la semana: es para escribir a mano.
 - Falta verlo en la aplicación (celular, modo oscuro e impresión).
+
+## 29. ALTA-HOJA, hecho (2026-12-26)
+
+Sin migraciones, permisos ni rutas nuevas. La hoja de alta quedó en `lista-primer-cliente-finca.md`, «Orden de la carga».
+
+Decisiones:
+
+- **Caja sin bodega:** no se asigna sola. La venta, el Mostrador, «Por descargar» y el error del servidor dicen quién la
+  arregla.
+- **Fecha de pago:** la ficha y la hoja «Datos» del Excel dicen «Pago previsto» y, con la planilla pagada, «Pagada el» o
+  «Última entrega». La entrega es la del pago; en el efectivo de un retiro, el día en que la persona lo recibió (sin
+  recibirlo no cuenta). Los recibos no cambian.
+- El reporte del costo de la mano de obra nombra los destinos.
+- «Nuevo pago» sale en el menú solo a quien puede pagar de alguna forma; el inicio de la contabilidad dice qué permiso
+  falta, con la descripción que se ve al armar el rol.
+- El paso de «Traer las labores de Cultivos» de la guía de alta cruza dos módulos: está en
+  `cliente/src/modulos/pasos-de-alta.ts`.
+- **Hoja, distinto del texto del representante:** la bodega y el grupo de pago no existen cuando se crean los usuarios,
+  así que sus «Accesos» van en los pasos 7 y 12.
+
+Pendientes:
+
+- **`ElDiaDeLaCuadrilla.vue` (lo cambia otra rama):** quitar `pedir-a="cuenta"` de su `EstadoVacio`. Mientras esté, quien
+  no ve todas las cuadrillas lee dos veces a quién pedirlo. `vacioDeCuadrillas` ya lo trae donde hace falta.
+- Los pasos marcados (*) en la hoja valen cuando se una ALTA-CAMPO; comprobar entonces los textos en pantalla.
+- El rol Oficina de la hoja (100 permisos) pide los dos permisos que ALTA-CAMPO suma también a la demo.
+- Falta verlo en la aplicación.
+- Anotado por el representante, sin programar: «No se trabajó» para toda la cuadrilla, «Sin anotar» en el recibo impreso,
+  «Falta la mano de obra» en Cosechas y Costos, confirmar «No agrícola» por persona y enlazar dos labores de Planilla con
+  una de Cultivos.

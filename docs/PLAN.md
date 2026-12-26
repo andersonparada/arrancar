@@ -8746,3 +8746,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   quien pide es la única persona, quién más puede autorizar (con nombre) o hasta qué fecha está bloqueada; «Cobrado sin
   caja ni banco» muestra quién autorizó y suma los cobros autoaprobados. La regla no cambia. Sin migración. Decisiones y
   pendientes en `docs/modulos/diseno-ventas-y-caja.md`, «COBRO-SOLO».
+- **2026-12-26 — ALTA-HOJA (primera finca).** La hoja de alta se reescribe en el orden real, con quién hace cada paso y una
+  prueba de salida (Oficina: 100 permisos). La caja sin bodega dice quién la arregla, la planilla separa el pago previsto
+  de la entrega real, el costo de la mano de obra nombra los destinos, y textos de «Nuevo pago», inicio contable,
+  localidad y guía de alta. Sin migraciones ni permisos nuevos. Decisiones y pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §29.
