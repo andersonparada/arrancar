@@ -4,7 +4,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { computed } from 'vue';
 import { puedeSerUsted } from '../composables/autoaprobacion';
-import { SIN_SABER_QUIEN_AUTORIZA, usarQuienAutoriza } from '../composables/usar-quien-autoriza';
+import { estaBloqueada, SIN_SABER_QUIEN_AUTORIZA, usarQuienAutoriza } from '../composables/usar-quien-autoriza';
 import type { AccionAutorizable } from '../servicios/tipos-de-caja';
 
 /**
@@ -31,7 +31,9 @@ const admitePropia = computed(() => !props.propia && !!props.accion && puedeSerU
 const quien = usarQuienAutoriza(() =>
   props.abierta && admitePropia.value && props.cajaId ? { cajaId: props.cajaId, accion: props.accion! } : null,
 );
+const bloqueada = computed(() => estaBloqueada(quien.value));
 const titulo = computed(() => {
+  if (bloqueada.value) return 'Todavía no se puede autorizar';
   if (props.propia) return 'Escriba otra vez su contraseña';
   return quien.value?.caso === 'sola' ? 'Escriba su usuario y contraseña' : 'Se necesita otra persona';
 });
@@ -46,31 +48,34 @@ const titulo = computed(() => {
         usuario.
       </p>
       <p v-else-if="admitePropia" class="text-sm" role="note">
-        Para {{ resumen }}: {{ quien?.texto ?? SIN_SABER_QUIEN_AUTORIZA }} Su sesión no se abre.
+        Para {{ resumen }}: {{ quien?.texto ?? SIN_SABER_QUIEN_AUTORIZA }}
+        <template v-if="!bloqueada">Su sesión no se abre.</template>
       </p>
       <p v-else class="text-sm" role="note">
         Para {{ resumen }}, otra persona con permiso debe autorizarlo. Pásele el aparato y que escriba su usuario y
         contraseña. Su sesión no se abre.
       </p>
-      <CampoTexto
-        v-model="edicion.usuario"
-        :etiqueta="propia ? 'Usuario' : 'Usuario de quien autoriza'"
-        requerido
-        sin-correccion
-        autocompletar="off"
-      />
-      <CampoTexto
-        v-model="edicion.contrasena"
-        :etiqueta="propia ? 'Su contraseña' : 'Contraseña de quien autoriza'"
-        tipo="password"
-        requerido
-        autocompletar="new-password"
-      />
+      <template v-if="!bloqueada">
+        <CampoTexto
+          v-model="edicion.usuario"
+          :etiqueta="propia ? 'Usuario' : 'Usuario de quien autoriza'"
+          requerido
+          sin-correccion
+          autocompletar="off"
+        />
+        <CampoTexto
+          v-model="edicion.contrasena"
+          :etiqueta="propia ? 'Su contraseña' : 'Contraseña de quien autoriza'"
+          tipo="password"
+          requerido
+          autocompletar="new-password"
+        />
+      </template>
       <p v-if="mensaje" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ mensaje }}</p>
     </form>
     <template #pie>
-      <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
-      <BotonBase tipo="submit" form="form-de-autorizacion" :cargando="enviando">Autorizar</BotonBase>
+      <BotonBase variante="secundario" @click="emit('cerrar')">{{ bloqueada ? 'Cerrar' : 'Cancelar' }}</BotonBase>
+      <BotonBase v-if="!bloqueada" tipo="submit" form="form-de-autorizacion" :cargando="enviando">Autorizar</BotonBase>
     </template>
   </VentanaModal>
 </template>

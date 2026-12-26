@@ -1,4 +1,4 @@
-import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import type {
   ConstanciaDeEntrega,
   DatosDeCheques,

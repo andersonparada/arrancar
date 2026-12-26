@@ -124,7 +124,7 @@ describe('el aviso de recibos con ISR sin pagar', () => {
   it('con el criterio de pago avisa, sin cifras, que se verán en el mes en que se paguen', async () => {
     const respuesta = await delMes({ recibosConIsrSinPagar: 3 });
 
-    expect(respuesta.avisos).toEqual([
+    expect(respuesta.avisos.filter(({ codigo }) => codigo !== 'isr_mes_sin_terminar')).toEqual([
       {
         codigo: 'isr_con_recibos_sin_pagar',
         detalle: 'Hay recibos aprobados con ISR que todavía no se pagan; se verán en el mes en que se paguen.',
@@ -133,7 +133,10 @@ describe('el aviso de recibos con ISR sin pagar', () => {
   });
 
   it('no avisa si todo está pagado ni con el criterio de devengo', async () => {
-    expect((await delMes({ recibosConIsrSinPagar: 0 })).avisos).toEqual([]);
-    expect((await delMes({ recibosConIsrSinPagar: 3, mesDeRetencionDelIsr: 'devengo' })).avisos).toEqual([]);
+    const cerrado = { hoy: '2027-01-05' };
+    expect((await delMes({ ...cerrado, recibosConIsrSinPagar: 0 })).avisos).toEqual([]);
+    expect((await delMes({ ...cerrado, recibosConIsrSinPagar: 3, mesDeRetencionDelIsr: 'devengo' })).avisos).toEqual(
+      [],
+    );
   });
 });

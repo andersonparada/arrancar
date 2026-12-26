@@ -5,6 +5,9 @@ import { apiAutorizaciones, type QuienAutoriza } from '../servicios/autorizacion
 export const SIN_SABER_QUIEN_AUTORIZA =
   'Pida a otra persona con permiso que escriba su usuario y contraseña. Si nadie más lo tiene, escriba los suyos.';
 
+/** Nadie puede autorizar todavía (VU-P8): pedir usuario y contraseña no serviría de nada. */
+export const estaBloqueada = (quien: QuienAutoriza | null): boolean => quien?.caso === 'bloqueada';
+
 export interface PreguntaDeQuienAutoriza {
   cajaId: string;
   accion: string;

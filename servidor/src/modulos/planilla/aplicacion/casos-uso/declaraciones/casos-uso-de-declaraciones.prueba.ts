@@ -210,6 +210,14 @@ describe('el ISR retenido según el mes de retención de la empresa', () => {
     expect((await delMes({ ...montos, mesDeRetencionDelIsr: 'pago' })).retenido).toBe('250.00');
   });
 
+  it('del mes sin terminar avisa que todavía no se paga, solo si la empresa lo bloquea', async () => {
+    const codigos = async (opciones: OpcionesDelEntorno) => (await delMes(opciones)).avisos.map((a) => a.codigo);
+    const enCurso = { isrCentavos: 40000, hoy: '2026-03-26' };
+
+    expect(await codigos(enCurso)).toContain('isr_mes_sin_terminar');
+    expect(await codigos({ ...enCurso, hoy: '2026-04-01' })).not.toContain('isr_mes_sin_terminar');
+  });
+
   it('paga el monto del criterio configurado', async () => {
     const { dependencias } = entornoDeDeclaraciones({
       isrCentavos: 40000,

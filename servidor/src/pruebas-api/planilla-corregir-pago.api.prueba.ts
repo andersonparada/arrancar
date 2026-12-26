@@ -208,6 +208,7 @@ describe('cuando los libros ya no se mueven', () => {
     const corregido = await bien(corregir(pagoId, { fechaDeEntrega: '2026-04-01', pagador: 'Don Luis' }));
 
     expect(corregido).toMatchObject({ id: pagoId, numero, fecha: '2026-03-31', fechaDeEntrega: '2026-04-01' });
+    expect(codigos(corregido)).toContain('los_libros_no_se_movieron');
     expect(await partidasDe(pagoId)).toEqual(antes);
     expect([await isrDe('2026-03-01'), await isrDe('2026-04-01')]).toEqual(['0.00', '400.00']);
     expect(await efectivoAl('2026-03-31')).toBe('6343.20');

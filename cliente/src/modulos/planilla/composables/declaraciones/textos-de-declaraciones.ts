@@ -73,6 +73,7 @@ const CODIGOS_CON_FRASE = new Set([
   'isr_con_recibos_sin_pagar',
   'isr_pagado_en_otro_mes',
   'isr_pagado_antes_del_cierre',
+  'isr_mes_sin_terminar',
   CODIGO_DE_ALCANCE_PARCIAL,
 ]);
 

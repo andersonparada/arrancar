@@ -75,6 +75,8 @@ describe('negocio de una sola persona', () => {
     for (const id of [e.vendedorId, e.encargadoId]) {
       await comoPropietario('delete from core.usuario_roles where usuario_id = $1', [id]);
       await comoPropietario('delete from core.usuario_permisos where usuario_id = $1', [id]);
+      // Como si nunca los hubieran tenido: un permiso que desaparece sin rastro bloquea la autoaprobación (VU-P8).
+      await comoPropietario('delete from core.auditoria where registro_id = $1', [id]);
     }
     const dueno = e.cuenta.propietario;
     const { productoId } = await articuloALaVenta(e, 10);

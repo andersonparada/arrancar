@@ -63,6 +63,12 @@ describe('acciones del ISR del mes', () => {
     });
   });
 
+  it('no se ofrece pagar un mes que todavía no termina', () => {
+    const avisos = [{ codigo: 'isr_mes_sin_terminar', detalle: '' }];
+
+    expect(accionesDelIsr({ retenido: '350.00', pago: null, cifrasOcultas: false, avisos }, TODO).pagar).toBe(false);
+  });
+
   it('no se paga si no se retuvo nada', () => {
     expect(accionesDelIsr({ retenido: '0.00', pago: null, cifrasOcultas: false }, TODO).pagar).toBe(false);
   });

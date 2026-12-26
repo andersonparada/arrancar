@@ -120,6 +120,12 @@ export function avisoDeIsrAntesDelCierre(mes: string): AvisoDeDeclaracion {
   };
 }
 
+/** El mes no ha terminado y la empresa no deja pagarlo todavía: la pantalla no ofrece el pago. */
+export const AVISO_DE_ISR_SIN_PODER_PAGAR: AvisoDeDeclaracion = {
+  codigo: 'isr_mes_sin_terminar',
+  detalle: 'Ese mes todavía no termina: el ISR retenido se paga a partir del mes siguiente.',
+};
+
 /** La nota de quien no ve las cifras porque solo ve una parte de la empresa. */
 export function avisoDeAlcanceParcial(): AvisoDeDeclaracion {
   return {

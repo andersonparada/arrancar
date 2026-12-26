@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   avisoDeAntesDelInicio,
-  avisoDeCambioDeMesDelIsr,
+  avisoDeLibrosSinMover,
   avisoDelMesDelIsr,
   diaDeEntrega,
   exigirAlgunCambio,
@@ -9,6 +9,7 @@ import {
   fechaAparte,
   seMuevenLosLibros,
 } from './correccion-de-pago.js';
+import { avisoDeCambioDeMesDelIsr, type CambioDeMes } from './cambio-de-mes-del-isr.js';
 import type { PagoDePlanilla } from './datos-de-pago.js';
 
 const pago = { forma: 'efectivo_sin_banco', estado: 'vigente', fecha: '2027-01-11', fechaDeEntrega: null } as never;
@@ -34,20 +35,37 @@ describe('corregir un pago', () => {
   });
 
   it('al corregir dice de qué mes a cuál pasa el ISR y qué hacer con lo ya pagado', () => {
-    const cambio = { antes: '2026-11-30', despues: '2026-12-15', origenPagado: false, destinoPagado: false };
-    const texto = (datos: typeof cambio) => avisoDeCambioDeMesDelIsr(datos)[0]!.detalle;
+    const cambio: CambioDeMes = { antes: '2026-11-30', despues: '2026-12-15', origen: 'sin_pago', destino: 'sin_pago' };
+    const texto = (datos: CambioDeMes) => avisoDeCambioDeMesDelIsr(datos)[0]!.detalle;
 
     expect(texto(cambio)).toBe(
       'El dinero se entregó el 15/12/2026: el ISR retenido pasa de noviembre de 2026 a diciembre de 2026. Si alguno ' +
         'de los dos meses ya se declaró, avise a su contador. El IGSS no cambia.',
     );
-    expect(texto({ ...cambio, origenPagado: true })).toContain(
+    expect(texto({ ...cambio, origen: 'sobra' })).toContain(
       'El ISR de noviembre de 2026 ya se pagó a la SAT. No anule ese pago ni pague otra vez en diciembre de 2026',
     );
-    expect(texto({ ...cambio, destinoPagado: true })).toContain(
+    expect(texto({ ...cambio, destino: 'falta' })).toContain(
       'El ISR de diciembre de 2026 ya se pagó a la SAT sin esta parte: falta la diferencia, no el total.',
     );
+    expect(texto({ ...cambio, destino: 'cuadrado' })).toContain('queda cuadrado con lo pagado');
+    expect(texto({ ...cambio, destino: 'cuadrado' })).not.toContain('falta la diferencia');
     expect(avisoDeCambioDeMesDelIsr({ ...cambio, despues: '2026-11-02' })).toEqual([]);
+  });
+
+  it('cuando solo se escribe el día dice por qué no se movieron los libros', () => {
+    const libre = { hayConteoDesde: false, salidaEnLaFecha: true, mesesAbiertos: true, desdeElInicio: true };
+    const fechas = { pago: '2026-11-30', dia: '2026-12-26', cerrados: [] };
+    const texto = (condiciones: typeof libre, cerrados: string[] = []) =>
+      avisoDeLibrosSinMover(condiciones, { ...fechas, cerrados })[0]?.detalle;
+
+    expect(texto({ ...libre, mesesAbiertos: false }, ['2026-11-30'])).toBe(
+      'Se guardó el día de entrega, pero en los libros el pago sigue el 30/11/2026 porque en Contabilidad ya está ' +
+        'cerrado noviembre de 2026. Avise a su contador.',
+    );
+    expect(texto({ ...libre, hayConteoDesde: true })).toContain('ya se contó desde el 30/11/2026');
+    expect(texto(libre)).toBeUndefined();
+    expect(texto({ ...libre, desdeElInicio: false, hayConteoDesde: true })).toBeUndefined();
   });
 
   it('solo se corrige un pago vigente en efectivo y con algún cambio', () => {
