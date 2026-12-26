@@ -42,6 +42,13 @@ export class ApiAltaDeCliente {
       contactos: [],
     });
   }
+
+  /** La venta se hace al papel de cliente, que tiene su propio id; el alta solo devuelve el del tercero. */
+  async idDeCliente(terceroId: string): Promise<string> {
+    const { cliente } = await this.http.obtener<{ cliente: { id: string } | null }>(`/terceros/${terceroId}`);
+    if (!cliente) throw new Error('El registro no tiene el papel de cliente.');
+    return cliente.id;
+  }
 }
 
 export const apiAltaDeCliente = new ApiAltaDeCliente(clienteHttp);

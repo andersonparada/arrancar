@@ -10,8 +10,16 @@ const CREADO = { id: 't1', nombreMostrar: 'Juana Pérez', nit: '1234567-9' };
 
 function preparar(registrar = vi.fn(async (..._pedido: unknown[]) => CREADO)) {
   const alCrear = vi.fn();
-  return { registrar, alCrear, nuevo: usarClienteNuevo(alCrear, { registrar }) };
+  const idDeCliente = vi.fn(async (_terceroId: string) => 'c1');
+  return { registrar, idDeCliente, alCrear, nuevo: usarClienteNuevo(alCrear, { registrar, idDeCliente }) };
 }
+
+const conflicto = (nit: string | null) =>
+  new ErrorApi(409, {
+    codigo: 'conflicto',
+    mensaje: 'Ya hay alguien parecido.',
+    detalles: { duplicados: [{ id: 't9', nombreMostrar: 'Juana Pérez', nit, dpi: null }] },
+  });
 
 beforeEach(() => setActivePinia(createPinia()));
 
@@ -38,6 +46,7 @@ describe('el cliente nuevo desde la venta con factura', () => {
   it('manda el papel de cliente y deja elegido al nuevo', async () => {
     const http = new ClienteHttp();
     const crear = vi.spyOn(http, 'crear').mockResolvedValue(CREADO);
+    const ficha = vi.spyOn(http, 'obtener').mockResolvedValue({ ...CREADO, cliente: { id: 'c1' } });
     const alCrear = vi.fn();
     const nuevo = usarClienteNuevo(alCrear, new ApiAltaDeCliente(http));
     nuevo.abrir('Juana');
@@ -52,13 +61,13 @@ describe('el cliente nuevo desde la venta con factura', () => {
         papel: { tipo: 'cliente', clase: 'directo', activo: true, notas: null },
       }),
     );
-    expect(alCrear).toHaveBeenCalledWith({ id: 't1', nombre: 'Juana Pérez', identificador: '1234567-9' });
+    expect(ficha).toHaveBeenCalledWith('/terceros/t1');
+    expect(alCrear).toHaveBeenCalledWith({ id: 'c1', nombre: 'Juana Pérez', identificador: '1234567-9' });
     expect(nuevo.edicion.value).toBeNull();
   });
 
   it('ante un parecido pregunta y, si se confirma, lo registra', async () => {
-    const parecido = new ErrorApi(409, { codigo: 'conflicto', mensaje: 'Ya hay alguien parecido.' });
-    const registrar = vi.fn().mockRejectedValueOnce(parecido).mockResolvedValue(CREADO);
+    const registrar = vi.fn().mockRejectedValueOnce(conflicto(null)).mockResolvedValue(CREADO);
     vi.spyOn(usarAvisos(), 'confirmar').mockResolvedValue(true);
     const { nuevo, alCrear } = preparar(registrar);
     nuevo.abrir('Juana');
@@ -69,16 +78,44 @@ describe('el cliente nuevo desde la venta con factura', () => {
     expect(alCrear).toHaveBeenCalled();
   });
 
-  it('un NIT ya registrado sale en su campo y la ventana sigue abierta', async () => {
-    const repetido = new ErrorApi(409, { codigo: 'nit_ya_registrado', mensaje: 'Ese NIT ya está registrado.' });
-    const { nuevo, alCrear } = preparar(vi.fn().mockRejectedValue(repetido));
-    nuevo.abrir('Juana');
+  it('un NIT que ya tiene otro sale en su campo, sin ofrecer guardarlo, y la ventana sigue abierta', async () => {
+    const confirmar = vi.spyOn(usarAvisos(), 'confirmar');
+    const { nuevo, alCrear } = preparar(vi.fn().mockRejectedValue(conflicto('1234567K')));
+    nuevo.abrir('1234567-k');
+    nuevo.edicion.value!.nombres = 'Juana';
 
     await nuevo.guardar();
 
-    expect(nuevo.errores.value).toEqual({ nit: 'Ese NIT ya está registrado.' });
+    expect(nuevo.errores.value).toEqual({ nit: 'Ese NIT ya está registrado para Juana Pérez.' });
     expect(nuevo.edicion.value).not.toBeNull();
+    expect([confirmar.mock.calls.length, alCrear.mock.calls.length]).toEqual([0, 0]);
+  });
+
+  it('«CF» repetido es solo un parecido: pregunta', async () => {
+    const confirmar = vi.spyOn(usarAvisos(), 'confirmar').mockResolvedValue(false);
+    const { nuevo } = preparar(vi.fn().mockRejectedValue(conflicto('CF')));
+    nuevo.abrir('Juana');
+    nuevo.edicion.value!.nit = 'cf';
+
+    await nuevo.guardar();
+
+    expect(confirmar).toHaveBeenCalled();
+    expect(nuevo.errores.value).toEqual({});
+  });
+
+  it('si no puede leer al recién registrado, cierra y avisa: no se vuelve a crear', async () => {
+    const error = vi.spyOn(usarAvisos(), 'error');
+    const { nuevo, registrar, idDeCliente, alCrear } = preparar();
+    idDeCliente.mockRejectedValue(new Error('sin conexión'));
+    nuevo.abrir('Juana');
+
+    await nuevo.guardar();
+    await nuevo.guardar();
+
+    expect(registrar).toHaveBeenCalledTimes(1);
+    expect(nuevo.edicion.value).toBeNull();
     expect(alCrear).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith('Se registró a Juana Pérez, pero no se pudo elegir. Búsquelo por su nombre.');
   });
 
   it('cancelar no registra ni cambia el cliente de la factura', () => {

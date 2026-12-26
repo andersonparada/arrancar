@@ -39,3 +39,13 @@ export function datosDeClienteNuevo(edicion: EdicionDeClienteNuevo): DatosDeClie
     nit: edicion.nit.trim() || null,
   };
 }
+
+const normalizarNit = (nit: string): string => nit.replace(/[\s-]/g, '').toUpperCase();
+
+/** De los parecidos que devuelve el servidor, el nombre del que ya tiene ese NIT; «CF» se repite sin problema. */
+export function otroConEseNit(detalles: unknown, nit: string | null): string | null {
+  const escrito = normalizarNit(nit ?? '');
+  if (!escrito || escrito === 'CF') return null;
+  const { duplicados = [] } = (detalles ?? {}) as { duplicados?: { nombreMostrar: string; nit: string | null }[] };
+  return duplicados.find((otro) => otro.nit === escrito)?.nombreMostrar ?? null;
+}
