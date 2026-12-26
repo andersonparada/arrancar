@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import type { GrupoDePago } from '../../servicios/grupos-de-pago.api';
 import { apiPlanillas } from '../../servicios/planillas.api';
 import {
+  conElNuevoFin,
   conLaSugerencia,
   datosDePlanillaNueva,
   planillaNuevaCerrada,
@@ -49,6 +50,10 @@ export function usarPlanillaNueva(grupos: () => GrupoDePago[]) {
       void router.push({ name: 'planilla.planillas.ficha', params: { planillaId: planilla.id } }),
   });
   const sugiriendo = usarSugerenciaDelPeriodo(accion.edicion);
+  watch(
+    () => accion.edicion.value.hasta,
+    (_, finAnterior) => (accion.edicion.value = conElNuevoFin(accion.edicion.value, finAnterior)),
+  );
 
   /** Con un solo grupo activo no hay nada que elegir: queda puesto. */
   function abrir(): void {

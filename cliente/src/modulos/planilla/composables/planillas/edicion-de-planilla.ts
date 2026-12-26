@@ -89,6 +89,22 @@ export function conLaSugerencia(edicion: EdicionDePlanillaNueva, sugerencia: Sug
   };
 }
 
+const primerDiaDelMes = (fecha: string): string => (fecha ? `${fecha.slice(0, 7)}-01` : '');
+
+/**
+ * Al cambiar el fin del período, la fecha de pago y el mes del IGSS lo siguen mientras sigan siendo los que salían del
+ * fin anterior; lo que la persona escribió (o vació) a mano se respeta.
+ */
+export function conElNuevoFin(edicion: EdicionDePlanillaNueva, finAnterior: string): EdicionDePlanillaNueva {
+  const sigueElPago = edicion.fechaDePago === finAnterior;
+  const sigueElMes = edicion.mesDeSeguridadSocial === primerDiaDelMes(finAnterior);
+  return {
+    ...edicion,
+    fechaDePago: sigueElPago ? edicion.hasta : edicion.fechaDePago,
+    mesDeSeguridadSocial: sigueElMes ? primerDiaDelMes(edicion.hasta) : edicion.mesDeSeguridadSocial,
+  };
+}
+
 /** Lo que falta o está al revés, por campo, antes de molestar al servidor. */
 export function problemasDePlanillaNueva(edicion: EdicionDePlanillaNueva): Record<string, string> {
   const problemas: Record<string, string> = {};

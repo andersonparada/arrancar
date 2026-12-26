@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   accionesDeLaPlanilla,
   aprobacionCerrada,
+  conElNuevoFin,
   conLaSugerencia,
   datosDeAprobacion,
   datosDePlanillaNueva,
@@ -75,6 +76,24 @@ describe('planilla nueva', () => {
       mesDeSeguridadSocial: '2026-12-01',
     });
     expect(datosDePlanillaNueva({ ...sugerida, fechaDePago: '' }).fechaDePago).toBeNull();
+  });
+
+  const sugerida = {
+    ...planillaNuevaCerrada(),
+    hasta: '2026-12-06',
+    fechaDePago: '2026-12-27',
+    mesDeSeguridadSocial: '2026-12-01',
+  };
+
+  it('la fecha de pago y el mes del IGSS siguen al período elegido', () => {
+    const cambiada = conElNuevoFin({ ...sugerida, hasta: '2026-11-29' }, '2026-12-27');
+    expect(cambiada.fechaDePago).toBe('2026-11-29');
+    expect(cambiada.mesDeSeguridadSocial).toBe('2026-11-01');
+  });
+
+  it('respeta la fecha de pago escrita o vaciada a mano', () => {
+    expect(conElNuevoFin({ ...sugerida, fechaDePago: '2026-12-31' }, '2026-12-27').fechaDePago).toBe('2026-12-31');
+    expect(conElNuevoFin({ ...sugerida, fechaDePago: '' }, '2026-12-27').fechaDePago).toBe('');
   });
 });
 
