@@ -341,20 +341,6 @@ docker compose up -d --build; rm -f "$llave"
 
 Si cortó el bloque antes de que terminara (Ctrl+C o se cayó la conexión), borre la llave a mano: `rm -f "$llave"`.
 
-### Después de restaurar
-
-La copia trae las sesiones y los usuarios como estaban el día que se hizo. Los bloques de arriba borran las sesiones
-(`core.sesiones`), para que nadie siga dentro con una vieja. Revise además los usuarios de soporte, que entran a todas
-las empresas:
-
-```bash
-docker compose exec postgres psql -U postgres -d arrancar \
-  -c "select usuario, activo, ultimo_acceso_en from core.usuarios where es_superacceso"
-```
-
-Desactive el que no deba estar (uno que dio de baja después de esa copia vuelve activo) con la orden de «Si pierde la
-contraseña», y cambie la contraseña del que se quede: vuelve la de aquel día.
-
 `restaurar` comprueba la firma, carga la base en una sola transacción, compara los conteos de cada tabla, comprueba la
 huella de cada archivo y devuelve `config/*.json` si falta. Los usuarios y sus contraseñas vuelven con la base: no hay que
 sembrar. Al terminar, entre y abra un documento.
@@ -366,6 +352,26 @@ sembrar. Al terminar, entre y abra un documento.
   bloques de arriba) y abra con `docker compose up -d --build`.
 - Si la copia es anterior a la llave de firma, o esa llave se perdió, deje `RESPALDO_CLAVE_FIRMA` vacía **solo** si está
   seguro de dónde salió la copia.
+
+### Después de restaurar
+
+La copia trae las sesiones y los usuarios como estaban el día que se hizo. Los bloques de arriba borran las sesiones
+(`core.sesiones`), para que nadie siga dentro con una vieja. Revise además los usuarios de soporte, que entran a todas
+las empresas:
+
+```bash
+docker compose exec postgres psql -U postgres -d arrancar \
+  -c "select usuario, activo, ultimo_acceso_en from core.usuarios where es_superacceso"
+```
+
+Desactive el que no deba estar (uno que dio de baja después de esa copia vuelve activo) y cambie la contraseña del que
+se quede: vuelve la de aquel día.
+
+```bash
+anterior=nombreanterior   # el usuario de soporte que se desactiva
+docker compose exec postgres psql -U postgres -d arrancar \
+  -c "update core.usuarios set activo = false where usuario = '$anterior'"
+```
 
 Si tiene que restaurar a mano con `pg_restore`: nunca con `--no-privileges` ni `-x` (las funciones quedarían abiertas y la
 aplicación sin permisos), siempre como `arrancar_dueno` con `--no-owner`, y corra `migrar` antes de abrir la aplicación.
