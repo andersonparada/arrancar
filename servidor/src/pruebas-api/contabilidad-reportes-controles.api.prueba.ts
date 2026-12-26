@@ -117,6 +117,13 @@ describe('Hechos sin partida', () => {
       expect.objectContaining({ origen: 'evento', estado: 'sin_procesar', eventoId: conError.elementos[0].eventoId }),
     ]);
     expect((await pedir('hechos-sin-partida', 'desde=2999-01-01')).total).toBe(0);
+    // Las 23:23 del 25 en Guatemala son ya el 26 en UTC: la fecha que se muestra y se filtra es la de Guatemala.
+    await consultar('update core.registro_de_eventos set ocurrido_en = $2 where id = $1', [
+      conError.elementos[0].eventoId,
+      '2026-12-26T05:23:00Z',
+    ]);
+    const deNoche = await pedir('hechos-sin-partida', 'desde=2026-12-25&hasta=2026-12-25');
+    expect(deNoche.elementos).toEqual([expect.objectContaining({ fecha: '2026-12-25' })]);
     expect((await pedir('hechos-sin-partida', 'codigo=falta_enlace')).total).toBe(0);
 
     await propietario().put('/api/contabilidad/enlaces/proveedores', {

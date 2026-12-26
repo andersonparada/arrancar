@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ContextoDeReglas, EventoParaRegla, PlanDeHecho } from './plan-de-hecho.js';
+import { fechaDeOcurrencia, type ContextoDeReglas, type EventoParaRegla, type PlanDeHecho } from './plan-de-hecho.js';
 import { planDesdeElInicio } from './plan-desde-el-inicio.js';
 
 const ARMADA = new Date('2026-07-05T12:00:00Z');
@@ -95,5 +95,11 @@ describe('planDesdeElInicio', () => {
         cancelacion,
       });
     });
+  });
+});
+
+describe('fechaDeOcurrencia', () => {
+  it('es el día de Guatemala: lo ocurrido de noche no pasa al día siguiente', () => {
+    expect(fechaDeOcurrencia(evento('2026-12-26T05:23:00Z'))).toBe('2026-12-25');
   });
 });

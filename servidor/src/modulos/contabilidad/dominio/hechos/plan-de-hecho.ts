@@ -1,4 +1,5 @@
 import type { ErrorEsperado } from '../../../core/compartido/dominio/errores.js';
+import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../../../core/compartido/dominio/fecha-local.js';
 import type { PendienteQueResuelve } from './pendiente-que-resuelve.js';
 import type { ReservaDeLecturaEnLinea, RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
 import type { AvisoDelHecho } from './avisos-del-hecho.js';
@@ -270,7 +271,7 @@ export function mismoOrigen(uno: OrigenDePartida, otro: OrigenDePartida): boolea
 
 /** La fecha del día en que ocurrió el evento (para lo que no trae fecha propia). */
 export function fechaDeOcurrencia(evento: EventoParaRegla): string {
-  return evento.ocurridoEn.toISOString().slice(0, 10);
+  return fechaLocalEn(evento.ocurridoEn, ZONA_HORARIA_POR_OMISION);
 }
 
 /** Los datos del evento con el tipo que declara su contrato. */

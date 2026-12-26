@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { DatoInvalido } from '../../../../core/compartido/dominio/errores.js';
+import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../../../../core/compartido/dominio/fecha-local.js';
 import { paginarDocumento } from '../../../dominio/impresion/documento-impreso.js';
 import { ImpresionYaAnulada } from '../../../dominio/impresion/errores-de-impresion.js';
 import { ImpresionNoEncontrada } from '../../errores-de-impresion.js';
@@ -29,7 +30,7 @@ function documentoDeLaConstancia(datos: { impresion: Impresion; motivo: string; 
     ['Ejercicio y meses', descripcionDelRango(impresion)],
     ['Folios anulados', `del ${impresion.folioDesde} al ${impresion.folioHasta} (${impresion.paginas} hojas)`],
     ['Resolución de habilitación', impresion.resolucionDeHabilitacion ?? 'No registrada'],
-    ['Impreso el', fechaCorta(impresion.creadoEn.toISOString().slice(0, 10))],
+    ['Impreso el', fechaCorta(fechaLocalEn(impresion.creadoEn, ZONA_HORARIA_POR_OMISION))],
     ['Anulada el', fechaCorta(hoy)],
     ['NIT de la empresa', nit ?? 'sin NIT'],
     ['Motivo', motivo],

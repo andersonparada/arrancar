@@ -2,6 +2,7 @@ import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { RecursoEnUso } from '../../../core/compartido/aplicacion/errores.js';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../../../core/compartido/dominio/fecha-local.js';
 import { interpretarErrorDePostgres } from '../../../core/compartido/infraestructura/errores-de-postgres.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { liquidacionADto } from '../../aplicacion/dto/liquidacion.dto.js';
@@ -119,7 +120,7 @@ export class RepositorioDeDocumentosDeVentaDrizzle implements RepositorioDeDocum
       )
       .orderBy(desc(documentos.anuladoEn))
       .limit(1);
-    return fila?.anuladoEn ? fila.anuladoEn.toISOString().slice(0, 10) : null;
+    return fila?.anuladoEn ? fechaLocalEn(fila.anuladoEn, ZONA_HORARIA_POR_OMISION) : null;
   }
 
   async buscar(documentoId: string, bloquear: boolean): Promise<DocumentoGuardadoDeVenta | null> {

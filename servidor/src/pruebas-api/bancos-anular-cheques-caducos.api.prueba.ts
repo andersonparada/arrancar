@@ -121,3 +121,23 @@ describe('anulación en lote de cheques caducos por API', () => {
     expect((await autorizado.post(RUTA_LOTE, cuerpo)).estado).toBe(422);
   });
 });
+
+describe('cheques sin emitir que se anularon', () => {
+  it('se muestran y se filtran con el día de Guatemala en que se anularon, no el de UTC', async () => {
+    const siguiente = await cuenta.propietario.get(
+      `/api/bancos/cuentas-bancarias/${cuentaBancariaId}/siguiente-cheque`,
+    );
+    const chequeId = siguiente.cuerpo.id as string;
+    const anulado = await cuenta.propietario.post(`/api/bancos/cheques/${chequeId}/anular`, { motivo: 'Manchado' });
+    expect(anulado.estado).toBe(200);
+    // Las 23:23 del 25 en Guatemala.
+    await comoPropietario('update bancos.cheques set anulado_en = $2 where id = $1', [
+      chequeId,
+      '2026-12-26T05:23:00Z',
+    ]);
+
+    const lista = await cuenta.propietario.get(`/api/bancos/cheques?desde=2026-12-25&hasta=2026-12-25`);
+
+    expect(lista.cuerpo).toEqual([expect.objectContaining({ id: chequeId, fecha: '2026-12-25' })]);
+  });
+});

@@ -28,7 +28,7 @@ const consultaBase = () =>
   transaccionEnCurso().select(columnas).from(cheques).leftJoin(movimientos, eq(movimientos.id, cheques.movimientoId));
 
 /** La fecha con que se filtra y se ordena: la del movimiento, o si nunca se emitió, la de su anulación. */
-const fechaEfectiva = sql<string>`coalesce(${movimientos.fecha}, (${cheques.anuladoEn})::date)`;
+const fechaEfectiva = sql<string>`coalesce(${movimientos.fecha}, (${cheques.anuladoEn} at time zone 'America/Guatemala')::date)`;
 
 const condicionesDeLaEmpresa = ({ cuentaBancariaId, estado, desde, hasta }: FiltroDeChequesDeLaEmpresa) =>
   and(

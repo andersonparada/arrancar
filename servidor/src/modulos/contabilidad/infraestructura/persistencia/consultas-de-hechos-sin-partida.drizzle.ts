@@ -28,14 +28,15 @@ const estadoDe = (estado: string): 'con_error' | 'pendiente' | 'sin_partida' =>
 
 const unirConHechos = and(eq(hechos.eventoId, registroDeEventos.id), eq(hechos.empresaId, registroDeEventos.empresaId));
 
-const fechaDelEvento = sql<string>`${registroDeEventos.ocurridoEn}::date::text`;
+/** El día en que ocurrió, en Guatemala: en UTC, lo registrado de noche caería en el día (y el mes) siguiente. */
+const diaDelEvento = sql`(${registroDeEventos.ocurridoEn} at time zone 'America/Guatemala')::date`;
 
 const eventosSinHecho = ({ desde, hasta }: Rango, nombres: readonly string[]): SQL | undefined =>
   and(
     inArray(registroDeEventos.nombre, [...nombres]),
     isNull(hechos.eventoId),
-    desde ? sql`${registroDeEventos.ocurridoEn}::date >= ${desde}::date` : undefined,
-    hasta ? sql`${registroDeEventos.ocurridoEn}::date <= ${hasta}::date` : undefined,
+    desde ? sql`${diaDelEvento} >= ${desde}::date` : undefined,
+    hasta ? sql`${diaDelEvento} <= ${hasta}::date` : undefined,
   );
 
 /** Las tablas tienen seguridad por empresa (RLS): solo se ven los hechos y eventos de la empresa activa. */
@@ -96,7 +97,7 @@ export class ConsultasDeHechosSinPartidaDrizzle implements ConsultasDeHechosSinP
   ): Promise<HechoSinPartidaDto[]> {
     if (nombres.length === 0) return [];
     const filas = await transaccionEnCurso()
-      .select({ id: registroDeEventos.id, nombre: registroDeEventos.nombre, fecha: fechaDelEvento })
+      .select({ id: registroDeEventos.id, nombre: registroDeEventos.nombre, fecha: sql<string>`${diaDelEvento}::text` })
       .from(registroDeEventos)
       .leftJoin(hechos, unirConHechos)
       .where(eventosSinHecho(filtro, nombres))
