@@ -78,7 +78,8 @@ export const VENTANAS_PLANILLA = {
   },
   capturaDeNovedades: {
     titulo: 'Novedades de la planilla',
-    descripcion: 'Marque los días trabajados y las faltas de cada persona y anote horas extra o unidades.',
+    descripcion:
+      'Marque los días trabajados y las faltas de cada persona y anote horas extra o unidades. Si a mediodía termina su jornada normal, escriba 1 día.',
   },
   diaDeCuadrilla: {
     titulo: 'El día de la cuadrilla',
@@ -95,7 +96,8 @@ export const VENTANAS_PLANILLA = {
   },
   asistenciaDeCuadrilla: {
     titulo: 'Asistencia del día',
-    descripcion: 'Anote quién trabajó hoy, medio día o faltó, con un toque por persona.',
+    descripcion:
+      'Anote quién trabajó hoy, medio día o faltó, con un toque por persona. Si a mediodía termina su jornada normal, escriba 1 día.',
   },
   pagos: {
     titulo: 'Pagos y retiros',
