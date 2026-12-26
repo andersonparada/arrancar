@@ -28,6 +28,7 @@ export interface SituacionDeQuienPide {
   caso: CasoDeAutorizacion;
   personas: PersonaQueAutoriza[];
   hasta: Date | null;
+  comprobada?: boolean;
 }
 
 /** En cuál de los casos está quien pide autorizar algo que admite autoaprobación, y quiénes más pueden. */
@@ -44,8 +45,9 @@ export class QuienPuedeAutorizar {
     const { permiso } = contexto.regla;
     const suya = permiso && tienePermiso(await this.permisosDe(contexto.operador), permiso);
     if (!suya) return { caso: 'nadie', personas: [], hasta: null };
-    const hasta = await this.autorizantes.bloqueadaHasta(contexto);
-    return { caso: hasta ? 'bloqueada' : 'sola', personas: [], hasta };
+    const bloqueo = await this.autorizantes.bloqueadaHasta(contexto);
+    if (!bloqueo) return { caso: 'sola', personas: [], hasta: null };
+    return { caso: 'bloqueada', personas: [], ...bloqueo };
   }
 
   /** El rechazo de autorizarse habiendo otra persona, con su nombre; cualquier otro error se devuelve igual. */

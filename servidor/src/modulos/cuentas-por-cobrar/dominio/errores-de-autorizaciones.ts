@@ -1,5 +1,5 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
-import { mensajeDeBloqueo } from './textos-de-quien-autoriza.js';
+import { mensajeDeBloqueo, type Bloqueo } from './textos-de-quien-autoriza.js';
 
 /** Una autorización que se niega aunque la credencial sea buena: deja rastro de «rechazada» en la auditoría. */
 export abstract class AutorizacionRechazada extends ReglaDeNegocioInfringida {}
@@ -44,8 +44,8 @@ export class AutoaprobacionNoPermitida extends AutorizacionRechazada {
 export class AutoaprobacionBloqueada extends AutorizacionRechazada {
   readonly codigo = 'autoaprobacion_bloqueada';
 
-  constructor(hasta: Date) {
-    super(mensajeDeBloqueo(hasta));
+  constructor(bloqueo: Bloqueo) {
+    super(mensajeDeBloqueo(bloqueo));
   }
 }
 

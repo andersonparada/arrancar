@@ -25,10 +25,11 @@ const LECTORES_DE_RECURSOS_ABIERTOS: Record<string, readonly string[]> = {
     'bancos.movimientos',
     'bancos.transferencias',
   ],
-  'cuentas-por-cobrar/infraestructura/persistencia/consultas-de-autorizantes.drizzle.ts': [
+  'cuentas-por-cobrar/infraestructura/persistencia/foto-de-accesos.consulta.ts': [
     'cuentas-por-cobrar.accesos-a-cajas',
     'core.permisos-de-rol',
     'core.empresas-de-usuario',
+    'core.roles',
     'core.usuarios',
     'core.roles-de-usuario',
     'core.permisos-de-usuario',

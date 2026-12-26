@@ -46,10 +46,19 @@ function enLista(personas: readonly PersonaQueAutoriza[], union: 'o' | 'y'): str
   return nombres.length ? `${nombres.join(', ')} ${union} ${ultimo}` : ultimo;
 }
 
-/** El rechazo y la ventana de quien no puede autoaprobarse por VU-P8. */
-export function mensajeDeBloqueo(hasta: Date, o: 'o' | 'a' = 'o'): string {
+/** Hasta cuándo no puede autoaprobarse y si consta que la otra persona tenía el permiso. */
+export interface Bloqueo {
+  hasta: Date;
+  comprobada: boolean;
+}
+
+/** El rechazo y la ventana de quien no puede autoaprobarse por VU-P8. No afirma lo que la auditoría no permite saber. */
+export function mensajeDeBloqueo({ hasta, comprobada }: Bloqueo, o: 'o' | 'a' = 'o'): string {
   const fecha = fechaLocalEn(hasta, ZONA_HORARIA_POR_OMISION).split('-').reverse().join('/');
-  return `No puede autorizarl${o} usted hasta el ${fecha}, porque hace poco se le quitó el acceso a otra persona con este permiso. Dé el permiso a alguien de confianza o espere a esa fecha.`;
+  const causa = comprobada
+    ? ', porque hace poco se le quitó el acceso a otra persona con este permiso.'
+    : ': hubo un cambio de accesos y no se puede comprobar si esa persona tenía este permiso.';
+  return `No puede autorizarl${o} usted hasta el ${fecha}${causa} Dé el permiso a alguien de confianza o espere a esa fecha.`;
 }
 
 /** El rechazo de quien escribe sus propios datos habiendo otra persona. */
@@ -66,13 +75,15 @@ export interface SituacionDeAutorizacion {
   /** Vacía si quien pide no puede ver los nombres. */
   personas: PersonaQueAutoriza[];
   hasta: Date | null;
+  /** Solo en el caso bloqueada: falso si no consta que la otra persona tenía el permiso. */
+  comprobada?: boolean;
   /** Solo en el cobro directo sobre el tope. */
   topeEnCentavos: number | null;
 }
 
-function textoDelCaso({ accion, caso, personas, hasta }: SituacionDeAutorizacion): string {
+function textoDelCaso({ accion, caso, personas, hasta, comprobada = true }: SituacionDeAutorizacion): string {
   const { o } = operacionDe(accion);
-  if (caso === 'bloqueada') return mensajeDeBloqueo(hasta!, o);
+  if (caso === 'bloqueada') return mensajeDeBloqueo({ hasta: hasta!, comprobada }, o);
   if (caso === 'sola')
     return `Usted es la única persona que puede autorizarl${o}: escriba su usuario y contraseña. Quedará marcad${o} como autoaprobad${o}.`;
   if (caso === 'nadie')
@@ -82,7 +93,7 @@ function textoDelCaso({ accion, caso, personas, hasta }: SituacionDeAutorizacion
 }
 
 const enQuetzales = (centavos: number) =>
-  `Q${(centavos / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  `Q ${(centavos / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** Lo que dice la ventana antes de escribir las credenciales. */
 export function textoDeLaVentana(situacion: SituacionDeAutorizacion): string {

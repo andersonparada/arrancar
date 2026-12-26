@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import { DIAS_DE_BLOQUEO_DE_AUTOAPROBACION, type ReglaDeAccion } from '../../../dominio/acciones-autorizables.js';
 import { exigirQueSePuedaAutoaprobar } from '../../../dominio/autoaprobacion.js';
+import type { Bloqueo } from '../../../dominio/textos-de-quien-autoriza.js';
 import {
   AutorizadorCobroElDinero,
   AutorizadorConContrasenaPuesta,
@@ -12,7 +13,7 @@ import type { CajaDto } from '../../dto/caja.dto.js';
 import type { ConsultasDeAccesosACajas } from '../../puertos/puertos-de-cajas.js';
 import type { ConsultasDeAutorizantes, PerdidaDeAcceso } from '../../puertos/puertos-de-autorizaciones.js';
 import { tienePermiso } from '../../tiene-permiso.js';
-import { veTodasLasCajas } from '../../ve-todas-las-cajas.js';
+import { PERMISO_VER_TODAS_LAS_CAJAS, veTodasLasCajas } from '../../ve-todas-las-cajas.js';
 import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.js';
 
 interface Dependencias {
@@ -66,14 +67,15 @@ export class Autorizantes {
   }
 
   /**
-   * Quien perdió el acceso o el permiso hace poco deja a quien pide «solo» a la fuerza, aunque ya no esté (VU-P8): no se
+   * Quien dejó de poder autorizar hace poco deja a quien pide «solo» a la fuerza, aunque ya no esté (VU-P8): no se
    * autoaprueba hasta que pasen los días desde la última pérdida. `null` si no hay bloqueo.
    */
-  async bloqueadaHasta(contexto: Contexto): Promise<Date | null> {
+  async bloqueadaHasta(contexto: Contexto): Promise<Bloqueo | null> {
     const perdidas = await this.perdidasQueCuentan(contexto);
     if (!perdidas.length) return null;
     const ultima = Math.max(...perdidas.map(({ quitadaEn }) => quitadaEn.getTime()));
-    return new Date(ultima + DIAS_DE_BLOQUEO_DE_AUTOAPROBACION * MILISEGUNDOS_POR_DIA);
+    const comprobada = perdidas.some((perdida) => perdida.comprobada && perdida.quitadaEn.getTime() === ultima);
+    return { hasta: new Date(ultima + DIAS_DE_BLOQUEO_DE_AUTOAPROBACION * MILISEGUNDOS_POR_DIA), comprobada };
   }
 
   /**
@@ -97,28 +99,14 @@ export class Autorizantes {
     return (await this.otrasQueAutorizan(contexto)).length > 0;
   }
 
-  private async perdidasQueCuentan(contexto: Contexto): Promise<PerdidaDeAcceso[]> {
-    const { operador, regla } = contexto;
+  private async perdidasQueCuentan({ operador, regla, caja }: Contexto): Promise<PerdidaDeAcceso[]> {
     if (!regla.permiso) return [];
     const perdidas = await this.dependencias.autorizantes.perdidasDeAccesoEnLosUltimosDias({
       dias: DIAS_DE_BLOQUEO_DE_AUTOAPROBACION,
       permiso: regla.permiso,
+      verTodas: caja.clase === 'directa' ? null : PERMISO_VER_TODAS_LAS_CAJAS,
     });
-    const deOtras = perdidas.filter((perdida) => perdida.usuarioId !== operador.usuarioId);
-    const siguen = await this.conPermisoTodavia(
-      contexto,
-      deOtras.filter((perdida) => perdida.soloSiSigueConPermiso),
-    );
-    return deOtras.filter((perdida) => !perdida.soloSiSigueConPermiso || siguen.includes(perdida.usuarioId ?? ''));
-  }
-
-  private async conPermisoTodavia(contexto: Contexto, perdidas: PerdidaDeAcceso[]): Promise<string[]> {
-    if (!perdidas.length) return [];
-    const activas = new Set(await this.otrasActivas(contexto));
-    const candidatas = [...new Set(perdidas.map((perdida) => perdida.usuarioId))].filter(
-      (usuarioId): usuarioId is string => usuarioId !== null && activas.has(usuarioId),
-    );
-    return this.conElPermiso(contexto, candidatas);
+    return perdidas.filter((perdida) => perdida.usuarioId !== operador.usuarioId);
   }
 
   private async otrasActivas({ operador }: Contexto): Promise<string[]> {

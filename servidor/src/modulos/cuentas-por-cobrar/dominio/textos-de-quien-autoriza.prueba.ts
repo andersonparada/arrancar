@@ -19,7 +19,7 @@ const luis = { nombre: 'Luis Paz', debeCambiarContrasena: true };
 describe('textos de quién autoriza', () => {
   it('a la única persona le dice que escriba los suyos, con el tope de la empresa', () => {
     expect(textoDeLaVentana(situacion({}))).toBe(
-      'Este cobro pasa del tope de la empresa (Q5,000.00). Usted es la única persona que puede autorizarlo: escriba su usuario y contraseña. Quedará marcado como autoaprobado.',
+      'Este cobro pasa del tope de la empresa (Q 5,000.00). Usted es la única persona que puede autorizarlo: escriba su usuario y contraseña. Quedará marcado como autoaprobado.',
     );
   });
 
