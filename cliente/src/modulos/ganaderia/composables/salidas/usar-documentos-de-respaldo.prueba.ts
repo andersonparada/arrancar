@@ -1,9 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { apiDocumentosDeRespaldo } from '../../servicios/documentos-de-respaldo.api';
 import { usarDocumentosDeRespaldo } from './usar-documentos-de-respaldo';
 
 const PAPEL = { id: 'd1', clase: 'otro' as const, numero: '7', fecha: '2026-01-01', emitidoPor: 'Notario' };
+
+const FOTO = new File(['x'], 'guia.jpg', { type: 'image/jpeg' });
+
+/** Una promesa que la prueba resuelve cuando quiere: hace de la señal lenta. */
+function pendiente<T>() {
+  let resolver!: (valor: T) => void;
+  let fallar!: (causa: Error) => void;
+  const promesa = new Promise<T>((si, no) => ([resolver, fallar] = [si, no]));
+  return { promesa, resolver, fallar };
+}
+
+/** Deja correr lo que ya puede avanzar. */
+const avanzar = () => new Promise((listo) => setTimeout(listo));
+
+const creado = (id: string) => ({ ...PAPEL, id, archivoId: null });
 
 function llenar(controlador: ReturnType<typeof usarDocumentosDeRespaldo>, archivo: File | null) {
   controlador.abrir();
@@ -41,5 +57,133 @@ describe('agregar un papel con su archivo', () => {
     llenar(controlador, null);
     await controlador.guardar();
     expect(subir).not.toHaveBeenCalled();
+  });
+});
+
+describe('agregar un papel con mala señal', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.restoreAllMocks();
+  });
+
+  it('deja la ventana abierta y cargando hasta que sube la foto, sin admitir un segundo envío', async () => {
+    const agregar = vi.spyOn(apiDocumentosDeRespaldo, 'agregar').mockResolvedValue(creado('d1'));
+    const viaje = pendiente<never>();
+    vi.spyOn(apiDocumentosDeRespaldo, 'subirArchivo').mockReturnValue(viaje.promesa);
+    const controlador = usarDocumentosDeRespaldo(
+      'venta',
+      () => 'v1',
+      async () => {},
+    );
+    llenar(controlador, FOTO);
+    const guardado = controlador.guardar();
+    await avanzar();
+    await controlador.guardar();
+    expect([controlador.edicion.value.abierta, controlador.enviando.value]).toEqual([true, true]);
+    expect(agregar).toHaveBeenCalledOnce();
+    viaje.resolver(undefined as never);
+    await guardado;
+    expect([controlador.edicion.value.abierta, controlador.enviando.value]).toEqual([false, false]);
+  });
+
+  it('dos papeles seguidos: la segunda foto espera su turno y no se pierde', async () => {
+    vi.spyOn(apiDocumentosDeRespaldo, 'agregar')
+      .mockResolvedValueOnce(creado('d1'))
+      .mockResolvedValueOnce(creado('d2'));
+    const primera = pendiente<never>();
+    const subir = vi
+      .spyOn(apiDocumentosDeRespaldo, 'subirArchivo')
+      .mockReturnValueOnce(primera.promesa)
+      .mockResolvedValue({} as never);
+    const controlador = usarDocumentosDeRespaldo(
+      'venta',
+      () => 'v1',
+      async () => {},
+    );
+    llenar(controlador, FOTO);
+    const uno = controlador.guardar();
+    await avanzar();
+    llenar(controlador, FOTO);
+    const dos = controlador.guardar();
+    await avanzar();
+    expect(subir).toHaveBeenCalledOnce();
+    primera.resolver(undefined as never);
+    await Promise.all([uno, dos]);
+    expect(subir).toHaveBeenLastCalledWith('venta', { id: 'v1', documentoId: 'd2' }, FOTO);
+    expect(controlador.edicion.value.abierta).toBe(false);
+  });
+
+  it('terminar el primer envío no cierra la ventana del papel que se está escribiendo', async () => {
+    vi.spyOn(apiDocumentosDeRespaldo, 'agregar').mockResolvedValue(creado('d1'));
+    const viaje = pendiente<never>();
+    vi.spyOn(apiDocumentosDeRespaldo, 'subirArchivo').mockReturnValue(viaje.promesa);
+    const controlador = usarDocumentosDeRespaldo(
+      'venta',
+      () => 'v1',
+      async () => {},
+    );
+    llenar(controlador, FOTO);
+    const guardado = controlador.guardar();
+    await avanzar();
+    controlador.abrir();
+    expect(controlador.enviando.value).toBe(false);
+    viaje.resolver(undefined as never);
+    await guardado;
+    expect(controlador.edicion.value.abierta).toBe(true);
+  });
+
+  it('sube al registro en que se agregó aunque la pantalla ya muestre otro', async () => {
+    const alta = pendiente<ReturnType<typeof creado>>();
+    const agregar = vi.spyOn(apiDocumentosDeRespaldo, 'agregar').mockReturnValue(alta.promesa);
+    const subir = vi.spyOn(apiDocumentosDeRespaldo, 'subirArchivo').mockResolvedValue({} as never);
+    let baja = 'b1';
+    const controlador = usarDocumentosDeRespaldo(
+      'baja',
+      () => baja,
+      async () => {},
+    );
+    llenar(controlador, FOTO);
+    const guardado = controlador.guardar();
+    baja = 'b2';
+    alta.resolver(creado('d1'));
+    await guardado;
+    expect(agregar).toHaveBeenCalledWith('baja', 'b1', expect.anything());
+    expect(subir).toHaveBeenCalledWith('baja', { id: 'b1', documentoId: 'd1' }, FOTO);
+  });
+
+  it('una foto en fila conserva su dueño aunque se cierren los papeles', async () => {
+    const primera = pendiente<never>();
+    const subir = vi
+      .spyOn(apiDocumentosDeRespaldo, 'subirArchivo')
+      .mockReturnValueOnce(primera.promesa)
+      .mockResolvedValue({} as never);
+    let traslado = 't1';
+    const controlador = usarDocumentosDeRespaldo(
+      'traslado',
+      () => traslado,
+      async () => {},
+    );
+    const envios = [controlador.subirArchivo('d1', FOTO), controlador.subirArchivo('d2', FOTO)];
+    traslado = '';
+    primera.resolver(undefined as never);
+    await Promise.all(envios);
+    expect(subir).toHaveBeenLastCalledWith('traslado', { id: 't1', documentoId: 'd2' }, FOTO);
+  });
+
+  it('si la foto falla, dice que el papel quedó guardado y desde dónde subirla', async () => {
+    vi.spyOn(apiDocumentosDeRespaldo, 'agregar').mockResolvedValue(creado('d1'));
+    vi.spyOn(apiDocumentosDeRespaldo, 'subirArchivo').mockRejectedValue(new Error('Sin conexión.'));
+    const error = vi.spyOn(usarAvisos(), 'error');
+    const controlador = usarDocumentosDeRespaldo(
+      'baja',
+      () => 'b1',
+      async () => {},
+    );
+    llenar(controlador, FOTO);
+    await controlador.guardar();
+    expect(error).toHaveBeenCalledWith(
+      'El papel «Otro papel 7» quedó guardado sin su foto; súbala desde su ficha. Sin conexión.',
+    );
+    expect(controlador.edicion.value.abierta).toBe(false);
   });
 });
