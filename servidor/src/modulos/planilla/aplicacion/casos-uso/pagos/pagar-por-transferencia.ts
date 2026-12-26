@@ -15,6 +15,7 @@ import {
   type DependenciasDePagos,
 } from './dependencias-de-pagos.js';
 import { conAvisoDeAproboYPaga, dejarRastroDeAproboYPaga, exigirQuienAproboNoPaga } from './doble-control.js';
+import { avisosDelDiaDeEntrega, exigirDiaDeEntrega } from './dia-de-entrega.js';
 import { fichaDelPagoPorId } from './ficha-del-pago.js';
 import { RegistradorDePagos } from './registrador-de-pagos.js';
 
@@ -66,12 +67,17 @@ export class PagarPorTransferencia {
         await exigirBancos(this.dependencias.bancos, operador);
         const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
         const recibos = await this.registrador.recibosPagables(solicitud.reciboIds);
+        const dia = { reciboIds: solicitud.reciboIds, dia: fecha };
+        await exigirDiaDeEntrega(this.dependencias, dia);
         const cuentas = await this.cuentasCompletas(recibos);
-        const avisosDeLaCuenta = await this.avisosDeLaCuenta(operador, { cuentas, fecha });
+        const antes = [
+          ...(await avisosDelDiaDeEntrega(this.dependencias, { operador, ...dia })),
+          ...(await this.avisosDeLaCuenta(operador, { cuentas, fecha })),
+        ];
         const pagado = await this.pagar(operador, { solicitud, recibos, fecha });
         return fichaDelPagoPorId(this.dependencias, pagado.pagoId, {
           vista,
-          avisos: [...avisosDeLaCuenta, ...pagado.avisos],
+          avisos: [...antes, ...pagado.avisos],
         });
       },
     );

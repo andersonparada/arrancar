@@ -12,7 +12,7 @@ import { diaPorGuardar, paraAnotarHoy } from './anotar-hoy';
 import { usarClaveDeIntento } from './clave-de-intento';
 import { usarBloqueoDelPago } from './usar-bloqueo-del-pago';
 import {
-  avisoDeEntregaAntesDelFin,
+  avisoDelDiaDePago,
   avisoDeExcesoEnElRetiro,
   edicionDePagoVacia,
   formasDisponibles,
@@ -106,7 +106,7 @@ function usarEnvioDelPago(contexto: ContextoDelEnvio) {
   const { bloqueo, rechazo, porLaFecha, vigilar } = usarBloqueoDelPago(() => loQueSePaga(edicion.value));
 
   async function pagar(): Promise<boolean> {
-    errores.value = problemasDelPago(edicion.value);
+    errores.value = problemasDelPago(edicion.value, contexto.resumen().primerDia);
     if (Object.keys(errores.value).length > 0) return false;
     if (!(await confirmarElPago(edicion.value, contexto.resumen()))) return false;
     const clave = claves.para(edicion.value);
@@ -163,14 +163,17 @@ function excesoDelRetiro(datos: Datos, actual: { edicion: EdicionDePago; total: 
   return avisoDeExcesoEnElRetiro(actual.total, retiro?.disponible ?? null);
 }
 
+const periodoDe = ({ planilla }: Datos) => ({
+  desde: planilla.datos.value?.desde ?? '',
+  hasta: planilla.datos.value?.hasta ?? '',
+});
+
 /** Lo que conviene mirar antes de pagar y no impide el pago. */
 function avisosAntesDePagar(datos: Datos, actual: { edicion: Ref<EdicionDePago>; total: () => number | null }) {
   const { edicion, total } = actual;
   return {
     excesoDelRetiro: computed(() => excesoDelRetiro(datos, { edicion: edicion.value, total: total() })),
-    entregaAntesDelFin: computed(() =>
-      avisoDeEntregaAntesDelFin(edicion.value, datos.planilla.datos.value?.hasta ?? ''),
-    ),
+    entregaAntesDelFin: computed(() => avisoDelDiaDePago(edicion.value, periodoDe(datos))),
   };
 }
 
@@ -217,7 +220,8 @@ function datosDelResumen(
   const medio = nombreDelMedio(edicion, { medios, retiros: datos.retiros.datos.value });
   const planilla = datos.planilla.datos.value;
   const laAprobo = !!planilla?.aprobadaPor && planilla.aprobadaPor === medios.usuarioId;
-  return { total, medio, ultimoDia: planilla?.hasta ?? '', laAprobo };
+  const { desde: primerDia, hasta: ultimoDia } = periodoDe(datos);
+  return { total, medio, primerDia, ultimoDia, laAprobo };
 }
 
 /** El nombre de la cuenta, la chequera o el retiro de donde sale el dinero, para el resumen. */

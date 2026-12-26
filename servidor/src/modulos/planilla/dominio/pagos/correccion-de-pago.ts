@@ -69,6 +69,9 @@ const MESES = [
 
 export const fechaEnPalabras = (fecha: string): string => fecha.split('-').reverse().join('/');
 
+/** «noviembre de 2026». */
+export const mesConAnio = (fecha: string): string => `${MESES[Number(fecha.slice(5, 7)) - 1]!} de ${fecha.slice(0, 4)}`;
+
 /** El ISR retenido cuenta en el mes en que se entregó; el IGSS sigue el de la planilla y no se mueve. */
 export function avisoDelMesDelIsr(antes: string, despues: string): AvisoDePago[] {
   if (antes.slice(0, 7) === despues.slice(0, 7)) return [];

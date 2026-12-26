@@ -15,6 +15,7 @@ import {
   type DependenciasDePagos,
 } from '../pagos/dependencias-de-pagos.js';
 import { conAvisoDeAproboYPaga, dejarRastroDeAproboYPaga, exigirQuienAproboNoPaga } from '../pagos/doble-control.js';
+import { avisosDelDiaDeEntrega, exigirDiaDeEntrega, type DiaDelPago } from '../pagos/dia-de-entrega.js';
 import { fichaDelPagoPorId } from '../pagos/ficha-del-pago.js';
 import { RegistradorDePagos } from '../pagos/registrador-de-pagos.js';
 import { DesgloseDelRetiro } from './desglose-del-retiro.js';
@@ -60,15 +61,25 @@ export class RepartirRetiro {
         exigirRetiroAbierto(retiro);
         const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
         const recibos = await this.registrador.recibosPagables(solicitud.reciboIds);
-        await this.exigirCustodioConAlcance(retiro, recibos);
-        await this.exigirSaldo(retiro, recibos);
+        const dia = { reciboIds: solicitud.reciboIds, dia: fecha };
+        await this.exigirQueSePuedaRepartir(retiro, { recibos, dia });
         const aviso = await this.exigirDobleControl(operador, { retiro, recibos, fecha });
         const pago = await this.repartir(operador, { retiro, recibos, fecha });
         await dejarRastroDeAproboYPaga(this.dependencias, { pagoId: pago.id, aviso });
-        const avisos = conAvisoDeAproboYPaga(await this.avisos(recibos, fecha), aviso);
+        const delDia = await avisosDelDiaDeEntrega(this.dependencias, { operador, ...dia });
+        const avisos = conAvisoDeAproboYPaga([...delDia, ...(await this.avisos(recibos, fecha))], aviso);
         return fichaDelPagoPorId(this.dependencias, pago.id, { vista, avisos });
       },
     );
+  }
+
+  private async exigirQueSePuedaRepartir(
+    retiro: RetiroDePlanilla,
+    { recibos, dia }: { recibos: ReciboPorPagar[]; dia: DiaDelPago },
+  ): Promise<void> {
+    await exigirDiaDeEntrega(this.dependencias, dia);
+    await this.exigirCustodioConAlcance(retiro, recibos);
+    await this.exigirSaldo(retiro, recibos);
   }
 
   /** Si el custodio no ve algún recibo, nadie más puede marcarlo (S14) y el retiro no se liquidaría nunca. */

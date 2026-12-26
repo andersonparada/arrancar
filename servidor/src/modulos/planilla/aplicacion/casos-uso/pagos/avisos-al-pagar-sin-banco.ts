@@ -3,6 +3,7 @@ import { avisosDeBancarizacion, type AvisoDePago } from '../../../dominio/pagos/
 import type { ReciboPorPagar } from '../../../dominio/pagos/datos-de-pago.js';
 import { totalDeLosRecibos } from '../../../dominio/pagos/reglas-de-pago.js';
 import { avisosDelIsr } from './avisos-del-dia-de-entrega.js';
+import { avisosDelDiaDeEntrega } from './dia-de-entrega.js';
 import type { DependenciasDePagos } from './dependencias-de-pagos.js';
 
 interface PagoEnEfectivo {
@@ -25,7 +26,10 @@ export async function avisosAlPagar(dependencias: DependenciasDePagos, pago: Pag
     recibos.map((recibo) => ({ nombre: recibo.nombreDelTrabajador, montoCentavos: recibo.netoCentavos })),
     await dependencias.politicas.umbralDeBancarizacion(entregadoEl),
   );
-  return [...bancarizacion, ...(await avisosDelOtroDia(dependencias, pago))];
+  const reciboIds = recibos.map(({ reciboId }) => reciboId);
+  const dia = entregadoEl < pago.fecha ? entregadoEl : pago.fecha;
+  const adelantado = await avisosDelDiaDeEntrega(dependencias, { operador: pago.operador, reciboIds, dia });
+  return [...adelantado, ...bancarizacion, ...(await avisosDelOtroDia(dependencias, pago))];
 }
 
 async function avisosDelOtroDia(dependencias: DependenciasDePagos, pago: PagoEnEfectivo): Promise<AvisoDePago[]> {

@@ -22,6 +22,7 @@ import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { planillaParaModificar } from '../planillas/dependencias-de-planillas.js';
 import { exigirAlcanceCompletoDelPago } from './alcance-del-pago.js';
 import { avisosDelIsr } from './avisos-del-dia-de-entrega.js';
+import { avisosDelDiaDeEntrega, exigirDiaDeEntrega } from './dia-de-entrega.js';
 import { CorregirFechaConPartidas } from './corregir-fecha-con-partidas.js';
 import {
   ejecutarUnaVezEnPagos,
@@ -99,6 +100,9 @@ export class CorregirPago {
       pagador: exigirPagador(solicitud.pagador),
       constancias: constanciasQueCambian(pago, solicitud.constancias ?? []),
     };
+    await exigirDiaDeEntrega(this.dependencias, {
+      ...{ reciboIds: vigentesDe(pago), dia: cambios.fechaDeEntrega, campo: 'fechaDeEntrega' },
+    });
     exigirAlgunCambio(pago, cambios);
     return { pago, cambios, motivo: exigirMotivoDePago(solicitud.motivo) };
   }
@@ -167,12 +171,17 @@ export class CorregirPago {
     });
   }
 
-  private async avisos(operador: Operador, { pago, cambios }: Correccion, situacion: Situacion) {
+  /** El día adelantado se avisa siempre, aunque la corrección solo cambie quién pagó. */
+  private async avisos(operador: Operador, datos: Correccion, situacion: Situacion) {
+    const { pago, cambios } = datos;
     const antes = diaDeEntrega(pago);
     const despues = cambios.fechaDeEntrega;
-    if (antes === despues) return [];
+    const adelantado = await avisosDelDiaDeEntrega(this.dependencias, {
+      ...{ operador, reciboIds: vigentesDe(pago), dia: despues },
+    });
+    if (antes === despues) return adelantado;
     const cambio = { operador, reciboIds: vigentesDe(pago), antes, despues };
-    const avisos: AvisoDePago[] = [...(await avisosDelIsr(this.dependencias, cambio))];
+    const avisos: AvisoDePago[] = [...adelantado, ...(await avisosDelIsr(this.dependencias, cambio))];
     if (diciembreCerrado(situacion.abiertos, { antes: pago.fecha, despues })) avisos.push(AVISO_DE_DICIEMBRE_CERRADO);
     return [...avisos, ...situacion.revision.avisos, AVISO_DE_LA_BOLETA];
   }

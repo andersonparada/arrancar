@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  avisoDeEntregaAntesDelFin,
+  avisoDelDiaDePago,
   avisoDeExcesoEnElRetiro,
   datosDeCheques,
   datosDePagoSinBanco,
@@ -120,7 +120,7 @@ describe('la fecha de entrega', () => {
 
   it('en el mismo mes, avisa solo de una fecha escrita anterior al último día de la planilla', () => {
     const aviso = (fecha: string, forma: 'sin_banco' | 'guardado' | 'transferencia' = 'guardado') =>
-      avisoDeEntregaAntesDelFin({ ...edicion, forma, fecha }, '2026-03-15', '2026-03-14');
+      avisoDelDiaDePago({ ...edicion, forma, fecha }, { desde: '2026-03-01', hasta: '2026-03-15' }, '2026-03-14');
 
     expect(aviso('2026-03-13', 'sin_banco')).toContain('puede pagar así');
     expect(aviso('2026-03-13')).toContain('ya se contó después');
@@ -131,11 +131,11 @@ describe('la fecha de entrega', () => {
   });
 
   const DEL_CRUCE =
-    'La entrega queda en diciembre de 2026 y la planilla termina el 03/01/2027. Puede pagar así: el pago se registra en diciembre y el costo de la planilla, en enero. Avise a su contador antes de cerrar diciembre.';
+    'La entrega queda en diciembre de 2026 y la planilla termina el 03/01/2027. Puede pagar así: el pago se registra en diciembre y el costo de la planilla, en enero. Avise a su contador.';
 
   it('avisa del cruce de mes con la fecha vacía (hoy) o escrita, en las dos formas en efectivo', () => {
     const aviso = (fecha: string, forma: 'sin_banco' | 'guardado' | 'transferencia' = 'sin_banco') =>
-      avisoDeEntregaAntesDelFin({ ...edicion, forma, fecha }, '2027-01-03', '2026-12-31');
+      avisoDelDiaDePago({ ...edicion, forma, fecha }, { desde: '2026-12-21', hasta: '2027-01-03' }, '2026-12-31');
 
     expect(aviso('')).toBe(DEL_CRUCE);
     expect(aviso('2026-12-30', 'guardado')).toContain('ya se contó después del 30/12/2026');
@@ -143,8 +143,14 @@ describe('la fecha de entrega', () => {
   });
 
   it('no avisa si la entrega cae en el mes siguiente al fin de la planilla: es una deuda normal al cierre', () => {
-    expect(avisoDeEntregaAntesDelFin(edicion, '2026-12-27', '2027-01-02')).toBeNull();
-    expect(avisoDeEntregaAntesDelFin({ ...edicion, fecha: '2027-01-02' }, '2026-12-27', '2027-01-05')).toBeNull();
+    expect(avisoDelDiaDePago(edicion, { desde: '2026-12-21', hasta: '2026-12-27' }, '2027-01-02')).toBeNull();
+    expect(
+      avisoDelDiaDePago(
+        { ...edicion, fecha: '2027-01-02' },
+        { desde: '2026-12-21', hasta: '2026-12-27' },
+        '2027-01-05',
+      ),
+    ).toBeNull();
   });
 
   it('la confirmación repite el aviso del cruce de mes', () => {

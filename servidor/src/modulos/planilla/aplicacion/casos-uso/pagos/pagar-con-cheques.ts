@@ -11,6 +11,7 @@ import {
   type DependenciasDePagos,
 } from './dependencias-de-pagos.js';
 import { conAvisoDeAproboYPaga, dejarRastroDeAproboYPaga, exigirQuienAproboNoPaga } from './doble-control.js';
+import { avisosDelDiaDeEntrega, exigirDiaDeEntrega } from './dia-de-entrega.js';
 import { fichaDelPagoPorId } from './ficha-del-pago.js';
 import { avisosDeBancos } from './pagar-por-transferencia.js';
 import { RegistradorDePagos } from './registrador-de-pagos.js';
@@ -55,11 +56,17 @@ export class PagarConCheques {
       async () => {
         await exigirBancos(this.dependencias.bancos, operador);
         const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
-        const recibos = await this.registrador.recibosPagables(solicitud.cheques.map(({ reciboId }) => reciboId));
+        const reciboIds = solicitud.cheques.map(({ reciboId }) => reciboId);
+        const recibos = await this.registrador.recibosPagables(reciboIds);
+        await exigirDiaDeEntrega(this.dependencias, { reciboIds, dia: fecha });
         const resultado: PagoDto[] = [];
         for (const [indice, cheque] of solicitud.cheques.entries()) {
           const avisos = await this.pagarUno(operador, { cheque, recibo: recibos[indice]!, fecha });
-          resultado.push(await fichaDelPagoPorId(this.dependencias, avisos.pagoId, { vista, avisos: avisos.avisos }));
+          const adelantado = await avisosDelDiaDeEntrega(this.dependencias, {
+            ...{ operador, dia: fecha, reciboIds: [cheque.reciboId] },
+          });
+          const todos = [...adelantado, ...avisos.avisos];
+          resultado.push(await fichaDelPagoPorId(this.dependencias, avisos.pagoId, { vista, avisos: todos }));
         }
         return resultado;
       },

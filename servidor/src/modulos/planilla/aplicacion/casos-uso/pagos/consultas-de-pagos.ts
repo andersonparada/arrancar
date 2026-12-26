@@ -1,6 +1,7 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EstadoDelRetiro, PagoDePlanilla } from '../../../dominio/pagos/datos-de-pago.js';
+import { inicioQueManda } from '../../../dominio/pagos/limite-del-dia-de-entrega.js';
 import { proyectarPago, proyectarRetiro, type PagoDto, type RetiroDto } from '../../dto/pago.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { FiltroDePagos } from '../../puertos/puertos-de-pagos.js';
@@ -40,12 +41,19 @@ export class ObtenerPago {
       const ficha = {
         ...(await fichaDelPago(this.dependencias, pago, { vista: datos.vista })),
         ...(await this.correcciones(pago)),
+        ...(await this.planillaDelDia(pago)),
       };
       if (pago.forma !== 'efectivo_sin_banco') return ficha;
       const documento = { pagoDePlanillaId: pago.id };
       const salio = await this.dependencias.dineroGuardado.salioDeAhi(operador, documento);
       return { ...ficha, salioDelDineroGuardado: salio };
     });
+  }
+
+  /** Desde qué planilla se mide el día de entrega, para que la pantalla lo adelante al corregir. */
+  private async planillaDelDia(pago: PagoDePlanilla) {
+    const vigentes = pago.recibos.filter((r) => r.vigente).map((r) => r.reciboId);
+    return { inicioDeLaPlanilla: inicioQueManda(await this.dependencias.consultas.periodosDe(vigentes)) };
   }
 
   private async correcciones(pago: PagoDePlanilla) {

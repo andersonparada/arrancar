@@ -1,3 +1,4 @@
+import { diaMuyAnterior } from './limite-de-entrega';
 import type { ConstanciaDeEntrega, DatosDeCorreccionDePago, Pago } from '../../servicios/pagos.tipos';
 
 /** Las respuestas a «¿El dinero sí se entregó?» al anular un pago hecho con lo guardado. */
@@ -29,6 +30,8 @@ export interface EdicionDeCorreccion {
   pagador: string;
   personas: PersonaPorCorregir[];
   motivo: string;
+  /** El primer día de la planilla: con él se adelanta el rechazo o el aviso del día. */
+  inicio: string;
 }
 
 export const correccionCerrada = (): EdicionDeCorreccion => ({
@@ -37,6 +40,7 @@ export const correccionCerrada = (): EdicionDeCorreccion => ({
   pagador: '',
   personas: [],
   motivo: '',
+  inicio: '',
 });
 
 /** Lo que dice hoy el pago, listo para cambiarlo. */
@@ -52,6 +56,7 @@ export const correccionDe = (pago: Pago): EdicionDeCorreccion => ({
       constancia: constancia ?? '',
     })),
   motivo: '',
+  inicio: pago.inicioDeLaPlanilla ?? '',
 });
 
 export function problemasDeCorreccion(edicion: EdicionDeCorreccion, hoy: string): Record<string, string> {
@@ -60,6 +65,8 @@ export function problemasDeCorreccion(edicion: EdicionDeCorreccion, hoy: string)
   if (!fechaDeEntrega || fechaDeEntrega > hoy) {
     problemas.fechaDeEntrega = 'Escriba qué día se entregó el dinero: hoy o antes.';
   }
+  const lejano = diaMuyAnterior(fechaDeEntrega, edicion.inicio);
+  if (lejano) problemas.fechaDeEntrega = lejano;
   const quien = pagador.trim().length;
   if (quien < 3 || quien > 150) problemas.pagador = 'Escriba quién pagó (de 3 a 150 letras).';
   const largo = motivo.trim().length;

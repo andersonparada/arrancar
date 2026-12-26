@@ -9,6 +9,7 @@ import type {
   ReciboPorPagar,
   RetiroDePlanilla,
 } from '../../dominio/pagos/datos-de-pago.js';
+import type { PeriodoDelRecibo } from '../../dominio/pagos/limite-del-dia-de-entrega.js';
 import type { CuentaDelRecibo } from '../../dominio/pagos/avisos-de-pago.js';
 
 /** Un pago por guardar: lo que el servidor calculó, con los recibos que cubre. */
@@ -140,6 +141,8 @@ export interface FiltroDePagos {
 export interface ConsultasDePagos {
   /** Los recibos con su planilla y neto, con el candado de cada uno hasta el fin de la transacción. */
   recibosPorPagar(ids: readonly string[]): Promise<ReciboPorPagar[]>;
+  /** La planilla de cada recibo y, en un finiquito, el fin de la relación: para medir el día en que se paga. */
+  periodosDe(reciboIds: readonly string[]): Promise<PeriodoDelRecibo[]>;
   /** La localidad y el grupo de cada recibo (se copian al pago para el alcance, S4). */
   alcanceDe(ids: readonly string[]): Promise<Map<string, { localidadId: string; grupoDePagoId: string }>>;
   /** Los datos de la cuenta bancaria de cada trabajador, completos: solo para armar el pago o el archivo del banco. */

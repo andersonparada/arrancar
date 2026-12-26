@@ -6,7 +6,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
-import { PeriodoContableCerrado } from '../../../dominio/errores-de-planilla.js';
+import { DineroEnPeriodoCerrado } from '../../../dominio/errores-de-planilla.js';
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import type { PagoDePlanilla, RetiroDePlanilla } from '../../../dominio/pagos/datos-de-pago.js';
 import { RequiereBancos } from '../../../dominio/pagos/errores-de-pago.js';
@@ -68,22 +68,45 @@ export async function exigirBancos(bancos: OrdenesABancos, operador: Operador): 
   if (!(await bancos.estaActivo(operador))) throw new RequiereBancos();
 }
 
+type ParaLaFecha = Pick<DependenciasDePagos, 'reloj' | 'periodos'>;
+
+/** La fecha pedida (hoy si falta), real y no futura, y si su período contable admite cambios. */
+async function fechaElegida(
+  { reloj, periodos }: ParaLaFecha,
+  operador: Operador,
+  fecha: string | null | undefined,
+): Promise<{ elegida: string; abierta: boolean }> {
+  const hoy = await reloj.hoy(operador);
+  const elegida = fecha ?? hoy;
+  exigirFechaDePago(elegida, hoy);
+  return { elegida, abierta: (await periodos.estadoDe(operador, elegida)).abierta };
+}
+
 /** La fecha del pago o del retiro (hoy si falta): real, no futura y en un período contable abierto. */
 export async function fechaDeOperacion(
-  dependencias: Pick<DependenciasDePagos, 'reloj' | 'periodos'>,
+  dependencias: ParaLaFecha,
   operador: Operador,
   fecha: string | null | undefined,
 ): Promise<string> {
-  const hoy = await dependencias.reloj.hoy(operador);
-  const elegida = fecha ?? hoy;
-  exigirFechaDePago(elegida, hoy);
-  await exigirPeriodoAbierto(dependencias.periodos, operador, elegida);
+  const { elegida, abierta } = await fechaElegida(dependencias, operador, fecha);
+  if (!abierta) throw new DineroEnPeriodoCerrado(elegida);
   return elegida;
 }
 
-/** Pregunta a Contabilidad (si está activa) si la fecha admite cambios. @throws PeriodoContableCerrado */
+/** La de un pago en efectivo, que además admite anotar hoy y dejar escrito el día en que se entregó. */
+export async function fechaDeEntregaEnEfectivo(
+  dependencias: ParaLaFecha,
+  operador: Operador,
+  fecha: string | null | undefined,
+): Promise<string> {
+  const { elegida, abierta } = await fechaElegida(dependencias, operador, fecha);
+  if (!abierta) throw new DineroEnPeriodoCerrado(elegida, { conDiaDeEntrega: true });
+  return elegida;
+}
+
+/** Pregunta a Contabilidad (si está activa) si la fecha admite cambios. @throws DineroEnPeriodoCerrado */
 export async function exigirPeriodoAbierto(periodos: PeriodosContables, operador: Operador, fecha: string) {
-  if (!(await periodos.estadoDe(operador, fecha)).abierta) throw new PeriodoContableCerrado(fecha);
+  if (!(await periodos.estadoDe(operador, fecha)).abierta) throw new DineroEnPeriodoCerrado(fecha);
 }
 
 /** @throws RecursoNoEncontrado si no existe, es de otra empresa o el usuario no lo ve. */

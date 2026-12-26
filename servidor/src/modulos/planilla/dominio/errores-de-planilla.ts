@@ -148,6 +148,23 @@ export class PeriodoContableCerrado extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Mover dinero con fecha de un mes cerrado: dice la fecha como se muestra y qué hacer. */
+export class DineroEnPeriodoCerrado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'periodo_contable_cerrado';
+
+  constructor(fecha: string, { conDiaDeEntrega = false } = {}) {
+    const escrita = fecha.split('-').reverse().join('/');
+    const salida = conDiaDeEntrega
+      ? 'Anótelo con la fecha de hoy (deje vacía la «Fecha de entrega», o use «Anotarlo hoy», que guarda además el ' +
+        'día en que se entregó)'
+      : 'Use la fecha de hoy';
+    super(
+      `No se puede registrar dinero con fecha ${escrita}: ese mes ya está cerrado en la contabilidad. ${salida}, ` +
+        'o pida a su contador que reabra el mes.',
+    );
+  }
+}
+
 /** Una planilla con pagos vigentes no se anula: se anulan primero sus pagos. */
 export class PlanillaConPagos extends ReglaDeNegocioInfringida {
   readonly codigo = 'planilla_con_pagos';

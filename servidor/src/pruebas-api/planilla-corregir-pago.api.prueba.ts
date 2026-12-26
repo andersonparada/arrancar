@@ -232,4 +232,30 @@ describe('cuando los libros ya no se mueven', () => {
     expect([await isrDe('2026-03-01'), await isrDe('2026-04-01')]).toEqual(['400.00', '0.00']);
     expect((await bien(e.dueno.get(SALIDAS))).filas[0]).toMatchObject({ entregadoEl: '2026-03-31' });
   });
+
+  it('ni al corregir ni con el dinero guardado se acepta un año mal escrito', async () => {
+    const [vigente] = (await bien(e.dueno.get(`${RUTA_DE_PAGOS}?estado=vigente`))) as { id: string }[];
+
+    const corregido = await corregir(vigente!.id, { fechaDeEntrega: '2019-03-01' });
+    const soloElPagador = await corregir(vigente!.id, { fechaDeEntrega: '2026-01-28', pagador: 'Don Luis' });
+
+    expect([corregido, soloElPagador].map((r) => r.cuerpo.error?.codigo)).toEqual([
+      'dia_de_entrega_muy_anterior',
+      'dia_de_entrega_muy_anterior',
+    ]);
+    expect((await ficha(vigente!.id)).inicioDeLaPlanilla).toBe('2026-03-01');
+  });
+
+  it('un pago con fecha de un mes cerrado dice la fecha como se muestra y qué hacer', async () => {
+    const respuesta = await e.dueno.post(`${RUTA_DE_PAGOS}/sin-banco`, {
+      ...{ recibos: [{ reciboId, constancia: 'firma' }], pagador: CAJA, delDineroGuardado: true, fecha: '2026-03-30' },
+    });
+
+    expect(respuesta.cuerpo.error).toMatchObject({
+      codigo: 'periodo_contable_cerrado',
+      mensaje: expect.stringContaining(
+        'No se puede registrar dinero con fecha 30/03/2026: ese mes ya está cerrado en la contabilidad. Anótelo',
+      ),
+    });
+  });
 });

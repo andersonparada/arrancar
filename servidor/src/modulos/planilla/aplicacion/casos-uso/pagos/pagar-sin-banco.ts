@@ -8,11 +8,12 @@ import type { PagoPorGuardar } from '../../puertos/puertos-de-pagos.js';
 import type { PagoDto } from '../../dto/pago.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { armarElPago, reservarElPago } from './armado-del-pago.js';
+import { exigirDiaDeEntrega } from './dia-de-entrega.js';
 import { avisosAlPagar } from './avisos-al-pagar-sin-banco.js';
 import {
   ejecutarUnaVezEnPagos,
   exigirMontosParaPagar,
-  fechaDeOperacion,
+  fechaDeEntregaEnEfectivo,
   type DependenciasDePagos,
 } from './dependencias-de-pagos.js';
 import { conAvisoDeAproboYPaga, dejarRastroDeAproboYPaga, exigirQuienAproboNoPaga } from './doble-control.js';
@@ -90,11 +91,12 @@ export class PagarSinBanco {
   private async pagarYSacar(operador: Operador, datos: PedidoRevisado): Promise<PagoDto> {
     const { solicitud, vista, pagador, constancias } = datos;
     await this.exigirDeDondeSale(operador, solicitud);
-    const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
+    const fecha = await fechaDeEntregaEnEfectivo(this.dependencias, operador, solicitud.fecha);
     const recibos = await this.registrador.recibosPagables(solicitud.recibos.map(({ reciboId }) => reciboId));
     if (solicitud.delDineroGuardado) await this.dependencias.dineroGuardado.tomarTurno(operador);
     const aviso = await exigirQuienAproboNoPaga(this.dependencias, { operador, recibos, decision: SIN_APROBACION });
     const entregadoEl = await this.diaDeEntrega(operador, solicitud.fechaDeEntrega, fecha);
+    await this.exigirDiasNoMuyAnteriores(recibos, { fecha, entregadoEl });
     const pago = await this.pagar(operador, { pagador, recibos, fecha, constancias, entregadoEl });
     await dejarRastroDeAproboYPaga(this.dependencias, { pagoId: pago.id, aviso });
     const delDia = await avisosAlPagar(this.dependencias, { operador, solicitud, recibos, fecha, entregadoEl });
@@ -102,6 +104,16 @@ export class PagarSinBanco {
     const ficha = await fichaDelPagoPorId(this.dependencias, pago.id, { vista, avisos });
     if (solicitud.delDineroGuardado) await this.sacarDeLoGuardado(operador, { pago, recibos });
     return ficha;
+  }
+
+  /** Se revisan las dos fechas: la de los libros y, si es otra, el día en que se entregó. */
+  private async exigirDiasNoMuyAnteriores(
+    recibos: ReciboPorPagar[],
+    { fecha, entregadoEl }: { fecha: string; entregadoEl: string },
+  ): Promise<void> {
+    const reciboIds = recibos.map(({ reciboId }) => reciboId);
+    await exigirDiaDeEntrega(this.dependencias, { reciboIds, dia: fecha });
+    await exigirDiaDeEntrega(this.dependencias, { reciboIds, dia: entregadoEl, campo: 'fechaDeEntrega' });
   }
 
   private async exigirDeDondeSale(operador: Operador, { delDineroGuardado }: SolicitudSinBanco): Promise<void> {

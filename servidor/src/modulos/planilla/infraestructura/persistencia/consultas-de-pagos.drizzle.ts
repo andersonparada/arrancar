@@ -8,7 +8,7 @@ import type {
   CuentaBancariaDelTrabajador,
   FiltroDePagos,
 } from '../../aplicacion/puertos/puertos-de-pagos.js';
-import { anotadoEn, hayIsrEn, ligasDelPago } from './consultas-de-correccion.drizzle.js';
+import { anotadoEn, hayIsrEn, ligasDelPago, periodosDeLosRecibos } from './consultas-de-correccion.drizzle.js';
 import type { PagoDePlanilla, ReciboPorPagar, RetiroDePlanilla } from '../../dominio/pagos/datos-de-pago.js';
 import { retiroDePlanilla } from './pagos.mapeadores.js';
 import { pagos } from './pagos.tablas.js';
@@ -56,6 +56,10 @@ export class ConsultasDePagosDrizzle implements ConsultasDePagos {
       estadoDePago: recibo.estadoDePago,
       netoCentavos: aCentavos(recibo.neto),
     }));
+  }
+
+  periodosDe(reciboIds: readonly string[]) {
+    return periodosDeLosRecibos(reciboIds);
   }
 
   async alcanceDe(ids: readonly string[]) {

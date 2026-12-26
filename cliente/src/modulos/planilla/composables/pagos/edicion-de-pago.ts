@@ -8,6 +8,7 @@ import type {
 } from '../../servicios/pagos.tipos';
 import { formatearFecha, formatearMes, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { fechaDeHoy } from '../cifras/fecha-de-hoy';
+import { avisoAntesDeLaPlanilla, diaMuyAnterior } from './limite-de-entrega';
 import { NOMBRE_DE_LO_GUARDADO } from './nombre-de-lo-guardado';
 
 /** Cómo se va a pagar: lo que el operador elige, no lo que el servidor guarda. */
@@ -81,10 +82,17 @@ function problemasDeSinBanco(edicion: EdicionDePago): Record<string, string> {
   return problemas;
 }
 
-/** Lo que falta o está mal antes de enviar, por campo; el servidor revisa lo demás. */
-export function problemasDelPago(edicion: EdicionDePago): Record<string, string> {
+/** El día en que sale el dinero: el escrito en las formas en efectivo; en las demás, hoy. */
+const diaDelPago = ({ forma, fecha, fechaDeEntrega }: EdicionDePago, hoy: string): string =>
+  (seEntregaEnMano(forma) && (fechaDeEntrega || fecha)) || hoy;
+
+/** Lo que falta o está mal antes de enviar, por campo; `primerDia` es el inicio de la planilla. */
+export function problemasDelPago(edicion: EdicionDePago, primerDia = ''): Record<string, string> {
   if (edicion.recibos.length === 0) return { recibos: 'Elija al menos un recibo para pagar.' };
-  if (seEntregaEnMano(edicion.forma)) return problemasDeSinBanco(edicion);
+  if (seEntregaEnMano(edicion.forma)) {
+    const lejano = diaMuyAnterior(edicion.fecha, primerDia);
+    return { ...problemasDeSinBanco(edicion), ...(lejano ? { fecha: lejano } : {}) };
+  }
   const requisito = FALTA_POR_FORMA[edicion.forma];
   if (!requisito) return {};
   const [campo, llave, mensaje] = requisito;
@@ -150,19 +158,34 @@ function avisoDeEntregaEnMesAnterior(edicion: EdicionDePago, ultimoDia: string, 
   const [mesDeEntrega, anio] = formatearMes(entrega).split(' ');
   const [mesDelCosto] = formatearMes(ultimoDia).split(' ');
   const sePuede = comoSigue(edicion.forma, entrega);
-  return `La entrega queda en ${mesDeEntrega} de ${anio} y la planilla termina el ${formatearFecha(ultimoDia)}. ${sePuede} el pago se registra en ${mesDeEntrega} y el costo de la planilla, en ${mesDelCosto}. Avise a su contador antes de cerrar ${mesDeEntrega}.`;
+  return `La entrega queda en ${mesDeEntrega} de ${anio} y la planilla termina el ${formatearFecha(ultimoDia)}. ${sePuede} el pago se registra en ${mesDeEntrega} y el costo de la planilla, en ${mesDelCosto}. Avise a su contador.`;
 }
 
-/** Lo que se avisa de la fecha de entrega, sin impedir el pago: el cruce de mes o, en el mismo mes, un día escrito antes del fin. */
-export function avisoDeEntregaAntesDelFin(
-  edicion: EdicionDePago,
-  ultimoDia: string,
-  hoy = fechaDeHoy(),
-): string | null {
+/** La planilla que se paga, para medir el día del pago. */
+export interface PeriodoQueSePaga {
+  desde: string;
+  hasta: string;
+}
+
+/** Desde el inicio de la planilla: el cruce de mes o, en el mismo mes, un día escrito antes del fin. */
+function avisoDesdeElInicio(edicion: EdicionDePago, ultimoDia: string, hoy: string): string | null {
   const cruceDeMes = avisoDeEntregaEnMesAnterior(edicion, ultimoDia, hoy);
   if (cruceDeMes) return cruceDeMes;
   if (!seEntregaEnMano(edicion.forma) || !edicion.fecha || edicion.fecha >= ultimoDia) return null;
   return `La fecha de entrega es anterior al último día de la planilla (${formatearFecha(ultimoDia)}). Revise que sea el día en que se entregó el dinero${edicion.forma === 'guardado' ? '; si el dinero guardado ya se contó después, no se podrá registrar con esa fecha.' : '; puede pagar así.'}`;
+}
+
+/**
+ * Lo que se dice del día del pago: antes del inicio de la planilla, el rechazo que viene o el aviso de adelanto; desde el
+ * inicio, lo de `avisoDesdeElInicio`.
+ */
+export function avisoDelDiaDePago(
+  edicion: EdicionDePago,
+  { desde, hasta }: PeriodoQueSePaga,
+  hoy = fechaDeHoy(),
+): string | null {
+  const dia = diaDelPago(edicion, hoy);
+  return diaMuyAnterior(dia, desde) ?? avisoAntesDeLaPlanilla(dia, desde) ?? avisoDesdeElInicio(edicion, hasta, hoy);
 }
 
 function conFechaDeEntrega({ forma, fecha, fechaDeEntrega }: EdicionDePago): string {
@@ -176,7 +199,8 @@ function conFechaDeEntrega({ forma, fecha, fechaDeEntrega }: EdicionDePago): str
 export interface DatosDelResumen {
   total: number | null;
   medio: string;
-  /** Último día de la planilla: con él se avisa la entrega que cae en un mes anterior. */
+  /** Primer y último día de la planilla: con ellos se avisa el pago adelantado o que cae en un mes anterior. */
+  primerDia?: string;
   ultimoDia: string;
   /** Quien va a pagar es quien aprobó la planilla: se le dice antes de confirmar. */
   laAprobo?: boolean;
@@ -187,9 +211,12 @@ export function resumenDelPago(edicion: EdicionDePago, datos: DatosDelResumen): 
   const personas = edicion.recibos.length === 1 ? '1 recibo' : `${edicion.recibos.length} recibos`;
   const cifra = datos.total === null ? '' : ` por ${formatearMonto(centavosATexto(datos.total))}`;
   const medio = seEntregaEnMano(edicion.forma) ? edicion.pagador.trim() : datos.medio;
-  const cruceDeMes = avisoDeEntregaEnMesAnterior(edicion, datos.ultimoDia, fechaDeHoy());
+  const hoy = fechaDeHoy();
+  const deLaFecha =
+    avisoAntesDeLaPlanilla(diaDelPago(edicion, hoy), datos.primerDia ?? '') ??
+    avisoDeEntregaEnMesAnterior(edicion, datos.ultimoDia, hoy);
   const aprobo = datos.laAprobo ? ' Atención: usted aprobó esta planilla y también la paga.' : '';
-  return `Se van a pagar ${personas}${cifra}: ${PREGUNTA_POR_FORMA[edicion.forma]} ${medio}.${conFechaDeEntrega(edicion)} Quedará registrado a su nombre y ${comoSeDeshace(edicion.forma)}.${aprobo}${cruceDeMes ? ` ${cruceDeMes}` : ''}`;
+  return `Se van a pagar ${personas}${cifra}: ${PREGUNTA_POR_FORMA[edicion.forma]} ${medio}.${conFechaDeEntrega(edicion)} Quedará registrado a su nombre y ${comoSeDeshace(edicion.forma)}.${aprobo}${deLaFecha ? ` ${deLaFecha}` : ''}`;
 }
 
 /** Una ayuda, no una regla: si lo que se reparte pasa de lo que queda del retiro, se dice antes de que el servidor lo rechace. */

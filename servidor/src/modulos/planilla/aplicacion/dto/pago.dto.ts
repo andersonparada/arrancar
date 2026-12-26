@@ -45,6 +45,8 @@ export interface PagoDto {
   /** Solo en la ficha de un pago en efectivo: salió del dinero guardado y su anulación lo devuelve allí. */
   salioDelDineroGuardado?: boolean;
   fechaDeEntrega: string | null;
+  /** Solo en la ficha: el primer día de la planilla más reciente de sus recibos vigentes. */
+  inicioDeLaPlanilla?: string | null;
   reemplazaAId: string | null;
   corregidoEn: string | null;
   corregidoPor: string | null;

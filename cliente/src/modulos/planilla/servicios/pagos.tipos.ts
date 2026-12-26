@@ -43,6 +43,8 @@ export interface Pago {
   salioDelDineroGuardado?: boolean;
   /** El día en que se entregó el efectivo, si no es `fecha` (la de los libros). */
   fechaDeEntrega?: string | null;
+  /** Solo en la ficha: el primer día de la planilla más reciente del pago. */
+  inicioDeLaPlanilla?: string | null;
   corregidoEn?: string | null;
   motivoDeCorreccion?: string | null;
   /** Solo en la ficha. */
