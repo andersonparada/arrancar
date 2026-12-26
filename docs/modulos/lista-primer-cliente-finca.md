@@ -379,7 +379,7 @@ Si el papá dice que Oficina cierra el trato con el comprador, se le suma `cuent
 
 **Roles.** La pantalla solo tiene casillas (H1): es molesto, pero se hace una vez. Después de armar cada rol, comparar lo guardado contra la lista.
 
-**Rol Oficina** (**92** permisos; módulo, y luego recurso: acciones). Entrar una vez con él a «Registrar factura», «Asistencia del día» y la ficha de planilla: esa combinación no se ha probado. No lleva `cuentas-por-pagar.documentos.autorizar`, para que quien registra y paga no autorice; se le devuelve si la pregunta 7 dice que el dueño no entrará a autorizar. Tampoco lleva `cuentas-por-pagar.pagos.anular` ni `pagos.efectivo-sin-bancarizar`: los usa el dueño. `pagos.pagar-en-efectivo` y `salidas-de-valores.crear` (los dos están en la lista) son los que ofrecen «Pagar con el dinero guardado».
+**Rol Oficina** (**98** permisos; módulo, y luego recurso: acciones). Entrar una vez con él a «Registrar factura», «Asistencia del día» y la ficha de planilla: esa combinación no se ha probado. No lleva `cuentas-por-pagar.documentos.autorizar`, para que quien registra y paga no autorice; se le devuelve si la pregunta 7 dice que el dueño no entrará a autorizar. Tampoco lleva `cuentas-por-pagar.pagos.anular` ni `pagos.efectivo-sin-bancarizar`: los usa el dueño. `pagos.pagar-en-efectivo` y `salidas-de-valores.crear` (los dos están en la lista) son los que ofrecen «Pagar con el dinero guardado».
 
 - `bancos`. bancos: ver; **chequeras: ver;** cheques: emitir, ver; conceptos: ver; cuentas-bancarias: ver; movimientos: ver; notas: crear, ver; saldos-por-cuenta: ver; transferencias: ver.
 - `clientes`. crear, editar.
@@ -390,10 +390,12 @@ Si el papá dice que Oficina cierra el trato con el comprador, se le suma `cuent
 - `libro-de-compras`. conceptos-de-gasto: ver; documentos: crear, ver; libro: ver; periodos: ver; combustibles: ver.
 - `libro-de-ventas`. conceptos-de-ingreso: ver; documentos: ver; **retenciones: ver**.
 - `parcelas`. parcelas: ver.
-- `planilla`. **anticipos: pagar;** conceptos: ver; **descuentos: ver;** **dias-de-cuadrilla: editar, ver;** grupos-de-pago: ver, ver-todos; labores: ver; montos: ver; novedades: crear, ver; pagos: pagar, ver; planillas: calcular, crear, ver; precios-de-labor: crear, ver; puestos: ver; **reportes: ver;** trabajadores: crear, ver.
+- `planilla`. **anticipos: pagar;** conceptos: ver; **cuadrillas: crear, editar, ver;** **horarios-cortos: anular, crear, ver;** **descuentos: ver;** **dias-de-cuadrilla: editar, ver;** grupos-de-pago: ver, ver-todos; labores: ver; montos: ver; novedades: crear, ver; pagos: pagar, ver; planillas: calcular, crear, ver; precios-de-labor: crear, ver; puestos: ver; **reportes: ver;** trabajadores: crear, ver.
 - `proveedores`. crear, editar.
 - `terceros`. crear, editar, ver.
 - `empresas`. ver; localidades: ver.
+
+Oficina fija desde Cuadrillas el horario corto de la semana (p. ej. el sábado de medio día), antes del primer día que se anote.
 
 Oficina encuentra y reimprime una venta en «Ventas», pero no la anula (no lleva `cuentas-por-cobrar.ventas.anular`): la anula el dueño.
 
