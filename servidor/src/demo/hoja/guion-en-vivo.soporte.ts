@@ -188,11 +188,14 @@ function personasAEnviar({ personas }: PantallaDeLaCuadrilla, tarjetas: Tarjeta[
     }));
 }
 
-/** «El día de la cuadrilla» del minuto 1 a 6: lo propuesto, menos los que cortan, y el corte de papaya. */
-export async function anotarElDiaDeLaFinca(sesiones: SesionesDeDemo, fecha: string): Promise<void> {
+/**
+ * «El día de la cuadrilla» del minuto 1 a 6: lo propuesto, menos los que cortan, y el corte de papaya. En asueto la
+ * pantalla no propone a nadie presente: `comoEl` es el día del que se toma la gente que sí vino.
+ */
+export async function anotarElDiaDeLaFinca(sesiones: SesionesDeDemo, fecha: string, comoEl = fecha): Promise<void> {
   const caporal = await sesiones.de(CAPORAL_DE_LA_FINCA);
   const duena = await sesiones.de(DUENA_DE_LA_FINCA);
-  const pantalla = await pantallaDe(caporal, fecha);
+  const pantalla = await pantallaDe(caporal, comoEl);
   const ciclos = await duena.get<{ id: string; codigo: string }[]>('/api/cultivos/ciclos');
   const tarjetas = tarjetasDelGuion(pantalla, ciclos.find(({ codigo }) => codigo === 'P-1')!.id);
   await caporal.post('/api/planilla/dias-de-cuadrilla', {
