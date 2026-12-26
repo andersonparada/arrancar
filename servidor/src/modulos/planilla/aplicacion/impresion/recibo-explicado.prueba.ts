@@ -280,7 +280,7 @@ describe('las fechas y el NIT de lo que se entrega', () => {
       expect.arrayContaining([
         ['NIT', '1234567-9'],
         ['Desde', '14/12/2026'],
-        ['Fecha de pago', '21/12/2026'],
+        ['Pago previsto', '21/12/2026'],
       ]),
     );
   });

@@ -28,13 +28,17 @@ export function detallesDeLaTarjeta(planilla: Planilla, nombreDelGrupo: string):
   return detalles;
 }
 
+const detalleDeLaEntrega = (entrega: Planilla['entrega']): DetalleDeRegistro[] =>
+  entrega ? [{ etiqueta: entrega.varias ? 'Última entrega' : 'Pagada el', valor: formatearFecha(entrega.fecha) }] : [];
+
 /** Los datos de la ficha; lo que no ha pasado (calculada, aprobada, anulada) no se muestra. */
 export function detallesDeLaFicha(planilla: Planilla, nombreDelGrupo: string): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
     { etiqueta: 'Planilla', valor: `${numeroDePlanilla(planilla)} · ${nombreDelTipoDePlanilla(planilla.tipo)}` },
     { etiqueta: 'Grupo de pago', valor: nombreDelGrupo },
     { etiqueta: 'Período', valor: periodo(planilla) },
-    { etiqueta: 'Fecha de pago', valor: formatearFecha(planilla.fechaDePago) },
+    { etiqueta: 'Pago previsto', valor: formatearFecha(planilla.fechaDePago) },
+    ...detalleDeLaEntrega(planilla.entrega),
     { etiqueta: 'Fecha de devengo', valor: formatearFecha(planilla.fechaDeDevengo) },
     { etiqueta: 'Mes del IGSS', valor: formatearFecha(planilla.mesDeSeguridadSocial) },
   ];

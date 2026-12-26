@@ -8749,3 +8749,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-26 — Finca ALTA-CAMPO.** Toda labor nueva dice en qué se trabaja (y se enlaza con Cultivos), Oficina crea
   labores y completa el día, la planilla avisa los días sin anotar (pide un motivo, configurable) y no se aprueba con una
   localidad sin departamento. Sin migración. Decisiones y pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §29.
+- **2026-12-26 — ALTA-HOJA (primera finca).** La hoja de alta se reescribe en el orden real, con quién hace cada paso y una
+  prueba de salida (Oficina: 100 permisos). La caja sin bodega dice quién la arregla, la planilla separa el pago previsto
+  de la entrega real, el costo de la mano de obra nombra los destinos, y textos de «Nuevo pago», inicio contable,
+  localidad y guía de alta. Sin migraciones ni permisos nuevos. Decisiones y pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §29.

@@ -1,3 +1,5 @@
+import { PASOS_ENTRE_MODULOS } from '@/modulos/pasos-de-alta';
+
 /** Una configuración con valor de fábrica que, aun sin estar pendiente, se decide al dar de alta. */
 export interface ConfiguracionPorRevisar {
   claves: string[];
@@ -13,6 +15,7 @@ const POR_REVISAR: ConfiguracionPorRevisar[] = [
     texto:
       'Si la mano de obra de las siembras se anota en «El día de la cuadrilla»: elija la planilla como origen de los jornales y ponga desde qué fecha.',
   },
+  ...PASOS_ENTRE_MODULOS,
   {
     claves: ['planilla.aprobacion.misma_persona'],
     modulos: ['planilla'],

@@ -11,6 +11,12 @@ export interface VistaDeMontos {
   verNovedades?: boolean;
 }
 
+/** El día en que se entregó el último pago de una planilla pagada; `varias` si hubo entregas en días distintos. */
+export interface EntregaDePlanilla {
+  fecha: string;
+  varias: boolean;
+}
+
 /** Una planilla como la ve la pantalla. Los totales van como texto con dos decimales, o `null` sin permiso de ver montos. */
 export interface PlanillaDto {
   id: string;
@@ -22,6 +28,8 @@ export interface PlanillaDto {
   desde: string;
   hasta: string;
   fechaDePago: string;
+  /** Solo al pedir una planilla pagada; `fechaDePago` es la prevista. */
+  entrega?: EntregaDePlanilla;
   fechaDeDevengo: string;
   mesDeSeguridadSocial: string;
   estado: EstadoDePlanilla;

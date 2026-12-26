@@ -13,7 +13,7 @@ import {
 /** El costo repartido de cada recibo, por destino, localidad y departamento de la empresa (el área interna, no el de Guatemala). */
 export function costoDeLaManoDeObra(filtro: FiltroDeReporte): Promise<FilaDeReporte[]> {
   return leerFilas(sql`
-    select co.destino, lo.nombre as localidad, coalesce(de.nombre, 'Sin departamento') as departamento,
+    select ${NOMBRE_DEL_DESTINO} as destino, lo.nombre as localidad, coalesce(de.nombre, 'Sin departamento') as departamento,
       count(distinct r.id)::int as recibos, sum(co.salarial) as salarial, sum(co.cargas) as cargas,
       sum(co.salarial + co.cargas) as total, sum(coalesce(ca.monto, 0)) as cuota_asumida
     from ${RECIBOS_Y_PLANILLAS}
@@ -25,6 +25,10 @@ export function costoDeLaManoDeObra(filtro: FiltroDeReporte): Promise<FilaDeRepo
     group by co.destino, lo.nombre, co.departamento_id, de.nombre
     order by co.destino, lo.nombre, 3`);
 }
+
+/** El destino como se lee en pantalla, impreso y Excel. */
+const NOMBRE_DEL_DESTINO = sql`case co.destino when 'produccion' then 'Producción'
+  when 'administracion' then 'Administración' when 'ventas' then 'Ventas' else co.destino end`;
 
 /** El costo de un recibo (`r`) por destino: un recibo puede tener una fila por tarjeta. */
 const COSTO_POR_DESTINO = sql`

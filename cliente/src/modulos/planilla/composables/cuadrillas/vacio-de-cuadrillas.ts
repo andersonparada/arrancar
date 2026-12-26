@@ -1,9 +1,16 @@
+interface VacioDeCuadrillas {
+  titulo: string;
+  descripcion: string;
+  pedirA?: 'cuenta';
+}
+
 /**
  * Lo que se dice cuando no sale ninguna cuadrilla. Quien no ve todas las localidades puede no ver las que sí hay: el
  * remedio es que le asignen la suya, no crear otra.
  */
-export function vacioDeCuadrillas(veTodas: boolean, siNoHay: string): { titulo: string; descripcion: string } {
-  if (veTodas) return { titulo: 'Todavía no hay cuadrillas', descripcion: siNoHay };
+export function vacioDeCuadrillas(veTodas: boolean, siNoHay: string): VacioDeCuadrillas {
+  // A quien ve todas, `pedirA` le dice a quién acudir; al resto ya se lo dice la descripción.
+  if (veTodas) return { titulo: 'Todavía no hay cuadrillas', descripcion: siNoHay, pedirA: 'cuenta' };
   return {
     titulo: 'No ve ninguna cuadrilla',
     descripcion:

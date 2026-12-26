@@ -28,7 +28,9 @@ const insignia = (cerrada: boolean, avisos: string[]) => {
   if (cerrada) return 'Cerrada';
   return avisos.length ? 'Revisar' : undefined;
 };
-const veTodas = veTodasLasCuadrillas(usarSesion().puede);
+const { puede } = usarSesion();
+const puedeCrear = puede('planilla.cuadrillas.crear');
+const veTodas = veTodasLasCuadrillas(puede);
 const vacio = vacioDeCuadrillas(
   veTodas,
   'Una cuadrilla es un grupo de personas que trabaja junto (cosecha, carga, construcción, limpieza…). Créela con «Nueva cuadrilla» y después anote sus jornadas.',
@@ -64,7 +66,13 @@ const vacio = vacioDeCuadrillas(
     <HorarioCorto v-if="conHorario" class="mb-4" :cuadrilla-id="null" />
 
     <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
-    <EstadoVacio v-else-if="!registros.length" :icono="Inbox" v-bind="vacio" />
+    <EstadoVacio
+      v-else-if="!registros.length"
+      :icono="Inbox"
+      v-bind="vacio"
+      :accion="puedeCrear ? ventana.nueva : undefined"
+      @accion="router.push({ name: 'planilla.cuadrillas.nueva' })"
+    />
     <template v-else>
       <FiltrosDeCuadrillas v-model="filtros" />
       <EstadoVacio

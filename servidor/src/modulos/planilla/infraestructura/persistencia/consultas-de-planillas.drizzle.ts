@@ -6,6 +6,7 @@ import type { ConsultasDePlanillas } from '../../aplicacion/puertos/puertos-de-p
 import type { Periodo } from '../../dominio/periodos-de-planilla.js';
 import { mapeadorDePlanilla } from './planilla.mapeador.js';
 import { planillas } from './planillas.tablas.js';
+import { entregaDeLaPlanilla } from './entrega-de-la-planilla.js';
 
 /** Las ordinarias que cuentan para el siguiente período y para los cruces: todas menos las anuladas. */
 const ordinariaVigenteDelGrupo = (grupoDePagoId: string) =>
@@ -40,7 +41,10 @@ export class ConsultasDePlanillasDrizzle implements ConsultasDePlanillas {
       .from(planillas)
       .where(eq(planillas.id, planillaId));
     if (!encontrada) throw new RecursoNoEncontrado('La planilla');
-    return aDto(encontrada);
+    const planilla = aDto(encontrada);
+    if (planilla.estado !== 'pagada') return planilla;
+    const entrega = await entregaDeLaPlanilla(planillaId);
+    return entrega ? { ...planilla, entrega } : planilla;
   }
 
   async ultimoPeriodoDelGrupo(grupoDePagoId: string): Promise<string | null> {

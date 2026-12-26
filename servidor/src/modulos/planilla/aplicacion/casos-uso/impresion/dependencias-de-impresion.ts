@@ -54,6 +54,7 @@ export async function planillaParaImprimir(
     desde: planilla.desde,
     hasta: planilla.hasta,
     fechaDePago: planilla.fechaDePago,
+    ...(planilla.entrega ? { entrega: planilla.entrega } : {}),
     estado: planilla.estado,
     tipo: planilla.tipo,
     grupo: grupo.instantanea().nombre,

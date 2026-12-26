@@ -115,6 +115,8 @@ describe('el reparto del recibo entre las labores del día', () => {
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
     expect(respuesta.cuerpo.totales.total).toBe(suma!.total);
+    const destinos = (respuesta.cuerpo.filas as { destino: string }[]).map((fila) => fila.destino);
+    expect(destinos.filter((d) => !['Producción', 'Administración', 'Ventas'].includes(d))).toEqual([]);
   });
 
   it('con una o con cuatro filas de costo sale la misma partida', async () => {

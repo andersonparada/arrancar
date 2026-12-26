@@ -10,7 +10,7 @@ import { problemaDelReparto, tomasDe, type Reparto } from './reparto-de-lotes';
 export const MAXIMO_POR_ENVIO = 200;
 
 const PROBLEMAS = {
-  caja_sin_bodega: 'La caja no tiene bodega: asígnele una en Cajas.',
+  caja_sin_bodega: 'La caja no tiene bodega: la asigna quien administra la cuenta, en Cajas.',
   usuario_sin_bodega_de_la_caja: 'No tiene acceso a la bodega de la caja: pida que se la asignen en Inventarios.',
 };
 

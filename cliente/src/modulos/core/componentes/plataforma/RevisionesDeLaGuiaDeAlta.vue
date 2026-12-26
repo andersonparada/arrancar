@@ -9,7 +9,7 @@ defineProps<{ revisiones: ConfiguracionPorRevisar[] }>();
   <section v-if="revisiones.length" aria-labelledby="alta-revisar">
     <h3 id="alta-revisar" class="font-semibold">Revise en cada empresa</h3>
     <ul class="mt-1 list-disc space-y-1 pl-5 text-sm">
-      <li v-for="revision in revisiones" :key="revision.claves[0]" class="break-words">
+      <li v-for="revision in revisiones" :key="revision.texto" class="break-words">
         {{ revision.texto }}
         <code v-for="clave in revision.claves" :key="clave" class="mr-2 text-xs break-all text-tierra-500">{{
           clave

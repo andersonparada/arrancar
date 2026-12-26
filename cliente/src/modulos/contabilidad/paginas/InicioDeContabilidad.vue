@@ -60,6 +60,10 @@ const fechaDeLaPartida = computed(() =>
       <BotonBase @click="i.cargar">Reintentar</BotonBase>
     </EstadoVacio>
     <TarjetaBase v-else-if="!i.cargando.value" class="max-w-3xl">
+      <p v-if="!puedeEditar" role="status" class="mb-4 rounded-lg bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10">
+        Solo puede ver. Para llenarlo hace falta el permiso «Iniciar la contabilidad y cambiar su fecha, máscara de
+        códigos y firmantes»: pídalo a quien administra los usuarios.
+      </p>
       <form id="form-inicio" novalidate @submit.prevent="i.guardar">
         <CamposDelInicio
           v-model="i.formulario.value"
