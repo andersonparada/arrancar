@@ -29,7 +29,7 @@ function usarOpcionesDeResolucion() {
   const maximo = ref<string | null>(null);
   const porQueNo = ref<string | null>(null);
   const opciones = computed(() =>
-    (resoluciones.value ?? []).filter((r) => !r.anulada).map((r) => ({ valor: r.id, texto: tituloDeResolucion(r) })),
+    (resoluciones.value ?? []).map((r) => ({ valor: r.id, texto: tituloDeResolucion(r) })),
   );
   async function preguntar(linea: Retencion, resolucionId: string): Promise<void> {
     maximo.value = porQueNo.value = null;
@@ -41,6 +41,15 @@ function usarOpcionesDeResolucion() {
     }
   }
   return { resoluciones, opciones, maximo, porQueNo, preguntar };
+}
+
+/** Solo las que el servidor dice que permiten liberar esa línea. */
+async function resolucionesQueSirven({ descuentoId, lineaId }: Retencion): Promise<ResolucionDeLaOrden[]> {
+  const [resumen, { resolucionIds }] = await Promise.all([
+    apiEmbargos.resoluciones(descuentoId),
+    apiEmbargos.queLiberan(descuentoId, lineaId),
+  ]);
+  return resumen.resoluciones.filter(({ id }) => resolucionIds.includes(id));
 }
 
 /** Al elegir la resolución se pregunta cuánto suelta y se propone ese monto. */
@@ -90,8 +99,9 @@ export function usarLiberacion(alTerminar: () => Promise<void>) {
     errores.value = {};
     datos.resoluciones.value = datos.maximo.value = datos.porQueNo.value = null;
     edicion.value = { linea, resolucionId: null, monto: '', motivo: '' };
-    const resumen = await apiEmbargos.resoluciones(linea.descuentoId).catch(() => null);
-    datos.resoluciones.value = resumen?.resoluciones ?? [];
+    const sirven = await resolucionesQueSirven(linea).catch(() => null);
+    if (edicion.value?.linea !== linea) return;
+    datos.resoluciones.value = sirven ?? [];
   }
 
   async function guardar(): Promise<void> {
@@ -103,6 +113,5 @@ export function usarLiberacion(alTerminar: () => Promise<void>) {
     await alTerminar();
   }
 
-  const cerrar = () => (edicion.value = null);
-  return { edicion, errores, enviando, ...datos, abrir, cerrar, guardar };
+  return { edicion, errores, enviando, ...datos, abrir, cerrar: () => void (edicion.value = null), guardar };
 }

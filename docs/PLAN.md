@@ -8723,3 +8723,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   completo (migración `planilla/0163`, sin permisos ni rutas nuevas), avisos al pagar, fecha de entrega en el recibo y
   textos cortos. Pendiente el paso 2 del sábado antes del primer cliente con Planilla. Decisiones y pendientes en
   `docs/modulos/lista-primer-cliente-finca.md`, «SEMANA-QA».
+- **2026-12-26 — Planilla PL-EMB-1 cerrado (EMB-11).** Corregidos los hallazgos del recorrido de embargos: doble toque
+  que confirmaba un pago en celular, urgentes que no se veían, resoluciones que no liberan, hora inventada en las
+  autorizaciones y errores mudos. Detalle y pendientes en `docs/modulos/diseno-planilla.md`, «Paso 11 programado».

@@ -3,6 +3,8 @@ import { computed } from 'vue';
 import { HandCoins, MinusCircle, Plus } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { vacioDeDescuentos } from '../../ayuda';
 import type { usarDescuentos } from '../../composables/descuentos/usar-descuentos';
 import FiltrosDeDescuentos from './FiltrosDeDescuentos.vue';
 import TarjetaDeDescuento from './TarjetaDeDescuento.vue';
@@ -15,6 +17,7 @@ import VentanasDeDescuentos from './VentanasDeDescuentos.vue';
 const props = defineProps<{ pantalla: ReturnType<typeof usarDescuentos>; nombreFijo: string | null }>();
 const { filtros, visibles, descuentos, cargando, permisos, personas, conteo } = props.pantalla;
 
+const vacio = vacioDeDescuentos(usarSesion().puede('planilla.embargos.ver'));
 const porPagar = computed(() => conteo.value.por_pagar);
 const sinNada = computed(
   () => descuentos.value.length === 0 && filtros.value.clase === null && filtros.value.estado === 'activos',
@@ -41,12 +44,7 @@ const sinNada = computed(
     </p>
     <FiltrosDeDescuentos v-model="filtros" :con-busqueda="nombreFijo === null" />
     <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
-    <EstadoVacio
-      v-else-if="sinNada"
-      :icono="MinusCircle"
-      titulo="Todavía no hay descuentos"
-      descripcion="Aquí se registran los embargos, los anticipos, las deudas con el patrono y los descuentos que la persona autorizó. Cada uno se descuenta solo en cada planilla."
-    />
+    <EstadoVacio v-else-if="sinNada" :icono="MinusCircle" :titulo="vacio.titulo" :descripcion="vacio.descripcion" />
     <p v-else-if="!visibles.length" class="text-sm text-tierra-600 dark:text-tierra-300" role="status">
       Ningún descuento coincide con lo que eligió. Para ver también los terminados y los anulados, elija «Todos» en el
       estado.

@@ -57,6 +57,12 @@ export class ApiEmbargos {
     return this.http.crear<unknown>(`${DE_LA_ORDEN}/${descuentoId}/confirmar-anulacion`, { motivo });
   }
 
+  /** Las resoluciones con las que se puede pedir liberar esa línea. */
+  queLiberan(descuentoId: string, lineaDeReciboId: string) {
+    const ruta = `${DE_LA_ORDEN}/${descuentoId}/liberaciones/resoluciones`;
+    return this.http.obtener<{ resolucionIds: string[] }>(ruta, { lineaDeReciboId });
+  }
+
   /** Lo más que hoy suelta esa resolución de la línea. */
   liberable(descuentoId: string, consulta: { resolucionId: string; lineaDeReciboId: string }) {
     return this.http.obtener<{ maximo: string }>(`${DE_LA_ORDEN}/${descuentoId}/liberaciones/posible`, consulta);

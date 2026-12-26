@@ -12,6 +12,7 @@ import { RegistrarResolucion } from '../aplicacion/casos-uso/embargos/registrar-
 import { ResolverAutorizacion } from '../aplicacion/casos-uso/embargos/resolver-autorizacion.js';
 import { SolicitarDevolucion } from '../aplicacion/casos-uso/embargos/solicitar-devolucion.js';
 import { VerLoLiberable } from '../aplicacion/casos-uso/embargos/ver-lo-liberable.js';
+import { VerResolucionesQueLiberan } from '../aplicacion/casos-uso/embargos/ver-resoluciones-que-liberan.js';
 import { SolicitarLiberacion } from '../aplicacion/casos-uso/embargos/solicitar-liberacion.js';
 import {
   SolicitarConfirmacionDeAnulacion,
@@ -75,6 +76,7 @@ function controladorDeEmbargos(dependencias: DependenciasDeEmbargos) {
     solicitarDevolucion: new SolicitarDevolucion(dependencias),
     solicitarLiberacion: new SolicitarLiberacion(dependencias),
     liberable: new VerLoLiberable(dependencias),
+    queLiberan: new VerResolucionesQueLiberan(dependencias),
     resolver: new ResolverAutorizacion(dependencias),
     listar: new ListarAutorizaciones(dependencias),
     obtener: new ObtenerAutorizacion(dependencias),

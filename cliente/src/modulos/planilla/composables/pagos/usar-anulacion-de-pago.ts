@@ -1,3 +1,4 @@
+import { fechaDeHoy } from '../cifras/fecha-de-hoy';
 import { usarAccionConVentana } from '../planillas/usar-accion-con-ventana';
 import { anulacionDePagoCerrada, datosDeAnulacionDePago, problemasDeAnulacionDePago } from './anulacion-de-pago';
 import type { DatosDeAnulacionDePago } from '../../servicios/pagos.tipos';
@@ -10,7 +11,7 @@ export function usarAnulacionDePago<R>(opciones: {
 }) {
   const accion = usarAccionConVentana({
     cerrada: anulacionDePagoCerrada,
-    validar: problemasDeAnulacionDePago,
+    validar: (edicion) => problemasDeAnulacionDePago(edicion, fechaDeHoy()),
     enviar: (edicion) => opciones.enviar(datosDeAnulacionDePago(edicion)),
     exito: () => opciones.exito,
     alTerminar: opciones.alTerminar,

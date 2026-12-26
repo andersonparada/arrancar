@@ -4,6 +4,7 @@ export interface AutorizacionDelPago {
   nombre: string | null;
   /** `AAAA-MM-DD` en que se creó su usuario. */
   usuarioDesde: string | null;
+  /** El instante (ISO, UTC) en que autorizó. */
   autorizadaEl: string;
   /** `AAAA-MM-DD` del último cambio de contraseña hasta que autorizó; nulo si no consta. */
   ultimoCambioDeContrasena: string | null;

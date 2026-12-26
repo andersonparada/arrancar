@@ -3,6 +3,8 @@ import { HandCoins } from 'lucide-vue-next';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
+import { AYUDA_PLANILLA } from '../ayuda';
+import AvisoDeUrgentes from '../componentes/retenciones/AvisoDeUrgentes.vue';
 import VentanaDeInforme from '../componentes/orden/VentanaDeInforme.vue';
 import ListaFaltaInformar from '../componentes/retenciones/ListaFaltaInformar.vue';
 import ListaSinComprobante from '../componentes/retenciones/ListaSinComprobante.vue';
@@ -16,6 +18,7 @@ import { VENTANAS_PLANILLA } from '../textos';
 
 const pantalla = usarPantallaDeRetenciones();
 const { filtro, filtros, datos, grupos, cargando, pagos, pago, liberacion, informes, conFicha, conCaja } = pantalla;
+const { urgentes, vacio } = pantalla;
 </script>
 
 <template>
@@ -23,9 +26,11 @@ const { filtro, filtros, datos, grupos, cargando, pagos, pago, liberacion, infor
     <EncabezadoPagina
       :titulo="VENTANAS_PLANILLA.retenciones.titulo"
       :descripcion="VENTANAS_PLANILLA.retenciones.descripcion"
+      :ayuda="AYUDA_PLANILLA.retenciones"
     />
     <p v-if="cargando && !datos" class="text-sm text-tierra-500" role="status">Cargando…</p>
     <template v-else-if="datos">
+      <AvisoDeUrgentes v-if="urgentes" :texto="urgentes" @ver="filtro = 'falta_informar'" />
       <CampoSelector v-model="filtro" etiqueta="Ver" :opciones="filtros" />
       <p v-if="datos.incompleto" class="text-sm text-tierra-600 dark:text-tierra-300" role="status">
         Hay líneas que usted no ve: los totales no incluyen todo.
@@ -41,8 +46,8 @@ const { filtro, filtros, datos, grupos, cargando, pagos, pago, liberacion, infor
       <EstadoVacio
         v-else-if="!grupos.length"
         :icono="HandCoins"
-        titulo="No hay nada por entregar aquí"
-        descripcion="Lo descontado para terceros aparece al aprobar una planilla."
+        :titulo="vacio.titulo"
+        :descripcion="vacio.descripcion"
       />
       <TarjetaDeRetencion
         v-for="grupo in grupos"
@@ -58,6 +63,7 @@ const { filtro, filtros, datos, grupos, cargando, pagos, pago, liberacion, infor
     <VentanaDePagoDeRetencion
       v-model="pago.edicion.value"
       :destino="pago.destino.value"
+      :fallo="pago.fallo.value"
       :medios="pago.medios"
       :errores="pago.errores.value"
       :enviando="pago.enviando.value"

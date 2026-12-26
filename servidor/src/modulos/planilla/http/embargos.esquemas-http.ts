@@ -58,6 +58,8 @@ export const esquemaLiberacion = z.object({
 });
 export const esquemaConsultaDeLoLiberable = z.object({ resolucionId: z.uuid(), lineaDeReciboId: z.uuid() });
 export type ConsultaDeLoLiberable = z.infer<typeof esquemaConsultaDeLoLiberable>;
+export const esquemaConsultaDeLasQueLiberan = z.object({ lineaDeReciboId: z.uuid() });
+export type ConsultaDeLasQueLiberan = z.infer<typeof esquemaConsultaDeLasQueLiberan>;
 export const esquemaDecision = z.object({
   decision: z.enum(['autorizar', 'rechazar']),
   motivo: z.string().trim().max(300).optional(),

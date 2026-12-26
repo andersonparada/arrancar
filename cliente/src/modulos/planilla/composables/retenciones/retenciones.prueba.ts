@@ -71,7 +71,7 @@ describe('por qué está frenado', () => {
     expect(porQueEstaFrenado(linea({ frenado: '5.00' }))).toEqual(['Falta la resolución del juzgado.']);
     const frenos = linea({ frenado: '5.00', frenos: ['no_pagar', 'oficio_de_alimentos'] });
     expect(porQueEstaFrenado(frenos)).toEqual([
-      'Hay una orden de no pagar.',
+      expect.stringContaining('Hay una orden de no pagar.'),
       expect.stringContaining('no está claro o falta completar'),
     ]);
   });

@@ -37,8 +37,19 @@ export const informeVacio = (
   notas: '',
 });
 
-export function erroresDeInforme({ asunto, fecha, medio }: EdicionDeInforme, hoy: string): Record<string, string> {
+const demasiadoLargo = (texto: string, maximo: number): boolean => texto.trim().length > maximo;
+
+function erroresDeLoEscrito({ acuse, notas }: EdicionDeInforme): Record<string, string> {
   return {
+    ...(demasiadoLargo(acuse, 150) ? { acuse: 'Acorte el acuse a 150 letras o menos.' } : {}),
+    ...(demasiadoLargo(notas, 300) ? { notas: 'Acorte las notas a 300 letras o menos.' } : {}),
+  };
+}
+
+export function erroresDeInforme(edicion: EdicionDeInforme, hoy: string): Record<string, string> {
+  const { asunto, fecha, medio } = edicion;
+  return {
+    ...erroresDeLoEscrito(edicion),
     ...(asunto ? {} : { asunto: 'Elija de qué informa.' }),
     ...(medio ? {} : { medio: 'Elija cómo lo entregó.' }),
     ...(fecha && fecha <= hoy ? {} : { fecha: 'Escriba cuándo lo entregó; no puede ser futura.' }),
