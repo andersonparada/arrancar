@@ -87,6 +87,7 @@ export const paraMedir = (dato: DescuentoDeCalculo, dudas: Partial<OrdenParaMedi
   sinLugar: false,
   otrasFechas: [],
   sinEfectoDesde: null,
+  antecesoras: [],
   ...dudas,
 });
 

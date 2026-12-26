@@ -8,13 +8,22 @@ import { NOMBRES_DE_ENTREGA } from './textos-del-oficio';
 
 export function detallesDeLoRevisado(revisado: LoRevisado): DetalleDeRegistro[] {
   const { entregaOrdenada, receptorOrdenado, cuentaDeEntrega, fijadoPorNombre, periodoDesde, periodoHasta } = revisado;
+  const { beneficiarioNombre } = revisado;
   return [
+    ...(beneficiarioNombre ? [{ etiqueta: 'Beneficiario', valor: beneficiarioNombre, largo: true }] : []),
     { etiqueta: 'Período', valor: `del ${formatearFecha(periodoDesde)} al ${formatearFecha(periodoHasta)}` },
     { etiqueta: 'Se entrega', valor: entregaOrdenada ? NOMBRES_DE_ENTREGA[entregaOrdenada] : 'No lo dice' },
     { etiqueta: 'Quién recibe', valor: receptorOrdenado ?? 'El beneficiario', largo: true },
     ...(cuentaDeEntrega ? [{ etiqueta: 'Cuenta', valor: cuentaDeEntrega }] : []),
     { etiqueta: 'Lo anotó', valor: fijadoPorNombre ?? 'No consta' },
   ];
+}
+
+/** En un traslado, quién recibe y quién pierde el dinero tienen que distinguirse a simple vista. */
+export function rotulosDeLaDecision(tipo: Autorizacion['tipo']): { entrega: string; orden: string } {
+  return tipo === 'reasignar'
+    ? { entrega: 'Se entregará a', orden: 'La orden que pierde el dinero' }
+    : { entrega: 'A quién iría el dinero', orden: 'La orden' };
 }
 
 export const AVISO_TRAS_EL_CESE =

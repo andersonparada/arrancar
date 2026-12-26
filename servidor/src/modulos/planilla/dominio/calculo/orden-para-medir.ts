@@ -17,7 +17,17 @@ export interface OrdenParaMedir {
   otrasFechas: readonly FechasDeLaOrden[];
   /** Desde cuándo no retendría si se autoriza terminarla o anularla. */
   sinEfectoDesde: string | null;
+  /** Las órdenes del mismo embargo a las que esta continúa; vacía si no continúa a ninguna o ya no vale. */
+  antecesoras: readonly string[];
 }
+
+/** El mismo embargo: una continúa a la otra. */
+export const sonDelMismoEmbargo = (una: OrdenParaMedir, otra: OrdenParaMedir): boolean =>
+  una.antecesoras.includes(otra.descuento.id) || otra.antecesoras.includes(una.descuento.id);
+
+/** Las que en un período que termina `hasta` ya no cuentan: su continuación ya rige. */
+export const reemplazadasEn = (ordenes: readonly OrdenParaMedir[], hasta: string): ReadonlySet<string> =>
+  new Set(ordenes.flatMap(({ descuento, antecesoras }) => (descuento.fechaDeInicio <= hasta ? antecesoras : [])));
 
 /** Por qué no se midió y todo lo retenido de la persona quedó en disputa. */
 export type MotivoSinMedir = 'demasiadas_ordenes' | 'demasiadas_combinaciones';

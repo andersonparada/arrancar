@@ -31,7 +31,7 @@ type Datos = {
   motivo?: string | null | undefined;
   /** La casilla de quien autoriza: revisó la resolución o el oficio. */
   revisoElDocumento?: boolean | undefined;
-  /** En una liberación, el resumen de lo que vio. */
+  /** En una liberación o un traslado, el resumen de lo que vio. */
   huellaDeLoRevisado?: string | undefined;
   vista: VistaDeDescuentos;
 };
@@ -96,7 +96,7 @@ export class ResolverAutorizacion {
       return revisarLiberacion(this.dependencias, operador, revision);
     }
     if (tipo === 'reasignar' && estado === 'solicitada') {
-      return revisarReasignacion(this.dependencias, operador, revision.autorizacion);
+      return revisarReasignacion(this.dependencias, operador, revision);
     }
     await this.medirOtraVez(revision.autorizacion);
   }

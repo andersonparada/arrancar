@@ -26,6 +26,25 @@ describe('lo que está en disputa al calcular (§43.5)', () => {
     expect(medir(dos, { ajustes: { a: 50_000 } })).toEqual({ a: [50_000, 0], b: [50_000, 20_000] });
   });
 
+  it('la orden continuada no compite con su continuación ni se suma a ella frente a otras', () => {
+    const [a, reducida] = [orden('a', '2026-01-10'), orden('r', '2026-01-10', { cuota: 50_000 })];
+    const b = orden('b', '2026-02-01');
+    const ordenes = [medida(a), medida(reducida, { antecesoras: ['a'] }), medida(b)];
+
+    expect(medir([reducida, b], { ordenes })).toEqual({ r: [50_000, 0], b: [50_000, 0] });
+  });
+
+  it('mientras la continuación no rige, la continuada sigue contando', () => {
+    const [a, reducida] = [
+      orden('a', '2026-01-10'),
+      orden('r', '2026-01-10', { cuota: 50_000, fechaDeInicio: '2027-01-01' }),
+    ];
+    const b = orden('b', '2026-02-01');
+    const ordenes = [medida(a), medida(reducida, { antecesoras: ['a'] }), medida(b)];
+
+    expect(medir([b], { ordenes })).toEqual({ b: [70_000, 40_000] });
+  });
+
   it('tres órdenes del mismo día frenan lo que no le toca seguro a ninguna', () => {
     const tres = ['a', 'b', 'c'].map((id) => orden(id, '2026-01-10', { cuota: 40_000 }));
     expect(medir(tres)).toEqual({ a: [40_000, 20_000], b: [40_000, 20_000], c: [20_000, 0] });

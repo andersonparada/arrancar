@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { registrarLevantamiento, resolverSolicitud } from './soporte/devolucion-de-embargo.js';
-import { BANDEJA } from './planilla-embargos-liberacion.soporte.js';
+import { autorizarLiberacion, BANDEJA } from './planilla-embargos-liberacion.soporte.js';
 import { aprobarSemana } from './planilla-embargos-reintegro.soporte.js';
 import { RUTA_DE_DESCUENTOS, crearDescuento, embargoDe } from './planilla-descuentos.soporte.js';
 import {
@@ -46,10 +46,7 @@ beforeAll(async () => {
   });
   expect(pedido.estado, JSON.stringify(pedido.cuerpo)).toBe(201);
   trasladoId = pedido.cuerpo.id;
-  const autorizado = await base.autorizador.post(`${BANDEJA}/${trasladoId}/resolver`, {
-    decision: 'autorizar',
-    revisoElDocumento: true,
-  });
+  const autorizado = await autorizarLiberacion(base.autorizador, trasladoId);
   expect(autorizado.estado, JSON.stringify(autorizado.cuerpo)).toBe(200);
 });
 

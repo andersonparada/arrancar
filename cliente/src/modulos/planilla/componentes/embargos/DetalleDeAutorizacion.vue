@@ -11,6 +11,7 @@ import {
   SENAS_DE_CONTRASENA,
   YA_NO_SIRVE,
 } from '../../composables/embargos/textos-de-autorizaciones';
+import { rotulosDeLaDecision } from '../../composables/embargos/lo-revisado';
 import type { DetalleDeAutorizacion } from '../../servicios/embargos.tipos';
 import LoRevisadoDeLiberacion from './LoRevisadoDeLiberacion.vue';
 import OtrasOrdenes from './OtrasOrdenes.vue';
@@ -18,6 +19,7 @@ import OtrasOrdenes from './OtrasOrdenes.vue';
 /** Todo lo que hace falta para decidir: qué cambia, quién lo pide, la resolución y las órdenes de la persona. */
 const props = defineProps<{ detalle: DetalleDeAutorizacion }>();
 const solicitud = computed(() => props.detalle.autorizacion);
+const rotulos = computed(() => rotulosDeLaDecision(solicitud.value.tipo));
 const cambios = computed(() => lineasDelCambio(solicitud.value.cambio));
 const destino = computed(() => props.detalle.otrasOrdenes.find(({ id }) => id === solicitud.value.ordenDestinoId));
 const aviso = computed(() => avisoDeFirmeza(solicitud.value.tipo, props.detalle.resolucion));
@@ -54,7 +56,7 @@ const aviso = computed(() => avisoDeFirmeza(solicitud.value.tipo, props.detalle.
       {{ SENAS_DE_CONTRASENA[solicitud.senaDeContrasena] }}
     </p>
     <p v-if="solicitud.yaNoSirve" role="alert" class="text-amber-800 dark:text-amber-200">{{ YA_NO_SIRVE }}</p>
-    <LoRevisadoDeLiberacion v-if="detalle.loRevisado" :revisado="detalle.loRevisado" />
+    <LoRevisadoDeLiberacion v-if="detalle.loRevisado" :revisado="detalle.loRevisado" :titulo="rotulos.entrega" />
     <table v-if="cambios.length" class="w-full table-fixed text-left">
       <caption class="sr-only">
         Lo que cambia
@@ -79,7 +81,7 @@ const aviso = computed(() => avisoDeFirmeza(solicitud.value.tipo, props.detalle.
       <DatosDelRegistro :detalles="detallesDeLaResolucion(detalle.resolucion, detalle)" />
     </section>
     <section class="space-y-2">
-      <h3 class="font-semibold">La orden</h3>
+      <h3 class="font-semibold">{{ rotulos.orden }}</h3>
       <p v-if="solicitud.tipo === 'terminar_por_error'">
         La registró {{ solicitud.ordenRegistradaPorNombre ?? 'alguien que no consta' }}. Retenido sin entregar:
         {{ formatearMonto(solicitud.retenidoSinEntregar) }}.

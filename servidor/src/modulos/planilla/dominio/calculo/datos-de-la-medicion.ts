@@ -16,6 +16,8 @@ export interface Medicion {
   contexto: ContextoDeEmbargos;
   margen: MargenDelRecibo;
   ordenes: readonly OrdenParaMedir[];
+  /** Las que su continuación dejó sin efecto en este período: no cuentan frente a las demás. */
+  reemplazadas: ReadonlySet<string>;
   /** Lo que ya se calculó que pide cada forma de una orden: se consulta en todos los supuestos. */
   pedidos: Map<DescuentoDeCalculo, number>;
   /** El lugar de cada forma en el orden de los embargos. */

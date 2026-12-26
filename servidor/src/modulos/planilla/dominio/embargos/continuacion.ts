@@ -41,3 +41,29 @@ export function continuacionDe(
   if (!resolucionRecibidaEl || !fechaDeNotificacion) throw new ContinuacionInvalida();
   return { ordenOriginalId: originalId, fechaDeNotificacion, oficioHasta: resolucionRecibidaEl };
 }
+
+/** Una orden con su lugar en la cadena; `descartada` es la anulada o cerrada por error de registro. */
+export interface EslabonDeCadena {
+  id: string;
+  originalId: string | null;
+  /** Ordena como texto. */
+  registradaEn: string;
+  descartada: boolean;
+}
+
+const antesDe = (una: EslabonDeCadena, otra: EslabonDeCadena): boolean =>
+  `${una.registradaEn}|${una.id}` < `${otra.registradaEn}|${otra.id}`;
+
+/** A qué órdenes continúa cada una: las de la misma primera registradas antes. La descartada no continúa a ninguna. */
+export function antecesorasDe(ordenes: readonly EslabonDeCadena[]): Map<string, string[]> {
+  const encadenadas = ordenes.filter(({ originalId, descartada }) => originalId !== null && !descartada);
+  return new Map(
+    encadenadas.map((orden) => [
+      orden.id,
+      ordenes
+        .filter(({ id, originalId }) => id === orden.originalId || originalId === orden.originalId)
+        .filter((otra) => antesDe(otra, orden))
+        .map(({ id }) => id),
+    ]),
+  );
+}

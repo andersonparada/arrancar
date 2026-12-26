@@ -170,7 +170,7 @@ export interface Autorizacion {
   senaDeContrasena?: 'inicial' | 'no_consta' | null;
 }
 
-/** Lo que ve quien va a autorizar una liberación; la huella se devuelve al autorizar. */
+/** Lo que ve quien va a autorizar una liberación o un traslado; la huella se devuelve al autorizar. */
 export interface LoRevisado {
   entregaOrdenada: EntregaOrdenada | null;
   receptorOrdenado: string | null;
@@ -181,6 +181,8 @@ export interface LoRevisado {
   periodoHasta: string;
   otrasOrdenes: { descuentoId: string; registradaPorNombre: string | null }[];
   huellaDeLoRevisado: string;
+  /** Solo en un traslado: el beneficiario de la orden que recibe. */
+  beneficiarioNombre?: string | null;
 }
 
 export interface DetalleDeAutorizacion {

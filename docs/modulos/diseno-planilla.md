@@ -17141,12 +17141,15 @@ la fecha de recepción de la primera, y el mes y el total cuentan lo que la prim
   tiene otra continuación vigente (`GET /planilla/descuentos/continuables`).
 - Se copia la fecha de recepción de la original y la base la comprueba; esa fecha no se corrige. El oficio se compara con
   la fecha en que se recibió la resolución. Siempre pide `alta_anterior`.
+- La continuación anulada o cerrada por error de registro no cuenta en la cadena: la anterior puede volver a continuarse.
+- En los períodos en que la continuación ya rige, las anteriores no compiten con ella ni se suman a ella frente a otras.
 - La cifra que se escribe es la nueva completa. El mes y el total restan lo retenido por toda la cadena menos lo devuelto.
 - La ampliación sigue como antes: otra orden con solo lo que aumenta. La importación de Excel no crea continuaciones.
 
 **Traslado (`reasignar`) de la línea de la orden A a la orden B.**
 1. La resolución no está anulada, no es `no_pagar`, nombra a ambas y favorece a B y no a A. Deja de servir si después
-   llega un `no_pagar` sobre cualquiera, o uno que mande devolver sobre A.
+   llega un `no_pagar` sobre cualquiera, o una que mande devolver sobre A recibida ese mismo día o después. Con
+   `entregar_al_juzgado`, B debe entregar al juzgado (`destino_no_deja_pagar`).
 2. Máximo: el menor entre lo que B habría tomado sin las órdenes nombradas delante (sin pasar de lo que le falta del mes
    ni del saldo, menos lo ya retenido o trasladado a B en ese recibo) y lo de A sin pagar, devolver, liberar ni trasladar,
    menos lo que frenan las órdenes sin nombrar.
@@ -17154,9 +17157,11 @@ la fecha de recepción de la primera, y el mes y el total cuentan lo que la prim
    cese; A de alimentos y B común si A todavía cuenta; A cerrada por cubierta o cualquiera por error; B levantada,
    incompleta o sin a quién entregar; planilla con devengo futuro.
 4. Se mide al pedir, al autorizar y al pagar; si ya no alcanza, `autorizacion_desactualizada`.
-5. Autoriza alguien distinto de quien pidió, registró la resolución o fijó a quién recibe B; paga alguien distinto de
+5. Quien autoriza ve a quién se entregará (la entrega, el receptor, la cuenta y el beneficiario de B, quién los fijó y
+   el período) y devuelve la huella de eso; si cambió, `datos_cambiados_al_autorizar`. Autoriza alguien distinto de quien pidió, registró la resolución o fijó a quién recibe B; paga alguien distinto de
    quien autorizó.
-6. Baja lo descontado de A y sube el de B en el mes de la línea; las planillas calculadas de la persona piden recalcular.
+6. Baja lo descontado de A y sube el de B en el mes de la línea; las planillas calculadas de la persona piden recalcular (al
+   autorizar y al quitar).
 7. Se paga aparte, solo traslados de una misma orden B y a su receptor (`POST /planilla/retenciones/pagos` con
    `reasignaciones`).
 8. Sin pagar se puede quitar (`quitar_autorizacion`). La planilla de la línea no se anula mientras haya solicitud o
@@ -17181,7 +17186,7 @@ recibido, con su propio botón de pago. Las órdenes se nombran ahí por su refe
 
 **Decisiones al programar.** La cadena son las órdenes con la misma original registradas antes; los reintegros de las
 anteriores se restan del total y del mes; lo trasladado cuenta como liberado en la línea de A; al pagar se mide como si el
-traslado no existiera; autorizar un traslado no lleva huella de lo revisado, solo la casilla de la resolución; el tope del
+traslado no existiera; el tope del
 mes solo aplica a la forma `monto_mensual`.
 
 **Decisiones de producto, por ratificar (`representante-del-usuario`).** Devolver lo retenido de más queda fuera; la hora

@@ -4,7 +4,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { PERMISOS_DE_PAGOS } from './planilla-pagos.soporte.js';
 import { PERMISOS_PARA_AUTORIZAR, resolverSolicitud } from './soporte/devolucion-de-embargo.js';
-import { BANDEJA } from './planilla-embargos-liberacion.soporte.js';
+import { autorizarLiberacion, BANDEJA } from './planilla-embargos-liberacion.soporte.js';
 import { codigoDe } from './planilla-embargos-reintegro.soporte.js';
 import {
   pedirTraslado,
@@ -23,8 +23,7 @@ describe('pasar lo retenido a otra orden', () => {
   let trasladoId: string;
   let antes: string;
 
-  const autorizar = (id: string, cliente = base.autorizador) =>
-    cliente.post(`${BANDEJA}/${id}/resolver`, { decision: 'autorizar', revisoElDocumento: true });
+  const autorizar = (id: string, cliente = base.autorizador) => autorizarLiberacion(cliente, id);
 
   beforeAll(async () => {
     base = await prepararTraslado(entorno, 'Reasignar retenido');
@@ -96,10 +95,7 @@ describe('pagar lo que pasó a otra orden', () => {
       apellidos: 'Y paga',
       permisos: [...PERMISOS_PARA_AUTORIZAR, ...PERMISOS_DE_PAGOS, 'planilla.retenciones.pagar'],
     });
-    const autorizado = await autorizaYPaga.post(`${BANDEJA}/${trasladoId}/resolver`, {
-      decision: 'autorizar',
-      revisoElDocumento: true,
-    });
+    const autorizado = await autorizarLiberacion(autorizaYPaga, trasladoId);
     expect(autorizado.estado, JSON.stringify(autorizado.cuerpo)).toBe(200);
   });
 

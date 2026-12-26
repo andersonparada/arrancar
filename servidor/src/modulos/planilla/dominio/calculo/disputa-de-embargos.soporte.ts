@@ -35,6 +35,7 @@ export const medida = (dato: DescuentoDeCalculo, dudas: Partial<OrdenParaMedir> 
   sinLugar: false,
   otrasFechas: [],
   sinEfectoDesde: null,
+  antecesoras: [],
   ...dudas,
 });
 
