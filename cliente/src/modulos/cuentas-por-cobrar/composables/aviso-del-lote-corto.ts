@@ -18,5 +18,5 @@ export function avisoDelLoteCorto(
   }
   const pedido = formatearCantidadDeInventario(cantidad, unidad);
   const hasta = conCultivos ? 'registre la cosecha o corrija el lote' : 'corrija el lote o la existencia';
-  return `${tiene} Puede vender ${pedido}: la venta quedará por descargar hasta que ${hasta}.`;
+  return `${tiene} Puede sacar ${pedido} de este lote: la venta quedará por descargar hasta que ${hasta}.`;
 }

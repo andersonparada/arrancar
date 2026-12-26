@@ -327,16 +327,23 @@ docker compose up -d --build
 ```
 
 **Desde la copia externa** (monte el destino en `RESPALDO_CARPETA_EXTERNA` y **copie** la llave privada a una carpeta
-temporal del servidor; `llave` apunta a esa copia, porque el bloque la borra al terminar, **también si la restauración
+temporal del servidor; `llave` apunta a esa copia, porque el bloque la borra apenas termina de restaurar, **también si
 falla**: nunca a su memoria USB; para repetir, cópiela otra vez):
 
 ```bash
 paquete=arrancar_AAAA-MM-DD_HHMMSS.tar.age    # o mensuales/arrancar_....tar.age
 llave=/root/temporal/llave-arrancar.txt    # la copia, no el original
-docker compose up -d postgres &&
-docker compose run --rm -v "$llave:/llave.txt:ro" restaurar "/externo/$paquete" &&
+restaurado=no
+if [ ! -f "$llave" ]; then
+  echo "Copie primero la llave en $llave (si allí hay una carpeta con ese nombre, bórrela)."
+elif docker compose up -d postgres &&
+  docker compose run --rm -v "$llave:/llave.txt:ro" restaurar "/externo/$paquete"; then
+  restaurado=si
+fi
+rm -f "$llave"
+[ "$restaurado" = si ] &&
 docker compose exec -T postgres psql -U postgres -d arrancar -c "delete from core.sesiones" &&
-docker compose up -d --build; rm -f "$llave"
+docker compose up -d --build
 ```
 
 Si cortó el bloque antes de que terminara (Ctrl+C o se cayó la conexión), borre la llave a mano: `rm -f "$llave"`.
@@ -357,7 +364,8 @@ sembrar. Al terminar, entre y abra un documento.
 
 La copia trae las sesiones y los usuarios como estaban el día que se hizo. Los bloques de arriba borran las sesiones
 (`core.sesiones`), para que nadie siga dentro con una vieja. Revise además los usuarios de soporte, que entran a todas
-las empresas:
+las empresas. Si alguno se dio de baja por estar comprometido, hágalo **antes** del último `docker compose up -d`, con la
+aplicación todavía cerrada (la base ya está levantada):
 
 ```bash
 docker compose exec postgres psql -U postgres -d arrancar \
@@ -372,6 +380,11 @@ anterior=nombreanterior   # el usuario de soporte que se desactiva
 docker compose exec postgres psql -U postgres -d arrancar \
   -c "update core.usuarios set activo = false where usuario = '$anterior'"
 ```
+
+Debe responder `UPDATE 1`. Si dice `UPDATE 0`, el nombre está mal escrito y ese usuario sigue activo.
+
+Pida también a quien administra cada empresa que revise sus usuarios: los que dio de baja y las contraseñas que cambió
+después de esa copia vuelven a como estaban.
 
 Si tiene que restaurar a mano con `pg_restore`: nunca con `--no-privileges` ni `-x` (las funciones quedarían abiertas y la
 aplicación sin permisos), siempre como `arrancar_dueno` con `--no-owner`, y corra `migrar` antes de abrir la aplicación.

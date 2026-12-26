@@ -94,7 +94,7 @@ describe('cuál lote no alcanza', () => {
   });
 
   it('si se deja por descargar dice qué se vende y hasta cuándo queda así', () => {
-    const inicio = 'El lote S-12 tiene 3 lb. Puede vender 8 lb: la venta quedará por descargar hasta que ';
+    const inicio = 'El lote S-12 tiene 3 lb. Puede sacar 8 lb de este lote: la venta quedará por descargar hasta que ';
     expect(aviso({ conCultivos: true })).toBe(`${inicio}registre la cosecha o corrija el lote.`);
     expect(aviso({})).toBe(`${inicio}corrija el lote o la existencia.`);
   });

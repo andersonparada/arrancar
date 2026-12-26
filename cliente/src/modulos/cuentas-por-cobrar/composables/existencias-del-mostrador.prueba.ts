@@ -141,7 +141,7 @@ describe('lotes y avisos de la venta', () => {
   it('vender más de lo que tiene el lote dice que se vende y queda por descargar, si la empresa no bloquea', () => {
     const pendiente = existencias({ sinExistencia: 'descarga_pendiente' });
     const aviso = avisosDeLineas([linea('queso', '50', 'l1')], catalogo, pendiente).queso;
-    expect(aviso).toContain('Puede vender 50');
+    expect(aviso).toContain('Puede sacar 50');
     expect(aviso).toContain('la venta quedará por descargar');
   });
 

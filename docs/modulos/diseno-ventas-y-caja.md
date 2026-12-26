@@ -10532,5 +10532,6 @@ El dueño puede cambiarlo. No agrega permisos, rutas, variables ni migraciones.
 **Casos raros, con salida manual**
 
 - Con Cultivos activo, un artículo comprado con dos lotes también pide revisar la siembra: se revisa el lote y se sigue.
-- Lotes de cosecha anotados el mismo día como saldo inicial salen en el orden en que se anotaron: se les pone la fecha de
+- «Puede vender {pedido}» quedó como «Puede sacar {pedido} de este lote»: con varios lotes, {pedido} es solo la parte de ese.
+- Lotes de cosecha cargados juntos (saldo inicial o importación) salen por su código: se les pone la fecha de
   fabricación, o se elige el lote al vender.
