@@ -8770,3 +8770,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   permisos); subir topes y apagar funciones usan la regla de BLOQUEO-30; y la hoja de alta se completa. Sin migración ni
   permisos nuevos del sistema. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`, «ALTA-3: cómo
   quedó».
+- **2026-12-26** (Ganadería GAN-ARc, cliente): se suben y se ven la imagen y el documento de cada fierro y el archivo de cada
+  papel de compras, ventas, bajas y traslados, también con la cámara del celular. Sin cambios en el servidor. Decisiones y
+  pendientes en `docs/modulos/diseno-ganaderia.md`, «GAN-ARc hecho».
