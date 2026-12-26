@@ -68,6 +68,54 @@
 >
 > Principios: cifras correctas en el uso normal, avisar antes que bloquear, no tocar registros ya hechos y dejar configurable lo que varía entre empresas.
 
+## Consulta posterior: contador (2026-12-26; manda sobre las reglas y el plan)
+
+**Veredicto: 4 confirmada, 5 confirmada con ajustes. INV-5f: correcto con ajustes; en papel, la puente queda en cero en los casos revisados.** Leí el plan y el código de `integracion-b`; no corrí nada. Las decisiones 4 y 5 son control contable (opinión y buena práctica), no exigencia de ley.
+
+**Decisión 4, varios restos por línea: sí.** Retiro la regla de «uno vigente por línea» de mi dictamen. Un mismo faltante puede cerrarse con dos notas, o con una nota y un gasto. Con un solo resto quedaría saldo sin salida. Condiciones:
+- El tope es `costo − aplicado − restos vigentes`, revisado con candado en las dos líneas.
+- La nota solo compensa líneas de la factura que ella corrige. La tabla no lo impide: debe validarlo el caso de uso.
+- Cada resto se devuelve por separado.
+
+**Decisión 5, devolver antes el resto: sí.** Reemplaza mi caso 11. La anulación revierte la compra entera. Con un resto vigente, el gasto quedaría cargado y la puente con saldo contrario. Ajustes:
+- El orden es devolver el resto, anular la nota si la hay y anular la factura. El error debe decirlo.
+- Si quien anula no tiene `recepciones.descartar`, el error le dice a quién pedirlo.
+- Con Inventarios apagado, el aviso del Libro no llega y la guardia no actúa. Ya pasa hoy con las recepciones. Hay que bloquear la anulación o anotarlo con salida manual.
+
+**Puente por caso** (factura 1,000.00, recibido 800.00, resto 200.00)
+
+| Caso | Movimiento que cierra | Puente |
+|---|---|---|
+| F1, nota con marca | La nota ya abonó 200.00; sin asiento | 0.00 |
+| Nota sin marca | Debe lo que abonó la nota / Haber puente 200.00 | 0.00 |
+| Factura en gasto, nota con marca | Debe puente / Haber gasto (otros ingresos si el ejercicio cerró) | 0.00 |
+| F2, gasto; o sin soporte | Debe gasto o faltantes / Haber puente 200.00 | 0.00 |
+| F3, saldo inicial | 1,000.00 − 400.00 − 600.00 a la transitoria | 0.00 |
+| F4, merma normal | Costo adicional de 200.00 | 0.00 |
+| F5, IVA no acreditable | 1,120.00 − 896.00 − 200.00 − 24.00 | 0.00 |
+| Cero recibido, nota por el total | 1,000.00 − 1,000.00 | 0.00 |
+| Nota menor o mayor que el resto | Queda la diferencia **pendiente y visible** hasta aplicarla o descartarla | 0.00 al resolverla |
+| Caso 11 | Devolver el resto (+200.00) y anular la compra (−200.00) | 0.00 |
+
+**Ajustes para programar la vuelta en Contabilidad**
+1. `compraDeLaClasificacion` (`movimientos-de-la-linea.ts`) toma todo evento con `descarteId` como de una sola línea y lee `documentoId` y `enPuente` en la raíz. Los eventos nuevos llevan los datos por línea: hay que adaptarla o poner ahí esos campos.
+2. «Sin soporte» en una línea que ya estaba en gasto mueve dos cuentas de resultados. Si se devuelve en otro ejercicio, `lineasAlReves` solo cambia el lado mirado y cargaría gasto al año actual. Lo correcto es que ambos lados vayan a ajustes de ejercicios anteriores. No afecta la puente.
+3. La API solo avisa si se rebaja el costo con mercadería por recibir. Es aceptable, pero así F1 todavía puede repetirse: la puente cerraría con el inventario mal valuado. El aviso debe nombrar «Nunca llegó».
+
+**Pruebas que agregaría:**
+- Dos restos de causa distinta: devolver el primero y volver a descartarlo.
+- Nota mayor que el resto.
+- Caso 11 con la compra y el resto recogidos por la apertura, midiendo también la **transitoria**.
+- Devolver un resto en el ejercicio siguiente.
+
+**Queda por cotejar**
+- **Ley del IVA, arts. 17 y 3 num. 7.** El [art. 17](https://www.icnl.org/research/library/guatemala_valor/) resta del crédito fiscal el impuesto de descuentos y devoluciones. El 3 num. 7 grava el faltante de inventario, con excepciones. Los leí en la copia de ICNL, que no garantiza las reformas; falta el texto vigente de la SAT o del Congreso.
+- **Art. 29, notas de crédito,** y si hay plazo para emitirlas: no lo pude confirmar.
+- **Decreto 10-2012, arts. 21 y 41:** deducción de lo pagado y no recibido, sin cotejar. También es discutible conservar el crédito fiscal de lo que nunca llegó. No citar ley en pantalla.
+- **En la revisión del código:** el cero medido en el mayor, sobre todo con apertura, reproceso y cambio de ejercicio.
+
+Nada de esto impide empezar la entrega 3. La 4 puede programarse con estos ajustes. No hay preguntas para el dueño.
+
 ## Reglas
 
 # INV-5e e INV-5f: reglas contables

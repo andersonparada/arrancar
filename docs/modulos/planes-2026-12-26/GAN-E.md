@@ -58,6 +58,59 @@ Se aprueba la tabla del §9 del plan. Esquila, herraje, microchip, enlace con Ac
 ## Texto para `docs/modulos/diseno-ganaderia.md`
 > **Respuesta del representante del usuario (2026-12-26), GAN-E.** Primera entrega: ovejas, cabras, caballos, burros y mulas por animal (E-a). Después, el núcleo de lotes (E-b1 a E-b8, con instalaciones al final) y luego cerdos y aves (E-c); huevos y camadas van a continuación. Queda en «Después» de la lista de la primera finca: no le quita turno ni espera a que un cliente lo pida. Ovejas, cabras y cerdos se llevan con arete o por cabezas, a elegir por lote; las aves, siempre por cabezas. Tope diario de muertes y descartes sin causa: el mayor entre 0.5 % y 3 cabezas (aves), 1 % y 2 (cerdos), y 0 (ovejas y cabras); se cambia por empresa, con motivo y auditoría. Si se pasa, toda la captura pide causa. Quien anota muertes puede guardar también esas, pero solo muerte y eutanasia. Caballos, burros y mulas llevan nombre o arete, y el cruce de caballo y burro nace mula. No se ofrece para granjas de postura hasta tener huevos. Fuera de bovinos y búfalos se confirman los días de retiro de la etiqueta, también los de leche. La empresa que no cambia su configuración sigue viendo solo bovinos y búfalos. Los reportes de lotes respetan las fincas del usuario. Sustituye de §22.5 el lote «mixto» y la tabla `existencias_de_lote`. Nada se escaló al dueño, que puede cambiar cualquiera de estos puntos.
 
+## Consulta posterior: experto ganadero (2026-12-26; manda sobre las reglas y el plan)
+
+**Veredicto: correcto con ajustes.** Los pesos y las razas de abajo se pueden cargar en E-a1. Son valores iniciales de práctica y opinión mía, no norma. La decisión 11 queda confirmada, con dos precisiones. No escribí ni corrí nada.
+
+## 12. Pesos típicos (kg) para `pesos-tipicos.ts`
+| Especie | Hembras | Machos |
+|---|---|---|
+| `ovino` | cordera 10, borrega 24, **oveja 35** | cordero 11, borrego 27, capon 38, **carnero 48** |
+| `caprino` | cabrita 10, cabra_de_reemplazo 25, **cabra 40** | cabrito 11, macho_joven 28, castrado 42, **macho_cabrio 55** |
+| `equino` | potranca 170, **yegua 280** | potro 180, **caballo 300**, semental 330 |
+| `asnal` | cria_de_burro 80, **burra 145** | cria_de_burro 80, **burro 150**, garanon 180 |
+| `mular` | muleto 140, **mula 250** | muleto 140, **macho_mular 260** |
+
+**Motivo**
+- **Peso medio de la etapa:** no es el peso al nacer ni el máximo. Potros, crías de burro y muletos cubren de 0 a 36 meses, por eso parecen altos para una cría.
+- **Ovejas:** 35 kg es un punto medio. La criolla del altiplano ronda 27 kg (carnero 35); la Black Belly, 40 a 50 (macho 60 a 85).
+- **Burros:** un estudio del sureste de México da 147 kg en hembras y 152 en machos.
+- **Caballos y mulas:** el valor es para la bestia criolla de trabajo. Un Cuarto de Milla ronda 500 kg y hay que pesarlo.
+- **Efecto, con la UA de 450 kg:** 100 ovejas son 7.78 UA; 10 caballos, 6.67. El último pesaje siempre manda sobre el típico.
+
+**Para el programador**
+- La prueba «una categoría sin peso conocido…» de `carga-animal.prueba.ts` usa `equino`/`yegua` y fallará al cargar la tabla. Con dos yeguas daría 1.24 UA. Debe probar el peso vacío con una categoría inexistente.
+- `unidadesDelGrupo` sigue devolviendo 0 si falta el peso. El reporte debe decir cuántas cabezas quedaron sin peso.
+
+## 13. Razas iniciales para `razas-iniciales.ts`
+| Especie | Lista |
+|---|---|
+| `ovino` | Criolla, Pelibuey, Black Belly, Dorper, Katahdin, Hampshire, Corriedale, Cruzada |
+| `caprino` | Criolla, Nubia, Saanen, Alpina, Toggenburg, Boer, Cruzada |
+| `equino` | Criollo, Cuarto de Milla, Pura Raza Española, Iberoamericano, Peruano de Paso, Árabe, Cruzado |
+| `asnal` | Criollo, Cruzado |
+| `mular` | Sin lista (`[]`) |
+
+**Motivo**
+- **Listas cortas y editables:** pelo para tierra caliente, lana para el altiplano, leche y carne en cabras, trabajo y silla en caballos.
+- **La mula es un cruce, no una raza:** la raza ya es opcional. Si se quiere, se anota en `detalleDeRaza` («yegua criolla x burro»).
+- **Siembra:** `SembrarRazas` no hace nada si ya existe alguna raza. Debe revisar especie por especie, como ya pide el plan.
+
+## 11. Descartes y tope: **confirmada**
+Los descartes del día suman con las muertes. En el galpón, el animal que se sacrifica por malo es pérdida igual que el muerto; si no contara, bastaría con cambiarle el nombre.
+1. **«Descarte» es solo el animal sacrificado o eliminado sin venderse.** La gallina o cerda vieja que se vende va por Venta; la que se come, por Baja de consumo. Ninguna suma al tope. La pantalla debe decir «Descartes (sacrificados, no vendidos)».
+2. **Si se pasa el tope,** la causa `eutanasia` para los descartes es correcta solo con esa definición.
+
+En ovejas y cabras el tope es 0: toda muerte o descarte pide causa.
+
+## Por cotejar (no frena E-a1)
+- **Ovejas:** los 27 y 35 kg de la criolla los vi en el resumen de una búsqueda que cita un manual de Quetzaltenango de 2010, no en el original. No pude abrir las tablas de los informes de [USAC-DIGI 2022](https://digi.usac.edu.gt/bvirtual/informes/puicb/Inf-2022-04.pdf) ni de [ICTA-CRIA, San Marcos](https://www.icta.gob.gt/publicaciones/Informes%20Finales%20IICA-CRIA%202020/12%20OVINOS/Caracterizaci%C3%B3n%20Producci%C3%B3n-CUSAM-Rub%C3%A9n%20Ru%C3%ADz/CARACTERIZACION%20OVINA.pdf).
+- **Black Belly y burros:** son cifras de México, también leídas en resumen ([burros](https://www.scielo.org.mx/pdf/rmcp/v16s4/2448-6698-rmcp-16-s4-11.pdf)).
+- **Cabras, caballos y mulas:** no encontré pesos medidos en Guatemala. Tampoco hallé fuente para las categorías jóvenes de ninguna especie. Son estimación mía; conviene cotejarlos con pesajes de una finca.
+- **Razas:** no hallé un listado oficial del MAGA. Las menos seguras son Hampshire, Corriedale, Katahdin y Toggenburg.
+
+**Pregunta para el representante (no frena):** ¿los pesos típicos se podrán cambiar por empresa? Hoy están fijos en el código. Recomiendo que sí, más adelante: una finca de Dorper o de Cuarto de Milla se aparta bastante de estos valores. Mientras tanto, se corrige pesando.
+
 ## Reglas
 
 # Dictamen GAN-E0d y GAN-E1 (núcleo de lotes y otras especies)

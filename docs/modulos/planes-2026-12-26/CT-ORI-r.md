@@ -55,6 +55,51 @@ Revisado en `integracion-b`, solo lectura y sin correr pruebas. E = inicio de la
 > 5. La regla de la partida es fija; las cuentas se eligen en Enlaces contables. El contador confirma los textos antes de unir r1 y revisa r2b.
 > El dueño puede cambiar cualquiera de estos puntos.
 
+## Consulta posterior: contador (2026-12-26; manda sobre las reglas y el plan)
+
+**Veredicto: CT-ORI-r1 y VCJ-14, correctos con ajustes.** No pude leer ningún texto oficial: el PDF del TSE no se dejó extraer y el portal de la SAT respondió 403. Lo legal sale de resúmenes de copias privadas de la ley. No corrí nada.
+
+## 1. Textos de la transitoria (r1)
+Criterio contable mío, contrastado con las reglas del código.
+
+| Caso | Decisión | Texto |
+|---|---|---|
+| Retiro del dueño | **Ajustar.** Si el ejercicio ya cerró, el retiro pudo haberse trasladado a capital | «Se salda contra Retiros del propietario o, si es de otro ejercicio, contra la cuenta de capital donde se cerró» |
+| Faltante cobrado al custodio y anticipo por cobrar | **Confirmado** | «Se salda contra Cuentas por cobrar a empleados, donde el contador dejó ese saldo» |
+| Sobrante o donación recibida (`otros_ingresos`) | **Confirmado** | «Se salda contra Otros ingresos o la cuenta que lo recibió; si es de otro ejercicio, contra ajustes de ejercicios anteriores» |
+| `entradas_sin_compra` | **Separarlo.** También cubre producción propia, aporte y «otra», que no son otros ingresos. Un aporte va a capital, nunca a ajustes de ejercicios anteriores | «Se salda contra la cuenta que recibió esa entrada; si era de resultados y es de otro ejercicio, contra ajustes de ejercicios anteriores» |
+
+Con estos cambios, los textos no frenan la unión de r1.
+
+## 2. Pequeño contribuyente (VCJ-14)
+- **Nota: de abono (NABN), no de crédito.** Certeza media. Un [foro de contadores](https://preguntas.diamantecontador.com/t/nota-de-credito-peq-contribuyente/17163) cita las reglas FEL 1.7.1, pág. 25. La [tabla de un proveedor](https://docs.dtevia.com.gt/docs/referencia/tipos-dte) no le da NCRE ni NDEB, pero tampoco lista la NABN.
+- **5 %: no darlo por rebajado.** El [art. 47](https://notarioguatemala.com/leyes/ley-del-iva/articulo-47/) grava los ingresos brutos mensuales y el [art. 49](https://notarioguatemala.com/leyes/ley-del-iva/articulo-49/) no menciona devoluciones. Que no rebaje es mi lectura prudente, y [otro hilo](https://preguntas.diamantecontador.com/t/nota-de-abono-de-pequeno-contribuyente/8084) opina igual. No es criterio confirmado de la SAT.
+- **En el código:**
+  - El libro ya deja la NABN en un anexo, sin restar ingresos. Mantenerlo.
+  - Una NCRE sí resta ingresos en cualquier régimen. Si la empresa es pequeño contribuyente, avisar.
+  - `AVISO_DE_NOTA_DE_ABONO` dice «use nota de crédito», mal consejo en este régimen. Texto propio: «Esta nota baja el saldo del cliente. No rebaja los ingresos del mes en el libro; consulte a su contador».
+
+## 3. Ley del IVA, arts. 17 y 29
+- **[Art. 17](https://notarioguatemala.com/leyes/ley-del-iva/articulo-17/)** (reformado por el Decreto 20-2006, art. 40): los dos meses desde la factura son para **registrar la nota en la contabilidad del vendedor**, no para emitirla. La nota lleva número y fecha de la factura. La pérdida del crédito solo se menciona para la nota de débito.
+- **[Art. 29 d](https://notarioguatemala.com/leyes/ley-del-iva/articulo-29/)** (según la copia, texto del Decreto 10-2012, art. 155): nota de crédito por devoluciones, anulaciones o descuentos sobre operaciones ya facturadas. **La letra d es correcta**; versiones anteriores del reglamento citan la c.
+- **Decisión:** se mantienen la nota obligatoria en régimen general y el aviso sin bloqueo, con el plazo como parámetro.
+- **Corregir en `reglas-de-notas.ts`:** el plazo está fijo (`MESES_DE_PLAZO_DE_LA_NOTA_DE_CREDITO = 2`), el comentario dice «emitir» y dos avisos ya citan el art. 17, contra lo decidido. Texto: «Pasaron más de dos meses desde la factura: la SAT podría no aceptar la rebaja del IVA. Consulte a su contador».
+
+## 4. Queda por cotejar
+1. Texto oficial de los arts. 17, 29, 47 y 49. Hasta entonces, no citarlos en pantalla.
+2. [Orientación Legal No. 27 de la SAT (2026)](https://portal.sat.gob.gt/portal/orientacion-legal/), «Tratamiento correcto de las Notas de Crédito y las Notas de Abono». Es la fuente decisiva para el punto 2; solo vi su título en el buscador.
+3. Reglas y Validaciones FEL vigentes: qué notas admite el pequeño contribuyente.
+4. Que la rebaja va en el mes en que se emite la nota: no lo vi en el art. 17.
+5. Frase 9, escenario 22: según [un proveedor](https://llbsolutions.com/es/notas-credito-electronicas-guatemala-validacion-sat/), se exige desde el 10-11-2026 en notas de crédito emitidas a partir del tercer mes **calendario**. No coincide con nuestro cálculo por días.
+
+**Para destrabar 1, 2 y 3:** que alguien abra esos documentos en un navegador y los pase en texto. Nada de esto frena la programación de VCJ-14 si se transcribe la nota sin prometer efecto fiscal.
+
+Archivos (en `/home/aparada/proyectos/arrancar/.claude/worktrees/integracion-b/servidor/src/modulos/`):
+- `contabilidad/dominio/hechos/recogida-de-lo-registrado.ts`
+- `contabilidad/dominio/hechos/reglas/inventarios-entradas.ts`
+- `libro-de-ventas/dominio/reglas-de-notas.ts`
+- `libro-de-ventas/dominio/libro/fila-del-libro.ts`
+
 ## Reglas
 
 **CT-ORI-r: reglas de la partida automática al anular lo que recogió la apertura**
