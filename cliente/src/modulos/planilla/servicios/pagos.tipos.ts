@@ -108,6 +108,8 @@ export interface DatosDeCheques extends ConClave {
 export interface DatosDePagoSinBanco extends ConClave {
   recibos: { reciboId: string; constancia: ConstanciaDeEntrega }[];
   pagador: string;
+  /** `AAAA-MM-DD`; si falta, el servidor pone hoy. */
+  fecha?: string;
   delDineroGuardado?: boolean;
 }
 

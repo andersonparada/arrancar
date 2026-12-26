@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  avisoDeEntregaAntesDelFin,
   avisoDeExcesoEnElRetiro,
   datosDeCheques,
   datosDePagoSinBanco,
@@ -84,9 +85,15 @@ describe('solicitudes', () => {
 describe('resumenDelPago', () => {
   it('dice cuántos, cuánto y de dónde, y sin montos omite la cifra', () => {
     const edicion = edicionDePagoVacia('transferencia', ['1', '2']);
-    expect(resumenDelPago(edicion, { total: 30050, medio: 'Cuenta Alfa' })).toContain('2 recibos por');
-    expect(resumenDelPago(edicion, { total: null, medio: 'Cuenta Alfa' })).not.toContain(' por ');
-    expect(resumenDelPago(edicion, { total: null, medio: 'Cuenta Alfa' })).toContain('Cuenta Alfa');
+    expect(resumenDelPago(edicion, { total: 30050, medio: 'Cuenta Alfa', ultimoDia: '2026-03-15' })).toContain(
+      '2 recibos por',
+    );
+    expect(resumenDelPago(edicion, { total: null, medio: 'Cuenta Alfa', ultimoDia: '2026-03-15' })).not.toContain(
+      ' por ',
+    );
+    expect(resumenDelPago(edicion, { total: null, medio: 'Cuenta Alfa', ultimoDia: '2026-03-15' })).toContain(
+      'Cuenta Alfa',
+    );
   });
 });
 
@@ -96,5 +103,60 @@ describe('avisoDeExcesoEnElRetiro', () => {
     expect(avisoDeExcesoEnElRetiro(10000, '100.00')).toBeNull();
     expect(avisoDeExcesoEnElRetiro(null, '100.00')).toBeNull();
     expect(avisoDeExcesoEnElRetiro(100, null)).toBeNull();
+  });
+});
+
+describe('la fecha de entrega', () => {
+  const edicion = { ...edicionDePagoVacia('sin_banco', ['r1']), pagador: 'Ana', constancias: { r1: 'firma' as const } };
+
+  it('viaja solo si se escribió, en las dos formas en efectivo y en ninguna de Bancos', () => {
+    expect(datosDePagoSinBanco(edicion, 'c')).not.toHaveProperty('fecha');
+    expect(datosDePagoSinBanco({ ...edicion, fecha: '2026-03-13' }, 'c').fecha).toBe('2026-03-13');
+    expect(datosDePagoSinBanco({ ...edicion, forma: 'guardado', fecha: '2026-03-13' }, 'c').fecha).toBe('2026-03-13');
+    expect(datosDeTransferencia({ ...edicion, forma: 'transferencia', fecha: '2026-03-13' }, 'c')).not.toHaveProperty(
+      'fecha',
+    );
+  });
+
+  it('en el mismo mes, avisa solo de una fecha escrita anterior al último día de la planilla', () => {
+    const aviso = (fecha: string, forma: 'sin_banco' | 'guardado' | 'transferencia' = 'guardado') =>
+      avisoDeEntregaAntesDelFin({ ...edicion, forma, fecha }, '2026-03-15', '2026-03-14');
+
+    expect(aviso('2026-03-13')).toContain('puede pagar así');
+    expect(aviso('2026-03-13')).not.toContain('contador');
+    expect(aviso('2026-03-15')).toBeNull();
+    expect(aviso('')).toBeNull();
+    expect(aviso('2026-03-13', 'transferencia')).toBeNull();
+  });
+
+  const DEL_CRUCE =
+    'La entrega queda en diciembre de 2026 y la planilla termina el 03/01/2027. Puede pagar así: el pago se registra en diciembre y el costo de la planilla, en enero. Avise a su contador antes de cerrar diciembre.';
+
+  it('avisa del cruce de mes con la fecha vacía (hoy) o escrita, en las dos formas en efectivo', () => {
+    const aviso = (fecha: string, forma: 'sin_banco' | 'guardado' | 'transferencia' = 'sin_banco') =>
+      avisoDeEntregaAntesDelFin({ ...edicion, forma, fecha }, '2027-01-03', '2026-12-31');
+
+    expect(aviso('')).toBe(DEL_CRUCE);
+    expect(aviso('2026-12-30', 'guardado')).toBe(DEL_CRUCE);
+    expect(aviso('', 'transferencia')).toBeNull();
+  });
+
+  it('no avisa si la entrega cae en el mes siguiente al fin de la planilla: es una deuda normal al cierre', () => {
+    expect(avisoDeEntregaAntesDelFin(edicion, '2026-12-27', '2027-01-02')).toBeNull();
+    expect(avisoDeEntregaAntesDelFin({ ...edicion, fecha: '2027-01-02' }, '2026-12-27', '2027-01-05')).toBeNull();
+  });
+
+  it('la confirmación repite el aviso del cruce de mes', () => {
+    const datos = { total: null, medio: '', ultimoDia: '2027-01-03' };
+
+    expect(resumenDelPago({ ...edicion, fecha: '2026-12-31' }, datos)).toContain(DEL_CRUCE);
+    expect(resumenDelPago({ ...edicion, fecha: '2027-01-02' }, datos)).not.toContain('contador');
+  });
+
+  it('la confirmación dice la fecha cuando no es hoy', () => {
+    const resumen = (fecha: string) => resumenDelPago({ ...edicion, fecha }, { total: null, medio: '', ultimoDia: '' });
+
+    expect(resumen('2026-03-13')).toContain('Fecha de entrega: ');
+    expect(resumen('')).not.toContain('Fecha de entrega');
   });
 });

@@ -6,7 +6,8 @@ import type {
   DatosDeReparto,
   DatosDeTransferencia,
 } from '../../servicios/pagos.tipos';
-import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearFecha, formatearMes, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { fechaDeHoy } from '../cifras/fecha-de-hoy';
 import { NOMBRE_DE_LO_GUARDADO } from './nombre-de-lo-guardado';
 
 /** Cómo se va a pagar: lo que el operador elige, no lo que el servidor guarda. */
@@ -32,6 +33,8 @@ export interface EdicionDePago {
   retiroId: string;
   referencia: string;
   pagador: string;
+  /** «Fecha de entrega», solo en las dos formas en efectivo; vacía es hoy. */
+  fecha: string;
   /** Solo en el efectivo sin banco: la constancia de cada recibo. */
   constancias: Record<string, ConstanciaDeEntrega | ''>;
 }
@@ -54,6 +57,7 @@ export function edicionDePagoVacia(forma: FormaDeEleccion, recibos: string[]): E
     retiroId: '',
     referencia: '',
     pagador: '',
+    fecha: '',
     constancias: {},
   };
 }
@@ -108,6 +112,7 @@ export const datosDePagoSinBanco = (edicion: EdicionDePago, clave: string): Dato
     constancia: edicion.constancias[reciboId] as ConstanciaDeEntrega,
   })),
   pagador: edicion.pagador.trim(),
+  ...(edicion.fecha ? { fecha: edicion.fecha } : {}),
   ...(edicion.forma === 'guardado' ? { delDineroGuardado: true } : {}),
   claveDeIdempotencia: clave,
 });
@@ -126,12 +131,48 @@ const comoSeDeshace = (forma: FormaDeEleccion): string =>
     ? 'si alguien no recibió su dinero, en la ficha del pago se usa «Deshacer entrega»; para deshacerlo todo, se anula el pago'
     : 'para deshacerlo, habrá que anular el pago';
 
+/**
+ * La entrega (vacía es hoy) en un mes anterior al del último día de la planilla: el pago queda en un mes y el costo en
+ * otro, y el contador debe saberlo antes de cerrar (PAGO-EFECTIVO). Al revés es una deuda normal al cierre.
+ */
+function avisoDeEntregaEnMesAnterior(edicion: EdicionDePago, ultimoDia: string, hoy: string): string | null {
+  const entrega = edicion.fecha || hoy;
+  if (!seEntregaEnMano(edicion.forma) || entrega.slice(0, 7) >= ultimoDia.slice(0, 7)) return null;
+  const [mesDeEntrega, anio] = formatearMes(entrega).split(' ');
+  const [mesDelCosto] = formatearMes(ultimoDia).split(' ');
+  return `La entrega queda en ${mesDeEntrega} de ${anio} y la planilla termina el ${formatearFecha(ultimoDia)}. Puede pagar así: el pago se registra en ${mesDeEntrega} y el costo de la planilla, en ${mesDelCosto}. Avise a su contador antes de cerrar ${mesDeEntrega}.`;
+}
+
+/** Lo que se avisa de la fecha de entrega, sin impedir el pago: el cruce de mes o, en el mismo mes, un día escrito antes del fin. */
+export function avisoDeEntregaAntesDelFin(
+  edicion: EdicionDePago,
+  ultimoDia: string,
+  hoy = fechaDeHoy(),
+): string | null {
+  const cruceDeMes = avisoDeEntregaEnMesAnterior(edicion, ultimoDia, hoy);
+  if (cruceDeMes) return cruceDeMes;
+  if (!seEntregaEnMano(edicion.forma) || !edicion.fecha || edicion.fecha >= ultimoDia) return null;
+  return `La fecha de entrega es anterior al último día de la planilla (${formatearFecha(ultimoDia)}). Revise que sea el día en que se entregó el dinero; puede pagar así.`;
+}
+
+const conFechaDeEntrega = ({ forma, fecha }: EdicionDePago): string =>
+  seEntregaEnMano(forma) && fecha && fecha !== fechaDeHoy() ? ` Fecha de entrega: ${formatearFecha(fecha)}.` : '';
+
+/** Lo que la confirmación dice además de lo escrito. */
+export interface DatosDelResumen {
+  total: number | null;
+  medio: string;
+  /** Último día de la planilla: con él se avisa la entrega que cae en un mes anterior. */
+  ultimoDia: string;
+}
+
 /** Lo que se le cuenta al operador antes de confirmar: a cuántos, cuánto y de dónde sale; sin ver montos, sin cifra. */
-export function resumenDelPago(edicion: EdicionDePago, datos: { total: number | null; medio: string }): string {
+export function resumenDelPago(edicion: EdicionDePago, datos: DatosDelResumen): string {
   const personas = edicion.recibos.length === 1 ? '1 recibo' : `${edicion.recibos.length} recibos`;
   const cifra = datos.total === null ? '' : ` por ${formatearMonto(centavosATexto(datos.total))}`;
   const medio = seEntregaEnMano(edicion.forma) ? edicion.pagador.trim() : datos.medio;
-  return `Se van a pagar ${personas}${cifra}: ${PREGUNTA_POR_FORMA[edicion.forma]} ${medio}. Quedará registrado a su nombre y ${comoSeDeshace(edicion.forma)}.`;
+  const cruceDeMes = avisoDeEntregaEnMesAnterior(edicion, datos.ultimoDia, fechaDeHoy());
+  return `Se van a pagar ${personas}${cifra}: ${PREGUNTA_POR_FORMA[edicion.forma]} ${medio}.${conFechaDeEntrega(edicion)} Quedará registrado a su nombre y ${comoSeDeshace(edicion.forma)}.${cruceDeMes ? ` ${cruceDeMes}` : ''}`;
 }
 
 /** Una ayuda, no una regla: si lo que se reparte pasa de lo que queda del retiro, se dice antes de que el servidor lo rechace. */

@@ -14,6 +14,7 @@ import {
   fechaDeOperacion,
   type DependenciasDePagos,
 } from './dependencias-de-pagos.js';
+import { conAvisoDeAproboYPaga, dejarRastroDeAproboYPaga, exigirQuienAproboNoPaga } from './doble-control.js';
 import { fichaDelPagoPorId } from './ficha-del-pago.js';
 import { RegistradorDePagos } from './registrador-de-pagos.js';
 
@@ -42,6 +43,9 @@ interface PedidoRevisado {
   constancias: ReadonlyMap<string, ConstanciaDeEntrega>;
 }
 
+/** El efectivo no pasa por la aprobación de Bancos: aprobar y pagar uno mismo se avisa, no se bloquea. */
+const SIN_APROBACION = { aplica: false, aprobadores: 0 };
+
 /** A quién se le dio, para la salida: el nombre si es una sola persona; si son varias, cuántas. */
 export function aQuienSeEntrego(nombres: string[]): string {
   const personas = [...new Set(nombres)];
@@ -52,7 +56,8 @@ export function aQuienSeEntrego(nombres: string[]): string {
  * Paga en efectivo sin pasar por Bancos (P-5): solo si la empresa no tiene Bancos activo, o si el efectivo sale del
  * dinero guardado de las ventas (CXC-DG-C), y entonces se saca en la misma transacción. Es el control más débil, así
  * que anota quién paga (en texto) y, de cada persona, si firmó o puso huella (D22-17); queda auditado y marcado en el
- * pago. Avisa de la bancarización cuando un recibo llega al umbral de ley (C8).
+ * pago. Avisa de la bancarización cuando un recibo llega al umbral de ley (C8). Como no pasa por la aprobación de
+ * Bancos, quien aprobó la planilla puede pagarla: no se bloquea, se avisa (`aprobo_y_paga`) y queda el rastro.
  */
 export class PagarSinBanco {
   private readonly registrador: RegistradorDePagos;
@@ -85,8 +90,10 @@ export class PagarSinBanco {
     const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
     const recibos = await this.registrador.recibosPagables(solicitud.recibos.map(({ reciboId }) => reciboId));
     if (solicitud.delDineroGuardado) await this.dependencias.dineroGuardado.tomarTurno(operador);
+    const aviso = await exigirQuienAproboNoPaga(this.dependencias, { operador, recibos, decision: SIN_APROBACION });
     const pago = await this.pagar(operador, { pagador, recibos, fecha, constancias });
-    const avisos = await this.avisos(recibos, fecha);
+    await dejarRastroDeAproboYPaga(this.dependencias, { pagoId: pago.id, aviso });
+    const avisos = conAvisoDeAproboYPaga(await this.avisos(recibos, fecha), aviso);
     const ficha = await fichaDelPagoPorId(this.dependencias, pago.id, { vista, avisos });
     if (solicitud.delDineroGuardado) await this.sacarDeLoGuardado(operador, { pago, recibos });
     return ficha;

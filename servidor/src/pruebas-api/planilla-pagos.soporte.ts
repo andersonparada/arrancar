@@ -51,7 +51,7 @@ export async function planillaAprobada(
   await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/novedades`, { novedades });
   expect((await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/calcular`, {})).estado).toBe(200);
   const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/aprobar`, MOTIVO);
-  expect(aprobada.estado).toBe(200);
+  expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
   const [recibo] = (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${planilla.id}/recibos`)).cuerpo;
   return { planillaId: planilla.id, reciboId: recibo.id, netoCentavos: Math.round(Number(recibo.neto) * 100) };
 }
