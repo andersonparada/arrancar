@@ -41,7 +41,7 @@ export const configuracionDeDias: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'planilla.jornada.limite_semanal',
     descripcion:
-      'Horas ordinarias de una semana (Código de Trabajo, art. 116). Solo cuenta para las horas extra del día corto; no decide cuándo un día está completo.',
+      'Horas ordinarias de una semana (Constitución, art. 102 g: 44 de trabajo efectivo diurno; Código de Trabajo, art. 116). Solo cuenta para las horas extra del día corto; no decide cuándo un día está completo.',
     esquema: z.enum(['44', '45', '48']),
     predeterminado: '44',
     niveles: NIVELES,

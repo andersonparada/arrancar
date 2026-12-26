@@ -196,4 +196,18 @@ describe('el recibo con el detalle de lo trabajado', () => {
       ]),
     );
   });
+
+  it('el día que completa las horas del sábado no se lee como otra labor', () => {
+    const riego = (novedadId: string, clase: DetalleDeNovedad['clase']) =>
+      detalleDe({ novedadId, clase, labores: ['Riego · por hora'], fecha: '2026-01-10', causa: 'horario_normal' });
+    const { trabajado } = boleta(
+      [tarea('h', '72.00'), tarea('d', '72.00')],
+      [riego('h', 'horas_ordinarias'), riego('d', 'dias')],
+    );
+
+    expect(trabajado?.filas.map(({ labores, sePagaPor }) => [labores, sePagaPor])).toEqual([
+      [['Riego'], 'hora'],
+      [['Sábado de jornada completa'], 'día'],
+    ]);
+  });
 });

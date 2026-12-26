@@ -132,6 +132,17 @@ const SE_PAGA_POR: Partial<Record<DetalleDeNovedad['clase'], string>> = {
 const esHoraExtra = ({ linea, detalle }: LineaConDetalle): boolean =>
   detalle.clase === CLASE_EN_DESCANSO || (detalle.clase === 'horas' && linea.naturaleza === 'salario_extraordinario');
 
+/** El día que completa a quien va por hora nace de su misma labor por hora. */
+const completaLasHoras = ({ clase, labores }: DetalleDeNovedad): boolean =>
+  clase === 'dias' && labores.length > 0 && labores.every((labor) => labor.endsWith(' · por hora'));
+
+/** Con el nombre de la labor se leería como otro trabajo: se dice qué es. */
+function nombreDelComplemento({ fecha, causa }: DetalleDeNovedad): string {
+  const sabado = new Date(`${fecha}T00:00:00Z`).getUTCDay() === 6;
+  if (causa === 'horario_normal') return sabado ? 'Sábado de jornada completa' : 'Jornada completa';
+  return sabado ? 'Complemento del sábado' : 'Complemento del día';
+}
+
 /** Las horas que no son extra dicen además su concepto: la tabla no tiene otra columna que lo aclare. */
 function comoSeDice(par: LineaConDetalle): Pick<FilaTrabajada, 'labores' | 'sePagaPor'> {
   const { linea, detalle } = par;
@@ -141,6 +152,7 @@ function comoSeDice(par: LineaConDetalle): Pick<FilaTrabajada, 'labores' | 'sePa
   }
   if (esHoraExtra(par)) return { labores, sePagaPor: 'hora extra' };
   if (detalle.clase === 'horas') return { labores: [...labores, linea.nombreDelConcepto], sePagaPor: 'hora' };
+  if (completaLasHoras(detalle)) return { labores: [nombreDelComplemento(detalle)], sePagaPor: 'día' };
   return { labores, sePagaPor: SE_PAGA_POR[detalle.clase] ?? detalle.unidad ?? 'unidad' };
 }
 
