@@ -133,6 +133,20 @@ describe('control de períodos', () => {
     ]);
     expect(historial[0]!.creadoPor).not.toBeNull();
   });
+
+  it('lo declarado desde que se creó un documento: sin reaperturas, sin lo anterior a él y solo de su empresa', async () => {
+    const desde = (creadoEn: Date, contexto = enA1()) =>
+      enTransaccionSegura(contexto, () => control(false).declaradoDesde('2026-03-01', creadoEn));
+    const antesDeDeclarar = new Date('2000-01-01T00:00:00Z');
+
+    expect(await desde(antesDeDeclarar)).toEqual({
+      formulario: 'SAT-2237',
+      numeroDeFormulario: '8841',
+      fecha: '2026-10-12',
+    });
+    expect(await desde(new Date())).toBeNull();
+    expect(await desde(antesDeDeclarar, enA2())).toBeNull();
+  });
 });
 
 /** Una promesa que otro lado cumple cuando quiere. */

@@ -19,6 +19,14 @@ export function avisoDePeriodoDeclarado(periodo: string, declaracion: Declaracio
   return `El período ${mes(periodo)} se declaró el ${declaracion.fecha} (${declaracion.formulario}${numero}): tendrá que rectificar.`;
 }
 
+/** Al anular un documento que ya iba en una declaración. */
+export function avisoDeBajaDeLoDeclarado(periodo: string, declaracion: DeclaracionCitada): string {
+  const { formulario, numeroDeFormulario } = declaracion;
+  const numero = numeroDeFormulario ? ` nº ${numeroDeFormulario}` : '';
+  const cita = formulario === 'sin_formulario' ? '' : ` (${formulario}${numero})`;
+  return `Este documento ya se declaró en el período ${mes(periodo)}${cita}. Presente la rectificación en la SAT y declare otra vez ese mes aquí.`;
+}
+
 function consejoDeLaPropuesta(propuesta: PeriodoAbiertoPropuesto, periodo: string): string {
   if (propuesta.periodo === null) return `Reabra el período ${mes(periodo)} para registrarla y luego rectifique.`;
   if (propuesta.enPlazo) return `Puede registrarla en ${mes(propuesta.periodo)}, que sigue abierto.`;

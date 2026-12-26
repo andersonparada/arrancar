@@ -17,6 +17,7 @@ export class DocumentosGuardadosEnMemoria implements RepositorioDeDocumentosGuar
     const guardado: DocumentoGuardado = {
       documento,
       estado: 'vigente',
+      creadoEn: new Date(),
       anuladoEn: null,
       anuladoPor: null,
       anuladoPorNombre: null,

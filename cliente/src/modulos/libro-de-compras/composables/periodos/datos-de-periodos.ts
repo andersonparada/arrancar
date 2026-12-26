@@ -158,7 +158,7 @@ export function resumenDeReabrir(periodo: PeriodoDelLibro, control: ControlDePer
   return [
     `Se reabre ${nombre}: vuelve a estado abierto.`,
     control.encendido
-      ? 'Se podrán registrar, anular y eliminar facturas de ese mes.'
+      ? 'Se podrán registrar y anular facturas de ese mes; con crédito fiscal, lo ya declarado no se elimina.'
       : 'El bloqueo está apagado, así que el mes ya se podía cambiar.',
     'Al terminar, declárelo de nuevo: se registra como rectificación. Queda guardado quién lo reabrió y por qué.',
   ];
