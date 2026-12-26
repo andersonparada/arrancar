@@ -2,6 +2,7 @@
  * Ayuda y estados vacíos de Planilla. Lo que dicen se comprueba contra el código; no cita artículos ni promete que la
  * empresa queda liberada.
  */
+import type { VacioDeLista } from '@/modulos/core/ayuda/vacio-de-lista';
 import type { AyudaDePantalla } from '@/modulos/core/tipos';
 
 export const AYUDA_PLANILLA = {
@@ -25,7 +26,12 @@ export const AYUDA_PLANILLA = {
       },
     ],
   },
+  // generador: ayuda
 } satisfies Record<string, AyudaDePantalla>;
+
+export const VACIOS_PLANILLA = {
+  // generador: vacios
+} satisfies Record<string, VacioDeLista>;
 
 interface Vacio {
   titulo: string;

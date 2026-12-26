@@ -30,7 +30,8 @@ const MISMA_FECHA = '/api/configuracion/bancos.anulaciones.misma_fecha';
 let c: ContabilidadDePlanilla;
 let custodioId: string;
 let cuentas: { cuentaBancariaId: string; banco: string; efectivo: string };
-let semana = 0;
+/** Semanas de enero de 2026: el retiro se reparte en enero y un pago no puede ser muy anterior a su planilla. */
+let semana = -8;
 
 afterAll(async () => {
   await comoPropietario(BORRAR_CIFRA, []);
@@ -45,7 +46,11 @@ beforeAll(async () => {
     fuente: FUENTE,
   });
   if (cifra.estado !== 201) throw new Error(`Cifra: ${cifra.estado} ${JSON.stringify(cifra.cuerpo)}`);
-  c = await prepararContabilidadDePlanilla(entorno, { nombre: 'Retiros entre meses', usuario: 'retirosentremeses' });
+  c = await prepararContabilidadDePlanilla(entorno, {
+    nombre: 'Retiros entre meses',
+    usuario: 'retirosentremeses',
+    ingreso: '2026-01-05',
+  });
   const efectivo = await crearCuentaDeDetalle(c.cuenta.propietario, { codigo: '1.8', nombre: 'Efectivo de planilla' });
   await c.enlazar('efectivo_para_planilla', null, efectivo);
   cuentas = { cuentaBancariaId: c.cuentaBancariaId, banco: c.cuentas.banco, efectivo };

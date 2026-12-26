@@ -49,7 +49,8 @@ export async function planillaAprobada(
     novedadDeDias(escenario, new Date(lunes.getTime() + dia * 86_400_000).toISOString().slice(0, 10)),
   );
   await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/novedades`, { novedades });
-  expect((await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/calcular`, {})).estado).toBe(200);
+  const calculada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/calcular`, {});
+  expect(calculada.estado, JSON.stringify(calculada.cuerpo)).toBe(200);
   const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/aprobar`, MOTIVO);
   expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
   const [recibo] = (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${planilla.id}/recibos`)).cuerpo;

@@ -76,13 +76,18 @@ beforeAll(async () => {
     fuente: FUENTE,
   });
   if (cifra.estado !== 201) throw new Error(`Cifra: ${cifra.estado} ${JSON.stringify(cifra.cuerpo)}`);
-  c = await prepararContabilidadDePlanilla(entorno, { nombre: 'Inversos mes cerrado', usuario: 'inversoscerrado' });
+  c = await prepararContabilidadDePlanilla(entorno, {
+    nombre: 'Inversos mes cerrado',
+    usuario: 'inversoscerrado',
+    ingreso: '2026-01-05',
+  });
   cuentas = { cuentaBancariaId: c.cuentaBancariaId, banco: c.cuentas.banco };
   otraCuentaId = (await cuentaConChequera(c.cuenta.propietario, 'Segunda cuenta', '1000.00')).cuentaBancariaId;
   await c.enlazar('concepto_bancario', await conceptoGeneral(c.cuenta.propietario), c.cuentas.gasto);
   const segunda = await crearCuentaDeDetalle(c.cuenta.propietario, { codigo: '1.8', nombre: 'Segunda cuenta' });
   await c.enlazar('cuenta_bancaria', otraCuentaId, segunda);
-  pagosConCheque = [await chequeDeSueldos(0), await chequeDeSueldos(1)];
+  // Semanas del 5 y del 12 de enero de 2026: el cheque es de enero.
+  pagosConCheque = [await chequeDeSueldos(-8), await chequeDeSueldos(-7)];
   notaId = (await notaDeGasto()).id;
   otraNotaId = (await notaDeGasto()).id;
   transferenciaId = (
