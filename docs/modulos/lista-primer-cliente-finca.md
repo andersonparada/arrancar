@@ -361,7 +361,7 @@ _Instalado en el código (2026-12-25): servidor y pantallas. Falta verlo en la a
 
 | Quién guarda | Quién cuenta | Quién ajusta | Permisos |
 |---|---|---|---|
-| Oficina (así se arma el alta) | Dueño | Dueño. El reporte lo marca como hecho por una sola persona y el contador lo revisa cada mes | Ninguno más |
+| Oficina (así se arma el alta) | Dueño | La segunda persona con acceso total, con su usuario: quien contó no ajusta. Solo si no hay otra, el dueño, y el reporte lo marca como hecho por una sola persona | Ninguno más |
 | Dueño | Oficina | Dueño | Sumar a Oficina `cuentas-por-cobrar.conteos-de-valores`: ver, crear |
 | Cualquiera de los dos, y hay un familiar o encargado de confianza (**lo mejor**) | Esa persona, que no ve el saldo | Dueño | Rol «Cuenta el dinero»: `cuentas-por-cobrar.conteos-de-valores`: ver, crear. Nada más |
 
@@ -453,7 +453,7 @@ Si la apertura se vuelve a armar al instalar VCJ-12, `inicio.editar` sigue hasta
 |---|---|
 | Fecha de inicio, datos fiscales y saldos iniciales | Dueño |
 | Contar el efectivo del primer día | Quien **no** lo guarda; si lo guarda Oficina, el dueño |
-| Explicar la diferencia como «Saldo inicial» | Dueño |
+| Explicar la diferencia como «Saldo inicial» | La segunda persona con acceso total, no quien contó |
 | Nomenclatura, enlaces, apertura y partidas | Contador |
 | Cerrar la carga inicial | Dueño, con el contador presente: solo el dueño ve la revisión previa y sube el balance firmado |
 | Resolver pendientes y cerrar el mes | Contador |
@@ -546,7 +546,7 @@ factura y se arregla en el segundo. El mayor está bien. Registrar las anulacion
 | 3 | Localidad **con su departamento** (sin él no se aprueba la planilla) | Dueña |
 | 4 | Planilla, **Datos patronales**: «Actividad de la empresa», **Agrícola**, e «Inscripción de la empresa en el IGSS». Si la finca no paga IRTRA, pulse **«No lo paga»** antes de guardar (déjelo encendido si también procesa o comercia, o si su boleta del IGSS lo cobra). **Antes de registrar trabajadores:** cambiar la actividad después no corrige a los ya registrados. Al personal de oficina o de venta se le pone la suya en la «Actividad» de su condición | Dueña |
 | **B** | **Gente que usa el sistema** | |
-| 5 | **Primero**, la dueña fija el tope del cobro sin caja («Controles de ventas y caja»). Pregunte: ¿cuánto es lo más que recibe en efectivo en una venta normal? Ese es el tope. Hasta ahí, Oficina cobra sola. Sobre el tope, la dueña escribe ella misma su contraseña en ese equipo; nunca la dicta ni la presta. Una venta no se parte para quedar bajo el tope. **Después** crea a la segunda persona con acceso total (quien fue creado hace menos de 30 días no sirve para autorizar: si se crea antes, el tope queda trabado un mes). Luego, los roles y usuarios; cada quien cambia su contraseña. Con «Accesos» solo se asigna la **localidad** a Oficina y al caporal. «Venta directa» la ven todos: no se asigna | Dueña |
+| 5 | **Primero**, la dueña fija el tope del cobro sin caja («Controles de ventas y caja»). Pregunte: ¿cuánto es lo más que recibe en efectivo en una venta normal? Ese es el tope. Hasta ahí, Oficina cobra sola. Sobre el tope, la dueña escribe ella misma su contraseña en ese equipo; nunca la dicta ni la presta. Una venta no se parte para quedar bajo el tope. **Después** crea a la segunda persona con acceso total (quien fue creado hace menos de 30 días no sirve para autorizar: si se crea antes, el tope queda trabado un mes). Esos 30 días no la frenan para explicar el conteo (paso 16) ni para autorizar que se anule la venta de prueba: basta que haya cambiado su contraseña. Luego, los roles y usuarios; cada quien cambia su contraseña. Con «Accesos» solo se asigna la **localidad** a Oficina y al caporal. «Venta directa» la ven todos: no se asigna | Dueña |
 | **C** | **Campo** | |
 | 6 | Parcela con su superficie medida y, en la pestaña **Usos**, «Cambiar uso»: «Cultivo anual» o «Cultivo permanente» (la papaya admite los dos). Las fechas, iguales o anteriores a la siembra | Dueña |
 | 7 | Bodega. **Inventarios, Categorías**: cree una, por ejemplo «Cosecha». Artículo de la cosecha (Papaya) en esa categoría, de tipo **«Producto terminado»** (sale propuesto «Mercadería»: cámbielo) y con **«Maneja lotes»** encendido. En Inventarios, **«Política de costeo»**: elegir «Promedio ponderado» o «PEPS», según diga el contador, y **«Guardar método»** (también si es el que sale propuesto). **Antes del primer movimiento de bodega**, que es la cosecha de la prueba de salida: después solo se cambia con la autorización de la SAT, y anular lo de prueba no lo suelta | Dueña, con lo que diga el contador |
@@ -561,7 +561,7 @@ factura y se arregla en el segundo. El mayor está bien. Registrar las anulacion
 | 14 | Producto con su «Artículo de bodega» (el de la cosecha), «Precio de venta (con IVA si aplica)» y «Concepto de ingreso». Forma de venta «Venta de campo», con «Admite crédito» si fía | Dueña |
 | **F** | **Dinero y contabilidad** | |
 | 15 | Al usuario del contador, sus 4 permisos temporales, con la fecha en que se quitan. El contador pulsa **«Iniciar la contabilidad»** (Contabilidad, Inicio). Importa `contabilidad-nomenclatura-finca.xlsx` y después `contabilidad-enlaces-finca.xlsx`, que es el de una finca con Cultivos (los dos, revisados y firmados) | Dueña y contador |
-| 16 | Saldos iniciales. **Contar el efectivo** el primer día, antes de vender y del primer anticipo: en Dinero guardado, «Contar el dinero», «Explicar la diferencia», «Saldo inicial» | Dueña |
+| 16 | Saldos iniciales. **Contar el efectivo** el primer día, antes de vender y del primer anticipo: en Dinero guardado, «Contar el dinero» (la dueña). Después la segunda persona con acceso total entra **con su usuario**: «Explicar la diferencia», «Saldo inicial». La dueña no puede explicar lo que ella contó | Dueña y segunda persona |
 | 17 | Partida de tipo **Apertura**, después de contar | Contador |
 | 18 | Revisar y, en la empresa, **«Cerrar carga inicial»** | Dueña, con el contador |
 
@@ -572,7 +572,7 @@ factura y se arregla en el segundo. El mayor está bien. Registrar las anulacion
 4. Oficina vende una caja en el Mostrador **sin que se pida a la dueña**. Si se pide, falta el tope del paso 5.
 5. Oficina calcula una planilla de prueba. En «Avisos» no debe salir «no se pudo comparar con el mínimo», ni labores que no van a ninguna siembra. Con un solo día anotado saldrán los demás de la semana como sin anotar: es normal. Al aprobar, escriba «Prueba del alta».
 6. La dueña aprueba, y el costo aparece en la siembra.
-7. Se anula todo lo de prueba **antes** del paso 16.
+7. Se anula todo lo de prueba **antes** del paso 16. La venta la anula la dueña y la **autoriza la segunda persona** con acceso total, con su usuario y contraseña: habiendo otra persona, la dueña no la anula sola.
 
 **Comprar y pagar con el dinero guardado.** Todo el mismo día y antes de contar.
 1. Oficina registra la factura y pulsa «Completar».
