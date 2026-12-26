@@ -38,6 +38,8 @@ export const esquemaComprobante = comprobante;
 export const esquemaAnulacionDePagoDeRetencion = z.object({ motivo: textoObligatorio(300), fecha: fechaOpcional() });
 export const esquemaParamsDePagoDeRetencion = z.object({ pagoId: z.uuid() });
 
+export const esquemaConsultaDeDestino = z.object({ descuentoId: z.uuid() });
+export type ConsultaDeDestino = z.infer<typeof esquemaConsultaDeDestino>;
 export const esquemaFiltroDePagos = z.object({ descuentoId: z.uuid().optional() });
 export type FiltroDePagosSolicitado = z.infer<typeof esquemaFiltroDePagos>;
 

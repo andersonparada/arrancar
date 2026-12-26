@@ -89,4 +89,6 @@ export interface MedidaDeLaLinea {
   /** Lo que no se puede entregar sin liberación. */
   enDisputa: number;
   avisos: MotivoDeAviso[];
+  /** Unos alimentos que no corrieron en el recibo frenan algo de la línea según su oficio. */
+  frenadaPorAlimentos?: true;
 }

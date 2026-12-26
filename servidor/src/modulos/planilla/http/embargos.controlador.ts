@@ -10,10 +10,12 @@ import type { ListarResoluciones } from '../aplicacion/casos-uso/embargos/listar
 import type { ObtenerAutorizacion } from '../aplicacion/casos-uso/embargos/obtener-autorizacion.js';
 import type { RegistrarResolucion } from '../aplicacion/casos-uso/embargos/registrar-resolucion.js';
 import type { ResolverAutorizacion } from '../aplicacion/casos-uso/embargos/resolver-autorizacion.js';
+import type { VerLoLiberable } from '../aplicacion/casos-uso/embargos/ver-lo-liberable.js';
 import type { SolicitarLiberacion } from '../aplicacion/casos-uso/embargos/solicitar-liberacion.js';
 import type { SolicitarDevolucion } from '../aplicacion/casos-uso/embargos/solicitar-devolucion.js';
 import { vistaDeDescuentosDe } from './descuentos.controlador.js';
 import type {
+  ConsultaDeLoLiberable,
   DecisionSolicitada,
   DevolucionSolicitada,
   FiltroDeAutorizaciones,
@@ -30,6 +32,7 @@ export interface CasosDeUsoDeEmbargos {
   anularResolucion: AnularResolucion;
   solicitarDevolucion: SolicitarDevolucion;
   solicitarLiberacion: SolicitarLiberacion;
+  liberable: VerLoLiberable;
   resolver: ResolverAutorizacion;
   listar: ListarAutorizaciones;
   obtener: ObtenerAutorizacion;
@@ -90,6 +93,13 @@ export class EmbargosControlador {
     });
     return respuesta.status(201).send(autorizacion);
   };
+
+  liberable = (solicitud: FastifyRequest<{ Params: ParamsDeOrden; Querystring: ConsultaDeLoLiberable }>) =>
+    this.casosDeUso.liberable.ejecutar(operadorDe(solicitud), {
+      descuentoId: solicitud.params.descuentoId,
+      ...solicitud.query,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
 
   confirmarAnulacion = async (
     solicitud: FastifyRequest<{ Params: ParamsDeOrden; Body: MotivoSolicitado }>,

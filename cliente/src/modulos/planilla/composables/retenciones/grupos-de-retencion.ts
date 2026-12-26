@@ -1,0 +1,75 @@
+/** Lo retenido agrupado como se paga: por beneficiario y, en un embargo, además por orden. */
+import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import type { Retencion } from '../../servicios/retenciones.tipos';
+
+export type FiltroDeRetenciones =
+  'todo' | 'por_pagar' | 'en_disputa' | 'por_aclarar' | 'sin_beneficiario' | 'sin_comprobante' | 'falta_informar';
+
+export interface GrupoDeRetencion {
+  clave: string;
+  titulo: string;
+  referencia: string | null;
+  esEmbargo: boolean;
+  descuentoId: string;
+  lineas: Retencion[];
+  retenido: string | null;
+  pagado: string | null;
+  enDisputa: string | null;
+  sePuedePagar: string | null;
+  urgente: boolean;
+  vencido: boolean;
+  alimentosEnCero: boolean;
+}
+
+export const esDeEmbargo = ({ clase }: Pick<Retencion, 'clase'>): boolean => clase.startsWith('embargo');
+
+/** Suma en centavos; si alguna cifra no se ve, el total tampoco. */
+export function sumar(montos: readonly (string | null)[]): string | null {
+  if (montos.some((monto) => monto === null)) return null;
+  return centavosATexto(montos.reduce((suma, monto) => suma + (aCentavos(monto!) ?? 0), 0));
+}
+
+/** Lo que hoy quien mira puede pagar de una línea: la parte libre y la liberada. */
+export const pagableDe = ({ sinDisputa, liberada }: Retencion): (string | null)[] => [
+  sinDisputa.puedePagar ? sinDisputa.monto : '0',
+  liberada.puedePagar ? liberada.monto : '0',
+];
+
+export const sePuedePagar = (linea: Retencion): boolean => linea.sinDisputa.puedePagar || linea.liberada.puedePagar;
+
+const claveDe = (linea: Retencion): string =>
+  esDeEmbargo(linea) ? `orden:${linea.descuentoId}` : `tercero:${linea.beneficiario.id ?? linea.descuentoId}`;
+
+function grupoDe(clave: string, lineas: Retencion[]): GrupoDeRetencion {
+  const primera = lineas[0]!;
+  return {
+    ...{ clave, lineas, descuentoId: primera.descuentoId, esEmbargo: esDeEmbargo(primera) },
+    titulo: primera.beneficiario.nombre ?? 'Sin beneficiario',
+    referencia: primera.referencia,
+    retenido: sumar(lineas.map(({ retenido }) => retenido)),
+    pagado: sumar(lineas.map(({ pagado }) => pagado)),
+    enDisputa: sumar(lineas.map(({ enDisputa }) => enDisputa)),
+    sePuedePagar: sumar(lineas.flatMap(pagableDe)),
+    urgente: lineas.some(({ urgente }) => urgente),
+    vencido: lineas.some(({ vencido }) => vencido),
+    alimentosEnCero: lineas.some(({ alimentosEnCero }) => alimentosEnCero),
+  };
+}
+
+/** Respeta el orden en que llegan: primero lo urgente y lo más antiguo. */
+export function agrupar(lineas: readonly Retencion[]): GrupoDeRetencion[] {
+  const porClave = new Map<string, Retencion[]>();
+  for (const linea of lineas) porClave.set(claveDe(linea), [...(porClave.get(claveDe(linea)) ?? []), linea]);
+  return [...porClave].map(([clave, suyas]) => grupoDe(clave, suyas));
+}
+
+const CUMPLE: Partial<Record<FiltroDeRetenciones, (linea: Retencion) => boolean>> = {
+  todo: () => true,
+  por_pagar: sePuedePagar,
+  en_disputa: ({ enDisputa }) => Number(enDisputa ?? 0) > 0,
+  por_aclarar: ({ situacion }) => situacion !== null,
+  sin_beneficiario: ({ beneficiario }) => beneficiario.id === null,
+};
+
+export const filtrarLineas = (lineas: readonly Retencion[], filtro: FiltroDeRetenciones): Retencion[] =>
+  lineas.filter(CUMPLE[filtro] ?? (() => false));

@@ -7,7 +7,7 @@ import { ENTRADAS_DE_LABORES, RUTAS_DE_LABORES } from './labores-del-modulo';
 import { ENTRADAS_DE_DECLARACIONES, RUTAS_DE_DECLARACIONES } from './declaraciones-del-modulo';
 import { ENTRADAS_DE_OPERACION, RUTAS_DE_OPERACION } from './operacion-del-modulo';
 import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes-del-modulo';
-import { RUTAS_DE_RETENCIONES } from './retenciones-del-modulo';
+import { ENTRADAS_DE_RETENCIONES, RUTAS_DE_RETENCIONES } from './retenciones-del-modulo';
 import { RUTAS_DE_SOPORTE } from './soporte-del-modulo';
 import { NOMBRE_PLANILLA, VENTANAS_PLANILLA } from './textos';
 // generador: importaciones
@@ -187,6 +187,7 @@ export const moduloPlanilla: DefinicionModuloCliente = {
         ...ENTRADAS_DE_DESCUENTOS,
         ...ENTRADAS_DE_REPORTES,
         ...ENTRADAS_DE_OPERACION,
+        ...ENTRADAS_DE_RETENCIONES,
         ...ENTRADAS_DE_DECLARACIONES,
         // generador: menu
       ],

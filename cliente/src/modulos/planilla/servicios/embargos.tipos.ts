@@ -149,9 +149,25 @@ export interface Autorizacion {
   sePuedeQuitar: boolean;
   /** Una devolución que ya no tiene de dónde salir: lo retenido bajó (planilla anulada u otra orden). */
   sinDineroQueDevolver?: boolean;
+  /** Una liberación autorizada que dejó de servir: cambió a quién se entrega o la resolución. */
+  yaNoSirve?: boolean;
+  /** Autorizó con la contraseña que le pusieron al crearlo, o no consta de dónde salió. */
+  senaDeContrasena?: 'inicial' | 'no_consta' | null;
+}
+
+/** Lo que ve quien va a autorizar una liberación; la huella se devuelve al autorizar. */
+export interface LoRevisado {
+  entregaOrdenada: EntregaOrdenada | null;
+  receptorOrdenado: string | null;
+  cuentaDeEntrega: string | null;
+  fijadoPorNombre: string | null;
+  trasElCese: boolean;
+  otrasOrdenes: { descuentoId: string; registradaPorNombre: string | null }[];
+  huellaDeLoRevisado: string;
 }
 
 export interface DetalleDeAutorizacion {
+  loRevisado?: LoRevisado | null;
   autorizacion: Autorizacion;
   resolucion: Resolucion | null;
   orden: Descuento;

@@ -23,6 +23,7 @@ interface Parcial {
   hastaElLimite: number;
   atrasos: number;
   avisos: MotivoDeAviso[];
+  frenadaPorAlimentos?: true;
 }
 
 const completa = (linea: LineaRetenida, avisos: MotivoDeAviso[] = []): Parcial => ({
@@ -87,6 +88,15 @@ function avisosDe(
   return avisos;
 }
 
+/** Lo que quedaría en disputa forzando órdenes; sin ninguna, lo de hoy. */
+const conLasForzadas =
+  (recibo: ReciboMedido, base: PedidoDeMedicion, hoy: number) =>
+  (forzadas: Forzada[]): number =>
+    forzadas.length === 0 ? hoy : medirAlPagar(recibo, { ...base, forzadas }).enDisputa;
+
+const frenoDeAlimentos = (posteriores: readonly Posterior[]): { frenadaPorAlimentos?: true } =>
+  posteriores.some(({ causa }) => causa !== null) ? { frenadaPorAlimentos: true } : {};
+
 function medirConDatos(
   recibo: ReciboMedido,
   {
@@ -98,8 +108,7 @@ function medirConDatos(
   const { descuentoId, monto, aclarada: soloHoy, comoAlCalcular: propiaComoAlCalcular } = linea;
   const base: PedidoDeMedicion = { ordenes, descuentoId, monto, soloHoy, propiaComoAlCalcular };
   const deHoy = medirAlPagar(recibo, base);
-  const conForzadas = (forzadas: Forzada[]) =>
-    forzadas.length === 0 ? deHoy.enDisputa : medirAlPagar(recibo, { ...base, forzadas }).enDisputa;
+  const conForzadas = conLasForzadas(recibo, base, deHoy.enDisputa);
   const conCuotas = Math.max(deHoy.enDisputa, conForzadas(forzadasDe(posteriores, false)));
   return {
     linea,
@@ -110,6 +119,7 @@ function medirConDatos(
       sinMedir: deHoy.sinMedir !== null,
       otros: otrosAlimentos(recibo, linea, ordenes),
     }),
+    ...frenoDeAlimentos(posteriores),
   };
 }
 
@@ -124,7 +134,9 @@ function parcialDe(persona: RetencionesDeUnaPersona, linea: LineaRetenida, { sie
   // Sin medición guardada no se sabe cuánto es la diferencia: unos alimentos que frenan, frenan la línea entera.
   const frena = posteriores.some(({ causa }) => causa !== null);
   const avisos = avisosDe(posteriores, { sinMedir: false, otros: false });
-  return frena ? completa(linea, avisos) : { linea, conCuotas: 0, hastaElLimite: 0, atrasos: 0, avisos };
+  return frena
+    ? { ...completa(linea, avisos), frenadaPorAlimentos: true }
+    : { linea, conCuotas: 0, hastaElLimite: 0, atrasos: 0, avisos };
 }
 
 /** Lo que con las cuotas delante ya está en disputa, contando lo que salió de ella con una liberación. */
@@ -208,7 +220,8 @@ export function medirRetenciones(persona: RetencionesDeUnaPersona, reglas: Regla
     persona.lineas.map((linea) => {
       const parcial = porId.get(linea.lineaId);
       const medida = { devuelto: devueltos.get(linea.lineaId) ?? 0, avisos: parcial?.avisos ?? [] };
-      return [linea.lineaId, { ...medida, enDisputa: enDisputaDe(linea, parcial, repartos) }];
+      const freno = parcial?.frenadaPorAlimentos && { frenadaPorAlimentos: parcial.frenadaPorAlimentos };
+      return [linea.lineaId, { ...medida, ...freno, enDisputa: enDisputaDe(linea, parcial, repartos) }];
     }),
   );
 }

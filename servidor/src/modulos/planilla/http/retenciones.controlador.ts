@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AnularPagoDeRetencion } from '../aplicacion/casos-uso/retenciones/anular-pago-de-retencion.js';
 import type { AnotarComprobante } from '../aplicacion/casos-uso/retenciones/anotar-comprobante.js';
+import type { VerDestinoDelPago } from '../aplicacion/casos-uso/retenciones/ver-destino-del-pago.js';
 import type { ListarPagosDeRetenciones } from '../aplicacion/casos-uso/retenciones/listar-pagos-de-retenciones.js';
 import type { ListarRetencionesPorEntregar } from '../aplicacion/casos-uso/retenciones/listar-retenciones-por-entregar.js';
 import type { ObtenerPagoDeRetencion } from '../aplicacion/casos-uso/retenciones/obtener-pago-de-retencion.js';
@@ -10,6 +11,7 @@ import { vistaDeDescuentosDe } from './descuentos.controlador.js';
 import type {
   AnulacionDeRetencionSolicitada,
   ComprobanteSolicitado,
+  ConsultaDeDestino,
   FiltroDePagosSolicitado,
   PagoDeRetencionSolicitado,
   ParamsDePagoDeRetencion,
@@ -19,6 +21,7 @@ export interface CasosDeUsoDeRetenciones {
   listar: ListarRetencionesPorEntregar;
   pagar: PagarRetencion;
   pagos: ListarPagosDeRetenciones;
+  destino: VerDestinoDelPago;
   obtener: ObtenerPagoDeRetencion;
   comprobante: AnotarComprobante;
   anular: AnularPagoDeRetencion;
@@ -34,6 +37,12 @@ export class RetencionesControlador {
   pagos = (solicitud: FastifyRequest<{ Querystring: FiltroDePagosSolicitado }>) =>
     this.casosDeUso.pagos.ejecutar(operadorDe(solicitud), {
       descuentoId: solicitud.query.descuentoId ?? null,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+
+  destino = (solicitud: FastifyRequest<{ Querystring: ConsultaDeDestino }>) =>
+    this.casosDeUso.destino.ejecutar(operadorDe(solicitud), {
+      descuentoId: solicitud.query.descuentoId,
       vista: vistaDeDescuentosDe(solicitud),
     });
 

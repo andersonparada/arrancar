@@ -44,7 +44,7 @@ export function seguida(conEstado: LineaConEstado, dia: { hoy: string; plazoEnDi
 }
 
 export function aRetencionDto(conEstado: LineaSeguida, { hoy, cifra }: { hoy: string; cifra: Cifra }): RetencionDto {
-  const { linea, estado, avisos, seguimiento } = conEstado;
+  const { linea, estado, avisos, seguimiento, frenos } = conEstado;
   return {
     ...datosDeLaLinea(conEstado),
     ...seguimiento,
@@ -59,6 +59,7 @@ export function aRetencionDto(conEstado: LineaSeguida, { hoy, cifra }: { hoy: st
     liberacionFrenada: frenadaDe(estado.seLiberaHoy, cifra),
     situacion: estado.situacion,
     impedimento: estado.impedimento,
+    frenos,
     avisos: avisos.map((codigo) => ({ codigo, detalle: TEXTOS_DE_LA_RETENCION[codigo] })),
   };
 }

@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiEmbargos, type DetalleDeAutorizacion } from '../../servicios/embargos.api';
@@ -6,10 +6,20 @@ import type { Autorizacion } from '../../servicios/embargos.tipos';
 import { errorDeLaNota, preguntaDe, type Decision } from './decision-de-autorizacion';
 import { casillaDeAutorizar } from './textos-de-autorizaciones';
 
-function llamar(decision: Decision, id: string, { nota, revisado }: { nota: string; revisado: boolean }) {
+interface Escrito {
+  nota: string;
+  revisado: boolean;
+  /** El resumen de lo que se vio al autorizar una liberación. */
+  huella?: string;
+}
+
+function llamar(decision: Decision, id: string, { nota, revisado, huella }: Escrito) {
   if (decision === 'retirar') return apiEmbargos.retirar(id);
   if (decision === 'quitar') return apiEmbargos.quitar(id, nota);
-  const casilla = decision === 'autorizar' && revisado ? { revisoElDocumento: true } : {};
+  const casilla =
+    decision === 'autorizar' && revisado
+      ? { revisoElDocumento: true, ...(huella ? { huellaDeLoRevisado: huella } : {}) }
+      : {};
   return apiEmbargos.resolver(id, { decision, ...(nota ? { motivo: nota } : {}), ...casilla });
 }
 
@@ -57,6 +67,15 @@ function usarLoEscrito() {
   return { nota, revisado, limpiar };
 }
 
+const loEscrito = (
+  detalle: DetalleDeAutorizacion | null,
+  { nota, revisado }: { nota: Ref<string>; revisado: Ref<boolean> },
+): Escrito => ({
+  nota: nota.value.trim(),
+  revisado: revisado.value,
+  huella: detalle?.loRevisado?.huellaDeLoRevisado,
+});
+
 /** Autorizar, rechazar, retirar o dejar sin efecto la solicitud abierta. */
 export function usarDecisionDeAutorizacion(recargar: () => Promise<void>) {
   const avisos = usarAvisos();
@@ -72,7 +91,7 @@ export function usarDecisionDeAutorizacion(recargar: () => Promise<void>) {
 
   async function decidir(decision: Decision): Promise<void> {
     const solicitud = detalle.value?.autorizacion;
-    const escrito = { nota: nota.value.trim(), revisado: revisado.value };
+    const escrito = loEscrito(detalle.value, { nota, revisado });
     errores.value = erroresDeLaDecision(decision, { ...escrito, solicitud });
     if (!solicitud || Object.keys(errores.value).length) return;
     const { exito, ...pregunta } = preguntaDe(decision, solicitud, detalle.value!.resolucion);

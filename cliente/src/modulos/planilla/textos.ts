@@ -3,6 +3,10 @@
 export const NOMBRE_PLANILLA = 'Planilla';
 
 export const VENTANAS_PLANILLA = {
+  retenciones: {
+    titulo: 'Lo retenido',
+    descripcion: 'Lo descontado para terceros y los juzgados que falta entregar.',
+  },
   gruposDePago: {
     titulo: 'Grupos de pago',
     descripcion: 'Los grupos de pago de la empresa.',

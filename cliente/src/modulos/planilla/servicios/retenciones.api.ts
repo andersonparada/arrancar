@@ -1,5 +1,10 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
-import type { PagoDeRetencion } from './retenciones.tipos';
+import type {
+  DatosDePagoDeRetencion,
+  DestinoDeRetencion,
+  PagoDeRetencion,
+  RetencionesPorEntregar,
+} from './retenciones.tipos';
 
 export type * from './retenciones.tipos';
 
@@ -9,6 +14,19 @@ const PAGOS = `${RUTA}/pagos`;
 /** Lo retenido para terceros y su entrega. */
 export class ApiRetenciones {
   constructor(private readonly http: ClienteHttp) {}
+
+  porEntregar() {
+    return this.http.obtener<RetencionesPorEntregar>(RUTA);
+  }
+
+  /** A quién se entrega hoy lo de una orden; no se puede escribir. */
+  destino(descuentoId: string) {
+    return this.http.obtener<DestinoDeRetencion>(`${RUTA}/destino`, { descuentoId });
+  }
+
+  pagar(datos: DatosDePagoDeRetencion) {
+    return this.http.crear<PagoDeRetencion>(PAGOS, datos);
+  }
 
   /** Con `descuentoId`, solo los de esa orden de embargo. */
   pagos(descuentoId?: string) {

@@ -8,8 +8,11 @@ import {
   efectoDeAutorizar,
   lineasDelCambio,
   YA_NO_HAY_QUE_DEVOLVER,
+  SENAS_DE_CONTRASENA,
+  YA_NO_SIRVE,
 } from '../../composables/embargos/textos-de-autorizaciones';
 import type { DetalleDeAutorizacion } from '../../servicios/embargos.tipos';
+import LoRevisadoDeLiberacion from './LoRevisadoDeLiberacion.vue';
 import OtrasOrdenes from './OtrasOrdenes.vue';
 
 /** Todo lo que hace falta para decidir: qué cambia, quién lo pide, la resolución y las órdenes de la persona. */
@@ -42,6 +45,11 @@ const aviso = computed(() => avisoDeFirmeza(solicitud.value.tipo, props.detalle.
       Resolvió {{ solicitud.resueltaPorNombre }}, {{ formatearFechaHora(solicitud.resueltaEn) }}
       <span v-if="solicitud.motivoDeResolucion">: {{ solicitud.motivoDeResolucion }}</span>
     </p>
+    <p v-if="solicitud.senaDeContrasena" class="text-amber-800 dark:text-amber-200">
+      {{ SENAS_DE_CONTRASENA[solicitud.senaDeContrasena] }}
+    </p>
+    <p v-if="solicitud.yaNoSirve" role="alert" class="text-amber-800 dark:text-amber-200">{{ YA_NO_SIRVE }}</p>
+    <LoRevisadoDeLiberacion v-if="detalle.loRevisado" :revisado="detalle.loRevisado" />
     <table v-if="cambios.length" class="w-full table-fixed text-left">
       <caption class="sr-only">
         Lo que cambia

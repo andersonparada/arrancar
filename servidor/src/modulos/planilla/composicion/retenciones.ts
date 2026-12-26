@@ -5,6 +5,7 @@ import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraest
 import { AnularPagoDeRetencion } from '../aplicacion/casos-uso/retenciones/anular-pago-de-retencion.js';
 import { AnotarComprobante } from '../aplicacion/casos-uso/retenciones/anotar-comprobante.js';
 import type { DependenciasDeRetenciones } from '../aplicacion/casos-uso/retenciones/dependencias-de-retenciones.js';
+import { VerDestinoDelPago } from '../aplicacion/casos-uso/retenciones/ver-destino-del-pago.js';
 import { ListarPagosDeRetenciones } from '../aplicacion/casos-uso/retenciones/listar-pagos-de-retenciones.js';
 import { ListarRetencionesPorEntregar } from '../aplicacion/casos-uso/retenciones/listar-retenciones-por-entregar.js';
 import { ObtenerPagoDeRetencion } from '../aplicacion/casos-uso/retenciones/obtener-pago-de-retencion.js';
@@ -48,6 +49,7 @@ export function rutasDeRetencionesComponidas(): FastifyPluginAsyncZod {
       listar: new ListarRetencionesPorEntregar(dependencias),
       pagar: new PagarRetencion(dependencias),
       pagos: new ListarPagosDeRetenciones(dependencias),
+      destino: new VerDestinoDelPago(dependencias),
       obtener: new ObtenerPagoDeRetencion(dependencias, new SenalesDelPagoDrizzle()),
       comprobante: new AnotarComprobante(dependencias),
       anular: new AnularPagoDeRetencion(dependencias),

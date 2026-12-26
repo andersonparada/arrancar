@@ -4,6 +4,7 @@ import type { RetencionesControlador } from './retenciones.controlador.js';
 import {
   esquemaAnulacionDePagoDeRetencion,
   esquemaComprobante,
+  esquemaConsultaDeDestino,
   esquemaFiltroDePagos,
   esquemaPagoDeRetencion,
   esquemaParamsDePagoDeRetencion,
@@ -44,6 +45,11 @@ function rutasDeLosPagos(app: Aplicacion, controlador: RetencionesControlador) {
 export function rutasDeRetenciones(controlador: RetencionesControlador): FastifyPluginAsyncZod {
   return async (app) => {
     app.get(RETENCIONES, { schema: { tags }, preHandler: guardias().ver, handler: controlador.listar });
+    app.get(`${RETENCIONES}/destino`, {
+      schema: { tags, querystring: esquemaConsultaDeDestino },
+      preHandler: guardias().pagar,
+      handler: controlador.destino,
+    });
     rutasDeLosPagos(app, controlador);
   };
 }

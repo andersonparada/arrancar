@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { EmbargosControlador } from './embargos.controlador.js';
 import {
+  esquemaConsultaDeLoLiberable,
   esquemaDecision,
   esquemaDevolucion,
   esquemaFiltroDeAutorizaciones,
@@ -25,18 +26,30 @@ export function rutasDeEmbargos(controlador: EmbargosControlador): FastifyPlugin
       preHandler: proteger({ permiso: 'planilla.retenciones.solicitar_liberacion' }),
       handler: controlador.solicitarDevolucion,
     });
-    app.post(`${RUTA_DE_LA_ORDEN}/liberaciones`, {
-      schema: { tags, params: esquemaParamsDeOrden, body: esquemaLiberacion },
-      preHandler: proteger({ permiso: 'planilla.retenciones.solicitar_liberacion' }),
-      handler: controlador.solicitarLiberacion,
-    });
     app.post(`${RUTA_DE_LA_ORDEN}/confirmar-anulacion`, {
       schema: { tags, params: esquemaParamsDeOrden, body: esquemaMotivoDeAnulacion },
       preHandler: proteger({ permiso: 'planilla.descuentos.anular' }),
       handler: controlador.confirmarAnulacion,
     });
-    for (const rutas of [rutasDeResoluciones, rutasDeLaBandeja, rutasDeAutorizaciones])
+    for (const rutas of [rutasDeLiberaciones, rutasDeResoluciones, rutasDeLaBandeja, rutasDeAutorizaciones])
       await app.register(rutas(controlador));
+  };
+}
+
+/** Cuánto se puede liberar de una línea y pedirlo. */
+function rutasDeLiberaciones(controlador: EmbargosControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    const preHandler = proteger({ permiso: 'planilla.retenciones.solicitar_liberacion' });
+    app.get(`${RUTA_DE_LA_ORDEN}/liberaciones/posible`, {
+      schema: { tags, params: esquemaParamsDeOrden, querystring: esquemaConsultaDeLoLiberable },
+      preHandler,
+      handler: controlador.liberable,
+    });
+    app.post(`${RUTA_DE_LA_ORDEN}/liberaciones`, {
+      schema: { tags, params: esquemaParamsDeOrden, body: esquemaLiberacion },
+      preHandler,
+      handler: controlador.solicitarLiberacion,
+    });
   };
 }
 

@@ -45,6 +45,8 @@ export interface RetencionDto {
   porInformar: MotivoDeInforme[];
   impedimento: Impedimento | null;
   avisos: AvisoDePago[];
+  /** Qué frena lo que está en disputa además de que falte la resolución. */
+  frenos: ('no_pagar' | 'oficio_de_alimentos')[];
 }
 
 /** Lo que todavía no consta que se informó al juzgado; sale de las líneas, aunque ya no haya nada por pagar. */

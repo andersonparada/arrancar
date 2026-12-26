@@ -2,7 +2,13 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { medirRetenciones } from '../../../dominio/embargos/disputa-de-la-retencion.js';
 import { liberadoPorPagar } from '../../../dominio/embargos/liberado-por-pagar.js';
 import { estadoDeLaLinea, type EstadoDeLaLinea } from '../../../dominio/embargos/partes-de-la-retencion.js';
-import type { LineaRetenida, MotivoDeAviso, RetencionesDeUnaPersona } from '../../../dominio/embargos/retencion.js';
+import type {
+  LineaRetenida,
+  MedidaDeLaLinea,
+  MotivoDeAviso,
+  OrdenDeLaRetencion,
+  RetencionesDeUnaPersona,
+} from '../../../dominio/embargos/retencion.js';
 import type {
   AprobacionesDeNotas,
   LectorDeRetenciones,
@@ -16,11 +22,15 @@ export interface DependenciasDelEstado {
   aprobaciones: AprobacionesDeNotas;
 }
 
+export type FrenoDeLaLinea = 'no_pagar' | 'oficio_de_alimentos';
+
 export interface LineaConEstado {
   linea: LineaRetenida;
   presentacion: PresentacionDeLaLinea;
   estado: EstadoDeLaLinea;
   avisos: MotivoDeAviso[];
+  /** Qué frena lo que está en disputa, además de que falte la resolución. */
+  frenos: FrenoDeLaLinea[];
 }
 
 export interface EstadoDeLasRetenciones {
@@ -36,6 +46,20 @@ interface Reglas {
   conExcepcion: boolean;
 }
 
+function frenosDe(
+  { frenadaPorAlimentos }: MedidaDeLaLinea,
+  orden: OrdenDeLaRetencion | undefined,
+  enDisputa: number,
+): FrenoDeLaLinea[] {
+  if (enDisputa <= 0) return [];
+  const noPagar = orden !== undefined && (orden.detieneTodo || orden.detenido > 0);
+  const frenos: (FrenoDeLaLinea | false | undefined)[] = [
+    noPagar && 'no_pagar',
+    frenadaPorAlimentos && 'oficio_de_alimentos',
+  ];
+  return frenos.filter((freno) => !!freno) as FrenoDeLaLinea[];
+}
+
 function lineasDe(
   persona: RetencionesDeUnaPersona,
   presentaciones: ReadonlyMap<string, PresentacionDeLaLinea>,
@@ -48,7 +72,8 @@ function lineasDe(
     const orden = persona.ordenes.get(linea.descuentoId);
     const { porPagar: liberado, seLiberaHoy } = porLiberar.get(linea.lineaId) ?? { porPagar: [], seLiberaHoy: null };
     const estado = estadoDeLaLinea(linea, { medida, orden, reglas: { conExcepcion }, liberado, seLiberaHoy });
-    return { linea, presentacion: presentaciones.get(linea.lineaId)!, estado, avisos: medida.avisos };
+    const frenos = frenosDe(medida, orden, estado.enDisputa);
+    return { linea, presentacion: presentaciones.get(linea.lineaId)!, estado, avisos: medida.avisos, frenos };
   });
 }
 

@@ -128,10 +128,22 @@ const REVISE_EL_OFICIO =
 /** La casilla que hay que marcar para autorizar; `null` si la solicitud no la lleva. */
 export function casillaDeAutorizar(solicitud: Pick<Autorizacion, 'tipo' | 'cambio' | 'resolucionId'>): string | null {
   if (solicitud.tipo === 'terminar_por_error') return REVISE_EL_OFICIO;
+  if (solicitud.tipo === 'liberar') return REVISE_LA_RESOLUCION;
   const desdeNoLoDice = solicitud.cambio?.anterior.entrega_ordenada === 'no_lo_dice';
   if (solicitud.tipo !== 'cambiar_entrega' || !desdeNoLoDice || solicitud.resolucionId) return null;
   return 'Revisé el oficio y dice a quién entregar';
 }
+
+const REVISE_LA_RESOLUCION =
+  'Revisé la resolución del juzgado (el original o una copia de la que llegó a la empresa) y coincide con estos datos';
+
+export const SENAS_DE_CONTRASENA = {
+  inicial: 'Autorizó con la contraseña que le pusieron al crear su usuario: confirme que de verdad fue esa persona.',
+  no_consta: 'No consta quién puso la contraseña de quien autorizó.',
+};
+
+export const YA_NO_SIRVE =
+  'Esta autorización ya no sirve: cambió a quién se entrega o la resolución. Pida la liberación de nuevo.';
 
 export const AVISO_AL_RETIRAR =
   'Pida a otra persona que la rechace; si usted la retira, lo retenido mientras tanto seguirá frenado.';

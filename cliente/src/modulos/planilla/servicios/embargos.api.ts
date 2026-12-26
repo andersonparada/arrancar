@@ -57,6 +57,21 @@ export class ApiEmbargos {
     return this.http.crear<unknown>(`${DE_LA_ORDEN}/${descuentoId}/confirmar-anulacion`, { motivo });
   }
 
+  /** Lo más que hoy suelta esa resolución de la línea. */
+  liberable(descuentoId: string, consulta: { resolucionId: string; lineaDeReciboId: string }) {
+    return this.http.obtener<{ maximo: string }>(`${DE_LA_ORDEN}/${descuentoId}/liberaciones/posible`, consulta);
+  }
+
+  solicitarLiberacion(
+    descuentoId: string,
+    datos: { resolucionId: string; lineaDeReciboId: string; monto: string; motivo: string },
+  ) {
+    return this.http.crear<{ avisos: { codigo: string; mensaje: string }[] }>(
+      `${DE_LA_ORDEN}/${descuentoId}/liberaciones`,
+      datos,
+    );
+  }
+
   autorizaciones(estado: EstadoDeAutorizacion | null) {
     return this.http.obtener<Autorizacion[]>(BANDEJA, estado ? { estado } : {});
   }
@@ -65,7 +80,15 @@ export class ApiEmbargos {
     return this.http.obtener<DetalleDeAutorizacion>(`${BANDEJA}/${id}`);
   }
 
-  resolver(id: string, datos: { decision: 'autorizar' | 'rechazar'; motivo?: string; revisoElDocumento?: boolean }) {
+  resolver(
+    id: string,
+    datos: {
+      decision: 'autorizar' | 'rechazar';
+      motivo?: string;
+      revisoElDocumento?: boolean;
+      huellaDeLoRevisado?: string;
+    },
+  ) {
     return this.http.crear<unknown>(`${BANDEJA}/${id}/resolver`, datos);
   }
 

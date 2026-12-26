@@ -1,7 +1,9 @@
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiEmbargos, type Autorizacion } from '../../servicios/embargos.api';
+import { lotesDeLiberaciones } from './lo-revisado';
 import { usarDecisionDeAutorizacion } from './usar-decision-de-autorizacion';
+import { usarLoteDeLiberaciones } from './usar-lote-de-liberaciones';
 
 export type FiltroDeBandeja = 'pendientes' | 'todas';
 
@@ -17,5 +19,7 @@ export function usarAutorizaciones() {
   );
   watch(filtro, cargar);
   const decision = usarDecisionDeAutorizacion(cargar);
-  return { filtro, solicitudes: datos, cargando, fallo, cargar, decision };
+  const lote = usarLoteDeLiberaciones(cargar);
+  const lotes = computed(() => lotesDeLiberaciones(datos.value));
+  return { filtro, solicitudes: datos, cargando, fallo, cargar, decision, lote, lotes };
 }
