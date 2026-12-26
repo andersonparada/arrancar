@@ -484,9 +484,43 @@ guarda **por persona**: llovió y todos salieron a mediodía, pero Juan ya se ha
 - Quien aprueba ve, en el día anotado, cuántos quedaron con la jornada normal (A2), o que todos pidieron salir antes. Al
   caporal se le avisa al guardar, sin bloquear.
 
-Pendientes del paso 2: la configuración por empresa y cuadrilla y los valores de A1, A2, A6 y A7; el aviso tras sábados
-seguidos (hoy se avisa cada vez); medir a quien se fue antes sobre las horas del día corto (hoy sobre 8). Con salida manual,
-un monto en Novedades: quien salió antes en sábado corto y las horas de quien va por hora pasadas las cuatro.
+Lo que el paso 1 dejó pendiente lo hace el paso 2.
+
+**Paso 2, hecho (2026-12-26, SABADO-2).** Migraciones `planilla/0164` (tabla `horarios_cortos` y columnas del día) y `0165`
+(funciones, permisos y recursos de auditoría permanente).
+
+*Horario.* Se fija en la empresa o en una cuadrilla, por día de la semana, desde una fecha y con motivo: termina antes
+(horas de más de 0 a menos de 8), todo el día, cambia cada semana o, en la cuadrilla, igual que la empresa. Rige la última
+fila vigente de la cuadrilla; sin ella, la de la empresa; sin ninguna, se pregunta. Cambiar o anular no toca ningún día
+anotado. Permisos `planilla.horarios-cortos.ver`, `.crear` y `.anular`; «la oficina» es quien tiene `.crear`.
+
+*Cálculo.* En un día corto de H horas la parte se mide sobre H, no sobre la jornada J: «Vino» es 1 y «Se fue antes» a las 3 de
+4 es 0.75. H/J se guarda aparte (`parte_de_la_jornada`) para el libro de salarios y el pago por hora. No se aplica a jornada
+menor o igual que H, ni en descanso, asueto o medio asueto. Lo que pasa de H es extra, también con sueldo. Por hora con
+`dia_completo`, cada labor paga sus horas y una novedad de `dias` completa la parte; con `minimo_garantizado` no nace esa
+novedad y las horas garantizan la parte (si el complemento al mínimo está apagado, se paga como `dia_completo`). Lluvia u
+orden de la empresa garantizan el día entero.
+
+*Configuración* (empresa o instalación): `planilla.dias.dia_corto_por_hora`, `.quien_dice_el_dia_corto`,
+`.extra_del_dia_corto`, `planilla.jornada.limite_semanal` (44) y `planilla.dias.sabados_cortos_para_avisar` (2). Las cuatro
+primeras se auditan con motivo. Con `desde_el_limite_semanal`, lo que cabe en el límite no se descarta: queda una revisión
+`horas_antes_del_limite` que la oficina paga como extra o aparte.
+
+*Pantallas.* «Horario corto» en la ficha de la cuadrilla y «Horario de la empresa» en Cuadrillas. Con horario fijado el día
+abre con todos en «Vino»; no hay «Medio día», y a quien es distinto se le marca «Se fue antes» o «Se quedó más tiempo». Sin
+horario, «Así es nuestro sábado» pone 4 horas a todo el día (se cambian o se quita). Al corregir se usa el horario con que se
+anotó; si el vigente es otro, se ofrece usarlo. Quien aprueba ve «Jornada normal corta» y el enlace para dejarlo fijo.
+
+*Decisiones al programar:* un día guardado en el paso 1 (sin horas) se corrige como estaba; en «Se fue antes» la causa
+arranca en `acordado` y se puede cambiar; las horas de «Así es nuestro sábado» se eligen entre 3, 4, 5 y 6; las horas
+ordinarias de la semana cuentan solo lo que quien anota puede ver (lo que no ve manda más a revisión, nunca menos) y no
+cuentan las novedades a mano; al guardar, los asuetos de ley y las fiestas locales se leen una sola vez para no pasar del tope
+de consultas.
+
+*Pendientes:* el abogado debe confirmar el aviso de `minimo_garantizado` (se publicó el recomendado: «Pagar solo el mínimo en
+el día corto puede quedar por debajo del salario semanal íntegro (Constitución, art. 102 g). Consúltelo con su abogado.»);
+falta verlo en pantalla. Sin programar, con salida manual por un monto en Novedades: cambiar el horario de un día que ya entró
+en una planilla cerrada.
 
 ### 6.5 Qué novedades nacen
 
@@ -1214,6 +1248,7 @@ importar en qué pantalla se anotó**, así que cubre toda novedad de días, hor
 | Quién necesitó complemento y en qué labor: para revisar un precio bajo o a quien llega solo unas horas | PL-DIA-12 | `planilla.montos.ver` |
 | Hoja semanal en blanco, con los nombres en el orden de la pantalla | PL-DIA-12 | — |
 | Lista de precios vigente, para anexarla al contrato | PL-DIA-22 | `planilla.precios-de-labor.ver` |
+| SABADO-2 | **Hecho (2026-12-26), ver §6.4.** Horario corto por empresa y cuadrilla; el día corto se mide sobre sus horas; extra tras la salida o desde el límite semanal | Servidor y cliente | SEMANA-QA | Primera finca |
 | Precios distintos en la misma labor (E10, 6) | Con las excepciones por persona | `planilla.precios-de-labor.ver` |
 
 La captura es operación: no lleva Excel.
@@ -1247,7 +1282,7 @@ roles. El caporal no recibe el de ver precios.
 | `planilla.dias.pago_por_lluvia` (PL-DIA-20) | `dia_completo` | cuenta, empresa | Sí | `dia_completo` o `lo_trabajado`, con motivo y el aviso que dicte el abogado |
 | `planilla.dias.sin_labor` | `avisar` | empresa, instalación | No | `avisar` o `impedir` guardar con presentes sin labor |
 | `planilla.dias.dias_de_borrador` | `15` | instalación | No | Cuándo se descarta un borrador |
-| `planilla.jornada.limite_semanal` (PL-DIA-13) | `48` | empresa, instalación | Sí | 44, 45 o 48 horas. El abogado confirma el predeterminado |
+| `planilla.jornada.limite_semanal` (PL-DIA-13) | `44` | empresa, instalación | Sí | 44, 45 o 48 horas. El abogado confirma el predeterminado |
 
 **Nombres confirmados (2026-12-23):** `planilla.dias.pago_por_lluvia` y los tres valores de `planilla.minimo.complemento` (`todos`, `destajo_y_horas`, `apagado`) son los que dio
 el representante (§23), siguen `<modulo>.<grupo>.<nombre>` y no chocan con ninguna clave de hoy, de PL-CU ni de PL-MIN27 [C]. Cada valor lleva su etiqueta en

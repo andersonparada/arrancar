@@ -8726,3 +8726,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-26 — Planilla PL-EMB-1 cerrado (EMB-11).** Corregidos los hallazgos del recorrido de embargos: doble toque
   que confirmaba un pago en celular, urgentes que no se veían, resoluciones que no liberan, hora inventada en las
   autorizaciones y errores mudos. Detalle y pendientes en `docs/modulos/diseno-planilla.md`, «Paso 11 programado».
+- **2026-12-26 — Planilla SABADO-2 (primera finca).** Horario corto de la semana por empresa y cuadrilla (migraciones
+  `planilla/0164` y `0165`, permisos `planilla.horarios-cortos.*`): el día corto abre con todos en «Vino», quien se va antes
+  se mide sobre esas horas, lo que pasa de ellas es extra y la corrección usa el horario con que se anotó. Decisiones y
+  pendientes en `docs/modulos/diseno-dia-de-la-cuadrilla.md` §6.4.

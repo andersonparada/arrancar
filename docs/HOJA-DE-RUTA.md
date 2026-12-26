@@ -223,3 +223,5 @@ Quedan preguntas abiertas en la sección «Preguntas para el usuario» de cada p
   reporte R1 (por NIT, acreedores y deudores para la reclasificación) y la transitoria con R11.
 - Excel de DTE recibidos de la SAT: investigar su formato; después, traerlos
   directo de la SAT.
+- **Horario corto (SABADO-2), después de la primera finca:** confirmar con el abogado el aviso de «solo el mínimo»; cambiar el
+  horario de un día que ya entró en una planilla cerrada (hoy, un monto en Novedades).

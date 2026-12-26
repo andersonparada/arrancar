@@ -35,7 +35,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 8. **VCJ-9, parte corta:** una venta con factura hecha en otro sistema, que en un solo registro saque la cosecha de bodega, vaya al Libro de ventas y cree un solo cobro. **Se quita si la finca no está inscrita en el IVA.**
 
 ### Agregados el 2026-12-26 (2), por el recorrido de la semana completa
-17. **SABADO-2:** horario corto de la semana por empresa y cuadrilla. Sin él, quien se va antes en un sábado corto se mide sobre 8 horas y cobra de menos.
+17. **SABADO-2:** horario corto de la semana por empresa y cuadrilla. Sin él, quien se va antes en un sábado corto se mide sobre 8 horas y cobra de menos. **Hecho (2026-12-26)**; falta verlo en pantalla (`diseno-dia-de-la-cuadrilla.md` §6.4).
 18. **CORREGIR-PAGO:** corregir en un solo paso un pago en efectivo que sí se entregó, con su fecha real. Antes del primer pago real.
 
 ### Tanda 3. Servidor (7; puede avanzar a la par de las tandas 1 y 2)
