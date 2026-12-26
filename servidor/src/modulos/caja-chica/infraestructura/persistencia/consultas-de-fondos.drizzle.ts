@@ -6,6 +6,7 @@ import type { ConsultasDeFondos, DatosDeLectura, FiltroDeFondos } from '../../ap
 import type { Fondo, UsoDelFondo } from '../../dominio/fondos.js';
 import {
   aperturasAnuladasDe,
+  aperturasCobradasDe,
   custodiosVigentesDe,
   disputasVencidasDe,
   documentosPorResolverDe,
@@ -22,6 +23,7 @@ import { aFondo } from './repositorio-de-fondos.drizzle.js';
 interface Fuentes {
   montos: Map<string, number>;
   anuladas: Set<string>;
+  cobradas: Set<string>;
   pendientes: Map<string, number>;
   porResolver: Map<string, number>;
   vencidas: Map<string, number>;
@@ -50,6 +52,7 @@ function datosDe(id: string, fuentes: Fuentes): DatosDeLectura {
     valeMasViejo: de(fuentes.valesViejos, id),
     ultimoArqueo: de(fuentes.arqueados, id),
     aperturaAnulada: fuentes.anuladas.has(id),
+    aperturaCobrada: fuentes.cobradas.has(id),
     documentosPorResolver: total(fuentes.porResolver, id),
     disputasVencidas: total(fuentes.vencidas, id),
   };
@@ -79,6 +82,7 @@ export class ConsultasDeFondosDrizzle implements ConsultasDeFondos {
     const fuentes: Fuentes = {
       montos: await montosDe(ids),
       anuladas: await aperturasAnuladasDe(ids),
+      cobradas: await aperturasCobradasDe(ids),
       pendientes: await pendientesDe(ids),
       porResolver: await documentosPorResolverDe(ids),
       vencidas: await disputasVencidasDe(ids),

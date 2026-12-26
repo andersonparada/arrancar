@@ -6,6 +6,8 @@
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { LineaPedida, TipoDeDescuento } from '../servicios/ventas.api';
+import { cambiarEleccion, type CambioDeLotes, type EleccionDeLotes } from './lotes-de-la-linea';
+import { tomasDe } from './por-descargar/reparto-de-lotes';
 
 export interface DescuentoEnEdicion {
   tipo: TipoDeDescuento;
@@ -19,8 +21,8 @@ export interface LineaDelCarrito {
   /** Texto con hasta 4 decimales, tal como se manda al servidor. */
   cantidad: string;
   descuento: DescuentoEnEdicion | null;
-  /** El lote que se vende, si el artículo maneja lotes. */
-  loteId?: string | null;
+  /** De qué lotes sale, si lleva: una elección por producto (el de la línea o los de su combo). */
+  lotes?: EleccionDeLotes[];
   /** El menú del día del que sale el precio. */
   menuId?: string;
 }
@@ -154,12 +156,27 @@ export function ponerDescuento(
   return lineas.map((linea) => (linea.productoId === productoId ? { ...linea, descuento } : linea));
 }
 
-export function ponerLote(
+/** Lo que la persona toca en los lotes de una parte de la línea. */
+export function cambiarLotesDeLinea(
+  elecciones: readonly EleccionDeLotes[],
+  productoId: string,
+  cambio: CambioDeLotes,
+): EleccionDeLotes[] {
+  return elecciones.map((eleccion) =>
+    eleccion.productoId === productoId ? cambiarEleccion(eleccion, cambio) : eleccion,
+  );
+}
+
+export function ponerLotes(
   lineas: readonly LineaDelCarrito[],
   productoId: string,
-  loteId: string | null,
+  { parte, cambio }: { parte: string; cambio: CambioDeLotes },
 ): LineaDelCarrito[] {
-  return lineas.map((linea) => (linea.productoId === productoId ? { ...linea, loteId } : linea));
+  return lineas.map((linea) =>
+    linea.productoId === productoId
+      ? { ...linea, lotes: cambiarLotesDeLinea(linea.lotes ?? [], parte, cambio) }
+      : linea,
+  );
 }
 
 /** Qué corregir antes de cobrar, en palabras del operador; `null` si el carrito está bien. */
@@ -186,15 +203,27 @@ function problemaDelDescuento(linea: LineaDelCarrito): string | null {
   return null;
 }
 
+/** Cuánto sale de cada lote y de qué productos el lote no está en la lista. */
+function lotesPedidosDe({ lotes = [] }: LineaDelCarrito): Pick<LineaPedida, 'lotes' | 'lotesPorRegistrar'> {
+  const tomas = lotes
+    .filter((eleccion) => !eleccion.fueraDeLista)
+    .flatMap(({ productoId, reparto }) => tomasDe(reparto).map((toma) => ({ productoId, ...toma })));
+  const fuera = lotes.filter((eleccion) => eleccion.fueraDeLista).map((eleccion) => eleccion.productoId);
+  return { ...(tomas.length > 0 ? { lotes: tomas } : {}), ...(fuera.length > 0 ? { lotesPorRegistrar: fuera } : {}) };
+}
+
 /** Lo que se manda: producto, cantidad y descuento; nunca el precio. */
 export function lineasPedidas(lineas: readonly LineaDelCarrito[]): LineaPedida[] {
-  return lineas.map(({ productoId, cantidad, descuento, loteId, menuId }) => ({
-    productoId,
-    ...(loteId ? { loteId } : {}),
-    ...(menuId ? { menuId } : {}),
-    cantidad: cantidad.trim(),
-    descuento: descuento ? { tipo: descuento.tipo, valor: descuento.valor.trim() } : null,
-  }));
+  return lineas.map((linea) => {
+    const { productoId, cantidad, descuento, menuId } = linea;
+    return {
+      productoId,
+      ...lotesPedidosDe(linea),
+      ...(menuId ? { menuId } : {}),
+      cantidad: cantidad.trim(),
+      descuento: descuento ? { tipo: descuento.tipo, valor: descuento.valor.trim() } : null,
+    };
+  });
 }
 
 /** El total a la vista: con una cifra mal escrita no se calcula. */

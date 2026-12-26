@@ -8770,6 +8770,43 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   permisos); subir topes y apagar funciones usan la regla de BLOQUEO-30; y la hoja de alta se completa. Sin migración ni
   permisos nuevos del sistema. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`, «ALTA-3: cómo
   quedó».
+- **2026-12-26 — Finca ALTA-4 (tercer ensayo del alta).** Toda contraseña que una persona le pone a otra es temporal,
+  también la inicial: hay que cambiarla al entrar y mientras tanto no autoriza (core `0052` marca las que ya existían).
+  Desde «Venta con factura» se registra al cliente nuevo; la ficha del trabajador ofrece «Anotar su DPI»; el aviso
+  «datos incompletos» dice qué falta; y la hoja de alta se completa. Decisiones y pendientes en
+  `docs/modulos/lista-primer-cliente-finca.md`, «ALTA-4: cómo quedó».
+- **2026-12-26 — R-7, revisión de `seguridad`.** El inicio de sesión se frena también por nombre de usuario (cinco fallos
+  y después una espera de hasta 30 segundos, sin bloqueo), cada intento rechazado queda en el registro, y la guía renueva
+  las imágenes de los contenedores al actualizar y cada mes, sin proponer `supergod` en producción. Decisiones y pendientes
+  en `docs/modulos/diseno-rls-de-core.md`, «R-7: revisión de seguridad».
+- **2026-12-26 — Contabilidad CT-ORI-s y t (marcado CT-ORI-ST).** El IVA de un documento que ya se declaró se conserva en
+  el mayor: al anularlo se reversa y va a «IVA por rectificar», aunque el mes se haya reabierto o siga abierto, y con
+  crédito fiscal lo declarado ya no se elimina. La diferencia de una compra anulada en un mes posterior ya la explicaba
+  DEMO-6j: solo se probó. Sin migración ni permisos. Por confirmar (contador y representante) las decisiones en
+  `docs/modulos/diseno-contabilidad.md`, «CT-ORI-ST hecho».
+- **2026-12-26 — CU-CT-e y f (Contabilidad y Cultivos, servidor y catálogo de reportes).** Aviso en diciembre y en el cierre del año
+  con lo que le falta asentar a la variación agrícola por hechos en espera (`contabilidad.cierre.avisar_variacion_en_espera`, encendido) y
+  reporte «Deterioro del cierre por destino» para la conciliación del ISR. Sin migraciones ni cambios en partidas. Detalle en
+  `docs/modulos/diseno-cultivos.md`, «CU-CT-EF hecho».
+
+- **2026-12-26, Caja chica CC-COB:** la apertura o el aumento que el banco ya pagó no se anula, ni desde Caja chica ni desde
+  Bancos, que lo dice como «cobrado». CC-R2 (reposiciones del período) ya estaba hecho desde CC-10. Sin migración ni permisos.
+  Detalle en `docs/modulos/diseno-caja-chica-y-cuentas-por-liquidar.md`.
+- **2026-12-26 — Ventas VCJ-6b.** Vender y entregar de varios lotes en una línea, combos con artículos que llevan lote y
+  «El lote no está en la lista» (solo dejando por descargar). `inventarios/0039`: cada movimiento de la salida recuerda su
+  línea de venta. Decisiones y pendientes en `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-6b: decisiones y pendientes».
+- **2026-12-26** (Ganadería GAN-ARc, cliente): se suben y se ven la imagen y el documento de cada fierro y el archivo de cada
+  papel de compras, ventas, bajas y traslados, también con la cámara del celular. Sin cambios en el servidor. Decisiones y
+  pendientes en `docs/modulos/diseno-ganaderia.md`, «GAN-ARc hecho».
+- **2026-12-26 — Ventas LOTES-UX.** Al vender, los lotes sin vencimiento van del más antiguo al más nuevo; se dice cuál
+  lote no alcanza (la cosecha y la siembra, solo con Cultivos) y en un pedido los lotes se eligen al entregar. Sin
+  migraciones ni permisos. Decisiones y pendientes en `docs/modulos/diseno-ventas-y-caja.md`, «LOTES-UX: decisiones y
+  pendientes».
+
+- **2026-12-26 — DETALLES-6.** Respuestas del representante del usuario: nuevo mensaje de espera al entrar (R-7),
+  confirmación antes de borrar el archivo de un papel de respaldo de Ganadería, leyenda de «deducible» en CC-R1 y CC-R2,
+  y la guía de instalación (sesiones y usuarios de soporte tras restaurar, llave privada, `caddy`). CT-ORI-t y CT-ORI-s
+  quedan cerrados. Sin migraciones ni permisos. Detalle en `docs/modulos/lista-primer-cliente-finca.md`, «DETALLES-6».
 - **2026-12-26 — Planilla PL-EMB-2 (servidor y pantallas).** La orden que continúa a otra conserva su fecha y cuenta lo
   retenido, y lo frenado se puede pasar a la orden que una resolución favorece, con segunda persona, pago aparte y partida
   (Planilla `0169` a `0172`, sin permisos nuevos). El resto pasó a PL-EMB-2b. Falta validar la partida con el contador.

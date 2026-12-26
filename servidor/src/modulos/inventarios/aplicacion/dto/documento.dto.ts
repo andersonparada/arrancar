@@ -104,6 +104,8 @@ export interface RenglonSolicitado {
   unidadId: string | null;
   /** Dinero como texto; solo en las entradas. */
   costoTotal: string | null;
+  /** La línea del documento de otro módulo que ordena el renglón. */
+  lineaDeOrigenId?: string | null;
 }
 
 export interface SolicitudDeEntrada {

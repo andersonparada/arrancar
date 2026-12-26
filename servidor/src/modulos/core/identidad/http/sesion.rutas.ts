@@ -1,12 +1,13 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../compartido/http/guardias.js';
+import { anotarLimitePorDireccion } from './registro-de-intentos.js';
 import type { SesionControlador } from './sesion.controlador.js';
 import { esquemaCambioEmpresa, esquemaInicioSesion } from './sesion.esquemas-http.js';
 
 const tags = ['Autenticación'];
 
-/** Diez intentos por minuto: frena a quien prueba contraseñas. */
-const LIMITE_DE_INTENTOS = { rateLimit: { max: 10, timeWindow: '1 minute' } };
+/** Diez intentos por minuto y por dirección; además, `FrenoDeInicioDeSesion` frena por nombre de usuario. */
+const LIMITE_DE_INTENTOS = { rateLimit: { max: 10, timeWindow: '1 minute', onExceeded: anotarLimitePorDireccion } };
 
 export function rutasSesion(sesion: SesionControlador): FastifyPluginAsyncZod {
   return async (app) => {

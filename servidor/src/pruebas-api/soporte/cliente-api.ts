@@ -30,7 +30,11 @@ function leerCuerpo(respuesta: LightMyRequestResponse): unknown {
 export class ClienteApi {
   private cookieSesion: string | null = null;
 
-  constructor(private readonly app: FastifyInstance) {}
+  /** `direccionIp`: desde dónde dice venir; por omisión, la de siempre (127.0.0.1). */
+  constructor(
+    private readonly app: FastifyInstance,
+    private readonly direccionIp?: string,
+  ) {}
 
   get tieneSesion(): boolean {
     return this.cookieSesion !== null;
@@ -81,6 +85,7 @@ export class ClienteApi {
       url: peticion.url,
       payload: peticion.cuerpo as string | object | Buffer | undefined,
       headers: { ...this.cabeceraCookie(), ...peticion.cabeceras },
+      remoteAddress: this.direccionIp,
     });
     this.recordarCookie(respuesta);
     return { estado: respuesta.statusCode, cuerpo: leerCuerpo(respuesta) as Cuerpo, cabeceras: respuesta.headers };

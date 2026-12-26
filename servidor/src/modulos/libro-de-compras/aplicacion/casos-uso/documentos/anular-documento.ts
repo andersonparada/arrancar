@@ -24,6 +24,7 @@ import type { ControlDePeriodos } from '../../puertos/puertos-de-periodos.js';
 import type { RepositorioDeDatosFiscalesDeEmpresa } from '../../puertos/repositorios-de-datos-fiscales.js';
 import { avisarAnulacion } from './destino-de-la-baja.js';
 import { bajaDelPeriodo } from './credito-de-la-empresa.js';
+import { declaracionDe } from './declaracion-del-documento.js';
 import { dejarRetencionesPorResolver, type DependenciasDeRetencionesDeLaBaja } from './retenciones-de-la-baja.js';
 import { COMO_SEGUIR_CON_UNA_FEL_ANULADA } from '../../errores-de-periodos.js';
 import { exigirPeriodoAbierto } from './guardia-del-periodo.js';
@@ -75,28 +76,30 @@ export class AnularDocumento {
     const motivo = motivoDeAnulacionValido(peticion.motivo);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const resultado = await this.anular(operador, { ...peticion, causa, motivo });
-      await publicadorEventos.publicar([await this.evento(operador, resultado.documento, causa)]);
+      const { declarado, ...resultado } = await this.anular(operador, { ...peticion, causa, motivo });
+      const datos = { documento: resultado.documento, causa, periodoDeclarado: declarado };
+      await publicadorEventos.publicar([await this.evento(operador, datos)]);
       return resultado;
     });
   }
 
-  /** `documento_anulado` versión 2: la fecha contable de la anulación (hoy) y si el período del libro está declarado. */
+  /** `documento_anulado` versión 2: la fecha contable de la anulación (hoy) y si el documento ya se declaró. */
   private async evento(
     operador: Operador,
-    { id, destino, periodo }: AnulacionDeDocumentoDto['documento'],
-    causa: CausaDeAnulacion,
+    datos: { documento: AnulacionDeDocumentoDto['documento']; causa: CausaDeAnulacion; periodoDeclarado: boolean },
   ): Promise<DocumentoAnulado> {
-    const { reloj, control } = this.dependencias;
-    const { declarado } = await control.estadoDe(periodo, 'consultar');
-    const datos = { documentoId: id, empresaId: operador.empresaId, destino, causa, periodoDeclarado: declarado };
-    return new DocumentoAnulado({ ...datos, fecha: await reloj.hoy(operador) });
+    const { documento, causa, periodoDeclarado } = datos;
+    const { id: documentoId, destino } = documento;
+    return new DocumentoAnulado({
+      ...{ documentoId, empresaId: operador.empresaId, destino, causa, periodoDeclarado },
+      fecha: await this.dependencias.reloj.hoy(operador),
+    });
   }
 
   private async anular(
     operador: Operador,
     { documentoId, causa, motivo, origen }: PeticionDeAnulacion,
-  ): Promise<AnulacionDeDocumentoDto> {
+  ): Promise<AnulacionDeDocumentoDto & { declarado: boolean }> {
     const { repositorio, destinos, control } = this.dependencias;
     const guardado = await repositorio.buscar(documentoId, true);
     if (!guardado) throw new RecursoNoEncontrado('El documento');
@@ -109,11 +112,24 @@ export class AnularDocumento {
     await this.dependencias.bandeja.soltar(documentoId);
     await this.auditar(guardado, `${causa}: ${motivo}`);
     const avisosDeRetenciones = await dejarRetencionesPorResolver(this.dependencias, documentoId);
-    const hoy = await this.dependencias.reloj.hoy(operador);
     const anulado = (await repositorio.buscar(documentoId, false)) ?? guardado;
-    const { periodo } = guardado.documento;
-    const baja = await bajaDelPeriodo(this.dependencias.datosFiscalesDeEmpresa, operador.empresaId, periodo);
-    return { documento: dtoDeFicha(anulado), avisos: [...avisosDeBajaPorPeriodo(baja, hoy), ...avisosDeRetenciones] };
+    const { declaracion, avisos } = await this.avisosDelPeriodo(operador, guardado);
+    return {
+      documento: dtoDeFicha(anulado),
+      avisos: [...avisos, ...avisosDeRetenciones],
+      declarado: declaracion !== null,
+    };
+  }
+
+  /** La declaración en la que iba el documento y lo que hay que avisar por su período. */
+  private async avisosDelPeriodo(operador: Operador, guardado: DocumentoGuardado) {
+    const { control, reloj, datosFiscalesDeEmpresa } = this.dependencias;
+    const { periodo, tipo } = guardado.documento;
+    const declaracion = await declaracionDe(control, guardado);
+    const baja = await bajaDelPeriodo(datosFiscalesDeEmpresa, operador.empresaId, periodo);
+    const esNotaDeCredito = tipo === 'nota_de_credito';
+    const avisos = avisosDeBajaPorPeriodo({ ...baja, declaracion, esNotaDeCredito }, await reloj.hoy(operador));
+    return { declaracion, avisos };
   }
 
   private auditar(guardado: DocumentoGuardado, motivo: string): Promise<void> {

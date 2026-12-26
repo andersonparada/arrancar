@@ -31,7 +31,7 @@ const paginaPublica: Regla = ({ meta, name }, sesion) => {
 const exigeSesion: Regla = ({ fullPath }, sesion) =>
   sesion.autenticado ? undefined : { name: 'iniciar-sesion', query: { volver: fullPath } };
 
-/** Con la contraseña que le puso soporte solo se puede cambiarla; sin ese pendiente, esa pantalla no hace falta. */
+/** Con la contraseña que le puso otra persona solo se puede cambiarla; sin ese pendiente, esa pantalla no hace falta. */
 const exigeContrasenaPropia: Regla = ({ name }, sesion) => {
   if (name === RUTA_DE_CONTRASENA) return sesion.debeCambiarContrasena ? true : { name: 'inicio' };
   return sesion.debeCambiarContrasena ? { name: RUTA_DE_CONTRASENA } : undefined;

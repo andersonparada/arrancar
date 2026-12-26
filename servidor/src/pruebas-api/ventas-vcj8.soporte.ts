@@ -58,9 +58,11 @@ export interface CajasDeUnUsuario {
 }
 
 export async function darCaja(entorno: EntornoApi, e: EscenarioDeVentas, { usuarioId, cajaIds }: CajasDeUnUsuario) {
+  // Solo letras, y las suficientes: con pocas, dos asignadores de la misma cuenta chocaban en el nombre de su rol.
   const letras = randomUUID()
-    .replace(/[^a-z]/g, '')
-    .slice(0, 6);
+    .replaceAll('-', '')
+    .replace(/\d/g, (cifra) => 'ghijklmnop'[Number(cifra)]!)
+    .slice(0, 12);
   const asignador = await crearPersona(entorno, e, { nombres: `Asigna${letras}`, permisos: ['cajas.asignar'] });
   await asignador.cliente.put(`${CAJAS}/accesos/${usuarioId}`, { cajaIds });
 }

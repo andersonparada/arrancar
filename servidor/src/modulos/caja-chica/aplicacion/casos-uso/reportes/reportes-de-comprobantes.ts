@@ -39,10 +39,16 @@ export async function periodoDe(
   return { desde, hasta };
 }
 
+/** Qué quiere decir «deducible» en CC-R1 y CC-R2; sale igual en la pantalla y en el Excel. */
+export const LEYENDA_DE_DEDUCIBLE =
+  'Deducible: tiene documento vigente en el libro de compras. Que se pueda deducir depende también de los requisitos ' +
+  'del ISR y de su régimen; confírmelo con su contador. Los montos incluyen IVA.';
+
 export const LEYENDAS_DE_PENDIENTES = [
   'Es lo gastado del fondo que, al corte, todavía no estaba en una reposición vigente: el gasto que Contabilidad reconoce en su período aunque la reposición llegue después.',
   'Cuenta por la fecha del comprobante; un comprobante anulado después del corte y una reposición anulada después del corte cuentan como estaban ese día.',
-  'Las notas de crédito y los sobrantes restan. Solo son deducibles los documentos que quedaron dentro del libro de compras.',
+  'Las notas de crédito y los sobrantes restan.',
+  LEYENDA_DE_DEDUCIBLE,
 ];
 
 /**

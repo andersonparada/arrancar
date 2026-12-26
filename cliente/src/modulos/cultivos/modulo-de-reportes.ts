@@ -3,7 +3,7 @@ import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import { VENTANAS_CULTIVOS } from './textos';
 
-/** Una lista y una sola página que arma cualquiera de los trece reportes según la dirección. */
+/** Una lista y una sola página que arma cualquiera de los catorce reportes según la dirección. */
 export const RUTAS_DE_REPORTES: RouteRecordRaw[] = [
   {
     path: '/cultivos/reportes',

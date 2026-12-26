@@ -61,12 +61,21 @@ describe('la liga de lo que generó Caja chica', () => {
     expect(casoDe(documento)).toBe(esperado);
   });
 
-  it('cobrada va después de fondo cerrado y antes del efectivo; a la apertura no le afecta (CC-COB)', () => {
+  it('cobrada va después de fondo cerrado y antes del efectivo', () => {
     const sinEfectivo = reposicion({ cifras: { ...CIFRAS, valesCentavos: 70_000 } });
 
     expect(casoDe(sinEfectivo, true)).toBe('reposicion_cobrada');
     expect(casoDe(reposicion({ fondoCerrado: true }), true)).toBe('fondo_cerrado');
     expect(casoDe(undefined, true)).toBe('fondo_no_asignado');
-    expect(casoDe(cambio(), true)).toBeUndefined();
+  });
+
+  it('la apertura y el aumento cobrados mandan sobre el uso y el saldo, y quedan como «cobrado»', () => {
+    const [liga] = movimientosLigadosAFondos([{ movimientoId: 'm-1', conciliado: true, documento: cambio() }]);
+
+    expect(liga?.liga).toMatchObject({ situacion: 'cobrado', caso: 'fondo_apertura_cobrada' });
+    expect(casoDe(cambio({ uso: USADO }), true)).toBe('fondo_apertura_cobrada');
+    expect(casoDe(cambio({ tipo: 'aumento', montoCentavos: 100_000 }), true)).toBe('fondo_aumento_cobrado');
+    expect(casoDe(cambio({ tipo: 'disminucion' }), true)).toBe('fondo_disminucion');
+    expect(casoDe(cambio({ fondoCerrado: true }), true)).toBe('fondo_cerrado');
   });
 });

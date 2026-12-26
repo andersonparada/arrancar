@@ -10,7 +10,7 @@ const datos: DatosFierro = {
   titular: 'Registro de prueba',
   activo: true,
 };
-const fierro: Fierro = { id: 'registro-1', ...datos };
+const fierro: Fierro = { id: 'registro-1', ...datos, imagenArchivoId: null, documentoArchivoId: null };
 
 describe('ventana de fierros', () => {
   it('lo que se abre para editar se manda igual si no se cambia nada', () => {

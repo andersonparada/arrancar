@@ -183,7 +183,7 @@ export class RevisorDeEntrega {
     operador: Operador,
     { pedido, funciones }: { pedido: PedidoPorEntregar; funciones: FuncionesDeLaEmpresa | null },
   ): Promise<boolean> {
-    if (lineasConDescarga(pedido.lineas.map((linea) => ({ ...linea, loteId: null }))).length === 0) return false;
+    if (lineasConDescarga(pedido.lineas).length === 0) return false;
     const activo =
       funciones?.controlDeExistencias && (await this.dependencias.paraVender.inventariosContratados(operador.cuentaId));
     if (!activo) throw new RequiereInventarios('El pedido');

@@ -5,13 +5,14 @@ import {
   agregarAlCarrito,
   ponerCantidad,
   ponerDescuento,
-  ponerLote,
+  ponerLotes,
   problemaDelCarrito,
   sumarCantidad,
   totalesDelCarrito,
   type DescuentoEnEdicion,
   type LineaDelCarrito,
 } from './edicion-de-venta';
+import type { CambioDeLotes } from './lotes-de-la-linea';
 
 /** El carrito de la venta en curso: lo que se toca, sus totales y qué corregir antes de cobrar. */
 export function usarCarrito() {
@@ -32,8 +33,8 @@ export function usarCarrito() {
       (lineas.value = ponerCantidad(lineas.value, productoId, cantidad)),
     descontar: (productoId: string, descuento: DescuentoEnEdicion | null) =>
       (lineas.value = ponerDescuento(lineas.value, productoId, descuento)),
-    cambiarLote: (productoId: string, loteId: string | null) =>
-      (lineas.value = ponerLote(lineas.value, productoId, loteId)),
+    cambiarLotes: (productoId: string, parte: string, cambio: CambioDeLotes) =>
+      (lineas.value = ponerLotes(lineas.value, productoId, { parte, cambio })),
     quitar: (productoId: string) => (lineas.value = lineas.value.filter((linea) => linea.productoId !== productoId)),
     vaciar: () => (lineas.value = []),
   };

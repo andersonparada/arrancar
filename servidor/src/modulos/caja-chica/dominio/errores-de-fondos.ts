@@ -135,6 +135,24 @@ export class AperturaYaAnulada extends ReglaDeNegocioInfringida {
   }
 }
 
+/** El banco ya pagó el cheque (o la nota está conciliada) de la apertura: el efectivo se devuelve cerrando el fondo. */
+export class AperturaCobrada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'apertura_cobrada';
+
+  constructor() {
+    super('El banco ya pagó la apertura de este fondo: no se anula. Cierre el fondo y deposite el efectivo.');
+  }
+}
+
+/** El banco ya pagó el cheque o la nota del aumento: el efectivo se devuelve disminuyendo el fondo. */
+export class AumentoCobrado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'aumento_cobrado';
+
+  constructor() {
+    super('El banco ya pagó este aumento: no se anula. Disminuya el fondo y deposite el efectivo.');
+  }
+}
+
 /** El cheque o la nota es de un fondo: se corrige desde Caja chica, no desde Bancos. */
 export class MovimientoDeCajaChica extends ReglaDeNegocioInfringida {
   readonly codigo = 'movimiento_de_caja_chica';

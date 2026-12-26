@@ -4,7 +4,7 @@ import type { MotivoAdmitido } from '../../dominio/motivo-y-fecha-de-venta.js';
 import type { ClaseDeCaja } from '../../dominio/caja.js';
 import type { LoteParaGuardar, PagoParaGuardar } from './puertos-de-ventas.js';
 
-export interface LineaDePedido extends Omit<LineaPorDescargar, 'loteId'> {
+export interface LineaDePedido extends Omit<LineaPorDescargar, 'loteId' | 'lineaId' | 'lotePorRegistrar'> {
   id: string;
   productoId: string;
   tipo: string;

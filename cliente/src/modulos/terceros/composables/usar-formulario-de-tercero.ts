@@ -9,13 +9,14 @@ import { usarDatosDelFormulario } from './usar-datos-del-formulario';
 /**
  * El formulario completo de un cliente o proveedor, para crearlo o editarlo. Al
  * crearlo entra con el papel de la pantalla y con sus contactos, en un solo paso.
+ * Con `soloDatos` se editan los datos de la persona sin asignarle ningún papel.
  */
-export function usarFormularioDeTercero(papel: PapelTercero, terceroId: string | null) {
+export function usarFormularioDeTercero(papel: PapelTercero, terceroId: string | null, { soloDatos = false } = {}) {
   const avisos = usarAvisos();
   const sesion = usarSesion();
   const { enviando, errores, enviar } = usarFormulario();
   const formulario = usarDatosDelFormulario(terceroId);
-  const papelQueCambia = sesion.puede(PERMISOS_DEL_PAPEL[papel].editar) ? papel : null;
+  const papelQueCambia = !soloDatos && sesion.puede(PERMISOS_DEL_PAPEL[papel].editar) ? papel : null;
 
   /** @returns el id del cliente o proveedor guardado, o `null` si no se guardó. */
   async function guardar(): Promise<string | null> {

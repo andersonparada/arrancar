@@ -18,7 +18,7 @@ export const CONTROL_DE_PERIODOS = {
   explicacionEncendido:
     'Mientras un período esté declarado no se pueden registrar, anular ni eliminar facturas de ese mes, ni cambiar el régimen fiscal de la empresa que lo cubra. Para cambiarlo hay que reabrir el período, con su motivo, y luego declarar de nuevo.',
   explicacionApagado:
-    'Apagado, el sistema deja registrar, anular y eliminar en períodos ya declarados y solo avisa que habrá que rectificar. Encienda el bloqueo para proteger lo que ya presentó a la SAT.',
+    'Apagado, el sistema deja registrar y anular en períodos ya declarados y solo avisa que habrá que rectificar. Con crédito fiscal, lo que ya iba en una declaración se anula, no se elimina. Encienda el bloqueo para proteger lo que ya presentó a la SAT.',
   noBloquea:
     'No bloquea: anotar constancias de retención, marcar enteros, resolver retenciones por resolver, ni los datos de proveedores y conceptos.',
   encender: 'Encender el bloqueo',
@@ -33,7 +33,7 @@ export const CONTROL_DE_PERIODOS = {
   apagarTitulo: 'Apagar el bloqueo de períodos declarados',
   apagarAyuda: 'Diga por qué apaga el bloqueo (por ejemplo, «registrar facturas olvidadas y luego rectificar»).',
   apagarResumen: [
-    'Se podrá registrar, anular y eliminar facturas en períodos declarados.',
+    'Se podrá registrar y anular facturas en períodos declarados; con crédito fiscal, lo ya declarado no se elimina.',
     'El libro de un período declarado puede cambiar: tendrá que rectificar la declaración.',
     'Queda registrado quién lo apagó y por qué.',
   ],

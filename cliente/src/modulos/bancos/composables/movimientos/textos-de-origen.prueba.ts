@@ -79,6 +79,18 @@ const CASOS: [CasoDeOrigen, string, string, string | null][] = [
     'Para corregirla',
   ],
   [
+    'fondo_apertura_cobrada',
+    'caja-chica',
+    'El banco ya pagó la apertura de este fondo: no se anula. Cierre el fondo y deposite el efectivo.',
+    'Para cerrar el fondo',
+  ],
+  [
+    'fondo_aumento_cobrado',
+    'caja-chica',
+    'El banco ya pagó este aumento: no se anula. Disminuya el fondo y deposite el efectivo.',
+    'Para disminuir el fondo',
+  ],
+  [
     'fondo_usado',
     'caja-chica',
     'Es dinero entregado a un fondo de Caja chica que ya tiene movimientos: no se anula. Para devolverlo, disminuya o cierre el fondo en Caja chica.',

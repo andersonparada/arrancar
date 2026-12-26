@@ -3,7 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Caja } from '../../../dominio/caja.js';
-import { lineasConDescarga, type LineaPorDescargar } from '../../../dominio/descarga-de-venta.js';
+import { lineasConDescarga, renglonesDeLinea, type LineaPorDescargar } from '../../../dominio/descarga-de-venta.js';
 import { CajaSinBodega, LineaNoPendiente, LoteVencido } from '../../../dominio/errores-de-descarga.js';
 import { VentaInvalida } from '../../../dominio/errores-de-ventas.js';
 import { textoDelMotivo } from '../../../dominio/lotes-vencidos.js';
@@ -93,13 +93,17 @@ export class PreparadorDeVencidos {
     const { calculo } = await calcularLineas(this.dependencias, { ...venta, operador, funciones });
     const cliente = venta.clienteId ? await paraVender.cliente(venta.clienteId) : null;
     return {
-      ...{ caja, lineas: calculo.lineas, fecha: venta.fecha ?? (await reloj.hoy(operador)) },
+      ...{
+        caja,
+        lineas: calculo.lineas.flatMap((linea) => renglonesDeLinea(linea)),
+        fecha: venta.fecha ?? (await reloj.hoy(operador)),
+      },
       ...{ referencia: venta.claveDeIdempotencia, clienteId: venta.clienteId },
       cliente: cliente?.nombre ?? 'Cliente de mostrador',
     };
   }
 
-  private async deLaEntrega(operador: Operador, { ventaId, lotes }: De<'entrega'>): Promise<SalidaArmada> {
+  private async deLaEntrega(operador: Operador, { ventaId, ...elegidos }: De<'entrega'>): Promise<SalidaArmada> {
     const { pedidos, cajas, reloj } = this.dependencias;
     const pedido = await pedidos.bloquear(ventaId);
     if (!pedido) throw new RecursoNoEncontrado('La venta');
@@ -107,7 +111,7 @@ export class PreparadorDeVencidos {
       caja: await cajaParaVender(cajas, pedido.cajaId),
       fecha: await reloj.hoy(operador),
       ...{ referencia: pedido.id, clienteId: pedido.clienteId, cliente: pedido.nombreDelCliente },
-      lineas: lineasDeLaEntrega(pedido, lotes),
+      lineas: lineasDeLaEntrega(pedido, elegidos),
     };
   }
 

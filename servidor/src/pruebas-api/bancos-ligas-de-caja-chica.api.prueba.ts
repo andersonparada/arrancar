@@ -46,7 +46,7 @@ async function bloqueado(
   { caso, codigo }: { caso: string; codigo: string },
   cliente = e.propietario(),
 ) {
-  const situacion = caso === 'reposicion_cobrada' ? 'cobrado' : 'vigente';
+  const situacion = caso.includes('cobrad') ? 'cobrado' : 'vigente';
   expect(await ofrecido(movimientoId, cliente)).toMatchObject({
     puedeAnular: false,
     ligas: [{ modulo: 'caja-chica', clase: 'origen', situacion, caso, documentos: [] }],
@@ -133,6 +133,35 @@ describe('cada caso que se bloquea, con su rechazo', () => {
     await conciliarElMovimiento(movimientoId);
 
     await bloqueado(movimientoId, { caso: 'reposicion_cobrada', codigo: 'reposicion_cobrada' });
+  });
+
+  it('apertura y aumento que el banco ya pagó, aunque el fondo no se haya usado (CC-COB)', async () => {
+    const fondo = await e.abrirFondo('Entregas cobradas', { monto: '400.00' });
+    await mover(fondo.id, 'aumentar', '100.00');
+    const [apertura, aumento] = await movimientosDe(fondo.id);
+    await conciliarElMovimiento(apertura!);
+    await conciliarElMovimiento(aumento!);
+
+    await bloqueado(apertura!, { caso: 'fondo_apertura_cobrada', codigo: 'apertura_cobrada' });
+    await bloqueado(aumento!, { caso: 'fondo_aumento_cobrado', codigo: 'aumento_cobrado' });
+    expect((await cambiosEnBase(fondo.id)).map((c) => c.estado)).toEqual(['vigente', 'vigente']);
+  });
+
+  it('la apertura cobrada tampoco se anula desde Caja chica, y la ficha no lo ofrece', async () => {
+    const fondo = await e.abrirFondo('Apertura cobrada', { monto: '400.00' });
+    const ficha = async () => (await e.propietario().get(`${RUTA_DE_FONDOS}/${fondo.id}`)).cuerpo;
+    expect((await ficha()).puedeAnularApertura).toBe(true);
+    await conciliarElMovimiento((await movimientosDe(fondo.id))[0]!);
+
+    const respuesta = await e
+      .propietario()
+      .post(`${RUTA_DE_FONDOS}/${fondo.id}/anular-apertura`, { motivo: 'Me equivoqué' });
+
+    expect(respuesta.cuerpo.error, JSON.stringify(respuesta.cuerpo)).toMatchObject({
+      codigo: 'apertura_cobrada',
+      mensaje: 'El banco ya pagó la apertura de este fondo: no se anula. Cierre el fondo y deposite el efectivo.',
+    });
+    expect(await ficha()).toMatchObject({ estado: 'abierto', puedeAnularApertura: false });
   });
 
   it('reposición que el efectivo no alcanza a cubrir', async () => {

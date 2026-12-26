@@ -34,6 +34,7 @@ const props = defineProps<{
   cobrando: boolean;
   permisos: PermisosDeVenta;
   problemaSinPedido: string | null;
+  conLotes?: boolean;
 }>();
 const esPedido = defineModel<boolean>('esPedido', { required: true });
 const emit = defineEmits<{ cobrar: [datos: DatosDelCobro]; cerrar: [] }>();
@@ -81,7 +82,7 @@ const cobrar = () => !problema.value && emit('cobrar', formulario.datos());
         :fallo-de-credito="cliente.fallo.value"
         @elegir="cliente.elegir"
       />
-      <CondicionDeLaVenta v-model="eleccion" :permisos="permisos" />
+      <CondicionDeLaVenta v-model="eleccion" :permisos="permisos" :con-lotes="conLotes" />
       <PagosDeLaVenta
         v-if="llevaPagos(eleccion)"
         v-model="filas.pagos.value"

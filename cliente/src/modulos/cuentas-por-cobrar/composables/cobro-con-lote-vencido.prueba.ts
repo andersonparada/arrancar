@@ -14,7 +14,7 @@ const linea: LineaDelCarrito = {
   nombre: 'Queso',
   precioEnCentavos: 1000,
   cantidad: '2',
-  loteId: 'l-viejo',
+  lotes: [{ productoId: 'p1', modo: 'de_uno', reparto: { 'l-viejo': '1' }, fueraDeLista: false }],
   descuento: null,
 };
 const cobroNuevo = () =>

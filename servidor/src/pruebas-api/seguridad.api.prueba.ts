@@ -42,7 +42,9 @@ describe('seguridad general de la API', () => {
 
   it('bloquea el inicio de sesión tras demasiados intentos en un minuto', async () => {
     const atacante = entorno.nuevoCliente();
-    const intentar = () => atacante.iniciarSesion('supergod', 'adivinando');
+    // Un nombre distinto cada vez: aquí se prueba el tope por dirección, no el freno por usuario.
+    let nombres = 0;
+    const intentar = () => atacante.iniciarSesion(`adivino${'abcdefghijklmn'[nombres++]}`, 'adivinando');
 
     const intentosDisponibles = INTENTOS_PERMITIDOS_POR_MINUTO - INICIOS_DE_SESION_AL_PREPARAR_EL_ENTORNO;
     for (let intento = 1; intento < intentosDisponibles; intento++) await intentar();

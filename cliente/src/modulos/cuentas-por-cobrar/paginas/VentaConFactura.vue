@@ -86,7 +86,7 @@ const sinTurno = computed(
             :errores="errores.lineas.value"
             @agregar="lineas.agregar"
             @quitar="lineas.quitar"
-            @producto="lineas.elegirProducto"
+            v-on="{ producto: lineas.elegirProducto, lotes: lineas.cambiarLotes }"
           />
         </TarjetaBase>
         <PagoDeFactura

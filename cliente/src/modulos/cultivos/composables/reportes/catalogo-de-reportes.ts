@@ -33,6 +33,7 @@ export const CATALOGO_DE_REPORTES_DE_CULTIVOS: readonly DefinicionDeReportePanta
       'Movimiento de activos biológicos',
       'Saldo inicial, costos, cosechas y saldo final por cultivo.',
     ],
+    ['deterioro-por-destino', 'Deterioro del cierre por destino', 'A dónde fue el deterioro de los ciclos cerrados.'],
     ['perdidas-con-soporte', 'Pérdidas con su soporte', 'Qué se perdió, cuánto y cuáles no tienen acta ni denuncia.'],
   ]),
   ...grupo('campo', false, [

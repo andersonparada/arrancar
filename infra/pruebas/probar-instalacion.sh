@@ -21,7 +21,7 @@ RUTA_CONFIG_INSTALACION=/config/instalacion.ejemplo.json
 POSTGRES_PASSWORD=$(openssl rand -hex 16)
 ARRANCAR_DUENO_PASSWORD=$(openssl rand -hex 16)
 ARRANCAR_APP_PASSWORD=$(openssl rand -hex 16)
-SUPERACCESO_USUARIO=supergod
+SUPERACCESO_USUARIO=soporteprueba
 SUPERACCESO_CONTRASENA=$(openssl rand -hex 12)
 RESPALDO_CARPETA_LOCAL=$TRABAJO/respaldos
 RESPALDO_CARPETA_EXTERNA=$TRABAJO/externo
@@ -37,7 +37,8 @@ limpiar() {
   compose down --volumes --remove-orphans >/dev/null 2>&1 || true
   # Los respaldos quedan a nombre de root: se borran desde un contenedor.
   docker run --rm -v "$TRABAJO:/trabajo" postgres:16-alpine rm -rf /trabajo/respaldos /trabajo/externo >/dev/null 2>&1 || true
-  docker image rm arrancar:prueba-instalacion arrancar-respaldo:prueba-instalacion >/dev/null 2>&1 || true
+  docker image rm arrancar:prueba-instalacion arrancar-respaldo:prueba-instalacion \
+    arrancar:prueba-actualizada arrancar-respaldo:prueba-actualizada >/dev/null 2>&1 || true
   rm -rf "$TRABAJO"
 }
 trap limpiar EXIT
@@ -66,6 +67,20 @@ comprobar_credenciales() {
   roles=$(compose exec -T postgres psql -U postgres -d arrancar -Atc \
     "select rolname from pg_roles where rolname like 'arrancar%' and (rolsuper or rolbypassrls)")
   [ -z "$roles" ] || fallar "con superusuario o bypassrls: $roles"
+}
+
+# Un intento fallido queda en el registro con el usuario, sin la contraseña ni el texto de un usuario inexistente.
+comprobar_intentos_en_el_registro() {
+  local usuario registros
+  for usuario in "$SOPORTE_USUARIO" textoquenoesusuario; do
+    curl -ks -o /dev/null -H 'content-type: application/json' "$URL/api/autenticacion/iniciar-sesion" \
+      -d "{\"usuario\":\"$usuario\",\"contrasena\":\"clave-equivocada-de-prueba\"}"
+  done
+  registros=$(compose logs --no-color app 2>&1)
+  grep '"evento":"inicio_de_sesion_fallido"' <<<"$registros" | grep -q "\"usuario\":\"$SOPORTE_USUARIO\"" ||
+    fallar 'el intento fallido no quedó en el registro'
+  grep -q -e clave-equivocada-de-prueba -e textoquenoesusuario <<<"$registros" && fallar 'el registro guarda lo escrito'
+  return 0
 }
 
 comprobar_registros() {
@@ -97,10 +112,15 @@ comprobar_credenciales
 paso 'Red: Caddy no alcanza la base; candados para restaurar'
 compose exec -T caddy sh -c 'nc -z -w 3 postgres 5432' && fallar 'Caddy alcanza PostgreSQL'
 [ "$(compose exec -T postgres psql -U postgres -Atc 'show max_locks_per_transaction')" = 256 ] || fallar 'faltan candados'
-paso 'Actualizar: volver a levantar vuelve a migrar y conserva los datos'
+paso 'Actualizar como dice la guía: imágenes base nuevas, etiqueta nueva; vuelve a migrar y conserva los datos'
+sed -i 's/^VERSION=.*/VERSION=prueba-actualizada/' "$TRABAJO/env"
+compose pull postgres caddy
+compose build --pull --no-cache
 compose up -d
 esperar_la_app
 node "$INFRA/pruebas/recorrido.mjs" comprobar "$TRABAJO/estado.json"
+paso 'Intentos de entrar en el registro'
+comprobar_intentos_en_el_registro
 paso 'Registros sin secretos'
 comprobar_registros
 

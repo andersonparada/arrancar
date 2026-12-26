@@ -17,7 +17,10 @@ export interface EnvioDeEntrega {
   porFinanciar: () => number;
   /** Lo que se cobra al entregar: es el monto que se autoriza en la venta directa sobre el tope. */
   cobrado: () => number;
-  pedido: () => Pick<EntregaPedida, 'pagos' | 'motivoDeControl' | 'motivoDeControlTexto' | 'lotes'>;
+  pedido: () => Pick<
+    EntregaPedida,
+    'pagos' | 'motivoDeControl' | 'motivoDeControlTexto' | 'lotes' | 'lotesPorRegistrar'
+  >;
   alEntregar: (venta: Venta) => void;
   /** El pedido ya se entregó o se anuló: hay que volver a leerlo. */
   alYaNoEstar: () => void;
@@ -130,7 +133,7 @@ function crearAutorizacionDeVencido({ entorno, estado, concedidas, formulario, e
     const venta = entorno.venta();
     if (!venta) return;
     const concedida = await formulario.enviar(async () => {
-      concedidas.vencido = await pedirVencidoDeLaEntrega(venta, entorno.pedido().lotes, credenciales);
+      concedidas.vencido = await pedirVencidoDeLaEntrega(venta, entorno.pedido(), credenciales);
     });
     if (!concedida) return;
     estado.autorizacionPedida.value = null;
@@ -155,7 +158,7 @@ export function usarEnvioDeLaEntrega(entorno: EnvioDeEntrega) {
     salidaConVencidos: computed(() => {
       const venta = entorno.venta();
       if (!venta || estado.autorizacionPedida.value !== 'vender_lote_vencido') return null;
-      return salidaDeLaEntrega(venta, entorno.pedido().lotes);
+      return salidaDeLaEntrega(venta, entorno.pedido());
     }),
     entregar,
     autorizando: formulario.enviando,

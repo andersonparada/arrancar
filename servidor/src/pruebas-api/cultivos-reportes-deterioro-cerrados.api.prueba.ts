@@ -13,7 +13,7 @@ import {
   cuerpoDeCiclo,
   type EscenarioDeSiembras,
 } from './soporte/escenario-de-ciclos.js';
-import { crearBodega, entrada } from './soporte/escenario-de-kardex.js';
+import { crearBodega, entrada, salida } from './soporte/escenario-de-kardex.js';
 import { RUTA_DE_REPORTES, type ReporteLeido } from './soporte/escenario-de-reportes-de-cultivos.js';
 
 const entorno = usarEntornoApi();
@@ -22,6 +22,7 @@ let propietario: ClienteApi;
 let bodegaId = '';
 let maizId = '';
 let cicloId = '';
+let referencias: Awaited<ReturnType<typeof crearReferencias>>;
 
 const NOTA = /Ya cerrados: su deterioro es el que midió el cierre[^:]*: CE-1\./;
 
@@ -54,6 +55,16 @@ async function cosecharYCerrar(): Promise<void> {
     renglones: [{ articuloId: maizId, cantidad: '100', metodoDeMedicion: 'bascula' }],
   });
   expect(cosecha.estado, JSON.stringify(cosecha.cuerpo)).toBe(201);
+  const [{ loteId }] = cosecha.cuerpo.renglones as [{ loteId: string }];
+  const sacada = await salida(
+    propietario,
+    { referencias },
+    {
+      ...{ bodegaId, fecha: '2026-09-20' },
+      renglones: [{ articuloId: maizId, cantidad: '40', loteId }],
+    },
+  );
+  expect(sacada.estado, JSON.stringify(sacada.cuerpo)).toBe(201);
   const cierre = await propietario.post(`${RUTA_DE_CICLOS}/${cicloId}/cerrar`, { fecha: '2026-09-30' });
   expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBe(200);
 }
@@ -73,7 +84,7 @@ const deterioroDelCierre = async () =>
 beforeAll(async () => {
   e = await armarEscenarioDeSiembras(entorno, 'deteriorocerrados');
   propietario = e.cuenta.propietario;
-  const referencias = await crearReferencias(propietario);
+  referencias = await crearReferencias(propietario);
   bodegaId = await crearBodega(propietario);
   const insumoId = await crearArticuloDe(e.cuenta, referencias, { tipoDeInventario: 'materia_prima' });
   maizId = await crearArticuloDe(e.cuenta, referencias, { tipoDeInventario: 'producto_terminado', manejaLotes: true });
@@ -87,6 +98,27 @@ beforeAll(async () => {
   expect(productos.estado, JSON.stringify(productos.cuerpo)).toBe(200);
   await prepararCiclo(insumoId);
   await cosecharYCerrar();
+});
+
+const porDestino = async () => {
+  const pedido = await propietario.get(`${RUTA_DE_REPORTES}/deterioro-por-destino?desde=2026-01-01&hasta=2026-12-31`);
+  expect(pedido.estado, JSON.stringify(pedido.cuerpo)).toBe(200);
+  return pedido.cuerpo as ReporteLeido;
+};
+
+describe('deterioro del cierre por destino (CU-CT-f)', () => {
+  it('lo que salió antes del cierre va a su destino, el resto queda sin salida y suma el del cierre', async () => {
+    const reporte = await porDestino();
+
+    const [medido] = await deterioroDelCierre();
+    const total = -Number(medido!.monto);
+    expect(reporte.filas.map((f) => f.destino).sort()).toEqual(['Consumo (gasto)', 'Sin salida a la fecha del cierre']);
+    expect(reporte.filas.reduce((suma, f) => suma + Number(f.monto), 0)).toBeCloseTo(total, 2);
+    const [resumen] = reporte.secciones;
+    expect(resumen!.filas).toHaveLength(2);
+    expect(Number(resumen!.totales!.monto)).toBeCloseTo(total, 2);
+    expect(reporte.notas.join(' ')).toContain('no dice qué es deducible');
+  });
 });
 
 describe('deterioro posible de un ciclo cerrado', () => {

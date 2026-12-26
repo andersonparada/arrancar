@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   accionesDeDocumento,
+  AVISO_DE_NOTA_DE_CREDITO_DECLARADA,
   avisosDeBajaPorPeriodo,
   causaDeAnulacionValida,
   exigirAnulable,
@@ -107,5 +108,17 @@ describe('causa de anulación y aviso de período', () => {
   it('en una empresa sin crédito fiscal no hay nada que rectificar', () => {
     const baja = { periodo: '2026-09-01', empresaConCreditoFiscal: false };
     expect(avisosDeBajaPorPeriodo(baja, '2026-10-05')).toEqual([]);
+  });
+
+  it('con la declaración pide rectificar, y en la nota de crédito además consultarlo', () => {
+    const declaracion = { formulario: 'SAT-2237', numeroDeFormulario: null, fecha: '2026-10-12' };
+    const baja = { periodo: '2026-10-01', empresaConCreditoFiscal: true, declaracion };
+
+    expect(avisosDeBajaPorPeriodo(baja, '2026-10-05')).toEqual([
+      'Este documento ya se declaró en el período 2026-10 (SAT-2237). Presente la rectificación en la SAT y declare otra vez ese mes aquí.',
+    ]);
+    expect(avisosDeBajaPorPeriodo({ ...baja, esNotaDeCredito: true }, '2026-10-05')).toContain(
+      AVISO_DE_NOTA_DE_CREDITO_DECLARADA,
+    );
   });
 });

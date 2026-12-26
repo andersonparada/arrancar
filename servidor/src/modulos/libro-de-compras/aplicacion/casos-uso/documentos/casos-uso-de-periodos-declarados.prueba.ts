@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AVISO_DE_PERIODO_PASADO } from '../../../dominio/periodo-del-libro.js';
 import { crearEscenario, operador, solicitud } from '../../../pruebas/escenario-de-documentos-en-memoria.soporte.js';
+import type { DocumentoAnulado } from '../../../dominio/eventos.js';
 import { PeriodoDeclarado } from '../../errores-de-periodos.js';
 import { AnularDocumento } from './anular-documento.js';
 import { EliminarDocumento } from './eliminar-documento.js';
@@ -122,5 +123,81 @@ describe('anular y eliminar con el período declarado', () => {
     });
 
     expect(documento.estado).toBe('anulado');
+  });
+});
+
+describe('dar de baja lo que ya iba en una declaración', () => {
+  let documentoId = '';
+  const bajas = () => ({ ...e.dependencias, repositorio: e.guardados });
+  const anular = () =>
+    new AnularDocumento(bajas()).ejecutar(operador, {
+      documentoId,
+      causa: 'error_de_captura',
+      motivo: 'Duplicada',
+    });
+  const eliminar = () => new EliminarDocumento(bajas()).ejecutar(operador, { documentoId });
+  const periodoDeclaradoDelEvento = () =>
+    (e.publicadorEventos.publicados.at(-1) as DocumentoAnulado).datos.periodoDeclarado;
+
+  const sembrar = async (cambios = {}) => {
+    await registrar(cambios);
+    const documento = e.repositorio.agregados.at(-1)!;
+    documentoId = documento.id;
+    e.guardados.sembrar(documento);
+  };
+
+  it('al anular avisa que rectifique y el evento lo dice, con el período reabierto o no', async () => {
+    await sembrar();
+    declarar(OCTUBRE, false);
+
+    const { avisos } = await anular();
+
+    expect(avisos).toContain(
+      'Este documento ya se declaró en el período 2026-10 (SAT-2237 nº 8841). Presente la rectificación en la SAT y declare otra vez ese mes aquí.',
+    );
+    expect(periodoDeclaradoDelEvento()).toBe(true);
+  });
+
+  it('sin formulario no lo cita', async () => {
+    await sembrar();
+    e.control.declarados.set(OCTUBRE, { formulario: 'sin_formulario', numeroDeFormulario: null, fecha: OCTUBRE });
+
+    const { avisos } = await anular();
+
+    expect(avisos.join(' ')).toContain('en el período 2026-10. Presente la rectificación');
+  });
+
+  it('lo registrado después de declarar no iba en la declaración', async () => {
+    declarar(OCTUBRE, false);
+    e.control.declaradasEn.set(OCTUBRE, new Date('2026-10-01T00:00:00Z'));
+    await sembrar();
+
+    const { avisos } = await anular();
+
+    expect(avisos.join(' ')).not.toContain('ya se declaró');
+    expect(periodoDeclaradoDelEvento()).toBe(false);
+  });
+
+  it('no se elimina, aunque el bloqueo esté apagado, y no cambia nada', async () => {
+    await sembrar();
+    declarar(OCTUBRE, false);
+
+    await expect(eliminar()).rejects.toMatchObject({ codigo: 'documento_ya_declarado' });
+    expect(e.guardados.eliminados).toHaveLength(0);
+    expect(e.auditoria.entradas).toHaveLength(0);
+  });
+
+  it('lo que está fuera del libro sí se elimina', async () => {
+    await sembrar();
+    const guardado = e.guardados.filas.get(documentoId)!;
+    e.guardados.filas.set(documentoId, {
+      ...guardado,
+      documento: { ...guardado.documento, muestraEnReportesSat: false },
+    });
+    declarar(OCTUBRE, false);
+
+    await eliminar();
+
+    expect(e.guardados.eliminados).toEqual([documentoId]);
   });
 });

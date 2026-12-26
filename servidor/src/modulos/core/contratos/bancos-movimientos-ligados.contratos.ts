@@ -20,6 +20,8 @@ export type CasoDeOrigen =
   | 'fondo_no_asignado'
   | 'fondo_cerrado'
   | 'fondo_disminucion'
+  | 'fondo_apertura_cobrada'
+  | 'fondo_aumento_cobrado'
   | 'fondo_usado'
   | 'fondo_aumento_sin_saldo'
   | 'reposicion_cobrada'
@@ -37,6 +39,8 @@ const CASOS_COBRADOS: readonly CasoDeOrigen[] = [
   'anticipo_cobrado',
   'anticipo_cobrado_liquidado',
   'reposicion_cobrada',
+  'fondo_apertura_cobrada',
+  'fondo_aumento_cobrado',
 ];
 
 /** Lo que un módulo dice de un movimiento que tiene ligado; la pantalla arma con ello la explicación y la salida. */

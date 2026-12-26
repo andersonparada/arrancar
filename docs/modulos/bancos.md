@@ -145,7 +145,7 @@ ya existen (por ejemplo, las de Clientes) conservan también el de cuenta.
 | **B5 Conciliación** | Conciliación mensual, bloqueo de movimientos y bitácora. |
 | **QA-R Listas y movimientos ligados** | Hecho (2026-12-22): ver «QA-R» al final. |
 | **QA-R2 Cheques ligados y documentos de otros módulos** | Hecho (2026-12-23): ver «QA-R2: servidor hecho» y «QA-R2: pantallas hechas» al final. Alcance: cheques con costos asignados, «se anula desde Planilla» (o el módulo que sea), Cultivos con la asignación ya anulada, cheques y notas de un módulo no activo (también en Cheques caducos) y los textos que mandan a activar un módulo («pida a soporte»). También lo de «Menor de QA-R» en `docs/DONDE-QUEDAMOS.md`. |
-| **CC-COB Apertura o aumento ya pagado por el banco** (Caja chica) | Pendiente, antes del primer cliente: ver «QA-R2: movimientos de Caja chica y Cuentas por liquidar…» al final. |
+| **CC-COB Apertura o aumento ya pagado por el banco** (Caja chica) | Hecho (2026-12-26): decisiones y pendientes en la tabla de pasos de `diseno-caja-chica-y-cuentas-por-liquidar.md`. |
 | **PL-COB Pago o retiro de Planilla que el banco ya pagó** (Planilla) | Pendiente, antes del primer cliente: ver «QA-R2: textos que prometían una salida que no existe». |
 | **VCJ-DEP Deshacer la confirmación de un depósito de caja** (Ventas y cobros) | Pendiente, antes del primer cliente (tras PL-COB): ver la misma sección. Cambia el texto del caso `deposito_de_caja`. |
 | **PL-REAB Reabrir un retiro de Planilla liquidado** | Pendiente, antes del primer cliente (tras VCJ-DEP): ver la misma sección. Cambia el texto del caso `retiro_de_planilla_liquidado`. |

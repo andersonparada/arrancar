@@ -1,7 +1,8 @@
-import { NoAutenticado } from '../../../compartido/aplicacion/errores.js';
 import { NombreDeUsuario, NombreDeUsuarioInvalido } from '../../dominio/nombre-de-usuario.js';
 import type { Usuario } from '../../dominio/usuario.js';
 import type { VigenciaDeSesion } from '../../dominio/vigencia-de-sesion.js';
+import { CredencialesIncorrectas } from '../errores-de-inicio-de-sesion.js';
+import type { FrenoDeInicioDeSesion } from '../freno-de-inicio-de-sesion.js';
 import type { CifradorDeContrasenas } from '../puertos/cifrador-de-contrasenas.js';
 import type { RepositorioSesiones, TokensDeSesion } from '../puertos/repositorio-sesiones.js';
 import type { RepositorioUsuarios } from '../puertos/repositorio-usuarios.js';
@@ -12,6 +13,7 @@ interface Dependencias {
   sesiones: RepositorioSesiones;
   tokens: TokensDeSesion;
   vigencia: VigenciaDeSesion;
+  freno: FrenoDeInicioDeSesion;
 }
 
 export interface Credenciales {
@@ -29,22 +31,25 @@ export interface SesionAbierta {
 
 const LARGO_MAXIMO_DEL_AGENTE = 300;
 
-class CredencialesIncorrectas extends NoAutenticado {
-  constructor() {
-    super('Usuario o contraseña incorrectos.');
-  }
-}
-
 export class IniciarSesion {
   constructor(private readonly dependencias: Dependencias) {}
 
-  /** @throws NoAutenticado con el mismo mensaje sea cual sea el dato que no coincide. */
+  /**
+   * El intento se reserva en el freno antes de verificar: una ráfaga no se lo salta.
+   * @throws NoAutenticado con el mismo mensaje sea cual sea el dato que no coincide.
+   * @throws DemasiadosIntentosDeInicioDeSesion si ese nombre, exista o no, lleva muchos fallos seguidos.
+   */
   async ejecutar(credenciales: Credenciales): Promise<SesionAbierta> {
-    const usuario = await this.buscar(credenciales.usuario);
+    const nombre = credenciales.usuario.trim().toLowerCase();
+    const usuario = await this.buscar(nombre);
+    const usuarioConocido = usuario ? nombre : null;
+    const intento = { nombre, usuarioConocido, direccionIp: credenciales.direccionIp };
+    const acertar = await this.dependencias.freno.reservar(intento);
     const hash = usuario?.instantanea().hashContrasena ?? null;
     const coincide = await this.dependencias.cifrador.coincide(hash, credenciales.contrasena);
-    if (!usuario || !hash || !coincide || !usuario.activo) throw new CredencialesIncorrectas();
+    if (!usuario || !hash || !coincide || !usuario.activo) throw new CredencialesIncorrectas(usuarioConocido);
     const sesion = await this.abrir(usuario, hash, credenciales);
+    await acertar();
     await this.dependencias.usuarios.registrarAcceso(usuario.id);
     return sesion;
   }
@@ -62,7 +67,7 @@ export class IniciarSesion {
       agenteUsuario: credenciales.agenteUsuario?.slice(0, LARGO_MAXIMO_DEL_AGENTE) ?? null,
       expiraEn,
     });
-    if (!abierta) throw new CredencialesIncorrectas();
+    if (!abierta) throw new CredencialesIncorrectas(credenciales.usuario.trim().toLowerCase());
     return { token, expiraEn };
   }
 

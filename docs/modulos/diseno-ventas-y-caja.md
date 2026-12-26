@@ -1931,7 +1931,8 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-5** | Movimientos, arqueos, cierre, reabrir; compra sin factura solo con `controla_existencias` | backend | VCJ-4 | VCJ-4i, CXC-3 | — |
 | VCJ-5c | Caja: movimientos, arqueo, cierre | frontend | VCJ-5 | — | — |
 | **VCJ-6** | Menú del día; «Por descargar» con sus tres salidas y pregunta al cierre; lote vencido en la descarga posterior (contra la fecha de la venta o la de entrega, la posterior) y `inventario.lote_vencido` con `autorizar`; líneas que pasaron a `no_aplica` a la vista | backend + frontend — **hecho** (2026-12-22; decisiones en las notas «VCJ-6» al final de §24.5). **Pendiente del `contador-guatemala`** (no detiene el paso): cotejar las leyes con el Diario de Centro América antes de citarlas en pantalla, y confirmar ahí su interpretación sobre alimento para animales, reproceso y reciclaje y si alimentos, medicinas o agroquímicos tienen normas propias | VCJ-4i, INV-8 | VCJ-7 | — |
-| **VCJ-6b** (nuevo) | Vender y entregar de varios lotes en una línea, con el reparto propuesto; combos con artículos que llevan lote; «El lote no está en la lista»; `inventarios.movimientos.linea_de_origen_id` (punto 6 de la respuesta de VCJ-6). **Obligatorio antes del primer cliente que venda artículos con lotes** | backend + frontend | VCJ-6, VCJ-8 | VCJ-7 | — |
+| **VCJ-6b** | **Hecho (2026-12-26): servidor y pantallas** (decisiones y pendientes en «VCJ-6b: decisiones y pendientes», al final; falta probarlas en el navegador). Vender y entregar de varios lotes en una línea, con el reparto propuesto; combos con artículos que llevan lote; «El lote no está en la lista»; `inventarios.movimientos.linea_de_origen_id` (punto 6 de la respuesta de VCJ-6). **Obligatorio antes del primer cliente que venda artículos con lotes** | backend + frontend | VCJ-6, VCJ-8 | VCJ-7 | — |
+| **LOTES-UX** | **Hecho (2026-12-26): orden de los lotes y pantallas** (decisiones y pendientes en «LOTES-UX: decisiones y pendientes», al final; falta probarlas en el navegador). Los lotes sin vencimiento, del más antiguo al más nuevo; decir cuál lote no alcanza; en un pedido no se escogen lotes | backend + frontend | VCJ-6b | VCJ-7 | — |
 | **VCJ-7** | **Hecho (2026-12-23): servidor y pantallas** (ver «VCJ-7: decisiones y pendientes del servidor» y «VCJ-7: pantallas», al final; falta probarlas en el navegador). Reportes de ventas y caja, «Ventas de bienes sin descarga», «Cobrado sin caja ni banco» (**pendiente de CXC-4:** pantalla, impresión y Excel con la sección «Devoluciones», la de «Anulados de períodos anteriores» y el cuadre con «Anulado de recibos anteriores»; «depositado» desde los depósitos reales con «Diferencia por revisar»; lo anulado de devoluciones y depósitos anteriores, aparte; y lo que pide el **punto 18** del visto bueno del 2026-12-22, al final: quién cobró, recibió, registró y autorizó cada devolución, y aparte lo autoaprobado, los faltantes al depositar y las devoluciones sin constancia), Auditoría (A-12). **De VCJ-8:** usa `ventas.fecha_de_entrega`; suma a «Cobrado sin caja ni banco» el contado directo desde `pagos_de_venta`; filtra también por el estado de la venta; una venta anulada después del período sigue contando y resta en la fecha de la anulación. También la lista de los documentos «por venta anulada» que se anularon después, con quién, cuándo y por qué, y si no se registró otro (VCJ-4j). **Obligatorio antes del primer cliente**; de CXC-5: la línea «Rechazado de recibos anteriores» y la sección «Rechazados de períodos anteriores» (nombre, fecha y motivo), y un pago que ya tiene recibo no se suma otra vez desde `pagos_de_venta`. **Obligatorio antes del primer cliente**; lo que se lee de `pagos_de_venta` siempre pide un período y, si quien lo ve no tiene `cajas.ver-todas` ni la directa asignada, la pantalla dice que el total es parcial. **Pendiente de CXC-7:** impresión y Excel de «Efectivo sin depositar» **De VCJ-6:** los vencidos autorizados van en «Descuentos y anulaciones»; «Ventas de bienes sin descarga» incluye lo anulado que nunca salió. Índice `(empresa_id, solicitada_por, creado_en)` en `cuentas_por_cobrar.autorizaciones_de_caja`, en la primera migración que toque esa tabla (las 0025 a 0027 no se rehacen). | backend + frontend | VCJ-5, VCJ-4j, VCJ-8 | CXC-7 | — |
 | **INV-SF** (paso de Inventarios; su alcance completo en `diseno-inventarios.md` y `diseno-contabilidad.md`) | Soporte y factura del faltante. De VCJ-4j: quitar las citas que quedan en la pantalla de salidas especiales (la frase general de `avisosDeSalidaEspecial` en el servidor y la de `avisoDeIvaDeSalidaEspecial` en el cliente; texto sugerido: «Requiere factura, con base no menor que el costo{ de Q …}. Emítala y anote su número aquí.») y resolver con una persona la marca de una donación entre familiares. **Antes de la primera empresa en producción** | backend + frontend — pendiente | VCJ-4j | — | `contador-guatemala` |
 | **CXC-1** | Condiciones, `recibir_documento` (rechaza con cartera apagada), documentos, vencimiento, contraseña, avisos | backend | VYC-E2, LV-2 | VCJ-1, VCJ-2 | — |
@@ -7456,7 +7457,7 @@ Con los valores por omisión se devuelve como hoy. Estas variables y `bancos.apr
 
 - Nadie se autoaprueba cuando la autorización la pide Bancos, ni con acceso total ni siendo el único usuario. Cuando solo la pide VU-P2, hoy tampoco; para un negocio de una sola persona falta la respuesta del dueño (punto 17). El servidor lo revisa al conceder la autorización y otra vez al usarla.
 - El superacceso tampoco autoriza. Ya queda fuera de forma expresa: la verificación de la contraseña lo rechaza y la lista de personas de la empresa no lo incluye. Falta la prueba.
-- Tampoco autoriza quien usa una contraseña que le puso otra persona, hasta que él mismo la cambie (§24.10-Z.2, decisión del dueño). Rige en toda autorización de Ventas y cobros, también al autoaprobarse; hoy solo se revisa al apagar funciones. A un usuario recién creado no se le bloquea, porque darle el permiso a alguien de confianza es la salida que ofrece el mensaje: el reporte muestra desde cuándo es usuario y quién lo dio de alta.
+- Tampoco autoriza quien usa una contraseña que le puso otra persona, hasta que él mismo la cambie (§24.10-Z.2, decisión del dueño). Rige en toda autorización de Ventas y cobros, también al autoaprobarse. Vale también para la contraseña inicial de un usuario recién creado: entra, la cambia y ya puede autorizar (corregido el 2026-12-26). El reporte muestra desde cuándo es usuario y quién lo dio de alta.
 - Si el saldo también nació de un cobro directo, rige además VU-P2: quien autoriza tiene `devoluciones.crear` y no cobró ese recibo. Basta una persona que cumpla las dos reglas; en los dos casos de arriba, alguien con los dos permisos.
 - Quien cobró no autoriza, pero sí puede registrar la devolución para que la otra persona la autorice. Si los recibos los cobraron personas distintas y nadie queda libre, se hace una devolución por cada una. El servidor lo revisa antes de conceder la autorización y el mensaje lo explica; hoy acepta la contraseña y rechaza la devolución después.
 - La ficha de la devolución dice quién la registró, quién la autorizó, con qué permiso y por qué se pidió.
@@ -7493,7 +7494,7 @@ Las autorizaciones que pide Bancos y las del turno propio llevan acciones nuevas
 | Nadie más puede autorizar, por Bancos | «Su empresa pide que otra persona autorice este medio, y ahora nadie más puede hacerlo. Dé a alguien de confianza el permiso de devolver saldos a favor o el de aprobar solicitudes de Bancos, o aplique el saldo a otra factura. Si usted le pone la contraseña, esa persona debe cambiarla antes de autorizar». Nombra solo el permiso que sirva en ese caso. No sugiere apagar la aprobación ni pagar en efectivo para evitarla |
 | Nadie más puede autorizar, saldo de un cobro directo | «Este dinero se recibió sin caja ni banco, y para devolverlo hace falta otra persona. Dé a alguien de confianza el permiso de devolver saldos a favor: solo tendrá que escribir aquí su usuario y contraseña. También puede aplicar el saldo a otra factura. Si usted le pone la contraseña, esa persona debe cambiarla antes de autorizar» |
 | La otra persona fue quien cobró | «[Nombre] recibió este dinero y no puede autorizar su devolución. Que [Nombre] la registre con su usuario y autorícela usted» |
-| Quien autoriza usa una contraseña que le puso otra persona | «[Nombre] todavía usa la contraseña que le pusieron. Debe entrar con su usuario y cambiarla antes de autorizar». Solo se muestra si la contraseña escrita es la correcta |
+| Quien autoriza usa una contraseña que le puso otra persona | El de `CredencialIncorrecta`, igual en todos los casos, para no confirmar que la contraseña es buena: «Usuario o contraseña incorrectos. Si es la contraseña que le dieron, primero entre con ella y cámbiela» (corregido el 2026-12-26) |
 | Ventana de autorización, turno propio | «Para devolver Q[monto] en efectivo de la caja a [quien recibe], otra persona debe autorizarlo. Si usted es la única persona con este permiso, escriba su usuario y contraseña: quedará marcada como autoaprobada en el reporte» |
 | Autoaprobación bloqueada (VU-P8) | «No puede autorizarla usted hasta el [fecha], porque hace poco se le quitó el acceso a otra persona con este permiso. Dé el permiso a alguien de confianza o espere a esa fecha» |
 | Turno de otra persona | «Este dinero sale del turno de [responsable]: esa persona debe aceptarlo con su usuario y contraseña» |
@@ -7543,7 +7544,7 @@ _Corrige los puntos 11 a 16 y manda sobre ellos donde se contradigan. Sigue la m
 | 11 | La consulta a Bancos, el uso de la autorización y el movimiento van en la misma transacción. `conAutorizacion` acepta el código nuevo | Lo pagado tiene que ser lo que se consultó. Hoy `conAutorizacion` solo reacciona a `autorizacion_requerida` |
 | 12 | Las variables de aprobación de Bancos pasan a ser `auditada` y solo del nivel empresa (paso AB-8) | Hoy se apagan sin motivo, y el archivo de la instalación cambia el control de todas las empresas a la vez |
 | 13 | Desde el monto de dos aprobadores, o a nombre de alguien que no es el cliente, solo sirve `bancos.solicitudes.aprobar` | Dos cajeros podían autorizarse entre sí cualquier monto |
-| 13 | No autoriza quien usa una contraseña que le puso otra persona, en toda autorización de Ventas y cobros. Al usuario recién creado no se le bloquea: el reporte lo muestra | Es decisión del dueño (§24.10-Z.2) y hoy solo se revisa al apagar funciones. Bloquear al recién creado cerraría la salida que ofrece el mensaje |
+| 13 | No autoriza quien usa una contraseña que le puso otra persona, en toda autorización de Ventas y cobros. Incluye la inicial del recién creado (corregido el 2026-12-26) | Es decisión del dueño (§24.10-Z.2). |
 | 13 | Quien cobró no autoriza, pero puede registrar la devolución para que la otra persona la autorice. Se revisa antes de conceder la autorización | Un negocio de dos personas quedaba sin salida. Hoy se acepta la contraseña y la devolución se rechaza después |
 | 14 | Un saldo de cobro directo pagado desde un turno necesita una persona que cumpla las dos reglas. Si el responsable del turno no puede, no sale de ese turno | Es más simple que pedir dos autorizaciones y controla lo mismo |
 | 14 | `tope_de_caja_sin_autorizacion` queda solo del nivel empresa, `auditada`, y cuenta junto lo que la persona devolvió en el día | Sin sumar, el tope se salta con varias devoluciones pequeñas |
@@ -8403,7 +8404,7 @@ Hecho:
   reimpresión todo lo que no se abre desde el resultado del cobro recién hecho.
 - Devolver con cheque o nota de débito con la aprobación de Bancos encendida pide otra persona (puntos 11 a 13 y 15). El servidor calcula la huella y el monto
   (objeto con versión). Orden nueva `bancos.control_de_aprobacion` y acción `devolver_con_aprobacion`. Si el pago es además de un cobro directo, basta una
-  autorización que cumpla las dos reglas. La contraseña puesta por otra persona no autoriza nada en Ventas y cobros; la inicial de un usuario recién creado, sí.
+  autorización que cumpla las dos reglas. La contraseña puesta por otra persona no autoriza nada en Ventas y cobros.
 - Candados: anular una devolución bloquea sus recibos; anular un cobro bloquea sus cargos; el depósito y la devolución guardan la hora real (`clock_timestamp()`).
 - Un recibo de anticipo (DTE) no queda en un recibo de pago; al abonar una sola clase, lo que sobra queda en ella aunque se pida la otra.
 - Los topes, el crédito al exceder el límite y los lotes vencidos son `auditada`; «Controles de ventas y caja» pide el motivo y
@@ -10457,3 +10458,80 @@ después; cuenta la más reciente y de su fecha corren los 30 días. En cajas co
 
 **Hecho en ALTA-3 (2026-12-26).** `PreparadorDeAutorizacion` usa `perdidasDeAccesoEnLosUltimosDias` con el permiso que ya
 recibe; `PerdidasDeAccesoDrizzle` se borró. Revisado por `seguridad` (2026-12-26).
+
+#### VCJ-6b: decisiones y pendientes (2026-12-26)
+
+Lo acordado en «VCJ-6: Respuesta del representante del usuario», punto 6. No agrega permisos, rutas ni variables.
+
+**Decisiones**
+
+1. La línea pedida admite `loteId` (todo de un lote, como antes), `lotes: [{ productoId?, loteId, cantidad }]` y
+   `lotesPorRegistrar: [productoId]` («El lote no está en la lista»). `productoId` nombra el componente de un combo; sin él
+   es el producto de la línea. Cada reparto suma exactamente lo vendido: el servidor no reparte.
+2. La entrega de un pedido admite `lotes: [{ lineaId, loteId, cantidad? }]` y `lotesPorRegistrar: [lineaId]`.
+3. Una línea se descarga completa o no se descarga: si un lote no alcanza y la empresa deja descargar después, queda
+   pendiente con todos sus lotes. Con un lote vencido en la línea, si algo no alcanza se rechaza toda la operación.
+4. «El lote no está en la lista» solo con `descarga_pendiente` (`lote_por_registrar_no_admitido`), y no si lo único con
+   existencia está vencido (`solo_quedan_lotes_vencidos`). La línea, o el componente, queda pendiente sin lotes guardados.
+5. `inventarios.movimientos.linea_de_origen_id` (migración `inventarios/0039`, sin llave) guarda la línea de la venta en
+   cada movimiento de la salida, al vender, al entregar y al descargar después.
+6. En pantalla se propone lo que vence antes (un vencido nunca), descontando lo que ya tomó otra línea; lo que no alcance
+   queda en el último lote, con su aviso. «Todo de este lote» sigue la cantidad; lo escrito a mano se conserva. Sin ningún
+   lote y con `descarga_pendiente`, la línea queda sola como «no está en la lista».
+7. La bandeja «Por descargar» propone primero lo vendido de cada lote.
+8. Un pedido no manda lotes al tomarse: se escogen al entregarlo.
+
+**Pendiente**
+
+- Probar las pantallas en el navegador, a 360 px.
+- VCJ-14 (devolución parcial): la devolución al anular no copia `linea_de_origen_id`; si la parcial lo necesita, se agrega
+  ahí.
+
+**Casos raros, con salida manual**
+
+- Parte de una línea de un lote registrado y parte de uno que aún no está en la lista: se vende en dos ventas, o se marca
+  toda la línea y se reparte en la bandeja.
+- Un combo que repite el mismo producto en dos componentes: los lotes van al primero; se venden por separado.
+- El aviso de ventas por descargar de Cultivos cuenta el total de una línea pendiente repartida entre lotes de dos
+  siembras en cada filtro que toque uno de ellos.
+
+## LOTES-UX: decisiones y pendientes (2026-12-26)
+
+> **Respuesta del representante del usuario (2026-12-26), punto 5 (A, B y C).**
+>
+> A. Orden de los lotes al vender (`existencias-del-mostrador.drizzle.ts`): los lotes sin fecha de vencimiento van del
+> más antiguo al más nuevo, no por orden alfabético. Con dos o más siembras con existencia: «Revise de qué siembra sale.»
+>
+> B. Decir cuál lote no alcanza (`lotes-de-la-linea.ts`, `LotesDeLaParte.vue`). Casilla: «Lote {código} (hay {cantidad})».
+> Si se bloquea: «El lote {código} tiene {cantidad}. Baje la cantidad, elija otro lote o, si falta anotar la cosecha,
+> regístrela primero.» Si se deja por descargar: «El lote {código} tiene {cantidad}. Puede vender {pedido}: la venta
+> quedará por descargar hasta que registre la cosecha o corrija el lote.» La cosecha solo se menciona con Cultivos
+> activo; sin él: «…o elija otro lote.» y «…hasta que corrija el lote o la existencia.»
+>
+> C. Pedidos en el mostrador: hoy deja elegir lotes que no se guardan. Con «Es un pedido», ocultarlos y mostrar «Los
+> lotes se eligen al entregar.»
+
+El dueño puede cambiarlo. No agrega permisos, rutas, variables ni migraciones.
+
+**Decisiones**
+
+1. La antigüedad de un lote es su fecha de fabricación y, si no la tiene, el día en que se anotó. Con vencimiento manda
+   el vencimiento, como antes.
+2. «Revise de qué siembra sale.» sale con Cultivos activo y dos o más lotes del artículo que se puedan sacar (los
+   vencidos cuentan solo si la empresa deja autorizarlos). Sin Cultivos no se menciona.
+3. La casilla y las opciones dicen «Lote L-1 (hay 3 lb)», y siguen mostrando el vencimiento.
+4. Al entregar un pedido sale el mismo aviso de cuál lote no alcanza, debajo de sus lotes: ahí es donde ahora se
+   escogen.
+5. En un pedido, la línea con lotes solo dice «Los lotes se eligen al entregar.», en la venta y en la ventana de cobro
+   (junto a «Es un pedido»). Tampoco se avisa de existencia en esa línea.
+
+**Pendiente**
+
+- Probar las pantallas en el navegador, a 360 px.
+
+**Casos raros, con salida manual**
+
+- Con Cultivos activo, un artículo comprado con dos lotes también pide revisar la siembra: se revisa el lote y se sigue.
+- «Puede vender {pedido}» quedó como «Puede sacar {pedido} de este lote»: con varios lotes, {pedido} es solo la parte de ese.
+- Lotes de cosecha cargados juntos (saldo inicial o importación) salen por su código: se les pone la fecha de
+  fabricación, o se elige el lote al vender.

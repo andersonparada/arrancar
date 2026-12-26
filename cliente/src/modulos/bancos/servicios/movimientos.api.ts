@@ -21,6 +21,8 @@ export type CasoDeOrigen =
   | 'fondo_no_asignado'
   | 'fondo_cerrado'
   | 'fondo_disminucion'
+  | 'fondo_apertura_cobrada'
+  | 'fondo_aumento_cobrado'
   | 'fondo_usado'
   | 'fondo_aumento_sin_saldo'
   | 'reposicion_cobrada'

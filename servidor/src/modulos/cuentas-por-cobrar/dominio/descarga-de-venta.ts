@@ -1,12 +1,28 @@
 import type { LineaCalculada } from './calculo-de-lineas.js';
+import { renglonesPorLote } from './lotes-vencidos.js';
 
 export type EstadoDeDescarga = 'no_aplica' | 'pendiente' | 'hecha' | 'revertida';
 
+type DatosDeDescarga = Pick<LineaCalculada, 'orden' | 'descarga' | 'articuloId' | 'cantidad' | 'descripcion' | 'total'>;
+
 /** Lo que de una línea importa para descargarla; una línea que sale de varios lotes va una vez por lote. */
-export type LineaPorDescargar = Pick<
-  LineaCalculada,
-  'orden' | 'descarga' | 'articuloId' | 'loteId' | 'cantidad' | 'descripcion' | 'total'
->;
+export interface LineaPorDescargar extends DatosDeDescarga {
+  loteId: string | null;
+  /** La línea de la venta, que el movimiento del kardex recuerda. */
+  lineaId?: string;
+  /** «El lote no está en la lista»: queda por descargar y el lote se elige después. */
+  lotePorRegistrar?: boolean;
+}
+
+/** Los renglones con que sale una línea ya calculada: uno por lote elegido. */
+export function renglonesDeLinea(
+  linea: DatosDeDescarga & Pick<LineaCalculada, 'lotes' | 'lotePorRegistrar'>,
+  lineaId?: string,
+): LineaPorDescargar[] {
+  const { orden, descarga, articuloId, descripcion, total, lotes, lotePorRegistrar } = linea;
+  const datos = { orden, descarga, articuloId, descripcion, total, lotePorRegistrar, ...(lineaId ? { lineaId } : {}) };
+  return renglonesPorLote(linea.cantidad, lotes).map((renglon) => ({ ...datos, ...renglon }));
+}
 
 /** Las líneas que sacan existencia al vender: artículos y platillos por existencia; el combo, por sus componentes. */
 export const lineasConDescarga = <Linea extends Pick<LineaCalculada, 'descarga' | 'articuloId'>>(

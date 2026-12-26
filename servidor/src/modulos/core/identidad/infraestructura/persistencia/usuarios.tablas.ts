@@ -21,7 +21,7 @@ export const usuarios = esquemaCore.table(
     hashContrasena: text().notNull(),
     esSuperacceso: boolean().notNull().default(false),
     activo: boolean().notNull().default(true),
-    /** La contraseña se la puso soporte: antes de usar la aplicación debe cambiarla (SOP-1c). */
+    /** La contraseña se la puso otra persona: antes de usar la aplicación debe cambiarla (SOP-1c, §24.10-Z.2). */
     debeCambiarContrasena: boolean().notNull().default(false),
     /** Se le anuló al terminar el alta: no puede entrar hasta que se le ponga una (SOP-1e). */
     sinContrasena: boolean().notNull().default(false),

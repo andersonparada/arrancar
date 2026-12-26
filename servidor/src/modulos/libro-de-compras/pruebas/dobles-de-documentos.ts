@@ -198,6 +198,8 @@ export class ControlDePeriodosEnMemoria implements ControlDePeriodos {
   readonly consultados: string[] = [];
   /** Períodos declarados y su última declaración. */
   readonly declarados = new Map<string, DeclaracionCitada>();
+  /** Cuándo se declaró cada período; sin dato, después de cualquier documento. */
+  readonly declaradasEn = new Map<string, Date>();
   /** El bloqueo está encendido. */
   bloqueo = false;
 
@@ -214,6 +216,12 @@ export class ControlDePeriodosEnMemoria implements ControlDePeriodos {
 
   async bloqueados(): Promise<string[]> {
     return this.bloqueo ? [...this.declarados.keys()].sort() : [];
+  }
+
+  async declaradoDesde(periodo: string, creadoEn: Date): Promise<DeclaracionCitada | null> {
+    const declarada = this.declaradasEn.get(periodo);
+    if (declarada && declarada < creadoEn) return null;
+    return this.declarados.get(periodo) ?? null;
   }
 }
 

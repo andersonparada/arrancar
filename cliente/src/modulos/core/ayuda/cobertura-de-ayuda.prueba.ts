@@ -101,15 +101,16 @@ describe('textos de ayuda', () => {
   });
 
   it('las ayudas de campo no están vacías', () => {
-    expect(CAMPOS_CORE.contrasenaInicial).toContain('botón de la llave');
-    for (const frase of ['que verá junto a su nombre', 'en el celular, abra primero el menú']) {
-      expect(CAMPOS_CORE.contrasenaInicial).toContain(frase);
-      expect(AYUDA_CORE.usuarios.pasos.join(' ')).toContain(frase);
+    const temporales = [
+      CAMPOS_CORE.contrasenaInicial,
+      CAMPOS_CORE.entregaDeContrasenaAjena,
+      AYUDA_CORE.usuarios.pasos.join(' '),
+    ];
+    for (const texto of temporales) {
+      expect(texto).toContain('Es temporal: al entrar tendrá que cambiarla.');
+      expect(texto).toContain('ni autorizar');
+      expect(texto).not.toContain('pídale que la cambie');
     }
-    expect(CAMPOS_CORE.contrasenaInicial).not.toContain('Mi contraseña');
-    expect(AYUDA_CORE.usuarios.pasos.join(' ')).toContain('botón de la llave que verá junto a su nombre');
-    expect(AYUDA_CORE.usuarios.pasos.join(' ')).not.toContain('Mi contraseña');
-    expect(CAMPOS_CORE.entregaDeContrasenaAjena).toContain('pídale que la cambie al entrar');
     expect(CAMPOS_EMPRESAS.nombreORazonSocial.donde).toContain('Agencia Virtual SAT');
   });
 });

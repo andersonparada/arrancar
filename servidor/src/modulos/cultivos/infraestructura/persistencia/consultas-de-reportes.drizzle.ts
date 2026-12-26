@@ -7,6 +7,7 @@ import type { ConsultasDeReportes } from '../../aplicacion/puertos/reportes.js';
 import { BolsaDeLaLocalidadDrizzle } from './bolsa-de-la-localidad.drizzle.js';
 import { ConsultasDeReportesDeCampo } from './consultas-de-reportes-de-campo.drizzle.js';
 import { ConsultasDeReportesDeCostos } from './consultas-de-reportes-de-costos.drizzle.js';
+import { deterioroPorDestino } from './deterioro-por-destino.sql.js';
 import { ConsultasDeReportesDeLotes } from './consultas-de-reportes-de-lotes.drizzle.js';
 import { ConsultasDeRentabilidad } from './consultas-de-rentabilidad.drizzle.js';
 import { ConsultasPorAsignarDrizzle } from './consultas-por-asignar.drizzle.js';
@@ -43,6 +44,7 @@ export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
   produccionPorCiclo = this.costos.produccionPorCiclo;
   movimientoDeActivos = this.costos.movimientoDeActivos;
   cultivosEnProceso = this.costos.cultivosEnProceso;
+  deterioroPorDestino = deterioroPorDestino;
   rentabilidad = this.ganancia.rentabilidad;
   rentabilidadPorParcela = this.ganancia.rentabilidadPorParcela;
   hayVentasDeLotes = this.ganancia.hayVentasDeLotes;

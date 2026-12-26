@@ -70,6 +70,8 @@ export interface ArticuloDelMostrador {
 export interface ExistenciasDelMostrador {
   cajaId: string;
   controlaExistencias: boolean;
+  /** Lo pone el cliente, de los módulos activos: solo con Cultivos los avisos hablan de cosechas y siembras. */
+  conCultivos?: boolean;
   /** La fecha de hoy de la empresa y con cuántos días un lote está «por vencer». */
   hoy: string;
   diasDeAviso: number;

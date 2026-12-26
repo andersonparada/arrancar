@@ -5,9 +5,11 @@ import { ListarPeriodos } from '../aplicacion/casos-uso/cierre/listar-periodos.j
 import { ReabrirPeriodo } from '../aplicacion/casos-uso/cierre/reabrir-periodo.js';
 import { RegenerarPeriodo } from '../aplicacion/casos-uso/cierre/regenerar-periodo.js';
 import { RevisarCierre } from '../aplicacion/casos-uso/cierre/revisar-cierre.js';
+import { VariacionEnEspera } from '../aplicacion/casos-uso/cierre/variacion-en-espera.js';
 import { ReprocesarHechos } from '../aplicacion/casos-uso/hechos/reprocesar-hechos.js';
 import { PeriodosControlador } from '../http/periodos.controlador.js';
 import { rutasPeriodos } from '../http/periodos.rutas.js';
+import { AvisoDeVariacionEnConfiguracion } from '../infraestructura/aviso-de-variacion-en-configuracion.js';
 import { ConfiguracionDeMarcoEnConfiguracion } from '../infraestructura/configuracion-de-marco-en-configuracion.js';
 import { ModulosActivosEnRegistro } from '../infraestructura/modulos-activos-en-registro.js';
 import { RepositorioDeMarcosDrizzle } from '../infraestructura/persistencia/repositorio-de-marcos.drizzle.js';
@@ -43,6 +45,7 @@ function dependenciasDeCierre() {
     marcos: new RepositorioDeMarcosDrizzle(),
     configuracionDeMarco: new ConfiguracionDeMarcoEnConfiguracion(),
     modulosActivos: new ModulosActivosEnRegistro(),
+    variacionEnEspera: new VariacionEnEspera(hechos, new AvisoDeVariacionEnConfiguracion()),
     nombresDeEventos: hechos.catalogo.nombres,
   };
   return { cierre, hechos };

@@ -33,6 +33,7 @@ export interface NuevoMovimiento {
   documentoDeCompraId?: string | null;
   /** La entrada que devuelve una devolución o que recibe la parte de una rebaja. */
   movimientoDeOrigenId?: string | null;
+  lineaDeOrigenId?: string | null;
   /** Solo en un saldo inicial: el día de la compra real, que ordena su capa con PEPS. */
   fechaDeCapa?: string | null;
   /** Solo en un movimiento de valor de una rebaja: el almacén guarda su reparto con el movimiento. */

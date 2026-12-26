@@ -39,6 +39,8 @@ export interface ConsultasDeReportes {
   produccionPorCiclo(filtro: FiltroConSuperficie): Promise<FilaDeReporte[]>;
   movimientoDeActivos(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   cultivosEnProceso(filtro: FiltroConSuperficie): Promise<FilaDeReporte[]>;
+  /** El deterioro de los cierres vigentes del período, por ciclo y por a dónde fue (CU-CT-f). */
+  deterioroPorDestino(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   ciclosAbiertosConCosechaVendida(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   lineasSinAsignar(filtro: FiltroDeReporte, ofrece: { libro: boolean; bancos: boolean }): Promise<FilaDeReporte[]>;
   bolsasDeLasLocalidades(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;

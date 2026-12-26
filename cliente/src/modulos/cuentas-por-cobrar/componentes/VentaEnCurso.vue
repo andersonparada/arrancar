@@ -11,7 +11,8 @@ import {
   type TotalesDelCarrito,
 } from '../composables/edicion-de-venta';
 import type { EstadoDeProducto } from '../composables/existencias-del-mostrador';
-import type { DetalleDeLinea } from '../composables/lineas-contra-existencia';
+import type { CambioDeLotes } from '../composables/lotes-de-la-linea';
+import type { DetalleDeLinea } from '../composables/lotes-en-pantalla';
 import type { ProductoDelMostrador } from '../servicios/mostrador.api';
 import CarritoDeVenta from './CarritoDeVenta.vue';
 import RejillaDeProductos from './RejillaDeProductos.vue';
@@ -43,7 +44,7 @@ const emit = defineEmits<{
   quitar: [productoId: string];
   vaciar: [];
   cobrar: [];
-  lote: [productoId: string, loteId: string | null];
+  lotes: [productoId: string, parte: string, cambio: CambioDeLotes];
 }>();
 
 const hojaAbierta = ref(false);
@@ -81,7 +82,7 @@ const cobrar = () => {
         @descuento="emit('descuento', $event)"
         @quitar="emit('quitar', $event)"
         @vaciar="emit('vaciar')"
-        @lote="(id, lote) => emit('lote', id, lote)"
+        @lotes="(id, parte, cambio) => emit('lotes', id, parte, cambio)"
         @cobrar="cobrar"
       />
     </aside>
@@ -113,7 +114,7 @@ const cobrar = () => {
         @descuento="emit('descuento', $event)"
         @quitar="emit('quitar', $event)"
         @vaciar="emit('vaciar')"
-        @lote="(id, lote) => emit('lote', id, lote)"
+        @lotes="(id, parte, cambio) => emit('lotes', id, parte, cambio)"
         @cobrar="cobrar"
       />
     </VentanaModal>

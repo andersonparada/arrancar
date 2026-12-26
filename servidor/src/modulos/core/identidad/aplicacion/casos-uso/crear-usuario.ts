@@ -28,9 +28,9 @@ interface Dependencias {
  * Crea el usuario y le da acceso a las empresas indicadas (y, si quien lo crea puede
  * asignar permisos, a los roles y permisos directos). Nunca reutiliza uno existente:
  * el nombre de usuario no prueba identidad, así que un dueño no puede apropiarse de
- * alguien de otra cuenta escribiendo su nombre. La contraseña inicial la pone quien lo crea: queda en la auditoría
- * como `cambiar_contrasena` con su autor, y así ese usuario no sirve de segunda persona hasta que la cambie él
- * mismo (§24.8-K).
+ * alguien de otra cuenta escribiendo su nombre. La contraseña inicial la pone quien lo crea, así que es temporal: el
+ * usuario tiene que cambiarla al entrar y mientras tanto no autoriza nada (§24.10-Z.2). Queda en la auditoría como
+ * `cambiar_contrasena` con su autor.
  */
 export class CrearUsuario {
   constructor(private readonly dependencias: Dependencias) {}
@@ -54,7 +54,7 @@ export class CrearUsuario {
         apellidos: solicitud.apellidos,
         correo: crearSiHayTexto(solicitud.correo, Correo.crear),
         hashContrasena,
-        debeCambiarContrasena: operador.esSuperacceso,
+        debeCambiarContrasena: true,
       });
       await repositorio.agregar(usuario);
       const nombre = usuario.instantanea().nombreDeUsuario.valor;

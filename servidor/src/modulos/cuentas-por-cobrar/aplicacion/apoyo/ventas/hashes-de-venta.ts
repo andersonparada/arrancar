@@ -7,12 +7,20 @@ const sha256 = (texto: string) => createHash('sha256').update(texto).digest('hex
 /** `null` y texto vacío son lo mismo: un reintento no cambia de contenido por eso. */
 const limpio = (texto: string | null | undefined) => texto?.trim() || null;
 
+/** El orden en que se escriben los lotes no cambia el contenido. */
+function repartoCanonico({ lotes = [], lotesPorRegistrar = [] }: SolicitudDeVenta['lineas'][number]) {
+  if (lotes.length === 0 && lotesPorRegistrar.length === 0) return [];
+  const tomas = lotes.map((l) => `${l.productoId ?? ''}:${l.loteId}:${l.cantidad.trim()}`).sort();
+  return [{ lotes: tomas, porRegistrar: [...lotesPorRegistrar].sort() }];
+}
+
 const lineasCanonicas = ({ lineas }: SolicitudDeVenta) =>
   lineas.map((linea) => [
     linea.productoId,
     linea.cantidad.trim(),
     linea.descuento ? [linea.descuento.tipo, linea.descuento.valor.trim()] : null,
     ...(linea.loteId ? [linea.loteId] : []),
+    ...repartoCanonico(linea),
     ...(linea.menuId ? [{ menu: linea.menuId }] : []),
   ]);
 

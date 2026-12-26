@@ -115,6 +115,28 @@ export class SinExistenciaAlDescargar extends ReglaDeNegocioInfringida {
   }
 }
 
+/** «El lote no está en la lista» solo sirve cuando la empresa deja vender lo que luego se descarga. */
+export class LotePorRegistrarNoAdmitido extends ReglaDeNegocioInfringida {
+  readonly codigo = 'lote_por_registrar_no_admitido';
+
+  constructor(producto: string) {
+    super(
+      `«${producto}»: la empresa no deja vender lo que no está registrado. Registre la entrada del lote y elíjalo en la lista.`,
+    );
+  }
+}
+
+/** Con solo vencidos, «no está en la lista» serviría para vender uno sin autorización. */
+export class SoloQuedanLotesVencidos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'solo_quedan_lotes_vencidos';
+
+  constructor(producto: string) {
+    super(
+      `De «${producto}» solo quedan lotes vencidos: registre la entrada del lote nuevo o dé de baja el vencido en Inventarios.`,
+    );
+  }
+}
+
 /** La línea ya no está por descargar: otra persona la descargó o se anuló la venta. */
 export class LineaNoPendiente extends ReglaDeNegocioInfringida {
   readonly codigo = 'linea_no_pendiente';

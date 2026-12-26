@@ -274,6 +274,13 @@
       "when": 1798051731227,
       "tag": "0038_inv_sf_soporte_y_factura_del_faltante",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798296239439,
+      "tag": "0039_vcj_6b_linea_de_origen",
+      "breakpoints": true
     }
   ]
 }

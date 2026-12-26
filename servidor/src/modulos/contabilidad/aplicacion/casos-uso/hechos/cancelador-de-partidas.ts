@@ -1,5 +1,6 @@
 import { partidaParaAuditoria } from '../../dto/partida-para-auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { conElIvaDeclarado } from '../../../dominio/hechos/iva-declarado.js';
 import type { CancelacionPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
 import { partidaAutomatica } from '../../../dominio/partida-automatica.js';
 import type { Partida } from '../../../dominio/partida.js';
@@ -50,7 +51,8 @@ export class CanceladorDePartidas {
     const vigentes = datos.salvoLasPropias
       ? todas.filter((partida) => partida.instantanea().hechoEventoId !== datos.causa.eventoId)
       : todas;
-    for (const partida of vigentes) await this.deshacer(operador, { partida, ...datos });
+    const plan = conElIvaDeclarado(datos.plan, todas);
+    for (const partida of vigentes) await this.deshacer(operador, { partida, ...datos, plan });
     return vigentes;
   }
 

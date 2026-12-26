@@ -20,6 +20,7 @@ export interface EstadoDeProducto {
 export type Catalogo = ReadonlyMap<string, ProductoDelMostrador>;
 
 export interface Requisito {
+  productoId: string;
   articuloId: string;
   /** Cuánto del artículo lleva cada unidad vendida. */
   porUnidad: number;
@@ -47,7 +48,9 @@ function partesDe(producto: ProductoDelMostrador, catalogo: Catalogo) {
 /** Los artículos que salen de la bodega al vender una unidad. */
 export const requisitosDe = (producto: ProductoDelMostrador, catalogo: Catalogo): Requisito[] =>
   partesDe(producto, catalogo).flatMap(({ producto: parte, porUnidad }) =>
-    parte.descarga === 'existencia' && parte.articuloId ? [{ articuloId: parte.articuloId, porUnidad }] : [],
+    parte.descarga === 'existencia' && parte.articuloId
+      ? [{ productoId: parte.id, articuloId: parte.articuloId, porUnidad }]
+      : [],
   );
 
 export const articuloDe = (existencias: ExistenciasDelMostrador, articuloId: string): ArticuloDelMostrador | null =>
@@ -67,18 +70,22 @@ const PROBLEMAS = {
   usuario_sin_bodega_de_la_caja: 'No tiene acceso a la bodega de la caja.',
 };
 
-function bloqueoPorLotes(
-  producto: ProductoDelMostrador,
-  requisitos: Requisito[],
-  existencias: ExistenciasDelMostrador,
+function bloqueoDelArticulo(
+  { lotes }: ArticuloDelMostrador,
+  { hoy, loteVencido, sinExistencia }: ExistenciasDelMostrador,
 ): string | null {
-  const conLotes = requisitos.map((r) => articuloDe(existencias, r.articuloId)).filter((a) => a?.manejaLotes);
-  if (conLotes.length === 0) return null;
-  if (producto.tipo === 'combo') return COMBO_CON_LOTES;
-  const { lotes } = conLotes[0]!;
-  if (lotes.length === 0) return 'No hay lotes con existencia.';
-  const soloVencidos = lotesVigentes(lotes, existencias.hoy).length === 0;
-  return soloVencidos && existencias.loteVencido !== 'autorizar' ? SOLO_QUEDA_VENCIDO : null;
+  // Sin ningún lote, «el lote no está en la lista» deja venderlo si la empresa permite descargar después.
+  if (lotes.length === 0) return sinExistencia === 'bloquear' ? 'No hay lotes con existencia.' : null;
+  return lotesVigentes(lotes, hoy).length === 0 && loteVencido !== 'autorizar' ? SOLO_QUEDA_VENCIDO : null;
+}
+
+function bloqueoPorLotes(requisitos: Requisito[], existencias: ExistenciasDelMostrador): string | null {
+  for (const requisito of requisitos) {
+    const articulo = articuloDe(existencias, requisito.articuloId);
+    const bloqueo = articulo?.manejaLotes ? bloqueoDelArticulo(articulo, existencias) : null;
+    if (bloqueo) return bloqueo;
+  }
+  return null;
 }
 
 /** Con `autorizar`: lo único que queda de algún artículo con lotes está vencido. */
@@ -110,8 +117,6 @@ function estadoPorExistencia({ producto, requisitos, existencias, esPedido }: Co
   return { ...LIBRE, nota: `Hay ${formatearCantidadDeInventario(alcanza, unidad)}` };
 }
 
-const COMBO_CON_LOTES = 'Lleva artículos con lotes: véndalos por separado, no en combo.';
-
 function estadoConControl(contexto: Omit<Contexto, 'requisitos'> & { catalogo: Catalogo }): EstadoDeProducto {
   const { producto, catalogo, existencias, esPedido } = contexto;
   const partes = partesDe(producto, catalogo).map((parte) => parte.producto);
@@ -122,8 +127,7 @@ function estadoConControl(contexto: Omit<Contexto, 'requisitos'> & { catalogo: C
   const requisitos = requisitosDe(producto, catalogo);
   if (requisitos.length === 0) return LIBRE;
   if (existencias.problema) return faltaExistencia(PROBLEMAS[existencias.problema], esPedido);
-  const porLotes = bloqueoPorLotes(producto, requisitos, existencias);
-  if (porLotes === COMBO_CON_LOTES) return bloqueado(porLotes);
+  const porLotes = bloqueoPorLotes(requisitos, existencias);
   if (porLotes) return faltaExistencia(porLotes, esPedido);
   if (soloHayVencidos(requisitos, existencias)) {
     return { ...LIBRE, nota: 'Solo hay lotes vencidos: pide autorización', alerta: true };

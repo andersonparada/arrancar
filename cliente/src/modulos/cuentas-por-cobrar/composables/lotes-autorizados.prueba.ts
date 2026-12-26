@@ -43,19 +43,23 @@ const linea: LineaDelCarrito = {
   descuento: null,
 };
 const catalogo = catalogoDe([queso]);
+const conElLote: LineaDelCarrito = {
+  ...linea,
+  lotes: [{ productoId: 'p1', modo: 'de_uno', reparto: { l1: '1' }, fueraDeLista: false }],
+};
 
 describe('lotes vencidos con autorización en el mostrador', () => {
   it('con «bloquear» no se puede sumar ni conservar el lote vencido', () => {
     const existencias = soloVencido('bloquear');
     expect(estadoDeProducto(queso, catalogo, { existencias: existencias }).bloqueo).toContain('vencido');
-    expect(ajustarLotes([{ ...linea, loteId: 'l1' }], catalogo, existencias)[0]?.loteId).toBeNull();
+    expect(ajustarLotes([conElLote], catalogo, existencias)[0]?.lotes?.[0]?.reparto).toEqual({});
   });
 
   it('con «autorizar» se suma, nunca se propone solo y se conserva si la persona lo elige', () => {
     const existencias = soloVencido('autorizar');
     expect(estadoDeProducto(queso, catalogo, { existencias: existencias }).bloqueo).toBeNull();
-    expect(ajustarLotes([linea], catalogo, existencias)[0]?.loteId ?? null).toBeNull();
+    expect(ajustarLotes([linea], catalogo, existencias)[0]?.lotes?.[0]?.reparto).toEqual({});
     expect(problemaDeLotes([linea], catalogo, existencias)).toBe('Elija el lote de «Queso».');
-    expect(ajustarLotes([{ ...linea, loteId: 'l1' }], catalogo, existencias)[0]?.loteId).toBe('l1');
+    expect(ajustarLotes([conElLote], catalogo, existencias)[0]?.lotes?.[0]?.reparto).toEqual({ l1: '1' });
   });
 });

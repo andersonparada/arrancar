@@ -10,6 +10,7 @@ import type {
   ResultadoDeSalida,
 } from '../../puertos/puertos-de-descarga.js';
 import type { AutorizacionesDeVenta } from './autorizaciones-de-venta.js';
+import { exigirLotePorRegistrar } from './revision-de-lote-por-registrar.js';
 import {
   RevisionDeLotesVencidos,
   type PermisoDeVencidos,
@@ -101,6 +102,7 @@ export class DescargaDeVenta {
    * @throws RequiereInventarios si el módulo se desactivó.
    * @throws MesCerrado si el mes ya se cerró, aunque nada llegue a salir.
    * @throws LoteVencido y las reglas de los vencidos; SinExistencia si no alcanza y la empresa pide bloquear.
+   * @throws Las de `exigirLotePorRegistrar`.
    */
   async descargar(pedido: PedidoDeDescarga): Promise<DescargaHecha> {
     const lineas = lineasConDescarga(pedido.lineas);
@@ -110,6 +112,9 @@ export class DescargaDeVenta {
     // Antes de todo: el candado del mes queda hasta el final, aunque la salida se deshaga por falta de existencia.
     await this.dependencias.ordenes.exigirMesAbierto(operador, fecha);
     const bodegaId = await this.bodegaDe(caja);
+    const porRegistrar = lineas.filter((linea) => linea.lotePorRegistrar);
+    const { inventarios } = this.dependencias;
+    await exigirLotePorRegistrar(inventarios, { ...pedido, bodegaId, lineas: porRegistrar });
     const revision = { operador, cajaId: caja.id.valor, bodegaId, fecha, lineas, permiso };
     const vencidos = await this.lotes.revisar(revision);
     return { ...(await this.sacar(pedido, bodegaId, lineas)), vencidos };
@@ -117,7 +122,7 @@ export class DescargaDeVenta {
 
   /** Aparta lo que no alcance y reintenta con lo demás. */
   private async sacar(pedido: PedidoDeDescarga, bodegaId: string, lineas: LineaPorDescargar[]) {
-    let porSalir = lineas;
+    let porSalir = lineas.filter((linea) => !linea.lotePorRegistrar);
     while (porSalir.length > 0) {
       const salida = await this.ordenar(pedido, bodegaId, porSalir);
       if (salida.tipo === 'hecha') return resultado(lineas, porSalir, salida);
@@ -138,13 +143,16 @@ export class DescargaDeVenta {
       origenId,
       bodegaId,
       fecha,
-      renglones: lineas.map((l) => ({ articuloId: l.articuloId!, loteId: l.loteId, cantidad: l.cantidad })),
+      renglones: lineas.map((l) => ({
+        ...{ articuloId: l.articuloId!, loteId: l.loteId, cantidad: l.cantidad },
+        lineaDeOrigenId: l.lineaId ?? null,
+      })),
     });
   }
 
   /**
-   * Aparta las líneas del artículo que no alcanzó; si no se sabe cuál fue, todas quedan pendientes. Un lote vencido
-   * nunca se aparta: si solo lo vencido queda sin alcanzar, no sale nada.
+   * Aparta las líneas del artículo que no alcanzó; si no se sabe cuál fue, todas quedan pendientes. Una línea se aparta
+   * completa, con todos sus lotes, y la que lleva uno vencido nunca se aparta: si solo ellas quedan, no sale nada.
    */
   private async sinLoQueNoAlcanza(
     pedido: PedidoDeDescarga,
@@ -153,10 +161,11 @@ export class DescargaDeVenta {
   ): Promise<LineaPorDescargar[]> {
     const delArticulo = lineas.filter((linea) => articuloId === null || linea.articuloId === articuloId);
     const vencidas = await conLoteVencido(this.dependencias.inventarios, pedido.fecha, delArticulo);
-    const apartadas = delArticulo.filter((linea) => !vencidas.includes(linea));
-    if (pedido.sinExistencia === 'bloquear' || apartadas.length === 0) {
+    const retenidas = new Set(vencidas.map((linea) => linea.orden));
+    const apartadas = new Set(delArticulo.map((linea) => linea.orden).filter((orden) => !retenidas.has(orden)));
+    if (pedido.sinExistencia === 'bloquear' || apartadas.size === 0) {
       throw new SinExistencia((delArticulo[0] ?? lineas[0]!).descripcion, articuloId);
     }
-    return lineas.filter((linea) => !apartadas.includes(linea));
+    return lineas.filter((linea) => !apartadas.has(linea.orden));
   }
 }

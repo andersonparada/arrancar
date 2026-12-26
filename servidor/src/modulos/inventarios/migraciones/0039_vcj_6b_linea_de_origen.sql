@@ -1,0 +1,1 @@
+ALTER TABLE "inventarios"."movimientos" ADD COLUMN "linea_de_origen_id" uuid;

@@ -102,6 +102,8 @@ export interface DatosDeLectura {
   valeMasViejo: string | null;
   ultimoArqueo: string | null;
   aperturaAnulada: boolean;
+  /** El banco ya pagó el cheque o la nota de la apertura: ya no se anula. */
+  aperturaCobrada: boolean;
   /** Comprobantes vigentes con un documento anulado por su emisor, por resolver o en disputa. */
   documentosPorResolver: number;
   /** De ellos, los que están en disputa con el plazo del libro vencido: ya no dan crédito fiscal. */

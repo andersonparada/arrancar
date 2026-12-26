@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import { Trash2 } from 'lucide-vue-next';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -7,10 +6,12 @@ import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { LineaEnFactura } from '../../composables/venta-con-factura/edicion-de-factura';
-import type { DetalleDeLinea } from '../../composables/lineas-contra-existencia';
+import type { CambioDeLotes } from '../../composables/lotes-de-la-linea';
+import type { DetalleDeLinea } from '../../composables/lotes-en-pantalla';
+import LotesDeLaParte from '../lotes/LotesDeLaParte.vue';
 
 /** Un renglón de la factura: producto, lote si lleva, cantidad, precio y descuento. */
-const props = defineProps<{
+defineProps<{
   numero: number;
   productos: { valor: string; texto: string }[];
   detalle: DetalleDeLinea | undefined;
@@ -19,8 +20,11 @@ const props = defineProps<{
   errores?: Record<string, string>;
 }>();
 const linea = defineModel<LineaEnFactura>({ required: true });
-const emit = defineEmits<{ producto: [productoId: string | null]; quitar: [] }>();
-const lotes = computed(() => props.detalle?.lotes ?? null);
+const emit = defineEmits<{
+  producto: [productoId: string | null];
+  quitar: [];
+  lotes: [productoId: string, cambio: CambioDeLotes];
+}>();
 const cambiar = (cambio: Partial<LineaEnFactura>) => (linea.value = { ...linea.value, ...cambio });
 </script>
 
@@ -37,17 +41,6 @@ const cambiar = (cambio: Partial<LineaEnFactura>) => (linea.value = { ...linea.v
           texto-vacio="Elija el producto"
           requerido
           @update:model-value="emit('producto', $event ?? null)"
-        />
-      </div>
-      <div v-if="lotes" class="col-span-2">
-        <CampoSelector
-          :model-value="linea.loteId"
-          etiqueta="Lote"
-          :error="errores?.loteId"
-          :opciones="lotes"
-          texto-vacio="Elija el lote"
-          requerido
-          @update:model-value="cambiar({ loteId: $event ?? null })"
         />
       </div>
       <CampoTexto
@@ -91,6 +84,13 @@ const cambiar = (cambio: Partial<LineaEnFactura>) => (linea.value = { ...linea.v
         </button>
       </div>
     </div>
+    <LotesDeLaParte
+      v-for="parte in detalle?.partes"
+      :key="parte.productoId"
+      class="mt-3"
+      :parte="parte"
+      @cambio="emit('lotes', parte.productoId, $event)"
+    />
     <p v-if="detalle?.aviso" role="status" class="mt-2 text-sm text-amber-800 dark:text-amber-300">
       {{ detalle.aviso }}
     </p>

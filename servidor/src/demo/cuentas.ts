@@ -21,7 +21,7 @@ function formulario({ nombre, nit, direccion, fiscal }: EmpresaDeDemo): object {
   return { nombre, nit, direccion, activa: true, secciones: { 'libro-de-compras': seccion } };
 }
 
-/** La que pone soporte: el propietario está obligado a cambiarla al entrar (SOP-1c). */
+/** La que pone otra persona (soporte o el propietario): es temporal y hay que cambiarla al entrar (SOP-1c). */
 const contrasenaInicialDe = (contrasena: string): string => `${contrasena}-inicial`;
 
 function darDeAlta(cuenta: CuentaDeDemo, { soporte, contrasena }: AltaDeCuentas): Promise<Alta> {
@@ -53,7 +53,7 @@ async function crearEmpresas(cuenta: CuentaDeDemo, dueno: ClienteDeDemo, primera
 async function crearUsuarios(
   cuenta: CuentaDeDemo,
   dueno: ClienteDeDemo,
-  { empresas, contrasena }: { empresas: string[]; contrasena: string },
+  { empresas, contrasena, sesiones }: { empresas: string[]; contrasena: string; sesiones: SesionesDeDemo },
 ): Promise<void> {
   const roles = new Map<string, string>();
   for (const rol of cuenta.roles) {
@@ -62,7 +62,9 @@ async function crearUsuarios(
   for (const { usuario, nombres, apellidos, rol, empresas: suyas } of cuenta.empleados) {
     const empresaIds = suyas.map((i) => empresas[i]!);
     const rolIds = [roles.get(rol)!];
-    await dueno.post('/api/usuarios', { usuario, nombres, apellidos, contrasena, empresaIds, rolIds });
+    const datos = { usuario, nombres, apellidos, contrasena: contrasenaInicialDe(contrasena), empresaIds, rolIds };
+    await dueno.post('/api/usuarios', datos);
+    await sesiones.cambiarLaInicial(usuario, contrasenaInicialDe(contrasena));
   }
 }
 
@@ -76,6 +78,6 @@ export async function cargarCuenta(cuenta: CuentaDeDemo, alta: AltaDeCuentas): P
   await enPaso(cuenta.nombre, 'sesión del propietario', () => dueno.get('/api/sesion'));
   const empresas = await enPaso(cuenta.nombre, 'empresas', () => crearEmpresas(cuenta, dueno, empresa.id));
   await enPaso(cuenta.nombre, 'roles y usuarios', () =>
-    crearUsuarios(cuenta, dueno, { empresas, contrasena: alta.contrasena }),
+    crearUsuarios(cuenta, dueno, { empresas, contrasena: alta.contrasena, sesiones: alta.sesiones }),
   );
 }

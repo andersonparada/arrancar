@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { textoDeClientesEncontrados } from '../../composables/pagos-en-caja/textos-del-pago';
 import { LETRAS_PARA_BUSCAR } from '../../composables/pagos-en-caja/usar-datos-del-pago';
@@ -13,9 +14,11 @@ const props = defineProps<{
   etiqueta?: string;
   /** Cuando la búsqueda está a media pantalla y no es por donde se empieza. */
   sinEnfocar?: boolean;
+  /** Si aquí mismo se ofrece registrar al cliente que no sale. */
+  puedeRegistrar?: boolean;
 }>();
 const texto = defineModel<string>({ required: true });
-defineEmits<{ elegir: [cliente: ClienteDeCaja] }>();
+defineEmits<{ elegir: [cliente: ClienteDeCaja]; registrar: [] }>();
 const raiz = ref<HTMLElement | null>(null);
 onMounted(() => !props.sinEnfocar && raiz.value?.querySelector('input')?.focus());
 const escribir = (valor: string | number | null | undefined): void => void (texto.value = String(valor ?? ''));
@@ -50,8 +53,14 @@ const escribir = (valor: string | number | null | undefined): void => void (text
         </button>
       </li>
     </ul>
-    <p v-else-if="buscado" class="text-sm text-tierra-600 dark:text-tierra-300">
-      No se encontró un cliente activo así. Revise cómo está escrito o pida que lo registren en Clientes.
-    </p>
+    <div v-else-if="buscado" class="space-y-2">
+      <p class="text-sm text-tierra-600 dark:text-tierra-300">
+        No se encontró un cliente activo así. Revise cómo está escrito o
+        {{ puedeRegistrar ? 'regístrelo aquí.' : 'pida que lo registren en Clientes.' }}
+      </p>
+      <BotonBase v-if="puedeRegistrar" variante="secundario" pequeno @click="$emit('registrar')">
+        Registrar cliente nuevo
+      </BotonBase>
+    </div>
   </div>
 </template>

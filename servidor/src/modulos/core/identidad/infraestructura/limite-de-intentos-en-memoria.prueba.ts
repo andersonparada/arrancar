@@ -63,3 +63,43 @@ describe('LimiteDeIntentosEnMemoria', () => {
     expect(await limite.reservar('a')).not.toBeNull();
   });
 });
+
+describe('LimiteDeIntentosEnMemoria con espera creciente', () => {
+  function crear(maximoDeClaves?: number) {
+    const reloj = { ahora: 1_000_000 };
+    const limite = new LimiteDeIntentosEnMemoria({
+      maximo: 2,
+      ventanaEnSegundos: 3600,
+      esperaCreciente: { inicialEnSegundos: 1, topeEnSegundos: 4 },
+      maximoDeClaves,
+      ahora: () => reloj.ahora,
+    });
+    return { limite, reloj };
+  }
+
+  it('la espera se duplica con cada fallo y no pasa del tope', async () => {
+    const { limite, reloj } = crear();
+    await limite.reservar('a');
+    await limite.reservar('a');
+    const esperas: number[] = [];
+
+    for (let intento = 0; intento < 5; intento++) {
+      const espera = (await limite.reservar('a'))!;
+      esperas.push(espera);
+      reloj.ahora += espera * 1000;
+      expect(await limite.reservar('a')).toBeNull();
+    }
+
+    expect(esperas).toEqual([1, 2, 4, 4, 4]);
+  });
+
+  it('al llenarse suelta las claves de menos fallos y conserva la atacada', async () => {
+    const { limite } = crear(10);
+    await limite.reservar('atacada');
+    await limite.reservar('atacada');
+
+    for (let i = 0; i < 50; i++) await limite.reservar(`inventada${i}`);
+
+    expect(await limite.segundosDeEspera('atacada')).toBe(1);
+  });
+});

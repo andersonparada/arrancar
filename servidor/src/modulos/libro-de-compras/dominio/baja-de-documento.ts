@@ -1,4 +1,5 @@
 import { AVISO_DE_PERIODO_PASADO, primerDiaDelMes } from './periodo-del-libro.js';
+import { avisoDeBajaDeLoDeclarado, type DeclaracionCitada } from './periodos/avisos-de-periodos.js';
 import {
   CausaDeAnulacionInvalida,
   DocumentoConNotas,
@@ -86,13 +87,26 @@ export function causaDeAnulacionValida(causa: string): CausaDeAnulacion {
   return conocida;
 }
 
+export interface BajaPorPeriodo {
+  periodo: string;
+  empresaConCreditoFiscal: boolean;
+  /** La declaración en la que iba el documento, si se sabe. */
+  declaracion?: DeclaracionCitada | null;
+  esNotaDeCredito?: boolean;
+}
+
+export const AVISO_DE_NOTA_DE_CREDITO_DECLARADA =
+  'Al anularla sube su crédito fiscal y la SAT puede no aceptarlo. Consúltelo con su contador antes de rectificar.';
+
 /**
- * Aviso de anular o eliminar un documento de un período anterior al mes actual: puede estar declarado y habrá que
- * rectificar (si la empresa no tiene crédito fiscal no hay nada que rectificar). `hoy` lo da quien llama (el dominio no lee el reloj).
+ * Avisos de anular o eliminar un documento por su período. Si iba en una declaración, hay que rectificar (y la nota de
+ * crédito además lo consulta); si no se sabe y el período es anterior al mes actual, puede estar declarado. Sin crédito
+ * fiscal no hay nada que rectificar. `hoy` lo da quien llama (el dominio no lee el reloj).
  */
-export function avisosDeBajaPorPeriodo(
-  { periodo, empresaConCreditoFiscal }: { periodo: string; empresaConCreditoFiscal: boolean },
-  hoy: string,
-): string[] {
-  return empresaConCreditoFiscal && periodo < primerDiaDelMes(hoy) ? [AVISO_DE_PERIODO_PASADO] : [];
+export function avisosDeBajaPorPeriodo(baja: BajaPorPeriodo, hoy: string): string[] {
+  const { periodo, empresaConCreditoFiscal, declaracion, esNotaDeCredito } = baja;
+  if (!empresaConCreditoFiscal) return [];
+  if (!declaracion) return periodo < primerDiaDelMes(hoy) ? [AVISO_DE_PERIODO_PASADO] : [];
+  const aviso = avisoDeBajaDeLoDeclarado(periodo, declaracion);
+  return esNotaDeCredito ? [aviso, AVISO_DE_NOTA_DE_CREDITO_DECLARADA] : [aviso];
 }

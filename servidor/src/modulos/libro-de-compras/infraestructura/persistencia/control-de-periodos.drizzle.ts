@@ -1,4 +1,4 @@
-import { and, desc, eq, ne } from 'drizzle-orm';
+import { and, desc, eq, gte, ne, type SQL } from 'drizzle-orm';
 import {
   contextoEnCurso,
   transaccionEnCurso,
@@ -35,7 +35,7 @@ export class ControlDePeriodosEnBaseDeDatos implements ControlDePeriodos {
       periodo,
       declarado: true,
       bloquea: encendido,
-      ultimaDeclaracion: await this.ultimaDeclaracion(periodo),
+      ultimaDeclaracion: await this.declaracionDe(periodo),
     };
   }
 
@@ -61,7 +61,12 @@ export class ControlDePeriodosEnBaseDeDatos implements ControlDePeriodos {
     return fila;
   }
 
-  private async ultimaDeclaracion(periodo: string): Promise<DeclaracionCitada> {
+  async declaradoDesde(periodo: string, creadoEn: Date): Promise<DeclaracionCitada | null> {
+    return this.declaracionDe(periodo, gte(declaraciones.creadoEn, creadoEn));
+  }
+
+  /** La última declaración o rectificación del período que además cumpla `condicion`. */
+  private async declaracionDe(periodo: string, condicion?: SQL): Promise<DeclaracionCitada | null> {
     const [fila] = await transaccionEnCurso()
       .select({
         formulario: declaraciones.formulario,
@@ -69,13 +74,21 @@ export class ControlDePeriodosEnBaseDeDatos implements ControlDePeriodos {
         fecha: declaraciones.fechaDePresentacion,
       })
       .from(declaraciones)
-      .where(and(eq(declaraciones.periodo, periodo), ne(declaraciones.evento, 'reapertura')))
+      .where(
+        and(
+          eq(declaraciones.empresaId, contextoEnCurso().empresaId),
+          eq(declaraciones.periodo, periodo),
+          ne(declaraciones.evento, 'reapertura'),
+          condicion,
+        ),
+      )
       .orderBy(desc(declaraciones.secuencia))
       .limit(1);
+    if (!fila) return null;
     return {
-      formulario: fila?.formulario ?? 'sin_formulario',
-      numeroDeFormulario: fila?.numero ?? null,
-      fecha: fila?.fecha ?? periodo,
+      formulario: fila.formulario ?? 'sin_formulario',
+      numeroDeFormulario: fila.numero,
+      fecha: fila.fecha ?? periodo,
     };
   }
 }

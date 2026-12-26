@@ -114,7 +114,7 @@ async function enlazarDeshije({ cuenta }: dias.EscenarioDelDia) {
     activo: true,
   });
   const traidas = await cuenta.propietario.post('/api/planilla/labores/traer-de-cultivos', {});
-  expect(traidas.cuerpo, JSON.stringify(traidas.cuerpo)).toEqual({ creadas: 1, enlazadas: 1 });
+  expect(traidas.cuerpo, JSON.stringify(traidas.cuerpo)).toEqual({ creadas: 1, enlazadas: 1, conDestino: 0 });
   const { cuerpo } = await cuenta.propietario.get('/api/planilla/labores');
   const labor = cuerpo.find((l: { nombre: string }) => l.nombre === 'Deshije');
   return { tipoId, deshije: labor.formas[0].id as string };

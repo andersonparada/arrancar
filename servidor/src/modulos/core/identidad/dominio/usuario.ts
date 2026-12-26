@@ -19,7 +19,7 @@ export interface PropiedadesDeUsuario extends DatosPersonales {
   /** Soporte de Arrancar: entra a cualquier empresa y no pertenece a ninguna cuenta. */
   esSuperacceso: boolean;
   activo: boolean;
-  /** La contraseña se la puso soporte: debe cambiarla antes de usar la aplicación. */
+  /** La contraseña se la puso otra persona: debe cambiarla antes de usar la aplicación. */
   debeCambiarContrasena: boolean;
   /** Se le anuló y nadie le ha puesto otra: no puede entrar. */
   sinContrasena?: boolean;
@@ -98,7 +98,7 @@ export class Usuario extends RaizAgregado<UsuarioId> {
   }
 
   /**
-   * @param temporal si la pone soporte: el usuario tendrá que cambiarla.
+   * @param temporal si la pone otra persona: el usuario tendrá que cambiarla.
    * @throws UsuarioDeVariasCuentas si trabaja para otra cuenta y no es él quien la cambia.
    */
   cambiarContrasena(hashContrasena: string, pertenencia: Pertenencia, temporal = false): void {

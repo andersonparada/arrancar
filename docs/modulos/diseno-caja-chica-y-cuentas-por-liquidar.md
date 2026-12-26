@@ -1045,7 +1045,7 @@ uno por módulo a la vez.
 | **CL-5** (cliente) — **hecho el 2026-11-19 (cliente; más las listas de cuentas, chequeras y conceptos que piden sus ventanas)** | Pantallas de §11 | CL-4 |
 | **CL-6** (reportes) — **hecho el 2026-11-19 (servidor y cliente de los dos reportes)** | CL-R1 y CL-R2 | CL-4 |
 | **CL-7** (QA) — **hecho el 2026-11-19; correcciones del 2026-11-23: errores 4 y 5 y los bajos 6, 7, 9 y 11 (parte); ver la bitácora de PLAN.md** | Viático con dos facturas y un gasto sin documento; devolución; reembolso; no liquidado en cuotas (5 o más) y como renta (solo empleado); vencidos con bloqueo; anular desde Bancos (rechazo con gastos); factura con retención (bandeja; asignada con permiso y motivo) | CL-5 y CL-6 |
-| **CC-COB** (Caja chica) — **pendiente, antes del primer cliente** | Rechazar siempre anular la apertura o un aumento que el banco ya pagó, desde Caja chica y desde Bancos, y su liga «cobrado» (`bancos.md`, «QA-R2: movimientos de Caja chica y Cuentas por liquidar…») | QA-R2 |
+| **CC-COB** (Caja chica) — **hecho el 2026-12-26** | Rechazar siempre anular la apertura o un aumento que el banco ya pagó, desde Caja chica y desde Bancos, y su liga «cobrado» (`bancos.md`, «QA-R2: movimientos de Caja chica y Cuentas por liquidar…»). Decisiones: errores `apertura_cobrada` y `aumento_cobrado` y casos `fondo_apertura_cobrada` y `fondo_aumento_cobrado`, con los textos de `bancos.md` al pie de la letra en el rechazo y en Bancos; «cobrado» es marcado en cualquier conciliación (como la reposición), va después de «fondo cerrado» y manda sobre «usado» y «sin saldo»; la ficha deja de ofrecer «Anular apertura»; con Caja chica apagada se agrega «Para cerrar el fondo…» o «Para disminuir el fondo, pida a soporte…». Sin migración ni permisos. Pendiente (menor): a diferencia de los otros textos «cobrado», estos dos no dicen que una marca equivocada se desmarca en la conciliación; la ficha no explica por qué falta el botón | QA-R2 |
 | CC-AP / CL-AP (después) | Fondos y anticipos que ya existían a la fecha de inicio (`origen = 'saldo_inicial'`, carga abierta) y su respuesta a `empresas.revisar_cierre_de_carga` | Si el usuario elige CC-p = A; con EM-2 |
 | **CT-ORI-r** | **Pendiente; antes del primer cliente que use cada módulo con Contabilidad.** La partida automática al anular lo que recogió la apertura en Caja chica y Cuentas por liquidar: fondo, reposición, arqueo, anticipo y liquidación (su parte de CT-ORI-r). Los comprobantes y los gastos van en CT-ORI-h2. Mientras tanto queda `con_error`, visible. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «CT-ORI-h: diseño (2026-12-23)», sección 6, en `diseno-contabilidad.md` | CT-ORI-h1 |
 
@@ -1525,3 +1525,11 @@ Para el usuario:
 | **DA-6** | Cliente del libro: estado, ventana, archivo y acciones en el aviso de importación; Caja chica muestra «tiene archivo» | frontend | DA-3, DA-4, DA-5 |
 | **DA-7** | Contabilidad: rol `iva_en_reclamo`, respuesta de auxiliares del libro y partidas de `disputa_abierta`/`disputa_cerrada` | backend | DA-0 y que Contabilidad escuche `documento_anulado` |
 | **DA-8** | QA de punta a punta | `pruebas-qa` | DA-6 |
+
+## Respuesta del representante del usuario (2026-12-26): leyenda de «deducible» (DETALLES-6)
+
+CC-R1 y CC-R2 dicen en la pantalla y en el Excel: «Deducible: tiene documento vigente en el libro de compras. Que se
+pueda deducir depende también de los requisitos del ISR y de su régimen; confírmelo con su contador. Los montos incluyen
+IVA.» Reemplaza a «Solo son deducibles los documentos que quedaron dentro del libro de compras».
+
+El dueño puede cambiarlas.

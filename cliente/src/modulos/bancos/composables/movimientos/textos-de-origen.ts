@@ -18,6 +18,9 @@ export const TEXTOS_DE_ORIGEN: Record<CasoDeOrigen, string> = {
     'Lo generó Caja chica, en un fondo que usted no tiene asignado. Pida a quien lo lleva que lo revise en Caja chica.',
   fondo_cerrado: 'Es de un fondo de Caja chica ya cerrado: no se anula.',
   fondo_disminucion: 'Es una disminución de un fondo de Caja chica: no se anula. Se corrige desde Caja chica.',
+  fondo_apertura_cobrada:
+    'El banco ya pagó la apertura de este fondo: no se anula. Cierre el fondo y deposite el efectivo.',
+  fondo_aumento_cobrado: 'El banco ya pagó este aumento: no se anula. Disminuya el fondo y deposite el efectivo.',
   fondo_usado:
     'Es dinero entregado a un fondo de Caja chica que ya tiene movimientos: no se anula. Para devolverlo, disminuya o cierre el fondo en Caja chica.',
   fondo_aumento_sin_saldo:
@@ -52,6 +55,8 @@ export const PARA_QUE_ACTIVAR: Partial<Record<CasoDeOrigen, string>> = {
   anticipo_cobrado: 'Para liquidarlo',
   anticipo_cobrado_liquidado: 'Para reabrirlo',
   fondo_disminucion: 'Para corregirla',
+  fondo_apertura_cobrada: 'Para cerrar el fondo',
+  fondo_aumento_cobrado: 'Para disminuir el fondo',
   fondo_usado: 'Para disminuirlo o cerrarlo',
   reposicion_cobrada: 'Para disminuir el fondo',
   fondo_aumento_sin_saldo: 'Para revisarlo',

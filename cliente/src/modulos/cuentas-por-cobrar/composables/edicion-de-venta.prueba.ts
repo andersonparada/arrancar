@@ -12,7 +12,7 @@ import {
   sumarCantidad,
   totalesDelCarrito,
   type LineaDelCarrito,
-  ponerLote,
+  ponerLotes,
 } from './edicion-de-venta';
 
 const gaseosa = { id: 'g', nombre: 'Gaseosa', precioEnCentavos: 750 };
@@ -100,11 +100,29 @@ describe('lo que se manda', () => {
   });
 });
 
-describe('lote de la línea', () => {
-  it('se manda solo cuando la línea lo tiene', () => {
-    const lineas = agregarAlCarrito([], { id: 'p', nombre: 'Queso', precioEnCentavos: 100 });
-    expect(lineasPedidas(lineas)[0]).not.toHaveProperty('loteId');
-    expect(lineasPedidas(ponerLote(lineas, 'p', 'l1'))[0]).toMatchObject({ loteId: 'l1' });
+describe('lotes de la línea', () => {
+  const lineas = agregarAlCarrito([], { id: 'p', nombre: 'Queso', precioEnCentavos: 100 });
+  const eleccion = { productoId: 'p', modo: 'repartido' as const, reparto: { a: '5', b: '3', c: '' } };
+
+  it('se mandan solo cuando la línea los tiene, sin los que quedaron en blanco', () => {
+    expect(lineasPedidas(lineas)[0]).not.toHaveProperty('lotes');
+    const conLotes = lineas.map((linea) => ({ ...linea, lotes: [{ ...eleccion, fueraDeLista: false }] }));
+    expect(lineasPedidas(conLotes)[0]!.lotes).toEqual([
+      { productoId: 'p', loteId: 'a', cantidad: '5' },
+      { productoId: 'p', loteId: 'b', cantidad: '3' },
+    ]);
+  });
+
+  it('con el lote fuera de la lista no se manda ninguno', () => {
+    const conLotes = lineas.map((linea) => ({ ...linea, lotes: [{ ...eleccion, fueraDeLista: true }] }));
+    expect(lineasPedidas(conLotes)[0]).toMatchObject({ lotesPorRegistrar: ['p'] });
+    expect(lineasPedidas(conLotes)[0]).not.toHaveProperty('lotes');
+  });
+
+  it('lo que se escribe en un lote pasa a ser el reparto de la persona', () => {
+    const conLotes = lineas.map((linea) => ({ ...linea, lotes: [{ ...eleccion, fueraDeLista: false }] }));
+    const cambiadas = ponerLotes(conLotes, 'p', { parte: 'p', cambio: { tipo: 'escribir', loteId: 'c', texto: '1' } });
+    expect(cambiadas[0]!.lotes![0]!.reparto).toEqual({ a: '5', b: '3', c: '1' });
   });
 });
 

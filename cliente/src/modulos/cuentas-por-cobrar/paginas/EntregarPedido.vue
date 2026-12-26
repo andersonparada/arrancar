@@ -35,11 +35,10 @@ const volver = { texto: textos.titulo, ruta: { name: 'cuentas-por-cobrar.pedidos
     <form v-else class="space-y-4" novalidate @submit.prevent="!entrega.problema && entrega.entregar()">
       <FormularioDeEntrega
         v-model:pagos="entrega.filas.pagos"
-        v-model:elegidos="entrega.elegidos"
         v-model:motivo="entrega.motivo"
         v-model:motivo-texto="entrega.motivoTexto"
         :venta="entrega.venta"
-        :lineas="entrega.carga.datos.lineas"
+        :lotes="entrega.partes"
         :medios="entrega.carga.datos.medios"
         :se-cobra="entrega.seCobra"
         :aviso-de-cobro="entrega.cobro?.aviso ?? null"
@@ -48,6 +47,7 @@ const volver = { texto: textos.titulo, ruta: { name: 'cuentas-por-cobrar.pedidos
         :motivo-pedido="entrega.motivoPedido"
         :credito="entrega.credito"
         @agregar="entrega.filas.agregar"
+        @lotes="entrega.cambiarLotes"
       />
       <p
         v-if="entrega.problema && entrega.problema !== entrega.cobro?.aviso"

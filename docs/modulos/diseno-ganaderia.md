@@ -1274,7 +1274,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-10** (HECHO 2026-12-14) | Descarga de medicinas y alimento: aplicación con producto ligado a un artículo y suministro de alimento al lote (`suministros`: lote, fecha, artículo, cantidad, bodega, documento de inventario) **+ §22.4** | backend | INV-GA, GAN-7 | — |
 | **GAN-10c** (HECHO 2026-12-14) | Bodega y cantidad en la aplicación; Suministro de alimento | frontend | GAN-10, GAN-7c | — |
 | **GAN-AR** (HECHO 2026-12-14, servidor; decisiones abajo, en «GAN-AR hecho») | Archivos: imagen y registro del fierro y documentos de respaldo, **todos** por `DocumentosProtegidos` con `recurso_dueno` (`ganaderia.fierros`, `ganaderia.documentos`; `buscarImagen` exige dueño nulo, así que la imagen del fierro va como documento y se sirve solo por la ruta del módulo). La descarga autoriza por la fila dueña dentro de la unidad de trabajo, con la RLS de §5 (documento → baja → animal → finca), y exige el `.ver` del dueño. PDF por qpdf (JavaScript, incrustados, acciones); fotos por `OptimizadorSharp` (WebP sin EXIF ni GPS); `limitarSubidas`, tope de tamaño y de páginas, auditoría `quitar`. Corrige `enviar-documento.ts`: `filename*` con RFC 5987, y mantiene `X-Content-Type-Options: nosniff` y una CSP `sandbox` en la descarga | backend | GAN-1, GAN-9 | revisión de `seguridad` |
-| GAN-ARc | Subir y ver los archivos | frontend | GAN-AR | — |
+| **GAN-ARc** (HECHO 2026-12-26) | Subir y ver los archivos, también con la cámara del celular. Ver «GAN-ARc hecho» | frontend | GAN-AR | — |
 | **GAN-12** (HECHO 2026-12-14) | Conteo físico: `conteos`, `lineas_de_conteo`, `animales_contados`, actividad `conteo` en la jornada, cerrar con la foto del sistema, faltante a baja **+ §22.4**. Migraciones `ganaderia/0019_gan12_conteos` y `0020_gan12_foto_del_hato`; decisiones y pendientes al final («GAN-12 hecho») | backend | GAN-9 | — |
 | **GAN-12c** (HECHO 2026-12-14) | Pantalla Conteo y Manga de conteo (por arete). Ver «GAN-12c hecho» | frontend | GAN-12, GAN-9c | — |
 | **GAN-12d** (HECHO 2026-12-22, servidor y cliente) | Alcance del conteo (`finca` o `potrero`) y corte «Sin potrero» en el servidor: `exigirLineasValidas`, la foto, `faltantesDelConteo`, el corte en 0 del cierre y el reporte de GAN-11; configuración `ganaderia.conteos.alcance_predeterminado`. Migraciones `ganaderia/0025_gan12d_alcance_del_conteo` y `0026_gan12d_alcance_de_los_conteos_guardados`. Decisiones y pendientes al final («GAN-12d hecho») | backend + frontend | GAN-12c | — |
@@ -2357,6 +2357,22 @@ con `OptimizadorSharp`, `limitarSubidas`, tope de tamaño y de páginas del core
   la tabla). (3) La foto del animal (v2) y los documentos de otros recursos no se tocaron. (4) Prueba con una foto que traiga
   EXIF/GPS real (R-15) en la API de Ganadería: hoy la garantiza el optimizador del core, que tiene sus propias pruebas.
 
+## GAN-ARc hecho (2026-12-26, cliente)
+
+- **Fierros.** La tarjeta dice qué archivos tiene, muestra la marca en miniatura y «Archivos» abre una ventana con la imagen y
+  el documento del registro: ver, subir o reemplazar, tomar foto y quitar (con confirmación).
+- **Papeles de respaldo** (compra, venta, baja y traslado). Cada papel tiene «Ver el archivo», subir o reemplazar y tomar
+  foto. Al agregar un papel se puede elegir o fotografiar su archivo en la misma ventana. Los traslados no mostraban sus
+  papeles: ahora su tarjeta tiene «Papeles».
+- **Decisiones.** (1) Se usan las piezas comunes (`BotonesDeDocumento`, `usarSubidaDeDocumento`); «Tomar foto» es propio de
+  Ganadería y solo aparece en pantallas táctiles (`capture="environment"`). (2) La imagen del fierro solo admite fotos en
+  pantalla. (3) En un registro anulado el archivo solo se ve, igual que los papeles (el servidor sí lo admite). (4) Ver pide
+  el `.ver` del dueño; subir y quitar, su permiso de escritura. (5) Reemplazar no pide confirmación, como en los demás
+  módulos. (6) Si falla la subida al agregar un papel, el papel queda guardado y el archivo se sube desde la lista. Sin
+  cambios en el servidor.
+- **Pendiente.** (1) Probar en un celular real (cámara y visor de PDF). (2) Reducir en el teléfono las fotos de más de 15 MB
+  (hoy se avisa). (3) Siguen abiertos la revisión de `seguridad` y la prueba de EXIF de GAN-AR.
+
 ## GAN-11 hecho (2026-12-14, migraciones `ganaderia/0021_gan11_reportes`, `0022_gan11_revision_de_cierre` y `0023_gan11_correcciones_de_reportes`)
 
 Reportes de §13, límites de §6.3, revisión del cierre de la carga (§8) y precios (§11.1), servidor:
@@ -2924,3 +2940,17 @@ Alcance del conteo y corte «Sin potrero», servidor (respuesta del representant
 - *Compra:* un solo «Potrero que los recibe» para todos los animales (opcional si la empresa no lo pide), que se manda como
   `parcelaId` en cada uno y sale en el resumen de confirmación. Repartirlos en varios potreros se hace después con «Mover».
 - *Compra, avisos (revisión):* un aviso igual en varios animales (el potrero sin pastoreo) sale una sola vez en «Compra registrada».
+
+## Respuesta del representante del usuario (2026-12-26): archivos de los papeles de respaldo (DETALLES-6)
+
+Cambia la decisión 5 de «GAN-ARc hecho» **solo para los papeles de respaldo** (compra, venta, baja y traslado); los
+archivos del fierro y los demás módulos siguen igual.
+
+- Reemplazar, o tomar otra foto, con un archivo ya guardado pide confirmar: «Este papel ya tiene un archivo. Si lo
+  reemplaza, el anterior se borra y no se puede recuperar.», con el botón «Reemplazar». El primer archivo se sube sin
+  preguntar.
+- Quitar un papel que tiene archivo agrega: «También se borra su foto o PDF, y no se puede recuperar.»
+- **Caso raro anotado:** si se elige un segundo archivo mientras el primero del mismo papel todavía se envía, no pregunta
+  (la lista aún no lo muestra); queda el último.
+
+El dueño puede cambiarlas.

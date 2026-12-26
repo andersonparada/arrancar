@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import { usarClienteNuevo } from '../../composables/venta-con-factura/usar-cliente-nuevo';
 import type { FacturaEnEdicion } from '../../composables/venta-con-factura/edicion-de-factura';
 import type { TipoDeLaFactura } from '../../composables/venta-con-factura/usar-tipo-de-factura';
 import type { ClienteDeLaVenta as Cliente } from '../../composables/ventas/usar-cliente-de-la-venta';
 import ClienteDeLaVenta from '../ventas/ClienteDeLaVenta.vue';
 import DatosDeLaFactura from './DatosDeLaFactura.vue';
+import VentanaDeClienteNuevo from './VentanaDeClienteNuevo.vue';
 
 /** La factura impresa y a quién se le hizo. */
 const props = defineProps<{
@@ -20,6 +22,8 @@ const cajaId = defineModel<string | null>('cajaId', { required: true });
 // Las referencias del composable, sueltas: así la plantilla las escribe sin tocar la prop.
 const { buscador, busqueda } = props.cliente;
 const { texto, resultados, buscando, buscado } = busqueda;
+const nuevo = usarClienteNuevo(props.cliente.elegir);
+const { puede, edicion, enviando, errores: erroresDelNuevo } = nuevo;
 </script>
 
 <template>
@@ -46,8 +50,17 @@ const { texto, resultados, buscando, buscado } = busqueda;
         :buscado="buscado"
         :credito="cliente.credito.value"
         :fallo-de-credito="cliente.fallo.value"
+        :puede-registrar="puede"
         @elegir="cliente.elegir"
+        @registrar="nuevo.abrir(texto)"
       />
     </div>
+    <VentanaDeClienteNuevo
+      v-model="edicion"
+      :errores="erroresDelNuevo"
+      :enviando="enviando"
+      @cerrar="nuevo.cerrar"
+      @guardar="nuevo.guardar"
+    />
   </TarjetaBase>
 </template>

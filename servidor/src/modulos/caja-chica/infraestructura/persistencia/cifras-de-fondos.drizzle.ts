@@ -1,4 +1,5 @@
-import { and, eq, inArray, isNull, notExists, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, notExists, sql } from 'drizzle-orm';
+import { movimientos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { disputasDeAnulacion } from '../../../libro-de-compras/infraestructura/persistencia/disputas-de-anulacion.tablas.js';
@@ -37,6 +38,23 @@ export async function aperturasAnuladasDe(ids: readonly string[]): Promise<Set<s
         inArray(cambiosDeMonto.fondoId, [...ids]),
         eq(cambiosDeMonto.tipo, 'apertura'),
         eq(cambiosDeMonto.estado, 'anulado'),
+      ),
+    );
+  return new Set(filas.map(({ fondoId }) => fondoId));
+}
+
+/** Los fondos cuya apertura vigente ya pagó el banco (su cheque o nota está en una conciliación). */
+export async function aperturasCobradasDe(ids: readonly string[]): Promise<Set<string>> {
+  const filas = await transaccionEnCurso()
+    .select({ fondoId: cambiosDeMonto.fondoId })
+    .from(cambiosDeMonto)
+    .innerJoin(movimientos, eq(movimientos.id, cambiosDeMonto.movimientoId))
+    .where(
+      and(
+        inArray(cambiosDeMonto.fondoId, [...ids]),
+        eq(cambiosDeMonto.tipo, 'apertura'),
+        eq(cambiosDeMonto.estado, 'vigente'),
+        isNotNull(movimientos.conciliacionId),
       ),
     );
   return new Set(filas.map(({ fondoId }) => fondoId));

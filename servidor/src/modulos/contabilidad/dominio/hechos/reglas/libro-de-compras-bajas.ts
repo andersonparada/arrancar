@@ -13,7 +13,8 @@ const origenDe = (documentoId: string) => ({ modulo: RECURSO_DE_DOCUMENTOS_DE_CO
 /**
  * Un documento anulado en el libro (§3.4). Si se anuló por error de captura o porque no es de la empresa, el libro ya
  * decidió: se cancela la partida, o se reversa si su período cerró (sin veto). Si el emisor anuló la FEL, es una
- * reversa con la fecha de la anulación. Con el período declarado, el IVA de la reversa va a `iva_por_rectificar` (V-5).
+ * reversa con la fecha de la anulación. Si el documento ya se declaró, el IVA de la reversa va a `iva_por_rectificar` (V-5)
+ * y, cuando acreditó IVA, se reversa aunque la causa solo pidiera cancelar (`conElIvaDeclarado`).
  */
 export class ReglaDeDocumentoAnulado implements ReglaDeHecho {
   readonly nombres = ['libro-de-compras.documento_anulado'] as const;

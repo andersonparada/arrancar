@@ -2,7 +2,10 @@ import { computed, ref, watch, type Ref } from 'vue';
 import type { ExistenciasDelMostrador, ProductoDelMostrador } from '../../servicios/mostrador.api';
 import { totalesDelCarrito, type LineaDelCarrito } from '../edicion-de-venta';
 import { catalogoDe, type Catalogo } from '../existencias-del-mostrador';
-import { ajustarLotes, detallesDeLineas, problemaDeLotes } from '../lineas-contra-existencia';
+import { ajustarLotes, problemaDeLotes } from '../lineas-contra-existencia';
+import type { CambioDeLotes } from '../lotes-de-la-linea';
+import { detallesPorLinea } from '../lotes-en-pantalla';
+import { cambiarLotesDeLinea } from '../edicion-de-venta';
 import { porNombre } from '../reglas-del-mostrador';
 import { problemaDeConcepto } from './concepto-de-los-renglones';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
@@ -18,11 +21,16 @@ function usarRenglones(productos: () => ProductoDelMostrador[]) {
   function elegirProducto(indice: number, productoId: string | null): void {
     const precio = productos().find((producto) => producto.id === productoId)?.precio;
     const conPrecio = precio && Number(precio) > 0 ? precio : '';
-    lineas.value[indice] = { ...lineas.value[indice]!, productoId, precio: conPrecio, loteId: null };
+    lineas.value[indice] = { ...lineas.value[indice]!, productoId, precio: conPrecio, lotes: [] };
+  }
+
+  function cambiarLotes(indice: number, parte: string, cambio: CambioDeLotes): void {
+    const linea = lineas.value[indice]!;
+    lineas.value[indice] = { ...linea, lotes: cambiarLotesDeLinea(linea.lotes, parte, cambio) };
   }
 
   const reiniciar = () => (lineas.value = [lineaVacia(++siguiente)]);
-  return { lineas, agregar, quitar, elegirProducto, reiniciar };
+  return { lineas, agregar, quitar, elegirProducto, cambiarLotes, reiniciar };
 }
 
 interface ContraBodega {
@@ -35,8 +43,9 @@ interface ContraBodega {
 function seguirLosLotes({ lineas, carrito, bodega }: ContraBodega, catalogo: Ref<Catalogo>): void {
   watch([carrito, bodega], () => {
     ajustarLotes(carrito.value, catalogo.value, bodega.value).forEach((ajustada, indice) => {
-      const loteId = ajustada.loteId ?? null;
-      if (lineas.value[indice]!.loteId !== loteId) lineas.value[indice] = { ...lineas.value[indice]!, loteId };
+      const lotes = ajustada.lotes ?? [];
+      const linea = lineas.value[indice]!;
+      if (JSON.stringify(linea.lotes) !== JSON.stringify(lotes)) lineas.value[indice] = { ...linea, lotes };
     });
   });
 }
@@ -72,7 +81,7 @@ export function usarLineasDeFactura(
     ofrecidos,
     carrito,
     totales: computed(() => totalesDelCarrito(carrito.value)),
-    detalles: computed(() => detallesDeLineas(carrito.value, catalogo.value, bodega.value)),
+    detalles: computed(() => detallesPorLinea(carrito.value, catalogo.value, bodega.value)),
     sinConcepto: conceptoQueFalta(lineas, catalogo),
     problemaDeLotes: computed(() => problemaDeLotes(carrito.value, catalogo.value, bodega.value)),
   };

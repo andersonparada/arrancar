@@ -23,6 +23,14 @@ export const camposDeLoteVencido = { autorizacionDeLoteVencidoId: idOpcional(), 
 
 const MAXIMO_DE_LINEAS = 500;
 
+/** Los lotes que se eligen al entregar un pedido. */
+export const camposDeLotesDeEntrega = {
+  lotes: z
+    .array(z.object({ lineaId: idObligatorio(), loteId: idObligatorio(), cantidad: decimalObligatorio(4).optional() }))
+    .max(MAXIMO_DE_LINEAS),
+  lotesPorRegistrar: z.array(idObligatorio()).max(MAXIMO_DE_LINEAS).optional(),
+};
+
 export const esquemaDeVenta = z.object({
   tipo: z.literal('venta'),
   cajaId: idObligatorio(),
@@ -36,7 +44,7 @@ export const esquemaDeVenta = z.object({
 export const esquemaDeEntrega = z.object({
   tipo: z.literal('entrega'),
   ventaId: idObligatorio(),
-  lotes: z.array(z.object({ lineaId: idObligatorio(), loteId: idObligatorio() })).max(MAXIMO_DE_LINEAS),
+  ...camposDeLotesDeEntrega,
   ...camposDelMotivoDeVencido,
 });
 

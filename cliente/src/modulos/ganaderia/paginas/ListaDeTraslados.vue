@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRightLeft, Ban, Truck } from 'lucide-vue-next';
+import { ArrowRightLeft, Ban, Paperclip, Truck } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
@@ -7,6 +7,8 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import VentanaDeAnulacionDeTraslado from '../componentes/traslados/VentanaDeAnulacionDeTraslado.vue';
+import VentanaDePapelesDeTraslado from '../componentes/traslados/VentanaDePapelesDeTraslado.vue';
+import { usarPapelesDeTraslado } from '../composables/traslados/usar-papeles-de-traslado';
 import { detallesDeTraslado, numeroDeTraslado } from '../composables/traslados/detalles-de-traslado';
 import { usarTraslados } from '../composables/traslados/usar-traslados';
 import { VENTANAS_GANADERIA } from '../textos';
@@ -14,6 +16,8 @@ import { VENTANAS_GANADERIA } from '../textos';
 const ventana = VENTANAS_GANADERIA.traslados;
 const router = useRouter();
 const { filtro, registros, cargando, edicion, enviando, errores, abrir, guardar } = usarTraslados();
+const papeles = usarPapelesDeTraslado();
+const { traslado: conPapeles, documentos } = papeles;
 const ESTADOS = [
   { valor: null, texto: 'Todos' },
   { valor: 'vigente' as const, texto: 'Vigentes' },
@@ -55,8 +59,11 @@ const ESTADOS = [
           "
           sin-editar
         >
-          <template v-if="traslado.estado === 'vigente'" #acciones-extra>
-            <span v-permiso="'ganaderia.traslados.anular'" class="contents">
+          <template #acciones-extra>
+            <BotonBase variante="fantasma" pequeno :icono="Paperclip" @click="papeles.abrir(traslado)">
+              Papeles
+            </BotonBase>
+            <span v-if="traslado.estado === 'vigente'" v-permiso="'ganaderia.traslados.anular'" class="contents">
               <BotonBase variante="fantasma" pequeno :icono="Ban" @click="abrir(traslado)">Anular</BotonBase>
             </span>
           </template>
@@ -64,6 +71,12 @@ const ESTADOS = [
       </li>
     </ul>
 
+    <VentanaDePapelesDeTraslado
+      :traslado="conPapeles"
+      :documentos="documentos"
+      :controlador="papeles.controlador"
+      @cerrar="papeles.cerrar"
+    />
     <VentanaDeAnulacionDeTraslado
       v-model="edicion"
       :errores="errores"

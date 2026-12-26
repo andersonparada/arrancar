@@ -29,6 +29,13 @@ describe('las cuentas de la demo', () => {
       await expect(comprobarCuenta(cuenta, sesiones)).resolves.toEqual([]);
   });
 
+  it('cada empleado entra con la contraseña de la demo sin que se le pida cambiarla', async () => {
+    for (const { usuario } of [finca, comercio, oficina].flatMap((cuenta) => cuenta.empleados)) {
+      const sesion = await (await sesiones.de(usuario)).get<{ usuario: Record<string, unknown> }>('/api/sesion');
+      expect(sesion.usuario.debeCambiarContrasena, usuario).toBeFalsy();
+    }
+  });
+
   it('el caporal no ve montos y la cajera no anota fechas pasadas', async () => {
     const caporal = await (await sesiones.de('fincacaporal')).get<{ permisos: string[] }>('/api/sesion');
     expect(caporal.permisos).not.toContain('planilla.montos.ver');
