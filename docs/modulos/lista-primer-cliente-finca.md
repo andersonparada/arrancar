@@ -47,7 +47,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 
 ### Tanda 3. Servidor (7; puede avanzar a la par de las tandas 1 y 2)
 9. **INST-6:** servidor, dominio y https (lo contrata el dueño).
-10. **R-7 (hecho, 2026-12-24; falta la revisión de `seguridad`):** que la aplicación no conozca la clave maestra de la base. Va antes de meter datos reales.
+10. **R-7 (hecho, 2026-12-24; hallazgos de `seguridad` corregidos el 2026-12-26):** que la aplicación no conozca la clave maestra de la base. Va antes de meter datos reales.
 11. **INST-2 (hecho, 2026-12-24):** construir y probar la imagen de producción actual.
 12. **INST-3 (hecho, 2026-12-24):** restaurar un respaldo completo, una vez, y escribir cómo se hizo.
 13. **INST-4 (hecho, 2026-12-24; falta elegir el destino):** copia diaria y cifrada fuera del servidor.
@@ -58,7 +58,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 
 | Paso | Estado | Decisiones | Pendiente |
 |---|---|---|---|
-| R-7 | Hecho | `arrancar_dueno` sin superusuario; superusuario `postgres` solo en su contenedor. Servicios `migrar` y `sembrar` de un solo uso. La app no arranca en producción con la clave del dueño, la de soporte o un rol que se salte RLS. Prueba que migra todo desde cero con un dueño común | Revisión de `seguridad` |
+| R-7 | Hecho | `arrancar_dueno` sin superusuario; superusuario `postgres` solo en su contenedor. Servicios `migrar` y `sembrar` de un solo uso. La app no arranca en producción con la clave del dueño, la de soporte o un rol que se salte RLS. Prueba que migra todo desde cero con un dueño común | Los dos hallazgos de `seguridad` (parches de contenedores y freno del inicio de sesión) se corrigieron el 2026-12-26: `diseno-rls-de-core.md`, «R-7: revisión de seguridad» |
 | INST-2 | Hecho | Comprobación repetible `infra/pruebas/probar-instalacion.sh` (proyecto y puertos propios). Puertos, `URL_PUBLICA` y etiqueta `VERSION` configurables. Ningún `.env` entra al contexto de la imagen | Probar con el dominio y el certificado reales (INST-6) y en un celular |
 | INST-3 | Hecho | Un paquete por respaldo, con conteos tomados de la misma foto que el volcado y huella de cada archivo; `restaurar` se niega si hay datos | Ensayo en el servidor real |
 | INST-4 | Hecho | Cifrado `age` con llave pública en el servidor; destino = carpeta con marca `.destino-arrancar`; lo atrasado se copia después | **Dueño:** elegir destino (disco, otro equipo o nube) y guardar la llave privada. Aviso si falla (INST-5) |

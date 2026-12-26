@@ -8770,3 +8770,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   permisos); subir topes y apagar funciones usan la regla de BLOQUEO-30; y la hoja de alta se completa. Sin migración ni
   permisos nuevos del sistema. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`, «ALTA-3: cómo
   quedó».
+- **2026-12-26 — R-7, revisión de `seguridad`.** El inicio de sesión se frena también por nombre de usuario (cinco fallos
+  y después una espera de hasta 30 segundos, sin bloqueo), cada intento rechazado queda en el registro, y la guía renueva
+  las imágenes de los contenedores al actualizar y cada mes, sin proponer `supergod` en producción. Decisiones y pendientes
+  en `docs/modulos/diseno-rls-de-core.md`, «R-7: revisión de seguridad».
