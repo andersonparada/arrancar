@@ -1,4 +1,4 @@
-import { and, asc, count, eq, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, eq, ne, not, or, sql } from 'drizzle-orm';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import type { HechoEncadenado } from '../../../core/compartido/dominio/anulaciones-encadenadas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -6,12 +6,15 @@ import type {
   ConsultasDeAprobacion,
   ConteoDeHallazgos,
   LocalidadSinDepartamento,
+  PersonaSinIgss,
 } from '../../aplicacion/puertos/puertos-de-recibos.js';
 import { pagos } from './pagos.tablas.js';
 import { declaracionesDeIgss } from './declaraciones-de-igss.tablas.js';
 import { pagosDeRecibos } from './pagos-de-recibos.tablas.js';
 import { intervinientesDePlanilla } from './intervinientes-de-planilla.tablas.js';
 import { recibos } from './recibos.tablas.js';
+import { trabajadores } from './trabajadores.tablas.js';
+import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 
 const conAviso = (codigo: string) => sql`${recibos.avisos} @> ${JSON.stringify([{ codigo }])}::jsonb`;
 
@@ -58,6 +61,23 @@ export class ConsultasDeAprobacionDrizzle implements ConsultasDeAprobacion {
       .where(and(eq(recibos.planillaId, planillaId), conAviso('localidad_sin_departamento')))
       .groupBy(localidades.id, localidades.nombre)
       .orderBy(asc(localidades.nombre));
+  }
+
+  /** El DPI es el de hoy: al anotarlo, la persona pasa de grupo sin volver a calcular. */
+  async personasSinIgss(planillaId: string): Promise<PersonaSinIgss[]> {
+    const calculadoCon = and(conAviso('sin_igss'), not(conAviso('empresa_no_inscrita_en_igss')));
+    return transaccionEnCurso()
+      .select({
+        trabajadorId: recibos.trabajadorId,
+        nombre: terceros.nombreMostrar,
+        conDpi: sql<boolean>`coalesce(${terceros.dpi}, '') <> ''`,
+        enTramite: sql<boolean>`${conAviso('inscripcion_en_tramite')}`,
+      })
+      .from(recibos)
+      .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))
+      .innerJoin(terceros, eq(terceros.id, trabajadores.terceroId))
+      .where(and(eq(recibos.planillaId, planillaId), calculadoCon))
+      .orderBy(asc(terceros.nombreMostrar));
   }
 
   /** Compara los recibos visibles con los que la base cuenta sin limitar por alcance (`planilla.recibos_de_la_planilla`). */

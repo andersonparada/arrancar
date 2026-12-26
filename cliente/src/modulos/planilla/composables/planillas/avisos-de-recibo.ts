@@ -77,7 +77,7 @@ const TEXTOS: Record<string, TextoDeAviso> = {
     texto: 'La inscripción de la empresa en el IGSS está en trámite.',
     gravedad: 'informativo',
   },
-  sin_igss: { texto: 'No está afiliado al IGSS: no lleva cuotas.', gravedad: 'informativo' },
+  sin_igss: { texto: 'No está afiliado al IGSS: no lleva cuotas.', gravedad: 'revisar' },
   septimo_entre_periodos: {
     texto: 'Su semana queda entre dos planillas: el séptimo se paga al completarse.',
     gravedad: 'informativo',

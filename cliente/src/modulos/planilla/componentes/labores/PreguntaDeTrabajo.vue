@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { useId } from 'vue';
+import { RouterLink } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import type { EdicionDeLabor } from '../../composables/labores/edicion-de-labor';
 import type { PreguntaDeLaLabor } from '../../composables/labores/pregunta-de-trabajo';
@@ -13,6 +15,7 @@ defineProps<{
 }>();
 const edicion = defineModel<EdicionDeLabor>({ required: true });
 const nombre = useId();
+const veLosTipos = usarSesion().puede('cultivos.tipos-de-labor.ver');
 const RESPUESTAS = [
   { valor: 'siembra', texto: 'En una siembra', ayuda: 'Chapeo, corte, riego…' },
   { valor: 'finca', texto: 'Para toda la finca', ayuda: 'Cercos, caminos, bodega: se reparte entre las siembras' },
@@ -42,9 +45,13 @@ const RESPUESTAS = [
         :opciones="[{ valor: null, texto: 'Elija…' }, ...pregunta.libres]"
         :error="errores.tipoDeLaborId"
       />
-      <p v-else class="text-sm text-amber-800 dark:text-amber-200">
-        {{ TEXTOS_DE_ENLACE.ningunaLibre }}
-      </p>
+      <div v-else class="space-y-1 text-sm text-amber-800 dark:text-amber-200">
+        <p>{{ TEXTOS_DE_ENLACE.ningunaLibre }}</p>
+        <RouterLink v-if="veLosTipos" :to="{ name: 'cultivos.tipos-de-labor' }" class="font-medium underline">
+          {{ TEXTOS_DE_ENLACE.irALosTipos }}
+        </RouterLink>
+        <p v-else>{{ TEXTOS_DE_ENLACE.sinAccesoALosTipos }}</p>
+      </div>
     </template>
     <CampoSelector
       v-if="edicion.enQue === 'no_es_del_campo'"

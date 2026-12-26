@@ -11,6 +11,8 @@ export function resultadoDeTraer({ creadas, enlazadas }: { creadas: number; enla
 export const TEXTOS_DE_ENLACE = {
   cual: '¿Cuál labor de Cultivos?',
   ningunaLibre: 'No queda ninguna labor de Cultivos libre. Agréguela en Cultivos, Tipos de labor, y vuelva.',
+  irALosTipos: 'Ir a Tipos de labor',
+  sinAccesoALosTipos: 'Pídalo a quien administra Cultivos.',
   faltaElegir: 'Elija la labor de Cultivos.',
   enlazada: (nombre: string) => `En una siembra: enlazada con «${nombre}» de Cultivos.`,
 };

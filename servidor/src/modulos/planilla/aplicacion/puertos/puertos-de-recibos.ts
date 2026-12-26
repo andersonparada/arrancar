@@ -91,7 +91,6 @@ export interface ConteoDeHallazgos {
   recibosConEmbargoFijadoSobreElTope: number;
 }
 
-/** Lo que la ficha y la aprobación preguntan de los recibos de una planilla. */
 /** Un lugar sin departamento: no se sabe qué salario mínimo rige allí. */
 export interface LocalidadSinDepartamento {
   id: string;
@@ -99,12 +98,24 @@ export interface LocalidadSinDepartamento {
   personas: number;
 }
 
+/** Alguien que va sin afiliar al IGSS en una planilla de una empresa inscrita o en trámite. */
+export interface PersonaSinIgss {
+  trabajadorId: string;
+  nombre: string;
+  conDpi: boolean;
+  /** La inscripción de la empresa estaba en trámite al calcular. */
+  enTramite: boolean;
+}
+
+/** Lo que la ficha y la aprobación preguntan de los recibos de una planilla. */
 export interface ConsultasDeAprobacion {
   /** Quienes intervinieron en la planilla (S1). */
   intervinientes(planillaId: string): Promise<Set<string>>;
   /** Cuántos recibos tienen los avisos `salario_bajo_el_minimo` y `dias_sin_dpi_excedidos`. */
   hallazgos(planillaId: string): Promise<ConteoDeHallazgos>;
   localidadesSinDepartamento(planillaId: string): Promise<LocalidadSinDepartamento[]>;
+  /** Por nombre; vacía si la empresa no está inscrita ni en trámite. */
+  personasSinIgss(planillaId: string): Promise<PersonaSinIgss[]>;
   /** ¿El usuario ve todos los recibos de la planilla? (la base los cuenta sin limitar por alcance). */
   veTodosLosRecibos(planillaId: string): Promise<boolean>;
   /** ¿Algún recibo de la planilla tiene un pago vigente? Con pagos no se anula (PL-9). */

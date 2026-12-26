@@ -8,6 +8,7 @@ import { conSuRelacion } from './condiciones-de-la-fecha.sql.js';
 import { cuadrillas } from './cuadrillas.tablas.js';
 import { asistenciasDelDia, diasDeCuadrilla } from './dias-de-cuadrilla.tablas.js';
 import { gruposDePago } from './grupos-de-pago.tablas.js';
+import { horariosCortos } from './horarios-cortos.tablas.js';
 import { formasDeLabor, labores } from './labores.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { asuetosDeLaEmpresa } from './semana-del-dia.drizzle.js';
@@ -125,11 +126,19 @@ async function aManoDe(ids: string[], desde: string, hasta: string): Promise<tip
   return rows.map((f) => ({ trabajadorId: f.trabajador_id, fecha: f.fecha, dias: Number(f.dias) }));
 }
 
+/** Todos los de la empresa: el de cada cuadrilla y el que rige cuando no tiene uno propio. */
+function horariosDeLaEmpresa() {
+  const { id, cuadrillaId, diaDeLaSemana, modo, horas, vigenteDesde, estado } = horariosCortos;
+  return transaccionEnCurso()
+    .select({ id, cuadrillaId, diaDeLaSemana, modo, horas, vigenteDesde, estado })
+    .from(horariosCortos);
+}
+
 export class DiasSinAnotarDrizzle implements puertos.ConsultasDeDiasSinAnotar {
   async anotado(lectura: puertos.LecturaDeLoAnotado) {
     const { hasta, atras } = lectura;
     const suyas = await cuadrillasDel(lectura);
-    if (suyas.length === 0) return { cuadrillas: [], tramos: [], asistencias: [], dias: [], aMano: [] };
+    if (suyas.length === 0) return { cuadrillas: [], tramos: [], asistencias: [], dias: [], aMano: [], horarios: [] };
     const tramos = await tramosDel(lectura);
     const ids = [...new Set(tramos.map(({ trabajadorId }) => trabajadorId))];
     const cuadrillaIds = suyas.map(({ id }) => id);
@@ -139,6 +148,7 @@ export class DiasSinAnotarDrizzle implements puertos.ConsultasDeDiasSinAnotar {
       asistencias: await asistenciasDe(ids, atras, hasta),
       dias: await diasDe(cuadrillaIds, atras, hasta),
       aMano: await aManoDe(ids, atras, hasta),
+      horarios: await horariosDeLaEmpresa(),
     };
   }
 

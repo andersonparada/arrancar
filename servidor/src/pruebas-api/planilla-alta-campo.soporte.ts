@@ -89,6 +89,29 @@ export async function abrirOtraCuadrilla(e: EscenarioConSiembra, desde: string):
   return otra!.id;
 }
 
+export async function calcularLaPlanilla(e: EscenarioConSiembra, id: string): Promise<void> {
+  const calculo = await e.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${id}/calcular`, {});
+  expect(calculo.estado, JSON.stringify(calculo.cuerpo)).toBe(200);
+}
+
+export async function revisionDe(e: EscenarioConSiembra, id: string) {
+  const respuesta = await e.cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${id}/revision`);
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+  return respuesta.cuerpo;
+}
+
+/** El sábado de medio día de la empresa; devuelve cómo anularlo. */
+export async function fijarElSabadoCorto(e: EscenarioConSiembra): Promise<() => Promise<void>> {
+  const horario = { cuadrillaId: null, diaDeLaSemana: 6, modo: 'corto', horas: '4', vigenteDesde: '2026-01-01' };
+  const ruta = '/api/planilla/horarios-cortos';
+  const fijado = await creado(e.cuenta.propietario, ruta, { ...horario, motivo: 'Sábado de medio día' });
+  return async () => {
+    const motivo = 'Solo era la prueba';
+    const anulado = await e.cuenta.propietario.post(`${ruta}/${fijado.id}/anular`, { motivo });
+    expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBeLessThan(300);
+  };
+}
+
 export const ponerDepartamento = (e: EscenarioConSiembra, departamento: string | null) =>
   comoPropietario('update empresas.localidades set departamento_codigo = $2, municipio_codigo = $3 where id = $1', [
     e.escenario.localidadId,

@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import {
+  AVISO_DE_IRTRA_EN_EL_CAMPO,
   OPCIONES_DE_ACTIVIDAD,
   OPCIONES_DE_ESTADO,
+  avisaDelIrtra,
   camposDeInscripcion,
+  sinIrtraPorElCampo,
   type EdicionDeDatosPatronales,
 } from '../../composables/datos-patronales/edicion-de-datos-patronales';
 
@@ -65,6 +69,10 @@ const actividades = opcionesDeLista(OPCIONES_DE_ACTIVIDAD, false).sort(porTexto)
       etiqueta="La empresa paga IRTRA"
       descripcion="Depende de la actividad. Apáguelo solo si la suya no está afecta; entonces hay que explicar el motivo."
     />
+    <div v-if="avisaDelIrtra(edicion)" class="space-y-2 rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10">
+      <p role="status">{{ AVISO_DE_IRTRA_EN_EL_CAMPO }}</p>
+      <BotonBase variante="secundario" pequeno @click="edicion = sinIrtraPorElCampo(edicion)">No lo paga</BotonBase>
+    </div>
     <CampoTexto
       v-if="!edicion.aplicaIrtra"
       v-model="edicion.motivoSinIrtra"

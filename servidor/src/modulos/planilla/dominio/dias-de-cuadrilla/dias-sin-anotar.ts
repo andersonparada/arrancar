@@ -2,6 +2,7 @@ import { sumarDias } from '../periodos-de-planilla.js';
 import { quedaSinExplicar } from './cobertura-del-dia.js';
 import { descansoDelDia, type SemanaDeLaPersona } from './descanso-o-asueto.js';
 import type * as tipos from './dias-sin-anotar.tipos.js';
+import { diaIso, horarioQueRige, type HorarioCorto } from '../horarios-cortos/horario-corto.js';
 import { inicioDeLaSemana } from '../calculo/calendario-de-calculo.js';
 import { cuadrillaDeLaFecha, inicioDeLasCuadrillas, type DeQuienEs } from './pertenencia-a-cuadrilla.js';
 
@@ -9,6 +10,8 @@ export interface LoAnotado extends DeQuienEs {
   dias: readonly tipos.DiaAnotadoDeCuadrilla[];
   tramos: readonly tipos.TramoDeCondicion[];
   aMano: readonly tipos.CoberturaAMano[];
+  /** Los horarios cortos de la empresa y de sus cuadrillas. */
+  horarios: readonly HorarioCorto[];
 }
 
 export interface PeriodoPorRevisar {
@@ -45,15 +48,24 @@ const rige = (t: tipos.TramoDeCondicion, fecha: string): boolean =>
 
 const esFinDeSemana = (fecha: string): boolean => [0, 6].includes(new Date(`${fecha}T00:00:00Z`).getUTCDay());
 
-/** Un sábado o un domingo se esperan solo si la cuadrilla ha trabajado ese día de la semana hace poco. */
+/** Un horario fijado (corto o de todo el día) dice que ese día de la semana se trabaja. */
+function tieneHorarioFijado(horarios: LoAnotado['horarios'], cuadrillaId: string | null, fecha: string): boolean {
+  const { modo } = horarioQueRige(horarios, { cuadrillaId, diaDeLaSemana: diaIso(fecha), fecha });
+  return modo !== 'se_pregunta';
+}
+
+/**
+ * Un sábado o un domingo se esperan si tienen horario fijado; sin horario, solo si la cuadrilla ha trabajado ese día de
+ * la semana hace poco.
+ */
 function seTrabaja(
   cuadrillaId: string | null,
   fecha: string,
-  { dias, semanas }: { dias: LoAnotado['dias']; semanas: number },
+  { anotado, semanas }: { anotado: Pick<LoAnotado, 'dias' | 'horarios'>; semanas: number },
 ) {
-  if (!esFinDeSemana(fecha)) return true;
+  if (!esFinDeSemana(fecha) || tieneHorarioFijado(anotado.horarios, cuadrillaId, fecha)) return true;
   const anteriores = new Set(Array.from({ length: semanas }, (_, i) => sumarDias(fecha, -7 * i)));
-  return dias.some((d) => d.cuadrillaId === cuadrillaId && d.conGente && anteriores.has(d.fecha));
+  return anotado.dias.some((d) => d.cuadrillaId === cuadrillaId && d.conGente && anteriores.has(d.fecha));
 }
 
 function descansa(tramo: tipos.TramoDeCondicion, fecha: string, { suyas, p }: Vistas) {
@@ -85,7 +97,7 @@ const seEsperaSinCuadrilla = (tramo: tipos.TramoDeCondicion, fecha: string, { cu
 
 /** Las fechas en que se esperaba que se anotara algo de la persona, cada una con su cuadrilla de ese día. */
 function fechasEsperadas(de: LoDeLaPersona, anotado: LoAnotado, p: PeriodoPorRevisar): Esperada[] {
-  const opciones = { dias: anotado.dias, semanas: p.semanasDeFinDeSemana };
+  const opciones = { anotado, semanas: p.semanasDeFinDeSemana };
   return fechasEntre(p.desde, p.hasta).flatMap((fecha) => {
     const tramo = de.tramos.find((t) => rige(t, fecha));
     if (!tramo || tramo.tipoDePago === 'sueldo') return [];

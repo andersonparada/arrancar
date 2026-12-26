@@ -2,12 +2,15 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import {
   LocalidadSinDepartamentoAlAprobar,
   MotivoDiasSinAnotarRequerido,
+  MotivoSinIgssRequerido,
 } from '../../../dominio/errores-de-planilla.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
+import type { SolicitudDeAprobacionDto } from '../../dto/recibo.dto.js';
 import type { PoliticaDeAprobacionLeida } from '../../puertos/puertos-de-calculo.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
+import { personasSinIgssDe } from './revision-sin-igss.js';
 
 /** El salario mínimo es de ley: sin saber cuál toca, no se aprueba. @throws LocalidadSinDepartamentoAlAprobar */
 async function exigirLocalidadesConDepartamento(
@@ -18,10 +21,11 @@ async function exigirLocalidadesConDepartamento(
   if (sinDepartamento.length > 0) throw new LocalidadSinDepartamentoAlAprobar(sinDepartamento);
 }
 
-interface AprobacionConDias {
+interface RevisionPorAprobar {
   planilla: Readonly<PropiedadesDePlanilla>;
   politica: PoliticaDeAprobacionLeida;
-  motivo?: string | null;
+  /** De aquí salen los motivos escritos al aprobar. */
+  solicitud: SolicitudDeAprobacionDto;
 }
 
 /**
@@ -32,11 +36,11 @@ interface AprobacionConDias {
 async function exigirMotivoDeDiasSinAnotar(
   { revision, auditoria }: Pick<DependenciasDeCalculo, 'revision' | 'auditoria'>,
   operador: Operador,
-  { planilla, politica, motivo }: AprobacionConDias,
+  { planilla, politica, solicitud }: RevisionPorAprobar,
 ): Promise<void> {
   const dias = await revision.diasSinAnotar(operador, planilla, politica.semanasDeFinDeSemana);
   if (dias.personas.length === 0) return;
-  const escrito = motivoValido(motivo);
+  const escrito = motivoValido(solicitud.motivoDiasSinAnotar);
   if (escrito === null && politica.exigirMotivoDiasSinAnotar) throw new MotivoDiasSinAnotarRequerido();
   await auditoria.registrar({
     recurso: RECURSO_DE_PLANILLAS,
@@ -47,14 +51,36 @@ async function exigirMotivoDeDiasSinAnotar(
 }
 
 /**
- * Lo que la revisión de los días detiene al aprobar: un lugar sin departamento, o días sin anotar sin su motivo.
- * @throws LocalidadSinDepartamentoAlAprobar o MotivoDiasSinAnotarRequerido.
+ * Con personas sin afiliar al IGSS pide un solo motivo por planilla, si la empresa lo exige; no se copia el de la
+ * anterior. La lista queda siempre en la auditoría, con quién tiene DPI y el motivo.
+ * @throws MotivoSinIgssRequerido
+ */
+async function exigirMotivoSinIgss(
+  dependencias: Pick<DependenciasDeCalculo, 'aprobacion' | 'auditoria'>,
+  { planilla, politica, solicitud }: RevisionPorAprobar,
+): Promise<void> {
+  const personas = await personasSinIgssDe(dependencias, planilla);
+  if (personas.length === 0) return;
+  const escrito = motivoValido(solicitud.motivoSinIgss);
+  if (escrito === null && politica.exigirMotivoSinIgss) throw new MotivoSinIgssRequerido();
+  await dependencias.auditoria.registrar({
+    recurso: RECURSO_DE_PLANILLAS,
+    registroId: planilla.id.valor,
+    accion: 'confirmar',
+    anterior: { sinIgss: personas, motivo: escrito },
+  });
+}
+
+/**
+ * Lo que la revisión detiene al aprobar: un lugar sin departamento, días sin anotar o personas sin IGSS sin su motivo.
+ * @throws LocalidadSinDepartamentoAlAprobar, MotivoDiasSinAnotarRequerido o MotivoSinIgssRequerido.
  */
 export async function exigirLaRevision(
   dependencias: Pick<DependenciasDeCalculo, 'aprobacion' | 'revision' | 'auditoria'>,
   operador: Operador,
-  datos: AprobacionConDias,
+  datos: RevisionPorAprobar,
 ): Promise<void> {
   await exigirLocalidadesConDepartamento(dependencias, datos.planilla.id.valor);
   await exigirMotivoDeDiasSinAnotar(dependencias, operador, datos);
+  await exigirMotivoSinIgss(dependencias, datos);
 }

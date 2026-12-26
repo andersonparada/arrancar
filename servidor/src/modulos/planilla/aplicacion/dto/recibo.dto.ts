@@ -152,6 +152,7 @@ export interface SolicitudDeAprobacionDto {
   motivoJornadasSinRepartir?: string | null;
   /** Aprobar con días sin anotar: un solo motivo para toda la planilla. */
   motivoDiasSinAnotar?: string | null;
+  motivoSinIgss?: string | null;
 }
 
 /** Lo que se escribe para anular una planilla aprobada. */

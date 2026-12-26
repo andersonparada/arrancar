@@ -3,7 +3,7 @@ import { diaEnPalabras } from '../dia/semana-del-dia';
 import { enumerar } from '../labores/pregunta-de-trabajo';
 
 export const PIE_DE_LOS_DIAS =
-  'Si trabajó, anótelo. Si no vino, regístrelo. Si la empresa no le dio trabajo y es de planta, ese día se le paga.';
+  'Si trabajó, anótelo. Si nadie de la cuadrilla trabajó, marque «Nadie trabajó». Si alguien no vino, regístrelo. Si la empresa no le dio trabajo y es de planta, ese día se le paga.';
 
 const enDias = (fechas: string[]): string => enumerar(fechas.map((fecha) => `el ${diaEnPalabras(fecha)}`));
 
@@ -20,7 +20,7 @@ const SUELDO_COMPLETO = 'Su sueldo se está pagando completo: si faltó, registr
 function textoDeLaPersona({ nombre, cuadrillaId, tipoDePago }: PersonaSinAnotar, fechas: string[]): string {
   const varios = fechas.length > 1;
   const mixto = tipoDePago === 'mixto';
-  const sinPago = varios ? 'Esos días no se le están pagando.' : 'Ese día no se le está pagando.';
+  const sinPago = `${varios ? 'Esos días no se le están pagando' : 'Ese día no se le está pagando'} y puede bajarle el séptimo.`;
   const pago = mixto ? SUELDO_COMPLETO : sinPago;
   if (cuadrillaId === null) {
     return `${nombre} no tiene nada anotado ${enDias(fechas)} y no se sabe con qué cuadrilla trabaja. ${pago}`;

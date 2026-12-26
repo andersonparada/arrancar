@@ -40,6 +40,7 @@ function loAnotado(cambios: Partial<LoAnotado> = {}): LoAnotado {
     asistencias: anotados.map((fecha) => vino('Ana', fecha)),
     dias: anotados.map((fecha) => dia(fecha)),
     aMano: [],
+    horarios: [],
     ...cambios,
   };
 }
@@ -63,6 +64,25 @@ describe('los días sin anotar', () => {
 
     expect(fechasDe(anotado)).toEqual(['2026-05-13', '2026-05-16']);
     expect(fechasDe(anotado, 'Ana', { ...PERIODO, semanasDeFinDeSemana: 0 })).toEqual(['2026-05-13']);
+  });
+
+  it('el sábado con horario fijado se espera siempre, desde su vigencia, aunque las semanas sean 0', () => {
+    const horario = (cambios: Partial<LoAnotado['horarios'][number]>) => ({
+      ...{ id: 'h', cuadrillaId: null, diaDeLaSemana: 6, modo: 'corto' as const, horas: '4.00' },
+      ...{ vigenteDesde: '2026-01-01', estado: 'vigente' as const },
+      ...cambios,
+    });
+    const sinSemanas = { ...PERIODO, semanasDeFinDeSemana: 0 };
+    const con = (...horarios: LoAnotado['horarios']) => fechasDe(loAnotado({ horarios }), 'Ana', sinSemanas);
+
+    expect(con(horario({}))).toEqual(['2026-05-13', '2026-05-16']);
+    expect(con(horario({ modo: 'todo_el_dia', horas: null }))).toEqual(['2026-05-13', '2026-05-16']);
+    expect(con(horario({ modo: 'se_pregunta', horas: null }))).toEqual(['2026-05-13']);
+    expect(con(horario({ vigenteDesde: '2026-05-17' }))).toEqual(['2026-05-13']);
+    expect(con(horario({ estado: 'anulado' }))).toEqual(['2026-05-13']);
+    expect(con(horario({}), horario({ cuadrillaId: 'mario', modo: 'se_pregunta', horas: null }))).toEqual([
+      '2026-05-13',
+    ]);
   });
 
   it('el medio día sin decir por qué cuenta; con causa, con permiso o cubierto por una novedad, no', () => {

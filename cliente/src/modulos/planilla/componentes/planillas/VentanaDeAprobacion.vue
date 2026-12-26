@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
-import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
@@ -20,6 +19,7 @@ import JornadasAlAprobar from './JornadasAlAprobar.vue';
 import RevisionAntesDeAprobar from './RevisionAntesDeAprobar.vue';
 import type { RevisionDeLaPlanilla } from '../../servicios/revision.api';
 import AvisosDeEmbargosAlAprobar from './AvisosDeEmbargosAlAprobar.vue';
+import MotivosDeAprobacion from './MotivosDeAprobacion.vue';
 
 /**
  * Aprobar es la confirmación: resume la planilla (período, recibos, neto y costo), muestra qué cambió desde la última
@@ -30,7 +30,7 @@ const props = defineProps<{
   recibos: number;
   cambios: FichaDeAprobacion | null;
   jornadas: JornadasDeLaPlanilla | null;
-  /** Días sin anotar, labores sin siembra y localidades que detienen. */
+  /** Días sin anotar, personas sin IGSS, labores sin siembra y localidades que detienen. */
   revision: RevisionDeLaPlanilla | null;
   /** Los avisos de embargos del cálculo, para verlos antes de aprobar. */
   avisosDeEmbargos: AvisoAgrupado[];
@@ -87,46 +87,7 @@ const bloqueada = computed(
       <JornadasAlAprobar v-if="jornadas" :datos="jornadas" />
       <RevisionAntesDeAprobar v-if="revision" :revision="revision" />
       <CambiosDeLaFicha v-if="cambios" :ficha="cambios" />
-      <CampoTexto
-        v-if="pedidos.diasSinAnotar"
-        v-model="edicion.motivoDiasSinAnotar"
-        etiqueta="Por qué aprueba con días sin anotar"
-        multilinea
-        requerido
-        :longitud-maxima="300"
-        :error="errores.motivoDiasSinAnotar"
-        ayuda="Mínimo 10 letras. Queda anotado a su nombre con la lista de personas y días. No libera de pagar un día trabajado."
-      />
-      <CampoTexto
-        v-if="pedidos.jornadasSinRepartir"
-        v-model="edicion.motivoJornadasSinRepartir"
-        etiqueta="Por qué aprueba con jornadas sin repartir"
-        multilinea
-        requerido
-        :longitud-maxima="300"
-        :error="errores.motivoJornadasSinRepartir"
-        ayuda="Mínimo 10 letras. Queda anotado a su nombre con la lista de jornadas."
-      />
-      <CampoTexto
-        v-if="pedidos.bajoMinimo"
-        v-model="edicion.motivoBajoMinimo"
-        etiqueta="Por qué hay recibos bajo el mínimo, sin comparar o con días sin completar"
-        multilinea
-        requerido
-        :longitud-maxima="300"
-        :error="errores.motivoBajoMinimo"
-        :ayuda="`${cambios?.recibosBajoElMinimo ?? 0} recibo(s) quedan debajo del mínimo de ley o del jornal pactado, o no se pudieron comparar. Mínimo 10 letras. No escriba cifras: el motivo se ve en los reportes.`"
-      />
-      <CampoTexto
-        v-if="pedidos.sinDocumento"
-        v-model="edicion.motivoSinDocumento"
-        etiqueta="Por qué hay personas sin DPI pasado el plazo"
-        multilinea
-        requerido
-        :longitud-maxima="300"
-        :error="errores.motivoSinDocumento"
-        :ayuda="`${cambios?.recibosSinDocumentoExcedido ?? 0} recibo(s) son de personas con más días sin DPI de los permitidos. Mínimo 10 letras.`"
-      />
+      <MotivosDeAprobacion v-model="edicion" :pedidos="pedidos" :errores="errores" :cambios="cambios" />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Todavía no</BotonBase>

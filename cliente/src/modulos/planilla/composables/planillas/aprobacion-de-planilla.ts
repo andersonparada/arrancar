@@ -12,6 +12,8 @@ export interface MotivosPedidos {
   jornadasSinRepartir: boolean;
   /** Ausente si no se pide: un solo motivo para todos los días sin anotar. */
   diasSinAnotar?: boolean;
+  /** Ausente si no se pide: un solo motivo para todas las personas sin IGSS. */
+  sinIgss?: boolean;
 }
 
 const pide = (hallazgos: number | undefined, exige: boolean | undefined): boolean =>
@@ -24,12 +26,16 @@ const pideJornadas = (jornadas: JornadasDeLaPlanilla | null): boolean =>
 const pideDias = (revision: RevisionDeLaPlanilla | null): true | undefined =>
   (revision?.exigeMotivoDeDias && revision.diasSinAnotar.personas.length > 0) || undefined;
 
+const pideSinIgss = (revision: RevisionDeLaPlanilla | null): true | undefined =>
+  (revision?.exigeMotivoSinIgss && revision.personasSinIgss.length > 0) || undefined;
+
 export const motivosPedidos = (
   ficha: FichaDeAprobacion | null,
   jornadas: JornadasDeLaPlanilla | null = null,
   revision: RevisionDeLaPlanilla | null = null,
 ): MotivosPedidos => ({
   diasSinAnotar: pideDias(revision),
+  sinIgss: pideSinIgss(revision),
   jornadasSinRepartir: pideJornadas(jornadas),
   bajoMinimo: pide(ficha?.recibosBajoElMinimo, ficha?.exigeMotivoBajoMinimo),
   sinDocumento: pide(ficha?.recibosSinDocumentoExcedido, ficha?.exigeMotivoSinDocumento),
@@ -48,6 +54,7 @@ export interface EdicionDeAprobacion {
   motivoSinDocumento: string;
   motivoJornadasSinRepartir: string;
   motivoDiasSinAnotar: string;
+  motivoSinIgss: string;
 }
 
 export const aprobacionCerrada = (): EdicionDeAprobacion => ({
@@ -56,6 +63,7 @@ export const aprobacionCerrada = (): EdicionDeAprobacion => ({
   motivoSinDocumento: '',
   motivoJornadasSinRepartir: '',
   motivoDiasSinAnotar: '',
+  motivoSinIgss: '',
 });
 
 const CAMPOS = [
@@ -63,6 +71,7 @@ const CAMPOS = [
   ['sinDocumento', 'motivoSinDocumento'],
   ['jornadasSinRepartir', 'motivoJornadasSinRepartir'],
   ['diasSinAnotar', 'motivoDiasSinAnotar'],
+  ['sinIgss', 'motivoSinIgss'],
 ] as const;
 
 /** Los motivos que faltan o son muy cortos, solo de los que la planilla pide. */
@@ -82,5 +91,6 @@ export function datosDeAprobacion(edicion: EdicionDeAprobacion, pedidos: Motivos
     motivoSinDocumento: pedidos.sinDocumento ? edicion.motivoSinDocumento.trim() : null,
     motivoJornadasSinRepartir: pedidos.jornadasSinRepartir ? edicion.motivoJornadasSinRepartir.trim() : null,
     ...(pedidos.diasSinAnotar ? { motivoDiasSinAnotar: edicion.motivoDiasSinAnotar.trim() } : {}),
+    ...(pedidos.sinIgss ? { motivoSinIgss: edicion.motivoSinIgss.trim() } : {}),
   };
 }
