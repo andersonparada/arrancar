@@ -134,6 +134,18 @@ describe('la cuota mínima del IGSS sin repartir', () => {
     expect(reporte.notas).toContain('Cuota mínima del IGSS sin repartir: Q365.60.');
     expect((await pedir()).notas.join()).not.toContain('Cuota mínima');
   });
+
+  it('a quien no puede ver los montos de Planilla solo se le dice que falta repartirla', async () => {
+    const sinMontos = {
+      ...dependencias,
+      manoDeObra: { faltaPorSumar: async () => false, cuotaMinimaSinRepartir: async () => null },
+    };
+
+    const reporte = await new ConsultarReporte(sinMontos).ejecutar(operador, { clave: 'rentabilidad', vista: vista() });
+
+    expect(reporte.notas).toContain('Falta repartir la cuota mínima del IGSS entre las siembras.');
+    expect(reporte.notas.join()).not.toMatch(/Cuota mínima del IGSS sin repartir: Q/);
+  });
 });
 
 describe('la mano de obra que llegó con la siembra ya cerrada', () => {

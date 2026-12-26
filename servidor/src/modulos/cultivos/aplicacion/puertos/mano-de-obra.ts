@@ -23,9 +23,9 @@ export interface ManoDeObraPorSumar {
   faltaPorSumar(operador: Operador, labores: readonly LaborDelDiaAnotada[]): Promise<boolean>;
   /**
    * La cuota mínima del IGSS de esos meses que ya está en las cuentas como mano de obra y todavía no se reparte entre las
-   * siembras, en centavos. Cero con Planilla apagada.
+   * siembras, en centavos. Cero con Planilla apagada; `null` si la hay y quien pregunta no puede ver los montos.
    */
-  cuotaMinimaSinRepartir?(operador: Operador, periodo: { desde: string; hasta: string }): Promise<number>;
+  cuotaMinimaSinRepartir?(operador: Operador, periodo: { desde: string; hasta: string }): Promise<number | null>;
 }
 
 /** Las prestaciones con que se estima lo pendiente cuando la empresa no fijó su porcentaje en Cultivos. */

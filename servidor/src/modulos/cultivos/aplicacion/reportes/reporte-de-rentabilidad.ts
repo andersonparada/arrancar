@@ -1,5 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
-import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { deCentavosConMiles } from '../../../core/compartido/dominio/centavos.js';
 import type { FiltroDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
 import type { ConsultasDeReportes, FiltroDeRentabilidad } from '../puertos/reportes.js';
 import { avisoDePorDescargar } from './aviso-de-por-descargar.js';
@@ -55,8 +55,12 @@ async function ventasDelPeriodo(consultas: ConsultasDeReportes, filtro: FiltroDe
 export const NOTA_SIN_LA_MANO_DE_OBRA_DEL_DIA =
   'Falta sumar la mano de obra de los días cuya planilla no se ha aprobado.';
 
-export const notaDeCuotaMinima = (centavos: number): string =>
-  `Cuota mínima del IGSS sin repartir: Q${deCentavos(centavos)}.`;
+/** Con `null` (no puede ver los montos de Planilla) se dice que falta repartirla, sin la cifra. */
+export function notasDeCuotaMinima(centavos: number | null): string[] {
+  if (centavos === 0) return [];
+  if (centavos === null) return ['Falta repartir la cuota mínima del IGSS entre las siembras.'];
+  return [`Cuota mínima del IGSS sin repartir: Q${deCentavosConMiles(centavos)}.`];
+}
 
 /** Las ventas y sus notas; delante, si falta sumar mano de obra del período o de antes (§10.3). */
 async function ventasYNotas(
@@ -65,11 +69,11 @@ async function ventasYNotas(
 ) {
   const { ventas, notasDeVentas } = await ventasDelPeriodo(consultas, filtro, vista);
   const falta = await manoDeObra.faltaPorSumar(operador, await consultas.laboresDelDia(filtro));
-  const sinRepartir = (await manoDeObra.cuotaMinimaSinRepartir?.(operador, filtro)) ?? 0;
+  const sinRepartir = manoDeObra.cuotaMinimaSinRepartir ? await manoDeObra.cuotaMinimaSinRepartir(operador, filtro) : 0;
   const variacion = await consultas.manoDeObraEnVariacion(filtro);
   const notas = [
     ...(falta ? [NOTA_SIN_LA_MANO_DE_OBRA_DEL_DIA] : []),
-    ...(sinRepartir > 0 ? [notaDeCuotaMinima(sinRepartir)] : []),
+    ...notasDeCuotaMinima(sinRepartir),
     ...notasDeVariacion(variacion, ventas.seMuestran),
     ...notasDeVentas,
   ];

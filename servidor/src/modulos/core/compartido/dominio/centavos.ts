@@ -16,6 +16,12 @@ export function deCentavos(centavos: number): string {
   return `${signo}${Math.trunc(absoluto / 100)}.${String(absoluto % 100).padStart(2, '0')}`;
 }
 
+/** Para escribir un monto dentro de un mensaje, con separador de miles: `848272` → `"8,482.72"`. */
+export function deCentavosConMiles(centavos: number): string {
+  const [enteros, decimales] = deCentavos(centavos).split('.') as [string, string];
+  return `${enteros.replace(/\B(?=(\d{3})+$)/g, ',')}.${decimales}`;
+}
+
 /** Cuánto mueve el saldo un movimiento, en centavos: positivo si entra (crédito), negativo si sale. */
 export function efectoEnCentavos(tipo: 'credito' | 'debito' | 'cheque', monto: string): number {
   const centavos = aCentavos(monto);
