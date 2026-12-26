@@ -1,4 +1,7 @@
 import type { AccionAutorizable } from '../../dominio/acciones-autorizables.js';
+import type { PerdidaDeAcceso } from '../../dominio/perdidas-de-autorizacion.js';
+
+export type { PerdidaDeAcceso };
 
 /** Lo que se guarda al conceder una autorización. */
 export interface NuevaAutorizacionDeCaja {
@@ -45,17 +48,11 @@ export interface AutorizacionesDeCaja {
   consumir(consumo: ConsumoDeAutorizacion): Promise<AutorizacionConsumida | null>;
 }
 
-/** Alguien que perdió, hace poco, la posibilidad de autorizar una acción (VU-P8). */
-export interface PerdidaDeAcceso {
-  /** `null` cuando se quitó el permiso a un rol entero y no se sabe a quién. */
-  usuarioId: string | null;
-  /**
-   * `true` si solo cuenta cuando esa persona sigue activa y con el permiso (se le quitó una caja y todavía pudo
-   * autorizar); `false` si ya perdió el permiso o la empresa y cuenta siempre.
-   */
-  soloSiSigueConPermiso: boolean;
-  /** Cuándo se lo quitaron: de ahí corre el bloqueo. */
-  quitadaEn: Date;
+export interface ConsultaDeAccesosPerdidos {
+  dias: number;
+  permiso: string;
+  /** El permiso de ver todas las cajas, en las cajas con turno; `null` en la directa, donde las cajas no cuentan. */
+  verTodas: string | null;
 }
 
 /** Lecturas de quién puede autorizar (con la seguridad de la empresa del operador). */
@@ -67,8 +64,8 @@ export interface ConsultasDeAutorizantes {
   /** Si el último cambio de su contraseña lo hizo otra persona (§24.10-Z.2). */
   usaContrasenaPuestaPorOtro(usuarioId: string): Promise<boolean>;
   /**
-   * Quiénes perdieron el acceso en los últimos días, según la auditoría: una caja, la empresa, un rol, el permiso
-   * o su usuario inactivado. Ante la duda (un rol sin saber a quién) cuenta: es la opción segura.
+   * Quiénes dejaron de poder autorizar en la empresa en los últimos días, reconstruido desde la auditoría. Si no permite
+   * saberlo, la pérdida llega sin comprobar.
    */
-  perdidasDeAccesoEnLosUltimosDias(consulta: { dias: number; permiso: string }): Promise<PerdidaDeAcceso[]>;
+  perdidasDeAccesoEnLosUltimosDias(consulta: ConsultaDeAccesosPerdidos): Promise<PerdidaDeAcceso[]>;
 }

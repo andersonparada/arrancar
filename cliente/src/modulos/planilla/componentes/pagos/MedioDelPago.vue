@@ -8,7 +8,7 @@ import { AYUDA_DE_LO_GUARDADO } from '../../composables/pagos/nombre-de-lo-guard
 import { avisoSinPermisoDeMedios } from '../../composables/pagos/opciones-de-medios';
 import { fechaDeHoy } from '../../composables/cifras/fecha-de-hoy';
 import { numeroDelRetiro } from '../../composables/pagos/detalles-de-pago';
-import { seEntregaEnMano, type EdicionDePago } from '../../composables/pagos/edicion-de-pago';
+import { ETIQUETA_DE_LA_FECHA, type EdicionDePago } from '../../composables/pagos/edicion-de-pago';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Retiro } from '../../servicios/pagos.tipos';
 
@@ -85,9 +85,8 @@ const vacio = computed(() => {
       :error="errores.pagador"
     />
     <CampoTexto
-      v-if="seEntregaEnMano(edicion.forma)"
       v-model="edicion.fecha"
-      etiqueta="Fecha de entrega"
+      :etiqueta="ETIQUETA_DE_LA_FECHA[edicion.forma]"
       tipo="date"
       :maximo="hoy"
       ayuda="Si la deja vacía es hoy."

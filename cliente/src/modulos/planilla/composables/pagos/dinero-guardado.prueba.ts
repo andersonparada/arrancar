@@ -11,13 +11,8 @@ import {
   registraSinMedioPorOmision,
 } from '../descuentos/edicion-de-anticipo';
 import { consecuenciasDeAnularElPago } from './consecuencias-de-anular';
-import {
-  datosDePagoSinBanco,
-  edicionDePagoVacia,
-  formasDisponibles,
-  problemasDelPago,
-  resumenDelPago,
-} from './edicion-de-pago';
+import { datosDePagoSinBanco, edicionDePagoVacia, formasDisponibles, problemasDelPago } from './edicion-de-pago';
+import { resumenDelPago } from './resumen-del-pago';
 
 beforeEach(() => setActivePinia(createPinia()));
 

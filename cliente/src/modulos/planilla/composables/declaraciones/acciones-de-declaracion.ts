@@ -42,15 +42,22 @@ export interface AccionesDelIsr {
   anular: boolean;
 }
 
-/** Pagar el ISR del mes si hay retenido y no hay pago vigente; anular el pago vigente. */
-export function accionesDelIsr(
-  isr: Pick<IsrDelMes, 'retenido' | 'pago' | 'cifrasOcultas'>,
-  permisos: PermisosDeDeclaraciones,
-): AccionesDelIsr {
+/** El servidor lo dice cuando el mes no ha terminado y la empresa no deja pagarlo todavía. */
+const MES_SIN_TERMINAR = 'isr_mes_sin_terminar';
+
+/** Hay retenido, todavía sin pago, de un mes que ya se puede pagar. */
+function hayQuePagar({ retenido, pago, avisos = [] }: IsrPorPagar): boolean {
+  if (retenido === null || Number(retenido) <= 0 || pago !== null) return false;
+  return !avisos.some(({ codigo }) => codigo === MES_SIN_TERMINAR);
+}
+
+type IsrPorPagar = Pick<IsrDelMes, 'retenido' | 'pago' | 'cifrasOcultas'> & Partial<Pick<IsrDelMes, 'avisos'>>;
+
+/** Pagar el ISR del mes si hay retenido, no hay pago vigente y el mes ya se puede pagar; anular el pago vigente. */
+export function accionesDelIsr(isr: IsrPorPagar, permisos: PermisosDeDeclaraciones): AccionesDelIsr {
   const actua = puedeActuarSobre(isr, permisos);
-  const retiene = isr.retenido !== null && Number(isr.retenido) > 0;
   return {
-    pagar: retiene && isr.pago === null && permisos.pagar && actua && permisos.puedePagarConBancos,
+    pagar: hayQuePagar(isr) && permisos.pagar && actua && permisos.puedePagarConBancos,
     anular: isr.pago !== null && permisos.anular && actua,
   };
 }

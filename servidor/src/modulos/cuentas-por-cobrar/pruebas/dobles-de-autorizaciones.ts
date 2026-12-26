@@ -9,6 +9,7 @@ import type {
   AutorizacionConsumida,
   AutorizacionEmitida,
   AutorizacionesDeCaja,
+  ConsultaDeAccesosPerdidos,
   ConsultasDeAutorizantes,
   ConsumoDeAutorizacion,
   NuevaAutorizacionDeCaja,
@@ -72,13 +73,14 @@ export class AutorizacionesDeCajaEnMemoria implements AutorizacionesDeCaja {
   }
 }
 
-/** Quiénes trabajan en la empresa y a quién se le quitó un acceso hace poco. */
+/** Quiénes trabajan en la empresa y quién dejó de poder autorizar hace poco. */
 export class AutorizantesEnMemoria implements ConsultasDeAutorizantes {
   activos: string[] = [];
-  /** Se les quitó una caja: cuentan si siguen activos y con el permiso. */
-  quitados: string[] = [];
-  /** Perdieron la empresa, el rol, el permiso o fueron inactivados: cuentan siempre. */
-  bajas: Array<string | null> = [];
+  /** Dejaron de poder autorizar. */
+  bajas: string[] = [];
+  /** Falso si la auditoría no permitiera saber si tenían el permiso. */
+  comprobada = true;
+  readonly consultas: ConsultaDeAccesosPerdidos[] = [];
 
   async usuariosActivosDeLaEmpresa(): Promise<string[]> {
     return this.activos;
@@ -90,19 +92,13 @@ export class AutorizantesEnMemoria implements ConsultasDeAutorizantes {
     return this.conContrasenaPuesta.includes(usuarioId);
   }
 
-  async perdidasDeAccesoEnLosUltimosDias(): Promise<PerdidaDeAcceso[]> {
-    return [
-      ...this.quitados.map((usuarioId) => this.perdida(usuarioId, true)),
-      ...this.bajas.map((usuarioId) => this.perdida(usuarioId, false)),
-    ];
+  async perdidasDeAccesoEnLosUltimosDias(consulta: ConsultaDeAccesosPerdidos): Promise<PerdidaDeAcceso[]> {
+    this.consultas.push(consulta);
+    return this.bajas.map((usuarioId) => ({ usuarioId, quitadaEn: this.quitadaEn, comprobada: this.comprobada }));
   }
 
   /** El día en que se quitaron los accesos. */
   quitadaEn = new Date('2026-12-20T18:00:00Z');
-
-  private perdida(usuarioId: string | null, soloSiSigueConPermiso: boolean): PerdidaDeAcceso {
-    return { usuarioId, soloSiSigueConPermiso, quitadaEn: this.quitadaEn };
-  }
 
   nombres: Record<string, string> = {};
 

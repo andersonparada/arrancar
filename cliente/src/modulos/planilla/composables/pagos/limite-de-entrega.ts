@@ -19,6 +19,12 @@ export function diaMuyAnterior(dia: string, desde: string): string | null {
   );
 }
 
+/** El rechazo de un pago anterior al retiro del que sale; `null` si se acepta o no sale de un retiro. */
+export function diaAntesDelRetiro(dia: string, retiradoEl: string): string | null {
+  if (!dia || !retiradoEl || dia >= retiradoEl) return null;
+  return `El efectivo se retiró el ${formatearFecha(retiradoEl)}: no pudo pagarse antes.`;
+}
+
 /** El aviso de un pago por adelantado, que no lo impide. */
 export function avisoAntesDeLaPlanilla(dia: string, desde: string): string | null {
   if (!dia || !desde || dia >= desde) return null;

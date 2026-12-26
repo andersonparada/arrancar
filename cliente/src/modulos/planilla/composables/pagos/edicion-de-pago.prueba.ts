@@ -1,16 +1,16 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  avisoDelDiaDePago,
   avisoDeExcesoEnElRetiro,
   datosDeCheques,
   datosDePagoSinBanco,
+  datosDeReparto,
   datosDeTransferencia,
   edicionDePagoVacia,
   formasDisponibles,
   problemasDelPago,
-  resumenDelPago,
 } from './edicion-de-pago';
+import { avisoDelDiaDePago, resumenDelPago } from './resumen-del-pago';
 
 beforeEach(() => setActivePinia(createPinia()));
 
@@ -113,9 +113,11 @@ describe('la fecha de entrega', () => {
     expect(datosDePagoSinBanco(edicion, 'c')).not.toHaveProperty('fecha');
     expect(datosDePagoSinBanco({ ...edicion, fecha: '2026-03-13' }, 'c').fecha).toBe('2026-03-13');
     expect(datosDePagoSinBanco({ ...edicion, forma: 'guardado', fecha: '2026-03-13' }, 'c').fecha).toBe('2026-03-13');
-    expect(datosDeTransferencia({ ...edicion, forma: 'transferencia', fecha: '2026-03-13' }, 'c')).not.toHaveProperty(
-      'fecha',
-    );
+    const escrita = { ...edicion, fecha: '2026-03-13' };
+    expect(datosDeTransferencia({ ...escrita, forma: 'transferencia' }, 'c').fecha).toBe('2026-03-13');
+    expect(datosDeCheques({ ...escrita, forma: 'cheques' }, 'c').fecha).toBe('2026-03-13');
+    expect(datosDeReparto({ ...escrita, forma: 'retiro' }, 'c').fecha).toBe('2026-03-13');
+    expect(datosDeTransferencia({ ...edicion, forma: 'transferencia', fecha: '' }, 'c')).not.toHaveProperty('fecha');
   });
 
   it('en el mismo mes, avisa solo de una fecha escrita anterior al último día de la planilla', () => {

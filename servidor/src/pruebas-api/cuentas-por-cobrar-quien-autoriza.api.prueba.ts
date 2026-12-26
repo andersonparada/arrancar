@@ -36,7 +36,7 @@ describe('quién puede autorizar un cobro sobre el tope', () => {
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
     expect(respuesta.cuerpo.caso).toBe('sola');
-    expect(respuesta.cuerpo.texto).toContain('(Q0.00). Usted es la única persona');
+    expect(respuesta.cuerpo.texto).toContain('(Q 0.00). Usted es la única persona');
   });
 
   it('con otra persona: da su nombre, nunca su usuario, y el rechazo también', async () => {
@@ -83,11 +83,62 @@ describe('quién puede autorizar un cobro sobre el tope', () => {
     expect(cuerpo.texto).toMatch(/hasta el \d{2}\/\d{2}\/\d{4}/);
   });
 
+  const idDeOlga = async () => {
+    const { cuerpo } = await cuenta.propietario.get('/api/usuarios');
+    return (cuerpo as { id: string; nombres: string }[]).find((usuario) => usuario.nombres === 'Olga')!.id;
+  };
+
+  it('al reactivarla con el permiso vuelve a autorizar ella', async () => {
+    await cuenta.propietario.patch(`/api/usuarios/${await idDeOlga()}`, { activo: true });
+
+    const { cuerpo } = await quien();
+
+    expect(cuerpo.caso).toBe('otra');
+    expect(cuerpo.texto).toContain('Olga Oficina');
+  });
+
+  it('quitarle el rol y luego inactivarla deja bloqueada a la única', async () => {
+    const id = await idDeOlga();
+    const quitado = await cuenta.propietario.put(`/api/usuarios/${id}/permisos`, { rolIds: [], permisos: [] });
+    expect(quitado.estado, JSON.stringify(quitado.cuerpo)).toBeLessThan(300);
+    await cuenta.propietario.patch(`/api/usuarios/${id}`, { activo: false });
+
+    const { cuerpo } = await quien();
+
+    expect(cuerpo.caso).toBe('bloqueada');
+    expect(cuerpo.texto).toContain('se le quitó el acceso a otra persona');
+  });
+
   it('no se pregunta por lo que siempre autoriza otra persona', async () => {
     const respuesta = await cuenta.propietario.get(
       `${AUTORIZACIONES}/quien?cajaId=${cajaId}&accion=devolver_saldo_directo`,
     );
 
     expect(respuesta.estado).toBe(400);
+  });
+});
+
+describe('inactivar a quien nunca tuvo el permiso de autorizar', () => {
+  it('no bloquea a la única persona que puede autorizar', async () => {
+    const tienda = await darDeAltaCuenta(entorno, {
+      conCaja: true,
+      nombre: 'Tienda de un dueño',
+      usuario: 'duenoconcajera',
+      modulos: ['terceros', 'cuentas-por-cobrar'],
+    });
+    const caja = (await tienda.propietario.get(`${AUTORIZACIONES}/caja`)).cuerpo.cajaId as string;
+    const cajera = await crearUsuarioConPermisos(entorno, tienda, {
+      nombres: 'Carla',
+      apellidos: 'Cajera',
+      permisos: [`${P}.cajas.ver`],
+    });
+    const id = (await cajera.get('/api/sesion')).cuerpo.usuario.id as string;
+    await tienda.propietario.patch(`/api/usuarios/${id}`, { activo: false });
+
+    const { cuerpo } = await tienda.propietario.get(
+      `${AUTORIZACIONES}/quien?cajaId=${caja}&accion=cobro_directo_sobre_tope`,
+    );
+
+    expect(cuerpo.caso).toBe('sola');
   });
 });

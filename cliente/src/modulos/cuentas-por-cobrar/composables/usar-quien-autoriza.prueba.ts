@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, nextTick, ref } from 'vue';
 import { apiAutorizaciones } from '../servicios/autorizaciones.api';
-import { usarQuienAutoriza, type PreguntaDeQuienAutoriza } from './usar-quien-autoriza';
+import { estaBloqueada, usarQuienAutoriza, type PreguntaDeQuienAutoriza } from './usar-quien-autoriza';
 
 const respondido = () => new Promise((listo) => setTimeout(listo));
 
@@ -29,5 +29,11 @@ describe('usarQuienAutoriza', () => {
     await respondido();
 
     expect(quien.value).toBeNull();
+  });
+
+  it('solo bloqueada deja de pedir usuario y contraseña', () => {
+    expect(estaBloqueada({ caso: 'bloqueada', texto: '' })).toBe(true);
+    expect(estaBloqueada({ caso: 'sola', texto: '' })).toBe(false);
+    expect(estaBloqueada(null)).toBe(false);
   });
 });

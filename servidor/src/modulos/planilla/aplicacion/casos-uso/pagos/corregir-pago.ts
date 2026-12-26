@@ -6,6 +6,7 @@ import {
   AVISO_DE_DICIEMBRE_CERRADO,
   AVISO_DE_LA_BOLETA,
   avisoDeAntesDelInicio,
+  avisoDeLibrosSinMover,
   constanciasQueCambian,
   diaDeEntrega,
   exigirAlgunCambio,
@@ -123,14 +124,15 @@ export class CorregirPago {
       anotadoEn: (await consultas.anotadoEn(pago.id)).toISOString(),
     });
     const abiertos = await this.mesesAbiertos(operador, pago.fecha, cambios.fechaDeEntrega);
-    const inicio = await this.dependencias.inicioContable.fecha(operador);
-    const situacion = { revision, abiertos, inicio };
+    const situacion = { revision, abiertos, inicio: await this.dependencias.inicioContable.fecha(operador) };
     const aviso = await exigirQuienAproboNoPaga(this.dependencias, {
       ...{ operador, decision: SIN_APROBACION },
       recibos: deLasPlanillas.map((planillaId) => ({ planillaId })),
     });
-    const avisos = await this.avisos(operador, datos, situacion);
-    const vigente = await this.aplicar(operador, datos, situacion);
+    const conLibros = { ...situacion, mueve: mueveLosLibros(datos, situacion) };
+    const vigente = await this.aplicar(operador, datos, conLibros.mueve);
+    // Después de aplicar: lo retenido de cada mes ya es el corregido.
+    const avisos = await this.avisos(operador, datos, conLibros);
     await dejarRastroDeAproboYPaga(this.dependencias, { pagoId: vigente, aviso });
     return fichaDelPagoPorId(this.dependencias, vigente, { vista, avisos: conAvisoDeAproboYPaga(avisos, aviso) });
   }
@@ -144,15 +146,9 @@ export class CorregirPago {
   }
 
   /** @returns el id del pago que queda vigente. */
-  private async aplicar(operador: Operador, datos: Correccion, situacion: Situacion): Promise<string> {
+  private async aplicar(operador: Operador, datos: Correccion, mueve: boolean): Promise<string> {
     const { pago, cambios, motivo } = datos;
     const { fechaDeEntrega: fecha, pagador, constancias } = cambios;
-    const mesesAbiertos = situacion.abiertos.antes && situacion.abiertos.despues;
-    const desdeElInicio = situacion.inicio === null || (fecha >= situacion.inicio && pago.fecha >= situacion.inicio);
-    const mueve =
-      fecha !== diaDeEntrega(pago) &&
-      fecha !== pago.fecha &&
-      seMuevenLosLibros({ ...situacion.revision, mesesAbiertos, desdeElInicio });
     if (mueve) return (await this.conPartidas.ejecutar(operador, { pago, fecha, pagador, constancias, motivo })).id;
     await this.anotar(operador, datos);
     return pago.id;
@@ -176,7 +172,7 @@ export class CorregirPago {
   }
 
   /** El día adelantado se avisa siempre, aunque la corrección solo cambie quién pagó. */
-  private async avisos(operador: Operador, datos: Correccion, situacion: Situacion) {
+  private async avisos(operador: Operador, datos: Correccion, situacion: Situacion & { mueve: boolean }) {
     const { pago, cambios } = datos;
     const antes = diaDeEntrega(pago);
     const despues = cambios.fechaDeEntrega;
@@ -187,12 +183,35 @@ export class CorregirPago {
     const cambio = { operador, reciboIds: vigentesDe(pago), antes, despues };
     const delIsr = await avisosDelIsrAlCorregir(this.dependencias, cambio);
     const delInicio = avisoDeAntesDelInicio({ dia: despues, inicio: situacion.inicio, fecha: pago.fecha });
-    const avisos: AvisoDePago[] = [...adelantado, ...delIsr, ...delInicio];
+    const sinMover = situacion.mueve ? [] : avisoDeLibrosSinMover(...porQueNoSeMovio(datos, situacion));
+    const avisos: AvisoDePago[] = [...adelantado, ...delIsr, ...delInicio, ...sinMover];
     // Antes del inicio no hay diciembre que corregir: es cosa de los saldos de apertura, que ya se avisan.
     const fechas = { antes: pago.fecha, despues: delInicio.length ? pago.fecha : despues };
     if (diciembreCerrado(situacion.abiertos, fechas)) avisos.push(AVISO_DE_DICIEMBRE_CERRADO);
     return [...avisos, ...situacion.revision.avisos, AVISO_DE_LA_BOLETA];
   }
+}
+
+/** Lo que decide si la fecha de los libros puede moverse. */
+function condicionesDe({ pago, cambios }: Correccion, { revision, abiertos, inicio }: Situacion) {
+  const { fechaDeEntrega: fecha } = cambios;
+  const desdeElInicio = inicio === null || (fecha >= inicio && pago.fecha >= inicio);
+  return { ...revision, mesesAbiertos: abiertos.antes && abiertos.despues, desdeElInicio };
+}
+
+/** Si el día nuevo es otro que el de los libros y nada lo impide. */
+function mueveLosLibros(datos: Correccion, situacion: Situacion): boolean {
+  const { pago, cambios } = datos;
+  const { fechaDeEntrega: fecha } = cambios;
+  return fecha !== diaDeEntrega(pago) && fecha !== pago.fecha && seMuevenLosLibros(condicionesDe(datos, situacion));
+}
+
+/** Las condiciones y las fechas con las que se explica que los libros se quedaron como estaban. */
+function porQueNoSeMovio(datos: Correccion, situacion: Situacion): Parameters<typeof avisoDeLibrosSinMover> {
+  const { pago, cambios } = datos;
+  const { abiertos } = situacion;
+  const cerrados = [...(abiertos.antes ? [] : [pago.fecha]), ...(abiertos.despues ? [] : [cambios.fechaDeEntrega])];
+  return [condicionesDe(datos, situacion), { pago: pago.fecha, dia: cambios.fechaDeEntrega, cerrados }];
 }
 
 interface MesesAbiertos {

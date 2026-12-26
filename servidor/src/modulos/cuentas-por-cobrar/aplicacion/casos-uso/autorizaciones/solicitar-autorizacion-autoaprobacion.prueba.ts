@@ -4,7 +4,7 @@ import {
   AutoaprobacionBloqueada,
   AutoaprobacionNoPermitida,
 } from '../../../dominio/errores-de-autorizaciones.js';
-import { ANULAR, CAJERO, ENCARGADO, EscenarioDeAutorizaciones } from '../../../pruebas/escenario-de-autorizaciones.js';
+import { CAJERO, ENCARGADO, EscenarioDeAutorizaciones } from '../../../pruebas/escenario-de-autorizaciones.js';
 
 let e: EscenarioDeAutorizaciones;
 
@@ -60,38 +60,33 @@ describe('SolicitarAutorizacion: autoaprobación', () => {
     ).rejects.toBeInstanceOf(AutoaprobacionNoPermitida);
   });
 
-  it('si en los últimos 30 días se quitó el acceso a otra persona con el permiso, se bloquea (VU-P8)', async () => {
-    e.autorizantes.activos = [CAJERO, ENCARGADO];
-    e.autorizantes.quitados = [ENCARGADO];
-    const otraCaja = await e.nuevaCaja();
-    e.accesos.dar(otraCaja, { usuarioId: CAJERO, usuario: 'cajero' });
-
-    await expect(e.pedir({ ...comoCajero, cajaId: otraCaja })).rejects.toBeInstanceOf(AutoaprobacionBloqueada);
-    expect(e.auditoria.entradas[0]).toMatchObject({ motivo: 'autoaprobacion_bloqueada' });
-  });
-
-  it('el bloqueo por una caja quitada no aplica si esa persona ya no tiene el permiso ni está activa', async () => {
-    const otraCaja = await e.nuevaCaja();
-    e.accesos.dar(otraCaja, { usuarioId: CAJERO, usuario: 'cajero' });
-    e.autorizantes.quitados = [ENCARGADO];
-    e.permisos.darPermisos(ENCARGADO, ['cuentas-por-cobrar.ventas.crear']);
-    await expect(e.pedir({ ...comoCajero, cajaId: otraCaja })).resolves.toMatchObject({ autoaprobada: true });
-
-    e.permisos.darPermisos(ENCARGADO, [ANULAR]);
+  it('si en los últimos 30 días otra persona dejó de poder autorizar, se bloquea (VU-P8)', async () => {
     e.autorizantes.activos = [CAJERO];
-    await expect(e.pedir({ ...comoCajero, cajaId: otraCaja })).resolves.toMatchObject({ autoaprobada: true });
-  });
-
-  it.each([
-    ['inactivar, sacar de la empresa, quitar el rol o el permiso a otra persona', [ENCARGADO]],
-    ['quitar el permiso a un rol entero, sin saber a quién', [null]],
-  ])('bloquea 30 días tras %s, aunque ya no tenga nada, también en la caja directa', async (_, bajas) => {
-    e.autorizantes.activos = [CAJERO];
-    e.autorizantes.bajas = bajas;
+    e.autorizantes.bajas = [ENCARGADO];
     const directa = await e.nuevaCaja(true);
 
     await expect(e.pedir({ ...comoCajero, cajaId: directa })).rejects.toBeInstanceOf(AutoaprobacionBloqueada);
     expect(e.auditoria.entradas[0]).toMatchObject({ motivo: 'autoaprobacion_bloqueada' });
+  });
+
+  it('el rechazo no afirma que tenía el permiso si no se puede comprobar', async () => {
+    e.autorizantes.activos = [CAJERO];
+    e.autorizantes.bajas = [ENCARGADO];
+    e.autorizantes.comprobada = false;
+
+    await expect(e.pedir(comoCajero)).rejects.toThrow('no se puede comprobar si esa persona tenía este permiso');
+  });
+
+  it('en una caja con turno también cuentan las cajas; en la directa, no', async () => {
+    e.autorizantes.activos = [CAJERO];
+    const directa = await e.nuevaCaja(true);
+    await e.pedir(comoCajero);
+    await e.pedir({ ...comoCajero, cajaId: directa });
+
+    expect(e.autorizantes.consultas.map((consulta) => consulta.verTodas)).toEqual([
+      'cuentas-por-cobrar.cajas.ver-todas',
+      null,
+    ]);
   });
 
   it('lo que le pasó a quien pide no bloquea su propia autoaprobación', async () => {

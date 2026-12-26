@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { puedeSerUsted } from '../composables/autoaprobacion';
-import { SIN_SABER_QUIEN_AUTORIZA, usarQuienAutoriza } from '../composables/usar-quien-autoriza';
+import { estaBloqueada, SIN_SABER_QUIEN_AUTORIZA, usarQuienAutoriza } from '../composables/usar-quien-autoriza';
 import type { Credenciales } from '../composables/usar-cobro';
 import type { AccionConMonto } from '../servicios/autorizaciones.api';
 
@@ -57,6 +57,8 @@ const quien = usarQuienAutoriza(() =>
   props.accion && props.cajaId && puedeSerUsted(props.accion) ? { cajaId: props.cajaId, accion: props.accion } : null,
 );
 
+const bloqueada = computed(() => estaBloqueada(quien.value));
+
 watch(
   () => props.accion,
   () => (contrasena.value = ''),
@@ -89,26 +91,30 @@ function autorizar(): void {
           otra persona.
         </template>
       </p>
-      <CampoTexto
-        v-model="usuario"
-        etiqueta="Usuario de quien autoriza"
-        :error="errores.usuario"
-        autocompletar="off"
-        sin-correccion
-        requerido
-      />
-      <CampoTexto
-        v-model="contrasena"
-        etiqueta="Contraseña"
-        tipo="password"
-        :error="errores.contrasena"
-        autocompletar="off"
-        requerido
-      />
+      <template v-if="!bloqueada">
+        <CampoTexto
+          v-model="usuario"
+          etiqueta="Usuario de quien autoriza"
+          :error="errores.usuario"
+          autocompletar="off"
+          sin-correccion
+          requerido
+        />
+        <CampoTexto
+          v-model="contrasena"
+          etiqueta="Contraseña"
+          tipo="password"
+          :error="errores.contrasena"
+          autocompletar="off"
+          requerido
+        />
+      </template>
     </form>
     <template #pie>
-      <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
-      <BotonBase tipo="submit" form="formulario-de-autorizacion" :cargando="enviando">Autorizar</BotonBase>
+      <BotonBase variante="secundario" @click="emit('cerrar')">{{ bloqueada ? 'Cerrar' : 'Cancelar' }}</BotonBase>
+      <BotonBase v-if="!bloqueada" tipo="submit" form="formulario-de-autorizacion" :cargando="enviando"
+        >Autorizar</BotonBase
+      >
     </template>
   </VentanaModal>
 </template>

@@ -66,6 +66,36 @@ export const seMuevenLosLibros = (condiciones: CondicionesDeLaFecha): boolean =>
   return !hayConteoDesde && salidaEnLaFecha && mesesAbiertos && desdeElInicio;
 };
 
+const frasesDeLosLibros = (condiciones: CondicionesDeLaFecha, fechas: FechasSinMover): string[] => {
+  const { pago, dia } = fechas;
+  const menor = dia < pago ? dia : pago;
+  const cerrados = [...new Set(fechas.cerrados.map(mesConAnio))].join(' y ');
+  return [
+    ...(cerrados ? [`en Contabilidad ya está cerrado ${cerrados}`] : []),
+    ...(condiciones.hayConteoDesde ? [`el dinero guardado ya se contó desde el ${fechaEnPalabras(menor)}`] : []),
+    ...(condiciones.salidaEnLaFecha ? [] : ['la salida del dinero guardado ya no lleva la fecha del pago']),
+  ];
+};
+
+export interface FechasSinMover {
+  /** La fecha del pago en los libros. */
+  pago: string;
+  /** El día en que de verdad se entregó. */
+  dia: string;
+  /** Las de esas dos que caen en un mes ya cerrado. */
+  cerrados: string[];
+}
+
+/** Cuando solo se escribe el día: por qué los libros no se movieron. Lo de antes del inicio se avisa aparte. */
+export function avisoDeLibrosSinMover(condiciones: CondicionesDeLaFecha, fechas: FechasSinMover): AvisoDePago[] {
+  const causas = frasesDeLosLibros(condiciones, fechas);
+  if (!condiciones.desdeElInicio || fechas.pago === fechas.dia || !causas.length) return [];
+  const detalle =
+    `Se guardó el día de entrega, pero en los libros el pago sigue el ${fechaEnPalabras(fechas.pago)} porque ` +
+    `${causas.join(' y ')}. Avise a su contador.`;
+  return [{ codigo: 'los_libros_no_se_movieron', detalle }];
+}
+
 /** Un día anterior al inicio de la contabilidad no mueve los libros: se avisa dónde quedó el pago. */
 export function avisoDeAntesDelInicio(datos: { dia: string; inicio: string | null; fecha: string }): AvisoDePago[] {
   const { dia, inicio, fecha } = datos;
@@ -75,40 +105,6 @@ export function avisoDeAntesDelInicio(datos: { dia: string; inicio: string | nul
     `día de entrega, pero en los libros el pago sigue el ${fechaEnPalabras(fecha)}. Avise a su contador para que ` +
     'revise los saldos de apertura.';
   return [{ codigo: 'antes_del_inicio_de_la_contabilidad', detalle }];
-}
-
-/** Lo que ya se pagó a la SAT de los dos meses entre los que pasó el ISR. */
-export interface PagosDeLosMeses {
-  origenPagado: boolean;
-  destinoPagado: boolean;
-}
-
-function sobreLoPagado(antes: string, despues: string, { origenPagado, destinoPagado }: PagosDeLosMeses): string[] {
-  const frases = [
-    ...(origenPagado
-      ? [
-          `El ISR de ${mesConAnio(antes)} ya se pagó a la SAT. No anule ese pago ni pague otra vez en ` +
-            `${mesConAnio(despues)} sin hablar antes con su contador.`,
-        ]
-      : []),
-    ...(destinoPagado
-      ? [`El ISR de ${mesConAnio(despues)} ya se pagó a la SAT sin esta parte: falta la diferencia, no el total.`]
-      : []),
-  ];
-  return frases.length ? frases : ['Si alguno de los dos meses ya se declaró, avise a su contador.'];
-}
-
-/** Al corregir el día con el ISR contado por pago: de qué mes a cuál pasa y qué no hacer con lo ya pagado. */
-export function avisoDeCambioDeMesDelIsr(cambio: { antes: string; despues: string } & PagosDeLosMeses): AvisoDePago[] {
-  const { antes, despues } = cambio;
-  if (antes.slice(0, 7) === despues.slice(0, 7)) return [];
-  const detalle = [
-    `El dinero se entregó el ${fechaEnPalabras(despues)}: el ISR retenido pasa de ${mesConAnio(antes)} a ` +
-      `${mesConAnio(despues)}.`,
-    ...sobreLoPagado(antes, despues, cambio),
-    'El IGSS no cambia.',
-  ].join(' ');
-  return [{ codigo: 'isr_cambia_de_mes', detalle }];
 }
 
 const MESES = [

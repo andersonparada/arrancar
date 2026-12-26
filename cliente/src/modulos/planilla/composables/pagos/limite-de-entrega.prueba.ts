@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { avisoDelDiaDePago, edicionDePagoVacia, problemasDelPago, resumenDelPago } from './edicion-de-pago';
+import { edicionDePagoVacia, problemasDelPago } from './edicion-de-pago';
+import { avisoDelDiaDePago, resumenDelPago } from './resumen-del-pago';
 import { correccionCerrada, problemasDeCorreccion } from './correccion-de-pago';
 
 const DICIEMBRE = { desde: '2026-12-01', hasta: '2026-12-31' };
@@ -49,5 +50,36 @@ describe('el día del pago frente al inicio de la planilla', () => {
 
     expect(problemas.fechaDeEntrega).toContain('es demasiado anterior');
     expect(problemasDeCorreccion({ ...correccion, fechaDeEntrega: '2026-10-31' }, '2026-12-26')).toEqual({});
+  });
+
+  it('en transferencia, cheques y retiro el día escrito se revisa y se dice igual', () => {
+    for (const forma of ['transferencia', 'cheques', 'retiro'] as const) {
+      const edicion = { ...edicionDePagoVacia(forma, ['1']), fecha: '2026-11-30' };
+
+      expect(resumenDelPago(edicion, { total: null, medio: 'Cuenta', ultimoDia: '2026-12-06' })).toContain(
+        'El pago queda en noviembre de 2026',
+      );
+      expect(problemasDelPago({ ...edicion, fecha: '2025-11-30' }, '2026-12-01')).toHaveProperty('fecha');
+    }
+  });
+});
+
+describe('reparto de un retiro', () => {
+  const reparto = { ...edicionDePagoVacia('retiro', ['1']), retiroId: 'r' };
+  const periodo = { desde: '2026-11-16', hasta: '2026-11-30', retiradoEl: '2026-12-02' };
+  const frase = 'El efectivo se retiró el 02/12/2026: no pudo pagarse antes.';
+
+  it('una fecha anterior al retiro se dice al escribirla y detiene el envío', () => {
+    const antes = { ...reparto, fecha: '2026-11-30' };
+
+    expect(avisoDelDiaDePago(antes, periodo, '2026-12-26')).toBe(frase);
+    expect(problemasDelPago(antes, periodo.desde, periodo.retiradoEl).fecha).toBe(frase);
+  });
+
+  it('el día del retiro se acepta', () => {
+    const elMismoDia = { ...reparto, fecha: '2026-12-02' };
+
+    expect(problemasDelPago(elMismoDia, periodo.desde, periodo.retiradoEl)).toEqual({});
+    expect(avisoDelDiaDePago(elMismoDia, periodo, '2026-12-26')).toBeNull();
   });
 });

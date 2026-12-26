@@ -16,7 +16,7 @@ const regla = (cambios: Partial<ReglaDeAccion> = {}): ReglaDeAccion => ({
 
 const entorno = (cambios: { otras?: boolean; quitado?: boolean } = {}): EntornoDeAutoaprobacion => ({
   hayOtrasPersonas: async () => cambios.otras ?? false,
-  bloqueadaHasta: async () => (cambios.quitado ? new Date('2027-01-26T15:00:00Z') : null),
+  bloqueadaHasta: async () => (cambios.quitado ? { hasta: new Date('2027-01-26T15:00:00Z'), comprobada: true } : null),
 });
 
 describe('exigirQueSePuedaAutoaprobar', () => {
