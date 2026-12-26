@@ -8,7 +8,6 @@ import type {
   AutorizacionesDeFunciones,
   CredencialDeSegundaPersona,
   NovedadesDeAcceso,
-  PerdidasDeAcceso,
   PersonasDeLaEmpresa,
 } from '../puertos/puertos-de-autorizacion.js';
 import type { ModulosParaEncender } from './revisor-al-encender.js';
@@ -19,6 +18,11 @@ import type {
   ConteoReemplazado,
   InventariosPeriodicosDeLaEmpresa,
 } from '../puertos/puertos-para-apagar.js';
+import type {
+  ConsultaDeAccesosPerdidos,
+  ConsultasDeAutorizantes,
+  PerdidaDeAcceso,
+} from '../puertos/puertos-de-autorizaciones.js';
 
 /** Las cuatro funciones encendidas: lo que casi toda prueba de un caso de uso necesita. */
 export const TODO_ENCENDIDO: FuncionesDeEmpresa = {
@@ -141,14 +145,14 @@ export class PersonasEnMemoria implements PersonasDeLaEmpresa {
   }
 }
 
-/** Si hubo una pérdida de acceso reciente; por omisión no. Anota los días que se le preguntaron. */
-export class PerdidasDeAccesoEnMemoria implements PerdidasDeAcceso {
-  hubo = false;
-  preguntadas: number[] = [];
+/** Quiénes dejaron de poder autorizar; por omisión nadie. Anota lo que se le preguntó. */
+export class PerdidasDeAccesoEnMemoria implements Pick<ConsultasDeAutorizantes, 'perdidasDeAccesoEnLosUltimosDias'> {
+  perdidas: PerdidaDeAcceso[] = [];
+  preguntadas: ConsultaDeAccesosPerdidos[] = [];
 
-  async huboPerdidaReciente(dias: number): Promise<boolean> {
-    this.preguntadas.push(dias);
-    return this.hubo;
+  async perdidasDeAccesoEnLosUltimosDias(consulta: ConsultaDeAccesosPerdidos): Promise<PerdidaDeAcceso[]> {
+    this.preguntadas.push(consulta);
+    return this.perdidas;
   }
 }
 

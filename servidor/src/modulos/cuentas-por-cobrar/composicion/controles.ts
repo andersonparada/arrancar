@@ -9,7 +9,6 @@ import { guardiaDeFunciones, preparadorDeSegundaPersona } from './funciones.js';
 
 const TEXTOS_AL_SUBIR_UN_TOPE = {
   requerida: 'Subir un tope necesita la autorización de otra persona con permiso para configurar los controles.',
-  paraQue: 'subir un tope',
 };
 
 /** Raíz de composición de los controles: el único lugar donde se eligen las implementaciones concretas. */

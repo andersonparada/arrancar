@@ -20,7 +20,7 @@ import { PersonasDeLaEmpresaEnIdentidad } from '../infraestructura/personas-de-l
 import { AutorizacionesDeFuncionesDrizzle } from '../infraestructura/persistencia/autorizaciones-de-funciones.drizzle.js';
 import { CandadoDeFuncionesDrizzle } from '../infraestructura/persistencia/candado-de-funciones.drizzle.js';
 import { NovedadesDeAccesoDrizzle } from '../infraestructura/persistencia/novedades-de-acceso.drizzle.js';
-import { PerdidasDeAccesoDrizzle } from '../infraestructura/persistencia/perdidas-de-acceso.drizzle.js';
+import { ConsultasDeAutorizantesDrizzle } from '../infraestructura/persistencia/consultas-de-autorizantes.drizzle.js';
 import { ConsultasParaApagarDrizzle } from '../infraestructura/persistencia/consultas-para-apagar.drizzle.js';
 import { FuncionesDeLaEmpresaDrizzle } from '../infraestructura/persistencia/funciones-de-la-empresa.drizzle.js';
 import { InventariosPeriodicosDrizzle } from '../infraestructura/persistencia/inventarios-periodicos.drizzle.js';
@@ -43,12 +43,12 @@ export function guardiaDeFunciones(unidadDeTrabajo = dependenciasCompartidas().u
 export function preparadorDeSegundaPersona(
   guardia: GuardiaDeFunciones,
   permiso: string,
-  textos?: { requerida: string; paraQue: string },
+  textos?: { requerida: string },
 ): PreparadorDeAutorizacion {
   return new PreparadorDeAutorizacion({
     guardia,
     segundaPersona: new SegundaPersona(new PersonasDeLaEmpresaEnIdentidad(), permiso),
-    perdidas: new PerdidasDeAccesoDrizzle(),
+    perdidas: new ConsultasDeAutorizantesDrizzle(),
     novedades: new NovedadesDeAccesoDrizzle(),
     permiso,
     limite: limiteDeFallos,
