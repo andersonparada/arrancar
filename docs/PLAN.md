@@ -8759,3 +8759,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   migración. En «Pagar», transferencia, cheques y retiro admiten el día en que se pagó, y se corrigen cuatro avisos y
   ventanas de Planilla y Ventas. Decisiones y pendientes en `docs/modulos/diseno-ventas-y-caja.md`, «BLOQUEO-30».
 
+- **2026-12-26 — Finca ALTA-3 (segundo ensayo del alta).** Un sábado o domingo con horario fijado se espera siempre;
+  aprobar con personas sin IGSS en una empresa inscrita o en trámite pide un motivo por planilla (configurable); aviso
+  del IRTRA al elegir «Agrícola»; «Al» de la planilla nueva sigue a «Del»; Oficina ve y crea tipos de labor (103
+  permisos); subir topes y apagar funciones usan la regla de BLOQUEO-30; y la hoja de alta se completa. Sin migración ni
+  permisos nuevos del sistema. Decisiones y pendientes en `docs/modulos/lista-primer-cliente-finca.md`, «ALTA-3: cómo
+  quedó».

@@ -43,7 +43,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 20. **ALTA-HOJA:** la hoja de alta en el orden real, con quién hace cada paso; caja «Venta directa» sin bodega.
 21. **BLOQUEO-30:** inactivar a quien nunca pudo autorizar ya no impide autorizarse a la única persona con permiso.
 22. **COSTO-ANULADO:** el costo de una cosecha y el reparto de la bolsa no cuentan una planilla anulada después (segundo ensayo del alta).
-23. **ALTA-3:** sábado olvidado con horario corto fijado, tope de cobro para que la Oficina venda sola, trabajadores sin afiliar al IGSS y la hoja completa.
+23. **ALTA-3:** sábado olvidado con horario corto fijado, tope de cobro para que la Oficina venda sola, trabajadores sin afiliar al IGSS y la hoja completa. **Hecho (2026-12-26);** falta verlo en la aplicación (ver «ALTA-3: cómo quedó»).
 
 ### Tanda 3. Servidor (7; puede avanzar a la par de las tandas 1 y 2)
 9. **INST-6:** servidor, dominio y https (lo contrata el dueño).
@@ -386,13 +386,13 @@ Si el papá dice que Oficina cierra el trato con el comprador, se le suma `cuent
 
 **Roles.** La pantalla solo tiene casillas (H1): es molesto, pero se hace una vez. Después de armar cada rol, comparar lo guardado contra la lista.
 
-**Rol Oficina** (**100** permisos; módulo, y luego recurso: acciones). Entrar una vez con él a «Registrar factura», «Asistencia del día» y la ficha de planilla: esa combinación no se ha probado. No lleva `cuentas-por-pagar.documentos.autorizar`, para que quien registra y paga no autorice; se le devuelve si la pregunta 7 dice que el dueño no entrará a autorizar. Tampoco lleva `cuentas-por-pagar.pagos.anular` ni `pagos.efectivo-sin-bancarizar`: los usa el dueño. `pagos.pagar-en-efectivo` y `salidas-de-valores.crear` (los dos están en la lista) son los que ofrecen «Pagar con el dinero guardado».
+**Rol Oficina** (**103** permisos; módulo, y luego recurso: acciones). Entrar una vez con él a «Registrar factura», «Asistencia del día» y la ficha de planilla: esa combinación no se ha probado. No lleva `cuentas-por-pagar.documentos.autorizar`, para que quien registra y paga no autorice. Si la pregunta 7 dice que la dueña no entrará a autorizar, a Oficina le hacen falta **dos** permisos, `cuentas-por-pagar.documentos.autorizar` y `cuentas-por-pagar.documentos.autorizar-propios` (con uno solo no puede autorizar lo que ella registró): se pierde la segunda persona, y eso lo decide la dueña. Tampoco lleva `cuentas-por-pagar.pagos.anular` ni `pagos.efectivo-sin-bancarizar`: los usa el dueño. `pagos.pagar-en-efectivo` y `salidas-de-valores.crear` (los dos están en la lista) son los que ofrecen «Pagar con el dinero guardado».
 
 - `bancos`. bancos: ver; **chequeras: ver;** cheques: emitir, ver; conceptos: ver; cuentas-bancarias: ver; movimientos: ver; notas: crear, ver; saldos-por-cuenta: ver; transferencias: ver.
 - `clientes`. crear, editar.
 - `cuentas-por-cobrar`. cajas: ver; cobros: crear, depositar-efectivo, directo, ver; documentos: ver; dte: transcribir; formas: ver; medios-de-pago: ver; pagos: recibir; productos: ver; reportes-de-cartera: ver; reportes-de-ventas: ver; salidas-de-valores: crear, ver; ventas: crear, credito, retrofechar, vender-control, vender-sin-turno, ver.
 - `cuentas-por-pagar`. contrasenas: crear, ver; documentos: registrar, ver; pagos: emitir, pagar-en-efectivo, ver; reportes-de-saldos: ver.
-- `cultivos`. ciclos: ver; cosechas: crear, ver; labores: ver.
+- `cultivos`. ciclos: ver; cosechas: crear, ver; labores: ver; **rubros: ver; tipos-de-labor: crear, ver.**
 - `inventarios`. articulos: ver; bodegas: ver, ver-todas; costos: ver; existencias: ver; recepciones: crear, ver.
 - `libro-de-compras`. conceptos-de-gasto: ver; documentos: crear, ver; libro: ver; periodos: ver; combustibles: ver.
 - `libro-de-ventas`. conceptos-de-ingreso: ver; documentos: ver; **retenciones: ver**.
@@ -523,59 +523,78 @@ factura y se arregla en el segundo. El mayor está bien. Registrar las anulacion
 
 **Usuarios**
 
-- A cada usuario se le asignan localidad, grupo de pago, bodega y caja (H3, M5). No se hace en el usuario, sino con el botón **«Accesos»** de Localidades, Grupos de pago, Bodegas y Cajas, cuando ya existe el registro. Si el caporal no ve ninguna cuadrilla, le falta su localidad o su grupo de pago.
+- A Oficina y al caporal se les asigna la **localidad** y al caporal, además, el **grupo de pago** (H3, M5). No se hace en el usuario, sino con el botón **«Accesos»** de Localidades y de Grupos de pago, cuando ya existe el registro. La caja «Venta directa» la ven todos y Oficina ya ve todas las bodegas y grupos: no se asignan. Si el caporal no ve ninguna cuadrilla, le falta su localidad o su grupo de pago.
 - Cada persona cambia su contraseña el primer día, delante de quien la creó (H4). Mientras no lo haga, no sirve como segunda persona para autorizar; es a propósito.
 
 **Configuración que pone soporte (M4)**
 
 - `cultivos.jornales.origen = planilla` y `cultivos.jornales.origen_desde` con la fecha de inicio.
+- `cuentas-por-cobrar.cobros.tope_directo` **no lo pone soporte**: lo fija la dueña en «Controles de ventas y caja» (paso 5). Solo si ya se crearon las dos personas con acceso total lo pone soporte en Configuración, con el monto que la dueña dio por escrito y el motivo «Monto fijado por {nombre}, dueña, el {fecha}».
 - `inventarios.ajustes.aprobar_lo_propio` queda en «no»: se enciende solo si lo lleva una sola persona, con motivo escrito.
 - `planilla.aprobacion.misma_persona`: «¿Una sola persona lleva y aprueba la planilla?». «Sí», con motivo, solo si es el dueño o representante legal y es el único que aprueba (y entonces `planilla.planillas.aprobar` no se da a un empleado). Con dos personas, «No»: una la prepara y la otra la aprueba.
 - El recargo por trabajar en descanso o asueto lo atiende **Oficina** (y calcula); la dueña aprueba. El caporal anota días pero no atiende, porque no ve montos. Sin oficina, atiende el dueño, con la opción anterior.
 - `planilla.anticipos.vales_del_periodo` encendida si la finca descuenta el anticipo completo en la planilla de esa misma semana (`diseno-planilla.md`: las fincas con jornaleros la encienden). Viene apagada y, sin ella, el anticipo se reparte en cinco planillas o más.
 - Autorizarse con la propia contraseña no es un hueco: solo se permite en un negocio de una sola persona y queda en la auditoría.
 
-**Orden de la carga (paso ALTA-HOJA, 2026-12-26).** Se hace en este orden. Lo marcado con (*) llega con ALTA-CAMPO.
+**Orden de la carga (paso ALTA-HOJA, corregida en ALTA-3, 2026-12-26).** Se hace en este orden, y cada paso dice quién.
 
 | # | Paso | Quién |
 |---|---|---|
 | **A** | **Empresa** | |
-| 1 | Soporte enciende los módulos (tarjeta de la cuenta, «Módulos»). El dueño edita la empresa: «Fecha de inicio», el primero de un mes, y «Datos fiscales» | Soporte y dueño |
+| 1 | Soporte enciende los módulos (tarjeta de la cuenta, «Módulos»). La dueña edita la empresa: «Fecha de inicio», el primero de un mes, y «Datos fiscales» | Soporte y dueña |
 | 2 | En Configuración: el origen de los jornales en «De Planilla», con su fecha, que es la de inicio. `planilla.aprobacion.misma_persona` y `planilla.anticipos.vales_del_periodo` (ver «Configuración que pone soporte») | Soporte |
-| 3 | Localidad **con su departamento** (*: sin él no se aprueba la planilla) | Dueño |
-| 4 | Planilla, **Datos patronales**: «Actividad de la empresa», **Agrícola**, e «Inscripción de la empresa en el IGSS». **Antes de registrar trabajadores:** cambiarla después no corrige a los ya registrados. Al personal de oficina o de venta se le pone la suya en la «Actividad» de su condición | Dueño |
+| 3 | Localidad **con su departamento** (sin él no se aprueba la planilla) | Dueña |
+| 4 | Planilla, **Datos patronales**: «Actividad de la empresa», **Agrícola**, e «Inscripción de la empresa en el IGSS». Si la finca no paga IRTRA, pulse **«No lo paga»** antes de guardar (déjelo encendido si también procesa o comercia, o si su boleta del IGSS lo cobra). **Antes de registrar trabajadores:** cambiar la actividad después no corrige a los ya registrados. Al personal de oficina o de venta se le pone la suya en la «Actividad» de su condición | Dueña |
 | **B** | **Gente que usa el sistema** | |
-| 5 | Roles y usuarios. Cada quien cambia su contraseña. Con «Accesos»: la localidad en Localidades y la caja en Cajas. El grupo de pago y la bodega todavía no existen: se asignan en los pasos 7 y 12 | Dueño |
+| 5 | **Primero**, la dueña fija el tope del cobro sin caja («Controles de ventas y caja»). Pregunte: ¿cuánto es lo más que recibe en efectivo en una venta normal? Ese es el tope. Hasta ahí, Oficina cobra sola. Sobre el tope, la dueña escribe ella misma su contraseña en ese equipo; nunca la dicta ni la presta. Una venta no se parte para quedar bajo el tope. **Después** crea a la segunda persona con acceso total (quien fue creado hace menos de 30 días no sirve para autorizar: si se crea antes, el tope queda trabado un mes). Luego, los roles y usuarios; cada quien cambia su contraseña. Con «Accesos» solo se asigna la **localidad** a Oficina y al caporal. «Venta directa» la ven todos: no se asigna | Dueña |
 | **C** | **Campo** | |
-| 6 | Parcela con su superficie medida y, en la pestaña **Usos**, «Cambiar uso»: «Cultivo anual» o «Cultivo permanente» (la papaya admite los dos). Las fechas, iguales o anteriores a la siembra | Dueño |
-| 7 | Bodega y, en Bodegas, «Accesos» para Oficina. Artículo de la cosecha (Papaya) con **«Maneja lotes»** encendido. En Inventarios, **«Política de costeo»**: elegir «Promedio ponderado» o «PEPS», según diga el contador, y **«Guardar método»** (también si es el que sale propuesto). **Antes del primer movimiento de bodega**, que es la cosecha de la prueba de salida: después solo se cambia con la autorización de la SAT, y anular lo de prueba no lo suelta | Dueño, con lo que diga el contador |
-| 8 | Ficha del cultivo, **«Editar productos»**: agregar el producto con ese «Artículo de Inventarios» y «Guardar productos». Papaya no lo trae de fábrica | Dueño |
-| 9 | En **Ciclos**, «Nuevo ciclo» (papaya: «Ciclo productivo (planta de vida corta)», no «Anual»): «Producción esperada», solo lo que falta por cosechar, en la unidad del artículo. En su ficha: «Registrar siembra», el presupuesto («Agregar renglón») y «Anotar lo ya gastado». El presupuesto incluye lo ya gastado. Sin producción esperada y presupuesto, el costo del primer corte sale mal | Dueño |
+| 6 | Parcela con su superficie medida y, en la pestaña **Usos**, «Cambiar uso»: «Cultivo anual» o «Cultivo permanente» (la papaya admite los dos). Las fechas, iguales o anteriores a la siembra | Dueña |
+| 7 | Bodega. **Inventarios, Categorías**: cree una, por ejemplo «Cosecha». Artículo de la cosecha (Papaya) en esa categoría, de tipo **«Producto terminado»** (sale propuesto «Mercadería»: cámbielo) y con **«Maneja lotes»** encendido. En Inventarios, **«Política de costeo»**: elegir «Promedio ponderado» o «PEPS», según diga el contador, y **«Guardar método»** (también si es el que sale propuesto). **Antes del primer movimiento de bodega**, que es la cosecha de la prueba de salida: después solo se cambia con la autorización de la SAT, y anular lo de prueba no lo suelta | Dueña, con lo que diga el contador |
+| 8 | Ficha del cultivo, **«Editar productos»**: agregar el producto con ese «Artículo de Inventarios» y «Guardar productos». Si no sale el artículo, su tipo no es «Producto terminado». Papaya no lo trae de fábrica | Dueña |
+| 9 | En **Ciclos**, «Nuevo ciclo» (papaya: «Ciclo productivo (planta de vida corta)», no «Anual»): «Producción esperada», solo lo que falta por cosechar, en la unidad del artículo. En su ficha: «Registrar siembra», el presupuesto («Agregar renglón») y «Anotar lo ya gastado». El presupuesto incluye lo ya gastado. Sin producción esperada y presupuesto, el costo del primer corte sale mal | Dueña |
 | **D** | **Trabajo y pago** | |
-| 10 | **Labores y precios: «Traer las labores de Cultivos» primero.** Luego «Nueva labor», solo para lo que falte. (*) La labor nueva pregunta «¿En qué se trabaja?», sin nada marcado: «En una siembra», «Para toda la finca» o «No es del campo» | Dueño u Oficina |
+| 10 | **Labores y precios: «Traer las labores de Cultivos» primero.** Luego «Nueva labor», solo para lo que falte. La labor nueva pregunta «¿En qué se trabaja?», sin nada marcado: «En una siembra», «Para toda la finca» o «No es del campo». Si la labor no está: **Cultivos, Tipos de labor**; búsquela en las labores sugeridas o agréguela. Vuelva a Labores y precios y elíjala en «En una siembra» | Dueña u Oficina |
 | 11 | En cada labor que se use: «Agregar forma de pago» y «Poner precio», desde la fecha de inicio (no dejar la de hoy). El corte de papaya es la labor **«Corte»**, a destajo por caja: no cree «Corte de papaya» aparte | Oficina |
-| 12 | Puestos, grupo de pago, trabajadores con su fecha de ingreso, cuadrilla desde la fecha de inicio y, en Cuadrillas, «Horario de la empresa», «Fijar horario» para el sábado corto. Después, en Grupos de pago, «Accesos» para Oficina y el caporal | Dueño; Oficina, lo que su rol permite |
+| 12 | Puestos, grupo de pago, cuadrilla desde la fecha de inicio y, en Cuadrillas, «Horario de la empresa», «Fijar horario» para el sábado corto (con horario fijado, un sábado o domingo sin anotar se avisa siempre). Los trabajadores los registra **Oficina**, con su **DPI** y su fecha de ingreso. Si los registra la dueña, no podrá aprobar la primera planilla (salvo «una sola persona»). Quien ya tiene número del IGSS: la dueña lo anota en su ficha. «Accesos» de Grupos de pago, solo para el caporal | Dueña; Oficina, los trabajadores |
 | **E** | **Venta** | |
-| 13 | Cajas, **Venta directa**, «Editar», **«Bodega»** | Dueño |
-| 14 | Producto con su «Artículo de bodega» (el de la cosecha), «Precio de venta (con IVA si aplica)» y «Concepto de ingreso». Forma de venta «Venta de campo», con «Admite crédito» si fía | Dueño |
+| 13 | Cajas, **Venta directa**, «Editar», **«Bodega»** | Dueña |
+| 14 | Producto con su «Artículo de bodega» (el de la cosecha), «Precio de venta (con IVA si aplica)» y «Concepto de ingreso». Forma de venta «Venta de campo», con «Admite crédito» si fía | Dueña |
 | **F** | **Dinero y contabilidad** | |
-| 15 | Al usuario del contador, sus 4 permisos temporales, con la fecha en que se quitan. Importa la nomenclatura y los enlaces firmados | Dueño y contador |
-| 16 | Saldos iniciales. **Contar el efectivo** el primer día, antes de vender y del primer anticipo: en Dinero guardado, «Contar el dinero», «Explicar la diferencia», «Saldo inicial» | Dueño |
+| 15 | Al usuario del contador, sus 4 permisos temporales, con la fecha en que se quitan. El contador pulsa **«Iniciar la contabilidad»** (Contabilidad, Inicio). Importa `contabilidad-nomenclatura-finca.xlsx` y después `contabilidad-enlaces-finca.xlsx`, que es el de una finca con Cultivos (los dos, revisados y firmados) | Dueña y contador |
+| 16 | Saldos iniciales. **Contar el efectivo** el primer día, antes de vender y del primer anticipo: en Dinero guardado, «Contar el dinero», «Explicar la diferencia», «Saldo inicial» | Dueña |
 | 17 | Partida de tipo **Apertura**, después de contar | Contador |
-| 18 | Revisar y, en la empresa, **«Cerrar carga inicial»** | Dueño, con el contador |
+| 18 | Revisar y, en la empresa, **«Cerrar carga inicial»** | Dueña, con el contador |
 
 **Prueba de salida, con los usuarios reales.** Se hace después del paso 14.
 1. El caporal anota un corte y un chapeo en «El día de la cuadrilla», y la pantalla **le pregunta «¿Dónde fue?»**. Si no pregunta, falta el paso 2, 9 o 10.
-2. Oficina abre y corrige ese día (*).
+2. Oficina abre y corrige ese día.
 3. Oficina registra una cosecha.
-4. Oficina vende una caja en el Mostrador.
-5. Oficina calcula una planilla de prueba. En «Avisos» no debe salir «no se pudo comparar con el mínimo», ni (*) labores que no van a ninguna siembra o días sin anotar.
-6. El dueño aprueba, y el costo aparece en la siembra.
+4. Oficina vende una caja en el Mostrador **sin que se pida a la dueña**. Si se pide, falta el tope del paso 5.
+5. Oficina calcula una planilla de prueba. En «Avisos» no debe salir «no se pudo comparar con el mínimo», ni labores que no van a ninguna siembra. Con un solo día anotado saldrán los demás de la semana como sin anotar: es normal. Al aprobar, escriba «Prueba del alta».
+6. La dueña aprueba, y el costo aparece en la siembra.
 7. Se anula todo lo de prueba **antes** del paso 16.
 
-**Cada semana, antes de calcular:** Oficina resuelve las faltas por clasificar y (*) los días sin anotar. **Antes de contar** el efectivo, se anotan los anticipos y las salidas; un anticipo anterior al último conteo entra con fecha de hoy y puede no descontarse en esa planilla.
+**Comprar y pagar con el dinero guardado.** Todo el mismo día y antes de contar.
+1. Oficina registra la factura y pulsa «Completar».
+2. La dueña la autoriza en Cuentas por pagar, Documentos, **con su propio usuario**, desde su teléfono si no está.
+3. Oficina crea la «contraseña de pago» (es el comprobante para el proveedor, no una clave).
+4. En ella, «Pagar con el dinero guardado».
+
+**Personas sin IGSS.** Con la empresa inscrita o en trámite, aprobar pide un motivo. Se corrige así, cada uno con su usuario: Oficina anota el DPI en Contactos; la dueña cambia la afiliación en la ficha (eso no le impide aprobar); Oficina recalcula; la dueña aprueba.
+
+**Cada semana, antes de calcular:** Oficina resuelve las faltas por clasificar y los días sin anotar. **Antes de contar** el efectivo, se anotan los anticipos y las salidas; un anticipo anterior al último conteo entra con fecha de hoy y puede no descontarse en esa planilla. Al afiliar tarde a alguien, no le descuente de golpe las cuotas atrasadas: consúltelo con el contador.
 
 > **Respuesta del representante del usuario (2026-12-26): hallazgos del alta.** Con Cultivos activo y los jornales saliendo de Planilla, toda labor nueva responde «¿En qué se trabaja?»: en una siembra (se enlaza), para toda la finca o no es del campo. Las enlazadas guardan «Trabajo común del campo», así que lo anotado sin siembra se reparte (lo confirma `contador-guatemala`). El caporal no enlaza nada. Las labores sin responder se avisan al calcular y al aprobar, sin bloquear. Los días sin anotar se avisan una vez por planilla, por cuadrilla y persona; aprobar así pide un solo motivo, que cada empresa puede apagar, pero la lista queda siempre en la auditoría. Un día en blanco nunca se llama «falta». Una localidad sin departamento permite calcular, pero no aprobar, y eso es fijo porque el salario mínimo es de ley; no cambia P-12, que trata de quien paga menos a sabiendas. Si falta la cifra del mínimo de una fecha, se pide motivo. Oficina suma `planilla.labores.crear` y `planilla.dias-de-cuadrilla.crear` (100 permisos): crea la labor con su precio y corrige o completa el día; sigue sin aprobar. La caja sin bodega no se asigna sola: el mensaje dice quién la arregla y la hoja lo pide antes de vender. La hoja de alta se reescribe en el orden real, con quién hace cada paso y una prueba de salida. Principios: el día de pago no se detiene por algo dudoso, se bloquea solo donde alguien cobraría de menos sin que nadie lo sepa, y el caporal anota en minutos. El dueño puede revertirlo.
+
+> **Respuesta del representante del usuario (2026-12-26): segundo ensayo del alta.** El tope del cobro sin caja sigue naciendo en Q0.00, pero el alta lo pregunta y la dueña lo fija antes de crear a otra persona con acceso total; así Oficina vende sola y nadie presta su contraseña. Oficina suma ver rubros y ver y crear tipos de labor (103 permisos): crea sola una labor de siembra. Un sábado o domingo con horario fijado se espera siempre; sin horario, rige la regla de las últimas semanas. Si la empresa está inscrita en el IGSS o en trámite, aprobar con personas sin afiliar pide un motivo por planilla, desde la primera; cada empresa puede apagarlo, pero el aviso y la lista en la auditoría quedan. No bloquea el cálculo ni el pago, y P-2 y P-15 no cambian. Una compra pagada con el dinero guardado la registra y paga Oficina, y la autoriza la dueña con su propio usuario. El IRTRA no se apaga solo (dictamen del contador): al elegir «Agrícola» se avisa antes de guardar, con un botón para apagarlo. Subir topes y apagar funciones usan la regla de BLOQUEO-30, cada uno con su permiso (`controles.configurar` y `funciones.configurar`): solo bloquea que otra persona haya perdido ese permiso en esa empresa. Lo demás se corrige en la hoja. Principios: cada quien trabaja con su usuario, se avisa donde alguien cobraría de menos sin saberlo y la segunda persona se queda donde hay dinero. El dueño puede revertirlo.
+
+**ALTA-3: cómo quedó (2026-12-26)**
+
+Hecho, servidor y pantallas, sin migración ni permisos nuevos del sistema; falta verlo en la aplicación. El costo de la cosecha va aparte (COSTO-ANULADO).
+
+- *Decisiones al programar:* el motivo sin IGSS se pide en las planillas que calculan cuotas (todas menos aguinaldo y Bono 14) y sale de los recibos calculados; el DPI que se muestra es el de hoy. Con la inscripción en trámite, el aviso dice «La inscripción de la empresa está en trámite» en vez de «La empresa está inscrita»; con una sola persona, va en singular. El aviso del IRTRA sale mientras la actividad sea «Agrícola» y la casilla esté encendida, también en una empresa ya configurada (no le cambia nada). «Al» se corre al cambiar «Del» en la pantalla, sin tocar el servidor.
+- *Pendientes:* `abogado-laboral-guatemala` revisa los textos del sábado y del IGSS; `agronomo-guatemala`, el pie de los días sin anotar; `seguridad`, el bloqueo de 30 días de funciones y topes. Cotejar los Acuerdos 1529 (IGSS) y 3-2024 (IRTRA) y el artículo de cuotas atrasadas; no se citan en pantalla hasta entonces.
+- *Anotado, sin programar:* «Crear también en Cultivos» desde la labor, «¿Ya tiene número del IGSS?», la lista «Pendientes del IGSS», recalcular solo, el monto que se habría cotizado y «Pagar de contado» (§30 del diseño de dinero guardado).
 
 **Ventas sin factura (M3)**
 

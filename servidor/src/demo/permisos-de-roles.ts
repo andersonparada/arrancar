@@ -81,6 +81,9 @@ export const OFICINA_DE_LA_FINCA = [
   'parcelas.parcelas.ver',
   'cultivos.ciclos.ver',
   'cultivos.labores.ver',
+  // Si la labor de siembra no está, la agrega al catálogo de Cultivos. No la edita ni la elimina.
+  'cultivos.rubros.ver',
+  ...de('cultivos.tipos-de-labor', 'ver', 'crear'),
   ...de('cultivos.cosechas', 'ver', 'crear'),
   // La finca es pequeño contribuyente y no retiene: no se le ofrecen retenciones ni constancias.
 ].filter((permiso) => permiso !== 'libro-de-compras.retenciones.ver');

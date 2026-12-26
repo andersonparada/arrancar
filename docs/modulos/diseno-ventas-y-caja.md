@@ -10442,10 +10442,18 @@ después; cuenta la más reciente y de su fecha corren los 30 días. En cajas co
 
 **Pendiente.**
 
-- **Para el `representante-del-usuario`:** `perdidas-de-acceso.drizzle.ts` (apagar funciones y subir topes) sigue
-  bloqueando por cualquier pérdida de acceso de la cuenta, sin mirar permiso ni empresa. ¿Se pasa a esta regla con
-  `controles.configurar` o se deja conservador?
+- Apagar funciones y subir topes: resuelto en ALTA-3 (abajo).
 - La ficha de un pago muestra «Entregado el» y «En libros» sin explicar la diferencia: la explicación sale al corregir.
   La ficha la cambia otra rama.
 - Ver en la aplicación la ventana bloqueada y «Pagar» a 360 px.
 
+> **Respuesta del representante del usuario (2026-12-26): segundo ensayo del alta, punto 6.** Subir topes y apagar
+> funciones usan la regla de BLOQUEO-30, cada uno con su permiso (`cuentas-por-cobrar.controles.configurar` y
+> `cuentas-por-cobrar.funciones.configurar`, no `controles.configurar` para todo): solo bloquea que **otra** persona haya
+> perdido ese permiso en **esa** empresa. El texto lleva la fecha y la duda, como en las demás ventanas. No cambian los
+> 30 días, la regla de quien fue creado hace poco ni que Soporte no se autoaprueba. Es fijo, sin configuración: apagarlo
+> sería quitar el control. La propia hoja de alta manda quitarle permisos al contador después del primer cierre; antes eso
+> dejaba a una dueña sola 30 días sin poder subir el tope, sin proteger nada. El dueño puede revertirlo.
+
+**Hecho en ALTA-3 (2026-12-26).** `PreparadorDeAutorizacion` usa `perdidasDeAccesoEnLosUltimosDias` con el permiso que ya
+recibe; `PerdidasDeAccesoDrizzle` se borró. Falta la revisión de `seguridad`.

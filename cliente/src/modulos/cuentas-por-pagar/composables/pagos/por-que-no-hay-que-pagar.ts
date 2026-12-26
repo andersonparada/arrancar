@@ -17,6 +17,8 @@ interface Paso {
   permiso: string;
   enlace: string;
   ruta: string;
+  /** Qué hacer si quien mira no tiene el permiso del paso. */
+  sinPermiso?: string;
 }
 
 const documentos = (n: number): string => (n === 1 ? '1 documento' : `${n} documentos`);
@@ -35,6 +37,7 @@ const PASOS: Paso[] = [
     permiso: 'cuentas-por-pagar.documentos.autorizar',
     enlace: 'Ir a Documentos',
     ruta: 'cuentas-por-pagar.documentos',
+    sinPermiso: 'Pídale a quien autoriza las compras que entre con su usuario.',
   },
   {
     cantidad: 'sinContrasena',
@@ -53,12 +56,17 @@ export const NADA_DETENIDO =
 export const nadaEsperaPago = (conteo: { traido: boolean; motivos: readonly MotivoSinPagos[] }): boolean =>
   conteo.traido && conteo.motivos.length === 0;
 
+function motivoDe(paso: Paso, cantidad: number, puede: boolean): MotivoSinPagos {
+  const enlace = puede ? { texto: paso.enlace, destino: { name: paso.ruta } } : null;
+  const queHacer = puede || !paso.sinPermiso ? '' : ` ${paso.sinPermiso}`;
+  return { texto: `${paso.describir(cantidad)}${queHacer}`, enlace };
+}
+
 /** Por qué no aparece ningún proveedor: cada paso con documentos detenidos, con su enlace si se puede dar. */
 export const motivosSinPagos = (
   detenidos: DocumentosDetenidos,
   puede: (permiso: string) => boolean,
 ): MotivoSinPagos[] =>
-  PASOS.filter(({ cantidad }) => detenidos[cantidad] > 0).map((paso) => ({
-    texto: paso.describir(detenidos[paso.cantidad]),
-    enlace: puede(paso.permiso) ? { texto: paso.enlace, destino: { name: paso.ruta } } : null,
-  }));
+  PASOS.filter(({ cantidad }) => detenidos[cantidad] > 0).map((paso) =>
+    motivoDe(paso, detenidos[paso.cantidad], puede(paso.permiso)),
+  );

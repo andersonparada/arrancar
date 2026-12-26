@@ -33,6 +33,7 @@ const renglon = defineModel<RenglonDeProducto>({ required: true });
       :opciones="articulos"
       requerido
       texto-vacio="Elija el artículo"
+      ayuda="Solo salen los artículos activos de tipo «Producto terminado». Si no ve el suyo, cambie su tipo en Inventarios."
       :error="errores.articuloId"
     />
     <div class="grid gap-4 sm:grid-cols-2">

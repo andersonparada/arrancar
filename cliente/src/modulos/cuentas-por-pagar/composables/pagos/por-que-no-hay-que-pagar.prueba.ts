@@ -25,6 +25,15 @@ describe('por qué no hay a quién pagar', () => {
     expect(motivo).toEqual({ texto: 'Hay 1 documento por completar.', enlace: null });
   });
 
+  it('a quien no puede autorizar le dice a quién pedírselo', () => {
+    const [motivo] = motivosSinPagos({ ...NADA, porAutorizar: 1 }, () => false);
+
+    expect(motivo).toEqual({
+      texto: 'Hay 1 documento por autorizar. Pídale a quien autoriza las compras que entre con su usuario.',
+      enlace: null,
+    });
+  });
+
   it('sin nada detenido no inventa motivos', () => {
     expect(motivosSinPagos(NADA, () => true)).toEqual([]);
   });
