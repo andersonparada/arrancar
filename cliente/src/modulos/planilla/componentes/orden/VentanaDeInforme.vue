@@ -57,10 +57,19 @@ const porPlanilla = computed(() => ventana.value?.edicion.planillaId !== null);
         v-model="ventana.edicion.acuse"
         etiqueta="Acuse de recibo"
         :longitud-maxima="150"
+        contar
         ayuda="Sello, número de registro o quién recibió. Puede anotarlo después."
         :error="errores.acuse"
       />
-      <CampoTexto v-model="ventana.edicion.notas" etiqueta="Notas" multilinea :longitud-maxima="300" />
+      <CampoTexto
+        v-model="ventana.edicion.notas"
+        etiqueta="Notas"
+        multilinea
+        :longitud-maxima="300"
+        contar
+        ayuda="No escriba datos del proceso ni nombres."
+        :error="errores.notas"
+      />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="pantalla.cerrar">Cancelar</BotonBase>

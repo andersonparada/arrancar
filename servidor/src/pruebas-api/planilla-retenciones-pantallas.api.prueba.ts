@@ -42,6 +42,13 @@ describe('cuánto se puede pedir liberar', () => {
   });
 });
 
+const queLiberan = async (): Promise<string[]> => {
+  const url = `/api/planilla/descuentos/${base.embargoId}/liberaciones/resoluciones?lineaDeReciboId=${base.linea.id}`;
+  const respuesta = await x.get(url);
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+  return respuesta.cuerpo.resolucionIds as string[];
+};
+
 describe('a quién se entrega y qué frena', () => {
   it('dice el receptor sin dejar escribirlo y niega a quien no puede pagar o no ve embargos', async () => {
     const destino = await x.get(`/api/planilla/retenciones/destino?descuentoId=${base.embargoId}`);
@@ -63,10 +70,18 @@ describe('a quién se entrega y qué frena', () => {
     expect((await soloVe.get(url)).estado).toBe(403);
   });
 
-  it('una orden de no pagar se dice como motivo del freno', async () => {
+  it('una orden de no pagar se dice como motivo del freno y no se ofrece para liberar', async () => {
     expect((await lineaEnLaLista(x, base.linea.id)).frenos).not.toContain('no_pagar');
-    await registrarLevantamiento(x, base.embargoId, { tipo: 'no_pagar', destinoDeLoRetenido: null, firmeza: null });
+    const antes = await queLiberan();
+    const noPagar = await registrarLevantamiento(x, base.embargoId, {
+      tipo: 'no_pagar',
+      destinoDeLoRetenido: null,
+      firmeza: null,
+    });
 
     expect((await lineaEnLaLista(x, base.linea.id)).frenos).toContain('no_pagar');
+    // Las del mismo día siguen sirviendo, como en la base; la de no pagar, nunca.
+    expect(await queLiberan()).toEqual(antes);
+    expect(antes).not.toContain(noPagar);
   });
 });

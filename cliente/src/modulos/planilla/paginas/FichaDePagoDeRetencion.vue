@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
@@ -10,13 +11,15 @@ import SenalesDelPago from '../componentes/retenciones/SenalesDelPago.vue';
 import VentanaDeComprobante from '../componentes/retenciones/VentanaDeComprobante.vue';
 import { numeroDelPago } from '../composables/orden/numero-del-pago';
 import { detallesDelPago } from '../composables/retenciones/detalles-del-pago';
+import { usarRutaAnterior } from '../composables/retenciones/usar-volver';
+import { volverDelPago } from '../composables/retenciones/volver';
 import { usarFichaDePagoDeRetencion } from '../composables/retenciones/usar-ficha-de-pago-de-retencion';
 
 const props = defineProps<{ pagoId: string }>();
 const { pago, cargando, editable, avisos, anulacion, comprobante, consecuencias } = usarFichaDePagoDeRetencion(
   props.pagoId,
 );
-const volver = { texto: 'Volver a Descuentos', ruta: { name: 'planilla.descuentos' } };
+const volver = volverDelPago(usarRutaAnterior(), usarSesion().puede('planilla.descuentos.ver'));
 </script>
 
 <template>

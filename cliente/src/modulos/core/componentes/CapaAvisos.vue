@@ -1,11 +1,25 @@
 <script setup lang="ts">
+import { watch } from 'vue';
 import { CircleCheck, CircleAlert, Info, X } from 'lucide-vue-next';
 import { RouterLink } from 'vue-router';
 import { usarAvisos } from '../almacenes/avisos';
+import { esToqueRepetido } from '../utilidades/toque-repetido';
 import BotonBase from './BotonBase.vue';
 import VentanaModal from './VentanaModal.vue';
 
 const avisos = usarAvisos();
+
+// En el celular «Aceptar» aparece justo donde estaba el botón que abrió la pregunta: un doble toque no la contesta.
+let abiertaEn = 0;
+watch(
+  () => avisos.confirmacion,
+  (solicitud) => {
+    if (solicitud) abiertaEn = performance.now();
+  },
+);
+const aceptar = (): void => {
+  if (!esToqueRepetido(abiertaEn, performance.now())) avisos.responderConfirmacion(true);
+};
 const iconos = { exito: CircleCheck, error: CircleAlert, info: Info };
 const colores = {
   exito: 'bg-campo-800 text-white',
@@ -67,10 +81,7 @@ const colores = {
       <BotonBase variante="secundario" @click="avisos.responderConfirmacion(false)">
         {{ avisos.confirmacion?.textoCancelar }}
       </BotonBase>
-      <BotonBase
-        :variante="avisos.confirmacion?.peligroso ? 'peligro' : 'primario'"
-        @click="avisos.responderConfirmacion(true)"
-      >
+      <BotonBase :variante="avisos.confirmacion?.peligroso ? 'peligro' : 'primario'" @click="aceptar">
         {{ avisos.confirmacion?.textoConfirmar }}
       </BotonBase>
     </template>

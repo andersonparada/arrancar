@@ -35,15 +35,22 @@ function usarResultado() {
 function usarDestino() {
   const avisos = usarAvisos();
   const destino = ref<DestinoDeRetencion | null>(null);
-  const cargar = async (descuentoId: string): Promise<void> => {
-    destino.value = null;
+  const fallo = ref(false);
+  const limpiar = (): void => void ((destino.value = null), (fallo.value = false));
+  const fallar = (error: unknown, porOmision: string): void => {
+    fallo.value = true;
+    avisos.error(error instanceof Error ? error.message : porOmision);
+  };
+  /** `sigue` descarta la respuesta de una ventana que ya se cerró: nombraría a otro. */
+  const cargar = async (descuentoId: string, sigue: () => boolean): Promise<void> => {
     try {
-      destino.value = await apiRetenciones.destino(descuentoId);
+      const respuesta = await apiRetenciones.destino(descuentoId);
+      if (sigue()) destino.value = respuesta;
     } catch (error) {
-      avisos.error(error instanceof Error ? error.message : 'No se pudo saber a quién se entrega.');
+      if (sigue()) fallar(error, 'No se pudo saber a quién se entrega.');
     }
   };
-  return { destino, cargar };
+  return { destino, fallo, limpiar, fallar, cargar };
 }
 
 interface Envio {
@@ -85,31 +92,30 @@ async function lineasDeHoy(ids: ReadonlySet<string>) {
  * entonces no se puede pagar.
  */
 function usarPuestaAlDia(edicion: Ref<EdicionDePagoDeRetencion>) {
-  const avisos = usarAvisos();
-  const { destino, cargar } = usarDestino();
+  const { destino, fallo, limpiar, fallar, cargar } = usarDestino();
   let grupo: GrupoDeRetencion | null = null;
 
   async function ponerAlDia(conservarMarcas: boolean): Promise<void> {
     const actual = grupo;
     if (!actual) return;
-    destino.value = null;
+    limpiar();
     try {
       const lineas = await lineasDeHoy(new Set(actual.lineas.map(({ lineaId }) => lineaId)));
       if (grupo !== actual) return;
       edicion.value = conLineasAlDia(edicion.value, lineas, { conservarMarcas });
-      await cargar(actual.descuentoId);
+      await cargar(actual.descuentoId, () => grupo === actual);
     } catch (error) {
-      avisos.error(error instanceof Error ? error.message : 'No se pudo revisar lo retenido. Cierre y vuelva a abrir.');
+      if (grupo === actual) fallar(error, 'No se pudo revisar lo retenido. Cierre y vuelva a abrir.');
     }
   }
   const elegirGrupo = (nuevo: GrupoDeRetencion | null): void => void (grupo = nuevo);
-  return { destino, ponerAlDia, elegirGrupo };
+  return { destino, fallo, ponerAlDia, elegirGrupo };
 }
 
 /** La ventana: se abre con lo del grupo y enseguida lo pone al día. */
 function usarVentana(errores: Ref<Record<string, string>>) {
   const edicion = ref<EdicionDePagoDeRetencion>(cerrada());
-  const { destino, ponerAlDia, elegirGrupo } = usarPuestaAlDia(edicion);
+  const { destino, fallo, ponerAlDia, elegirGrupo } = usarPuestaAlDia(edicion);
   const abrir = (grupo: GrupoDeRetencion): Promise<void> => {
     errores.value = {};
     elegirGrupo(grupo);
@@ -120,7 +126,7 @@ function usarVentana(errores: Ref<Record<string, string>>) {
     elegirGrupo(null);
     edicion.value = cerrada();
   };
-  return { edicion, destino, abrir, cerrar, ponerAlDia };
+  return { edicion, destino, fallo, abrir, cerrar, ponerAlDia };
 }
 
 /** Pagar lo retenido de un grupo: elegir, revisar y confirmar. Un doble toque no paga dos veces. */
@@ -130,7 +136,7 @@ export function usarPagoDeRetencion(alTerminar: () => Promise<void>) {
   const { enviando, errores } = formulario;
   const salida = usarResultado();
   const enviarPago = usarEnvioDelPago({ formulario, conBancos: medios.bancosActivo, registrar: salida.registrar });
-  const { edicion, destino, abrir, cerrar, ponerAlDia } = usarVentana(errores);
+  const { edicion, destino, fallo, abrir, cerrar, ponerAlDia } = usarVentana(errores);
   let ocupado = false;
 
   async function guardar(): Promise<void> {
@@ -146,5 +152,5 @@ export function usarPagoDeRetencion(alTerminar: () => Promise<void>) {
     await alTerminar();
   }
 
-  return { edicion, destino, medios, errores, enviando, abrir, cerrar, guardar, ...salida };
+  return { edicion, destino, fallo, medios, errores, enviando, abrir, cerrar, guardar, ...salida };
 }

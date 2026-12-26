@@ -41,7 +41,7 @@ async function autorizacionesDe(pagoId: string): Promise<AutorizacionDelPago[]> 
   const { rows } = await transaccionEnCurso().execute<Fila<AutorizacionDelPago>>(sql`
     select x.por, ${nombreDe(sql`x.resuelta_por`)} as nombre,
            (u.creado_en at time zone 'America/Guatemala')::date::text as "usuarioDesde",
-           (x.resuelta_en at time zone 'America/Guatemala')::date::text as "autorizadaEl",
+           to_char(x.resuelta_en at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as "autorizadaEl",
            ${ultimoCambioDeContrasenaAntes(sql`x.resuelta_por`, sql`x.resuelta_en`)} as "ultimoCambioDeContrasena",
            ${contrasenaPuestaPorOtroAntes(sql`x.resuelta_por`, sql`x.resuelta_en`)} as "contrasenaPuestaPorOtro"
       from (${liberaciones(pagoId)} union all ${cambioDeEntrega(pagoId)}) x

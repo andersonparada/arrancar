@@ -3,6 +3,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import { fechaDeHoy } from '../../composables/cifras/fecha-de-hoy';
 import { ayudaDeLaFechaDeAnulacion } from '../../composables/planillas/ayuda-de-anulacion';
 import type { EdicionDeAnulacionDePago } from '../../composables/pagos/anulacion-de-pago';
 
@@ -17,6 +18,7 @@ defineProps<{
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeAnulacionDePago>({ required: true });
+const hoy = fechaDeHoy();
 const conContabilidad = usarSesion().moduloActivo('contabilidad');
 </script>
 
@@ -43,6 +45,7 @@ const conContabilidad = usarSesion().moduloActivo('contabilidad');
         v-model="edicion.fecha"
         etiqueta="Fecha de la anulación"
         tipo="date"
+        :maximo="hoy"
         :error="errores.fecha"
         :ayuda="ayudaDeLaFechaDeAnulacion(conContabilidad)"
       />

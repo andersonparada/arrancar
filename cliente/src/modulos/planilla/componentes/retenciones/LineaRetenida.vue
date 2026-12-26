@@ -19,7 +19,9 @@ const emit = defineEmits<{ liberar: [] }>();
       </span>
       <span class="tabular-nums">
         Por pagar {{ linea.porPagar === null ? '—' : formatearMonto(linea.porPagar) }}
-        <template v-if="estaFrenada(linea)">(en disputa {{ formatearMonto(linea.frenado) }})</template>
+        <template v-if="estaFrenada(linea)"
+          >(en disputa {{ linea.frenado === null ? '—' : formatearMonto(linea.frenado) }})</template
+        >
       </span>
     </p>
     <p v-for="texto in explicacionesDeLaLinea(linea)" :key="texto" class="text-amber-800 dark:text-amber-200">

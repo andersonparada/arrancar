@@ -29,16 +29,21 @@ export function sumar(montos: readonly (string | null)[]): string | null {
   return centavosATexto(montos.reduce((suma, monto) => suma + (aCentavos(monto!) ?? 0), 0));
 }
 
-/** Lo que hoy quien mira puede pagar de una línea: la parte libre y la liberada. */
-export const pagableDe = ({ sinDisputa, liberada }: Retencion): (string | null)[] => [
-  sinDisputa.puedePagar ? sinDisputa.monto : '0',
-  liberada.puedePagar ? liberada.monto : '0',
-];
+/** Sin `planilla.montos.ver` las cifras llegan en nulo: tampoco se puede pagar. */
+export const veLosMontos = ({ retenido }: { retenido: string | null }): boolean => retenido !== null;
+
+/** Lo que hoy quien mira puede pagar de una línea: la parte libre y la liberada; sin ver montos no consta. */
+export const pagableDe = (linea: Retencion): (string | null)[] => {
+  if (!veLosMontos(linea)) return [null];
+  const { sinDisputa, liberada } = linea;
+  return [sinDisputa.puedePagar ? sinDisputa.monto : '0', liberada.puedePagar ? liberada.monto : '0'];
+};
 
 export const sePuedePagar = (linea: Retencion): boolean => linea.sinDisputa.puedePagar || linea.liberada.puedePagar;
 
-/** Algo de la línea sigue sin poder salir; sin ver montos no consta. */
-export const estaFrenada = ({ frenado }: Retencion): boolean => Number(frenado ?? 0) > 0;
+/** Algo de la línea sigue sin poder salir; sin ver montos, lo dicen los frenos que manda el servidor. */
+export const estaFrenada = ({ frenado, frenos }: Retencion): boolean =>
+  frenado === null ? frenos.length > 0 : Number(frenado) > 0;
 
 export const claveDe = (linea: Retencion): string =>
   esDeEmbargo(linea) ? `orden:${linea.descuentoId}` : `tercero:${linea.beneficiario.id ?? linea.descuentoId}`;

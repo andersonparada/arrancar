@@ -19,6 +19,8 @@ import PeriodosDelPago from './PeriodosDelPago.vue';
 /** Pagar lo retenido. A quién va lo dice el servidor: aquí no se escribe. */
 defineProps<{
   destino: DestinoDeRetencion | null;
+  /** No se pudo revisar: no hay que seguir esperando. */
+  fallo: boolean;
   medios: ReturnType<typeof usarMediosDePago>;
   errores: Record<string, string>;
   enviando: boolean;
@@ -35,7 +37,8 @@ const avisos = computed(() => avisosDeLoElegido(edicion.value));
   <VentanaModal :abierta="edicion.abierta" titulo="Pagar lo retenido" ancha @cerrar="emit('cerrar')">
     <form id="form-pago-retencion" class="space-y-4" @submit.prevent="emit('guardar')">
       <div class="rounded-xl bg-tierra-100 p-3 text-sm dark:bg-tierra-800" aria-live="polite">
-        <p v-if="!destino" role="status">Buscando a quién se entrega…</p>
+        <p v-if="fallo" role="alert">No se pudo saber a quién se entrega. Cierre y vuelva a abrir.</p>
+        <p v-else-if="!destino" role="status">Buscando a quién se entrega…</p>
         <p v-else class="wrap-break-word">
           Se entrega a <strong>{{ destino.receptor }}</strong>
           <template v-if="destino.cuentaDeEntrega">, cuenta {{ destino.cuentaDeEntrega }}</template>

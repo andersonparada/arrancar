@@ -14,15 +14,15 @@ export const TEXTOS_DE_LA_RETENCION: Readonly<Record<MotivoDeAviso, string>> = {
     'retenido queda en disputa. Resuelva las solicitudes pendientes.',
 };
 
-const SI_LO_ALCANZA = 'y todavía no lo entregó, no lo entregue y anule el pago; si ya lo entregó, informe al juzgado.';
+const SIN_ENTREGAR = 'y todavía no lo entregó, no lo entregue y anule el pago; si ya lo entregó, informe';
 
 /** Los mismos avisos cuando el pago ya quedó registrado: ya no se puede decir «no pague». */
 export const TEXTOS_TRAS_PAGAR: Readonly<Record<MotivoDeAviso, string>> = {
   alimentos_posteriores:
     'Después de retener este dinero llegó una orden de alimentos. Revise su oficio. ' +
-    `Si alcanza este dinero ${SI_LO_ALCANZA}`,
+    `Si menciona pensiones vencidas o dinero ya retenido ${SIN_ENTREGAR} al juzgado.`,
   otra_orden_de_alimentos:
     'Después de retener este dinero llegó otra orden de alimentos. Lea su oficio. ' +
-    `Si alcanza este dinero ${SI_LO_ALCANZA}`,
+    `Si alcanza este dinero o manda no entregarlo ${SIN_ENTREGAR} a los dos juzgados.`,
   sin_medir: TEXTOS_DE_LA_RETENCION.sin_medir,
 };

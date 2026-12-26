@@ -4,6 +4,8 @@ import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiRetenciones, type PagoDeRetencion } from '../../servicios/retenciones.api';
 import { usarInformes } from '../orden/usar-informes';
 import { usarLiberacion } from './usar-liberacion';
+import { avisoDeUrgentes } from './textos-de-retenciones';
+import { vacioDeRetenciones } from '../../ayuda';
 import { usarPagoDeRetencion } from './usar-pago-de-retencion';
 import { usarRetenciones } from './usar-retenciones';
 
@@ -15,6 +17,10 @@ export function usarPantallaDeRetenciones() {
   const alTerminar = async (): Promise<void> => void (await Promise.all([lista.cargar(), pagos.cargar()]));
   return {
     ...lista,
+    urgentes: computed(() =>
+      lista.filtro.value === 'falta_informar' ? null : avisoDeUrgentes(lista.datos.value?.faltaInformar ?? []),
+    ),
+    vacio: vacioDeRetenciones(sesion.puede('planilla.embargos.ver')),
     pagos: pagos.datos,
     pago: usarPagoDeRetencion(alTerminar),
     liberacion: usarLiberacion(alTerminar),

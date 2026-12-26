@@ -18,7 +18,8 @@ const { edicion, errores, enviando, opciones, resoluciones, maximo, porQueNo } =
         {{ edicion.linea.trabajador.nombre }}: en disputa {{ formatearMonto(edicion.linea.frenado) }}.
       </p>
       <p v-if="resoluciones && !opciones.length" class="text-sm" role="status">
-        Primero registre la resolución del juzgado en la ficha de la orden.
+        Ninguna resolución registrada permite liberar este dinero. Hace falta una que mande entregarlo, posterior a toda
+        orden de no pagar: regístrela en la ficha de la orden.
       </p>
       <CampoSelector
         v-model="edicion.resolucionId"

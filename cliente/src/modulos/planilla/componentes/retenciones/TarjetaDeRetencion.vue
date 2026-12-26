@@ -3,7 +3,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { sePuedePagar, type GrupoDeRetencion } from '../../composables/retenciones/grupos-de-retencion';
+import { sePuedePagar, veLosMontos, type GrupoDeRetencion } from '../../composables/retenciones/grupos-de-retencion';
 import type { Retencion } from '../../servicios/retenciones.tipos';
 import LineaRetenida from './LineaRetenida.vue';
 
@@ -50,7 +50,8 @@ const cifras = () =>
     </ul>
     <div class="flex flex-wrap gap-2">
       <span v-if="grupo.lineas.some(sePuedePagar)" v-permiso="'planilla.retenciones.pagar'" class="contents">
-        <BotonBase @click="emit('pagar')">Pagar</BotonBase>
+        <BotonBase v-if="veLosMontos(grupo)" @click="emit('pagar')">Pagar</BotonBase>
+        <p v-else class="self-center text-sm">Para pagar necesita también el permiso de ver montos.</p>
       </span>
       <RouterLink
         v-if="grupo.esEmbargo && conFicha"

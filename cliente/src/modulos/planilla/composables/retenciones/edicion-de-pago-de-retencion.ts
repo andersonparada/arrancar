@@ -163,5 +163,5 @@ export function resumenDelPago(edicion: EdicionDePagoDeRetencion, receptor: stri
   const liberado = loElegido(edicion).liberadas.length
     ? ['Revise bien antes de confirmar: si hay un error, tendrá que anularlo otra persona.']
     : [];
-  return [frase, ...avisosDeLoElegido(edicion).map(({ detalle }) => detalle), ...liberado].join(' ');
+  return [frase, ...avisosDeLoElegido(edicion).map(({ detalle }) => detalle), ...liberado].join('\n\n');
 }

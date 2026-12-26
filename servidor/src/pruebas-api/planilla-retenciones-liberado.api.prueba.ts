@@ -85,6 +85,8 @@ describe('las señales de la ficha', () => {
     expect(ficha.cuerpo.senales.autorizaciones).toMatchObject([
       { por: 'liberacion', nombre: 'Segunda Persona', contrasenaPuestaPorOtro: false },
     ]);
+    // Con su hora: la ficha no puede inventarla a partir del día.
+    expect(ficha.cuerpo.senales.autorizaciones[0].autorizadaEl).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
     expect(ficha.cuerpo.senales.autorizaciones[0].usuarioDesde).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 

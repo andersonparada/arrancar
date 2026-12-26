@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { EmbargosControlador } from './embargos.controlador.js';
 import {
+  esquemaConsultaDeLasQueLiberan,
   esquemaConsultaDeLoLiberable,
   esquemaDecision,
   esquemaDevolucion,
@@ -44,6 +45,11 @@ function rutasDeLiberaciones(controlador: EmbargosControlador): FastifyPluginAsy
       schema: { tags, params: esquemaParamsDeOrden, querystring: esquemaConsultaDeLoLiberable },
       preHandler,
       handler: controlador.liberable,
+    });
+    app.get(`${RUTA_DE_LA_ORDEN}/liberaciones/resoluciones`, {
+      schema: { tags, params: esquemaParamsDeOrden, querystring: esquemaConsultaDeLasQueLiberan },
+      preHandler,
+      handler: controlador.queLiberan,
     });
     app.post(`${RUTA_DE_LA_ORDEN}/liberaciones`, {
       schema: { tags, params: esquemaParamsDeOrden, body: esquemaLiberacion },

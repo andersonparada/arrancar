@@ -12,6 +12,8 @@ import SeccionDeResoluciones from '../componentes/orden/SeccionDeResoluciones.vu
 import VentanasDeLaFicha from '../componentes/orden/VentanasDeLaFicha.vue';
 import SolicitudesPendientes from '../componentes/embargos/SolicitudesPendientes.vue';
 import { detallesDeLaOrden } from '../composables/embargos/detalles-de-autorizacion';
+import { usarRutaAnterior } from '../composables/retenciones/usar-volver';
+import { volverDeLaOrden } from '../composables/retenciones/volver';
 import { usarAtajosDeLaFicha } from '../composables/orden/usar-atajos-de-la-ficha';
 import { usarFichaDeOrden } from '../composables/orden/usar-ficha-de-orden';
 
@@ -19,7 +21,7 @@ const props = defineProps<{ descuentoId: string }>();
 const ficha = usarFichaDeOrden(props.descuentoId);
 const { datos, cargando, orden, acciones, historia, persona, correccion, decision } = ficha;
 const atajos = usarAtajosDeLaFicha(ficha);
-const volver = { texto: 'Volver a Descuentos', ruta: { name: 'planilla.descuentos' } };
+const volver = volverDeLaOrden(usarRutaAnterior());
 </script>
 
 <template>

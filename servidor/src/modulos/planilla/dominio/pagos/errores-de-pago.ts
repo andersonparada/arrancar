@@ -218,7 +218,7 @@ export class FechaDePagoInvalida extends DatoInvalido {
   readonly codigo = 'fecha_de_pago_invalida';
 
   constructor() {
-    super('La fecha debe ser AAAA-MM-DD y no puede ser futura.');
+    super('Escriba la fecha completa; no puede ser posterior a hoy.');
   }
 }
 
