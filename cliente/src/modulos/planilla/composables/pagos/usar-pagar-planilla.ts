@@ -12,16 +12,14 @@ import { diaPorGuardar, paraAnotarHoy } from './anotar-hoy';
 import { usarClaveDeIntento } from './clave-de-intento';
 import { usarBloqueoDelPago } from './usar-bloqueo-del-pago';
 import {
-  avisoDelDiaDePago,
   avisoDeExcesoEnElRetiro,
   edicionDePagoVacia,
   formasDisponibles,
   type FormaDeEleccion,
   problemasDelPago,
-  resumenDelPago,
-  type DatosDelResumen,
   type EdicionDePago,
 } from './edicion-de-pago';
+import { avisoDelDiaDePago, resumenDelPago, type DatosDelResumen } from './resumen-del-pago';
 import { enviarElPago, type ResultadoDelPago } from './enviar-pago';
 import { unicaOpcion } from './opciones-de-medios';
 import { alternarRecibo, buscarPorNombre, recibosPorPagar, totalDeLosElegidos } from './seleccion-de-recibos';

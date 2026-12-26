@@ -119,12 +119,16 @@ interface ConClave {
 }
 
 export interface DatosDeTransferencia extends ConClave {
+  /** `AAAA-MM-DD`; si falta, el servidor pone hoy. */
+  fecha?: string;
   reciboIds: string[];
   cuentaBancariaId: string;
   referencia?: string;
 }
 
 export interface DatosDeCheques extends ConClave {
+  /** `AAAA-MM-DD`; si falta, el servidor pone hoy. */
+  fecha?: string;
   cheques: { reciboId: string; chequeraId: string }[];
 }
 
@@ -151,6 +155,8 @@ export interface DatosDeRetiro extends ConClave {
 }
 
 export interface DatosDeReparto extends ConClave {
+  /** `AAAA-MM-DD`; si falta, el servidor pone hoy. */
+  fecha?: string;
   reciboIds: string[];
 }
 

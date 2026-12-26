@@ -4,7 +4,8 @@ import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import type { Pago } from '../../servicios/pagos.tipos';
 import { paraAnotarHoy, seAnotaHoy } from './anotar-hoy';
 import { correccionDe, datosDeCorreccion, problemasDeCorreccion } from './correccion-de-pago';
-import { datosDePagoSinBanco, edicionDePagoVacia, resumenDelPago } from './edicion-de-pago';
+import { datosDePagoSinBanco, edicionDePagoVacia } from './edicion-de-pago';
+import { resumenDelPago } from './resumen-del-pago';
 
 beforeEach(() => setActivePinia(createPinia()));
 
