@@ -4,7 +4,7 @@ Respuesta del representante del usuario, 2026-12-24.
 
 | Grupo | Trabajos | Claves de la lista que cubre |
 |---|---|---|
-| **Antes del primer día** | **18** (10 de programar, 8 de instalar, contratar o probar) y 4 tareas sin código | 22 |
+| **Antes del primer día** | **21** (13 de programar, 8 de instalar, contratar o probar) y 4 tareas sin código | 22 |
 | **Primer mes** | **14** y 4 tareas sin código | 13, más el resto de PL-11c |
 | **Solo si lo usa** | **79** en 27 preguntas, más 1 que no estaba en la lista | 84 (5 repetidas) |
 | **Después** | **67** | 68 (1 repetida) |
@@ -37,6 +37,11 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 ### Agregados el 2026-12-26 (2), por el recorrido de la semana completa
 17. **SABADO-2:** horario corto de la semana por empresa y cuadrilla. Sin él, quien se va antes en un sábado corto se mide sobre 8 horas y cobra de menos. **Hecho (2026-12-26)**; visto en pantalla y publicado (`diseno-dia-de-la-cuadrilla.md` §6.4).
 18. **CORREGIR-PAGO:** corregir en un solo paso un pago en efectivo que sí se entregó, con su fecha real. Antes del primer pago real. **Hecho (2026-12-26);** revisado por `seguridad`, visto en pantalla y publicado.
+
+### Agregados el 2026-12-26 (3), por el ensayo del alta real y el recorrido de pagos
+19. **ALTA-CAMPO:** el costo de la cuadrilla llega a la siembra aunque la labor se cree en Planilla; aviso de días sin anotar y de salario mínimo sin comparar; la Oficina pone precio a una labor nueva y abre los días del caporal.
+20. **ALTA-HOJA:** la hoja de alta en el orden real, con quién hace cada paso; caja «Venta directa» sin bodega.
+21. **BLOQUEO-30:** inactivar a quien nunca pudo autorizar ya no impide autorizarse a la única persona con permiso.
 
 ### Tanda 3. Servidor (7; puede avanzar a la par de las tandas 1 y 2)
 9. **INST-6:** servidor, dominio y https (lo contrata el dueño).
