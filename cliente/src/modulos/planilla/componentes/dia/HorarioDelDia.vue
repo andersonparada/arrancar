@@ -35,5 +35,13 @@ const HORAS = { '3': '3 horas', '4': '4 horas', '5': '5 horas', '6': '6 horas' }
   <BotonBase v-if="porUsar" variante="secundario" pequeno @click="horarios.usarHorario(dia, porUsar)">
     Usar el horario de {{ horarios.horasEnTexto(porUsar) }} en este día
   </BotonBase>
+  <BotonBase
+    v-if="horarios.sobraElDiaCorto(dia, horario)"
+    variante="secundario"
+    pequeno
+    @click="horarios.usarDiaCompleto(dia)"
+  >
+    Usar el día completo en este día
+  </BotonBase>
   <p v-if="horarios.debeAvisarALaOficina(dia, fecha, horario)" class="text-sm">{{ horarios.AVISE_A_LA_OFICINA }}</p>
 </template>

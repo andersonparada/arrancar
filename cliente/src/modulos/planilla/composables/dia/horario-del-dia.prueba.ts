@@ -58,4 +58,19 @@ describe('el día corto en la pantalla', () => {
     expect(horarios.horarioPorUsar(dia, corto)).toBe('4.00');
     expect(horarios.horarioPorUsar(preparar(corto).dia, corto)).toBeNull();
   });
+
+  it('si ahora rige «todo el día», un día anotado como corto ofrece el día completo', () => {
+    const todo: HorarioDeLaPantalla = { modo: 'todo_el_dia', horas: null, puedeResponder: true };
+    const { dia, formas, ana } = preparar(corto);
+    dia.causaComun = 'horario_normal';
+    expect(horarios.sobraElDiaCorto(dia, todo)).toBe(true);
+    expect(horarios.sobraElDiaCorto(dia, corto)).toBe(false);
+
+    horarios.usarDiaCompleto(dia);
+
+    expect(ana.horasDeJornada).toBe(8);
+    expect(dia.causaComun).toBeNull();
+    expect(contenidoDelDia({ dia, formas }).horasDelDiaCorto).toBeUndefined();
+    expect(horarios.sobraElDiaCorto(dia, todo)).toBe(false);
+  });
 });

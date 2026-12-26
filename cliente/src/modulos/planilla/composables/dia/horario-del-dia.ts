@@ -28,15 +28,27 @@ export function aplicarHorario(dia: DiaEnEdicion, horas: string | null | undefin
 export const esCorta = ({ horasDeJornada, jornadaPropia }: PersonaDelDiaEnEdicion): boolean =>
   horasDeJornada < (jornadaPropia ?? horasDeJornada);
 
+/** La causa «jornada normal» la decía el horario anterior. A quien ya está en una planilla no se le toca. */
+function olvidarLaJornadaNormal(dia: DiaEnEdicion): void {
+  if (dia.causaComun === 'horario_normal') dia.causaComun = null;
+  for (const persona of dia.personas) {
+    if (persona.candado === null && persona.causa === 'horario_normal') persona.causa = null;
+  }
+}
+
 /** «Así es nuestro sábado» o «usar el horario»: se rehace para todos, y nadie queda de «medio día». */
 export function usarHorario(dia: DiaEnEdicion, horas: string): void {
   aplicarHorario(dia, horas);
-  if (dia.causaComun === 'horario_normal') dia.causaComun = null;
+  olvidarLaJornadaNormal(dia);
   for (const persona of dia.personas) {
-    if (persona.candado !== null) continue;
-    persona.medioDia = false;
-    if (persona.causa === 'horario_normal') persona.causa = null;
+    if (persona.candado === null) persona.medioDia = false;
   }
+}
+
+/** Ahora rige «todo el día»: las horas cortas se quitan y lo que cada quien vino se mide sobre su jornada. */
+export function usarDiaCompleto(dia: DiaEnEdicion): void {
+  aplicarHorario(dia, null);
+  olvidarLaJornadaNormal(dia);
 }
 
 /** El horario que rige y el del día no coinciden: se ofrece usar el que rige, nunca solo. */
@@ -44,6 +56,10 @@ export const horarioPorUsar = (dia: DiaEnEdicion, horario: HorarioDeLaPantalla |
   horario?.modo === 'corto' && comoNumero(dia.horasCortas ?? '') !== comoNumero(horario.horas ?? '')
     ? horario.horas
     : null;
+
+/** El día se anotó como corto y ahora rige «todo el día»: se ofrece cambiarlo, nunca solo. */
+export const sobraElDiaCorto = (dia: DiaEnEdicion, horario: HorarioDeLaPantalla | undefined): boolean =>
+  horario?.modo === 'todo_el_dia' && Boolean(dia.horasCortas);
 
 /** ¿Se ofrece «Así es nuestro sábado»? Solo sin horario fijado, a quien puede decirlo; o si el día ya lo decía. */
 export function ofreceElSabado(dia: DiaEnEdicion, fecha: string, horario: HorarioDeLaPantalla | undefined): boolean {
