@@ -26,6 +26,8 @@ export type FilaRetenida = {
   tras_el_cese: boolean;
   pagado_libre: string;
   pagado_liberado: string;
+  /** La parte de lo liberado que pasó a otra orden. */
+  reasignado: string;
   liberaciones: Array<{
     id: string;
     monto: string;
@@ -49,10 +51,13 @@ export type FilaRetenida = {
 /** Lo pagado con pagos vigentes, sin liberación y con ella. */
 const pagado = sql`left join lateral (
   select coalesce(sum(n.monto) filter (where n.autorizacion_id is null), 0)::text as libre,
-         coalesce(sum(n.monto) filter (where n.autorizacion_id is not null), 0)::text as liberado
+         (coalesce(sum(n.monto) filter (where n.autorizacion_id is not null), 0)
+           + planilla.reasignado_de_la_linea(l.id))::text as liberado,
+         planilla.reasignado_de_la_linea(l.id)::text as reasignado
     from planilla.renglones_de_pago_de_retencion n
     join planilla.pagos_de_retenciones g on g.id = n.pago_id and g.estado = 'vigente'
-   where n.linea_de_recibo_id = l.id) pg on true`;
+   where n.linea_de_recibo_id = l.id and not exists (select 1 from planilla.autorizaciones_de_embargos y
+           where y.id = n.autorizacion_id and y.tipo = 'reasignar')) pg on true`;
 
 /** Lo pagado con pagos vigentes de la autorización `a`. */
 const pagadoCon = sql`coalesce((select sum(n.monto) from planilla.renglones_de_pago_de_retencion n
@@ -75,7 +80,13 @@ const liberaciones = sql`left join lateral (
                         where m.resolucion_id = r.id) as nombradas
             from planilla.autorizaciones_de_embargos a
             join planilla.resoluciones_de_embargos r on r.id = a.resolucion_id and r.anulada_en is null
-           where a.linea_de_recibo_id = l.id and a.tipo = 'liberar' offset 0) x
+           where a.linea_de_recibo_id = l.id and a.tipo = 'liberar'
+          union all
+          select a.id, a.monto, a.resuelta_en, a.monto as pagado, false as sirve, false as propia,
+                 array(select m.descuento_id from planilla.ordenes_de_la_resolucion m
+                        where m.resolucion_id = a.resolucion_id) as nombradas
+            from planilla.autorizaciones_de_embargos a
+           where a.linea_de_recibo_id = l.id and a.tipo = 'reasignar' and a.estado = 'autorizada' offset 0) x
    where x.sirve or x.pagado > 0) lc on true`;
 
 /** El día en que se aprobó, en Guatemala. */
@@ -93,7 +104,7 @@ const columnas = sql`
          rc.periodo_hasta::text as periodo_hasta, p.fecha_de_devengo::text as fecha_de_devengo,
          rc.medicion_de_embargos as medicion, l.monto::text as monto, l.monto_en_disputa::text as monto_en_disputa,
          planilla.piso_de_disputa(l.id)::text as piso, planilla.hubo_otro_embargo(l.id) as hubo_otro,
-         planilla.linea_tras_el_cese(l.id) as tras_el_cese, pg.libre as pagado_libre, pg.liberado as pagado_liberado,
+         planilla.linea_tras_el_cese(l.id) as tras_el_cese, pg.libre as pagado_libre, pg.liberado as pagado_liberado, pg.reasignado,
          lc.lista as liberaciones,
          planilla.coincidencias_al_pagar(d.id, array[l.id]) as coincidencias,
          l.beneficiario_acreditado_id as beneficiario_id, tb.nombre_mostrar as beneficiario_nombre, o.referencia,

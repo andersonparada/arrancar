@@ -55,7 +55,7 @@ async function deLoAutorizado(
 ): Promise<DeLoAutorizado> {
   const { id, descuentoId, tipo, estado, monto } = autorizacion;
   const { devoluciones } = dependencias;
-  if (tipo === 'liberar') return deLaLiberacion(dependencias, autorizacion);
+  if (tipo === 'liberar' || tipo === 'reasignar') return deLaLiberacion(dependencias, autorizacion);
   if (tipo !== 'devolver') return NADA;
   const pedido = aCentavos(monto ?? '0');
   if (estado === 'solicitada') {

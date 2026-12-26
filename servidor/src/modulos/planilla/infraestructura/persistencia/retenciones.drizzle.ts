@@ -41,6 +41,7 @@ function loSalidoDe(fila: FilaRetenida) {
   return {
     pagadoLibre: aCentavos(fila.pagado_libre),
     pagadoLiberado: aCentavos(fila.pagado_liberado),
+    reasignado: aCentavos(fila.reasignado),
     liberable: liberaciones.reduce((suma, { porPagar }) => suma + (porPagar?.monto ?? 0), 0),
     liberaciones,
   };

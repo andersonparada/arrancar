@@ -75,6 +75,12 @@ export const PROTECCIONES_DE_EMBARGOS: Readonly<Record<string, string>> = {
   pago_de_lo_devuelto: 'Ese dinero ya se devolvió al trabajador.',
   pago_con_fecha_invalida: 'La fecha del pago no puede ser futura ni anterior a lo que paga.',
   reintegro_con_fecha_anterior: 'El reintegro no puede tener esa fecha: parte de lo retenido ya se entregó después.',
+  // Pasar lo retenido a otra orden.
+  reasignacion_no_corresponde:
+    'Este caso todavía no se puede pasar a otra orden. El dinero sigue retenido; pida instrucciones al juzgado.',
+  reasignacion_excede_la_linea: 'Lo que se pide pasar no cabe en lo que queda de esa línea.',
+  reasignacion_ya_no_sirve:
+    'Cambió la resolución o a quién se entrega desde que se autorizó el traslado: quítelo y pida otro.',
   continuacion_invalida: 'Primero termine la orden anterior con la resolución que la cambió.',
   recepcion_de_cadena:
     'Esta orden continúa a otra, o la continúan: la fecha en que se recibió no se corrige. Consulte a soporte.',

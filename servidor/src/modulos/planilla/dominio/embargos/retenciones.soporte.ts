@@ -73,6 +73,7 @@ export function lineaRetenida(mes: Mes, cambios: Partial<LineaRetenida> = {}): L
     aclarada: false,
     pagadoLibre: 0,
     pagadoLiberado: 0,
+    reasignado: 0,
     liberable: 0,
     liberaciones: [],
     coincidencias: [],

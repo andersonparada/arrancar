@@ -60,6 +60,10 @@ export const esquemaConsultaDeLoLiberable = z.object({ resolucionId: z.uuid(), l
 export type ConsultaDeLoLiberable = z.infer<typeof esquemaConsultaDeLoLiberable>;
 export const esquemaConsultaDeLasQueLiberan = z.object({ lineaDeReciboId: z.uuid() });
 export type ConsultaDeLasQueLiberan = z.infer<typeof esquemaConsultaDeLasQueLiberan>;
+export const esquemaReasignacion = esquemaLiberacion.extend({ ordenDestinoId: z.uuid() });
+export const esquemaConsultaDeLoReasignable = z.object({ lineaDeReciboId: z.uuid() });
+export type ConsultaDeLoReasignable = z.infer<typeof esquemaConsultaDeLoReasignable>;
+export type ReasignacionSolicitada = z.infer<typeof esquemaReasignacion>;
 export const esquemaDecision = z.object({
   decision: z.enum(['autorizar', 'rechazar']),
   motivo: z.string().trim().max(300).optional(),

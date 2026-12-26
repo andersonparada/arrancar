@@ -1198,6 +1198,20 @@
       "when": 1798296793148,
       "tag": "0170_pl_emb_2_continuacion_funciones",
       "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1798297916258,
+      "tag": "0171_pl_emb_2_reasignacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1798297926377,
+      "tag": "0172_pl_emb_2_reasignacion_funciones",
+      "breakpoints": true
     }
   ]
 }

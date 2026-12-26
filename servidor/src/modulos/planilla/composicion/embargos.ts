@@ -14,6 +14,8 @@ import { ResolverAutorizacion } from '../aplicacion/casos-uso/embargos/resolver-
 import { SolicitarDevolucion } from '../aplicacion/casos-uso/embargos/solicitar-devolucion.js';
 import { VerLoLiberable } from '../aplicacion/casos-uso/embargos/ver-lo-liberable.js';
 import { VerResolucionesQueLiberan } from '../aplicacion/casos-uso/embargos/ver-resoluciones-que-liberan.js';
+import { SolicitarReasignacion } from '../aplicacion/casos-uso/embargos/solicitar-reasignacion.js';
+import { VerLoReasignable } from '../aplicacion/casos-uso/embargos/ver-lo-reasignable.js';
 import { SolicitarLiberacion } from '../aplicacion/casos-uso/embargos/solicitar-liberacion.js';
 import {
   SolicitarConfirmacionDeAnulacion,
@@ -85,5 +87,7 @@ function controladorDeEmbargos(dependencias: DependenciasDeEmbargos) {
     resoluciones: new ListarResoluciones(dependencias),
     confirmarAnulacion: new SolicitarConfirmacionDeAnulacion(dependencias),
     quitarAutorizacion: new SolicitarQuitarAutorizacion(dependencias),
+    solicitarReasignacion: new SolicitarReasignacion(dependencias),
+    reasignable: new VerLoReasignable(dependencias),
   });
 }

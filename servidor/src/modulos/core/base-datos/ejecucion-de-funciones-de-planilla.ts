@@ -116,6 +116,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.piso_de_disputa(uuid)',
   'planilla.freno_de_la_orden(uuid)',
   'planilla.liberacion_sirve(uuid)',
+  'planilla.reasignacion_sirve(uuid)',
   'planilla.menor_sin_entregar_desde(uuid,date,uuid)',
   'planilla.reintegros_sin_fecha_posible(uuid)',
   'planilla.fecha_minima_para_anular_planilla(uuid)',

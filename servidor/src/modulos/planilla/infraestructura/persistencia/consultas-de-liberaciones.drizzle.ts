@@ -3,13 +3,22 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { nombreCompleto } from '../../../core/identidad/infraestructura/persistencia/consultas-usuarios.drizzle.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
-import type { ConsultasDeLiberaciones, ReceptorDeLaOrden } from '../../aplicacion/puertos/puertos-de-liberaciones.js';
+import type {
+  ConsultasDeLiberaciones,
+  PedidoDeDestino,
+  ReceptorDeLaOrden,
+} from '../../aplicacion/puertos/puertos-de-liberaciones.js';
+import { destinoDeReasignacion } from './destino-de-reasignacion.drizzle.js';
 
 async function filas<Fila extends Record<string, unknown>>(consulta: SQL): Promise<Fila[]> {
   return (await transaccionEnCurso().execute<Fila>(consulta)).rows as Fila[];
 }
 
 export class ConsultasDeLiberacionesDrizzle implements ConsultasDeLiberaciones {
+  destinoDeReasignacion(pedido: PedidoDeDestino) {
+    return destinoDeReasignacion(pedido);
+  }
+
   async receptorDe(descuentoId: string): Promise<ReceptorDeLaOrden> {
     const [fila] = await filas<Record<keyof ReceptorDeLaOrden, string | null>>(sql`
       select o.entrega_ordenada as "entregaOrdenada", o.receptor_ordenado as "receptorOrdenado",
@@ -38,7 +47,7 @@ export class ConsultasDeLiberacionesDrizzle implements ConsultasDeLiberaciones {
   async hayPendiente(lineaDeReciboId: string): Promise<boolean> {
     const [fila] = await filas<{ hay: boolean }>(sql`
       select exists (select 1 from planilla.autorizaciones_de_embargos
-        where linea_de_recibo_id = ${lineaDeReciboId}::uuid and tipo = 'liberar' and estado = 'solicitada') as hay`);
+        where linea_de_recibo_id = ${lineaDeReciboId}::uuid and tipo in ('liberar', 'reasignar') and estado = 'solicitada') as hay`);
     return fila?.hay === true;
   }
 
@@ -52,7 +61,9 @@ export class ConsultasDeLiberacionesDrizzle implements ConsultasDeLiberaciones {
 
   async sirve(autorizacionId: string): Promise<boolean> {
     const [fila] = await filas<{ sirve: boolean }>(
-      sql`select planilla.liberacion_sirve(${autorizacionId}::uuid) as sirve`,
+      sql`select case tipo when 'reasignar' then planilla.reasignacion_sirve(id)
+            else planilla.liberacion_sirve(id) end as sirve
+          from planilla.autorizaciones_de_embargos where id = ${autorizacionId}::uuid`,
     );
     return fila?.sirve === true;
   }

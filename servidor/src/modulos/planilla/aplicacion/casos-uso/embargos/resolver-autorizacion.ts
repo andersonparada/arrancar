@@ -15,11 +15,12 @@ import {
   type DependenciasDeEmbargos,
 } from './dependencias-de-embargos.js';
 import { revisarLiberacion, type Revision } from './revisar-liberacion.js';
+import { revisarReasignacion } from './revisar-reasignacion.js';
 
 export type DecisionDeAutorizacion = 'autorizada' | 'rechazada' | 'retirada';
 
 /** Las solicitudes cuya autorización puede llevar la casilla. */
-const CON_CASILLA: readonly string[] = ['liberar', 'terminar_por_error', 'cambiar_entrega'];
+const CON_CASILLA: readonly string[] = ['liberar', 'reasignar', 'terminar_por_error', 'cambiar_entrega'];
 
 const ACCION = { autorizada: 'autorizar', rechazada: 'descartar', retirada: 'anular' } as const;
 
@@ -75,10 +76,12 @@ export class ResolverAutorizacion {
 
   /** La solicitud leída ya con el candado de las retenciones de su orden. @throws RecursoNoEncontrado */
   private async bloqueada(autorizacionId: string): Promise<AutorizacionDeEmbargo> {
-    const { autorizaciones, devoluciones } = this.dependencias;
+    const { autorizaciones, devoluciones, reglas } = this.dependencias;
     const vista = await autorizaciones.obtener(autorizacionId);
     if (!vista) throw new RecursoNoEncontrado('La solicitud');
-    await devoluciones.bloquear(vista.descuentoId);
+    // Una reasignación toca dos órdenes: se bloquean juntas.
+    if (vista.ordenDestinoId) await reglas.bloquear(vista.descuentoId, vista.ordenDestinoId);
+    else await devoluciones.bloquear(vista.descuentoId);
     return (await autorizaciones.obtener(autorizacionId))!;
   }
 
@@ -89,6 +92,9 @@ export class ResolverAutorizacion {
     const { tipo, estado } = revision.autorizacion;
     if (tipo === 'liberar' && estado === 'solicitada') {
       return revisarLiberacion(this.dependencias, operador, revision);
+    }
+    if (tipo === 'reasignar' && estado === 'solicitada') {
+      return revisarReasignacion(this.dependencias, operador, revision.autorizacion);
     }
     await this.medirOtraVez(revision.autorizacion);
   }

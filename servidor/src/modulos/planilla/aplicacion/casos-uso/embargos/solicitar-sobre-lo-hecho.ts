@@ -66,7 +66,8 @@ export class SolicitarQuitarAutorizacion {
   /** Autorizada y sin nada reintegrado ni pagado con ella. */
   private async sinUsar({ id, tipo, estado, monto }: AutorizacionDeEmbargo): Promise<boolean> {
     const { devoluciones, liberaciones } = this.dependencias;
-    if (tipo === 'liberar') return estado === 'autorizada' && (await liberaciones.pagado(id)) === 0;
+    if (tipo === 'liberar' || tipo === 'reasignar')
+      return estado === 'autorizada' && (await liberaciones.pagado(id)) === 0;
     const autorizada = await devoluciones.autorizada(id);
     return autorizada !== null && autorizada.disponibleCentavos >= aCentavos(monto ?? '0');
   }

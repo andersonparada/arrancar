@@ -44,6 +44,8 @@ export interface LineaRetenida {
   /** Lo pagado con pagos vigentes, sin liberación y con ella. */
   pagadoLibre: number;
   pagadoLiberado: number;
+  /** La parte de `pagadoLiberado` que pasó a otra orden. */
+  reasignado: number;
   /** Lo autorizado a liberar que todavía sirve y no se ha pagado. */
   liberable: number;
   /** Lo liberado pagado o que todavía sirve, por liberación, con las órdenes de una resolución sin anular. */

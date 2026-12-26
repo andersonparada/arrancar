@@ -13,6 +13,7 @@ type Columnas = Record<
   | 'tipo'
   | 'resolucionId'
   | 'lineaDeReciboId'
+  | 'ordenDestinoId'
   | 'monto'
   | 'enDisputaMedido'
   | 'cambio'
@@ -32,19 +33,28 @@ type Columnas = Record<
   AnyPgColumn
 >;
 
+/** La línea de la que sale el dinero y, al reasignar, la orden que lo recibe. */
+const reglasDeLaLinea = (t: Columnas) => [
+  check(
+    'autorizaciones_linea_solo_al_liberar',
+    sql`(${t.tipo} in ('liberar', 'reasignar')) = (${t.lineaDeReciboId} is not null)`,
+  ),
+  check('autorizaciones_destino_al_reasignar', sql`(${t.tipo} = 'reasignar') = (${t.ordenDestinoId} is not null)`),
+];
+
 /** Qué lleva cada tipo. */
 function reglasDelTipo(t: Columnas) {
   return [
     check('autorizaciones_tipo_valido', sql`${t.tipo} in (${listaSql(TIPOS_DE_AUTORIZACION)})`),
     check(
       'autorizaciones_con_resolucion',
-      sql`(${t.tipo} not in ('liberar', 'devolver', 'terminar') or ${t.resolucionId} is not null)
+      sql`(${t.tipo} not in ('liberar', 'reasignar', 'devolver', 'terminar') or ${t.resolucionId} is not null)
         and (${t.tipo} <> 'terminar_por_error' or ${t.resolucionId} is null)`,
     ),
-    check('autorizaciones_linea_solo_al_liberar', sql`(${t.tipo} = 'liberar') = (${t.lineaDeReciboId} is not null)`),
+    ...reglasDeLaLinea(t),
     check(
       'autorizaciones_monto_segun_el_tipo',
-      sql`(${t.tipo} in ('liberar', 'devolver')) = (${t.monto} is not null) and (${t.monto} is null or ${t.monto} > 0)`,
+      sql`(${t.tipo} in ('liberar', 'reasignar', 'devolver')) = (${t.monto} is not null) and (${t.monto} is null or ${t.monto} > 0)`,
     ),
     check('autorizaciones_disputa_al_liberar', sql`(${t.tipo} = 'liberar') = (${t.enDisputaMedido} is not null)`),
     check(
@@ -72,7 +82,7 @@ function reglasDeLaResolucion(t: Columnas) {
 
 /** La copia de lo que vio quien autorizó una liberación, y la casilla. Un resultado nulo pasaría: va `coalesce`. */
 function reglasDeLaCopia(t: Columnas) {
-  const liberada = sql`${t.tipo} = 'liberar' and ${t.estado} in ('autorizada', 'sin_efecto')`;
+  const liberada = sql`${t.tipo} in ('liberar', 'reasignar') and ${t.estado} in ('autorizada', 'sin_efecto')`;
   const resuelta = sql`${t.estado} in ('autorizada', 'sin_efecto')`;
   return [
     check(
@@ -86,7 +96,7 @@ function reglasDeLaCopia(t: Columnas) {
     ),
     check(
       'autorizaciones_documento_revisado',
-      sql`case when ${t.tipo} in ('liberar', 'terminar_por_error')
+      sql`case when ${t.tipo} in ('liberar', 'reasignar', 'terminar_por_error')
           then case when ${resuelta} then coalesce(${t.documentoRevisado}, false) else ${t.documentoRevisado} is null end
         when ${t.tipo} = 'cambiar_entrega' then coalesce(${t.documentoRevisado}, true)
         else ${t.documentoRevisado} is null end`,
@@ -102,15 +112,18 @@ function indices(t: Columnas) {
     index('autorizaciones_linea_idx')
       .on(t.lineaDeReciboId)
       .where(sql`${t.lineaDeReciboId} is not null`),
+    index('autorizaciones_destino_idx')
+      .on(t.ordenDestinoId)
+      .where(sql`${t.ordenDestinoId} is not null`),
     index('autorizaciones_resolucion_idx')
       .on(t.resolucionId)
       .where(sql`${t.resolucionId} is not null`),
     uniqueIndex('autorizaciones_pendiente_unica')
       .on(t.descuentoId, t.tipo)
-      .where(sql`${t.estado} = 'solicitada' and ${t.tipo} <> 'liberar'`),
+      .where(sql`${t.estado} = 'solicitada' and ${t.tipo} not in ('liberar', 'reasignar')`),
     uniqueIndex('autorizaciones_liberacion_pendiente_unica')
       .on(t.lineaDeReciboId)
-      .where(sql`${t.estado} = 'solicitada' and ${t.tipo} = 'liberar'`),
+      .where(sql`${t.estado} = 'solicitada' and ${t.tipo} in ('liberar', 'reasignar')`),
   ];
 }
 
