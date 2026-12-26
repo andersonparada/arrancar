@@ -1,4 +1,5 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+import { mensajeDeBloqueo } from './textos-de-quien-autoriza.js';
 
 /** Una autorización que se niega aunque la credencial sea buena: deja rastro de «rechazada» en la auditoría. */
 export abstract class AutorizacionRechazada extends ReglaDeNegocioInfringida {}
@@ -25,8 +26,8 @@ export class AutorizadorSinAccesoALaCaja extends AutorizacionRechazada {
 export class AutoanulacionNoPermitida extends AutorizacionRechazada {
   readonly codigo = 'autoanulacion_no_permitida';
 
-  constructor() {
-    super('Otra persona con permiso debe autorizar la anulación: no se puede autorizar la propia.');
+  constructor(mensaje = 'Otra persona con permiso debe autorizar la anulación: no se puede autorizar la propia.') {
+    super(mensaje);
   }
 }
 
@@ -34,8 +35,8 @@ export class AutoanulacionNoPermitida extends AutorizacionRechazada {
 export class AutoaprobacionNoPermitida extends AutorizacionRechazada {
   readonly codigo = 'autoaprobacion_no_permitida';
 
-  constructor() {
-    super('Debe autorizarla otra persona con permiso.');
+  constructor(mensaje = 'Debe autorizarla otra persona con permiso.') {
+    super(mensaje);
   }
 }
 
@@ -43,8 +44,8 @@ export class AutoaprobacionNoPermitida extends AutorizacionRechazada {
 export class AutoaprobacionBloqueada extends AutorizacionRechazada {
   readonly codigo = 'autoaprobacion_bloqueada';
 
-  constructor(dias: number) {
-    super(`No puede autoaprobarse: en los últimos ${dias} días se quitó el acceso a otra persona con ese permiso.`);
+  constructor(hasta: Date) {
+    super(mensajeDeBloqueo(hasta));
   }
 }
 

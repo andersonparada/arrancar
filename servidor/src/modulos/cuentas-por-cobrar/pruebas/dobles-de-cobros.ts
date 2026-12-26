@@ -128,6 +128,7 @@ export class CobrosEnMemoria implements RepositorioDeCobros, ConsultasDeCobros {
         contabaAlHasta: fila.cobro.estado === 'vigente',
         anulacion: null,
         rechazadoPor: null,
+        autorizacion: null,
       }));
   }
 

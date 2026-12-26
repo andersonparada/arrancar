@@ -18,6 +18,7 @@ export interface CobroDirectoDelRango extends FilaDeCobro {
   anulacion: AnulacionLeida | null;
   /** Quién registró el rechazo de su cheque. */
   rechazadoPor: string | null;
+  autorizacion: AutorizacionDelDirecto | null;
 }
 
 /** El efectivo de los cobros directos visto a una fecha (§24.8-E.5). */
@@ -94,6 +95,13 @@ export interface ContadoSinCaja {
   /** De una venta anulada: a quién se le devolvió el dinero y con qué referencia (§24.8-M.2). */
   recibioLaDevolucion: string | null;
   referenciaDeDevolucion: string | null;
+  autorizacion: AutorizacionDelDirecto | null;
+}
+
+/** Quién autorizó sobre el tope; nulo en `autorizacion` si no hizo falta. */
+export interface AutorizacionDelDirecto {
+  autorizadoPor: string;
+  autoaprobada: boolean;
 }
 
 export interface DiferenciasAlDepositar {

@@ -83,6 +83,7 @@ const otrosMedios = computed(() =>
     :abierta="autorizacion.abierta"
     :resumen="autorizacion.operacion?.resumen ?? 'esta operación'"
     :accion="autorizacion.operacion?.accion"
+    :caja-id="autorizacion.operacion?.cajaId"
     :mensaje="autorizacion.mensaje"
     :enviando="autorizacion.enviando"
     @cerrar="autorizacion.cancelar()"

@@ -25,7 +25,11 @@ const PERMISOS_DE_COBROS: DefinicionPermiso[] = [
   { clave: `${P}.cobros.rechazar`, descripcion: 'Registrar el rechazo de un cheque cobrado' },
   { clave: `${P}.cobros.aplicar`, descripcion: 'Aplicar el saldo a favor de un cliente a sus cargos' },
   { clave: `${P}.cobros.aplicar-a-apertura`, descripcion: 'Registrar cobros a la cuenta de apertura' },
-  { clave: `${P}.cobros.directo`, descripcion: 'Registrar cobros directos, sin caja ni banco' },
+  {
+    clave: `${P}.cobros.directo`,
+    descripcion:
+      'Registrar cobros directos, sin caja ni banco. Si le da este permiso a otra persona, por ejemplo a su contador externo, usted ya no podrá autorizarse solo',
+  },
   {
     clave: `${P}.cobros.depositar-efectivo`,
     requiereModulo: 'bancos',

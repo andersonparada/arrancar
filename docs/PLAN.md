@@ -8742,3 +8742,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   mandar anular; antes del inicio contable no mueve partidas; 2 de 6 horas pagan el tercio exacto; se avisa un día
   anterior a lo trabajado; y cuatro arreglos del día de la cuadrilla y del mensaje sin efectivo. Decisiones y pendientes en
   `docs/modulos/diseno-planilla.md` §16, «ISR-MES».
+- **2026-12-26 — Ventas COBRO-SOLO.** La ventana y el rechazo de una autorización que admite autoaprobación dicen si
+  quien pide es la única persona, quién más puede autorizar (con nombre) o hasta qué fecha está bloqueada; «Cobrado sin
+  caja ni banco» muestra quién autorizó y suma los cobros autoaprobados. La regla no cambia. Sin migración. Decisiones y
+  pendientes en `docs/modulos/diseno-ventas-y-caja.md`, «COBRO-SOLO».

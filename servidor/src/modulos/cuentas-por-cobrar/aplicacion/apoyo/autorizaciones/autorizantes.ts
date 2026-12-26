@@ -28,6 +28,8 @@ export interface Contexto {
   regla: ReglaDeAccion;
 }
 
+const MILISEGUNDOS_POR_DIA = 86_400_000;
+
 /** Responde quién puede autorizar en una caja y si quien pide puede autorizarse a sí mismo (§4.8, §24.8-M). */
 export class Autorizantes {
   constructor(private readonly dependencias: Dependencias) {}
@@ -49,13 +51,29 @@ export class Autorizantes {
   exigirQueSePuedaAutoaprobar(contexto: Contexto): Promise<void> {
     return exigirQueSePuedaAutoaprobar(contexto.regla, {
       hayOtrasPersonas: () => this.hayOtrasPersonas(contexto),
-      seQuitoAccesoAOtraPersona: () => this.seQuitoAccesoAOtraPersona(contexto),
+      bloqueadaHasta: () => this.bloqueadaHasta(contexto),
     });
   }
 
   /** Si otra persona, además de quien pide, puede autorizar esa acción en la caja. */
   hayQuienAutorice(contexto: Contexto): Promise<boolean> {
     return this.hayOtrasPersonas(contexto);
+  }
+
+  /** Las otras personas activas que pueden autorizar esa acción en la caja. */
+  async otrasQueAutorizan(contexto: Contexto): Promise<string[]> {
+    return this.otrasQuePuedenAutorizar(contexto, await this.otrasActivas(contexto));
+  }
+
+  /**
+   * Quien perdió el acceso o el permiso hace poco deja a quien pide «solo» a la fuerza, aunque ya no esté (VU-P8): no se
+   * autoaprueba hasta que pasen los días desde la última pérdida. `null` si no hay bloqueo.
+   */
+  async bloqueadaHasta(contexto: Contexto): Promise<Date | null> {
+    const perdidas = await this.perdidasQueCuentan(contexto);
+    if (!perdidas.length) return null;
+    const ultima = Math.max(...perdidas.map(({ quitadaEn }) => quitadaEn.getTime()));
+    return new Date(ultima + DIAS_DE_BLOQUEO_DE_AUTOAPROBACION * MILISEGUNDOS_POR_DIA);
   }
 
   /**
@@ -76,28 +94,31 @@ export class Autorizantes {
   }
 
   private async hayOtrasPersonas(contexto: Contexto): Promise<boolean> {
-    return (await this.otrasQuePuedenAutorizar(contexto, await this.otrasActivas(contexto))).length > 0;
+    return (await this.otrasQueAutorizan(contexto)).length > 0;
   }
 
-  /** Quien perdió el acceso o el permiso hace poco deja a quien pide «solo» a la fuerza, aunque ya no esté (VU-P8). */
-  private async seQuitoAccesoAOtraPersona(contexto: Contexto): Promise<boolean> {
+  private async perdidasQueCuentan(contexto: Contexto): Promise<PerdidaDeAcceso[]> {
     const { operador, regla } = contexto;
-    if (!regla.permiso) return false;
+    if (!regla.permiso) return [];
     const perdidas = await this.dependencias.autorizantes.perdidasDeAccesoEnLosUltimosDias({
       dias: DIAS_DE_BLOQUEO_DE_AUTOAPROBACION,
       permiso: regla.permiso,
     });
     const deOtras = perdidas.filter((perdida) => perdida.usuarioId !== operador.usuarioId);
-    if (deOtras.some((perdida) => !perdida.soloSiSigueConPermiso)) return true;
-    return this.algunaSigueConPermiso(contexto, deOtras);
+    const siguen = await this.conPermisoTodavia(
+      contexto,
+      deOtras.filter((perdida) => perdida.soloSiSigueConPermiso),
+    );
+    return deOtras.filter((perdida) => !perdida.soloSiSigueConPermiso || siguen.includes(perdida.usuarioId ?? ''));
   }
 
-  private async algunaSigueConPermiso(contexto: Contexto, perdidas: PerdidaDeAcceso[]): Promise<boolean> {
+  private async conPermisoTodavia(contexto: Contexto, perdidas: PerdidaDeAcceso[]): Promise<string[]> {
+    if (!perdidas.length) return [];
     const activas = new Set(await this.otrasActivas(contexto));
     const candidatas = [...new Set(perdidas.map((perdida) => perdida.usuarioId))].filter(
       (usuarioId): usuarioId is string => usuarioId !== null && activas.has(usuarioId),
     );
-    return (await this.conElPermiso(contexto, candidatas)).length > 0;
+    return this.conElPermiso(contexto, candidatas);
   }
 
   private async otrasActivas({ operador }: Contexto): Promise<string[]> {

@@ -2,14 +2,16 @@
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import { computed } from 'vue';
 import { puedeSerUsted } from '../composables/autoaprobacion';
+import { SIN_SABER_QUIEN_AUTORIZA, usarQuienAutoriza } from '../composables/usar-quien-autoriza';
 import type { AccionAutorizable } from '../servicios/tipos-de-caja';
 
 /**
  * Otra persona con permiso autoriza una operación con su usuario y contraseña. No abre su sesión: la autorización sirve
  * una sola vez, para esta operación, y vence en pocos minutos.
  */
-defineProps<{
+const props = defineProps<{
   abierta: boolean;
   resumen: string;
   /** Lo que el servidor dice que se va a autorizar, tal cual. */
@@ -18,32 +20,37 @@ defineProps<{
   propia?: boolean;
   /** Lo que se autoriza; según ella, quien es el único con el permiso puede escribir sus propios datos. */
   accion?: AccionAutorizable | undefined;
+  cajaId?: string | undefined;
   mensaje: string;
   enviando: boolean;
 }>();
 const edicion = defineModel<{ usuario: string; contrasena: string }>({ required: true });
 const emit = defineEmits<{ cerrar: []; autorizar: [] }>();
+
+const admitePropia = computed(() => !props.propia && !!props.accion && puedeSerUsted(props.accion));
+const quien = usarQuienAutoriza(() =>
+  props.abierta && admitePropia.value && props.cajaId ? { cajaId: props.cajaId, accion: props.accion! } : null,
+);
+const titulo = computed(() => {
+  if (props.propia) return 'Escriba otra vez su contraseña';
+  return quien.value?.caso === 'sola' ? 'Escriba su usuario y contraseña' : 'Se necesita otra persona';
+});
 </script>
 
 <template>
-  <VentanaModal
-    :abierta="abierta"
-    :titulo="propia ? 'Escriba otra vez su contraseña' : 'Se necesita otra persona'"
-    encima="maxima"
-    @cerrar="emit('cerrar')"
-  >
+  <VentanaModal :abierta="abierta" :titulo="titulo" encima="maxima" @cerrar="emit('cerrar')">
     <form id="form-de-autorizacion" class="space-y-4" novalidate @submit.prevent="emit('autorizar')">
       <p v-if="detalle" class="text-sm font-medium">{{ detalle }}</p>
       <p v-if="propia" class="text-sm" role="note">
         Para {{ resumen }} como dueño, escriba otra vez su contraseña. También puede autorizarlo otra persona con su
         usuario.
       </p>
+      <p v-else-if="admitePropia" class="text-sm" role="note">
+        Para {{ resumen }}: {{ quien?.texto ?? SIN_SABER_QUIEN_AUTORIZA }} Su sesión no se abre.
+      </p>
       <p v-else class="text-sm" role="note">
         Para {{ resumen }}, otra persona con permiso debe autorizarlo. Pásele el aparato y que escriba su usuario y
         contraseña. Su sesión no se abre.
-        <template v-if="accion && puedeSerUsted(accion)"
-          >Si usted es la única persona con ese permiso, escriba los suyos.</template
-        >
       </p>
       <CampoTexto
         v-model="edicion.usuario"

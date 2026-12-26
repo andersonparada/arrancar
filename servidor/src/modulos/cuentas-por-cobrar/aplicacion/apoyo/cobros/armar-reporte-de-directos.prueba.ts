@@ -84,6 +84,7 @@ describe('cuadre, contado sin caja y control (VCJ-7)', () => {
       fechaDeAnulacion,
       recibioLaDevolucion: null,
       referenciaDeDevolucion: null,
+      autorizacion: null,
     });
     const reporte = armarReporteDeDirectos(RANGO, {
       ...BASE,
@@ -158,6 +159,7 @@ describe('cuadre, contado sin caja y control (VCJ-7)', () => {
       fechaDeAnulacion: null,
       recibioLaDevolucion: null,
       referenciaDeDevolucion: null,
+      autorizacion: null,
     };
     const reporte = armarReporteDeDirectos(RANGO, {
       ...BASE,
@@ -184,5 +186,21 @@ describe('cuadre, contado sin caja y control (VCJ-7)', () => {
       formal: { cobros: '350.00', contadoSinCaja: '0.00' },
       control: { cobros: '100.00', contadoSinCaja: '0.00' },
     });
+  });
+
+  it('suma aparte lo que quien cobró se autorizó a sí mismo, con recibo y de contado', () => {
+    const propia = { autorizadoPor: 'Ana', autoaprobada: true };
+    const cobro = (montoCentavos: number, autorizacion: typeof propia | null) => ({
+      ...fila({ fecha: '2026-02-05', medio: 'efectivo', montoCentavos }, { contabaAlHasta: true, anulacion: null }),
+      autorizacion,
+    });
+    const contado = {
+      ...{ fecha: '2026-02-06', numero: 'CV-1', cliente: 'Beto', vendedor: 'Ana', medio: 'Efectivo' },
+      ...{ clase: 'control' as const, montoCentavos: 700, fechaDeAnulacion: null },
+      ...{ recibioLaDevolucion: null, referenciaDeDevolucion: null, autorizacion: propia },
+    };
+    const filas = [cobro(1000, propia), cobro(2000, { ...propia, autoaprobada: false }), cobro(4000, null)];
+    const reporte = armarReporteDeDirectos(RANGO, { ...BASE, filas, contado: [contado] });
+    expect(reporte.control.cobrosAutoaprobados).toEqual({ cantidad: 2, total: '17.00' });
   });
 });

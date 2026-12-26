@@ -7,7 +7,8 @@ import VentanaDeAutorizacion from './VentanaDeAutorizacion.vue';
 
 /** La ventana se pinta fuera de su sitio (en `body`): se lee de lo teletransportado. */
 async function pintar(accion: AccionConMonto): Promise<string> {
-  const ventana = () => h(VentanaDeAutorizacion, { accion, monto: '10.00', enviando: false, errores: {} });
+  const ventana = () =>
+    h(VentanaDeAutorizacion, { accion, monto: '10.00', enviando: false, errores: {}, cajaId: null });
   const contexto: SSRContext = {};
   await renderToString(createSSRApp({ render: ventana }).use(createPinia()), contexto);
   return String(contexto.teleports?.body).replace(/\s+/g, ' ');

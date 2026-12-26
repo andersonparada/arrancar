@@ -112,7 +112,7 @@ const sinTurno = computed(
       </form>
     </template>
     <VentanaDeAutorizacion
-      :accion="porAutorizar"
+      v-bind="{ accion: porAutorizar, cajaId: puesto.cajaId.value }"
       :monto="cobro.montoAutorizado.value"
       :enviando="cobro.autorizando.value"
       :errores="cobro.erroresDeAutorizacion.value"

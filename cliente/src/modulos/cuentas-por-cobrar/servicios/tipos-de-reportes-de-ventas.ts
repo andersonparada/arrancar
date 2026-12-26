@@ -44,6 +44,13 @@ export interface CobroDirecto {
   anulacion: AnulacionDeCobro | null;
   rechazo: { fecha: string; motivo: string } | null;
   rechazadoPor: string | null;
+  /** Quién autorizó sobre el tope; nulo si no hizo falta. */
+  autorizacion: AutorizacionDelDirecto | null;
+}
+
+export interface AutorizacionDelDirecto {
+  autorizadoPor: string;
+  autoaprobada: boolean;
 }
 
 export interface DevolucionDelEfectivo {
@@ -81,6 +88,7 @@ export interface VentaSinCaja {
   fechaDeAnulacion: string | null;
   recibioLaDevolucion: string | null;
   referenciaDeDevolucion: string | null;
+  autorizacion: AutorizacionDelDirecto | null;
 }
 
 export interface CantidadYTotal {
@@ -139,6 +147,7 @@ export interface CobradoSinCajaNiBanco extends ControlDelGuardado {
   revision: RevisionDeDirectos;
   contadoSinCaja: { ventas: VentaSinCaja[]; total: string; anulado: string; neto: string; parcial: boolean };
   control: {
+    cobrosAutoaprobados: CantidadYTotal;
     devolucionesAutoaprobadas: CantidadYTotal;
     devolucionesAnuladas: CantidadYTotal;
     recibosAnuladosSinOtraPersona: CantidadYTotal;

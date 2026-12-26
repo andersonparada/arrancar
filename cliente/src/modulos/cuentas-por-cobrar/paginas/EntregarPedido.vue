@@ -69,6 +69,7 @@ const volver = { texto: textos.titulo, ruta: { name: 'cuentas-por-cobrar.pedidos
     <VentanaDeAutorizacion
       :accion="entrega.autorizacionPedida === 'vender_lote_vencido' ? null : entrega.autorizacionPedida"
       :monto="entrega.montoAutorizado"
+      :caja-id="entrega.venta.cajaId"
       :enviando="entrega.autorizando"
       :errores="entrega.erroresDeAutorizacion"
       @autorizar="entrega.autorizar"

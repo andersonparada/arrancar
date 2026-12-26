@@ -25,6 +25,7 @@ const PASOS_DEL_CUADRE: [keyof CobradoSinCajaNiBanco['cuadre'], string][] = [
 ];
 
 const CONTROLES: [keyof CobradoSinCajaNiBanco['control'], string][] = [
+  ['cobrosAutoaprobados', 'Cobros autoaprobados'],
   ['devolucionesAutoaprobadas', 'Devoluciones autoaprobadas'],
   ['devolucionesAnuladas', 'Devoluciones anuladas'],
   ['recibosAnuladosSinOtraPersona', 'Recibos anulados sin otra persona'],

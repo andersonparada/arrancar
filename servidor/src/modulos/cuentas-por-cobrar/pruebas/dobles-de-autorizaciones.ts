@@ -92,8 +92,21 @@ export class AutorizantesEnMemoria implements ConsultasDeAutorizantes {
 
   async perdidasDeAccesoEnLosUltimosDias(): Promise<PerdidaDeAcceso[]> {
     return [
-      ...this.quitados.map((usuarioId) => ({ usuarioId, soloSiSigueConPermiso: true })),
-      ...this.bajas.map((usuarioId) => ({ usuarioId, soloSiSigueConPermiso: false })),
+      ...this.quitados.map((usuarioId) => this.perdida(usuarioId, true)),
+      ...this.bajas.map((usuarioId) => this.perdida(usuarioId, false)),
     ];
+  }
+
+  /** El día en que se quitaron los accesos. */
+  quitadaEn = new Date('2026-12-20T18:00:00Z');
+
+  private perdida(usuarioId: string | null, soloSiSigueConPermiso: boolean): PerdidaDeAcceso {
+    return { usuarioId, soloSiSigueConPermiso, quitadaEn: this.quitadaEn };
+  }
+
+  nombres: Record<string, string> = {};
+
+  async nombresDe(usuarioIds: readonly string[]): Promise<{ id: string; nombre: string }[]> {
+    return usuarioIds.map((id) => ({ id, nombre: this.nombres[id] ?? 'Otra Persona' }));
   }
 }

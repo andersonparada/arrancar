@@ -75,6 +75,7 @@ const segunda = anulacion.segunda.ventana;
     :abierta="segunda.abierta.value"
     :resumen="segunda.operacion.value?.resumen ?? ''"
     :accion="segunda.operacion.value?.accion"
+    :caja-id="segunda.operacion.value?.cajaId"
     :mensaje="segunda.mensaje.value"
     :enviando="segunda.enviando.value"
     @cerrar="segunda.cancelar"
