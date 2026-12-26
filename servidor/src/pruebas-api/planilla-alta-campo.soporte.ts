@@ -95,3 +95,21 @@ export const ponerDepartamento = (e: EscenarioConSiembra, departamento: string |
     departamento,
     departamento && '01',
   ]);
+
+/** Lo que la planilla llevó al trabajo común de la finca (la bolsa). */
+export async function cargadoALaBolsa(planillaId: string): Promise<number> {
+  const [bolsa] = await comoPropietario<{ total: string }>(
+    `select coalesce(sum(salarial), 0)::text as total from cultivos.costos_de_planilla
+      where planilla_id = $1 and ciclo_id is null`,
+    [planillaId],
+  );
+  return Number(bolsa!.total);
+}
+
+/** Un tipo de labor de Cultivos sin enlace, en el primer rubro. */
+export async function crearTipoDeCultivos(e: EscenarioConSiembra, nombre: string): Promise<string> {
+  const rubros = (await e.cuenta.propietario.get('/api/cultivos/rubros')).cuerpo as { id: string }[];
+  const tipo = { nombre, rubroId: rubros[0]!.id, activo: true };
+  const banderas = { aplicaInsumos: false, esCosecha: false, esTransformacion: false };
+  return (await creado(e.cuenta.propietario, '/api/cultivos/tipos-de-labor', { ...tipo, ...banderas })).id;
+}

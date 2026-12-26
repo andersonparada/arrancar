@@ -35,10 +35,9 @@ export class RevisionDeLaPlanilla {
   ): Promise<string[]> {
     const { cultivos, lecturas } = this.dependencias;
     if (!(await cultivos.activo(operador))) return [];
-    const { seDice, enlazados } = await cultivos.enlaces(operador);
+    const { seDice } = await cultivos.enlaces(operador);
     if (!seDice) return [];
-    const enlazadas = new Set(enlazados.map(({ laborId }) => laborId));
     const sinDestino = await lecturas.laboresSinDestino({ grupoDePagoId, desde, hasta });
-    return sinDestino.filter(({ id }) => !enlazadas.has(id)).map(({ nombre }) => nombre);
+    return sinDestino.map(({ nombre }) => nombre);
   }
 }

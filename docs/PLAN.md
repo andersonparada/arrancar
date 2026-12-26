@@ -8759,3 +8759,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   migración. En «Pagar», transferencia, cheques y retiro admiten el día en que se pagó, y se corrigen cuatro avisos y
   ventanas de Planilla y Ventas. Decisiones y pendientes en `docs/modulos/diseno-ventas-y-caja.md`, «BLOQUEO-30».
 
+- **2026-12-26 — Cultivos COSTO-ANULADO.** Para costear y repartir la bolsa, lo anulado vale cero en todo corte; los
+  saldos contables siguen por fecha, y el auxiliar de la bolsa conserva lo anulado antes de su anulación, como el Mayor
+  (Cultivos `0086`). No se aprueba una planilla cuyo destino guardado ya no es el de la labor (Planilla `0168`), y las
+  labores enlazadas sin destino pasan a trabajo común al traerlas. Dictamen y pendientes en
+  `docs/modulos/diseno-dia-de-la-cuadrilla.md` §31.

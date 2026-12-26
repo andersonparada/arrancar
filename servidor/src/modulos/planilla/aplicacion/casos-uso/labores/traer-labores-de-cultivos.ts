@@ -7,6 +7,7 @@ import { textoNormalizado } from '../../../dominio/texto-normalizado.js';
 import type { SolicitudDeForma } from '../../dto/labor.dto.js';
 import type { LaboresEnCultivos } from '../../puertos/labores-en-cultivos.js';
 import { datosDeLaForma } from './datos-de-la-forma.js';
+import { ponerTrabajoComun } from './poner-trabajo-comun.js';
 import type { DependenciasDeLabores } from './dependencias-de-labores.js';
 
 export type DependenciasDeTraer = DependenciasDeLabores & { cultivos: LaboresEnCultivos };
@@ -34,8 +35,8 @@ export class TraerLaboresDeCultivos {
   constructor(private readonly dependencias: DependenciasDeTraer) {}
 
   /**
-   * Cada tipo de labor sin enlace queda enlazado con la labor del mismo nombre, que se crea si falta. Repetirlo no
-   * duplica nada.
+   * Cada tipo de labor sin enlace queda enlazado con la labor del mismo nombre, que se crea si falta. Si los jornales
+   * salen de Planilla, toda labor enlazada sin destino queda como trabajo común. Repetirlo no duplica nada.
    * @throws ModuloNoDisponible con Cultivos apagado.
    */
   ejecutar(operador: Operador): Promise<{ creadas: number; enlazadas: number }> {
@@ -55,6 +56,7 @@ export class TraerLaboresDeCultivos {
         enlaces.push({ tipoDeLaborId: tipo.tipoDeLaborId, laborId: porNombre.get(llave)! });
       }
       const { enlazados } = await cultivos.enlazar(operador, enlaces);
+      if (seDice) await ponerTrabajoComun(this.dependencias, (await cultivos.enlaces(operador)).enlazados);
       return { creadas, enlazadas: enlazados };
     });
   }

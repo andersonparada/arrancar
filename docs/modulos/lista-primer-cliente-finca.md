@@ -42,7 +42,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 19. **ALTA-CAMPO:** el costo de la cuadrilla llega a la siembra aunque la labor se cree en Planilla; aviso de días sin anotar y de salario mínimo sin comparar; la Oficina pone precio a una labor nueva y abre los días del caporal.
 20. **ALTA-HOJA:** la hoja de alta en el orden real, con quién hace cada paso; caja «Venta directa» sin bodega.
 21. **BLOQUEO-30:** inactivar a quien nunca pudo autorizar ya no impide autorizarse a la única persona con permiso.
-22. **COSTO-ANULADO:** el costo de una cosecha y el reparto de la bolsa no cuentan una planilla anulada después (segundo ensayo del alta).
+22. **COSTO-ANULADO:** el costo de una cosecha y el reparto de la bolsa no cuentan una planilla anulada después (segundo ensayo del alta). **Hecho (2026-12-26),** `diseno-dia-de-la-cuadrilla.md` §31.
 23. **ALTA-3:** sábado olvidado con horario corto fijado, tope de cobro para que la Oficina venda sola, trabajadores sin afiliar al IGSS y la hoja completa.
 
 ### Tanda 3. Servidor (7; puede avanzar a la par de las tandas 1 y 2)

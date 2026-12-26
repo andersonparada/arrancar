@@ -1615,6 +1615,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | BOLSA-DOBLE | **Hecho (2026-12-25), ver §19.24.** Aviso a quien anota y a quien reparte cuando un día con jornales en Cultivos va otra vez a la bolsa como trabajo común | Servidor | PL-11b | Cliente con Cultivos y Planilla |
 | FINCA-RESTOS (campo) | **Hecho (2026-12-24), ver §19.22.** Restos de PL-11a, PL-11b, PL-11c y CU-9c para la primera finca | Servidor y cliente | PL-11c | Primer cliente: la finca |
 | ALTA-HOJA | **Hecho (2026-12-26), ver §30.** Hallazgos 4, 8 a 11 y 1 a 3, 5 y 6 (hoja) del alta de la primera finca | Servidor, cliente y documentos | ALTA-CAMPO (para los pasos marcados en la hoja) | Primer cliente: la finca |
+| COSTO-ANULADO | **Hecho (2026-12-26), ver §31.** Lo de una planilla anulada no cuenta al costear ni al repartir; cuadre de la bolsa; no aprobar con un destino viejo; labores enlazadas sin destino | Servidor | ALTA-CAMPO | Primer cliente: la finca |
 | PL-DIA-16 | Excepciones de precio por siembra, lote y persona | Servidor y cliente | PL-DIA-9 | Después |
 | PL-DIA-17 | Mover el costo de una labor a otra siembra | Servidor y cliente | PL-11b | Después |
 | PL-DIA-22 | Entrar de nuevo sin salir de la pantalla, lista de precios para el contrato, aviso de tiempo parcial y motivo en toda corrección | Servidor y cliente | PL-DIA-12 | Después |
@@ -3501,3 +3502,44 @@ Pendientes:
 - Anotado por el representante, sin programar: «No se trabajó» para toda la cuadrilla, «Sin anotar» en el recibo impreso,
   «Falta la mano de obra» en Cosechas y Costos, confirmar «No agrícola» por persona y enlazar dos labores de Planilla con
   una de Cultivos.
+
+## 31. COSTO-ANULADO, hecho (2026-12-26)
+
+Del segundo ensayo del alta, con dictamen del contador. Sin cambios de datos ni de partidas, y sin preguntas para el dueño.
+
+**Dos fechas, dos preguntas (decisión del contador).**
+
+- *Saldo contable a una fecha* (informes y cuadre con el Mayor): el cargo y su reversa cuentan cada uno en su fecha.
+- *Costo para decidir* (costear una cosecha, registrar una pérdida, ofrecer la bolsa): lo anulado vale cero en todo corte.
+  La reversa cuenta en la fecha contable de su cargo (`consultas-para-costear.drizzle.ts`); la bolsa deja fuera los
+  cargos de planilla con reversa (`bolsa-de-la-localidad.drizzle.ts`). El tope con el saldo total se conserva.
+
+Con el ejemplo del ensayo, una cosecha anterior a la anulación vale Q2,000.00 (antes Q1,944.22) y una pérdida del 50 %,
+Q4,000.00 (antes Q4,278.90).
+
+**Cuadre de la bolsa** (Cultivos `0086`). Una asignación, depreciación o reparto anulado sigue en el auxiliar de los
+cortes anteriores a su anulación, como en el Mayor. Lo anterior al inicio de la empresa cuenta solo si está vigente.
+
+**No se aprueba con un destino viejo** (Planilla `0168`, `planilla.destinos_del_reparto`). Si lo trabajado sin siembra
+quedó repartido a un destino distinto del que daría hoy la labor (se enlazó, cambió de destino o se apagó el módulo), la
+aprobación responde `dias_sin_calcular` nombrando la labor. Cambiar el nombre o el precio no lo pide. Lo ya aprobado no
+se toca.
+
+**Labores sin destino.** Con los jornales saliendo de Planilla, «Traer de Cultivos» pone «Trabajo común del campo» a
+toda labor enlazada y vacía, también a las ya enlazadas, con su auditoría; un destino escogido se respeta. La revisión de
+la planilla vuelve a avisar las enlazadas sin destino.
+
+**Qué hacer con una cosecha ya costeada.** No se recalcula sola: lo que faltó sigue en proceso y lo absorben las cosechas
+siguientes o el cierre. Si el monto importa, el mes está abierto y nada salió de bodega, se anula y se registra otra vez
+con la misma fecha. Si la cifra mala cruzó un cierre anual y es material, el contador la trata como error de un período
+anterior. Las cosechas de la demo que lo sufran se rehacen.
+
+**Pendientes (casos raros, con salida manual; no se programan).**
+
+- El ajuste de una división causado por una reversa lleva la fecha de hoy y no es reversa: el corte para costear queda
+  corto; el cierre lo compensa.
+- Una pérdida anulada en otro mes y una cosecha con fecha intermedia: el saldo contable de ese corte puede verse negativo.
+- Pasar una labor de «Administración» a «sin destino» después de calcular no se detecta.
+- Lo aprobado con la labor sin destino queda en el gasto: si importa y no está pagado, se anula y se rehace; no usar una
+  partida manual a la bolsa, porque el auxiliar no la ve.
+- Si al traer de Cultivos solo cambian destinos, el aviso de la pantalla dice que no había labores por traer.

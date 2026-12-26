@@ -1177,6 +1177,13 @@
       "when": 1798275243927,
       "tag": "0167_pl_corregir_pago_funciones",
       "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1798293179116,
+      "tag": "0168_costo_anulado_destinos",
+      "breakpoints": true
     }
   ]
 }

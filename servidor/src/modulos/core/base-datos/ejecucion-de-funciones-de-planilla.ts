@@ -33,6 +33,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.descuentos_sobre_el_saldo(uuid)',
   'planilla.descuentos_vigentes_de(uuid[])',
   'planilla.detalle_de_las_novedades(uuid[])',
+  'planilla.destinos_del_reparto(uuid)',
   'planilla.dias_cubiertos_de_suspension(uuid,uuid[],date,date)',
   'planilla.dias_pendientes_de_la_planilla(uuid)',
   'planilla.dias_sin_completar_para_finiquito(uuid[],date[])',

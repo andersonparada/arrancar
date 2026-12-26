@@ -4,6 +4,7 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type { BolsaDeLaLocalidad } from '../../aplicacion/puertos/repartos.js';
 import { asignaciones } from './asignaciones.tablas.js';
 import { cargosPorDepreciacion } from './cargos-por-depreciacion.tablas.js';
+import { SIN_REVERSA } from './costos-de-planilla.drizzle.js';
 import { costosDePlanilla } from './costos-de-planilla.tablas.js';
 import { repartos } from './repartos.tablas.js';
 
@@ -79,14 +80,14 @@ const TOTALES: Record<TablaDeLaBolsa, (localidadId: string, hasta: string | null
       .where(and(...condicionesDeCargados(localidadId, hasta)));
     return fila?.total ?? null;
   },
-  // El trabajo común del campo que las planillas cargaron (PL-11b); la reversa de una planilla anulada lo resta.
+  // El trabajo común del campo que las planillas cargaron (PL-11b). Lo de una planilla anulada no cuenta en ningún
+  // corte: ni su cargo ni su reversa, que lleva la fecha de la anulación.
   planilla: async (localidadId, hasta) => {
     const c = costosDePlanilla;
-    const condiciones = [eq(c.localidadId, localidadId), isNull(c.cicloId)];
+    const condiciones = [eq(c.localidadId, localidadId), isNull(c.cicloId), eq(c.tipo, 'cargo'), SIN_REVERSA];
     if (hasta !== null) condiciones.push(lte(c.fecha, hasta));
-    const neto = sql`(${c.salarial} + ${c.cargas} - ${c.liberaciones})`;
     const [fila] = await transaccionEnCurso()
-      .select({ total: sum(sql`case when ${c.tipo} = 'reversa' then -${neto} else ${neto} end`) })
+      .select({ total: sum(sql`${c.salarial} + ${c.cargas} - ${c.liberaciones}`) })
       .from(c)
       .where(and(...condiciones));
     return fila?.total ?? null;

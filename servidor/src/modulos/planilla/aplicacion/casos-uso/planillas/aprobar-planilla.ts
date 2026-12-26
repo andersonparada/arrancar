@@ -22,7 +22,7 @@ import { exigirOriginalVigente, planillaParaModificar, RECURSO_DE_PLANILLAS } fr
 import { intervencionesDeCambios } from './intervenciones-de-cambios.js';
 import { cerrarLosDescuentos, exigirDescuentosAlDia, exigirDescuentosDentroDelSaldo } from './cierre-de-descuentos.js';
 import { ArmadorDelEventoDeLaPlanilla } from './datos-del-evento.js';
-import { exigirDiasParaAprobar } from '../../../dominio/dias-de-cuadrilla/dias-al-aprobar.js';
+import { exigirDiasAlDia } from './dias-al-aprobar.js';
 import { exigirJornadasRepartidas } from './jornadas-al-aprobar.js';
 import { exigirLaRevision } from './revision-al-aprobar.js';
 import { exigirReintegrosConFecha } from './retenciones-al-aprobar.js';
@@ -168,8 +168,8 @@ export class AprobarPlanilla {
   ) {
     const { motivoJornadasSinRepartir: motivo, motivoDiasSinAnotar } = solicitud;
     await exigirJornadasRepartidas(this.dependencias, operador, { planilla, motivo });
-    const { politicas, aprobacion, diasDeCuadrilla } = this.dependencias;
-    exigirDiasParaAprobar(await diasDeCuadrilla.pendientes(planilla.id.valor));
+    const { politicas, aprobacion } = this.dependencias;
+    await exigirDiasAlDia(this.dependencias, operador, planilla.id.valor);
     const politica = await politicas.paraAprobar(operador);
     await exigirLaRevision(this.dependencias, operador, { planilla, politica, motivo: motivoDiasSinAnotar });
     if (politica.exigirPeriodoAbierto) await this.exigirPeriodo(operador, planilla);

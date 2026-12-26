@@ -81,6 +81,17 @@ export class DiasSinCalcular extends ReglaDeNegocioInfringida {
   }
 }
 
+/** La labor cambió en qué se trabaja: el cálculo mandó su costo a otro lado. */
+export class DestinosSinCalcular extends ReglaDeNegocioInfringida {
+  readonly codigo = 'dias_sin_calcular';
+
+  constructor(labores: string[]) {
+    const nombres = labores.map((labor) => `«${labor}»`).join(', ');
+    const cuales = labores.length === 1 ? `de la labor ${nombres}` : `de las labores ${nombres}`;
+    super(`Cambió el destino del costo ${cuales} después de calcular: vuelva a calcular la planilla.`);
+  }
+}
+
 const DE_REVISION: ReadonlySet<PendienteDeDia> = new Set(['sin_atender', 'sin_calcular']);
 
 /** Calcular exige los datos completos. @throws DiasPorCompletar */

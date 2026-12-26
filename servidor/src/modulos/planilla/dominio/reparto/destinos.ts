@@ -15,7 +15,7 @@ export const destinoDeLaPersona = ({
 });
 
 /** El trabajo común del campo es producción: Cultivos lo lleva a la bolsa de su finca. */
-const destinoDeLaLabor = (labor: DestinoDeLabor | null, persona: DestinoDelCosto): DestinoDelCosto => {
+export const destinoDeLaLabor = (labor: DestinoDeLabor | null, persona: DestinoDelCosto): DestinoDelCosto => {
   if (labor === null) return persona;
   return labor === 'comun_del_campo' ? 'produccion' : labor;
 };

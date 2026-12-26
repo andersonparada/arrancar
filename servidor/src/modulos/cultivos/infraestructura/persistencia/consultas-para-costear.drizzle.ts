@@ -13,6 +13,16 @@ import { produccionesEsperadas } from './producciones-esperadas.tablas.js';
 
 const enCentavos = sql<string>`coalesce(sum(round(${costosDelCiclo.monto} * 100)), 0)`;
 
+/**
+ * Para costear, lo anulado vale cero en todo corte: una reversa cuenta en la fecha contable de su cargo, no en la de la
+ * anulación. Los saldos contables (informes y cuadre) sí cuentan cada fila en su fecha.
+ */
+const fechaParaCostear = sql`coalesce((
+  select original.fecha from cultivos.costos_del_ciclo original
+   where ${costosDelCiclo}.es_reversa and not original.es_reversa
+     and original.ciclo_id = ${costosDelCiclo}.ciclo_id and original.origen = ${costosDelCiclo}.origen
+     and original.origen_id = ${costosDelCiclo}.origen_id), ${costosDelCiclo}.fecha)`;
+
 /** Lo que el ciclo lleva a la fecha de una cosecha o de una pérdida, para costearla (`diseno-cultivos.md` §3.6). */
 export class ConsultasParaCostearDrizzle implements ConsultasParaCostear {
   async aLaFecha(cicloId: string, fecha: string): Promise<CostosParaCosechar> {
@@ -69,7 +79,7 @@ export class ConsultasParaCostearDrizzle implements ConsultasParaCostear {
       .where(
         and(
           eq(costosDelCiclo.cicloId, cicloId),
-          sql`${fechaParaSaldosSql(costosDelCiclo.fecha, costosDelCiclo.fechaDelHecho)} <= ${fecha}`,
+          sql`${fechaParaSaldosSql(fechaParaCostear, costosDelCiclo.fechaDelHecho)} <= ${fecha}`,
         ),
       );
   }

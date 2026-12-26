@@ -25,6 +25,12 @@ const aCargo = (fila: Fila): puertos.CostoDePlanillaGuardado => ({
   liberacionesCentavos: aCentavos(fila.liberaciones),
 });
 
+/** El cargo al que ninguna anulación le agregó su fila contraria. */
+export const SIN_REVERSA = sql`not exists (select 1 from cultivos.costos_de_planilla r
+  where r.planilla_id = ${costosDePlanilla}.planilla_id
+    and r.labor_del_dia_id = ${costosDePlanilla}.labor_del_dia_id
+    and r.labor_id is not distinct from ${costosDePlanilla}.labor_id and r.tipo = 'reversa')`;
+
 type FilaEnVariacion = {
   cargo_id: string;
   planilla_id: string;
@@ -125,15 +131,7 @@ export class CostosDePlanillaDrizzle implements puertos.CostosDePlanilla {
     const filas = await transaccionEnCurso()
       .select()
       .from(c)
-      .where(
-        and(
-          eq(c.planillaId, planillaId),
-          eq(c.tipo, 'cargo'),
-          sql`not exists (select 1 from cultivos.costos_de_planilla r
-                where r.planilla_id = ${c}.planilla_id and r.labor_del_dia_id = ${c}.labor_del_dia_id
-                  and r.labor_id is not distinct from ${c}.labor_id and r.tipo = 'reversa')`,
-        ),
-      )
+      .where(and(eq(c.planillaId, planillaId), eq(c.tipo, 'cargo'), SIN_REVERSA))
       .orderBy(asc(c.localidadId), asc(c.id));
     return filas.map(aCargo);
   }

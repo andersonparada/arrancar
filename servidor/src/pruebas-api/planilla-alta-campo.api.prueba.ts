@@ -13,7 +13,9 @@ import {
   anotarLaSemana,
   anotarHorasExtraDelMiercoles,
   cambiarLaCuadrilla,
+  cargadoALaBolsa,
   creado,
+  crearTipoDeCultivos,
   cuerpoDeLabor,
   ponerDepartamento,
 } from './planilla-alta-campo.soporte.js';
@@ -68,10 +70,7 @@ beforeAll(async () => {
     `update planilla.relaciones_laborales set tipo_de_contrato = 'indefinido', fecha_de_fin_estimada = null where trabajador_id = $1`,
     [uno()],
   );
-  const rubros = (await e.cuenta.propietario.get('/api/cultivos/rubros')).cuerpo as { id: string }[];
-  const tipo = { nombre: 'Chapeo de ronda', rubroId: rubros[0]!.id, activo: true };
-  const banderas = { aplicaInsumos: false, esCosecha: false, esTransformacion: false };
-  chapeoDeCultivos = (await creado(e.cuenta.propietario, '/api/cultivos/tipos-de-labor', { ...tipo, ...banderas })).id;
+  chapeoDeCultivos = await crearTipoDeCultivos(e, 'Chapeo de ronda');
   oficina = await usuario('Oficina', DE_LA_OFICINA);
   // Como en la finca: a la Oficina se le asignan sus localidades.
   const { usuario: suya } = (await oficina.get('/api/sesion')).cuerpo;
@@ -266,10 +265,7 @@ describe('las labores sin decir en qué se trabajan', () => {
       `update planilla.relaciones_laborales set tipo_de_contrato = 'indefinido', fecha_de_fin_estimada = null where trabajador_id = $1`,
       [uno()],
     );
-    const rubros = (await e.cuenta.propietario.get('/api/cultivos/rubros')).cuerpo as { id: string }[];
-    const tipo = { nombre: 'Riego de ronda', rubroId: rubros[0]!.id, activo: true };
-    const banderas = { aplicaInsumos: false, esCosecha: false, esTransformacion: false };
-    tipoDeRiego = (await creado(e.cuenta.propietario, '/api/cultivos/tipos-de-labor', { ...tipo, ...banderas })).id;
+    tipoDeRiego = await crearTipoDeCultivos(e, 'Riego de ronda');
   }, 120_000);
 
   it('se avisan en la planilla', async () => {
@@ -288,6 +284,14 @@ describe('las labores sin decir en qué se trabajan', () => {
     expect((await revision(otraPlanilla)).laboresSinDestino).toEqual([]);
   });
 
+  it('enlazada después de calcular, no aprueba hasta volver a calcular', async () => {
+    const rechazada = await duena.post(`${RUTA_DE_PLANILLAS}/${otraPlanilla}/aprobar`, MOTIVOS);
+
+    expect(rechazada.cuerpo.error.codigo, JSON.stringify(rechazada.cuerpo)).toBe('dias_sin_calcular');
+    expect(rechazada.cuerpo.error.mensaje).toMatch(/«Riego suelto».*vuelva a calcular/);
+    await calcular(otraPlanilla);
+  });
+
   it('con la configuración apagada aprueba sin motivo, y la lista queda igual', async () => {
     await configurar({ entorno, cuenta: e.cuenta }, 'planilla.aprobacion.exigir_motivo_dias_sin_anotar', false);
 
@@ -299,5 +303,6 @@ describe('las labores sin decir en qué se trabajan', () => {
       [otraPlanilla],
     );
     expect(filas).toHaveLength(1);
+    expect(await cargadoALaBolsa(otraPlanilla)).toBeGreaterThan(0);
   });
 });
