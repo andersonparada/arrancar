@@ -3442,7 +3442,9 @@ Decisiones:
 
 - La pregunta es obligatoria en la pantalla. El servidor acepta una labor sin responder (las que ya existen) y la lista
   la marca.
-- Una labor ya enlazada muestra con cuál, sin cambiarla. «Traer de Cultivos» crea las nuevas con trabajo común.
+- Una labor ya enlazada muestra con cuál, sin cambiarla. «Traer de Cultivos» crea las nuevas con
+  trabajo común solo si los jornales salen de Planilla; si se llevan en Cultivos quedan sin destino, para que el mismo
+  trabajo no llegue también a la bolsa.
 - No hay tabla de quién es de cada cuadrilla, y se decide por fecha: entre las que rigen ese día, aquella con la que más
   ha venido; si con ninguna, la única de su finca. Así, cerrar una cuadrilla no calla los días siguientes de su gente. Si
   no se puede saber y es de planta sin sueldo fijo, sale por persona, sin cuadrilla (entra en el motivo y en la

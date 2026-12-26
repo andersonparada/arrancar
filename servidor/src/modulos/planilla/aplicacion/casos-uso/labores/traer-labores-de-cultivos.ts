@@ -42,13 +42,14 @@ export class TraerLaboresDeCultivos {
     const { unidadDeTrabajo, cultivos, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const tipos = await cultivos.tiposSinEnlace(operador);
+      const { seDice } = await cultivos.enlaces(operador);
       const porNombre = new Map((await consultas.listar()).map((l) => [textoNormalizado(l.nombre), l.id]));
       const enlaces = [];
       let creadas = 0;
       for (const tipo of tipos) {
         const llave = textoNormalizado(nombreDeLabor(tipo.nombre));
         if (!porNombre.has(llave)) {
-          porNombre.set(llave, await this.crear(operador, tipo));
+          porNombre.set(llave, await this.crear(operador, tipo, seDice ? 'comun_del_campo' : null));
           creadas += 1;
         }
         enlaces.push({ tipoDeLaborId: tipo.tipoDeLaborId, laborId: porNombre.get(llave)! });
@@ -58,16 +59,18 @@ export class TraerLaboresDeCultivos {
     });
   }
 
-  private async crear(operador: Operador, tipo: TipoDeLaborSinEnlace): Promise<string> {
+  /**
+   * Si los jornales salen de Planilla, nace como trabajo común: lo anotado sin siembra se reparte entre las siembras. Si
+   * se llevan en Cultivos queda sin destino, para que el mismo trabajo no llegue también a la bolsa.
+   */
+  private async crear(
+    operador: Operador,
+    tipo: TipoDeLaborSinEnlace,
+    destinoDelCosto: 'comun_del_campo' | null,
+  ): Promise<string> {
     const { labores } = this.dependencias;
     const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
-    // Así lo anotado sin siembra se reparte entre las siembras, como en las demás labores enlazadas.
-    const datos = {
-      destinoDelCosto: 'comun_del_campo',
-      actividad: null,
-      construccionOMejora: false,
-      peligrosa: false,
-    } as const;
+    const datos = { destinoDelCosto, actividad: null, construccionOMejora: false, peligrosa: false };
     const labor = Labor.crear(empresaId, { ...datos, nombre: nombreDeLabor(tipo.nombre) });
     await labores.agregar(labor);
     const forma = await datosDeLaForma(this.dependencias, operador, { solicitud: formaPara(tipo), actual: null });
