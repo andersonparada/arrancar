@@ -35,6 +35,7 @@ export async function armarEscenarioDeCierre() {
   const marcoPorOmision = new MarcoPorOmisionFijo('base_fiscal');
   const modulosActivos = new ModulosActivosFijos(['contabilidad']);
   const avisosDeModulos = { delMes: async (): Promise<AvisoDeCierreDeModulo[]> => [] };
+  const variacionEnEspera = { centavos: 0, centavosHasta: async () => variacionEnEspera.centavos };
   const dependencias: DependenciasDeCierre = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     auditoria: base.auditoria,
@@ -52,6 +53,7 @@ export async function armarEscenarioDeCierre() {
     marcos,
     configuracionDeMarco: marcoPorOmision,
     modulosActivos,
+    variacionEnEspera,
     nombresDeEventos: ['libro-de-compras.documento_registrado'],
   };
   return {
@@ -67,6 +69,7 @@ export async function armarEscenarioDeCierre() {
     marcos,
     marcoPorOmision,
     modulosActivos,
+    variacionEnEspera,
     revisar: new RevisarCierre(dependencias),
     cerrar: new CerrarPeriodo(dependencias),
     reabrir: new ReabrirPeriodo(dependencias),
