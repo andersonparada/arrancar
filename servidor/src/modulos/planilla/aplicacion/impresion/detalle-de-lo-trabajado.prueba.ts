@@ -211,3 +211,15 @@ describe('el recibo con el detalle de lo trabajado', () => {
     ]);
   });
 });
+
+describe('el día de horas que no se deja multiplicar', () => {
+  const jornal = lineaDePrueba({ id: 'd', novedadId: 'd', cantidad: '0.33', valor: '128.0000', monto: '42.67' });
+  const cantidad = (cambios: Partial<DetalleDeNovedad>) =>
+    boleta([jornal], [detalleDe({ novedadId: 'd', clase: 'dias', parte: '0.3333', ...cambios })]).trabajado!.filas[0]!
+      .cantidad;
+
+  it('se dice en horas si ese día tenía horario corto, y si no, «Parte del día»', () => {
+    expect(cantidad({ horasDelDiaCorto: '6.00' })).toBe('2 de 6 horas');
+    expect(cantidad({})).toBe('Parte del día');
+  });
+});

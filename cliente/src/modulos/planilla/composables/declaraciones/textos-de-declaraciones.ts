@@ -62,13 +62,16 @@ const TEXTOS: Record<string, (detalle: string) => string> = {
     `La declaración del IGSS de ${nombreDelMes(d)} sigue sin pagarse. El plazo legal vence el día 20.`,
   isr_retenido_pendiente: (d) =>
     `El ISR retenido de ${nombreDelMes(d)} sigue sin pagarse a la SAT. El plazo es de diez días hábiles del mes siguiente.`,
-  isr_retenido_con_diferencia: (d) =>
-    `Lo pagado a la SAT por ${nombreDelMes(d)} ya no es lo retenido: se aprobó o anuló una planilla después de pagar. Anule el pago y pague el total vigente.`,
+  isr_pagado_de_mas: (d) =>
+    `Por ${nombreDelMes(d)} se pagó a la SAT más de lo que hoy aparece retenido: después de pagar se corrigió, anuló o aprobó algo. No anule este pago si el dinero ya salió del banco. Su contador decide si rectifica el mes y cómo se usa lo pagado de más.`,
+  isr_pagado_de_menos: (d) =>
+    `Por ${nombreDelMes(d)} se pagó a la SAT menos de lo que hoy aparece retenido. Falta pagar solo la diferencia, no el total otra vez. Avise a su contador para rectificar el mes.`,
 };
 
 /** Los avisos cuyo detalle ya es una frase completa del servidor. */
 const CODIGOS_CON_FRASE = new Set([
   'isr_con_recibos_sin_pagar',
+  'isr_pagado_en_otro_mes',
   'isr_pagado_antes_del_cierre',
   CODIGO_DE_ALCANCE_PARCIAL,
 ]);

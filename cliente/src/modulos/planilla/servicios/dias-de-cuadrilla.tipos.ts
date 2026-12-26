@@ -121,6 +121,7 @@ export interface PersonaDelEnvio {
   /** «Vino unas horas»; con ellas `medioDia` es falso. */
   horas: string | null;
   horasExtra: string | null;
+  extraEscrita?: { horas: string; jornada: number };
 }
 
 export interface TarjetaDelEnvio {
@@ -220,24 +221,6 @@ export interface DiaGuardado {
   horasDelDiaCorto?: string | null;
   personas: PersonaGuardada[];
   tarjetas: TarjetaGuardada[];
-}
-
-export type CausaDeRevision =
-  | 'descanso_o_asueto'
-  | 'horas_sobre_el_maximo'
-  | 'horas_en_labor_peligrosa'
-  | 'horas_extra_con_tareas'
-  | 'horas_antes_del_limite';
-
-export interface PrecioPendiente {
-  formaDeLaborId: string;
-  labor: string;
-  forma: FormaDePago;
-  unidad: string | null;
-  localidadId: string;
-  personas: number;
-  cantidad: string | null;
-  desde: string;
 }
 
 export type * from './pendientes-de-dias.tipos';

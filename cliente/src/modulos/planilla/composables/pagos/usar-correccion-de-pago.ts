@@ -14,7 +14,7 @@ import {
   type EdicionDeCorreccion,
   type RespuestaAlAnular,
 } from './correccion-de-pago';
-import { puedePagarConLoGuardado } from './dinero-guardado';
+import { conAyudaDeLoGuardado, puedePagarConLoGuardado } from './dinero-guardado';
 import { usarPermisosDePagos } from './usar-permisos-de-pagos';
 
 /** Los avisos de una corrección, para la ficha que se abre después (la del pago que queda vigente). */
@@ -33,7 +33,11 @@ function usarVentanaDeCorreccion(pagoId: string, alTerminar: () => Promise<void>
   return usarAccionConVentana({
     cerrada: correccionCerrada,
     validar: (edicion) => problemasDeCorreccion(edicion, fechaDeHoy()),
-    enviar: (edicion) => apiPagos.corregir(pagoId, datosDeCorreccion(edicion, claves.para(edicion))),
+    enviar: (edicion) =>
+      conAyudaDeLoGuardado(
+        () => apiPagos.corregir(pagoId, datosDeCorreccion(edicion, claves.para(edicion))),
+        'correccion',
+      ),
     exito: () => 'Pago corregido.',
     alTerminar: async (vigente) => {
       avisosPendientes.set(vigente.id, vigente.avisos);

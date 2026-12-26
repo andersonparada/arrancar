@@ -99,7 +99,7 @@ export interface IsrDelMesDto {
   retenido: string | null;
   cifrasOcultas: boolean;
   pago: PagoDeIsrDto | null;
-  /** `isr_retenido_con_diferencia` si lo pagado ya no es lo retenido. */
+  /** Si lo pagado ya no es lo retenido (`isr_pagado_de_mas` o `_de_menos`) o si en otro mes se pagó de más. */
   avisos: AvisoDeDeclaracion[];
 }
 

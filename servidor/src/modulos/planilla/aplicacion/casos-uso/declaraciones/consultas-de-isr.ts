@@ -2,6 +2,7 @@ import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import {
   avisoDeIsrConDiferencia,
+  avisoDeIsrPagadoEnOtroMes,
   avisoDeIsrSinPagar,
   type AvisoDeDeclaracion,
 } from '../../../dominio/declaraciones/avisos-de-declaracion.js';
@@ -11,6 +12,8 @@ import { isrDelMesSinCifras, pagoDeIsrSinCifras } from '../../dto/declaracion-si
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { alcanceRestringido } from './alcance-de-declaraciones.js';
 import type { DependenciasDeDeclaraciones } from './dependencias-de-declaraciones.js';
+import { diferenciasDelIsr } from './diferencias-del-isr.js';
+import type { MesDeRetencionDelIsr } from '../../puertos/puertos-de-declaraciones.js';
 
 /** El ISR retenido de un mes (de las planillas aprobadas) y su pago, si ya se hizo. */
 export class ConsultarIsrDelMes {
@@ -33,22 +36,38 @@ export class ConsultarIsrDelMes {
   private async delMes(operador: Operador, datos: { mes: string; vista: VistaDeMontos }): Promise<IsrDelMesDto> {
     const { mes } = datos;
     const { consultas, pagosDeIsr, politicas } = this.dependencias;
-    const retenido = await consultas.isrRetenidoDelMes(mes, await politicas.mesDeRetencionDelIsr(operador));
+    const por = await politicas.mesDeRetencionDelIsr(operador);
+    const retenido = await consultas.isrRetenidoDelMes(mes, por);
     const pago = await pagosDeIsr.vigenteDelMes(mes);
-    const diferencia =
-      pago && avisoDeIsrConDiferencia({ mes, retenidoCentavos: retenido, pagadoCentavos: pago.montoCentavos });
-    const sinPagar =
-      (await politicas.mesDeRetencionDelIsr(operador)) === 'pago' && (await consultas.recibosConIsrSinPagar(mes));
+    const sinPagar = por === 'pago' ? await consultas.recibosConIsrSinPagar(mes) : 0;
+    const avisos = [
+      pago
+        ? avisoDeIsrConDiferencia({ mes, retenidoCentavos: retenido, pagadoCentavos: pago.montoCentavos })
+        : await this.avisoDeOtroMes({ mes, retenido, por }),
+      avisoDeIsrSinPagar(sinPagar),
+    ];
     return {
       mes,
       retenido: datos.vista.verMontos ? deCentavos(retenido) : null,
       cifrasOcultas: false,
       pago: pago ? proyectarPagoDeIsr(pago, datos) : null,
-      avisos: [diferencia, sinPagar ? avisoDeIsrSinPagar(sinPagar) : null].filter(
-        (aviso): aviso is AvisoDeDeclaracion => Boolean(aviso),
-      ),
+      avisos: avisos.filter((aviso): aviso is AvisoDeDeclaracion => aviso !== null),
     };
   }
+
+  /** Un mes con retenido y sin pago, cuando en otro se pagó de más (el día de entrega pasó el ISR de uno a otro). */
+  private async avisoDeOtroMes({ mes, retenido, por }: PorPagar): Promise<AvisoDeDeclaracion | null> {
+    if (retenido <= 0) return null;
+    const diferencias = await diferenciasDelIsr(this.dependencias, por);
+    const otro = diferencias.find(({ codigo, detalle }) => codigo === 'isr_pagado_de_mas' && detalle !== mes);
+    return otro ? avisoDeIsrPagadoEnOtroMes({ mes, otroMes: otro.detalle }) : null;
+  }
+}
+
+interface PorPagar {
+  mes: string;
+  retenido: number;
+  por: MesDeRetencionDelIsr;
 }
 
 /** Los pagos del ISR retenido de la empresa, vigentes y anulados. */

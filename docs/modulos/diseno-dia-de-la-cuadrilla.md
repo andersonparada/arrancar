@@ -542,13 +542,12 @@ en una planilla cerrada.
 
 Pendientes anotados, sin programar:
 
-- En «Corregir», un día anterior al inicio de la contabilidad debe solo escribirse, sin mover partidas (dictamen).
+- ~~En «Corregir», un día anterior al inicio de la contabilidad debe solo escribirse.~~ Hecho en ISR-MES (`diseno-planilla.md` §16).
 - La consulta de una sola vez de pagos vigentes ya fuera del límite; si el ISR de esos meses se declaró, decide el
   contador.
 - La frase del mes del ISR y el aviso del finiquito salen en la respuesta del servidor, no antes de confirmar.
 - Que el representante acepte los 31 días fijos, iguales para todas las empresas (recomendado por el contador).
-- Un borrador escrito con un horario y reabierto con otro no ajusta las horas de más; y el borrador guarda las horas ya
-  descontadas, así que al reabrirlo y volver al horario anterior no se recuperan las escritas.
+- ~~Un borrador no conserva las horas de más escritas ni las ajusta al reabrirlo con otro horario.~~ Hecho en ISR-MES.
 - En pantalla, el detalle del recibo sigue sin fecha ni cantidad en cada línea de jornal y destajo.
 - Falta verlo en el navegador (pagar, corregir, el día a 360 px y el recibo en PDF).
 

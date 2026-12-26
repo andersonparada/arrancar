@@ -1,5 +1,5 @@
 import { tramoDeLaFecha } from './contexto.js';
-import { numeroDeTexto } from './dinero.js';
+import { numeroDeTexto, parteDeTexto } from './dinero.js';
 import type { NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
 import { CERO, entre, esMenor, fraccion, mayor, menor, restar, sumaDe, sumar, type Fraccion } from './fraccion.js';
 import { horasDeLaJornada } from './tarifas.js';
@@ -22,9 +22,9 @@ function parteDeLasHoras(novedad: NovedadDeCalculo, tramos: readonly TramoDeCalc
 
 /** La parte de día que aporta una novedad: las horas extra no suman, y una tarea sin parte cuenta el día entero. */
 function aporteDe(novedad: NovedadDeCalculo, tramos: readonly TramoDeCalculo[]): Fraccion {
-  if (novedad.clase === 'dias') return numeroDeTexto(novedad.cantidad ?? '0');
+  if (novedad.clase === 'dias') return parteDeTexto(novedad.cantidad ?? '0');
   if (novedad.clase !== 'unidades' && novedad.clase !== 'horas_ordinarias') return CERO;
-  if (novedad.parteDelDia) return numeroDeTexto(novedad.parteDelDia);
+  if (novedad.parteDelDia) return parteDeTexto(novedad.parteDelDia);
   return novedad.clase === 'unidades' ? UN_DIA : parteDeLasHoras(novedad, tramos);
 }
 
@@ -38,7 +38,7 @@ export function diasPorFecha(
     if (novedad.clase === 'ausencia' || novedad.clase === 'monto') continue;
     const antes = fechas.get(novedad.fecha) ?? { trabajada: CERO, cuenta: CERO };
     const trabajada = menor(UN_DIA, sumar(antes.trabajada, aporteDe(novedad, tramos)));
-    const garantizada = numeroDeTexto(novedad.parteGarantizada ?? '0');
+    const garantizada = parteDeTexto(novedad.parteGarantizada ?? '0');
     const cuenta = mayor(mayor(antes.cuenta, trabajada), menor(UN_DIA, garantizada));
     fechas.set(novedad.fecha, { trabajada, cuenta });
   }

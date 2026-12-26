@@ -3,7 +3,6 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import {
   avisoDeAlcanceParcial,
   avisoDeIgssPendiente,
-  avisoDeIsrConDiferencia,
   avisoDeIsrPendiente,
   mesAnteriorA,
   type AvisoDeDeclaracion,
@@ -15,6 +14,7 @@ import { proyectarCuotaMinima, type CuotaMinimaDto } from '../../dto/cuota-minim
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { alcanceRestringido, exigirAlcanceDeDeclaracion } from './alcance-de-declaraciones.js';
 import type { DependenciasDeDeclaraciones } from './dependencias-de-declaraciones.js';
+import { diferenciasDelIsr } from './diferencias-del-isr.js';
 import { fichaDeLaDeclaracion, fichaDeLaDeclaracionPorId } from './ficha-de-la-declaracion.js';
 
 type Lectura = Pick<DependenciasDeDeclaraciones, 'unidadDeTrabajo' | 'declaraciones' | 'consultas' | 'politicas'>;
@@ -67,7 +67,8 @@ export class ConsultarAvisosDeDeclaraciones {
       const mes = mesAnteriorA(await reloj.hoy(operador));
       const avisos = [await this.avisoDelIgss(operador, mes), await this.avisoDelIsr(operador, mes)];
       const nota = (await alcanceRestringido(this.dependencias, operador)) ? avisoDeAlcanceParcial() : null;
-      return [...avisos, ...(await this.avisosDeDiferencia(operador)), nota].filter(
+      const por = await this.dependencias.politicas.mesDeRetencionDelIsr(operador);
+      return [...avisos, ...(await diferenciasDelIsr(this.dependencias, por)), nota].filter(
         (aviso): aviso is AvisoDeDeclaracion => aviso !== null,
       );
     });
@@ -91,20 +92,6 @@ export class ConsultarAvisosDeDeclaraciones {
       retenidoCentavos: await consultas.isrRetenidoDelMes(mes, await politicas.mesDeRetencionDelIsr(operador)),
       conPago: (await pagosDeIsr.vigenteDelMes(mes)) !== null,
     });
-  }
-
-  /** Los últimos doce pagos vigentes de ISR contra lo que hoy suman las planillas de su mes. */
-  private async avisosDeDiferencia(operador: Operador): Promise<Array<AvisoDeDeclaracion | null>> {
-    const { pagosDeIsr, consultas, politicas } = this.dependencias;
-    const por = await politicas.mesDeRetencionDelIsr(operador);
-    const vigentes = (await pagosDeIsr.listar()).filter((pago) => pago.estado === 'vigente').slice(0, 12);
-    return unoPorUno(vigentes, async (pago) =>
-      avisoDeIsrConDiferencia({
-        mes: pago.mes,
-        retenidoCentavos: await consultas.isrRetenidoDelMes(pago.mes, por),
-        pagadoCentavos: pago.montoCentavos,
-      }),
-    );
   }
 }
 

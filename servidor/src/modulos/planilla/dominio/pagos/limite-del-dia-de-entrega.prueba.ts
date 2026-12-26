@@ -51,4 +51,23 @@ describe('límite hacia atrás del día de entrega', () => {
     expect(avisos.map(({ codigo }) => codigo)).toEqual(['antes_del_fin_de_la_relacion']);
     expect(avisos[0]?.detalle).toContain('Marta: el 10/12/2026 es anterior al fin de su relación (15/12/2026)');
   });
+
+  it('avisa de un día anterior a lo trabajado que se paga, salvo que ya avise que es antes de la planilla', () => {
+    const periodos = [
+      { ...de('2026-12-21'), ultimaLabor: '2026-12-26' },
+      { ...de('2026-12-21'), ultimaLabor: null },
+    ];
+    const avisos = (dia: string) => avisosDelDiaAdelantado(periodos, { dia, conIsr: false });
+
+    expect(avisos('2026-12-22')).toEqual([
+      {
+        codigo: 'antes_de_lo_trabajado',
+        detalle:
+          'El 22/12/2026 es anterior a trabajos incluidos en este pago (el último es del 26/12/2026). Revise la ' +
+          'fecha: el recibo saldrá con ese día. Si solo adelantó una parte, eso se registra como anticipo.',
+      },
+    ]);
+    expect(avisos('2026-12-26')).toEqual([]);
+    expect(avisos('2026-12-19').map(({ codigo }) => codigo)).toEqual(['antes_del_inicio_de_la_planilla']);
+  });
 });

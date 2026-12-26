@@ -1,4 +1,4 @@
-import { comoNumero } from './numeros-del-dia';
+import { comoNumero, horasAEnviar } from './numeros-del-dia';
 import type { DiaEnEdicion, PersonaDelDiaEnEdicion } from './tipos-del-dia';
 
 /**
@@ -74,4 +74,25 @@ export function revisarLasHoras(dia: DiaEnEdicion, jornadasDeAntes: ReadonlyMap<
   const acortadas = cambiadas.filter((p) => sobraSobreLoEscrito(p) < 0);
   const porHora = cambiadas.filter((p) => conOtrasHoras(dia, p));
   return textoDelAviso({ descontadas, acortadas, porHora });
+}
+
+/** Lo que el borrador guarda además: lo escrito antes de descontar. Nada si no hay horas de más. */
+export function extraPorGuardar(persona: PersonaDelDiaEnEdicion): { horas: string; jornada: number } | null {
+  if (persona.situacion !== 'presente' || persona.unasHoras !== null) return null;
+  const escrita = persona.extraEscrita ?? { horas: persona.horasExtra, jornada: persona.horasDeJornada };
+  const horas = horasAEnviar(escrita.horas);
+  return horas === null ? null : { horas, jornada: escrita.jornada };
+}
+
+/**
+ * Al seguir un borrador, las horas de más vuelven a calcularse desde lo escrito sobre la jornada que rige ahora, que
+ * puede no ser la de cuando se guardó.
+ */
+export function recuperarLasHoras(dia: DiaEnEdicion): void {
+  const escritasSobre = new Map(dia.personas.map((p) => [p.ref, p.extraEscrita?.jornada ?? p.horasDeJornada]));
+  for (const persona of dia.personas) {
+    if (persona.extraEscrita) persona.horasExtra = persona.extraEscrita.horas;
+  }
+  const aviso = revisarLasHoras(dia, escritasSobre);
+  if (aviso) dia.avisoDeHoras = aviso;
 }

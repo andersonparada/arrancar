@@ -16,6 +16,8 @@ export interface PeriodoDelRecibo {
   desde: string;
   /** Solo en un finiquito: el último día de la relación que se liquida. */
   finDeLaRelacion: string | null;
+  /** La fecha de la última labor que paga el recibo (días, horas o unidades); `null` o ausente si no paga ninguna. */
+  ultimaLabor?: string | null;
 }
 
 export class DiaDeEntregaMuyAnterior extends DatoInvalido {
@@ -69,12 +71,29 @@ function avisosDelFiniquito(periodos: readonly PeriodoDelRecibo[], dia: string):
   });
 }
 
-/** Lo que se avisa de un día aceptado que cae antes de la planilla o del fin de la relación. No detiene el pago. */
+/** Pudo ser un adelanto real; si no, el recibo saldría con un día anterior a lo que paga. */
+function avisosDeAntesDeLasLabores(periodos: readonly PeriodoDelRecibo[], dia: string): AvisoDePago[] {
+  const ultima = periodos.reduce((mayor, { ultimaLabor }) => ((ultimaLabor ?? '') > mayor ? ultimaLabor! : mayor), '');
+  if (dia >= ultima) return [];
+  const detalle =
+    `El ${fechaEnPalabras(dia)} es anterior a trabajos incluidos en este pago (el último es del ` +
+    `${fechaEnPalabras(ultima)}). Revise la fecha: el recibo saldrá con ese día. Si solo adelantó una parte, eso se ` +
+    'registra como anticipo.';
+  return [{ codigo: 'antes_de_lo_trabajado', detalle }];
+}
+
+/**
+ * Lo que se avisa de un día aceptado que cae antes de la planilla, de lo trabajado que paga o del fin de la relación.
+ * No detiene el pago.
+ */
 export function avisosDelDiaAdelantado(
   periodos: readonly PeriodoDelRecibo[],
   { dia, conIsr }: { dia: string; conIsr: boolean },
 ): AvisoDePago[] {
   const desde = inicioQueManda(periodos);
-  const antes = desde !== null && dia < desde ? [avisoDeAntesDeLaPlanilla(dia, desde, conIsr)] : [];
+  const antes =
+    desde !== null && dia < desde
+      ? [avisoDeAntesDeLaPlanilla(dia, desde, conIsr)]
+      : avisosDeAntesDeLasLabores(periodos, dia);
   return [...antes, ...avisosDelFiniquito(periodos, dia)];
 }

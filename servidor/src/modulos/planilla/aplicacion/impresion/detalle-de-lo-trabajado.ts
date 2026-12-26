@@ -1,12 +1,13 @@
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { MESES, montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
-import { deCentavosEnteros, numeroDeTexto } from '../../dominio/calculo/dinero.js';
+import { deCentavosEnteros, numeroDeTexto, parteDeTexto } from '../../dominio/calculo/dinero.js';
 import { CLASE_EN_DESCANSO } from '../../dominio/datos-de-novedad.js';
-import { entre } from '../../dominio/calculo/fraccion.js';
+import { aTexto, entre, por } from '../../dominio/calculo/fraccion.js';
 import { textoDePrecio } from '../../dominio/calculo/piso-de-la-hora-extra.js';
 import type { DetalleDeNovedad, LineaImprimible } from '../dto/impresion.dto.js';
 import {
   cantidadEscrita,
+  centavosDeLaCuenta,
   explicarGrupo,
   INCLUYE_AJUSTADO,
   sinCerosDeSobra,
@@ -169,12 +170,29 @@ function precioDe(par: LineaConDetalle): string {
   return sinCerosDeSobra(textoDePrecio(porHora));
 }
 
+/** «2 de 6 horas» si ese día tenía horario corto y la línea es todo lo que la persona trabajó; si no, sin cifra. */
+function parteEnHoras({ parte, horasDelDiaCorto }: DetalleDeNovedad, cantidad: string): string {
+  const exacta = parte === null ? null : parteDeTexto(parte);
+  if (!horasDelDiaCorto || exacta === null || aTexto(exacta) !== cantidad) return 'Parte del día';
+  const horas = por(exacta, numeroDeTexto(horasDelDiaCorto));
+  return `${enHoras(Number(horas.num) / Number(horas.den))} de ${enHoras(Number(horasDelDiaCorto))} horas`;
+}
+
+/** Una parte del día que, escrita con dos decimales, no da el importe («0.33 × 128.00») no se escribe como número. */
+function cantidadDelDia({ linea, detalle }: LineaConDetalle, precio: string): string {
+  const cantidad = linea.cantidad!;
+  const seDejaMultiplicar =
+    detalle.clase !== 'dias' || precio === '' || centavosDeLaCuenta(cantidad, precio) === aCentavos(linea.monto ?? '0');
+  return seDejaMultiplicar ? cantidadEscrita(cantidad) : parteEnHoras(detalle, cantidad);
+}
+
 function filaTrabajada(par: LineaConDetalle): FilaTrabajada {
   const { linea, detalle } = par;
   const comun = { fecha: ddmmaaaaConBarras(detalle.fecha), importe: montoParaElPdf(aCentavos(linea.monto ?? '0')) };
   if (detalle.pagadaAparte) return { ...comun, labores: [PAGADA_APARTE], sePagaPor: '', cantidad: '', precio: '' };
-  const cantidad = linea.cantidad === null ? '' : cantidadEscrita(linea.cantidad);
-  return { ...comun, ...comoSeDice(par), cantidad, precio: precioDe(par) };
+  const precio = precioDe(par);
+  const cantidad = linea.cantidad === null ? '' : cantidadDelDia(par, precio);
+  return { ...comun, ...comoSeDice(par), cantidad, precio };
 }
 
 const CON_RECARGO = 'El precio de la hora extra ya incluye su recargo.';

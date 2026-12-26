@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contenidoDeBorrador, diaDelBorrador } from './borrador-del-dia';
+import { conCausaComun } from './causa-comun';
+import { usarDiaCompleto, usarHorario } from './horario-del-dia';
 import { avisoDeCombinacion } from './combinacion-del-dia';
 import * as edicion from './edicion-del-dia';
 import { rechazosDelDia } from './errores-del-envio';
@@ -139,5 +141,55 @@ describe('el aviso de labores que quizá no quepan en el día', () => {
     expect(avisoDeAna(dia)).toContain('distinto precio');
     dia.personas[0]!.conSueldo = true;
     expect(avisoDeAna(dia)).toBeNull();
+  });
+});
+
+describe('al reabrir un día ya contestado', () => {
+  it('la causa de una sola persona se queda en su fila: no se vuelve a preguntar para todos', () => {
+    const dia = propuesta();
+    edicion.alternarMedioDiaParaTodos(dia);
+    for (const persona of dia.personas.slice(1)) edicion.ponerMedioDia(dia, persona, false);
+    dia.personas[0]!.causa = 'lluvia';
+    const armado = diaDelBorrador(pantallaDePrueba(), contenidoDeBorrador(dia, formas));
+    expect(armado.causaComun).toBeNull();
+    expect(armado.personas[0]!.causa).toBe('lluvia');
+  });
+
+  it('en un día corto, «se fue antes» de dos personas sigue siendo de cada quien', () => {
+    const dia = propuesta();
+    const personas = dia.personas.map((p) => ({ ...p, causa: 'acordado' as const }));
+    expect(conCausaComun({ ...dia, personas }, '4.00').causaComun).toBeNull();
+    expect(conCausaComun({ ...dia, personas }).causaComun).toBe('acordado');
+  });
+
+  it('quien falta por contestar se marca en su fila', () => {
+    const dia = propuesta();
+    edicion.alternarMedioDiaParaTodos(dia);
+    expect(estadoDe(dia.personas[0]!, 'falta').texto).toBe('Medio día · falta el motivo');
+  });
+});
+
+describe('el borrador y las horas de más escritas', () => {
+  const conCuatroDeMas = () => {
+    const dia = propuesta();
+    usarHorario(dia, '4');
+    edicion.escribirHorasExtra(dia.personas[0]!, '4');
+    return dia;
+  };
+
+  it('se conservan aunque al cambiar el horario ya se hubieran descontado', () => {
+    const dia = conCuatroDeMas();
+    usarDiaCompleto(dia);
+    const vuelta = diaDelBorrador(pantallaDePrueba(), contenidoDeBorrador(dia, formas));
+    expect(vuelta.personas[0]!.horasExtra).toBe('');
+    usarHorario(vuelta, '4');
+    expect(vuelta.personas[0]!.horasExtra).toBe('4');
+  });
+
+  it('al seguirlo con otro horario se ajustan y se avisa', () => {
+    const contenido = contenidoDeBorrador(conCuatroDeMas(), formas);
+    const vuelta = diaDelBorrador(pantallaDePrueba(), { ...contenido, horasDelDiaCorto: null });
+    expect(vuelta.personas[0]!.horasExtra).toBe('');
+    expect(vuelta.avisoDeHoras).toContain('Revise las horas de más');
   });
 });

@@ -1,15 +1,19 @@
 /** Lo que «Corregir el pago» y la ficha preguntan de un pago; la seguridad de la base limita lo que se ve. */
-import { and, eq, inArray, ne } from 'drizzle-orm';
+import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { LigaDePago, LigasDelPago } from '../../aplicacion/puertos/puertos-de-pagos.js';
+import { CLASE_EN_DESCANSO, type ClaseDeNovedad } from '../../dominio/datos-de-novedad.js';
 import type { PeriodoDelRecibo } from '../../dominio/pagos/limite-del-dia-de-entrega.js';
 import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
+import { novedades } from './novedades.tablas.js';
 import { pagos } from './pagos.tablas.js';
 import { planillas } from './planillas.tablas.js';
 import { recibos } from './recibos.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
+
+const CLASES_DE_LABOR: ClaseDeNovedad[] = ['dias', 'horas', 'horas_ordinarias', 'unidades', CLASE_EN_DESCANSO];
 
 export async function anotadoEn(pagoId: string): Promise<Date> {
   const [fila] = await transaccionEnCurso()
@@ -57,6 +61,9 @@ export async function periodosDeLosRecibos(reciboIds: readonly string[]): Promis
       desde: planillas.desde,
       tipo: planillas.tipo,
       finDeLaRelacion: relacionesLaborales.fechaDeFin,
+      ultimaLabor: sql<string | null>`(select max(${novedades.fecha})::text from ${novedades}
+        where ${novedades.planillaId} = ${recibos.planillaId} and ${novedades.trabajadorId} = ${recibos.trabajadorId}
+          and ${novedades.estado} = 'vigente' and ${inArray(novedades.clase, CLASES_DE_LABOR)})`,
     })
     .from(recibos)
     .innerJoin(planillas, eq(planillas.id, recibos.planillaId))

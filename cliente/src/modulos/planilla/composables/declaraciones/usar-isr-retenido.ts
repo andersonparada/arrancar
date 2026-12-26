@@ -44,6 +44,7 @@ function usarPagoDelIsr(consulta: Consulta, medios: ReturnType<typeof usarMedios
         mes: mesElegido.value,
         monto: delMes.datos.value!.retenido,
         cuenta,
+        antes: delMes.datos.value!.avisos.find(({ codigo }) => codigo === 'isr_pagado_en_otro_mes')?.detalle,
       }),
     enviar: (datos) => apiIsrRetenido.pagar({ ...datos, mes: mesElegido.value }),
     exito: 'ISR pagado a la SAT.',

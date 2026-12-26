@@ -1,4 +1,22 @@
-import type { CausaDeRevision, PrecioPendiente } from './dias-de-cuadrilla.tipos';
+import type { FormaDePago } from './dias-de-cuadrilla.tipos';
+
+export type CausaDeRevision =
+  | 'descanso_o_asueto'
+  | 'horas_sobre_el_maximo'
+  | 'horas_en_labor_peligrosa'
+  | 'horas_extra_con_tareas'
+  | 'horas_antes_del_limite';
+
+export interface PrecioPendiente {
+  formaDeLaborId: string;
+  labor: string;
+  forma: FormaDePago;
+  unidad: string | null;
+  localidadId: string;
+  personas: number;
+  cantidad: string | null;
+  desde: string;
+}
 
 export interface PorAtender {
   tipo: 'sin_cantidad' | 'sin_jornal' | 'sin_labor' | 'por_revisar';
