@@ -45,9 +45,10 @@ function seRechaza(regla: () => void): boolean {
   }
 }
 
-function casoDelCambio(cambio: CambioLigado): CasoDeOrigen | null {
+function casoDelCambio(cambio: CambioLigado, conciliado: boolean): CasoDeOrigen | null {
   if (cambio.tipo !== 'apertura' && cambio.tipo !== 'aumento') return 'fondo_disminucion';
   const esAumento = cambio.tipo === 'aumento';
+  if (conciliado) return esAumento ? 'fondo_aumento_cobrado' : 'fondo_apertura_cobrada';
   if (seRechaza(() => exigirFondoSinUso(cambio.uso, esAumento ? 0 : cambio.otrosCambios))) return 'fondo_usado';
   const sinSaldo =
     esAumento &&
@@ -71,7 +72,9 @@ function casoDelMovimiento({ documento, conciliado }: MovimientoDeUnFondo): Caso
   if (!documento) return 'fondo_no_asignado';
   if (documento.anulado) return null;
   if (documento.fondoCerrado) return 'fondo_cerrado';
-  return documento.clase === 'cambio' ? casoDelCambio(documento) : casoDeLaReposicion(documento, conciliado);
+  return documento.clase === 'cambio'
+    ? casoDelCambio(documento, conciliado)
+    : casoDeLaReposicion(documento, conciliado);
 }
 
 export function movimientosLigadosAFondos(movimientos: readonly MovimientoDeUnFondo[]): MovimientoLigado[] {

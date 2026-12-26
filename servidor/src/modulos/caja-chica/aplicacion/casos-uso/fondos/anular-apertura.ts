@@ -16,8 +16,8 @@ export interface PeticionDeAnularApertura {
 
 /**
  * Anula la apertura de un fondo que no se ha usado (`fondos.cerrar`): ordena a Bancos anular el cheque o la nota, deja la
- * apertura `anulada`, cierra el fondo con el motivo y audita `anular` con el fondo como estaba. Se rechaza si el fondo
- * ya tiene comprobantes, arqueos, vales, reposiciones u otros cambios de monto. Publica `cambio_de_monto_anulado`.
+ * apertura `anulada`, cierra el fondo con el motivo y audita `anular` con el fondo como estaba. Se rechaza si el banco ya
+ * la pagó o si el fondo ya tiene comprobantes, arqueos, vales, reposiciones u otros cambios de monto. Publica `cambio_de_monto_anulado`.
  */
 export class AnularApertura {
   private readonly lector: LectorDelFondo;
@@ -29,8 +29,8 @@ export class AnularApertura {
   }
 
   /**
-   * @throws RecursoNoEncontrado, FondoNoDisponible, AperturaYaAnulada, FondoConMovimientos y lo que rechace Bancos
-   * (por ejemplo, un cheque ya cobrado).
+   * @throws RecursoNoEncontrado, FondoNoDisponible, AperturaYaAnulada, AperturaCobrada, FondoConMovimientos y lo que
+   * rechace Bancos.
    */
   async ejecutar(operador: Operador, pedido: PeticionDeAnularApertura): Promise<FondoDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;

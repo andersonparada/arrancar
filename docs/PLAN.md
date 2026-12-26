@@ -8789,3 +8789,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   reporte «Deterioro del cierre por destino» para la conciliación del ISR. Sin migraciones ni cambios en partidas. Detalle en
   `docs/modulos/diseno-cultivos.md`, «CU-CT-EF hecho».
 
+- **2026-12-26, Caja chica CC-COB:** la apertura o el aumento que el banco ya pagó no se anula, ni desde Caja chica ni desde
+  Bancos, que lo dice como «cobrado». CC-R2 (reposiciones del período) ya estaba hecho desde CC-10. Sin migración ni permisos.
+  Detalle en `docs/modulos/diseno-caja-chica-y-cuentas-por-liquidar.md`.

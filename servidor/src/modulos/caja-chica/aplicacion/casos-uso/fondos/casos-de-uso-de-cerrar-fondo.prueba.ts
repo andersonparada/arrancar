@@ -29,6 +29,7 @@ function dependenciasDeCierre(): DependenciasDeCierre {
       referencias: { exigirLocalidad: async () => {}, exigirCuentaBancaria: async () => {} },
       bancos: m.bancos,
       movimientos: { fechaDe: async () => null },
+      conciliacion: { estaConciliado: async () => false },
       auditoria: m.auditoria,
       publicadorEventos: m.publicador,
       reloj: r.reloj,

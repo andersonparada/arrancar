@@ -18,7 +18,7 @@ const SIN_ACCESO_AL_FONDO =
  * Responde al aviso `bancos.movimiento_por_cambiar` (§5.9 del diseño), que llega dentro de la transacción de Bancos antes
  * de que cambie nada. Busca el cambio de monto cuyo cheque o nota es ese movimiento; sin él no hace nada (idempotente),
  * salvo que el movimiento diga ser de Caja chica y el usuario no vea ese fondo (RLS): entonces se rechaza para no dejar
- * el fondo con un cambio sin respaldo. Si Bancos anula la apertura o un aumento, se rechaza con el fondo usado y, si no,
+ * el fondo con un cambio sin respaldo. Si Bancos anula la apertura o un aumento, se rechaza si el banco ya lo pagó o si el fondo está usado y, si no,
  * se anula el cambio (y el fondo, si era la apertura) con la forma y la fecha del aviso, sin volver a ordenar a Bancos.
  * Un fondo cerrado rechaza todo (`fondo_no_disponible`). La disminución, el depósito del cierre y cualquier otro cambio se rechazan. Los eventos se publican al confirmar la
  * transacción de Bancos.
@@ -32,7 +32,7 @@ export class AtenderMovimientoDeFondoPorCambiar {
     this.anulador = new AnuladorDeCambios(dependencias);
   }
 
-  /** @throws MovimientoDeCajaChica, FondoConMovimientos, FondoNoDisponible (fondo cerrado) */
+  /** @throws MovimientoDeCajaChica, AperturaCobrada, AumentoCobrado, FondoConMovimientos, FondoNoDisponible (fondo cerrado) */
   async ejecutar(operador: Operador, aviso: AvisoDeMovimientoPorCambiar): Promise<void> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
     await unidadDeTrabajo.ejecutar(operador, async () => {
