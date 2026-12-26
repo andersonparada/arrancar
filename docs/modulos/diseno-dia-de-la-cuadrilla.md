@@ -2362,8 +2362,9 @@ Pendientes (casos raros con salida manual, sin programar):
 - Si el reparto ya se hizo, se anula el reparto, se anula la labor y se reparte otra vez. Con la siembra cerrada, se reabre.
 - El trabajo con una labor **sin destino** no carga dos veces a la siembra, pero la contabilidad sí tiene el jornal dos veces
   (comprobado en CUADRE-12: «en proceso» contra jornales por pagar por Cultivos, y gasto contra sueldos por pagar por la
-  planilla). Desde CUADRE-12 el aviso a quien anota sale también en ese caso, con su propio texto. Falta que
-  `contador-guatemala` revise la salida (`diseno-contabilidad.md`, «CUADRE-12»).
+  planilla). Desde CUADRE-12 el aviso a quien anota sale también en ese caso, con su propio texto. La salida, si el costo
+  debe quedar en la siembra, es una partida manual **Debe jornales por pagar, Haber el gasto de la planilla**; falta que
+  `contador-guatemala` la revise (`diseno-contabilidad.md`, «CUADRE-12»).
 
 ## 20. Límites de este diseño
 

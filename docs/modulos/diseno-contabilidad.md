@@ -9975,7 +9975,9 @@ Pendientes (salida a mano, sin programar):
 - El aviso sale solo a quien anota el día; la oficina no lo ve al aprobar la planilla.
 - Se compara por finca y fecha, no por persona (PL-JC): si son trabajos distintos, el aviso se ignora.
 - Si ya quedó dos veces: anular la labor de Cultivos (la siembra deja de tener ese jornal) o, si el costo debe quedar en la
-  siembra, partida manual que baje el gasto de la planilla. Falta que `contador-guatemala` diga cuál recomienda.
+  siembra, partida manual con las dos líneas: **Debe jornales por pagar** (lo que dejó Cultivos y nadie va a pagar aparte,
+  porque se pagó por la planilla) y **Haber el gasto de la planilla** (la misma cuenta a la que cargó la partida de la
+  planilla), por el monto del jornal repetido. Falta que `contador-guatemala` diga cuál de las dos recomienda.
 - Falta que el representante confirme que basta el aviso.
 - La cuadratura todavía no presenta como diferencia de corte la de la rebaja fechada antes que su nota (ya anotado el
   2026-12-24). Lo mismo puede pasar con un costo adicional fechado antes que su factura, si la factura fue al gasto: no se probó.
