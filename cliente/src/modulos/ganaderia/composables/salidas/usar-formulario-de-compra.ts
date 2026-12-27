@@ -1,7 +1,6 @@
-import { computed, ref, type Ref } from 'vue';
+import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
-import type { Sexo } from '../../servicios/animales.api';
 import { apiCompras } from '../../servicios/compras.api';
 import { opcionesDeRazas } from '../animales/opciones-de-animal';
 import { usarUnidadDePeso } from '../animales/usar-unidad-de-peso';
@@ -9,12 +8,14 @@ import { usarCatalogos } from '../catalogos/usar-catalogos';
 import { usarPotreroObligatorio } from '../potreros/usar-potrero-obligatorio';
 import { usarEspeciesHabilitadas } from '../usar-especies-habilitadas';
 import { seLlamaPorNombre } from '../especies';
+import type { ClaseDeAnimal } from './clase-de-animal';
 import {
   compraNueva,
   conFilasAgregadas,
   datosDeCompra,
   erroresDeCompra,
   resumenDeCompra,
+  sinClases,
   type EdicionDeCompra,
   type NombresDeLaCompra,
 } from './edicion-de-compra';
@@ -70,8 +71,8 @@ async function registrarCompra(c: ContextoDeCompra): Promise<ResultadoDeRegistro
 function usarFilasDeCompra(edicion: Ref<EdicionDeCompra>) {
   const avisos = usarAvisos();
 
-  function agregarAnimales(cantidad: number, sexo: Sexo): void {
-    const { edicion: nueva, sobran } = conFilasAgregadas(edicion.value, cantidad, sexo);
+  function agregarAnimales(cantidad: number, clase: ClaseDeAnimal | null): void {
+    const { edicion: nueva, sobran } = conFilasAgregadas(edicion.value, cantidad, clase);
     edicion.value = nueva;
     if (sobran) avisos.info(`Una compra admite hasta 1,000 animales: ${sobran} no se agregaron.`);
   }
@@ -79,6 +80,10 @@ function usarFilasDeCompra(edicion: Ref<EdicionDeCompra>) {
   const quitarAnimal = (clave: number): void => {
     edicion.value.animales = edicion.value.animales.filter((fila) => fila.clave !== clave);
   };
+  watch(
+    () => edicion.value.especie,
+    () => (edicion.value.animales = sinClases(edicion.value.animales)),
+  );
   return { agregarAnimales, quitarAnimal };
 }
 

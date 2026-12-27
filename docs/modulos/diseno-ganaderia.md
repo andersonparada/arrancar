@@ -3054,3 +3054,10 @@ Pendientes:
   `animalId` nulo); el reporte de retiros todavía no pone el código del lote donde iría el arete.
 - E-b5 (conteo y traslado de lotes) y E-b6 (reportes, con la prueba de fincas de las dos funciones).
 - Las migraciones de Ganadería de los pasos siguientes empiezan en `0032`.
+
+## Compra de ganado: «Qué es» cada animal (2026-12-27)
+
+El recorrido en navegador encontró que la pantalla no podía registrar ninguna compra: no pedía la categoría ni la fecha de
+nacimiento, y el servidor exige una. Ahora cada renglón lleva «Qué es» (vaca, novilla, toro, novillo…), que ya dice el sexo;
+«Agregar varios» la pone de golpe y Enter la repite. Novillo, capón y macho cabrío castrado se mandan ya como castrados. Al
+cambiar de especie se elige de nuevo.

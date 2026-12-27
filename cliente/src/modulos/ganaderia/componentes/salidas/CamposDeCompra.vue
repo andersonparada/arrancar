@@ -9,8 +9,8 @@ import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
 import { opcionesDePotreros } from '../../composables/animales/opciones-de-animal';
 import { NOMBRES_DE_PROPOSITO } from '../../composables/animales/textos-de-animales';
 import { opcionesDeEspecie, seLlamaPorNombre, type Especie } from '../../composables/especies';
+import { opcionesDeClase, type ClaseDeAnimal } from '../../composables/salidas/clase-de-animal';
 import type { EdicionDeCompra } from '../../composables/salidas/edicion-de-compra';
-import type { Sexo } from '../../servicios/animales.api';
 import type { PotreroParaElegir } from '../../servicios/catalogos.api';
 import CampoDePotrero from '../potreros/CampoDePotrero.vue';
 import FilasDeAnimalesComprados from './FilasDeAnimalesComprados.vue';
@@ -26,7 +26,7 @@ const props = defineProps<{
   /** La unidad de peso de la empresa: el peso se escribe en ella y el servidor lo guarda en kilos. */
   unidadDePeso: string;
 }>();
-const emit = defineEmits<{ agregar: [cantidad: number, sexo: Sexo]; quitar: [clave: number] }>();
+const emit = defineEmits<{ agregar: [cantidad: number, clase: ClaseDeAnimal | null]; quitar: [clave: number] }>();
 const edicion = defineModel<EdicionDeCompra>({ required: true });
 
 const hoy = hoyEnIso();
@@ -34,6 +34,7 @@ const potrerosDeLaFinca = computed(() => opcionesDePotreros(props.potreros, edic
 const opcionesDeEspecies = computed(() =>
   Object.entries(opcionesDeEspecie(props.especies, edicion.value.especie)).map(([valor, texto]) => ({ valor, texto })),
 );
+const clases = computed(() => opcionesDeClase(edicion.value.especie));
 const conNombre = computed(() => seLlamaPorNombre(edicion.value.especie));
 const propositos = Object.entries(NOMBRES_DE_PROPOSITO)
   .map(([valor, texto]) => ({ valor, texto }))
@@ -146,7 +147,7 @@ const incluyeIva = computed<string | null>({
         Lo que comparten todos se elige una vez; abajo, un renglón por animal con su arete{{
           conNombre ? ' o su nombre' : ''
         }}
-        y su sexo.
+        y qué es.
       </p>
       <div class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <CampoSelector v-model="edicion.especie" etiqueta="Especie" :opciones="opcionesDeEspecies" requerido />
@@ -157,7 +158,8 @@ const incluyeIva = computed<string | null>({
         v-model="edicion.animales"
         :error="errores.animales"
         :con-nombre="conNombre"
-        @agregar="(cantidad, sexo) => emit('agregar', cantidad, sexo)"
+        :clases="clases"
+        @agregar="(cantidad, clase) => emit('agregar', cantidad, clase)"
         @quitar="(clave) => emit('quitar', clave)"
       />
     </TarjetaBase>

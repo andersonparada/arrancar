@@ -77,6 +77,7 @@ export interface AnimalComprado {
   especie: Especie;
   sexo: Sexo;
   proposito: Proposito;
+  castrado: boolean;
   razaId: string | null;
   categoria: string | null;
   parcelaId: string | null;

@@ -5,6 +5,7 @@ import type { DatosDeCompra } from '../../servicios/compras.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
 import { errorDePotrero } from '../potreros/potrero-obligatorio';
 import { seLlamaPorNombre, type Especie } from '../especies';
+import { vieneCastrado, type ClaseDeAnimal } from './clase-de-animal';
 import {
   cuantosAnimales,
   erroresDeGuia,
@@ -23,7 +24,7 @@ export interface FilaDeAnimalComprado {
   /** Solo se pide y se manda en caballos, burros y mulas. */
   nombre: string;
   sexo: Sexo;
-  /** `null`: que el sistema la proponga por la edad. */
+  /** Vaca, novillo, potranca… `null` mientras no se elija; al elegirla queda el sexo. */
   categoria: string | null;
 }
 
@@ -52,14 +53,14 @@ export interface EdicionDeCompra {
 
 let siguienteClave = 0;
 
-/** Las filas de animales que se agregan de un golpe, todas del mismo sexo y sin arete todavía. */
-export function filasNuevas(cantidad: number, sexo: Sexo): FilaDeAnimalComprado[] {
+/** Las filas de animales que se agregan de un golpe, todas de la misma clase (si ya se eligió) y sin arete todavía. */
+export function filasNuevas(cantidad: number, clase: ClaseDeAnimal | null): FilaDeAnimalComprado[] {
   return Array.from({ length: cantidad }, () => ({
     clave: ++siguienteClave,
     arete: '',
     nombre: '',
-    sexo,
-    categoria: null,
+    sexo: clase?.sexo ?? 'hembra',
+    categoria: clase?.categoria ?? null,
   }));
 }
 
@@ -80,20 +81,24 @@ export const compraNueva = (especie: Especie, hoy: string = hoyEnIso()): Edicion
   especie,
   razaId: null,
   proposito: 'engorde',
-  animales: filasNuevas(1, 'hembra'),
+  animales: filasNuevas(1, null),
 });
 
 /** Agrega `cantidad` filas sin pasar del tope que recibe el servidor; devuelve cuántas quedaron fuera. */
 export function conFilasAgregadas(
   edicion: EdicionDeCompra,
   cantidad: number,
-  sexo: Sexo,
+  clase: ClaseDeAnimal | null,
 ): { edicion: EdicionDeCompra; sobran: number } {
   const caben = Math.max(0, MAXIMO_DE_ANIMALES_DE_COMPRA - edicion.animales.length);
   const agregar = Math.min(caben, Math.max(0, Math.floor(cantidad)));
-  const animales = [...edicion.animales, ...filasNuevas(agregar, sexo)];
+  const animales = [...edicion.animales, ...filasNuevas(agregar, clase)];
   return { edicion: { ...edicion, animales }, sobran: Math.max(0, Math.floor(cantidad)) - agregar };
 }
+
+/** Al cambiar de especie, lo que era cada animal ya no vale: se elige de nuevo. */
+export const sinClases = (filas: readonly FilaDeAnimalComprado[]): FilaDeAnimalComprado[] =>
+  filas.map((fila) => ({ ...fila, categoria: null }));
 
 /** Los aretes escritos que aparecen más de una vez en la compra. */
 export function aretesRepetidos(filas: readonly FilaDeAnimalComprado[]): string[] {
@@ -108,17 +113,28 @@ export function aretesRepetidos(filas: readonly FilaDeAnimalComprado[]): string[
   return [...repetidos];
 }
 
-/** Los errores del vendedor, de la cantidad de animales y de los aretes. */
+/** Lo primero que falta o sobra en los renglones de animales; `null` si están bien. */
+function errorDeLasFilas({ animales, especie }: EdicionDeCompra): string | null {
+  const [repetido] = aretesRepetidos(animales);
+  const casos: [boolean, string][] = [
+    [!animales.length, 'Agregue al menos un animal.'],
+    [
+      seLlamaPorNombre(especie) && animales.some((fila) => !fila.arete.trim() && !fila.nombre.trim()),
+      'Escriba el arete o el nombre de cada animal.',
+    ],
+    [animales.some((fila) => fila.arete.trim().length > 20), 'Un arete lleva hasta 20 letras.'],
+    [repetido !== undefined, `El arete ${repetido} está repetido en la compra.`],
+    [animales.some((fila) => fila.categoria === null), 'Elija qué es cada animal.'],
+  ];
+  return casos.find(([falla]) => falla)?.[1] ?? null;
+}
+
+/** Los errores del vendedor y de los animales. */
 function erroresDeAnimales(edicion: EdicionDeCompra): Record<string, string> {
   const errores: Record<string, string> = {};
   if (!edicion.proveedorId && !edicion.proveedor.trim()) errores.proveedorId = 'Elija al vendedor o escriba su nombre.';
-  if (!edicion.animales.length) errores.animales = 'Agregue al menos un animal.';
-  const repetidos = aretesRepetidos(edicion.animales);
-  if (repetidos.length) errores.animales = `El arete ${repetidos[0]} está repetido en la compra.`;
-  if (edicion.animales.some((fila) => fila.arete.trim().length > 20))
-    errores.animales = 'Un arete lleva hasta 20 letras.';
-  if (seLlamaPorNombre(edicion.especie) && edicion.animales.some((fila) => !fila.arete.trim() && !fila.nombre.trim()))
-    errores.animales = 'Escriba el arete o el nombre de cada animal.';
+  const animales = errorDeLasFilas(edicion);
+  if (animales) errores.animales = animales;
   return errores;
 }
 
@@ -174,6 +190,7 @@ const animalesDeCompra = (edicion: EdicionDeCompra) =>
     proposito: edicion.proposito,
     razaId: edicion.razaId,
     categoria: fila.categoria,
+    castrado: vieneCastrado(fila.categoria),
     parcelaId: edicion.parcelaId,
   }));
 

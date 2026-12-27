@@ -5,23 +5,32 @@ import {
   conFilasAgregadas,
   datosDeCompra,
   erroresDeCompra,
+  filasNuevas,
   MAXIMO_DE_ANIMALES_DE_COMPRA,
   resumenDeCompra,
+  sinClases,
 } from './edicion-de-compra';
 
 const enKilos = (texto: string) => Number(texto);
-const lista = () => ({ ...compraNueva('bovino', '2026-01-01'), localidadId: 'f1', proveedor: 'Don Luis' });
+const VACA = { sexo: 'hembra', categoria: 'vaca' } as const;
+const lista = () => ({
+  ...compraNueva('bovino', '2026-01-01'),
+  ...{ localidadId: 'f1', proveedor: 'Don Luis', animales: filasNuevas(1, VACA) },
+});
 
 describe('edición de la compra', () => {
   it('empieza con una fila y agrega hasta el tope', () => {
     const base = compraNueva('bovino');
     expect(base.animales).toHaveLength(1);
-    const { edicion, sobran } = conFilasAgregadas(base, MAXIMO_DE_ANIMALES_DE_COMPRA + 5, 'macho');
+    const { edicion, sobran } = conFilasAgregadas(base, MAXIMO_DE_ANIMALES_DE_COMPRA + 5, {
+      sexo: 'macho',
+      categoria: 'toro',
+    });
     expect(edicion.animales).toHaveLength(MAXIMO_DE_ANIMALES_DE_COMPRA);
     expect(sobran).toBe(6);
   });
   it('encuentra los aretes repetidos', () => {
-    const { edicion } = conFilasAgregadas(compraNueva('bovino'), 2, 'hembra');
+    const { edicion } = conFilasAgregadas(compraNueva('bovino'), 2, VACA);
     edicion.animales.forEach((fila) => (fila.arete = '12'));
     expect(aretesRepetidos(edicion.animales)).toEqual(['12']);
     expect(erroresDeCompra({ ...lista(), animales: edicion.animales }, enKilos).animales).toContain('12');
@@ -55,5 +64,18 @@ describe('edición de la compra', () => {
     expect(datosDeCompra(conNombre, enKilos)?.animales[0]).toMatchObject({ arete: null, nombre: 'Canelo' });
     const vaca = { ...lista(), animales: [{ ...fila!, nombre: 'Lola' }] };
     expect(datosDeCompra(vaca, enKilos)?.animales[0]?.nombre).toBeNull();
+  });
+  it('sin decir qué es cada animal no se manda, y al cambiar de especie se elige de nuevo', () => {
+    const sinElegir = { ...lista(), animales: filasNuevas(1, null) };
+    expect(erroresDeCompra(sinElegir, enKilos).animales).toBe('Elija qué es cada animal.');
+    expect(datosDeCompra(sinElegir, enKilos)).toBeNull();
+    expect(sinClases(lista().animales)[0]?.categoria).toBeNull();
+  });
+  it('manda la categoría con su sexo, y el novillo ya castrado', () => {
+    const novillo = { ...lista(), animales: filasNuevas(1, { sexo: 'macho', categoria: 'novillo' }) };
+    expect(datosDeCompra(novillo, enKilos)?.animales[0]).toMatchObject({
+      ...{ sexo: 'macho', categoria: 'novillo', castrado: true },
+    });
+    expect(datosDeCompra(lista(), enKilos)?.animales[0]).toMatchObject({ categoria: 'vaca', castrado: false });
   });
 });

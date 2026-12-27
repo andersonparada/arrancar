@@ -2,33 +2,35 @@
 import { nextTick, ref } from 'vue';
 import { Plus, X } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import { claseElegida, valorDeClase, type ClaseDeAnimal } from '../../composables/salidas/clase-de-animal';
 import type { FilaDeAnimalComprado } from '../../composables/salidas/edicion-de-compra';
-import type { Sexo } from '../../servicios/animales.api';
 
 /**
- * Los animales que entran por la compra, uno por fila: arete (y nombre, en caballos, burros y mulas) y sexo. Con Enter en el arete se abre otra fila del mismo
- * sexo, para escribir una tanda sin soltar el teclado; «Agregar varios» abre de golpe las que hagan falta.
- * En el celular la fila se parte en dos renglones: arete (y nombre) arriba, sexo y quitar abajo.
+ * Los animales que entran por la compra, uno por fila: arete (y nombre, en caballos, burros y mulas) y qué es, que ya
+ * dice el sexo. Con Enter se abre otra fila de la misma clase, para escribir una tanda sin soltar el teclado; «Agregar
+ * varios» abre de golpe las que hagan falta. En el celular la fila va en dos renglones: arete arriba, qué es abajo.
  */
-defineProps<{ error?: string; conNombre: boolean }>();
-const emit = defineEmits<{ agregar: [cantidad: number, sexo: Sexo]; quitar: [clave: number] }>();
+defineProps<{ error?: string; conNombre: boolean; clases: { valor: string; texto: string }[] }>();
+const emit = defineEmits<{ agregar: [cantidad: number, clase: ClaseDeAnimal | null]; quitar: [clave: number] }>();
 const filas = defineModel<FilaDeAnimalComprado[]>({ required: true });
 
 const cantidad = ref('5');
-const sexoDeLasNuevas = ref<Sexo>('hembra');
+const claseDeLasNuevas = ref<string | null>(null);
 const lista = ref<HTMLElement | null>(null);
-const SEXOS: { valor: Sexo; texto: string }[] = [
-  { valor: 'hembra', texto: 'Hembra' },
-  { valor: 'macho', texto: 'Macho' },
-];
 
-async function otraFila(sexo: Sexo): Promise<void> {
-  emit('agregar', 1, sexo);
+function elegirClase(fila: FilaDeAnimalComprado, valor: string | null | undefined): void {
+  const clase = claseElegida(valor ?? null);
+  if (clase) Object.assign(fila, clase);
+}
+
+async function otraFila(fila: FilaDeAnimalComprado): Promise<void> {
+  emit('agregar', 1, claseElegida(valorDeClase(fila)));
   await nextTick();
   lista.value?.querySelector<HTMLInputElement>('li:last-child input')?.focus();
 }
-const agregarVarias = () => emit('agregar', Number(cantidad.value) || 0, sexoDeLasNuevas.value);
+const agregarVarias = () => emit('agregar', Number(cantidad.value) || 0, claseElegida(claseDeLasNuevas.value));
 </script>
 
 <template>
@@ -37,16 +39,9 @@ const agregarVarias = () => emit('agregar', Number(cantidad.value) || 0, sexoDeL
       <div class="w-24">
         <CampoTexto v-model="cantidad" etiqueta="Cuántos" modo-de-entrada="numeric" sin-correccion />
       </div>
-      <fieldset class="flex gap-1.5" aria-label="Sexo de los que se agregan">
-        <label
-          v-for="opcion in SEXOS"
-          :key="opcion.valor"
-          class="flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-sm ring-1 ring-tierra-300 has-checked:bg-campo-100 has-checked:ring-campo-600 dark:ring-tierra-600 dark:has-checked:bg-campo-900"
-        >
-          <input v-model="sexoDeLasNuevas" type="radio" class="sr-only" :value="opcion.valor" />
-          {{ opcion.texto }}
-        </label>
-      </fieldset>
+      <div class="min-w-40 flex-1 sm:max-w-60">
+        <CampoSelector v-model="claseDeLasNuevas" etiqueta="Qué son" :opciones="clases" />
+      </div>
       <BotonBase variante="secundario" :icono="Plus" @click="agregarVarias">Agregar varios</BotonBase>
     </div>
 
@@ -65,7 +60,7 @@ const agregarVarias = () => emit('agregar', Number(cantidad.value) || 0, sexoDeL
               sin-correccion
               :longitud-maxima="20"
               placeholder="Sin arete todavía"
-              @keydown.enter.prevent="otraFila(fila.sexo)"
+              @keydown.enter.prevent="otraFila(fila)"
             />
           </div>
           <div v-if="conNombre" class="min-w-0 flex-1">
@@ -73,26 +68,20 @@ const agregarVarias = () => emit('agregar', Number(cantidad.value) || 0, sexoDeL
               v-model="fila.nombre"
               etiqueta="Nombre"
               :longitud-maxima="60"
-              @keydown.enter.prevent="otraFila(fila.sexo)"
+              @keydown.enter.prevent="otraFila(fila)"
             />
           </div>
         </div>
-        <fieldset class="ml-auto flex shrink-0 gap-1 sm:ml-0" :aria-label="`Sexo del animal ${indice + 1}`">
-          <label
-            v-for="opcion in SEXOS"
-            :key="opcion.valor"
-            class="flex min-h-11 cursor-pointer items-center rounded-xl px-2.5 text-sm ring-1 ring-tierra-300 has-checked:bg-campo-100 has-checked:ring-campo-600 dark:ring-tierra-600 dark:has-checked:bg-campo-900"
-          >
-            <input
-              v-model="fila.sexo"
-              type="radio"
-              class="sr-only"
-              :name="`sexo-${fila.clave}`"
-              :value="opcion.valor"
-            />
-            {{ opcion.texto }}
-          </label>
-        </fieldset>
+        <div class="ml-9 min-w-0 flex-1 sm:ml-0">
+          <CampoSelector
+            :model-value="valorDeClase(fila)"
+            :etiqueta="`Qué es el animal ${indice + 1}`"
+            ocultar-etiqueta
+            texto-vacio="Qué es"
+            :opciones="clases"
+            @update:model-value="(valor) => elegirClase(fila, valor)"
+          />
+        </div>
         <button
           type="button"
           class="mb-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg text-tierra-600 hover:bg-tierra-100 focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none dark:text-tierra-300 dark:hover:bg-tierra-800"
