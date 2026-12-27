@@ -8833,9 +8833,12 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   tope, pasar cabezas, sanidad y retiro del lote, compra, venta y baja (Ganadería `0029` a `0031`). Sin pantallas y sin
   ofrecerse todavía. Detalle en `docs/modulos/diseno-ganaderia.md`, «GAN-Eb1 hecho».
 - **2026-12-27 — Ventas VCJ-14 (servidor): devolver parte de una venta.** Con y sin factura, con y sin caja, segunda
-  persona, anulación, contabilidad y reportes (Ventas y cobros `0045` y `0046`; permisos `ventas.devolver` y
+  persona, anulación, contabilidad y reportes (Ventas y cobros `0045` a `0047`; permisos `ventas.devolver` y
   `ventas.anular-devolucion`, sin reparto a roles). Faltan las pantallas y validar las partidas con el contador. Detalle
   en `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-14: cómo quedó el servidor».
 - **2026-12-27 — Ventas VCJ-14 (pantallas): devolver y anular desde la venta.** Devolver en una sola pantalla,
   constancia con firma, anulación con segunda persona y los dos controles nuevos. Falta recorrerlas en el navegador.
   Detalle en `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-14: cómo quedaron las pantallas».
+- **2026-12-27 — Ventas VCJ-14b: restos de dinero de la devolución.** No se entrega ni queda a favor más de lo que el
+  cliente pagó (lo retenido, aparte), el cheque confirmado entra en la huella, los reportes restan lo devuelto y el
+  cheque sin Bancos cuadra. Detalle en `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-14b».

@@ -1979,6 +1979,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **SOP-1** | Soporte solo consulta y configura en lo que mueve dinero (VCJ-8, punto 33): inventario de `seguridad`, regla común del core y pruebas. **De CXC-DG:** `seguridad` revisa si un administrador puede hacerse pasar por otra persona restableciendo su contraseña (volver a poner un plazo le toca al dueño). **Antes del primer cliente** | backend | VCJ-8 | — | — |
 | VCJ-13 | Trabajadores | backend + frontend | VCJ-8 | VCJ-14, VCJ-15 | — |
 | VCJ-14 | **Hecho (2026-12-27): servidor y pantallas** (decisiones y pendientes en «VCJ-14: cómo quedó el servidor» y «VCJ-14: cómo quedaron las pantallas»). Devolución parcial (migraciones CxC `0045` a `0047`) | backend + frontend | VCJ-9, VCJ-6b | VCJ-13 | — |
+| VCJ-14b | **Hecho (2026-12-27):** restos de dinero de VCJ-14 y las pruebas que faltaban (decisiones y pendientes en «VCJ-14b: los restos que tocaban dinero»). Sin migraciones ni permisos | backend + frontend | VCJ-14 | — | — |
 | VCJ-15 | Reconocimiento de deuda; intereses | backend + frontend | VCJ-8 | VCJ-13 | — |
 | VCJ-16 | (Después) Destino en Libro de compras para gastos de caja. **El valor del destino será `cuentas-por-cobrar`** | backend + frontend | VCJ-5 | — | — |
 | VCJ-17 | (Después) Forma con `certificador` | backend + frontend | Módulo FEL | — | VC-P4 |
@@ -10583,8 +10584,8 @@ representante, el plan técnico y las reglas). Hechas las entregas 1 a 7; la 8 (
 ### Pendiente
 
 - Que `contador-guatemala` valide las dos partidas nuevas, y la revisión de Opus.
-- Pruebas que faltan: varios lotes, Inventarios apagado, cheque sin confirmar, plazo vencido y tope en partes por API,
-  anular con turno cerrado o saldo usado, nota descartada y registrada de nuevo, Cultivos resta una sola vez.
+- Pruebas que faltan: anular con turno cerrado o saldo usado, nota descartada y registrada de nuevo, Cultivos resta una
+  sola vez (las demás se agregaron en VCJ-14b).
 - El efectivo entregado de una venta sin caja que tiene recibo directo no baja lo pendiente de depositar de ese recibo.
 - El costo devuelto en «Ventas por producto» es el del registro; si el kardex se recalcula puede diferir en centavos.
 
@@ -10625,3 +10626,40 @@ regularizada; nota ya anotada en el Libro (no se liga); venta ligada a Ganaderí
 - Recorrido en el navegador a 360 px, claro y oscuro (no se levantó la aplicación).
 - Quien tenga «devolver» sin «ver ventas» no llega a la pantalla: el botón está en la ficha.
 
+## VCJ-14b: los restos que tocaban dinero (2026-12-27)
+
+Lo que dejó la revisión de VCJ-14 (`planes-2026-12-26/restos/VCJ-14.md`). Sin migraciones ni permisos nuevos.
+
+### Cómo quedó
+
+- **Nunca más de lo pagado.** Lo que sobra después de bajar la deuda no pasa de lo que el cliente pagó de esa venta y
+  no se le ha devuelto: total − deuda − devoluciones vigentes − retenido − notas y rebajas que no son de una devolución
+  (enteras, aunque les sobre saldo) − lo saldado contra la cuenta de apertura. Sin cargo: lo pagado − lo devuelto. Si
+  pasa, no se registra (`devolucion_mayor_que_lo_pagado`); el mensaje dice hasta cuánto se puede devolver y que la nota
+  o rebaja se anula primero. La pantalla avisa y frena antes de mandar.
+- **Retención.** Aparte (`devolucion_con_retencion`): no se entrega ni queda a favor; se avisa al entrar, al pasarse y en
+  la constancia de una devolución parcial. Salida: la decide el contador; si la retención no va, se quita del recibo (o
+  se anula el recibo) y se repite. Devolver hasta lo pagado y lo que se debe no tiene traba.
+- **Cheque.** La recuperación de un castigo cobrada con cheque ya contaba (el cobro se aplica al cargo): quedó probado.
+  «El cheque ya se cobró» entra en la huella de la autorización y se lee en lo que ve quien autoriza.
+- **Sin Bancos ni turno.** El cheque que devuelve mercadería sale de los cheques guardados, igual que en Contabilidad
+  («Valores por depositar»), también con cliente y cartera.
+- **Reportes.** «Cobrado sin caja ni banco» suma «devuelto» a las ventas de contado sin caja y lo resta del neto (la
+  devolución anulada en el período lo repone). «Anotado después de un ajuste» incluye las devoluciones en efectivo sin
+  turno, que explican un faltante del mismo día.
+- La ayuda de anular una devolución con factura usa la fecha de la nota, no la de la venta.
+
+### Decisiones al programar
+
+- Se rechaza en vez de registrar la devolución dejando parte sin devolver: la nota de una factura es por todo lo que
+  vuelve, y lo no entregado quedaría como saldo a favor. Si la nota manual no se puede anular (factura), la mercadería
+  entra con un ajuste, como la nota ya anotada de la decisión 8.
+- El saldo a favor que viene de otra venta o de antes de empezar, aplicado a la venta, cuenta como dinero pagado.
+- El cheque de un saldo a favor (no de una devolución de mercadería) no cambia.
+
+### Pendiente
+
+- El contador: qué hacer con la retención de una venta devuelta, y si el cheque sin Bancos es siempre el del cliente.
+- Guardar los controles con «Plazo para devolver» otra vez en blanco, después de haber tenido un número, responde 500
+  (visto al probar; es de los controles de VCJ-14 y no se tocó).
+- Probar las pantallas en el navegador.
