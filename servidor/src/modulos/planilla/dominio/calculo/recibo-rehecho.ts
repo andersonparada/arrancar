@@ -80,7 +80,17 @@ export function rehacerRecibo(recibo: ReciboMedido, datos: PedidoDeRehacer): Rec
   };
 }
 
-const hubieronAlimentos = ({ recibo, datos }: Medida): boolean =>
-  recibo.datos.ordenes.some(
-    ({ descuentoId, corrio, alimentos }) => corrio && alimentos === 'si' && !datos.excluidas.has(descuentoId),
+/**
+ * ¿Corrió en el recibo **otra** orden que hoy es de alimentos? La que se revisa no cuenta contra sí misma (si hoy es de
+ * alimentos, ya compite). De la que hoy no se lee, vale lo que decía el recibo.
+ */
+function hubieronAlimentos({ recibo, datos }: Medida): boolean {
+  const hoy = new Map(datos.ordenes.map(({ descuento }) => [descuento.id, esAlimentosVigentes(descuento)]));
+  return recibo.datos.ordenes.some(
+    ({ descuentoId, corrio, alimentos }) =>
+      corrio &&
+      descuentoId !== datos.descuentoId &&
+      !datos.excluidas.has(descuentoId) &&
+      (hoy.get(descuentoId) ?? alimentos === 'si'),
   );
+}

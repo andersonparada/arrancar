@@ -11,7 +11,7 @@ const RESPALDO = { documentoDeRespaldo: 'Oficio 46-2026', motivo: 'El oficio es 
 let base: EmbargoRetenido;
 
 beforeAll(async () => {
-  base = await prepararEmbargoRetenido(entorno, 'Corregir la clase', { clase: 'embargo_alimentos' });
+  base = await prepararEmbargoRetenido(entorno, 'Corregir la clase', { clase: 'embargo_alimentos', cuota: '5000.00' });
 });
 
 const ficha = async () => (await base.cuenta.propietario.get(`${RUTA_DE_DESCUENTOS}/${base.embargoId}`)).cuerpo;
@@ -20,7 +20,7 @@ describe('corregir la clase de unos alimentos', () => {
   it('queda por autorizar y, autorizada, es un embargo común sin nada propio de alimentos', async () => {
     const pedida = await base.cuenta.propietario.put(`${RUTA_DE_DESCUENTOS}/${base.embargoId}/clase`, RESPALDO);
     expect(pedida.estado, JSON.stringify(pedida.cuerpo)).toBe(200);
-    expect(await ficha()).toMatchObject({ clase: 'embargo_alimentos' });
+    expect(await ficha()).toMatchObject({ clase: 'embargo_alimentos', cuota: '5000.00' });
     const bandeja = await base.autorizador.get(`${BANDEJA}?estado=solicitada`);
     const id = (bandeja.cuerpo as Array<{ id: string; tipo: string }>).find(
       ({ tipo }) => tipo === 'corregir_clase',
@@ -33,6 +33,13 @@ describe('corregir la clase de unos alimentos', () => {
 
     expect(autorizada.estado, JSON.stringify(autorizada.cuerpo)).toBe(200);
     expect(await ficha()).toMatchObject({ clase: 'embargo_comun', alcanzaIndemnizacion: false });
+  });
+
+  it('lo que pasaba del límite del común se puede devolver: de la mitad de la base le tocaba el 35 %', async () => {
+    const respuesta = await base.cuenta.propietario.get(`${RUTA_DE_DESCUENTOS}/${base.embargoId}/retenido-de-mas`);
+
+    const [linea] = respuesta.cuerpo.lineas as Array<{ retenido: string; correcto: string }>;
+    expect(Number(linea!.correcto) / Number(linea!.retenido)).toBeCloseTo(0.7, 3);
   });
 
   it('de común a alimentos todavía no hay camino', async () => {
