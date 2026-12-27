@@ -34,7 +34,7 @@ function reglasDeLaForma(t: Columnas) {
     check(
       'abonos_tipo_y_forma',
       sql`(${t.tipo} = 'abono' and ${t.forma} in ('efectivo', 'deposito'))
-        or (${t.tipo} = 'reintegro' and ${t.forma} in ('en_planilla', 'transferencia', 'cheque', 'por_banco'))`,
+        or (${t.tipo} = 'reintegro' and ${t.forma} in ('en_planilla', 'transferencia', 'cheque', 'por_banco', 'efectivo'))`,
     ),
     check(
       'abonos_forma_completa',
@@ -76,7 +76,7 @@ function reglasDelPago(t: Columnas) {
     check(
       'abonos_pago_del_reintegro',
       sql`(${t.pagadoPor} is null) = (${t.fechaDePago} is null)
-        and (${t.fechaDePago} is null or (${t.tipo} = 'reintegro' and ${t.forma} in ('transferencia', 'cheque')))`,
+        and (${t.fechaDePago} is null or (${t.tipo} = 'reintegro' and ${t.forma} in ('transferencia', 'cheque', 'efectivo')))`,
     ),
   ];
 }

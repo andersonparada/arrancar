@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, index, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import {
+  CAUSAS_DE_DEVOLUCION,
   ENTREGAS_VISTAS,
   ESTADOS_DE_AUTORIZACION,
   TIPOS_DE_AUTORIZACION,
@@ -29,7 +30,9 @@ type Columnas = Record<
   | 'cuentaVista'
   | 'beneficiarioVistoId'
   | 'receptorFijadoPorVisto'
-  | 'documentoRevisado',
+  | 'documentoRevisado'
+  | 'causa'
+  | 'documentoDeRespaldo',
   AnyPgColumn
 >;
 
@@ -42,6 +45,37 @@ const reglasDeLaLinea = (t: Columnas) => [
   check('autorizaciones_destino_al_reasignar', sql`(${t.tipo} = 'reasignar') = (${t.ordenDestinoId} is not null)`),
 ];
 
+/** La causa es solo de devolver de más; el documento de respaldo, de eso y de corregir una orden ya aplicada. */
+function reglasDeLaDevolucionDeMas(t: Columnas) {
+  const conDocumento = sql`coalesce(char_length(trim(${t.documentoDeRespaldo})) between 3 and 150, false)`;
+  return [
+    check(
+      'autorizaciones_causa_al_devolver_de_mas',
+      sql`(${t.tipo} = 'devolver_de_mas') = (${t.causa} is not null)
+        and (${t.causa} is null or ${t.causa} in (${listaSql(CAUSAS_DE_DEVOLUCION)}))`,
+    ),
+    check(
+      'autorizaciones_documento_de_respaldo',
+      sql`case when ${t.tipo} in ('devolver_de_mas', 'corregir_clase') then ${conDocumento}
+        when ${t.tipo} = 'corregir_lo_que_pide' then ${t.documentoDeRespaldo} is null or ${conDocumento}
+        else ${t.documentoDeRespaldo} is null end`,
+    ),
+  ];
+}
+
+/** Lo que cambia datos lleva el de antes y el que se pide; quitar, a cuál quita. */
+function reglasDelCambio(t: Columnas) {
+  return [
+    check(
+      'autorizaciones_cambio_segun_el_tipo',
+      sql`case when ${t.tipo} in ('cambiar_entrega', 'corregir_recepcion', 'corregir_alimentos_atrasados',
+          'corregir_alcance', 'corregir_lo_que_pide', 'corregir_clase', 'terminar', 'terminar_por_error') then ${t.cambio} is not null
+        when ${t.tipo} = 'anular' then true else ${t.cambio} is null end`,
+    ),
+    check('autorizaciones_quita_una', sql`(${t.tipo} = 'quitar_autorizacion') = (${t.dejaSinEfectoAId} is not null)`),
+  ];
+}
+
 /** Qué lleva cada tipo. */
 function reglasDelTipo(t: Columnas) {
   return [
@@ -49,21 +83,18 @@ function reglasDelTipo(t: Columnas) {
     check(
       'autorizaciones_con_resolucion',
       sql`(${t.tipo} not in ('liberar', 'reasignar', 'devolver', 'terminar') or ${t.resolucionId} is not null)
-        and (${t.tipo} <> 'terminar_por_error' or ${t.resolucionId} is null)`,
+        and (${t.tipo} <> 'terminar_por_error' or ${t.resolucionId} is null)
+        and (${t.tipo} <> 'devolver_de_mas' or (${t.resolucionId} is not null) = coalesce(${t.causa} = 'tras_el_cese', false))`,
     ),
     ...reglasDeLaLinea(t),
     check(
       'autorizaciones_monto_segun_el_tipo',
-      sql`(${t.tipo} in ('liberar', 'reasignar', 'devolver')) = (${t.monto} is not null) and (${t.monto} is null or ${t.monto} > 0)`,
+      sql`(${t.tipo} in ('liberar', 'reasignar', 'devolver', 'devolver_de_mas')) = (${t.monto} is not null)
+        and (${t.monto} is null or ${t.monto} > 0)`,
     ),
+    ...reglasDeLaDevolucionDeMas(t),
     check('autorizaciones_disputa_al_liberar', sql`(${t.tipo} = 'liberar') = (${t.enDisputaMedido} is not null)`),
-    check(
-      'autorizaciones_cambio_segun_el_tipo',
-      sql`case when ${t.tipo} in ('cambiar_entrega', 'corregir_recepcion', 'corregir_alimentos_atrasados',
-          'corregir_alcance', 'corregir_lo_que_pide', 'terminar', 'terminar_por_error') then ${t.cambio} is not null
-        when ${t.tipo} = 'anular' then true else ${t.cambio} is null end`,
-    ),
-    check('autorizaciones_quita_una', sql`(${t.tipo} = 'quitar_autorizacion') = (${t.dejaSinEfectoAId} is not null)`),
+    ...reglasDelCambio(t),
   ];
 }
 
@@ -96,9 +127,9 @@ function reglasDeLaCopia(t: Columnas) {
     ),
     check(
       'autorizaciones_documento_revisado',
-      sql`case when ${t.tipo} in ('liberar', 'reasignar', 'terminar_por_error')
+      sql`case when ${t.tipo} in ('liberar', 'reasignar', 'terminar_por_error', 'devolver_de_mas', 'corregir_clase')
           then case when ${resuelta} then coalesce(${t.documentoRevisado}, false) else ${t.documentoRevisado} is null end
-        when ${t.tipo} = 'cambiar_entrega' then coalesce(${t.documentoRevisado}, true)
+        when ${t.tipo} in ('cambiar_entrega', 'corregir_lo_que_pide') then coalesce(${t.documentoRevisado}, true)
         else ${t.documentoRevisado} is null end`,
     ),
   ];

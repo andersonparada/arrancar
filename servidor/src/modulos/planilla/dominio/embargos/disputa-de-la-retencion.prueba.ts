@@ -101,10 +101,13 @@ describe('alimentos que llegan después de un embargo común', () => {
   });
 
   it('los atrasos tampoco se gastan en lo devuelto de una línea que sí alcanzan', () => {
-    const lineas = (['octubre', 'noviembre', 'diciembre'] as Mes[]).map((mes) => lineaRetenida(mes));
+    const lineas = (['octubre', 'noviembre', 'diciembre'] as Mes[]).map((mes) =>
+      lineaRetenida(mes, mes === 'octubre' ? { devuelto: 10_000 } : {}),
+    );
     const oficios = [oficio({ traeAtrasos: 'si', montoDeAtrasos: 90_000 })];
-    const medida = disputa({ lineas, ordenesDeHoy: CON_ALIMENTOS, oficios, devuelto: 10_000 });
-    expect(medida).toEqual({ octubre: 20_000, noviembre: 30_000, diciembre: 30_000 });
+    const medida = disputa({ lineas, ordenesDeHoy: CON_ALIMENTOS, oficios });
+    // Lo devuelto cuenta como salido de lo frenado: en octubre los atrasos solo toman los 200 que quedan.
+    expect(medida).toEqual({ octubre: 30_000, noviembre: 30_000, diciembre: 30_000 });
   });
 
   it('unos alimentos cerrados antes de calcular que no corrieron también frenan por sus atrasos', () => {
@@ -155,8 +158,8 @@ describe('lo detenido y lo devuelto', () => {
     });
   });
 
-  it('lo devuelto se resta de la línea más antigua', () => {
-    const medidas = medir({ lineas: dosMeses, devuelto: 10_000 });
+  it('lo devuelto es lo de las líneas de cada devolución', () => {
+    const medidas = medir({ lineas: [lineaRetenida('noviembre', { devuelto: 10_000 }), lineaRetenida('diciembre')] });
     expect([medidas.get('noviembre')?.devuelto, medidas.get('diciembre')?.devuelto]).toEqual([10_000, 0]);
   });
 

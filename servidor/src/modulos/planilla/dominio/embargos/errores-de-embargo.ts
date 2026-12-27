@@ -75,11 +75,11 @@ export class QuienAutorizoNoDevuelve extends ReglaDeNegocioInfringida {
   }
 }
 
-export class DevolucionSinCheque extends ReglaDeNegocioInfringida {
-  readonly codigo = 'devolucion_sin_cheque';
+export class DevolucionEnUnSoloPago extends ReglaDeNegocioInfringida {
+  readonly codigo = 'devolucion_en_un_solo_pago';
 
-  constructor() {
-    super('La devolución de un embargo no sale por cheque: use una transferencia o la próxima planilla.');
+  constructor(montoCentavos: number) {
+    super(`Lo autorizado se devuelve completo, en un solo pago de Q${deCentavos(montoCentavos)}.`);
   }
 }
 
@@ -172,4 +172,12 @@ export class ResolucionTodaviaNoRige extends ReglaDeNegocioInfringida {
 
 export class CambioDeLaOrdenInvalido extends DatoInvalido {
   readonly codigo = 'cambio_de_la_orden_invalido';
+}
+
+export class SinNadaDeMasQueDevolver extends ReglaDeNegocioInfringida {
+  readonly codigo = 'sin_nada_de_mas_que_devolver';
+
+  constructor() {
+    super('No hay nada retenido de más que hoy se pueda devolver por esa causa.');
+  }
 }

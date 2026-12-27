@@ -39,6 +39,14 @@ export interface LineaRetenida {
   /** Otro embargo la alcanza: lo devuelto no se le resta. */
   huboOtro: boolean;
   trasElCese: boolean;
+  /** Lo devuelto y por devolver al trabajador que sale de esta línea (embargos). */
+  devuelto: number;
+  /** El recibo ya se pagó al trabajador. */
+  cobrado: boolean;
+  /** De qué fuentes del finiquito salió, en centavos; nulo en un recibo ordinario. */
+  repartoPorFuente: { indemnizacion: number } | null;
+  /** Lo que de esta línea pasó a otra orden. */
+  reasignadoHacia: readonly { descuentoId: string; monto: number }[];
   /** Otra persona ya aclaró la duda que la frenaba: rige la medida de hoy. */
   aclarada: boolean;
   /** Solo al medir lo liberable tras el cese: su orden pide lo que pidió al calcular. */
@@ -68,6 +76,16 @@ export interface OrdenDeLaRetencion {
   detieneTodo: boolean;
   /** Lo que una orden de no pagar manda que quede sin entregar (centavos). */
   detenido: number;
+  /** Hay una solicitud suya, que cambia lo que retiene, esperando a otra persona. */
+  porAutorizar: boolean;
+  /** Desde cuándo dejó de regir; nulo si sigue. */
+  cese: string | null;
+  /** Está cerrada por error de registro con la confirmación de otra persona. */
+  errorConfirmado: boolean;
+  /** Un levantamiento sin anular la nombra en su ficha. */
+  levantada: boolean;
+  /** Lo retenido menos el total ordenado y lo ya comprometido a devolver; negativo o nulo si no hay exceso. */
+  sobreElTotal: number | null;
   /** El oficio de unos alimentos, como está hoy y como quedaría con cada cambio por autorizar. */
   oficios: OficioDeAlimentos[];
 }

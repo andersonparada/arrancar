@@ -44,30 +44,32 @@ async function deLaLiberacion(
   return { ...NADA, sePuedeQuitar: sinUsar, yaNoSirve: !(await liberaciones.sirve(id)) };
 }
 
-/** ¿Lo que esta devolución todavía puede sacar sigue retenido? */
-async function yaNoAlcanza(devoluciones: DependenciasDeEmbargos['devoluciones'], descuentoId: string, porUsar: number) {
-  return porUsar > 0 && (await devoluciones.devolvible(descuentoId)) < porUsar;
-}
-
-async function deLoAutorizado(
-  dependencias: DependenciasDeEmbargos,
-  autorizacion: AutorizacionDeEmbargo,
+/** ¿Lo que esta devolución todavía puede sacar sigue retenido y sin salir? */
+async function deLaDevolucion(
+  { devoluciones }: DependenciasDeEmbargos,
+  { id, estado, monto }: AutorizacionDeEmbargo,
 ): Promise<DeLoAutorizado> {
-  const { id, descuentoId, tipo, estado, monto } = autorizacion;
-  const { devoluciones } = dependencias;
-  if (tipo === 'liberar' || tipo === 'reasignar') return deLaLiberacion(dependencias, autorizacion);
-  if (tipo !== 'devolver') return NADA;
   const pedido = aCentavos(monto ?? '0');
   if (estado === 'solicitada') {
-    return { ...NADA, sinDineroQueDevolver: await yaNoAlcanza(devoluciones, descuentoId, pedido) };
+    return { ...NADA, sinDineroQueDevolver: (await devoluciones.devolvibleDe(id)) < pedido };
   }
   const autorizada = estado === 'autorizada' ? await devoluciones.autorizada(id) : null;
   if (!autorizada) return NADA;
   return {
     ...NADA,
     sePuedeQuitar: autorizada.disponibleCentavos >= pedido,
-    sinDineroQueDevolver: await yaNoAlcanza(devoluciones, descuentoId, autorizada.disponibleCentavos),
+    sinDineroQueDevolver: (await devoluciones.devolvibleDe(id)) < autorizada.disponibleCentavos,
   };
+}
+
+async function deLoAutorizado(
+  dependencias: DependenciasDeEmbargos,
+  autorizacion: AutorizacionDeEmbargo,
+): Promise<DeLoAutorizado> {
+  const { tipo } = autorizacion;
+  if (tipo === 'liberar' || tipo === 'reasignar') return deLaLiberacion(dependencias, autorizacion);
+  if (tipo === 'devolver' || tipo === 'devolver_de_mas') return deLaDevolucion(dependencias, autorizacion);
+  return NADA;
 }
 
 /** Solo pesa al retirar un pedido de anular, o de terminar por error, propio y pendiente. */

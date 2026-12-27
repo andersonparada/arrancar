@@ -75,6 +75,16 @@ export const PROTECCIONES_DE_EMBARGOS: Readonly<Record<string, string>> = {
   pago_de_lo_devuelto: 'Ese dinero ya se devolvió al trabajador.',
   pago_con_fecha_invalida: 'La fecha del pago no puede ser futura ni anterior a lo que paga.',
   reintegro_con_fecha_anterior: 'El reintegro no puede tener esa fecha: parte de lo retenido ya se entregó después.',
+  // Devolver lo retenido al trabajador.
+  devolucion_con_no_pagar: 'Hay una orden del juzgado de no pagar: lo retenido no se devuelve sin otra resolución.',
+  devolucion_de_varios_beneficiarios: 'Cada solicitud devuelve dinero de un solo beneficiario.',
+  devolucion_en_un_solo_pago: 'Lo autorizado se devuelve completo, en un solo pago.',
+  devolucion_excede_lo_devolvible: 'Ya no se puede devolver todo eso de esas líneas: revise y vuelva a pedirlo.',
+  devolucion_sin_su_causa: 'La causa que se eligió no corresponde a lo que consta de la orden.',
+  devolucion_sin_sus_lineas: 'Lo que se pide devolver no concuerda con las líneas de las planillas.',
+  efectivo_solo_de_embargo: 'Solo lo retenido de un embargo se devuelve en efectivo.',
+  resolucion_no_permite_devolver:
+    'Solo se devuelve con un levantamiento, o una resolución sobre lo retenido, que ordene devolver.',
   // Pasar lo retenido a otra orden.
   reasignacion_no_corresponde:
     'Este caso todavía no se puede pasar a otra orden. El dinero sigue retenido; pida instrucciones al juzgado.',

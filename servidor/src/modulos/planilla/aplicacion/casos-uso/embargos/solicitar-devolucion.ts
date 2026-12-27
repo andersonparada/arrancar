@@ -1,22 +1,27 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import {
   DevolucionExcedeLoDevolvible,
   ResolucionInvalida,
   ResolucionNoPermiteDevolver,
   SolicitudYaPendiente,
 } from '../../../dominio/embargos/errores-de-embargo.js';
+import { lineasDevolviblesPorResolucion } from '../../../dominio/embargos/devolucion-por-resolucion.js';
+import {
+  deUnSoloBeneficiario,
+  repartirLaDevolucion,
+  totalDevolvible,
+} from '../../../dominio/embargos/lineas-por-devolver.js';
 import { montoPedido } from '../../../dominio/embargos/monto-pedido.js';
 import { ordenaDevolver } from '../../../dominio/embargos/resolucion.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import type { VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import {
   exigirPermisosDeEmbargos,
-  RECURSO_DE_AUTORIZACIONES,
   ubicacionDeLaOrden,
   type DependenciasDeEmbargos,
 } from './dependencias-de-embargos.js';
+import { guardarLaDevolucion } from './guardar-la-devolucion.js';
+import { retencionesDeLaOrden } from './medir-lo-de-mas.js';
 import { resolucionDeLaOrden } from './resolucion-de-la-orden.js';
 
 type Datos = {
@@ -42,23 +47,14 @@ export class SolicitarDevolucion {
   }
 
   private async solicitar({ descuentoId, solicitud, motivo }: Datos & { motivo: string }) {
-    const { descuentos, devoluciones, autorizaciones, auditoria } = this.dependencias;
+    const { descuentos, devoluciones, autorizaciones } = this.dependencias;
     const ubicacion = await ubicacionDeLaOrden(descuentos, descuentoId);
     await devoluciones.bloquear(descuentoId);
     await this.exigirResolucionQueDevuelve(solicitud.resolucionId, descuentoId);
     if (await autorizaciones.hayPendiente(descuentoId, 'devolver')) throw new SolicitudYaPendiente();
-    const monto = await this.montoPosible(descuentoId, solicitud.monto);
-    const id = Identificador.nuevo().valor;
+    const lineas = await this.lineasPosibles(descuentoId, solicitud.monto);
     const { resolucionId } = solicitud;
-    await autorizaciones.solicitar({ ...ubicacion, id, tipo: 'devolver', resolucionId, monto, motivo });
-    const creada = await autorizaciones.obtener(id);
-    await auditoria.registrar({
-      recurso: RECURSO_DE_AUTORIZACIONES,
-      registroId: id,
-      accion: 'crear',
-      anterior: creada,
-    });
-    return creada!;
+    return guardarLaDevolucion(this.dependencias, { ...ubicacion, tipo: 'devolver', resolucionId, motivo }, lineas);
   }
 
   private async exigirResolucionQueDevuelve(resolucionId: string, descuentoId: string): Promise<void> {
@@ -66,16 +62,17 @@ export class SolicitarDevolucion {
     if (!ordenaDevolver(resolucion)) throw new ResolucionNoPermiteDevolver();
   }
 
-  /** Lo pedido, sin pasar de lo devolvible menos lo ya autorizado que todavía no se reintegra. */
-  private async montoPosible(descuentoId: string, escrito: string): Promise<string> {
-    const { devoluciones } = this.dependencias;
+  /** Lo pedido, repartido en las líneas que la resolución puede devolver. */
+  private async lineasPosibles(descuentoId: string, escrito: string) {
     const pedido = montoPedido(escrito);
-    const autorizadas = await devoluciones.autorizadas(descuentoId);
-    const comprometido = autorizadas.reduce((suma, autorizada) => suma + autorizada.disponibleCentavos, 0);
-    const maximo = (await devoluciones.devolvible(descuentoId)) - comprometido;
+    const { persona, beneficiarioDe } = await retencionesDeLaOrden(this.dependencias, descuentoId);
+    const posibles = persona ? lineasDevolviblesPorResolucion(persona, descuentoId) : [];
+    const suyas = deUnSoloBeneficiario(posibles, beneficiarioDe);
+    const maximo = totalDevolvible(suyas);
     if (pedido > maximo) {
-      throw new DevolucionExcedeLoDevolvible(maximo, await devoluciones.retenidoPorOtraOrden(descuentoId));
+      const porOtra = await this.dependencias.devoluciones.retenidoPorOtraOrden(descuentoId);
+      throw new DevolucionExcedeLoDevolvible(maximo, porOtra);
     }
-    return deCentavos(pedido);
+    return repartirLaDevolucion(suyas, pedido);
   }
 }

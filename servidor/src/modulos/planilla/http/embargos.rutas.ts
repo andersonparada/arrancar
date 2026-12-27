@@ -24,17 +24,13 @@ const RUTA = '/planilla/autorizaciones-de-embargos';
 /** Las resoluciones del juzgado y la bandeja de autorizaciones: lo que devuelve dinero pide dos personas. */
 export function rutasDeEmbargos(controlador: EmbargosControlador): FastifyPluginAsyncZod {
   return async (app) => {
-    app.post(`${RUTA_DE_LA_ORDEN}/devoluciones`, {
-      schema: { tags, params: esquemaParamsDeOrden, body: esquemaDevolucion },
-      preHandler: proteger({ permiso: 'planilla.retenciones.solicitar_liberacion' }),
-      handler: controlador.solicitarDevolucion,
-    });
     app.post(`${RUTA_DE_LA_ORDEN}/confirmar-anulacion`, {
       schema: { tags, params: esquemaParamsDeOrden, body: esquemaMotivoDeAnulacion },
       preHandler: proteger({ permiso: 'planilla.descuentos.anular' }),
       handler: controlador.confirmarAnulacion,
     });
     for (const rutas of [
+      rutasDeDevoluciones,
       rutasDeLiberaciones,
       rutasDeReasignaciones,
       rutasDeResoluciones,
@@ -42,6 +38,23 @@ export function rutasDeEmbargos(controlador: EmbargosControlador): FastifyPlugin
       rutasDeAutorizaciones,
     ])
       await app.register(rutas(controlador));
+  };
+}
+
+/** Lo retenido de más de una orden y pedir que se devuelva al trabajador. */
+function rutasDeDevoluciones(controlador: EmbargosControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    const preHandler = proteger({ permiso: 'planilla.retenciones.solicitar_liberacion' });
+    app.get(`${RUTA_DE_LA_ORDEN}/retenido-de-mas`, {
+      schema: { tags, params: esquemaParamsDeOrden },
+      preHandler,
+      handler: controlador.loRetenidoDeMas,
+    });
+    app.post(`${RUTA_DE_LA_ORDEN}/devoluciones`, {
+      schema: { tags, params: esquemaParamsDeOrden, body: esquemaDevolucion },
+      preHandler,
+      handler: controlador.solicitarDevolucion,
+    });
   };
 }
 

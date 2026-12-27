@@ -19,6 +19,7 @@ import {
 } from '../descuentos/dependencias-de-descuentos.js';
 import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
 import type { DependenciasDeReintegros } from './dependencias-de-abonos.js';
+import { ajustarElCierre } from './ajustar-el-cierre.js';
 import { avisosDeLoDeMas, exigirReintegroAnulable } from './revisar-anulacion-de-reintegro.js';
 import { publicarReintegroAnulado } from './eventos-de-abonos.js';
 
@@ -67,7 +68,7 @@ export class AnularReintegro {
     // La fecha guardada es la contable, la misma que queda en el banco y en la partida (A4).
     const guardada = fechaContable(reintegro, anulacion);
     await abonos.anular(reintegroId, { fecha: guardada, motivo });
-    await descuentos.guardar(descuento);
+    await this.guardar(descuento, antes);
     await this.dejarRastro(operador, { antes, reintegro, motivo, anulacion });
     const advertencias = avisosDeLoDeMas(await consultas.obtener(descuentoId), reintegro);
     const anulado = aAbonoDto({
@@ -77,6 +78,12 @@ export class AnularReintegro {
       motivoDeAnulacion: motivo,
     });
     return { ...anulado, advertencias };
+  }
+
+  /** Guardar la orden obliga a recalcular sus planillas; lo anulado puede dejarla cubierta otra vez. */
+  private async guardar(descuento: Awaited<ReturnType<typeof descuentoBloqueado>>, antes: DescuentoDto) {
+    await this.dependencias.descuentos.guardar(descuento);
+    await ajustarElCierre(this.dependencias, antes);
   }
 
   /** La auditoría del descuento y, si se llegó a informar a Contabilidad, el evento de la reversa. */

@@ -1,6 +1,7 @@
 import {
   AutorizacionDesactualizada,
   DevolucionConFechaAnterior,
+  DevolucionEnUnSoloPago,
   DevolucionExcedeLoAutorizado,
   QuienAutorizoNoDevuelve,
   ReintegroDeEmbargoSinAutorizacion,
@@ -9,14 +10,15 @@ import {
 /** Una devolución autorizada de una orden y lo que todavía no se ha reintegrado con ella. */
 export interface DevolucionAutorizada {
   id: string;
+  /** `devolver` la ordena el juzgado; `devolver_de_mas` es lo retenido de más y sale completa. */
+  tipo: 'devolver' | 'devolver_de_mas';
   resueltaPor: string | null;
+  montoCentavos: number;
   disponibleCentavos: number;
 }
 
 interface Entrega {
   montoCentavos: number;
-  /** Lo que hoy se puede devolver de la orden, medido otra vez (§43.7). */
-  devolvibleCentavos: number;
   usuarioId: string;
 }
 
@@ -24,11 +26,15 @@ interface Entrega {
 const entregaOtraPersona = (autorizada: DevolucionAutorizada, usuarioId: string): boolean =>
   autorizada.resueltaPor !== null && autorizada.resueltaPor !== usuarioId;
 
+/** Lo de más se entrega completo, de una vez. @throws DevolucionEnUnSoloPago */
+function exigirCompleta({ tipo, montoCentavos }: DevolucionAutorizada, monto: number): void {
+  if (tipo === 'devolver_de_mas' && monto !== montoCentavos) throw new DevolucionEnUnSoloPago(montoCentavos);
+}
+
 /**
- * La autorización con que sale el reintegro de un embargo: de otra persona, con cupo y sin pasar de lo que hoy se puede
- * devolver.
+ * La autorización con que sale el reintegro de un embargo: de otra persona y con cupo.
  * @throws ReintegroDeEmbargoSinAutorizacion, QuienAutorizoNoDevuelve, DevolucionExcedeLoAutorizado o
- *   AutorizacionDesactualizada.
+ *   DevolucionEnUnSoloPago.
  */
 export function elegirDevolucion(autorizadas: readonly DevolucionAutorizada[], entrega: Entrega): DevolucionAutorizada {
   if (autorizadas.length === 0) throw new ReintegroDeEmbargoSinAutorizacion();
@@ -36,18 +42,26 @@ export function elegirDevolucion(autorizadas: readonly DevolucionAutorizada[], e
   if (ajenas.length === 0) throw new QuienAutorizoNoDevuelve();
   const elegida = ajenas.find((autorizada) => autorizada.disponibleCentavos >= entrega.montoCentavos);
   if (!elegida) throw new DevolucionExcedeLoAutorizado(Math.max(...ajenas.map((a) => a.disponibleCentavos)));
-  if (entrega.montoCentavos > entrega.devolvibleCentavos) throw new AutorizacionDesactualizada();
+  exigirCompleta(elegida, entrega.montoCentavos);
   return elegida;
 }
 
 /**
- * Revisa otra vez la devolución al pagar el reintegro que esperaba.
- * @throws ReintegroDeEmbargoSinAutorizacion, QuienAutorizoNoDevuelve o AutorizacionDesactualizada.
+ * Quién puede pagar el reintegro que esperaba.
+ * @throws ReintegroDeEmbargoSinAutorizacion o QuienAutorizoNoDevuelve.
  */
-export function revisarDevolucionAlPagar(autorizada: DevolucionAutorizada | null, entrega: Entrega): void {
+export function revisarDevolucionAlPagar(
+  autorizada: DevolucionAutorizada | null,
+  usuarioId: string,
+): DevolucionAutorizada {
   if (!autorizada) throw new ReintegroDeEmbargoSinAutorizacion();
-  if (!entregaOtraPersona(autorizada, entrega.usuarioId)) throw new QuienAutorizoNoDevuelve();
-  if (entrega.montoCentavos > entrega.devolvibleCentavos) throw new AutorizacionDesactualizada();
+  if (!entregaOtraPersona(autorizada, usuarioId)) throw new QuienAutorizoNoDevuelve();
+  return autorizada;
+}
+
+/** Lo que se entrega sigue pudiéndose devolver, medido otra vez (§43.7). @throws AutorizacionDesactualizada */
+export function exigirDevolvible(montoCentavos: number, devolvibleCentavos: number): void {
+  if (montoCentavos > devolvibleCentavos) throw new AutorizacionDesactualizada();
 }
 
 /** La devolución no sale con una fecha anterior a `minima`. @throws DevolucionConFechaAnterior */

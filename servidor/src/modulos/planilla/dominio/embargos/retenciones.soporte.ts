@@ -71,6 +71,10 @@ export function lineaRetenida(mes: Mes, cambios: Partial<LineaRetenida> = {}): L
     huboOtro: false,
     trasElCese: false,
     aclarada: false,
+    devuelto: 0,
+    cobrado: true,
+    repartoPorFuente: null,
+    reasignadoHacia: [],
     pagadoLibre: 0,
     pagadoLiberado: 0,
     reasignado: 0,
@@ -123,6 +127,11 @@ export const ordenDeRetencion = (cambios: Partial<OrdenDeLaRetencion> = {}): Ord
   porError: false,
   destino: null,
   detieneTodo: false,
+  porAutorizar: false,
+  cese: null,
+  errorConfirmado: false,
+  levantada: false,
+  sobreElTotal: null,
   detenido: 0,
   oficios: [],
   ...cambios,
@@ -134,7 +143,6 @@ export interface Escenario {
   /** El oficio de los alimentos posteriores, como está hoy y con cada cambio por autorizar. */
   oficios?: OficioDeAlimentos[];
   orden?: Partial<OrdenDeLaRetencion>;
-  devuelto?: number;
 }
 
 /** Una persona con su embargo común y, si se dan, los alimentos que llegaron después. */
@@ -143,7 +151,6 @@ export function persona({
   ordenesDeHoy = [comun()],
   oficios = [],
   orden = {},
-  devuelto = 0,
 }: Escenario): RetencionesDeUnaPersona {
   const delRecibo = lineas.map((linea) => {
     const mes = linea.reciboId as Mes;
@@ -157,6 +164,6 @@ export function persona({
     ]),
     recibos: new Map(delRecibo),
     paraMedir: new Map(lineas.map(({ reciboId }) => [reciboId, ordenesDeHoy])),
-    devuelto: new Map(devuelto > 0 ? [['comun', devuelto]] : []),
+    devuelto: new Map(),
   };
 }

@@ -9,6 +9,7 @@ import type { OrdenParaMedir } from '../calculo/orden-para-medir.js';
 import { esEmbargo } from '../datos-de-descuento.js';
 import { causaDeFreno, type CausaDeFreno } from './alimentos-posteriores.js';
 import { desdeLoReciente, devueltoPorLinea } from './reparto-de-lo-retenido.js';
+import { detenidoPorLinea, sobreElTotalPorLinea } from './reparto-por-orden.js';
 import type { LineaRetenida, MedidaDeLaLinea, MotivoDeAviso, RetencionesDeUnaPersona } from './retencion.js';
 
 interface Reglas {
@@ -143,8 +144,12 @@ function parcialDe(persona: RetencionesDeUnaPersona, linea: LineaRetenida, { sie
     : { linea, conCuotas: 0, hastaElLimite: 0, atrasos: 0, avisos };
 }
 
+/** Lo que salió de lo frenado: lo pagado con liberación y, en un embargo, lo devuelto. */
+const fueraDeLoLibre = ({ clase, pagadoLiberado, devuelto }: LineaRetenida): number =>
+  pagadoLiberado + (esEmbargo(clase) ? devuelto : 0);
+
 /** Lo que con las cuotas delante ya está en disputa, contando lo que salió de ella con una liberación. */
-const conLoLiberado = ({ linea, conCuotas }: Parcial): number => Math.max(conCuotas, linea.pagadoLiberado);
+const conLoLiberado = ({ linea, conCuotas }: Parcial): number => Math.max(conCuotas, fueraDeLoLibre(linea));
 
 /**
  * Los atrasos con cifra frenan en total, no en cada línea: se reparten desde el período más reciente y, de cada línea,
@@ -162,44 +167,47 @@ function atrasosPorLinea(
     (linea) => {
       const parcial = porId.get(linea.lineaId)!;
       const base = conLoLiberado(parcial);
-      return Math.min(parcial.hastaElLimite - base, sinEntregar(linea) - (base - linea.pagadoLiberado));
+      return Math.min(parcial.hastaElLimite - base, sinEntregar(linea) - (base - fueraDeLoLibre(linea)));
     },
   );
-}
-
-function detenidoPorLinea(
-  persona: RetencionesDeUnaPersona,
-  sinEntregar: (linea: LineaRetenida) => number,
-): Map<string, number> {
-  const resultado = new Map<string, number>();
-  for (const orden of persona.ordenes.values()) {
-    const suyas = persona.lineas.filter(({ descuentoId }) => descuentoId === orden.descuentoId);
-    const total = orden.detieneTodo ? Number.POSITIVE_INFINITY : orden.detenido;
-    for (const [lineaId, monto] of desdeLoReciente(suyas, total, sinEntregar)) resultado.set(lineaId, monto);
-  }
-  return resultado;
 }
 
 interface Repartos {
   atrasos: ReadonlyMap<string, number>;
   detenido: ReadonlyMap<string, number>;
+  sobreElTotal: ReadonlyMap<string, number>;
 }
 
 /**
  * La disputa incluye lo que ya salió con una liberación: lo libre se calcula restándola de la línea entera, así que
  * sin ello lo pagado con liberación dejaría como libre otro tanto que sigue frenado.
  */
-function enDisputaDe(linea: LineaRetenida, parcial: Parcial | undefined, { atrasos, detenido }: Repartos): number {
-  if (parcial === undefined) return linea.pagadoLiberado;
+function enDisputaDe(
+  linea: LineaRetenida,
+  parcial: Parcial | undefined,
+  { atrasos, detenido, sobreElTotal }: Repartos,
+): number {
+  if (parcial === undefined) return fueraDeLoLibre(linea);
   const id = linea.lineaId;
   const medido = conLoLiberado(parcial) + (atrasos.get(id) ?? 0);
-  const porNoPagar = linea.pagadoLiberado + (detenido.get(id) ?? 0);
-  return Math.min(linea.monto, Math.max(linea.piso, medido, porNoPagar));
+  const porNoPagar = fueraDeLoLibre(linea) + (detenido.get(id) ?? 0);
+  const exceso = fueraDeLoLibre(linea) + (sobreElTotal.get(id) ?? 0);
+  return Math.min(linea.monto, Math.max(linea.piso, medido, porNoPagar, exceso));
+}
+
+/** En un embargo lo dicen las líneas de cada devolución; en lo demás se reparte lo reintegrado. */
+function devueltosDe({ lineas, devuelto }: RetencionesDeUnaPersona): Map<string, number> {
+  const otras = lineas.filter(({ clase }) => !esEmbargo(clase));
+  const delEmbargo = lineas.filter(({ clase }) => esEmbargo(clase));
+  return new Map([
+    ...devueltoPorLinea(otras, devuelto),
+    ...delEmbargo.map(({ lineaId, devuelto: suyo }) => [lineaId, suyo] as const),
+  ]);
 }
 
 /** Lo devuelto a cada línea, lo medido de cada embargo sin entregar y lo que se reparte entre ellos. */
 function repartir(persona: RetencionesDeUnaPersona, reglas: Reglas) {
-  const devueltos = devueltoPorLinea(persona.lineas, persona.devuelto);
+  const devueltos = devueltosDe(persona);
   const sinEntregar = (linea: LineaRetenida) =>
     Math.max(0, linea.monto - (devueltos.get(linea.lineaId) ?? 0) - linea.pagadoLibre - linea.pagadoLiberado);
   const parciales = persona.lineas
@@ -208,6 +216,7 @@ function repartir(persona: RetencionesDeUnaPersona, reglas: Reglas) {
   const repartos: Repartos = {
     atrasos: atrasosPorLinea(parciales, sinEntregar),
     detenido: detenidoPorLinea(persona, sinEntregar),
+    sobreElTotal: sobreElTotalPorLinea(persona, sinEntregar),
   };
   return { devueltos, parciales, repartos };
 }

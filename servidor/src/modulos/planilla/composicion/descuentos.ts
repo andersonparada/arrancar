@@ -1,3 +1,5 @@
+import { LectorDeRetencionesDrizzle } from '../infraestructura/persistencia/retenciones.drizzle.js';
+import { RetencionesEnConfiguracion } from '../infraestructura/retenciones-en-configuracion.js';
 import { RetencionesDeLaPlanillaDrizzle } from '../infraestructura/persistencia/retenciones-de-la-planilla.drizzle.js';
 import { PoliticasDePagosEnConfiguracion } from '../infraestructura/politicas-de-pagos-en-configuracion.js';
 import { lectorDeCifras } from './cifras.js';
@@ -133,6 +135,8 @@ function controladorDeAbonos(conBancos: ConBancos) {
     ...conBancos,
     abonos: new RepositorioDeAbonosDrizzle(),
     devoluciones: new ConsultasDeDevolucionesDrizzle(),
+    loRetenido: new LectorDeRetencionesDrizzle(),
+    politicasDeRetenciones: new RetencionesEnConfiguracion(),
     retenciones: new RetencionesDeLaPlanillaDrizzle(),
   };
   return new AbonosControlador({

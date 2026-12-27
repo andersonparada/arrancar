@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { fechaOpcional, textoObligatorio } from '../../core/compartido/http/esquemas-comunes.js';
 import {
+  CAUSAS_DE_DEVOLUCION,
   DESTINOS_DE_LO_RETENIDO,
   ESTADOS_DE_AUTORIZACION,
   FIRMEZAS,
@@ -49,7 +50,16 @@ export const esquemaOficio = z.object({
   alimentosAtrasadosDesde: fechaOpcional(),
   motivo: z.string().trim().max(300).nullable().default(null),
 });
-export const esquemaDevolucion = z.object({ resolucionId: z.uuid(), monto: monto(), motivo: textoObligatorio(300) });
+/** Lo que ordena una resolución, con su monto; o lo retenido de más por una causa, cuyo monto mide el sistema. */
+export const esquemaDevolucion = z.union([
+  z.strictObject({
+    causa: z.enum(CAUSAS_DE_DEVOLUCION),
+    resolucionId: z.uuid().nullable().default(null),
+    documentoDeRespaldo: textoObligatorio(150),
+    motivo: textoObligatorio(300),
+  }),
+  z.object({ resolucionId: z.uuid(), monto: monto(), motivo: textoObligatorio(300) }),
+]);
 export const esquemaLiberacion = z.object({
   resolucionId: z.uuid(),
   lineaDeReciboId: z.uuid(),

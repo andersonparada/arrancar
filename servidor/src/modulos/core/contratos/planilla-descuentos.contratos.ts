@@ -41,7 +41,7 @@ export interface DatosDelAbonoEnElEvento extends DatosDeUnMovimientoDeDescuento 
 
 /** Un reintegro: se le devuelve lo descontado de más (con la planilla o por Bancos). */
 export interface DatosDelReintegroEnElEvento extends DatosDeUnMovimientoDeDescuento {
-  forma: 'en_planilla' | 'transferencia' | 'cheque';
+  forma: 'en_planilla' | 'transferencia' | 'cheque' | 'efectivo';
   /** Quien recibió lo retenido (embargo, préstamo de un tercero, sindicato); nulo en anticipos y deudas. */
   beneficiarioTerceroId: string | null;
   /** Solo en el reintegro de un embargo: Contabilidad oculta el beneficiario a quien no tenga el permiso (P-14). */

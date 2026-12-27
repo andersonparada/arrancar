@@ -1,5 +1,6 @@
 import type {
   CambioAutorizado,
+  CausaDeDevolucion,
   EstadoDeAutorizacion,
   TipoDeAutorizacion,
 } from '../../dominio/embargos/datos-de-autorizacion.js';
@@ -7,27 +8,39 @@ import type { ClaseDeDescuento } from '../../dominio/datos-de-descuento.js';
 import type { DevolucionAutorizada } from '../../dominio/embargos/devolucion.js';
 import type { DatosDeResolucion } from '../../dominio/embargos/resolucion.js';
 
-export interface ReintegroPorFechar {
-  autorizacionId: string;
-  descuentoId: string;
-  montoCentavos: number;
-  /** El que se está pagando, para no contarlo dos veces. */
-  sinReintegroId?: string | null;
+/** Lo que de una línea de recibo se pide devolver; el dinero, en centavos. */
+export interface LineaPorDevolver {
+  lineaDeReciboId: string;
+  monto: number;
+  retenido: number;
+  correcto: number;
+  /** Lo que hoy tomaría cada orden en ese recibo. */
+  rehecho: Record<string, number>;
 }
 
-/** Lo que se mide para devolver lo retenido de un embargo. La base repite estas medidas al escribir. */
+/** Lo que se mide y se guarda para devolver lo retenido de un embargo. La base repite estas medidas al escribir. */
 export interface ConsultasDeDevoluciones {
   /** El candado de las retenciones (§43.4): la persona, la orden y sus recibos, en ese orden. */
   bloquear(descuentoId: string): Promise<void>;
   /** Las devoluciones autorizadas de la orden, con lo que les queda por reintegrar. */
   autorizadas(descuentoId: string): Promise<DevolucionAutorizada[]>;
   autorizada(autorizacionId: string): Promise<DevolucionAutorizada | null>;
-  /** Lo que hoy se puede devolver, en centavos, sin contar el reintegro `sinReintegroId`. */
-  devolvible(descuentoId: string, sinReintegroId?: string | null): Promise<number>;
+  /** Lo que de esa autorización hoy puede salir, en centavos, sin contar el reintegro `sinReintegroId`. */
+  devolvibleDe(autorizacionId: string, sinReintegroId?: string | null): Promise<number>;
   /** ¿Hay algo retenido que no se devuelve porque otra orden, o una de no pagar, lo alcanza? */
   retenidoPorOtraOrden(descuentoId: string): Promise<boolean>;
-  /** La fecha más antigua con que puede salir un reintegro de ese monto con esa autorización. */
-  fechaMinima(reintegro: ReintegroPorFechar): Promise<string>;
+  /** La fecha más antigua con que puede salir un reintegro de esa autorización. */
+  fechaMinima(autorizacionId: string): Promise<string>;
+  /** Las guarda en la misma transacción en que se pide la devolución. */
+  guardarLineas(orden: UbicacionDeOrden, autorizacionId: string, lineas: readonly LineaPorDevolver[]): Promise<void>;
+  lineasDe(autorizacionId: string): Promise<LineaPorDevolver[]>;
+  /** ¿La persona tiene una relación laboral vigente ese día? */
+  trabajaAun(trabajadorId: string, fecha: string): Promise<boolean>;
+  /**
+   * Reabre la orden cerrada como cubierta si la devolución la deja con saldo, o la vuelve a cerrar; devuelve cómo estaba
+   * antes, o nulo si no cambió.
+   */
+  ajustarCierre(descuentoId: string): Promise<Record<string, unknown> | null>;
 }
 
 /** La ubicación de la orden, que sus resoluciones y autorizaciones copian. */
@@ -74,6 +87,9 @@ export interface AutorizacionDeEmbargo {
   cambio: CambioAutorizado | null;
   /** La devolución o liberación que se pide retirar. */
   dejaSinEfectoAId: string | null;
+  /** Por qué se devuelve de más y el documento que lo respalda (también en una corrección de la orden). */
+  causa: CausaDeDevolucion | null;
+  documentoDeRespaldo: string | null;
   motivo: string;
   estado: EstadoDeAutorizacion;
   solicitadaPor: string;
@@ -94,6 +110,8 @@ export interface NuevaSolicitud extends UbicacionDeOrden {
   ordenDestinoId?: string | null;
   cambio?: CambioAutorizado | null;
   dejaSinEfectoAId?: string | null;
+  causa?: CausaDeDevolucion | null;
+  documentoDeRespaldo?: string | null;
 }
 
 export interface RepositorioDeAutorizaciones {

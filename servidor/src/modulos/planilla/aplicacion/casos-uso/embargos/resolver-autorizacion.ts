@@ -1,10 +1,6 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import {
-  AutorizacionDesactualizada,
-  AutorizadorConContrasenaPuesta,
-} from '../../../dominio/embargos/errores-de-embargo.js';
+import { AutorizadorConContrasenaPuesta } from '../../../dominio/embargos/errores-de-embargo.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import type { VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { AutorizacionDeEmbargo } from '../../puertos/puertos-de-embargos.js';
@@ -16,12 +12,21 @@ import {
   type DependenciasDeEmbargos,
 } from './dependencias-de-embargos.js';
 import { revisarLiberacion, type Revision } from './revisar-liberacion.js';
+import { revisarDevolucion } from './revisar-devolucion.js';
 import { revisarReasignacion } from './revisar-reasignacion.js';
 
 export type DecisionDeAutorizacion = 'autorizada' | 'rechazada' | 'retirada';
 
 /** Las solicitudes cuya autorización puede llevar la casilla. */
-const CON_CASILLA: readonly string[] = ['liberar', 'reasignar', 'terminar_por_error', 'cambiar_entrega'];
+const CON_CASILLA: readonly string[] = [
+  'liberar',
+  'reasignar',
+  'terminar_por_error',
+  'cambiar_entrega',
+  'devolver_de_mas',
+  'corregir_clase',
+  'corregir_lo_que_pide',
+];
 
 const ACCION = { autorizada: 'autorizar', rechazada: 'descartar', retirada: 'anular' } as const;
 
@@ -98,15 +103,6 @@ export class ResolverAutorizacion {
     if (tipo === 'reasignar' && estado === 'solicitada') {
       return revisarReasignacion(this.dependencias, operador, revision);
     }
-    await this.medirOtraVez(revision.autorizacion);
-  }
-
-  private async medirOtraVez({ tipo, descuentoId, monto, estado }: AutorizacionDeEmbargo): Promise<void> {
-    if (tipo !== 'devolver' || estado !== 'solicitada') return;
-    const { devoluciones } = this.dependencias;
-    const autorizadas = await devoluciones.autorizadas(descuentoId);
-    const comprometido = autorizadas.reduce((suma, autorizada) => suma + autorizada.disponibleCentavos, 0);
-    const maximo = (await devoluciones.devolvible(descuentoId)) - comprometido;
-    if (aCentavos(monto ?? '0') > maximo) throw new AutorizacionDesactualizada();
+    await revisarDevolucion(this.dependencias, operador, revision);
   }
 }

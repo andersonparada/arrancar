@@ -8,6 +8,7 @@ import {
   ReintegroSinMedio,
 } from '../../../dominio/abonos/errores-de-abono.js';
 import type { FormaDeAbono } from '../../../dominio/abonos/datos-de-abono.js';
+import { esEmbargo } from '../../../dominio/datos-de-descuento.js';
 import type { DescuentoDto } from '../../dto/descuento.dto.js';
 import type { SolicitudDeReintegro } from '../../dto/reintegro.dto.js';
 import type { MovimientoCreado } from '../../puertos/puertos-de-pagos.js';
@@ -18,6 +19,8 @@ export interface PagoDelReintegro {
   forma: FormaDeAbono;
   movimientoId: string | null;
   novedadId: string | null;
+  /** Quien firmó de recibido el efectivo. */
+  recibidoPor?: string;
   /** Lo que Bancos avisa sin bloquear. */
   avisos: string[];
   /** Quien lo registra también lo pagó y la empresa solo avisa: queda el aviso y la auditoría. */
@@ -48,9 +51,41 @@ export async function pagarElReintegro(
   pedido: Pedido,
 ): Promise<PagoDelReintegro> {
   const { bancos, politicas } = dependencias;
-  const porBancos =
-    (await bancos.estaActivo(operador)) && (await politicas.formaDeReintegro(operador)) === 'por_bancos';
+  const conBancos = await bancos.estaActivo(operador);
+  // A quien ya no trabaja aquí no le queda planilla: lo de su embargo se le paga.
+  if (await esDeQuienYaNoTrabaja(dependencias, operador, pedido)) {
+    return conBancos ? porLosBancos(dependencias, operador, sinLaPlanilla(pedido)) : enEfectivo(pedido);
+  }
+  if (pedido.solicitud.forma === 'efectivo') throw new ReintegroSinMedio(SIN_EFECTIVO, { campo: 'forma' });
+  const porBancos = conBancos && (await politicas.formaDeReintegro(operador)) === 'por_bancos';
   return porBancos ? porLosBancos(dependencias, operador, pedido) : conLaPlanilla(dependencias, operador, pedido);
+}
+
+const SIN_EFECTIVO = 'En efectivo solo se devuelve lo de un embargo a quien ya no trabaja aquí, sin Bancos.';
+
+/** Sin relación vigente y sin un finiquito pendiente que lo lleve. */
+async function esDeQuienYaNoTrabaja(
+  dependencias: DependenciasDeReintegros,
+  operador: Operador,
+  { antes, fecha }: Pedido,
+): Promise<boolean> {
+  if (!esEmbargo(antes.clase)) return false;
+  if (await dependencias.devoluciones.trabajaAun(antes.trabajadorId, fecha)) return false;
+  return !(await vaConElFiniquito(dependencias, operador, antes.id));
+}
+
+const sinLaPlanilla = (pedido: Pedido): Pedido => ({
+  ...pedido,
+  solicitud: { ...pedido.solicitud, conLaPlanilla: false },
+});
+
+function enEfectivo({ solicitud, puedePagar }: Pedido): PagoDelReintegro {
+  if (puedePagar === false) throw new ReintegroSinPermisoDePagar();
+  const recibidoPor = solicitud.recibidoPor?.trim() ?? '';
+  if (recibidoPor.length < 3) {
+    throw new ReintegroSinMedio('Escriba quién firma de recibido el efectivo.', { campo: 'recibidoPor' });
+  }
+  return { forma: 'efectivo', movimientoId: null, novedadId: null, recibidoPor, avisos: [] };
 }
 
 async function conLaPlanilla(
@@ -77,7 +112,7 @@ async function porLosBancos(
   if (pideLaPlanilla && (await vaConElFiniquito(dependencias, operador, pedido.antes.id))) {
     return conLaPlanilla(dependencias, operador, pedido);
   }
-  exigirForma(forma);
+  exigirFormaDeBancos(forma);
   if (forma === 'por_banco') return { forma, movimientoId: null, novedadId: null, avisos: [] };
   if (pedido.puedePagar === false) throw new ReintegroSinPermisoDePagar();
   const orden = await ordenDelReintegro(dependencias, pedido);
@@ -102,8 +137,11 @@ async function vaConElFiniquito(
   return (await losQueSeDevuelvenConElFiniquito(dependencias, operador, [descuentoId])).has(descuentoId);
 }
 
-function exigirForma<F extends string>(forma: F | undefined): asserts forma is F {
+function exigirFormaDeBancos(
+  forma: SolicitudDeReintegro['forma'],
+): asserts forma is 'transferencia' | 'cheque' | 'por_banco' {
   if (forma === undefined) throw new ReintegroSinMedio('Elija transferencia o cheque.', { campo: 'forma' });
+  if (forma === 'efectivo') throw new ReintegroSinMedio(SIN_EFECTIVO, { campo: 'forma' });
 }
 
 /** Si Bancos aplica su aprobación manda ella; si no, la separación de funciones de la empresa. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   elegirDevolucion,
+  exigirDevolvible,
   exigirFechaDeDevolucion,
   revisarDevolucionAlPagar,
   type DevolucionAutorizada,
@@ -8,11 +9,13 @@ import {
 
 const autorizada = (cambios: Partial<DevolucionAutorizada> = {}): DevolucionAutorizada => ({
   id: 'autorizacion',
+  tipo: 'devolver',
+  montoCentavos: 5000,
   resueltaPor: 'quien-autorizo',
   disponibleCentavos: 5000,
   ...cambios,
 });
-const entrega = { montoCentavos: 3000, devolvibleCentavos: 5000, usuarioId: 'quien-entrega' };
+const entrega = { montoCentavos: 3000, usuarioId: 'quien-entrega' };
 
 describe('la autorización con que sale la devolución de un embargo', () => {
   it('elige la de otra persona con cupo', () => {
@@ -42,19 +45,24 @@ describe('la autorización con que sale la devolución de un embargo', () => {
       codigo: 'devolucion_excede_lo_autorizado',
     },
     {
-      caso: 'lo devolvible bajó',
-      autorizadas: [autorizada()],
-      pedido: { ...entrega, devolvibleCentavos: 2999 },
-      codigo: 'autorizacion_desactualizada',
+      caso: 'lo retenido de más en dos pagos',
+      autorizadas: [autorizada({ tipo: 'devolver_de_mas' })],
+      pedido: entrega,
+      codigo: 'devolucion_en_un_solo_pago',
     },
   ])('rechaza: $caso', ({ autorizadas, pedido, codigo }) => {
     expect(() => elegirDevolucion(autorizadas, pedido)).toThrow(expect.objectContaining({ codigo }));
   });
 
-  it('al pagar revisa lo mismo', () => {
-    expect(() => revisarDevolucionAlPagar(autorizada(), entrega)).not.toThrow();
-    expect(() => revisarDevolucionAlPagar(null, entrega)).toThrow(/autorizada por otra persona/);
-    expect(() => revisarDevolucionAlPagar(autorizada(), { ...entrega, devolvibleCentavos: 0 })).toThrow(/cambió/);
+  it('al pagar revisa quién paga', () => {
+    expect(revisarDevolucionAlPagar(autorizada(), 'quien-entrega').id).toBe('autorizacion');
+    expect(() => revisarDevolucionAlPagar(null, 'quien-entrega')).toThrow(/autorizada por otra persona/);
+    expect(() => revisarDevolucionAlPagar(autorizada(), 'quien-autorizo')).toThrow(/Quien autorizó/);
+  });
+
+  it('no entrega más de lo que hoy se puede devolver', () => {
+    expect(() => exigirDevolvible(3000, 3000)).not.toThrow();
+    expect(() => exigirDevolvible(3000, 2999)).toThrow(/cambió/);
   });
 });
 

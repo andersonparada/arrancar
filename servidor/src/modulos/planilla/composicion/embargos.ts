@@ -12,6 +12,8 @@ import { ObtenerAutorizacion } from '../aplicacion/casos-uso/embargos/obtener-au
 import { RegistrarResolucion } from '../aplicacion/casos-uso/embargos/registrar-resolucion.js';
 import { ResolverAutorizacion } from '../aplicacion/casos-uso/embargos/resolver-autorizacion.js';
 import { SolicitarDevolucion } from '../aplicacion/casos-uso/embargos/solicitar-devolucion.js';
+import { SolicitarDevolucionDeMas } from '../aplicacion/casos-uso/embargos/solicitar-devolucion-de-mas.js';
+import { VerLoRetenidoDeMas } from '../aplicacion/casos-uso/embargos/ver-lo-retenido-de-mas.js';
 import { VerLoLiberable } from '../aplicacion/casos-uso/embargos/ver-lo-liberable.js';
 import { VerResolucionesQueLiberan } from '../aplicacion/casos-uso/embargos/ver-resoluciones-que-liberan.js';
 import { SolicitarReasignacion } from '../aplicacion/casos-uso/embargos/solicitar-reasignacion.js';
@@ -79,6 +81,8 @@ function controladorDeEmbargos(dependencias: DependenciasDeEmbargos) {
     registrarResolucion: new RegistrarResolucion(dependencias),
     anularResolucion: new AnularResolucion(dependencias),
     solicitarDevolucion: new SolicitarDevolucion(dependencias),
+    solicitarDevolucionDeMas: new SolicitarDevolucionDeMas(dependencias),
+    loRetenidoDeMas: new VerLoRetenidoDeMas(dependencias),
     solicitarLiberacion: new SolicitarLiberacion(dependencias),
     liberable: new VerLoLiberable(dependencias),
     queLiberan: new VerResolucionesQueLiberan(dependencias),

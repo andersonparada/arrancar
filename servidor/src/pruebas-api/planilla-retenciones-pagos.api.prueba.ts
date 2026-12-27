@@ -165,6 +165,6 @@ describe('devolver y pagar lo mismo', () => {
     const entregar = { tipo: 'sobre_lo_retenido', destino_de_lo_retenido: 'entregar_al_acreedor' };
     await registrar(base, { ...entregar, fecha: ayer, recibida_el: new Date() });
 
-    await expect(pagar(base)).rejects.toThrow(/pago_excede_lo_retenido|pago_de_lo_devuelto/);
+    await expect(pagar(base)).rejects.toThrow(/pago_excede_la_linea|pago_de_lo_devuelto/);
   });
 });

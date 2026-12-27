@@ -2,6 +2,7 @@ import { boolean, foreignKey, jsonb, numeric, text, timestamp, unique, uuid } fr
 import { idPrimario } from '../../../core/base-datos/columnas.js';
 import type {
   CambioAutorizado,
+  CausaDeDevolucion,
   EntregaVista,
   EstadoDeAutorizacion,
   TipoDeAutorizacion,
@@ -38,6 +39,10 @@ export const autorizacionesDeEmbargos = esquemaPlanilla.table(
     dejaSinEfectoAId: uuid(),
     /** La orden que recibe lo reasignado; `descuentoId` es la que lo pierde. */
     ordenDestinoId: uuid(),
+    /** Solo al devolver de más: por qué se devuelve. */
+    causa: text().$type<CausaDeDevolucion>(),
+    /** El documento que muestra el error que se corrige o se devuelve. */
+    documentoDeRespaldo: text(),
     motivo: text().notNull(),
     estado: text().$type<EstadoDeAutorizacion>().notNull().default('solicitada'),
     resueltaPor: uuid(),

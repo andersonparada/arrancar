@@ -39,9 +39,10 @@ export interface PedidoDeMedicion {
 
 /** Ningún sueldo llega a esto: pedirlo es tomar todo lo que el límite de la ley deje. */
 const HASTA_EL_LIMITE = 100_000_000_000;
-const CONCEPTO = 'medicion';
+export const CONCEPTO_DE_LA_MEDICION = 'medicion';
+const CONCEPTO = CONCEPTO_DE_LA_MEDICION;
 
-function contextoDe({ datos, periodo, enLaLiquidacion }: ReciboMedido): ContextoDeEmbargos {
+export function contextoDe({ datos, periodo, enLaLiquidacion }: ReciboMedido): ContextoDeEmbargos {
   const embargos = { ...(datos.reglas as ContextoDeEmbargos['entrada']['configuracion']['embargos']) };
   const concepto = { id: CONCEPTO, codigo: CONCEPTO, tipo: 'descuento', afectaciones: {} } as ConceptoDeCalculo;
   return {
@@ -60,7 +61,7 @@ function contextoDe({ datos, periodo, enLaLiquidacion }: ReciboMedido): Contexto
   };
 }
 
-const margenDe = ({ datos }: ReciboMedido): MargenDelRecibo => ({
+export const margenDe = ({ datos }: ReciboMedido): MargenDelRecibo => ({
   ...datos.margen,
   lineas: [],
   retenido: 0,
@@ -71,7 +72,11 @@ const margenDe = ({ datos }: ReciboMedido): MargenDelRecibo => ({
  * La orden pidiendo una cifra ya resuelta: así la mide el mismo motor que la calculó. En un finiquito la pide como monto
  * ordenado, porque allí el motor no mira la cuota.
  */
-const pidiendo = (orden: DescuentoDeCalculo, monto: number, periodo: ReciboMedido['periodo']): DescuentoDeCalculo => ({
+export const pidiendo = (
+  orden: DescuentoDeCalculo,
+  monto: number,
+  periodo: ReciboMedido['periodo'],
+): DescuentoDeCalculo => ({
   ...orden,
   conceptoId: CONCEPTO,
   forma: 'cuota',
