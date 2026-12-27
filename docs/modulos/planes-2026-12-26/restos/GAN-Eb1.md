@@ -26,4 +26,4 @@
 - La prueba «desde ese día se llevan el retiro» (ganaderia-lotes-por-cabezas-sanidad.api.prueba.ts) solo mira que el paso del mismo día se acepte, no que el destino quede en retiro. La herencia sí la cubre otra prueba del mismo archivo.
 - El reintento de compra o venta no compara precio, peso ni comprador: la misma clave con otro precio devuelve el documento viejo sin avisar. Está anotado como decisión en el diseño.
 - `RegistrarBaja.yaRegistrada` acepta como reintento la clave de una venta de una sola línea con los mismos datos y devuelve la baja de esa venta; debería exigir `ventaId` nulo, como la venta exige el suyo.
-- `retiroDelPaso` vuelve a leer el libro del lote de origen que `PasarCabezas.anotar` acaba de leer; se puede pasar como parámetro.
+- `retiroDelPaso` vuelve a leer el libro del lote de origen que `PasarCabezas.anotar` acaba de leer; se puede pasar como parámetro.- **Parto el mismo día del servicio:** el servidor lo acepta sin aviso, con 0 días de gestación. Falta avisar si la gestación es imposible para la especie.
