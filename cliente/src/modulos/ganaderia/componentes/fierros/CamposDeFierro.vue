@@ -11,7 +11,7 @@ const edicion = defineModel<EdicionDeFierro>({ required: true });
 <template>
   <div class="space-y-4">
     <CampoTexto v-model="edicion.nombre" etiqueta="Nombre" requerido :error="errores.nombre" />
-    <CampoTexto v-model="edicion.numeroDeRegistro" etiqueta="Numero de registro" :error="errores.numeroDeRegistro" />
+    <CampoTexto v-model="edicion.numeroDeRegistro" etiqueta="Número de registro" :error="errores.numeroDeRegistro" />
     <CampoTexto
       v-model="edicion.fechaDeRegistro"
       etiqueta="Fecha de registro"

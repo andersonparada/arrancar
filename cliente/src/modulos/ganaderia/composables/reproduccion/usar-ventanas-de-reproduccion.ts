@@ -5,7 +5,7 @@ import { apiReproduccion, type PartoRegistrado } from '../../servicios/reproducc
 import { nombreDeCategoria } from '../animales/textos-de-animales';
 import { usarUnidadDePeso } from '../animales/usar-unidad-de-peso';
 import { datosDeDiagnostico, diagnosticoCerrado } from './edicion-de-diagnostico';
-import { datosDeParto, partoCerrado, resumenDelParto, type EdicionDeParto } from './edicion-de-parto';
+import { datosDeParto, faltaDeAretes, partoCerrado, resumenDelParto, type EdicionDeParto } from './edicion-de-parto';
 import { datosDeSecado, datosDeDestete, desteteCerrado, secadoCerrado } from './edicion-de-secado-y-destete';
 import { usarEspeciesHabilitadas } from '../usar-especies-habilitadas';
 import { datosDeServicio, servicioCerrado } from './edicion-de-servicio';
@@ -45,11 +45,7 @@ async function proponerCategoriaDeLaMadre(madreId: string, fecha: string, catego
 async function alRegistrarElParto(respuesta: PartoRegistrado): Promise<void> {
   const avisos = usarAvisos();
   const { parto, crias } = respuesta;
-  const sinArete = crias.filter((cria) => !cria.arete).length;
-  const falta = sinArete
-    ? ` ${sinArete === 1 ? 'Falta ponerle arete a 1 cría' : `Faltan aretes a ${sinArete} crías`}.`
-    : '';
-  avisos.exito(`${resumenDelParto(parto.criasVivas, parto.criasMuertas)}${falta}`);
+  avisos.exito(`${resumenDelParto(parto.criasVivas, parto.criasMuertas)}${faltaDeAretes(crias)}`);
   respuesta.avisos.forEach((aviso) => avisos.error(aviso.mensaje));
   if (respuesta.categoriaPropuestaDeLaMadre) {
     await proponerCategoriaDeLaMadre(parto.madreId, parto.fecha, respuesta.categoriaPropuestaDeLaMadre);
