@@ -17270,6 +17270,60 @@ aprobada y sin pagar, el extrabajador de punta a punta por la API, el cheque anu
 del abogado completos y el mayor contra el detalle. Siguen L4, el traslado por corrección, D8 automático, el reporte a
 una fecha y la reserva en partidas manuales.
 
+### 43.19 PL-EMB-2c: de común a alimentos en una orden aplicada y los arreglos de PL-EMB-2b (2026-12-27)
+
+**Dictamen de `abogado-laboral-guatemala` (resumen).** Correcto con ajustes. Se corrige la misma orden (`corregir_clase` en
+sentido contrario), con segunda persona y solo hacia adelante; no se cierra ni se registra otra.
+
+- **Ley:** alimentos hasta 50 % de todo salario, por los presentes y los vencidos desde seis meses antes del embargo (CT art.
+  97); común 35 % sobre Q300 o más, con el mínimo inembargable (art. 96); la indemnización solo en los términos del art. 97
+  (art. 82 a); quien paga retiene lo que dice el oficio (CPCyM art. 307). La clase la da el oficio: no hace falta otra
+  resolución. El patrono no recobra por su cuenta lo que dejó de retener (criterio, certeza media).
+- **Documento:** el oficio o notificación que ya se tenía, que diga que es por alimentos y coincida en trabajador,
+  expediente y beneficiario. No sirven la palabra del trabajador, cartas, convenios privados ni partidas de nacimiento.
+  Primera pregunta: «¿El oficio siempre dijo que era pensión, o el juez lo cambió?»; si lo cambió, se usa la resolución y la
+  orden nueva.
+- **Datos:** desde cuándo rige, si alcanza lo ya retenido, atrasos (desde cuándo y cuánto) e indemnización («no» si el
+  oficio no lo dice). Cuota, total, beneficiario y recepción no cambian aquí.
+- **Se rechaza:** atrasos de más de seis meses antes de la recepción (esa parte va en otra orden), «rige desde» posterior a
+  un período ya retenido, orden que continúa a otra o que no está vigente ni cubierta.
+- **Dinero:** lo retenido sin entregar sigue siendo de la pensión; lo entregado vale como abono; lo que faltó antes no se
+  descuenta: se informa al juzgado período por período («se retuvo / le tocaba / faltó»). Aprobada sin pagos conviene
+  anularla y recalcular; la pagada no se toca. Indemnización pagada: no se reabre.
+- **Otras órdenes:** la pensión pasa delante y el común baja al 10 % adicional; recomienda permitirlo también con otras.
+- **Riesgos señalados:** el disparador de autoría solo acepta un sentido; la opción no debe depender de haber retenido algo
+  (a quien gana el mínimo el común le retiene Q0); «terminar por error» puede acabar devolviendo la pensión; con la
+  corrección pendiente no se pide ni paga una devolución; si la orden quedó cubierta por un total que el oficio no dice, hay
+  que corregir también el total.
+
+**Dictamen de `seguridad` (resumen).** Se puede programar ampliando `corregir_clase`, solo con la única orden de la persona
+y desde la siguiente planilla; no basta con abrir el disparador.
+
+- B1: con una devolución pedida o autorizada sin pagar no se cambia la clase; una devolución anterior a un `corregir_%` de
+  la misma orden deja de valer.
+- B2: la segunda corrección de clase exige una resolución de aclaración registrada por otra persona.
+- B3: «única orden» se verifica en la base al pedir y al autorizar.
+- B4: no autoriza quien fijó a quién se entrega (si no consta, quien registró la orden); ni con `cambiar_entrega` o
+  `corregir_lo_que_pide` pendiente.
+- B5: el cambio lleva `clase` distinta, entre las dos de embargo, su concepto y los datos del oficio completos.
+- B6: la clase cuenta en `CAMPOS_DE_LA_RETENCION`.
+- B7: `terminar_por_error` y `corregir_clase` no conviven pendientes; al cerrar por error un común se marca «No es una
+  pensión anotada como embargo común».
+- B8 (queda): el documento es solo texto; se muestran juzgado, expediente y número del oficio junto a lo escrito.
+- Huella de lo revisado obligatoria en los dos sentidos; la base guarda lo visto. La ficha muestra quién pidió y autorizó.
+
+**Cómo se resolvió donde chocan (manda lo que más protege el dinero de los alimentos).**
+
+1. **Con otra orden.** El abogado recomienda permitirlo; `seguridad` y la respuesta 5 del representante, solo la única
+   orden. Queda **solo la única orden**, en los dos sentidos. Cuenta como «otra» la que corría desde el primer período que
+   la orden retuvo (o desde su inicio) y el dinero de otro embargo que unos alimentos podrían soltar. Con otra orden el
+   dinero sigue guardado y se consulta al abogado.
+2. **Atrasos de más de seis meses.** El abogado dice rechazar; `seguridad`, avisar y medirlos como común. Queda **aceptar y
+   avisar**, como en el registro: rechazar dejaría como común también la pensión corriente del mismo oficio.
+3. **Devoluciones pendientes.** El abogado dice volver a medirlas al autorizar; `seguridad`, no autorizar. Queda **no
+   autorizar** (B1).
+4. **Caso 2 del abogado** (proponer Q1,200 al reasignar) no aplica: con dos órdenes no se corrige.
+
 ## 44. PL-IGSS-MIN programado: cuota mínima del IGSS (servidor y cliente, 2026-12-25)
 
 **Respuesta del representante del usuario (2026-12-25).** El estimado usa la base por días del período
