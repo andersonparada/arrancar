@@ -8822,3 +8822,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — Ganadería GAN-E a (servidor y pantallas).** Ovejas, cabras, caballos, burros y mulas por animal,
   solo para la empresa que los habilite (Ganadería `0027`, sin permisos nuevos). Detalle en
   `docs/modulos/diseno-ganaderia.md`, «GAN-Ea hecho».
+- **2026-12-27 — Inventarios INV-5e.** La nota de crédito se aplica a mercadería del saldo inicial (rebaja o devolución) y
+  la de un flete rebaja la mercadería que lo recibió, con sus guardias; un flete desde el inicio se puede repartir sobre el
+  saldo inicial con aviso. Migración `0041` de Inventarios, sin permisos nuevos. Detalle en
+  `docs/modulos/diseno-inventarios.md`, «INV-5e programado».

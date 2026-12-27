@@ -503,6 +503,9 @@ todas las salidas del artículo) con una condición para `seguridad`: `saldo_can
 empresa**, así que el kardex por bodega de quien no ve todas **no los muestra**: calcula su propio saldo por bodega
 (§13).
 
+Desde INV-5e (migración `0041`), `monto_de_nota numeric(14,2)` (nulo salvo en la devolución de mercadería del saldo inicial) guarda
+cuánto de la nota cubre el renglón; su costo sigue siendo el del saldo.
+
 ### 5.11 `inventarios.existencias` (caché por bodega)
 
 `(empresa_id, bodega_id, articulo_id, lote_clave)` PK, con `lote_clave uuid not null default
@@ -553,6 +556,9 @@ calcular si se registra o se anula una salida anterior, y actualiza el movimient
 `monto_a_resultados`). Índice `(movimiento_de_entrada_id)`. RLS: empresa (se lee unido al documento). El documento de
 `costo_adicional` lleva su origen: una línea del libro (`documento_de_compra_id` + la línea en su movimiento de valor) o
 un soporte manual (`soporte`: «DUCA 26-0000123»), para lo que no pasa por el libro.
+
+Desde INV-5e (migración `0041`) la rebaja de un flete guarda `linea_rebajada_id` y `documento_de_linea_rebajada_id`: la línea del
+libro cuyo reparto rebaja, para el tope y para no anular ese reparto mientras tanto.
 
 ### 5.16 `inventarios.descartes_de_lineas`
 
@@ -1318,7 +1324,7 @@ texto.
 | INV-5c | Por recibir | frontend — **hecho** (2026-11-23, con recepción en lote, descartar, devolución y rebaja; falta filtrar por proveedor y listar lo descartado, que va en INV-5d e INV-5dc; correcciones de la revisión aplicadas el mismo día) |
 | INV-5d | Causa del descarte en una compra emitida antes del inicio de la empresa: «Ya está en los saldos iniciales» va a `apertura_por_regularizar` y no al gasto, y Cultivos no ofrece ni acepta esa línea para un ciclo ni para la bolsa común. En una compra posterior la causa es opcional, con avisos y un plazo por empresa. Lista de lo descartado en «Por recibir», con filtros, y avisos al devolver a la bandeja; índice parcial. Además, lo que el diseño encontró: la fecha de efecto en el cambio de marca, las notas de crédito marcadas que hoy no salen en la bandeja y la línea que se registró con Inventarios apagado. Migración `0037`. Pruebas: las dos causas, en compra y en nota de crédito, con la puente en cero y el gasto sin cambio en la primera; ida y vuelta con cada cuenta en cero; IVA no acreditable; los tres valores de la clave; la línea rechazada en Cultivos antes y después de cerrar un mes de Inventarios; Contabilidad apagada y reproceso; en la lista, otro día y otro usuario, sin permiso, documento anulado, paginación y otra empresa; y las demás del diseño | backend — **hecho** (2026-12-23; servidor, migración `0037`; sale a producción junto con INV-5dc; antes del primer cliente que use Inventarios o Cultivos). Decisiones y pendientes en «INV-5d programado (2026-12-23)», al final. Reemplaza la pregunta que CU-5f hace en toda línea apartada: con «Ya está en los saldos iniciales» no se ofrece ni se acepta, con «Es un gasto» sigue la regla de CU-5f, y en los descartes sin causa la pregunta sigue. Ver `diseno-contabilidad.md`, las dos respuestas de CT-ORI-d, y `diseno-cultivos.md`, «Respuesta del representante del usuario (2026-12-22): CU-5f» |
 | INV-5dc | Pestaña «Descartadas» en «Por recibir», con filtros, páginas y «Devolver a la bandeja»; la causa en la ventana de descarte, ya marcada según la clave, y la casilla sin marcar en una compra posterior; textos y ayuda para el contador. Pruebas: cuándo se pide la causa y cuál viene marcada, `ninguna` obliga a elegir, los botones de la nota de crédito, la página que se vacía al devolver, sin permiso, y en el teléfono | frontend — **hecho** (2026-12-23; espera a INV-5d y sale a producción junto con él; falta revisarlo en el navegador). Ver «INV-5dc programado (2026-12-23)», al final |
-| INV-5e | Aplica una nota de crédito a mercadería del saldo inicial, como devolución o como rebaja: factura del sistema anterior, factura descartada con «Ya está en los saldos iniciales» y nota sin marca. También la nota de un flete u otro costo adicional, entre las mismas entradas que lo recibieron. Usa la absorción de §7.5 y lleva su propio movimiento: no modifica el saldo inicial | por diseñar (`arquitecto-de-datos`, valida `contador-guatemala`) — **pendiente**; antes del primer cliente que use Inventarios. Ver «Respuesta del representante del usuario (2026-12-23): INV-5d», punto 7 |
+| INV-5e | Aplica una nota de crédito a mercadería del saldo inicial, como devolución o como rebaja: factura del sistema anterior, factura descartada con «Ya está en los saldos iniciales» y nota sin marca. También la nota de un flete u otro costo adicional, entre las mismas entradas que lo recibieron. Usa la absorción de §7.5 y lleva su propio movimiento: no modifica el saldo inicial | backend y frontend — **hecho** (2026-12-27; falta revisarlo en el navegador). Migración `0041`. Decisiones y pendientes en «INV-5e programado (2026-12-27)», al final |
 | INV-5f | Descarta el resto de una línea recibida o repartida en parte, o lo que una nota de crédito cubre porque nunca llegó, y lo devuelve. Un solo botón «Aplicar la nota». Migración `0040` | backend y frontend — **hecho** (2026-12-27; falta revisarlo en el navegador). Decisiones y pendientes en «INV-5f programado (2026-12-27)», al final |
 | **INV-6** | Traslados con y sin tránsito, neutros para el costeo (§7.2), boleta; prueba de que un traslado con PEPS no cambia el orden de consumo y de que lo que viaja sigue en el valor | backend — **hecho** (2026-11-23, migración `0006_inv6_traslados`; la bitácora de `PLAN.md` dice cómo se resolvió la visibilidad del destino; correcciones de la revisión con la migración `0007_inv6_recepcion_de_traslado`: destinos elegibles, «Por recibir» por bodega de destino, boleta completa para el remitente y guarda de bodegas con traslados en tránsito) |
 | INV-6c | Traslados | frontend — **hecho** (2026-11-24, con recibir desde la lista y la boleta como ficha; ver la bitácora de `PLAN.md`) |
@@ -2790,7 +2796,7 @@ or (documentos.tipo = 'nota_de_credito' and lineas_de_documento.es_inventario an
 
 - Con una factura del sistema anterior (`documento_afectado_id` nulo) los tres son `false`.
 - El aviso del cierre de Inventarios usa la misma consulta, así que también cuenta estas notas.
-- **Descartar la nota de un flete es provisional:** rebaja el gasto y no el inventario. Lo correcto llega con **INV-5e**. Nadie lo corrige a mano
+- **La nota de un flete** rebaja la mercadería que lo recibió desde INV-5e; antes solo se descartaba. Nadie lo corrige a mano
   contra Inventario, porque el mayor dejaría de cuadrar con el kardex.
 
 ### Cultivos
@@ -2874,8 +2880,8 @@ Aprobados por el representante (2026-12-23, R-5). Los avisos A-1 a A-5 están en
 | Error, no lleva causa | «Esta línea no lleva esa causa. En una compra posterior al inicio de la empresa solo se puede indicar que ya estaba en el saldo inicial; una nota sin marca de inventario o una empresa sin fecha de inicio no llevan causa.» |
 | Bandeja, línea anterior de una factura | «Si la mercadería ya está en el saldo inicial, descarte esta línea. Si no, recíbala aquí y no la cargue también allá. Si solo una parte está en el saldo inicial, quítela de allá y reciba aquí la línea completa.» |
 | Bandeja, línea anterior de una nota | «Si el saldo inicial ya trae rebajada esta nota, descártela. Si no, devuelva la mercadería o rebaje el costo aquí.» |
-| Bandeja, nota cuya factura no tiene entradas ni repartos | «La factura de esta nota no tiene mercadería recibida aquí: la nota no se puede aplicar al inventario, solo descartar.» Si es anterior, agrega: «Elija la misma causa que en su factura. Si el saldo inicial no la traía rebajada, corríjalo primero.» Si es posterior, agrega, hasta INV-5e: «Si devolvió mercadería, sáquela con una salida por consumo con el mismo concepto; no la registre como faltante.» |
-| Bandeja, nota de un flete repartido (`facturaConRepartos`, sin entradas), hasta INV-5e | «Esta nota rebaja un flete u otro costo adicional que ya se repartió. Por ahora no se puede restar de la mercadería: al descartarla, rebaja el gasto. Avise a su contador.» Con `facturaPorRecibir`, agrega: «Si la nota es de la mercadería que falta recibir, recíbala primero.» |
+| Bandeja, nota cuya factura no tiene entradas ni repartos | «La factura de esta nota no tiene mercadería recibida aquí: la nota no se puede aplicar al inventario, solo descartar.» Si es anterior, agrega: «Elija la misma causa que en su factura. Si el saldo inicial no la traía rebajada, corríjalo primero.» Desde INV-5e los textos son otros: «INV-5e programado (2026-12-27)». |
+| Bandeja, nota de un flete repartido (`facturaConRepartos`, sin entradas) (ya no sale: INV-5e) | «Esta nota rebaja un flete u otro costo adicional que ya se repartió. Por ahora no se puede restar de la mercadería: al descartarla, rebaja el gasto. Avise a su contador.» Con `facturaPorRecibir`, agrega: «Si la nota es de la mercadería que falta recibir, recíbala primero.» |
 | Ventana, compra posterior | «La línea dejará de ser inventario en el Libro de compras y volverá a ser gasto con su concepto. Si en realidad es un bien de uso, la marca de activo fijo no se pone desde aquí: se corrige en el libro (anular y registrar de nuevo, si importa la casilla del SAT-2237).» |
 | Ventana, compra anterior | «La línea dejará de ser inventario en el Libro de compras. Vuelve a ser gasto solo si elige «Es un gasto».» |
 | Ventana, nota sin marca | El de hoy (`AVISO_DE_DESCARTE_DE_NOTA`) |
@@ -3100,9 +3106,7 @@ select d.empresa_id, count(*), sum(l.total - l.iva + l.iva_no_acreditable)
 
 ### Fuera de este paso
 
-- **INV-5e:** aplicar una nota de crédito a mercadería del saldo inicial, y la de un flete u otro costo adicional ya repartido. Hasta entonces solo
-  se descartan. Si hubo devolución física, la mercadería sale con una salida por consumo con el mismo concepto y el número de la nota en el
-  motivo, nunca como faltante, y si la nota abonó otros ingresos, el contador lo pasa: Debe otros ingresos, Haber el gasto.
+- **INV-5e:** hecho (2026-12-27). Ver «INV-5e programado (2026-12-27)».
 - **INV-5f:** descartar el resto de una línea recibida o repartida en parte. Hoy se rechaza (`LineaConRecepciones`).
 - **CT-ORI-k** y **«Cuenta de apertura»** de Cuentas por pagar: punto 7 de la respuesta. Ninguno de los cuatro frena INV-5d.
 - Que el descarte **sin** causa también espere a la compra (fila 1 de la regla). Hoy no espera; con el reproceso la puente termina bien.
@@ -3208,8 +3212,8 @@ Para programarlo:
 | Casilla, en una nota | «El saldo inicial ya la trae rebajada», con «Márquela solo si el conteo inicial ya descontaba esta nota.» |
 | Bandeja, factura anterior: se agrega | «Si solo una parte está en el saldo inicial, quítela de allá y reciba aquí la línea completa.» |
 | Bandeja, nota cuya factura no tiene entradas ni repartos | «La factura de esta nota no tiene mercadería recibida aquí: la nota no se puede aplicar al inventario, solo descartar.» Si es anterior, agrega: «Elija la misma causa que en su factura. Si el saldo inicial no la traía rebajada, corríjalo primero.» |
-| Bandeja, nota posterior al inicio cuya factura no se recibió aquí: se agrega, hasta INV-5e | «Si devolvió mercadería, sáquela con una salida por consumo con el mismo concepto; no la registre como faltante.» |
-| Bandeja, nota de un flete repartido (`facturaConRepartos`), hasta INV-5e | «Esta nota rebaja un flete u otro costo adicional que ya se repartió. Por ahora no se puede restar de la mercadería: al descartarla, rebaja el gasto. Avise a su contador.» Si la factura tiene otra mercadería por recibir, agrega: «Si la nota es de la mercadería que falta recibir, recíbala primero.» |
+| Bandeja, nota posterior al inicio cuya factura no se recibió aquí: se agregaba (ya no sale: INV-5e) | «Si devolvió mercadería, sáquela con una salida por consumo con el mismo concepto; no la registre como faltante.» |
+| Bandeja, nota de un flete repartido (`facturaConRepartos`) (ya no sale: INV-5e) | «Esta nota rebaja un flete u otro costo adicional que ya se repartió. Por ahora no se puede restar de la mercadería: al descartarla, rebaja el gasto. Avise a su contador.» Si la factura tiene otra mercadería por recibir, agrega: «Si la nota es de la mercadería que falta recibir, recíbala primero.» |
 
 *Ayuda para el contador* (INV-5dc, `AYUDA_DE_ROL` y CT-ORI-g). Va en lista, para leerla en el teléfono. Reemplaza la de la decisión 3 del 2026-12-22:
 
@@ -3595,13 +3599,50 @@ Principios: cifras correctas en el uso normal, avisar antes que bloquear, no toc
 4. «Descartadas» junta en memoria las líneas enteras y los restos (dos consultas, hasta página por límite filas de cada una).
 5. El Libro no puede enlazar a una pantalla de Inventarios (módulos separados): el error nombra la pestaña.
 6. El texto de la compra anterior al inicio dice: recibir aquí lo que llegó después y descartar el resto con «Ya está en los saldos
-   iniciales». Los textos «hasta INV-5e» siguen, y la nota de un flete repartido solo se descarta.
+   iniciales». INV-5e quitó después los textos «hasta INV-5e».
 
 ### Pendientes
 
-- **INV-5e** (nota sobre el saldo inicial y de un flete, con sus guardias).
+- INV-5e: hecho (abajo).
 - Con Inventarios apagado la guardia del Libro no actúa (como con las recepciones): se activa Inventarios y se devuelve el resto.
 - Una línea registrada con Inventarios apagado no tiene asiento para «Es un gasto».
 - Los cinco casos raros de la sección 8 del plan, anotados con su salida manual.
 - El contador coteja las leyes citadas en el plan.
 - Falta revisar las pantallas en el navegador.
+
+## INV-5e programado (2026-12-27)
+
+Plan: `planes-2026-12-26/INV-5e-f.md`, segunda entrega. La respuesta del representante está copiada arriba, en «INV-5f programado».
+
+### Lo que quedó
+
+- **Saldo inicial.** La nota de una factura del sistema anterior, o descartada con «Ya está en los saldos iniciales», se aplica a
+  renglones del saldo como rebaja o como devolución. La devolución sale al costo del saldo, pide el monto de la nota y la diferencia va
+  a costo de ventas. El saldo no se modifica: la nota crea su documento. `GET /inventarios/por-recibir/:lineaId/saldos-iniciales`.
+- **Flete.** La nota se reparte entre las mismas entradas que lo recibieron, por su parte neta, con tope en lo repartido menos las rebajas
+  anteriores; en un flete repartido en parte se propone `nota × repartido ÷ total`. Con mercadería y flete se pregunta qué rebaja.
+- **Flete sobre el saldo inicial** (pregunta 1): solo si la factura del flete es desde el inicio, con el aviso «Confirme que el saldo
+  inicial no traía ya este flete.». En la pantalla, casilla «Incluir el saldo inicial».
+- **Guardias:** no se corrige ni elimina un saldo inicial citado por documentos vigentes; no se anula un costo adicional con rebajas
+  vigentes; no vuelve a la bandeja la factura «ya en los saldos» con una nota aplicada a ellos.
+- **Nota sin marca:** sale sola con la factura descartada por esa causa; la del sistema anterior, con «Ver notas sin marca».
+- **Datos (migración `0041`):** `movimientos.monto_de_nota` y `repartos_de_costo.linea_rebajada_id` con su documento. Sin permisos,
+  cuentas ni reglas contables nuevas.
+
+### Decisiones al programar
+
+1. Una sola migración (`0041`) en vez de las dos del plan.
+2. Una devolución no mezcla mercadería recibida y del saldo inicial: un documento por cada una.
+3. La devolución sobre el saldo no liga una recepción (`documento_relacionado_id` nulo) ni avisa de nota sin marca.
+4. La pantalla manda siempre qué rebaja la nota; la API lo deduce si solo hay una opción y si no responde
+   `aplicacion_de_la_nota_obligatoria`. `base` es opcional y vale `valor`; en un flete no se usa.
+5. El costo adicional de soporte (sin línea) sobre el saldo inicial se admite con el mismo aviso.
+6. Las tarjetas de la bandeja ya no dicen «salida por consumo» ni «Avise a su contador» del flete.
+
+### Pendientes
+
+- Revisar las pantallas en el navegador.
+- Casos raros, solo anotados (sección 8 del plan), con su salida manual: compra anterior registrada como gasto y sin descarte cuya
+  mercadería está en el saldo (la nota no se ofrece); una nota que rebaja dos fletes (una rebaja por flete); flete repartido dos veces
+  con nota aplicada (anular antes la rebaja); resto al gasto de un ciclo de Cultivos; flete con soporte escrito que se anula y se repite
+  por el neto.
