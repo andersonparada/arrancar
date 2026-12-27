@@ -57,6 +57,14 @@ describe('controles de ventas y caja por API', () => {
     });
   });
 
+  it('el plazo para devolver se puede volver a dejar en blanco', async () => {
+    expect((await cuenta.propietario.put(RUTA, conMotivo({ diasParaAceptarDevoluciones: 15 }))).estado).toBe(200);
+    const enBlanco = await cuenta.propietario.put(RUTA, conMotivo({ diasParaAceptarDevoluciones: null }));
+
+    expect(enBlanco.estado, JSON.stringify(enBlanco.cuerpo)).toBe(200);
+    expect((await cuenta.propietario.get(RUTA)).cuerpo).toMatchObject({ diasParaAceptarDevoluciones: null });
+  });
+
   it('se guardan para la empresa y no cambian a otra cuenta', async () => {
     const guardados = await cuenta.propietario.put(RUTA, conMotivo());
 

@@ -22,7 +22,7 @@ export async function conLaDevolucionDeVenta(
     throw new OperacionDeAutorizacionIncompleta();
   }
   const { totalCentavos, reparto, medio } = plan;
-  const loAutorizado = { totalCentavos, entregadoCentavos: reparto.entregadoCentavos, medioId: medio?.id ?? null };
+  const loAutorizado = { totalCentavos, reparto, medioId: medio?.id ?? null };
   return {
     ...solicitud,
     monto: deCentavos(totalCentavos),

@@ -50,7 +50,7 @@ export async function autorizarDevolucion(
     ...{ operador, accion: 'devolver_venta', referencia: venta.id, montoEnCentavos: totalCentavos },
     huella: huellaDeLaDevolucion(solicitud, {
       totalCentavos,
-      entregadoCentavos: reparto.entregadoCentavos,
+      reparto,
       medioId: medio?.id ?? null,
     }),
     caja: { id: venta.cajaId, clase: venta.claseDeCaja },

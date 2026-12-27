@@ -17,6 +17,9 @@ const IDENTIDAD_POR_NIVEL = {
   empresa: [configuraciones.empresaId, configuraciones.clave],
 };
 
+/** Dejar una variable en blanco es un valor (`null` de JSON), no la falta de uno: la columna no acepta el de SQL. */
+const comoJson = (valor: unknown): unknown => (valor === null ? sql`'null'::jsonb` : valor);
+
 function condicionDelNivel(nivel: NivelConfiguracion, destino: DestinoConfiguracion): SQL | undefined {
   if (nivel === 'instalacion') return eq(configuraciones.nivel, 'instalacion');
   if (nivel === 'cuenta') {
@@ -50,14 +53,15 @@ export class RepositorioConfiguracionesDrizzle implements RepositorioConfiguraci
   async guardar({ nivel, destino, clave, valor, usuarioId }: ValorAGuardar): Promise<void> {
     const cuentaId = nivel === 'instalacion' ? null : destino.cuentaId;
     const empresaId = nivel === 'empresa' ? destino.empresaId : null;
+    const guardado = comoJson(valor);
     await ejecutorActual(this.bd)
       .insert(configuraciones)
-      .values({ nivel, cuentaId, empresaId, clave, valor, actualizadoPor: usuarioId })
+      .values({ nivel, cuentaId, empresaId, clave, valor: guardado, actualizadoPor: usuarioId })
       .onConflictDoUpdate({
         target: IDENTIDAD_POR_NIVEL[nivel],
         // Literal y no parámetro: PostgreSQL solo elige el índice parcial si ve el predicado exacto.
         targetWhere: sql.raw(`nivel = '${nivel}'`),
-        set: { valor, actualizadoPor: usuarioId, actualizadoEn: new Date() },
+        set: { valor: guardado, actualizadoPor: usuarioId, actualizadoEn: new Date() },
       });
   }
 

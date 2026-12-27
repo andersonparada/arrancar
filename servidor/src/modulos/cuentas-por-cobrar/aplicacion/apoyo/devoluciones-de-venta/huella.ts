@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { SolicitudDeDevolucionDeVenta } from '../../dto/devolucion-de-venta.dto.js';
+import type { RepartoDelDinero } from './reparto-del-dinero.js';
 
 const sha256 = (texto: string) => createHash('sha256').update(texto).digest('hex');
 
@@ -46,21 +47,26 @@ export function hashDelContenidoDeLaDevolucion(solicitud: SolicitudDeDevolucionD
 
 export interface LoQueSeAutoriza {
   totalCentavos: number;
-  entregadoCentavos: number;
+  reparto: Pick<RepartoDelDinero, 'aLaDeudaCentavos' | 'entregadoCentavos' | 'aFavorCentavos'>;
   medioId: string | null;
 }
 
-/** La huella que liga la autorización a lo que se devuelve: cambia una línea, el monto o el medio y ya no sirve. */
+/**
+ * La huella que liga la autorización a lo que se devuelve: cambia una línea, el monto, el medio, quién recibe
+ * o cuánto baja la deuda y cuánto queda a favor, y ya no sirve.
+ */
 export function huellaDeLaDevolucion(solicitud: SolicitudDeDevolucionDeVenta, loAutorizado: LoQueSeAutoriza): string {
-  const { totalCentavos, entregadoCentavos, medioId } = loAutorizado;
+  const { totalCentavos, reparto, medioId } = loAutorizado;
   return sha256(
     JSON.stringify([
       'devolver_venta',
       solicitud.ventaId,
       lineasCanonicas(solicitud),
       totalCentavos,
-      entregadoCentavos,
+      [reparto.aLaDeudaCentavos, reparto.entregadoCentavos, reparto.aFavorCentavos],
       medioId,
+      limpio(solicitud.recibidoPor),
+      limpio(solicitud.referencia),
       // Quien autoriza firma también que el cheque del cliente se dio por cobrado.
       solicitud.chequeConfirmado ?? false,
       notaCanonica(solicitud),

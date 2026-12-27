@@ -10360,7 +10360,7 @@ inverso, retroactiva sin inverso o sin movimiento).
 - Se corrigió la fila de Caja chica y Cuentas por liquidar en la sección 6 de «CT-ORI-h».
 
 **Pendientes**
-- Que `contador-guatemala` revise la clase por línea y la partida contra la transitoria **antes de unir**.
+- ~~Que `contador-guatemala` revise la clase por línea y la partida contra la transitoria.~~ Aprobado el 2026-12-27.
 - Visto al probar con las dos fechas iguales y no cambiado (es el camino de siempre, no el de lo recogido): si una
   liquidación de septiembre se reabre con el inverso fechado en octubre, septiembre no cuadra en Anticipos por liquidar y
   el cierre no lo explica. Falta decidir si se explica o se fecha distinto.

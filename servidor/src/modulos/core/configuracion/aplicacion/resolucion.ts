@@ -26,10 +26,11 @@ export function valoresPorNivel(
   instalacion: ValoresDeInstalacion,
 ): ValoresPorNivel {
   const guardado = (nivel: NivelConfiguracion) => guardados.find((g) => g.nivel === nivel && g.clave === clave)?.valor;
+  const delPanel = guardado('instalacion');
   return {
     empresa: guardado('empresa'),
     cuenta: guardado('cuenta'),
-    instalacion: guardado('instalacion') ?? instalacion.valor(clave),
+    instalacion: delPanel === undefined ? instalacion.valor(clave) : delPanel,
   };
 }
 
