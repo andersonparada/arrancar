@@ -106,6 +106,19 @@ const alTerminarLaOrden =
     if (resolucion) terminar?.(resolucion);
   };
 
+/** Lo que quedó de la orden que se vio antes no se le muestra a la que se abre. */
+function olvidar(partes: {
+  datos: { limpiar: () => void };
+  registro: { cancelar: () => void };
+  anulacion: { cancelar: () => void };
+  deMas: { cerrar: () => void };
+}): void {
+  partes.datos.limpiar();
+  partes.registro.cancelar();
+  partes.anulacion.cancelar();
+  partes.deMas.cerrar();
+}
+
 /** Las resoluciones de una orden de embargo: verlas, registrar una, anularla y pedir la devolución. */
 export function usarResoluciones({ nombreDe, alCambiar, alTerminar }: Contexto) {
   const ventana = ref<VentanaDeLaOrden>(cerrada());
@@ -119,13 +132,14 @@ export function usarResoluciones({ nombreDe, alCambiar, alTerminar }: Contexto) 
   });
 
   async function abrir(descuento: Descuento): Promise<void> {
-    datos.limpiar();
-    registro.cancelar();
-    anulacion.cancelar();
-    ventana.value = { abierta: true, descuento, persona: nombreDe(descuento.trabajadorId) || 'la persona' };
+    olvidar({ datos, registro, anulacion, deMas });
+    const persona = nombreDe(descuento.trabajadorId) || 'la persona';
+    ventana.value = { abierta: true, descuento, persona };
     await datos.cargar();
+    // Si se cerró o se abrió otra mientras cargaba, lo que sigue sería de la anterior con la persona de la nueva.
+    if (ventana.value.descuento?.id !== descuento.id) return;
     devolucion.reiniciar();
-    await abrirDeMas({ descuentoId: descuento.id, persona: ventana.value.persona });
+    await abrirDeMas({ descuentoId: descuento.id, persona });
   }
 
   const cerrar = () => (ventana.value = cerrada());
