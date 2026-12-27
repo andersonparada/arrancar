@@ -7,7 +7,7 @@ import {
   ubicacionDeLaOrden,
   type DependenciasDeEmbargos,
 } from './dependencias-de-embargos.js';
-import { loDeMasDe } from './medir-lo-de-mas.js';
+import { loDeMasDe, loDeMasDeTodas } from './medir-lo-de-mas.js';
 
 /** Una línea de lo retenido de más, con el dinero como texto. */
 export function lineaDeMasDto(linea: LineaDeMas) {
@@ -41,6 +41,22 @@ export class VerLoRetenidoDeMas {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       await ubicacionDeLaOrden(this.dependencias.descuentos, descuentoId);
       const { lineas } = await loDeMasDe(this.dependencias, operador, { descuentoId });
+      return { lineas: lineas.map(lineaDeMasDto) };
+    });
+  }
+}
+
+export class VerTodoLoRetenidoDeMas {
+  constructor(private readonly dependencias: DependenciasDeEmbargos) {}
+
+  /**
+   * Lo de más de todas las órdenes que se ven, en una sola lectura: la pantalla de lo retenido no pide una por orden.
+   * @throws EmbargosSinPermiso o MontosSinPermiso.
+   */
+  ejecutar(operador: Operador, vista: VistaDeDescuentos) {
+    exigirPermisosDeEmbargos(vista);
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      const lineas = await loDeMasDeTodas(this.dependencias, operador);
       return { lineas: lineas.map(lineaDeMasDto) };
     });
   }

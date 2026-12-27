@@ -50,6 +50,11 @@ function rutasDeDevoluciones(controlador: EmbargosControlador): FastifyPluginAsy
       preHandler,
       handler: controlador.loRetenidoDeMas,
     });
+    app.get('/planilla/embargos/retenido-de-mas', {
+      schema: { tags },
+      preHandler,
+      handler: controlador.todoLoRetenidoDeMas,
+    });
     app.post(`${RUTA_DE_LA_ORDEN}/devoluciones`, {
       schema: { tags, params: esquemaParamsDeOrden, body: esquemaDevolucion },
       preHandler,

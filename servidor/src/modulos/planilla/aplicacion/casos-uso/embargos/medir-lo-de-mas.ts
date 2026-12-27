@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { esEmbargo } from '../../../dominio/datos-de-descuento.js';
 import { medirLoDeMas, type LineaDeMas } from '../../../dominio/embargos/de-mas.js';
 import type { LineaPorRepartir } from '../../../dominio/embargos/lineas-por-devolver.js';
 import type { RetencionesDeUnaPersona } from '../../../dominio/embargos/retencion.js';
@@ -48,6 +49,23 @@ export async function loDeMasDe(
     ? new Map(suyas.map(({ lineaDeReciboId, monto }) => [lineaDeReciboId, monto]))
     : undefined;
   return { lineas: medirLoDeMas(persona, { descuentoId, siempre, propias }), beneficiarioDe };
+}
+
+const embargosDe = ({ lineas }: RetencionesDeUnaPersona): string[] => [
+  ...new Set(lineas.filter(({ clase }) => esEmbargo(clase)).map(({ descuentoId }) => descuentoId)),
+];
+
+/** Lo de más de todas las órdenes de embargo, leyendo lo retenido una sola vez. */
+export async function loDeMasDeTodas(
+  { retenciones, politicas }: Pick<DependenciasDeEmbargos, 'retenciones' | 'politicas'>,
+  operador: Operador,
+): Promise<LineaDeMas[]> {
+  const { personas } = await retenciones.leer({ conEmbargos: true });
+  if (personas.length === 0) return [];
+  const siempre = await politicas.frenaSiempreLosAlimentos(operador);
+  return personas.flatMap((persona) =>
+    embargosDe(persona).flatMap((descuentoId) => medirLoDeMas(persona, { descuentoId, siempre })),
+  );
 }
 
 /** Las líneas devolvibles de una causa, como se piden. */

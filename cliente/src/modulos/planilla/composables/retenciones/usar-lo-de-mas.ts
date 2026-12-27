@@ -7,9 +7,9 @@ import { esDeEmbargo } from './grupos-de-retencion';
 
 const PERMISOS = ['planilla.retenciones.solicitar_liberacion', 'planilla.embargos.ver', 'planilla.montos.ver'];
 
-/** Lo medido de una orden; si falla, la tarjeta no dice nada y la ficha de la orden lo vuelve a intentar. */
-const medirOrden = (descuentoId: string): Promise<LineaDeMas[]> =>
-  apiEmbargos.retenidoDeMas(descuentoId).then(
+/** Si falla, las tarjetas no dicen nada y la ficha de cada orden lo vuelve a intentar. */
+const medirTodas = (): Promise<LineaDeMas[]> =>
+  apiEmbargos.todoLoRetenidoDeMas().then(
     ({ lineas }) => lineas,
     () => [],
   );
@@ -18,12 +18,14 @@ const medirOrden = (descuentoId: string): Promise<LineaDeMas[]> =>
 export function usarLoDeMas(datos: Ref<{ lineas: Retencion[] } | null>) {
   const sesion = usarSesion();
   const deMas = ref<Record<string, LineaDeMas>>({});
+  let ultima = 0;
 
   async function medir(): Promise<void> {
     if (!PERMISOS.every((permiso) => sesion.puede(permiso))) return;
-    const ordenes = new Set((datos.value?.lineas ?? []).filter(esDeEmbargo).map(({ descuentoId }) => descuentoId));
-    const medidas = (await Promise.all([...ordenes].map(medirOrden))).flat();
-    deMas.value = Object.fromEntries(medidas.map((linea) => [linea.lineaId, linea]));
+    const esta = ++ultima;
+    const medidas = datos.value?.lineas.some(esDeEmbargo) ? await medirTodas() : [];
+    // Una respuesta atrasada no pisa la de una lista más nueva.
+    if (esta === ultima) deMas.value = Object.fromEntries(medidas.map((linea) => [linea.lineaId, linea]));
   }
 
   watch(datos, medir, { immediate: true });

@@ -19,6 +19,7 @@ beforeAll(async () => {
 const ruta = (parte: string) => `${RUTA_DE_DESCUENTOS}/${base.embargoId}/${parte}`;
 const ficha = async () => (await base.cuenta.propietario.get(`${RUTA_DE_DESCUENTOS}/${base.embargoId}`)).cuerpo;
 const deMas = async () => (await base.cuenta.propietario.get(ruta('retenido-de-mas'))).cuerpo.lineas;
+const deTodas = async () => (await base.cuenta.propietario.get('/api/planilla/embargos/retenido-de-mas')).cuerpo.lineas;
 
 async function solicitudPendiente(tipo: string): Promise<string> {
   const bandeja = await base.autorizador.get(`${BANDEJA}?estado=solicitada`);
@@ -64,6 +65,8 @@ describe('devolver lo retenido de más', () => {
     expect(await deMas()).toMatchObject([
       { causa: 'sobre_lo_ordenado', retenido: '100.00', correcto: '60.00', devolvible: '40.00', impedimento: null },
     ]);
+    // La pantalla de lo retenido pide todas las órdenes de una vez y ve lo mismo.
+    expect(await deTodas()).toEqual(await deMas());
   });
 
   it('se pide sin resolución y sin decir el monto', async () => {

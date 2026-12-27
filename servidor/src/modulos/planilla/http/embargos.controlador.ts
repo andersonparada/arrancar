@@ -17,7 +17,10 @@ import type { VerLoReasignable } from '../aplicacion/casos-uso/embargos/ver-lo-r
 import type { SolicitarLiberacion } from '../aplicacion/casos-uso/embargos/solicitar-liberacion.js';
 import type { SolicitarDevolucion } from '../aplicacion/casos-uso/embargos/solicitar-devolucion.js';
 import type { SolicitarDevolucionDeMas } from '../aplicacion/casos-uso/embargos/solicitar-devolucion-de-mas.js';
-import type { VerLoRetenidoDeMas } from '../aplicacion/casos-uso/embargos/ver-lo-retenido-de-mas.js';
+import type {
+  VerLoRetenidoDeMas,
+  VerTodoLoRetenidoDeMas,
+} from '../aplicacion/casos-uso/embargos/ver-lo-retenido-de-mas.js';
 import { vistaDeDescuentosDe } from './descuentos.controlador.js';
 import type {
   ConsultaDeLasQueLiberan,
@@ -41,6 +44,7 @@ export interface CasosDeUsoDeEmbargos {
   solicitarDevolucion: SolicitarDevolucion;
   solicitarDevolucionDeMas: SolicitarDevolucionDeMas;
   loRetenidoDeMas: VerLoRetenidoDeMas;
+  todoLoRetenidoDeMas: VerTodoLoRetenidoDeMas;
   solicitarLiberacion: SolicitarLiberacion;
   liberable: VerLoLiberable;
   queLiberan: VerResolucionesQueLiberan;
@@ -106,6 +110,9 @@ export class EmbargosControlador {
       descuentoId: solicitud.params.descuentoId,
       vista: vistaDeDescuentosDe(solicitud),
     });
+
+  todoLoRetenidoDeMas = (solicitud: FastifyRequest) =>
+    this.casosDeUso.todoLoRetenidoDeMas.ejecutar(operadorDe(solicitud), vistaDeDescuentosDe(solicitud));
 
   solicitarLiberacion = async (
     solicitud: FastifyRequest<{ Params: ParamsDeOrden; Body: LiberacionSolicitada }>,

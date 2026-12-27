@@ -45,6 +45,11 @@ export class ApiEmbargos {
   }
 
   /** Lo retenido de más de la orden, período por período, como lo mide el servidor. */
+  /** Lo de más de todas las órdenes, en una sola petición. */
+  todoLoRetenidoDeMas() {
+    return this.http.obtener<LoRetenidoDeMas>('/planilla/embargos/retenido-de-mas');
+  }
+
   retenidoDeMas(descuentoId: string) {
     return this.http.obtener<LoRetenidoDeMas>(`${DE_LA_ORDEN}/${descuentoId}/retenido-de-mas`);
   }
