@@ -60,8 +60,20 @@ export class AutorizadorDeRetiroDeCarne {
     if (!TIPOS_CON_RETIRO_DE_CARNE.includes(salida.tipo)) return null;
     const retiro = await this.dependencias.aplicaciones.retiroDeCarne(salida.animalId, salida.fecha);
     if (!retiro) return null;
-    if (salida.forzarRetiro === null) throw enRetiro(salida, retiro);
-    const motivo = salida.forzarRetiro.motivo.trim();
+    return this.decidir(operador, salida.forzarRetiro, { retiro, rechazo: enRetiro(salida, retiro) });
+  }
+
+  /**
+   * Con un retiro vigente: se rechaza con `rechazo`, salvo que se fuerce con motivo y permiso.
+   * @throws el rechazo, MotivoMuyCorto o AccesoDenegado.
+   */
+  async decidir(
+    operador: Operador,
+    forzar: { motivo: string } | null,
+    { retiro, rechazo }: { retiro: RetiroDeCarneVigenteDto; rechazo: AnimalEnRetiro },
+  ): Promise<AutorizacionDeRetiroDeCarne> {
+    if (forzar === null) throw rechazo;
+    const motivo = forzar.motivo.trim();
     if (motivo.length < MOTIVO_MINIMO || motivo.length > MOTIVO_MAXIMO)
       throw new MotivoMuyCorto(
         `El motivo para forzar el retiro lleva de ${MOTIVO_MINIMO} a ${MOTIVO_MAXIMO} caracteres.`,
@@ -75,7 +87,7 @@ export class AutorizadorDeRetiroDeCarne {
   async registrar(
     operador: Operador,
     autorizacion: AutorizacionDeRetiroDeCarne,
-    baja: { bajaId: string; animalId: string; tipo: TipoDeBaja },
+    baja: { bajaId: string; animalId?: string; loteId?: string; tipo: TipoDeBaja },
   ): Promise<void> {
     const { retiro, motivo } = autorizacion;
     await this.dependencias.auditoria.registrar({
@@ -85,7 +97,7 @@ export class AutorizadorDeRetiroDeCarne {
       anterior: {
         operacion: baja.tipo === 'venta' ? 'venta' : 'baja',
         bajaId: baja.bajaId,
-        animalId: baja.animalId,
+        ...(baja.animalId ? { animalId: baja.animalId } : { loteId: baja.loteId }),
         productoId: retiro.productoId,
         aplicacionId: retiro.aplicacionId,
         retiroHasta: retiro.retiroDeCarneHasta,

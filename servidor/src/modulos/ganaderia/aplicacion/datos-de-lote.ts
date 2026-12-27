@@ -1,10 +1,23 @@
+import { POR_ANIMAL, type DatosDeManejo } from '../dominio/manejo-de-lote.js';
 import type { DatosDeLote, DatosEditablesDeLote } from '../dominio/lote.js';
 import type { SolicitudDeEdicionDeLote, SolicitudDeLote } from './dto/lote.dto.js';
 
+/** Lo que la solicitud no dice del manejo se queda como estaba (`antes`). */
+function datosDeManejo(solicitud: Partial<DatosDeManejo>, antes: DatosDeManejo): DatosDeManejo {
+  const claves = Object.keys(POR_ANIMAL) as (keyof DatosDeManejo)[];
+  return Object.fromEntries(
+    claves.map((clave) => [clave, solicitud[clave] === undefined ? antes[clave] : solicitud[clave]]),
+  ) as unknown as DatosDeManejo;
+}
+
 /** Convierte lo que se corrige de un lote en datos del dominio. */
-export function datosEditablesDeLote(solicitud: SolicitudDeEdicionDeLote): DatosEditablesDeLote {
+export function datosEditablesDeLote(
+  solicitud: SolicitudDeEdicionDeLote,
+  antes: DatosDeManejo = POR_ANIMAL,
+): DatosEditablesDeLote {
   const { codigo, nombre, finalidad, fechaDeInicio, pesoMetaKg, gdpMetaKg, fechaObjetivo, observaciones } = solicitud;
-  return { codigo, nombre, finalidad, fechaDeInicio, pesoMetaKg, gdpMetaKg, fechaObjetivo, observaciones };
+  const datos = { codigo, nombre, finalidad, fechaDeInicio, pesoMetaKg, gdpMetaKg, fechaObjetivo, observaciones };
+  return { ...datos, ...datosDeManejo(solicitud, antes) };
 }
 
 /** Convierte lo que llega del usuario al crear un lote en datos del dominio. */

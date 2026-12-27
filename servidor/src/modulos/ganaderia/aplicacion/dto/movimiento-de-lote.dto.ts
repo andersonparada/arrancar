@@ -1,0 +1,60 @@
+import type { EntradaAMano, TipoDeMovimiento } from '../../dominio/movimiento-de-lote.js';
+import type { CausaDeBaja, EstadoDeRegistro } from '../../dominio/tipos-de-salida.js';
+
+/** Una línea del libro de cabezas de un lote. */
+export interface MovimientoDeLoteDto {
+  id: string;
+  loteId: string;
+  localidadId: string;
+  fecha: string;
+  tipo: TipoDeMovimiento;
+  categoria: string;
+  cabezas: number;
+  pesoTotalKg: string | null;
+  detalle: string | null;
+  compraId: string | null;
+  bajaId: string | null;
+  trasladoId: string | null;
+  parId: string | null;
+  retiroDeCarneHasta: string | null;
+  estado: EstadoDeRegistro;
+  anuladoEn: string | null;
+  motivoDeAnulacion: string | null;
+}
+
+/** El libro de un lote y lo que tiene hoy por categoría. */
+export interface LibroDeLoteDto {
+  movimientos: MovimientoDeLoteDto[];
+  saldos: { categoria: string; cabezas: number }[];
+}
+
+export interface SolicitudDeEntrada {
+  tipo: EntradaAMano;
+  fecha: string;
+  categoria: string;
+  cabezas: number;
+  pesoTotalKg: string | null;
+  detalle: string | null;
+  claveDeCaptura: string;
+}
+
+/** Las muertes y los descartes del día de un lote; la categoría se omite cuando solo hay una. */
+export interface SolicitudDeMuertes {
+  fecha: string;
+  categoria: string | null;
+  muertes: number;
+  descartes: number;
+  causa: CausaDeBaja | null;
+  detalleDeCausa: string | null;
+  claveDeCaptura: string;
+}
+
+/** Pasar cabezas a otro lote de la misma finca, o a otra categoría del mismo. */
+export interface SolicitudDePaso {
+  loteDestinoId: string;
+  fecha: string;
+  categoria: string;
+  categoriaDestino: string | null;
+  cabezas: number;
+  claveDeCaptura: string;
+}

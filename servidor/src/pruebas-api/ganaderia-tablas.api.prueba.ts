@@ -225,6 +225,7 @@ describe('las reglas de las tablas de Ganadería', () => {
       'lineas_de_compras',
       'lineas_de_conteo',
       'lotes',
+      'movimientos_de_lote',
       'ordenos',
       'partos',
       'pesajes',

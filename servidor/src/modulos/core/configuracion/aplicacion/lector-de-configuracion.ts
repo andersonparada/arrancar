@@ -52,6 +52,7 @@ export class LectorDeConfiguracion {
     const guardados = await this.dependencias.repositorio.listar(destino);
     return this.dependencias.catalogo
       .definiciones(modulosActivos)
+      .filter((definicion) => !definicion.enPreparacion)
       .map((definicion) =>
         this.aVariable(definicion, valoresPorNivel(definicion.clave, guardados, this.dependencias.instalacion)),
       );

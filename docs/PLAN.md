@@ -8829,3 +8829,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — Contabilidad CT-ORI-r2a.** Anular un fondo, aumento, reposición, arqueo o anticipo que recogió la
   apertura asienta su partida contraria. Sin migraciones ni permisos; queda r2b (anticipo reabierto). Detalle en
   `docs/modulos/diseno-contabilidad.md`, «CT-ORI-r2a hecho».
+- **2026-12-27 — Ganadería GAN-E b1 a b4 (servidor).** Lotes por cabezas: libro diario sin saldos negativos, muertes con
+  tope, pasar cabezas, sanidad y retiro del lote, compra, venta y baja (Ganadería `0029` a `0031`). Sin pantallas y sin
+  ofrecerse todavía. Detalle en `docs/modulos/diseno-ganaderia.md`, «GAN-Eb1 hecho».

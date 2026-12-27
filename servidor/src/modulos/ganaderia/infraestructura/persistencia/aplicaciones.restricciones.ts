@@ -7,12 +7,15 @@ import { ESTADOS_DE_APLICACION, VIAS_DE_APLICACION } from '../../dominio/aplicac
 import { UNIDADES_DE_DOSIS } from '../../dominio/producto-sanitario.js';
 import { animales } from './animales.tablas.js';
 import { jornadas } from './jornadas.tablas.js';
+import { lotes } from './lotes.tablas.js';
 import { productosSanitarios } from './productos-sanitarios.tablas.js';
 
 /** Las columnas de `aplicaciones` que usan sus restricciones (la tabla se pasa a sí misma). */
 type Columnas = Record<
   | 'empresaId'
   | 'animalId'
+  | 'loteId'
+  | 'cabezas'
   | 'productoId'
   | 'motivo'
   | 'dosis'
@@ -41,6 +44,11 @@ export const llavesYSeguridadDeAplicacion = (t: Columnas) => [
     foreignColumns: [animales.id, animales.empresaId],
   }),
   foreignKey({
+    name: 'aplicaciones_lote_fk',
+    columns: [t.loteId, t.empresaId],
+    foreignColumns: [lotes.id, lotes.empresaId],
+  }),
+  foreignKey({
     name: 'aplicaciones_producto_fk',
     columns: [t.productoId, t.empresaId],
     foreignColumns: [productosSanitarios.id, productosSanitarios.empresaId],
@@ -50,8 +58,19 @@ export const llavesYSeguridadDeAplicacion = (t: Columnas) => [
     columns: [t.jornadaId, t.empresaId],
     foreignColumns: [jornadas.id, jornadas.empresaId],
   }),
+  ...seguridadDeAplicacion(),
+];
+
+/** Por empresa y por la finca del animal o del lote (una de las dos columnas va vacía). */
+const seguridadDeAplicacion = () => [
   politicaPorEmpresa(),
-  politicaPorPadreConAlcance({ padre: 'ganaderia.animales', hija: 'aplicaciones', columna: 'animal_id' }),
+  politicaPorPadreConAlcance({
+    padre: 'ganaderia.animales',
+    hija: 'aplicaciones',
+    columna: 'animal_id',
+    opcional: true,
+  }),
+  politicaPorPadreConAlcance({ padre: 'ganaderia.lotes', hija: 'aplicaciones', columna: 'lote_id', opcional: true }),
 ];
 
 /** Índices (§5.13): historia del animal, lista «En retiro» de carne y de leche, producto, jornada y clave de captura. */
@@ -64,6 +83,9 @@ export const indicesDeAplicacion = (t: Columnas) => [
     .on(t.empresaId, t.retiroDeLecheHasta)
     .where(sql`${t.retiroDeLecheHasta} is not null and ${t.estado} = 'vigente'`),
   index('aplicaciones_producto_idx').on(t.productoId),
+  index('aplicaciones_lote_idx')
+    .on(t.loteId, t.fecha.desc())
+    .where(sql`${t.loteId} is not null`),
   index('aplicaciones_jornada_idx')
     .on(t.jornadaId)
     .where(sql`${t.jornadaId} is not null`),
@@ -84,6 +106,13 @@ const reglasDeLoAplicado = (t: Columnas) => [
   check('aplicaciones_dosis_positiva', sql`${t.dosis} is null or ${t.dosis} > 0`),
   check('aplicaciones_motivo_largo', textoRecortado(t.motivo, 200)),
   check('aplicaciones_aplicado_por_largo', textoRecortado(t.aplicadoPor, 120)),
+];
+
+/** A un animal o a cabezas de un lote, nunca a los dos. */
+const reglasDelDestino = (t: Columnas) => [
+  check('aplicaciones_animal_o_lote', sql`num_nonnulls(${t.animalId}, ${t.loteId}) = 1`),
+  check('aplicaciones_cabezas_del_lote', sql`(${t.loteId} is null) = (${t.cabezas} is null)`),
+  check('aplicaciones_cabezas_positivas', sql`${t.cabezas} is null or ${t.cabezas} > 0`),
 ];
 
 /** Los retiros no empiezan antes de la aplicación y la anulación se escribe completa (§5.13). */
@@ -107,4 +136,8 @@ const reglasDeRetiroYAnulacion = (t: Columnas) => [
 ];
 
 /** Formas, listas y coherencia entre columnas (§5.13). */
-export const reglasDeAplicacion = (t: Columnas) => [...reglasDeLoAplicado(t), ...reglasDeRetiroYAnulacion(t)];
+export const reglasDeAplicacion = (t: Columnas) => [
+  ...reglasDeLoAplicado(t),
+  ...reglasDelDestino(t),
+  ...reglasDeRetiroYAnulacion(t),
+];

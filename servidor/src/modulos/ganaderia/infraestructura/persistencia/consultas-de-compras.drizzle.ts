@@ -6,6 +6,8 @@ import type { CompraDto, FiltroDeCompras, LineaDeCompraDto } from '../../aplicac
 import type { ConsultasCompras, FichaDeCompraSinDocumentos } from '../../aplicacion/puertos/consultas-de-salidas.js';
 import { animales } from './animales.tablas.js';
 import { compras, lineasDeCompras } from './compras.tablas.js';
+import { lotes } from './lotes.tablas.js';
+import { movimientosDeLote } from './movimientos-de-lote.tablas.js';
 
 const columnas = {
   id: compras.id,
@@ -72,7 +74,23 @@ export class ConsultasComprasDrizzle implements ConsultasCompras {
       .from(animales)
       .where(eq(animales.compraId, compraId))
       .orderBy(animales.arete);
-    return { ...aDto(fila, lineas.length), animales: delHato, lineas };
+    return { ...aDto(fila, lineas.length), animales: delHato, lineas, lineasDeLote: await this.cabezas(compraId) };
+  }
+
+  /** Las cabezas que entraron a lotes con la compra, también las de una compra anulada. */
+  private cabezas(compraId: string) {
+    return transaccionEnCurso()
+      .select({
+        loteId: movimientosDeLote.loteId,
+        loteCodigo: lotes.codigo,
+        categoria: movimientosDeLote.categoria,
+        cabezas: movimientosDeLote.cabezas,
+        pesoTotalKg: movimientosDeLote.pesoTotalKg,
+      })
+      .from(movimientosDeLote)
+      .innerJoin(lotes, eq(lotes.id, movimientosDeLote.loteId))
+      .where(eq(movimientosDeLote.compraId, compraId))
+      .orderBy(lotes.codigo, movimientosDeLote.categoria);
   }
 
   lineas(compraId: string): Promise<LineaDeCompraDto[]> {

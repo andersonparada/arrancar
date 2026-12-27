@@ -1,10 +1,12 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { limitarSeries } from './limite-de-series.js';
+import { esquemaParamsLote } from './lotes.esquemas-http.js';
 import type { SanidadControlador } from './sanidad.controlador.js';
 import {
   esquemaAnulacionDeAplicacion,
   esquemaAplicacion,
+  esquemaAplicacionDeLote,
   esquemaAplicacionesEnSerie,
   esquemaFiltroDeAplicaciones,
   esquemaFiltroDeEnRetiro,
@@ -39,6 +41,14 @@ function rutasDeLectura(app: Aplicacion, controlador: SanidadControlador) {
   });
 }
 
+function rutaDeLote(app: Aplicacion, controlador: SanidadControlador) {
+  app.post('/ganaderia/lotes/:loteId/aplicaciones', {
+    schema: { tags: etiquetas, params: esquemaParamsLote, body: esquemaAplicacionDeLote },
+    preHandler: proteger({ permiso: 'ganaderia.sanidad.crear' }),
+    handler: controlador.registrarEnLote,
+  });
+}
+
 /** Registrar es `.crear` (la serie, con su límite de solicitudes); anular es `.anular`; eliminar, `.eliminar`. */
 function rutasDeEscritura(app: Aplicacion, controlador: SanidadControlador) {
   const crear = proteger({ permiso: 'ganaderia.sanidad.crear' });
@@ -69,5 +79,6 @@ export function rutasSanidad(controlador: SanidadControlador): FastifyPluginAsyn
   return async (app) => {
     rutasDeLectura(app, controlador);
     rutasDeEscritura(app, controlador);
+    rutaDeLote(app, controlador);
   };
 }

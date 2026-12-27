@@ -1,3 +1,6 @@
+import type { RetirosDeLotes } from '../../puertos/retiros-de-lotes.js';
+import type { RepositorioLotes } from '../../puertos/repositorio-lotes.js';
+import type { RepositorioMovimientosDeLote } from '../../puertos/repositorio-movimientos-de-lote.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
@@ -16,6 +19,11 @@ import type { VidaEnElHato } from '../../puertos/vida-en-el-hato.js';
 
 /** Lo que usan los casos de uso de las bajas y el servicio que saca animales del hato. */
 export interface DependenciasDeBajas {
+  /** El libro de cabezas y los lotes: para las bajas de cabezas de un lote. */
+  movimientos: RepositorioMovimientosDeLote;
+  lotes: RepositorioLotes;
+  /** Para el retiro de carne de un lote. */
+  retiros: RetirosDeLotes;
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioBajas;
   consultas: ConsultasBajas;
@@ -34,6 +42,12 @@ export interface DependenciasDeBajas {
   /** Rechaza lo que cambie las existencias de una fecha ya cerrada (§3.11). */
   cierre: RevisorDelCierre;
 }
+
+/** Lo que hace falta para sacar y devolver cabezas de un lote. */
+export type DependenciasDeSalidasDeLote = Pick<
+  DependenciasDeBajas,
+  'repositorio' | 'movimientos' | 'lotes' | 'consultas' | 'auditoria' | 'publicadorDeEventos'
+>;
 
 /** @throws RecursoNoEncontrado si no existe o es de una finca que el operador no ve. */
 export async function bajaExistente(repositorio: RepositorioBajas, id: string): Promise<Baja> {

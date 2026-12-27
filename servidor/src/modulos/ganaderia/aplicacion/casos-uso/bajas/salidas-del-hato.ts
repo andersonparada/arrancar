@@ -14,6 +14,7 @@ import type { AvisoDeSalida } from '../../dto/compra.dto.js';
 import { animalExistente } from '../animales/dependencias-de-animales.js';
 import { AutorizadorDeRetiroDeCarne } from './autorizador-de-retiro-de-carne.js';
 import type { DependenciasDeBajas } from './dependencias-de-bajas.js';
+import { SalidasDeLote } from './salidas-de-lote.js';
 
 /** Lo que se pide para sacar a un animal del hato, sea una venta o cualquier otra baja. */
 export interface SalidaPedida {
@@ -54,9 +55,11 @@ const datosDeBaja = (salida: SalidaPedida): DatosDeBaja => ({
  */
 export class SalidasDelHato {
   private readonly retiro: AutorizadorDeRetiroDeCarne;
+  private readonly deLote: SalidasDeLote;
 
   constructor(private readonly dependencias: DependenciasDeBajas) {
     this.retiro = new AutorizadorDeRetiroDeCarne(dependencias);
+    this.deLote = new SalidasDeLote(dependencias);
   }
 
   /**
@@ -87,16 +90,16 @@ export class SalidasDelHato {
    * @throws CambioSinEfecto si ya estaba anulada; MotivoMuyCorto si el motivo no sirve.
    */
   async anular(operador: Operador, baja: Baja, anulacion: AnulacionDeRegistro): Promise<void> {
+    if (baja.instantanea().animalId === null) return this.deLote.anular(operador, baja, anulacion);
     const { repositorio, vida, consultas, auditoria } = this.dependencias;
     const { id, animalId, fecha } = baja.instantanea();
     const anterior = await consultas.obtener(id.valor);
     baja.anular(anulacion);
     await repositorio.guardar(baja);
-    if (animalId === null) return;
-    await vida.reintegrar({ animalId, bajaId: id.valor, fecha });
+    await vida.reintegrar({ animalId: animalId!, bajaId: id.valor, fecha });
     const { motivoDeAnulacion: motivo } = baja.instantanea();
     await auditoria.registrar({ recurso: 'ganaderia.bajas', registroId: id.valor, accion: 'anular', anterior, motivo });
-    const animal = await animalExistente(this.dependencias.animales, animalId);
+    const animal = await animalExistente(this.dependencias.animales, animalId!);
     await this.publicar(operador, { baja, animal, evento: BajaAnulada });
   }
 

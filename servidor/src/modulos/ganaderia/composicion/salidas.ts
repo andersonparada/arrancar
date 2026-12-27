@@ -4,6 +4,7 @@ import { AnularBaja } from '../aplicacion/casos-uso/bajas/anular-baja.js';
 import { ListarBajas, ObtenerBaja } from '../aplicacion/casos-uso/bajas/consultar-bajas.js';
 import type { DependenciasDeBajas } from '../aplicacion/casos-uso/bajas/dependencias-de-bajas.js';
 import { RegistrarBaja } from '../aplicacion/casos-uso/bajas/registrar-baja.js';
+import { SalidaPedidaDeLote } from '../aplicacion/casos-uso/bajas/salida-pedida-de-lote.js';
 import { SalidasDelHato } from '../aplicacion/casos-uso/bajas/salidas-del-hato.js';
 import { AnularCompra } from '../aplicacion/casos-uso/compras/anular-compra.js';
 import {
@@ -52,7 +53,10 @@ import { ConsultasVentasDrizzle } from '../infraestructura/persistencia/consulta
 import { DocumentosDeRespaldoDrizzle } from '../infraestructura/persistencia/documentos-de-respaldo.drizzle.js';
 import { LineasDeComprasDrizzle } from '../infraestructura/persistencia/lineas-de-compras.drizzle.js';
 import { LocalidadesVisiblesDrizzle } from '../infraestructura/persistencia/referencias-de-establecimientos.drizzle.js';
+import { RetirosDeLotesDrizzle } from '../infraestructura/persistencia/lotes-en-retiro.drizzle.js';
 import { RepositorioAnimalesDrizzle } from '../infraestructura/persistencia/repositorio-animales.drizzle.js';
+import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/repositorio-lotes.drizzle.js';
+import { RepositorioMovimientosDeLoteDrizzle } from '../infraestructura/persistencia/repositorio-movimientos-de-lote.drizzle.js';
 import {
   RepositorioBajasDrizzle,
   RepositorioComprasDrizzle,
@@ -72,6 +76,9 @@ export const dependenciasDeBajas = (): DependenciasDeBajas => {
     publicadorDeEventos: compartidas.publicadorDeEventos,
     cierre: crearRevisorDelCierre(),
     repositorio: new RepositorioBajasDrizzle(),
+    movimientos: new RepositorioMovimientosDeLoteDrizzle(),
+    lotes: new RepositorioLotesDrizzle(),
+    retiros: new RetirosDeLotesDrizzle(),
     consultas: new ConsultasBajasDrizzle(),
     ventas: new ConsultasVentasDrizzle(),
     animales: new RepositorioAnimalesDrizzle(),
@@ -82,6 +89,14 @@ export const dependenciasDeBajas = (): DependenciasDeBajas => {
     regimen: new RegimenDeLaEmpresaEnMediador(),
   };
 };
+
+/** Cómo salen del hato los animales y las cabezas de lotes de una venta. */
+const salidasDe = (bajas: DependenciasDeBajas) => ({
+  salidas: new SalidasDelHato(bajas),
+  cabezas: new SalidaPedidaDeLote(bajas),
+  lotes: bajas.lotes,
+  movimientos: bajas.movimientos,
+});
 
 const dependenciasDeVentas = (): DependenciasDeVentas => {
   const bajas = dependenciasDeBajas();
@@ -96,7 +111,7 @@ const dependenciasDeVentas = (): DependenciasDeVentas => {
     consultas: bajas.ventas,
     bajas: bajas.consultas,
     repositorioDeBajas: bajas.repositorio,
-    salidas: new SalidasDelHato(bajas),
+    ...salidasDe(bajas),
     animales: bajas.animales,
     localidades: new LocalidadesVisiblesDrizzle(),
     terceros: hato.terceros,
@@ -122,6 +137,8 @@ const dependenciasDeCompras = (): DependenciasDeCompras => {
     hato,
     pesajes: new ConsultasPesajesDrizzle(),
     altas: new DarDeAltaAnimal(hato),
+    lotes: new RepositorioLotesDrizzle(),
+    movimientos: new RepositorioMovimientosDeLoteDrizzle(),
   };
 };
 

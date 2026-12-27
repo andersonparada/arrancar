@@ -9,10 +9,26 @@ import {
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 import { ESPECIES } from '../dominio/especies.js';
+import { PROPIEDADES } from '../dominio/datos-del-animal.js';
 import { FINALIDADES_DE_LOTE } from '../dominio/finalidades-de-lote.js';
+import { MANEJOS_DE_LOTE } from '../dominio/manejo-de-lote.js';
 
 /** El máximo de animales por solicitud (CWE-770): un lote mayor se mueve en varias, o por `loteId`. */
 export const MAXIMO_DE_ANIMALES_POR_SOLICITUD = 1000;
+
+/** Sin dato, el lote se queda como estaba (al crearlo, por animal). */
+const datosDeManejo = {
+  manejo: z.enum(MANEJOS_DE_LOTE).optional(),
+  propiedad: z.enum(PROPIEDADES).nullable().optional(),
+  propietarioId: z.uuid().nullable().optional(),
+  propietario: z.string().trim().min(1).max(150).nullable().optional(),
+  porcentajePropio: z
+    .string()
+    .regex(/^\d{1,2}(\.\d{1,2})?$/, 'Escriba el porcentaje con hasta dos decimales.')
+    .nullable()
+    .optional(),
+  lineaGenetica: z.string().trim().max(80).nullable().optional(),
+};
 
 /** Lo que se corrige de un lote; las reglas de negocio las revisa el dominio. */
 export const esquemaEdicionDeLote = z
@@ -25,6 +41,7 @@ export const esquemaEdicionDeLote = z
     gdpMetaKg: decimalOpcional(3),
     fechaObjetivo: fechaOpcional(),
     observaciones: textoOpcional(500),
+    ...datosDeManejo,
   })
   .strict();
 

@@ -15,6 +15,8 @@ import type { ConsultasAplicaciones } from '../../aplicacion/puertos/consultas-a
 import type { Especie } from '../../dominio/especies.js';
 import { animales } from './animales.tablas.js';
 import { aplicaciones } from './aplicaciones.tablas.js';
+import { lotes } from './lotes.tablas.js';
+import { lotesEnRetiro } from './lotes-en-retiro.drizzle.js';
 import { productosSanitarios } from './productos-sanitarios.tablas.js';
 
 /** El máximo de aplicaciones que devuelve una lista: la pantalla pide por animal, producto, jornada o rango de fechas. */
@@ -24,6 +26,9 @@ const columnas = {
   id: aplicaciones.id,
   animalId: aplicaciones.animalId,
   arete: areteONombre(animales),
+  loteId: aplicaciones.loteId,
+  loteCodigo: lotes.codigo,
+  cabezas: aplicaciones.cabezas,
   fecha: aplicaciones.fecha,
   productoId: aplicaciones.productoId,
   productoNombre: productosSanitarios.nombre,
@@ -44,6 +49,44 @@ const columnas = {
 /** El retiro que más dura entre los que aún no vencen a `hoy` (nulo si todos vencieron). */
 const retiroMasLargoQueNoVence = (columna: AnyPgColumn, hoy: string) =>
   sql<string | null>`max(${columna}) filter (where ${columna} >= ${hoy})`;
+
+function condicionDeRetiro(clase: FiltroDeEnRetiro['clase'], leche: unknown, carne: unknown) {
+  if (clase === 'leche') return sql`${leche} is not null`;
+  if (clase === 'carne') return sql`${carne} is not null`;
+  return sql`(${leche} is not null or ${carne} is not null)`;
+}
+
+/** Las aplicaciones vigentes hasta `hoy` de la finca y la especie pedidas. */
+const vigentesDe = (hoy: string, { localidadId, especie }: FiltroDeEnRetiro) =>
+  and(
+    eq(aplicaciones.estado, 'vigente'),
+    lte(aplicaciones.fecha, hoy),
+    localidadId ? eq(animales.localidadId, localidadId) : undefined,
+    especie ? eq(animales.especie, especie as Especie) : undefined,
+  );
+
+/** Por animal, lo que más dura cada retiro entre sus aplicaciones vigentes que aún no vencen. */
+function animalesEnRetiro(
+  hoy: string,
+  { clase, localidadId, especie }: FiltroDeEnRetiro,
+): Promise<AnimalEnRetiroDto[]> {
+  const leche = retiroMasLargoQueNoVence(aplicaciones.retiroDeLecheHasta, hoy);
+  const carne = retiroMasLargoQueNoVence(aplicaciones.retiroDeCarneHasta, hoy);
+  return transaccionEnCurso()
+    .select({
+      animalId: aplicaciones.animalId,
+      arete: areteONombre(animales),
+      localidadId: animales.localidadId,
+      retiroDeLecheHasta: leche,
+      retiroDeCarneHasta: carne,
+    })
+    .from(aplicaciones)
+    .innerJoin(animales, eq(animales.id, aplicaciones.animalId))
+    .where(vigentesDe(hoy, { localidadId, especie }))
+    .groupBy(aplicaciones.animalId, animales.arete, animales.especie, animales.nombre, animales.localidadId)
+    .having(sql`${condicionDeRetiro(clase, leche, carne)}`)
+    .orderBy(asc(animales.arete), asc(aplicaciones.animalId));
+}
 
 /** Lee `aplicaciones` con el arete del animal y el nombre del producto; la seguridad (RLS) limita lo que ve cada quien. */
 export class ConsultasAplicacionesDrizzle implements ConsultasAplicaciones {
@@ -80,31 +123,9 @@ export class ConsultasAplicacionesDrizzle implements ConsultasAplicaciones {
       .orderBy(desc(aplicaciones.fecha), desc(aplicaciones.creadoEn), desc(aplicaciones.id));
   }
 
-  /** Por animal, lo que más dura cada retiro entre sus aplicaciones vigentes que aún no vencen. */
-  enRetiro(hoy: string, { clase, localidadId, especie }: FiltroDeEnRetiro): Promise<AnimalEnRetiroDto[]> {
-    const leche = retiroMasLargoQueNoVence(aplicaciones.retiroDeLecheHasta, hoy);
-    const carne = retiroMasLargoQueNoVence(aplicaciones.retiroDeCarneHasta, hoy);
-    return transaccionEnCurso()
-      .select({
-        animalId: aplicaciones.animalId,
-        arete: areteONombre(animales),
-        localidadId: animales.localidadId,
-        retiroDeLecheHasta: leche,
-        retiroDeCarneHasta: carne,
-      })
-      .from(aplicaciones)
-      .innerJoin(animales, eq(animales.id, aplicaciones.animalId))
-      .where(
-        and(
-          eq(aplicaciones.estado, 'vigente'),
-          lte(aplicaciones.fecha, hoy),
-          localidadId ? eq(animales.localidadId, localidadId) : undefined,
-          especie ? eq(animales.especie, especie as Especie) : undefined,
-        ),
-      )
-      .groupBy(aplicaciones.animalId, animales.arete, animales.especie, animales.nombre, animales.localidadId)
-      .having(sql`${this.condicionDeRetiro(clase, leche, carne)}`)
-      .orderBy(asc(animales.arete), asc(aplicaciones.animalId));
+  /** Los animales y, después, los lotes por cabezas que siguen en retiro. */
+  async enRetiro(hoy: string, filtro: FiltroDeEnRetiro): Promise<AnimalEnRetiroDto[]> {
+    return [...(await animalesEnRetiro(hoy, filtro)), ...(await lotesEnRetiro(hoy, filtro))];
   }
 
   async retiroDeLeche(animalId: string, fecha: string): Promise<RetiroDeLecheVigenteDto | null> {
@@ -141,17 +162,12 @@ export class ConsultasAplicacionesDrizzle implements ConsultasAplicaciones {
     return { aplicacionId, productoId, productoNombre, aplicadaEl, retiroDeCarneHasta };
   }
 
-  private condicionDeRetiro(clase: FiltroDeEnRetiro['clase'], leche: unknown, carne: unknown) {
-    if (clase === 'leche') return sql`${leche} is not null`;
-    if (clase === 'carne') return sql`${carne} is not null`;
-    return sql`(${leche} is not null or ${carne} is not null)`;
-  }
-
   private consulta() {
     return transaccionEnCurso()
       .select(columnas)
       .from(aplicaciones)
-      .innerJoin(animales, eq(animales.id, aplicaciones.animalId))
+      .leftJoin(animales, eq(animales.id, aplicaciones.animalId))
+      .leftJoin(lotes, eq(lotes.id, aplicaciones.loteId))
       .innerJoin(productosSanitarios, eq(productosSanitarios.id, aplicaciones.productoId));
   }
 }

@@ -13,6 +13,9 @@ import type { PermisosDelOperador } from '../../puertos/eventos-de-jornadas.js';
 import type { LocalidadesVisibles, TercerosDeLaCuenta } from '../../puertos/referencias-de-establecimientos.js';
 import type { RepositorioAnimales } from '../../puertos/repositorio-animales.js';
 import type { RepositorioBajas, RepositorioVentas } from '../../puertos/repositorio-de-salidas.js';
+import type { RepositorioLotes } from '../../puertos/repositorio-lotes.js';
+import type { RepositorioMovimientosDeLote } from '../../puertos/repositorio-movimientos-de-lote.js';
+import type { SalidaPedidaDeLote } from '../bajas/salida-pedida-de-lote.js';
 import type { SalidasDelHato } from '../bajas/salidas-del-hato.js';
 import type { RevisorDelCierre } from '../cierre/revisor-del-cierre.js';
 
@@ -30,6 +33,11 @@ export interface DependenciasDeVentas {
   /** Saca a cada animal del hato (y lo devuelve al anular), con su retiro de carne y su evento. */
   salidas: Pick<SalidasDelHato, 'registrar' | 'anular'>;
   animales: RepositorioAnimales;
+  /** Saca las cabezas de los lotes por cabezas, y dice de qué finca es cada uno. */
+  cabezas: Pick<SalidaPedidaDeLote, 'registrar'>;
+  lotes: RepositorioLotes;
+  /** El libro de los lotes, para reconocer el reintento de una venta de cabezas. */
+  movimientos: RepositorioMovimientosDeLote;
   localidades: LocalidadesVisibles;
   terceros: TercerosDeLaCuenta;
   documentos: DocumentosDeRespaldo;

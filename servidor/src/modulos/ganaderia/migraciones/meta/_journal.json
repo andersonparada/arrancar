@@ -204,6 +204,27 @@
       "when": 1798399111863,
       "tag": "0028_gan_ea_especie_del_padre",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798400955327,
+      "tag": "0029_gan_eb_lotes_por_cabezas",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798400957025,
+      "tag": "0030_gan_eb_funciones_de_lotes",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798401855257,
+      "tag": "0031_gan_eb_sanidad_de_lote",
+      "breakpoints": true
     }
   ]
 }

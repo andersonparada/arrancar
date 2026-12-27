@@ -3,6 +3,8 @@ import { datosEditablesDeLote } from '../../datos-de-lote.js';
 import type { LoteDto, SolicitudDeEdicionDeLote } from '../../dto/lote.dto.js';
 import { exigirFechaNoFutura } from '../../../dominio/fecha-no-futura.js';
 import { loteExistente, type DependenciasDeLotes } from './dependencias-de-lotes.js';
+import { historiaDelLote } from './historia-del-lote.js';
+import { conPropietario } from './propietario-del-lote.js';
 
 interface CambioDeLote {
   loteId: string;
@@ -18,11 +20,12 @@ export class ActualizarLote {
    * @throws LoteCerrado, FechaFutura o LoteInvalido si no cumple las reglas.
    */
   ejecutar(operador: Operador, { loteId, solicitud }: CambioDeLote): Promise<LoteDto> {
-    const { unidadDeTrabajo, repositorio, consultas, pertenencias, reloj } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, consultas, reloj, terceros } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       exigirFechaNoFutura(solicitud.fechaDeInicio, await reloj.hoy(operador), 'Fecha de inicio');
       const lote = await loteExistente(repositorio, loteId);
-      lote.cambiarDatos(datosEditablesDeLote(solicitud), await pertenencias.historiaDelLote(loteId));
+      const datos = datosEditablesDeLote(await conPropietario(terceros, solicitud), lote.instantanea());
+      lote.cambiarDatos(datos, await historiaDelLote(this.dependencias, loteId));
       await repositorio.guardar(lote);
       return consultas.obtener(loteId);
     });

@@ -45,6 +45,7 @@ export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePr
   'ganaderia.cambios_de_identificacion': { sin: ['update', 'delete'] },
   'ganaderia.lotes': null,
   'ganaderia.animales_en_lotes': null,
+  'ganaderia.movimientos_de_lote': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
   'ganaderia.traslados': {
     sin: ['delete'],
     actualizarSolo: ['estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],

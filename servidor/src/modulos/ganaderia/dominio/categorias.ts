@@ -46,6 +46,11 @@ export function categoriasDe(especie: Especie): string[] {
 export const esCategoriaDe = (especie: Especie, categoria: string): boolean =>
   categoriasDe(especie).includes(categoria);
 
+/** Las categorías de las cabezas de un lote: las de sus animales y las que solo existen por lote. */
+export const categoriasDeLote = (especie: Especie): string[] => [
+  ...new Set([...categoriasDe(especie), ...(CATEGORIAS_SOLO_DE_LOTE[especie] ?? [])]),
+];
+
 /** La categoría existe para la especie y corresponde al sexo del animal (las hembras y los machos tienen las suyas). */
 export function esCategoriaDeSexo(especie: Especie, sexo: 'hembra' | 'macho', categoria: string): boolean {
   const categorias = CATEGORIAS_POR_ESPECIE[especie];

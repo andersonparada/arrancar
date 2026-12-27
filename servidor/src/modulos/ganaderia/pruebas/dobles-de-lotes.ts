@@ -16,6 +16,7 @@ import type { Lote, LoteId } from '../dominio/lote.js';
 import type { AnimalParaLote } from '../dominio/pertenencia-a-lote.js';
 import { PesosRecientesEnMemoria } from './dobles-de-pesos-recientes.js';
 import { ConfiguracionDeGanaderiaFija } from './dobles-de-ganaderia.js';
+import { MovimientosEnMemoria } from './dobles-de-movimientos.js';
 
 /** Guarda los lotes en memoria y responde tanto de repositorio como de consultas (con las cabezas que diga la prueba). */
 export class LotesEnMemoria implements RepositorioLotes, ConsultasLotes {
@@ -51,7 +52,7 @@ export class LotesEnMemoria implements RepositorioLotes, ConsultasLotes {
   }
 
   async ficha(loteId: string): Promise<FichaDeLoteDto> {
-    return { ...(await this.obtener(loteId)), animales: [] };
+    return { ...(await this.obtener(loteId)), animales: [], saldos: [] };
   }
 
   private dto(lote: Lote): LoteDto {
@@ -127,6 +128,8 @@ export function dependenciasDeLotesEnMemoria(cambios: Partial<DependenciasDeLote
     repositorio: lotes,
     consultas: lotes,
     pertenencias,
+    movimientos: new MovimientosEnMemoria(),
+    terceros: { nombreDe: async () => 'Don Chepe' },
     auditoria,
     reloj: new RelojFijo('2026-12-01'),
     configuracion: new ConfiguracionDeGanaderiaFija(),

@@ -59,6 +59,7 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'empresas.nombres_de_localidades(uuid[])',
   'ganaderia.animales_del_corte(date)',
   'ganaderia.animales_del_hato(uuid,date)',
+  'ganaderia.cabezas_de_lotes_en_fecha(date)',
   'ganaderia.cabezas_sin_peso_al_alta(date)',
   'ganaderia.compra_vigente_del_documento(uuid)',
   // GAN-Ea: el macho puede estar en una finca que el usuario no ve; solo devuelve su especie.
@@ -68,6 +69,7 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'ganaderia.hato_por_potrero_en_fecha(date)',
   'ganaderia.historia_reproductiva(date,date)',
   'ganaderia.marcar_documento_de_venta_anulado(text,uuid)',
+  'ganaderia.movimientos_de_lotes(date,date)',
   'ganaderia.movimientos_del_hato(date,date)',
   'inventarios.bodega_en_conteo(uuid)',
   'inventarios.destinos_de_movimientos(uuid[])',

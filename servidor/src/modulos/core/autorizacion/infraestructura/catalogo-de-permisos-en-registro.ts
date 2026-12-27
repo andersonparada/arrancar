@@ -8,7 +8,7 @@ export class CatalogoDePermisosEnRegistro implements CatalogoDePermisos {
   /** No asignable si ningún módulo lo declara o si es de configuración de solo superacceso. */
   existe(permiso: string): boolean {
     const definicion = obtenerRegistroModulos().definicionDePermiso(permiso);
-    return definicion !== undefined && !definicion.soloSuperacceso;
+    return definicion !== undefined && !definicion.soloSuperacceso && !definicion.enPreparacion;
   }
 
   gruposDe(modulosActivos: ReadonlySet<string>): GrupoDePermisosDto[] {
@@ -19,7 +19,8 @@ export class CatalogoDePermisosEnRegistro implements CatalogoDePermisos {
         modulo: modulo.clave,
         nombre: modulo.nombre,
         permisos: modulo.permisos
-          .filter((permiso) => !permiso.soloSuperacceso && cumpleModulos(permiso, (m) => modulosActivos.has(m)))
+          .filter((permiso) => !permiso.soloSuperacceso && !permiso.enPreparacion)
+          .filter((permiso) => cumpleModulos(permiso, (m) => modulosActivos.has(m)))
           .map(({ clave, descripcion, reservado }) => ({ clave, descripcion, ...(reservado && { reservado }) })),
       }))
       .filter((grupo) => grupo.permisos.length > 0);

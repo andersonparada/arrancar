@@ -70,6 +70,7 @@ describe('el módulo Ganadería', () => {
       'ganaderia.lineas_de_compras',
       'ganaderia.lineas_de_conteo',
       'ganaderia.lotes',
+      'ganaderia.movimientos_de_lote',
       'ganaderia.ordenos',
       'ganaderia.partos',
       'ganaderia.pesajes',

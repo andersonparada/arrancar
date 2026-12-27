@@ -11,6 +11,7 @@ import {
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 import { VIAS_DE_APLICACION } from '../dominio/aplicacion-sanitaria.js';
+import { MAXIMO_DE_CABEZAS } from '../dominio/movimiento-de-lote.js';
 import { UNIDADES_DE_DOSIS } from '../dominio/producto-sanitario.js';
 import { esquemaDescarga } from './descarga.esquemas-http.js';
 import { MAXIMO_DE_ANIMALES_POR_SOLICITUD } from './lotes.esquemas-http.js';
@@ -45,6 +46,15 @@ export const esquemaAplicacionesEnSerie = z
     aplicaciones: z.array(z.object(datosDeAplicacion).strict()).min(1).max(MAXIMO_DE_ANIMALES_POR_SOLICITUD),
   })
   .strict();
+
+const { animalId: _animalId, ...datosSinAnimal } = datosDeAplicacion;
+
+/** Aplicación a cabezas de un lote: va sin animal y sin jornada. */
+export const esquemaAplicacionDeLote = z
+  .object({ ...datosSinAnimal, cabezas: z.number().int().min(1).max(MAXIMO_DE_CABEZAS) })
+  .strict();
+
+export type AplicacionDeLoteSolicitada = z.infer<typeof esquemaAplicacionDeLote>;
 
 export const esquemaAnulacionDeAplicacion = z.object({ motivo: textoObligatorio(300) }).strict();
 

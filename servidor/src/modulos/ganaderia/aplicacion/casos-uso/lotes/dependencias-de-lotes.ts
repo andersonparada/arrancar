@@ -1,3 +1,5 @@
+import type { RepositorioMovimientosDeLote } from '../../puertos/repositorio-movimientos-de-lote.js';
+import type { TercerosDeLaCuenta } from '../../puertos/referencias-de-establecimientos.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
@@ -18,6 +20,10 @@ export interface DependenciasDeLotes {
   repositorio: RepositorioLotes;
   consultas: ConsultasLotes;
   pertenencias: PertenenciasALotes;
+  /** El libro de cabezas de los lotes que se llevan por cabezas. */
+  movimientos: RepositorioMovimientosDeLote;
+  /** El dueño de las cabezas de un lote de terceros o en sociedad. */
+  terceros: TercerosDeLaCuenta;
   auditoria: Auditoria;
   reloj: Reloj;
   configuracion: ConfiguracionDeGanaderia;
