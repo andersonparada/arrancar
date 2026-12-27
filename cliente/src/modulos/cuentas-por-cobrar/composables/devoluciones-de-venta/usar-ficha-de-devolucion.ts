@@ -8,6 +8,7 @@ import type { CausaDeAnulacionDeFactura } from '../../servicios/tipos-de-venta-c
 import { apiVentas, type Venta } from '../../servicios/ventas.api';
 import { hashDeLaOperacion } from '../hash-de-autorizacion';
 import { conAutorizacion, usarAutorizacion, type Autorizacion } from '../usar-autorizacion';
+import { olvidarAvisosDeLaDevolucion } from './avisos-de-la-devolucion';
 
 export interface AnulacionEscrita {
   motivo: string;
@@ -73,6 +74,7 @@ export function usarFichaDeDevolucion(devolucionId: string) {
     const porAnular = { devolucion: devolucion.value, venta: venta.value, escrita };
     const hecha = await enviar(async () => {
       devolucion.value = await anularConAutorizacion(autorizacion, porAnular);
+      olvidarAvisosDeLaDevolucion(devolucionId);
       avisos.exito(['Devolución anulada.', ...(devolucion.value.avisos ?? [])].join(' '));
     });
     if (hecha) abierta.value = false;

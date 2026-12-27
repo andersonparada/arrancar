@@ -5,9 +5,11 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
+import AvisosDelCobro from '../componentes/cobros/AvisosDelCobro.vue';
 import ConstanciaDeDevolucionDeVenta from '../componentes/devoluciones-de-venta/ConstanciaDeDevolucionDeVenta.vue';
 import VentanaDeAnularDevolucion from '../componentes/devoluciones-de-venta/VentanaDeAnularDevolucion.vue';
 import VentanaDeSegundaPersona from '../componentes/VentanaDeSegundaPersona.vue';
+import { avisosDeLaDevolucion } from '../composables/devoluciones-de-venta/avisos-de-la-devolucion';
 import { usarFichaDeDevolucion } from '../composables/devoluciones-de-venta/usar-ficha-de-devolucion';
 import { VENTANAS_CUENTAS_POR_COBRAR as textos } from '../textos';
 
@@ -27,6 +29,7 @@ const imprimir = () => window.print();
   <p v-if="cargando" role="status" class="py-10 text-center text-tierra-600 dark:text-tierra-300">Cargando…</p>
   <div v-else-if="devolucion && venta" class="space-y-4">
     <EncabezadoPagina class="print:hidden" :titulo="textos.venta.devolucion" :volver="volver" />
+    <AvisosDelCobro class="print:hidden" :avisos="avisosDeLaDevolucion(props.devolucionId)" />
     <ConstanciaDeDevolucionDeVenta :devolucion="devolucion" :venta="venta" :empresa="sesion.empresa?.nombre ?? ''" />
     <div class="flex flex-wrap justify-center gap-2 print:hidden">
       <BotonBase :icono="Printer" @click="imprimir">Imprimir</BotonBase>

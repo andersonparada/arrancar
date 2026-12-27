@@ -14,6 +14,7 @@ import { solicitarAceptacion } from '../aceptacion-de-devolucion';
 import { fechaDeHoy } from '../reglas-de-acciones';
 import { conAutorizacion, usarAutorizacion, type Autorizacion } from '../usar-autorizacion';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import { dejarAvisosDeLaDevolucion } from './avisos-de-la-devolucion';
 import { todoLoPorDevolver, vuelveTodaLaVenta } from './cuentas-de-devolucion';
 import { responsableQueAcepta } from './dinero-de-la-devolucion';
 import {
@@ -72,7 +73,7 @@ function aceptacionDe({ datos, venta, edicion, pedido }: Envio, usuarioId: strin
 async function registrar(autorizacion: Autorizacion, envio: Envio, usuarioId: string | undefined) {
   const { venta, pedido, resumen } = envio;
   const autorizacionDeAceptacionId = await aceptacionDe(envio, usuarioId);
-  return conAutorizacion(
+  const creada = await conAutorizacion(
     (autorizacionId) =>
       apiDevolucionesDeVenta.registrar(venta.id, { ...pedido, autorizacionId, autorizacionDeAceptacionId }),
     () =>
@@ -81,6 +82,8 @@ async function registrar(autorizacion: Autorizacion, envio: Envio, usuarioId: st
         ...{ detalle: resumen, devolucionDeVenta: { ...pedido, ventaId: venta.id } },
       }),
   );
+  dejarAvisosDeLaDevolucion(creada.id, creada.avisos);
+  return creada;
 }
 
 /** Revisa, confirma y registra; los errores del servidor vuelven a su campo. */
