@@ -9,9 +9,11 @@ import {
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 import type { AnimalDto } from '../aplicacion/dto/animal.dto.js';
-import { TODAS_LAS_CATEGORIAS } from '../dominio/categorias.js';
+import { categoriasDe } from '../dominio/categorias.js';
 import { PROPIEDADES, PROPOSITOS, SEXOS as SEXOS_DEL_DOMINIO } from '../dominio/datos-del-animal.js';
-import { ESPECIES_POR_OMISION } from '../dominio/especies.js';
+import { ESPECIES_MANEJADAS, type Especie } from '../dominio/especies.js';
+import { seLlamaPorNombre } from '../dominio/identificacion-del-animal.js';
+import { nombreDeCategoria } from '../dominio/nombres-de-categoria.js';
 
 /** El animal como sale en el Excel: con el fierro más reciente y lo que las referencias se llaman en el archivo. */
 export type AnimalParaExcel = AnimalDto & {
@@ -21,7 +23,15 @@ export type AnimalParaExcel = AnimalDto & {
 };
 
 const SEXOS = { hembra: 'Hembra', macho: 'Macho' };
-const ESPECIES = { bovino: 'Bovino', bubalino: 'Búfalo' };
+const ESPECIES: Readonly<Partial<Record<Especie, string>>> = {
+  bovino: 'Bovino',
+  bubalino: 'Búfalo',
+  ovino: 'Oveja',
+  caprino: 'Cabra',
+  equino: 'Caballo',
+  asnal: 'Burro',
+  mular: 'Mula o macho',
+};
 const NOMBRES_DE_PROPOSITO = {
   cria: 'Cría',
   leche: 'Leche',
@@ -33,11 +43,11 @@ const NOMBRES_DE_PROPOSITO = {
 };
 const NOMBRES_DE_PROPIEDAD = { propio: 'Propio', de_tercero: 'De un tercero', en_sociedad: 'En sociedad' };
 
-const NOMBRE_DE_CATEGORIA = (categoria: string) =>
-  (categoria.charAt(0).toUpperCase() + categoria.slice(1)).replace('_', ' ');
-const CATEGORIAS = Object.fromEntries(
-  TODAS_LAS_CATEGORIAS.map((categoria) => [categoria, NOMBRE_DE_CATEGORIA(categoria)]),
-);
+const opcionesDeEspecie = (especies: readonly Especie[]) =>
+  Object.fromEntries(especies.map((especie) => [especie, ESPECIES[especie] ?? especie]));
+
+const opcionesDeCategoria = (especies: readonly Especie[]) =>
+  Object.fromEntries(especies.flatMap(categoriasDe).map((categoria) => [categoria, nombreDeCategoria(categoria)]));
 
 interface OpcionesDeReferencias {
   fincas: () => Promise<OpcionDeReferencia[]>;
@@ -45,17 +55,18 @@ interface OpcionesDeReferencias {
   lotes: () => Promise<OpcionDeReferencia[]>;
 }
 
-const columnasDeIdentidad = (): Columna[] => [
-  { clave: 'arete', titulo: 'Arete', requerido: true, tipo: 'texto' },
+/** El arete deja de ser obligatorio si la empresa maneja animales que se llaman por su nombre. */
+const columnasDeIdentidad = (especies: readonly Especie[]): Columna[] => [
+  { clave: 'arete', titulo: 'Arete', requerido: !especies.some(seLlamaPorNombre), tipo: 'texto' },
   { clave: 'diio', titulo: 'DIIO', requerido: false, tipo: 'texto' },
   { clave: 'nombre', titulo: 'Nombre', requerido: false, tipo: 'texto' },
-  { clave: 'especie', titulo: 'Especie', requerido: true, tipo: 'lista', opciones: ESPECIES },
+  { clave: 'especie', titulo: 'Especie', requerido: true, tipo: 'lista', opciones: opcionesDeEspecie(especies) },
   { clave: 'sexo', titulo: 'Sexo', requerido: true, tipo: 'lista', opciones: SEXOS },
   { clave: 'castrado', titulo: 'Castrado', requerido: false, tipo: 'siNo' },
   { clave: 'razaNombre', titulo: 'Raza', requerido: false, tipo: 'texto' },
   { clave: 'fechaDeNacimiento', titulo: 'Fecha de nacimiento', requerido: false, tipo: 'fecha' },
   { clave: 'nacimientoEstimado', titulo: 'Nacimiento estimado', requerido: false, tipo: 'siNo' },
-  { clave: 'categoria', titulo: 'Categoría', requerido: false, tipo: 'lista', opciones: CATEGORIAS },
+  { clave: 'categoria', titulo: 'Categoría', requerido: false, tipo: 'lista', opciones: opcionesDeCategoria(especies) },
   { clave: 'proposito', titulo: 'Propósito', requerido: true, tipo: 'lista', opciones: NOMBRES_DE_PROPOSITO },
 ];
 
@@ -109,11 +120,10 @@ const columnasDeOrigen = (): Columna[] => [
  * Las columnas del Excel del inventario inicial, en el orden de la hoja. El origen no es una columna: va fijo en
  * `inventario_inicial`. La categoría, si se deja vacía, la propone el dominio por la edad.
  */
-export const columnasDeAnimales = (opciones: OpcionesDeReferencias): Columna[] => [
-  ...columnasDeIdentidad(),
-  ...columnasDeUbicacion(opciones),
-  ...columnasDeOrigen(),
-];
+export const columnasDeAnimales = (
+  opciones: OpcionesDeReferencias,
+  especies: readonly Especie[] = ESPECIES_MANEJADAS,
+): Columna[] => [...columnasDeIdentidad(especies), ...columnasDeUbicacion(opciones), ...columnasDeOrigen()];
 
 /** La forma de una fila del Excel; las reglas de negocio las revisa el mismo caso de uso del formulario. */
 export const esquemaFilaDeAnimal = z
@@ -121,7 +131,7 @@ export const esquemaFilaDeAnimal = z
     arete: textoOpcional(20),
     diio: textoOpcional(15),
     nombre: textoOpcional(60),
-    especie: z.enum(ESPECIES_POR_OMISION),
+    especie: z.enum(ESPECIES_MANEJADAS),
     sexo: z.enum(SEXOS_DEL_DOMINIO),
     castrado: z.boolean().default(false),
     razaNombre: textoOpcional(60),

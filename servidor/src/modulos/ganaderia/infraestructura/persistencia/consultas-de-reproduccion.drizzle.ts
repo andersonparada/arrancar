@@ -1,3 +1,4 @@
+import { areteONombre } from './arete-o-nombre.js';
 import { and, asc, desc, eq, gte, lte } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
@@ -27,11 +28,11 @@ const toros = alias(animales, 'toros');
 const columnasDeServicio = {
   id: servicios.id,
   hembraId: servicios.hembraId,
-  arete: animales.arete,
+  arete: areteONombre(animales),
   fecha: servicios.fecha,
   tipo: servicios.tipo,
   toroId: servicios.toroId,
-  toroArete: toros.arete,
+  toroArete: areteONombre(toros),
   toroExterno: servicios.toroExterno,
   responsable: servicios.responsable,
   jornadaId: servicios.jornadaId,
@@ -79,7 +80,7 @@ export class ConsultasDeServiciosDrizzle implements ConsultasDeServicios {
 const columnasDeDiagnostico = {
   id: diagnosticos.id,
   hembraId: diagnosticos.hembraId,
-  arete: animales.arete,
+  arete: areteONombre(animales),
   fecha: diagnosticos.fecha,
   metodo: diagnosticos.metodo,
   resultado: diagnosticos.resultado,
@@ -133,7 +134,7 @@ export class ConsultasDeDiagnosticosDrizzle implements ConsultasDeDiagnosticos {
 const columnasDeParto = {
   id: partos.id,
   madreId: partos.madreId,
-  arete: animales.arete,
+  arete: areteONombre(animales),
   fecha: partos.fecha,
   tipo: partos.tipo,
   criasVivas: partos.criasVivas,

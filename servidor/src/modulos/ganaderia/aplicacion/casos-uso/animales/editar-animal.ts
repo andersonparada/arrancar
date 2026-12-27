@@ -30,11 +30,15 @@ const cambiaLoQueFijaLaCategoria = (anterior: FichaDeAnimalDto, solicitud: Solic
   CAMPOS_QUE_FIJAN_LA_CATEGORIA.some((campo) => anterior[campo] !== solicitud[campo]);
 
 /** La madre y el padre solo se vuelven a leer si cambiaron: el animal puede ver una finca y su madre estar en otra. */
-const referenciasQueCambiaron = (solicitud: SolicitudDeEdicionDeAnimal, anterior: FichaDeAnimalDto) => ({
-  razaId: solicitud.razaId,
-  madreId: solicitud.madreId === anterior.madreId ? null : solicitud.madreId,
-  padreId: solicitud.padreId === anterior.padreId ? null : solicitud.padreId,
-});
+/** La madre y el padre se revisan si cambian, o los dos si cambia la especie del animal. */
+const referenciasQueCambiaron = (solicitud: SolicitudDeEdicionDeAnimal, anterior: FichaDeAnimalDto) => {
+  const todas = solicitud.especie !== anterior.especie;
+  return {
+    razaId: solicitud.razaId,
+    madreId: !todas && solicitud.madreId === anterior.madreId ? null : solicitud.madreId,
+    padreId: !todas && solicitud.padreId === anterior.padreId ? null : solicitud.padreId,
+  };
+};
 
 export class EditarAnimal {
   constructor(private readonly dependencias: DependenciasDeAnimales) {}

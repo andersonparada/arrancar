@@ -1,3 +1,4 @@
+import { areteONombre } from './arete-o-nombre.js';
 import { and, asc, desc, eq, gte, lte } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -13,7 +14,7 @@ const MAXIMO_DE_LA_LISTA = 1000;
 const columnas = {
   id: pesajes.id,
   animalId: pesajes.animalId,
-  arete: animales.arete,
+  arete: areteONombre(animales),
   fecha: pesajes.fecha,
   pesoKg: pesajes.pesoKg,
   metodo: pesajes.metodo,

@@ -1,3 +1,4 @@
+import { areteONombre } from './arete-o-nombre.js';
 import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -11,7 +12,7 @@ import { diagnosticos, servicios } from './servicios.tablas.js';
 const madre = alias(animales, 'madre');
 const columnasDeCria = {
   id: animales.id,
-  arete: animales.arete,
+  arete: areteONombre(animales),
   nombre: animales.nombre,
   madreArete: madre.arete,
   especie: animales.especie,

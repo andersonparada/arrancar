@@ -1,3 +1,4 @@
+import { areteONombre } from './arete-o-nombre.js';
 import { and, asc, desc, eq, gte, lte, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
@@ -22,7 +23,7 @@ const MAXIMO_DE_LA_LISTA = 1000;
 const columnas = {
   id: aplicaciones.id,
   animalId: aplicaciones.animalId,
-  arete: animales.arete,
+  arete: areteONombre(animales),
   fecha: aplicaciones.fecha,
   productoId: aplicaciones.productoId,
   productoNombre: productosSanitarios.nombre,
@@ -86,7 +87,7 @@ export class ConsultasAplicacionesDrizzle implements ConsultasAplicaciones {
     return transaccionEnCurso()
       .select({
         animalId: aplicaciones.animalId,
-        arete: animales.arete,
+        arete: areteONombre(animales),
         localidadId: animales.localidadId,
         retiroDeLecheHasta: leche,
         retiroDeCarneHasta: carne,
@@ -101,7 +102,7 @@ export class ConsultasAplicacionesDrizzle implements ConsultasAplicaciones {
           especie ? eq(animales.especie, especie as Especie) : undefined,
         ),
       )
-      .groupBy(aplicaciones.animalId, animales.arete, animales.localidadId)
+      .groupBy(aplicaciones.animalId, animales.arete, animales.especie, animales.nombre, animales.localidadId)
       .having(sql`${this.condicionDeRetiro(clase, leche, carne)}`)
       .orderBy(asc(animales.arete), asc(aplicaciones.animalId));
   }

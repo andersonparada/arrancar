@@ -1,4 +1,27 @@
 import { sumarDias } from '../../core/calendario/dominio/fecha-iso.js';
+import { RetiroSinConfirmar } from './errores-de-sanidad.js';
+import { CATALOGO_DE_ESPECIES, type Especie } from './especies.js';
+
+/** En estas especies los días del producto del catálogo valen; en las demás suelen ser de bovino. */
+const CON_RETIRO_DE_CATALOGO: ReadonlySet<Especie> = new Set(['bovino', 'bubalino']);
+
+/**
+ * Fuera de bovinos y búfalos, quien aplica confirma los días de retiro de la etiqueta: los de carne y, si la especie se
+ * ordeña, los de leche (se escribe 0 si no tiene).
+ * @throws RetiroSinConfirmar si falta alguno.
+ */
+export function exigirRetiroConfirmado(
+  especie: Especie,
+  { leche, carne }: { leche: number | null; carne: number | null },
+): void {
+  if (CON_RETIRO_DE_CATALOGO.has(especie)) return;
+  const { ordena, nombre } = CATALOGO_DE_ESPECIES[especie];
+  if (carne !== null && (!ordena || leche !== null)) return;
+  const cuales = ordena ? 'de carne y de leche' : 'de carne';
+  throw new RetiroSinConfirmar(
+    `En ${nombre} escriba los días de retiro ${cuales} que dice la etiqueta del producto (0 si no tiene).`,
+  );
+}
 
 /** Los días de retiro ya resueltos de una aplicación: los del producto, o los que corrigió quien aplicó (la etiqueta manda). */
 export interface DiasDeRetiro {

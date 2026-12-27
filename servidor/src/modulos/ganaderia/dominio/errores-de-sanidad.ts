@@ -5,6 +5,11 @@ export class AplicacionInvalida extends DatoInvalido {
   readonly codigo = 'aplicacion_invalida';
 }
 
+/** Fuera de bovinos y búfalos los días del catálogo no sirven: hay que escribir los de la etiqueta. */
+export class RetiroSinConfirmar extends DatoInvalido {
+  readonly codigo = 'retiro_sin_confirmar';
+}
+
 /** Un producto inactivo no se aplica: reactívelo o elija otro. */
 export class ProductoSanitarioInactivo extends ReglaDeNegocioInfringida {
   readonly codigo = 'producto_sanitario_inactivo';
