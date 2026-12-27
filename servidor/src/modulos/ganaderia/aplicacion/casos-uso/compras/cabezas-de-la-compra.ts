@@ -1,0 +1,73 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import type { Compra } from '../../../dominio/compra.js';
+import { CompraInvalida } from '../../../dominio/errores-de-salidas.js';
+import type { Lote } from '../../../dominio/lote.js';
+import { MovimientoDeLote } from '../../../dominio/movimiento-de-lote.js';
+import { exigirQueSePuedaQuitar } from '../../../dominio/saldo-diario.js';
+import type { LineaDeLoteComprada } from '../../dto/compra.dto.js';
+import { exigirCategoria, lotesBloqueados, vigentes } from '../movimientos-de-lote/libro-del-lote.js';
+import type { DependenciasDeCompras } from './dependencias-de-compras.js';
+
+type Libro = Pick<DependenciasDeCompras, 'lotes' | 'movimientos'>;
+
+/** La compra solo mete cabezas a lotes propios, abiertos, de su finca y desde que empezaron. */
+function exigirLoteQueReciba(lote: Lote, compra: Compra): void {
+  const { localidadId, fecha } = compra.instantanea();
+  const datos = lote.instantanea();
+  lote.exigirAbierto();
+  if (datos.localidadId !== localidadId) throw new CompraInvalida('El lote es de otra finca que la compra.');
+  if (datos.propiedad !== 'propio') throw new CompraInvalida('Lo comprado es propio: elija un lote propio.');
+  if (fecha < datos.fechaDeInicio) throw new CompraInvalida('La compra es anterior al inicio del lote.');
+}
+
+/** Suma al libro de cada lote las cabezas compradas. */
+export async function ingresarCabezas(
+  dependencias: Libro,
+  operador: Operador,
+  { compra, lineas }: { compra: Compra; lineas: LineaDeLoteComprada[] },
+): Promise<void> {
+  if (lineas.length === 0) return;
+  const lotes = await lotesBloqueados(
+    dependencias,
+    lineas.map((l) => l.loteId),
+  );
+  const { fecha, localidadId } = compra.instantanea();
+  const movimientos = lineas.map((linea, i) => {
+    exigirLoteQueReciba(lotes[i]!, compra);
+    exigirCategoria(lotes[i]!, linea.categoria);
+    return MovimientoDeLote.registrar(Identificador.desde(operador.empresaId), {
+      ...linea,
+      fecha,
+      localidadId,
+      tipo: 'compra',
+      detalle: null,
+      compraId: compra.id.valor,
+    });
+  });
+  await dependencias.movimientos.agregar(movimientos);
+}
+
+/**
+ * Al anular la compra, saca del libro lo que metió; si de eso ya salieron cabezas, dice qué anular antes.
+ * @throws SaldoDeLoteInsuficiente o LoteCerrado.
+ */
+export async function retirarCabezas(dependencias: Libro, compra: Compra): Promise<void> {
+  const suyos = await dependencias.movimientos.deLaCompra(compra.id.valor);
+  if (suyos.length === 0) return;
+  const loteIds = [...new Set(suyos.map((m) => m.instantanea().loteId))];
+  const lotes = await lotesBloqueados(dependencias, loteIds);
+  lotes.forEach((lote) => lote.exigirAbierto());
+  const quitadas = new Set(suyos.map((m) => m.id.valor));
+  for (const loteId of loteIds) {
+    const libro = await dependencias.movimientos.delLote(loteId);
+    exigirQueSePuedaQuitar(
+      vigentes(libro.filter((m) => !quitadas.has(m.id.valor))),
+      suyos.map((m) => m.instantanea()).filter((m) => m.loteId === loteId),
+    );
+  }
+  const { anuladoEn, anuladoPor, motivoDeAnulacion } = compra.instantanea();
+  const anulacion = { en: anuladoEn!, por: anuladoPor!, motivo: motivoDeAnulacion! };
+  suyos.forEach((movimiento) => movimiento.anular(anulacion));
+  await dependencias.movimientos.guardarAnulacion(suyos);
+}

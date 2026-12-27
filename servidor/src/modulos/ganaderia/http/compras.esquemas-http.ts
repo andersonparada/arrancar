@@ -8,6 +8,7 @@ import {
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
+import { MAXIMO_DE_CABEZAS } from '../dominio/movimiento-de-lote.js';
 import { esquemaAltaDeAnimal } from './animales.esquemas-http.js';
 import { MAXIMO_DE_ANIMALES_POR_SOLICITUD } from './lotes.esquemas-http.js';
 
@@ -35,6 +36,15 @@ const moneda = z
   .nullish()
   .transform((valor) => valor ?? null);
 
+const esquemaLineaDeLote = z
+  .object({
+    loteId: z.uuid(),
+    categoria: textoObligatorio(40),
+    cabezas: z.number().int().min(1).max(MAXIMO_DE_CABEZAS),
+    pesoTotalKg: decimalOpcional(2),
+  })
+  .strict();
+
 /** Forma de lo que llega al registrar una compra (hasta 1,000 animales); las reglas las revisa el dominio. */
 export const esquemaCompra = z
   .object({
@@ -52,7 +62,8 @@ export const esquemaCompra = z
     guiaDeMovilizacion: textoOpcional(40),
     fechaDeLaGuia: fechaOpcional(),
     observaciones: textoOpcional(500),
-    animales: z.array(esquemaAnimalComprado).min(1).max(MAXIMO_DE_ANIMALES_POR_SOLICITUD),
+    animales: z.array(esquemaAnimalComprado).max(MAXIMO_DE_ANIMALES_POR_SOLICITUD).default([]),
+    lineasDeLote: z.array(esquemaLineaDeLote).max(100).optional(),
     lineasDelLibro: z.array(esquemaLineaDelLibro).max(50).default([]),
   })
   .strict();

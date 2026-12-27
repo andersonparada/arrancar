@@ -21,6 +21,11 @@ export interface SalidaDeCabezas {
   detalleDeCausa: string | null;
   claveDeCaptura: string | null;
   renglon: number;
+  ventaId?: string | null;
+  pesoKg?: string | null;
+  observaciones?: string | null;
+  /** Se forzó un retiro de carne vigente (con su auditoría). */
+  retiroForzado?: boolean;
 }
 
 /** La línea del libro que acompaña a la baja. */
@@ -49,11 +54,12 @@ export class SalidasDeLote {
   /** @throws BajaInvalida o MuerteSinCausa si los datos no cumplen las reglas del tipo de baja. */
   async registrar(operador: Operador, salida: SalidaDeCabezas): Promise<Baja> {
     const { repositorio, movimientos } = this.dependencias;
-    const { lote, claveDeCaptura, renglon, ...datos } = salida;
+    const { lote, claveDeCaptura, renglon, retiroForzado, ...datos } = salida;
+    const completos = { ventaId: null, pesoKg: null, observaciones: null, ...datos };
     const baja = Baja.registrar(
       Identificador.desde(operador.empresaId),
-      { ...datos, animalId: null, loteId: lote.id.valor, ventaId: null, pesoKg: null, observaciones: null },
-      false,
+      { ...completos, animalId: null, loteId: lote.id.valor },
+      retiroForzado ?? false,
     );
     await repositorio.agregar(baja);
     await movimientos.agregar([lineaDe(baja, salida)]);
@@ -89,7 +95,7 @@ export class SalidasDeLote {
     datos: { baja: Baja; lote: Lote; evento: typeof BajaRegistrada | typeof BajaAnulada },
   ): Promise<void> {
     const { baja, lote, evento: Evento } = datos;
-    const { id, fecha, tipo, causa, cabezas } = baja.instantanea();
+    const { id, fecha, tipo, causa, cabezas, ventaId, pesoKg } = baja.instantanea();
     const { especie, localidadId, propiedad } = lote.instantanea();
     const evento = new Evento({
       empresaId: operador.empresaId,
@@ -101,6 +107,8 @@ export class SalidasDeLote {
       cabezas,
       tipo,
       ...(causa === null ? {} : { causa }),
+      ...(ventaId === null ? {} : { ventaId }),
+      ...(pesoKg === null ? {} : { pesoKg }),
       soporte: soporteDeBaja({ tipo, causa }, []),
       propiedad: propiedad!,
     });

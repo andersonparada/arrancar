@@ -7,6 +7,7 @@ import {
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
+import { MAXIMO_DE_CABEZAS } from '../dominio/movimiento-de-lote.js';
 import { CAUSAS_DE_BAJA, CLASES_DE_DOCUMENTO, TIPOS_DE_BAJA } from '../dominio/tipos-de-salida.js';
 import { forzarRetiro } from './leche.esquemas-http.js';
 
@@ -19,19 +20,36 @@ const TIPOS_SIN_VENTA = [
   'devolucion_al_propietario',
 ] as const;
 
-/** Forma de lo que llega al dar de baja un animal; la venta tiene su propia ruta. Las reglas las revisa el dominio. */
-export const esquemaBaja = z
+const datosDeBaja = {
+  fecha: fechaObligatoria(),
+  tipo: opcionObligatoria(TIPOS_SIN_VENTA),
+  causa: opcionOpcional(CAUSAS_DE_BAJA),
+  detalleDeCausa: textoOpcional(300),
+  pesoKg: decimalOpcional(2),
+  observaciones: textoOpcional(500),
+  forzarRetiro,
+};
+
+const esquemaBajaDeAnimal = z.object({ animalId: z.uuid(), ...datosDeBaja }).strict();
+
+const esquemaBajaDeCabezas = z
   .object({
-    animalId: z.uuid(),
-    fecha: fechaObligatoria(),
-    tipo: opcionObligatoria(TIPOS_SIN_VENTA),
-    causa: opcionOpcional(CAUSAS_DE_BAJA),
-    detalleDeCausa: textoOpcional(300),
-    pesoKg: decimalOpcional(2),
-    observaciones: textoOpcional(500),
-    forzarRetiro,
+    loteId: z.uuid(),
+    categoria: textoObligatorio(40),
+    cabezas: z.number().int().min(1).max(MAXIMO_DE_CABEZAS),
+    claveDeCaptura: z
+      .uuid()
+      .nullish()
+      .transform((clave) => clave ?? null),
+    ...datosDeBaja,
   })
   .strict();
+
+/**
+ * Forma de lo que llega al dar de baja un animal o cabezas de un lote; la venta tiene su propia ruta. Las reglas las
+ * revisa el dominio.
+ */
+export const esquemaBaja = z.union([esquemaBajaDeAnimal, esquemaBajaDeCabezas]);
 
 export const esquemaParamsBaja = z.object({ bajaId: z.uuid() });
 

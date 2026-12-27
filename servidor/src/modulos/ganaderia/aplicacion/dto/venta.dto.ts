@@ -49,10 +49,18 @@ export interface FichaDeVentaDto extends VentaDto {
   documentos: DocumentoDeRespaldoDto[];
 }
 
+export interface LineaDeLoteVendida {
+  loteId: string;
+  categoria: string;
+  cabezas: number;
+}
+
 /** Lo que cambia de un animal al venderse; el peso, el precio y la guía son de toda la venta. */
 export interface SolicitudDeVenta {
   fecha: string;
   animalIds: string[];
+  /** Cabezas de lotes por cabezas; una venta lleva esto o animales, no los dos. */
+  lineasDeLote?: LineaDeLoteVendida[];
   clienteId: string | null;
   /** El nombre del comprador sin registrar; con `clienteId` se ignora (el nombre sale del tercero). */
   cliente: string | null;

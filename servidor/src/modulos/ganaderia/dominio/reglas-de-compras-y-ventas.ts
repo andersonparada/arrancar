@@ -51,3 +51,11 @@ export function exigirDatosComunes(datos: DatosComunesDeSalida, Fallo: ErrorDeDa
   if (datos.fechaDeLaGuia !== null && datos.guiaDeMovilizacion === null)
     throw new Fallo('La fecha de la guía necesita el número de la guía.');
 }
+
+/** Una compra o una venta es de animales con arete o de cabezas de lotes, nunca de los dos ni de ninguno. */
+export function exigirUnaSolaForma(
+  { animales, lineas }: { animales: number; lineas: number },
+  Invalida: new (mensaje: string) => Error,
+): void {
+  if (animales > 0 === lineas > 0) throw new Invalida('Elija animales o cabezas de lotes, no los dos ni ninguno.');
+}

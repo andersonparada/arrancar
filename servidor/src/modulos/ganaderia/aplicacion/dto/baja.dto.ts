@@ -50,6 +50,14 @@ export interface SolicitudDeBaja {
   forzarRetiro: { motivo: string } | null;
 }
 
+/** La baja de cabezas de un lote por cabezas. */
+export type SolicitudDeBajaDeLote = Omit<SolicitudDeBaja, 'animalId'> & {
+  loteId: string;
+  categoria: string;
+  cabezas: number;
+  claveDeCaptura: string | null;
+};
+
 /** Lo que responde dar de baja: la baja y lo que conviene avisar. */
 export interface ResultadoDeBaja {
   baja: FichaDeBajaDto;

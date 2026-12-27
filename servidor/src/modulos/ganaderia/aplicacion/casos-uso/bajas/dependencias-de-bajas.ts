@@ -1,3 +1,4 @@
+import type { RetirosDeLotes } from '../../puertos/retiros-de-lotes.js';
 import type { RepositorioLotes } from '../../puertos/repositorio-lotes.js';
 import type { RepositorioMovimientosDeLote } from '../../puertos/repositorio-movimientos-de-lote.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
@@ -21,6 +22,8 @@ export interface DependenciasDeBajas {
   /** El libro de cabezas y los lotes: para las bajas de cabezas de un lote. */
   movimientos: RepositorioMovimientosDeLote;
   lotes: RepositorioLotes;
+  /** Para el retiro de carne de un lote. */
+  retiros: RetirosDeLotes;
   unidadDeTrabajo: UnidadDeTrabajo;
   repositorio: RepositorioBajas;
   consultas: ConsultasBajas;

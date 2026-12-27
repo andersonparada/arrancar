@@ -48,8 +48,16 @@ export interface AnimalDeCompraDto {
   estado: string;
 }
 
+export interface LineaDeLoteComprada {
+  loteId: string;
+  categoria: string;
+  cabezas: number;
+  pesoTotalKg: string | null;
+}
+
 export interface FichaDeCompraDto extends CompraDto {
   animales: AnimalDeCompraDto[];
+  lineasDeLote?: (LineaDeLoteComprada & { loteCodigo: string })[];
   lineas: LineaDeCompraDto[];
   documentos: DocumentoDeRespaldoDto[];
 }
@@ -79,6 +87,8 @@ export interface SolicitudDeCompra {
   fechaDeLaGuia: string | null;
   observaciones: string | null;
   animales: SolicitudDeAnimalComprado[];
+  /** Cabezas que entran a lotes por cabezas; una compra lleva esto o animales, no los dos. */
+  lineasDeLote?: LineaDeLoteComprada[];
   lineasDelLibro: LineaDelLibroSolicitada[];
 }
 

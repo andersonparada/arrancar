@@ -8,6 +8,8 @@ import type { ConsultasPesajes } from '../../puertos/consultas-pesajes.js';
 import type { LineasDeCompras } from '../../puertos/lineas-de-compras.js';
 import type { PermisosDelOperador } from '../../puertos/eventos-de-jornadas.js';
 import type { RegimenDeLaEmpresa } from '../../puertos/referencias-de-leche.js';
+import type { RepositorioLotes } from '../../puertos/repositorio-lotes.js';
+import type { RepositorioMovimientosDeLote } from '../../puertos/repositorio-movimientos-de-lote.js';
 import type { RepositorioCompras } from '../../puertos/repositorio-de-salidas.js';
 import type { DarDeAltaAnimal } from '../animales/dar-de-alta-animal.js';
 import type { DependenciasDeAnimales } from '../animales/dependencias-de-animales.js';
@@ -30,6 +32,9 @@ export interface DependenciasDeCompras {
   permisos: PermisosDelOperador;
   correlativos: Correlativos;
   hato: DependenciasDeAnimales;
+  /** Los lotes y su libro, para las compras de cabezas. */
+  lotes: RepositorioLotes;
+  movimientos: RepositorioMovimientosDeLote;
   /** Los pesajes de los animales de la compra, que se borran con ellos y se auditan uno por uno. */
   pesajes: Pick<ConsultasPesajes, 'delAnimal'>;
   altas: Pick<DarDeAltaAnimal, 'registrar'>;
