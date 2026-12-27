@@ -54,8 +54,9 @@ export class AnularTraslado {
     const { restituciones } = this.dependencias;
     const { id, fecha, loteId, localidadDeOrigenId, cabezas } = traslado.instantanea();
     const ubicaciones = await restituciones.ubicacionesDelTraslado(id.valor);
-    // Sin ubicaciones ni filas del libro a la vista, es de cabezas y sus lotes ya no se ven.
-    if (ubicaciones.length === 0) throw new LoteFueraDeLaVista();
+    // Sin ubicaciones ni filas del libro a la vista y con lote, es de cabezas y sus lotes ya no se ven. Un traslado de
+    // animales sueltos sin ubicaciones a la vista es uno cuyos animales ya se fueron a otra parte.
+    if (ubicaciones.length === 0 && loteId !== null) throw new LoteFueraDeLaVista();
     if (ubicaciones.length !== cabezas || ubicaciones.some((ubicacion) => ubicacion.hasta !== null))
       throw new TrasladoNoEsElUltimo('Después de este traslado hubo otro movimiento de alguno de sus animales.');
     exigirSinLotesDeOtraFinca(ubicaciones, { loteId, localidadDeOrigenId });
