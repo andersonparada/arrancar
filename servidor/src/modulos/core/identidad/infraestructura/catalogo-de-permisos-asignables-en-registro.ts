@@ -15,7 +15,7 @@ export class CatalogoDePermisosAsignablesEnRegistro implements CatalogoDePermiso
       .listar()
       .flatMap((modulo) =>
         modulo.permisos
-          .filter((permiso) => !permiso.soloSuperacceso)
+          .filter((permiso) => !permiso.soloSuperacceso && !permiso.enPreparacion)
           .map(({ clave, descripcion, requiereModulo, conAlgunModulo }) => ({
             clave,
             descripcion,

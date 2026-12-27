@@ -7,7 +7,15 @@ import type { RequisitoDeModulos } from './requisito-de-modulos.js';
 
 export type { DefinicionPasoDePuestaEnMarcha };
 
-export interface DefinicionPermiso extends RequisitoDeModulos {
+/**
+ * Lo que un módulo ya atiende en el servidor y todavía no tiene pantallas: no se ofrece (ni en los permisos que se
+ * asignan ni en la configuración que se edita) hasta que se publica quitando la marca.
+ */
+export interface EnPreparacion {
+  enPreparacion?: boolean;
+}
+
+export interface DefinicionPermiso extends RequisitoDeModulos, EnPreparacion {
   /** Clave con forma `<modulo>.<recurso>.<accion>` o `<modulo>.<accion>`. */
   clave: string;
   descripcion: string;
@@ -66,7 +74,7 @@ export type NivelConfiguracion = 'instalacion' | 'cuenta' | 'empresa';
  * Variable de configuración de un módulo. El valor efectivo se resuelve de la
  * más específica a la más general: empresa → cuenta → instalación → predeterminado.
  */
-export interface DefinicionConfiguracion<T = unknown> extends RequisitoDeModulos {
+export interface DefinicionConfiguracion<T = unknown> extends RequisitoDeModulos, EnPreparacion {
   /** Clave con forma `<modulo>.<grupo>.<nombre>`, p. ej. `ganado.identificacion.formato_arete`. */
   clave: string;
   descripcion: string;

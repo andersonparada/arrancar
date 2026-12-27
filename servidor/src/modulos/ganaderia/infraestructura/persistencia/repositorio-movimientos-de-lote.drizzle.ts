@@ -1,0 +1,96 @@
+import { and, asc, eq, inArray } from 'drizzle-orm';
+import { Identificador } from '../../../core/compartido/dominio/identificador.js';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type {
+  MovimientoGuardado,
+  RepositorioMovimientosDeLote,
+} from '../../aplicacion/puertos/repositorio-movimientos-de-lote.js';
+import { MovimientoDeLote } from '../../dominio/movimiento-de-lote.js';
+import { lotes } from './lotes.tablas.js';
+import { movimientosDeLote as tabla } from './movimientos-de-lote.tablas.js';
+
+type Fila = typeof tabla.$inferSelect;
+
+function aEntidad({ id, empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...campos }: Fila) {
+  return MovimientoDeLote.reconstruir({
+    ...campos,
+    id: Identificador.desde(id),
+    empresaId: Identificador.desde(empresaId),
+  });
+}
+
+function aFila(movimiento: MovimientoDeLote): typeof tabla.$inferInsert {
+  const { id, empresaId, ...datos } = movimiento.instantanea();
+  return { ...datos, id: id.valor, empresaId: empresaId.valor };
+}
+
+export class RepositorioMovimientosDeLoteDrizzle implements RepositorioMovimientosDeLote {
+  async bloquear(loteIds: string[]): Promise<void> {
+    await transaccionEnCurso()
+      .select({ id: lotes.id })
+      .from(lotes)
+      .where(inArray(lotes.id, loteIds))
+      .orderBy(asc(lotes.id))
+      .for('update');
+  }
+
+  async delLote(loteId: string): Promise<MovimientoDeLote[]> {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(tabla)
+      .where(eq(tabla.loteId, loteId))
+      .orderBy(asc(tabla.fecha), asc(tabla.creadoEn), asc(tabla.renglon), asc(tabla.id));
+    return filas.map(aEntidad);
+  }
+
+  async buscar(movimientoId: string): Promise<MovimientoDeLote | null> {
+    const [fila] = await transaccionEnCurso().select().from(tabla).where(eq(tabla.id, movimientoId));
+    return fila ? aEntidad(fila) : null;
+  }
+
+  async porClave(claveDeCaptura: string): Promise<MovimientoGuardado[]> {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(tabla)
+      .where(eq(tabla.claveDeCaptura, claveDeCaptura))
+      .orderBy(asc(tabla.renglon));
+    return filas.map((fila) => ({ movimiento: aEntidad(fila), registradoPor: fila.creadoPor }));
+  }
+
+  async delPar(parId: string): Promise<MovimientoDeLote[]> {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(tabla)
+      .where(eq(tabla.parId, parId))
+      .orderBy(asc(tabla.renglon));
+    return filas.map(aEntidad);
+  }
+
+  async deLaBaja(bajaId: string): Promise<MovimientoDeLote | null> {
+    const [fila] = await transaccionEnCurso().select().from(tabla).where(eq(tabla.bajaId, bajaId));
+    return fila ? aEntidad(fila) : null;
+  }
+
+  async deLaCompra(compraId: string): Promise<MovimientoDeLote[]> {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(tabla)
+      .where(and(eq(tabla.compraId, compraId), eq(tabla.estado, 'vigente')))
+      .orderBy(asc(tabla.loteId), asc(tabla.id));
+    return filas.map(aEntidad);
+  }
+
+  async agregar(movimientos: MovimientoDeLote[]): Promise<void> {
+    if (movimientos.length > 0) await transaccionEnCurso().insert(tabla).values(movimientos.map(aFila));
+  }
+
+  async guardarAnulacion(movimientos: MovimientoDeLote[]): Promise<void> {
+    for (const movimiento of movimientos) {
+      const { id, estado, anuladoEn, anuladoPor, motivoDeAnulacion } = movimiento.instantanea();
+      await transaccionEnCurso()
+        .update(tabla)
+        .set({ estado, anuladoEn, anuladoPor, motivoDeAnulacion })
+        .where(eq(tabla.id, id.valor));
+    }
+  }
+}

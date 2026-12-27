@@ -12,7 +12,8 @@ export const permisosDeSoporte: PermisosDeSoporte = {
   },
   soloEmpresa: {
     'ganaderia.animales': ['crear', 'editar', 'eliminar', 'importar'],
-    'ganaderia.lotes': ['editar'],
+    'ganaderia.lotes': ['editar', 'anular'],
+    'ganaderia.muertes': ['crear'],
     'ganaderia.traslados': ['crear', 'anular'],
     'ganaderia.jornadas': ['crear', 'editar', 'eliminar'],
     'ganaderia.pesajes': ['crear', 'editar', 'eliminar'],

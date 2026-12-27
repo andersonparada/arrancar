@@ -20,6 +20,7 @@ import { rutasDeLeche } from './composicion/leche.js';
 import { rutasDeCierre } from './composicion/cierre.js';
 import { escucharALosLibros } from './composicion/escuchas-de-los-libros.js';
 import { rutasDeBajas, rutasDeCompras, rutasDeVentas } from './composicion/salidas.js';
+import { permisosDeLotes } from './permisos-de-lotes.js';
 import { permisosDeSalidas } from './permisos-de-salidas.js';
 import { rutasDeSuministros } from './composicion/suministros.js';
 import { rutasDeConteos } from './composicion/conteos.js';
@@ -169,6 +170,7 @@ export const moduloGanaderia: DefinicionModulo = {
     },
     ...permisosDeConteos,
     ...permisosDeReportes,
+    ...permisosDeLotes,
     // generador: permisos
   ],
   configuracion: conEtiquetas(configuracionDeGanaderia, ETIQUETAS_DE_GANADERIA),

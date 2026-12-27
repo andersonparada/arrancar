@@ -5,6 +5,7 @@ import { configuracion } from '../../core/configuracion/contexto.js';
 import type { ConfiguracionDeGanaderia } from '../aplicacion/puertos/configuracion-de-ganaderia.js';
 import type { Especie, ParametrosDeEspecie } from '../dominio/especies.js';
 import type { ValoresPorEspecie } from '../dominio/parametros-de-especie.js';
+import { TOPES_POR_OMISION, type TopeDeMortalidad } from '../dominio/tope-de-mortalidad.js';
 
 /** La clave de configuración de cada parámetro por especie (los que el sistema no usa no se configuran). */
 const CLAVES_DE_PARAMETROS: Readonly<Partial<Record<keyof ParametrosDeEspecie, string>>> = {
@@ -28,6 +29,21 @@ export class ConfiguracionDeGanaderiaEnConfiguracion implements ConfiguracionDeG
     const claveDeConfiguracion = CLAVES_DE_PARAMETROS[clave];
     if (!claveDeConfiguracion) return {};
     return configuracion.lector.obtener<ValoresPorEspecie>(claveDeConfiguracion, { cuentaId, empresaId });
+  }
+
+  async topeDeMortalidad({ cuentaId, empresaId }: Operador, especie: Especie): Promise<TopeDeMortalidad> {
+    const leer = (nombre: string) =>
+      configuracion.lector.obtener<ValoresPorEspecie>(`ganaderia.lotes.mortalidad_sin_causa_${nombre}`, {
+        cuentaId,
+        empresaId,
+      });
+    const porOmision = TOPES_POR_OMISION[especie] ?? { porcentaje: 0, cabezas: 0 };
+    const porcentajes = await leer('porcentaje');
+    const cabezas = await leer('cabezas');
+    return {
+      porcentaje: porcentajes[especie] ?? porOmision.porcentaje,
+      cabezas: cabezas[especie] ?? porOmision.cabezas,
+    };
   }
 
   alcancePredeterminadoDeConteo({ cuentaId, empresaId }: Operador): Promise<AlcanceDeConteo> {

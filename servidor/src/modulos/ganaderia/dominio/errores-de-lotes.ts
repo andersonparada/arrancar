@@ -13,6 +13,8 @@ export type HistoriaDelLote = {
   ultimaSalida: string | null;
   /** El primer traslado vigente del lote entero a otra finca. */
   primerTraslado: string | null;
+  /** Si el lote ya tuvo cabezas alguna vez, aunque hoy no las tenga. */
+  conHistoria?: boolean;
 };
 
 /** Un lote tiene una sola especie: no recibe animales de otra. */

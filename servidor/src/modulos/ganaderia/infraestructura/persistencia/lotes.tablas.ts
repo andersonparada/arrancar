@@ -6,6 +6,8 @@ import { enSql, textoRecortado } from '../../../core/base-datos/restricciones.js
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/accesos-a-localidades.tablas.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
+import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
+import type { Propiedad } from '../../dominio/datos-del-animal.js';
 import { ESPECIES, type Especie } from '../../dominio/especies.js';
 import {
   ESTADOS_DE_LOTE,
@@ -13,7 +15,9 @@ import {
   type EstadoDeLote,
   type FinalidadDeLote,
 } from '../../dominio/finalidades-de-lote.js';
+import type { ManejoDeLote } from '../../dominio/manejo-de-lote.js';
 import { esquemaGanaderia } from './esquema.tablas.js';
+import { reglasDeManejo } from './lotes.restricciones.js';
 
 /**
  * Los lotes de manejo de cada empresa; con metas es un plan de levante. Una sola especie por lote. Además de la
@@ -40,6 +44,12 @@ export const lotes = esquemaGanaderia.table(
     estado: text().$type<EstadoDeLote>().default('abierto').notNull(),
     fechaDeCierre: date(),
     observaciones: text(),
+    manejo: text().$type<ManejoDeLote>().default('por_animal').notNull(),
+    propiedad: text().$type<Propiedad>(),
+    propietarioId: uuid().references(() => terceros.id),
+    propietario: text(),
+    porcentajePropio: numeric({ precision: 5, scale: 2 }),
+    lineaGenetica: text(),
     ...marcasDeTiempo,
     ...autoria,
   },
@@ -64,6 +74,7 @@ export const lotes = esquemaGanaderia.table(
     check('lotes_cierre_con_estado', sql`(${t.estado} = 'cerrado') = (${t.fechaDeCierre} is not null)`),
     check('lotes_cierre_posterior', sql`${t.fechaDeCierre} is null or ${t.fechaDeCierre} >= ${t.fechaDeInicio}`),
     check('lotes_observaciones_largo', textoRecortado(t.observaciones, 500)),
+    ...reglasDeManejo(t),
     politicaPorEmpresa(),
     politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),
   ],

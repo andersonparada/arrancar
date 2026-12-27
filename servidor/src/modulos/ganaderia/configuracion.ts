@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
 import { indicadores } from './configuracion-de-indicadores.js';
+import { configuracionDeLotes } from './configuracion-de-lotes.js';
 import { ALCANCES_DE_CONTEO } from './dominio/conteo.js';
 import {
   CATALOGO_DE_ESPECIES,
@@ -201,4 +202,5 @@ export const configuracionDeGanaderia: DefinicionConfiguracion[] = [
   ...indicadores,
   ...cierre,
   ...operacion,
+  ...configuracionDeLotes,
 ];

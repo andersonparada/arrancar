@@ -2,14 +2,16 @@ import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { CambioSinEfecto } from './errores-de-animales.js';
 import { EspecieDistintaDelLote, LoteCerrado, LoteInvalido, type HistoriaDelLote } from './errores-de-lotes.js';
+import { LoteDeOtroManejo } from './errores-de-movimientos.js';
 import type { Especie } from './especies.js';
 import type { EstadoDeLote, FinalidadDeLote } from './finalidades-de-lote.js';
+import { cambiaDeManejo, manejoValido, POR_ANIMAL, type DatosDeManejo } from './manejo-de-lote.js';
 import { datosDeLoteValidos, exigirInicioConLaHistoria } from './reglas-del-lote.js';
 
 export type LoteId = Identificador<'Lote'>;
 
 /** Lo que se corrige de un lote mientras vive: ni la finca ni la especie cambian (la finca solo con un traslado). */
-export interface DatosEditablesDeLote {
+export interface DatosEditablesDeLote extends Partial<DatosDeManejo> {
   codigo: string;
   nombre: string;
   finalidad: FinalidadDeLote;
@@ -26,7 +28,7 @@ export interface DatosDeLote extends DatosEditablesDeLote {
   localidadId: string;
 }
 
-export interface PropiedadesDeLote extends DatosDeLote {
+export interface PropiedadesDeLote extends Omit<DatosDeLote, keyof DatosDeManejo>, DatosDeManejo {
   id: LoteId;
   empresaId: Identificador<'Empresa'>;
   estado: EstadoDeLote;
@@ -43,6 +45,7 @@ export class Lote extends Entidad<LoteId> {
     return new Lote({
       ...datos,
       ...datosDeLoteValidos(datos),
+      ...manejoValido(datos.especie, { ...POR_ANIMAL, ...datos }),
       empresaId,
       id: Identificador.nuevo(),
       estado: 'abierto',
@@ -54,11 +57,17 @@ export class Lote extends Entidad<LoteId> {
     return new Lote(propiedades);
   }
 
-  /** @throws LoteCerrado si está cerrado; LoteInvalido si un dato no cumple o el inicio deja afuera su historia. */
+  /**
+   * @throws LoteCerrado si está cerrado; LoteInvalido si un dato no cumple, el inicio deja afuera su historia o se
+   *   cambia el manejo o la propiedad de un lote que ya tuvo cabezas.
+   */
   cambiarDatos(datos: DatosEditablesDeLote, historia: HistoriaDelLote): void {
     this.exigirAbierto();
     exigirInicioConLaHistoria(datos.fechaDeInicio, historia);
-    this.propiedades = { ...this.propiedades, ...datos, ...datosDeLoteValidos(datos) };
+    const manejo = manejoValido(this.propiedades.especie, { ...this.propiedades, ...datos });
+    if (historia.conHistoria && cambiaDeManejo(this.propiedades, manejo))
+      throw new LoteInvalido('El lote ya tuvo cabezas: no se cambia cómo se lleva ni de quién son.');
+    this.propiedades = { ...this.propiedades, ...datos, ...datosDeLoteValidos(datos), ...manejo };
   }
 
   /** @throws CambioSinEfecto si ya estaba cerrado; LoteInvalido si la fecha es anterior al inicio o a la última salida. */
@@ -77,11 +86,22 @@ export class Lote extends Entidad<LoteId> {
     this.propiedades = { ...this.propiedades, estado: 'abierto', fechaDeCierre: null };
   }
 
-  /** @throws LoteCerrado si no recibe animales; EspecieDistintaDelLote si el animal es de otra especie. */
+  /**
+   * @throws LoteCerrado si no recibe animales; EspecieDistintaDelLote si el animal es de otra especie;
+   *   LoteDeOtroManejo si el lote se lleva por cabezas.
+   */
   exigirQueAdmita(especie: Especie): void {
     this.exigirAbierto();
+    if (this.propiedades.manejo === 'por_cabezas')
+      throw new LoteDeOtroManejo('Ese lote se lleva por cabezas: no recibe animales con arete.');
     if (especie !== this.propiedades.especie)
       throw new EspecieDistintaDelLote('Un lote es de una sola especie: ese animal es de otra.');
+  }
+
+  /** @throws LoteDeOtroManejo si el lote se lleva por animal. */
+  exigirPorCabezas(): void {
+    if (this.propiedades.manejo !== 'por_cabezas')
+      throw new LoteDeOtroManejo('Ese lote se lleva animal por animal: no admite cabezas sueltas.');
   }
 
   /** @throws LoteCerrado si el lote está cerrado. */

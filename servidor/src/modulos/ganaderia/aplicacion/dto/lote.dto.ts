@@ -1,3 +1,5 @@
+import type { DatosDeManejo, ManejoDeLote } from '../../dominio/manejo-de-lote.js';
+import type { Propiedad } from '../../dominio/propiedad.js';
 import type { Especie } from '../../dominio/especies.js';
 import type { ProyeccionALaMeta } from '../../dominio/ganancia-diaria.js';
 import type { EstadoDeLote, FinalidadDeLote } from '../../dominio/finalidades-de-lote.js';
@@ -18,7 +20,14 @@ export interface LoteDto {
   estado: EstadoDeLote;
   fechaDeCierre: string | null;
   observaciones: string | null;
-  /** Los animales vigentes en el lote. */
+  /** Cómo se llevan las cabezas; la propiedad y el dueño solo van en los lotes por cabezas. */
+  manejo: ManejoDeLote;
+  propiedad: Propiedad | null;
+  propietarioId: string | null;
+  propietario: string | null;
+  porcentajePropio: string | null;
+  lineaGenetica: string | null;
+  /** Los animales vigentes en el lote o, por cabezas, su saldo. */
   cabezas: number;
 }
 
@@ -58,10 +67,18 @@ export interface AnimalDelLoteDto {
 
 export interface FichaDeLoteDto extends LoteDto {
   animales: AnimalDelLoteDto[];
+  /** El saldo de hoy por categoría, solo en los lotes por cabezas. */
+  saldos: { categoria: string; cabezas: number }[];
 }
 
-/** Lo que se recibe para registrar un lote, ya validado en su forma. */
-export type SolicitudDeLote = Omit<LoteDto, 'id' | 'localidadNombre' | 'estado' | 'fechaDeCierre' | 'cabezas'>;
+type CampoDeManejo = keyof DatosDeManejo;
+
+/** Lo que se recibe para registrar un lote, ya validado en su forma; sin manejo es por animal. */
+export type SolicitudDeLote = Omit<
+  LoteDto,
+  'id' | 'localidadNombre' | 'estado' | 'fechaDeCierre' | 'cabezas' | CampoDeManejo
+> &
+  Partial<DatosDeManejo>;
 
 /** Lo que se corrige de un lote: ni la finca ni la especie cambian. */
 export type SolicitudDeEdicionDeLote = Omit<SolicitudDeLote, 'localidadId' | 'especie'>;

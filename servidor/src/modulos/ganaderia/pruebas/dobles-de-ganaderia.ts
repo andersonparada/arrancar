@@ -1,3 +1,4 @@
+import { TOPES_POR_OMISION, type TopeDeMortalidad } from '../dominio/tope-de-mortalidad.js';
 import type { AlcanceDeConteo } from '../dominio/conteo.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { ArticuloLigable, ArticulosDeInventarios } from '../aplicacion/puertos/articulos-de-inventarios.js';
@@ -29,6 +30,10 @@ export class ConfiguracionDeGanaderiaFija implements ConfiguracionDeGanaderia {
 
   /** Lo que dice `ganaderia.ubicacion.potrero_obligatorio`. */
   exigePotrero = false;
+
+  async topeDeMortalidad(_operador: unknown, especie: Especie): Promise<TopeDeMortalidad> {
+    return TOPES_POR_OMISION[especie] ?? { porcentaje: 0, cabezas: 0 };
+  }
 
   async potreroObligatorio(): Promise<boolean> {
     return this.exigePotrero;
