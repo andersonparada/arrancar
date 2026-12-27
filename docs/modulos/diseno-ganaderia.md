@@ -1286,6 +1286,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAV-0d** | Diseño de GA-2 (valoración y contabilidad) con el contador | arquitecto | GAN-9 | G-2 a G-10, dictamen §8, GP-10, GP-11 |
 | GAV-1… | Valoración, prorrateo, eventos contables, valor razonable (§10) | backend y frontend | GAV-0d | — |
 | **GAN-Ea** (HECHO 2026-12-27, servidor y pantallas) | Ovejas, cabras, caballos, burros y mulas por animal. Migración `0027_gan_ea_especies` de Ganadería. Decisiones y pendientes en «GAN-Ea hecho», al final | backend + frontend | GAN-11, GAN-12 | — |
+| **GAN-Eb1** (HECHO 2026-12-27, servidor E-b1 a E-b4, sin pantallas y sin ofrecerse) | Lotes por cabezas: libro diario, muertes con tope, pasar cabezas, sanidad y retiro del lote, compra, venta y baja. Migraciones `0029` a `0031` de Ganadería. Decisiones y pendientes en «GAN-Eb1 hecho», al final | backend | GAN-Ea | — |
 | GAN-E… | Segunda fase: otras especies y lotes con cabezas sin identificar (§22.9). Pendiente de GAN-11v: la prolificidad de cada especie (lechones o crías por parto) junto a «crías vivas ÷ vientres», las categorías de cría al pie y de vientre de cada especie (`CRIAS_AL_PIE` y `esVientre` solo conocen bovinos y búfalos) y las reglas de categoría contra la edad de las demás | todos | GAN-11, GAN-12 | GP-17 a GP-20 |
 
 **GAN-1e (no aplica, 2026-12-08).** GAN-1 se unió ya con §22.4 (`dominio/especies.ts`, `enSql` en el core, `check` de las nueve especies, configuración por especie sin las claves viejas, que una prueba vigila), así que no hay ajuste que programar y ninguna empresa guardó valores de las claves viejas. GP-10 (régimen pecuario y leche procesada opcionales por empresa) no toca GAN-1: lo contempla el diseño de GA-2 (GAV-0d).
@@ -3000,3 +3001,50 @@ Pendientes:
 - El reporte de ganado ajeno (función de la base) no pone el nombre en lugar del arete.
 - Una especie que no sea bovina y a la que se le borren todas las razas las vuelve a sembrar.
 
+## GAN-Eb1 hecho (2026-12-27)
+
+Servidor de E-b1 a E-b4 del plan `planes-2026-12-26/GAN-E.md` (manda sobre §22.5, que queda como historia).
+
+Lo esencial:
+
+- El lote dice cómo se lleva (`manejo`: por animal o por cabezas), de quién son las cabezas (`propiedad`, propietario y
+  porcentaje) y su `linea_genetica`. Ovejas, cabras y cerdos a elegir; aves solo por cabezas; los demás, por animal. Con
+  cabezas anotadas (aunque estén anuladas) ya no cambian el manejo ni la propiedad.
+- `ganaderia.movimientos_de_lote` es el libro: el saldo se calcula y ningún día puede quedar negativo (dominio, bloqueo
+  del lote y disparador diferido). No se borra: se anula. Cada línea guarda la finca de ese día.
+- Muertes y descartes sin causa hasta el mayor entre un porcentaje y un mínimo de cabezas (aves 0.5 % y 3; cerdos 1 % y
+  2; ovejas y cabras 0). Si se pasa, toda la captura va como baja con causa y los descartes en otra, con eutanasia. Los
+  topes se cambian por empresa o instalación, con motivo y auditoría permanente.
+- Las muertes sin causa, las entradas y los pasos se anulan en el lote; lo que es de una compra, venta o baja, en su
+  documento. Un lote cerrado no admite movimientos: para anular se reabre.
+- El retiro de carne es de todo el lote y viaja con las cabezas que se pasan a otro. Fuera de bovinos y búfalos se piden
+  los días de la etiqueta. Vías nuevas: agua de bebida, aspersión y ocular.
+- Compra, venta y baja van por líneas de lote o por animales, nunca los dos. La compra solo entra a lotes propios de su
+  finca; la venta deja una baja por línea.
+- Las funciones `cabezas_de_lotes_en_fecha` y `movimientos_de_lotes` devuelven toda la empresa: quien las lee cruza las
+  fincas que el usuario ve (`CabezasDeLotesDrizzle`), con su prueba.
+
+Cómo quedó oculto: `ganaderia.muertes.crear`, `ganaderia.lotes.anular` y las dos variables de topes llevan
+`enPreparacion` (core): no salen en los roles ni en la configuración, y nadie tiene esos dos permisos, ni el dueño. No
+hay menús ni pantallas. Las demás rutas usan permisos que ya existían: por la API se puede crear un lote por cabezas, y
+solo en una empresa que haya habilitado ovejas o cabras.
+
+Decisiones tomadas al programar:
+
+- Las muertes con causa escrita salen como baja aunque no pasen el tope.
+- Entradas a mano con `ganaderia.animales.crear`; pasar cabezas con `lotes.editar`; sanidad y bajas con sus permisos.
+- Se pasan cabezas entre lotes de la misma finca, especie, propiedad, propietario y porcentaje.
+- Un lote con movimientos no se elimina (se cierra); con cabezas no se cierra.
+- El lote por cabezas todavía no se traslada de finca.
+- Anular una aplicación no quita el retiro que ya se llevaron las cabezas pasadas, ni una aplicación anotada después con
+  fecha atrasada lo agrega: queda del lado seguro lo primero y hay que revisar lo segundo.
+
+Pendientes:
+
+- Al publicar (con las pantallas): quitar `enPreparacion`, dar `muertes.crear` a quien tenga `bajas.crear` y
+  `lotes.anular` a quien tenga `bajas.anular` (en roles y en permisos directos) y textos de las variables.
+- Columnas de manejo, propiedad y línea genética en Excel (E-b7).
+- Cliente: la lista «En retiro», las aplicaciones y las fichas de compra, venta y baja deben mostrar el lote (llegan con
+  `animalId` nulo); el reporte de retiros todavía no pone el código del lote donde iría el arete.
+- E-b5 (conteo y traslado de lotes) y E-b6 (reportes, con la prueba de fincas de las dos funciones).
+- Las migraciones de Ganadería de los pasos siguientes empiezan en `0032`.
