@@ -4,6 +4,7 @@ import { avisosDelDescarte } from '../../../dominio/avisos-de-descarte.js';
 import { deCentavosEnteros } from '../../../dominio/decimales.js';
 import { motivoDeDescarteValido } from '../../../dominio/descarte.js';
 import { LineaConRecepciones, LineaDescartada, LineaNoRecibible } from '../../../dominio/errores-de-recepcion.js';
+import { LineaConRestos } from '../../../dominio/errores-de-restos.js';
 import { esNotaDeCredito, type LineaDeCompra } from '../../../dominio/linea-de-compra.js';
 import type { DescarteDto } from '../../dto/por-recibir.dto.js';
 import type { DependenciasDeRecepciones } from './dependencias-de-recepciones.js';
@@ -28,6 +29,7 @@ function exigirDescartable(linea: LineaDeCompra): void {
   if (!linea.documentoVigente) throw new LineaNoRecibible('El documento de la línea está anulado en el libro.');
   if (linea.descartada) throw new LineaDescartada();
   if (linea.aplicadoCentavos !== 0n) throw new LineaConRecepciones();
+  if (linea.restoCentavos) throw new LineaConRestos();
   if (!linea.esInventario && !esNotaDeCredito(linea))
     throw new LineaNoRecibible('La línea no está marcada como inventario en el libro.');
 }

@@ -2,6 +2,9 @@ import '../../core/contratos/libro-de-compras.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { AnularDocumento, type GuardiaDeAnulacion } from '../aplicacion/casos-uso/movimientos/anular-documento.js';
 import type { DependenciasDeRecepciones } from '../aplicacion/casos-uso/recepciones/dependencias-de-recepciones.js';
+import { DescartarResto } from '../aplicacion/casos-uso/recepciones/descartar-resto.js';
+import { DevolverResto } from '../aplicacion/casos-uso/recepciones/devolver-resto.js';
+import { VerOpcionesDeLaLinea } from '../aplicacion/casos-uso/recepciones/opciones-de-la-linea.js';
 import { DescartarLinea } from '../aplicacion/casos-uso/recepciones/descartar-linea.js';
 import { DevolverLineaALaBandeja } from '../aplicacion/casos-uso/recepciones/devolver-linea-a-la-bandeja.js';
 import { ListarDescartadas } from '../aplicacion/casos-uso/recepciones/listar-descartadas.js';
@@ -25,6 +28,7 @@ import { ConsultasDeRecepcionesDrizzle } from '../infraestructura/persistencia/c
 import { ConsultasPorRecibirDrizzle } from '../infraestructura/persistencia/consultas-por-recibir.drizzle.js';
 import { LineasDeCompraDrizzle } from '../infraestructura/persistencia/lineas-de-compra.drizzle.js';
 import { RepositorioDeDescartesDrizzle } from '../infraestructura/persistencia/repositorio-de-descartes.drizzle.js';
+import { RepositorioDeRestosDrizzle } from '../infraestructura/persistencia/repositorio-de-restos.drizzle.js';
 import { dependenciasDelKardex } from './movimientos.js';
 
 export function dependenciasDeRecepciones(): DependenciasDeRecepciones {
@@ -34,6 +38,7 @@ export function dependenciasDeRecepciones(): DependenciasDeRecepciones {
     recepciones: new ConsultasDeRecepcionesDrizzle(),
     porRecibir: new ConsultasPorRecibirDrizzle(),
     descartes: new RepositorioDeDescartesDrizzle(),
+    restos: new RepositorioDeRestosDrizzle(),
     descartadas: new ConsultasDeDescartadasDrizzle(),
     marcas: new MarcaDeInventarioEnMediador(),
     lotes: new AlmacenDeLotesDrizzle(),
@@ -52,6 +57,24 @@ const sinDocumentosPosteriores =
     if (numeros.length > 0) throw new RecepcionConDocumentosPosteriores(numeros);
   };
 
+/** Lo que nunca llegó (INV-5f). */
+const casosDeRestos = (dependencias: DependenciasDeRecepciones) => ({
+  opciones: new VerOpcionesDeLaLinea(dependencias),
+  descartarResto: new DescartarResto(dependencias),
+  devolverResto: new DevolverResto(dependencias),
+});
+
+/** Los avisos del libro antes de anular o eliminar un documento. */
+function escucharAlLibro(dependencias: DependenciasDeRecepciones): void {
+  const rechazar = new RechazarDocumentoConRecepciones(dependencias);
+  mediador.escuchar('inventarios', 'libro-de-compras.documento_por_anular', (aviso, operador) =>
+    rechazar.ejecutar(operador, aviso),
+  );
+  mediador.escuchar('inventarios', 'libro-de-compras.documento_por_eliminar', (aviso, operador) =>
+    rechazar.ejecutar(operador, aviso),
+  );
+}
+
 /**
  * Raíz de composición de la bandeja «Por recibir», las recepciones, devoluciones y rebajas: sus rutas y los avisos del
  * libro. Inventarios escucha `documento_por_anular` y `documento_por_eliminar` (llegan a todos los módulos, no solo al
@@ -60,13 +83,7 @@ const sinDocumentosPosteriores =
  */
 export function rutasDeRecepciones() {
   const dependencias = dependenciasDeRecepciones();
-  const rechazar = new RechazarDocumentoConRecepciones(dependencias);
-  mediador.escuchar('inventarios', 'libro-de-compras.documento_por_anular', (aviso, operador) =>
-    rechazar.ejecutar(operador, aviso),
-  );
-  mediador.escuchar('inventarios', 'libro-de-compras.documento_por_eliminar', (aviso, operador) =>
-    rechazar.ejecutar(operador, aviso),
-  );
+  escucharAlLibro(dependencias);
   return rutasRecepciones(
     new RecepcionesControlador({
       listar: new ListarPorRecibir(dependencias),
@@ -77,6 +94,7 @@ export function rutasDeRecepciones() {
       rebajar: new RegistrarRebajaDeCosto(dependencias),
       descartar: new DescartarLinea(dependencias),
       devolverALaBandeja: new DevolverLineaALaBandeja(dependencias),
+      ...casosDeRestos(dependencias),
       anularRecepcion: new AnularDocumento(dependencias, 'recepcion_de_compra', sinDocumentosPosteriores(dependencias)),
       anularDevolucion: new AnularDocumento(dependencias, 'devolucion_a_proveedor'),
       anularRebaja: new AnularDocumento(dependencias, 'rebaja_de_costo'),

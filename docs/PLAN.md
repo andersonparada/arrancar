@@ -8815,3 +8815,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   contraria; lo no liquidado como «renta del trabajo» se puede marcar como resuelto y reabrir el anticipo avisa;
   Cuentas por pagar quedó cubierto con su prueba y Multimoneda pasa a MM-E. Sin migraciones ni permisos. Siguen r2a y
   r2b. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-r1 hecho».
+- **2026-12-27 — Inventarios INV-5f.** Lo que nunca llegó de una compra se descarta como resto (con nota de crédito, como
+  gasto, contra los saldos iniciales o sin soporte) y se devuelve; «Aplicar la nota» reemplaza a devolver y rebajar y
+  pregunta qué cubre. Migración `0040` de Inventarios, sin permisos nuevos. Detalle en
+  `docs/modulos/diseno-inventarios.md`, «INV-5f programado».

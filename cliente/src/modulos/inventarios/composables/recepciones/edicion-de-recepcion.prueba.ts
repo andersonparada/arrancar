@@ -25,6 +25,7 @@ const linea = (datos: Partial<LineaPorRecibir> = {}): LineaPorRecibir => ({
   costo: '500.00',
   recibido: '0.00',
   pendiente: '500.00',
+  descartado: '0.00',
   articuloSugeridoId: 'a1',
   articuloSugeridoCodigo: 'CON-1',
   articuloSugeridoNombre: 'Concentrado',

@@ -3,7 +3,11 @@ import { PackageCheck } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import PaginacionDeLista from '@/modulos/core/componentes/PaginacionDeLista.vue';
-import { hayFiltros, type FiltrosDeDescartadas } from '../../composables/recepciones/filtros-de-descartadas';
+import {
+  claveDeDescartada,
+  hayFiltros,
+  type FiltrosDeDescartadas,
+} from '../../composables/recepciones/filtros-de-descartadas';
 import type { Descartadas, LineaDescartada } from '../../servicios/recepciones.api';
 import Filtros from './FiltrosDeDescartadas.vue';
 import TarjetaDeDescartada from './TarjetaDeDescartada.vue';
@@ -41,10 +45,10 @@ const emit = defineEmits<{ devolver: [linea: LineaDescartada]; quitarFiltros: []
   />
   <template v-else>
     <ul class="space-y-3">
-      <li v-for="linea in respuesta.lineas" :key="linea.lineaId">
+      <li v-for="linea in respuesta.lineas" :key="claveDeDescartada(linea)">
         <TarjetaDeDescartada
           :linea="linea"
-          :devolviendo="devolviendo === linea.lineaId"
+          :devolviendo="devolviendo === claveDeDescartada(linea)"
           @devolver="(elegida) => emit('devolver', elegida)"
         />
       </li>

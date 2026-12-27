@@ -12,6 +12,8 @@ export interface ConsultasDeRecepciones {
    * recepción vigente o son de una bodega que el usuario no ve, no salen.
    */
   entradasDevolvibles(movimientoIds: readonly string[]): Promise<EntradaDevolvible[]>;
+  /** Los ids de las líneas marcadas como inventario de una factura del libro. */
+  lineasMarcadas(documentoDeCompraId: string): Promise<string[]>;
   /** Las entradas vigentes de las recepciones de una factura del libro, en el orden del kardex. */
   entradasDeLaFactura(documentoDeCompraId: string): Promise<EntradaParaRepartir[]>;
   /**

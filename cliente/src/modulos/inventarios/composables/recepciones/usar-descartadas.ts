@@ -7,7 +7,9 @@ import {
   type Descartadas,
   type LineaDescartada,
 } from '../../servicios/recepciones.api';
+import { apiRestos } from '../../servicios/restos.api';
 import {
+  claveDeDescartada,
   consultaDeDescartadas,
   DESCARTADAS_POR_PAGINA,
   errorDeFechas,
@@ -71,12 +73,18 @@ function usarDevolucionALaBandeja(alDevolver: () => Promise<void>) {
   const { enviando, enviar } = usarFormulario();
   const devolviendo = ref<string | null>(null);
 
+  async function pedirDevolucion({ restoId, lineaId }: LineaDescartada): Promise<string[]> {
+    if (!restoId) return (await apiRecepciones.devolverALaBandeja(lineaId)).avisos;
+    await apiRestos.devolver(restoId);
+    return [];
+  }
+
   async function devolver(linea: LineaDescartada): Promise<void> {
     if (enviando.value) return;
-    devolviendo.value = linea.lineaId;
+    devolviendo.value = claveDeDescartada(linea);
     let delServidor: string[] = [];
     const aceptado = await enviar(async () => {
-      delServidor = (await apiRecepciones.devolverALaBandeja(linea.lineaId)).avisos;
+      delServidor = await pedirDevolucion(linea);
     });
     devolviendo.value = null;
     if (!aceptado) return;

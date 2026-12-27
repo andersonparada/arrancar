@@ -568,6 +568,10 @@ anterior al inicio de la empresa y opcional en una posterior; no cambia una vez 
 `descartes_de_lineas_fijos`). Índice parcial `descartes_de_lineas_recientes_idx` para la lista de lo descartado. Ver
 «INV-5d: diseño de datos (2026-12-23)», al final.
 
+Desde INV-5f (migración `0040`) `inventarios.restos_descartados` guarda el **resto** que nunca llegó: línea y documento, la línea y el
+documento de la nota que lo cubre (si la hay), causa (`nota_de_credito`, `gasto`, `saldos_iniciales` o `sin_soporte`), monto, motivo,
+fecha y vigencia. Varios por línea, con tope en lo pendiente; no se borra y de él solo cambia la devolución.
+
 ### 5.17 `inventarios.ajustes` y `inventarios.lineas_de_ajuste`
 
 **`ajustes`** (alcance por bodega):
@@ -1156,6 +1160,7 @@ los meses; reemplaza a `cambio_de_metodo_con_movimientos`, V-1), `error_de_regis
 | `inventarios.recepciones.causa_al_descartar_compra_anterior` | cuenta, empresa | `saldos_iniciales` | `saldos_iniciales`, `gasto` o `ninguna` (obliga a elegir); `publica: true` (INV-5d) |
 | `inventarios.recepciones.meses_para_preguntar_saldo_inicial` | cuenta, empresa | `3` | De 0 a 24: plazo de la casilla en una compra posterior (INV-5d) |
 | `inventarios.recepciones.avisar_nota_sin_marca` | cuenta, empresa | `true` | Aviso de la nota sin marca, al devolver y (INV-5d) al descartar |
+| `inventarios.recepciones.causa_del_resto` | cuenta, empresa | `ninguna` | `gasto`, `saldos_iniciales`, `sin_soporte` o `ninguna`: solo deja marcada la causa al descartar un resto; `publica: true` (INV-5f) |
 
 ## 11. API (todas con `proteger({ permiso })`; dinero como texto, cantidades como texto con 4 decimales)
 
@@ -1314,7 +1319,7 @@ texto.
 | INV-5d | Causa del descarte en una compra emitida antes del inicio de la empresa: «Ya está en los saldos iniciales» va a `apertura_por_regularizar` y no al gasto, y Cultivos no ofrece ni acepta esa línea para un ciclo ni para la bolsa común. En una compra posterior la causa es opcional, con avisos y un plazo por empresa. Lista de lo descartado en «Por recibir», con filtros, y avisos al devolver a la bandeja; índice parcial. Además, lo que el diseño encontró: la fecha de efecto en el cambio de marca, las notas de crédito marcadas que hoy no salen en la bandeja y la línea que se registró con Inventarios apagado. Migración `0037`. Pruebas: las dos causas, en compra y en nota de crédito, con la puente en cero y el gasto sin cambio en la primera; ida y vuelta con cada cuenta en cero; IVA no acreditable; los tres valores de la clave; la línea rechazada en Cultivos antes y después de cerrar un mes de Inventarios; Contabilidad apagada y reproceso; en la lista, otro día y otro usuario, sin permiso, documento anulado, paginación y otra empresa; y las demás del diseño | backend — **hecho** (2026-12-23; servidor, migración `0037`; sale a producción junto con INV-5dc; antes del primer cliente que use Inventarios o Cultivos). Decisiones y pendientes en «INV-5d programado (2026-12-23)», al final. Reemplaza la pregunta que CU-5f hace en toda línea apartada: con «Ya está en los saldos iniciales» no se ofrece ni se acepta, con «Es un gasto» sigue la regla de CU-5f, y en los descartes sin causa la pregunta sigue. Ver `diseno-contabilidad.md`, las dos respuestas de CT-ORI-d, y `diseno-cultivos.md`, «Respuesta del representante del usuario (2026-12-22): CU-5f» |
 | INV-5dc | Pestaña «Descartadas» en «Por recibir», con filtros, páginas y «Devolver a la bandeja»; la causa en la ventana de descarte, ya marcada según la clave, y la casilla sin marcar en una compra posterior; textos y ayuda para el contador. Pruebas: cuándo se pide la causa y cuál viene marcada, `ninguna` obliga a elegir, los botones de la nota de crédito, la página que se vacía al devolver, sin permiso, y en el teléfono | frontend — **hecho** (2026-12-23; espera a INV-5d y sale a producción junto con él; falta revisarlo en el navegador). Ver «INV-5dc programado (2026-12-23)», al final |
 | INV-5e | Aplica una nota de crédito a mercadería del saldo inicial, como devolución o como rebaja: factura del sistema anterior, factura descartada con «Ya está en los saldos iniciales» y nota sin marca. También la nota de un flete u otro costo adicional, entre las mismas entradas que lo recibieron. Usa la absorción de §7.5 y lleva su propio movimiento: no modifica el saldo inicial | por diseñar (`arquitecto-de-datos`, valida `contador-guatemala`) — **pendiente**; antes del primer cliente que use Inventarios. Ver «Respuesta del representante del usuario (2026-12-23): INV-5d», punto 7 |
-| INV-5f | Descarta el resto de una línea recibida o repartida en parte, que hoy se rechaza (`LineaConRecepciones`) y deja saldo en la puente. Va aparte porque pide un monto en el descarte y cambia el cálculo de lo pendiente | por diseñar (`arquitecto-de-datos`, valida `contador-guatemala`) — **pendiente**; el mismo plazo. Ver la misma respuesta |
+| INV-5f | Descarta el resto de una línea recibida o repartida en parte, o lo que una nota de crédito cubre porque nunca llegó, y lo devuelve. Un solo botón «Aplicar la nota». Migración `0040` | backend y frontend — **hecho** (2026-12-27; falta revisarlo en el navegador). Decisiones y pendientes en «INV-5f programado (2026-12-27)», al final |
 | **INV-6** | Traslados con y sin tránsito, neutros para el costeo (§7.2), boleta; prueba de que un traslado con PEPS no cambia el orden de consumo y de que lo que viaja sigue en el valor | backend — **hecho** (2026-11-23, migración `0006_inv6_traslados`; la bitácora de `PLAN.md` dice cómo se resolvió la visibilidad del destino; correcciones de la revisión con la migración `0007_inv6_recepcion_de_traslado`: destinos elegibles, «Por recibir» por bodega de destino, boleta completa para el remitente y guarda de bodegas con traslados en tránsito) |
 | INV-6c | Traslados | frontend — **hecho** (2026-11-24, con recibir desde la lista y la boleta como ficha; ver la bitácora de `PLAN.md`) |
 | **INV-7** | Saldos iniciales, pregunta de EM-2, aviso de fecha de inicio, Excel | backend — **hecho** (2026-11-23, migraciones `0008_inv7_saldos_iniciales` y `0009_inv7_reubicar_saldos_iniciales`; queda el aviso del umbral de Activos fijos con AFI-9; correcciones de la revisión en `0010_inv7_saldo_inicial_sin_repetir`; ver la bitácora de `PLAN.md`) |
@@ -3038,9 +3043,9 @@ select d.empresa_id, count(*), sum(l.total - l.iva + l.iva_no_acreditable)
 
 *Bandeja y Cultivos*
 
-30. La nota marcada sale con su factura descartada, sin marca o del sistema anterior, y no sale con la factura por recibir sin repartos. La de un
+30. La nota marcada sale con su factura descartada, sin marca o del sistema anterior, y (desde INV-5f) también con la factura por recibir. La de un
     flete repartido sale completo y en parte, y también si la factura tiene otra línea por recibir. Con el flete completo, al descartarla la
-    puente queda en 0.00. Una factura recibida entera y luego anulada su recepción vuelve a esconder su nota, porque queda por recibir. Los tres datos de la factura son
+    puente queda en 0.00. Una factura recibida entera y luego anulada su recepción deja su nota en la bandeja (INV-5f). Los tres datos de la factura son
     correctos en cada caso y nulos en una factura.
 31. La línea con «Ya está en los saldos iniciales» no sale en «Por asignar» ni en los reportes, y asignarla da `linea_no_asignable` con su
     motivo, en un ciclo y en la bolsa, antes y después de cerrar un mes de Inventarios.
@@ -3258,7 +3263,7 @@ Para programarlo:
 - **5:** trece variables, tres con nivel cuenta; siguen tres públicas.
 - **10:** devolver solo la factura deja la puente en 1,000.00 y la transitoria en −200.00, con el aviso. También sale si la nota se descartó con «Es un gasto».
 - **24:** con la tabla del punto 3. Con la clave en `saldos_iniciales`, una compra posterior sin causa va al gasto.
-- **30:** la nota de un flete repartido completo y en parte sale en la bandeja; con otra línea por recibir en la factura, también. Con el flete completo, al descartarla la puente queda en 0.00. La nota de una factura todavía por recibir, sin repartos, no sale.
+- **30:** la nota de un flete repartido completo y en parte sale en la bandeja; con otra línea por recibir en la factura, también. Con el flete completo, al descartarla la puente queda en 0.00. La nota marcada de una factura todavía por recibir sale desde INV-5f.
 - **Nuevas:**
   - Factura del 05/01 con la casilla: transitoria 1,000.00, puente y gasto en 0.00. Al devolverla, todo vuelve a la puente.
   - Nota marcada posterior al inicio, con la casilla y sin ella.
@@ -3374,7 +3379,7 @@ Al devolver, en los cuatro: puente 1,120.00 y las demás cuentas de costo en 0.0
 - **La factura del flete lleva solo esa línea.** Con otra línea por recibir, la puente conserva el costo de esa otra, y es correcto.
 - **Con el reparto parcial no se exige cero:** repartidos 50.00 de 200.00 y descartada la nota, quedan 150.00 por repartir. Descartar ese resto es INV-5f. La prueba de hoy, que solo reparte en parte, cambia su nombre.
 - **Factura del sistema anterior** (`documento_afectado_id` nulo): la nota sale en la bandeja, con `facturaConEntradas`, `facturaConRepartos` y `facturaPorRecibir` en `false`.
-- **Recepción anulada:** la nota vuelve a esconderse, porque la compra está otra vez por recibir. Con factura de 1,000.00 y nota de 200.00, la puente vuelve a 800.00.
+- **Recepción anulada:** la nota sigue en la bandeja (desde INV-5f), porque la compra está otra vez por recibir. Con factura de 1,000.00 y nota de 200.00, la puente vuelve a 800.00.
 - **Provisional:** llevar al gasto la nota de un flete repartido. Lo correcto es rebajar el costo de la mercadería, y lo resuelve **INV-5e**, que sigue siendo obligatorio antes del primer cliente que use Inventarios.
 
 **5. Cómo se trabajan**
@@ -3546,3 +3551,57 @@ ayuda para el contador (en la ventana y en el enlace «Apertura por regularizar�
 
 **Pendiente:** revisar en el navegador y en el teléfono. La prueba 37 (teclado, filtros, página vacía) está cubierta en
 su lógica pura, no pintando la pantalla; la 38 (ayuda solo con Contabilidad) no tiene prueba.
+
+## INV-5f programado (2026-12-27)
+
+Plan: `planes-2026-12-26/INV-5e-f.md`, primera entrega (entregas 3, 4, 5 y 7, la ruta `opciones` sin fletes y el botón de la 6).
+
+### Respuesta del representante del usuario (2026-12-26): INV-5e e INV-5f
+El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya y nada se le escala.
+
+Se aprueban en dos entregas. **Primero INV-5f**, porque hoy la nota de lo que nunca llegó rebaja el costo de lo que sí llegó: descartar el resto, compensarlo con la nota y el botón «Aplicar la nota». **Enseguida INV-5e:** nota sobre el saldo inicial y nota de un flete, con sus dos guardias.
+
+1. Un flete facturado después del inicio se puede repartir sobre el saldo inicial, con un aviso para no contarlo dos veces.
+2. La causa del resto se elige siempre. `inventarios.recepciones.causa_del_resto` nace en `ninguna` (cuenta y empresa) y solo deja una opción marcada.
+3. «No llegará y no habrá nota» avisa y no bloquea, con motivo, auditoría y permiso. Su cuenta se cambia por el enlace.
+4. Se permiten varios restos por línea, con tope en lo pendiente.
+5. Para anular o eliminar en el Libro una compra con un resto descartado, primero se devuelve el resto.
+6. «Aplicar la nota» reemplaza a «Devolver mercadería» y «Rebajar costo», y pregunta qué cubre la nota.
+
+`contador-guatemala` confirma los puntos 4 y 5 antes de programar la tabla de restos (confirmados en su consulta del mismo día, con ajustes, ya aplicados). Los casos raros quedan anotados con su salida manual. No detiene el arranque de la primera finca; INV-5e sigue en «Solo si lo usa».
+
+Principios: cifras correctas en el uso normal, avisar antes que bloquear, no tocar registros ya hechos y dejar configurable lo que varía entre empresas.
+
+### Lo que quedó
+
+- **API:** `GET /inventarios/por-recibir/:lineaId/opciones` (sin fletes), `POST …/:lineaId/descartar-resto` y
+  `POST /inventarios/por-recibir/restos/:restoId/devolver`, con `recepciones.descartar`. Errores `resto_no_descartable`,
+  `causa_de_resto_no_aplica`, `monto_de_resto_invalido`, `resto_no_vigente`, `linea_con_restos` y `documento_con_restos`.
+- **Contabilidad:** `inventarios.resto_de_compra_descartado` y `…_devuelto` (`core/contratos/inventarios-restos.contratos.ts`). La nota
+  marcada no lleva asiento; las otras causas sacan el monto del puente al gasto, a `apertura_por_regularizar` o a
+  `faltantes_de_inventario` (`sin_soporte`; sin cuenta propia, a pérdidas no deducibles). Devolver deshace la partida.
+- **Bandeja:** entra toda nota marcada, y una sin marca si su factura tiene entradas, repartos o algo por recibir. Lo pendiente resta
+  los restos vigentes, también en «En tránsito» a la fecha de corte.
+- **Pantallas:** «Aplicar la nota» (Nunca llegó, Devolví mercadería, Bajó el precio, No es de mercadería), «Descartar el resto» (en la
+  línea con algo ya aplicado; «Es costo de lo recibido» abre el costo adicional con la línea elegida) y el resto en «Descartadas».
+- **Aviso de la rebaja:** si a la factura le falta por recibir, nombra «Nunca llegó». No bloquea.
+
+### Decisiones al programar
+
+1. Para anular la compra, el orden es devolver el resto, anular la nota si la hay y anular la factura; el error lo dice, nombra
+   «Descartadas» y dice que lo hace quien puede descartar líneas.
+2. Anular una recepción con un resto vigente se permite.
+3. El tramo de IVA de lo que se recibe después empieza tras lo aplicado más el resto.
+4. «Descartadas» junta en memoria las líneas enteras y los restos (dos consultas, hasta página por límite filas de cada una).
+5. El Libro no puede enlazar a una pantalla de Inventarios (módulos separados): el error nombra la pestaña.
+6. El texto de la compra anterior al inicio dice: recibir aquí lo que llegó después y descartar el resto con «Ya está en los saldos
+   iniciales». Los textos «hasta INV-5e» siguen, y la nota de un flete repartido solo se descarta.
+
+### Pendientes
+
+- **INV-5e** (nota sobre el saldo inicial y de un flete, con sus guardias).
+- Con Inventarios apagado la guardia del Libro no actúa (como con las recepciones): se activa Inventarios y se devuelve el resto.
+- Una línea registrada con Inventarios apagado no tiene asiento para «Es un gasto».
+- Los cinco casos raros de la sección 8 del plan, anotados con su salida manual.
+- El contador coteja las leyes citadas en el plan.
+- Falta revisar las pantallas en el navegador.

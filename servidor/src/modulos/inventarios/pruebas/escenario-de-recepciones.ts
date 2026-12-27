@@ -17,6 +17,7 @@ import type { LineaDeCompra } from '../dominio/linea-de-compra.js';
 import type { CausaDeDescarteDeCompra } from '../../core/contratos/libro-de-compras-inventario.contratos.js';
 import type { NotaDeLaFactura } from '../dominio/avisos-de-descarte.js';
 import type { CausaPropuesta } from '../dominio/descarte.js';
+import type { CausaDeRestoPropuesta } from '../dominio/resto.js';
 import { RecepcionConDocumentosPosteriores } from '../dominio/errores-de-recepcion.js';
 import { LibroEnMemoria } from './dobles-del-libro.js';
 import { ARTICULO, BODEGA, EscenarioDelKardex } from './escenario-del-kardex.js';
@@ -31,6 +32,7 @@ export class EscenarioDeRecepciones {
   avisaNotaSinMarca = true;
   /** Lo que la empresa configuró para descartar, sus saldos iniciales y las notas de una factura. */
   causaPropuesta: CausaPropuesta = 'saldos_iniciales';
+  causaDelResto: CausaDeRestoPropuesta = 'ninguna';
   mesesParaPreguntar = 3;
   haySaldos = true;
   notasDeLaFactura: NotaDeLaFactura[] = [];
@@ -41,10 +43,12 @@ export class EscenarioDeRecepciones {
     porRecibir: { listar: async () => [] },
     descartadas: { listar: async () => ({ filas: [], total: 0 }), proveedores: async () => [] },
     descartes: this.libro,
+    restos: this.libro.restos,
     avisoDeNota: { avisa: async () => this.avisaNotaSinMarca },
     marcas: this.libro,
     politicaDelDescarte: {
       causaPropuesta: async () => this.causaPropuesta,
+      causaDelResto: async () => this.causaDelResto,
       mesesParaPreguntar: async () => this.mesesParaPreguntar,
     },
     saldosIniciales: { haySaldosIniciales: async () => this.haySaldos },

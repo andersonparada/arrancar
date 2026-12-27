@@ -113,6 +113,16 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
     publica: true,
   }),
   definirConfiguracion({
+    clave: 'inventarios.recepciones.causa_del_resto',
+    requiereModulo: 'libro-de-compras',
+    descripcion:
+      'La causa que viene marcada al descartar el resto de una compra que no llegó completa: es un gasto, ya está en los saldos iniciales, no llegará y no habrá nota, o ninguna para obligar a elegir.',
+    esquema: z.enum(['ninguna', 'gasto', 'saldos_iniciales', 'sin_soporte']),
+    predeterminado: 'ninguna',
+    niveles: ['cuenta', 'empresa'],
+    publica: true,
+  }),
+  definirConfiguracion({
     clave: 'inventarios.recepciones.meses_para_preguntar_saldo_inicial',
     requiereModulo: 'libro-de-compras',
     descripcion:

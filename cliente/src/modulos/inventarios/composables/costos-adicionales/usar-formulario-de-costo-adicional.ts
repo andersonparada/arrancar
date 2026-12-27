@@ -1,4 +1,5 @@
 import { computed, ref, watch, type Ref } from 'vue';
+import { useRoute } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiDocumentos } from '../../servicios/documentos.api';
@@ -44,13 +45,10 @@ function usarLineasDelLibro(edicion: Ref<EdicionDeCostoAdicional>, conLibro: boo
     { lineas: [] as LineaPorRecibir[] },
     'No se pudieron cargar las facturas del libro.',
   );
-  watch(
-    () => edicion.value.lineaId,
-    (id) => {
-      const linea = datos.value.lineas.find((candidata) => candidata.lineaId === id);
-      if (linea) edicion.value.monto = linea.pendiente;
-    },
-  );
+  watch([() => edicion.value.lineaId, datos], ([id]) => {
+    const linea = datos.value.lineas.find((candidata) => candidata.lineaId === id);
+    if (linea) edicion.value.monto = linea.pendiente;
+  });
   return { opciones: computed(() => opcionesDeLineas(datos.value.lineas)), cargando };
 }
 
@@ -63,10 +61,18 @@ function usarMarcas(edicion: Ref<EdicionDeCostoAdicional>, visibles: () => strin
   };
 }
 
+/** El formulario en blanco; quien viene de «Es costo de lo recibido» trae la línea ya elegida. */
+function usarEdicionInicial(conLibro: boolean) {
+  const edicion = ref(costoAdicionalNuevo(undefined, conLibro));
+  const { lineaId } = useRoute().query;
+  if (conLibro && typeof lineaId === 'string') edicion.value.lineaId = lineaId;
+  return edicion;
+}
+
 /** El formulario de un costo adicional: origen, monto, base, entradas que lo reciben y confirmación con resumen. */
 export function usarFormularioDeCostoAdicional() {
   const conLibro = usarSesion().moduloActivo('libro-de-compras');
-  const edicion = ref(costoAdicionalNuevo(undefined, conLibro));
+  const edicion = usarEdicionInicial(conLibro);
   const entradas = usarEntradasDisponibles();
   const lineas = usarLineasDelLibro(edicion, conLibro);
   const registro = usarRegistroDeDocumento();

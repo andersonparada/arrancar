@@ -11,6 +11,12 @@ export const ETIQUETAS_DE_INVENTARIOS: EtiquetasDeConfiguracion = {
     gasto: 'Es un gasto',
     ninguna: 'Ninguna: obliga a elegir',
   },
+  'inventarios.recepciones.causa_del_resto': {
+    ninguna: 'Ninguna: obliga a elegir',
+    gasto: 'Era un gasto',
+    saldos_iniciales: 'Ya está en los saldos iniciales',
+    sin_soporte: 'No llegará y no habrá nota',
+  },
   'inventarios.ajustes.destino_del_sobrante': {
     otros_ingresos: 'Otros ingresos',
     menor_costo_de_ventas: 'Menor costo de ventas',

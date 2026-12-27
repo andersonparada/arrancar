@@ -8,6 +8,7 @@ import type {
 } from '../../aplicacion/reportes/puertos-de-reportes.js';
 import { aCentavosEnteros, aDiezmilesimas } from '../../dominio/decimales.js';
 import type { TipoDeInventario } from '../../dominio/tipos-de-inventario.js';
+import { restoSql } from './sql-de-restos.js';
 
 type FilaEnTransito = {
   serie: string | null;
@@ -26,13 +27,16 @@ const aplicadoAlCorte = (fin: string): SQL => sql`(
     join inventarios.movimientos m on m.documento_id = r.documento_id and m.movimiento_de_origen_id = r.movimiento_de_entrada_id
     where m.linea_de_documento_de_compra_id = l.id and m.vigente and m.tipo = 'valor' and m.fecha <= ${fin}::date))`;
 
+/** Lo descartado como resto que nunca llegó, a la fecha del corte (INV-5f). */
+const restoAlCorte = (fin: string): SQL => restoSql(sql.raw('l.id'), fin);
+
 const consultaDeTransito = (fin: string): SQL => sql`
       select d.serie, d.numero, d.fecha_emision::text, d.nombre_emisor, l.descripcion,
-        ((l.total - l.iva + l.iva_no_acreditable) - ${aplicadoAlCorte(fin)}) as costo
+        ((l.total - l.iva + l.iva_no_acreditable) - ${aplicadoAlCorte(fin)} - ${restoAlCorte(fin)}) as costo
       from libro_de_compras.lineas_de_documento l
       join libro_de_compras.documentos d on d.id = l.documento_id
       where l.es_inventario and d.estado = 'vigente' and d.tipo <> 'nota_de_credito' and d.fecha_emision <= ${fin}::date
-        and (l.total - l.iva + l.iva_no_acreditable) > ${aplicadoAlCorte(fin)}
+        and (l.total - l.iva + l.iva_no_acreditable) > ${aplicadoAlCorte(fin)} + ${restoAlCorte(fin)}
         and not exists (
           select 1 from inventarios.descartes_de_lineas x where x.linea_de_documento_id = l.id and x.vigente)
       order by d.fecha_emision, d.numero, l.numero`;

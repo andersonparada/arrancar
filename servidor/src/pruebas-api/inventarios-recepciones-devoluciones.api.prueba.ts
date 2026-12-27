@@ -146,7 +146,8 @@ describe('la bandeja de notas y las anulaciones', () => {
       pendiente: '50.00',
     });
     expect(despues).toMatchObject({ recibido: '20.00', pendiente: '30.00' });
-    expect((await porRecibir(e)).map((l) => l.lineaId)).not.toContain(deLaSinRecibir.lineaIds[0]);
+    // La de una compra sin recibir también sale: lo que nunca llegó se compensa con ella (INV-5f).
+    expect((await porRecibir(e)).map((l) => l.lineaId)).toContain(deLaSinRecibir.lineaIds[0]);
   });
 
   it('una recepción con devoluciones o rebajas vigentes no se anula hasta anular ellas; todo queda en la auditoría', async () => {

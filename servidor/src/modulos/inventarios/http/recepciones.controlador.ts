@@ -1,6 +1,9 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AnularDocumento } from '../aplicacion/casos-uso/movimientos/anular-documento.js';
+import type { DescartarResto } from '../aplicacion/casos-uso/recepciones/descartar-resto.js';
+import type { DevolverResto } from '../aplicacion/casos-uso/recepciones/devolver-resto.js';
+import type { VerOpcionesDeLaLinea } from '../aplicacion/casos-uso/recepciones/opciones-de-la-linea.js';
 import type { DescartarLinea } from '../aplicacion/casos-uso/recepciones/descartar-linea.js';
 import type { DevolverLineaALaBandeja } from '../aplicacion/casos-uso/recepciones/devolver-linea-a-la-bandeja.js';
 import type { ListarDescartadas } from '../aplicacion/casos-uso/recepciones/listar-descartadas.js';
@@ -16,6 +19,8 @@ import type {
   FiltrosDePorRecibirSolicitados,
   FiltrosDeRecepcionesSolicitados,
   ParamsLinea,
+  ParamsResto,
+  RestoSolicitado,
   RebajaSolicitada,
   RecepcionSolicitada,
 } from './recepciones.esquemas-http.js';
@@ -31,6 +36,9 @@ export interface CasosDeUsoDeRecepciones {
   rebajar: RegistrarRebajaDeCosto;
   descartar: DescartarLinea;
   devolverALaBandeja: DevolverLineaALaBandeja;
+  opciones: VerOpcionesDeLaLinea;
+  descartarResto: DescartarResto;
+  devolverResto: DevolverResto;
   anularRecepcion: AnularDocumento;
   anularDevolucion: AnularDocumento;
   anularRebaja: AnularDocumento;
@@ -99,6 +107,18 @@ export class RecepcionesControlador {
 
   devolverALaBandeja = (solicitud: FastifyRequest<{ Params: ParamsLinea }>) =>
     this.casosDeUso.devolverALaBandeja.ejecutar(operadorDe(solicitud), solicitud.params.lineaId);
+
+  verOpciones = (solicitud: FastifyRequest<{ Params: ParamsLinea }>) =>
+    this.casosDeUso.opciones.ejecutar(operadorDe(solicitud), solicitud.params.lineaId);
+
+  descartarResto = (solicitud: FastifyRequest<{ Params: ParamsLinea; Body: RestoSolicitado }>) =>
+    this.casosDeUso.descartarResto.ejecutar(operadorDe(solicitud), {
+      ...solicitud.body,
+      lineaId: solicitud.params.lineaId,
+    });
+
+  devolverResto = (solicitud: FastifyRequest<{ Params: ParamsResto }>) =>
+    this.casosDeUso.devolverResto.ejecutar(operadorDe(solicitud), solicitud.params.restoId);
 
   anularRecepcion = (solicitud: Anulacion) => this.anular(this.casosDeUso.anularRecepcion, solicitud);
 

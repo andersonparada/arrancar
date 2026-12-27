@@ -81,7 +81,8 @@ export class InversorDeSalida {
   /** De otro ejercicio se conservan las cuentas, salvo en la transitoria de lo que recogió la apertura. */
   private async conserva(vuelta: Vuelta, { evento }: EventoConEstado): Promise<boolean> {
     const { causa } = evento.datos as { causa?: string | null };
-    if (causa === 'saldos_iniciales') return false;
+    // Sin puente en la salida, abonarla al revés cargaría el gasto de este año: van a ajustes (INV-5f).
+    if (causa === 'saldos_iniciales' && vuelta.inversa.lado !== 'ambos') return false;
     return !vuelta.inversa.compra || (await this.partidasDeLaCompra(vuelta)) !== null;
   }
 

@@ -16,8 +16,9 @@ import { NOMBRE_DE_CLASE } from '../dominio/documento.js';
 import type { LineaDeCompra } from '../dominio/linea-de-compra.js';
 import type { EntradaParaRepartir } from '../dominio/rebaja.js';
 import type { KardexEnMemoria } from './dobles-del-kardex.js';
+import { RestosEnMemoria } from './dobles-de-restos.js';
 
-type LineaDelLibro = Omit<LineaDeCompra, 'aplicadoCentavos' | 'descartada'>;
+type LineaDelLibro = Omit<LineaDeCompra, 'aplicadoCentavos' | 'restoCentavos' | 'descartada'>;
 
 /**
  * El Libro de compras en memoria, visto desde Inventarios: las líneas con lo que el kardex ya les aplicó, los descartes
@@ -35,6 +36,8 @@ export class LibroEnMemoria
   /** El peso en diezmilésimas de kg por unidad base de cada artículo que lo tiene. */
   readonly pesos = new Map<string, bigint>();
 
+  readonly restos = new RestosEnMemoria();
+
   constructor(private readonly kardex: KardexEnMemoria) {}
 
   // LineasDeCompra
@@ -48,7 +51,7 @@ export class LibroEnMemoria
       const linea = this.lineasDelLibro.get(id);
       if (!linea) return [];
       const descartada = this.descartes.some((d) => d.lineaId === id && d.vigente);
-      return [{ ...linea, aplicadoCentavos: this.aplicadoDe(linea), descartada }];
+      return [{ ...linea, aplicadoCentavos: this.aplicadoDe(linea), restoCentavos: this.restos.de(id), descartada }];
     });
   }
 
@@ -119,6 +122,12 @@ export class LibroEnMemoria
         cantidad: m.cantidad,
         costoTotal: m.costoTotal,
       }));
+  }
+
+  async lineasMarcadas(documentoId: string): Promise<string[]> {
+    return [...this.lineasDelLibro.values()]
+      .filter((linea) => linea.documentoId === documentoId && linea.esInventario)
+      .map((linea) => linea.lineaId);
   }
 
   async documentosQueDependenDe(documentoId: string): Promise<string[]> {

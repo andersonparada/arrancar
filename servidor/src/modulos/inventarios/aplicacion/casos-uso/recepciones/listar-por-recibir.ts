@@ -8,14 +8,15 @@ import type { DependenciasDeRecepciones } from './dependencias-de-recepciones.js
 
 /** Pasa la fila de la base a la línea que ve el usuario: pendiente, «anterior al inicio» y qué se pregunta. */
 function lineaPorRecibir(
-  { costoCentavos, recibidoCentavos, ...fila }: FilaPorRecibir,
+  { costoCentavos, recibidoCentavos, restoCentavos, ...fila }: FilaPorRecibir,
   contexto: ContextoDeLaPregunta,
 ): LineaPorRecibirDto {
   return {
     ...fila,
     costo: deCentavosEnteros(costoCentavos),
     recibido: deCentavosEnteros(recibidoCentavos),
-    pendiente: deCentavosEnteros(costoCentavos - recibidoCentavos),
+    descartado: deCentavosEnteros(restoCentavos),
+    pendiente: deCentavosEnteros(costoCentavos - recibidoCentavos - restoCentavos),
     anteriorALaFechaDeInicio: esCompraAnterior(fila, contexto.fechaDeInicio),
     preguntaDeCausa: preguntaDeCausa(fila, contexto),
   };

@@ -28,6 +28,8 @@ const causa = computed(() => textoDeCausa(props.linea));
     </div>
     <div class="min-w-0 text-sm break-words">
       <p class="font-medium">{{ linea.conceptoNombre }} · {{ formatearMonto(linea.costo) }}</p>
+      <p v-if="linea.monto" class="font-medium">Resto de {{ formatearMonto(linea.monto) }}</p>
+      <p v-if="linea.notaCompensada">Lo cubre la nota de crédito {{ linea.notaCompensada }}</p>
       <p v-if="linea.descripcion" class="text-tierra-600 dark:text-tierra-300">{{ linea.descripcion }}</p>
       <p>Motivo: {{ linea.motivo }}</p>
       <p v-if="causa" :class="linea.sinCausa && 'rounded-lg bg-trigo-300/30 px-2 py-1 dark:bg-trigo-500/20'">

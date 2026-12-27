@@ -11,6 +11,7 @@ import { RegistradorDeDocumento } from '../../kardex/registrador-de-documento.js
 import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
 import { avisosDeNotaSinMarca } from './aviso-de-nota.js';
 import { avisosDeObra } from './aviso-de-obra.js';
+import { avisosDeFacturaPorRecibir } from './aviso-de-rebaja.js';
 import type { DependenciasDeRecepciones } from './dependencias-de-recepciones.js';
 
 export class RegistrarRebajaDeCosto {
@@ -53,7 +54,7 @@ export class RegistrarRebajaDeCosto {
     return documentoSegunLaVista(dto, vista);
   }
 
-  /** El mismo aviso de la devolución, con la palabra de este documento. */
+  /** El mismo aviso de la devolución, con la palabra de este documento, y el de lo que falta por recibir. */
   private async avisos(
     operador: Operador,
     datos: { lineasDeCompra: ReadonlyMap<string, LineaDeCompra>; entradas: readonly EntradaParaRepartir[] },
@@ -61,7 +62,8 @@ export class RegistrarRebajaDeCosto {
     const [nota] = datos.lineasDeCompra.values();
     const lineaIds = datos.entradas.map(({ lineaDeCompraId }) => lineaDeCompraId);
     const avisos = await avisosDeNotaSinMarca(this.dependencias, operador, { nota: nota!, lineaIds });
-    return avisos.map((aviso) => aviso.replace('la devolución', 'la rebaja'));
+    const deLoQueFalta = await avisosDeFacturaPorRecibir(this.dependencias, nota!.documentoAfectadoId!);
+    return [...avisos.map((aviso) => aviso.replace('la devolución', 'la rebaja')), ...deLoQueFalta];
   }
 
   private async planear(solicitud: SolicitudDeRebaja) {

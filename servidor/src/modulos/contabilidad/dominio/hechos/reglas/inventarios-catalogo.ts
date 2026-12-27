@@ -9,6 +9,7 @@ import {
   ReglaDeDeterioroRevertido,
 } from './inventarios-deterioro.js';
 import { ReglaDeDevolucionAProveedor, ReglaDeEntradaDeInventario } from './inventarios-entradas.js';
+import { ReglaDeRestoDeCompra } from './inventarios-restos.js';
 import { ReglaDeSoporteCompletado, ReglaDeSoporteRetirado } from './inventarios-soporte.js';
 import {
   ReglaDeSaldoInicialCorregido,
@@ -33,6 +34,7 @@ export const reglasDeInventarios = (): ReglaDeHecho[] => [
   new ReglaDeSalidaPorVenta(),
   new ReglaDeDevolucionDeVenta(),
   new ReglaDeAjusteDeInventario(),
+  new ReglaDeRestoDeCompra(),
   new ReglaDeSoporteCompletado(),
   new ReglaDeSoporteRetirado(),
   new ReglaDeDeterioroRegistrado(),

@@ -8,6 +8,7 @@ import type { LineasDeCompra } from '../../puertos/lineas-de-compra.js';
 import type { NotasDeLaFactura } from '../../puertos/notas-de-la-factura.js';
 import type { ConsultasDeSaldosIniciales } from '../../puertos/consultas-de-saldos-iniciales.js';
 import type { MarcaDeInventarioEnElLibro } from '../../puertos/marca-de-inventario-en-el-libro.js';
+import type { RepositorioDeRestos } from '../../puertos/repositorio-de-restos.js';
 import type { RepositorioDeDescartes } from '../../puertos/repositorio-de-descartes.js';
 import type { DependenciasDelKardex } from '../../kardex/dependencias-del-kardex.js';
 
@@ -17,6 +18,7 @@ export interface DependenciasDeRecepciones extends DependenciasDelKardex {
   recepciones: ConsultasDeRecepciones;
   porRecibir: ConsultasPorRecibir;
   descartes: RepositorioDeDescartes;
+  restos: RepositorioDeRestos;
   descartadas: ConsultasDeDescartadas;
   marcas: MarcaDeInventarioEnElLibro;
   lotes: AlmacenDeLotes;

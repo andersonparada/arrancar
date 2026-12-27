@@ -17,13 +17,14 @@ const PREDETERMINADOS: Record<string, boolean | number | string> = {
   'inventarios.codigos.prefijo': 'ART-',
   'inventarios.recepciones.avisar_nota_sin_marca': true,
   'inventarios.recepciones.causa_al_descartar_compra_anterior': 'saldos_iniciales',
+  'inventarios.recepciones.causa_del_resto': 'ninguna',
   'inventarios.recepciones.meses_para_preguntar_saldo_inicial': 3,
 };
 
 const definicion = (clave: string) => configuracionDeInventarios.find((c) => c.clave === clave)!;
 
 describe('configuración de inventarios (§10.4)', () => {
-  it('declara las trece variables del diseño con sus valores por omisión', () => {
+  it('declara las catorce variables del diseño con sus valores por omisión', () => {
     const declaradas = Object.fromEntries(configuracionDeInventarios.map((c) => [c.clave, c.predeterminado]));
 
     expect(declaradas).toEqual(PREDETERMINADOS);
@@ -38,6 +39,7 @@ describe('configuración de inventarios (§10.4)', () => {
     expect(deCuenta.map((variable) => variable.clave)).toEqual([
       'inventarios.recepciones.avisar_nota_sin_marca',
       'inventarios.recepciones.causa_al_descartar_compra_anterior',
+      'inventarios.recepciones.causa_del_resto',
       'inventarios.recepciones.meses_para_preguntar_saldo_inicial',
     ]);
   });
@@ -48,6 +50,7 @@ describe('configuración de inventarios (§10.4)', () => {
     expect(publicas.sort()).toEqual([
       'inventarios.codigos.prefijo',
       'inventarios.recepciones.causa_al_descartar_compra_anterior',
+      'inventarios.recepciones.causa_del_resto',
       'inventarios.salidas.exigir_uso_de_la_obra',
     ]);
   });
@@ -99,7 +102,7 @@ describe('configuración de inventarios (§10.4)', () => {
     expect(moduloInventarios.dependeDe).toEqual([]);
     expect(moduloInventarios.usaTablasDe).toEqual(['libro-de-compras']);
     const conTodos = ['inventarios', 'libro-de-compras', 'activos-fijos', 'contabilidad'];
-    expect(registro.configuracionesDe(conTodos)).toHaveLength(13);
+    expect(registro.configuracionesDe(conTodos)).toHaveLength(14);
     // Cinco solo sirven con otro módulo y sin él no se ofrecen.
     expect(registro.configuracionesDe(['inventarios'])).toHaveLength(8);
     expect(registro.definicionConfiguracion('inventarios.codigos.prefijo')?.predeterminado).toBe('ART-');

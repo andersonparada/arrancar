@@ -3,15 +3,17 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import ListaDeDescartadas from '../componentes/recepciones/ListaDeDescartadas.vue';
 import ListaPorRecibir from '../componentes/recepciones/ListaPorRecibir.vue';
 import PestanasDePorRecibir from '../componentes/recepciones/PestanasDePorRecibir.vue';
+import VentanaDeAplicarNota from '../componentes/recepciones/VentanaDeAplicarNota.vue';
 import VentanaDeDescarte from '../componentes/recepciones/VentanaDeDescarte.vue';
 import VentanaDeDevolucion from '../componentes/recepciones/VentanaDeDevolucion.vue';
 import VentanaDeRebaja from '../componentes/recepciones/VentanaDeRebaja.vue';
 import VentanaDeRecepcion from '../componentes/recepciones/VentanaDeRecepcion.vue';
+import VentanaDeResto from '../componentes/recepciones/VentanaDeResto.vue';
 import { usarBandejaPorRecibir } from '../composables/recepciones/usar-bandeja-por-recibir';
 import { VENTANAS_INVENTARIOS } from '../textos';
 
 const ventana = VENTANAS_INVENTARIOS.porRecibir;
-const { pestana, lista, recepcion, devolucion, rebaja, descarte, descartadas } = usarBandejaPorRecibir();
+const { pestana, lista, recepcion, devolucion, rebaja, descarte, descartadas, resto, nota } = usarBandejaPorRecibir();
 </script>
 
 <template>
@@ -31,8 +33,8 @@ const { pestana, lista, recepcion, devolucion, rebaja, descarte, descartadas } =
         @alternar="lista.alternar"
         @marcar-documento="lista.marcarDocumento"
         @descartar="descarte.abrir"
-        @devolver="devolucion.abrir"
-        @rebajar="rebaja.abrir"
+        @descartar-resto="resto.abrir"
+        @aplicar="nota.abrir"
         @recibir="recepcion.abrir(lista.elegidas.value)"
         @quitar-seleccion="lista.limpiarSeleccion"
       />
@@ -78,6 +80,15 @@ const { pestana, lista, recepcion, devolucion, rebaja, descarte, descartadas } =
       :enviando="rebaja.enviando.value"
       @cerrar="rebaja.edicion.value.abierta = false"
       @guardar="rebaja.guardar"
+    />
+    <VentanaDeAplicarNota :ventana="nota.ventana.value" @cerrar="nota.cerrar" @elegir="nota.elegir" />
+    <VentanaDeResto
+      v-model="resto.edicion.value"
+      :errores="resto.errores.value"
+      :enviando="resto.enviando.value"
+      @cerrar="resto.edicion.value.abierta = false"
+      @guardar="resto.guardar"
+      @ir-al-costo="resto.irAlCosto"
     />
     <VentanaDeDescarte
       v-model="descarte.edicion.value"

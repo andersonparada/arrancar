@@ -4,6 +4,7 @@ import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/per
 import { descartesDeLineas } from './descartes.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
 import { repartosDeCosto } from './repartos-de-costo.tablas.js';
+import { restoSql } from './sql-de-restos.js';
 
 /** Las columnas de una línea del libro que miran las sumas: de la tabla o de un alias suyo dentro de una subconsulta. */
 interface ColumnasDeLinea {
@@ -72,6 +73,11 @@ export const aplicadoAlCorteSql = (corte?: string) =>
 
 export const aplicadoSql = aplicadoAlCorteSql();
 
+/** Lo descartado de la línea como resto que nunca llegó (INV-5f), hoy o al corte. */
+export const restoDeLineaAlCorteSql = (corte?: string) => restoSql(DE_LA_TABLA.id, corte);
+
+export const restoDeLineaSql = restoDeLineaAlCorteSql();
+
 /** La línea se descartó de la bandeja y no se ha devuelto. */
 export const descartadaSql = sql<boolean>`exists (select 1 from ${descartesDeLineas}
   where ${descartesDeLineas.lineaDeDocumentoId} = ${lineasDeDocumento.id} and ${descartesDeLineas.vigente})`;
@@ -94,7 +100,7 @@ const conRepartos = sql`exists (select 1 from ${lineasDeLaFactura}
 /** A la factura le queda alguna línea marcada con costo por aplicar. */
 const porRecibir = sql`exists (select 1 from ${lineasDeLaFactura}
   where ${DE_LA_AFECTADA} and de_la_factura.es_inventario
-    and ${costoDe(DE_LA_FACTURA)} > ${recibidoSql(DE_LA_FACTURA)})`;
+    and ${costoDe(DE_LA_FACTURA)} > ${recibidoSql(DE_LA_FACTURA)} + ${restoSql(DE_LA_FACTURA.id)})`;
 
 /** Lo que la bandeja dice de la factura de una nota; nulo si la línea no es de una nota. */
 export const facturaDeLaNotaSql = {
@@ -104,10 +110,8 @@ export const facturaDeLaNotaSql = {
 };
 
 /**
- * Entra a la bandeja la línea marcada de una factura y cualquier línea de una nota de crédito de una factura recibida.
- * Una nota marcada cuya factura no tiene entradas (descartada, nunca marcada, del sistema anterior o de un flete ya
- * repartido) también sale, para descartarla: si no, su monto se quedaría en el puente sin pantalla para sacarlo.
+ * Entra a la bandeja la línea marcada de una factura y toda línea marcada de una nota de crédito. Una nota sin marca
+ * entra si su factura tiene entradas, repartos o algo por recibir (lo que nunca llegó se compensa con ella, INV-5f).
  */
-export const entraALaBandejaSql = sql<boolean>`((${lineasDeDocumento.esInventario} and ${documentos.tipo} <> 'nota_de_credito')
-  or (${esNota} and ${facturaConEntradasSql})
-  or (${esNota} and ${lineasDeDocumento.esInventario} and (${conRepartos} or not ${porRecibir})))`;
+export const entraALaBandejaSql = sql<boolean>`(${lineasDeDocumento.esInventario}
+  or (${esNota} and (${facturaConEntradasSql} or ${conRepartos} or ${porRecibir})))`;

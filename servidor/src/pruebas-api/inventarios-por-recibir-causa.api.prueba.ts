@@ -64,10 +64,10 @@ describe('qué se pregunta en cada línea', () => {
 });
 
 describe('notas de crédito cuya factura no tiene entradas', () => {
-  it('no sale con la factura por recibir; descartada la factura, sale', async () => {
+  it('sale con la factura por recibir, y sigue al descartarla', async () => {
     const factura = await registrarDocumento(e);
     const lineaDeLaNota = await nota(factura.documentoId);
-    expect(await lineaDe(lineaDeLaNota)).toBeUndefined();
+    expect(await lineaDe(lineaDeLaNota)).toMatchObject({ facturaConEntradas: false, facturaPorRecibir: true });
 
     await descartar(factura.lineaIds[0]!);
 
@@ -95,7 +95,7 @@ describe('notas de crédito cuya factura no tiene entradas', () => {
       lineas: [lineaDeInventario(e, '224.00'), lineaDeInventario(e, '560.00')],
     });
     const lineaDeLaNota = await nota(flete.documentoId);
-    expect(await lineaDe(lineaDeLaNota)).toBeUndefined();
+    expect(await lineaDe(lineaDeLaNota)).toMatchObject({ facturaConRepartos: false, facturaPorRecibir: true });
 
     const reparto = await e.cuenta.propietario.post(RUTA_COSTOS_ADICIONALES, {
       fecha: new Date().toLocaleDateString('sv', { timeZone: 'America/Guatemala' }),
