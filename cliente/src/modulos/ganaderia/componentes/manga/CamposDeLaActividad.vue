@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { textosDelPadre } from '../../composables/textos-por-especie';
+import { usarEspeciesHabilitadas } from '../../composables/usar-especies-habilitadas';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { ActividadDeManga } from '../../composables/reproduccion/actividades-de-manga';
 import { pideDiasDeGestacion } from '../../composables/reproduccion/edicion-de-diagnostico';
@@ -23,6 +26,8 @@ const edicion = defineModel<EdicionDeActividad>({ required: true });
 const TIPOS = opcionesDeBotones(NOMBRES_DE_TIPO_DE_SERVICIO);
 const RESULTADOS = opcionesDeBotones(NOMBRES_DE_RESULTADO);
 const METODOS = opcionesDeBotones(NOMBRES_DE_METODO_DE_DIAGNOSTICO);
+const especies = usarEspeciesHabilitadas();
+const padre = computed(() => textosDelPadre(especies.value));
 </script>
 
 <template>
@@ -36,14 +41,14 @@ const METODOS = opcionesDeBotones(NOMBRES_DE_METODO_DE_DIAGNOSTICO);
       />
       <SelectorDeAnimal
         v-model="edicion.toroId"
-        etiqueta="Toro del hato (opcional)"
+        :etiqueta="padre.delHato"
         sexo="macho"
         texto-actual=""
         :error="errores.toroId"
       />
       <CampoTexto
         v-model="edicion.toroExterno"
-        etiqueta="Toro ajeno o pajilla (opcional)"
+        :etiqueta="padre.ajeno"
         :longitud-maxima="120"
         :error="errores.toroExterno"
       />

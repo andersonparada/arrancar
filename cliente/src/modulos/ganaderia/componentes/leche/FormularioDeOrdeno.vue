@@ -26,7 +26,7 @@ const edicion = defineModel<EdicionDeOrdeno>({ required: true });
     <TarjetaBase class="space-y-4">
       <h2 class="font-semibold">{{ edicion.id ? 'Corregir el ordeño' : 'Registrar un ordeño' }}</h2>
       <CamposDeOrdeno v-model="edicion" :especies="especies" :compradores="compradores" :errores="errores" />
-      <RepartoDeLaLeche :reparto="reparto" />
+      <RepartoDeLaLeche :reparto="reparto" :especie="edicion.especie" />
       <div class="flex flex-wrap items-center justify-end gap-3">
         <p v-if="falta" class="text-sm text-tierra-600 dark:text-tierra-300" role="status">{{ falta }}</p>
         <BotonBase v-if="edicion.id" variante="secundario" :icono="X" @click="emit('cancelar')">

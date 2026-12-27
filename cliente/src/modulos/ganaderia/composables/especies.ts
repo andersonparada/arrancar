@@ -50,3 +50,6 @@ export function conEspecie(actuales: readonly Especie[], especie: Especie, marca
   const sin = actuales.filter((otra) => otra !== especie);
   return especiesParaElegir([], marcada ? [...sin, especie] : sin);
 }
+
+/** Caballos, burros y mulas se reconocen por su nombre o por su arete. */
+export const seLlamaPorNombre = (especie: Especie): boolean => ['equino', 'asnal', 'mular'].includes(especie);

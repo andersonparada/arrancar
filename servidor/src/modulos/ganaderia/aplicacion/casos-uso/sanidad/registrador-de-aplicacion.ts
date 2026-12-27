@@ -9,7 +9,7 @@ import { exigirFechaNoFutura } from '../../../dominio/fecha-no-futura.js';
 import { JornadaCerrada, JornadaInvalida } from '../../../dominio/jornada.js';
 import type { ProductoSanitario } from '../../../dominio/producto-sanitario.js';
 import { exigirDiasDeRetiro } from '../../../dominio/reglas-de-la-aplicacion.js';
-import { retirosDeLaAplicacion } from '../../../dominio/retiro.js';
+import { exigirRetiroConfirmado, retirosDeLaAplicacion } from '../../../dominio/retiro.js';
 import { exigirDentroDeLaVida } from '../../../dominio/vida-del-animal.js';
 import type { AplicacionRegistradaDto, SolicitudDeAplicacion } from '../../dto/aplicacion-sanitaria.dto.js';
 import { ClaveDeCapturaReutilizada } from '../../errores-de-pesajes.js';
@@ -33,6 +33,7 @@ export class RegistradorDeAplicacion {
    * @throws RecursoNoEncontrado si el animal, el producto o la jornada no existen o el operador no los ve.
    * @throws AplicacionInvalida, FechaFutura o EventoFueraDeLaVida si no cumple las reglas.
    * @throws AnimalDadoDeBaja si el animal ya salió del hato; ProductoSanitarioInactivo si el producto está inactivo.
+   * @throws RetiroSinConfirmar si fuera de bovinos y búfalos faltan los días de la etiqueta.
    * @throws JornadaCerrada o JornadaInvalida si la jornada no admite la aplicación.
    * @throws ClaveDeCapturaReutilizada si la clave ya creó otra aplicación.
    */
@@ -44,6 +45,10 @@ export class RegistradorDeAplicacion {
     const previo = await this.reintento(operador, pedido);
     if (previo) return { aplicacion: await consultas.obtener(previo), repetido: true };
     const articuloId = solicitud.descarga ? articuloDelProducto(producto) : null;
+    exigirRetiroConfirmado(animal.instantanea().especie, {
+      leche: solicitud.diasDeRetiroDeLeche,
+      carne: solicitud.diasDeRetiroDeCarne,
+    });
     await this.exigirQuePuedaAplicarse(operador, { animal, producto, pedido });
     const aplicacion = AplicacionSanitaria.registrar(Identificador.desde(operador.empresaId), pedido.animalId, pedido);
     if (!(await this.dependencias.repositorio.agregar(aplicacion))) return this.alChocar(operador, pedido);

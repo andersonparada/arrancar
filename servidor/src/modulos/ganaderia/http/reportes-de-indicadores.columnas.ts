@@ -12,12 +12,14 @@ import {
 type PorEspecie = IndicadoresReproductivosDto['porEspecie'][number];
 type Topes = IndicadoresReproductivosDto['topes'];
 
+const esBovina = (especie: PorEspecie['especie']): boolean => especie === 'bovino' || especie === 'bubalino';
+
 /** Las notas de cada especie: lo que se quitó del promedio y con qué tope, y la alerta de vacías al cierre. */
 const notasDeLaEspecie = (fila: PorEspecie, topes: Topes): FilaPlana[] =>
   [
     `Intervalos atípicos (más de ${topes.diasMaximosDeIntervalo} d): ${fila.intervalosAtipicos}, fuera del promedio`,
     `Días abiertos atípicos (más de ${topes.diasMaximosAbiertos} d): ${fila.diasAbiertosAtipicos}, fuera del promedio`,
-    `Vacas vacías con más de ${topes.diasDeAlerta} días al cierre: ${fila.vacasVaciasEnAlerta}`,
+    `${esBovina(fila.especie) ? 'Vacas' : 'Hembras'} vacías con más de ${topes.diasDeAlerta} días al cierre: ${fila.vacasVaciasEnAlerta}`,
   ].map((nota) => ({ especie: `${legible(fila.especie)}: ${nota}` }));
 
 const notaDeTrasladadas = (hembras: number): FilaPlana[] =>

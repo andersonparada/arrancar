@@ -2,8 +2,12 @@ import type { ActividadDeJornada } from '../../servicios/jornadas.api';
 import { pendientesDeLaManga, type AnimalParaPesar } from '../pesos/captura-de-manga';
 import { esCria } from './crias';
 
-/** Las categorías de las hembras (bovinos y búfalos); lo demás que traiga el lote es macho. */
-const CATEGORIAS_DE_HEMBRA: readonly string[] = ['ternera', 'destete_hembra', 'novilla', 'vaca'];
+/** Las categorías de las hembras que se pueden servir o palpar; las mulas no se reproducen. */
+const CATEGORIAS_DE_HEMBRA: readonly string[] = [
+  ...['ternera', 'destete_hembra', 'novilla', 'vaca'],
+  ...['cordera', 'borrega', 'oveja', 'cabrita', 'cabra_de_reemplazo', 'cabra'],
+  ...['potranca', 'yegua', 'burra'],
+];
 
 /** Un animal del lote: lo mínimo para saber si le toca la actividad de la manga. */
 export interface AnimalDelLoteDeLaManga extends AnimalParaPesar {

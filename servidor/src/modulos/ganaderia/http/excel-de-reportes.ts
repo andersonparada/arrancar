@@ -1,3 +1,4 @@
+import { nombreDeCategoria } from '../dominio/nombres-de-categoria.js';
 import type { Columna } from '../../core/intercambio/aplicacion/columnas.js';
 
 /** Una fila de un Excel de reporte: cada columna lee su valor por su clave (texto, número, booleano o nada). */
@@ -26,8 +27,7 @@ export const siNo = (clave: string, titulo: string): Columna => ({ clave, titulo
 /** Una clave de catálogo como texto para leer: `de_tercero` → `De tercero`. */
 export const legible = (clave: string | null | undefined): string => {
   if (!clave) return '';
-  const texto = clave.replace(/_/g, ' ');
-  return texto.charAt(0).toUpperCase() + texto.slice(1);
+  return nombreDeCategoria(clave);
 };
 
 /** La nota que acompaña los reportes de un operador con fincas asignadas (§13). */

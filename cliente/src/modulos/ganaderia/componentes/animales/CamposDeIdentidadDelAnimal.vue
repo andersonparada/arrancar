@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ayudaDelArete } from '../../composables/animales/textos-de-animales';
 import { computed, watch } from 'vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
@@ -41,7 +42,7 @@ watch(
       <CampoTexto
         v-model="edicion.arete"
         etiqueta="Arete"
-        ayuda="El número del arete de la oreja. Si todavía no lo tiene, déjelo vacío."
+        :ayuda="ayudaDelArete(edicion.especie)"
         :longitud-maxima="20"
         sin-correccion
         :error="errores.arete"

@@ -6,9 +6,11 @@ import { usarEstadoDeEditor } from '@/modulos/core/composables/configuracion/usa
 import type { NivelEditable, VariableConfiguracion } from '@/modulos/core/servicios/configuracion.api';
 import {
   especiesDeLaVariable,
+  soloHabilitadas,
   textosPorEspecie,
   valoresPorEspecie,
 } from '../../composables/configuracion/valores-por-especie';
+import { usarEspeciesHabilitadas } from '../../composables/usar-especies-habilitadas';
 
 /** Editor de las variables «un número por especie»: un campo por especie. */
 const props = defineProps<{ variable: VariableConfiguracion; nivel: NivelEditable }>();
@@ -17,9 +19,12 @@ const { estado, cambiar, incompleto } = usarEstadoDeEditor(props, valor, {
   desde: textosPorEspecie,
   hacia: valoresPorEspecie,
 });
-const especies = computed(() =>
-  especiesDeLaVariable(props.variable.predeterminado, heredadoDe(props.variable, props.nivel), valor.value),
-);
+const habilitadas = usarEspeciesHabilitadas();
+const especies = computed(() => {
+  const { variable, nivel } = props;
+  const todas = especiesDeLaVariable(variable.predeterminado, heredadoDe(variable, nivel), valor.value);
+  return soloHabilitadas(todas, habilitadas.value);
+});
 </script>
 
 <template>
@@ -35,6 +40,7 @@ const especies = computed(() =>
         @update:model-value="cambiar({ ...estado, [especie]: String($event ?? '') })"
       />
     </div>
+    <p v-if="!especies.length" class="text-sm text-tierra-500">La empresa no maneja especies que usen este dato.</p>
     <p v-if="incompleto" class="text-sm text-red-700 dark:text-red-400" role="alert">
       Escriba números enteros mayores que cero.
     </p>

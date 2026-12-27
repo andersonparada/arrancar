@@ -19,6 +19,7 @@ import { umbralesDeLaEspecie } from '../animales/referencias-del-animal.js';
 import { CriadorDeAnimales, type PartoParaCriar } from './crias-del-parto.js';
 import { animalExistente } from '../animales/dependencias-de-animales.js';
 import { servicioExistente, type DependenciasDelHato } from './dependencias-de-reproduccion.js';
+import { especieDeLasCrias } from './especie-de-las-crias.js';
 import { abrirLactanciaDelParto } from './lactancia-del-parto.js';
 import { idDelReintento, prepararEventoDeHembra } from './preparar-evento-de-hembra.js';
 
@@ -31,6 +32,7 @@ interface ConsecuenciasDelParto {
   madre: Animal;
   parto: Parto;
   padre: PartoParaCriar['padre'];
+  especie: PartoParaCriar['especie'];
   solicitud: SolicitudDeParto;
 }
 
@@ -67,10 +69,13 @@ export class RegistrarParto {
     const evento = { hembraId: madreId, fecha, jornadaId: null, nombre: 'El parto' };
     const madre = await prepararEventoDeHembra(this.dependencias, operador, evento);
     const padre = await this.padreDelServicio(solicitud);
+    const { servicioId, crias } = solicitud;
+    const delParto = { madre, servicioId, hayCrias: crias.length > 0 };
+    const especie = await especieDeLasCrias(this.dependencias, operador, delParto);
     const parto = this.armarParto(operador, madre, solicitud);
     const avisos = await this.revisarContraLosPartosPrevios(operador, madre, solicitud);
     if (!(await partos.agregar(parto))) return this.alChocar(operador, { madre, solicitud });
-    const consecuencias = await this.crearConsecuencias(operador, { madre, parto, padre, solicitud });
+    const consecuencias = await this.crearConsecuencias(operador, { madre, parto, padre, especie, solicitud });
     const dto = await consultasDePartos.obtener(parto.id.valor);
     return { parto: dto, ...consecuencias, avisos, repetido: false };
   }
@@ -117,13 +122,14 @@ export class RegistrarParto {
 
   /** Las crías, la lactancia de la madre y la categoría que se le propone. */
   private async crearConsecuencias(operador: Operador, de: ConsecuenciasDelParto) {
-    const { madre, parto, padre, solicitud } = de;
+    const { madre, parto, padre, especie, solicitud } = de;
     const partoId = parto.id.valor;
     const crias = await this.criador.crear(operador, {
       partoId,
       madre,
       fecha: solicitud.fecha,
       padre,
+      especie,
       crias: solicitud.crias,
     });
     const lactanciaAbierta = await abrirLactanciaDelParto(this.dependencias.lactancias, {

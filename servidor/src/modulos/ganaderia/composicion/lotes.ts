@@ -1,3 +1,4 @@
+import { intercambioPorEspecies } from './intercambio-por-especies.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
@@ -56,13 +57,16 @@ type Casos = ReturnType<typeof casosDeUso>;
 
 /** Exportar e importar en Excel; cada fila importada pasa por las mismas reglas que el formulario. */
 function intercambioDeLotes(casos: Casos, dependencias: Dependencias) {
-  return crearIntercambio<LoteDto, SolicitudDeLote>({
-    nombre: 'Lotes',
-    columnas: columnasDeLotes({ fincas: opcionesDe(dependencias.localidades, 'nombre', 'codigo') }),
-    validar: validadorDeZod(esquemaLote),
-    listar: (operador) => casos.listar.ejecutar(operador),
-    crear: (operador, solicitud) => casos.crear.ejecutar(operador, solicitud),
-  });
+  const referencias = { fincas: opcionesDe(dependencias.localidades, 'nombre', 'codigo') };
+  return intercambioPorEspecies((especies) =>
+    crearIntercambio<LoteDto, SolicitudDeLote>({
+      nombre: 'Lotes',
+      columnas: columnasDeLotes(referencias, especies),
+      validar: validadorDeZod(esquemaLote),
+      listar: (operador) => casos.listar.ejecutar(operador),
+      crear: (operador, solicitud) => casos.crear.ejecutar(operador, solicitud),
+    }),
+  );
 }
 
 /** Raíz de composición de los lotes: el único lugar donde se eligen las implementaciones concretas. */

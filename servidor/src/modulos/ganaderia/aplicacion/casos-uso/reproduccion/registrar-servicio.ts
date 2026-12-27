@@ -1,5 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import type { Animal } from '../../../dominio/animal.js';
+import { exigirPadreDeLaMadre } from '../../../dominio/cruces.js';
 import { exigirPadreMacho } from '../../../dominio/reglas-del-animal.js';
 import { Servicio } from '../../../dominio/servicio.js';
 import type { ServicioRegistradoDto, SolicitudDeServicio } from '../../dto/reproduccion.dto.js';
@@ -16,7 +18,7 @@ export class RegistrarServicio {
    * (`repetido`) y no duplica nada; la misma clave con otro contenido es un conflicto.
    * @throws RecursoNoEncontrado si la hembra, el toro o la jornada no existen o el operador no los ve.
    * @throws ServicioInvalido, FechaFutura, EventoFueraDeLaVida, EventoSoloParaHembras, EspecieSinReproduccion,
-   *   AnimalDadoDeBaja o PadreNoEsMacho si no cumple las reglas.
+   *   AnimalDadoDeBaja, PadreNoEsMacho o PadresDeOtraEspecie si no cumple las reglas.
    * @throws JornadaCerrada o JornadaInvalida si la jornada no admite el servicio.
    * @throws ClaveDeCapturaReutilizada si la clave ya creó otro servicio.
    */
@@ -26,8 +28,9 @@ export class RegistrarServicio {
       await animalExistente(animales, solicitud.hembraId);
       const previo = await this.reintento(operador, solicitud);
       if (previo) return { servicio: await consultasDeServicios.obtener(previo), repetido: true };
-      await prepararEventoDeHembra(this.dependencias, operador, { ...solicitud, nombre: 'El servicio' });
-      await this.exigirToro(solicitud.toroId);
+      const evento = { ...solicitud, nombre: 'El servicio' };
+      const hembra = await prepararEventoDeHembra(this.dependencias, operador, evento);
+      await this.exigirToro(solicitud.toroId, hembra);
       const servicio = Servicio.registrar(Identificador.desde(operador.empresaId), solicitud.hembraId, solicitud);
       if (!(await servicios.agregar(servicio))) return this.alChocar(operador, solicitud);
       return { servicio: await consultasDeServicios.obtener(servicio.id.valor), repetido: false };
@@ -52,10 +55,15 @@ export class RegistrarServicio {
     return { servicio: await this.dependencias.consultasDeServicios.obtener(previo), repetido: true };
   }
 
-  /** El toro propio se lee por su repositorio (existan o no en otra finca, el error es el mismo) y debe ser macho. */
-  private async exigirToro(toroId: string | null): Promise<void> {
+  /**
+   * El padre propio se lee por su repositorio (exista o no en otra finca, el error es el mismo) y debe ser un macho que
+   * pueda servir a la hembra.
+   */
+  private async exigirToro(toroId: string | null, hembra: Animal): Promise<void> {
     if (toroId === null) return;
     const toro = await animalExistente(this.dependencias.animales, toroId);
-    exigirPadreMacho(toro.instantanea().sexo);
+    const { sexo, especie } = toro.instantanea();
+    exigirPadreMacho(sexo);
+    exigirPadreDeLaMadre(hembra.instantanea().especie, especie);
   }
 }

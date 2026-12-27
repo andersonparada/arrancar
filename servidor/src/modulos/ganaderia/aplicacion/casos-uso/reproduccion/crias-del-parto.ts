@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { Animal, type AnimalNuevo } from '../../../dominio/animal.js';
 import { categoriaDeAlta } from '../../../dominio/categoria-propuesta.js';
+import type { Especie } from '../../../dominio/especies.js';
 import { PartoInvalido } from '../../../dominio/errores-de-reproduccion.js';
 import { Pesaje } from '../../../dominio/pesaje.js';
 import { PROPIEDAD_PROPIA, type DatosDePropiedad } from '../../../dominio/propiedad.js';
@@ -34,13 +35,15 @@ export interface PartoParaCriar {
   partoId: string;
   madre: Animal;
   fecha: string;
+  /** La de la madre, o mular si es de yegua con burro o de burra con caballo. */
+  especie: Especie;
   padre: { padreId: string | null; padreExterno: string | null };
   crias: readonly CriaSolicitada[];
 }
 
 /**
  * Crea una fila de animal por cada cría viva del parto, dentro de la unidad de trabajo del parto: nace en la finca de la
- * madre, hereda su especie, su propiedad y su lote, con la categoría que propone el dominio (`ternera` o `ternero`) y el
+ * madre, con su especie (salvo la mula), su propiedad y su lote, con la categoría que propone el dominio y el
  * propósito `cria`. Sin arete (se arete días o semanas después) salvo que se dé. Cada alta se publica como evento.
  */
 export class CriadorDeAnimales {
@@ -73,7 +76,8 @@ export class CriadorDeAnimales {
   }
 
   private async armar(operador: Operador, { parto, solicitada, propiedad }: DatosDeUnaCria): Promise<AnimalNuevo> {
-    const { id, especie, localidadId, parcelaId } = parto.madre.instantanea();
+    const { id, localidadId, parcelaId } = parto.madre.instantanea();
+    const { especie } = parto;
     const base = { especie, sexo: solicitada.sexo, castrado: false, proposito: 'cria' as const };
     const umbrales = await umbralesDeLaEspecie(this.hato.configuracion, operador, especie);
     const categoria = categoriaDeAlta({ ...base, fechaDeNacimiento: parto.fecha, hoy: parto.fecha }, umbrales);
@@ -103,8 +107,9 @@ export class CriadorDeAnimales {
     return { propiedad, propietarioId, propietario, porcentajePropio };
   }
 
-  /** La cría entra al lote de su madre, si la madre estaba en uno ese día. */
+  /** La cría entra al lote de su madre, si la madre estaba en uno ese día y es de su especie. */
   private async ponerEnElLoteDeLaMadre(madre: Animal, cria: Animal): Promise<void> {
+    if (cria.instantanea().especie !== madre.instantanea().especie) return;
     const [deLaMadre] = await this.hato.pertenencias.animalesParaLote([madre.id.valor]);
     if (!deLaMadre?.loteId || deLaMadre.desdeEnLote === null) return;
     if (deLaMadre.desdeEnLote > cria.instantanea().fechaDeAlta) return;

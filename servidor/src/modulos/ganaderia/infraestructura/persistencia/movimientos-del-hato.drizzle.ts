@@ -1,3 +1,4 @@
+import { areteONombre } from './arete-o-nombre.js';
 import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { sumarDias } from '../../../core/calendario/dominio/fecha-iso.js';
@@ -12,7 +13,7 @@ import { animalesEnLotes } from './pertenencias-a-lotes.tablas.js';
 /** El animal con su ubicación vigente (de donde sale la fecha desde la que está ahí). */
 const columnasParaMover = {
   id: animales.id,
-  arete: animales.arete,
+  arete: areteONombre(animales),
   especie: animales.especie,
   categoria: animales.categoria,
   estado: animales.estado,

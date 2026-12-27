@@ -12,7 +12,7 @@ import type { ValoresPorEspecie } from '../dominio/parametros-de-especie.js';
  */
 export class ConfiguracionDeGanaderiaFija implements ConfiguracionDeGanaderia {
   constructor(
-    private readonly habilitadas: Especie[] = ['bovino', 'bubalino'],
+    public habilitadas: Especie[] = ['bovino', 'bubalino'],
     private readonly parametros: Partial<Record<keyof ParametrosDeEspecie, ValoresPorEspecie>> = {},
     private readonly kgPorUa = 450,
   ) {}

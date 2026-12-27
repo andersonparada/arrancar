@@ -2,12 +2,14 @@ import { CATEGORIAS_POR_ESPECIE } from './categorias.js';
 import type { Proposito, Sexo } from './datos-del-animal.js';
 import { diasEntre, mesesCumplidos } from './edad.js';
 import type { Especie } from './especies.js';
+import { REGLAS_DE_CATEGORIA } from './reglas-de-categoria.js';
 
 /** Los umbrales de cada especie (del catálogo o de la configuración); `null` si la especie no los usa. */
 export interface UmbralesDeCategoria {
   diasDeDestete: number | null;
   mesesHembraDeReemplazo: number | null;
   mesesMachoReproductor: number | null;
+  mesesDeAdulto: number | null;
 }
 
 /** Lo que el dominio sabe del animal para proponerle categoría. */
@@ -24,7 +26,7 @@ export interface DatosParaProponerCategoria {
 }
 
 /** Lo que se evalúa en cada regla: el animal, su edad y los umbrales de su especie. */
-interface Evaluado {
+export interface Evaluado {
   animal: DatosParaProponerCategoria;
   dias: number;
   meses: number;
@@ -32,61 +34,11 @@ interface Evaluado {
 }
 
 /** Una regla: si se cumple, el animal de ese sexo pasa a esa categoría. Se evalúan de la más alta a la más baja. */
-interface ReglaDeCategoria {
+export interface ReglaDeCategoria {
   sexo: Sexo;
   categoria: string;
   cuando: (evaluado: Evaluado) => boolean;
 }
-
-const desdeLosDias = (umbral: number | null, dias: number) => umbral !== null && dias >= umbral;
-const desdeLosMeses = (umbral: number | null, meses: number) => umbral !== null && meses >= umbral;
-
-/** Reglas de bovinos y búfalos (`docs/modulos/diseno-ganaderia.md` §3.2): parto, edad y castración. */
-const REGLAS_BOVINAS: readonly ReglaDeCategoria[] = [
-  { sexo: 'hembra', categoria: 'vaca', cuando: ({ animal }) => animal.partos > 0 },
-  {
-    sexo: 'hembra',
-    categoria: 'novilla',
-    cuando: ({ meses, umbrales }) => desdeLosMeses(umbrales.mesesHembraDeReemplazo, meses),
-  },
-  {
-    sexo: 'hembra',
-    categoria: 'destete_hembra',
-    cuando: ({ dias, umbrales }) => desdeLosDias(umbrales.diasDeDestete, dias),
-  },
-  { sexo: 'hembra', categoria: 'ternera', cuando: () => true },
-  {
-    sexo: 'macho',
-    categoria: 'toro',
-    cuando: ({ animal, meses, umbrales }) =>
-      !animal.castrado && animal.proposito === 'reproductor' && desdeLosMeses(umbrales.mesesMachoReproductor, meses),
-  },
-  {
-    sexo: 'macho',
-    categoria: 'novillo',
-    cuando: ({ animal, dias, umbrales }) => animal.castrado && desdeLosDias(umbrales.diasDeDestete, dias),
-  },
-  {
-    sexo: 'macho',
-    categoria: 'torete',
-    cuando: ({ animal, meses, umbrales }) => !animal.castrado && desdeLosMeses(umbrales.mesesHembraDeReemplazo, meses),
-  },
-  {
-    sexo: 'macho',
-    categoria: 'destete_macho',
-    cuando: ({ dias, umbrales }) => desdeLosDias(umbrales.diasDeDestete, dias),
-  },
-  { sexo: 'macho', categoria: 'ternero', cuando: () => true },
-];
-
-/**
- * Las reglas de cada especie. Las de las demás especies llegan con su paso (fase 2): mientras no tengan reglas, el
- * dominio no propone nada y la categoría se elige a mano.
- */
-export const REGLAS_DE_CATEGORIA: Readonly<Partial<Record<Especie, readonly ReglaDeCategoria[]>>> = {
-  bovino: REGLAS_BOVINAS,
-  bubalino: REGLAS_BOVINAS,
-};
 
 /** Posición de la categoría en su lista (de la más joven a la más madura): una propuesta nunca baja de rango. */
 function rangoDe({ especie, sexo }: Pick<DatosParaProponerCategoria, 'especie' | 'sexo'>, categoria: string): number {

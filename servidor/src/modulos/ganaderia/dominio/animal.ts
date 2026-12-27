@@ -10,7 +10,7 @@ import type {
   Proposito,
   PropiedadesDelAnimal as PropiedadesSinIdentidad,
 } from './datos-del-animal.js';
-import { identificacionValida, nacioEnLaFinca } from './identificacion-del-animal.js';
+import { identificacionValida } from './identificacion-del-animal.js';
 import {
   datosDeControlValidos,
   descripcionValida,
@@ -59,7 +59,7 @@ export class Animal extends Entidad<AnimalId> {
 
   /** @throws AreteObligatorio, AreteInvalido o DiioInvalido si la nueva identificación no es válida. */
   cambiarIdentificacion(identificacion: IdentificacionDelAnimal): void {
-    const nueva = identificacionValida(identificacion, nacioEnLaFinca(this.propiedades.origen));
+    const nueva = identificacionValida(identificacion, this.propiedades);
     this.propiedades = { ...this.propiedades, ...nueva };
   }
 
@@ -89,6 +89,6 @@ export class Animal extends Entidad<AnimalId> {
     datosDeControlValidos(datos);
     exigirDetalleDeOrigen(datos.origen, datos.detalleDeOrigen);
     descripcionValida(datos, id.valor);
-    this.propiedades = { ...this.propiedades, ...identificacionValida(datos, nacioEnLaFinca(datos.origen)) };
+    this.propiedades = { ...this.propiedades, ...identificacionValida(datos, datos) };
   }
 }

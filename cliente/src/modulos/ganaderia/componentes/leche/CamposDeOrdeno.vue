@@ -4,7 +4,7 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
-import { DESTINOS_ESCRITOS, type EdicionDeOrdeno } from '../../composables/leche/edicion-de-ordeno';
+import { destinosEscritos, type EdicionDeOrdeno } from '../../composables/leche/edicion-de-ordeno';
 import { NOMBRES_DE_TURNO } from '../../composables/leche/textos-de-leche';
 import { usarUnidadDeLeche } from '../../composables/leche/usar-unidad-de-leche';
 import { NOMBRES_DE_ESPECIE, type Especie } from '../../composables/especies';
@@ -70,7 +70,7 @@ const opcionesDeEspecie = computed(() =>
     <EntregasDelOrdeno v-model="edicion.entregas" :compradores="compradores" :errores="errores" />
     <div class="grid gap-4 sm:grid-cols-3">
       <CampoTexto
-        v-for="[campo, nombre] in DESTINOS_ESCRITOS"
+        v-for="[campo, nombre] in destinosEscritos(edicion.especie)"
         :key="campo"
         v-model="edicion[campo]"
         :etiqueta="`${nombre} (${unidad})`"

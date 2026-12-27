@@ -3,7 +3,8 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { apiAnimales, type Animal, type Sexo } from '../../servicios/animales.api';
 import type { Jornada } from '../../servicios/jornadas.api';
 import { claveNueva, rotuloDeAnimalEnManga, type AnimalParaPesar } from '../pesos/captura-de-manga';
-import { CATEGORIAS_DE_CRIA_A_BUSCAR } from './crias';
+import { usarEspeciesHabilitadas } from '../usar-especies-habilitadas';
+import { categoriasDeCriaABuscar } from './crias';
 import { rotuloDeCria } from './filas-de-pendientes';
 
 /** Un animal de la serie: lo mínimo para nombrarlo, y si se sabe, su sexo y su madre. */
@@ -71,9 +72,9 @@ export function usarAnimalDeLaSerie(
 export const puedeSerHembra = (animal: AnimalDeLaSerie): boolean => animal.sexo !== 'macho';
 
 /** Las crías en hato de la finca de la jornada (y del lote, si lo hay). */
-async function criasDeLaJornada(jornada: Jornada): Promise<Animal[]> {
+async function criasDeLaJornada(jornada: Jornada, categorias: string[]): Promise<Animal[]> {
   const listas = await Promise.all(
-    CATEGORIAS_DE_CRIA_A_BUSCAR.map((categoria) =>
+    categorias.map((categoria) =>
       apiAnimales.listar({
         categoria,
         localidadId: jornada.localidadId,
@@ -91,10 +92,11 @@ async function criasDeLaJornada(jornada: Jornada): Promise<Animal[]> {
  */
 export function usarCriasDeLaManga(jornada: Ref<Jornada | null>, necesita: () => boolean) {
   const crias = ref<Animal[]>([]);
+  const especies = usarEspeciesHabilitadas();
 
   async function cargar(actual: Jornada): Promise<void> {
     try {
-      crias.value = await criasDeLaJornada(actual);
+      crias.value = await criasDeLaJornada(actual, categoriasDeCriaABuscar(especies.value));
     } catch (error) {
       usarAvisos().error(error instanceof Error ? error.message : 'No se pudieron cargar las crías de la finca.');
     }

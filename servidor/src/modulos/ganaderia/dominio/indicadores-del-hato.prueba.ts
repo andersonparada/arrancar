@@ -115,6 +115,15 @@ describe('armarIndicadoresDelHato', () => {
     expect(armarIndicadoresDelHato(anual([hembra('a')])).notaDeNatalidad).toBeNull();
   });
 
+  it('en ovejas la oveja y la borrega con eventos son vientres', () => {
+    const oveja = hembra('o', { especie: 'ovino', categoria: 'oveja' });
+    const borrega = hembra('b', { especie: 'ovino', categoria: 'borrega' });
+
+    const [ovinos] = armarIndicadoresDelHato(anual([oveja, borrega])).porEspecie;
+
+    expect(ovinos).toMatchObject({ especie: 'ovino', vientres: 1, rotuloDeNatalidad: 'Parición con cría viva' });
+  });
+
   it('las especies que no son bovinas se rotulan como crías vivas por vientre', () => {
     const cerda = hembra('a', { especie: 'porcino', categoria: 'vaca' });
 

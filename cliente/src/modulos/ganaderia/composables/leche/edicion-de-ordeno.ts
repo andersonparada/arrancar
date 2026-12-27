@@ -2,6 +2,7 @@ import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { DatosDeCorreccionDeOrdeno, DatosDeEntrega, Ordeno, TurnoDeOrdeno } from '../../servicios/leche.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
 import type { Especie } from '../especies';
+import { criasQueMaman } from '../textos-por-especie';
 import { aCentilitros, centilitrosOCero, deCentilitros } from './litros';
 import { repartoDeLeche } from './reparto-de-leche';
 import {
@@ -40,11 +41,12 @@ export interface EdicionDeOrdeno {
 }
 
 /** Cada destino que se escribe, con el nombre que ve el operador (la entregada sale de las entregas y la merma, de la resta). */
-export const DESTINOS_ESCRITOS = [
-  ['litrosATerneros', 'A los terneros'],
-  ['litrosConsumoInterno', 'Consumo de la casa'],
-  ['litrosDescartados', 'Descartada'],
-] as const;
+export const destinosEscritos = (especie: Especie) =>
+  [
+    ['litrosATerneros', `A ${criasQueMaman(especie)}`],
+    ['litrosConsumoInterno', 'Consumo de la casa'],
+    ['litrosDescartados', 'Descartada'],
+  ] as const;
 
 export const entregaNueva = (): EdicionDeEntrega => ({ compradorId: null, comprador: '', litros: '', referencia: '' });
 
@@ -106,7 +108,7 @@ function erroresDeEntregas(entregas: EdicionDeEntrega[], unidad: UnidadDeLeche):
 
 function erroresDeDestinos(edicion: EdicionDeOrdeno, unidad: UnidadDeLeche): Record<string, string> {
   const errores: Record<string, string> = {};
-  for (const [campo, nombre] of DESTINOS_ESCRITOS)
+  for (const [campo, nombre] of destinosEscritos(edicion.especie))
     if (centilitrosOCero(edicion[campo]) === null)
       errores[campo] = `Escriba las ${nombreDeUnidad(unidad)} de «${nombre}» como un número, o déjelo vacío.`;
   return errores;

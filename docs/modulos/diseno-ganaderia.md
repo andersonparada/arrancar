@@ -1285,6 +1285,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | GAN-QA | Punta a punta en el celular: inventario inicial por Excel → lote de levante → Manga de pesaje (50 animales) → palpación → parto con cría → aretear → vacunación con retiro → venta bloqueada por retiro y forzada → ordeño con descarte → muerte sin soporte → conteo con faltante → cierre al 30-06 y anulación rechazada → reportes; usuario con una sola finca | pruebas-qa | todo lo anterior | — |
 | **GAV-0d** | Diseño de GA-2 (valoración y contabilidad) con el contador | arquitecto | GAN-9 | G-2 a G-10, dictamen §8, GP-10, GP-11 |
 | GAV-1… | Valoración, prorrateo, eventos contables, valor razonable (§10) | backend y frontend | GAV-0d | — |
+| **GAN-Ea** (HECHO 2026-12-27, servidor y pantallas) | Ovejas, cabras, caballos, burros y mulas por animal. Migración `0027_gan_ea_especies` de Ganadería. Decisiones y pendientes en «GAN-Ea hecho», al final | backend + frontend | GAN-11, GAN-12 | — |
 | GAN-E… | Segunda fase: otras especies y lotes con cabezas sin identificar (§22.9). Pendiente de GAN-11v: la prolificidad de cada especie (lechones o crías por parto) junto a «crías vivas ÷ vientres», las categorías de cría al pie y de vientre de cada especie (`CRIAS_AL_PIE` y `esVientre` solo conocen bovinos y búfalos) y las reglas de categoría contra la edad de las demás | todos | GAN-11, GAN-12 | GP-17 a GP-20 |
 
 **GAN-1e (no aplica, 2026-12-08).** GAN-1 se unió ya con §22.4 (`dominio/especies.ts`, `enSql` en el core, `check` de las nueve especies, configuración por especie sin las claves viejas, que una prueba vigila), así que no hay ajuste que programar y ninguna empresa guardó valores de las claves viejas. GP-10 (régimen pecuario y leche procesada opcionales por empresa) no toca GAN-1: lo contempla el diseño de GA-2 (GAV-0d).
@@ -2954,3 +2955,48 @@ archivos del fierro y los demás módulos siguen igual.
   (la lista aún no lo muestra); queda el último.
 
 El dueño puede cambiarlas.
+
+## GAN-Ea hecho (2026-12-27)
+
+Plan: `docs/modulos/planes-2026-12-26/GAN-E.md`.
+
+**Respuesta del representante del usuario (2026-12-26), GAN-E.** Primera entrega: ovejas, cabras, caballos, burros y
+mulas por animal (E-a). Después, el núcleo de lotes (E-b1 a E-b8, con instalaciones al final) y luego cerdos y aves
+(E-c); huevos y camadas van a continuación. Queda en «Después» de la lista de la primera finca: no le quita turno ni
+espera a que un cliente lo pida. Ovejas, cabras y cerdos se llevan con arete o por cabezas, a elegir por lote; las
+aves, siempre por cabezas. Tope diario de muertes y descartes sin causa: el mayor entre 0.5 % y 3 cabezas (aves), 1 %
+y 2 (cerdos), y 0 (ovejas y cabras); se cambia por empresa, con motivo y auditoría. Si se pasa, toda la captura pide
+causa. Quien anota muertes puede guardar también esas, pero solo muerte y eutanasia. Caballos, burros y mulas llevan
+nombre o arete, y el cruce de caballo y burro nace mula. No se ofrece para granjas de postura hasta tener huevos. Fuera
+de bovinos y búfalos se confirman los días de retiro de la etiqueta, también los de leche. La empresa que no cambia su
+configuración sigue viendo solo bovinos y búfalos. Los reportes de lotes respetan las fincas del usuario. Sustituye de
+§22.5 el lote «mixto» y la tabla `existencias_de_lote`. Nada se escaló al dueño, que puede cambiar cualquiera de estos
+puntos.
+
+Lo hecho:
+
+- Catálogo: se manejan siete especies; por omisión, bovinos y búfalos. Categorías, destete (ovejas y cabras), edad de
+  adulto de caballos, burros y mulas (`ganaderia.categorias.meses_de_adulto`), pesos típicos y razas (se siembran al
+  habilitar la especie; no hay razas de mulas). Las migraciones de los pasos siguientes empiezan en `0029`.
+- Reproducción: el padre es de la especie de la madre (a la yegua también la sirve un burro y la cría nace mula, que no
+  queda en el lote de la madre); las mulas no se reproducen.
+  La ventana de parto propone el último servicio posterior al parto anterior (se puede cambiar o quitar; con machos
+  distintos elige la persona). El parto no exige ver al padre aunque esté en otra finca (su especie la da
+  `ganaderia.especie_del_toro_del_servicio`, migración `0028`), y un aborto o un nacido muerto no exige manejar mulas.
+- Compras: en caballos, burros y mulas cada renglón lleva también el nombre (arete o nombre).
+- Sanidad: fuera de bovinos y búfalos se escriben los días de retiro de carne y, en ovejas y cabras, los de leche.
+- Caballos, burros y mulas pueden ir solo con nombre; en listas y reportes sale el nombre donde iría el arete.
+- Excel: la plantilla y la importación ofrecen solo las especies habilitadas.
+- Pantallas: los textos de bovinos no cambian; con otras especies se nombran el padre y las crías según la especie.
+
+Pendientes:
+
+- Contador: V-E10 (muerte sin acta), faltante al cerrar un lote y V-E6 (caballo como activo fijo). No frenan.
+- Los pesos típicos y las razas son estimaciones por cotejar y los pesos no se configuran por empresa.
+- Con el padre escrito a mano (burro ajeno) la cría sale de la especie de la madre: no se puede marcar que es asnal.
+- El destete de caballos y burros no cambia la categoría: se anota en observaciones.
+- Siguen con palabras de bovino: el reporte de leche («A terneros»), el destino «Terneros» del control por animal, el
+  secado, Pendientes («vacas») y el mensaje de la Manga cuando se eligen dos padres.
+- El reporte de ganado ajeno (función de la base) no pone el nombre en lugar del arete.
+- Una especie que no sea bovina y a la que se le borren todas las razas las vuelve a sembrar.
+

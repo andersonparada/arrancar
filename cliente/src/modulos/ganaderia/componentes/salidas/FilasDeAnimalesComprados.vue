@@ -7,10 +7,11 @@ import type { FilaDeAnimalComprado } from '../../composables/salidas/edicion-de-
 import type { Sexo } from '../../servicios/animales.api';
 
 /**
- * Los animales que entran por la compra, uno por fila: arete y sexo. Con Enter en el arete se abre otra fila del mismo
+ * Los animales que entran por la compra, uno por fila: arete (y nombre, en caballos, burros y mulas) y sexo. Con Enter en el arete se abre otra fila del mismo
  * sexo, para escribir una tanda sin soltar el teclado; «Agregar varios» abre de golpe las que hagan falta.
+ * Con nombre, en el celular la fila se parte en dos renglones: arete y nombre arriba, sexo y quitar abajo.
  */
-defineProps<{ error?: string }>();
+defineProps<{ error?: string; conNombre: boolean }>();
 const emit = defineEmits<{ agregar: [cantidad: number, sexo: Sexo]; quitar: [clave: number] }>();
 const filas = defineModel<FilaDeAnimalComprado[]>({ required: true });
 
@@ -25,8 +26,7 @@ const SEXOS: { valor: Sexo; texto: string }[] = [
 async function otraFila(sexo: Sexo): Promise<void> {
   emit('agregar', 1, sexo);
   await nextTick();
-  const campos = lista.value?.querySelectorAll<HTMLInputElement>('input[type=text], input:not([type])');
-  campos?.[campos.length - 1]?.focus();
+  lista.value?.querySelector<HTMLInputElement>('li:last-child input')?.focus();
 }
 const agregarVarias = () => emit('agregar', Number(cantidad.value) || 0, sexoDeLasNuevas.value);
 </script>
@@ -54,19 +54,39 @@ const agregarVarias = () => emit('agregar', Number(cantidad.value) || 0, sexoDeL
       ref="lista"
       class="max-h-96 divide-y divide-tierra-200 overflow-y-auto rounded-xl border border-tierra-200 dark:divide-tierra-700 dark:border-tierra-700"
     >
-      <li v-for="(fila, indice) in filas" :key="fila.clave" class="flex items-end gap-2 p-2">
+      <li
+        v-for="(fila, indice) in filas"
+        :key="fila.clave"
+        class="flex items-end gap-2 p-2"
+        :class="{ 'flex-wrap sm:flex-nowrap': conNombre }"
+      >
         <span class="w-7 shrink-0 pb-3 text-right text-sm text-tierra-500">{{ indice + 1 }}</span>
-        <div class="min-w-0 flex-1">
-          <CampoTexto
-            v-model="fila.arete"
-            etiqueta="Arete"
-            sin-correccion
-            :longitud-maxima="20"
-            placeholder="Sin arete todavía"
-            @keydown.enter.prevent="otraFila(fila.sexo)"
-          />
+        <!-- En el celular, con nombre, los dos campos llenan el renglón que deja el número (w-7 y la separación). -->
+        <div class="flex min-w-0 flex-1 gap-2" :class="{ 'basis-[calc(100%-2.25rem)] sm:basis-0': conNombre }">
+          <div class="min-w-0 flex-1">
+            <CampoTexto
+              v-model="fila.arete"
+              etiqueta="Arete"
+              sin-correccion
+              :longitud-maxima="20"
+              placeholder="Sin arete todavía"
+              @keydown.enter.prevent="otraFila(fila.sexo)"
+            />
+          </div>
+          <div v-if="conNombre" class="min-w-0 flex-1">
+            <CampoTexto
+              v-model="fila.nombre"
+              etiqueta="Nombre"
+              :longitud-maxima="60"
+              @keydown.enter.prevent="otraFila(fila.sexo)"
+            />
+          </div>
         </div>
-        <fieldset class="flex shrink-0 gap-1" :aria-label="`Sexo del animal ${indice + 1}`">
+        <fieldset
+          class="flex shrink-0 gap-1"
+          :class="{ 'ml-auto sm:ml-0': conNombre }"
+          :aria-label="`Sexo del animal ${indice + 1}`"
+        >
           <label
             v-for="opcion in SEXOS"
             :key="opcion.valor"

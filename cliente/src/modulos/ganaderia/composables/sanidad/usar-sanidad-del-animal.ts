@@ -8,7 +8,9 @@ import { apiAplicaciones, type Aplicacion, type SanidadDelAnimal } from '../../s
 import type { ProductoParaAplicar } from '../../servicios/catalogos.api';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
 import { usarReferenciasDeDescarga } from '../descarga/usar-referencias-de-descarga';
+import type { Especie } from '../especies';
 import { claveNueva } from '../pesos/captura-de-manga';
+import { erroresDeRetiroDeEtiqueta } from './retiro-de-etiqueta';
 import {
   aplicacionNueva,
   datosDeAplicacion,
@@ -19,7 +21,7 @@ import {
 type Enviar = ReturnType<typeof usarFormulario>['enviar'];
 
 /** La ventana de aplicar un producto al animal: al guardar, recarga la sanidad. */
-function usarVentanaDeAplicacion(animalId: string, recargar: () => Promise<void>) {
+function usarVentanaDeAplicacion(animalId: string, especie: () => Especie, recargar: () => Promise<void>) {
   const sesion = usarSesion();
   const { enviando, errores, enviar } = usarFormulario();
   const edicion = ref<EdicionDeAplicacion>(aplicacionNueva());
@@ -34,8 +36,9 @@ function usarVentanaDeAplicacion(animalId: string, recargar: () => Promise<void>
 
   async function guardar(): Promise<void> {
     const datos = datosDeAplicacion(edicion.value, animalId, clave);
-    if (!datos) {
-      errores.value = erroresDeAplicacion(edicion.value);
+    const faltan = erroresDeRetiroDeEtiqueta(edicion.value, especie());
+    if (!datos || Object.keys(faltan).length) {
+      errores.value = { ...erroresDeAplicacion(edicion.value), ...faltan };
       return;
     }
     if (!(await enviar(() => apiAplicaciones.registrar({ ...datos, jornadaId: null })))) return;
@@ -110,10 +113,10 @@ function usarSanidadCargada(animalId: string) {
 }
 
 /** La pestaña Sanidad de la ficha del animal: sus aplicaciones, su retiro vigente, y aplicar o corregir. */
-export function usarSanidadDelAnimal(animalId: string) {
+export function usarSanidadDelAnimal(animalId: string, especie: () => Especie) {
   const catalogos = usarCatalogos(['ganaderia.sanidad.crear']);
   const { sanidad, cargando, cargar } = usarSanidadCargada(animalId);
-  const ventana = usarVentanaDeAplicacion(animalId, cargar);
+  const ventana = usarVentanaDeAplicacion(animalId, especie, cargar);
   const formularioDeRetiro = usarFormulario();
   const referencias = usarReferenciasDelProducto(ventana.edicion, catalogos.productosParaAplicar);
 

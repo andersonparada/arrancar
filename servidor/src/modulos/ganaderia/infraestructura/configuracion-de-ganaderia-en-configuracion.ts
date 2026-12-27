@@ -6,7 +6,7 @@ import type { ConfiguracionDeGanaderia } from '../aplicacion/puertos/configuraci
 import type { Especie, ParametrosDeEspecie } from '../dominio/especies.js';
 import type { ValoresPorEspecie } from '../dominio/parametros-de-especie.js';
 
-/** La clave de configuración de cada parámetro por especie (los que no son de la primera fase no se configuran). */
+/** La clave de configuración de cada parámetro por especie (los que el sistema no usa no se configuran). */
 const CLAVES_DE_PARAMETROS: Readonly<Partial<Record<keyof ParametrosDeEspecie, string>>> = {
   diasDeGestacion: 'ganaderia.reproduccion.dias_de_gestacion',
   diasMinimosEntrePartos: 'ganaderia.reproduccion.dias_minimos_entre_partos',
@@ -15,6 +15,7 @@ const CLAVES_DE_PARAMETROS: Readonly<Partial<Record<keyof ParametrosDeEspecie, s
   diasDeDestete: 'ganaderia.categorias.dias_de_destete',
   mesesHembraDeReemplazo: 'ganaderia.categorias.meses_hembra_de_reemplazo',
   mesesMachoReproductor: 'ganaderia.categorias.meses_macho_reproductor',
+  mesesDeAdulto: 'ganaderia.categorias.meses_de_adulto',
 };
 
 /** Lee de la configuración por niveles (empresa, instalación) lo que Ganadería necesita. */

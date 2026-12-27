@@ -8819,3 +8819,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   gasto, contra los saldos iniciales o sin soporte) y se devuelve; «Aplicar la nota» reemplaza a devolver y rebajar y
   pregunta qué cubre. Migración `0040` de Inventarios, sin permisos nuevos. Detalle en
   `docs/modulos/diseno-inventarios.md`, «INV-5f programado».
+- **2026-12-27 — Ganadería GAN-E a (servidor y pantallas).** Ovejas, cabras, caballos, burros y mulas por animal,
+  solo para la empresa que los habilite (Ganadería `0027`, sin permisos nuevos). Detalle en
+  `docs/modulos/diseno-ganaderia.md`, «GAN-Ea hecho».

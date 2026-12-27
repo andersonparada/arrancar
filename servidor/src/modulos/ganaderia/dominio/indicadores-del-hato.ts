@@ -98,11 +98,21 @@ export interface EntradaDeIndicadores {
   gestacionPorEspecie: ReadonlyMap<Especie, number | null>;
 }
 
-const CATEGORIA_DE_VACA = 'vaca';
-const CATEGORIA_DE_NOVILLA = 'novilla';
+/** La categoría adulta, que siempre es vientre, y la de reemplazo, que lo es por edad o por tener eventos. */
+type CategoriasDeVientre = { adulta: string; reemplazo: string };
+const VIENTRE_BOVINO: CategoriasDeVientre = { adulta: 'vaca', reemplazo: 'novilla' };
+const VIENTRES: Readonly<Partial<Record<Especie, CategoriasDeVientre>>> = {
+  bovino: VIENTRE_BOVINO,
+  bubalino: VIENTRE_BOVINO,
+  ovino: { adulta: 'oveja', reemplazo: 'borrega' },
+  caprino: { adulta: 'cabra', reemplazo: 'cabra_de_reemplazo' },
+  equino: { adulta: 'yegua', reemplazo: 'potranca' },
+  asnal: { adulta: 'burra', reemplazo: 'cria_de_burro' },
+};
 const NOTA_DE_NATALIDAD = 'La natalidad se interpreta sobre 12 meses: la cifra de un período menor no se anualiza.';
-const ROTULO_BOVINO = 'Parición con cría viva';
-const ROTULOS: Readonly<Partial<Record<Especie, string>>> = { bovino: ROTULO_BOVINO, bubalino: ROTULO_BOVINO };
+const ROTULO_DE_PARICION = 'Parición con cría viva';
+const rotuloDeNatalidad = (especie: Especie): string =>
+  VIENTRES[especie] ? ROTULO_DE_PARICION : 'Crías vivas por vientre';
 
 type Periodo = Pick<PeriodoDeIndicadores, 'desde' | 'hasta' | 'fincas'>;
 
@@ -119,13 +129,21 @@ const enElPeriodo = (fecha: string, { desde, hasta }: Periodo): boolean => fecha
 const conEventos = (hembra: HembraParaIndicadores): boolean =>
   hembra.servicios.length + hembra.diagnosticos.length + hembra.partos.length > 0;
 
-/** Vientre: la vaca, o la novilla que ya tiene la edad de vientre o algún servicio, diagnóstico o parto hasta el fin del período. */
-function esVientre(hembra: HembraParaIndicadores, entrada: EntradaDeIndicadores): boolean {
-  if (hembra.categoria === CATEGORIA_DE_VACA) return true;
-  if (hembra.categoria !== CATEGORIA_DE_NOVILLA) return false;
+function tieneEdadDeVientre(hembra: HembraParaIndicadores, entrada: EntradaDeIndicadores): boolean {
   const meses = entrada.mesesParaVientre.get(hembra.especie) ?? null;
-  const edad = hembra.fechaDeNacimiento === null ? null : mesesCumplidos(hembra.fechaDeNacimiento, entrada.hasta);
-  return conEventos(hembra) || (meses !== null && edad !== null && edad >= meses);
+  if (meses === null || hembra.fechaDeNacimiento === null) return false;
+  return mesesCumplidos(hembra.fechaDeNacimiento, entrada.hasta) >= meses;
+}
+
+/**
+ * Vientre: la hembra adulta (la vaca, la oveja…), o la de reemplazo que ya tiene la edad de vientre o algún servicio,
+ * diagnóstico o parto hasta el fin del período.
+ */
+function esVientre(hembra: HembraParaIndicadores, entrada: EntradaDeIndicadores): boolean {
+  const { adulta, reemplazo } = VIENTRES[hembra.especie] ?? VIENTRE_BOVINO;
+  if (hembra.categoria === adulta) return true;
+  if (hembra.categoria !== reemplazo) return false;
+  return conEventos(hembra) || tieneEdadDeVientre(hembra, entrada);
 }
 
 function promediosDe(calculados: readonly IndicadoresPorFinca[]) {
@@ -168,7 +186,7 @@ function deUnaEspecie(especie: Especie, vientres: readonly HembraParaIndicadores
     vientresPromedio: Math.round((hembraDias / diasDelPeriodo) * 100) / 100,
     partosConCriaViva: conCriaViva,
     abortos: partos.filter((p) => p.tipo === 'aborto').length,
-    rotuloDeNatalidad: ROTULOS[especie] ?? 'Crías vivas por vientre',
+    rotuloDeNatalidad: rotuloDeNatalidad(especie),
     natalidadPorcentaje: natalidad(conCriaViva, hembraDias / diasDelPeriodo),
     ...promediosDe(vientres.map((hembra) => indicadoresEnLasFincas(hembra, periodoDe(entrada, especie)))),
   };

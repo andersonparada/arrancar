@@ -1,3 +1,4 @@
+import { areteONombre } from './arete-o-nombre.js';
 import { and, asc, desc, eq, gte, lte, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
@@ -79,7 +80,7 @@ export class ConsultasTrasladosDrizzle implements ConsultasTraslados {
 
   private animalesDe(trasladoId: string): Promise<AnimalDelTrasladoDto[]> {
     return transaccionEnCurso()
-      .select({ id: animales.id, arete: animales.arete, categoria: animales.categoria })
+      .select({ id: animales.id, arete: areteONombre(animales), categoria: animales.categoria })
       .from(ubicaciones)
       .innerJoin(animales, eq(animales.id, ubicaciones.animalId))
       .where(eq(ubicaciones.trasladoId, trasladoId))

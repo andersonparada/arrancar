@@ -7,6 +7,8 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { rotuloDeAnimalEnManga } from '../../composables/pesos/captura-de-manga';
 import type { EdicionDeAplicacion } from '../../composables/sanidad/edicion-de-aplicacion';
 import type { CapturaDeSanidadDesenvuelta } from '../../composables/sanidad/tipos-de-sanidad';
+import { soloBovinos } from '../../composables/textos-por-especie';
+import { usarEspeciesHabilitadas } from '../../composables/usar-especies-habilitadas';
 import CamposDeAplicacion from '../sanidad/CamposDeAplicacion.vue';
 
 /**
@@ -16,6 +18,7 @@ import CamposDeAplicacion from '../sanidad/CamposDeAplicacion.vue';
 const props = defineProps<{ captura: CapturaDeSanidadDesenvuelta }>();
 const texto = defineModel<string>('texto', { required: true });
 const edicion = defineModel<EdicionDeAplicacion>('edicion', { required: true });
+const especies = usarEspeciesHabilitadas();
 const campoDeArete = ref<HTMLElement | null>(null);
 
 const enfocarArete = async (): Promise<void> => {
@@ -42,6 +45,7 @@ async function aplicarAlTocado(animal: Parameters<typeof props.captura.aplicarA>
         :referencias="captura.referencias"
         :errores="captura.errores"
         sin-fecha
+        :con-etiqueta="!soloBovinos(especies)"
       />
       <p v-if="!captura.productos.length" class="mt-3 text-sm text-tierra-600 dark:text-tierra-300" role="status">
         No hay productos sanitarios activos. Pida al administrador que los registre en «Productos sanitarios».

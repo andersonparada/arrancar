@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { revisarCategoriaContraLaEdad, type AnimalParaRevisarCategoria } from './categoria-contra-la-edad.js';
 import { sumarMeses } from './edad.js';
 
-const UMBRALES = { diasDeDestete: 240, mesesHembraDeReemplazo: 18, mesesMachoReproductor: 24 };
+const UMBRALES = { diasDeDestete: 240, mesesHembraDeReemplazo: 18, mesesMachoReproductor: 24, mesesDeAdulto: null };
 const CORTE = '2026-06-30';
 
 const animal = (cambios: Partial<AnimalParaRevisarCategoria>): AnimalParaRevisarCategoria => ({

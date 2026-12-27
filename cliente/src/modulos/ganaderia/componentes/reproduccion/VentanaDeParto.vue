@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { Plus } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { UnidadDePeso } from '../../composables/animales/conversion-de-peso';
@@ -11,6 +13,11 @@ import {
   NOMBRES_DE_TIPO_DE_PARTO,
   opcionesDeBotones,
 } from '../../composables/reproduccion/textos-de-reproduccion';
+import {
+  opcionesDeServicios,
+  servicioDelParto,
+  serviciosDelParto,
+} from '../../composables/reproduccion/servicio-del-parto';
 import CamposDeCria from './CamposDeCria.vue';
 import SelectorDeOpciones from './SelectorDeOpciones.vue';
 
@@ -22,6 +29,18 @@ defineProps<{ errores: Record<string, string>; enviando: boolean; unidad: Unidad
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeParto>({ required: true });
 const TIPOS = opcionesDeBotones(NOMBRES_DE_TIPO_DE_PARTO);
+
+const posibles = computed(() => {
+  const { historia, fecha } = edicion.value;
+  return historia && serviciosDelParto(historia, fecha).length ? opcionesDeServicios(historia, fecha) : null;
+});
+const servicio = computed<string | null>({
+  get: () => {
+    const { historia, fecha, servicioElegido } = edicion.value;
+    return historia ? servicioDelParto(historia, fecha, servicioElegido) : null;
+  },
+  set: (valor) => (edicion.value.servicioElegido = valor),
+});
 
 const quitar = (indice: number): void => {
   edicion.value.crias = edicion.value.crias.filter((_, posicion) => posicion !== indice);
@@ -47,6 +66,18 @@ const quitar = (indice: number): void => {
         requerido
         :error="errores.fecha"
       />
+      <CampoSelector
+        v-if="posibles"
+        v-model="servicio"
+        etiqueta="Servicio del que viene"
+        ayuda="De él sale el padre de las crías."
+        :opciones="posibles"
+        requerido
+        :error="errores.servicioId"
+      />
+      <p v-else-if="errores.servicioId" class="text-sm text-red-700 dark:text-red-400" role="alert">
+        {{ errores.servicioId }}
+      </p>
       <template v-if="permiteCriasVivas(edicion.tipo)">
         <CamposDeCria
           v-for="(cria, indice) in edicion.crias"

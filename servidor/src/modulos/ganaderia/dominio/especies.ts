@@ -17,8 +17,19 @@ export const ESPECIES = [
 
 export type Especie = (typeof ESPECIES)[number];
 
-/** Las especies que la primera fase sabe manejar; el resto existe en el catálogo pero se rechaza. */
-export const ESPECIES_DE_LA_FASE_1 = ['bovino', 'bubalino'] as const satisfies readonly Especie[];
+/** Las especies que el sistema sabe manejar (por animal); cerdos y aves existen en el catálogo pero se rechazan. */
+export const ESPECIES_MANEJADAS = [
+  'bovino',
+  'bubalino',
+  'ovino',
+  'caprino',
+  'equino',
+  'asnal',
+  'mular',
+] as const satisfies readonly Especie[];
+
+/** Las que maneja la empresa que no ha cambiado su configuración. */
+export const ESPECIES_POR_OMISION = ['bovino', 'bubalino'] as const satisfies readonly Especie[];
 
 /** `individual`: cada animal es una fila; `mixta`: madres y verracos por animal, crías por lote; `por_lote`: nunca por animal. */
 export type Manejo = 'individual' | 'mixta' | 'por_lote';
@@ -34,6 +45,8 @@ export interface ParametrosDeEspecie {
   diasAntesDelPartoParaSecar: number | null;
   mesesHembraDeReemplazo: number | null;
   mesesMachoReproductor: number | null;
+  /** Edad desde la que es adulto aunque no haya parido (caballos, burros y mulas). */
+  mesesDeAdulto: number | null;
 }
 
 export interface DefinicionDeEspecie extends ParametrosDeEspecie {
@@ -61,6 +74,7 @@ const SIN_PARAMETROS: ParametrosDeEspecie = {
   diasAntesDelPartoParaSecar: null,
   mesesHembraDeReemplazo: null,
   mesesMachoReproductor: null,
+  mesesDeAdulto: null,
 };
 
 const BASE = {
@@ -127,6 +141,7 @@ export const CATALOGO_DE_ESPECIES: Readonly<Record<Especie, DefinicionDeEspecie>
     seEsquila: true,
     diasDeGestacion: 150,
     diasDeDestete: 75,
+    mesesMachoReproductor: 12,
     criasMaximasPorParto: 5,
   },
   caprino: {
@@ -138,6 +153,7 @@ export const CATALOGO_DE_ESPECIES: Readonly<Record<Especie, DefinicionDeEspecie>
     diasDeGestacion: 150,
     diasDeDestete: 75,
     diasAntesDelPartoParaSecar: 60,
+    mesesMachoReproductor: 12,
     criasMaximasPorParto: 5,
   },
   ave: {
@@ -158,6 +174,7 @@ export const CATALOGO_DE_ESPECIES: Readonly<Record<Especie, DefinicionDeEspecie>
     seHierraElCasco: true,
     diasDeGestacion: 340,
     diasDeDestete: 180,
+    mesesDeAdulto: 36,
     criasMaximasPorParto: 2,
   },
   asnal: {
@@ -168,6 +185,7 @@ export const CATALOGO_DE_ESPECIES: Readonly<Record<Especie, DefinicionDeEspecie>
     seHierraElCasco: true,
     diasDeGestacion: 365,
     diasDeDestete: 180,
+    mesesDeAdulto: 36,
     criasMaximasPorParto: 2,
   },
   mular: {
@@ -177,6 +195,7 @@ export const CATALOGO_DE_ESPECIES: Readonly<Record<Especie, DefinicionDeEspecie>
     produce: ['trabajo'],
     seReproduce: false,
     seHierraElCasco: true,
+    mesesDeAdulto: 36,
     criasMaximasPorParto: null,
   },
 };

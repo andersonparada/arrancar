@@ -1,3 +1,4 @@
+import { soloBovinos } from '../textos-por-especie';
 import type { IndicadoresDeUnaEspecie, IndicadoresReproductivos } from '../../servicios/reportes.api';
 import {
   avisosDeAlcance,
@@ -43,7 +44,10 @@ function filasDeLaEspecie(e: IndicadoresDeUnaEspecie, topes: Topes): FilaDeVista
     indicador('Servicios por concepción', e.serviciosPorConcepcion, [e.hembrasConServiciosPorConcepcion]),
     indicador('Edad al primer parto (meses)', e.edadAlPrimerPartoMeses, [e.hembrasConEdadAlPrimerParto]),
     fila(
-      { indicador: `Vacas vacías con más de ${topes.diasDeAlerta} días desde su último parto`, valor: alerta },
+      {
+        indicador: `${soloBovinos([e.especie]) ? 'Vacas vacías' : 'Hembras vacías'} con más de ${topes.diasDeAlerta} días desde su último parto`,
+        valor: alerta,
+      },
       alerta > 0 ? 'alerta' : undefined,
     ),
   ];

@@ -5,9 +5,11 @@ import { apiReproduccion, type PartoRegistrado } from '../../servicios/reproducc
 import { nombreDeCategoria } from '../animales/textos-de-animales';
 import { usarUnidadDePeso } from '../animales/usar-unidad-de-peso';
 import { datosDeDiagnostico, diagnosticoCerrado } from './edicion-de-diagnostico';
-import { datosDeParto, partoCerrado, resumenDelParto } from './edicion-de-parto';
+import { datosDeParto, partoCerrado, resumenDelParto, type EdicionDeParto } from './edicion-de-parto';
 import { datosDeSecado, datosDeDestete, desteteCerrado, secadoCerrado } from './edicion-de-secado-y-destete';
+import { usarEspeciesHabilitadas } from '../usar-especies-habilitadas';
 import { datosDeServicio, servicioCerrado } from './edicion-de-servicio';
+import { traerHistoriaDeLaMadre } from './usar-historia-del-parto';
 import { usarVentanaDeEvento } from './usar-ventana-de-evento';
 
 type AlCambiar = () => Promise<void> | void;
@@ -65,13 +67,15 @@ function terminarCon(alCambiar: AlCambiar): Terminar {
   };
 }
 
-const usarVentanaDeServicio = (terminar: Terminar) =>
-  usarVentanaDeEvento({
+function usarVentanaDeServicio(terminar: Terminar) {
+  const especies = usarEspeciesHabilitadas();
+  return usarVentanaDeEvento({
     cerrada: servicioCerrado,
-    preparar: (edicion, clave) => datosDeServicio(edicion, { clave }),
+    preparar: (edicion, clave) => datosDeServicio(edicion, { clave, especies: especies.value }),
     enviar: (datos) => apiReproduccion.registrarServicio(datos),
     alGuardar: terminar('Servicio registrado.'),
   });
+}
 
 const usarVentanaDeDiagnostico = (terminar: Terminar) =>
   usarVentanaDeEvento({
@@ -83,7 +87,7 @@ const usarVentanaDeDiagnostico = (terminar: Terminar) =>
 
 function usarVentanaDeParto(alCambiar: AlCambiar) {
   const unidad = usarUnidadDePeso();
-  return usarVentanaDeEvento({
+  const ventana = usarVentanaDeEvento({
     cerrada: partoCerrado,
     preparar: (edicion, clave) => datosDeParto(edicion, { clave, unidad: unidad.unidad.value }),
     enviar: (datos) => apiReproduccion.registrarParto(datos),
@@ -92,6 +96,11 @@ function usarVentanaDeParto(alCambiar: AlCambiar) {
       await alCambiar();
     },
   });
+  const abrir = async (inicial: EdicionDeParto): Promise<void> => {
+    ventana.abrir(inicial);
+    await traerHistoriaDeLaMadre(ventana.edicion);
+  };
+  return { ...ventana, abrir };
 }
 
 const usarVentanaDeSecado = (terminar: Terminar) =>

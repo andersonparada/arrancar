@@ -42,9 +42,17 @@ describe('carga animal', () => {
   });
 
   it('una categoría sin peso conocido cuenta sus cabezas pero no unidades', () => {
-    const grupos = [{ especie: 'equino', categoria: 'yegua', cabezas: 2 }] as const;
+    const grupos = [{ especie: 'equino', categoria: 'categoria_sin_peso', cabezas: 2 }] as const;
 
     expect(unidadesAnimal({ kgPorUnidadAnimal: KG, grupos })).toEqual({ cabezas: 2, unidadesAnimal: 0 });
+  });
+
+  it('ovejas y caballos pesan según su categoría', () => {
+    const de = (especie: 'ovino' | 'equino', categoria: string, cabezas: number) =>
+      unidadesAnimal({ kgPorUnidadAnimal: KG, grupos: [{ especie, categoria, cabezas }] }).unidadesAnimal;
+
+    expect(de('ovino', 'oveja', 100)).toBe(7.78);
+    expect(de('equino', 'caballo', 10)).toBe(6.67);
   });
 
   it('la carga por hectárea usa la superficie útil y no inventa un resultado sin ella', () => {

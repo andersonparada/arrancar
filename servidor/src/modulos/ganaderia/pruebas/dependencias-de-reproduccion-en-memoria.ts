@@ -22,7 +22,7 @@ export function dependenciasDeReproduccionEnMemoria() {
   const base = dependenciasDeAnimalesEnMemoria({ historiales, partos });
   partos.criasPorParto = base.repositorio.criasPorParto;
   const nuevos = {
-    servicios: new ServiciosEnMemoria(),
+    servicios: new ServiciosEnMemoria(null, base.repositorio),
     diagnosticos: new DiagnosticosEnMemoria(),
     lactancias: new LactanciasEnMemoria(partos.lactanciasGuardadas),
     jornadas: new JornadasEnMemoria(),

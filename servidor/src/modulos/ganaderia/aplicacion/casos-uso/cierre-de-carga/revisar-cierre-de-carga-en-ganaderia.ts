@@ -96,12 +96,19 @@ function nombrados(animales: readonly AnimalConFinca[]): string {
   return mas > 0 ? `${lista.join(', ')} y ${mas} más` : lista.join(', ');
 }
 
+/** Con capones o castrados (ovejas y cabras), el texto no habla solo de novillos. */
+function textoDelHallazgo(codigo: HallazgoDeCategoria, animales: readonly AnimalConFinca[]): string {
+  const soloNovillos = animales.every(({ animal }) => animal.categoria === 'novillo');
+  if (codigo !== 'novillo_sin_marcar_castrado' || soloNovillos) return TEXTO_DE_HALLAZGO[codigo];
+  return 'macho de categoría castrada sin la marca de castrado';
+}
+
 /** Un aviso por clase de hallazgo, con el arete y la finca de los primeros animales; nunca pide motivo ni bloquea. */
 function hallazgosDeCategoria(encontrados: Map<HallazgoDeCategoria, AnimalConFinca[]>): HallazgoDeCierre[] {
   return [...encontrados.entries()].map(([codigo, animales]) => ({
     codigo,
     nivel: 'aviso',
-    mensaje: `${animales.length} ${animales.length === 1 ? 'animal' : 'animales'}: ${TEXTO_DE_HALLAZGO[codigo]}. Revise ${nombrados(animales)}.`,
+    mensaje: `${animales.length} ${animales.length === 1 ? 'animal' : 'animales'}: ${textoDelHallazgo(codigo, animales)}. Revise ${nombrados(animales)}.`,
     registro: null,
   }));
 }

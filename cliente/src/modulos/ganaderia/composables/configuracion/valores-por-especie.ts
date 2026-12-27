@@ -15,6 +15,12 @@ export function especiesDeLaVariable(...valores: unknown[]): { especie: string; 
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
 
+/** Solo las especies que la empresa maneja; lo guardado de las demás se conserva. */
+export const soloHabilitadas = <T extends { especie: string }>(
+  filas: T[],
+  habilitadas: readonly string[] | null,
+): T[] => (habilitadas ? filas.filter((fila) => habilitadas.includes(fila.especie)) : filas);
+
 export const textosPorEspecie = (valor: unknown): TextosPorEspecie =>
   Object.fromEntries(Object.entries(comoObjeto(valor)).map(([especie, numero]) => [especie, String(numero)]));
 
@@ -25,7 +31,7 @@ export function valoresPorEspecie(textos: TextosPorEspecie): Record<string, numb
   return Object.fromEntries(llenos.map(([especie, texto]) => [especie, Number(texto)]));
 }
 
-export const formatoPorEspecie = (valor: unknown): string =>
-  especiesDeLaVariable(valor)
+export const formatoPorEspecie = (valor: unknown, habilitadas: readonly string[] | null = null): string =>
+  soloHabilitadas(especiesDeLaVariable(valor), habilitadas)
     .map(({ especie, nombre }) => `${nombre}: ${String(comoObjeto(valor)[especie])}`)
     .join(' · ');

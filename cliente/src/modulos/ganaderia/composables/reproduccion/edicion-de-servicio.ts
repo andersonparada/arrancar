@@ -1,3 +1,5 @@
+import type { Especie } from '../especies';
+import { textosDelPadre } from '../textos-por-especie';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { DatosDeServicio, TipoDeServicio } from '../../servicios/reproduccion.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
@@ -39,12 +41,12 @@ export const servicioNuevo = (
   hoy: string = hoyEnIso(),
 ): EdicionDeServicio => ({ ...servicioCerrado(), abierta: true, hembra, fecha: hoy, responsable });
 
-function erroresDelServicio(edicion: EdicionDeServicio, hoy: string): Record<string, string> {
+function erroresDelServicio(edicion: EdicionDeServicio, hoy: string, losDos: string): Record<string, string> {
   const errores: Record<string, string> = {};
   const fecha = errorDeFecha(edicion.fecha, hoy);
   if (fecha) errores.fecha = fecha;
   if (edicion.toroId && textoONulo(edicion.toroExterno)) {
-    errores.toroExterno = 'Elija el toro de la lista o escriba el toro ajeno, no los dos.';
+    errores.toroExterno = losDos;
   }
   if (!edicion.hembra) errores.hembraId = 'Elija la hembra.';
   return errores;
@@ -53,9 +55,13 @@ function erroresDelServicio(edicion: EdicionDeServicio, hoy: string): Record<str
 /** Lo que se manda, o los errores a mostrar: el toro propio y el ajeno no van juntos (la monta en potrero va sin toro). */
 export function datosDeServicio(
   edicion: EdicionDeServicio,
-  contexto: { clave: string; jornadaId?: string | null; hoy?: string },
+  contexto: { clave: string; jornadaId?: string | null; hoy?: string; especies?: readonly Especie[] },
 ): ResultadoDeEdicion<DatosDeServicio> {
-  const errores = erroresDelServicio(edicion, contexto.hoy ?? hoyEnIso());
+  const errores = erroresDelServicio(
+    edicion,
+    contexto.hoy ?? hoyEnIso(),
+    textosDelPadre(contexto.especies ?? []).losDos,
+  );
   if (Object.keys(errores).length || !edicion.hembra) return conErrores(errores);
   return {
     datos: {

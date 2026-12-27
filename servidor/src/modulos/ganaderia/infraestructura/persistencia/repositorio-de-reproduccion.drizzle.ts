@@ -1,4 +1,5 @@
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import type { Especie } from '../../dominio/especies.js';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -30,6 +31,13 @@ export class RepositorioServiciosDrizzle implements RepositorioServicios {
   async buscar(id: ServicioId): Promise<Servicio | null> {
     const [fila] = await transaccionEnCurso().select().from(servicios).where(eq(servicios.id, id.valor));
     return fila ? mapeadorDeServicio.aEntidad(fila) : null;
+  }
+
+  async especieDelToro(id: ServicioId): Promise<Especie | null> {
+    const { rows } = await transaccionEnCurso().execute<{ especie: Especie | null }>(
+      sql`select ganaderia.especie_del_toro_del_servicio(${id.valor}) as especie`,
+    );
+    return rows[0]?.especie ?? null;
   }
 
   async buscarPorClave(claveDeCaptura: string): Promise<ServicioGuardado | null> {

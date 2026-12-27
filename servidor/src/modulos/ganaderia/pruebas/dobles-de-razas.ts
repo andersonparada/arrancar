@@ -1,3 +1,4 @@
+import type { Especie } from '../dominio/especies.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { RazaDto } from '../aplicacion/dto/raza.dto.js';
 import type { ConsultasRazas } from '../aplicacion/puertos/consultas-razas.js';
@@ -29,8 +30,8 @@ export class RazasEnMemoria implements RepositorioRazas, ConsultasRazas {
     this.registros.delete(raza.id.valor);
   }
 
-  async hayAlguna(): Promise<boolean> {
-    return this.registros.size > 0;
+  async especiesConRazas(): Promise<Especie[]> {
+    return [...new Set([...this.registros.values()].map((raza) => raza.instantanea().especie))];
   }
 
   async sembrar(nuevas: readonly Raza[]): Promise<void> {

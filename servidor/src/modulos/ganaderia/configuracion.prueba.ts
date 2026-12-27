@@ -51,7 +51,9 @@ describe('la configuración de Ganadería', () => {
   it('los umbrales por especie salen del catálogo y aceptan un valor por especie', () => {
     const gestacion = definicion('ganaderia.reproduccion.dias_de_gestacion');
 
-    expect(gestacion.predeterminado).toEqual({ bovino: 283, bubalino: 310 });
+    expect(gestacion.predeterminado).toEqual({
+      ...{ bovino: 283, bubalino: 310, ovino: 150, caprino: 150, equino: 340, asnal: 365 },
+    });
     expect(gestacion.esquema.safeParse({ bovino: 280 }).success).toBe(true);
     expect(gestacion.esquema.safeParse({ dragon: 280 }).success).toBe(false);
     expect(gestacion.esquema.safeParse({ bovino: -5 }).success).toBe(false);

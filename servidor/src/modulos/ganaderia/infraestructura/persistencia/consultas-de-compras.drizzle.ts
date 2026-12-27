@@ -1,3 +1,4 @@
+import { areteONombre } from './arete-o-nombre.js';
 import { and, count, desc, eq, gte, lte } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -62,7 +63,12 @@ export class ConsultasComprasDrizzle implements ConsultasCompras {
     if (!fila) throw new RecursoNoEncontrado('La compra');
     const lineas = await this.lineas(compraId);
     const delHato = await transaccionEnCurso()
-      .select({ id: animales.id, arete: animales.arete, categoria: animales.categoria, estado: animales.estado })
+      .select({
+        id: animales.id,
+        arete: areteONombre(animales),
+        categoria: animales.categoria,
+        estado: animales.estado,
+      })
       .from(animales)
       .where(eq(animales.compraId, compraId))
       .orderBy(animales.arete);

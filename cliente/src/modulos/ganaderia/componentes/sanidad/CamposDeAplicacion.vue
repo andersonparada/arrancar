@@ -13,6 +13,7 @@ import {
 import type { ReferenciasDeDescarga } from '../../composables/descarga/usar-referencias-de-descarga';
 import type { ProductoParaAplicar } from '../../servicios/catalogos.api';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
+import CamposDeRetiro from './CamposDeRetiro.vue';
 import DescuentoDeInventario from './DescuentoDeInventario.vue';
 
 /**
@@ -25,6 +26,8 @@ const props = defineProps<{
   errores: Record<string, string>;
   /** La fecha viene de la jornada y no se cambia (Manga). */
   sinFecha?: boolean;
+  /** Hay animales que no son bovinos ni búfalos: los días de la etiqueta van a la vista. */
+  conEtiqueta?: boolean;
 }>();
 const edicion = defineModel<EdicionDeAplicacion>({ required: true });
 
@@ -88,9 +91,10 @@ function elegirProducto(id: string | null | undefined): void {
       requerido
       :error="errores.fecha"
     />
+    <CamposDeRetiro v-if="conEtiqueta" v-model="edicion" :errores="errores" con-etiqueta />
     <details class="rounded-lg border border-tierra-200 px-3 dark:border-tierra-700">
       <summary class="min-h-11 cursor-pointer py-2.5 text-sm font-medium">
-        Más datos (vía, motivo, retiro de la etiqueta)
+        Más datos {{ conEtiqueta ? '(vía, motivo)' : '(vía, motivo, retiro de la etiqueta)' }}
       </summary>
       <div class="space-y-4 pb-3">
         <CampoSelector
@@ -106,21 +110,7 @@ function elegirProducto(id: string | null | undefined): void {
           :longitud-maxima="120"
           :error="errores.aplicadoPor"
         />
-        <div class="grid gap-4 sm:grid-cols-2">
-          <CampoTexto
-            v-model="edicion.diasDeRetiroDeLeche"
-            etiqueta="Días de retiro de leche"
-            modo-de-entrada="numeric"
-            ayuda="Vacío: los del producto. Si la etiqueta dice otra cosa, escríbala."
-            :error="errores.diasDeRetiroDeLeche"
-          />
-          <CampoTexto
-            v-model="edicion.diasDeRetiroDeCarne"
-            etiqueta="Días de retiro de carne"
-            modo-de-entrada="numeric"
-            :error="errores.diasDeRetiroDeCarne"
-          />
-        </div>
+        <CamposDeRetiro v-if="!conEtiqueta" v-model="edicion" :errores="errores" />
       </div>
     </details>
   </div>

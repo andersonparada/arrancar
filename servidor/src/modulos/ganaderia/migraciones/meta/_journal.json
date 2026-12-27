@@ -190,6 +190,20 @@
       "when": 1797941437569,
       "tag": "0026_gan12d_alcance_de_los_conteos_guardados",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798397018973,
+      "tag": "0027_gan_ea_especies",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798399111863,
+      "tag": "0028_gan_ea_especie_del_padre",
+      "breakpoints": true
     }
   ]
 }

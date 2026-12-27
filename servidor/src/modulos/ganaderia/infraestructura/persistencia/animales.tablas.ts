@@ -5,7 +5,8 @@ import { empresas } from '../../../core/cuentas/infraestructura/persistencia/emp
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/accesos-a-localidades.tablas.js';
 import type { EstadoDelAnimal, OrigenDeAnimal, Propiedad, Proposito, Sexo } from '../../dominio/datos-del-animal.js';
 import type { Especie } from '../../dominio/especies.js';
-import { llavesDeAnimal, reglasDeAnimal, unicosEIndicesDeAnimal } from './animales.restricciones.js';
+import { unicosEIndicesDeAnimal } from './animales.indices.js';
+import { llavesDeAnimal, reglasDeAnimal } from './animales.restricciones.js';
 import { esquemaGanaderia } from './esquema.tablas.js';
 
 /**

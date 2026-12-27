@@ -8,6 +8,7 @@ import { usarUnidadDePeso } from '../animales/usar-unidad-de-peso';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
 import { usarPotreroObligatorio } from '../potreros/usar-potrero-obligatorio';
 import { usarEspeciesHabilitadas } from '../usar-especies-habilitadas';
+import { seLlamaPorNombre } from '../especies';
 import {
   compraNueva,
   conFilasAgregadas,
@@ -52,7 +53,7 @@ async function registrarCompra(c: ContextoDeCompra): Promise<ResultadoDeRegistro
   }
   const confirmado = await avisos.confirmar({
     titulo: 'Registrar la compra',
-    mensaje: `${resumenDeCompra(c.edicion.value, c.nombres())} Cada animal queda en el hato con su arete; si anula la compra, se eliminan.`,
+    mensaje: `${resumenDeCompra(c.edicion.value, c.nombres())} Cada animal queda en el hato con su ${seLlamaPorNombre(c.edicion.value.especie) ? 'arete o su nombre' : 'arete'}; si anula la compra, se eliminan.`,
     textoConfirmar: 'Registrar la compra',
   });
   if (!confirmado) return null;

@@ -1,4 +1,5 @@
 import type { Diagnostico, DiagnosticoId } from '../../dominio/diagnostico.js';
+import type { Especie } from '../../dominio/especies.js';
 import type { Lactancia, MotivoDeCierreDeLactancia } from '../../dominio/lactancia.js';
 import type { Parto, PartoId, TipoDeParto } from '../../dominio/parto.js';
 import type { Servicio, ServicioId } from '../../dominio/servicio.js';
@@ -22,6 +23,11 @@ export interface DiagnosticoGuardado {
 /** Guarda y recupera los servicios. La seguridad por empresa y por finca de la hembra (RLS) limita lo que se ve. */
 export interface RepositorioServicios {
   buscar(id: ServicioId): Promise<Servicio | null>;
+  /**
+   * La especie del macho propio del servicio, aunque esté en una finca que el operador no ve; `null` si el servicio no
+   * tiene macho del hato.
+   */
+  especieDelToro(id: ServicioId): Promise<Especie | null>;
   /** El servicio que ya creó esa clave de captura, entre los que el operador ve. */
   buscarPorClave(claveDeCaptura: string): Promise<ServicioGuardado | null>;
   /** Devuelve falso si no se guardó por chocar con otro de la misma clave de captura. */

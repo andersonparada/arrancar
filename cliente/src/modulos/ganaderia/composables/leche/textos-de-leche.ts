@@ -1,5 +1,6 @@
 import type { DestinoDeControl, Ordeno, TurnoDeOrdeno } from '../../servicios/leche.api';
 import { NOMBRES_DE_ESPECIE, type Especie } from '../especies';
+import { soloBovinos } from '../textos-por-especie';
 import { aCentilitros } from './litros';
 import { EN_LITROS, mostrarLeche, type UnidadDeLeche } from './unidad-de-leche';
 
@@ -37,7 +38,7 @@ export const nombreDeEspecie = (especie: Especie): string => NOMBRES_DE_ESPECIE[
 export function resumenDeDestinos(ordeno: Ordeno, unidad: UnidadDeLeche = EN_LITROS): string {
   const partes: [string, string][] = [
     ['Entregada', ordeno.litrosEntregados],
-    ['Terneros', ordeno.litrosATerneros],
+    [soloBovinos([ordeno.especie]) ? 'Terneros' : 'Crías', ordeno.litrosATerneros],
     ['Consumo de la casa', ordeno.litrosConsumoInterno],
     ['Descartada', ordeno.litrosDescartados],
     ['Merma', ordeno.litrosMerma],

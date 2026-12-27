@@ -1,3 +1,4 @@
+import { intercambioPorEspecies } from './intercambio-por-especies.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { crearRevisorDelCierre } from './cierre.js';
@@ -102,21 +103,24 @@ async function paraExcel(casos: Casos, dependencias: Dependencias, operador: Ope
 function intercambioDeAnimales(casos: Casos, dependencias: Dependencias) {
   const alta = new DarDeAltaAnimalDeExcel({ ...dependencias, darDeAlta: casos.darDeAlta });
   const potreros = new PotrerosVisiblesDrizzle();
-  return crearIntercambio<AnimalParaExcel, FilaDeAnimalDeExcel>({
-    nombre: 'Animales',
-    columnas: columnasDeAnimales({
-      fincas: opcionesDe(dependencias.localidades, 'nombre', 'codigo'),
-      potreros: opcionesDe(potreros, 'nombre', 'codigo'),
-      lotes: opcionesDe(new ConsultasLotesDrizzle(), 'nombre', 'codigo'),
+  const referencias = {
+    fincas: opcionesDe(dependencias.localidades, 'nombre', 'codigo'),
+    potreros: opcionesDe(potreros, 'nombre', 'codigo'),
+    lotes: opcionesDe(new ConsultasLotesDrizzle(), 'nombre', 'codigo'),
+  };
+  return intercambioPorEspecies((especies) =>
+    crearIntercambio<AnimalParaExcel, FilaDeAnimalDeExcel>({
+      nombre: 'Animales',
+      columnas: columnasDeAnimales(referencias, especies),
+      validar: validadorDeZod(esquemaFilaDeAnimal),
+      listar: (operador) => paraExcel(casos, dependencias, operador),
+      crear: (operador, fila) => alta.ejecutar(operador, fila),
+      avisarDeFila: (_fila, creado) => {
+        const [aviso] = (creado as AltaRegistrada).avisos;
+        return aviso ? { campo: 'arete', mensaje: aviso.mensaje } : null;
+      },
     }),
-    validar: validadorDeZod(esquemaFilaDeAnimal),
-    listar: (operador) => paraExcel(casos, dependencias, operador),
-    crear: (operador, fila) => alta.ejecutar(operador, fila),
-    avisarDeFila: (_fila, creado) => {
-      const [aviso] = (creado as AltaRegistrada).avisos;
-      return aviso ? { campo: 'arete', mensaje: aviso.mensaje } : null;
-    },
-  });
+  );
 }
 
 /** Raíz de composición de los animales: el único lugar donde se eligen las implementaciones concretas. */

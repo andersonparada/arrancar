@@ -58,6 +58,8 @@ const DIAS_DEL_MES_COMERCIAL = 30;
 const CRIAS_AL_PIE: Readonly<Partial<Record<Especie, readonly string[]>>> = {
   bovino: ['ternera', 'ternero'],
   bubalino: ['ternera', 'ternero'],
+  ovino: ['cordera', 'cordero'],
+  caprino: ['cabrita', 'cabrito'],
 };
 
 /** La cría al pie es la que aún no se desteta (la categoría de cría de su especie). */

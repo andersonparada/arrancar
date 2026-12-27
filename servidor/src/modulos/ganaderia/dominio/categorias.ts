@@ -11,19 +11,36 @@ const BOVINAS: CategoriasDeEspecie = {
   machos: ['ternero', 'destete_macho', 'torete', 'novillo', 'toro'],
 };
 
+const pequenos = (hembras: readonly string[], machos: readonly string[]): CategoriasDeEspecie => ({
+  hembras,
+  machos,
+});
+
 /**
- * Categorías de las especies que la primera fase maneja; las de las demás entran por migración en el paso de
- * cada especie. Las claves son estables: los nombres que ve el usuario pueden cambiar sin migrar.
+ * Las categorías que puede llevar un animal (una fila por animal), de la más joven a la más madura. Las claves son
+ * estables: los nombres que ve el usuario pueden cambiar sin migrar.
  */
 export const CATEGORIAS_POR_ESPECIE: Readonly<Partial<Record<Especie, CategoriasDeEspecie>>> = {
   bovino: BOVINAS,
   bubalino: BOVINAS,
+  ovino: pequenos(['cordera', 'borrega', 'oveja'], ['cordero', 'borrego', 'capon', 'carnero']),
+  caprino: pequenos(['cabrita', 'cabra_de_reemplazo', 'cabra'], ['cabrito', 'macho_joven', 'castrado', 'macho_cabrio']),
+  equino: pequenos(['potranca', 'yegua'], ['potro', 'caballo', 'semental']),
+  asnal: pequenos(['cria_de_burro', 'burra'], ['cria_de_burro', 'burro', 'garanon']),
+  mular: pequenos(['muleto', 'mula'], ['muleto', 'macho_mular']),
+  porcino: pequenos(['primeriza', 'cerda'], ['verraco']),
 };
 
-/** Todas las categorías de la especie, hembras y luego machos (vacío si la especie aún no se maneja). */
+/** Las categorías que solo existen en lotes por cabezas (cerdos y aves): ningún animal las lleva. */
+export const CATEGORIAS_SOLO_DE_LOTE: Readonly<Partial<Record<Especie, readonly string[]>>> = {
+  porcino: ['lechon', 'destetado', 'cerdo_de_engorde'],
+  ave: ['pollo_de_engorde', 'pollita', 'polla', 'gallina', 'gallo', 'otra_ave'],
+};
+
+/** Las categorías de un animal de la especie, hembras y luego machos, sin repetir (vacío si no lleva animales). */
 export function categoriasDe(especie: Especie): string[] {
   const categorias = CATEGORIAS_POR_ESPECIE[especie];
-  return categorias ? [...categorias.hembras, ...categorias.machos] : [];
+  return categorias ? [...new Set([...categorias.hembras, ...categorias.machos])] : [];
 }
 
 export const esCategoriaDe = (especie: Especie, categoria: string): boolean =>
@@ -36,12 +53,22 @@ export function esCategoriaDeSexo(especie: Especie, sexo: 'hembra' | 'macho', ca
   return (sexo === 'hembra' ? categorias.hembras : categorias.machos).includes(categoria);
 }
 
-/** Los pares `(especie, categoría)` válidos: de aquí sale el `check` de `animales`. */
-export const PARES_DE_ESPECIE_Y_CATEGORIA: readonly (readonly [Especie, string])[] = (
-  Object.keys(CATEGORIAS_POR_ESPECIE) as Especie[]
-).flatMap((especie) => categoriasDe(especie).map((categoria) => [especie, categoria] as const));
+type Par = readonly [Especie, string];
 
-/** Las categorías de todas las especies manejadas, sin repetir: lo que valida el historial de categorías. */
+/** Los pares `(especie, categoría)` válidos de un animal: de aquí sale el `check` de `animales`. */
+export const PARES_DE_ESPECIE_Y_CATEGORIA: readonly Par[] = (Object.keys(CATEGORIAS_POR_ESPECIE) as Especie[]).flatMap(
+  (especie) => categoriasDe(especie).map((categoria) => [especie, categoria] as const),
+);
+
+/** Los de una línea de conteo: los de animales y los que solo existen en lotes. */
+export const PARES_DE_ESPECIE_Y_CATEGORIA_DE_CONTEO: readonly Par[] = [
+  ...PARES_DE_ESPECIE_Y_CATEGORIA,
+  ...(Object.entries(CATEGORIAS_SOLO_DE_LOTE) as [Especie, readonly string[]][]).flatMap(([especie, categorias]) =>
+    categorias.map((categoria) => [especie, categoria] as const),
+  ),
+];
+
+/** Las categorías de todas las especies, sin repetir: lo que valida el historial de categorías. */
 export const TODAS_LAS_CATEGORIAS: readonly string[] = [
-  ...new Set(Object.values(CATEGORIAS_POR_ESPECIE).flatMap((c) => [...c.hembras, ...c.machos])),
+  ...new Set(PARES_DE_ESPECIE_Y_CATEGORIA_DE_CONTEO.map(([, categoria]) => categoria)),
 ];

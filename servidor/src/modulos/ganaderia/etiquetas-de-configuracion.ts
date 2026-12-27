@@ -4,6 +4,14 @@ import type { EtiquetasDeConfiguracion } from '../core/modulos-sistema/etiquetas
 export const ETIQUETAS_DE_GANADERIA: EtiquetasDeConfiguracion = {
   'ganaderia.unidades.peso_para_mostrar': { kg: 'Kilogramos', lb: 'Libras' },
   'ganaderia.unidades.leche_para_mostrar': { litro: 'Litros', botella: 'Botellas' },
-  'ganaderia.especies.habilitadas': { bovino: 'Bovinos', bubalino: 'Búfalos' },
+  'ganaderia.especies.habilitadas': {
+    bovino: 'Bovinos',
+    bubalino: 'Búfalos',
+    ovino: 'Ovejas',
+    caprino: 'Cabras',
+    equino: 'Caballos',
+    asnal: 'Burros',
+    mular: 'Mulas y machos',
+  },
   'ganaderia.conteos.alcance_predeterminado': { finca: 'Por finca', potrero: 'Por potrero' },
 };

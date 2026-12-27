@@ -4,7 +4,7 @@ import type { Proposito, Sexo } from '../../servicios/animales.api';
 import type { DatosDeCompra } from '../../servicios/compras.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
 import { errorDePotrero } from '../potreros/potrero-obligatorio';
-import type { Especie } from '../especies';
+import { seLlamaPorNombre, type Especie } from '../especies';
 import {
   cuantosAnimales,
   erroresDeGuia,
@@ -20,6 +20,8 @@ export const MAXIMO_DE_ANIMALES_DE_COMPRA = 1000;
 export interface FilaDeAnimalComprado {
   clave: number;
   arete: string;
+  /** Solo se pide y se manda en caballos, burros y mulas. */
+  nombre: string;
   sexo: Sexo;
   /** `null`: que el sistema la proponga por la edad. */
   categoria: string | null;
@@ -52,7 +54,13 @@ let siguienteClave = 0;
 
 /** Las filas de animales que se agregan de un golpe, todas del mismo sexo y sin arete todavía. */
 export function filasNuevas(cantidad: number, sexo: Sexo): FilaDeAnimalComprado[] {
-  return Array.from({ length: cantidad }, () => ({ clave: ++siguienteClave, arete: '', sexo, categoria: null }));
+  return Array.from({ length: cantidad }, () => ({
+    clave: ++siguienteClave,
+    arete: '',
+    nombre: '',
+    sexo,
+    categoria: null,
+  }));
 }
 
 /** Una compra nueva: de hoy, de la especie dada y con una fila de animal para empezar. */
@@ -109,6 +117,8 @@ function erroresDeAnimales(edicion: EdicionDeCompra): Record<string, string> {
   if (repetidos.length) errores.animales = `El arete ${repetidos[0]} está repetido en la compra.`;
   if (edicion.animales.some((fila) => fila.arete.trim().length > 20))
     errores.animales = 'Un arete lleva hasta 20 letras.';
+  if (seLlamaPorNombre(edicion.especie) && edicion.animales.some((fila) => !fila.arete.trim() && !fila.nombre.trim()))
+    errores.animales = 'Escriba el arete o el nombre de cada animal.';
   return errores;
 }
 
@@ -158,6 +168,7 @@ function datosDeDinero(edicion: EdicionDeCompra, enKilos: (texto: string) => num
 const animalesDeCompra = (edicion: EdicionDeCompra) =>
   edicion.animales.map((fila) => ({
     arete: textoONulo(fila.arete),
+    nombre: seLlamaPorNombre(edicion.especie) ? textoONulo(fila.nombre) : null,
     especie: edicion.especie,
     sexo: fila.sexo,
     proposito: edicion.proposito,

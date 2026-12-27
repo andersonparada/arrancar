@@ -1,3 +1,4 @@
+import { areteONombre } from './arete-o-nombre.js';
 import { and, desc, eq, gte, inArray, lte, type SQL } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -12,7 +13,7 @@ import { ventas } from './ventas.tablas.js';
 const columnas = {
   id: bajas.id,
   animalId: bajas.animalId,
-  animalArete: animales.arete,
+  animalArete: areteONombre(animales),
   loteId: bajas.loteId,
   cabezas: bajas.cabezas,
   categoria: bajas.categoria,
