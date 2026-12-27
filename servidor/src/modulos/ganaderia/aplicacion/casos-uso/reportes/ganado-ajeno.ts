@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { Propiedad } from '../../../dominio/datos-del-animal.js';
 import { exigirPeriodo } from '../../../dominio/errores-de-reportes.js';
 import { armarGanadoAjeno, type FilaDeGanadoAjeno } from '../../../dominio/ganado-ajeno.js';
 import { diasEntre } from '../../../dominio/ganancia-diaria.js';
@@ -48,7 +49,7 @@ export class GanadoAjenoReporte implements ReporteDeGanaderia<FiltroDeGanadoAjen
   /** Los que quedan al final del periodo o se movieron dentro de él. */
   private async hayLotesAjenos(fincas: Set<string>, { desde, hasta }: FiltroDeGanadoAjeno): Promise<boolean> {
     const { hato } = this.dependencias;
-    const esAjeno = (f: { loteId?: string | null; propiedad: string }) => !!f.loteId && f.propiedad !== 'propia';
+    const esAjeno = (f: { loteId?: string | null; propiedad: Propiedad }) => !!f.loteId && f.propiedad !== 'propio';
     for (const localidadId of fincas) {
       if ((await hato.deLaFinca(localidadId, hasta)).some(esAjeno)) return true;
     }

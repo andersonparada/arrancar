@@ -2,6 +2,7 @@ import { unoPorUno } from '../../../../core/compartido/aplicacion/concurrencia.j
 import type { AnulacionDeRegistro } from '../../../dominio/anulacion-de-registro.js';
 import type { Lote } from '../../../dominio/lote.js';
 import type { MovimientoDeLote } from '../../../dominio/movimiento-de-lote.js';
+import { exigirTrasladoCompleto } from '../../../dominio/pares-de-movimientos.js';
 import type { Traslado } from '../../../dominio/traslado.js';
 import { exigirUltimoDelLote } from '../../../dominio/traslados-de-lote.js';
 import { loteExistente } from '../lotes/dependencias-de-lotes.js';
@@ -9,7 +10,7 @@ import { vigentes } from '../movimientos-de-lote/libro-del-lote.js';
 import { exigirQueSePuedanAnular } from '../movimientos-de-lote/revision-de-anulacion.js';
 import type { DependenciasDeTraslados } from './dependencias-de-traslados.js';
 
-/** El lote que viajó completo (salida y entrada son suyas), si lo hubo. */
+/** El lote que viajó completo (salida y entrada son suyas), si lo hubo. `filas` son todas las del traslado. */
 async function loteQueViajo(
   { libro, lotes }: DependenciasDeTraslados,
   traslado: Traslado,
@@ -29,6 +30,7 @@ async function loteQueViajo(
 /**
  * Deshace lo que el traslado movió en el libro de los lotes; si el lote viajó completo, lo regresa a su finca.
  * @returns falso si el traslado no movió cabezas (es de animales).
+ * @throws LoteFueraDeLaVista si no se ven todas sus filas.
  * @throws LoteCerrado, TrasladoNoEsElUltimo, AnteriorAUnTraslado, SaldoDeLoteInsuficiente o AnulacionSinRetiro.
  */
 export async function anularCabezasDelTraslado(
@@ -39,6 +41,10 @@ export async function anularCabezasDelTraslado(
   const { libro, lotes, retiros } = dependencias;
   const filas = await libro.delTraslado(traslado.id.valor);
   if (filas.length === 0) return false;
+  exigirTrasladoCompleto(
+    filas.map((m) => m.instantanea()),
+    traslado.instantanea().cabezas,
+  );
   const lote = await loteQueViajo(dependencias, traslado, filas);
   await exigirQueSePuedanAnular({ movimientos: libro, retiros }, filas);
   filas.forEach((fila) => fila.anular(anulacion));

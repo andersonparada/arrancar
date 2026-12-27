@@ -3,6 +3,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { AnulacionDeRegistro } from '../../../dominio/anulacion-de-registro.js';
 import { MovimientoDeUnDocumento } from '../../../dominio/errores-de-movimientos.js';
 import type { MovimientoDeLote } from '../../../dominio/movimiento-de-lote.js';
+import { exigirParesCompletos } from '../../../dominio/pares-de-movimientos.js';
 import type { SolicitudDeAnulacion } from '../../dto/compra.dto.js';
 import type { LibroDeLoteDto } from '../../dto/movimiento-de-lote.dto.js';
 import type { DependenciasDeMovimientos } from './dependencias-de-movimientos.js';
@@ -23,6 +24,7 @@ export class AnularMovimientoDeLote {
    * @throws MovimientoDeUnDocumento si es de una compra, venta, baja o traslado.
    * @throws SaldoDeLoteInsuficiente o AnteriorAUnTraslado diciendo qué anular antes.
    * @throws AnulacionSinRetiro si las cabezas volverían sin lo que se les aplicó en el lote que las recibió.
+   * @throws LoteFueraDeLaVista si la otra fila del paso es de un lote de una finca que el operador no ve.
    * @throws LoteCerrado, PeriodoCerradoEnGanaderia, CambioSinEfecto o MotivoMuyCorto.
    */
   ejecutar(operador: Operador, { movimientoId, solicitud }: Anulacion): Promise<LibroDeLoteDto> {
@@ -34,6 +36,7 @@ export class AnularMovimientoDeLote {
       // Se vuelven a leer con los lotes ya bloqueados: otra anulación pudo ganar.
       const filas =
         parId === null ? [await this.movimiento(movimientoId)] : await this.dependencias.movimientos.delPar(parId);
+      exigirParesCompletos(filas.map((m) => m.instantanea()));
       const anulacion = { por: operador.usuarioId, en: new Date(), motivo: solicitud.motivo };
       await this.anular(filas, anulacion);
       return libroDe(this.dependencias, loteId);

@@ -245,17 +245,21 @@ describe('conteo por lote y lo que se ve del lote', () => {
   });
 
   it('los reportes del hato suman los lotes', async () => {
+    const rutaDeAjeno = `/api/ganaderia/reportes/ganado-ajeno?desde=2026-01-01&hasta=2026-04-01`;
+    await conCabezas(3, { localidadId: e.otraFinca });
+    const soloPropios = await e.propietario.get(rutaDeAjeno);
     const lote = await conCabezas(7, { localidadId: e.otraFinca, propiedad: 'de_tercero', propietario: 'Don Chepe' });
     const finca = `localidadId=${e.otraFinca}`;
 
     const existencias = await e.propietario.get(`/api/ganaderia/reportes/existencias?fecha=2026-04-01&${finca}`);
     const carga = await e.propietario.get(`/api/ganaderia/reportes/carga-animal?fecha=2026-04-01&${finca}`);
-    const ajeno = await e.propietario.get(`/api/ganaderia/reportes/ganado-ajeno?desde=2026-01-01&hasta=2026-04-01`);
+    const ajeno = await e.propietario.get(rutaDeAjeno);
 
     expect(lote).toBeTruthy();
     expect(existencias.estado, JSON.stringify(existencias.cuerpo)).toBe(200);
     expect(JSON.stringify(existencias.cuerpo)).toContain('oveja');
     expect(carga.cuerpo.fincas[0].cabezasEnLotes).toBeGreaterThanOrEqual(7);
+    expect(soloPropios.cuerpo.noIncluyeLotes).toBe(false);
     expect(ajeno.cuerpo.noIncluyeLotes).toBe(true);
   });
 });

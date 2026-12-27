@@ -25,6 +25,15 @@ export class MovimientoDeUnDocumento extends ReglaDeNegocioInfringida {
   readonly codigo = 'movimiento_de_un_documento';
 }
 
+/** Falta una fila de lo que se anula: su lote está hoy en una finca que el operador no ve. */
+export class LoteFueraDeLaVista extends ReglaDeNegocioInfringida {
+  readonly codigo = 'lote_fuera_de_la_vista';
+
+  constructor() {
+    super('Uno de los lotes está hoy en una finca que usted no ve: pida la anulación a quien tenga acceso a ella.');
+  }
+}
+
 /** El paso, con esa fecha, se llevaría cabezas que una aplicación posterior dice haber tratado en el lote. */
 export class PasoAntesDeUnaAplicacion extends ReglaDeNegocioInfringida {
   readonly codigo = 'paso_antes_de_una_aplicacion';
