@@ -29,10 +29,24 @@ function ponerLaFincaUnica(fincas: Ref<OpcionDeRegistro[]>, edicion: Ref<Edicion
   });
 }
 
+/** Guarda y avisa; `guardar` devuelve el lote, o `null` si el servidor no lo aceptó. */
+function usarGuardadoDeLote(edicion: Ref<EdicionDeLote>, unidad: Ref<UnidadDePeso>, loteId: string | null) {
+  const { enviando, errores, enviar } = usarFormulario();
+
+  async function guardar(): Promise<Lote | null> {
+    let guardado: Lote | null = null;
+    const aceptado = await enviar(async () => {
+      guardado = await guardarLote(edicion.value, unidad.value);
+    });
+    if (aceptado) usarAvisos().exito(loteId ? 'Lote actualizado.' : 'Lote registrado.');
+    return guardado;
+  }
+
+  return { enviando, errores, guardar };
+}
+
 /** Registrar un lote o corregirlo en página completa; sin id es nuevo. */
 export function usarFormularioDeLote(loteId: string | null) {
-  const avisos = usarAvisos();
-  const { enviando, errores, enviar } = usarFormulario();
   const { unidad } = usarUnidadDePeso();
   const habilitadas = usarEspeciesHabilitadas();
   const catalogos = usarCatalogos(['ganaderia.lotes.crear', 'ganaderia.lotes.editar']);
@@ -44,16 +58,15 @@ export function usarFormularioDeLote(loteId: string | null) {
   );
 
   ponerLaFincaUnica(catalogos.fincas, edicion, loteId === null);
+  const envio = usarGuardadoDeLote(edicion, unidad, loteId);
 
-  /** @returns El lote guardado, o `null` si el servidor no lo aceptó. */
-  async function guardar(): Promise<Lote | null> {
-    let guardado: Lote | null = null;
-    const aceptado = await enviar(async () => {
-      guardado = await guardarLote(edicion.value, unidad.value);
-    });
-    if (aceptado) avisos.exito(loteId ? 'Lote actualizado.' : 'Lote registrado.');
-    return guardado;
-  }
-
-  return { edicion, cargando, enviando, errores, guardar, unidad, fincas: catalogos.fincas, habilitadas };
+  return {
+    edicion,
+    cargando,
+    ...envio,
+    unidad,
+    fincas: catalogos.fincas,
+    terceros: catalogos.terceros,
+    habilitadas,
+  };
 }

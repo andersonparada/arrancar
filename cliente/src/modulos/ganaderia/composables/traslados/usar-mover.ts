@@ -1,5 +1,5 @@
 import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
-import { computed, onMounted, ref, type Ref } from 'vue';
+import { computed, onMounted, ref, watch, type Ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
@@ -7,9 +7,11 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { opcionesDeRegistros, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { apiAnimales } from '../../servicios/animales.api';
-import { apiLotes } from '../../servicios/lotes.api';
-import { apiTraslados, type ResultadoDeTraslado } from '../../servicios/traslados.api';
+import { apiLotes, type LoteEnLista } from '../../servicios/lotes.api';
+import { apiTraslados, type DatosDeTraslado, type ResultadoDeTraslado } from '../../servicios/traslados.api';
 import { opcionesDePotreros } from '../animales/opciones-de-animal';
+import { crearClaveDeCaptura } from '../cabezas/clave-de-captura';
+import { datosDeCabezasQueViajan, sinCabezasQueViajan, textoDeLoQueViaja } from './traslado-de-cabezas';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
 import { usarPotreroObligatorio } from '../potreros/usar-potrero-obligatorio';
 import {
@@ -17,11 +19,11 @@ import {
   datosDeTraslado,
   edicionDeTrasladoNuevo,
   fincaDeOrigen,
+  loteDeCabezas,
   queFalta,
   resumenDelTraslado,
   saleDeLaFinca,
   type EdicionDeTraslado,
-  type LoteParaMover,
 } from './edicion-de-traslado';
 
 const nombreDe = (opciones: OpcionDeRegistro[], id: string | null) =>
@@ -51,7 +53,7 @@ function usarPreseleccion(edicion: Ref<EdicionDeTraslado>) {
 /** Los lotes abiertos que se pueden mover; solo se piden si el usuario puede ver lotes. */
 function usarLotesParaMover() {
   const sesion = usarSesion();
-  const lotes = ref<LoteParaMover[]>([]);
+  const lotes = ref<LoteEnLista[]>([]);
   const puedeElegirLote = computed(() => sesion.puede('ganaderia.lotes.ver'));
 
   async function cargar(): Promise<void> {
@@ -66,13 +68,43 @@ function usarLotesParaMover() {
   return { lotes, cargar, puedeElegirLote };
 }
 
+/** Cuántas hay por categoría en el lote por cabezas elegido; al cambiar de lote, lo escrito se borra. */
+function usarSaldosDelLote(edicion: Ref<EdicionDeTraslado>, lotes: Ref<LoteEnLista[]>) {
+  watch(
+    () => loteDeCabezas(edicion.value, lotes.value)?.id,
+    async (loteId) => {
+      edicion.value.cabezas = sinCabezasQueViajan();
+      if (!loteId) return;
+      try {
+        edicion.value.cabezas.saldos = (await apiLotes.obtener(loteId)).saldos ?? [];
+      } catch (error) {
+        usarAvisos().error(mensajeDe(error, 'No se pudo leer cuántas cabezas hay en el lote.'));
+      }
+    },
+  );
+}
+
+/** Lo que se manda: con cabezas, sin potrero, con lo que se va y la clave de esa captura. */
+function datosParaMandar(
+  edicion: EdicionDeTraslado,
+  opciones: Opciones,
+  clave: ReturnType<typeof crearClaveDeCaptura>,
+): DatosDeTraslado {
+  const datos = datosDeTraslado(edicion, opciones.cruzaDeFinca.value);
+  if (!opciones.conCabezas.value) return datos;
+  const conCabezas = { ...datos, parcelaDeDestinoId: null, ...datosDeCabezasQueViajan(edicion.cabezas) };
+  return { ...conCabezas, claveDeCaptura: clave.para(conCabezas) };
+}
+
 /** Lo que se calcula del formulario: de dónde sale, si cruza de finca, qué se ofrece y qué falta. */
-function usarOpciones(edicion: Ref<EdicionDeTraslado>, lotes: Ref<LoteParaMover[]>) {
+function usarOpciones(edicion: Ref<EdicionDeTraslado>, lotes: Ref<LoteEnLista[]>) {
   const catalogos = usarCatalogos(['ganaderia.traslados.crear']);
   const potreroObligatorio = usarPotreroObligatorio();
   const origen = computed(() => fincaDeOrigen(edicion.value, lotes.value));
   const potreros = computed(() => opcionesDePotreros(catalogos.potreros.value, edicion.value.localidadDeDestinoId));
+  usarSaldosDelLote(edicion, lotes);
   return {
+    conCabezas: computed(() => loteDeCabezas(edicion.value, lotes.value)),
     fincas: catalogos.fincas,
     origen,
     potreros,
@@ -84,9 +116,17 @@ function usarOpciones(edicion: Ref<EdicionDeTraslado>, lotes: Ref<LoteParaMover[
 
 type Opciones = ReturnType<typeof usarOpciones>;
 
+/** El texto de confirmación de un lote por cabezas. */
+function resumenDeCabezasQueViajan(edicion: EdicionDeTraslado, lote: LoteEnLista | undefined, opciones: Opciones) {
+  const cuantas = textoDeLoQueViaja(edicion.cabezas, lote?.cabezas ?? 0);
+  const destino = nombreDe(opciones.fincas.value, edicion.localidadDeDestinoId);
+  return `Se llevan ${cuantas} del lote «${lote?.nombre}» a «${destino}», el ${formatearFecha(edicion.fecha)}.`;
+}
+
 /** El texto de confirmación con los nombres ya resueltos. */
-function resumenDe(edicion: EdicionDeTraslado, lotes: LoteParaMover[], opciones: Opciones): string {
+function resumenDe(edicion: EdicionDeTraslado, lotes: LoteEnLista[], opciones: Opciones): string {
   const lote = edicion.queSeMueve === 'lote' ? lotes.find((candidato) => candidato.id === edicion.loteId) : undefined;
+  if (opciones.conCabezas.value) return resumenDeCabezasQueViajan(edicion, lote, opciones);
   return resumenDelTraslado(
     cantidadQueSeMueve(edicion, lotes),
     {
@@ -109,6 +149,9 @@ async function mostrarResultado(resultado: ResultadoDeTraslado, ir: () => Promis
   await ir();
 }
 
+const confirmarTraslado = (mensaje: string): Promise<boolean> =>
+  usarAvisos().confirmar({ titulo: 'Confirmar el traslado', mensaje, textoConfirmar: 'Mover' });
+
 /** La pantalla Mover: elegir qué se mueve y a dónde, confirmar con un resumen y registrar el traslado. */
 export function usarMover() {
   const router = useRouter();
@@ -118,21 +161,18 @@ export function usarMover() {
   const opciones = usarOpciones(edicion, lotes);
   const alAbrir = usarPreseleccion(edicion);
   onMounted(() => cargar().then(alAbrir));
+  const clave = crearClaveDeCaptura();
 
   async function trasladar(): Promise<void> {
     const mensaje = resumenDe(edicion.value, lotes.value, opciones);
-    const confirmado = await usarAvisos().confirmar({
-      titulo: 'Confirmar el traslado',
-      mensaje,
-      textoConfirmar: 'Mover',
-    });
-    if (!confirmado) return;
+    if (!(await confirmarTraslado(mensaje))) return;
     let resultado: ResultadoDeTraslado | null = null;
     const aceptado = await enviar(async () => {
-      resultado = await apiTraslados.trasladar(datosDeTraslado(edicion.value, opciones.cruzaDeFinca.value));
+      resultado = await apiTraslados.trasladar(datosParaMandar(edicion.value, opciones, clave));
     });
+    if (aceptado) clave.usada();
     if (aceptado && resultado) await mostrarResultado(resultado, () => router.push({ name: 'ganaderia.traslados' }));
   }
 
-  return { edicion, enviando, errores, puedeElegirLote, ...opciones, trasladar };
+  return { edicion, enviando, errores, lotes, puedeElegirLote, ...opciones, trasladar };
 }

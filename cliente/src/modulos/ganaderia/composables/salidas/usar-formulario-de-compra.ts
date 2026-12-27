@@ -1,7 +1,9 @@
 import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
-import { apiCompras } from '../../servicios/compras.api';
+import { apiCompras, type DatosDeCompra } from '../../servicios/compras.api';
+import { crearClaveDeCaptura } from '../cabezas/clave-de-captura';
+import { usarLotesPorCabezas } from '../cabezas/usar-lotes-por-cabezas';
 import { opcionesDeRazas } from '../animales/opciones-de-animal';
 import { usarUnidadDePeso } from '../animales/usar-unidad-de-peso';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
@@ -14,11 +16,10 @@ import {
   conFilasAgregadas,
   datosDeCompra,
   erroresDeCompra,
-  resumenDeCompra,
   sinClases,
   type EdicionDeCompra,
-  type NombresDeLaCompra,
 } from './edicion-de-compra';
+import { resumenDeCompra, type NombresDeLaCompra } from './resumen-de-compra';
 import type { ResultadoDeRegistro } from './usar-resultado-de-registro';
 
 /** Los nombres de la finca y del vendedor elegidos, para que el resumen los diga con palabras. */
@@ -39,8 +40,16 @@ interface ContextoDeCompra {
   enKilos: (texto: string) => number | null;
   nombres: () => NombresDeLaCompra;
   potreroObligatorio: Ref<boolean>;
+  clave: ReturnType<typeof crearClaveDeCaptura>;
   errores: Ref<Record<string, string>>;
   enviar: (accion: () => Promise<void>) => Promise<boolean>;
+}
+
+/** Cómo queda lo comprado y qué pasa si se anula, para la confirmación. */
+function queQueda(edicion: EdicionDeCompra): string {
+  if (edicion.porCabezas) return 'Si anula la compra, salen de sus lotes.';
+  const conQue = seLlamaPorNombre(edicion.especie) ? 'arete o su nombre' : 'arete';
+  return `Cada animal queda en el hato con su ${conQue}; si anula la compra, se eliminan.`;
 }
 
 /** Registra la compra, después de mostrar el resumen; devuelve su id y los avisos, o `null` si no se registró. */
@@ -54,16 +63,24 @@ async function registrarCompra(c: ContextoDeCompra): Promise<ResultadoDeRegistro
   }
   const confirmado = await avisos.confirmar({
     titulo: 'Registrar la compra',
-    mensaje: `${resumenDeCompra(c.edicion.value, c.nombres())} Cada animal queda en el hato con su ${seLlamaPorNombre(c.edicion.value.especie) ? 'arete o su nombre' : 'arete'}; si anula la compra, se eliminan.`,
+    mensaje: `${resumenDeCompra(c.edicion.value, c.nombres())} ${queQueda(c.edicion.value)}`,
     textoConfirmar: 'Registrar la compra',
   });
   if (!confirmado) return null;
+  return mandarCompra(c, datos);
+}
+
+async function mandarCompra(c: ContextoDeCompra, datos: DatosDeCompra): Promise<ResultadoDeRegistro | null> {
   let resultado: ResultadoDeRegistro | null = null;
   const bien = await c.enviar(async () => {
-    const respuesta = await apiCompras.registrar(datos);
+    const conClave = datos.lineasDeLote ? { ...datos, claveDeCaptura: c.clave.para(datos) } : datos;
+    const respuesta = await apiCompras.registrar(conClave);
     resultado = { id: respuesta.compra.id, avisos: respuesta.avisos };
   });
-  if (bien) avisos.exito('Compra registrada.');
+  if (bien) {
+    c.clave.usada();
+    usarAvisos().exito('Compra registrada.');
+  }
   return bien ? resultado : null;
 }
 
@@ -96,8 +113,9 @@ export function usarFormularioDeCompra() {
   const { catalogos, nombres } = usarNombresElegidos(edicion);
   const razas = computed(() => opcionesDeRazas(catalogos.razas.value, edicion.value.especie));
   const potreroObligatorio = usarPotreroObligatorio();
+  const clave = crearClaveDeCaptura();
   const guardar = () =>
-    registrarCompra({ edicion, enKilos: unidad.enKilos, nombres, potreroObligatorio, errores, enviar });
+    registrarCompra({ edicion, enKilos: unidad.enKilos, nombres, potreroObligatorio, clave, errores, enviar });
 
   return {
     edicion,
@@ -108,6 +126,7 @@ export function usarFormularioDeCompra() {
     unidad: unidad.unidad,
     guardar,
     habilitadas,
+    lotes: usarLotesPorCabezas(),
     ...usarFilasDeCompra(edicion),
   };
 }

@@ -1,5 +1,6 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import { textoDeCabezas } from '../cabezas/lotes-por-cabezas';
 import type { AnimalEnRetiro } from '../../servicios/aplicaciones.api';
 
 export const OPCIONES_DE_CLASE_DE_RETIRO = [
@@ -9,8 +10,19 @@ export const OPCIONES_DE_CLASE_DE_RETIRO = [
 ];
 
 /** Cómo se llama el animal en la lista «En retiro». */
-export const tituloDeAnimalEnRetiro = (animal: AnimalEnRetiro): string =>
-  animal.arete ? `Arete ${animal.arete}` : 'Animal sin arete';
+export const tituloDeAnimalEnRetiro = (animal: AnimalEnRetiro): string => {
+  if (animal.loteId) return `Lote ${animal.loteCodigo} (${textoDeCabezas(animal.cabezas ?? 0)})`;
+  return animal.arete ? `Arete ${animal.arete}` : 'Animal sin arete';
+};
+
+/** A dónde lleva la tarjeta: a la ficha del lote o a la del animal. */
+export const fichaDeLoRetirado = (animal: AnimalEnRetiro) =>
+  animal.loteId
+    ? { permiso: 'ganaderia.lotes.ver', destino: { name: 'ganaderia.lotes.ficha', params: { loteId: animal.loteId } } }
+    : {
+        permiso: 'ganaderia.animales.ver',
+        destino: { name: 'ganaderia.animales.ficha', params: { animalId: animal.animalId ?? '' } },
+      };
 
 /** Las clases de retiro que tiene el animal, para la insignia de su tarjeta. */
 export function clasesDeRetiro(animal: AnimalEnRetiro): string {

@@ -27,6 +27,9 @@ export interface Conteo {
 
 /** Lo contado de un corte; con el conteo cerrado trae la foto del sistema y la diferencia. */
 export interface LineaDeConteo {
+  /** El lote por cabezas de la línea; nulos en lo que se cuenta por animal. */
+  loteId?: string | null;
+  loteCodigo?: string | null;
   parcelaId: string | null;
   parcelaNombre: string | null;
   especie: Especie;
@@ -81,6 +84,7 @@ export interface DatosDeConteo {
 }
 
 export interface DatosDeLineaDeConteo {
+  loteId?: string;
   parcelaId: string | null;
   especie: Especie;
   categoria: string;
@@ -94,6 +98,17 @@ export interface DatosDelFaltante {
   detalleDeCausa: string | null;
   observaciones: string | null;
 }
+
+/** Las cabezas de un lote que un conteo cerrado dice que faltan o sobran. */
+export interface CabezasDelConteo {
+  loteId: string;
+  categoria: string;
+  cabezas: number;
+  claveDeCaptura: string;
+}
+
+export type DatosDelFaltanteDeLote = CabezasDelConteo & Omit<DatosDelFaltante, 'animalId'>;
+export type DatosDelSobrante = CabezasDelConteo & { detalle: string | null };
 
 export interface FiltrosDeConteos {
   localidadId?: string;
@@ -146,8 +161,12 @@ export class ApiConteos {
     return this.http.obtener<FaltanteDelConteo[]>(`${RUTA}/${id}/faltantes`);
   }
 
-  registrarFaltante(id: string, datos: DatosDelFaltante) {
+  registrarFaltante(id: string, datos: DatosDelFaltante | DatosDelFaltanteDeLote) {
     return this.http.crear<{ baja: Baja; avisos: AvisoDeSalida[] }>(`${RUTA}/${id}/faltantes`, datos);
+  }
+
+  registrarSobrante(id: string, datos: DatosDelSobrante) {
+    return this.http.crear<unknown>(`${RUTA}/${id}/sobrantes`, datos);
   }
 
   anular(id: string, motivo: string) {

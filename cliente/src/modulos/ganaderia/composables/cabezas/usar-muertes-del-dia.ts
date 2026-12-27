@@ -1,0 +1,112 @@
+import { computed, ref, watch } from 'vue';
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
+import { apiCabezas, type DatosDeMuertes } from '../../servicios/cabezas.api';
+import { hoyEnIso } from '../animales/edicion-de-animal';
+import { crearClaveDeCaptura } from './clave-de-captura';
+import {
+  CODIGO_PIDE_CAUSA,
+  datosDeMuertes,
+  erroresDeMuertes,
+  muertesNuevas,
+  resumenDeMuertes,
+} from './edicion-de-muertes';
+import { categoriaUnica, opcionesDeSaldos, textoDeCabezas } from './lotes-por-cabezas';
+import { usarLotesPorCabezas, type LotesPorCabezas } from './usar-lotes-por-cabezas';
+
+/** El lote elegido y lo que tiene; con un solo lote no hay nada que elegir. */
+function usarLoteElegido(delDia: LotesPorCabezas, inicial: string | null) {
+  const loteId = ref<string | null>(inicial);
+  const lote = computed(() => delDia.lotes.value.find((l) => l.id === loteId.value) ?? null);
+  const saldos = computed(() => delDia.saldos.de(loteId.value));
+  watch(delDia.lotes, (lotes) => {
+    if (!loteId.value && lotes.length === 1) loteId.value = lotes[0]!.id;
+  });
+  watch(loteId, delDia.saldos.pedir, { immediate: true });
+  return { loteId, lote, saldos };
+}
+
+type Elegido = ReturnType<typeof usarLoteElegido>;
+
+/** Guarda; si pasa el tope, devuelve lo que el servidor dice para pedir la causa. */
+async function mandarMuertes(loteId: string, datos: DatosDeMuertes): Promise<string> {
+  try {
+    await apiCabezas.muertes(loteId, datos);
+    return '';
+  } catch (error) {
+    if (error instanceof ErrorApi && error.codigo === CODIGO_PIDE_CAUSA) return error.message;
+    throw error;
+  }
+}
+
+/** Manda lo anotado con su clave, avisa y refresca el saldo; devuelve lo que falte si pide la causa. */
+function crearEnvio(delDia: LotesPorCabezas, elegido: Elegido) {
+  const clave = crearClaveDeCaptura();
+
+  return async (loteId: string, datos: ReturnType<typeof datosDeMuertes>): Promise<string> => {
+    const falta = await mandarMuertes(loteId, { ...datos, claveDeCaptura: clave.para([loteId, datos]) });
+    if (falta) return falta;
+    clave.usada();
+    usarAvisos().exito(`Anotado: ${textoDeCabezas(datos.muertes + datos.descartes)} en ${elegido.lote.value?.nombre}.`);
+    delDia.saldos.olvidar();
+    await Promise.all([delDia.cargar(), delDia.saldos.pedir(loteId)]);
+    return '';
+  };
+}
+
+/** Lo escrito y el guardado, con la misma clave mientras no cambie lo que se anota. */
+function usarCaptura(delDia: LotesPorCabezas, elegido: Elegido) {
+  const edicion = ref(muertesNuevas(hoyEnIso()));
+  const aviso = ref('');
+  const mandar = crearEnvio(delDia, elegido);
+  const { enviando, errores, enviar } = usarFormulario();
+
+  function empezar(): void {
+    edicion.value = muertesNuevas(edicion.value.fecha, categoriaUnica(elegido.saldos.value));
+    aviso.value = '';
+    errores.value = {};
+  }
+
+  async function guardar(hayVarias: boolean): Promise<void> {
+    const loteId = elegido.loteId.value;
+    if (!loteId) return;
+    errores.value = erroresDeMuertes(edicion.value, hayVarias);
+    if (Object.keys(errores.value).length) return;
+    await enviar(async () => {
+      const causa = await mandar(loteId, datosDeMuertes(edicion.value));
+      if (!causa) return;
+      edicion.value.pideCausa = true;
+      aviso.value = causa;
+    });
+  }
+
+  return { edicion, aviso, errores, enviando, empezar, guardar };
+}
+
+/** Anotar en segundos las muertes y los descartes del día de un lote; si pasan el tope, se pide la causa. */
+export function usarMuertesDelDia(loteInicial: string | null) {
+  const delDia = usarLotesPorCabezas();
+  const elegido = usarLoteElegido(delDia, loteInicial);
+  const captura = usarCaptura(delDia, elegido);
+  const categorias = computed(() => opcionesDeSaldos(elegido.saldos.value));
+  watch([elegido.loteId, elegido.saldos], captura.empezar);
+
+  const quedan = computed(() => {
+    const una = elegido.saldos.value.find((s) => s.categoria === captura.edicion.value.categoria);
+    return una?.cabezas ?? elegido.lote.value?.cabezas ?? 0;
+  });
+  const resumen = computed(() =>
+    resumenDeMuertes(captura.edicion.value, elegido.lote.value?.nombre ?? '', quedan.value),
+  );
+
+  return {
+    ...captura,
+    ...elegido,
+    lotes: delDia.lotes,
+    cargando: delDia.cargando,
+    categorias,
+    resumen,
+    guardar: () => captura.guardar(categorias.value.length > 1),
+  };
+}

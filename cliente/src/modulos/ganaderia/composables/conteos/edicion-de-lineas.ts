@@ -14,6 +14,8 @@ export const SIN_POTRERO = 'sin-potrero';
 export interface FilaDeConteo {
   /** Identifica la fila en pantalla; no viaja al servidor. */
   clave: number;
+  /** El lote por cabezas que se cuenta; sin él, lo que se cuenta es por animal. */
+  loteId?: string | null;
   parcelaId: string | null;
   especie: Especie;
   categoria: string | null;
@@ -49,7 +51,8 @@ export function edicionDeLineas(lineas: readonly LineaDeConteo[], alcance: Alcan
     porPotrero,
     filas: lineas.map((linea, indice) => ({
       clave: indice + 1,
-      parcelaId: porPotrero ? (linea.parcelaId ?? SIN_POTRERO) : null,
+      ...(linea.loteId ? { loteId: linea.loteId } : {}),
+      parcelaId: porPotrero && !linea.loteId ? (linea.parcelaId ?? SIN_POTRERO) : null,
       especie: linea.especie,
       categoria: linea.categoria,
       propiedad: linea.propiedad,
@@ -59,7 +62,7 @@ export function edicionDeLineas(lineas: readonly LineaDeConteo[], alcance: Alcan
 }
 
 const potreroQueViaja = (fila: FilaDeConteo, porPotrero: boolean): string | null =>
-  porPotrero && fila.parcelaId !== SIN_POTRERO ? fila.parcelaId : null;
+  porPotrero && !fila.loteId && fila.parcelaId !== SIN_POTRERO ? fila.parcelaId : null;
 
 const cabezasDe = (fila: FilaDeConteo): number | null => {
   const numero = numeroONulo(fila.cabezas);
@@ -68,14 +71,24 @@ const cabezasDe = (fila: FilaDeConteo): number | null => {
 
 /** La llave de un corte: dos filas con la misma llave el servidor las rechazaría. */
 const llaveDe = (fila: FilaDeConteo, porPotrero: boolean): string =>
-  [porPotrero ? fila.parcelaId : '', fila.especie, fila.categoria, fila.propiedad].join('|');
+  [
+    fila.loteId ?? '',
+    porPotrero && !fila.loteId ? fila.parcelaId : '',
+    fila.especie,
+    fila.categoria,
+    fila.propiedad,
+  ].join('|');
+
+/** Los lotes no llevan potrero. */
+const faltaElPotrero = (fila: FilaDeConteo, porPotrero: boolean): boolean =>
+  porPotrero && !fila.loteId && !fila.parcelaId;
 
 /** Los errores por fila (`<clave>.<campo>`), con cómo corregirlos; vacío si todo está bien. */
 export function erroresDeLineas(edicion: EdicionDeLineas): Record<string, string> {
   const errores: Record<string, string> = {};
   const vistas = new Set<string>();
   for (const fila of edicion.filas) {
-    if (edicion.porPotrero && !fila.parcelaId)
+    if (faltaElPotrero(fila, edicion.porPotrero))
       errores[`${fila.clave}.parcelaId`] = 'Elija el potrero, o «Sin potrero».';
     if (!fila.categoria) errores[`${fila.clave}.categoria`] = 'Elija la categoría.';
     if (cabezasDe(fila) === null)
@@ -96,6 +109,7 @@ export const totalDeCabezas = (edicion: EdicionDeLineas): number =>
 export function datosDeLineas(edicion: EdicionDeLineas): DatosDeLineaDeConteo[] | null {
   if (Object.keys(erroresDeLineas(edicion)).length > 0) return null;
   return edicion.filas.map((fila) => ({
+    ...(fila.loteId ? { loteId: fila.loteId } : {}),
     parcelaId: potreroQueViaja(fila, edicion.porPotrero),
     especie: fila.especie,
     categoria: fila.categoria as string,

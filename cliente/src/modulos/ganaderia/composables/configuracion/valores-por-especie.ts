@@ -24,10 +24,37 @@ export const soloHabilitadas = <T extends { especie: string }>(
 export const textosPorEspecie = (valor: unknown): TextosPorEspecie =>
   Object.fromEntries(Object.entries(comoObjeto(valor)).map(([especie, numero]) => [especie, String(numero)]));
 
+/** Qué número admite cada variable por especie: los topes de mortalidad aceptan 0 y, el porcentaje, decimales. */
+export interface NumeroPorEspecie {
+  patron: RegExp;
+  falla: string;
+  decimal: boolean;
+}
+
+const ENTERO_DESDE_UNO = { patron: /^[1-9]\d*$/, falla: 'Escriba números enteros mayores que cero.', decimal: false };
+
+const POR_CLAVE: Record<string, NumeroPorEspecie> = {
+  'ganaderia.lotes.mortalidad_sin_causa_porcentaje': {
+    patron: /^(100|\d{1,2}(\.\d{1,2})?)$/,
+    falla: 'Escriba porcentajes de 0 a 100, con punto y hasta dos decimales.',
+    decimal: true,
+  },
+  'ganaderia.lotes.mortalidad_sin_causa_cabezas': {
+    patron: /^\d{1,7}$/,
+    falla: 'Escriba cabezas enteras, 0 o más.',
+    decimal: false,
+  },
+};
+
+export const numeroDeLaVariable = (clave: string): NumeroPorEspecie => POR_CLAVE[clave] ?? ENTERO_DESDE_UNO;
+
 /** Lo que se guarda: la especie en blanco no va (toma el valor del catálogo); `null` si algún número no sirve. */
-export function valoresPorEspecie(textos: TextosPorEspecie): Record<string, number> | null {
+export function valoresPorEspecie(
+  textos: TextosPorEspecie,
+  numero: NumeroPorEspecie = ENTERO_DESDE_UNO,
+): Record<string, number> | null {
   const llenos = Object.entries(textos).filter(([, texto]) => texto.trim() !== '');
-  if (!llenos.every(([, texto]) => /^[1-9]\d*$/.test(texto.trim()))) return null;
+  if (!llenos.every(([, texto]) => numero.patron.test(texto.trim()))) return null;
   return Object.fromEntries(llenos.map(([especie, texto]) => [especie, Number(texto)]));
 }
 

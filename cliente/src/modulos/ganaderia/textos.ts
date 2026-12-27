@@ -44,6 +44,10 @@ export const VENTANAS_GANADERIA = {
     nuevo: 'Nuevo lote',
     editar: 'Corregir lote',
   },
+  muertes: {
+    titulo: 'Muertes del día',
+    descripcion: 'Elija el lote y anote cuántas murieron o se descartaron hoy.',
+  },
   lotesDeOperacion: {
     titulo: 'Lotes y planes de levante',
     descripcion: 'Grupos de animales para manejarlos juntos; con metas de peso, son planes de levante.',

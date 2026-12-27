@@ -10,8 +10,8 @@ import { usarResultadoDeRegistro } from '../composables/salidas/usar-resultado-d
 import { VENTANAS_GANADERIA } from '../textos';
 
 /** Registrar una venta de ganado: se marcan los animales y, si alguno está en retiro de carne, se pide el motivo. */
-const props = defineProps<{ animalId?: string | null }>();
-const f = usarFormularioDeVenta(props.animalId ?? null);
+const props = defineProps<{ animalId?: string | null; loteId?: string | null }>();
+const f = usarFormularioDeVenta(props.animalId ?? null, props.loteId ?? null);
 const resultado = usarResultadoDeRegistro((ventaId) => ({ name: 'ganaderia.ventas.ficha', params: { ventaId } }));
 const volver = { texto: `Volver a ${VENTANAS_GANADERIA.ventas.titulo}`, ruta: { name: 'ganaderia.ventas' } };
 
@@ -30,6 +30,7 @@ async function guardar(): Promise<void> {
       :terceros="f.catalogos.terceros.value"
       :varias-fincas="f.variasFincas.value"
       :unidad-de-peso="f.unidad.value"
+      :cabezas="f.lotes"
     />
     <AvisoDeRetiroDeCarne
       v-if="f.edicion.value.pideForzar"

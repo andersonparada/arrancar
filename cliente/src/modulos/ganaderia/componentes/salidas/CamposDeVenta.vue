@@ -6,6 +6,9 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
 import type { EdicionDeVenta } from '../../composables/salidas/edicion-de-venta';
+import type { LotesPorCabezas } from '../../composables/cabezas/usar-lotes-por-cabezas';
+import CabezasQueSeVenden from '../cabezas/CabezasQueSeVenden.vue';
+import SelectorDeQueSale from '../cabezas/SelectorDeQueSale.vue';
 import SeleccionDeAnimales from '../traslados/SeleccionDeAnimales.vue';
 
 /** Los campos de una venta de ganado: qué animales se venden, a quién y con qué papeles. */
@@ -14,6 +17,7 @@ defineProps<{
   terceros: OpcionDeRegistro[];
   variasFincas: boolean;
   unidadDePeso: string;
+  cabezas: LotesPorCabezas;
 }>();
 const edicion = defineModel<EdicionDeVenta>({ required: true });
 const hoy = hoyEnIso();
@@ -22,14 +26,28 @@ const hoy = hoyEnIso();
 <template>
   <div class="space-y-4">
     <TarjetaBase class="space-y-3">
-      <h2 class="font-semibold">Qué animales se venden</h2>
-      <SeleccionDeAnimales v-model="edicion.animales" :limites="{}" />
-      <p v-if="errores.animalIds" class="text-sm text-red-700 dark:text-red-400" role="alert">
-        {{ errores.animalIds }}
-      </p>
-      <p v-if="variasFincas" class="text-sm font-medium text-trigo-800 dark:text-trigo-300" role="status">
-        Los animales marcados están en más de una finca. Una venta sale de una sola finca: haga una venta por finca.
-      </p>
+      <h2 class="font-semibold">Qué se vende</h2>
+      <SelectorDeQueSale
+        v-if="cabezas.lotes.value.length"
+        v-model="edicion.porCabezas"
+        etiqueta="Qué se vende"
+        animales="Animales con arete"
+      />
+      <CabezasQueSeVenden
+        v-if="edicion.porCabezas"
+        v-model="edicion.lineas"
+        :del-dia="cabezas"
+        :error="errores.lineas"
+      />
+      <template v-else>
+        <SeleccionDeAnimales v-model="edicion.animales" :limites="{}" />
+        <p v-if="errores.animalIds" class="text-sm text-red-700 dark:text-red-400" role="alert">
+          {{ errores.animalIds }}
+        </p>
+        <p v-if="variasFincas" class="text-sm font-medium text-trigo-800 dark:text-trigo-300" role="status">
+          Los animales marcados están en más de una finca. Una venta sale de una sola finca: haga una venta por finca.
+        </p>
+      </template>
     </TarjetaBase>
 
     <TarjetaBase>

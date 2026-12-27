@@ -12,6 +12,9 @@ import { opcionesDeEspecie, seLlamaPorNombre, type Especie } from '../../composa
 import { opcionesDeClase, type ClaseDeAnimal } from '../../composables/salidas/clase-de-animal';
 import type { EdicionDeCompra } from '../../composables/salidas/edicion-de-compra';
 import type { PotreroParaElegir } from '../../servicios/catalogos.api';
+import type { LotesPorCabezas } from '../../composables/cabezas/usar-lotes-por-cabezas';
+import CabezasQueSeCompran from '../cabezas/CabezasQueSeCompran.vue';
+import SelectorDeQueSale from '../cabezas/SelectorDeQueSale.vue';
 import CampoDePotrero from '../potreros/CampoDePotrero.vue';
 import FilasDeAnimalesComprados from './FilasDeAnimalesComprados.vue';
 
@@ -25,6 +28,7 @@ const props = defineProps<{
   especies: Especie[];
   /** La unidad de peso de la empresa: el peso se escribe en ella y el servidor lo guarda en kilos. */
   unidadDePeso: string;
+  cabezas: LotesPorCabezas;
 }>();
 const emit = defineEmits<{ agregar: [cantidad: number, clase: ClaseDeAnimal | null]; quitar: [clave: number] }>();
 const edicion = defineModel<EdicionDeCompra>({ required: true });
@@ -72,6 +76,7 @@ const incluyeIva = computed<string | null>({
           @update:model-value="edicion.parcelaId = null"
         />
         <CampoDePotrero
+          v-if="!edicion.porCabezas"
           v-model="edicion.parcelaId"
           etiqueta="Potrero que los recibe"
           :opciones="potrerosDeLaFinca"
@@ -141,27 +146,42 @@ const incluyeIva = computed<string | null>({
       </div>
     </TarjetaBase>
 
-    <TarjetaBase>
-      <h2 class="mb-1 font-semibold">Qué animales son</h2>
-      <p class="mb-4 text-sm text-tierra-600 dark:text-tierra-300">
-        Lo que comparten todos se elige una vez; abajo, un renglón por animal con su arete{{
-          conNombre ? ' o su nombre' : ''
-        }}
-        y qué es.
-      </p>
-      <div class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <CampoSelector v-model="edicion.especie" etiqueta="Especie" :opciones="opcionesDeEspecies" requerido />
-        <CampoSelector v-model="edicion.razaId" etiqueta="Raza" :opciones="razas" />
-        <CampoSelector v-model="edicion.proposito" etiqueta="Para qué sirven" :opciones="propositos" requerido />
-      </div>
-      <FilasDeAnimalesComprados
-        v-model="edicion.animales"
-        :error="errores.animales"
-        :con-nombre="conNombre"
-        :clases="clases"
-        @agregar="(cantidad, clase) => emit('agregar', cantidad, clase)"
-        @quitar="(clave) => emit('quitar', clave)"
+    <TarjetaBase class="space-y-3">
+      <h2 class="font-semibold">Qué entra</h2>
+      <SelectorDeQueSale
+        v-if="cabezas.lotes.value.length"
+        v-model="edicion.porCabezas"
+        etiqueta="Qué entra"
+        animales="Animales con arete"
       />
+      <CabezasQueSeCompran
+        v-if="edicion.porCabezas"
+        v-model="edicion.lineas"
+        :del-dia="cabezas"
+        :localidad-id="edicion.localidadId"
+        :error="errores.lineas"
+      />
+      <template v-else>
+        <p class="mb-4 text-sm text-tierra-600 dark:text-tierra-300">
+          Lo que comparten todos se elige una vez; abajo, un renglón por animal con su arete{{
+            conNombre ? ' o su nombre' : ''
+          }}
+          y qué es.
+        </p>
+        <div class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <CampoSelector v-model="edicion.especie" etiqueta="Especie" :opciones="opcionesDeEspecies" requerido />
+          <CampoSelector v-model="edicion.razaId" etiqueta="Raza" :opciones="razas" />
+          <CampoSelector v-model="edicion.proposito" etiqueta="Para qué sirven" :opciones="propositos" requerido />
+        </div>
+        <FilasDeAnimalesComprados
+          v-model="edicion.animales"
+          :error="errores.animales"
+          :con-nombre="conNombre"
+          :clases="clases"
+          @agregar="(cantidad, clase) => emit('agregar', cantidad, clase)"
+          @quitar="(clave) => emit('quitar', clave)"
+        />
+      </template>
     </TarjetaBase>
 
     <TarjetaBase>

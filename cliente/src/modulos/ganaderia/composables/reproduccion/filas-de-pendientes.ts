@@ -1,3 +1,4 @@
+import { tituloDeAnimalEnRetiro } from '../sanidad/detalles-de-retiro';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { AnimalEnRetiro } from '../../servicios/aplicaciones.api';
 import type { Animal } from '../../servicios/animales.api';
@@ -7,6 +8,8 @@ import { textoDeDias } from './textos-de-reproduccion';
 /** Una fila de las listas de Pendientes: a quién se refiere, qué se dice de él y su ficha. */
 export interface FilaDePendiente {
   animalId: string;
+  /** La fila es un lote por cabezas y no un animal: `animalId` repite su id. */
+  loteId?: string;
   rotulo: string;
   detalle: string;
 }
@@ -123,8 +126,9 @@ export function filasEnRetiro(
   return [...animales]
     .sort((a, b) => fechaDeSalida(a).localeCompare(fechaDeSalida(b)))
     .map((animal) => ({
-      animalId: animal.animalId,
-      rotulo: animal.arete ?? 'Sin arete',
+      animalId: animal.animalId ?? animal.loteId ?? '',
+      ...(animal.loteId ? { loteId: animal.loteId } : {}),
+      rotulo: animal.loteId ? tituloDeAnimalEnRetiro(animal) : (animal.arete ?? 'Sin arete'),
       detalle: detalleDeRetiro(animal, nombreDeFinca(animal.localidadId)),
     }));
 }

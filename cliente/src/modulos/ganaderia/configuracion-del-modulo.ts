@@ -11,6 +11,8 @@ const CLAVES_POR_ESPECIE = [
   'ganaderia.categorias.meses_hembra_de_reemplazo',
   'ganaderia.categorias.meses_macho_reproductor',
   'ganaderia.categorias.meses_de_adulto',
+  'ganaderia.lotes.mortalidad_sin_causa_porcentaje',
+  'ganaderia.lotes.mortalidad_sin_causa_cabezas',
 ];
 
 const porClave = <T>(valor: T) => Object.fromEntries(CLAVES_POR_ESPECIE.map((clave) => [clave, valor]));

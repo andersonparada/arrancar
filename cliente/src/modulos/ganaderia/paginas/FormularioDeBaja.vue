@@ -10,8 +10,8 @@ import { usarResultadoDeRegistro } from '../composables/salidas/usar-resultado-d
 import { VENTANAS_GANADERIA } from '../textos';
 
 /** Dar de baja un animal que no se vende; al guardar, el servidor avisa de lo fiscal y del papel que conviene guardar. */
-const props = defineProps<{ animalId?: string | null }>();
-const f = usarFormularioDeBaja(props.animalId ?? null);
+const props = defineProps<{ animalId?: string | null; loteId?: string | null }>();
+const f = usarFormularioDeBaja(props.animalId ?? null, props.loteId ?? null);
 const resultado = usarResultadoDeRegistro((bajaId) => ({ name: 'ganaderia.bajas.ficha', params: { bajaId } }));
 const volver = { texto: `Volver a ${VENTANAS_GANADERIA.bajas.titulo}`, ruta: { name: 'ganaderia.bajas' } };
 
@@ -30,6 +30,7 @@ async function guardar(): Promise<void> {
       :con-causa="f.conCausa.value"
       :detalle-obligatorio="f.conDetalleObligatorio.value"
       :unidad-de-peso="f.unidad.value"
+      :cabezas="f.lotes"
     />
     <AvisoDeRetiroDeCarne
       v-if="f.edicion.value.pideForzar"

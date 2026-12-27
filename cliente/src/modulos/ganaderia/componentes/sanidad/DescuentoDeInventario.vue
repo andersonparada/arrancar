@@ -10,7 +10,12 @@ import type { ReferenciasDeDescarga } from '../../composables/descarga/usar-refe
  * Descontar de Inventarios lo que se aplica: se elige la bodega y cuánto sale por animal (en la unidad del artículo).
  * Sin bodega, la aplicación solo se anota. Dice cuánto hay en la bodega elegida para no pasarse.
  */
-const props = defineProps<{ referencias: ReferenciasDeDescarga; errores: Record<string, string> }>();
+const props = defineProps<{
+  referencias: ReferenciasDeDescarga;
+  errores: Record<string, string>;
+  /** La cantidad es la de toda la aplicación, no la de cada animal. */
+  cantidadTotal?: boolean;
+}>();
 const descarga = defineModel<EdicionDeDescarga>({ required: true });
 
 const conLotes = computed(() => props.referencias.lotes.length > 0);
@@ -32,8 +37,8 @@ watch(
 );
 
 const unidad = computed(() => props.referencias.hay?.unidad ?? null);
-const etiquetaDeCantidad = computed(() =>
-  unidad.value ? `Cantidad por animal (${unidad.value})` : 'Cantidad por animal',
+const etiquetaDeCantidad = computed(
+  () => `Cantidad ${props.cantidadTotal ? 'total' : 'por animal'}${unidad.value ? ` (${unidad.value})` : ''}`,
 );
 const hayEnBodega = computed(() => {
   if (!descarga.value.bodegaId || !props.referencias.puedeVerExistencias) return '';

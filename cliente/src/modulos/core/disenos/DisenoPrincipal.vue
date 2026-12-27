@@ -30,6 +30,7 @@ const grupos = computed(() =>
     moduloActivo: sesion.moduloActivo,
     puede: sesion.puede,
     funcionEncendida: sesion.funcionEncendida,
+    config: sesion.config,
     esSuperacceso: sesion.esSuperacceso,
   }),
 );

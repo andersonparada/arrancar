@@ -1,4 +1,7 @@
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
+import type { Especie } from '../especies';
+import type { ManejoDeLote } from '../../servicios/lotes.api';
+import { faltaDeLaParte, sinCabezasQueViajan, type EdicionDeCabezasQueViajan } from './traslado-de-cabezas';
 import type { DatosDeTraslado } from '../../servicios/traslados.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
 import { hayVariasFincas, type AnimalElegible } from './seleccion-de-animales';
@@ -19,6 +22,8 @@ export interface EdicionDeTraslado {
   transportista: string;
   placa: string;
   observaciones: string;
+  /** Solo cuenta cuando el lote elegido se lleva por cabezas. */
+  cabezas: EdicionDeCabezasQueViajan;
 }
 
 /** Un traslado nuevo, para hoy y sin nada elegido. */
@@ -34,6 +39,7 @@ export const edicionDeTrasladoNuevo = (hoy: string = hoyEnIso()): EdicionDeTrasl
   transportista: '',
   placa: '',
   observaciones: '',
+  cabezas: sinCabezasQueViajan(),
 });
 
 /** El lote elegido, con lo que hace falta saber de él para mover a todos sus animales. */
@@ -42,6 +48,14 @@ export interface LoteParaMover {
   nombre: string;
   localidadId: string;
   cabezas: number;
+  manejo?: ManejoDeLote;
+  especie?: Especie;
+}
+
+/** El lote elegido, si se lleva por cabezas. */
+export function loteDeCabezas<T extends LoteParaMover>(edicion: EdicionDeTraslado, lotes: readonly T[]): T | undefined {
+  if (edicion.queSeMueve !== 'lote') return undefined;
+  return lotes.find((lote) => lote.id === edicion.loteId && lote.manejo === 'por_cabezas');
 }
 
 /** La finca de la que salen los animales: la del lote, o la de los animales elegidos (nula si no hay o son de varias). */
@@ -96,12 +110,22 @@ function faltaElDestino(edicion: EdicionDeTraslado, potreroObligatorio: boolean)
   return potreroObligatorio && !edicion.parcelaDeDestinoId ? 'Elija el potrero de destino.' : null;
 }
 
+/** Con cabezas el destino es otra finca (sin potrero) y, si se va una parte, el lote que la recibe. */
+function faltaDeCabezas(edicion: EdicionDeTraslado, origen: string) {
+  if (!edicion.localidadDeDestinoId) return 'Elija la finca de destino.';
+  if (edicion.localidadDeDestinoId === origen)
+    return 'Elija otra finca: dentro de la misma se usa «Pasar cabezas» en la ficha del lote.';
+  return faltaDeLaParte(edicion.cabezas);
+}
+
 /** Lo que falta para poder guardar, dicho como se corrige; `null` si ya se puede. */
 export function queFalta(
   edicion: EdicionDeTraslado,
   lotes: readonly LoteParaMover[],
   potreroObligatorio = false,
 ): string | null {
+  const conCabezas = loteDeCabezas(edicion, lotes);
+  if (conCabezas) return faltaLoQueSeMueve(edicion, lotes) ?? faltaDeCabezas(edicion, conCabezas.localidadId);
   return faltaLoQueSeMueve(edicion, lotes) ?? faltaElDestino(edicion, potreroObligatorio);
 }
 

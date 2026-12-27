@@ -3,6 +3,9 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiAnimales } from '../../servicios/animales.api';
 import { apiVentas } from '../../servicios/ventas.api';
+import { crearClaveDeCaptura } from '../cabezas/clave-de-captura';
+import { lineaNueva } from '../cabezas/lineas-de-lote';
+import { usarLotesPorCabezas } from '../cabezas/usar-lotes-por-cabezas';
 import { usarUnidadDePeso } from '../animales/usar-unidad-de-peso';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
 import {
@@ -34,6 +37,7 @@ interface ContextoDeVenta {
   enKilos: (texto: string) => number | null;
   comprador: () => string | null;
   forzado: Forzado;
+  clave: ReturnType<typeof crearClaveDeCaptura>;
   errores: Ref<Record<string, string>>;
   enviar: (accion: () => Promise<void>) => Promise<boolean>;
 }
@@ -61,28 +65,42 @@ async function registrarVenta(c: ContextoDeVenta): Promise<ResultadoDeRegistro |
   if (!(await confirmarVenta(c))) return null;
   let resultado: ResultadoDeRegistro | null = null;
   const bien = await c.enviar(async () => {
-    const respuesta = await c.forzado.intentar(() => apiVentas.registrar(datos));
+    const conClave = datos.lineasDeLote ? { ...datos, claveDeCaptura: c.clave.para(datos) } : datos;
+    const respuesta = await c.forzado.intentar(() => apiVentas.registrar(conClave));
     if (respuesta) resultado = { id: respuesta.venta.id, avisos: respuesta.avisos };
   });
-  if (bien && resultado) usarAvisos().exito('Venta registrada.');
+  if (bien && resultado) {
+    c.clave.usada();
+    usarAvisos().exito('Venta registrada.');
+  }
   return bien ? resultado : null;
 }
 
+/** Lo que llega en la dirección: un animal marcado o un lote cuyas cabezas se venden. */
+function usarVentaNueva(animalId: string | null, loteId: string | null) {
+  const edicion = ref<EdicionDeVenta>(ventaNueva());
+  if (loteId) Object.assign(edicion.value, { porCabezas: true, lineas: [lineaNueva(loteId)] });
+  onMounted(() => marcarAnimalDeLaRuta(edicion.value, animalId));
+  const forzado = usarForzadoDeRetiroDeCarne(edicion, () => [
+    edicion.value.animales.map((animal) => animal.id).join(','),
+    JSON.stringify(edicion.value.porCabezas ? edicion.value.lineas : []),
+    edicion.value.fecha,
+  ]);
+  return { edicion, forzado };
+}
+
 /** Registrar una venta de ganado: lo escrito, los animales marcados, el forzado del retiro y el guardado. */
-export function usarFormularioDeVenta(animalId: string | null) {
+export function usarFormularioDeVenta(animalId: string | null, loteId: string | null = null) {
   const { enviando, errores, enviar } = usarFormulario();
   const unidad = usarUnidadDePeso();
   const catalogos = usarCatalogos(['ganaderia.ventas.crear']);
-  const edicion = ref<EdicionDeVenta>(ventaNueva());
-  const forzado = usarForzadoDeRetiroDeCarne(edicion, () => [
-    edicion.value.animales.map((animal) => animal.id).join(','),
-    edicion.value.fecha,
-  ]);
-  onMounted(() => marcarAnimalDeLaRuta(edicion.value, animalId));
+  const { edicion, forzado } = usarVentaNueva(animalId, loteId);
+  const clave = crearClaveDeCaptura();
 
   const comprador = () => nombreDelCliente(catalogos.terceros.value, edicion.value.clienteId);
   const falta = computed(() => Object.values(erroresDeVenta(edicion.value, unidad.enKilos))[0] ?? '');
-  const guardar = () => registrarVenta({ edicion, enKilos: unidad.enKilos, comprador, forzado, errores, enviar });
+  const guardar = () =>
+    registrarVenta({ edicion, enKilos: unidad.enKilos, comprador, forzado, clave, errores, enviar });
 
   return {
     edicion,
@@ -92,6 +110,7 @@ export function usarFormularioDeVenta(animalId: string | null) {
     forzado,
     falta,
     guardar,
+    lotes: usarLotesPorCabezas(),
     unidad: unidad.unidad,
     variasFincas: computed(() => ventaDeVariasFincas(edicion.value)),
   };

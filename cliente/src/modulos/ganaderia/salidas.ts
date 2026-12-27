@@ -37,7 +37,10 @@ export const RUTAS_DE_SALIDAS: RouteRecordRaw[] = [
     path: '/ganaderia/ventas/nueva',
     name: 'ganaderia.ventas.nueva',
     component: () => import('./paginas/FormularioDeVenta.vue'),
-    props: (ruta) => ({ animalId: texto(ruta.query.animalId) || null }),
+    props: (ruta) => ({
+      animalId: texto(ruta.query.animalId) || null,
+      loteId: texto(ruta.query.loteId) || null,
+    }),
     meta: { permiso: 'ganaderia.ventas.crear', titulo: VENTANAS_GANADERIA.ventas.nueva },
   },
   {
@@ -58,7 +61,10 @@ export const RUTAS_DE_SALIDAS: RouteRecordRaw[] = [
     path: '/ganaderia/bajas/nueva',
     name: 'ganaderia.bajas.nueva',
     component: () => import('./paginas/FormularioDeBaja.vue'),
-    props: (ruta) => ({ animalId: texto(ruta.query.animalId) || null }),
+    props: (ruta) => ({
+      animalId: texto(ruta.query.animalId) || null,
+      loteId: texto(ruta.query.loteId) || null,
+    }),
     meta: { permiso: 'ganaderia.bajas.crear', titulo: VENTANAS_GANADERIA.bajas.nueva },
   },
   {

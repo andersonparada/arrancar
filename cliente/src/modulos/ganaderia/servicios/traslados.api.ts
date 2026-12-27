@@ -37,6 +37,7 @@ export interface AnimalDelTraslado {
 
 export interface FichaDeTraslado extends Traslado {
   animales: AnimalDelTraslado[];
+  cabezasDeLote?: { loteId: string; loteDeDestinoId: string; categoria: string; cabezas: number }[];
 }
 
 export interface AvisoDeTraslado {
@@ -62,6 +63,10 @@ export interface DatosDeTraslado {
   transportista: string | null;
   placa: string | null;
   observaciones: string | null;
+  /** Solo de un lote por cabezas: lo que se va (sin ellas viaja completo) y el lote que lo recibe. */
+  lineas?: { categoria: string; cabezas: number }[];
+  loteDeDestinoId?: string;
+  claveDeCaptura?: string;
 }
 
 export interface FiltrosDeTraslados {

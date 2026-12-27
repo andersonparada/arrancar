@@ -59,8 +59,12 @@ export interface AplicacionRegistrada {
 
 /** Un animal que sigue en retiro, con lo que más dura de cada clase. */
 export interface AnimalEnRetiro {
-  animalId: string;
+  /** Nulo en los lotes por cabezas, que traen su código y cuántas hay. */
+  animalId: string | null;
   arete: string | null;
+  loteId?: string;
+  loteCodigo?: string;
+  cabezas?: number;
   localidadId: string;
   retiroDeLecheHasta: string | null;
   retiroDeCarneHasta: string | null;

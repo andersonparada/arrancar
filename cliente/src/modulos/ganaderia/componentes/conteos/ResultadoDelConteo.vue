@@ -16,7 +16,7 @@ const props = defineProps<{ ficha: FichaDeConteo }>();
 const tonos = { cuadra: 'campo', faltante: 'rojo', sobrante: 'trigo' } as const;
 const rotulo = (linea: LineaDeConteo): string =>
   [
-    potreroDelCorte(props.ficha.alcance, linea),
+    linea.loteId ? `Lote ${linea.loteCodigo}` : potreroDelCorte(props.ficha.alcance, linea),
     `${nombreDeCategoria(linea.categoria)} (${NOMBRES_DE_ESPECIE[linea.especie]})`,
     NOMBRES_DE_PROPIEDAD[linea.propiedad],
   ]

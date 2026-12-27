@@ -5,6 +5,7 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { apiJornadas, type ActividadDeJornada, type Jornada } from '../../servicios/jornadas.api';
 import { apiLotes, type Lote } from '../../servicios/lotes.api';
+import { esPorCabezas } from '../cabezas/lotes-por-cabezas';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
 import { actividadesDisponibles, type DefinicionDeActividad } from '../reproduccion/actividades-de-manga';
 import {
@@ -25,7 +26,9 @@ function usarLotesAbiertos() {
   onMounted(async () => {
     if (!sesion.puede('ganaderia.lotes.ver')) return;
     try {
-      lotes.value = await apiLotes.listar({ estado: 'abierto' });
+      const abiertos = await apiLotes.listar({ estado: 'abierto' });
+      // Un lote por cabezas no tiene animales que pasar por la manga.
+      lotes.value = abiertos.filter((lote) => !esPorCabezas(lote));
     } catch (error) {
       usarAvisos().error(error instanceof Error ? error.message : 'No se pudieron cargar los lotes.');
     }

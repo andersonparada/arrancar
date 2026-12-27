@@ -26,7 +26,11 @@ const sesion = usarSesion();
         <div class="min-w-0">
           <RouterLink
             v-if="sesion.puede('ganaderia.animales.ver')"
-            :to="{ name: 'ganaderia.animales.ficha', params: { animalId: fila.animalId } }"
+            :to="
+              fila.loteId
+                ? { name: 'ganaderia.lotes.ficha', params: { loteId: fila.loteId } }
+                : { name: 'ganaderia.animales.ficha', params: { animalId: fila.animalId } }
+            "
             class="font-medium text-campo-800 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-campo-600 dark:text-campo-300"
           >
             {{ fila.rotulo }}

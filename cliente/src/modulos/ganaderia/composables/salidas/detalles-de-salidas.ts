@@ -1,7 +1,7 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Baja } from '../../servicios/bajas.api';
-import type { Compra } from '../../servicios/compras.api';
+import type { Compra, FichaDeCompra } from '../../servicios/compras.api';
 import type { Venta } from '../../servicios/ventas.api';
 import { nombreDeCategoria } from '../animales/textos-de-animales';
 import { cuantosAnimales } from './edicion-de-numeros';
@@ -36,6 +36,11 @@ function textoDelIva(incluye: boolean | null | undefined): string | null {
   return incluye ? 'Incluye IVA' : 'No incluye IVA';
 }
 
+/** Los lotes que recibieron cabezas de la compra (solo en la ficha). */
+const textoDeLotes = (compra: Compra & Partial<Pick<FichaDeCompra, 'lineasDeLote'>>): string | null =>
+  compra.lineasDeLote?.map((l) => `${l.loteCodigo}: ${l.cabezas} ${nombreDeCategoria(l.categoria)}`).join(' · ') ||
+  null;
+
 /** Lo que muestra la tarjeta o la ficha de una compra. */
 export function detallesDeCompra(compra: Compra, mostrarPeso: MostrarPeso, finca: string | null): DetalleDeRegistro[] {
   const guia = compra.guiaDeMovilizacion
@@ -46,6 +51,7 @@ export function detallesDeCompra(compra: Compra, mostrarPeso: MostrarPeso, finca
     { etiqueta: 'Vendedor', valor: compra.proveedor },
     ...siHay('Finca que recibe', finca),
     { etiqueta: 'Animales', valor: cuantosAnimales(compra.cabezas) },
+    ...siHay('Lotes', textoDeLotes(compra)),
     ...siHay('Peso total', compra.pesoTotalKg ? mostrarPeso(compra.pesoTotalKg) : null),
     ...siHay('Precio pactado', precio(compra.precioTotal, compra.moneda)),
     ...siHay('El precio', textoDelIva(compra.precioIncluyeIva)),
@@ -79,7 +85,8 @@ export function detallesDeVenta(venta: Venta, mostrarPeso: MostrarPeso, finca: s
 export function detallesDeBaja(baja: Baja, mostrarPeso: MostrarPeso): DetalleDeRegistro[] {
   return [
     { etiqueta: 'Fecha', valor: formatearFecha(baja.fecha) },
-    ...siHay('Animal', baja.animalArete ?? (baja.categoria ? nombreDeCategoria(baja.categoria) : null)),
+    ...siHay('Animal', baja.animalArete),
+    ...siHay('Cabezas', baja.loteId ? `${baja.cabezas} ${nombreDeCategoria(baja.categoria ?? '')}` : null),
     { etiqueta: 'Cómo salió', valor: NOMBRES_DE_TIPO_DE_BAJA[baja.tipo] },
     ...siHay('Causa', baja.causa ? NOMBRES_DE_CAUSA[baja.causa] : null),
     ...siHay('Detalle', baja.detalleDeCausa, true),

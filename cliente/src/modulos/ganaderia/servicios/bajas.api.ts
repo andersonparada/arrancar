@@ -49,8 +49,11 @@ export interface FichaDeBaja extends Baja {
   venta: Pick<Venta, 'id' | 'numero' | 'anioDeNumero' | 'fecha' | 'cliente' | 'cabezas'> | null;
 }
 
-export interface DatosDeBaja {
-  animalId: string;
+/** Sale un animal, o cabezas de un lote (con su clave de captura). */
+export type DatosDeBaja = DatosComunesDeBaja &
+  ({ animalId: string } | { loteId: string; categoria: string; cabezas: number; claveDeCaptura: string });
+
+export interface DatosComunesDeBaja {
   fecha: string;
   tipo: Exclude<TipoDeBaja, 'venta'>;
   causa: CausaDeBaja | null;
