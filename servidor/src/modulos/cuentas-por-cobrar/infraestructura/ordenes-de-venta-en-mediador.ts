@@ -65,8 +65,8 @@ export class OrdenesDeVentaEnMediador implements OrdenesDeInventarios {
     }
   }
 
-  async devolverSalida(operador: Operador, { origenId, fecha, motivo, renglones }: DevolucionDeSalida): Promise<void> {
-    await this.enviando(() =>
+  async devolverSalida(operador: Operador, { origenId, fecha, motivo, renglones }: DevolucionDeSalida) {
+    const { documentoId, costoCentavos } = await this.enviando(() =>
       mediador.enviar(operador, 'inventarios.registrar_devolucion_de_venta', {
         origen: { modulo: MODULO, documentoId: origenId },
         fecha,
@@ -74,6 +74,7 @@ export class OrdenesDeVentaEnMediador implements OrdenesDeInventarios {
         renglones,
       }),
     );
+    return { documentoId, costoCentavos };
   }
 
   async exigirMesAbierto(operador: Operador, fecha: string): Promise<void> {

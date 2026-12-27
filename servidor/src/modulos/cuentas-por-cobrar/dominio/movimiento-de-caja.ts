@@ -42,6 +42,8 @@ export interface PropiedadesDeMovimiento {
   movimientoRelacionadoId: string | null;
   /** El pago de venta que esta devolución saca del turno de hoy. */
   pagoDeVentaId?: string | null;
+  /** La devolución de una venta cuyo dinero saca del turno. */
+  devolucionDeVentaId?: string | null;
   claveDeIdempotencia: string | null;
   /** La huella de lo pedido con esa clave; hoy solo la llevan los pagos en caja. */
   hashDelContenido: string | null;

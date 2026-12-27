@@ -40,6 +40,9 @@ export interface Devolucion {
 
 export type DevolucionNueva = Omit<Devolucion, 'estado' | 'recibidoPor' | 'registradaPorNombre' | 'hojaArchivadaEn'> & {
   recibidoPor: string;
+  /** Si nació al devolver mercadería de una venta, y el movimiento de caja con que salió. */
+  devolucionDeVentaId?: string;
+  movimientoDeCajaId?: string;
 };
 
 /**

@@ -30,6 +30,7 @@ export const mapeadorDeMovimiento = {
       movimientoDeBancoId: fila.movimientoDeBancoId,
       movimientoRelacionadoId: fila.movimientoRelacionadoId,
       pagoDeVentaId: fila.pagoDeVentaId,
+      devolucionDeVentaId: fila.devolucionDeVentaId,
       claveDeIdempotencia: fila.claveDeIdempotencia,
       hashDelContenido: fila.hashDelContenido,
       estado: fila.estado,

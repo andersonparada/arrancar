@@ -34,6 +34,7 @@ export interface DineroPorDevolver {
   /** El pago de venta que devuelve, o el movimiento del recibo que contrarresta. */
   pagoDeVentaId?: string;
   movimientoRelacionadoId?: string;
+  devolucionDeVentaId?: string;
   referencia: string | null;
 }
 
@@ -124,23 +125,27 @@ export class SalidaPorDevolucion {
     }
   }
 
-  async registrar({ turno, salidas, motivo, fecha, aceptacionId }: Contramovimientos): Promise<void> {
+  /** @returns el id de cada movimiento, en el orden de las salidas. */
+  async registrar({ turno, salidas, motivo, fecha, aceptacionId }: Contramovimientos): Promise<string[]> {
     const { catalogo, correlativos, movimientos } = this.dependencias;
     const { empresaId, cajaId } = turno.instantanea();
+    const ids: string[] = [];
     for (const { medioId, montoCentavos, referencia, ...salida } of salidas) {
       const medio = await catalogo.medio(medioId);
       const { numero, anio } = await correlativos.siguiente(CORRELATIVO_DE_MOVIMIENTOS, fecha);
-      await movimientos.agregar(
-        MovimientoDeCaja.registrar({
-          empresaId: Identificador.desde<'Empresa'>(empresaId.valor),
-          ...{ turnoId: turno.id.valor, cajaId, numero, anioDeNumero: anio, tipo: 'devolucion' },
-          ...{ medioId, montoEnCentavos: montoCentavos, claseDelMedio: medio!.clase, referencia },
-          movimientoRelacionadoId: salida.movimientoRelacionadoId ?? null,
-          pagoDeVentaId: salida.pagoDeVentaId ?? null,
-          ...{ conceptoId: null, tipoDelConcepto: null, descripcion: motivo.slice(0, 200) },
-          ...{ fotoArchivoId: null, autorizacionId: aceptacionId, claveDeIdempotencia: null, topeDeGastoEnCentavos: 0 },
-        }),
-      );
+      const movimiento = MovimientoDeCaja.registrar({
+        empresaId: Identificador.desde<'Empresa'>(empresaId.valor),
+        ...{ turnoId: turno.id.valor, cajaId, numero, anioDeNumero: anio, tipo: 'devolucion' },
+        ...{ medioId, montoEnCentavos: montoCentavos, claseDelMedio: medio!.clase, referencia },
+        movimientoRelacionadoId: salida.movimientoRelacionadoId ?? null,
+        pagoDeVentaId: salida.pagoDeVentaId ?? null,
+        devolucionDeVentaId: salida.devolucionDeVentaId ?? null,
+        ...{ conceptoId: null, tipoDelConcepto: null, descripcion: motivo.slice(0, 200) },
+        ...{ fotoArchivoId: null, autorizacionId: aceptacionId, claveDeIdempotencia: null, topeDeGastoEnCentavos: 0 },
+      });
+      await movimientos.agregar(movimiento);
+      ids.push(movimiento.id.valor);
     }
+    return ids;
   }
 }

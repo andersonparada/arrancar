@@ -1,0 +1,32 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { DevolucionDeVentaRegistrada } from '../../../dominio/eventos-de-devolucion-de-venta.js';
+import type { PlanDeDevolucion } from './preparador.js';
+
+export interface DevolucionPorPublicar {
+  operador: Operador;
+  plan: PlanDeDevolucion;
+  devolucionId: string;
+  fecha: string;
+}
+
+/** Lo que el evento dice de cada línea: las de componentes de combo no llevan dinero. */
+function lineasDe({ filas, vendidas }: PlanDeDevolucion) {
+  return filas.flatMap((fila) => {
+    const vendida = vendidas.find((linea) => linea.lineaId === fila.lineaId)!;
+    if (fila.montoCentavos === 0) return [];
+    const { conceptoDeIngresoId, tipo } = vendida;
+    return [{ conceptoDeIngresoId, tipo, totalCentavos: fila.montoCentavos }];
+  });
+}
+
+export function eventoDeDevolucionDeVenta({ operador, plan, devolucionId, fecha }: DevolucionPorPublicar) {
+  const { venta, totalCentavos, reparto, medio } = plan;
+  // Lo que se entrega sin pasar por la cartera: sale de la caja y Contabilidad no lo ve en Clientes.
+  const sinCartera = medio && !reparto.porLaCartera;
+  return new DevolucionDeVentaRegistrada({
+    ...{ empresaId: operador.empresaId, devolucionId, ventaId: venta.id, clase: venta.clase, fecha },
+    ...{ clienteId: venta.clienteId, inscrita: venta.inscrita, regimenIva: venta.regimenIva, totalCentavos },
+    lineas: lineasDe(plan),
+    directo: sinCartera ? { montoCentavos: reparto.entregadoCentavos, destinoDelDinero: 'caja' } : null,
+  });
+}

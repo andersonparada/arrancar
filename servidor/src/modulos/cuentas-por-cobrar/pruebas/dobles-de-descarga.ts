@@ -48,8 +48,9 @@ export class InventariosEnMemoria implements OrdenesDeInventarios, LecturasDeInv
     return true;
   }
 
-  async devolverSalida(_operador: unknown, devolucion: DevolucionDeSalida): Promise<void> {
+  async devolverSalida(_operador: unknown, devolucion: DevolucionDeSalida) {
     this.devoluciones.push(devolucion);
+    return { documentoId: crypto.randomUUID(), costoCentavos: 0 };
   }
 
   async exigirMesAbierto(_operador: unknown, fecha: string): Promise<void> {

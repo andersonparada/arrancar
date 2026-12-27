@@ -41,7 +41,10 @@ export interface OrdenesDeInventarios {
   registrarSalida(operador: Operador, pedido: PedidoDeSalida): Promise<ResultadoDeSalida>;
   /** @returns `false` si el mes de la salida ya está cerrado: hay que devolver con fecha de hoy. */
   anularSalida(operador: Operador, anulacion: AnulacionDeSalida): Promise<boolean>;
-  devolverSalida(operador: Operador, devolucion: DevolucionDeSalida): Promise<void>;
+  devolverSalida(
+    operador: Operador,
+    devolucion: DevolucionDeSalida,
+  ): Promise<{ documentoId: string; costoCentavos: number }>;
   /**
    * Exige que el mes de la fecha siga abierto y no deja que se cierre hasta que termine la transacción.
    * @throws MesCerrado

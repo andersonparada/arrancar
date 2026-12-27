@@ -1,0 +1,153 @@
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { ClaveDeIdempotenciaReutilizada } from '../../errores-de-ventas.js';
+import { exigirMotivo } from '../../../dominio/motivo.js';
+import type { DependenciasDeDevolverVenta } from '../../apoyo/devoluciones-de-venta/dependencias.js';
+import {
+  CORRELATIVO_DE_DEVOLUCIONES_DE_VENTA,
+  RECURSO_DE_DEVOLUCIONES_DE_VENTA,
+} from '../../apoyo/devoluciones-de-venta/dependencias.js';
+import { DineroDevuelto } from '../../apoyo/devoluciones-de-venta/dinero-devuelto.js';
+import { eventoDeDevolucionDeVenta } from '../../apoyo/devoluciones-de-venta/evento.js';
+import { hashDelContenidoDeLaDevolucion } from '../../apoyo/devoluciones-de-venta/huella.js';
+import { recibirMercaderia } from '../../apoyo/devoluciones-de-venta/mercaderia-devuelta.js';
+import { PreparadorDeLaDevolucion, type PlanDeDevolucion } from '../../apoyo/devoluciones-de-venta/preparador.js';
+import { rebajarLaVenta } from '../../apoyo/devoluciones-de-venta/rebaja-de-la-venta.js';
+import { autorizarDevolucion } from '../../apoyo/devoluciones-de-venta/segunda-persona.js';
+import type { DevolucionDeVentaDto, SolicitudDeDevolucionDeVenta } from '../../dto/devolucion-de-venta.dto.js';
+import type { DevolucionDeVentaNueva } from '../../puertos/puertos-de-devoluciones-de-venta.js';
+import { bajandoElDinero, CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funciones.js';
+
+interface Autorizada {
+  operador: Operador;
+  solicitud: SolicitudDeDevolucionDeVenta;
+  plan: PlanDeDevolucion;
+  hoy: string;
+  autorizadorId: string | null;
+  aceptacionId: string | null;
+}
+
+/** Con qué y a quién se entregó el dinero, y de qué turno salió; nulos si no se entregó nada. */
+function datosDeLaEntrega(
+  solicitud: SolicitudDeDevolucionDeVenta,
+  { turno, medio }: Pick<PlanDeDevolucion, 'turno' | 'medio'>,
+) {
+  if (!medio) return { turnoId: null, medioId: null, referencia: null, recibidoPor: null };
+  return {
+    turnoId: turno!.id.valor,
+    medioId: medio.id,
+    referencia: medio.clase === 'efectivo' ? null : solicitud.referencia!.trim(),
+    recibidoPor: solicitud.recibidoPor!.trim(),
+  };
+}
+
+export class RegistrarDevolucionDeVenta extends CasoDeUsoConFuncion<
+  SolicitudDeDevolucionDeVenta,
+  DevolucionDeVentaDto
+> {
+  readonly requisito = bajandoElDinero(
+    segunLaOperacion('Devolver no exige una función; con deuda o saldo a favor exige la cartera y toma el candado'),
+  );
+
+  private readonly preparador: PreparadorDeLaDevolucion;
+  private readonly dinero: DineroDevuelto;
+
+  constructor(private readonly dependencias: DependenciasDeDevolverVenta) {
+    super(dependencias.guardia);
+    this.preparador = new PreparadorDeLaDevolucion(dependencias);
+    this.dinero = new DineroDevuelto(dependencias);
+  }
+
+  /**
+   * Devuelve parte (o todo) de una venta: la venta no se edita. La mercadería vuelve a su bodega y lote, el dinero baja
+   * primero la deuda de esa venta y el sobrante se entrega o queda a favor. Todo en una transacción, una sola vez por
+   * clave.
+   * @throws Los de `PreparadorDeLaDevolucion`, MotivoInvalido, ClaveDeIdempotenciaReutilizada, los de la segunda
+   * persona, EfectivoInsuficienteParaDevolver, RequiereInventarios o MesCerrado.
+   */
+  protected async correr(operador: Operador, solicitud: SolicitudDeDevolucionDeVenta): Promise<DevolucionDeVentaDto> {
+    const motivo = exigirMotivo(solicitud.motivo);
+    const previa = await this.reintento(solicitud);
+    if (previa) return previa;
+    const autorizada = await this.autorizar(operador, { ...solicitud, motivo });
+    const devolucion = await this.guardar(autorizada);
+    await this.auditarYPublicar(autorizada, devolucion.id);
+    return this.leer(devolucion.id);
+  }
+
+  /** Con la venta bloqueada: el reintento a la vez espera a quien la guarda. */
+  private async reintento(solicitud: SolicitudDeDevolucionDeVenta): Promise<DevolucionDeVentaDto | null> {
+    const { devolucionesDeVenta } = this.dependencias;
+    if (!(await devolucionesDeVenta.bloquearVenta(solicitud.ventaId))) throw new RecursoNoEncontrado('La venta');
+    const previa = await devolucionesDeVenta.porClave(solicitud.claveDeIdempotencia);
+    if (!previa) return null;
+    if (previa.hashDelContenido !== hashDelContenidoDeLaDevolucion(solicitud)) {
+      throw new ClaveDeIdempotenciaReutilizada();
+    }
+    return this.leer(previa.id);
+  }
+
+  private async autorizar(operador: Operador, solicitud: SolicitudDeDevolucionDeVenta): Promise<Autorizada> {
+    const plan = await this.preparador.preparar(solicitud);
+    const hoy = await this.dependencias.reloj.hoy(operador);
+    const revision = { operador, solicitud, plan, hoy };
+    const autorizadorId = await autorizarDevolucion(this.dependencias, revision);
+    const aceptacionId = await this.dinero.exigirAceptacion({ ...revision, autorizadorId });
+    return { ...revision, autorizadorId, aceptacionId };
+  }
+
+  /** La devolución primero: la rebaja, el dinero y las líneas la citan. */
+  private async guardar(autorizada: Autorizada): Promise<DevolucionDeVentaNueva> {
+    const { operador, solicitud, plan, hoy } = autorizada;
+    const devolucion = await this.armar(autorizada);
+    await this.dependencias.devolucionesDeVenta.agregar(devolucion);
+    const { ventaId, cajaId, claseDeCaja, id: devolucionId } = devolucion;
+    const lineas = await recibirMercaderia(this.dependencias, {
+      ...{ operador, filas: plan.filas, fecha: hoy, motivo: devolucion.motivo },
+      cabecera: { devolucionId, ventaId, cajaId, claseDeCaja },
+    });
+    await this.dependencias.devolucionesDeVenta.agregarLineas(lineas);
+    const abonoId = plan.reparto.porLaCartera
+      ? await rebajarLaVenta(this.dependencias, { operador, plan, devolucion })
+      : null;
+    await this.dinero.entregar({ ...autorizada, solicitud, devolucion, abonoId });
+    return devolucion;
+  }
+
+  private async armar(autorizada: Autorizada): Promise<DevolucionDeVentaNueva> {
+    const { operador, solicitud, plan, hoy, autorizadorId } = autorizada;
+    const { venta, reparto, medio, turno, totalCentavos } = plan;
+    const { numero, anio } = await this.dependencias.correlativos.siguiente(CORRELATIVO_DE_DEVOLUCIONES_DE_VENTA, hoy);
+    return {
+      ...{ id: crypto.randomUUID(), empresaId: operador.empresaId, numero, anioDeNumero: anio, fecha: hoy },
+      ...{ ventaId: venta.id, cajaId: venta.cajaId, claseDeCaja: venta.claseDeCaja, clase: venta.clase },
+      ...datosDeLaEntrega(solicitud, { turno, medio }),
+      claveDeIdempotencia: solicitud.claveDeIdempotencia,
+      hashDelContenido: hashDelContenidoDeLaDevolucion(solicitud),
+      total: deCentavos(totalCentavos),
+      aLaDeuda: deCentavos(reparto.aLaDeudaCentavos),
+      entregado: deCentavos(reparto.entregadoCentavos),
+      aFavor: deCentavos(reparto.aFavorCentavos),
+      motivo: solicitud.motivo,
+      certificacionId: null,
+      autorizacionId: autorizadorId ? (solicitud.autorizacionId ?? null) : null,
+    };
+  }
+
+  private async auditarYPublicar({ operador, plan, hoy }: Autorizada, devolucionId: string): Promise<void> {
+    const { auditoria, publicadorDeEventos } = this.dependencias;
+    const anterior = await this.leer(devolucionId);
+    await auditoria.registrar({
+      recurso: RECURSO_DE_DEVOLUCIONES_DE_VENTA,
+      registroId: devolucionId,
+      accion: 'crear',
+      anterior,
+    });
+    await publicadorDeEventos.publicar([eventoDeDevolucionDeVenta({ operador, plan, devolucionId, fecha: hoy })]);
+  }
+
+  private async leer(devolucionId: string): Promise<DevolucionDeVentaDto> {
+    return (await this.dependencias.devolucionesDeVenta.buscar(devolucionId))!;
+  }
+}

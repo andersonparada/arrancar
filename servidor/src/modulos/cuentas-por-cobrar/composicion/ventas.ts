@@ -60,6 +60,7 @@ import { RepositorioDeMovimientosDrizzle } from '../infraestructura/persistencia
 import { RepositorioDeTurnosDrizzle } from '../infraestructura/persistencia/repositorio-de-turnos.drizzle.js';
 import { piezasParaDeshacerCobros } from './deshacer-cobro.js';
 import { RepositorioDeAjustesDeConteoDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes-de-conteo.drizzle.js';
+import { RepositorioDeDevolucionesDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones-de-venta.drizzle.js';
 import { guardiaDeFunciones } from './funciones.js';
 
 /** La cartera de clientes de las ventas al fiado, mixtas y de pedidos. */
@@ -135,6 +136,7 @@ const dependenciasDeAnular = (dependencias: DependenciasDeVentas) => ({
   partidas: new PartidasDelTurnoDrizzle(),
   movimientos: new RepositorioDeMovimientosDrizzle(),
   catalogo: new CatalogoDeCajaDrizzle(),
+  devolucionesDeVenta: new RepositorioDeDevolucionesDeVentaDrizzle(),
 });
 
 const dependenciasConFactura = (dependencias: DependenciasDeVentas) => ({

@@ -22,6 +22,7 @@ import { conLaAnulacionDeVenta } from '../../apoyo/autorizaciones/operacion-con-
 import { conLaCorreccionDeDeposito } from '../../apoyo/autorizaciones/operacion-con-correccion-de-deposito.js';
 import { conElCobroDirecto } from '../../apoyo/autorizaciones/operacion-con-cobro-directo.js';
 import { conLaDevolucion } from '../../apoyo/autorizaciones/operacion-con-devolucion.js';
+import { conLaDevolucionDeVenta } from '../../apoyo/autorizaciones/operacion-con-devolucion-de-venta.js';
 import { conLoVencido } from '../../apoyo/autorizaciones/operacion-con-vencidos.js';
 
 type Rechazo = Error & { codigo?: string };
@@ -94,7 +95,8 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutori
     const { vencidos, reloj } = this.dependencias;
     const conDirecto = await conElCobroDirecto(reloj, operador, await conLoVencido(vencidos, operador, pedida));
     const corregida = await conLaCorreccionDeDeposito(this.dependencias, operador, conDirecto);
-    return conLaAnulacionDeVenta(this.dependencias, operador, corregida);
+    const devuelta = await conLaDevolucionDeVenta(this.dependencias.devolucionesDeVenta, corregida);
+    return conLaAnulacionDeVenta(this.dependencias, operador, devuelta);
   }
 
   private async conVetados(contexto: Contexto, vetables: string[]): Promise<Contexto> {

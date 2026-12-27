@@ -58,6 +58,7 @@ export class EscenarioDeAutorizaciones {
     ...SIN_DEPOSITOS,
     entorno: { bancosActivo: async () => false },
     vencidos: { calcular: () => Promise.reject(new Error('Sin lotes vencidos en este escenario')) } as never,
+    devolucionesDeVenta: { preparar: async () => Promise.reject(new Error('sin devoluciones de venta')) },
     devoluciones: {
       preparar: async () => ({
         accion: 'devolver_saldo_directo' as const,

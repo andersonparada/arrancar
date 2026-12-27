@@ -20,7 +20,13 @@ export interface DependenciasDeAutorizarAnulacion {
 
 export interface AnulacionPorAutorizar {
   operador: Operador;
-  accion: 'anular_venta' | 'anular_recibo' | 'devolver_otro_medio' | 'corregir_deposito';
+  accion:
+    | 'anular_venta'
+    | 'anular_recibo'
+    | 'devolver_otro_medio'
+    | 'corregir_deposito'
+    | 'devolver_venta'
+    | 'anular_devolucion_de_venta';
   /** La huella ya calculada por el servidor (venta sin caja); sin ella, la fórmula común. */
   huella?: string;
   /** Quienes vendieron o cobraron, si la devolución dice que no se cobró. */

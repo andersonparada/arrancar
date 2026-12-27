@@ -13,6 +13,8 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { verificadorDeCredencial } from '../../core/identidad/contexto.js';
 import { PreparadorDeDevolucion } from '../aplicacion/apoyo/devoluciones/preparador-de-devolucion.js';
 import { dependenciasDeDevolver } from './devoluciones.js';
+import { PreparadorDeLaDevolucion } from '../aplicacion/apoyo/devoluciones-de-venta/preparador.js';
+import { dependenciasDeDevolverVenta } from './devoluciones-de-venta.js';
 import { ObtenerCajaDeAutorizaciones } from '../aplicacion/casos-uso/autorizaciones/obtener-caja-de-autorizaciones.js';
 import { SolicitarAutorizacion } from '../aplicacion/casos-uso/autorizaciones/solicitar-autorizacion.js';
 import { VerQuienAutoriza } from '../aplicacion/casos-uso/autorizaciones/ver-quien-autoriza.js';
@@ -46,6 +48,12 @@ function verQuienAutoriza(guardia: ReturnType<typeof guardiaDeFunciones>) {
   });
 }
 
+/** Los que calculan en el servidor la huella y el monto de una devolución, de saldo o de mercadería. */
+const preparadoresDeDevoluciones = () => ({
+  devoluciones: new PreparadorDeDevolucion(dependenciasDeDevolver(), permisosDeUsuario),
+  devolucionesDeVenta: new PreparadorDeLaDevolucion(dependenciasDeDevolverVenta()),
+});
+
 /** Raíz de composición de las autorizaciones de una segunda persona en la caja. */
 export function rutasDeAutorizaciones() {
   const guardia = guardiaDeFunciones();
@@ -66,7 +74,7 @@ export function rutasDeAutorizaciones() {
     autorizantes: new ConsultasDeAutorizantesDrizzle(),
     autorizaciones: new AutorizacionesDeCajaDrizzle(),
     vencidos: preparadorDeVencidos(),
-    devoluciones: new PreparadorDeDevolucion(dependenciasDeDevolver(), permisosDeUsuario),
+    ...preparadoresDeDevoluciones(),
   });
   const obtenerCaja = new ObtenerCajaDeAutorizaciones({ guardia, cajas: new ConsultasDeCajasDrizzle() });
   const quienAutoriza = verQuienAutoriza(guardia);

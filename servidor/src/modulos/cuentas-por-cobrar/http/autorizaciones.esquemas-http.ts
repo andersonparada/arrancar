@@ -1,3 +1,4 @@
+import { cuerpoDeLaDevolucionDeVenta } from './devoluciones-de-venta.esquemas-http.js';
 import { esquemaAnularVenta } from './ventas.esquemas-http.js';
 import { esquemaCorregirDeposito } from './depositos-de-efectivo.esquemas-http.js';
 import { z } from 'zod';
@@ -24,6 +25,10 @@ export const esquemaSolicitarAutorizacion = z.object({
   vencidos: esquemaSalidaConVencidos.optional(),
   devolucion: esquemaRegistrarDevolucion.omit({ autorizacionId: true }).optional(),
   cobroDirecto: esquemaCobroDirectoPorAutorizar.optional(),
+  devolucionDeVenta: cuerpoDeLaDevolucionDeVenta
+    .omit({ autorizacionId: true, autorizacionDeAceptacionId: true })
+    .extend({ ventaId: z.uuid() })
+    .optional(),
   correccionDeDeposito: esquemaCorregirDeposito
     .omit({ autorizacionId: true })
     .extend({ depositoId: z.uuid() })

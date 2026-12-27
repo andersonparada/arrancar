@@ -9,6 +9,7 @@ import {
   type DestinoDeLaMercaderia,
 } from '../../../dominio/descarga-de-venta.js';
 import { VentaRegularizada } from '../../../dominio/errores-de-ventas.js';
+import { exigirSinDevoluciones } from '../../../dominio/venta-por-devolver.js';
 import {
   anulacionDeLaFactura,
   exigirAnulable,
@@ -159,6 +160,7 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     if (await this.dependencias.ventas.estaRegularizada(venta.id)) {
       throw new VentaRegularizada('Anule primero la regularización de esta venta.');
     }
+    exigirSinDevoluciones(await this.dependencias.devolucionesDeVenta.vigentesDeLaVenta(venta.id));
     return venta;
   }
 
