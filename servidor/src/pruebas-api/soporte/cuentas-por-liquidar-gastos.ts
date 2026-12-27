@@ -61,11 +61,12 @@ export class EscenarioDeGastos {
   }
 
   /** Entrega un anticipo de Q20,000.00 a un beneficiario nuevo y devuelve su id. */
-  async anticipo(monto = '20000.00'): Promise<string> {
+  async anticipo(monto = '20000.00', fecha?: string): Promise<string> {
     const letras = () =>
       Array.from({ length: 10 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('');
     const beneficiario = await this.anticipos.tercero(letras(), letras());
-    return (await this.anticipos.entregar(this.anticipos.conCheque(beneficiario, monto))).id;
+    const cuerpo = this.anticipos.conCheque(beneficiario, monto, fecha ? { fecha } : {});
+    return (await this.anticipos.entregar(cuerpo)).id;
   }
 
   /** Registra un documento en el libro con destino Cuentas por liquidar; devuelve la respuesta del libro. */

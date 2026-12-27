@@ -1,5 +1,11 @@
 import { CODIGO_SIN_REGLA } from '../../../dominio/hechos/errores-de-hechos.js';
-import type { ContextoDeReglas, EventoParaRegla, OrigenDePartida } from '../../../dominio/hechos/plan-de-hecho.js';
+import { despuesDeArmar } from '../../../dominio/hechos/momento-de-la-apertura.js';
+import {
+  datosDelEvento,
+  type ContextoDeReglas,
+  type EventoParaRegla,
+  type OrigenDePartida,
+} from '../../../dominio/hechos/plan-de-hecho.js';
 import { RECURSO_DE_COBROS } from '../../../dominio/hechos/reglas/cobros.js';
 import {
   laAsientaElContador,
@@ -33,6 +39,10 @@ const DETALLE_DE_LA_REAPERTURA =
   'La liquidación que se reabrió no se registra sola. Si hizo una partida a mano, revérsela; después márquelo como ' +
   'resuelto (y también la liquidación, si sigue pendiente).';
 
+const DETALLE_DE_LA_REAPERTURA_DE_LA_APERTURA =
+  'La apertura ya incluía la liquidación que se reabrió, y eso no se corrige solo. Pida al contador la partida que la ' +
+  'quite y después márquelo como resuelto.';
+
 type Dependencias = Pick<DependenciasDeHechos, 'pendientes' | 'catalogo'>;
 
 interface Anulacion {
@@ -60,7 +70,7 @@ export async function porRevertirAMano(
   contexto: ContextoDeReglas,
 ): Promise<Generado | null> {
   const { modulo, documentoId } = anulacion.origen;
-  if (modulo === RECURSO_DE_LIQUIDACIONES_DE_ANTICIPOS) return reapertura(dependencias, anulacion);
+  if (modulo === RECURSO_DE_LIQUIDACIONES_DE_ANTICIPOS) return reapertura(dependencias, anulacion, contexto);
   const nombres = ALTAS[modulo];
   if (!nombres) return null;
   const { pendientes, catalogo } = dependencias;
@@ -75,10 +85,18 @@ export async function porRevertirAMano(
 }
 
 /** Reabrir un anticipo mira solo la liquidación que deshace: la última anterior a la reapertura. */
-async function reapertura({ pendientes }: Dependencias, { origen, evento }: Anulacion): Promise<Generado | null> {
+async function reapertura(
+  { pendientes }: Dependencias,
+  { origen, evento }: Anulacion,
+  contexto: ContextoDeReglas,
+): Promise<Generado | null> {
   const dato = { llave: 'anticipoId', valor: origen.documentoId };
   const liquidaciones = await pendientes.conDato(['cuentas-por-liquidar.anticipo_liquidado'], dato);
   const ultima = liquidaciones.filter((una) => (una.evento.numero ?? 0) < (evento.numero ?? Infinity)).at(-1);
   if (!ultima || !(ultima.resueltoAMano || laAsientaElContador(ultima.evento))) return null;
-  return porRevertir(DETALLE_DE_LA_REAPERTURA);
+  if (ultima.estado !== 'anterior_al_inicio') return porRevertir(DETALLE_DE_LA_REAPERTURA);
+  // Reabierta también antes del inicio, la apertura ya trae el anticipo por liquidar: no hay nada que quitar.
+  const quedoEnLaApertura =
+    datosDelEvento<{ fecha: string }>(evento).fecha < contexto.fechaDeInicio && !despuesDeArmar(evento, contexto);
+  return quedoEnLaApertura ? null : porRevertir(DETALLE_DE_LA_REAPERTURA_DE_LA_APERTURA);
 }

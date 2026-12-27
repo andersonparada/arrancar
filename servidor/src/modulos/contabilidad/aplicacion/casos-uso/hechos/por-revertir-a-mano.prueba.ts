@@ -22,11 +22,12 @@ const liquidacion = (numero: number, destinoDeNoLiquidado: string, resueltoAMano
 });
 
 /** Reabre el anticipo (evento 10) con esas liquidaciones en el registro. */
-function reabrirCon(liquidaciones: EventoConEstado[]) {
+function reabrirCon(liquidaciones: EventoConEstado[], fecha = '2026-03-05') {
   const pendientes = { conDato: () => Promise.resolve(liquidaciones) };
   const origen = { modulo: RECURSO_DE_LIQUIDACIONES_DE_ANTICIPOS, documentoId: 'a' };
   const dependencias = { pendientes } as unknown as DependenciasDeHechos;
-  return porRevertirAMano(dependencias, { origen, evento: evento(10, {}) }, {} as ContextoDeReglas);
+  const contexto = { fechaDeInicio: '2026-02-01', aperturaArmadaEn: null } as ContextoDeReglas;
+  return porRevertirAMano(dependencias, { origen, evento: evento(10, { fecha }) }, contexto);
 }
 
 describe('reabrir un anticipo cuya liquidación no se registra sola', () => {
@@ -37,6 +38,16 @@ describe('reabrir un anticipo cuya liquidación no se registra sola', () => {
       expect(generado).toMatchObject({ estado: 'con_error', errorCodigo: 'sin_regla_contable' });
       expect(generado!.detalle).toContain('Si hizo una partida a mano, revérsela');
     }
+  });
+
+  it('si la apertura ya incluía la liquidación, pide la partida que la quite', async () => {
+    const recogida: EventoConEstado = { ...liquidacion(5, 'renta_del_trabajo'), estado: 'anterior_al_inicio' };
+
+    const generado = await reabrirCon([recogida]);
+
+    expect(generado).toMatchObject({ estado: 'con_error', errorCodigo: 'sin_regla_contable' });
+    expect(generado!.detalle).toContain('La apertura ya incluía la liquidación');
+    expect(await reabrirCon([recogida], '2026-01-25')).toBeNull();
   });
 
   it('mira solo la última liquidación anterior a la reapertura', async () => {

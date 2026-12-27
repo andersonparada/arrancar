@@ -10283,6 +10283,10 @@ artículos de ley.
 - Al reabrir un anticipo se mira solo la última liquidación anterior a la reapertura (`anticipoId`): con «renta del
   trabajo», resuelta o no, la reapertura queda con `sin_regla_contable`.
 - El ejemplo del flete se probó sobre una compra: Q400 = puente; Q300 inventario y Q100 transitoria.
+- (Revisión) La liquidación con «renta del trabajo» es un movimiento sin regla (con su código propio), no un error de la
+  regla: la de antes de F, que la apertura ya incluye, queda `anterior_al_inicio` sin pedir partida; la registrada con la
+  apertura ya armada sigue pendiente. Al reabrir la primera desde F (o tarde), el aviso pide la partida que la quite; si
+  se reabrió antes de F, no avisa.
 
 **Pendientes**
 - Que `contador-guatemala` confirme los textos al revisar r1.

@@ -23,8 +23,12 @@ export function conError(evento: EventoParaRegla, fecha: string, error: unknown)
 }
 
 /** El hecho de un movimiento sin regla: a la vista, con su explicación, hasta que alguien lo resuelva. */
-export function sinRegla(evento: EventoParaRegla, fecha: string, detalle: string): HechoPorAnotar {
-  return enEspera(evento, fecha, { tipo: 'en_espera', codigo: CODIGO_SIN_REGLA, detalle, partidas: [] });
+export function sinRegla(
+  evento: EventoParaRegla,
+  fecha: string,
+  { detalle, codigo = CODIGO_SIN_REGLA }: Pick<Extract<PlanDeHecho, { tipo: 'sin_regla' }>, 'detalle' | 'codigo'>,
+): HechoPorAnotar {
+  return enEspera(evento, fecha, { tipo: 'en_espera', codigo, detalle, partidas: [] });
 }
 
 /** El hecho de un plan en espera: `con_error` con el código de por qué espera. */

@@ -118,7 +118,7 @@ export class ProcesadorDeEvento {
     if (!desdeElInicio) return this.anotar(hechoDe(evento, fecha, 'anterior_al_inicio'));
     const plan = await this.anulaciones.sinAnulados(desdeElInicio, opciones.contexto);
     if (!plan) return this.anotar({ ...hechoDe(evento, fecha, 'sin_partida'), errorDetalle: anulado(desdeElInicio) });
-    if (plan.tipo === 'sin_regla') return this.anotar(sinRegla(evento, plan.fechaDelHecho, plan.detalle));
+    if (plan.tipo === 'sin_regla') return this.anotar(sinRegla(evento, plan.fechaDelHecho, plan));
     if (plan.tipo === 'en_espera') return this.anotar(enEspera(evento, fecha, plan));
     if (plan.tipo === 'cancelacion') await this.deshacedor.exigirSinVeto({ plan, reproceso: opciones.reproceso });
     await this.dependencias.hechos.anotar(hechoDe(evento, fecha, 'pendiente'));

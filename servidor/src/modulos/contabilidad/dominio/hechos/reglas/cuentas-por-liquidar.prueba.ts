@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DestinoDeLoNoLiquidadoSinRegla, HechoIncompleto } from '../errores-de-hechos.js';
+import { HechoIncompleto } from '../errores-de-hechos.js';
 import { ReglaDeAnticipoAnulado, ReglaDeAnticipoEntregado } from './cuentas-por-liquidar-anticipos.js';
 import { ReglaDeGastoAsignado, ReglaDeGastoQuitado } from './cuentas-por-liquidar-gastos.js';
 import { ReglaDeAnticipoLiquidado, ReglaDeAnticipoReabierto } from './cuentas-por-liquidar-liquidacion.js';
@@ -166,9 +166,10 @@ describe('liquidar un anticipo', () => {
   });
 
   it('la renta del trabajo no tiene regla todavía; una devolución sin cuenta bancaria o un destino faltante son incompletos', () => {
-    expect(() => liquidar({ noLiquidadoCentavos: 1, destinoDeNoLiquidado: 'renta_del_trabajo' })).toThrow(
-      DestinoDeLoNoLiquidadoSinRegla,
-    );
+    expect(liquidar({ noLiquidadoCentavos: 1, destinoDeNoLiquidado: 'renta_del_trabajo' })).toMatchObject({
+      tipo: 'sin_regla',
+      codigo: 'destino_de_lo_no_liquidado_sin_regla',
+    });
     expect(() => liquidar({ devueltoCentavos: 1 })).toThrow(HechoIncompleto);
     expect(() => liquidar({ noLiquidadoCentavos: 1 })).toThrow(HechoIncompleto);
     expect(() => liquidar({ reembolsadoCentavos: 1 })).toThrow(HechoIncompleto);

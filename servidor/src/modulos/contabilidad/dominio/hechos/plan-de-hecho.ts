@@ -178,7 +178,7 @@ export type PlanDeHecho =
   /** Varias partidas de un mismo hecho (fechas u orígenes distintos): se contabilizan todas o ninguna. */
   | { tipo: 'partidas'; partidas: PartidaPlanificada[] }
   /** Todavía no hay regla para este movimiento (o para este caso): queda `con_error` y se puede resolver a mano. */
-  | { tipo: 'sin_regla'; fechaDelHecho: string; detalle: string }
+  | { tipo: 'sin_regla'; fechaDelHecho: string; detalle: string; codigo?: string }
   /**
    * La regla sabe la partida pero todavía no se asienta (espera otro paso): el hecho queda `con_error` con su código,
    * visible y reprocesable, y cuenta como el alta de su origen.

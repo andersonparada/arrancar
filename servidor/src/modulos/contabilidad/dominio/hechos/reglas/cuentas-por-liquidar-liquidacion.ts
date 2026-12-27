@@ -25,8 +25,16 @@ export const laAsientaElContador = (evento: EventoParaRegla): boolean => {
 function rolDeLoNoLiquidado({ destinoDeNoLiquidado }: DatosDeLaLiquidacion) {
   if (destinoDeNoLiquidado === null)
     throw new HechoIncompleto('cuentas-por-liquidar.anticipo_liquidado', 'destinoDeNoLiquidado');
-  if (destinoDeNoLiquidado === 'renta_del_trabajo') throw new DestinoDeLoNoLiquidadoSinRegla(destinoDeNoLiquidado);
   return destinoDeNoLiquidado === 'cobrar' ? 'cuentas_por_cobrar_a_empleados' : 'perdidas_no_deducibles';
+}
+
+/**
+ * La liquidación que asienta el contador. Es un plan y no un error: así la de antes del inicio, que la apertura ya
+ * incluye, queda `anterior_al_inicio` sin pedirle nada a nadie.
+ */
+function planDelContador(fechaDelHecho: string): PlanDeHecho {
+  const { codigo, message: detalle } = new DestinoDeLoNoLiquidadoSinRegla('renta_del_trabajo');
+  return { tipo: 'sin_regla', fechaDelHecho, codigo, detalle };
 }
 
 /** La devolución entra al banco; lo no liquidado baja el anticipo contra su destino. */
@@ -57,7 +65,7 @@ function lineasDelReembolso(datos: DatosDeLaLiquidacion): LineaPlanificada[] {
 
 /**
  * Liquidar un anticipo (V-2: los gastos ya bajaron el anticipo al asignarse): lo devuelto entra al banco, lo no liquidado
- * pasa a cuentas por cobrar a empleados o a pérdida, y lo reembolsado sale del banco. La «renta del trabajo» queda con error
+ * pasa a cuentas por cobrar a empleados o a pérdida, y lo reembolsado sale del banco. La «renta del trabajo» no tiene regla
  * hasta que haya dónde asentar ese sueldo. Si todo se gastó, no hay partida.
  */
 export class ReglaDeAnticipoLiquidado implements ReglaDeHecho {
@@ -65,6 +73,7 @@ export class ReglaDeAnticipoLiquidado implements ReglaDeHecho {
 
   planear(evento: EventoParaRegla): PlanDeHecho {
     const datos = datosDelEvento<DatosDeLaLiquidacion>(evento);
+    if (laAsientaElContador(evento)) return planDelContador(datos.fecha);
     const lineas = [...lineasDeLoQueSobra(datos), ...lineasDelReembolso(datos)];
     if (lineas.length === 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
     return {
