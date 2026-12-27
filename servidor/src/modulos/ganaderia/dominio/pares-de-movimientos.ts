@@ -13,11 +13,20 @@ export function exigirParesCompletos(filas: readonly PropiedadesDeMovimiento[]):
 }
 
 /**
+ * Las filas que se ven de un documento (venta, compra o traslado) deben sumar sus cabezas: las que faltan son de un lote
+ * que hoy está en una finca fuera del alcance del operador.
+ * @throws LoteFueraDeLaVista
+ */
+export function exigirCabezasALaVista(filas: readonly { cabezas: number }[], cabezas: number): void {
+  if (filas.reduce((total, fila) => total + fila.cabezas, 0) !== cabezas) throw new LoteFueraDeLaVista();
+}
+
+/**
  * De un traslado de cabezas deben verse todos sus pares, y sus entradas sumar las cabezas trasladadas.
  * @throws LoteFueraDeLaVista
  */
 export function exigirTrasladoCompleto(filas: readonly PropiedadesDeMovimiento[], cabezas: number): void {
   exigirParesCompletos(filas);
   const entradas = filas.filter((fila) => fila.tipo === 'traslado_entrada');
-  if (entradas.reduce((total, fila) => total + fila.cabezas, 0) !== cabezas) throw new LoteFueraDeLaVista();
+  exigirCabezasALaVista(entradas, cabezas);
 }

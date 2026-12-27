@@ -57,6 +57,10 @@ describe('anular con un lote en una finca que no se ve', () => {
         'ganaderia.lotes.anular',
         'ganaderia.traslados.ver',
         'ganaderia.traslados.anular',
+        'ganaderia.ventas.ver',
+        'ganaderia.ventas.anular',
+        'ganaderia.compras.ver',
+        'ganaderia.compras.anular',
       ],
     });
     const { usuario } = (await limitado.get('/api/sesion')).cuerpo;
@@ -104,5 +108,40 @@ describe('anular con un lote en una finca que no se ve', () => {
 
     expect(anulado.cuerpo.error?.codigo, JSON.stringify(anulado.cuerpo)).toBe('lote_fuera_de_la_vista');
     expect(await saldos(origen)).toEqual([{ categoria: 'oveja', cabezas: 60 }]);
+  });
+
+  const documento = (ruta: string, lineasDeLote: Record<string, unknown>[], cambios: Record<string, unknown>) =>
+    e.propietario.post(`/api/ganaderia/${ruta}`, {
+      claveDeCaptura: randomUUID(),
+      fecha: '2026-03-01',
+      lineasDeLote,
+      ...cambios,
+    });
+  const linea = (loteId: string, cabezas: number) => ({ loteId, categoria: 'oveja', cabezas });
+
+  it.each([1, 2])('no anula a medias una venta de %i lote(s) si uno se fue', async (cuantos) => {
+    const lotes = [await conCabezas(100), await conCabezas(100)].slice(0, cuantos);
+    const lineas = lotes.map((lote) => linea(lote, 20));
+    const venta = await documento('ventas', lineas, { cliente: 'Coyote' });
+    expect(venta.estado, JSON.stringify(venta.cuerpo)).toBe(201);
+    await aLaOculta(lotes[0]!);
+
+    const anulada = await anularComoLimitado(`ventas/${venta.cuerpo.venta.id}`);
+
+    expect(anulada.cuerpo.error?.codigo, JSON.stringify(anulada.cuerpo)).toBe('lote_fuera_de_la_vista');
+    for (const lote of lotes) expect(await saldos(lote)).toEqual([{ categoria: 'oveja', cabezas: 80 }]);
+  });
+
+  it('no anula a medias una compra de dos lotes si uno se fue', async () => {
+    const lotes = [await e.lote(), await e.lote()];
+    const lineas = lotes.map((lote) => ({ ...linea(lote, 30), pesoTotalKg: null }));
+    const compra = await documento('compras', lineas, { localidadId: e.finca, proveedor: 'Vecino' });
+    expect(compra.estado, JSON.stringify(compra.cuerpo)).toBe(201);
+    await aLaOculta(lotes[0]!);
+
+    const anulada = await anularComoLimitado(`compras/${compra.cuerpo.compra.id}`);
+
+    expect(anulada.cuerpo.error?.codigo, JSON.stringify(anulada.cuerpo)).toBe('lote_fuera_de_la_vista');
+    for (const lote of lotes) expect(await saldos(lote)).toEqual([{ categoria: 'oveja', cabezas: 30 }]);
   });
 });

@@ -4,6 +4,7 @@ import type { Compra } from '../../../dominio/compra.js';
 import { CompraInvalida } from '../../../dominio/errores-de-salidas.js';
 import type { Lote } from '../../../dominio/lote.js';
 import { MovimientoDeLote } from '../../../dominio/movimiento-de-lote.js';
+import { exigirCabezasALaVista } from '../../../dominio/pares-de-movimientos.js';
 import { exigirDesdeElUltimoTraslado } from '../../../dominio/traslados-de-lote.js';
 import { exigirClaveConCabezas } from '../../../dominio/reglas-de-compras-y-ventas.js';
 import type { LineaDeLoteComprada, SolicitudDeCompra } from '../../dto/compra.dto.js';
@@ -91,11 +92,16 @@ export async function ingresarCabezas(
 
 /**
  * Al anular la compra, saca del libro lo que metió; si de eso ya salieron cabezas, dice qué anular antes.
+ * @throws LoteFueraDeLaVista si de una compra de cabezas no se ven todas.
  * @throws SaldoDeLoteInsuficiente, AnteriorAUnTraslado o LoteCerrado.
  */
 export async function retirarCabezas(dependencias: Libro, compra: Compra): Promise<void> {
   const suyos = await dependencias.movimientos.deLaCompra(compra.id.valor);
   if (suyos.length === 0) return;
+  exigirCabezasALaVista(
+    suyos.map((m) => m.instantanea()),
+    compra.instantanea().cabezas,
+  );
   const loteIds = [...new Set(suyos.map((m) => m.instantanea().loteId))];
   const lotes = await lotesBloqueados(dependencias, loteIds);
   lotes.forEach((lote) => lote.exigirAbierto());

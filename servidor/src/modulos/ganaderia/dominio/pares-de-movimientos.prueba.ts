@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LoteFueraDeLaVista } from './errores-de-movimientos.js';
 import type { PropiedadesDeMovimiento } from './movimiento-de-lote.js';
-import { exigirParesCompletos, exigirTrasladoCompleto } from './pares-de-movimientos.js';
+import { exigirCabezasALaVista, exigirParesCompletos, exigirTrasladoCompleto } from './pares-de-movimientos.js';
 
 const fila = (tipo: string, parId: string | null, cabezas = 10) =>
   ({ tipo, parId, cabezas }) as PropiedadesDeMovimiento;
@@ -12,6 +12,12 @@ describe('pares de movimientos', () => {
   it('acepta los pares completos y lo que no lleva par', () => {
     expect(() => exigirParesCompletos([salida, entrada, fila('alta_inicial', null)])).not.toThrow();
     expect(() => exigirTrasladoCompleto([salida, entrada], 10)).not.toThrow();
+  });
+
+  it('rechaza el documento del que no se ven todas sus cabezas', () => {
+    expect(() => exigirCabezasALaVista([salida, entrada], 20)).not.toThrow();
+    expect(() => exigirCabezasALaVista([salida], 20)).toThrow(LoteFueraDeLaVista);
+    expect(() => exigirCabezasALaVista([], 20)).toThrow(LoteFueraDeLaVista);
   });
 
   it('rechaza una sola fila del par', () => {
