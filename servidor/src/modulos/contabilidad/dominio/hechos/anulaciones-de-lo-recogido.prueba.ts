@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { EVENTOS_DE_ANULACION, loCuidaSuModulo } from './anulaciones-de-lo-recogido.js';
+import {
+  claseDeLaAnulacion,
+  diaDeLaAnulacion,
+  EVENTOS_DE_ANULACION,
+  loCuidaSuModulo,
+} from './anulaciones-de-lo-recogido.js';
 import { catalogoDeReglasDeContabilizacion } from './reglas-de-contabilizacion.js';
 import { ReglaDeVentasSinRegla } from './reglas/ventas-sin-regla.js';
 
@@ -24,5 +29,17 @@ describe('los eventos de anulación que un rearme vuelve a evaluar', () => {
 
   it('no nombra eventos sin regla', () => {
     expect(EVENTOS_DE_ANULACION.filter((nombre) => !nombres.includes(nombre))).toEqual([]);
+  });
+});
+
+describe('el deterioro anulado', () => {
+  const anulado = {
+    ...{ id: 'e', nombre: 'inventarios.deterioro_anulado', version: 2, datos: {} },
+    ocurridoEn: new Date('2026-03-10T18:00:00Z'),
+  };
+
+  it('el módulo lo olvida y cuenta el día en que se anuló, no el del deterioro', () => {
+    expect(claseDeLaAnulacion(anulado)).toBe('retroactiva');
+    expect(diaDeLaAnulacion(anulado, '2026-01-31')).toBe('2026-03-10');
   });
 });

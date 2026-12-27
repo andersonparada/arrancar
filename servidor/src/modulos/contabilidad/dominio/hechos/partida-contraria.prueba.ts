@@ -82,6 +82,16 @@ describe('partida contraria de una compra recogida por la apertura', () => {
     expect(contraria(compra(sinCredito), { modulos })).toBe('por_revisar');
   });
 
+  it('un saldo que ningún paso sabe corregir deja toda la partida por revisar', () => {
+    const linea = (rol: 'inventario' | 'construcciones_en_curso', debe: number) => ({
+      linea: { rol, debe, haber: 100 - debe },
+      porRegularizar: { concepto: rol, descripcion: rol },
+    });
+    const candidatas = [linea('inventario', 100), linea('construcciones_en_curso', 0)];
+
+    expect(partidaContraria(candidatas, { modulos: TODOS, destino: 'inventarios' })).toEqual({ tipo: 'por_revisar' });
+  });
+
   it('la apertura solo trae todavía lo anulado desde el inicio (por fecha) o después de armar', () => {
     const antes = { desdeElInicio: false, despuesDeArmar: false };
     expect(laAperturaLoTrae('por_fecha', antes)).toBe(false);

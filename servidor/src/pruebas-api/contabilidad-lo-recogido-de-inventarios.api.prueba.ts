@@ -3,8 +3,7 @@
  * apertura armada, deja la puente como la dice Inventarios y no cambia al armar otra vez.
  */
 import { describe, expect, it } from 'vitest';
-import { comoPropietario } from './soporte/consultas-de-propietario.js';
-import { crearCuentaDeDetalle } from './soporte/contabilidad-de-modulos.js';
+import { armarLaApertura, armarOtraVez, exigir } from './soporte/apertura-de-inventarios.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { anularDocumento, descartar, documentoDeLaLinea } from './soporte/escenario-de-causa-del-descarte.js';
 import {
@@ -17,22 +16,6 @@ import { lineaDeInventario, registrarDocumento } from './soporte/escenario-de-re
 
 const entorno = usarEntornoApi();
 const CUENTAS = ['puente', 'gasto', 'iva', 'proveedores', 'apertura'] as const;
-
-const exigir = (respuesta: { estado: number; cuerpo: any }) => {
-  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBeLessThan(300);
-  return respuesta.cuerpo;
-};
-
-/** Enlaza la puente de apertura y arma, si iniciar la contabilidad no pudo armar solo. */
-async function armarLaApertura({ e, propietario }: EscenarioDeHechosDeInventarios): Promise<void> {
-  const cuentaId = await crearCuentaDeDetalle(propietario, { codigo: '1.8', nombre: 'Puente de apertura' });
-  exigir(await propietario.put('/api/contabilidad/enlaces/puente_de_apertura', { llave: null, cuentaId }));
-  const [inicio] = await comoPropietario<{ armada: boolean }>(
-    'select iniciada_en is not null as armada from contabilidad.inicios where empresa_id = $1',
-    [e.cuenta.empresaId],
-  );
-  if (!inicio!.armada) exigir(await propietario.post('/api/contabilidad/inicio/aperturas', {}));
-}
 
 /** La empresa opera desde enero, con una compra del día 10, y su contabilidad empieza en febrero. */
 async function conUnaCompraDeEnero(
@@ -56,13 +39,6 @@ async function conUnaCompraDeEnero(
 }
 
 const saldos = (h: EscenarioDeHechosDeInventarios) => Promise.all(CUENTAS.map((nombre) => h.saldo(nombre)));
-
-async function armarOtraVez({ e, propietario }: EscenarioDeHechosDeInventarios): Promise<void> {
-  const carga = `/api/empresas/${e.cuenta.empresaId}/carga-inicial`;
-  exigir(await propietario.post(`${carga}/reabrir`, { motivo: 'Corregir' }));
-  await cerrarLaCarga(e);
-  exigir(await propietario.post('/api/contabilidad/hechos/reprocesar', {}));
-}
 
 const puenteDeHoy = async ({ propietario }: EscenarioDeHechosDeInventarios) => {
   const hoy = new Date().toLocaleDateString('sv', { timeZone: 'America/Guatemala' });

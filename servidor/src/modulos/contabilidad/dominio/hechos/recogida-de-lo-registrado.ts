@@ -24,11 +24,21 @@ const DESCRIPCIONES: Partial<Record<LineaPlanificada['rol'], string>> = {
   isr_sobre_intereses: MOVIMIENTO,
 };
 
+const CONTRA_EL_GASTO = 'Se salda contra el gasto o, si es de otro ejercicio, contra ajustes de ejercicios anteriores';
+
+/** Contra qué salda el contador lo que no fue un gasto (CT-ORI-r). */
+const SE_SALDA_CONTRA: Partial<Record<LineaPlanificada['rol'], string>> = {
+  retiros_del_propietario:
+    'Se salda contra Retiros del propietario o, si es de otro ejercicio, contra la cuenta de capital donde se cerró',
+  cuentas_por_cobrar_a_empleados: 'Se salda contra Cuentas por cobrar a empleados, donde el contador dejó ese saldo',
+  otros_ingresos:
+    'Se salda contra Otros ingresos o la cuenta que lo recibió; si es de otro ejercicio, contra ajustes de ejercicios anteriores',
+  entradas_sin_compra:
+    'Se salda contra la cuenta que recibió esa entrada; si era de resultados y es de otro ejercicio, contra ajustes de ejercicios anteriores',
+};
+
 function descripcionDe(rol: LineaPlanificada['rol'], glosa: string): string {
-  return (
-    DESCRIPCIONES[rol] ??
-    `${glosa}, que la apertura ya incluía. Se salda contra el gasto o, si es de otro ejercicio, contra ajustes de ejercicios anteriores`
-  );
+  return DESCRIPCIONES[rol] ?? `${glosa}, que la apertura ya incluía. ${SE_SALDA_CONTRA[rol] ?? CONTRA_EL_GASTO}`;
 }
 
 /** Lo que dice una línea cuyo saldo nadie puso en la apertura porque su módulo no informó. */

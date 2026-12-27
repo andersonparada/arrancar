@@ -1,4 +1,4 @@
-import { informanteDe, RolSinClaseEnLaApertura } from './auxiliares-de-la-apertura.js';
+import { informanteDe } from './auxiliares-de-la-apertura.js';
 import type { LineaPlanificada } from './plan-de-hecho.js';
 
 /**
@@ -42,11 +42,10 @@ interface Resuelta {
   llave: string | null;
 }
 
-/** @throws RolSinClaseEnLaApertura si algún rol no dice quién lo informa o su paso todavía no llega. */
+/** @throws RolSinClaseEnLaApertura si el rol no dice quién lo informa. */
 function vaASuCuenta({ linea, fueraDeSuCuenta }: CandidataDeContraria, informado: LoQueSeInformo): boolean {
   const informante = informanteDe(linea.rol);
-  if (informante.tipo === 'paso_pendiente') throw new RolSinClaseEnLaApertura(linea.rol);
-  if (fueraDeSuCuenta || informante.tipo === 'nadie') return false;
+  if (fueraDeSuCuenta || informante.tipo === 'nadie' || informante.tipo === 'paso_pendiente') return false;
   if (informante.tipo === 'contador') return true;
   return informado.modulos.has(informante.tipo === 'destino' ? informado.destino : informante.modulo);
 }
@@ -83,10 +82,12 @@ function compensadas(resueltas: readonly Resuelta[]): LineaPlanificada[] {
 
 /**
  * La partida que quita lo que la apertura trajo: cada línea va a su cuenta si la apertura trajo ese saldo; si no, a la
- * transitoria. Si ninguna va a su cuenta, solo el contador sabe dónde quedó: queda por revisar.
+ * transitoria. Si ninguna va a su cuenta, solo el contador sabe dónde quedó: queda por revisar. También si alguna es de
+ * un saldo que ningún paso sabe corregir todavía (el material de una obra): la partida entera la hace el contador.
  */
 export function partidaContraria(candidatas: readonly CandidataDeContraria[], informado: LoQueSeInformo): Contraria {
   const conMonto = candidatas.filter(({ linea }) => linea.debe > 0 || linea.haber > 0);
+  if (conMonto.some(({ linea }) => informanteDe(linea.rol).tipo === 'paso_pendiente')) return { tipo: 'por_revisar' };
   let enSuCuenta = 0;
   const resueltas = conMonto.map((candidata): Resuelta => {
     if (!vaASuCuenta(candidata, informado)) return porRegularizar(candidata, informado);

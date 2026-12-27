@@ -17,6 +17,7 @@ const DE_UN_MODULO: Partial<Record<RolDeCuenta, string>> = {
   puente_compras_de_activos: 'activos-fijos',
   puente_compras_de_inventario: 'inventarios',
   inventario: 'inventarios',
+  estimacion_de_deterioro_de_inventarios: 'inventarios',
   cuenta_bancaria: 'bancos',
   caja_chica: 'caja-chica',
   anticipos_por_liquidar: 'cuentas-por-liquidar',
@@ -32,7 +33,6 @@ const DEL_CONTADOR: readonly RolDeCuenta[] = ['iva_credito_fiscal', 'iva_por_rec
 /** Los informa un módulo, pero ningún paso sabe todavía deshacerlos: nunca van a la transitoria. */
 const DE_UN_PASO_PENDIENTE: readonly RolDeCuenta[] = [
   'retenciones_de_apertura',
-  'estimacion_de_deterioro_de_inventarios',
   'activo_fijo',
   'depreciacion_acumulada',
   'construcciones_en_curso',

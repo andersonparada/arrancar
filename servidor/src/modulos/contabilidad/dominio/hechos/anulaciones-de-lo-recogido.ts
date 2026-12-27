@@ -7,6 +7,7 @@ const FECHAN_EL_REGISTRO = new Set([
   'caja-chica.comprobante_quitado',
   'cuentas-por-liquidar.gasto_quitado',
   'inventarios.documento_anulado',
+  'inventarios.deterioro_anulado',
   'bancos.movimiento_eliminado',
   'bancos.movimiento_corregido',
   'cuentas-por-pagar.ajuste_anulado',
@@ -17,6 +18,7 @@ const RETROACTIVOS = new Set([
   'bancos.movimiento_eliminado',
   'bancos.movimiento_corregido',
   'inventarios.documento_anulado',
+  'inventarios.deterioro_anulado',
 ]);
 
 interface DatosDeLaAnulacion {

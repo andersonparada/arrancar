@@ -1,6 +1,5 @@
 import type { DatosDeDocumentoRegistrado } from '../../../../core/contratos/libro-de-compras.contratos.js';
 import { desligado } from '../../../dominio/hechos/anulaciones-de-lo-recogido.js';
-import type { EventoParaRegla } from '../../../dominio/hechos/plan-de-hecho.js';
 import { candidatasDeLoRegistrado } from '../../../dominio/hechos/recogida-de-lo-registrado.js';
 import { candidatasDeLaCompra } from '../../../dominio/hechos/reglas/libro-de-compras-recogida.js';
 import type { Contraria, PorAnular } from './asentador-de-contraria.js';
@@ -26,14 +25,21 @@ const ALTAS_DE_CADA_ANULACION: Record<string, readonly string[]> = {
   'cuentas-por-liquidar.gasto_quitado': ['cuentas-por-liquidar.gasto_asignado'],
   'cultivos.jornales_anulados': ['cultivos.jornales_devengados'],
   'cultivos.costo_de_planilla_anulado': ['cultivos.costo_de_planilla_asignado'],
-  'inventarios.documento_anulado': ['inventarios.entrada_registrada'],
+  'inventarios.documento_anulado': [
+    'entrada_registrada',
+    'salida_registrada',
+    'salida_especial',
+    'salida_por_venta',
+    'devolucion_de_venta',
+    'devolucion_a_proveedor',
+    'ajuste_aprobado',
+    'costo_ajustado',
+    'devolucion_de_obra',
+  ].map((nombre) => `inventarios.${nombre}`),
+  'inventarios.deterioro_anulado': ['inventarios.deterioro_registrado', 'inventarios.deterioro_revertido'],
 };
 
 const ALTA_DE_LA_COMPRA = 'libro-de-compras.documento_registrado';
-
-/** De las entradas de Inventarios solo la recepción de una compra: las demás llegan en CT-ORI-r. */
-const esRecepcion = ({ nombre, datos }: EventoParaRegla): boolean =>
-  nombre !== 'inventarios.entrada_registrada' || (datos as { causa?: string }).causa === 'compra';
 
 /** Elige cómo se quita cada cosa recogida por la apertura; `null` si ningún paso sabe todavía. */
 export class ContrariasDeLoRecogido {
@@ -47,8 +53,7 @@ export class ContrariasDeLoRecogido {
     const { nombre } = anulando.evento;
     if (nombre === 'libro-de-compras.documento_anulado' && recogido.evento.nombre === ALTA_DE_LA_COMPRA)
       return this.deLaCompra(anulando, recogido);
-    if (!ALTAS_DE_CADA_ANULACION[nombre]?.includes(recogido.evento.nombre) || !esRecepcion(recogido.evento))
-      return null;
+    if (!ALTAS_DE_CADA_ANULACION[nombre]?.includes(recogido.evento.nombre)) return null;
     return deLoRegistrado(anulando, recogido);
   }
 
