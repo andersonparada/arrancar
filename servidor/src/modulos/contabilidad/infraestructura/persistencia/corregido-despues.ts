@@ -1,5 +1,6 @@
 import { and, asc, eq, gt, isNull, lte, ne, notExists, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
+import type { RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { registroDeEventos } from '../../../core/compartido/infraestructura/persistencia/registro-de-eventos.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -38,6 +39,7 @@ const filasDespuesDe = (corte: string) =>
       glosa: partidas.glosa,
       reversaDeId: partidas.reversaDeId,
       cuentaId: lineasDePartida.cuentaId,
+      rol: lineasDePartida.rol,
       debe: lineasDePartida.debe,
       haber: lineasDePartida.haber,
     })
@@ -48,20 +50,31 @@ const filasDespuesDe = (corte: string) =>
     .where(posteriorAlCorte(corte))
     .orderBy(asc(partidas.numero));
 
+type Acumulado = CorregidoDespues & { porCuenta: Map<string, number>; rolPorCuenta: Map<string, RolDeCuenta> };
+type Fila = Awaited<ReturnType<typeof filasDespuesDe>>[number];
+
+const nuevo = (fila: Fila): Acumulado => ({
+  evento: { nombre: fila.nombre, datos: fila.datos as object },
+  fecha: fila.fecha,
+  glosa: fila.glosa,
+  porCuenta: new Map(),
+  rolPorCuenta: new Map(),
+});
+
+function sumar(acumulado: Acumulado, fila: Fila): void {
+  // La glosa que se muestra es la de la contraria, no la de una reversa.
+  if (!fila.reversaDeId) acumulado.glosa = fila.glosa;
+  const neto = aCentavos(fila.debe) - aCentavos(fila.haber);
+  acumulado.porCuenta.set(fila.cuentaId, (acumulado.porCuenta.get(fila.cuentaId) ?? 0) + neto);
+  if (fila.rol) acumulado.rolPorCuenta.set(fila.cuentaId, fila.rol);
+}
+
 /** Lo que las correcciones de lo recogido por la apertura mueven después del corte, juntado por evento. */
 export async function corregidoDespuesDe(corte: string): Promise<CorregidoDespues[]> {
-  const porEvento = new Map<string, CorregidoDespues & { porCuenta: Map<string, number> }>();
+  const porEvento = new Map<string, Acumulado>();
   for (const fila of await filasDespuesDe(corte)) {
-    const actual = porEvento.get(fila.eventoId) ?? {
-      evento: { nombre: fila.nombre, datos: fila.datos as object },
-      fecha: fila.fecha,
-      glosa: fila.glosa,
-      porCuenta: new Map<string, number>(),
-    };
-    // La glosa que se muestra es la de la contraria, no la de una reversa.
-    if (!fila.reversaDeId) actual.glosa = fila.glosa;
-    const neto = aCentavos(fila.debe) - aCentavos(fila.haber);
-    actual.porCuenta.set(fila.cuentaId, (actual.porCuenta.get(fila.cuentaId) ?? 0) + neto);
+    const actual = porEvento.get(fila.eventoId) ?? nuevo(fila);
+    sumar(actual, fila);
     porEvento.set(fila.eventoId, actual);
   }
   return [...porEvento.values()];

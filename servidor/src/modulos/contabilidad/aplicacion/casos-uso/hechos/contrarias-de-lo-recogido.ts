@@ -1,6 +1,10 @@
 import type { DatosDeDocumentoRegistrado } from '../../../../core/contratos/libro-de-compras.contratos.js';
-import { desligado } from '../../../dominio/hechos/anulaciones-de-lo-recogido.js';
-import { candidatasDeLoRegistrado } from '../../../dominio/hechos/recogida-de-lo-registrado.js';
+import { desligado, REAPERTURA_DE_ANTICIPO } from '../../../dominio/hechos/anulaciones-de-lo-recogido.js';
+import { despuesDeArmar } from '../../../dominio/hechos/momento-de-la-apertura.js';
+import {
+  candidatasDeLoRegistrado,
+  candidatasDelBancoAlReabrir,
+} from '../../../dominio/hechos/recogida-de-lo-registrado.js';
 import { candidatasDeLaCompra } from '../../../dominio/hechos/reglas/libro-de-compras-recogida.js';
 import type { Contraria, PorAnular } from './asentador-de-contraria.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
@@ -27,6 +31,7 @@ const ALTAS_DE_CADA_ANULACION: Record<string, readonly string[]> = {
   'caja-chica.arqueo_anulado': ['caja-chica.arqueo_registrado'],
   'cuentas-por-liquidar.anticipo_anulado': ['cuentas-por-liquidar.anticipo_entregado'],
   'cuentas-por-liquidar.gasto_quitado': ['cuentas-por-liquidar.gasto_asignado'],
+  [REAPERTURA_DE_ANTICIPO]: ['cuentas-por-liquidar.anticipo_liquidado'],
   'cultivos.jornales_anulados': ['cultivos.jornales_devengados'],
   'cultivos.costo_de_planilla_anulado': ['cultivos.costo_de_planilla_asignado'],
   'inventarios.documento_anulado': [
@@ -58,7 +63,9 @@ export class ContrariasDeLoRecogido {
     if (nombre === 'libro-de-compras.documento_anulado' && recogido.evento.nombre === ALTA_DE_LA_COMPRA)
       return this.deLaCompra(anulando, recogido);
     if (!ALTAS_DE_CADA_ANULACION[nombre]?.includes(recogido.evento.nombre)) return null;
-    return deLoRegistrado(anulando, recogido);
+    // Reabierta antes de armar, la apertura no trae la liquidación: solo el movimiento del banco (CT-ORI-r2b).
+    const soloElBanco = nombre === REAPERTURA_DE_ANTICIPO && !despuesDeArmar(anulando.evento, anulando.contexto);
+    return soloElBanco ? delBancoAlReabrir(anulando, recogido) : deLoRegistrado(anulando, recogido);
   }
 
   private deLaCompra(anulando: Omit<PorAnular, 'fecha' | 'porRevisar'>, recogido: Recogido): Contraria {
@@ -85,5 +92,15 @@ function deLoRegistrado(
     glosa: `${cancelacion.motivo}; la apertura ya lo incluía: ${recogido.partidas[0]!.glosa}`,
     destino,
     candidatas: () => Promise.resolve(candidatasDeLoRegistrado(recogido.partidas, situacion)),
+  };
+}
+
+function delBancoAlReabrir({ cancelacion }: Omit<PorAnular, 'fecha' | 'porRevisar'>, recogido: Recogido): Contraria {
+  const destino = REAPERTURA_DE_ANTICIPO.split('.')[0]!;
+  const situacion = { destino, desligado: false };
+  return {
+    glosa: `${cancelacion.motivo}; la apertura trae su depósito o reembolso: ${recogido.partidas[0]!.glosa}`,
+    destino,
+    candidatas: () => Promise.resolve(candidatasDelBancoAlReabrir(recogido.partidas, situacion)),
   };
 }

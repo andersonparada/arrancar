@@ -8842,3 +8842,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — Ventas VCJ-14b: restos de dinero de la devolución.** No se entrega ni queda a favor más de lo que el
   cliente pagó (lo retenido, aparte), el cheque confirmado entra en la huella, los reportes restan lo devuelto y el
   cheque sin Bancos cuadra. Detalle en `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-14b».
+- **2026-12-27 — Contabilidad CT-ORI-r2b.** Reabrir un anticipo cuya liquidación recogió la apertura asienta su partida,
+  con clase por línea (el banco cuenta hasta su inverso; lo demás se olvida). Falta la revisión del contador para unirlo.
+  Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-r2b hecho».

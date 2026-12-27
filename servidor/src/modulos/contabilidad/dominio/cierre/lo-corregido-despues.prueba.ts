@@ -7,6 +7,21 @@ const devuelto = (porCuenta: [string, number][], fecha = '2027-03-05'): Corregid
   fecha,
   glosa: 'Comprobante devuelto a la bandeja',
   porCuenta: new Map(porCuenta),
+  rolPorCuenta: new Map(),
+});
+
+const reabierto = (anulacionEnBancos: string): CorregidoDespues => ({
+  evento: { nombre: 'cuentas-por-liquidar.anticipo_reabierto', datos: { anulacionEnBancos } },
+  fecha: '2027-03-05',
+  glosa: 'Anticipo reabierto',
+  porCuenta: new Map([
+    ['anticipos', 100],
+    ['banco', -100],
+  ]),
+  rolPorCuenta: new Map([
+    ['anticipos', 'anticipos_por_liquidar'],
+    ['banco', 'cuenta_bancaria'],
+  ]),
 });
 
 describe('desligar un cheque de apertura', () => {
@@ -48,6 +63,17 @@ describe('explicar en el cierre lo corregido después', () => {
     });
 
     expect(explicado?.motivoPropuesto).toContain('05/03/2027, 01/04/2027');
+  });
+
+  it('al reabrir un anticipo con inverso explica los anticipos y no el banco, que cuenta por fecha', () => {
+    const explicar = (cuentaId: string) =>
+      explicacionDeLoCorregido([reabierto('con_inverso')], { cuentaId, diferenciaCentavos: -100 });
+
+    expect(explicar('anticipos')?.texto).toContain('Anticipo reabierto');
+    expect(explicar('banco')).toBeNull();
+    expect(
+      explicacionDeLoCorregido([reabierto('sin_inverso')], { cuentaId: 'banco', diferenciaCentavos: 100 }),
+    ).not.toBeNull();
   });
 
   it('no explica otra cuenta ni lo que el módulo cuenta por fecha', () => {

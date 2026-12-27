@@ -1,6 +1,9 @@
+import type { RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
 import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../../../core/compartido/dominio/fecha-local.js';
 import type { ClaseDeAnulacion } from './partida-contraria.js';
 import type { EventoParaRegla } from './plan-de-hecho.js';
+
+export const REAPERTURA_DE_ANTICIPO = 'cuentas-por-liquidar.anticipo_reabierto';
 
 /** Los que publican la fecha del registro anulado y no la de la anulación. */
 const FECHAN_EL_REGISTRO = new Set([
@@ -38,10 +41,15 @@ const sinInverso = ({ anulacionEnBancos, forma }: DatosDeLaAnulacion): boolean =
 export const desligado = (nombre: string, { anulacionEnBancos, efecto }: DatosDeLaAnulacion): boolean =>
   nombre === 'cuentas-por-pagar.pago_anulado' && anulacionEnBancos === null && efecto === 'banco';
 
+/** Reabrir borra la liquidación en todos los cortes; solo el inverso de Bancos deja contar su movimiento por fecha. */
+const reabiertoSinInverso = (nombre: string, { anulacionEnBancos }: DatosDeLaAnulacion): boolean =>
+  nombre === REAPERTURA_DE_ANTICIPO && anulacionEnBancos !== 'con_inverso';
+
 /** El día en que de verdad se anuló o corrigió: el del evento o, si trae otro, el de Guatemala en que ocurrió. */
 export function diaDeLaAnulacion(evento: EventoParaRegla, fechaDelEvento: string): string {
   const datos = evento.datos as DatosDeLaAnulacion;
-  const esOtra = FECHAN_EL_REGISTRO.has(evento.nombre) || sinInverso(datos) || desligado(evento.nombre, datos);
+  const sinFechaPropia = sinInverso(datos) || reabiertoSinInverso(evento.nombre, datos);
+  const esOtra = FECHAN_EL_REGISTRO.has(evento.nombre) || sinFechaPropia || desligado(evento.nombre, datos);
   return esOtra ? fechaLocalEn(evento.ocurridoEn, ZONA_HORARIA_POR_OMISION) : fechaDelEvento;
 }
 
@@ -49,8 +57,21 @@ export function diaDeLaAnulacion(evento: EventoParaRegla, fechaDelEvento: string
 export function claseDeLaAnulacion(evento: Pick<EventoParaRegla, 'nombre' | 'datos'>): ClaseDeAnulacion {
   const datos = evento.datos as DatosDeLaAnulacion;
   const devuelto = datos.motivo === 'devuelto_a_la_bandeja' || datos.volvioALaBandeja === true;
-  const olvidado = sinInverso(datos) || devuelto || desligado(evento.nombre, datos) || datos.anteriorAlInicio === true;
+  const sinContar = sinInverso(datos) || reabiertoSinInverso(evento.nombre, datos);
+  const olvidado = sinContar || devuelto || desligado(evento.nombre, datos) || datos.anteriorAlInicio === true;
   return RETROACTIVOS.has(evento.nombre) || olvidado ? 'retroactiva' : 'por_fecha';
+}
+
+/**
+ * La clase de una línea de la partida que quita lo anulado. Reabrir un anticipo es mixto (CT-ORI-r2b): la liquidación se
+ * olvida en todos los cortes y solo el movimiento del banco sigue la clase del evento. Sin rol, vale la del evento.
+ */
+export function claseDeLaLinea(
+  evento: Pick<EventoParaRegla, 'nombre' | 'datos'>,
+  rol: RolDeCuenta | undefined,
+): ClaseDeAnulacion {
+  const fueraDelBanco = rol !== undefined && rol !== 'cuenta_bancaria';
+  return evento.nombre === REAPERTURA_DE_ANTICIPO && fueraDelBanco ? 'retroactiva' : claseDeLaAnulacion(evento);
 }
 
 /** Activos fijos ya impide deshacer lo que recogió la apertura (CT-ORI-c): sus bajas siguen como siempre. */

@@ -93,6 +93,13 @@ export const ALTAS_QUE_SE_ANULAN: readonly AltaQueSeAnula[] = [
     llave: 'anticipoId',
     soloSi: CON_INVERSO,
   },
+  // Reabrir olvida la liquidación, pero Bancos cuenta su depósito o reembolso hasta el inverso (CT-ORI-r2b).
+  {
+    alta: 'cuentas-por-liquidar.anticipo_liquidado',
+    anulacion: 'cuentas-por-liquidar.anticipo_reabierto',
+    llave: 'anticipoId',
+    soloSi: CON_INVERSO,
+  },
 ];
 
 /**

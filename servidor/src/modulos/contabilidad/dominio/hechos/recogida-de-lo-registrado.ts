@@ -83,6 +83,28 @@ export function candidatasDeLoRegistrado(
   return partidas.flatMap(({ glosa, lineas }) => lineas.map((linea) => candidata(linea, { glosa, situacion })));
 }
 
+const CONTRA_LA_PUENTE = 'Se salda contra Puente de apertura';
+
+/** La misma cantidad del banco, a la transitoria: la apertura puso su otra parte en la puente. */
+function contraLaPuente({ linea: banco }: CandidataDeContraria): CandidataDeContraria {
+  const linea: LineaPlanificada = { rol: 'apertura_por_regularizar', debe: banco.haber, haber: banco.debe };
+  const porRegularizar = { concepto: `${CONTRA_LA_PUENTE}:${banco.llave ?? ''}`, descripcion: CONTRA_LA_PUENTE };
+  return { linea, porRegularizar };
+}
+
+/**
+ * Reabierta una liquidación antes de armar (o al rearmar), la apertura ya trae el anticipo por liquidar y nada de lo no
+ * liquidado: de lo recogido solo sobra el depósito o el reembolso, que Bancos cuenta hasta su inverso (CT-ORI-r2b).
+ */
+export function candidatasDelBancoAlReabrir(
+  partidas: readonly PartidaPlanificada[],
+  situacion: SituacionDeLoRegistrado,
+): CandidataDeContraria[] {
+  return candidatasDeLoRegistrado(partidas, situacion)
+    .filter(({ linea }) => linea.rol === 'cuenta_bancaria')
+    .flatMap((banco) => [banco, contraLaPuente(banco)]);
+}
+
 const DIFERENCIA =
   'Diferencia de una nota bancaria que la apertura ya incluía. ' +
   'Se salda contra el gasto o contra ajustes de ejercicios anteriores';
