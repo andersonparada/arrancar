@@ -45,7 +45,7 @@ const destinos = computed(() =>
         v-model="edicion.loteDeDestinoId"
         etiqueta="Lote que las recibe"
         :opciones="destinos"
-        ayuda="Elija primero la finca de destino. Debe ser un lote por cabezas del mismo dueño."
+        ayuda="Lotes por cabezas del mismo dueño en la finca de destino: elija primero la finca, más abajo."
         requerido
       />
     </template>

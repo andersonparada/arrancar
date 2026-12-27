@@ -30,7 +30,7 @@ const aviso = computed(() => avisoDeFirmeza(solicitud.value.tipo, props.detalle.
 
 <template>
   <div class="space-y-4 text-sm">
-    <p class="rounded-xl bg-trigo-300/30 p-3 dark:bg-trigo-500/10">
+    <p v-if="solicitud.estado === 'solicitada'" class="rounded-xl bg-trigo-300/30 p-3 dark:bg-trigo-500/10">
       <span class="font-semibold">Si se autoriza:</span> {{ efectoDeAutorizar(solicitud) }}
     </p>
     <p v-if="destino" class="wrap-break-word">

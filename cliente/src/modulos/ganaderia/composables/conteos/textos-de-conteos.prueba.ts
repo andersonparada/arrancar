@@ -37,6 +37,7 @@ describe('textos de conteos', () => {
   it('resume el cierre con palabras', () => {
     expect(resumenDeDiferencia(10, null)).toBe('');
     expect(resumenDeDiferencia(10, 10)).toContain('Cuadra');
+    expect(resumenDeDiferencia(10, 10, [{ diferencia: 2 }, { diferencia: -2 }])).toContain('se compensan');
     expect(resumenDeDiferencia(8, 10)).toContain('faltan 2');
     expect(resumenDeDiferencia(12, 10)).toContain('sobran 2');
   });

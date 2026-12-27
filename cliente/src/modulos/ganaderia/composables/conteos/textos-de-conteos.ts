@@ -60,9 +60,16 @@ export function detallesDeConteo(conteo: Conteo | FichaDeConteo): DetalleDeRegis
 }
 
 /** El resumen del cierre en una frase, dicho con palabras de finca. */
-export function resumenDeDiferencia(totalContadas: number, totalEnSistema: number | null): string {
+export function resumenDeDiferencia(
+  totalContadas: number,
+  totalEnSistema: number | null,
+  lineas: readonly { diferencia: number | null }[] = [],
+): string {
   if (totalEnSistema === null) return '';
   const diferencia = totalContadas - totalEnSistema;
+  // Lo que sobra en un corte puede tapar lo que falta en otro.
+  if (diferencia === 0 && lineas.some((linea) => linea.diferencia))
+    return `El total coincide (${totalContadas} cabezas), pero hay faltantes y sobrantes que se compensan: revise cada renglón.`;
   if (diferencia === 0) return `Cuadra: se contaron ${totalContadas} cabezas y el sistema tenía ${totalEnSistema}.`;
   const cuantas = Math.abs(diferencia);
   const que = diferencia < 0 ? 'faltan' : 'sobran';

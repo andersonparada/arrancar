@@ -50,6 +50,7 @@ const volver = { texto: `Volver a ${VENTANAS_GANADERIA.compras.titulo}`, ruta: {
       @quitar="f.quitar"
     />
     <ListaDeEnlaces
+      v-if="!ficha.lineasDeLote?.length"
       titulo="Animales de la compra"
       :elementos="enlacesDeAnimalesDeCompra(ficha.animales, sesion.puede('ganaderia.animales.ver'))"
       vacio="Esta compra ya no tiene animales: se eliminaron al anularla."

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { ChequeraParaPagar, CuentaParaPagar } from '../../servicios/referencias-de-planilla.api';
-import { avisoSinPermisoDeMedios, opcionesDeChequeras, opcionesDeCuentas, unicaOpcion } from './opciones-de-medios';
+import {
+  avisoSinPermisoDeMedios,
+  opcionesDeChequeras,
+  sinDisponibles,
+  opcionesDeCuentas,
+  unicaOpcion,
+} from './opciones-de-medios';
 
 const cuenta = (id: string, nombre: string, extra: Partial<CuentaParaPagar> = {}): CuentaParaPagar => ({
   id,
@@ -84,5 +90,13 @@ describe('avisoSinPermisoDeMedios', () => {
 
   it('el efectivo no depende de Bancos', () => {
     expect(avisoSinPermisoDeMedios('efectivo', { cuentas: false, chequeras: false })).toBeNull();
+  });
+});
+
+describe('sinDisponibles', () => {
+  it('quita cuántos cheques quedan para nombrar la chequera en una frase', () => {
+    expect(sinDisponibles('Cuenta de la finca · 49 cheques disponibles')).toBe('Cuenta de la finca');
+    expect(sinDisponibles('Cuenta de la finca · serie A · 1 cheque disponible')).toBe('Cuenta de la finca · serie A');
+    expect(sinDisponibles('Cuenta de la finca · Banco de Ejemplo')).toBe('Cuenta de la finca · Banco de Ejemplo');
   });
 });

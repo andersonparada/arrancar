@@ -43,7 +43,7 @@ describe('tope de muertes y descartes sin causa', () => {
 
   it('en ovejas toda muerte pide causa', () => {
     expect(topeDelDia(1000, TOPES_POR_OMISION.ovino!)).toBe(0);
-    expect(() => anotar([m('compra', 100)], 1, 'ovino')).toThrow('hasta 0');
+    expect(() => anotar([m('compra', 100)], 1, 'ovino')).toThrow('toda muerte o descarte lleva su causa');
   });
 
   it('cambiar de categoría dentro del lote el mismo día no infla la base', () => {

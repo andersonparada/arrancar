@@ -30,7 +30,7 @@ const ordenadas = (): LineaDeConteo[] => [...props.ficha.lineas].sort((a, b) => 
   <TarjetaBase class="space-y-3">
     <h2 class="font-semibold">{{ ficha.estado === 'cerrado' ? 'Contado contra el sistema' : 'Lo contado' }}</h2>
     <p v-if="ficha.totalEnSistema !== null" class="text-sm" role="status">
-      {{ resumenDeDiferencia(ficha.totalContadas, ficha.totalEnSistema) }}
+      {{ resumenDeDiferencia(ficha.totalContadas, ficha.totalEnSistema, ficha.lineas) }}
     </p>
     <p v-if="!ficha.lineas.length" class="text-sm text-tierra-600 dark:text-tierra-300">
       Este conteo no tiene cabezas contadas.
