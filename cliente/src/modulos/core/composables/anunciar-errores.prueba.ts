@@ -70,6 +70,14 @@ describe('al no poder guardar', () => {
     expect(enfocar).toHaveBeenCalledOnce();
   });
 
+  it('un mensaje vacío no es un error: no mueve la pantalla ni avisa', () => {
+    pantalla('');
+    crearErrores().value = { fotoArchivoId: '' };
+    vi.advanceTimersByTime(0);
+    expect(desplazar).not.toHaveBeenCalled();
+    expect(mensajes()).toEqual([]);
+  });
+
   it('quitar el error de un campo ya corregido no mueve la pantalla', () => {
     pantalla('');
     const errores = crearErrores();

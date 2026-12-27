@@ -57,9 +57,11 @@ let pendientes: string[] = [];
  */
 export function anunciarErrores(errores: Record<string, string>): void {
   if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+  // Un mensaje vacío no es un error: buscarlo daría con cualquier texto en blanco de la pantalla.
+  const nuevos = Object.values(errores).filter(Boolean);
   const programado = pendientes.length > 0;
-  pendientes.push(...Object.values(errores));
-  if (programado) return;
+  pendientes.push(...nuevos);
+  if (programado || !nuevos.length) return;
   setTimeout(() => {
     const mensajes = pendientes;
     pendientes = [];
