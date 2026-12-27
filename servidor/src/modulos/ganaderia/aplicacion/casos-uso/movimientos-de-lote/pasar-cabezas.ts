@@ -16,6 +16,7 @@ import {
   yaCapturado,
 } from './libro-del-lote.js';
 import { exigirLotesCompatibles } from './lotes-compatibles.js';
+import { retiroDelPaso } from './retiro-del-paso.js';
 
 interface Paso {
   loteId: string;
@@ -53,6 +54,7 @@ export class PasarCabezas {
    * entrada unidas, que se anulan juntas. Devuelve el libro del lote de origen.
    * @throws RecursoNoEncontrado, LoteDeOtroManejo, LoteCerrado, FechaFutura, PeriodoCerradoEnGanaderia,
    *   SaldoDeLoteInsuficiente, MovimientoInvalido o ClaveDeCapturaReutilizada.
+   * @throws PasoAntesDeUnaAplicacion o PasoSinRetiro si la fecha dejaría atrás un retiro de carne.
    */
   ejecutar(operador: Operador, { loteId, solicitud }: Paso): Promise<LibroDeLoteDto> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
@@ -81,7 +83,7 @@ export class PasarCabezas {
     exigirCategoria(destino, categoriaDestino);
     const libro = vigentes(await this.dependencias.movimientos.delLote(origen.id.valor));
     exigirSaldoPara(libro, { fecha, categoria, cabezas, tipo: 'paso_salida' });
-    const retiro = await this.dependencias.retiros.deCarne(origen.id.valor, fecha);
+    const retiro = await retiroDelPaso(this.dependencias, { origen, destino }, { fecha, cabezas });
     const filas = filasDelPaso(operador, { origen, destino }, { ...solicitud, retiro });
     await this.dependencias.movimientos.agregar(filas);
   }

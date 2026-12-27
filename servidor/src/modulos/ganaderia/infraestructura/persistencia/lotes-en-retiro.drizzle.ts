@@ -8,6 +8,7 @@ import type {
 } from '../../aplicacion/dto/aplicacion-sanitaria.dto.js';
 import type { RetirosDeLotes } from '../../aplicacion/puertos/retiros-de-lotes.js';
 import { TIPOS_DE_ENTRADA } from '../../dominio/movimiento-de-lote.js';
+import type { Tratamiento } from '../../dominio/pasos-y-retiros.js';
 
 /**
  * Lo que mantiene en retiro a un lote hasta `fecha`: sus aplicaciones vigentes y el retiro que trajeron las cabezas
@@ -34,6 +35,14 @@ export class RetirosDeLotesDrizzle implements RetirosDeLotes {
        where r.lote_id = ${loteId} and r.carne >= ${fecha}::date
        order by r.carne desc limit 1`);
     return rows[0] ?? null;
+  }
+
+  async tratamientosPosteriores(loteId: string, fecha: string): Promise<Tratamiento[]> {
+    const { rows } = await transaccionEnCurso().execute<Tratamiento & Record<string, unknown>>(sql`
+      select a.fecha::text as fecha, a.cabezas from ganaderia.aplicaciones a
+       where a.lote_id = ${loteId} and a.estado = 'vigente' and a.fecha > ${fecha}::date
+       order by a.fecha`);
+    return rows;
   }
 }
 

@@ -48,6 +48,10 @@ const esquemaLineaDeLote = z
 /** Forma de lo que llega al registrar una compra (hasta 1,000 animales); las reglas las revisa el dominio. */
 export const esquemaCompra = z
   .object({
+    claveDeCaptura: z
+      .uuid()
+      .nullish()
+      .transform((valor) => valor ?? null),
     fecha: fechaObligatoria(),
     localidadId: idObligatorio(),
     proveedorId: idOpcional(),

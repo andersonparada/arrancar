@@ -5,7 +5,10 @@ import { CompraInvalida } from '../../../dominio/errores-de-salidas.js';
 import type { Lote } from '../../../dominio/lote.js';
 import { MovimientoDeLote } from '../../../dominio/movimiento-de-lote.js';
 import { exigirQueSePuedaQuitar } from '../../../dominio/saldo-diario.js';
-import type { LineaDeLoteComprada } from '../../dto/compra.dto.js';
+import { exigirClaveConCabezas } from '../../../dominio/reglas-de-compras-y-ventas.js';
+import type { LineaDeLoteComprada, SolicitudDeCompra } from '../../dto/compra.dto.js';
+import { ClaveDeCapturaReutilizada } from '../../errores-de-pesajes.js';
+import { capturaDeDocumento } from '../movimientos-de-lote/captura-de-documento.js';
 import { exigirCategoria, lotesBloqueados, vigentes } from '../movimientos-de-lote/libro-del-lote.js';
 import type { DependenciasDeCompras } from './dependencias-de-compras.js';
 
@@ -21,29 +24,62 @@ function exigirLoteQueReciba(lote: Lote, compra: Compra): void {
   if (fecha < datos.fechaDeInicio) throw new CompraInvalida('La compra es anterior al inicio del lote.');
 }
 
+/**
+ * La compra que ya guardó esta captura, cuando la señal se cortó y la pantalla la repite.
+ * @throws CompraInvalida si lleva cabezas sin clave; ClaveDeCapturaReutilizada si la clave guardó otra cosa.
+ */
+export async function compraYaRegistrada(
+  dependencias: Libro,
+  operador: Operador,
+  { fecha, animales, lineasDeLote: lineas = [], claveDeCaptura }: SolicitudDeCompra,
+): Promise<string | null> {
+  if (lineas.length === 0 || animales.length > 0) return null;
+  const clave = exigirClaveConCabezas(claveDeCaptura, CompraInvalida);
+  const previo = await capturaDeDocumento(operador, dependencias, { clave, fecha, lineas });
+  if (!previo) return null;
+  if (!previo.compraId) throw new ClaveDeCapturaReutilizada();
+  return previo.compraId;
+}
+
+interface Ingreso {
+  compra: Compra;
+  lineas: LineaDeLoteComprada[];
+  claveDeCaptura: string | null;
+}
+
+function entradaPorCompra(
+  operador: Operador,
+  datos: { compra: Compra; linea: LineaDeLoteComprada; claveDeCaptura: string | null; renglon: number },
+): MovimientoDeLote {
+  const { compra, linea, claveDeCaptura, renglon } = datos;
+  const { fecha, localidadId } = compra.instantanea();
+  return MovimientoDeLote.registrar(Identificador.desde(operador.empresaId), {
+    ...linea,
+    fecha,
+    localidadId,
+    tipo: 'compra',
+    detalle: null,
+    compraId: compra.id.valor,
+    claveDeCaptura,
+    renglon,
+  });
+}
+
 /** Suma al libro de cada lote las cabezas compradas. */
 export async function ingresarCabezas(
   dependencias: Libro,
   operador: Operador,
-  { compra, lineas }: { compra: Compra; lineas: LineaDeLoteComprada[] },
+  { compra, lineas, claveDeCaptura }: Ingreso,
 ): Promise<void> {
   if (lineas.length === 0) return;
   const lotes = await lotesBloqueados(
     dependencias,
     lineas.map((l) => l.loteId),
   );
-  const { fecha, localidadId } = compra.instantanea();
   const movimientos = lineas.map((linea, i) => {
     exigirLoteQueReciba(lotes[i]!, compra);
     exigirCategoria(lotes[i]!, linea.categoria);
-    return MovimientoDeLote.registrar(Identificador.desde(operador.empresaId), {
-      ...linea,
-      fecha,
-      localidadId,
-      tipo: 'compra',
-      detalle: null,
-      compraId: compra.id.valor,
-    });
+    return entradaPorCompra(operador, { compra, linea, claveDeCaptura, renglon: i + 1 });
   });
   await dependencias.movimientos.agregar(movimientos);
 }

@@ -24,3 +24,13 @@ export class MortalidadPideCausa extends ReglaDeNegocioInfringida {
 export class MovimientoDeUnDocumento extends ReglaDeNegocioInfringida {
   readonly codigo = 'movimiento_de_un_documento';
 }
+
+/** El paso, con esa fecha, se llevaría cabezas que una aplicación posterior dice haber tratado en el lote. */
+export class PasoAntesDeUnaAplicacion extends ReglaDeNegocioInfringida {
+  readonly codigo = 'paso_antes_de_una_aplicacion';
+}
+
+/** Ya salieron cabezas del lote sin el retiro de carne que ahora se le anota: se anula ese paso primero. */
+export class PasoSinRetiro extends ReglaDeNegocioInfringida {
+  readonly codigo = 'paso_sin_retiro';
+}

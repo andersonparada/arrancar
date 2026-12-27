@@ -59,3 +59,12 @@ export function exigirUnaSolaForma(
 ): void {
   if (animales > 0 === lineas > 0) throw new Invalida('Elija animales o cabezas de lotes, no los dos ni ninguno.');
 }
+
+/** Con cabezas de lote nada frena un reintento (no hay aretes): la captura lleva su clave. */
+export function exigirClaveConCabezas(
+  clave: string | null | undefined,
+  Invalida: new (mensaje: string) => Error,
+): string {
+  if (!clave) throw new Invalida('Falta la clave de captura de la venta o compra de cabezas.');
+  return clave;
+}

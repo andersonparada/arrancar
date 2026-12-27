@@ -3036,8 +3036,14 @@ Decisiones tomadas al programar:
 - Se pasan cabezas entre lotes de la misma finca, especie, propiedad, propietario y porcentaje.
 - Un lote con movimientos no se elimina (se cierra); con cabezas no se cierra.
 - El lote por cabezas todavía no se traslada de finca.
-- Anular una aplicación no quita el retiro que ya se llevaron las cabezas pasadas, ni una aplicación anotada después con
-  fecha atrasada lo agrega: queda del lado seguro lo primero y hay que revisar lo segundo.
+- Anular una aplicación no quita el retiro que ya se llevaron las cabezas pasadas: queda del lado seguro.
+- Una fecha atrasada no deja atrás el retiro (revisión de GAN-Eb1): no se pasan cabezas con fecha anterior a una
+  aplicación si el día de esta ya no habría en el lote las tratadas (`paso_antes_de_una_aplicacion`; la del mismo día
+  viaja con ellas), y no se anota una aplicación con retiro de carne, ni llega uno con un paso, a un lote del que ya
+  salieron cabezas mientras dura (`paso_sin_retiro`: se anula ese paso y se repite).
+- Compra y venta de cabezas exigen `claveDeCaptura`, guardada en cada renglón del libro: repetirla devuelve el documento
+  ya guardado. El reintento se reconoce por lote, fecha, categoría, cabezas y usuario, no por precio ni comprador.
+  Con animales de arete no hace falta.
 
 Pendientes:
 

@@ -9,7 +9,7 @@ import { exigirUnaSolaForma } from '../../../dominio/reglas-de-compras-y-ventas.
 import type { AvisoDeSalida } from '../../dto/compra.dto.js';
 import type { ResultadoDeVenta, SolicitudDeVenta } from '../../dto/venta.dto.js';
 import { animalExistente } from '../animales/dependencias-de-animales.js';
-import { fincaDeLosLotes, sacarCabezas } from './cabezas-de-la-venta.js';
+import { fincaDeLosLotes, sacarCabezas, ventaYaRegistrada } from './cabezas-de-la-venta.js';
 import { CORRELATIVO_DE_VENTAS, type DependenciasDeVentas } from './dependencias-de-ventas.js';
 import { publicarVenta } from './eventos-de-ventas.js';
 import { fichaDeVentaParaElOperador } from './fichas-de-ventas.js';
@@ -27,28 +27,36 @@ export class RegistrarVenta {
    * Registra la venta de ganado y una baja por venta por cada animal (o por cada línea de cabezas de un lote): los saca
    * del hato a esa fecha. Revisa el retiro de
    * carne de cada uno (con `forzarRetiro` y el permiso `ganaderia.retiros.forzar` se acepta, con auditoría). La venta
-   * queda sin documento hasta que se ligue (aviso desde el día siguiente). Los avisos no bloquean.
+   * queda sin documento hasta que se ligue (aviso desde el día siguiente). Los avisos no bloquean. Con cabezas exige
+   * `claveDeCaptura`: repetirla devuelve la venta ya guardada.
    * @throws PeriodoCerradoEnGanaderia si la fecha cae dentro del cierre de Ganadería.
    * @throws FechaFutura si la fecha es posterior a hoy.
    * @throws RecursoNoEncontrado si algún animal o el comprador no existen o no se ven.
    * @throws AnimalesDeVariasFincas si los animales están en varias fincas.
    * @throws VentaInvalida si el peso, el precio, la guía o el comprador no cumplen las reglas.
    * @throws AnimalDadoDeBaja, AnimalEnRetiro, MotivoMuyCorto o AccesoDenegado si un animal no puede salir así.
+   * @throws ClaveDeCapturaReutilizada si la clave ya guardó otra cosa.
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeVenta): Promise<ResultadoDeVenta> {
-    const { unidadDeTrabajo, reloj, cierre } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      exigirFechaNoFutura(solicitud.fecha, await reloj.hoy(operador), 'Fecha de la venta');
-      await cierre.exigirAbierto(solicitud.fecha);
-      const venta = await this.crear(operador, solicitud);
-      const avisos = [
-        ...(await this.sacarAnimales(operador, { venta, solicitud })),
-        ...(await sacarCabezas(this.dependencias, operador, { venta, solicitud })),
-      ];
-      await publicarVenta(this.dependencias, operador, { venta, evento: VentaDeGanadoRegistrada });
-      const ficha = await fichaDeVentaParaElOperador(this.dependencias, operador, venta.id.valor);
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      const previa = await ventaYaRegistrada(this.dependencias, operador, solicitud);
+      const { ventaId, avisos } = previa ? { ventaId: previa, avisos: [] } : await this.registrar(operador, solicitud);
+      const ficha = await fichaDeVentaParaElOperador(this.dependencias, operador, ventaId);
       return { venta: ficha, avisos: [AVISO_SIN_DOCUMENTO, ...avisos, ...avisosDeLaGuia(solicitud)] };
     });
+  }
+
+  private async registrar(operador: Operador, solicitud: SolicitudDeVenta) {
+    const { reloj, cierre } = this.dependencias;
+    exigirFechaNoFutura(solicitud.fecha, await reloj.hoy(operador), 'Fecha de la venta');
+    await cierre.exigirAbierto(solicitud.fecha);
+    const venta = await this.crear(operador, solicitud);
+    const avisos = [
+      ...(await this.sacarAnimales(operador, { venta, solicitud })),
+      ...(await sacarCabezas(this.dependencias, operador, { venta, solicitud })),
+    ];
+    await publicarVenta(this.dependencias, operador, { venta, evento: VentaDeGanadoRegistrada });
+    return { ventaId: venta.id.valor, avisos };
   }
 
   /** La venta sale de la finca de los animales; el comprador se lee de Terceros (el nombre sale de su registro). */
@@ -61,7 +69,7 @@ export class RegistrarVenta {
       : await this.fincaDeLosAnimales(solicitud.animalIds);
     const cliente = solicitud.clienteId ? await terceros.nombreDe(solicitud.clienteId) : (solicitud.cliente ?? '');
     const { numero, anio } = await correlativos.siguiente(CORRELATIVO_DE_VENTAS, solicitud.fecha);
-    const { animalIds, forzarRetiro, lineasDeLote: _lineas, ...datos } = solicitud;
+    const { animalIds, forzarRetiro, lineasDeLote: _lineas, claveDeCaptura: _clave, ...datos } = solicitud;
     const venta = Venta.registrar(Identificador.desde(operador.empresaId), {
       ...datos,
       cliente,

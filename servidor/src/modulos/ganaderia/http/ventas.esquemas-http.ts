@@ -31,6 +31,10 @@ const esquemaLineaDeLote = z
 /** Forma de lo que llega al registrar una venta (hasta 1,000 animales); las reglas las revisa el dominio. */
 export const esquemaVenta = z
   .object({
+    claveDeCaptura: z
+      .uuid()
+      .nullish()
+      .transform((valor) => valor ?? null),
     fecha: fechaObligatoria(),
     animalIds: z.array(z.uuid()).max(MAXIMO_DE_ANIMALES_POR_SOLICITUD).default([]),
     lineasDeLote: z.array(esquemaLineaDeLote).max(100).optional(),

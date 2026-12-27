@@ -95,6 +95,7 @@ const salidasDe = (bajas: DependenciasDeBajas) => ({
   salidas: new SalidasDelHato(bajas),
   cabezas: new SalidaPedidaDeLote(bajas),
   lotes: bajas.lotes,
+  movimientos: bajas.movimientos,
 });
 
 const dependenciasDeVentas = (): DependenciasDeVentas => {

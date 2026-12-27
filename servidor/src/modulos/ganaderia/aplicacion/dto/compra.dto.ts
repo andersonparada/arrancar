@@ -74,6 +74,8 @@ export interface LineaDelLibroSolicitada {
 }
 
 export interface SolicitudDeCompra {
+  /** Obligatoria con cabezas de lote: repetirla no las cuenta dos veces. */
+  claveDeCaptura?: string | null;
   fecha: string;
   localidadId: string;
   proveedorId: string | null;

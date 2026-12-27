@@ -8,7 +8,7 @@ import { exigirUnaSolaForma } from '../../../dominio/reglas-de-compras-y-ventas.
 import { CompraInvalida } from '../../../dominio/errores-de-salidas.js';
 import { PROPIEDAD_PROPIA } from '../../../dominio/propiedad.js';
 import type { AvisoDeSalida, ResultadoDeCompra, SolicitudDeCompra } from '../../dto/compra.dto.js';
-import { ingresarCabezas } from './cabezas-de-la-compra.js';
+import { compraYaRegistrada, ingresarCabezas } from './cabezas-de-la-compra.js';
 import { CORRELATIVO_DE_COMPRAS, type DependenciasDeCompras } from './dependencias-de-compras.js';
 import { publicarCompra } from './eventos-de-compras.js';
 import { fichaDeCompraParaElOperador, ligarLineasDelLibro } from './fichas-de-compras.js';
@@ -22,7 +22,7 @@ export class RegistrarCompra {
 
   /**
    * Registra la compra de ganado y da de alta a sus animales (o, con `lineasDeLote`, suma las cabezas a lotes propios de
-   * la finca). Sus animales se dan de alta (origen `compra`, propiedad de la empresa) en la finca y la
+   * la finca; exige `claveDeCaptura`, y repetirla devuelve la compra ya guardada). Sus animales se dan de alta (origen `compra`, propiedad de la empresa) en la finca y la
    * fecha de la compra, con las mismas reglas del alta de un animal. Las líneas del Libro de compras se ligan si se
    * dan. Si la empresa está en el régimen general y no hay línea del libro, avisa de la factura especial.
    * @throws PeriodoCerradoEnGanaderia si la fecha cae dentro del cierre de Ganadería.
@@ -30,25 +30,35 @@ export class RegistrarCompra {
    * @throws CompraInvalida si las cabezas, el peso, el precio, la guía o el vendedor no cumplen las reglas.
    * @throws RecursoNoEncontrado si la finca, el vendedor, una línea del libro o algo de un animal no existen o no se ven.
    * @throws LineaDelLibroYaLigada si una línea del libro ya alimenta otra compra.
+   * @throws ClaveDeCapturaReutilizada si la clave ya guardó otra cosa.
    * @throws las del alta de un animal (arete repetido, categoría, especie no habilitada…).
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeCompra): Promise<ResultadoDeCompra> {
-    const { unidadDeTrabajo, hato } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      exigirFechaNoFutura(solicitud.fecha, await hato.reloj.hoy(operador), 'Fecha de la compra');
-      await hato.cierre.exigirAbierto(solicitud.fecha);
-      const compra = await this.crear(operador, solicitud);
-      await ingresarCabezas(this.dependencias, operador, { compra, lineas: solicitud.lineasDeLote ?? [] });
-      const avisos = await this.darDeAltaAlGanado(operador, { compra, solicitud });
-      const compraId = compra.id.valor;
-      await ligarLineasDelLibro(this.dependencias, { compraId, nuevas: solicitud.lineasDelLibro });
-      const lineas = await this.dependencias.consultas.lineas(compraId);
-      await publicarCompra(this.dependencias, operador, { compra, evento: CompraDeGanadoRegistrada, lineas });
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      const previa = await compraYaRegistrada(this.dependencias, operador, solicitud);
+      const { compraId, avisos } = previa
+        ? { compraId: previa, avisos: [] }
+        : await this.registrar(operador, solicitud);
       return {
         compra: await fichaDeCompraParaElOperador(this.dependencias, operador, compraId),
         avisos: await this.avisos(operador, solicitud, avisos),
       };
     });
+  }
+
+  private async registrar(operador: Operador, solicitud: SolicitudDeCompra) {
+    const { hato } = this.dependencias;
+    exigirFechaNoFutura(solicitud.fecha, await hato.reloj.hoy(operador), 'Fecha de la compra');
+    await hato.cierre.exigirAbierto(solicitud.fecha);
+    const compra = await this.crear(operador, solicitud);
+    const { lineasDeLote: cabezas = [], claveDeCaptura = null } = solicitud;
+    await ingresarCabezas(this.dependencias, operador, { compra, lineas: cabezas, claveDeCaptura });
+    const avisos = await this.darDeAltaAlGanado(operador, { compra, solicitud });
+    const compraId = compra.id.valor;
+    await ligarLineasDelLibro(this.dependencias, { compraId, nuevas: solicitud.lineasDelLibro });
+    const lineas = await this.dependencias.consultas.lineas(compraId);
+    await publicarCompra(this.dependencias, operador, { compra, evento: CompraDeGanadoRegistrada, lineas });
+    return { compraId, avisos };
   }
 
   /** La compra va a una finca que el operador ve; el vendedor se lee de Terceros (el nombre sale de su registro). */
@@ -61,7 +71,7 @@ export class RegistrarCompra {
       ? await hato.terceros.nombreDe(solicitud.proveedorId)
       : (solicitud.proveedor ?? '');
     const { numero, anio } = await correlativos.siguiente(CORRELATIVO_DE_COMPRAS, solicitud.fecha);
-    const { animales, lineasDelLibro, lineasDeLote: _lineas, ...datos } = solicitud;
+    const { animales, lineasDelLibro, lineasDeLote: _lineas, claveDeCaptura: _clave, ...datos } = solicitud;
     const compra = Compra.registrar(Identificador.desde(operador.empresaId), {
       ...datos,
       proveedor,

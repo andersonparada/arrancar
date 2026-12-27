@@ -57,6 +57,8 @@ export interface LineaDeLoteVendida {
 
 /** Lo que cambia de un animal al venderse; el peso, el precio y la guía son de toda la venta. */
 export interface SolicitudDeVenta {
+  /** Obligatoria con cabezas de lote: repetirla no las cuenta dos veces. */
+  claveDeCaptura?: string | null;
   fecha: string;
   animalIds: string[];
   /** Cabezas de lotes por cabezas; una venta lleva esto o animales, no los dos. */

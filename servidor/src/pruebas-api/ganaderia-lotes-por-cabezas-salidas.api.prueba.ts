@@ -17,6 +17,7 @@ beforeAll(async () => {
 
 const comprar = (loteId: string, cabezas: number, cambios: Record<string, unknown> = {}) =>
   e.propietario.post(COMPRAS, {
+    claveDeCaptura: randomUUID(),
     fecha: '2026-02-01',
     localidadId: e.finca,
     proveedor: 'Incubadora',
@@ -26,6 +27,7 @@ const comprar = (loteId: string, cabezas: number, cambios: Record<string, unknow
 
 const vender = (loteId: string, cabezas: number, cambios: Record<string, unknown> = {}) =>
   e.propietario.post(VENTAS, {
+    claveDeCaptura: randomUUID(),
     fecha: '2026-03-01',
     cliente: 'Coyote',
     lineasDeLote: [{ loteId, categoria: 'oveja', cabezas }],
@@ -118,6 +120,45 @@ describe('compra, venta y baja de cabezas', () => {
     ).toBe('devolucion_solo_de_ganado_ajeno');
     await e.propietario.post(`${BAJAS}/${baja.cuerpo.baja.id}/anulacion`, motivo);
     expect(await saldos(lote)).toEqual([{ categoria: 'oveja', cabezas: 20 }]);
+  });
+});
+
+describe('reintento por mala señal de una compra o una venta de cabezas', () => {
+  const lineas = (loteA: string, loteB: string, cabezas: number) =>
+    [loteA, loteB].map((loteId) => ({ loteId, categoria: 'oveja', cabezas }));
+  const total = async (ruta: string) => (await e.propietario.get(ruta)).cuerpo.length as number;
+
+  it('repetir la compra y la venta de dos líneas deja un solo documento y un solo movimiento', async () => {
+    const [loteA, loteB] = [await e.lote(), await e.lote()];
+    const [compras, ventas] = [await total(COMPRAS), await total(VENTAS)];
+    const lineasDeCompra = lineas(loteA, loteB, 50).map((linea) => ({ ...linea, pesoTotalKg: null }));
+    const deCompra = { claveDeCaptura: randomUUID(), lineasDeLote: lineasDeCompra };
+    const deVenta = { claveDeCaptura: randomUUID(), lineasDeLote: lineas(loteA, loteB, 20) };
+
+    const compradas = [await comprar(loteA, 50, deCompra), await comprar(loteA, 50, deCompra)];
+    const vendidas = await Promise.all([vender(loteA, 20, deVenta), vender(loteA, 20, deVenta)]);
+    vendidas.push(await vender(loteA, 20, deVenta));
+
+    expect(compradas.map((r) => r.estado)).toEqual([201, 201]);
+    expect(vendidas.map((r) => r.estado)).toEqual([201, 201, 201]);
+    expect(compradas[1]!.cuerpo.compra.id).toBe(compradas[0]!.cuerpo.compra.id);
+    expect(new Set(vendidas.map((r) => r.cuerpo.venta.id)).size).toBe(1);
+    expect([await total(COMPRAS), await total(VENTAS)]).toEqual([compras + 1, ventas + 1]);
+    for (const lote of [loteA, loteB]) expect(await saldos(lote)).toEqual([{ categoria: 'oveja', cabezas: 30 }]);
+  });
+
+  it('sin clave no guarda, y la misma clave con otro contenido se rechaza', async () => {
+    const lote = await e.lote();
+    const clave = { claveDeCaptura: randomUUID() };
+    await comprar(lote, 10, clave);
+
+    expect((await comprar(lote, 5, { claveDeCaptura: null })).cuerpo.error.codigo).toBe('compra_invalida');
+    expect((await vender(lote, 1, { claveDeCaptura: null })).cuerpo.error.codigo).toBe('venta_invalida');
+    expect((await comprar(lote, 11, clave)).cuerpo.error.codigo).toBe('clave_de_captura_reutilizada');
+    expect((await vender(lote, 10, { ...clave, fecha: '2026-02-01' })).cuerpo.error.codigo).toBe(
+      'clave_de_captura_reutilizada',
+    );
+    expect(await saldos(lote)).toEqual([{ categoria: 'oveja', cabezas: 10 }]);
   });
 });
 

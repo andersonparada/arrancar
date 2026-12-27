@@ -82,3 +82,54 @@ describe('sanidad de un lote por cabezas', () => {
     expect((await enRetiro()).map((fila) => fila.loteId)).not.toContain(lote);
   });
 });
+
+describe('una fecha atrasada no deja atrás el retiro de carne', () => {
+  const pasar = (origen: string, destino: string, cambios: Record<string, unknown>) =>
+    e.propietario.post(`${LOTES}/${origen}/pasos`, {
+      loteDestinoId: destino,
+      categoria: 'oveja',
+      cabezas: 100,
+      claveDeCaptura: randomUUID(),
+      ...cambios,
+    });
+
+  const conCien = async (): Promise<string> => {
+    const lote = await e.lote();
+    await e.entrada(lote, { cabezas: 100 });
+    return lote;
+  };
+
+  it('no pasa cabezas con fecha anterior a la aplicación que las trató; desde ese día se llevan el retiro', async () => {
+    const [origen, destino] = [await conCien(), await e.lote()];
+    await aplicar(origen, { fecha: '2026-04-10', cabezas: 100 });
+
+    const atrasado = await pasar(origen, destino, { fecha: '2026-04-09' });
+    const delDia = await pasar(origen, destino, { fecha: '2026-04-10' });
+
+    expect(atrasado.cuerpo.error.codigo).toBe('paso_antes_de_una_aplicacion');
+    expect(delDia.estado, JSON.stringify(delDia.cuerpo)).toBeLessThan(300);
+  });
+
+  it('no anota una aplicación con retiro si desde su fecha ya salieron cabezas sin él', async () => {
+    const [origen, destino] = [await conCien(), await e.lote()];
+    await pasar(origen, destino, { fecha: '2026-04-02', cabezas: 40 });
+
+    const conRetiro = await aplicar(origen, { fecha: '2026-04-01', cabezas: 100 });
+    const sinRetiro = await aplicar(origen, { fecha: '2026-04-01', cabezas: 100, diasDeRetiroDeCarne: 0 });
+    const vencido = await aplicar(origen, { fecha: '2026-03-01', cabezas: 100, diasDeRetiroDeCarne: 5 });
+
+    expect(conRetiro.cuerpo.error.codigo).toBe('paso_sin_retiro');
+    expect(sinRetiro.estado, JSON.stringify(sinRetiro.cuerpo)).toBe(201);
+    expect(vencido.estado, JSON.stringify(vencido.cuerpo)).toBe(201);
+  });
+
+  it('no mete retiro, con fecha atrasada, a un lote del que ya salieron cabezas', async () => {
+    const [origen, destino, tercero] = [await conCien(), await conCien(), await e.lote()];
+    await aplicar(origen, { fecha: '2026-04-01', cabezas: 100 });
+    await pasar(destino, tercero, { fecha: '2026-04-05', cabezas: 10 });
+
+    const atrasado = await pasar(origen, destino, { fecha: '2026-04-03' });
+
+    expect(atrasado.cuerpo.error.codigo).toBe('paso_sin_retiro');
+  });
+});

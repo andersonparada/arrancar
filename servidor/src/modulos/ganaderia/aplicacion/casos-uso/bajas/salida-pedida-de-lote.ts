@@ -16,6 +16,8 @@ import { SalidasDeLote, type SalidaDeCabezas } from './salidas-de-lote.js';
 /** Lo que se pide para sacar cabezas de un lote, sea una venta o cualquier otra baja. */
 export type CabezasPedidas = Omit<SalidaDeCabezas, 'lote' | 'renglon' | 'retiroForzado'> & {
   loteId: string;
+  /** La línea de la captura, cuando una venta saca de varios lotes con la misma clave. */
+  renglon?: number;
   forzarRetiro: { motivo: string } | null;
 };
 
@@ -49,7 +51,7 @@ export class SalidaPedidaDeLote {
     const baja = await this.salidas.registrar(operador, {
       ...salida,
       lote: lote!,
-      renglon: 1,
+      renglon: salida.renglon ?? 1,
       retiroForzado: autorizacion !== null,
     });
     if (autorizacion)

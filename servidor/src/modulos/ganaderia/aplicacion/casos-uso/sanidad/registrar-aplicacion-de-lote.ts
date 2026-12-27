@@ -5,6 +5,7 @@ import { SaldoDeLoteInsuficiente } from '../../../dominio/errores-de-movimientos
 import { ProductoSanitarioInactivo } from '../../../dominio/errores-de-sanidad.js';
 import { exigirFechaNoFutura } from '../../../dominio/fecha-no-futura.js';
 import type { Lote } from '../../../dominio/lote.js';
+import { exigirSinPasosSinRetiro } from '../../../dominio/pasos-y-retiros.js';
 import type { ProductoSanitario } from '../../../dominio/producto-sanitario.js';
 import { exigirRetiroConfirmado } from '../../../dominio/retiro.js';
 import { saldoAl } from '../../../dominio/saldo-diario.js';
@@ -36,6 +37,7 @@ export class RegistrarAplicacionDeLote {
    * Aplica un producto a cabezas de un lote por cabezas; su retiro vale para todo el lote.
    * @throws RecursoNoEncontrado, LoteDeOtroManejo, LoteCerrado, FechaFutura o ProductoSanitarioInactivo.
    * @throws SaldoDeLoteInsuficiente si el lote no tenía tantas cabezas ese día.
+   * @throws PasoSinRetiro si ya salieron cabezas del lote desde esa fecha y se fueron sin el retiro.
    * @throws RetiroSinConfirmar, AplicacionInvalida o ClaveDeCapturaReutilizada.
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeAplicacionDeLote): Promise<AplicacionRegistradaDto> {
@@ -68,7 +70,8 @@ export class RegistrarAplicacionDeLote {
     return aplicacion.id.valor;
   }
 
-  private async exigirQuePuedaAplicarse(operador: Operador, { solicitud, lote, producto }: Pedido): Promise<void> {
+  private async exigirQuePuedaAplicarse(operador: Operador, pedido: Pedido): Promise<void> {
+    const { solicitud, datos, lote, producto } = pedido;
     const { reloj, movimientos } = this.dependencias;
     const { especie, fechaDeInicio } = lote.instantanea();
     lote.exigirAbierto();
@@ -85,6 +88,9 @@ export class RegistrarAplicacionDeLote {
       throw new SaldoDeLoteInsuficiente(`El lote tenía ${habia} cabezas el ${solicitud.fecha}.`, {
         disponibles: habia,
       });
+    const { retiroDeCarneHasta: hasta } = datos;
+    const { codigo } = lote.instantanea();
+    if (hasta) exigirSinPasosSinRetiro(libro, { desde: solicitud.fecha, hasta, codigo });
   }
 
   private async reintento(
