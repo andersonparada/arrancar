@@ -1,3 +1,4 @@
+import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
 import { CODIGO_SIN_REGLA } from '../../../dominio/hechos/errores-de-hechos.js';
 import { despuesDeArmar } from '../../../dominio/hechos/momento-de-la-apertura.js';
 import {
@@ -42,6 +43,10 @@ const DETALLE_DE_LA_REAPERTURA =
 const DETALLE_DE_LA_REAPERTURA_DE_LA_APERTURA =
   'La apertura ya incluía la liquidación que se reabrió, y eso no se corrige solo. Pida al contador la partida que la ' +
   'quite y después márquelo como resuelto.';
+
+const DETALLE_DEL_BANCO_EN_LA_APERTURA =
+  'La apertura trae el anticipo por liquidar, pero también el depósito o reembolso que después se anuló en Bancos. ' +
+  'Pida al contador la partida que quite solo ese movimiento del banco y después márquelo como resuelto.';
 
 type Dependencias = Pick<DependenciasDeHechos, 'pendientes' | 'catalogo'>;
 
@@ -95,8 +100,16 @@ async function reapertura(
   const ultima = liquidaciones.filter((una) => (una.evento.numero ?? 0) < (evento.numero ?? Infinity)).at(-1);
   if (!ultima || !(ultima.resueltoAMano || laAsientaElContador(ultima.evento))) return null;
   if (ultima.estado !== 'anterior_al_inicio') return porRevertir(DETALLE_DE_LA_REAPERTURA);
-  // Reabierta también antes del inicio, la apertura ya trae el anticipo por liquidar: no hay nada que quitar.
-  const quedoEnLaApertura =
-    datosDelEvento<{ fecha: string }>(evento).fecha < contexto.fechaDeInicio && !despuesDeArmar(evento, contexto);
-  return quedoEnLaApertura ? null : porRevertir(DETALLE_DE_LA_REAPERTURA_DE_LA_APERTURA);
+  if (despuesDeArmar(evento, contexto)) return porRevertir(DETALLE_DE_LA_REAPERTURA_DE_LA_APERTURA);
+  return quedaElBancoSinSuInverso(evento, contexto) ? porRevertir(DETALLE_DEL_BANCO_EN_LA_APERTURA) : null;
+}
+
+/**
+ * Reabierta antes de armar, la apertura ya trae el anticipo por liquidar. Solo sobra el depósito o el reembolso cuando
+ * su inverso tiene fecha desde el inicio, porque la apertura no lo trae.
+ */
+function quedaElBancoSinSuInverso(evento: EventoParaRegla, { fechaDeInicio }: ContextoDeReglas): boolean {
+  const { fecha, anulacionEnBancos } =
+    datosDelEvento<EventosDominio['cuentas-por-liquidar.anticipo_reabierto']>(evento);
+  return anulacionEnBancos === 'con_inverso' && fecha >= fechaDeInicio;
 }

@@ -10285,8 +10285,9 @@ artículos de ley.
 - El ejemplo del flete se probó sobre una compra: Q400 = puente; Q300 inventario y Q100 transitoria.
 - (Revisión) La liquidación con «renta del trabajo» es un movimiento sin regla (con su código propio), no un error de la
   regla: la de antes de F, que la apertura ya incluye, queda `anterior_al_inicio` sin pedir partida; la registrada con la
-  apertura ya armada sigue pendiente. Al reabrir la primera desde F (o tarde), el aviso pide la partida que la quite; si
-  se reabrió antes de F, no avisa.
+  apertura ya armada sigue pendiente. Al reabrir la primera con la apertura ya armada, el aviso pide la partida que la
+  quite. Reabierta antes de armar, la apertura ya trae el anticipo por liquidar y no se pide nada, salvo que el depósito o
+  el reembolso se haya anulado con inverso desde F: el aviso pide quitar solo ese movimiento del banco.
 
 **Pendientes**
 - Que `contador-guatemala` confirme los textos al revisar r1.

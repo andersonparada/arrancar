@@ -112,10 +112,19 @@ describe('la contabilidad empieza después que la empresa', () => {
     despues = await prepararEmpresa('rentaantesdelinicio', 5);
   });
 
-  it('la liquidación anterior al inicio no pide partida; al reabrirla pide la que la quite', async () => {
+  it('reabrir desde el inicio antes de armar la apertura no pide partida', async () => {
+    const anticipoId = await liquidadoComoRenta(despues, ANTES_DEL_INICIO);
+
+    await reabrir(anticipoId, despues);
+
+    expect(await pendientes(despues)).toEqual([]);
+  });
+
+  it('la liquidación anterior al inicio no pide partida; reabierta tras armar, pide la que la quite', async () => {
     const anticipoId = await liquidadoComoRenta(despues, ANTES_DEL_INICIO);
     expect(await pendientes(despues)).toEqual([]);
 
+    await darPorArmadaLaApertura(despues.anticipos.cuenta);
     await reabrir(anticipoId, despues);
 
     const [reapertura, ...otros] = await pendientes(despues);
