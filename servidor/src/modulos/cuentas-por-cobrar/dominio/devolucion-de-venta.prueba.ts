@@ -91,6 +91,21 @@ describe('devolución de parte de una venta', () => {
     expect(() => planearDevolucion([combo, parte], [{ lineaId: 'k', cantidad: '0.5' }])).toThrow('solo entero');
   });
 
+  it('un combo con un componente por descargar no se devuelve', () => {
+    const combo = linea({
+      ...{ lineaId: 'k', tipo: 'combo', cantidad: 20_000, totalCentavos: 5_000 },
+      ...{ estadoDeDescarga: 'no_aplica', salidas: [] },
+    });
+    const parte = linea({
+      ...{ lineaId: 'p', lineaDeComboId: 'k', descripcion: 'Saco', cantidad: 40_000 },
+      ...{ estadoDeDescarga: 'pendiente', salidas: [] },
+    });
+
+    expect(() => planearDevolucion([combo, parte], [{ lineaId: 'k', cantidad: '1' }])).toThrow(
+      '«Saco» está por descargar',
+    );
+  });
+
   it('primero baja lo que se debe de la venta', () => {
     expect(repartirEntreDeudaYSobrante(33_600, 12_000)).toEqual({ aLaDeuda: 12_000, sobrante: 21_600 });
     expect(repartirEntreDeudaYSobrante(33_600, 112_000)).toEqual({ aLaDeuda: 33_600, sobrante: 0 });

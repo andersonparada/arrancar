@@ -54,6 +54,13 @@ export function montoDeLaParte(linea: LineaVendida, cantidad: number): number {
   return dividir(BigInt(linea.totalCentavos) * acumulado, BigInt(linea.cantidad)) - linea.devueltaCentavos;
 }
 
+/** Lo que no ha salido del inventario no puede volver: descargarlo después sacaría lo devuelto. */
+function exigirDescargada({ estadoDeDescarga, descripcion }: LineaVendida): void {
+  if (estadoDeDescarga === 'pendiente') {
+    throw new DevolucionDeVentaInvalida(`«${descripcion}» está por descargar: descárguela primero.`);
+  }
+}
+
 const esComponente = (linea: LineaVendida): boolean => linea.lineaDeComboId !== null;
 
 function exigirCantidad(linea: LineaVendida, cantidad: number): void {
@@ -61,9 +68,7 @@ function exigirCantidad(linea: LineaVendida, cantidad: number): void {
   if (cantidad > linea.cantidad - linea.devueltaCantidad) {
     throw new CantidadMayorQueLoPorDevolver(`De «${linea.descripcion}» queda menos por devolver de lo que pide.`);
   }
-  if (linea.estadoDeDescarga === 'pendiente') {
-    throw new DevolucionDeVentaInvalida(`«${linea.descripcion}» está por descargar: descárguela primero.`);
-  }
+  exigirDescargada(linea);
 }
 
 /** De la unidad vendida a la base, por la proporción entre lo que salió y lo vendido. */
@@ -151,6 +156,7 @@ function filasDelCombo({ combo, pedida, componentes, todas }: ComboPedido) {
   return [...todas.values()]
     .filter((linea) => linea.lineaDeComboId === combo.lineaId)
     .flatMap((linea) => {
+      exigirDescargada(linea);
       const parte = dividir(BigInt(linea.cantidad) * BigInt(cantidad), BigInt(combo.cantidad));
       const elegida = componentes.find((c) => c.lineaId === linea.lineaId);
       const lotes = elegida?.lotes;
