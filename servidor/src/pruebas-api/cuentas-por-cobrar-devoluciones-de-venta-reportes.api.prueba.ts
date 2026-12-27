@@ -4,7 +4,12 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { anularDevolucion, devolver, pedidoDeDevolucion, permitirDevolver } from './ventas-con-devolucion.soporte.js';
-import { articuloALaVenta, prepararDescarga, vender, type EscenarioConDescarga } from './ventas-con-descarga.soporte.js';
+import {
+  articuloALaVenta,
+  prepararDescarga,
+  vender,
+  type EscenarioConDescarga,
+} from './ventas-con-descarga.soporte.js';
 import { P, VENTAS } from './ventas-y-cobros.soporte.js';
 
 const entorno = usarEntornoApi();

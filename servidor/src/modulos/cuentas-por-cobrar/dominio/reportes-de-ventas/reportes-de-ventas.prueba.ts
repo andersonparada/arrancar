@@ -56,21 +56,9 @@ const totales = ({ totales }: { totales: { clave: string; valor: string }[] }) =
   Object.fromEntries(totales.map(({ clave, valor }) => [clave, valor]));
 
 describe('ventas del período', () => {
-  const armar = (ventas: VentaLeida[], extra: { verControl?: boolean; sinFiltrar?: VentaLeida[] } = {}) =>
+  type Extra = Partial<Parameters<typeof armarVentasDelPeriodo>[0]>;
+  const armar = (ventas: VentaLeida[], extra: Extra = {}) =>
     armarVentasDelPeriodo({ rango: RANGO, ventas, clase: 'todas', verControl: true, ...extra });
-
-  it('lo devuelto resta en la fecha de la devolución; anular la devolución lo vuelve a sumar en la suya', () => {
-    const deEnero = venta({ fecha: '2026-01-10', fechaDeEntrega: '2026-01-10' });
-    const devuelta = {
-      ...{ fecha: '2026-02-05', fechaDeAnulacion: null, numero: '2026-1', motivo: 'Roto', venta: deEnero },
-      ...{ totalCentavos: 2500, aLaDeudaCentavos: 0, entregadoCentavos: 2500, aFavorCentavos: 0 },
-    };
-    const anulada = { ...devuelta, fecha: '2026-01-20', fechaDeAnulacion: '2026-02-08', totalCentavos: 1000 };
-
-    const reporte = armar([venta()], { devoluciones: [devuelta, anulada] });
-
-    expect(totales(reporte)).toMatchObject({ ventas: '1', vendido: '100.00', devuelto: '15.00', neto: '85.00' });
-  });
 
   it('una venta de enero anulada en febrero resta en febrero y un pedido sin entregar no cuenta', () => {
     const reporte = armar([
@@ -78,9 +66,8 @@ describe('ventas del período', () => {
       venta({ fechaDeEntrega: '2026-01-10', fechaDeAnulacion: '2026-02-02', totalCentavos: 3000 }),
       venta({ fechaDeEntrega: null }),
     ]);
-    expect(totales(reporte)).toEqual({
-      ...{ ventas: '1', vendido: '100.00', anulado: '30.00', devuelto: '0.00', neto: '70.00' },
-    });
+    const sinDevoluciones = { ventas: '1', vendido: '100.00', anulado: '30.00', devuelto: '0.00', neto: '70.00' };
+    expect(totales(reporte)).toEqual(sinDevoluciones);
   });
 
   it('«Por día» resta lo anulado el día de la anulación, no el de la entrega', () => {

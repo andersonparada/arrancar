@@ -42,6 +42,8 @@ describe('la lista de ventas', () => {
       conFactura: false,
       nombreDelCliente: 'Cliente de mostrador',
       total: expect.any(String),
+      devuelto: '0.00',
+      neto: expect.any(String),
       estado: 'vigente',
       entrega: 'entregada',
     });
