@@ -112,12 +112,14 @@ export class DestinoDelFaltanteDesconocido extends ReglaDeNegocioInfringida {
   }
 }
 
+export const CODIGO_DE_LO_NO_LIQUIDADO_SIN_REGLA = 'destino_de_lo_no_liquidado_sin_regla';
+
 /**
  * Lo que un anticipo dejó sin liquidar va a «renta del trabajo» (sueldo gravado, con el ISR en la planilla): no hay un rol
  * de cuenta para ese sueldo mientras no exista Planilla. El hecho queda con error y el contador lo asienta a mano.
  */
 export class DestinoDeLoNoLiquidadoSinRegla extends ReglaDeNegocioInfringida {
-  readonly codigo = 'destino_de_lo_no_liquidado_sin_regla';
+  readonly codigo = CODIGO_DE_LO_NO_LIQUIDADO_SIN_REGLA;
 
   constructor(destino: string) {
     super(

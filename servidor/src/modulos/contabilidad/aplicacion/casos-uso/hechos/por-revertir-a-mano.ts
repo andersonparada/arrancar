@@ -1,6 +1,10 @@
 import { CODIGO_SIN_REGLA } from '../../../dominio/hechos/errores-de-hechos.js';
-import type { ContextoDeReglas, OrigenDePartida } from '../../../dominio/hechos/plan-de-hecho.js';
+import type { ContextoDeReglas, EventoParaRegla, OrigenDePartida } from '../../../dominio/hechos/plan-de-hecho.js';
 import { RECURSO_DE_COBROS } from '../../../dominio/hechos/reglas/cobros.js';
+import {
+  laAsientaElContador,
+  RECURSO_DE_LIQUIDACIONES_DE_ANTICIPOS,
+} from '../../../dominio/hechos/reglas/cuentas-por-liquidar-liquidacion.js';
 import {
   RECURSO_DE_AJUSTES,
   RECURSO_DE_DEPOSITOS,
@@ -25,6 +29,25 @@ const DETALLE =
   'Lo que se anuló no se registró solo. Si hizo una partida a mano, revérsela; después márquelo como resuelto ' +
   '(y también el registro original, si sigue pendiente).';
 
+const DETALLE_DE_LA_REAPERTURA =
+  'La liquidación que se reabrió no se registra sola. Si hizo una partida a mano, revérsela; después márquelo como ' +
+  'resuelto (y también la liquidación, si sigue pendiente).';
+
+type Dependencias = Pick<DependenciasDeHechos, 'pendientes' | 'catalogo'>;
+
+interface Anulacion {
+  origen: OrigenDePartida;
+  /** El evento que anula o reabre. */
+  evento: EventoParaRegla;
+}
+
+const porRevertir = (detalle: string): Generado => ({
+  estado: 'con_error',
+  errorCodigo: CODIGO_SIN_REGLA,
+  detalle,
+  reprocesar: [],
+});
+
 /**
  * Anular algo cuya alta no tiene regla, o se marcó resuelta a mano, no puede quedar en silencio: la partida que haya
  * hecho el contador sigue en el mayor. No se reversa sola.
@@ -32,12 +55,15 @@ const DETALLE =
  * @returns cómo queda el hecho de la anulación, o `null` si el alta sí se contabiliza sola.
  */
 export async function porRevertirAMano(
-  { pendientes, catalogo }: Pick<DependenciasDeHechos, 'pendientes' | 'catalogo'>,
-  { modulo, documentoId }: OrigenDePartida,
+  dependencias: Dependencias,
+  anulacion: Anulacion,
   contexto: ContextoDeReglas,
 ): Promise<Generado | null> {
+  const { modulo, documentoId } = anulacion.origen;
+  if (modulo === RECURSO_DE_LIQUIDACIONES_DE_ANTICIPOS) return reapertura(dependencias, anulacion);
   const nombres = ALTAS[modulo];
   if (!nombres) return null;
+  const { pendientes, catalogo } = dependencias;
   const altas = await pendientes.deDocumento(nombres, documentoId);
   // La resuelta a mano cuenta aunque con la configuración de hoy el alta ya se contabilice sola.
   const aMano = altas.some(
@@ -45,5 +71,14 @@ export async function porRevertirAMano(
       resueltoAMano ||
       (estado !== 'anterior_al_inicio' && catalogo.de(evento.nombre)?.planear(evento, contexto).tipo === 'sin_regla'),
   );
-  return aMano ? { estado: 'con_error', errorCodigo: CODIGO_SIN_REGLA, detalle: DETALLE, reprocesar: [] } : null;
+  return aMano ? porRevertir(DETALLE) : null;
+}
+
+/** Reabrir un anticipo mira solo la liquidación que deshace: la última anterior a la reapertura. */
+async function reapertura({ pendientes }: Dependencias, { origen, evento }: Anulacion): Promise<Generado | null> {
+  const dato = { llave: 'anticipoId', valor: origen.documentoId };
+  const liquidaciones = await pendientes.conDato(['cuentas-por-liquidar.anticipo_liquidado'], dato);
+  const ultima = liquidaciones.filter((una) => (una.evento.numero ?? 0) < (evento.numero ?? Infinity)).at(-1);
+  if (!ultima || !(ultima.resueltoAMano || laAsientaElContador(ultima.evento))) return null;
+  return porRevertir(DETALLE_DE_LA_REAPERTURA);
 }

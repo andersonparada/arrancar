@@ -3,8 +3,9 @@ import type { HechoSinPartida } from '../../servicios/reportes.api';
 const ANTICIPO = 'anticipo_anterior_al_inicio_por_revisar';
 const LO_RECOGIDO = 'anulacion_de_lo_recogido_por_revisar';
 const SIN_REGLA = 'sin_regla_contable';
+const RENTA_DEL_TRABAJO = 'destino_de_lo_no_liquidado_sin_regla';
 
-const A_MANO: ReadonlyArray<string | null> = [ANTICIPO, LO_RECOGIDO, SIN_REGLA];
+const A_MANO: ReadonlyArray<string | null> = [ANTICIPO, LO_RECOGIDO, SIN_REGLA, RENTA_DEL_TRABAJO];
 
 /** Los pendientes que se marcan resueltos a mano: los que el contador atiende con su propia partida. */
 export const seResuelveAMano = ({ origen, errorCodigo }: Pick<HechoSinPartida, 'origen' | 'errorCodigo'>): boolean =>
@@ -18,6 +19,10 @@ const RESUMENES: Partial<Record<string, string>> = {
   [SIN_REGLA]:
     'La contabilidad todavía no registra este movimiento sola. Haga lo que dice su motivo (usted o el contador) y ' +
     'después márquelo como resuelto.',
+  [RENTA_DEL_TRABAJO]:
+    'La contabilidad todavía no registra sola lo que quedó sin liquidar como renta del trabajo. Haga la partida de ' +
+    'toda la liquidación (usted o el contador), con su devolución o reembolso si los hubo, y después márquelo como ' +
+    'resuelto.',
 };
 
 const DE_LO_RECOGIDO =

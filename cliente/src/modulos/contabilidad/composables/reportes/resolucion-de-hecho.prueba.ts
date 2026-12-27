@@ -24,6 +24,14 @@ describe('marcar resuelto un hecho', () => {
     expect(resumenDeLaResolucion(errorCodigo)).toContain('todavía no registra');
   });
 
+  it('se ofrece en lo no liquidado como renta del trabajo, con su propio texto', () => {
+    const errorCodigo = 'destino_de_lo_no_liquidado_sin_regla';
+
+    expect(seResuelveAMano({ origen: 'hecho', errorCodigo })).toBe(true);
+    expect(resumenDeLaResolucion(errorCodigo)).toContain('renta del trabajo');
+    expect(resumenDeLaResolucion(errorCodigo)).not.toContain('La apertura ya incluía');
+  });
+
   it('pide un motivo de 10 a 300 letras', () => {
     expect(errorDelMotivoDeResolucion('corto')).not.toBeNull();
     expect(errorDelMotivoDeResolucion('Se hizo la partida manual 14')).toBeNull();

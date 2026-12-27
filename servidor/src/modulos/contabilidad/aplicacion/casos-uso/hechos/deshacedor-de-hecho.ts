@@ -153,7 +153,8 @@ export class DeshacedorDeHecho {
     if (partida) return this.generadorDeHecho.generar(operador, { ...datos, partidas: [partida] });
     // La corrección quedó antes del inicio y sin partida nueva: el origen ya no tiene partida y sus costos cambian de Haber.
     if (datos.origenCorregido) await this.replanear(operador, datos, { origen: datos.origenCorregido, causa });
-    const aMano = await porRevertirAMano(this.dependencias, plan.cancelacion.origen, contexto);
+    const anulacion = { origen: plan.cancelacion.origen, evento };
+    const aMano = await porRevertirAMano(this.dependencias, anulacion, contexto);
     if (aMano) return aMano;
     return { estado: estadoDeLaCancelacion(plan.cancelacion, deshechas, contexto.fechaDeInicio), reprocesar: [] };
   }

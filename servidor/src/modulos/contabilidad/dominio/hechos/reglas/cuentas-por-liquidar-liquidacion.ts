@@ -15,6 +15,12 @@ export const RECURSO_DE_LIQUIDACIONES_DE_ANTICIPOS = 'cuentas-por-liquidar.liqui
 
 type DatosDeLaLiquidacion = EventosDominio['cuentas-por-liquidar.anticipo_liquidado'];
 
+/** Lo que quedó sin liquidar como sueldo: la liquidación entera la asienta el contador a mano (CT-ORI-r). */
+export const laAsientaElContador = (evento: EventoParaRegla): boolean => {
+  const { destinoDeNoLiquidado, noLiquidadoCentavos } = datosDelEvento<DatosDeLaLiquidacion>(evento);
+  return destinoDeNoLiquidado === 'renta_del_trabajo' && noLiquidadoCentavos > 0;
+};
+
 /** La cuenta que recibe lo que quedó sin liquidar: lo que se cobra al empleado o la pérdida. */
 function rolDeLoNoLiquidado({ destinoDeNoLiquidado }: DatosDeLaLiquidacion) {
   if (destinoDeNoLiquidado === null)

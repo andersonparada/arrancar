@@ -5,6 +5,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import {
   CODIGO_DE_ANTICIPO_DE_APERTURA,
   CODIGO_DE_LO_RECOGIDO_POR_REVISAR,
+  CODIGO_DE_LO_NO_LIQUIDADO_SIN_REGLA,
   CODIGO_SIN_REGLA,
   HechoNoSeResuelveAMano,
 } from '../../../dominio/hechos/errores-de-hechos.js';
@@ -24,6 +25,7 @@ const CODIGOS_A_MANO: Array<string | null> = [
   CODIGO_DE_ANTICIPO_DE_APERTURA,
   CODIGO_DE_LO_RECOGIDO_POR_REVISAR,
   CODIGO_SIN_REGLA,
+  CODIGO_DE_LO_NO_LIQUIDADO_SIN_REGLA,
 ];
 
 const seResuelveAMano = ({ estado, errorCodigo }: HechoGuardado) =>
