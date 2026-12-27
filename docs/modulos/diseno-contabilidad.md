@@ -1337,7 +1337,8 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-ORI-h** | **CT-ORI-h1 hecho (2026-12-23)**, con sus decisiones y pruebas pendientes en «CT-ORI-h1 hecho (2026-12-23)», al final. **CT-ORI-h2 hecho (2026-12-23)**, en «CT-ORI-h2 hecho (2026-12-23)», al final. **CT-ORI-h3 hecho (2026-12-23)**, en «CT-ORI-h3 hecho (2026-12-23)», al final. **Los tres pasos son obligatorios antes del primer cliente en producción. Diseño validado con correcciones (2026-12-23):** «CT-ORI-h: diseño (2026-12-23)», al final, con la respuesta del representante; antes de cada paso, `contador-guatemala` relee lo que cambió (V-1 a V-4). Anular lo que recogió la apertura lleva su partida con la fecha de la anulación; al rearmar se anula y se vuelve a hacer, en todos los módulos. En una compra recogida, sus partidas de descarte, devolución o marca se reversan con esa fecha. Eliminarla se rechaza. **CT-ORI-h1:** motor, compras y notas, las dos puentes, rearme, rechazo al eliminar y detalle visible en todos los módulos, con «Marcar como resuelto» (servidor y pantalla). **CT-ORI-h2:** Cuentas por pagar, Caja chica, Cuentas por liquidar, recepciones y la diferencia explicada en la revisión del cierre. **CT-ORI-h3:** Bancos y labores de Cultivos, con las tres pruebas de CU-9d; la corrección de notas bancarias, en su propio commit. Migraciones previstas `0032` y `0033`. Pruebas en la sección 10 del diseño | backend + frontend | CT-ORI-f, CT-ORI-g | — |
 | **CT-ORI-p** | **Pendiente; antes del primer cliente que use Planilla con Contabilidad.** La partida automática al anular lo que recogió la apertura en Planilla: planilla, pago, abono, deuda, reintegro, retiro, condonación, declaración del IGSS, pago de ISR y anticipo anulado desde Bancos. Mientras tanto queda `con_error`, visible (CT-ORI-h1). Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «CT-ORI-h: diseño (2026-12-23)», sección 6, en `diseno-contabilidad.md` | backend | CT-ORI-h1 | — |
 | **CT-ORI-q** | **Hecho (2026-12-25) solo para quien empieza la contabilidad el mismo día que la empresa:** ahí no ocurre y queda la prueba (ver «CT-ORI-q hecho», al final). **Pendiente antes del primer cliente cuya contabilidad empiece después** (caso `posterior`): La partida automática al anular lo que recogió la apertura en Cultivos, salvo las labores (van en CT-ORI-h3): cargos, asignaciones, repartos, pérdidas, aplicaciones, cosechas, cierres y rentas. Mientras tanto queda `con_error`, visible. Lo anterior al inicio de la empresa sigue la regla de CU-9d. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «CT-ORI-h: diseño (2026-12-23)», sección 6, en `diseno-contabilidad.md` | backend | CT-ORI-h3 | — |
-| **CT-ORI-r** | **Pendiente; antes del primer cliente que use cada módulo con Contabilidad.** La partida automática al anular lo que recogió la apertura en Multimoneda (cierre cambiario), Inventarios (salidas, ajustes, traslados, deterioro y saldos iniciales), Caja chica y Cuentas por liquidar (fondo, reposición, arqueo, anticipo y liquidación) y Cuentas por pagar (saldos iniciales). Se puede partir por módulo. Mientras tanto queda `con_error`, visible. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «CT-ORI-h: diseño (2026-12-23)», sección 6, en `diseno-contabilidad.md` | backend | CT-ORI-h1 | — |
+| **CT-ORI-r1** | **Hecho (2026-12-27); ver «CT-ORI-r1 hecho», al final. Falta que `contador-guatemala` confirme los textos al revisar.** Inventarios: anular salidas, entradas, ajustes, devoluciones, flete o rebaja de costo y deterioro que recogió la apertura lleva su partida contraria; el material de obra queda por revisar. Prueba del saldo inicial de Cuentas por pagar (no lleva código). «Marcar como resuelto» en lo no liquidado como «renta del trabajo», con aviso al reabrir el anticipo. Sin migraciones, permisos ni configuración | backend + un texto del cliente | CT-ORI-h1 | — |
+| **CT-ORI-r** (lo que queda: r2a y r2b) | **Pendiente; cada parte antes de la primera empresa que use ese módulo y cuya contabilidad empiece después que ella (incluida la que enciende Contabilidad más tarde).** r2a: Caja chica (fondo, reposición, arqueo) y anticipo anulado. r2b: anticipo reabierto, con clase por línea; no se une sin la revisión del contador. Multimoneda (cierre cambiario anulado) pasa a MM-E. Mientras tanto queda `con_error`, visible y con salida manual. Plan: `planes-2026-12-26/CT-ORI-r.md` | backend | CT-ORI-r1 | — |
 | **CT-ORI-s** | **Hecho (2026-12-26, servidor y textos del cliente; marcado CT-ORI-ST).** «Se declaró» es un hecho del documento (hay una declaración de su período posterior a su registro); con IVA declarado se reversa aunque el mes siga abierto, y lo declarado se anula, no se elimina. Sin migración, permisos ni configuración. Ver «CT-ORI-ST hecho (2026-12-26)», al final | backend | CT-ORI-h1 | — |
 | **CT-ORI-t** | **Hecho (2026-12-26; marcado CT-ORI-ST): sin código nuevo.** La diferencia de Q11,200 ya la explica la conciliatoria de DEMO-6j (`anulada_despues`); R3 del dictamen no se programó (D-1, pendiente de que la confirmen el contador y el representante). Se agregaron las pruebas. Ver «CT-ORI-ST hecho (2026-12-26)», al final | backend | CT-ORI-h1 | — |
 | **CT-ORI-i** | **Hecho (2026-12-23)**, con sus decisiones y pendientes en «CT-ORI-i hecho (2026-12-23)», al final. Con la apertura sin armar no se imprime ningún libro en definitivo (`apertura_sin_armar`, 422); la copia sí, con una leyenda. El cierre del ejercicio, cuando se programe, lleva la misma regla. La revisión del cierre de la carga y la vista previa nombran también al módulo apagado que solo tenía registros tardíos, y avisan, con el módulo y el monto, de la compra tardía con líneas de activo fijo o de inventario de un módulo apagado. Pruebas: los cuatro libros rechazados con la carga abierta, con la apertura cancelada y por falta de enlaces, sin gastar folios ni dejar meses definitivos; permitidos al armarla, también sin saldos que llevar; la copia con su leyenda; los dos avisos cuando salen y cuando no. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8», decisiones 3 y 5 | backend | CT-ORI-f | — |
@@ -9159,10 +9160,10 @@ Toda anulación o corrección de algo recogido cuya regla todavía no sepa qué 
 |---|---|---|
 | Planilla | Planilla, pago, abono, deuda, reintegro, retiro, condonación, declaración del IGSS y pago de ISR anulados; anticipo anulado desde Bancos | **CT-ORI-p** |
 | Cultivos | Todo menos las labores: cargos, asignaciones, repartos, pérdidas, aplicaciones, cosechas, cierres, rentas | **CT-ORI-q** |
-| Multimoneda | Cierre cambiario anulado | **CT-ORI-r** |
-| Inventarios | Salidas, ajustes, traslados, deterioro y saldos iniciales | CT-ORI-r |
+| Multimoneda | Cierre cambiario anulado | **MM-E** (CT-ORI-r, 2026-12-26) |
+| Inventarios | Salidas, ajustes, traslados, deterioro y saldos iniciales | CT-ORI-r1, hecho (el traslado no lleva partida) |
 | Caja chica y Cuentas por liquidar | Fondo, reposición, arqueo, anticipo y liquidación | CT-ORI-r |
-| Cuentas por pagar | Saldos iniciales | CT-ORI-r |
+| Cuentas por pagar | Saldos iniciales | CT-ORI-r1: no ocurre (reabrir la carga rehace la apertura) |
 | Activos fijos | Nada: CT-ORI-c ya impide deshacer lo recogido | — |
 
 **Las labores de Cultivos sí llevan partida** en CT-ORI-h3, porque las tres pruebas de CU-9d la piden: Debe transitoria / Haber `cultivos_en_proceso` (o la cuenta de su destino) por Q800.00.
@@ -10245,3 +10246,52 @@ El reporte de saldos de Cuentas por pagar **no cambia**: sigue mostrando lo que 
   `documento_ya_declarado`.
 
 El dueño puede cambiarlas.
+
+## CT-ORI-r1 hecho (2026-12-27, servidor y un texto del cliente)
+
+Solo importa cuando la contabilidad empieza **después** que la empresa (F posterior a E). Con F = E nada cambia.
+Plan, reglas y consultas completas: `planes-2026-12-26/CT-ORI-r.md`.
+
+**Respuesta del representante del usuario (2026-12-26), CT-ORI-r.**
+1. El plazo de cada parte es antes de la primera empresa que use ese módulo y cuya contabilidad empiece después que ella,
+   incluida la que enciende Contabilidad más tarde. No frena a la primera finca.
+2. Cuentas por pagar se cierra con su prueba. Multimoneda pasa a MM-E, que no termina sin la regla del cierre cambiario
+   anulado (la cuenta ajustada a la suya y el diferencial a la transitoria).
+3. Lo no liquidado como «renta del trabajo» se puede marcar como resuelto, con su propio texto. Al reabrir ese anticipo,
+   el sistema avisa que se reverse la partida manual. Va en r1 porque también ocurre cuando las dos fechas coinciden.
+4. Primera entrega: r1. Siguen r2a y r2b; mientras tanto, esos casos quedan visibles y con salida manual.
+5. La regla de la partida es fija; las cuentas se eligen en Enlaces contables. El contador confirma los textos antes de
+   unir r1 y revisa r2b.
+
+El dueño puede cambiar cualquiera de estos puntos.
+
+**La regla (fija).** La partida va al revés, con la fecha de la anulación (nunca antes de F); no se toca la apertura. Lo
+que un módulo informó al armar va a su cuenta; gasto, ingreso, pérdida y cuentas por cobrar a empleados van a
+`apertura_por_regularizar`, nunca al resultado del año. Todo lo de Inventarios es retroactivo (al rearmar no queda
+partida): salida → inventario contra transitoria; entrada o devolución de venta, al revés; devolución al proveedor →
+inventario contra la puente; flete → puente contra inventario y transitoria; deterioro → estimación contra transitoria.
+
+**Textos de la transitoria (consulta posterior del contador, 2026-12-26).** Retiro del dueño, faltante cobrado al
+custodio, sobrante o donación y entradas sin compra dicen contra qué se saldan
+(`dominio/hechos/recogida-de-lo-registrado.ts`); lo demás, contra el gasto o ajustes de ejercicios anteriores. Sin
+artículos de ley.
+
+**Decisiones al programar**
+- La estimación por deterioro la informa Inventarios; `deterioro_anulado` es retroactivo y cuenta el día en que ocurrió.
+- En el motor, una línea de un saldo que ningún paso sabe corregir (obras, activos, provisiones) deja toda la partida
+  «por revisar» (antes fallaba con `rol_sin_clase_en_la_apertura`, que no se podía marcar como resuelto).
+- Al reabrir un anticipo se mira solo la última liquidación anterior a la reapertura (`anticipoId`): con «renta del
+  trabajo», resuelta o no, la reapertura queda con `sin_regla_contable`.
+- El ejemplo del flete se probó sobre una compra: Q400 = puente; Q300 inventario y Q100 transitoria.
+
+**Pendientes**
+- Que `contador-guatemala` confirme los textos al revisar r1.
+- Antes de unir: que la demo no tenga partidas manuales de estos casos sin marcar como resueltas (se duplicarían).
+- Con salida manual, solo anotado: material de obra; ingreso, IVA y cliente de una venta recogida y anulada (r1 corrige
+  solo el costo); insumos de Cultivos (caso `posterior` de CT-ORI-q).
+- `salida_sin_regla_del_modulo` también pide partida manual y no se puede marcar como resuelto: falta comprobar si ocurre
+  en el uso normal; si ocurre, darle el mismo arreglo.
+- El mensaje de `destino_de_lo_no_liquidado_sin_regla` muestra `renta_del_trabajo` con guiones bajos.
+- Sin prueba de API (sí unitaria): material de obra, Inventarios apagado al armar, devolución de venta, costo de una
+  venta, rebaja de costo y reversión de deterioro. Tampoco la de otra empresa de la misma cuenta.
+- r2a y r2b.

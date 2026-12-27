@@ -8811,3 +8811,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   retenido, y lo frenado se puede pasar a la orden que una resolución favorece, con segunda persona, pago aparte y partida
   (Planilla `0169` a `0172`, sin permisos nuevos). El resto pasó a PL-EMB-2b. Falta validar la partida con el contador.
   Detalle en `docs/modulos/diseno-planilla.md` §43.17.
+- **2026-12-27 — Contabilidad CT-ORI-r1.** Anular lo de Inventarios que recogió la apertura asienta su partida
+  contraria; lo no liquidado como «renta del trabajo» se puede marcar como resuelto y reabrir el anticipo avisa;
+  Cuentas por pagar quedó cubierto con su prueba y Multimoneda pasa a MM-E. Sin migraciones ni permisos. Siguen r2a y
+  r2b. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-r1 hecho».

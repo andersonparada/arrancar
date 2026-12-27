@@ -799,7 +799,7 @@ MM-B4, revisión de Opus (medio): la ficha de la nota de débito (reparto por co
 | **MM-D2** (cliente) | Reportes «Diferencial cambiario» y «Operaciones por revisar» | MM-D1, MM-6 |
 | **MM-QA** | (incluye el QA en el navegador de MM-C5, que no se hizo) `pruebas-qa`: cuenta en USD, factura en USD, pago en USD, pago cruzado en los dos sentidos, conversión, reporte del mes con método B y con C, Banguat apagado (tipo anterior y aviso) | Todo lo anterior |
 | **MM-E** (con Contabilidad) | Cierre cambiario (§8.5), eventos, permisos `multimoneda.cierres.*` | PU-8 |
-| **CT-ORI-r** | **Pendiente; antes del primer cliente que use Multimoneda con Contabilidad.** La partida automática al anular lo que recogió la apertura en Multimoneda: cierre cambiario anulado (su parte de CT-ORI-r). Mientras tanto queda `con_error`, visible. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «CT-ORI-h: diseño (2026-12-23)», sección 6, en `diseno-contabilidad.md` | MM-E, CT-ORI-h1 |
+| **CT-ORI-r** | **Pasa a MM-E (2026-12-26):** MM-E no se da por terminado sin la regla del cierre cambiario anulado que recogió la apertura (la cuenta ajustada a la suya y el diferencial a la transitoria). Ver `diseno-contabilidad.md`, «CT-ORI-r1 hecho» | MM-E |
 
 Paso de documentos aparte (sin código): corregir C-10 en Bancos si el usuario lo aprueba (PU-16) y anotar en `PLAN.md` y
 `HOJA-DE-RUTA.md` lo que se decida.
