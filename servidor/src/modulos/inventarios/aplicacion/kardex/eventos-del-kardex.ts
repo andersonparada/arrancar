@@ -44,7 +44,7 @@ function ivaDelRenglon(linea: LineaEnElPuente, tramo: { desde: bigint; monto: bi
 }
 
 /** Lo que un renglón carga o abona: en un reparto, toda su parte (lo absorbido más lo que fue a resultados). */
-const montoDeLaLinea = (m: MovimientoDelKardex): bigint => magnitud(m.parteDeReparto ?? m.costoTotal);
+const montoDeLaLinea = (m: MovimientoDelKardex): bigint => magnitud(m.montoDeNota ?? m.parteDeReparto ?? m.costoTotal);
 
 const consumidoAntes = ({ aplicadoCentavos = 0n, restoCentavos = 0n }: LineaEnElPuente): bigint =>
   aplicadoCentavos + restoCentavos;

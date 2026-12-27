@@ -18,6 +18,7 @@ import { rutasSaldosIniciales } from '../http/saldos-iniciales.rutas.js';
 import { AlmacenDeLotesDrizzle } from '../infraestructura/persistencia/almacen-de-lotes.drizzle.js';
 import { ConsultasArticulosDrizzle } from '../infraestructura/persistencia/consultas-articulos.drizzle.js';
 import { ConsultasBodegasDrizzle } from '../infraestructura/persistencia/consultas-bodegas.drizzle.js';
+import { ConsultasDeSaldosParaNotasDrizzle } from '../infraestructura/persistencia/consultas-de-saldos-para-notas.drizzle.js';
 import { ConsultasDeSaldosInicialesDrizzle } from '../infraestructura/persistencia/consultas-de-saldos-iniciales.drizzle.js';
 import { ConsultasUnidadesDrizzle } from '../infraestructura/persistencia/consultas-unidades.drizzle.js';
 import { dependenciasDelKardex } from './movimientos.js';
@@ -27,6 +28,7 @@ function dependenciasDeSaldosIniciales(): DependenciasDeSaldosIniciales {
     ...dependenciasDelKardex(),
     saldos: new ConsultasDeSaldosInicialesDrizzle(),
     lotes: new AlmacenDeLotesDrizzle(),
+    saldosParaNotas: new ConsultasDeSaldosParaNotasDrizzle(),
   };
 }
 

@@ -13,6 +13,7 @@ import type {
   SolicitudDeRebaja,
   SolicitudDeRecepcion,
 } from '../aplicacion/dto/por-recibir.dto.js';
+import type { FleteRepartido, RenglonDeSaldoParaNota } from '../aplicacion/puertos/consultas-de-saldos-para-notas.js';
 import type { LineaDeCompra } from '../dominio/linea-de-compra.js';
 import type { CausaDeDescarteDeCompra } from '../../core/contratos/libro-de-compras-inventario.contratos.js';
 import type { NotaDeLaFactura } from '../dominio/avisos-de-descarte.js';
@@ -36,6 +37,10 @@ export class EscenarioDeRecepciones {
   mesesParaPreguntar = 3;
   haySaldos = true;
   notasDeLaFactura: NotaDeLaFactura[] = [];
+  /** Los renglones de saldo inicial, los fletes repartidos y las notas aplicadas al saldo que ve el caso de uso. */
+  saldos: RenglonDeSaldoParaNota[] = [];
+  fletes: FleteRepartido[] = [];
+  notasAplicadasAlSaldo: string[] = [];
   readonly dependencias: DependenciasDeRecepciones = {
     ...this.base.dependencias,
     lineas: this.libro,
@@ -52,6 +57,13 @@ export class EscenarioDeRecepciones {
       mesesParaPreguntar: async () => this.mesesParaPreguntar,
     },
     saldosIniciales: { haySaldosIniciales: async () => this.haySaldos },
+    saldosParaNotas: {
+      renglones: async (ids) => this.saldos.filter(({ movimientoId }) => !ids || ids.includes(movimientoId)),
+      fletesDeLaFactura: async () => this.fletes,
+      documentosQueCitan: async () => [],
+      notasAplicadasAlSaldo: async () => this.notasAplicadasAlSaldo,
+      rebajasDelCostoAdicional: async () => [],
+    },
     notas: { de: async () => this.notasDeLaFactura },
     lotes: { listar: async () => [], agregar: async () => ({ id: 'lote-nuevo' }) as never },
   };

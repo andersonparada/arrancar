@@ -13,6 +13,10 @@ export interface LineaDeCompra {
   documentoVigente: boolean;
   /** La factura que corrige una nota (del libro); nulo en las demás. */
   documentoAfectadoId: string | null;
+  /** La factura del sistema anterior que corrige una nota (esta o `documentoAfectadoId`). */
+  facturaAnteriorId?: string | null;
+  /** Solo en una nota: su factura está en el saldo inicial (es del sistema anterior o se descartó por eso). */
+  facturaEnSaldos?: boolean;
   /** Serie y número del documento: `A-1024`. */
   documento: string;
   numeroDeLinea: number;
@@ -93,16 +97,35 @@ export function exigirRecibible(linea: LineaDeCompra): void {
   if (!linea.esInventario) throw new LineaNoRecibible('La línea no está marcada como inventario en el libro.');
 }
 
+/** @throws LineaNoRecibible si no es la línea de una nota vigente; LineaDescartada si se descartó. */
+export function exigirNotaVigente(linea: LineaDeCompra): void {
+  if (!linea.documentoVigente) throw new LineaNoRecibible('La nota de crédito está anulada en el libro.');
+  if (!esNotaDeCredito(linea)) throw new LineaNoRecibible('La línea no es de una nota de crédito.');
+  if (linea.descartada) throw new LineaDescartada();
+}
+
 /**
- * Una nota de crédito se aplica si es de un documento vigente y corrige una factura del libro.
+ * Una nota de crédito se aplica a lo recibido aquí si es de un documento vigente y corrige una factura del libro.
  * @throws LineaNoRecibible si no es una nota vigente de una factura del libro.
  * @throws LineaDescartada si se descartó.
  */
 export function exigirNotaAplicable(linea: LineaDeCompra): void {
-  if (!linea.documentoVigente) throw new LineaNoRecibible('La nota de crédito está anulada en el libro.');
-  if (!esNotaDeCredito(linea) || linea.documentoAfectadoId === null)
+  exigirNotaVigente(linea);
+  if (linea.documentoAfectadoId === null)
     throw new LineaNoRecibible('La línea no es de una nota de crédito de una factura del libro.');
-  if (linea.descartada) throw new LineaDescartada();
+}
+
+/**
+ * A la mercadería del saldo inicial se le aplica la nota de una factura del sistema anterior, o de una descartada porque
+ * ya estaba en los saldos iniciales (INV-5e).
+ * @throws LineaNoRecibible si la factura de la nota no está en el saldo inicial.
+ */
+export function exigirNotaSobreSaldos(linea: LineaDeCompra): void {
+  exigirNotaVigente(linea);
+  if (!linea.facturaEnSaldos)
+    throw new LineaNoRecibible(
+      'La factura de esta nota no está en el saldo inicial: descártela primero con «Ya está en los saldos iniciales».',
+    );
 }
 
 /**

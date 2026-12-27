@@ -1,11 +1,30 @@
 import { sql } from 'drizzle-orm';
-import { check, foreignKey, index, numeric, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
+import { check, foreignKey, index, numeric, primaryKey, text, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { autoria, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
+import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { BASES_DE_REPARTO, type BaseDeReparto } from '../../dominio/rebaja.js';
 import { documentos } from './documentos.tablas.js';
 import { esquemaInventarios } from './esquema.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
+
+type ColumnasDeLaLinea = Record<'lineaRebajadaId' | 'documentoDeLineaRebajadaId' | 'empresaId' | 'monto', AnyPgColumn>;
+
+/** La nota de un flete: la línea que rebaja va completa y solo con un monto en negativo. */
+const reglasDeLaLineaRebajada = (t: ColumnasDeLaLinea) => [
+  foreignKey({
+    name: 'repartos_de_costo_linea_rebajada_fk',
+    columns: [t.lineaRebajadaId, t.documentoDeLineaRebajadaId, t.empresaId],
+    foreignColumns: [lineasDeDocumento.id, lineasDeDocumento.documentoId, lineasDeDocumento.empresaId],
+  }),
+  index('repartos_de_costo_linea_rebajada_idx')
+    .on(t.lineaRebajadaId)
+    .where(sql`${t.lineaRebajadaId} is not null`),
+  check(
+    'repartos_de_costo_linea_rebajada',
+    sql`(${t.lineaRebajadaId} is null) = (${t.documentoDeLineaRebajadaId} is null) and (${t.lineaRebajadaId} is null or ${t.monto} < 0)`,
+  ),
+];
 
 /**
  * Lo que una rebaja (o un costo adicional) le toca a cada entrada de la factura (§5.15). `monto` es fijo: lo decide
@@ -24,6 +43,9 @@ export const repartosDeCosto = esquemaInventarios.table(
     monto: numeric({ precision: 14, scale: 2 }).notNull(),
     absorbido: numeric({ precision: 14, scale: 2 }).notNull(),
     aResultados: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** Solo en la nota de un flete: la línea del flete que rebaja, y su documento (INV-5e). */
+    lineaRebajadaId: uuid(),
+    documentoDeLineaRebajadaId: uuid(),
     ...marcasDeTiempo,
     ...autoria,
   },
@@ -40,6 +62,7 @@ export const repartosDeCosto = esquemaInventarios.table(
       foreignColumns: [movimientos.id, movimientos.empresaId],
     }),
     index('repartos_de_costo_entrada_idx').on(t.movimientoDeEntradaId),
+    ...reglasDeLaLineaRebajada(t),
     check(
       'repartos_de_costo_base',
       sql`${t.baseDelReparto} in (${sql.raw(BASES_DE_REPARTO.map((base) => `'${base}'`).join(', '))})`,

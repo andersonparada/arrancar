@@ -28,9 +28,17 @@ export interface RenglonDePlan {
   /** Solo en un saldo inicial: el día de la compra real del renglón (el que ordena su capa con PEPS). */
   fechaDeCapa?: string | null;
   /** Solo en una rebaja: lo que le toca a la entrada (con signo) y con qué base se repartió. */
-  reparto?: { base: BaseDeReparto; parte: bigint } | null;
+  reparto?: { base: BaseDeReparto; parte: bigint; lineaRebajada?: LineaRebajada | null } | null;
+  /** Solo en la devolución de saldo inicial: lo que aplica de la nota, que no es lo que cuesta lo que sale (INV-5e). */
+  montoDeNota?: bigint | null;
   /** Solo en un ajuste, que mezcla entradas y salidas: si este renglón entra (sobrante) o sale (faltante). */
   sentido?: 'entrada' | 'salida';
+}
+
+/** La línea del flete (u otro costo adicional) que una nota rebaja (INV-5e). */
+export interface LineaRebajada {
+  lineaId: string;
+  documentoId: string;
 }
 
 /** El documento de otro módulo que ordena un documento de Inventarios (sin llave: el módulo puede estar apagado). */

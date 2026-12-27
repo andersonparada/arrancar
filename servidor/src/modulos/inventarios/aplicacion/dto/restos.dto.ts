@@ -1,3 +1,4 @@
+import type { FleteDeLaNotaDto } from './notas.dto.js';
 import type { CausaDeResto } from '../../../core/contratos/inventarios-restos.contratos.js';
 import type { CausaDeRestoPropuesta, CausaDeRestoSuelta } from '../../dominio/resto.js';
 
@@ -38,6 +39,10 @@ export interface OpcionesDeLaLineaDto {
   lineaId: string;
   /** La factura (la de la nota, o la propia línea) tiene entradas: hay qué devolver o rebajar. */
   conEntradas: boolean;
+  /** La factura de la nota está en el saldo inicial: se puede aplicar a sus renglones (INV-5e). */
+  facturaEnSaldos: boolean;
+  /** Los fletes de la factura que la nota puede rebajar (INV-5e). */
+  fletes: FleteDeLaNotaDto[];
   /** Solo en una nota de crédito. */
   compensables: LineaCompensableDto[];
   /** Nulo si la línea no tiene un resto que descartar sin nota. */

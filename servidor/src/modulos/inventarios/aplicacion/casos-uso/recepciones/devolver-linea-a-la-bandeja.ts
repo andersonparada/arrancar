@@ -8,6 +8,7 @@ import {
 import type { LineaDeCompra } from '../../../dominio/linea-de-compra.js';
 import type { DevolucionALaBandejaDto } from '../../dto/por-recibir.dto.js';
 import type { DescarteDeLinea } from '../../puertos/repositorio-de-descartes.js';
+import { exigirSinNotasAlSaldo } from './exigir-sin-notas-al-saldo.js';
 import { lineaParaAuditoria } from './descartar-linea.js';
 import type { DependenciasDeRecepciones } from './dependencias-de-recepciones.js';
 
@@ -25,6 +26,7 @@ export class DevolverLineaALaBandeja {
    * inventario en el libro, en la misma transacción se la vuelve a poner (V-8); si el libro lo rechaza (documento
    * anulado, línea que mientras tanto se marcó como activo fijo), todo se deshace. La causa del descarte va con la orden:
    * de ella dependen las cuentas que se mueven. Devuelve los avisos, que no impiden nada.
+   * @throws NotaAplicadaAlSaldoInicial si una nota de la factura está aplicada al saldo inicial.
    * @throws DescarteNoVigente si la línea no está descartada y CompraAnuladaNoSeDevuelve si su documento está anulado.
    */
   ejecutar(operador: Operador, lineaId: string): Promise<DevolucionALaBandejaDto> {
@@ -36,6 +38,7 @@ export class DevolverLineaALaBandeja {
       if (!descarte) throw new DescarteNoVigente();
       if (!linea) throw new LineaNoRecibible();
       if (!linea.documentoVigente) throw new CompraAnuladaNoSeDevuelve();
+      await exigirSinNotasAlSaldo(this.dependencias, { causa: descarte.causa, facturaId: linea.documentoId });
       await this.ponerLaMarca(operador, { linea, descarte });
       const fecha = await reloj.hoy(operador);
       await descartes.devolver(descarte.id, { usuarioId: operador.usuarioId, ahora: new Date(), fecha });

@@ -7,8 +7,14 @@ import {
   type OrigenDeCostoAdicional,
 } from '../../../dominio/costo-adicional.js';
 import { aCentavosEnteros } from '../../../dominio/decimales.js';
+import { FleteAnteriorAlInicio } from '../../../dominio/errores-de-notas.js';
 import { LineaNoRecibible } from '../../../dominio/errores-de-recepcion.js';
-import { exigirCapacidadDeLinea, exigirRecibible, type LineaDeCompra } from '../../../dominio/linea-de-compra.js';
+import {
+  esCompraAnterior,
+  exigirCapacidadDeLinea,
+  exigirRecibible,
+  type LineaDeCompra,
+} from '../../../dominio/linea-de-compra.js';
 import type { SolicitudDeCostoAdicional } from '../../dto/costo-adicional.dto.js';
 import type { DocumentoDto, VistaDelKardex } from '../../dto/documento.dto.js';
 import { EmisorDeCostos } from '../../kardex/emisor-de-costos.js';
@@ -26,6 +32,8 @@ interface DatosAPublicar {
   lineasDeCompra: Hecho['lineasDeCompra'];
 }
 
+export const AVISO_DE_FLETE_SOBRE_SALDOS = 'Confirme que el saldo inicial no traía ya este flete.';
+
 export class RegistrarCostoAdicional {
   private readonly registrador: RegistradorDeDocumento;
 
@@ -34,7 +42,8 @@ export class RegistrarCostoAdicional {
   }
 
   /**
-   * Un gasto que llega después de la recepción (flete, DAI, seguro) sube el costo de las entradas elegidas (§6.3, §7.5):
+   * Un gasto que llega después de la recepción (flete, DAI, seguro) sube el costo de las entradas elegidas, también de
+   * renglones de saldo inicial si se facturó desde el inicio de la empresa (INV-5e, con aviso) (§6.3, §7.5):
    * el monto se reparte entre ellas por su valor, cantidad, peso o a mano, y el motor decide cuánto absorbe la
    * existencia (sube el valor del artículo) y cuánto va a resultados (lo que ya salió). Nace de una línea de factura del
    * libro (que queda aplicada por ese monto) o de un soporte escrito. No tiene bodega ni mueve existencias. Publica
@@ -42,6 +51,7 @@ export class RegistrarCostoAdicional {
    * @throws RecursoNoEncontrado si una entrada no existe, no es de una recepción vigente o no se ve su bodega.
    * @throws LineaNoRecibible, LineaDescartada si la línea no se puede aplicar; LineaSobrerrecibida si el monto pasa de lo
    *   que falta de la línea.
+   * @throws FleteAnteriorAlInicio si la factura del gasto es anterior al inicio y va al saldo inicial.
    * @throws DocumentoInvalido si el monto, la base, el peso, las partes o la fecha no cumplen.
    */
   async ejecutar(
@@ -51,10 +61,12 @@ export class RegistrarCostoAdicional {
   ): Promise<DocumentoDto> {
     const { unidadDeTrabajo, consultas } = this.dependencias;
     const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
-      const { plan, articulos, lineasDeCompra } = await this.planear(solicitud);
+      const { plan, articulos, lineasDeCompra, sobreSaldos } = await this.planear(solicitud);
+      if (sobreSaldos) await this.exigirFleteDesdeElInicio(operador, lineasDeCompra);
       const registro = await this.registrador.registrar(operador, { plan, articulos });
       const avisos = await this.publicar(operador, { registro, articulos, lineasDeCompra });
-      return { ...(await consultas.documento(registro.documento.id)), avisos };
+      const deSaldos = sobreSaldos ? [AVISO_DE_FLETE_SOBRE_SALDOS] : [];
+      return { ...(await consultas.documento(registro.documento.id)), avisos: [...deSaldos, ...avisos] };
     });
     return documentoSegunLaVista(dto, vista);
   }
@@ -95,7 +107,14 @@ export class RegistrarCostoAdicional {
       observaciones: solicitud.observaciones,
       entradas: this.elegidas(solicitud, entradas),
     });
-    return { plan, articulos, lineasDeCompra: new Map(linea ? [[linea.lineaId, linea]] : []) };
+    const sobreSaldos = entradas.some((entrada) => entrada.deSaldoInicial);
+    return { plan, articulos, sobreSaldos, lineasDeCompra: new Map(linea ? [[linea.lineaId, linea]] : []) };
+  }
+
+  /** Un flete facturado antes del inicio ya venía en el costo del saldo inicial. */
+  private async exigirFleteDesdeElInicio(operador: Operador, lineas: ReadonlyMap<string, LineaDeCompra>) {
+    const { fechaDeInicio } = await this.dependencias.cargaInicial.obtener(operador);
+    if ([...lineas.values()].some((linea) => esCompraAnterior(linea, fechaDeInicio))) throw new FleteAnteriorAlInicio();
   }
 
   /** Las entradas pedidas (cada una una vez): si falta alguna, la solicitud no se puede armar. */

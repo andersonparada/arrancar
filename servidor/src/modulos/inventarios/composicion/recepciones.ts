@@ -4,6 +4,7 @@ import { AnularDocumento, type GuardiaDeAnulacion } from '../aplicacion/casos-us
 import type { DependenciasDeRecepciones } from '../aplicacion/casos-uso/recepciones/dependencias-de-recepciones.js';
 import { DescartarResto } from '../aplicacion/casos-uso/recepciones/descartar-resto.js';
 import { DevolverResto } from '../aplicacion/casos-uso/recepciones/devolver-resto.js';
+import { ListarSaldosParaLaNota } from '../aplicacion/casos-uso/recepciones/listar-saldos-para-la-nota.js';
 import { VerOpcionesDeLaLinea } from '../aplicacion/casos-uso/recepciones/opciones-de-la-linea.js';
 import { DescartarLinea } from '../aplicacion/casos-uso/recepciones/descartar-linea.js';
 import { DevolverLineaALaBandeja } from '../aplicacion/casos-uso/recepciones/devolver-linea-a-la-bandeja.js';
@@ -20,6 +21,7 @@ import { rutasRecepciones } from '../http/recepciones.rutas.js';
 import { AvisoDeNotaSinMarcaEnConfiguracion } from '../infraestructura/aviso-de-nota-sin-marca-en-configuracion.js';
 import { MarcaDeInventarioEnMediador } from '../infraestructura/marca-de-inventario-en-mediador.js';
 import { AlmacenDeLotesDrizzle } from '../infraestructura/persistencia/almacen-de-lotes.drizzle.js';
+import { ConsultasDeSaldosParaNotasDrizzle } from '../infraestructura/persistencia/consultas-de-saldos-para-notas.drizzle.js';
 import { ConsultasDeSaldosInicialesDrizzle } from '../infraestructura/persistencia/consultas-de-saldos-iniciales.drizzle.js';
 import { NotasDeLaFacturaDrizzle } from '../infraestructura/persistencia/notas-de-la-factura.drizzle.js';
 import { PoliticaDelDescarteEnConfiguracion } from '../infraestructura/politica-del-descarte-en-configuracion.js';
@@ -36,6 +38,7 @@ export function dependenciasDeRecepciones(): DependenciasDeRecepciones {
     ...dependenciasDelKardex(),
     lineas: new LineasDeCompraDrizzle(),
     recepciones: new ConsultasDeRecepcionesDrizzle(),
+    saldosParaNotas: new ConsultasDeSaldosParaNotasDrizzle(),
     porRecibir: new ConsultasPorRecibirDrizzle(),
     descartes: new RepositorioDeDescartesDrizzle(),
     restos: new RepositorioDeRestosDrizzle(),
@@ -60,6 +63,7 @@ const sinDocumentosPosteriores =
 /** Lo que nunca llegó (INV-5f). */
 const casosDeRestos = (dependencias: DependenciasDeRecepciones) => ({
   opciones: new VerOpcionesDeLaLinea(dependencias),
+  saldosDeLaNota: new ListarSaldosParaLaNota(dependencias),
   descartarResto: new DescartarResto(dependencias),
   devolverResto: new DevolverResto(dependencias),
 });

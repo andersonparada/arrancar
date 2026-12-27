@@ -51,6 +51,7 @@ const filaNueva = (m: NuevoMovimiento) => ({
   movimientoDeOrigenId: m.movimientoDeOrigenId ?? null,
   lineaDeOrigenId: m.lineaDeOrigenId ?? null,
   fechaDeCapa: m.fechaDeCapa ?? null,
+  montoDeNota: typeof m.montoDeNota === 'bigint' ? deCentavosEnteros(m.montoDeNota) : null,
   saldoCantidad: '0',
   saldoValor: '0',
 });

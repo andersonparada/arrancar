@@ -40,6 +40,7 @@ export function aMovimientoDelKardex(fila: FilaDeMovimiento): MovimientoDelKarde
     documentoDeCompraId: fila.documentoDeCompraId,
     parteDeReparto: fila.parteDeReparto ? aCentavosEnteros(fila.parteDeReparto) : null,
     fechaDeCapa: fila.fechaDeCapa,
+    montoDeNota: fila.montoDeNota === null ? null : aCentavosEnteros(fila.montoDeNota),
     vigente: fila.vigente,
   };
 }

@@ -9,6 +9,7 @@ import type { DestinoDeMovimiento } from '../../dominio/costeo/destino-de-movimi
 import type { CambiosPorSalida, RepartoPorSalida } from '../../dominio/costeo/repartos-por-salida.js';
 import type { CausaDeRecalculo } from '../../dominio/costeo/recalculo.js';
 import type { TipoDeMovimientoGuardado } from '../../dominio/movimiento.js';
+import type { LineaRebajada } from '../../dominio/plan-de-documento.js';
 
 /** Un movimiento por guardar: el costo de una salida va provisional y el recálculo lo deja definitivo. */
 export interface NuevoMovimiento {
@@ -37,7 +38,9 @@ export interface NuevoMovimiento {
   /** Solo en un saldo inicial: el día de la compra real, que ordena su capa con PEPS. */
   fechaDeCapa?: string | null;
   /** Solo en un movimiento de valor de una rebaja: el almacén guarda su reparto con el movimiento. */
-  reparto?: { base: string; parte: bigint } | null;
+  reparto?: { base: string; parte: bigint; lineaRebajada?: LineaRebajada | null } | null;
+  /** Solo en la devolución de saldo inicial: lo que aplica de la nota (INV-5e). */
+  montoDeNota?: bigint | null;
 }
 
 /** El rastro de un recálculo (§5.14). */

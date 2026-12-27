@@ -1,6 +1,7 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { planDeDevolucion, type EntradaDevolvible, type RenglonDevuelto } from '../../../dominio/devolucion.js';
+import { aCentavosEnteros } from '../../../dominio/decimales.js';
 import { LineaNoRecibible } from '../../../dominio/errores-de-recepcion.js';
 import { type LineaDeCompra } from '../../../dominio/linea-de-compra.js';
 import type { DocumentoDto, RenglonSolicitado, VistaDelKardex } from '../../dto/documento.dto.js';
@@ -22,7 +23,7 @@ export class RegistrarDevolucionAProveedor {
   }
 
   /**
-   * Devuelve a un proveedor mercadería de entradas de recepciones, respaldada por una línea de una nota de crédito de
+   * Devuelve a un proveedor mercadería de entradas de recepciones o del saldo inicial (INV-5e), respaldada por una línea de una nota de crédito de
    * la factura (§6.3). Sale de la bodega de las entradas al costo de cada una; con PEPS rebaja la capa de la entrada
    * devuelta (§7.4). Si el costo del artículo cambia en el kardex, lo recalcula. Publica `devolucion_a_proveedor`.
    * @throws RecursoNoEncontrado si una entrada no existe, no es de una recepción vigente o no se ve su bodega.
@@ -34,8 +35,7 @@ export class RegistrarDevolucionAProveedor {
     const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
       const { plan, articulos, lineasDeCompra, entradas } = await this.planear(solicitud);
       const [nota] = lineasDeCompra.values();
-      const lineaIds = entradas.map(({ lineaDeCompraId }) => lineaDeCompraId);
-      const deLaNota = await avisosDeNotaSinMarca(this.dependencias, operador, { nota: nota!, lineaIds });
+      const deLaNota = await this.avisosDeLaNota(operador, { nota: nota!, entradas });
       const avisos = [...plan.avisos, ...deLaNota];
       const registro = await this.registrador.registrar(operador, { plan, articulos });
       const { documento, movimientos } = registro;
@@ -60,9 +60,21 @@ export class RegistrarDevolucionAProveedor {
       renglon,
     }));
     const nota = await this.nota(solicitud.lineaId);
-    const plan = planDeDevolucion({ ...solicitud, nota, renglones: devueltos });
+    const { montoDeLaNota } = solicitud;
+    const montoDeLaNotaCentavos = montoDeLaNota ? aCentavosEnteros(montoDeLaNota) : null;
+    const plan = planDeDevolucion({ ...solicitud, nota, renglones: devueltos, montoDeLaNotaCentavos });
     const lineasDeCompra = new Map([[nota.lineaId, nota]]);
     return { plan, articulos: resueltos.articulos, lineasDeCompra, entradas: [...entradas.values()] };
+  }
+
+  /** El saldo inicial no tiene líneas del libro: ahí el aviso de la nota sin marca sería falso. */
+  private async avisosDeLaNota(
+    operador: Operador,
+    { nota, entradas }: { nota: LineaDeCompra; entradas: readonly EntradaDevolvible[] },
+  ): Promise<string[]> {
+    if (entradas.some((entrada) => entrada.deSaldoInicial)) return [];
+    const lineaIds = entradas.map(({ lineaDeCompraId }) => lineaDeCompraId);
+    return avisosDeNotaSinMarca(this.dependencias, operador, { nota, lineaIds });
   }
 
   private async entradas(ids: readonly string[]): Promise<EntradaDevolvible[]> {

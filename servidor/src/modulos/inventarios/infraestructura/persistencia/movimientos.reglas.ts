@@ -17,7 +17,8 @@ type Columnas = Record<
   | 'lineaDeDocumentoDeCompraId'
   | 'documentoDeCompraId'
   | 'fecha'
-  | 'fechaDeCapa',
+  | 'fechaDeCapa'
+  | 'montoDeNota',
   AnyPgColumn
 >;
 
@@ -25,6 +26,22 @@ const tiposDeInventario = sql.raw(TIPOS_DE_INVENTARIO.map((tipo) => `'${tipo}'`)
 
 const reglaDelTipo = (t: Columnas) =>
   check('movimientos_tipo_de_inventario', sql`${t.tipoDeInventario} in (${tiposDeInventario})`);
+
+/** Solo una devolución a proveedor aplica de la nota un monto distinto de su costo (INV-5e). */
+const reglaDelMontoDeNota = (t: Columnas) =>
+  check(
+    'movimientos_monto_de_nota',
+    sql`${t.montoDeNota} is null or (${t.montoDeNota} >= 0 and ${t.tipo} = 'salida' and ${t.lineaDeDocumentoDeCompraId} is not null)`,
+  );
+
+const reglasDeLoQueLlevaElRenglon = (t: Columnas) => [
+  check('movimientos_bodega_salvo_valor', sql`${t.tipo} = 'valor' or ${t.bodegaId} is not null`),
+  check('movimientos_unidad_escrita_completa', sql`(${t.cantidadEscrita} is null) = (${t.unidadEscritaId} is null)`),
+  check(
+    'movimientos_linea_de_compra_completa',
+    sql`(${t.lineaDeDocumentoDeCompraId} is null) = (${t.documentoDeCompraId} is null)`,
+  ),
+];
 
 /** Los checks de §5.10: el signo de la cantidad y del costo según el tipo, y los saldos que nunca son negativos. */
 export function reglasDeMovimiento(t: Columnas) {
@@ -43,12 +60,8 @@ export function reglasDeMovimiento(t: Columnas) {
     ),
     check('movimientos_saldos_no_negativos', sql`${t.saldoCantidad} >= 0 and ${t.saldoValor} >= 0`),
     check('movimientos_saldo_sin_cantidad', sql`${t.saldoCantidad} > 0 or ${t.saldoValor} = 0`),
-    check('movimientos_bodega_salvo_valor', sql`${t.tipo} = 'valor' or ${t.bodegaId} is not null`),
-    check('movimientos_unidad_escrita_completa', sql`(${t.cantidadEscrita} is null) = (${t.unidadEscritaId} is null)`),
-    check(
-      'movimientos_linea_de_compra_completa',
-      sql`(${t.lineaDeDocumentoDeCompraId} is null) = (${t.documentoDeCompraId} is null)`,
-    ),
+    ...reglasDeLoQueLlevaElRenglon(t),
+    reglaDelMontoDeNota(t),
     check('movimientos_fecha_de_capa', sql`${t.fechaDeCapa} is null or ${t.fechaDeCapa} <= ${t.fecha}`),
   ];
 }

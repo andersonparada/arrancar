@@ -35,6 +35,8 @@ export interface MovimientoDelKardex {
   readonly documentoDeCompraId?: string | null;
   /** Solo en el movimiento de valor de un reparto: lo que le toca a su entrada (con signo, es fijo). */
   readonly parteDeReparto?: bigint | null;
+  /** Solo en la devolución de saldo inicial: lo que aplica de la nota (es fijo; el recálculo no lo toca). */
+  readonly montoDeNota?: bigint | null;
   /** Solo en un movimiento de saldo inicial: el día de la compra real, que ordena su capa con PEPS. */
   readonly fechaDeCapa?: string | null;
   /** Falso cuando se anuló su documento o se quitó el renglón. */

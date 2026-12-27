@@ -5,7 +5,13 @@ import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/per
 import type { LineasDeCompra } from '../../aplicacion/puertos/lineas-de-compra.js';
 import { aCentavosEnteros } from '../../dominio/decimales.js';
 import type { LineaDeCompra } from '../../dominio/linea-de-compra.js';
-import { aplicadoSql, costoDeLineaSql, descartadaSql, restoDeLineaSql } from './sql-de-lineas-de-compra.js';
+import {
+  aplicadoSql,
+  costoDeLineaSql,
+  descartadaSql,
+  facturaEnSaldosSql,
+  restoDeLineaSql,
+} from './sql-de-lineas-de-compra.js';
 
 const columnas = {
   lineaId: lineasDeDocumento.id,
@@ -14,6 +20,8 @@ const columnas = {
   tipoDeDocumento: documentos.tipo,
   estado: documentos.estado,
   documentoAfectadoId: documentos.documentoAfectadoId,
+  facturaAnteriorId: documentos.facturaAnteriorId,
+  facturaEnSaldos: facturaEnSaldosSql,
   serie: documentos.serie,
   numero: documentos.numero,
   fechaEmision: documentos.fechaEmision,

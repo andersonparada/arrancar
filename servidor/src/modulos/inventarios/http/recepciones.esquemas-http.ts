@@ -47,6 +47,7 @@ export const esquemaDevolucion = z.object({
   fecha: fechaObligatoria(),
   lineaId: idObligatorio(),
   observaciones: textoOpcional(500),
+  montoDeLaNota: decimalObligatorio(2).nullish(),
   renglones: z
     .array(
       z.object({
@@ -59,11 +60,22 @@ export const esquemaDevolucion = z.object({
     .max(200),
 });
 
+const sobreDeLaNota = z.discriminatedUnion('tipo', [
+  z.object({ tipo: z.literal('recepciones') }),
+  z.object({
+    tipo: z.literal('saldos_iniciales'),
+    movimientoIds: z.array(idObligatorio()).min(1, 'Elija al menos un renglón.').max(200),
+  }),
+  z.object({ tipo: z.literal('costo_adicional'), lineaId: idObligatorio() }),
+]);
+
 export const esquemaRebaja = z.object({
   fecha: fechaObligatoria(),
   lineaId: idObligatorio(),
   monto: decimalObligatorio(2),
-  base: opcionObligatoria(BASES_DE_REBAJA),
+  // La nota de un flete se reparte sin elegir base.
+  base: opcionObligatoria(BASES_DE_REBAJA).default('valor'),
+  sobre: sobreDeLaNota.nullish(),
   observaciones: textoOpcional(500),
 });
 
@@ -86,6 +98,7 @@ export const esquemaFiltrosDePorRecibir = z.object({
   hasta: fechaOpcional().optional(),
   proveedorId: z.uuid().optional(),
   conceptoId: z.uuid().optional(),
+  notasSinMarca: z.stringbool().optional(),
 });
 
 export const esquemaFiltrosDeDescartadas = z.object({

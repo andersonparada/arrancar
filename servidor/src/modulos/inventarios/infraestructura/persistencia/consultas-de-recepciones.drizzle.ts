@@ -20,7 +20,9 @@ const etiqueta = (clase: keyof typeof NOMBRE_DE_CLASE | null, numero: number | n
   clase && numero ? `${NOMBRE_DE_CLASE[clase]} ${numero}` : 'un documento de una bodega que no ve';
 
 /** Los números de los documentos de una lista de movimientos, sin repetir; los de bodegas ajenas salen sin número. */
-function etiquetasDe(filas: ReadonlyArray<{ clase: keyof typeof NOMBRE_DE_CLASE | null; numero: number | null }>) {
+export function etiquetasDe(
+  filas: ReadonlyArray<{ clase: keyof typeof NOMBRE_DE_CLASE | null; numero: number | null }>,
+) {
   return [...new Set(filas.map((fila) => etiqueta(fila.clase, fila.numero)))];
 }
 
@@ -36,7 +38,11 @@ const columnasDeEntrada = {
   cantidad: movimientos.cantidad,
   costoTotal: movimientos.costoTotal,
   devuelta: devueltaSql,
+  clase: documentos.clase,
 };
+
+/** A qué entradas se les devuelve mercadería o se les reparte un costo: las recepciones y el saldo inicial. */
+const RECIBEN = ['recepcion_de_compra', 'saldo_inicial'] as const;
 
 const columnasConPeso = {
   movimientoId: movimientos.id,
@@ -46,6 +52,7 @@ const columnasConPeso = {
   fecha: movimientos.fecha,
   cantidad: movimientos.cantidad,
   costoTotal: movimientos.costoTotal,
+  clase: documentos.clase,
 };
 
 /** Las entradas de las recepciones y los documentos que dependen de ellas, para devoluciones, rebajas y avisos del libro. */
@@ -61,14 +68,14 @@ export class ConsultasDeRecepcionesDrizzle implements ConsultasDeRecepciones {
           inArray(movimientos.id, [...movimientoIds]),
           eq(movimientos.vigente, true),
           eq(movimientos.tipo, 'entrada'),
-          eq(documentos.clase, 'recepcion_de_compra'),
+          inArray(documentos.clase, [...RECIBEN]),
         ),
       );
-    return filas.map(({ cantidad, costoTotal, devuelta, bodegaId, documentoDeCompraId, ...fila }) => ({
+    return filas.map(({ cantidad, costoTotal, devuelta, bodegaId, clase, ...fila }) => ({
       ...fila,
+      deSaldoInicial: clase === 'saldo_inicial',
       costoCentavos: aCentavosEnteros(costoTotal),
       bodegaId: bodegaId!,
-      documentoDeCompraId: documentoDeCompraId!,
       cantidad: aDiezmilesimas(cantidad),
       devuelta: aDiezmilesimas(devuelta),
     }));
@@ -86,11 +93,12 @@ export class ConsultasDeRecepcionesDrizzle implements ConsultasDeRecepciones {
           inArray(movimientos.id, [...movimientoIds]),
           eq(movimientos.vigente, true),
           eq(movimientos.tipo, 'entrada'),
-          eq(documentos.clase, 'recepcion_de_compra'),
+          inArray(documentos.clase, [...RECIBEN]),
         ),
       );
-    return filas.map(({ pesoKg, ...fila }) => ({
+    return filas.map(({ pesoKg, clase, ...fila }) => ({
       ...fila,
+      deSaldoInicial: clase === 'saldo_inicial',
       cantidad: aDiezmilesimas(fila.cantidad),
       costoTotal: aCentavosEnteros(fila.costoTotal),
       pesoKgPorUnidadBase: pesoKg === null ? null : aDiezmilesimas(pesoKg),

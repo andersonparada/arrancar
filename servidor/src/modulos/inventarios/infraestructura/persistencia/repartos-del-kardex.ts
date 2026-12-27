@@ -27,6 +27,8 @@ export async function agregarRepartosDe(
         monto,
         absorbido: '0',
         aResultados: monto,
+        lineaRebajadaId: nuevo.reparto.lineaRebajada?.lineaId ?? null,
+        documentoDeLineaRebajadaId: nuevo.reparto.lineaRebajada?.documentoId ?? null,
       },
     ];
   });

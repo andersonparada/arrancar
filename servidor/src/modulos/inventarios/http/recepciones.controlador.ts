@@ -3,6 +3,7 @@ import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.
 import type { AnularDocumento } from '../aplicacion/casos-uso/movimientos/anular-documento.js';
 import type { DescartarResto } from '../aplicacion/casos-uso/recepciones/descartar-resto.js';
 import type { DevolverResto } from '../aplicacion/casos-uso/recepciones/devolver-resto.js';
+import type { ListarSaldosParaLaNota } from '../aplicacion/casos-uso/recepciones/listar-saldos-para-la-nota.js';
 import type { VerOpcionesDeLaLinea } from '../aplicacion/casos-uso/recepciones/opciones-de-la-linea.js';
 import type { DescartarLinea } from '../aplicacion/casos-uso/recepciones/descartar-linea.js';
 import type { DevolverLineaALaBandeja } from '../aplicacion/casos-uso/recepciones/devolver-linea-a-la-bandeja.js';
@@ -37,6 +38,7 @@ export interface CasosDeUsoDeRecepciones {
   descartar: DescartarLinea;
   devolverALaBandeja: DevolverLineaALaBandeja;
   opciones: VerOpcionesDeLaLinea;
+  saldosDeLaNota: ListarSaldosParaLaNota;
   descartarResto: DescartarResto;
   devolverResto: DevolverResto;
   anularRecepcion: AnularDocumento;
@@ -110,6 +112,9 @@ export class RecepcionesControlador {
 
   verOpciones = (solicitud: FastifyRequest<{ Params: ParamsLinea }>) =>
     this.casosDeUso.opciones.ejecutar(operadorDe(solicitud), solicitud.params.lineaId);
+
+  listarSaldosDeLaNota = (solicitud: FastifyRequest<{ Params: ParamsLinea }>) =>
+    this.casosDeUso.saldosDeLaNota.ejecutar(operadorDe(solicitud), solicitud.params.lineaId, vistaDe(solicitud));
 
   descartarResto = (solicitud: FastifyRequest<{ Params: ParamsLinea; Body: RestoSolicitado }>) =>
     this.casosDeUso.descartarResto.ejecutar(operadorDe(solicitud), {

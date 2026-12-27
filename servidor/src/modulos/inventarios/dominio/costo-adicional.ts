@@ -22,6 +22,8 @@ export type BaseDeCostoAdicional = (typeof BASES_DE_COSTO_ADICIONAL)[number];
 
 /** Una entrada de recepción que puede recibir parte del costo; el peso sale de su artículo (§5.5). */
 export interface EntradaPesable extends EntradaParaRepartir {
+  /** La entrada es un renglón de saldo inicial (INV-5e). */
+  deSaldoInicial?: boolean;
   /** Diezmilésimas de kg por unidad base; nulo si el artículo no lo tiene. */
   pesoKgPorUnidadBase: bigint | null;
   /** Para el mensaje de lo que falta («Pienso 20 kg»). */

@@ -18,6 +18,8 @@ import type { EntradaParaRepartir } from '../dominio/rebaja.js';
 import type { KardexEnMemoria } from './dobles-del-kardex.js';
 import { RestosEnMemoria } from './dobles-de-restos.js';
 
+const RECIBEN = ['recepcion_de_compra', 'saldo_inicial'];
+
 type LineaDelLibro = Omit<LineaDeCompra, 'aplicadoCentavos' | 'restoCentavos' | 'descartada'>;
 
 /**
@@ -65,7 +67,7 @@ export class LibroEnMemoria
       }, 0n);
     }
     return vigentes.reduce((suma, m) => {
-      if (m.tipo === 'salida') return suma - m.costoTotal;
+      if (m.tipo === 'salida') return suma + (m.montoDeNota ?? -m.costoTotal);
       return m.tipo === 'valor' ? suma - (m.parteDeReparto ?? 0n) : suma;
     }, 0n);
   }
@@ -74,14 +76,15 @@ export class LibroEnMemoria
   async entradasDevolvibles(movimientoIds: readonly string[]): Promise<EntradaDevolvible[]> {
     return this.kardex.movimientos
       .filter((m) => m.vigente && m.tipo === 'entrada' && movimientoIds.includes(m.id))
-      .filter((m) => this.kardex.documentosGuardados.get(m.documentoId)?.clase === 'recepcion_de_compra')
+      .filter((m) => RECIBEN.includes(this.kardex.documentosGuardados.get(m.documentoId)!.clase))
       .map((m) => ({
+        deSaldoInicial: this.kardex.documentosGuardados.get(m.documentoId)!.clase === 'saldo_inicial',
         movimientoId: m.id,
         articuloId: m.articuloId,
         bodegaId: m.bodegaId!,
         loteId: m.loteId,
         documentoId: m.documentoId,
-        documentoDeCompraId: this.kardex.documentosGuardados.get(m.documentoId)!.documentoDeCompraId!,
+        documentoDeCompraId: this.kardex.documentosGuardados.get(m.documentoId)!.documentoDeCompraId,
         lineaDeCompraId: m.lineaDeCompraId,
         fecha: m.fecha,
         cantidad: m.cantidad,
@@ -112,8 +115,9 @@ export class LibroEnMemoria
   async entradasDeRecepciones(movimientoIds: readonly string[]): Promise<EntradaPesable[]> {
     return this.kardex.movimientos
       .filter((m) => m.vigente && m.tipo === 'entrada' && movimientoIds.includes(m.id))
-      .filter((m) => this.kardex.documentosGuardados.get(m.documentoId)?.clase === 'recepcion_de_compra')
+      .filter((m) => RECIBEN.includes(this.kardex.documentosGuardados.get(m.documentoId)!.clase))
       .map((m) => ({
+        deSaldoInicial: this.kardex.documentosGuardados.get(m.documentoId)!.clase === 'saldo_inicial',
         movimientoId: m.id,
         articuloId: m.articuloId,
         articuloNombre: `Artículo ${m.articuloId}`,

@@ -21,12 +21,17 @@ type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 const tags = ['Inventarios'];
 const conId = { tags, params: esquemaParamsDocumento, body: esquemaAnulacion };
 
-/** Lo que se puede hacer con una línea y el resto que nunca llegó (INV-5f). */
+/** Lo que se puede hacer con una línea, el saldo inicial de una nota (INV-5e) y el resto que nunca llegó (INV-5f). */
 function rutasDeLosRestos(app: Aplicacion, controlador: RecepcionesControlador) {
   app.get('/inventarios/por-recibir/:lineaId/opciones', {
     schema: { tags, params: esquemaParamsLinea },
     preHandler: [proteger({ permiso: 'inventarios.recepciones.ver' }), exigirLibroDeCompras],
     handler: controlador.verOpciones,
+  });
+  app.get('/inventarios/por-recibir/:lineaId/saldos-iniciales', {
+    schema: { tags, params: esquemaParamsLinea },
+    preHandler: [proteger({ permiso: 'inventarios.recepciones.crear' }), exigirLibroDeCompras],
+    handler: controlador.listarSaldosDeLaNota,
   });
   app.post('/inventarios/por-recibir/:lineaId/descartar-resto', {
     schema: { tags, params: esquemaParamsLinea, body: esquemaResto },

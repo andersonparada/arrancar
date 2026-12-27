@@ -19,10 +19,14 @@ export class EscenarioDeSaldosIniciales extends EscenarioDelKardex {
   readonly saldos = new SaldosEnMemoria(this.kardex, this.lotes);
   readonly dependenciasDeSaldos: DependenciasDeSaldosIniciales;
 
+  /** Los documentos vigentes que citan el saldo que se va a quitar. */
+  documentosQueCitan: string[] = [];
+
   constructor() {
     super();
     this.cargaInicial.fechaDeInicio = INICIO;
-    this.dependenciasDeSaldos = { ...this.dependencias, saldos: this.saldos, lotes: this.lotes };
+    const saldosParaNotas = { documentosQueCitan: async () => this.documentosQueCitan };
+    this.dependenciasDeSaldos = { ...this.dependencias, saldos: this.saldos, lotes: this.lotes, saldosParaNotas };
   }
 
   /** Deja elegido (sin fijar) el método de costeo, como lo hace la pantalla antes del primer saldo. */

@@ -6,6 +6,7 @@ import { consumidoDeLinea, type LineaDeCompra } from '../../../dominio/linea-de-
 import type { RestoDevueltoDto } from '../../dto/restos.dto.js';
 import type { Resto } from '../../puertos/repositorio-de-restos.js';
 import { restoParaAuditoria } from './auditoria-del-resto.js';
+import { exigirSinNotasAlSaldo } from './exigir-sin-notas-al-saldo.js';
 import type { DependenciasDeRecepciones } from './dependencias-de-recepciones.js';
 import { datosDelResto } from './evento-del-resto.js';
 
@@ -21,6 +22,7 @@ export class DevolverResto {
     const { unidadDeTrabajo, restos, reloj } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const { resto, lineas } = await this.leer(restoId);
+      await exigirSinNotasAlSaldo(this.dependencias, { causa: resto.causa, facturaId: resto.documentoId });
       const fecha = await reloj.hoy(operador);
       await restos.devolver(resto.id, { usuarioId: operador.usuarioId, ahora: new Date(), fecha });
       await this.anotar({ resto, lineas, fecha });

@@ -6,7 +6,8 @@ export const permisosDeRecepciones: DefinicionPermiso[] = [
   {
     clave: 'inventarios.recepciones.crear',
     requiereModulo: 'libro-de-compras',
-    descripcion: 'Recibir líneas del libro de compras y registrar devoluciones a proveedor y rebajas de costo',
+    descripcion:
+      'Recibir líneas del libro de compras y registrar devoluciones a proveedor y rebajas de costo, también del saldo inicial y de fletes',
   },
   {
     clave: 'inventarios.recepciones.anular',

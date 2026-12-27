@@ -16,6 +16,17 @@ export function eventoDeRecepcion(datos: DatosParaEventos): EntradaRegistrada {
   });
 }
 
+/**
+ * Lo que el renglón aplica de la nota y lo que va a costo de ventas. Con saldo inicial (INV-5e) la nota no vale lo que
+ * cuesta lo que sale: el inventario baja por el costo y la diferencia va con lo que no tiene existencia.
+ */
+function deLaNota(movimiento: DatosParaEventos['movimientos'][number], costoCentavos: number) {
+  const aResultados = Number(movimiento.montoAResultados);
+  if (typeof movimiento.montoDeNota !== 'bigint') return { costoCentavos, residuoCentavos: aResultados };
+  const nota = Number(movimiento.montoDeNota);
+  return { costoCentavos: nota, residuoCentavos: costoCentavos + aResultados - nota };
+}
+
 /** El evento de una devolución: las entradas de las que salió y la nota de crédito que la respalda. */
 export function eventoDeDevolucion(datos: DatosParaEventos): DevolucionAProveedorRegistrada {
   const { renglones, ...encabezado } = comunes(datos);
@@ -23,7 +34,7 @@ export function eventoDeDevolucion(datos: DatosParaEventos): DevolucionAProveedo
     ...encabezado,
     renglones: renglones.map((renglon, indice) => ({
       ...renglon,
-      residuoCentavos: Number(datos.movimientos[indice]!.montoAResultados),
+      ...deLaNota(datos.movimientos[indice]!, renglon.costoCentavos),
     })),
     documentoDeCompraId: datos.documento.documentoDeCompraId!,
     entradasDevueltas: [

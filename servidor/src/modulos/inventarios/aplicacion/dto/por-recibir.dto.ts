@@ -38,6 +38,8 @@ export interface LineaPorRecibirDto {
   facturaConRepartos: boolean | null;
   /** A la factura le queda alguna línea marcada con costo por aplicar. */
   facturaPorRecibir: boolean | null;
+  /** La factura está en el saldo inicial: la nota se puede aplicar a esa mercadería (INV-5e). */
+  facturaEnSaldos: boolean | null;
 }
 
 export interface PorRecibirDto {
@@ -52,6 +54,8 @@ export interface FiltrosDePorRecibir {
   emitidasHasta?: string;
   proveedorId?: string;
   conceptoId?: string;
+  /** Ver también las notas sin marca de inventario de facturas del sistema anterior (INV-5e). */
+  notasSinMarca?: boolean;
 }
 
 export interface DescarteDto {
@@ -91,6 +95,8 @@ export interface SolicitudDeDevolucion {
   /** La línea de la nota de crédito que respalda la devolución. */
   lineaId: string;
   observaciones: string | null;
+  /** Dinero como texto: lo que la nota cubre de lo devuelto; solo con saldo inicial. */
+  montoDeLaNota?: string | null;
   renglones: Array<{ movimientoDeEntradaId: string; cantidad: string; unidadId: string | null }>;
 }
 
@@ -102,4 +108,12 @@ export interface SolicitudDeRebaja {
   monto: string;
   base: 'valor' | 'cantidad';
   observaciones: string | null;
+  /** Qué rebaja la nota; sin él se deduce si solo puede ser una cosa. */
+  sobre?: SobreDeLaNota | null;
 }
+
+/** A qué se le aplica una rebaja de la nota (INV-5e). */
+export type SobreDeLaNota =
+  | { tipo: 'recepciones' }
+  | { tipo: 'saldos_iniciales'; movimientoIds: string[] }
+  | { tipo: 'costo_adicional'; lineaId: string };

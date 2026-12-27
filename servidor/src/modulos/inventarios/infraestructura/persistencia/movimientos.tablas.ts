@@ -57,6 +57,8 @@ const columnas = {
   lineaDeOrigenId: uuid(),
   fechaDeCapa: date({ mode: 'string' }),
   montoAResultados: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+  /** Solo en la devolución de saldo inicial: lo que aplica de la nota cuando no es el costo (INV-5e). */
+  montoDeNota: numeric({ precision: 14, scale: 2 }),
   vigente: boolean().notNull().default(true),
   ...marcasDeTiempo,
   // La hora real de registro (después de los candados de artículo y bodega), no la de inicio de la transacción: así

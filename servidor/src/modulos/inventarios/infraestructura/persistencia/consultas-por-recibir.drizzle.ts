@@ -44,7 +44,7 @@ const articuloSugeridoSql = sql<string | null>`coalesce(${ultimoConLaDescripcion
 function condiciones(filtros: FiltrosDePorRecibir): SQL[] {
   const base = [
     eq(documentos.estado, 'vigente'),
-    entraALaBandejaSql,
+    entraALaBandejaSql(filtros.notasSinMarca),
     not(descartadaSql),
     sql`${costoDeLineaSql} > ${aplicadoSql} + ${restoDeLineaSql}`,
   ];
@@ -79,6 +79,7 @@ const columnas = {
   facturaConEntradas: facturaDeLaNotaSql.conEntradas,
   facturaConRepartos: facturaDeLaNotaSql.conRepartos,
   facturaPorRecibir: facturaDeLaNotaSql.porRecibir,
+  facturaEnSaldos: facturaDeLaNotaSql.enSaldos,
 };
 
 /** La bandeja «Por recibir»: lo que el libro marcó como inventario (y las notas de crédito) y falta aplicar. */

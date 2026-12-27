@@ -64,7 +64,7 @@ function movimientoDeValor(documento: DocumentoGuardado, renglon: RenglonDePlan)
     costoTotal: 0n,
     costoDelMetodo: false,
     ...referenciasDelLibro(documento, renglon),
-    reparto: renglon.reparto ? { base: renglon.reparto.base, parte: renglon.reparto.parte } : null,
+    reparto: renglon.reparto ?? null,
   };
 }
 
@@ -115,6 +115,7 @@ export function nuevoMovimiento(documento: DocumentoGuardado, renglon: RenglonDe
     costoUnitario: esEntrada ? costoUnitarioDe(renglon.costoTotal, renglon.cantidad) : 0n,
     costoTotal: esEntrada ? renglon.costoTotal : 0n,
     costoDelMetodo: calculaElMetodo(documento, esEntrada),
+    montoDeNota: renglon.montoDeNota ?? null,
     ...referenciasDelLibro(documento, renglon),
   };
 }

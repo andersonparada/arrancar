@@ -2,6 +2,7 @@ import type { MovimientoDelKardex } from '../../../dominio/costeo/movimientos-de
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
+import { SaldoInicialConDocumentos } from '../../../dominio/errores-de-notas.js';
 import type { MetodoDeCosteo } from '../../../dominio/costeo/tipos.js';
 import { aDiezmilesimas } from '../../../dominio/decimales.js';
 import type { SaldoInicialDto } from '../../dto/saldo-inicial.dto.js';
@@ -34,6 +35,7 @@ export class RetiradorDeSaldos {
    * Toma los candados del artículo del renglón y de la bodega de su documento (y de los que se sumen) y lo lee ya con
    * ellos en la mano: así no lo quitan dos a la vez ni se anula el documento mientras otro le agrega un renglón.
    * @throws RecursoNoEncontrado si el renglón no existe, ya no es vigente o su bodega no se ve.
+   * @throws SaldoInicialConDocumentos si una devolución, rebaja o costo adicional vigente lo cita (INV-5e).
    * @throws BodegaEnConteo si su bodega se está contando con bloqueo (INV-A8).
    */
   async tomar(movimientoId: string, tambien: Partial<SeSuma> = {}): Promise<SaldoInicialDto> {
@@ -45,6 +47,8 @@ export class RetiradorDeSaldos {
     await documentos.bloquearSaldosInicialesDeBodegas([visto.bodegaId, ...(tambien.bodegas ?? [])]);
     const anterior = await saldos.obtener(movimientoId);
     if (!anterior) throw new RecursoNoEncontrado('El saldo inicial');
+    const numeros = await this.dependencias.saldosParaNotas.documentosQueCitan(movimientoId);
+    if (numeros.length > 0) throw new SaldoInicialConDocumentos(numeros);
     return anterior;
   }
 

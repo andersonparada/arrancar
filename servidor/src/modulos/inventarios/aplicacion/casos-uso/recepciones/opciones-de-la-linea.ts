@@ -3,8 +3,11 @@ import { deCentavosEnteros } from '../../../dominio/decimales.js';
 import { LineaNoRecibible } from '../../../dominio/errores-de-recepcion.js';
 import { esNotaDeCredito, pendienteDeLinea, type LineaDeCompra } from '../../../dominio/linea-de-compra.js';
 import { causasDelResto, esResto } from '../../../dominio/resto.js';
+import type { FleteDeLaNotaDto } from '../../dto/notas.dto.js';
 import type { LineaCompensableDto, OpcionesDeLaLineaDto } from '../../dto/restos.dto.js';
 import type { DependenciasDeRecepciones } from './dependencias-de-recepciones.js';
+import { fleteDeLaNota } from './flete-de-la-nota.js';
+import { fletesPorRebajar } from './sobre-de-la-nota.js';
 
 const compensable = (linea: LineaDeCompra, nota: LineaDeCompra): LineaCompensableDto => {
   const [pendiente, deLaNota] = [pendienteDeLinea(linea), pendienteDeLinea(nota)];
@@ -27,18 +30,33 @@ export class VerOpcionesDeLaLinea {
    * @throws LineaNoRecibible si la línea no existe o su documento está anulado.
    */
   ejecutar(operador: Operador, lineaId: string): Promise<OpcionesDeLaLineaDto> {
-    const { unidadDeTrabajo, lineas, recepciones } = this.dependencias;
+    const { unidadDeTrabajo, lineas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const [linea] = await lineas.buscar([lineaId]);
       if (!linea?.documentoVigente) throw new LineaNoRecibible();
-      const factura = esNotaDeCredito(linea) ? linea.documentoAfectadoId : linea.documentoId;
-      const entradas = factura ? await recepciones.entradasDeLaFactura(factura) : [];
       return {
         lineaId,
-        conEntradas: entradas.length > 0,
+        conEntradas: await this.conEntradas(linea),
+        facturaEnSaldos: esNotaDeCredito(linea) && linea.facturaEnSaldos === true,
+        fletes: await this.fletes(linea),
         compensables: await this.compensables(linea),
         resto: await this.resto(operador, linea),
       };
+    });
+  }
+
+  private async conEntradas(linea: LineaDeCompra): Promise<boolean> {
+    const factura = esNotaDeCredito(linea) ? linea.documentoAfectadoId : linea.documentoId;
+    return factura !== null && (await this.dependencias.recepciones.entradasDeLaFactura(factura)).length > 0;
+  }
+
+  private async fletes(nota: LineaDeCompra): Promise<FleteDeLaNotaDto[]> {
+    if (!esNotaDeCredito(nota) || nota.descartada || pendienteDeLinea(nota) <= 0n) return [];
+    const fletes = await fletesPorRebajar(this.dependencias, nota);
+    const lineas = await this.dependencias.lineas.buscar(fletes.map(({ lineaId }) => lineaId));
+    return fletes.flatMap(({ lineaId, entradas }) => {
+      const linea = lineas.find((candidata) => candidata.lineaId === lineaId);
+      return linea ? [fleteDeLaNota({ linea, entradas, nota })] : [];
     });
   }
 

@@ -4,6 +4,7 @@ import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/per
 import { descartesDeLineas } from './descartes.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
 import { repartosDeCosto } from './repartos-de-costo.tablas.js';
+import { restosDescartados } from './restos.tablas.js';
 import { restoSql } from './sql-de-restos.js';
 
 /** Las columnas de una línea del libro que miran las sumas: de la tabla o de un alias suyo dentro de una subconsulta. */
@@ -58,7 +59,7 @@ const recibidoSql = (linea: ColumnasDeLinea, corte?: string) =>
 /** Lo que una nota de crédito aplicó a su línea: el costo de sus devoluciones más sus rebajas, vigentes y en positivo. */
 const aplicadoDeNotaSql = (
   corte?: string,
-) => sql`((select coalesce(-sum(${movimientos.costoTotal}), 0) from ${movimientos}
+) => sql`((select coalesce(sum(coalesce(${movimientos.montoDeNota}, -${movimientos.costoTotal})), 0) from ${movimientos}
   where ${movimientos.lineaDeDocumentoDeCompraId} = ${lineasDeDocumento.id} and ${movimientos.vigente}
     and ${movimientos.tipo} = 'salida' ${hasta(corte)})
   + (select coalesce(-sum(${repartosDeCosto.monto}), 0) from ${repartosDeCosto}
@@ -102,16 +103,35 @@ const porRecibir = sql`exists (select 1 from ${lineasDeLaFactura}
   where ${DE_LA_AFECTADA} and de_la_factura.es_inventario
     and ${costoDe(DE_LA_FACTURA)} > ${recibidoSql(DE_LA_FACTURA)} + ${restoSql(DE_LA_FACTURA.id)})`;
 
+/** A la factura se le descartó alguna línea, o el resto de una, porque ya estaba en los saldos iniciales. */
+const descartadaEnSaldos = sql`(exists (select 1 from ${lineasDeLaFactura}
+    join ${descartesDeLineas} on ${descartesDeLineas.lineaDeDocumentoId} = de_la_factura.id
+    where ${DE_LA_AFECTADA} and ${descartesDeLineas.vigente} and ${descartesDeLineas.causa} = 'saldos_iniciales')
+  or exists (select 1 from ${lineasDeLaFactura}
+    join ${restosDescartados} on ${restosDescartados.lineaDeDocumentoId} = de_la_factura.id
+    where ${DE_LA_AFECTADA} and ${restosDescartados.vigente} and ${restosDescartados.causa} = 'saldos_iniciales'))`;
+
+/** La factura de la nota está en el saldo inicial: es del sistema anterior o se descartó por eso (INV-5e). */
+export const facturaEnSaldosSql = sql<boolean>`(${esNota}
+  and (${documentos.facturaAnteriorId} is not null or ${descartadaEnSaldos}))`;
+
 /** Lo que la bandeja dice de la factura de una nota; nulo si la línea no es de una nota. */
 export const facturaDeLaNotaSql = {
   conEntradas: sql<boolean | null>`case when ${esNota} then ${facturaConEntradasSql} end`,
   conRepartos: sql<boolean | null>`case when ${esNota} then ${conRepartos} end`,
   porRecibir: sql<boolean | null>`case when ${esNota} then ${porRecibir} end`,
+  enSaldos: sql<boolean | null>`case when ${esNota} then ${facturaEnSaldosSql} end`,
 };
+
+/** La nota de una factura del sistema anterior, que solo sale pidiendo ver las notas sin marca. */
+const delSistemaAnterior = sql`${documentos.facturaAnteriorId} is not null and not ${lineasDeDocumento.esActivoFijo}`;
 
 /**
  * Entra a la bandeja la línea marcada de una factura y toda línea marcada de una nota de crédito. Una nota sin marca
- * entra si su factura tiene entradas, repartos o algo por recibir (lo que nunca llegó se compensa con ella, INV-5f).
+ * entra si su factura tiene entradas, repartos, algo en los saldos iniciales o algo por recibir (lo que nunca llegó se
+ * compensa con ella, INV-5f). Las del sistema anterior solo con `notasSinMarca`, para no llenar la bandeja de notas de
+ * servicios.
  */
-export const entraALaBandejaSql = sql<boolean>`(${lineasDeDocumento.esInventario}
-  or (${esNota} and (${facturaConEntradasSql} or ${conRepartos} or ${porRecibir})))`;
+export const entraALaBandejaSql = (notasSinMarca = false) => sql<boolean>`(${lineasDeDocumento.esInventario}
+  or (${esNota} and (${facturaConEntradasSql} or ${conRepartos} or ${porRecibir} or ${descartadaEnSaldos}
+    ${notasSinMarca ? sql`or (${delSistemaAnterior})` : sql``})))`;
