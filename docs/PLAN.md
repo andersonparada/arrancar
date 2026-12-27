@@ -8826,3 +8826,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   la de un flete rebaja la mercadería que lo recibió, con sus guardias; un flete desde el inicio se puede repartir sobre el
   saldo inicial con aviso. Migración `0041` de Inventarios, sin permisos nuevos. Detalle en
   `docs/modulos/diseno-inventarios.md`, «INV-5e programado».
+- **2026-12-27 — Contabilidad CT-ORI-r2a.** Anular un fondo, aumento, reposición, arqueo o anticipo que recogió la
+  apertura asienta su partida contraria. Sin migraciones ni permisos; queda r2b (anticipo reabierto). Detalle en
+  `docs/modulos/diseno-contabilidad.md`, «CT-ORI-r2a hecho».

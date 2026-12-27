@@ -12,7 +12,7 @@ import type {
   SaldosDeLosModulos,
   SaldosDeUnModulo,
 } from '../aplicacion/puertos/puertos-de-apertura.js';
-import { SE_VUELVEN_A_ASENTAR } from '../dominio/hechos/anulaciones-de-lo-recogido.js';
+import { SE_VUELVEN_A_ASENTAR } from '../dominio/hechos/altas-que-se-anulan.js';
 import { EVENTOS_DE_CLASIFICACION } from '../dominio/hechos/movimientos-de-la-linea.js';
 import type { HechosEnMemoria } from './dobles-de-hechos.js';
 import type { Partida } from '../dominio/partida.js';
