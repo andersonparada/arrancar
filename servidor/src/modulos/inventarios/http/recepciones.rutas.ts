@@ -10,6 +10,8 @@ import {
   esquemaFiltrosDePorRecibir,
   esquemaFiltrosDeRecepciones,
   esquemaParamsLinea,
+  esquemaParamsResto,
+  esquemaResto,
   esquemaRebaja,
   esquemaRecepcion,
 } from './recepciones.esquemas-http.js';
@@ -18,6 +20,25 @@ type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 
 const tags = ['Inventarios'];
 const conId = { tags, params: esquemaParamsDocumento, body: esquemaAnulacion };
+
+/** Lo que se puede hacer con una línea y el resto que nunca llegó (INV-5f). */
+function rutasDeLosRestos(app: Aplicacion, controlador: RecepcionesControlador) {
+  app.get('/inventarios/por-recibir/:lineaId/opciones', {
+    schema: { tags, params: esquemaParamsLinea },
+    preHandler: [proteger({ permiso: 'inventarios.recepciones.ver' }), exigirLibroDeCompras],
+    handler: controlador.verOpciones,
+  });
+  app.post('/inventarios/por-recibir/:lineaId/descartar-resto', {
+    schema: { tags, params: esquemaParamsLinea, body: esquemaResto },
+    preHandler: [proteger({ permiso: 'inventarios.recepciones.descartar' }), exigirLibroDeCompras],
+    handler: controlador.descartarResto,
+  });
+  app.post('/inventarios/por-recibir/restos/:restoId/devolver', {
+    schema: { tags, params: esquemaParamsResto },
+    preHandler: [proteger({ permiso: 'inventarios.recepciones.descartar' }), exigirLibroDeCompras],
+    handler: controlador.devolverResto,
+  });
+}
 
 /** La bandeja «Por recibir»: ver, ver lo descartado, descartar una línea y devolverla a la bandeja. */
 function rutasDeLaBandeja(app: Aplicacion, controlador: RecepcionesControlador) {
@@ -96,6 +117,7 @@ function rutasDeNotas(app: Aplicacion, controlador: RecepcionesControlador) {
 export function rutasRecepciones(controlador: RecepcionesControlador): FastifyPluginAsyncZod {
   return async (app) => {
     rutasDeLaBandeja(app, controlador);
+    rutasDeLosRestos(app, controlador);
     rutasDeRecepciones(app, controlador);
     rutasDeNotas(app, controlador);
   };

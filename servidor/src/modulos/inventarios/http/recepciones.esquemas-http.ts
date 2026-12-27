@@ -11,6 +11,7 @@ import {
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 import { CAUSAS_DE_DESCARTE_DE_COMPRA } from '../../core/contratos/libro-de-compras-inventario.contratos.js';
+import { CAUSAS_DE_RESTO } from '../../core/contratos/inventarios-restos.contratos.js';
 import { BASES_DE_REBAJA } from '../dominio/rebaja.js';
 
 const loteNuevo = z.object({
@@ -71,6 +72,15 @@ export const esquemaDescarte = z.object({
   causa: opcionOpcional(CAUSAS_DE_DESCARTE_DE_COMPRA),
 });
 
+export const esquemaResto = z.object({
+  causa: opcionObligatoria(CAUSAS_DE_RESTO),
+  monto: decimalObligatorio(2),
+  motivo: textoObligatorio(300),
+  lineaCompensadaId: idOpcional(),
+});
+
+export const esquemaParamsResto = z.object({ restoId: z.uuid() });
+
 export const esquemaFiltrosDePorRecibir = z.object({
   desde: fechaOpcional().optional(),
   hasta: fechaOpcional().optional(),
@@ -95,4 +105,6 @@ export type RebajaSolicitada = z.infer<typeof esquemaRebaja>;
 export type DescarteSolicitado = z.infer<typeof esquemaDescarte>;
 export type FiltrosDePorRecibirSolicitados = z.infer<typeof esquemaFiltrosDePorRecibir>;
 export type FiltrosDeDescartadasSolicitados = z.infer<typeof esquemaFiltrosDeDescartadas>;
+export type RestoSolicitado = z.infer<typeof esquemaResto>;
+export type ParamsResto = z.infer<typeof esquemaParamsResto>;
 export type ParamsLinea = z.infer<typeof esquemaParamsLinea>;

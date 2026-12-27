@@ -66,16 +66,23 @@ function avisosDeCompraPosterior(linea: DescarteHecho['linea'], saldos: EntornoD
   ];
 }
 
+/** A-1 a A-3 de «ya está en los saldos iniciales»: sirven para la línea entera y para su resto. */
+export function avisosDeSaldosInicialesDeLaLinea(
+  linea: DescarteHecho['linea'],
+  saldosIniciales: EntornoDeSaldosIniciales,
+): string[] {
+  const sinMarca = esNotaDeCredito(linea) ? [] : saldosIniciales.notas.filter((nota) => nota.sinMarca);
+  return [
+    ...avisosDeCompraPosterior(linea, saldosIniciales),
+    ...sinMarca.map((nota) => avisoDeNotaSinMarcaEnFactura(nota.documento)),
+  ];
+}
+
 /** Ninguno impide guardar: el aviso de base y, si ya está en los saldos iniciales, A-1 a A-3. */
 export function avisosDelDescarte({ linea, quitoLaMarca, saldosIniciales }: DescarteHecho): string[] {
   if (!quitoLaMarca) return [];
   if (!saldosIniciales) return [AVISO_DE_DESCARTE];
-  const sinMarca = esNotaDeCredito(linea) ? [] : saldosIniciales.notas.filter((nota) => nota.sinMarca);
-  return [
-    AVISO_DE_DESCARTE_EN_SALDOS_INICIALES,
-    ...avisosDeCompraPosterior(linea, saldosIniciales),
-    ...sinMarca.map((nota) => avisoDeNotaSinMarcaEnFactura(nota.documento)),
-  ];
+  return [AVISO_DE_DESCARTE_EN_SALDOS_INICIALES, ...avisosDeSaldosInicialesDeLaLinea(linea, saldosIniciales)];
 }
 
 export interface DevolucionHecha {

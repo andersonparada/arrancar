@@ -17,7 +17,7 @@ export const permisosDeRecepciones: DefinicionPermiso[] = [
     clave: 'inventarios.recepciones.descartar',
     requiereModulo: 'libro-de-compras',
     descripcion:
-      'Descartar líneas de la bandeja «Por recibir» y devolverlas a ella (también quita o pone la marca de inventario en el libro)',
+      'Descartar líneas de la bandeja «Por recibir», o el resto que nunca llegó, y devolverlos a ella (descartar la línea entera quita o pone su marca de inventario en el libro)',
   },
   {
     clave: 'inventarios.costos-adicionales.crear',

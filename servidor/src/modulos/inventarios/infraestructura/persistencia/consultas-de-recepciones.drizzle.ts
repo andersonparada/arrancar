@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import type { ConsultasDeRecepciones } from '../../aplicacion/puertos/consultas-de-recepciones.js';
 import type { EntradaPesable } from '../../dominio/costo-adicional.js';
 import { aCentavosEnteros, aDiezmilesimas } from '../../dominio/decimales.js';
@@ -121,6 +122,14 @@ export class ConsultasDeRecepcionesDrizzle implements ConsultasDeRecepciones {
       cantidad: aDiezmilesimas(fila.cantidad),
       costoTotal: aCentavosEnteros(fila.costoTotal),
     }));
+  }
+
+  async lineasMarcadas(documentoDeCompraId: string): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .select({ id: lineasDeDocumento.id })
+      .from(lineasDeDocumento)
+      .where(and(eq(lineasDeDocumento.documentoId, documentoDeCompraId), eq(lineasDeDocumento.esInventario, true)));
+    return filas.map((fila) => fila.id);
   }
 
   async documentosQueDependenDe(documentoId: string): Promise<string[]> {

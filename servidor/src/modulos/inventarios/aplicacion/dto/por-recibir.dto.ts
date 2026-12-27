@@ -21,6 +21,8 @@ export interface LineaPorRecibirDto {
   costo: string;
   /** Lo recibido (factura) o lo que la nota ya rebajó o devolvió (nota de crédito). */
   recibido: string;
+  /** Lo descartado como resto que nunca llegó (INV-5f). */
+  descartado: string;
   pendiente: string;
   articuloSugeridoId: string | null;
   articuloSugeridoCodigo: string | null;

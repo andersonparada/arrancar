@@ -27,6 +27,8 @@ export interface LineaEnElPuente {
   ivaNoAcreditableCentavos?: bigint;
   /** Lo que la línea ya tenía aplicado antes de este documento. */
   aplicadoCentavos?: bigint;
+  /** Lo descartado como resto: el tramo de este documento empieza después. */
+  restoCentavos?: bigint;
 }
 
 const magnitud = (valor: bigint): bigint => (valor < 0n ? -valor : valor);
@@ -44,6 +46,9 @@ function ivaDelRenglon(linea: LineaEnElPuente, tramo: { desde: bigint; monto: bi
 /** Lo que un renglón carga o abona: en un reparto, toda su parte (lo absorbido más lo que fue a resultados). */
 const montoDeLaLinea = (m: MovimientoDelKardex): bigint => magnitud(m.parteDeReparto ?? m.costoTotal);
 
+const consumidoAntes = ({ aplicadoCentavos = 0n, restoCentavos = 0n }: LineaEnElPuente): bigint =>
+  aplicadoCentavos + restoCentavos;
+
 /** Lo que cada renglón dice de su línea del libro; el IVA no acreditable se acumula entre renglones de una línea. */
 function datosDeLasLineas({ movimientos, lineasDeCompra }: DatosParaEventos) {
   const aplicado = new Map<string, bigint>();
@@ -51,7 +56,7 @@ function datosDeLasLineas({ movimientos, lineasDeCompra }: DatosParaEventos) {
     const id = movimiento.lineaDeCompraId ?? '';
     const linea = lineasDeCompra?.get(id);
     if (!linea) return SIN_LINEA;
-    const desde = aplicado.get(id) ?? linea.aplicadoCentavos ?? 0n;
+    const desde = aplicado.get(id) ?? consumidoAntes(linea);
     const monto = montoDeLaLinea(movimiento);
     aplicado.set(id, desde + monto);
     return {

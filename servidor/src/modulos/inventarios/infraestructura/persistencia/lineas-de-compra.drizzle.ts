@@ -5,7 +5,7 @@ import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/per
 import type { LineasDeCompra } from '../../aplicacion/puertos/lineas-de-compra.js';
 import { aCentavosEnteros } from '../../dominio/decimales.js';
 import type { LineaDeCompra } from '../../dominio/linea-de-compra.js';
-import { aplicadoSql, costoDeLineaSql, descartadaSql } from './sql-de-lineas-de-compra.js';
+import { aplicadoSql, costoDeLineaSql, descartadaSql, restoDeLineaSql } from './sql-de-lineas-de-compra.js';
 
 const columnas = {
   lineaId: lineasDeDocumento.id,
@@ -20,9 +20,13 @@ const columnas = {
   esInventario: lineasDeDocumento.esInventario,
   enPuente: lineasDeDocumento.enPuenteDeInventario,
   conceptoId: lineasDeDocumento.conceptoId,
+  descripcion: lineasDeDocumento.descripcion,
+  emisionDeLaFacturaAfectada: sql<string | null>`(select afectada.fecha_emision::text from ${documentos} as afectada
+    where afectada.id = ${documentos.documentoAfectadoId})`,
   costo: costoDeLineaSql,
   ivaNoAcreditable: lineasDeDocumento.ivaNoAcreditable,
   aplicado: aplicadoSql,
+  resto: restoDeLineaSql,
   descartada: descartadaSql,
 };
 
@@ -44,13 +48,14 @@ export class LineasDeCompraDrizzle implements LineasDeCompra {
       .from(lineasDeDocumento)
       .innerJoin(documentos, eq(documentos.id, lineasDeDocumento.documentoId))
       .where(inArray(lineasDeDocumento.id, [...lineaIds]));
-    return filas.map(({ costo, ivaNoAcreditable, aplicado, estado, serie, numero, ...fila }) => ({
+    return filas.map(({ costo, ivaNoAcreditable, aplicado, resto, estado, serie, numero, ...fila }) => ({
       ...fila,
       documentoVigente: estado === 'vigente',
       documento: serie ? `${serie}-${numero}` : numero,
       costoCentavos: aCentavosEnteros(costo),
       ivaNoAcreditableCentavos: aCentavosEnteros(ivaNoAcreditable),
       aplicadoCentavos: aCentavosEnteros(aplicado),
+      restoCentavos: aCentavosEnteros(resto),
     }));
   }
 

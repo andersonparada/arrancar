@@ -21,11 +21,16 @@ export interface LineaDeCompra {
   /** Si su costo está en el puente de compras de inventario y con qué concepto se registró (para contabilizar). */
   enPuente?: boolean;
   conceptoId?: string;
+  descripcion?: string | null;
+  /** En una nota, la emisión de la factura del libro que corrige. */
+  emisionDeLaFacturaAfectada?: string | null;
   /** `total − iva + iva no acreditable`, siempre positivo. */
   costoCentavos: bigint;
   /** La parte de `costoCentavos` que es IVA no acreditable. */
   ivaNoAcreditableCentavos?: bigint;
   aplicadoCentavos: bigint;
+  /** Lo descartado como resto que nunca llegó (INV-5f). */
+  restoCentavos?: bigint;
   descartada: boolean;
 }
 
@@ -50,8 +55,12 @@ export function notaSinMarcaDescuadra(
   return !nota.enPuente && lineasDeLaFactura.some((linea) => !linea || linea.enPuente);
 }
 
+/** Lo que ya salió de lo pendiente: lo aplicado más lo descartado como resto. El siguiente tramo empieza ahí. */
+export const consumidoDeLinea = (linea: Pick<LineaDeCompra, 'aplicadoCentavos' | 'restoCentavos'>): bigint =>
+  linea.aplicadoCentavos + (linea.restoCentavos ?? 0n);
+
 /** Lo que falta por aplicar a la línea. */
-export const pendienteDeLinea = (linea: LineaDeCompra): bigint => linea.costoCentavos - linea.aplicadoCentavos;
+export const pendienteDeLinea = (linea: LineaDeCompra): bigint => linea.costoCentavos - consumidoDeLinea(linea);
 
 /** El IVA no acreditable que le toca a lo aplicado hasta `aplicado`, redondeado. */
 function ivaHasta({ costoCentavos, ivaNoAcreditableCentavos = 0n }: LineaConIva, aplicado: bigint): bigint {

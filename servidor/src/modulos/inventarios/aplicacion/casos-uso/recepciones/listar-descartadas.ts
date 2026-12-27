@@ -6,12 +6,13 @@ import type { FilaDescartada } from '../../puertos/consultas-de-descartadas.js';
 import type { DependenciasDeRecepciones } from './dependencias-de-recepciones.js';
 
 function lineaDescartada(
-  { costoCentavos, quitoLaMarca, ...fila }: FilaDescartada,
+  { costoCentavos, montoCentavos, quitoLaMarca, ...fila }: FilaDescartada,
   fechaDeInicio: string | null,
 ): LineaDescartadaDto {
   return {
     ...fila,
     costo: deCentavosEnteros(costoCentavos),
+    monto: montoCentavos === null ? null : deCentavosEnteros(montoCentavos),
     sinCausa: quitoLaMarca && fila.causa === null && esCompraAnterior(fila, fechaDeInicio),
   };
 }

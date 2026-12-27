@@ -30,6 +30,18 @@ export const RESTRICCIONES_DE_INVENTARIOS: Readonly<Record<string, RestriccionDe
   'inventarios.recalculos': null,
   'inventarios.repartos_de_costo': null,
   'inventarios.repartos_por_salida': null,
+  // Un resto descartado no se borra ni cambia: solo se devuelve (INV-5f).
+  'inventarios.restos_descartados': {
+    sin: ['delete'],
+    actualizarSolo: [
+      'vigente',
+      'devuelto_en',
+      'devuelto_por',
+      'fecha_de_devolucion',
+      'actualizado_en',
+      'actualizado_por',
+    ],
+  },
   'inventarios.saldos_de_articulos': null,
   'inventarios.unidades': null,
 };

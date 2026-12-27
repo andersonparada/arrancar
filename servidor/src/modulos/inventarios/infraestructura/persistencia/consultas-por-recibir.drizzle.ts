@@ -14,6 +14,7 @@ import {
   descartadaSql,
   entraALaBandejaSql,
   facturaDeLaNotaSql,
+  restoDeLineaSql,
 } from './sql-de-lineas-de-compra.js';
 
 /** Un texto para comparar descripciones y nombres: sin mayúsculas ni espacios de sobra; vacío es nulo. */
@@ -45,7 +46,7 @@ function condiciones(filtros: FiltrosDePorRecibir): SQL[] {
     eq(documentos.estado, 'vigente'),
     entraALaBandejaSql,
     not(descartadaSql),
-    sql`${costoDeLineaSql} > ${aplicadoSql}`,
+    sql`${costoDeLineaSql} > ${aplicadoSql} + ${restoDeLineaSql}`,
   ];
   const opcionales = [
     filtros.desde ? gte(documentos.periodo, filtros.desde) : undefined,
@@ -72,6 +73,7 @@ const columnas = {
   descripcion: lineasDeDocumento.descripcion,
   costo: costoDeLineaSql,
   recibido: aplicadoSql,
+  resto: restoDeLineaSql,
   articuloSugeridoId: articuloSugeridoSql,
   esInventario: lineasDeDocumento.esInventario,
   facturaConEntradas: facturaDeLaNotaSql.conEntradas,
@@ -90,11 +92,12 @@ export class ConsultasPorRecibirDrizzle implements ConsultasPorRecibir {
       .where(and(...condiciones(filtros)))
       .orderBy(asc(documentos.fechaEmision), asc(documentos.numero), asc(lineasDeDocumento.numero));
     const sugeridos = await this.articulosSugeridos(filas.map((fila) => fila.articuloSugeridoId));
-    return filas.map(({ serie, numero, costo, recibido, ...fila }) => ({
+    return filas.map(({ serie, numero, costo, recibido, resto, ...fila }) => ({
       ...fila,
       documento: serie ? `${serie}-${numero}` : numero,
       costoCentavos: aCentavosEnteros(costo),
       recibidoCentavos: aCentavosEnteros(recibido),
+      restoCentavos: aCentavosEnteros(resto),
       articuloSugeridoCodigo: sugeridos.get(fila.articuloSugeridoId ?? '')?.codigo ?? null,
       articuloSugeridoNombre: sugeridos.get(fila.articuloSugeridoId ?? '')?.nombre ?? null,
     }));
