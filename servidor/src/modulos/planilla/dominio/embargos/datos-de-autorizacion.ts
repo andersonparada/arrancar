@@ -67,6 +67,9 @@ export const COLUMNAS_DE_AUTORIZACION: Partial<Record<TipoDeAutorizacion, readon
     'alimentos_atrasados_desde',
     'trae_atrasos',
     'monto_de_atrasos',
+    'inicio_segun_el_oficio',
+    'rige_desde',
+    'alcanza_lo_retenido',
   ],
 };
 

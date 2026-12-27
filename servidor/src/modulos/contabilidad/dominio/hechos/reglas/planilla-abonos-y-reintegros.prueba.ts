@@ -150,3 +150,12 @@ describe('condonaciones (A1)', () => {
     expect(() => condonar('solo_avisar')).toThrow(CondonacionDeAnticipoPendiente);
   });
 });
+
+describe('lo retenido devuelto en efectivo (PL-EMB-2b)', () => {
+  it('acredita la caja general de planilla, sin pedir cuenta del banco', () => {
+    const plan = reintegrar({ forma: 'efectivo', cuentaBancariaId: null, movimientoId: null });
+
+    expect(descuadre(plan)).toBe(0);
+    expect(lineasDe(plan)[1]).toMatchObject({ rol: 'caja_general_de_planilla', haber: 20_000 });
+  });
+});

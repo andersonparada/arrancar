@@ -10,6 +10,8 @@ export interface CambioPedido {
   motivo: string;
   /** La que ordena cambiar a quién se entrega. */
   resolucionId?: string | null | undefined;
+  /** El documento que respalda la corrección de lo que la orden pide o de su clase. */
+  documentoDeRespaldo?: string | undefined;
 }
 
 export interface CambioRevisado {
@@ -20,6 +22,8 @@ export interface CambioRevisado {
   directas: ColumnasDeLaOrden;
 }
 
+const CON_DOCUMENTO: readonly TipoDeAutorizacion[] = ['corregir_lo_que_pide', 'corregir_clase'];
+
 const elegir = (columnas: ColumnasDeLaOrden, nombres: readonly string[]): ColumnasDeLaOrden =>
   Object.fromEntries(nombres.map((nombre) => [nombre, columnas[nombre]]));
 
@@ -29,7 +33,7 @@ const elegir = (columnas: ColumnasDeLaOrden, nombres: readonly string[]): Column
  */
 export async function pedirLoQueNoHaceUnaSola(
   solicitudes: SolicitudesDeEmbargo,
-  { ubicacion, anterior, nuevo, motivo, resolucionId }: CambioPedido,
+  { ubicacion, anterior, nuevo, motivo, resolucionId, documentoDeRespaldo }: CambioPedido,
 ): Promise<CambioRevisado> {
   const distintas = Object.keys(nuevo).filter((columna) => anterior[columna] !== nuevo[columna]);
   const tipos = await solicitudes.reglas.tiposPorAutorizar(ubicacion.descuentoId, elegir(nuevo, distintas));
@@ -39,7 +43,8 @@ export async function pedirLoQueNoHaceUnaSola(
     suyas.forEach((columna) => retenidas.add(columna));
     const cambio = { anterior: elegir(anterior, suyas), nuevo: elegir(nuevo, suyas) };
     const deLaEntrega = tipo === 'cambiar_entrega' ? { resolucionId: resolucionId ?? null } : {};
-    await solicitudes.pedir({ ...ubicacion, tipo, motivo, cambio, ...deLaEntrega });
+    const conDocumento = CON_DOCUMENTO.includes(tipo) ? { documentoDeRespaldo: documentoDeRespaldo ?? null } : {};
+    await solicitudes.pedir({ ...ubicacion, tipo, motivo, cambio, ...deLaEntrega, ...conDocumento });
   }
   const libres = distintas.filter((columna) => !retenidas.has(columna));
   return { tipos, retenidas, directas: elegir(nuevo, libres) };

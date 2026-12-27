@@ -45,6 +45,16 @@ export const esquemaEntrega = z.object({
   motivo: textoObligatorio(300),
 });
 export const esquemaRecepcion = z.object({ fechaDeNotificacion: fecha(), motivo: textoObligatorio(300) });
+const escrito = () => z.string().trim().max(15).nullable().default(null);
+const deLaCorreccion = { documentoDeRespaldo: textoObligatorio(150), motivo: textoObligatorio(300) };
+export const esquemaLoQuePide = z.object({
+  forma: z.enum(['cuota', 'porcentaje']),
+  cuota: escrito(),
+  porcentaje: escrito(),
+  montoTotal: escrito(),
+  ...deLaCorreccion,
+});
+export const esquemaClase = z.object(deLaCorreccion);
 export const esquemaOficio = z.object({
   ...camposDelOficio,
   alimentosAtrasadosDesde: fechaOpcional(),
@@ -95,6 +105,8 @@ export type ConsultaDeContinuables = z.infer<typeof esquemaConsultaDeContinuable
 export type EntregaSolicitada = z.infer<typeof esquemaEntrega>;
 export type RecepcionSolicitada = z.infer<typeof esquemaRecepcion>;
 export type OficioSolicitado = z.infer<typeof esquemaOficio>;
+export type LoQuePideSolicitado = z.infer<typeof esquemaLoQuePide>;
+export type ClaseSolicitada = z.infer<typeof esquemaClase>;
 export type ResolucionSolicitada = z.infer<typeof esquemaResolucion>;
 export type DevolucionSolicitada = z.infer<typeof esquemaDevolucion>;
 export type LiberacionSolicitada = z.infer<typeof esquemaLiberacion>;

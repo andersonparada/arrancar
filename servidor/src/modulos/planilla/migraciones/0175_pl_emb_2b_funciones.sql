@@ -14,7 +14,7 @@ AS $$
       'incluye_bonificacion', 'alcanza_aguinaldo_y_bono14', 'en_la_liquidacion', 'monto_en_la_liquidacion',
       'alcanza_indemnizacion']
     WHEN 'corregir_clase' THEN ARRAY['clase', 'concepto_id', 'alcanza_indemnizacion', 'alimentos_atrasados_desde',
-      'trae_atrasos', 'monto_de_atrasos']
+      'trae_atrasos', 'monto_de_atrasos', 'inicio_segun_el_oficio', 'rige_desde', 'alcanza_lo_retenido']
     WHEN 'terminar' THEN ARRAY['estado', 'causa_del_cierre']
     WHEN 'anular' THEN ARRAY['estado', 'causa_del_cierre']
     WHEN 'terminar_por_error' THEN ARRAY['estado', 'causa_del_cierre']
@@ -101,7 +101,8 @@ BEGIN
   IF NEW.trabajador_id IS DISTINCT FROM OLD.trabajador_id
      OR NEW.creado_por IS DISTINCT FROM OLD.creado_por OR NEW.creado_en IS DISTINCT FROM OLD.creado_en
      OR (NEW.clase IS DISTINCT FROM OLD.clase
-       AND (NEW.clase NOT IN ('embargo_alimentos', 'embargo_comun') OR OLD.clase NOT IN ('embargo_alimentos', 'embargo_comun')
+       -- De alimentos a común; el cambio contrario espera la confirmación de la forma (PL-EMB-2b).
+       AND (NEW.clase <> 'embargo_comun' OR OLD.clase <> 'embargo_alimentos'
          OR planilla.autorizacion_exacta(OLD.id, 'corregir_clase', to_jsonb(OLD), to_jsonb(NEW)) IS NULL)) THEN
     RAISE EXCEPTION 'autoria_de_embargo_fija' USING ERRCODE = 'AR010';
   END IF;
@@ -496,8 +497,10 @@ BEGIN
     IF a.documento_revisado IS NOT TRUE THEN RAISE EXCEPTION 'falta_revisar_el_documento' USING ERRCODE = 'AR010'; END IF;
   END IF;
   IF a.tipo IN ('devolver', 'devolver_de_mas') THEN PERFORM planilla.verificar_devolucion(a); END IF;
-  IF a.tipo = 'corregir_lo_que_pide' AND a.documento_revisado IS NOT TRUE AND planilla.descuento_aplicado(a.descuento_id) THEN
-    RAISE EXCEPTION 'falta_revisar_el_documento' USING ERRCODE = 'AR010';
+  IF a.tipo = 'corregir_lo_que_pide' AND planilla.descuento_aplicado(a.descuento_id) THEN
+    -- La pedida editando, cuando ninguna planilla la había aplicado, ya no sirve: se pide como corrección, con documento.
+    IF a.documento_de_respaldo IS NULL THEN RAISE EXCEPTION 'autorizacion_desactualizada' USING ERRCODE = 'AR010'; END IF;
+    IF a.documento_revisado IS NOT TRUE THEN RAISE EXCEPTION 'falta_revisar_el_documento' USING ERRCODE = 'AR010'; END IF;
   END IF;
   IF a.tipo = 'terminar' THEN PERFORM planilla.verificar_resolucion_de_la_ficha(a); END IF;
   IF a.tipo = 'cambiar_entrega' AND a.resolucion_id IS NULL AND a.documento_revisado IS NOT TRUE
@@ -781,6 +784,61 @@ BEGIN
        WHERE n.pago_id = el_pago.id AND planilla.salido_de_la_linea(l.id, NULL) > l.monto) THEN
     RAISE EXCEPTION 'pago_de_lo_devuelto' USING ERRCODE = 'AR010';
   END IF;
+END;
+$$;
+--> statement-breakpoint
+CREATE OR REPLACE FUNCTION planilla.proteger_entrega_ordenada()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, planilla, pg_temp
+AS $$
+DECLARE
+  d planilla.descuentos_programados%ROWTYPE;
+  cambia boolean;
+  pidio uuid;
+  autorizo uuid;
+  tipo_revisado text;
+BEGIN
+  SELECT * INTO d FROM planilla.descuentos_programados WHERE id = NEW.descuento_id AND empresa_id = NEW.empresa_id;
+  IF d.id IS NULL OR d.clase NOT IN ('embargo_alimentos', 'embargo_comun') THEN
+    RAISE EXCEPTION 'orden_solo_de_embargo' USING ERRCODE = 'AR010';
+  END IF;
+  IF NEW.por_completar THEN
+    IF TG_OP = 'INSERT' THEN RAISE EXCEPTION 'orden_incompleta' USING ERRCODE = 'AR010'; END IF;
+    IF NOT OLD.por_completar THEN RAISE EXCEPTION 'orden_incompleta' USING ERRCODE = 'AR010'; END IF;
+  END IF;
+  cambia := TG_OP = 'INSERT';
+  IF NOT cambia THEN
+    cambia := (NEW.entrega_ordenada, NEW.receptor_ordenado, NEW.cuenta_de_entrega)
+      IS DISTINCT FROM (OLD.entrega_ordenada, OLD.receptor_ordenado, OLD.cuenta_de_entrega);
+  END IF;
+  IF cambia AND NEW.entrega_ordenada = 'al_beneficiario' THEN
+    NEW.receptor_ordenado := planilla.nombre_para_entregar(d.id);
+  END IF;
+  IF TG_OP = 'INSERT' THEN RETURN NEW; END IF;
+  cambia := (NEW.entrega_ordenada, NEW.receptor_ordenado, NEW.cuenta_de_entrega)
+    IS DISTINCT FROM (OLD.entrega_ordenada, OLD.receptor_ordenado, OLD.cuenta_de_entrega);
+  SELECT a.creado_por, a.resuelta_por INTO pidio, autorizo FROM planilla.autorizaciones_de_embargos a
+   WHERE a.id = planilla.id_de_la_autorizacion_exacta(d.id, 'cambiar_entrega', to_jsonb(OLD), to_jsonb(NEW));
+  IF cambia AND pidio IS NULL AND planilla.descuento_aplicado(d.id) THEN
+    RAISE EXCEPTION 'entrega_sin_autorizar' USING ERRCODE = 'AR010';
+  END IF;
+  IF planilla.hay_dinero_que_los_alimentos_pueden_soltar(d.trabajador_id, d.id) THEN
+    FOREACH tipo_revisado IN ARRAY ARRAY['corregir_alcance', 'corregir_alimentos_atrasados'] LOOP
+      IF EXISTS (SELECT 1 FROM unnest(planilla.columnas_de_autorizacion(tipo_revisado)) c
+                  WHERE to_jsonb(OLD) -> c IS DISTINCT FROM to_jsonb(NEW) -> c)
+         AND planilla.autorizacion_exacta(d.id, tipo_revisado, to_jsonb(OLD), to_jsonb(NEW)) IS NULL
+         -- Al corregir la clase, sus columnas salen con la autorización del cambio de clase.
+         AND planilla.autorizacion_exacta(d.id, 'corregir_clase', to_jsonb(OLD), to_jsonb(NEW)) IS NULL THEN
+        RAISE EXCEPTION 'datos_de_alimentos_sin_autorizar' USING ERRCODE = 'AR010';
+      END IF;
+    END LOOP;
+  END IF;
+  IF pg_trigger_depth() > 1 AND (NEW.receptor_fijado_por, NEW.receptor_autorizado_por)
+       IS DISTINCT FROM (OLD.receptor_fijado_por, OLD.receptor_autorizado_por) THEN
+    RETURN NEW;
+  END IF;
+  NEW.receptor_fijado_por := CASE WHEN cambia THEN coalesce(pidio, nullif(current_setting('app.usuario_id', true), '')::uuid) ELSE OLD.receptor_fijado_por END;
+  NEW.receptor_autorizado_por := CASE WHEN cambia THEN autorizo ELSE OLD.receptor_autorizado_por END;
+  RETURN NEW;
 END;
 $$;
 --> statement-breakpoint
