@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usarAvisos } from '../almacenes/avisos';
+import { marcarSaliendo } from '../utilidades/ventana-saliente';
 import { crearErrores, sinErrorDe } from './usar-formulario';
 
 const enfocar = vi.fn();
@@ -51,6 +52,22 @@ describe('al no poder guardar', () => {
     crearErrores().value = { bodegaId: 'Falta la bodega.' };
     vi.advanceTimersByTime(0);
     expect(mensajes()).toEqual(['Falta la bodega.']);
+  });
+
+  it('no busca en la confirmación que se está cerrando, sino en la página', () => {
+    pantalla('Escriba la fecha.');
+    const marcas = new Set<string>();
+    const confirmacion = {
+      setAttribute: (nombre: string) => marcas.add(nombre),
+      closest: () => (marcas.has('data-saliendo') ? confirmacion : null),
+      querySelectorAll: () => [],
+    };
+    vi.stubGlobal('document', { body: document.body, querySelectorAll: () => [confirmacion] });
+    marcarSaliendo(confirmacion as unknown as Element);
+    crearErrores().value = { fecha: 'Escriba la fecha.' };
+    vi.advanceTimersByTime(0);
+    expect(desplazar).toHaveBeenCalledOnce();
+    expect(enfocar).toHaveBeenCalledOnce();
   });
 
   it('quitar el error de un campo ya corregido no mueve la pantalla', () => {

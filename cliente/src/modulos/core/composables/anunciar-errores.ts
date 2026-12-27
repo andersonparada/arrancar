@@ -1,12 +1,15 @@
 import { usarAvisos } from '../almacenes/avisos';
 import { avisoDeErrores } from '../utilidades/aviso-de-errores';
 import { SELECTOR_ENFOCABLE } from '../utilidades/foco';
+import { estaSaliendo } from '../utilidades/ventana-saliente';
 
 const MARCADO = '[aria-invalid="true"]';
 
 /** Donde se buscan los campos: la ventana que está encima, o la página. */
 function alcance(): HTMLElement {
-  const ventanas = document.querySelectorAll<HTMLElement>('[role="dialog"]');
+  const dialogos = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]'));
+  // La confirmación recién aceptada sigue dibujada un instante: con un servidor rápido el error llega antes de que se vaya.
+  const ventanas = dialogos.filter((ventana) => !estaSaliendo(ventana));
   return ventanas[ventanas.length - 1] ?? document.body;
 }
 
