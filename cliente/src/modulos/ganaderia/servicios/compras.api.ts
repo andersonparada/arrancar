@@ -73,6 +73,7 @@ export interface LineaDelLibro {
 /** Un animal que entra por la compra: la finca, la fecha, el origen y la propiedad los pone la compra. */
 export interface AnimalComprado {
   arete: string | null;
+  nombre: string | null;
   especie: Especie;
   sexo: Sexo;
   proposito: Proposito;

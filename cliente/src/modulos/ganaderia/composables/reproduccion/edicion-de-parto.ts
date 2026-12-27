@@ -4,6 +4,7 @@ import type { Sexo } from '../../servicios/animales.api';
 import { pesoEscritoEnKilos, type UnidadDePeso } from '../animales/conversion-de-peso';
 import { hoyEnIso } from '../animales/edicion-de-animal';
 import type { HembraElegida } from './edicion-de-servicio';
+import { SIN_SERVICIO, servicioDelParto, type HistoriaDeLaMadre } from './servicio-del-parto';
 import { conErrores, enteroEscrito, errorDeFecha, type ResultadoDeEdicion } from './resultado-de-edicion';
 
 /** Una cría viva tal como se escribe: el sexo se elige, lo demás es opcional. */
@@ -23,6 +24,10 @@ export interface EdicionDeParto {
   tipo: TipoDeParto;
   criasMuertas: string;
   crias: EdicionDeCria[];
+  /** `null` mientras se traen los servicios y partos de la madre. */
+  historia: HistoriaDeLaMadre | null;
+  /** El servicio que la persona eligió; `null` si no ha tocado la propuesta. */
+  servicioElegido: string | null;
 }
 
 export const criaNueva = (): EdicionDeCria => ({ sexo: null, arete: '', nombre: '', peso: '' });
@@ -34,6 +39,8 @@ export const partoCerrado = (): EdicionDeParto => ({
   tipo: 'normal',
   criasMuertas: '0',
   crias: [],
+  historia: null,
+  servicioElegido: null,
 });
 
 /** Un parto nuevo: de hoy, normal y con una cría para llenar (lo más común). */
@@ -72,15 +79,29 @@ function erroresDeLasCrias(crias: EdicionDeCria[], unidad: UnidadDePeso): Record
   return errores;
 }
 
+/** El parto no se manda sin saber de qué servicio viene: de él sale el padre de las crías (y si nacen mulas). */
+function errorDelServicio({ historia, fecha, servicioElegido }: EdicionDeParto): string | null {
+  if (!historia) return 'Todavía se están buscando los servicios de la madre; espere un momento.';
+  if (servicioDelParto(historia, fecha, servicioElegido) !== null) return null;
+  return 'La sirvieron machos distintos: elija de qué servicio viene el parto.';
+}
+
 function erroresDelParto(edicion: EdicionDeParto, unidad: UnidadDePeso, hoy: string): Record<string, string> {
   const errores: Record<string, string> = {};
   const fecha = errorDeFecha(edicion.fecha, hoy);
   if (fecha) errores.fecha = fecha;
   if (!edicion.madre) errores.madreId = 'Elija la madre.';
+  const servicio = errorDelServicio(edicion);
+  if (servicio) errores.servicioId = servicio;
   const muertas = enteroEscrito(edicion.criasMuertas);
   if (muertas !== null && Number.isNaN(muertas)) errores.criasMuertas = 'Escriba un número entero (0 si no hubo).';
   if (permiteCriasVivas(edicion.tipo)) Object.assign(errores, erroresDeLasCrias(edicion.crias, unidad));
   return errores;
+}
+
+function servicioParaEnviar({ historia, fecha, servicioElegido }: EdicionDeParto): string | null {
+  const servicio = historia ? servicioDelParto(historia, fecha, servicioElegido) : null;
+  return servicio === SIN_SERVICIO ? null : servicio;
 }
 
 /** Lo que se manda al registrar el parto (con los pesos en kilos), o los errores a mostrar. */
@@ -98,7 +119,7 @@ export function datosDeParto(
       tipo: edicion.tipo,
       criasMuertas: enteroEscrito(edicion.criasMuertas) ?? 0,
       criasMomificadas: 0,
-      servicioId: null,
+      servicioId: servicioParaEnviar(edicion),
       claveDeCaptura: contexto.clave,
       crias: vivas.flatMap((cria) => criaParaEnviar(cria, contexto.unidad) ?? []),
     },

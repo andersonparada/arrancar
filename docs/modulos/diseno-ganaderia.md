@@ -2977,9 +2977,13 @@ Lo hecho:
 
 - Catálogo: se manejan siete especies; por omisión, bovinos y búfalos. Categorías, destete (ovejas y cabras), edad de
   adulto de caballos, burros y mulas (`ganaderia.categorias.meses_de_adulto`), pesos típicos y razas (se siembran al
-  habilitar la especie; no hay razas de mulas). Las migraciones de los pasos siguientes empiezan en `0028`.
+  habilitar la especie; no hay razas de mulas). Las migraciones de los pasos siguientes empiezan en `0029`.
 - Reproducción: el padre es de la especie de la madre (a la yegua también la sirve un burro y la cría nace mula, que no
   queda en el lote de la madre); las mulas no se reproducen.
+  La ventana de parto propone el último servicio posterior al parto anterior (se puede cambiar o quitar; con machos
+  distintos elige la persona). El parto no exige ver al padre aunque esté en otra finca (su especie la da
+  `ganaderia.especie_del_toro_del_servicio`, migración `0028`), y un aborto o un nacido muerto no exige manejar mulas.
+- Compras: en caballos, burros y mulas cada renglón lleva también el nombre (arete o nombre).
 - Sanidad: fuera de bovinos y búfalos se escriben los días de retiro de carne y, en ovejas y cabras, los de leche.
 - Caballos, burros y mulas pueden ir solo con nombre; en listas y reportes sale el nombre donde iría el arete.
 - Excel: la plantilla y la importación ofrecen solo las especies habilitadas.
@@ -2989,6 +2993,7 @@ Pendientes:
 
 - Contador: V-E10 (muerte sin acta), faltante al cerrar un lote y V-E6 (caballo como activo fijo). No frenan.
 - Los pesos típicos y las razas son estimaciones por cotejar y los pesos no se configuran por empresa.
+- Con el padre escrito a mano (burro ajeno) la cría sale de la especie de la madre: no se puede marcar que es asnal.
 - El destete de caballos y burros no cambia la categoría: se anota en observaciones.
 - Siguen con palabras de bovino: el reporte de leche («A terneros»), el destino «Terneros» del control por animal, el
   secado, Pendientes («vacas») y el mensaje de la Manga cuando se eligen dos padres.

@@ -8,7 +8,7 @@ import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
 import { opcionesDePotreros } from '../../composables/animales/opciones-de-animal';
 import { NOMBRES_DE_PROPOSITO } from '../../composables/animales/textos-de-animales';
-import { opcionesDeEspecie, type Especie } from '../../composables/especies';
+import { opcionesDeEspecie, seLlamaPorNombre, type Especie } from '../../composables/especies';
 import type { EdicionDeCompra } from '../../composables/salidas/edicion-de-compra';
 import type { Sexo } from '../../servicios/animales.api';
 import type { PotreroParaElegir } from '../../servicios/catalogos.api';
@@ -34,6 +34,7 @@ const potrerosDeLaFinca = computed(() => opcionesDePotreros(props.potreros, edic
 const opcionesDeEspecies = computed(() =>
   Object.entries(opcionesDeEspecie(props.especies, edicion.value.especie)).map(([valor, texto]) => ({ valor, texto })),
 );
+const conNombre = computed(() => seLlamaPorNombre(edicion.value.especie));
 const propositos = Object.entries(NOMBRES_DE_PROPOSITO)
   .map(([valor, texto]) => ({ valor, texto }))
   .sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
@@ -142,7 +143,10 @@ const incluyeIva = computed<string | null>({
     <TarjetaBase>
       <h2 class="mb-1 font-semibold">Qué animales son</h2>
       <p class="mb-4 text-sm text-tierra-600 dark:text-tierra-300">
-        Lo que comparten todos se elige una vez; abajo, un renglón por animal con su arete y su sexo.
+        Lo que comparten todos se elige una vez; abajo, un renglón por animal con su arete{{
+          conNombre ? ' o su nombre' : ''
+        }}
+        y su sexo.
       </p>
       <div class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <CampoSelector v-model="edicion.especie" etiqueta="Especie" :opciones="opcionesDeEspecies" requerido />
@@ -152,6 +156,7 @@ const incluyeIva = computed<string | null>({
       <FilasDeAnimalesComprados
         v-model="edicion.animales"
         :error="errores.animales"
+        :con-nombre="conNombre"
         @agregar="(cantidad, sexo) => emit('agregar', cantidad, sexo)"
         @quitar="(clave) => emit('quitar', clave)"
       />

@@ -3,23 +3,25 @@ import { criaNueva, datosDeParto, partoNuevo, permiteCriasVivas, resumenDelParto
 
 const madre = { id: 'm-1', rotulo: '0123' };
 const contexto = { clave: 'clave-1', unidad: 'kg' as const, hoy: '2026-12-01' };
+/** La ventana ya abierta, con la historia de la madre traída y sin servicios. */
+const nuevo = () => ({ ...partoNuevo(madre, '2026-12-01'), historia: { servicios: [], partos: [] } });
 
 describe('registrar un parto', () => {
   it('parte con una cría para llenar', () => {
-    const edicion = partoNuevo(madre, '2026-12-01');
+    const edicion = nuevo();
     expect(edicion.crias).toHaveLength(1);
     expect(edicion).toMatchObject({ tipo: 'normal', criasMuertas: '0' });
   });
 
   it('cada cría viva necesita su sexo', () => {
-    expect(datosDeParto(partoNuevo(madre, '2026-12-01'), contexto)).toEqual({
+    expect(datosDeParto(nuevo(), contexto)).toEqual({
       errores: { 'crias.0.sexo': 'Elija si es macho o hembra.' },
     });
   });
 
   it('manda las crías con su peso convertido a kilos', () => {
     const edicion = {
-      ...partoNuevo(madre, '2026-12-01'),
+      ...nuevo(),
       crias: [{ sexo: 'hembra' as const, arete: ' 0456 ', nombre: '', peso: '35' }],
     };
     expect(datosDeParto(edicion, { ...contexto, unidad: 'lb' })).toMatchObject({
@@ -35,7 +37,7 @@ describe('registrar un parto', () => {
 
   it('mellizos: una fila por cría', () => {
     const edicion = {
-      ...partoNuevo(madre, '2026-12-01'),
+      ...nuevo(),
       crias: [
         { ...criaNueva(), sexo: 'macho' as const },
         { ...criaNueva(), sexo: 'hembra' as const },
@@ -48,21 +50,21 @@ describe('registrar un parto', () => {
 
   it('un peso mal escrito se señala en su cría', () => {
     const edicion = {
-      ...partoNuevo(madre, '2026-12-01'),
+      ...nuevo(),
       crias: [{ sexo: 'macho' as const, arete: '', nombre: '', peso: 'abc' }],
     };
     expect(datosDeParto(edicion, contexto)).toMatchObject({ errores: { 'crias.0.pesoAlNacerKg': expect.any(String) } });
   });
 
   it('un aborto o un nacido muerto no manda crías vivas aunque haya filas', () => {
-    const edicion = { ...partoNuevo(madre, '2026-12-01'), tipo: 'aborto' as const, criasMuertas: '1' };
+    const edicion = { ...nuevo(), tipo: 'aborto' as const, criasMuertas: '1' };
     expect(permiteCriasVivas('aborto')).toBe(false);
     expect(permiteCriasVivas('normal')).toBe(true);
     expect(datosDeParto(edicion, contexto)).toMatchObject({ datos: { tipo: 'aborto', criasMuertas: 1, crias: [] } });
   });
 
   it('las crías muertas deben ser un número entero', () => {
-    const edicion = { ...partoNuevo(madre, '2026-12-01'), criasMuertas: 'dos' };
+    const edicion = { ...nuevo(), criasMuertas: 'dos' };
     expect(datosDeParto(edicion, contexto)).toMatchObject({ errores: { criasMuertas: expect.any(String) } });
   });
 

@@ -47,4 +47,13 @@ describe('edición de la compra', () => {
     const texto = resumenDeCompra(lista(), { finca: 'La Esperanza', vendedor: null, potrero: 'La Loma' });
     expect(texto).toContain('a la finca La Esperanza, potrero La Loma');
   });
+  it('un caballo se compra por su nombre; un bovino no manda nombre', () => {
+    const [fila] = lista().animales;
+    const bestia = { ...lista(), especie: 'equino' as const };
+    expect(erroresDeCompra(bestia, enKilos).animales).toContain('el arete o el nombre');
+    const conNombre = { ...bestia, animales: [{ ...fila!, nombre: ' Canelo ' }] };
+    expect(datosDeCompra(conNombre, enKilos)?.animales[0]).toMatchObject({ arete: null, nombre: 'Canelo' });
+    const vaca = { ...lista(), animales: [{ ...fila!, nombre: 'Lola' }] };
+    expect(datosDeCompra(vaca, enKilos)?.animales[0]?.nombre).toBeNull();
+  });
 });
