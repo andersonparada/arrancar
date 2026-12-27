@@ -225,6 +225,13 @@
       "when": 1798401855257,
       "tag": "0031_gan_eb_sanidad_de_lote",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798409974212,
+      "tag": "0032_gan_eb8_permisos_de_lotes",
+      "breakpoints": true
     }
   ]
 }

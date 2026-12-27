@@ -109,15 +109,14 @@ describe('quien ve una sola finca', () => {
   });
 });
 
-describe('mientras no haya pantallas no se ofrece', () => {
-  it('ni los permisos en los roles ni los topes en la configuración', async () => {
+describe('publicados con las pantallas', () => {
+  it('los permisos se ofrecen en los roles y los topes, en la configuración', async () => {
     const permisos = JSON.stringify((await e.propietario.get('/api/permisos')).cuerpo);
     const variables = JSON.stringify((await entorno.soporte.get('/api/configuracion')).cuerpo);
 
-    expect(permisos).toContain('ganaderia.lotes.editar');
-    expect(permisos).not.toContain('ganaderia.muertes.crear');
-    expect(permisos).not.toContain('ganaderia.lotes.anular');
-    expect(variables).toContain('ganaderia.especies.habilitadas');
-    expect(variables).not.toContain('mortalidad_sin_causa');
+    expect(permisos).toContain('ganaderia.muertes.crear');
+    expect(permisos).toContain('ganaderia.lotes.anular');
+    expect(variables).toContain('mortalidad_sin_causa_porcentaje');
+    expect(variables).toContain('mortalidad_sin_causa_cabezas');
   });
 });

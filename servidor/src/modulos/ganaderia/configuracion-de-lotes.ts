@@ -11,7 +11,7 @@ const porOmision = (campo: keyof TopeDeMortalidad): Record<string, number> =>
 
 /**
  * El tope diario de muertes y descartes sin causa de los lotes por cabezas. Subirlo debilita el control contra ventas
- * anotadas como muertes: exige motivo y queda en la auditoría permanente. En preparación: se publica con las pantallas.
+ * anotadas como muertes: exige motivo y queda en la auditoría permanente. Son valores iniciales, no una norma.
  */
 export const configuracionDeLotes: DefinicionConfiguracion[] = [
   definirConfiguracion({
@@ -21,7 +21,6 @@ export const configuracionDeLotes: DefinicionConfiguracion[] = [
     predeterminado: porOmision('porcentaje'),
     niveles: ['empresa', 'instalacion'],
     auditada: true,
-    enPreparacion: true,
   }),
   definirConfiguracion({
     clave: 'ganaderia.lotes.mortalidad_sin_causa_cabezas',
@@ -30,6 +29,5 @@ export const configuracionDeLotes: DefinicionConfiguracion[] = [
     predeterminado: porOmision('cabezas'),
     niveles: ['empresa', 'instalacion'],
     auditada: true,
-    enPreparacion: true,
   }),
 ];
