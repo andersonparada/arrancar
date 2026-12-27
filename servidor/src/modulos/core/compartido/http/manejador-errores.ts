@@ -1,7 +1,9 @@
 import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { hasZodFastifySchemaValidationErrors, isResponseSerializationError } from 'fastify-type-provider-zod';
 import { DemasiadasSolicitudes, ErrorEsperado } from '../dominio/errores.js';
+import { textoLegible } from '../dominio/texto-legible.js';
 import { estadoHttpDe } from './estado-http-de-error.js';
+import { mensajeEnLista } from './respuesta-legible.js';
 
 interface ErrorEnRespuesta {
   codigo: string;
@@ -32,8 +34,8 @@ function responderCon(estado: number, error: ErrorEnRespuesta): RespuestaDeError
 function traducirErrorEsperado(error: ErrorEsperado): RespuestaDeError {
   const respuesta = responderCon(estadoHttpDe(error), {
     codigo: error.codigo,
-    mensaje: error.message,
-    detalles: error.detalles,
+    mensaje: textoLegible(error.message),
+    detalles: Array.isArray(error.detalles) ? error.detalles.map(mensajeEnLista) : error.detalles,
   });
   if (error instanceof DemasiadasSolicitudes && error.reintentarEnSegundos !== undefined)
     respuesta.cabeceras = { 'Retry-After': String(error.reintentarEnSegundos) };
@@ -44,7 +46,7 @@ const traducirValidacionDeEntrada: Traductor = (error) => {
   if (!hasZodFastifySchemaValidationErrors(error)) return null;
   const campos = error.validation.map((problema) => ({
     campo: problema.instancePath.replace(/^\//, '').replaceAll('/', '.'),
-    mensaje: problema.message,
+    mensaje: textoLegible(problema.message ?? ''),
   }));
   return responderCon(400, { codigo: 'validacion', mensaje: 'Revise los datos enviados.', detalles: campos });
 };

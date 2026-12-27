@@ -1,3 +1,4 @@
+import { crearErrores } from '@/modulos/core/composables/usar-formulario';
 import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
@@ -106,7 +107,7 @@ function usarBajasPorFaltante(inventario: Ref<Inventario | null>, recargar: () =
   const estado = {
     seleccion: usarSeleccion(inventario),
     edicion: ref(faltantesVacios()),
-    errores: ref<Record<string, string>>({}),
+    errores: crearErrores(),
     enviando: ref(false),
   };
 

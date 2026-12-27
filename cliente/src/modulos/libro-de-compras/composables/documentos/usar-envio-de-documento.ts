@@ -1,7 +1,7 @@
 import { computed, ref, watch, type Ref } from 'vue';
 import { useRoute, useRouter, type Router } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
-import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { crearErrores, usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import type { RetencionDeDocumento } from '../../servicios/documentos.api';
 import {
   apiRegistroDeDocumentos,
@@ -27,7 +27,7 @@ type EstadoDelEnvio = ReturnType<typeof crearEstadoDelEnvio>;
 /** Lo que el envío deja a la vista: el problema del formulario y el error del campo «Tipo de documento». */
 function crearEstadoDelEnvio() {
   const problema = ref<ProblemaDelFormulario | null>(null);
-  const delTipo = ref<Record<string, string>>({});
+  const delTipo = crearErrores();
   return {
     problema,
     delTipo,

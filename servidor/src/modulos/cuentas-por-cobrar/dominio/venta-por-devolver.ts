@@ -27,10 +27,14 @@ export function exigirDevolvible(venta: VentaPorRevisarParaDevolver, regularizad
   }
 }
 
+/** «DV-1-2026»; con numeración corrida (año 0), «DV-1». */
+export const numeroDeDevolucionDeVenta = ({ numero, anioDeNumero }: { numero: number; anioDeNumero: number }) =>
+  anioDeNumero === 0 ? `DV-${numero}` : `DV-${numero}-${anioDeNumero}`;
+
 /** La venta con mercadería devuelta se anula después de anular sus devoluciones. @throws VentaConDevoluciones */
 export function exigirSinDevoluciones(vigentes: readonly { numero: number; anioDeNumero: number }[]): void {
   if (vigentes.length === 0) return;
-  const numeros = vigentes.map((devolucion) => `DV-${devolucion.numero}-${devolucion.anioDeNumero}`).join(', ');
+  const numeros = vigentes.map(numeroDeDevolucionDeVenta).join(', ');
   throw new VentaConDevoluciones(`La venta tiene devoluciones (${numeros}): anúlelas primero.`);
 }
 

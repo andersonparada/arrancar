@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { DevolucionConRetencion, DevolucionMayorQueLoPagado } from './errores-de-devolucion-de-venta.js';
-import { exigirDineroCobrado, loCobradoPorDevolver, type CuentasDeLoCobrado } from './venta-por-devolver.js';
+import {
+  exigirDineroCobrado,
+  loCobradoPorDevolver,
+  numeroDeDevolucionDeVenta,
+  type CuentasDeLoCobrado,
+} from './venta-por-devolver.js';
 
 const cuentas = (cambios: Partial<CuentasDeLoCobrado> = {}): CuentasDeLoCobrado => ({
   totalCentavos: 10_000,
@@ -41,5 +46,12 @@ describe('lo que el cliente pagó de una venta', () => {
     expect(() => exigirDineroCobrado(cobrado, reparto)).toThrow(DevolucionMayorQueLoPagado);
     expect(() => exigirDineroCobrado(cobrado, reparto)).toThrow('hasta Q30.00');
     expect(() => exigirDineroCobrado({ ...cobrado, retenidoCentavos: 50 }, reparto)).toThrow(DevolucionConRetencion);
+  });
+});
+
+describe('número de una devolución de venta', () => {
+  it('con numeración corrida (año 0) no lleva el año', () => {
+    expect(numeroDeDevolucionDeVenta({ numero: 1, anioDeNumero: 0 })).toBe('DV-1');
+    expect(numeroDeDevolucionDeVenta({ numero: 3, anioDeNumero: 2026 })).toBe('DV-3-2026');
   });
 });

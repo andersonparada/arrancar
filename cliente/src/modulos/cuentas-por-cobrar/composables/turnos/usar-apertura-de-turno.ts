@@ -66,7 +66,10 @@ function usarEnvioDeApertura(datos: ReturnType<typeof usarDatosDeApertura>, alAb
   async function confirmar(): Promise<boolean> {
     const { fondo, error } = revision.value;
     errorDelFondo.value = error;
-    errores.value = caja.value ? {} : { cajaId: 'Elija la caja donde va a abrir el turno.' };
+    errores.value = {
+      ...(caja.value ? {} : { cajaId: 'Elija la caja donde va a abrir el turno.' }),
+      ...(error ? { fondoInicial: error } : {}),
+    };
     if (!caja.value || !fondo) return false;
     const solicitud = { cajaId: caja.value.id, fondoInicial: fondo };
     if (!(await enviar(() => apiTurnos.abrir(solicitud)))) return false;

@@ -1,3 +1,4 @@
+import { numeroDeDevolucionDeVenta } from '../../../dominio/venta-por-devolver.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { TIPO_DE_REBAJA_INTERNA } from '../../../dominio/clase-del-cargo.js';
 import type { DevolucionDeVentaNueva } from '../../puertos/puertos-de-devoluciones-de-venta.js';
@@ -24,7 +25,7 @@ export async function rebajarLaVenta(
     clase: 'abono',
     clienteId: plan.venta.clienteId!,
     serie: null,
-    numero: `DV-${devolucion.numero}-${devolucion.anioDeNumero}`,
+    numero: numeroDeDevolucionDeVenta(devolucion),
     documentoAfectadoId: plan.cargo?.id ?? null,
     fechaEmision: devolucion.fecha,
     vencimiento: null,

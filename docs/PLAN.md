@@ -8845,3 +8845,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — Contabilidad CT-ORI-r2b.** Reabrir un anticipo cuya liquidación recogió la apertura asienta su partida,
   con clase por línea (el banco cuenta hasta su inverso; lo demás se olvida). Falta la revisión del contador para unirlo.
   Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-r2b hecho».
+- **2026-12-27 — DETALLES-7.** Arreglos de un recorrido en navegador: al no poder guardar, todo formulario va al primer
+  error y avisa; el peso en libras vuelve igual; «DV-1»; texto al anular una devolución; «Agregar varios»; precio de la
+  venta de ganado en la unidad del peso; fechas y cantidades legibles en los mensajes. Sin migraciones ni permisos.
+  Detalle en `docs/modulos/lista-primer-cliente-finca.md`, «DETALLES-7».

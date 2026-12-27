@@ -5,7 +5,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearCantidad, formatearFecha } from '@/modulos/core/utilidades/formato';
-import { kilosALibras, type UnidadDePeso } from '../../composables/animales/conversion-de-peso';
+import { LIBRAS_POR_KILO, type UnidadDePeso } from '../../composables/animales/conversion-de-peso';
 import type { HistorialDePesos, PesajeConGanancia } from '../../servicios/pesajes.api';
 import GraficaDePesos from './GraficaDePesos.vue';
 
@@ -25,7 +25,8 @@ const NOMBRES_DE_METODO = { bascula: 'Báscula', cinta: 'Cinta', estimado: 'Esti
 
 function ganancia(kilos: number | null): string {
   if (kilos === null) return '—';
-  const valor = props.unidad === 'lb' ? kilosALibras(kilos) : kilos;
+  // Una ganancia es una diferencia: se convierte tal cual, sin buscar la cifra corta de un peso escrito.
+  const valor = props.unidad === 'lb' ? kilos * LIBRAS_POR_KILO : kilos;
   return formatearCantidad(valor, `${props.unidad} por día`, 2);
 }
 </script>

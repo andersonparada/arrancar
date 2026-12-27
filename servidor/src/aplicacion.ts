@@ -20,6 +20,7 @@ import { archivoDeInstalacion } from './modulos/core/configuracion/infraestructu
 import { AccesoDenegado } from './modulos/core/compartido/aplicacion/errores.js';
 import { interpretarErrorDePostgres } from './modulos/core/compartido/infraestructura/errores-de-postgres.js';
 import { crearManejadorDeErrores } from './modulos/core/compartido/http/manejador-errores.js';
+import { respuestaLegible } from './modulos/core/compartido/http/respuesta-legible.js';
 import { busEventos } from './modulos/core/eventos/bus-eventos.js';
 import { respuestaDeLimiteExcedido } from './modulos/core/compartido/http/limite-de-solicitudes.js';
 import { rastrearEscrituras } from './modulos/core/compartido/http/rastreo-de-escrituras.js';
@@ -93,6 +94,7 @@ function prepararPeticiones(app: FastifyInstance): void {
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   app.setErrorHandler(crearManejadorDeErrores(interpretarErrorDePostgres));
+  app.addHook('preSerialization', respuestaLegible);
   app.decorateRequest('contexto', null);
   app.decorateRequest('tokenSesion', null);
 }

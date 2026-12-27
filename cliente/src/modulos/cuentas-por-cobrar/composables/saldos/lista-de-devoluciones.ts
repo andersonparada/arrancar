@@ -17,6 +17,15 @@ export const consultaDeDevoluciones = (filtros: FiltrosDeDevoluciones, pagina: n
   ...(filtros.estado ? { estado: filtros.estado } : {}),
 });
 
+/** «DV-1-2026»; con numeración corrida (año 0), «DV-1». */
+export const numeroDeDevolucionDeVenta = ({
+  numero,
+  anioDeNumero,
+}: {
+  numero: number;
+  anioDeNumero: number;
+}): string => (anioDeNumero ? `DV-${numero}-${anioDeNumero}` : `DV-${numero}`);
+
 export const tituloDeDevolucion = ({ numero, anioDeNumero }: Pick<Devolucion, 'numero' | 'anioDeNumero'>): string =>
   anioDeNumero ? `Devolución ${numero}-${anioDeNumero}` : `Devolución ${numero}`;
 

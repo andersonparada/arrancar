@@ -13,7 +13,11 @@ import type { FilaDeAnimalComprado } from '../../composables/salidas/edicion-de-
  * varios» abre de golpe las que hagan falta. En el celular la fila va en dos renglones: arete arriba, qué es abajo.
  */
 defineProps<{ error?: string; conNombre: boolean; clases: { valor: string; texto: string }[] }>();
-const emit = defineEmits<{ agregar: [cantidad: number, clase: ClaseDeAnimal | null]; quitar: [clave: number] }>();
+const emit = defineEmits<{
+  agregar: [cantidad: number, clase: ClaseDeAnimal | null];
+  agregarVarios: [cantidad: number, clase: ClaseDeAnimal | null];
+  quitar: [clave: number];
+}>();
 const filas = defineModel<FilaDeAnimalComprado[]>({ required: true });
 
 const cantidad = ref('5');
@@ -30,7 +34,7 @@ async function otraFila(fila: FilaDeAnimalComprado): Promise<void> {
   await nextTick();
   lista.value?.querySelector<HTMLInputElement>('li:last-child input')?.focus();
 }
-const agregarVarias = () => emit('agregar', Number(cantidad.value) || 0, claseElegida(claseDeLasNuevas.value));
+const agregarVarias = () => emit('agregarVarios', Number(cantidad.value) || 0, claseElegida(claseDeLasNuevas.value));
 </script>
 
 <template>

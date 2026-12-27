@@ -19,6 +19,7 @@ import {
   type EdicionDeCompra,
   type NombresDeLaCompra,
 } from './edicion-de-compra';
+import { conFilasPedidas } from './filas-pedidas';
 import type { ResultadoDeRegistro } from './usar-resultado-de-registro';
 
 /** Los nombres de la finca y del vendedor elegidos, para que el resumen los diga con palabras. */
@@ -71,11 +72,15 @@ async function registrarCompra(c: ContextoDeCompra): Promise<ResultadoDeRegistro
 function usarFilasDeCompra(edicion: Ref<EdicionDeCompra>) {
   const avisos = usarAvisos();
 
-  function agregarAnimales(cantidad: number, clase: ClaseDeAnimal | null): void {
-    const { edicion: nueva, sobran } = conFilasAgregadas(edicion.value, cantidad, clase);
+  function poner({ edicion: nueva, sobran }: ReturnType<typeof conFilasAgregadas>): void {
     edicion.value = nueva;
     if (sobran) avisos.info(`Una compra admite hasta 1,000 animales: ${sobran} no se agregaron.`);
   }
+
+  const agregarAnimales = (cantidad: number, clase: ClaseDeAnimal | null): void =>
+    poner(conFilasAgregadas(edicion.value, cantidad, clase));
+  const agregarVarios = (cantidad: number, clase: ClaseDeAnimal | null): void =>
+    poner(conFilasPedidas(edicion.value, cantidad, clase));
 
   const quitarAnimal = (clave: number): void => {
     edicion.value.animales = edicion.value.animales.filter((fila) => fila.clave !== clave);
@@ -84,7 +89,7 @@ function usarFilasDeCompra(edicion: Ref<EdicionDeCompra>) {
     () => edicion.value.especie,
     () => (edicion.value.animales = sinClases(edicion.value.animales)),
   );
-  return { agregarAnimales, quitarAnimal };
+  return { agregarAnimales, agregarVarios, quitarAnimal };
 }
 
 /** Registrar una compra de ganado: lo escrito, las listas para elegir y el guardado con su confirmación. */

@@ -1,4 +1,5 @@
 import { computed, watch, type Ref } from 'vue';
+import { sinAviso } from './usar-formulario';
 
 type Errores = Record<string, string>;
 
@@ -25,7 +26,7 @@ export function usarRevisionQueSeCorrige(errores: Ref<Errores>, revisar: () => E
     const siguientes = alDia(errores.value, dichos, ahora);
     if (iguales(siguientes, errores.value)) return;
     dichos = ahora;
-    errores.value = siguientes;
+    errores.value = sinAviso(siguientes);
   });
   return () => {
     dichos = revisar();

@@ -3,6 +3,7 @@ import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { X } from 'lucide-vue-next';
 import { debeAtraparTab, destinoDeTab, SELECTOR_ENFOCABLE, soloEnfocables } from '../utilidades/foco';
 import { pilaDeVentanas } from '../utilidades/pila-de-ventanas';
+import { marcarSaliendo } from '../utilidades/ventana-saliente';
 
 const props = defineProps<{
   abierta: boolean;
@@ -81,6 +82,7 @@ onBeforeUnmount(() => {
       leave-to-class="opacity-0"
       enter-active-class="transition-opacity duration-150"
       leave-active-class="transition-opacity duration-150"
+      @before-leave="marcarSaliendo"
     >
       <div
         v-if="abierta"

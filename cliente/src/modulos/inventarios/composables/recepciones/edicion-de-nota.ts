@@ -1,3 +1,4 @@
+import { formatearCantidadDeInventario } from '@/modulos/core/utilidades/formato';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { esCantidadPositiva } from '../compartido/cantidades';
@@ -114,7 +115,8 @@ export function erroresDeDevolucion(edicion: EdicionDeDevolucion): Record<string
     if (!esCantidadPositiva(devolver)) {
       errores[`filas.${indice}`] = 'Escriba una cantidad mayor que cero, con hasta 4 decimales.';
     } else if (Number(devolver) > Number(fila.cantidad)) {
-      errores[`filas.${indice}`] = `No puede devolver más de lo que entró (${fila.cantidad} ${fila.unidadBaseNombre}).`;
+      errores[`filas.${indice}`] =
+        `No puede devolver más de lo que entró (${formatearCantidadDeInventario(fila.cantidad, fila.unidadBaseNombre)}).`;
     }
   });
   return errores;

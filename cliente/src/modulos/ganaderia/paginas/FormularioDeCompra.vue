@@ -31,6 +31,7 @@ async function guardar(): Promise<void> {
       :especies="f.habilitadas.value"
       :unidad-de-peso="f.unidad.value"
       @agregar="f.agregarAnimales"
+      @agregar-varios="f.agregarVarios"
       @quitar="f.quitarAnimal"
     />
     <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

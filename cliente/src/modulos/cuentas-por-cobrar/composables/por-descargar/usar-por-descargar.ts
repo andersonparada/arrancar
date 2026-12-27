@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
-import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { crearErrores, usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import {
   apiPorDescargar,
   type EstadoPorDescargar,
@@ -88,7 +88,7 @@ function usarDescarga(lista: ReturnType<typeof usarLista>, eleccion: Eleccion) {
   const avisos = usarAvisos();
   const { enviando, enviar } = usarFormulario();
   const autorizacion = usarAutorizacionDeVencido();
-  const errores = ref<Record<string, string>>({});
+  const errores = crearErrores();
 
   async function descargar(): Promise<void> {
     if (!(await confirmarEnvio(eleccion.elegidas.value, eleccion.repartos.value))) return;

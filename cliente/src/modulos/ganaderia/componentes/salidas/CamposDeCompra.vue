@@ -26,7 +26,11 @@ const props = defineProps<{
   /** La unidad de peso de la empresa: el peso se escribe en ella y el servidor lo guarda en kilos. */
   unidadDePeso: string;
 }>();
-const emit = defineEmits<{ agregar: [cantidad: number, clase: ClaseDeAnimal | null]; quitar: [clave: number] }>();
+const emit = defineEmits<{
+  agregar: [cantidad: number, clase: ClaseDeAnimal | null];
+  agregarVarios: [cantidad: number, clase: ClaseDeAnimal | null];
+  quitar: [clave: number];
+}>();
 const edicion = defineModel<EdicionDeCompra>({ required: true });
 
 const hoy = hoyEnIso();
@@ -160,6 +164,7 @@ const incluyeIva = computed<string | null>({
         :con-nombre="conNombre"
         :clases="clases"
         @agregar="(cantidad, clase) => emit('agregar', cantidad, clase)"
+        @agregar-varios="(cantidad, clase) => emit('agregarVarios', cantidad, clase)"
         @quitar="(clave) => emit('quitar', clave)"
       />
     </TarjetaBase>

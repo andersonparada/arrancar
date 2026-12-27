@@ -7,6 +7,7 @@ import { enviarConAvisos } from './avisos-de-lo-guardado';
 import { apiNovedades, type Novedad } from '../../servicios/novedades.api';
 import { apiReferenciasDePlanilla, type LocalidadParaElegir } from '../../servicios/referencias-de-planilla.api';
 import { apiTrabajadores, type Trabajador } from '../../servicios/trabajadores.api';
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { fechaDeHoy } from '../cifras/fecha-de-hoy';
 import {
   filasConCambios,
@@ -76,7 +77,7 @@ function usarFilasDelDia(listas: ReturnType<typeof usarListasDeAsistencia>) {
 
 const confirmacionDeAsistencia = (fecha: string, filas: Parameters<typeof resumenDeAsistencia>[0]) => ({
   titulo: 'Guardar la asistencia',
-  mensaje: `Se anota la asistencia del ${fecha}: ${resumenDeAsistencia(filas)}.`,
+  mensaje: `Se anota la asistencia del ${formatearFecha(fecha)}: ${resumenDeAsistencia(filas)}.`,
   textoConfirmar: 'Guardar',
 });
 

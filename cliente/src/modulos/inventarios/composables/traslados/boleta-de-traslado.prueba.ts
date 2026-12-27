@@ -57,6 +57,6 @@ describe('boleta de traslado', () => {
       unidadEscritaSimbolo: 'qq',
     };
     expect(detalleDeRenglon({ ...renglon, loteCodigo: null, cantidadEscrita: null })).toBe('');
-    expect(detalleDeRenglon(renglon)).toBe('Lote L-9 · escrito como 2.0000 qq');
+    expect(detalleDeRenglon(renglon)).toBe('Lote L-9 · escrito como 2.00 qq');
   });
 });

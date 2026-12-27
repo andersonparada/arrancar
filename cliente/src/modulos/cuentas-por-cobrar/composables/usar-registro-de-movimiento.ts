@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { sinErrorDe } from '@/modulos/core/composables/usar-formulario';
 import { PDF_O_FOTO, problemaDelDocumento } from '@/modulos/core/utilidades/documentos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { apiCaja } from '../servicios/caja.api';
@@ -62,7 +63,7 @@ function usarComprobante(ventana: {
     try {
       ventana.edicion.value.fotoArchivoId = (await apiCaja.subirComprobante(archivo)).archivoId;
       nombre.value = archivo.name;
-      marcar('');
+      ventana.errores.value = sinErrorDe(ventana.errores.value, 'fotoArchivoId');
     } catch (error) {
       marcar(error instanceof Error ? error.message : 'No se pudo subir el archivo. Intente de nuevo.');
     } finally {

@@ -4,6 +4,7 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
+import { nombreDeLaUnidad, type UnidadDePeso } from '../../composables/animales/conversion-de-peso';
 import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
 import type { EdicionDeVenta } from '../../composables/salidas/edicion-de-venta';
 import SeleccionDeAnimales from '../traslados/SeleccionDeAnimales.vue';
@@ -13,7 +14,7 @@ defineProps<{
   errores: Record<string, string>;
   terceros: OpcionDeRegistro[];
   variasFincas: boolean;
-  unidadDePeso: string;
+  unidadDePeso: UnidadDePeso;
 }>();
 const edicion = defineModel<EdicionDeVenta>({ required: true });
 const hoy = hoyEnIso();
@@ -88,11 +89,11 @@ const hoy = hoyEnIso();
         />
         <CampoDeMoneda v-model="edicion.moneda" :error="errores.moneda" />
         <CampoTexto
-          v-model="edicion.precioPorKg"
-          etiqueta="Precio por kilo"
+          v-model="edicion.precioPorUnidad"
+          :etiqueta="`Precio por ${nombreDeLaUnidad(unidadDePeso)}`"
           modo-de-entrada="decimal"
           sin-correccion
-          :error="errores.precioPorKg"
+          :error="errores.precioPorUnidad ?? errores.precioPorKg"
         />
         <CampoTexto
           v-model="edicion.precioTotal"

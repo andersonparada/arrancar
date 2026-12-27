@@ -3,6 +3,7 @@ import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/format
 import type { Baja } from '../../servicios/bajas.api';
 import type { Compra } from '../../servicios/compras.api';
 import type { Venta } from '../../servicios/ventas.api';
+import { nombreDeLaUnidad, precioPorUnidad, type UnidadDePeso } from '../animales/conversion-de-peso';
 import { nombreDeCategoria } from '../animales/textos-de-animales';
 import { cuantosAnimales } from './edicion-de-numeros';
 import {
@@ -20,6 +21,18 @@ function siHay(etiqueta: string, valor: string | null | undefined, largo = false
 
 /** El peso en la unidad de la empresa, para mostrarlo; viene de `usarUnidadDePeso().mostrar`. */
 export type MostrarPeso = (kilos: string | null) => string;
+
+/** El peso como lo muestra la empresa: con qué función y en qué unidad. */
+export interface PesoDeLaEmpresa {
+  mostrar: MostrarPeso;
+  unidad: UnidadDePeso;
+}
+
+/** El precio de la venta por la unidad en que la empresa pesa; sin dato (o sin permiso) no se dice. */
+function precioDeLaUnidad({ precioPorKg, moneda }: Venta, unidad: UnidadDePeso): DetalleDeRegistro[] {
+  const valor = precioPorKg ? precio(precioPorUnidad(precioPorKg, unidad), moneda) : null;
+  return siHay(`Precio por ${nombreDeLaUnidad(unidad)}`, valor);
+}
 
 /** Los datos comunes de una anulación: cuándo y por qué. */
 function datosDeAnulacion(registro: { estado: string; motivoDeAnulacion: string | null }): DetalleDeRegistro[] {
@@ -56,7 +69,7 @@ export function detallesDeCompra(compra: Compra, mostrarPeso: MostrarPeso, finca
 }
 
 /** Lo que muestra la tarjeta o la ficha de una venta. */
-export function detallesDeVenta(venta: Venta, mostrarPeso: MostrarPeso, finca: string | null): DetalleDeRegistro[] {
+export function detallesDeVenta(venta: Venta, peso: PesoDeLaEmpresa, finca: string | null): DetalleDeRegistro[] {
   const documento = venta.documentoDeVentaId
     ? `${NOMBRES_DE_MODULO_DE_VENTA[venta.moduloDelDocumento ?? 'libro-de-ventas']}${venta.documentoAnulado ? ' (anulado)' : ''}`
     : 'Sin documento';
@@ -65,8 +78,8 @@ export function detallesDeVenta(venta: Venta, mostrarPeso: MostrarPeso, finca: s
     { etiqueta: 'Comprador', valor: venta.cliente },
     ...siHay('Finca de origen', finca),
     { etiqueta: 'Animales', valor: cuantosAnimales(venta.cabezas) },
-    ...siHay('Peso total', venta.pesoTotalKg ? mostrarPeso(venta.pesoTotalKg) : null),
-    ...siHay('Precio por kilo', precio(venta.precioPorKg, venta.moneda)),
+    ...siHay('Peso total', venta.pesoTotalKg ? peso.mostrar(venta.pesoTotalKg) : null),
+    ...precioDeLaUnidad(venta, peso.unidad),
     ...siHay('Precio total', precio(venta.precioTotal, venta.moneda)),
     { etiqueta: 'Documento de la venta', valor: documento },
     ...siHay('Guía de movilización', venta.guiaDeMovilizacion),

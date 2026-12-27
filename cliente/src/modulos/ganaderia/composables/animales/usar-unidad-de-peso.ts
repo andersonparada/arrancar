@@ -17,5 +17,9 @@ export function usarUnidadDePeso() {
     return formatearCantidad(pesoParaMostrar(Number(kilos), unidad.value), unidad.value, 2);
   }
 
-  return { unidad, mostrar, enKilos: (texto: string) => pesoEscritoEnKilos(texto, unidad.value) };
+  const enKilos = (texto: string) => pesoEscritoEnKilos(texto, unidad.value);
+  /** Todo lo del peso junto y ya resuelto, para la lógica pura. */
+  const deLaEmpresa = computed(() => ({ unidad: unidad.value, mostrar, enKilos }));
+
+  return { unidad, mostrar, enKilos, deLaEmpresa };
 }
