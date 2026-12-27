@@ -1,11 +1,12 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { REAPERTURA_DE_ANTICIPO } from '../../../dominio/hechos/anulaciones-de-lo-recogido.js';
 import {
   partidaContraria,
   type CandidataDeContraria,
   type LoQueSeInformo,
 } from '../../../dominio/hechos/partida-contraria.js';
 import { netasPorCuenta } from '../../../dominio/hechos/netas-por-cuenta.js';
-import type { LineaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
+import type { EventoParaRegla, LineaPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
 import type { Partida } from '../../../dominio/partida.js';
 import type { Anulando } from './anulacion-de-lo-recogido.js';
 import type { AnulacionDeLoRecogidoPorRevisar } from '../../../dominio/hechos/errores-de-hechos.js';
@@ -37,6 +38,15 @@ export const CORRECCION = 'bancos.movimiento_corregido';
 const laMayor = (fechas: readonly string[]): string => fechas.reduce((mayor, una) => (una > mayor ? una : mayor));
 
 /**
+ * Una anulación que llega en dos eventos deja una sola contraria. No así dos reaperturas del mismo anticipo, que
+ * comparten origen: cada una deshace su liquidación y solo cuenta la contraria nacida de ella (CT-ORI-r2b).
+ */
+function yaTieneSuContraria({ id, nombre }: EventoParaRegla, contrarias: readonly Partida[]): boolean {
+  if (nombre !== REAPERTURA_DE_ANTICIPO) return contrarias.length > 0;
+  return contrarias.some((partida) => partida.instantanea().hechoEventoId === id);
+}
+
+/**
  * Asienta la partida que quita de la contabilidad algo que recogió la apertura (CT-ORI-h): reversa las partidas que se
  * le hubieran hecho después y asienta la contraria, con la fecha de la anulación.
  */
@@ -62,8 +72,8 @@ export class AsentadorDeContraria {
     const vigentes = delMomento.filter((partida) => !esLaNotaNuevaDe(partida, evento.id));
     const anteriores = await this.sinLasContrarias(vigentes);
     await this.reversar(operador, { anulando, partidas: anteriores });
-    // Una anulación que llega en dos eventos deja una sola contraria.
-    if (anteriores.length < vigentes.length) return true;
+    const contrarias = vigentes.filter((partida) => !anteriores.includes(partida));
+    if (yaTieneSuContraria(evento, contrarias)) return true;
     const deLaContraria = await this.lineas(anulando, contraria);
     const apertura = { empresaId: operador.empresaId, destino: contraria.destino };
     const lineas = await this.apertura.completar(deLaContraria, apertura);

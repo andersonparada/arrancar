@@ -10349,6 +10349,8 @@ inverso, retroactiva sin inverso o sin movimiento).
 
 **Decisiones al programar**
 - La reapertura sin inverso o sin movimiento en Bancos lleva el día en que se reabrió, no la fecha de la liquidación.
+- Las liquidaciones de un anticipo comparten origen (corregido en la revisión): reabrir deshace solo la última
+  anterior a la reapertura (si no dejó partida, no se asienta nada) y cada reapertura lleva su propia contraria.
 - La explicación del cierre usa el rol de cada línea (`claseDeLaLinea`); sin rol, vale la clase del evento.
 - La liquidación registrada tarde y reabierta con inverso vuelve a contar al rearmar (par en
   `altas-que-se-anulan.ts`).

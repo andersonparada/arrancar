@@ -4,12 +4,9 @@
  * Las pruebas van en orden y comparten la empresa.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
+import { AccionesDeAnticipos, devolver } from './soporte/acciones-de-anticipos-recogidos.js';
 import { fijarElInicioDeLaEmpresa, partidasDelOrigen } from './soporte/contabilidad-de-modulos.js';
-import {
-  EscenarioDeAnticipos,
-  MODULOS_CON_CUENTAS_POR_LIQUIDAR,
-  RUTA_DE_ANTICIPOS,
-} from './soporte/cuentas-por-liquidar-anticipos.js';
+import { EscenarioDeAnticipos, MODULOS_CON_CUENTAS_POR_LIQUIDAR } from './soporte/cuentas-por-liquidar-anticipos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { revisar } from './soporte/escenario-de-cierre-mensual.js';
 import type { EscenarioDeDocumentos } from './soporte/escenario-de-documentos.js';
@@ -26,33 +23,10 @@ import {
 const entorno = usarEntornoApi();
 let e: EscenarioDeAnticipos;
 let libros: LibrosDeLoRecogido;
-let beneficiario: string;
+let a: AccionesDeAnticipos;
 const anticipos = {} as Record<'antes' | 'despues' | 'reembolso' | 'perdida' | 'gastado' | 'tardio', string>;
 
-const post = (ruta: string, cuerpo: object) => e.propietario().post(`${RUTA_DE_ANTICIPOS}${ruta}`, cuerpo);
-
-const entregar = async (monto: string) =>
-  (await e.entregar(e.conNota(beneficiario, monto, { fechaLimite: '2026-12-31' }))).id as string;
-
-const liquidar = (anticipoId: string, cuerpo: object) => () =>
-  post(`/${anticipoId}/liquidar`, { devuelto: '0.00', noLiquidado: '0.00', ...cuerpo });
-
-const reabrir = (anticipoId: string) => () => post(`/${anticipoId}/reabrir`, { motivo: 'Faltaba una factura' });
-
-const devolver = (monto: string) => ({ devuelto: monto, referencia: 'BOL-1' });
-
 const PERDIDA = { noLiquidado: '500.00', destinoDeNoLiquidado: 'perdida', motivoDeNoLiquidado: 'No se recuperó' };
-
-const gastar = async (anticipoId: string, monto: string) =>
-  exigir(
-    await post(`/${anticipoId}/gastos/sin-documento`, {
-      monto,
-      descripcion: 'Taxi',
-      pagadoA: 'Taxista',
-      conceptoDeGastoId: e.conceptoDeGastoId,
-      motivoSinDocumento: 'No dio factura',
-    }),
-  );
 
 const movidos = (banco: number, modulo: number, transitoria = 0): Saldos => ({ banco, modulo, transitoria });
 
@@ -75,29 +49,29 @@ async function sinExplicar(): Promise<string[]> {
 }
 
 async function entregarEnAgosto(): Promise<void> {
-  anticipos.antes = await entregar('1000.00');
-  await liquidar(anticipos.antes, devolver('1000.00'))().then(exigir);
-  anticipos.despues = await entregar('1000.00');
-  await liquidar(anticipos.despues, devolver('1000.00'))().then(exigir);
-  anticipos.reembolso = await entregar('1000.00');
-  await gastar(anticipos.reembolso, '1200.00');
+  anticipos.antes = await a.entregar('1000.00');
+  await a.liquidar(anticipos.antes, devolver('1000.00'))().then(exigir);
+  anticipos.despues = await a.entregar('1000.00');
+  await a.liquidar(anticipos.despues, devolver('1000.00'))().then(exigir);
+  anticipos.reembolso = await a.entregar('1000.00');
+  await a.gastar(anticipos.reembolso, '1200.00');
   const reembolso = { reembolso: { forma: 'cheque', chequeraId: e.chequeraId } };
-  await liquidar(anticipos.reembolso, reembolso)().then(exigir);
-  anticipos.perdida = await entregar('500.00');
-  await liquidar(anticipos.perdida, PERDIDA)().then(exigir);
-  anticipos.gastado = await entregar('100.00');
-  await gastar(anticipos.gastado, '100.00');
-  await liquidar(anticipos.gastado, {})().then(exigir);
-  anticipos.tardio = await entregar('700.00');
+  await a.liquidar(anticipos.reembolso, reembolso)().then(exigir);
+  anticipos.perdida = await a.entregar('500.00');
+  await a.liquidar(anticipos.perdida, PERDIDA)().then(exigir);
+  anticipos.gastado = await a.entregar('100.00');
+  await a.gastar(anticipos.gastado, '100.00');
+  await a.liquidar(anticipos.gastado, {})().then(exigir);
+  anticipos.tardio = await a.entregar('700.00');
 }
 
 beforeAll(async () => {
   const modulos = [...MODULOS_CON_CUENTAS_POR_LIQUIDAR, 'contabilidad'];
   e = await EscenarioDeAnticipos.preparar(entorno, 'recogidoliquidaciones', modulos);
   await fijarElInicioDeLaEmpresa(e.cuenta, EMPRESA_DESDE);
-  beneficiario = await e.tercero('Pedro', 'López');
+  a = new AccionesDeAnticipos(e, await e.tercero('Pedro', 'López'));
   await enAgosto(entregarEnAgosto);
-  exigir(await enOctubre(reabrir(anticipos.antes)));
+  exigir(await enOctubre(a.reabrir(anticipos.antes)));
   const libro = { cuenta: e.cuenta, conceptoId: e.conceptoDeGastoId } as EscenarioDeDocumentos;
   libros = await LibrosDeLoRecogido.iniciar(libro, {
     cuentaBancariaId: e.cuentaBancariaId,
@@ -114,7 +88,7 @@ describe('reabrir un anticipo cuya liquidación recogió la apertura', () => {
   });
 
   it('después de armar, con la devolución, vuelve el anticipo y sale el depósito una sola vez', async () => {
-    expect(await libros.alAnular(reabrir(anticipos.despues))).toEqual(movidos(-100_000, 100_000));
+    expect(await libros.alAnular(a.reabrir(anticipos.despues))).toEqual(movidos(-100_000, 100_000));
     // El banco cuenta el depósito hasta su inverso; la liquidación se olvida y septiembre lo explica.
     expect(await deLaCuenta('1.4')).toEqual([]);
     expect(await deLaCuenta('1.5')).toEqual([`${FIN_DE_SEPTIEMBRE} 1.5 Cuenta de anticipos_por_liquidar: -1000.00`]);
@@ -122,9 +96,9 @@ describe('reabrir un anticipo cuya liquidación recogió la apertura', () => {
   });
 
   it('con reembolso y con lo no liquidado quita la liquidación entera, y el cierre explica septiembre', async () => {
-    expect(await libros.alAnular(reabrir(anticipos.reembolso))).toEqual(movidos(20_000, -20_000));
-    expect(await libros.alAnular(reabrir(anticipos.perdida))).toEqual(movidos(0, 50_000, -50_000));
-    expect(await libros.alAnular(reabrir(anticipos.gastado))).toEqual(movidos(0, 0));
+    expect(await libros.alAnular(a.reabrir(anticipos.reembolso))).toEqual(movidos(20_000, -20_000));
+    expect(await libros.alAnular(a.reabrir(anticipos.perdida))).toEqual(movidos(0, 50_000, -50_000));
+    expect(await libros.alAnular(a.reabrir(anticipos.gastado))).toEqual(movidos(0, 0));
 
     expect(await libros.sinAsentar()).toEqual([]);
     expect(await sinExplicar()).toEqual([]);
@@ -149,8 +123,8 @@ describe('reabrir un anticipo cuya liquidación recogió la apertura', () => {
     ] as const;
 
     for (const [anticipoId, cuerpo] of otraVez) {
-      exigir(await enOctubre(liquidar(anticipoId, cuerpo)));
-      exigir(await enOctubre(reabrir(anticipoId)));
+      exigir(await enOctubre(a.liquidar(anticipoId, cuerpo)));
+      exigir(await enOctubre(a.reabrir(anticipoId)));
     }
     await libros.reprocesar();
 
@@ -159,9 +133,9 @@ describe('reabrir un anticipo cuya liquidación recogió la apertura', () => {
   });
 
   it('una liquidación registrada tarde y reabierta entra en la apertura nueva sin descuadrar', async () => {
-    exigir(await enAgosto(liquidar(anticipos.tardio, devolver('700.00'))));
+    exigir(await enAgosto(a.liquidar(anticipos.tardio, devolver('700.00'))));
     await libros.reprocesar();
-    exigir(await enOctubre(reabrir(anticipos.tardio)));
+    exigir(await enOctubre(a.reabrir(anticipos.tardio)));
     await libros.reprocesar();
     const antes = await libros.saldos();
 

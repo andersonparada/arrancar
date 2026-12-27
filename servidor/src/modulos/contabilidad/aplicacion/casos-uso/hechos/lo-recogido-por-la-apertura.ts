@@ -1,4 +1,5 @@
 import { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
+import { REAPERTURA_DE_ANTICIPO } from '../../../dominio/hechos/anulaciones-de-lo-recogido.js';
 import { despuesDeArmar } from '../../../dominio/hechos/momento-de-la-apertura.js';
 import {
   mismoOrigen,
@@ -15,6 +16,7 @@ import type { EventoConEstado } from '../../puertos/puertos-de-hechos.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 
 const RECALCULO = 'inventarios.costo_recalculado';
+const LIQUIDACION = 'cuentas-por-liquidar.anticipo_liquidado';
 
 /** El último estado de un documento que la apertura trajo: el evento que lo dejó así y sus partidas. */
 export interface Recogido {
@@ -46,7 +48,9 @@ export class LoRecogidoPorLaApertura {
     const previos = await this.previos(origen, pedido);
     const { contexto } = pedido;
     if (previos.some((previo) => this.yaSalio(previo, { origen, contexto }))) return null;
-    const ultimo = previos.flatMap((registrado) => this.estadoQueDeja(registrado, { origen, contexto }) ?? []).at(-1);
+    const ultimo = loQueDeshace(pedido.evento, previos)
+      .flatMap((registrado) => this.estadoQueDeja(registrado, { origen, contexto }) ?? [])
+      .at(-1);
     if (!ultimo || !quedoEnLaApertura(ultimo, contexto)) return null;
     const recalculos = previos.flatMap(({ evento }) => this.recalculoRecogido(evento, { origen, contexto }));
     return { evento: ultimo.registrado.evento, partidas: [...ultimo.partidas, ...recalculos] };
@@ -108,6 +112,15 @@ export class LoRecogidoPorLaApertura {
       throw error;
     }
   }
+}
+
+/**
+ * Las liquidaciones de un anticipo comparten origen y reabrirlo deshace solo la última: si no dejó partida, las
+ * anteriores ya estaban deshechas y no hay nada que quitar (CT-ORI-r2b).
+ */
+function loQueDeshace({ nombre }: EventoParaRegla, previos: EventoConEstado[]): EventoConEstado[] {
+  if (nombre !== REAPERTURA_DE_ANTICIPO) return previos;
+  return previos.filter(({ evento }) => evento.nombre === LIQUIDACION).slice(-1);
 }
 
 /** Con error no se sabe: quien cancela espera a que se resuelva el alta, como siempre. */
