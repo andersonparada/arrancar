@@ -34,6 +34,7 @@ describe('muertes del día', () => {
   });
   it('dice cuántas quedan', () => {
     expect(resumenDeMuertes(muertes({ muertes: '1', descartes: '2' }), 'Galera', 10)).toContain('Quedan 7 cabezas.');
+    expect(resumenDeMuertes(muertes({ muertes: '1' }), 'Galera', 10)).toContain('Se anota 1 muerte en Galera');
     expect(resumenDeMuertes(muertes({ muertes: '11' }), 'Galera', 10)).toContain('Solo hay 10 cabezas.');
   });
 });

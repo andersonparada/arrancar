@@ -74,5 +74,5 @@ export function resumenDeMuertes(edicion: EdicionDeMuertes, lote: string, quedan
   const de = edicion.categoria ? ` (${nombreDeCategoria(edicion.categoria)})` : '';
   const resta = quedan - m - d;
   const saldo = resta < 0 ? `Solo hay ${textoDeCabezas(quedan)}.` : `Quedan ${textoDeCabezas(resta)}.`;
-  return `Se anotan ${partes.filter(Boolean).join(' y ')} en ${lote}${de}. ${saldo}`;
+  return `${m + d === 1 ? 'Se anota' : 'Se anotan'} ${partes.filter(Boolean).join(' y ')} en ${lote}${de}. ${saldo}`;
 }

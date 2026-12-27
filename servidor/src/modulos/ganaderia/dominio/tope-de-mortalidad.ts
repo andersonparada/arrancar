@@ -44,6 +44,11 @@ export const anotadasSinCausa = (movimientos: readonly MovimientoParaElTope[], f
     .filter((m) => m.fecha === fecha && (m.tipo === 'muerte' || m.tipo === 'descarte'))
     .reduce((total, m) => total + m.cabezas, 0);
 
+const porQuePideCausa = (maximo: number, anotadas: number): string =>
+  maximo === 0
+    ? 'En este lote toda muerte o descarte lleva su causa: diga de qué murieron.'
+    : `Sin causa se anotan hasta ${maximo} entre muertes y descartes ese día (ya van ${anotadas}): diga de qué murieron.`;
+
 /**
  * @throws MortalidadPideCausa si lo ya anotado sin causa más lo nuevo pasa el tope del día.
  */
@@ -54,8 +59,5 @@ export function exigirDentroDelTope(
   const maximo = topeDelDia(baseDelTope(movimientos, fecha), tope);
   const anotadas = anotadasSinCausa(movimientos, fecha);
   if (anotadas + cabezas <= maximo) return;
-  throw new MortalidadPideCausa(
-    `Sin causa se anotan hasta ${maximo} muertes y descartes ese día (ya van ${anotadas}): diga de qué murieron.`,
-    { tope: maximo, anotadas },
-  );
+  throw new MortalidadPideCausa(porQuePideCausa(maximo, anotadas), { tope: maximo, anotadas });
 }
