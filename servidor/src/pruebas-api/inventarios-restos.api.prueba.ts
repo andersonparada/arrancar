@@ -132,6 +132,7 @@ describe('el reporte y la base', () => {
       `select has_table_privilege('arrancar_app', 'inventarios.restos_descartados', 'delete') as borra,
               has_column_privilege('arrancar_app', 'inventarios.restos_descartados', 'monto', 'update') as monto,
               has_column_privilege('arrancar_app', 'inventarios.restos_descartados', 'vigente', 'update') as vigente`,
+      [],
     );
 
     expect(permisos).toEqual({ borra: false, monto: false, vigente: true });
