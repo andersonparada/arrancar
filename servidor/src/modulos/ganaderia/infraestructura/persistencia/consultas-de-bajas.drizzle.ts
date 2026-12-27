@@ -1,5 +1,5 @@
 import { areteONombre } from './arete-o-nombre.js';
-import { and, desc, eq, gte, inArray, lte, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lte, sql, type SQL } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { BajaLeida, FiltroDeBajas } from '../../aplicacion/dto/baja.dto.js';
@@ -8,6 +8,7 @@ import type { ClaseDeDocumento } from '../../dominio/tipos-de-salida.js';
 import { animales } from './animales.tablas.js';
 import { bajas } from './bajas.tablas.js';
 import { documentosDeRespaldo } from './documentos-de-respaldo.tablas.js';
+import { movimientosDeLote } from './movimientos-de-lote.tablas.js';
 import { ventas } from './ventas.tablas.js';
 
 const columnas = {
@@ -38,7 +39,8 @@ type Fila = Omit<BajaLeida, 'anuladoEn' | 'clasesDeDocumento'> & { anuladoEn: Da
 
 /** De quién es la baja: la finca, el animal y el tipo. */
 const condicionesDeOrigen = ({ localidadId, animalId, tipo }: FiltroDeBajas): (SQL | undefined)[] => [
-  localidadId ? eq(animales.localidadId, localidadId) : undefined,
+  // La baja de cabezas de un lote no tiene animal: su finca es la de su línea en el libro del lote.
+  localidadId ? sql`coalesce(${animales.localidadId}, ${movimientosDeLote.localidadId}) = ${localidadId}` : undefined,
   animalId ? eq(bajas.animalId, animalId) : undefined,
   tipo ? eq(bajas.tipo, tipo) : undefined,
 ];
@@ -82,6 +84,7 @@ export class ConsultasBajasDrizzle implements ConsultasBajas {
       .select(columnas)
       .from(bajas)
       .leftJoin(animales, eq(animales.id, bajas.animalId))
+      .leftJoin(movimientosDeLote, eq(movimientosDeLote.bajaId, bajas.id))
       .leftJoin(ventas, eq(ventas.id, bajas.ventaId));
   }
 

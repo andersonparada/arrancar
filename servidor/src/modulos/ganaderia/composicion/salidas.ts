@@ -53,6 +53,8 @@ import { DocumentosDeRespaldoDrizzle } from '../infraestructura/persistencia/doc
 import { LineasDeComprasDrizzle } from '../infraestructura/persistencia/lineas-de-compras.drizzle.js';
 import { LocalidadesVisiblesDrizzle } from '../infraestructura/persistencia/referencias-de-establecimientos.drizzle.js';
 import { RepositorioAnimalesDrizzle } from '../infraestructura/persistencia/repositorio-animales.drizzle.js';
+import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/repositorio-lotes.drizzle.js';
+import { RepositorioMovimientosDeLoteDrizzle } from '../infraestructura/persistencia/repositorio-movimientos-de-lote.drizzle.js';
 import {
   RepositorioBajasDrizzle,
   RepositorioComprasDrizzle,
@@ -72,6 +74,8 @@ export const dependenciasDeBajas = (): DependenciasDeBajas => {
     publicadorDeEventos: compartidas.publicadorDeEventos,
     cierre: crearRevisorDelCierre(),
     repositorio: new RepositorioBajasDrizzle(),
+    movimientos: new RepositorioMovimientosDeLoteDrizzle(),
+    lotes: new RepositorioLotesDrizzle(),
     consultas: new ConsultasBajasDrizzle(),
     ventas: new ConsultasVentasDrizzle(),
     animales: new RepositorioAnimalesDrizzle(),

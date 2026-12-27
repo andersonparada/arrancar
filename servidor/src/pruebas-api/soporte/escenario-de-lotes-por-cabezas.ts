@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect } from 'vitest';
+import { obtenerRegistroModulos } from '../../modulos/core/modulos-sistema/registro-global.js';
 import type { ClienteApi } from './cliente-api.js';
 import type { EntornoApi } from './entorno-api.js';
 import { crearLocalidadDePrueba } from './escenario-de-parcelas.js';
@@ -30,6 +31,15 @@ export class EscenarioDeLotesPorCabezas {
     const valor = ['bovino', 'ovino', 'caprino'];
     const puesto = await this.entorno.soporte.put(CLAVE_DE_ESPECIES, { nivel: 'empresa', valor });
     expect(puesto.estado).toBeLessThan(300);
+  }
+
+  /**
+   * Las acciones de lotes por cabezas siguen en preparación (no se ofrecen a ningún rol). Para probar sus rutas, las
+   * publica en el registro de esta corrida.
+   */
+  publicarPermisos(): void {
+    for (const modulo of obtenerRegistroModulos().listar())
+      for (const permiso of modulo.permisos) if (permiso.enPreparacion) permiso.enPreparacion = false;
   }
 
   datosDeLote(cambios: Record<string, unknown> = {}): Record<string, unknown> {

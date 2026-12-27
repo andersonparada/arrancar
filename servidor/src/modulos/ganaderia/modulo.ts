@@ -11,6 +11,7 @@ import { rutasDeCatalogosDeGanaderia } from './composicion/catalogos.js';
 import { rutasDeAnimales } from './composicion/animales.js';
 import { rutasDePotreros } from './composicion/potreros.js';
 import { rutasDeLotes } from './composicion/lotes.js';
+import { rutasDeMovimientosDeLote } from './composicion/movimientos-de-lote.js';
 import { rutasDeTraslados } from './composicion/traslados.js';
 import { rutasDeJornadas } from './composicion/jornadas.js';
 import { rutasDePesajes, rutasDePesajesDeLote } from './composicion/pesajes.js';
@@ -183,6 +184,7 @@ export const moduloGanaderia: DefinicionModulo = {
     rutasDeAnimales(),
     rutasDePotreros(),
     rutasDeLotes(),
+    rutasDeMovimientosDeLote(),
     rutasDeTraslados(),
     rutasDeJornadas(),
     rutasDePesajes(),
