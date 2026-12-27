@@ -107,7 +107,9 @@ describe('fecha al aplicar un saldo a favor', () => {
         aplicaciones: [{ cargoId: segunda.id, monto: '100.00' }],
       });
     const antes = await aplicar(dia!.ayer);
-    expect(antes.cuerpo.error.mensaje).toBe(`Ese dinero quedó libre el ${HOY}. Use esa fecha o una posterior.`);
+    expect(antes.cuerpo.error.mensaje).toBe(
+      `Ese dinero quedó libre el ${HOY.split('-').reverse().join('/')}. Use esa fecha o una posterior.`,
+    );
     expect((await aplicar(HOY)).estado).toBe(200);
   });
 });

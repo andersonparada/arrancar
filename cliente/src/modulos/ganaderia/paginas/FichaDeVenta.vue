@@ -43,7 +43,7 @@ const volver = { texto: `Volver a ${VENTANAS_GANADERIA.ventas.titulo}`, ruta: { 
     </EncabezadoPagina>
 
     <DocumentoDeLaVenta :venta="ficha" @ligar="liga.abrir(ficha)" @desligar="liga.desligar(ficha)" />
-    <DatosDelRegistro :detalles="detallesDeVenta(ficha, f.mostrarPeso, f.nombreDeFinca(ficha.localidadId))" />
+    <DatosDelRegistro :detalles="detallesDeVenta(ficha, f.peso.value, f.nombreDeFinca(ficha.localidadId))" />
     <ListaDeEnlaces
       titulo="Animales vendidos"
       :elementos="enlacesDeBajasDeVenta(ficha.bajas, sesion.puede('ganaderia.bajas.ver'))"

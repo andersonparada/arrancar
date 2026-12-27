@@ -35,3 +35,10 @@ describe('manejador de errores: demasiadas solicitudes', () => {
     expect(respuesta.headers['retry-after']).toBeUndefined();
   });
 });
+
+describe('manejador de errores: mensajes legibles', () => {
+  it('escribe las fechas y cantidades como la aplicación', async () => {
+    const respuesta = await responder(new SinCabecera('Del 2026-12-27 quedan 120.0000.'));
+    expect(respuesta.json().error.mensaje).toBe('Del 27/12/2026 quedan 120.');
+  });
+});

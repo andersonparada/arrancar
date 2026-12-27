@@ -130,7 +130,9 @@ describe('con el bloqueo apagado el período declarado sigue admitiendo cambios'
     });
 
     expect(registrado.cuerpo.avisos.join(' ')).toContain('El período');
-    expect(registrado.cuerpo.avisos.join(' ')).toContain(`se declaró el ${HOY} (SAT-2237)`);
+    expect(registrado.cuerpo.avisos.join(' ')).toContain(
+      `se declaró el ${HOY.split('-').reverse().join('/')} (SAT-2237)`,
+    );
     expect(registrado.cuerpo.avisos).not.toContain(
       'Ese período puede estar declarado: si ya lo presentó, tendrá que rectificar.',
     );

@@ -1,3 +1,4 @@
+import { crearErrores } from '@/modulos/core/composables/usar-formulario';
 import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { abrirArchivo } from '@/modulos/core/utilidades/archivos';
@@ -32,7 +33,7 @@ async function imprimirElCertificado(edicion: Edicion, imprimiendo: Ref<boolean>
  */
 export function usarCertificadoDeTrabajo() {
   const edicion = ref<EdicionDeCertificado>(certificadoCerrado());
-  const errores = ref<Record<string, string>>({});
+  const errores = crearErrores();
   const imprimiendo = ref(false);
 
   async function imprimir(): Promise<void> {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { numeroDeDevolucionDeVenta } from '../../composables/saldos/lista-de-devoluciones';
 import { RouterLink } from 'vue-router';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
@@ -26,7 +27,7 @@ defineProps<{ venta: Venta; devoluciones: DevolucionDeVenta[]; fallo: string }>(
           :to="{ name: 'cuentas-por-cobrar.devolucion-de-venta', params: { devolucionId: devolucion.id } }"
         >
           <span class="min-w-0">
-            <span class="font-medium underline">DV-{{ devolucion.numero }}-{{ devolucion.anioDeNumero }}</span>
+            <span class="font-medium underline">{{ numeroDeDevolucionDeVenta(devolucion) }}</span>
             · {{ formatearFecha(devolucion.fecha) }}
           </span>
           <span class="flex items-center gap-2">

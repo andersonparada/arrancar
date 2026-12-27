@@ -72,7 +72,7 @@ describe('compra, venta y baja de cabezas', () => {
     const rechazada = await e.propietario.post(`${COMPRAS}/${compra}/anulacion`, motivo);
 
     expect(rechazada.cuerpo.error.codigo).toBe('saldo_de_lote_insuficiente');
-    expect(rechazada.cuerpo.error.mensaje).toContain('la venta o baja del 2026-03-01');
+    expect(rechazada.cuerpo.error.mensaje).toContain('la venta o baja del 01/03/2026');
     await e.propietario.post(`${VENTAS}/${venta}/anulacion`, motivo);
     const anulada = await e.propietario.post(`${COMPRAS}/${compra}/anulacion`, motivo);
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);

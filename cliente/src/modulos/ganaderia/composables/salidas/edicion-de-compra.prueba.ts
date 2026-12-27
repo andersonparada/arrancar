@@ -10,6 +10,7 @@ import {
   resumenDeCompra,
   sinClases,
 } from './edicion-de-compra';
+import { conFilasPedidas } from './filas-pedidas';
 
 const enKilos = (texto: string) => Number(texto);
 const VACA = { sexo: 'hembra', categoria: 'vaca' } as const;
@@ -28,6 +29,13 @@ describe('edición de la compra', () => {
     });
     expect(edicion.animales).toHaveLength(MAXIMO_DE_ANIMALES_DE_COMPRA);
     expect(sobran).toBe(6);
+  });
+  it('«Agregar varios» aprovecha las filas vacías: pedir 3 da 3', () => {
+    const { edicion } = conFilasPedidas(compraNueva('bovino'), 3, VACA);
+    expect(edicion.animales).toHaveLength(3);
+    expect(edicion.animales.every((fila) => fila.categoria === 'vaca')).toBe(true);
+    const toro = { sexo: 'macho', categoria: 'toro' } as const;
+    expect(conFilasPedidas(edicion, 2, toro).edicion.animales).toHaveLength(5);
   });
   it('encuentra los aretes repetidos', () => {
     const { edicion } = conFilasAgregadas(compraNueva('bovino'), 2, VACA);

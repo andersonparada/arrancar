@@ -29,6 +29,7 @@ export function usarListaDeSalidas<T, E extends object>(opciones: OpcionesDeList
   watch([filtro, extras], cargar);
 
   const fincas = computed(() => conOpcionTodas(catalogos.fincas.value, 'Todas las fincas'));
+  const { mostrar, deLaEmpresa } = usarUnidadDePeso();
   const nombreDeFinca = (id: string): string | null =>
     catalogos.fincas.value.find((finca) => finca.valor === id)?.texto ?? null;
 
@@ -40,6 +41,6 @@ export function usarListaDeSalidas<T, E extends object>(opciones: OpcionesDeList
     fincas,
     nombreDeFinca,
     rangoAlReves: computed(() => rangoAlReves(filtro)),
-    mostrarPeso: usarUnidadDePeso().mostrar,
+    ...{ mostrarPeso: mostrar, peso: deLaEmpresa },
   };
 }

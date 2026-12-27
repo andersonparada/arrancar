@@ -1,13 +1,23 @@
 import { computed, customRef, ref, watch, type ComputedRef, type Ref } from 'vue';
 import { usarAvisos } from '../almacenes/avisos';
 import { ErrorApi } from '../servicios/cliente-http';
+import { anunciarErrores } from './anunciar-errores';
+
+/** Los objetos de errores que no vienen de un intento de guardar, sino de corregir lo escrito. */
+const correcciones = new WeakSet<object>();
+
+/** Marca unos errores como corrección: se muestran, pero no mueven la pantalla ni avisan. */
+export function sinAviso<Errores extends object>(errores: Errores): Errores {
+  correcciones.add(errores);
+  return errores;
+}
 
 /** Los mismos errores sin el de `campo`; si ese campo no tiene error, devuelve el mismo objeto. */
 export function sinErrorDe(errores: Record<string, string>, campo: string): Record<string, string> {
   if (!(campo in errores)) return errores;
   const resto = { ...errores };
   delete resto[campo];
-  return resto;
+  return sinAviso(resto);
 }
 
 /** Los errores repartidos por campo: los de validación, o el campo que señala un conflicto; `null` si no hay. */
@@ -30,7 +40,10 @@ export function quitarErrorAlCambiar(errores: Ref<Record<string, string>>, campo
  */
 const asignacionesDeErrores = ref(0);
 
-/** Los errores de un formulario por campo: cada asignación de un objeto nuevo avisa a los campos, aunque el texto sea igual. */
+/**
+ * Los errores de un formulario por campo: cada asignación de un objeto nuevo avisa a los campos, aunque el texto sea
+ * igual. Unos errores nuevos son un intento de guardar que no pasó: se lleva al usuario al primero.
+ */
 export function crearErrores(): Ref<Record<string, string>> {
   let valor: Record<string, string> = {};
   return customRef((seguir, avisar) => ({
@@ -43,6 +56,7 @@ export function crearErrores(): Ref<Record<string, string>> {
       valor = nuevo;
       asignacionesDeErrores.value++;
       avisar();
+      if (!correcciones.has(nuevo) && Object.keys(nuevo).length > 0) anunciarErrores(nuevo);
     },
   }));
 }
@@ -64,6 +78,11 @@ export function usarErrorDescartable(
     () => (descartado.value = false),
   );
   return computed(() => (descartado.value ? undefined : error()));
+}
+
+/** Un número mal escrito frena el envío antes de salir: también se lleva al usuario a su casilla. */
+function anunciarNumeroMalEscrito(error: unknown): void {
+  if (error instanceof ErrorApi && error.codigo === 'numero_mal_escrito') anunciarErrores({ numero: error.message });
 }
 
 /**
@@ -88,6 +107,7 @@ export function usarFormulario() {
     } catch (error) {
       const porCampo = erroresPorCampo(error);
       if (porCampo) errores.value = porCampo;
+      anunciarNumeroMalEscrito(error);
       const esDeValidacion = error instanceof ErrorApi && error.erroresCampos.length > 0;
       // Un conflicto que señala un campo (p. ej. una vigencia en uso) marca el campo y además avisa.
       if (!esDeValidacion) {

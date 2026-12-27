@@ -49,7 +49,7 @@ const ventana = VENTANAS_GANADERIA.ventas;
       <li v-for="venta in l.registros.value" :key="venta.id">
         <TarjetaDeRegistro
           :titulo="tituloDeVenta(venta)"
-          :detalles="detallesDeVenta(venta, l.mostrarPeso, l.nombreDeFinca(venta.localidadId))"
+          :detalles="detallesDeVenta(venta, l.peso.value, l.nombreDeFinca(venta.localidadId))"
           permiso="ganaderia.ventas.ligar"
           :insignia="textoDelEstado(venta.estado) ?? insigniaDeVenta(venta)"
           :destino="{ name: 'ganaderia.ventas.ficha', params: { ventaId: venta.id } }"

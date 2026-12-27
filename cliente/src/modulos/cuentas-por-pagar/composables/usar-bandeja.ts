@@ -1,3 +1,4 @@
+import { crearErrores } from '@/modulos/core/composables/usar-formulario';
 import { computed, ref, watch, type Ref } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
@@ -26,7 +27,7 @@ function usarBandejaCargada() {
 /** El vencimiento de cada documento (parte del propuesto al recibirlo) y los errores que se le marcan. */
 function usarVencimientos(documentos: Ref<DocumentoPorPagar[]>) {
   const vencimientos = ref<VencimientosPorDocumento>({});
-  const errores = ref<Record<string, string>>({});
+  const errores = crearErrores();
   watch(documentos, (nuevos) => {
     vencimientos.value = vencimientosIniciales(nuevos);
     errores.value = {};

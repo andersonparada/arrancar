@@ -110,7 +110,7 @@ describe('pasar cabezas, anular, cerrar y eliminar', () => {
     const respuesta = await e.propietario.post(`${ANULACION}/${entrada.cuerpo.movimientos[0].id}/anulacion`, motivo);
 
     expect(respuesta.cuerpo.error.codigo).toBe('saldo_de_lote_insuficiente');
-    expect(respuesta.cuerpo.error.mensaje).toContain('el paso de cabezas del 2026-02-03');
+    expect(respuesta.cuerpo.error.mensaje).toContain('el paso de cabezas del 03/02/2026');
   });
 
   it('no pasa cabezas a un lote de otra finca ni a uno con animales', async () => {

@@ -1,3 +1,4 @@
+import { crearErrores } from '@/modulos/core/composables/usar-formulario';
 import { computed, ref, type ComputedRef, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
@@ -88,7 +89,7 @@ function alFallar(error: unknown, edicion: Edicion, errores: Ref<Record<string, 
 /** Valida, confirma con el resumen y termina el lote; al acabar deja el resultado y vacía la selección. */
 function usarEnvio(edicion: Edicion, alTerminar: () => void) {
   const avisos = usarAvisos();
-  const errores = ref<Record<string, string>>({});
+  const errores = crearErrores();
   const enviando = ref(false);
   const resultado = ref<ResultadoDeTerminacionEnLote | null>(null);
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { numeroDeDevolucionDeVenta } from '../../composables/saldos/lista-de-devoluciones';
 import { formatearCantidadDeInventario, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { DevolucionDeVenta } from '../../servicios/devoluciones-de-venta.api';
 import type { Venta } from '../../servicios/ventas.api';
@@ -14,7 +15,7 @@ defineProps<{ devolucion: DevolucionDeVenta; venta: Venta; empresa: string }>();
   >
     <header class="border-b-2 border-black pb-2">
       <p class="text-lg font-bold break-words">{{ empresa }}</p>
-      <h2 class="font-bold">Constancia de devolución DV-{{ devolucion.numero }}-{{ devolucion.anioDeNumero }}</h2>
+      <h2 class="font-bold">Constancia de devolución {{ numeroDeDevolucionDeVenta(devolucion) }}</h2>
       <p>
         {{ formatearFecha(devolucion.fecha) }} · de la venta {{ venta.numeroImpreso ?? venta.numero }} del
         {{ formatearFecha(venta.fecha) }}

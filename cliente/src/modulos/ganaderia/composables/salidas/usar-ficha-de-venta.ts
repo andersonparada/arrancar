@@ -23,7 +23,7 @@ export function usarFichaDeVenta(ventaId: string) {
     cargando,
     recargar: cargar,
     nombreDeFinca,
-    mostrarPeso: usarUnidadDePeso().mostrar,
+    peso: usarUnidadDePeso().deLaEmpresa,
     anulacion: usarAnulacion<FichaDeVenta>({
       anular: (venta, motivo) => apiVentas.anular(venta.id, motivo),
       exito: (venta) => `${tituloDeVenta(venta)} anulada: los animales volvieron al hato.`,

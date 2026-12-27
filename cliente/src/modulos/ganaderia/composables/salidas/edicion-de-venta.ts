@@ -1,6 +1,7 @@
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import type { DatosDeVenta } from '../../servicios/ventas.api';
+import { nombreDeLaUnidad, precioPorKilo, type UnidadDePeso } from '../animales/conversion-de-peso';
 import { hoyEnIso } from '../animales/edicion-de-animal';
 import { hayVariasFincas, type AnimalElegible } from '../traslados/seleccion-de-animales';
 import { cuantosAnimales, erroresDeGuia, estaMalEscrito, numeroPositivoONulo } from './edicion-de-numeros';
@@ -15,7 +16,8 @@ export interface EdicionDeVenta extends ForzadoEscrito {
   /** Solo si el comprador no está en Terceros. */
   cliente: string;
   pesoTotal: string;
-  precioPorKg: string;
+  /** Por libra o por kilo, según la unidad de la empresa; se guarda por kilo. */
+  precioPorUnidad: string;
   precioTotal: string;
   moneda: string;
   guiaDeMovilizacion: string;
@@ -29,7 +31,7 @@ export const ventaNueva = (hoy: string = hoyEnIso()): EdicionDeVenta => ({
   clienteId: null,
   cliente: '',
   pesoTotal: '',
-  precioPorKg: '',
+  precioPorUnidad: '',
   precioTotal: '',
   moneda: MONEDA_BASE,
   guiaDeMovilizacion: '',
@@ -39,30 +41,30 @@ export const ventaNueva = (hoy: string = hoyEnIso()): EdicionDeVenta => ({
   pideForzar: false,
 });
 
+/** Cómo se escribe el peso en la empresa: lo que convierte el peso a kilos y la unidad del precio. */
+export interface PesoDeLaVenta {
+  enKilos: (texto: string) => number | null;
+  unidad: UnidadDePeso;
+}
+
 /** Los errores del peso y de los dos precios. */
-function erroresDePesoYPrecio(
-  edicion: EdicionDeVenta,
-  enKilos: (texto: string) => number | null,
-): Record<string, string> {
+function erroresDePesoYPrecio(edicion: EdicionDeVenta, { enKilos, unidad }: PesoDeLaVenta): Record<string, string> {
   const errores: Record<string, string> = {};
   if (edicion.pesoTotal.trim() && enKilos(edicion.pesoTotal) === null)
     errores.pesoTotal = 'Escriba el peso como un número mayor que cero, con hasta 2 decimales, o déjelo vacío.';
-  if (estaMalEscrito(edicion.precioPorKg, 4))
-    errores.precioPorKg = 'Escriba el precio por kilo como un número mayor que cero, con hasta 4 decimales.';
+  if (estaMalEscrito(edicion.precioPorUnidad, 4))
+    errores.precioPorUnidad = `Escriba el precio por ${nombreDeLaUnidad(unidad)} como un número mayor que cero, con hasta 4 decimales.`;
   if (estaMalEscrito(edicion.precioTotal, 2))
     errores.precioTotal = 'Escriba el precio total como un número mayor que cero, con hasta 2 decimales.';
   return errores;
 }
 
 /** Los errores por campo que se pueden detectar sin preguntar al servidor. */
-export function erroresDeVenta(
-  edicion: EdicionDeVenta,
-  enKilos: (texto: string) => number | null,
-): Record<string, string> {
+export function erroresDeVenta(edicion: EdicionDeVenta, peso: PesoDeLaVenta): Record<string, string> {
   const errores = {
     ...erroresDeGuia(edicion.guiaDeMovilizacion, edicion.fechaDeLaGuia),
     ...erroresDeForzado(edicion),
-    ...erroresDePesoYPrecio(edicion, enKilos),
+    ...erroresDePesoYPrecio(edicion, peso),
   };
   if (!edicion.fecha) errores.fecha = 'Escriba la fecha de la venta.';
   if (!edicion.animales.length) errores.animalIds = 'Marque los animales que se venden.';
@@ -71,9 +73,10 @@ export function erroresDeVenta(
 }
 
 /** El peso, los precios y la moneda; sin ningún precio no se manda moneda. */
-function datosDeDinero(edicion: EdicionDeVenta, enKilos: (texto: string) => number | null) {
+function datosDeDinero(edicion: EdicionDeVenta, { enKilos, unidad }: PesoDeLaVenta) {
   const peso = edicion.pesoTotal.trim() ? enKilos(edicion.pesoTotal) : null;
-  const porKg = numeroPositivoONulo(edicion.precioPorKg, 4);
+  const escrito = numeroPositivoONulo(edicion.precioPorUnidad, 4);
+  const porKg = escrito === null ? null : precioPorKilo(escrito, unidad);
   const total = numeroPositivoONulo(edicion.precioTotal, 2);
   return {
     pesoTotalKg: peso === null ? null : peso.toFixed(2),
@@ -84,11 +87,11 @@ function datosDeDinero(edicion: EdicionDeVenta, enKilos: (texto: string) => numb
 }
 
 /** Lo que se manda al servidor; `null` si aún falta algo. */
-export function datosDeVenta(edicion: EdicionDeVenta, enKilos: (texto: string) => number | null): DatosDeVenta | null {
-  if (Object.keys(erroresDeVenta(edicion, enKilos)).length) return null;
+export function datosDeVenta(edicion: EdicionDeVenta, peso: PesoDeLaVenta): DatosDeVenta | null {
+  if (Object.keys(erroresDeVenta(edicion, peso)).length) return null;
   const conGuia = edicion.guiaDeMovilizacion.trim() !== '';
   return {
-    ...datosDeDinero(edicion, enKilos),
+    ...datosDeDinero(edicion, peso),
     fecha: edicion.fecha,
     animalIds: edicion.animales.map((animal) => animal.id),
     clienteId: edicion.clienteId,

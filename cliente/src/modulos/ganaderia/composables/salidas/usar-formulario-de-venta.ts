@@ -12,6 +12,7 @@ import {
   ventaDeVariasFincas,
   ventaNueva,
   type EdicionDeVenta,
+  type PesoDeLaVenta,
 } from './edicion-de-venta';
 import { usarForzadoDeRetiroDeCarne } from './usar-forzado-de-retiro-de-carne';
 import type { ResultadoDeRegistro } from './usar-resultado-de-registro';
@@ -31,7 +32,7 @@ type Forzado = ReturnType<typeof usarForzadoDeRetiroDeCarne>;
 
 interface ContextoDeVenta {
   edicion: Ref<EdicionDeVenta>;
-  enKilos: (texto: string) => number | null;
+  peso: Ref<PesoDeLaVenta>;
   comprador: () => string | null;
   forzado: Forzado;
   errores: Ref<Record<string, string>>;
@@ -53,9 +54,9 @@ const confirmarVenta = (c: ContextoDeVenta): Promise<boolean> | boolean =>
 
 /** Registra la venta; devuelve su id y los avisos, o `null` si no se registró o falta el motivo del forzado. */
 async function registrarVenta(c: ContextoDeVenta): Promise<ResultadoDeRegistro | null> {
-  const datos = datosDeVenta(c.edicion.value, c.enKilos);
+  const datos = datosDeVenta(c.edicion.value, c.peso.value);
   if (!datos) {
-    c.errores.value = erroresDeVenta(c.edicion.value, c.enKilos);
+    c.errores.value = erroresDeVenta(c.edicion.value, c.peso.value);
     return null;
   }
   if (!(await confirmarVenta(c))) return null;
@@ -81,9 +82,8 @@ export function usarFormularioDeVenta(animalId: string | null) {
   onMounted(() => marcarAnimalDeLaRuta(edicion.value, animalId));
 
   const comprador = () => nombreDelCliente(catalogos.terceros.value, edicion.value.clienteId);
-  const falta = computed(() => Object.values(erroresDeVenta(edicion.value, unidad.enKilos))[0] ?? '');
-  const guardar = () => registrarVenta({ edicion, enKilos: unidad.enKilos, comprador, forzado, errores, enviar });
-
+  const falta = computed(() => Object.values(erroresDeVenta(edicion.value, unidad.deLaEmpresa.value))[0] ?? '');
+  const guardar = () => registrarVenta({ edicion, peso: unidad.deLaEmpresa, comprador, forzado, errores, enviar });
   return {
     edicion,
     errores,

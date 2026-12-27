@@ -8839,3 +8839,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — Ventas VCJ-14 (pantallas): devolver y anular desde la venta.** Devolver en una sola pantalla,
   constancia con firma, anulación con segunda persona y los dos controles nuevos. Falta recorrerlas en el navegador.
   Detalle en `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-14: cómo quedaron las pantallas».
+- **2026-12-27 — DETALLES-7.** Arreglos de un recorrido en navegador: al no poder guardar, todo formulario va al primer
+  error y avisa; el peso en libras vuelve igual; «DV-1»; texto al anular una devolución; «Agregar varios»; precio de la
+  venta de ganado en la unidad del peso; fechas y cantidades legibles en los mensajes. Sin migraciones ni permisos.
+  Detalle en `docs/modulos/lista-primer-cliente-finca.md`, «DETALLES-7».

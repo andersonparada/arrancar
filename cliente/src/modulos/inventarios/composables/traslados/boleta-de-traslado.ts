@@ -1,4 +1,4 @@
-import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import { formatearCantidadDeInventario, formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { BoletaDeTraslado, EstadoDeBoleta } from '../../servicios/traslados.api';
 
 export const ETIQUETAS_DE_ESTADO_DE_BOLETA: Record<EstadoDeBoleta, string> = {
@@ -30,7 +30,7 @@ export function detalleDeRenglon(renglon: BoletaDeTraslado['renglones'][number])
   const partes: string[] = [];
   if (renglon.loteCodigo) partes.push(`Lote ${renglon.loteCodigo}`);
   if (renglon.cantidadEscrita && renglon.unidadEscritaSimbolo) {
-    partes.push(`escrito como ${renglon.cantidadEscrita} ${renglon.unidadEscritaSimbolo}`);
+    partes.push(`escrito como ${formatearCantidadDeInventario(renglon.cantidadEscrita, renglon.unidadEscritaSimbolo)}`);
   }
   return partes.join(' · ');
 }

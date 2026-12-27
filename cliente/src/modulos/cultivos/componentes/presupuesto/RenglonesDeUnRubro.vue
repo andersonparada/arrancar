@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Pencil, Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
-import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearCantidad, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { deCentavos, nombreDelMes, type FilaDePresupuesto } from '../../composables/presupuesto/edicion-de-presupuesto';
 import type { RenglonDePresupuesto } from '../../servicios/presupuesto.api';
 
@@ -28,7 +28,8 @@ const emit = defineEmits<{ editar: [renglon: RenglonDePresupuesto]; quitar: [ren
             {{ nombreDelMes(renglon.mes)
             }}<template v-if="renglon.tipoDeLaborNombre"> · {{ renglon.tipoDeLaborNombre }}</template
             ><template v-if="renglon.cantidad && renglon.costoUnitario">
-              · {{ renglon.cantidad }} {{ renglon.unidad }} × {{ renglon.costoUnitario }}</template
+              · {{ formatearCantidad(renglon.cantidad, renglon.unidad ?? undefined) }} ×
+              {{ formatearMonto(renglon.costoUnitario) }}</template
             >
           </p>
         </div>
