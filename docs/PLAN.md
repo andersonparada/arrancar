@@ -8811,3 +8811,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   retenido, y lo frenado se puede pasar a la orden que una resolución favorece, con segunda persona, pago aparte y partida
   (Planilla `0169` a `0172`, sin permisos nuevos). El resto pasó a PL-EMB-2b. Falta validar la partida con el contador.
   Detalle en `docs/modulos/diseno-planilla.md` §43.17.
+- **2026-12-27 — Ganadería GAN-E a (servidor y pantallas).** Ovejas, cabras, caballos, burros y mulas por animal,
+  solo para la empresa que los habilite (Ganadería `0027`, sin permisos nuevos). Detalle en
+  `docs/modulos/diseno-ganaderia.md`, «GAN-Ea hecho».
