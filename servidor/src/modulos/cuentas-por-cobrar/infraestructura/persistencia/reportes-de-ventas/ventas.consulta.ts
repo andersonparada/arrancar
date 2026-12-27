@@ -9,21 +9,29 @@ export const FILTROS_DE_VENTA = ({ cajaId, formaId, vendedorId }: FiltroDeVentas
 /** El que se ve: el de control, el de la factura o el correlativo. */
 export const NUMERO_DE_VENTA = sql`coalesce(v.numero_impreso, v.foto_fiscal->>'numeroDeFactura', ${numeroDe('v')})`;
 
-const columnas = sql`v.id, v.fecha::text as fecha, v.fecha_de_entrega::text as "fechaDeEntrega",
+export const columnasDeVenta = sql`v.id, v.fecha::text as fecha, v.fecha_de_entrega::text as "fechaDeEntrega",
   v.fecha_de_anulacion::text as "fechaDeAnulacion", ${NUMERO_DE_VENTA} as numero, v.clase, f.nombre as forma,
   c.nombre as caja, ${nombreDeUsuario('v.vendida_por')} as vendedor, v.nombre_del_cliente as cliente,
   v.total::text as total, v.motivo_de_control as "motivoDeControl",
-  exists (select 1 from cuentas_por_cobrar.regularizacion_ventas rv where rv.venta_id = v.id and rv.vigente) as regularizada`;
+  exists (select 1 from cuentas_por_cobrar.regularizacion_ventas rv where rv.venta_id = v.id and rv.vigente) as regularizada,
+  coalesce((select sum(dv.total) from cuentas_por_cobrar.devoluciones_de_venta dv
+    where dv.venta_id = v.id and dv.estado = 'vigente'), 0)::text as devuelto`;
+
+export const aVentaLeida = ({ total, devuelto, ...fila }: Record<string, unknown>): VentaLeida => ({
+  ...(fila as unknown as VentaLeida),
+  totalCentavos: centavos(total),
+  devueltoCentavos: centavos(devuelto),
+});
 
 async function ventasDonde(condicion: SQL): Promise<VentaLeida[]> {
   const filas = await filasDe<Record<string, unknown>>(sql`
-    select ${columnas}
+    select ${columnasDeVenta}
       from cuentas_por_cobrar.ventas v
       join cuentas_por_cobrar.formas_de_venta f on f.id = v.forma_id
       join cuentas_por_cobrar.cajas c on c.id = v.caja_id
      where ${condicion}
      order by v.fecha, v.anio_de_numero, v.numero`);
-  return filas.map(({ total, ...fila }) => ({ ...(fila as unknown as VentaLeida), totalCentavos: centavos(total) }));
+  return filas.map(aVentaLeida);
 }
 
 export const ventasDelPeriodo = (filtro: FiltroDeVentas) =>

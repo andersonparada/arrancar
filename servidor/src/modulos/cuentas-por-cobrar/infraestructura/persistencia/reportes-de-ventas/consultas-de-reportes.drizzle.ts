@@ -4,6 +4,7 @@ import type {
 } from '../../../aplicacion/puertos/puertos-de-reportes-de-ventas.js';
 import { cierres, movimientos, movimientosEnTransito } from './caja.consulta.js';
 import { continuidad, documentosPorRevisar } from './continuidad.consulta.js';
+import { devolucionesDelPeriodo, lineasDevueltas } from './devoluciones.consulta.js';
 import { documentosPorVentaAnulada } from './documentos-por-venta-anulada.consulta.js';
 import { lineasEntregadas, lineasSinDescarga, lineasVendidas } from './lineas.consulta.js';
 import { abonosFueraDeOrden, cobrosAnulados } from './recibos.consulta.js';
@@ -14,7 +15,8 @@ import { pedidosPendientes, ventasAnuladas, ventasDeControl, ventasDelPeriodo } 
 export const consultasDeVentasParaReportes = (): ConsultasDeVentasParaReportes => ({
   ventasDelPeriodo,
   ventasDeControl,
-  lineasEntregadas,
+  devolucionesDelPeriodo,
+  lineasEntregadas: async (filtro) => [...(await lineasEntregadas(filtro)), ...(await lineasDevueltas(filtro))],
   lineasVendidas,
   lineasSinDescarga,
   ventasAnuladas,

@@ -34,10 +34,13 @@ const COSTO = sql`case when l.tipo = 'combo' then
  * Lo que es ingreso: el total sin el IVA si la línea es gravada y la venta lo lleva (como el Libro de ventas y
  * Cultivos). Con factura lo dice su tipo (FACT y FCAM), no el régimen; sin factura, el régimen general.
  */
-const sinIva = (tasaDeIva: string) => sql`case when l.clase_fiscal = 'gravada' and coalesce(
+export const sinIva = (
+  tasaDeIva: string,
+  total: SQL = sql`l.total`,
+) => sql`case when l.clase_fiscal = 'gravada' and coalesce(
     (select f.tipo_dte in ('FACT', 'FCAM') from cuentas_por_cobrar.certificaciones_fel f where f.id = v.certificacion_id),
     v.regimen_iva = 'general')
-  then round(l.total / (1 + ${tasaDeIva}::numeric / 100), 2) else l.total end`;
+  then round(${total} / (1 + ${tasaDeIva}::numeric / 100), 2) else ${total} end`;
 
 const columnas = ({ signo, tasaDeIva }: { signo: SQL; tasaDeIva: string }) => sql`v.id as "ventaId",
   v.fecha::text as fecha, v.fecha_de_anulacion::text as "fechaDeAnulacion", ${NUMERO_DE_VENTA} as numero, v.clase, c.nombre as caja, l.descripcion as producto, l.tipo,
@@ -45,6 +48,20 @@ const columnas = ({ signo, tasaDeIva }: { signo: SQL; tasaDeIva: string }) => sq
   (${signo} * l.total)::text as total, (${signo} * ${sinIva(tasaDeIva)})::text as "ingresoSinIva",
   l.descuento::text as descuento, ${nombreDeUsuario('l.descuento_dado_por')} as "descuentoDadoPor",
   (${signo} * ${COSTO})::text as costo, ${nombreDeUsuario('v.vendida_por')} as vendedor`;
+
+export const aLineaLeida = ({
+  total,
+  ingresoSinIva,
+  descuento,
+  costo,
+  ...fila
+}: Record<string, unknown>): LineaLeida => ({
+  ...(fila as unknown as LineaLeida),
+  totalCentavos: centavos(total),
+  ingresoSinIvaCentavos: centavos(ingresoSinIva),
+  descuentoCentavos: centavos(descuento),
+  costoCentavos: costo === null ? null : centavos(costo),
+});
 
 interface Seleccion {
   condicion: SQL;
@@ -61,13 +78,7 @@ async function lineasDonde({ condicion, tasaDeIva, signo = sql`1`, desde = sql``
       join cuentas_por_cobrar.cajas c on c.id = v.caja_id ${desde}
      where ${condicion}
      order by v.fecha, v.anio_de_numero, v.numero, l.orden`);
-  return filas.map(({ total, ingresoSinIva, descuento, costo, ...fila }) => ({
-    ...(fila as unknown as LineaLeida),
-    totalCentavos: centavos(total),
-    ingresoSinIvaCentavos: centavos(ingresoSinIva),
-    descuentoCentavos: centavos(descuento),
-    costoCentavos: costo === null ? null : centavos(costo),
-  }));
+  return filas.map(aLineaLeida);
 }
 
 const enElPeriodo = (columna: string, { desde, hasta }: FiltroDeVentas) =>

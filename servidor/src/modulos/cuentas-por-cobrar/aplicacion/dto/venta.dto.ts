@@ -172,6 +172,9 @@ export interface VentaDto {
   subtotal: string;
   descuento: string;
   total: string;
+  /** Lo devuelto y todavía vigente, y lo que queda de la venta. */
+  devuelto?: string;
+  neto?: string;
   motivoDeControl: string | null;
   motivoDeControlTexto: string | null;
   estado: 'vigente' | 'anulada';

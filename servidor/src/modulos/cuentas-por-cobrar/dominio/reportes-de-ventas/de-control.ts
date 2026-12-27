@@ -37,6 +37,8 @@ const COLUMNAS = [
   texto('estado', 'Estado'),
   entero('dias', 'Antigüedad (días)'),
   dinero('total', 'Total'),
+  dinero('devuelto', 'Devuelto'),
+  dinero('neto', 'Total menos devuelto'),
 ];
 
 const fila = (v: VentaLeida, hoy: string) => ({
@@ -48,9 +50,13 @@ const fila = (v: VentaLeida, hoy: string) => ({
   estado: NOMBRES[estadoDeControl(v)],
   dias: diasEntre(v.fecha, hoy),
   total: deCentavos(v.totalCentavos),
+  devuelto: deCentavos(v.devueltoCentavos ?? 0),
+  neto: deCentavos(netoDe(v)),
 });
 
-const totalDe = (ventas: readonly VentaLeida[]) => suma(ventas, (v) => v.totalCentavos);
+const netoDe = (v: VentaLeida) => v.totalCentavos - (v.devueltoCentavos ?? 0);
+/** Lo vendido menos lo que se devolvió. */
+const totalDe = (ventas: readonly VentaLeida[]) => suma(ventas, netoDe);
 
 /** Las anuladas se listan pero no suman. */
 function totalesDe(ventas: readonly VentaLeida[]) {

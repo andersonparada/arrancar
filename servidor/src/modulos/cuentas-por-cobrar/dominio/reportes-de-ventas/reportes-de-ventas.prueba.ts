@@ -59,13 +59,28 @@ describe('ventas del período', () => {
   const armar = (ventas: VentaLeida[], extra: { verControl?: boolean; sinFiltrar?: VentaLeida[] } = {}) =>
     armarVentasDelPeriodo({ rango: RANGO, ventas, clase: 'todas', verControl: true, ...extra });
 
+  it('lo devuelto resta en la fecha de la devolución; anular la devolución lo vuelve a sumar en la suya', () => {
+    const deEnero = venta({ fecha: '2026-01-10', fechaDeEntrega: '2026-01-10' });
+    const devuelta = {
+      ...{ fecha: '2026-02-05', fechaDeAnulacion: null, numero: '2026-1', motivo: 'Roto', venta: deEnero },
+      ...{ totalCentavos: 2500, aLaDeudaCentavos: 0, entregadoCentavos: 2500, aFavorCentavos: 0 },
+    };
+    const anulada = { ...devuelta, fecha: '2026-01-20', fechaDeAnulacion: '2026-02-08', totalCentavos: 1000 };
+
+    const reporte = armar([venta()], { devoluciones: [devuelta, anulada] });
+
+    expect(totales(reporte)).toMatchObject({ ventas: '1', vendido: '100.00', devuelto: '15.00', neto: '85.00' });
+  });
+
   it('una venta de enero anulada en febrero resta en febrero y un pedido sin entregar no cuenta', () => {
     const reporte = armar([
       venta(),
       venta({ fechaDeEntrega: '2026-01-10', fechaDeAnulacion: '2026-02-02', totalCentavos: 3000 }),
       venta({ fechaDeEntrega: null }),
     ]);
-    expect(totales(reporte)).toEqual({ ventas: '1', vendido: '100.00', anulado: '30.00', neto: '70.00' });
+    expect(totales(reporte)).toEqual({
+      ...{ ventas: '1', vendido: '100.00', anulado: '30.00', devuelto: '0.00', neto: '70.00' },
+    });
   });
 
   it('«Por día» resta lo anulado el día de la anulación, no el de la entrega', () => {
@@ -189,7 +204,7 @@ describe('detalle de las ventas de control', () => {
     const pedidos = armarPedidosSinEntregar([pedido], { hoy: '2026-02-10', verControl: false });
     expect(sinDescarga.secciones[0]!.filas).toEqual([expect.objectContaining({ producto: 'Frijol' })]);
     expect(totales(sinDescarga)).toMatchObject({ lineas: '2', total: '20.00', lineasAnuladas: '0' });
-    expect(descuentos.secciones.map(({ filas }) => filas)).toEqual([[], [], [], []]);
+    expect(descuentos.secciones.map(({ filas }) => filas)).toEqual([[], [], [], [], []]);
     expect(totales(descuentos)).toMatchObject({ descuentos: '1.00', anulado: '7.00' });
     expect(pedidos.secciones[0]!.filas).toEqual([]);
     expect(totales(pedidos)).toMatchObject({ pedidos: '1', total: '9.00' });

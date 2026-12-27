@@ -23,6 +23,9 @@ export interface VentaEnListaDto {
   conFactura: boolean;
   nombreDelCliente: string;
   total: string;
+  /** Lo devuelto y todavía vigente, y lo que queda de la venta. */
+  devuelto: string;
+  neto: string;
   estado: 'vigente' | 'anulada';
   entrega: 'entregada' | 'pendiente';
 }

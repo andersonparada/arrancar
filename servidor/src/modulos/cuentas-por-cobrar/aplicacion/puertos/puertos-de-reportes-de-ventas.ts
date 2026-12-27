@@ -21,8 +21,10 @@ export interface FiltroDeMovimientos extends Rango {
 export interface ConsultasDeVentasParaReportes {
   /** Las entregadas en el período y las anuladas dentro de él. */
   ventasDelPeriodo(filtro: FiltroDeVentas): Promise<Filas.VentaLeida[]>;
+  /** Las devoluciones hechas en el período y las anuladas dentro de él. */
+  devolucionesDelPeriodo(filtro: FiltroDeVentas): Promise<Filas.DevolucionLeida[]>;
   ventasDeControl(filtro: FiltroDeVentas): Promise<Filas.VentaLeida[]>;
-  /** Lo entregado en el período, menos (en negativo) lo anulado en él. Un combo va en una sola línea. */
+  /** Lo entregado en el período, menos (en negativo) lo anulado y lo devuelto en él. Un combo va en una sola línea. */
   lineasEntregadas(filtro: FiltroDeLineas): Promise<Filas.LineaLeida[]>;
   /** Las líneas de las ventas vigentes hechas en el período. */
   lineasVendidas(filtro: FiltroDeLineas): Promise<Filas.LineaLeida[]>;

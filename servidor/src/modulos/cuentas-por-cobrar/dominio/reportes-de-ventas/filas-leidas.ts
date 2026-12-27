@@ -15,6 +15,20 @@ export interface VentaLeida {
   totalCentavos: number;
   motivoDeControl: string | null;
   regularizada: boolean;
+  /** Lo devuelto de la venta y todavía vigente, de cualquier fecha. */
+  devueltoCentavos?: number;
+}
+
+export interface DevolucionLeida {
+  fecha: string;
+  fechaDeAnulacion: string | null;
+  numero: string;
+  motivo: string;
+  totalCentavos: number;
+  aLaDeudaCentavos: number;
+  entregadoCentavos: number;
+  aFavorCentavos: number;
+  venta: VentaLeida;
 }
 
 export interface LineaLeida {
