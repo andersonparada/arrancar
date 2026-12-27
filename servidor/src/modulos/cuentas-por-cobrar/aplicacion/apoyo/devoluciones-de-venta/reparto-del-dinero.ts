@@ -53,6 +53,18 @@ function exigirDestino(situacion: SituacionDelDinero, sobrante: number, solicitu
   throw new VentaNoSeDevuelve('Para dejarlo a favor hacen falta el cliente y la cartera de clientes encendida.');
 }
 
+/**
+ * Con factura la nota es un abono de la cartera aunque todo se entregue; sin caja y con cliente, lo entregado queda como
+ * devolución de la cartera (la que mira el dinero guardado).
+ */
+function pasaPorLaCartera(
+  { venta, conCartera }: SituacionDelDinero,
+  { entregadoCentavos, aFavorCentavos }: Pick<RepartoDelDinero, 'entregadoCentavos' | 'aFavorCentavos'>,
+): boolean {
+  if (venta.clase === 'formal' || venta.cargoId !== null || aFavorCentavos > 0) return true;
+  return venta.claseDeCaja === 'directa' && venta.clienteId !== null && conCartera && entregadoCentavos > 0;
+}
+
 /** El dinero baja primero lo que se debe de la venta; el sobrante se entrega o queda a favor. */
 export function repartirElDinero(
   situacion: SituacionDelDinero,
@@ -67,7 +79,7 @@ export function repartirElDinero(
   const entregadoCentavos = destino === 'entregar' ? sobrante : 0;
   const aFavorCentavos = destino === 'a_favor' ? sobrante : 0;
   // Con factura, la nota es un abono de la cartera aunque todo se entregue.
-  const porLaCartera = venta.clase === 'formal' || venta.cargoId !== null || aFavorCentavos > 0;
+  const porLaCartera = pasaPorLaCartera(situacion, { entregadoCentavos, aFavorCentavos });
   return { aLaDeudaCentavos: aLaDeuda, entregadoCentavos, aFavorCentavos, porLaCartera };
 }
 

@@ -95,7 +95,7 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutori
     const { vencidos, reloj } = this.dependencias;
     const conDirecto = await conElCobroDirecto(reloj, operador, await conLoVencido(vencidos, operador, pedida));
     const corregida = await conLaCorreccionDeDeposito(this.dependencias, operador, conDirecto);
-    const devuelta = await conLaDevolucionDeVenta(this.dependencias.devolucionesDeVenta, corregida);
+    const devuelta = await conLaDevolucionDeVenta(this.dependencias.devolucionesDeVenta, operador, corregida);
     return conLaAnulacionDeVenta(this.dependencias, operador, devuelta);
   }
 

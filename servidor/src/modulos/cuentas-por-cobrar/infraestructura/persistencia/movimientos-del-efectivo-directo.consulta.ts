@@ -21,7 +21,7 @@ const devuelto = (condicion: SQL) => sql`(select coalesce(sum(v.monto), 0)::text
   from cuentas_por_cobrar.devoluciones_de_saldo v
   join cuentas_por_cobrar.devoluciones d on d.id = v.devolucion_id
   left join cuentas_por_cobrar.cobros on cuentas_por_cobrar.cobros.id = v.cobro_id
-  where d.medio = 'efectivo' and ${condicion})`;
+  where d.medio = 'efectivo' and d.movimiento_de_caja_id is null and ${condicion})`;
 
 const depositado = (condicion: SQL) => sql`(select coalesce(sum(r.monto), 0)::text
   from cuentas_por_cobrar.depositos_de_efectivo_recibos r

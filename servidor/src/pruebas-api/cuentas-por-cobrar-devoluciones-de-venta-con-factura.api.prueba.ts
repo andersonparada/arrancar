@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { devolucionesDe, devolver, nota, pedidoDeDevolucion } from './ventas-con-devolucion.soporte.js';
+import { HOY } from './soporte/escenario-de-documentos.js';
 import { existenciaDe } from './ventas-con-descarga.soporte.js';
 import {
   conFactura,
@@ -27,6 +28,14 @@ async function vender(cambios: Record<string, unknown> = {}) {
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
   return { ventaId: respuesta.cuerpo.id as string, lineaId: respuesta.cuerpo.lineas[0].id as string };
 }
+
+const efectivoGuardado = async () => {
+  const respuesta = await e.dueno.get(
+    `/api/cuentas-por-cobrar/reportes/cobrado-sin-caja-ni-banco?desde=${HOY}&hasta=${HOY}`,
+  );
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+  return respuesta.cuerpo.dineroGuardado.saldoFinal.efectivo as string;
+};
 
 /** Diez de los cien quintales: Q1,120.00 con Q120.00 de IVA. */
 const diezDevueltos = (lineaId: string, cambios: Record<string, unknown> = {}) =>
@@ -64,7 +73,12 @@ describe('devolver de una venta con factura', () => {
     const { ventaId, lineaId } = await vender(contado);
     const entrega = { destino: 'entregar', medioId: e.medios.efectivo, recibidoPor: 'Juan Pérez' };
 
+    const antes = await efectivoGuardado();
+
     const devuelta = await devolver(e, ventaId, diezDevueltos(lineaId, entrega));
+
+    // Ya lo restó el turno: el dinero guardado no cambia.
+    expect(await efectivoGuardado()).toBe(antes);
 
     expect(devuelta.cuerpo, JSON.stringify(devuelta.cuerpo)).toMatchObject({ aLaDeuda: '0.00', entregado: '1120.00' });
     expect(

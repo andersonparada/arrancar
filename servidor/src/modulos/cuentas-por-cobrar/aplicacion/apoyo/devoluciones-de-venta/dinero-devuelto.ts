@@ -3,6 +3,7 @@ import type { DevolucionNueva } from '../../../dominio/devolucion.js';
 import { DevolucionRegistrada } from '../../../dominio/eventos-de-saldo.js';
 import type { SolicitudDeDevolucionDeVenta } from '../../dto/devolucion-de-venta.dto.js';
 import type { DevolucionDeVentaNueva } from '../../puertos/puertos-de-devoluciones-de-venta.js';
+import { PagoDeLaDevolucion } from '../devoluciones/pago-de-la-devolucion.js';
 import { SalidaPorDevolucion, type DineroPorDevolver } from '../devoluciones-de-caja/salida-por-devolucion.js';
 import type { DependenciasDeDevolverVenta } from './dependencias.js';
 import type { PlanDeDevolucion } from './preparador.js';
@@ -39,45 +40,75 @@ export class DineroDevuelto {
     entrega: Pick<EntregaDeDinero, 'operador' | 'solicitud' | 'plan'> & { autorizadorId: string | null },
   ): Promise<string | null> {
     const { operador, solicitud, plan, autorizadorId } = entrega;
-    if (!plan.medio) return null;
+    if (!plan.medio || !plan.turno) return null;
     return this.salida.exigirAceptacion({
-      ...{ operador, turno: plan.turno!, documentoId: plan.venta.id, salidas: salidasDe(entrega) },
+      ...{ operador, turno: plan.turno, documentoId: plan.venta.id, salidas: salidasDe(entrega) },
       autorizacionId: solicitud.autorizacionDeAceptacionId ?? null,
       autorizadorDeLaAnulacion: autorizadorId ?? operador.usuarioId,
     });
   }
 
-  /** @throws EfectivoInsuficienteParaDevolver */
+  /** @throws EfectivoInsuficienteParaDevolver, BancosNoDisponible */
   async entregar(entrega: EntregaDeDinero): Promise<void> {
+    if (!entrega.plan.medio) return;
+    const movimientoDeCajaId = entrega.plan.turno ? await this.sacarDelTurno(entrega) : undefined;
+    if (entrega.abonoId) await this.gastarElSaldo(entrega, movimientoDeCajaId);
+  }
+
+  private async sacarDelTurno(entrega: EntregaDeDinero): Promise<string> {
     const { plan, devolucion, aceptacionId } = entrega;
-    if (!plan.medio) return;
     const salidas = salidasDe(entrega);
     await this.salida.exigirEfectivo(plan.turno!, salidas);
     const [movimientoId] = await this.salida.registrar({
       ...{ turno: plan.turno!, salidas: salidas.map((s) => ({ ...s, devolucionDeVentaId: devolucion.id })) },
       ...{ motivo: devolucion.motivo, fecha: devolucion.fecha, aceptacionId },
     });
-    if (entrega.abonoId) await this.gastarElSaldo(entrega, movimientoId!);
+    return movimientoId!;
   }
 
-  private async gastarElSaldo(entrega: EntregaDeDinero, movimientoDeCajaId: string): Promise<void> {
+  private async gastarElSaldo(entrega: EntregaDeDinero, movimientoDeCajaId: string | undefined): Promise<void> {
     const { numeradorDeDevoluciones, devoluciones, publicadorDeEventos } = this.dependencias;
     const { numero, anio } = await numeradorDeDevoluciones.siguiente(entrega.devolucion.fecha);
-    const nueva = devolucionDeSaldo(entrega, { numero, anioDeNumero: anio, movimientoDeCajaId });
+    const id = crypto.randomUUID();
+    const movimientoId = await this.pagarPorBancos(entrega, id);
+    const nueva = devolucionDeSaldo(entrega, { id, numero, anioDeNumero: anio, movimientoId, movimientoDeCajaId });
     await devoluciones.agregar(nueva);
     await publicadorDeEventos.publicar([eventoDeSaldo(entrega.operador, nueva)]);
   }
+
+  /** El cheque o la nota de débito de Bancos; sin Bancos no hay movimiento. */
+  private pagarPorBancos({ operador, solicitud, plan, devolucion }: EntregaDeDinero, id: string) {
+    if (!plan.porBancos) return Promise.resolve(null);
+    const { chequeraId, cuentaBancariaId, noNegociable } = solicitud;
+    const referencia = solicitud.referencia?.trim() || undefined;
+    return new PagoDeLaDevolucion(this.dependencias).pagar(
+      operador,
+      { medio: plan.porBancos, bancosActivo: true, chequeraId, cuentaBancariaId, noNegociable, referencia },
+      {
+        ...{ devolucionId: id, fecha: devolucion.fecha, montoCentavos: plan.reparto.entregadoCentavos },
+        beneficiario: plan.venta.nombreDelCliente!,
+      },
+    );
+  }
+}
+
+interface DatosDeLaDevolucionDeSaldo {
+  id: string;
+  numero: number;
+  anioDeNumero: number;
+  movimientoId: string | null;
+  movimientoDeCajaId: string | undefined;
 }
 
 function devolucionDeSaldo(
   { plan, devolucion, abonoId }: EntregaDeDinero,
-  propios: { numero: number; anioDeNumero: number; movimientoDeCajaId: string },
+  { movimientoDeCajaId, ...propios }: DatosDeLaDevolucionDeSaldo,
 ): DevolucionNueva {
-  const { venta, reparto, medio } = plan;
-  const comoSeDio = medio!.clase === 'otro' ? 'transferencia' : medio!.clase;
+  const { venta, reparto, medio, porBancos } = plan;
+  const comoSeDio = porBancos ?? (medio!.clase === 'otro' ? 'transferencia' : medio!.clase);
   return {
     ...propios,
-    id: crypto.randomUUID(),
+    ...(movimientoDeCajaId && { movimientoDeCajaId }),
     clienteId: venta.clienteId!,
     fecha: devolucion.fecha,
     montoCentavos: reparto.entregadoCentavos,
@@ -89,7 +120,6 @@ function devolucionDeSaldo(
     entregadoPor: null,
     laHizoElDueno: false,
     autorizacionId: null,
-    movimientoId: null,
     devolucionDeVentaId: devolucion.id,
     origenes: [{ cobroId: null, abonoId, montoCentavos: reparto.entregadoCentavos }],
   };
@@ -104,6 +134,6 @@ const eventoDeSaldo = (operador: Operador, nueva: DevolucionNueva): DevolucionRe
     montoCentavos: nueva.montoCentavos,
     medio: nueva.medio,
     referencia: nueva.referencia,
-    movimientoId: null,
+    movimientoId: nueva.movimientoId,
     origenes: nueva.origenes,
   });

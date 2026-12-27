@@ -4,6 +4,8 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import type { ConsultasDeAutorizantes } from '../../puertos/puertos-de-autorizaciones.js';
+import type { OrdenesDeDevolucionAlBanco } from '../../puertos/puertos-de-devoluciones.js';
+import type { BancosDeLaCuenta } from '../../puertos/puertos-de-salidas.js';
 import type { CertificacionesDeVentas } from '../../puertos/puertos-de-certificaciones.js';
 import type { ModuloDeFacturas, OrdenesDeNotas } from '../../puertos/puertos-de-facturas.js';
 import type { ConsultasDeAccesosACajas } from '../../puertos/puertos-de-cajas.js';
@@ -45,5 +47,7 @@ export interface DependenciasDeDevolverVenta extends DependenciasDeDevolucionDeC
   certificaciones: CertificacionesDeVentas;
   notas: OrdenesDeNotas;
   moduloDeFacturas: ModuloDeFacturas;
+  bancos: BancosDeLaCuenta;
+  banco: OrdenesDeDevolucionAlBanco;
   numeradorDeDevoluciones: NumeradorDeDevoluciones;
 }

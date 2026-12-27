@@ -28,6 +28,10 @@ export interface SolicitudDeDevolucionDeVenta {
   recibidoPor?: string | null | undefined;
   /** El cheque con que se pagó ya se cobró: sin eso, lo pagado con cheque solo queda a favor. */
   chequeConfirmado?: boolean | undefined;
+  /** De una venta sin caja que se devuelve por Bancos: la chequera o la cuenta. */
+  chequeraId?: string | undefined;
+  cuentaBancariaId?: string | undefined;
+  noNegociable?: boolean | undefined;
   /** Obligatoria si la venta tiene factura. */
   nota?: NotaDeLaDevolucion | null | undefined;
   autorizacionId?: string | null | undefined;

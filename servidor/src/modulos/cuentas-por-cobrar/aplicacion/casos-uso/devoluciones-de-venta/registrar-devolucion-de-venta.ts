@@ -34,13 +34,14 @@ interface Autorizada {
 /** Con qué y a quién se entregó el dinero, y de qué turno salió; nulos si no se entregó nada. */
 function datosDeLaEntrega(
   solicitud: SolicitudDeDevolucionDeVenta,
-  { turno, medio }: Pick<PlanDeDevolucion, 'turno' | 'medio'>,
+  { turno, medio, porBancos }: Pick<PlanDeDevolucion, 'turno' | 'medio' | 'porBancos'>,
 ) {
-  if (!medio) return { turnoId: null, medioId: null, referencia: null, recibidoPor: null };
+  if (!medio) return { turnoId: null, medioId: null, referencia: null, recibidoPor: null, devueltoCon: null };
   return {
-    turnoId: turno!.id.valor,
+    turnoId: turno?.id.valor ?? null,
     medioId: medio.id,
-    referencia: medio.clase === 'efectivo' ? null : solicitud.referencia!.trim(),
+    devueltoCon: porBancos,
+    referencia: medio.clase === 'efectivo' ? null : solicitud.referencia?.trim() || null,
     recibidoPor: solicitud.recibidoPor!.trim(),
   };
 }
@@ -112,7 +113,7 @@ export class RegistrarDevolucionDeVenta extends CasoDeUsoConFuncion<
   }
 
   private async autorizar(operador: Operador, solicitud: SolicitudDeDevolucionDeVenta): Promise<Autorizada> {
-    const plan = await this.preparador.preparar(solicitud);
+    const plan = await this.preparador.preparar(solicitud, operador);
     const hoy = await this.dependencias.reloj.hoy(operador);
     const revision = { operador, solicitud, plan, hoy };
     const autorizadorId = await autorizarDevolucion(this.dependencias, revision);
@@ -153,12 +154,12 @@ export class RegistrarDevolucionDeVenta extends CasoDeUsoConFuncion<
 
   private async armar(autorizada: Autorizada, certificacionId: string | null): Promise<DevolucionDeVentaNueva> {
     const { operador, solicitud, plan, hoy, autorizadorId } = autorizada;
-    const { venta, reparto, medio, turno, totalCentavos } = plan;
+    const { venta, reparto, totalCentavos } = plan;
     const { numero, anio } = await this.dependencias.correlativos.siguiente(CORRELATIVO_DE_DEVOLUCIONES_DE_VENTA, hoy);
     return {
       ...{ id: crypto.randomUUID(), empresaId: operador.empresaId, numero, anioDeNumero: anio, fecha: hoy },
       ...{ ventaId: venta.id, cajaId: venta.cajaId, claseDeCaja: venta.claseDeCaja, clase: venta.clase },
-      ...datosDeLaEntrega(solicitud, { turno, medio }),
+      ...datosDeLaEntrega(solicitud, plan),
       claveDeIdempotencia: solicitud.claveDeIdempotencia,
       hashDelContenido: hashDelContenidoDeLaDevolucion(solicitud),
       total: deCentavos(totalCentavos),

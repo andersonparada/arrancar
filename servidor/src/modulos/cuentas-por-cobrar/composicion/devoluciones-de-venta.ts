@@ -13,6 +13,8 @@ import { DevolucionesDeVentaControlador } from '../http/devoluciones-de-venta.co
 import { rutasDeDevolucionesDeVenta } from '../http/devoluciones-de-venta.rutas.js';
 import { ControlesEnConfiguracion } from '../infraestructura/controles-en-configuracion.js';
 import { LibroDeVentasEnMediador } from '../infraestructura/libro-de-ventas-en-mediador.js';
+import { BancosActivoEnRegistro } from '../infraestructura/bancos-activo-en-registro.js';
+import { OrdenesDeDevolucionAlBancoEnMediador } from '../infraestructura/ordenes-de-devoluciones-en-mediador.js';
 import { OrdenesDeFacturaEnMediador } from '../infraestructura/ordenes-de-facturas-en-mediador.js';
 import { CertificacionesDeVentasDrizzle } from '../infraestructura/persistencia/certificaciones-de-ventas.drizzle.js';
 import { ModuloDeFacturasEnRegistro, ModulosDeLaVentaEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
@@ -79,6 +81,8 @@ export function dependenciasDeDevolverVenta(): DependenciasDeDevolverVenta {
     devoluciones: new RepositorioDeDevolucionesDrizzle(),
     numeradorDeDevoluciones: new NumeradorDeDevolucionesDrizzle(correlativos),
     ...facturas(),
+    bancos: new BancosActivoEnRegistro(),
+    banco: new OrdenesDeDevolucionAlBancoEnMediador(),
     ...cartera(),
     ...caja(),
   };

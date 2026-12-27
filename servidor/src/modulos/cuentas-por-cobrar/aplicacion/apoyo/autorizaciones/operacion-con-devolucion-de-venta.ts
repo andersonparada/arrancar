@@ -1,3 +1,4 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { OperacionDeAutorizacionIncompleta } from '../../../dominio/errores-de-autorizaciones.js';
 import type { SolicitudDeAutorizacion } from '../../dto/autorizacion.dto.js';
@@ -11,11 +12,12 @@ import type { PreparadorDeLaDevolucion } from '../devoluciones-de-venta/preparad
  */
 export async function conLaDevolucionDeVenta(
   preparador: Pick<PreparadorDeLaDevolucion, 'preparar'>,
+  operador: Operador,
   solicitud: SolicitudDeAutorizacion,
 ): Promise<SolicitudDeAutorizacion> {
   const pedida = solicitud.devolucionDeVenta;
   if (!pedida) return solicitud;
-  const plan = await preparador.preparar(pedida);
+  const plan = await preparador.preparar(pedida, operador);
   if (solicitud.accion !== 'devolver_venta' || plan.venta.cajaId !== solicitud.cajaId) {
     throw new OperacionDeAutorizacionIncompleta();
   }

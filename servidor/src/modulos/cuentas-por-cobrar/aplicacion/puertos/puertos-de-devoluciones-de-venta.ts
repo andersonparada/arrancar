@@ -39,6 +39,8 @@ export interface DevolucionDeVentaNueva {
   entregado: string;
   aFavor: string;
   medioId: string | null;
+  /** Si salió por Bancos, cómo. */
+  devueltoCon: 'cheque' | 'nota_de_debito' | null;
   referencia: string | null;
   recibidoPor: string | null;
   motivo: string;
