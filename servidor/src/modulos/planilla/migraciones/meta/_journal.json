@@ -1261,6 +1261,13 @@
       "when": 1798414043627,
       "tag": "0179_pl_emb_2c_entrega_posterior",
       "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1798414519660,
+      "tag": "0180_pl_emb_2c_resolucion_superada",
+      "breakpoints": true
     }
   ]
 }

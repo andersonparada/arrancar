@@ -28,8 +28,16 @@ export class ResolucionInvalida extends DatoInvalido {
 export class ResolucionNoPermiteDevolver extends ReglaDeNegocioInfringida {
   readonly codigo = 'resolucion_no_permite_devolver';
 
-  constructor() {
-    super('Solo se devuelve con un levantamiento, o una resolución sobre lo retenido, que ordene devolver.');
+  constructor(
+    mensaje = 'Solo se devuelve con un levantamiento, o una resolución sobre lo retenido, que ordene devolver.',
+  ) {
+    super(mensaje);
+  }
+
+  static porOtraPosterior(): ResolucionNoPermiteDevolver {
+    return new ResolucionNoPermiteDevolver(
+      'Una resolución posterior manda entregar lo retenido o no pagarlo: con esta ya no se devuelve.',
+    );
   }
 }
 

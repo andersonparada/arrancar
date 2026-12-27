@@ -4,7 +4,7 @@ import { deUnSoloBeneficiario, totalDevolvible } from '../../../dominio/embargos
 import { retencionesDeLaOrden } from './medir-lo-de-mas.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { DevolucionAutorizada } from '../../../dominio/embargos/devolucion.js';
-import { ordenaCesar, ordenaDevolver, yaLevanta } from '../../../dominio/embargos/resolucion.js';
+import { ordenaCesar, ordenaDevolver, superadaParaDevolver, yaLevanta } from '../../../dominio/embargos/resolucion.js';
 import type { VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { SolicitudPendiente } from '../../dto/solicitud-pendiente.dto.js';
 import type { ResolucionRegistrada } from '../../puertos/puertos-de-embargos.js';
@@ -43,9 +43,17 @@ export interface ResumenDeResoluciones {
 
 type Datos = { descuentoId: string; vista: VistaDeDescuentos };
 
+function puedeDevolver(
+  resolucion: ResolucionRegistrada,
+  { descuentoId, todas }: { descuentoId: string; todas: readonly ResolucionRegistrada[] },
+): boolean {
+  if (resolucion.anulada || !ordenaDevolver(resolucion)) return false;
+  return !superadaParaDevolver(todas, { resolucionId: resolucion.id, descuentoId });
+}
+
 function conLoQuePermite(
   resolucion: ResolucionRegistrada,
-  { hoy, descuentoId }: { hoy: string; descuentoId: string },
+  { hoy, descuentoId, todas }: { hoy: string; descuentoId: string; todas: readonly ResolucionRegistrada[] },
 ): ResolucionDeLaOrden {
   const desde = resolucion.dejaDeRetenerDesde;
   const cesa = !resolucion.anulada && ordenaCesar(resolucion);
@@ -55,7 +63,7 @@ function conLoQuePermite(
     // Nombrar no es levantar: solo termina la registrada en la ficha de esta orden.
     sirveParaTerminar: cesa && !rigeDespues && resolucion.descuentoId === descuentoId,
     rigeDesdeLaFecha: rigeDespues ? desde : null,
-    sirveParaDevolver: !resolucion.anulada && ordenaDevolver(resolucion),
+    sirveParaDevolver: puedeDevolver(resolucion, { descuentoId, todas }),
   };
 }
 
@@ -112,7 +120,7 @@ export class ListarResoluciones {
     await ubicacionDeLaOrden(descuentos, descuentoId);
     const hoy = await reloj.hoy(operador);
     const todas = await resoluciones.deLaOrden(descuentoId);
-    const conPermiso = todas.map((resolucion) => conLoQuePermite(resolucion, { hoy, descuentoId }));
+    const conPermiso = todas.map((resolucion) => conLoQuePermite(resolucion, { hoy, descuentoId, todas }));
     const pendientes = (await consultas.solicitudesPendientes([descuentoId])).get(descuentoId) ?? [];
     const medidas = {
       autorizadas: await autorizadasDe(this.dependencias, descuentoId),

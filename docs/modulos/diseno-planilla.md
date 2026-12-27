@@ -17344,6 +17344,9 @@ y desde la siguiente planilla; no basta con abrir el disparador.
   cualquier camino (planilla, Bancos, efectivo) y no deja autorizar la que esperaba. Lo que faltó retener no pasa, entre
   todos los períodos, del tope del mes ni del monto total menos lo retenido y no devuelto (cero en una orden cubierta), y
   se muestra período por período en la ventana, la bandeja y la ficha.
+- Revisión (`0180`): la devolución con resolución se compara con la que cita, no con la fecha de la solicitud. Si otra
+  vigente y posterior (por recepción y, en empate, por registro) manda no pagar o entregar, no se pide, no se autoriza ni
+  se paga con la citada, y la pantalla no la ofrece; una todavía posterior que mande devolver sí sirve.
 
 **Pendiente de PL-EMB-2c.**
 

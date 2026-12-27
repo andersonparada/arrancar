@@ -99,7 +99,7 @@ export const PROTECCIONES_DE_EMBARGOS: Readonly<Record<string, string>> = {
   devolucion_sin_sus_lineas: 'Lo que se pide devolver no concuerda con las líneas de las planillas.',
   efectivo_solo_de_embargo: 'Solo lo retenido de un embargo se devuelve en efectivo.',
   resolucion_no_permite_devolver:
-    'Solo se devuelve con un levantamiento, o una resolución sobre lo retenido, que ordene devolver.',
+    'Solo se devuelve con una resolución que ordene devolver y sin otra posterior que mande entregar o no pagar.',
   // Pasar lo retenido a otra orden.
   reasignacion_no_corresponde:
     'Este caso todavía no se puede pasar a otra orden. El dinero sigue retenido; pida instrucciones al juzgado.',

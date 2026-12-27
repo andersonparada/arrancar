@@ -1,6 +1,6 @@
 /**
  * PL-EMB-2c: una resolución posterior que manda entregar lo retenido detiene la devolución que ya se autorizó, también
- * por Bancos, y la que todavía espera autorización (§43.19).
+ * por Bancos, la que todavía espera autorización y la que se pide después citando la resolución vieja (§43.19).
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -57,17 +57,51 @@ describe('la devolución ya autorizada', () => {
   });
 });
 
-describe('la devolución que espera autorización', () => {
-  it('ya no se autoriza', async () => {
-    const base = await preparar('Entrega antes de autorizar');
-    const solicita = base.cuenta.propietario;
-    const resolucionId = await registrarLevantamiento(solicita, base.embargoId);
-    const pedida = await pedirDevolucion(solicita, base.embargoId, { resolucionId, monto: '90.00' });
-    expect(pedida.estado, JSON.stringify(pedida.cuerpo)).toBe(201);
-    await mandarEntregar(base);
+describe('la devolución pedida con una resolución que otra posterior supera', () => {
+  let base: EmbargoRetenido;
+  let vieja: string;
+  let pendiente: string;
 
-    const resuelta = await resolverSolicitud(base.autorizador, pedida.cuerpo.id as string);
+  const pedir = (resolucionId: string) =>
+    pedirDevolucion(base.cuenta.propietario, base.embargoId, { resolucionId, monto: '90.00' });
+
+  const sirven = async () => {
+    const resumen = await base.cuenta.propietario.get(`${RUTA_DE_DESCUENTOS}/${base.embargoId}/resoluciones`);
+    const todas = resumen.cuerpo.resoluciones as Array<{ id: string; sirveParaDevolver: boolean }>;
+    return todas.filter(({ sirveParaDevolver }) => sirveParaDevolver).map(({ id }) => id);
+  };
+
+  beforeAll(async () => {
+    base = await preparar('Entrega antes de autorizar');
+    vieja = await registrarLevantamiento(base.cuenta.propietario, base.embargoId);
+    const pedida = await pedir(vieja);
+    expect(pedida.estado, JSON.stringify(pedida.cuerpo)).toBe(201);
+    pendiente = pedida.cuerpo.id as string;
+    await mandarEntregar(base);
+  });
+
+  it('la que esperaba ya no se autoriza', async () => {
+    const resuelta = await resolverSolicitud(base.autorizador, pendiente);
 
     expect(codigoDe(resuelta)).toBe('resolucion_no_permite_devolver');
+  });
+
+  it('ni se pide otra con la vieja', async () => {
+    const rechazada = await resolverSolicitud(base.autorizador, pendiente, 'rechazar');
+    expect(rechazada.estado, JSON.stringify(rechazada.cuerpo)).toBe(200);
+
+    expect(codigoDe(await pedir(vieja))).toBe('resolucion_no_permite_devolver');
+    expect(await sirven()).toEqual([]);
+  });
+
+  it('con una posterior que vuelve a mandar devolver, sí', async () => {
+    const nueva = await registrarLevantamiento(base.cuenta.propietario, base.embargoId, { numero: 'L-3' });
+    expect(await sirven()).toEqual([nueva]);
+
+    const pedida = await pedir(nueva);
+
+    expect(pedida.estado, JSON.stringify(pedida.cuerpo)).toBe(201);
+    const resuelta = await resolverSolicitud(base.autorizador, pedida.cuerpo.id as string);
+    expect(resuelta.estado, JSON.stringify(resuelta.cuerpo)).toBe(200);
   });
 });

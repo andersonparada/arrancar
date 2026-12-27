@@ -1,7 +1,11 @@
 import { createHash } from 'node:crypto';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { AutorizacionDesactualizada } from '../../../dominio/embargos/errores-de-embargo.js';
+import {
+  AutorizacionDesactualizada,
+  ResolucionNoPermiteDevolver,
+} from '../../../dominio/embargos/errores-de-embargo.js';
+import { superadaParaDevolver } from '../../../dominio/embargos/resolucion.js';
 import { DatosCambiadosAlAutorizar } from '../../../dominio/embargos/errores-de-liberacion.js';
 import type { AutorizacionDeEmbargo } from '../../puertos/puertos-de-embargos.js';
 import type { DependenciasDeEmbargos } from './dependencias-de-embargos.js';
@@ -27,9 +31,21 @@ export async function devolucionRevisada(
   return { lineas, huellaDeLoRevisado: createHash('sha256').update(JSON.stringify(vistos)).digest('hex') };
 }
 
+/** Una resolución posterior a la que se citó puede haber llegado mientras la solicitud esperaba. */
+async function exigirQueNoEsteSuperada(
+  { resoluciones }: DependenciasDeEmbargos,
+  { tipo, descuentoId, resolucionId }: AutorizacionDeEmbargo,
+): Promise<void> {
+  if (tipo !== 'devolver') return;
+  const todas = await resoluciones.deLaOrden(descuentoId);
+  if (superadaParaDevolver(todas, { resolucionId: resolucionId!, descuentoId })) {
+    throw ResolucionNoPermiteDevolver.porOtraPosterior();
+  }
+}
+
 /**
  * Al autorizar una devolución se mide otra vez: lo que se pide sigue pudiéndose devolver y es lo que se vio.
- * @throws DatosCambiadosAlAutorizar o AutorizacionDesactualizada.
+ * @throws DatosCambiadosAlAutorizar, ResolucionNoPermiteDevolver o AutorizacionDesactualizada.
  */
 export async function revisarDevolucion(
   dependencias: DependenciasDeEmbargos,
@@ -38,6 +54,7 @@ export async function revisarDevolucion(
 ): Promise<void> {
   const { tipo, estado, id, monto } = autorizacion;
   if (estado !== 'solicitada' || (tipo !== 'devolver' && tipo !== 'devolver_de_mas')) return;
+  await exigirQueNoEsteSuperada(dependencias, autorizacion);
   if (tipo === 'devolver_de_mas') {
     const { huellaDeLoRevisado } = await devolucionRevisada(dependencias, operador, autorizacion);
     if (huella !== huellaDeLoRevisado) throw new DatosCambiadosAlAutorizar();
