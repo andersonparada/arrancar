@@ -21,6 +21,8 @@ const aAutorizacion = (fila: Fila): AutorizacionDeEmbargo => ({
   ordenDestinoId: fila.ordenDestinoId,
   cambio: fila.cambio,
   dejaSinEfectoAId: fila.dejaSinEfectoAId,
+  causa: fila.causa,
+  documentoDeRespaldo: fila.documentoDeRespaldo,
   motivo: fila.motivo,
   estado: fila.estado,
   solicitadaPor: fila.creadoPor,

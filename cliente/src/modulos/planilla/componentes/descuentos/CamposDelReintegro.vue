@@ -9,6 +9,7 @@ import {
   comoSePagaSinBancos,
   maximoAReintegrar,
   ofreceConLaPlanilla,
+  vaEnEfectivo,
   vaEnElFiniquito,
   type EdicionDeReintegro,
 } from '../../composables/descuentos/reintegro-de-descuento';
@@ -28,9 +29,15 @@ const hoy = fechaDeHoy();
 const maximo = computed(() => (edicion.value.descuento ? maximoAReintegrar(edicion.value.descuento) : 0));
 const esEmbargo = computed(() => camposDeLaClase(edicion.value.descuento?.clase ?? null).esEmbargo);
 const POR_PAGAR = { valor: 'por_banco' as const, texto: 'Dejarlo por pagar (lo paga otra persona)' };
+const comoSePaga = computed(() => {
+  if (vaEnEfectivo(edicion.value)) {
+    return 'Ya no trabaja aquí: se le paga en efectivo y firma un recibo. Sale de la caja de la planilla.';
+  }
+  if (edicion.value.seLePagaAparte) return 'Ya no trabaja aquí: se le paga por el banco.';
+  return edicion.value.porBancos ? 'La empresa paga los reintegros por el banco.' : comoSePagaSinBancos(edicion.value);
+});
 const formas = computed(() => [
-  // Lo retenido de un embargo no se devuelve con cheque.
-  ...(props.puedePagar && !esEmbargo.value ? [{ valor: 'cheque' as const, texto: 'Cheque' }] : []),
+  ...(props.puedePagar ? [{ valor: 'cheque' as const, texto: 'Cheque' }] : []),
   ...(props.puedePagar ? [{ valor: 'transferencia' as const, texto: 'Transferencia' }] : []),
   POR_PAGAR,
 ]);
@@ -44,7 +51,7 @@ const sinMedios = computed(() => {
   <div class="space-y-3">
     <h3 class="text-sm font-semibold">{{ esEmbargo ? 'Devolver lo retenido' : 'Devolver lo descontado de más' }}</h3>
     <p class="rounded-xl bg-tierra-50 p-3 text-sm text-tierra-700 dark:bg-tierra-800/60 dark:text-tierra-200">
-      {{ edicion.porBancos ? 'La empresa paga los reintegros por el banco.' : comoSePagaSinBancos(edicion) }}
+      {{ comoSePaga }}
     </p>
     <div class="grid gap-3 sm:grid-cols-2">
       <CampoTexto
@@ -53,7 +60,11 @@ const sinMedios = computed(() => {
         requerido
         modo-de-entrada="decimal"
         placeholder="0.00"
-        :ayuda="`Hasta ${formatearMonto(maximo)}.`"
+        :ayuda="
+          esEmbargo
+            ? `Hasta ${formatearMonto(maximo)}. Lo retenido de más se devuelve completo, en un solo pago.`
+            : `Hasta ${formatearMonto(maximo)}.`
+        "
         :error="errores.monto"
       />
       <CampoTexto
@@ -83,6 +94,18 @@ const sinMedios = computed(() => {
           : 'Este pago necesita aprobación en el banco.'
       "
     />
+    <template v-if="vaEnEfectivo(edicion)">
+      <CampoTexto
+        v-model="edicion.recibidoPor"
+        etiqueta="Quién firma de recibido"
+        requerido
+        :longitud-maxima="150"
+        :error="errores.recibidoPor"
+      />
+      <p v-if="!puedePagar" class="text-sm text-amber-800 dark:text-amber-200" role="status">
+        Para entregar efectivo necesita el permiso de pagar reintegros: que lo registre quien lo tenga.
+      </p>
+    </template>
     <template v-if="edicion.porBancos && !vaEnElFiniquito(edicion)">
       <CampoSelector v-model="edicion.forma" etiqueta="Forma de pago" requerido :opciones="formas" />
       <CampoSelector

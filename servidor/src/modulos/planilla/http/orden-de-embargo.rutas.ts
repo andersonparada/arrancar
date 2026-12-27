@@ -1,7 +1,9 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import {
+  esquemaClase,
   esquemaConsultaDeContinuables,
+  esquemaLoQuePide,
   esquemaEntrega,
   esquemaOficio,
   esquemaParamsDeOrden,
@@ -29,5 +31,15 @@ export function rutasDeLaOrdenDeEmbargo(controlador: OrdenDeEmbargoControlador):
       preHandler: editar,
       handler: controlador.corregirRecepcion,
     });
+    await app.register(rutasDeCorreccion(controlador));
+  };
+}
+
+/** Lo que de una orden ya aplicada se escribió mal; siempre lo autoriza otra persona. */
+function rutasDeCorreccion(controlador: OrdenDeEmbargoControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    const preHandler = proteger({ permiso: 'planilla.descuentos.editar' });
+    app.put(`${RUTA}/lo-que-pide`, { ...con(esquemaLoQuePide), preHandler, handler: controlador.corregirLoQuePide });
+    app.put(`${RUTA}/clase`, { ...con(esquemaClase), preHandler, handler: controlador.corregirClase });
   };
 }

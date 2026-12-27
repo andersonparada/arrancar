@@ -46,3 +46,56 @@ describe('el pago de un reintegro por Bancos', () => {
     expect(creado).toEqual([]);
   });
 });
+
+const deEmbargo = (solicitud: Record<string, unknown>) =>
+  ({
+    antes: { id: 'd', trabajadorId: 't', clase: 'embargo_comun' },
+    solicitud: { monto: '300', motivo: 'Se retuvo de más', ...solicitud },
+    reintegroId: 'r',
+    montoCentavos: 30_000,
+    fecha: '2026-12-21',
+  }) as never;
+
+/** La persona ya no tiene relación vigente y no hay finiquito pendiente. */
+function deQuienYaNoTrabaja({ conBancos }: { conBancos: boolean }) {
+  const { deps, creado } = dependencias(false);
+  return {
+    creado,
+    deps: {
+      ...deps,
+      bancos: { ...deps.bancos, estaActivo: async () => conBancos },
+      devoluciones: { trabajaAun: async () => false },
+      finiquito: { finiquitoHabilitado: async () => false },
+      consultas: { nombreDelTrabajador: async () => 'Ana', seDevuelvenConElFiniquito: async () => new Set() },
+    } as unknown as DependenciasDeReintegros,
+  };
+}
+
+describe('lo retenido de un embargo a quien ya no trabaja aquí', () => {
+  it('sin Bancos sale en efectivo, con quien firma de recibido', async () => {
+    const { deps, creado } = deQuienYaNoTrabaja({ conBancos: false });
+
+    const pago = await pagarElReintegro(deps, operador, deEmbargo({ recibidoPor: ' Ana Pérez ' }));
+
+    expect(pago).toMatchObject({ forma: 'efectivo', recibidoPor: 'Ana Pérez', novedadId: null, movimientoId: null });
+    expect(creado).toEqual([]);
+  });
+
+  it('sin decir quién recibe no sale', async () => {
+    const { deps } = deQuienYaNoTrabaja({ conBancos: false });
+
+    await expect(pagarElReintegro(deps, operador, deEmbargo({}))).rejects.toMatchObject({
+      codigo: 'reintegro_sin_medio',
+    });
+  });
+
+  it('con Bancos sale por Bancos, nunca con la planilla', async () => {
+    const { deps, creado } = deQuienYaNoTrabaja({ conBancos: true });
+    const solicitud = deEmbargo({ forma: 'cheque', chequeraId: 'h', conLaPlanilla: true });
+
+    const pago = await pagarElReintegro(deps, operador, solicitud);
+
+    expect(pago.forma).toBe('cheque');
+    expect(creado).toEqual(['cheque']);
+  });
+});

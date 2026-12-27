@@ -10,9 +10,16 @@ import type {
   EntregaPorEnviar,
   TrasladoPosible,
 } from './embargos.tipos';
+import type {
+  CorreccionDeLaClase,
+  CorreccionDeLoQuePide,
+  LoRetenidoDeMas,
+  SolicitudDeDevolucionDeMas,
+} from './embargos-de-mas.tipos';
 import type { DescuentoConAdvertencias } from './descuentos.tipos';
 
 export type * from './embargos.tipos';
+export type * from './embargos-de-mas.tipos';
 
 const DE_LA_ORDEN = '/planilla/descuentos';
 const BANDEJA = '/planilla/autorizaciones-de-embargos';
@@ -35,6 +42,30 @@ export class ApiEmbargos {
 
   solicitarDevolucion(descuentoId: string, datos: { resolucionId: string; monto: string; motivo: string }) {
     return this.http.crear<unknown>(`${DE_LA_ORDEN}/${descuentoId}/devoluciones`, datos);
+  }
+
+  /** Lo retenido de más de la orden, período por período, como lo mide el servidor. */
+  /** Lo de más de todas las órdenes, en una sola petición. */
+  todoLoRetenidoDeMas() {
+    return this.http.obtener<LoRetenidoDeMas>('/planilla/embargos/retenido-de-mas');
+  }
+
+  retenidoDeMas(descuentoId: string) {
+    return this.http.obtener<LoRetenidoDeMas>(`${DE_LA_ORDEN}/${descuentoId}/retenido-de-mas`);
+  }
+
+  /** Pide devolver lo de una causa; el monto lo pone el servidor y otra persona lo autoriza. */
+  solicitarDevolucionDeMas(descuentoId: string, datos: SolicitudDeDevolucionDeMas) {
+    return this.http.crear<unknown>(`${DE_LA_ORDEN}/${descuentoId}/devoluciones`, datos);
+  }
+
+  corregirLoQuePide(descuentoId: string, datos: CorreccionDeLoQuePide) {
+    return this.http.reemplazar<DescuentoConAdvertencias>(`${DE_LA_ORDEN}/${descuentoId}/lo-que-pide`, datos);
+  }
+
+  /** La orden se registró como de alimentos y era un embargo común. */
+  corregirClase(descuentoId: string, datos: CorreccionDeLaClase) {
+    return this.http.reemplazar<DescuentoConAdvertencias>(`${DE_LA_ORDEN}/${descuentoId}/clase`, datos);
   }
 
   /** Completa o corrige los datos del oficio, también en una orden aplicada. */

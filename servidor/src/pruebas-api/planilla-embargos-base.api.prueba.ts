@@ -207,7 +207,11 @@ describe('las resoluciones', () => {
     await expect(
       solicitar(quien.una, orden, { tipo: 'devolver', resolucion_id: reparto.id, monto: '10.00' }),
     ).rejects.toThrow(/resolucion_de_otra_orden/);
-    await solicitar(quien.una, comun, { tipo: 'devolver', resolucion_id: reparto.id, monto: '10.00' });
+    // Una devolución sin las líneas de las que sale no entra.
+    await expect(
+      solicitar(quien.una, comun, { tipo: 'devolver', resolucion_id: reparto.id, monto: '10.00' }),
+    ).rejects.toThrow(/devolucion_sin_sus_lineas/);
+    await solicitar(quien.una, comun, { resolucion_id: reparto.id });
     await expect(anular(quien.una, reparto.id)).rejects.toThrow(/resolucion_en_uso/);
   });
 });

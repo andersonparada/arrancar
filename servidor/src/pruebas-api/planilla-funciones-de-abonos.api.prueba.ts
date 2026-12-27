@@ -93,7 +93,9 @@ describe('los checks de abonos y reintegros', () => {
     ['abonos_forma_completa', { recibido_por: null }],
     ['abonos_forma_completa', { forma: 'deposito' }],
     ['abonos_forma_completa', { novedad_id: randomUUID() }],
-    ['abonos_tipo_y_forma', { tipo: 'reintegro' }],
+    ['abonos_tipo_y_forma', { forma: 'cheque', movimiento_id: randomUUID(), recibido_por: null }],
+    // En efectivo solo se reintegra lo retenido de un embargo (PL-EMB-2b).
+    ['efectivo_solo_de_embargo', { tipo: 'reintegro' }],
     ['abonos_monto_positivo', { monto: '0.00' }],
     ['abonos_motivo_largo', { motivo: 'corto' }],
     [

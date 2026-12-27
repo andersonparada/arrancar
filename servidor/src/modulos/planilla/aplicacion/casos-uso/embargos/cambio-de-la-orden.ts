@@ -23,6 +23,7 @@ interface Cambio extends OrdenPorCambiar {
   nuevo: ColumnasDeLaOrden;
   motivo: string;
   resolucionId?: string | null | undefined;
+  documentoDeRespaldo?: string | undefined;
 }
 
 /** @throws CambioDeLaOrdenInvalido */

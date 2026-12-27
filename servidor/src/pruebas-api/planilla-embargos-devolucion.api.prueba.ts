@@ -123,14 +123,14 @@ describe('la devolución de un levantamiento', () => {
     expect(codigoDe(excedida)).toBe('devolucion_excede_lo_devolvible');
   });
 
-  it('quien la pidió no la autoriza; quien la autorizó no la registra; el cheque no vale', async () => {
+  it('quien la pidió no la autoriza; quien la autorizó no la registra; en efectivo no, si todavía trabaja', async () => {
     const resolucionId = await registrarLevantamiento(cuenta.propietario, embargoId);
     const solicitud = await pedirDevolucion(cuenta.propietario, embargoId, { resolucionId, monto: '60.00' });
     const propia = await resolverSolicitud(cuenta.propietario, solicitud.cuerpo.id);
     const pendiente = await reintegrar(cuenta.propietario, embargoId);
     expect((await resolverSolicitud(autorizador, solicitud.cuerpo.id)).estado).toBe(200);
     const deQuienAutorizo = await reintegrar(autorizador, embargoId);
-    const conCheque = await reintegrar(cuenta.propietario, embargoId, { forma: 'cheque' });
+    const enEfectivo = await reintegrar(cuenta.propietario, embargoId, { forma: 'efectivo', recibidoPor: 'Juan' });
     const pasada = await reintegrar(cuenta.propietario, embargoId, { monto: '60.01' });
     const registrada = await reintegrar(cuenta.propietario, embargoId, { monto: '60.00' });
     const repetida = await reintegrar(cuenta.propietario, embargoId, { monto: '1.00' });
@@ -138,7 +138,7 @@ describe('la devolución de un levantamiento', () => {
     expect(codigoDe(propia)).toBe('autoriza_otra_persona');
     expect(codigoDe(pendiente)).toBe('devolucion_sin_autorizar');
     expect(codigoDe(deQuienAutorizo)).toBe('devuelve_otra_persona');
-    expect(codigoDe(conCheque)).toBe('devolucion_sin_cheque');
+    expect(codigoDe(enEfectivo)).toBe('reintegro_sin_medio');
     expect(codigoDe(pasada)).toBe('devolucion_excede_lo_autorizado');
     expect(registrada.estado, JSON.stringify(registrada.cuerpo)).toBe(201);
     expect(codigoDe(repetida)).toBe('devolucion_excede_lo_autorizado');

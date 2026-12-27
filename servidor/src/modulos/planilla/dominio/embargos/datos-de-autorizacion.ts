@@ -34,6 +34,8 @@ export const TIPOS_DE_AUTORIZACION = [
   'anular',
   'quitar_autorizacion',
   'terminar_por_error',
+  'corregir_clase',
+  'devolver_de_mas',
 ] as const;
 export type TipoDeAutorizacion = (typeof TIPOS_DE_AUTORIZACION)[number];
 
@@ -58,7 +60,28 @@ export const COLUMNAS_DE_AUTORIZACION: Partial<Record<TipoDeAutorizacion, readon
     'monto_en_la_liquidacion',
     'alcanza_indemnizacion',
   ],
+  corregir_clase: [
+    'clase',
+    'concepto_id',
+    'alcanza_indemnizacion',
+    'alimentos_atrasados_desde',
+    'trae_atrasos',
+    'monto_de_atrasos',
+    'inicio_segun_el_oficio',
+    'rige_desde',
+    'alcanza_lo_retenido',
+  ],
 };
+
+/** Por qué se le devuelve al trabajador sin una resolución que lo ordene; la decide el servidor (PL-EMB-2b). */
+export const CAUSAS_DE_DEVOLUCION = [
+  'sobre_el_limite',
+  'sobre_lo_ordenado',
+  'fuente_no_embargable',
+  'error_de_registro',
+  'tras_el_cese',
+] as const;
+export type CausaDeDevolucion = (typeof CAUSAS_DE_DEVOLUCION)[number];
 
 export const ESTADOS_DE_AUTORIZACION = ['solicitada', 'autorizada', 'rechazada', 'retirada', 'sin_efecto'] as const;
 export type EstadoDeAutorizacion = (typeof ESTADOS_DE_AUTORIZACION)[number];

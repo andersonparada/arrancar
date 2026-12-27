@@ -29,6 +29,8 @@ const correccion = (cambios: Partial<CorreccionDeLaOrden> = {}): CorreccionDeLaO
   },
   motivo: '',
   resolucionId: null,
+  documentoDeRespaldo: '',
+  quePaso: null,
   ...cambios,
 });
 

@@ -58,7 +58,7 @@ const SIN_PERDON_DE_EMBARGO = [
 /** Terminar por error de registro no lleva resolución y siempre lo autoriza otra persona. */
 const POR_ERROR_DE_REGISTRO = [
   'Queda solicitado: la orden sigue vigente y reteniendo hasta que otra persona lo autorice.',
-  'Lo ya retenido no es de la empresa: queda guardado y todavía no se entrega ni se devuelve.',
+  'Lo ya retenido no es de la empresa: queda guardado. No se entrega al acreedor; después se pide devolvérselo a la persona.',
 ];
 
 const ELIJA = 'Elija si se registró por error o si se le perdona al trabajador.';

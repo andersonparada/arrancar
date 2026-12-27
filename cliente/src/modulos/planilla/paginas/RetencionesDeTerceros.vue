@@ -13,12 +13,13 @@ import ResultadoDelPago from '../componentes/retenciones/ResultadoDelPago.vue';
 import TarjetaDeRetencion from '../componentes/retenciones/TarjetaDeRetencion.vue';
 import VentanaDeLiberacion from '../componentes/retenciones/VentanaDeLiberacion.vue';
 import VentanaDePagoDeRetencion from '../componentes/retenciones/VentanaDePagoDeRetencion.vue';
+import VentanaDeRetenidoDeMas from '../componentes/embargos/VentanaDeRetenidoDeMas.vue';
 import { usarPantallaDeRetenciones } from '../composables/retenciones/usar-pantalla-de-retenciones';
 import { VENTANAS_PLANILLA } from '../textos';
 
 const pantalla = usarPantallaDeRetenciones();
 const { filtro, filtros, datos, grupos, cargando, pagos, pago, liberacion, informes, conFicha, conCaja } = pantalla;
-const { urgentes, vacio } = pantalla;
+const { urgentes, vacio, deMas, retenidoDeMas } = pantalla;
 </script>
 
 <template>
@@ -55,6 +56,10 @@ const { urgentes, vacio } = pantalla;
         :key="grupo.clave"
         :grupo="grupo"
         :con-ficha="conFicha"
+        :de-mas="deMas"
+        @devolver="
+          retenidoDeMas.abrir({ descuentoId: $event.descuentoId, persona: $event.trabajador.nombre ?? 'Trabajador' })
+        "
         @pagar="pago.abrir(grupo)"
         @pagar-traslados="pago.abrir(grupo, { deTraslados: true })"
         @liberar="liberacion.abrir($event)"
@@ -74,6 +79,7 @@ const { urgentes, vacio } = pantalla;
     />
     <ResultadoDelPago :pago="pago.resultado.value" @cerrar="pago.entendido" />
     <VentanaDeLiberacion :pantalla="liberacion" />
+    <VentanaDeRetenidoDeMas :pantalla="retenidoDeMas" />
     <VentanaDeInforme :pantalla="informes.nuevo" />
   </div>
 </template>

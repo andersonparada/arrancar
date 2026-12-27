@@ -4,7 +4,7 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiEmbargos, type DetalleDeAutorizacion } from '../../servicios/embargos.api';
 import type { Autorizacion } from '../../servicios/embargos.tipos';
 import { errorDeLaNota, preguntaDe, type Decision } from './decision-de-autorizacion';
-import { casillaDeAutorizar } from './textos-de-autorizaciones';
+import { casillaDeAutorizar } from './casilla-de-autorizar';
 
 interface Escrito {
   nota: string;

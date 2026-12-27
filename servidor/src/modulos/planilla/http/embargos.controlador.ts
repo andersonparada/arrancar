@@ -16,6 +16,11 @@ import type { SolicitarReasignacion } from '../aplicacion/casos-uso/embargos/sol
 import type { VerLoReasignable } from '../aplicacion/casos-uso/embargos/ver-lo-reasignable.js';
 import type { SolicitarLiberacion } from '../aplicacion/casos-uso/embargos/solicitar-liberacion.js';
 import type { SolicitarDevolucion } from '../aplicacion/casos-uso/embargos/solicitar-devolucion.js';
+import type { SolicitarDevolucionDeMas } from '../aplicacion/casos-uso/embargos/solicitar-devolucion-de-mas.js';
+import type {
+  VerLoRetenidoDeMas,
+  VerTodoLoRetenidoDeMas,
+} from '../aplicacion/casos-uso/embargos/ver-lo-retenido-de-mas.js';
 import { vistaDeDescuentosDe } from './descuentos.controlador.js';
 import type {
   ConsultaDeLasQueLiberan,
@@ -37,6 +42,9 @@ export interface CasosDeUsoDeEmbargos {
   registrarResolucion: RegistrarResolucion;
   anularResolucion: AnularResolucion;
   solicitarDevolucion: SolicitarDevolucion;
+  solicitarDevolucionDeMas: SolicitarDevolucionDeMas;
+  loRetenidoDeMas: VerLoRetenidoDeMas;
+  todoLoRetenidoDeMas: VerTodoLoRetenidoDeMas;
   solicitarLiberacion: SolicitarLiberacion;
   liberable: VerLoLiberable;
   queLiberan: VerResolucionesQueLiberan;
@@ -83,13 +91,28 @@ export class EmbargosControlador {
     solicitud: FastifyRequest<{ Params: ParamsDeOrden; Body: DevolucionSolicitada }>,
     respuesta: FastifyReply,
   ) => {
-    const autorizacion = await this.casosDeUso.solicitarDevolucion.ejecutar(operadorDe(solicitud), {
-      descuentoId: solicitud.params.descuentoId,
-      solicitud: solicitud.body,
-      vista: vistaDeDescuentosDe(solicitud),
-    });
+    const datos = { descuentoId: solicitud.params.descuentoId, vista: vistaDeDescuentosDe(solicitud) };
+    const autorizacion =
+      'causa' in solicitud.body
+        ? await this.casosDeUso.solicitarDevolucionDeMas.ejecutar(operadorDe(solicitud), {
+            ...datos,
+            solicitud: solicitud.body,
+          })
+        : await this.casosDeUso.solicitarDevolucion.ejecutar(operadorDe(solicitud), {
+            ...datos,
+            solicitud: solicitud.body,
+          });
     return respuesta.status(201).send(autorizacion);
   };
+
+  loRetenidoDeMas = (solicitud: FastifyRequest<{ Params: ParamsDeOrden }>) =>
+    this.casosDeUso.loRetenidoDeMas.ejecutar(operadorDe(solicitud), {
+      descuentoId: solicitud.params.descuentoId,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+
+  todoLoRetenidoDeMas = (solicitud: FastifyRequest) =>
+    this.casosDeUso.todoLoRetenidoDeMas.ejecutar(operadorDe(solicitud), vistaDeDescuentosDe(solicitud));
 
   solicitarLiberacion = async (
     solicitud: FastifyRequest<{ Params: ParamsDeOrden; Body: LiberacionSolicitada }>,

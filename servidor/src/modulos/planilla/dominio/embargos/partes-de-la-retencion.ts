@@ -113,7 +113,9 @@ function parteLiberada(
 function cifrasDe(linea: LineaRetenida, { devuelto, enDisputa }: MedidaDeLaLinea) {
   const pagado = linea.pagadoLibre + linea.pagadoLiberado;
   const porPagar = Math.max(0, linea.monto - devuelto - pagado);
-  const libre = Math.max(0, Math.min(porPagar, linea.monto - devuelto - enDisputa - linea.pagadoLibre));
+  // En un embargo la disputa ya cuenta lo devuelto; en lo demás se resta aquí.
+  const yaContado = esEmbargo(linea.clase) ? 0 : devuelto;
+  const libre = Math.max(0, Math.min(porPagar, linea.monto - yaContado - enDisputa - linea.pagadoLibre));
   return { pagado, porPagar, libre };
 }
 
@@ -124,7 +126,8 @@ export function estadoDeLaLinea(linea: LineaRetenida, datos: DatosDelEstado): Es
   const situacion = situacionDe(linea, orden);
   const impedimento = impedimentoDe(orden);
   const impedido = impedimento !== null;
-  const tope = Math.min(porPagar - libre, enDisputa - linea.pagadoLiberado);
+  const fuera = linea.pagadoLiberado + (esEmbargo(linea.clase) ? devuelto : 0);
+  const tope = Math.min(porPagar - libre, enDisputa - fuera);
   const { parte: liberada, porLiberacion } = parteLiberada(liberado, { tope, impedido });
   return {
     devuelto,

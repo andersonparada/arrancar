@@ -10,6 +10,7 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { apiDescuentos, type Descuento } from '../../servicios/descuentos.api';
 import type { AvisoDePago } from '../../servicios/pagos.tipos';
 import { fechaDeHoy } from '../cifras/fecha-de-hoy';
+import { AVISO_DE_OTRA_ORDEN, debeAvisarDeOtraOrden } from './aviso-de-otra-orden';
 import { mostrarAdvertencias } from './avisos-de-descuentos';
 import { queSePerdona, tratamientoDe, type TratamientosDeCondonacion } from './condonacion-de-descuento';
 import { usarConfiguracionDeDescuentos } from './configuracion-de-descuentos';
@@ -92,6 +93,10 @@ function usarGuardado(edicion: Ref<EdicionDeDescuento>, recargar: () => Promise<
   const confirmarCorreccion = (): Promise<boolean> =>
     avisos.confirmar({ titulo: 'Corregir descuento', mensaje: mensajeDeCorregir(edicion.value, tratamientos) });
 
+  const aceptaOtraOrden = async (): Promise<boolean> =>
+    !(await debeAvisarDeOtraOrden(edicion.value)) ||
+    avisos.confirmar({ titulo: 'Ya tiene otra orden', mensaje: AVISO_DE_OTRA_ORDEN, textoConfirmar: 'Registrar' });
+
   async function guardar(): Promise<boolean> {
     errores.value = erroresDeDescuento(edicion.value);
     if (Object.keys(errores.value).length) {
@@ -99,7 +104,7 @@ function usarGuardado(edicion: Ref<EdicionDeDescuento>, recargar: () => Promise<
       return false;
     }
     const id = edicion.value.id;
-    if (id && !(await confirmarCorreccion())) return false;
+    if (id ? !(await confirmarCorreccion()) : !(await aceptaOtraOrden())) return false;
     let advertencias: AvisoDePago[] | undefined;
     if (!(await enviar(async () => (advertencias = await enviarPreguntando(edicion))))) return false;
     avisarDelGuardado(avisos, id === null, advertencias);

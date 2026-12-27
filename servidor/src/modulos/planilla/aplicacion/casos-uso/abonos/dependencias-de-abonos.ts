@@ -7,7 +7,8 @@ import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 import type { DependenciasDeEventosDeAbonos } from './eventos-de-abonos.js';
 import type { RepositorioDeAbonos } from '../../puertos/puertos-de-abonos.js';
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
-import type { ConsultasDeDevoluciones } from '../../puertos/puertos-de-embargos.js';
+import type { ConsultasDeDevoluciones, RepositorioDeAutorizaciones } from '../../puertos/puertos-de-embargos.js';
+import type { LectorDeRetenciones, PoliticasDeRetenciones } from '../../puertos/puertos-de-retenciones.js';
 import type { DependenciasDeDescuentos } from '../descuentos/dependencias-de-descuentos.js';
 
 /** Lo que usan los casos de uso de los abonos: lo de los descuentos, sus abonos, el reloj, los períodos, Bancos y los eventos. */
@@ -25,6 +26,10 @@ export interface DependenciasDeReintegros extends Omit<DependenciasDeAbonos, 'ba
   bancos: DependenciasDeAbonos['bancos'] & Pick<OrdenesABancos, 'emitirCheque' | 'evaluarAprobacion'>;
   novedadesDeDescuentos: NovedadesDeDescuentos;
   devoluciones: ConsultasDeDevoluciones;
+  /** Para medir otra vez lo retenido de más antes de entregarlo. */
+  loRetenido: LectorDeRetenciones;
+  politicasDeRetenciones: PoliticasDeRetenciones;
+  autorizaciones: Pick<RepositorioDeAutorizaciones, 'obtener'>;
   retenciones: Pick<RetencionesDeLaPlanilla, 'noCabeEnSuPlanilla'>;
   finiquito: Pick<PoliticaDeTrabajadores, 'finiquitoHabilitado'>;
   condonaciones: Pick<RepositorioDeCondonaciones, 'hayPosteriorA'>;

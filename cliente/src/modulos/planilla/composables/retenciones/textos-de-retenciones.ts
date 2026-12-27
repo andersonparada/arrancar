@@ -24,22 +24,23 @@ const FRENOS: Record<FrenoDeLaLinea, string> = {
 const SITUACIONES: Record<Situacion, string> = {
   por_aclarar: 'Por aclarar: el juzgado no ha dicho a quién o qué hacer con el dinero.',
   tras_el_cese:
-    'Se retuvo después de que la orden dejó de regir. No lo entregue ni lo devuelva todavía: avise al juzgado y pida ' +
-    'instrucciones. Si la persona aún no ha cobrado, anule la planilla y calcúlela de nuevo.',
+    'Se retuvo después de que la orden dejó de regir. No lo entregue. Primero termine la orden si sigue vigente: si no, ' +
+    'la planilla vuelve a retener. Si la persona aún no ha cobrado, anule la planilla y calcúlela de nuevo. Si ya cobró, ' +
+    'con el levantamiento anotado puede pedir devolvérselo.',
   orden_por_error:
-    'Esta orden se terminó, o se pidió terminar, por error de registro. Lo ya retenido no se entrega ni se devuelve ' +
-    'todavía.',
+    'Esta orden se terminó, o se pidió terminar, por error de registro. Lo ya retenido no se entrega al acreedor: ' +
+    'pida devolvérselo al trabajador.',
 };
 
 const TRAS_EL_CESE_LIBERADO = 'Se retuvo después de que la orden dejó de regir. Ya se autorizó liberarlo.';
 const TRAS_EL_CESE_LIBERADO_EN_PARTE =
-  'Se retuvo después de que la orden dejó de regir. Ya se autorizó liberar una parte; lo demás no lo entregue ni lo ' +
-  'devuelva todavía: avise al juzgado y pida instrucciones.';
+  'Se retuvo después de que la orden dejó de regir. Ya se autorizó liberar una parte; lo demás no lo entregue: ' +
+  'puede pedir devolvérselo al trabajador o pedir instrucciones al juzgado.';
 
 const IMPEDIMENTOS: Record<Impedimento, string> = {
   orden_por_completar: 'Complete los datos de la orden antes de pagar lo que retuvo.',
   entrega_sin_decir: 'El oficio no dice a quién entregar: pida al juzgado que lo aclare y anote su respuesta.',
-  orden_por_error: 'Lo retenido por esta orden no se entrega ni se devuelve todavía.',
+  orden_por_error: 'Lo retenido por esta orden no se entrega: se devuelve al trabajador cuando se autorice.',
   tras_el_cese: 'Solo se paga con una liberación autorizada.',
   destino_no_deja_pagar: 'La resolución que rige no permite pagar este dinero.',
 };

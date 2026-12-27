@@ -38,6 +38,9 @@ export type FilaRetenida = {
     traslado: boolean;
   }>;
   coincidencias: string[];
+  devuelto: string;
+  reparto: { indemnizacion?: number | string } | null;
+  reasignado_hacia: Array<{ descuentoId: string; monto: string }>;
   beneficiario_id: string | null;
   beneficiario_nombre: string | null;
   referencia: string | null;
@@ -110,6 +113,10 @@ const columnas = sql`
          planilla.piso_de_disputa(l.id)::text as piso, planilla.hubo_otro_embargo(l.id) as hubo_otro,
          planilla.linea_tras_el_cese(l.id) as tras_el_cese, pg.libre as pagado_libre, pg.liberado as pagado_liberado, pg.reasignado,
          lc.lista as liberaciones,
+         planilla.devuelto_de_la_linea(l.id, null)::text as devuelto, l.reparto_por_fuente as reparto,
+         (select coalesce(json_agg(json_build_object('descuentoId', t.orden_destino_id, 'monto', t.monto::text)), '[]')
+            from planilla.autorizaciones_de_embargos t
+           where t.linea_de_recibo_id = l.id and t.tipo = 'reasignar' and t.estado = 'autorizada') as reasignado_hacia,
          planilla.coincidencias_al_pagar(d.id, array[l.id]) as coincidencias,
          l.beneficiario_acreditado_id as beneficiario_id, tb.nombre_mostrar as beneficiario_nombre, o.referencia,
          l.localidad_id, l.grupo_de_pago_id, rc.estado_de_pago <> 'pendiente' as cobrado,

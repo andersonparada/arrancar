@@ -46,6 +46,7 @@ function armar(cambios: { dto?: DescuentoDto; condonado?: boolean; banco?: () =>
   const anulados: string[] = [];
   const publicados: { datos: object }[] = [];
   const dependencias = {
+    devoluciones: { ajustarCierre: () => Promise.resolve(null) },
     unidadDeTrabajo: { ejecutar: (_: Operador, accion: () => Promise<unknown>) => accion() },
     auditoria: { registrar: async () => undefined },
     descuentos: { bloquear: async () => ({}) as DescuentoProgramado, guardar: async () => undefined },

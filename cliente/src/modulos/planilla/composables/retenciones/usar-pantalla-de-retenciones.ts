@@ -4,6 +4,8 @@ import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiRetenciones, type PagoDeRetencion } from '../../servicios/retenciones.api';
 import { usarInformes } from '../orden/usar-informes';
 import { usarLiberacion } from './usar-liberacion';
+import { usarRetenidoDeMas } from '../embargos/usar-retenido-de-mas';
+import { usarLoDeMas } from './usar-lo-de-mas';
 import { avisoDeUrgentes } from './textos-de-retenciones';
 import { vacioDeRetenciones } from '../../ayuda';
 import { usarPagoDeRetencion } from './usar-pago-de-retencion';
@@ -24,6 +26,8 @@ export function usarPantallaDeRetenciones() {
     pagos: pagos.datos,
     pago: usarPagoDeRetencion(alTerminar),
     liberacion: usarLiberacion(alTerminar),
+    ...usarLoDeMas(lista.datos),
+    retenidoDeMas: usarRetenidoDeMas({ alCambiar: alTerminar }),
     informes: usarInformes(alTerminar),
     conFicha: computed(() => sesion.puede('planilla.descuentos.ver') && sesion.puede('planilla.embargos.ver')),
     conCaja: !sesion.moduloActivo('bancos') && sesion.moduloActivo('contabilidad'),

@@ -38,6 +38,7 @@ export function usarConstanciaDeAbono(descuentoId: string, abonoId: string) {
   const firmas = (): string[] =>
     firmasDeLaConstancia({
       persona: persona(),
+      esDevolucion: datos.value?.abono.tipo === 'reintegro',
       conTestigo: sesion.config('planilla.anticipos.testigo_en_constancia', false),
     });
   return { constancia: datos, cargando, persona, imprimible, firmas };

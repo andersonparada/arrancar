@@ -9,6 +9,7 @@ import type { OrdenParaMedir } from '../calculo/orden-para-medir.js';
 import { esEmbargo } from '../datos-de-descuento.js';
 import { causaDeFreno, type CausaDeFreno } from './alimentos-posteriores.js';
 import { desdeLoReciente, devueltoPorLinea } from './reparto-de-lo-retenido.js';
+import { detenidoPorLinea, sobreElTotalPorLinea } from './reparto-por-orden.js';
 import type { LineaRetenida, MedidaDeLaLinea, MotivoDeAviso, RetencionesDeUnaPersona } from './retencion.js';
 
 interface Reglas {
@@ -101,16 +102,23 @@ function frenoDeAlimentos(posteriores: readonly Posterior[]): Pick<Parcial, 'fre
   return { frenadaPorAlimentos: causas.some(({ porAclarar }) => porAclarar) ? 'por_aclarar' : 'lo_alcanzan' };
 }
 
-function medirConDatos(
-  recibo: ReciboMedido,
-  {
-    linea,
-    ordenes,
-    posteriores,
-  }: { linea: LineaRetenida; ordenes: readonly OrdenParaMedir[]; posteriores: Posterior[] },
-): Parcial {
+/** Lo que la orden de la línea ya había retenido en el mismo mes antes de ella: con ello rige su tope por mes. */
+const delMesAntes = ({ lineas }: RetencionesDeUnaPersona, linea: LineaRetenida): number =>
+  lineas
+    .filter((otra) => otra.descuentoId === linea.descuentoId && otra.periodoHasta < linea.periodoHasta)
+    .filter((otra) => otra.periodoHasta.slice(0, 7) === linea.periodoHasta.slice(0, 7))
+    .reduce((suma, { monto }) => suma + monto, 0);
+
+interface DatosDeLaLinea {
+  linea: LineaRetenida;
+  ordenes: readonly OrdenParaMedir[];
+  posteriores: Posterior[];
+  delMes: number;
+}
+
+function medirConDatos(recibo: ReciboMedido, { linea, ordenes, posteriores, delMes }: DatosDeLaLinea): Parcial {
   const { descuentoId, monto, aclarada: soloHoy, comoAlCalcular: propiaComoAlCalcular } = linea;
-  const base: PedidoDeMedicion = { ordenes, descuentoId, monto, soloHoy, propiaComoAlCalcular };
+  const base: PedidoDeMedicion = { ordenes, descuentoId, monto, soloHoy, propiaComoAlCalcular, delMes };
   const deHoy = medirAlPagar(recibo, base);
   const conForzadas = conLasForzadas(recibo, base, deHoy.enDisputa);
   const conCuotas = Math.max(deHoy.enDisputa, conForzadas(forzadasDe(posteriores, false)));
@@ -130,11 +138,15 @@ function medirConDatos(
 function parcialDe(persona: RetencionesDeUnaPersona, linea: LineaRetenida, { siempre }: Reglas): Parcial {
   const ordenes = persona.paraMedir.get(linea.reciboId) ?? [];
   const propia = ordenes.find(({ descuento }) => descuento.id === linea.descuentoId)?.descuento;
-  // Anulada con la confirmación de otra persona: ya no cuenta y lo que retuvo no se entrega.
-  if (propia === undefined) return completa(linea);
+  // Anulada con la confirmación de otra persona: ya no cuenta y lo que retuvo no se entrega al acreedor. Unos
+  // alimentos posteriores todavía pueden alcanzarlo, así que tampoco se devuelve sin mirarlos.
+  if (propia === undefined) {
+    return { ...completa(linea), ...frenoDeAlimentos(posterioresDe(persona, { linea, ordenes, siempre })) };
+  }
   const posteriores = esAlimentosVigentes(propia) ? [] : posterioresDe(persona, { linea, ordenes, siempre });
   const recibo = persona.recibos.get(linea.reciboId);
-  if (recibo !== undefined) return medirConDatos(recibo, { linea, ordenes, posteriores });
+  const delMes = delMesAntes(persona, linea);
+  if (recibo !== undefined) return medirConDatos(recibo, { linea, ordenes, posteriores, delMes });
   // Sin medición guardada no se sabe cuánto es la diferencia: unos alimentos que frenan, frenan la línea entera.
   const freno = frenoDeAlimentos(posteriores);
   const avisos = avisosDe(posteriores, { sinMedir: false, otros: false });
@@ -143,8 +155,12 @@ function parcialDe(persona: RetencionesDeUnaPersona, linea: LineaRetenida, { sie
     : { linea, conCuotas: 0, hastaElLimite: 0, atrasos: 0, avisos };
 }
 
+/** Lo que salió de lo frenado: lo pagado con liberación y, en un embargo, lo devuelto. */
+const fueraDeLoLibre = ({ clase, pagadoLiberado, devuelto }: LineaRetenida): number =>
+  pagadoLiberado + (esEmbargo(clase) ? devuelto : 0);
+
 /** Lo que con las cuotas delante ya está en disputa, contando lo que salió de ella con una liberación. */
-const conLoLiberado = ({ linea, conCuotas }: Parcial): number => Math.max(conCuotas, linea.pagadoLiberado);
+const conLoLiberado = ({ linea, conCuotas }: Parcial): number => Math.max(conCuotas, fueraDeLoLibre(linea));
 
 /**
  * Los atrasos con cifra frenan en total, no en cada línea: se reparten desde el período más reciente y, de cada línea,
@@ -162,22 +178,9 @@ function atrasosPorLinea(
     (linea) => {
       const parcial = porId.get(linea.lineaId)!;
       const base = conLoLiberado(parcial);
-      return Math.min(parcial.hastaElLimite - base, sinEntregar(linea) - (base - linea.pagadoLiberado));
+      return Math.min(parcial.hastaElLimite - base, sinEntregar(linea) - (base - fueraDeLoLibre(linea)));
     },
   );
-}
-
-function detenidoPorLinea(
-  persona: RetencionesDeUnaPersona,
-  sinEntregar: (linea: LineaRetenida) => number,
-): Map<string, number> {
-  const resultado = new Map<string, number>();
-  for (const orden of persona.ordenes.values()) {
-    const suyas = persona.lineas.filter(({ descuentoId }) => descuentoId === orden.descuentoId);
-    const total = orden.detieneTodo ? Number.POSITIVE_INFINITY : orden.detenido;
-    for (const [lineaId, monto] of desdeLoReciente(suyas, total, sinEntregar)) resultado.set(lineaId, monto);
-  }
-  return resultado;
 }
 
 interface Repartos {
@@ -186,20 +189,30 @@ interface Repartos {
 }
 
 /**
- * La disputa incluye lo que ya salió con una liberación: lo libre se calcula restándola de la línea entera, así que
- * sin ello lo pagado con liberación dejaría como libre otro tanto que sigue frenado.
+ * La disputa sin mirar el total ordenado. Incluye lo que ya salió con una liberación: lo libre se calcula restándola de
+ * la línea entera, así que sin ello lo pagado con liberación dejaría como libre otro tanto que sigue frenado.
  */
-function enDisputaDe(linea: LineaRetenida, parcial: Parcial | undefined, { atrasos, detenido }: Repartos): number {
-  if (parcial === undefined) return linea.pagadoLiberado;
+function disputaPorLinea(linea: LineaRetenida, parcial: Parcial | undefined, { atrasos, detenido }: Repartos): number {
+  if (parcial === undefined) return fueraDeLoLibre(linea);
   const id = linea.lineaId;
   const medido = conLoLiberado(parcial) + (atrasos.get(id) ?? 0);
-  const porNoPagar = linea.pagadoLiberado + (detenido.get(id) ?? 0);
+  const porNoPagar = fueraDeLoLibre(linea) + (detenido.get(id) ?? 0);
   return Math.min(linea.monto, Math.max(linea.piso, medido, porNoPagar));
+}
+
+/** En un embargo lo dicen las líneas de cada devolución; en lo demás se reparte lo reintegrado. */
+function devueltosDe({ lineas, devuelto }: RetencionesDeUnaPersona): Map<string, number> {
+  const otras = lineas.filter(({ clase }) => !esEmbargo(clase));
+  const delEmbargo = lineas.filter(({ clase }) => esEmbargo(clase));
+  return new Map([
+    ...devueltoPorLinea(otras, devuelto),
+    ...delEmbargo.map(({ lineaId, devuelto: suyo }) => [lineaId, suyo] as const),
+  ]);
 }
 
 /** Lo devuelto a cada línea, lo medido de cada embargo sin entregar y lo que se reparte entre ellos. */
 function repartir(persona: RetencionesDeUnaPersona, reglas: Reglas) {
-  const devueltos = devueltoPorLinea(persona.lineas, persona.devuelto);
+  const devueltos = devueltosDe(persona);
   const sinEntregar = (linea: LineaRetenida) =>
     Math.max(0, linea.monto - (devueltos.get(linea.lineaId) ?? 0) - linea.pagadoLibre - linea.pagadoLiberado);
   const parciales = persona.lineas
@@ -209,23 +222,28 @@ function repartir(persona: RetencionesDeUnaPersona, reglas: Reglas) {
     atrasos: atrasosPorLinea(parciales, sinEntregar),
     detenido: detenidoPorLinea(persona, sinEntregar),
   };
-  return { devueltos, parciales, repartos };
+  const porId = new Map(parciales.map((parcial) => [parcial.linea.lineaId, parcial]));
+  const disputa = (linea: LineaRetenida) => disputaPorLinea(linea, porId.get(linea.lineaId), repartos);
+  const frenado = (linea: LineaRetenida) => Math.max(0, disputa(linea) - fueraDeLoLibre(linea));
+  const sobreElTotal = sobreElTotalPorLinea(persona, { sinEntregar, frenado });
+  const enDisputa = (linea: LineaRetenida) =>
+    Math.min(linea.monto, disputa(linea) + (porId.has(linea.lineaId) ? (sobreElTotal.get(linea.lineaId) ?? 0) : 0));
+  return { devueltos, porId, atrasos: repartos.atrasos, enDisputa };
 }
 
 /** Lo que de cada línea sin entregar toman los atrasos de los alimentos posteriores, encima de sus cuotas. */
 export const atrasosQueFrenan = (persona: RetencionesDeUnaPersona, reglas: Reglas): ReadonlyMap<string, number> =>
-  repartir(persona, reglas).repartos.atrasos;
+  repartir(persona, reglas).atrasos;
 
 /** Lo medido de cada línea de la persona; lo que no es embargo no tiene disputa. */
 export function medirRetenciones(persona: RetencionesDeUnaPersona, reglas: Reglas): Map<string, MedidaDeLaLinea> {
-  const { devueltos, parciales, repartos } = repartir(persona, reglas);
-  const porId = new Map(parciales.map((parcial) => [parcial.linea.lineaId, parcial]));
+  const { devueltos, porId, enDisputa } = repartir(persona, reglas);
   return new Map(
     persona.lineas.map((linea) => {
       const parcial = porId.get(linea.lineaId);
       const medida = { devuelto: devueltos.get(linea.lineaId) ?? 0, avisos: parcial?.avisos ?? [] };
       const freno = parcial?.frenadaPorAlimentos && { frenadaPorAlimentos: parcial.frenadaPorAlimentos };
-      return [linea.lineaId, { ...medida, ...freno, enDisputa: enDisputaDe(linea, parcial, repartos) }];
+      return [linea.lineaId, { ...medida, ...freno, enDisputa: enDisputa(linea) }];
     }),
   );
 }

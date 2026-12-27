@@ -87,7 +87,7 @@ export const USO_DE_ROLES: Readonly<Record<RolDeCuenta, UsoDeRol>> = {
   provision_cuotas_omitidas: siLoUsa('aparta lo que debe por cuotas del IGSS que no declaró.'),
   gasto_no_deducible_de_planilla: siLoUsa('quiere ver aparte lo de planilla que no se deduce.'),
   efectivo_para_planilla: siLoUsa('retira del banco el dinero para pagar la planilla.'),
-  caja_general_de_planilla: siLoUsa('paga sueldos o anticipos en efectivo sin retirarlo del banco.'),
+  caja_general_de_planilla: siLoUsa('paga sueldos, anticipos o devoluciones en efectivo sin retirarlo del banco.'),
   especie_entregada_al_personal: siLoUsa('entrega productos como parte del pago.'),
   ajustes_de_neto_de_planilla: siLoUsa('se ajusta lo que recibe un empleado.'),
   prestamos_y_deudas_de_empleados: siLoUsa('presta dinero a un empleado o le cobra una deuda, y quiere verlo aparte.'),

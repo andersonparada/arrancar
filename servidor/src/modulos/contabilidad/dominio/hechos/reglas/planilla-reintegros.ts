@@ -11,10 +11,19 @@ export const RECURSO_DE_REINTEGROS_DE_PLANILLA = 'planilla.reintegros';
 
 type Registrado = EventosDominio['planilla.reintegro_registrado'];
 
+/** De dónde salió: la caja de planilla si fue en efectivo y, si no, el banco. */
+function salidaDelDinero(evento: EventoParaRegla, datos: Registrado) {
+  if (datos.forma === 'efectivo') {
+    return { rol: 'caja_general_de_planilla' as const, debe: 0, haber: datos.montoCentavos };
+  }
+  if (!datos.cuentaBancariaId) throw new HechoIncompleto(evento.nombre, 'cuentaBancariaId');
+  return lineaDeBanco(datos.cuentaBancariaId, { haber: datos.montoCentavos });
+}
+
 /**
  * Un reintegro: se le devuelve lo descontado de más. Con la planilla (`en_planilla`) no hay partida al registrarlo: sale en la
  * planilla aprobada (Debe el rol de origen / Haber sueldos por pagar). Por Bancos, Debe el rol de origen, con el tercero o el
- * beneficiario y la reserva / Haber el banco. Nunca va a gasto ni a costo: no es salario (NIIF para las PYMES 2.42; E2).
+ * beneficiario y la reserva / Haber el banco o, en efectivo a quien ya no trabaja aquí, la caja de planilla. Nunca va a gasto ni a costo: no es salario (NIIF para las PYMES 2.42; E2).
  */
 export class ReglaDeReintegroDePlanillaRegistrado implements ReglaDeHecho {
   readonly nombres = ['planilla.reintegro_registrado'] as const;
@@ -24,17 +33,13 @@ export class ReglaDeReintegroDePlanillaRegistrado implements ReglaDeHecho {
     if (datos.forma === 'en_planilla' || datos.montoCentavos <= 0) {
       return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
     }
-    if (!datos.cuentaBancariaId) throw new HechoIncompleto(evento.nombre, 'cuentaBancariaId');
     return {
       tipo: 'partida',
       partida: {
         fechaDelHecho: datos.fecha,
         glosa: glosaDe(`Reintegro de un descuento al trabajador (${nombreEnGlosa(datos.forma)})`),
         origen: { modulo: RECURSO_DE_REINTEGROS_DE_PLANILLA, documentoId: datos.movimientoDeDescuentoId },
-        lineas: [
-          lineaDelRolDeOrigen(datos, { debe: datos.montoCentavos }),
-          lineaDeBanco(datos.cuentaBancariaId, { haber: datos.montoCentavos }),
-        ],
+        lineas: [lineaDelRolDeOrigen(datos, { debe: datos.montoCentavos }), salidaDelDinero(evento, datos)],
       },
     };
   }

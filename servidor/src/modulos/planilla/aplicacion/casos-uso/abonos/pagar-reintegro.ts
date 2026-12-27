@@ -70,7 +70,7 @@ export class PagarReintegro {
     }
     if (reintegro.estado !== 'por_pagar') throw new ReintegroNoEstaPorPagar();
     const fecha = await fechaDeOperacion(this.dependencias, operador, datos.pago.fecha);
-    await this.exigirQueSePuedaPagar(operador, { antes, reintegro, forma: datos.pago.forma, fecha });
+    await this.exigirQueSePuedaPagar(operador, { antes, reintegro, fecha });
     const porPagar = { antes, reintegro, pago: datos.pago, fecha };
     const separacion = await this.separar(operador, porPagar);
     const { pagado, avisos } = await this.sacarElDinero(operador, porPagar);
@@ -83,13 +83,12 @@ export class PagarReintegro {
   /** En un embargo se revisa su devolución; en lo demás, que no pase de lo descontado. */
   private async exigirQueSePuedaPagar(
     operador: Operador,
-    { antes, reintegro, forma, fecha }: Pick<PorPagar, 'antes' | 'reintegro' | 'fecha'> & { forma: string },
+    { antes, reintegro, fecha }: Pick<PorPagar, 'antes' | 'reintegro' | 'fecha'>,
   ): Promise<void> {
     const { montoCentavos, id, autorizacionId = null } = reintegro;
     if (esEmbargo(antes.clase)) {
-      const entrega = { antes, montoCentavos, forma, fecha, usuarioId: operador.usuarioId };
-      const pedido = { ...entrega, reintegro: { id, autorizacionId } };
-      return revisarElPagoDeLaDevolucion(this.dependencias.devoluciones, pedido);
+      const pedido = { antes, montoCentavos, fecha, reintegro: { id, autorizacionId } };
+      return revisarElPagoDeLaDevolucion(this.dependencias, operador, pedido);
     }
     const maximo = maximoAPagar(antes, montoCentavos);
     if (montoCentavos > maximo) throw new ReintegroExcedeLoDescontado(deCentavos(maximo), antes.condonado);

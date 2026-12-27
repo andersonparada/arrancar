@@ -141,7 +141,7 @@ export const LARGO_MAXIMO_DEL_MOTIVO = 300;
 /** Cuándo usar el error de registro, y qué pasa. */
 export const AYUDA_DEL_ERROR_DE_REGISTRO =
   'Use esta opción solo si esta persona no tiene esa orden o si se registró dos veces. Se deja de retener cuando otra ' +
-  'persona lo autorice, después de revisar el oficio. Lo ya retenido no se entrega ni se devuelve todavía.';
+  'persona lo autorice, después de revisar el oficio. Lo ya retenido no se entrega al acreedor: después se pide devolverlo.';
 
 export const ANTES_DEL_ERROR_DE_REGISTRO =
   'Si ninguna planilla la aplicó, anúlela. Si ya se aplicó y nadie ha cobrado, anule primero la planilla y después la orden.';

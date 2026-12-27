@@ -17,6 +17,8 @@ const TEXTOS: Record<ParteDeLaOrden, string> = {
   oficio: 'Completar datos',
   recepcion: 'Corregir la fecha de recepción',
   entrega: 'Cambiar a quién se entrega',
+  lo_que_pide: 'Corregir lo que se retiene',
+  clase: 'No eran alimentos',
 };
 </script>
 

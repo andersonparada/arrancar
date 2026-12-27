@@ -1,4 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { lineasDevolviblesPorResolucion } from '../../../dominio/embargos/devolucion-por-resolucion.js';
+import { deUnSoloBeneficiario, totalDevolvible } from '../../../dominio/embargos/lineas-por-devolver.js';
+import { retencionesDeLaOrden } from './medir-lo-de-mas.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { DevolucionAutorizada } from '../../../dominio/embargos/devolucion.js';
 import { ordenaCesar, ordenaDevolver, yaLevanta } from '../../../dominio/embargos/resolucion.js';
@@ -34,6 +37,8 @@ export interface ResumenDeResoluciones {
   porReintegrar: string;
   /** Hay una devolución sin usar que solo la puede registrar otra persona, porque la autorizó quien pregunta. */
   autorizadoPorUsted: boolean;
+  /** La persona de la orden tiene hoy una relación vigente: sin ella no le queda planilla donde devolverle. */
+  trabajaAqui: boolean;
 }
 
 type Datos = { descuentoId: string; vista: VistaDeDescuentos };
@@ -55,7 +60,8 @@ function conLoQuePermite(
 }
 
 interface Medidas {
-  autorizadas: readonly DevolucionAutorizada[];
+  /** Las autorizadas, con lo que de cada una hoy puede salir. */
+  autorizadas: readonly (DevolucionAutorizada & { sale: number })[];
   devolvible: number;
   usuarioId: string;
   /** Con una devolución ya pedida no se puede pedir otra. */
@@ -63,15 +69,30 @@ interface Medidas {
 }
 
 function cifras({ autorizadas, devolvible, usuarioId, yaPedida }: Medidas) {
-  const comprometido = autorizadas.reduce((suma, autorizada) => suma + autorizada.disponibleCentavos, 0);
   const libres = autorizadas.filter((autorizada) => autorizada.disponibleCentavos > 0);
   const ajenas = libres.filter((autorizada) => autorizada.resueltaPor !== usuarioId);
-  const mayor = Math.max(0, ...ajenas.map((autorizada) => autorizada.disponibleCentavos));
+  const mayor = Math.max(0, ...ajenas.map((autorizada) => Math.min(autorizada.disponibleCentavos, autorizada.sale)));
   return {
-    porSolicitar: deCentavos(yaPedida ? 0 : Math.max(0, devolvible - comprometido)),
-    porReintegrar: deCentavos(Math.max(0, Math.min(mayor, devolvible))),
+    porSolicitar: deCentavos(yaPedida ? 0 : devolvible),
+    porReintegrar: deCentavos(mayor),
     autorizadoPorUsted: ajenas.length === 0 && libres.length > 0,
   };
+}
+
+/** Lo que una resolución todavía puede mandar devolver: lo que ya se pidió o autorizó no cuenta. */
+async function devolviblePorResolucion(dependencias: DependenciasDeEmbargos, descuentoId: string): Promise<number> {
+  const { persona, beneficiarioDe } = await retencionesDeLaOrden(dependencias, descuentoId);
+  const posibles = persona ? lineasDevolviblesPorResolucion(persona, descuentoId) : [];
+  return totalDevolvible(deUnSoloBeneficiario(posibles, beneficiarioDe));
+}
+
+async function autorizadasDe({ devoluciones }: DependenciasDeEmbargos, descuentoId: string) {
+  const autorizadas = await devoluciones.autorizadas(descuentoId);
+  const resultado = [];
+  for (const autorizada of autorizadas) {
+    resultado.push({ ...autorizada, sale: await devoluciones.devolvibleDe(autorizada.id) });
+  }
+  return resultado;
 }
 
 export class ListarResoluciones {
@@ -94,8 +115,8 @@ export class ListarResoluciones {
     const conPermiso = todas.map((resolucion) => conLoQuePermite(resolucion, { hoy, descuentoId }));
     const pendientes = (await consultas.solicitudesPendientes([descuentoId])).get(descuentoId) ?? [];
     const medidas = {
-      autorizadas: await devoluciones.autorizadas(descuentoId),
-      devolvible: await devoluciones.devolvible(descuentoId),
+      autorizadas: await autorizadasDe(this.dependencias, descuentoId),
+      devolvible: await devolviblePorResolucion(this.dependencias, descuentoId),
       usuarioId: operador.usuarioId,
       yaPedida: pendientes.some(({ tipo }) => tipo === 'devolver'),
     };
@@ -107,6 +128,7 @@ export class ListarResoluciones {
       pendientes,
       retenidoPorOtraOrden: await devoluciones.retenidoPorOtraOrden(descuentoId),
       ...cifras(medidas),
+      trabajaAqui: await devoluciones.trabajaAun((await consultas.obtener(descuentoId)).trabajadorId, hoy),
     };
   }
 }

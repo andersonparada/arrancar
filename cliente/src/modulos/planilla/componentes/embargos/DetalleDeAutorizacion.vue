@@ -11,8 +11,10 @@ import {
   SENAS_DE_CONTRASENA,
   YA_NO_SIRVE,
 } from '../../composables/embargos/textos-de-autorizaciones';
-import { rotulosDeLaDecision } from '../../composables/embargos/lo-revisado';
+import { NOMBRES_DE_CAUSA } from '../../composables/embargos/retenido-de-mas';
+import { esDevolucionRevisada, rotulosDeLaDecision } from '../../composables/embargos/lo-revisado';
 import type { DetalleDeAutorizacion } from '../../servicios/embargos.tipos';
+import LoRevisadoDeDevolucion from './LoRevisadoDeDevolucion.vue';
 import LoRevisadoDeLiberacion from './LoRevisadoDeLiberacion.vue';
 import OtrasOrdenes from './OtrasOrdenes.vue';
 
@@ -56,7 +58,14 @@ const aviso = computed(() => avisoDeFirmeza(solicitud.value.tipo, props.detalle.
       {{ SENAS_DE_CONTRASENA[solicitud.senaDeContrasena] }}
     </p>
     <p v-if="solicitud.yaNoSirve" role="alert" class="text-amber-800 dark:text-amber-200">{{ YA_NO_SIRVE }}</p>
-    <LoRevisadoDeLiberacion v-if="detalle.loRevisado" :revisado="detalle.loRevisado" :titulo="rotulos.entrega" />
+    <p v-if="solicitud.causa"><span class="font-semibold">Por qué:</span> {{ NOMBRES_DE_CAUSA[solicitud.causa] }}</p>
+    <p v-if="solicitud.documentoDeRespaldo">
+      <span class="font-semibold">Papel que lo respalda:</span> {{ solicitud.documentoDeRespaldo }}
+    </p>
+    <template v-if="detalle.loRevisado">
+      <LoRevisadoDeDevolucion v-if="esDevolucionRevisada(detalle.loRevisado)" :revisado="detalle.loRevisado" />
+      <LoRevisadoDeLiberacion v-else :revisado="detalle.loRevisado" :titulo="rotulos.entrega" />
+    </template>
     <table v-if="cambios.length" class="w-full table-fixed text-left">
       <caption class="sr-only">
         Lo que cambia

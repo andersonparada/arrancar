@@ -6,6 +6,7 @@ import type { AbonoRegistrado } from '../../../dominio/abonos/abono.js';
 import { ReintegroInvalido } from '../../../dominio/abonos/errores-de-abono.js';
 import { validarReintegro } from '../../../dominio/abonos/reintegro.js';
 import { maximoDe } from './maximo-del-descuento.js';
+import { ajustarElCierre } from './ajustar-el-cierre.js';
 import { autorizacionDelReintegro } from './devolucion-de-embargo.js';
 import { aAbonoDto } from '../../dto/abono.dto.js';
 import { esVisible, type DescuentoDto, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
@@ -49,12 +50,12 @@ type DatosDelReintegro = Pick<
   | 'forma'
   | 'movimientoId'
   | 'novedadId'
->;
+> & { recibidoPor?: string };
 
 const reintegroNuevo = (operador: Operador, datos: DatosDelReintegro): AbonoRegistrado => ({
   ...datos,
   tipo: 'reintegro',
-  recibidoPor: null,
+  recibidoPor: datos.recibidoPor ?? null,
   terminoElDescuento: false,
   estado: 'vigente',
   fechaDeAnulacion: null,
@@ -97,6 +98,7 @@ export class RegistrarReintegro {
     await abonos.agregar(abono, { empresaId: empresaId.valor, localidadId, grupoDePagoId });
     if (abono.novedadId !== null) await this.dependencias.novedadesDeDescuentos.ubicar(operador, antes.trabajadorId);
     await descuentos.guardar(descuento);
+    await ajustarElCierre(this.dependencias, antes);
     await this.dejarRastro(abono, antes);
     if (abono.estado === 'vigente') {
       await publicarReintegroRegistrado(this.dependencias, { operador, descuento: antes, movimiento: abono });
@@ -117,11 +119,9 @@ export class RegistrarReintegro {
     const { antes, solicitud } = datos;
     const montoCentavos = montoDelReintegro(solicitud.monto);
     const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
-    const autorizacionId = await autorizacionDelReintegro(this.dependencias.devoluciones, {
+    const autorizacionId = await autorizacionDelReintegro(this.dependencias, operador, {
       antes,
       montoCentavos,
-      usuarioId: operador.usuarioId,
-      forma: solicitud.forma,
       fecha,
     });
     // El máximo de un embargo es lo autorizado, ya revisado; el de lo demás, lo descontado.

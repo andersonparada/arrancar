@@ -5,6 +5,8 @@ import { AnularResolucion } from '../aplicacion/casos-uso/embargos/anular-resolu
 import { ListarAutorizaciones } from '../aplicacion/casos-uso/embargos/listar-autorizaciones.js';
 import { CambiarEntrega } from '../aplicacion/casos-uso/embargos/cambiar-entrega.js';
 import { CompletarDatosDelOficio } from '../aplicacion/casos-uso/embargos/completar-datos-del-oficio.js';
+import { CorregirClase } from '../aplicacion/casos-uso/embargos/corregir-clase.js';
+import { CorregirLoQuePide } from '../aplicacion/casos-uso/embargos/corregir-lo-que-pide.js';
 import { CorregirRecepcion } from '../aplicacion/casos-uso/embargos/corregir-recepcion.js';
 import { ListarContinuables } from '../aplicacion/casos-uso/embargos/listar-continuables.js';
 import { ListarResoluciones } from '../aplicacion/casos-uso/embargos/listar-resoluciones.js';
@@ -12,6 +14,8 @@ import { ObtenerAutorizacion } from '../aplicacion/casos-uso/embargos/obtener-au
 import { RegistrarResolucion } from '../aplicacion/casos-uso/embargos/registrar-resolucion.js';
 import { ResolverAutorizacion } from '../aplicacion/casos-uso/embargos/resolver-autorizacion.js';
 import { SolicitarDevolucion } from '../aplicacion/casos-uso/embargos/solicitar-devolucion.js';
+import { SolicitarDevolucionDeMas } from '../aplicacion/casos-uso/embargos/solicitar-devolucion-de-mas.js';
+import { VerLoRetenidoDeMas, VerTodoLoRetenidoDeMas } from '../aplicacion/casos-uso/embargos/ver-lo-retenido-de-mas.js';
 import { VerLoLiberable } from '../aplicacion/casos-uso/embargos/ver-lo-liberable.js';
 import { VerResolucionesQueLiberan } from '../aplicacion/casos-uso/embargos/ver-resoluciones-que-liberan.js';
 import { SolicitarReasignacion } from '../aplicacion/casos-uso/embargos/solicitar-reasignacion.js';
@@ -69,6 +73,8 @@ function rutasDeLaOrden(dependencias: DependenciasDeEmbargos): FastifyPluginAsyn
       completarDatos: new CompletarDatosDelOficio(dependencias),
       cambiarEntrega: new CambiarEntrega(dependencias),
       corregirRecepcion: new CorregirRecepcion(dependencias),
+      corregirLoQuePide: new CorregirLoQuePide(dependencias),
+      corregirClase: new CorregirClase(dependencias),
       continuables: new ListarContinuables(dependencias),
     }),
   );
@@ -79,6 +85,9 @@ function controladorDeEmbargos(dependencias: DependenciasDeEmbargos) {
     registrarResolucion: new RegistrarResolucion(dependencias),
     anularResolucion: new AnularResolucion(dependencias),
     solicitarDevolucion: new SolicitarDevolucion(dependencias),
+    solicitarDevolucionDeMas: new SolicitarDevolucionDeMas(dependencias),
+    loRetenidoDeMas: new VerLoRetenidoDeMas(dependencias),
+    todoLoRetenidoDeMas: new VerTodoLoRetenidoDeMas(dependencias),
     solicitarLiberacion: new SolicitarLiberacion(dependencias),
     liberable: new VerLoLiberable(dependencias),
     queLiberan: new VerResolucionesQueLiberan(dependencias),

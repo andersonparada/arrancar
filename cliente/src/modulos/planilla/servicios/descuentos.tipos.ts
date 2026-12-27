@@ -243,12 +243,14 @@ export interface DatosDeReintegro {
   monto: string;
   fecha: string | null;
   motivo: string;
-  forma?: 'transferencia' | 'cheque' | 'por_banco';
+  forma?: 'transferencia' | 'cheque' | 'por_banco' | 'efectivo';
+  /** En efectivo, quien firma de recibido. */
+  recibidoPor?: string;
   /** Bancos pide aprobación: se devuelve con la próxima planilla. */
   conLaPlanilla?: boolean;
-  cuentaBancariaId?: string | null;
-  chequeraId?: string | null;
-  referencia?: string | null;
+  cuentaBancariaId?: string;
+  chequeraId?: string;
+  referencia?: string;
 }
 
 export type * from './descuentos-cierre.tipos';

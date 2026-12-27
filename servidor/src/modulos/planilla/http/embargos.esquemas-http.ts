@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import { fechaOpcional, textoObligatorio } from '../../core/compartido/http/esquemas-comunes.js';
 import {
+  CAUSAS_DE_DEVOLUCION,
   DESTINOS_DE_LO_RETENIDO,
   ESTADOS_DE_AUTORIZACION,
   FIRMEZAS,
   TIPOS_DE_RESOLUCION,
 } from '../dominio/embargos/datos-de-autorizacion.js';
+import { MEDIDAS_EN_LA_LIQUIDACION } from '../dominio/datos-de-descuento.js';
 import { ENTREGAS_ORDENADAS } from '../dominio/embargos/datos-de-orden.js';
 import { camposDelOficio } from './descuentos.esquemas-http.js';
 
@@ -44,12 +46,33 @@ export const esquemaEntrega = z.object({
   motivo: textoObligatorio(300),
 });
 export const esquemaRecepcion = z.object({ fechaDeNotificacion: fecha(), motivo: textoObligatorio(300) });
+const escrito = () => z.string().trim().max(15).nullable().default(null);
+const deLaCorreccion = { documentoDeRespaldo: textoObligatorio(150), motivo: textoObligatorio(300) };
+export const esquemaLoQuePide = z.object({
+  forma: z.enum(['cuota', 'porcentaje', 'monto_mensual']),
+  cuota: escrito(),
+  porcentaje: escrito(),
+  montoTotal: escrito(),
+  enLaLiquidacion: z.enum(MEDIDAS_EN_LA_LIQUIDACION).nullable().default(null),
+  montoEnLaLiquidacion: escrito(),
+  ...deLaCorreccion,
+});
+export const esquemaClase = z.object(deLaCorreccion);
 export const esquemaOficio = z.object({
   ...camposDelOficio,
   alimentosAtrasadosDesde: fechaOpcional(),
   motivo: z.string().trim().max(300).nullable().default(null),
 });
-export const esquemaDevolucion = z.object({ resolucionId: z.uuid(), monto: monto(), motivo: textoObligatorio(300) });
+/** Lo que ordena una resolución, con su monto; o lo retenido de más por una causa, cuyo monto mide el sistema. */
+export const esquemaDevolucion = z.union([
+  z.strictObject({
+    causa: z.enum(CAUSAS_DE_DEVOLUCION),
+    resolucionId: z.uuid().nullable().default(null),
+    documentoDeRespaldo: textoObligatorio(150),
+    motivo: textoObligatorio(300),
+  }),
+  z.object({ resolucionId: z.uuid(), monto: monto(), motivo: textoObligatorio(300) }),
+]);
 export const esquemaLiberacion = z.object({
   resolucionId: z.uuid(),
   lineaDeReciboId: z.uuid(),
@@ -85,6 +108,8 @@ export type ConsultaDeContinuables = z.infer<typeof esquemaConsultaDeContinuable
 export type EntregaSolicitada = z.infer<typeof esquemaEntrega>;
 export type RecepcionSolicitada = z.infer<typeof esquemaRecepcion>;
 export type OficioSolicitado = z.infer<typeof esquemaOficio>;
+export type LoQuePideSolicitado = z.infer<typeof esquemaLoQuePide>;
+export type ClaseSolicitada = z.infer<typeof esquemaClase>;
 export type ResolucionSolicitada = z.infer<typeof esquemaResolucion>;
 export type DevolucionSolicitada = z.infer<typeof esquemaDevolucion>;
 export type LiberacionSolicitada = z.infer<typeof esquemaLiberacion>;

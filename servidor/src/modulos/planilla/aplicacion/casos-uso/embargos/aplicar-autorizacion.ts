@@ -4,7 +4,12 @@ import type { DescuentoProgramado } from '../../../dominio/descuento-programado.
 import type { DescuentoDto } from '../../dto/descuento.dto.js';
 import { avisosDelEmbargo, cambiaLaRetencion } from '../descuentos/avisos-del-embargo.js';
 import type { AutorizacionDeEmbargo, ColumnasDeLaOrden } from '../../puertos/puertos-de-embargos.js';
-import { descuentoBloqueado, RECURSO_DE_DESCUENTOS } from '../descuentos/dependencias-de-descuentos.js';
+import {
+  descuentoBloqueado,
+  descuentoExistente,
+  RECURSO_DE_DESCUENTOS,
+} from '../descuentos/dependencias-de-descuentos.js';
+import { ajustarElCierre } from '../abonos/ajustar-el-cierre.js';
 import { hayReintegroPorPagar } from '../descuentos/reintegro-pendiente.js';
 import type { DependenciasDeEmbargos } from './dependencias-de-embargos.js';
 
@@ -46,19 +51,29 @@ async function cerrarLaOrden(dependencias: DependenciasDeEmbargos, { operador, a
   });
 }
 
+/** Se corrige una orden vigente o la que una planilla cerró como cubierta. */
+export async function admiteCorreccion(
+  { descuentos }: Pick<DependenciasDeEmbargos, 'descuentos'>,
+  { id, estado }: DescuentoDto,
+): Promise<boolean> {
+  if (estado !== 'terminado') return estado === 'vigente';
+  return (await descuentoExistente(descuentos, id)).instantanea().cierre?.causa === 'planilla';
+}
+
 /**
- * La orden sigue como la vio quien pidió el cambio. Lo que pide solo se cambia en una vigente que ninguna planilla
- * aplicó; las fechas, el alcance y la entrega, en toda orden que no esté anulada.
+ * La orden sigue como la vio quien pidió el cambio. Lo que pide y la clase solo se cambian en una vigente o cubierta;
+ * las fechas, el alcance y la entrega, en toda orden que no esté anulada.
  */
 async function sigueComoSePidio(
   dependencias: DependenciasDeEmbargos,
   { descuentoId, tipo, cambio }: AutorizacionDeEmbargo,
   antes: DescuentoDto,
 ): Promise<boolean> {
-  const { reglas, consultas } = dependencias;
+  const { reglas } = dependencias;
   if (antes.estado === 'anulado') return false;
-  const loQuePide = tipo === 'corregir_lo_que_pide';
-  if (loQuePide && (antes.estado !== 'vigente' || (await consultas.tieneAplicaciones(descuentoId)))) return false;
+  if (tipo === 'corregir_lo_que_pide' || tipo === 'corregir_clase') {
+    if (!(await admiteCorreccion(dependencias, antes))) return false;
+  }
   if (tipo === 'cambiar_entrega' && !(await sigueElMismoNombre(dependencias, antes, cambio!.nuevo))) return false;
   return reglas.siguenIguales(descuentoId, cambio!.anterior);
 }
@@ -93,6 +108,7 @@ async function corregirLaOrden(dependencias: DependenciasDeEmbargos, { operador,
   if (!(await sigueComoSePidio(dependencias, autorizacion, antes))) throw new AutorizacionDesactualizada();
   await reglas.aplicar(descuentoId, cambio!.nuevo);
   await ordenes.darPorCompletaSiYaEsta(descuentoId);
+  if (autorizacion.tipo === 'corregir_lo_que_pide') await ajustarElCierre(dependencias, antes);
   if ('fecha_de_notificacion' in cambio!.nuevo) await exigirOficioNoPosterior(consultas, descuentoId);
   await auditoria.registrar({
     recurso: RECURSO_DE_DESCUENTOS,

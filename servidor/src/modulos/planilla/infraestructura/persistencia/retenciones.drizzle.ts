@@ -65,9 +65,19 @@ function lineaDe(fila: FilaRetenida): LineaRetenida {
     piso,
     huboOtro: fila.hubo_otro,
     trasElCese: fila.tras_el_cese,
+    ...lasDevolucionesDe(fila),
     aclarada: esEmbargo(fila.clase) && !fila.tras_el_cese && piso === 0 && aCentavos(enDisputaAlCalcular) > 0,
     ...loSalidoDe(fila),
     coincidencias: fila.coincidencias,
+  };
+}
+
+function lasDevolucionesDe(fila: FilaRetenida) {
+  return {
+    devuelto: aCentavos(fila.devuelto),
+    cobrado: fila.cobrado,
+    repartoPorFuente: fila.reparto && { indemnizacion: aCentavos(String(fila.reparto.indemnizacion ?? '0')) },
+    reasignadoHacia: fila.reasignado_hacia.map(({ descuentoId, monto }) => ({ descuentoId, monto: aCentavos(monto) })),
   };
 }
 

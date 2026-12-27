@@ -8,7 +8,7 @@ import {
   lotesDeLiberaciones,
   rotulosDeLaDecision,
 } from '../embargos/lo-revisado';
-import { casillaDeAutorizar } from '../embargos/textos-de-autorizaciones';
+import { casillaDeAutorizar } from '../embargos/casilla-de-autorizar';
 import { autorizarEnOrden } from '../embargos/usar-lote-de-liberaciones';
 import {
   avisoDeMontoDistinto,
@@ -118,14 +118,17 @@ describe('una línea con lo disputado ya liberado', () => {
 describe('lo que no se entrega todavía', () => {
   it('tras el cese dice que no se entregue ni se devuelva, y que se calcule de nuevo', () => {
     const textos = explicacionesDeLaLinea(linea({ situacion: 'tras_el_cese', frenado: '100.00' })).join(' ');
-    expect(textos).toContain('No lo entregue ni lo devuelva todavía');
+    expect(textos).toContain('Si ya cobró, con el levantamiento anotado puede pedir devolvérselo');
     expect(textos).toContain('calcúlela de nuevo');
+    // Con la orden vigente, recalcular volvería a retener.
+    expect(textos.indexOf('termine la orden')).toBeGreaterThan(-1);
+    expect(textos.indexOf('termine la orden')).toBeLessThan(textos.indexOf('anule la planilla'));
   });
 
   it('en una orden por error no habla de resolución ni ofrece pedir liberación', () => {
     const porError = linea({ situacion: 'orden_por_error', impedimento: 'orden_por_error', frenado: '100.00' });
     const textos = explicacionesDeLaLinea(porError).join(' ');
-    expect(textos).toContain('no se entrega ni se devuelve todavía');
+    expect(textos).toContain('pida devolvérselo al trabajador');
     expect(textos).not.toContain('Falta la resolución');
     expect(sePuedePedirLiberacion(porError)).toBe(false);
   });

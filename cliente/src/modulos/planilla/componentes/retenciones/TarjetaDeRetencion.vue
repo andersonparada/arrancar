@@ -4,13 +4,24 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { sePuedePagar, veLosMontos, type GrupoDeRetencion } from '../../composables/retenciones/grupos-de-retencion';
+import type { LineaDeMas } from '../../servicios/embargos-de-mas.tipos';
 import type { Retencion } from '../../servicios/retenciones.tipos';
 import LineaRetenida from './LineaRetenida.vue';
 import TrasladosRecibidos from './TrasladosRecibidos.vue';
 
 /** Lo retenido para una persona u orden: sus cifras, sus períodos y lo que se puede hacer. */
-const props = defineProps<{ grupo: GrupoDeRetencion; conFicha: boolean }>();
-const emit = defineEmits<{ pagar: []; pagarTraslados: []; liberar: [linea: Retencion] }>();
+const props = defineProps<{
+  grupo: GrupoDeRetencion;
+  conFicha: boolean;
+  /** Lo retenido de más por línea, como lo mide el servidor. */
+  deMas: Record<string, LineaDeMas>;
+}>();
+const emit = defineEmits<{
+  pagar: [];
+  pagarTraslados: [];
+  liberar: [linea: Retencion];
+  devolver: [linea: Retencion];
+}>();
 
 const cifras = () =>
   [
@@ -46,7 +57,9 @@ const cifras = () =>
         :key="linea.lineaId"
         :linea="linea"
         :es-embargo="grupo.esEmbargo"
+        :de-mas="deMas[linea.lineaId]"
         @liberar="emit('liberar', linea)"
+        @devolver="emit('devolver', linea)"
       />
     </ul>
     <TrasladosRecibidos v-if="grupo.traslados.length" :traslados="grupo.traslados" @pagar="emit('pagarTraslados')" />

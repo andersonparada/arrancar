@@ -19,6 +19,7 @@ import {
   type CorreccionDeLaOrden,
   type ParteDeLaOrden,
 } from './correccion-de-la-orden';
+import { correccionDeClase, correccionDeLoQuePide } from './correccion-de-lo-que-se-retiene';
 import { FALTA_QUE_TRAE } from './edicion-del-oficio';
 import { ENLACE_A_LA_BANDEJA, QUEDA_POR_AUTORIZAR, quedaPorAutorizar } from './resultado-por-autorizar';
 
@@ -26,6 +27,8 @@ export interface VentanaDeCorreccion extends CorreccionDeLaOrden {
   persona: string;
   resoluciones: ResolucionDeLaOrden[];
 }
+
+const SIN_ESCRIBIR = { motivo: '', resolucionId: null, documentoDeRespaldo: '', quePaso: null } as const;
 
 interface Contexto {
   nombreDe: (trabajadorId: string) => string;
@@ -42,6 +45,8 @@ const ENVIOS = {
   oficio: enviarOficio,
   recepcion: (id: string, c: CorreccionDeLaOrden) => apiEmbargos.corregirRecepcion(id, recepcionPorEnviar(c)),
   entrega: (id: string, c: CorreccionDeLaOrden) => apiEmbargos.cambiarEntrega(id, entregaPorEnviar(c)),
+  lo_que_pide: (id: string, c: CorreccionDeLaOrden) => apiEmbargos.corregirLoQuePide(id, correccionDeLoQuePide(c)),
+  clase: (id: string, c: CorreccionDeLaOrden) => apiEmbargos.corregirClase(id, correccionDeClase(c)),
 };
 
 async function enviarPreguntando(actual: VentanaDeCorreccion): Promise<DescuentoConAdvertencias> {
@@ -99,7 +104,7 @@ function usarParteLimpia(ventana: Ref<VentanaDeCorreccion | null>, errores: Ref<
       const actual = ventana.value;
       if (!actual) return;
       const edicion = edicionDe(actual.descuento, actual.persona);
-      Object.assign(actual, { edicion, motivo: '', resolucionId: null });
+      Object.assign(actual, { edicion, ...SIN_ESCRIBIR });
       errores.value = {};
     },
   );
@@ -120,12 +125,12 @@ function ventanaPara(descuento: Descuento, persona: string, pedida?: ParteDeLaOr
   const libres = partesDeLaOrden(descuento).filter(({ bloqueo }) => bloqueo === null);
   const parte = (libres.find(({ valor }) => valor === pedida) ?? libres[0]!).valor;
   return {
-    ...{ descuento, persona, parte, motivo: '', resolucionId: null, resoluciones: [] },
+    ...{ descuento, persona, parte, ...SIN_ESCRIBIR, resoluciones: [] },
     edicion: edicionDe(descuento, persona),
   };
 }
 
-/** Corregir por partes el oficio, la recepción o la entrega de una orden, también si ya se aplicó. */
+/** Corregir por partes el oficio, la recepción, la entrega o lo que se retiene de una orden, también si ya se aplicó. */
 export function usarCorreccionDeLaOrden({ nombreDe, recargar }: Contexto) {
   const avisos = usarAvisos();
   const ventana = ref<VentanaDeCorreccion | null>(null);

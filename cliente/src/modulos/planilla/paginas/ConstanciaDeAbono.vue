@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Printer } from 'lucide-vue-next';
+import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
@@ -10,15 +11,18 @@ import { VENTANAS_PLANILLA } from '../textos';
 
 const props = defineProps<{ descuentoId: string; abonoId: string }>();
 const { constancia, cargando, persona, imprimible, firmas } = usarConstanciaDeAbono(props.descuentoId, props.abonoId);
+const titulo = computed(() =>
+  constancia.value?.abono.tipo === 'reintegro' ? 'Constancia de devolución' : 'Constancia de abono',
+);
 const imprimir = (): void => window.print();
 const volver = { texto: `Volver a ${VENTANAS_PLANILLA.descuentos.titulo}`, ruta: { name: 'planilla.descuentos' } };
 </script>
 
 <template>
   <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
-  <FichaNoEncontrada v-else-if="!constancia" titulo="Constancia de abono" :volver="volver" />
+  <FichaNoEncontrada v-else-if="!constancia" :titulo="titulo" :volver="volver" />
   <div v-else class="space-y-4">
-    <EncabezadoPagina titulo="Constancia de abono" class="print:hidden" :volver="volver">
+    <EncabezadoPagina :titulo="titulo" class="print:hidden" :volver="volver">
       <BotonBase v-if="imprimible()" variante="secundario" :icono="Printer" @click="imprimir">Imprimir</BotonBase>
     </EncabezadoPagina>
     <p
@@ -26,7 +30,7 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.descuentos.titulo}`, ruta:
       class="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-200"
       role="alert"
     >
-      Este abono está anulado: la constancia no vale y no se imprime.
+      Está anulado: la constancia no vale y no se imprime.
     </p>
     <p v-else-if="!imprimible()" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="alert">
       No se pudo traer el nombre de la persona que devolvió el dinero. Vuelva a abrir la constancia; sin su nombre no se
@@ -36,7 +40,7 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.descuentos.titulo}`, ruta:
       v-if="imprimible()"
       class="space-y-4 rounded-2xl bg-white p-4 text-sm ring-1 ring-tierra-200 dark:bg-tierra-800 dark:ring-tierra-700 print:p-0 print:ring-0 print:text-base"
     >
-      <EncabezadoDeImpresion titulo="Constancia de abono en efectivo" :lineas="[]" />
+      <EncabezadoDeImpresion :titulo="`${titulo} en efectivo`" :lineas="[]" />
       <p
         v-for="linea in textoDeLaConstancia({
           abono: constancia.abono,

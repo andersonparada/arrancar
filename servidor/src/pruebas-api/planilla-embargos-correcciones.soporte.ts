@@ -13,9 +13,20 @@ export async function devolvibleDe(base: EmbargoRetenido): Promise<string> {
     [base.embargoId],
   );
   return comoUsuario({ cuenta: base.cuenta, usuarioId: orden!.creado_por }, async (sql) => {
-    const [fila] = await sql<{ monto: string }>('select planilla.devolvible_de_embargo($1, null) as monto', [
-      base.embargoId,
-    ]);
+    // Lo retenido y no pagado de las líneas que ningún otro embargo alcanza, menos lo ya reintegrado.
+    const [fila] = await sql<{ monto: string }>(
+      `select (coalesce(sum(l.monto - coalesce((select sum(n.monto) from planilla.renglones_de_pago_de_retencion n
+                   join planilla.pagos_de_retenciones g on g.id = n.pago_id and g.estado = 'vigente'
+                  where n.linea_de_recibo_id = l.id), 0)), 0)
+              - (select coalesce(sum(a.monto), 0) from planilla.abonos_y_reintegros a where a.descuento_id = $1
+                    and a.tipo = 'reintegro' and a.estado <> 'anulado'))::numeric(14,2)::text as monto
+         from planilla.lineas_de_recibo l
+         join planilla.recibos rc on rc.id = l.recibo_id and rc.vigente
+         join planilla.planillas p on p.id = rc.planilla_id and p.estado in ('aprobada', 'pagada')
+        where l.descuento_programado_id = $1 and not planilla.hubo_otro_embargo(l.id)
+          and not planilla.linea_tras_el_cese(l.id)`,
+      [base.embargoId],
+    );
     return fila!.monto;
   });
 }

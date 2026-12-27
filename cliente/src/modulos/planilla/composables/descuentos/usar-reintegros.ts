@@ -3,7 +3,7 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiDescuentos, type Descuento } from '../../servicios/descuentos.api';
-import { apiEmbargos } from '../../servicios/embargos.api';
+import { apiEmbargos, type ResumenDeResoluciones } from '../../servicios/embargos.api';
 import { camposDeLaClase } from './campos-de-la-clase';
 import { mostrarAdvertencias } from './avisos-de-descuentos';
 import { unicaOpcion } from '../pagos/opciones-de-medios';
@@ -166,8 +166,18 @@ function limpiarVentana(partes: {
   partes.lista.abonos.value = [];
 }
 
+/** Con lo autorizado ya viene el monto; a quien ya no trabaja aquí se le paga por Bancos o en efectivo. */
+function alDiaConElEmbargo(edicion: EdicionDeReintegro, resumen: ResumenDeResoluciones, bancosActivo: boolean): void {
+  Object.assign(edicion, reintegroDeEmbargo(edicion.descuento!, resumen));
+  if (!edicion.monto && Number(resumen.porReintegrar) > 0) edicion.monto = resumen.porReintegrar;
+  if (!edicion.seLePagaAparte) return;
+  edicion.porBancos = bancosActivo;
+  edicion.conLaPlanilla = false;
+  edicion.recibidoPor ||= edicion.persona;
+}
+
 /** La lista de reintegros; en un embargo, además lo que hoy se puede devolver según el servidor. */
-function usarListaDeReintegros(edicion: Ref<EdicionDeReintegro>) {
+function usarListaDeReintegros(edicion: Ref<EdicionDeReintegro>, bancosActivo: boolean) {
   const avisos = usarAvisos();
   const lista = usarListaDeAbonos(edicion, 'reintegro');
 
@@ -178,7 +188,7 @@ function usarListaDeReintegros(edicion: Ref<EdicionDeReintegro>) {
     try {
       const resumen = await apiEmbargos.resoluciones(descuento.id);
       if (edicion.value.descuento?.id !== descuento.id) return;
-      Object.assign(edicion.value, reintegroDeEmbargo(edicion.value.descuento, resumen));
+      alDiaConElEmbargo(edicion.value, resumen, bancosActivo);
     } catch (error) {
       avisos.error(error instanceof Error ? error.message : 'No se pudo saber cuánto se puede devolver.');
     }
@@ -190,7 +200,7 @@ function usarListaDeReintegros(edicion: Ref<EdicionDeReintegro>) {
 export function usarReintegros({ nombreDe, recargar, puedePagar }: Contexto & { puedePagar: boolean }, medios: Medios) {
   const avisos = usarAvisos();
   const edicion = ref<EdicionDeReintegro>(reintegroCerrado());
-  const lista = usarListaDeReintegros(edicion);
+  const lista = usarListaDeReintegros(edicion, medios.bancosActivo);
 
   async function despues(exito: string): Promise<void> {
     avisos.exito(exito);
