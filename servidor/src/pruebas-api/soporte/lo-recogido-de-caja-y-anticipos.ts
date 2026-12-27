@@ -34,14 +34,21 @@ export class LibrosDeLoRecogido {
     private readonly cuentas: Record<Rol, string>,
   ) {}
 
-  /** Cierra la carga, inicia la contabilidad en septiembre con sus enlaces y arma la apertura. */
+  /**
+   * Cierra la carga, inicia la contabilidad en septiembre con sus enlaces y arma la apertura. Con `caso`
+   * `desde_la_carga`, la empresa empieza el mismo día.
+   */
   static async iniciar(
     libro: EscenarioDeDocumentos,
-    { cuentaBancariaId, rolDelModulo }: { cuentaBancariaId: string; rolDelModulo: string },
+    {
+      cuentaBancariaId,
+      rolDelModulo,
+      caso = 'posterior',
+    }: { cuentaBancariaId: string; rolDelModulo: string; caso?: 'posterior' | 'desde_la_carga' },
   ): Promise<LibrosDeLoRecogido> {
     const { propietario, empresaId } = libro.cuenta;
     exigir(await propietario.post(`/api/empresas/${empresaId}/carga-inicial/cerrar`, { motivo: 'Lista' }));
-    await iniciarContabilidad(libro, INICIO_EN_SEPTIEMBRE, 'posterior');
+    await iniciarContabilidad(libro, INICIO_EN_SEPTIEMBRE, caso);
     const enlazar = async (rol: string, codigo: string, llave: string | null = null) => {
       const cuentaId = await crearCuentaDeDetalle(propietario, { codigo, nombre: `Cuenta de ${rol}` });
       await enlazarRol(libro, { rol, llave, cuentaId });

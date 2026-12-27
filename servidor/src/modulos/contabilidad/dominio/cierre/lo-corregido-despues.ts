@@ -1,4 +1,5 @@
-import { claseDeLaAnulacion } from '../hechos/anulaciones-de-lo-recogido.js';
+import type { RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
+import { claseDeLaLinea } from '../hechos/anulaciones-de-lo-recogido.js';
 import { montoEnTexto } from './saldo-legible.js';
 
 /** La corrección de algo que recogió la apertura, fechada después del corte que se revisa. */
@@ -10,6 +11,8 @@ export interface CorregidoDespues {
   glosa: string;
   /** Debe menos Haber que mueve en cada cuenta. */
   porCuenta: ReadonlyMap<string, number>;
+  /** La función de la línea en cada cuenta: reabrir un anticipo no cuenta igual el banco que lo demás. */
+  rolPorCuenta: ReadonlyMap<string, RolDeCuenta>;
 }
 
 export interface ExplicacionDeLoCorregido {
@@ -37,7 +40,8 @@ export function explicacionDeLoCorregido(
   { cuentaId, diferenciaCentavos }: { cuentaId: string; diferenciaCentavos: number },
 ): ExplicacionDeLoCorregido | null {
   const deLaCuenta = corregidos.filter(
-    ({ evento, porCuenta }) => claseDeLaAnulacion(evento) === 'retroactiva' && porCuenta.get(cuentaId),
+    ({ evento, porCuenta, rolPorCuenta }) =>
+      claseDeLaLinea(evento, rolPorCuenta.get(cuentaId)) === 'retroactiva' && porCuenta.get(cuentaId),
   );
   if (deLaCuenta.length === 0) return null;
   const registros = deLaCuenta.map(
