@@ -1,0 +1,2 @@
+ALTER TABLE "core"."usuario_permisos" DROP CONSTRAINT "usuario_permisos_formato";--> statement-breakpoint
+ALTER TABLE "core"."usuario_permisos" ADD CONSTRAINT "usuario_permisos_formato" CHECK ("core"."usuario_permisos"."permiso" ~ '^[a-z0-9_-]+(\.[a-z0-9_-]+)+$');

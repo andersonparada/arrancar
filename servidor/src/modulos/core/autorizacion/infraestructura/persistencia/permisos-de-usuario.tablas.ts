@@ -56,7 +56,7 @@ export const usuarioPermisos = esquemaCore.table(
   (t) => [
     primaryKey({ columns: [t.cuentaId, t.usuarioId, t.permiso] }),
     index('usuario_permisos_permiso_idx').on(t.permiso),
-    check('usuario_permisos_formato', sql`${t.permiso} ~ '^[a-z0-9-]+(\\.[a-z0-9-]+)+$'`),
+    check('usuario_permisos_formato', sql`${t.permiso} ~ '^[a-z0-9_-]+(\\.[a-z0-9_-]+)+$'`),
     ...politicasDeEscrituraPorCuenta(),
   ],
 );

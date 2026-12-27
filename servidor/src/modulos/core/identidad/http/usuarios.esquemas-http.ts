@@ -16,7 +16,9 @@ export const nombreUsuario = z
 
 const empresaIds = z.array(z.uuid()).min(1, 'Asigne al menos una empresa.');
 
-const clavesDePermisos = z.array(z.string().trim().min(1).max(100)).max(500);
+/** Holgado frente al catálogo completo, que ya pasa de 500: marcarlos todos debe poder guardarse. */
+const PERMISOS_COMO_MAXIMO = 2_000;
+const clavesDePermisos = z.array(z.string().trim().min(1).max(100)).max(PERMISOS_COMO_MAXIMO);
 
 const contrasena = z.string().min(10, 'Use al menos 10 caracteres.').max(200);
 
