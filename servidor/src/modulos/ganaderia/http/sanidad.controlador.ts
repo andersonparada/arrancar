@@ -1,3 +1,6 @@
+import type { RegistrarAplicacionDeLote } from '../aplicacion/casos-uso/sanidad/registrar-aplicacion-de-lote.js';
+import type { ParamsLote } from './lotes.esquemas-http.js';
+import type { AplicacionDeLoteSolicitada } from './sanidad.esquemas-http.js';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AnularAplicacion } from '../aplicacion/casos-uso/sanidad/anular-aplicacion.js';
@@ -27,6 +30,7 @@ export interface CasosDeUsoDeSanidad {
   sanidadDelAnimal: SanidadDelAnimal;
   registrar: RegistrarAplicacion;
   registrarEnSerie: RegistrarAplicaciones;
+  registrarEnLote: RegistrarAplicacionDeLote;
   anular: AnularAplicacion;
   eliminar: EliminarAplicacion;
 }
@@ -50,6 +54,17 @@ export class SanidadControlador {
   /** 201 si creó la aplicación; 200 si era el reintento de una ya guardada. */
   registrar = async (solicitud: FastifyRequest<{ Body: AplicacionSolicitada }>, respuesta: FastifyReply) => {
     const resultado = await this.casosDeUso.registrar.ejecutar(operadorDe(solicitud), solicitud.body);
+    return respuesta.status(resultado.repetido ? 200 : 201).send(resultado);
+  };
+
+  registrarEnLote = async (
+    solicitud: FastifyRequest<{ Params: ParamsLote; Body: AplicacionDeLoteSolicitada }>,
+    respuesta: FastifyReply,
+  ) => {
+    const resultado = await this.casosDeUso.registrarEnLote.ejecutar(operadorDe(solicitud), {
+      ...solicitud.body,
+      loteId: solicitud.params.loteId,
+    });
     return respuesta.status(resultado.repetido ? 200 : 201).send(resultado);
   };
 

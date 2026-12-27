@@ -4,6 +4,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import type { Lote } from '../../../dominio/lote.js';
 import { MovimientoDeLote } from '../../../dominio/movimiento-de-lote.js';
 import { exigirSaldoPara } from '../../../dominio/saldo-diario.js';
+import type { RetiroDeCarneVigenteDto } from '../../dto/aplicacion-sanitaria.dto.js';
 import type { LibroDeLoteDto, SolicitudDePaso } from '../../dto/movimiento-de-lote.dto.js';
 import type { DependenciasDeMovimientos } from './dependencias-de-movimientos.js';
 import {
@@ -25,12 +26,14 @@ interface Paso {
 function filasDelPaso(
   operador: Operador,
   { origen, destino }: { origen: Lote; destino: Lote },
-  { fecha, categoria, categoriaDestino, cabezas, claveDeCaptura }: SolicitudDePaso & { categoriaDestino: string },
+  solicitud: SolicitudDePaso & { categoriaDestino: string; retiro: RetiroDeCarneVigenteDto | null },
 ): MovimientoDeLote[] {
+  const { fecha, categoria, categoriaDestino, cabezas, claveDeCaptura, retiro } = solicitud;
+  const heredado = { retiroDeCarneHasta: retiro?.retiroDeCarneHasta, retiroProductoId: retiro?.productoId };
   const comun = { fecha, cabezas, claveDeCaptura, parId: randomUUID(), pesoTotalKg: null, detalle: null };
   const filas = [
     { lote: origen, categoria, tipo: 'paso_salida' as const, renglon: 1 },
-    { lote: destino, categoria: categoriaDestino, tipo: 'paso_entrada' as const, renglon: 2 },
+    { lote: destino, categoria: categoriaDestino, tipo: 'paso_entrada' as const, renglon: 2, ...heredado },
   ];
   return filas.map(({ lote, ...fila }) =>
     MovimientoDeLote.registrar(Identificador.desde(operador.empresaId), {
@@ -78,6 +81,8 @@ export class PasarCabezas {
     exigirCategoria(destino, categoriaDestino);
     const libro = vigentes(await this.dependencias.movimientos.delLote(origen.id.valor));
     exigirSaldoPara(libro, { fecha, categoria, cabezas, tipo: 'paso_salida' });
-    await this.dependencias.movimientos.agregar(filasDelPaso(operador, { origen, destino }, solicitud));
+    const retiro = await this.dependencias.retiros.deCarne(origen.id.valor, fecha);
+    const filas = filasDelPaso(operador, { origen, destino }, { ...solicitud, retiro });
+    await this.dependencias.movimientos.agregar(filas);
   }
 }

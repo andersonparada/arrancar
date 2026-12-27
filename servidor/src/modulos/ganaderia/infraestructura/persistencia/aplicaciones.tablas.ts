@@ -1,4 +1,4 @@
-import { date, numeric, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { date, integer, numeric, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import type { EstadoDeAplicacion, ViaDeAplicacion } from '../../dominio/aplicacion-sanitaria.js';
@@ -7,10 +7,10 @@ import { indicesDeAplicacion, llavesYSeguridadDeAplicacion, reglasDeAplicacion }
 import { esquemaGanaderia } from './esquema.tablas.js';
 
 /**
- * Un producto sanitario aplicado a un animal, con sus retiros de leche y de carne ya calculados (`diseno-ganaderia.md`
+ * Un producto sanitario aplicado a un animal o a cabezas de un lote, con sus retiros de leche y de carne ya calculados (`diseno-ganaderia.md`
  * §3.7 y §5.13). `documento_de_inventario_id` no lleva llave (como el origen de Inventarios): es la salida que la
  * descargó (GAN-10). Las que descargaron inventario se anulan (la anulación se escribe completa); las demás se eliminan
- * con auditoría. Se lee y escribe con la seguridad por empresa y por la finca del animal.
+ * con auditoría. Se lee y escribe con la seguridad por empresa y por la finca del animal o del lote.
  */
 export const aplicaciones = esquemaGanaderia.table(
   'aplicaciones',
@@ -19,7 +19,9 @@ export const aplicaciones = esquemaGanaderia.table(
     empresaId: uuid()
       .notNull()
       .references(() => empresas.id, { onDelete: 'cascade' }),
-    animalId: uuid().notNull(),
+    animalId: uuid(),
+    loteId: uuid(),
+    cabezas: integer(),
     fecha: date().notNull(),
     productoId: uuid().notNull(),
     motivo: text(),

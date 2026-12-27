@@ -4,6 +4,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import type { ConfiguracionDeGanaderia } from '../../puertos/configuracion-de-ganaderia.js';
 import type { RepositorioLotes } from '../../puertos/repositorio-lotes.js';
 import type { RepositorioMovimientosDeLote } from '../../puertos/repositorio-movimientos-de-lote.js';
+import type { RetirosDeLotes } from '../../puertos/retiros-de-lotes.js';
 import type { SalidasDeLote } from '../bajas/salidas-de-lote.js';
 import type { RevisorDelCierre } from '../cierre/revisor-del-cierre.js';
 
@@ -13,6 +14,8 @@ export interface DependenciasDeMovimientos {
   lotes: RepositorioLotes;
   movimientos: RepositorioMovimientosDeLote;
   configuracion: ConfiguracionDeGanaderia;
+  /** El retiro de carne que se lleva quien pasa de un lote a otro. */
+  retiros: RetirosDeLotes;
   /** Las muertes que pasan el tope son bajas con causa. */
   salidas: SalidasDeLote;
   cierre: RevisorDelCierre;

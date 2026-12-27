@@ -6,7 +6,17 @@ import { MotivoMuyCorto } from './errores-de-traslados.js';
 import type { UnidadDeDosis } from './producto-sanitario.js';
 import { exigirDatosDeLaAplicacion } from './reglas-de-la-aplicacion.js';
 
-export const VIAS_DE_APLICACION = ['subcutanea', 'intramuscular', 'oral', 'topica', 'intramamaria', 'otra'] as const;
+export const VIAS_DE_APLICACION = [
+  'subcutanea',
+  'intramuscular',
+  'oral',
+  'topica',
+  'intramamaria',
+  'agua_de_bebida',
+  'aspersion',
+  'ocular',
+  'otra',
+] as const;
 export type ViaDeAplicacion = (typeof VIAS_DE_APLICACION)[number];
 
 export const ESTADOS_DE_APLICACION = ['vigente', 'anulada'] as const;
@@ -40,7 +50,10 @@ export interface AnulacionDeAplicacion {
 export interface PropiedadesDeAplicacion extends DatosDeAplicacion {
   id: AplicacionSanitariaId;
   empresaId: Identificador<'Empresa'>;
-  animalId: string;
+  /** Se aplica a un animal o a cabezas de un lote por cabezas, nunca a los dos. */
+  animalId: string | null;
+  loteId: string | null;
+  cabezas: number | null;
   /** La salida de bodega que la descargó (GAN-10); nula mientras no descargó inventario. */
   documentoDeInventarioId: string | null;
   estado: EstadoDeAplicacion;
@@ -49,10 +62,21 @@ export interface PropiedadesDeAplicacion extends DatosDeAplicacion {
   motivoDeAnulacion: string | null;
 }
 
+/** A qué se le aplica: el id de un animal, o cabezas de un lote. */
+export type DestinoDeAplicacion = string | { loteId: string; cabezas: number };
+
+/** Las tres columnas que dicen a qué se aplicó. */
+type DestinoPedido = Pick<PropiedadesDeAplicacion, 'animalId' | 'loteId' | 'cabezas'>;
+
+const destinoDe = (destino: DestinoDeAplicacion) =>
+  typeof destino === 'string'
+    ? { animalId: destino, loteId: null, cabezas: null }
+    : { animalId: null, loteId: destino.loteId, cabezas: destino.cabezas };
+
 const MOTIVO_MINIMO = 5;
 const MOTIVO_MAXIMO = 300;
 
-/** Un producto aplicado a un animal, con su retiro. Sus reglas van aquí. */
+/** Un producto aplicado a un animal o a cabezas de un lote, con su retiro. Sus reglas van aquí. */
 export class AplicacionSanitaria extends Entidad<AplicacionSanitariaId> {
   private constructor(private propiedades: PropiedadesDeAplicacion) {
     super(propiedades.id);
@@ -61,14 +85,14 @@ export class AplicacionSanitaria extends Entidad<AplicacionSanitariaId> {
   /** @throws AplicacionInvalida si la dosis, su unidad o los textos no cumplen las reglas. */
   static registrar(
     empresaId: Identificador<'Empresa'>,
-    animalId: string,
+    destino: DestinoDeAplicacion,
     datos: DatosDeAplicacion,
   ): AplicacionSanitaria {
     exigirDatosDeLaAplicacion(datos);
     return new AplicacionSanitaria({
       ...datos,
       empresaId,
-      animalId,
+      ...destinoDe(destino),
       id: Identificador.nuevo(),
       documentoDeInventarioId: null,
       estado: 'vigente',
@@ -121,7 +145,7 @@ export class AplicacionSanitaria extends Entidad<AplicacionSanitariaId> {
   }
 
   /** Si lo guardado dice lo mismo que lo pedido: es la comparación de un reintento con la misma clave. */
-  coincideCon(pedido: DatosDeAplicacion & { animalId: string }): boolean {
+  coincideCon(pedido: DatosDeAplicacion & Partial<DestinoPedido>): boolean {
     const propias: Record<string, unknown> = { ...this.propiedades };
     const iguales = (campo: keyof DatosDeAplicacion) => propias[campo] === pedido[campo];
     const campos: (keyof DatosDeAplicacion)[] = [
@@ -137,7 +161,9 @@ export class AplicacionSanitaria extends Entidad<AplicacionSanitariaId> {
     ];
     const mismaDosis =
       this.propiedades.dosis === pedido.dosis || Number(this.propiedades.dosis) === Number(pedido.dosis);
-    return this.propiedades.animalId === pedido.animalId && mismaDosis && campos.every(iguales);
+    const destino = ['animalId', 'loteId', 'cabezas'] as const;
+    const mismoDestino = destino.every((campo) => this.propiedades[campo] === (pedido[campo] ?? null));
+    return mismoDestino && mismaDosis && campos.every(iguales);
   }
 
   /** Copia de solo lectura de sus propiedades, para guardarla. */

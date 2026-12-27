@@ -9,6 +9,7 @@ import { RegistrarMuertes } from '../aplicacion/casos-uso/movimientos-de-lote/re
 import { MovimientosDeLoteControlador } from '../http/movimientos-de-lote.controlador.js';
 import { rutasMovimientosDeLote } from '../http/movimientos-de-lote.rutas.js';
 import { ConfiguracionDeGanaderiaEnConfiguracion } from '../infraestructura/configuracion-de-ganaderia-en-configuracion.js';
+import { RetirosDeLotesDrizzle } from '../infraestructura/persistencia/lotes-en-retiro.drizzle.js';
 import { dependenciasDeBajas } from './salidas.js';
 
 function dependenciasDeMovimientos(): DependenciasDeMovimientos {
@@ -22,6 +23,7 @@ function dependenciasDeMovimientos(): DependenciasDeMovimientos {
     reloj: dependenciasCompartidas().reloj,
     configuracion: new ConfiguracionDeGanaderiaEnConfiguracion(),
     salidas: new SalidasDeLote(bajas),
+    retiros: new RetirosDeLotesDrizzle(),
   };
 }
 

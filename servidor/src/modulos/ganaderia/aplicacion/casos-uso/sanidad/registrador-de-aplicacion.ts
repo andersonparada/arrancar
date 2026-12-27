@@ -1,5 +1,4 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Animal } from '../../../dominio/animal.js';
 import { AplicacionSanitaria, type DatosDeAplicacion } from '../../../dominio/aplicacion-sanitaria.js';
@@ -8,13 +7,13 @@ import { ProductoSanitarioInactivo } from '../../../dominio/errores-de-sanidad.j
 import { exigirFechaNoFutura } from '../../../dominio/fecha-no-futura.js';
 import { JornadaCerrada, JornadaInvalida } from '../../../dominio/jornada.js';
 import type { ProductoSanitario } from '../../../dominio/producto-sanitario.js';
-import { exigirDiasDeRetiro } from '../../../dominio/reglas-de-la-aplicacion.js';
-import { exigirRetiroConfirmado, retirosDeLaAplicacion } from '../../../dominio/retiro.js';
+import { exigirRetiroConfirmado } from '../../../dominio/retiro.js';
 import { exigirDentroDeLaVida } from '../../../dominio/vida-del-animal.js';
 import type { AplicacionRegistradaDto, SolicitudDeAplicacion } from '../../dto/aplicacion-sanitaria.dto.js';
 import { ClaveDeCapturaReutilizada } from '../../errores-de-pesajes.js';
 import { animalExistente } from '../animales/dependencias-de-animales.js';
 import { jornadaExistente } from '../jornadas/dependencias-de-jornadas.js';
+import { datosDeLaAplicacion, productoExistente } from './datos-de-la-aplicacion.js';
 import type { DependenciasDeSanidad } from './dependencias-de-sanidad.js';
 import { articuloDelProducto, descargarAplicacion } from './descarga-de-aplicacion.js';
 
@@ -40,8 +39,8 @@ export class RegistradorDeAplicacion {
   async registrar(operador: Operador, solicitud: SolicitudDeAplicacion): Promise<AplicacionRegistradaDto> {
     const { consultas, animales } = this.dependencias;
     const animal = await animalExistente(animales, solicitud.animalId);
-    const producto = await this.producto(solicitud.productoId);
-    const pedido = this.datosPedidos(solicitud, producto);
+    const producto = await productoExistente(this.dependencias.productos, solicitud.productoId);
+    const pedido = { ...datosDeLaAplicacion(solicitud, producto), animalId: solicitud.animalId };
     const previo = await this.reintento(operador, pedido);
     if (previo) return { aplicacion: await consultas.obtener(previo), repetido: true };
     const articuloId = solicitud.descarga ? articuloDelProducto(producto) : null;
@@ -58,24 +57,6 @@ export class RegistradorDeAplicacion {
       await descargarAplicacion(this.dependencias, datos);
     }
     return { aplicacion: await consultas.obtener(aplicacion.id.valor), repetido: false };
-  }
-
-  private async producto(productoId: string): Promise<ProductoSanitario> {
-    const producto = await this.dependencias.productos.buscar(Identificador.desde(productoId));
-    if (!producto) throw new RecursoNoEncontrado('El producto sanitario');
-    return producto;
-  }
-
-  /** Los retiros salen de los días que dio quien aplica o, si no dio, de los del producto. */
-  private datosPedidos(solicitud: SolicitudDeAplicacion, producto: ProductoSanitario): DatosPedidos {
-    const { diasDeRetiroDeLeche, diasDeRetiroDeCarne, descarga: _descarga, ...datos } = solicitud;
-    const delProducto = producto.instantanea();
-    const dias = {
-      leche: diasDeRetiroDeLeche ?? delProducto.diasDeRetiroDeLeche,
-      carne: diasDeRetiroDeCarne ?? delProducto.diasDeRetiroDeCarne,
-    };
-    exigirDiasDeRetiro(dias);
-    return { ...datos, ...retirosDeLaAplicacion(solicitud.fecha, dias) };
   }
 
   /** La aplicación que ya creó esa clave, si el contenido y quien la registró son los mismos. */

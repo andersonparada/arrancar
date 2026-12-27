@@ -5,8 +5,12 @@ import type { DescargaSolicitada } from './descarga.dto.js';
 /** Una aplicación tal como la ven la lista y la ficha. */
 export interface AplicacionDto {
   id: string;
-  animalId: string;
+  animalId: string | null;
   arete: string | null;
+  /** En las de cabezas de un lote: cuál y cuántas. */
+  loteId?: string | null;
+  loteCodigo?: string | null;
+  cabezas?: number | null;
   fecha: string;
   productoId: string;
   productoNombre: string;
@@ -90,7 +94,8 @@ export interface RetiroDeLecheVigenteDto {
 
 /** La aplicación vigente que más dura el retiro de carne de un animal en una fecha. */
 export interface RetiroDeCarneVigenteDto {
-  aplicacionId: string;
+  /** Nula cuando el retiro lo heredaron las cabezas que llegaron a un lote. */
+  aplicacionId: string | null;
   productoId: string;
   productoNombre: string;
   /** La fecha de la aplicación y hasta cuándo dura el retiro (el último día todavía cuenta). */
@@ -98,10 +103,19 @@ export interface RetiroDeCarneVigenteDto {
   retiroDeCarneHasta: string;
 }
 
-/** Un animal que sigue en retiro, con lo que más dura de cada clase entre sus aplicaciones vigentes. */
+/** Lo que se recibe para aplicar un producto a cabezas de un lote. */
+export type SolicitudDeAplicacionDeLote = Omit<SolicitudDeAplicacion, 'animalId' | 'jornadaId'> & {
+  loteId: string;
+  cabezas: number;
+};
+
+/** Un animal o un lote que sigue en retiro, con lo que más dura de cada clase entre lo vigente. */
 export interface AnimalEnRetiroDto {
-  animalId: string;
+  animalId: string | null;
   arete: string | null;
+  loteId?: string;
+  loteCodigo?: string;
+  cabezas?: number;
   localidadId: string;
   retiroDeLecheHasta: string | null;
   retiroDeCarneHasta: string | null;

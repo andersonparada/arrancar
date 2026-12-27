@@ -81,7 +81,7 @@ export class AplicacionesEnMemoria implements RepositorioAplicaciones, Consultas
   async enRetiro(hoy: string): Promise<AnimalEnRetiroDto[]> {
     const porAnimal = new Map<string, AplicacionDto[]>();
     for (const a of this.todas().filter((x) => x.estado === 'vigente'))
-      porAnimal.set(a.animalId, [...(porAnimal.get(a.animalId) ?? []), a]);
+      porAnimal.set(a.animalId!, [...(porAnimal.get(a.animalId!) ?? []), a]);
     const vigente = (fecha: string | null) => (fecha !== null && fecha >= hoy ? fecha : null);
     return [...porAnimal.entries()]
       .map(([animalId, propias]) => ({

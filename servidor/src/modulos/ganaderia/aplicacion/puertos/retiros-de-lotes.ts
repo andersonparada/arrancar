@@ -1,0 +1,7 @@
+import type { RetiroDeCarneVigenteDto } from '../dto/aplicacion-sanitaria.dto.js';
+
+/** El retiro de carne de los lotes por cabezas: vale para todo el lote, no se sabe cuáles cabezas lo recibieron. */
+export interface RetirosDeLotes {
+  /** El que más dura entre lo vigente hasta `fecha` y que aún cubre `fecha`. */
+  deCarne(loteId: string, fecha: string): Promise<RetiroDeCarneVigenteDto | null>;
+}

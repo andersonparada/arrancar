@@ -8,6 +8,7 @@ import {
 } from '../aplicacion/casos-uso/sanidad/consultar-sanidad.js';
 import { EliminarAplicacion } from '../aplicacion/casos-uso/sanidad/eliminar-aplicacion.js';
 import { RegistrarAplicacion } from '../aplicacion/casos-uso/sanidad/registrar-aplicacion.js';
+import { RegistrarAplicacionDeLote } from '../aplicacion/casos-uso/sanidad/registrar-aplicacion-de-lote.js';
 import { RegistrarAplicaciones } from '../aplicacion/casos-uso/sanidad/registrar-aplicaciones.js';
 import { SanidadControlador } from '../http/sanidad.controlador.js';
 import { rutasSanidad } from '../http/sanidad.rutas.js';
@@ -16,12 +17,13 @@ import { ConsultasAplicacionesDrizzle } from '../infraestructura/persistencia/co
 import { RepositorioAnimalesDrizzle } from '../infraestructura/persistencia/repositorio-animales.drizzle.js';
 import { RepositorioAplicacionesDrizzle } from '../infraestructura/persistencia/repositorio-aplicaciones.drizzle.js';
 import { RepositorioJornadasDrizzle } from '../infraestructura/persistencia/repositorio-jornadas.drizzle.js';
+import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/repositorio-lotes.drizzle.js';
+import { RepositorioMovimientosDeLoteDrizzle } from '../infraestructura/persistencia/repositorio-movimientos-de-lote.drizzle.js';
 import { RepositorioProductosSanitariosDrizzle } from '../infraestructura/persistencia/repositorio-productos-sanitarios.drizzle.js';
 
-/** Raíz de composición de la sanidad (aplicaciones y retiros): el único lugar donde se eligen las implementaciones concretas. */
-export function rutasDeSanidad() {
+function dependenciasDeSanidad() {
   const compartidas = dependenciasCompartidas();
-  const dependencias = {
+  return {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
     auditoria: compartidas.auditoria,
     reloj: compartidas.reloj,
@@ -31,13 +33,21 @@ export function rutasDeSanidad() {
     productos: new RepositorioProductosSanitariosDrizzle(),
     jornadas: new RepositorioJornadasDrizzle(),
     inventario: new InventarioDeGanaderiaEnMediador(),
+    lotes: new RepositorioLotesDrizzle(),
+    movimientos: new RepositorioMovimientosDeLoteDrizzle(),
   };
+}
+
+/** Raíz de composición de la sanidad (aplicaciones y retiros): el único lugar donde se eligen las implementaciones concretas. */
+export function rutasDeSanidad() {
+  const dependencias = dependenciasDeSanidad();
   const casos = {
     listar: new ListarAplicaciones(dependencias),
     obtener: new ObtenerAplicacion(dependencias),
     enRetiro: new AnimalesEnRetiro(dependencias),
     sanidadDelAnimal: new SanidadDelAnimal(dependencias),
     registrar: new RegistrarAplicacion(dependencias),
+    registrarEnLote: new RegistrarAplicacionDeLote(dependencias),
     registrarEnSerie: new RegistrarAplicaciones(dependencias),
     anular: new AnularAplicacion(dependencias),
     eliminar: new EliminarAplicacion(dependencias),
