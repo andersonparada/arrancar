@@ -102,6 +102,48 @@ describe('las demás causas', () => {
   });
 });
 
+describe('varios restos y notas mayores', () => {
+  it('dos restos de causas distintas: se devuelve el primero y se vuelve a descartar con otra causa', async () => {
+    const cambios = await cambioDe(async () => {
+      const compra = await comprarYRecibir(h.e);
+      const primero = await descartarResto(h.e, compra.lineaId, { causa: 'gasto', monto: '150.00' });
+      await descartarResto(h.e, compra.lineaId, { causa: 'saldos_iniciales', monto: '50.00' });
+      await devolverResto(h.e, primero.restoId);
+      await descartarResto(h.e, compra.lineaId, { causa: 'saldos_iniciales', monto: '150.00' });
+    });
+
+    expect(cambios).toEqual([0, 80_000, 0, 20_000, 0]);
+    expect(await h.hechosConError()).toEqual([]);
+  });
+
+  it('con una nota mayor que el resto, lo que le sobra a la nota sigue a la vista en el puente', async () => {
+    const cambios = await cambioDe(async () => {
+      const compra = await comprarYRecibir(h.e);
+      const nota = await notaDe(h.e, compra.lineaId, { total: '336.00' });
+      const datos = { causa: 'nota_de_credito', monto: '200.00', lineaCompensadaId: nota.lineaId };
+      await descartarResto(h.e, compra.lineaId, datos);
+    });
+
+    expect(cambios).toEqual([-10_000, 80_000, 0, 0, 0]);
+  });
+});
+
+describe('la partida que se hace después', () => {
+  it('con Contabilidad apagada el resto se guarda, y al activarla y procesar sale del puente', async () => {
+    const otra = await prepararHechosDeInventarios(entorno, 'restosapagada');
+    const modulo = `/api/plataforma/cuentas/${otra.e.cuenta.cuentaId}/modulos/contabilidad`;
+    expect((await entorno.soporte.delete(modulo)).estado).toBeLessThan(300);
+    const compra = await comprarYRecibir(otra.e);
+    await descartarResto(otra.e, compra.lineaId, { causa: 'gasto' });
+
+    expect((await entorno.soporte.put(modulo)).estado).toBeLessThan(300);
+    expect((await otra.propietario.post('/api/contabilidad/hechos/reprocesar', {})).estado).toBeLessThan(300);
+
+    expect(await Promise.all(['puente', 'gasto'].map((c) => otra.saldo(c as NombreDeCuenta)))).toEqual([0, 20_000]);
+    expect(await otra.hechosConError()).toEqual([]);
+  });
+});
+
 describe('volver sobre lo descartado', () => {
   it('descartar, devolver y recibirlo deja el puente en cero', async () => {
     const cambios = await cambioDe(async () => {
