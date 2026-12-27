@@ -330,6 +330,13 @@
       "when": 1798397031848,
       "tag": "0046_vcj_14_reglas",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798401300640,
+      "tag": "0047_vcj_14_caja_apagada",
+      "breakpoints": true
     }
   ]
 }

@@ -6,14 +6,20 @@ import { planearDevolucion, type FilaPorDevolver, type LineaVendida } from '../.
 import { DevolucionDeVentaInvalida } from '../../../dominio/errores-de-devolucion-de-venta.js';
 import type { DocumentoPorCobrar } from '../../../dominio/documento-por-cobrar.js';
 import type { Turno } from '../../../dominio/turno.js';
-import { exigirDevolvible } from '../../../dominio/venta-por-devolver.js';
+import { exigirDeudaSinPerdones, exigirDevolvible } from '../../../dominio/venta-por-devolver.js';
 import type { SolicitudDeDevolucionDeVenta } from '../../dto/devolucion-de-venta.dto.js';
 import type { VentaPorDevolver } from '../../puertos/puertos-de-devoluciones-de-venta.js';
 import type { MedioDeCaja } from '../../puertos/puertos-de-movimientos.js';
 import { SalidaPorDevolucion } from '../devoluciones-de-caja/salida-por-devolucion.js';
 import type { DependenciasDeDevolverVenta } from './dependencias.js';
 import { salidaPorBancos, type MedioDeBancosDeLaDevolucion } from './salida-por-bancos.js';
-import { exigirDatosDeLaEntrega, repartirElDinero, type RepartoDelDinero } from './reparto-del-dinero.js';
+import {
+  exigirDatosDeLaEntrega,
+  pagadaConCheque,
+  repartirElDinero,
+  type RepartoDelDinero,
+  type SituacionDelDinero,
+} from './reparto-del-dinero.js';
 
 /** Todo lo que se sabe de la devolución antes de escribir nada. */
 export interface PlanDeDevolucion {
@@ -30,6 +36,8 @@ export interface PlanDeDevolucion {
   /** Si sale por Bancos, cómo. */
   porBancos: MedioDeBancosDeLaDevolucion | null;
 }
+
+type FuncionesDelReparto = Pick<SituacionDelDinero, 'conCartera' | 'deTurno'>;
 
 /** Con factura la nota es obligatoria; sin factura no hay nota que anotar. */
 function exigirNotaSegunLaClase({ clase }: VentaPorDevolver, { nota }: SolicitudDeDevolucionDeVenta): void {
@@ -65,19 +73,29 @@ export class PreparadorDeLaDevolucion {
     const venta = await this.ventaDevolvible(solicitud.ventaId);
     exigirNotaSegunLaClase(venta, solicitud);
     const cargo = await this.cargoDe(venta);
-    const conTurno = venta.claseDeCaja === 'con_turno';
-    const turno = conTurno ? await this.salida.turnoDeLaCaja(venta.cajaId) : null;
+    const funciones = await this.funcionesPara(venta);
+    const turno = funciones.deTurno ? await this.salida.turnoDeLaCaja(venta.cajaId) : null;
     const vendidas = await this.dependencias.devolucionesDeVenta.lineasVendidas(venta.id);
     const filas = planearDevolucion(vendidas, solicitud.lineas);
     const totalCentavos = filas.reduce((suma, fila) => suma + fila.montoCentavos, 0);
     if (totalCentavos <= 0) throw new DevolucionDeVentaInvalida('Lo que vuelve no llega a un centavo.');
     exigirTotalDeLaNota(solicitud, totalCentavos);
     const pagos = await this.dependencias.ventas.pagosPorAnular(venta.id);
-    const reparto = await this.repartir(solicitud, { venta, cargo, totalCentavos, pagos });
-    const { medio, porBancos } = await this.entregaDe({ solicitud, operador, venta, reparto });
-    const plan = { venta, vendidas, filas, totalCentavos, cargo, turno, pagos, reparto, medio, porBancos };
-    this.exigirDeDondeSale(plan);
-    return plan;
+    const reparto = await this.repartir(solicitud, { venta, cargo, totalCentavos, pagos, ...funciones });
+    const entrega = { solicitud, operador, venta, reparto, ...funciones };
+    const { medio, porBancos } = await this.entregaDe(entrega);
+    // Con la caja encendida, lo de una venta de turno sale de esa caja, con un turno abierto hoy.
+    if (medio && funciones.deTurno) this.salida.exigirTurno(turno);
+    return { venta, vendidas, filas, totalCentavos, cargo, turno, pagos, reparto, medio, porBancos };
+  }
+
+  /** Con la caja apagada no hay turno que abrir: lo de una venta de turno sale del dinero guardado. */
+  private async funcionesPara({ claseDeCaja }: VentaPorDevolver) {
+    const funciones = await this.dependencias.paraVender.funciones();
+    return {
+      conCartera: funciones?.cartera ?? false,
+      deTurno: claseDeCaja === 'con_turno' && (funciones?.caja ?? false),
+    };
   }
 
   private async ventaDevolvible(ventaId: string): Promise<VentaPorDevolver> {
@@ -96,13 +114,16 @@ export class PreparadorDeLaDevolucion {
 
   private async repartir(
     solicitud: SolicitudDeDevolucionDeVenta,
-    de: Pick<PlanDeDevolucion, 'venta' | 'cargo' | 'totalCentavos' | 'pagos'>,
+    de: Pick<PlanDeDevolucion, 'venta' | 'cargo' | 'totalCentavos' | 'pagos'> & FuncionesDelReparto,
   ): Promise<RepartoDelDinero> {
-    const { consultasDeDocumentos, paraVender } = this.dependencias;
-    const { venta, cargo, totalCentavos, pagos } = de;
+    const { consultasDeDocumentos, devolucionesDeVenta } = this.dependencias;
+    const { venta, cargo, totalCentavos, pagos, conCartera, deTurno } = de;
+    // Con el cargo ya bloqueado: nadie lo castiga ni le perdona nada mientras se reparte.
+    const bajas = cargo ? await devolucionesDeVenta.bajasDeLaDeuda(cargo.id) : null;
+    if (bajas) exigirDeudaSinPerdones(bajas);
     const saldo = cargo ? (await consultasDeDocumentos.buscar(cargo.id))?.saldoCentavos : 0;
-    const conCartera = (await paraVender.funciones())?.cartera ?? false;
-    const situacion = { venta, totalCentavos, pagos, conCartera, deudaCentavos: saldo ?? 0 };
+    const conCheque = pagadaConCheque(pagos, bajas);
+    const situacion = { venta, totalCentavos, conCheque, conCartera, deTurno, deudaCentavos: saldo ?? 0 };
     return repartirElDinero(situacion, solicitud);
   }
 
@@ -112,7 +133,9 @@ export class PreparadorDeLaDevolucion {
     operador,
     venta,
     reparto: { entregadoCentavos },
-  }: {
+    conCartera,
+    deTurno,
+  }: FuncionesDelReparto & {
     solicitud: SolicitudDeDevolucionDeVenta;
     operador: Operador;
     venta: VentaPorDevolver;
@@ -121,16 +144,9 @@ export class PreparadorDeLaDevolucion {
     if (entregadoCentavos <= 0) return { medio: null, porBancos: null };
     const medio = solicitud.medioId ? await this.dependencias.catalogo.medio(solicitud.medioId) : null;
     if (!medio?.activo) throw new DevolucionDeVentaInvalida('Escoja con qué medio se entrega el dinero.');
-    const { bancos, paraVender } = this.dependencias;
-    const bancosActivo = await bancos.estaActivo(operador);
-    const conCartera = (await paraVender.funciones())?.cartera ?? false;
-    const porBancos = salidaPorBancos(solicitud, { venta, medio, bancosActivo, conCartera });
+    const bancosActivo = await this.dependencias.bancos.estaActivo(operador);
+    const porBancos = salidaPorBancos(solicitud, { venta, medio, bancosActivo, conCartera, deTurno });
     exigirDatosDeLaEntrega(solicitud, medio.clase === 'efectivo' || porBancos !== null);
     return { medio, porBancos };
-  }
-
-  /** De una venta de turno, el dinero sale de esa caja, con un turno abierto hoy. @throws TurnoDeDevolucionRequerido */
-  private exigirDeDondeSale({ venta, turno, medio }: PlanDeDevolucion): void {
-    if (medio && venta.claseDeCaja === 'con_turno') this.salida.exigirTurno(turno);
   }
 }

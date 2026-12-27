@@ -11,6 +11,7 @@ export interface SalidaDelDinero {
   medio: MedioDeCaja;
   bancosActivo: boolean;
   conCartera: boolean;
+  deTurno: boolean;
 }
 
 function exigirSinDatosDeBancos({ chequeraId, cuentaBancariaId }: SolicitudDeDevolucionDeVenta): null {
@@ -25,16 +26,16 @@ const laReferencia = ({ referencia }: SolicitudDeDevolucionDeVenta) => ({
 });
 
 /**
- * Si el dinero sale por Bancos: solo de una venta sin caja, en una empresa con Bancos y cuando no es efectivo (un
+ * Si el dinero sale por Bancos: solo cuando no sale de un turno (venta sin caja, o con la caja apagada), en una empresa con Bancos y cuando no es efectivo (un
  * cheque propio, o una nota de débito para lo demás). Bancos entra solo con cliente y cartera.
  * @returns El medio de Bancos, o `null` si no crea movimiento.
  * @throws DevolucionDeVentaInvalida o MedioDeDevolucionInvalido.
  */
 export function salidaPorBancos(
   solicitud: SolicitudDeDevolucionDeVenta,
-  { venta, medio, bancosActivo, conCartera }: SalidaDelDinero,
+  { venta, medio, bancosActivo, conCartera, deTurno }: SalidaDelDinero,
 ): MedioDeBancosDeLaDevolucion | null {
-  const porBancos = bancosActivo && venta.claseDeCaja === 'directa' && medio.clase !== 'efectivo';
+  const porBancos = bancosActivo && !deTurno && medio.clase !== 'efectivo';
   if (!porBancos) return exigirSinDatosDeBancos(solicitud);
   const { chequeraId, cuentaBancariaId, noNegociable } = solicitud;
   if (!venta.clienteId || !conCartera) {

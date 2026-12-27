@@ -10,6 +10,8 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-devoluciones-de-venta.js';
 import type { DevolucionDeVentaDto } from '../../aplicacion/dto/devolucion-de-venta.dto.js';
 import type { LineaVendida } from '../../dominio/devolucion-de-venta.js';
+import type { BajasDeLaDeuda } from '../../dominio/venta-por-devolver.js';
+import { bajasDeLaDeudaDe } from './bajas-de-la-deuda.consulta.js';
 import { devolucionesDeVenta, lineasDeDevolucion } from './devoluciones-de-venta.tablas.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
 import { lineasVendidasDe } from './lineas-vendidas.consulta.js';
@@ -111,6 +113,10 @@ export class RepositorioDeDevolucionesDeVentaDrizzle implements RepositorioDeDev
 
   lineasVendidas(ventaId: string): Promise<LineaVendida[]> {
     return lineasVendidasDe(ventaId);
+  }
+
+  bajasDeLaDeuda(cargoId: string): Promise<BajasDeLaDeuda> {
+    return bajasDeLaDeudaDe(cargoId);
   }
 
   async porClave(claveDeIdempotencia: string) {

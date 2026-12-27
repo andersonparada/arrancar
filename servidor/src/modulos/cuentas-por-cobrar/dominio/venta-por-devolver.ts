@@ -27,3 +27,27 @@ export function exigirSinDevoluciones(vigentes: readonly { numero: number; anioD
   const numeros = vigentes.map((devolucion) => `DV-${devolucion.numero}-${devolucion.anioDeNumero}`).join(', ');
   throw new VentaConDevoluciones(`La venta tiene devoluciones (${numeros}): anúlelas primero.`);
 }
+
+/** Cómo bajó la deuda de la venta, aparte de su saldo. */
+export interface BajasDeLaDeuda {
+  /** Lo castigado como incobrable que no se ha recuperado. */
+  castigadoSinRecuperarCentavos: number;
+  conDiferenciasPerdonadas: boolean;
+  /** Un recibo vigente con cheque abonó la deuda. */
+  abonadaConCheque: boolean;
+}
+
+/**
+ * Castigar y perdonar bajan el saldo sin que entre dinero: devolver así entregaría lo que nunca se cobró.
+ * @throws VentaNoSeDevuelve
+ */
+export function exigirDeudaSinPerdones({ castigadoSinRecuperarCentavos, conDiferenciasPerdonadas }: BajasDeLaDeuda) {
+  if (castigadoSinRecuperarCentavos > 0) {
+    throw new VentaNoSeDevuelve('La deuda de esta venta tiene un castigo: anúlelo primero.');
+  }
+  if (conDiferenciasPerdonadas) {
+    throw new VentaNoSeDevuelve(
+      'A la deuda de esta venta se le perdonó una diferencia: anúlela primero (con su recibo, si nació de uno).',
+    );
+  }
+}

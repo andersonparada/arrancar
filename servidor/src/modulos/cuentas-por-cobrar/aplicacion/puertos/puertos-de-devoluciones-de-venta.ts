@@ -1,4 +1,5 @@
 import type { LineaVendida } from '../../dominio/devolucion-de-venta.js';
+import type { BajasDeLaDeuda } from '../../dominio/venta-por-devolver.js';
 import type { DevolucionDeVentaDto } from '../dto/devolucion-de-venta.dto.js';
 
 /** La venta con su fila bloqueada: nadie la anula ni la devuelve a la vez. */
@@ -81,6 +82,7 @@ export interface RepositorioDeDevolucionesDeVenta extends LecturasDeDevoluciones
   leerVenta(ventaId: string): Promise<VentaPorDevolver | null>;
   /** Las líneas con lo ya devuelto y lo que salió del kardex por cada una. */
   lineasVendidas(ventaId: string): Promise<LineaVendida[]>;
+  bajasDeLaDeuda(cargoId: string): Promise<BajasDeLaDeuda>;
   porClave(claveDeIdempotencia: string): Promise<{ id: string; hashDelContenido: string } | null>;
   agregar(devolucion: DevolucionDeVentaNueva): Promise<void>;
   agregarLineas(lineas: LineaDeDevolucionNueva[]): Promise<void>;

@@ -51,12 +51,12 @@ const deLaVenta = sql`
     and not exists (select 1 from cuentas_por_cobrar.cobros c where c.empresa_id = p.empresa_id
       and c.venta_id = p.venta_id and c.forma = 'directo' and c.creado_en = p.creado_en)`;
 
-/** Lo entregado al devolver una venta sin caja que no pasó por una devolución de la cartera (VCJ-14). */
+/** Lo entregado al devolver sin turno (venta sin caja o caja apagada) que no pasó por una devolución de la cartera (VCJ-14). */
 const deLaMercaderiaDevuelta = sql`
   select v.fecha, v.creado_en, 'devolucion', v.anio_de_numero || '-' || v.numero, -v.entregado, v.creado_por
   from cuentas_por_cobrar.devoluciones_de_venta v
   join cuentas_por_cobrar.medios_de_pago m on m.id = v.medio_id
-  where v.clase_de_caja = 'directa' and v.entregado > 0 and v.devuelto_con is null
+  where v.turno_id is null and v.entregado > 0 and v.devuelto_con is null
     and (m.es_efectivo or m.clave_de_sistema = 'cheque')
     and not exists (select 1 from cuentas_por_cobrar.devoluciones x
       where x.empresa_id = v.empresa_id and x.devolucion_de_venta_id = v.id)
@@ -65,7 +65,7 @@ const deLaMercaderiaDevuelta = sql`
     v.anulado_por
   from cuentas_por_cobrar.devoluciones_de_venta v
   join cuentas_por_cobrar.medios_de_pago m on m.id = v.medio_id
-  where v.clase_de_caja = 'directa' and v.entregado > 0 and v.devuelto_con is null and v.fecha_de_anulacion is not null
+  where v.turno_id is null and v.entregado > 0 and v.devuelto_con is null and v.fecha_de_anulacion is not null
     and (m.es_efectivo or m.clave_de_sistema = 'cheque')
     and not exists (select 1 from cuentas_por_cobrar.devoluciones x
       where x.empresa_id = v.empresa_id and x.devolucion_de_venta_id = v.id)`;

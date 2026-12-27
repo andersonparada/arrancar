@@ -5,6 +5,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { HOY } from './soporte/escenario-de-documentos.js';
+import { guardadoAl, type EscenarioDeGuardado } from './soporte/escenario-de-dinero-guardado.js';
 import {
   anular,
   articuloALaVenta,
@@ -21,7 +23,7 @@ import {
   pedidoDeDevolucion,
   permitirDevolver,
 } from './ventas-con-devolucion.soporte.js';
-import { nuevoCliente } from './ventas-vcj8.soporte.js';
+import { funciones, nuevoCliente } from './ventas-vcj8.soporte.js';
 import { VENTAS } from './ventas-y-cobros.soporte.js';
 
 const entorno = usarEntornoApi();
@@ -153,5 +155,29 @@ describe('devolver de una venta al crédito', () => {
     const datos = await e.vendedor.get(`${VENTAS}/${ventaId}/devolucion`);
     expect(datos.cuerpo.deudaDeLaVenta).toBe('10.00');
     expect(await salidasDelTurno(ventaId)).toEqual([]);
+  });
+});
+
+// Va al final: deja la caja apagada.
+describe('devolver una venta de turno con la caja ya apagada', () => {
+  const efectivoGuardado = async () => {
+    const dueno = { dueno: e.cuenta.propietario } as EscenarioDeGuardado;
+    return Number((await guardadoAl(dueno, HOY)).efectivo);
+  };
+
+  it('el dinero sale del dinero guardado, sin pedir un turno que no se puede abrir', async () => {
+    const { ventaId, lineaId } = await ventaDeDos();
+    await funciones(e.cuenta.empresaId, { caja: false, cartera: true, credito: true });
+    const antes = await efectivoGuardado();
+
+    const devuelta = await devolver(e, ventaId, pedidoDeDevolucion([{ lineaId, cantidad: '1' }], entrega()));
+
+    expect(devuelta.estado, JSON.stringify(devuelta.cuerpo)).toBe(201);
+    expect(devuelta.cuerpo).toMatchObject({ entregado: '10.00' });
+    expect(await salidasDelTurno(ventaId)).toEqual([]);
+    expect(await efectivoGuardado()).toBe(antes - 10);
+    const anulada = await anularDevolucion(e, devuelta.cuerpo);
+    expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
+    expect(await efectivoGuardado()).toBe(antes);
   });
 });

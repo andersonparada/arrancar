@@ -11,6 +11,7 @@ import {
   VentaNoSeDevuelve,
 } from '../../../dominio/errores-de-devolucion-de-venta.js';
 import type { PagoPorAnular } from '../../../dominio/anulacion-de-venta.js';
+import type { BajasDeLaDeuda } from '../../../dominio/venta-por-devolver.js';
 import type { SolicitudDeDevolucionDeVenta } from '../../dto/devolucion-de-venta.dto.js';
 import type { VentaPorDevolver } from '../../puertos/puertos-de-devoluciones-de-venta.js';
 
@@ -18,8 +19,11 @@ export interface SituacionDelDinero {
   venta: VentaPorDevolver;
   totalCentavos: number;
   deudaCentavos: number;
-  pagos: readonly PagoPorAnular[];
+  /** Algo de lo cobrado entró con cheque, al vender o abonando la deuda después. */
+  conCheque: boolean;
   conCartera: boolean;
+  /** El dinero sale del turno de la caja que vendió; no, del dinero guardado o de Bancos. */
+  deTurno: boolean;
 }
 
 export interface RepartoDelDinero {
@@ -30,14 +34,15 @@ export interface RepartoDelDinero {
   porLaCartera: boolean;
 }
 
-export const pagadaConCheque = (pagos: readonly PagoPorAnular[]): boolean => pagos.some((pago) => pago.esCheque);
+export const pagadaConCheque = (pagos: readonly PagoPorAnular[], bajas: BajasDeLaDeuda | null): boolean =>
+  pagos.some((pago) => pago.esCheque) || (bajas?.abonadaConCheque ?? false);
 
 export function destinosPosibles(
-  { venta, pagos, conCartera }: Omit<SituacionDelDinero, 'totalCentavos' | 'deudaCentavos'>,
+  { venta, conCheque, conCartera }: Pick<SituacionDelDinero, 'venta' | 'conCheque' | 'conCartera'>,
   chequeConfirmado: boolean,
 ): PosiblesDestinos {
   return {
-    entregar: chequeConfirmado || !pagadaConCheque(pagos),
+    entregar: chequeConfirmado || !conCheque,
     aFavor: venta.clienteId !== null && conCartera,
   };
 }
@@ -58,11 +63,11 @@ function exigirDestino(situacion: SituacionDelDinero, sobrante: number, solicitu
  * devolución de la cartera (la que mira el dinero guardado).
  */
 function pasaPorLaCartera(
-  { venta, conCartera }: SituacionDelDinero,
+  { venta, conCartera, deTurno }: SituacionDelDinero,
   { entregadoCentavos, aFavorCentavos }: Pick<RepartoDelDinero, 'entregadoCentavos' | 'aFavorCentavos'>,
 ): boolean {
   if (venta.clase === 'formal' || venta.cargoId !== null || aFavorCentavos > 0) return true;
-  return venta.claseDeCaja === 'directa' && venta.clienteId !== null && conCartera && entregadoCentavos > 0;
+  return !deTurno && venta.clienteId !== null && conCartera && entregadoCentavos > 0;
 }
 
 /** El dinero baja primero lo que se debe de la venta; el sobrante se entrega o queda a favor. */

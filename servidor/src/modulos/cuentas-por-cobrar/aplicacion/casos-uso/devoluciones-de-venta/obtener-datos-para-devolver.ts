@@ -3,7 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { aTexto, type LineaVendida } from '../../../dominio/devolucion-de-venta.js';
 import { plazoVencido, type PosiblesDestinos } from '../../../dominio/dinero-de-una-devolucion.js';
-import { exigirDevolvible } from '../../../dominio/venta-por-devolver.js';
+import { exigirDeudaSinPerdones, exigirDevolvible } from '../../../dominio/venta-por-devolver.js';
 import type { DependenciasDeDevolverVenta } from '../../apoyo/devoluciones-de-venta/dependencias.js';
 import { destinosPosibles, pagadaConCheque } from '../../apoyo/devoluciones-de-venta/reparto-del-dinero.js';
 import type { DatosParaDevolverDto } from '../../dto/devolucion-de-venta.dto.js';
@@ -47,14 +47,12 @@ export class ObtenerDatosParaDevolver extends CasoDeUsoConFuncion<string, DatosP
 
   /** @throws RecursoNoEncontrado, VentaNoSeDevuelve o DevolucionDeVentaInvalida. */
   protected async correr(operador: Operador, ventaId: string): Promise<DatosParaDevolverDto> {
-    const { devolucionesDeVenta, ventas, paraVender } = this.dependencias;
+    const { devolucionesDeVenta, ventas } = this.dependencias;
     const venta = await devolucionesDeVenta.leerVenta(ventaId);
     if (!venta) throw new RecursoNoEncontrado('La venta');
     exigirDevolvible(venta, await ventas.estaRegularizada(ventaId));
     const lineas = await devolucionesDeVenta.lineasVendidas(ventaId);
-    const pagos = await ventas.pagosPorAnular(ventaId);
-    const conCartera = (await paraVender.funciones())?.cartera ?? false;
-    const posibles = destinosPosibles({ venta, pagos, conCartera }, false);
+    const { conCheque, posibles } = await this.dineroDe(venta);
     return {
       ventaId,
       clase: venta.clase,
@@ -65,9 +63,20 @@ export class ObtenerDatosParaDevolver extends CasoDeUsoConFuncion<string, DatosP
       deudaDeLaVenta: deCentavos(await this.deudaDe(venta)),
       lineas: lineas.map(lineaDto),
       destinosPosibles: listaDe(posibles),
-      pagadaConCheque: pagadaConCheque(pagos),
+      pagadaConCheque: conCheque,
       ...(await this.limitesDe(operador, venta)),
     };
+  }
+
+  /** A dónde puede ir el dinero. @throws VentaNoSeDevuelve */
+  private async dineroDe(venta: VentaPorDevolver) {
+    const { devolucionesDeVenta, ventas, paraVender } = this.dependencias;
+    const pagos = await ventas.pagosPorAnular(venta.id);
+    const conCartera = (await paraVender.funciones())?.cartera ?? false;
+    const bajas = venta.cargoId ? await devolucionesDeVenta.bajasDeLaDeuda(venta.cargoId) : null;
+    if (bajas) exigirDeudaSinPerdones(bajas);
+    const conCheque = pagadaConCheque(pagos, bajas);
+    return { conCheque, posibles: destinosPosibles({ venta, conCheque, conCartera }, false) };
   }
 
   private async limitesDe(operador: Operador, { fecha }: VentaPorDevolver) {

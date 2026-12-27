@@ -10552,6 +10552,11 @@ representante, el plan técnico y las reglas). Hechas las entregas 1 a 7; la 8 (
 - **Dinero:** primero baja la deuda de esa venta; el sobrante se entrega o queda a favor (con cliente y cartera). De una
   venta de turno sale de la misma caja con turno abierto hoy (movimiento `devolucion`); sin caja, del dinero guardado;
   sin caja, con Bancos y sin ser efectivo, cheque o nota de débito, solo con cliente. Cheque sin confirmar: queda a favor.
+- **Deuda que bajó sin dinero:** con un castigo sin recuperar o una diferencia perdonada no se devuelve; se anulan
+  primero. Un recibo con cheque que abonó la deuda pide confirmarlo, igual que el pago al vender.
+- **Caja apagada:** lo de una venta de turno sale como lo de una venta sin caja (dinero guardado o Bancos), sin pedir
+  turno (migración CxC `0047`).
+- **Combos:** tampoco vuelven si un componente está por descargar.
 - **Con factura:** no se registra sin la nota (serie, número, autorización, fecha y total igual a lo devuelto); la anota
   la orden `libro-de-ventas.registrar_nota_de_una_venta` y exige además `dte.transcribir`. **Sin factura:** rebaja
   interna, solo si pasa por la cartera.
