@@ -17350,10 +17350,10 @@ y desde la siguiente planilla; no basta con abrir el disparador.
 
 **Pendiente de PL-EMB-2c.**
 
-- **Defecto anterior, encontrado al probar:** a quien ya no trabaja no se le puede registrar el efectivo (ni pagar en el
-  acto por Bancos) lo de su embargo, porque `descuentos_que_se_devuelven_con_el_finiquito` responde que sí para toda
-  persona sin relación abierta y el servidor lo trata como de quien trabaja (`reintegro_sin_medio`). Contradice la
-  respuesta 6 de §43.18 y la guía. Por eso la prueba de anular el efectivo escribe el reintegro en la base.
+- ~~A quien ya no trabaja no se le podía registrar el efectivo ni pagar en el acto por Bancos lo de su embargo.~~ Corregido
+  al unir (migración `0181`): un embargo solo va con el finiquito si la empresa liquida aquí y la última relación de la
+  persona aún no tiene finiquito aprobado; si no, se paga aparte.
+  El permiso `planilla.descuentos.pagar_reintegros` ya no pide Bancos: sin Bancos nadie podía entregar ese efectivo.
 - Los mensajes de «con otra orden» frenan también cuando la otra orden es vieja y aún tiene dinero sin entregar.
 - Adjuntar el oficio (B8) espera a los archivos protegidos. Recorrer las pantallas en el navegador.
 

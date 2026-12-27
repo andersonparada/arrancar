@@ -84,7 +84,9 @@ export class ReintegroNoEstaPorPagar extends RecursoEnUso {
 export class ReintegroSinPermisoDePagar extends AccesoDenegado {
   override readonly codigo = 'reintegro_sin_permiso_de_pagar';
 
-  constructor() {
-    super('No puede pagar reintegros por Bancos: regístrelo «por banco» para que otra persona lo pague.');
+  constructor(
+    mensaje = 'No puede pagar reintegros por Bancos: regístrelo «por banco» para que otra persona lo pague.',
+  ) {
+    super(mensaje);
   }
 }

@@ -61,7 +61,9 @@ export async function pagarElReintegro(
   return porBancos ? porLosBancos(dependencias, operador, pedido) : conLaPlanilla(dependencias, operador, pedido);
 }
 
-const SIN_EFECTIVO = 'En efectivo solo se devuelve lo de un embargo a quien ya no trabaja aquí, sin Bancos.';
+const SIN_EFECTIVO =
+  'En efectivo solo se devuelve lo de un embargo a quien ya no trabaja aquí, sin Bancos y sin un finiquito pendiente ' +
+  'que lo lleve.';
 
 /** Sin relación vigente y sin un finiquito pendiente que lo lleve. */
 async function esDeQuienYaNoTrabaja(
@@ -80,7 +82,9 @@ const sinLaPlanilla = (pedido: Pedido): Pedido => ({
 });
 
 function enEfectivo({ solicitud, puedePagar }: Pedido): PagoDelReintegro {
-  if (puedePagar === false) throw new ReintegroSinPermisoDePagar();
+  if (puedePagar === false) {
+    throw new ReintegroSinPermisoDePagar('No puede entregar reintegros en efectivo: pídaselo a quien pueda pagarlos.');
+  }
   const recibidoPor = solicitud.recibidoPor?.trim() ?? '';
   if (recibidoPor.length < 3) {
     throw new ReintegroSinMedio('Escriba quién firma de recibido el efectivo.', { campo: 'recibidoPor' });
