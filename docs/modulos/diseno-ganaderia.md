@@ -1288,6 +1288,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-Ea** (HECHO 2026-12-27, servidor y pantallas) | Ovejas, cabras, caballos, burros y mulas por animal. Migración `0027_gan_ea_especies` de Ganadería. Decisiones y pendientes en «GAN-Ea hecho», al final | backend + frontend | GAN-11, GAN-12 | — |
 | **GAN-Eb1** (HECHO 2026-12-27, servidor E-b1 a E-b4, sin pantallas y sin ofrecerse) | Lotes por cabezas: libro diario, muertes con tope, pasar cabezas, sanidad y retiro del lote, compra, venta y baja. Migraciones `0029` a `0031` de Ganadería. Decisiones y pendientes en «GAN-Eb1 hecho», al final | backend | GAN-Ea | — |
 | **GAN-Eb5** (HECHO 2026-12-27, servidor E-b5 a E-b7, sin pantallas) | Traslado y conteo de lotes por cabezas, los lotes en los reportes del hato, mortalidad en la ficha, columnas de Excel y lo pendiente de GAN-Eb1. Sin migración ni permisos nuevos. Decisiones y pendientes en «GAN-Eb5 hecho», al final | backend | GAN-Eb1 | — |
+| **GAN-Eb8** (HECHO 2026-12-27, pantallas E-b7 y E-b8 y publicación) | Muertes del día, ficha del lote por cabezas, manejo del lote, compra, venta, baja, traslado, conteo, «En retiro» y topes en Configuración. Publica `muertes.crear`, `lotes.anular` y los topes; migración `0032` de reparto. Decisiones y pendientes en «GAN-Eb8 hecho», al final | frontend | GAN-Eb5 | — |
 | GAN-E… | Segunda fase: otras especies y lotes con cabezas sin identificar (§22.9). Pendiente de GAN-11v: la prolificidad de cada especie (lechones o crías por parto) junto a «crías vivas ÷ vientres», las categorías de cría al pie y de vientre de cada especie (`CRIAS_AL_PIE` y `esVientre` solo conocen bovinos y búfalos) y las reglas de categoría contra la edad de las demás | todos | GAN-11, GAN-12 | GP-17 a GP-20 |
 
 **GAN-1e (no aplica, 2026-12-08).** GAN-1 se unió ya con §22.4 (`dominio/especies.ts`, `enSql` en el core, `check` de las nueve especies, configuración por especie sin las claves viejas, que una prueba vigila), así que no hay ajuste que programar y ninguna empresa guardó valores de las claves viejas. GP-10 (régimen pecuario y leche procesada opcionales por empresa) no toca GAN-1: lo contempla el diseño de GA-2 (GAV-0d).
@@ -3116,3 +3117,32 @@ Pendientes:
   días distintos, usar una clave nueva en cada captura y mostrar el estado del documento devuelto.
 - El Excel no trae propietario ni porcentaje: un lote ajeno o en sociedad se crea en la pantalla.
 - El reintento de compra o venta sigue sin comparar precio ni comprador (decidido en GAN-Eb1).
+
+## GAN-Eb8 hecho (2026-12-27)
+
+Pantallas de E-b7 y E-b8 del plan `planes-2026-12-26/GAN-E.md`. Se publican `ganaderia.muertes.crear`,
+`ganaderia.lotes.anular` y las variables de topes; la migración `0032_gan_eb8_permisos_de_lotes` da los permisos, en
+roles y en permisos directos, a quien tenía `bajas.crear` y `bajas.anular`. La siguiente de Ganadería es la `0033`.
+
+Lo que se decidió:
+
+- «Muertes del día» tiene ruta y menú propios: tocar el lote, escribir los números y guardar, sin confirmación y con el
+  resumen a la vista. La causa se pide solo cuando el servidor dice que se pasó el tope. El menú no sale en una empresa
+  sin especies de cabezas.
+- Cada captura lleva una clave nueva; reintentar lo mismo (se cayó la señal) repite la clave.
+- La ficha de un lote por cabezas cambia los botones de animales y pesos por saldos, mortalidad, libro con anular,
+  entrada, pasar, aplicar, vender, dar de baja y llevar a otra finca.
+- Compra, venta y baja ofrecen «Cabezas de lotes» solo si hay lotes por cabezas. La manga no los ofrece.
+- El conteo deja contar por lote y confirmar cada faltante (baja) o sobrante (alta).
+- El menú puede mirar una variable de la sesión (`FiltroMenu.config`, en el core del cliente).
+- Se corrigió en el servidor un fallo de GAN-Eb5: anular un traslado de animales ya movidos respondía
+  `lote_fuera_de_la_vista` en vez de `traslado_no_es_el_ultimo`.
+
+Pendientes:
+
+- El servidor no lista las aplicaciones de un lote: en pantalla no se ven ni se pueden anular o eliminar.
+- «Muertes del día» pide además `ganaderia.lotes.ver`; la migración no lo reparte. Quien tenía `bajas.crear` sin ver
+  lotes no ve el menú.
+- El Excel sigue sin propietario ni porcentaje.
+- Falta la prueba de punta a punta en el celular (GAN-EQA) y que el agrónomo y el ganadero vean las pantallas.
+- E-b9 (instalaciones) no se hizo.
