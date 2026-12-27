@@ -48,8 +48,10 @@ export function resumenDeLaAccion(
     return lote.cabezas > 0
       ? `El lote «${lote.nombre}» todavía tiene ${cabezas(lote.cabezas)}: para cerrarlo primero hay que sacarlos o moverlos.`
       : `El lote «${lote.nombre}» queda cerrado y ya no recibe animales; podrá reabrirlo si hace falta.`;
-  if (accion === 'sacar')
-    return `Saldrán ${cabezas(animales.salen.length)} de «${lote.nombre}»; quedan en su finca, sin lote.`;
+  if (accion === 'sacar') {
+    const [salen, quedan] = animales.salen.length === 1 ? ['Saldrá', 'queda'] : ['Saldrán', 'quedan'];
+    return `${salen} ${cabezas(animales.salen.length)} de «${lote.nombre}»; ${quedan} en su finca, sin lote.`;
+  }
   const deOtro = enOtroLote(animales.entran, lote.id);
   const base = `Entrarán ${cabezas(animales.entran.length)} a «${lote.nombre}».`;
   return deOtro ? `${base} ${deOtro} salen de su lote actual.` : base;

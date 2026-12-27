@@ -10,10 +10,11 @@ import {
   detalleDeParto,
   detalleDeServicio,
 } from '../../composables/reproduccion/detalles-de-reproduccion';
+import type { Especie } from '../../composables/especies';
 import type { Diagnostico, Parto, ReproduccionDeLaHembra, Servicio } from '../../servicios/reproduccion.api';
 
 /** La historia de la hembra: servicios, diagnósticos y partos, lo más reciente arriba, con eliminar y anular según permiso. */
-const props = defineProps<{ reproduccion: ReproduccionDeLaHembra }>();
+const props = defineProps<{ reproduccion: ReproduccionDeLaHembra; especie: Especie }>();
 const emit = defineEmits<{
   eliminarServicio: [servicio: Servicio];
   eliminarDiagnostico: [diagnostico: Diagnostico];
@@ -35,7 +36,7 @@ const partos = computed(() => recientes(props.reproduccion.partos));
         <li v-for="servicio in servicios" :key="servicio.id" class="flex items-start justify-between gap-2 py-2">
           <div class="min-w-0 text-sm">
             <p class="font-medium">{{ formatearFecha(servicio.fecha) }}</p>
-            <p class="text-tierra-600 dark:text-tierra-300">{{ detalleDeServicio(servicio) }}</p>
+            <p class="text-tierra-600 dark:text-tierra-300">{{ detalleDeServicio(servicio, especie) }}</p>
           </div>
           <BotonBase
             v-permiso="'ganaderia.reproduccion.eliminar'"

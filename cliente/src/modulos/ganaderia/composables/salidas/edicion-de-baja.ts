@@ -89,10 +89,10 @@ export function datosDeBaja(edicion: EdicionDeBaja, enKilos: (texto: string) => 
 
 /** La frase que explica qué va a pasar al guardar, para verla antes de confirmar. */
 export function resumenDeBaja(edicion: EdicionDeBaja): string {
-  const animal = edicion.animalTexto || 'el animal';
+  const aQuien = edicion.animalTexto ? `a ${edicion.animalTexto}` : 'al animal';
   const como = edicion.tipo ? NOMBRES_DE_TIPO_DE_BAJA[edicion.tipo].toLowerCase() : 'baja';
   return (
-    `Se dará de baja a ${animal} por ${como}: sale del hato y se cierran su ubicación, su lote y su lactancia. ` +
+    `Se dará de baja ${aQuien} por ${como}: sale del hato y se cierran su ubicación, su lote y su lactancia. ` +
     'Si fue un error, la baja se puede anular.'
   );
 }

@@ -19,7 +19,12 @@ const { opciones, buscar, recordarElegido } = usarBuscadorDeAnimales(
   toRef(elegido),
   () => props.textoActual,
 );
-watch(elegido, recordarElegido);
+/** Cómo se lee el elegido, para quien necesite nombrarlo (una confirmación antes de guardar). */
+const emit = defineEmits<{ texto: [texto: string] }>();
+watch(elegido, (id) => {
+  recordarElegido();
+  emit('texto', opciones.value.find((opcion) => opcion.valor === id && id !== null)?.texto ?? '');
+});
 </script>
 
 <template>

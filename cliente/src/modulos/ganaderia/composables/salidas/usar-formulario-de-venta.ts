@@ -38,6 +38,10 @@ interface ContextoDeVenta {
   enviar: (accion: () => Promise<void>) => Promise<boolean>;
 }
 
+/** El cliente elegido; sin elegir, la lista trae «Sin elegir», que no es el nombre del comprador. */
+const nombreDelCliente = (terceros: { valor: string | null; texto: string }[], id: string | null): string | null =>
+  id ? (terceros.find((tercero) => tercero.valor === id)?.texto ?? null) : null;
+
 /** Pide confirmar la primera vez; con el forzado ya explicado en pantalla, no repite la pregunta. */
 const confirmarVenta = (c: ContextoDeVenta): Promise<boolean> | boolean =>
   c.edicion.value.pideForzar ||
@@ -76,7 +80,7 @@ export function usarFormularioDeVenta(animalId: string | null) {
   ]);
   onMounted(() => marcarAnimalDeLaRuta(edicion.value, animalId));
 
-  const comprador = () => catalogos.terceros.value.find((t) => t.valor === edicion.value.clienteId)?.texto ?? null;
+  const comprador = () => nombreDelCliente(catalogos.terceros.value, edicion.value.clienteId);
   const falta = computed(() => Object.values(erroresDeVenta(edicion.value, unidad.enKilos))[0] ?? '');
   const guardar = () => registrarVenta({ edicion, enKilos: unidad.enKilos, comprador, forzado, errores, enviar });
 

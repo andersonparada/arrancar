@@ -114,15 +114,17 @@ export interface NombresDelTraslado {
   fecha: string;
 }
 
+const cuantos = (cantidad: number): string => `${cantidad} ${cantidad === 1 ? 'animal' : 'animales'}`;
+
 /** El resumen que se muestra antes de confirmar: qué se mueve, de dónde, a dónde y desde cuándo. */
 export function resumenDelTraslado(cantidad: number, nombres: NombresDelTraslado, cruzaDeFinca: boolean): string {
-  const que = nombres.lote
-    ? `el lote «${nombres.lote}» (${cantidad} ${cantidad === 1 ? 'animal' : 'animales'})`
-    : `${cantidad} ${cantidad === 1 ? 'animal' : 'animales'}`;
+  const que = nombres.lote ? `el lote «${nombres.lote}» (${cuantos(cantidad)})` : cuantos(cantidad);
   const desde = nombres.origen ? ` de «${nombres.origen}»` : '';
   const aDonde = nombres.potrero ? `«${nombres.destino}», potrero «${nombres.potrero}»` : `«${nombres.destino}»`;
-  const base = `Se moverá ${que}${desde} a ${aDonde}, desde el ${nombres.fecha}.`;
+  // Con lote se habla del lote (singular); sin él, de los animales.
+  const [mueve, sale] = !nombres.lote && cantidad !== 1 ? ['moverán', 'Salen'] : ['moverá', 'Sale'];
+  const base = `Se ${mueve} ${que}${desde} a ${aDonde}, desde el ${nombres.fecha}.`;
   return cruzaDeFinca
-    ? `${base} Sale de una finca a otra: el sistema le recordará la guía de movilización si no la anota.`
+    ? `${base} ${sale} de una finca a otra: el sistema le recordará la guía de movilización si no la anota.`
     : base;
 }

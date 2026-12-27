@@ -37,6 +37,10 @@ export const tituloDeConteo = (conteo: Pick<Conteo, 'localidadNombre' | 'fecha'>
 /** La diferencia con su signo: «+2», «-3» o «0». */
 export const textoDeDiferencia = (diferencia: number): string => (diferencia > 0 ? `+${diferencia}` : `${diferencia}`);
 
+/** «Faltan 3», «Sobran 2» o «Cuadra»: la palabra ya dice el signo. */
+export const rotuloDeDiferencia = (clase: ClaseDeDiferencia, diferencia: number): string =>
+  clase === 'cuadra' ? NOMBRES_DE_CLASE.cuadra : `${NOMBRES_DE_CLASE[clase]} ${Math.abs(diferencia)}`;
+
 /** Los datos de un conteo para su tarjeta o su ficha; el motivo solo si se anuló. */
 export function detallesDeConteo(conteo: Conteo | FichaDeConteo): DetalleDeRegistro[] {
   const base: DetalleDeRegistro[] = [

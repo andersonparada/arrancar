@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { bajaNueva, datosDeBaja, erroresDeBaja, pideCausa, pideDetalle, puedeEstarEnRetiro } from './edicion-de-baja';
+import {
+  bajaNueva,
+  datosDeBaja,
+  erroresDeBaja,
+  pideCausa,
+  pideDetalle,
+  puedeEstarEnRetiro,
+  resumenDeBaja,
+} from './edicion-de-baja';
 
 const enKilos = (texto: string) => Number(texto) / 2;
 
@@ -30,5 +38,13 @@ describe('edición de la baja', () => {
     const datos = datosDeBaja({ ...base, causa: 'otra' }, enKilos);
     expect(datos?.pesoKg).toBe('50.00');
     expect(datos?.causa).toBeNull();
+  });
+});
+
+describe('resumen de la baja', () => {
+  it('nombra al animal y, si no sabe su nombre, no escribe «a el»', () => {
+    const baja = { ...bajaNueva(null, '2026-01-01'), tipo: 'muerte' as const };
+    expect(resumenDeBaja({ ...baja, animalTexto: 'S-B3' })).toContain('Se dará de baja a S-B3 por muerte');
+    expect(resumenDeBaja(baja)).toContain('Se dará de baja al animal por muerte');
   });
 });

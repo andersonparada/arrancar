@@ -6,6 +6,7 @@ import {
   mensajeDeCierre,
   queFaltaParaCerrar,
   resumenDeDiferencia,
+  rotuloDeDiferencia,
   textoDeDiferencia,
 } from './textos-de-conteos';
 
@@ -64,5 +65,13 @@ describe('textos de conteos', () => {
     expect(queFaltaParaCerrar(true, 3)).toContain('Guarde');
     expect(queFaltaParaCerrar(false, 0)).toContain('Escriba');
     expect(queFaltaParaCerrar(false, 2)).toBe('');
+  });
+});
+
+describe('rotuloDeDiferencia', () => {
+  it('no repite el signo que ya dice la palabra', () => {
+    expect(rotuloDeDiferencia('faltante', -3)).toBe('Faltan 3');
+    expect(rotuloDeDiferencia('sobrante', 2)).toBe('Sobran 2');
+    expect(rotuloDeDiferencia('cuadra', 0)).toBe('Cuadra');
   });
 });

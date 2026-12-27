@@ -88,6 +88,7 @@ async function eliminar(): Promise<void> {
         v-else-if="pestana === 'reproduccion'"
         :animal-id="animalId"
         :rotulo="tituloDeAnimal(ficha)"
+        :especie="ficha.especie"
       />
       <PestanaDeSanidad v-else-if="pestana === 'sanidad'" :animal-id="animalId" :especie="ficha.especie" />
       <PestanaDeLeche v-else :animal-id="animalId" />

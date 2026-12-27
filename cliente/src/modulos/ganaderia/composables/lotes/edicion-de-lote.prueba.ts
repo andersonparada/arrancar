@@ -99,7 +99,7 @@ describe('resumen de las acciones del lote', () => {
 
   it('sacar cuenta los marcados', () => {
     expect(resumenDeLaAccion('sacar', lote, { salen: ['a1'], entran: [] })).toBe(
-      'Saldrán 1 animal de «Levante 1»; quedan en su finca, sin lote.',
+      'Saldrá 1 animal de «Levante 1»; queda en su finca, sin lote.',
     );
   });
 

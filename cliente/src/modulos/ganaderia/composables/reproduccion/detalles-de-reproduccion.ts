@@ -1,5 +1,7 @@
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { Diagnostico, Parto, Servicio } from '../../servicios/reproduccion.api';
+import type { Especie } from '../especies';
+import { soloBovinos } from '../textos-por-especie';
 import {
   NOMBRES_DE_METODO_DE_DIAGNOSTICO,
   NOMBRES_DE_RESULTADO,
@@ -7,10 +9,14 @@ import {
   NOMBRES_DE_TIPO_DE_SERVICIO,
 } from './textos-de-reproduccion';
 
-/** Lo que se lee de un servicio en la historia: el tipo y, si se sabe, el toro. */
-export function detalleDeServicio(servicio: Servicio): string {
-  const toro = servicio.toroArete ? `toro ${servicio.toroArete}` : servicio.toroExterno;
-  return [NOMBRES_DE_TIPO_DE_SERVICIO[servicio.tipo], toro].filter(Boolean).join(' · ');
+/**
+ * Lo que se lee de un servicio en la historia: el tipo y, si se sabe, el padre. Solo en bovinos y búfalos es un «toro»;
+ * en las demás especies (una yegua puede ser de un caballo o de un burro) se dice «macho».
+ */
+export function detalleDeServicio(servicio: Servicio, especie: Especie): string {
+  const padre = soloBovinos([especie]) ? 'toro' : 'macho';
+  const macho = servicio.toroArete ? `${padre} ${servicio.toroArete}` : servicio.toroExterno;
+  return [NOMBRES_DE_TIPO_DE_SERVICIO[servicio.tipo], macho].filter(Boolean).join(' · ');
 }
 
 /** Lo que se lee de un diagnóstico: el resultado, los días de gestación y la fecha probable de parto. */

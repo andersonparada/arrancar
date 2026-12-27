@@ -230,5 +230,6 @@ export function resumenDeCompra(edicion: EdicionDeCompra, nombres: NombresDeLaCo
   const potrero = nombres.potrero ? `, potrero ${nombres.potrero}` : '';
   const finca = nombres.finca ? ` a la finca ${nombres.finca}${potrero}` : '';
   const cuantos = frasePorSexo(hembras, machos);
-  return `Se darán de alta ${cuantosAnimales(edicion.animales.length)} (${cuantos}) comprados a ${vendedor}${finca}.`;
+  const [verbo, comprados] = edicion.animales.length === 1 ? ['Se dará', 'comprado'] : ['Se darán', 'comprados'];
+  return `${verbo} de alta ${cuantosAnimales(edicion.animales.length)} (${cuantos}) ${comprados} a ${vendedor}${finca}.`;
 }

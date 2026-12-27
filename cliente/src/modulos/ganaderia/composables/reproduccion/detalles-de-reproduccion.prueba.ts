@@ -8,11 +8,16 @@ describe('la historia de la hembra', () => {
 
   it('el servicio dice el tipo y el toro (propio o ajeno)', () => {
     const base = { tipo: 'monta_natural', toroArete: null, toroExterno: null } as Servicio;
-    expect(detalleDeServicio(base)).toBe('Monta natural');
-    expect(detalleDeServicio({ ...base, toroArete: '88' })).toBe('Monta natural · toro 88');
-    expect(detalleDeServicio({ ...base, tipo: 'inseminacion', toroExterno: 'Pajilla 3' })).toBe(
+    expect(detalleDeServicio(base, 'bovino')).toBe('Monta natural');
+    expect(detalleDeServicio({ ...base, toroArete: '88' }, 'bovino')).toBe('Monta natural · toro 88');
+    expect(detalleDeServicio({ ...base, tipo: 'inseminacion', toroExterno: 'Pajilla 3' }, 'bovino')).toBe(
       'Inseminación · Pajilla 3',
     );
+  });
+
+  it('fuera de bovinos y búfalos no llama toro al padre', () => {
+    const base = { tipo: 'monta_natural', toroArete: 'Pancho', toroExterno: null } as Servicio;
+    expect(detalleDeServicio(base, 'equino')).toBe('Monta natural · macho Pancho');
   });
 
   it('el diagnóstico dice resultado, método y días', () => {

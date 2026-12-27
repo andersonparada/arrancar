@@ -107,8 +107,9 @@ export const ventaDeVariasFincas = (edicion: EdicionDeVenta): boolean => hayVari
 export function resumenDeVenta(edicion: EdicionDeVenta, comprador: string | null): string {
   const quien = comprador ?? (edicion.cliente.trim() || 'el comprador');
   const cuantos = cuantosAnimales(edicion.animales.length);
+  const [venta, salida] = edicion.animales.length === 1 ? ['Se venderá', 'saldrá'] : ['Se venderán', 'saldrán'];
   return (
-    `Se venderán ${cuantos} a ${quien} y saldrán del hato. ` +
+    `${venta} ${cuantos} a ${quien} y ${salida} del hato. ` +
     'La ley pide el documento de la venta al entregar el ganado: si todavía no lo tiene, la venta queda en Pendientes hasta que lo ligue.'
   );
 }

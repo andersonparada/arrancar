@@ -46,7 +46,7 @@ describe('edición de la compra', () => {
   });
   it('el resumen dice los sexos y el vendedor', () => {
     const texto = resumenDeCompra(lista(), { finca: 'La Esperanza', vendedor: null });
-    expect(texto).toContain('1 animal (1 hembra) comprados a Don Luis a la finca La Esperanza');
+    expect(texto).toContain('1 animal (1 hembra) comprado a Don Luis a la finca La Esperanza');
   });
   it('manda el potrero en cada animal y lo exige si la empresa lo pide', () => {
     expect(erroresDeCompra(lista(), enKilos, true).parcelaId).toContain('potrero');

@@ -3,7 +3,7 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { nombreDeCategoria, NOMBRES_DE_PROPIEDAD } from '../../composables/animales/textos-de-animales';
 import { potreroDelCorte } from '../../composables/conteos/alcance-de-conteo';
-import { NOMBRES_DE_CLASE, resumenDeDiferencia, textoDeDiferencia } from '../../composables/conteos/textos-de-conteos';
+import { resumenDeDiferencia, rotuloDeDiferencia } from '../../composables/conteos/textos-de-conteos';
 import { NOMBRES_DE_ESPECIE } from '../../composables/especies';
 import type { FichaDeConteo, LineaDeConteo } from '../../servicios/conteos.api';
 
@@ -49,7 +49,7 @@ const ordenadas = (): LineaDeConteo[] => [...props.ficha.lineas].sort((a, b) => 
           </p>
         </div>
         <InsigniaBase v-if="linea.clase && linea.diferencia !== null" :tono="tonos[linea.clase]">
-          {{ NOMBRES_DE_CLASE[linea.clase] }} {{ linea.clase === 'cuadra' ? '' : textoDeDiferencia(linea.diferencia) }}
+          {{ rotuloDeDiferencia(linea.clase, linea.diferencia) }}
         </InsigniaBase>
       </li>
     </ul>

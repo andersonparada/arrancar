@@ -53,6 +53,7 @@ const etiquetaDeDetalle = computed(
         :texto-actual="edicion.animalTexto"
         requerido
         :error="errores.animalId"
+        @texto="(texto) => (edicion.animalTexto = texto)"
       />
       <p class="mt-2 text-sm text-tierra-600 dark:text-tierra-300">
         Para una venta use «Ventas de ganado»: allí queda el documento y el comprador.

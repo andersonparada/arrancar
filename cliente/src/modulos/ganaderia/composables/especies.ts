@@ -2,13 +2,13 @@
 export const NOMBRES_DE_ESPECIE = {
   bovino: 'Bovinos',
   bubalino: 'Búfalos',
-  porcino: 'Porcinos',
-  ovino: 'Ovinos',
-  caprino: 'Caprinos',
+  porcino: 'Cerdos',
+  ovino: 'Ovejas',
+  caprino: 'Cabras',
   ave: 'Aves',
-  equino: 'Equinos',
-  asnal: 'Asnos',
-  mular: 'Mulas',
+  equino: 'Caballos',
+  asnal: 'Burros',
+  mular: 'Mulas y machos',
 } as const;
 
 export type Especie = keyof typeof NOMBRES_DE_ESPECIE;

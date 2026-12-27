@@ -84,6 +84,8 @@ describe('mover animales', () => {
     expect(resumenDelTraslado(1, { ...nombres, lote: null, potrero: null }, false)).toBe(
       'Se moverá 1 animal de «La Loma» a «El Río», desde el 09/12/2026.',
     );
+    expect(resumenDelTraslado(2, { ...nombres, lote: null }, true)).toContain('Se moverán 2 animales');
+    expect(resumenDelTraslado(2, { ...nombres, lote: null }, true)).toContain('Salen de una finca a otra');
   });
 
   it('si la empresa lo pide, falta el potrero de destino', () => {
