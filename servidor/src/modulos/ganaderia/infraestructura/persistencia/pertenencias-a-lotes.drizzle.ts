@@ -6,6 +6,7 @@ import type { PertenenciasALotes } from '../../aplicacion/puertos/pertenencias-a
 import type { HistoriaDelLote } from '../../dominio/errores-de-lotes.js';
 import type { AnimalParaLote } from '../../dominio/pertenencia-a-lote.js';
 import { animales } from './animales.tablas.js';
+import { areteONombre } from './arete-o-nombre.js';
 import { ubicaciones } from './historiales-de-animales.tablas.js';
 import { animalesEnLotes } from './pertenencias-a-lotes.tablas.js';
 
@@ -16,7 +17,7 @@ export class PertenenciasALotesDrizzle implements PertenenciasALotes {
     return transaccionEnCurso()
       .select({
         id: animales.id,
-        arete: animales.arete,
+        arete: areteONombre(animales),
         especie: animales.especie,
         estado: animales.estado,
         localidadId: animales.localidadId,

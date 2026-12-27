@@ -13,6 +13,7 @@ import type {
 } from '../../aplicacion/dto/animal.dto.js';
 import type { ConsultasAnimales } from '../../aplicacion/puertos/consultas-animales.js';
 import { animales } from './animales.tablas.js';
+import { areteONombre } from './arete-o-nombre.js';
 import { historialesDeLaFicha } from './historiales-de-la-ficha.drizzle.js';
 import { propiedadesDeAnimales } from './historiales-de-animales.tablas.js';
 import { fierros } from './fierros.tablas.js';
@@ -39,9 +40,9 @@ const columnas = {
   fechaDeNacimiento: animales.fechaDeNacimiento,
   nacimientoEstimado: animales.nacimientoEstimado,
   madreId: animales.madreId,
-  madreArete: madre.arete,
+  madreArete: areteONombre(madre),
   padreId: animales.padreId,
-  padreArete: padre.arete,
+  padreArete: areteONombre(padre),
   padreExterno: animales.padreExterno,
   proposito: animales.proposito,
   categoria: animales.categoria,

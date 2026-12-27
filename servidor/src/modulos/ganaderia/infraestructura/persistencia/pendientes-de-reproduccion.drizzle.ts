@@ -14,7 +14,7 @@ const columnasDeCria = {
   id: animales.id,
   arete: areteONombre(animales),
   nombre: animales.nombre,
-  madreArete: madre.arete,
+  madreArete: areteONombre(madre),
   especie: animales.especie,
   sexo: animales.sexo,
   categoria: animales.categoria,

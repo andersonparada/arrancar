@@ -9,7 +9,7 @@ import type { Sexo } from '../../servicios/animales.api';
 /**
  * Los animales que entran por la compra, uno por fila: arete (y nombre, en caballos, burros y mulas) y sexo. Con Enter en el arete se abre otra fila del mismo
  * sexo, para escribir una tanda sin soltar el teclado; «Agregar varios» abre de golpe las que hagan falta.
- * Con nombre, en el celular la fila se parte en dos renglones: arete y nombre arriba, sexo y quitar abajo.
+ * En el celular la fila se parte en dos renglones: arete (y nombre) arriba, sexo y quitar abajo.
  */
 defineProps<{ error?: string; conNombre: boolean }>();
 const emit = defineEmits<{ agregar: [cantidad: number, sexo: Sexo]; quitar: [clave: number] }>();
@@ -54,15 +54,10 @@ const agregarVarias = () => emit('agregar', Number(cantidad.value) || 0, sexoDeL
       ref="lista"
       class="max-h-96 divide-y divide-tierra-200 overflow-y-auto rounded-xl border border-tierra-200 dark:divide-tierra-700 dark:border-tierra-700"
     >
-      <li
-        v-for="(fila, indice) in filas"
-        :key="fila.clave"
-        class="flex items-end gap-2 p-2"
-        :class="{ 'flex-wrap sm:flex-nowrap': conNombre }"
-      >
+      <li v-for="(fila, indice) in filas" :key="fila.clave" class="flex flex-wrap items-end gap-2 p-2 sm:flex-nowrap">
         <span class="w-7 shrink-0 pb-3 text-right text-sm text-tierra-500">{{ indice + 1 }}</span>
-        <!-- En el celular, con nombre, los dos campos llenan el renglón que deja el número (w-7 y la separación). -->
-        <div class="flex min-w-0 flex-1 gap-2" :class="{ 'basis-[calc(100%-2.25rem)] sm:basis-0': conNombre }">
+        <!-- En el celular los campos llenan el renglón que deja el número (w-7 y la separación). -->
+        <div class="flex min-w-0 flex-1 basis-[calc(100%-2.25rem)] gap-2 sm:basis-0">
           <div class="min-w-0 flex-1">
             <CampoTexto
               v-model="fila.arete"
@@ -82,11 +77,7 @@ const agregarVarias = () => emit('agregar', Number(cantidad.value) || 0, sexoDeL
             />
           </div>
         </div>
-        <fieldset
-          class="flex shrink-0 gap-1"
-          :class="{ 'ml-auto sm:ml-0': conNombre }"
-          :aria-label="`Sexo del animal ${indice + 1}`"
-        >
+        <fieldset class="ml-auto flex shrink-0 gap-1 sm:ml-0" :aria-label="`Sexo del animal ${indice + 1}`">
           <label
             v-for="opcion in SEXOS"
             :key="opcion.valor"

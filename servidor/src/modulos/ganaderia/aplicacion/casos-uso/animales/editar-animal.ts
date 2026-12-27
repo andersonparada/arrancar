@@ -29,8 +29,7 @@ const CAMPOS_QUE_FIJAN_LA_CATEGORIA = [
 const cambiaLoQueFijaLaCategoria = (anterior: FichaDeAnimalDto, solicitud: SolicitudDeEdicionDeAnimal): boolean =>
   CAMPOS_QUE_FIJAN_LA_CATEGORIA.some((campo) => anterior[campo] !== solicitud[campo]);
 
-/** La madre y el padre solo se vuelven a leer si cambiaron: el animal puede ver una finca y su madre estar en otra. */
-/** La madre y el padre se revisan si cambian, o los dos si cambia la especie del animal. */
+/** La madre y el padre se revisan si cambian (el animal puede estar en una finca y su madre en otra) o si cambia su especie. */
 const referenciasQueCambiaron = (solicitud: SolicitudDeEdicionDeAnimal, anterior: FichaDeAnimalDto) => {
   const todas = solicitud.especie !== anterior.especie;
   return {

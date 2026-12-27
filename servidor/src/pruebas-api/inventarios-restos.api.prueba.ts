@@ -83,6 +83,16 @@ describe('lo que se rechaza y lo que se avisa', () => {
     expect(completa.cuerpo.error.codigo).toBe('linea_con_recepciones');
   });
 
+  it('con una parte compensada por la nota y nada recibido, la línea entera no se descarta', async () => {
+    const { lineaId } = await comprarYRecibir(e, null);
+    const nota = await notaDe(e, lineaId);
+    await descartarResto(e, lineaId, { causa: 'nota_de_credito', lineaCompensadaId: nota.lineaId });
+
+    const entera = await e.cuenta.propietario.post(`${RUTA_POR_RECIBIR}/${lineaId}/descartar`, { motivo: 'Prueba' });
+
+    expect(entera.cuerpo.error.codigo).toBe('linea_con_restos');
+  });
+
   it('rebajar el costo con mercadería por recibir avisa de «Nunca llegó»', async () => {
     const { lineaId } = await comprarYRecibir(e);
     const nota = await notaDe(e, lineaId);
@@ -94,6 +104,15 @@ describe('lo que se rechaza y lo que se avisa', () => {
 
     expect(rebaja.estado, JSON.stringify(rebaja.cuerpo)).toBe(201);
     expect(rebaja.cuerpo.avisos.join(' ')).toContain('«Nunca llegó»');
+  });
+
+  it('dos usuarios descartan a la vez el mismo resto: solo pasa uno', async () => {
+    const { lineaId } = await comprarYRecibir(e);
+
+    const respuestas = await Promise.all([1, 2].map(() => pedirResto(e, lineaId, { causa: 'gasto' })));
+
+    expect(respuestas.filter((r) => r.estado < 300)).toHaveLength(1);
+    expect(await descartadas(lineaId)).toHaveLength(1);
   });
 
   it('dos usuarios descartan y reciben a la vez: nunca pasa del costo', async () => {

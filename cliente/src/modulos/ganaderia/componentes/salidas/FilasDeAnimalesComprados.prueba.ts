@@ -10,17 +10,18 @@ const pintar = (conNombre: boolean) =>
 const clasesDeLaFila = (html: string) => /<li class="([^"]*)"/.exec(html)![1]!.split(' ');
 
 describe('las filas de los animales comprados en un celular', () => {
-  it('con nombre, la fila se parte: arete y nombre llenan un renglón y el sexo baja', async () => {
-    const html = await pintar(true);
-    expect(clasesDeLaFila(html)).toEqual(expect.arrayContaining(['flex-wrap', 'sm:flex-nowrap']));
-    expect(html).toContain('basis-[calc(100%-2.25rem)]');
-    expect(html).toContain('sm:basis-0');
-  });
+  it.each([true, false])(
+    'la fila se parte: los campos llenan un renglón y el sexo baja (con nombre: %s)',
+    async (conNombre) => {
+      const html = await pintar(conNombre);
+      expect(clasesDeLaFila(html)).toEqual(expect.arrayContaining(['flex-wrap', 'sm:flex-nowrap']));
+      expect(html).toContain('basis-[calc(100%-2.25rem)]');
+      expect(html).toContain('sm:basis-0');
+    },
+  );
 
-  it('sin nombre (bovinos y búfalos) sigue en un solo renglón', async () => {
-    const html = await pintar(false);
-    expect(clasesDeLaFila(html)).not.toContain('flex-wrap');
-    expect(html).not.toContain('basis-[calc');
-    expect(html).not.toContain('ml-auto');
+  it('el nombre solo se pide en caballos, burros y mulas', async () => {
+    expect(await pintar(true)).toContain('Nombre');
+    expect(await pintar(false)).not.toContain('Nombre');
   });
 });
