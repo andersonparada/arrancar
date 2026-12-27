@@ -8811,3 +8811,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   retenido, y lo frenado se puede pasar a la orden que una resolución favorece, con segunda persona, pago aparte y partida
   (Planilla `0169` a `0172`, sin permisos nuevos). El resto pasó a PL-EMB-2b. Falta validar la partida con el contador.
   Detalle en `docs/modulos/diseno-planilla.md` §43.17.
+- **2026-12-27 — Inventarios INV-5f.** Lo que nunca llegó de una compra se descarta como resto (con nota de crédito, como
+  gasto, contra los saldos iniciales o sin soporte) y se devuelve; «Aplicar la nota» reemplaza a devolver y rebajar y
+  pregunta qué cubre. Migración `0040` de Inventarios, sin permisos nuevos. Detalle en
+  `docs/modulos/diseno-inventarios.md`, «INV-5f programado».
