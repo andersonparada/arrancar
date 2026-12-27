@@ -211,6 +211,18 @@ export class MovimientoDeCaja extends Entidad<MovimientoDeCajaId> {
     this.propiedades = { ...this.propiedades, estado: 'anulada' };
   }
 
+  /**
+   * La salida de una devolución de mercadería se deshace junto con ella, mientras su turno siga abierto.
+   * @throws MovimientoYaAnulado, MovimientoNoSeAnula si no es una devolución de mercadería.
+   */
+  anularConSuDevolucion(): void {
+    if (this.propiedades.estado === 'anulada') throw new MovimientoYaAnulado();
+    if (!this.propiedades.devolucionDeVentaId) {
+      throw new MovimientoNoSeAnula('Solo la salida de una devolución de mercadería se anula con ella.');
+    }
+    this.propiedades = { ...this.propiedades, estado: 'anulada' };
+  }
+
   instantanea(): Readonly<PropiedadesDeMovimiento> {
     return { ...this.propiedades };
   }

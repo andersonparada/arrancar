@@ -7,6 +7,7 @@ import {
   ListarDevolucionesDeVenta,
   ObtenerDevolucionDeVenta,
 } from '../aplicacion/casos-uso/devoluciones-de-venta/leer-devoluciones-de-venta.js';
+import { AnularDevolucionDeVenta } from '../aplicacion/casos-uso/devoluciones-de-venta/anular-devolucion-de-venta.js';
 import { ObtenerDatosParaDevolver } from '../aplicacion/casos-uso/devoluciones-de-venta/obtener-datos-para-devolver.js';
 import { RegistrarDevolucionDeVenta } from '../aplicacion/casos-uso/devoluciones-de-venta/registrar-devolucion-de-venta.js';
 import { DevolucionesDeVentaControlador } from '../http/devoluciones-de-venta.controlador.js';
@@ -28,6 +29,8 @@ import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/co
 import { ConsultasParaVenderDrizzle } from '../infraestructura/persistencia/consultas-para-vender.drizzle.js';
 import { NumeradorDeDevolucionesDrizzle } from '../infraestructura/persistencia/numerador-de-devoluciones.drizzle.js';
 import { PartidasDelTurnoDrizzle } from '../infraestructura/persistencia/partidas-del-turno.drizzle.js';
+import { MovimientosDeDocumentosDrizzle } from '../infraestructura/persistencia/movimientos-de-documentos.drizzle.js';
+import { RepositorioDeAnulacionDeDevolucionDrizzle } from '../infraestructura/persistencia/repositorio-de-anulacion-de-devolucion.drizzle.js';
 import { RepositorioDeAplicacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-aplicaciones.drizzle.js';
 import { RepositorioDeDevolucionesDeVentaDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones-de-venta.drizzle.js';
 import { RepositorioDeDevolucionesDrizzle } from '../infraestructura/persistencia/repositorio-de-devoluciones.drizzle.js';
@@ -97,6 +100,14 @@ export function rutasDeDevolucionesDeVentaComponidas(): FastifyPluginAsync {
       registrar: new RegistrarDevolucionDeVenta(dependencias),
       listar: new ListarDevolucionesDeVenta(dependencias),
       obtener: new ObtenerDevolucionDeVenta(dependencias),
+      anular: new AnularDevolucionDeVenta({
+        ...dependencias,
+        anulaciones: new RepositorioDeAnulacionDeDevolucionDrizzle(),
+        facturas: new OrdenesDeFacturaEnMediador(),
+        devoluciones: new RepositorioDeDevolucionesDrizzle(),
+        documentos: new RepositorioDeDocumentosDrizzle(),
+        movimientosDeDocumentos: new MovimientosDeDocumentosDrizzle(),
+      }),
     }),
   );
 }

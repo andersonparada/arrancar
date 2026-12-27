@@ -2,7 +2,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { devolucionesDe, devolver, nota, pedidoDeDevolucion } from './ventas-con-devolucion.soporte.js';
+import {
+  anularDevolucion,
+  devolucionesDe,
+  devolver,
+  nota,
+  pedidoDeDevolucion,
+} from './ventas-con-devolucion.soporte.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
 import { existenciaDe } from './ventas-con-descarga.soporte.js';
 import {
@@ -17,10 +23,12 @@ let e: EscenarioConFactura;
 
 beforeAll(async () => {
   e = await prepararConFactura(entorno, 'devolverconfactura');
-  await comoPropietario(
-    'insert into core.usuario_permisos (cuenta_id, usuario_id, permiso) select $1, id, $3 from core.usuarios where usuario = $2',
-    [e.cuenta.cuentaId, e.usuarioDelEncargado, 'cuentas-por-cobrar.ventas.devolver'],
-  );
+  for (const accion of ['devolver', 'anular-devolucion']) {
+    await comoPropietario(
+      'insert into core.usuario_permisos (cuenta_id, usuario_id, permiso) select $1, id, $3 from core.usuarios where usuario = $2',
+      [e.cuenta.cuentaId, e.usuarioDelEncargado, `cuentas-por-cobrar.ventas.${accion}`],
+    );
+  }
 });
 
 async function vender(cambios: Record<string, unknown> = {}) {
@@ -88,6 +96,27 @@ describe('devolver de una venta con factura', () => {
         [ventaId],
       ),
     ).toEqual([{ monto: '1120.00' }]);
+  });
+
+  it('anularla anula su nota y la factura vuelve a deber todo', async () => {
+    const { ventaId, lineaId } = await vender();
+    const antes = await existenciaDe(e.articuloId);
+    const devuelta = await devolver(e, ventaId, diezDevueltos(lineaId));
+
+    const sinCausa = await anularDevolucion(e, devuelta.cuerpo, { quien: e.dueno });
+    const anulada = await anularDevolucion(e, devuelta.cuerpo, { quien: e.dueno, causa: 'error_de_captura' });
+
+    expect(sinCausa.cuerpo.error?.codigo).toBe('venta_invalida');
+    expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
+    expect(await existenciaDe(e.articuloId)).toBe(antes);
+    expect(
+      await comoPropietario(
+        `select n.estado, c.descartada_en is not null as descartada from cuentas_por_cobrar.devoluciones_de_venta d
+           join cuentas_por_cobrar.certificaciones_fel c on c.id = d.certificacion_id
+           join libro_de_ventas.documentos n on n.id = c.documento_de_libro_id where d.venta_id = $1`,
+        [ventaId],
+      ),
+    ).toEqual([{ estado: 'anulado', descartada: true }]);
   });
 
   it('sin la nota, o con una nota por otro monto, no se registra', async () => {

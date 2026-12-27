@@ -4,7 +4,7 @@ import { HOY } from './soporte/escenario-de-documentos.js';
 import { CONTRASENA_DE_PRUEBA } from './soporte/escenarios.js';
 import { darPermiso, type EscenarioConDescarga } from './ventas-con-descarga.soporte.js';
 import { funciones } from './ventas-vcj8.soporte.js';
-import { AUTORIZACIONES, P, VENTAS, type EscenarioDeVentas } from './ventas-y-cobros.soporte.js';
+import { AUTORIZACIONES, autorizarVenta, P, VENTAS, type EscenarioDeVentas } from './ventas-y-cobros.soporte.js';
 
 export const devolucionesDe = (ventaId: string) => `${VENTAS}/${ventaId}/devoluciones`;
 
@@ -60,4 +60,20 @@ export async function devolver(
 ) {
   const autorizacionId = await autorizarDevolucion(e, ventaId, { pedido, quien });
   return quien.post(devolucionesDe(ventaId), { ...pedido, autorizacionId });
+}
+
+/** La encargada autoriza y quien sea anula la devolución. */
+export async function anularDevolucion(
+  e: EscenarioDeVentas,
+  devolucion: { id: string; total: string },
+  { quien = e.vendedor, ...cambios }: { quien?: ClienteApi; causa?: string; fechaDeAnulacionSat?: string } = {},
+) {
+  const autorizacionId = await autorizarVenta(e, {
+    ...{ accion: 'anular_devolucion_de_venta', referencia: devolucion.id, solicita: quien },
+    ...{ montoEnCentavos: Math.round(Number(devolucion.total) * 100), causa: cambios.causa ?? null },
+  });
+  return quien.post(`/api/${P}/devoluciones-de-venta/${devolucion.id}/anular`, {
+    ...{ motivo: 'No se la llevó de vuelta', autorizacionId },
+    ...cambios,
+  });
 }

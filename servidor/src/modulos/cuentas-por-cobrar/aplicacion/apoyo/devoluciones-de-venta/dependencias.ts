@@ -41,7 +41,7 @@ export interface DependenciasDeDevolverVenta extends DependenciasDeDevolucionDeC
   documentos: Pick<RepositorioDeDocumentos, 'agregar' | 'buscarPorId' | 'buscarPorDocumentoDeLibro'>;
   consultasDeDocumentos: Pick<ConsultasDeDocumentos, 'buscar'>;
   aplicador: AplicadorDeAbonoRecibido;
-  ordenes: Pick<OrdenesDeInventarios, 'devolverSalida'>;
+  ordenes: Pick<OrdenesDeInventarios, 'devolverSalida' | 'anularDevolucion'>;
   modulos: ModulosDeLaVenta;
   devoluciones: Pick<RepositorioDeDevoluciones, 'agregar'>;
   certificaciones: CertificacionesDeVentas;

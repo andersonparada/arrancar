@@ -6,7 +6,11 @@ import type {
 } from '../aplicacion/casos-uso/devoluciones-de-venta/leer-devoluciones-de-venta.js';
 import type { ObtenerDatosParaDevolver } from '../aplicacion/casos-uso/devoluciones-de-venta/obtener-datos-para-devolver.js';
 import type { RegistrarDevolucionDeVenta } from '../aplicacion/casos-uso/devoluciones-de-venta/registrar-devolucion-de-venta.js';
-import type { DevolucionDeVentaSolicitada } from './devoluciones-de-venta.esquemas-http.js';
+import type { AnularDevolucionDeVenta } from '../aplicacion/casos-uso/devoluciones-de-venta/anular-devolucion-de-venta.js';
+import type {
+  AnulacionDeDevolucionSolicitada,
+  DevolucionDeVentaSolicitada,
+} from './devoluciones-de-venta.esquemas-http.js';
 import type { ParamsVenta } from './ventas.esquemas-http.js';
 
 export interface CasosDeUsoDeDevolucionesDeVenta {
@@ -14,6 +18,7 @@ export interface CasosDeUsoDeDevolucionesDeVenta {
   registrar: RegistrarDevolucionDeVenta;
   listar: ListarDevolucionesDeVenta;
   obtener: ObtenerDevolucionDeVenta;
+  anular: AnularDevolucionDeVenta;
 }
 
 export class DevolucionesDeVentaControlador {
@@ -33,6 +38,9 @@ export class DevolucionesDeVentaControlador {
 
   listar = (solicitud: FastifyRequest<{ Params: ParamsVenta }>) =>
     this.casosDeUso.listar.ejecutar(operadorDe(solicitud), solicitud.params.ventaId);
+
+  anular = (solicitud: FastifyRequest<{ Params: { id: string }; Body: AnulacionDeDevolucionSolicitada }>) =>
+    this.casosDeUso.anular.ejecutar(operadorDe(solicitud), { ...solicitud.body, devolucionId: solicitud.params.id });
 
   obtener = (solicitud: FastifyRequest<{ Params: { id: string } }>) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.id);

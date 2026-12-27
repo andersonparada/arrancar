@@ -46,3 +46,11 @@ export class DevolucionDeVentaYaAnulada extends ReglaDeNegocioInfringida {
 export class DevolucionDeVentaNoSeAnula extends ReglaDeNegocioInfringida {
   readonly codigo = 'devolucion_de_venta_no_se_anula';
 }
+
+export class SaldoDeLaDevolucionUsado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'saldo_de_la_devolucion_usado';
+
+  constructor() {
+    super('Lo que quedó a favor del cliente ya se usó: anule primero lo que se hizo con ese saldo.');
+  }
+}

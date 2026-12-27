@@ -14,7 +14,13 @@ import {
   vender,
   type EscenarioConDescarga,
 } from './ventas-con-descarga.soporte.js';
-import { devolucionesDe, devolver, pedidoDeDevolucion, permitirDevolver } from './ventas-con-devolucion.soporte.js';
+import {
+  anularDevolucion,
+  devolucionesDe,
+  devolver,
+  pedidoDeDevolucion,
+  permitirDevolver,
+} from './ventas-con-devolucion.soporte.js';
 import { nuevoCliente } from './ventas-vcj8.soporte.js';
 import { VENTAS } from './ventas-y-cobros.soporte.js';
 
@@ -97,6 +103,41 @@ describe('devolver parte de una venta de control de contado', () => {
       deudaDeLaVenta: '0.00',
       lineas: [{ vendida: '2.0000', devuelta: '1.0000', porDevolver: '1.0000', devuelto: '10.00' }],
     });
+  });
+});
+
+describe('anular la devolución', () => {
+  it('saca la mercadería otra vez, el efectivo vuelve al turno y la venta ya se puede anular', async () => {
+    const { articuloId, venta, ventaId, lineaId } = await ventaDeDos();
+    const devuelta = await devolver(e, ventaId, pedidoDeDevolucion([{ lineaId, cantidad: '1' }], entrega()));
+
+    const anulada = await anularDevolucion(e, devuelta.cuerpo);
+
+    expect(anulada.cuerpo, JSON.stringify(anulada.cuerpo)).toMatchObject({ estado: 'anulada' });
+    expect(await existenciaDe(articuloId)).toBe(8);
+    expect(
+      await comoPropietario(
+        `select m.estado from cuentas_por_cobrar.movimientos_de_caja m
+           join cuentas_por_cobrar.devoluciones_de_venta d on d.id = m.devolucion_de_venta_id where d.venta_id = $1`,
+        [ventaId],
+      ),
+    ).toEqual([{ estado: 'anulada' }]);
+    const otraVez = await anularDevolucion(e, devuelta.cuerpo);
+    expect(otraVez.cuerpo.error?.codigo).toBe('devolucion_de_venta_ya_anulada');
+    const sinVenta = await anular(e, venta, { mercaderia: { volvio: true } });
+    expect(sinVenta.estado, JSON.stringify(sinVenta.cuerpo)).toBe(200);
+  });
+
+  it('al crédito: la deuda vuelve a ser la de antes', async () => {
+    const clienteId = await nuevoCliente(e, 'Fiado Anulado');
+    const { ventaId, lineaId } = await ventaDeDos({ clienteId, condicion: 'credito', pagos: [] });
+    const devuelta = await devolver(e, ventaId, pedidoDeDevolucion([{ lineaId, cantidad: '1' }]));
+
+    const anulada = await anularDevolucion(e, devuelta.cuerpo);
+
+    expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
+    const datos = await e.vendedor.get(`${VENTAS}/${ventaId}/devolucion`);
+    expect(datos.cuerpo.deudaDeLaVenta).toBe('20.00');
   });
 });
 

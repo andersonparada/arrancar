@@ -41,6 +41,8 @@ export interface OrdenesDeInventarios {
   registrarSalida(operador: Operador, pedido: PedidoDeSalida): Promise<ResultadoDeSalida>;
   /** @returns `false` si el mes de la salida ya está cerrado: hay que devolver con fecha de hoy. */
   anularSalida(operador: Operador, anulacion: AnulacionDeSalida): Promise<boolean>;
+  /** El kardex de lo que volvió con una devolución de venta se deshace. @throws RequiereInventarios o MesCerrado */
+  anularDevolucion(operador: Operador, anulacion: AnulacionDeSalida): Promise<void>;
   devolverSalida(
     operador: Operador,
     devolucion: DevolucionDeSalida,

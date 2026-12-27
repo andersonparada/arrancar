@@ -1,3 +1,4 @@
+import type { CausaDeAnulacionDeFactura } from '../../dominio/anulacion-de-venta-con-factura.js';
 import type { DestinoDelSobrante } from '../../dominio/dinero-de-una-devolucion.js';
 import type { LineaPedida } from '../../dominio/devolucion-de-venta.js';
 
@@ -86,4 +87,14 @@ export interface DatosParaDevolverDto {
   pagadaConCheque: boolean;
   plazoVencido: boolean;
   montoSinAutorizacion: string;
+}
+
+export interface SolicitudDeAnulacionDeDevolucion {
+  devolucionId: string;
+  motivo: string;
+  autorizacionId?: string | undefined;
+  /** Solo si la venta tiene factura: qué pasó con la nota. */
+  causa?: CausaDeAnulacionDeFactura | null | undefined;
+  /** `AAAA-MM-DD`, el día en que la SAT anuló la nota. */
+  fechaDeAnulacionSat?: string | null | undefined;
 }

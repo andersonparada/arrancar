@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { decimalObligatorio, decimalOpcional } from '../../core/compartido/http/esquemas-comunes.js';
+import { CAUSAS_DE_ANULACION_DE_FACTURA } from '../dominio/anulacion-de-venta-con-factura.js';
+import { decimalObligatorio, decimalOpcional, fechaOpcional } from '../../core/compartido/http/esquemas-comunes.js';
 
 const cantidad = z.string().regex(/^\d{1,9}(\.\d{1,4})?$/, 'Una cantidad con hasta 4 decimales.');
 const texto = (maximo: number) => z.string().trim().max(maximo).nullish();
@@ -43,3 +44,12 @@ export const cuerpoDeLaDevolucionDeVenta = z.object({
 export const esquemaParamsDevolucionDeVenta = z.object({ id: z.uuid() });
 
 export type DevolucionDeVentaSolicitada = z.infer<typeof cuerpoDeLaDevolucionDeVenta>;
+
+export const cuerpoDeLaAnulacionDeDevolucion = z.object({
+  motivo: z.string().trim().min(1).max(300),
+  autorizacionId: z.uuid().optional(),
+  causa: z.enum(CAUSAS_DE_ANULACION_DE_FACTURA).nullish(),
+  fechaDeAnulacionSat: fechaOpcional(),
+});
+
+export type AnulacionDeDevolucionSolicitada = z.infer<typeof cuerpoDeLaAnulacionDeDevolucion>;
