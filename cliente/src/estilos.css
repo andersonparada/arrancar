@@ -46,6 +46,9 @@
   --color-tierra-700: #463f33;
   --color-tierra-800: #2e2a23;
   --color-tierra-900: #1c1a16;
+
+  /* El texto secundario (`text-tierra-500`) tiene su propio color de texto para poder aclararlo en oscuro. */
+  --text-color-tierra-500: #7a705a;
 }
 
 @layer base {
@@ -57,6 +60,13 @@
      desplazamiento) también se dibujan para fondo oscuro. Al imprimir vuelve a claro. */
   html.oscuro {
     color-scheme: dark;
+  }
+
+  /* En oscuro, `text-tierra-500` daba 3.2 de contraste. Se aclara aquí, en un solo lugar: solo cambia el color de
+     texto (no fondos ni bordes), lo que lleve su propia variante `dark:` le gana, y las hojas que siguen blancas en
+     oscuro se quedan como en claro. */
+  html.oscuro .text-tierra-500:not(.bg-white.text-black, .bg-white.text-black *) {
+    --text-color-tierra-500: var(--color-tierra-300);
   }
 
   body {

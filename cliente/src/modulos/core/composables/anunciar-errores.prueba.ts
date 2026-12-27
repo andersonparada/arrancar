@@ -47,6 +47,56 @@ describe('al no poder guardar', () => {
     expect(mensajes()).toEqual(['Revise los campos marcados.']);
   });
 
+  it('abre la sección plegada con botón que esconde el campo antes de ir a él', () => {
+    let abierta = false;
+    const boton = { click: vi.fn(() => (abierta = true)) };
+    const marcado = {
+      ...campo(),
+      parentElement: { id: 'detalle', parentElement: null },
+      getClientRects: () => ({ length: abierta ? 1 : 0 }),
+    };
+    const body = {
+      innerText: '',
+      querySelectorAll: () => [marcado],
+      querySelector: (selector: string) => (selector.includes('"detalle"') && !abierta ? boton : null),
+    };
+    vi.stubGlobal('document', { body, querySelectorAll: () => [] });
+    vi.stubGlobal('window', {});
+    crearErrores().value = { fecha: 'Escriba la fecha.' };
+    vi.runAllTimers();
+    expect(boton.click).toHaveBeenCalledOnce();
+    expect(enfocar).toHaveBeenCalledOnce();
+  });
+
+  it('toca una sola vez el botón de una sección con dos campos marcados', () => {
+    let abierta = false;
+    let dibujada = false;
+    // Como en Vue: el clic alterna al momento, pero `aria-expanded` cambia en el siguiente dibujo.
+    const boton = {
+      click: vi.fn(() => {
+        abierta = !abierta;
+        setTimeout(() => (dibujada = abierta), 0);
+      }),
+    };
+    const marcado = () => ({
+      ...campo(),
+      parentElement: { id: 'detalle', parentElement: null },
+      getClientRects: () => ({ length: dibujada ? 1 : 0 }),
+    });
+    const marcados = [marcado(), marcado()];
+    const body = {
+      innerText: '',
+      querySelectorAll: () => marcados,
+      querySelector: () => (dibujada ? null : boton),
+    };
+    vi.stubGlobal('document', { body, querySelectorAll: () => [] });
+    vi.stubGlobal('window', {});
+    crearErrores().value = { fecha: 'Escriba la fecha.', monto: 'Escriba el monto.' };
+    vi.runAllTimers();
+    expect(boton.click).toHaveBeenCalledOnce();
+    expect(enfocar).toHaveBeenCalledOnce();
+  });
+
   it('dice en el aviso el error de un campo que no se ve', () => {
     pantalla('');
     crearErrores().value = { bodegaId: 'Falta la bodega.' };

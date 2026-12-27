@@ -41,10 +41,7 @@ const hoy = hoyEnIso();
         :error="errores.lineas"
       />
       <template v-else>
-        <SeleccionDeAnimales v-model="edicion.animales" :limites="{}" />
-        <p v-if="errores.animalIds" class="text-sm text-red-700 dark:text-red-400" role="alert">
-          {{ errores.animalIds }}
-        </p>
+        <SeleccionDeAnimales v-model="edicion.animales" :limites="{}" :error="errores.animalIds" />
         <p v-if="variasFincas" class="text-sm font-medium text-trigo-800 dark:text-trigo-300" role="status">
           Los animales marcados están en más de una finca. Una venta sale de una sola finca: haga una venta por finca.
         </p>

@@ -8861,3 +8861,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — Planilla PL-EMB-2b (pantallas y guía).** «Retenciones» avisa lo retenido de más y deja pedir su
   devolución; se corrigen la cuota o la clase mal registradas; reintegro por cheque o en efectivo a quien ya no trabaja;
   guía en `docs/guias/planilla-se-le-retuvo-de-mas.md`. Falta recorrerlas en el navegador. Detalle en §43.18.
+- **2026-12-27 — DETALLES-8.** Errores en su campo y modo oscuro (venta y compra de ganado, factura, autorizaciones,
+  devolución, traslado, configuración en blanco y contraste del texto secundario). Sin migraciones ni permisos. Detalle
+  en `docs/modulos/lista-primer-cliente-finca.md`, «DETALLES-8».

@@ -1,6 +1,6 @@
+import { aretesRepetidos, erroresDeLasFilas, sinErroresDeFilas } from './errores-de-las-filas';
 import { describe, expect, it } from 'vitest';
 import {
-  aretesRepetidos,
   compraNueva,
   conFilasAgregadas,
   datosDeCompra,
@@ -41,7 +41,8 @@ describe('edición de la compra', () => {
     const { edicion } = conFilasAgregadas(compraNueva('bovino'), 2, VACA);
     edicion.animales.forEach((fila) => (fila.arete = '12'));
     expect(aretesRepetidos(edicion.animales)).toEqual(['12']);
-    expect(erroresDeCompra({ ...lista(), animales: edicion.animales }, enKilos).animales).toContain('12');
+    const errores = erroresDeCompra({ ...lista(), animales: edicion.animales }, enKilos);
+    expect(errores['animales.0.arete']).toContain('12');
   });
   it('con precio exige decir si incluye IVA', () => {
     expect(erroresDeCompra({ ...lista(), precioTotal: '500' }, enKilos).precioIncluyeIva).toBeDefined();
@@ -67,7 +68,7 @@ describe('edición de la compra', () => {
   it('un caballo se compra por su nombre; un bovino no manda nombre', () => {
     const [fila] = lista().animales;
     const bestia = { ...lista(), especie: 'equino' as const };
-    expect(erroresDeCompra(bestia, enKilos).animales).toContain('el arete o el nombre');
+    expect(erroresDeCompra(bestia, enKilos)['animales.0.arete']).toContain('el arete o el nombre');
     const conNombre = { ...bestia, animales: [{ ...fila!, nombre: ' Canelo ' }] };
     expect(datosDeCompra(conNombre, enKilos)?.animales[0]).toMatchObject({ arete: null, nombre: 'Canelo' });
     const vaca = { ...lista(), animales: [{ ...fila!, nombre: 'Lola' }] };
@@ -75,7 +76,7 @@ describe('edición de la compra', () => {
   });
   it('sin decir qué es cada animal no se manda, y al cambiar de especie se elige de nuevo', () => {
     const sinElegir = { ...lista(), animales: filasNuevas(1, null) };
-    expect(erroresDeCompra(sinElegir, enKilos).animales).toBe('Elija qué es cada animal.');
+    expect(erroresDeCompra(sinElegir, enKilos)['animales.0.categoria']).toBe('Elija qué es este animal.');
     expect(datosDeCompra(sinElegir, enKilos)).toBeNull();
     expect(sinClases(lista().animales)[0]?.categoria).toBeNull();
   });
@@ -85,5 +86,14 @@ describe('edición de la compra', () => {
       ...{ sexo: 'macho', categoria: 'novillo', castrado: true },
     });
     expect(datosDeCompra(lista(), enKilos)?.animales[0]).toMatchObject({ categoria: 'vaca', castrado: false });
+  });
+});
+
+describe('los errores de cada renglón', () => {
+  it('marca solo el renglón sin «Qué es», y sin renglones lo dice en general', () => {
+    const filas = [...filasNuevas(1, VACA), ...filasNuevas(1, null)];
+    expect(erroresDeLasFilas(filas, false)).toEqual({ 'animales.1.categoria': 'Elija qué es este animal.' });
+    expect(erroresDeLasFilas([], false)).toEqual({ animales: 'Agregue al menos un animal.' });
+    expect(sinErroresDeFilas({ 'animales.1.arete': 'x', fecha: 'y' })).toEqual({ fecha: 'y' });
   });
 });

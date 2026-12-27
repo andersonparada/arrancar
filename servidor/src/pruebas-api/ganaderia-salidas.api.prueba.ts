@@ -218,3 +218,38 @@ describe('compras por API', () => {
     expect((await ajeno.get(COMPRAS)).estado).toBe(403);
   });
 });
+
+describe('errores que marcan su campo', () => {
+  it('una venta anterior al alta habla de la venta, dice de qué animal y marca la fecha', async () => {
+    const animalId = await nuevoAnimal();
+
+    const venta = await cuenta.propietario.post(VENTAS, { fecha: '2026-01-15', animalIds: [animalId], cliente: 'Ana' });
+
+    expect(venta.estado).toBe(400);
+    expect(venta.cuerpo.error.mensaje).toMatch(
+      /^La venta no puede ser anterior al alta del animal SA\d+ \(01\/02\/2026\)/,
+    );
+    expect(venta.cuerpo.error.detalles).toEqual({ campo: 'fecha' });
+  });
+
+  it('una compra con un arete que ya está en el hato dice cuál y en qué renglón', async () => {
+    const primero = datosDelAnimal();
+    await cuenta.propietario.post('/api/ganaderia/animales', {
+      ...primero,
+      fechaDeAlta: '2026-02-01',
+      localidadId: finca,
+    });
+
+    const compra = await cuenta.propietario.post(COMPRAS, {
+      fecha: '2026-03-01',
+      localidadId: finca,
+      proveedor: 'Don Luis',
+      animales: [datosDelAnimal(), datosDelAnimal({ arete: primero.arete })],
+    });
+
+    expect(compra.estado).toBe(409);
+    expect(compra.cuerpo.error.detalles).toEqual([
+      { campo: 'animales.1.arete', mensaje: `El arete ${primero.arete} ya existe en el hato.` },
+    ]);
+  });
+});

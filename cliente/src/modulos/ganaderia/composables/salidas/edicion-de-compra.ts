@@ -8,6 +8,7 @@ import { hoyEnIso } from '../animales/edicion-de-animal';
 import { errorDePotrero } from '../potreros/potrero-obligatorio';
 import { seLlamaPorNombre, type Especie } from '../especies';
 import { vieneCastrado, type ClaseDeAnimal } from './clase-de-animal';
+import { erroresDeLasFilas } from './errores-de-las-filas';
 import { erroresDeGuia, estaMalEscrito, numeroPositivoONulo } from './edicion-de-numeros';
 
 /** Lo más que el servidor recibe en una compra. */
@@ -101,41 +102,17 @@ export function conFilasAgregadas(
 export const sinClases = (filas: readonly FilaDeAnimalComprado[]): FilaDeAnimalComprado[] =>
   filas.map((fila) => ({ ...fila, categoria: null }));
 
-/** Los aretes escritos que aparecen más de una vez en la compra. */
-export function aretesRepetidos(filas: readonly FilaDeAnimalComprado[]): string[] {
-  const vistos = new Set<string>();
-  const repetidos = new Set<string>();
-  for (const fila of filas) {
-    const arete = fila.arete.trim();
-    if (!arete) continue;
-    if (vistos.has(arete)) repetidos.add(arete);
-    vistos.add(arete);
-  }
-  return [...repetidos];
-}
-
-/** Lo primero que falta o sobra en los renglones de animales; `null` si están bien. */
-function errorDeLasFilas({ animales, especie }: EdicionDeCompra): string | null {
-  const [repetido] = aretesRepetidos(animales);
-  const casos: [boolean, string][] = [
-    [!animales.length, 'Agregue al menos un animal.'],
-    [
-      seLlamaPorNombre(especie) && animales.some((fila) => !fila.arete.trim() && !fila.nombre.trim()),
-      'Escriba el arete o el nombre de cada animal.',
-    ],
-    [animales.some((fila) => fila.arete.trim().length > 20), 'Un arete lleva hasta 20 letras.'],
-    [repetido !== undefined, `El arete ${repetido} está repetido en la compra.`],
-    [animales.some((fila) => fila.categoria === null), 'Elija qué es cada animal.'],
-  ];
-  return casos.find(([falla]) => falla)?.[1] ?? null;
+/** Una compra lleva cabezas de lotes o animales con arete: solo se revisa lo que se va a mandar. */
+function erroresDeLoQueEntra(edicion: EdicionDeCompra): Record<string, string> {
+  if (!edicion.porCabezas) return erroresDeLasFilas(edicion.animales, seLlamaPorNombre(edicion.especie));
+  const lineas = errorDeLineas(edicion.lineas);
+  return lineas ? { lineas } : {};
 }
 
 /** Los errores del vendedor y de los animales. */
 function erroresDeAnimales(edicion: EdicionDeCompra): Record<string, string> {
-  const errores: Record<string, string> = {};
+  const errores = erroresDeLoQueEntra(edicion);
   if (!edicion.proveedorId && !edicion.proveedor.trim()) errores.proveedorId = 'Elija al vendedor o escriba su nombre.';
-  const falla = edicion.porCabezas ? errorDeLineas(edicion.lineas) : errorDeLasFilas(edicion);
-  if (falla) errores[edicion.porCabezas ? 'lineas' : 'animales'] = falla;
   return errores;
 }
 

@@ -3,6 +3,7 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiTraslados, type EstadoDeTraslado, type Traslado } from '../../servicios/traslados.api';
+import { erroresSinMotivo } from '../salidas/usar-anulacion';
 import { numeroDeTraslado } from './detalles-de-traslado';
 
 /** La ventana de anular: el traslado y el motivo que el operador escribe. */
@@ -25,6 +26,8 @@ function usarAnulacion(recargar: () => Promise<void>) {
 
   async function guardar(): Promise<void> {
     const { traslado, motivo } = edicion.value;
+    const falta = erroresSinMotivo(motivo);
+    if (falta) return void (errores.value = falta);
     if (!traslado || !(await enviar(() => apiTraslados.anular(traslado.id, motivo.trim())))) return;
     avisos.exito(`Traslado ${numeroDeTraslado(traslado)} anulado: los animales volvieron a su ubicación anterior.`);
     edicion.value.abierta = false;

@@ -8,6 +8,7 @@ import { exigirUnaSolaForma } from '../../../dominio/reglas-de-compras-y-ventas.
 import { CompraInvalida } from '../../../dominio/errores-de-salidas.js';
 import { PROPIEDAD_PROPIA } from '../../../dominio/propiedad.js';
 import type { AvisoDeSalida, ResultadoDeCompra, SolicitudDeCompra } from '../../dto/compra.dto.js';
+import { exigirAretesLibres } from './aretes-de-la-compra.js';
 import { compraYaRegistrada, ingresarCabezas } from './cabezas-de-la-compra.js';
 import { CORRELATIVO_DE_COMPRAS, type DependenciasDeCompras } from './dependencias-de-compras.js';
 import { publicarCompra } from './eventos-de-compras.js';
@@ -31,7 +32,8 @@ export class RegistrarCompra {
    * @throws RecursoNoEncontrado si la finca, el vendedor, una línea del libro o algo de un animal no existen o no se ven.
    * @throws LineaDelLibroYaLigada si una línea del libro ya alimenta otra compra.
    * @throws ClaveDeCapturaReutilizada si la clave ya guardó otra cosa.
-   * @throws las del alta de un animal (arete repetido, categoría, especie no habilitada…).
+   * @throws RecursoDuplicado si algún arete ya está en el hato (dice cuál y en qué renglón).
+   * @throws las del alta de un animal (categoría, especie no habilitada…).
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeCompra): Promise<ResultadoDeCompra> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
@@ -50,6 +52,7 @@ export class RegistrarCompra {
     const { hato } = this.dependencias;
     exigirFechaNoFutura(solicitud.fecha, await hato.reloj.hoy(operador), 'Fecha de la compra');
     await hato.cierre.exigirAbierto(solicitud.fecha);
+    await exigirAretesLibres(hato.repositorio, solicitud.animales);
     const compra = await this.crear(operador, solicitud);
     const { lineasDeLote: cabezas = [], claveDeCaptura = null } = solicitud;
     await ingresarCabezas(this.dependencias, operador, { compra, lineas: cabezas, claveDeCaptura });

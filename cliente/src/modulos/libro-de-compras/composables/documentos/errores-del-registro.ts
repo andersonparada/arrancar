@@ -76,6 +76,8 @@ const ERRORES_DE_CAMPO: Record<string, ErrorDeCampo> = {
   ),
   receptor_invalido: delVendedor((error) => `${error.message} ${DATO_DEL_VENDEDOR}`),
   periodo_declarado: { campo: 'periodo', texto: (error) => error.message },
+  // La recepción anterior a la emisión o un período que no va con las fechas: el servidor dice cuál de los dos campos.
+  periodo_invalido: { campo: { respaldo: 'periodo' }, texto: delMensaje },
   factura_anterior_sin_fecha_de_inicio: enCampo('documentoAfectadoId'),
   factura_anterior_invalida: deLaFacturaAnterior('facturaAnterior.numero'),
   factura_anterior_posterior_a_la_fecha_de_inicio: enCampo('facturaAnterior.fechaEmision'),

@@ -1,6 +1,6 @@
 import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
-import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { sinAviso, usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiCompras, type DatosDeCompra } from '../../servicios/compras.api';
 import { crearClaveDeCaptura } from '../cabezas/clave-de-captura';
 import { usarLotesPorCabezas } from '../cabezas/usar-lotes-por-cabezas';
@@ -19,6 +19,7 @@ import {
   sinClases,
   type EdicionDeCompra,
 } from './edicion-de-compra';
+import { sinErroresDeFilas } from './errores-de-las-filas';
 import { conFilasPedidas } from './filas-pedidas';
 import { resumenDeCompra, type NombresDeLaCompra } from './resumen-de-compra';
 import type { ResultadoDeRegistro } from './usar-resultado-de-registro';
@@ -86,7 +87,7 @@ async function mandarCompra(c: ContextoDeCompra, datos: DatosDeCompra): Promise<
 }
 
 /** Agregar filas de animales (con tope) y quitarlas. */
-function usarFilasDeCompra(edicion: Ref<EdicionDeCompra>) {
+function usarFilasDeCompra(edicion: Ref<EdicionDeCompra>, errores: Ref<Record<string, string>>) {
   const avisos = usarAvisos();
 
   function poner({ edicion: nueva, sobran }: ReturnType<typeof conFilasAgregadas>): void {
@@ -100,6 +101,7 @@ function usarFilasDeCompra(edicion: Ref<EdicionDeCompra>) {
     poner(conFilasPedidas(edicion.value, cantidad, clase));
 
   const quitarAnimal = (clave: number): void => {
+    errores.value = sinAviso(sinErroresDeFilas(errores.value));
     edicion.value.animales = edicion.value.animales.filter((fila) => fila.clave !== clave);
   };
   watch(
@@ -132,6 +134,6 @@ export function usarFormularioDeCompra() {
     guardar,
     habilitadas,
     lotes: usarLotesPorCabezas(),
-    ...usarFilasDeCompra(edicion),
+    ...usarFilasDeCompra(edicion, errores),
   };
 }

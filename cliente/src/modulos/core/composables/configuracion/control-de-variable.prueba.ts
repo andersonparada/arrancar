@@ -1,7 +1,16 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { describe, expect, it } from 'vitest';
 import type { ControlDeVariable, VariableConfiguracion } from '../../servicios/configuracion.api';
-import { alternarOpcion, hayAlgoQueGuardar, heredadoDe, opcionesPorNombre, textoDelValor } from './control-de-variable';
+import {
+  alternarOpcion,
+  hayAlgoQueGuardar,
+  heredadoDe,
+  notaDelNivel,
+  opcionesPorNombre,
+  pistasDelCampo,
+  textoDelValor,
+} from './control-de-variable';
+import { valorParaGuardar } from './valores-de-configuracion';
 
 const opciones = [
   { valor: 100, etiqueta: '100 días' },
@@ -62,9 +71,42 @@ describe('control de una variable de configuración', () => {
     expect(hayAlgoQueGuardar(variable({ tipo: 'fecha' }), '')).toBe(false);
   });
 
+  it('un número o una fecha borrados a mano se guardan si la variable admite quedar en blanco', () => {
+    const conBlanco = (tipo: 'numero' | 'fecha') => ({ ...variable({ tipo }), admiteBlanco: true });
+    expect(hayAlgoQueGuardar(conBlanco('numero'), '')).toBe(true);
+    expect(hayAlgoQueGuardar(conBlanco('fecha'), '')).toBe(true);
+    expect(hayAlgoQueGuardar(conBlanco('numero'), null)).toBe(false);
+    expect(valorParaGuardar(conBlanco('numero'), '')).toBeNull();
+    expect(valorParaGuardar(conBlanco('numero'), '0')).toBe(0);
+  });
+
   it('marca y desmarca conservando el orden del servidor', () => {
     expect(alternarOpcion(opciones, [30], { valor: 100, marcada: true })).toEqual([100, 30]);
     expect(alternarOpcion(opciones, [100, 30], { valor: 100, marcada: false })).toEqual([30]);
     expect(alternarOpcion(opciones, null, { valor: 'reales', marcada: true })).toEqual(['reales']);
+  });
+});
+
+describe('lo que dice el campo de un nivel sin valor escrito', () => {
+  const textoHeredado = 'Heredado: 15';
+  const vacio = { valor: null, textoHeredado };
+
+  it('sin nada guardado ofrece lo heredado como relleno, y en la fecha como ayuda', () => {
+    expect(pistasDelCampo(variable({ tipo: 'numero' }), 'empresa', vacio)).toEqual({ placeholder: textoHeredado });
+    expect(pistasDelCampo(variable({ tipo: 'fecha' }), 'empresa', vacio)).toEqual({ ayuda: textoHeredado });
+    expect(notaDelNivel(variable({ tipo: 'si_no' }), 'empresa', vacio)).toBe(textoHeredado);
+  });
+
+  it('guardado en blanco lo dice en la ayuda y no muestra lo heredado', () => {
+    for (const tipo of ['numero', 'fecha', 'texto'] as const) {
+      const enBlanco = variable({ tipo }, { empresa: null });
+      expect(pistasDelCampo(enBlanco, 'empresa', vacio)).toEqual({ ayuda: 'Guardado en blanco.' });
+    }
+  });
+
+  it('con algo escrito ya no dice que está en blanco', () => {
+    const enBlanco = variable({ tipo: 'numero' }, { empresa: null });
+    expect(pistasDelCampo(enBlanco, 'empresa', { valor: 5, textoHeredado })).toEqual({ ayuda: undefined });
+    expect(notaDelNivel(enBlanco, 'empresa', { valor: 5, textoHeredado })).toBeUndefined();
   });
 });

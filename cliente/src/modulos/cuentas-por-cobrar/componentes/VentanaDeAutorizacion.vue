@@ -4,6 +4,8 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { crearErrores, sinAviso } from '@/modulos/core/composables/usar-formulario';
+import { faltanEnLasCredenciales } from '../composables/credenciales-escritas';
 import { puedeSerUsted } from '../composables/autoaprobacion';
 import { estaBloqueada, SIN_SABER_QUIEN_AUTORIZA, usarQuienAutoriza } from '../composables/usar-quien-autoriza';
 import type { Credenciales } from '../composables/usar-cobro';
@@ -25,6 +27,7 @@ const emit = defineEmits<{ autorizar: [credenciales: Credenciales]; cerrar: [] }
 
 const usuario = ref('');
 const contrasena = ref('');
+const faltantes = crearErrores();
 
 const TEXTOS: Record<AccionConMonto, { titulo: string; explicacion: string }> = {
   descuento: {
@@ -61,10 +64,15 @@ const bloqueada = computed(() => estaBloqueada(quien.value));
 
 watch(
   () => props.accion,
-  () => (contrasena.value = ''),
+  () => {
+    contrasena.value = '';
+    faltantes.value = sinAviso({});
+  },
 );
 
 function autorizar(): void {
+  faltantes.value = faltanEnLasCredenciales({ usuario: usuario.value, contrasena: contrasena.value });
+  if (Object.keys(faltantes.value).length) return;
   emit('autorizar', { usuario: usuario.value, contrasena: contrasena.value });
   contrasena.value = '';
 }
@@ -77,7 +85,7 @@ function autorizar(): void {
     encima="maxima"
     @cerrar="emit('cerrar')"
   >
-    <form id="formulario-de-autorizacion" class="space-y-4" autocomplete="off" @submit.prevent="autorizar">
+    <form id="formulario-de-autorizacion" class="space-y-4" autocomplete="off" novalidate @submit.prevent="autorizar">
       <p v-if="accion" class="text-sm">
         <!-- El texto del cobro sobre el tope ya lo explica, con el tope de la empresa. -->
         <template v-if="!(quien && accion === 'cobro_directo_sobre_tope')">{{ TEXTOS[accion].explicacion }} </template>
@@ -95,7 +103,7 @@ function autorizar(): void {
         <CampoTexto
           v-model="usuario"
           etiqueta="Usuario de quien autoriza"
-          :error="errores.usuario"
+          :error="faltantes.usuario ?? errores.usuario"
           autocompletar="off"
           sin-correccion
           requerido
@@ -104,7 +112,7 @@ function autorizar(): void {
           v-model="contrasena"
           etiqueta="Contraseña"
           tipo="password"
-          :error="errores.contrasena"
+          :error="faltantes.contrasena ?? errores.contrasena"
           autocompletar="off"
           requerido
         />

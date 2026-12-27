@@ -97,14 +97,23 @@ export function exigirPeriodoValido(fechas: FechasDelDocumento & { periodo: stri
   exigirFecha(fechas.periodo, 'Período');
   exigirFecha(fechas.fechaDeEmision, 'Fecha de emisión');
   exigirFecha(fechas.fechaDeRecepcion, 'Fecha de recepción');
-  if (!fechas.periodo.endsWith('-01')) throw new PeriodoInvalido('El período debe ser el primer día de un mes.');
+  if (!fechas.periodo.endsWith('-01'))
+    throw new PeriodoInvalido('El período debe ser el primer día de un mes.', EN_EL_PERIODO);
   if (fechas.fechaDeRecepcion < fechas.fechaDeEmision) {
-    throw new PeriodoInvalido('La fecha de recepción no puede ser anterior a la de emisión.');
+    throw new PeriodoInvalido('La fecha de recepción no puede ser anterior a la de emisión.', EN_LA_RECEPCION);
   }
+  exigirPeriodoDeLasFechas(fechas);
+}
+
+/** El campo del formulario que se marca con cada problema. */
+const EN_EL_PERIODO = { campo: 'periodo' };
+const EN_LA_RECEPCION = { campo: 'fechaRecepcion' };
+
+function exigirPeriodoDeLasFechas(fechas: FechasDelDocumento & { periodo: string }): void {
   if (fechas.periodo < primerDiaDelMes(fechas.fechaDeEmision)) {
-    throw new PeriodoInvalido('El período no puede ser anterior al mes de emisión.');
+    throw new PeriodoInvalido('El período no puede ser anterior al mes de emisión.', EN_EL_PERIODO);
   }
   if (fechas.tipo === 'nota_de_credito' && fechas.periodo !== primerDiaDelMes(fechas.fechaDeRecepcion)) {
-    throw new PeriodoInvalido('La nota de crédito va en el período del mes en que se recibe.');
+    throw new PeriodoInvalido('La nota de crédito va en el período del mes en que se recibe.', EN_EL_PERIODO);
   }
 }

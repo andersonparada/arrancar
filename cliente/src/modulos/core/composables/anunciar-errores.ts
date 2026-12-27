@@ -13,12 +13,35 @@ function alcance(): HTMLElement {
   return ventanas[ventanas.length - 1] ?? document.body;
 }
 
-/** Abre las secciones plegadas que esconden un campo marcado. */
-function desplegarMarcados(donde: HTMLElement): void {
+/** Abre los `<details>` que esconden un campo. */
+function abrirDetalles(campo: Element): void {
+  for (let seccion = campo.closest('details'); seccion; seccion = seccion.parentElement?.closest('details') ?? null)
+    seccion.open = true;
+}
+
+/** Los botones de las secciones plegadas (`aria-controls` + `aria-expanded`) que esconden un campo. */
+function botonesQueLoEsconden(campo: Element, donde: HTMLElement): HTMLElement[] {
+  const botones: HTMLElement[] = [];
+  for (let seccion = campo.parentElement; seccion; seccion = seccion.parentElement) {
+    if (!seccion.id) continue;
+    const boton = donde.querySelector<HTMLElement>(`[aria-controls="${seccion.id}"][aria-expanded="false"]`);
+    if (boton) botones.push(boton);
+  }
+  return botones;
+}
+
+/**
+ * Abre toda sección plegada que esconda un campo marcado; dice si hay que esperar a que se dibuje. Cada botón se toca
+ * una sola vez: alterna la sección y `aria-expanded` no cambia hasta el siguiente dibujo.
+ */
+function desplegarMarcados(donde: HTMLElement): boolean {
+  const botones = new Set<HTMLElement>();
   donde.querySelectorAll(MARCADO).forEach((campo) => {
-    for (let seccion = campo.closest('details'); seccion; seccion = seccion.parentElement?.closest('details') ?? null)
-      seccion.open = true;
+    abrirDetalles(campo);
+    botonesQueLoEsconden(campo, donde).forEach((boton) => botones.add(boton));
   });
+  botones.forEach((boton) => boton.click());
+  return botones.size > 0;
 }
 
 /** El primer campo marcado o, si el error está escrito sin campo, el primer texto que lo dice. */
@@ -37,9 +60,8 @@ function llevarA(destino: HTMLElement): void {
   control?.focus({ preventScroll: true });
 }
 
-function anunciar(mensajes: string[]): void {
-  const donde = alcance();
-  desplegarMarcados(donde);
+/** Lleva al primer error y, si hace falta, lo dice en un aviso. */
+function mostrar(donde: HTMLElement, mensajes: string[]): void {
   const primero = primerError(donde, new Set(mensajes));
   if (primero) llevarA(primero);
   const avisos = usarAvisos();
@@ -47,6 +69,12 @@ function anunciar(mensajes: string[]): void {
   const avisados = avisos.avisos.filter((aviso) => aviso.tipo === 'error').map((aviso) => aviso.mensaje);
   const texto = avisoDeErrores({ mensajes, seVe: (mensaje) => enPantalla.includes(mensaje), avisados });
   if (texto) avisos.error(texto);
+}
+
+function anunciar(mensajes: string[]): void {
+  const donde = alcance();
+  if (desplegarMarcados(donde)) setTimeout(() => mostrar(donde, mensajes), 0);
+  else mostrar(donde, mensajes);
 }
 
 let pendientes: string[] = [];

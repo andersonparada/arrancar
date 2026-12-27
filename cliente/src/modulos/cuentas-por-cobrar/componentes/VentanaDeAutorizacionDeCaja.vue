@@ -2,7 +2,9 @@
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
+import { crearErrores, sinAviso } from '@/modulos/core/composables/usar-formulario';
+import { faltanEnLasCredenciales } from '../composables/credenciales-escritas';
 import { puedeSerUsted } from '../composables/autoaprobacion';
 import { estaBloqueada, SIN_SABER_QUIEN_AUTORIZA, usarQuienAutoriza } from '../composables/usar-quien-autoriza';
 import type { AccionAutorizable } from '../servicios/tipos-de-caja';
@@ -27,6 +29,16 @@ const props = defineProps<{
 const edicion = defineModel<{ usuario: string; contrasena: string }>({ required: true });
 const emit = defineEmits<{ cerrar: []; autorizar: [] }>();
 
+const errores = crearErrores();
+watch(
+  () => props.abierta,
+  () => (errores.value = sinAviso({})),
+);
+function autorizar(): void {
+  errores.value = faltanEnLasCredenciales(edicion.value);
+  if (!Object.keys(errores.value).length) emit('autorizar');
+}
+
 const admitePropia = computed(() => !props.propia && !!props.accion && puedeSerUsted(props.accion));
 const quien = usarQuienAutoriza(() =>
   props.abierta && admitePropia.value && props.cajaId ? { cajaId: props.cajaId, accion: props.accion! } : null,
@@ -41,7 +53,7 @@ const titulo = computed(() => {
 
 <template>
   <VentanaModal :abierta="abierta" :titulo="titulo" encima="maxima" @cerrar="emit('cerrar')">
-    <form id="form-de-autorizacion" class="space-y-4" novalidate @submit.prevent="emit('autorizar')">
+    <form id="form-de-autorizacion" class="space-y-4" novalidate @submit.prevent="autorizar">
       <p v-if="detalle" class="text-sm font-medium">{{ detalle }}</p>
       <p v-if="propia" class="text-sm" role="note">
         Para {{ resumen }} como dueño, escriba otra vez su contraseña. También puede autorizarlo otra persona con su
@@ -62,6 +74,7 @@ const titulo = computed(() => {
           requerido
           sin-correccion
           autocompletar="off"
+          :error="errores.usuario"
         />
         <CampoTexto
           v-model="edicion.contrasena"
@@ -69,6 +82,7 @@ const titulo = computed(() => {
           tipo="password"
           requerido
           autocompletar="new-password"
+          :error="errores.contrasena"
         />
       </template>
       <p v-if="mensaje" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ mensaje }}</p>
