@@ -3,7 +3,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearCantidadDeInventario, formatearFecha } from '@/modulos/core/utilidades/formato';
-import type { EdicionDeDevolucion } from '../../composables/recepciones/edicion-de-nota';
+import { pideMontoDeLaNota, type EdicionDeDevolucion } from '../../composables/recepciones/edicion-de-nota';
 import AvisoDeTrabajando from '../compartido/AvisoDeTrabajando.vue';
 
 /** Devolver mercadería al proveedor: escribir cuánto de cada entrada de la factura vuelve (vacío = nada). */
@@ -21,7 +21,7 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
   >
     <form id="form-de-devolucion" class="space-y-4" novalidate @submit.prevent="emit('guardar')">
       <p class="text-sm">
-        La mercadería sale de la bodega donde entró, al costo con que entró. Escriba cuánto devuelve de cada entrada.
+        La mercadería sale de la bodega donde está, al costo con que entró. Escriba cuánto devuelve de cada entrada.
       </p>
       <CampoTexto
         v-model="edicion.fecha"
@@ -42,7 +42,7 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
             <span class="text-sm font-normal text-tierra-500">({{ fila.articuloCodigo }})</span>
           </p>
           <p class="mb-2 text-xs text-tierra-500">
-            Entró el {{ formatearFecha(fila.fecha) }}:
+            {{ fila.deSaldoInicial ? 'Saldo inicial, quedan al' : 'Entró el' }} {{ formatearFecha(fila.fecha) }}:
             {{ formatearCantidadDeInventario(fila.cantidad, fila.unidadBaseNombre) }}
             <template v-if="fila.bodegaNombre"> · {{ fila.bodegaNombre }}</template>
             <template v-if="fila.loteCodigo"> · Lote {{ fila.loteCodigo }}</template>
@@ -56,6 +56,15 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
           />
         </li>
       </ul>
+      <CampoTexto
+        v-if="pideMontoDeLaNota(edicion)"
+        v-model="edicion.montoDeLaNota"
+        etiqueta="Monto de la nota que corresponde a lo devuelto (Q)"
+        tipo="number"
+        paso="any"
+        requerido
+        :error="errores.montoDeLaNota"
+      />
       <CampoTexto v-model="edicion.observaciones" etiqueta="Observaciones" multilinea :error="errores.observaciones" />
       <AvisoDeTrabajando :activo="enviando" />
     </form>

@@ -25,11 +25,17 @@ function usarSeleccion(visibles: ComputedRef<LineaPorRecibir[]>) {
 
 /** La bandeja «Por recibir»: líneas del libro agrupadas por documento, con búsqueda y selección para recibir en lote. */
 export function usarPorRecibir() {
+  const notasSinMarca = ref(false);
   const {
     datos: respuesta,
     cargando,
     cargar,
-  } = usarCarga(() => apiRecepciones.listar(), { lineas: [] as LineaPorRecibir[] }, 'No se pudo cargar la bandeja.');
+  } = usarCarga(
+    () => apiRecepciones.listar({ notasSinMarca: notasSinMarca.value || undefined }),
+    { lineas: [] as LineaPorRecibir[] },
+    'No se pudo cargar la bandeja.',
+  );
+  watch(notasSinMarca, () => void cargar());
   const busqueda = ref('');
   const visibles = computed(() => filtrarLineas(respuesta.value.lineas, busqueda.value));
 
@@ -37,6 +43,7 @@ export function usarPorRecibir() {
     cargando,
     recargar: cargar,
     busqueda,
+    notasSinMarca,
     documentos: computed(() => agruparPorDocumento(visibles.value)),
     hayLineas: computed(() => respuesta.value.lineas.length > 0),
     ...usarSeleccion(visibles),

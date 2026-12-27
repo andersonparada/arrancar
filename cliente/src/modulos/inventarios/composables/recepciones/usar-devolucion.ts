@@ -1,11 +1,12 @@
 import { ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { apiRecepciones, type LineaPorRecibir } from '../../servicios/recepciones.api';
+import type { OpcionesDeLaLinea } from '../../servicios/restos.api';
 import { fechaDeHoy } from '../compartido/fechas';
+import { entradasPorDevolver } from './destinos-de-la-nota';
 import {
   datosDeDevolucion,
   devolucionNueva,
-  entradasDeLaFactura,
   erroresDeDevolucion,
   resumenDeDevolucion,
   type EdicionDeDevolucion,
@@ -19,22 +20,22 @@ const cerrada = (): EdicionDeDevolucion => ({
   lineaId: '',
   fecha: '',
   observaciones: '',
+  pendiente: '0',
+  montoDeLaNota: '',
   filas: [],
 });
 
-/** Trae lo recibido de la factura de la nota; si no hay nada que devolver, lo dice y devuelve `null`. */
-function usarEntradasDeLaFactura() {
+/** Trae lo que se puede devolver por la nota; si no hay nada, lo dice y devuelve `null`. */
+function usarEntradasPorDevolver() {
   const avisos = usarAvisos();
   const preparando = ref(false);
 
-  async function traer(nota: LineaPorRecibir): Promise<EntradaDevolvible[] | null> {
+  async function traer(nota: LineaPorRecibir, opciones: OpcionesDeLaLinea): Promise<EntradaDevolvible[] | null> {
     preparando.value = true;
     try {
-      const facturaId = nota.documentoAfectadoId;
-      const recepciones = facturaId ? await apiRecepciones.recepcionesDeLaFactura(facturaId) : [];
-      const entradas = entradasDeLaFactura(recepciones, facturaId);
+      const entradas = await entradasPorDevolver(nota, opciones);
       if (entradas.length) return entradas;
-      avisos.error('La factura de esta nota no tiene recepciones vigentes: no hay mercadería que devolver.');
+      avisos.error('No queda mercadería de esta factura que devolver.');
     } catch (error) {
       avisos.error(error instanceof Error ? error.message : 'No se pudieron cargar las entradas de la factura.');
     } finally {
@@ -50,10 +51,10 @@ function usarEntradasDeLaFactura() {
 export function usarDevolucion(alTerminar: () => Promise<void>) {
   const edicion = ref<EdicionDeDevolucion>(cerrada());
   const { enviando, errores, guardar } = usarEnvioDeNota(edicion, alTerminar);
-  const { preparando, traer } = usarEntradasDeLaFactura();
+  const { preparando, traer } = usarEntradasPorDevolver();
 
-  async function abrir(nota: LineaPorRecibir): Promise<void> {
-    const entradas = await traer(nota);
+  async function abrir(nota: LineaPorRecibir, opciones: OpcionesDeLaLinea): Promise<void> {
+    const entradas = await traer(nota, opciones);
     if (!entradas) return;
     errores.value = {};
     edicion.value = devolucionNueva(nota, entradas, fechaDeHoy());

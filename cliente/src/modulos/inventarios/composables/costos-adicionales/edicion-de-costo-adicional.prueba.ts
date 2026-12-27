@@ -5,6 +5,7 @@ import type { LineaPorRecibir } from '../../servicios/recepciones.api';
 import {
   costoAdicionalNuevo,
   datosDeCostoAdicional,
+  eligeSaldoInicial,
   entradasARepartir,
   erroresDeCostoAdicional,
   filtrarEntradas,
@@ -148,5 +149,16 @@ describe('costo adicional: qué se puede elegir', () => {
       linea({ lineaId: 'z', pendiente: '0.00' }),
     ]);
     expect(opciones.map((o) => o.valor)).toEqual([null, 'a', 'b']);
+  });
+});
+
+describe('saldo inicial en el reparto', () => {
+  it('avisa solo si se marca un renglón del saldo inicial', () => {
+    const saldo = { ...recepcion('2026-01-01', 'vigente', [renglon('s', 'Urea')]), clase: 'saldo_inicial' as const };
+    const entradas = entradasARepartir([saldo, recepcion('2026-11-01', 'vigente', [renglon('a', 'Maíz')])]);
+    const [recibida, delSaldo] = entradas.map((entrada) => entrada.movimientoId);
+
+    expect(eligeSaldoInicial(entradas, [recibida!])).toBe(false);
+    expect(eligeSaldoInicial(entradas, [delSaldo!])).toBe(true);
   });
 });

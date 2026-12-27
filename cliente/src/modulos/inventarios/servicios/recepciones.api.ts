@@ -1,5 +1,6 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { Documento } from './documentos.api';
+import type { SobreDeLaNota } from './notas.api';
 import type { CausaDeResto } from './restos.api';
 
 /** Una línea del Libro de compras con lo recibido y lo que falta. Los montos viajan como texto. */
@@ -35,6 +36,8 @@ export interface LineaPorRecibir {
   facturaConEntradas: boolean | null;
   facturaConRepartos: boolean | null;
   facturaPorRecibir: boolean | null;
+  /** La factura de la nota quedó en el saldo inicial (o es del sistema anterior). */
+  facturaEnSaldos: boolean | null;
 }
 
 export type CausaDeDescarte = 'saldos_iniciales' | 'gasto';
@@ -92,6 +95,8 @@ export interface FiltrosDePorRecibir {
   hasta?: string;
   proveedorId?: string;
   conceptoId?: string;
+  /** Suma las notas del sistema anterior que no están marcadas como inventario. */
+  notasSinMarca?: boolean;
 }
 
 export interface LoteNuevo {
@@ -124,6 +129,8 @@ export interface DatosDeDevolucion {
   lineaId: string;
   observaciones: string | null;
   renglones: { movimientoDeEntradaId: string; cantidad: string; unidadId: string | null }[];
+  /** Solo al devolver mercadería del saldo inicial: cuánto de la nota le corresponde. */
+  montoDeLaNota?: string;
 }
 
 export interface DatosDeRebaja {
@@ -132,6 +139,7 @@ export interface DatosDeRebaja {
   monto: string;
   base: 'valor' | 'cantidad';
   observaciones: string | null;
+  sobre: SobreDeLaNota;
 }
 
 const RUTA = '/inventarios';

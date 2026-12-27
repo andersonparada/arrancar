@@ -5,7 +5,11 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { formatearCantidadDeInventario, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { EntradaARepartir } from '../../composables/costos-adicionales/edicion-de-costo-adicional';
+import {
+  AVISO_DE_FLETE_SOBRE_SALDOS,
+  eligeSaldoInicial,
+  type EntradaARepartir,
+} from '../../composables/costos-adicionales/edicion-de-costo-adicional';
 import { estadoDelReparto } from '../../composables/costos-adicionales/partes-a-mano';
 
 /** Las recepciones que pueden recibir el costo: buscar, marcar varias a la vez y, a mano, escribir la parte de cada una. */
@@ -21,6 +25,7 @@ const props = defineProps<{
 const partes = defineModel<Record<string, string>>('partes', { required: true });
 const busqueda = defineModel<string>('busqueda', { required: true });
 const desde = defineModel<string>('desde', { required: true });
+const conSaldos = defineModel<boolean>('conSaldos', { required: true });
 const emit = defineEmits<{ alternar: [id: string]; marcarTodas: []; quitarTodas: [] }>();
 const estaElegida = (id: string): boolean => props.elegidas.includes(id);
 </script>
@@ -37,6 +42,13 @@ const estaElegida = (id: string): boolean => props.elegidas.includes(id);
       <CampoTexto v-model="busqueda" etiqueta="Buscar" tipo="search" placeholder="Artículo, lote o bodega" />
       <CampoTexto v-model="desde" etiqueta="Recepciones desde" tipo="date" />
     </div>
+    <label class="flex min-h-11 items-center gap-2 text-sm">
+      <input v-model="conSaldos" type="checkbox" class="size-5" />
+      Incluir el saldo inicial
+    </label>
+    <p v-if="eligeSaldoInicial(entradas, elegidas)" role="note" class="rounded-lg bg-trigo-300/30 p-2 text-sm">
+      {{ AVISO_DE_FLETE_SOBRE_SALDOS }}
+    </p>
     <p v-if="error" role="alert" class="text-sm text-red-700 dark:text-red-300">{{ error }}</p>
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
     <EstadoVacio
@@ -77,6 +89,7 @@ const estaElegida = (id: string): boolean => props.elegidas.includes(id);
                 <span class="text-sm font-normal text-tierra-500">({{ entrada.articuloCodigo }})</span>
               </span>
               <span class="block text-sm text-tierra-600 dark:text-tierra-300">
+                <template v-if="entrada.deSaldoInicial">Saldo inicial · </template>
                 {{ formatearFecha(entrada.fecha) }} ·
                 {{ formatearCantidadDeInventario(entrada.cantidad, entrada.unidadBaseNombre) }}
                 <template v-if="entrada.costoTotal !== null"> · {{ formatearMonto(entrada.costoTotal) }}</template>

@@ -3,9 +3,10 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { TEXTOS_DE_BASE, type EdicionDeRebaja } from '../../composables/recepciones/edicion-de-nota';
+import { TEXTOS_DE_BASE, type EdicionDeRebaja } from '../../composables/recepciones/edicion-de-rebaja';
 import AvisoDeTrabajando from '../compartido/AvisoDeTrabajando.vue';
 import AyudaDeObraEnUso from '../compartido/AyudaDeObraEnUso.vue';
+import ElegirQueRebaja from './ElegirQueRebaja.vue';
 
 /** Rebajar el costo con una nota de crédito sin devolución física: el monto se reparte entre lo recibido. */
 defineProps<{ errores: Record<string, string>; enviando: boolean }>();
@@ -18,8 +19,9 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
     <form id="form-de-rebaja" class="space-y-4" novalidate @submit.prevent="emit('guardar')">
       <p class="text-sm">
         La nota puede rebajar hasta {{ formatearMonto(edicion.pendiente) }}. No mueve existencias: baja el costo de la
-        mercadería de la factura.
+        mercadería.
       </p>
+      <ElegirQueRebaja v-model="edicion" :errores="errores" />
       <CampoTexto v-model="edicion.fecha" etiqueta="Fecha de la rebaja" tipo="date" requerido :error="errores.fecha" />
       <CampoTexto
         v-model="edicion.monto"
@@ -29,7 +31,7 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
         requerido
         :error="errores.monto"
       />
-      <fieldset class="space-y-2">
+      <fieldset v-if="edicion.origen !== 'costo_adicional'" class="space-y-2">
         <legend class="text-sm font-medium">Cómo se reparte</legend>
         <label
           v-for="(texto, base) in TEXTOS_DE_BASE"

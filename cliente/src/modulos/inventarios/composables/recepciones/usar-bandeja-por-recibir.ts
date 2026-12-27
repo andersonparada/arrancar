@@ -19,8 +19,9 @@ function usarAccionesDeLinea(alTerminar: () => Promise<void>) {
   const resto = usarResto(alTerminar);
   const nota = usarAplicarNota({
     nunca_llego: resto.abrirConNota,
-    devolvi: (linea) => devolucion.abrir(linea),
-    bajo_precio: (linea) => rebaja.abrir(linea),
+    devolvi: devolucion.abrir,
+    bajo_precio: rebaja.abrir,
+    bajo_flete: rebaja.abrirFlete,
     no_es_mercaderia: (linea) => (esResto(linea) ? resto.abrir(linea) : descarte.abrir(linea)),
   });
   return { devolucion, rebaja, descarte, resto, nota };

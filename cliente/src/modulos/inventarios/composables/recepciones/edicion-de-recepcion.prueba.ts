@@ -35,6 +35,7 @@ const linea = (datos: Partial<LineaPorRecibir> = {}): LineaPorRecibir => ({
   facturaConEntradas: null,
   facturaConRepartos: null,
   facturaPorRecibir: null,
+  facturaEnSaldos: null,
   ...datos,
 });
 

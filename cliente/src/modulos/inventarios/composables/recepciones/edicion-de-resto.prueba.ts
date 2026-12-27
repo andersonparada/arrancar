@@ -10,6 +10,8 @@ const compensable = (lineaId: string, propuesta: string) => ({
 const opciones = (cambios: Partial<OpcionesDeLaLinea> = {}): OpcionesDeLaLinea => ({
   lineaId: 'l1',
   conEntradas: true,
+  facturaEnSaldos: false,
+  fletes: [],
   compensables: [],
   resto: { causas: ['gasto', 'sin_soporte'], propuesta: 'ninguna', monto: '200.00' },
   ...cambios,

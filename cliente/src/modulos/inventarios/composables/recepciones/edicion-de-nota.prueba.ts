@@ -2,16 +2,8 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Documento } from '../../servicios/documentos.api';
 import type { LineaPorRecibir } from '../../servicios/recepciones.api';
-import {
-  datosDeDevolucion,
-  datosDeRebaja,
-  devolucionNueva,
-  entradasDeLaFactura,
-  erroresDeDevolucion,
-  erroresDeRebaja,
-  rebajaNueva,
-  resumenDeRebaja,
-} from './edicion-de-nota';
+import { datosDeDevolucion, devolucionNueva, entradasDeLaFactura, erroresDeDevolucion } from './edicion-de-nota';
+import { entradasDeSaldos } from './destinos-de-la-nota';
 
 const nota = { lineaId: 'n1', numeroDeLinea: 1, documento: 'NC-5', pendiente: '80.00' } as LineaPorRecibir;
 
@@ -68,24 +60,29 @@ describe('devolución a proveedor', () => {
   });
 });
 
-describe('rebaja de costo', () => {
-  it('abre con todo lo que la nota puede rebajar y repartida por valor', () => {
-    expect(rebajaNueva(nota, '2026-11-23')).toMatchObject({ monto: '80.00', base: 'valor', pendiente: '80.00' });
+describe('devolución de mercadería del saldo inicial', () => {
+  const saldo = entradasDeSaldos([
+    {
+      ...{ movimientoId: 's1', articuloNombre: 'Urea', articuloCodigo: 'U', unidadBaseNombre: 'Libra' },
+      ...{ loteCodigo: null, bodegaId: 'b1', bodegaNombre: 'Principal', fecha: '2026-01-01' },
+      ...{ quedan: '60.0000', costo: null },
+    },
+  ]);
+
+  it('pide el monto de la nota, lo propone y lo manda', () => {
+    const edicion = devolucionNueva(nota, saldo, '2026-11-23');
+    edicion.filas[0]!.devolver = '10';
+    expect(datosDeDevolucion(edicion).montoDeLaNota).toBe('80.00');
+    edicion.montoDeLaNota = '81';
+    expect(erroresDeDevolucion(edicion).montoDeLaNota).toMatch(/solo puede rebajar/);
   });
 
-  it('el monto no pasa de lo que la nota puede rebajar', () => {
-    const edicion = rebajaNueva(nota, '2026-11-23');
-    edicion.monto = '80.01';
-    expect(erroresDeRebaja(edicion).monto).toMatch(/solo puede rebajar/);
-    edicion.monto = '0';
-    expect(erroresDeRebaja(edicion).monto).toMatch(/mayor que cero/);
-    edicion.monto = '79.99';
-    expect(erroresDeRebaja(edicion)).toEqual({});
-  });
-
-  it('manda el monto recortado y el resumen explica el reparto', () => {
-    const edicion = { ...rebajaNueva(nota, '2026-11-23'), monto: ' 50.00 ', base: 'cantidad' as const };
-    expect(datosDeRebaja(edicion)).toMatchObject({ monto: '50.00', base: 'cantidad', observaciones: null });
-    expect(resumenDeRebaja(edicion)).toMatch(/según la cantidad.*No mueve existencias/);
+  it('no se mezcla con lo recibido; con solo lo recibido no manda monto', () => {
+    const recibida = entradasDeLaFactura([recepcion({})], 'f1');
+    const edicion = devolucionNueva(nota, [...recibida, ...saldo], '2026-11-23');
+    edicion.filas[0]!.devolver = '1';
+    expect(datosDeDevolucion(edicion).montoDeLaNota).toBeUndefined();
+    edicion.filas[1]!.devolver = '1';
+    expect(erroresDeDevolucion(edicion).filas).toMatch(/No mezcle/);
   });
 });

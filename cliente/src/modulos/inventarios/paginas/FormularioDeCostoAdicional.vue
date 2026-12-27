@@ -48,6 +48,7 @@ const volver = {
         v-model:partes="edicion.partes"
         v-model:busqueda="entradas.busqueda.value"
         v-model:desde="entradas.desde.value"
+        v-model:con-saldos="entradas.conSaldos.value"
         :entradas="entradas.visibles.value"
         :hay-entradas="entradas.todas.value.length > 0"
         :elegidas="edicion.elegidas"

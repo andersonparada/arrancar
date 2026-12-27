@@ -23,19 +23,29 @@ const DIAS_ATRAS = 90;
 /** Hoy menos unos días, como `AAAA-MM-DD`: desde cuándo se buscan las recepciones que reciben el costo. */
 const haceDias = (dias: number): string => fechaDeHoy(new Date(Date.now() - dias * 86_400_000));
 
-/** Las entradas que pueden recibir el costo: las recepciones vigentes desde la fecha elegida. */
+/** Las recepciones vigentes desde la fecha y, si se pide, los saldos iniciales (sin límite de fecha). */
+async function traerEntradas(desde: string, conSaldos: boolean) {
+  const [recepciones, saldos] = await Promise.all([
+    apiDocumentos.listar({ clase: 'recepcion_de_compra', estado: 'vigente', desde: desde || undefined }),
+    conSaldos ? apiDocumentos.listar({ clase: 'saldo_inicial', estado: 'vigente' }) : [],
+  ]);
+  return [...recepciones, ...saldos];
+}
+
+/** Las entradas que pueden recibir el costo. */
 function usarEntradasDisponibles() {
   const desde = ref(haceDias(DIAS_ATRAS));
+  const conSaldos = ref(false);
   const busqueda = ref('');
   const { datos, cargando, cargar } = usarCarga(
-    () => apiDocumentos.listar({ clase: 'recepcion_de_compra', estado: 'vigente', desde: desde.value || undefined }),
+    () => traerEntradas(desde.value, conSaldos.value),
     [],
     'No se pudieron cargar las recepciones.',
   );
-  watch(desde, () => void cargar());
+  watch([desde, conSaldos], () => void cargar());
   const todas = computed(() => entradasARepartir(datos.value));
   const visibles = computed(() => filtrarEntradas(todas.value, busqueda.value));
-  return { desde, busqueda, cargando, todas, visibles };
+  return { desde, conSaldos, busqueda, cargando, todas, visibles };
 }
 
 /** Las líneas de factura del libro con algo pendiente; al elegir una, el monto propuesto es lo que le falta aplicar. */

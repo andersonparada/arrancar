@@ -21,11 +21,15 @@ export const ES_COSTO = {
 export const AYUDA_DE_NOTA_QUE_CUBRE =
   'La nota cubre lo que no llegó: sale de lo pendiente de la factura y de la nota, sin cambiar el costo de lo recibido.';
 
-export type CoberturaDeNota = 'nunca_llego' | 'devolvi' | 'bajo_precio' | 'no_es_mercaderia';
+export type CoberturaDeNota = 'nunca_llego' | 'devolvi' | 'bajo_precio' | 'bajo_flete' | 'no_es_mercaderia';
 
 export const COBERTURAS: Record<CoberturaDeNota, { etiqueta: string; ayuda: string }> = {
   nunca_llego: { etiqueta: 'Nunca llegó', ayuda: 'La nota es por mercadería facturada que no le entregaron.' },
   devolvi: { etiqueta: 'Devolví mercadería', ayuda: 'Sale de la bodega al costo con que entró.' },
+  bajo_flete: {
+    etiqueta: 'Bajó el flete',
+    ayuda: 'Se resta de la mercadería que recibió ese flete o costo adicional.',
+  },
   bajo_precio: { etiqueta: 'Bajó el precio', ayuda: 'Baja el costo de lo recibido, sin mover existencias.' },
   no_es_mercaderia: { etiqueta: 'No es de mercadería', ayuda: 'Se aparta de la bandeja.' },
 };

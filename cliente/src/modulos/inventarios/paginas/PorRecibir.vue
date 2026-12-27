@@ -22,6 +22,10 @@ const { pestana, lista, recepcion, devolucion, rebaja, descarte, descartadas, re
     <PestanasDePorRecibir v-model="pestana" />
 
     <div id="panel-de-por-recibir" role="tabpanel" :aria-labelledby="`pestana-${pestana}`">
+      <label v-if="pestana === 'por-recibir'" class="mb-3 flex min-h-11 items-center gap-2 text-sm">
+        <input v-model="lista.notasSinMarca.value" type="checkbox" class="size-5" />
+        Ver notas sin marca de inventario (del sistema anterior)
+      </label>
       <ListaPorRecibir
         v-if="pestana === 'por-recibir'"
         v-model:busqueda="lista.busqueda.value"

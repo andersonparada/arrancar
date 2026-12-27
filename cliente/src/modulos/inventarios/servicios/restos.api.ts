@@ -1,4 +1,5 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { FleteDeLaNota } from './notas.api';
 
 /** Por qué no llegó una parte de una compra, cuando no hay nota de crédito que la cubra. */
 export type CausaDeRestoSuelta = 'gasto' | 'saldos_iniciales' | 'sin_soporte';
@@ -19,6 +20,8 @@ export interface LineaCompensable {
 export interface OpcionesDeLaLinea {
   lineaId: string;
   conEntradas: boolean;
+  facturaEnSaldos: boolean;
+  fletes: FleteDeLaNota[];
   compensables: LineaCompensable[];
   resto: { causas: CausaDeRestoSuelta[]; propuesta: CausaDeRestoSuelta | 'ninguna'; monto: string } | null;
 }

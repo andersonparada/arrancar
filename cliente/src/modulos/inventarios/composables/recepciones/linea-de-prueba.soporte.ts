@@ -25,5 +25,6 @@ export const lineaDePrueba = (cambios: Partial<LineaPorRecibir> = {}): LineaPorR
   facturaConEntradas: null,
   facturaConRepartos: null,
   facturaPorRecibir: null,
+  facturaEnSaldos: null,
   ...cambios,
 });

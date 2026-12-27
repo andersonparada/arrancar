@@ -35,6 +35,8 @@ export interface EntradaARepartir {
   unidadBaseNombre: string;
   /** Nulo sin el permiso de costos. */
   costoTotal: string | null;
+  /** Es un renglón del saldo inicial y no una recepción. */
+  deSaldoInicial?: boolean;
 }
 
 /** Sin el Libro de compras no hay líneas de factura que elegir: el costo se respalda con otro documento. */
@@ -65,6 +67,7 @@ export function entradasARepartir(recepciones: Documento[]): EntradaARepartir[] 
         cantidad: renglon.cantidad,
         unidadBaseNombre: renglon.unidadBaseNombre,
         costoTotal: renglon.costoTotal,
+        deSaldoInicial: recepcion.clase === 'saldo_inicial',
       })),
     )
     .sort((a, b) => b.fecha.localeCompare(a.fecha) || a.articuloNombre.localeCompare(b.articuloNombre, 'es'));
@@ -85,6 +88,12 @@ export function filtrarEntradas(entradas: EntradaARepartir[], busqueda: string):
     return sinTildes(texto).includes(buscado);
   });
 }
+
+export const AVISO_DE_FLETE_SOBRE_SALDOS = 'Confirme que el saldo inicial no traía ya este flete.';
+
+/** Hay algún renglón del saldo inicial entre los marcados. */
+export const eligeSaldoInicial = (entradas: EntradaARepartir[], elegidas: string[]): boolean =>
+  entradas.some((entrada) => entrada.deSaldoInicial && elegidas.includes(entrada.movimientoId));
 
 /** Las líneas de factura con algo pendiente, ordenadas por documento: de ahí puede salir un flete o un seguro. */
 export function opcionesDeLineas(lineas: LineaPorRecibir[]): OpcionDeRegistro[] {

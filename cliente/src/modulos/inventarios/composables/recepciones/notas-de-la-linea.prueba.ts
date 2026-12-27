@@ -23,20 +23,25 @@ describe('las líneas de la bandeja', () => {
     expect(notaSeAplica(linea())).toBe(false);
     expect(notasDeLaLinea(nota({ facturaConEntradas: true }))).toEqual([]);
     expect(notasDeLaLinea(nota({ facturaConEntradas: true, anteriorALaFechaDeInicio: true }))[0]).toContain(
-      'rebaje el costo',
+      'Aplicar la nota',
     );
   });
 
   it('sin entradas, el texto cambia entre una compra anterior y una posterior', () => {
-    expect(notasDeLaLinea(nota({ anteriorALaFechaDeInicio: true }))[0]).toContain('la misma causa');
-    expect(notasDeLaLinea(nota())[0]).toContain('salida por consumo');
+    expect(notasDeLaLinea(nota({ anteriorALaFechaDeInicio: true }))[0]).toContain('descarte primero la factura');
+    expect(notasDeLaLinea(nota())[0]).toMatch(/solo descartar\.$/);
   });
 
-  it('la de un flete repartido, con «recíbala primero» si falta mercadería', () => {
-    expect(notasDeLaLinea(nota({ facturaConRepartos: true }))).toHaveLength(1);
+  it('la de un flete repartido se aplica; con mercadería por recibir avisa que se reciba primero', () => {
+    expect(notaSeAplica(nota({ facturaConRepartos: true }))).toBe(true);
+    expect(notasDeLaLinea(nota({ facturaConRepartos: true }))).toEqual([]);
     const porRecibir = notasDeLaLinea(nota({ facturaConRepartos: true, facturaPorRecibir: true }));
-    expect(porRecibir[0]).toContain('flete');
-    expect(porRecibir[1]).toContain('recíbala primero');
+    expect(porRecibir).toEqual([expect.stringContaining('recíbala primero')]);
+  });
+
+  it('la de una factura que está en el saldo inicial se aplica y lo explica', () => {
+    expect(notaSeAplica(nota({ facturaEnSaldos: true }))).toBe(true);
+    expect(notasDeLaLinea(nota({ facturaEnSaldos: true }))[0]).toContain('saldo inicial');
   });
 
   it('el botón dice «No es mercadería» solo en una nota sin marca', () => {
@@ -57,7 +62,10 @@ describe('«Aplicar la nota»', () => {
   });
 
   it('lista primero «Nunca llegó» y solo lo que se puede', () => {
-    const opciones = { lineaId: 'n1', conEntradas: true, compensables, resto: null };
+    const opciones = {
+      ...{ lineaId: 'n1', conEntradas: true, facturaEnSaldos: false, fletes: [] },
+      ...{ compensables, resto: null },
+    };
 
     expect(coberturasDeLaNota(opciones, () => true)).toEqual([
       ...['nunca_llego', 'devolvi', 'bajo_precio', 'no_es_mercaderia'],
@@ -66,6 +74,13 @@ describe('«Aplicar la nota»', () => {
       'no_es_mercaderia',
     ]);
     expect(coberturasDeLaNota(opciones, (permiso) => permiso.endsWith('.crear'))).toEqual(['devolvi', 'bajo_precio']);
+    const flete = {
+      ...{ lineaId: 'fl', documento: 'F-1', numeroDeLinea: 1, descripcion: null },
+      ...{ repartido: '200.00', rebajado: '0.00', neto: '200.00', propuesta: '100.00' },
+    };
+    const deFlete = { ...opciones, conEntradas: false, compensables: [], fletes: [flete] };
+    expect(coberturasDeLaNota(deFlete, () => true)).toEqual(['bajo_flete', 'no_es_mercaderia']);
+    expect(coberturasDeLaNota({ ...deFlete, fletes: [], facturaEnSaldos: true }, () => true)).toContain('devolvi');
   });
 
   it('con algo ya aplicado solo se descarta el resto', () => {
