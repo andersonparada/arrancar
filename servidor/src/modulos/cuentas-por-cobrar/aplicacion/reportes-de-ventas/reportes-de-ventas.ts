@@ -40,9 +40,10 @@ const filtroDe = ({ solicitud: { cajaId, formaId, vendedorId }, rango }: PedidoD
 });
 
 /** El total excluido se calcula contra lo mismo sin filtros de caja, forma ni vendedor. */
-const sinFiltrar = (ventas: ConsultasDeVentasParaReportes, pedido: PedidoDeReporte) => {
-  const { cajaId, formaId, vendedorId } = pedido.solicitud;
-  return cajaId || formaId || vendedorId ? ventas.ventasDelPeriodo(pedido.rango) : undefined;
+const sinFiltrar = async (ventas: ConsultasDeVentasParaReportes, { solicitud, rango }: PedidoDeReporte) => {
+  const { cajaId, formaId, vendedorId } = solicitud;
+  if (!cajaId && !formaId && !vendedorId) return undefined;
+  return { ventas: await ventas.ventasDelPeriodo(rango), devoluciones: await ventas.devolucionesDelPeriodo(rango) };
 };
 
 const ventasDelPeriodo = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte => ({

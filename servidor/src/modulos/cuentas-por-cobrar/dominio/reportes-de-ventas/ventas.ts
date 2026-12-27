@@ -21,9 +21,8 @@ export interface VentasDelPeriodo {
   ventas: VentaLeida[];
   /** Lo devuelto en el período (resta en su fecha) y las devoluciones anuladas en él. */
   devoluciones?: DevolucionLeida[];
-  devolucionesSinFiltrar?: DevolucionLeida[] | undefined;
   /** Las mismas sin filtrar por caja, forma ni vendedor, si se filtró: para decir cuánto quedó fuera. */
-  sinFiltrar?: VentaLeida[] | undefined;
+  sinFiltrar?: { ventas: VentaLeida[]; devoluciones: DevolucionLeida[] } | undefined;
   clase: 'todas' | 'formal' | 'control';
   /** Sin el permiso, el detalle no lista las ventas de control (los totales sí las suman). */
   verControl: boolean;
@@ -149,9 +148,9 @@ function totalesDe(filas: readonly Movimiento[]) {
 }
 
 function notaDeLoFiltrado(datos: VentasDelPeriodo, filtradas: readonly Movimiento[]): string[] {
-  const { sinFiltrar, devolucionesSinFiltrar = [], rango } = datos;
+  const { sinFiltrar, rango } = datos;
   if (!sinFiltrar) return [];
-  const fuera = neto(movimientos(sinFiltrar, devolucionesSinFiltrar, rango)) - neto(filtradas);
+  const fuera = neto(movimientos(sinFiltrar.ventas, sinFiltrar.devoluciones, rango)) - neto(filtradas);
   return [`Fuera del filtro de caja, forma o vendedor: Q ${deCentavos(fuera)} netos.`];
 }
 

@@ -90,7 +90,7 @@ describe('ventas del período', () => {
 
   it('dice cuánto dejó fuera el filtro de caja, forma o vendedor', () => {
     const mia = venta();
-    const reporte = armar([mia], { sinFiltrar: [mia, venta({ totalCentavos: 500 })] });
+    const reporte = armar([mia], { sinFiltrar: { ventas: [mia, venta({ totalCentavos: 500 })], devoluciones: [] } });
     expect(reporte.notas).toContain('Fuera del filtro de caja, forma o vendedor: Q 5.00 netos.');
   });
 });
