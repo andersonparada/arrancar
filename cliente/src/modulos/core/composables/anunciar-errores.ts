@@ -19,26 +19,29 @@ function abrirDetalles(campo: Element): void {
     seccion.open = true;
 }
 
-/** Toca el botón de cada sección plegada (`aria-controls` + `aria-expanded`) que lo esconde; dice si tocó alguno. */
-function abrirPorBoton(campo: Element, donde: HTMLElement): boolean {
-  let toco = false;
+/** Los botones de las secciones plegadas (`aria-controls` + `aria-expanded`) que esconden un campo. */
+function botonesQueLoEsconden(campo: Element, donde: HTMLElement): HTMLElement[] {
+  const botones: HTMLElement[] = [];
   for (let seccion = campo.parentElement; seccion; seccion = seccion.parentElement) {
     if (!seccion.id) continue;
     const boton = donde.querySelector<HTMLElement>(`[aria-controls="${seccion.id}"][aria-expanded="false"]`);
-    boton?.click();
-    toco ||= !!boton;
+    if (boton) botones.push(boton);
   }
-  return toco;
+  return botones;
 }
 
-/** Abre toda sección plegada que esconda un campo marcado; dice si hay que esperar a que se dibuje. */
+/**
+ * Abre toda sección plegada que esconda un campo marcado; dice si hay que esperar a que se dibuje. Cada botón se toca
+ * una sola vez: alterna la sección y `aria-expanded` no cambia hasta el siguiente dibujo.
+ */
 function desplegarMarcados(donde: HTMLElement): boolean {
-  let esperar = false;
+  const botones = new Set<HTMLElement>();
   donde.querySelectorAll(MARCADO).forEach((campo) => {
     abrirDetalles(campo);
-    esperar = abrirPorBoton(campo, donde) || esperar;
+    botonesQueLoEsconden(campo, donde).forEach((boton) => botones.add(boton));
   });
-  return esperar;
+  botones.forEach((boton) => boton.click());
+  return botones.size > 0;
 }
 
 /** El primer campo marcado o, si el error está escrito sin campo, el primer texto que lo dice. */

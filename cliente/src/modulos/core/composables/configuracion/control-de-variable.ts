@@ -56,6 +56,41 @@ export const quedoVacio = ({ control }: VariableConfiguracion, borrador: unknown
 export const hayAlgoQueGuardar = (variable: VariableConfiguracion, borrador: unknown) =>
   !sinValor(borrador) && (!quedoVacio(variable, borrador) || !!variable.admiteBlanco);
 
+export const GUARDADO_EN_BLANCO = 'Guardado en blanco.';
+
+/** Lo que se está editando en un nivel y el texto de lo que heredaría. */
+interface EdicionDeNivel {
+  valor: unknown;
+  textoHeredado: string;
+}
+
+const guardadoEnBlanco = (variable: VariableConfiguracion, nivel: NivelEditable) => variable.valores[nivel] === null;
+
+/** La nota solo aparece sin valor escrito: dice qué se hereda, o que el nivel quedó guardado en blanco. */
+export function notaDelNivel(
+  variable: VariableConfiguracion,
+  nivel: NivelEditable,
+  { valor, textoHeredado }: EdicionDeNivel,
+): string | undefined {
+  if (valor !== null) return undefined;
+  return guardadoEnBlanco(variable, nivel) ? GUARDADO_EN_BLANCO : textoHeredado;
+}
+
+/**
+ * La ayuda y el texto de relleno de un campo de número, texto o fecha. Guardado en blanco no se ofrece lo heredado como
+ * relleno (no es lo que vale), y la fecha lo dice todo en la ayuda porque su casilla no muestra relleno.
+ */
+export function pistasDelCampo(
+  variable: VariableConfiguracion,
+  nivel: NivelEditable,
+  edicion: EdicionDeNivel,
+): { ayuda?: string; placeholder?: string } {
+  const nota = notaDelNivel(variable, nivel, edicion);
+  if (variable.control.tipo === 'fecha') return { ayuda: nota };
+  if (!guardadoEnBlanco(variable, nivel)) return { placeholder: edicion.textoHeredado };
+  return { ayuda: nota };
+}
+
 /** Marca o desmarca una opción; la lista queda en el orden en que la declara el servidor. */
 export function alternarOpcion(
   opciones: readonly OpcionDeVariable[],

@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent } from 'vue';
 import { modulosCliente } from '@/modulos/indice';
-import { heredadoDe, opcionesPorNombre, textoDelValor } from '../../composables/configuracion/control-de-variable';
+import {
+  heredadoDe,
+  notaDelNivel,
+  opcionesPorNombre,
+  pistasDelCampo,
+  textoDelValor,
+} from '../../composables/configuracion/control-de-variable';
 import {
   editorDeConfiguracion,
   formatoDeConfiguracion,
@@ -28,11 +34,9 @@ const textoHeredado = computed(() => {
   const formato = formatoDeConfiguracion(modulosCliente, props.variable.clave);
   return `Heredado: ${textoDelValor(props.variable, heredado.value, formato)}`;
 });
-/** La nota solo aparece sin valor escrito: dice qué se hereda, o que el nivel quedó guardado en blanco. */
-const nota = computed(() => {
-  if (valor.value !== null) return undefined;
-  return props.variable.valores[props.nivel] === null ? 'Guardado en blanco.' : textoHeredado.value;
-});
+const edicion = computed(() => ({ valor: valor.value, textoHeredado: textoHeredado.value }));
+const nota = computed(() => notaDelNivel(props.variable, props.nivel, edicion.value));
+const pistas = computed(() => pistasDelCampo(props.variable, props.nivel, edicion.value));
 const opciones = computed(() => {
   const { control } = props.variable;
   if (control.tipo !== 'opcion') return [];
@@ -73,8 +77,8 @@ const esTextoLargo = computed(() => String(props.variable.predeterminado ?? '').
     v-else-if="variable.control.tipo === 'numero'"
     :model-value="(valor as string | number | null) ?? null"
     :etiqueta="etiqueta"
+    v-bind="pistas"
     paso="any"
-    :placeholder="textoHeredado"
     @update:model-value="valor = $event"
   />
   <CampoTexto
@@ -82,8 +86,8 @@ const esTextoLargo = computed(() => String(props.variable.predeterminado ?? '').
     :model-value="textoGuardado"
     :etiqueta="etiqueta"
     :tipo="variable.control.tipo === 'fecha' ? 'date' : 'text'"
+    v-bind="pistas"
     :multilinea="esTextoLargo"
-    :placeholder="textoHeredado"
     @update:model-value="valor = $event"
   />
   <p v-else class="text-sm text-tierra-600 dark:text-tierra-300">{{ TEXTOS_CONFIGURACION.soloLectura }}</p>

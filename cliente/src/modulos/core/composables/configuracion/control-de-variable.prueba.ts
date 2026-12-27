@@ -1,7 +1,15 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { describe, expect, it } from 'vitest';
 import type { ControlDeVariable, VariableConfiguracion } from '../../servicios/configuracion.api';
-import { alternarOpcion, hayAlgoQueGuardar, heredadoDe, opcionesPorNombre, textoDelValor } from './control-de-variable';
+import {
+  alternarOpcion,
+  hayAlgoQueGuardar,
+  heredadoDe,
+  notaDelNivel,
+  opcionesPorNombre,
+  pistasDelCampo,
+  textoDelValor,
+} from './control-de-variable';
 import { valorParaGuardar } from './valores-de-configuracion';
 
 const opciones = [
@@ -76,5 +84,29 @@ describe('control de una variable de configuración', () => {
     expect(alternarOpcion(opciones, [30], { valor: 100, marcada: true })).toEqual([100, 30]);
     expect(alternarOpcion(opciones, [100, 30], { valor: 100, marcada: false })).toEqual([30]);
     expect(alternarOpcion(opciones, null, { valor: 'reales', marcada: true })).toEqual(['reales']);
+  });
+});
+
+describe('lo que dice el campo de un nivel sin valor escrito', () => {
+  const textoHeredado = 'Heredado: 15';
+  const vacio = { valor: null, textoHeredado };
+
+  it('sin nada guardado ofrece lo heredado como relleno, y en la fecha como ayuda', () => {
+    expect(pistasDelCampo(variable({ tipo: 'numero' }), 'empresa', vacio)).toEqual({ placeholder: textoHeredado });
+    expect(pistasDelCampo(variable({ tipo: 'fecha' }), 'empresa', vacio)).toEqual({ ayuda: textoHeredado });
+    expect(notaDelNivel(variable({ tipo: 'si_no' }), 'empresa', vacio)).toBe(textoHeredado);
+  });
+
+  it('guardado en blanco lo dice en la ayuda y no muestra lo heredado', () => {
+    for (const tipo of ['numero', 'fecha', 'texto'] as const) {
+      const enBlanco = variable({ tipo }, { empresa: null });
+      expect(pistasDelCampo(enBlanco, 'empresa', vacio)).toEqual({ ayuda: 'Guardado en blanco.' });
+    }
+  });
+
+  it('con algo escrito ya no dice que está en blanco', () => {
+    const enBlanco = variable({ tipo: 'numero' }, { empresa: null });
+    expect(pistasDelCampo(enBlanco, 'empresa', { valor: 5, textoHeredado })).toEqual({ ayuda: undefined });
+    expect(notaDelNivel(enBlanco, 'empresa', { valor: 5, textoHeredado })).toBeUndefined();
   });
 });
