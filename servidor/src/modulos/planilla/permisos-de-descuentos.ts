@@ -68,7 +68,7 @@ export const permisosDeDescuentos: DefinicionPermiso[] = [
   {
     clave: 'planilla.descuentos.pagar_reintegros',
     descripcion:
-      'Pagar los reintegros a los trabajadores: por Bancos o, sin Bancos, en efectivo lo del embargo de quien ya no trabaja (también pide ver montos)',
+      'Pagar los reintegros a los trabajadores, incluso en efectivo cuando corresponde (también pide ver montos)',
   },
   {
     clave: 'planilla.anticipos.condonar',
