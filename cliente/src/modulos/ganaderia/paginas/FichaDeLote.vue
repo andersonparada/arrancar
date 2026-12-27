@@ -85,7 +85,7 @@ const volver = { texto: `Volver a ${VENTANAS_GANADERIA.lotes.titulo}`, ruta: { n
     <DatosDelRegistro :detalles="detallesDeLaFicha(ficha)" />
     <SeccionDeCabezas v-if="esPorCabezas(ficha)" :key="ficha.id" :lote="ficha" :recargar="f.cargar" />
     <PlanDeLevante :lote="ficha" :hoy="hoyEnIso()" />
-    <SeccionDePesosDelLote v-if="!esPorCabezas(ficha)" :lote-id="loteId" :cabezas="ficha.cabezas" />
+    <SeccionDePesosDelLote :lote-id="loteId" :cabezas="ficha.cabezas" :por-cabezas="esPorCabezas(ficha)" />
     <AnimalesDelLote
       v-if="!esPorCabezas(ficha)"
       v-model="acciones.paraSacar"

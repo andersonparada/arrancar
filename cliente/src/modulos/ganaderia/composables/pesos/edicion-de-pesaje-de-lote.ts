@@ -24,7 +24,11 @@ export const pesajeDeLoteCerrado = (): EdicionDePesajeDeLote => ({
   observaciones: '',
 });
 
-/** Un pesaje de lote nuevo: se propone pesar todas las cabezas del lote. */
+/** Cuántas cabezas pesadas se proponen: por cabezas lo usual es pesar una muestra, así que ninguna. */
+export const cabezasPropuestas = (cabezasDelLote: number, porCabezas: boolean): number =>
+  porCabezas ? 0 : cabezasDelLote;
+
+/** Un pesaje de lote nuevo: propone las cabezas que se le digan (con 0, la casilla queda vacía). */
 export const pesajeDeLoteNuevo = (cabezasDelLote: number, hoy: string = hoyEnIso()): EdicionDePesajeDeLote => ({
   ...pesajeDeLoteCerrado(),
   abierta: true,
