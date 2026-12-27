@@ -2,7 +2,12 @@
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Descuento } from '../../servicios/descuentos.tipos';
-import type { CambioDeClase, CorreccionDeLaClase, FaltanteDeAlimentos } from '../../servicios/embargos-de-clase.tipos';
+import type {
+  CambioDeClase,
+  CorreccionDeLaClase,
+  FaltanteDeAlimentos,
+  VistaDeLaClase,
+} from '../../servicios/embargos-de-clase.tipos';
 import type { EdicionDeDescuento } from '../descuentos/edicion-de-descuento';
 import { erroresDelRespaldo, type EdicionDeLoRetenido } from './correccion-de-lo-que-se-retiene';
 import { datosDelOficio } from './edicion-del-oficio';
@@ -74,6 +79,24 @@ export function textoDelFaltante({ lineas, total }: FaltanteDeAlimentos): string
   if (!lineas.length) return null;
   const donde = lineas.length === 1 ? 'En 1 planilla' : `En ${lineas.length} planillas`;
   return `${donde} se retuvieron ${formatearMonto(total)} menos de lo que tocaba. No se lo descuente: avise al juzgado y espere lo que ordene.`;
+}
+
+const enCentavos = (monto: string): number => Math.round(Number(monto) * 100);
+
+/** Por qué en algún período lo que faltó no es la resta de sus dos cifras; `null` si en todos lo es. */
+export function notaDelFaltante({ lineas }: FaltanteDeAlimentos): string | null {
+  const recortado = lineas.some(
+    ({ retenido, leTocaba, falto }) => enCentavos(leTocaba) - enCentavos(retenido) !== enCentavos(falto),
+  );
+  return recortado
+    ? '«Faltó» ya descuenta lo retenido en otros períodos del mismo mes y no pasa del total que manda la orden.'
+    : null;
+}
+
+/** En la ficha, lo que faltó antes de que la orden se corrigiera a pensión; `null` si no se corrigió o no faltó. */
+export function faltanteDeLaFicha({ cambios, faltante }: VistaDeLaClase, clase: string): FaltanteDeAlimentos | null {
+  const corregida = clase === 'embargo_alimentos' && cambios.some(({ a }) => a === clase);
+  return corregida && faltante.lineas.length ? faltante : null;
 }
 
 const NOMBRES: Record<string, string> = { embargo_comun: 'embargo común', embargo_alimentos: 'pensión de alimentos' };

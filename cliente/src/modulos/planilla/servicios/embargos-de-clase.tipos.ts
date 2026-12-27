@@ -29,7 +29,14 @@ export interface CambioDeClase {
 
 /** Lo que en cada período habría tomado como pensión y no se retuvo. */
 export interface FaltanteDeAlimentos {
-  lineas: { lineaId: string; periodoDesde: string; periodoHasta: string; falto: string }[];
+  lineas: {
+    lineaId: string;
+    periodoDesde: string;
+    periodoHasta: string;
+    retenido: string;
+    leTocaba: string;
+    falto: string;
+  }[];
   total: string;
 }
 

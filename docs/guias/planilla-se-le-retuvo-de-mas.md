@@ -8,7 +8,7 @@
 |---|---|
 | Usted escribió mal la cuota, el porcentaje o el total (el papel siempre dijo otra cosa) | En la orden, «Corregir datos de la orden» → «Lo que se retiene». Otra persona lo autoriza. Después pida la devolución |
 | La anotó como pensión de alimentos y era un embargo común | «Corregir datos de la orden» → «No eran alimentos». Después pida la devolución |
-| La anotó como embargo común y era una pensión de alimentos | «Corregir datos de la orden» → «Sí eran alimentos: es una pensión». Otra persona lo autoriza. Lo ya retenido queda para la pensión y lo que faltó antes **no** se le descuenta: avise al juzgado |
+| La anotó como embargo común y era una pensión de alimentos | «Corregir datos de la orden» → «Sí eran alimentos: es una pensión». Otra persona lo autoriza. Lo ya retenido queda para la pensión y lo que faltó antes **no** se le descuenta: avise al juzgado. La ficha de la orden muestra, período por período, lo que se retuvo, lo que tocaba y lo que faltó |
 | La orden no era de esa persona, o la registró dos veces | Termine la de más «por error de registro». Después pida la devolución |
 | El juez cambió la cantidad | No corrija: anote la resolución, termine la orden y registre la nueva |
 | El juez dijo que ya no se retenga y la planilla todavía retuvo | Anote el levantamiento en «Resoluciones» y **termine la orden** («Terminar la orden» o «Pedir que se termine»; si no, la planilla sigue reteniendo). Si nadie ha cobrado esa planilla, anúlela y calcúlela de nuevo. Si ya cobró, pida la devolución |

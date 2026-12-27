@@ -17340,6 +17340,10 @@ y desde la siguiente planilla; no basta con abrir el disparador.
   decimales y `alcanzaIndemnizacion`, y avisa `sin_cambios`. El efectivo de una devolución no lo anula quien lo registró o
   lo pagó. Aprobar con una devolución de más y una resolución posterior la vuelve a medir. El botón del traslado dice
   «Pasar lo retenido a la otra orden».
+- Revisión (`0179`): una resolución posterior que manda no pagar o entregar lo retenido detiene la devolución por
+  cualquier camino (planilla, Bancos, efectivo) y no deja autorizar la que esperaba. Lo que faltó retener no pasa, entre
+  todos los períodos, del tope del mes ni del monto total menos lo retenido y no devuelto (cero en una orden cubierta), y
+  se muestra período por período en la ventana, la bandeja y la ficha.
 
 **Pendiente de PL-EMB-2c.**
 

@@ -5,7 +5,14 @@ import { AVISO_DE_LA_PENSION, erroresDelCierre, cierreAbierto } from '../descuen
 import { edicionDe } from '../descuentos/edicion-de-descuento';
 import { textoDeLiberar } from '../retenciones/textos-de-retenciones';
 import { casillaDeAutorizar } from './casilla-de-autorizar';
-import { correccionDeClase, erroresDeLaClase, textoDelFaltante, type EdicionDeClase } from './correccion-de-clase';
+import {
+  correccionDeClase,
+  erroresDeLaClase,
+  faltanteDeLaFicha,
+  notaDelFaltante,
+  textoDelFaltante,
+  type EdicionDeClase,
+} from './correccion-de-clase';
 import { efectoDeAutorizar, tituloDeAutorizacion } from './textos-de-autorizaciones';
 
 const orden = (cambios: Partial<Descuento> = {}) =>
@@ -39,6 +46,15 @@ const cambio = { anterior: { clase: 'embargo_comun' }, nuevo: { clase: 'embargo_
 
 beforeEach(() => setActivePinia(createPinia()));
 
+const linea = {
+  lineaId: 'l',
+  periodoDesde: '2026-03-02',
+  periodoHasta: '2026-03-08',
+  retenido: '875.00',
+  leTocaba: '1275.00',
+  falto: '400.00',
+};
+
 describe('corregir un embargo común que era una pensión', () => {
   it('pregunta qué pasó y la indemnización, y no corrige lo que el juez cambió', () => {
     expect(erroresDeLaClase(escrito())).toEqual({});
@@ -66,10 +82,22 @@ describe('corregir un embargo común que era una pensión', () => {
   });
 
   it('dice lo que faltó retener y que no se le descuenta', () => {
-    const linea = { lineaId: 'l', periodoDesde: '2026-03-02', periodoHasta: '2026-03-08', falto: '400.00' };
-
     expect(textoDelFaltante({ lineas: [], total: '0.00' })).toBeNull();
     expect(textoDelFaltante({ lineas: [linea], total: '400.00' })).toContain('No se lo descuente');
+  });
+
+  it('explica cuando lo que faltó no es la resta de las dos cifras del período', () => {
+    expect(notaDelFaltante({ lineas: [linea], total: '400.00' })).toBeNull();
+    expect(notaDelFaltante({ lineas: [{ ...linea, falto: '250.00' }], total: '250.00' })).toContain('mismo mes');
+  });
+
+  it('la ficha lo sigue mostrando después de autorizar', () => {
+    const faltante = { lineas: [linea], total: '400.00' };
+    const corregida = { de: 'embargo_comun', a: 'embargo_alimentos', autorizadoEl: '', pidio: '', autorizo: null };
+
+    expect(faltanteDeLaFicha({ cambios: [corregida], faltante }, 'embargo_alimentos')).toBe(faltante);
+    expect(faltanteDeLaFicha({ cambios: [], faltante }, 'embargo_alimentos')).toBeNull();
+    expect(faltanteDeLaFicha({ cambios: [corregida], faltante }, 'embargo_comun')).toBeNull();
   });
 });
 
