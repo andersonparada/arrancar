@@ -1,3 +1,6 @@
+import type { RepositorioAnimales } from '../aplicacion/puertos/repositorio-animales.js';
+import type { Especie } from '../dominio/especies.js';
+import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type {
   DiagnosticoDto,
@@ -29,10 +32,20 @@ import type { Servicio, ServicioId } from '../dominio/servicio.js';
 export class ServiciosEnMemoria implements RepositorioServicios, ConsultasDeServicios {
   private readonly registros = new Map<string, ServicioGuardado>();
 
-  constructor(public registradoPor: string | null = null) {}
+  constructor(
+    public registradoPor: string | null = null,
+    private readonly animales: RepositorioAnimales | null = null,
+  ) {}
 
   get cantidad(): number {
     return this.registros.size;
+  }
+
+  async especieDelToro(id: ServicioId): Promise<Especie | null> {
+    const toroId = this.registros.get(id.valor)?.servicio.instantanea().toroId ?? null;
+    if (toroId === null) return null;
+    const toro = await this.animales?.buscar(Identificador.desde(toroId));
+    return toro?.instantanea().especie ?? null;
   }
 
   async buscar(id: ServicioId): Promise<Servicio | null> {

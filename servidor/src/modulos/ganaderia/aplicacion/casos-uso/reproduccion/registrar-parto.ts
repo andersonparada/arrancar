@@ -69,7 +69,9 @@ export class RegistrarParto {
     const evento = { hembraId: madreId, fecha, jornadaId: null, nombre: 'El parto' };
     const madre = await prepararEventoDeHembra(this.dependencias, operador, evento);
     const padre = await this.padreDelServicio(solicitud);
-    const especie = await especieDeLasCrias(this.dependencias, operador, { madre, padreId: padre.padreId });
+    const { servicioId, crias } = solicitud;
+    const delParto = { madre, servicioId, hayCrias: crias.length > 0 };
+    const especie = await especieDeLasCrias(this.dependencias, operador, delParto);
     const parto = this.armarParto(operador, madre, solicitud);
     const avisos = await this.revisarContraLosPartosPrevios(operador, madre, solicitud);
     if (!(await partos.agregar(parto))) return this.alChocar(operador, { madre, solicitud });

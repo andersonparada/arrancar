@@ -85,4 +85,16 @@ describe('la reproducción de otras especies', () => {
 
     await expect(nacer).rejects.toThrow(EspecieNoHabilitada);
   });
+
+  it.each(['aborto', 'nacido_muerto'] as const)('un %s de yegua con burro no pide manejar mulas', async (tipo) => {
+    const f = await finca(['equino', 'asnal']);
+    const yegua = await f.registrar('Y-1', YEGUA);
+    const burro = await f.registrar('B-1', BURRO);
+    const dado = await f.servicio.ejecutar(operador, servicio(yegua, { toroId: burro, toroExterno: null }));
+    const perdida = { fecha: '2027-08-08', tipo, servicioId: dado.servicio.id, crias: [], criasMuertas: 1 };
+
+    const anotado = await f.parto.ejecutar(operador, parto(yegua, perdida));
+
+    expect(anotado.parto).toMatchObject({ tipo, criasVivas: 0 });
+  });
 });

@@ -61,6 +61,8 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'ganaderia.animales_del_hato(uuid,date)',
   'ganaderia.cabezas_sin_peso_al_alta(date)',
   'ganaderia.compra_vigente_del_documento(uuid)',
+  // GAN-Ea: el macho puede estar en una finca que el usuario no ve; solo devuelve su especie.
+  'ganaderia.especie_del_toro_del_servicio(uuid)',
   'ganaderia.ganado_ajeno(date,date)',
   'ganaderia.hato_en_fecha(date)',
   'ganaderia.hato_por_potrero_en_fecha(date)',
