@@ -1338,7 +1338,8 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-ORI-p** | **Pendiente; antes del primer cliente que use Planilla con Contabilidad.** La partida automática al anular lo que recogió la apertura en Planilla: planilla, pago, abono, deuda, reintegro, retiro, condonación, declaración del IGSS, pago de ISR y anticipo anulado desde Bancos. Mientras tanto queda `con_error`, visible (CT-ORI-h1). Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «CT-ORI-h: diseño (2026-12-23)», sección 6, en `diseno-contabilidad.md` | backend | CT-ORI-h1 | — |
 | **CT-ORI-q** | **Hecho (2026-12-25) solo para quien empieza la contabilidad el mismo día que la empresa:** ahí no ocurre y queda la prueba (ver «CT-ORI-q hecho», al final). **Pendiente antes del primer cliente cuya contabilidad empiece después** (caso `posterior`): La partida automática al anular lo que recogió la apertura en Cultivos, salvo las labores (van en CT-ORI-h3): cargos, asignaciones, repartos, pérdidas, aplicaciones, cosechas, cierres y rentas. Mientras tanto queda `con_error`, visible. Lo anterior al inicio de la empresa sigue la regla de CU-9d. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «CT-ORI-h: diseño (2026-12-23)», sección 6, en `diseno-contabilidad.md` | backend | CT-ORI-h3 | — |
 | **CT-ORI-r1** | **Hecho (2026-12-27); ver «CT-ORI-r1 hecho», al final. `contador-guatemala` confirmó los textos.** Inventarios: anular salidas, entradas, ajustes, devoluciones, flete o rebaja de costo y deterioro que recogió la apertura lleva su partida contraria; el material de obra queda por revisar. Prueba del saldo inicial de Cuentas por pagar (no lleva código). «Marcar como resuelto» en lo no liquidado como «renta del trabajo», con aviso al reabrir el anticipo. Sin migraciones, permisos ni configuración | backend + un texto del cliente | CT-ORI-h1 | — |
-| **CT-ORI-r** (lo que queda: r2a y r2b) | **Pendiente; cada parte antes de la primera empresa que use ese módulo y cuya contabilidad empiece después que ella (incluida la que enciende Contabilidad más tarde).** r2a: Caja chica (fondo, reposición, arqueo) y anticipo anulado. r2b: anticipo reabierto, con clase por línea; no se une sin la revisión del contador. Multimoneda (cierre cambiario anulado) pasa a MM-E. Mientras tanto queda `con_error`, visible y con salida manual. Plan: `planes-2026-12-26/CT-ORI-r.md` | backend | CT-ORI-r1 | — |
+| **CT-ORI-r2a** | **Hecho (2026-12-27); ver «CT-ORI-r2a hecho», al final.** Caja chica y Cuentas por liquidar: anular la apertura de un fondo, un aumento, una reposición, un arqueo o un anticipo que recogió la apertura lleva su partida contraria, y lo registrado tarde y anulado vuelve a contar al rearmar. Sin migraciones, permisos, configuración ni pantallas | backend | CT-ORI-r1 | — |
+| **CT-ORI-r2b** | **Pendiente; antes de la primera empresa que use Cuentas por liquidar y cuya contabilidad empiece después que ella (incluida la que enciende Contabilidad más tarde).** Anticipo reabierto, con clase por línea; no se une sin la revisión del contador. Multimoneda (cierre cambiario anulado) pasa a MM-E. Mientras tanto queda `con_error`, visible y con salida manual. Plan: `planes-2026-12-26/CT-ORI-r.md` | backend | CT-ORI-r2a | — |
 | **CT-ORI-s** | **Hecho (2026-12-26, servidor y textos del cliente; marcado CT-ORI-ST).** «Se declaró» es un hecho del documento (hay una declaración de su período posterior a su registro); con IVA declarado se reversa aunque el mes siga abierto, y lo declarado se anula, no se elimina. Sin migración, permisos ni configuración. Ver «CT-ORI-ST hecho (2026-12-26)», al final | backend | CT-ORI-h1 | — |
 | **CT-ORI-t** | **Hecho (2026-12-26; marcado CT-ORI-ST): sin código nuevo.** La diferencia de Q11,200 ya la explica la conciliatoria de DEMO-6j (`anulada_despues`); R3 del dictamen no se programó (D-1, pendiente de que la confirmen el contador y el representante). Se agregaron las pruebas. Ver «CT-ORI-ST hecho (2026-12-26)», al final | backend | CT-ORI-h1 | — |
 | **CT-ORI-i** | **Hecho (2026-12-23)**, con sus decisiones y pendientes en «CT-ORI-i hecho (2026-12-23)», al final. Con la apertura sin armar no se imprime ningún libro en definitivo (`apertura_sin_armar`, 422); la copia sí, con una leyenda. El cierre del ejercicio, cuando se programe, lleva la misma regla. La revisión del cierre de la carga y la vista previa nombran también al módulo apagado que solo tenía registros tardíos, y avisan, con el módulo y el monto, de la compra tardía con líneas de activo fijo o de inventario de un módulo apagado. Pruebas: los cuatro libros rechazados con la carga abierta, con la apertura cancelada y por falta de enlaces, sin gastar folios ni dejar meses definitivos; permitidos al armarla, también sin saldos que llevar; la copia con su leyenda; los dos avisos cuando salen y cuando no. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8», decisiones 3 y 5 | backend | CT-ORI-f | — |
@@ -10300,3 +10301,33 @@ artículos de ley.
 - Sin prueba de API (sí unitaria): material de obra, Inventarios apagado al armar, devolución de venta, costo de una
   venta, rebaja de costo y reversión de deterioro. Tampoco la de otra empresa de la misma cuenta.
 - r2a y r2b.
+
+## CT-ORI-r2a hecho (2026-12-27, solo servidor)
+
+Como en r1, solo importa cuando la contabilidad empieza **después** que la empresa. Valen la regla y la respuesta del
+representante de «CT-ORI-r1 hecho»; plan y casos del contador, en `planes-2026-12-26/CT-ORI-r.md`.
+
+| Se anula (recogido) | Debe | Haber |
+|---|---|---|
+| Apertura del fondo o aumento | Banco | Caja chica |
+| Reposición | Banco | Caja chica |
+| Arqueo con faltante (pérdida o por cobrar al custodio) | Caja chica | Apertura por regularizar |
+| Arqueo con sobrante | Apertura por regularizar | Caja chica |
+| Anticipo | Banco | Anticipos por liquidar |
+
+Con inverso en Bancos, el auxiliar cuenta lo anulado hasta el día de anularlo; sin inverso lo olvida en todos los cortes
+(el cierre explica los meses intermedios y, al rearmar, no queda partida). El arqueo cuenta siempre hasta que se anula.
+
+**Decisiones al programar**
+- Los pares de «lo registrado tarde y anulado» pasaron a `dominio/hechos/altas-que-se-anulan.ts`. El dato `cuales`
+  separa la anulación de la apertura de un fondo de la de su aumento (mismo evento y mismo `fondoId`).
+- Con inverso la partida tardía se reversa y no se anula: el rearme la rehace por el nombre de la anulación. El par que
+  de verdad devuelve el alta a la apertura nueva es el del arqueo, que anula su partida si el mes sigue abierto (tiene su
+  prueba).
+- La disminución y el cierre del fondo no se anulan: sin regla.
+
+**Pendientes**
+- r2b (anticipo reabierto).
+- Sin prueba de API: faltante «por cobrar» y sobrante registrados tarde, anulación con el mes de septiembre cerrado y
+  otra empresa de la misma cuenta.
+- Antes de unir: que la demo no tenga partidas manuales de estos casos sin marcar como resueltas (se duplicarían).

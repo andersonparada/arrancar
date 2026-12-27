@@ -8822,3 +8822,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — Ganadería GAN-E a (servidor y pantallas).** Ovejas, cabras, caballos, burros y mulas por animal,
   solo para la empresa que los habilite (Ganadería `0027`, sin permisos nuevos). Detalle en
   `docs/modulos/diseno-ganaderia.md`, «GAN-Ea hecho».
+- **2026-12-27 — Contabilidad CT-ORI-r2a.** Anular un fondo, aumento, reposición, arqueo o anticipo que recogió la
+  apertura asienta su partida contraria. Sin migraciones ni permisos; queda r2b (anticipo reabierto). Detalle en
+  `docs/modulos/diseno-contabilidad.md`, «CT-ORI-r2a hecho».

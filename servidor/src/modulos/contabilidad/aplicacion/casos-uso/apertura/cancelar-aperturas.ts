@@ -3,7 +3,7 @@ import type { InicioContable } from '../../../dominio/inicio.js';
 import type { Partida } from '../../../dominio/partida.js';
 import { periodoDeFecha } from '../../../dominio/periodo.js';
 import { RECURSO_DE_PARTIDAS } from '../partidas/dependencias-de-partidas.js';
-import { SE_VUELVEN_A_ASENTAR } from '../../../dominio/hechos/anulaciones-de-lo-recogido.js';
+import { SE_VUELVEN_A_ASENTAR } from '../../../dominio/hechos/altas-que-se-anulan.js';
 import type { AnuladaSinPartida, RegistradaTarde } from '../../puertos/puertos-de-apertura.js';
 import type { DependenciasDeApertura } from './dependencias-de-apertura.js';
 import { exigirMesesAbiertosDesde } from './exigir-meses-abiertos.js';

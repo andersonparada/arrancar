@@ -9,7 +9,7 @@ import {
   ALTAS_QUE_SE_ANULAN,
   SE_VUELVEN_A_ASENTAR,
   type AltaQueSeAnula,
-} from '../../dominio/hechos/anulaciones-de-lo-recogido.js';
+} from '../../dominio/hechos/altas-que-se-anulan.js';
 import { ALTA_DE_LA_COMPRA } from '../../dominio/hechos/reglas/libro-de-compras-registrado.js';
 import { hechos } from './hechos.tablas.js';
 import { partidas } from './partidas.tablas.js';
@@ -91,11 +91,14 @@ const suAnulacion = alias(hechos, 'su_anulacion');
 
 const delDocumento = (datos: SQLWrapper, llave: string) => sql`${datos} ->> ${llave} = ${alta.datos} ->> ${llave}`;
 
+const cumple = (datos: SQLWrapper, condicion: AltaQueSeAnula['soloSi']) =>
+  condicion && sql`${datos} ->> ${condicion.dato} = ${condicion.valor}`;
+
 /**
  * La primera salida del documento después de su alta, y solo si fue una anulación: quien se devolvió y se asignó otra vez
  * tiene otra alta.
  */
-function suPrimeraSalida({ anulacion: nombre, llave, soloSi }: AltaQueSeAnula) {
+function suPrimeraSalida({ anulacion: nombre, llave, soloSi, cuales }: AltaQueSeAnula) {
   const antes = transaccionEnCurso()
     .select({ uno: intermedia.id })
     .from(intermedia)
@@ -103,6 +106,7 @@ function suPrimeraSalida({ anulacion: nombre, llave, soloSi }: AltaQueSeAnula) {
       and(
         eq(intermedia.nombre, nombre),
         delDocumento(intermedia.datos, llave),
+        cumple(intermedia.datos, cuales),
         gt(intermedia.numero, alta.numero),
         lt(intermedia.numero, anulacion.numero),
       ),
@@ -111,7 +115,8 @@ function suPrimeraSalida({ anulacion: nombre, llave, soloSi }: AltaQueSeAnula) {
     eq(anulacion.nombre, nombre),
     delDocumento(anulacion.datos, llave),
     gt(anulacion.numero, alta.numero),
-    soloSi && sql`${anulacion.datos} ->> ${soloSi.dato} = ${soloSi.valor}`,
+    cumple(anulacion.datos, cuales),
+    cumple(anulacion.datos, soloSi),
     notExists(antes),
   );
 }
@@ -147,7 +152,8 @@ function anulacionDelAlta() {
       eq(alta.nombre, par.alta),
       eq(anulacion.nombre, par.anulacion),
       delDocumento(anulacion.datos, par.llave),
-      par.soloSi && sql`${anulacion.datos} ->> ${par.soloSi.dato} = ${par.soloSi.valor}`,
+      cumple(anulacion.datos, par.cuales),
+      cumple(anulacion.datos, par.soloSi),
     ),
   );
   return transaccionEnCurso()
