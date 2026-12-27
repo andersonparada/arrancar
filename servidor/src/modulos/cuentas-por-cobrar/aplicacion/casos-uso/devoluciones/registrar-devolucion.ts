@@ -8,6 +8,7 @@ import { DevolucionRegistrada } from '../../../dominio/eventos-de-saldo.js';
 import type { DependenciasDeDevolver } from '../../apoyo/devoluciones/dependencias-de-devoluciones.js';
 import { ControlDeLaDevolucion, type ControlPreparado } from '../../apoyo/devoluciones/control-de-la-devolucion.js';
 import { ExcepcionDelDueno } from '../../apoyo/devoluciones/excepcion-del-dueno.js';
+import { destinoDeUnSaldoDevuelto } from '../../../dominio/dinero-de-una-devolucion.js';
 import { PagoDeLaDevolucion } from '../../apoyo/devoluciones/pago-de-la-devolucion.js';
 import {
   RevisionDeLaDevolucion,
@@ -49,8 +50,8 @@ export class RegistrarDevolucion extends CasoDeUsoConFuncion<PeticionDeDevolucio
   protected async correr(operador: Operador, pedido: PeticionDeDevolucion): Promise<DevolucionDto> {
     const revisada = await this.revision.revisar(operador, pedido);
     const autorizada = await this.exigirSegundaPersona(operador, pedido, revisada);
-    const devolucion = await this.guardar(operador, { pedido, revisada, autorizada });
-    await this.dependencias.publicadorEventos.publicar([evento(operador, devolucion)]);
+    const { devolucion, cuentaBancariaId } = await this.guardar(operador, { pedido, revisada, autorizada });
+    await this.dependencias.publicadorEventos.publicar([evento(operador, devolucion, cuentaBancariaId)]);
     return devolucionDto((await this.dependencias.lecturas.buscar(devolucion.id))!);
   }
 
@@ -91,13 +92,13 @@ export class RegistrarDevolucion extends CasoDeUsoConFuncion<PeticionDeDevolucio
       : new DevolucionRequiereOtraPersona(detalles);
   }
 
-  private async guardar(operador: Operador, datos: DatosPorGuardar): Promise<DevolucionNueva> {
+  private async guardar(operador: Operador, datos: DatosPorGuardar): Promise<Guardada> {
     const { pedido, revisada, autorizada } = datos;
     const { numerador, devoluciones } = this.dependencias;
     const { fecha, motivo, medio, recibidoPor, origenes, clienteNombre, bancosActivo } = revisada;
     const id = crypto.randomUUID();
     const montoCentavos = origenes.reduce((suma, origen) => suma + origen.montoCentavos, 0);
-    const movimientoId = await this.pago.pagar(
+    const { movimientoId, cuentaBancariaId } = await this.pago.pagar(
       operador,
       { ...pedido, medio, bancosActivo },
       { devolucionId: id, fecha, montoCentavos, beneficiario: pedido.beneficiario ?? clienteNombre },
@@ -108,7 +109,7 @@ export class RegistrarDevolucion extends CasoDeUsoConFuncion<PeticionDeDevolucio
     const copiados = { nombreDelCliente: clienteNombre, entregadoPor: pedido.entregadoPor ?? null };
     const devolucion = { ...nueva, ...entrega, ...copiados, montoCentavos, movimientoId, origenes };
     await devoluciones.agregar(devolucion);
-    return devolucion;
+    return { devolucion, cuentaBancariaId };
   }
 }
 
@@ -129,8 +130,19 @@ interface Faltante {
   accion: NonNullable<ControlPreparado['accion']>;
 }
 
-const evento = (operador: Operador, devolucion: DevolucionNueva): DevolucionRegistrada =>
+interface Guardada {
+  devolucion: DevolucionNueva;
+  cuentaBancariaId: string | null;
+}
+
+const evento = (
+  operador: Operador,
+  devolucion: DevolucionNueva,
+  cuentaBancariaId: string | null,
+): DevolucionRegistrada =>
   new DevolucionRegistrada({
+    cuentaBancariaId,
+    destinoDelDinero: destinoDeUnSaldoDevuelto(devolucion.medio),
     empresaId: operador.empresaId,
     devolucionId: devolucion.id,
     clienteId: devolucion.clienteId,

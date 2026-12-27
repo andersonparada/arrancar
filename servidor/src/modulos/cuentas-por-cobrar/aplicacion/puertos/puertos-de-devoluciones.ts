@@ -70,7 +70,7 @@ export interface OrdenesDeDevolucionAlBanco extends AnulacionesEnBancos {
   emitirCheque(
     operador: Operador,
     pago: PagoDeDevolucion & { chequeraId: string; noNegociable: boolean },
-  ): Promise<{ movimientoId: string }>;
+  ): Promise<{ movimientoId: string; cuentaBancariaId?: string }>;
   /** @throws BancosNoDisponible */
   registrarNota(
     operador: Operador,

@@ -40,6 +40,11 @@ import {
 } from './reglas/dinero-guardado.js';
 import { ReglaDeDineroGuardadoAnulado } from './reglas/dinero-guardado-anulado.js';
 import { ReglaDeDocumentoDeVentaDeBaja, ReglaDeDocumentoDeVentaRegistrado } from './reglas/ventas-del-libro.js';
+import {
+  ReglaDeDevolucionDeVentaRegistrada,
+  ReglaDeDevolucionDeVentasAnulada,
+  ReglaDeSaldoDevuelto,
+} from './reglas/ventas-devoluciones.js';
 import { ReglaDeVentasSinRegla } from './reglas/ventas-sin-regla.js';
 import { ReglaDeCobroAnulado, ReglaDeCobroRegistrado } from './reglas/cobros.js';
 import { ReglaDeRetencionDesaplicada, ReglaDeSaldoAplicado, ReglaDeSaldoDesaplicado } from './reglas/cobros-saldos.js';
@@ -136,6 +141,9 @@ const reglasDeVentaSinFactura = () => [
   new ReglaDeVentaRegistrada(),
   new ReglaDeVentaEntregada(),
   new ReglaDeVentaAnulada(),
+  new ReglaDeDevolucionDeVentaRegistrada(),
+  new ReglaDeSaldoDevuelto(),
+  new ReglaDeDevolucionDeVentasAnulada(),
 ];
 
 const reglasDeCobros = () => [

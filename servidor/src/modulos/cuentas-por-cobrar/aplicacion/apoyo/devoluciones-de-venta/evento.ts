@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { destinoDeLoEntregado } from '../../../dominio/dinero-de-una-devolucion.js';
 import { DevolucionDeVentaRegistrada } from '../../../dominio/eventos-de-devolucion-de-venta.js';
 import type { PlanDeDevolucion } from './preparador.js';
 
@@ -8,6 +9,10 @@ export interface DevolucionPorPublicar {
   devolucionId: string;
   fecha: string;
 }
+
+/** De dónde salió el dinero de la devolución. */
+export const destinoDelPlan = ({ medio, turno, porBancos }: Pick<PlanDeDevolucion, 'medio' | 'turno' | 'porBancos'>) =>
+  destinoDeLoEntregado({ medio: medio!.clase, conTurno: turno !== null, porBancos: porBancos !== null });
 
 /** Lo que el evento dice de cada línea: las de componentes de combo no llevan dinero. */
 function lineasDe({ filas, vendidas }: PlanDeDevolucion) {
@@ -27,6 +32,6 @@ export function eventoDeDevolucionDeVenta({ operador, plan, devolucionId, fecha 
     ...{ empresaId: operador.empresaId, devolucionId, ventaId: venta.id, clase: venta.clase, fecha },
     ...{ clienteId: venta.clienteId, inscrita: venta.inscrita, regimenIva: venta.regimenIva, totalCentavos },
     lineas: lineasDe(plan),
-    directo: sinCartera ? { montoCentavos: reparto.entregadoCentavos, destinoDelDinero: 'caja' } : null,
+    directo: sinCartera ? { montoCentavos: reparto.entregadoCentavos, destinoDelDinero: destinoDelPlan(plan) } : null,
   });
 }

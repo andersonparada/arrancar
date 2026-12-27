@@ -88,6 +88,10 @@ export interface DevolucionRegistrada {
   medio: 'efectivo' | 'cheque' | 'nota_de_debito' | 'transferencia' | 'tarjeta';
   referencia: string | null;
   movimientoId: string | null;
+  /** De dónde salió el dinero; sin dato en los eventos anteriores, que Contabilidad no registra solos. */
+  destinoDelDinero?: DestinoDelDineroDeUnCobro;
+  /** La cuenta de la que salió, si fue por Bancos. */
+  cuentaBancariaId?: string | null;
   origenes: Array<{ cobroId: string | null; abonoId: string | null; montoCentavos: number }>;
 }
 

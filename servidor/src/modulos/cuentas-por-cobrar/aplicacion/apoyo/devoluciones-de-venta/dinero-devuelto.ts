@@ -1,8 +1,10 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
 import type { DevolucionNueva } from '../../../dominio/devolucion.js';
 import { DevolucionRegistrada } from '../../../dominio/eventos-de-saldo.js';
 import type { SolicitudDeDevolucionDeVenta } from '../../dto/devolucion-de-venta.dto.js';
 import type { DevolucionDeVentaNueva } from '../../puertos/puertos-de-devoluciones-de-venta.js';
+import { destinoDelPlan } from './evento.js';
 import { PagoDeLaDevolucion } from '../devoluciones/pago-de-la-devolucion.js';
 import { SalidaPorDevolucion, type DineroPorDevolver } from '../devoluciones-de-caja/salida-por-devolucion.js';
 import type { DependenciasDeDevolverVenta } from './dependencias.js';
@@ -70,15 +72,16 @@ export class DineroDevuelto {
     const { numeradorDeDevoluciones, devoluciones, publicadorDeEventos } = this.dependencias;
     const { numero, anio } = await numeradorDeDevoluciones.siguiente(entrega.devolucion.fecha);
     const id = crypto.randomUUID();
-    const movimientoId = await this.pagarPorBancos(entrega, id);
+    const { movimientoId, cuentaBancariaId } = await this.pagarPorBancos(entrega, id);
     const nueva = devolucionDeSaldo(entrega, { id, numero, anioDeNumero: anio, movimientoId, movimientoDeCajaId });
     await devoluciones.agregar(nueva);
-    await publicadorDeEventos.publicar([eventoDeSaldo(entrega.operador, nueva)]);
+    const salio = { destinoDelDinero: destinoDelPlan(entrega.plan), cuentaBancariaId };
+    await publicadorDeEventos.publicar([eventoDeSaldo(entrega.operador, nueva, salio)]);
   }
 
   /** El cheque o la nota de débito de Bancos; sin Bancos no hay movimiento. */
   private pagarPorBancos({ operador, solicitud, plan, devolucion }: EntregaDeDinero, id: string) {
-    if (!plan.porBancos) return Promise.resolve(null);
+    if (!plan.porBancos) return Promise.resolve({ movimientoId: null, cuentaBancariaId: null });
     const { chequeraId, cuentaBancariaId, noNegociable } = solicitud;
     const referencia = solicitud.referencia?.trim() || undefined;
     return new PagoDeLaDevolucion(this.dependencias).pagar(
@@ -125,8 +128,13 @@ function devolucionDeSaldo(
   };
 }
 
-const eventoDeSaldo = (operador: Operador, nueva: DevolucionNueva): DevolucionRegistrada =>
+const eventoDeSaldo = (
+  operador: Operador,
+  nueva: DevolucionNueva,
+  salio: Pick<EventosDominio['cuentas-por-cobrar.devolucion_registrada'], 'destinoDelDinero' | 'cuentaBancariaId'>,
+): DevolucionRegistrada =>
   new DevolucionRegistrada({
+    ...salio,
     empresaId: operador.empresaId,
     devolucionId: nueva.id,
     clienteId: nueva.clienteId,
