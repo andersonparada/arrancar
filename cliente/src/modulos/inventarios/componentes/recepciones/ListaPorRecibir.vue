@@ -20,8 +20,8 @@ const emit = defineEmits<{
   alternar: [id: string];
   marcarDocumento: [documento: DocumentoPorRecibir, marcar: boolean];
   descartar: [linea: LineaPorRecibir];
-  devolver: [linea: LineaPorRecibir];
-  rebajar: [linea: LineaPorRecibir];
+  descartarResto: [linea: LineaPorRecibir];
+  aplicar: [linea: LineaPorRecibir];
   recibir: [];
   quitarSeleccion: [];
 }>();
@@ -52,8 +52,8 @@ const emit = defineEmits<{
         @alternar="(id) => emit('alternar', id)"
         @marcar-todo="(marcar) => emit('marcarDocumento', documento, marcar)"
         @descartar="(linea) => emit('descartar', linea)"
-        @devolver="(linea) => emit('devolver', linea)"
-        @rebajar="(linea) => emit('rebajar', linea)"
+        @descartar-resto="(linea) => emit('descartarResto', linea)"
+        @aplicar="(linea) => emit('aplicar', linea)"
       />
     </li>
   </ul>

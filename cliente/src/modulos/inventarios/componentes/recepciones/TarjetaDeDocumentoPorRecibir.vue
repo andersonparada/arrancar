@@ -1,26 +1,31 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { PackageMinus, Undo2 } from 'lucide-vue-next';
+import { FileCheck2, PackageMinus } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { esNotaDeCredito, type DocumentoPorRecibir } from '../../composables/recepciones/agrupar-lineas';
-import { notaSeAplica, notasDeLaLinea, textoDelBotonDeDescarte } from '../../composables/recepciones/notas-de-la-linea';
+import {
+  esResto,
+  notaSeAplica,
+  notasDeLaLinea,
+  textoDelBotonDeDescarte,
+} from '../../composables/recepciones/notas-de-la-linea';
 import { documentoMarcado, recibiblesDe } from '../../composables/recepciones/seleccion-de-lineas';
 import type { LineaPorRecibir } from '../../servicios/recepciones.api';
 
 /**
  * Un documento del libro con sus líneas por recibir. Las de una factura se marcan para recibirlas juntas; las de una
- * nota de crédito se aplican con una devolución de mercadería o con una rebaja de costo.
+ * nota de crédito se aplican respondiendo qué cubre la nota.
  */
 const props = defineProps<{ documento: DocumentoPorRecibir; seleccion: string[] }>();
 const emit = defineEmits<{
   alternar: [id: string];
   marcarTodo: [marcar: boolean];
   descartar: [linea: LineaPorRecibir];
-  devolver: [linea: LineaPorRecibir];
-  rebajar: [linea: LineaPorRecibir];
+  descartarResto: [linea: LineaPorRecibir];
+  aplicar: [linea: LineaPorRecibir];
 }>();
 
 const esNota = computed(() => props.documento.tipoDeDocumento === 'nota_de_credito');
@@ -69,6 +74,9 @@ const hayRecibibles = computed(() => recibiblesDe(props.documento).length > 0);
           <p class="text-sm">
             Costo {{ formatearMonto(linea.costo) }} · {{ esNota ? 'Aplicado' : 'Recibido' }}
             {{ formatearMonto(linea.recibido) }} ·
+            <template v-if="Number(linea.descartado) > 0">
+              Descartado {{ formatearMonto(linea.descartado) }} ·
+            </template>
             <span class="font-medium">Pendiente {{ formatearMonto(linea.pendiente) }}</span>
           </p>
           <p v-if="linea.articuloSugeridoNombre && !esNota" class="text-xs text-tierra-500">
@@ -84,14 +92,22 @@ const hayRecibibles = computed(() => recibiblesDe(props.documento).length > 0);
           </p>
         </div>
         <div class="flex flex-wrap gap-1">
-          <span v-if="notaSeAplica(linea)" v-permiso="'inventarios.recepciones.crear'" class="contents">
-            <BotonBase variante="secundario" pequeno :icono="Undo2" @click="emit('devolver', linea)">
-              Devolver mercadería
-            </BotonBase>
-            <BotonBase variante="secundario" pequeno @click="emit('rebajar', linea)">Rebajar costo</BotonBase>
-          </span>
+          <BotonBase
+            v-if="notaSeAplica(linea)"
+            variante="secundario"
+            pequeno
+            :icono="FileCheck2"
+            @click="emit('aplicar', linea)"
+          >
+            Aplicar la nota
+          </BotonBase>
           <span v-permiso="'inventarios.recepciones.descartar'" class="contents">
-            <BotonBase variante="fantasma" pequeno :icono="PackageMinus" @click="emit('descartar', linea)">
+            <BotonBase
+              variante="fantasma"
+              pequeno
+              :icono="PackageMinus"
+              @click="esResto(linea) ? emit('descartarResto', linea) : emit('descartar', linea)"
+            >
               {{ textoDelBotonDeDescarte(linea) }}
             </BotonBase>
           </span>

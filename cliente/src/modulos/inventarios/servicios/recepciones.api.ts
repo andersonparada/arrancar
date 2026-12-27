@@ -1,5 +1,6 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { Documento } from './documentos.api';
+import type { CausaDeResto } from './restos.api';
 
 /** Una línea del Libro de compras con lo recibido y lo que falta. Los montos viajan como texto. */
 export interface LineaPorRecibir {
@@ -18,6 +19,8 @@ export interface LineaPorRecibir {
   descripcion: string | null;
   costo: string;
   recibido: string;
+  /** El resto que nunca llegó y ya se descartó. */
+  descartado: string;
   pendiente: string;
   articuloSugeridoId: string | null;
   articuloSugeridoCodigo: string | null;
@@ -56,7 +59,12 @@ export interface LineaDescartada {
   descripcion: string | null;
   costo: string;
   motivo: string;
-  causa: CausaDeDescarte | null;
+  causa: CausaDeDescarte | CausaDeResto | null;
+  /** Nulo si se descartó la línea entera; si no, el resto que se descartó de ella, con su monto. */
+  restoId: string | null;
+  monto: string | null;
+  /** La nota de crédito que cubre el resto. */
+  notaCompensada: string | null;
   /** Quitó la marca de una compra anterior al inicio y no dice la causa. */
   sinCausa: boolean;
   descartadaEn: string;

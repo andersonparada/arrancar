@@ -85,11 +85,11 @@ describe('factura del sistema anterior', () => {
 });
 
 describe('recepción anulada', () => {
-  it('vuelve a esconder la nota porque la compra está otra vez por recibir', async () => {
+  it('deja la nota en la bandeja con la compra otra vez por recibir', async () => {
     const antes = await h.saldo('puente');
     const factura = await registrarDocumento(h.e);
     const lineaDeLaNota = (await notaMarcada(h.e, factura.documentoId, '224.00')).lineaIds[0]!;
-    expect(await lineaDe(lineaDeLaNota)).toBeUndefined();
+    expect(await lineaDe(lineaDeLaNota)).toMatchObject({ facturaPorRecibir: true });
     const recepcion = await recibirTodo(factura.lineaIds[0]!);
     expect(await lineaDe(lineaDeLaNota)).toMatchObject({ facturaConEntradas: true });
     expect((await h.saldo('puente')) - antes).toBe(-20_000);
@@ -99,7 +99,7 @@ describe('recepción anulada', () => {
     });
 
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBeLessThan(300);
-    expect(await lineaDe(lineaDeLaNota)).toBeUndefined();
+    expect(await lineaDe(lineaDeLaNota)).toMatchObject({ facturaConEntradas: false, facturaPorRecibir: true });
     expect((await h.saldo('puente')) - antes).toBe(80_000);
   });
 });

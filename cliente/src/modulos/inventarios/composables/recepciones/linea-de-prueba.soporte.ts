@@ -15,6 +15,7 @@ export const lineaDePrueba = (cambios: Partial<LineaPorRecibir> = {}): LineaPorR
   costo: '100.00',
   recibido: '0.00',
   pendiente: '100.00',
+  descartado: '0.00',
   articuloSugeridoId: null,
   articuloSugeridoCodigo: null,
   articuloSugeridoNombre: null,

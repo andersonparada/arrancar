@@ -43,7 +43,8 @@ export const lineasEnteras: FuenteDeDescartadas = {
       .innerJoin(conceptosDeGasto, eq(conceptosDeGasto.id, lineasDeDocumento.conceptoId))
       .leftJoin(usuarios, eq(usuarios.id, descartesDeLineas.creadoPor))
       .where(condiciones(filtros))
-      .orderBy(desc(descartesDeLineas.creadoEn), desc(descartesDeLineas.id))
+      // El mismo desempate con que se juntan las dos clases: si no, una página repetiría filas de la anterior.
+      .orderBy(desc(descartesDeLineas.creadoEn), desc(descartesDeLineas.lineaDeDocumentoId))
       .limit(limite);
     return filas.map(aFilaDescartada);
   },
