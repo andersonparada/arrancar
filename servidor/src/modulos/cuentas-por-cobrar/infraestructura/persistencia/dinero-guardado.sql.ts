@@ -19,11 +19,13 @@ const recibos = sql`
     from cuentas_por_cobrar.cobros c
     where c.forma = 'directo' and c.estado <> 'vigente'`;
 
+/** Lo entregado desde un turno (devolución de mercadería) ya lo resta el turno: aquí no se cuenta otra vez. */
 const devoluciones = sql`
-  select d.fecha, 'devolucion', 'efectivo', -d.monto from cuentas_por_cobrar.devoluciones d where d.medio = 'efectivo'
+  select d.fecha, 'devolucion', 'efectivo', -d.monto from cuentas_por_cobrar.devoluciones d
+    where d.medio = 'efectivo' and d.movimiento_de_caja_id is null
   union all
   select ${diaDeAnulacion}, 'devolucion_anulada', 'efectivo', d.monto from cuentas_por_cobrar.devoluciones d
-    where d.medio = 'efectivo' and d.estado <> 'vigente'`;
+    where d.medio = 'efectivo' and d.movimiento_de_caja_id is null and d.estado <> 'vigente'`;
 
 const depositos = sql`
   select x.fecha, 'deposito', 'efectivo', -x.total_de_recibos from cuentas_por_cobrar.depositos_de_efectivo x

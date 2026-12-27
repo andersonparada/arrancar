@@ -1,0 +1,68 @@
+import { createHash } from 'node:crypto';
+import type { SolicitudDeDevolucionDeVenta } from '../../dto/devolucion-de-venta.dto.js';
+
+const sha256 = (texto: string) => createHash('sha256').update(texto).digest('hex');
+
+const limpio = (texto: string | null | undefined) => texto?.trim() || null;
+
+const bancoCanonico = ({ chequeraId, cuentaBancariaId, noNegociable }: SolicitudDeDevolucionDeVenta) => [
+  chequeraId ?? null,
+  cuentaBancariaId ?? null,
+  noNegociable ?? true,
+];
+
+/** La nota que se autoriza es la que se registra. */
+const notaCanonica = ({ nota }: SolicitudDeDevolucionDeVenta) =>
+  nota ? [nota.tipoDte, nota.serie.trim(), nota.numero.trim(), nota.autorizacion.toUpperCase()] : null;
+
+/** El orden en que se eligen las líneas y los lotes no cambia lo pedido. */
+const lineasCanonicas = ({ lineas }: SolicitudDeDevolucionDeVenta) =>
+  lineas
+    .map(({ lineaId, cantidad, lotes = [] }) => [
+      lineaId,
+      cantidad.trim(),
+      lotes.map((l) => `${l.movimientoDeSalidaId}:${l.cantidad.trim()}`).sort(),
+    ])
+    .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+
+/** Lo pedido en forma canónica: la misma clave con otro contenido es un error. Las autorizaciones no entran. */
+export function hashDelContenidoDeLaDevolucion(solicitud: SolicitudDeDevolucionDeVenta): string {
+  const { ventaId, motivo, destino, medioId, referencia, recibidoPor, chequeConfirmado } = solicitud;
+  return sha256(
+    JSON.stringify([
+      ventaId,
+      lineasCanonicas(solicitud),
+      motivo.trim(),
+      destino ?? null,
+      medioId ?? null,
+      limpio(referencia),
+      limpio(recibidoPor),
+      chequeConfirmado ?? false,
+      notaCanonica(solicitud),
+      bancoCanonico(solicitud),
+    ]),
+  );
+}
+
+export interface LoQueSeAutoriza {
+  totalCentavos: number;
+  entregadoCentavos: number;
+  medioId: string | null;
+}
+
+/** La huella que liga la autorización a lo que se devuelve: cambia una línea, el monto o el medio y ya no sirve. */
+export function huellaDeLaDevolucion(solicitud: SolicitudDeDevolucionDeVenta, loAutorizado: LoQueSeAutoriza): string {
+  const { totalCentavos, entregadoCentavos, medioId } = loAutorizado;
+  return sha256(
+    JSON.stringify([
+      'devolver_venta',
+      solicitud.ventaId,
+      lineasCanonicas(solicitud),
+      totalCentavos,
+      entregadoCentavos,
+      medioId,
+      notaCanonica(solicitud),
+      bancoCanonico(solicitud),
+    ]),
+  );
+}

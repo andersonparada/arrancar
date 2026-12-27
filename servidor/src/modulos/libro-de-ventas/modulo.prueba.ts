@@ -10,6 +10,7 @@ const PREDETERMINADOS: Record<string, unknown> = {
   'libro-de-ventas.ict.tasa_margen_bovino': 10,
   'libro-de-ventas.pequeno_contribuyente.limites_anuales': { '2026': 500285 },
   'libro-de-ventas.destino.consumidor_final': 'sin_cartera',
+  'libro-de-ventas.notas.meses_de_aviso_de_la_rebaja': 2,
   'libro-de-ventas.anticipos.tratamiento': 'aviso',
   // Con el texto y no con la constante: un cambio accidental del predeterminado tiene que fallar aquí.
   'libro-de-ventas.retenciones.mes_de_aplicacion_del_iva': 'factura',

@@ -42,6 +42,8 @@ export interface PropiedadesDeMovimiento {
   movimientoRelacionadoId: string | null;
   /** El pago de venta que esta devolución saca del turno de hoy. */
   pagoDeVentaId?: string | null;
+  /** La devolución de una venta cuyo dinero saca del turno. */
+  devolucionDeVentaId?: string | null;
   claveDeIdempotencia: string | null;
   /** La huella de lo pedido con esa clave; hoy solo la llevan los pagos en caja. */
   hashDelContenido: string | null;
@@ -205,6 +207,18 @@ export class MovimientoDeCaja extends Entidad<MovimientoDeCajaId> {
     if (this.propiedades.estado === 'anulada') throw new MovimientoYaAnulado();
     if (this.propiedades.tipo !== 'abono_de_cartera') {
       throw new MovimientoNoSeAnula('Solo el pago de un cliente se anula desde su recibo.');
+    }
+    this.propiedades = { ...this.propiedades, estado: 'anulada' };
+  }
+
+  /**
+   * La salida de una devolución de mercadería se deshace junto con ella, mientras su turno siga abierto.
+   * @throws MovimientoYaAnulado, MovimientoNoSeAnula si no es una devolución de mercadería.
+   */
+  anularConSuDevolucion(): void {
+    if (this.propiedades.estado === 'anulada') throw new MovimientoYaAnulado();
+    if (!this.propiedades.devolucionDeVentaId) {
+      throw new MovimientoNoSeAnula('Solo la salida de una devolución de mercadería se anula con ella.');
     }
     this.propiedades = { ...this.propiedades, estado: 'anulada' };
   }

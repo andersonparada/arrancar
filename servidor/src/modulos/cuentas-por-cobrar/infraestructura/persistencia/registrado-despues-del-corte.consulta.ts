@@ -18,7 +18,7 @@ const delRecibo = sql`
 
 const delResto = sql`
   select d.fecha, d.creado_en, 'devolucion', d.anio_de_numero || '-' || d.numero, -d.monto, d.creado_por
-    from cuentas_por_cobrar.devoluciones d where d.medio = 'efectivo'
+    from cuentas_por_cobrar.devoluciones d where d.medio = 'efectivo' and d.movimiento_de_caja_id is null
   union all
   select x.fecha, x.creado_en, 'deposito', x.referencia, -x.total_de_recibos, x.creado_por
     from cuentas_por_cobrar.depositos_de_efectivo x
@@ -51,10 +51,29 @@ const deLaVenta = sql`
     and not exists (select 1 from cuentas_por_cobrar.cobros c where c.empresa_id = p.empresa_id
       and c.venta_id = p.venta_id and c.forma = 'directo' and c.creado_en = p.creado_en)`;
 
+/** Lo entregado al devolver sin turno (venta sin caja o caja apagada) que no pasó por una devolución de la cartera (VCJ-14). */
+const deLaMercaderiaDevuelta = sql`
+  select v.fecha, v.creado_en, 'devolucion', v.anio_de_numero || '-' || v.numero, -v.entregado, v.creado_por
+  from cuentas_por_cobrar.devoluciones_de_venta v
+  join cuentas_por_cobrar.medios_de_pago m on m.id = v.medio_id
+  where v.turno_id is null and v.entregado > 0 and v.devuelto_con is null
+    and (m.es_efectivo or m.clave_de_sistema = 'cheque')
+    and not exists (select 1 from cuentas_por_cobrar.devoluciones x
+      where x.empresa_id = v.empresa_id and x.devolucion_de_venta_id = v.id)
+  union all
+  select v.fecha_de_anulacion, v.anulado_en, 'devolucion_anulada', v.anio_de_numero || '-' || v.numero, v.entregado,
+    v.anulado_por
+  from cuentas_por_cobrar.devoluciones_de_venta v
+  join cuentas_por_cobrar.medios_de_pago m on m.id = v.medio_id
+  where v.turno_id is null and v.entregado > 0 and v.devuelto_con is null and v.fecha_de_anulacion is not null
+    and (m.es_efectivo or m.clave_de_sistema = 'cheque')
+    and not exists (select 1 from cuentas_por_cobrar.devoluciones x
+      where x.empresa_id = v.empresa_id and x.devolucion_de_venta_id = v.id)`;
+
 export async function registradoDespuesDelCorte(corte: string): Promise<RegistroTardio[]> {
   const { rows } = await transaccionEnCurso().execute<Record<string, unknown>>(sql`
     with hechos(fecha, registrado_en, tipo, documento, monto, usuario) as (
-      ${delRecibo} union all ${delResto} union all ${deLaVenta}
+      ${delRecibo} union all ${delResto} union all ${deLaVenta} union all ${deLaMercaderiaDevuelta}
     )
     select fecha::text as fecha, (registrado_en at time zone 'America/Guatemala')::date::text as "registradoEl",
       tipo, documento, monto::text as monto, ${nombreDe(sql`hechos.usuario`)} as persona

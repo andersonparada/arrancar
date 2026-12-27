@@ -37,6 +37,9 @@ export interface EdicionDeControles {
   alExcederElLimiteDeCredito: Controles['alExcederElLimiteDeCredito'];
   arqueoCiego: Controles['arqueoCiego'];
   toleranciaDeCierre: string | number;
+  montoDeDevolucionSinAutorizacion: string | number;
+  /** Vacío: sin plazo. */
+  diasParaAceptarDevoluciones: string | number;
 }
 
 /** Los controles guardados, listos para los campos. */
@@ -48,6 +51,8 @@ export const edicionDe = (controles: Controles): EdicionDeControles => ({
   topeDeCobroDirecto: textoDeEdicion(controles.topeDeCobroDirecto),
   minutosDeBloqueo: textoDeEdicion(controles.minutosDeBloqueo),
   toleranciaDeCierre: textoDeEdicion(controles.toleranciaDeCierre),
+  montoDeDevolucionSinAutorizacion: textoDeEdicion(controles.montoDeDevolucionSinAutorizacion),
+  diasParaAceptarDevoluciones: textoDeEdicion(controles.diasParaAceptarDevoluciones),
 });
 
 /** Lo que se manda al servidor: los números como números; si algo no es número, `NaN` y el servidor avisa en su campo. */
@@ -59,6 +64,10 @@ export const datosDeControles = (edicion: EdicionDeControles): Controles => ({
   topeDeGasto: textoDeEdicion(edicion.topeDeGasto).trim(),
   topeDeCobroDirecto: textoDeEdicion(edicion.topeDeCobroDirecto).trim(),
   toleranciaDeCierre: textoDeEdicion(edicion.toleranciaDeCierre).trim(),
+  montoDeDevolucionSinAutorizacion: textoDeEdicion(edicion.montoDeDevolucionSinAutorizacion).trim(),
+  diasParaAceptarDevoluciones: textoDeEdicion(edicion.diasParaAceptarDevoluciones).trim()
+    ? numeroRequerido(edicion.diasParaAceptarDevoluciones)
+    : null,
 });
 
 /** Lo que el usuario escribe cuando el servidor pide a otra persona para subir un tope. */
@@ -83,6 +92,7 @@ export interface TopeQueSube {
 const TOPES = [
   ['topeDeCobroDirecto', 'Cobro sin caja ni banco sin otra persona'],
   ['topeDeGasto', 'Gasto que pide comprobante'],
+  ['montoDeDevolucionSinAutorizacion', 'Devolución sin otra persona'],
 ] as const;
 
 /** Los topes que están escritos más altos que lo guardado, para resumir qué se va a autorizar. */

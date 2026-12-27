@@ -16,7 +16,7 @@ export interface PiezasDeAnulacionDeFactura {
 
 export interface FacturaPorAnular {
   operador: Operador;
-  venta: VentaParaAnular;
+  venta: Pick<VentaParaAnular, 'certificacionId'>;
   motivo: string;
   factura: AnulacionDeFactura | null;
 }

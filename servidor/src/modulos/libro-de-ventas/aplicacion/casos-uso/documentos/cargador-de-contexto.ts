@@ -44,16 +44,14 @@ export class CargadorDeContexto {
     const regimen = await this.regimenDelMes(operador, periodo);
     const nit = await empresa.nit(operador);
     if (!nit?.trim() || !normalizarNit(nit)) throw new EmpresaSinNit();
-    const { tasaDeIva, fechaDeDerogacion, consumidorFinal } = await configuracion.paraEmpresa(operador);
+    const ajustes = await configuracion.paraEmpresa(operador);
     await this.exigirLocalidad(solicitud.localidadId);
     return {
       empresaId: operador.empresaId,
       fechaDeInicio: await empresa.fechaDeInicio(operador),
       regimen,
       regimenDeLaFacturaAnterior: await this.regimenDeLaFacturaAnterior(operador, solicitud),
-      tasaDeIva,
-      fechaDeDerogacion,
-      consumidorFinal,
+      ...ajustes,
       cliente: await this.cliente(solicitud.clienteId),
       facturaAfectada: await this.facturaAfectada(solicitud.documentoAfectadoId),
       destinosActivos: await destinos.activos(operador),

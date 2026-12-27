@@ -8832,3 +8832,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — Ganadería GAN-E b1 a b4 (servidor).** Lotes por cabezas: libro diario sin saldos negativos, muertes con
   tope, pasar cabezas, sanidad y retiro del lote, compra, venta y baja (Ganadería `0029` a `0031`). Sin pantallas y sin
   ofrecerse todavía. Detalle en `docs/modulos/diseno-ganaderia.md`, «GAN-Eb1 hecho».
+- **2026-12-27 — Ventas VCJ-14 (servidor): devolver parte de una venta.** Con y sin factura, con y sin caja, segunda
+  persona, anulación, contabilidad y reportes (Ventas y cobros `0045` y `0046`; permisos `ventas.devolver` y
+  `ventas.anular-devolucion`, sin reparto a roles). Faltan las pantallas y validar las partidas con el contador. Detalle
+  en `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-14: cómo quedó el servidor».
+- **2026-12-27 — Ventas VCJ-14 (pantallas): devolver y anular desde la venta.** Devolver en una sola pantalla,
+  constancia con firma, anulación con segunda persona y los dos controles nuevos. Falta recorrerlas en el navegador.
+  Detalle en `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-14: cómo quedaron las pantallas».

@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte, or, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, lte, or, sql, isNull } from 'drizzle-orm';
 import { movimientos as movimientosDeBancos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -37,7 +37,7 @@ const efectivoDevueltoAl = (fecha: string) => sql`
   from cuentas_por_cobrar.devoluciones_de_saldo v
   join cuentas_por_cobrar.devoluciones d on d.id = v.devolucion_id
   left join cuentas_por_cobrar.cobros on cuentas_por_cobrar.cobros.id = v.cobro_id
-  where d.medio = 'efectivo' and ${contabaAl(fecha)}`;
+  where d.medio = 'efectivo' and d.movimiento_de_caja_id is null and ${contabaAl(fecha)}`;
 
 const salio = sql`coalesce(${saleDeSuRecibo}, false)`;
 
@@ -88,6 +88,7 @@ function delRango({ desde, hasta }: { desde: string; hasta: string }) {
   return and(
     lte(devoluciones.fecha, hasta),
     or(gte(devoluciones.fecha, desde), sql`${anulada} between ${desde}::date and ${hasta}::date`),
+    isNull(devoluciones.movimientoDeCajaId),
     or(eq(cobros.forma, 'directo'), eq(devoluciones.medio, 'efectivo')),
   );
 }

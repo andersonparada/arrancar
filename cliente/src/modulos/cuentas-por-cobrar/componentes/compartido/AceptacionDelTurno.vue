@@ -2,7 +2,7 @@
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 
 /** Quien responde por el turno de donde sale el dinero lo acepta con su usuario y contraseña. */
-defineProps<{ responsable: string }>();
+defineProps<{ responsable: string; de?: 'anulación' | 'devolución' }>();
 const usuario = defineModel<string>('usuario', { required: true });
 const contrasena = defineModel<string>('contrasena', { required: true });
 </script>
@@ -11,7 +11,7 @@ const contrasena = defineModel<string>('contrasena', { required: true });
   <fieldset class="space-y-3">
     <legend class="text-sm font-medium">
       El dinero sale del turno de {{ responsable }}: esa persona debe aceptarlo. Déjelo vacío solo si es quien autoriza
-      la anulación.
+      la {{ de ?? 'anulación' }}.
     </legend>
     <CampoTexto
       v-model="usuario"

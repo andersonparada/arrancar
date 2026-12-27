@@ -38,6 +38,7 @@ import {
   soloQuetzales,
 } from './compartido.js';
 import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
+import { indicesDeLaMercaderiaDevuelta, llavesDeLaMercaderiaDevuelta } from './devoluciones-de-mercaderia.llaves.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 
 const columnasDevoluciones = {
@@ -68,6 +69,9 @@ const columnasDevoluciones = {
   hojaArchivadaEn: timestamp({ withTimezone: true }),
   hojaArchivadaPor: uuid().references(() => usuarios.id),
   movimientoId: uuid(),
+  /** La devolución de mercadería de la que sale este dinero (VCJ-14) y el movimiento de caja que lo entregó. */
+  devolucionDeVentaId: uuid(),
+  movimientoDeCajaId: uuid(),
   motivo: text().notNull(),
   ...columnasDeMoneda(),
   estado: text().$type<'vigente' | 'anulado'>().notNull().default('vigente'),
@@ -93,6 +97,7 @@ const llavesDevoluciones = (t: TDevoluciones): ForeignKeyBuilder[] => [
     columns: [t.movimientoId, t.empresaId],
     foreignColumns: [movimientosDeBancos.id, movimientosDeBancos.empresaId],
   }),
+  ...llavesDeLaMercaderiaDevuelta(t),
   foreignKey({
     name: 'devoluciones_autorizacion_fk',
     columns: [t.autorizacionId, t.empresaId],
@@ -100,6 +105,7 @@ const llavesDevoluciones = (t: TDevoluciones): ForeignKeyBuilder[] => [
   }),
 ];
 const indicesDevoluciones = (t: TDevoluciones) => [
+  ...indicesDeLaMercaderiaDevuelta(t),
   unique('devoluciones_id_empresa_unico').on(t.id, t.empresaId),
   unique('devoluciones_id_cliente_unico').on(t.id, t.empresaId, t.clienteId),
   unique('devoluciones_numero_unico').on(t.empresaId, t.anioDeNumero, t.numero),

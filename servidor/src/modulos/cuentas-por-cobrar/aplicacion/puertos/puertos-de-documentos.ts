@@ -19,8 +19,10 @@ export interface DocumentoNuevo {
   /** El vencimiento es el de los comprobantes que sustituye y puede ser anterior a la emisión (§6.4). */
   heredaVencimiento?: boolean;
   /** `sin_auxiliar`: viene de «Clientes sin auxiliar» con el id que ya conoce Libro de ventas. */
-  origen?: 'libro_de_ventas' | 'sin_auxiliar' | 'cheque_rechazado';
+  origen?: 'libro_de_ventas' | 'sin_auxiliar' | 'cheque_rechazado' | 'devolucion_de_venta';
   devolucionDeSaldoId?: string;
+  /** Solo la rebaja interna de una venta que se devolvió. */
+  devolucionDeVentaId?: string;
   /** El día del ingreso; va junto con el origen `sin_auxiliar`. */
   ingresadoEl?: string;
   id?: string;

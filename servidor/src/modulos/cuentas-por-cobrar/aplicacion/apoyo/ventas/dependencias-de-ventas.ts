@@ -10,6 +10,7 @@ import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/pu
 import type { AutorizacionesDeCaja, ConsultasDeAutorizantes } from '../../puertos/puertos-de-autorizaciones.js';
 import type { ConsultasDeAccesosACajas, RepositorioDeCajas } from '../../puertos/puertos-de-cajas.js';
 import type { ConfiguracionDeControles } from '../../puertos/puertos-de-controles.js';
+import type { LecturasDeDevolucionesDeVenta } from '../../puertos/puertos-de-devoluciones-de-venta.js';
 import type { RepositorioFormas } from '../../puertos/puertos-de-formas.js';
 import type {
   AvisosDeVenta,
@@ -40,6 +41,7 @@ export type DependenciasDeAnularVenta = DependenciasDeVentas &
     consultasDeTurnos: ConsultasDeTurnos;
     anulacionDirecta: AnulacionDirectaDeVenta;
     dinero: Pick<DineroGuardado, 'saldosAl'>;
+    devolucionesDeVenta: LecturasDeDevolucionesDeVenta;
   };
 
 /** Lo que usan los casos de uso de las ventas. */

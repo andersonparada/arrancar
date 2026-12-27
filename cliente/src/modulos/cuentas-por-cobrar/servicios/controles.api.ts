@@ -18,6 +18,10 @@ export interface Controles {
   arqueoCiego: 'segun_usuarios' | 'siempre' | 'nunca';
   /** Diferencia de caja que se acepta sin pedir motivo; máximo Q100. */
   toleranciaDeCierre: string;
+  /** Lo devuelto de una venta hasta lo cual no se pide otra persona; con 0, siempre se pide. */
+  montoDeDevolucionSinAutorizacion: string;
+  /** Días para devolver sin otra persona; nulo, sin plazo. */
+  diasParaAceptarDevoluciones: number | null;
 }
 
 /** Lo que se manda al guardar; la segunda persona solo si el servidor la pidió. */

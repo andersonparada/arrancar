@@ -33,6 +33,8 @@ export interface Devolucion {
   autorizacionId: string | null;
   /** El cheque o la nota de Bancos; nulo en lo que no pasa por Bancos. */
   movimientoId: string | null;
+  /** Nació al devolver mercadería de una venta: se anula desde esa devolución. */
+  devolucionDeVentaId?: string | null;
   motivo: string;
   estado: 'vigente' | 'anulado';
   origenes: OrigenDeDevolucion[];
@@ -40,6 +42,8 @@ export interface Devolucion {
 
 export type DevolucionNueva = Omit<Devolucion, 'estado' | 'recibidoPor' | 'registradaPorNombre' | 'hojaArchivadaEn'> & {
   recibidoPor: string;
+  /** El movimiento de caja con que salió, si salió de un turno. */
+  movimientoDeCajaId?: string;
 };
 
 /**

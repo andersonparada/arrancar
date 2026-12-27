@@ -25,6 +25,8 @@ const VACIA: EdicionDeControles = {
   alExcederElLimiteDeCredito: 'pedir_permiso',
   arqueoCiego: 'segun_usuarios',
   toleranciaDeCierre: '',
+  montoDeDevolucionSinAutorizacion: '',
+  diasParaAceptarDevoluciones: '',
 };
 
 const AUTOAPROBADO =

@@ -56,7 +56,8 @@ const totales = ({ totales }: { totales: { clave: string; valor: string }[] }) =
   Object.fromEntries(totales.map(({ clave, valor }) => [clave, valor]));
 
 describe('ventas del período', () => {
-  const armar = (ventas: VentaLeida[], extra: { verControl?: boolean; sinFiltrar?: VentaLeida[] } = {}) =>
+  type Extra = Partial<Parameters<typeof armarVentasDelPeriodo>[0]>;
+  const armar = (ventas: VentaLeida[], extra: Extra = {}) =>
     armarVentasDelPeriodo({ rango: RANGO, ventas, clase: 'todas', verControl: true, ...extra });
 
   it('una venta de enero anulada en febrero resta en febrero y un pedido sin entregar no cuenta', () => {
@@ -65,7 +66,8 @@ describe('ventas del período', () => {
       venta({ fechaDeEntrega: '2026-01-10', fechaDeAnulacion: '2026-02-02', totalCentavos: 3000 }),
       venta({ fechaDeEntrega: null }),
     ]);
-    expect(totales(reporte)).toEqual({ ventas: '1', vendido: '100.00', anulado: '30.00', neto: '70.00' });
+    const sinDevoluciones = { ventas: '1', vendido: '100.00', anulado: '30.00', devuelto: '0.00', neto: '70.00' };
+    expect(totales(reporte)).toEqual(sinDevoluciones);
   });
 
   it('«Por día» resta lo anulado el día de la anulación, no el de la entrega', () => {
@@ -88,7 +90,7 @@ describe('ventas del período', () => {
 
   it('dice cuánto dejó fuera el filtro de caja, forma o vendedor', () => {
     const mia = venta();
-    const reporte = armar([mia], { sinFiltrar: [mia, venta({ totalCentavos: 500 })] });
+    const reporte = armar([mia], { sinFiltrar: { ventas: [mia, venta({ totalCentavos: 500 })], devoluciones: [] } });
     expect(reporte.notas).toContain('Fuera del filtro de caja, forma o vendedor: Q 5.00 netos.');
   });
 });
@@ -189,7 +191,7 @@ describe('detalle de las ventas de control', () => {
     const pedidos = armarPedidosSinEntregar([pedido], { hoy: '2026-02-10', verControl: false });
     expect(sinDescarga.secciones[0]!.filas).toEqual([expect.objectContaining({ producto: 'Frijol' })]);
     expect(totales(sinDescarga)).toMatchObject({ lineas: '2', total: '20.00', lineasAnuladas: '0' });
-    expect(descuentos.secciones.map(({ filas }) => filas)).toEqual([[], [], [], []]);
+    expect(descuentos.secciones.map(({ filas }) => filas)).toEqual([[], [], [], [], []]);
     expect(totales(descuentos)).toMatchObject({ descuentos: '1.00', anulado: '7.00' });
     expect(pedidos.secciones[0]!.filas).toEqual([]);
     expect(totales(pedidos)).toMatchObject({ pedidos: '1', total: '9.00' });

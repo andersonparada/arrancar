@@ -19,6 +19,8 @@ const controles = (cambios: Record<string, unknown> = {}) => ({
   alExcederElLimiteDeCredito: 'avisar',
   arqueoCiego: 'siempre',
   toleranciaDeCierre: '2.00',
+  montoDeDevolucionSinAutorizacion: '0.00',
+  diasParaAceptarDevoluciones: null,
   ...cambios,
 });
 
@@ -50,6 +52,8 @@ describe('controles de ventas y caja por API', () => {
       alExcederElLimiteDeCredito: 'pedir_permiso',
       arqueoCiego: 'segun_usuarios',
       toleranciaDeCierre: '0.00',
+      montoDeDevolucionSinAutorizacion: '0.00',
+      diasParaAceptarDevoluciones: null,
     });
   });
 

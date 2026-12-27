@@ -42,14 +42,17 @@ export class InventariosEnMemoria implements OrdenesDeInventarios, LecturasDeInv
     };
   }
 
+  async anularDevolucion(_operador: unknown, _anulacion: AnulacionDeSalida): Promise<void> {}
+
   async anularSalida(_operador: unknown, anulacion: AnulacionDeSalida): Promise<boolean> {
     if (this.mesCerrado) return false;
     this.anulaciones.push(anulacion);
     return true;
   }
 
-  async devolverSalida(_operador: unknown, devolucion: DevolucionDeSalida): Promise<void> {
+  async devolverSalida(_operador: unknown, devolucion: DevolucionDeSalida) {
     this.devoluciones.push(devolucion);
+    return { documentoId: crypto.randomUUID(), costoCentavos: 0 };
   }
 
   async exigirMesAbierto(_operador: unknown, fecha: string): Promise<void> {

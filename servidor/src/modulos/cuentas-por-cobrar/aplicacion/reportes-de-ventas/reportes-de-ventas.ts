@@ -1,11 +1,8 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
-import {
-  armarDescuentosYAnulaciones,
-  armarDocumentosPorVentaAnulada,
-  armarPedidosSinEntregar,
-} from '../../dominio/reportes-de-ventas/anulaciones.js';
+import { armarDescuentosYAnulaciones, armarPedidosSinEntregar } from '../../dominio/reportes-de-ventas/anulaciones.js';
 import { armarVentasDeControl } from '../../dominio/reportes-de-ventas/de-control.js';
 import { armarVentasPorProducto, armarVentasSinDescarga } from '../../dominio/reportes-de-ventas/lineas.js';
+import { armarDocumentosPorVentaAnulada } from '../../dominio/reportes-de-ventas/documentos-por-venta-anulada.js';
 import { armarVentasDelPeriodo } from '../../dominio/reportes-de-ventas/ventas.js';
 import type {
   ConsultasDeVentasParaReportes,
@@ -43,9 +40,10 @@ const filtroDe = ({ solicitud: { cajaId, formaId, vendedorId }, rango }: PedidoD
 });
 
 /** El total excluido se calcula contra lo mismo sin filtros de caja, forma ni vendedor. */
-const sinFiltrar = (ventas: ConsultasDeVentasParaReportes, pedido: PedidoDeReporte) => {
-  const { cajaId, formaId, vendedorId } = pedido.solicitud;
-  return cajaId || formaId || vendedorId ? ventas.ventasDelPeriodo(pedido.rango) : undefined;
+const sinFiltrar = async (ventas: ConsultasDeVentasParaReportes, { solicitud, rango }: PedidoDeReporte) => {
+  const { cajaId, formaId, vendedorId } = solicitud;
+  if (!cajaId && !formaId && !vendedorId) return undefined;
+  return { ventas: await ventas.ventasDelPeriodo(rango), devoluciones: await ventas.devolucionesDelPeriodo(rango) };
 };
 
 const ventasDelPeriodo = (ventas: ConsultasDeVentasParaReportes): DefinicionDeReporte => ({
@@ -56,6 +54,7 @@ const ventasDelPeriodo = (ventas: ConsultasDeVentasParaReportes): DefinicionDeRe
     armarVentasDelPeriodo({
       rango: pedido.rango,
       ventas: await ventas.ventasDelPeriodo(filtroDe(pedido)),
+      devoluciones: await ventas.devolucionesDelPeriodo(filtroDe(pedido)),
       sinFiltrar: await sinFiltrar(ventas, pedido),
       clase: pedido.solicitud.clase ?? 'todas',
       verControl: pedido.puede(VER_CONTROL),
@@ -86,6 +85,7 @@ const descuentosYAnulaciones = (
     armarDescuentosYAnulaciones({
       lineas: await ventas.lineasVendidas(await deLineas(pedido)),
       ventasAnuladas: await ventas.ventasAnuladas(filtroDe(pedido)),
+      devoluciones: await ventas.devolucionesDelPeriodo(filtroDe(pedido)),
       vencidos: (await pedido.estaEncendido('inventarios')) ? await ventas.vencidosAutorizados(filtroDe(pedido)) : null,
       verCostos: pedido.puede('costos.ver'),
       verControl: pedido.puede(VER_CONTROL),

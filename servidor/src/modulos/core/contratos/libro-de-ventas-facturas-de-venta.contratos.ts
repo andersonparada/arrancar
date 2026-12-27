@@ -55,6 +55,22 @@ export interface FacturaDeUnaVentaRegistrada {
   avisos: string[];
 }
 
+/** La nota que rebaja la factura de una venta cuyo producto se devolvió, hecha en otro sistema. */
+export interface NotaDeUnaVenta {
+  tipoDte: 'NCRE' | 'NABN';
+  serie: string;
+  numero: string;
+  autorizacionFel: string;
+  /** `AAAA-MM-DD`. */
+  fechaEmision: string;
+  clienteId: string;
+  /** La factura que corrige, en el libro. */
+  documentoDeLaFacturaId: string;
+  /** El IVA que dice el DTE; sin dato, el calculado. */
+  ivaDelDteCentavos: number | null;
+  lineas: LineaDeFacturaDeUnaVenta[];
+}
+
 export interface AnulacionDeFacturaDeUnaVenta {
   documentoId: string;
   /** `fel_anulada_en_la_sat` deja ocupada la factura; `error_de_captura` permite registrarla de nuevo. */
@@ -69,6 +85,8 @@ declare module './mediador.contratos.js' {
     'libro-de-ventas.tipos_de_factura': { datos: { fecha: string }; respuesta: TiposDeFacturaEnLaFecha };
     /** Anota la factura en el libro con destino en la cartera, que crea su único cargo. */
     'libro-de-ventas.registrar_documento': { datos: FacturaDeUnaVenta; respuesta: FacturaDeUnaVentaRegistrada };
+    /** Anota la nota de una devolución con destino en la cartera, que crea su abono y lo aplica. */
+    'libro-de-ventas.registrar_nota_de_una_venta': { datos: NotaDeUnaVenta; respuesta: FacturaDeUnaVentaRegistrada };
     /** Anula la factura que nació de una venta: el único camino, porque desde el libro se rechaza. */
     'libro-de-ventas.anular_documento': {
       datos: AnulacionDeFacturaDeUnaVenta;

@@ -30,6 +30,7 @@ export const devolucionDeFila = (fila: FilaDeDevolucion, origenes: OrigenDeDevol
   laHizoElDueno: fila.laHizoElDueno,
   hojaArchivadaEn: fila.hojaArchivadaEn,
   movimientoId: fila.movimientoId,
+  devolucionDeVentaId: fila.devolucionDeVentaId,
   motivo: fila.motivo,
   estado: fila.estado,
   origenes,

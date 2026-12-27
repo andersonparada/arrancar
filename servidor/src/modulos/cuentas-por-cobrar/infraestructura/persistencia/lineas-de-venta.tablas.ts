@@ -47,6 +47,7 @@ type T = ColumnasDeLinea;
 
 const unicosEIndices = (t: T) => [
   unique('lineas_de_venta_id_empresa_unico').on(t.id, t.empresaId),
+  unique('lineas_de_venta_id_venta_unico').on(t.id, t.ventaId, t.empresaId),
   unique('lineas_de_venta_orden_unico').on(t.ventaId, t.orden),
   index('lineas_de_venta_producto_idx').on(t.productoId),
   index('lineas_de_venta_pendientes_idx')

@@ -1,3 +1,4 @@
+import type { SolicitudDeDevolucionDeVenta } from './devolucion-de-venta.dto.js';
 import type { CausaDeAnulacionDeFactura } from '../../dominio/anulacion-de-venta-con-factura.js';
 import type { PeticionDeCorreccion } from '../apoyo/depositos-de-efectivo/preparar-correccion.js';
 import type { MercaderiaDeAnulacion } from '../../dominio/descarga-de-venta.js';
@@ -24,6 +25,8 @@ export interface SolicitudDeAutorizacion {
   delPasado?: boolean;
   /** Solo para `vender_lote_vencido`: lo que se quiere sacar; con ello el servidor calcula la huella y el monto. */
   vencidos?: OperacionConVencidos;
+  /** Solo para `devolver_venta`: lo que se quiere devolver; el servidor calcula la huella y el monto. */
+  devolucionDeVenta?: SolicitudDeDevolucionDeVenta;
   /**
    * Solo para devolver un saldo a favor: la devolución tal como se va a registrar. El servidor calcula la huella y el
    * monto, y los permisos que debe tener quien autoriza.

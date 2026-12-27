@@ -28,6 +28,8 @@ export const permisosDeSoporte: PermisosDeSoporte = {
       'retrofechar',
       'anular',
       'anular-turno-cerrado',
+      'devolver',
+      'anular-devolucion',
       'descargar-pendientes',
       'autorizar-vencido',
       'importar',

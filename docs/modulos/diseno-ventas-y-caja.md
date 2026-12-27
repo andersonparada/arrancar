@@ -1115,7 +1115,7 @@ En una transacción:
 ### 11.3 Otros casos de uso
 
 - **Anular regularización**: anula el documento del libro (con su regla) y **deshace el traslado** de la cartera (§6.4 al revés). Rechaza si el cargo del DTE recibió abonos después.
-- **Devolución parcial** (VCJ-14): `devoluciones_de_venta` con sus líneas. En formal exige nota de crédito.
+- **Devolución parcial** (VCJ-14): `devoluciones_de_venta` con sus líneas. En formal exige la nota ya emitida (de crédito o de abono). Ver «VCJ-14: cómo quedó el servidor», al final.
 - **Buscar cliente en Mostrador (S-17)**: ruta propia, no `terceros.ver`. Mínimo 3 caracteres, hasta 10 resultados, solo nombre e identificador parcial, con límite de solicitudes. El saldo se pide **solo del cliente elegido**.
 - **Cerrar turno**: `for update`; pagos, gastos y arqueo. Rechaza con ventas `por_certificar` del turno **solo si** llevan más que el plazo configurado; si no, avisa.
 - **Procesar descargas pendientes** (`ventas.descargar-pendientes`): por línea o todas; con la fecha de la venta y las tres salidas de §7.4.
@@ -1978,7 +1978,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-8b** | **Absorbido por CXC-DG-A.** Depositar el efectivo de las ventas directas de contado (hoy solo queda en `pagos_de_venta`); lo diseña `arquitecto-de-datos`; lo que se lee de `pagos_de_venta` siempre pide un período y, sin `cajas.ver-todas` ni la directa asignada, el total se marca PARCIAL | backend + frontend | VCJ-8 | — | Antes del primer cliente |
 | **SOP-1** | Soporte solo consulta y configura en lo que mueve dinero (VCJ-8, punto 33): inventario de `seguridad`, regla común del core y pruebas. **De CXC-DG:** `seguridad` revisa si un administrador puede hacerse pasar por otra persona restableciendo su contraseña (volver a poner un plazo le toca al dueño). **Antes del primer cliente** | backend | VCJ-8 | — | — |
 | VCJ-13 | Trabajadores | backend + frontend | VCJ-8 | VCJ-14, VCJ-15 | — |
-| VCJ-14 | Devolución parcial (migración propia) | backend + frontend | VCJ-9, VCJ-6b | VCJ-13 | — |
+| VCJ-14 | **Hecho (2026-12-27): servidor y pantallas** (decisiones y pendientes en «VCJ-14: cómo quedó el servidor» y «VCJ-14: cómo quedaron las pantallas»). Devolución parcial (migraciones CxC `0045` a `0047`) | backend + frontend | VCJ-9, VCJ-6b | VCJ-13 | — |
 | VCJ-15 | Reconocimiento de deuda; intereses | backend + frontend | VCJ-8 | VCJ-13 | — |
 | VCJ-16 | (Después) Destino en Libro de compras para gastos de caja. **El valor del destino será `cuentas-por-cobrar`** | backend + frontend | VCJ-5 | — | — |
 | VCJ-17 | (Después) Forma con `certificador` | backend + frontend | Módulo FEL | — | VC-P4 |
@@ -10535,3 +10535,93 @@ El dueño puede cambiarlo. No agrega permisos, rutas, variables ni migraciones.
 - «Puede vender {pedido}» quedó como «Puede sacar {pedido} de este lote»: con varios lotes, {pedido} es solo la parte de ese.
 - Lotes de cosecha cargados juntos (saldo inicial o importación) salen por su código: se les pone la fecha de
   fabricación, o se elige el lote al vender.
+
+## VCJ-14: cómo quedó el servidor (2026-12-27)
+
+Plan: `planes-2026-12-26/VCJ-14.md` (mandan, en este orden, la consulta posterior del contador, la decisión del
+representante, el plan técnico y las reglas). Hechas las entregas 1 a 7; la 8 (pantallas) falta.
+
+### Lo esencial
+
+- Se eligen líneas y cantidades de una venta vigente y entregada; la venta no se edita. Tope por línea: vendido menos
+  devuelto. Monto: `redondeo(total × devuelto acumulado ÷ vendido) − ya devuelto`. Fecha de hoy, una transacción y
+  clave de idempotencia. Con devoluciones vigentes la venta no se anula (`venta_con_devoluciones`).
+- **Segunda persona** siempre por omisión (`devoluciones_de_venta.monto_sin_autorizacion` = 0), comparada con lo
+  devuelto **acumulado** de la venta; también con el plazo vencido (`dias_para_aceptar`, sin límite por omisión) o al
+  entregar por otro medio. Anular la devolución la pide siempre.
+- **Dinero:** primero baja la deuda de esa venta; el sobrante se entrega o queda a favor (con cliente y cartera). De una
+  venta de turno sale de la misma caja con turno abierto hoy (movimiento `devolucion`); sin caja, del dinero guardado;
+  sin caja, con Bancos y sin ser efectivo, cheque o nota de débito, solo con cliente. Cheque sin confirmar: queda a favor.
+- **Deuda que bajó sin dinero:** con un castigo sin recuperar o una diferencia perdonada no se devuelve; se anulan
+  primero. Un recibo con cheque que abonó la deuda pide confirmarlo, igual que el pago al vender.
+- **Caja apagada:** lo de una venta de turno sale como lo de una venta sin caja (dinero guardado o Bancos), sin pedir
+  turno (migración CxC `0047`).
+- **Combos:** tampoco vuelven si un componente está por descargar.
+- **Con factura:** no se registra sin la nota (serie, número, autorización, fecha y total igual a lo devuelto); la anota
+  la orden `libro-de-ventas.registrar_nota_de_una_venta` y exige además `dte.transcribir`. **Sin factura:** rebaja
+  interna, solo si pasa por la cartera.
+- **Kardex:** misma bodega y lote, al costo vigente de cada salida; los servicios solo mueven dinero.
+- **Anular la devolución:** primero el dinero (turno abierto y saldo sin usar), luego la nota o la rebaja y al final el
+  kardex. Con factura pide la causa (anulada en la SAT o error de captura).
+- **Contabilidad:** con factura, sin partida propia (la hace la nota). Sin factura: Debe Ventas; Haber Clientes o de
+  donde salió el dinero. La entrega de un saldo a favor ya tiene partida (Debe Clientes o Anticipos; Haber caja, valores
+  por depositar o banco); las anulaciones reversan. Régimen general sin factura y combos siguen «con error».
+- **Reportes:** lo devuelto resta en la fecha de la devolución (ventas del período, por producto y margen; sección de
+  devoluciones en «Descuentos y anulaciones»); ventas de control, lista y ficha muestran devuelto y neto.
+
+### Decisiones al programar
+
+- El permiso no se reparte a roles existentes (representante); los de acceso total lo reciben solos.
+- El aviso de nota tardía usa `libro-de-ventas.notas.meses_de_aviso_de_la_rebaja` (instalación, 2 por omisión); no se
+  citan artículos en pantalla. Nota de abono: texto del contador. Nota de crédito de un pequeño contribuyente: avisa que
+  resta ingresos del libro.
+- Devolución sin caja con cliente y cartera: queda como devolución de la cartera (para el dinero guardado); sin cliente
+  la resta `ventas_del_dinero_guardado`. Lo que salió de un turno no se cuenta otra vez en el dinero guardado.
+- El dinero de una devolución de mercadería no se anula desde «Devoluciones» (`devolucion_de_mercaderia`).
+- `devolucion_registrada` lleva `destinoDelDinero` y `cuentaBancariaId`; los eventos anteriores siguen «con error».
+
+### Pendiente
+
+- Que `contador-guatemala` valide las dos partidas nuevas, y la revisión de Opus.
+- Pruebas que faltan: varios lotes, Inventarios apagado, cheque sin confirmar, plazo vencido y tope en partes por API,
+  anular con turno cerrado o saldo usado, nota descartada y registrada de nuevo, Cultivos resta una sola vez.
+- El efectivo entregado de una venta sin caja que tiene recibo directo no baja lo pendiente de depositar de ese recibo.
+- El costo devuelto en «Ventas por producto» es el del registro; si el kardex se recalcula puede diferir en centavos.
+
+### Casos raros, con salida manual
+
+Parte de un combo; línea por descargar (se descarga primero); cambio por otro producto (devolver a favor y vender de
+nuevo); retención ya practicada; anular con el turno cerrado; otra moneda; factura anterior al inicio; venta
+regularizada; nota ya anotada en el Libro (no se liga); venta ligada a Ganadería o a un activo fijo (no se detecta).
+
+## VCJ-14: cómo quedaron las pantallas (2026-12-27)
+
+### Lo que hay
+
+- **Ficha de la venta:** «Devolver mercadería», lista de devoluciones con lo devuelto y lo que queda. Con devoluciones
+  vigentes no se ofrece «Anular» y la ficha dice por qué. La lista de ventas muestra «Devuelto» y «Queda».
+- **Devolver** (`/ventas-y-cobros/ventas/:ventaId/devolver`): una sola pantalla con qué vuelve («Todo» por línea y
+  «Vuelve todo»; por lote solo si salió de varios), el dinero (deuda, sobrante y destino sin marcar si hay dos), la
+  entrega, la nota si hubo factura y el motivo. Confirma con un resumen y pide la segunda persona solo si el servidor
+  la exige. La aceptación del turno se pide ahí mismo si el turno es de otra persona.
+- **Constancia** (`/ventas-y-cobros/devoluciones-de-venta/:id`): para imprimir, con firma de quien recibe y de quien
+  entrega; sin factura dice «No es nota de crédito». De ahí se anula, con motivo, causa si hubo factura y segunda
+  persona.
+- **Controles:** «Sin otra persona, hasta (Q)» y «Plazo para devolver (días)».
+
+### Decisiones al programar
+
+- El `GET …/ventas/:ventaId/devolucion` se amplió con lo que la pantalla necesita para no adivinar (`entrega`: si sale
+  de un turno, turno abierto y responsable, medios, medios del pago y cuentas o chequeras) y con `porDescargar` por
+  línea. Sin migraciones ni permisos nuevos.
+- El monto de cada línea se calcula también en la pantalla, con la misma fórmula, para mostrarlo al escribir y para que
+  el total de la nota coincida antes de mandar. El total de la nota se escribe (no se copia solo): es la revisión.
+- Se propone nota de abono si la factura es de pequeño contribuyente (FPEQ o FCAP); si no, de crédito. Se puede cambiar.
+- Se propone el medio con que se pagó y, como quien recibe, el cliente de la venta. La fecha de la nota, hoy.
+- «Vuelve todo» ofrece «Anular la venta», que abre la ventana de anulación en la ficha.
+
+### Pendiente
+
+- Recorrido en el navegador a 360 px, claro y oscuro (no se levantó la aplicación).
+- Quien tenga «devolver» sin «ver ventas» no llega a la pantalla: el botón está en la ficha.
+

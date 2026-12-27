@@ -1,4 +1,5 @@
 import { asc, eq } from 'drizzle-orm';
+import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { nombreCompleto } from '../../../core/identidad/infraestructura/persistencia/consultas-usuarios.drizzle.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -8,7 +9,7 @@ import type { ConsultasDeVentas, ListaDeVentas } from '../../aplicacion/puertos/
 import { certificacionesFel } from './certificaciones-fel.tablas.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
 import { documentosDeReemplazo } from './documentos-de-reemplazo.drizzle.js';
-import { listarVentas } from './lista-de-ventas.consulta.js';
+import { devueltoDe, listarVentas } from './lista-de-ventas.consulta.js';
 import { leerPagosDeLaVenta } from './pagos-de-la-venta.drizzle.js';
 import { ventas } from './ventas.tablas.js';
 
@@ -74,6 +75,15 @@ async function facturaDeLaVenta(certificacionId: string): Promise<FacturaDeVenta
   return fila ?? null;
 }
 
+async function devolucionesDeLaFicha(ventaId: string): Promise<{ devuelto: string; neto: string }> {
+  const [fila] = await transaccionEnCurso()
+    .select({ devuelto: devueltoDe, total: ventas.total })
+    .from(ventas)
+    .where(eq(ventas.id, ventaId));
+  const { devuelto, total } = fila!;
+  return { devuelto, neto: deCentavos(aCentavos(total) - aCentavos(devuelto)) };
+}
+
 /** La seguridad por alcance de la caja limita lo que se ve; en la caja directa, cada quien ve sus ventas. */
 export class ConsultasDeVentasDrizzle implements ConsultasDeVentas, ListaDeVentas {
   listar = listarVentas;
@@ -84,6 +94,7 @@ export class ConsultasDeVentasDrizzle implements ConsultasDeVentas, ListaDeVenta
     const vendedor = await this.nombreDeQuienVendio(venta.vendidaPor);
     return {
       ...cabecera(venta, vendedor),
+      ...(await devolucionesDeLaFicha(ventaId)),
       factura: venta.certificacionId ? await facturaDeLaVenta(venta.certificacionId) : null,
       documentosDeInventario: await documentosDeReemplazo(ventaId),
       lineas: await this.lineas(ventaId),

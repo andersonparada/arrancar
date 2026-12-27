@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { Ban } from 'lucide-vue-next';
 import { computed } from 'vue';
-import { RouterLink, useRoute } from 'vue-router';
+import { useRoute } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import AvisosDeLaVenta from '../componentes/AvisosDeLaVenta.vue';
 import AccionesDeLaVenta from '../componentes/ventas/AccionesDeLaVenta.vue';
+import DevolucionesDeLaVenta from '../componentes/devoluciones-de-venta/DevolucionesDeLaVenta.vue';
+import EnlaceANuevaVenta from '../componentes/ventas/EnlaceANuevaVenta.vue';
 import ComprobanteDeVenta from '../componentes/ComprobanteDeVenta.vue';
 import DestinoDeLaVenta from '../componentes/DestinoDeLaVenta.vue';
 import DineroDeLaVentaAnulada from '../componentes/ventas/DineroDeLaVentaAnulada.vue';
@@ -20,10 +22,10 @@ import { VENTANAS_CUENTAS_POR_COBRAR as textos } from '../textos';
 
 const props = defineProps<{ ventaId: string }>();
 const sesion = usarSesion();
-const { venta, forma, cargando, anulable, porEntregar, conRecibos, descripcion, anulacion } = usarFichaDeVenta(
-  props.ventaId,
-);
 const ruta = useRoute();
+const ficha = usarFichaDeVenta(props.ventaId, ruta.query.anular === '1');
+const { venta, forma, cargando, anulable, devolvible, porEntregar, conRecibos, descripcion, anulacion } = ficha;
+const { devoluciones, falloDeDevoluciones } = ficha;
 const volver = computed(() => {
   if (ruta.query.de === 'ventas') {
     return { texto: `Volver a ${textos.ventas.titulo}`, ruta: { name: 'cuentas-por-cobrar.ventas' } };
@@ -52,6 +54,7 @@ const titulo = computed(() => {
         :venta-id="venta.id"
         :con-recibos="conRecibos"
         :anulable="anulable"
+        :devolvible="devolvible"
         @anular="anulacion.abierta.value = true"
       />
     </template>
@@ -64,14 +67,13 @@ const titulo = computed(() => {
       reimpresion
     >
       <template #acciones>
-        <AccionesDeLaVenta :venta-id="venta.id" :por-entregar="porEntregar" :con-recibos="conRecibos" />
-        <RouterLink
-          v-permiso="'cuentas-por-cobrar.ventas.crear'"
-          class="inline-flex items-center rounded-lg px-4 py-2.5 text-sm font-medium ring-1 ring-tierra-200 dark:ring-tierra-700"
-          :to="{ name: 'cuentas-por-cobrar.mostrador' }"
-        >
-          Nueva venta
-        </RouterLink>
+        <AccionesDeLaVenta
+          :venta-id="venta.id"
+          :por-entregar="porEntregar"
+          :con-recibos="conRecibos"
+          :devolvible="devolvible"
+        />
+        <EnlaceANuevaVenta />
         <BotonBase
           v-if="anulable"
           v-permiso="'cuentas-por-cobrar.ventas.anular'"
@@ -83,6 +85,7 @@ const titulo = computed(() => {
         </BotonBase>
       </template>
     </ComprobanteDeVenta>
+    <DevolucionesDeLaVenta :venta="venta" :devoluciones="devoluciones" :fallo="falloDeDevoluciones" />
     <DineroDeLaVentaAnulada v-if="venta.estado === 'anulada'" :venta="venta" class="print:hidden" />
     <VentanaDeAnulacion
       :abierta="anulacion.abierta.value"

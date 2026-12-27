@@ -11,6 +11,7 @@ import {
   OPCIONES_SIN_EXISTENCIA,
   type EdicionDeControles,
 } from '../../composables/controles/edicion-de-controles';
+import CamposDeDevoluciones from './CamposDeDevoluciones.vue';
 
 /**
  * Los controles de ventas y caja, agrupados por lo que cuidan: descuentos, cobro sin caja ni banco, caja, mostrador, existencias y crédito. Los de
@@ -61,6 +62,8 @@ const edicion = defineModel<EdicionDeControles>({ required: true });
         :error="errores.topeDeCobroDirecto"
       />
     </TarjetaBase>
+
+    <CamposDeDevoluciones v-model="edicion" :errores="errores" />
 
     <TarjetaBase v-if="conBancos" class="space-y-4">
       <h2 class="font-semibold">Caja</h2>

@@ -45,7 +45,7 @@ function solicitudDe({ lineas, ...factura }: FacturaDeUnaVenta): SolicitudDeDocu
   };
 }
 
-function respuestaDe({ documento, avisos }: RegistroDeDocumentoDeVentaDto): FacturaDeUnaVentaRegistrada {
+export function respuestaDe({ documento, avisos }: RegistroDeDocumentoDeVentaDto): FacturaDeUnaVentaRegistrada {
   return {
     documentoId: documento.id,
     serie: documento.serie!,

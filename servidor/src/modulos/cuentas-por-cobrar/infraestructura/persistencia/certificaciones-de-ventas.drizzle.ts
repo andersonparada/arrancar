@@ -17,6 +17,7 @@ const COLUMNAS = {
   numero: certificacionesFel.numero,
   fechaDeEmision: certificacionesFel.fechaDeEmision,
   documentoDeLibroId: certificacionesFel.documentoDeLibroId,
+  nitDelEmisor: certificacionesFel.nitDelEmisor,
   verificacion: certificacionesFel.verificacion,
   estadoSat: certificacionesFel.estadoSat,
 };
@@ -33,7 +34,7 @@ export class CertificacionesDeVentasDrizzle implements CertificacionesDeVentas {
   async registrar(certificacion: CertificacionTranscrita): Promise<string> {
     const [fila] = await transaccionEnCurso()
       .insert(certificacionesFel)
-      .values({ ...certificacion, origen: 'venta_formal', medio: 'transcripcion', verificacion: 'sin_verificar' })
+      .values({ origen: 'venta_formal', ...certificacion, medio: 'transcripcion', verificacion: 'sin_verificar' })
       .returning({ id: certificacionesFel.id });
     return fila!.id;
   }

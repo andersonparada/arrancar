@@ -45,6 +45,8 @@ export const documentosDeCartera = esquemaCuentasPorCobrar.table(
     ventaId: uuid(),
     /** La línea de devolución de la que nace lo que se cobra de un cheque rechazado. */
     devolucionDeSaldoId: uuid(),
+    /** La devolución de mercadería de la que nace una rebaja interna (VCJ-14). */
+    devolucionDeVentaId: uuid(),
     clase: text().$type<ClaseDeDocumento>().notNull(),
     tipo: text().notNull(),
     clienteId: uuid().notNull(),

@@ -8,6 +8,7 @@ import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/pu
 import type { VerificadorDeCredencial } from '../../../../core/identidad/aplicacion/puertos/verificador-de-credencial.js';
 import type { AutorizacionesDeCaja, ConsultasDeAutorizantes } from '../../puertos/puertos-de-autorizaciones.js';
 import type { ConsultasDeAccesosACajas, ConsultasDeCajas } from '../../puertos/puertos-de-cajas.js';
+import type { PreparadorDeLaDevolucion } from '../devoluciones-de-venta/preparador.js';
 import type { PreparadorDeDevoluciones } from '../devoluciones/preparador-de-devolucion.js';
 import type { PreparadorDeVencidos } from '../vencidos/preparador-de-vencidos.js';
 import type { PiezasDeCorreccion } from '../depositos-de-efectivo/preparar-correccion.js';
@@ -26,6 +27,7 @@ export interface DependenciasDeAutorizaciones {
   permisosDeUsuario: PermisosDeUsuario;
   vencidos: PreparadorDeVencidos;
   devoluciones: PreparadorDeDevoluciones;
+  devolucionesDeVenta: Pick<PreparadorDeLaDevolucion, 'preparar'>;
   duenos: DuenosDeEmpresas;
   ventas: Pick<RepositorioDeVentas, 'bloquearParaAnular' | 'pagosPorAnular'>;
   anulacionDirecta: Pick<AnulacionDirectaDeVenta, 'quienesVendieronOCobraron'>;

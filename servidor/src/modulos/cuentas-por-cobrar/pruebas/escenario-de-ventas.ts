@@ -26,12 +26,12 @@ import { AccesosACajasEnMemoria, CajasEnMemoria } from './dobles-de-cajas.js';
 import { FormasEnMemoria } from './dobles-de-formas.js';
 import { NumeracionesEnMemoria } from './dobles-de-numeraciones.js';
 import {
-  ControlesEnMemoria,
   NumeracionesParaVenderEnMemoria,
   ParaVenderEnMemoria,
   ReinicioAnualEnMemoria,
   VentasEnMemoria,
 } from './dobles-de-ventas.js';
+import { ControlesEnMemoria } from './dobles-de-controles-de-ventas.js';
 import { InventariosEnMemoria, ReclasificacionEnMemoria } from './dobles-de-descarga.js';
 import { CargaInicialEnMemoria } from './dobles-de-saldos.js';
 import { guardiaDePrueba } from '../aplicacion/funciones/dobles-de-funciones.soporte.js';

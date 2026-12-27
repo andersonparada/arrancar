@@ -1,7 +1,8 @@
-import { computed, ref } from 'vue';
+import { computed, ref, watch, type Ref } from 'vue';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiMostrador, type FormaDelMostrador } from '../servicios/mostrador.api';
 import { apiVentas, type Venta } from '../servicios/ventas.api';
+import { usarDevolucionesDeLaVenta } from './devoluciones-de-venta/usar-devoluciones-de-la-venta';
 import { usarAnulacionDeVenta } from './usar-anulacion-de-venta';
 import { tomarAvisosDeLaVenta } from './venta-con-factura/avisos-de-la-factura';
 
@@ -25,8 +26,29 @@ function descripcionDeLaVenta(venta: Venta): string {
   return `${que} ${condicion}, ${venta.factura ? 'factura transcrita' : 'comprobante de control'}`;
 }
 
+/** Qué se puede hacer desde la ficha, según lo que dice la venta; el servidor confirma cada cosa. */
+function usarAccionesDeLaFicha(venta: Ref<Venta | null>, abrirLaAnulacion: boolean) {
+  const anulacion = usarAnulacionDeVenta(venta);
+  const vivaAqui = computed(
+    () => venta.value?.estado === 'vigente' && (venta.value.clase === 'control' || !!venta.value.factura),
+  );
+  /** Con mercadería devuelta se anulan primero las devoluciones. */
+  const anulable = computed(() => vivaAqui.value && !Number(venta.value?.devuelto ?? 0));
+  /** Se ofrece devolver de lo entregado que todavía no ha vuelto entero; si se puede, lo dice el servidor. */
+  const devolvible = computed(
+    () => vivaAqui.value && venta.value?.entrega === 'entregada' && Number(venta.value.neto ?? venta.value.total) > 0,
+  );
+  const porEntregar = computed(() => anulable.value && venta.value?.entrega === 'pendiente');
+  /** Solo quien tiene cliente puede tener recibos de pago. */
+  const conRecibos = computed(() => !!venta.value?.clienteId && venta.value.pagos.length > 0);
+  const { devoluciones, fallo: falloDeDevoluciones } = usarDevolucionesDeLaVenta(venta);
+  /** Quien venía de devolver y prefirió anular: la ventana se abre sola. */
+  if (abrirLaAnulacion) watch(anulable, (puede) => (anulacion.abierta.value = puede), { once: true });
+  return { anulacion, anulable, devolvible, porEntregar, conRecibos, devoluciones, falloDeDevoluciones };
+}
+
 /** La ficha de una venta: su comprobante como reimpresión y, si el servidor la deja anular, la anulación. */
-export function usarFichaDeVenta(ventaId: string) {
+export function usarFichaDeVenta(ventaId: string, abrirLaAnulacion = false) {
   const forma = ref<Awaited<ReturnType<typeof formaDe>>>({
     tituloDelComprobante: TITULO_POR_OMISION,
     plantilla: 'ticket_80',
@@ -41,14 +63,7 @@ export function usarFichaDeVenta(ventaId: string) {
     null,
     'No se pudo abrir la venta.',
   );
-  const anulacion = usarAnulacionDeVenta(datos);
-  /** Vigente, de control o con la factura transcrita aquí. El servidor dice si hay abonos. */
-  const anulable = computed(
-    () => datos.value?.estado === 'vigente' && (datos.value.clase === 'control' || !!datos.value.factura),
-  );
-  const porEntregar = computed(() => anulable.value && datos.value?.entrega === 'pendiente');
-  /** Solo quien tiene cliente puede tener recibos de pago. */
-  const conRecibos = computed(() => !!datos.value?.clienteId && datos.value.pagos.length > 0);
+  const acciones = usarAccionesDeLaFicha(datos, abrirLaAnulacion);
   const descripcion = computed(() => (datos.value ? descripcionDeLaVenta(datos.value) : ''));
-  return { venta: datos, forma, cargando, fallo, anulable, porEntregar, conRecibos, descripcion, anulacion };
+  return { venta: datos, forma, cargando, fallo, descripcion, ...acciones };
 }

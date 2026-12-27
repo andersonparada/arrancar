@@ -145,9 +145,9 @@ describe('notas', () => {
     const abono = await registrar({ tipo: 'nota_de_abono', documentoAfectadoId: id, serie: 'N3' });
 
     expect(tardia.estado).toBe(201);
-    expect(tardia.cuerpo.avisos).toEqual([expect.stringContaining('Fuera del plazo del art. 17')]);
+    expect(tardia.cuerpo.avisos).toEqual([expect.stringContaining('Pasaron más de dos meses desde la factura')]);
     expect(tardia.cuerpo.documento.periodo).toBe(primerDiaDelMes(0));
-    expect(abono.cuerpo.avisos).toEqual([expect.stringContaining('nota de abono no rebaja el IVA')]);
+    expect(abono.cuerpo.avisos).toEqual([expect.stringContaining('No rebaja los ingresos del mes')]);
     expect(abono.cuerpo.documento.totales.iva).toBe('0.00');
   });
 

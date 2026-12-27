@@ -18,6 +18,8 @@ export const ACCIONES_AUTORIZABLES = [
   'vender_lote_vencido',
   'devolver_con_aprobacion',
   'corregir_deposito',
+  'devolver_venta',
+  'anular_devolucion_de_venta',
 ] as const;
 export type AccionAutorizable = (typeof ACCIONES_AUTORIZABLES)[number];
 
@@ -41,6 +43,8 @@ export const ACCIONES_SOLICITABLES = [
   'vender_lote_vencido',
   'devolver_con_aprobacion',
   'corregir_deposito',
+  'devolver_venta',
+  'anular_devolucion_de_venta',
 ] as const satisfies readonly AccionAutorizable[];
 export type AccionSolicitable = (typeof ACCIONES_SOLICITABLES)[number];
 
@@ -85,6 +89,9 @@ export const REGLAS_DE_ACCION: Readonly<Record<AccionSolicitable, ReglaDeAccion>
   descuento: regla(`${P}.ventas.descontar`),
   exceder_limite: regla(`${P}.ventas.exceder-limite`),
   devolver_otro_medio: anulacion(`${P}.ventas.anular`),
+  // La devolución de parte de una venta: con la regla de anular (nadie se la autoriza solo si hay otra persona).
+  devolver_venta: anulacion(`${P}.ventas.devolver`),
+  anular_devolucion_de_venta: anulacion(`${P}.ventas.anular-devolucion`),
   cobro_directo_sobre_tope: regla(`${P}.cobros.directo`),
   apagar_funcion: regla(`${P}.funciones.configurar`),
   retrofechar_a_anio_cerrado: regla(`${P}.ventas.retrofechar`),

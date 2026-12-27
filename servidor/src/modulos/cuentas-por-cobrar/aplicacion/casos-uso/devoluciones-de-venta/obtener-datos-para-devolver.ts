@@ -1,0 +1,102 @@
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { aTexto, type LineaVendida } from '../../../dominio/devolucion-de-venta.js';
+import { plazoVencido, type PosiblesDestinos } from '../../../dominio/dinero-de-una-devolucion.js';
+import { exigirDeudaSinPerdones, exigirDevolvible } from '../../../dominio/venta-por-devolver.js';
+import { comoSeEntrega, type DependenciasDeLaEntrega } from '../../apoyo/devoluciones-de-venta/como-se-entrega.js';
+import { destinosPosibles, pagadaConCheque } from '../../apoyo/devoluciones-de-venta/reparto-del-dinero.js';
+import type { DatosParaDevolverDto } from '../../dto/devolucion-de-venta.dto.js';
+import type { VentaPorDevolver } from '../../puertos/puertos-de-devoluciones-de-venta.js';
+import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
+
+/** De la unidad base de la salida a la unidad vendida, por la proporción entre lo que salió y lo vendido. */
+function salidasEnUnidadVendida(linea: LineaVendida): DatosParaDevolverDto['lineas'][number]['salidas'] {
+  const salido = linea.salidas.reduce((suma, salida) => suma + salida.cantidad, 0);
+  return linea.salidas.map((salida) => ({
+    movimientoDeSalidaId: salida.movimientoId,
+    lote: salida.loteCodigo,
+    porDevolver: aTexto(Math.round(((salida.cantidad - salida.devuelta) * linea.cantidad) / salido)),
+  }));
+}
+
+const lineaDto = (linea: LineaVendida): DatosParaDevolverDto['lineas'][number] => ({
+  lineaId: linea.lineaId,
+  lineaDeComboId: linea.lineaDeComboId,
+  descripcion: linea.descripcion,
+  tipo: linea.tipo,
+  vendida: aTexto(linea.cantidad),
+  devuelta: aTexto(linea.devueltaCantidad),
+  porDevolver: aTexto(linea.cantidad - linea.devueltaCantidad),
+  total: deCentavos(linea.totalCentavos),
+  devuelto: deCentavos(linea.devueltaCentavos),
+  porDescargar: linea.estadoDeDescarga === 'pendiente',
+  salidas: salidasEnUnidadVendida(linea),
+});
+
+const listaDe = ({ entregar, aFavor }: PosiblesDestinos): DatosParaDevolverDto['destinosPosibles'] => [
+  ...(entregar ? (['entregar'] as const) : []),
+  ...(aFavor ? (['a_favor'] as const) : []),
+];
+
+export class ObtenerDatosParaDevolver extends CasoDeUsoConFuncion<string, DatosParaDevolverDto> {
+  readonly requisito = exento('Solo lee lo que la pantalla de devolución necesita');
+
+  constructor(private readonly dependencias: DependenciasDeLaEntrega) {
+    super(dependencias.guardia);
+  }
+
+  /** @throws RecursoNoEncontrado, VentaNoSeDevuelve o DevolucionDeVentaInvalida. */
+  protected async correr(operador: Operador, ventaId: string): Promise<DatosParaDevolverDto> {
+    const { devolucionesDeVenta, ventas } = this.dependencias;
+    const venta = await devolucionesDeVenta.leerVenta(ventaId);
+    if (!venta) throw new RecursoNoEncontrado('La venta');
+    exigirDevolvible(venta, await ventas.estaRegularizada(ventaId));
+    const lineas = await devolucionesDeVenta.lineasVendidas(ventaId);
+    const { conCheque, posibles, pagos } = await this.dineroDe(venta);
+    return {
+      ventaId,
+      clase: venta.clase,
+      numeroImpreso: venta.numeroImpreso,
+      fecha: venta.fecha,
+      nombreDelCliente: venta.nombreDelCliente,
+      total: deCentavos(venta.totalCentavos),
+      deudaDeLaVenta: deCentavos(await this.deudaDe(venta)),
+      lineas: lineas.map(lineaDto),
+      destinosPosibles: listaDe(posibles),
+      pagadaConCheque: conCheque,
+      ...(await this.limitesDe(operador, venta)),
+      entrega: await comoSeEntrega(this.dependencias, { operador, venta, pagos }),
+    };
+  }
+
+  /** A dónde puede ir el dinero. @throws VentaNoSeDevuelve */
+  private async dineroDe(venta: VentaPorDevolver) {
+    const { devolucionesDeVenta, ventas, paraVender } = this.dependencias;
+    const pagos = await ventas.pagosPorAnular(venta.id);
+    const conCartera = (await paraVender.funciones())?.cartera ?? false;
+    const bajas = venta.cargoId ? await devolucionesDeVenta.bajasDeLaDeuda(venta.cargoId) : null;
+    if (bajas) exigirDeudaSinPerdones(bajas);
+    const conCheque = pagadaConCheque(pagos, bajas);
+    return { pagos, conCheque, posibles: destinosPosibles({ venta, conCheque, conCartera }, false) };
+  }
+
+  private async limitesDe(operador: Operador, { fecha }: VentaPorDevolver) {
+    const { controles, reloj } = this.dependencias;
+    const { diasParaAceptarDevoluciones, montoDeDevolucionSinAutorizacion } = await controles.de(operador);
+    const plazo = {
+      diasParaAceptar: diasParaAceptarDevoluciones,
+      fechaDeLaVenta: fecha,
+      hoy: await reloj.hoy(operador),
+    };
+    return {
+      plazoVencido: plazoVencido({ ...plazo, acumuladoCentavos: 0, umbralCentavos: 0, otroMedio: false }),
+      montoSinAutorizacion: deCentavos(aCentavos(montoDeDevolucionSinAutorizacion)),
+    };
+  }
+
+  private async deudaDe({ cargoId }: VentaPorDevolver): Promise<number> {
+    if (!cargoId) return 0;
+    return (await this.dependencias.consultasDeDocumentos.buscar(cargoId))?.saldoCentavos ?? 0;
+  }
+}

@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiCaja } from '../servicios/caja.api';
+import type { DevolucionPedidaDeVenta } from '../servicios/devoluciones-de-venta.api';
 import type { AccionAutorizable } from '../servicios/tipos-de-caja';
 import type { CobroDirectoPorAutorizar } from '../servicios/tipos-de-cobro-directo';
 import type { SolicitudDeCorreccionDeDeposito } from '../servicios/tipos-de-depositos';
@@ -16,6 +17,7 @@ export interface OperacionPorAutorizar {
   /** La devolución tal como se va a registrar. */
   devolucion?: SolicitudDeDevolucion | undefined;
   correccionDeDeposito?: SolicitudDeCorreccionDeDeposito & { depositoId: string };
+  devolucionDeVenta?: (DevolucionPedidaDeVenta & { ventaId: string }) | undefined;
   /** El cobro directo tal como se va a registrar. */
   cobroDirecto?: CobroDirectoPorAutorizar | undefined;
   /** Qué va a pasar, en una frase para quien autoriza. */

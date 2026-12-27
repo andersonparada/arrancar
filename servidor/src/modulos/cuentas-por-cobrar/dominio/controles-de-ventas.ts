@@ -25,6 +25,10 @@ export interface ControlesDeVentas {
   arqueoCiego: 'segun_usuarios' | 'siempre' | 'nunca';
   /** Diferencia de caja que se acepta sin pedir motivo; máximo Q100. */
   toleranciaDeCierre: string;
+  /** Lo devuelto de una venta hasta lo cual no se pide otra persona; con 0, siempre se pide. */
+  montoDeDevolucionSinAutorizacion: string;
+  /** Días para aceptar devoluciones sin otra persona; nulo, sin plazo. */
+  diasParaAceptarDevoluciones: number | null;
 }
 
 /** Las claves de los controles de empresa, por el nombre que tienen aquí. */
@@ -39,10 +43,16 @@ export const CLAVES_DE_CONTROLES = {
   alExcederElLimiteDeCredito: 'cuentas-por-cobrar.credito.al_exceder_limite',
   arqueoCiego: 'cuentas-por-cobrar.cierre.arqueo_ciego',
   toleranciaDeCierre: 'cuentas-por-cobrar.cierre.tolerancia',
+  montoDeDevolucionSinAutorizacion: 'cuentas-por-cobrar.devoluciones_de_venta.monto_sin_autorizacion',
+  diasParaAceptarDevoluciones: 'cuentas-por-cobrar.devoluciones_de_venta.dias_para_aceptar',
 } as const satisfies Record<keyof ControlesDeVentas, string>;
 
 /** Los topes que, al subir, dejan de pedir a otra persona: subirlos pide la autorización de esa persona. */
-const TOPES_QUE_PIDEN_SEGUNDA_PERSONA = ['topeDeCobroDirecto', 'topeDeGasto'] as const;
+const TOPES_QUE_PIDEN_SEGUNDA_PERSONA = [
+  'topeDeCobroDirecto',
+  'topeDeGasto',
+  'montoDeDevolucionSinAutorizacion',
+] as const;
 export type TopeConSegundaPersona = (typeof TOPES_QUE_PIDEN_SEGUNDA_PERSONA)[number];
 
 export interface TopeSubido {

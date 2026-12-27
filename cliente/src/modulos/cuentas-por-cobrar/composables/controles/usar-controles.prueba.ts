@@ -17,6 +17,8 @@ const GUARDADOS: Controles = {
   alExcederElLimiteDeCredito: 'avisar',
   arqueoCiego: 'nunca',
   toleranciaDeCierre: '1.00',
+  montoDeDevolucionSinAutorizacion: '0.00',
+  diasParaAceptarDevoluciones: null,
 };
 
 const pideOtraPersona = () =>
