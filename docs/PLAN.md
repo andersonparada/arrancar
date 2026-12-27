@@ -8855,3 +8855,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — Planilla PL-EMB-2b (pantallas y guía).** «Retenciones» avisa lo retenido de más y deja pedir su
   devolución; se corrigen la cuota o la clase mal registradas; reintegro por cheque o en efectivo a quien ya no trabaja;
   guía en `docs/guias/planilla-se-le-retuvo-de-mas.md`. Falta recorrerlas en el navegador. Detalle en §43.18.
+- **2026-12-27 — Planilla PL-EMB-2c.** Un embargo común ya aplicado que era una pensión se corrige con dos personas,
+  solo si es la única orden, desde la siguiente planilla y sin cobrar lo que faltó antes (Planilla `0177` y `0178`, sin
+  permisos nuevos), con arreglos de PL-EMB-2b. Queda un defecto anterior: a quien ya no trabaja no se le puede registrar
+  en efectivo lo de su embargo. Detalle en `docs/modulos/diseno-planilla.md` §43.19.

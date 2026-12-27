@@ -21,7 +21,10 @@ export type * from './embargos-de-mas.tipos';
 const DE_LA_ORDEN = '/planilla/descuentos';
 const BANDEJA = '/planilla/autorizaciones-de-embargos';
 
-/** Las resoluciones del juzgado, las devoluciones y la bandeja de autorizaciones de los embargos. */
+/**
+ * Las resoluciones del juzgado, las correcciones de una orden ya aplicada, lo retenido de más y su devolución, y la
+ * bandeja donde otra persona autoriza.
+ */
 export class ApiEmbargos {
   constructor(private readonly http: ClienteHttp) {}
 

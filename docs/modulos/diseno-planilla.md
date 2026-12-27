@@ -1517,8 +1517,9 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-EMB-1** | **Diseñado (§43, 2026-12-24); pasos 1 a 10 programados (pantallas en los pasos 9 y 10, 2026-12-25; faltan la revisión y la prueba en navegador) y textos del dictamen del abogado (A1 a A10) hechos (2026-12-24, detalle en §43.14). Obligatorio antes del primer cliente con Planilla.** Datos del oficio, medición de lo que está en disputa al calcular y al pagar, pago de lo que no lo está (embargos, cuotas y préstamos de terceros), liberación con resolución a favor de la misma orden, levantamiento, cierre de los demás reintegros de embargos, autorización única de segunda persona, informes al juzgado, anulación y partidas. 11 pasos (§43.14); los tres primeros cierran un hueco de hoy: se puede reintegrar todo lo retenido de un embargo vigente | backend, frontend, QA | PL-8b, PL-ORD, PL-9 | Dos preguntas al representante antes del paso 5 (§43.15) |
 | **PL-EMB-2** | **Hecho 2026-12-26** (§43.17; migraciones `0169` a `0173`): la orden que continúa a otra y el traslado de lo retenido a la orden que una resolución favorece, con su partida y sus pantallas. **Antes de unir o vender:** lo valida `contador-guatemala` (partida) y ratifica `representante-del-usuario` | backend y frontend | PL-EMB-1 | Ratificar las cuatro decisiones de §43.17 |
 | **PL-EMB-2b, primera entrega** | **Hecho: servidor, pantallas y guía (2026-12-27, §43.18).** Corregir cuota, total y clase (de alimentos a común) de una orden aplicada; devolver lo retenido de más sin resolución; reabrir la cubierta; efectivo al extrabajador | backend y frontend | PL-EMB-2 | Antes del primer pago de una persona con orden |
+| **PL-EMB-2c** | **Hecho: servidor y pantallas (2026-12-27, §43.19).** De común a alimentos en una orden aplicada (única orden, segunda persona, hacia adelante) y arreglos de PL-EMB-2b. Pendiente: efectivo al extrabajador (no se puede registrar), oficio adjunto y recorrido en navegador | backend y frontend | PL-EMB-2b primera entrega | Antes del primer pago de una persona con orden |
 | **PL-EMB-2b, L4** | Pendiente: frenar solo la diferencia al levantar | backend y frontend | PL-EMB-2b primera entrega | Pieza siguiente; no detiene la entrega a la finca |
-| **PL-EMB-2b, traslado por corrección** | Pendiente, con F5; anotado sin fecha: de común a alimentos (espera abogado y `seguridad`), A3, L5 automático, lugar y monto del juez, reporte a una fecha, archivos protegidos, vínculo de la ampliación, recepción de una cadena y reserva en partidas manuales | `arquitecto-de-datos`, `seguridad`, backend y frontend | PL-EMB-2b primera entrega | Cuando un cliente tenga una persona con dos órdenes |
+| **PL-EMB-2b, traslado por corrección** | Pendiente, con F5; anotado sin fecha: A3, L5 automático, lugar y monto del juez, reporte a una fecha, archivos protegidos, vínculo de la ampliación, recepción de una cadena y reserva en partidas manuales | `arquitecto-de-datos`, `seguridad`, backend y frontend | PL-EMB-2b primera entrega | Cuando un cliente tenga una persona con dos órdenes |
 | **PL-EMB-3** | **Pendiente de diseño.** Consignación propia y cheque para embargos. Antes del primer cliente con Planilla basta la guía escrita de consignación, validada por el contador y el abogado | `arquitecto-de-datos`, `contador-guatemala`, `abogado-laboral-guatemala`, backend y frontend | PL-EMB-2, PL-CHQ y reserva del nombre en Bancos | consulta a un litigante (escalada al dueño) |
 | **ISR-MES** | **Hecho (2026-12-26),** servidor y pantallas, sin migraciones ni permisos. Ver «ISR-MES» bajo la tabla | backend y frontend | CORREGIR-PAGO | — |
 | **PL-CHQ** | **Hecho (2026-12-24)** en sueldos, retiros, anticipos y reintegros; **PL-CHQ-b** revisa lo que quedó entre dos meses. Un cheque anulado sin movimiento inverso debe cancelar su partida y no reversarla en la fecha de anulación (`formaSegunBancos`). Alcanza sueldos, anticipos, reintegros y retiros (§43.13, contador C3) | backend, `contador-guatemala` | PL-CT |  |
@@ -17221,7 +17222,8 @@ Plan completo, con las correcciones C1 a C6 del contador y los casos del abogado
 >
 > **Escala al dueño:** nada.
 
-**Cómo quedó (migraciones `0174` y `0175`, sin permisos ni configuración nuevos).**
+**Cómo quedó (migraciones `0174`, `0175` y `0176`, sin permisos ni configuración nuevos; ruta nueva
+`GET /planilla/embargos/retenido-de-mas`, lo de más de todas las órdenes en una sola petición).**
 - `PUT /planilla/descuentos/:id/lo-que-pide` y `…/clase` (`planilla.descuentos.editar`): una orden aplicada, vigente o
   cubierta, se corrige con documento de respaldo y la autoriza otra persona con la casilla. La clase solo pasa de
   alimentos a común y no en una orden encadenada; el beneficiario no cambia.
@@ -17323,6 +17325,30 @@ y desde la siguiente planilla; no basta con abrir el disparador.
 3. **Devoluciones pendientes.** El abogado dice volver a medirlas al autorizar; `seguridad`, no autorizar. Queda **no
    autorizar** (B1).
 4. **Caso 2 del abogado** (proponer Q1,200 al reasignar) no aplica: con dos órdenes no se corrige.
+
+**Cómo quedó (migraciones `0177` y `0178`, sin permisos ni configuración nuevos).**
+
+- `PUT /planilla/descuentos/:id/clase` recibe en los dos sentidos `documentoDeRespaldo`, `motivo`, `resolucionId` y, de
+  común a alimentos, `alimentos` (lo que dice el oficio). `GET` de la misma ruta (`planilla.descuentos.ver` y los permisos
+  de embargos) da las correcciones autorizadas y lo que faltó retener por período; la bandeja usa la misma cuenta y exige
+  la huella de lo revisado en los dos sentidos.
+- La base cuida el cambio: única orden, sin devolución sin terminar ni otro cambio pendiente, segunda corrección con una
+  aclaración que no haya sustentado otra, y no autoriza quien fijó a quién se entrega.
+- Pantallas: «Sí eran alimentos: es una pensión» junto a «No eran alimentos», también en una orden aplicada que retuvo Q0;
+  la ficha dice quién pidió y quién autorizó; al terminar por error un común se marca que no era una pensión.
+- La orden que continúa a otra y no ha retenido nada ya se corrige y se anula. `lo-que-pide` acepta porcentaje con cuatro
+  decimales y `alcanzaIndemnizacion`, y avisa `sin_cambios`. El efectivo de una devolución no lo anula quien lo registró o
+  lo pagó. Aprobar con una devolución de más y una resolución posterior la vuelve a medir. El botón del traslado dice
+  «Pasar lo retenido a la otra orden».
+
+**Pendiente de PL-EMB-2c.**
+
+- **Defecto anterior, encontrado al probar:** a quien ya no trabaja no se le puede registrar el efectivo (ni pagar en el
+  acto por Bancos) lo de su embargo, porque `descuentos_que_se_devuelven_con_el_finiquito` responde que sí para toda
+  persona sin relación abierta y el servidor lo trata como de quien trabaja (`reintegro_sin_medio`). Contradice la
+  respuesta 6 de §43.18 y la guía. Por eso la prueba de anular el efectivo escribe el reintegro en la base.
+- Los mensajes de «con otra orden» frenan también cuando la otra orden es vieja y aún tiene dinero sin entregar.
+- Adjuntar el oficio (B8) espera a los archivos protegidos. Recorrer las pantallas en el navegador.
 
 ## 44. PL-IGSS-MIN programado: cuota mínima del IGSS (servidor y cliente, 2026-12-25)
 

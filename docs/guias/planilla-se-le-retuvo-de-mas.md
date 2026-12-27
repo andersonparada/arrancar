@@ -8,11 +8,12 @@
 |---|---|
 | Usted escribió mal la cuota, el porcentaje o el total (el papel siempre dijo otra cosa) | En la orden, «Corregir datos de la orden» → «Lo que se retiene». Otra persona lo autoriza. Después pida la devolución |
 | La anotó como pensión de alimentos y era un embargo común | «Corregir datos de la orden» → «No eran alimentos». Después pida la devolución |
+| La anotó como embargo común y era una pensión de alimentos | «Corregir datos de la orden» → «Sí eran alimentos: es una pensión». Otra persona lo autoriza. Lo ya retenido queda para la pensión y lo que faltó antes **no** se le descuenta: avise al juzgado |
 | La orden no era de esa persona, o la registró dos veces | Termine la de más «por error de registro». Después pida la devolución |
 | El juez cambió la cantidad | No corrija: anote la resolución, termine la orden y registre la nueva |
 | El juez dijo que ya no se retenga y la planilla todavía retuvo | Anote el levantamiento en «Resoluciones» y **termine la orden** («Terminar la orden» o «Pedir que se termine»; si no, la planilla sigue reteniendo). Si nadie ha cobrado esa planilla, anúlela y calcúlela de nuevo. Si ya cobró, pida la devolución |
 
-Si la pensión de alimentos quedó anotada como embargo común, **no la cierre por error**: por ahora el sistema no la cambia a pensión; consulte a su abogado.
+Si la pensión de alimentos quedó anotada como embargo común, **no la cierre por error**: corrija la clase. El sistema solo la cambia si es la única orden de embargo de la persona y no hay una devolución sin terminar; si no, deje el dinero guardado y consulte a su abogado. Si fue el juez quien la cambió, no corrija: anote la resolución y registre la orden nueva.
 
 ## Segundo: devolverlo
 
@@ -27,7 +28,7 @@ Si algo dice **«Guardado»**, la pantalla explica por qué y qué hacer. No lo 
 
 ## Si el finiquito todavía no se ha pagado
 
-No lo pague y corrija después: anule esa planilla y calcúlela de nuevo. A una persona con una orden hágale un finiquito aparte, con su fecha de retiro, y revise sus órdenes antes de presentar el mes del IGSS.
+No lo pague: pida la corrección de la orden y, cuando lo autoricen, anule la planilla y calcúlela de nuevo. A una persona con una orden hágale un finiquito aparte, con su fecha de retiro, y revise sus órdenes antes de presentar el mes del IGSS.
 
 ## Si ya se entregó de más al acreedor o al juzgado
 
