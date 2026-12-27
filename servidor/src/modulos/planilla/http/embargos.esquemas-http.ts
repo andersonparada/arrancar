@@ -48,7 +48,7 @@ export const esquemaRecepcion = z.object({ fechaDeNotificacion: fecha(), motivo:
 const escrito = () => z.string().trim().max(15).nullable().default(null);
 const deLaCorreccion = { documentoDeRespaldo: textoObligatorio(150), motivo: textoObligatorio(300) };
 export const esquemaLoQuePide = z.object({
-  forma: z.enum(['cuota', 'porcentaje']),
+  forma: z.enum(['cuota', 'porcentaje', 'monto_mensual']),
   cuota: escrito(),
   porcentaje: escrito(),
   montoTotal: escrito(),

@@ -21,6 +21,7 @@ type Fila = {
   cese: string | null;
   error_confirmado: boolean;
   levantada: boolean;
+  entrega_posterior: boolean;
   sobre_el_total: string | null;
 };
 
@@ -38,23 +39,42 @@ function oficioDe(columnas: Columnas, porCompletar: boolean): OficioDeAlimentos 
   };
 }
 
+/** El oficio como está hoy y como quedaría con cada cambio por autorizar. */
+const versionesDelOficio = ({ oficio, cambios, por_completar }: Fila): OficioDeAlimentos[] =>
+  [oficio, ...(cambios ?? []).map((cambio) => ({ ...oficio, ...cambio }))].map((columnas) =>
+    oficioDe(columnas, por_completar),
+  );
+
+const deSusResoluciones = (fila: Fila) => ({
+  destino: fila.destino,
+  detieneTodo: fila.detiene_todo ?? false,
+  detenido: aCentavos(fila.detenido ?? '0'),
+  levantada: fila.levantada,
+  entregaPosterior: fila.entrega_posterior,
+});
+
 const ordenDe = (fila: Fila): OrdenDeLaRetencion => ({
   descuentoId: fila.id,
   porCompletar: fila.por_completar,
   entregaOrdenada: fila.entrega_ordenada,
   porError: fila.por_error,
-  destino: fila.destino,
-  detieneTodo: fila.detiene_todo ?? false,
-  detenido: aCentavos(fila.detenido ?? '0'),
+  ...deSusResoluciones(fila),
   porAutorizar: fila.por_autorizar,
   cese: fila.cese,
   errorConfirmado: fila.error_confirmado,
-  levantada: fila.levantada,
   sobreElTotal: fila.sobre_el_total === null ? null : aCentavos(fila.sobre_el_total),
-  oficios: [fila.oficio, ...(fila.cambios ?? []).map((cambio) => ({ ...fila.oficio, ...cambio }))].map((columnas) =>
-    oficioDe(columnas, fila.por_completar),
-  ),
+  oficios: versionesDelOficio(fila),
 });
+
+/** Si la orden está levantada y si algo posterior al levantamiento manda entregar lo retenido. */
+const DE_SUS_LEVANTAMIENTOS = sql`
+    exists (select 1 from planilla.resoluciones_de_embargos r where r.descuento_id = d.id
+               and r.tipo = 'levantamiento' and r.anulada_en is null) as levantada,
+    exists (select 1 from planilla.resoluciones_de_embargos r where r.descuento_id = d.id
+               and r.anulada_en is null and r.destino_de_lo_retenido in ('entregar_al_acreedor', 'entregar_al_juzgado')
+               and r.recibida_el > (select min(s.recibida_el) from planilla.resoluciones_de_embargos s
+                     where s.descuento_id = d.id and s.tipo = 'levantamiento' and s.anulada_en is null)
+           ) as entrega_posterior`;
 
 const consultaDe = (ids: SQL): SQL => sql`
     select d.id, coalesce(o.por_completar, false) as por_completar, o.entrega_ordenada,
@@ -73,8 +93,7 @@ const consultaDe = (ids: SQL): SQL => sql`
                       or a.tipo in ('alta_anterior', 'terminar', 'anular', 'terminar_por_error'))) as por_autorizar,
            planilla.cese_de_la_orden(d.id)::text as cese,
            d.causa_del_cierre is not distinct from 'error_de_registro' as error_confirmado,
-           exists (select 1 from planilla.resoluciones_de_embargos r where r.descuento_id = d.id
-                      and r.tipo = 'levantamiento' and r.anulada_en is null) as levantada,
+           ${DE_SUS_LEVANTAMIENTOS},
            planilla.retenido_sobre_el_total(d.id)::text as sobre_el_total
       from planilla.descuentos_programados d
       left join planilla.ordenes_de_embargo o on o.descuento_id = d.id

@@ -131,6 +131,7 @@ export const ordenDeRetencion = (cambios: Partial<OrdenDeLaRetencion> = {}): Ord
   cese: null,
   errorConfirmado: false,
   levantada: false,
+  entregaPosterior: false,
   sobreElTotal: null,
   detenido: 0,
   oficios: [],

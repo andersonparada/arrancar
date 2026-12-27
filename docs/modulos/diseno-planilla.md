@@ -17235,6 +17235,17 @@ Plan completo, con las correcciones C1 a C6 del contador y los casos del abogado
 - Una decisión al programar: lo ya entregado de más se informa como `max(0, pagado − correcto)`, que es lo que da la
   tabla de C1 (su fórmula escrita no coincide con la tabla).
 
+**Correcciones de la revisión (2026-12-27).**
+- Al rehacer un recibo, «hubo alimentos» sale de las **otras** órdenes con su clase de hoy; la que se revisa no cuenta
+  contra sí misma (casos 11 y 17 del abogado).
+- El exceso sobre el total ordenado es lo que pasa **después** de la cuota y el límite, primero sobre lo sin entregar; el
+  freno usa la misma cuenta. Si lo ya entregado de más se descuenta así de lo que falta entregar, no se informa como
+  debido al trabajador: el total ordenado ya lo compensa.
+- Los alimentos posteriores también frenan lo de una orden cerrada por error.
+- Lo retenido tras el cese solo lo frena otra resolución **posterior** al levantamiento que mande entregarlo.
+- Se corrige también el tope por mes (`monto_mensual`), contando lo retenido antes en el mes.
+- Una orden levantada no se reabre al devolver (migración `0176`).
+
 **Pendiente de esta entrega.** Las pantallas y la guía (commit 7). El cambio de común a alimentos, hasta que
 `abogado-laboral-guatemala` y `seguridad` confirmen la forma: mientras, una pensión registrada como común **no** debe
 cerrarse por error. El efectivo de una devolución no se registra en el dinero guardado de Ventas (no se toma de ahí

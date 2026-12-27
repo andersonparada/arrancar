@@ -84,6 +84,8 @@ export interface OrdenDeLaRetencion {
   errorConfirmado: boolean;
   /** Un levantamiento sin anular la nombra en su ficha. */
   levantada: boolean;
+  /** Otra resolución, posterior al levantamiento, manda entregar al acreedor o al juzgado. */
+  entregaPosterior: boolean;
   /** Lo retenido menos el total ordenado y lo ya comprometido a devolver; negativo o nulo si no hay exceso. */
   sobreElTotal: number | null;
   /** El oficio de unos alimentos, como está hoy y como quedaría con cada cambio por autorizar. */

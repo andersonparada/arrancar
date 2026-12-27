@@ -35,6 +35,8 @@ export interface PedidoDeMedicion {
   soloHoy?: boolean;
   /** Lo retenido tras el cese: la orden que se mide pide lo que pidió al calcular, no lo que le queda hoy. */
   propiaComoAlCalcular?: boolean;
+  /** Lo que la orden que se mide ya había retenido en el mes antes del recibo (tope por mes). */
+  delMes?: number;
 }
 
 /** Ningún sueldo llega a esto: pedirlo es tomar todo lo que el límite de la ley deje. */
@@ -99,7 +101,7 @@ interface Medida {
 /** Lo que la orden pide hoy. De la que se mide y de las forzadas, lo que ordena: sin lo que tomaron otras planillas. */
 function pideHoy({ recibo, contexto, margen }: Medida, orden: DescuentoDeCalculo, loQueOrdena: boolean): number {
   if (orden.fechaDeInicio > recibo.periodo.hasta) return 0;
-  const vista = loQueOrdena ? { ...orden, saldo: null, descontadoEnElMes: 0 } : orden;
+  const vista = loQueOrdena ? { ...orden, saldo: null } : orden;
   const enElFiniquito = { ...contexto, enLaLiquidacion: recibo.enLaLiquidacion };
   return pedidoDel(enElFiniquito, vista, baseDelEmbargo(vista, margen));
 }
@@ -107,18 +109,22 @@ function pideHoy({ recibo, contexto, margen }: Medida, orden: DescuentoDeCalculo
 /** La de unos alimentos forzados: su cuota como si ya rigieran o, por los atrasos, todo lo que la ley deje. */
 function cifraForzada(medida: Medida, version: DescuentoDeCalculo, { alLimite }: Forzada): number {
   if (alLimite) return HASTA_EL_LIMITE;
-  return pideHoy(medida, { ...version, fechaDeInicio: medida.recibo.periodo.desde }, true);
+  return pideHoy(medida, { ...version, fechaDeInicio: medida.recibo.periodo.desde, descontadoEnElMes: 0 }, true);
 }
 
 const cifraPropia = ({ propiaComoAlCalcular }: PedidoDeMedicion, antes: number, hoy: number): number =>
   propiaComoAlCalcular === true ? antes : Math.min(antes, hoy);
+
+/** La orden que se mide, con lo que ya había retenido en el mes. */
+const conLoDelMes = (orden: DescuentoDeCalculo, { descuentoId, delMes = 0 }: PedidoDeMedicion): DescuentoDeCalculo =>
+  orden.id === descuentoId ? { ...orden, descontadoEnElMes: delMes } : orden;
 
 function cifraDe(medida: Medida, version: DescuentoDeCalculo, id: string): number {
   const { recibo, pedido } = medida;
   const forzada = pedido.forzadas?.find(({ descuentoId }) => descuentoId === id);
   if (forzada) return cifraForzada(medida, version, forzada);
   const propia = id === pedido.descuentoId;
-  const hoy = pideHoy(medida, version, propia);
+  const hoy = pideHoy(medida, conLoDelMes(version, pedido), propia);
   const antes = recibo.datos.ordenes.find((orden) => orden.descuentoId === id)?.pidio;
   if (antes === undefined || pedido.soloHoy === true) return hoy;
   return propia ? cifraPropia(pedido, antes, hoy) : Math.max(antes, hoy);

@@ -2,11 +2,11 @@
  * Lo retenido de más de una orden y por qué, línea por línea (`diseno-planilla.md` §43.18). Solo se devuelve lo que hoy
  * no le corresponde a nadie; si no se puede medir, o a otra orden le faltó, queda frenado con su motivo.
  */
-import { desdeLoReciente } from './reparto-de-lo-retenido.js';
 import { medirRetenciones } from './disputa-de-la-retencion.js';
 import { rehacerLineas, type LineaRehecha } from './recibos-rehechos.js';
+import { comprometido, excesoDelTotal } from './exceso-del-total.js';
 import type { CausaDeDevolucion } from './datos-de-autorizacion.js';
-import type { LineaRetenida, OrdenDeLaRetencion, RetencionesDeUnaPersona } from './retencion.js';
+import type { OrdenDeLaRetencion, RetencionesDeUnaPersona } from './retencion.js';
 
 export type ImpedimentoDeDevolver =
   | 'sin_levantamiento'
@@ -57,18 +57,11 @@ function sinLasPropias(persona: RetencionesDeUnaPersona, { descuentoId, propias 
   return { ...persona, lineas, ordenes };
 }
 
-/** Lo que cada línea tomó sobre el total ordenado, desde el período más reciente. */
-function sobreElTotal(rehechas: readonly LineaRehecha[], orden: OrdenDeLaRetencion): Map<string, number> {
-  const lineas = rehechas.map(({ linea }) => linea);
-  return desdeLoReciente(lineas, Math.max(0, orden.sobreElTotal ?? 0), ({ monto }) => monto);
+/** Lo correcto de la línea una vez quitado lo que además pasa del total ordenado. */
+function queCorresponde({ linea, correcto }: LineaRehecha, exceso: number): number | null {
+  if (correcto === null || exceso === 0) return correcto;
+  return Math.min(correcto, linea.monto - linea.devuelto - linea.reasignado) - exceso;
 }
-
-const queCorresponde = ({ linea, correcto }: LineaRehecha, exceso: number): number | null =>
-  correcto === null ? null : Math.min(correcto, linea.monto - exceso);
-
-/** Lo que ya salió o está comprometido con quien cobra. */
-const comprometido = ({ pagadoLibre, pagadoLiberado, reasignado, liberable }: LineaRetenida): number =>
-  pagadoLibre + pagadoLiberado - reasignado + liberable;
 
 function cifras({ linea }: LineaRehecha, correcto: number | null) {
   const aQuienCobra = comprometido(linea);
@@ -89,8 +82,6 @@ function causaDe(rehecha: LineaRehecha, orden: OrdenDeLaRetencion, exceso: numbe
   return (linea.repartoPorFuente?.indemnizacion ?? 0) > 0 ? 'fuente_no_embargable' : 'sobre_el_limite';
 }
 
-const LO_DA_EL_ACREEDOR = ['entregar_al_acreedor', 'entregar_al_juzgado'];
-
 interface Freno {
   persona: RetencionesDeUnaPersona;
   orden: OrdenDeLaRetencion;
@@ -98,10 +89,10 @@ interface Freno {
   porAlimentos: boolean;
 }
 
-/** Lo retenido tras el cese pide un levantamiento, y que nada posterior mande entregarlo. */
+/** Lo retenido tras el cese pide un levantamiento, y que nada posterior a él mande entregarlo. */
 function faltaElLevantamiento(orden: OrdenDeLaRetencion, { linea }: LineaRehecha): boolean {
   if (!linea.trasElCese || orden.errorConfirmado) return false;
-  return !orden.levantada || LO_DA_EL_ACREEDOR.includes(orden.destino ?? '');
+  return !orden.levantada || orden.entregaPosterior;
 }
 
 /** Lo que falta que alguien haga sobre la orden o sobre la persona. */
@@ -129,23 +120,30 @@ interface DeLaOrden {
 function lineaDeMas(
   { persona, orden, medidas }: DeLaOrden,
   { rehecha, exceso }: { rehecha: LineaRehecha; exceso: number },
-): LineaDeMas[] {
+): LineaDeMas {
   const { linea } = rehecha;
-  const suyas = cifras(rehecha, queCorresponde(rehecha, exceso));
-  if (suyas.deMas === 0 && suyas.entregadoDeMas === 0) return [];
   const porAlimentos = medidas.get(linea.lineaId)?.frenadaPorAlimentos !== undefined;
   const freno = { persona, orden, rehecha, porAlimentos };
   const impedimento = loPendiente(freno) ?? loDelRecibo(freno);
+  const suyas = cifras(rehecha, queCorresponde(rehecha, exceso));
   const { lineaId, periodoDesde, periodoHasta, fechaDeDevengo, monto: retenido } = linea;
-  return [
-    {
-      ...{ lineaId, periodoDesde, periodoHasta, fechaDeDevengo, retenido, impedimento },
-      ...suyas,
-      devolvible: impedimento === null ? suyas.deMas : 0,
-      causa: causaDe(rehecha, orden, exceso),
-      rehecho: rehecha.rehecho,
-    },
-  ];
+  return {
+    ...{ lineaId, periodoDesde, periodoHasta, fechaDeDevengo, retenido, impedimento },
+    ...suyas,
+    devolvible: impedimento === null ? suyas.deMas : 0,
+    causa: causaDe(rehecha, orden, exceso),
+    rehecho: rehecha.rehecho,
+  };
+}
+
+/** Lo entregado de más que ya se descuenta de lo que falta entregar, desde el período más reciente. */
+function sinLoCompensado(lineas: LineaDeMas[], compensado: number): LineaDeMas[] {
+  let queda = compensado;
+  return [...lineas].reverse().map((linea) => {
+    const toma = Math.min(queda, linea.entregadoDeMas);
+    queda -= toma;
+    return { ...linea, entregadoDeMas: linea.entregadoDeMas - toma };
+  });
 }
 
 /** Las líneas de la orden con algo retenido o entregado de más. */
@@ -155,8 +153,11 @@ export function medirLoDeMas(original: RetencionesDeUnaPersona, pedido: PedidoDe
   if (!orden) return [];
   const medidas = medirRetenciones(persona, pedido);
   const rehechas = rehacerLineas(persona, pedido.descuentoId);
-  const excesos = sobreElTotal(rehechas, orden);
-  return rehechas.flatMap((rehecha) =>
-    lineaDeMas({ persona, orden, medidas }, { rehecha, exceso: excesos.get(rehecha.linea.lineaId) ?? 0 }),
+  const { exceso, compensado } = excesoDelTotal(rehechas, orden.sobreElTotal ?? 0);
+  const lineas = rehechas.map((rehecha) =>
+    lineaDeMas({ persona, orden, medidas }, { rehecha, exceso: exceso.get(rehecha.linea.lineaId) ?? 0 }),
   );
+  return sinLoCompensado(lineas, compensado)
+    .reverse()
+    .filter(({ deMas, entregadoDeMas }) => deMas > 0 || entregadoDeMas > 0);
 }

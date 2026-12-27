@@ -13,6 +13,12 @@ describe('lo que una orden pide, escrito de nuevo', () => {
     });
   });
 
+  it('el tope por mes se guarda en la cuota', () => {
+    const corregido = loQuePideCorregido({ ...cuota, forma: 'monto_mensual', cuota: '1500' });
+
+    expect(corregido).toMatchObject({ forma: 'monto_mensual', cuota: '1500.00', porcentaje: null });
+  });
+
   it('con porcentaje no queda cuota', () => {
     const corregido = loQuePideCorregido({ ...cuota, forma: 'porcentaje', porcentaje: '35' });
 

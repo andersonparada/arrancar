@@ -20,6 +20,13 @@ const guardado = ({ forma, cuota, porcentaje, montoTotal }: DescuentoDto) => ({
   monto_total: montoTotal,
 });
 
+/** En la liquidación, «lo que falta del mes» solo existe con un tope por mes. @throws CambioDeLaOrdenInvalido */
+function exigirFormaQueAdmite({ enLaLiquidacion }: DescuentoDto, forma: LoQuePide['forma']): void {
+  if (enLaLiquidacion === 'lo_que_falta_del_mes' && forma !== 'monto_mensual') {
+    throw new CambioDeLaOrdenInvalido('En la liquidación esta orden pide lo que falta del mes: es un tope por mes.');
+  }
+}
+
 export class CorregirLoQuePide {
   constructor(private readonly dependencias: DependenciasDeEmbargos) {}
 
@@ -36,6 +43,7 @@ export class CorregirLoQuePide {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const { ubicacion, antes } = await ordenPorCambiar(this.dependencias, datos.descuentoId);
       await this.exigirAplicada(antes);
+      exigirFormaQueAdmite(antes, nuevo.forma);
       const anterior = guardado(antes);
       const cambio = { ubicacion, antes, anterior, nuevo, motivo, documentoDeRespaldo };
       return cambiarLaOrden(this.dependencias, { ...cambio, operador, vista: datos.vista });

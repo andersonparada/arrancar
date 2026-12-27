@@ -1,9 +1,9 @@
-/** Lo que una orden pide, escrito de nuevo: la cuota o el porcentaje y, si lo tiene, el total. */
+/** Lo que una orden pide, escrito de nuevo: la cuota, el porcentaje o el tope por mes y, si lo tiene, el total. */
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { CambioDeLaOrdenInvalido } from './errores-de-embargo.js';
 
 export interface LoQuePide {
-  forma: 'cuota' | 'porcentaje';
+  forma: 'cuota' | 'porcentaje' | 'monto_mensual';
   cuota: string | null;
   porcentaje: string | null;
   montoTotal: string | null;
@@ -25,7 +25,7 @@ function porcentajeValido(texto: string | null): string {
 
 /** Las columnas como quedarían, con los nombres de la base. @throws CambioDeLaOrdenInvalido */
 export function loQuePideCorregido({ forma, cuota, porcentaje, montoTotal }: LoQuePide) {
-  const esCuota = forma === 'cuota';
+  const esCuota = forma !== 'porcentaje';
   return {
     forma,
     cuota: esCuota ? deCentavos(positivo(cuota, 'Escriba la cuota, mayor que cero.')) : null,
