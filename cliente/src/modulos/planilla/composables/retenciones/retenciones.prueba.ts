@@ -120,6 +120,9 @@ describe('lo que no se entrega todavía', () => {
     const textos = explicacionesDeLaLinea(linea({ situacion: 'tras_el_cese', frenado: '100.00' })).join(' ');
     expect(textos).toContain('Si ya cobró, con el levantamiento anotado puede pedir devolvérselo');
     expect(textos).toContain('calcúlela de nuevo');
+    // Con la orden vigente, recalcular volvería a retener.
+    expect(textos.indexOf('termine la orden')).toBeGreaterThan(-1);
+    expect(textos.indexOf('termine la orden')).toBeLessThan(textos.indexOf('anule la planilla'));
   });
 
   it('en una orden por error no habla de resolución ni ofrece pedir liberación', () => {

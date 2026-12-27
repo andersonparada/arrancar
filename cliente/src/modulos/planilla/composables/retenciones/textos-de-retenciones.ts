@@ -24,8 +24,9 @@ const FRENOS: Record<FrenoDeLaLinea, string> = {
 const SITUACIONES: Record<Situacion, string> = {
   por_aclarar: 'Por aclarar: el juzgado no ha dicho a quién o qué hacer con el dinero.',
   tras_el_cese:
-    'Se retuvo después de que la orden dejó de regir. No lo entregue. Si la persona aún no ha cobrado, anule la planilla ' +
-    'y calcúlela de nuevo. Si ya cobró, con el levantamiento anotado puede pedir devolvérselo.',
+    'Se retuvo después de que la orden dejó de regir. No lo entregue. Primero termine la orden si sigue vigente: si no, ' +
+    'la planilla vuelve a retener. Si la persona aún no ha cobrado, anule la planilla y calcúlela de nuevo. Si ya cobró, ' +
+    'con el levantamiento anotado puede pedir devolvérselo.',
   orden_por_error:
     'Esta orden se terminó, o se pidió terminar, por error de registro. Lo ya retenido no se entrega al acreedor: ' +
     'pida devolvérselo al trabajador.',

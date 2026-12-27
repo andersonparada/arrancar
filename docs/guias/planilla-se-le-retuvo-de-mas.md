@@ -10,7 +10,7 @@
 | La anotó como pensión de alimentos y era un embargo común | «Corregir datos de la orden» → «No eran alimentos». Después pida la devolución |
 | La orden no era de esa persona, o la registró dos veces | Termine la de más «por error de registro». Después pida la devolución |
 | El juez cambió la cantidad | No corrija: anote la resolución, termine la orden y registre la nueva |
-| El juez dijo que ya no se retenga y la planilla todavía retuvo | Anote el levantamiento en «Resoluciones». Después pida la devolución |
+| El juez dijo que ya no se retenga y la planilla todavía retuvo | Anote el levantamiento en «Resoluciones» y **termine la orden** («Terminar la orden» o «Pedir que se termine»; si no, la planilla sigue reteniendo). Si nadie ha cobrado esa planilla, anúlela y calcúlela de nuevo. Si ya cobró, pida la devolución |
 
 Si la pensión de alimentos quedó anotada como embargo común, **no la cierre por error**: por ahora el sistema no la cambia a pensión; consulte a su abogado.
 
