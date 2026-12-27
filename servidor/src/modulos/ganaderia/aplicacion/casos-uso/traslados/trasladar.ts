@@ -6,16 +6,19 @@ import { Traslado } from '../../../dominio/traslado.js';
 import type { ResultadoDeTraslado, SolicitudDeTraslado } from '../../dto/traslado.dto.js';
 import { CORRELATIVO_DE_TRASLADOS, type DependenciasDeTraslados } from './dependencias-de-traslados.js';
 import { PrepararTraslado, type TrasladoPreparado } from './preparar-traslado.js';
+import { TrasladarCabezas } from './trasladar-cabezas.js';
 
 export class Trasladar {
   private readonly preparar: PrepararTraslado;
+  private readonly deCabezas: TrasladarCabezas;
 
   constructor(private readonly dependencias: DependenciasDeTraslados) {
     this.preparar = new PrepararTraslado(dependencias);
+    this.deCabezas = new TrasladarCabezas(dependencias);
   }
 
   /**
-   * Mueve animales sueltos o un lote completo, dentro de la finca (de potrero) o a otra finca de la empresa: cierra la
+   * Mueve animales sueltos o un lote completo (un lote por cabezas, también en parte; ver `TrasladarCabezas`), dentro de la finca (de potrero) o a otra finca de la empresa: cierra la
    * ubicación de cada animal, abre la nueva, copia finca, potrero y lote en el animal y publica un solo evento. Quien
    * traslada necesita alcance sobre las dos fincas; una finca que no ve se trata como inexistente.
    * @throws RecursoNoEncontrado si algún animal, el lote, la finca o el potrero no existen o no se ven.
@@ -27,6 +30,7 @@ export class Trasladar {
   ejecutar(operador: Operador, solicitud: SolicitudDeTraslado): Promise<ResultadoDeTraslado> {
     const { unidadDeTrabajo, consultas, cierre } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      if (await this.esDeCabezas(solicitud)) return this.deCabezas.ejecutar(operador, solicitud);
       const preparado = await this.preparar.ejecutar(operador, solicitud);
       if (preparado.clase === 'entre_fincas') await cierre.exigirAbierto(solicitud.fecha);
       const traslado = await this.registrar(operador, { solicitud, preparado });
@@ -34,6 +38,13 @@ export class Trasladar {
       await this.publicar(operador, { traslado, preparado });
       return { traslado: await consultas.ficha(traslado.id.valor), avisos: preparado.avisos };
     });
+  }
+
+  /** Los lotes por cabezas no mueven animales sino su libro. */
+  private async esDeCabezas({ loteId, animalIds }: SolicitudDeTraslado): Promise<boolean> {
+    if (loteId === null || animalIds !== null) return false;
+    const lote = await this.dependencias.lotes.buscar(Identificador.desde(loteId));
+    return lote?.instantanea().manejo === 'por_cabezas';
   }
 
   /** El traslado se guarda antes de mover a los animales: sus ubicaciones llevan su llave. */

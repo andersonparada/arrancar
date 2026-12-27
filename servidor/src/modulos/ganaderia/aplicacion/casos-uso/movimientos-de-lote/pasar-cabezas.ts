@@ -83,7 +83,7 @@ export class PasarCabezas {
     exigirCategoria(destino, categoriaDestino);
     const libro = vigentes(await this.dependencias.movimientos.delLote(origen.id.valor));
     exigirSaldoPara(libro, { fecha, categoria, cabezas, tipo: 'paso_salida' });
-    const retiro = await retiroDelPaso(this.dependencias, { origen, destino }, { fecha, cabezas });
+    const retiro = await retiroDelPaso(this.dependencias, { origen, destino, libro }, { fecha, cabezas });
     const filas = filasDelPaso(operador, { origen, destino }, { ...solicitud, retiro });
     await this.dependencias.movimientos.agregar(filas);
   }

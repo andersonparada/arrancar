@@ -37,6 +37,16 @@ export interface AnimalDelTrasladoDto {
 /** El traslado con los animales que movió y sus ubicaciones. */
 export interface FichaDeTrasladoDto extends TrasladoDto {
   animales: AnimalDelTrasladoDto[];
+  /** Lo que se movió de un lote por cabezas; vacío en los traslados de animales. */
+  cabezasDeLote: CabezasDelTrasladoDto[];
+}
+
+/** Cabezas de una categoría que salieron de un lote y llegaron a otro (o al mismo, si viajó completo). */
+export interface CabezasDelTrasladoDto {
+  loteId: string;
+  loteDeDestinoId: string;
+  categoria: string;
+  cabezas: number;
 }
 
 export interface AvisoDeTraslado {
@@ -63,6 +73,12 @@ export interface SolicitudDeTraslado {
   transportista: string | null;
   placa: string | null;
   observaciones: string | null;
+  /** Solo de un lote por cabezas: lo que se va. Sin ellas viaja el lote completo. */
+  lineas?: { categoria: string; cabezas: number }[] | undefined;
+  /** El lote de la finca de destino que recibe las `lineas`. */
+  loteDeDestinoId?: string | undefined;
+  /** Obligatoria con un lote por cabezas: repetirla devuelve el traslado ya guardado. */
+  claveDeCaptura?: string | undefined;
 }
 
 export interface SolicitudDeAnulacionDeTraslado {

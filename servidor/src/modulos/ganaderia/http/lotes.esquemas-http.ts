@@ -18,7 +18,11 @@ export const MAXIMO_DE_ANIMALES_POR_SOLICITUD = 1000;
 
 /** Sin dato, el lote se queda como estaba (al crearlo, por animal). */
 const datosDeManejo = {
-  manejo: z.enum(MANEJOS_DE_LOTE).optional(),
+  // Una celda vacía del Excel llega como nulo.
+  manejo: z
+    .enum(MANEJOS_DE_LOTE)
+    .nullish()
+    .transform((manejo) => manejo ?? undefined),
   propiedad: z.enum(PROPIEDADES).nullable().optional(),
   propietarioId: z.uuid().nullable().optional(),
   propietario: z.string().trim().min(1).max(150).nullable().optional(),

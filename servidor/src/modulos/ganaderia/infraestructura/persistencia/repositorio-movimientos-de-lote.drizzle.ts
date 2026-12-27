@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -6,6 +6,7 @@ import type {
   RepositorioMovimientosDeLote,
 } from '../../aplicacion/puertos/repositorio-movimientos-de-lote.js';
 import { MovimientoDeLote } from '../../dominio/movimiento-de-lote.js';
+import { bajas } from './bajas.tablas.js';
 import { lotes } from './lotes.tablas.js';
 import { movimientosDeLote as tabla } from './movimientos-de-lote.tablas.js';
 
@@ -78,6 +79,26 @@ export class RepositorioMovimientosDeLoteDrizzle implements RepositorioMovimient
       .where(and(eq(tabla.compraId, compraId), eq(tabla.estado, 'vigente')))
       .orderBy(asc(tabla.loteId), asc(tabla.id));
     return filas.map(aEntidad);
+  }
+
+  async delTraslado(trasladoId: string): Promise<MovimientoDeLote[]> {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(tabla)
+      .where(and(eq(tabla.trasladoId, trasladoId), eq(tabla.estado, 'vigente')))
+      .orderBy(asc(tabla.renglon));
+    return filas.map(aEntidad);
+  }
+
+  async muertesPorBaja(loteId: string): Promise<number> {
+    const [fila] = await transaccionEnCurso()
+      .select({ cabezas: sql<number>`coalesce(sum(${tabla.cabezas}), 0)::int` })
+      .from(tabla)
+      .innerJoin(bajas, eq(bajas.id, tabla.bajaId))
+      .where(
+        and(eq(tabla.loteId, loteId), eq(tabla.estado, 'vigente'), eq(tabla.tipo, 'baja'), eq(bajas.tipo, 'muerte')),
+      );
+    return fila?.cabezas ?? 0;
   }
 
   async agregar(movimientos: MovimientoDeLote[]): Promise<void> {

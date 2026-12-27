@@ -55,7 +55,9 @@ export type SolicitudDeBajaDeLote = Omit<SolicitudDeBaja, 'animalId'> & {
   loteId: string;
   categoria: string;
   cabezas: number;
-  claveDeCaptura: string | null;
+  claveDeCaptura: string;
+  /** Solo lo pone el conteo (la ruta no lo admite): el faltante que se anota. */
+  conteoId?: string;
 };
 
 /** Lo que responde dar de baja: la baja y lo que conviene avisar. */

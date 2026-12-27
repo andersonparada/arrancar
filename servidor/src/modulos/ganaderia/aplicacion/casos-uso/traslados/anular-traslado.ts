@@ -3,6 +3,7 @@ import { LocalidadFueraDeAlcance, TrasladoNoEsElUltimo } from '../../../dominio/
 import type { Traslado } from '../../../dominio/traslado.js';
 import type { FichaDeTrasladoDto, SolicitudDeAnulacionDeTraslado } from '../../dto/traslado.dto.js';
 import type { UbicacionDeTraslado } from '../../puertos/movimientos-del-hato.js';
+import { anularCabezasDelTraslado } from './anular-cabezas-del-traslado.js';
 import { trasladoExistente, type DependenciasDeTraslados } from './dependencias-de-traslados.js';
 
 interface Anulacion {
@@ -29,10 +30,11 @@ export class AnularTraslado {
       const traslado = await trasladoExistente(repositorio, trasladoId);
       const anterior = await consultas.ficha(trasladoId);
       if (anterior.clase === 'entre_fincas') await cierre.exigirAbierto(anterior.fecha);
-      traslado.anular({ por: operador.usuarioId, en: new Date(), motivo: solicitud.motivo });
+      const anulacion = { por: operador.usuarioId, en: new Date(), motivo: solicitud.motivo };
+      traslado.anular(anulacion);
       if (!(await repositorio.guardar(traslado)))
         throw new LocalidadFueraDeAlcance('Para anular un traslado necesita acceso a sus dos fincas.');
-      await this.restituir(traslado);
+      if (!(await anularCabezasDelTraslado(this.dependencias, traslado, anulacion))) await this.restituir(traslado);
       const { motivoDeAnulacion: motivo } = traslado.instantanea();
       await auditoria.registrar({
         recurso: 'ganaderia.traslados',

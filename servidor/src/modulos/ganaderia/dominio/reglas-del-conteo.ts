@@ -1,4 +1,4 @@
-import { esCategoriaDe } from './categorias.js';
+import { categoriasDe, categoriasDeLote } from './categorias.js';
 import type { AlcanceDeConteo } from './conteo.js';
 import { PROPIEDADES } from './datos-del-animal.js';
 import type { LineaDeConteo } from './diferencias-de-conteo.js';
@@ -11,10 +11,17 @@ const MAXIMO_DE_CABEZAS = 1000000;
 const llaveDe = (l: LineaDeConteo): string =>
   [l.parcelaId, l.especie, l.loteId, l.categoria, l.propiedad].map((parte) => parte ?? '-').join('|');
 
+/** La línea de un lote admite además las categorías que solo se usan en lotes, y no lleva potrero. */
+function exigirCategoriaYPotrero({ especie, categoria, loteId, parcelaId }: LineaDeConteo): void {
+  const categorias = loteId === null ? categoriasDe(especie) : categoriasDeLote(especie);
+  if (!categorias.includes(categoria))
+    throw new ConteoInvalido(`La categoría «${categoria}» no es de la especie ${especie}.`);
+  if (loteId !== null && parcelaId !== null) throw new ConteoInvalido('Un lote por cabezas no lleva potrero.');
+}
+
 function exigirLineaValida(linea: LineaDeConteo): void {
   if (!esEspecie(linea.especie)) throw new ConteoInvalido(`La especie «${linea.especie}» no existe.`);
-  if (!esCategoriaDe(linea.especie, linea.categoria))
-    throw new ConteoInvalido(`La categoría «${linea.categoria}» no es de la especie ${linea.especie}.`);
+  exigirCategoriaYPotrero(linea);
   if (!(PROPIEDADES as readonly string[]).includes(linea.propiedad))
     throw new ConteoInvalido(`La propiedad «${linea.propiedad}» no existe.`);
   const cabezas = linea.cabezasContadas;

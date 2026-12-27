@@ -27,6 +27,8 @@ export interface CargaDeUnaFinca {
   cabezas: number;
   unidadesAnimal: number;
   superficieUtilM2: number;
+  /** Cabezas de lotes que pastan y no entran en la carga: los lotes no tienen potrero. */
+  cabezasEnLotes: number;
   /** UA por hectárea de toda la superficie útil medida de la finca; nula si ningún potrero la tiene. */
   cargaUaPorHa: number | null;
 }
@@ -37,7 +39,13 @@ export interface CargaAnimalDto {
   soloFincasAsignadas: boolean;
 }
 
-function deLaFinca(finca: { id: string; nombre: string }, todos: PotreroConCarga[]): CargaDeUnaFinca {
+/** Las especies que no pastan no hacen falta en la cuenta de la carga. */
+const NO_PASTAN: ReadonlySet<Especie> = new Set<Especie>(['porcino', 'ave']);
+
+function deLaFinca(
+  finca: { id: string; nombre: string },
+  todos: PotreroConCarga[],
+): Omit<CargaDeUnaFinca, 'cabezasEnLotes'> {
   const potreros = todos.filter((p) => p.localidadId === finca.id);
   const cabezas = potreros.reduce((suma, p) => suma + p.cabezas, 0);
   const unidades = Math.round(potreros.reduce((suma, p) => suma + p.unidadesAnimal, 0) * 100) / 100;
@@ -65,12 +73,24 @@ export class CargaAnimalReporte implements ReporteDeGanaderia<FiltroDeCargaAnima
         ...{ operador, fecha, especie: filtro.especie },
         fincas: new Set(fincas.keys()),
       });
+      const conLotes: CargaDeUnaFinca[] = [];
+      for (const finca of fincas.values()) {
+        const cabezasEnLotes = await this.cabezasEnLotes(finca.id, fecha, filtro.especie);
+        conLotes.push({ ...deLaFinca(finca, potreros), cabezasEnLotes });
+      }
       return {
         fecha,
-        fincas: [...fincas.values()].map((f) => deLaFinca(f, potreros)),
+        fincas: conLotes,
         soloFincasAsignadas: await consultas.alcanceLimitado(),
       };
     });
+  }
+
+  private async cabezasEnLotes(localidadId: string, fecha: string, especie?: Especie): Promise<number> {
+    const filas = await this.dependencias.hato.deLaFinca(localidadId, fecha);
+    return filas
+      .filter((f) => f.loteId !== null && !NO_PASTAN.has(f.especie) && (!especie || f.especie === especie))
+      .reduce((suma, f) => suma + f.cabezas, 0);
   }
 
   /**

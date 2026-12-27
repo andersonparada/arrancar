@@ -108,6 +108,8 @@ describe('una fecha atrasada no deja atrás el retiro de carne', () => {
 
     expect(atrasado.cuerpo.error.codigo).toBe('paso_antes_de_una_aplicacion');
     expect(delDia.estado, JSON.stringify(delDia.cuerpo)).toBeLessThan(300);
+    const libro = await e.propietario.get(`${LOTES}/${destino}/movimientos`);
+    expect(libro.cuerpo.movimientos[0].retiroDeCarneHasta).toBe('2026-06-09');
   });
 
   it('no anota una aplicación con retiro si desde su fecha ya salieron cabezas sin él', async () => {

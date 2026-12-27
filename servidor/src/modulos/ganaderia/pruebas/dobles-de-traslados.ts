@@ -1,3 +1,4 @@
+import { MovimientosEnMemoria } from './dobles-de-movimientos.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import { RevisorDelCierre } from '../aplicacion/casos-uso/cierre/revisor-del-cierre.js';
 import { CierresEnMemoria } from './dobles-de-cierre.js';
@@ -137,7 +138,7 @@ export class TrasladosEnMemoria implements RepositorioTraslados, ConsultasTrasla
   async ficha(trasladoId: string): Promise<FichaDeTrasladoDto> {
     const traslado = this.registros.get(trasladoId);
     if (!traslado) throw new RecursoNoEncontrado('El traslado');
-    return { ...this.dto(traslado), animales: [] };
+    return { ...this.dto(traslado), animales: [], cabezasDeLote: [] };
   }
 
   private dto(traslado: Traslado): TrasladoDto {
@@ -164,6 +165,12 @@ const PARCELAS_DE_PRUEBA: DependenciasDeTraslados['parcelas'] = {
   }),
 };
 
+/** El libro de cabezas vacío y sin retiros. */
+const libroEnMemoria = () => ({
+  libro: new MovimientosEnMemoria(),
+  retiros: { deCarne: async () => null, tratamientosPosteriores: async () => [] },
+});
+
 /** Todo lo que usan los casos de uso de traslados, en memoria; el que quiera cambiar algo lo pisa al armar. */
 export function dependenciasDeTrasladosEnMemoria(cambios: Partial<DependenciasDeTraslados> = {}) {
   const hato = new HatoEnMemoria();
@@ -175,9 +182,9 @@ export function dependenciasDeTrasladosEnMemoria(cambios: Partial<DependenciasDe
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio: traslados,
     consultas: traslados,
-    movimientos: hato,
-    restituciones: hato,
+    ...{ movimientos: hato, restituciones: hato },
     lotes,
+    ...libroEnMemoria(),
     localidades: new LocalidadesDePrueba(),
     parcelas: PARCELAS_DE_PRUEBA,
     configuracion: new ConfiguracionDeGanaderiaFija(),

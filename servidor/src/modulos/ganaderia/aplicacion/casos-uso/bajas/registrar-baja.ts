@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { exigirFechaNoFutura } from '../../../dominio/fecha-no-futura.js';
 import type { ResultadoDeBaja, SolicitudDeBaja, SolicitudDeBajaDeLote } from '../../dto/baja.dto.js';
 import { ClaveDeCapturaReutilizada } from '../../errores-de-pesajes.js';
@@ -52,13 +53,14 @@ export class RegistrarBaja {
   /** El reintento de una baja de cabezas: la clave de captura evita sacarlas dos veces. */
   private async yaRegistrada(operador: Operador, solicitud: SolicitudDeBajaDeLote) {
     const { claveDeCaptura: clave, loteId, fecha, categoria, cabezas } = solicitud;
-    if (clave === null) return null;
     await lotesBloqueados(this.dependencias, [loteId]);
     const captura = { clave, renglones: [{ renglon: 1, loteId, fecha, categoria, cabezas }] };
     if (!(await yaCapturado(operador, this.dependencias, captura))) return null;
     const [guardado] = await this.dependencias.movimientos.porClave(clave);
     const { bajaId } = guardado!.movimiento.instantanea();
-    if (bajaId === null) throw new ClaveDeCapturaReutilizada();
+    const baja = bajaId === null ? null : await this.dependencias.repositorio.buscar(Identificador.desde(bajaId));
+    // La clave de una venta (aunque sea de una sola línea) no es el reintento de una baja.
+    if (bajaId === null || !baja || baja.instantanea().ventaId !== null) throw new ClaveDeCapturaReutilizada();
     return { bajaId, avisos: [] };
   }
 }

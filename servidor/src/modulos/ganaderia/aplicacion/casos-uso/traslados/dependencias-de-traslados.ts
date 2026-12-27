@@ -13,6 +13,8 @@ import type { MovimientosDelHato, RestitucionesDeTraslados } from '../../puertos
 import type { ParcelasDeGanaderia } from '../../puertos/parcelas-de-ganaderia.js';
 import type { LocalidadesVisibles } from '../../puertos/referencias-de-establecimientos.js';
 import type { RepositorioLotes } from '../../puertos/repositorio-lotes.js';
+import type { RepositorioMovimientosDeLote } from '../../puertos/repositorio-movimientos-de-lote.js';
+import type { RetirosDeLotes } from '../../puertos/retiros-de-lotes.js';
 import type { RepositorioTraslados } from '../../puertos/repositorio-traslados.js';
 
 /** La clave del consecutivo de los traslados de cada empresa. */
@@ -26,6 +28,9 @@ export interface DependenciasDeTraslados {
   movimientos: MovimientosDelHato;
   restituciones: RestitucionesDeTraslados;
   lotes: RepositorioLotes;
+  /** El libro de cabezas y su retiro de carne: para los lotes por cabezas. */
+  libro: RepositorioMovimientosDeLote;
+  retiros: RetirosDeLotes;
   localidades: LocalidadesVisibles;
   parcelas: ParcelasDeGanaderia;
   /** Si la empresa pide el potrero de destino. */

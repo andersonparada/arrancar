@@ -15,6 +15,7 @@ import type {
 } from '../aplicacion/casos-uso/conteos/consultar-conteos.js';
 import type { RegistrarAnimalesContados } from '../aplicacion/casos-uso/conteos/registrar-animales-contados.js';
 import type { RegistrarFaltanteDelConteo } from '../aplicacion/casos-uso/conteos/registrar-faltante-del-conteo.js';
+import type { RegistrarSobranteDelConteo } from '../aplicacion/casos-uso/conteos/registrar-sobrante-del-conteo.js';
 import type { RegistrarLineasDeConteo } from '../aplicacion/casos-uso/conteos/registrar-lineas-de-conteo.js';
 import type {
   AnimalesContadosSolicitados,
@@ -25,6 +26,7 @@ import type {
   LineasDeConteoSolicitadas,
   ParamsAnimalContado,
   ParamsConteo,
+  SobranteSolicitado,
 } from './conteos.esquemas-http.js';
 
 export interface CasosDeUsoDeConteos {
@@ -40,6 +42,7 @@ export interface CasosDeUsoDeConteos {
   anular: AnularConteo;
   faltantes: ListarFaltantesDelConteo;
   faltante: RegistrarFaltanteDelConteo;
+  sobrante: RegistrarSobranteDelConteo;
 }
 
 type SinCuerpo = FastifyRequest<{ Params: ParamsConteo }>;
@@ -91,6 +94,14 @@ export class ConteosControlador {
 
   faltantes = (solicitud: SinCuerpo) =>
     this.casosDeUso.faltantes.ejecutar(operadorDe(solicitud), solicitud.params.conteoId);
+
+  registrarSobrante = async (solicitud: ConCuerpo<SobranteSolicitado>, respuesta: FastifyReply) => {
+    const libro = await this.casosDeUso.sobrante.ejecutar(operadorDe(solicitud), {
+      conteoId: solicitud.params.conteoId,
+      solicitud: solicitud.body,
+    });
+    return respuesta.status(201).send(libro);
+  };
 
   registrarFaltante = async (solicitud: ConCuerpo<FaltanteSolicitado>, respuesta: FastifyReply) => {
     const resultado = await this.casosDeUso.faltante.ejecutar(operadorDe(solicitud), {

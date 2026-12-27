@@ -63,7 +63,8 @@ export class ListarAnimalesVistosDelConteo {
       const vistos = new Set(await repositorio.animalesContados(conteo.id));
       const delDia = await hato.animalesDeLaFinca(localidadId, fecha);
       const cortes = new Map<string, CorteDelSistemaDto>();
-      for (const { parcelaId, especie, categoria, propiedad } of await hato.deLaFinca(localidadId, fecha))
+      const porAnimal = (await hato.deLaFinca(localidadId, fecha)).filter((fila) => fila.loteId === null);
+      for (const { parcelaId, especie, categoria, propiedad } of porAnimal)
         cortes.set([parcelaId, especie, categoria, propiedad].join('|'), { parcelaId, especie, categoria, propiedad });
       return { vistos: delDia.filter((animal) => vistos.has(animal.animalId)), cortesDelSistema: [...cortes.values()] };
     });

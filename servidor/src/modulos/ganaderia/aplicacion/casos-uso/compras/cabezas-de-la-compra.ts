@@ -4,12 +4,13 @@ import type { Compra } from '../../../dominio/compra.js';
 import { CompraInvalida } from '../../../dominio/errores-de-salidas.js';
 import type { Lote } from '../../../dominio/lote.js';
 import { MovimientoDeLote } from '../../../dominio/movimiento-de-lote.js';
-import { exigirQueSePuedaQuitar } from '../../../dominio/saldo-diario.js';
+import { exigirDesdeElUltimoTraslado } from '../../../dominio/traslados-de-lote.js';
 import { exigirClaveConCabezas } from '../../../dominio/reglas-de-compras-y-ventas.js';
 import type { LineaDeLoteComprada, SolicitudDeCompra } from '../../dto/compra.dto.js';
 import { ClaveDeCapturaReutilizada } from '../../errores-de-pesajes.js';
 import { capturaDeDocumento } from '../movimientos-de-lote/captura-de-documento.js';
 import { exigirCategoria, lotesBloqueados, vigentes } from '../movimientos-de-lote/libro-del-lote.js';
+import { exigirQueSePuedanAnular } from '../movimientos-de-lote/revision-de-anulacion.js';
 import type { DependenciasDeCompras } from './dependencias-de-compras.js';
 
 type Libro = Pick<DependenciasDeCompras, 'lotes' | 'movimientos'>;
@@ -76,6 +77,10 @@ export async function ingresarCabezas(
     dependencias,
     lineas.map((l) => l.loteId),
   );
+  for (const lote of lotes) {
+    const libro = vigentes(await dependencias.movimientos.delLote(lote.id.valor));
+    exigirDesdeElUltimoTraslado(libro, compra.instantanea().fecha);
+  }
   const movimientos = lineas.map((linea, i) => {
     exigirLoteQueReciba(lotes[i]!, compra);
     exigirCategoria(lotes[i]!, linea.categoria);
@@ -86,7 +91,7 @@ export async function ingresarCabezas(
 
 /**
  * Al anular la compra, saca del libro lo que metió; si de eso ya salieron cabezas, dice qué anular antes.
- * @throws SaldoDeLoteInsuficiente o LoteCerrado.
+ * @throws SaldoDeLoteInsuficiente, AnteriorAUnTraslado o LoteCerrado.
  */
 export async function retirarCabezas(dependencias: Libro, compra: Compra): Promise<void> {
   const suyos = await dependencias.movimientos.deLaCompra(compra.id.valor);
@@ -94,14 +99,7 @@ export async function retirarCabezas(dependencias: Libro, compra: Compra): Promi
   const loteIds = [...new Set(suyos.map((m) => m.instantanea().loteId))];
   const lotes = await lotesBloqueados(dependencias, loteIds);
   lotes.forEach((lote) => lote.exigirAbierto());
-  const quitadas = new Set(suyos.map((m) => m.id.valor));
-  for (const loteId of loteIds) {
-    const libro = await dependencias.movimientos.delLote(loteId);
-    exigirQueSePuedaQuitar(
-      vigentes(libro.filter((m) => !quitadas.has(m.id.valor))),
-      suyos.map((m) => m.instantanea()).filter((m) => m.loteId === loteId),
-    );
-  }
+  await exigirQueSePuedanAnular(dependencias, suyos);
   const { anuladoEn, anuladoPor, motivoDeAnulacion } = compra.instantanea();
   const anulacion = { en: anuladoEn!, por: anuladoPor!, motivo: motivoDeAnulacion! };
   suyos.forEach((movimiento) => movimiento.anular(anulacion));

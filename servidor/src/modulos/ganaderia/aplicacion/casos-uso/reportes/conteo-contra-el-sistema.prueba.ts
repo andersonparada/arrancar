@@ -6,7 +6,15 @@ import type { FaltanteDelConteoDto, FichaDeConteoDto, LineaDeConteoDto } from '.
 import { ConteoContraElSistemaReporte, type LecturasDeConteos } from './conteo-contra-el-sistema.js';
 
 const linea = (especie: Especie, contadas: number, enSistema: number): LineaDeConteoDto => ({
-  ...{ parcelaId: null, parcelaNombre: null, especie, categoria: 'vaca', propiedad: 'propio' },
+  ...{
+    loteId: null,
+    loteCodigo: null,
+    parcelaId: null,
+    parcelaNombre: null,
+    especie,
+    categoria: 'vaca',
+    propiedad: 'propio',
+  },
   ...{ cabezasContadas: contadas, cabezasEnSistema: enSistema, diferencia: contadas - enSistema, clase: null },
 });
 

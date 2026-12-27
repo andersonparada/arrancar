@@ -34,3 +34,18 @@ export class PasoAntesDeUnaAplicacion extends ReglaDeNegocioInfringida {
 export class PasoSinRetiro extends ReglaDeNegocioInfringida {
   readonly codigo = 'paso_sin_retiro';
 }
+
+/** La salida, con esa fecha, dejaría sin cabezas a una aplicación posterior: la carne se iría sin su retiro. */
+export class SalidaAntesDeUnaAplicacion extends ReglaDeNegocioInfringida {
+  readonly codigo = 'salida_antes_de_una_aplicacion';
+}
+
+/** Anular devolvería las cabezas sin lo que se les aplicó en el lote que las recibió. */
+export class AnulacionSinRetiro extends ReglaDeNegocioInfringida {
+  readonly codigo = 'anulacion_sin_retiro';
+}
+
+/** El lote se trasladó de finca después: lo anterior ya no se cambia sin anular antes el traslado. */
+export class AnteriorAUnTraslado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'anterior_a_un_traslado';
+}
