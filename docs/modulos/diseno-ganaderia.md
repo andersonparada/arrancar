@@ -3135,12 +3135,18 @@ Lo que se decidió:
 - Compra, venta y baja ofrecen «Cabezas de lotes» solo si hay lotes por cabezas. La manga no los ofrece.
 - El conteo deja contar por lote y confirmar cada faltante (baja) o sobrante (alta).
 - El menú puede mirar una variable de la sesión (`FiltroMenu.config`, en el core del cliente).
+- (Corrección de la revisión) La ficha de un lote por cabezas muestra «En retiro» y las aplicaciones del lote, con
+  anular o eliminar según permiso (`GET /ganaderia/aplicaciones?loteId=`), y los pesos del lote: se pesa una muestra,
+  así que la casilla de cabezas pesadas queda vacía.
+- (Corrección de la revisión) «Muertes del día» vacía el formulario solo al cambiar de lote y después de guardar; el
+  saldo que llega tarde solo propone la categoría si hay una sola.
 - Se corrigió en el servidor un fallo de GAN-Eb5: anular un traslado de animales ya movidos respondía
   `lote_fuera_de_la_vista` en vez de `traslado_no_es_el_ultimo`.
 
 Pendientes:
 
-- El servidor no lista las aplicaciones de un lote: en pantalla no se ven ni se pueden anular o eliminar.
+- Eliminar o anular la aplicación de un lote no quita el retiro que ya se llevaron las cabezas pasadas a otro lote:
+  hay que anular ese paso y anotarlo de nuevo (la confirmación de eliminar lo dice; la de anular todavía no).
 - «Muertes del día» pide además `ganaderia.lotes.ver`; la migración no lo reparte. Quien tenía `bajas.crear` sin ver
   lotes no ve el menú.
 - El Excel sigue sin propietario ni porcentaje.

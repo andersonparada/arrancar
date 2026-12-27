@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { nombreDeCategoria } from '../../composables/animales/textos-de-animales';
 import {
   destinosDePaso,
@@ -17,6 +17,7 @@ import VentanaDeAnulacion from '../salidas/VentanaDeAnulacion.vue';
 import AccionesDeCabezas from './AccionesDeCabezas.vue';
 import LibroDelLote from './LibroDelLote.vue';
 import ResumenDeCabezas from './ResumenDeCabezas.vue';
+import SanidadDelLote from './SanidadDelLote.vue';
 import VentanaDeAplicacionDeLote from './VentanaDeAplicacionDeLote.vue';
 import VentanaDeEntrada from './VentanaDeEntrada.vue';
 import VentanaDePaso from './VentanaDePaso.vue';
@@ -24,7 +25,12 @@ import VentanaDePaso from './VentanaDePaso.vue';
 /** Un lote por cabezas en su ficha: cuántas hay, lo que se puede hacer y su libro de entradas y salidas. */
 const props = defineProps<{ lote: Lote; recargar: () => Promise<void> }>();
 
-const c = usarCabezasDelLote(() => props.lote, props.recargar);
+const sanidad = ref<InstanceType<typeof SanidadDelLote> | null>(null);
+/** Lo que se anota aquí cambia la ficha y puede cambiar el retiro. */
+const c = usarCabezasDelLote(
+  () => props.lote,
+  async () => void (await Promise.all([props.recargar(), sanidad.value?.cargar()])),
+);
 const entrada = reactive(usarEntrada(() => props.lote, c.alGuardar));
 const paso = reactive(
   usarPaso(
@@ -57,6 +63,7 @@ const rotulo = (m: MovimientoDeLote | null) => (m ? `${m.cabezas} ${nombreDeCate
       :con-cabezas="lote.cabezas > 0"
       @abrir="abrir"
     />
+    <SanidadDelLote ref="sanidad" :lote="lote" />
     <ResumenDeCabezas :libro="c.libro.value" />
     <LibroDelLote :movimientos="c.movimientos.value" @anular="anulacion.abrir" />
 

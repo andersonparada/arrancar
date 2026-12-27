@@ -64,6 +64,7 @@ export const esquemaParamsSanidadDelAnimal = z.object({ animalId: z.uuid() });
 
 export const esquemaFiltroDeAplicaciones = z.object({
   animalId: z.uuid().optional(),
+  loteId: z.uuid().optional(),
   productoId: z.uuid().optional(),
   jornadaId: z.uuid().optional(),
   desde: fechaObligatoria().optional(),

@@ -67,6 +67,7 @@ export interface SolicitudDeAnulacionDeAplicacion {
 
 export interface FiltroDeAplicaciones {
   animalId?: string;
+  loteId?: string;
   productoId?: string;
   jornadaId?: string;
   desde?: string;

@@ -73,6 +73,18 @@ describe('sanidad de un lote por cabezas', () => {
     expect(lista.map((fila) => fila.loteId)).not.toContain(origen);
   });
 
+  it('la lista se puede pedir por lote, para verlas y corregirlas desde su ficha', async () => {
+    const [lote, otro] = [await e.lote(), await e.lote()];
+    await e.entrada(lote);
+    await e.entrada(otro);
+    const id = (await aplicar(lote)).cuerpo.aplicacion.id as string;
+    await aplicar(otro);
+
+    const lista = await e.propietario.get(`${APLICACIONES}?loteId=${lote}`);
+
+    expect(lista.cuerpo.map((fila: { id: string }) => fila.id)).toEqual([id]);
+  });
+
   it('la aplicación del lote se elimina como las demás', async () => {
     const lote = await e.lote();
     await e.entrada(lote);

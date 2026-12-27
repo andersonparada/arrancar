@@ -96,11 +96,12 @@ export class ConsultasAplicacionesDrizzle implements ConsultasAplicaciones {
     return fila;
   }
 
-  listar({ animalId, productoId, jornadaId, desde, hasta }: FiltroDeAplicaciones): Promise<AplicacionDto[]> {
+  listar({ animalId, loteId, productoId, jornadaId, desde, hasta }: FiltroDeAplicaciones): Promise<AplicacionDto[]> {
     return this.consulta()
       .where(
         and(
           animalId ? eq(aplicaciones.animalId, animalId) : undefined,
+          loteId ? eq(aplicaciones.loteId, loteId) : undefined,
           productoId ? eq(aplicaciones.productoId, productoId) : undefined,
           jornadaId ? eq(aplicaciones.jornadaId, jornadaId) : undefined,
           desde ? gte(aplicaciones.fecha, desde) : undefined,

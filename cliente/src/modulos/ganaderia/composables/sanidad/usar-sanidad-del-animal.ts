@@ -3,8 +3,7 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
-import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import { apiAplicaciones, type Aplicacion, type SanidadDelAnimal } from '../../servicios/aplicaciones.api';
+import { apiAplicaciones, type SanidadDelAnimal } from '../../servicios/aplicaciones.api';
 import type { ProductoParaAplicar } from '../../servicios/catalogos.api';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
 import { usarReferenciasDeDescarga } from '../descarga/usar-referencias-de-descarga';
@@ -17,8 +16,7 @@ import {
   erroresDeAplicacion,
   type EdicionDeAplicacion,
 } from './edicion-de-aplicacion';
-
-type Enviar = ReturnType<typeof usarFormulario>['enviar'];
+import { usarCorreccionDeAplicacion } from './usar-correccion-de-aplicacion';
 
 /** La ventana de aplicar un producto al animal: al guardar, recarga la sanidad. */
 function usarVentanaDeAplicacion(animalId: string, especie: () => Especie, recargar: () => Promise<void>) {
@@ -50,48 +48,6 @@ function usarVentanaDeAplicacion(animalId: string, especie: () => Especie, recar
   return { edicion, enviando, errores, abrir, guardar };
 }
 
-/** Eliminar una aplicación anotada por error (las que no descargaron inventario), después de decir cuál es. */
-function usarEliminacionDeAplicacion(recargar: () => Promise<void>, enviar: Enviar) {
-  const avisos = usarAvisos();
-
-  async function eliminar(aplicacion: Aplicacion): Promise<void> {
-    const confirmado = await avisos.confirmar({
-      titulo: 'Eliminar aplicación',
-      mensaje:
-        `¿Eliminar la aplicación de ${aplicacion.productoNombre} del ${formatearFecha(aplicacion.fecha)}? ` +
-        'Es para una que se anotó por error: desaparece de la sanidad del animal y su retiro se recalcula.',
-      textoConfirmar: 'Eliminar',
-      peligroso: true,
-    });
-    if (!confirmado || !(await enviar(() => apiAplicaciones.eliminar(aplicacion.id)))) return;
-    avisos.exito('Aplicación eliminada.');
-    await recargar();
-  }
-
-  return { eliminar };
-}
-
-/** Anular con motivo una aplicación que descargó inventario. */
-function usarAnulacionDeAplicacion(recargar: () => Promise<void>, enviar: Enviar) {
-  const anulando = ref<Aplicacion | null>(null);
-  const motivo = ref('');
-
-  async function anular(): Promise<void> {
-    const aplicacion = anulando.value;
-    if (!aplicacion || !(await enviar(() => apiAplicaciones.anular(aplicacion.id, motivo.value.trim())))) return;
-    usarAvisos().exito('Aplicación anulada.');
-    anulando.value = null;
-    await recargar();
-  }
-
-  function pedirAnulacion(aplicacion: Aplicacion): void {
-    motivo.value = '';
-    anulando.value = aplicacion;
-  }
-
-  return { anulando, motivo, anular, pedirAnulacion };
-}
-
 /** Las bodegas y existencias del producto que se está aplicando, para descontar de Inventarios. */
 function usarReferenciasDelProducto(edicion: Ref<EdicionDeAplicacion>, productos: Ref<ProductoParaAplicar[]>) {
   return usarReferenciasDeDescarga({
@@ -117,7 +73,6 @@ export function usarSanidadDelAnimal(animalId: string, especie: () => Especie) {
   const catalogos = usarCatalogos(['ganaderia.sanidad.crear']);
   const { sanidad, cargando, cargar } = usarSanidadCargada(animalId);
   const ventana = usarVentanaDeAplicacion(animalId, especie, cargar);
-  const formularioDeRetiro = usarFormulario();
   const referencias = usarReferenciasDelProducto(ventana.edicion, catalogos.productosParaAplicar);
 
   return {
@@ -126,9 +81,6 @@ export function usarSanidadDelAnimal(animalId: string, especie: () => Especie) {
     productos: catalogos.productosParaAplicar,
     ventana,
     referencias,
-    erroresDeAnulacion: formularioDeRetiro.errores,
-    enviandoAnulacion: formularioDeRetiro.enviando,
-    ...usarEliminacionDeAplicacion(cargar, formularioDeRetiro.enviar),
-    ...usarAnulacionDeAplicacion(cargar, formularioDeRetiro.enviar),
+    ...usarCorreccionDeAplicacion(cargar, 'desaparece de la sanidad del animal y su retiro se recalcula.'),
   };
 }

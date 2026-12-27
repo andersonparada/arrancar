@@ -8,6 +8,8 @@ export interface Aplicacion {
   id: string;
   animalId: string;
   arete: string | null;
+  /** En las de cabezas de un lote: a cuántas se aplicó. */
+  cabezas?: number | null;
   fecha: string;
   productoId: string;
   productoNombre: string;
@@ -90,6 +92,10 @@ export class ApiAplicaciones {
 
   listarDeLaJornada(jornadaId: string) {
     return this.http.obtener<Aplicacion[]>(RUTA, { jornadaId });
+  }
+
+  listarDelLote(loteId: string) {
+    return this.http.obtener<Aplicacion[]>(RUTA, { loteId });
   }
 
   sanidadDelAnimal(animalId: string) {
