@@ -4,17 +4,19 @@ import { DEVOLUCION_POR_AUTORIZAR, RETENIDO_POR_OTRA_ORDEN, devolucionPedida } f
 
 const AUTORIZADO_POR_USTED = 'Usted autorizó la devolución: la registra otra persona.';
 const SIN_DEVOLUCION_AUTORIZADA =
-  'Lo retenido de este embargo solo se devuelve cuando una resolución lo ordena y otra persona autoriza la devolución. Regístrela y pídala en «Resoluciones».';
+  'No hay ninguna devolución autorizada. Pídala en «Resoluciones» (lo que manda el juzgado, o lo retenido de más) y otra persona la autoriza.';
 
 type Resumen = Pick<
   ResumenDeResoluciones,
-  'porReintegrar' | 'autorizadoPorUsted' | 'retenidoPorOtraOrden' | 'pendientes'
+  'porReintegrar' | 'autorizadoPorUsted' | 'retenidoPorOtraOrden' | 'pendientes' | 'trabajaAqui'
 >;
 
 /** Por qué hoy no se puede reintegrar nada, con la salida de cada caso. */
 function porQueNada(resumen: Resumen): string {
   if (resumen.autorizadoPorUsted) return AUTORIZADO_POR_USTED;
-  if (devolucionPedida(resumen)) return DEVOLUCION_POR_AUTORIZAR;
+  if (devolucionPedida(resumen) || resumen.pendientes.some(({ tipo }) => tipo === 'devolver_de_mas')) {
+    return DEVOLUCION_POR_AUTORIZAR;
+  }
   return resumen.retenidoPorOtraOrden ? RETENIDO_POR_OTRA_ORDEN : SIN_DEVOLUCION_AUTORIZADA;
 }
 
@@ -22,8 +24,9 @@ function porQueNada(resumen: Resumen): string {
 export function reintegroDeEmbargo(
   descuento: Descuento,
   resumen: Resumen,
-): { descuento: Descuento; avisoDeEmbargo: string | null } {
+): { descuento: Descuento; avisoDeEmbargo: string | null; seLePagaAparte: boolean } {
   return {
+    seLePagaAparte: resumen.trabajaAqui === false && descuento.seDevuelveConElFiniquito !== true,
     descuento: { ...descuento, maximoAReintegrar: resumen.porReintegrar },
     avisoDeEmbargo: Number(resumen.porReintegrar) <= 0 ? porQueNada(resumen) : null,
   };

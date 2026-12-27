@@ -7,6 +7,7 @@ import AvisosDeLaOrden from './AvisosDeLaOrden.vue';
 import CamposDeResolucion from './CamposDeResolucion.vue';
 import ListaDeResoluciones from './ListaDeResoluciones.vue';
 import PedirDevolucion from './PedirDevolucion.vue';
+import RetenidoDeMas from './RetenidoDeMas.vue';
 
 /** Lo que el juzgado comunicó sobre una orden, y la devolución de lo retenido cuando lo ordena. */
 const props = defineProps<{
@@ -16,7 +17,7 @@ const props = defineProps<{
   /** Se abre sobre la ventana de terminar el descuento. */
   encima: boolean;
 }>();
-const { ventana, resumen, otras, cargando, registro, anulacion, devolucion } = props.pantalla;
+const { ventana, resumen, otras, cargando, registro, anulacion, devolucion, deMas } = props.pantalla;
 const { edicion, errores, enviando } = registro;
 </script>
 
@@ -52,6 +53,11 @@ const { edicion, errores, enviando } = registro;
           @repetir="registro.repetir"
         />
         <PedirDevolucion v-if="puedeDevolver" :resumen="resumen" :devolucion="devolucion" />
+        <RetenidoDeMas
+          v-if="puedeDevolver"
+          :pantalla="deMas"
+          class="border-t border-tierra-200 pt-3 dark:border-tierra-700"
+        />
       </template>
     </div>
     <template #pie>

@@ -4,13 +4,21 @@ import type { Descuento } from '../../servicios/descuentos.tipos';
 import type { AvisoDePago } from '../../servicios/pagos.tipos';
 import { estaPendiente } from '../descuentos/detalles-del-embargo';
 import type { EdicionDeDescuento } from '../descuentos/edicion-de-descuento';
+import {
+  erroresDeLaClase,
+  erroresDeLoQuePide,
+  partesDeLoRetenido,
+  resumenDeLaClase,
+  resumenDeLoQuePide,
+  type QuePaso,
+} from './correccion-de-lo-que-se-retiene';
 import { datosDelOficio, oficioDe } from './edicion-del-oficio';
 import { erroresDelOficio } from './errores-del-oficio';
 import { quedaPorAutorizar } from './resultado-por-autorizar';
 import { NOMBRES_DE_ENTREGA } from './textos-del-oficio';
 
 /** Lo que de una orden ya aplicada se corrige por aparte; cada parte tiene su propia ruta en el servidor. */
-export type ParteDeLaOrden = 'oficio' | 'recepcion' | 'entrega';
+export type ParteDeLaOrden = 'oficio' | 'recepcion' | 'entrega' | 'lo_que_pide' | 'clase';
 
 export interface OpcionDeCorreccion {
   valor: ParteDeLaOrden;
@@ -38,6 +46,7 @@ export const partesDeLaOrden = (descuento: Descuento): OpcionDeCorreccion[] => [
     bloqueo: estaPendiente(descuento, 'corregir_recepcion') ? YA_PEDIDO : null,
   },
   { valor: 'entrega', texto: 'A quién se entrega', bloqueo: bloqueoDeLaEntrega(descuento) },
+  ...partesDeLoRetenido(descuento),
 ];
 
 export interface CorreccionDeLaOrden {
@@ -48,6 +57,10 @@ export interface CorreccionDeLaOrden {
   motivo: string;
   /** La resolución que ordena cambiar la entrega, si la hay. */
   resolucionId: string | null;
+  /** El papel que respalda una corrección de lo retenido o de la clase. */
+  documentoDeRespaldo: string;
+  /** ¿El oficio siempre dijo esto, o el juez lo cambió? */
+  quePaso: QuePaso;
 }
 
 /** ¿Los datos del oficio incluyen a quién se entrega? Solo mientras la orden está por completar. */
@@ -88,6 +101,8 @@ export function erroresDeLaCorreccion(
   datos: { fechaDeAntes: string | null; hoy: string },
 ): Record<string, string> {
   const { parte, edicion, motivo } = correccion;
+  if (parte === 'lo_que_pide') return erroresDeLoQuePide(correccion, correccion.descuento);
+  if (parte === 'clase') return erroresDeLaClase(correccion);
   if (parte === 'oficio') {
     return erroresDelOficio(edicionDelOficioALaVista(correccion), edicion.clase === 'embargo_alimentos');
   }
@@ -120,9 +135,12 @@ export const recepcionPorEnviar = ({ edicion, motivo }: CorreccionDeLaOrden) => 
 
 /** Lo que se confirma antes de enviar. */
 export function resumenDeLaCorreccion(
-  { parte, edicion }: CorreccionDeLaOrden,
+  correccion: CorreccionDeLaOrden,
   { persona, fechaDeAntes }: { persona: string; fechaDeAntes: string | null },
 ): string {
+  const { parte, edicion, descuento } = correccion;
+  if (parte === 'lo_que_pide') return resumenDeLoQuePide(correccion, descuento, persona);
+  if (parte === 'clase') return resumenDeLaClase(persona);
   const orden = `la orden de ${persona}, expediente ${edicion.expediente || '—'}`;
   if (parte === 'oficio') {
     return `Se corrigen los datos del oficio de ${orden}. Lo ya retenido no cambia. Lo que afecte a otra orden o a dinero retenido queda por autorizar por otra persona.`;

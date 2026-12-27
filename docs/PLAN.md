@@ -8842,3 +8842,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — Planilla PL-EMB-2b, primera entrega (servidor).** Una orden ya aplicada se corrige con dos personas,
   y lo retenido de más se devuelve sin resolución, en efectivo a quien ya no trabaja si no hay Bancos. Faltan pantallas,
   guía y el cambio de común a alimentos. Detalle en `docs/modulos/diseno-planilla.md` §43.18.
+- **2026-12-27 — Planilla PL-EMB-2b (pantallas y guía).** «Retenciones» avisa lo retenido de más y deja pedir su
+  devolución; se corrigen la cuota o la clase mal registradas; reintegro por cheque o en efectivo a quien ya no trabaja;
+  guía en `docs/guias/planilla-se-le-retuvo-de-mas.md`. Falta recorrerlas en el navegador. Detalle en §43.18.

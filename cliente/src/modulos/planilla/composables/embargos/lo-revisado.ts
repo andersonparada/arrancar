@@ -2,9 +2,15 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { Autorizacion, DetalleDeAutorizacion, LoRevisado } from '../../servicios/embargos.tipos';
+import type { DevolucionRevisada } from '../../servicios/embargos-de-mas.tipos';
 import { detallesDeLaResolucion } from './detalles-de-autorizacion';
 import { porQueNoLaResuelve } from './textos-de-autorizaciones';
 import { NOMBRES_DE_ENTREGA } from './textos-del-oficio';
+
+/** Lo revisado de una devolución de más trae líneas; lo de una liberación o un traslado, a quién se entrega. */
+export const esDevolucionRevisada = (
+  revisado: NonNullable<DetalleDeAutorizacion['loRevisado']>,
+): revisado is DevolucionRevisada => 'lineas' in revisado;
 
 export function detallesDeLoRevisado(revisado: LoRevisado): DetalleDeRegistro[] {
   const { entregaOrdenada, receptorOrdenado, cuentaDeEntrega, fijadoPorNombre, periodoDesde, periodoHasta } = revisado;

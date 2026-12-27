@@ -21,6 +21,11 @@ export const AYUDA_PLANILLA = {
           'Cada período lo explica debajo: falta una resolución, falta completar la orden, o usted registró la orden o aprobó la planilla y debe pagar otra persona.',
       },
       {
+        pregunta: 'Se le retuvo de más a un trabajador. ¿Qué hago?',
+        respuesta:
+          'Si la cuota o el total quedaron mal registrados, corríjalos en «Corregir datos de la orden». Después pida devolverlo en el aviso «De más» o en «Resoluciones» de la orden: otra persona lo autoriza y se registra en «Reintegros».',
+      },
+      {
         pregunta: 'Me equivoqué en un pago. ¿Qué hago?',
         respuesta: 'Ábralo en «Pagos recientes» y anúlelo con su motivo: lo retenido vuelve a quedar por entregar.',
       },

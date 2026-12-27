@@ -1,8 +1,9 @@
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
-import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { Abono, DatosDeReintegro, Descuento } from '../../servicios/descuentos.tipos';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { DatosDeReintegro, Descuento } from '../../servicios/descuentos.tipos';
 import { camposDeLaClase } from './campos-de-la-clase';
+import { comoSaleEnEfectivo, datosEnEfectivo, errorDelRecibido, vaEnEfectivo } from './reintegro-en-efectivo';
 
 /** Cómo sale el dinero cuando los reintegros se pagan por Bancos. */
 export type FormaDeReintegroPorBancos = 'transferencia' | 'cheque' | 'por_banco';
@@ -26,6 +27,10 @@ export interface EdicionDeReintegro {
   conLaPlanilla: boolean;
   /** En un embargo, por qué hoy no se puede reintegrar; `null` si no hay nada que explicar. */
   avisoDeEmbargo: string | null;
+  /** Lo retenido de un embargo a quien ya no trabaja aquí: no hay planilla donde devolverlo, se le paga aparte. */
+  seLePagaAparte: boolean;
+  /** En efectivo, quien firma de recibido. */
+  recibidoPor: string;
 }
 
 /** El código con el que el servidor responde que ese pago no sale al momento. */
@@ -84,6 +89,8 @@ export const reintegroCerrado = (): EdicionDeReintegro => ({
   pideAprobacion: false,
   conLaPlanilla: false,
   avisoDeEmbargo: null,
+  seLePagaAparte: false,
+  recibidoPor: '',
 });
 
 export const reintegroNuevo = (datos: {
@@ -127,10 +134,13 @@ export const vaEnElFiniquito = (edicion: EdicionDeReintegro): boolean =>
   edicion.conLaPlanilla && seDevuelveConElFiniquito(edicion);
 
 export const ofreceConLaPlanilla = (edicion: EdicionDeReintegro): boolean =>
-  edicion.pideAprobacion || seDevuelveConElFiniquito(edicion);
+  !edicion.seLePagaAparte && (edicion.pideAprobacion || seDevuelveConElFiniquito(edicion));
+
+export { vaEnEfectivo } from './reintegro-en-efectivo';
 
 /** No se paga por Bancos: la empresa paga con la planilla, o se eligió «Devolverlo con...». */
-const saleConLaPlanilla = ({ porBancos, conLaPlanilla }: EdicionDeReintegro): boolean => !porBancos || conLaPlanilla;
+const saleConLaPlanilla = (edicion: EdicionDeReintegro): boolean =>
+  !vaEnEfectivo(edicion) && (!edicion.porBancos || edicion.conLaPlanilla);
 
 /** Va en el finiquito (o en una complementaria) y no en la siguiente planilla. */
 export const saleEnElFiniquito = (edicion: EdicionDeReintegro): boolean =>
@@ -143,6 +153,7 @@ export const comoSePagaSinBancos = (edicion: EdicionDeReintegro): string =>
     : 'El reintegro se paga con la siguiente planilla, como un ingreso que no es salario.';
 
 function erroresDelMedio(edicion: EdicionDeReintegro): Record<string, string> {
+  if (vaEnEfectivo(edicion)) return errorDelRecibido(edicion.recibidoPor);
   if (!edicion.porBancos || vaEnElFiniquito(edicion)) return {};
   if (edicion.forma === 'transferencia' && !edicion.cuentaBancariaId) {
     return { cuentaBancariaId: 'Elija la cuenta de la empresa de donde sale el reintegro.' };
@@ -161,6 +172,7 @@ export function erroresDeReintegro(edicion: EdicionDeReintegro): Record<string, 
 }
 
 function datosDelMedio(edicion: EdicionDeReintegro): Partial<DatosDeReintegro> {
+  if (vaEnEfectivo(edicion)) return datosEnEfectivo(edicion.recibidoPor);
   if (!edicion.porBancos) return {};
   if (vaEnElFiniquito(edicion)) return { conLaPlanilla: true };
   if (edicion.forma === 'por_banco') return { forma: 'por_banco' };
@@ -183,6 +195,7 @@ export const datosDelReintegro = (edicion: EdicionDeReintegro): DatosDeReintegro
 
 /** Por dónde sale el dinero del reintegro, en una frase. */
 function comoSale(edicion: EdicionDeReintegro, medio: string): string {
+  if (vaEnEfectivo(edicion)) return comoSaleEnEfectivo(edicion.recibidoPor);
   if (saleEnElFiniquito(edicion))
     return 'Se pagará en el finiquito o en una planilla complementaria, como un ingreso que no es salario.';
   if (saleConLaPlanilla(edicion)) return 'Se pagará con la siguiente planilla, como un ingreso que no es salario.';
@@ -234,17 +247,4 @@ export function exitoAlAnularReintegro(estado: string | undefined, conFiniquito 
     : ANULADO_POR_PAGAR;
 }
 
-const POR_DONDE: Record<Abono['forma'], string> = {
-  en_planilla: 'con la planilla',
-  transferencia: 'por transferencia',
-  cheque: 'con cheque',
-  efectivo: 'en efectivo',
-  deposito: 'por depósito',
-  por_banco: 'por el banco',
-};
-
-export const textoDelReintegro = (reintegro: Abono): string => {
-  const texto = `${formatearFecha(reintegro.fecha)} · ${formatearMonto(reintegro.monto)} · ${POR_DONDE[reintegro.forma]}`;
-  if (reintegro.estado === 'por_pagar') return `${texto} · por pagar: es deuda de la empresa`;
-  return reintegro.pendienteDePago ? `${texto} · pendiente: se paga con la próxima planilla` : texto;
-};
+export { textoDelReintegro } from './texto-del-reintegro';

@@ -1,5 +1,6 @@
 /** Lo de los embargos como lo manda el servidor: la orden del oficio, las resoluciones y las autorizaciones. */
 import type { ClaseDeDescuento, Descuento } from './descuentos.tipos';
+import type { CausaDeDevolucion, DevolucionRevisada } from './embargos-de-mas.tipos';
 
 export type OrigenDeLaHora = 'cedula' | 'sello' | 'correo' | 'declaracion';
 export type EntregaOrdenada = 'al_beneficiario' | 'a_una_cuenta' | 'al_juzgado' | 'no_lo_dice';
@@ -100,6 +101,8 @@ export interface ResumenDeResoluciones {
   pendientes: SolicitudPendiente[];
   /** Parte de lo retenido la alcanza otra orden, o una de no pagar: no se puede devolver. */
   retenidoPorOtraOrden: boolean;
+  /** La persona tiene hoy una relación vigente; sin ella lo suyo se le paga aparte. */
+  trabajaAqui?: boolean;
 }
 
 export type FormaDeTerminar = 'directa' | 'por_autorizar';
@@ -118,6 +121,8 @@ export type TipoDeAutorizacion =
   | 'corregir_alimentos_atrasados'
   | 'corregir_alcance'
   | 'corregir_lo_que_pide'
+  | 'corregir_clase'
+  | 'devolver_de_mas'
   | 'alta_anterior'
   | 'terminar'
   | 'anular'
@@ -142,6 +147,10 @@ export interface Autorizacion {
   /** La orden a la que pasa lo retenido, en un traslado. */
   ordenDestinoId?: string | null;
   monto: string | null;
+  /** Por qué se devuelve sin resolución (solo en «devolver de más»). */
+  causa?: CausaDeDevolucion | null;
+  /** El papel que respalda lo que se devuelve o se corrige. */
+  documentoDeRespaldo?: string | null;
   cambio: { anterior: Record<string, unknown>; nuevo: Record<string, unknown> } | null;
   motivo: string;
   estado: EstadoDeAutorizacion;
@@ -186,7 +195,7 @@ export interface LoRevisado {
 }
 
 export interface DetalleDeAutorizacion {
-  loRevisado?: LoRevisado | null;
+  loRevisado?: LoRevisado | DevolucionRevisada | null;
   autorizacion: Autorizacion;
   resolucion: Resolucion | null;
   orden: Descuento;

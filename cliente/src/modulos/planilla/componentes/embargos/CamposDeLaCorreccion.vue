@@ -10,6 +10,8 @@ import CamposDeAlimentos from '../descuentos/CamposDeAlimentos.vue';
 import CamposDeLaEntrega from '../descuentos/CamposDeLaEntrega.vue';
 import CamposDeLaRecepcion from '../descuentos/CamposDeLaRecepcion.vue';
 import CamposDelOficio from '../descuentos/CamposDelOficio.vue';
+import CamposDeLaClase from './CamposDeLaClase.vue';
+import CamposDeLoQuePide from './CamposDeLoQuePide.vue';
 
 /** Se elige qué se corrige y solo se muestra lo de esa parte. */
 defineProps<{ errores: Record<string, string> }>();
@@ -31,7 +33,7 @@ const resoluciones = computed(() => [
       expediente {{ ventana.descuento.expediente ?? '—' }}
     </p>
     <p class="text-sm text-tierra-600 dark:text-tierra-300">
-      Aquí no se cambian el juzgado, el expediente, lo que se retiene ni el beneficiario.
+      Aquí no se cambian el juzgado, el expediente ni el beneficiario.
     </p>
     <fieldset class="space-y-1">
       <legend class="text-sm font-semibold">¿Qué va a corregir?</legend>
@@ -50,7 +52,9 @@ const resoluciones = computed(() => [
         </span>
       </label>
     </fieldset>
-    <template v-if="ventana.parte === 'oficio'">
+    <CamposDeLoQuePide v-if="ventana.parte === 'lo_que_pide'" v-model="ventana" :errores="errores" />
+    <CamposDeLaClase v-else-if="ventana.parte === 'clase'" v-model="ventana" :errores="errores" />
+    <template v-else-if="ventana.parte === 'oficio'">
       <CamposDelOficio v-model="ventana.edicion" :errores="errores" sin-expediente />
       <CamposDeLaRecepcion v-model="ventana.edicion" :errores="errores" sin-fecha />
       <CamposDeLaEntrega v-if="entregaEnElOficio(ventana.descuento)" v-model="ventana.edicion" :errores="errores" />
@@ -78,6 +82,7 @@ const resoluciones = computed(() => [
       />
     </template>
     <CampoTexto
+      v-if="ventana.parte !== 'lo_que_pide' || ventana.quePaso === 'siempre'"
       v-model="ventana.motivo"
       etiqueta="Motivo"
       multilinea

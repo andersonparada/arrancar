@@ -85,6 +85,8 @@ describe('devolver lo retenido de más', () => {
     expect(sinVer.estado).toBe(422);
     expect(codigoDe(sinCasilla)).toBe('falta_revisar_el_documento');
     expect(autorizada.estado, JSON.stringify(autorizada.cuerpo)).toBe(200);
+    const resumen = await base.cuenta.propietario.get(ruta('resoluciones'));
+    expect(resumen.cuerpo).toMatchObject({ porReintegrar: '40.00', trabajaAqui: true });
   });
 
   it('sale completa, reabre la orden cubierta y anulada la vuelve a cerrar', async () => {

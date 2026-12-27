@@ -37,6 +37,8 @@ export interface ResumenDeResoluciones {
   porReintegrar: string;
   /** Hay una devolución sin usar que solo la puede registrar otra persona, porque la autorizó quien pregunta. */
   autorizadoPorUsted: boolean;
+  /** La persona de la orden tiene hoy una relación vigente: sin ella no le queda planilla donde devolverle. */
+  trabajaAqui: boolean;
 }
 
 type Datos = { descuentoId: string; vista: VistaDeDescuentos };
@@ -126,6 +128,7 @@ export class ListarResoluciones {
       pendientes,
       retenidoPorOtraOrden: await devoluciones.retenidoPorOtraOrden(descuentoId),
       ...cifras(medidas),
+      trabajaAqui: await devoluciones.trabajaAun((await consultas.obtener(descuentoId)).trabajadorId, hoy),
     };
   }
 }

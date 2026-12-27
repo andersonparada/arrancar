@@ -31,7 +31,7 @@ describe('cerrar un embargo', () => {
     const resumen = resumenDelCierre(orden, 'terminar', { porErrorDeRegistro: true });
     expect(resumen).toEqual([
       'Queda solicitado: la orden sigue vigente y reteniendo hasta que otra persona lo autorice.',
-      'Lo ya retenido no es de la empresa: queda guardado y todavía no se entrega ni se devuelve.',
+      'Lo ya retenido no es de la empresa: queda guardado. No se entrega al acreedor; después se pide devolvérselo a la persona.',
     ]);
     const ayuda = ayudaDelCierre('terminar', 'embargo_comun', true);
     expect(ayuda).toContain('Explique qué se registró mal');

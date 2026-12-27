@@ -3,11 +3,8 @@ import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
-import {
-  casillaDeAutorizar,
-  porQueNoLaResuelve,
-  TITULOS_DE_AUTORIZACION,
-} from '../../composables/embargos/textos-de-autorizaciones';
+import { porQueNoLaResuelve, TITULOS_DE_AUTORIZACION } from '../../composables/embargos/textos-de-autorizaciones';
+import { casillaDeAutorizar } from '../../composables/embargos/casilla-de-autorizar';
 import type { usarDecisionDeAutorizacion } from '../../composables/embargos/usar-decision-de-autorizacion';
 import DetalleDeAutorizacion from './DetalleDeAutorizacion.vue';
 

@@ -15,7 +15,7 @@ import {
 } from './edicion-de-resolucion';
 import { mensajeDelCierre, mensajeDelGuardado, quedaPorAutorizar } from './resultado-por-autorizar';
 import { efectoDeAutorizar, lineasDelCambio, porQueNoLaResuelve } from './textos-de-autorizaciones';
-import { casillaDeAutorizar } from './textos-de-autorizaciones';
+import { casillaDeAutorizar } from './casilla-de-autorizar';
 import { pideReceptor } from './textos-del-oficio';
 
 beforeEach(() => setActivePinia(createPinia()));

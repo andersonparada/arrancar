@@ -77,6 +77,16 @@ const puede = computed(() => (descuento.value ? sePuedeReintegrar(descuento.valu
         @cancelar="pantalla.cancelarAnulacion"
       >
         <template #acciones="{ movimiento }">
+          <RouterLink
+            v-if="movimiento.forma === 'efectivo'"
+            :to="{
+              name: 'planilla.descuentos.constancia-de-abono',
+              params: { descuentoId: descuento.id, abonoId: movimiento.id },
+            }"
+            target="_blank"
+            class="text-xs font-medium underline"
+            >Constancia</RouterLink
+          >
           <BotonBase
             v-if="puedePagar && movimiento.estado === 'por_pagar' && pago.pago.value.id !== movimiento.id"
             variante="secundario"

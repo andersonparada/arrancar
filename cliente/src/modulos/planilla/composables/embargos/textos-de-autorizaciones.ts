@@ -13,6 +13,8 @@ export const TITULOS_DE_AUTORIZACION: Record<TipoDeAutorizacion, string> = {
   corregir_alimentos_atrasados: 'Corregir los atrasos',
   corregir_alcance: 'Corregir desde cuándo rige y qué alcanza',
   corregir_lo_que_pide: 'Corregir lo que pide la orden',
+  corregir_clase: 'Corregir: era un embargo común',
+  devolver_de_mas: 'Devolver lo retenido de más',
   alta_anterior: 'Confirmar una orden recibida antes que otra',
   terminar: 'Terminar la orden',
   anular: 'Anular la orden',
@@ -39,7 +41,11 @@ const EFECTOS: Record<TipoDeAutorizacion, string> = {
     'Cambia lo anotado sobre los atrasos y puede soltar dinero retenido para otra orden. Compárelo con el oficio antes de autorizar.',
   corregir_alcance:
     'Cambia lo anotado sobre desde cuándo rige la orden y qué alcanza, y puede soltar dinero retenido para otra. Compárelo con el oficio antes de autorizar.',
-  corregir_lo_que_pide: 'Cambia lo que se retiene desde la próxima planilla.',
+  corregir_lo_que_pide: 'Cambia lo que se retiene desde la próxima planilla. Compárelo con el papel que lo respalda.',
+  corregir_clase:
+    'La orden deja de ser de alimentos y queda como embargo común desde la próxima planilla. Compárelo con el oficio.',
+  devolver_de_mas:
+    'Se le podrá devolver ese dinero al trabajador. Después lo registra en «Reintegros» una persona distinta de usted.',
   alta_anterior:
     'Confirma que la orden se recibió en la fecha anotada, antes que otra de la persona, y la planilla usará esa fecha para ordenarlas. Compárela con la constancia de recibido.',
   terminar:
@@ -47,12 +53,14 @@ const EFECTOS: Record<TipoDeAutorizacion, string> = {
   anular: 'La orden queda anulada, como un error de registro. Si el juzgado la levantó, no la anule: se termina.',
   quitar_autorizacion: 'La devolución autorizada deja de valer: ese dinero no se podrá reintegrar con ella.',
   terminar_por_error:
-    'La orden deja de retener y ya no cuenta frente a las demás: puede soltar dinero retenido para otra orden. Lo que retuvo esta no se entrega ni se devuelve todavía. No se puede reabrir. Si el juzgado la levantó, rechácela: se termina con la resolución.',
+    'La orden deja de retener y ya no cuenta frente a las demás: puede soltar dinero retenido para otra orden. Lo que retuvo esta deja de entregarse al acreedor; devolvérselo al trabajador se pide después. No se puede reabrir. Si el juzgado la levantó, rechácela: se termina con la resolución.',
 };
 
 const EFECTOS_CON_MONTO: Partial<Record<TipoDeAutorizacion, (monto: string) => string>> = {
   devolver: (monto) =>
     `Se podrán devolver ${monto} a la persona. Después lo registra en «Reintegros» una persona distinta de usted.`,
+  devolver_de_mas: (monto) =>
+    `Se le podrán devolver ${monto} a la persona, completos y en un solo pago. Lo registra en «Reintegros» una persona distinta de usted.`,
   liberar: (monto) => `Se podrán pagar ${monto} que estaban frenados.`,
   reasignar: (monto) => `${monto} pasarán a la otra orden y se pagarán a quien la recibe.`,
   quitar_autorizacion: (monto) =>
@@ -77,7 +85,10 @@ const de =
   (valor) =>
     nombres[String(valor)] ?? String(valor);
 
+const NOMBRES_DE_CLASE_CORREGIDA = { embargo_comun: 'Embargo común', embargo_alimentos: 'Pensión de alimentos' };
+
 const COLUMNAS: Record<string, [etiqueta: string, formato: Formato]> = {
+  clase: ['Clase', de(NOMBRES_DE_CLASE_CORREGIDA)],
   forma: ['Cómo se descuenta', de(NOMBRES_DE_FORMA)],
   cuota: ['Cuota', dinero],
   porcentaje: ['Porcentaje', (valor) => formatearCantidad(valor as string, '%')],
@@ -124,21 +135,6 @@ export function porQueNoLaResuelve(solicitud: Pick<Autorizacion, 'esMia' | 'regi
   if (solicitud.registreLaResolucion) return 'Usted registró la resolución que la sustenta: la autoriza otra persona.';
   return null;
 }
-
-const REVISE_EL_OFICIO =
-  'Revisé el oficio, o confirmé que no existe, y esta persona no tiene esa orden o ya está registrada en otra';
-
-/** La casilla que hay que marcar para autorizar; `null` si la solicitud no la lleva. */
-export function casillaDeAutorizar(solicitud: Pick<Autorizacion, 'tipo' | 'cambio' | 'resolucionId'>): string | null {
-  if (solicitud.tipo === 'terminar_por_error') return REVISE_EL_OFICIO;
-  if (solicitud.tipo === 'liberar' || solicitud.tipo === 'reasignar') return REVISE_LA_RESOLUCION;
-  const desdeNoLoDice = solicitud.cambio?.anterior.entrega_ordenada === 'no_lo_dice';
-  if (solicitud.tipo !== 'cambiar_entrega' || !desdeNoLoDice || solicitud.resolucionId) return null;
-  return 'Revisé el oficio y dice a quién entregar';
-}
-
-const REVISE_LA_RESOLUCION =
-  'Revisé la resolución del juzgado (el original o una copia de la que llegó a la empresa) y coincide con estos datos';
 
 export const SENAS_DE_CONTRASENA = {
   inicial: 'Autorizó con la contraseña que le pusieron al crear su usuario: confirme que de verdad fue esa persona.',
