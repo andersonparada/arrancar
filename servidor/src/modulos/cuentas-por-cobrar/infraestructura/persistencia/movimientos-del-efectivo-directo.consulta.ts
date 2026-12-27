@@ -3,6 +3,7 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   ContadoSinCaja,
+  DevueltoDelContado,
   DiferenciasAlDepositar,
   MovimientosDelEfectivoDirecto,
 } from '../../aplicacion/puertos/puertos-del-efectivo-directo.js';
@@ -87,6 +88,21 @@ export async function contadoSinCaja({ desde, hasta }: Rango): Promise<ContadoSi
 function aContado({ monto, autorizadoPor, autoaprobada, ...fila }: Record<string, unknown>): ContadoSinCaja {
   const autorizacion = autorizadoPor ? { autorizadoPor, autoaprobada: autoaprobada === true } : null;
   return { ...fila, autorizacion, montoCentavos: aCentavos(String(monto)) } as ContadoSinCaja;
+}
+
+/** Lo entregado al devolver las ventas que salen en `contadoSinCaja`; lo que queda a favor no es dinero que salga. */
+export async function devueltoDelContado({ desde, hasta }: Rango): Promise<DevueltoDelContado[]> {
+  const { rows } = await transaccionEnCurso().execute<Record<string, string | null>>(sql`
+    select d.fecha::text as fecha, v.clase, d.entregado::text as monto,
+      d.fecha_de_anulacion::text as "fechaDeAnulacion"
+    from cuentas_por_cobrar.devoluciones_de_venta d
+    join cuentas_por_cobrar.ventas v on v.id = d.venta_id
+    where d.clase_de_caja = 'directa' and d.entregado > 0
+      and (d.fecha between ${desde}::date and ${hasta}::date
+        or d.fecha_de_anulacion between ${desde}::date and ${hasta}::date)
+      and exists (select 1 from cuentas_por_cobrar.pagos_de_venta p
+        where p.venta_id = v.id and p.clase_de_caja = 'directa' and not ${tieneReciboDirecto})`);
+  return rows.map(({ monto, ...fila }) => ({ ...fila, montoCentavos: aCentavos(monto!) }) as DevueltoDelContado);
 }
 
 /** El depósito cuenta en su período y su reversa en el suyo, como en el saldo: anular en enero no borra diciembre. */

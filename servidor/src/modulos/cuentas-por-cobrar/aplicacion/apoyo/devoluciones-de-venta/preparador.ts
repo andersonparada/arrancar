@@ -12,6 +12,7 @@ import type { VentaPorDevolver } from '../../puertos/puertos-de-devoluciones-de-
 import type { MedioDeCaja } from '../../puertos/puertos-de-movimientos.js';
 import { SalidaPorDevolucion } from '../devoluciones-de-caja/salida-por-devolucion.js';
 import type { DependenciasDeDevolverVenta } from './dependencias.js';
+import { loCobradoDeLaVenta } from './lo-cobrado.js';
 import { salidaPorBancos, type MedioDeBancosDeLaDevolucion } from './salida-por-bancos.js';
 import {
   exigirDatosDeLaEntrega,
@@ -31,6 +32,8 @@ export interface PlanDeDevolucion {
   turno: Turno | null;
   pagos: PagoPorAnular[];
   reparto: RepartoDelDinero;
+  /** Lo que el cliente retuvo de la venta, para avisarlo. */
+  retenidoCentavos: number;
   /** Con qué se entrega el dinero; nulo si no se entrega nada. */
   medio: MedioDeCaja | null;
   /** Si sale por Bancos, cómo. */
@@ -81,12 +84,13 @@ export class PreparadorDeLaDevolucion {
     if (totalCentavos <= 0) throw new DevolucionDeVentaInvalida('Lo que vuelve no llega a un centavo.');
     exigirTotalDeLaNota(solicitud, totalCentavos);
     const pagos = await this.dependencias.ventas.pagosPorAnular(venta.id);
-    const reparto = await this.repartir(solicitud, { venta, cargo, totalCentavos, pagos, ...funciones });
+    const dinero = await this.repartir(solicitud, { venta, cargo, totalCentavos, pagos, ...funciones });
+    const { reparto, retenidoCentavos } = dinero;
     const entrega = { solicitud, operador, venta, reparto, ...funciones };
     const { medio, porBancos } = await this.entregaDe(entrega);
     // Con la caja encendida, lo de una venta de turno sale de esa caja, con un turno abierto hoy.
     if (medio && funciones.deTurno) this.salida.exigirTurno(turno);
-    return { venta, vendidas, filas, totalCentavos, cargo, turno, pagos, reparto, medio, porBancos };
+    return { venta, vendidas, filas, totalCentavos, cargo, turno, pagos, reparto, retenidoCentavos, medio, porBancos };
   }
 
   /** Con la caja apagada no hay turno que abrir: lo de una venta de turno sale del dinero guardado. */
@@ -115,16 +119,18 @@ export class PreparadorDeLaDevolucion {
   private async repartir(
     solicitud: SolicitudDeDevolucionDeVenta,
     de: Pick<PlanDeDevolucion, 'venta' | 'cargo' | 'totalCentavos' | 'pagos'> & FuncionesDelReparto,
-  ): Promise<RepartoDelDinero> {
+  ): Promise<{ reparto: RepartoDelDinero; retenidoCentavos: number }> {
     const { consultasDeDocumentos, devolucionesDeVenta } = this.dependencias;
     const { venta, cargo, totalCentavos, pagos, conCartera, deTurno } = de;
     // Con el cargo ya bloqueado: nadie lo castiga ni le perdona nada mientras se reparte.
     const bajas = cargo ? await devolucionesDeVenta.bajasDeLaDeuda(cargo.id) : null;
     if (bajas) exigirDeudaSinPerdones(bajas);
-    const saldo = cargo ? (await consultasDeDocumentos.buscar(cargo.id))?.saldoCentavos : 0;
+    const saldo = cargo ? ((await consultasDeDocumentos.buscar(cargo.id))?.saldoCentavos ?? 0) : 0;
+    const deuda = bajas && { saldoCentavos: saldo, bajas };
+    const cobrado = await loCobradoDeLaVenta(devolucionesDeVenta, { venta, deuda, pagos });
     const conCheque = pagadaConCheque(pagos, bajas);
-    const situacion = { venta, totalCentavos, conCheque, conCartera, deTurno, deudaCentavos: saldo ?? 0 };
-    return repartirElDinero(situacion, solicitud);
+    const situacion = { venta, totalCentavos, conCheque, conCartera, deTurno, deudaCentavos: saldo, cobrado };
+    return { reparto: repartirElDinero(situacion, solicitud), retenidoCentavos: cobrado.retenidoCentavos };
   }
 
   /** Con qué se entrega, si se entrega algo, y si eso mueve Bancos. */

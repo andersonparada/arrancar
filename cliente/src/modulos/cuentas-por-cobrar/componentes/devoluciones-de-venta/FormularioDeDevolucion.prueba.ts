@@ -13,7 +13,14 @@ import FormularioDeDevolucion from './FormularioDeDevolucion.vue';
 
 const datos = (clase: 'formal' | 'control'): DatosParaDevolver => ({
   ...{ ventaId: 'v1', clase, numeroImpreso: 'CV-1', fecha: '2026-02-01', nombreDelCliente: 'Juan' },
-  ...{ total: '20.00', deudaDeLaVenta: '5.00', destinosPosibles: ['entregar', 'a_favor'], pagadaConCheque: false },
+  ...{
+    total: '20.00',
+    deudaDeLaVenta: '5.00',
+    retenido: '0.00',
+    maximoPorDevolver: '1120.00',
+    destinosPosibles: ['entregar', 'a_favor'],
+    pagadaConCheque: false,
+  },
   ...{ plazoVencido: false, montoSinAutorizacion: '0.00' },
   lineas: [
     {

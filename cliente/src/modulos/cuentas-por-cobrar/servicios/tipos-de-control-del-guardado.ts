@@ -46,7 +46,7 @@ export interface ControlDelGuardado {
   }[];
   anotadoDespuesDeUnAjuste: {
     fecha: string;
-    tipo: 'recibo' | 'venta' | 'deposito' | 'deposito_anulado' | 'deposito_corregido';
+    tipo: 'recibo' | 'venta' | 'deposito' | 'deposito_anulado' | 'deposito_corregido' | 'devolucion';
     documento: string | null;
     monto: string;
     fechaDelAjuste: string;

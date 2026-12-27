@@ -88,6 +88,7 @@ export class ReporteDeCobrosDirectos extends CasoDeUsoConFuncion<Rango, ReporteD
     const veTodas = (operador.recursosAlcanceTotal ?? []).includes(RECURSO_DE_CAJAS);
     return {
       contado: await efectivo.contadoSinCaja(rango),
+      devueltoDelContado: await efectivo.devueltoDelContado(rango),
       parcial: !veTodas && !(await efectivo.veLaCajaDirecta(operador.usuarioId)),
     };
   }

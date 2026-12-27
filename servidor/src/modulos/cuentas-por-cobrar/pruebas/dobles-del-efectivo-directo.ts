@@ -39,6 +39,10 @@ export class EfectivoDirectoEnMemoria implements ConsultasDelEfectivoDirecto {
     return [];
   }
 
+  async devueltoDelContado() {
+    return [];
+  }
+
   async diferenciasAlDepositar() {
     return { faltantes: { cantidad: 0, centavos: 0 }, sobrantes: { cantidad: 0, centavos: 0 } };
   }

@@ -7,6 +7,7 @@ import type {
   AutorizacionDelDirecto,
   CobroDirectoDelRango,
   ContadoSinCaja,
+  DevueltoDelContado,
   DiferenciasAlDepositar,
   LineaDeDevolucionDelReporte,
   MovimientosDelEfectivoDirecto,
@@ -103,6 +104,7 @@ export interface DatosDelReporte {
   alFinal: SaldosDelEfectivoDirecto;
   movimientos: MovimientosDelEfectivoDirecto;
   contado: ContadoSinCaja[];
+  devueltoDelContado: DevueltoDelContado[];
   diferencias: DiferenciasAlDepositar;
   /** Quien pide no ve las ventas directas de los demás. */
   parcial: boolean;
@@ -134,12 +136,13 @@ function totalesDe(filas: CobroDirectoDelRango[]) {
 
 const porClaseDe = (
   contables: readonly CobroDirectoDelRango[],
-  { origenes, contado }: DatosDelReporte,
+  { origenes, contado, devueltoDelContado }: DatosDelReporte,
   rango: { desde: string; hasta: string },
 ) =>
   totalesPorClaseDe({
     cobros: contables.map(({ cobro }) => ({ montoCentavos: cobro.montoCentavos, origen: origenes.get(cobro.id) })),
     contado,
+    devueltas: devueltoDelContado,
     rango,
   });
 
@@ -232,7 +235,7 @@ export function armarReporteDeDirectos(
     ...devueltasDe(datos, rango.hasta),
     cuadre,
     valoresPorDepositar: deCentavos(alFinal.porDepositarCentavos),
-    contadoSinCaja: contadoDe(datos.contado, rango, datos.parcial),
+    contadoSinCaja: contadoDe(datos.contado, rango, { devueltas: datos.devueltoDelContado, parcial: datos.parcial }),
     control: controlDe({ devoluciones, cobros: filas, contado: datos.contado, diferencias, rango }),
     juntosSobreElTope: directosQueJuntosPasan(delRango, datos.topeCentavos),
     topeDirecto: topeDirectoDto(datos.topeCentavos, datos.ultimoCambioDelTope),

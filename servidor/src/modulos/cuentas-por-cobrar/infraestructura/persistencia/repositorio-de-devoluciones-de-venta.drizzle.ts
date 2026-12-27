@@ -12,6 +12,7 @@ import type { DevolucionDeVentaDto } from '../../aplicacion/dto/devolucion-de-ve
 import type { LineaVendida } from '../../dominio/devolucion-de-venta.js';
 import type { BajasDeLaDeuda } from '../../dominio/venta-por-devolver.js';
 import { bajasDeLaDeudaDe } from './bajas-de-la-deuda.consulta.js';
+import { certificacionesFel } from './certificaciones-fel.tablas.js';
 import { devolucionesDeVenta, lineasDeDevolucion } from './devoluciones-de-venta.tablas.js';
 import { lineasDeVenta } from './lineas-de-venta.tablas.js';
 import { lineasVendidasDe } from './lineas-vendidas.consulta.js';
@@ -46,9 +47,11 @@ function aVenta(filas: Awaited<ReturnType<typeof consultaDeVenta>>): VentaPorDev
   return { ...resto, entregada: entrega === 'entregada', totalCentavos: aCentavos(total) };
 }
 
+type FilaDeDevolucion = typeof devolucionesDeVenta.$inferSelect;
+
 const comoDto = (
-  fila: typeof devolucionesDeVenta.$inferSelect,
-  lineas: DevolucionDeVentaDto['lineas'],
+  fila: FilaDeDevolucion,
+  { lineas, fechaDeLaNota }: Pick<DevolucionDeVentaDto, 'lineas' | 'fechaDeLaNota'>,
 ): DevolucionDeVentaDto => ({
   id: fila.id,
   ventaId: fila.ventaId,
@@ -66,6 +69,7 @@ const comoDto = (
   estado: fila.estado,
   fechaDeAnulacion: fila.fechaDeAnulacion,
   motivoDeAnulacion: fila.motivoDeAnulacion,
+  fechaDeLaNota,
   lineas,
 });
 
@@ -95,10 +99,27 @@ async function lineasPorDevolucion(ids: string[]) {
   return porDevolucion;
 }
 
-async function conSusLineas(filas: (typeof devolucionesDeVenta.$inferSelect)[]): Promise<DevolucionDeVentaDto[]> {
+/** La fecha de emisión de cada nota, por su certificación. */
+async function fechasDeLasNotas(filas: readonly FilaDeDevolucion[]) {
+  const ids = filas.flatMap((fila) => (fila.certificacionId ? [fila.certificacionId] : []));
+  if (ids.length === 0) return new Map<string, string>();
+  const notas = await transaccionEnCurso()
+    .select({ id: certificacionesFel.id, fecha: certificacionesFel.fechaDeEmision })
+    .from(certificacionesFel)
+    .where(inArray(certificacionesFel.id, ids));
+  return new Map(notas.map((nota) => [nota.id, nota.fecha]));
+}
+
+async function conSusLineas(filas: FilaDeDevolucion[]): Promise<DevolucionDeVentaDto[]> {
   if (filas.length === 0) return [];
   const lineas = await lineasPorDevolucion(filas.map((fila) => fila.id));
-  return filas.map((fila) => comoDto(fila, lineas.get(fila.id) ?? []));
+  const fechas = await fechasDeLasNotas(filas);
+  return filas.map((fila) =>
+    comoDto(fila, {
+      lineas: lineas.get(fila.id) ?? [],
+      fechaDeLaNota: (fila.certificacionId && fechas.get(fila.certificacionId)) || null,
+    }),
+  );
 }
 
 /** Las devoluciones de ventas; la seguridad por empresa y por caja (RLS) limita las filas. */

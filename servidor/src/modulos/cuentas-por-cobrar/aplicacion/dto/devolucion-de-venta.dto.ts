@@ -58,6 +58,8 @@ export interface DevolucionDeVentaDto {
   estado: 'vigente' | 'anulada';
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
+  /** La fecha de emisión de la nota; `null` sin factura. */
+  fechaDeLaNota: string | null;
   lineas: Array<{ lineaDeVentaId: string; descripcion: string; cantidad: string; monto: string }>;
   avisos?: string[];
 }
@@ -72,6 +74,10 @@ export interface DatosParaDevolverDto {
   total: string;
   /** Lo que todavía se debe de esta venta: la devolución lo baja primero. */
   deudaDeLaVenta: string;
+  /** Lo que el cliente retuvo de la venta: no entró en dinero. */
+  retenido: string;
+  /** Lo más que se puede devolver: la deuda más lo que el cliente pagó y no se le ha devuelto. */
+  maximoPorDevolver: string;
   lineas: Array<{
     lineaId: string;
     lineaDeComboId: string | null;

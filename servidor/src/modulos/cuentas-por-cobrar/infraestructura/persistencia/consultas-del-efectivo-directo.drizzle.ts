@@ -17,6 +17,7 @@ import { controlDeDevoluciones } from './control-de-devoluciones.consulta.js';
 import { nombreDe } from './directos-del-rango.consulta.js';
 import {
   contadoSinCaja,
+  devueltoDelContado,
   diferenciasAlDepositar,
   movimientosDelRango,
   veLaCajaDirecta,
@@ -133,6 +134,7 @@ export class ConsultasDelEfectivoDirectoDrizzle implements ConsultasDelEfectivoD
 
   readonly movimientosDelRango = movimientosDelRango;
   readonly contadoSinCaja = contadoSinCaja;
+  readonly devueltoDelContado = devueltoDelContado;
   readonly diferenciasAlDepositar = diferenciasAlDepositar;
   readonly veLaCajaDirecta = veLaCajaDirecta;
   readonly depositosPorRevisar = depositosPorRevisar;

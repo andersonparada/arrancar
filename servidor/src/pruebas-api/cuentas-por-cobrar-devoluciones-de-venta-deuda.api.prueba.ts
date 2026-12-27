@@ -108,3 +108,29 @@ describe('devolver una venta cuya deuda bajó sin dinero', () => {
     expect(devuelta.cuerpo.error?.codigo).toBe('cheque_sin_confirmar');
   });
 });
+
+describe('una deuda castigada que se recuperó con cheque', () => {
+  it('cuenta como pagada con cheque: no se entrega dinero sin confirmarlo', async () => {
+    const venta = await fiado('Recuperado Con Cheque');
+    await castigar(venta.cargoId, '20.00');
+    const { propietario } = e.cuenta;
+    const castigos = await propietario.get(`/api/${P}/castigos?cargoId=${venta.cargoId}`);
+    const castigoId = castigos.cuerpo.filas[0].id as string;
+    const recuperada = await propietario.post(`/api/${P}/castigos/${castigoId}/recuperaciones`, {
+      ...{ monto: '20.00', motivo: 'Pagó al fin' },
+    });
+    expect(recuperada.estado, JSON.stringify(recuperada.cuerpo)).toBeLessThan(300);
+    const cobro = await propietario.post(`/api/${P}/cobros`, {
+      ...{ clienteId: venta.clienteId, forma: 'directo', medio: 'cheque', monto: '20.00' },
+      ...{ referencia: 'CH-1', bancoDelCheque: 'Industrial' },
+      aplicaciones: [{ cargoId: venta.cargoId, monto: '20.00' }],
+    });
+    expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
+
+    const datos = await e.vendedor.get(`${VENTAS}/${venta.ventaId}/devolucion`);
+    const devuelta = await devolverUno(venta.ventaId, venta.lineaId);
+
+    expect(datos.cuerpo.pagadaConCheque, JSON.stringify(datos.cuerpo)).toBe(true);
+    expect(devuelta.cuerpo.error?.codigo).toBe('cheque_sin_confirmar');
+  });
+});

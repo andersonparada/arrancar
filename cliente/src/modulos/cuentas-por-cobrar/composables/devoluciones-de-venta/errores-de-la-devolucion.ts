@@ -1,6 +1,6 @@
 /** Lo que falta, por campo, antes de confirmar una devolución. Sin Vue. */
 import { centavosDeMonto, errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
-import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { DatosParaDevolver, LineaParaDevolver } from '../../servicios/devoluciones-de-venta.api';
 import {
@@ -114,12 +114,20 @@ function erroresDeLaNota({ nota }: EdicionDeLaDevolucion, total: number): Errore
   };
 }
 
+/** No se entrega ni queda a favor más de lo que el cliente pagó. */
+function errorDeLoCobrado({ maximoPorDevolver }: DatosParaDevolver, total: number): Errores {
+  const maximo = aCentavos(maximoPorDevolver) ?? 0;
+  const mensaje = `De esta venta puede devolver hasta ${formatearMonto(maximoPorDevolver)}: lo demás no se cobró en dinero.`;
+  return si(total > maximo, 'lineas', mensaje);
+}
+
 /** Todo lo que falta, por campo, antes de confirmar. */
 export function erroresDeLaDevolucion(datos: DatosParaDevolver, edicion: EdicionDeLaDevolucion): Errores {
   const lineas = erroresDeLineas(datos, edicion);
   const reparto = repartoDeLaEdicion(datos, edicion);
   return {
     ...lineas,
+    ...errorDeLoCobrado(datos, reparto.total),
     ...(reparto.total > 0 ? erroresDelDinero(datos, edicion, reparto) : {}),
     ...(datos.clase === 'formal' && reparto.total > 0 ? erroresDeLaNota(edicion, reparto.total) : {}),
     ...si(!edicion.motivo.trim(), 'motivo', 'Escriba por qué se devuelve.'),

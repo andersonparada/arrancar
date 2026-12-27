@@ -52,7 +52,7 @@ function anular(): void {
         v-model:causa="causa"
         v-model:fecha="fecha"
         documento="nota"
-        :emitida-el="formatearFecha(venta.fecha)"
+        :emitida-el="formatearFecha(devolucion.fechaDeLaNota ?? venta.fecha)"
       />
       <CampoTexto
         v-model="motivo"

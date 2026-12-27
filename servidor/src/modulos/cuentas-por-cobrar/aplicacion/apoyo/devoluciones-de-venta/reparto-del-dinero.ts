@@ -11,7 +11,7 @@ import {
   VentaNoSeDevuelve,
 } from '../../../dominio/errores-de-devolucion-de-venta.js';
 import type { PagoPorAnular } from '../../../dominio/anulacion-de-venta.js';
-import type { BajasDeLaDeuda } from '../../../dominio/venta-por-devolver.js';
+import { exigirDineroCobrado, type BajasDeLaDeuda, type LoCobrado } from '../../../dominio/venta-por-devolver.js';
 import type { SolicitudDeDevolucionDeVenta } from '../../dto/devolucion-de-venta.dto.js';
 import type { VentaPorDevolver } from '../../puertos/puertos-de-devoluciones-de-venta.js';
 
@@ -19,6 +19,8 @@ export interface SituacionDelDinero {
   venta: VentaPorDevolver;
   totalCentavos: number;
   deudaCentavos: number;
+  /** Lo que el cliente pagó de la venta y todavía no se le ha devuelto. */
+  cobrado: LoCobrado;
   /** Algo de lo cobrado entró con cheque, al vender o abonando la deuda después. */
   conCheque: boolean;
   conCartera: boolean;
@@ -80,6 +82,7 @@ export function repartirElDinero(
     throw new RequiereCuentasPorCobrar('Esta venta tiene una deuda en la cartera: enciéndala para devolver.');
   }
   const { aLaDeuda, sobrante } = repartirEntreDeudaYSobrante(totalCentavos, deudaCentavos);
+  exigirDineroCobrado(situacion.cobrado, { deudaCentavos: aLaDeuda, sobranteCentavos: sobrante });
   const destino = exigirDestino(situacion, sobrante, solicitud);
   const entregadoCentavos = destino === 'entregar' ? sobrante : 0;
   const aFavorCentavos = destino === 'a_favor' ? sobrante : 0;

@@ -55,6 +55,14 @@ function exigirPermisoDeLaNota({ nota }: SolicitudDeDevolucionDeVenta, asignacio
   }
 }
 
+const avisoDeRetencion = ({ retenidoCentavos }: PlanDeDevolucion): string[] =>
+  retenidoCentavos > 0
+    ? [
+        `El cliente retuvo Q${deCentavos(retenidoCentavos)} de esta venta y ese dinero no se recibió: ` +
+          'que su contador decida qué hacer con la constancia.',
+      ]
+    : [];
+
 export class RegistrarDevolucionDeVenta extends CasoDeUsoConFuncion<
   SolicitudDeDevolucionDeVenta,
   DevolucionDeVentaDto,
@@ -132,7 +140,7 @@ export class RegistrarDevolucionDeVenta extends CasoDeUsoConFuncion<
     await this.recibirLaMercaderia(autorizada, devolucion);
     const abonoId = nota?.abonoId ?? (await this.rebaja(autorizada, devolucion));
     await this.dinero.entregar({ ...autorizada, devolucion, abonoId });
-    return { id: devolucion.id, avisos: nota?.avisos ?? [] };
+    return { id: devolucion.id, avisos: [...(nota?.avisos ?? []), ...avisoDeRetencion(plan)] };
   }
 
   private async recibirLaMercaderia(

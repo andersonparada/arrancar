@@ -22,7 +22,14 @@ const AVISO = 'La SAT podría no aceptar la rebaja del IVA.';
 
 const DATOS: DatosParaDevolver = {
   ...{ ventaId: 'v1', clase: 'control', numeroImpreso: 'CV-1', fecha: '2026-02-01', nombreDelCliente: 'Juan' },
-  ...{ total: '20.00', deudaDeLaVenta: '0.00', destinosPosibles: ['entregar'], pagadaConCheque: false },
+  ...{
+    total: '20.00',
+    deudaDeLaVenta: '0.00',
+    retenido: '0.00',
+    maximoPorDevolver: '1120.00',
+    destinosPosibles: ['entregar'],
+    pagadaConCheque: false,
+  },
   ...{ plazoVencido: false, montoSinAutorizacion: '0.00' },
   lineas: [
     {
@@ -41,7 +48,14 @@ const DATOS: DatosParaDevolver = {
 const LEIDA: DevolucionDeVenta = {
   ...{ id: 'd1', ventaId: 'v1', numero: 1, anioDeNumero: 2026, fecha: '2026-02-03', clase: 'control' },
   ...{ total: '10.00', aLaDeuda: '0.00', entregado: '10.00', aFavor: '0.00', referencia: null },
-  ...{ recibidoPor: 'Juan', motivo: 'Sobró', estado: 'vigente', fechaDeAnulacion: null, motivoDeAnulacion: null },
+  ...{
+    recibidoPor: 'Juan',
+    motivo: 'Sobró',
+    estado: 'vigente',
+    fechaDeAnulacion: null,
+    motivoDeAnulacion: null,
+    fechaDeLaNota: null,
+  },
   lineas: [{ lineaDeVentaId: 'l1', descripcion: 'Refresco', cantidad: '1.0000', monto: '10.00' }],
 };
 

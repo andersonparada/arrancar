@@ -9,6 +9,7 @@ const ANOTADOS: Record<ControlDelGuardado['anotadoDespuesDeUnAjuste'][number]['t
   deposito: 'Depósito atrasado',
   deposito_anulado: 'Depósito anulado',
   deposito_corregido: 'Depósito corregido',
+  devolucion: 'Devolución de mercadería',
 };
 
 const COLUMNAS_DE_SALIDAS = [

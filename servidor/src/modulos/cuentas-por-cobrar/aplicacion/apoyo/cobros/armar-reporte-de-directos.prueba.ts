@@ -100,6 +100,19 @@ describe('cuadre, contado sin caja y control (VCJ-7)', () => {
     expect(reporte.avisos).toEqual([expect.stringContaining('PARCIAL')]);
   });
 
+  it('resta lo devuelto del contado y devuelve lo de una devolución anulada en el período', () => {
+    const devuelta = (fecha: string, montoCentavos: number, fechaDeAnulacion: string | null = null) => ({
+      ...{ fecha, montoCentavos, fechaDeAnulacion, clase: 'control' as const },
+    });
+    const reporte = armarReporteDeDirectos(RANGO, {
+      ...BASE,
+      filas: [],
+      devueltoDelContado: [devuelta('2026-02-04', 900), devuelta('2026-01-20', 400, '2026-02-10')],
+    });
+    expect(reporte.contadoSinCaja).toMatchObject({ devuelto: '5.00', neto: '-5.00' });
+    expect(reporte.totalesPorClase.control.contadoSinCaja).toBe('-5.00');
+  });
+
   it('cuenta aparte lo autoaprobado, lo anulado a solas y los faltantes al depositar', () => {
     const linea = {
       devolucionId: 'devolucion',

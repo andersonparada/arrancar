@@ -132,6 +132,12 @@ export function devolucionPedida(
 
 const dinero = (centavos: number) => formatearMonto(centavosATexto(centavos));
 
+/** Quien autoriza ve que el cheque se dio por cobrado: también va en la huella de su autorización. */
+const chequeDeclarado = ({ pagadaConCheque }: DatosParaDevolver, edicion: EdicionDeLaDevolucion, entregado: number) =>
+  entregado && pagadaConCheque && edicion.chequeConfirmado
+    ? ['Quien devuelve declara que el cheque del cliente ya se cobró.']
+    : [];
+
 /** Lo que va a pasar, en frases, para confirmar y para quien autoriza. */
 export function resumenDeLaDevolucion(datos: DatosParaDevolver, edicion: EdicionDeLaDevolucion): string {
   const { total, aLaDeuda, entregado, aFavor } = repartoDeLaEdicion(datos, edicion);
@@ -140,6 +146,7 @@ export function resumenDeLaDevolucion(datos: DatosParaDevolver, edicion: Edicion
     `Vuelve mercadería por ${dinero(total)} de la venta ${datos.numeroImpreso ?? ''}.`.replace(' .', '.'),
     ...(aLaDeuda ? [`Baja la deuda ${dinero(aLaDeuda)}.`] : []),
     ...(entregado ? [`Se entregan ${dinero(entregado)} (${medio?.nombre}) a ${edicion.recibidoPor.trim()}.`] : []),
+    ...chequeDeclarado(datos, edicion, entregado),
     ...(aFavor ? [`Quedan ${dinero(aFavor)} a favor del cliente.`] : []),
   ].join(' ');
 }

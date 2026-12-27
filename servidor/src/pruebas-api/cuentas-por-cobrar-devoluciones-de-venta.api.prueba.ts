@@ -188,4 +188,25 @@ describe('devolver una venta de turno con la caja ya apagada', () => {
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
     expect(await efectivoGuardado()).toBe(antes);
   });
+
+  it('con cliente y cartera sale como devolución de la cartera y baja el dinero guardado', async () => {
+    await funciones(e.cuenta.empresaId, { caja: true, cartera: true, credito: true });
+    const clienteId = await nuevoCliente(e, 'Caja Apagada Con Cliente');
+    const { ventaId, lineaId } = await ventaDeDos({ clienteId });
+    await funciones(e.cuenta.empresaId, { caja: false, cartera: true, credito: true });
+    const antes = await efectivoGuardado();
+    const pedido = pedidoDeDevolucion([{ lineaId, cantidad: '1' }], { destino: 'entregar', ...entrega() });
+
+    const devuelta = await devolver(e, ventaId, pedido);
+
+    expect(devuelta.estado, JSON.stringify(devuelta.cuerpo)).toBe(201);
+    expect(await efectivoGuardado()).toBe(antes - 10);
+    expect(
+      await comoPropietario(
+        `select d.monto from cuentas_por_cobrar.devoluciones d
+           join cuentas_por_cobrar.devoluciones_de_venta v on v.id = d.devolucion_de_venta_id where v.venta_id = $1`,
+        [ventaId],
+      ),
+    ).toEqual([{ monto: '10.00' }]);
+  });
 });

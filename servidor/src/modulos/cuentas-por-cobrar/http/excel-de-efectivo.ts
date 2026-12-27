@@ -131,8 +131,8 @@ function notasDeDirectos(reporte: ReporteDeDirectosConDineroDto) {
     const { cantidad, total } = control[clave as keyof typeof control];
     return `${nombre}: ${cantidad} por Q ${total}`;
   });
-  const { total, anulado, neto } = contadoSinCaja;
-  const contado = `Ventas de contado sin caja: ${total}; anulado en el período: ${anulado}; neto: ${neto}`;
+  const { total, anulado, devuelto, neto } = contadoSinCaja;
+  const contado = `Ventas de contado sin caja: ${total}; anulado en el período: ${anulado}; devuelto: ${devuelto}; neto: ${neto}`;
   return [
     `Del ${desde} al ${hasta}.`,
     ...notasDelTope(reporte),

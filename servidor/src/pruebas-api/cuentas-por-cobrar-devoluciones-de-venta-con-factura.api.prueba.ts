@@ -129,3 +129,70 @@ describe('devolver de una venta con factura', () => {
     expect(otroMonto.cuerpo.error?.codigo).toBe('devolucion_de_venta_invalida');
   });
 });
+
+/** La línea del libro de la factura de una venta: su documento y su concepto de ingreso. */
+async function facturaEnElLibro(ventaId: string) {
+  const [fila] = await comoPropietario<{ documento: string; concepto: string }>(
+    `select d.id as documento, l.concepto_de_ingreso_id as concepto from cuentas_por_cobrar.ventas v
+       join cuentas_por_cobrar.certificaciones_fel c on c.id = v.certificacion_id
+       join libro_de_ventas.documentos d on d.id = c.documento_de_libro_id
+       join libro_de_ventas.lineas_de_documento l on l.documento_id = d.id where v.id = $1`,
+    [ventaId],
+  );
+  return fila!;
+}
+
+const datosDe = async (ventaId: string) =>
+  (await e.dueno.get(`/api/cuentas-por-cobrar/ventas/${ventaId}/devolucion`)).cuerpo;
+
+/** Sin autorización: lo que no se puede devolver se rechaza antes de pedirla. */
+const devolverTodo = (ventaId: string, lineaId: string) =>
+  e.dueno.post(
+    devolucionesDe(ventaId),
+    pedidoDeDevolucion([{ lineaId, cantidad: '100' }], {
+      ...{ nota: nota('11200.00'), destino: 'entregar', medioId: e.medios.efectivo, recibidoPor: 'Juan' },
+    }),
+  );
+
+describe('nunca se entrega más de lo que el cliente pagó', () => {
+  it('una nota de crédito anotada a mano no se devuelve', async () => {
+    const contado = { condicion: 'contado', pagos: [{ medioId: e.medios.efectivo, monto: '11200.00' }] };
+    const { ventaId, lineaId } = await vender(contado);
+    const { documento, concepto } = await facturaEnElLibro(ventaId);
+    const manual = await e.dueno.post('/api/libro-de-ventas/documentos', {
+      ...{ tipo: 'nota_de_credito', documentoAfectadoId: documento, clienteId: e.clienteId },
+      ...{ serie: 'NCM', numero: '1', fechaEmision: HOY, destino: 'cuentas-por-cobrar' },
+      lineas: [{ conceptoDeIngresoId: concepto, total: '1120.00' }],
+    });
+    expect(manual.estado, JSON.stringify(manual.cuerpo)).toBe(201);
+
+    const datos = await datosDe(ventaId);
+    const todo = await devolverTodo(ventaId, lineaId);
+
+    expect(datos.maximoPorDevolver, JSON.stringify(datos)).toBe('10080.00');
+    expect(todo.cuerpo.error?.codigo, JSON.stringify(todo.cuerpo)).toBe('devolucion_mayor_que_lo_pagado');
+  });
+
+  it('lo retenido se avisa aparte y no se entrega', async () => {
+    const { ventaId, lineaId } = await vender();
+    const { documento } = await facturaEnElLibro(ventaId);
+    const retencion = await e.dueno.post('/api/libro-de-ventas/retenciones', {
+      ...{ documentoId: documento, regla: 'iva_sector_publico', base: '1000.00', monto: '100.00' },
+    });
+    const cobro = await e.dueno.post('/api/cuentas-por-cobrar/cobros', {
+      ...{ clienteId: e.clienteId, forma: 'solo_retenciones' },
+      retenciones: [{ retencionId: retencion.cuerpo.resultado.id }],
+    });
+    expect(cobro.estado, JSON.stringify(cobro.cuerpo)).toBe(201);
+
+    const datos = await datosDe(ventaId);
+    const todo = await devolverTodo(ventaId, lineaId);
+    const parte = await devolver(e, ventaId, diezDevueltos(lineaId));
+
+    expect(datos, JSON.stringify(datos)).toMatchObject({ retenido: '100.00', maximoPorDevolver: '11100.00' });
+    expect(todo.cuerpo.error?.codigo, JSON.stringify(todo.cuerpo)).toBe('devolucion_con_retencion');
+    expect(parte.estado, JSON.stringify(parte.cuerpo)).toBe(201);
+    expect(parte.cuerpo.avisos.join(' ')).toContain('retuvo Q100.00');
+    expect(parte.cuerpo.fechaDeLaNota).toBe(HOY);
+  });
+});
