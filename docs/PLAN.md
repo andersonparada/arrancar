@@ -8811,3 +8811,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   retenido, y lo frenado se puede pasar a la orden que una resolución favorece, con segunda persona, pago aparte y partida
   (Planilla `0169` a `0172`, sin permisos nuevos). El resto pasó a PL-EMB-2b. Falta validar la partida con el contador.
   Detalle en `docs/modulos/diseno-planilla.md` §43.17.
+- **2026-12-27 — Ventas VCJ-14 (servidor): devolver parte de una venta.** Con y sin factura, con y sin caja, segunda
+  persona, anulación, contabilidad y reportes (Ventas y cobros `0045` y `0046`; permisos `ventas.devolver` y
+  `ventas.anular-devolucion`, sin reparto a roles). Faltan las pantallas y validar las partidas con el contador. Detalle
+  en `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-14: cómo quedó el servidor».
