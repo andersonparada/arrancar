@@ -25,6 +25,9 @@ export function opcionesDeChequeras(chequeras: readonly ChequeraParaPagar[]): Op
     .sort(porTexto);
 }
 
+/** El texto de una opción sin cuántos cheques le quedan, para nombrarla dentro de una frase. */
+export const sinDisponibles = (texto: string): string => texto.replace(/ · \d+ cheques? disponibles?$/, '');
+
 /** La opción elegida si es la única; si hay varias, hay que escoger (no se adivina de dónde sale el dinero). */
 export const unicaOpcion = (opciones: readonly OpcionBuscable<string>[]): string =>
   opciones.length === 1 ? opciones[0]!.valor : '';

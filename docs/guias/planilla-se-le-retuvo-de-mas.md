@@ -16,10 +16,10 @@ Si la pensión de alimentos quedó anotada como embargo común, **no la cierre p
 
 ## Segundo: devolverlo
 
-1. En «Retenciones», donde diga **«De más»**, toque «Devolver lo retenido de más» (también está en «Resoluciones» de la orden). El sistema calcula el monto.
+1. En «Retenciones», donde diga **«De más»**, toque «Devolver lo retenido de más» (también está en «Resoluciones» de la orden). El sistema calcula el monto. Si ve la orden «En disputa» pero no ve «De más», su usuario no tiene el permiso de pedir la devolución: pídaselo al dueño o que la pida quien sí lo tiene.
 2. Escriba qué papel lo demuestra y qué pasó.
 3. **Otra persona** lo autoriza en «Autorizaciones de embargos», con el papel a la vista.
-4. En «Reintegros» del descuento, **alguien distinto de quien autorizó** lo registra, completo y en un solo pago:
+4. En «Descuentos», en el botón «Reintegros» de la orden, **alguien distinto de quien autorizó** lo registra, completo y en un solo pago:
    - si sigue trabajando, con la siguiente planilla o por el banco;
    - si ya no trabaja, por el banco (cheque o transferencia); si la empresa no usa bancos, en efectivo, con recibo firmado (imprima la «Constancia»). No tome ese efectivo de otro dinero guardado.
 

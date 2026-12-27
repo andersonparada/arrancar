@@ -6,7 +6,7 @@ import { apiDescuentos, type Descuento } from '../../servicios/descuentos.api';
 import { apiEmbargos, type ResumenDeResoluciones } from '../../servicios/embargos.api';
 import { camposDeLaClase } from './campos-de-la-clase';
 import { mostrarAdvertencias } from './avisos-de-descuentos';
-import { unicaOpcion } from '../pagos/opciones-de-medios';
+import { unicaOpcion, sinDisponibles } from '../pagos/opciones-de-medios';
 import type { usarMediosDePago } from '../pagos/usar-medios-de-pago';
 import { usarConfiguracionDeDescuentos } from './configuracion-de-descuentos';
 import {
@@ -37,7 +37,8 @@ const medioElegido = (medios: Medios, edicion: EdicionDeReintegro): string | und
     edicion.forma === 'transferencia'
       ? [medios.opcionesDeCuentas.value, edicion.cuentaBancariaId]
       : [medios.opcionesDeChequeras.value, edicion.chequeraId];
-  return opciones.find((opcion) => opcion.valor === elegido)?.texto;
+  const texto = opciones.find((opcion) => opcion.valor === elegido)?.texto;
+  return texto && sinDisponibles(texto);
 };
 
 const nuevoPara = (

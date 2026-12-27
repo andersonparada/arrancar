@@ -2,7 +2,7 @@ import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiDescuentos, type Abono, type AbonoConAdvertencias } from '../../servicios/descuentos.api';
-import { unicaOpcion } from '../pagos/opciones-de-medios';
+import { unicaOpcion, sinDisponibles } from '../pagos/opciones-de-medios';
 import type { usarMediosDePago } from '../pagos/usar-medios-de-pago';
 import { mostrarAdvertencias } from './avisos-de-descuentos';
 import {
@@ -21,7 +21,7 @@ const medioElegido = (medios: Medios, pago: EdicionDePagoDeReintegro): string =>
     pago.forma === 'transferencia'
       ? [medios.opcionesDeCuentas.value, pago.cuentaBancariaId]
       : [medios.opcionesDeChequeras.value, pago.chequeraId];
-  return opciones.find((opcion) => opcion.valor === elegido)?.texto ?? '';
+  return sinDisponibles(opciones.find((opcion) => opcion.valor === elegido)?.texto ?? '');
 };
 
 const pagoDe = (medios: Medios, reintegro: Abono): EdicionDePagoDeReintegro => ({
