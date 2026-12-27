@@ -17,6 +17,8 @@ const controles = (cambios: Partial<ControlesDeVentas> = {}): ControlesDeVentas 
   alExcederElLimiteDeCredito: 'pedir_permiso',
   arqueoCiego: 'segun_usuarios',
   toleranciaDeCierre: '1.00',
+  montoDeDevolucionSinAutorizacion: '0.00',
+  diasParaAceptarDevoluciones: null,
   ...cambios,
 });
 

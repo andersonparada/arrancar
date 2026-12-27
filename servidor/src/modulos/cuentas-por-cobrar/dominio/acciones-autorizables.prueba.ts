@@ -31,10 +31,12 @@ describe('acciones autorizables', () => {
     expect(anulaciones.map(([accion]) => accion).sort()).toEqual([
       'anular_arqueo',
       'anular_cobro_directo',
+      'anular_devolucion_de_venta',
       'anular_recibo',
       'anular_venta',
       'corregir_deposito',
       'devolver_otro_medio',
+      'devolver_venta',
     ]);
     expect(soloOtra.map(([accion]) => accion).sort()).toEqual([
       'aceptar_devolucion',

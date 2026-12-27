@@ -6,6 +6,7 @@ import { empresas } from '../../../core/cuentas/infraestructura/persistencia/emp
 import { llaveDeLoDevuelto, restriccionesDeLoDevuelto, unicoDeLoDevuelto } from './lo-devuelto.restricciones.js';
 import { largoOpcional, lista, restriccionesDeAnulacion, soloQuetzales, type Cols } from './compartido.js';
 import { ventas } from './ventas.tablas.js';
+import { llaveDeLaRebaja, restriccionDeLaRebaja, unicoDeLaRebaja } from './rebaja-interna.restricciones.js';
 
 export const ORIGENES_DE_DOCUMENTO = [
   'libro_de_ventas',
@@ -13,6 +14,7 @@ export const ORIGENES_DE_DOCUMENTO = [
   'venta_de_control',
   'sin_auxiliar',
   'cheque_rechazado',
+  'devolucion_de_venta',
 ] as const;
 export const CLASES_DE_DOCUMENTO = ['cargo', 'abono'] as const;
 export const TIPOS_DE_SALDO_INICIAL = [
@@ -38,6 +40,7 @@ export type ColumnasDeDocumento = Cols<
   | 'destino'
   | 'ventaId'
   | 'devolucionDeSaldoId'
+  | 'devolucionDeVentaId'
   | 'clase'
   | 'tipo'
   | 'clienteId'
@@ -88,6 +91,7 @@ export const llavesDeDocumento = (t: T): ForeignKeyBuilder[] => [
     foreignColumns: [ventas.id, ventas.empresaId, ventas.clienteId],
   }),
   llaveDeLoDevuelto(t),
+  llaveDeLaRebaja(t),
 ];
 
 export const unicosEIndices = (t: T) => [...unicos(t), ...indices(t)];
@@ -103,6 +107,7 @@ const unicos = (t: T) => [
   uniqueIndex('documentos_venta_vigente_unico')
     .on(t.empresaId, t.ventaId)
     .where(sql`${t.estado} = 'vigente' and ${t.ventaId} is not null`),
+  unicoDeLaRebaja(t),
   uniqueIndex('documentos_saldo_inicial_unico')
     .on(t.empresaId, t.clienteId, t.tipo, sql`coalesce(${t.serie}, '')`, t.numero)
     .where(sql`${t.origen} = 'saldo_inicial' and ${t.estado} = 'vigente'`),
@@ -144,6 +149,7 @@ export const restriccionesDeOrigen = (t: T) => [
     sql`(${t.origen} = 'venta_de_control') = (${t.tipo} = 'comprobante_interno')`,
   ),
   ...restriccionesDeLoDevuelto(t),
+  restriccionDeLaRebaja(t),
   check('documentos_clase_valida', sql`${t.clase} in (${lista(CLASES_DE_DOCUMENTO)})`),
 ];
 

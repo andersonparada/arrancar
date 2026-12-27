@@ -38,6 +38,7 @@ export type ColumnasDeMovimiento = Cols<
   | 'documentoDeInventarioId'
   | 'movimientoRelacionadoId'
   | 'pagoDeVentaId'
+  | 'devolucionDeVentaId'
   | 'claveDeIdempotencia'
   | 'hashDelContenido'
   | 'creadoEn'
@@ -51,6 +52,10 @@ type T = ColumnasDeMovimiento;
 
 const checksDeDevolucion = (t: T) => [
   check('movimientos_de_caja_pago_solo_en_devolucion', sql`${t.pagoDeVentaId} is null or ${t.tipo} = 'devolucion'`),
+  check(
+    'movimientos_de_caja_devolucion_de_venta_sola',
+    sql`${t.devolucionDeVentaId} is null or (${t.tipo} = 'devolucion' and num_nonnulls(${t.pagoDeVentaId}, ${t.movimientoRelacionadoId}) = 0)`,
+  ),
   // La devolución de una venta o de un recibo queda firme; la de un saldo a favor no lleva ninguno de los dos enlaces.
   check(
     'movimientos_de_caja_devolucion_de_anulacion_firme',

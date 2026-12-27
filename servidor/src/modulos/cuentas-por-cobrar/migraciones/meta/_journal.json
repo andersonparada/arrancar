@@ -316,6 +316,20 @@
       "when": 1798189368786,
       "tag": "0044_cxc_dg_g_salida_a_proveedor",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798397017671,
+      "tag": "0045_vcj_14_devoluciones_de_venta",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798397031848,
+      "tag": "0046_vcj_14_reglas",
+      "breakpoints": true
     }
   ]
 }

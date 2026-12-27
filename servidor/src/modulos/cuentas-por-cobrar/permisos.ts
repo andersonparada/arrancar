@@ -25,6 +25,8 @@ const PERMISOS_DE_VENTA: DefinicionPermiso[] = [
   { clave: `${P}.ventas.retrofechar`, descripcion: 'Registrar una venta con una fecha anterior a hoy' },
   { clave: `${P}.ventas.anular`, descripcion: 'Anular ventas del turno abierto' },
   { clave: `${P}.ventas.anular-turno-cerrado`, descripcion: 'Anular ventas de un turno cerrado o de un día anterior' },
+  { clave: `${P}.ventas.devolver`, descripcion: 'Registrar la devolución de parte o de toda una venta' },
+  { clave: `${P}.ventas.anular-devolucion`, descripcion: 'Anular la devolución de una venta' },
   {
     clave: `${P}.ventas.descargar-pendientes`,
     requiereModulo: 'inventarios',

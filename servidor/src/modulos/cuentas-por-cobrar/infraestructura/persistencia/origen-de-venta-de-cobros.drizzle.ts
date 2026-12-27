@@ -12,6 +12,7 @@ import { ventas } from './ventas.tablas.js';
 const CLASE_POR_ORIGEN: Partial<Record<OrigenDeDocumento, 'formal' | 'control'>> = {
   libro_de_ventas: 'formal',
   venta_de_control: 'control',
+  devolucion_de_venta: 'control',
 };
 
 const NOMBRE_DEL_VENDEDOR = sql<string | null>`nullif(trim(${usuarios.nombres} || ' ' || ${usuarios.apellidos}), '')`;

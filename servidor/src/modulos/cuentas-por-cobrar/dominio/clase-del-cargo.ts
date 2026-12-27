@@ -6,13 +6,21 @@ import type { DocumentoPorCobrar } from './documento-por-cobrar.js';
  */
 /** Lo que se le devolvió al cliente de un cheque que después rebotó (CXC-5d): no es una venta. */
 export const TIPOS_DE_DEVOLUCION: readonly string[] = ['devolucion_por_cobrar', 'devolucion_por_cobrar_de_control'];
+/** La rebaja de una venta sin factura por devolver mercadería (VCJ-14): un abono interno. */
+export const TIPO_DE_REBAJA_INTERNA = 'rebaja_interna';
 export const TIPOS_DE_CONTROL: readonly string[] = [
+  TIPO_DE_REBAJA_INTERNA,
   'comprobante_interno',
   'otro_cargo',
   'devolucion_por_cobrar_de_control',
 ];
-export const TIPOS_SIN_FACTURA: readonly string[] = ['comprobante_interno', 'otro_cargo', ...TIPOS_DE_DEVOLUCION];
-export const TIPOS_SIN_NOTAS: readonly string[] = ['otro_cargo', ...TIPOS_DE_DEVOLUCION];
+export const TIPOS_SIN_FACTURA: readonly string[] = [
+  'comprobante_interno',
+  'otro_cargo',
+  TIPO_DE_REBAJA_INTERNA,
+  ...TIPOS_DE_DEVOLUCION,
+];
+export const TIPOS_SIN_NOTAS: readonly string[] = ['otro_cargo', TIPO_DE_REBAJA_INTERNA, ...TIPOS_DE_DEVOLUCION];
 
 type ConTipo = Pick<DocumentoPorCobrar, 'tipo'>;
 

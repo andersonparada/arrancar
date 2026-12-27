@@ -20,6 +20,9 @@ export const esquemaControles = z.object({
   alExcederElLimiteDeCredito: esquemaDe(CLAVES_DE_CONTROLES.alExcederElLimiteDeCredito),
   arqueoCiego: esquemaDe(CLAVES_DE_CONTROLES.arqueoCiego),
   toleranciaDeCierre: decimalObligatorio(2),
+  /** Los dos de la devolución de ventas: si faltan, se quedan como están. */
+  montoDeDevolucionSinAutorizacion: decimalObligatorio(2).optional(),
+  diasParaAceptarDevoluciones: esquemaDe(CLAVES_DE_CONTROLES.diasParaAceptarDevoluciones).optional(),
   motivo: z.string().trim().max(500).optional(),
   /** Quien autoriza subir un tope, identificado en el momento; solo hace falta si hay otra persona con el permiso. */
   segundaPersona: esquemaSegundaPersona.optional(),

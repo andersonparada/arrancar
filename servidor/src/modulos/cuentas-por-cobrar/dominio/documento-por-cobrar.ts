@@ -1,7 +1,12 @@
 import { esDevolucionPorCobrar } from './clase-del-cargo.js';
 
 export type OrigenDeDocumento =
-  'libro_de_ventas' | 'saldo_inicial' | 'venta_de_control' | 'sin_auxiliar' | 'cheque_rechazado';
+  | 'libro_de_ventas'
+  | 'saldo_inicial'
+  | 'venta_de_control'
+  | 'sin_auxiliar'
+  | 'cheque_rechazado'
+  | 'devolucion_de_venta';
 export const CLASES_DE_DOCUMENTO = ['cargo', 'abono'] as const;
 export const ESTADOS_DE_DOCUMENTO = ['vigente', 'anulado', 'sustituido'] as const;
 export type ClaseDeDocumento = (typeof CLASES_DE_DOCUMENTO)[number];

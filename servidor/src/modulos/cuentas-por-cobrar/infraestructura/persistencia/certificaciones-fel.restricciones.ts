@@ -3,7 +3,9 @@ import { check } from 'drizzle-orm/pg-core';
 import { largo, largoOpcional, lista, type Cols } from './compartido.js';
 import { TIPOS_DE_DTE_DE_FORMA } from './formas-de-venta.tablas.js';
 
-export const ORIGENES_DE_CERTIFICACION = ['venta_formal', 'venta_de_control', 'regularizacion'] as const;
+export const ORIGENES_DE_CERTIFICACION = ['venta_formal', 'venta_de_control', 'regularizacion', 'devolucion'] as const;
+/** Los DTE que no emite la venta: la nota de crédito y la de abono de una devolución. */
+export const TIPOS_DE_DTE_DE_NOTA = ['NCRE', 'NABN'] as const;
 export const MEDIOS_DE_CERTIFICACION = ['certificador', 'transcripcion', 'importacion'] as const;
 export const VERIFICACIONES = ['sin_verificar', 'verificado', 'con_diferencias', 'no_encontrado'] as const;
 export const CAMPOS_VERIFICABLES = [
@@ -58,6 +60,18 @@ export type ColumnasDeCertificacion = Cols<
 >;
 type T = ColumnasDeCertificacion;
 
+/** La nota de una devolución es la única que lleva NCRE o NABN, y solo transcrita (VCJ-14). */
+const restriccionesDeNota = (t: T) => [
+  check(
+    'certificaciones_fel_devolucion_solo_transcrita',
+    sql`${t.origen} <> 'devolucion' or ${t.medio} = 'transcripcion'`,
+  ),
+  check(
+    'certificaciones_fel_nota_solo_en_devolucion',
+    sql`(${t.origen} = 'devolucion') = (${t.tipoDte} in (${lista(TIPOS_DE_DTE_DE_NOTA)}))`,
+  ),
+];
+
 /** Qué es la certificación y cómo llegó: transcripción, certificador o importación (§25.17.3 y §25.20). */
 export const restriccionesDeOrigen = (t: T) => [
   check('certificaciones_fel_origen_valido', sql`${t.origen} in (${lista(ORIGENES_DE_CERTIFICACION)})`),
@@ -66,6 +80,7 @@ export const restriccionesDeOrigen = (t: T) => [
     'certificaciones_fel_control_solo_transcrito',
     sql`${t.origen} <> 'venta_de_control' or ${t.medio} = 'transcripcion'`,
   ),
+  ...restriccionesDeNota(t),
   check(
     'certificaciones_fel_importacion_solo_formal',
     sql`${t.medio} <> 'importacion' or ${t.origen} = 'venta_formal'`,
@@ -86,7 +101,10 @@ export const restriccionesDeOrigen = (t: T) => [
 
 /** La identidad del DTE: tipo, formato de lo escrito y la fecha de Guatemala (contador F1). */
 export const restriccionesDeIdentidad = (t: T) => [
-  check('certificaciones_fel_tipo_dte_valido', sql`${t.tipoDte} in (${lista(TIPOS_DE_DTE_DE_FORMA)})`),
+  check(
+    'certificaciones_fel_tipo_dte_valido',
+    sql`${t.tipoDte} in (${lista([...TIPOS_DE_DTE_DE_FORMA, ...TIPOS_DE_DTE_DE_NOTA])})`,
+  ),
   largo('certificaciones_fel_serie_larga', t.serie, 20),
   largo('certificaciones_fel_numero_largo', t.numero, 20),
   largo('certificaciones_fel_nit_del_emisor_largo', t.nitDelEmisor, 20),
@@ -186,6 +204,6 @@ export const restriccionesDeAnulacionSat = (t: T) => [
 export const restriccionesDeDescarte = (t: T) => [
   check(
     'certificaciones_fel_descartada_solo_transcrita',
-    sql`${t.descartadaEn} is null or (${t.medio} = 'transcripcion' and ${t.origen} = 'venta_formal' and ${t.estadoSat} = 'vigente')`,
+    sql`${t.descartadaEn} is null or (${t.medio} = 'transcripcion' and ${t.origen} in ('venta_formal', 'devolucion') and ${t.estadoSat} = 'vigente')`,
   ),
 ];

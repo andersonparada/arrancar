@@ -10,8 +10,12 @@ import { CasoDeUsoConFuncion, exento } from '../../guardia-de-funciones.js';
 import type { AutorizacionPrevia, Autorizante } from '../../funciones/segunda-persona.js';
 import type { CredencialDeSegundaPersona } from '../../puertos/puertos-de-autorizacion.js';
 
+type DeDevoluciones = 'montoDeDevolucionSinAutorizacion' | 'diasParaAceptarDevoluciones';
+
 /** Los controles escritos; el motivo, si cambia uno auditado; y quien autoriza, si se sube un tope. */
-export type PeticionDeControles = ControlesDeVentas & {
+export type PeticionDeControles = Omit<ControlesDeVentas, DeDevoluciones> & {
+  montoDeDevolucionSinAutorizacion?: string | undefined;
+  diasParaAceptarDevoluciones?: unknown;
   motivo?: string | undefined;
   segundaPersona?: CredencialDeSegundaPersona | undefined;
 };
@@ -26,6 +30,19 @@ interface Cambio {
   subidos: TopeSubido[];
   autorizante: Autorizante | null;
 }
+
+type Escritos = Omit<PeticionDeControles, 'motivo' | 'segundaPersona'>;
+
+/** Lo que la pantalla no manda se queda como está. */
+const completar = (antes: ControlesDeVentas, escritos: Escritos): ControlesDeVentas => ({
+  ...antes,
+  ...escritos,
+  montoDeDevolucionSinAutorizacion: escritos.montoDeDevolucionSinAutorizacion ?? antes.montoDeDevolucionSinAutorizacion,
+  diasParaAceptarDevoluciones:
+    escritos.diasParaAceptarDevoluciones === undefined
+      ? antes.diasParaAceptarDevoluciones
+      : (escritos.diasParaAceptarDevoluciones as number | null),
+});
 
 /**
  * Guarda los controles de ventas y caja de la empresa (`controles.configurar`, S-23). `configuracion.gestionar` es solo de
@@ -54,10 +71,12 @@ export class GuardarControles extends CasoDeUsoConFuncion<
 
   /** Verifica la credencial solo si, según lo guardado ahora, el cambio de verdad sube un tope. */
   protected override async antesDeAbrir(operador: Operador, peticion: PeticionDeControles) {
-    const { motivo: _motivo, segundaPersona, ...controles } = peticion;
-    exigirControlesCoherentes(controles);
+    const { motivo: _motivo, segundaPersona, ...escritos } = peticion;
     const { configuracion, autorizacion } = this.dependencias;
-    const topes = topesSubidos(await configuracion.de(operador), controles);
+    const antes = await configuracion.de(operador);
+    const controles = completar(antes, escritos);
+    exigirControlesCoherentes(controles);
+    const topes = topesSubidos(antes, controles);
     if (!topes.length) return null;
     return autorizacion.preparar(operador, { accion: 'subir_tope', topes }, segundaPersona);
   }
@@ -71,10 +90,11 @@ export class GuardarControles extends CasoDeUsoConFuncion<
     peticion: PeticionDeControles,
     previa: AutorizacionPrevia | null,
   ): Promise<ControlesGuardados> {
-    const { motivo, segundaPersona: _segunda, ...despues } = peticion;
+    const { motivo, segundaPersona: _segunda, ...escritos } = peticion;
     const { candado, configuracion, autorizacion } = this.dependencias;
     await candado.tomarExclusivo();
     const antes = await configuracion.de(operador);
+    const despues = completar(antes, escritos);
     const subidos = topesSubidos(antes, despues);
     const autorizante = subidos.length ? await autorizacion.resolver(operador, previa) : null;
     await this.auditar(operador, { antes, despues, motivo, subidos, autorizante });

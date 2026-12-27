@@ -85,6 +85,27 @@ const CONTROLES_DE_EMPRESA: readonly DefinicionConfiguracion[] = [
   }),
 ];
 
+/** Devolver parte de una venta (VCJ-14): desde qué monto pide otra persona y hasta cuándo se acepta sin pedirla. */
+const CONTROLES_DE_DEVOLUCION: readonly DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.devoluciones_de_venta.monto_sin_autorizacion',
+    auditada: true,
+    descripcion:
+      'Monto devuelto de una venta (sumando sus devoluciones) hasta el cual no se pide una segunda persona. Con 0 se pide siempre.',
+    esquema: dinero,
+    predeterminado: 0,
+    niveles: ['instalacion', 'empresa'],
+  }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.devoluciones_de_venta.dias_para_aceptar',
+    descripcion:
+      'Días después de la venta en que una devolución se acepta como de costumbre; pasados, pide una segunda persona. Sin valor, no hay plazo.',
+    esquema: z.number().int().min(0).max(3650).nullable(),
+    predeterminado: null,
+    niveles: ['instalacion', 'empresa'],
+  }),
+];
+
 /** Topes de la ley que dependen de la instalación y se confirman contra el texto oficial antes de VCJ-4. */
 const TOPES_DE_INSTALACION: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
@@ -136,6 +157,7 @@ const TOPES_DE_INSTALACION: readonly DefinicionConfiguracion[] = [
 /** Variables de Ventas y cobros: solo en los niveles empresa e instalación (nunca en el de la cuenta). */
 export const configuracionDeCuentasPorCobrar: readonly DefinicionConfiguracion[] = [
   ...CONTROLES_DE_EMPRESA,
+  ...CONTROLES_DE_DEVOLUCION,
   ...TOPES_DE_INSTALACION,
   ...CONFIGURACION_DE_CARTERA,
 ];

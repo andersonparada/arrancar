@@ -23,6 +23,7 @@ import { autorizacionesDeCaja } from './autorizaciones-de-caja.tablas.js';
 import { conceptosDeCaja, mediosDePago } from './catalogos-de-caja.tablas.js';
 import { columnasDeAnulacion } from './compartido.js';
 import { pagosDeVenta } from './pagos-de-venta.tablas.js';
+import { devolucionesDeVenta } from './devoluciones-de-venta.tablas.js';
 import { esquemaCuentasPorCobrar } from './esquema.tablas.js';
 import {
   checksDeDatos,
@@ -46,6 +47,13 @@ const llaveDelPagoDevuelto = (t: T) =>
     foreignColumns: [pagosDeVenta.id, pagosDeVenta.cajaId, pagosDeVenta.empresaId],
   });
 
+const llaveDeLaVentaDevuelta = (t: T) =>
+  foreignKey({
+    name: 'movimientos_de_caja_devolucion_de_venta_fk',
+    columns: [t.devolucionDeVentaId, t.empresaId],
+    foreignColumns: [devolucionesDeVenta.id, devolucionesDeVenta.empresaId],
+  });
+
 const llavesDeCatalogo = (t: T) => [
   foreignKey({
     name: 'movimientos_de_caja_turno_fk',
@@ -63,6 +71,7 @@ const llavesDeCatalogo = (t: T) => [
     foreignColumns: [mediosDePago.id, mediosDePago.empresaId],
   }),
   llaveDelPagoDevuelto(t),
+  llaveDeLaVentaDevuelta(t),
   foreignKey({
     name: 'movimientos_de_caja_concepto_fk',
     columns: [t.conceptoId, t.empresaId],
@@ -107,6 +116,9 @@ const indicesYUnicos = (t: T) => [
   uniqueIndex('movimientos_de_caja_devolucion_de_recibo_unica')
     .on(t.movimientoRelacionadoId)
     .where(sql`${t.tipo} = 'devolucion' and ${t.estado} = 'vigente'`),
+  uniqueIndex('movimientos_de_caja_devolucion_de_venta_unica')
+    .on(t.devolucionDeVentaId, t.medioId)
+    .where(sql`${t.devolucionDeVentaId} is not null and ${t.estado} = 'vigente'`),
   index('movimientos_de_caja_turno_tipo_idx').on(t.turnoId, t.tipo),
   index('movimientos_de_caja_creado_idx').on(t.empresaId, t.creadoEn),
   index('movimientos_de_caja_en_transito_idx')
@@ -156,6 +168,8 @@ export const movimientosDeCaja = esquemaCuentasPorCobrar.table(
     movimientoRelacionadoId: uuid(),
     /** En una devolución por anular una venta: el pago de un turno ya cerrado que se devuelve. */
     pagoDeVentaId: uuid(),
+    /** En el dinero que sale por devolver parte de una venta (VCJ-14). */
+    devolucionDeVentaId: uuid(),
     claveDeIdempotencia: uuid(),
     /** El sha-256 de lo pedido con esa clave: un reintento con otro contenido se rechaza (§4.7). */
     hashDelContenido: text(),
