@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { textosDelPadre } from '../../composables/textos-por-especie';
+import { usarEspeciesHabilitadas } from '../../composables/usar-especies-habilitadas';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
@@ -13,6 +16,8 @@ defineProps<{ errores: Record<string, string>; enviando: boolean }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeServicio>({ required: true });
 const TIPOS = opcionesDeBotones(NOMBRES_DE_TIPO_DE_SERVICIO);
+const especies = usarEspeciesHabilitadas();
+const padre = computed(() => textosDelPadre(especies.value));
 </script>
 
 <template>
@@ -38,15 +43,15 @@ const TIPOS = opcionesDeBotones(NOMBRES_DE_TIPO_DE_SERVICIO);
       />
       <SelectorDeAnimal
         v-model="edicion.toroId"
-        etiqueta="Toro del hato (opcional)"
+        :etiqueta="padre.delHato"
         sexo="macho"
         texto-actual=""
         :error="errores.toroId"
       />
       <CampoTexto
         v-model="edicion.toroExterno"
-        etiqueta="Toro ajeno o pajilla (opcional)"
-        ayuda="Para un toro que no es de la empresa o el código de la pajilla. Sin toro, queda como monta en potrero."
+        :etiqueta="padre.ajeno"
+        :ayuda="padre.ayuda"
         :longitud-maxima="120"
         :error="errores.toroExterno"
       />

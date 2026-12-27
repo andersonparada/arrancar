@@ -12,6 +12,7 @@ defineProps<{
   referencias: ReferenciasDeDescarga;
   errores: Record<string, string>;
   enviando: boolean;
+  conEtiqueta?: boolean;
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeAplicacion>({ required: true });
@@ -20,7 +21,13 @@ const edicion = defineModel<EdicionDeAplicacion>({ required: true });
 <template>
   <VentanaModal :abierta="edicion.abierta" titulo="Aplicar un producto" @cerrar="emit('cerrar')">
     <form id="form-aplicacion" @submit.prevent="emit('guardar')">
-      <CamposDeAplicacion v-model="edicion" :productos="productos" :referencias="referencias" :errores="errores" />
+      <CamposDeAplicacion
+        v-model="edicion"
+        :productos="productos"
+        :referencias="referencias"
+        :errores="errores"
+        :con-etiqueta="conEtiqueta"
+      />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>

@@ -7,7 +7,8 @@ import { apiAnimales, type Animal } from '../../servicios/animales.api';
 import { apiReproduccion, type PendientesDeReproduccion } from '../../servicios/reproduccion.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
-import { CATEGORIAS_DE_CRIA_A_BUSCAR } from './crias';
+import { usarEspeciesHabilitadas } from '../usar-especies-habilitadas';
+import { categoriasDeCriaABuscar } from './crias';
 import { areteCerrado, areteNuevo, datosDeArete } from './edicion-de-arete';
 import { diagnosticoNuevo } from './edicion-de-diagnostico';
 import { partoNuevo } from './edicion-de-parto';
@@ -33,21 +34,20 @@ interface DatosDePendientes {
 const SIN_DATOS: DatosDePendientes = { reproduccion: null, crias: [], enRetiro: [] };
 
 /** Las crías del hato (hasta 1,000 de cada categoría) que siguen en él. */
-async function criasDelHato(): Promise<Animal[]> {
-  const listas = await Promise.all(
-    CATEGORIAS_DE_CRIA_A_BUSCAR.map((categoria) => apiAnimales.listar({ categoria, limite: 1000 })),
-  );
+async function criasDelHato(categorias: string[]): Promise<Animal[]> {
+  const listas = await Promise.all(categorias.map((categoria) => apiAnimales.listar({ categoria, limite: 1000 })));
   return listas.flat().filter((animal) => animal.estado === 'en_hato');
 }
 
 /** Trae lo que el usuario puede ver: lo reproductivo del servidor y las crías del hato. */
 function usarDatosDePendientes() {
   const sesion = usarSesion();
+  const especies = usarEspeciesHabilitadas();
   return usarCarga<DatosDePendientes>(
     async () => {
       const [reproduccion, crias, enRetiro] = await Promise.all([
         sesion.puede('ganaderia.reproduccion.ver') ? apiReproduccion.pendientes() : null,
-        sesion.puede('ganaderia.animales.ver') ? criasDelHato() : [],
+        sesion.puede('ganaderia.animales.ver') ? criasDelHato(categoriasDeCriaABuscar(especies.value)) : [],
         sesion.puede('ganaderia.sanidad.ver') ? apiAplicaciones.enRetiro() : [],
       ]);
       return { reproduccion, crias, enRetiro };

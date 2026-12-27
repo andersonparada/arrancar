@@ -12,6 +12,11 @@ describe('textos de animales', () => {
     expect(categoriasPara('porcino', 'hembra')).toEqual([]);
   });
 
+  it('ofrece las de ovejas y caballos con sus nombres', () => {
+    expect(categoriasPara('ovino', 'macho').map(nombreDeCategoria)).toEqual(['Borrego', 'Capón', 'Carnero', 'Cordero']);
+    expect(categoriasPara('equino', 'hembra')).toEqual(['potranca', 'yegua']);
+  });
+
   it('junta las categorías de varias especies sin repetir', () => {
     const todas = categoriasDeLasEspecies(['bovino', 'bubalino']);
     expect(new Set(todas).size).toBe(todas.length);

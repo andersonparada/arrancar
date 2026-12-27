@@ -80,10 +80,20 @@ const CATEGORIAS_BOVINAS = {
   macho: ['ternero', 'destete_macho', 'torete', 'novillo', 'toro'],
 } as const;
 
-/** Las categorías que la primera fase maneja (las mismas del servidor, que valida); las demás especies llegan con su paso. */
+const categorias = (hembra: readonly string[], macho: readonly string[]) => ({ hembra, macho });
+
+/** Las categorías de cada especie que se lleva por animal: las mismas del servidor, que valida. */
 const CATEGORIAS_POR_ESPECIE: Partial<Record<Especie, Record<Sexo, readonly string[]>>> = {
   bovino: CATEGORIAS_BOVINAS,
   bubalino: CATEGORIAS_BOVINAS,
+  ovino: categorias(['cordera', 'borrega', 'oveja'], ['cordero', 'borrego', 'capon', 'carnero']),
+  caprino: categorias(
+    ['cabrita', 'cabra_de_reemplazo', 'cabra'],
+    ['cabrito', 'macho_joven', 'castrado', 'macho_cabrio'],
+  ),
+  equino: categorias(['potranca', 'yegua'], ['potro', 'caballo', 'semental']),
+  asnal: categorias(['cria_de_burro', 'burra'], ['cria_de_burro', 'burro', 'garanon']),
+  mular: categorias(['muleto', 'mula'], ['muleto', 'macho_mular']),
 };
 
 const NOMBRES_DE_CATEGORIA: Record<string, string> = {
@@ -96,6 +106,10 @@ const NOMBRES_DE_CATEGORIA: Record<string, string> = {
   torete: 'Torete',
   novillo: 'Novillo',
   toro: 'Toro',
+  capon: 'Capón',
+  macho_cabrio: 'Macho cabrío',
+  cria_de_burro: 'Cría de burro',
+  garanon: 'Garañón',
 };
 
 /** Cómo se lee una categoría; una que no se conoce se muestra con su clave legible. */
@@ -121,3 +135,9 @@ export function categoriasDeLasEspecies(especies: readonly Especie[]): string[] 
   }
   return [...todas].sort(porNombre);
 }
+
+/** Caballos, burros y mulas pueden ir solo con su nombre; los demás llevan arete. */
+export const ayudaDelArete = (especie: Especie): string =>
+  especie === 'equino' || especie === 'asnal' || especie === 'mular'
+    ? 'Si no usa arete, déjelo vacío y escriba el nombre.'
+    : 'El número del arete de la oreja. Si todavía no lo tiene, déjelo vacío.';
