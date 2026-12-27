@@ -252,3 +252,12 @@ describe('período declarado y bloqueado', () => {
     expect(problemaDeError(delServidor)).toMatchObject({ propuesto: null, enPlazo: null });
   });
 });
+
+describe('errorDelTipo con las fechas del documento', () => {
+  it('marca la fecha de recepción o el período, según diga el servidor', () => {
+    const recepcion = error(400, 'periodo_invalido', 'La recepción es anterior.', { campo: 'fechaRecepcion' });
+    expect(errorDelTipo(recepcion)).toEqual({ fechaRecepcion: 'La recepción es anterior.' });
+    expect(problemaDeError(recepcion)).toBeNull();
+    expect(errorDelTipo(error(400, 'periodo_invalido', 'Mal.'))).toEqual({ periodo: 'Mal.' });
+  });
+});

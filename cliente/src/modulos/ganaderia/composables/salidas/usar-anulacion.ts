@@ -2,6 +2,10 @@ import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 
+/** Lo que se dice al anular sin motivo: igual en compras, ventas, bajas y traslados. */
+export const erroresSinMotivo = (motivo: string): Record<string, string> | null =>
+  motivo.trim() ? null : { motivo: 'Escriba por qué se anula (hasta 300 letras).' };
+
 /** La ventana de anular: el registro que se anula y el motivo que el operador escribe. */
 export interface EdicionDeAnulacion<T> {
   abierta: boolean;
@@ -29,7 +33,8 @@ export function usarAnulacion<T>({ anular, exito, despues }: OpcionesDeAnulacion
   async function guardar(): Promise<void> {
     const { registro, motivo } = edicion.value;
     if (!registro) return;
-    if (!motivo.trim()) return void (errores.value = { motivo: 'Escriba por qué se anula (hasta 300 letras).' });
+    const falta = erroresSinMotivo(motivo);
+    if (falta) return void (errores.value = falta);
     if (!(await enviar(() => anular(registro, motivo.trim())))) return;
     usarAvisos().exito(exito(registro));
     edicion.value.abierta = false;

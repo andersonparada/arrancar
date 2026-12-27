@@ -8849,3 +8849,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   error y avisa; el peso en libras vuelve igual; «DV-1»; texto al anular una devolución; «Agregar varios»; precio de la
   venta de ganado en la unidad del peso; fechas y cantidades legibles en los mensajes. Sin migraciones ni permisos.
   Detalle en `docs/modulos/lista-primer-cliente-finca.md`, «DETALLES-7».
+- **2026-12-27 — DETALLES-8.** Errores en su campo y modo oscuro (venta y compra de ganado, factura, autorizaciones,
+  devolución, traslado, configuración en blanco y contraste del texto secundario). Sin migraciones ni permisos. Detalle
+  en `docs/modulos/lista-primer-cliente-finca.md`, «DETALLES-8».

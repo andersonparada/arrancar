@@ -45,9 +45,16 @@ export function textoDelValor(
   return formato ? formato(valor) : textoSegunControl(control, valor);
 }
 
-/** Sin nada escrito o elegido no se guarda: el nivel sigue heredando. Un número vacío no es un cero, ni hay fecha vacía. */
-export const hayAlgoQueGuardar = ({ control }: VariableConfiguracion, borrador: unknown) =>
-  !sinValor(borrador) && !(['numero', 'fecha'].includes(control.tipo) && borrador === '');
+/** Un número o una fecha que se borró a mano. */
+export const quedoVacio = ({ control }: VariableConfiguracion, borrador: unknown) =>
+  ['numero', 'fecha'].includes(control.tipo) && borrador === '';
+
+/**
+ * Sin nada escrito o elegido no se guarda: el nivel sigue heredando. Un número o una fecha borrados a mano solo se
+ * guardan si la variable admite quedar en blanco (un número vacío no es un cero).
+ */
+export const hayAlgoQueGuardar = (variable: VariableConfiguracion, borrador: unknown) =>
+  !sinValor(borrador) && (!quedoVacio(variable, borrador) || !!variable.admiteBlanco);
 
 /** Marca o desmarca una opción; la lista queda en el orden en que la declara el servidor. */
 export function alternarOpcion(

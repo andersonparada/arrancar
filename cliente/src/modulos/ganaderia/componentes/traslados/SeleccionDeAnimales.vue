@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, useId } from 'vue';
 import { X } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -17,9 +17,10 @@ import { usarBusquedaParaElegir, type LimitesDeBusqueda } from '../../composable
  * Elegir animales sueltos: se escribe el arete (teclado numérico), se marcan en la lista y quedan a la vista abajo
  * para quitarlos. «Elegir los que se ven» sirve para mover un grupo que ya se filtró.
  */
-const props = defineProps<{ limites: LimitesDeBusqueda }>();
+const props = defineProps<{ limites: LimitesDeBusqueda; error?: string | undefined }>();
 const elegidos = defineModel<AnimalElegible[]>({ required: true });
 
+const idDelError = useId();
 const texto = ref('');
 const { resultados, cargando, hayMas, buscar } = usarBusquedaParaElegir(() => props.limites, texto);
 onMounted(buscar);
@@ -52,31 +53,42 @@ const ubicacion = (animal: AnimalElegible) =>
       </BotonBase>
     </div>
 
-    <ul
-      class="max-h-72 divide-y divide-tierra-200 overflow-y-auto rounded-xl border border-tierra-200 dark:divide-tierra-700 dark:border-tierra-700"
+    <!-- Marcada como campo, para que al no poder guardar el foco vaya a la primera casilla. -->
+    <div
+      role="group"
+      aria-label="Lista de animales"
+      :aria-invalid="!!error && !elegidos.length"
+      :aria-describedby="error && !elegidos.length ? idDelError : undefined"
     >
-      <li v-for="animal in resultados" :key="animal.id">
-        <label
-          class="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-tierra-50 dark:hover:bg-tierra-800"
-        >
-          <input
-            type="checkbox"
-            class="size-5 shrink-0 accent-campo-600"
-            :checked="estaElegido(elegidos, animal.id)"
-            @change="elegidos = alternarAnimal(elegidos, animal)"
-          />
-          <span class="min-w-0">
-            <span class="block truncate font-medium">{{ rotuloDeAnimal(animal) }}</span>
-            <span class="block truncate text-xs text-tierra-500">
-              {{ nombreDeCategoria(animal.categoria) }} · {{ ubicacion(animal) }}
+      <ul
+        class="max-h-72 divide-y divide-tierra-200 overflow-y-auto rounded-xl border border-tierra-200 dark:divide-tierra-700 dark:border-tierra-700"
+      >
+        <li v-for="animal in resultados" :key="animal.id">
+          <label
+            class="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-tierra-50 dark:hover:bg-tierra-800"
+          >
+            <input
+              type="checkbox"
+              class="size-5 shrink-0 accent-campo-600"
+              :checked="estaElegido(elegidos, animal.id)"
+              @change="elegidos = alternarAnimal(elegidos, animal)"
+            />
+            <span class="min-w-0">
+              <span class="block truncate font-medium">{{ rotuloDeAnimal(animal) }}</span>
+              <span class="block truncate text-xs text-tierra-500">
+                {{ nombreDeCategoria(animal.categoria) }} · {{ ubicacion(animal) }}
+              </span>
             </span>
-          </span>
-        </label>
-      </li>
-      <li v-if="!resultados.length && !cargando" class="px-3 py-6 text-center text-sm text-tierra-500">
-        Ningún animal coincide. Pruebe con otro arete.
-      </li>
-    </ul>
+          </label>
+        </li>
+        <li v-if="!resultados.length && !cargando" class="px-3 py-6 text-center text-sm text-tierra-500">
+          Ningún animal coincide. Pruebe con otro arete.
+        </li>
+      </ul>
+    </div>
+    <p v-if="error && !elegidos.length" :id="idDelError" class="text-sm text-red-700 dark:text-red-400" role="alert">
+      {{ error }}
+    </p>
 
     <div v-if="elegidos.length" aria-label="Animales elegidos">
       <p class="mb-1 text-sm font-medium">Elegidos: {{ elegidos.length }}</p>

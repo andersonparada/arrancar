@@ -93,6 +93,15 @@ describe('exigirPeriodoValido', () => {
     expect(() => exigirPeriodoValido({ ...fechas, ...cambios })).toThrow(PeriodoInvalido);
   });
 
+  it('dice qué campo del formulario marcar', () => {
+    expect(() => exigirPeriodoValido({ ...fechas, fechaDeRecepcion: '2026-01-14' })).toThrow(
+      expect.objectContaining({ detalles: { campo: 'fechaRecepcion' } }),
+    );
+    expect(() => exigirPeriodoValido({ ...fechas, periodo: '2025-12-01' })).toThrow(
+      expect.objectContaining({ detalles: { campo: 'periodo' } }),
+    );
+  });
+
   it('la nota de crédito va exactamente en su mes de recepción', () => {
     expect(() =>
       exigirPeriodoValido({

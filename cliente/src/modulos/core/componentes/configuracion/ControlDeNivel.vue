@@ -28,8 +28,11 @@ const textoHeredado = computed(() => {
   const formato = formatoDeConfiguracion(modulosCliente, props.variable.clave);
   return `Heredado: ${textoDelValor(props.variable, heredado.value, formato)}`;
 });
-/** La nota solo aparece mientras el nivel hereda. */
-const nota = computed(() => (valor.value === null ? textoHeredado.value : undefined));
+/** La nota solo aparece sin valor escrito: dice qué se hereda, o que el nivel quedó guardado en blanco. */
+const nota = computed(() => {
+  if (valor.value !== null) return undefined;
+  return props.variable.valores[props.nivel] === null ? 'Guardado en blanco.' : textoHeredado.value;
+});
 const opciones = computed(() => {
   const { control } = props.variable;
   if (control.tipo !== 'opcion') return [];

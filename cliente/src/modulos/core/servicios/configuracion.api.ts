@@ -25,6 +25,8 @@ export interface VariableConfiguracion {
   origen: NivelConfiguracion | 'predeterminado';
   /** Cambiarla exige un motivo, que queda en la auditoría. */
   auditada: boolean;
+  /** Se puede guardar vacía (sin valor), que no es lo mismo que heredar. */
+  admiteBlanco?: boolean;
 }
 
 export class ApiConfiguracion {

@@ -157,6 +157,7 @@ describe('catálogo de opciones', () => {
     const formato = await variable('core.regional.formato_fecha');
 
     expect(zona.control).toEqual({ tipo: 'texto' });
+    expect(zona.admiteBlanco).toBe(false);
     expect(formato.control).toEqual({
       tipo: 'opcion',
       opciones: [

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
@@ -6,8 +7,10 @@ import type { Reparto } from '../../composables/devoluciones-de-venta/dinero-de-
 import type { EdicionDeLaDevolucion } from '../../composables/devoluciones-de-venta/edicion-de-devolucion-de-venta';
 
 /** A dónde va el dinero: primero la deuda de la venta; lo que sobra se entrega o queda a favor. */
-defineProps<{ reparto: Reparto; pagadaConCheque: boolean; errores: Record<string, string> }>();
+const props = defineProps<{ reparto: Reparto; pagadaConCheque: boolean; errores: Record<string, string> }>();
 const edicion = defineModel<EdicionDeLaDevolucion>({ required: true });
+/** El aviso de lo que falta elegir se quita al elegir. */
+const errorDelDestino = computed(() => (props.reparto.destino ? undefined : props.errores.destino));
 const dinero = (centavos: number) => formatearMonto(centavosATexto(centavos));
 const OPCIONES = {
   entregar: { texto: 'Entregar el dinero', ayuda: 'Se le devuelve ahora.' },
@@ -48,6 +51,7 @@ const OPCIONES = {
           name="destino-del-sobrante"
           :value="opcion"
           :checked="reparto.destino === opcion"
+          :aria-invalid="!!errorDelDestino"
           @change="edicion.destino = opcion"
         />
         <span>
@@ -56,6 +60,6 @@ const OPCIONES = {
         </span>
       </label>
     </fieldset>
-    <p v-if="errores.destino" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ errores.destino }}</p>
+    <p v-if="errorDelDestino" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ errorDelDestino }}</p>
   </TarjetaBase>
 </template>

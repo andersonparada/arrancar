@@ -27,6 +27,8 @@ export interface VariableDto {
   origen: OrigenValor;
   /** Cambiarla exige un motivo (`motivo` en el cuerpo del PUT o en la query del DELETE). */
   auditada: boolean;
+  /** El esquema acepta `null`: se puede guardar vacía, que no es lo mismo que heredar. */
+  admiteBlanco: boolean;
 }
 
 /** Para quién se consulta o cambia la configuración. */

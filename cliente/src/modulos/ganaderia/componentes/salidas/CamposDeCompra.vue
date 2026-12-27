@@ -160,7 +160,7 @@ const incluyeIva = computed<string | null>({
       </div>
       <FilasDeAnimalesComprados
         v-model="edicion.animales"
-        :error="errores.animales"
+        :errores="errores"
         :con-nombre="conNombre"
         :clases="clases"
         @agregar="(cantidad, clase) => emit('agregar', cantidad, clase)"

@@ -22,7 +22,9 @@ export function exigirBorradorValido(
 ): void {
   const { fechaRecepcion, periodo, documentoAfectadoId } = cambios;
   if (fechaRecepcion && fechaRecepcion < dte.fechaEmision) {
-    throw new BorradorDeDteInvalido('La fecha de recepción no puede ser anterior a la fecha de emisión.');
+    throw new BorradorDeDteInvalido('La fecha de recepción no puede ser anterior a la fecha de emisión.', {
+      campo: 'fechaRecepcion',
+    });
   }
   if (periodo && (periodo !== primerDiaDelMes(periodo) || periodo < primerDiaDelMes(dte.fechaEmision))) {
     throw new BorradorDeDteInvalido(

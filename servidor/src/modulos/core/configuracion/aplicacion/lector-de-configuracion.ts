@@ -84,6 +84,7 @@ export class LectorDeConfiguracion {
       efectivo: valor,
       origen,
       auditada: definicion.auditada === true,
+      admiteBlanco: definicion.esquema.safeParse(null).success,
     };
   }
 }

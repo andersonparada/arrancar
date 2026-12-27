@@ -84,6 +84,13 @@ describe('registrar un documento', () => {
     expect(registrado.cuerpo.documento).toEqual({ ...previa.cuerpo.documento, id: registrado.cuerpo.documento.id });
   });
 
+  it('una recepción anterior a la emisión marca la fecha de recepción', async () => {
+    const respuesta = await registrar({ fechaEmision: '2026-03-10', fechaRecepcion: '2026-03-09' });
+
+    expect(respuesta.estado).toBe(400);
+    expect(respuesta.cuerpo.error).toMatchObject({ codigo: 'periodo_invalido', detalles: { campo: 'fechaRecepcion' } });
+  });
+
   it('un documento repetido en la empresa responde con el enlace al ya registrado', async () => {
     const solicitud = documentoDePrueba(escenario);
     const primero = await escenario.cuenta.propietario.post(RUTA_DOCUMENTOS, solicitud);

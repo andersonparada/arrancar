@@ -5,11 +5,11 @@ import type { AnulacionDeRegistro } from '../../../dominio/anulacion-de-registro
 import { avisosFiscalesDeBaja } from '../../../dominio/avisos-fiscales-de-baja.js';
 import { Baja, type DatosDeBaja } from '../../../dominio/baja.js';
 import { AnimalDadoDeBaja } from '../../../dominio/errores-de-lotes.js';
-import { BajaAnteriorAUnMovimiento, DevolucionSoloDeGanadoAjeno } from '../../../dominio/errores-de-salidas.js';
+import { DevolucionSoloDeGanadoAjeno } from '../../../dominio/errores-de-salidas.js';
 import { BajaAnulada, BajaRegistrada } from '../../../dominio/eventos-de-salidas.js';
 import { soporteDeBaja } from '../../../dominio/soporte-de-baja.js';
 import type { CausaDeBaja, TipoDeBaja } from '../../../dominio/tipos-de-salida.js';
-import { exigirDentroDeLaVida } from '../../../dominio/vida-del-animal.js';
+import { exigirSalidaTrasElAlta, exigirSalidaTrasElUltimoMovimiento } from '../../../dominio/salida-tras-el-alta.js';
 import type { AvisoDeSalida } from '../../dto/compra.dto.js';
 import { animalExistente } from '../animales/dependencias-de-animales.js';
 import { AutorizadorDeRetiroDeCarne } from './autorizador-de-retiro-de-carne.js';
@@ -106,14 +106,13 @@ export class SalidasDelHato {
   private async animalQueSale(salida: SalidaPedida): Promise<Animal> {
     const { animales, vida } = this.dependencias;
     const animal = await animalExistente(animales, salida.animalId);
-    const { estado, fechaDeAlta, propiedad } = animal.instantanea();
+    const { estado, propiedad } = animal.instantanea();
     if (estado !== 'en_hato') throw new AnimalDadoDeBaja('El animal ya salió del hato.');
-    exigirDentroDeLaVida(salida.fecha, { fechaDeAlta }, 'La baja');
+    exigirSalidaTrasElAlta(salida, animal.instantanea());
     if (salida.tipo === 'devolucion_al_propietario' && propiedad !== 'de_tercero')
       throw new DevolucionSoloDeGanadoAjeno('Solo se devuelve al propietario el ganado que no es de la empresa.');
     const ultimo = await vida.ultimoMovimiento(salida.animalId);
-    if (salida.fecha < ultimo)
-      throw new BajaAnteriorAUnMovimiento(`La baja no puede ser anterior al ${ultimo}, último movimiento del animal.`);
+    exigirSalidaTrasElUltimoMovimiento(salida, animal.instantanea(), ultimo);
     return animal;
   }
 
