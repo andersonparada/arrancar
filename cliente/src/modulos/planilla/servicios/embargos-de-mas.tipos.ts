@@ -49,16 +49,18 @@ export interface DevolucionRevisada {
   huellaDeLoRevisado: string;
 }
 
-export interface CorreccionDeLaClase {
+export interface ConRespaldo {
   documentoDeRespaldo: string;
   motivo: string;
 }
 
-export interface CorreccionDeLoQuePide extends CorreccionDeLaClase {
+export interface CorreccionDeLoQuePide extends ConRespaldo {
   forma: Extract<FormaDeDescuento, 'cuota' | 'porcentaje' | 'monto_mensual'>;
   cuota: string | null;
   porcentaje: string | null;
   montoTotal: string | null;
   enLaLiquidacion: MedidaEnLaLiquidacion | null;
   montoEnLaLiquidacion: string | null;
+  /** `null` deja la que la orden tiene. */
+  alcanzaIndemnizacion: boolean | null;
 }

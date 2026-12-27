@@ -1,7 +1,8 @@
 /** Lo que se muestra antes de autorizar una liberación, y qué liberaciones se pueden autorizar juntas. */
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
-import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Autorizacion, DetalleDeAutorizacion, LoRevisado } from '../../servicios/embargos.tipos';
+import type { ClaseRevisada } from '../../servicios/embargos-de-clase.tipos';
 import type { DevolucionRevisada } from '../../servicios/embargos-de-mas.tipos';
 import { detallesDeLaResolucion } from './detalles-de-autorizacion';
 import { porQueNoLaResuelve } from './textos-de-autorizaciones';
@@ -11,6 +12,27 @@ import { NOMBRES_DE_ENTREGA } from './textos-del-oficio';
 export const esDevolucionRevisada = (
   revisado: NonNullable<DetalleDeAutorizacion['loRevisado']>,
 ): revisado is DevolucionRevisada => 'lineas' in revisado;
+
+export const esClaseRevisada = (
+  revisado: NonNullable<DetalleDeAutorizacion['loRevisado']>,
+): revisado is ClaseRevisada => 'aClase' in revisado;
+
+/** Lo retenido por la orden y a dónde fue, y a quién se le entrega hoy. */
+export function detallesDeLaClaseRevisada(revisado: ClaseRevisada): DetalleDeRegistro[] {
+  const { entregaOrdenada, receptorOrdenado, cuentaDeEntrega, beneficiarioNombre } = revisado;
+  return [
+    { etiqueta: 'Expediente', valor: revisado.expediente ?? '—' },
+    { etiqueta: 'Oficio', valor: revisado.oficioNumero ?? 'sin número' },
+    { etiqueta: 'Beneficiario', valor: beneficiarioNombre ?? 'No consta', largo: true },
+    { etiqueta: 'Se entrega', valor: entregaOrdenada ? NOMBRES_DE_ENTREGA[entregaOrdenada] : 'No lo dice' },
+    { etiqueta: 'Quién recibe', valor: receptorOrdenado ?? 'El beneficiario', largo: true },
+    ...(cuentaDeEntrega ? [{ etiqueta: 'Cuenta', valor: cuentaDeEntrega }] : []),
+    { etiqueta: 'Retenido', valor: formatearMonto(revisado.retenido) },
+    { etiqueta: 'Entregado', valor: formatearMonto(revisado.entregado) },
+    { etiqueta: 'Sin entregar', valor: formatearMonto(revisado.sinEntregar) },
+    { etiqueta: 'Devuelto al trabajador', valor: formatearMonto(revisado.devuelto) },
+  ];
+}
 
 export function detallesDeLoRevisado(revisado: LoRevisado): DetalleDeRegistro[] {
   const { entregaOrdenada, receptorOrdenado, cuentaDeEntrega, fijadoPorNombre, periodoDesde, periodoHasta } = revisado;

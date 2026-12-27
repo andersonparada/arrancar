@@ -12,8 +12,9 @@ import {
   YA_NO_SIRVE,
 } from '../../composables/embargos/textos-de-autorizaciones';
 import { NOMBRES_DE_CAUSA } from '../../composables/embargos/retenido-de-mas';
-import { esDevolucionRevisada, rotulosDeLaDecision } from '../../composables/embargos/lo-revisado';
+import { esClaseRevisada, esDevolucionRevisada, rotulosDeLaDecision } from '../../composables/embargos/lo-revisado';
 import type { DetalleDeAutorizacion } from '../../servicios/embargos.tipos';
+import LoRevisadoDeClase from './LoRevisadoDeClase.vue';
 import LoRevisadoDeDevolucion from './LoRevisadoDeDevolucion.vue';
 import LoRevisadoDeLiberacion from './LoRevisadoDeLiberacion.vue';
 import OtrasOrdenes from './OtrasOrdenes.vue';
@@ -64,6 +65,7 @@ const aviso = computed(() => avisoDeFirmeza(solicitud.value.tipo, props.detalle.
     </p>
     <template v-if="detalle.loRevisado">
       <LoRevisadoDeDevolucion v-if="esDevolucionRevisada(detalle.loRevisado)" :revisado="detalle.loRevisado" />
+      <LoRevisadoDeClase v-else-if="esClaseRevisada(detalle.loRevisado)" :revisado="detalle.loRevisado" />
       <LoRevisadoDeLiberacion v-else :revisado="detalle.loRevisado" :titulo="rotulos.entrega" />
     </template>
     <table v-if="cambios.length" class="w-full table-fixed text-left">

@@ -14,6 +14,8 @@ import {
   preguntaPorLaCaja,
   ayudaDelCierre,
   eligeResolucion,
+  preguntaPorLaPension,
+  AVISO_DE_LA_PENSION,
   type EdicionDeCierre,
 } from '../../composables/descuentos/cierre-de-descuento';
 import type { TratamientosDeCondonacion } from '../../composables/descuentos/condonacion-de-descuento';
@@ -94,6 +96,14 @@ const resumen = computed(() =>
         <template v-if="edicion.porErrorDeRegistro">
           <p class="text-sm">{{ AYUDA_DEL_ERROR_DE_REGISTRO }}</p>
           <p class="text-sm">{{ ANTES_DEL_ERROR_DE_REGISTRO }}</p>
+          <template v-if="preguntaPorLaPension(edicion)">
+            <p class="text-sm" role="alert">{{ AVISO_DE_LA_PENSION }}</p>
+            <label class="flex min-h-11 items-center gap-2 text-sm">
+              <input v-model="edicion.noEraPension" type="checkbox" class="size-4" />
+              No es una pensión anotada como embargo común
+            </label>
+            <p v-if="errores.noEraPension" class="text-sm text-red-600" role="alert">{{ errores.noEraPension }}</p>
+          </template>
         </template>
       </div>
       <ElegirResolucion

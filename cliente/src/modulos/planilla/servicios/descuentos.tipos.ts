@@ -94,6 +94,8 @@ export interface Descuento extends DatosParaCorregir, EstadoDeLaPersona {
   estado: EstadoDeDescuento;
   /** Por qué terminó una planilla aprobada: cubrió su monto total o acabó la relación laboral (embargos). */
   terminadoPor: 'cubierto' | 'fin_de_la_relacion' | null;
+  /** Una planilla aprobada ya la usó, aunque no haya retenido nada. */
+  aplicado?: boolean;
   motivo: string | null;
   formaDePago: FormaDePagoDeAnticipo | 'efectivo_de_retiro' | null;
   /** Solo al pedir un anticipo en efectivo: salió del dinero guardado. */

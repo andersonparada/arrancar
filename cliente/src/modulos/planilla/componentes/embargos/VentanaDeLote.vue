@@ -3,7 +3,11 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { detallesDeLaResolucionDelLote, esDevolucionRevisada } from '../../composables/embargos/lo-revisado';
+import {
+  detallesDeLaResolucionDelLote,
+  esClaseRevisada,
+  esDevolucionRevisada,
+} from '../../composables/embargos/lo-revisado';
 import { casillaDeAutorizar } from '../../composables/embargos/casilla-de-autorizar';
 import type { usarLoteDeLiberaciones } from '../../composables/embargos/usar-lote-de-liberaciones';
 import LoRevisadoDeLiberacion from './LoRevisadoDeLiberacion.vue';
@@ -26,7 +30,10 @@ const { abierta, detalles, marcadas, enviando } = props.pantalla;
           {{ autorizacion.trabajadorNombre }}: {{ formatearMonto(autorizacion.monto) }}
         </p>
         <p class="wrap-break-word">Pidió {{ autorizacion.solicitadaPorNombre }}: {{ autorizacion.motivo }}</p>
-        <LoRevisadoDeLiberacion v-if="loRevisado && !esDevolucionRevisada(loRevisado)" :revisado="loRevisado" />
+        <LoRevisadoDeLiberacion
+          v-if="loRevisado && !esDevolucionRevisada(loRevisado) && !esClaseRevisada(loRevisado)"
+          :revisado="loRevisado"
+        />
         <label class="flex min-h-11 items-start gap-2">
           <input v-model="marcadas" type="checkbox" class="mt-1 size-4" :value="autorizacion.id" />
           {{ casillaDeAutorizar(autorizacion) }}

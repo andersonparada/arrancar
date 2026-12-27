@@ -19,7 +19,8 @@ import {
   type CorreccionDeLaOrden,
   type ParteDeLaOrden,
 } from './correccion-de-la-orden';
-import { correccionDeClase, correccionDeLoQuePide } from './correccion-de-lo-que-se-retiene';
+import { correccionDeClase } from './correccion-de-clase';
+import { correccionDeLoQuePide } from './correccion-de-lo-que-se-retiene';
 import { FALTA_QUE_TRAE } from './edicion-del-oficio';
 import { ENLACE_A_LA_BANDEJA, QUEDA_POR_AUTORIZAR, quedaPorAutorizar } from './resultado-por-autorizar';
 
@@ -28,7 +29,13 @@ export interface VentanaDeCorreccion extends CorreccionDeLaOrden {
   resoluciones: ResolucionDeLaOrden[];
 }
 
-const SIN_ESCRIBIR = { motivo: '', resolucionId: null, documentoDeRespaldo: '', quePaso: null } as const;
+const SIN_ESCRIBIR = {
+  motivo: '',
+  resolucionId: null,
+  documentoDeRespaldo: '',
+  quePaso: null,
+  indemnizacion: null,
+} as const;
 
 interface Contexto {
   nombreDe: (trabajadorId: string) => string;
@@ -66,7 +73,8 @@ function avisar(
   { advertencias }: DescuentoConAdvertencias,
 ): void {
   const enlace = quedaPorAutorizar(advertencias) ? ENLACE_A_LA_BANDEJA : undefined;
-  avisos.exito(mensajeDeLaCorreccion(parte, advertencias), enlace);
+  const mensaje = mensajeDeLaCorreccion(parte, advertencias);
+  if (mensaje) avisos.exito(mensaje, enlace);
   mostrarAdvertencias(
     avisos,
     advertencias?.filter(({ codigo }) => codigo !== QUEDA_POR_AUTORIZAR),

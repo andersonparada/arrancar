@@ -2,7 +2,11 @@
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { estaFrenada } from '../../composables/retenciones/grupos-de-retencion';
-import { explicacionesDeLaLinea, sePuedePedirLiberacion } from '../../composables/retenciones/textos-de-retenciones';
+import {
+  explicacionesDeLaLinea,
+  sePuedePedirLiberacion,
+  textoDeLiberar,
+} from '../../composables/retenciones/textos-de-retenciones';
 import type { LineaDeMas } from '../../servicios/embargos-de-mas.tipos';
 import type { Retencion } from '../../servicios/retenciones.tipos';
 import AvisoDeDeMas from './AvisoDeDeMas.vue';
@@ -35,7 +39,7 @@ const emit = defineEmits<{ liberar: []; devolver: [] }>();
       v-permiso="'planilla.retenciones.solicitar_liberacion'"
       class="contents"
     >
-      <BotonBase variante="secundario" @click="emit('liberar')">Pedir liberación</BotonBase>
+      <BotonBase variante="secundario" @click="emit('liberar')">{{ textoDeLiberar(linea) }}</BotonBase>
     </span>
   </li>
 </template>

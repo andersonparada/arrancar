@@ -3,6 +3,7 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import AccionesDeLaFicha from '../componentes/orden/AccionesDeLaFicha.vue';
+import CambiosDeClase from '../componentes/orden/CambiosDeClase.vue';
 import HistoriaDeLaOrden from '../componentes/orden/HistoriaDeLaOrden.vue';
 import SeccionDeAutorizaciones from '../componentes/orden/SeccionDeAutorizaciones.vue';
 import SeccionDeInformes from '../componentes/orden/SeccionDeInformes.vue';
@@ -37,6 +38,7 @@ const volver = volverDeLaOrden(usarRutaAnterior());
       @informe="atajos.anotarInforme"
       @confirmar-anulacion="ficha.confirmarAnulacion(orden)"
     />
+    <CambiosDeClase v-if="ficha.ve.verMontos" :descuento-id="orden.id" :clase="orden.clase" />
     <SolicitudesPendientes :pendientes="orden.solicitudesPendientes" />
     <DatosDelRegistro :detalles="detallesDeLaOrden(orden, persona)" />
     <SeccionDeLaFicha v-if="datos.resumen" titulo="Resoluciones del juzgado">

@@ -1,6 +1,6 @@
 /**
- * Corregir con otra persona lo que una planilla ya aplicó: lo que se retiene, o que no eran alimentos sino un embargo
- * común. Solo cuando el oficio siempre lo dijo así; lo que el juez cambió va con la orden que continúa.
+ * Corregir con otra persona lo que una planilla ya aplicó: lo que se retiene, o la clase (alimentos o embargo común).
+ * Solo cuando el oficio siempre lo dijo así; lo que el juez cambió va con la orden que continúa.
  */
 import { formatearCantidad, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
@@ -8,7 +8,7 @@ import type { CorreccionDeLoQuePide } from '../../servicios/embargos-de-mas.tipo
 import type { Descuento } from '../../servicios/descuentos.tipos';
 import { estaPendiente } from '../descuentos/detalles-del-embargo';
 import type { EdicionDeDescuento } from '../descuentos/edicion-de-descuento';
-import { erroresEnLaLiquidacion } from '../descuentos/edicion-en-la-liquidacion';
+import { camposDeLaMedida, erroresEnLaLiquidacion } from '../descuentos/edicion-en-la-liquidacion';
 
 export type QuePaso = 'siempre' | 'juez' | null;
 
@@ -17,10 +17,16 @@ export const EL_JUEZ_LO_CAMBIO =
 
 const YA_PEDIDO = 'Ya se pidió este cambio y espera a otra persona: resuélvalo o retírelo antes.';
 
-const aplicada = ({ descontado, estado, terminadoPor }: Descuento): boolean =>
-  Number(descontado ?? 0) > 0 && (estado === 'vigente' || (estado === 'terminado' && terminadoPor === 'cubierto'));
+const aplicada = ({ aplicado, descontado, estado, terminadoPor }: Descuento): boolean =>
+  (aplicado ?? Number(descontado ?? 0) > 0) &&
+  (estado === 'vigente' || (estado === 'terminado' && terminadoPor === 'cubierto'));
 
-/** Las partes que solo aparecen en una orden que ya retuvo dinero. */
+const DE_LA_CLASE = {
+  embargo_alimentos: { texto: 'No eran alimentos: es un embargo común', boton: 'No eran alimentos' },
+  embargo_comun: { texto: 'Sí eran alimentos: es una pensión', boton: 'Sí eran alimentos: es una pensión' },
+};
+
+/** Las partes que solo aparecen en una orden que una planilla ya usó. */
 export function partesDeLoRetenido(descuento: Descuento) {
   if (!aplicada(descuento)) return [];
   const bloqueo = (tipo: 'corregir_lo_que_pide' | 'corregir_clase') =>
@@ -30,13 +36,9 @@ export function partesDeLoRetenido(descuento: Descuento) {
     texto: 'Lo que se retiene (cuota, porcentaje o total)',
     bloqueo: bloqueo('corregir_lo_que_pide'),
   };
-  if (descuento.clase !== 'embargo_alimentos' || descuento.orden?.ordenOriginalId) return [loQuePide];
-  const clase = {
-    valor: 'clase' as const,
-    texto: 'No eran alimentos: es un embargo común',
-    bloqueo: bloqueo('corregir_clase'),
-  };
-  return [loQuePide, clase];
+  const deClase = DE_LA_CLASE[descuento.clase as keyof typeof DE_LA_CLASE];
+  if (!deClase || descuento.orden?.ordenOriginalId) return [loQuePide];
+  return [loQuePide, { valor: 'clase' as const, ...deClase, bloqueo: bloqueo('corregir_clase') }];
 }
 
 export interface EdicionDeLoRetenido {
@@ -48,13 +50,14 @@ export interface EdicionDeLoRetenido {
 
 const ES_MONTO = /^\d+(\.\d{1,2})?$/;
 const limpio = (texto: string): string => sinMiles(texto.trim());
-const esPositivo = (texto: string): boolean => ES_MONTO.test(limpio(texto)) && Number(limpio(texto)) > 0;
+const ES_PORCENTAJE = /^\d+(\.\d{1,4})?$/;
+const esPositivo = (texto: string, forma = ES_MONTO): boolean => forma.test(limpio(texto)) && Number(limpio(texto)) > 0;
 
 function erroresDeLoEscrito(edicion: EdicionDeDescuento): Record<string, string> {
   const errores: Record<string, string> = {};
   if (edicion.forma === 'porcentaje') {
-    if (!esPositivo(edicion.porcentaje) || Number(limpio(edicion.porcentaje)) > 100) {
-      errores.porcentaje = 'Escriba el porcentaje, mayor que cero y hasta 100.';
+    if (!esPositivo(edicion.porcentaje, ES_PORCENTAJE) || Number(limpio(edicion.porcentaje)) > 100) {
+      errores.porcentaje = 'Escriba el porcentaje, mayor que cero y hasta 100, con hasta cuatro decimales.';
     }
   } else if (!esPositivo(edicion.cuota)) {
     errores.cuota = 'Escriba la cuota, mayor que cero, por ejemplo 500.00.';
@@ -75,7 +78,7 @@ function erroresDelFiniquito(edicion: EdicionDeDescuento): Record<string, string
 const fueraDeLargo = (texto: string, minimo: number, maximo: number): boolean =>
   texto.trim().length < minimo || texto.trim().length > maximo;
 
-function erroresDelRespaldo({ documentoDeRespaldo, motivo }: EdicionDeLoRetenido): Record<string, string> {
+export function erroresDelRespaldo({ documentoDeRespaldo, motivo }: EdicionDeLoRetenido): Record<string, string> {
   return {
     ...(fueraDeLargo(documentoDeRespaldo, 3, 150) && {
       documentoDeRespaldo: 'Escriba qué papel lo demuestra, por ejemplo «Oficio 123 del juzgado».',
@@ -95,6 +98,7 @@ const edicionDeAntes = (edicion: EdicionDeDescuento, antes: Descuento): EdicionD
   montoTotal: antes.montoTotal ?? '',
   enLaLiquidacion: antes.enLaLiquidacion,
   montoEnLaLiquidacion: antes.montoEnLaLiquidacion ?? '',
+  alcanzaIndemnizacion: antes.alcanzaIndemnizacion,
 });
 
 export function erroresDeLoQuePide(datos: EdicionDeLoRetenido, antes: Descuento): Record<string, string> {
@@ -111,7 +115,8 @@ export function erroresDeLoQuePide(datos: EdicionDeLoRetenido, antes: Descuento)
   return { [campo]: 'La orden ya dice eso: cambie lo que esté mal escrito.' };
 }
 
-export const erroresDeLaClase = (datos: EdicionDeLoRetenido): Record<string, string> => erroresDelRespaldo(datos);
+const indemnizacionDe = (edicion: EdicionDeDescuento): boolean =>
+  camposDeLaMedida(edicion, true).pideIndemnizacion && edicion.alcanzaIndemnizacion;
 
 /** Lo escrito, como lo pide el servidor: solo lo que la forma usa. */
 function datosDeLoQuePide(edicion: EdicionDeDescuento) {
@@ -124,17 +129,14 @@ function datosDeLoQuePide(edicion: EdicionDeDescuento) {
     montoTotal: numero(edicion.montoTotal),
     enLaLiquidacion: edicion.enLaLiquidacion,
     montoEnLaLiquidacion: edicion.enLaLiquidacion === 'monto_ordenado' ? numero(edicion.montoEnLaLiquidacion) : null,
+    alcanzaIndemnizacion: edicion.clase === 'embargo_alimentos' ? indemnizacionDe(edicion) : null,
   };
 }
 
-export const correccionDeClase = ({ documentoDeRespaldo, motivo }: EdicionDeLoRetenido) => ({
-  documentoDeRespaldo: documentoDeRespaldo.trim(),
-  motivo: motivo.trim(),
-});
-
 export const correccionDeLoQuePide = (datos: EdicionDeLoRetenido): CorreccionDeLoQuePide => ({
   ...datosDeLoQuePide(datos.edicion),
-  ...correccionDeClase(datos),
+  documentoDeRespaldo: datos.documentoDeRespaldo.trim(),
+  motivo: datos.motivo.trim(),
 });
 
 /** «Q500.00 por planilla, hasta Q5,000.00 en total». */
@@ -150,6 +152,3 @@ export function resumenDeLoQuePide(datos: EdicionDeLoRetenido, antes: Descuento,
   const hoy = loQueDice(datosDeLoQuePide(edicionDeAntes(datos.edicion, antes)));
   return `En la orden de ${persona}: hoy dice ${hoy}; quedará ${loQueDice(datosDeLoQuePide(datos.edicion))}. Lo autoriza otra persona y mientras tanto rige lo de antes. Si ya se le retuvo de más, después se pide devolverlo.`;
 }
-
-export const resumenDeLaClase = (persona: string): string =>
-  `La orden de ${persona} dejará de ser de alimentos y será un embargo común, entera. Lo autoriza otra persona y mientras tanto rige lo de antes. Lo que ya se retuvo de más se pide devolver después.`;

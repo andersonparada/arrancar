@@ -40,7 +40,10 @@ describe('corregir lo que se retiene', () => {
     expect(partesDeLoRetenido(orden()).map(({ valor }) => valor)).toEqual(['lo_que_pide', 'clase']);
     expect(partesDeLoRetenido(orden({ descontado: '0.00' }))).toEqual([]);
     expect(partesDeLoRetenido(orden({ estado: 'terminado', terminadoPor: null }))).toEqual([]);
-    expect(partesDeLoRetenido(orden({ clase: 'embargo_comun' })).map(({ valor }) => valor)).toEqual(['lo_que_pide']);
+    expect(partesDeLoRetenido(orden({ clase: 'embargo_comun' })).map(({ texto }) => texto)).toContain(
+      'Sí eran alimentos: es una pensión',
+    );
+    expect(partesDeLoRetenido(orden({ descontado: '0.00', aplicado: true }))).toHaveLength(2);
   });
 
   it('primero pregunta si el juez la cambió, y entonces no deja corregir', () => {

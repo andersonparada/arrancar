@@ -38,6 +38,8 @@ export interface EdicionDeCierre {
   resolucionId: string | null;
   /** El embargo está mal registrado: no lleva resolución y siempre lo autoriza otra persona. */
   porErrorDeRegistro: boolean;
+  /** Quien termina un embargo común por error confirma que no era una pensión mal anotada. */
+  noEraPension: boolean;
   /** Con Bancos activo se dice qué hacer con el efectivo que vuelve a la caja. */
   bancosActivo: boolean;
   /** El anticipo salió del dinero guardado de las ventas: al anularlo, vuelve allí. */
@@ -48,7 +50,7 @@ export interface EdicionDeCierre {
 
 export type Procedencia = 'sabida' | 'averiguando' | 'no_se_sabe';
 
-const sinResolucion = () => ({ resoluciones: [], resolucionId: null, porErrorDeRegistro: false });
+const sinResolucion = () => ({ resoluciones: [], resolucionId: null, porErrorDeRegistro: false, noEraPension: false });
 
 /** Al terminar un embargo se puede decir que está mal registrado. */
 export const eligeResolucion = ({ accion, descuento }: Pick<EdicionDeCierre, 'accion' | 'descuento'>): boolean =>
@@ -105,14 +107,29 @@ export function preguntaDelDinero({ procedencia, delDineroGuardado }: EdicionDeC
   return delDineroGuardado ? '¿Salió el dinero guardado de las ventas?' : '¿Salió el dinero de la caja?';
 }
 
+/** Terminar por error un embargo común: una pensión anotada así no se cierra, se corrige. */
+export const preguntaPorLaPension = (edicion: EdicionDeCierre): boolean =>
+  eligeResolucion(edicion) && edicion.porErrorDeRegistro && edicion.descuento?.clase === 'embargo_comun';
+
+export const AVISO_DE_LA_PENSION =
+  '¿El oficio es de una pensión? No la termine por error: corrija la clase. Si la termina, ese dinero podría devolverse al trabajador.';
+
+/** Al terminar un embargo: la resolución o, por error de registro en un común, que no era una pensión. */
+function erroresDelEmbargo(edicion: EdicionDeCierre): Record<string, string> {
+  if (preguntaPorLaPension(edicion) && !edicion.noEraPension) {
+    return { noEraPension: 'Confirme que no es una pensión anotada como embargo común.' };
+  }
+  return eligeResolucion(edicion) && !edicion.porErrorDeRegistro && !edicion.resolucionId
+    ? { resolucionId: 'Elija la resolución, o regístrela primero.' }
+    : {};
+}
+
 /** Los problemas que se ven sin el servidor, por campo. */
 export function erroresDelCierre(edicion: EdicionDeCierre): Record<string, string> {
   const problema = errorDelMotivo(edicion.motivo);
   return {
     ...(problema ? { motivo: problema } : {}),
-    ...(eligeResolucion(edicion) && !edicion.porErrorDeRegistro && !edicion.resolucionId
-      ? { resolucionId: 'Elija la resolución, o regístrela primero.' }
-      : {}),
+    ...erroresDelEmbargo(edicion),
     ...(pideCausa(edicion) && !edicion.causa ? { causa: 'Elija por qué se anula.' } : {}),
     ...(preguntaPorLaCaja(edicion) ? erroresPorError(edicion.porError, edicion.descuento!) : {}),
   };

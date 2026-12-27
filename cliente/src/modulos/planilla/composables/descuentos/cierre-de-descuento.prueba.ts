@@ -70,6 +70,6 @@ describe('terminar por error de registro', () => {
     const cierre = cierreAbierto('terminar', embargo, { persona: '' });
     const motivo = 'Se registró dos veces la orden';
 
-    expect(erroresDelCierre({ ...cierre, motivo, porErrorDeRegistro: true })).toEqual({});
+    expect(erroresDelCierre({ ...cierre, motivo, porErrorDeRegistro: true, noEraPension: true })).toEqual({});
   });
 });
