@@ -6,6 +6,20 @@ Se está implementando `docs/modulos/plan-hallazgos-contables.md` en el orden de
 sección «Dependencias y orden de implementación» (código con agentes Sonnet;
 decisiones e investigación con Opus).
 
+## Estado al 2026-12-27, 16:20 (lea primero esto; lo de abajo es historia)
+
+- **`main` = `c6b564bc`**, publicado. Suite s69: servidor 26,035, cliente 7,821, generador 55, sin fallos.
+- **Entró hoy:** LOTES-UX, DETALLES-6, PL-EMB-2, CT-ORI-r1, r2a y r2b, INV-5f, INV-5e, GAN-E a, GAN-E b1 a b4 (solo servidor,
+  sin pantalla), VCJ-14 y VCJ-14b, y la compra de ganado, que no se podía registrar desde la pantalla.
+- **Unido en `union-c` e `integracion-b`, sin publicar:** DETALLES-7 (errores de formularios, pesos, textos).
+- **En marcha:** PL-EMB-2b (servidor en segunda revisión; después, pantallas y guía), GAN-E b5 a b7 (corrigiendo; después, b8,
+  las pantallas) y el tercer recorrido en navegador. Guion del flujo: `tercera-vuelta.js`.
+- **Después:** corregir «Corregir» y «Anular» bloqueados en la orden que continúa a otra (`planes-2026-12-26/restos/PL-EMB-2.md`), suite
+  s70 y publicar. Luego GAN-E b9 (instalaciones), GAN-E c (cerdos y aves), huevos y camadas.
+- **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
+  diciembre: hay que cargarla otra vez (`demo:cargar`) antes de mostrarla.
+- **Primer cliente (finca):** 22 de 24 trabajos publicados; los 2 que faltan dependen del dueño (servidor y celular real).
+
 ## Estado para retomar (se actualiza en cada unión a `main`)
 
 Actualizado: **2026-12-22** (noche). Si otra sesión o cuenta retoma, empiece aquí y siga con la entrada «En marcha» más abajo.
