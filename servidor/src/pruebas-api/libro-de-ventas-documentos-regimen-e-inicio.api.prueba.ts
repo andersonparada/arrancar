@@ -197,7 +197,7 @@ describe('fecha de inicio de la empresa', () => {
 
     expect(correcta.estado, JSON.stringify(correcta.cuerpo)).toBe(201);
     expect(correcta.cuerpo.documento.facturaAnterior).toEqual(anterior);
-    expect(correcta.cuerpo.avisos).toEqual([expect.stringContaining('Fuera del plazo del art. 17')]);
+    expect(correcta.cuerpo.avisos).toEqual([expect.stringContaining('Pasaron más de dos meses desde la factura')]);
     expect(posterior.cuerpo.error.codigo).toBe('factura_anterior_invalida');
     expect(sinInicio.cuerpo.error.codigo).toBe('factura_anterior_invalida');
     expect(dosFacturas.cuerpo.error.codigo).toBe('nota_con_dos_facturas');

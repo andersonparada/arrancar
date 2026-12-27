@@ -66,7 +66,8 @@ export function repartirElDinero(
   const destino = exigirDestino(situacion, sobrante, solicitud);
   const entregadoCentavos = destino === 'entregar' ? sobrante : 0;
   const aFavorCentavos = destino === 'a_favor' ? sobrante : 0;
-  const porLaCartera = venta.cargoId !== null || aFavorCentavos > 0;
+  // Con factura, la nota es un abono de la cartera aunque todo se entregue.
+  const porLaCartera = venta.clase === 'formal' || venta.cargoId !== null || aFavorCentavos > 0;
   return { aLaDeudaCentavos: aLaDeuda, entregadoCentavos, aFavorCentavos, porLaCartera };
 }
 

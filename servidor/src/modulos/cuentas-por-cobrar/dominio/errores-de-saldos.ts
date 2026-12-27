@@ -253,3 +253,12 @@ export class DevolucionConCargoMovido extends ReglaDeNegocioInfringida {
     super(`Lo devuelto ya tiene movimientos: ${movimientos.join(', ')}. Anúlelos primero.`);
   }
 }
+
+/** El dinero de una mercadería devuelta se deshace anulando esa devolución, no aparte. */
+export class DevolucionDeMercaderia extends ReglaDeNegocioInfringida {
+  readonly codigo = 'devolucion_de_mercaderia';
+
+  constructor() {
+    super('Ese dinero salió al devolver mercadería: anule la devolución de la venta.');
+  }
+}

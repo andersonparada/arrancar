@@ -229,7 +229,7 @@ describe('avisos de la nota', () => {
     expect(avisosDeLaNota({ tipo: 'nota_de_credito', fechaEmision: '2026-04-01' }, '2026-03-15')).toEqual([]);
   });
 
-  it('la nota de abono siempre avisa que no rebaja el IVA', () => {
+  it('la nota de abono siempre avisa que no rebaja los ingresos del mes', () => {
     expect(avisosDeLaNota({ tipo: 'nota_de_abono', fechaEmision: '2026-03-16' }, '2026-03-15')).toEqual([
       AVISO_DE_NOTA_DE_ABONO,
     ]);

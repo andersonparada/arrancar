@@ -1,6 +1,19 @@
 import type { DestinoDelSobrante } from '../../dominio/dinero-de-una-devolucion.js';
 import type { LineaPedida } from '../../dominio/devolucion-de-venta.js';
 
+/** La nota de crédito (o de abono) ya emitida en otro sistema para lo que se devuelve de una venta con factura. */
+export interface NotaDeLaDevolucion {
+  tipoDte: 'NCRE' | 'NABN';
+  serie: string;
+  numero: string;
+  autorizacion: string;
+  fechaDeEmision: string;
+  /** Lo que dice la nota: debe ser igual a lo que vuelve. */
+  total: string;
+  /** El IVA del DTE; sin dato, el calculado. */
+  iva?: string | null | undefined;
+}
+
 /** Lo que se pide al devolver parte (o todo) de una venta. */
 export interface SolicitudDeDevolucionDeVenta {
   ventaId: string;
@@ -15,6 +28,8 @@ export interface SolicitudDeDevolucionDeVenta {
   recibidoPor?: string | null | undefined;
   /** El cheque con que se pagó ya se cobró: sin eso, lo pagado con cheque solo queda a favor. */
   chequeConfirmado?: boolean | undefined;
+  /** Obligatoria si la venta tiene factura. */
+  nota?: NotaDeLaDevolucion | null | undefined;
   autorizacionId?: string | null | undefined;
   /** La aceptación del responsable del turno, si el turno es de otra persona. */
   autorizacionDeAceptacionId?: string | null | undefined;

@@ -120,6 +120,8 @@ export interface ConfiguracionDeVentas {
   tasaDeIva: number;
   fechaDeDerogacion: string;
   consumidorFinal: DestinoDelConsumidorFinal;
+  /** Meses desde la factura pasados los cuales se avisa de una nota de crédito. */
+  mesesDeAvisoDeLaNota?: number;
 }
 
 export interface LectorDeConfiguracionDeVentas {

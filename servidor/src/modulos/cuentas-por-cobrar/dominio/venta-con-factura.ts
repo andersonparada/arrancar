@@ -34,7 +34,12 @@ export function exigirReglasDeLaFactura(calculo: CalculoDeVenta, reglas: ReglasD
 }
 
 /** Una línea del libro por cada línea de la venta, con el concepto de ingreso de su producto. */
-export function lineasParaElLibro(lineas: readonly LineaCalculada[], totales: readonly number[]) {
+export function lineasParaElLibro(
+  lineas: readonly (Pick<LineaCalculada, 'conceptoDeIngresoId' | 'descripcion'> & {
+    claseFiscal: LineaCalculada['claseFiscal'];
+  })[],
+  totales: readonly number[],
+) {
   return lineas.map((linea, posicion) => {
     if (!linea.conceptoDeIngresoId) {
       throw new VentaInvalida(`El producto «${linea.descripcion}» no tiene concepto de ingreso: asígnele uno.`);

@@ -4,6 +4,8 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import type { GuardiaDeFunciones } from '../../guardia-de-funciones.js';
 import type { ConsultasDeAutorizantes } from '../../puertos/puertos-de-autorizaciones.js';
+import type { CertificacionesDeVentas } from '../../puertos/puertos-de-certificaciones.js';
+import type { ModuloDeFacturas, OrdenesDeNotas } from '../../puertos/puertos-de-facturas.js';
 import type { ConsultasDeAccesosACajas } from '../../puertos/puertos-de-cajas.js';
 import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
 import type { ConfiguracionDeControles } from '../../puertos/puertos-de-controles.js';
@@ -34,11 +36,14 @@ export interface DependenciasDeDevolverVenta extends DependenciasDeDevolucionDeC
   devolucionesDeVenta: RepositorioDeDevolucionesDeVenta;
   ventas: Pick<RepositorioDeVentas, 'pagosPorAnular' | 'estaRegularizada'>;
   paraVender: Pick<ConsultasParaVender, 'funciones'>;
-  documentos: Pick<RepositorioDeDocumentos, 'agregar' | 'buscarPorId'>;
+  documentos: Pick<RepositorioDeDocumentos, 'agregar' | 'buscarPorId' | 'buscarPorDocumentoDeLibro'>;
   consultasDeDocumentos: Pick<ConsultasDeDocumentos, 'buscar'>;
   aplicador: AplicadorDeAbonoRecibido;
   ordenes: Pick<OrdenesDeInventarios, 'devolverSalida'>;
   modulos: ModulosDeLaVenta;
   devoluciones: Pick<RepositorioDeDevoluciones, 'agregar'>;
+  certificaciones: CertificacionesDeVentas;
+  notas: OrdenesDeNotas;
+  moduloDeFacturas: ModuloDeFacturas;
   numeradorDeDevoluciones: NumeradorDeDevoluciones;
 }

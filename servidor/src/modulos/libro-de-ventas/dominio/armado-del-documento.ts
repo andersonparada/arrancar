@@ -71,6 +71,8 @@ export interface ContextoDelArmado {
   /** La cartera acepta documentos nuevos (`DestinosDeVenta.admitenNuevos`). */
   admiteDocumentosNuevos: boolean;
   consumidorFinal: DestinoDelConsumidorFinal;
+  /** Meses desde la factura pasados los cuales se avisa de una nota de crédito. */
+  mesesDeAvisoDeLaNota?: number;
 }
 
 export interface DocumentoArmado {
@@ -90,6 +92,11 @@ function identificadorLimpio(valor: string | null, campo: string): string | null
   return limpio;
 }
 
+const empresaDeLaNota = ({ mesesDeAvisoDeLaNota, regimen }: ContextoDelArmado) => ({
+  mesesDeAviso: mesesDeAvisoDeLaNota,
+  esPequenoContribuyente: regimen.regimenIva.startsWith('pequeno_contribuyente'),
+});
+
 /** Las reglas de la nota frente a su factura (la del libro o la del sistema anterior); devuelve los avisos. */
 function reglasDeLaNota(
   solicitud: SolicitudArmada,
@@ -100,6 +107,7 @@ function reglasDeLaNota(
   exigirReferenciaCoherente({ tipo, documentoAfectadoId: solicitud.documentoAfectadoId, facturaAnterior });
   if (!esNota(tipo)) return [];
   const { facturaAfectada } = contexto;
+  const empresa = empresaDeLaNota(contexto);
   if (facturaAfectada) {
     const nota = { tipo, clienteId: solicitud.clienteId, fechaEmision };
     exigirFacturaQueAdmiteLaNota(facturaAfectada, nota);
@@ -108,11 +116,11 @@ function reglasDeLaNota(
       total: totales.total,
       iva: totales.iva,
     });
-    return [...avisosDelTope, ...avisosDeLaNota(nota, facturaAfectada.fechaEmision)];
+    return [...avisosDelTope, ...avisosDeLaNota(nota, facturaAfectada.fechaEmision, empresa)];
   }
   if (!facturaAnterior) return [];
   exigirFacturaAnteriorValida(facturaAnterior, { fechaDeInicio: contexto.fechaDeInicio, fechaDeLaNota: fechaEmision });
-  return avisosDeLaNota({ tipo, fechaEmision }, facturaAnterior.fecha);
+  return avisosDeLaNota({ tipo, fechaEmision }, facturaAnterior.fecha, empresa);
 }
 
 /** La nota de crédito o de débito sobre una factura del sistema anterior sigue el IVA de esa factura; la de abono nunca carga IVA. */

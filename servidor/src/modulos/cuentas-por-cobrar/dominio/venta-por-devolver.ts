@@ -13,6 +13,9 @@ export function exigirDevolvible(venta: VentaPorRevisarParaDevolver, regularizad
   if (!venta.entregada) {
     throw new VentaNoSeDevuelve('El pedido no se ha entregado: anúlelo o entréguelo primero.');
   }
+  if (venta.clase === 'formal' && venta.estadoFiscal !== 'transcrito') {
+    throw new VentaNoSeDevuelve('Solo se devuelve de una factura transcrita y vigente.');
+  }
   if (regularizada) {
     throw new VentaNoSeDevuelve('La venta se regularizó con una factura: anule primero la regularización.');
   }

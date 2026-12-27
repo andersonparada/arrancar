@@ -5,6 +5,7 @@ import '../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
 import { AnularFacturaDeUnaVenta } from '../aplicacion/casos-uso/documentos/anular-factura-de-una-venta.js';
+import { RegistrarNotaDeUnaVenta } from '../aplicacion/casos-uso/documentos/registrar-nota-de-una-venta.js';
 import { RegistrarFacturaDeUnaVenta } from '../aplicacion/casos-uso/documentos/registrar-factura-de-una-venta.js';
 import { EnlaceDeLaBandeja } from '../aplicacion/casos-uso/bandeja/enlace-de-la-bandeja.js';
 import { AnularDocumentoDeVenta } from '../aplicacion/casos-uso/documentos/anular-documento-de-venta.js';
@@ -109,6 +110,13 @@ function atenderFacturasDeVentas(
   );
 }
 
+/** La nota de una devolución de venta (VCJ-14). */
+function atenderNotasDeVentas(nota: RegistrarNotaDeUnaVenta): void {
+  mediador.atender('libro-de-ventas', 'libro-de-ventas.registrar_nota_de_una_venta', (datos, operador) =>
+    nota.ejecutar(operador, datos),
+  );
+}
+
 /** Raíz de composición de los documentos de venta: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDeDocumentosComponidas() {
   const dependencias = dependenciasDeDocumentos();
@@ -122,6 +130,7 @@ export function rutasDeDocumentosComponidas() {
     new AnularFacturaDeUnaVenta({ ...dependencias, anular }),
     tiposDeFactura,
   );
+  atenderNotasDeVentas(new RegistrarNotaDeUnaVenta({ ...dependencias, registrar }));
   return rutasDeDocumentos(
     new DocumentosControlador({
       registrar,

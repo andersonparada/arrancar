@@ -4,7 +4,9 @@ import type { TipoDteDeUnaVenta } from '../../../core/contratos/libro-de-ventas-
 export interface CertificacionTranscrita {
   empresaId: string;
   autorizacion: string;
-  tipoDte: TipoDteDeUnaVenta;
+  tipoDte: TipoDteDeUnaVenta | 'NCRE' | 'NABN';
+  /** `venta_formal` si no se dice; la nota de una devolución va aparte. */
+  origen?: 'venta_formal' | 'devolucion';
   serie: string;
   numero: string;
   fechaDeEmision: string;
@@ -27,6 +29,7 @@ export interface CertificacionGuardada {
   numero: string;
   fechaDeEmision: string;
   documentoDeLibroId: string | null;
+  nitDelEmisor?: string;
   verificacion: string;
   estadoSat: 'vigente' | 'anulado';
 }

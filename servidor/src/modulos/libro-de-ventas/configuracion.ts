@@ -74,6 +74,15 @@ export const configuracionDeLibroDeVentas: DefinicionConfiguracion[] = [
     publica: false,
   }),
   definirConfiguracion({
+    clave: 'libro-de-ventas.notas.meses_de_aviso_de_la_rebaja',
+    descripcion:
+      'Meses desde la factura pasados los cuales se avisa que la SAT podría no aceptar la rebaja de una nota de crédito.',
+    esquema: z.number().int().min(1).max(60),
+    predeterminado: 2,
+    niveles: ['instalacion'],
+    publica: false,
+  }),
+  definirConfiguracion({
     clave: 'libro-de-ventas.destino.consumidor_final',
     descripcion:
       'A dónde va la venta a consumidor final: `sin_cartera` (no es cartera) o `cuentas_por_cobrar` (se controla como cualquier venta).',

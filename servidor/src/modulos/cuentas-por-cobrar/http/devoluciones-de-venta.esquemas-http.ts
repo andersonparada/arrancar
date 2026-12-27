@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { decimalObligatorio, decimalOpcional } from '../../core/compartido/http/esquemas-comunes.js';
 
 const cantidad = z.string().regex(/^\d{1,9}(\.\d{1,4})?$/, 'Una cantidad con hasta 4 decimales.');
 const texto = (maximo: number) => z.string().trim().max(maximo).nullish();
@@ -12,6 +13,16 @@ const linea = z.object({
     .optional(),
 });
 
+const nota = z.object({
+  tipoDte: z.enum(['NCRE', 'NABN']),
+  serie: z.string().trim().min(1).max(20),
+  numero: z.string().trim().min(1).max(20),
+  autorizacion: z.guid('La autorización es el código de 36 caracteres de la nota.'),
+  fechaDeEmision: z.iso.date(),
+  total: decimalObligatorio(2),
+  iva: decimalOpcional(2),
+});
+
 export const cuerpoDeLaDevolucionDeVenta = z.object({
   claveDeIdempotencia: z.uuid(),
   lineas: z.array(linea).min(1).max(200),
@@ -21,6 +32,7 @@ export const cuerpoDeLaDevolucionDeVenta = z.object({
   referencia: texto(60),
   recibidoPor: texto(120),
   chequeConfirmado: z.boolean().optional(),
+  nota: nota.nullish(),
   autorizacionId: z.uuid().nullish(),
   autorizacionDeAceptacionId: z.uuid().nullish(),
 });

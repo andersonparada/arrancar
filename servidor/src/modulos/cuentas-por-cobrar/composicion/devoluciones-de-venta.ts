@@ -13,7 +13,9 @@ import { DevolucionesDeVentaControlador } from '../http/devoluciones-de-venta.co
 import { rutasDeDevolucionesDeVenta } from '../http/devoluciones-de-venta.rutas.js';
 import { ControlesEnConfiguracion } from '../infraestructura/controles-en-configuracion.js';
 import { LibroDeVentasEnMediador } from '../infraestructura/libro-de-ventas-en-mediador.js';
-import { ModulosDeLaVentaEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
+import { OrdenesDeFacturaEnMediador } from '../infraestructura/ordenes-de-facturas-en-mediador.js';
+import { CertificacionesDeVentasDrizzle } from '../infraestructura/persistencia/certificaciones-de-ventas.drizzle.js';
+import { ModuloDeFacturasEnRegistro, ModulosDeLaVentaEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
 import { OrdenesDeVentaEnMediador } from '../infraestructura/ordenes-de-venta-en-mediador.js';
 import { AutorizacionesDeCajaDrizzle } from '../infraestructura/persistencia/autorizaciones-de-caja.drizzle.js';
 import { CabidaDeMovimientosDrizzle } from '../infraestructura/persistencia/cabida-de-movimientos.drizzle.js';
@@ -47,6 +49,12 @@ function cartera() {
   return { documentos, consultasDeDocumentos, aplicador };
 }
 
+const facturas = () => ({
+  certificaciones: new CertificacionesDeVentasDrizzle(),
+  notas: new OrdenesDeFacturaEnMediador(),
+  moduloDeFacturas: new ModuloDeFacturasEnRegistro(),
+});
+
 const caja = () => ({
   turnos: new RepositorioDeTurnosDrizzle(),
   partidas: new PartidasDelTurnoDrizzle(),
@@ -70,6 +78,7 @@ export function dependenciasDeDevolverVenta(): DependenciasDeDevolverVenta {
     modulos: new ModulosDeLaVentaEnRegistro(),
     devoluciones: new RepositorioDeDevolucionesDrizzle(),
     numeradorDeDevoluciones: new NumeradorDeDevolucionesDrizzle(correlativos),
+    ...facturas(),
     ...cartera(),
     ...caja(),
   };

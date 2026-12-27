@@ -3,6 +3,7 @@ import type {
   AnulacionDeFacturaDeUnaVenta,
   FacturaDeUnaVenta,
   FacturaDeUnaVentaRegistrada,
+  NotaDeUnaVenta,
   TiposDeFacturaEnLaFecha,
 } from '../../../core/contratos/libro-de-ventas-facturas-de-venta.contratos.js';
 
@@ -22,4 +23,9 @@ export interface OrdenesDeFactura {
     operador: Operador,
     anulacion: AnulacionDeFacturaDeUnaVenta,
   ): Promise<{ fechaDeAnulacion: string; avisos: string[] }>;
+}
+
+/** La orden al Libro de ventas sobre la nota de una devolución; va en la misma transacción. */
+export interface OrdenesDeNotas {
+  registrarNota(operador: Operador, nota: NotaDeUnaVenta): Promise<FacturaDeUnaVentaRegistrada>;
 }

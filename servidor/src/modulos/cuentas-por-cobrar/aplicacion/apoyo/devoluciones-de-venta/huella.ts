@@ -5,6 +5,10 @@ const sha256 = (texto: string) => createHash('sha256').update(texto).digest('hex
 
 const limpio = (texto: string | null | undefined) => texto?.trim() || null;
 
+/** La nota que se autoriza es la que se registra. */
+const notaCanonica = ({ nota }: SolicitudDeDevolucionDeVenta) =>
+  nota ? [nota.tipoDte, nota.serie.trim(), nota.numero.trim(), nota.autorizacion.toUpperCase()] : null;
+
 /** El orden en que se eligen las líneas y los lotes no cambia lo pedido. */
 const lineasCanonicas = ({ lineas }: SolicitudDeDevolucionDeVenta) =>
   lineas
@@ -28,6 +32,7 @@ export function hashDelContenidoDeLaDevolucion(solicitud: SolicitudDeDevolucionD
       limpio(referencia),
       limpio(recibidoPor),
       chequeConfirmado ?? false,
+      notaCanonica(solicitud),
     ]),
   );
 }
@@ -49,6 +54,7 @@ export function huellaDeLaDevolucion(solicitud: SolicitudDeDevolucionDeVenta, lo
       totalCentavos,
       entregadoCentavos,
       medioId,
+      notaCanonica(solicitud),
     ]),
   );
 }

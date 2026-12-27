@@ -18,6 +18,7 @@ export interface VentaPorDevolver {
   numeroImpreso: string | null;
   inscrita: boolean;
   regimenIva: string | null;
+  certificacionId: string | null;
 }
 
 export interface DevolucionDeVentaNueva {

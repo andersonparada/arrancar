@@ -1,4 +1,5 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { PagoPorAnular } from '../../../dominio/anulacion-de-venta.js';
 import { planearDevolucion, type FilaPorDevolver, type LineaVendida } from '../../../dominio/devolucion-de-venta.js';
 import { DevolucionDeVentaInvalida, VentaNoSeDevuelve } from '../../../dominio/errores-de-devolucion-de-venta.js';
@@ -26,6 +27,23 @@ export interface PlanDeDevolucion {
   medio: MedioDeCaja | null;
 }
 
+/** Con factura la nota es obligatoria; sin factura no hay nota que anotar. */
+function exigirNotaSegunLaClase({ clase }: VentaPorDevolver, { nota }: SolicitudDeDevolucionDeVenta): void {
+  if (clase === 'formal' && !nota) {
+    throw new DevolucionDeVentaInvalida('La venta tiene factura: emita la nota y anótela aquí.');
+  }
+  if (clase === 'control' && nota) {
+    throw new DevolucionDeVentaInvalida('Una venta sin factura no lleva nota.');
+  }
+}
+
+function exigirTotalDeLaNota({ nota }: SolicitudDeDevolucionDeVenta, totalCentavos: number): void {
+  if (!nota || aCentavos(nota.total) === totalCentavos) return;
+  throw new DevolucionDeVentaInvalida(
+    `La nota debe ser por lo que vuelve: Q${deCentavos(totalCentavos)}, no Q${nota.total}.`,
+  );
+}
+
 /** Toma los candados en el orden del módulo (venta, cargo, turno) y calcula lo que pasará. */
 export class PreparadorDeLaDevolucion {
   private readonly salida: SalidaPorDevolucion;
@@ -41,6 +59,7 @@ export class PreparadorDeLaDevolucion {
    */
   async preparar(solicitud: SolicitudDeDevolucionDeVenta): Promise<PlanDeDevolucion> {
     const venta = await this.ventaDevolvible(solicitud.ventaId);
+    exigirNotaSegunLaClase(venta, solicitud);
     const cargo = await this.cargoDe(venta);
     const conTurno = venta.claseDeCaja === 'con_turno';
     const turno = conTurno ? await this.salida.turnoDeLaCaja(venta.cajaId) : null;
@@ -48,6 +67,7 @@ export class PreparadorDeLaDevolucion {
     const filas = planearDevolucion(vendidas, solicitud.lineas);
     const totalCentavos = filas.reduce((suma, fila) => suma + fila.montoCentavos, 0);
     if (totalCentavos <= 0) throw new DevolucionDeVentaInvalida('Lo que vuelve no llega a un centavo.');
+    exigirTotalDeLaNota(solicitud, totalCentavos);
     const pagos = await this.dependencias.ventas.pagosPorAnular(venta.id);
     const reparto = await this.repartir(solicitud, { venta, cargo, totalCentavos, pagos });
     const medio = reparto.entregadoCentavos > 0 ? await this.medioDe(solicitud) : null;
@@ -61,9 +81,6 @@ export class PreparadorDeLaDevolucion {
     const venta = await devolucionesDeVenta.bloquearVenta(ventaId);
     if (!venta) throw new RecursoNoEncontrado('La venta');
     exigirDevolvible(venta, await ventas.estaRegularizada(ventaId));
-    if (venta.clase === 'formal') {
-      throw new VentaNoSeDevuelve('La devolución de una venta con factura todavía no está disponible.');
-    }
     return venta;
   }
 

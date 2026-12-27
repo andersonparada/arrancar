@@ -3,7 +3,11 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { motivoValido } from '../../../dominio/aplicacion-de-abono.js';
 import type { Devolucion } from '../../../dominio/devolucion.js';
-import { DevolucionDeReciboDepositado, DevolucionYaAnulada } from '../../../dominio/errores-de-saldos.js';
+import {
+  DevolucionDeReciboDepositado,
+  DevolucionDeMercaderia,
+  DevolucionYaAnulada,
+} from '../../../dominio/errores-de-saldos.js';
 import { DevolucionAnulada } from '../../../dominio/eventos-de-saldo.js';
 import { anularCargos, cargosSinMovimientos } from '../../apoyo/devoluciones/cargos-de-la-devolucion.js';
 import {
@@ -35,6 +39,7 @@ export class AnularDevolucion extends CasoDeUsoConFuncion<{ id: string; motivo: 
     const devolucion = await devoluciones.bloquear(pedido.id);
     if (!devolucion) throw new RecursoNoEncontrado('La devolución');
     if (devolucion.estado === 'anulado') throw new DevolucionYaAnulada();
+    if (devolucion.devolucionDeVentaId) throw new DevolucionDeMercaderia();
     // Antes de mirar los depósitos: un depósito de esos recibos a la vez termina primero.
     await this.bloquearRecibos(devolucion);
     const efectivo = devolucion.medio === 'efectivo';

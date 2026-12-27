@@ -12,14 +12,19 @@ import { venceLaVispera } from './fechas-del-libro.js';
 import { medirElTopeDeNotasDeCredito } from './tope-de-notas.js';
 import { FAMILIAS_QUE_ADMITEN_NOTA, esNota, type TipoDeDocumento, type TipoDeNota } from './tipos-de-documento.js';
 
-/** Meses de la factura dentro de los que se puede emitir una nota de crédito que rebaje el débito (Ley del IVA, art. 17). */
+/** Meses desde la factura pasados los cuales se avisa; Soporte los cambia en la instalación. */
 export const MESES_DE_PLAZO_DE_LA_NOTA_DE_CREDITO = 2;
 
-export const AVISO_DE_NOTA_DE_CREDITO_TARDIA =
-  'Fuera del plazo del art. 17: la SAT podría rechazar la rebaja del débito. La nota rebaja el débito del mes en que se emite, sin rectificar el mes de la factura.';
+export const avisoDeNotaTardia = (meses: number): string =>
+  `Pasaron más de ${meses === 2 ? 'dos' : meses} meses desde la factura: la SAT podría no aceptar la rebaja del IVA. Consulte a su contador.`;
+
+export const AVISO_DE_NOTA_DE_CREDITO_TARDIA = avisoDeNotaTardia(MESES_DE_PLAZO_DE_LA_NOTA_DE_CREDITO);
 
 export const AVISO_DE_NOTA_DE_ABONO =
-  'Si es un descuento o una devolución, use nota de crédito: la nota de abono no rebaja el IVA (art. 17).';
+  'Esta nota baja el saldo del cliente. No rebaja los ingresos del mes en el libro; consulte a su contador.';
+
+export const AVISO_DE_NOTA_DE_CREDITO_DE_PEQUENO =
+  'Usted es pequeño contribuyente: la nota de crédito resta ingresos del libro. Consulte a su contador.';
 
 /** La factura del sistema anterior que corrige una nota; no está en el libro de Arrancar. */
 export interface FacturaAnteriorEscrita {
@@ -135,14 +140,32 @@ export function exigirQueLaNotaNoSupereLaFactura(
   return medida.excesoDeIva > 0 ? [avisoDeIvaDeNotasPorRedondeo(medida.excesoDeIva)] : [];
 }
 
-/** `true` si la nota de crédito se emite pasados los dos meses de su factura (vence la víspera). */
-export function esNotaDeCreditoTardia(fechaDeLaNota: string, fechaDeLaFactura: string): boolean {
-  return fechaDeLaNota > venceLaVispera(fechaDeLaFactura, MESES_DE_PLAZO_DE_LA_NOTA_DE_CREDITO);
+/** `true` si la nota de crédito se emite pasados los meses de aviso desde su factura (vence la víspera). */
+export function esNotaDeCreditoTardia(
+  fechaDeLaNota: string,
+  fechaDeLaFactura: string,
+  meses = MESES_DE_PLAZO_DE_LA_NOTA_DE_CREDITO,
+): boolean {
+  return fechaDeLaNota > venceLaVispera(fechaDeLaFactura, meses);
 }
 
-/** Avisos de la nota (no bloquean): la de crédito tardía y la de abono. `fechaDeLaFactura` es la del libro o la anterior. */
-export function avisosDeLaNota(nota: { tipo: TipoDeNota; fechaEmision: string }, fechaDeLaFactura: string): string[] {
+/** Lo de la empresa que cambia los avisos de una nota. */
+export interface EmpresaDeLaNota {
+  mesesDeAviso?: number | undefined;
+  esPequenoContribuyente?: boolean;
+}
+
+/** Avisos de la nota (no bloquean). `fechaDeLaFactura` es la del libro o la anterior. */
+export function avisosDeLaNota(
+  nota: { tipo: TipoDeNota; fechaEmision: string },
+  fechaDeLaFactura: string,
+  { mesesDeAviso = MESES_DE_PLAZO_DE_LA_NOTA_DE_CREDITO, esPequenoContribuyente = false }: EmpresaDeLaNota = {},
+): string[] {
   if (nota.tipo === 'nota_de_abono') return [AVISO_DE_NOTA_DE_ABONO];
-  const tardia = nota.tipo === 'nota_de_credito' && esNotaDeCreditoTardia(nota.fechaEmision, fechaDeLaFactura);
-  return tardia ? [AVISO_DE_NOTA_DE_CREDITO_TARDIA] : [];
+  if (nota.tipo !== 'nota_de_credito') return [];
+  const tardia = esNotaDeCreditoTardia(nota.fechaEmision, fechaDeLaFactura, mesesDeAviso);
+  return [
+    ...(tardia ? [avisoDeNotaTardia(mesesDeAviso)] : []),
+    ...(esPequenoContribuyente ? [AVISO_DE_NOTA_DE_CREDITO_DE_PEQUENO] : []),
+  ];
 }
