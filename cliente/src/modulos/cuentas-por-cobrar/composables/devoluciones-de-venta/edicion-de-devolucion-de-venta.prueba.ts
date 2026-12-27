@@ -27,7 +27,14 @@ const linea = (cambios: Partial<LineaParaDevolver> = {}): LineaParaDevolver => (
 
 const datos = (cambios: Partial<DatosParaDevolver> = {}): DatosParaDevolver => ({
   ...{ ventaId: 'v1', clase: 'control', numeroImpreso: 'CV-1', fecha: '2026-02-01', nombreDelCliente: 'Juan' },
-  ...{ total: '1120.00', deudaDeLaVenta: '0.00', lineas: [linea()], destinosPosibles: ['entregar'] },
+  ...{
+    total: '1120.00',
+    deudaDeLaVenta: '0.00',
+    retenido: '0.00',
+    maximoPorDevolver: '1120.00',
+    lineas: [linea()],
+    destinosPosibles: ['entregar'],
+  },
   ...{ pagadaConCheque: false, plazoVencido: false, montoSinAutorizacion: '0.00' },
   entrega: {
     deTurno: true,
@@ -157,5 +164,27 @@ describe('lo que falta y lo que se manda', () => {
 
   it('propone nota de abono para un pequeño contribuyente', () => {
     expect([tipoDeNotaPropuesto('FPEQ'), tipoDeNotaPropuesto('FACT')]).toEqual(['NABN', 'NCRE']);
+  });
+});
+
+describe('lo que el cliente pagó', () => {
+  const escrita = (de: DatosParaDevolver) => ({
+    ...edicionInicial(de, { hoy: '2026-02-03' }),
+    ...{ cantidades: { [de.lineas[0]!.lineaId]: de.lineas[0]!.porDevolver }, motivo: 'Sobró' },
+    ...{ recibidoPor: 'Juan', chequeConfirmado: true },
+  });
+
+  it('no deja mandar más de lo que se puede devolver', () => {
+    const topado = datos({ maximoPorDevolver: '10.00' });
+
+    expect(erroresDeLaDevolucion(topado, escrita(topado)).lineas).toContain('puede devolver hasta');
+    expect(erroresDeLaDevolucion(datos(), escrita(datos())).lineas).toBeUndefined();
+  });
+
+  it('dice a quien autoriza que el cheque se dio por cobrado', () => {
+    const conCheque = datos({ pagadaConCheque: true });
+
+    expect(resumenDeLaDevolucion(conCheque, escrita(conCheque))).toContain('el cheque del cliente ya se cobró');
+    expect(resumenDeLaDevolucion(datos(), escrita(datos()))).not.toContain('cheque');
   });
 });

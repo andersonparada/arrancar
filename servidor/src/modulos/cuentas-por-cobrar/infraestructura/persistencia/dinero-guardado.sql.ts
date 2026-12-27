@@ -19,13 +19,20 @@ const recibos = sql`
     from cuentas_por_cobrar.cobros c
     where c.forma = 'directo' and c.estado <> 'vigente'`;
 
-/** Lo entregado desde un turno (devolución de mercadería) ya lo resta el turno: aquí no se cuenta otra vez. */
+/**
+ * Lo entregado desde un turno (devolución de mercadería) ya lo resta el turno: aquí no se cuenta otra vez. El cheque que
+ * devuelve mercadería sin Bancos sale de lo guardado, igual que en Contabilidad («Valores por depositar»); el de un
+ * saldo a favor o el que pasa por Bancos, no.
+ */
+const saleDeLoGuardado = sql`d.movimiento_de_caja_id is null and (d.medio = 'efectivo'
+  or (d.medio = 'cheque' and d.devolucion_de_venta_id is not null and d.movimiento_id is null))`;
+
 const devoluciones = sql`
-  select d.fecha, 'devolucion', 'efectivo', -d.monto from cuentas_por_cobrar.devoluciones d
-    where d.medio = 'efectivo' and d.movimiento_de_caja_id is null
+  select d.fecha, 'devolucion', d.medio, -d.monto from cuentas_por_cobrar.devoluciones d
+    where ${saleDeLoGuardado}
   union all
-  select ${diaDeAnulacion}, 'devolucion_anulada', 'efectivo', d.monto from cuentas_por_cobrar.devoluciones d
-    where d.medio = 'efectivo' and d.movimiento_de_caja_id is null and d.estado <> 'vigente'`;
+  select ${diaDeAnulacion}, 'devolucion_anulada', d.medio, d.monto from cuentas_por_cobrar.devoluciones d
+    where ${saleDeLoGuardado} and d.estado <> 'vigente'`;
 
 const depositos = sql`
   select x.fecha, 'deposito', 'efectivo', -x.total_de_recibos from cuentas_por_cobrar.depositos_de_efectivo x

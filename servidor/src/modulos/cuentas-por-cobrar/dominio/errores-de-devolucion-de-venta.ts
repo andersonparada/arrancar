@@ -18,6 +18,16 @@ export class VentaNoSeDevuelve extends ReglaDeNegocioInfringida {
   readonly codigo = 'venta_no_se_devuelve';
 }
 
+/** Lo que sobraría pasa de lo que el cliente pagó en dinero de esa venta. */
+export class DevolucionMayorQueLoPagado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'devolucion_mayor_que_lo_pagado';
+}
+
+/** Lo mismo, con una retención de por medio: la decide el contador. */
+export class DevolucionConRetencion extends ReglaDeNegocioInfringida {
+  readonly codigo = 'devolucion_con_retencion';
+}
+
 /** Queda dinero después de bajar la deuda y hay que decir si se entrega o queda a favor. */
 export class FaltaElegirElDestinoDelSobrante extends DatoInvalido {
   readonly codigo = 'falta_el_destino_del_sobrante';

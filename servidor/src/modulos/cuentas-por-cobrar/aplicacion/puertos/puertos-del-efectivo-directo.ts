@@ -98,6 +98,14 @@ export interface ContadoSinCaja {
   autorizacion: AutorizacionDelDirecto | null;
 }
 
+/** Lo devuelto en dinero de una venta de contado sin caja (VCJ-14). */
+export interface DevueltoDelContado {
+  fecha: string;
+  clase: 'formal' | 'control';
+  montoCentavos: number;
+  fechaDeAnulacion: string | null;
+}
+
 /** Quién autorizó sobre el tope; nulo en `autorizacion` si no hizo falta. */
 export interface AutorizacionDelDirecto {
   autorizadoPor: string;
@@ -140,6 +148,8 @@ export interface ConsultasDelEfectivoDirecto {
   movimientosDelRango(rango: { desde: string; hasta: string }): Promise<MovimientosDelEfectivoDirecto>;
   /** Lo pagado en el período y lo anulado en él de cualquier período; solo lo que ve quien pide. */
   contadoSinCaja(rango: { desde: string; hasta: string }): Promise<ContadoSinCaja[]>;
+  /** Las devoluciones de esas ventas hechas o anuladas en el período. */
+  devueltoDelContado(rango: { desde: string; hasta: string }): Promise<DevueltoDelContado[]>;
   diferenciasAlDepositar(rango: { desde: string; hasta: string }): Promise<DiferenciasAlDepositar>;
   veLaCajaDirecta(usuarioId: string): Promise<boolean>;
 }

@@ -13,7 +13,14 @@ import { usarDevolverVenta } from './usar-devolver-venta';
 
 const DATOS: DatosParaDevolver = {
   ...{ ventaId: 'v1', clase: 'control', numeroImpreso: 'CV-1', fecha: '2026-02-01', nombreDelCliente: 'Juan' },
-  ...{ total: '20.00', deudaDeLaVenta: '0.00', destinosPosibles: ['entregar'], pagadaConCheque: false },
+  ...{
+    total: '20.00',
+    deudaDeLaVenta: '0.00',
+    retenido: '0.00',
+    maximoPorDevolver: '1120.00',
+    destinosPosibles: ['entregar'],
+    pagadaConCheque: false,
+  },
   ...{ plazoVencido: false, montoSinAutorizacion: '0.00' },
   lineas: [
     {

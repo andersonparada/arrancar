@@ -37,6 +37,8 @@ export interface DatosParaDevolver {
   nombreDelCliente: string;
   total: string;
   deudaDeLaVenta: string;
+  retenido: string;
+  maximoPorDevolver: string;
   lineas: LineaParaDevolver[];
   destinosPosibles: DestinoDelSobrante[];
   pagadaConCheque: boolean;
@@ -95,6 +97,7 @@ export interface DevolucionDeVenta {
   estado: 'vigente' | 'anulada';
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
+  fechaDeLaNota: string | null;
   lineas: { lineaDeVentaId: string; descripcion: string; cantidad: string; monto: string }[];
   avisos?: string[];
 }

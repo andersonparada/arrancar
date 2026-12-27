@@ -23,6 +23,7 @@ export const BASE = {
   alFinal: SIN_SALDO,
   movimientos: SIN_MOVIMIENTOS,
   contado: [],
+  devueltoDelContado: [],
   diferencias: SIN_DIFERENCIAS,
   parcial: false,
   ultimoCambioDelTope: null,

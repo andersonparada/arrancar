@@ -3,6 +3,7 @@ import type { OrigenDeVentaDelCobro } from '../../puertos/puertos-de-cobros.js';
 import type {
   CobroDirectoDelRango,
   ContadoSinCaja,
+  DevueltoDelContado,
   DiferenciasAlDepositar,
   LineaDeDevolucionDelReporte,
   MovimientosDelEfectivoDirecto,
@@ -72,24 +73,43 @@ export interface ContadoSinCajaDto {
   ventas: VentaSinCajaDto[];
   total: string;
   anulado: string;
+  /** Lo entregado al devolver mercadería de esas ventas. */
+  devuelto: string;
   neto: string;
   /** Quien lo pide no ve las ventas directas de los demás. */
   parcial: boolean;
 }
 
+export interface LoDemasDelContado {
+  devueltas: readonly DevueltoDelContado[];
+  parcial: boolean;
+}
+
+/** Lo devuelto en el período menos las devoluciones que se anularon en él. */
+function devueltoEn(devueltas: readonly DevueltoDelContado[], { desde, hasta }: { desde: string; hasta: string }) {
+  const dentro = (fecha: string | null) => fecha !== null && fecha >= desde && fecha <= hasta;
+  return devueltas.reduce(
+    (suma, d) => suma + (dentro(d.fecha) ? d.montoCentavos : 0) - (dentro(d.fechaDeAnulacion) ? d.montoCentavos : 0),
+    0,
+  );
+}
+
 export function contadoDe(
   filas: readonly ContadoSinCaja[],
-  { desde, hasta }: { desde: string; hasta: string },
-  parcial: boolean,
+  rango: { desde: string; hasta: string },
+  { devueltas, parcial }: LoDemasDelContado,
 ): ContadoSinCajaDto {
+  const { desde, hasta } = rango;
   const suma = (lista: readonly ContadoSinCaja[]) => lista.reduce((s, f) => s + f.montoCentavos, 0);
   const total = suma(filas.filter((f) => f.fecha >= desde));
   const anulado = suma(filas.filter(({ fechaDeAnulacion: f }) => f !== null && f >= desde && f <= hasta));
+  const devuelto = devueltoEn(devueltas, rango);
   return {
     ventas: filas.map(({ montoCentavos, ...fila }) => ({ ...fila, monto: deCentavos(montoCentavos) })),
     total: deCentavos(total),
     anulado: deCentavos(anulado),
-    neto: deCentavos(total - anulado),
+    devuelto: deCentavos(devuelto),
+    neto: deCentavos(total - anulado - devuelto),
     parcial,
   };
 }
@@ -183,6 +203,7 @@ export type TotalesPorClaseDto = Record<ClaseDeLoCobrado, { cobros: string; cont
 export interface DatosPorClase {
   cobros: readonly { montoCentavos: number; origen: OrigenDeVentaDelCobro | undefined }[];
   contado: readonly ContadoSinCaja[];
+  devueltas: readonly DevueltoDelContado[];
   rango: { desde: string; hasta: string };
 }
 
@@ -194,12 +215,12 @@ function parteDe(clase: ClaseDeLoCobrado, { montoCentavos, origen }: DatosPorCla
   return origen.aplicadoCentavos[clase] + resto;
 }
 
-export function totalesPorClaseDe({ cobros, contado, rango }: DatosPorClase): TotalesPorClaseDto {
+export function totalesPorClaseDe({ cobros, contado, devueltas, rango }: DatosPorClase): TotalesPorClaseDto {
   const de = (clase: ClaseDeLoCobrado) => {
     const { neto } = contadoDe(
       contado.filter((venta) => venta.clase === clase),
       rango,
-      false,
+      { devueltas: devueltas.filter((devuelta) => devuelta.clase === clase), parcial: false },
     );
     const cobrado = cobros.reduce((suma, cobro) => suma + parteDe(clase, cobro), 0);
     return { cobros: deCentavos(cobrado), contadoSinCaja: neto };

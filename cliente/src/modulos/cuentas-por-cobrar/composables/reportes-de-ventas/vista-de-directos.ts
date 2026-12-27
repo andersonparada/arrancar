@@ -84,8 +84,8 @@ const totales = (reporte: CobradoSinCajaNiBanco) => [
   cifra('Contado sin caja (neto)', reporte.contadoSinCaja.neto),
 ];
 
-function lineaDelContado({ contadoSinCaja: { total, anulado, neto } }: CobradoSinCajaNiBanco): string {
-  return `Ventas de contado sin caja: ${formatearMonto(total)}; anulado en el período: ${formatearMonto(anulado)}; neto: ${formatearMonto(neto)}. Lo que sigue guardado entra en los valores por depositar.`;
+function lineaDelContado({ contadoSinCaja: { total, anulado, devuelto, neto } }: CobradoSinCajaNiBanco): string {
+  return `Ventas de contado sin caja: ${formatearMonto(total)}; anulado en el período: ${formatearMonto(anulado)}; devuelto: ${formatearMonto(devuelto)}; neto: ${formatearMonto(neto)}. Lo que sigue guardado entra en los valores por depositar.`;
 }
 
 export function vistaDeDirectos(reporte: CobradoSinCajaNiBanco): VistaDeReporte {

@@ -145,7 +145,14 @@ export interface CobradoSinCajaNiBanco extends ControlDelGuardado {
   };
   depositosPorRevisar: DepositoPorRevisar[];
   revision: RevisionDeDirectos;
-  contadoSinCaja: { ventas: VentaSinCaja[]; total: string; anulado: string; neto: string; parcial: boolean };
+  contadoSinCaja: {
+    ventas: VentaSinCaja[];
+    total: string;
+    anulado: string;
+    devuelto: string;
+    neto: string;
+    parcial: boolean;
+  };
   control: {
     cobrosAutoaprobados: CantidadYTotal;
     devolucionesAutoaprobadas: CantidadYTotal;

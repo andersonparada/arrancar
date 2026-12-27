@@ -147,6 +147,7 @@ export const directos = {
     ],
     total: '3.00',
     anulado: '3.00',
+    devuelto: '0.00',
     neto: '0.00',
     parcial: true,
   },

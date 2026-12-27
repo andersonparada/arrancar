@@ -61,6 +61,8 @@ export function huellaDeLaDevolucion(solicitud: SolicitudDeDevolucionDeVenta, lo
       totalCentavos,
       entregadoCentavos,
       medioId,
+      // Quien autoriza firma también que el cheque del cliente se dio por cobrado.
+      solicitud.chequeConfirmado ?? false,
       notaCanonica(solicitud),
       bancoCanonico(solicitud),
     ]),

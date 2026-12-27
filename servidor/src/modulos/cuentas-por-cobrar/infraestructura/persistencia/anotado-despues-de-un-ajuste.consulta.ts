@@ -5,7 +5,8 @@ import type { AnotadoDespuesDeUnAjuste } from '../../aplicacion/puertos/puertos-
 
 /**
  * Cada hecho con `corte`, la fecha que se compara con la del conteo, y `mismo_dia`: qué ajustes de la misma fecha
- * también le tocan (`todos` a un depósito deshecho; `sobrante` a una venta o un cobro; `ninguno` a un depósito nuevo).
+ * también le tocan (`todos` a un depósito deshecho; `sobrante` a una venta o un cobro; `faltante` a una devolución;
+ * `ninguno` a un depósito nuevo).
  */
 const recibos = sql`
   select c.id, c.fecha, c.fecha as corte, c.creado_en as anotado_en, 'recibo' as tipo, 'sobrante' as mismo_dia,
@@ -52,9 +53,17 @@ const depositos = sql`
   left join cuentas_por_cobrar.depositos_de_efectivo x on x.id = n.reemplaza_a_id and ${sinCambio}
   where n.estado = 'vigente' and (n.reemplaza_a_id is null or x.id is not null)`;
 
+/** Lo devuelto de una venta en efectivo y sin turno saca dinero de lo guardado: explica un faltante del mismo día. */
+const devueltas = sql`
+  select d.id, d.fecha, d.fecha, d.creado_en, 'devolucion', 'faltante', 'DV-' || d.numero || '-' || d.anio_de_numero,
+    d.entregado
+  from cuentas_por_cobrar.devoluciones_de_venta d
+  join cuentas_por_cobrar.medios_de_pago m on m.id = d.medio_id
+  where d.turno_id is null and d.entregado > 0 and m.es_efectivo and d.estado = 'vigente'`;
+
 /** De cada hecho, el ajuste más reciente que le toca; salen los que tienen él o su ajuste en el período. */
 const tocadosEntre = (desde: string, hasta: string) => sql`
-    with hechos as (${recibos} union all ${ventas} union all ${depositos}),
+    with hechos as (${recibos} union all ${ventas} union all ${depositos} union all ${devueltas}),
     tocados as (
       select distinct on (h.id) h.fecha, h.tipo, h.documento, h.monto, h.anotado_en,
         a.fecha as fecha_del_ajuste, a.tipo as tipo_de_ajuste

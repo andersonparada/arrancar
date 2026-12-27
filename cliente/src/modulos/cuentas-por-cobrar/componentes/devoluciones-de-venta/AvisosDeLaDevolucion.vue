@@ -6,7 +6,7 @@ import type { DatosParaDevolver } from '../../servicios/devoluciones-de-venta.ap
 /** Lo que conviene saber antes de escribir: cuánto debe, quién tendrá que autorizar y qué falta. */
 const props = defineProps<{ datos: DatosParaDevolver; faltaTranscribir: boolean }>();
 const avisos = computed(() => {
-  const { deudaDeLaVenta, plazoVencido, montoSinAutorizacion } = props.datos;
+  const { deudaDeLaVenta, plazoVencido, montoSinAutorizacion, retenido, maximoPorDevolver } = props.datos;
   const quien =
     Number(montoSinAutorizacion) > 0
       ? `Si lo devuelto de esta venta pasa de ${formatearMonto(montoSinAutorizacion)}, otra persona debe autorizarlo.`
@@ -14,6 +14,11 @@ const avisos = computed(() => {
   return [
     ...(Number(deudaDeLaVenta) > 0
       ? [`De esta venta todavía se deben ${formatearMonto(deudaDeLaVenta)}: la devolución baja eso primero.`]
+      : []),
+    ...(Number(retenido) > 0
+      ? [
+          `El cliente retuvo ${formatearMonto(retenido)} y ese dinero no se recibió: puede devolver hasta ${formatearMonto(maximoPorDevolver)}. Lo de la retención lo decide su contador.`,
+        ]
       : []),
     ...(plazoVencido ? ['Ya pasó el plazo para devolver: otra persona debe autorizarlo.'] : [quien]),
     ...(props.faltaTranscribir

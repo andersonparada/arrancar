@@ -52,6 +52,7 @@ export const ANOTADOS_DESPUES = {
   deposito: 'Depósito atrasado',
   deposito_anulado: 'Depósito anulado',
   deposito_corregido: 'Depósito corregido',
+  devolucion: 'Devolución de mercadería',
 };
 
 export const TRAMOS: Record<string, string> = {
