@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
-import { porQueNoLaResuelve, TITULOS_DE_AUTORIZACION } from '../../composables/embargos/textos-de-autorizaciones';
+import { porQueNoLaResuelve, tituloDeAutorizacion } from '../../composables/embargos/textos-de-autorizaciones';
 import { casillaDeAutorizar } from '../../composables/embargos/casilla-de-autorizar';
 import type { usarDecisionDeAutorizacion } from '../../composables/embargos/usar-decision-de-autorizacion';
 import DetalleDeAutorizacion from './DetalleDeAutorizacion.vue';
@@ -16,7 +16,7 @@ const solicitud = computed(() => detalle.value?.autorizacion ?? null);
 const pendiente = computed(() => solicitud.value?.estado === 'solicitada');
 const impedimento = computed(() => (solicitud.value ? porQueNoLaResuelve(solicitud.value) : null));
 const casilla = computed(() => (solicitud.value ? casillaDeAutorizar(solicitud.value) : null));
-const titulo = computed(() => (solicitud.value ? TITULOS_DE_AUTORIZACION[solicitud.value.tipo] : 'Solicitud'));
+const titulo = computed(() => (solicitud.value ? tituloDeAutorizacion(solicitud.value) : 'Solicitud'));
 </script>
 
 <template>

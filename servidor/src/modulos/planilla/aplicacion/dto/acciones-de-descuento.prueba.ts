@@ -29,9 +29,17 @@ describe('accionesDelDescuento', () => {
     expect(de('terminado')).toEqual(['registrar_otro']);
   });
 
+  it('la que continúa a otra mira lo que ella retuvo, no lo de la cadena', () => {
+    const continuacion = { clase: 'embargo_comun' as const, descontado: '900.00', aplicado: false };
+
+    expect(bloqueoDe('corregir', continuacion)).toBeNull();
+    expect(bloqueoDe('anular', continuacion)).toBeNull();
+    expect(bloqueoDe('corregir', { ...continuacion, aplicado: true })).toContain('planilla');
+  });
+
   it('dice por qué no se puede, sin cifras', () => {
     expect(bloqueoDe('corregir', { formaDePago: 'transferencia' })).toContain('ya pagado');
-    expect(bloqueoDe('anular', { descontado: '10.00' })).toContain('planilla');
+    expect(bloqueoDe('anular', { aplicado: true })).toContain('planilla');
     expect(bloqueoDe('terminar', { reintegradoPorPagar: '5.00' })).toContain('reintegro por pagar');
     expect(bloqueoDe('terminar', { reintegradoPorPagar: '5.00', clase: 'prestamo_de_tercero' })).toBeNull();
     expect(bloqueoDe('pagar', { estado: 'por_pagar', entregaPendiente: true })).toContain('retiro');

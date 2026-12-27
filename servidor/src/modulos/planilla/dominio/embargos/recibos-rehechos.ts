@@ -99,14 +99,23 @@ function rehacerLinea(
   };
 }
 
-export function rehacerLineas(persona: RetencionesDeUnaPersona, descuentoId: string): LineaRehecha[] {
+/**
+ * Las líneas de la orden rehechas en orden de período. `tomado` dice cuánto de cada una cuenta como ya tomado del mes para
+ * las siguientes; por omisión, lo que le correspondía de lo retenido.
+ */
+export function rehacerLineas(
+  persona: RetencionesDeUnaPersona,
+  descuentoId: string,
+  tomado: (rehecha: LineaRehecha) => number | null = ({ correcto }) => correcto,
+): LineaRehecha[] {
   const corregidas = new Map<string, number>();
   return persona.lineas
     .filter((linea) => linea.descuentoId === descuentoId)
     .sort(porPeriodo)
     .map((linea) => {
       const rehecha = rehacerLinea(persona, linea, corregidas);
-      if (rehecha.correcto !== null) corregidas.set(linea.lineaId, rehecha.correcto);
+      const delMes = rehecha.correcto === null ? null : tomado(rehecha);
+      if (delMes !== null) corregidas.set(linea.lineaId, delMes);
       return rehecha;
     });
 }

@@ -6,9 +6,11 @@ import type { ListarContinuables } from '../aplicacion/casos-uso/embargos/listar
 import type { CorregirRecepcion } from '../aplicacion/casos-uso/embargos/corregir-recepcion.js';
 import type { CorregirClase } from '../aplicacion/casos-uso/embargos/corregir-clase.js';
 import type { CorregirLoQuePide } from '../aplicacion/casos-uso/embargos/corregir-lo-que-pide.js';
+import type { VerLaClase } from '../aplicacion/casos-uso/embargos/ver-la-clase.js';
 import { vistaDeDescuentosDe } from './descuentos.controlador.js';
 import type {
   ClaseSolicitada,
+  ConsultaDeLaClase,
   ConsultaDeContinuables,
   LoQuePideSolicitado,
   EntregaSolicitada,
@@ -24,6 +26,7 @@ export interface CasosDeUsoDeLaOrden {
   continuables: ListarContinuables;
   corregirLoQuePide: CorregirLoQuePide;
   corregirClase: CorregirClase;
+  verLaClase: VerLaClase;
 }
 
 /** Traduce las peticiones que cambian la orden de un embargo; no contiene reglas. */
@@ -61,6 +64,13 @@ export class OrdenDeEmbargoControlador {
     this.casosDeUso.corregirLoQuePide.ejecutar(operadorDe(solicitud), {
       descuentoId: solicitud.params.descuentoId,
       solicitud: solicitud.body,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
+
+  verLaClase = (solicitud: FastifyRequest<{ Params: ParamsDeOrden; Querystring: ConsultaDeLaClase }>) =>
+    this.casosDeUso.verLaClase.ejecutar(operadorDe(solicitud), {
+      descuentoId: solicitud.params.descuentoId,
+      ...solicitud.query,
       vista: vistaDeDescuentosDe(solicitud),
     });
 

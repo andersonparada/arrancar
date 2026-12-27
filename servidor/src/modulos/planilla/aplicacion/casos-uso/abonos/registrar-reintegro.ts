@@ -74,9 +74,10 @@ export class RegistrarReintegro {
   constructor(private readonly dependencias: DependenciasDeReintegros) {}
 
   /**
-   * Devuelve al trabajador lo que se le descontó de más de un descuento (§37.4). Lo retenido de un embargo solo sale con una
-   * devolución autorizada por otra persona y por su monto (§43.7), nunca por cheque. No es un descuento negativo ni salario: sube el saldo, se paga con la siguiente planilla o por Bancos y
-   * nunca devuelve la cuota del IGSS ni el ISR. Queda en la auditoría como `pagar` del descuento y publica
+   * Devuelve al trabajador lo que se le descontó de más de un descuento (§37.4). Lo retenido de un embargo solo sale con
+   * una devolución autorizada por otra persona y por su monto (§43.7): con la siguiente planilla, por Bancos (cheque o
+   * transferencia, §43.18) o, a quien ya no trabaja y sin Bancos, en efectivo. No es un descuento negativo ni salario: sube
+   * el saldo y nunca devuelve la cuota del IGSS ni el ISR. Queda en la auditoría como `pagar` del descuento y publica
    * `planilla.reintegro_registrado`.
    * @throws MontosSinPermiso, RecursoNoEncontrado (también un embargo sin ver embargos), ReintegroInvalido,
    *   ReintegroExcedeLoDescontado, ReintegroSinMedio,

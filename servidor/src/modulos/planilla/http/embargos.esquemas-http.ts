@@ -8,7 +8,12 @@ import {
   TIPOS_DE_RESOLUCION,
 } from '../dominio/embargos/datos-de-autorizacion.js';
 import { MEDIDAS_EN_LA_LIQUIDACION } from '../dominio/datos-de-descuento.js';
-import { ENTREGAS_ORDENADAS } from '../dominio/embargos/datos-de-orden.js';
+import {
+  ALCANCES_DE_LO_RETENIDO,
+  ATRASOS_DEL_OFICIO,
+  ENTREGAS_ORDENADAS,
+  INICIOS_SEGUN_EL_OFICIO,
+} from '../dominio/embargos/datos-de-orden.js';
 import { camposDelOficio } from './descuentos.esquemas-http.js';
 
 const fecha = () => z.iso.date('Escriba la fecha como AAAA-MM-DD.');
@@ -55,9 +60,28 @@ export const esquemaLoQuePide = z.object({
   montoTotal: escrito(),
   enLaLiquidacion: z.enum(MEDIDAS_EN_LA_LIQUIDACION).nullable().default(null),
   montoEnLaLiquidacion: escrito(),
+  alcanzaIndemnizacion: z.boolean().nullable().default(null),
   ...deLaCorreccion,
 });
-export const esquemaClase = z.object(deLaCorreccion);
+const alimentosDelOficio = z.object({
+  inicioSegunElOficio: z.enum(INICIOS_SEGUN_EL_OFICIO),
+  rigeDesde: fecha().nullable().default(null),
+  alcanzaLoRetenido: z.enum(ALCANCES_DE_LO_RETENIDO),
+  traeAtrasos: z.enum(ATRASOS_DEL_OFICIO),
+  montoDeAtrasos: escrito(),
+  alimentosAtrasadosDesde: fecha().nullable().default(null),
+  alcanzaIndemnizacion: z.boolean(),
+});
+export const esquemaClase = z.object({
+  ...deLaCorreccion,
+  resolucionId: z.uuid().nullable().default(null),
+  alimentos: alimentosDelOficio.nullable().default(null),
+});
+export const esquemaConsultaDeLaClase = z.object({
+  alimentosAtrasadosDesde: fecha().optional(),
+  alcanzaIndemnizacion: z.stringbool().optional(),
+});
+export type ConsultaDeLaClase = z.infer<typeof esquemaConsultaDeLaClase>;
 export const esquemaOficio = z.object({
   ...camposDelOficio,
   alimentosAtrasadosDesde: fechaOpcional(),

@@ -1,5 +1,6 @@
 /** Lo de los embargos como lo manda el servidor: la orden del oficio, las resoluciones y las autorizaciones. */
 import type { ClaseDeDescuento, Descuento } from './descuentos.tipos';
+import type { ClaseRevisada } from './embargos-de-clase.tipos';
 import type { CausaDeDevolucion, DevolucionRevisada } from './embargos-de-mas.tipos';
 
 export type OrigenDeLaHora = 'cedula' | 'sello' | 'correo' | 'declaracion';
@@ -195,7 +196,7 @@ export interface LoRevisado {
 }
 
 export interface DetalleDeAutorizacion {
-  loRevisado?: LoRevisado | DevolucionRevisada | null;
+  loRevisado?: LoRevisado | DevolucionRevisada | ClaseRevisada | null;
   autorizacion: Autorizacion;
   resolucion: Resolucion | null;
   orden: Descuento;

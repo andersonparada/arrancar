@@ -1,0 +1,9 @@
+ALTER TABLE "planilla"."autorizaciones_de_embargos" DROP CONSTRAINT "autorizaciones_copia_al_liberar";--> statement-breakpoint
+ALTER TABLE "planilla"."autorizaciones_de_embargos" ADD CONSTRAINT "autorizaciones_copia_al_liberar" CHECK (case when "planilla"."autorizaciones_de_embargos"."tipo" in ('liberar', 'reasignar') and "planilla"."autorizaciones_de_embargos"."estado" in ('autorizada', 'sin_efecto') then "planilla"."autorizaciones_de_embargos"."entrega_vista" is not null and "planilla"."autorizaciones_de_embargos"."receptor_visto" is not null
+          and "planilla"."autorizaciones_de_embargos"."beneficiario_visto_id" is not null and "planilla"."autorizaciones_de_embargos"."receptor_fijado_por_visto" is not null
+          and coalesce("planilla"."autorizaciones_de_embargos"."entrega_vista" in ('al_beneficiario', 'a_una_cuenta', 'al_juzgado'), false)
+          and ("planilla"."autorizaciones_de_embargos"."cuenta_vista" is not null) = coalesce("planilla"."autorizaciones_de_embargos"."entrega_vista" = 'a_una_cuenta', false)
+        when "planilla"."autorizaciones_de_embargos"."tipo" = 'corregir_clase' and "planilla"."autorizaciones_de_embargos"."estado" in ('autorizada', 'sin_efecto')
+          then coalesce("planilla"."autorizaciones_de_embargos"."entrega_vista" in ('al_beneficiario', 'a_una_cuenta', 'al_juzgado'), true)
+        else num_nonnulls("planilla"."autorizaciones_de_embargos"."entrega_vista", "planilla"."autorizaciones_de_embargos"."receptor_visto", "planilla"."autorizaciones_de_embargos"."cuenta_vista", "planilla"."autorizaciones_de_embargos"."beneficiario_visto_id",
+          "planilla"."autorizaciones_de_embargos"."receptor_fijado_por_visto") = 0 end);

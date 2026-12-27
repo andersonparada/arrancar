@@ -22,7 +22,11 @@ const destinos = computed(() => posibles.value.map((p) => ({ valor: p.ordenDesti
 </script>
 
 <template>
-  <VentanaModal :abierta="edicion !== null" titulo="Pedir liberación" @cerrar="pantalla.cerrar">
+  <VentanaModal
+    :abierta="edicion !== null"
+    :titulo="destino ? 'Pasar lo retenido a la otra orden' : 'Pedir liberación'"
+    @cerrar="pantalla.cerrar"
+  >
     <form v-if="edicion" id="form-liberacion" class="space-y-3" @submit.prevent="pantalla.guardar">
       <p class="text-sm wrap-break-word">
         {{ edicion.linea.trabajador.nombre }}: en disputa {{ formatearMonto(edicion.linea.frenado) }}, por pagar

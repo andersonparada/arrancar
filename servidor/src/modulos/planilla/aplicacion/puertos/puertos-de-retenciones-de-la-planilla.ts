@@ -14,6 +14,11 @@ export interface RetencionesDeLaPlanilla {
    */
   paraAnular(planillaId: string): Promise<{ fechaMinima: string | null; laLimita: boolean }>;
   reintegrosSinFecha(planillaId: string): Promise<ReintegroSinFecha[]>;
+  /**
+   * Las devoluciones de lo retenido de más que van con la planilla y cuya orden tuvo después de autorizarlas una
+   * resolución: se vuelven a medir antes de aprobar.
+   */
+  devolucionesPorMedirOtraVez(planillaId: string): Promise<string[]>;
   /** El reintegro que va con la planilla, ¿cabe en alguna sin aprobar de su grupo? */
   noCabeEnSuPlanilla(descuentoId: string, montoCentavos: number): Promise<boolean>;
 }

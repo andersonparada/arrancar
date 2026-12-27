@@ -1,6 +1,6 @@
 import type { Autorizacion, Resolucion } from '../../servicios/embargos.tipos';
 import { avisoDeFirmeza } from './edicion-de-resolucion';
-import { AVISO_AL_RETIRAR, TITULOS_DE_AUTORIZACION, efectoDeAutorizar } from './textos-de-autorizaciones';
+import { AVISO_AL_RETIRAR, tituloDeAutorizacion, efectoDeAutorizar } from './textos-de-autorizaciones';
 
 export type Decision = 'autorizar' | 'rechazar' | 'retirar' | 'quitar';
 
@@ -14,7 +14,7 @@ interface Pregunta {
 
 const DE_LA_DECISION: Record<Decision, (solicitud: Autorizacion) => Pregunta> = {
   autorizar: (solicitud) => ({
-    titulo: TITULOS_DE_AUTORIZACION[solicitud.tipo],
+    titulo: tituloDeAutorizacion(solicitud),
     mensaje: `Va a autorizar lo de ${solicitud.trabajadorNombre}, pedido por ${solicitud.solicitadaPorNombre}. ${efectoDeAutorizar(solicitud)}`,
     textoConfirmar: 'Autorizar',
     peligroso: false,

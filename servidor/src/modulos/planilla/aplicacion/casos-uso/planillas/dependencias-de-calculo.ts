@@ -1,5 +1,6 @@
 import type { CostoEnCultivos } from '../../puertos/costo-en-cultivos.js';
 import type { RetencionesDeLaPlanilla } from '../../puertos/puertos-de-retenciones-de-la-planilla.js';
+import type { DependenciasDeRemedida } from './retenciones-al-aprobar.js';
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
@@ -63,6 +64,11 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   costoEnCultivos: CostoEnCultivos;
   /** Lo retenido para terceros que aprobar y anular no pueden dejar sin respaldo (§43). */
   retenciones: RetencionesDeLaPlanilla;
+  /** Para volver a medir, al aprobar, lo que se devuelve de más con la planilla (PL-EMB-2c). */
+  loRetenido: DependenciasDeRemedida['loRetenido'];
+  politicasDeRetenciones: DependenciasDeRemedida['politicasDeRetenciones'];
+  devoluciones: DependenciasDeRemedida['devoluciones'];
+  autorizaciones: DependenciasDeRemedida['autorizaciones'];
 }
 
 /** Calcular, aprobar y ajustar tocan dinero de las personas: exigen ver montos (§10.1). @throws MontosSinPermiso */

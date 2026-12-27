@@ -44,6 +44,11 @@ export class PlanillaConDescuentosPorRevisar extends ReglaDeNegocioInfringida {
     return new PlanillaConDescuentosPorRevisar(puedeNombrar(personas, verEmbargos) ? visible : NEUTRO);
   }
 
+  /** Aprobar: la devolución que va con la planilla ya no está de más. */
+  static porDevolucion(): PlanillaConDescuentosPorRevisar {
+    return new PlanillaConDescuentosPorRevisar(NEUTRO);
+  }
+
   /** Anular: desde qué fecha sí se puede, o que todavía no. */
   static alAnular(fechaMinima: string | null): PlanillaConDescuentosPorRevisar {
     if (fechaMinima === null) {

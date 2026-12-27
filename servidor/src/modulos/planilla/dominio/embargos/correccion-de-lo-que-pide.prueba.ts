@@ -22,10 +22,20 @@ describe('lo que una orden pide, escrito de nuevo', () => {
   it('con porcentaje no queda cuota', () => {
     const corregido = loQuePideCorregido({ ...cuota, forma: 'porcentaje', porcentaje: '35' });
 
-    expect(corregido).toMatchObject({ cuota: null, porcentaje: '35.00' });
+    expect(corregido).toMatchObject({ cuota: null, porcentaje: '35.0000' });
+  });
+
+  it('el porcentaje admite cuatro decimales, como en el registro', () => {
+    const corregido = loQuePideCorregido({ ...cuota, forma: 'porcentaje', porcentaje: '12.3456' });
+
+    expect(corregido.porcentaje).toBe('12.3456');
   });
 
   it.each([
+    {
+      caso: 'un porcentaje de cinco decimales',
+      solicitud: { ...cuota, forma: 'porcentaje' as const, porcentaje: '1.23456' },
+    },
     { caso: 'sin cuota', solicitud: { ...cuota, cuota: null } },
     { caso: 'cuota cero', solicitud: { ...cuota, cuota: '0' } },
     { caso: 'un porcentaje de más de 100', solicitud: { ...cuota, forma: 'porcentaje' as const, porcentaje: '101' } },
@@ -86,5 +96,21 @@ describe('lo que pide la orden junto con su medida en el finiquito', () => {
     const pedido = { ...cuota, montoTotal: '3000', montoEnLaLiquidacion: '3000' };
 
     expect(corregir(pedido, conMonto)).toMatchObject({ monto_total: '3000.00', monto_en_la_liquidacion: '3000.00' });
+  });
+});
+
+describe('la indemnización al corregir lo que pide', () => {
+  const alimentos = { ...vigente, clase: 'embargo_alimentos' as const, enLaLiquidacion: 'monto_ordenado' as const };
+  const orden = { ...alimentos, montoEnLaLiquidacion: '500.00' };
+
+  it('se cambia si se escribe y queda la de la orden si no', () => {
+    expect(corregir({ ...cuota, alcanzaIndemnizacion: true }, orden).alcanza_indemnizacion).toBe(true);
+    expect(corregir(cuota, orden).alcanza_indemnizacion).toBe(false);
+  });
+
+  it('un embargo común no la alcanza', () => {
+    expect(() => corregir({ ...cuota, alcanzaIndemnizacion: true }, conMonto)).toThrow(
+      expect.objectContaining({ codigo: 'descuento_indemnizacion_solo_de_alimentos' }),
+    );
   });
 });

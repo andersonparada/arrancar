@@ -30,15 +30,15 @@ function bloqueoDeAnular(descuento: DescuentoDto): string | null {
   const porBancos = descuento.clase === 'anticipo' && descuento.movimientoId !== null;
   return primerBloqueo(
     [descuento.entregaPendiente === true, ASIGNADO_A_UN_RETIRO],
-    [hay(descuento.descontado), textoDeYaDescontado(descuento.clase)],
+    [descuento.aplicado === true, textoDeYaDescontado(descuento.clase)],
     [hay(descuento.reintegradoPorPagar), REINTEGRO_PENDIENTE],
     [porBancos && descuento.condonado === true, CON_CONDONACION],
     [conMovimientos, CON_MOVIMIENTOS],
   );
 }
 
-function bloqueoDeCorregir({ formaDePago, descontado, clase }: DescuentoDto): string | null {
-  if (formaDePago === null) return hay(descontado) ? textoDeYaDescontado(clase) : null;
+function bloqueoDeCorregir({ formaDePago, aplicado, clase }: DescuentoDto): string | null {
+  if (formaDePago === null) return aplicado === true ? textoDeYaDescontado(clase) : null;
   return formaDePago === 'efectivo_de_retiro' ? PAGADO_DE_UN_RETIRO : ANTICIPO_PAGADO_NO_SE_CORRIGE;
 }
 

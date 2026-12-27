@@ -28,6 +28,7 @@ const correccion = (cambios: Partial<CorreccionDeLaOrden> = {}): CorreccionDeLaO
     entregaOrdenada: 'al_beneficiario',
   },
   motivo: '',
+  indemnizacion: null,
   resolucionId: null,
   documentoDeRespaldo: '',
   quePaso: null,

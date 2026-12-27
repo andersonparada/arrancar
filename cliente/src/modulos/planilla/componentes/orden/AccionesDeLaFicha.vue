@@ -18,7 +18,7 @@ const TEXTOS: Record<ParteDeLaOrden, string> = {
   recepcion: 'Corregir la fecha de recepción',
   entrega: 'Cambiar a quién se entrega',
   lo_que_pide: 'Corregir lo que se retiene',
-  clase: 'No eran alimentos',
+  clase: 'Corregir la clase',
 };
 </script>
 
@@ -32,7 +32,7 @@ const TEXTOS: Record<ParteDeLaOrden, string> = {
         :deshabilitado="parte.bloqueo !== null"
         @click="emit('corregir', parte.valor)"
       >
-        {{ TEXTOS[parte.valor] }}
+        {{ parte.boton ?? TEXTOS[parte.valor] }}
       </BotonBase>
       <template v-if="acciones.registrarResolucion">
         <BotonBase variante="secundario" @click="emit('resolucion')">Registrar resolución</BotonBase>
@@ -48,7 +48,7 @@ const TEXTOS: Record<ParteDeLaOrden, string> = {
       :key="parte.valor"
       class="text-xs text-tierra-600 dark:text-tierra-300"
     >
-      {{ TEXTOS[parte.valor] }}: {{ parte.bloqueo }}
+      {{ parte.boton ?? TEXTOS[parte.valor] }}: {{ parte.bloqueo }}
     </p>
   </div>
 </template>

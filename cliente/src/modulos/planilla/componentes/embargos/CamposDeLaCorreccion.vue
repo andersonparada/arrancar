@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { NOMBRES_DE_CLASE } from '../../composables/descuentos/textos-de-descuentos';
+import { pasaAAlimentos } from '../../composables/embargos/correccion-de-clase';
 import { entregaEnElOficio, partesDeLaOrden } from '../../composables/embargos/correccion-de-la-orden';
 import { tituloDeResolucion } from '../../composables/embargos/edicion-de-resolucion';
 import type { VentanaDeCorreccion } from '../../composables/embargos/usar-correccion-de-la-orden';
@@ -17,6 +18,12 @@ import CamposDeLoQuePide from './CamposDeLoQuePide.vue';
 defineProps<{ errores: Record<string, string> }>();
 const ventana = defineModel<VentanaDeCorreccion>({ required: true });
 const partes = computed(() => partesDeLaOrden(ventana.value.descuento));
+/** Lo que el juez cambió no se corrige: ni el motivo se pide. */
+const pideMotivo = computed(() => {
+  const { parte, quePaso, descuento } = ventana.value;
+  const pregunta = parte === 'lo_que_pide' || (parte === 'clase' && pasaAAlimentos(descuento));
+  return !pregunta || quePaso === 'siempre';
+});
 const resoluciones = computed(() => [
   { valor: null, texto: 'Ninguna' },
   ...ventana.value.resoluciones
@@ -53,7 +60,14 @@ const resoluciones = computed(() => [
       </label>
     </fieldset>
     <CamposDeLoQuePide v-if="ventana.parte === 'lo_que_pide'" v-model="ventana" :errores="errores" />
-    <CamposDeLaClase v-else-if="ventana.parte === 'clase'" v-model="ventana" :errores="errores" />
+    <template v-else-if="ventana.parte === 'clase'">
+      <CamposDeLaClase v-model="ventana" :errores="errores" />
+      <CampoSelector
+        v-model="ventana.resolucionId"
+        etiqueta="Aclaración del juzgado (solo si la clase ya se corrigió antes)"
+        :opciones="resoluciones"
+      />
+    </template>
     <template v-else-if="ventana.parte === 'oficio'">
       <CamposDelOficio v-model="ventana.edicion" :errores="errores" sin-expediente />
       <CamposDeLaRecepcion v-model="ventana.edicion" :errores="errores" sin-fecha />
@@ -82,7 +96,7 @@ const resoluciones = computed(() => [
       />
     </template>
     <CampoTexto
-      v-if="ventana.parte !== 'lo_que_pide' || ventana.quePaso === 'siempre'"
+      v-if="pideMotivo"
       v-model="ventana.motivo"
       etiqueta="Motivo"
       multilinea

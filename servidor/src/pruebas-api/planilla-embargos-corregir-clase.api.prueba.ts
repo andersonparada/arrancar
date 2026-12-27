@@ -28,8 +28,10 @@ describe('corregir la clase de unos alimentos', () => {
     const resolver = (cuerpo: Record<string, unknown>) =>
       base.autorizador.post(`${BANDEJA}/${id}/resolver`, { decision: 'autorizar', ...cuerpo });
 
-    expect(codigoDe(await resolver({}))).toBe('falta_revisar_el_documento');
-    const autorizada = await resolver({ revisoElDocumento: true });
+    const vista = await base.autorizador.get(`${BANDEJA}/${id}`);
+    const huellaDeLoRevisado = vista.cuerpo.loRevisado.huellaDeLoRevisado as string;
+    expect(codigoDe(await resolver({ huellaDeLoRevisado }))).toBe('falta_revisar_el_documento');
+    const autorizada = await resolver({ revisoElDocumento: true, huellaDeLoRevisado });
 
     expect(autorizada.estado, JSON.stringify(autorizada.cuerpo)).toBe(200);
     expect(await ficha()).toMatchObject({ clase: 'embargo_comun', alcanzaIndemnizacion: false });
@@ -42,7 +44,7 @@ describe('corregir la clase de unos alimentos', () => {
     expect(Number(linea!.correcto) / Number(linea!.retenido)).toBeCloseTo(0.7, 3);
   });
 
-  it('de común a alimentos todavía no hay camino', async () => {
+  it('sin decir lo que dice el oficio de alimentos no se corrige un común', async () => {
     const respuesta = await base.cuenta.propietario.put(`${RUTA_DE_DESCUENTOS}/${base.embargoId}/clase`, RESPALDO);
 
     expect(codigoDe(respuesta)).toBe('cambio_de_la_orden_invalido');

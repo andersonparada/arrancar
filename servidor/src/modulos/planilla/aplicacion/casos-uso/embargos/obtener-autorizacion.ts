@@ -7,6 +7,7 @@ import { enLaBandeja } from './autorizaciones-en-la-bandeja.js';
 import { exigirPermisosDeEmbargos, type DependenciasDeEmbargos } from './dependencias-de-embargos.js';
 import { liberacionMedida, trasladoRevisado, type LoRevisado } from './lo-revisado.js';
 import { devolucionRevisada, type DevolucionRevisada } from './revisar-devolucion.js';
+import { claseRevisada, type ClaseRevisada } from './clase-revisada.js';
 
 type Datos = { autorizacionId: string; vista: VistaDeDescuentos };
 
@@ -38,15 +39,16 @@ export class ObtenerAutorizacion {
     });
   }
 
-  /** De una liberación, un traslado o una devolución de más por autorizar: lo que se ve y el resumen que se devuelve al autorizar (H2). */
+  /** De una liberación, un traslado, una devolución de más o un cambio de clase por autorizar: lo que se ve y el resumen que se devuelve al autorizar (H2). */
   private async loRevisado(
     operador: Operador,
     autorizacion: AutorizacionDeEmbargo,
-  ): Promise<LoRevisado | DevolucionRevisada | null> {
+  ): Promise<LoRevisado | DevolucionRevisada | ClaseRevisada | null> {
     if (autorizacion.estado !== 'solicitada') return null;
     if (autorizacion.tipo === 'devolver_de_mas') {
       return devolucionRevisada(this.dependencias, operador, autorizacion);
     }
+    if (autorizacion.tipo === 'corregir_clase') return claseRevisada(this.dependencias, operador, autorizacion);
     if (autorizacion.tipo === 'reasignar') return trasladoRevisado(this.dependencias, autorizacion);
     if (autorizacion.tipo !== 'liberar') return null;
     return (await liberacionMedida(this.dependencias, operador, autorizacion)).revisado;

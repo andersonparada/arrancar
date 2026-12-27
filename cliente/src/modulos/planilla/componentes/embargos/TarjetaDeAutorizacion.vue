@@ -5,7 +5,7 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
   NOMBRES_DE_ESTADO_DE_AUTORIZACION,
-  TITULOS_DE_AUTORIZACION,
+  tituloDeAutorizacion,
   YA_NO_HAY_QUE_DEVOLVER,
 } from '../../composables/embargos/textos-de-autorizaciones';
 import type { Autorizacion } from '../../servicios/embargos.tipos';
@@ -18,7 +18,7 @@ const emit = defineEmits<{ ver: [] }>();
 <template>
   <TarjetaBase class="flex h-full flex-col gap-2 text-sm">
     <div class="flex items-start justify-between gap-2">
-      <p class="min-w-0 font-semibold wrap-break-word">{{ TITULOS_DE_AUTORIZACION[solicitud.tipo] }}</p>
+      <p class="min-w-0 font-semibold wrap-break-word">{{ tituloDeAutorizacion(solicitud) }}</p>
       <InsigniaBase :tono="solicitud.estado === 'solicitada' ? 'trigo' : 'tierra'">
         {{ NOMBRES_DE_ESTADO_DE_AUTORIZACION[solicitud.estado] }}
       </InsigniaBase>
@@ -35,7 +35,7 @@ const emit = defineEmits<{ ver: [] }>();
     <div class="mt-auto flex justify-end">
       <BotonBase variante="secundario" pequeno @click="emit('ver')">
         {{ solicitud.estado === 'solicitada' ? 'Revisar' : 'Ver' }}
-        <span class="sr-only">: {{ TITULOS_DE_AUTORIZACION[solicitud.tipo] }} de {{ solicitud.trabajadorNombre }}</span>
+        <span class="sr-only">: {{ tituloDeAutorizacion(solicitud) }} de {{ solicitud.trabajadorNombre }}</span>
       </BotonBase>
     </div>
   </TarjetaBase>

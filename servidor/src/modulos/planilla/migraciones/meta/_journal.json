@@ -1240,6 +1240,34 @@
       "when": 1798408830114,
       "tag": "0176_pl_emb_2b_levantada_no_reabre",
       "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1798412093880,
+      "tag": "0177_pl_emb_2c",
+      "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1798412102850,
+      "tag": "0178_pl_emb_2c_funciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "7",
+      "when": 1798414043627,
+      "tag": "0179_pl_emb_2c_entrega_posterior",
+      "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1798414519660,
+      "tag": "0180_pl_emb_2c_resolucion_superada",
+      "breakpoints": true
     }
   ]
 }

@@ -10,21 +10,21 @@ import type {
   EntregaPorEnviar,
   TrasladoPosible,
 } from './embargos.tipos';
-import type {
-  CorreccionDeLaClase,
-  CorreccionDeLoQuePide,
-  LoRetenidoDeMas,
-  SolicitudDeDevolucionDeMas,
-} from './embargos-de-mas.tipos';
+import type { CorreccionDeLaClase, VistaDeLaClase } from './embargos-de-clase.tipos';
+import type { CorreccionDeLoQuePide, LoRetenidoDeMas, SolicitudDeDevolucionDeMas } from './embargos-de-mas.tipos';
 import type { DescuentoConAdvertencias } from './descuentos.tipos';
 
 export type * from './embargos.tipos';
+export type * from './embargos-de-clase.tipos';
 export type * from './embargos-de-mas.tipos';
 
 const DE_LA_ORDEN = '/planilla/descuentos';
 const BANDEJA = '/planilla/autorizaciones-de-embargos';
 
-/** Las resoluciones del juzgado, las devoluciones y la bandeja de autorizaciones de los embargos. */
+/**
+ * Las resoluciones del juzgado, las correcciones de una orden ya aplicada, lo retenido de más y su devolución, y la
+ * bandeja donde otra persona autoriza.
+ */
 export class ApiEmbargos {
   constructor(private readonly http: ClienteHttp) {}
 
@@ -63,7 +63,12 @@ export class ApiEmbargos {
     return this.http.reemplazar<DescuentoConAdvertencias>(`${DE_LA_ORDEN}/${descuentoId}/lo-que-pide`, datos);
   }
 
-  /** La orden se registró como de alimentos y era un embargo común. */
+  /** Los cambios de clase de una orden y lo que faltó retener si es, o fuera, de alimentos. */
+  verLaClase(descuentoId: string, supuestos: Record<string, string>) {
+    return this.http.obtener<VistaDeLaClase>(`${DE_LA_ORDEN}/${descuentoId}/clase`, supuestos);
+  }
+
+  /** La orden se registró con la otra clase: alimentos que eran un embargo común, o al revés. */
   corregirClase(descuentoId: string, datos: CorreccionDeLaClase) {
     return this.http.reemplazar<DescuentoConAdvertencias>(`${DE_LA_ORDEN}/${descuentoId}/clase`, datos);
   }

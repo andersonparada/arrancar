@@ -45,8 +45,10 @@ export interface DescuentoDto {
   cuota: string | null;
   porcentaje: string | null;
   montoTotal: string | null;
-  /** Lo descontado en planillas aprobadas. */
+  /** Lo descontado en planillas aprobadas; en una orden que continúa a otra, suma lo de la cadena. */
   descontado: string | null;
+  /** ¿Alguna planilla aprobada aplicó esta orden misma? Es lo que impide corregirla y anularla. */
+  aplicado?: boolean;
   /** Lo que falta: el monto total menos lo descontado; `null` sin monto total. */
   saldo: string | null;
   fechaDeInicio: string;

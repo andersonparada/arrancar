@@ -13,6 +13,7 @@ import {
 } from './dependencias-de-embargos.js';
 import { revisarLiberacion, type Revision } from './revisar-liberacion.js';
 import { revisarDevolucion } from './revisar-devolucion.js';
+import { revisarCambioDeClase } from './clase-revisada.js';
 import { revisarReasignacion } from './revisar-reasignacion.js';
 
 export type DecisionDeAutorizacion = 'autorizada' | 'rechazada' | 'retirada';
@@ -102,6 +103,9 @@ export class ResolverAutorizacion {
     }
     if (tipo === 'reasignar' && estado === 'solicitada') {
       return revisarReasignacion(this.dependencias, operador, revision);
+    }
+    if (tipo === 'corregir_clase' && estado === 'solicitada') {
+      return revisarCambioDeClase(this.dependencias, operador, revision);
     }
     await revisarDevolucion(this.dependencias, operador, revision);
   }

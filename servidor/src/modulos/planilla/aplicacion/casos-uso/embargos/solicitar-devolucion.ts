@@ -12,7 +12,7 @@ import {
   totalDevolvible,
 } from '../../../dominio/embargos/lineas-por-devolver.js';
 import { montoPedido } from '../../../dominio/embargos/monto-pedido.js';
-import { ordenaDevolver } from '../../../dominio/embargos/resolucion.js';
+import { ordenaDevolver, superadaParaDevolver } from '../../../dominio/embargos/resolucion.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import type { VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import {
@@ -60,6 +60,9 @@ export class SolicitarDevolucion {
   private async exigirResolucionQueDevuelve(resolucionId: string, descuentoId: string): Promise<void> {
     const resolucion = await resolucionDeLaOrden(this.dependencias.resoluciones, { resolucionId, descuentoId });
     if (!ordenaDevolver(resolucion)) throw new ResolucionNoPermiteDevolver();
+    const todas = await this.dependencias.resoluciones.deLaOrden(descuentoId);
+    if (superadaParaDevolver(todas, { resolucionId, descuentoId }))
+      throw ResolucionNoPermiteDevolver.porOtraPosterior();
   }
 
   /** Lo pedido, repartido en las líneas que la resolución puede devolver. */

@@ -61,6 +61,12 @@ export const sePuedePedirLiberacion = (linea: Retencion): boolean =>
   (estaFrenada(linea) || (linea.puedePasarse && Number(linea.porPagar) > 0)) &&
   linea.situacion !== 'orden_por_error';
 
+/** Lo que dice el botón: pedir liberación, pasar lo retenido a la otra orden, o las dos cosas. */
+export const textoDeLiberar = (linea: Retencion): string => {
+  if (!linea.puedePasarse) return 'Pedir liberación';
+  return estaFrenada(linea) ? 'Liberar o pasar lo retenido' : 'Pasar lo retenido a la otra orden';
+};
+
 /** Lo que de la línea ya pasó a otra orden. */
 function loQuePaso({ reasignado, reasignadoA }: Retencion): string[] {
   if (!Number(reasignado ?? 0)) return [];

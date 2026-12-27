@@ -96,3 +96,29 @@ export function exigirQueOrdeneCesar(
   if (!ordenaCesar({ tipo })) throw new ResolucionNoOrdenaCesar();
   if (dejaDeRetenerDesde !== null && dejaDeRetenerDesde > hoy) throw new ResolucionTodaviaNoRige(dejaDeRetenerDesde);
 }
+
+type EnLaOrden = Pick<DatosDeResolucion, 'tipo' | 'destinoDeLoRetenido'> & {
+  id: string;
+  descuentoId: string;
+  anulada: boolean;
+};
+
+const ENTREGAN: readonly (DestinoDeLoRetenido | null)[] = ['entregar_al_acreedor', 'entregar_al_juzgado'];
+
+/** Manda no pagar o entregar; de otra ficha que la nombra, solo cuenta la de no pagar. */
+const mandaNoDevolver = (resolucion: EnLaOrden, descuentoId: string): boolean =>
+  !resolucion.anulada &&
+  (resolucion.tipo === 'no_pagar' ||
+    (resolucion.descuentoId === descuentoId && ENTREGAN.includes(resolucion.destinoDeLoRetenido)));
+
+/**
+ * ¿Una resolución posterior a la citada manda no devolver? `deLaOrden` son las que nombran la orden, la más reciente
+ * primero (por recepción y, en empate, por registro).
+ */
+export function superadaParaDevolver(
+  deLaOrden: readonly EnLaOrden[],
+  { resolucionId, descuentoId }: { resolucionId: string; descuentoId: string },
+): boolean {
+  const citada = deLaOrden.findIndex(({ id }) => id === resolucionId);
+  return deLaOrden.slice(0, Math.max(0, citada)).some((posterior) => mandaNoDevolver(posterior, descuentoId));
+}

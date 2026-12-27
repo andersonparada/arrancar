@@ -5,13 +5,12 @@ import type { AvisoDePago } from '../../servicios/pagos.tipos';
 import { estaPendiente } from '../descuentos/detalles-del-embargo';
 import type { EdicionDeDescuento } from '../descuentos/edicion-de-descuento';
 import {
-  erroresDeLaClase,
   erroresDeLoQuePide,
   partesDeLoRetenido,
-  resumenDeLaClase,
   resumenDeLoQuePide,
   type QuePaso,
 } from './correccion-de-lo-que-se-retiene';
+import { erroresDeLaClase, resumenDeLaClase } from './correccion-de-clase';
 import { datosDelOficio, oficioDe } from './edicion-del-oficio';
 import { erroresDelOficio } from './errores-del-oficio';
 import { quedaPorAutorizar } from './resultado-por-autorizar';
@@ -23,6 +22,8 @@ export type ParteDeLaOrden = 'oficio' | 'recepcion' | 'entrega' | 'lo_que_pide' 
 export interface OpcionDeCorreccion {
   valor: ParteDeLaOrden;
   texto: string;
+  /** Lo que dice el botón de la ficha, si no es el de siempre de la parte. */
+  boton?: string;
   /** Por qué hoy no se puede elegir; `null` si sí se puede. */
   bloqueo: string | null;
 }
@@ -61,6 +62,8 @@ export interface CorreccionDeLaOrden {
   documentoDeRespaldo: string;
   /** ¿El oficio siempre dijo esto, o el juez lo cambió? */
   quePaso: QuePaso;
+  /** Al pasar a alimentos: si el oficio dice que también se tome de la indemnización. */
+  indemnizacion: 'si' | 'no' | null;
 }
 
 /** ¿Los datos del oficio incluyen a quién se entrega? Solo mientras la orden está por completar. */
@@ -140,7 +143,7 @@ export function resumenDeLaCorreccion(
 ): string {
   const { parte, edicion, descuento } = correccion;
   if (parte === 'lo_que_pide') return resumenDeLoQuePide(correccion, descuento, persona);
-  if (parte === 'clase') return resumenDeLaClase(persona);
+  if (parte === 'clase') return resumenDeLaClase(persona, descuento);
   const orden = `la orden de ${persona}, expediente ${edicion.expediente || '—'}`;
   if (parte === 'oficio') {
     return `Se corrigen los datos del oficio de ${orden}. Lo ya retenido no cambia. Lo que afecte a otra orden o a dinero retenido queda por autorizar por otra persona.`;
@@ -152,8 +155,9 @@ export function resumenDeLaCorreccion(
   return `En ${orden}, lo retenido se entregará ${entrega}. Si una planilla aprobada ya aplicó la orden, lo autoriza otra persona y mientras tanto rige lo de antes.`;
 }
 
-/** Solo se da por hecho lo que se hizo. */
+/** Solo se da por hecho lo que se hizo; `null` si no se cambió ni se pidió nada. */
 export function mensajeDeLaCorreccion(parte: ParteDeLaOrden, advertencias: readonly AvisoDePago[] | undefined) {
+  if (advertencias?.some(({ codigo }) => codigo === 'sin_cambios')) return null;
   if (!quedaPorAutorizar(advertencias)) return 'Datos de la orden corregidos.';
   return parte === 'oficio'
     ? 'Una parte quedó por autorizar y rige cuando otra persona la apruebe; lo demás ya se guardó.'

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { EL_JUEZ_LO_CAMBIO } from '../../composables/embargos/correccion-de-lo-que-se-retiene';
 import type { VentanaDeCorreccion } from '../../composables/embargos/usar-correccion-de-la-orden';
 import { NOMBRES_DE_FORMA } from '../../composables/descuentos/nombres-de-forma';
-import { opcionesDeMedida } from '../../composables/descuentos/edicion-en-la-liquidacion';
+import { camposDeLaMedida, opcionesDeMedida } from '../../composables/descuentos/edicion-en-la-liquidacion';
 
 /** La cuota, el porcentaje o el total mal registrados. Antes de escribir, se pregunta si fue un error o un cambio. */
 defineProps<{ errores: Record<string, string> }>();
@@ -73,6 +74,12 @@ const PREGUNTAS = [
         requerido
         modo-de-entrada="decimal"
         :error="errores.montoEnLaLiquidacion"
+      />
+      <CampoInterruptor
+        v-if="camposDeLaMedida(ventana.edicion, ventana.descuento.clase === 'embargo_alimentos').pideIndemnizacion"
+        v-model="ventana.edicion.alcanzaIndemnizacion"
+        etiqueta="Alcanza la indemnización"
+        descripcion="Solo si la orden de alimentos lo dice."
       />
       <CampoTexto
         v-model="ventana.documentoDeRespaldo"

@@ -96,6 +96,7 @@ const CAMPOS_DE_LA_RETENCION = [
   'incluyeBonificacion',
   'alcanzaIndemnizacion',
   'alimentosAtrasadosDesde',
+  'clase',
 ] as const;
 
 export const cambiaLaRetencion = (antes: DescuentoDto, despues: DescuentoDto): boolean =>

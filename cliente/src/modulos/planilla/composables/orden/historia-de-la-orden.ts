@@ -5,7 +5,7 @@ import type { Autorizacion, ResolucionDeLaOrden } from '../../servicios/embargos
 import type { Informe } from '../../servicios/informes.api';
 import type { PagoDeRetencion } from '../../servicios/retenciones.tipos';
 import { tituloDeResolucion } from '../embargos/edicion-de-resolucion';
-import { NOMBRES_DE_ESTADO_DE_AUTORIZACION, TITULOS_DE_AUTORIZACION } from '../embargos/textos-de-autorizaciones';
+import { NOMBRES_DE_ESTADO_DE_AUTORIZACION, tituloDeAutorizacion } from '../embargos/textos-de-autorizaciones';
 import { tituloDeInforme } from './edicion-de-informe';
 import { numeroDelPago } from './numero-del-pago';
 
@@ -37,14 +37,14 @@ const deAutorizacion = (a: Autorizacion): Suceso[] => [
   {
     clave: `solicitud-${a.id}`,
     cuando: a.solicitadaEn,
-    texto: `${a.solicitadaPorNombre} pidió: ${TITULOS_DE_AUTORIZACION[a.tipo]}.`,
+    texto: `${a.solicitadaPorNombre} pidió: ${tituloDeAutorizacion(a)}.`,
   },
   ...(a.resueltaEn
     ? [
         {
           clave: `resuelta-${a.id}`,
           cuando: a.resueltaEn,
-          texto: `${TITULOS_DE_AUTORIZACION[a.tipo]}: ${NOMBRES_DE_ESTADO_DE_AUTORIZACION[a.estado]} por ${a.resueltaPorNombre ?? 'alguien que no consta'}.`,
+          texto: `${tituloDeAutorizacion(a)}: ${NOMBRES_DE_ESTADO_DE_AUTORIZACION[a.estado]} por ${a.resueltaPorNombre ?? 'alguien que no consta'}.`,
         },
       ]
     : []),

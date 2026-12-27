@@ -22,6 +22,18 @@ export const TITULOS_DE_AUTORIZACION: Record<TipoDeAutorizacion, string> = {
   terminar_por_error: 'Terminar por error de registro',
 };
 
+type ConCambio = Partial<Pick<Autorizacion, 'cambio'>>;
+
+/** El cambio de clase va en los dos sentidos: este es el que sube a pensión de alimentos. */
+export const esCambioAAlimentos = ({ cambio }: ConCambio): boolean => cambio?.nuevo.clase === 'embargo_alimentos';
+
+export function tituloDeAutorizacion(solicitud: Pick<Autorizacion, 'tipo'> & ConCambio): string {
+  if (solicitud.tipo === 'corregir_clase' && esCambioAAlimentos(solicitud)) {
+    return 'Corregir: era una pensión de alimentos';
+  }
+  return TITULOS_DE_AUTORIZACION[solicitud.tipo];
+}
+
 export const NOMBRES_DE_ESTADO_DE_AUTORIZACION: Record<Autorizacion['estado'], string> = {
   solicitada: 'Por autorizar',
   autorizada: 'Autorizada',
@@ -67,8 +79,13 @@ const EFECTOS_CON_MONTO: Partial<Record<TipoDeAutorizacion, (monto: string) => s
     `La devolución de ${monto} deja de valer: ese dinero no se podrá reintegrar con ella.`,
 };
 
+const EFECTO_A_ALIMENTOS =
+  'La orden queda como pensión de alimentos desde la próxima planilla y se podrá retener más. Lo ya retenido queda para la pensión: no se le devuelve al trabajador. Lo que faltó antes no se le cobra.';
+
 /** Lo que pasa si se autoriza, en una frase con el monto si lo lleva. */
-export function efectoDeAutorizar({ tipo, monto }: Pick<Autorizacion, 'tipo' | 'monto'>): string {
+export function efectoDeAutorizar(solicitud: Pick<Autorizacion, 'tipo' | 'monto'> & ConCambio): string {
+  const { tipo, monto } = solicitud;
+  if (tipo === 'corregir_clase' && esCambioAAlimentos(solicitud)) return EFECTO_A_ALIMENTOS;
   if (!monto) return EFECTOS[tipo];
   const escrito = formatearMonto(monto);
   return EFECTOS_CON_MONTO[tipo]?.(escrito) ?? `${escrito}. ${EFECTOS[tipo]}`;
