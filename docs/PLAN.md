@@ -8839,3 +8839,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — Ventas VCJ-14 (pantallas): devolver y anular desde la venta.** Devolver en una sola pantalla,
   constancia con firma, anulación con segunda persona y los dos controles nuevos. Falta recorrerlas en el navegador.
   Detalle en `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-14: cómo quedaron las pantallas».
+- **2026-12-27 — Contabilidad CT-ORI-r2b.** Reabrir un anticipo cuya liquidación recogió la apertura asienta su partida,
+  con clase por línea (el banco cuenta hasta su inverso; lo demás se olvida). Falta la revisión del contador para unirlo.
+  Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-r2b hecho».

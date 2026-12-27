@@ -1339,7 +1339,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-ORI-q** | **Hecho (2026-12-25) solo para quien empieza la contabilidad el mismo día que la empresa:** ahí no ocurre y queda la prueba (ver «CT-ORI-q hecho», al final). **Pendiente antes del primer cliente cuya contabilidad empiece después** (caso `posterior`): La partida automática al anular lo que recogió la apertura en Cultivos, salvo las labores (van en CT-ORI-h3): cargos, asignaciones, repartos, pérdidas, aplicaciones, cosechas, cierres y rentas. Mientras tanto queda `con_error`, visible. Lo anterior al inicio de la empresa sigue la regla de CU-9d. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «CT-ORI-h: diseño (2026-12-23)», sección 6, en `diseno-contabilidad.md` | backend | CT-ORI-h3 | — |
 | **CT-ORI-r1** | **Hecho (2026-12-27); ver «CT-ORI-r1 hecho», al final. `contador-guatemala` confirmó los textos.** Inventarios: anular salidas, entradas, ajustes, devoluciones, flete o rebaja de costo y deterioro que recogió la apertura lleva su partida contraria; el material de obra queda por revisar. Prueba del saldo inicial de Cuentas por pagar (no lleva código). «Marcar como resuelto» en lo no liquidado como «renta del trabajo», con aviso al reabrir el anticipo. Sin migraciones, permisos ni configuración | backend + un texto del cliente | CT-ORI-h1 | — |
 | **CT-ORI-r2a** | **Hecho (2026-12-27); ver «CT-ORI-r2a hecho», al final.** Caja chica y Cuentas por liquidar: anular la apertura de un fondo, un aumento, una reposición, un arqueo o un anticipo que recogió la apertura lleva su partida contraria, y lo registrado tarde y anulado vuelve a contar al rearmar. Sin migraciones, permisos, configuración ni pantallas | backend | CT-ORI-r1 | — |
-| **CT-ORI-r2b** | **Pendiente; antes de la primera empresa que use Cuentas por liquidar y cuya contabilidad empiece después que ella (incluida la que enciende Contabilidad más tarde).** Anticipo reabierto, con clase por línea; no se une sin la revisión del contador. Multimoneda (cierre cambiario anulado) pasa a MM-E. Mientras tanto queda `con_error`, visible y con salida manual. Plan: `planes-2026-12-26/CT-ORI-r.md` | backend | CT-ORI-r2a | — |
+| **CT-ORI-r2b** | **Hecho (2026-12-27); ver «CT-ORI-r2b hecho», al final. Falta la revisión de `contador-guatemala` de la clase por línea, condición para unirlo.** Anticipo reabierto: la liquidación que recogió la apertura se quita entera si se reabre con la apertura armada; reabierta antes de armar, o al rearmar, solo el depósito o el reembolso contra la transitoria. Clase por línea y explicación del cierre. Multimoneda (cierre cambiario anulado) pasa a MM-E. Sin migraciones, permisos, configuración ni pantallas | backend | CT-ORI-r2a | — |
 | **CT-ORI-s** | **Hecho (2026-12-26, servidor y textos del cliente; marcado CT-ORI-ST).** «Se declaró» es un hecho del documento (hay una declaración de su período posterior a su registro); con IVA declarado se reversa aunque el mes siga abierto, y lo declarado se anula, no se elimina. Sin migración, permisos ni configuración. Ver «CT-ORI-ST hecho (2026-12-26)», al final | backend | CT-ORI-h1 | — |
 | **CT-ORI-t** | **Hecho (2026-12-26; marcado CT-ORI-ST): sin código nuevo.** La diferencia de Q11,200 ya la explica la conciliatoria de DEMO-6j (`anulada_despues`); R3 del dictamen no se programó (D-1, pendiente de que la confirmen el contador y el representante). Se agregaron las pruebas. Ver «CT-ORI-ST hecho (2026-12-26)», al final | backend | CT-ORI-h1 | — |
 | **CT-ORI-i** | **Hecho (2026-12-23)**, con sus decisiones y pendientes en «CT-ORI-i hecho (2026-12-23)», al final. Con la apertura sin armar no se imprime ningún libro en definitivo (`apertura_sin_armar`, 422); la copia sí, con una leyenda. El cierre del ejercicio, cuando se programe, lleva la misma regla. La revisión del cierre de la carga y la vista previa nombran también al módulo apagado que solo tenía registros tardíos, y avisan, con el módulo y el monto, de la compra tardía con líneas de activo fijo o de inventario de un módulo apagado. Pruebas: los cuatro libros rechazados con la carga abierta, con la apertura cancelada y por falta de enlaces, sin gastar folios ni dejar meses definitivos; permitidos al armarla, también sin saldos que llevar; la copia con su leyenda; los dos avisos cuando salen y cuando no. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-f, P-5 a P-8», decisiones 3 y 5 | backend | CT-ORI-f | — |
@@ -9163,7 +9163,7 @@ Toda anulación o corrección de algo recogido cuya regla todavía no sepa qué 
 | Cultivos | Todo menos las labores: cargos, asignaciones, repartos, pérdidas, aplicaciones, cosechas, cierres, rentas | **CT-ORI-q** |
 | Multimoneda | Cierre cambiario anulado | **MM-E** (CT-ORI-r, 2026-12-26) |
 | Inventarios | Salidas, ajustes, traslados, deterioro y saldos iniciales | CT-ORI-r1, hecho (el traslado no lleva partida) |
-| Caja chica y Cuentas por liquidar | Fondo, reposición, arqueo, anticipo y liquidación | CT-ORI-r |
+| Caja chica y Cuentas por liquidar | Fondo, reposición, arqueo, anticipo y liquidación | CT-ORI-r2a y r2b, hechos (la disminución y el cierre del fondo no se anulan) |
 | Cuentas por pagar | Saldos iniciales | CT-ORI-r1: no ocurre (reabrir la carga rehace la apertura) |
 | Activos fijos | Nada: CT-ORI-c ya impide deshacer lo recogido | — |
 
@@ -10327,7 +10327,42 @@ Con inverso en Bancos, el auxiliar cuenta lo anulado hasta el día de anularlo; 
 - La disminución y el cierre del fondo no se anulan: sin regla.
 
 **Pendientes**
-- r2b (anticipo reabierto).
+- ~~r2b (anticipo reabierto).~~ Hecho; ver «CT-ORI-r2b hecho».
 - Sin prueba de API: faltante «por cobrar» y sobrante registrados tarde, anulación con el mes de septiembre cerrado y
   otra empresa de la misma cuenta.
+- Antes de unir: que la demo no tenga partidas manuales de estos casos sin marcar como resueltas (se duplicarían).
+
+## CT-ORI-r2b hecho (2026-12-27, solo servidor)
+
+Anticipo reabierto, en Cuentas por liquidar. Como en r1 y r2a, la regla de lo recogido solo importa cuando la
+contabilidad empieza **después** que la empresa. Plan y casos del contador, en `planes-2026-12-26/CT-ORI-r.md`.
+
+Reabrir es mixto: Cuentas por liquidar olvida la liquidación en todos los cortes, pero Bancos cuenta su depósito o
+reembolso hasta el inverso. Por eso la clase va **por línea**: solo la del banco sigue la del evento (por fecha con
+inverso, retroactiva sin inverso o sin movimiento).
+
+| Se reabre (liquidación recogida) | Partida |
+|---|---|
+| Con la apertura armada | Toda la liquidación al revés: anticipos contra banco (devolución o reembolso) o contra la transitoria (lo no liquidado) |
+| Antes de armar, o al armar otra vez, con inverso desde el inicio | Solo el banco, contra la transitoria: «Se salda contra Puente de apertura» |
+| Antes de armar, o al armar otra vez, sin inverso o sin banco | Ninguna: la apertura ya trae el anticipo por liquidar |
+
+**Decisiones al programar**
+- La reapertura sin inverso o sin movimiento en Bancos lleva el día en que se reabrió, no la fecha de la liquidación.
+- La explicación del cierre usa el rol de cada línea (`claseDeLaLinea`); sin rol, vale la clase del evento.
+- La liquidación registrada tarde y reabierta con inverso vuelve a contar al rearmar (par en
+  `altas-que-se-anulan.ts`).
+- Se agregó la prueba con las dos fechas de inicio iguales
+  (`contabilidad-lo-recogido-con-fechas-iguales.api.prueba.ts`): anular, con inverso o sin él, y reabrir deshacen la
+  partida propia, sin transitoria.
+- Se corrigió la fila de Caja chica y Cuentas por liquidar en la sección 6 de «CT-ORI-h».
+
+**Pendientes**
+- Que `contador-guatemala` revise la clase por línea y la partida contra la transitoria **antes de unir**.
+- Visto al probar con las dos fechas iguales y no cambiado (es el camino de siempre, no el de lo recogido): si una
+  liquidación de septiembre se reabre con el inverso fechado en octubre, septiembre no cuadra en Anticipos por liquidar y
+  el cierre no lo explica. Falta decidir si se explica o se fecha distinto.
+- La propuesta de motivo del cierre dice «anulado» también para una reapertura.
+- Sin prueba de API: reapertura desde Bancos, reembolso con inverso, lo no liquidado «por cobrar», mes cerrado y otra
+  empresa de la misma cuenta.
 - Antes de unir: que la demo no tenga partidas manuales de estos casos sin marcar como resueltas (se duplicarían).
