@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
@@ -41,7 +41,7 @@ async function mandarMuertes(loteId: string, datos: DatosDeMuertes): Promise<str
 }
 
 /** Manda lo anotado con su clave, avisa y refresca el saldo; devuelve lo que falte si pide la causa. */
-function crearEnvio(delDia: LotesPorCabezas, elegido: Elegido) {
+function crearEnvio(delDia: LotesPorCabezas, elegido: Elegido, alAnotar: (loteId: string) => void) {
   const clave = crearClaveDeCaptura();
 
   return async (loteId: string, datos: ReturnType<typeof datosDeMuertes>): Promise<string> => {
@@ -50,23 +50,39 @@ function crearEnvio(delDia: LotesPorCabezas, elegido: Elegido) {
     clave.usada();
     usarAvisos().exito(`Anotado: ${textoDeCabezas(datos.muertes + datos.descartes)} en ${elegido.lote.value?.nombre}.`);
     delDia.saldos.olvidar();
+    alAnotar(loteId);
     await Promise.all([delDia.cargar(), delDia.saldos.pedir(loteId)]);
     return '';
   };
 }
 
-/** Lo escrito y el guardado, con la misma clave mientras no cambie lo que se anota. */
-function usarCaptura(delDia: LotesPorCabezas, elegido: Elegido) {
+/** Lo escrito: se vacía al cambiar de lote y después de guardar, nunca porque llegue el saldo. */
+function usarEscrito(elegido: Elegido, errores: Ref<Record<string, string>>) {
   const edicion = ref(muertesNuevas(hoyEnIso()));
   const aviso = ref('');
-  const mandar = crearEnvio(delDia, elegido);
-  const { enviando, errores, enviar } = usarFormulario();
 
   function empezar(): void {
     edicion.value = muertesNuevas(edicion.value.fecha, categoriaUnica(elegido.saldos.value));
     aviso.value = '';
     errores.value = {};
   }
+
+  /** El saldo puede llegar con las cantidades ya escritas: solo se pone la categoría si hay una sola. */
+  function proponerCategoria(): void {
+    edicion.value.categoria ??= categoriaUnica(elegido.saldos.value);
+  }
+
+  return { edicion, aviso, empezar, proponerCategoria };
+}
+
+/** El guardado, con la misma clave mientras no cambie lo que se anota. */
+function usarCaptura(delDia: LotesPorCabezas, elegido: Elegido) {
+  const { enviando, errores, enviar } = usarFormulario();
+  const escrito = usarEscrito(elegido, errores);
+  const { edicion, aviso } = escrito;
+  const mandar = crearEnvio(delDia, elegido, (loteId) => {
+    if (elegido.loteId.value === loteId) escrito.empezar();
+  });
 
   async function guardar(hayVarias: boolean): Promise<void> {
     const loteId = elegido.loteId.value;
@@ -81,7 +97,7 @@ function usarCaptura(delDia: LotesPorCabezas, elegido: Elegido) {
     });
   }
 
-  return { edicion, aviso, errores, enviando, empezar, guardar };
+  return { ...escrito, errores, enviando, guardar };
 }
 
 /** Anotar en segundos las muertes y los descartes del día de un lote; si pasan el tope, se pide la causa. */
@@ -90,7 +106,8 @@ export function usarMuertesDelDia(loteInicial: string | null) {
   const elegido = usarLoteElegido(delDia, loteInicial);
   const captura = usarCaptura(delDia, elegido);
   const categorias = computed(() => opcionesDeSaldos(elegido.saldos.value));
-  watch([elegido.loteId, elegido.saldos], captura.empezar);
+  watch(elegido.loteId, captura.empezar);
+  watch(elegido.saldos, captura.proponerCategoria);
 
   const quedan = computed(() => {
     const una = elegido.saldos.value.find((s) => s.categoria === captura.edicion.value.categoria);
