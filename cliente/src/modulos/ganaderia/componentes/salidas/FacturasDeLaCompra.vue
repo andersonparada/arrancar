@@ -30,7 +30,10 @@ const sesion = usarSesion();
         Ligar una factura
       </BotonBase>
     </div>
-    <p v-if="!lineas.length" class="text-sm text-tierra-600 dark:text-tierra-300">
+    <p v-if="!lineas.length && cerrado" class="text-sm text-tierra-600 dark:text-tierra-300">
+      La compra se anuló sin factura ligada.
+    </p>
+    <p v-else-if="!lineas.length" class="text-sm text-tierra-600 dark:text-tierra-300">
       Todavía no hay factura ligada. Ligue la factura del vendedor (o la factura especial si él no es contribuyente)
       para que el costo del ganado salga del libro y no se pueda anular el documento por descuido.
     </p>

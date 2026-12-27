@@ -77,6 +77,9 @@ const vigente = computed(() => props.venta.estado === 'vigente');
       Hace {{ venta.diasSinDocumento }} días que se entregó el ganado y no tiene documento. La ley lo exige al
       entregarlo: ligue la factura o la venta de control cuanto antes.
     </p>
+    <p v-else-if="!vigente" class="text-sm text-tierra-600 dark:text-tierra-300">
+      La venta se anuló sin documento ligado.
+    </p>
     <p v-else class="text-sm text-tierra-600 dark:text-tierra-300">
       Todavía no tiene documento. La ley exige el documento al entregar el ganado; ligue la factura o la venta de
       control.

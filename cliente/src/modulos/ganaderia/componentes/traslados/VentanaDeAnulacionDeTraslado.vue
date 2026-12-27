@@ -15,9 +15,9 @@ const edicion = defineModel<EdicionDeAnulacion>({ required: true });
   <VentanaModal :abierta="edicion.abierta" titulo="Anular el traslado" @cerrar="emit('cerrar')">
     <form id="form-anulacion" class="space-y-4" @submit.prevent="emit('guardar')">
       <p v-if="edicion.traslado" class="text-sm text-tierra-600 dark:text-tierra-300">
-        Traslado {{ numeroDeTraslado(edicion.traslado) }} de {{ edicion.traslado.cabezas }} cabezas. Al anularlo, los
-        animales vuelven a la finca, el potrero y el lote donde estaban. Solo se puede anular si después no se movieron
-        otra vez.
+        Traslado {{ numeroDeTraslado(edicion.traslado) }} de {{ edicion.traslado.cabezas }}
+        {{ edicion.traslado.cabezas === 1 ? 'cabeza' : 'cabezas' }}. Al anularlo, los animales vuelven a la finca, el
+        potrero y el lote donde estaban. Solo se puede anular si después no se movieron otra vez.
       </p>
       <CampoTexto
         v-model="edicion.motivo"
