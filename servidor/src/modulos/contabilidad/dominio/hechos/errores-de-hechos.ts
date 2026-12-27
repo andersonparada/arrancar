@@ -123,7 +123,9 @@ export class DestinoDeLoNoLiquidadoSinRegla extends ReglaDeNegocioInfringida {
 
   constructor(destino: string) {
     super(
-      `Lo no liquidado con destino «${destino}» no tiene regla contable todavía: asiéntelo con una partida manual.`,
+      // El contador lo lee en pantalla: sin la clave interna.
+      `Lo no liquidado con destino «${destino.replaceAll('_', ' ')}» no tiene regla contable todavía: ` +
+        'asiéntelo con una partida manual.',
       {
         destino,
       },

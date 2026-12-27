@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { criaNueva, datosDeParto, partoNuevo, permiteCriasVivas, resumenDelParto } from './edicion-de-parto';
+import {
+  criaNueva,
+  datosDeParto,
+  faltaDeAretes,
+  partoNuevo,
+  permiteCriasVivas,
+  resumenDelParto,
+} from './edicion-de-parto';
 
 const madre = { id: 'm-1', rotulo: '0123' };
 const contexto = { clave: 'clave-1', unidad: 'kg' as const, hoy: '2026-12-01' };
@@ -73,5 +80,22 @@ describe('registrar un parto', () => {
     expect(resumenDelParto(1, 1)).toBe('Parto registrado: 1 cría viva, 1 nació muerta.');
     expect(resumenDelParto(0, 2)).toBe('Parto registrado: 2 nacieron muertas.');
     expect(resumenDelParto(0, 0)).toBe('Parto registrado.');
+  });
+});
+
+describe('el aviso de crías sin arete', () => {
+  const cria = (categoria: string, nombre: string | null, arete: string | null = null) => ({
+    arete,
+    nombre,
+    categoria,
+  });
+
+  it('no pide arete a una mula, un potro o un burro que ya tiene nombre', () => {
+    expect(faltaDeAretes([cria('muleto', 'Lucero'), cria('potro', 'Canelo')])).toBe('');
+  });
+
+  it('lo pide a un ternero aunque tenga nombre y a una cría sin nombre ni arete', () => {
+    expect(faltaDeAretes([cria('ternero', 'Pinto')])).toBe(' Falta ponerle arete a 1 cría.');
+    expect(faltaDeAretes([cria('ternera', null), cria('muleto', null)])).toBe(' Faltan aretes a 2 crías.');
   });
 });

@@ -133,3 +133,17 @@ export function resumenDelParto(criasVivas: number, criasMuertas: number): strin
   if (criasMuertas) partes.push(criasMuertas === 1 ? '1 nació muerta' : `${criasMuertas} nacieron muertas`);
   return partes.length ? `Parto registrado: ${partes.join(', ')}.` : 'Parto registrado.';
 }
+
+/** Crías de caballo, burro y mula: se reconocen también por su nombre. */
+const CRIAS_QUE_VALEN_CON_NOMBRE = ['potranca', 'potro', 'cria_de_burro', 'muleto'];
+
+/** Lo que se agrega al aviso del parto por las crías que quedaron sin cómo reconocerlas; vacío si no falta nada. */
+export function faltaDeAretes(
+  crias: readonly { arete: string | null; nombre: string | null; categoria: string }[],
+): string {
+  const sinArete = crias.filter(
+    (cria) => !cria.arete && !(cria.nombre && CRIAS_QUE_VALEN_CON_NOMBRE.includes(cria.categoria)),
+  ).length;
+  if (sinArete === 0) return '';
+  return sinArete === 1 ? ' Falta ponerle arete a 1 cría.' : ` Faltan aretes a ${sinArete} crías.`;
+}
