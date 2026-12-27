@@ -10,6 +10,7 @@ import {
   esquemaLineasDeConteo,
   esquemaParamsAnimalContado,
   esquemaParamsConteo,
+  esquemaSobrante,
 } from './conteos.esquemas-http.js';
 
 const etiquetas = ['Ganadería'];
@@ -45,6 +46,21 @@ function rutasDeAnimalesVistos(app: App, controlador: ConteosControlador): void 
   });
 }
 
+/** Lo que se confirma de un conteo cerrado: lo que faltó y, en los lotes, lo que sobró. */
+function rutasDeDiferencias(app: App, controlador: ConteosControlador): void {
+  const crear = proteger({ permiso: 'ganaderia.conteos.crear' });
+  app.post(`${RUTA}/:conteoId/faltantes`, {
+    schema: { ...conId, body: esquemaFaltante },
+    preHandler: crear,
+    handler: controlador.registrarFaltante,
+  });
+  app.post(`${RUTA}/:conteoId/sobrantes`, {
+    schema: { ...conId, body: esquemaSobrante },
+    preHandler: crear,
+    handler: controlador.registrarSobrante,
+  });
+}
+
 function rutasDeEscritura(app: App, controlador: ConteosControlador): void {
   const crear = proteger({ permiso: 'ganaderia.conteos.crear' });
   app.post(RUTA, { schema: { tags: etiquetas, body: esquemaConteo }, preHandler: crear, handler: controlador.abrir });
@@ -59,11 +75,6 @@ function rutasDeEscritura(app: App, controlador: ConteosControlador): void {
     handler: controlador.registrarAnimales,
   });
   app.post(`${RUTA}/:conteoId/cierre`, { schema: conId, preHandler: crear, handler: controlador.cerrar });
-  app.post(`${RUTA}/:conteoId/faltantes`, {
-    schema: { ...conId, body: esquemaFaltante },
-    preHandler: crear,
-    handler: controlador.registrarFaltante,
-  });
   app.post(`${RUTA}/:conteoId/anulacion`, {
     schema: { ...conId, body: esquemaAnulacionDeConteo },
     preHandler: proteger({ permiso: 'ganaderia.conteos.anular' }),
@@ -73,12 +84,13 @@ function rutasDeEscritura(app: App, controlador: ConteosControlador): void {
 
 /**
  * Ver es `.ver`; abrir, contar (también anotar o quitar un animal visto, uno por uno, y leer los vistos para retomar la Manga), cerrar y confirmar un faltante es `.crear` (el faltante pide además
- * `ganaderia.bajas.crear`, porque da de baja); anular es `.anular`.
+ * `ganaderia.bajas.crear`, porque da de baja; el sobrante de un lote, `ganaderia.animales.crear`); anular es `.anular`.
  */
 export function rutasConteos(controlador: ConteosControlador): FastifyPluginAsyncZod {
   return async (app) => {
     rutasDeLectura(app, controlador);
     rutasDeEscritura(app, controlador);
+    rutasDeDiferencias(app, controlador);
     rutasDeAnimalesVistos(app, controlador);
   };
 }

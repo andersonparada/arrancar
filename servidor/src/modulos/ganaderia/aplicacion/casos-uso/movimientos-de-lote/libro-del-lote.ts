@@ -4,7 +4,9 @@ import { MovimientoInvalido } from '../../../dominio/errores-de-movimientos.js';
 import { exigirFechaNoFutura } from '../../../dominio/fecha-no-futura.js';
 import type { Lote } from '../../../dominio/lote.js';
 import type { MovimientoDeLote, PropiedadesDeMovimiento } from '../../../dominio/movimiento-de-lote.js';
+import { mortalidadDelLote } from '../../../dominio/mortalidad-de-lote.js';
 import { saldoAl } from '../../../dominio/saldo-diario.js';
+import { exigirDesdeElUltimoTraslado } from '../../../dominio/traslados-de-lote.js';
 import type { LibroDeLoteDto, MovimientoDeLoteDto } from '../../dto/movimiento-de-lote.dto.js';
 import { ClaveDeCapturaReutilizada } from '../../errores-de-pesajes.js';
 import { loteExistente } from '../lotes/dependencias-de-lotes.js';
@@ -41,7 +43,8 @@ export async function libroDe(
   loteId: string,
 ): Promise<LibroDeLoteDto> {
   const libro = await movimientos.delLote(loteId);
-  return { movimientos: libro.map(aDto), saldos: saldosDe(libro) };
+  const mortalidad = mortalidadDelLote(vigentes(libro), await movimientos.muertesPorBaja(loteId));
+  return { movimientos: libro.map(aDto), saldos: saldosDe(libro), mortalidad };
 }
 
 /** Bloquea las filas de los lotes y los devuelve; así dos capturas a la vez no sacan las mismas cabezas. */
@@ -61,10 +64,11 @@ export async function lotesBloqueados(
 
 /**
  * @throws LoteCerrado, FechaFutura, PeriodoCerradoEnGanaderia o MovimientoInvalido (antes del inicio del lote).
+ * @throws AnteriorAUnTraslado si el lote cambió de finca después de esa fecha.
  */
 export async function exigirFechaDelLote(
   operador: Operador,
-  dependencias: Pick<DependenciasDeMovimientos, 'reloj' | 'cierre'>,
+  dependencias: Pick<DependenciasDeMovimientos, 'reloj' | 'cierre' | 'movimientos'>,
   { lote, fecha }: { lote: Lote; fecha: string },
 ): Promise<void> {
   lote.exigirAbierto();
@@ -72,6 +76,7 @@ export async function exigirFechaDelLote(
   await dependencias.cierre.exigirAbierto(fecha);
   if (fecha < lote.instantanea().fechaDeInicio)
     throw new MovimientoInvalido('La fecha no puede ser anterior al inicio del lote.');
+  exigirDesdeElUltimoTraslado(vigentes(await dependencias.movimientos.delLote(lote.id.valor)), fecha);
 }
 
 /** @throws MovimientoInvalido si la categoría no es de la especie del lote. */

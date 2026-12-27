@@ -1287,6 +1287,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | GAV-1… | Valoración, prorrateo, eventos contables, valor razonable (§10) | backend y frontend | GAV-0d | — |
 | **GAN-Ea** (HECHO 2026-12-27, servidor y pantallas) | Ovejas, cabras, caballos, burros y mulas por animal. Migración `0027_gan_ea_especies` de Ganadería. Decisiones y pendientes en «GAN-Ea hecho», al final | backend + frontend | GAN-11, GAN-12 | — |
 | **GAN-Eb1** (HECHO 2026-12-27, servidor E-b1 a E-b4, sin pantallas y sin ofrecerse) | Lotes por cabezas: libro diario, muertes con tope, pasar cabezas, sanidad y retiro del lote, compra, venta y baja. Migraciones `0029` a `0031` de Ganadería. Decisiones y pendientes en «GAN-Eb1 hecho», al final | backend | GAN-Ea | — |
+| **GAN-Eb5** (HECHO 2026-12-27, servidor E-b5 a E-b7, sin pantallas) | Traslado y conteo de lotes por cabezas, los lotes en los reportes del hato, mortalidad en la ficha, columnas de Excel y lo pendiente de GAN-Eb1. Sin migración ni permisos nuevos. Decisiones y pendientes en «GAN-Eb5 hecho», al final | backend | GAN-Eb1 | — |
 | GAN-E… | Segunda fase: otras especies y lotes con cabezas sin identificar (§22.9). Pendiente de GAN-11v: la prolificidad de cada especie (lechones o crías por parto) junto a «crías vivas ÷ vientres», las categorías de cría al pie y de vientre de cada especie (`CRIAS_AL_PIE` y `esVientre` solo conocen bovinos y búfalos) y las reglas de categoría contra la edad de las demás | todos | GAN-11, GAN-12 | GP-17 a GP-20 |
 
 **GAN-1e (no aplica, 2026-12-08).** GAN-1 se unió ya con §22.4 (`dominio/especies.ts`, `enSql` en el core, `check` de las nueve especies, configuración por especie sin las claves viejas, que una prueba vigila), así que no hay ajuste que programar y ninguna empresa guardó valores de las claves viejas. GP-10 (régimen pecuario y leche procesada opcionales por empresa) no toca GAN-1: lo contempla el diseño de GA-2 (GAV-0d).
@@ -3025,7 +3026,8 @@ Lo esencial:
   fincas que el usuario ve (`CabezasDeLotesDrizzle`), con su prueba.
 
 Cómo quedó oculto: `ganaderia.muertes.crear`, `ganaderia.lotes.anular` y las dos variables de topes llevan
-`enPreparacion` (core): no salen en los roles ni en la configuración, y nadie tiene esos dos permisos, ni el dueño. No
+`enPreparacion` (core): no salen en los roles que se arman ni en la configuración. Los roles con acceso total (dueño y
+soporte) sí los tienen ya por la API, porque `permisosDe` no los filtra; nadie más puede recibirlos. No
 hay menús ni pantallas. Las demás rutas usan permisos que ya existían: por la API se puede crear un lote por cabezas, y
 solo en una empresa que haya habilitado ovejas o cabras.
 
@@ -3061,3 +3063,56 @@ El recorrido en navegador encontró que la pantalla no podía registrar ninguna 
 nacimiento, y el servidor exige una. Ahora cada renglón lleva «Qué es» (vaca, novilla, toro, novillo…), que ya dice el sexo;
 «Agregar varios» la pone de golpe y Enter la repite. Novillo, capón y macho cabrío castrado se mandan ya como castrados. Al
 cambiar de especie se elige de nuevo.
+
+## GAN-Eb5 hecho (2026-12-27)
+
+Servidor de E-b5, E-b6 y E-b7 del plan `planes-2026-12-26/GAN-E.md` y lo pendiente de `restos/GAN-Eb1.md`. Sin
+migración (el libro ya tenía `traslado_id` y `conteo_id`, y las líneas de conteo su lote) y sin permisos nuevos.
+
+Lo que se cerró de GAN-Eb1:
+
+- Anular un paso (o una parte trasladada) se rechaza si las cabezas hacen falta para una aplicación del lote que las
+  recibió, desde el día en que llegaron (`anulacion_sin_retiro`).
+- Venta, consumo y donación de cabezas con fecha anterior a una aplicación que las necesitaba se rechazan
+  (`salida_antes_de_una_aplicacion`). Con arete, no se sale antes de una aplicación vigente del animal
+  (`baja_anterior_a_un_movimiento`). No se fuerza.
+- Las tandas del mismo producto y día cuentan juntas.
+- La baja de cabezas exige `claveDeCaptura`; la clave de una venta no sirve de reintento de una baja.
+- Editar el lote lo bloquea antes de leer su historia.
+- Cambiar de categoría dentro del lote no copia el retiro, y un paso ya protegido por un retiro igual o más largo no
+  obliga a anularlo.
+
+Traslado (E-b5):
+
+- Solo entre fincas; dentro de la finca se pasan cabezas. Sin potrero; la guía que falta es un aviso. Clave obligatoria.
+- Completo: cambia la finca del lote; la fecha no puede ser anterior a su último movimiento. En parte: `lineas` y
+  `loteDeDestinoId` (lote por cabezas, abierto, de la finca de destino y del mismo dueño); se lleva el retiro.
+- Después de un traslado completo no se anotan ni anulan movimientos de fecha anterior (`anterior_a_un_traslado`). El
+  completo solo se anula si es lo último del lote (`traslado_no_es_el_ultimo`).
+
+Conteo por lote (E-b5):
+
+- La línea lleva `loteId`, sin potrero. El lote que no se cuenta aparece con 0 al cerrar.
+- El faltante se confirma como baja y el sobrante (`POST /conteos/:id/sobrantes`, pide además `animales.crear`) como
+  otra alta, ambos con `conteo_id`. No pasan de lo que falta o sobra, tampoco si ya se anotó por otro camino.
+
+Reportes (E-b6) y ficha (E-b7):
+
+- Existencias, movimiento, mortalidad, conteo y cierre de carga suman los lotes de las fincas visibles. La finalidad
+  del lote hace de propósito (engorde, ordeño como leche, descarte; lo demás, cría). El descarte cuenta como muerte, las
+  entradas a mano como otra alta y los pasos como reclasificación.
+- Carga animal no suma los lotes (no tienen potrero): dice cuántas cabezas que pastan quedaron fuera. Ganado ajeno
+  avisa que no incluye los lotes. «Retiros vigentes» escribe `Lote <código>` donde iría el arete.
+- La ficha del lote trae `mortalidad`: muertes y descartes, más bajas por muerte, sobre lo que entró (sin los pasos
+  dentro del mismo lote).
+- El Excel de lotes lleva «Manejo», «Propiedad» y «Línea genética» solo si la empresa maneja especies que admiten
+  cabezas.
+
+Pendientes:
+
+- Pantallas (E-b7 y E-b8) y, con ellas, publicar `muertes.crear`, `lotes.anular` y las variables de topes (con el
+  reparto descrito en «GAN-Eb1 hecho»).
+- En las pantallas: explicar la aplicación del mismo día que un paso y la del período cerrado, avisar de las tandas en
+  días distintos, usar una clave nueva en cada captura y mostrar el estado del documento devuelto.
+- El Excel no trae propietario ni porcentaje: un lote ajeno o en sociedad se crea en la pantalla.
+- El reintento de compra o venta sigue sin comparar precio ni comprador (decidido en GAN-Eb1).

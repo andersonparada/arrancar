@@ -41,6 +41,10 @@ function lineaValida(linea: string | null): string | null {
   return limpia;
 }
 
+/** Si quien maneja esas especies puede llevar algún lote por cabezas. */
+export const admiteCabezas = (especies: readonly Especie[]): boolean =>
+  especies.some((especie) => CON_CABEZAS.has(especie));
+
 /**
  * El manejo del lote con sus datos coherentes: por animal no lleva propiedad; por cabezas, sí (propio si no se dice).
  * @throws LoteInvalido, PropietarioObligatorio o PorcentajeInvalido si no cumple.

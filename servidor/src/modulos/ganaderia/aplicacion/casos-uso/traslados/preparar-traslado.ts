@@ -1,4 +1,3 @@
-import { LoteDeOtroManejo } from '../../../dominio/errores-de-movimientos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { ParcelaDeOtraLocalidad, ParcelaInactiva } from '../../../dominio/errores-de-animales.js';
@@ -62,12 +61,11 @@ export class PrepararTraslado {
     const { movimientos, lotes } = this.dependencias;
     if ((solicitud.animalIds === null) === (solicitud.loteId === null))
       throw new TrasladoInvalido('Elija los animales o el lote que se traslada, no los dos ni ninguno.');
+    if (solicitud.lineas || solicitud.loteDeDestinoId)
+      throw new TrasladoInvalido('Las cabezas sueltas solo se trasladan desde un lote que se lleva por cabezas.');
     if (solicitud.loteId !== null) {
       const lote = await loteExistente(lotes, solicitud.loteId);
       lote.exigirAbierto();
-      // El traslado de un lote por cabezas todavía no existe: sus movimientos quedarían en la finca de origen.
-      if (lote.instantanea().manejo === 'por_cabezas')
-        throw new LoteDeOtroManejo('Los lotes por cabezas todavía no se trasladan de finca.');
       return { animales: await movimientos.animalesDelLote(solicitud.loteId), lote };
     }
     const pedidos = [...new Set(solicitud.animalIds)];

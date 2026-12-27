@@ -39,8 +39,9 @@ export class RetirosDeLotesDrizzle implements RetirosDeLotes {
 
   async tratamientosPosteriores(loteId: string, fecha: string): Promise<Tratamiento[]> {
     const { rows } = await transaccionEnCurso().execute<Tratamiento & Record<string, unknown>>(sql`
-      select a.fecha::text as fecha, a.cabezas from ganaderia.aplicaciones a
+      select a.fecha::text as fecha, sum(a.cabezas)::int as cabezas from ganaderia.aplicaciones a
        where a.lote_id = ${loteId} and a.estado = 'vigente' and a.fecha > ${fecha}::date
+       group by a.fecha, a.producto_id
        order by a.fecha`);
     return rows;
   }

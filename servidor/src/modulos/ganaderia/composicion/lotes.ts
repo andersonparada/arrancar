@@ -64,10 +64,10 @@ type Casos = ReturnType<typeof casosDeUso>;
 /** Exportar e importar en Excel; cada fila importada pasa por las mismas reglas que el formulario. */
 function intercambioDeLotes(casos: Casos, dependencias: Dependencias) {
   const referencias = { fincas: opcionesDe(dependencias.localidades, 'nombre', 'codigo') };
-  return intercambioPorEspecies((especies) =>
+  return intercambioPorEspecies((especies, deLaEmpresa) =>
     crearIntercambio<LoteDto, SolicitudDeLote>({
       nombre: 'Lotes',
-      columnas: columnasDeLotes(referencias, especies),
+      columnas: columnasDeLotes(referencias, especies, deLaEmpresa),
       validar: validadorDeZod(esquemaLote),
       listar: (operador) => casos.listar.ejecutar(operador),
       crear: (operador, solicitud) => casos.crear.ejecutar(operador, solicitud),

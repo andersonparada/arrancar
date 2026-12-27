@@ -53,7 +53,9 @@ export interface LecturasDeConteos {
   faltantes: { ejecutar(operador: Operador, conteoId: string): Promise<FaltanteDelConteoDto[]> };
 }
 
-function potreroDe({ alcance }: FichaDeConteoDto, { parcelaId, parcelaNombre }: LineaDeConteoDto) {
+/** Un lote por cabezas no tiene potrero: va en su propio renglón, con su código donde iría el potrero. */
+function potreroDe({ alcance }: FichaDeConteoDto, { parcelaId, parcelaNombre, loteCodigo }: LineaDeConteoDto) {
+  if (loteCodigo) return { parcelaId: null, potrero: `Lote ${loteCodigo}` };
   if (alcance === 'finca') return { parcelaId: null, potrero: null };
   return { parcelaId, potrero: parcelaId === null ? NOMBRE_SIN_POTRERO : parcelaNombre };
 }
@@ -69,7 +71,7 @@ function cortesDe(conteo: FichaDeConteoDto): CorteDelConteo[] {
   const sumas = new Map<string, CorteDelConteo>();
   for (const linea of conteo.lineas) {
     const corte = potreroDe(conteo, linea);
-    const llave = [corte.parcelaId, linea.especie, linea.categoria, linea.propiedad].join('|');
+    const llave = [corte.parcelaId, linea.loteId, linea.especie, linea.categoria, linea.propiedad].join('|');
     const antes = sumas.get(llave);
     const contadas = (antes?.cabezasContadas ?? 0) + linea.cabezasContadas;
     const enSistema = (antes?.cabezasEnSistema ?? 0) + (linea.cabezasEnSistema ?? 0);

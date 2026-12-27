@@ -1,8 +1,10 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { LoteFueraDeLaVista } from '../../../dominio/errores-de-movimientos.js';
 import { LocalidadFueraDeAlcance, TrasladoNoEsElUltimo } from '../../../dominio/errores-de-traslados.js';
 import type { Traslado } from '../../../dominio/traslado.js';
 import type { FichaDeTrasladoDto, SolicitudDeAnulacionDeTraslado } from '../../dto/traslado.dto.js';
 import type { UbicacionDeTraslado } from '../../puertos/movimientos-del-hato.js';
+import { anularCabezasDelTraslado } from './anular-cabezas-del-traslado.js';
 import { trasladoExistente, type DependenciasDeTraslados } from './dependencias-de-traslados.js';
 
 interface Anulacion {
@@ -21,6 +23,7 @@ export class AnularTraslado {
    * @throws PeriodoCerradoEnGanaderia si el traslado es entre fincas y su fecha cae dentro del cierre de Ganadería.
    * @throws LocalidadFueraDeAlcance si el operador ve una sola de las dos fincas.
    * @throws CambioSinEfecto si ya estaba anulado; MotivoMuyCorto si el motivo no sirve.
+   * @throws LoteFueraDeLaVista si es de cabezas y alguno de sus lotes está en una finca que el operador no ve.
    * @throws TrasladoNoEsElUltimo si después hubo otro movimiento de alguno de sus animales.
    */
   ejecutar(operador: Operador, { trasladoId, solicitud }: Anulacion): Promise<FichaDeTrasladoDto> {
@@ -29,10 +32,11 @@ export class AnularTraslado {
       const traslado = await trasladoExistente(repositorio, trasladoId);
       const anterior = await consultas.ficha(trasladoId);
       if (anterior.clase === 'entre_fincas') await cierre.exigirAbierto(anterior.fecha);
-      traslado.anular({ por: operador.usuarioId, en: new Date(), motivo: solicitud.motivo });
+      const anulacion = { por: operador.usuarioId, en: new Date(), motivo: solicitud.motivo };
+      traslado.anular(anulacion);
       if (!(await repositorio.guardar(traslado)))
         throw new LocalidadFueraDeAlcance('Para anular un traslado necesita acceso a sus dos fincas.');
-      await this.restituir(traslado);
+      if (!(await anularCabezasDelTraslado(this.dependencias, traslado, anulacion))) await this.restituir(traslado);
       const { motivoDeAnulacion: motivo } = traslado.instantanea();
       await auditoria.registrar({
         recurso: 'ganaderia.traslados',
@@ -50,6 +54,8 @@ export class AnularTraslado {
     const { restituciones } = this.dependencias;
     const { id, fecha, loteId, localidadDeOrigenId, cabezas } = traslado.instantanea();
     const ubicaciones = await restituciones.ubicacionesDelTraslado(id.valor);
+    // Sin ubicaciones ni filas del libro a la vista, es de cabezas y sus lotes ya no se ven.
+    if (ubicaciones.length === 0) throw new LoteFueraDeLaVista();
     if (ubicaciones.length !== cabezas || ubicaciones.some((ubicacion) => ubicacion.hasta !== null))
       throw new TrasladoNoEsElUltimo('Después de este traslado hubo otro movimiento de alguno de sus animales.');
     exigirSinLotesDeOtraFinca(ubicaciones, { loteId, localidadDeOrigenId });

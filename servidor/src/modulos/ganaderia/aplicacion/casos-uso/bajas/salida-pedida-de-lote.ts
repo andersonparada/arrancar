@@ -4,7 +4,9 @@ import type { Baja } from '../../../dominio/baja.js';
 import { MovimientoInvalido } from '../../../dominio/errores-de-movimientos.js';
 import { AnimalEnRetiro, DevolucionSoloDeGanadoAjeno } from '../../../dominio/errores-de-salidas.js';
 import type { Lote } from '../../../dominio/lote.js';
+import { exigirSalidaSinAplicacionPosterior } from '../../../dominio/pasos-y-retiros.js';
 import { exigirSaldoPara } from '../../../dominio/saldo-diario.js';
+import { exigirDesdeElUltimoTraslado } from '../../../dominio/traslados-de-lote.js';
 import { soporteDeBaja } from '../../../dominio/soporte-de-baja.js';
 import { TIPOS_CON_RETIRO_DE_CARNE } from '../../../dominio/tipos-de-salida.js';
 import type { AvisoDeSalida } from '../../dto/compra.dto.js';
@@ -41,6 +43,7 @@ export class SalidaPedidaDeLote {
 
   /**
    * @throws RecursoNoEncontrado, LoteDeOtroManejo, LoteCerrado, MovimientoInvalido o SaldoDeLoteInsuficiente.
+   * @throws AnteriorAUnTraslado o SalidaAntesDeUnaAplicacion si la fecha atrasada no cuadra con lo ya anotado.
    * @throws DevolucionSoloDeGanadoAjeno, AnimalEnRetiro, MotivoMuyCorto o AccesoDenegado.
    */
   async registrar(operador: Operador, pedido: CabezasPedidas): Promise<CabezasSacadas> {
@@ -68,7 +71,11 @@ export class SalidaPedidaDeLote {
     if (tipo === 'devolucion_al_propietario' && propiedad !== 'de_tercero')
       throw new DevolucionSoloDeGanadoAjeno('Solo se devuelve al propietario el ganado que no es de la empresa.');
     const libro = vigentes(await this.dependencias.movimientos.delLote(lote.id.valor));
+    exigirDesdeElUltimoTraslado(libro, fecha);
     exigirSaldoPara(libro, { fecha, categoria, cabezas, tipo: 'baja' });
+    if (!TIPOS_CON_RETIRO_DE_CARNE.includes(tipo)) return;
+    const posteriores = await this.dependencias.retiros.tratamientosPosteriores(lote.id.valor, fecha);
+    exigirSalidaSinAplicacionPosterior(libro, posteriores, { fecha, cabezas });
   }
 
   private async revisarRetiro(

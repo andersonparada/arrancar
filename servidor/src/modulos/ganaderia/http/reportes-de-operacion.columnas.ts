@@ -95,7 +95,12 @@ const retiros: ExcelDeReporte<RetirosVigentesDto> = {
     ...[texto('arete', 'Arete'), fecha('retiroDeLecheHasta', 'Retiro de leche hasta')],
     ...[fecha('retiroDeCarneHasta', 'Retiro de carne hasta')],
   ],
-  filas: (datos) => conNotaDeAlcance(datos.animales, datos.soloFincasAsignadas, 'arete'),
+  filas: (datos) =>
+    conNotaDeAlcance(
+      datos.animales.map((a) => (a.loteCodigo ? { ...a, arete: `Lote ${a.loteCodigo}` } : a)),
+      datos.soloFincasAsignadas,
+      'arete',
+    ),
 };
 
 const ganancia: ExcelDeReporte<GananciaDePesoDto> = {

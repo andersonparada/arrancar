@@ -25,6 +25,7 @@ export const esquemaConteo = z
 
 const esquemaLineaDeConteo = z
   .object({
+    loteId: idOpcional(),
     parcelaId: idOpcional(),
     especie: opcionObligatoria(ESPECIES),
     categoria: textoObligatorio(40),
@@ -44,14 +45,26 @@ export const esquemaAnimalesContados = z.object({ animalIds: z.array(idObligator
 
 export const esquemaAnulacionDeConteo = z.object({ motivo: textoObligatorio(300) }).strict();
 
-export const esquemaFaltante = z
-  .object({
-    animalId: idObligatorio(),
-    tipo: opcionObligatoria(['extravio', 'robo']),
-    detalleDeCausa: textoOpcional(300),
-    observaciones: textoOpcional(500),
-  })
-  .strict();
+const datosDeFaltante = {
+  tipo: opcionObligatoria(['extravio', 'robo']),
+  detalleDeCausa: textoOpcional(300),
+  observaciones: textoOpcional(500),
+};
+
+const cabezasDeUnLote = {
+  loteId: z.uuid(),
+  categoria: textoObligatorio(40),
+  cabezas: z.number().int('Escriba un número entero.').min(1).max(1000000),
+  claveDeCaptura: z.uuid(),
+};
+
+/** El faltante es de un animal o de cabezas de un lote. */
+export const esquemaFaltante = z.union([
+  z.object({ animalId: idObligatorio(), ...datosDeFaltante }).strict(),
+  z.object({ ...cabezasDeUnLote, ...datosDeFaltante }).strict(),
+]);
+
+export const esquemaSobrante = z.object({ ...cabezasDeUnLote, detalle: textoOpcional(300) }).strict();
 
 export const esquemaParamsConteo = z.object({ conteoId: z.uuid() });
 
@@ -69,6 +82,7 @@ export type LineasDeConteoSolicitadas = z.infer<typeof esquemaLineasDeConteo>;
 export type AnimalesContadosSolicitados = z.infer<typeof esquemaAnimalesContados>;
 export type AnulacionDeConteoSolicitada = z.infer<typeof esquemaAnulacionDeConteo>;
 export type FaltanteSolicitado = z.infer<typeof esquemaFaltante>;
+export type SobranteSolicitado = z.infer<typeof esquemaSobrante>;
 export type ParamsAnimalContado = z.infer<typeof esquemaParamsAnimalContado>;
 export type ParamsConteo = z.infer<typeof esquemaParamsConteo>;
 export type FiltroDeConteosSolicitado = z.infer<typeof esquemaFiltroDeConteos>;

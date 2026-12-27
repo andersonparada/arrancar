@@ -49,6 +49,17 @@ export class MovimientosEnMemoria implements RepositorioMovimientosDeLote {
     });
   }
 
+  async delTraslado(trasladoId: string): Promise<MovimientoDeLote[]> {
+    return this.todos().filter((m) => {
+      const { trasladoId: suyo, estado } = m.instantanea();
+      return suyo === trasladoId && estado === 'vigente';
+    });
+  }
+
+  async muertesPorBaja(): Promise<number> {
+    return 0;
+  }
+
   async agregar(movimientos: MovimientoDeLote[]): Promise<void> {
     this.filas.push(...movimientos.map((movimiento) => ({ movimiento, registradoPor: this.usuarioId })));
   }

@@ -37,10 +37,8 @@ const esquemaBajaDeCabezas = z
     loteId: z.uuid(),
     categoria: textoObligatorio(40),
     cabezas: z.number().int().min(1).max(MAXIMO_DE_CABEZAS),
-    claveDeCaptura: z
-      .uuid()
-      .nullish()
-      .transform((clave) => clave ?? null),
+    // Obligatoria: sin ella, el reintento por mala señal sacaría las cabezas dos veces.
+    claveDeCaptura: z.uuid(),
     ...datosDeBaja,
   })
   .strict();

@@ -3,11 +3,12 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { AnulacionDeRegistro } from '../../../dominio/anulacion-de-registro.js';
 import { MovimientoDeUnDocumento } from '../../../dominio/errores-de-movimientos.js';
 import type { MovimientoDeLote } from '../../../dominio/movimiento-de-lote.js';
-import { exigirQueSePuedaQuitar } from '../../../dominio/saldo-diario.js';
+import { exigirParesCompletos } from '../../../dominio/pares-de-movimientos.js';
 import type { SolicitudDeAnulacion } from '../../dto/compra.dto.js';
 import type { LibroDeLoteDto } from '../../dto/movimiento-de-lote.dto.js';
 import type { DependenciasDeMovimientos } from './dependencias-de-movimientos.js';
-import { aDto, libroDe, lotesBloqueados, vigentes } from './libro-del-lote.js';
+import { aDto, libroDe, lotesBloqueados } from './libro-del-lote.js';
+import { exigirQueSePuedanAnular } from './revision-de-anulacion.js';
 
 interface Anulacion {
   movimientoId: string;
@@ -21,7 +22,9 @@ export class AnularMovimientoDeLote {
    * Anula una entrada, una muerte o un paso de cabezas (sus dos filas) y deja en la auditoría cada fila como estaba.
    * @throws RecursoNoEncontrado si no existe o es de una finca que el operador no ve.
    * @throws MovimientoDeUnDocumento si es de una compra, venta, baja o traslado.
-   * @throws SaldoDeLoteInsuficiente diciendo qué anular antes.
+   * @throws SaldoDeLoteInsuficiente o AnteriorAUnTraslado diciendo qué anular antes.
+   * @throws AnulacionSinRetiro si las cabezas volverían sin lo que se les aplicó en el lote que las recibió.
+   * @throws LoteFueraDeLaVista si la otra fila del paso es de un lote de una finca que el operador no ve.
    * @throws LoteCerrado, PeriodoCerradoEnGanaderia, CambioSinEfecto o MotivoMuyCorto.
    */
   ejecutar(operador: Operador, { movimientoId, solicitud }: Anulacion): Promise<LibroDeLoteDto> {
@@ -33,6 +36,7 @@ export class AnularMovimientoDeLote {
       // Se vuelven a leer con los lotes ya bloqueados: otra anulación pudo ganar.
       const filas =
         parId === null ? [await this.movimiento(movimientoId)] : await this.dependencias.movimientos.delPar(parId);
+      exigirParesCompletos(filas.map((m) => m.instantanea()));
       const anulacion = { por: operador.usuarioId, en: new Date(), motivo: solicitud.motivo };
       await this.anular(filas, anulacion);
       return libroDe(this.dependencias, loteId);
@@ -51,7 +55,7 @@ export class AnularMovimientoDeLote {
   private async anular(filas: MovimientoDeLote[], anulacion: AnulacionDeRegistro): Promise<void> {
     const { movimientos, cierre, auditoria } = this.dependencias;
     await cierre.exigirAbierto(...filas.map((m) => m.instantanea().fecha));
-    await this.exigirSaldoSinEllas(filas);
+    await exigirQueSePuedanAnular(this.dependencias, filas);
     const anteriores = filas.map(aDto);
     filas.forEach((movimiento) => movimiento.anular(anulacion));
     await movimientos.guardarAnulacion(filas);
@@ -63,17 +67,5 @@ export class AnularMovimientoDeLote {
         anterior,
         motivo: filas[0]!.instantanea().motivoDeAnulacion,
       });
-  }
-
-  private async exigirSaldoSinEllas(filas: MovimientoDeLote[]): Promise<void> {
-    const quitadas = new Set(filas.map((m) => m.id.valor));
-    for (const loteId of new Set(filas.map((m) => m.instantanea().loteId))) {
-      const libro = await this.dependencias.movimientos.delLote(loteId);
-      // En un paso dentro del mismo lote se quitan las dos filas a la vez.
-      exigirQueSePuedaQuitar(
-        vigentes(libro.filter((m) => !quitadas.has(m.id.valor))),
-        filas.map((m) => m.instantanea()).filter((m) => m.loteId === loteId),
-      );
-    }
   }
 }

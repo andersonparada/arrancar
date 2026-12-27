@@ -7,6 +7,7 @@ import { localidades } from '../../../empresas/infraestructura/persistencia/loca
 import { parcelas } from '../../../parcelas/infraestructura/persistencia/parcelas.tablas.js';
 import type {
   AnimalDelTrasladoDto,
+  CabezasDelTrasladoDto,
   FichaDeTrasladoDto,
   FiltroDeTraslados,
   TrasladoDto,
@@ -15,6 +16,7 @@ import type { ConsultasTraslados } from '../../aplicacion/puertos/consultas-tras
 import { animales } from './animales.tablas.js';
 import { ubicaciones } from './historiales-de-animales.tablas.js';
 import { lotes } from './lotes.tablas.js';
+import { movimientosDeLote } from './movimientos-de-lote.tablas.js';
 import { traslados } from './traslados.tablas.js';
 
 const origen = alias(localidades, 'origen');
@@ -75,7 +77,24 @@ export class ConsultasTrasladosDrizzle implements ConsultasTraslados {
   async ficha(trasladoId: string): Promise<FichaDeTrasladoDto> {
     const [fila] = await this.consulta().where(eq(traslados.id, trasladoId));
     if (!fila) throw new RecursoNoEncontrado('El traslado');
-    return { ...aDto(fila), animales: await this.animalesDe(trasladoId) };
+    const [deAnimales, cabezasDeLote] = [await this.animalesDe(trasladoId), await this.cabezasDe(trasladoId)];
+    return { ...aDto(fila), animales: deAnimales, cabezasDeLote };
+  }
+
+  /** Con las anuladas: la ficha de un traslado anulado sigue diciendo qué llevaba. */
+  private cabezasDe(trasladoId: string): Promise<CabezasDelTrasladoDto[]> {
+    const entrada = alias(movimientosDeLote, 'entrada');
+    return transaccionEnCurso()
+      .select({
+        loteId: movimientosDeLote.loteId,
+        loteDeDestinoId: entrada.loteId,
+        categoria: movimientosDeLote.categoria,
+        cabezas: movimientosDeLote.cabezas,
+      })
+      .from(movimientosDeLote)
+      .innerJoin(entrada, and(eq(entrada.parId, movimientosDeLote.parId), eq(entrada.tipo, 'traslado_entrada')))
+      .where(and(eq(movimientosDeLote.trasladoId, trasladoId), eq(movimientosDeLote.tipo, 'traslado_salida')))
+      .orderBy(asc(movimientosDeLote.renglon));
   }
 
   private animalesDe(trasladoId: string): Promise<AnimalDelTrasladoDto[]> {
