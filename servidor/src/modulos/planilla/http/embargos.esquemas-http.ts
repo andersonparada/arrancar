@@ -7,6 +7,7 @@ import {
   FIRMEZAS,
   TIPOS_DE_RESOLUCION,
 } from '../dominio/embargos/datos-de-autorizacion.js';
+import { MEDIDAS_EN_LA_LIQUIDACION } from '../dominio/datos-de-descuento.js';
 import { ENTREGAS_ORDENADAS } from '../dominio/embargos/datos-de-orden.js';
 import { camposDelOficio } from './descuentos.esquemas-http.js';
 
@@ -52,6 +53,8 @@ export const esquemaLoQuePide = z.object({
   cuota: escrito(),
   porcentaje: escrito(),
   montoTotal: escrito(),
+  enLaLiquidacion: z.enum(MEDIDAS_EN_LA_LIQUIDACION).nullable().default(null),
+  montoEnLaLiquidacion: escrito(),
   ...deLaCorreccion,
 });
 export const esquemaClase = z.object(deLaCorreccion);

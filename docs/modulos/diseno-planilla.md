@@ -17225,6 +17225,9 @@ Plan completo, con las correcciones C1 a C6 del contador y los casos del abogado
 - `PUT /planilla/descuentos/:id/lo-que-pide` y `…/clase` (`planilla.descuentos.editar`): una orden aplicada, vigente o
   cubierta, se corrige con documento de respaldo y la autoriza otra persona con la casilla. La clase solo pasa de
   alimentos a común y no en una orden encadenada; el beneficiario no cambia.
+  En `lo-que-pide`, `enLaLiquidacion` y `montoEnLaLiquidacion` son opcionales (sin ellos queda lo que la orden tiene) y el
+  conjunto se revisa al pedir con las reglas del registro: «porcentaje de la orden» y «lo que falta del mes» exigen su forma,
+  y el monto del finiquito no pasa del total.
 - `GET /planilla/descuentos/:id/retenido-de-mas` y `POST …/devoluciones` con `causa` (sin resolución) o `resolucionId`:
   las dos guardan sus líneas en `planilla.lineas_de_devolucion`. El monto de `devolver_de_mas` lo mide el servidor, por
   línea (fórmula C1), de un solo beneficiario (C4), y se paga en un solo pago. Si se corrige o registra otra orden

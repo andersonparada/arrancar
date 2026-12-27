@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loQuePideCorregido } from './correccion-de-lo-que-pide.js';
+import { conLaMedidaDelFiniquito, loQuePideCorregido, type LoQuePide } from './correccion-de-lo-que-pide.js';
 
 const cuota = { forma: 'cuota' as const, cuota: '2100', porcentaje: null, montoTotal: null };
 
@@ -34,5 +34,57 @@ describe('lo que una orden pide, escrito de nuevo', () => {
     expect(() => loQuePideCorregido(solicitud)).toThrow(
       expect.objectContaining({ codigo: 'cambio_de_la_orden_invalido' }),
     );
+  });
+});
+
+const vigente = {
+  clase: 'embargo_comun' as const,
+  alcanzaIndemnizacion: false,
+  enLaLiquidacion: 'no_alcanza' as const,
+  montoEnLaLiquidacion: null,
+};
+const enPorcentaje = { ...vigente, enLaLiquidacion: 'porcentaje_de_la_orden' as const };
+const conMonto = { ...vigente, enLaLiquidacion: 'monto_ordenado' as const, montoEnLaLiquidacion: '5000.00' };
+const conTopePorMes = { ...vigente, enLaLiquidacion: 'lo_que_falta_del_mes' as const };
+
+const corregir = (pedido: LoQuePide, orden: Parameters<typeof conLaMedidaDelFiniquito>[1]['vigente']) =>
+  conLaMedidaDelFiniquito(loQuePideCorregido(pedido), { pedido, vigente: orden });
+
+describe('lo que pide la orden junto con su medida en el finiquito', () => {
+  it.each([
+    {
+      caso: 'una cuota con «porcentaje de la orden»',
+      pedido: cuota,
+      orden: enPorcentaje,
+      codigo: 'descuento_porcentaje_de_la_orden_sin_porcentaje',
+    },
+    {
+      caso: 'un total menor que el monto del finiquito',
+      pedido: { ...cuota, montoTotal: '3000' },
+      orden: conMonto,
+      codigo: 'descuento_monto_en_la_liquidacion_invalido',
+    },
+    {
+      caso: 'una cuota con «lo que falta del mes»',
+      pedido: cuota,
+      orden: conTopePorMes,
+      codigo: 'descuento_lo_que_falta_del_mes_sin_tope_por_mes',
+    },
+  ])('rechaza $caso', ({ pedido, orden, codigo }) => {
+    expect(() => corregir(pedido, orden)).toThrow(expect.objectContaining({ codigo }));
+  });
+
+  it('se corrigen a la vez la forma y la medida; el monto de antes se suelta', () => {
+    expect(corregir({ ...cuota, enLaLiquidacion: 'no_alcanza' }, conMonto)).toMatchObject({
+      forma: 'cuota',
+      en_la_liquidacion: 'no_alcanza',
+      monto_en_la_liquidacion: null,
+    });
+  });
+
+  it('se corrige el monto del finiquito junto con el total', () => {
+    const pedido = { ...cuota, montoTotal: '3000', montoEnLaLiquidacion: '3000' };
+
+    expect(corregir(pedido, conMonto)).toMatchObject({ monto_total: '3000.00', monto_en_la_liquidacion: '3000.00' });
   });
 });

@@ -8,8 +8,14 @@ import {
   DescuentoPorcentajeDeLaOrdenSinPorcentaje,
 } from './errores-de-descuento-en-la-liquidacion.js';
 
+/** Lo de un descuento que une lo que pide la orden con su medida en el finiquito. */
+export type DatosDeLaMedida = Pick<
+  DatosDeDescuento,
+  'clase' | 'forma' | 'montoTotalCentavos' | 'enLaLiquidacion' | 'montoEnLaLiquidacionCentavos' | 'alcanzaIndemnizacion'
+>;
+
 /** El monto de la orden en el finiquito: solo con `monto_ordenado`, mayor que cero y sin pasar del total de la orden. */
-function validarMonto(datos: DatosDeDescuento): void {
+function validarMonto(datos: DatosDeLaMedida): void {
   const monto = datos.montoEnLaLiquidacionCentavos;
   if (datos.enLaLiquidacion !== 'monto_ordenado') {
     if (monto !== null) {
@@ -28,7 +34,7 @@ function validarMonto(datos: DatosDeDescuento): void {
 }
 
 /** La medida: obligatoria en los embargos y ausente en las demás clases. */
-function validarMedida(datos: DatosDeDescuento): void {
+function validarMedida(datos: DatosDeLaMedida): void {
   if (datos.enLaLiquidacion === 'lo_que_falta_del_mes' && datos.forma !== 'monto_mensual') {
     throw new DescuentoLoQueFaltaDelMesSinTopePorMes();
   }
@@ -43,7 +49,7 @@ function validarMedida(datos: DatosDeDescuento): void {
  * alimentos que alcanza la liquidación alcanza la indemnización.
  * @throws DatoInvalido de la familia `DescuentoEnLaLiquidacion*`.
  */
-export function validarEnLaLiquidacion(datos: DatosDeDescuento): void {
+export function validarEnLaLiquidacion(datos: DatosDeLaMedida): void {
   validarMedida(datos);
   validarMonto(datos);
   if (datos.enLaLiquidacion === 'porcentaje_de_la_orden' && datos.forma !== 'porcentaje') {
