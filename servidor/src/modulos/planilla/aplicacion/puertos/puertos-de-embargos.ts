@@ -34,7 +34,7 @@ export interface ConsultasDeDevoluciones {
   /** Las guarda en la misma transacción en que se pide la devolución. */
   guardarLineas(orden: UbicacionDeOrden, autorizacionId: string, lineas: readonly LineaPorDevolver[]): Promise<void>;
   lineasDe(autorizacionId: string): Promise<LineaPorDevolver[]>;
-  /** ¿La persona tiene una relación laboral vigente ese día? */
+  /** ¿La persona tiene ese día una relación vigente que todavía no se liquidó con un finiquito aprobado o pagado? */
   trabajaAun(trabajadorId: string, fecha: string): Promise<boolean>;
   /**
    * Reabre la orden cerrada como cubierta si la devolución la deja con saldo, o la vuelve a cerrar; devuelve cómo estaba

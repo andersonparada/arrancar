@@ -88,7 +88,7 @@ const puede = computed(() => (descuento.value ? sePuedeReintegrar(descuento.valu
             >Constancia</RouterLink
           >
           <BotonBase
-            v-if="puedePagar && movimiento.estado === 'por_pagar' && pago.pago.value.id !== movimiento.id"
+            v-if="conBancos && puedePagar && movimiento.estado === 'por_pagar' && pago.pago.value.id !== movimiento.id"
             variante="secundario"
             pequeno
             @click="pago.empezar(movimiento)"

@@ -65,6 +65,7 @@ function deQuienYaNoTrabaja({ conBancos }: { conBancos: boolean }) {
       ...deps,
       bancos: { ...deps.bancos, estaActivo: async () => conBancos },
       devoluciones: { trabajaAun: async () => false },
+      reloj: { hoy: async () => '2026-12-21' },
       finiquito: { finiquitoHabilitado: async () => false },
       consultas: { nombreDelTrabajador: async () => 'Ana', seDevuelvenConElFiniquito: async () => new Set() },
     } as unknown as DependenciasDeReintegros,
@@ -78,6 +79,7 @@ describe('lo retenido de un embargo a quien ya no trabaja aquí', () => {
     const pago = await pagarElReintegro(deps, operador, deEmbargo({ recibidoPor: ' Ana Pérez ' }));
 
     expect(pago).toMatchObject({ forma: 'efectivo', recibidoPor: 'Ana Pérez', novedadId: null, movimientoId: null });
+    expect(pago.registraYPaga).toBe(true);
     expect(creado).toEqual([]);
   });
 
