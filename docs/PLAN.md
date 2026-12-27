@@ -8815,3 +8815,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   persona, anulación, contabilidad y reportes (Ventas y cobros `0045` y `0046`; permisos `ventas.devolver` y
   `ventas.anular-devolucion`, sin reparto a roles). Faltan las pantallas y validar las partidas con el contador. Detalle
   en `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-14: cómo quedó el servidor».
+- **2026-12-27 — Ventas VCJ-14 (pantallas): devolver y anular desde la venta.** Devolver en una sola pantalla,
+  constancia con firma, anulación con segunda persona y los dos controles nuevos. Falta recorrerlas en el navegador.
+  Detalle en `docs/modulos/diseno-ventas-y-caja.md`, «VCJ-14: cómo quedaron las pantallas».

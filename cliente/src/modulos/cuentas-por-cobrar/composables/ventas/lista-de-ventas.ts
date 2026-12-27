@@ -43,9 +43,19 @@ export const OPCIONES_DE_ESTADO_DE_VENTA = [
 export const tituloDeLaVenta = ({ numero, conFactura }: Pick<VentaEnLista, 'numero' | 'conFactura'>): string =>
   `${conFactura ? 'Factura' : 'Venta'} ${numero}`;
 
+/** Solo lo que tiene mercadería devuelta. */
+const devueltoDe = ({ devuelto, neto }: VentaEnLista): DetalleDeRegistro[] =>
+  Number(devuelto) > 0
+    ? [
+        { etiqueta: 'Devuelto', valor: formatearMonto(devuelto!) },
+        { etiqueta: 'Queda', valor: formatearMonto(neto ?? '0') },
+      ]
+    : [];
+
 export const detallesDeLaVenta = (venta: VentaEnLista): DetalleDeRegistro[] => [
   { etiqueta: 'Fecha', valor: formatearFecha(venta.fecha) },
   { etiqueta: 'Total', valor: formatearMonto(venta.total) },
+  ...devueltoDe(venta),
   { etiqueta: 'Cliente', valor: venta.nombreDelCliente },
 ];
 

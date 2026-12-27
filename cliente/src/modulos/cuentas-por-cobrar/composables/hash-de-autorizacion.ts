@@ -1,5 +1,6 @@
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { AccionAAutorizar } from '../servicios/autorizaciones.api';
+import type { AccionAutorizable } from '../servicios/tipos-de-caja';
 
 /** sha-256 en hexadecimal de un texto. */
 export async function sha256(texto: string): Promise<string> {
@@ -8,7 +9,7 @@ export async function sha256(texto: string): Promise<string> {
 }
 
 export interface OperacionAutorizada {
-  accion: AccionAAutorizar;
+  accion: AccionAAutorizar | AccionAutorizable;
   cajaId: string;
   /** La clave de idempotencia al registrar una venta; el id de la venta al anularla; el de la línea al descargarla. */
   referencia: string;

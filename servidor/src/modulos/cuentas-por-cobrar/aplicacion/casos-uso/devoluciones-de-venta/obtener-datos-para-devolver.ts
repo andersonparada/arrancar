@@ -4,7 +4,7 @@ import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centa
 import { aTexto, type LineaVendida } from '../../../dominio/devolucion-de-venta.js';
 import { plazoVencido, type PosiblesDestinos } from '../../../dominio/dinero-de-una-devolucion.js';
 import { exigirDeudaSinPerdones, exigirDevolvible } from '../../../dominio/venta-por-devolver.js';
-import type { DependenciasDeDevolverVenta } from '../../apoyo/devoluciones-de-venta/dependencias.js';
+import { comoSeEntrega, type DependenciasDeLaEntrega } from '../../apoyo/devoluciones-de-venta/como-se-entrega.js';
 import { destinosPosibles, pagadaConCheque } from '../../apoyo/devoluciones-de-venta/reparto-del-dinero.js';
 import type { DatosParaDevolverDto } from '../../dto/devolucion-de-venta.dto.js';
 import type { VentaPorDevolver } from '../../puertos/puertos-de-devoluciones-de-venta.js';
@@ -30,6 +30,7 @@ const lineaDto = (linea: LineaVendida): DatosParaDevolverDto['lineas'][number] =
   porDevolver: aTexto(linea.cantidad - linea.devueltaCantidad),
   total: deCentavos(linea.totalCentavos),
   devuelto: deCentavos(linea.devueltaCentavos),
+  porDescargar: linea.estadoDeDescarga === 'pendiente',
   salidas: salidasEnUnidadVendida(linea),
 });
 
@@ -41,7 +42,7 @@ const listaDe = ({ entregar, aFavor }: PosiblesDestinos): DatosParaDevolverDto['
 export class ObtenerDatosParaDevolver extends CasoDeUsoConFuncion<string, DatosParaDevolverDto> {
   readonly requisito = exento('Solo lee lo que la pantalla de devolución necesita');
 
-  constructor(private readonly dependencias: DependenciasDeDevolverVenta) {
+  constructor(private readonly dependencias: DependenciasDeLaEntrega) {
     super(dependencias.guardia);
   }
 
@@ -52,7 +53,7 @@ export class ObtenerDatosParaDevolver extends CasoDeUsoConFuncion<string, DatosP
     if (!venta) throw new RecursoNoEncontrado('La venta');
     exigirDevolvible(venta, await ventas.estaRegularizada(ventaId));
     const lineas = await devolucionesDeVenta.lineasVendidas(ventaId);
-    const { conCheque, posibles } = await this.dineroDe(venta);
+    const { conCheque, posibles, pagos } = await this.dineroDe(venta);
     return {
       ventaId,
       clase: venta.clase,
@@ -65,6 +66,7 @@ export class ObtenerDatosParaDevolver extends CasoDeUsoConFuncion<string, DatosP
       destinosPosibles: listaDe(posibles),
       pagadaConCheque: conCheque,
       ...(await this.limitesDe(operador, venta)),
+      entrega: await comoSeEntrega(this.dependencias, { operador, venta, pagos }),
     };
   }
 
@@ -76,7 +78,7 @@ export class ObtenerDatosParaDevolver extends CasoDeUsoConFuncion<string, DatosP
     const bajas = venta.cargoId ? await devolucionesDeVenta.bajasDeLaDeuda(venta.cargoId) : null;
     if (bajas) exigirDeudaSinPerdones(bajas);
     const conCheque = pagadaConCheque(pagos, bajas);
-    return { conCheque, posibles: destinosPosibles({ venta, conCheque, conCartera }, false) };
+    return { pagos, conCheque, posibles: destinosPosibles({ venta, conCheque, conCartera }, false) };
   }
 
   private async limitesDe(operador: Operador, { fecha }: VentaPorDevolver) {

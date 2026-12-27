@@ -146,6 +146,9 @@ export interface Venta {
   subtotal: string;
   descuento: string;
   total: string;
+  /** Lo devuelto y todavía vigente, y lo que queda de la venta. */
+  devuelto?: string;
+  neto?: string;
   estado: 'vigente' | 'anulada';
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;

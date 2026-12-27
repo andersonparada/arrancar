@@ -11,7 +11,12 @@ export const VENTANAS_CUENTAS_POR_COBRAR = {
     titulo: 'Mostrador',
     descripcion: 'Venta de contado con comprobante de control.',
   },
-  venta: { titulo: 'Venta', ficha: 'Comprobante de venta' },
+  venta: {
+    titulo: 'Venta',
+    ficha: 'Comprobante de venta',
+    devolver: 'Devolver mercadería',
+    devolucion: 'Constancia de devolución',
+  },
   ventas: {
     titulo: 'Ventas',
     descripcion: 'Las ventas ya hechas: búsquelas para verlas, reimprimirlas o anularlas.',

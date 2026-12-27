@@ -1,0 +1,71 @@
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSSRApp, h } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import { createMemoryHistory, createRouter } from 'vue-router';
+import {
+  repartoDeLaEdicion,
+  edicionInicial,
+} from '../../composables/devoluciones-de-venta/edicion-de-devolucion-de-venta';
+import type { DatosParaDevolver } from '../../servicios/devoluciones-de-venta.api';
+import type { Venta } from '../../servicios/ventas.api';
+import FormularioDeDevolucion from './FormularioDeDevolucion.vue';
+
+const datos = (clase: 'formal' | 'control'): DatosParaDevolver => ({
+  ...{ ventaId: 'v1', clase, numeroImpreso: 'CV-1', fecha: '2026-02-01', nombreDelCliente: 'Juan' },
+  ...{ total: '20.00', deudaDeLaVenta: '5.00', destinosPosibles: ['entregar', 'a_favor'], pagadaConCheque: false },
+  ...{ plazoVencido: false, montoSinAutorizacion: '0.00' },
+  lineas: [
+    {
+      ...{ lineaId: 'l1', lineaDeComboId: null, descripcion: 'Refresco', tipo: 'articulo', porDescargar: false },
+      ...{ vendida: '2.0000', devuelta: '0.0000', porDevolver: '2.0000', total: '20.00', devuelto: '0.00' },
+      salidas: [],
+    },
+  ],
+  entrega: {
+    ...{ deTurno: true, mediosDelPago: ['efe'], bancos: null },
+    turno: { id: 't1', responsableId: 'u9', responsable: 'marta' },
+    medios: [{ id: 'efe', nombre: 'Efectivo', esEfectivo: true, esCheque: false }],
+  },
+});
+
+async function pintar(clase: 'formal' | 'control'): Promise<string> {
+  const preparada = { datos: datos(clase), venta: { id: 'v1', cajaId: 'c1' } as Venta };
+  const edicion = { ...edicionInicial(preparada.datos, { hoy: '2026-02-03' }), destino: 'entregar' as const };
+  edicion.cantidades = { l1: '2' };
+  const props = {
+    ...{ preparada, modelValue: edicion, reparto: repartoDeLaEdicion(preparada.datos, edicion) },
+    ...{ todaLaVenta: true, errores: {}, enviando: false },
+  };
+  const enrutador = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/', name: 'cuentas-por-cobrar.venta', component: { render: () => null } }],
+  });
+  const app = createSSRApp({ render: () => h(FormularioDeDevolucion, props) });
+  app.use(enrutador).directive('permiso', {});
+  return renderToString(app);
+}
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  // Sin navegador: las listas desplegables solo necesitan poder escuchar el desplazamiento.
+  vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+});
+
+describe('el formulario de devolución', () => {
+  it('muestra qué vuelve, el dinero que sobra y quien responde por el turno; sin factura no pide nota', async () => {
+    const html = await pintar('control');
+
+    expect(html).toContain('Refresco');
+    expect(html).toContain('Dejar a favor');
+    expect(html).toContain('marta');
+    expect(html).not.toContain('La nota de la factura');
+  });
+
+  it('con factura pide la nota y, sin permiso de transcribir, lo dice', async () => {
+    const html = await pintar('formal');
+
+    expect(html).toContain('La nota de la factura');
+    expect(html).toContain('permiso de transcribir');
+  });
+});

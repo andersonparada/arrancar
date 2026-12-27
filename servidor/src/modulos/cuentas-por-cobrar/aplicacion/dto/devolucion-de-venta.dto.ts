@@ -1,6 +1,7 @@
 import type { CausaDeAnulacionDeFactura } from '../../dominio/anulacion-de-venta-con-factura.js';
 import type { DestinoDelSobrante } from '../../dominio/dinero-de-una-devolucion.js';
 import type { LineaPedida } from '../../dominio/devolucion-de-venta.js';
+import type { MedioDeBancos } from '../puertos/puertos-de-devoluciones.js';
 
 /** La nota de crédito (o de abono) ya emitida en otro sistema para lo que se devuelve de una venta con factura. */
 export interface NotaDeLaDevolucion {
@@ -81,12 +82,28 @@ export interface DatosParaDevolverDto {
     porDevolver: string;
     total: string;
     devuelto: string;
+    /** Se vendió sin existencia y está por descargar: no vuelve hasta descargarla. */
+    porDescargar: boolean;
     salidas: Array<{ movimientoDeSalidaId: string; lote: string | null; porDevolver: string }>;
   }>;
   destinosPosibles: DestinoDelSobrante[];
   pagadaConCheque: boolean;
   plazoVencido: boolean;
   montoSinAutorizacion: string;
+  entrega: ComoSeEntregaDto;
+}
+
+/** Con qué y de dónde sale el dinero que se entregue. */
+export interface ComoSeEntregaDto {
+  /** Sale del turno abierto hoy de la caja que vendió; no, del dinero guardado o del banco. */
+  deTurno: boolean;
+  /** El turno abierto hoy, si el dinero sale de él; nulo si no lo hay. */
+  turno: { id: string; responsableId: string; responsable: string } | null;
+  medios: Array<{ id: string; nombre: string; esEfectivo: boolean; esCheque: boolean }>;
+  /** Los medios con que se pagó la venta. */
+  mediosDelPago: string[];
+  /** Las cuentas y chequeras, solo si lo que no es efectivo saldría por Bancos. */
+  bancos: { cuentas: MedioDeBancos[]; chequeras: MedioDeBancos[] } | null;
 }
 
 export interface SolicitudDeAnulacionDeDevolucion {

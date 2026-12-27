@@ -1,0 +1,85 @@
+/** A dónde va el dinero de una devolución, sin Vue: primero baja la deuda de la venta y solo el sobrante se entrega. */
+import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
+import type {
+  DatosParaDevolver,
+  DestinoDelSobrante,
+  MedioParaEntregar,
+} from '../../servicios/devoluciones-de-venta.api';
+
+export interface DineroEscrito {
+  destino: DestinoDelSobrante | null;
+  chequeConfirmado: boolean;
+  medioId: string | null;
+}
+
+export interface Reparto {
+  total: number;
+  aLaDeuda: number;
+  sobrante: number;
+  /** Las salidas posibles para el sobrante. */
+  posibles: DestinoDelSobrante[];
+  /** La elegida, o la única; `null` si no sobra o falta elegir. */
+  destino: DestinoDelSobrante | null;
+  entregado: number;
+  aFavor: number;
+}
+
+/** Con cheque sin confirmar no se entrega nada; al confirmarlo, sí. */
+export function destinosDe(datos: DatosParaDevolver, chequeConfirmado: boolean): DestinoDelSobrante[] {
+  const entregar = datos.destinosPosibles.includes('entregar') || (datos.pagadaConCheque && chequeConfirmado);
+  return [
+    ...(entregar ? (['entregar'] as const) : []),
+    ...(datos.destinosPosibles.includes('a_favor') ? (['a_favor'] as const) : []),
+  ];
+}
+
+/** La elegida si todavía es posible; con una sola, esa; sin sobrante, ninguna. */
+function destinoDe(
+  escrito: DineroEscrito,
+  posibles: DestinoDelSobrante[],
+  sobrante: number,
+): DestinoDelSobrante | null {
+  if (sobrante <= 0) return null;
+  if (escrito.destino && posibles.includes(escrito.destino)) return escrito.destino;
+  return posibles.length === 1 ? posibles[0]! : null;
+}
+
+export function repartoDe(datos: DatosParaDevolver, total: number, escrito: DineroEscrito): Reparto {
+  const aLaDeuda = Math.min(total, Math.max(aCentavos(datos.deudaDeLaVenta) ?? 0, 0));
+  const sobrante = total - aLaDeuda;
+  const posibles = destinosDe(datos, escrito.chequeConfirmado);
+  const destino = destinoDe(escrito, posibles, sobrante);
+  return {
+    ...{ total, aLaDeuda, sobrante, posibles, destino },
+    entregado: destino === 'entregar' ? sobrante : 0,
+    aFavor: destino === 'a_favor' ? sobrante : 0,
+  };
+}
+
+export const medioElegido = (datos: DatosParaDevolver, medioId: string | null): MedioParaEntregar | null =>
+  datos.entrega.medios.find((medio) => medio.id === medioId) ?? null;
+
+/** El medio con que se pagó, o el efectivo. */
+export function medioPropuesto({ entrega }: DatosParaDevolver): string | null {
+  const delPago = entrega.medios.find((medio) => entrega.mediosDelPago.includes(medio.id));
+  return (delPago ?? entrega.medios.find((medio) => medio.esEfectivo))?.id ?? null;
+}
+
+export type SalidaPorBancos = 'cheque' | 'nota_de_debito' | null;
+
+/** Con qué movimiento de Bancos sale, si sale por allí. */
+export function porBancos(datos: DatosParaDevolver, medio: MedioParaEntregar | null): SalidaPorBancos {
+  if (!datos.entrega.bancos || !medio || medio.esEfectivo) return null;
+  return medio.esCheque ? 'cheque' : 'nota_de_debito';
+}
+
+/** Se entrega y sale de un turno que no está abierto. */
+export const faltaElTurno = ({ entrega }: DatosParaDevolver, reparto: Reparto): boolean =>
+  reparto.entregado > 0 && entrega.deTurno && !entrega.turno;
+
+/** Quien responde por el turno de donde sale el dinero, si no es quien lo está registrando. */
+export function responsableQueAcepta(datos: DatosParaDevolver, reparto: Reparto, usuarioId: string | undefined) {
+  const { deTurno, turno } = datos.entrega;
+  if (reparto.entregado === 0 || !deTurno || !turno || turno.responsableId === usuarioId) return null;
+  return turno;
+}

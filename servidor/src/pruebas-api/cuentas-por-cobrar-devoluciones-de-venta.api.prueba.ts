@@ -66,6 +66,14 @@ describe('devolver parte de una venta de control de contado', () => {
     const { articuloId, ventaId, lineaId } = await ventaDeDos();
     const pedido = pedidoDeDevolucion([{ lineaId, cantidad: '1' }], entrega());
 
+    const datos = await e.vendedor.get(`${VENTAS}/${ventaId}/devolucion`);
+    expect(datos.cuerpo.entrega, JSON.stringify(datos.cuerpo)).toMatchObject({
+      deTurno: true,
+      turno: { id: e.turnoId, responsableId: e.vendedorId },
+      mediosDelPago: [e.medios.efectivo],
+      bancos: null,
+    });
+
     const sinOtra = await e.vendedor.post(devolucionesDe(ventaId), pedido);
     expect(sinOtra.cuerpo.error?.codigo).toBe('autorizacion_requerida');
 

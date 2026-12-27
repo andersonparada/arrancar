@@ -1978,7 +1978,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | **VCJ-8b** | **Absorbido por CXC-DG-A.** Depositar el efectivo de las ventas directas de contado (hoy solo queda en `pagos_de_venta`); lo diseña `arquitecto-de-datos`; lo que se lee de `pagos_de_venta` siempre pide un período y, sin `cajas.ver-todas` ni la directa asignada, el total se marca PARCIAL | backend + frontend | VCJ-8 | — | Antes del primer cliente |
 | **SOP-1** | Soporte solo consulta y configura en lo que mueve dinero (VCJ-8, punto 33): inventario de `seguridad`, regla común del core y pruebas. **De CXC-DG:** `seguridad` revisa si un administrador puede hacerse pasar por otra persona restableciendo su contraseña (volver a poner un plazo le toca al dueño). **Antes del primer cliente** | backend | VCJ-8 | — | — |
 | VCJ-13 | Trabajadores | backend + frontend | VCJ-8 | VCJ-14, VCJ-15 | — |
-| VCJ-14 | **Servidor hecho (2026-12-27); faltan las pantallas** (decisiones y pendientes en «VCJ-14: cómo quedó el servidor»). Devolución parcial (migraciones CxC `0045` y `0046`) | backend + frontend | VCJ-9, VCJ-6b | VCJ-13 | — |
+| VCJ-14 | **Hecho (2026-12-27): servidor y pantallas** (decisiones y pendientes en «VCJ-14: cómo quedó el servidor» y «VCJ-14: cómo quedaron las pantallas»). Devolución parcial (migraciones CxC `0045` a `0047`) | backend + frontend | VCJ-9, VCJ-6b | VCJ-13 | — |
 | VCJ-15 | Reconocimiento de deuda; intereses | backend + frontend | VCJ-8 | VCJ-13 | — |
 | VCJ-16 | (Después) Destino en Libro de compras para gastos de caja. **El valor del destino será `cuentas-por-cobrar`** | backend + frontend | VCJ-5 | — | — |
 | VCJ-17 | (Después) Forma con `certificador` | backend + frontend | Módulo FEL | — | VC-P4 |
@@ -10582,8 +10582,6 @@ representante, el plan técnico y las reglas). Hechas las entregas 1 a 7; la 8 (
 
 ### Pendiente
 
-- Entrega 8, pantallas: devolver y anular, controles nuevos, constancia con firma («No es nota de crédito» sin factura),
-  `por-que-no-se-anula.ts` y ofrecer «Anular la venta» si vuelve todo.
 - Que `contador-guatemala` valide las dos partidas nuevas, y la revisión de Opus.
 - Pruebas que faltan: varios lotes, Inventarios apagado, cheque sin confirmar, plazo vencido y tope en partes por API,
   anular con turno cerrado o saldo usado, nota descartada y registrada de nuevo, Cultivos resta una sola vez.
@@ -10595,3 +10593,35 @@ representante, el plan técnico y las reglas). Hechas las entregas 1 a 7; la 8 (
 Parte de un combo; línea por descargar (se descarga primero); cambio por otro producto (devolver a favor y vender de
 nuevo); retención ya practicada; anular con el turno cerrado; otra moneda; factura anterior al inicio; venta
 regularizada; nota ya anotada en el Libro (no se liga); venta ligada a Ganadería o a un activo fijo (no se detecta).
+
+## VCJ-14: cómo quedaron las pantallas (2026-12-27)
+
+### Lo que hay
+
+- **Ficha de la venta:** «Devolver mercadería», lista de devoluciones con lo devuelto y lo que queda. Con devoluciones
+  vigentes no se ofrece «Anular» y la ficha dice por qué. La lista de ventas muestra «Devuelto» y «Queda».
+- **Devolver** (`/ventas-y-cobros/ventas/:ventaId/devolver`): una sola pantalla con qué vuelve («Todo» por línea y
+  «Vuelve todo»; por lote solo si salió de varios), el dinero (deuda, sobrante y destino sin marcar si hay dos), la
+  entrega, la nota si hubo factura y el motivo. Confirma con un resumen y pide la segunda persona solo si el servidor
+  la exige. La aceptación del turno se pide ahí mismo si el turno es de otra persona.
+- **Constancia** (`/ventas-y-cobros/devoluciones-de-venta/:id`): para imprimir, con firma de quien recibe y de quien
+  entrega; sin factura dice «No es nota de crédito». De ahí se anula, con motivo, causa si hubo factura y segunda
+  persona.
+- **Controles:** «Sin otra persona, hasta (Q)» y «Plazo para devolver (días)».
+
+### Decisiones al programar
+
+- El `GET …/ventas/:ventaId/devolucion` se amplió con lo que la pantalla necesita para no adivinar (`entrega`: si sale
+  de un turno, turno abierto y responsable, medios, medios del pago y cuentas o chequeras) y con `porDescargar` por
+  línea. Sin migraciones ni permisos nuevos.
+- El monto de cada línea se calcula también en la pantalla, con la misma fórmula, para mostrarlo al escribir y para que
+  el total de la nota coincida antes de mandar. El total de la nota se escribe (no se copia solo): es la revisión.
+- Se propone nota de abono si la factura es de pequeño contribuyente (FPEQ o FCAP); si no, de crédito. Se puede cambiar.
+- Se propone el medio con que se pagó y, como quien recibe, el cliente de la venta. La fecha de la nota, hoy.
+- «Vuelve todo» ofrece «Anular la venta», que abre la ventana de anulación en la ficha.
+
+### Pendiente
+
+- Recorrido en el navegador a 360 px, claro y oscuro (no se levantó la aplicación).
+- Quien tenga «devolver» sin «ver ventas» no llega a la pantalla: el botón está en la ficha.
+

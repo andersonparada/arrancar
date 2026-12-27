@@ -19,6 +19,8 @@ const controles: Controles = {
   alExcederElLimiteDeCredito: 'pedir_permiso',
   arqueoCiego: 'segun_usuarios',
   toleranciaDeCierre: '2.50',
+  montoDeDevolucionSinAutorizacion: '0.00',
+  diasParaAceptarDevoluciones: null,
 };
 
 describe('pantalla de controles de ventas y caja', () => {
@@ -39,6 +41,20 @@ describe('pantalla de controles de ventas y caja', () => {
   it('un porcentaje vacío no se manda como cero: queda sin número para que el servidor lo señale', () => {
     const edicion = { ...edicionDe(controles), topeMaximoDeDescuento: '' };
     expect(datosDeControles(edicion).topeMaximoDeDescuento).toBeNaN();
+  });
+});
+
+describe('las devoluciones de ventas', () => {
+  it('sin plazo se manda nulo y con días, el número', () => {
+    const edicion = edicionDe(controles);
+    expect(datosDeControles(edicion).diasParaAceptarDevoluciones).toBeNull();
+    expect(datosDeControles({ ...edicion, diasParaAceptarDevoluciones: '30' }).diasParaAceptarDevoluciones).toBe(30);
+  });
+
+  it('subir lo que no pide otra persona es subir un tope', () => {
+    const guardado = edicionDe(controles);
+    const topes = topesQueSuben(guardado, { ...guardado, montoDeDevolucionSinAutorizacion: '100' });
+    expect(topes.map((tope) => tope.etiqueta)).toEqual(['Devolución sin otra persona']);
   });
 });
 

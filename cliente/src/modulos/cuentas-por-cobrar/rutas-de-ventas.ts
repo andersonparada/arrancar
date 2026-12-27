@@ -12,6 +12,7 @@ import {
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import { CON_CAJA } from './requisitos-de-la-caja';
+import { RUTAS_DE_DEVOLUCIONES_DE_VENTA } from './rutas-de-devoluciones-de-venta';
 import { VENTANAS_CUENTAS_POR_COBRAR } from './textos';
 
 const PERMISO_DE_FUNCIONES = 'cuentas-por-cobrar.funciones.configurar';
@@ -56,6 +57,7 @@ export const RUTAS_DE_VENTAS: RouteRecordRaw[] = [
     props: ({ params }) => ({ ventaId: String(params.ventaId) }),
     meta: { permiso: 'cuentas-por-cobrar.ventas.ver', titulo: VENTANAS_CUENTAS_POR_COBRAR.venta.ficha },
   },
+  ...RUTAS_DE_DEVOLUCIONES_DE_VENTA,
   {
     path: '/cuentas-por-cobrar/medios-de-pago',
     name: 'cuentas-por-cobrar.medios-de-pago',

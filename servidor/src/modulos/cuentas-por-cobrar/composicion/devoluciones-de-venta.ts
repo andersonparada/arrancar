@@ -12,6 +12,8 @@ import { ObtenerDatosParaDevolver } from '../aplicacion/casos-uso/devoluciones-d
 import { RegistrarDevolucionDeVenta } from '../aplicacion/casos-uso/devoluciones-de-venta/registrar-devolucion-de-venta.js';
 import { DevolucionesDeVentaControlador } from '../http/devoluciones-de-venta.controlador.js';
 import { rutasDeDevolucionesDeVenta } from '../http/devoluciones-de-venta.rutas.js';
+import { ConsultasDeTurnosDrizzle } from '../infraestructura/persistencia/consultas-de-turnos.drizzle.js';
+import { ConsultasMediosDePagoDrizzle } from '../infraestructura/persistencia/consultas-medios-de-pago.drizzle.js';
 import { ControlesEnConfiguracion } from '../infraestructura/controles-en-configuracion.js';
 import { LibroDeVentasEnMediador } from '../infraestructura/libro-de-ventas-en-mediador.js';
 import { BancosActivoEnRegistro } from '../infraestructura/bancos-activo-en-registro.js';
@@ -96,7 +98,11 @@ export function rutasDeDevolucionesDeVentaComponidas(): FastifyPluginAsync {
   const dependencias = dependenciasDeDevolverVenta();
   return rutasDeDevolucionesDeVenta(
     new DevolucionesDeVentaControlador({
-      datos: new ObtenerDatosParaDevolver(dependencias),
+      datos: new ObtenerDatosParaDevolver({
+        ...dependencias,
+        consultasDeTurnos: new ConsultasDeTurnosDrizzle(),
+        consultasDeMedios: new ConsultasMediosDePagoDrizzle(),
+      }),
       registrar: new RegistrarDevolucionDeVenta(dependencias),
       listar: new ListarDevolucionesDeVenta(dependencias),
       obtener: new ObtenerDevolucionDeVenta(dependencias),
