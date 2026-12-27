@@ -17,7 +17,7 @@ import { RECURSO_DE_DOCUMENTOS_DE_COMPRA } from './libro-de-compras-registrado.j
 
 const EVENTO = 'libro-de-compras.marca_de_inventario_cambiada';
 
-type CuentaDelGasto = Pick<LineaPlanificada, 'rol' | 'llave'>;
+export type CuentaDelGasto = Pick<LineaPlanificada, 'rol' | 'llave'>;
 type Lado = 'debe' | 'haber';
 type Partida = Pick<PartidaPlanificada, 'lineas' | 'segunElOrigen' | 'soloSiCambiaDeCuenta'>;
 
@@ -45,7 +45,7 @@ const lineaDelPuente = (lado: Lado, monto: number): LineaPlanificada => ({
 });
 
 /** La cuenta que tocó al registrarse: en una nota sobre una factura de un ejercicio cerrado, otros ingresos. */
-function cuentaDelGasto(datos: DatosDeCambioDeMarca, contexto: ContextoDeReglas): CuentaDelGasto {
+export function cuentaDelGasto(datos: DatosDeCambioDeMarca, contexto: ContextoDeReglas): CuentaDelGasto {
   const { emisionDeLaFacturaAfectada: fechaEmision, documentoAfectadoId: documentoId } = datos;
   const factura = fechaEmision ? { documentoId, fechaEmision } : null;
   const cerrado = datos.esNotaDeCredito && esDeEjercicioCerrado(factura, contexto);
@@ -127,7 +127,7 @@ function entreSaldosYPuente(datos: DatosDeCambioDeMarca): Partida {
  * La línea del puente queda igual, pero la partida espera a la de la compra (o al cambio anterior de la línea): sin eso,
  * el descarte o la devolución se adelantan y el puente no llega a cero.
  */
-function esperandoLaCompra(datos: DatosDeCambioDeMarca, partida: Partida): Partida {
+export function esperandoLaCompra(datos: DatosDeCambioDeMarca, partida: Partida): Partida {
   const puente = partida.lineas.find(({ rol }) => rol === 'puente_compras_de_inventario')!;
   const lado: Lado = puente.debe > 0 ? 'debe' : 'haber';
   return {
@@ -153,7 +153,7 @@ function delGastoALosSaldos(datos: DatosDeCambioDeMarca, gasto: CuentaDelGasto):
 }
 
 /** Las siete filas de INV-5d: dónde estaba el costo y la causa del descarte dicen qué cuentas se mueven. */
-function partidaSegunLaCausa(datos: DatosDeCambioDeMarca, gasto: CuentaDelGasto): Partida {
+export function partidaSegunLaCausa(datos: DatosDeCambioDeMarca, gasto: CuentaDelGasto): Partida {
   const { haciaElPuente: hacia, causaDelDescarte: causa, estabaEnElPuente = true } = datos;
   if (causa === 'saldos_iniciales') {
     if (!hacia && !estabaEnElPuente) return delGastoALosSaldos(datos, gasto);

@@ -40,8 +40,11 @@ export interface VueltaDePuente {
    * nota sin marca, que sigue la regla de siempre.
    */
   decideLaFecha: boolean;
-  /** El lado de la salida que fue a resultados (o a la transitoria); el otro es la puente o la contrapartida. */
-  lado: 'debe' | 'haber';
+  /**
+   * El lado de la salida que fue a resultados (o a la transitoria); el otro es la puente o la contrapartida. `ambos` si
+   * la salida no tocó la puente (un resto de compra cuyo costo ya estaba en el gasto).
+   */
+  lado: 'debe' | 'haber' | 'ambos';
   /** La vuelta de una salida que no llevó partida porque la apertura ya la traía. */
   sinPartida: LineaPlanificada[] | null;
 }
