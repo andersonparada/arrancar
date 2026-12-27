@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { enSql, textoRecortado } from '../../../core/base-datos/restricciones.js';
-import { PARES_DE_ESPECIE_Y_CATEGORIA } from '../../dominio/categorias.js';
+import { PARES_DE_ESPECIE_Y_CATEGORIA_DE_CONTEO } from '../../dominio/categorias.js';
 import { ALCANCES_DE_CONTEO, ESTADOS_DE_CONTEO } from '../../dominio/conteo.js';
 import { PROPIEDADES } from '../../dominio/datos-del-animal.js';
 import { ESPECIES } from '../../dominio/especies.js';
@@ -24,7 +24,9 @@ type ColumnasDeLaLinea = Record<
 >;
 
 const paresDeCategoria = () =>
-  sql.raw(PARES_DE_ESPECIE_Y_CATEGORIA.map(([especie, categoria]) => `('${especie}', '${categoria}')`).join(', '));
+  sql.raw(
+    PARES_DE_ESPECIE_Y_CATEGORIA_DE_CONTEO.map(([especie, categoria]) => `('${especie}', '${categoria}')`).join(', '),
+  );
 
 /** Estado, textos, cierre y anulación completa de un conteo (§5.22). */
 export const reglasDelConteo = (t: ColumnasDelConteo) => [

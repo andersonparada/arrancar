@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { categoriasDe, esCategoriaDe, TODAS_LAS_CATEGORIAS } from './categorias.js';
-import { CATALOGO_DE_ESPECIES, ESPECIES, ESPECIES_DE_LA_FASE_1, esEspecie } from './especies.js';
+import { CATALOGO_DE_ESPECIES, ESPECIES, ESPECIES_MANEJADAS, ESPECIES_POR_OMISION, esEspecie } from './especies.js';
 import { EspecieNoHabilitada, especiesUsables, exigirEspecieUsable } from './habilitacion-de-especies.js';
 import { parametroDeEspecie } from './parametros-de-especie.js';
 
@@ -10,8 +10,9 @@ describe('el catálogo de especies', () => {
     for (const especie of ESPECIES) expect(CATALOGO_DE_ESPECIES[especie].clave).toBe(especie);
   });
 
-  it('en la primera fase solo se manejan bovinos y búfalos', () => {
-    expect([...ESPECIES_DE_LA_FASE_1]).toEqual(['bovino', 'bubalino']);
+  it('se manejan las que van por animal, y por omisión solo bovinos y búfalos', () => {
+    expect([...ESPECIES_MANEJADAS]).toEqual(['bovino', 'bubalino', 'ovino', 'caprino', 'equino', 'asnal', 'mular']);
+    expect([...ESPECIES_POR_OMISION]).toEqual(['bovino', 'bubalino']);
   });
 
   it('las aves van siempre por lote y los cerdos por animal y por lote', () => {
@@ -53,7 +54,8 @@ describe('los parámetros por especie', () => {
 
   it('lo que la especie no usa es nulo', () => {
     expect(parametroDeEspecie('diasDeGestacion', 'ave')).toBeNull();
-    expect(parametroDeEspecie('mesesMachoReproductor', 'caprino')).toBeNull();
+    expect(parametroDeEspecie('mesesMachoReproductor', 'caprino')).toBe(12);
+    expect(parametroDeEspecie('mesesDeAdulto', 'equino')).toBe(36);
   });
 });
 
@@ -73,24 +75,35 @@ describe('las categorías', () => {
     expect(categoriasDe('bubalino')).toEqual(categoriasDe('bovino'));
   });
 
-  it('una especie que aún no se maneja no tiene categorías', () => {
+  it('las aves no llevan animales y por eso no tienen categorías de animal', () => {
     expect(categoriasDe('ave')).toEqual([]);
-    expect(esCategoriaDe('porcino', 'cerda')).toBe(false);
+    expect(esCategoriaDe('porcino', 'lechon')).toBe(false);
+  });
+
+  it.each([
+    ['ovino', ['cordera', 'borrega', 'oveja', 'cordero', 'borrego', 'capon', 'carnero']],
+    ['caprino', ['cabrita', 'cabra_de_reemplazo', 'cabra', 'cabrito', 'macho_joven', 'castrado', 'macho_cabrio']],
+    ['equino', ['potranca', 'yegua', 'potro', 'caballo', 'semental']],
+    ['asnal', ['cria_de_burro', 'burra', 'burro', 'garanon']],
+    ['mular', ['muleto', 'mula', 'macho_mular']],
+  ] as const)('%s tiene sus categorías, sin repetidas', (especie, categorias) => {
+    expect(categoriasDe(especie)).toEqual(categorias);
   });
 
   it('valida el par especie y categoría', () => {
     expect(esCategoriaDe('bovino', 'vaca')).toBe(true);
     expect(esCategoriaDe('bovino', 'lechon')).toBe(false);
-    expect(TODAS_LAS_CATEGORIAS).toHaveLength(9);
+    expect(new Set(TODAS_LAS_CATEGORIAS).size).toBe(TODAS_LAS_CATEGORIAS.length);
+    expect(TODAS_LAS_CATEGORIAS).toContain('gallina');
   });
 });
 
 describe('la habilitación de especies', () => {
   it('lo que la empresa configura se filtra por lo que el sistema sabe manejar', () => {
-    expect(especiesUsables(['bovino', 'porcino', 'bubalino'])).toEqual(['bovino', 'bubalino']);
+    expect(especiesUsables(['bovino', 'porcino', 'ovino', 'ave'])).toEqual(['bovino', 'ovino']);
   });
 
-  it('rechaza una especie no configurada o de la segunda fase', () => {
+  it('rechaza una especie no configurada o que aún no se maneja', () => {
     expect(() => exigirEspecieUsable('bovino', ['bovino'])).not.toThrow();
     expect(() => exigirEspecieUsable('bubalino', ['bovino'])).toThrow(EspecieNoHabilitada);
     expect(() => exigirEspecieUsable('porcino', ['porcino'])).toThrow(EspecieNoHabilitada);

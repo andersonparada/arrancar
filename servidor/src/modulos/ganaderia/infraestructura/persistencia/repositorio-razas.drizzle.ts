@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioRazas } from '../../aplicacion/puertos/repositorio-razas.js';
+import type { Especie } from '../../dominio/especies.js';
 import type { Raza, RazaId } from '../../dominio/raza.js';
 import { mapeadorDeRaza } from './raza.mapeador.js';
 import { razas } from './razas.tablas.js';
@@ -24,9 +25,9 @@ export class RepositorioRazasDrizzle implements RepositorioRazas {
     await transaccionEnCurso().delete(razas).where(eq(razas.id, raza.id.valor));
   }
 
-  async hayAlguna(): Promise<boolean> {
-    const [fila] = await transaccionEnCurso().select({ id: razas.id }).from(razas).limit(1);
-    return fila !== undefined;
+  async especiesConRazas(): Promise<Especie[]> {
+    const filas = await transaccionEnCurso().selectDistinct({ especie: razas.especie }).from(razas);
+    return filas.map((fila) => fila.especie as Especie);
   }
 
   async sembrar(nuevas: readonly Raza[]): Promise<void> {

@@ -15,13 +15,15 @@ const DESTETE_BOVINO: DesteteDeLaEspecie = {
   macho: { de: 'ternero', a: 'destete_macho' },
 };
 
-/** Las especies cuyo destete sabe el sistema; las demás llegan con su paso (fase 2). */
+/** Las especies en que el destete cambia la categoría; en caballos, burros y mulas no la cambia. */
 const DESTETES: Readonly<Partial<Record<Especie, DesteteDeLaEspecie>>> = {
   bovino: DESTETE_BOVINO,
   bubalino: DESTETE_BOVINO,
+  ovino: { hembra: { de: 'cordera', a: 'borrega' }, macho: { de: 'cordero', a: 'borrego' } },
+  caprino: { hembra: { de: 'cabrita', a: 'cabra_de_reemplazo' }, macho: { de: 'cabrito', a: 'macho_joven' } },
 };
 
-/** Las categorías de cría de las especies con destete (`ternera`, `ternero`). */
+/** Las categorías de cría de las especies con destete (`ternera`, `cordero`…). */
 export const CATEGORIAS_DE_CRIA: readonly string[] = [
   ...new Set(Object.values(DESTETES).flatMap((d) => Object.values(d).map((p) => p.de))),
 ];
@@ -32,13 +34,16 @@ export function esCriaPorDestetar(animal: { especie: Especie; sexo: Sexo; catego
 }
 
 /**
- * La categoría a la que pasa la cría al destetarla (`destete_hembra` o `destete_macho`): solo se desteta a una cría que
- * aún lleva la categoría de cría de su especie (`ternera` o `ternero`).
+ * La categoría a la que pasa la cría al destetarla (`destete_hembra`, `borrego`…): solo se desteta a una cría que
+ * aún lleva la categoría de cría de su especie.
  * @throws DesteteNoCorresponde si la especie no tiene destete en el sistema o el animal ya no es una cría.
  */
 export function categoriaAlDestetar(animal: { especie: Especie; sexo: Sexo; categoria: string }): string {
   const paso = DESTETES[animal.especie]?.[animal.sexo];
-  if (!paso) throw new DesteteNoCorresponde('El sistema aún no lleva el destete de esta especie.');
+  if (!paso)
+    throw new DesteteNoCorresponde(
+      'En caballos, burros y mulas el destete no cambia la categoría: anótelo en las observaciones del animal.',
+    );
   if (animal.categoria !== paso.de)
     throw new DesteteNoCorresponde(`Solo se desteta a una cría (${paso.de}): este animal es ${animal.categoria}.`);
   return paso.a;

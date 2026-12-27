@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { categoriaDeAlta, proponerCategoria, type DatosParaProponerCategoria } from './categoria-propuesta.js';
 import { diasEntre, mesesCumplidos } from './edad.js';
 
-const UMBRALES = { diasDeDestete: 240, mesesHembraDeReemplazo: 18, mesesMachoReproductor: 24 };
+const UMBRALES = { diasDeDestete: 240, mesesHembraDeReemplazo: 18, mesesMachoReproductor: 24, mesesDeAdulto: null };
 
 const animal = (cambios: Partial<DatosParaProponerCategoria>): DatosParaProponerCategoria => ({
   especie: 'bovino',

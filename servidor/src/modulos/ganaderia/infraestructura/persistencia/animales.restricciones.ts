@@ -1,13 +1,5 @@
 import { sql } from 'drizzle-orm';
-import {
-  check,
-  foreignKey,
-  index,
-  unique,
-  uniqueIndex,
-  type AnyPgColumn,
-  type ForeignKeyBuilder,
-} from 'drizzle-orm/pg-core';
+import { check, foreignKey, type AnyPgColumn, type ForeignKeyBuilder } from 'drizzle-orm/pg-core';
 import { enSql, textoRecortado } from '../../../core/base-datos/restricciones.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { parcelas } from '../../../parcelas/infraestructura/persistencia/parcelas.tablas.js';
@@ -20,6 +12,7 @@ import {
   SEXOS,
 } from '../../dominio/datos-del-animal.js';
 import { ESPECIES } from '../../dominio/especies.js';
+import { ESPECIES_CON_NOMBRE } from '../../dominio/identificacion-del-animal.js';
 import { bajas } from './bajas.tablas.js';
 import { compras } from './compras.tablas.js';
 import { lotes } from './lotes.tablas.js';
@@ -27,7 +20,7 @@ import { partos } from './partos.tablas.js';
 import { razas } from './razas.tablas.js';
 
 /** Las columnas de `animales` que usan sus restricciones (la tabla se pasa a sí misma). */
-type Columnas = Record<
+export type Columnas = Record<
   | 'id'
   | 'empresaId'
   | 'arete'
@@ -127,44 +120,6 @@ export function llavesDeAnimal(t: Columnas): ForeignKeyBuilder[] {
   ];
 }
 
-/** Únicos (el arete y el DIIO repiten solo entre los que ya salieron del hato) e índices del hato. */
-export function unicosEIndicesDeAnimal(t: Columnas) {
-  return [...unicosDeAnimal(t), ...indicesDeAnimal(t)];
-}
-
-const unicosDeAnimal = (t: Columnas) => [
-  uniqueIndex('animales_arete_en_hato')
-    .on(t.empresaId, t.arete)
-    .where(sql`${t.estado} = 'en_hato' and ${t.arete} is not null`),
-  uniqueIndex('animales_diio_en_hato')
-    .on(t.empresaId, t.diio)
-    .where(sql`${t.estado} = 'en_hato' and ${t.diio} is not null`),
-  unique('animales_id_empresa_unico').on(t.id, t.empresaId),
-  unique('animales_id_empresa_localidad_unico').on(t.id, t.empresaId, t.localidadId),
-];
-
-const indicesDeAnimal = (t: Columnas) => [
-  index('animales_lista_idx').on(t.empresaId, t.localidadId, t.estado, t.categoria),
-  index('animales_parcela_idx')
-    .on(t.empresaId, t.parcelaId)
-    .where(sql`${t.estado} = 'en_hato'`),
-  index('animales_lote_idx')
-    .on(t.empresaId, t.loteId)
-    .where(sql`${t.estado} = 'en_hato' and ${t.loteId} is not null`),
-  index('animales_madre_idx')
-    .on(t.madreId)
-    .where(sql`${t.madreId} is not null`),
-  index('animales_padre_idx')
-    .on(t.padreId)
-    .where(sql`${t.padreId} is not null`),
-  index('animales_raza_idx')
-    .on(t.razaId)
-    .where(sql`${t.razaId} is not null`),
-  index('animales_propiedad_idx')
-    .on(t.empresaId, t.propiedad)
-    .where(sql`${t.estado} = 'en_hato' and ${t.propiedad} <> 'propio'`),
-];
-
 const paresDeCategoria = () =>
   sql.raw(PARES_DE_ESPECIE_Y_CATEGORIA.map(([especie, categoria]) => `('${especie}', '${categoria}')`).join(', '));
 
@@ -173,7 +128,10 @@ export function reglasDeAnimal(t: Columnas) {
   return [
     check('animales_arete_forma', sql`${t.arete} is null or ${t.arete} ~ '^[A-Z0-9-]{1,20}$'`),
     check('animales_diio_forma', sql`${t.diio} is null or ${t.diio} ~ '^[0-9]{6,15}$'`),
-    check('animales_arete_obligatorio', sql`${t.arete} is not null or ${t.origen} = 'nacimiento'`),
+    check(
+      'animales_arete_obligatorio',
+      sql`${t.arete} is not null or ${t.origen} = 'nacimiento' or (${t.especie} in (${enSql(ESPECIES_CON_NOMBRE)}) and ${t.nombre} is not null)`,
+    ),
     check('animales_nombre_largo', textoRecortado(t.nombre, 60)),
     check('animales_detalle_de_raza_largo', textoRecortado(t.detalleDeRaza, 80)),
     check('animales_padre_externo_largo', textoRecortado(t.padreExterno, 120)),

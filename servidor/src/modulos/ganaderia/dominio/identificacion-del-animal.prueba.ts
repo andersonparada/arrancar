@@ -10,20 +10,33 @@ import {
 } from './identificacion-del-animal.js';
 import { PROPIEDAD_PROPIA, PorcentajeInvalido, PropietarioObligatorio, propiedadValida } from './propiedad.js';
 
+const bovino = { origen: 'compra', especie: 'bovino', nombre: 'Lola' } as const;
+
 describe('la identificación del animal', () => {
   it('normaliza el arete a mayúsculas', () => {
     expect(normalizarArete(' a-123 ')).toBe('A-123');
-    expect(identificacionValida({ arete: 'a1', diio: null }, false)).toEqual({ arete: 'A1', diio: null });
+    expect(identificacionValida({ arete: 'a1', diio: null }, bovino)).toEqual({ arete: 'A1', diio: null });
   });
 
   it('exige arete salvo en las crías nacidas en la finca', () => {
-    expect(() => identificacionValida({ arete: null, diio: null }, false)).toThrow(AreteObligatorio);
-    expect(identificacionValida({ arete: null, diio: null }, true).arete).toBeNull();
+    const sinArete = { arete: null, diio: null };
+
+    expect(() => identificacionValida(sinArete, bovino)).toThrow(AreteObligatorio);
+    expect(identificacionValida(sinArete, { ...bovino, origen: 'nacimiento' }).arete).toBeNull();
+  });
+
+  it.each(['equino', 'asnal', 'mular'] as const)('en %s basta el nombre', (especie) => {
+    const sinArete = { arete: null, diio: null };
+
+    expect(identificacionValida(sinArete, { origen: 'compra', especie, nombre: 'Canelo' }).arete).toBeNull();
+    expect(() => identificacionValida(sinArete, { origen: 'compra', especie, nombre: null })).toThrow(
+      'Escriba el arete o el nombre del animal.',
+    );
   });
 
   it('rechaza formas inválidas', () => {
-    expect(() => identificacionValida({ arete: 'a b', diio: null }, false)).toThrow(AreteInvalido);
-    expect(() => identificacionValida({ arete: 'A1', diio: '12' }, false)).toThrow(DiioInvalido);
+    expect(() => identificacionValida({ arete: 'a b', diio: null }, bovino)).toThrow(AreteInvalido);
+    expect(() => identificacionValida({ arete: 'A1', diio: '12' }, bovino)).toThrow(DiioInvalido);
   });
 });
 

@@ -11,7 +11,7 @@ import {
 import type { AnimalDto } from '../aplicacion/dto/animal.dto.js';
 import { TODAS_LAS_CATEGORIAS } from '../dominio/categorias.js';
 import { PROPIEDADES, PROPOSITOS, SEXOS as SEXOS_DEL_DOMINIO } from '../dominio/datos-del-animal.js';
-import { ESPECIES_DE_LA_FASE_1 } from '../dominio/especies.js';
+import { ESPECIES_POR_OMISION } from '../dominio/especies.js';
 
 /** El animal como sale en el Excel: con el fierro más reciente y lo que las referencias se llaman en el archivo. */
 export type AnimalParaExcel = AnimalDto & {
@@ -121,7 +121,7 @@ export const esquemaFilaDeAnimal = z
     arete: textoOpcional(20),
     diio: textoOpcional(15),
     nombre: textoOpcional(60),
-    especie: z.enum(ESPECIES_DE_LA_FASE_1),
+    especie: z.enum(ESPECIES_POR_OMISION),
     sexo: z.enum(SEXOS_DEL_DOMINIO),
     castrado: z.boolean().default(false),
     razaNombre: textoOpcional(60),

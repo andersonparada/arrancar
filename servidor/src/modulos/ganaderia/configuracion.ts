@@ -2,14 +2,20 @@ import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
 import { indicadores } from './configuracion-de-indicadores.js';
 import { ALCANCES_DE_CONTEO } from './dominio/conteo.js';
-import { CATALOGO_DE_ESPECIES, ESPECIES, ESPECIES_DE_LA_FASE_1, type ParametrosDeEspecie } from './dominio/especies.js';
+import {
+  CATALOGO_DE_ESPECIES,
+  ESPECIES,
+  ESPECIES_MANEJADAS,
+  ESPECIES_POR_OMISION,
+  type ParametrosDeEspecie,
+} from './dominio/especies.js';
 
 /** Un valor por especie; lo que la empresa no da, lo pone el catálogo (`parametroDeEspecie`). */
 const porEspecie = z.partialRecord(z.enum(ESPECIES), z.number().int().positive());
 
-/** Lo que el catálogo dice de la clave para las especies de la primera fase: es el valor por omisión. */
+/** Lo que el catálogo dice de la clave para las especies que se manejan: es el valor por omisión. */
 function delCatalogo(clave: keyof ParametrosDeEspecie): Record<string, number> {
-  const valores = ESPECIES_DE_LA_FASE_1.flatMap((especie) => {
+  const valores = ESPECIES_MANEJADAS.flatMap((especie) => {
     const valor = CATALOGO_DE_ESPECIES[especie][clave];
     return valor === null ? [] : [[especie, valor] as const];
   });
@@ -54,9 +60,10 @@ const unidades: DefinicionConfiguracion[] = [
 const especies: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'ganaderia.especies.habilitadas',
-    descripcion: 'Especies que maneja la empresa; el sistema solo acepta las que ya sabe manejar (bovinos y búfalos).',
-    esquema: z.array(z.enum(ESPECIES_DE_LA_FASE_1)).min(1),
-    predeterminado: [...ESPECIES_DE_LA_FASE_1],
+    descripcion:
+      'Especies que maneja la empresa; el sistema solo acepta las que ya sabe manejar (por animal; cerdos y aves todavía no).',
+    esquema: z.array(z.enum(ESPECIES_MANEJADAS)).min(1),
+    predeterminado: [...ESPECIES_POR_OMISION],
     niveles: ['empresa', 'instalacion'],
     publica: true,
   }),
@@ -120,6 +127,15 @@ const categorias: DefinicionConfiguracion[] = [
     descripcion: 'Meses de edad desde los que un macho se propone como toro (reproductor), por especie.',
     esquema: porEspecie,
     predeterminado: delCatalogo('mesesMachoReproductor'),
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+  }),
+  definirConfiguracion({
+    clave: 'ganaderia.categorias.meses_de_adulto',
+    descripcion:
+      'Meses de edad desde los que un caballo, un burro o una mula se propone como adulto, aunque no haya parido.',
+    esquema: porEspecie,
+    predeterminado: delCatalogo('mesesDeAdulto'),
     niveles: ['empresa', 'instalacion'],
     publica: false,
   }),

@@ -77,6 +77,20 @@ describe('razas', () => {
     expect(new Set(lista.map(({ especie }) => especie))).toEqual(new Set(['bubalino']));
   });
 
+  it('quien habilita ovejas después recibe las suyas sin que se repitan las que borró', async () => {
+    const registros = new RazasEnMemoria();
+    const configuracion = new ConfiguracionDeGanaderiaFija(['bovino']);
+    const dependencias = { unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), repositorio: registros };
+    const listar = new ListarRazas({ ...dependencias, consultas: registros, configuracion });
+    await listar.ejecutar(operador);
+
+    configuracion.habilitadas = ['bovino', 'bubalino', 'ovino'];
+    const lista = await listar.ejecutar(operador);
+
+    expect(new Set(lista.map(({ especie }) => especie))).toEqual(new Set(['bovino', 'ovino']));
+    expect(lista.filter(({ especie }) => especie === 'ovino')).toHaveLength(8);
+  });
+
   it('registra una raza y la ve en la lista', async () => {
     const creado = await casos.crear.ejecutar(operador, solicitud());
 

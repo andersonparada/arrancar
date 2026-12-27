@@ -1,11 +1,8 @@
 import { esCategoriaDeSexo } from './categorias.js';
-import {
-  proponerCategoria,
-  REGLAS_DE_CATEGORIA,
-  type DatosParaProponerCategoria,
-  type UmbralesDeCategoria,
-} from './categoria-propuesta.js';
-import { sumarMeses } from './edad.js';
+import { proponerCategoria, type DatosParaProponerCategoria, type UmbralesDeCategoria } from './categoria-propuesta.js';
+import { mesesCumplidos, sumarMeses } from './edad.js';
+import type { Especie } from './especies.js';
+import { REGLAS_DE_CATEGORIA } from './reglas-de-categoria.js';
 
 /** Un animal del hato al corte de la carga inicial, con la categoría que tenía ese día. */
 export interface AnimalParaRevisarCategoria extends Omit<DatosParaProponerCategoria, 'categoriaActual' | 'hoy'> {
@@ -29,9 +26,21 @@ export interface OpcionesDeRevisionDeCategoria {
   toleranciaEnMeses: number;
 }
 
+const CRIAS = ['ternera', 'ternero', 'cordera', 'cordero', 'cabrita', 'cabrito'];
+const CRIAS_EQUINAS = ['potranca', 'potro', 'cria_de_burro', 'muleto'];
+const DESARROLLO = ['destete_hembra', 'destete_macho', 'borrega', 'borrego', 'capon'];
+const DESARROLLO_CAPRINO = ['cabra_de_reemplazo', 'macho_joven', 'castrado'];
+
 /** La etapa de la categoría: cría (0), destete (1) o en desarrollo y adultos (2). Toro y torete, novilla y vaca valen lo mismo. */
-const ETAPAS: Readonly<Record<string, number>> = { ternera: 0, ternero: 0, destete_hembra: 1, destete_macho: 1 };
+const ETAPAS: Readonly<Record<string, number>> = Object.fromEntries([
+  ...[...CRIAS, ...CRIAS_EQUINAS].map((categoria) => [categoria, 0] as const),
+  ...[...DESARROLLO, ...DESARROLLO_CAPRINO].map((categoria) => [categoria, 1] as const),
+]);
 const etapaDe = (categoria: string): number => ETAPAS[categoria] ?? 2;
+
+/** En ovejas y cabras la hembra sin partos y el macho no reproductor adultos siguen como borrega o macho joven. */
+const SIN_CATEGORIA_ADULTA_OBLIGADA: ReadonlySet<Especie> = new Set(['ovino', 'caprino']);
+const CASTRADOS: readonly string[] = ['novillo', 'capon', 'castrado'];
 
 /** La etapa que le tocaría por edad (y partos) a ese día. */
 function etapaEsperada(animal: AnimalParaRevisarCategoria, hoy: string, umbrales: UmbralesDeCategoria): number {
@@ -44,8 +53,17 @@ function etapaEsperada(animal: AnimalParaRevisarCategoria, hoy: string, umbrales
 /** Lo que no depende de la edad: la categoría de otro sexo y el novillo que no está marcado como castrado. */
 function hallazgoSinEdad(animal: AnimalParaRevisarCategoria): HallazgoDeCategoria | null {
   if (!esCategoriaDeSexo(animal.especie, animal.sexo, animal.categoria)) return 'categoria_de_otro_sexo';
-  if (animal.categoria === 'novillo' && !animal.castrado) return 'novillo_sin_marcar_castrado';
+  if (CASTRADOS.includes(animal.categoria) && !animal.castrado) return 'novillo_sin_marcar_castrado';
   return null;
+}
+
+/** La etapa más alta que puede tener registrada sin que sea un error. */
+function etapaMaxima(animal: AnimalParaRevisarCategoria, hoy: string, umbrales: UmbralesDeCategoria): number {
+  const esperada = etapaEsperada(animal, hoy, umbrales);
+  const { especie, fechaDeNacimiento } = animal;
+  if (esperada !== 1 || !SIN_CATEGORIA_ADULTA_OBLIGADA.has(especie) || fechaDeNacimiento === null) return esperada;
+  const meses = umbrales.mesesMachoReproductor;
+  return meses !== null && mesesCumplidos(fechaDeNacimiento, hoy) >= meses ? 2 : esperada;
 }
 
 /**
@@ -65,7 +83,7 @@ export function revisarCategoriaContraLaEdad(
   if (sinEdad) return sinEdad;
   const meses = toleranciaEnMeses * (animal.nacimientoEstimado ? 2 : 1);
   const registrada = etapaDe(animal.categoria);
-  if (registrada > etapaEsperada(animal, sumarMeses(corte, meses), umbrales)) return 'cria_registrada_como_adulta';
+  if (registrada > etapaMaxima(animal, sumarMeses(corte, meses), umbrales)) return 'cria_registrada_como_adulta';
   if (registrada < etapaEsperada(animal, sumarMeses(corte, -meses), umbrales)) return 'adulto_registrado_como_cria';
   return null;
 }

@@ -43,9 +43,11 @@ export async function umbralesDeLaEspecie(
   const dias = await configuracion.parametro(operador, 'diasDeDestete');
   const hembra = await configuracion.parametro(operador, 'mesesHembraDeReemplazo');
   const macho = await configuracion.parametro(operador, 'mesesMachoReproductor');
+  const adulto = await configuracion.parametro(operador, 'mesesDeAdulto');
   return {
     diasDeDestete: parametroDeEspecie('diasDeDestete', especie, dias),
     mesesHembraDeReemplazo: parametroDeEspecie('mesesHembraDeReemplazo', especie, hembra),
     mesesMachoReproductor: parametroDeEspecie('mesesMachoReproductor', especie, macho),
+    mesesDeAdulto: parametroDeEspecie('mesesDeAdulto', especie, adulto),
   };
 }
