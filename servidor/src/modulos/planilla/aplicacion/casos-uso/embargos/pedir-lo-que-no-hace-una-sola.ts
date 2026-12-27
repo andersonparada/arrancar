@@ -8,7 +8,7 @@ export interface CambioPedido {
   anterior: ColumnasDeLaOrden;
   nuevo: ColumnasDeLaOrden;
   motivo: string;
-  /** La que ordena cambiar a quién se entrega. */
+  /** La que ordena cambiar a quién se entrega, o la que aclara la clase. */
   resolucionId?: string | null | undefined;
   /** El documento que respalda la corrección de lo que la orden pide o de su clase. */
   documentoDeRespaldo?: string | undefined;
@@ -23,6 +23,8 @@ export interface CambioRevisado {
 }
 
 const CON_DOCUMENTO: readonly TipoDeAutorizacion[] = ['corregir_lo_que_pide', 'corregir_clase'];
+
+const CON_RESOLUCION: readonly TipoDeAutorizacion[] = ['cambiar_entrega', 'corregir_clase'];
 
 const elegir = (columnas: ColumnasDeLaOrden, nombres: readonly string[]): ColumnasDeLaOrden =>
   Object.fromEntries(nombres.map((nombre) => [nombre, columnas[nombre]]));
@@ -42,9 +44,9 @@ export async function pedirLoQueNoHaceUnaSola(
     const suyas = distintas.filter((columna) => COLUMNAS_DE_AUTORIZACION[tipo]?.includes(columna));
     suyas.forEach((columna) => retenidas.add(columna));
     const cambio = { anterior: elegir(anterior, suyas), nuevo: elegir(nuevo, suyas) };
-    const deLaEntrega = tipo === 'cambiar_entrega' ? { resolucionId: resolucionId ?? null } : {};
+    const conResolucion = CON_RESOLUCION.includes(tipo) ? { resolucionId: resolucionId ?? null } : {};
     const conDocumento = CON_DOCUMENTO.includes(tipo) ? { documentoDeRespaldo: documentoDeRespaldo ?? null } : {};
-    await solicitudes.pedir({ ...ubicacion, tipo, motivo, cambio, ...deLaEntrega, ...conDocumento });
+    await solicitudes.pedir({ ...ubicacion, tipo, motivo, cambio, ...conResolucion, ...conDocumento });
   }
   const libres = distintas.filter((columna) => !retenidas.has(columna));
   return { tipos, retenidas, directas: elegir(nuevo, libres) };

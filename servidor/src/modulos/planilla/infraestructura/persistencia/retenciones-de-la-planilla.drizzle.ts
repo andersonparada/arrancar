@@ -54,6 +54,20 @@ export class RetencionesDeLaPlanillaDrizzle implements RetencionesDeLaPlanilla {
     return rows;
   }
 
+  async devolucionesPorMedirOtraVez(planillaId: string): Promise<string[]> {
+    const { rows } = await transaccionEnCurso().execute<{ id: string }>(sql`
+      select distinct x.id
+        from planilla.recibos rc
+        join planilla.lineas_de_recibo l on l.recibo_id = rc.id
+        join planilla.abonos_y_reintegros a
+          on a.novedad_id = l.novedad_id and a.tipo = 'reintegro' and a.estado = 'vigente'
+        join planilla.autorizaciones_de_embargos x on x.id = a.autorizacion_id and x.tipo = 'devolver_de_mas'
+       where rc.planilla_id = ${planillaId} and rc.vigente and exists (
+         select 1 from planilla.resoluciones_de_embargos r
+          where r.descuento_id = a.descuento_id and r.anulada_en is null and r.creado_en > x.resuelta_en)`);
+    return rows.map(({ id }) => id);
+  }
+
   async noCabeEnSuPlanilla(descuentoId: string, montoCentavos: number): Promise<boolean> {
     const { rows } = await transaccionEnCurso().execute<{ no_cabe: boolean }>(sql`
       select exists (select 1 from planilla.planillas p

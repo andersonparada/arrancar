@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import {
   esquemaClase,
+  esquemaConsultaDeLaClase,
   esquemaConsultaDeContinuables,
   esquemaLoQuePide,
   esquemaEntrega,
@@ -41,5 +42,10 @@ function rutasDeCorreccion(controlador: OrdenDeEmbargoControlador): FastifyPlugi
     const preHandler = proteger({ permiso: 'planilla.descuentos.editar' });
     app.put(`${RUTA}/lo-que-pide`, { ...con(esquemaLoQuePide), preHandler, handler: controlador.corregirLoQuePide });
     app.put(`${RUTA}/clase`, { ...con(esquemaClase), preHandler, handler: controlador.corregirClase });
+    app.get(`${RUTA}/clase`, {
+      schema: { tags, params: esquemaParamsDeOrden, querystring: esquemaConsultaDeLaClase },
+      preHandler: proteger({ permiso: 'planilla.descuentos.ver' }),
+      handler: controlador.verLaClase,
+    });
   };
 }

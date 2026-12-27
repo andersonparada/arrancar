@@ -95,11 +95,17 @@ describe('lo retenido de más', () => {
   });
 
   it('en un finiquito sin pagar no se devuelve: se anula y se recalcula', () => {
-    const base = persona({ lineas: [lineaRetenida('noviembre', { monto: 250_000, cobrado: false })] });
+    const base = persona({
+      lineas: [lineaRetenida('noviembre', { monto: 250_000, cobrado: false })],
+      ordenesDeHoy: [comun(210_000)],
+    });
     const recibo = { ...base.recibos.get('noviembre')!, enLaLiquidacion: true };
     const enFiniquito = { ...base, recibos: new Map([['noviembre', recibo]]) };
 
-    expect(medirLoDeMas(enFiniquito, PEDIDO)[0]?.impedimento ?? 'finiquito_sin_pagar').toBe('finiquito_sin_pagar');
+    const lineas = medirLoDeMas(enFiniquito, PEDIDO);
+
+    expect(lineas).toMatchObject([{ impedimento: 'finiquito_sin_pagar', devolvible: 0 }]);
+    expect(lineas[0]!.deMas).toBeGreaterThan(0);
   });
 
   it('sin la foto del recibo queda frenado', () => {

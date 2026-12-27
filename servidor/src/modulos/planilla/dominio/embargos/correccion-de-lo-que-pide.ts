@@ -15,6 +15,8 @@ export interface LoQuePide {
   /** Sin escribirlos queda lo que la orden tiene; el monto, solo mientras la medida siga siendo «monto ordenado». */
   enLaLiquidacion?: MedidaEnLaLiquidacion | null;
   montoEnLaLiquidacion?: string | null;
+  /** Sin escribirlo queda lo que la orden tiene. */
+  alcanzaIndemnizacion?: boolean | null;
 }
 
 /** Lo que la orden tiene hoy y la corrección no vuelve a preguntar. */
@@ -22,7 +24,7 @@ export type OrdenVigente = Pick<DatosDeLaMedida, 'clase' | 'alcanzaIndemnizacion
   montoEnLaLiquidacion: string | null;
 };
 
-/** Centavos o centésimas de un número positivo con hasta dos decimales. */
+/** Centavos de un número positivo con hasta dos decimales. */
 function positivo(texto: string | null, mensaje: string): number {
   const limpio = texto?.trim() ?? '';
   const valor = /^\d{1,12}(\.\d{1,2})?$/.test(limpio) ? aCentavos(limpio) : 0;
@@ -30,10 +32,15 @@ function positivo(texto: string | null, mensaje: string): number {
   return valor;
 }
 
+/** Con los cuatro decimales del registro, como se guarda. */
 function porcentajeValido(texto: string | null): string {
-  const valor = positivo(texto, 'Escriba el porcentaje, mayor que cero.');
-  if (valor > 10_000) throw new CambioDeLaOrdenInvalido('El porcentaje no pasa de 100.');
-  return deCentavos(valor);
+  const limpio = texto?.trim() ?? '';
+  const valor = /^\d{1,3}(\.\d{1,4})?$/.test(limpio) ? Number(limpio) : 0;
+  if (valor <= 0) {
+    throw new CambioDeLaOrdenInvalido('Escriba el porcentaje, mayor que cero, con hasta cuatro decimales.');
+  }
+  if (valor > 100) throw new CambioDeLaOrdenInvalido('El porcentaje no pasa de 100.');
+  return valor.toFixed(4);
 }
 
 /** Las columnas como quedarían, con los nombres de la base. @throws CambioDeLaOrdenInvalido */
@@ -61,13 +68,19 @@ export function conLaMedidaDelFiniquito(
   const escrito = pedido.montoEnLaLiquidacion ?? queda;
   const monto =
     escrito === null ? null : positivo(escrito, 'Escriba el monto que la orden manda retener, mayor que cero.');
+  const alcanzaIndemnizacion = pedido.alcanzaIndemnizacion ?? vigente.alcanzaIndemnizacion;
   validarEnLaLiquidacion({
     clase: vigente.clase,
-    alcanzaIndemnizacion: vigente.alcanzaIndemnizacion,
+    alcanzaIndemnizacion,
     forma: nuevo.forma,
     montoTotalCentavos: nuevo.monto_total === null ? null : aCentavos(nuevo.monto_total),
     enLaLiquidacion: medida,
     montoEnLaLiquidacionCentavos: monto,
   });
-  return { ...nuevo, en_la_liquidacion: medida, monto_en_la_liquidacion: monto === null ? null : deCentavos(monto) };
+  return {
+    ...nuevo,
+    en_la_liquidacion: medida,
+    monto_en_la_liquidacion: monto === null ? null : deCentavos(monto),
+    alcanza_indemnizacion: alcanzaIndemnizacion,
+  };
 }

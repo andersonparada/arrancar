@@ -6,7 +6,7 @@ import {
   type LoQuePide,
 } from '../../../dominio/embargos/correccion-de-lo-que-pide.js';
 import { CambioDeLaOrdenInvalido } from '../../../dominio/embargos/errores-de-embargo.js';
-import type { DescuentoDto, VistaDeDescuentos } from '../../dto/descuento.dto.js';
+import { proyectarDescuento, type DescuentoDto, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import { admiteCorreccion } from './aplicar-autorizacion.js';
 import { cambiarLaOrden, motivoDelCambio, ordenPorCambiar } from './cambio-de-la-orden.js';
 import { exigirPermisosDeEmbargos, type DependenciasDeEmbargos } from './dependencias-de-embargos.js';
@@ -24,7 +24,16 @@ const guardado = ({ forma, cuota, porcentaje, montoTotal, ...orden }: DescuentoD
   monto_total: montoTotal,
   en_la_liquidacion: orden.enLaLiquidacion,
   monto_en_la_liquidacion: orden.montoEnLaLiquidacion,
+  alcanza_indemnizacion: orden.alcanzaIndemnizacion,
 });
+
+const SIN_CAMBIOS = {
+  codigo: 'sin_cambios',
+  detalle: 'Lo que escribió es igual a lo que la orden ya tiene: no se pidió ningún cambio.',
+};
+
+const esIgual = (anterior: Record<string, unknown>, nuevo: Record<string, unknown>): boolean =>
+  Object.keys(nuevo).every((columna) => anterior[columna] === nuevo[columna]);
 
 export class CorregirLoQuePide {
   constructor(private readonly dependencias: DependenciasDeEmbargos) {}
@@ -45,6 +54,9 @@ export class CorregirLoQuePide {
       await this.exigirAplicada(antes);
       const nuevo = conLaMedidaDelFiniquito(escrito, { pedido: datos.solicitud, vigente: antes });
       const anterior = guardado(antes);
+      if (esIgual(anterior, nuevo)) {
+        return { ...proyectarDescuento(antes, datos.vista), advertencias: [SIN_CAMBIOS] };
+      }
       const cambio = { ubicacion, antes, anterior, nuevo, motivo, documentoDeRespaldo };
       return cambiarLaOrden(this.dependencias, { ...cambio, operador, vista: datos.vista });
     });

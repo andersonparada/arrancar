@@ -96,7 +96,7 @@ function delInicio(s: SolicitudDeOficio) {
 }
 
 /** Lo que solo dicen los oficios de alimentos. */
-function deLosAlimentos(s: SolicitudDeOficio, orden: OrdenDelOficio) {
+export function deLosAlimentos(s: SolicitudDeOficio, orden: OrdenDelOficio) {
   if (orden.clase !== 'embargo_alimentos') return sinLoDeAlimentos(s);
   const alcanzaLoRetenido = s.alcanzaLoRetenido ?? null;
   exigir(alcanzaLoRetenido !== null, 'Diga si el oficio alcanza lo ya retenido a otros embargos.');

@@ -35,3 +35,16 @@ export async function seDevuelvenConElFiniquito(ids: string[], liquidaAqui: bool
   );
   return new Set(rows.map(({ id }) => id));
 }
+
+/** Las órdenes que una planilla aprobada aplicó: lo mismo que mira la API antes de corregir o anular. */
+export async function aplicados(ids: readonly string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const lista = sql.join(
+    ids.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  );
+  const { rows } = await transaccionEnCurso().execute<{ id: string }>(
+    sql`select x.id from unnest(array[${lista}]::uuid[]) x(id) where planilla.descuento_aplicado(x.id)`,
+  );
+  return new Set(rows.map(({ id }) => id));
+}

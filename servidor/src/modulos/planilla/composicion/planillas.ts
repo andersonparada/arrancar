@@ -1,3 +1,4 @@
+import { remedidaDeDevoluciones } from './remedida-de-devoluciones.js';
 import { RepartidorDeCostos } from '../aplicacion/repartidor-de-costos.js';
 import { LecturasDelRepartoDrizzle } from '../infraestructura/persistencia/lecturas-del-reparto.drizzle.js';
 import { CostoEnCultivosPorMediador } from '../infraestructura/costo-en-cultivos-por-mediador.js';
@@ -171,6 +172,7 @@ function cierreDeDescuentos() {
     embargosDelFiniquito: new EmbargosDelFiniquitoDrizzle(),
     politicasDeEmbargos: new PoliticasDeDescuentosDelFiniquitoEnConfiguracion(),
     retenciones: new RetencionesDeLaPlanillaDrizzle(),
+    ...remedidaDeDevoluciones(),
   };
 }
 

@@ -51,7 +51,7 @@ describe('corregir lo que pide una orden aplicada', () => {
     expect(await ficha()).toMatchObject({ cuota: '60.00', estado: 'terminado' });
   });
 
-  it('unos alimentos son lo único cuya clase se corrige', async () => {
+  it('sin lo que dice el oficio de alimentos, un común no cambia de clase', async () => {
     const respuesta = await base.cuenta.propietario.put(ruta('clase'), RESPALDO);
 
     expect(codigoDe(respuesta)).toBe('cambio_de_la_orden_invalido');

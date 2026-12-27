@@ -111,7 +111,7 @@ function reglasDeLaResolucion(t: Columnas) {
   ];
 }
 
-/** La copia de lo que vio quien autorizó una liberación, y la casilla. Un resultado nulo pasaría: va `coalesce`. */
+/** La copia de lo que vio quien autorizó una liberación o un cambio de clase, y la casilla. Un resultado nulo pasaría: va `coalesce`. */
 function reglasDeLaCopia(t: Columnas) {
   const liberada = sql`${t.tipo} in ('liberar', 'reasignar') and ${t.estado} in ('autorizada', 'sin_efecto')`;
   const resuelta = sql`${t.estado} in ('autorizada', 'sin_efecto')`;
@@ -122,6 +122,8 @@ function reglasDeLaCopia(t: Columnas) {
           and ${t.beneficiarioVistoId} is not null and ${t.receptorFijadoPorVisto} is not null
           and coalesce(${t.entregaVista} in (${listaSql(ENTREGAS_VISTAS)}), false)
           and (${t.cuentaVista} is not null) = coalesce(${t.entregaVista} = 'a_una_cuenta', false)
+        when ${t.tipo} = 'corregir_clase' and ${resuelta}
+          then coalesce(${t.entregaVista} in (${listaSql(ENTREGAS_VISTAS)}), true)
         else num_nonnulls(${t.entregaVista}, ${t.receptorVisto}, ${t.cuentaVista}, ${t.beneficiarioVistoId},
           ${t.receptorFijadoPorVisto}) = 0 end`,
     ),

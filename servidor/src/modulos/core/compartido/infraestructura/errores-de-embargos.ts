@@ -29,7 +29,22 @@ export const PROTECCIONES_DE_EMBARGOS: Readonly<Record<string, string>> = {
   datos_de_alimentos_sin_autorizar:
     'Hay dinero de otro embargo sin entregar: cambiar lo que dicen estos alimentos necesita la autorización de otra persona. Pídalo con «Corregir datos de la orden».',
   entrega_sin_autorizar: 'La orden ya se aplicó: cambiar a quién se entrega necesita la autorización de otra persona.',
-  autoria_de_embargo_fija: 'En un embargo no cambian la persona, la clase ni quién lo registró.',
+  autoria_de_embargo_fija:
+    'En un embargo no cambian la persona ni quién lo registró, y la clase solo con autorización.',
+  // Corregir la clase de una orden aplicada (PL-EMB-2c). No nombran la otra orden.
+  clase_con_otra_orden:
+    'Esta persona tiene otra orden que contó en esas planillas. No la cambie ni la cierre por error: deje el dinero guardado y consulte a su abogado.',
+  clase_de_orden_encadenada: 'La orden continúa a otra o tiene una que la continúa: su clase no se corrige.',
+  clase_con_devolucion:
+    'Hay una devolución al trabajador sin terminar. Retírela o quítele la autorización antes de corregir.',
+  clase_con_otra_solicitud:
+    'Esta orden tiene otro cambio por autorizar (a quién se entrega, lo que pide, su clase o terminarla por error). Resuélvalo o retírelo antes.',
+  clase_ya_corregida:
+    'La clase de esta orden ya se corrigió. Para cambiarla otra vez, registre la aclaración del juzgado y elíjala.',
+  devolucion_con_clase_pendiente:
+    'La clase de esta orden está por autorizar: resuélvalo antes de pedir una devolución.',
+  fijo_a_quien_recibe: 'Usted puso a quién se entrega este dinero: el cambio de clase lo autoriza otra persona.',
+  anula_devolucion_otra_persona: 'Usted registró o pagó esta devolución en efectivo: la anula otra persona.',
   reintegro_excede_lo_retenido: 'El reintegro pasa de lo retenido que todavía no se ha entregado.',
   // Terminar la orden (§43.16).
   resolucion_requerida:
