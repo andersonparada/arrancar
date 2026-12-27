@@ -16,7 +16,8 @@ const motivo = defineModel<string>({ required: true });
     <form id="form-anulacion-de-aplicacion" class="space-y-4" @submit.prevent="emit('guardar')">
       <p v-if="aplicacion" class="text-sm text-tierra-600 dark:text-tierra-300">
         {{ aplicacion.productoNombre }} del {{ formatearFecha(aplicacion.fecha) }}. Esta aplicación descargó inventario:
-        no se borra, se anula, y la salida de bodega se anula con ella. Su retiro deja de contar.
+        no se borra, se anula, y la salida de bodega se anula con ella. Su retiro deja de contar, salvo en las cabezas
+        que ya pasaron a otro lote.
       </p>
       <CampoTexto
         v-model="motivo"

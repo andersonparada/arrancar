@@ -69,4 +69,17 @@ describe('sanidad de un lote en su ficha', () => {
     expect(eliminar).toHaveBeenCalledWith('a1');
     expect(s.sanidad.value).toEqual({ aplicaciones: [], retiroDeCarneHasta: null, retiroDeLecheHasta: null });
   });
+
+  it('si no se pudo leer, lo dice en vez de parecer sin retiro, y se puede volver a leer', async () => {
+    vi.spyOn(apiAplicaciones, 'listarDelLote').mockResolvedValue([]);
+    const enRetiro = vi.spyOn(apiAplicaciones, 'enRetiro').mockRejectedValue(new Error('Sin conexión'));
+    const { s } = await montar();
+    expect(s.fallo.value).toBe(true);
+
+    enRetiro.mockResolvedValue([{ loteId: 'l1', retiroDeCarneHasta: '2026-05-01' } as AnimalEnRetiro]);
+    await s.cargar();
+
+    expect(s.fallo.value).toBe(false);
+    expect(s.sanidad.value.retiroDeCarneHasta).toBe('2026-05-01');
+  });
 });

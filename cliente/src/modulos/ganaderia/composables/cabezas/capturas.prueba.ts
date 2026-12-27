@@ -58,7 +58,10 @@ describe('salidas por cabezas', () => {
   });
   it('la venta manda renglones y habla de cabezas', () => {
     const venta = { ...ventaNueva(HOY), porCabezas: true, lineas: [renglon], cliente: 'Ana', precioTotal: '100' };
-    expect(datosDeVenta(venta, enKilos)).toMatchObject({ animalIds: [], lineasDeLote: [{ cabezas: 4 }] });
+    expect(datosDeVenta(venta, { enKilos, unidad: 'lb' })).toMatchObject({
+      animalIds: [],
+      lineasDeLote: [{ cabezas: 4 }],
+    });
     expect(resumenDeVenta(venta, 'Ana')).toContain('4 cabezas');
   });
 });

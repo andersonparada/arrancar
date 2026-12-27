@@ -33,10 +33,10 @@ async function leer({ id, localidadId }: Lote): Promise<SanidadDelLote> {
 /** El retiro vigente y las aplicaciones de un lote por cabezas, si el usuario puede ver la sanidad. */
 export function usarSanidadDelLote(lote: () => Lote) {
   const sesion = usarSesion();
-  const { datos, cargar } = usarCarga<SanidadDelLote>(
+  const { datos, cargando, fallo, cargar } = usarCarga<SanidadDelLote>(
     () => (sesion.puede('ganaderia.sanidad.ver') ? leer(lote()) : Promise.resolve(SIN_SANIDAD)),
     SIN_SANIDAD,
     'No se pudo cargar la sanidad del lote.',
   );
-  return { sanidad: datos, cargar, ...usarCorreccionDeAplicacion(cargar, CONSECUENCIA) };
+  return { sanidad: datos, cargando, fallo, cargar, ...usarCorreccionDeAplicacion(cargar, CONSECUENCIA) };
 }
