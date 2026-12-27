@@ -4,6 +4,7 @@ import type { PesajeDeLote } from '../../servicios/pesajes-de-lote.api';
 import { datosDeEdicionDePesaje, pesajeNuevo, pesajeParaCorregir } from './edicion-de-pesaje';
 import {
   datosDePesajeDeLote,
+  cabezasPropuestas,
   pesajeDeLoteNuevo,
   pesajeDeLoteParaCorregir,
   promedioEscrito,
@@ -44,6 +45,9 @@ describe('pesaje de un lote', () => {
   it('propone pesar todas las cabezas del lote', () => {
     expect(pesajeDeLoteNuevo(48, '2026-12-01').cabezasPesadas).toBe('48');
     expect(pesajeDeLoteNuevo(0, '2026-12-01').cabezasPesadas).toBe('');
+    // Un lote por cabezas se pesa por muestra: no se proponen todas.
+    expect(cabezasPropuestas(100, true)).toBe(0);
+    expect(cabezasPropuestas(48, false)).toBe(48);
   });
 
   it('calcula el promedio por cabeza con lo escrito', () => {

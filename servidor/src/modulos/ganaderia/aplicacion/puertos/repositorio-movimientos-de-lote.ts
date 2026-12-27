@@ -19,6 +19,10 @@ export interface RepositorioMovimientosDeLote {
   deLaBaja(bajaId: string): Promise<MovimientoDeLote | null>;
   /** Los vigentes de una compra. */
   deLaCompra(compraId: string): Promise<MovimientoDeLote[]>;
+  /** Los vigentes de un traslado, por renglón. */
+  delTraslado(trasladoId: string): Promise<MovimientoDeLote[]>;
+  /** Las cabezas del lote dadas de baja por muerte (con documento de baja, no anotadas en el día). */
+  muertesPorBaja(loteId: string): Promise<number>;
   agregar(movimientos: MovimientoDeLote[]): Promise<void>;
   guardarAnulacion(movimientos: MovimientoDeLote[]): Promise<void>;
 }

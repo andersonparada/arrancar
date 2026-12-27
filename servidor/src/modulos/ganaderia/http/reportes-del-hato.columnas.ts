@@ -135,6 +135,15 @@ const carga: ExcelDeReporte<CargaAnimalDto> = {
           especies: p.especies.join(', '),
         })),
         { ...finca, finca: finca.localidadNombre, potrero: 'TOTAL DE LA FINCA', especies: finca.especies.join(', ') },
+        ...(finca.cabezasEnLotes > 0
+          ? [
+              {
+                finca: finca.localidadNombre,
+                potrero: 'En lotes (no entran en la carga)',
+                cabezas: finca.cabezasEnLotes,
+              },
+            ]
+          : []),
       ]),
       datos.soloFincasAsignadas,
       'finca',
@@ -171,6 +180,7 @@ const ajeno: ExcelDeReporte<GanadoAjenoDto> = {
         ]),
         ...[{ propietario: 'TOTAL', cabezasDia: datos.totalDeCabezasDia, cabezasMes: datos.totalDeCabezasMes }],
         { propietario: 'Los días cuentan el de entrada y no el de salida.' },
+        ...(datos.noIncluyeLotes ? [{ propietario: 'No incluye las cabezas ajenas en lotes por cabezas.' }] : []),
       ],
       datos.soloFincasAsignadas,
       'localidadNombre',

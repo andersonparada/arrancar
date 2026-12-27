@@ -20,7 +20,11 @@ export interface EntradaMenu extends RequisitoDeModulos {
   /** Claves de configuración booleanas (p. ej. `cuentas-por-cobrar.funciones.caja`): solo se muestra con todas encendidas. */
   requiereFuncion?: string | readonly string[];
   /** Una condición propia de la pantalla que no es «un módulo»: por ejemplo, que quede alguna forma de hacerla. */
-  disponible?: (filtro: { moduloActivo: (clave: string) => boolean; puede: (permiso: string) => boolean }) => boolean;
+  disponible?: (filtro: {
+    moduloActivo: (clave: string) => boolean;
+    puede: (permiso: string) => boolean;
+    config?: <T>(clave: string, predeterminado: T) => T;
+  }) => boolean;
   /**
    * Pantalla principal de su módulo para «Lo de todos los días» de Inicio. El número es la ronda: entran primero todas
    * las de marca 1, luego las de 2 y luego las de 3. De cada módulo salen a lo sumo dos.

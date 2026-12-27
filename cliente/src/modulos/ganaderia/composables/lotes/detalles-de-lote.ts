@@ -3,6 +3,7 @@ import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import type { Lote } from '../../servicios/lotes.api';
 import { kilosALibras, type UnidadDePeso, LIBRAS_POR_KILO } from '../animales/conversion-de-peso';
 import { hoyEnIso } from '../animales/edicion-de-animal';
+import { NOMBRES_DE_PROPIEDAD } from '../animales/textos-de-animales';
 import { NOMBRES_DE_ESPECIE } from '../especies';
 import { NOMBRES_DE_FINALIDAD } from './edicion-de-lote';
 import { diasALaMeta, esPlanDeLevante, textoDeDiasALaMeta } from './plan-de-levante';
@@ -47,6 +48,11 @@ export function detallesDeLaFicha(lote: Lote): DetalleDeRegistro[] {
     { etiqueta: 'Inicio', valor: formatearFecha(lote.fechaDeInicio) },
     { etiqueta: 'Cabezas', valor: cabezas(lote.cabezas) },
   ];
+  if (lote.manejo === 'por_cabezas') {
+    detalles.push({ etiqueta: 'Se lleva', valor: 'Por cabezas' });
+    if (lote.propiedad) detalles.push({ etiqueta: 'De quién son', valor: NOMBRES_DE_PROPIEDAD[lote.propiedad] });
+  }
+  if (lote.lineaGenetica) detalles.push({ etiqueta: 'Línea genética', valor: lote.lineaGenetica });
   if (lote.fechaDeCierre) detalles.push({ etiqueta: 'Cerrado el', valor: formatearFecha(lote.fechaDeCierre) });
   if (lote.observaciones) detalles.push({ etiqueta: 'Observaciones', valor: lote.observaciones, largo: true });
   return detalles;

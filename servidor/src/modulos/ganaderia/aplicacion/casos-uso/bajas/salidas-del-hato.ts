@@ -8,7 +8,7 @@ import { AnimalDadoDeBaja } from '../../../dominio/errores-de-lotes.js';
 import { BajaAnteriorAUnMovimiento, DevolucionSoloDeGanadoAjeno } from '../../../dominio/errores-de-salidas.js';
 import { BajaAnulada, BajaRegistrada } from '../../../dominio/eventos-de-salidas.js';
 import { soporteDeBaja } from '../../../dominio/soporte-de-baja.js';
-import type { CausaDeBaja, TipoDeBaja } from '../../../dominio/tipos-de-salida.js';
+import { TIPOS_CON_RETIRO_DE_CARNE, type CausaDeBaja, type TipoDeBaja } from '../../../dominio/tipos-de-salida.js';
 import { exigirDentroDeLaVida } from '../../../dominio/vida-del-animal.js';
 import type { AvisoDeSalida } from '../../dto/compra.dto.js';
 import { animalExistente } from '../animales/dependencias-de-animales.js';
@@ -114,7 +114,19 @@ export class SalidasDelHato {
     const ultimo = await vida.ultimoMovimiento(salida.animalId);
     if (salida.fecha < ultimo)
       throw new BajaAnteriorAUnMovimiento(`La baja no puede ser anterior al ${ultimo}, último movimiento del animal.`);
+    await this.exigirSinAplicacionPosterior(salida);
     return animal;
+  }
+
+  /** La carne de una salida con fecha anterior a una aplicación se iría sin su retiro. */
+  private async exigirSinAplicacionPosterior({ animalId, fecha, tipo }: SalidaPedida): Promise<void> {
+    if (!TIPOS_CON_RETIRO_DE_CARNE.includes(tipo)) return;
+    const aplicadas = await this.dependencias.aplicaciones.delAnimal(animalId);
+    const posterior = aplicadas.find((a) => a.estado === 'vigente' && a.fecha > fecha);
+    if (posterior)
+      throw new BajaAnteriorAUnMovimiento(
+        `La salida no puede ser anterior al ${posterior.fecha}: ese día se le aplicó un producto al animal.`,
+      );
   }
 
   private async avisos(operador: Operador, salida: SalidaPedida): Promise<AvisoDeSalida[]> {

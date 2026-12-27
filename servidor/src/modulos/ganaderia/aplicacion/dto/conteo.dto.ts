@@ -21,6 +21,9 @@ export interface ConteoDto {
 
 /** Una línea del conteo; con el conteo cerrado trae la foto del sistema y la diferencia. */
 export interface LineaDeConteoDto {
+  /** El lote por cabezas de la línea; nulos en lo que se cuenta por animal. */
+  loteId: string | null;
+  loteCodigo: string | null;
   parcelaId: string | null;
   parcelaNombre: string | null;
   especie: Especie;
@@ -81,6 +84,7 @@ export interface SolicitudDeConteo {
 }
 
 export interface SolicitudDeLineaDeConteo {
+  loteId?: string | null | undefined;
   parcelaId: string | null;
   especie: Especie;
   categoria: string;
@@ -103,11 +107,30 @@ export interface SolicitudDeAnulacionDeConteo {
 }
 
 /** El faltante confirmado: el animal que no apareció y cómo se dio de baja. */
-export interface SolicitudDeFaltante {
+export interface SolicitudDeFaltanteDeAnimal {
   animalId: string;
   tipo: 'extravio' | 'robo';
   detalleDeCausa: string | null;
   observaciones: string | null;
+}
+
+/** Las cabezas de un lote que faltaron en el conteo. */
+export type SolicitudDeFaltanteDeLote = Omit<SolicitudDeFaltanteDeAnimal, 'animalId'> & {
+  loteId: string;
+  categoria: string;
+  cabezas: number;
+  claveDeCaptura: string;
+};
+
+export type SolicitudDeFaltante = SolicitudDeFaltanteDeAnimal | SolicitudDeFaltanteDeLote;
+
+/** Las cabezas de un lote que el conteo encontró de más. */
+export interface SolicitudDeSobrante {
+  loteId: string;
+  categoria: string;
+  cabezas: number;
+  detalle: string | null;
+  claveDeCaptura: string;
 }
 
 export interface FiltroDeConteos {

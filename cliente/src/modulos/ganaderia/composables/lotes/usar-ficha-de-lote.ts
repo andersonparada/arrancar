@@ -63,6 +63,7 @@ export function usarFichaDeLote(loteId: string) {
   return {
     ficha,
     cargando,
+    cargar,
     acciones: usarAccionesDelLote(ficha, cargar),
     ...usarReapertura(actual, cargar),
     ...usarEliminacionDeLote(actual, () => router.push({ name: 'ganaderia.lotes' })),

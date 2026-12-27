@@ -1,3 +1,6 @@
+import type { LibroDeLoteDto } from '../aplicacion/dto/movimiento-de-lote.dto.js';
+import { LotesEnMemoria, PertenenciasEnMemoria } from './dobles-de-lotes.js';
+import { MovimientosEnMemoria } from './dobles-de-movimientos.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import {
   AuditoriaEnMemoria,
@@ -89,6 +92,9 @@ function dobles(habilitadas: ('bovino' | 'bubalino')[]) {
     configuracion: propios.configuracion,
     cierre: new RevisorDelCierre(cierres),
     bajas: bajasQueSeAnotan(bajasPedidas),
+    lotes: new LotesEnMemoria(new PertenenciasEnMemoria()),
+    libro: new MovimientosEnMemoria(),
+    entradas: { ejecutar: async () => ({}) as LibroDeLoteDto },
     reloj: new RelojFijo('2026-12-14'),
   };
   return { dependencias, deAnimales, cierres, bajasPedidas, ...propios };

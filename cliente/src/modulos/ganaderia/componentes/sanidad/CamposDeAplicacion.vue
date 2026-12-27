@@ -28,6 +28,8 @@ const props = defineProps<{
   sinFecha?: boolean;
   /** Hay animales que no son bovinos ni búfalos: los días de la etiqueta van a la vista. */
   conEtiqueta?: boolean;
+  /** Aplicación a cabezas de un lote: lo que sale de la bodega es el total, no por animal. */
+  cantidadTotal?: boolean;
 }>();
 const edicion = defineModel<EdicionDeAplicacion>({ required: true });
 
@@ -81,6 +83,7 @@ function elegirProducto(id: string | null | undefined): void {
       v-model="edicion.descarga"
       :referencias="referencias"
       :errores="errores"
+      :cantidad-total="cantidadTotal"
     />
     <CampoTexto
       v-if="!sinFecha"

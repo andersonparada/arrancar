@@ -8,6 +8,7 @@ import { MovimientoDeLote } from '../../../dominio/movimiento-de-lote.js';
 import { soporteDeBaja } from '../../../dominio/soporte-de-baja.js';
 import type { CausaDeBaja, TipoDeBaja } from '../../../dominio/tipos-de-salida.js';
 import { loteExistente } from '../lotes/dependencias-de-lotes.js';
+import { exigirQueSePuedanAnular } from '../movimientos-de-lote/revision-de-anulacion.js';
 import type { DependenciasDeSalidasDeLote } from './dependencias-de-bajas.js';
 
 /** Cabezas de un lote que salen como baja. */
@@ -24,13 +25,16 @@ export interface SalidaDeCabezas {
   ventaId?: string | null;
   pesoKg?: string | null;
   observaciones?: string | null;
+  /** El conteo en que faltaron. */
+  conteoId?: string | undefined;
   /** Se forzó un retiro de carne vigente (con su auditoría). */
   retiroForzado?: boolean;
 }
 
 /** La línea del libro que acompaña a la baja. */
-const lineaDe = (baja: Baja, { lote, fecha, categoria, cabezas, claveDeCaptura, renglon }: SalidaDeCabezas) =>
-  MovimientoDeLote.registrar(baja.instantanea().empresaId, {
+const lineaDe = (baja: Baja, salida: SalidaDeCabezas) => {
+  const { lote, fecha, categoria, cabezas, claveDeCaptura, renglon, conteoId = null } = salida;
+  return MovimientoDeLote.registrar(baja.instantanea().empresaId, {
     loteId: lote.id.valor,
     localidadId: lote.instantanea().localidadId,
     fecha,
@@ -42,7 +46,9 @@ const lineaDe = (baja: Baja, { lote, fecha, categoria, cabezas, claveDeCaptura, 
     bajaId: baja.id.valor,
     claveDeCaptura,
     renglon,
+    conteoId,
   });
+};
 
 /**
  * Saca cabezas de un lote con su baja y su línea en el libro, y las devuelve al anularla. Corre dentro de la unidad de
@@ -54,7 +60,7 @@ export class SalidasDeLote {
   /** @throws BajaInvalida o MuerteSinCausa si los datos no cumplen las reglas del tipo de baja. */
   async registrar(operador: Operador, salida: SalidaDeCabezas): Promise<Baja> {
     const { repositorio, movimientos } = this.dependencias;
-    const { lote, claveDeCaptura, renglon, retiroForzado, ...datos } = salida;
+    const { lote, claveDeCaptura, renglon, retiroForzado, conteoId, ...datos } = salida;
     const completos = { ventaId: null, pesoKg: null, observaciones: null, ...datos };
     const baja = Baja.registrar(
       Identificador.desde(operador.empresaId),
@@ -69,7 +75,7 @@ export class SalidasDeLote {
 
   /**
    * Anula la baja y su línea del libro (las cabezas vuelven al lote) y deja la baja como estaba en la auditoría.
-   * @throws LoteCerrado, CambioSinEfecto o MotivoMuyCorto.
+   * @throws LoteCerrado, AnteriorAUnTraslado, CambioSinEfecto o MotivoMuyCorto.
    */
   async anular(operador: Operador, baja: Baja, anulacion: AnulacionDeRegistro): Promise<void> {
     const { repositorio, movimientos, lotes, consultas, auditoria } = this.dependencias;
@@ -82,6 +88,7 @@ export class SalidasDeLote {
     await repositorio.guardar(baja);
     const linea = await movimientos.deLaBaja(id.valor);
     if (linea) {
+      await exigirQueSePuedanAnular({ movimientos }, [linea]);
       linea.anular(anulacion);
       await movimientos.guardarAnulacion([linea]);
     }

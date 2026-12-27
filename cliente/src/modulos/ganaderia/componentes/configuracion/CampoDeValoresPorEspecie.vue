@@ -6,6 +6,7 @@ import { usarEstadoDeEditor } from '@/modulos/core/composables/configuracion/usa
 import type { NivelEditable, VariableConfiguracion } from '@/modulos/core/servicios/configuracion.api';
 import {
   especiesDeLaVariable,
+  numeroDeLaVariable,
   soloHabilitadas,
   textosPorEspecie,
   valoresPorEspecie,
@@ -15,9 +16,10 @@ import { usarEspeciesHabilitadas } from '../../composables/usar-especies-habilit
 /** Editor de las variables «un número por especie»: un campo por especie. */
 const props = defineProps<{ variable: VariableConfiguracion; nivel: NivelEditable }>();
 const valor = defineModel<unknown>({ required: true });
+const numero = numeroDeLaVariable(props.variable.clave);
 const { estado, cambiar, incompleto } = usarEstadoDeEditor(props, valor, {
   desde: textosPorEspecie,
-  hacia: valoresPorEspecie,
+  hacia: (textos) => valoresPorEspecie(textos, numero),
 });
 const habilitadas = usarEspeciesHabilitadas();
 const especies = computed(() => {
@@ -36,13 +38,13 @@ const especies = computed(() => {
         :key="especie"
         :model-value="estado[especie] ?? ''"
         :etiqueta="nombre"
-        modo-de-entrada="numeric"
+        :modo-de-entrada="numero.decimal ? 'decimal' : 'numeric'"
         @update:model-value="cambiar({ ...estado, [especie]: String($event ?? '') })"
       />
     </div>
     <p v-if="!especies.length" class="text-sm text-tierra-500">La empresa no maneja especies que usen este dato.</p>
     <p v-if="incompleto" class="text-sm text-red-700 dark:text-red-400" role="alert">
-      Escriba números enteros mayores que cero.
+      {{ numero.falla }}
     </p>
     <p v-else class="text-xs text-tierra-500">Una especie en blanco toma el valor del catálogo.</p>
   </fieldset>

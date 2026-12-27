@@ -1,6 +1,7 @@
-import { ArrowRightLeft, Fence, Layers, Layers2, Truck } from 'lucide-vue-next';
+import { ArrowRightLeft, Fence, HeartCrack, Layers, Layers2, Truck } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
+import { admiteCabezas } from './composables/cabezas/lotes-por-cabezas';
 import { VENTANAS_GANADERIA } from './textos';
 
 /** Rutas de los lotes y planes de levante, Mover, Traslados y Potreros (GAN-4c). */
@@ -40,6 +41,12 @@ export const RUTAS_DE_LOTES_Y_TRASLADOS: RouteRecordRaw[] = [
     meta: { permiso: 'ganaderia.lotes.editar', titulo: VENTANAS_GANADERIA.lotes.editar },
   },
   {
+    path: '/ganaderia/muertes',
+    name: 'ganaderia.muertes',
+    component: () => import('./paginas/MuertesDelDia.vue'),
+    meta: { permiso: 'ganaderia.muertes.crear', titulo: VENTANAS_GANADERIA.muertes.titulo },
+  },
+  {
     path: '/ganaderia/mover',
     name: 'ganaderia.mover',
     component: () => import('./paginas/MoverAnimales.vue'),
@@ -67,6 +74,16 @@ export const ENTRADAS_DE_LOTES_Y_TRASLADOS: EntradaMenu[] = [
     icono: Layers,
     seccion: 'operacion',
     permiso: 'ganaderia.lotes.ver',
+  },
+  {
+    titulo: VENTANAS_GANADERIA.muertes.titulo,
+    ruta: '/ganaderia/muertes',
+    icono: HeartCrack,
+    seccion: 'operacion',
+    permiso: 'ganaderia.muertes.crear',
+    ademasPermisos: ['ganaderia.lotes.ver'],
+    // Solo quien maneja especies que se llevan por cabezas: los demás no ven nada nuevo.
+    disponible: ({ config }) => admiteCabezas(config?.('ganaderia.especies.habilitadas', []) ?? []),
   },
   {
     titulo: VENTANAS_GANADERIA.mover.titulo,

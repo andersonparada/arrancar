@@ -1,6 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { VentaConDocumentoLigado } from '../../../dominio/errores-de-salidas.js';
 import { VentaDeGanadoAnulada } from '../../../dominio/eventos-de-salidas.js';
+import { exigirCabezasALaVista } from '../../../dominio/pares-de-movimientos.js';
+import type { Venta } from '../../../dominio/venta.js';
 import type { SolicitudDeAnulacion } from '../../dto/compra.dto.js';
 import type { FichaDeVentaDto } from '../../dto/venta.dto.js';
 import { ventaExistente, type DependenciasDeVentas } from './dependencias-de-ventas.js';
@@ -22,6 +24,7 @@ export class AnularVenta {
    * @throws RecursoNoEncontrado si la venta no existe o no se ve.
    * @throws PeriodoCerradoEnGanaderia si la fecha de la venta cae dentro del cierre de Ganadería.
    * @throws VentaConDocumentoLigado si la venta tiene un documento vigente ligado.
+   * @throws LoteFueraDeLaVista si no se ven todas sus bajas.
    * @throws CambioSinEfecto si ya estaba anulada; MotivoMuyCorto si el motivo no sirve.
    */
   ejecutar(operador: Operador, { ventaId, solicitud }: Anulacion): Promise<FichaDeVentaDto> {
@@ -35,7 +38,7 @@ export class AnularVenta {
       const anulacion = { por: operador.usuarioId, en: new Date(), motivo: solicitud.motivo };
       venta.anular(anulacion);
       await repositorio.guardar(venta);
-      await this.anularBajas(operador, { ventaId, anulacion });
+      await this.anularBajas(operador, { venta, anulacion });
       const { motivoDeAnulacion: motivo } = venta.instantanea();
       await auditoria.registrar({
         recurso: 'ganaderia.ventas',
@@ -51,10 +54,14 @@ export class AnularVenta {
 
   private async anularBajas(
     operador: Operador,
-    { ventaId, anulacion }: { ventaId: string; anulacion: { por: string; en: Date; motivo: string } },
+    { venta, anulacion }: { venta: Venta; anulacion: { por: string; en: Date; motivo: string } },
   ): Promise<void> {
     const { repositorioDeBajas, salidas } = this.dependencias;
-    for (const baja of await repositorioDeBajas.vigentesDeLaVenta(ventaId))
-      await salidas.anular(operador, baja, anulacion);
+    const bajas = await repositorioDeBajas.vigentesDeLaVenta(venta.id.valor);
+    exigirCabezasALaVista(
+      bajas.map((baja) => baja.instantanea()),
+      venta.instantanea().cabezas,
+    );
+    for (const baja of bajas) await salidas.anular(operador, baja, anulacion);
   }
 }

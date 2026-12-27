@@ -1,7 +1,16 @@
 import { errorDeCifra } from '@/modulos/core/utilidades/cifra-escrita';
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
-import type { DatosDeEdicionDeLote, DatosDeLote, FinalidadDeLote, FichaDeLote } from '../../servicios/lotes.api';
+import type { Propiedad } from '../../servicios/animales.api';
+import type {
+  DatosDeEdicionDeLote,
+  DatosDeLote,
+  DatosDeManejo,
+  FichaDeLote,
+  FinalidadDeLote,
+  ManejoDeLote,
+} from '../../servicios/lotes.api';
+import { especieConCabezas } from '../cabezas/lotes-por-cabezas';
 import { hoyEnIso } from '../animales/edicion-de-animal';
 import type { Especie } from '../especies';
 import { LIBRAS_POR_KILO, type UnidadDePeso } from '../animales/conversion-de-peso';
@@ -31,6 +40,48 @@ export interface EdicionDeLote {
   gdpMeta: string | number;
   fechaObjetivo: string;
   observaciones: string;
+  /** Solo cuentan en las especies que admiten cabezas. */
+  manejo: ManejoDeLote;
+  propiedad: Propiedad;
+  propietarioId: string | null;
+  propietario: string;
+  porcentajePropio: string;
+  lineaGenetica: string;
+}
+
+const MANEJO_INICIAL = {
+  manejo: 'por_animal' as ManejoDeLote,
+  propiedad: 'propio' as Propiedad,
+  propietarioId: null,
+  propietario: '',
+  porcentajePropio: '',
+  lineaGenetica: '',
+};
+
+const manejoParaEditar = (lote: FichaDeLote) => ({
+  manejo: lote.manejo ?? MANEJO_INICIAL.manejo,
+  propiedad: lote.propiedad ?? MANEJO_INICIAL.propiedad,
+  propietarioId: lote.propietarioId ?? null,
+  propietario: textoDeEdicion(lote.propietario ?? null),
+  porcentajePropio: textoDeEdicion(lote.porcentajePropio ?? null),
+  lineaGenetica: textoDeEdicion(lote.lineaGenetica ?? null),
+});
+
+/** Lo que viaja del manejo: nada en las especies que solo se llevan por animal; las aves, siempre por cabezas. */
+function datosDeManejo(edicion: EdicionDeLote): Partial<DatosDeManejo> {
+  if (!especieConCabezas(edicion.especie)) return {};
+  const manejo = edicion.especie === 'ave' ? 'por_cabezas' : edicion.manejo;
+  const lineaGenetica = textoONulo(edicion.lineaGenetica);
+  if (manejo === 'por_animal') return { manejo, lineaGenetica };
+  const ajeno = edicion.propiedad !== 'propio';
+  return {
+    manejo,
+    lineaGenetica,
+    propiedad: edicion.propiedad,
+    propietarioId: ajeno ? edicion.propietarioId : null,
+    propietario: ajeno && !edicion.propietarioId ? textoONulo(edicion.propietario) : null,
+    porcentajePropio: edicion.propiedad === 'en_sociedad' ? textoONulo(edicion.porcentajePropio) : null,
+  };
 }
 
 /** Un lote nuevo: de la especie dada, de levante y empezando hoy. */
@@ -46,6 +97,7 @@ export const edicionDeLoteNuevo = (especie: Especie = 'bovino', hoy: string = ho
   gdpMeta: '',
   fechaObjetivo: '',
   observaciones: '',
+  ...MANEJO_INICIAL,
 });
 
 /** Un peso guardado en kilos, escrito en la unidad de la empresa (vacío si no hay). */
@@ -80,6 +132,7 @@ export const edicionDeLote = (lote: FichaDeLote, unidad: UnidadDePeso = 'kg'): E
   gdpMeta: metaParaEditar(lote.gdpMetaKg, unidad, 3),
   fechaObjetivo: textoDeEdicion(lote.fechaObjetivo),
   observaciones: textoDeEdicion(lote.observaciones),
+  ...manejoParaEditar(lote),
 });
 
 /**
@@ -95,6 +148,7 @@ export const datosDeEdicionDeLote = (edicion: EdicionDeLote, unidad: UnidadDePes
   gdpMetaKg: metaEnKilos(edicion.gdpMeta, unidad, 3),
   fechaObjetivo: textoONulo(edicion.fechaObjetivo),
   observaciones: textoONulo(edicion.observaciones),
+  ...datosDeManejo(edicion),
 });
 
 /** Lo que se manda para registrar un lote: lo corregible y, además, su finca y su especie. */

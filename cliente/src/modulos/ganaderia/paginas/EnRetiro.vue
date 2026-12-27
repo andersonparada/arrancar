@@ -8,6 +8,7 @@ import {
   clasesDeRetiro,
   detallesDeRetiro,
   OPCIONES_DE_CLASE_DE_RETIRO,
+  fichaDeLoRetirado,
   tituloDeAnimalEnRetiro,
 } from '../composables/sanidad/detalles-de-retiro';
 import { usarEnRetiro } from '../composables/sanidad/usar-en-retiro';
@@ -38,13 +39,13 @@ const { filtro, registros, cargando, fallo, fincas, nombreDeFinca } = usarEnReti
       descripcion="Cuando aplique un producto con días de retiro, el animal aparece aquí hasta que pase la fecha: así sabe qué leche no entregar y qué animales no vender."
     />
     <ul v-else class="grid grid-cols-1 gap-3 md:grid-cols-2" aria-label="Animales en retiro">
-      <li v-for="animal in registros" :key="animal.animalId">
+      <li v-for="animal in registros" :key="animal.animalId ?? animal.loteId">
         <TarjetaDeRegistro
           :titulo="tituloDeAnimalEnRetiro(animal)"
           :detalles="detallesDeRetiro(animal, nombreDeFinca(animal.localidadId))"
-          permiso="ganaderia.animales.ver"
+          :permiso="fichaDeLoRetirado(animal).permiso"
           :insignia="clasesDeRetiro(animal)"
-          :destino="{ name: 'ganaderia.animales.ficha', params: { animalId: animal.animalId } }"
+          :destino="fichaDeLoRetirado(animal).destino"
           sin-editar
           solo-lectura
         />

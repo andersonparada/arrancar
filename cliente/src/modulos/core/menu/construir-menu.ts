@@ -8,6 +8,8 @@ export interface FiltroMenu {
   puede: (permiso: string) => boolean;
   /** Si la función de la empresa (clave de configuración) está encendida. */
   funcionEncendida?: (clave: string) => boolean;
+  /** Valor de una variable pública de la empresa, o el predeterminado. */
+  config?: <T>(clave: string, predeterminado: T) => T;
   esSuperacceso: boolean;
 }
 

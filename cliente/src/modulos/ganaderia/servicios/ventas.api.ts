@@ -62,6 +62,9 @@ export interface DatosDeVenta {
   fechaDeLaGuia: string | null;
   observaciones: string | null;
   forzarRetiro: ForzadoDeRetiro | null;
+  /** Cabezas de lotes por cabezas; una venta lleva esto o animales, no los dos. */
+  lineasDeLote?: { loteId: string; categoria: string; cabezas: number }[];
+  claveDeCaptura?: string;
 }
 
 /** Cómo se encuentra el documento: por la autorización FEL o por el número de la venta de control y su fecha. */

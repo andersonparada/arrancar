@@ -76,8 +76,7 @@ export class ConteosEnMemoria implements RepositorioConteos, ConsultasConteos {
     if (!conteo) throw new RecursoNoEncontrado('El conteo');
     const lineas = (this.lineasPorConteo.get(conteoId) ?? []).map((l) => {
       const diferencia = l.cabezasEnSistema === null ? null : diferenciaDe(l.cabezasContadas, l.cabezasEnSistema);
-      const { loteId, ...resto } = l;
-      void loteId;
+      const resto = { ...l, loteCodigo: null };
       return {
         ...resto,
         parcelaNombre: null,

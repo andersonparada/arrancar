@@ -116,7 +116,8 @@ describe('compra, venta y baja de cabezas', () => {
     expect(baja.estado, JSON.stringify(baja.cuerpo)).toBe(201);
     expect(await saldos(lote)).toEqual([{ categoria: 'oveja', cabezas: 18 }]);
     expect(
-      (await darDeBaja(lote, { tipo: 'devolucion_al_propietario', detalleDeCausa: null })).cuerpo.error.codigo,
+      (await darDeBaja(lote, { claveDeCaptura: randomUUID(), tipo: 'devolucion_al_propietario', detalleDeCausa: null }))
+        .cuerpo.error.codigo,
     ).toBe('devolucion_solo_de_ganado_ajeno');
     await e.propietario.post(`${BAJAS}/${baja.cuerpo.baja.id}/anulacion`, motivo);
     expect(await saldos(lote)).toEqual([{ categoria: 'oveja', cabezas: 20 }]);

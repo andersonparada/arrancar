@@ -2,17 +2,13 @@ import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import type { Proposito, Sexo } from '../../servicios/animales.api';
 import type { DatosDeCompra } from '../../servicios/compras.api';
+import { errorDeLineas, lineaNueva, type LineaDeLote } from '../cabezas/lineas-de-lote';
+import { cabezasQueEntran } from './cabezas-de-compra';
 import { hoyEnIso } from '../animales/edicion-de-animal';
 import { errorDePotrero } from '../potreros/potrero-obligatorio';
 import { seLlamaPorNombre, type Especie } from '../especies';
 import { vieneCastrado, type ClaseDeAnimal } from './clase-de-animal';
-import {
-  cuantosAnimales,
-  erroresDeGuia,
-  estaMalEscrito,
-  frasePorSexo,
-  numeroPositivoONulo,
-} from './edicion-de-numeros';
+import { erroresDeGuia, estaMalEscrito, numeroPositivoONulo } from './edicion-de-numeros';
 
 /** Lo más que el servidor recibe en una compra. */
 export const MAXIMO_DE_ANIMALES_DE_COMPRA = 1000;
@@ -49,6 +45,9 @@ export interface EdicionDeCompra {
   razaId: string | null;
   proposito: Proposito;
   animales: FilaDeAnimalComprado[];
+  /** Entran cabezas a lotes por cabezas, no animales con arete. */
+  porCabezas: boolean;
+  lineas: LineaDeLote[];
 }
 
 let siguienteClave = 0;
@@ -82,6 +81,8 @@ export const compraNueva = (especie: Especie, hoy: string = hoyEnIso()): Edicion
   razaId: null,
   proposito: 'engorde',
   animales: filasNuevas(1, null),
+  porCabezas: false,
+  lineas: [lineaNueva()],
 });
 
 /** Agrega `cantidad` filas sin pasar del tope que recibe el servidor; devuelve cuántas quedaron fuera. */
@@ -133,8 +134,8 @@ function errorDeLasFilas({ animales, especie }: EdicionDeCompra): string | null 
 function erroresDeAnimales(edicion: EdicionDeCompra): Record<string, string> {
   const errores: Record<string, string> = {};
   if (!edicion.proveedorId && !edicion.proveedor.trim()) errores.proveedorId = 'Elija al vendedor o escriba su nombre.';
-  const animales = errorDeLasFilas(edicion);
-  if (animales) errores.animales = animales;
+  const falla = edicion.porCabezas ? errorDeLineas(edicion.lineas) : errorDeLasFilas(edicion);
+  if (falla) errores[edicion.porCabezas ? 'lineas' : 'animales'] = falla;
   return errores;
 }
 
@@ -143,7 +144,7 @@ function erroresDeLlegada(edicion: EdicionDeCompra, potreroObligatorio: boolean)
   const errores: Record<string, string> = {};
   if (!edicion.fecha) errores.fecha = 'Escriba la fecha en que llegaron los animales.';
   if (!edicion.localidadId) errores.localidadId = 'Elija la finca que recibe los animales.';
-  const potrero = errorDePotrero(potreroObligatorio, edicion.parcelaId);
+  const potrero = errorDePotrero(potreroObligatorio && !edicion.porCabezas, edicion.parcelaId);
   if (potrero) errores.parcelaId = potrero;
   return errores;
 }
@@ -194,6 +195,10 @@ const animalesDeCompra = (edicion: EdicionDeCompra) =>
     parcelaId: edicion.parcelaId,
   }));
 
+/** Una compra lleva animales o cabezas, nunca los dos. */
+const loQueEntra = (edicion: EdicionDeCompra) =>
+  edicion.porCabezas ? cabezasQueEntran(edicion.lineas) : { animales: animalesDeCompra(edicion) };
+
 /** Lo que se manda al servidor; `null` si aún falta algo. */
 export function datosDeCompra(
   edicion: EdicionDeCompra,
@@ -211,25 +216,6 @@ export function datosDeCompra(
     guiaDeMovilizacion: textoONulo(edicion.guiaDeMovilizacion),
     fechaDeLaGuia: conGuia ? textoONulo(edicion.fechaDeLaGuia) : null,
     observaciones: textoONulo(edicion.observaciones),
-    animales: animalesDeCompra(edicion),
+    ...loQueEntra(edicion),
   };
-}
-
-/** Los nombres que el resumen necesita y la edición no guarda: la finca y el vendedor elegidos de las listas. */
-export interface NombresDeLaCompra {
-  finca: string | null;
-  vendedor: string | null;
-  potrero?: string | null;
-}
-
-/** La frase que explica qué va a pasar al guardar, para verla antes de tocar el botón. */
-export function resumenDeCompra(edicion: EdicionDeCompra, nombres: NombresDeLaCompra): string {
-  const hembras = edicion.animales.filter((fila) => fila.sexo === 'hembra').length;
-  const machos = edicion.animales.length - hembras;
-  const vendedor = nombres.vendedor ?? (edicion.proveedor.trim() || 'el vendedor');
-  const potrero = nombres.potrero ? `, potrero ${nombres.potrero}` : '';
-  const finca = nombres.finca ? ` a la finca ${nombres.finca}${potrero}` : '';
-  const cuantos = frasePorSexo(hembras, machos);
-  const [verbo, comprados] = edicion.animales.length === 1 ? ['Se dará', 'comprado'] : ['Se darán', 'comprados'];
-  return `${verbo} de alta ${cuantosAnimales(edicion.animales.length)} (${cuantos}) ${comprados} a ${vendedor}${finca}.`;
 }

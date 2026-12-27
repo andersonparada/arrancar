@@ -1,12 +1,30 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import { intercambioDe } from '@/modulos/core/servicios/intercambio';
+import type { Propiedad } from './animales.api';
 import type { Especie } from '../composables/especies';
 
 export type FinalidadDeLote = 'levante' | 'engorde' | 'cria' | 'ordeno' | 'reemplazo' | 'descarte' | 'otro';
 export type EstadoDeLote = 'abierto' | 'cerrado';
+/** Cómo se llevan las cabezas: una fila por animal, o solo cuántas hay. */
+export type ManejoDeLote = 'por_animal' | 'por_cabezas';
+
+/** El manejo del lote; la propiedad y el dueño solo van en los lotes por cabezas. */
+export interface DatosDeManejo {
+  manejo: ManejoDeLote;
+  propiedad: Propiedad | null;
+  propietarioId: string | null;
+  propietario: string | null;
+  porcentajePropio: string | null;
+  lineaGenetica: string | null;
+}
+
+export interface SaldoDeCategoria {
+  categoria: string;
+  cabezas: number;
+}
 
 /** Lote tal como lo manda el servidor en la lista. */
-export interface Lote {
+export interface Lote extends Partial<DatosDeManejo> {
   id: string;
   codigo: string;
   nombre: string;
@@ -21,7 +39,7 @@ export interface Lote {
   estado: EstadoDeLote;
   fechaDeCierre: string | null;
   observaciones: string | null;
-  /** Los animales vigentes en el lote. */
+  /** Los animales vigentes en el lote o, por cabezas, su saldo. */
   cabezas: number;
 }
 
@@ -58,10 +76,12 @@ export interface AnimalDelLote {
 
 export interface FichaDeLote extends Lote {
   animales: AnimalDelLote[];
+  /** El saldo de hoy por categoría, solo en los lotes por cabezas. */
+  saldos?: SaldoDeCategoria[];
 }
 
 /** Lo que se corrige de un lote: la finca y la especie no cambian. */
-export interface DatosDeEdicionDeLote {
+export interface DatosDeEdicionDeLote extends Partial<DatosDeManejo> {
   codigo: string;
   nombre: string;
   finalidad: FinalidadDeLote;

@@ -447,7 +447,7 @@ Cada fila es un commit que un programador termina de una vez.
 ## 9. Casos raros: salida manual
 | Caso | Salida |
 |---|---|
-| Aplicación con fecha atrasada después de pasar cabezas | Registrarla también en el lote de destino |
+| Aplicación con fecha atrasada después de pasar cabezas | Anular el paso, anotar la aplicación y repetirlo |
 | Aplicación anulada cuyo retiro ya heredó otro lote | Forzar con permiso y motivo |
 | Destete de potros | No cambia de categoría: se anota en observaciones |
 | Lote ajeno (pastaje) en «Ganado ajeno» | El reporte advierte que no incluye lotes por cabezas |

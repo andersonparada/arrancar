@@ -29,6 +29,11 @@ import { LocalidadesVisiblesDrizzle } from '../infraestructura/persistencia/refe
 import { RepositorioAnimalesDrizzle } from '../infraestructura/persistencia/repositorio-animales.drizzle.js';
 import { RepositorioConteosDrizzle } from '../infraestructura/persistencia/repositorio-conteos.drizzle.js';
 import { RepositorioJornadasDrizzle } from '../infraestructura/persistencia/repositorio-jornadas.drizzle.js';
+import { RegistrarEntradaDeCabezas } from '../aplicacion/casos-uso/movimientos-de-lote/registrar-entrada.js';
+import { RegistrarSobranteDelConteo } from '../aplicacion/casos-uso/conteos/registrar-sobrante-del-conteo.js';
+import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/repositorio-lotes.drizzle.js';
+import { RepositorioMovimientosDeLoteDrizzle } from '../infraestructura/persistencia/repositorio-movimientos-de-lote.drizzle.js';
+import { dependenciasDeMovimientos } from './movimientos-de-lote.js';
 import { crearRevisorDelCierre } from './cierre.js';
 import { dependenciasDeBajas } from './salidas.js';
 
@@ -49,6 +54,9 @@ export const dependenciasDeConteos = (): DependenciasDeConteos => {
     cierre: crearRevisorDelCierre(),
     permisos: new PermisosDelOperadorEnAutorizacion(permisosDeUsuario),
     bajas: new RegistrarBaja(dependenciasDeBajas()),
+    lotes: new RepositorioLotesDrizzle(),
+    libro: new RepositorioMovimientosDeLoteDrizzle(),
+    entradas: new RegistrarEntradaDeCabezas(dependenciasDeMovimientos()),
   };
 };
 
@@ -68,6 +76,7 @@ export function rutasDeConteos() {
     anular: new AnularConteo(dependencias),
     faltantes: new ListarFaltantesDelConteo(dependencias),
     faltante: new RegistrarFaltanteDelConteo(dependencias),
+    sobrante: new RegistrarSobranteDelConteo(dependencias),
   };
   return rutasConteos(new ConteosControlador(casos));
 }

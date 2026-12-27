@@ -13,8 +13,9 @@ import {
   NOMBRES_DE_PROPIEDAD,
 } from '../../composables/animales/textos-de-animales';
 import type { Propiedad } from '../../servicios/animales.api';
+import type { Lote } from '../../servicios/lotes.api';
 import { NOMBRE_SIN_POTRERO } from '../../composables/conteos/alcance-de-conteo';
-import { SIN_POTRERO, type EdicionDeLineas } from '../../composables/conteos/edicion-de-lineas';
+import { SIN_POTRERO, type EdicionDeLineas, type FilaDeConteo } from '../../composables/conteos/edicion-de-lineas';
 import { NOMBRES_DE_ESPECIE, type Especie } from '../../composables/especies';
 
 /**
@@ -28,6 +29,8 @@ const props = defineProps<{
   total: number;
   sinGuardar: boolean;
   enviando: boolean;
+  /** Los lotes por cabezas de la finca; sin ellos no se nombran. */
+  lotes: Lote[];
 }>();
 const emit = defineEmits<{ agregar: []; quitar: [clave: number]; guardar: [] }>();
 const edicion = defineModel<EdicionDeLineas>({ required: true });
@@ -37,6 +40,16 @@ const opcionesDePropiedad = (Object.keys(NOMBRES_DE_PROPIEDAD) as Propiedad[]).m
   valor,
   texto: NOMBRES_DE_PROPIEDAD[valor],
 }));
+const opcionesDeLote = computed(() => [
+  { valor: null, texto: 'Sin lote (con arete)' },
+  ...props.lotes.map((lote) => ({ valor: lote.id as string | null, texto: lote.nombre })),
+]);
+/** El lote ya dice la especie y de quién son las cabezas. */
+function ponerLote(fila: FilaDeConteo, loteId: string | null | undefined): void {
+  const lote = props.lotes.find((l) => l.id === loteId);
+  Object.assign(fila, { loteId: loteId ?? null, categoria: null });
+  if (lote) Object.assign(fila, { especie: lote.especie, propiedad: lote.propiedad ?? 'propio', parcelaId: null });
+}
 const categoriasDe = (especie: Especie) =>
   categoriasDeLasEspecies([especie]).map((valor) => ({ valor, texto: nombreDeCategoria(valor) }));
 const potrerosElegibles = computed(() => [
@@ -59,6 +72,10 @@ const potrerosElegibles = computed(() => [
       }}
     </p>
 
+    <p v-if="lotes.length" class="text-sm text-tierra-600 dark:text-tierra-300">
+      Los lotes por cabezas de la finca se cuentan aparte, eligiendo el lote. El que no cuente entra con 0 al cerrar.
+    </p>
+
     <ul class="space-y-3">
       <li
         v-for="fila in edicion.filas"
@@ -66,14 +83,21 @@ const potrerosElegibles = computed(() => [
         class="grid grid-cols-1 gap-3 rounded-xl border border-tierra-200 p-3 sm:grid-cols-2 lg:grid-cols-6 dark:border-tierra-700"
       >
         <CampoSelector
-          v-if="edicion.porPotrero"
+          v-if="lotes.length || fila.loteId"
+          :model-value="fila.loteId ?? null"
+          etiqueta="Lote"
+          :opciones="opcionesDeLote"
+          @update:model-value="(loteId) => ponerLote(fila, loteId)"
+        />
+        <CampoSelector
+          v-if="edicion.porPotrero && !fila.loteId"
           v-model="fila.parcelaId"
           etiqueta="Potrero"
           :opciones="potrerosElegibles"
           :error="errores[`${fila.clave}.parcelaId`]"
         />
         <CampoSelector
-          v-if="especies.length > 1"
+          v-if="especies.length > 1 && !fila.loteId"
           v-model="fila.especie"
           etiqueta="Especie"
           :opciones="opcionesDeEspecie"
@@ -84,7 +108,12 @@ const potrerosElegibles = computed(() => [
           :opciones="categoriasDe(fila.especie)"
           :error="errores[`${fila.clave}.categoria`]"
         />
-        <CampoSelector v-model="fila.propiedad" etiqueta="De quién es" :opciones="opcionesDePropiedad" />
+        <CampoSelector
+          v-if="!fila.loteId"
+          v-model="fila.propiedad"
+          etiqueta="De quién es"
+          :opciones="opcionesDePropiedad"
+        />
         <CampoTexto
           v-model="fila.cabezas"
           etiqueta="Cabezas"

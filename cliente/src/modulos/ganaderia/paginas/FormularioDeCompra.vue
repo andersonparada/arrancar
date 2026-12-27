@@ -30,6 +30,7 @@ async function guardar(): Promise<void> {
       :potreros="f.catalogos.potreros.value"
       :especies="f.habilitadas.value"
       :unidad-de-peso="f.unidad.value"
+      :cabezas="f.lotes"
       @agregar="f.agregarAnimales"
       @agregar-varios="f.agregarVarios"
       @quitar="f.quitarAnimal"

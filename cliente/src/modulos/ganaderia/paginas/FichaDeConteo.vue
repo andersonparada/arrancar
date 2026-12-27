@@ -4,6 +4,7 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import AccionesDelConteo from '../componentes/conteos/AccionesDelConteo.vue';
+import DiferenciasDeLotes from '../componentes/conteos/DiferenciasDeLotes.vue';
 import FaltantesDelConteo from '../componentes/conteos/FaltantesDelConteo.vue';
 import FilasDeLoContado from '../componentes/conteos/FilasDeLoContado.vue';
 import ResultadoDelConteo from '../componentes/conteos/ResultadoDelConteo.vue';
@@ -11,6 +12,7 @@ import VentanaDeFaltante from '../componentes/conteos/VentanaDeFaltante.vue';
 import VentanaDeAvisos from '../componentes/salidas/VentanaDeAvisos.vue';
 import VentanaDeAnulacion from '../componentes/salidas/VentanaDeAnulacion.vue';
 import { opcionesDePotreros } from '../composables/animales/opciones-de-animal';
+import { usarLotesPorCabezas } from '../composables/cabezas/usar-lotes-por-cabezas';
 import { usarCatalogos } from '../composables/catalogos/usar-catalogos';
 import { detallesDeConteo, tituloDeConteo } from '../composables/conteos/textos-de-conteos';
 import { usarFichaDeConteo } from '../composables/conteos/usar-ficha-de-conteo';
@@ -24,6 +26,7 @@ const lineas = reactive(f.lineas);
 const anulacion = reactive(f.anulacion);
 const faltantes = reactive(f.faltantes);
 const catalogos = usarCatalogos(['ganaderia.conteos.crear']);
+const { lotes: deLotes } = usarLotesPorCabezas();
 const volver = { texto: `Volver a ${VENTANAS_GANADERIA.conteos.titulo}`, ruta: { name: 'ganaderia.conteos' } };
 </script>
 
@@ -61,11 +64,13 @@ const volver = { texto: `Volver a ${VENTANAS_GANADERIA.conteos.titulo}`, ruta: {
       :total="lineas.total"
       :sin-guardar="lineas.sinGuardar"
       :enviando="lineas.enviando"
+      :lotes="deLotes.filter((lote) => lote.localidadId === ficha?.localidadId)"
       @agregar="lineas.agregar"
       @quitar="lineas.quitar"
       @guardar="lineas.guardar"
     />
     <ResultadoDelConteo v-else :ficha="ficha" />
+    <DiferenciasDeLotes v-if="ficha.estado === 'cerrado'" :ficha="ficha" :recargar="f.recargar" />
     <FaltantesDelConteo
       v-if="ficha.estado === 'cerrado' && ficha.animalesContados > 0"
       :faltantes="faltantes.faltantes"

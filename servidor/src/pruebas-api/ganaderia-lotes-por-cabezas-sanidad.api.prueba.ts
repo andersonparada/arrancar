@@ -73,6 +73,18 @@ describe('sanidad de un lote por cabezas', () => {
     expect(lista.map((fila) => fila.loteId)).not.toContain(origen);
   });
 
+  it('la lista se puede pedir por lote, para verlas y corregirlas desde su ficha', async () => {
+    const [lote, otro] = [await e.lote(), await e.lote()];
+    await e.entrada(lote);
+    await e.entrada(otro);
+    const id = (await aplicar(lote)).cuerpo.aplicacion.id as string;
+    await aplicar(otro);
+
+    const lista = await e.propietario.get(`${APLICACIONES}?loteId=${lote}`);
+
+    expect(lista.cuerpo.map((fila: { id: string }) => fila.id)).toEqual([id]);
+  });
+
   it('la aplicación del lote se elimina como las demás', async () => {
     const lote = await e.lote();
     await e.entrada(lote);
@@ -108,6 +120,8 @@ describe('una fecha atrasada no deja atrás el retiro de carne', () => {
 
     expect(atrasado.cuerpo.error.codigo).toBe('paso_antes_de_una_aplicacion');
     expect(delDia.estado, JSON.stringify(delDia.cuerpo)).toBeLessThan(300);
+    const libro = await e.propietario.get(`${LOTES}/${destino}/movimientos`);
+    expect(libro.cuerpo.movimientos[0].retiroDeCarneHasta).toBe('2026-06-09');
   });
 
   it('no anota una aplicación con retiro si desde su fecha ya salieron cabezas sin él', async () => {

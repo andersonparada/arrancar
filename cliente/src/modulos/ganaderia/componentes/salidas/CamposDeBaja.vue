@@ -11,7 +11,10 @@ import {
   NOMBRES_DE_TIPO_DE_BAJA,
   TIPOS_DE_BAJA_SIN_VENTA,
 } from '../../composables/salidas/textos-de-salidas';
+import type { LotesPorCabezas } from '../../composables/cabezas/usar-lotes-por-cabezas';
 import SelectorDeAnimal from '../animales/SelectorDeAnimal.vue';
+import CamposDeCabezasQueSalen from '../cabezas/CamposDeCabezasQueSalen.vue';
+import SelectorDeQueSale from '../cabezas/SelectorDeQueSale.vue';
 
 /** Los campos de una baja: qué animal, cómo salió y, según el tipo, la causa y el detalle. */
 const props = defineProps<{
@@ -19,6 +22,7 @@ const props = defineProps<{
   conCausa: boolean;
   detalleObligatorio: boolean;
   unidadDePeso: string;
+  cabezas: LotesPorCabezas;
 }>();
 const edicion = defineModel<EdicionDeBaja>({ required: true });
 const hoy = hoyEnIso();
@@ -45,9 +49,17 @@ const etiquetaDeDetalle = computed(
 
 <template>
   <div class="space-y-4">
-    <TarjetaBase>
-      <h2 class="mb-4 font-semibold">Qué animal sale</h2>
+    <TarjetaBase class="space-y-3">
+      <h2 class="font-semibold">Qué sale</h2>
+      <SelectorDeQueSale
+        v-if="cabezas.lotes.value.length"
+        v-model="edicion.porCabezas"
+        etiqueta="Qué sale"
+        animales="Un animal"
+      />
+      <CamposDeCabezasQueSalen v-if="edicion.porCabezas" v-model="edicion" :del-dia="cabezas" :errores="errores" />
       <SelectorDeAnimal
+        v-else
         v-model="edicion.animalId"
         etiqueta="Animal (escriba el arete o el nombre)"
         :texto-actual="edicion.animalTexto"
@@ -55,7 +67,7 @@ const etiquetaDeDetalle = computed(
         :error="errores.animalId"
         @texto="(texto) => (edicion.animalTexto = texto)"
       />
-      <p class="mt-2 text-sm text-tierra-600 dark:text-tierra-300">
+      <p class="text-sm text-tierra-600 dark:text-tierra-300">
         Para una venta use «Ventas de ganado»: allí queda el documento y el comprador.
       </p>
     </TarjetaBase>

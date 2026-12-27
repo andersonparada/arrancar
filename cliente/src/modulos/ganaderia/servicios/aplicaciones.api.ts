@@ -8,6 +8,8 @@ export interface Aplicacion {
   id: string;
   animalId: string;
   arete: string | null;
+  /** En las de cabezas de un lote: a cuántas se aplicó. */
+  cabezas?: number | null;
   fecha: string;
   productoId: string;
   productoNombre: string;
@@ -59,8 +61,12 @@ export interface AplicacionRegistrada {
 
 /** Un animal que sigue en retiro, con lo que más dura de cada clase. */
 export interface AnimalEnRetiro {
-  animalId: string;
+  /** Nulo en los lotes por cabezas, que traen su código y cuántas hay. */
+  animalId: string | null;
   arete: string | null;
+  loteId?: string;
+  loteCodigo?: string;
+  cabezas?: number;
   localidadId: string;
   retiroDeLecheHasta: string | null;
   retiroDeCarneHasta: string | null;
@@ -86,6 +92,10 @@ export class ApiAplicaciones {
 
   listarDeLaJornada(jornadaId: string) {
     return this.http.obtener<Aplicacion[]>(RUTA, { jornadaId });
+  }
+
+  listarDelLote(loteId: string) {
+    return this.http.obtener<Aplicacion[]>(RUTA, { loteId });
   }
 
   sanidadDelAnimal(animalId: string) {

@@ -1,16 +1,10 @@
 <script setup lang="ts">
-import { Ban, Syringe, Trash2, TriangleAlert } from 'lucide-vue-next';
+import { Syringe } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
-import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
-import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import {
-  accionParaCorregir,
-  detalleDeAplicacion,
-  textoDeRetiroDeCarne,
-  textoDeRetiroDeLeche,
-} from '../../composables/sanidad/textos-de-sanidad';
+import AvisoDeRetiro from './AvisoDeRetiro.vue';
+import ListaDeAplicaciones from './ListaDeAplicaciones.vue';
 import type { Aplicacion, SanidadDelAnimal } from '../../servicios/aplicaciones.api';
 
 /** La pestaña Sanidad: el retiro vigente en grande y las aplicaciones, de la más reciente a la más antigua. */
@@ -28,21 +22,10 @@ const emit = defineEmits<{ aplicar: []; anular: [aplicacion: Aplicacion]; elimin
     <BotonBase v-permiso="'ganaderia.sanidad.crear'" :icono="Syringe" @click="emit('aplicar')">Aplicar ahora</BotonBase>
   </EstadoVacio>
   <div v-else class="space-y-4">
-    <div
-      v-if="sanidad.enRetiroDeCarne || sanidad.enRetiroDeLeche"
-      class="flex gap-3 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-200"
-      role="alert"
-    >
-      <TriangleAlert class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-      <div>
-        <p v-if="sanidad.enRetiroDeCarne && sanidad.retiroDeCarneHasta">
-          <strong>En retiro de carne.</strong> {{ textoDeRetiroDeCarne(sanidad.retiroDeCarneHasta) }}.
-        </p>
-        <p v-if="sanidad.enRetiroDeLeche && sanidad.retiroDeLecheHasta">
-          <strong>En retiro de leche.</strong> {{ textoDeRetiroDeLeche(sanidad.retiroDeLecheHasta) }}.
-        </p>
-      </div>
-    </div>
+    <AvisoDeRetiro
+      :carne="sanidad.enRetiroDeCarne ? sanidad.retiroDeCarneHasta : null"
+      :leche="sanidad.enRetiroDeLeche ? sanidad.retiroDeLecheHasta : null"
+    />
     <TarjetaBase>
       <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 class="font-semibold">Aplicaciones</h2>
@@ -50,60 +33,11 @@ const emit = defineEmits<{ aplicar: []; anular: [aplicacion: Aplicacion]; elimin
           Aplicar
         </BotonBase>
       </div>
-      <ul class="divide-y divide-tierra-200 dark:divide-tierra-700">
-        <li
-          v-for="aplicacion in sanidad.aplicaciones"
-          :key="aplicacion.id"
-          class="flex flex-wrap items-center justify-between gap-2 py-2.5"
-        >
-          <div class="min-w-0">
-            <p class="font-medium" :class="aplicacion.estado === 'anulada' ? 'line-through opacity-70' : ''">
-              {{ aplicacion.productoNombre }}
-              <span class="text-sm font-normal text-tierra-600 dark:text-tierra-300"
-                >· {{ formatearFecha(aplicacion.fecha) }}</span
-              >
-              <InsigniaBase v-if="aplicacion.estado === 'anulada'" tono="rojo" class="ml-1">Anulada</InsigniaBase>
-            </p>
-            <p v-if="detalleDeAplicacion(aplicacion)" class="text-xs text-tierra-600 dark:text-tierra-300">
-              {{ detalleDeAplicacion(aplicacion) }}
-            </p>
-            <p v-if="aplicacion.estado === 'vigente'" class="text-xs text-tierra-600 dark:text-tierra-300">
-              <template v-if="aplicacion.retiroDeCarneHasta"
-                >Retiro de carne hasta {{ formatearFecha(aplicacion.retiroDeCarneHasta) }}. </template
-              ><template v-if="aplicacion.retiroDeLecheHasta"
-                >Retiro de leche hasta {{ formatearFecha(aplicacion.retiroDeLecheHasta) }}.</template
-              >
-            </p>
-            <p v-else class="text-xs text-tierra-600 dark:text-tierra-300">
-              Motivo: {{ aplicacion.motivoDeAnulacion }}
-            </p>
-          </div>
-          <div class="flex gap-1">
-            <BotonBase
-              v-if="accionParaCorregir(aplicacion) === 'anular'"
-              v-permiso="'ganaderia.sanidad.anular'"
-              variante="fantasma"
-              pequeno
-              :icono="Ban"
-              :aria-label="`Anular la aplicación de ${aplicacion.productoNombre} del ${formatearFecha(aplicacion.fecha)}`"
-              @click="emit('anular', aplicacion)"
-            >
-              Anular
-            </BotonBase>
-            <BotonBase
-              v-else-if="accionParaCorregir(aplicacion) === 'eliminar'"
-              v-permiso="'ganaderia.sanidad.eliminar'"
-              variante="fantasma"
-              pequeno
-              :icono="Trash2"
-              :aria-label="`Eliminar la aplicación de ${aplicacion.productoNombre} del ${formatearFecha(aplicacion.fecha)}`"
-              @click="emit('eliminar', aplicacion)"
-            >
-              Eliminar
-            </BotonBase>
-          </div>
-        </li>
-      </ul>
+      <ListaDeAplicaciones
+        :aplicaciones="sanidad.aplicaciones"
+        @anular="(a) => emit('anular', a)"
+        @eliminar="(a) => emit('eliminar', a)"
+      />
     </TarjetaBase>
   </div>
 </template>

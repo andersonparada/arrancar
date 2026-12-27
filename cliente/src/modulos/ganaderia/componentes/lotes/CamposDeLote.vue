@@ -7,7 +7,9 @@ import { errorDeCifra } from '@/modulos/core/utilidades/cifra-escrita';
 import { opcionesDeLista, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { NOMBRES_DE_FINALIDAD, type EdicionDeLote } from '../../composables/lotes/edicion-de-lote';
 import type { UnidadDePeso } from '../../composables/animales/conversion-de-peso';
+import { especieConCabezas } from '../../composables/cabezas/lotes-por-cabezas';
 import { opcionesDeEspecie, type Especie } from '../../composables/especies';
+import CamposDeManejo from './CamposDeManejo.vue';
 
 /**
  * Los campos del lote. La finca y la especie se eligen al registrar y ya no cambian (los animales del lote son de esa
@@ -18,6 +20,7 @@ const props = defineProps<{
   fincas: OpcionDeRegistro[];
   habilitadas: Especie[];
   unidad: UnidadDePeso;
+  terceros: OpcionDeRegistro[];
 }>();
 const edicion = defineModel<EdicionDeLote>({ required: true });
 
@@ -77,6 +80,13 @@ const nombreDeFinca = computed(
         :error="errores.fechaDeInicio"
       />
     </div>
+
+    <CamposDeManejo
+      v-if="especieConCabezas(edicion.especie)"
+      v-model="edicion"
+      :errores="errores"
+      :terceros="terceros"
+    />
 
     <fieldset class="space-y-3">
       <legend class="font-medium">Plan de levante (opcional)</legend>

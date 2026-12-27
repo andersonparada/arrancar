@@ -20,6 +20,11 @@ export class FaltanteNoCorresponde extends ReglaDeNegocioInfringida {
   readonly codigo = 'faltante_no_corresponde';
 }
 
+/** En ese lote no sobran (o ya se anotaron) tantas cabezas como las que se quieren dar de alta. */
+export class SobranteNoCorresponde extends ReglaDeNegocioInfringida {
+  readonly codigo = 'sobrante_no_corresponde';
+}
+
 /** La jornada tiene conteos: un conteo no se elimina, se anula, y con él la jornada se queda. */
 export class JornadaConConteos extends ReglaDeNegocioInfringida {
   readonly codigo = 'jornada_con_conteos';

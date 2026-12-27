@@ -14,6 +14,7 @@ import { ClaveDeCapturaReutilizada } from '../../errores-de-pesajes.js';
 import type { RepositorioLotes } from '../../puertos/repositorio-lotes.js';
 import type { RepositorioMovimientosDeLote } from '../../puertos/repositorio-movimientos-de-lote.js';
 import { lotesBloqueados, vigentes } from '../movimientos-de-lote/libro-del-lote.js';
+import { paresCubiertos } from '../movimientos-de-lote/pares-cubiertos.js';
 import { datosDeLaAplicacion, productoExistente } from './datos-de-la-aplicacion.js';
 import type { DependenciasDeSanidad } from './dependencias-de-sanidad.js';
 import { articuloDelProducto, descargarAplicacion } from './descarga-de-aplicacion.js';
@@ -89,8 +90,10 @@ export class RegistrarAplicacionDeLote {
         disponibles: habia,
       });
     const { retiroDeCarneHasta: hasta } = datos;
-    const { codigo } = lote.instantanea();
-    if (hasta) exigirSinPasosSinRetiro(libro, { desde: solicitud.fecha, hasta, codigo });
+    if (!hasta) return;
+    const periodo = { desde: solicitud.fecha, hasta };
+    const cubiertos = await paresCubiertos(movimientos, libro, periodo);
+    exigirSinPasosSinRetiro(libro, { ...periodo, codigo: lote.instantanea().codigo, cubiertos });
   }
 
   private async reintento(

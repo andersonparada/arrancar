@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { Propiedad } from '../../../dominio/datos-del-animal.js';
 import { exigirPeriodo } from '../../../dominio/errores-de-reportes.js';
 import { armarGanadoAjeno, type FilaDeGanadoAjeno } from '../../../dominio/ganado-ajeno.js';
 import { diasEntre } from '../../../dominio/ganancia-diaria.js';
@@ -25,6 +26,8 @@ export interface GanadoAjenoDto {
   totalDeCabezasMes: number;
   totalDeCriasAlPie: number;
   soloFincasAsignadas: boolean;
+  /** Hubo cabezas ajenas en lotes por cabezas, que este reporte no cuenta. */
+  noIncluyeLotes: boolean;
 }
 
 const coincide = (fila: FilaDeGanadoAjeno, texto: string | undefined): boolean =>
@@ -43,6 +46,17 @@ function totalesDe(filas: readonly FilaDeGanadoAjeno[]) {
 export class GanadoAjenoReporte implements ReporteDeGanaderia<FiltroDeGanadoAjeno, GanadoAjenoDto> {
   constructor(private readonly dependencias: DependenciasDeReportes) {}
 
+  /** Los que quedan al final del periodo o se movieron dentro de él. */
+  private async hayLotesAjenos(fincas: Set<string>, { desde, hasta }: FiltroDeGanadoAjeno): Promise<boolean> {
+    const { hato } = this.dependencias;
+    const esAjeno = (f: { loteId?: string | null; propiedad: Propiedad }) => !!f.loteId && f.propiedad !== 'propio';
+    for (const localidadId of fincas) {
+      if ((await hato.deLaFinca(localidadId, hasta)).some(esAjeno)) return true;
+    }
+    const movidas = await hato.movimientosEntre(desde, hasta);
+    return movidas.some((m) => esAjeno(m) && fincas.has(m.localidadId));
+  }
+
   ejecutar(operador: Operador, filtro: FiltroDeGanadoAjeno): Promise<GanadoAjenoDto> {
     const { unidadDeTrabajo, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
@@ -58,6 +72,7 @@ export class GanadoAjenoReporte implements ReporteDeGanaderia<FiltroDeGanadoAjen
             (a.propietario ?? '').localeCompare(b.propietario ?? ''),
         );
       return {
+        noIncluyeLotes: await this.hayLotesAjenos(new Set(fincas.keys()), filtro),
         desde: filtro.desde,
         hasta: filtro.hasta,
         dias: diasEntre(filtro.desde, filtro.hasta) + 1,

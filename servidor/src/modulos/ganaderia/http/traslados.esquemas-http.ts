@@ -7,6 +7,7 @@ import {
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
+import { MAXIMO_DE_CABEZAS } from '../dominio/movimiento-de-lote.js';
 import { MAXIMO_DE_ANIMALES_POR_SOLICITUD } from './lotes.esquemas-http.js';
 
 /**
@@ -30,6 +31,15 @@ export const esquemaTraslado = z
     transportista: textoOpcional(120),
     placa: textoOpcional(15),
     observaciones: textoOpcional(300),
+    lineas: z
+      .array(
+        z.object({ categoria: textoObligatorio(40), cabezas: z.number().int().min(1).max(MAXIMO_DE_CABEZAS) }).strict(),
+      )
+      .min(1)
+      .max(20)
+      .optional(),
+    loteDeDestinoId: z.uuid().optional(),
+    claveDeCaptura: z.uuid().optional(),
   })
   .strict()
   .refine((datos) => (datos.animalIds === null) !== (datos.loteId === null), {

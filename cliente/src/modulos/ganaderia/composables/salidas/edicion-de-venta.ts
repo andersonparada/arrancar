@@ -3,6 +3,14 @@ import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import type { DatosDeVenta } from '../../servicios/ventas.api';
 import { nombreDeLaUnidad, precioPorKilo, type UnidadDePeso } from '../animales/conversion-de-peso';
 import { hoyEnIso } from '../animales/edicion-de-animal';
+import {
+  datosDeLineasDeLote,
+  errorDeLineas,
+  lineaNueva,
+  totalDeLineas,
+  type LineaDeLote,
+} from '../cabezas/lineas-de-lote';
+import { textoDeCabezas } from '../cabezas/lotes-por-cabezas';
 import { hayVariasFincas, type AnimalElegible } from '../traslados/seleccion-de-animales';
 import { cuantosAnimales, erroresDeGuia, estaMalEscrito, numeroPositivoONulo } from './edicion-de-numeros';
 import { erroresDeForzado, forzadoDe } from './forzado-de-retiro';
@@ -23,6 +31,9 @@ export interface EdicionDeVenta extends ForzadoEscrito {
   guiaDeMovilizacion: string;
   fechaDeLaGuia: string;
   observaciones: string;
+  /** Se venden cabezas de lotes, no animales con arete. */
+  porCabezas: boolean;
+  lineas: LineaDeLote[];
 }
 
 export const ventaNueva = (hoy: string = hoyEnIso()): EdicionDeVenta => ({
@@ -39,6 +50,8 @@ export const ventaNueva = (hoy: string = hoyEnIso()): EdicionDeVenta => ({
   observaciones: '',
   motivoDeForzado: '',
   pideForzar: false,
+  porCabezas: false,
+  lineas: [lineaNueva()],
 });
 
 /** Cómo se escribe el peso en la empresa: lo que convierte el peso a kilos y la unidad del precio. */
@@ -46,6 +59,21 @@ export interface PesoDeLaVenta {
   enKilos: (texto: string) => number | null;
   unidad: UnidadDePeso;
 }
+
+/** Lo que falta de lo que se vende: los renglones de cabezas o los animales marcados. */
+function erroresDeLoQueSale(edicion: EdicionDeVenta): Record<string, string> {
+  if (edicion.porCabezas) {
+    const lineas = errorDeLineas(edicion.lineas);
+    return lineas ? { lineas } : {};
+  }
+  return edicion.animales.length ? {} : { animalIds: 'Marque los animales que se venden.' };
+}
+
+/** Una venta lleva animales o cabezas, nunca los dos. */
+const loQueSale = (edicion: EdicionDeVenta) =>
+  edicion.porCabezas
+    ? { animalIds: [], lineasDeLote: datosDeLineasDeLote(edicion.lineas) }
+    : { animalIds: edicion.animales.map((animal) => animal.id) };
 
 /** Los errores del peso y de los dos precios. */
 function erroresDePesoYPrecio(edicion: EdicionDeVenta, { enKilos, unidad }: PesoDeLaVenta): Record<string, string> {
@@ -65,9 +93,9 @@ export function erroresDeVenta(edicion: EdicionDeVenta, peso: PesoDeLaVenta): Re
     ...erroresDeGuia(edicion.guiaDeMovilizacion, edicion.fechaDeLaGuia),
     ...erroresDeForzado(edicion),
     ...erroresDePesoYPrecio(edicion, peso),
+    ...erroresDeLoQueSale(edicion),
   };
   if (!edicion.fecha) errores.fecha = 'Escriba la fecha de la venta.';
-  if (!edicion.animales.length) errores.animalIds = 'Marque los animales que se venden.';
   if (!edicion.clienteId && !edicion.cliente.trim()) errores.clienteId = 'Elija al comprador o escriba su nombre.';
   return errores;
 }
@@ -93,7 +121,7 @@ export function datosDeVenta(edicion: EdicionDeVenta, peso: PesoDeLaVenta): Dato
   return {
     ...datosDeDinero(edicion, peso),
     fecha: edicion.fecha,
-    animalIds: edicion.animales.map((animal) => animal.id),
+    ...loQueSale(edicion),
     clienteId: edicion.clienteId,
     cliente: edicion.clienteId ? null : textoONulo(edicion.cliente),
     guiaDeMovilizacion: textoONulo(edicion.guiaDeMovilizacion),
@@ -109,10 +137,11 @@ export const ventaDeVariasFincas = (edicion: EdicionDeVenta): boolean => hayVari
 /** La frase que explica qué va a pasar al guardar, para verla antes de tocar el botón. */
 export function resumenDeVenta(edicion: EdicionDeVenta, comprador: string | null): string {
   const quien = comprador ?? (edicion.cliente.trim() || 'el comprador');
-  const cuantos = cuantosAnimales(edicion.animales.length);
-  const [venta, salida] = edicion.animales.length === 1 ? ['Se venderá', 'saldrá'] : ['Se venderán', 'saldrán'];
+  const total = edicion.porCabezas ? totalDeLineas(edicion.lineas) : edicion.animales.length;
+  const cuantos = edicion.porCabezas ? textoDeCabezas(total) : cuantosAnimales(total);
+  const [venta, salida] = total === 1 ? ['Se venderá', 'saldrá'] : ['Se venderán', 'saldrán'];
   return (
-    `${venta} ${cuantos} a ${quien} y ${salida} del hato. ` +
+    `${venta} ${cuantos} a ${quien} y ${salida} ${edicion.porCabezas ? 'de sus lotes' : 'del hato'}. ` +
     'La ley pide el documento de la venta al entregar el ganado: si todavía no lo tiene, la venta queda en Pendientes hasta que lo ligue.'
   );
 }

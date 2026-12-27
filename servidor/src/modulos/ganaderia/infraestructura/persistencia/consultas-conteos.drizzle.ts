@@ -13,6 +13,7 @@ import type {
 import type { ConsultasConteos } from '../../aplicacion/puertos/consultas-conteos.js';
 import { claseDeDiferencia, diferenciaDe } from '../../dominio/diferencias-de-conteo.js';
 import { animalesContados, conteos, lineasDeConteo } from './conteos.tablas.js';
+import { lotes } from './lotes.tablas.js';
 
 const instante = (columna: AnyPgColumn) =>
   sql<string | null>`to_char(${columna} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
@@ -36,6 +37,8 @@ const columnas = {
 const MAXIMO_DE_LA_LISTA = 500;
 
 function aLineaDto(fila: {
+  loteId: string | null;
+  loteCodigo: string | null;
   parcelaId: string | null;
   parcelaNombre: string | null;
   especie: LineaDeConteoDto['especie'];
@@ -93,6 +96,8 @@ export class ConsultasConteosDrizzle implements ConsultasConteos {
   private lineas(conteoId: string) {
     return transaccionEnCurso()
       .select({
+        loteId: lineasDeConteo.loteId,
+        loteCodigo: lotes.codigo,
         parcelaId: lineasDeConteo.parcelaId,
         parcelaNombre: parcelas.nombre,
         especie: lineasDeConteo.especie,
@@ -103,8 +108,9 @@ export class ConsultasConteosDrizzle implements ConsultasConteos {
       })
       .from(lineasDeConteo)
       .leftJoin(parcelas, eq(parcelas.id, lineasDeConteo.parcelaId))
+      .leftJoin(lotes, eq(lotes.id, lineasDeConteo.loteId))
       .where(eq(lineasDeConteo.conteoId, conteoId))
-      .orderBy(asc(parcelas.nombre), asc(lineasDeConteo.especie), asc(lineasDeConteo.categoria));
+      .orderBy(asc(parcelas.nombre), asc(lineasDeConteo.especie), asc(lineasDeConteo.categoria), asc(lotes.codigo));
   }
 }
 

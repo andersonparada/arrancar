@@ -12,7 +12,7 @@ import { ConfiguracionDeGanaderiaEnConfiguracion } from '../infraestructura/conf
 import { RetirosDeLotesDrizzle } from '../infraestructura/persistencia/lotes-en-retiro.drizzle.js';
 import { dependenciasDeBajas } from './salidas.js';
 
-function dependenciasDeMovimientos(): DependenciasDeMovimientos {
+export function dependenciasDeMovimientos(): DependenciasDeMovimientos {
   const bajas = dependenciasDeBajas();
   return {
     unidadDeTrabajo: bajas.unidadDeTrabajo,

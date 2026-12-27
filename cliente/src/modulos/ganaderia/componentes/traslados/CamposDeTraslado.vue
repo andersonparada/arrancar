@@ -12,6 +12,8 @@ defineProps<{
   fincas: OpcionDeRegistro[];
   potreros: OpcionDeRegistro[];
   cruzaDeFinca: boolean;
+  /** Los lotes por cabezas no van a un potrero. */
+  sinPotrero?: boolean;
 }>();
 const edicion = defineModel<EdicionDeTraslado>({ required: true });
 
@@ -31,6 +33,7 @@ const alCambiarDeFinca = () => (edicion.value.parcelaDeDestinoId = null);
         @update:model-value="alCambiarDeFinca"
       />
       <CampoDePotrero
+        v-if="!sinPotrero"
         v-model="edicion.parcelaDeDestinoId"
         etiqueta="Potrero de destino"
         :opciones="potreros"

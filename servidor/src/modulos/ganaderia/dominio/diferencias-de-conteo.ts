@@ -6,7 +6,7 @@ import type { Especie } from './especies.js';
 export interface LineaDeConteo {
   parcelaId: string | null;
   especie: Especie;
-  /** Siempre nulo en la primera fase (los lotes con cabezas sin identificar llegan con la segunda, §22.4). */
+  /** El lote por cabezas que se contó; nulo en lo que se cuenta por animal. */
   loteId: string | null;
   categoria: string;
   propiedad: Propiedad;

@@ -7,10 +7,10 @@ import {
   erroresDeCompra,
   filasNuevas,
   MAXIMO_DE_ANIMALES_DE_COMPRA,
-  resumenDeCompra,
   sinClases,
 } from './edicion-de-compra';
 import { conFilasPedidas } from './filas-pedidas';
+import { resumenDeCompra } from './resumen-de-compra';
 
 const enKilos = (texto: string) => Number(texto);
 const VACA = { sexo: 'hembra', categoria: 'vaca' } as const;

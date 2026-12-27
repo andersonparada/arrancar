@@ -80,6 +80,11 @@ export class Lote extends Entidad<LoteId> {
     this.propiedades = { ...this.propiedades, estado: 'cerrado', fechaDeCierre: fecha };
   }
 
+  /** El lote entero se va (o regresa) a otra finca: lo decide un traslado. */
+  cambiarDeFinca(localidadId: string): void {
+    this.propiedades = { ...this.propiedades, localidadId };
+  }
+
   /** @throws CambioSinEfecto si ya estaba abierto. */
   reabrir(): void {
     if (this.propiedades.estado === 'abierto') throw new CambioSinEfecto('El lote ya está abierto.');

@@ -5,6 +5,7 @@ import { ConteoInvalido } from '../../../dominio/errores-de-conteos.js';
 import { exigirEspecieUsable } from '../../../dominio/habilitacion-de-especies.js';
 import { exigirLineasValidas } from '../../../dominio/reglas-del-conteo.js';
 import type { FichaDeConteoDto, SolicitudDeLineaDeConteo, SolicitudDeLineasDeConteo } from '../../dto/conteo.dto.js';
+import { exigirLineasDeLote } from './lineas-de-lote.js';
 import { conteoParaActualizar, type DependenciasDeConteos } from './dependencias-de-conteos.js';
 
 interface Conteos {
@@ -12,7 +13,11 @@ interface Conteos {
   solicitud: SolicitudDeLineasDeConteo;
 }
 
-const aLinea = (l: SolicitudDeLineaDeConteo): LineaDeConteo => ({ ...l, loteId: null, cabezasEnSistema: null });
+const aLinea = (l: SolicitudDeLineaDeConteo): LineaDeConteo => ({
+  ...l,
+  loteId: l.loteId ?? null,
+  cabezasEnSistema: null,
+});
 
 export class RegistrarLineasDeConteo {
   constructor(private readonly dependencias: DependenciasDeConteos) {}
@@ -34,6 +39,7 @@ export class RegistrarLineasDeConteo {
       const lineas = solicitud.lineas.map(aLinea);
       exigirLineasValidas(lineas, conteo.instantanea().alcance);
       await this.exigirEspeciesYPotreros(operador, { conteo, lineas });
+      await exigirLineasDeLote(this.dependencias, conteo, lineas);
       await repositorio.reemplazarLineas(conteo, lineas);
       await repositorio.guardarEstado(conteo);
       return consultas.obtener(conteoId);

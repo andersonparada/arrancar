@@ -6,12 +6,14 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import SeccionDeCabezas from '../componentes/cabezas/SeccionDeCabezas.vue';
 import AnimalesDelLote from '../componentes/lotes/AnimalesDelLote.vue';
 import PlanDeLevante from '../componentes/lotes/PlanDeLevante.vue';
 import VentanaDeAccionDeLote from '../componentes/lotes/VentanaDeAccionDeLote.vue';
 import SeccionDePesosDelLote from '../componentes/pesos/SeccionDePesosDelLote.vue';
 import SeleccionDeAnimales from '../componentes/traslados/SeleccionDeAnimales.vue';
 import { hoyEnIso } from '../composables/animales/edicion-de-animal';
+import { esPorCabezas } from '../composables/cabezas/lotes-por-cabezas';
 import { detallesDeLaFicha } from '../composables/lotes/detalles-de-lote';
 import { usarFichaDeLote } from '../composables/lotes/usar-ficha-de-lote';
 import { VENTANAS_GANADERIA } from '../textos';
@@ -37,10 +39,16 @@ const volver = { texto: `Volver a ${VENTANAS_GANADERIA.lotes.titulo}`, ruta: { n
 
     <div class="flex flex-wrap gap-2">
       <template v-if="ficha.estado === 'abierto'">
-        <BotonBase v-permiso="'ganaderia.lotes.editar'" :icono="Plus" @click="acciones.abrir('agregar')">
+        <BotonBase
+          v-if="!esPorCabezas(ficha)"
+          v-permiso="'ganaderia.lotes.editar'"
+          :icono="Plus"
+          @click="acciones.abrir('agregar')"
+        >
           Agregar animales
         </BotonBase>
         <BotonBase
+          v-if="!esPorCabezas(ficha)"
           v-permiso="'ganaderia.traslados.crear'"
           variante="secundario"
           :icono="ArrowRightLeft"
@@ -75,9 +83,15 @@ const volver = { texto: `Volver a ${VENTANAS_GANADERIA.lotes.titulo}`, ruta: { n
     </div>
 
     <DatosDelRegistro :detalles="detallesDeLaFicha(ficha)" />
+    <SeccionDeCabezas v-if="esPorCabezas(ficha)" :key="ficha.id" :lote="ficha" :recargar="f.cargar" />
     <PlanDeLevante :lote="ficha" :hoy="hoyEnIso()" />
-    <SeccionDePesosDelLote :lote-id="loteId" :cabezas="ficha.cabezas" />
-    <AnimalesDelLote v-model="acciones.paraSacar" :animales="ficha.animales" :marcable="ficha.estado === 'abierto'" />
+    <SeccionDePesosDelLote :lote-id="loteId" :cabezas="ficha.cabezas" :por-cabezas="esPorCabezas(ficha)" />
+    <AnimalesDelLote
+      v-if="!esPorCabezas(ficha)"
+      v-model="acciones.paraSacar"
+      :animales="ficha.animales"
+      :marcable="ficha.estado === 'abierto'"
+    />
     <div v-if="acciones.paraSacar.length" v-permiso="'ganaderia.lotes.editar'" class="sticky bottom-2 flex justify-end">
       <BotonBase :icono="LogOut" @click="acciones.abrir('sacar')">
         Sacar {{ acciones.paraSacar.length }} del lote

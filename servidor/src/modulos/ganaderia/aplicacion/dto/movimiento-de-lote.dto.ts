@@ -1,3 +1,4 @@
+import type { MortalidadDeLote } from '../../dominio/mortalidad-de-lote.js';
 import type { EntradaAMano, TipoDeMovimiento } from '../../dominio/movimiento-de-lote.js';
 import type { CausaDeBaja, EstadoDeRegistro } from '../../dominio/tipos-de-salida.js';
 
@@ -26,6 +27,7 @@ export interface MovimientoDeLoteDto {
 export interface LibroDeLoteDto {
   movimientos: MovimientoDeLoteDto[];
   saldos: { categoria: string; cabezas: number }[];
+  mortalidad: MortalidadDeLote;
 }
 
 export interface SolicitudDeEntrada {
@@ -36,6 +38,8 @@ export interface SolicitudDeEntrada {
   pesoTotalKg: string | null;
   detalle: string | null;
   claveDeCaptura: string;
+  /** Solo lo pone el conteo (la ruta no lo admite): el sobrante que se anota. */
+  conteoId?: string;
 }
 
 /** Las muertes y los descartes del día de un lote; la categoría se omite cuando solo hay una. */
