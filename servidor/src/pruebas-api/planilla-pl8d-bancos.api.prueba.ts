@@ -182,6 +182,24 @@ describe('el reintegro por Bancos y la aprobación', () => {
   });
 });
 
+describe('registrar un reintegro con el cuerpo que arma la pantalla', () => {
+  const comoLaPantalla = (medio: Record<string, string>) =>
+    cuenta.propietario.post(`${RUTA}/${prestamo}/reintegros`, {
+      monto: '1.00',
+      fecha: null,
+      motivo: 'Se descontó de más en la planilla',
+      ...medio,
+    });
+
+  it('por transferencia, sin chequera ni referencia, y con cheque, sin cuenta', async () => {
+    const transferencia = await comoLaPantalla({ forma: 'transferencia', cuentaBancariaId });
+    const cheque = await comoLaPantalla({ forma: 'cheque', chequeraId });
+
+    expect(transferencia.estado, JSON.stringify(transferencia.cuerpo)).toBe(201);
+    expect(cheque.estado, JSON.stringify(cheque.cuerpo)).toBe(201);
+  });
+});
+
 describe('anular un anticipo pagado por Bancos', () => {
   const anticipo = async () => {
     const registrado = await cuenta.propietario.post('/api/planilla/anticipos', {

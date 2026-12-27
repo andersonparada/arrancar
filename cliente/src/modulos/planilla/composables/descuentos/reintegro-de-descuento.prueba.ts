@@ -59,7 +59,15 @@ describe('reintegros', () => {
     const base = { ...nuevo(), monto: ' 10.5 ', motivo: 'Se cobró dos veces' };
     expect(datosDelReintegro(base)).toEqual({ monto: '10.5', fecha: null, motivo: 'Se cobró dos veces' });
     const cheque = { ...base, porBancos: true, forma: 'cheque' as const, chequeraId: 'h1', cuentaBancariaId: 'c1' };
-    expect(datosDelReintegro(cheque)).toMatchObject({ forma: 'cheque', chequeraId: 'h1', cuentaBancariaId: null });
+    // Sin las claves vacías: la API rechaza un null en la cuenta, la chequera o la referencia.
+    const comun = { monto: '10.5', fecha: null, motivo: 'Se cobró dos veces' };
+    expect(datosDelReintegro(cheque)).toStrictEqual({ ...comun, forma: 'cheque', chequeraId: 'h1' });
+    const transferencia = { ...cheque, forma: 'transferencia' as const, referencia: '  ' };
+    expect(datosDelReintegro(transferencia)).toStrictEqual({
+      ...comun,
+      forma: 'transferencia',
+      cuentaBancariaId: 'c1',
+    });
     expect(resumenDelReintegro(base)).toContain('siguiente planilla');
   });
 });

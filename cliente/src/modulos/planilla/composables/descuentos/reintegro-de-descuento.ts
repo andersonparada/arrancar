@@ -176,12 +176,18 @@ function datosDelMedio(edicion: EdicionDeReintegro): Partial<DatosDeReintegro> {
   if (!edicion.porBancos) return {};
   if (vaEnElFiniquito(edicion)) return { conLaPlanilla: true };
   if (edicion.forma === 'por_banco') return { forma: 'por_banco' };
-  const transferencia = edicion.forma === 'transferencia';
+  return datosDelBanco(edicion);
+}
+
+/** Solo lo de su forma y con valor: la API no acepta nulos en estos campos. */
+function datosDelBanco(edicion: EdicionDeReintegro): Partial<DatosDeReintegro> {
+  const referencia = textoONulo(edicion.referencia);
   return {
     forma: edicion.forma,
-    cuentaBancariaId: transferencia ? edicion.cuentaBancariaId : null,
-    chequeraId: transferencia ? null : edicion.chequeraId,
-    referencia: textoONulo(edicion.referencia),
+    ...(edicion.forma === 'transferencia'
+      ? { cuentaBancariaId: edicion.cuentaBancariaId ?? '' }
+      : { chequeraId: edicion.chequeraId ?? '' }),
+    ...(referencia ? { referencia } : {}),
     ...(edicion.conLaPlanilla ? { conLaPlanilla: true } : {}),
   };
 }

@@ -248,9 +248,9 @@ export interface DatosDeReintegro {
   recibidoPor?: string;
   /** Bancos pide aprobación: se devuelve con la próxima planilla. */
   conLaPlanilla?: boolean;
-  cuentaBancariaId?: string | null;
-  chequeraId?: string | null;
-  referencia?: string | null;
+  cuentaBancariaId?: string;
+  chequeraId?: string;
+  referencia?: string;
 }
 
 export type * from './descuentos-cierre.tipos';
