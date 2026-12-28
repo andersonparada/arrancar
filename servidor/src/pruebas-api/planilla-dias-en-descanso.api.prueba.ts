@@ -3,15 +3,17 @@
  * la hora): con recargo el día son Q192.00. Semanas de lunes a domingo desde el 2 de marzo de 2026.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { configurar, crearConceptoPorUnidad } from './planilla-cuadrillas-revision.soporte.js';
+import { configurar, crearConceptoPorDia, crearConceptoPorUnidad } from './planilla-cuadrillas-revision.soporte.js';
 import {
   apagarElComplemento,
   crearPlanillaDeLaSemana,
   novedadDeDias,
   prepararPlanilla,
+  RUTA_DE_NOVEDADES,
   RUTA_DE_PLANILLAS,
   type EscenarioDePlanilla,
 } from './planilla-planillas.soporte.js';
+import { altaDeTrabajador, nuevaPersona } from './planilla-trabajadores.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
@@ -22,7 +24,7 @@ let de: EscenarioDePlanilla;
 let cajas: string;
 
 const MOTIVOS = {
-  motivoBajoMinimo: 'Acuerdo',
+  motivoBajoMinimo: 'Acuerdo escrito con la persona',
   motivoSinIgss: 'Por inscribir',
   motivoSinDocumento: 'En trámite',
   motivoDiasSinAnotar: 'No trabajó',
@@ -62,6 +64,20 @@ const resolver = (id: string, fecha: string, cambios: Record<string, unknown>) =
     accion: 'pagar_con_recargo',
     ...cambios,
   });
+
+async function asuetoDeEmpresa(fecha: string, medioDia = false) {
+  const asueto = await cuenta.propietario.post('/api/planilla/asuetos-de-empresa', {
+    localidadId: null,
+    fecha,
+    nombre: `Feria del ${fecha}`,
+    repeticion: 'unica',
+    mes: null,
+    dia: null,
+    medioDia,
+    activo: true,
+  });
+  expect(asueto.estado, JSON.stringify(asueto.cuerpo)).toBe(201);
+}
 
 async function pagado(planillaId: string, clave: string): Promise<string> {
   const [fila] = await comoPropietario<{ monto: string }>(
@@ -141,21 +157,35 @@ describe('el día común en asueto o descanso', () => {
     expect(await pagado(id, 'trabajo_en_descanso_o_asueto')).toBe('300.00');
   }, 120_000);
 
+  it('un día pagado a Q150.00 por encima del jornal: con recargo son Q225.00', async () => {
+    const corte = await crearConceptoPorDia(cuenta, 'CORTE', '150');
+    const { id } = await calculada(6, [{ ...novedadDeDias(de, '2026-04-19'), conceptoId: corte }]);
+
+    const resuelto = await resolver(id, '2026-04-19', {});
+
+    expect(resuelto.estado, JSON.stringify(resuelto.cuerpo)).toBe(200);
+    await exito(id, 'calcular');
+    expect(await pagado(id, 'trabajo_en_descanso_o_asueto')).toBe('225.00');
+  }, 120_000);
+
+  it('en medio asueto, día y cajas: la mañana (Q64.00) queda común y solo el resto lleva recargo', async () => {
+    await asuetoDeEmpresa('2026-04-22', true);
+    const unidades = { ...novedadDeDias(de, '2026-04-22', '100'), clase: 'unidades', conceptoId: cajas };
+    const { id } = await calculada(7, [novedadDeDias(de, '2026-04-22'), unidades]);
+
+    const resuelto = await resolver(id, '2026-04-22', {});
+
+    expect(resuelto.estado, JSON.stringify(resuelto.cuerpo)).toBe(200);
+    await exito(id, 'calcular');
+    // (Q128.00 + Q200.00 - Q64.00) x 1.5
+    expect(await pagado(id, 'trabajo_en_descanso_o_asueto')).toBe('396.00');
+  }, 120_000);
+
   it('en asueto no vale otro día; lo ya aprobado sin recargo dice lo que faltó, y lo anotado tarde también', async () => {
     const semana = ['04-06', '04-07', '04-08', '04-09', '04-10'].map((dia) => `2026-${dia}`);
     const { id } = await calculada(5, dias(semana));
     await exito(id, 'aprobar', MOTIVOS);
-    const asueto = await cuenta.propietario.post('/api/planilla/asuetos-de-empresa', {
-      localidadId: null,
-      fecha: '2026-04-08',
-      nombre: 'Feria',
-      repeticion: 'unica',
-      mes: null,
-      dia: null,
-      medioDia: false,
-      activo: true,
-    });
-    expect(asueto.estado, JSON.stringify(asueto.cuerpo)).toBe(201);
+    await asuetoDeEmpresa('2026-04-08');
 
     // Q128.00 como día común frente a Q192.00: faltan Q64.00.
     expect(await porResolver(id)).toMatchObject([{ fecha: '2026-04-08', personas: [{ diferencia: '64.00' }] }]);
@@ -165,5 +195,39 @@ describe('el día común en asueto o descanso', () => {
     await exito(complementaria.id, 'calcular');
     const rechazada = await enLaPlanilla(complementaria.id, 'aprobar', MOTIVOS);
     expect(rechazada.cuerpo.error?.codigo, JSON.stringify(rechazada.cuerpo)).toBe('dias_comunes_en_descanso');
+  }, 120_000);
+
+  it('el finiquito solo mira a quienes liquida: el domingo libre de otra persona no lo frena', async () => {
+    const terceroId = await nuevaPersona(cuenta);
+    const alta = altaDeTrabajador({ ...de, terceroId }, { relacion: { fechaDeInicio: '2026-05-04' } });
+    const juan = await cuenta.propietario.post('/api/planilla/trabajadores', alta);
+    expect(juan.estado, JSON.stringify(juan.cuerpo)).toBe(201);
+    const trabajadorId = juan.cuerpo.trabajador.id as string;
+    const suyos = ['04', '05', '06', '07', '08'].map((dia) => ({
+      ...novedadDeDias(de, `2026-05-${dia}`),
+      trabajadorId,
+    }));
+    await exito((await calculada(9, suyos)).id, 'aprobar', MOTIVOS);
+    const terminada = await cuenta.propietario.post(`/api/planilla/trabajadores/${trabajadorId}/terminar`, {
+      confirmoSinInamovilidad: true,
+      fechaDeFin: '2026-05-09',
+      causaDeFin: 'fin_de_plazo_u_obra',
+    });
+    expect(terminada.estado, JSON.stringify(terminada.cuerpo)).toBe(200);
+    const libre = await cuenta.propietario.post(`${RUTA_DE_NOVEDADES}/campo`, {
+      novedades: [novedadDeDias(de, '2026-05-10')],
+    });
+    expect(libre.estado, JSON.stringify(libre.cuerpo)).toBeLessThan(300);
+
+    const creado = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/finiquito`, {
+      grupoDePagoId: de.grupoDePagoId,
+      desde: '2026-05-04',
+      hasta: '2026-05-10',
+    });
+    expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
+    await exito(creado.cuerpo.id, 'calcular');
+
+    expect(await porResolver(creado.cuerpo.id)).toEqual([]);
+    await exito(creado.cuerpo.id, 'aprobar', MOTIVOS);
   }, 120_000);
 });

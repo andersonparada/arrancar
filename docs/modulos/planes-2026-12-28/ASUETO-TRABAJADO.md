@@ -53,8 +53,17 @@ con el Diario de Centro América antes de citarlos en pantalla (leídos en la tr
 Decisiones: el descanso movido solo vale mientras el otro día siga sin trabajo; en medio asueto el botón deja medio día común; lo anotado en una
 jornada o en El día se corrige allí.
 
+Corregido tras la revisión:
+
+- «Pagar con recargo» copia el precio por hora de lo pagado ese día (también en días, no solo en unidades), entre las horas de la parte anotada; en
+  medio asueto sin la mañana que queda común.
+- La bonificación por fecha resta también lo que las planillas aprobadas ya contaron como asueto, séptimo o recargo: ordinaria y complementaria
+  suman lo mismo que todo junto.
+- El finiquito solo mira los días libres de quienes liquida.
+
 Pendientes:
 
+- En un medio asueto con solo unidades (sin día) con el día entero, el botón recarga todo lo producido, también la mañana.
 - El abogado confirma «Descansó otro día» y los artículos.
 - En una planilla aprobada el aviso sigue aunque ya se haya pagado por complementaria, y la diferencia no incluye el séptimo.
 - El descanso es el de la fecha ancla del grupo: una quincena anclada en jueves marca los miércoles.

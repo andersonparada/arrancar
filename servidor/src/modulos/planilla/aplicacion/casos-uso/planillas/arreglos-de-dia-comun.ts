@@ -2,7 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { CLASE_EN_DESCANSO } from '../../../dominio/datos-de-novedad.js';
 import { DiaComunNoSeResuelveAsi } from '../../../dominio/dias-comunes-en-descanso.js';
-import { horasConRecargo } from '../../../dominio/dias-comunes-en-descanso.js';
+import { horasConRecargo, mananaComun, pagadoQueLlevaRecargo } from '../../../dominio/dias-comunes-en-descanso.js';
 import { inicioDeLaSemana } from '../../../dominio/calculo/calendario-de-calculo.js';
 import type { Novedad } from '../../../dominio/novedad.js';
 import { seCorrigeEn, type DiaComunEnDescanso } from '../../dias-comunes-en-descanso.js';
@@ -36,12 +36,13 @@ export class ArreglosDeDiaComun {
 
   /**
    * Anula el día común y anota el trabajo en descanso o asueto con las horas de su jornada (o las escritas). En un medio
-   * asueto la mañana queda como día común. A destajo la hora es lo producido entre las horas: así paga lo producido × 1.5.
+   * asueto la mañana queda como día común. La hora es la de lo pagado por ese día (sin la mañana común) entre las horas de
+   * la parte anotada, no las escritas: así paga lo pagado × 1.5 (el motor toma la mayor entre ella, la del jornal y la mínima).
    */
   async pagarConRecargo(dia: DiaComunEnDescanso, horas: string | null, contexto: ContextoDelArreglo): Promise<void> {
     const centesimas = horas === null ? horasConRecargo(dia.descanso, dia.parte, dia.jornada) : aCentavos(horas);
-    const precio = precioDeLoProducido(dia, centesimas);
-    const manana = dia.descanso === 'mas_de_medio_dia' ? dia.anotado.find(({ clase }) => clase === 'dias') : undefined;
+    const precio = precioDeLoPagado(dia);
+    const manana = mananaComun(dia.anotado, dia.descanso);
     await this.noTrabajo(dia, contexto);
     const { trabajadorId, fecha } = dia;
     if (manana) {
@@ -114,7 +115,7 @@ export class ArreglosDeDiaComun {
       acumulado: new Map(),
       hoy: () => reloj.hoy(operador),
     });
-    if (precio !== null) novedad.conPrecioDeLoProducido(precio);
+    if (precio !== null) novedad.conPrecioDeLoPagado(precio);
     await novedades.agregarVarias([novedad]);
     await intervinientes.anotar([intervencionDe(novedad, { planillaId, operador })]);
     const registroId = novedad.id.valor;
@@ -131,12 +132,14 @@ function exigirEscritoAMano(dia: DiaComunEnDescanso): void {
   throw new DiaComunNoSeResuelveAsi(`El día de ${dia.nombre} se anotó desde ${modulo}: corríjalo allí.`);
 }
 
-/** La hora de lo producido, con cuatro decimales; nula sin unidades (manda la del jornal). */
-function precioDeLoProducido({ anotado, nombre }: DiaComunEnDescanso, horas: number): string | null {
-  if (!anotado.some(({ clase }) => clase === 'unidades')) return null;
-  const pagado = anotado.reduce((suma, { pagado }) => suma + aCentavos(pagado), 0);
-  if (pagado <= 0 || horas <= 0) {
-    throw new DiaComunNoSeResuelveAsi(`Calcule la planilla antes de resolver el destajo de ${nombre}.`);
+/**
+ * La hora de lo pagado por el día, con cuatro decimales; nula si no queda nada por encima de la mañana común.
+ * @throws DiaComunNoSeResuelveAsi si algo de lo anotado todavía no está en un recibo.
+ */
+function precioDeLoPagado({ anotado, descanso, parte, jornada, nombre }: DiaComunEnDescanso): string | null {
+  if (anotado.some(({ pagado }) => aCentavos(pagado) <= 0)) {
+    throw new DiaComunNoSeResuelveAsi(`Calcule la planilla que paga ese día antes de resolver el de ${nombre}.`);
   }
-  return (pagado / horas).toFixed(4);
+  const conRecargo = pagadoQueLlevaRecargo(anotado, descanso);
+  return conRecargo > 0 ? (conRecargo / horasConRecargo(descanso, parte, jornada)).toFixed(4) : null;
 }

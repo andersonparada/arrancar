@@ -8,30 +8,28 @@ import { finDeLaSemana, inicioDeLaSemana } from './calendario-de-calculo.js';
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { diasPorFecha } from './dias-por-fecha.js';
 import { numeroDeTexto } from './dinero.js';
-import type { TramoDeCalculo } from './entrada.js';
-import { CERO, entre, esMenor, fraccion, menor, restar, sumaDe, sumar, type Fraccion } from './fraccion.js';
+import type { NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
+import { CERO, entre, fraccion, mayor, menor, restar, sumaDe, sumar, type Fraccion } from './fraccion.js';
 import type { LineasConDias } from './lineas.js';
 import { novedadesPagables } from './lineas-de-novedades.js';
 import { horasDeLaJornada } from './tarifas.js';
 
 const UN_DIA = fraccion(1);
 
-/** Lo que pasa de `tope`, o cero. */
-const loQuePasa = (valor: Fraccion, tope: Fraccion): Fraccion => (esMenor(tope, valor) ? restar(valor, tope) : CERO);
-
-/** Lo anotado como día común por fecha, también lo ya pagado; lo de «descansó otro día» es de un día corriente. */
-function comunPorFecha({ entrada }: ContextoDeCalculo) {
-  const comunes = [...entrada.yaPagado.novedades, ...entrada.novedades].filter(
-    (novedad) => (novedad.clase === 'dias' || novedad.clase === 'unidades') && !novedad.descansoMovidoA,
-  );
-  return diasPorFecha(comunes, entrada.tramos);
+/** Lo que se cuenta de cada fecha: lo anotado como común y lo trabajado con recargo. */
+interface LoDeLasFechas {
+  comun: ReadonlyMap<string, Fraccion>;
+  recargo: ReadonlyMap<string, Fraccion>;
 }
 
-/** La parte de la jornada que se trabajó con recargo en cada fecha de esta planilla. */
-function recargoPorFecha(contexto: ContextoDeCalculo): Map<string, Fraccion> {
+/** La parte de la jornada que se trabajó con recargo en cada fecha. */
+function recargoPorFecha(
+  novedades: readonly NovedadDeCalculo[],
+  { entrada }: ContextoDeCalculo,
+): Map<string, Fraccion> {
   const porFecha = new Map<string, Fraccion>();
-  for (const novedad of novedadesPagables(contexto).filter(({ clase }) => clase === CLASE_EN_DESCANSO)) {
-    const tramo = tramoDeLaFecha(contexto.entrada.tramos, novedad.fecha);
+  for (const novedad of novedades.filter(({ clase }) => clase === CLASE_EN_DESCANSO)) {
+    const tramo = tramoDeLaFecha(entrada.tramos, novedad.fecha);
     if (tramo === undefined || tramo.condicion.tipoDePago === 'sueldo') continue;
     const parte = entre(numeroDeTexto(novedad.cantidad ?? '0'), horasDeLaJornada(tramo.condicion));
     porFecha.set(novedad.fecha, menor(UN_DIA, sumar(porFecha.get(novedad.fecha) ?? CERO, parte)));
@@ -39,33 +37,67 @@ function recargoPorFecha(contexto: ContextoDeCalculo): Map<string, Fraccion> {
   return porFecha;
 }
 
-/** Lo que una planilla aprobada ya contó de esa fecha como asueto o como séptimo de su semana. */
-function yaContado(fecha: string, { entrada }: ContextoDeCalculo): Fraccion {
-  const semana = inicioDeLaSemana(fecha, entrada.fechaAncla);
-  if (entrada.asuetos.some((asueto) => asueto.fecha === fecha) && entrada.yaPagado.asueto.has(semana)) return UN_DIA;
-  const septimo = fecha === finDeLaSemana(semana) ? entrada.yaPagado.septimo.get(semana) : undefined;
-  if (septimo === undefined) return CERO;
-  const divisor = fraccion(entrada.configuracion.septimoDiasDeLaSemana);
-  return menor(UN_DIA, entre(numeroDeTexto(septimo.laborados), divisor));
+/** Lo común por fecha (lo de «descansó otro día» es de un día corriente) y lo trabajado con recargo. */
+function loDe(novedades: readonly NovedadDeCalculo[], contexto: ContextoDeCalculo): LoDeLasFechas {
+  const dias = diasPorFecha(
+    novedades.filter((novedad) => !novedad.descansoMovidoA),
+    contexto.entrada.tramos,
+  );
+  const comun = new Map([...dias].map(([fecha, { cuenta }]) => [fecha, cuenta]));
+  return { comun, recargo: recargoPorFecha(novedades, contexto) };
 }
 
-/** Corrige los días pagados de cada tramo (los que paga la bonificación) para que ninguna fecha cuente dos veces. */
+/** Lo que las planillas aprobadas ya contaron de esa fecha como asueto y como séptimo de su semana. */
+function otorgadoYaPagado(fecha: string, { entrada }: ContextoDeCalculo): Fraccion {
+  const { asuetos, yaPagado, fechaAncla, configuracion } = entrada;
+  const semana = inicioDeLaSemana(fecha, fechaAncla);
+  const asueto = asuetos.find((candidato) => candidato.fecha === fecha);
+  const porAsueto = asueto && yaPagado.asueto.has(semana) ? fraccion(1, asueto.medioDia ? 2 : 1) : CERO;
+  const septimo = yaPagado.septimo.get(semana) ?? yaPagado.septimoEnVacaciones.get(semana);
+  if (fecha !== finDeLaSemana(semana) || septimo === undefined) return porAsueto;
+  const divisor = fraccion(configuracion.septimoDiasDeLaSemana);
+  return sumar(porAsueto, menor(UN_DIA, entre(numeroDeTexto(septimo.laborados), divisor)));
+}
+
+/** Los días que paga la bonificación en una fecha: lo común con lo otorgado sin pasar de uno, o el recargo si es más. */
+const diasDeLaFecha = (comun: Fraccion, otorgado: Fraccion, recargo: Fraccion): Fraccion =>
+  mayor(mayor(comun, menor(UN_DIA, sumar(comun, otorgado))), recargo);
+
+/** Lo que hay que sumar (o quitar) a los días del tramo por esa fecha. */
+function correccionDeLaFecha(
+  fecha: string,
+  { antes, todo, aqui }: { antes: LoDeLasFechas; todo: LoDeLasFechas; aqui: Fraccion },
+  contexto: ContextoDeCalculo,
+): Fraccion {
+  const pagado = otorgadoYaPagado(fecha, contexto);
+  const comunAntes = antes.comun.get(fecha) ?? CERO;
+  const comun = todo.comun.get(fecha) ?? CERO;
+  const corresponde = restar(
+    diasDeLaFecha(comun, sumar(pagado, aqui), todo.recargo.get(fecha) ?? CERO),
+    diasDeLaFecha(comunAntes, pagado, antes.recargo.get(fecha) ?? CERO),
+  );
+  // Los días nuevos anotados y los otorgados ya vienen sumados en el tramo.
+  return restar(corresponde, sumar(restar(comun, comunAntes), aqui));
+}
+
+/**
+ * Corrige los días pagados de cada tramo (los que paga la bonificación) para que ninguna fecha cuente dos veces, ni
+ * dentro de esta planilla ni sumada con lo que ya contaron las aprobadas: lo que cuenta toda la fecha menos lo de ellas.
+ */
 export function unaBonificacionPorFecha(
   contexto: ContextoDeCalculo,
   { diasPagados, otorgados }: { diasPagados: Map<TramoDeCalculo, Fraccion>; otorgados: readonly LineasConDias[] },
 ): void {
-  const comunes = comunPorFecha(contexto);
-  const recargos = recargoPorFecha(contexto);
-  const fechas = new Set([...recargos.keys(), ...otorgados.flatMap((o) => [...o.diasPorFecha.keys()])]);
-  for (const fecha of fechas) {
-    const tramo = tramoDeLaFecha(contexto.entrada.tramos, fecha);
-    if (tramo === undefined) continue;
-    const otorgado = sumaDe(otorgados.map((o) => o.diasPorFecha.get(fecha) ?? CERO));
-    const comun = comunes.get(fecha)?.cuenta ?? CERO;
-    const sobra = menor(otorgado, loQuePasa(sumar(comun, otorgado), UN_DIA));
-    const contado = sumaDe([comun, restar(otorgado, sobra), yaContado(fecha, contexto)]);
-    const falta = loQuePasa(recargos.get(fecha) ?? CERO, contado);
-    const antes = diasPagados.get(tramo) ?? CERO;
-    diasPagados.set(tramo, restar(sumar(antes, falta), sobra));
+  const { yaPagado, tramos } = contexto.entrada;
+  const propias = novedadesPagables(contexto);
+  const antes = loDe(yaPagado.novedades, contexto);
+  const todo = loDe([...yaPagado.novedades, ...propias], contexto);
+  const otorgadas = otorgados.flatMap((o) => [...o.diasPorFecha.keys()]);
+  for (const fecha of new Set([...propias.map((novedad) => novedad.fecha), ...otorgadas])) {
+    const tramo = tramoDeLaFecha(tramos, fecha);
+    if (tramo === undefined || tramo.condicion.tipoDePago === 'sueldo') continue;
+    const aqui = sumaDe(otorgados.map((o) => o.diasPorFecha.get(fecha) ?? CERO));
+    const correccion = correccionDeLaFecha(fecha, { antes, todo, aqui }, contexto);
+    diasPagados.set(tramo, sumar(diasPagados.get(tramo) ?? CERO, correccion));
   }
 }

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   DiasComunesSinResolver,
+  faltaDeLoPagado,
   faltaDelRecargo,
   hayQuePagarConRecargo,
   horasConRecargo,
+  pagadoQueLlevaRecargo,
   parteComun,
 } from './dias-comunes-en-descanso.js';
 
@@ -44,5 +46,20 @@ describe('día común en asueto o descanso', () => {
 
     expect(new DiasComunesSinResolver(pendientes).message).toContain('Ana (08/12/2026)');
     expect(new DiasComunesSinResolver(pendientes).message).toContain('y 2 más');
+  });
+});
+
+describe('lo pagado que lleva recargo', () => {
+  const dia = { clase: 'dias' as const, cantidad: '1.00', parteDelDia: null, pagado: '128.00' };
+  const cajas = { clase: 'unidades' as const, cantidad: '100', parteDelDia: null, pagado: '200.00' };
+
+  it('en un medio asueto aparta la mañana: Q64.00 + Q200.00 llevan recargo y faltan Q132.00', () => {
+    expect(pagadoQueLlevaRecargo([dia, cajas], 'mas_de_medio_dia')).toBe(26_400);
+    expect(faltaDeLoPagado([dia, cajas], 'mas_de_medio_dia', 10_000)).toBe(13_200);
+  });
+
+  it('en un descanso lleva recargo todo lo pagado', () => {
+    expect(pagadoQueLlevaRecargo([dia, cajas], 'si')).toBe(32_800);
+    expect(faltaDeLoPagado([dia], 'si', 10_000)).toBe(6_400);
   });
 });

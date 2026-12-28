@@ -9,13 +9,23 @@ import { CONCEPTO_EN_DESCANSO } from '../../dominio/reglas-de-novedad.js';
 
 type Fila = DiaAnotado & Record<string, unknown>;
 
+/**
+ * Lo que todavía no tomó ninguna planilla y esta pagaría. El finiquito solo mira a quienes liquida: el día de otra persona
+ * del grupo lo resuelve la planilla que lo pague.
+ */
+function libresDe({ id, grupoDePagoId, desde, hasta, aprobada, finiquito }: PlanillaConDias) {
+  if (aprobada) return sql`false`;
+  const deQuien = finiquito
+    ? sql`n.trabajador_id in (select r.trabajador_id from planilla.recibos r where r.planilla_id = ${id}::uuid)`
+    : sql`true`;
+  return sql`n.planilla_id is null and n.grupo_de_pago_id = ${grupoDePagoId}::uuid
+              and n.fecha between ${desde}::date and ${hasta}::date and ${deQuien}`;
+}
+
 /** Bajo la seguridad por empresa, localidad y grupo (RLS): quien aprueba o resuelve ve toda la planilla. */
 export class ConsultasDeDiasComunesDrizzle implements ConsultasDeDiasComunes {
-  async anotados({ id, grupoDePagoId, desde, hasta, aprobada }: PlanillaConDias): Promise<DiaAnotado[]> {
-    const libres = aprobada
-      ? sql`false`
-      : sql`n.planilla_id is null and n.grupo_de_pago_id = ${grupoDePagoId}::uuid
-              and n.fecha between ${desde}::date and ${hasta}::date`;
+  async anotados(planilla: PlanillaConDias): Promise<DiaAnotado[]> {
+    const { id } = planilla;
     const { rows } = await transaccionEnCurso().execute<Fila>(sql`
       select n.id as "novedadId", n.trabajador_id as "trabajadorId", te.nombre_mostrar as nombre, n.fecha::text as fecha,
              n.clase, n.cantidad::text as cantidad, n.parte_del_dia::text as "parteDelDia", n.origen,
@@ -27,7 +37,7 @@ export class ConsultasDeDiasComunesDrizzle implements ConsultasDeDiasComunes {
         join planilla.trabajadores t on t.id = n.trabajador_id
         join terceros.terceros te on te.id = t.tercero_id
        where n.estado = 'vigente' and n.clase in ('dias', 'unidades')
-         and (n.planilla_id = ${id}::uuid or (${libres}))`);
+         and (n.planilla_id = ${id}::uuid or (${libresDe(planilla)}))`);
     return rows;
   }
 

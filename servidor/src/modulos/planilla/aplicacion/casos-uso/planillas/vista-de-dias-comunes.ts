@@ -1,5 +1,5 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { faltaDelRecargo, horasConRecargo } from '../../../dominio/dias-comunes-en-descanso.js';
+import { faltaDeLoPagado, horasConRecargo } from '../../../dominio/dias-comunes-en-descanso.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import { pagaDias } from '../../../dominio/datos-de-planilla.js';
 import { seCorrigeEn, type DiaComunEnDescanso } from '../../dias-comunes-en-descanso.js';
@@ -13,13 +13,13 @@ export function planillaConDias(planilla: Readonly<PropiedadesDePlanilla>): Plan
   const { id, grupoDePagoId, desde, hasta, tipo, estado } = planilla;
   if (!(pagaDias(tipo) || tipo === 'finiquito')) return null;
   if (estado !== 'calculada' && !APROBADA.has(estado)) return null;
-  return { id: id.valor, grupoDePagoId, desde, hasta, aprobada: APROBADA.has(estado) };
+  const finiquito = tipo === 'finiquito';
+  return { id: id.valor, grupoDePagoId, desde, hasta, aprobada: APROBADA.has(estado), finiquito };
 }
 
 /** Lo pagado de menos por una persona y fecha de una planilla aprobada. */
 function diferenciaDe({ anotado, descanso, parte }: DiaComunEnDescanso): string {
-  const pagado = anotado.reduce((suma, dia) => suma + Math.round(Number(dia.pagado) * 100), 0);
-  return deCentavos(faltaDelRecargo(deCentavos(pagado), descanso, parte));
+  return deCentavos(faltaDeLoPagado(anotado, descanso, parte));
 }
 
 const personaDe = (dia: DiaComunEnDescanso, conDiferencia: boolean): PersonaConDiaComunDto => ({

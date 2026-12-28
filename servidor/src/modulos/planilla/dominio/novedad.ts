@@ -225,8 +225,8 @@ export class Novedad extends Entidad<NovedadId> {
     this.propiedades = { ...this.propiedades, descansoMovidoA: fecha };
   }
 
-  /** La hora de lo producido, para que las horas con recargo de un destajo paguen lo producido más su mitad. */
-  conPrecioDeLoProducido(precio: string): void {
+  /** La hora de lo pagado ese día, para que las horas con recargo paguen eso más su mitad. */
+  conPrecioDeLoPagado(precio: string): void {
     this.propiedades = { ...this.propiedades, precio };
   }
 

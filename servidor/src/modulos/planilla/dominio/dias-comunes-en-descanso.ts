@@ -3,7 +3,7 @@
  * (CT arts. 121 y 128). Se guarda, pero la planilla no se aprueba mientras quede alguno. Las horas extra ya llevan su
  * recargo y no se marcan.
  */
-import { aCentavos } from '../../core/compartido/dominio/centavos.js';
+import { aCentavos, deCentavos } from '../../core/compartido/dominio/centavos.js';
 import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 import type { ClaseDeNovedad } from './datos-de-novedad.js';
 import { seTrabajoEnDescanso, type DescansoDelDia } from './dias-de-cuadrilla/descanso-o-asueto.js';
@@ -52,6 +52,34 @@ export const horasConRecargo = (descanso: DescansoDelDia, parte: number, jornada
  */
 export function faltaDelRecargo(pagado: string, descanso: DescansoDelDia, parte: number): number {
   return Math.round((aCentavos(pagado) * parteConRecargo(descanso, parte)) / parte / 2);
+}
+
+/** Un día o unas unidades con lo que la planilla pagó por ellos. */
+export type LoPagadoDelDia = LoAnotadoEnElDia & { pagado: string };
+
+/** El día anotado cuya mañana sigue como día común en un medio asueto; las horas extra y lo demás no cuentan. */
+export const mananaComun = <T extends LoAnotadoEnElDia>(
+  anotado: readonly T[],
+  descanso: DescansoDelDia,
+): T | undefined => (descanso === 'mas_de_medio_dia' ? anotado.find(({ clase }) => clase === 'dias') : undefined);
+
+/** Lo que vale (centavos) el medio día que sigue como común, según lo pagado por ese día anotado. */
+function valorDeLaManana(anotado: readonly LoPagadoDelDia[], descanso: DescansoDelDia): number {
+  const manana = mananaComun(anotado, descanso);
+  return manana ? Math.round((aCentavos(manana.pagado) * MEDIO) / (parteEscrita(manana) || MEDIO)) : 0;
+}
+
+/** Lo pagado (centavos) que corresponde a lo que lleva recargo: todo, menos la mañana de un medio asueto. */
+export function pagadoQueLlevaRecargo(anotado: readonly LoPagadoDelDia[], descanso: DescansoDelDia): number {
+  const total = anotado.reduce((suma, { pagado }) => suma + aCentavos(pagado), 0);
+  return total - valorDeLaManana(anotado, descanso);
+}
+
+/** La diferencia (centavos) de lo pagado como común, con la mañana de un medio asueto aparte. */
+export function faltaDeLoPagado(anotado: readonly LoPagadoDelDia[], descanso: DescansoDelDia, parte: number): number {
+  const conRecargo = pagadoQueLlevaRecargo(anotado, descanso);
+  if (mananaComun(anotado, descanso)) return Math.round(Math.max(0, conRecargo) / 2);
+  return faltaDelRecargo(deCentavos(conRecargo), descanso, parte);
 }
 
 /** Una persona con un día común en asueto o descanso, para el mensaje de la aprobación. */

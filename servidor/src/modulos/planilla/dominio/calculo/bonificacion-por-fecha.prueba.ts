@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { diasDeJornal, entradaDeJornalero, montoDe, novedadDe, reciboDe } from './entrada-de-ejemplo.soporte.js';
 import type { AsuetoDeCalculo, EntradaDeCalculo, NovedadDeCalculo } from './entrada.js';
+import { NADA_PAGADO } from './ya-pagado.js';
 
 /**
  * BONI-1, cuentas a mano: semana del lunes 2 al domingo 8 de marzo de 2026, jornal de Q128.00 (Q16.00 la hora) y
@@ -122,5 +123,60 @@ describe('una bonificación por fecha y el recargo del asueto y del descanso', (
     const recibo = semana(diasDeJornal(6), { aplicadoEnElMes: new Map([['bonificacion_incentivo', 24_000]]) });
 
     expect(montoDe(recibo, 'BONIF_INCENTIVO')).toBe(1000);
+  });
+
+  describe('ordinaria y complementaria suman lo mismo que todo junto', () => {
+    /** Lo que la planilla aprobada deja como ya pagado, tomado de sus líneas. */
+    const pagadoPor = (ordinaria: ReturnType<typeof semana>, novedades: NovedadDeCalculo[]) => {
+      const delTipo = (clave: string) => ordinaria.lineas.filter((linea) => linea.claveDeSistema === clave);
+      return {
+        ...NADA_PAGADO,
+        novedades,
+        septimo: new Map(
+          delTipo('septimo_dia').map((l) => [l.semanaDesde!, { monto: l.monto, laborados: l.cantidad! }]),
+        ),
+        asueto: new Map(delTipo('asueto_pagado').map((l) => [l.semanaDesde!, l.monto])),
+      };
+    };
+
+    function suma(primero: NovedadDeCalculo[], despues: NovedadDeCalculo[], cambios: Partial<EntradaDeCalculo> = {}) {
+      const ordinaria = semana(primero, cambios);
+      const yaPagado = pagadoPor(ordinaria, primero);
+      const complementaria = semana(despues, { ...cambios, complementaria: true, yaPagado });
+      return {
+        junto: Number(semana([...primero, ...despues], cambios).diasPagados),
+        porPartes: Number(ordinaria.diasPagados) + Number(complementaria.diasPagados),
+      };
+    }
+
+    const sabado = diasDeJornal(1, '2026-03-07');
+
+    it('lunes a viernes y domingo con recargo; luego el sábado olvidado: 7 días', () => {
+      const { junto, porPartes } = suma([...diasDeJornal(5), conRecargo('2026-03-08')], sabado);
+
+      expect(junto).toBe(7);
+      expect(porPartes).toBeCloseTo(7, 1);
+    });
+
+    it('solo el domingo con recargo y luego lunes a sábado: 7 días', () => {
+      const { junto, porPartes } = suma([conRecargo('2026-03-08')], diasDeJornal(6));
+
+      expect(junto).toBe(7);
+      expect(porPartes).toBeCloseTo(7, 1);
+    });
+
+    it('asueto en domingo ya pagado; el día olvidado no vuelve a sumar ese domingo', () => {
+      const enDomingo = { asuetos: [asueto('2026-03-08')] };
+
+      const { junto, porPartes } = suma(diasDeJornal(5), sabado, enDomingo);
+
+      expect(porPartes).toBeCloseTo(junto, 1);
+    });
+
+    it('el asueto ya pagado y luego anotado como día común no suma otra', () => {
+      const { junto, porPartes } = suma(diasDeJornal(2), diasDeJornal(1, '2026-03-04'), conAsueto);
+
+      expect(porPartes).toBeCloseTo(junto, 1);
+    });
   });
 });

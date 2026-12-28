@@ -9,6 +9,8 @@ export interface PlanillaConDias {
   hasta: string;
   /** Aprobada: solo lo que ella pagó. Sin aprobar, además lo que todavía no tomó ninguna. */
   aprobada: boolean;
+  /** De lo que no tiene planilla, solo lo de quienes liquida (con recibo en ella). */
+  finiquito: boolean;
 }
 
 /** Un día o unas unidades vigentes, con lo que la planilla pagó por ellos. */
