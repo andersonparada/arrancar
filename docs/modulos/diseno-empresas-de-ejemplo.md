@@ -554,6 +554,10 @@ El total baja porque las ocho semanas aprobadas cuestan menos de lo que se estim
 
 El aguinaldo que pasa de su provisión va al destino de la persona, no a T-1, y antes tampoco se estimaba.
 
+**Desde BONI-1 (2026-12-28).** La bonificación va una vez por fecha. El asueto del 1 de noviembre de 2026 cae en domingo: esa semana paga
+7 días (58.33) y no 8 (66.67) a cada una de las 12 personas, y el mes completa los 250.00 en la última semana (16.68 en vez de 8.34). La planilla suma lo mismo; en
+T-1, cargada para el 21-12-2026, cambia el reparto entre semanas: registrado 149,055.02 y total 164,056.55 (24 centavos más). La tabla de arriba es la anterior.
+
 **El centavo.** La pantalla redondea una sola vez el total de lo pendiente, así que lo que sube un día depende de lo que ya había: en medio asueto son 110.30 (no 110.31) y en día completo 1,764.88 (no 1,764.89). La hoja ahora
 saca la subida igual: estimado de antes más el día, menos el estimado de antes.
 
