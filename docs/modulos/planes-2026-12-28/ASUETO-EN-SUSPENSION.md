@@ -57,3 +57,10 @@ Nada se escala al dueño.
 **Riesgos.** *Pagar dentro:* bajo ante el trabajador; el patrono gasta de más, cotiza un día suspendido y puede haber reparo o choque con el subsidio (certeza baja). *No pagar fuera:* alto: salario adeudado, reclamo y multa de la Inspección. *No pagar dentro:* bajo o medio, más discutible en los días 2 y 3, sin salario ni subsidio.
 
 **Pregunta para el representante:** ¿asueto en los días 2 y 3 de espera? Recomiendo no pagarlo por omisión y mostrar el aviso «asueto dentro de una suspensión: no se paga». **Por confirmar:** art. 30 del 468 y art. 8 del 410 en texto oficial, y criterio escrito de la Inspección.
+
+## Casos raros de la última revisión, anotados sin programar
+
+- El asueto que une dos incapacidades cae en la semana siguiente y quedó sin anotar: con un comienzo anotado tarde se pagaría otro primer día.
+- La ordinaria pagó el asueto como normal y la complementaria anota después una incapacidad que empezó antes: se paga el primer día y no se avisa
+  que el asueto ya se pagó.
+- El asueto puesto en Q0.00 a mano no cuenta como primer día ya pagado; sale con aviso de revisar.
