@@ -3246,3 +3246,9 @@ Pendientes:
 - La pantalla Pendientes conserva sus listas y palabras de hato aunque la empresa solo tenga cerdos.
 - Contador (GA-2): V-E10 y el faltante al cerrar un lote; los avisos fiscales de las bajas son los generales.
 - Que el ganadero coteje razas de cerdo y vea las pantallas; falta el recorrido en celular (GAN-E-c2).
+
+## Huevos y camadas: decisión (2026-12-27)
+
+Plan completo en `docs/modulos/planes-2026-12-26/GAN-HC.md`.
+
+> **Respuesta del representante del usuario (2026-12-27), huevos y camadas.** Primero huevos y después camadas de cerda, apoyados en `movimientos_de_lote`; sustituye lo de §22.6 sobre registro diario, producción y entregas de huevo, retiros por especie y destete. No son para la primera finca: antes va el precio escrito al vender, y lo que falte del Bono 14 va antes de las camadas. «Muertes del día» pasa a «Registro del día» solo si la empresa tiene aves o cerdos. Los huevos llevan existencia por finca, con venta por cartón, docena, unidad o caja, casa, regalo, quebrados y conteo; así se cumple GP-20 = a con otra forma de guardarlo. Vender más de lo anotado avisa. En retiro, y hasta 30 días después (configurable, con motivo), se bloquea lo que pase de lo libre, también un sobrante de conteo, y solo se fuerza con permiso y motivo. Los huevos ajenos van aparte. El galponero anota casa y quebrados sin ver precios. Una aplicación atrasada se acepta aunque el mes esté cerrado, y el balance lo avisa. El alimento de bodega sigue en Suministros. La liga con la factura y los eventos esperan a GA-2. En cerdas entran servicio, diagnóstico, parto a un lote existente, destete de una cerda por captura, anulaciones, pendientes y tres cifras en la ficha. El destete no se cuadra por camada: manda el saldo del lote y nada se ajusta solo. Los lechones no llevan tope propio por ahora. Quien no tenga estas especies no ve cambios. Nada se escaló al dueño, que puede cambiar cualquiera de estos puntos.
