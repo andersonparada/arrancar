@@ -21,6 +21,9 @@ const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
     'La relación laboral ya tiene un finiquito vigente: anule la planilla del finiquito antes de cambiar sus fechas, su causa o su antigüedad.',
   descuento_con_aplicaciones:
     'El descuento ya se aplicó en planillas aprobadas: no se puede editar ni anular, solo terminar.',
+  fecha_en_vacaciones:
+    'Esa persona está de vacaciones en esa fecha: no se le anota trabajo ni otra ausencia. Si el goce está mal, anúlelo primero.',
+  goce_con_finiquito: 'Un finiquito aprobado ya restó ese goce: anule primero el finiquito.',
   novedad_tomada: 'La novedad ya la usa una planilla aprobada o pagada y no se puede cambiar.',
   monto_de_pago_no_cuadra: 'El monto del pago no coincide con el neto de sus recibos.',
   recibo_no_pagable: 'El recibo no se puede pagar: su planilla no está aprobada o el recibo ya no vale.',

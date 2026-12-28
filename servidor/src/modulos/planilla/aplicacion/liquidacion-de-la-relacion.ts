@@ -1,3 +1,4 @@
+import type { Fraccion } from '../dominio/calculo/fraccion.js';
 import { calcularFiniquito } from '../dominio/calculo/finiquito/finiquito.js';
 import { fechasDeNovedades } from '../dominio/calculo/orden-de-descuentos.js';
 import {
@@ -44,6 +45,8 @@ export interface DatosDeLaRelacion {
   aCuentaDeOtras?: readonly NovedadDeFiniquito[];
   /** Los descuentos programados que entran en esta relación (PL-8f); sin ellos solo rigen las novedades. */
   descuentos?: DatosDeDescuentosDelFiniquito | undefined;
+  /** El mínimo diario de la persona a su fecha de fin: las vacaciones no se pagan por debajo. */
+  pisoDeVacaciones?: Fraccion | null;
 }
 
 function conceptoDeSistema(catalogo: readonly ConceptoDeCalculo[], clave: string): ConceptoDeCalculo {
@@ -133,18 +136,19 @@ export function entradaDeLaRelacion(
   relacion: RelacionPorLiquidar,
   datos: {
     contexto: Pick<ContextoDeLiquidacion, 'catalogo' | 'politica' | 'cifras'>;
-    propios: Pick<DatosDeLaRelacion, 'historial' | 'novedades' | 'aCuentaDeOtras'>;
+    propios: Pick<DatosDeLaRelacion, 'historial' | 'novedades' | 'aCuentaDeOtras' | 'pisoDeVacaciones'>;
   },
 ) {
   const { contexto, propios } = datos;
   const delCatalogo = { catalogo: contexto.catalogo, fechaDeFin: relacion.fechaDeFin };
   const suyas = delRecibo(propios.novedades, relacion.fechaDeFin);
   const aCuenta = pagosPorNovedades([...suyas, ...(propios.aCuentaDeOtras ?? [])], delCatalogo);
-  return entradaDeFiniquito(relacion, {
+  const entrada = entradaDeFiniquito(relacion, {
     historial: { ...propios.historial, pagos: [...propios.historial.pagos, ...aCuenta] },
     politica: contexto.politica,
     cifras: contexto.cifras,
   });
+  return propios.pisoDeVacaciones ? { ...entrada, pisoDeVacaciones: propios.pisoDeVacaciones } : entrada;
 }
 
 /**

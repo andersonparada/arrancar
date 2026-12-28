@@ -11,6 +11,14 @@ export const MOTIVOS_DE_AUSENCIA = [
   'suspension_sin_cobertura_igss',
   'permiso_con_goce',
 ] as const;
+/** El motivo del goce de vacaciones (GOCE-1): no se escribe en «Novedades», lo pone «Vacaciones». */
+export const MOTIVO_VACACIONES = 'vacaciones';
+export const MOTIVOS_GUARDADOS = [...MOTIVOS_DE_AUSENCIA, MOTIVO_VACACIONES] as const;
+/**
+ * Cómo se paga un goce: en la planilla de vacaciones; ya cubierto por el sueldo de la semana; o ya pagado antes (venía de
+ * vacaciones al empezar en Arrancar).
+ */
+export const PAGOS_DE_VACACIONES = ['planilla', 'con_su_sueldo', 'ya_pagado'] as const;
 /** `descuentos`: lo que genera Planilla misma al condonar una deuda o reintegrar un descuento (PL-8d, §37.5); `cuadrilla`: el
  * reparto de una jornada (§39.11); `dia_de_cuadrilla`: lo anotado en El día de la cuadrilla (PL-DIA). */
 export const ORIGENES_DE_NOVEDAD = [
@@ -24,7 +32,8 @@ export const ORIGENES_DE_NOVEDAD = [
 export const ESTADOS_DE_NOVEDAD = ['vigente', 'anulada'] as const;
 
 export type ClaseDeNovedad = (typeof CLASES_DE_NOVEDAD)[number];
-export type MotivoDeAusencia = (typeof MOTIVOS_DE_AUSENCIA)[number];
+export type MotivoDeAusencia = (typeof MOTIVOS_GUARDADOS)[number];
+export type PagoDeVacaciones = (typeof PAGOS_DE_VACACIONES)[number];
 export type OrigenDeNovedad = (typeof ORIGENES_DE_NOVEDAD)[number];
 export type EstadoDeNovedad = (typeof ESTADOS_DE_NOVEDAD)[number];
 

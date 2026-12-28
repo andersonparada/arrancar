@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNull, lte, ne, or } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import type { NovedadDeCalculo } from '../../dominio/calculo/entrada.js';
@@ -8,6 +8,9 @@ import { novedades } from './novedades.tablas.js';
 import { planillas } from './planillas.tablas.js';
 
 type Fila = typeof novedades.$inferSelect;
+
+/** El goce de vacaciones no lo toma la ordinaria: se paga en su propia planilla (GOCE-1). */
+const SIN_GOCES = sql`${novedades.motivoDeAusencia} is distinct from 'vacaciones'`;
 
 /** Las novedades de una persona tal como las usa el motor. */
 export interface NovedadesDeLaPersona {
@@ -44,6 +47,7 @@ export async function novedadesPendientes(planilla: PlanillaParaLeer): Promise<F
     .where(
       and(
         eq(novedades.estado, 'vigente'),
+        SIN_GOCES,
         eq(novedades.grupoDePagoId, planilla.grupoDePagoId),
         gte(novedades.fecha, planilla.desde),
         lte(novedades.fecha, planilla.hasta),
@@ -61,6 +65,7 @@ async function previasDe(planilla: PlanillaParaLeer, trabajadorIds: string[]): P
     .where(
       and(
         eq(novedades.estado, 'vigente'),
+        SIN_GOCES,
         inArray(novedades.trabajadorId, trabajadorIds),
         gte(novedades.fecha, sumarDias(planilla.desde, -DIAS_PREVIOS)),
         lte(novedades.fecha, sumarDias(planilla.desde, -1)),
@@ -78,6 +83,7 @@ async function yaTomadasDe(planilla: PlanillaParaLeer, trabajadorIds: string[]):
     .where(
       and(
         eq(novedades.estado, 'vigente'),
+        SIN_GOCES,
         inArray(novedades.trabajadorId, trabajadorIds),
         gte(novedades.fecha, planilla.desde),
         lte(novedades.fecha, planilla.hasta),

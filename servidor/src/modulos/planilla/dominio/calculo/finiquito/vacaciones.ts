@@ -74,6 +74,7 @@ const parametrosDe = (entrada: EntradaDeFiniquito, v: VacacionesCalculadas): Com
     diasPorAnio: entrada.cifras.vacacionesDiasPorAnio,
     mesesDelPromedio: entrada.configuracion.mesesDelPromedioDeVacaciones,
     diasPagados: aTexto(diasPagables(v)),
+    ...(v.diario.subidoAlMinimo === true ? { subidoAlMinimo: true } : {}),
     ...delSaldo,
     ...parametrosDeLaSuspension(entrada, v.ventana),
   };
@@ -97,10 +98,15 @@ function adelantoNoCabe({ adelanto, gozadosDelAnioEnCurso }: RepartoDeVacaciones
   return adelanto.excedeElAnioCumplido || enCurso;
 }
 
-/** Los días suspendidos que se sacaron del promedio y de cuántos, solo si hubo alguno. */
+/** Los días suspendidos y gozados que se sacaron del promedio y de cuántos, solo si hubo alguno. */
 function parametrosDeLaSuspension(entrada: EntradaDeFiniquito, ventana: Periodo): ComputoDeFiniquito['parametros'] {
-  const { dias, suspendidos } = suspensionDeLaVentana(entrada, ventana);
-  return suspendidos === 0 ? {} : { diasSuspendidos: suspendidos, diasDeLaVentana: dias };
+  const { dias, suspendidos, gozados } = suspensionDeLaVentana(entrada, ventana);
+  if (suspendidos === 0 && gozados === 0) return {};
+  return {
+    ...(suspendidos === 0 ? {} : { diasSuspendidos: suspendidos }),
+    ...(gozados === 0 ? {} : { diasDeGoce: gozados }),
+    diasDeLaVentana: dias,
+  };
 }
 
 /** Los días que se pagan: los del año en curso menos los gozados que no cupieron antes, más los de años anteriores. */

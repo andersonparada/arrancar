@@ -1,6 +1,12 @@
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
-import type { DatosDeNovedad, EstadoDeNovedad, OrigenDeNovedad } from './datos-de-novedad.js';
+import {
+  MOTIVO_VACACIONES,
+  type DatosDeNovedad,
+  type EstadoDeNovedad,
+  type OrigenDeNovedad,
+  type PagoDeVacaciones,
+} from './datos-de-novedad.js';
 import {
   NovedadDeUnaCuadrilla,
   NovedadDeUnDescuento,
@@ -9,15 +15,19 @@ import {
   NovedadYaTomada,
 } from './errores-de-novedad.js';
 import { validarNovedad, type LimitesDeNovedad } from './reglas-de-novedad.js';
+import type {
+  DatosDelGoceDeVacaciones,
+  DatosDeMontoDeRevision,
+  DatosDeNovedadDeCuadrilla,
+  DatosDeNovedadDelDia,
+  UbicacionDeNovedad,
+} from './datos-de-novedades-generadas.js';
+
+export type * from './datos-de-novedades-generadas.js';
 
 export type NovedadId = Identificador<'Novedad'>;
 
 /** Dónde cae la novedad: la localidad y el grupo de la condición vigente de la persona en la fecha (alcance). */
-export interface UbicacionDeNovedad {
-  localidadId: string;
-  grupoDePagoId: string;
-}
-
 export interface PropiedadesDeNovedad extends DatosDeNovedad, UbicacionDeNovedad {
   id: NovedadId;
   empresaId: Identificador<'Empresa'>;
@@ -37,6 +47,9 @@ export interface PropiedadesDeNovedad extends DatosDeNovedad, UbicacionDeNovedad
   /** La planilla que la tomó al calcular. */
   planillaId: string | null;
   estado: EstadoDeNovedad;
+  /** Solo en el goce de vacaciones. */
+  diasHabiles?: string | null;
+  pagoDeVacaciones?: PagoDeVacaciones | null;
 }
 
 /** Lo que un monto puesto por un descuento no lleva. */
@@ -53,39 +66,6 @@ const SIN_DIA = { precio: null, parteDelDia: null, parteGarantizada: null, asist
 
 /** Lo que un día o unas unidades del reparto no llevan. */
 const SIN_MONTO = { motivoDeAusencia: null, monto: null, observaciones: null, periodoDePrestacion: null } as const;
-
-export interface DatosDeNovedadDeCuadrilla extends UbicacionDeNovedad {
-  trabajadorId: string;
-  fecha: string;
-  clase: 'dias' | 'unidades';
-  conceptoId: string;
-  cantidad: string;
-  jornadaId: string;
-  asistenteId: string;
-}
-
-export interface DatosDeNovedadDelDia extends UbicacionDeNovedad {
-  trabajadorId: string;
-  fecha: string;
-  clase: 'dias' | 'horas' | 'horas_ordinarias' | 'unidades' | 'horas_en_descanso_o_asueto';
-  conceptoId: string;
-  cantidad: string;
-  precio: string | null;
-  parteDelDia: string | null;
-  parteGarantizada: string | null;
-  asistenciaDelDiaId: string;
-  /** El renglón del que nace o, si no nace de uno, la asistencia. */
-  documentoDeOrigenId: string;
-}
-
-export interface DatosDeMontoDeRevision extends UbicacionDeNovedad {
-  trabajadorId: string;
-  fecha: string;
-  conceptoId: string;
-  monto: string;
-  asistenciaDelDiaId: string;
-  documentoDeOrigenId: string;
-}
 
 /** Una novedad de un trabajador en una fecha. Sus topes van en `reglas-de-novedad.ts`; aquí, su ciclo de vida. */
 export class Novedad extends Entidad<NovedadId> {
@@ -196,6 +176,27 @@ export class Novedad extends Entidad<NovedadId> {
       empresaId,
       origen: 'dia_de_cuadrilla',
       moduloDeOrigen: 'planilla',
+      asistenteId: null,
+      planillaId: null,
+      estado: 'vigente',
+    });
+  }
+
+  /** El goce de vacaciones (GOCE-1): una ausencia cuyos días ya vienen calculados desde su primer día. */
+  static deVacaciones(empresaId: Identificador<'Empresa'>, datos: DatosDelGoceDeVacaciones): Novedad {
+    return new Novedad({
+      ...datos,
+      ...SIN_DIA,
+      clase: 'ausencia',
+      motivoDeAusencia: MOTIVO_VACACIONES,
+      conceptoId: null,
+      monto: null,
+      periodoDePrestacion: null,
+      id: Identificador.nuevo(),
+      empresaId,
+      origen: 'manual',
+      moduloDeOrigen: null,
+      documentoDeOrigenId: null,
       asistenteId: null,
       planillaId: null,
       estado: 'vigente',

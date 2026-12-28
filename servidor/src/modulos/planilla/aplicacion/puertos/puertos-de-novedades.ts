@@ -21,6 +21,8 @@ export interface CondicionDeLaFecha {
   jornada: Jornada;
   horasSemanales: string | null;
   tipoDePago: TipoDePago;
+  /** La relación ya tiene fecha de fin: lo que quede de sus vacaciones se liquida. */
+  relacionTerminada?: boolean;
 }
 
 /** Lo ya registrado de una persona en una fecha, en centésimas de día y de hora (novedades vigentes). */

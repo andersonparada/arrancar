@@ -16,6 +16,9 @@ const SOLO_NACE_DEL_DIA = 'las horas ordinarias salen de lo que se anota cada d�
 const ES_PRESTACION_DE_LEY = (concepto: InformacionDeConcepto) =>
   concepto.naturaleza === 'aguinaldo' || concepto.naturaleza === 'bono_14';
 
+const ES_DE_VACACIONES = (concepto: InformacionDeConcepto) =>
+  concepto.naturaleza === 'vacaciones_gozadas' || concepto.naturaleza === 'vacaciones_compensadas';
+
 /** Los embargos van en Descuentos, uno por orden judicial: por naturaleza, nunca por código, y también si ya estaba asignado. */
 const MOTIVO_DE_EMBARGO = 'los embargos se registran en Descuentos, con su orden judicial';
 
@@ -33,6 +36,7 @@ export function motivoDeNoAsignar(concepto: InformacionDeConcepto, yaEstaba: boo
   if (LO_CALCULA_EL_MOTOR(concepto)) {
     return 'lo calcula el motor de la planilla: no se asigna';
   }
+  if (ES_DE_VACACIONES(concepto)) return 'las vacaciones se registran como goce, con sus días';
   if (!yaEstaba && ES_PRESTACION_DE_LEY(concepto)) {
     return 'se paga con novedades de monto por período de prestación: no se asigna a una condición';
   }

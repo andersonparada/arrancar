@@ -19,7 +19,8 @@ export interface Novedad {
   grupoDePagoId: string;
   fecha: string;
   clase: ClaseDeNovedad;
-  motivoDeAusencia: MotivoDeAusencia | null;
+  /** «vacaciones» es un goce: se registra aparte y no se ofrece al capturar. */
+  motivoDeAusencia: MotivoDeAusencia | 'vacaciones' | null;
   conceptoId: string | null;
   cantidad: string | null;
   monto: string | null;

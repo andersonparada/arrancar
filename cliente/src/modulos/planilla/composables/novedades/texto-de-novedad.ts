@@ -14,6 +14,7 @@ const NOMBRES_DE_CLASE = {
 /** Lo que dice una novedad en una lista: «Horas extra · 2», «Falta · Permiso sin goce de sueldo»… */
 export function textoDeNovedad(novedad: Novedad, formatearNumero: (valor: string | null) => string): string {
   const clase = NOMBRES_DE_CLASE[novedad.clase];
+  if (novedad.motivoDeAusencia === 'vacaciones') return 'Vacaciones';
   if (novedad.clase === 'ausencia')
     return `${clase} · ${MOTIVOS_DE_AUSENCIA[novedad.motivoDeAusencia ?? 'injustificada']}`;
   const cifra = novedad.clase === 'monto' ? novedad.monto : novedad.cantidad;

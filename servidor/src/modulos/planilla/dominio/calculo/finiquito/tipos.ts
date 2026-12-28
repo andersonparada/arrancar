@@ -1,3 +1,4 @@
+import type { Fraccion } from '../fraccion.js';
 import type { AvisoDeRecibo } from '../salida.js';
 
 /**
@@ -28,6 +29,8 @@ export interface ReciboHistorico {
   baseOrdinaria: number;
   /** Salario ordinario y extraordinario (base del promedio de las vacaciones), centavos. */
   baseVacaciones: number;
+  /** Lo pagado por goce de vacaciones en el recibo: está en la base ordinaria y no en la de vacaciones. */
+  gozado?: number;
 }
 
 /** Lo que ya se pagó del aguinaldo o del Bono 14 de un período, por cualquier relación de la cadena. */
@@ -76,10 +79,19 @@ export interface SaldoInicialDeFiniquito {
   diasSuspendidosDesdeJul?: string | null;
 }
 
-/** Vacaciones gozadas pagadas en un recibo (fecha de fin del recibo y días). */
+/**
+ * Vacaciones gozadas o compensadas. Las de un recibo traen solo su fecha de fin y sus días; las del goce registrado, además,
+ * su primer día, y `dias` son los hábiles.
+ */
 export interface GoceDeVacaciones {
   hasta: string;
   dias: string;
+  /** Primer día del goce: con él se decide si resta, aunque el goce termine después del cese. */
+  desde?: string;
+  /** Sus días calendario no cuentan en el promedio (su salario no está en la base). */
+  saleDeLaVentana?: boolean;
+  /** Ya estaba descontado antes de empezar en Arrancar: no resta del derecho. */
+  noRestaDelDerecho?: boolean;
 }
 
 /** Qué se presume del período anterior de aguinaldo y Bono 14 cuando falta prueba de si se pagó (`planilla.finiquito.periodo_anterior`). */
@@ -167,6 +179,8 @@ export interface EntradaDeFiniquito {
   provisionado: Readonly<Record<PrestacionDeFiniquito, number>>;
   configuracion: ConfiguracionDeFiniquito;
   cifras: CifrasDeFiniquito;
+  /** El salario mínimo diario de la persona, en centavos: las vacaciones no se pagan por debajo (CT art. 103). */
+  pisoDeVacaciones?: Fraccion;
 }
 
 export type MetodoDeComputo = 'salario_vigente' | 'promedio' | 'doceava';

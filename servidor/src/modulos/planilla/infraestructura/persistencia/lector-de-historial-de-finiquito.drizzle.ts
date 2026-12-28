@@ -9,6 +9,7 @@ import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calcu
 import { lista, pendientesParaFiniquito, type Fila } from './pendientes-para-finiquito.js';
 import { anotarAnotaciones } from './anotaciones-para-finiquito.js';
 import { leerSaldosParaFiniquito } from './lector-de-saldos-para-finiquito.js';
+import { leerGoces } from './consultas-de-goces.drizzle.js';
 import { recibos } from './recibos.tablas.js';
 import { RepositorioDeProvisionesDrizzle } from './repositorio-de-provisiones.drizzle.js';
 import type {
@@ -24,6 +25,24 @@ const historialVacio = (): HistorialDeLaPersona => ({
   provisiones: [],
 });
 
+async function anotarGoces(historiales: Map<string, HistorialDeLaPersona>): Promise<void> {
+  for (const fila of await leerGoces([...historiales.keys()])) {
+    historiales.get(String(fila['trabajador_id']))?.goces.push(goceDe(fila));
+  }
+}
+
+/** Los días de una línea de vacaciones; las que pagan un goce registrado ya se cuentan por el goce. */
+function goceDeLaLinea(fila: Fila): { hasta: string; dias: string; relacionId: string } | null {
+  const naturaleza = fila['naturaleza'];
+  const deVacaciones = naturaleza === 'vacaciones_gozadas' || naturaleza === 'vacaciones_compensadas';
+  if (!deVacaciones || fila['de_un_goce'] === true) return null;
+  return {
+    hasta: String(fila['periodo_hasta']),
+    dias: String(fila['cantidad'] ?? '0'),
+    relacionId: String(fila['relacion_id']),
+  };
+}
+
 const reciboHistorico = (fila: Fila) => ({
   relacionId: String(fila['relacion_id']),
   ...(fila['tramos_cubiertos'] !== null && {
@@ -33,6 +52,16 @@ const reciboHistorico = (fila: Fila) => ({
   hasta: String(fila['periodo_hasta']),
   baseOrdinaria: aCentavos(String(fila['base_ordinaria'])),
   baseVacaciones: aCentavos(String(fila['base_vacaciones'])),
+  ...(Number(fila['gozado']) > 0 && { gozado: aCentavos(String(fila['gozado'])) }),
+});
+
+/** El goce registrado: sus días hábiles restan del derecho y, salvo que lo cubra el sueldo, sale del promedio. */
+const goceDe = (fila: Fila) => ({
+  desde: String(fila['primer_dia']),
+  hasta: String(fila['ultimo_dia']),
+  dias: String(fila['dias_habiles']),
+  saleDeLaVentana: fila['pago'] !== 'con_su_sueldo',
+  noRestaDelDerecho: fila['pago'] === 'ya_pagado',
 });
 
 /**
@@ -88,6 +117,7 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
       porPersona.set(id, [...(porPersona.get(id) ?? []), fila]);
     }
     await this.anotarPorPersona(resultado, porPersona);
+    await anotarGoces(resultado);
     await this.anotarProvisionado(planillaId, { resultado, relacionIds });
     await anotarAnotaciones(resultado);
     return resultado;
@@ -176,9 +206,8 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
       if (naturaleza === 'aguinaldo' || naturaleza === 'bono_14') {
         destino.pagos.push({ ...pagoDeLaLinea(fila, naturaleza), hasta, relacionId });
       }
-      if (naturaleza === 'vacaciones_gozadas' || naturaleza === 'vacaciones_compensadas') {
-        destino.goces.push({ hasta, dias: String(fila['cantidad'] ?? '0'), relacionId });
-      }
+      const goce = goceDeLaLinea(fila);
+      if (goce !== null) destino.goces.push(goce);
       const movimiento = MOVIMIENTO_DE_PROVISION[naturaleza];
       if (movimiento !== undefined) {
         const monto = aCentavos(String(fila['monto']));

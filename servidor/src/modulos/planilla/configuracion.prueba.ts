@@ -56,6 +56,8 @@ describe('configuración de Planilla', () => {
         'planilla.finiquito.dias_para_pagar',
         'planilla.prestaciones.tolerar_ultimo_mes_del_periodo',
         'planilla.vacaciones.empresa_agricola_art_134',
+        'planilla.vacaciones.goce_partido',
+        'planilla.vacaciones.diario_tras_aumento',
         'planilla.provisiones.indemnizacion_en_contratos_a_plazo',
         'planilla.contabilidad.detalle_de_sueldos_por_pagar',
         'planilla.contabilidad.registrar_provisiones',

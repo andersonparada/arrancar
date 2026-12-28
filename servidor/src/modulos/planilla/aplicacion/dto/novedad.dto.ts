@@ -1,3 +1,4 @@
+import type { PagoDeVacaciones } from '../../dominio/datos-de-novedad.js';
 import type {
   ClaseDeNovedad,
   EstadoDeNovedad,
@@ -32,6 +33,9 @@ export interface NovedadDto {
   jornadaDeCuadrillaId: string | null;
   /** Solo al registrarla: algo que conviene revisar y no impidió guardarla. */
   aviso?: string;
+  /** Solo en el goce de vacaciones. */
+  diasHabiles?: string | null;
+  pagoDeVacaciones?: PagoDeVacaciones | null;
 }
 
 /** Lo que se escribe de una novedad; la planilla, si la hay, pone el grupo y el período contra los que se revisa. */

@@ -46,6 +46,7 @@ export class ConsultasDeNovedadesDrizzle implements ConsultasDeNovedades {
         jornada: condiciones.jornada,
         horasSemanales: condiciones.horasSemanales,
         tipoDePago: condiciones.tipoDePago,
+        relacionTerminada: sql<boolean>`${relacionesLaborales.fechaDeFin} is not null`,
       })
       .from(condiciones)
       .innerJoin(relacionesLaborales, eq(relacionesLaborales.id, condiciones.relacionId))

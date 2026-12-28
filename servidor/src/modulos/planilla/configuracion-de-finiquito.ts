@@ -89,4 +89,24 @@ export const configuracionDeFiniquito: DefinicionConfiguracion[] = [
     publica: false,
     auditada: false,
   }),
+  definirConfiguracion({
+    clave: 'planilla.vacaciones.goce_partido',
+    descripcion:
+      'Vacaciones partidas (CT art. 136): con «pedir_motivo» (predeterminado) desde la segunda parte del año se escribe el motivo; con «impedir_tercera», además, no se admite una tercera.',
+    esquema: z.enum(['pedir_motivo', 'impedir_tercera']),
+    predeterminado: 'pedir_motivo',
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.vacaciones.diario_tras_aumento',
+    descripcion:
+      'El salario de un día de vacaciones de quien no tiene sueldo fijo, tras un aumento: el promedio de la ley (predeterminado, con aviso) o el mayor entre el promedio y lo pactado hoy. Nunca baja del salario mínimo.',
+    esquema: z.enum(['promedio', 'el_mayor']),
+    predeterminado: 'promedio',
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
 ];

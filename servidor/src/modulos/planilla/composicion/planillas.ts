@@ -74,6 +74,7 @@ import { rutasDeLasLaboresSinPlanilla } from './labores-sin-planilla.js';
 import { controladorDeNovedades } from './novedades.js';
 import { rutasDeNovedadesEnExcelComponidas } from './novedades-excel.js';
 import { controlDePrestaciones, rutasDeAvisosDelPago } from './prestaciones.js';
+import { rutasDelGoceDeVacaciones } from './vacaciones.js';
 
 /** Raíz de composición de las planillas y sus novedades: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDeLasPlanillas(): FastifyPluginAsyncZod {
@@ -91,6 +92,7 @@ export function rutasDeLasPlanillas(): FastifyPluginAsyncZod {
     await app.register(rutasDeJornadas);
     await app.register(rutasDeNovedadesEnExcelComponidas(planillas));
     await app.register(rutasDeAvisosDelPago());
+    await app.register(rutasDelGoceDeVacaciones());
   };
 }
 
@@ -101,6 +103,7 @@ const calculadorDeFiniquito = (conceptos: LectorDeConceptosDeCalculoDrizzle) =>
     historial: new LectorDeHistorialDeFiniquitoDrizzle(),
     conceptos,
     cifras: lectorDeCifras,
+    localidades: new DepartamentosDeLocalidadesDrizzle(),
     politicas: new PoliticasDeFiniquitoEnConfiguracion(),
     datosPatronales: new RepositorioDeDatosPatronalesDrizzle(),
     descuentos: new ArmadorDeDescuentosDelFiniquito({

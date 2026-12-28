@@ -1352,6 +1352,20 @@
       "when": 1798452870876,
       "tag": "0192_goce0_saldos_para_finiquito",
       "breakpoints": true
+    },
+    {
+      "idx": 193,
+      "version": "7",
+      "when": 1798455084552,
+      "tag": "0193_goce1_vacaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 194,
+      "version": "7",
+      "when": 1798455091974,
+      "tag": "0194_goce1_funciones",
+      "breakpoints": true
     }
   ]
 }

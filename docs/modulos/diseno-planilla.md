@@ -1556,7 +1556,8 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **ENERO-2** | **Hecho (2026-12-28).** Quien se va y vuelve en el mismo período y el destajo suspendido. Ver «ENERO-2 hecho» | backend | ENERO-1 | — |
 | **ENERO-3** | **Hecho (2026-12-28).** Vacaciones del finiquito con días suspendidos. Ver «ENERO-3 hecho» | backend y frontend | ENERO-2 | — |
 | **GOCE-0** | **Hecho (2026-12-28).** Días de vacaciones ya gozados por adelantado en el saldo inicial (pantalla, Excel, constancia y resta en el finiquito). **Antes del primer día.** Ver «GOCE-0 hecho» | backend y frontend | ENERO-3 | — |
-| GOCE-1 · GOCE-2 | **Pendientes.** Goce con fechas, planilla propia y constancia (antes del primer goce y del primer finiquito de quien haya gozado) · correcciones, reporte de saldos y avisos (después de arrancar) | backend y frontend | GOCE-0 | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
+| **GOCE-1a** | **Hecho (2026-12-28).** Datos, dominio, finiquito y las rutas de calcular y registrar el goce; por ahora solo «con su sueldo». Ver «GOCE-1a hecho» | backend | GOCE-0 | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
+| GOCE-1b · GOCE-2 | **Pendientes.** Planilla propia del goce, ordinaria que salta sus días, provisión, pantallas y constancia (antes del primer goce y del primer finiquito de quien haya gozado) · correcciones, reporte de saldos y avisos (después de arrancar) | backend y frontend | GOCE-0 | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
 | PL-20c-1 · PL-20c-2 · PL-20d | Planilla de Bono 14, servidor (abril) y pantalla (mayo) · aguinaldo por mitades, período en la provisión y liberación del sobrante (antes de noviembre) | varios | PL-20b | ídem |
 
 **ISR-MES (2026-12-26): cuatro restos de «Corregir el pago», con el dictamen del contador.** Decisiones:
@@ -17604,6 +17605,31 @@ así). Una planilla que termina el 26 o 27 de junio toma el corte de 2026: todo 
 
 **Pendientes.** GOCE-1 y GOCE-2. En la finca, preguntar al cargar si alguien tiene días adelantados, está de vacaciones o
 sale en las primeras semanas. Ver la ventana en pantalla.
+
+### GOCE-1a hecho (2026-12-28)
+
+**Qué quedó.** El goce es una novedad de ausencia con motivo «vacaciones» (primer día, días calendario, días hábiles y forma
+de pago; sin `dias_trabajados`). `POST /planilla/vacaciones/calcular` muestra días, regreso, saldo, parte, cruces, avisos y,
+con `planilla.montos.ver`, el diario y el total; `POST /planilla/vacaciones` lo registra (permiso
+`planilla.novedades.crear`, auditado) y se anula como cualquier novedad. Disparadores impiden trabajo u otra ausencia en sus
+días (incluida la cuadrilla) y anular un goce que un finiquito aprobado ya restó. El monto suelto en «Vacaciones gozadas» no
+entra con la relación vigente, ni el de compensadas fuera del finiquito. El finiquito resta los hábiles una vez, por el primer
+día del goce, saca sus fechas de la ventana (G) y no baja del salario mínimo. Migraciones `0193` y `0194`.
+
+**Decisiones.**
+
+- **Solo se registra «con su sueldo»** (sueldo fijo y ordinaria aprobada de todos sus días). La ordinaria aún no salta los
+  días del goce: «planilla» y «ya pagado» responden `goce_pendiente_de_planilla` hasta GOCE-1b, que amplía
+  `pagosDisponibles` en `composicion/vacaciones.ts`.
+- El goce «con su sueldo» no sale de la ventana del promedio; «ya pagado» no resta del derecho.
+- El diario no se redondea; se redondea el total de cada tramo (un tramo por cambio de mínimo).
+- El mínimo del finiquito es el de la fecha de fin, según la última condición.
+- El motivo de la segunda parte y del sábado libre va en observaciones.
+
+**Pendientes (GOCE-1b y siguientes).** Planilla de vacaciones y ordinaria que salte los días del goce (incluido
+`pagos_ya_restados_por_otras`, lo por pagar y el asueto pegado al goce); provisión y cuadratura de «con su sueldo»; pantallas
+y constancia con firma o huella (hasta entonces, constancia en papel); «bajar el mínimo con motivo» no se ofrece; devolver
+días de «ya pagado» (GOCE-2).
 
 ### ENERO-3 hecho (2026-12-28)
 

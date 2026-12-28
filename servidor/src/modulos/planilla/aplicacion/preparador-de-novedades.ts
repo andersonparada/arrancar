@@ -10,6 +10,7 @@ import {
   PagoDeUnaPlanillaCerrada,
   TrabajadorSinCondicionEnLaFecha,
 } from '../dominio/errores-de-novedad.js';
+import { MontoDeVacaciones } from '../dominio/errores-de-vacaciones.js';
 import { Novedad } from '../dominio/novedad.js';
 import { diasDelPeriodo } from '../dominio/periodos-de-planilla.js';
 import type { PropiedadesDePlanilla } from '../dominio/planilla.js';
@@ -59,7 +60,7 @@ export class PreparadorDeNovedades {
     if (solicitud.clase === 'monto' && !contexto.vista.verMontos) throw new MontosSinPermiso();
     const condicion = await this.condicion(solicitud, contexto);
     const datos = datosDe(solicitud);
-    await this.revisarConcepto(datos);
+    await this.revisarConcepto(datos, { condicion, contexto });
     if (datos.clase === CLASE_EN_DESCANSO) {
       const enElLote = (contexto.acumulado.get(llaveDelLote(datos))?.enDescanso ?? 0) > 0;
       await exigirTrabajoEnDescanso(this.descansos, datos, { enElLote, hoy: await contexto.hoy() });
@@ -86,11 +87,15 @@ export class PreparadorDeNovedades {
     return condicion;
   }
 
-  private async revisarConcepto(datos: DatosDeNovedad): Promise<void> {
+  private async revisarConcepto(
+    datos: DatosDeNovedad,
+    { condicion, contexto }: { condicion: CondicionDeLaFecha; contexto: ContextoDeNovedad },
+  ): Promise<void> {
     if (datos.conceptoId === null) return exigirPeriodoDeLaPrestacion(datos, null);
     const concepto = await this.consultas.concepto(datos.conceptoId);
     if (!concepto) throw new RecursoNoEncontrado('El concepto');
     exigirConceptoDeLaClase(datos.clase, concepto);
+    exigirQueNoSeanVacaciones(concepto.naturaleza, { condicion, planilla: contexto.planilla });
     exigirPeriodoDeLaPrestacion(datos, concepto);
   }
 
@@ -121,6 +126,20 @@ function errorDeFechaFueraDelPeriodo(solicitud: SolicitudDeNovedad, planilla: Re
   return solicitud.clase === 'monto' && solicitud.fecha < planilla.desde
     ? new PagoDeUnaPlanillaCerrada()
     : new NovedadFueraDelPeriodo();
+}
+
+/**
+ * Las vacaciones no se venden con la relación vigente ni se pagan sin sus días (CT art. 133): el monto suelto de gozadas
+ * solo entra con la relación terminada, y el de compensadas, en un finiquito.
+ * @throws MontoDeVacaciones
+ */
+function exigirQueNoSeanVacaciones(
+  naturaleza: string | undefined,
+  { condicion, planilla }: { condicion: CondicionDeLaFecha; planilla: ContextoDeNovedad['planilla'] },
+): void {
+  const vendeGozadas = naturaleza === 'vacaciones_gozadas' && condicion.relacionTerminada !== true;
+  const compensaFuera = naturaleza === 'vacaciones_compensadas' && planilla?.tipo !== 'finiquito';
+  if (vendeGozadas || compensaFuera) throw new MontoDeVacaciones();
 }
 
 /** Los días laborados son de quien cobra por día: a quien tiene sueldo ya se le pagan por el período. */

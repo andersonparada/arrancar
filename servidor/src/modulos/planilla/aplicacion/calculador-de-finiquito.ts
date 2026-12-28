@@ -29,7 +29,7 @@ import type {
   RelacionPorLiquidar,
 } from './puertos/puertos-de-finiquito.js';
 import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../../core/compartido/dominio/fecha-local.js';
-import type { LectorDeCifras } from './lector-de-cifras.js';
+import { conPisosDeVacaciones, type FuentesDelPiso } from './pisos-del-finiquito.js';
 import type { ArmadorDeDescuentosDelFiniquito } from './armador-de-descuentos-del-finiquito.js';
 import type { PoliticasDeDescuentosDelFiniquito } from './puertos/puertos-de-descuentos-del-finiquito.js';
 import type { RepositorioDeDatosPatronales } from './puertos/repositorio-de-datos-patronales.js';
@@ -48,11 +48,10 @@ export interface ReciboDelFiniquitoPorRecalcular {
   posteriores: readonly string[];
 }
 
-export interface DependenciasDelCalculadorDeFiniquito {
+export interface DependenciasDelCalculadorDeFiniquito extends FuentesDelPiso {
   relaciones: LectorDeRelacionesPorLiquidar;
   historial: LectorDeHistorialDeFiniquito;
   conceptos: LectorDeConceptosDeCalculo;
-  cifras: Pick<LectorDeCifras, 'parametro'>;
   politicas: PoliticasDeFiniquito;
   datosPatronales: Pick<RepositorioDeDatosPatronales, 'obtener'>;
   /** Mide los descuentos programados de cada persona (PL-8f). */
@@ -172,7 +171,6 @@ export class CalculadorDeFiniquito {
     };
   }
 
-  /** Lo propio de cada relación que se liquida: su historial, sus novedades de monto y sus descuentos. */
   private async propios(
     planilla: PlanillaParaLeer,
     datos: {
@@ -196,7 +194,7 @@ export class CalculadorDeFiniquito {
       for (const relacion of turno)
         propios.set(relacion.relacionId, propioDe(relacion, { leidos, novedades, descuentos, deOtras }));
     }
-    return propios;
+    return conPisosDeVacaciones(this.dependencias, { relaciones: liquidables, propios });
   }
 
   private async separarConAvisos(

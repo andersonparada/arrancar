@@ -48,7 +48,11 @@ export const hayAniosSinHistorial = (entrada: EntradaDeFiniquito, anteriores: An
 /** Los días de vacaciones gozados (o ya compensados) con recibo desde la fecha dada. */
 export function diasGozadosDesde(entrada: EntradaDeFiniquito, desde: string): Fraccion {
   return entrada.goces
-    .filter(({ hasta }) => hasta >= desde && hasta <= entrada.fechaDeFin)
+    .filter((goce) => goce.noRestaDelDerecho !== true)
+    .filter((goce) => {
+      const fecha = goce.desde ?? goce.hasta;
+      return fecha >= desde && fecha <= entrada.fechaDeFin;
+    })
     .reduce((suma, { dias }) => sumar(suma, numeroDeTexto(dias)), CERO);
 }
 

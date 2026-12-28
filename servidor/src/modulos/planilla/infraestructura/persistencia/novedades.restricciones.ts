@@ -3,8 +3,9 @@ import { check, index, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core
 import {
   CLASES_DE_NOVEDAD,
   ESTADOS_DE_NOVEDAD,
-  MOTIVOS_DE_AUSENCIA,
+  MOTIVOS_GUARDADOS,
   ORIGENES_DE_NOVEDAD,
+  PAGOS_DE_VACACIONES,
 } from '../../dominio/datos-de-novedad.js';
 
 type Columnas = Record<
@@ -14,6 +15,8 @@ type Columnas = Record<
   | 'clase'
   | 'motivoDeAusencia'
   | 'conceptoId'
+  | 'diasHabiles'
+  | 'pagoDeVacaciones'
   | 'cantidad'
   | 'monto'
   | 'periodoDePrestacion'
@@ -32,6 +35,12 @@ type Columnas = Record<
 >;
 
 const lista = (valores: readonly string[]) => sql.raw(valores.map((valor) => `'${valor}'`).join(', '));
+
+/** Los goces vigentes de una persona. */
+const indiceDeGoces = (t: Columnas) =>
+  index('novedades_goces_idx')
+    .on(t.trabajadorId, t.fecha)
+    .where(sql`${t.motivoDeAusencia} = 'vacaciones' and ${t.estado} = 'vigente'`);
 
 /** La idempotencia de lo que llega de otro módulo y los índices de las consultas por persona, planilla y grupo. */
 export function indicesDeNovedad(t: Columnas) {
@@ -53,6 +62,7 @@ export function indicesDeNovedad(t: Columnas) {
     index('novedades_asistencia_del_dia_idx')
       .on(t.asistenciaDelDiaId)
       .where(sql`${t.asistenciaDelDiaId} is not null`),
+    indiceDeGoces(t),
     index('novedades_planilla_idx')
       .on(t.planillaId)
       .where(sql`${t.planillaId} is not null`),
@@ -67,7 +77,7 @@ export function reglasDeNovedad(t: Columnas) {
     check('novedades_estado_valido', sql`${t.estado} in (${lista(ESTADOS_DE_NOVEDAD)})`),
     check(
       'novedades_motivo_valido',
-      sql`(${t.clase} = 'ausencia') = (${t.motivoDeAusencia} is not null) and (${t.motivoDeAusencia} is null or ${t.motivoDeAusencia} in (${lista(MOTIVOS_DE_AUSENCIA)}))`,
+      sql`(${t.clase} = 'ausencia') = (${t.motivoDeAusencia} is not null) and (${t.motivoDeAusencia} is null or ${t.motivoDeAusencia} in (${lista(MOTIVOS_GUARDADOS)}))`,
     ),
     check('novedades_concepto_segun_clase', sql`(${t.clase} = 'ausencia') = (${t.conceptoId} is null)`),
     check(
@@ -78,8 +88,28 @@ export function reglasDeNovedad(t: Columnas) {
       'novedades_periodo_de_prestacion_valido',
       sql`${t.periodoDePrestacion} is null or (${t.clase} = 'monto' and extract(day from ${t.periodoDePrestacion}) = 1 and extract(month from ${t.periodoDePrestacion}) in (7, 12))`,
     ),
+    ...reglasDelGoce(t),
     ...reglasDeOrigen(t),
     ...reglasDelDia(t),
+  ];
+}
+
+/** El goce de vacaciones: días calendario enteros (hasta 60) en `cantidad`, los hábiles y cómo se paga. */
+function reglasDelGoce(t: Columnas) {
+  const esGoce = sql`coalesce(${t.motivoDeAusencia} = 'vacaciones', false)`;
+  return [
+    check(
+      'novedades_goce_completo',
+      sql`(${t.diasHabiles} is not null) = ${esGoce} and (${t.pagoDeVacaciones} is not null) = ${esGoce}`,
+    ),
+    check(
+      'novedades_pago_de_vacaciones_valido',
+      sql`${t.pagoDeVacaciones} is null or ${t.pagoDeVacaciones} in (${lista(PAGOS_DE_VACACIONES)})`,
+    ),
+    check(
+      'novedades_dias_del_goce_validos',
+      sql`not ${esGoce} or (${t.cantidad} between 1 and 60 and ${t.cantidad} = trunc(${t.cantidad}) and ${t.diasHabiles} between 0 and ${t.cantidad})`,
+    ),
   ];
 }
 

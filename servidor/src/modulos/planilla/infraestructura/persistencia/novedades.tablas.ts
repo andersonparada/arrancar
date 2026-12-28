@@ -8,6 +8,7 @@ import type {
   EstadoDeNovedad,
   MotivoDeAusencia,
   OrigenDeNovedad,
+  PagoDeVacaciones,
 } from '../../dominio/datos-de-novedad.js';
 import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
 import { esquemaPlanilla } from './esquema-planilla.tablas.js';
@@ -34,6 +35,9 @@ export const novedades = esquemaPlanilla.table(
     fecha: date({ mode: 'string' }).notNull(),
     clase: text().$type<ClaseDeNovedad>().notNull(),
     motivoDeAusencia: text().$type<MotivoDeAusencia>(),
+    /** Solo en el goce de vacaciones (motivo `vacaciones`): lo que resta del derecho y cómo se paga. */
+    diasHabiles: numeric({ precision: 5, scale: 2 }),
+    pagoDeVacaciones: text().$type<PagoDeVacaciones>(),
     conceptoId: uuid(),
     /** Dos decimales; los días que nacen de El día de la cuadrilla, hasta cuatro (un disparador lo ajusta). */
     cantidad: numeric(),

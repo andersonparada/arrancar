@@ -7,7 +7,7 @@ import type { EntradaDeFiniquito, ReciboHistorico, RelacionEnCadena, TramoDeRela
 export type BaseDelHistorial = 'baseOrdinaria' | 'baseVacaciones' | 'extraordinario';
 
 const valorDe = (recibo: ReciboHistorico, base: BaseDelHistorial): number =>
-  base === 'extraordinario' ? recibo.baseVacaciones - recibo.baseOrdinaria : recibo[base];
+  base === 'extraordinario' ? recibo.baseVacaciones - (recibo.baseOrdinaria - (recibo.gozado ?? 0)) : recibo[base];
 
 /** Los días con la fecha actual de su relación: la de quien se fue los corta. Sin saber de cuál es, quedan enteros. */
 function diasDeSuRelacion(
