@@ -1,7 +1,12 @@
 import { expect } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import type { CuentaDePrueba } from './soporte/escenarios.js';
-import { RUTA_DE_PLANILLAS, crearPlanillaDeLaSemana, novedadDeDias } from './planilla-planillas.soporte.js';
+import {
+  RUTA_DE_PLANILLAS,
+  crearPlanillaDeLaSemana,
+  novedadDeDias,
+  fechasHabiles,
+} from './planilla-planillas.soporte.js';
 import type { EscenarioDePlanilla } from './planilla-planillas.soporte.js';
 import { darCuentaBancaria } from './planilla-pagos.soporte.js';
 import { altaDeTrabajador, nuevaPersona } from './planilla-trabajadores.soporte.js';
@@ -54,12 +59,8 @@ export async function planillaDeDosLocalidades(
 ): Promise<PlanillaDeDosLocalidades> {
   const { dos, semana, aprobador } = datos;
   const planilla = await crearPlanillaDeLaSemana(cuenta, dos.escenario, semana);
-  const lunes = new Date(Date.UTC(2026, 2, 2 + 7 * semana));
   const novedades = [dos.trabajadorA, dos.trabajadorB].flatMap((trabajadorId) =>
-    [0, 1, 2, 3, 4].map((dia) => ({
-      ...novedadDeDias(dos.escenario, new Date(lunes.getTime() + dia * 86_400_000).toISOString().slice(0, 10)),
-      trabajadorId,
-    })),
+    fechasHabiles(semana).map((fecha) => ({ ...novedadDeDias(dos.escenario, fecha), trabajadorId })),
   );
   await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/novedades`, { novedades });
   expect((await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/calcular`, {})).estado).toBe(200);

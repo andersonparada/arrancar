@@ -2,7 +2,12 @@ import { expect } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { usarEntornoApi } from './soporte/entorno-api.js';
 import { prepararContabilidadDePlanilla, type ContabilidadDePlanilla } from './contabilidad-planilla.soporte.js';
-import { RUTA_DE_PLANILLAS, crearPlanillaDeLaSemana, novedadDeDias } from './planilla-planillas.soporte.js';
+import {
+  RUTA_DE_PLANILLAS,
+  crearPlanillaDeLaSemana,
+  novedadDeDias,
+  fechasHabiles,
+} from './planilla-planillas.soporte.js';
 import { altaDeTrabajador } from './planilla-trabajadores.soporte.js';
 
 /** Dos semanas de marzo de 2026: la relación de la primera termina el 6 y la segunda empieza el 9. */
@@ -35,9 +40,7 @@ export async function terminar(contabilidad: ContabilidadDePlanilla, fechaDeFin:
 export async function ordinaria(contabilidad: ContabilidadDePlanilla, n: number): Promise<string> {
   const { cuenta, escenario, aprobador } = contabilidad;
   const planilla = await crearPlanillaDeLaSemana(cuenta, escenario, n);
-  const novedades = [0, 1, 2, 3, 4].map((dia) =>
-    novedadDeDias(escenario, new Date(Date.UTC(2026, 2, 2 + 7 * n + dia)).toISOString().slice(0, 10)),
-  );
+  const novedades = fechasHabiles(n).map((fecha) => novedadDeDias(escenario, fecha));
   await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/novedades`, { novedades });
   await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/calcular`, {});
   const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/aprobar`, MOTIVO);

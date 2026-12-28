@@ -44,6 +44,33 @@ export interface PrestacionDeMas {
   pagado?: string;
 }
 
+/** Una persona con un día común anotado en asueto o descanso. */
+export interface PersonaEnDescanso {
+  trabajadorId: string;
+  nombre: string;
+  /** Las horas que se pagarían con recargo. */
+  horas: string;
+  medioAsueto: boolean;
+  /** Lo anotado en una jornada o en El día se corrige allí. */
+  seCorrigeEn: 'jornada' | 'dia' | null;
+  /** En una planilla aprobada, lo pagado de menos; solo a quien ve montos. */
+  diferencia?: string;
+}
+
+export interface FechaEnDescanso {
+  fecha: string;
+  esAsueto: boolean;
+  personas: PersonaEnDescanso[];
+}
+
+export interface ArregloDeDiasEnDescanso {
+  accion: 'pagar_con_recargo' | 'no_trabajo' | 'descanso_otro_dia';
+  fecha: string;
+  motivo: string;
+  personas: { trabajadorId: string; horas: string | null }[];
+  otroDia?: string;
+}
+
 /** Lo que se dice de una planilla calculada antes de aprobarla. */
 export interface RevisionDeLaPlanilla {
   diasSinAnotar: { cuadrillas: CuadrillaSinAnotar[]; personas: PersonaSinAnotar[] };
@@ -54,6 +81,8 @@ export interface RevisionDeLaPlanilla {
   prestacionesDeMas?: PrestacionDeMas[];
   exigeMotivoPrestacionDeMas?: boolean;
   localidadesSinDepartamento: { id: string; nombre: string; personas: number }[];
+  /** Impiden aprobar; en una aprobada, lo que se pagó sin recargo. */
+  diasEnDescanso?: FechaEnDescanso[];
 }
 
 export type DatosDeAprobacionConDias = DatosDeAprobacion & {
@@ -67,6 +96,12 @@ export class ApiRevisionDePlanilla {
 
   obtener(planillaId: string) {
     return this.http.obtener<RevisionDeLaPlanilla>(`/planilla/planillas/${planillaId}/revision`);
+  }
+
+  /** Resuelve el día común de varias personas; la planilla vuelve a borrador. */
+  resolverDiasEnDescanso(planillaId: string, arreglo: ArregloDeDiasEnDescanso) {
+    const ruta = `/planilla/planillas/${planillaId}/dias-en-descanso`;
+    return this.http.crear<{ resueltas: number }>(ruta, arreglo);
   }
 }
 

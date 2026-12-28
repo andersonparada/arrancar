@@ -71,6 +71,19 @@ async function calculada(n: number, cuantos: number) {
   return { id: planilla.id, recibo };
 }
 
+async function ajustarBonificacion(
+  planillaId: string,
+  recibo: { id: string; lineas: { id: string; codigo: string }[] },
+  monto: string,
+) {
+  const linea = recibo.lineas.find(({ codigo }) => codigo === 'BONIF_INCENTIVO')!;
+  const respuesta = await cuenta.propietario.patch(
+    `${RUTA_DE_PLANILLAS}/${planillaId}/recibos/${recibo.id}/lineas/${linea.id}`,
+    { monto, motivo: 'Para probar el tope del mes' },
+  );
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+}
+
 /** La suma en quetzales de las líneas del concepto (el jornal lleva una línea por día), o `sin línea`. */
 function montoDe(recibo: { lineas: { codigo: string; monto: string }[] }, codigo: string): string {
   const lineas = recibo.lineas.filter((linea) => linea.codigo === codigo);
@@ -94,12 +107,17 @@ describe('caso de referencia: una semana de jornal', () => {
 describe('topes del mes entre planillas (aplicadoEnElMes)', () => {
   it('la bonificación de la cuarta semana de marzo se limita a lo que falta de los Q250 del mes', async () => {
     const recibos = [];
-    for (const n of [0, 1, 2, 3]) recibos.push((await calculada(n, 7)).recibo);
+    for (const n of [0, 1, 2, 3]) {
+      const { id, recibo } = await calculada(n, 7);
+      recibos.push(recibo);
+      // Siete fechas son Q58.33 (BONI-1): se ajusta la primera para que las tres sumen Q200.01 y la cuarta tope.
+      if (n === 0) await ajustarBonificacion(id, recibo, '83.35');
+    }
 
-    expect(recibos.slice(0, 3).map((r) => montoDe(r, 'BONIF_INCENTIVO'))).toEqual(['66.67', '66.67', '66.67']);
+    expect(recibos.slice(0, 3).map((r) => montoDe(r, 'BONIF_INCENTIVO'))).toEqual(['58.33', '58.33', '58.33']);
     expect(montoDe(recibos[3], 'BONIF_INCENTIVO')).toBe('49.99');
     expect(recibos[3].devengado).toBe('929.99');
-    expect(recibos[0].diasPagados).toBe('8.00');
+    expect(recibos[0].diasPagados).toBe('7.00');
   });
 
   it('recalcular una planilla no cuenta sus propios recibos como lo aplicado del mes', async () => {

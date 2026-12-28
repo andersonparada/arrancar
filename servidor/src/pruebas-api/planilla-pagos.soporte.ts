@@ -8,6 +8,7 @@ import {
   crearPlanillaDeLaSemana,
   novedadDeDias,
   type EscenarioDePlanilla,
+  fechasHabiles,
 } from './planilla-planillas.soporte.js';
 
 export const RUTA_DE_PAGOS = '/api/planilla/pagos';
@@ -44,10 +45,7 @@ export async function planillaAprobada(
 ): Promise<PlanillaAprobada> {
   const { escenario, semana, aprobador } = datos;
   const planilla = await crearPlanillaDeLaSemana(cuenta, escenario, semana);
-  const lunes = new Date(Date.UTC(2026, 2, 2 + 7 * semana));
-  const novedades = [0, 1, 2, 3, 4].map((dia) =>
-    novedadDeDias(escenario, new Date(lunes.getTime() + dia * 86_400_000).toISOString().slice(0, 10)),
-  );
+  const novedades = fechasHabiles(semana).map((fecha) => novedadDeDias(escenario, fecha));
   await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/novedades`, { novedades });
   const calculada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/calcular`, {});
   expect(calculada.estado, JSON.stringify(calculada.cuerpo)).toBe(200);
