@@ -9035,6 +9035,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-28 — ASU-EMP (asuetos de la empresa).** No se pagaban: ahora entran en el cálculo, el séptimo, la
   bonificación y el finiquito por la misma función que usa el panel; uno ya usado no se elimina y lo aprobado sin él avisa
   lo que faltó. Migraciones `0222` a `0227` de Planilla (las tres últimas, correcciones de la revisión). Detalle en `docs/modulos/planes-2026-12-28/ASUETO-TRABAJADO.md`.
+- **2026-12-28 — ASU-PROM (tres errores de dinero de QA-15).** El asueto se paga con el promedio de todo el salario de las
+  fechas que cuentan; «Se pagó de menos» resta lo ya pagado; un recargo en un día que volvió a ser común impide aprobar y
+  se vuelve día común con un botón. Lo aprobado no se recalcula. Migración `0228` de Planilla. Detalle en
+  `docs/modulos/planes-2026-12-28/ASUETO-TRABAJADO.md`.
 - **2026-12-28 — ALTA-CERO (correcciones de QA-13).** «Conceptos de caja» ya no depende de «Caja con turnos»; la hoja de
   alta «empieza de cero» se corrigió y se recorrió entera (con IVA general, maíz y animales por «Venta con factura»);
   arreglos de avisos (traslape de usos, selectores vacíos, venta de servicios, lechones, diagnósticos del mismo día,
