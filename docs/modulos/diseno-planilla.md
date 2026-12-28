@@ -17513,6 +17513,10 @@ La columna «Hoy da» es la de antes de PL-20a.
 - La cadena son la relación, las anteriores que siguen en su antigüedad y las posteriores que la heredaron.
 - Los recibos desde el día siguiente al corte valen también para la ventana de las vacaciones.
 - La segunda mitad del aguinaldo de 2026 queda en la guía como salida manual.
+- Los días suspendidos del saldo son enteros (formulario, Excel y dominio); uno guardado con decimales cuenta el día
+  completo en el motor.
+- En la cuota mínima del IGSS, el período que cruza el inicio de la empresa cuenta desde ese día (y el mínimo, solo esos
+  días, también el mensual), salvo que su planilla se haya aprobado completa; los anteriores al inicio no se esperan.
 
 **Pendientes.**
 - Un asueto no pagado entre dos tramos suspendidos no se une (el dictamen lo pide; el motor del promedio no lee asuetos).

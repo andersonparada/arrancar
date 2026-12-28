@@ -51,10 +51,11 @@ describe('los días que entran en el mes', () => {
 
   it('faltan planillas si alguien seguía en la empresa al terminar una semana sin aprobar', () => {
     const aprobados = periodosDelMes(semanal, '2027-03-01').map((periodo) => ({ grupoId: 'g1', ...periodo }));
-    expect(faltanPlanillasDelMes([semanal], aprobados, '2027-03-01')).toBe(false);
-    expect(faltanPlanillasDelMes([semanal], aprobados.slice(1), '2027-03-01')).toBe(true);
+    const corte = (hechos: typeof aprobados) => ({ mes: '2027-03-01', aprobados: hechos, inicioDeLaEmpresa: null });
+    expect(faltanPlanillasDelMes([semanal], corte(aprobados))).toBe(false);
+    expect(faltanPlanillasDelMes([semanal], corte(aprobados.slice(1)))).toBe(true);
     const salio = { ...semanal, relaciones: [{ desde: '2026-01-05', hasta: '2027-03-03' }] };
-    expect(faltanPlanillasDelMes([salio], aprobados.slice(1), '2027-03-01')).toBe(false);
+    expect(faltanPlanillasDelMes([salio], corte(aprobados.slice(1)))).toBe(false);
   });
 });
 

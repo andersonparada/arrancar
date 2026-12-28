@@ -22,6 +22,7 @@ import { PrepararDeclaracion } from '../aplicacion/casos-uso/declaraciones/prepa
 import { DeclaracionesControlador } from '../http/declaraciones.controlador.js';
 import { rutasDeDeclaraciones } from '../http/declaraciones.rutas.js';
 import { IsrRetenidoControlador } from '../http/isr-retenido.controlador.js';
+import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { OrdenesABancosEnMediador } from '../infraestructura/ordenes-a-bancos-en-mediador.js';
 import { ConsultasDeDeclaracionesDrizzle } from '../infraestructura/persistencia/consultas-de-declaraciones.drizzle.js';
 import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
@@ -56,6 +57,7 @@ function dependenciasDeDeclaraciones(): DependenciasDeDeclaraciones {
       consultas: new ConsultasDeLaCuotaMinimaDrizzle(),
       cifras: lectorDeCifras,
       politicas,
+      cargaInicial: new CargaInicialEnMediador(),
     }),
     ajustes: new RepositorioDeAjustesMinimosDrizzle(),
     unidadDeTrabajo: compartidas.unidadDeTrabajo,

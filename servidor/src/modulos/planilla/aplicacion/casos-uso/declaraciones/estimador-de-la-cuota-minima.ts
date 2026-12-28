@@ -9,18 +9,20 @@ import {
 import type {
   AjusteDePersona,
   BaseMinimaPorPeriodo,
-  PeriodoAprobado,
   PersonaDelMes,
 } from '../../../dominio/declaraciones/datos-de-la-cuota-minima.js';
 import {
+  contadaDesde,
   diasDe,
   faltanPlanillasDelMes,
   periodosAprobadosDe,
-  periodosDelMes,
+  periodosEsperados,
+  type CorteDelMes,
 } from '../../../dominio/declaraciones/periodos-del-mes.js';
 import { ultimoDiaDelMes } from '../../../dominio/periodos-de-planilla.js';
 import type { MinimoDeLey } from '../../../dominio/salario-minimo.js';
 import type { LectorDeCifras } from '../../lector-de-cifras.js';
+import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 import type { ConsultasDeLaCuotaMinima, PoliticasDeLaCuotaMinima } from '../../puertos/puertos-de-la-cuota-minima.js';
 
 /** El estimado de un mes: el detalle por persona y, si el mes está completo, lo que suma. */
@@ -46,26 +48,27 @@ interface DependenciasDelEstimador {
   consultas: ConsultasDeLaCuotaMinima;
   cifras: Pick<LectorDeCifras, 'parametro' | 'salarioMinimo' | 'circunscripcionDe'>;
   politicas: PoliticasDeLaCuotaMinima;
+  cargaInicial: CargaInicial;
 }
 
-interface Comun {
-  mes: string;
+interface Comun extends CorteDelMes {
   base: BaseMinimaPorPeriodo;
   tasas: string[];
-  aprobados: readonly PeriodoAprobado[];
   parcial: boolean;
 }
 
 /**
  * En el mes en curso, semana y catorcena cuentan las planillas aprobadas; mensual y quincenal salen solo con el mes
- * completo. `null` deja fuera a la persona.
+ * completo. `null` deja fuera a la persona, igual que un mes entero anterior al inicio de la empresa.
  */
-function periodosDelEstimado(persona: PersonaDelMes, { mes, parcial, aprobados }: Comun) {
-  if (!parcial) return periodosDelMes(persona, mes);
-  const hechos = periodosAprobadosDe(persona, aprobados, mes);
+function periodosDelEstimado(persona: PersonaDelMes, comun: Comun) {
+  const esperados = periodosEsperados(persona, comun);
+  if (esperados.length === 0) return null;
+  if (!comun.parcial) return esperados;
+  const hechos = periodosAprobadosDe(persona, comun);
   const porSemanas = persona.periodicidad === 'semanal' || persona.periodicidad === 'catorcenal';
   if (hechos.length === 0) return null;
-  return porSemanas || hechos.length === periodosDelMes(persona, mes).length ? hechos : null;
+  return porSemanas || hechos.length === esperados.length ? hechos : null;
 }
 
 /**
@@ -79,12 +82,12 @@ export class EstimadorDeLaCuotaMinima {
   async estimar(operador: Operador, pedido: PedidoDeEstimado): Promise<EstimadoDelMes> {
     const { consultas, politicas } = this.dependencias;
     const { personas, periodos } = await consultas.delMes(pedido.mes);
-    const completo =
-      !pedido.parcial && pedido.planillasSinAprobar === 0 && !faltanPlanillasDelMes(personas, periodos, pedido.mes);
+    const { fechaDeInicio } = await this.dependencias.cargaInicial.obtener(operador);
+    const corte: CorteDelMes = { mes: pedido.mes, aprobados: periodos, inicioDeLaEmpresa: fechaDeInicio };
+    const completo = !pedido.parcial && pedido.planillasSinAprobar === 0 && !faltanPlanillasDelMes(personas, corte);
     const comun: Comun = {
-      mes: pedido.mes,
+      ...corte,
       parcial: pedido.parcial,
-      aprobados: periodos,
       base: await politicas.baseMinimaPorPeriodo(operador),
       tasas: await this.tasas(pedido.mes),
     };
@@ -113,7 +116,9 @@ export class EstimadorDeLaCuotaMinima {
     const estimadas: AjusteDePersona[] = [];
     for (const persona of personas) {
       const periodos = periodosDelEstimado(persona, comun);
-      if (periodos) estimadas.push(await this.estimarUna(persona, comun, diasDe(periodos)));
+      if (!periodos) continue;
+      const desdeElPrimero = contadaDesde(persona, periodosEsperados(persona, comun)[0]!.desde);
+      estimadas.push(await this.estimarUna(desdeElPrimero, comun, diasDe(periodos)));
     }
     return estimadas;
   }

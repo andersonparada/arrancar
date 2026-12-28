@@ -1,4 +1,10 @@
-import { periodoQueContiene, sumarDias, ultimoDiaDelMes, type Periodo } from '../periodos-de-planilla.js';
+import {
+  desdeElInicio,
+  periodoQueContiene,
+  sumarDias,
+  ultimoDiaDelMes,
+  type Periodo,
+} from '../periodos-de-planilla.js';
 import type { PeriodoAprobado, PersonaDelMes, TramoDeRelacion } from './datos-de-la-cuota-minima.js';
 
 /**
@@ -32,27 +38,48 @@ export const enRelacion = (relaciones: readonly TramoDeRelacion[], dia: string):
 const estaAprobado = (aprobados: readonly PeriodoAprobado[], grupoId: string, periodo: Periodo): boolean =>
   aprobados.some((uno) => uno.grupoId === grupoId && uno.desde === periodo.desde && uno.hasta === periodo.hasta);
 
+/** El mes que se declara, con las planillas ya aprobadas y el día de inicio de la empresa en el sistema. */
+export interface CorteDelMes {
+  mes: string;
+  aprobados: readonly PeriodoAprobado[];
+  inicioDeLaEmpresa: string | null;
+}
+
+/**
+ * Los períodos del mes que la persona debe tener en el sistema: los anteriores al inicio de la empresa se pagaron fuera y
+ * el que lo cruza empieza ese día (PL-20a), salvo que su planilla se haya aprobado completa.
+ */
+export function periodosEsperados(persona: PersonaDelMes, corte: CorteDelMes): Periodo[] {
+  const { mes, aprobados, inicioDeLaEmpresa } = corte;
+  return periodosDelMes(persona, mes).flatMap((periodo) => {
+    if (estaAprobado(aprobados, persona.grupoId, periodo)) return [periodo];
+    if (inicioDeLaEmpresa !== null && periodo.hasta < inicioDeLaEmpresa) return [];
+    return [desdeElInicio(periodo, inicioDeLaEmpresa)];
+  });
+}
+
+/** La persona con sus relaciones contadas desde ese día: así el mínimo no cubre lo que se pagó fuera del sistema. */
+export function contadaDesde(persona: PersonaDelMes, desde: string): PersonaDelMes {
+  const relaciones = persona.relaciones
+    .filter(({ hasta }) => hasta === null || hasta >= desde)
+    .map((tramo) => (tramo.desde < desde ? { ...tramo, desde } : tramo));
+  return { ...persona, relaciones };
+}
+
 /** Los períodos del mes de la persona que ya tienen su planilla aprobada. */
-export function periodosAprobadosDe(
-  persona: PersonaDelMes,
-  aprobados: readonly PeriodoAprobado[],
-  mes: string,
-): Periodo[] {
-  return periodosDelMes(persona, mes).filter((periodo) => estaAprobado(aprobados, persona.grupoId, periodo));
+export function periodosAprobadosDe(persona: PersonaDelMes, corte: CorteDelMes): Periodo[] {
+  return periodosEsperados(persona, corte).filter((periodo) => estaAprobado(corte.aprobados, persona.grupoId, periodo));
 }
 
 /**
  * Si falta alguna planilla del mes: un período en cuyo último día alguien del grupo seguía en la empresa y que no tiene
  * planilla ordinaria aprobada (a quien salió antes lo cubre su finiquito).
  */
-export function faltanPlanillasDelMes(
-  personas: readonly PersonaDelMes[],
-  aprobados: readonly PeriodoAprobado[],
-  mes: string,
-): boolean {
+export function faltanPlanillasDelMes(personas: readonly PersonaDelMes[], corte: CorteDelMes): boolean {
   return personas.some((persona) =>
-    periodosDelMes(persona, mes).some(
-      (periodo) => enRelacion(persona.relaciones, periodo.hasta) && !estaAprobado(aprobados, persona.grupoId, periodo),
+    periodosEsperados(persona, corte).some(
+      (periodo) =>
+        enRelacion(persona.relaciones, periodo.hasta) && !estaAprobado(corte.aprobados, persona.grupoId, periodo),
     ),
   );
 }
