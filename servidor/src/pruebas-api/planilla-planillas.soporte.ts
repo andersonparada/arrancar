@@ -26,6 +26,20 @@ export function semana(n: number): { desde: string; hasta: string } {
   return { desde: lunes.toISOString().slice(0, 10), hasta: domingo.toISOString().slice(0, 10) };
 }
 
+/** Los asuetos de ley de marzo de 2026 a marzo de 2027: un día común anotado en ellos no deja aprobar (BONI-1). */
+const ASUETOS = new Set([
+  ...['2026-04-02', '2026-04-03', '2026-05-01', '2026-06-29', '2026-09-15', '2026-10-19'],
+  ...['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01'],
+]);
+
+/** Del lunes al viernes de la semana `n`, sin los asuetos: lo que se puede anotar como día común y aprobar. */
+export function fechasHabiles(n: number): string[] {
+  const lunes = Date.parse(semana(n).desde);
+  return [0, 1, 2, 3, 4]
+    .map((dia) => new Date(lunes + dia * 86_400_000).toISOString().slice(0, 10))
+    .filter((fecha) => !ASUETOS.has(fecha));
+}
+
 /** La semana del escenario (`semana(n)`) que cubre hoy en Guatemala, sea del año que sea. */
 export function semanaDeHoy(): number {
   const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guatemala' }).format(new Date());

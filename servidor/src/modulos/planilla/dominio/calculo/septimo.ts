@@ -136,7 +136,9 @@ function pagarLaSemana(inicio: string, { contexto, devengado, pagado, cuenta, re
   const divisor = contexto.entrada.configuracion.septimoDiasDeLaSemana;
   const datos = { monto, origen: 'sistema', base, valor: String(divisor), cantidad: aTexto(acreditados) } as const;
   resultado.lineas.push(lineaDe(contexto.conceptoDeSistema('septimo_dia'), { ...datos, semanaDesde: inicio }));
-  sumarDiasAlTramo(resultado, tramo, diasQueFaltan(septimo.dias, yaPagado, divisor));
+  const dias = diasQueFaltan(septimo.dias, yaPagado, divisor);
+  sumarDiasAlTramo(resultado, tramo, dias);
+  resultado.diasPorFecha.set(finDeLaSemana(inicio), dias);
 }
 
 /**

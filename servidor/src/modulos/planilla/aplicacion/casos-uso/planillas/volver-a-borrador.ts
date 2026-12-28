@@ -1,8 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { proyectarMontosDePlanilla, type PlanillaDto, type VistaDeMontos } from '../../dto/planilla.dto.js';
-import { planillaParaLeerDe } from '../../calculador-de-planilla.js';
 import { exigirAlcanceCompleto, exigirMontos, type DependenciasDeCalculo } from './dependencias-de-calculo.js';
-import { planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
+import { planillaParaModificar } from './dependencias-de-planillas.js';
+import { devolverABorrador } from './devolver-a-borrador.js';
 
 export class VolverABorrador {
   constructor(private readonly dependencias: DependenciasDeCalculo) {}
@@ -15,22 +15,12 @@ export class VolverABorrador {
    */
   ejecutar(operador: Operador, datos: { planillaId: string; vista: VistaDeMontos }): Promise<PlanillaDto> {
     exigirMontos(datos.vista);
-    const { unidadDeTrabajo, planillas, consultas, auditoria, recibos, aprobacion } = this.dependencias;
+    const { unidadDeTrabajo, planillas, consultas, aprobacion } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const planilla = await planillaParaModificar(planillas, datos.planillaId);
       planilla.exigirCalculada();
       await exigirAlcanceCompleto(aprobacion, datos.planillaId);
-      const anterior = await consultas.obtener(datos.planillaId);
-      await recibos.reemplazar(planillaParaLeerDe(planilla.instantanea()), { recibos: [], novedadIds: [] });
-      planilla.volverABorrador();
-      await planillas.guardar(planilla);
-      await auditoria.registrar({
-        recurso: RECURSO_DE_PLANILLAS,
-        registroId: datos.planillaId,
-        accion: 'corregir',
-        anterior,
-        motivo: 'Vuelta a borrador',
-      });
+      await devolverABorrador(this.dependencias, planilla, 'Vuelta a borrador');
       return proyectarMontosDePlanilla(await consultas.obtener(datos.planillaId), datos.vista);
     });
   }

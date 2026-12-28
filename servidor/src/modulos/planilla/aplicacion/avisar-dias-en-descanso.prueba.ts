@@ -14,10 +14,16 @@ const avisar = async (...novedades: NovedadDto[]) =>
   (await avisarDiasEnDescanso(descansos as DescansosDeLaPersona, novedades)).map(({ aviso }) => aviso);
 
 describe('días escritos a mano en descanso o asueto', () => {
-  it('avisa que se pagan sin recargo y manda al trabajo en descanso', async () => {
-    const [aviso] = await avisar(novedad('dias', '2026-12-27'));
-    expect(aviso).toContain('El 27/12/2026');
-    expect(aviso).toContain('Trabajo en descanso o asueto');
+  it('avisa que se guardó y que la planilla no se aprueba hasta resolverlo, también con unidades', async () => {
+    const [dia, unidades] = await avisar(novedad('dias', '2026-12-27'), novedad('unidades', '2026-12-27', '100'));
+    expect(dia).toContain('El 27/12/2026');
+    expect(dia).toContain('no se aprueba hasta resolverlo');
+    expect(unidades).toBe(dia);
+  });
+
+  it('en medio asueto avisa del día entero', async () => {
+    const [aviso] = await avisar(novedad('dias', '2026-12-24', '1'));
+    expect(aviso).toContain('El 24/12/2026');
   });
 
   it('no avisa en un día común, en la mañana del medio asueto ni con otra clase', async () => {

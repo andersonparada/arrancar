@@ -1548,6 +1548,13 @@
       "when": 1798480991540,
       "tag": "0220_pl_20c2_relaciones_por_persona",
       "breakpoints": true
+    },
+    {
+      "idx": 221,
+      "version": "7",
+      "when": 1798488387263,
+      "tag": "0221_boni1_dias_en_descanso",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,7 @@ import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { planillaExistente } from './dependencias-de-planillas.js';
 import { datosIncompletosDe } from './revision-de-datos-incompletos.js';
 import { personasSinIgssDe } from './revision-sin-igss.js';
+import { planillaConDias, porFecha } from './vista-de-dias-comunes.js';
 
 export class VerRevisionDeLaPlanilla {
   constructor(private readonly dependencias: DependenciasDeCalculo) {}
@@ -23,12 +24,21 @@ export class VerRevisionDeLaPlanilla {
         personasSinIgss: await personasSinIgssDe(this.dependencias, planilla),
         exigeMotivoSinIgss: politica.exigirMotivoSinIgss,
         localidadesSinDepartamento: await aprobacion.localidadesSinDepartamento(planillaId),
+        diasEnDescanso: await this.diasEnDescanso(planilla, vista.verMontos),
         prestacionesDeMas: await this.prestacionesDeMas(operador, planilla, vista.verMontos),
         exigeMotivoPrestacionDeMas: politica.exigirMotivoPrestacionDeMas,
         datosIncompletos: await datosIncompletosDe(this.dependencias, planilla),
         exigeMotivoDatosIncompletos: politica.exigirMotivoDatosIncompletos,
       };
     });
+  }
+
+  /** Los días comunes en asueto o descanso: por resolver o, en una aprobada, lo que se pagó sin recargo. */
+  private async diasEnDescanso(propiedades: Readonly<PropiedadesDePlanilla>, verMontos: boolean) {
+    const planilla = planillaConDias(propiedades);
+    if (!planilla) return [];
+    const dias = await this.dependencias.diasComunes.de(planilla);
+    return porFecha(dias, { conDiferencia: planilla.aprobada && verMontos });
   }
 
   /** Las cifras, solo a quien ve montos. Solo de una planilla por aprobar. */

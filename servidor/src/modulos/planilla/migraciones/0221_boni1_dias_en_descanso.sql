@@ -1,0 +1,3 @@
+ALTER TABLE "planilla"."novedades" DROP CONSTRAINT "novedades_precio_valido";--> statement-breakpoint
+ALTER TABLE "planilla"."novedades" ADD COLUMN "descanso_movido_a" date;--> statement-breakpoint
+ALTER TABLE "planilla"."novedades" ADD CONSTRAINT "novedades_precio_valido" CHECK ("planilla"."novedades"."precio" is null or ("planilla"."novedades"."precio" > 0 and (("planilla"."novedades"."origen" = 'dia_de_cuadrilla' and "planilla"."novedades"."clase" in ('dias', 'horas', 'horas_ordinarias', 'unidades', 'horas_en_descanso_o_asueto')) or ("planilla"."novedades"."origen" = 'manual' and "planilla"."novedades"."clase" = 'horas_en_descanso_o_asueto'))));

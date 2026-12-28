@@ -1,26 +1,27 @@
-import { aCentavos } from '../../core/compartido/dominio/centavos.js';
-import { seTrabajoEnDescanso } from '../dominio/dias-de-cuadrilla/descanso-o-asueto.js';
+import { esDeDiaComun, hayQuePagarConRecargo, parteComun } from '../dominio/dias-comunes-en-descanso.js';
 import type { NovedadDto } from './dto/novedad.dto.js';
 import type { DescansosDeLaPersona } from './puertos/puertos-de-novedades.js';
 
 const conBarras = (fecha: string): string => fecha.split('-').reverse().join('/');
 
-/** Los días escritos a mano no llevan recargo: el pago del descanso o asueto trabajado se anota con su propia clase. */
+/** Lo anotado como día común no lleva recargo: se guarda, y la planilla no se aprueba hasta resolverlo (BONI-1). */
 const avisoDe = (fecha: string): string =>
-  `El ${conBarras(fecha)} es de descanso o asueto y los días anotados así se pagan sin recargo. Si se trabajó, anule esa novedad y anótelo como «Trabajo en descanso o asueto» (Código de Trabajo, arts. 126 a 128).`;
+  `El ${conBarras(fecha)} es de descanso o asueto y lo trabajado se paga además con 50 % más (Código de Trabajo, arts. 121 y 128). Quedó guardado: la planilla se calcula, pero no se aprueba hasta resolverlo allí.`;
 
-/** Marca las novedades de días que caen en el descanso o asueto de su persona; no impide guardarlas. */
+/** Marca los días y las unidades que caen en el descanso o asueto de su persona; no impide guardarlos. */
 export async function avisarDiasEnDescanso(
-  descansos: DescansosDeLaPersona,
+  descansos: Pick<DescansosDeLaPersona, 'descansoDe'>,
   novedades: NovedadDto[],
 ): Promise<NovedadDto[]> {
   const revisadas: NovedadDto[] = [];
   for (const novedad of novedades) {
-    const { clase, trabajadorId, fecha, cantidad } = novedad;
-    const enDescanso =
-      clase === 'dias' &&
-      seTrabajoEnDescanso(await descansos.descansoDe(trabajadorId, fecha), aCentavos(cantidad ?? '0'));
-    revisadas.push(enDescanso ? { ...novedad, aviso: avisoDe(fecha) } : novedad);
+    const enDescanso = esDeDiaComun(novedad.clase) && (await pideRecargo(descansos, novedad));
+    revisadas.push(enDescanso ? { ...novedad, aviso: avisoDe(novedad.fecha) } : novedad);
   }
   return revisadas;
+}
+
+async function pideRecargo(descansos: Pick<DescansosDeLaPersona, 'descansoDe'>, novedad: NovedadDto) {
+  const descanso = await descansos.descansoDe(novedad.trabajadorId, novedad.fecha);
+  return hayQuePagarConRecargo(descanso, parteComun([novedad], descanso));
 }

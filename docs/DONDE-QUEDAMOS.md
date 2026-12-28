@@ -30,9 +30,9 @@ decisiones e investigación con Opus).
   `planes-2026-12-28/INSTALACION-LOCAL-Y-NUBE.md`. La finca de su papá va **en la nube** y sin contrato;
   los demás clientes firman antes de instalar. **En marcha** (`inst-11-y-12.js`): INST-11, avisos del servidor (`t_inst11`), e INST-12n, copia diaria a
   otro proveedor (`t_inst12`): los dos antes del primer cliente. INST-9, 10, 13 y 14, antes del primer cliente con servidor propio.
-- **14:00:** unidos en `union-c`, sin publicar: SEP-1, SEP-2, PL-20c-1, PL-20c-2 (Planilla hasta `0220`), camadas de cerda con su cierre (Ganadería
-  `0037` y `0038`), PLANTILLA-FINCA-2, INST-11 e INST-12n. Revisión y pruebas de lo tocado en verde; falta la suite **s76**, que espera solo a BONI-1
-  (`boni-1.js`, `t_boni1`). En marcha: QA-13 (recorrido desde cero) y diseño de COMP, `recorrido-desde-cero.js`. Restos en `planes-2026-12-28/restos/`.
+- **14:00:** unidos en `union-c`, sin publicar: SEP-1, SEP-2, PL-20c-1, PL-20c-2 (Planilla hasta `0221`), camadas de cerda con su cierre (Ganadería
+  `0037` y `0038`), BONI-1, PLANTILLA-FINCA-2, INST-11 e INST-12n. Revisión y pruebas de lo tocado en verde; falta la suite **s76**, en marcha.
+  En marcha: QA-13 (recorrido desde cero) y diseño de COMP, `recorrido-desde-cero.js`. Restos en `planes-2026-12-28/restos/`.
 - **La finca de su papá empieza de cero** (dueño, 28-12-2026): hoy no tiene empleados ni nomenclatura contable. Ya no aplican las preguntas sobre gente
   contratada (vacaciones en curso, aguinaldo 2026, embargos, saldos de prestaciones). Tiene NIT y factura en el portal de la SAT; arrendamientos solo con recibo; maíz casi cosechado; 9 novillas, 3 cerdas de cría y un cerdo castrado: las cerdas están preñadas, pero quizá deje los cerdos (**no agregar más de cerdos por él**); da en alquiler tierra propia con limón y toma tierra ajena; tabaco, este año no; régimen general, sin confirmar. **Decidido** en `planes-2026-12-28/EMPEZAR-DE-CERO.md`: inicio el 1 de febrero de 2027 (1 de marzo si falta contador o RTU); BONI-1 ya no frena a esta finca. En marcha PLANTILLA-FINCA-2 (`plantilla-finca-2.js`, `t_plfin`). ISR-RENTA, solo si el contador confirma simplificado y renta de capital.
 - **Posible segundo cliente** (dueño, 28-12-2026): un tabacalero a quien la empresa compradora le da insumos y efectivo y le cobra intereses sobre todo.

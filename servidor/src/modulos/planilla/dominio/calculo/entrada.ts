@@ -77,6 +77,8 @@ export interface NovedadDeCalculo {
   monto: string | null;
   /** Precio copiado al guardar (El día de la cuadrilla): con valor, manda sobre el pactado. */
   precio?: string | null;
+  /** «Descansó otro día»: este día, anotado en su descanso, es común. */
+  descansoMovidoA?: string | null;
   /** Fracción de día que aporta una tarea o unas horas ordinarias. */
   parteDelDia?: string | null;
   /** Parte del día que se debe aunque no se trabajara, porque la cortó la empresa. */

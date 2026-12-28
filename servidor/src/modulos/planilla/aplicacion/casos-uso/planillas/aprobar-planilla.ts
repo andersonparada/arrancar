@@ -26,6 +26,7 @@ import { cerrarLosDescuentos, exigirDescuentosAlDia, exigirDescuentosDentroDelSa
 import { ArmadorDelEventoDeLaPlanilla } from './datos-del-evento.js';
 import { exigirPrestacionCerrada } from './ajuste-de-prestacion.js';
 import { exigirDiasAlDia } from './dias-al-aprobar.js';
+import { exigirSinDiasComunes } from './dias-comunes-al-aprobar.js';
 import { exigirJornadasRepartidas } from './jornadas-al-aprobar.js';
 import { exigirLaRevision } from './revision-al-aprobar.js';
 import { exigirDevolucionesMedidas, exigirReintegrosConFecha } from './retenciones-al-aprobar.js';
@@ -173,8 +174,10 @@ export class AprobarPlanilla {
   }
 
   /** El finiquito también revisa los días: los de quien liquida. */
-  private async exigirDias(operador: Operador, { id, tipo }: Readonly<PropiedadesDePlanilla>): Promise<void> {
+  private async exigirDias(operador: Operador, planilla: Readonly<PropiedadesDePlanilla>): Promise<void> {
+    const { id, tipo } = planilla;
     if (pagaDias(tipo) || tipo === 'finiquito') await exigirDiasAlDia(this.dependencias, operador, id.valor);
+    await exigirSinDiasComunes(this.dependencias, planilla);
   }
 
   private async decidir(

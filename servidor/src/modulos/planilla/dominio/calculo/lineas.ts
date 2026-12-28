@@ -55,9 +55,11 @@ export function sumaDeLineas(lineas: readonly LineaCalculada[], cumple: (linea: 
 export interface LineasConDias {
   lineas: LineaCalculada[];
   diasPorTramo: Map<TramoDeCalculo, Fraccion>;
+  /** De qué fecha son esos días: la bonificación va una sola vez por fecha (BONI-1). */
+  diasPorFecha: Map<string, Fraccion>;
 }
 
-export const sinLineas = (): LineasConDias => ({ lineas: [], diasPorTramo: new Map() });
+export const sinLineas = (): LineasConDias => ({ lineas: [], diasPorTramo: new Map(), diasPorFecha: new Map() });
 
 /** Suma días pagados a un tramo. */
 export function sumarDiasAlTramo(resultado: LineasConDias, tramo: TramoDeCalculo, dias: Fraccion): void {

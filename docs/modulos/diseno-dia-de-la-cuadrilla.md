@@ -1598,6 +1598,7 @@ Un commit cada uno. Los que decían 2, 5, 6, 7 y 8 se parten para que ninguno se
 | PL-RANGO | **Hecho (2026-12-23), ver §26.** Los rangos de fechas que no se aplicaban en funciones SQL y el séptimo pagado dos veces al pasar de semanal a quincenal | Servidor | PL-DESC-a | Demo, bloque 1 |
 | PL-ASU | **Hecho (2026-12-25): servidor en §27 y pantallas en §27.1.** Trabajo en asueto y descanso con 50 % más, para jornal, hora y destajo; convierte lo pendiente. Caso 29 | Servidor y cliente | PL-DIA-6b, pregunta 4 | Cliente con Planilla |
 | PL-ASU-QA | **Hecho (2026-12-25), ver §27.2.** Aviso de asueto o descanso antes de marcar, lista sin marcar en el día libre, «Pagar con recargo» a todas juntas y ventana manual sin fechas futuras | Servidor y cliente | PL-ASU | Cliente con Planilla |
+| BONI-1 | **Hecho (2026-12-28), ver `planes-2026-12-28/ASUETO-TRABAJADO.md`.** El día común en asueto o descanso se guarda con aviso, impide aprobar y se resuelve desde la planilla; una bonificación por fecha. Pendiente: abogado (descanso movido y artículos) y el aviso en lo ya aprobado | Servidor y cliente | PL-ASU | Cliente con Planilla |
 | PL-DIA-12 | **Hecho (2026-12-25), ver §28.** Faltas por clasificar, reportes «Trabajo por día» y «Quién necesitó complemento», y hoja semanal en blanco | Servidor y cliente | PL-DIA-6a | Cliente con Planilla |
 | PL-DIA-13 | Horas extra de quien va por tarea, límite semanal, «Es el horario normal de ese día» y puestos sin límite de jornada. Caso 12 | Servidor y cliente | PL-DIA-2b, PL-DIA-7b, pregunta 5 | Cliente con Planilla |
 | PL-DIA-14 | Asueto nunca bajo el mínimo de su fecha y permiso con goce del destajista. Caso 32 | Servidor | PL-DIA-2a | Cliente con Planilla |
@@ -3220,7 +3221,7 @@ Decisiones:
 - **La condición de otra fecha** decide si el asueto y el permiso acreditan: la función `planilla.condiciones_de_otras_fechas` (0109) da las de la persona y marca las que cubrió una ordinaria aprobada. Con sueldo por mes o quincena no acreditan, tampoco en los días anteriores al período.
 - **Lo ya pagado:** el séptimo se resta por semana, de cualquier grupo y período; el asueto, solo de las planillas del mismo grupo y período (lo paga quien tiene la fecha). La función comparaba con `planillas.desde` y `planillas.hasta` en vez de sus parámetros, así que el rango no se aplicaba: ahora van con el nombre de la función.
 - Los asuetos se leen desde los mismos 14 días previos que las novedades.
-- **El asueto trabajado** no entra en la base del séptimo (solo entra la parte acreditada): sigue como antes, hasta PL-ASU.
+- **El asueto trabajado** no entra en la base del séptimo (solo entra la parte acreditada): sigue como antes, hasta PL-ASU. **[Superado por §27 (2026-12-25): las horas con recargo sí entran en la base del séptimo (PE-4).]**
 - **Piso del asueto:** `destajo_y_horas` cubre al destajista y a quien tuvo tareas u horas la semana anterior. Quien cobra sueldo semanal nunca se completa; solo se le avisa.
 - **Mixto con «Sueldo ordinario»:** sin piso ni aviso de mínimo, porque el sueldo ya trae el asueto (PL-DESC-b).
 - El mínimo de la fecha del asueto usa la actividad de la condición y el departamento de su localidad.

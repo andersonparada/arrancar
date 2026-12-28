@@ -52,6 +52,8 @@ export interface PropiedadesDeNovedad extends DatosDeNovedad, UbicacionDeNovedad
   /** Solo en el goce de vacaciones. */
   diasHabiles?: string | null;
   pagoDeVacaciones?: PagoDeVacaciones | null;
+  /** «Descansó otro día de esa semana»: con ella, el día anotado en su descanso es común (BONI-1). */
+  descansoMovidoA?: string | null;
 }
 
 /** Lo que un monto puesto por un descuento no lleva. */
@@ -217,6 +219,16 @@ export class Novedad extends Entidad<NovedadId> {
     if (this.propiedades.estado === 'anulada') throw new NovedadYaAnulada();
     if (this.propiedades.planillaId !== null) throw this.yaEnPlanilla();
     this.propiedades = { ...this.propiedades, estado: 'anulada' };
+  }
+
+  /** La persona descansó otro día de esa semana: no cambia lo anotado, solo deja de pedir recargo. */
+  descansoEn(fecha: string): void {
+    this.propiedades = { ...this.propiedades, descansoMovidoA: fecha };
+  }
+
+  /** La hora de lo pagado ese día, para que las horas con recargo paguen eso más su mitad. */
+  conPrecioDeLoPagado(precio: string): void {
+    this.propiedades = { ...this.propiedades, precio };
   }
 
   private yaEnPlanilla(): NovedadYaTomada {

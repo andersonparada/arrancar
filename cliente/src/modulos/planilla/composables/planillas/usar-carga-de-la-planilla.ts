@@ -5,7 +5,7 @@ import { filtroDeGoces } from './ausentes-por-vacaciones';
 import { apiNovedades, type Novedad } from '../../servicios/novedades.api';
 import { apiPagos } from '../../servicios/pagos.api';
 import type { Pago } from '../../servicios/pagos.tipos';
-import { apiRevisionDePlanilla, type RevisionDeLaPlanilla } from '../../servicios/revision.api';
+import { apiRevisionDePlanilla, type FechaEnDescanso, type RevisionDeLaPlanilla } from '../../servicios/revision.api';
 import {
   apiPlanillas,
   type ComputoDeFiniquito,
@@ -31,11 +31,25 @@ export interface DatosDeLaFicha {
   jornadas: JornadasDeLaPlanilla | null;
   /** Lo que se avisa antes de aprobar; `null` si la planilla no está calculada. */
   revision: RevisionDeLaPlanilla | null;
+  /** Los días comunes en asueto o descanso: por resolver o, ya aprobada, pagados sin recargo. */
+  diasEnDescanso: FechaEnDescanso[];
 }
 
 /** La ficha de cambios solo tiene sentido mientras la planilla espera o ya tuvo aprobación. */
 const conFichaDeCambios = (planilla: Planilla): boolean =>
   planilla.estado === 'calculada' || planilla.estado === 'aprobada';
+
+/** La revisión también se pide de una ya aprobada, por lo que se haya pagado sin recargo. */
+const revisionDe = (planilla: Planilla): Promise<RevisionDeLaPlanilla | null> | null =>
+  ['calculada', 'aprobada', 'pagada'].includes(planilla.estado)
+    ? apiRevisionDePlanilla.obtener(planilla.id).catch(() => null)
+    : null;
+
+/** El panel «antes de aprobar» es solo de la calculada; lo de asueto o descanso también de la aprobada. */
+const partesDeLaRevision = (planilla: Planilla, revision: RevisionDeLaPlanilla | null) => ({
+  revision: planilla.estado === 'calculada' ? revision : null,
+  diasEnDescanso: revision?.diasEnDescanso ?? [],
+});
 
 /** Un finiquito y una de vacaciones no pagan días trabajados, y en una planilla cerrada ya no hay nada que repartir para ella. */
 const conJornadas = (planilla: Planilla): boolean =>
@@ -60,10 +74,11 @@ async function traerLaFicha(
     puede.pagos ? apiPagos.listar({ planillaId }).catch(() => null) : null,
     planilla.tipo === 'finiquito' ? apiPlanillas.computos(planillaId).catch(() => []) : null,
     conJornadas(planilla) ? apiPlanillas.jornadasDeCuadrilla(planillaId).catch(() => null) : null,
-    planilla.estado === 'calculada' ? apiRevisionDePlanilla.obtener(planillaId).catch(() => null) : null,
+    revisionDe(planilla),
     delPeriodoDe(planilla, puede.novedades),
   ]);
-  return { planilla, recibos, cambios, novedades, pagos, computos, jornadas, revision, delPeriodo };
+  const resto = { novedades, pagos, computos, jornadas, delPeriodo };
+  return { planilla, recibos, cambios, ...resto, ...partesDeLaRevision(planilla, revision) };
 }
 
 /** La ficha de una planilla, que se vuelve a traer entera después de cada acción. */

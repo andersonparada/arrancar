@@ -10,6 +10,7 @@ import { PeriodoContableCerrado, PlanillaFueraDeAlcance } from '../../../dominio
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import type { CalculadorDeLaPlanilla } from '../../calculador-de-planilla.js';
 import type { ControlDeLoPagado } from '../../control-de-lo-pagado.js';
+import type { DiasComunesEnDescanso } from '../../dias-comunes-en-descanso.js';
 import type { PrestacionesDeMas } from '../../prestaciones-de-mas.js';
 import type { RepartidorDeCostos } from '../../repartidor-de-costos.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
@@ -67,6 +68,8 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   jornadas: JornadasAlAprobar;
   /** Lo que los días de cuadrilla todavía deben (PL-DIA). */
   diasDeCuadrilla: DiasAlAprobar;
+  /** Los días comunes anotados en asueto o descanso, que impiden aprobar (BONI-1). */
+  diasComunes: Pick<DiasComunesEnDescanso, 'de'>;
   /** Los días sin anotar y las labores sin destino, que se avisan antes de aprobar. */
   revision: RevisionDeLaPlanilla;
   /** La mano de obra de las siembras, que Cultivos recibe al aprobar y suelta al anular (PL-11b). */

@@ -42,6 +42,8 @@ function nombreDelAsueto(asuetos: readonly AsuetoDePlanilla[], fecha: string): s
 export interface DescansoConAsueto {
   descanso: DescansoDelDia;
   asueto: string | null;
+  /** La fecha es asueto suyo, también el que no se nombra: en él no vale «descansó otro día». */
+  esAsueto: boolean;
 }
 
 /** Para quién la fecha es asueto o descanso (§6.7): el calendario de ley, el de su localidad, el de la empresa y su semana. */
@@ -62,11 +64,10 @@ export async function descansosConAsueto(
 ): Promise<Map<string, DescansoConAsueto>> {
   const { calendario, fiestas, consultas } = dependencias;
   const localidades = [...new Set([...condiciones.values()].map(({ localidadId }) => localidadId))];
-  const deLey = await calendario.asuetosDelAnio(anioDe(fecha));
+  const [deLey, periodo] = [await calendario.asuetosDelAnio(anioDe(fecha)), { desde: fecha, hasta: fecha }];
   const locales = await fiestas.activasDe(localidades);
   const propios = await consultas.asuetosDeLaEmpresa(localidades);
   const dias = await diasDeLaSemana(dependencias, condiciones, fecha);
-  const periodo = { desde: fecha, hasta: fecha };
   return new Map(
     [...condiciones].map(([id, { localidadId, fechaAncla, esMadre }]) => {
       const asuetos = asuetosDelDiaDeLaPersona(deLey, {
@@ -76,7 +77,8 @@ export async function descansosConAsueto(
         esMadre,
       });
       const descanso = descansoDelDia({ fecha, fechaAncla, asuetos, diasTrabajados: dias.get(id) ?? 0 });
-      return [id, { descanso, asueto: nombreDelAsueto(asuetos, fecha) }];
+      const esAsueto = asuetos.some((asueto) => asueto.fecha === fecha);
+      return [id, { descanso, asueto: nombreDelAsueto(asuetos, fecha), esAsueto }];
     }),
   );
 }

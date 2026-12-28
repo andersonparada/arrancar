@@ -7,6 +7,7 @@ import EnlaceAPartida from '@/modulos/core/componentes/EnlaceAPartida.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import AvisoDeFaltas from '../componentes/faltas/AvisoDeFaltas.vue';
+import DiasEnDescanso from '../componentes/dias-en-descanso/DiasEnDescanso.vue';
 import PendientesDeLaPlanilla from '../componentes/dias-pendientes/PendientesDeLaPlanilla.vue';
 import AdvertenciasDeLaPlanilla from '../componentes/planillas/AdvertenciasDeLaPlanilla.vue';
 import AvisoDePrestacionSinAprobar from '../componentes/planillas/AvisoDePrestacionSinAprobar.vue';
@@ -98,6 +99,13 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.planillas.titulo}`, ruta: 
       :grupo-de-pago-id="planilla.grupoDePagoId"
     />
     <AvisosDeAnulacionYVacaciones :ficha="ficha" @ver-pagos="pestana = 'pagos'" />
+    <DiasEnDescanso
+      v-if="ficha.diasEnDescanso.value.length"
+      :planilla-id="planilla.id"
+      :fechas="ficha.diasEnDescanso.value"
+      :aprobada="planilla.estado !== 'calculada'"
+      @cambio="ficha.recargar"
+    />
     <RevisionAntesDeAprobar
       v-if="ficha.revision.value"
       :revision="ficha.revision.value"

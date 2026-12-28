@@ -13,6 +13,7 @@ import {
   novedadDeDias,
   prepararPlanilla,
   type EscenarioDePlanilla,
+  fechasHabiles,
 } from './planilla-planillas.soporte.js';
 
 const entorno = usarEntornoApi();
@@ -66,10 +67,7 @@ async function planillaCalculada(): Promise<string> {
   const periodo = semanaActual;
   semanaActual += 1;
   const planilla = await crearPlanillaDeLaSemana(cuenta, escenario, periodo);
-  const lunes = new Date(Date.UTC(2026, 2, 2 + 7 * periodo));
-  const novedades = [0, 1, 2, 3, 4].map((dia) =>
-    novedadDeDias(escenario, new Date(lunes.getTime() + dia * 86_400_000).toISOString().slice(0, 10)),
-  );
+  const novedades = fechasHabiles(periodo).map((fecha) => novedadDeDias(escenario, fecha));
   const registro = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/novedades`, { novedades });
   if (registro.estado !== 201) throw new Error(`Novedades: ${registro.estado} ${JSON.stringify(registro.cuerpo)}`);
   const calculo = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/calcular`, {});

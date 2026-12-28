@@ -9029,3 +9029,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   si falla o si pasa el plazo (`RESPALDO_NUBE_HORAS`). Guía en `docs/INSTALACION.md` («Copia en la nube» y «Recuperar
   desde la nube»), probada con `infra/pruebas/probar-copia-en-la-nube.sh` contra un S3 local. Falta probar con el proveedor
   que se contrate.
+- **2026-12-28 — BONI-1 (día común en asueto o descanso).** Se guarda con aviso, se calcula, pero no se aprueba hasta
+  resolverlo desde la planilla (recargo para todos, «No trabajó» o «Descansó otro día»); la bonificación va una vez por
+  fecha. Migración `0221` de Planilla. Detalle en `docs/modulos/planes-2026-12-28/ASUETO-TRABAJADO.md`.
