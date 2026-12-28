@@ -1,5 +1,6 @@
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { apiAnimales } from '../../servicios/animales.api';
 import { nombreDeCategoria } from '../animales/textos-de-animales';
 
@@ -16,7 +17,7 @@ export async function proponerCategoriaDeLaMadre(madreId: string, fecha: string,
   }
   const confirmado = await avisos.confirmar({
     titulo: `Pasar a la madre a «${nombre}»`,
-    mensaje: `Es su primer parto. ¿Cambiar su categoría a «${nombre}» desde el ${fecha}? Queda en su historia.`,
+    mensaje: `Es su primer parto. ¿Cambiar su categoría a «${nombre}» desde el ${formatearFecha(fecha)}? Queda en su historia.`,
     textoConfirmar: `Pasar a ${nombre}`,
   });
   if (!confirmado) return;

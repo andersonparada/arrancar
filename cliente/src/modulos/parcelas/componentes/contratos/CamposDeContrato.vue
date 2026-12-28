@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
-import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
+import { opcionesDeLista, textoSinOpciones } from '@/modulos/core/utilidades/edicion';
 import { llevaRenta, type EdicionDeContrato } from '../../composables/contratos/edicion-de-contrato';
 import { AVISO_DE_EDICION } from '../../composables/contratos/mensajes-de-contrato';
 import { OPCIONES_DE_CLASE, OPCIONES_DE_LADO } from '../../composables/contratos/opciones-de-contrato';
@@ -31,6 +31,11 @@ const props = defineProps<{
 const edicion = defineModel<EdicionDeContrato>({ required: true });
 const esNuevo = computed(() => edicion.value.id === null);
 const parcelas = computed(() => parcelasParaElegir(props.referencias.parcelas, props.cubiertas));
+/** Sin nadie que elegir, el selector dice dónde registrarlo. */
+const avisoSinContrapartes = computed(() => {
+  const { cargandoParcelas, contrapartes } = props.referencias;
+  return textoSinOpciones(cargandoParcelas, contrapartes.length, 'Regístrelo antes en Clientes o Proveedores');
+});
 /** Un contrato otorgado no baja a las divisiones: la ayuda es solo para la tierra que se recibe. */
 const ayudaDeDivisiones = computed(() =>
   edicion.value.lado === 'recibido' && hayDivisiones(props.referencias.parcelas) ? AYUDA_DE_DIVISIONES : undefined,
@@ -72,6 +77,7 @@ const ayudaDeDivisiones = computed(() =>
         v-model="edicion.contraparteId"
         :etiqueta="edicion.lado === 'recibido' ? 'Con quién (dueño de la tierra)' : 'Con quién (quien la recibe)'"
         :opciones="referencias.contrapartes"
+        :texto-vacio="avisoSinContrapartes"
         requerido
         :error="errores.contraparteId"
       />

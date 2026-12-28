@@ -14,7 +14,7 @@ import type { EdicionDeCuentaBancaria } from '../../composables/cuentas-bancaria
 /** Los campos de la cuenta bancaria; los usan la ventana y el formulario en página, así se ven igual. */
 defineProps<{
   errores: Record<string, string>;
-  referencias: Record<'bancoId' | 'tarjetaPrincipalId', OpcionDeRegistro[]>;
+  referencias: Record<'bancoId' | 'tarjetaPrincipalId', OpcionDeRegistro[]> & { sinBancos?: string };
 }>();
 const edicion = defineModel<EdicionDeCuentaBancaria>({ required: true });
 </script>
@@ -26,6 +26,7 @@ const edicion = defineModel<EdicionDeCuentaBancaria>({ required: true });
       v-model="edicion.bancoId"
       :etiqueta="esTarjeta(edicion) ? 'Banco emisor' : 'Banco'"
       :opciones="referencias.bancoId"
+      :texto-vacio="referencias.sinBancos"
       requerido
       :error="errores.bancoId"
     />

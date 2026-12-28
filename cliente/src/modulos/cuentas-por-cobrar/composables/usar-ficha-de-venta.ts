@@ -2,6 +2,7 @@ import { computed, ref, watch, type Ref } from 'vue';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiMostrador, type FormaDelMostrador } from '../servicios/mostrador.api';
 import { apiVentas, type Venta } from '../servicios/ventas.api';
+import { hayQueDevolver } from './devoluciones-de-venta/hay-que-devolver';
 import { usarDevolucionesDeLaVenta } from './devoluciones-de-venta/usar-devoluciones-de-la-venta';
 import { usarAnulacionDeVenta } from './usar-anulacion-de-venta';
 import { tomarAvisosDeLaVenta } from './venta-con-factura/avisos-de-la-factura';
@@ -36,7 +37,7 @@ function usarAccionesDeLaFicha(venta: Ref<Venta | null>, abrirLaAnulacion: boole
   const anulable = computed(() => vivaAqui.value && !Number(venta.value?.devuelto ?? 0));
   /** Se ofrece devolver de lo entregado que todavía no ha vuelto entero; si se puede, lo dice el servidor. */
   const devolvible = computed(
-    () => vivaAqui.value && venta.value?.entrega === 'entregada' && Number(venta.value.neto ?? venta.value.total) > 0,
+    () => vivaAqui.value && venta.value?.entrega === 'entregada' && hayQueDevolver(venta.value),
   );
   const porEntregar = computed(() => anulable.value && venta.value?.entrega === 'pendiente');
   /** Solo quien tiene cliente puede tener recibos de pago. */

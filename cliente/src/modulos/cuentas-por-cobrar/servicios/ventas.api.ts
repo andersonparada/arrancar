@@ -98,6 +98,8 @@ export interface LineaDeVenta {
   lineaDeComboId: string | null;
   productoId: string;
   descripcion: string;
+  /** La clase del producto vendido (`servicio`, `articulo`…). */
+  tipo?: string;
   cantidad: string;
   precioUnitario: string;
   /** El precio normal ese día si al vender se escribió otro. */

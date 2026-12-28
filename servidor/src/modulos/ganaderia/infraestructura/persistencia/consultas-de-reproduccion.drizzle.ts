@@ -114,13 +114,13 @@ export class ConsultasDeDiagnosticosDrizzle implements ConsultasDeDiagnosticos {
   deLaJornada(jornadaId: string): Promise<DiagnosticoDto[]> {
     return this.consulta()
       .where(eq(diagnosticos.jornadaId, jornadaId))
-      .orderBy(asc(diagnosticos.fecha), asc(diagnosticos.id));
+      .orderBy(asc(diagnosticos.fecha), asc(diagnosticos.creadoEn), asc(diagnosticos.id));
   }
 
   deLaHembra(hembraId: string): Promise<DiagnosticoDto[]> {
     return this.consulta()
       .where(eq(diagnosticos.hembraId, hembraId))
-      .orderBy(asc(diagnosticos.fecha), asc(diagnosticos.id));
+      .orderBy(asc(diagnosticos.fecha), asc(diagnosticos.creadoEn), asc(diagnosticos.id));
   }
 
   private consulta() {
