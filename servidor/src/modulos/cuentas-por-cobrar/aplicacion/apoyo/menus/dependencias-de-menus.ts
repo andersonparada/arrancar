@@ -33,4 +33,8 @@ export async function exigirProductosActivos(
   if (hallados.length !== renglones.length || hallados.some((producto) => !producto.activo)) {
     throw new ProductoNoVendible('Un producto del menú no existe o está inactivo.');
   }
+  const pactado = hallados.find((producto) => producto.precioPactado);
+  if (pactado) {
+    throw new ProductoNoVendible(`«${pactado.nombre}» se vende a precio pactado: no va en un menú del día.`);
+  }
 }

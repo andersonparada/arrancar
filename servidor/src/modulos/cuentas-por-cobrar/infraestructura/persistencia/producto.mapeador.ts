@@ -33,6 +33,8 @@ export const mapeadorDeProducto = {
       conceptoDeIngresoId: fila.conceptoDeIngresoId,
       claseFiscal: fila.claseFiscal,
       activo: fila.activo,
+      precioAlVender: fila.precioAlVender,
+      fueraDeBodega: fila.fueraDeBodega,
       componentes: aComponentes(componentes),
     });
   },
@@ -57,6 +59,8 @@ export const mapeadorDeProducto = {
       conceptoDeIngresoNombre: fila.conceptoDeIngresoNombre,
       claseFiscal: fila.claseFiscal,
       activo: fila.activo,
+      precioAlVender: fila.precioAlVender,
+      fueraDeBodega: fila.fueraDeBodega,
       componentes,
     };
   },

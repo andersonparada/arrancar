@@ -27,6 +27,10 @@ export interface Producto {
   claseFiscal: 'gravada' | 'exenta';
   activo: boolean;
   componentes: ComponenteDeCombo[];
+  /** El precio se pacta en cada venta: `precio` es el menor que se acepta sin autorización. */
+  precioAlVender?: boolean;
+  /** «No pasa por bodega»: se vende aunque se controlen existencias. */
+  fueraDeBodega?: boolean;
 }
 
 /** Lo que se manda al guardar: `descarga` solo cuenta en un platillo; los componentes, solo en un combo. */

@@ -42,13 +42,24 @@ export const sinIva = (
     v.regimen_iva = 'general')
   then round(${total} / (1 + ${tasaDeIva}::numeric / 100), 2) else ${total} end`;
 
-/** Solo de la línea cuyo precio se escribió al vender; el normal es el que tenía ese día. */
-const PRECIO_ESCRITO = sql`case when l.precio_de_referencia is not null then json_build_object(
+/** Lo devuelto de la línea en devoluciones vigentes. */
+const DEVUELTO = sql`select coalesce(sum(x.cantidad), 0) as cantidad, coalesce(sum(x.monto), 0) as monto
+  from cuentas_por_cobrar.lineas_de_devolucion x
+  join cuentas_por_cobrar.devoluciones_de_venta d on d.id = x.devolucion_id
+ where x.linea_de_venta_id = l.id and d.estado = 'vigente'`;
+
+/**
+ * Solo de la línea cuyo precio se escribió al vender, por lo que queda de ella: la referencia es el precio normal (o el
+ * menor sin autorización) que tenía ese día. Devuelta toda, ya no sale.
+ */
+const PRECIO_ESCRITO = sql`case when l.precio_de_referencia is not null then (select json_build_object(
   'cliente', v.nombre_del_cliente,
+  'cantidad', (l.cantidad - r.cantidad)::text,
+  'pactado', l.precio_pactado,
   'precioNormal', l.precio_de_referencia::text,
   'precio', l.precio_unitario::text,
-  'diferencia', (l.total - round(l.cantidad * l.precio_de_referencia, 2))::text,
-  'autorizadaPor', ${nombreDeUsuario('l.rebaja_autorizada_por')}) end`;
+  'diferencia', (l.total - r.monto - round((l.cantidad - r.cantidad) * l.precio_de_referencia, 2))::text,
+  'autorizadaPor', ${nombreDeUsuario('l.rebaja_autorizada_por')}) from (${DEVUELTO}) r where r.cantidad < l.cantidad) end`;
 
 const columnas = ({ signo, tasaDeIva }: { signo: SQL; tasaDeIva: string }) => sql`v.id as "ventaId",
   v.fecha::text as fecha, v.fecha_de_anulacion::text as "fechaDeAnulacion", ${NUMERO_DE_VENTA} as numero, v.clase, c.nombre as caja, l.descripcion as producto, l.tipo,
@@ -59,9 +70,11 @@ const columnas = ({ signo, tasaDeIva }: { signo: SQL; tasaDeIva: string }) => sq
 
 function aPrecioEscrito(leido: unknown): PrecioEscritoLeido | null {
   if (!leido) return null;
-  const { cliente, precioNormal, precio, diferencia, autorizadaPor } = leido as Record<string, string>;
+  const { cliente, cantidad, precioNormal, precio, diferencia, autorizadaPor } = leido as Record<string, string>;
   return {
     cliente: cliente!,
+    cantidad: cantidad!,
+    pactado: (leido as { pactado: boolean }).pactado,
     precioNormalCentavos: centavos(precioNormal),
     precioCentavos: centavos(precio),
     diferenciaCentavos: centavos(diferencia),

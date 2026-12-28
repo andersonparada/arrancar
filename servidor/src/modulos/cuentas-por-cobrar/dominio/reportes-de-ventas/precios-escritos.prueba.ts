@@ -22,6 +22,7 @@ function linea(precioEscrito: Partial<PrecioEscritoLeido> | null, datos: Partial
     vendedor: 'Ana',
     precioEscrito: precioEscrito && {
       cliente: 'Comprador',
+      cantidad: '2.0000',
       precioNormalCentavos: 10_000,
       precioCentavos: 10_000,
       diferenciaCentavos: 0,
@@ -60,9 +61,23 @@ describe('precios escritos al vender', () => {
   });
 
   it('la cantidad se lee sin ceros de sobra', () => {
-    const lineas = [rebaja, linea({ diferenciaCentavos: 100 }, { cantidad: '2.5000' })];
+    const lineas = [rebaja, linea({ diferenciaCentavos: 100, cantidad: '2.5000' })];
     const [detalle] = preciosEscritos(lineas, true).secciones;
     expect(detalle?.filas.map((fila) => fila.cantidad)).toEqual(['2', '2.5']);
+  });
+
+  it('sobre el menor de un precio pactado no es alza, y debajo sí es rebaja', () => {
+    const sobre = linea({ pactado: true, precioCentavos: 10_500, diferenciaCentavos: 1_000 });
+    const bajo = linea({ pactado: true, precioCentavos: 9_000, diferenciaCentavos: -2_000 });
+
+    expect(total([sobre, bajo], 'alzasDePrecio')).toBe('0.00');
+    expect(total([sobre, bajo], 'rebajasDePrecio')).toBe('20.00');
+  });
+
+  it('sin precio de comparación lo dice y no pone diferencia', () => {
+    const [detalle] = preciosEscritos([sinNormal], true).secciones;
+
+    expect(detalle?.filas[0]).toMatchObject({ comparacion: 'Sin precio de comparación', diferencia: null });
   });
 
   it('la cantidad no es dinero', () => {

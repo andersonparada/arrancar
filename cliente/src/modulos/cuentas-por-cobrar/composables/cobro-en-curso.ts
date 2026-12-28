@@ -16,10 +16,12 @@ import {
   type Venta,
   type VentaPedida,
 } from '../servicios/ventas.api';
-import { autorizarVencido, type CredencialesDeVencido, type VencidoAutorizado } from './autorizacion-de-vencido';
+import { autorizarVencido, type CredencialesDeVencido } from './autorizacion-de-vencido';
 import { type LineaDelCarrito, type TotalesDelCarrito } from './edicion-de-venta';
 import { lineasPedidas } from './lineas-pedidas';
 import { hashDeLaOperacion } from './hash-de-autorizacion';
+import { IntentoDeVenta, type Intento } from './intento-de-venta';
+import type { AlmacenDeVentaPendiente } from './venta-pendiente';
 
 /** De dónde sale lo que se cobra: se lee al enviar, no al crear el cobro. */
 export interface EntornoDeCobro {
@@ -29,7 +31,12 @@ export interface EntornoDeCobro {
   lineas: () => LineaDelCarrito[];
   totales: () => TotalesDelCarrito;
   /** La venta con factura se manda a otra ruta, con los datos de la factura y sus precios. */
+  preparar?: (venta: VentaPedida) => VentaPedida;
   enviar?: (venta: VentaPedida) => Promise<Venta>;
+  /** Dónde queda la venta de la que no se supo si se guardó. */
+  pendiente?: AlmacenDeVentaPendiente;
+  /** Por qué lo que está en pantalla es otra venta que la sin confirmar; `null` si es la misma. */
+  otraVenta?: (pendiente: VentaPedida) => string | null;
   /** Lo que además cambia el contenido de la venta (la factura y sus precios). */
   huellaExtra?: () => string;
 }
@@ -47,14 +54,6 @@ export interface DatosDelCobro {
 export interface Credenciales {
   usuario: string;
   contrasena: string;
-}
-
-/** Los intentos de una misma venta comparten clave de idempotencia mientras lo cobrado no cambie (§4.7). */
-interface Intento {
-  clave: string;
-  contenido: string;
-  autorizaciones: Partial<Record<AccionAAutorizar, string>>;
-  vencido: VencidoAutorizado | null;
 }
 
 /** Lo que solo va cuando la venta no es la de siempre: con cliente, al crédito o como pedido. */
@@ -85,14 +84,16 @@ function autorizacionesDelIntento({ clave, autorizaciones, vencido }: Intento) {
 }
 
 /**
- * El cobro de una venta, sin Vue: la clave de idempotencia que no cambia mientras el contenido sea el mismo, las
- * autorizaciones ligadas a esa clave y el último cobro, para repetirlo cuando llega la autorización.
+ * El cobro de una venta, sin Vue: las autorizaciones ligadas a la clave del intento y el último cobro, para repetirlo
+ * cuando llega la autorización o hay que comprobar si quedó guardado.
  */
 export class CobroEnCurso {
-  private intento: Intento | null = null;
+  readonly intento: IntentoDeVenta;
   private ultimo: DatosDelCobro | null = null;
 
-  constructor(private readonly entorno: EntornoDeCobro) {}
+  constructor(private readonly entorno: EntornoDeCobro) {
+    this.intento = new IntentoDeVenta(entorno.pendiente);
+  }
 
   get ultimoCobro(): DatosDelCobro | null {
     return this.ultimo;
@@ -100,49 +101,75 @@ export class CobroEnCurso {
 
   /** Registra la venta con el carrito actual; si ya hay una autorización de este mismo contenido, la manda. */
   registrar(datos: DatosDelCobro): Promise<Venta> {
+    // Otra venta tomaría la clave de la que no se confirmó y la borraría sin avisar.
+    const impedimento = this.impedimento();
+    return impedimento ? Promise.reject(new Error(impedimento)) : this.armarYEnviar(datos);
+  }
+
+  private armarYEnviar(datos: DatosDelCobro): Promise<Venta> {
     this.ultimo = datos;
     const { motivo } = datos;
+    const lineas = this.entorno.lineas();
     const base = {
-      cajaId: this.entorno.cajaId() ?? '',
+      cajaId: this.cajaId() ?? '',
       formaId: this.entorno.formaId() ?? '',
-      lineas: lineasPedidas(lineasALlevar(this.entorno.lineas(), datos)),
+      lineas: lineasPedidas(lineasALlevar(lineas, datos)),
       pagos: datos.pagos,
       motivoDeControl: motivo,
       motivoDeControlTexto: motivo === 'otro' ? datos.motivoTexto.trim() : null,
       ...condicionDe(datos),
     };
     const contenido = JSON.stringify(base) + (this.entorno.huellaExtra?.() ?? '');
-    const enviar = this.entorno.enviar ?? ((venta: VentaPedida) => apiVentas.registrar(venta));
-    return enviar({ ...base, ...autorizacionesDelIntento(this.intentoPara(contenido)) });
+    const venta = { ...base, ...autorizacionesDelIntento(this.intento.para(contenido)) };
+    const cuerpo = this.entorno.preparar?.(venta) ?? venta;
+    return this.intento.enviar({ cuerpo, lineas }, (pedido) => this.mandar(pedido));
+  }
+
+  /** Vuelve a mandar con la misma clave: si ya estaba, responde la venta; si no, se guarda una sola vez. */
+  comprobar(): Promise<Venta> | null {
+    // Con el carrito vaciado línea por línea no hay nada nuevo que mandar: se comprueba lo enviado.
+    const esLaMisma = this.entorno.lineas().length > 0 && !this.impedimento();
+    if (this.ultimo && esLaMisma) return this.registrar(this.ultimo);
+    const { pendiente } = this.intento;
+    return pendiente && this.intento.enviar(pendiente, (pedido) => this.mandar(pedido));
+  }
+
+  /** Lo que impide registrar lo de la pantalla mientras la venta anterior siga sin confirmar. */
+  impedimento(): string | null {
+    const { pendiente, yaGuardada } = this.intento;
+    return (!yaGuardada && pendiente && this.entorno.otraVenta?.(pendiente.cuerpo)) || null;
   }
 
   /** Pide a quien autoriza su aprobación de lo que el servidor reclamó, ligada a esta venta. */
   async pedirAutorizacion(accion: AccionConMonto, credenciales: Credenciales): Promise<AutorizacionConcedida | null> {
-    const cajaId = this.entorno.cajaId();
-    if (!cajaId || !this.intento) return null;
+    const cajaId = this.cajaId();
+    const intento = this.intento.actual;
+    if (!cajaId || !intento) return null;
     const monto = centavosATexto(this.montoDe(accion));
-    const hashDeOperacion = await hashDeLaOperacion({ accion, cajaId, referencia: this.intento.clave, monto });
+    const hashDeOperacion = await hashDeLaOperacion({ accion, cajaId, referencia: intento.clave, monto });
     const { usuario, contrasena } = credenciales;
     const solicitud = { cajaId, accion, monto, hashDeOperacion, usuario, contrasena };
     const concedida = await apiAutorizaciones.solicitar(solicitud);
-    this.intento.autorizaciones[accion] = concedida.autorizacionId;
+    intento.autorizaciones[accion] = concedida.autorizacionId;
     return concedida;
   }
 
   /** Lo que se va a vender, para que quien autoriza un lote vencido vea qué autoriza. */
   salidaConVencidos(): SalidaConVencidos | null {
-    const cajaId = this.entorno.cajaId();
-    if (!cajaId || !this.intento) return null;
+    const cajaId = this.cajaId();
+    const intento = this.intento.actual;
+    if (!cajaId || !intento) return null;
     const lineas = lineasPedidas(this.entorno.lineas());
     const clienteId = this.ultimo?.clienteId || null;
-    return { tipo: 'venta', cajaId, claveDeIdempotencia: this.intento.clave, clienteId, lineas };
+    return { tipo: 'venta', cajaId, claveDeIdempotencia: intento.clave, clienteId, lineas };
   }
 
   async autorizarLoteVencido(credenciales: CredencialesDeVencido): Promise<AutorizacionConcedida | null> {
     const salida = this.salidaConVencidos();
-    if (salida?.tipo !== 'venta' || !this.intento) return null;
+    const intento = this.intento.actual;
+    if (salida?.tipo !== 'venta' || !intento) return null;
     const { concedida, ...vencido } = await autorizarVencido(salida.cajaId, salida, credenciales);
-    this.intento.vencido = vencido;
+    intento.vencido = vencido;
     return concedida;
   }
 
@@ -157,24 +184,23 @@ export class CobroEnCurso {
 
   /** La que ya no sirve no se vuelve a mandar. */
   descartarAutorizacion(accion: AccionAAutorizar): void {
-    if (accion !== 'vender_lote_vencido') delete this.intento?.autorizaciones[accion];
-    else if (this.intento) this.intento.vencido = null;
-  }
-
-  /** Una clave que el servidor ya conoce con otro contenido no se reusa. */
-  descartarLaClave(): void {
-    this.intento = null;
+    const intento = this.intento.actual;
+    if (!intento) return;
+    if (accion !== 'vender_lote_vencido') delete intento.autorizaciones[accion];
+    else intento.vencido = null;
   }
 
   olvidar(): void {
-    this.intento = null;
     this.ultimo = null;
+    this.intento.olvidar();
   }
 
-  private intentoPara(contenido: string): Intento {
-    if (this.intento?.contenido !== contenido) {
-      this.intento = { clave: crypto.randomUUID(), contenido, autorizaciones: {}, vencido: null };
-    }
-    return this.intento;
+  private cajaId(): string | null {
+    const elegida = this.entorno.cajaId();
+    return elegida && this.intento.cajaId(elegida);
+  }
+
+  private mandar(venta: VentaPedida): Promise<Venta> {
+    return this.entorno.enviar ? this.entorno.enviar(venta) : apiVentas.registrar(venta);
   }
 }

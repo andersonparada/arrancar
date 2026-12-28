@@ -6,7 +6,9 @@ import type { Venta } from '../../servicios/ventas.api';
 
 /** Solo en la ficha, nunca en el comprobante: qué líneas se vendieron a un precio distinto del normal. */
 const props = defineProps<{ venta: Venta }>();
-const escritas = computed(() => props.venta.lineas.filter((linea) => !!linea.precioDeReferencia));
+const escritas = computed(() =>
+  props.venta.lineas.filter((linea) => linea.precioPactado || !!linea.precioDeReferencia),
+);
 </script>
 
 <template>
@@ -14,8 +16,9 @@ const escritas = computed(() => props.venta.lineas.filter((linea) => !!linea.pre
     <h2 class="font-semibold">Precio escrito al vender</h2>
     <ul>
       <li v-for="linea in escritas" :key="linea.id">
-        {{ linea.descripcion }}: {{ formatearMonto(linea.precioUnitario) }}. Precio escrito; normal
-        {{ formatearMonto(linea.precioDeReferencia!) }}
+        {{ linea.descripcion }}: {{ formatearMonto(linea.precioUnitario) }}.
+        <template v-if="linea.precioPactado">Precio pactado.</template>
+        <template v-else>Precio escrito; normal {{ formatearMonto(linea.precioDeReferencia!) }}</template>
       </li>
     </ul>
   </TarjetaBase>

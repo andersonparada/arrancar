@@ -1,5 +1,7 @@
 import { auditarCambioDeEstado } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
+import { exigirPoderSacarDeBodega, permisosParaLaCasilla } from '../../apoyo/productos/fuera-de-bodega.js';
 import { datosDeProducto } from '../../datos-de-producto.js';
 import type { ProductoDto, SolicitudDeProducto } from '../../dto/producto.dto.js';
 import {
@@ -16,7 +18,17 @@ interface CambioDeProducto {
   solicitud: SolicitudDeProducto;
 }
 
-export class ActualizarProducto extends CasoDeUsoConFuncion<CambioDeProducto, ProductoDto> {
+interface Verificacion {
+  solicitud: SolicitudDeProducto;
+  anterior: ProductoDto;
+  asignaciones: AsignacionesDelUsuario | undefined;
+}
+
+export class ActualizarProducto extends CasoDeUsoConFuncion<
+  CambioDeProducto,
+  ProductoDto,
+  AsignacionesDelUsuario | undefined
+> {
   readonly requisito = exento(
     'Catálogo de configuración: se mantiene aunque la función esté apagada, porque se prepara antes de encenderla',
   );
@@ -25,21 +37,24 @@ export class ActualizarProducto extends CasoDeUsoConFuncion<CambioDeProducto, Pr
     super(dependencias.guardia);
   }
 
+  protected override antesDeAbrir(operador: Operador, { solicitud }: CambioDeProducto) {
+    return permisosParaLaCasilla(this.dependencias, operador, solicitud);
+  }
+
   /**
-   * El cambio de precio queda en la auditoría (`corregir`, con el antes y el después); inactivar y reactivar, también.
+   * El cambio de precio, de casillas o del nombre de uno fuera de bodega queda en la auditoría (`corregir`, con el antes y el después); inactivar y reactivar, también.
    * @throws RecursoNoEncontrado si no existe o no es de la empresa.
    * @throws ProductoConVentas si ya tiene ventas y se cambia su tipo, su artículo o su descarga.
    */
-  protected async correr(operador: Operador, { productoId, solicitud }: CambioDeProducto): Promise<ProductoDto> {
-    const { repositorio, consultas, referencias } = this.dependencias;
+  protected async correr(
+    operador: Operador,
+    { productoId, solicitud }: CambioDeProducto,
+    asignaciones: AsignacionesDelUsuario | undefined,
+  ): Promise<ProductoDto> {
+    const { repositorio, consultas } = this.dependencias;
     const producto = await productoExistente(repositorio, productoId);
     const anterior = await consultas.obtener(productoId);
-    await exigirModuloDelArticulo(this.dependencias.modulos, operador, {
-      articuloId: solicitud.articuloId,
-      anterior: anterior.articuloId,
-    });
-    await verificarReferencias(referencias, solicitud, productoId);
-    await verificarQueNoSeaComponente(referencias, solicitud, productoId);
+    await this.verificar(operador, { solicitud, anterior, asignaciones });
     const conVentas = await repositorio.tieneVentas(producto.id);
     producto.cambiarDatos(datosDeProducto(solicitud), { conVentas });
     await repositorio.guardar(producto);
@@ -48,10 +63,25 @@ export class ActualizarProducto extends CasoDeUsoConFuncion<CambioDeProducto, Pr
     return actual;
   }
 
+  private async verificar(operador: Operador, { solicitud, anterior, asignaciones }: Verificacion): Promise<void> {
+    const { referencias, modulos } = this.dependencias;
+    const articulo = { articuloId: solicitud.articuloId, anterior: anterior.articuloId };
+    await exigirModuloDelArticulo(modulos, operador, articulo);
+    await verificarReferencias(referencias, solicitud, anterior.id);
+    await verificarQueNoSeaComponente(referencias, solicitud, anterior.id);
+    const marca = { operador, solicitud, anterior, asignaciones };
+    await exigirPoderSacarDeBodega(this.dependencias, marca);
+  }
+
   private async auditar(anterior: ProductoDto, actual: ProductoDto): Promise<void> {
     const { auditoria } = this.dependencias;
     const entrada = { recurso: 'cuentas-por-cobrar.productos', registroId: anterior.id };
-    if (anterior.precio !== actual.precio) {
+    const vigilados = ['precio', 'precioAlVender', 'fueraDeBodega'] as const;
+    // Marcado «No pasa por bodega», el nombre decide qué se deja de descontar.
+    const cambia =
+      vigilados.some((campo) => anterior[campo] !== actual[campo]) ||
+      (actual.fueraDeBodega && anterior.nombre !== actual.nombre);
+    if (cambia) {
       await auditoria.registrar({ ...entrada, accion: 'corregir', anterior: { antes: anterior, despues: actual } });
     }
     await auditarCambioDeEstado(auditoria, {

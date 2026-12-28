@@ -46,6 +46,8 @@ export interface EdicionDeProducto {
   claseFiscal: 'gravada' | 'exenta';
   activo: boolean;
   componentes: ComponenteEnEdicion[];
+  precioAlVender: boolean;
+  fueraDeBodega: boolean;
 }
 
 const COMPONENTE_NUEVO = (): ComponenteEnEdicion => ({ productoId: null, cantidad: '1' });
@@ -62,6 +64,8 @@ const PRODUCTO_NUEVO = (): Omit<EdicionDeProducto, 'abierta' | 'id'> => ({
   claseFiscal: 'gravada',
   activo: true,
   componentes: [],
+  precioAlVender: false,
+  fueraDeBodega: false,
 });
 
 /** Artículo y platillo se atan a un artículo de la bodega; los demás tipos no. */
@@ -71,6 +75,8 @@ export const llevaArticulo = (tipo: TipoDeProducto): boolean => tipo === 'articu
 export function ajustarAlTipo(edicion: EdicionDeProducto): void {
   if (!llevaArticulo(edicion.tipo)) edicion.articuloId = null;
   if (edicion.tipo !== 'platillo') edicion.descarga = 'existencia';
+  if (edicion.tipo !== 'bien_sin_existencia') edicion.fueraDeBodega = false;
+  if (edicion.tipo === 'combo') edicion.precioAlVender = false;
   if (edicion.tipo !== 'combo') edicion.componentes = [];
   else if (edicion.componentes.length === 0) edicion.componentes = [COMPONENTE_NUEVO()];
 }
@@ -86,7 +92,10 @@ export function edicionDe(producto?: Producto): EdicionDeProducto {
     tipo: producto.tipo,
     articuloId: producto.articuloId,
     descarga: producto.tipo === 'platillo' && producto.descarga === 'receta' ? 'receta' : 'existencia',
-    precio: textoDeEdicion(producto.precio),
+    // Sin menor precio fijado se guarda 0: la casilla se muestra vacía.
+    precio: producto.precioAlVender && Number(producto.precio) === 0 ? '' : textoDeEdicion(producto.precio),
+    precioAlVender: producto.precioAlVender ?? false,
+    fueraDeBodega: producto.fueraDeBodega ?? false,
     categoriaDeVenta: textoDeEdicion(producto.categoriaDeVenta),
     conceptoDeIngresoId: producto.conceptoDeIngresoId,
     claseFiscal: producto.claseFiscal,
@@ -112,7 +121,9 @@ export const datosDeProducto = (edicion: EdicionDeProducto): DatosProducto => ({
   tipo: edicion.tipo,
   articuloId: llevaArticulo(edicion.tipo) ? edicion.articuloId : null,
   descarga: edicion.tipo === 'platillo' ? edicion.descarga : null,
-  precio: textoDeEdicion(edicion.precio),
+  precio: textoDeEdicion(edicion.precio) || (edicion.precioAlVender ? '0' : ''),
+  precioAlVender: edicion.precioAlVender,
+  fueraDeBodega: edicion.fueraDeBodega,
   categoriaDeVenta: textoONulo(edicion.categoriaDeVenta),
   conceptoDeIngresoId: edicion.conceptoDeIngresoId,
   claseFiscal: edicion.claseFiscal,

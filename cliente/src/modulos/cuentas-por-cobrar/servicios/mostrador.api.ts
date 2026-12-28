@@ -45,6 +45,9 @@ export interface ProductoDelMostrador {
   /** Nulo: sin concepto de ingreso, y con factura no se puede anotar en el Libro de ventas. */
   conceptoDeIngresoId?: string | null;
   claseFiscal?: 'gravada' | 'exenta';
+  /** Su precio se pacta en cada venta: `precio` es el menor sin autorización y no se muestra al vender. */
+  precioAlVender?: boolean;
+  fueraDeBodega?: boolean;
   /** Solo en el mostrador: el menú del día del que sale su precio. */
   menuId?: string;
   /** Solo un combo trae componentes; la cantidad es por cada combo. */

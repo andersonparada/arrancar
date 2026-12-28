@@ -76,6 +76,16 @@ const COLUMNAS_DE_ANULADA = [
   dinero('total', 'Total'),
 ];
 
+/** Con el nombre que también lleva el Excel, no la clave guardada. */
+const DESTINOS: Record<string, string> = {
+  volvio: 'Volvió',
+  error_de_registro: 'No salió: error de registro',
+  merma: 'Merma',
+  salida_especial: 'Salida especial',
+};
+
+const nombreDelDestino = (destino: string | null) => (destino === null ? null : (DESTINOS[destino] ?? destino));
+
 const anuladas = (ventas: readonly VentaAnuladaLeida[]): SeccionDeReporte => ({
   clave: 'anuladas',
   titulo: 'Ventas anuladas',
@@ -90,7 +100,7 @@ const anuladas = (ventas: readonly VentaAnuladaLeida[]): SeccionDeReporte => ({
     anuladaPor: v.anuladaPor,
     autorizadaPor: v.autorizadaPor,
     autoaprobada: v.autoaprobada,
-    destino: v.destinoDeLaMercaderia,
+    destino: nombreDelDestino(v.destinoDeLaMercaderia),
     total: deCentavos(v.totalCentavos),
   })),
 });

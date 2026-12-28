@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
-import { usarAvisoAlSalir } from '@/modulos/core/composables/usar-aviso-al-salir';
+import AvisoDeVentaSinConfirmar from '../componentes/AvisoDeVentaSinConfirmar.vue';
 import AvisosDelDia from '../componentes/AvisosDelDia.vue';
 import EncabezadoDelMostrador from '../componentes/EncabezadoDelMostrador.vue';
 import EstadoDelMostrador from '../componentes/EstadoDelMostrador.vue';
@@ -11,18 +11,15 @@ import VentaTerminada from '../componentes/VentaTerminada.vue';
 import { usarMostrador } from '../composables/usar-mostrador';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
-const textos = VENTANAS_CUENTAS_POR_COBRAR.mostrador;
 const mostrador = usarMostrador();
 const { sesion, catalogo, puesto, carrito, cobro, bloqueo, dia, cajas, listo } = mostrador;
 const { existencia, menu, busqueda } = dia;
 const { cobroAbierto, productoConDescuento, nuevaVenta, esPedido } = mostrador;
-// Recargar o cerrar perdería la venta armada; ya cobrada, no se pregunta.
-usarAvisoAlSalir(() => carrito.lineas.value.length > 0 && !cobro.venta.value);
 </script>
 
 <template>
   <div :inert="bloqueo.bloqueado.value || undefined" class="space-y-4 pb-24 lg:pb-0">
-    <EncabezadoPagina class="print:hidden" :titulo="textos.titulo" :descripcion="textos.descripcion" />
+    <EncabezadoPagina class="print:hidden" v-bind="VENTANAS_CUENTAS_POR_COBRAR.mostrador" />
     <VentaTerminada
       v-if="cobro.venta.value && puesto.forma.value"
       :venta="cobro.venta.value"
@@ -31,6 +28,7 @@ usarAvisoAlSalir(() => carrito.lineas.value.length > 0 && !cobro.venta.value);
       @nueva="nuevaVenta"
     />
     <template v-else>
+      <AvisoDeVentaSinConfirmar :cobro="cobro" @soltada="nuevaVenta" />
       <EncabezadoDelMostrador
         v-if="cajas.length > 0"
         v-model:caja-id="puesto.cajaId.value"
@@ -38,6 +36,7 @@ usarAvisoAlSalir(() => carrito.lineas.value.length > 0 && !cobro.venta.value);
         :cajas="cajas"
         :formas="puesto.formas.value"
         :turno="puesto.turno.value"
+        :caja-fija="cobro.sinConfirmar.value"
         :es-directa="puesto.esDirecta.value"
         @bloquear="bloqueo.bloquear"
       />
@@ -73,7 +72,7 @@ usarAvisoAlSalir(() => carrito.lineas.value.length > 0 && !cobro.venta.value);
         @cantidad="carrito.cambiarCantidad"
         @descuento="productoConDescuento = $event"
         @quitar="carrito.quitar"
-        @vaciar="carrito.vaciar"
+        @vaciar="mostrador.vaciar"
         @cobrar="cobroAbierto = true"
       />
       <EstadoDelMostrador

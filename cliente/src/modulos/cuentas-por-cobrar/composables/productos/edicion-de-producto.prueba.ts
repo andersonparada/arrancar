@@ -21,6 +21,8 @@ const datos: DatosProducto = {
   claseFiscal: 'gravada',
   activo: true,
   componentes: [],
+  precioAlVender: false,
+  fueraDeBodega: false,
 };
 const producto: Producto = {
   id: 'producto-1',

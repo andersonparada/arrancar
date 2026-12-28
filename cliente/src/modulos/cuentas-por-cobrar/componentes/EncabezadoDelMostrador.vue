@@ -15,6 +15,8 @@ const props = defineProps<{
   formas: FormaDelMostrador[];
   turno: TurnoAbierto | null;
   esDirecta: boolean;
+  /** Con una venta sin confirmar, la caja no se cambia. */
+  cajaFija?: boolean;
 }>();
 const cajaId = defineModel<string | null>('cajaId', { required: true });
 const formaId = defineModel<string | null>('formaId', { required: true });
@@ -31,7 +33,7 @@ const detalleDelTurno = computed(() => {
 <template>
   <section aria-label="Caja y forma de venta" class="space-y-2 print:hidden">
     <div class="grid grid-cols-2 gap-2">
-      <CampoSelector v-model="cajaId" etiqueta="Caja" :opciones="opcionesDeCajas" requerido />
+      <CampoSelector v-model="cajaId" etiqueta="Caja" :opciones="opcionesDeCajas" :deshabilitado="cajaFija" requerido />
       <CampoSelector v-model="formaId" etiqueta="Forma de venta" :opciones="opcionesDeFormas" requerido />
     </div>
     <div class="flex items-center gap-2">

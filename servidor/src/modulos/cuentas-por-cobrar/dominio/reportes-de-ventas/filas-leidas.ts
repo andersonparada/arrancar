@@ -33,6 +33,11 @@ export interface DevolucionLeida {
 
 export interface PrecioEscritoLeido {
   cliente: string;
+  /** Lo que queda de la línea después de las devoluciones vigentes. */
+  cantidad: string;
+  /** La referencia es el menor precio sin autorización de un producto cuyo precio se pacta. */
+  pactado?: boolean;
+  /** El normal o ese menor; cero: no había con qué comparar. */
   precioNormalCentavos: number;
   precioCentavos: number;
   /** Lo cobrado menos lo que daba el precio normal: negativa si se rebajó. */

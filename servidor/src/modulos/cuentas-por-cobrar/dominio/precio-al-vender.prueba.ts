@@ -35,7 +35,7 @@ describe('el precio escrito de una línea', () => {
 
 describe('la rebaja de una línea', () => {
   const rebaja = (referencia: number | null, bruto: number) =>
-    rebajaDeLinea({ referenciaEnCentavos: referencia, bruto, cantidadEnDiezmilesimas: 20_000 }, topes);
+    rebajaDeLinea({ nombre: 'Maíz', referenciaEnCentavos: referencia, bruto, cantidadEnDiezmilesimas: 20_000 }, topes);
 
   it('es lo que se deja de cobrar; subir no rebaja', () => {
     expect(rebaja(10_000, 16_000)).toEqual({ enCentavos: 4000, sobreElTope: true });
@@ -44,10 +44,29 @@ describe('la rebaja de una línea', () => {
   });
 
   it('sobre el máximo de la empresa no pasa', () => {
-    expect(() => rebaja(10_000, 12_000)).toThrow(/máximo/);
+    expect(() => rebaja(10_000, 12_000)).toThrow(/«Maíz».*Q70\.00 por unidad/);
   });
 
   it('un producto sin precio pide autorización por todo y no tiene máximo', () => {
     expect(rebaja(0, 9000)).toEqual({ enCentavos: 9000, sobreElTope: true });
+  });
+});
+
+describe('el precio que se pacta en cada venta', () => {
+  const res = { nombre: 'Res en pie', tipo: 'bien_sin_existencia' as const, precioEnCentavos: 500_000 };
+  const pactado = { ...res, precioPactado: true };
+
+  it('pide escribirlo, y escribirlo igual al menor sigue siendo precio escrito', () => {
+    expect(() => conElPrecioAlVender(pactado, linea())).toThrow('Escriba el precio que pactaron por Res en pie.');
+    expect(conElPrecioAlVender(pactado, linea({ precioAlVender: '5000.00' }))).toMatchObject({
+      referenciaEnCentavos: 500_000,
+      pactado: true,
+    });
+  });
+
+  it('no admite descuento ni menú', () => {
+    const conDescuento = linea({ precioAlVender: '5000', descuento: { tipo: 'monto', valor: '1.00' } });
+    expect(() => conElPrecioAlVender(pactado, conDescuento)).toThrow();
+    expect(() => conElPrecioAlVender(pactado, linea({ precioAlVender: '5000', menuId: 'm' }))).toThrow();
   });
 });

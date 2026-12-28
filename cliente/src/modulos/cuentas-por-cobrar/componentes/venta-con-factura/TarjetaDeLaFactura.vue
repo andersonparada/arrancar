@@ -16,6 +16,8 @@ const props = defineProps<{
   errores: Record<string, string>;
   cliente: Cliente;
   tipo: TipoDeLaFactura;
+  /** Con una venta sin confirmar, la caja no se cambia. */
+  cajaFija?: boolean;
 }>();
 const factura = defineModel<FacturaEnEdicion>({ required: true });
 const cajaId = defineModel<string | null>('cajaId', { required: true });
@@ -37,6 +39,7 @@ const { puede, edicion, enviando, errores: erroresDelNuevo } = nuevo;
       :cajas="cajas"
       :errores="errores"
       :tipo="tipo"
+      :caja-fija="cajaFija"
     />
     <div class="mt-4">
       <ClienteDeLaVenta

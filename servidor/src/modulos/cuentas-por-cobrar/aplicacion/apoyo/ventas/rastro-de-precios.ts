@@ -5,12 +5,14 @@ import { cantidadEnDiezmilesimas, importeBruto } from '../../../dominio/importes
 import { RECURSO_DE_VENTAS } from './dependencias-de-ventas.js';
 import type { VentaGuardada } from './rastro-de-venta.js';
 
-function precioDeLinea({ descripcion, cantidad, precioUnitario, precioDeReferencia, total }: LineaCalculada) {
+function precioDeLinea(linea: LineaCalculada) {
+  const { descripcion, cantidad, precioUnitario, precioDeReferencia, precioPactado, total } = linea;
   const normal = importeBruto(aCentavos(precioDeReferencia!), cantidadEnDiezmilesimas(cantidad));
   return {
     producto: descripcion,
     cantidad,
-    precioNormal: precioDeReferencia,
+    // Con el precio pactado, la referencia es el menor que se aceptaba sin autorización ese día.
+    ...(precioPactado ? { menorPrecio: precioDeReferencia } : { precioNormal: precioDeReferencia }),
     precioEscrito: precioUnitario,
     diferencia: deCentavos(aCentavos(total) - normal),
   };

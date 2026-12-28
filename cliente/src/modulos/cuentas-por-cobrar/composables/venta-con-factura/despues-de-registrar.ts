@@ -12,12 +12,14 @@ export interface Salidas {
 }
 
 export function despuesDeRegistrar(
-  venta: { id: string; avisos?: string[] },
+  venta: { id: string; avisos?: string[]; factura?: { tipoDte: string; serie: string; numero: string } | null },
   factura: { tipoDte: string; serie: string; numero: string },
   salidas: Salidas,
 ): unknown {
   const avisos = venta.avisos ?? [];
   if (salidas.puedeVerLaVenta()) return salidas.abrirLaFicha(venta.id, avisos);
-  const documento = `${factura.tipoDte} ${factura.serie.trim()}-${factura.numero.trim()}`;
+  // Comprobada después de recargar, el formulario está vacío: lo que vale es la factura que guardó la venta.
+  const { tipoDte, serie, numero } = venta.factura ?? factura;
+  const documento = `${tipoDte} ${serie.trim()}-${numero.trim()}`;
   return salidas.seguirAqui({ documento, avisos });
 }

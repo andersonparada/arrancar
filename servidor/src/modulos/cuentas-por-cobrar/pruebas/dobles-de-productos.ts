@@ -66,6 +66,8 @@ export class ProductosEnMemoria implements RepositorioProductos, ConsultasProduc
 export class ReferenciasDeProductoEnMemoria implements ReferenciasDeProducto {
   readonly articulos = new Map<string, ArticuloReferido>();
   readonly conceptos = new Set<string>();
+  /** Los nombres de artículos activos de la bodega. */
+  readonly articulosActivos = new Set<string>();
 
   constructor(private readonly productosDeLaEmpresa: ProductosEnMemoria) {}
 
@@ -77,6 +79,11 @@ export class ReferenciasDeProductoEnMemoria implements ReferenciasDeProducto {
     return this.conceptos.has(id);
   }
 
+  async articuloActivoConNombre(nombre: string): Promise<string | null> {
+    const buscado = nombre.trim().toLowerCase();
+    return [...this.articulosActivos].find((articulo) => articulo.toLowerCase() === buscado) ?? null;
+  }
+
   async esComponenteDeCombo(id: string): Promise<boolean> {
     const lista = await this.productosDeLaEmpresa.listar();
     return lista.some((producto) => producto.componentes.some((componente) => componente.productoId === id));
@@ -84,7 +91,9 @@ export class ReferenciasDeProductoEnMemoria implements ReferenciasDeProducto {
 
   async productos(ids: readonly string[]): Promise<ProductoReferido[]> {
     const lista = await this.productosDeLaEmpresa.listar();
-    return lista.filter((producto) => ids.includes(producto.id)).map(({ id, tipo }) => ({ id, tipo }));
+    return lista
+      .filter((producto) => ids.includes(producto.id))
+      .map(({ id, tipo, precioAlVender }) => ({ id, tipo, precioAlVender }));
   }
 }
 

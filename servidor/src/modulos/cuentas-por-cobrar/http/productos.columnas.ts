@@ -37,6 +37,19 @@ const referenciasDeProductos = (opciones: OpcionesDeProductos): Record<'articulo
   },
 });
 
+/** El precio y las dos casillas que cambian cómo se vende. */
+const COLUMNAS_DEL_PRECIO: Columna[] = [
+  { clave: 'precio', titulo: 'Precio (con IVA si aplica)', requerido: false, tipo: 'decimal' },
+  { clave: 'precioAlVender', titulo: 'El precio se pacta en cada venta', requerido: false, tipo: 'siNo' },
+  {
+    clave: 'fueraDeBodega',
+    titulo: 'No pasa por bodega',
+    requiereModulo: 'inventarios',
+    requerido: false,
+    tipo: 'siNo',
+  },
+];
+
 /**
  * Las columnas del Excel de los productos. Los componentes de un combo no van en el Excel: un combo se arma en pantalla.
  */
@@ -54,7 +67,7 @@ export const columnasDeProductos = (opciones: OpcionesDeProductos): Columna[] =>
       modulosDeOpciones: { articulo: 'inventarios', platillo: 'inventarios' },
     },
     articulo,
-    { clave: 'precio', titulo: 'Precio (con IVA si aplica)', requerido: true, tipo: 'decimal' },
+    ...COLUMNAS_DEL_PRECIO,
     { clave: 'categoriaDeVenta', titulo: 'Categoría de venta', requerido: false, tipo: 'texto' },
     { clave: 'claseFiscal', titulo: 'Clase fiscal', requerido: true, tipo: 'lista', opciones: CLASES },
     concepto,

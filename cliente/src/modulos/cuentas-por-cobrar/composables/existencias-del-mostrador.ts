@@ -120,8 +120,10 @@ function estadoPorExistencia({ producto, requisitos, existencias, esPedido }: Co
 function estadoConControl(contexto: Omit<Contexto, 'requisitos'> & { catalogo: Catalogo }): EstadoDeProducto {
   const { producto, catalogo, existencias, esPedido } = contexto;
   const partes = partesDe(producto, catalogo).map((parte) => parte.producto);
-  if (partes.some((parte) => parte.tipo === 'bien_sin_existencia')) {
-    return bloqueado('Vincúlelo a un artículo en Productos para venderlo.');
+  if (partes.some((parte) => parte.tipo === 'bien_sin_existencia' && !parte.fueraDeBodega)) {
+    return bloqueado(
+      'Falta decir de dónde sale: vincúlelo a un artículo de bodega o márquelo “No pasa por bodega” en Productos.',
+    );
   }
   if (partes.some((parte) => parte.descarga === 'receta')) return bloqueado('Todavía no se puede vender por receta.');
   const requisitos = requisitosDe(producto, catalogo);

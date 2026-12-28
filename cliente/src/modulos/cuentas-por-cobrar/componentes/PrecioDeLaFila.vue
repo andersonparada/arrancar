@@ -5,19 +5,20 @@ import CasillaDeNumero from '@/modulos/core/componentes/CasillaDeNumero.vue';
 import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { LineaDelCarrito } from '../composables/edicion-de-venta';
+import { totalDeLinea, type LineaDelCarrito } from '../composables/edicion-de-venta';
 import type { DetalleDeLinea } from '../composables/lotes-en-pantalla';
 import {
   admiteOtroPrecio,
   avisoDeRebaja,
+  avisoDelPactado,
   porUnidad,
   seleccionarTodo,
   textoDelPrecio,
 } from '../composables/precio-escrito';
 
 /**
- * El precio de una línea: a quien puede escribirlo le sale propuesto el normal, para escribir encima; a los demás, y en
- * un combo o un menú del día, se le dice como siempre.
+ * El precio de una línea: a quien puede escribirlo le sale propuesto el normal, para escribir encima (el pactado sale
+ * vacío); a los demás, y en un combo o un menú del día, se le dice como siempre.
  */
 const props = defineProps<{ linea: LineaDelCarrito; detalle?: DetalleDeLinea }>();
 defineEmits<{ precio: [texto: string] }>();
@@ -27,13 +28,18 @@ const editable = computed(
   () => sesion.puede('cuentas-por-cobrar.ventas.escribir-precio') && admiteOtroPrecio(props.linea),
 );
 const unidad = computed(() => porUnidad(props.detalle?.unidad));
-const aviso = computed(() => avisoDeRebaja(props.linea, sesion.puede('cuentas-por-cobrar.ventas.descontar')));
+const aviso = computed(() => {
+  const puedeDescontar = sesion.puede('cuentas-por-cobrar.ventas.descontar');
+  if (!props.linea.pactado) return avisoDeRebaja(props.linea, puedeDescontar);
+  const linea = { nombre: props.linea.nombre, total: totalDeLinea(props.linea) };
+  return puedeDescontar ? null : avisoDelPactado(props.linea, linea);
+});
 </script>
 
 <template>
   <div v-if="editable" class="space-y-1">
     <label class="flex flex-wrap items-center gap-2 text-sm">
-      <span>Precio Q</span>
+      <span>{{ linea.pactado ? 'Precio pactado (Q)' : 'Precio Q' }}</span>
       <CasillaDeNumero
         :valor="textoDelPrecio(linea)"
         :etiqueta="`Precio de ${linea.nombre} ${unidad}`"
@@ -46,5 +52,8 @@ const aviso = computed(() => avisoDeRebaja(props.linea, sesion.puede('cuentas-po
     </label>
     <p v-if="aviso" role="status" class="text-sm text-amber-800 dark:text-amber-300">{{ aviso }}</p>
   </div>
+  <span v-else-if="linea.pactado" role="status" class="text-sm text-amber-800 dark:text-amber-300">
+    No puede escribir precios. Pida a un encargado que registre esta venta.
+  </span>
   <span v-else>{{ formatearMonto(centavosATexto(linea.precioEnCentavos)) }} cada uno</span>
 </template>

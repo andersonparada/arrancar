@@ -10,6 +10,7 @@ export interface ArticuloReferido {
 export interface ProductoReferido {
   id: string;
   tipo: TipoDeProducto;
+  precioAlVender: boolean;
 }
 
 /**
@@ -22,4 +23,6 @@ export interface ReferenciasDeProducto {
   productos(ids: readonly string[]): Promise<ProductoReferido[]>;
   /** Si el producto ya forma parte de algún combo de la empresa. */
   esComponenteDeCombo(id: string): Promise<boolean>;
+  /** El nombre del artículo activo que se llama igual, sin distinguir mayúsculas ni tildes; nulo si no hay. */
+  articuloActivoConNombre(nombre: string): Promise<string | null>;
 }

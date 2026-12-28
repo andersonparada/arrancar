@@ -18,6 +18,7 @@ import {
 } from '../../apoyo/ventas/con-factura/preparar-venta-con-factura.js';
 import { comoSolicitudDeVenta, hashDeVentaConFactura } from '../../apoyo/ventas/con-factura/solicitud-como-venta.js';
 import { CreditoDeVenta } from '../../apoyo/ventas/credito-de-venta.js';
+import { claveConOtraVenta } from '../../apoyo/ventas/venta-ya-guardada.js';
 import { exigirQuienVende } from '../../apoyo/ventas/exigir-quien-vende.js';
 import { ResolutorDeCobroDirecto } from '../../apoyo/ventas/resolutor-de-cobro-directo.js';
 import type { EntradaDeVenta } from '../../apoyo/ventas/venta-preparada.js';
@@ -56,7 +57,10 @@ export class RegistrarVentaConFactura extends CasoDeUsoConFuncion<
       return await super.ejecutar(operador, solicitud);
     } catch (error) {
       // Dos envíos a la vez: el segundo choca con la factura, la existencia o la clave; si la venta ya está, responde.
-      const previa = await this.responderElReintento(operador, solicitud).catch(() => null);
+      const previa = await this.responderElReintento(operador, solicitud).catch((fallo: unknown) => {
+        if (fallo instanceof ClaveDeIdempotenciaReutilizada) throw fallo;
+        return null;
+      });
       if (previa) return previa;
       throw error instanceof ClaveYaGuardada ? new ClaveDeIdempotenciaReutilizada() : error;
     }
@@ -109,7 +113,7 @@ export class RegistrarVentaConFactura extends CasoDeUsoConFuncion<
       claveDeIdempotencia: solicitud.claveDeIdempotencia,
     });
     if (!existente) return null;
-    if (existente.hashDelContenido !== hash) throw new ClaveDeIdempotenciaReutilizada();
+    if (existente.hashDelContenido !== hash) return claveConOtraVenta(this.dependencias.consultas, existente.id);
     return this.responder(existente.id);
   }
 

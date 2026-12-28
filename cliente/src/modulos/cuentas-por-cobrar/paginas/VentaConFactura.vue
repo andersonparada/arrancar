@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import AvisoDeVentaSinConfirmar from '../componentes/AvisoDeVentaSinConfirmar.vue';
 import VentanaDeAutorizacion from '../componentes/VentanaDeAutorizacion.vue';
 import CuadreDeFactura from '../componentes/venta-con-factura/CuadreDeFactura.vue';
 import EstadoDeLaFactura from '../componentes/venta-con-factura/EstadoDeLaFactura.vue';
@@ -10,12 +10,12 @@ import PagoDeFactura from '../componentes/venta-con-factura/PagoDeFactura.vue';
 import RenglonesDeFactura from '../componentes/venta-con-factura/RenglonesDeFactura.vue';
 import RequisitosDeLaFactura from '../componentes/venta-con-factura/RequisitosDeLaFactura.vue';
 import TarjetaDeLaFactura from '../componentes/venta-con-factura/TarjetaDeLaFactura.vue';
+import { usarBloqueosDeLaFactura } from '../composables/venta-con-factura/usar-bloqueos-de-la-factura';
 import { usarVentaConFactura } from '../composables/venta-con-factura/usar-venta-con-factura';
 import type { AccionConMonto } from '../servicios/autorizaciones.api';
 import { VENTANAS_CUENTAS_POR_COBRAR } from '../textos';
 
 const textos = VENTANAS_CUENTAS_POR_COBRAR.ventaConFactura;
-const sesion = usarSesion();
 const venta = usarVentaConFactura();
 const {
   catalogo,
@@ -35,17 +35,13 @@ const {
 } = venta;
 // Aquí no se ofrecen lotes vencidos: toda autorización que se pida lleva un monto.
 const porAutorizar = computed(() => cobro.autorizacionPedida.value as AccionConMonto | null);
-const sinPermisoDeDirecta = computed(
-  () => puesto.esDirecta.value && !sesion.puede('cuentas-por-cobrar.ventas.vender-sin-turno'),
-);
-const sinTurno = computed(
-  () => !!puesto.caja.value && !puesto.esDirecta.value && !puesto.turno.value && !puesto.buscando.value,
-);
+const { sinPermisoDeDirecta, sinTurno } = usarBloqueosDeLaFactura(puesto);
 </script>
 
 <template>
   <div class="mx-auto max-w-4xl space-y-4">
     <EncabezadoPagina :titulo="textos.titulo" :descripcion="textos.descripcion" />
+    <AvisoDeVentaSinConfirmar :cobro="cobro" @soltada="venta.limpiar" />
     <EstadoDeLaFactura
       :cargando="catalogo.cargando.value"
       :catalogo="catalogo.fallo.value"
@@ -75,6 +71,7 @@ const sinTurno = computed(
           :errores="errores.datos.value"
           :cliente="cliente"
           :tipo="tipo"
+          :caja-fija="cobro.sinConfirmar.value"
         />
         <TarjetaBase>
           <h2 class="mb-3 font-semibold">Lo que dice la factura</h2>

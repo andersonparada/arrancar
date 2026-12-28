@@ -51,15 +51,30 @@ export function descargaSegunTipo(tipo: TipoDeProducto, pedida: DescargaDeProduc
   return esperada;
 }
 
-/** El precio es un monto con dos decimales, mayor que cero y que cabe en la base. */
-export function exigirPrecio(precio: string): string {
+/**
+ * El precio es un monto con dos decimales que cabe en la base y es mayor que cero; con el precio pactado en cada venta
+ * es el menor sin autorización y puede ser cero.
+ */
+export function exigirPrecio(precio: string, { puedeSerCero = false } = {}): string {
   const limpio = precio.trim();
   if (!/^\d{1,12}(\.\d{1,2})?$/.test(limpio))
     throw new ProductoInvalido('Escriba un precio válido, con hasta dos decimales.');
   const centavos = aCentavos(limpio);
-  if (centavos <= 0 || centavos > PRECIO_MAXIMO_EN_CENTAVOS)
+  if ((centavos <= 0 && !puedeSerCero) || centavos > PRECIO_MAXIMO_EN_CENTAVOS)
     throw new ProductoInvalido('El precio debe ser mayor que cero.');
   return limpio;
+}
+
+/** Las dos casillas del producto: cuál admite cada tipo. */
+export function exigirCasillasSegunTipo(
+  tipo: TipoDeProducto,
+  { precioAlVender, fueraDeBodega }: { precioAlVender: boolean; fueraDeBodega: boolean },
+): void {
+  if (precioAlVender && tipo === 'combo')
+    throw new ProductoInvalido('El precio de un combo no se pacta en cada venta.');
+  if (fueraDeBodega && tipo !== 'bien_sin_existencia') {
+    throw new ProductoInvalido('«No pasa por bodega» es solo para un bien sin control de existencia.');
+  }
 }
 
 /** Una cantidad de componente: hasta 4 decimales y mayor que cero. */

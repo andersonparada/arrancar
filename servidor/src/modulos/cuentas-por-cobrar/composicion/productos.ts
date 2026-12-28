@@ -1,3 +1,4 @@
+import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
 import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
@@ -32,6 +33,7 @@ const dependenciasDeProductos = () => ({
   consultas: new ConsultasProductosDrizzle(),
   referencias: new ReferenciasDeProductoDrizzle(),
   modulos: new ModulosDeLaVentaEnRegistro(),
+  permisosDeUsuario,
 });
 
 type Dependencias = ReturnType<typeof dependenciasDeProductos>;

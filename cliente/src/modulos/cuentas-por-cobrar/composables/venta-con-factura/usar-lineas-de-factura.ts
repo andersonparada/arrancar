@@ -19,8 +19,10 @@ function usarRenglones(productos: () => ProductoDelMostrador[]) {
   const quitar = (indice: number) => lineas.value.splice(indice, 1);
 
   function elegirProducto(indice: number, productoId: string | null): void {
-    const precio = productos().find((producto) => producto.id === productoId)?.precio;
-    const conPrecio = precio && Number(precio) > 0 ? precio : '';
+    const producto = productos().find((candidato) => candidato.id === productoId);
+    // El precio pactado se escribe: el guardado es el menor, que no se propone.
+    const propuesto = producto?.precioAlVender ? '' : (producto?.precio ?? '');
+    const conPrecio = Number(propuesto) > 0 ? propuesto : '';
     lineas.value[indice] = { ...lineas.value[indice]!, productoId, precio: conPrecio, lotes: [] };
   }
 
