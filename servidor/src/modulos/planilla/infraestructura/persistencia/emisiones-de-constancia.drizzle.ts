@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { CitaDeLaOrdinaria } from '../../aplicacion/dto/impresion.dto.js';
+import type { PlanillaCitada } from '../../aplicacion/dto/impresion.dto.js';
 import type { EmisionDeConstancia, EmisionesDeConstancia } from '../../aplicacion/puertos/puertos-de-impresion.js';
 import { emisionesDeConstancia } from './emisiones-de-constancia.tablas.js';
 
@@ -17,6 +17,7 @@ const COLUMNAS_DE_LA_EMISION = {
   impresiones: emisionesDeConstancia.impresiones,
   numeroCitado: emisionesDeConstancia.ordinariaCitadaNumero,
   anioCitado: emisionesDeConstancia.ordinariaCitadaAnio,
+  planillas: emisionesDeConstancia.planillasCitadas,
   primeraEmision: sql<string>`to_char(${emisionesDeConstancia.primeraEmisionEn} at time zone 'America/Guatemala', 'YYYY-MM-DD')`,
 };
 
@@ -25,21 +26,16 @@ export class EmisionesDeConstanciaDrizzle implements EmisionesDeConstancia {
   async registrarImpresion(
     reciboId: string,
     versionActual: number,
-    ordinaria: CitaDeLaOrdinaria | null,
+    planillas: PlanillaCitada[],
   ): Promise<EmisionDeConstancia> {
     const [fila] = await transaccionEnCurso()
       .insert(emisionesDeConstancia)
-      .values({
-        reciboId,
-        versionDelTexto: versionActual,
-        ordinariaCitadaNumero: ordinaria?.numero ?? null,
-        ordinariaCitadaAnio: ordinaria?.anio ?? null,
-      })
+      .values({ reciboId, versionDelTexto: versionActual, planillasCitadas: planillas })
       .onConflictDoUpdate({ target: emisionesDeConstancia.reciboId, set: UNA_IMPRESION_MAS })
       .returning(COLUMNAS_DE_LA_EMISION);
     if (fila === undefined) throw new Error('La emisión de la constancia no se registró.');
     const { numeroCitado, anioCitado, ...resto } = fila;
     const citada = numeroCitado === null || anioCitado === null ? null : { numero: numeroCitado, anio: anioCitado };
-    return { ...resto, ordinaria: citada };
+    return { ...resto, planillas: resto.planillas ?? [], ordinaria: citada };
   }
 }

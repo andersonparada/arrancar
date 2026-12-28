@@ -33,6 +33,8 @@ export interface ComputoDeFiniquito {
   cerradoAlCorte: boolean;
   diasDelSaldoInicial: string | null;
   diasACuentaDelSaldoInicial: string | null;
+  /** En las vacaciones, los días que se pagan; `null` en aguinaldo y Bono 14. */
+  diasPagados: string | null;
   /** Los días suspendidos que se sacaron del promedio y de cuántos; `null` si no hubo. */
   diasSuspendidos: number | null;
   diasDelPromedio: number | null;

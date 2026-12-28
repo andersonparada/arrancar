@@ -171,3 +171,9 @@ export function problemasDeAnulacion(edicion: EdicionDeAnulacion): Record<string
 export function textoDeLaMismaPersona(planilla: Pick<Planilla, 'aprobadaPorLaMismaPersona'>): string | null {
   return planilla.aprobadaPorLaMismaPersona ? 'La aprobó una persona que también intervino en ella.' : null;
 }
+
+/** Lo que la lista dice de las planillas que ya se calcularon y nadie ha aprobado. */
+export const avisoDePorAprobar = (cuantas: number): string =>
+  cuantas === 1
+    ? '1 planilla está calculada y espera su aprobación.'
+    : `${cuantas} planillas están calculadas y esperan su aprobación.`;

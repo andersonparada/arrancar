@@ -1,0 +1,1 @@
+ALTER TABLE "planilla"."emisiones_de_constancia" ADD COLUMN "planillas_citadas" jsonb;

@@ -75,16 +75,18 @@ export interface PlanillaParaImprimir {
   grupo: string;
 }
 
-/** Una planilla ordinaria aprobada del grupo, la que pagó los salarios hasta la fecha de fin (§23.4.1, opción a). */
-export interface OrdinariaDeLaConstancia {
+/** La ordinaria que citaron las constancias de las versiones 1 a 3 (§23.4.1, opción a). */
+export interface CitaDeLaOrdinaria {
   numero: number;
   anio: number;
-  desde: string;
-  hasta: string;
 }
 
-/** Lo que la constancia cita de la planilla ordinaria que pagó los salarios. */
-export type CitaDeLaOrdinaria = Pick<OrdinariaDeLaConstancia, 'numero' | 'anio'>;
+/** Una planilla aprobada o pagada que le paga a la persona salario hasta la fecha de fin. */
+export interface PlanillaCitada {
+  tipo: 'ordinaria' | 'complementaria';
+  numero: number;
+  anio: number;
+}
 
 /** Cómo sale la constancia de un recibo: con qué versión del texto y, si es copia, de qué emisión. */
 export interface EmisionParaImprimir {
@@ -93,6 +95,8 @@ export interface EmisionParaImprimir {
   reimpresionDe: string | null;
   /** La ordinaria citada, congelada en la primera emisión: la reimpresión repite lo que dijo el original (P-14 a). */
   ordinaria: CitaDeLaOrdinaria | null;
+  /** Desde la versión 4, las planillas citadas, también congeladas; vacía si ninguna le pagaba aún. */
+  planillas: PlanillaCitada[];
 }
 
 /** Todo lo que el generador del PDF necesita; no hay nada más que leer. */
@@ -106,7 +110,8 @@ export interface DatosDelPdfDeRecibos {
   /** Con esto el PDF es la constancia de liquidación de un finiquito, no el recibo de pago. */
   constancia?: {
     computos: ComputoDeFiniquitoDto[];
-    ordinarias: OrdinariaDeLaConstancia[];
+    /** Por recibo, las planillas que le pagan salario hasta su fecha de fin; es lo que cita un proyecto. */
+    pagaron: Record<string, PlanillaCitada[]>;
     /** Por recibo; el que falta sale como original con la versión vigente del texto. */
     emisiones: Record<string, EmisionParaImprimir>;
   };

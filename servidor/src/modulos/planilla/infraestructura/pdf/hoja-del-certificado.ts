@@ -1,10 +1,14 @@
 import type { PincelDelPdf } from '../../../core/impresion/pdf/pincel-del-pdf.js';
 import type { DatosDelPdfDeCertificado } from '../../aplicacion/dto/certificado.dto.js';
+import { escribirRenglones } from './renglones-del-pdf.js';
 
 const MARGEN = 40;
 const ANCHO = 612 - 2 * MARGEN;
 const ALTO_DE_FILA = 16;
 const COLUMNA_DEL_VALOR = 190;
+const LIMITE_INFERIOR = 752;
+/** El alto de la nota y la firma, que van juntas. */
+const ALTO_DEL_CIERRE = 150;
 
 /** La hoja del certificado de trabajo: encabezado de la empresa, los datos del artículo 87, lo pedido y la firma. */
 export class HojaDelCertificado {
@@ -26,33 +30,38 @@ export class HojaDelCertificado {
     this.y = MARGEN + 90;
     for (const fila of certificado.filas) this.fila(fila.rotulo, fila.valor);
     for (const pedido of certificado.pedidos) this.pedido(pedido.rotulo, pedido.lineas);
+    this.cierre();
+  }
+
+  private cierre(): void {
+    this.asegurar(ALTO_DEL_CIERRE);
     this.y += 24;
-    pincel.texto(
-      certificado.nota,
-      { x: MARGEN, y: this.y, ancho: ANCHO },
-      { tamano: 8, maximo: 200, color: '#444444' },
-    );
+    const estilo = { tamano: 8, color: '#444444' };
+    const renglones = this.pincel.parrafo(this.datos.certificado.nota, ANCHO, estilo);
+    escribirRenglones(this.pincel, renglones, { x: MARGEN, y: this.y, ancho: ANCHO, estilo, paso: 11 });
+    this.y += 11 * (renglones.length - 1);
     this.firma();
   }
 
   private fila(rotulo: string, valor: string): void {
+    const estilo = { tamano: 10 };
+    const ancho = ANCHO - COLUMNA_DEL_VALOR;
+    const renglones = this.pincel.parrafo(valor, ancho, estilo);
+    this.asegurar(ALTO_DE_FILA * renglones.length);
     this.pincel.texto(rotulo, { x: MARGEN, y: this.y, ancho: COLUMNA_DEL_VALOR - 10 }, { tamano: 10, negrita: true });
-    const caja = { x: MARGEN + COLUMNA_DEL_VALOR, y: this.y, ancho: ANCHO - COLUMNA_DEL_VALOR };
-    this.pincel.texto(valor, caja, { tamano: 10, maximo: 120 });
-    this.y += ALTO_DE_FILA;
+    const lugar = { x: MARGEN + COLUMNA_DEL_VALOR, y: this.y, ancho, estilo, paso: ALTO_DE_FILA };
+    escribirRenglones(this.pincel, renglones, lugar);
+    this.y += ALTO_DE_FILA * renglones.length;
   }
 
   private pedido(rotulo: string, lineas: string[]): void {
-    for (const [i, linea] of lineas.entries()) {
-      this.pincel.texto(
-        i === 0 ? rotulo : '',
-        { x: MARGEN, y: this.y, ancho: COLUMNA_DEL_VALOR - 10 },
-        { tamano: 10, negrita: true },
-      );
-      const caja = { x: MARGEN + COLUMNA_DEL_VALOR, y: this.y, ancho: ANCHO - COLUMNA_DEL_VALOR };
-      this.pincel.texto(linea, caja, { tamano: 10, maximo: 120 });
-      this.y += ALTO_DE_FILA;
-    }
+    for (const [i, linea] of lineas.entries()) this.fila(i === 0 ? rotulo : '', linea);
+  }
+
+  private asegurar(alto: number): void {
+    if (this.y + alto <= LIMITE_INFERIOR) return;
+    this.pincel.documento.addPage();
+    this.y = MARGEN;
   }
 
   private firma(): void {

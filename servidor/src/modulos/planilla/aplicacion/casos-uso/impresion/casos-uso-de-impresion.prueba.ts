@@ -60,6 +60,8 @@ const planilla = (): PlanillaDto =>
     tipo,
   }) as PlanillaDto;
 
+const NUEVA = { primeraEmision: '2026-12-10', impresiones: 1, ordinaria: null };
+
 beforeEach(async () => {
   estado = 'aprobada';
   tipo = 'ordinaria';
@@ -84,10 +86,6 @@ beforeEach(async () => {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     consultas: {
       obtener: async () => ({ ...planilla(), grupoDePagoId: grupo.id.valor }),
-      listar: async () => [
-        { ...planilla(), tipo: 'ordinaria', estado: 'aprobada', numero: 3, desde: '2026-06-01', hasta: '2026-06-30' },
-        { ...planilla(), tipo: 'ordinaria', estado: 'borrador', numero: 4, desde: '2026-07-01', hasta: '2026-07-31' },
-      ],
     } as never,
     grupos,
     impresion: recibos,
@@ -97,11 +95,11 @@ beforeEach(async () => {
     computos: { computosDeFiniquito: async () => computosDelFiniquito },
     auditoria,
     emisiones: {
-      registrarImpresion: async (reciboId, versionActual, ordinaria) => {
+      registrarImpresion: async (reciboId, versionActual, planillas) => {
         const previa = impresiones.get(reciboId);
         const emision = previa
           ? { ...previa, impresiones: previa.impresiones + 1 }
-          : { versionDelTexto: versionActual, primeraEmision: '2026-12-10', impresiones: 1, ordinaria };
+          : { ...NUEVA, versionDelTexto: versionActual, planillas };
         impresiones.set(reciboId, emision);
         return emision;
       },
@@ -132,7 +130,7 @@ describe('constancia de liquidación en PDF', () => {
       planilla: { tipo: 'finiquito' },
       constancia: {
         computos: [],
-        ordinarias: [{ numero: 3, anio: 2026, desde: '2026-06-01', hasta: '2026-06-30' }],
+        pagaron: { 'recibo-1': [] },
       },
     });
     await expect(caso.ejecutar(operador, { planillaId, vista: sinMontos })).rejects.toThrow(MontosSinPermiso);
@@ -148,15 +146,15 @@ describe('constancia de liquidación en PDF', () => {
     await pedir();
 
     const [original, segunda, tercera] = generador.pedidos.map((pedido) => pedido.constancia?.emisiones['recibo-1']);
-    expect(original).toEqual({ version: 3, reimpresionDe: null, ordinaria: null });
-    expect(segunda).toEqual({ version: 3, reimpresionDe: '2026-12-10', ordinaria: null });
-    expect(tercera).toEqual({ version: 3, reimpresionDe: '2026-12-10', ordinaria: null });
+    expect(original).toEqual({ version: 4, reimpresionDe: null, ordinaria: null, planillas: [] });
+    expect(segunda).toEqual({ version: 4, reimpresionDe: '2026-12-10', ordinaria: null, planillas: [] });
+    expect(tercera).toEqual({ version: 4, reimpresionDe: '2026-12-10', ordinaria: null, planillas: [] });
     expect(auditoria.entradas).toHaveLength(3);
     expect(auditoria.entradas[0]).toMatchObject({
       recurso: 'planilla.constancias',
       registroId: 'recibo-1',
       accion: 'imprimir',
-      anterior: { impresion: 1, version: 3 },
+      anterior: { impresion: 1, version: 4 },
     });
     expect(auditoria.entradas[2]?.anterior).toMatchObject({ impresion: 3 });
   });
@@ -165,12 +163,18 @@ describe('constancia de liquidación en PDF', () => {
     tipo = 'finiquito';
     estado = 'pagada';
     const ordinaria = { numero: 2, anio: 2026 };
-    impresiones.set('recibo-1', { versionDelTexto: 1, primeraEmision: '2026-01-05', impresiones: 4, ordinaria });
+    impresiones.set('recibo-1', {
+      versionDelTexto: 1,
+      primeraEmision: '2026-01-05',
+      impresiones: 4,
+      ordinaria,
+      planillas: [],
+    });
 
     await new GenerarConstanciasDeLiquidacion(dependencias).ejecutar(operador, { planillaId, vista: conMontos });
 
     const emitida = generador.pedidos[0]?.constancia?.emisiones['recibo-1'];
-    expect(emitida).toEqual({ version: 1, reimpresionDe: '2026-01-05', ordinaria });
+    expect(emitida).toEqual({ version: 1, reimpresionDe: '2026-01-05', ordinaria, planillas: [] });
     expect(auditoria.entradas).toHaveLength(1);
   });
 

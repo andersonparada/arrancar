@@ -6,6 +6,7 @@ import type {
   DatosDelPdfDeRecibos,
   DetalleDeNovedad,
   EmpresaParaImprimir,
+  PlanillaCitada,
   PoliticaDeImpresion,
   ReciboImprimible,
 } from '../dto/impresion.dto.js';
@@ -15,6 +16,8 @@ export interface ConsultasParaImprimir {
   recibos(planillaId: string): Promise<ReciboImprimible[]>;
   /** La fecha, las labores y el corte del día de esas novedades, para el detalle de lo trabajado. */
   detalleDeNovedades(novedadIds: string[]): Promise<DetalleDeNovedad[]>;
+  /** Las ordinarias y complementarias aprobadas o pagadas que cubren la fecha y le pagan salario a la persona. */
+  planillasQuePagaron(trabajadorId: string, fecha: string): Promise<PlanillaCitada[]>;
 }
 
 /** Dibuja los recibos en un PDF; no guarda nada. */
@@ -50,19 +53,21 @@ export interface EmisionDeConstancia {
   primeraEmision: string;
   /** Cuántas impresiones van, con la actual: 1 es el original y desde 2 son reimpresiones. */
   impresiones: number;
-  /** La ordinaria que citó el original; no cambia aunque después se anule o cambie. */
+  /** La ordinaria que citó un original de las versiones 1 a 3; no cambia aunque después se anule. */
   ordinaria: CitaDeLaOrdinaria | null;
+  /** Las planillas que citó el original desde la versión 4; tampoco cambian. */
+  planillas: PlanillaCitada[];
 }
 
 /** Cuenta cada impresión de la constancia de un recibo aprobado y congela la versión de su texto. */
 export interface EmisionesDeConstancia {
   /**
-   * Suma una impresión; si es la primera, guarda `versionActual` y la ordinaria citada. Corre dentro de la transacción de
+   * Suma una impresión; si es la primera, guarda `versionActual` y las planillas citadas. Corre dentro de la transacción de
    * quien imprime, que también genera el PDF: si la generación falla, la transacción se deshace y no queda conteo.
    */
   registrarImpresion(
     reciboId: string,
     versionActual: number,
-    ordinaria: CitaDeLaOrdinaria | null,
+    planillas: PlanillaCitada[],
   ): Promise<EmisionDeConstancia>;
 }

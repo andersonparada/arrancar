@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { enRenglones } from './en-renglones.js';
 import { textoParaElPdf } from './texto-para-el-pdf.js';
 
 /** Las fuentes viajan en el repositorio (`servidor/recursos/fuentes`), tanto en `src` como en `dist`; nunca de la red. */
@@ -16,6 +17,8 @@ const ENTRE_RENGLONES = 0.5;
 /** Cuánto baja el segundo renglón de un dato partido escrito con esa letra. */
 export const pasoDeRenglon = (tamano: number): number => tamano + ENTRE_RENGLONES;
 const SIN_GLIFO = '?';
+/** Tope de seguridad de un texto que se parte en renglones: muy por encima de cualquier frase del sistema. */
+const MAXIMO_DE_PARRAFO = 4000;
 
 interface FuenteConGlifos {
   hasGlyphForCodePoint(punto: number): boolean;
@@ -73,6 +76,16 @@ export class PincelDelPdf {
     }
     const [visible, tamanoFinal] = this.ajustado(limpio, caja.ancho, estilo);
     doc.fontSize(tamanoFinal).text(visible, caja.x, caja.y, { width: caja.ancho, align: alinear, lineBreak: false });
+  }
+
+  /**
+   * Lo que se lee entero (una nota, una leyenda): los renglones en que cabe en `ancho`, sin recortar con «…». Cada uno se
+   * dibuja después con `texto` y el mismo estilo.
+   */
+  parrafo(texto: string, ancho: number, estilo: Estilo): string[] {
+    const limpio = this.preparado(texto, { maximo: MAXIMO_DE_PARRAFO, ...estilo });
+    this.doc.fontSize(estilo.tamano);
+    return enRenglones(limpio, ancho, (trozo) => this.doc.widthOfString(trozo));
   }
 
   /** En cuántos renglones saldrá un dato que no se recorta, para darle a la fila el alto que pide. */

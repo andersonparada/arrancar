@@ -1352,6 +1352,13 @@
       "when": 1798452870876,
       "tag": "0192_goce0_saldos_para_finiquito",
       "breakpoints": true
+    },
+    {
+      "idx": 193,
+      "version": "7",
+      "when": 1798460497313,
+      "tag": "0193_qa10_planillas_citadas",
+      "breakpoints": true
     }
   ]
 }

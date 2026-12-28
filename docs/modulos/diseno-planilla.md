@@ -1556,6 +1556,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **ENERO-2** | **Hecho (2026-12-28).** Quien se va y vuelve en el mismo período y el destajo suspendido. Ver «ENERO-2 hecho» | backend | ENERO-1 | — |
 | **ENERO-3** | **Hecho (2026-12-28).** Vacaciones del finiquito con días suspendidos. Ver «ENERO-3 hecho» | backend y frontend | ENERO-2 | — |
 | **GOCE-0** | **Hecho (2026-12-28).** Días de vacaciones ya gozados por adelantado en el saldo inicial (pantalla, Excel, constancia y resta en el finiquito). **Antes del primer día.** Ver «GOCE-0 hecho» | backend y frontend | ENERO-3 | — |
+| **QA-10** | **Hecho (2026-12-28).** Los siete fallos de lo visto en el navegador: constancia y recibo sin frases cortadas, constancia versión 4, planilla que de verdad pagó, pantalla del finiquito, avisos y campos de días. Ver «QA-10 hecho» | backend y frontend | GOCE-0 | `planes-2026-12-28/QA-10.md` |
 | GOCE-1 · GOCE-2 | **Pendientes.** Goce con fechas, planilla propia y constancia (antes del primer goce y del primer finiquito de quien haya gozado) · correcciones, reporte de saldos y avisos (después de arrancar) | backend y frontend | GOCE-0 | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
 | PL-20c-1 · PL-20c-2 · PL-20d | Planilla de Bono 14, servidor (abril) y pantalla (mayo) · aguinaldo por mitades, período en la provisión y liberación del sobrante (antes de noviembre) | varios | PL-20b | ídem |
 
@@ -17653,3 +17654,18 @@ este paso, en su propio commit, y no en uno aparte.
 
 **Pendientes.** Aviso con cifra cuando se paga de menos; usar la fecha de las novedades diarias en la semana que cruza el
 corte (P-36); el promedio con un día de corte sigue repartiendo la semana por días calendario mientras la relación la llena.
+
+### QA-10 hecho (2026-12-28)
+
+Decisiones:
+
+- **Nada se recorta en los papeles de la hoja de boleta:** notas, notas de fila, leyenda, descripción y cuenta de cada fila, datos de la persona y nombre del patrono bajan a los renglones que haga falta. La leyenda y la firma pasan juntas a la página siguiente. El límite inferior de la hoja subió de 690 a 752 puntos, para que lo que cabía en una página siga en una. El certificado de trabajo cortaba la causa de la terminación y lo que el trabajador pide que conste: también se corrigió.
+- **Constancia, versión 4:** mismos datos que la 3, en frases para quien firma; fechas y NIT como en el recibo; sin multiplicación que no dé el monto; las vacaciones dicen los días que se pagan (y el valor por día avisa si está redondeado). Las versiones 1 a 3 se reimprimen con sus palabras; como el ajuste a los renglones es del dibujo, ahora salen completas.
+- **Salarios hasta la fecha de fin:** se citan las ordinarias y complementarias aprobadas o pagadas que cubren la fecha y cuyo recibo de la persona trae salario; sin ninguna, «se pagan aparte, en la planilla de su período», sin número. Quedan congeladas en `emisiones_de_constancia.planillas_citadas` (migración 0193); las columnas de la ordinaria citada solo las usan las versiones 1 a 3.
+- En la pantalla del finiquito, lo gozado por adelantado va antes de los pendientes y se agregó «Días que se pagan».
+
+Pendientes:
+
+- Otros papeles que todavía recortan con «…», sin firma de por medio y sin tocar: las celdas y leyendas de los libros de compras, ventas y contabilidad; el comprobante de pago solo recorta textos de más de 250 o 300 caracteres. En Planilla, el nombre de una sola labor muy larga en «Detalle de lo trabajado».
+- Por confirmar con el abogado: el asueto y la bonificación pagados en una semana con suspensión del IGSS.
+- Sin probar en navegador ni en papel: esta corrección (la constancia se revisó como imagen del PDF).

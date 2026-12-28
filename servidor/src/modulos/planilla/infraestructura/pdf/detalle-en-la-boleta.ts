@@ -1,5 +1,6 @@
 import type { PincelDelPdf } from '../../../core/impresion/pdf/pincel-del-pdf.js';
 import type { FilaTrabajada, LoTrabajado } from '../../aplicacion/impresion/detalle-de-lo-trabajado.js';
+import { escribirRenglones } from './renglones-del-pdf.js';
 
 /** La hoja donde se dibuja: `asegurar` pasa a otra página si no cabe el alto y dice dónde seguir. */
 export interface HojaEnCurso {
@@ -65,10 +66,12 @@ export function dibujarLoTrabajado({ filas, notas }: LoTrabajado, hoja: HojaEnCu
   celdas(hoja, { y: y + ALTO + 1, textos: columnas, negrita: true });
   y += ALTO * 2 + 2;
   for (const fila of filas) y = dibujarFila(fila, hoja, y);
+  const estilo = { tamano: 8, color: '#444444' };
   for (const nota of notas) {
-    y = hoja.asegurar(ALTO, y);
-    hoja.pincel.texto(nota, { x: hoja.margen, y, ancho: 532 }, { tamano: 8, maximo: 160, color: '#444444' });
-    y += ALTO;
+    const renglones = hoja.pincel.parrafo(nota, 532, estilo);
+    y = hoja.asegurar(ALTO * renglones.length, y);
+    escribirRenglones(hoja.pincel, renglones, { x: hoja.margen, y, ancho: 532, estilo, paso: ALTO });
+    y += ALTO * renglones.length;
   }
   return y + 6;
 }
