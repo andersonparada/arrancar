@@ -14,6 +14,15 @@ export interface LineaImprimible extends LineaDeReciboDto {
   expedienteDelEmbargo?: string | null;
   /** En un préstamo de tercero o un descuento voluntario: el nombre del tercero con quien se tiene (la constancia). */
   nombreDelTercero?: string | null;
+  /** En una línea de vacaciones gozadas: las fechas y los días hábiles de su goce. */
+  goce?: GoceDeLaLinea | null;
+}
+
+/** Lo que el recibo dice del goce que paga. */
+export interface GoceDeLaLinea {
+  primerDia: string;
+  ultimoDia: string;
+  diasHabiles: string;
 }
 
 /** Un recibo con el código y el puesto del trabajador y sus líneas con nombre. */

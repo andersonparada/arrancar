@@ -52,3 +52,23 @@ export class CertificadoDeRelacionVigente extends ReglaDeNegocioInfringida {
     super('La relación laboral sigue vigente: el certificado de trabajo se da cuando termina.');
   }
 }
+
+/** La constancia de vacaciones sale de una planilla de vacaciones; la de un goce suelto se pide por el goce. */
+export class ConstanciaSoloDeVacaciones extends ReglaDeNegocioInfringida {
+  readonly codigo = 'constancia_solo_de_vacaciones';
+
+  constructor() {
+    super(
+      'Las constancias de vacaciones se imprimen desde una planilla de vacaciones o desde la ficha del trabajador.',
+    );
+  }
+}
+
+/** Una planilla de vacaciones sin recibos todavía no tiene a quién darle constancia. */
+export class PlanillaSinGoces extends ReglaDeNegocioInfringida {
+  readonly codigo = 'planilla_sin_goces';
+
+  constructor() {
+    super('La planilla todavía no tiene vacaciones calculadas: calcúlela y vuelva a imprimir.');
+  }
+}

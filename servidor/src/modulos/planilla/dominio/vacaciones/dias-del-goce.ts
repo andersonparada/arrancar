@@ -103,6 +103,20 @@ function diaDeRegreso(hasta: string, datos: DatosDeLosDias): string {
 }
 
 /**
+ * El día de regreso de un goce ya registrado: de él solo se guardan el primer día, los días calendario y los hábiles, así
+ * que se prueba con y sin el sábado libre; si el calendario cambió desde entonces, el primer día de trabajo tras el último.
+ */
+export function regresoDelGoce(datos: DatosDeLosDias, diasCalendario: number): string {
+  for (const sabadoLibre of [false, true]) {
+    const conSabado = { ...datos, sabadoLibre };
+    if (GASTO[tipoDe(datos.primerDia, conSabado)] === 0) continue;
+    const calculado = calcularDiasDelGoce(conSabado);
+    if (calculado.diasCalendario === diasCalendario) return calculado.regreso;
+  }
+  return diaDeRegreso(sumarDias(datos.primerDia, diasCalendario - 1), datos);
+}
+
+/**
  * Los días calendario de un goce a partir de su primer día y sus días hábiles (CT art. 130): los descansos y los asuetos
  * no gastan, el medio asueto gasta medio.
  * @throws GoceInvalido

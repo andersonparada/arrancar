@@ -9,6 +9,10 @@ import {
   ConsultarReporteDePlanilla,
   ExportarReporteDePlanilla,
 } from '../aplicacion/casos-uso/impresion/reporte-de-la-planilla.js';
+import { GenerarConstanciasDeVacaciones } from '../aplicacion/casos-uso/impresion/generar-constancias-de-vacaciones.js';
+import { ConsultasDeConstanciasDeVacacionesDrizzle } from '../infraestructura/persistencia/consultas-de-constancias-de-vacaciones.drizzle.js';
+import { GeneradorPdfkitDeConstanciaDeVacaciones } from '../infraestructura/pdf/generador-pdfkit-de-constancia-de-vacaciones.js';
+import { lectorDeConstanciaDeVacaciones } from './vacaciones.js';
 import { ImpresionControlador } from '../http/impresion.controlador.js';
 import { rutasDeImpresion } from '../http/impresion.rutas.js';
 import { IdentidadDeLaEmpresaEnMediador } from '../infraestructura/identidad-de-la-empresa-en-mediador.js';
@@ -39,6 +43,16 @@ function dependenciasDeImpresion(): DependenciasDeImpresion {
   };
 }
 
+function constanciasDeVacaciones(dependencias: DependenciasDeImpresion): GenerarConstanciasDeVacaciones {
+  const constancias = new ConsultasDeConstanciasDeVacacionesDrizzle();
+  return new GenerarConstanciasDeVacaciones({
+    ...dependencias,
+    constancias,
+    lector: lectorDeConstanciaDeVacaciones(constancias),
+    generadorDeVacaciones: new GeneradorPdfkitDeConstanciaDeVacaciones(),
+  });
+}
+
 /** Raíz de composición de los recibos en PDF y del reporte de la planilla. */
 export function rutasDeLaImpresionDePlanillas(): FastifyPluginAsyncZod {
   const dependencias = dependenciasDeImpresion();
@@ -46,6 +60,7 @@ export function rutasDeLaImpresionDePlanillas(): FastifyPluginAsyncZod {
     new ImpresionControlador({
       recibosEnPdf: new GenerarRecibosEnPdf(dependencias),
       constancias: new GenerarConstanciasDeLiquidacion(dependencias),
+      vacaciones: constanciasDeVacaciones(dependencias),
       certificado: new GenerarCertificadoDeTrabajo({
         unidadDeTrabajo: dependencias.unidadDeTrabajo,
         certificados: new ConsultasDelCertificadoDrizzle(),

@@ -8,6 +8,8 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { CalendarioDelGoceDeLaPersona } from '../aplicacion/calendario-del-goce.js';
 import { CalcularGoce } from '../aplicacion/casos-uso/vacaciones/calcular-goce.js';
 import { RegistrarGoce } from '../aplicacion/casos-uso/vacaciones/registrar-goce.js';
+import { LectorDeConstanciaDeVacaciones } from '../aplicacion/lector-de-constancia-de-vacaciones.js';
+import type { ConsultasDeConstanciasDeVacaciones } from '../aplicacion/puertos/puertos-de-constancia-de-vacaciones.js';
 import { PreparadorDeGoce } from '../aplicacion/preparador-de-goce.js';
 import { ValoradorDelGoce } from '../aplicacion/valorador-del-goce.js';
 import { rutasDeVacaciones } from '../http/vacaciones.rutas.js';
@@ -47,15 +49,27 @@ export function calculoDeGoces(comun: ComunDelCalculo) {
   };
 }
 
+function calendarioDelGoce() {
+  return new CalendarioDelGoceDeLaPersona({
+    calendario: calendarioLaboralDePlanilla,
+    fiestas: new LectorDeFiestasDrizzle(),
+    consultas: new ConsultasDeDiasDrizzle(),
+  });
+}
+
+export function lectorDeConstanciaDeVacaciones(consultas: ConsultasDeConstanciasDeVacaciones) {
+  return new LectorDeConstanciaDeVacaciones({
+    consultas,
+    valorador: valoradorDelGoce(),
+    calendario: calendarioDelGoce(),
+  });
+}
+
 function preparadorDeGoce() {
   return new PreparadorDeGoce({
     valorador: valoradorDelGoce(),
     politicasDeGoce: new PoliticasDeGoceEnConfiguracion(),
-    calendario: new CalendarioDelGoceDeLaPersona({
-      calendario: calendarioLaboralDePlanilla,
-      fiestas: new LectorDeFiestasDrizzle(),
-      consultas: new ConsultasDeDiasDrizzle(),
-    }),
+    calendario: calendarioDelGoce(),
     goces: new ConsultasDeGocesDrizzle(),
   });
 }

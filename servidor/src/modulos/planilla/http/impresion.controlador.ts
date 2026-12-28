@@ -7,6 +7,8 @@ import type {
   ConsultarReporteDePlanilla,
   ExportarReporteDePlanilla,
 } from '../aplicacion/casos-uso/impresion/reporte-de-la-planilla.js';
+import type { GenerarConstanciasDeVacaciones } from '../aplicacion/casos-uso/impresion/generar-constancias-de-vacaciones.js';
+import type { ParamsNovedad } from './novedades.esquemas-http.js';
 import type { ArchivoGenerado } from '../aplicacion/dto/impresion.dto.js';
 import type { ConsultaDeCertificado, ConsultaDeRecibosEnPdf, ParamsRelacion } from './impresion.esquemas-http.js';
 import type { ParamsPlanilla } from './planillas.esquemas-http.js';
@@ -16,6 +18,7 @@ export interface CasosDeUsoDeImpresion {
   recibosEnPdf: GenerarRecibosEnPdf;
   constancias: GenerarConstanciasDeLiquidacion;
   certificado: GenerarCertificadoDeTrabajo;
+  vacaciones: GenerarConstanciasDeVacaciones;
   reporte: ConsultarReporteDePlanilla;
   exportar: ExportarReporteDePlanilla;
 }
@@ -55,6 +58,17 @@ export class ImpresionControlador {
       vista: vistaDeMontosDe(solicitud),
       trabajadorId: solicitud.query.trabajadorId,
     });
+    return enviar(respuesta, archivo, { mime: 'application/pdf', modo: 'inline' });
+  };
+
+  vacacionesDeLaPlanilla = async (solicitud: FastifyRequest<{ Params: ParamsPlanilla }>, respuesta: FastifyReply) => {
+    const { planillaId } = solicitud.params;
+    const archivo = await this.casosDeUso.vacaciones.dePlanilla(operadorDe(solicitud), planillaId);
+    return enviar(respuesta, archivo, { mime: 'application/pdf', modo: 'inline' });
+  };
+
+  vacacionesDelGoce = async (solicitud: FastifyRequest<{ Params: ParamsNovedad }>, respuesta: FastifyReply) => {
+    const archivo = await this.casosDeUso.vacaciones.deGoce(operadorDe(solicitud), solicitud.params.novedadId);
     return enviar(respuesta, archivo, { mime: 'application/pdf', modo: 'inline' });
   };
 

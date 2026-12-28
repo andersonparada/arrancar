@@ -1,5 +1,6 @@
 import { aEscalado, dividirRedondeando } from '../../dominio/formula/escala.js';
-import type { LineaImprimible } from '../dto/impresion.dto.js';
+import type { GoceDeLaLinea, LineaImprimible } from '../dto/impresion.dto.js';
+import { ddmmaaaaConBarras } from './marcas-del-impreso.js';
 import {
   cantidadEscrita,
   centavosDeLaCuenta,
@@ -66,10 +67,21 @@ function segunSuClase(linea: LineaConCantidad, horasSemanales: string | null): E
   return daElImporte(linea) ? tal(linea) : sinPrecioPorUnidad(linea);
 }
 
+/** Los días pagados (con su diario si da el importe), los hábiles que se restan y las fechas del goce. */
+function delGoce(linea: LineaConCantidad, goce: GoceDeLaLinea): Explicacion {
+  const cuantos = daElImporte(linea)
+    ? porPrecio(linea.cantidad, 'día', linea.valor!)
+    : conSuUnidad(linea.cantidad, 'día');
+  const habiles = conSuUnidad(goce.diasHabiles, 'día');
+  const fechas = `${ddmmaaaaConBarras(goce.primerDia)} al ${ddmmaaaaConBarras(goce.ultimoDia)}`;
+  return { detalle: `${cuantos}; ${habiles} de trabajo`, nota: `Vacaciones del ${fechas}` };
+}
+
 /** Qué se escribe junto al importe de una línea que no se agrupa. */
 export function explicarLinea(linea: LineaImprimible, horasSemanales: string | null): Explicacion {
   if (linea.motivoDeAjuste !== null) return { detalle: '', nota: AJUSTADO };
   if (linea.cantidad === null) return { detalle: '' };
+  if (linea.goce) return delGoce(linea as LineaConCantidad, linea.goce);
   return segunSuClase(linea as LineaConCantidad, horasSemanales);
 }
 

@@ -5,7 +5,13 @@ import { pagosDeRecibos } from './pagos-de-recibos.tablas.js';
 import { esEmbargo } from '../../dominio/datos-de-descuento.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { DetalleDeNovedad, LineaImprimible, ReciboImprimible } from '../../aplicacion/dto/impresion.dto.js';
+import { leerGoces } from './consultas-de-goces.drizzle.js';
+import type {
+  DetalleDeNovedad,
+  GoceDeLaLinea,
+  LineaImprimible,
+  ReciboImprimible,
+} from '../../aplicacion/dto/impresion.dto.js';
 import type { ReciboDto } from '../../aplicacion/dto/recibo.dto.js';
 import type { ConsultasParaImprimir } from '../../aplicacion/puertos/puertos-de-impresion.js';
 import type { ConsultasDeRecibos } from '../../aplicacion/puertos/puertos-de-recibos.js';
@@ -41,6 +47,22 @@ async function entregasDe(reciboIds: string[]): Promise<Map<string, string>> {
 
 const sinRepetir = (ids: string[]): string[] => [...new Set(ids)];
 
+/** Los goces de las personas con una línea de vacaciones, por novedad. */
+async function gocesDe(recibos: ReciboDto[]): Promise<Map<string, GoceDeLaLinea>> {
+  const conGoce = recibos.filter((r) => r.lineas.some((linea) => linea.naturaleza === 'vacaciones_gozadas'));
+  const filas = await leerGoces(sinRepetir(conGoce.map((r) => r.trabajadorId)));
+  return new Map(
+    filas.map((fila) => [
+      String(fila['novedad_id']),
+      {
+        primerDia: String(fila['primer_dia']),
+        ultimoDia: String(fila['ultimo_dia']),
+        diasHabiles: String(fila['dias_habiles']),
+      },
+    ]),
+  );
+}
+
 /** Lo que los recibos aún no dicen: el código del trabajador, el nombre de su puesto y el nombre de cada concepto. */
 export class ConsultasParaImprimirDrizzle implements ConsultasParaImprimir {
   constructor(private readonly recibosDeLaPlanilla: Pick<ConsultasDeRecibos, 'listar'>) {}
@@ -58,13 +80,16 @@ export class ConsultasParaImprimirDrizzle implements ConsultasParaImprimir {
     const expedientes = await this.expedientesDeEmbargos(idsDeDescuentos);
     const deTerceros = await this.nombresDeTerceros(idsDeDescuentos);
     const entregas = await entregasDe(lista.map((recibo) => recibo.id));
+    const goces = await gocesDe(lista);
     return lista.map((recibo) => ({
       ...recibo,
       pagadoEl: entregas.get(recibo.id) ?? null,
       codigoDelTrabajador: codigos.get(recibo.trabajadorId) ?? '',
       nombreDelPuesto: puestos.get(recibo.condicionId)?.puesto ?? '',
       horasSemanales: puestos.get(recibo.condicionId)?.horasSemanales ?? null,
-      lineas: recibo.lineas.map((linea) => lineaImprimible(linea, { datosDeConceptos, expedientes, deTerceros })),
+      lineas: recibo.lineas.map((linea) =>
+        lineaImprimible(linea, { datosDeConceptos, expedientes, deTerceros, goces }),
+      ),
     }));
   }
 
@@ -167,6 +192,7 @@ function lineaImprimible(
     datosDeConceptos: Map<string, DatosDelConcepto>;
     expedientes: Map<string, string>;
     deTerceros: Map<string, string>;
+    goces: Map<string, GoceDeLaLinea>;
   },
 ): LineaImprimible {
   const concepto = datos.datosDeConceptos.get(linea.conceptoId);
@@ -177,8 +203,13 @@ function lineaImprimible(
     ordenEnRecibo: concepto?.orden ?? 0,
     expedienteDelEmbargo: expedienteDe(linea, datos.expedientes),
     nombreDelTercero: valorDelDescuento(linea, datos.deTerceros),
+    ...goceDeLaLinea(linea, datos.goces),
   };
 }
+
+/** El goce que paga una línea de vacaciones; nada en las demás. */
+const goceDeLaLinea = (linea: ReciboDto['lineas'][number], goces: Map<string, GoceDeLaLinea>) =>
+  linea.naturaleza === 'vacaciones_gozadas' ? { goce: goces.get(linea.novedadId ?? '') ?? null } : {};
 
 /** Lo que dice un mapa por descuento de la línea; `null` si la línea no es de un descuento o el mapa no lo tiene. */
 const valorDelDescuento = (linea: ReciboDto['lineas'][number], mapa: Map<string, string>): string | null =>

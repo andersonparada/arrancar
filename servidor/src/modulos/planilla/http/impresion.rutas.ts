@@ -7,6 +7,7 @@ import {
   esquemaParamsRelacion,
 } from './impresion.esquemas-http.js';
 import { limitarImpresos } from './limite-de-impresos.js';
+import { esquemaParamsNovedad } from './novedades.esquemas-http.js';
 import { esquemaParamsPlanilla } from './planillas.esquemas-http.js';
 
 const etiquetas = ['Planilla'];
@@ -25,6 +26,20 @@ function rutasDePdf(app: Aplicacion, controlador: ImpresionControlador) {
     schema,
     preHandler,
     handler: controlador.constanciasEnPdf,
+  });
+}
+
+/** Las constancias de vacaciones: sin dinero, así que no piden ver montos. */
+function rutasDeVacaciones(app: Aplicacion, controlador: ImpresionControlador) {
+  app.get('/planilla/planillas/:planillaId/constancias-de-vacaciones.pdf', {
+    schema: conId,
+    preHandler: [proteger({ permiso: 'planilla.planillas.ver' }), limitarImpresos(app, PDF)],
+    handler: controlador.vacacionesDeLaPlanilla,
+  });
+  app.get('/planilla/vacaciones/:novedadId/constancia.pdf', {
+    schema: { tags: etiquetas, params: esquemaParamsNovedad },
+    preHandler: [proteger({ permiso: 'planilla.novedades.ver' }), limitarImpresos(app, PDF)],
+    handler: controlador.vacacionesDelGoce,
   });
 }
 
@@ -63,6 +78,7 @@ export const rutasDeImpresion =
   (controlador: ImpresionControlador): FastifyPluginAsyncZod =>
   async (app) => {
     rutasDePdf(app, controlador);
+    rutasDeVacaciones(app, controlador);
     rutaDelCertificado(app, controlador);
     rutasDelReporte(app, controlador);
   };
