@@ -83,7 +83,7 @@ Leí documentos y parte del código; no corrí pruebas. **Supuesto hasta que con
 4. Anotar los **retiros de medicina vigentes**; si no, se podría vender carne en retiro.
 5. Labores con «Con los animales»: cuidar, ordeñar, dar de comer, vacunar. **Cercos y chapeo de potreros también van ahí**, no en «Para toda la finca».
 6. El contador agrega las cuentas de ganado y enlaza los conceptos **antes de la primera compra o venta**. El valor inicial va en su partida de Apertura.
-7. Crear los productos «Res en pie» y «Cerdo en pie», sin existencia.
+7. Crear los productos «Res en pie» y «Cerdo en pie», sin existencia, con «El precio se pacta en cada venta» y «No pasa por bodega» (PRECIO-VENTA-2; detalle en el paso 14 de la hoja de alta, `lista-primer-cliente-finca.md`).
 
 **Roles** (se suman aparte; los 103, 3 y 228 actuales no cambian). `seguridad` coteja las claves exactas con el catálogo:
 - **Caporal, solo si cuida animales:** ver animales y lotes; ver y crear pesajes, sanidad y reproducción; anotar muertes en lotes por cabezas (`ganaderia.muertes.crear` y `ganaderia.lotes.ver`; **sin** `ganaderia.bajas.crear`: la muerte de una res y todo robo, extravío, consumo o donación los registra la dueña). **Sin precios.**

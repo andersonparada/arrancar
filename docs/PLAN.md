@@ -8905,3 +8905,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   anterior al alta se explica en el error; la categoría dudosa se pide; textos de «Muertes del día». En Planilla,
   «Con los animales» también al leer la labor y «Traer las labores de Cultivos» nombra las que se salta. Sin
   migraciones ni permisos. Detalle en `docs/modulos/diseno-ganaderia.md`, «ALTA-GANADO hecho».
+- **2026-12-27 — PRECIO-VENTA-2 (recorrido del precio al vender).** Un producto puede pactar su precio en cada venta (el
+  guardado es el menor sin autorización) y un bien sin existencia puede marcarse «No pasa por bodega». Si no se supo si
+  una venta quedó guardada, la clave se conserva y no se crea una segunda. Migración
+  `cuentas-por-cobrar/0049_precio_pactado_y_fuera_de_bodega`, sin permisos ni variables nuevas. Detalle en
+  `docs/modulos/diseno-ventas-y-caja.md`, «PRECIO-VENTA-2».

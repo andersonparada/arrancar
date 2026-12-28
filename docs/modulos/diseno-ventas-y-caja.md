@@ -1987,6 +1987,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | VCJ-17 | (Después) Forma con `certificador` | backend + frontend | Módulo FEL | — | VC-P4 |
 | CXC-9 | (Después) Estimación de incobrables; **de la revisión de CXC-8:** exigir el archivo del castigo, por empresa, apagado por omisión | backend + frontend | CXC-8 | — | — |
 | PRECIO-VENTA | **Hecho (2026-12-27):** escribir el precio al vender sin factura (M3); decisiones y pendientes en «PRECIO-VENTA: precio escrito al vender» | backend + frontend | VCJ-4 | — | — |
+| PRECIO-VENTA-2 | **Hecho (2026-12-27):** precio pactado en cada venta, animales en pie sin bodega, cobro sin confirmar y ayuda del tope; decisiones y pendientes en «PRECIO-VENTA-2: lo que salió del recorrido» | backend + frontend | PRECIO-VENTA | — | — |
 | VC-QA | Punta a punta del Libro y la cartera, **también con la cartera apagada**. **De CXC-1s:** apagar y encender la cartera con pagos en medio | pruebas-qa | LV-*, CXC-1 a CXC-8 | — | — |
 | VCJ-QA | Punta a punta (depende además de VCJ-8a, VCJ-8b y CXC-3b-R): **empresa de servicios sin Inventarios ni caja** que factura y cobra; negocio sin NIT que fía; empresa inscrita con dos formas; apagar y encender cada función | pruebas-qa | VCJ-9, VYC-Fc | — | — |
 
@@ -10723,3 +10724,35 @@ Lo esencial de la **respuesta del representante del usuario (2026-12-27)**, con 
 - La devolución muestra lo cobrado, sin decir que el precio fue escrito.
 - Si el papá dice que Oficina cierra el trato, se le da `ventas.escribir-precio` y **no** `productos.editar`.
 
+## PRECIO-VENTA-2: lo que salió del recorrido (2026-12-27)
+
+> **Respuesta del representante del usuario (2026-12-27): precio pactado, animales en pie, cobro sin confirmar y tope.** Un producto puede marcarse «El precio se pacta en cada venta»: se escribe siempre, con `ventas.escribir-precio`, y su precio pasa a ser el menor que se acepta sin autorización. Debajo, o si no hay mínimo, rigen `ventas.descontar` o un encargado; la dueña no autoriza cada animal si fijó el mínimo. Un bien sin existencia puede marcarse «No pasa por bodega», con `productos.vender-sin-control`, y así se vende y se devuelve con Inventarios encendido; los artículos de bodega no se convierten y el reporte de bienes sin descarga los sigue mostrando. Si no se supo si un cobro quedó guardado, la clave se conserva aunque cambie el precio o la cantidad: queda una sola venta, y si ya estaba, se muestra. El tope de efectivo sigue en Q0.00 de fábrica y lo fija la dueña en «Controles de ventas y caja»; el alta pregunta cuánto recibe por un animal. La demo conserva Q5,000. Principios: segunda persona donde hay dinero, no trabar el trato, no anotar dos veces y dejarlo configurable. Precisa las reglas 4 y 7 de PRECIO-VENTA y §24.2; no cambia ventas ya hechas. El dueño puede revertirlo.
+
+### Decisiones al programar
+
+- Migración `0049_precio_pactado_y_fuera_de_bodega`: `productos.precio_al_vender` y `fuera_de_bodega`, y
+  `lineas_de_venta.precio_pactado`. Esta tercera columna no estaba pedida: sin ella el reporte y la ficha no sabrían,
+  después de cambiar la casilla, si una línea se pactó.
+- En la venta, el menor de un precio pactado no se muestra ni se propone. La venta no devuelve el precio de referencia de
+  esas líneas.
+- El precio pactado no entra en combos ni en menús del día; el servidor lo rechaza y el mostrador no le aplica la oferta.
+- El 409 de la clave reutilizada lleva `ventaId`, `numero` y `total` en `detalles`; solo lo recibe quien la registró, en
+  esa caja. La pantalla guarda el envío en la pestaña antes de mandarlo (por pantalla, persona y empresa), así recargar a
+  medio camino también deja el aviso. Mientras se conserva la clave, la caja del envío manda aunque se elija otra.
+- «Comprobar» manda lo que hay en pantalla con la misma clave y, tras recargar, lo que se había enviado. Un rechazo claro
+  quita el aviso (no hay nada guardado), pero la clave no se suelta.
+- Después de recargar, el mostrador recupera caja, forma y carrito; «Venta con factura» no rellena el formulario: solo
+  comprueba lo enviado.
+- Dos textos del representante se ajustaron para no nombrar un módulo que la cuenta puede no tener (MOD-VIS): «lo que no
+  se cuenta en la bodega» y «anótelo también en el hato».
+- El reporte «Precios escritos al vender» resta lo devuelto, no llama alza a lo vendido sobre el menor y marca «Sin precio
+  de comparación» lo pactado sin menor. El rechazo por el máximo nombra el producto y el precio mínimo; el destino
+  «Volvió» sale con su nombre en el Excel.
+
+### Pendientes
+
+- Revisión de `seguridad` de las dos casillas y del cobro sin confirmar.
+- Recorrido en un celular y en el navegador: solo hay pruebas de la lógica y de la API.
+- Con las casillas nuevas, volver a cargar la demo si se quiere mostrar la venta de un animal (la demo no trae esos
+  productos marcados).
+- El selector de productos de un menú todavía ofrece los de precio pactado; al guardar se rechaza.
