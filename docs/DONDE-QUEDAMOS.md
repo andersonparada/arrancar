@@ -40,6 +40,8 @@ decisiones e investigación con Opus).
   QA-15 (asuetos) y QA-16 (finca desde cero por rol) en `planes-2026-12-28/`. En marcha ALTA-ROLES (`alta-roles.js`, `t_altaroles`): lo de QA-16. En marcha QA-17 (`qa-17.js`): lo de
   ASU-PROM en el navegador. Pendiente de ALTA-CERO: opción «no llevaba libros» al cerrar la carga, selector para ligar la factura a la venta de ganado y grupos
   plegables en Enlaces contables. Siguiente suite: s78.
+- **18:05, en marcha:** COMP-1 (`comp-1.js`, `t_comp1`), adelantado de enero: **su rama no se une sin COMP-2, y a `main` no antes del 15 de febrero**. ALTA-2 (`alta-2.js`,
+  `t_alta2`): cerrar la carga de quien no llevaba libros, elegir la factura de la venta de ganado y restos de Ganadería.
   QA-14 (`planes-2026-12-28/QA-14.md`): lo unido cuadra al centavo; los «Asuetos de la empresa» no se pagaban (ASU-EMP, publicado).
   QA-13 (`planes-2026-12-28/QA-13.md`): el arranque desde cero funciona, con tropiezos; en marcha ALTA-CERO (`alta-cero.js`, `t_altacero`), antes del
   primer día. Diseño de COMP con sus revisiones en `planes-2026-12-28/COMP.md`: se programa en enero. Restos en `planes-2026-12-28/restos/`.
