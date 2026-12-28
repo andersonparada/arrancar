@@ -192,6 +192,8 @@ export interface CuentaBancariaDelTrabajador extends CuentaDelRecibo {
 export interface MovimientoCreado {
   movimientoId: string;
   avisos: string[];
+  /** Solo en un cheque: con él la pantalla lo nombra. */
+  numeroDeCheque?: number;
 }
 
 /** Lo que se ordena a Bancos: el origen de cada orden es el pago o el retiro de Planilla. */

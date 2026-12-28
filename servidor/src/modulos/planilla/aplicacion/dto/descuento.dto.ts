@@ -37,6 +37,8 @@ export interface DescuentoDto {
   salioDelDineroGuardado?: boolean;
   id: string;
   trabajadorId: string;
+  /** Solo el nombre, para quien ve el descuento sin ver trabajadores. Solo en la lista y la ficha. */
+  trabajadorNombre?: string | null;
   localidadId: string;
   grupoDePagoId: string;
   conceptoId: string;

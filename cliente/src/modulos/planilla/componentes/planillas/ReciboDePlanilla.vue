@@ -83,6 +83,9 @@ const porRevisar = computed(
               <span v-if="linea.expedienteDelEmbargo" class="block text-xs text-tierra-500 dark:text-tierra-300">
                 Expediente {{ linea.expedienteDelEmbargo }}
               </span>
+              <span v-if="linea.periodoDePrestacion" class="block text-xs text-tierra-500 dark:text-tierra-300">
+                Período desde el {{ formatearFecha(linea.periodoDePrestacion) }}
+              </span>
               <span v-if="linea.fecha" class="block text-xs text-tierra-500 dark:text-tierra-300">
                 Del día {{ formatearFecha(linea.fecha) }}
               </span>

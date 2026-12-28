@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -13,6 +14,7 @@ import {
   vaEnElFiniquito,
   type EdicionDeReintegro,
 } from '../../composables/descuentos/reintegro-de-descuento';
+import { avisoSinMedios } from '../../composables/descuentos/textos-del-pago-de-reintegro';
 import { camposDeLaClase } from '../../composables/descuentos/campos-de-la-clase';
 import { fechaDeHoy } from '../../composables/cifras/fecha-de-hoy';
 
@@ -25,6 +27,7 @@ const props = defineProps<{
   puedePagar: boolean;
 }>();
 const edicion = defineModel<EdicionDeReintegro>({ required: true });
+const sesion = usarSesion();
 const hoy = fechaDeHoy();
 const maximo = computed(() => (edicion.value.descuento ? maximoAReintegrar(edicion.value.descuento) : 0));
 const esEmbargo = computed(() => camposDeLaClase(edicion.value.descuento?.clase ?? null).esEmbargo);
@@ -42,8 +45,10 @@ const formas = computed(() => [
   POR_PAGAR,
 ]);
 const sinMedios = computed(() => {
-  if (edicion.value.forma === 'por_banco') return false;
-  return edicion.value.forma === 'cheque' ? props.chequeras.length === 0 : props.cuentas.length === 0;
+  const { forma } = edicion.value;
+  if (forma === 'por_banco') return null;
+  const opciones = forma === 'cheque' ? props.chequeras : props.cuentas;
+  return opciones.length ? null : avisoSinMedios(forma, { puede: sesion.puede, queHagaOtra: 'registre' });
 });
 </script>
 
@@ -126,10 +131,7 @@ const sinMedios = computed(() => {
         texto-vacio="Elija la chequera"
         :error="errores.chequeraId"
       />
-      <p v-if="sinMedios" class="text-sm text-amber-800 dark:text-amber-200" role="status">
-        No hay {{ edicion.forma === 'cheque' ? 'chequeras con cheques disponibles' : 'cuentas en quetzales' }} que usted
-        pueda usar. Pida acceso a la cuenta o que otra persona registre el reintegro.
-      </p>
+      <p v-if="sinMedios" class="text-sm text-amber-800 dark:text-amber-200" role="status">{{ sinMedios }}</p>
       <CampoTexto
         v-if="edicion.forma !== 'por_banco'"
         v-model="edicion.referencia"

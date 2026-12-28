@@ -1275,6 +1275,13 @@
       "when": 1798414836820,
       "tag": "0181_pl_emb_2c_finiquito_pendiente",
       "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1798420056092,
+      "tag": "0182_pl_emb_2e_total_corregido",
+      "breakpoints": true
     }
   ]
 }

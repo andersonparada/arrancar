@@ -1519,6 +1519,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-EMB-2b, primera entrega** | **Hecho: servidor, pantallas y guía (2026-12-27, §43.18).** Corregir cuota, total y clase (de alimentos a común) de una orden aplicada; devolver lo retenido de más sin resolución; reabrir la cubierta; efectivo al extrabajador | backend y frontend | PL-EMB-2 | Antes del primer pago de una persona con orden |
 | **PL-EMB-2c** | **Hecho: servidor y pantallas (2026-12-27, §43.19).** De común a alimentos en una orden aplicada (única orden, segunda persona, hacia adelante) y arreglos de PL-EMB-2b. Pendiente: oficio adjunto y recorrido en navegador | backend y frontend | PL-EMB-2b primera entrega | Antes del primer pago de una persona con orden |
 | **PL-EMB-2d** | **Hecho: servidor y pantalla (2026-12-27, §43.19).** Si la persona ya no trabaja se decide con hoy; el efectivo deja el mismo rastro que pagar por Bancos; «Pagar» solo con Bancos. Pendiente: quien solo ve una parte de la empresa puede no ver la relación o el finiquito | backend y frontend | PL-EMB-2c | Antes del primer pago de una persona con orden |
+| **PL-EMB-2e** | **Hecho: servidor y pantallas (2026-12-27, §43.20; migración `0182`).** Hallazgos del quinto recorrido: el total de un embargo se corrige por debajo de lo ya retenido, el nombre de la persona sin ver trabajadores, anular cierra lo que esperaba y textos. Pendiente: recorrido en navegador y lo anotado en §43.20 | backend y frontend | PL-EMB-2d | Revisión con `seguridad` de la migración |
 | **PL-EMB-2b, L4** | Pendiente: frenar solo la diferencia al levantar | backend y frontend | PL-EMB-2b primera entrega | Pieza siguiente; no detiene la entrega a la finca |
 | **PL-EMB-2b, traslado por corrección** | Pendiente, con F5; anotado sin fecha: A3, L5 automático, lugar y monto del juez, reporte a una fecha, archivos protegidos, vínculo de la ampliación, recepción de una cadena y reserva en partidas manuales | `arquitecto-de-datos`, `seguridad`, backend y frontend | PL-EMB-2b primera entrega | Cuando un cliente tenga una persona con dos órdenes |
 | **PL-EMB-3** | **Pendiente de diseño.** Consignación propia y cheque para embargos. Antes del primer cliente con Planilla basta la guía escrita de consignación, validada por el contador y el abogado | `arquitecto-de-datos`, `contador-guatemala`, `abogado-laboral-guatemala`, backend y frontend | PL-EMB-2, PL-CHQ y reserva del nombre en Bancos | consulta a un litigante (escalada al dueño) |
@@ -17370,6 +17371,30 @@ y desde la siguiente planilla; no basta con abrir el disparador.
 - «Pagar» un reintegro pendiente solo se ofrece con Bancos.
 - **Pendiente:** la relación y el finiquito se leen con el alcance de quien paga; a quien solo ve una localidad o un grupo
   podría faltarle la relación nueva o el finiquito de otro.
+
+### 43.20 PL-EMB-2e: hallazgos del quinto recorrido en navegador (2026-12-27)
+
+**Cómo quedó (migración `0182`; sin permisos, rutas ni configuración nuevos).**
+
+- **Total menor que lo ya retenido.** El freno que fallaba era el disparador de `0063`, no el dominio. Ahora deja bajar el
+  total por debajo de lo cobrado **solo** en embargos y **solo** cuando en la misma transacción existe la autorización
+  exacta `corregir_lo_que_pide` de otra persona (`autorizacion_exacta`). La edición directa, un préstamo, un anticipo o
+  una deuda siguen igual.
+- El saldo de un embargo nunca se muestra negativo. La orden con su total cubierto no retiene más; queda vigente hasta
+  que hay una devolución, y entonces se cierra como cubierta. Lo entregado de más solo se informa.
+- **Nombre de la persona.** El descuento trae `trabajadorNombre`; la pantalla ya no pide la lista de trabajadores sin
+  `planilla.trabajadores.ver`. No da acceso a la ficha ni a otros datos.
+- **Anular una orden** cierra en la misma transacción todo lo que esperaba sobre ella o le pasaba dinero: lo propio queda
+  retirado (quien pide no rechaza) y lo ajeno rechazado, con motivo y rastro. La base impide autorizar algo sobre una
+  orden anulada (`autorizacion_de_orden_anulada`), salvo la confirmación de que anularla fue un error y
+  `quitar_autorizacion`.
+- **Textos:** con la devolución pedida la línea deja de ser urgente; el mensaje de un reintegro dice la forma que devolvió
+  el servidor y el número del cheque; se dice qué permiso de Bancos falta (en la pantalla, no en la descripción del
+  permiso); una continuación no pide confirmar la fecha de recepción heredada ni dice «ya retiene» antes de empezar; el
+  recibo de finiquito muestra el período de cada aguinaldo o Bono 14.
+
+**Pendiente.** Recorrer las pantallas en el navegador. La constancia impresa del finiquito no se tocó (sus textos van por
+versión): dos aguinaldos se distinguen en la pantalla, no comprobado en el papel.
 
 ## 44. PL-IGSS-MIN programado: cuota mínima del IGSS (servidor y cliente, 2026-12-25)
 

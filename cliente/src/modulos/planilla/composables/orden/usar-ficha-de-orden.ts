@@ -28,8 +28,8 @@ const historiaDe = (datos: DatosDeLaFicha | null) =>
     : [];
 
 /** Las ventanas que la ficha comparte con la lista de descuentos. */
-function usarVentanasDeLaOrden(recargar: () => Promise<void>) {
-  const personas = usarPersonasDeDescuentos(null);
+function usarVentanasDeLaOrden(recargar: () => Promise<void>, conocidos: () => Descuento[]) {
+  const personas = usarPersonasDeDescuentos(null, conocidos);
   const permisos = usarPermisosDeDescuentos();
   const bancosActivo = usarSesion().moduloActivo('bancos');
   const contexto = { trabajadorId: null, nombreDe: personas.nombreDe, recargar };
@@ -62,7 +62,7 @@ function usarConfirmacionDeAnulacion(motivo: ReturnType<typeof usarMotivo>, reca
 /** La ficha de una orden de embargo: sus datos, lo que pasó con ella y lo que se puede hacer. */
 export function usarFichaDeOrden(descuentoId: string) {
   const { datos, cargando, cargar, ve, orden } = usarDatosDeLaOrden(descuentoId);
-  const ventanas = usarVentanasDeLaOrden(cargar);
+  const ventanas = usarVentanasDeLaOrden(cargar, () => (orden.value ? [orden.value] : []));
   const motivo = usarMotivo();
   const acciones = computed(() => {
     const actual = datos.value;

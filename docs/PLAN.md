@@ -8878,3 +8878,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — Ganadería GAN-E b9 (instalaciones).** Galpones y corrales por finca, opcionales: el lote dice en cuál
   está, avisa al pasarse de la capacidad y la deja al trasladarse de finca. Detalle en
   `docs/modulos/diseno-ganaderia.md`, «GAN-E-b9 hecho».
+- **2026-12-27 — PL-EMB-2e (embargos, quinto recorrido).** Un embargo admite corregir su total por debajo de lo ya
+  retenido, solo con la autorización de otra persona; lo de más se devuelve una vez. Anular una orden cierra lo que
+  esperaba autorización y quien no ve trabajadores ve el nombre en Descuentos. Detalle en
+  `docs/modulos/diseno-planilla.md` §43.20.

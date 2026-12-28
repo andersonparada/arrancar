@@ -12,6 +12,7 @@ import {
   sinPagoDeReintegro,
   type EdicionDePagoDeReintegro,
 } from './pago-de-reintegro';
+import { exitoDelReintegro } from './textos-del-pago-de-reintegro';
 import type { EdicionDeReintegro } from './reintegro-de-descuento';
 
 type Medios = ReturnType<typeof usarMediosDePago>;
@@ -60,7 +61,7 @@ function usarEnvio({ ventana, medios, alTerminar }: Contexto, pago: Ref<EdicionD
     if (!(await formulario.enviar(llamada))) return;
     mostrarAdvertencias(avisos, respuesta?.advertencias);
     pago.value = sinPagoDeReintegro();
-    await alTerminar('Reintegro pagado.');
+    await alTerminar(exitoDelReintegro(respuesta!));
   }
   return { formulario, guardar };
 }

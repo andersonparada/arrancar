@@ -36,6 +36,7 @@ import type { DineroGuardadoDeVentas } from '../../puertos/puertos-del-dinero-gu
 import { AnticipoSinReversaEnBancos } from './errores-de-anticipos.js';
 import { publicarAnticipoAnulado } from './eventos-de-anticipos.js';
 import { cierrePorAutorizar, type DependenciasDeCierrePorAutorizar } from './cierre-por-autorizar.js';
+import { cerrarSolicitudesDeLaOrdenAnulada } from '../embargos/cerrar-solicitudes-al-anular.js';
 import { hayReintegroPorPagar } from './reintegro-pendiente.js';
 import { exigirEntregaReversible, marcarSiNoLoEsta } from './entrega-reversible.js';
 import {
@@ -55,6 +56,7 @@ export type DependenciasDeAnulacion = DependenciasDeDescuentos &
     politicas: PoliticasDeAnticipos;
     entregarAnticipo: DependenciasDeAnticipoPorError['entregarAnticipo'];
     entregas: RepositorioDeEntregas;
+    autorizaciones: Parameters<typeof cerrarSolicitudesDeLaOrdenAnulada>[0]['autorizaciones'];
     dineroGuardado: DineroGuardadoDeVentas;
     inicioContable: DependenciasDeAnticipoPorError['inicioContable'];
   };
@@ -120,6 +122,7 @@ export class AnularDescuento {
     await dejarRastroDelConflicto(this.dependencias.auditoria, conflicto);
     if (condona) await registrarCondonacion(this.dependencias, { operador, antes, motivo, origen: 'anular' });
     await descuentos.guardar(descuento);
+    await cerrarSolicitudesDeLaOrdenAnulada(this.dependencias, operador, antes);
     if (porError) await informarAnulacionDeDeuda(this.dependencias, { operador, descuento: antes });
     await this.dejarRastro({ antes, motivo, condona, porError, diferencia: entrega.diferenciaEnCajaCentavos });
     // Va de último: toma el candado del dinero guardado y puede rechazar la anulación entera.

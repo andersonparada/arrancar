@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -7,6 +8,7 @@ import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opcio
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { fechaDeHoy } from '../../composables/cifras/fecha-de-hoy';
 import type { EdicionDePagoDeReintegro } from '../../composables/descuentos/pago-de-reintegro';
+import { avisoSinMedios } from '../../composables/descuentos/textos-del-pago-de-reintegro';
 
 /** De dónde sale el dinero de un reintegro que quedó «por pagar». */
 const props = defineProps<{
@@ -18,9 +20,12 @@ const props = defineProps<{
 const emit = defineEmits<{ guardar: []; cancelar: [] }>();
 const pago = defineModel<EdicionDePagoDeReintegro>({ required: true });
 const hoy = fechaDeHoy();
-const sinMedios = computed(() =>
-  pago.value.forma === 'cheque' ? props.chequeras.length === 0 : props.cuentas.length === 0,
-);
+const sesion = usarSesion();
+const sinMedios = computed(() => {
+  const { forma } = pago.value;
+  const opciones = forma === 'cheque' ? props.chequeras : props.cuentas;
+  return opciones.length ? null : avisoSinMedios(forma, { puede: sesion.puede, queHagaOtra: 'pague' });
+});
 const FORMAS = [
   { valor: 'transferencia' as const, texto: 'Transferencia' },
   { valor: 'cheque' as const, texto: 'Cheque' },
@@ -59,10 +64,7 @@ const FORMAS = [
       texto-vacio="Elija la chequera"
       :error="errores.chequeraId"
     />
-    <p v-if="sinMedios" class="text-sm text-amber-800 dark:text-amber-200" role="status">
-      No hay {{ pago.forma === 'cheque' ? 'chequeras con cheques disponibles' : 'cuentas en quetzales' }} que usted
-      pueda usar. Pida acceso a la cuenta o que otra persona pague el reintegro.
-    </p>
+    <p v-if="sinMedios" class="text-sm text-amber-800 dark:text-amber-200" role="status">{{ sinMedios }}</p>
     <CampoTexto v-model="pago.referencia" etiqueta="Referencia (opcional)" :longitud-maxima="60" />
     <div class="flex justify-end gap-2">
       <BotonBase variante="secundario" pequeno @click="emit('cancelar')">Cancelar</BotonBase>

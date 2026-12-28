@@ -126,6 +126,8 @@ export interface LineaDeRecibo {
   /** Solo en un embargo del finiquito: cuánto salió de cada fuente (la suma es el monto de la línea). */
   repartoPorFuente?: RepartoPorFuente | null;
   semanaDesde: string | null;
+  /** Primer día del período de aguinaldo o Bono 14 que paga la línea: distingue dos del mismo concepto. */
+  periodoDePrestacion?: string | null;
   /** La fecha trabajada que completa; solo la llevan los dos complementos. */
   fecha?: string | null;
 }

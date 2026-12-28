@@ -27,4 +27,6 @@ export interface EstadoDeLaPersona {
   seDevuelveConElFiniquito?: boolean;
   /** Su efectivo está asignado a un retiro y sin entregar. */
   entregaPendiente?: boolean;
+  /** Llega a quien ve descuentos, aunque no vea trabajadores. */
+  trabajadorNombre?: string | null;
 }

@@ -26,6 +26,7 @@ describe('ayuda de la fecha de inicio', () => {
   it('sin notificación anterior, o sin ser embargo, da la ayuda de la clase', () => {
     expect(ayudaDeLaFechaDeInicio({ ...orden, fechaDeNotificacion: '2026-03-10' })).toBeUndefined();
     expect(ayudaDeLaFechaDeInicio({ ...orden, fechaDeNotificacion: '' })).toBeUndefined();
+    expect(ayudaDeLaFechaDeInicio({ ...orden, continuaAId: 'a1' })).toBeUndefined();
     expect(ayudaDeLaFechaDeInicio({ ...orden, clase: 'anticipo' })).toContain('pago en exceso');
   });
 });

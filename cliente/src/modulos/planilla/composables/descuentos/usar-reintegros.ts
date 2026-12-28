@@ -2,7 +2,7 @@ import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
-import { apiDescuentos, type Descuento } from '../../servicios/descuentos.api';
+import { apiDescuentos, type AbonoConAdvertencias, type Descuento } from '../../servicios/descuentos.api';
 import { apiEmbargos, type ResumenDeResoluciones } from '../../servicios/embargos.api';
 import { camposDeLaClase } from './campos-de-la-clase';
 import { mostrarAdvertencias } from './avisos-de-descuentos';
@@ -20,6 +20,7 @@ import {
   sePuedePasarAlFiniquito,
   type EdicionDeReintegro,
 } from './reintegro-de-descuento';
+import { exitoDelReintegro } from './textos-del-pago-de-reintegro';
 import { reintegroDeEmbargo } from './reintegro-de-embargo';
 import { usarAnulacionDeAbono } from './usar-anulacion-de-abono';
 import { usarListaDeAbonos } from './usar-lista-de-abonos';
@@ -68,7 +69,7 @@ async function registrar(edicion: Ref<EdicionDeReintegro>, descuentoId: string, 
   }
 }
 
-/** Manda el reintegro y, si lo rechazan por la fecha, lo marca en su campo; devuelve si se registró. */
+/** Manda el reintegro y, si lo rechazan por la fecha, lo marca en su campo; devuelve lo registrado o nulo. */
 async function enviarElReintegro(
   partes: {
     edicion: Ref<EdicionDeReintegro>;
@@ -76,15 +77,16 @@ async function enviarElReintegro(
     avisos: ReturnType<typeof usarAvisos>;
   },
   descuentoId: string,
-): Promise<boolean> {
+): Promise<AbonoConAdvertencias | null> {
   const { edicion, formulario, avisos } = partes;
   let deLaFecha = '';
+  let registrado: AbonoConAdvertencias | null = null;
   const bien = await formulario.enviar(async () => {
-    const { advertencias } = await registrar(edicion, descuentoId, (texto) => (deLaFecha = texto));
-    mostrarAdvertencias(avisos, advertencias);
+    registrado = await registrar(edicion, descuentoId, (texto) => (deLaFecha = texto));
+    mostrarAdvertencias(avisos, registrado.advertencias);
   });
   if (!bien && deLaFecha) formulario.errores.value = { fecha: deLaFecha };
-  return bien;
+  return bien ? registrado : null;
 }
 
 /** Registrar un reintegro: se revisa, se confirma con lo que va a pasar y se envía. */
@@ -100,8 +102,9 @@ function usarRegistro(edicion: Ref<EdicionDeReintegro>, medios: Medios, alTermin
     const mensaje = resumenDelReintegro(actual, medioElegido(medios, actual));
     const opciones = { titulo: 'Confirmar el reintegro', mensaje, textoConfirmar: 'Registrar reintegro' };
     if (!(await avisos.confirmar(opciones))) return;
-    if (!(await enviarElReintegro({ edicion, formulario, avisos }, id))) return;
-    await alTerminar('Reintegro registrado.');
+    const registrado = await enviarElReintegro({ edicion, formulario, avisos }, id);
+    if (!registrado) return;
+    await alTerminar(exitoDelReintegro(registrado, actual.descuento?.seDevuelveConElFiniquito));
     edicion.value.pideAprobacion = edicion.value.conLaPlanilla = false;
     edicion.value.monto = '';
     edicion.value.motivo = '';

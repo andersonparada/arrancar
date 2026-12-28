@@ -107,6 +107,7 @@ export const PROTECCIONES_DE_EMBARGOS: Readonly<Record<string, string>> = {
   reasignacion_ya_no_sirve:
     'Cambió la resolución o a quién se entrega desde que se autorizó el traslado: quítelo y pida otro.',
   continuacion_invalida: 'Primero termine la orden anterior con la resolución que la cambió.',
+  autorizacion_de_orden_anulada: 'La orden está anulada: retire o rechace la solicitud.',
   recepcion_de_cadena:
     'Esta orden continúa a otra, o la continúan: la fecha en que se recibió no se corrige. Consulte a soporte.',
 };

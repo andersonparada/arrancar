@@ -83,4 +83,8 @@ describe('las partes de una línea retenida', () => {
   ])('impide con $impedimento', ({ situacion, impedimento, urgente, orden = {}, linea = {} }) => {
     expect(estado(linea, { orden })).toMatchObject({ situacion, impedimento, urgente });
   });
+
+  it('con la devolución ya pedida deja de urgir', () => {
+    expect(estado({ trasElCese: true }, { devuelto: 10000 })).toMatchObject({ urgente: false });
+  });
 });

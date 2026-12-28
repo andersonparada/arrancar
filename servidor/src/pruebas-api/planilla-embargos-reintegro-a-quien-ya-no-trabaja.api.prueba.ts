@@ -66,6 +66,12 @@ describe('lo de un embargo a quien ya no trabaja', () => {
     expect(pagado.cuerpo.forma).toBe('transferencia');
     const anulado = await anular(pagado.cuerpo.id as string);
     expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
+    const conCheque = await reintegrarEmbargo(base, { forma: 'cheque', chequeraId: base.chequeraId });
+    expect(conCheque.cuerpo, JSON.stringify(conCheque.cuerpo)).toMatchObject({
+      forma: 'cheque',
+      numeroDeCheque: expect.any(Number),
+    });
+    expect((await anular(conCheque.cuerpo.id as string)).estado).toBe(200);
     await base.configurar('planilla.finiquito.habilitado', true);
   });
 
@@ -80,9 +86,19 @@ describe('lo de un embargo a quien ya no trabaja', () => {
       base.cuenta.cuentaId,
     ]);
 
+    // El efectivo no se bloquea: no hay «por pagar» que dejar a otra persona.
+    await base.configurar('planilla.anticipos.separacion_de_funciones', 'bloquear');
+
     const pagado = await enEfectivo();
 
     expect(pagado.estado, JSON.stringify(pagado.cuerpo)).toBe(201);
     expect(pagado.cuerpo.forma).toBe('efectivo');
+    expect(pagado.cuerpo.advertencias).toContainEqual(expect.objectContaining({ codigo: 'registra_y_paga' }));
+    const rastro = await comoPropietario<{ conflicto: string; reintegro: string }>(
+      `select anterior->>'conflicto' as conflicto, anterior->>'reintegroId' as reintegro from core.auditoria
+        where registro_id = $1 and accion = 'autorizar' and anterior->>'reintegroId' = $2`,
+      [base.embargoId, pagado.cuerpo.id],
+    );
+    expect(rastro).toEqual([{ conflicto: 'registra_y_paga', reintegro: pagado.cuerpo.id }]);
   });
 });
