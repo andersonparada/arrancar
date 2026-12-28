@@ -1324,6 +1324,13 @@
       "when": 1798431378465,
       "tag": "0188_pl_20b_recibe_lo_posterior",
       "breakpoints": true
+    },
+    {
+      "idx": 189,
+      "version": "7",
+      "when": 1798446650015,
+      "tag": "0189_enero_historial_con_relacion",
+      "breakpoints": true
     }
   ]
 }

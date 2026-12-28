@@ -138,7 +138,7 @@ describe('el finiquito toma los embargos hasta el día del cálculo', () => {
 
     await calcular(id);
 
-    expect(await lineaDe(id, embargo.id)).toMatchObject({ monto: '9.42' });
+    expect(await lineaDe(id, embargo.id)).toMatchObject({ monto: '13.19' });
     await descartar(id);
     await anularDescuento(embargo.id);
   });
@@ -153,7 +153,7 @@ describe('el finiquito toma los embargos hasta el día del cálculo', () => {
     expect(bloqueada.estado).toBe(422);
     expect(bloqueada.cuerpo.error.codigo).toBe('descuentos_cambiados_despues_de_calcular');
     await calcular(id);
-    expect(await lineaDe(id, embargo.id)).toMatchObject({ monto: '9.42' });
+    expect(await lineaDe(id, embargo.id)).toMatchObject({ monto: '13.19' });
     await descartar(id);
     await anularDescuento(embargo.id);
   });

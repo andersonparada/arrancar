@@ -98,6 +98,7 @@ export class PrestacionesDeLaPlanillaDrizzle implements PrestacionesDeLaPlanilla
     const filas = await transaccionEnCurso()
       .select({
         trabajadorId: recibos.trabajadorId,
+        relacionId: recibos.relacionId,
         periodoDesde: recibos.periodoDesde,
         periodoHasta: recibos.periodoHasta,
         baseOrdinaria: recibos.baseOrdinaria,
@@ -108,6 +109,7 @@ export class PrestacionesDeLaPlanillaDrizzle implements PrestacionesDeLaPlanilla
     const resultado = new Map<string, ReciboHistorico[]>();
     for (const fila of filas) {
       const propio = {
+        relacionId: fila.relacionId,
         desde: fila.periodoDesde,
         hasta: fila.periodoHasta,
         baseOrdinaria: aCentavos(fila.baseOrdinaria),

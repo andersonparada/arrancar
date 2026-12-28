@@ -24,6 +24,7 @@ const historialVacio = (): HistorialDeLaPersona => ({
 });
 
 const reciboHistorico = (fila: Fila) => ({
+  relacionId: String(fila['relacion_id']),
   desde: String(fila['periodo_desde']),
   hasta: String(fila['periodo_hasta']),
   baseOrdinaria: aCentavos(String(fila['base_ordinaria'])),

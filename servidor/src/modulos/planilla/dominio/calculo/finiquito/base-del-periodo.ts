@@ -95,7 +95,11 @@ export function baseDelPeriodo(entrada: EntradaDeFiniquito, rangos: RangosDelPer
   const hasta = completo.hasta < entrada.fechaDeFin ? completo.hasta : entrada.fechaDeFin;
   const ventana = { desde: completo.desde, hasta };
   const desde = desdeDeLosRecibos(ventana, saldo);
-  const recibos = sumaEnLaVentana(entrada.historial, { ventana: { desde, hasta }, base: 'baseOrdinaria' });
+  const recibos = sumaEnLaVentana(entrada.historial, {
+    ventana: { desde, hasta },
+    base: 'baseOrdinaria',
+    cadena: entrada.cadena,
+  });
   const suma = sumar(recibos, fraccion(saldo?.base ?? 0));
   const laborados = rangosLaborados(computo, entrada.cadena);
   const dias = diasDeLosRangos(laborados);

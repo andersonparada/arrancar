@@ -153,7 +153,8 @@ describe('el aguinaldo de la temporada anterior pagado a mano en el finiquito de
 describe('el mismo pago por más de lo que corresponde', () => {
   it('aprobar pide el motivo de la prestación de más', async () => {
     const { contabilidad, pago } = await dosTemporadas('temporadasdemas');
-    const deMas = (Number(pago.monto) + 1).toFixed(2);
+    // Un centavo sobre el mínimo de la tolerancia (ENERO-1): hasta Q1.00 de más no pide motivo.
+    const deMas = (Number(pago.monto) + 1.01).toFixed(2);
     const finiquito = await finiquitoConPago(contabilidad, TEMPORADAS, { ...pago, monto: deMas });
     const respuesta = await aprobar(contabilidad, finiquito);
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(400);

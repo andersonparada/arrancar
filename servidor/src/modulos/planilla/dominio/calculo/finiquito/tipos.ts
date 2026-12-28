@@ -11,6 +11,8 @@ export type PrestacionDeFiniquito = (typeof PRESTACIONES_DE_FINIQUITO)[number];
 
 /** Un recibo de lo ordinario ya aprobado o pagado de la cadena de antigüedad de la persona. */
 export interface ReciboHistorico {
+  /** De qué relación es: lo ganado se reparte entre los días del recibo dentro de ella. */
+  relacionId?: string;
   desde: string;
   hasta: string;
   /** Salario ordinario (base del aguinaldo y del Bono 14), centavos. */

@@ -38,6 +38,7 @@ function sumaDeLaVentana(
   const recibos = sumaEnLaVentana(entrada.historial, {
     ...datos,
     ventana: ventanaDeLosRecibos(entrada, datos.ventana),
+    cadena: entrada.cadena,
   });
   if (datos.base !== 'baseVacaciones') return recibos;
   const meses = mesesDeLaVentana(entrada, datos.ventana);

@@ -126,9 +126,10 @@ describe('finiquito con descuentos programados (PL-8f)', () => {
 
     const { id, recibo } = await calcularFiniquito();
 
-    expect(linea(recibo, alimentos.id)).toMatchObject({ monto: '9.42', pendienteNoDescontado: '0.00' });
-    expect(linea(recibo, adeudo.id)).toMatchObject({ monto: '9.42', pendienteNoDescontado: '4990.58' });
-    expect(Number(recibo.neto)).toBe(76.38);
+    expect(linea(recibo, alimentos.id)).toMatchObject({ monto: '13.19', pendienteNoDescontado: '0.00' });
+    expect(linea(recibo, adeudo.id)).toMatchObject({ monto: '13.18', pendienteNoDescontado: '4986.82' });
+    // Trabajó lunes a viernes y se fue el viernes: su semana cuenta entera, no 5/7 (ENERO-1). Liquidación de Q133.31.
+    expect(Number(recibo.neto)).toBe(106.94);
     const codigos = recibo.avisos.map(({ codigo }) => codigo);
     expect(codigos).toContain('embargo_activo_en_terminacion');
     expect(recibo.avisos.filter(({ codigo }) => codigo === 'embargo_activo_en_terminacion')).toMatchObject([
@@ -186,7 +187,7 @@ describe('finiquito con descuentos programados (PL-8f)', () => {
     const aprobado = await aprobar(id);
 
     expect(aprobado.estado, JSON.stringify(aprobado.cuerpo)).toBe(200);
-    expect(await descuentoDe(embargo.id)).toMatchObject({ estado: 'vigente', descontado: '9.42', terminadoPor: null });
+    expect(await descuentoDe(embargo.id)).toMatchObject({ estado: 'vigente', descontado: '13.19', terminadoPor: null });
     expect((await anularFiniquito(id)).estado).toBe(200);
     expect(await descuentoDe(embargo.id)).toMatchObject({ estado: 'vigente', descontado: '0.00' });
     await anularDescuento(embargo.id);
