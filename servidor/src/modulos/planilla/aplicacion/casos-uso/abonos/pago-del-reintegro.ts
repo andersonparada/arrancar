@@ -77,9 +77,9 @@ async function seFueConLoDeSuEmbargo(
   return esEmbargo(clase) && !(await sigueTrabajando(dependencias, operador, trabajadorId));
 }
 
-/** Quien pidió cheque o transferencia no recibe en silencio una novedad del finiquito. @throws ReintegroSinMedio */
+/** Quien pidió que saliera por el banco no recibe en silencio una novedad del finiquito. @throws ReintegroSinMedio */
 function exigirQueNoHayaElegidoMedio({ forma, conLaPlanilla: pideLaPlanilla }: SolicitudDeReintegro): void {
-  if (pideLaPlanilla || (forma !== 'transferencia' && forma !== 'cheque')) return;
+  if (pideLaPlanilla || forma === undefined) return;
   throw new ReintegroSinMedio(
     'Esta persona ya no trabaja aquí y ese dinero va en su finiquito: regístrelo sin elegir forma de pago.',
     { campo: 'forma' },
@@ -98,6 +98,11 @@ const sinLaPlanilla = (pedido: Pedido): Pedido => ({
 function enEfectivo({ solicitud, puedePagar }: Pedido): PagoDelReintegro {
   if (puedePagar === false) {
     throw new ReintegroSinPermisoDePagar('No puede entregar reintegros en efectivo: pídaselo a quien pueda pagarlos.');
+  }
+  if (solicitud.forma !== undefined && solicitud.forma !== 'efectivo') {
+    throw new ReintegroSinMedio('Sin Bancos, a quien ya no trabaja aquí se le entrega en efectivo.', {
+      campo: 'forma',
+    });
   }
   const recibidoPor = solicitud.recibidoPor?.trim() ?? '';
   if (recibidoPor.length < 3) {

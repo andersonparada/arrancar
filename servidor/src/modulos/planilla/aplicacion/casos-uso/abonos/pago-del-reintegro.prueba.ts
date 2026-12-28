@@ -91,6 +91,17 @@ describe('lo retenido de un embargo a quien ya no trabaja aquí', () => {
     });
   });
 
+  it.each(['cheque', 'transferencia', 'por_banco'])(
+    'sin Bancos, pedir %s no se vuelve efectivo en silencio',
+    async (forma) => {
+      const { deps } = deQuienYaNoTrabaja({ conBancos: false });
+
+      const pago = pagarElReintegro(deps, operador, deEmbargo({ forma, recibidoPor: 'Ana Pérez' }));
+
+      await expect(pago).rejects.toMatchObject({ codigo: 'reintegro_sin_medio' });
+    },
+  );
+
   it('con Bancos sale por Bancos, nunca con la planilla', async () => {
     const { deps, creado } = deQuienYaNoTrabaja({ conBancos: true });
     const solicitud = deEmbargo({ forma: 'cheque', chequeraId: 'h', conLaPlanilla: true });

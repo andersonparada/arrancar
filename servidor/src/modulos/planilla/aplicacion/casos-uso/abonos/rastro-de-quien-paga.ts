@@ -5,8 +5,8 @@ import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import { RECURSO_DE_DESCUENTOS } from '../descuentos/dependencias-de-descuentos.js';
 
 /**
- * Con la separación en `avisar`, quien registra y paga un reintegro queda en la auditoría como `autorizar` y recibe el
- * aviso: la misma regla en el pago en el acto y en el posterior (§37.23, punto 9).
+ * Quien registra y paga un reintegro queda en la auditoría como `autorizar` y recibe el aviso: la misma regla en el pago en
+ * el acto y en el posterior con la separación en `avisar` (§37.23, punto 9), y siempre en el efectivo (§43.19).
  */
 export async function dejarRastroDeQuienPaga(
   auditoria: Auditoria,
