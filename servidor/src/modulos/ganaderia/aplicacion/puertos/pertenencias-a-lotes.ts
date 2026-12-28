@@ -12,6 +12,11 @@ export interface PertenenciasALotes {
   historiaDelLote(loteId: string): Promise<HistoriaDelLote>;
   /** Cuántos animales están hoy en el lote. */
   cabezasVigentes(loteId: string): Promise<number>;
+  /**
+   * Cuántos animales tenía el lote ese día, contando a los que salieron en él. `completas` es falso si el operador no ve
+   * todas las fincas: un animal que después se fue a otra puede no contarse.
+   */
+  cabezasElDia(loteId: string, fecha: string): Promise<{ cabezas: number; completas: boolean }>;
   /** Cierra la pertenencia vigente de cada animal (si la tiene) un día antes de `fecha` y los abre en `loteId`. */
   agregar(animalIds: string[], destino: { loteId: string; fecha: string }): Promise<void>;
   /** Cierra la pertenencia vigente de cada animal un día antes de `fecha` y deja su lote en blanco. */

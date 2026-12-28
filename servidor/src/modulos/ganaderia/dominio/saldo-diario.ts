@@ -83,3 +83,19 @@ function salidasPosteriores(movimientos: readonly MovimientoParaSaldo[], categor
   const textos = [...new Set(salidas.map((m) => `${NOMBRES[m.tipo]} del ${m.fecha}`))];
   return textos.slice(0, 3).join(', ') || 'las salidas de esas cabezas';
 }
+
+/**
+ * Las cabezas que el lote tuvo en `fecha`: las que había al empezar el día más las que entraron en él, aunque después
+ * hayan salido. Lo que sale y entra al mismo lote (cambiar de categoría o trasladarlo de finca) no cuenta dos veces.
+ */
+export function cabezasQueHubo(
+  movimientos: readonly (MovimientoParaSaldo & { parId: string | null })[],
+  fecha: string,
+): number {
+  const antes = movimientos.filter((m) => m.fecha < fecha).reduce((total, m) => total + conSigno(m), 0);
+  const delDia = movimientos.filter((m) => m.fecha === fecha);
+  const salidas = new Set(delDia.filter((m) => !esEntrada(m.tipo) && m.parId !== null).map((m) => m.parId));
+  return delDia
+    .filter((m) => esEntrada(m.tipo) && !salidas.has(m.parId))
+    .reduce((total, m) => total + m.cabezas, antes);
+}

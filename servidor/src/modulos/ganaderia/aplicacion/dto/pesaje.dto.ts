@@ -60,6 +60,8 @@ export interface FiltroDePesajes {
 
 /** Un pesaje de lote tal como lo ve la lista. */
 export interface PesajeDeLoteDto {
+  /** Solo al guardar: lo que conviene revisar de las cabezas pesadas. */
+  aviso?: string;
   id: string;
   loteId: string;
   fecha: string;

@@ -7,6 +7,7 @@ import { hoyEnIso } from '../animales/edicion-de-animal';
 import { crearClaveDeCaptura } from './clave-de-captura';
 import {
   CODIGO_PIDE_CAUSA,
+  causaDesdeElInicio,
   datosDeMuertes,
   erroresDeMuertes,
   muertesNuevas,
@@ -97,7 +98,26 @@ function usarCaptura(delDia: LotesPorCabezas, elegido: Elegido) {
     });
   }
 
+  watch(elegido.loteId, escrito.empezar);
+  watch(elegido.saldos, escrito.proponerCategoria);
+
   return { ...escrito, errores, enviando, guardar };
+}
+
+/** Pide la causa desde el inicio cuando sin ella no se puede guardar, y deja de pedirla si eso cambia. */
+function pedirCausaDesdeElInicio(delDia: LotesPorCabezas, elegido: Elegido, captura: ReturnType<typeof usarCaptura>) {
+  const exigida = computed(() =>
+    causaDesdeElInicio(delDia.saldos.sinCausaDe(elegido.loteId.value), captura.edicion.value.fecha, hoyEnIso()),
+  );
+  watch(
+    [exigida, () => captura.edicion.value],
+    ([texto, edicion], [antes, anterior]) => {
+      if (!texto && (!antes || edicion !== anterior)) return;
+      edicion.pideCausa = !!texto;
+      captura.aviso.value = texto;
+    },
+    { immediate: true },
+  );
 }
 
 /** Anotar en segundos las muertes y los descartes del día de un lote; si pasan el tope, se pide la causa. */
@@ -106,8 +126,7 @@ export function usarMuertesDelDia(loteInicial: string | null) {
   const elegido = usarLoteElegido(delDia, loteInicial);
   const captura = usarCaptura(delDia, elegido);
   const categorias = computed(() => opcionesDeSaldos(elegido.saldos.value));
-  watch(elegido.loteId, captura.empezar);
-  watch(elegido.saldos, captura.proponerCategoria);
+  pedirCausaDesdeElInicio(delDia, elegido, captura);
 
   const quedan = computed(() => {
     const una = elegido.saldos.value.find((s) => s.categoria === captura.edicion.value.categoria);
@@ -120,6 +139,7 @@ export function usarMuertesDelDia(loteInicial: string | null) {
   return {
     ...captura,
     ...elegido,
+    conCabezas: delDia.conCabezas,
     lotes: delDia.lotes,
     cargando: delDia.cargando,
     categorias,

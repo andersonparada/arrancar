@@ -2,18 +2,21 @@ import { computed, reactive } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
-import { apiLotes, type LoteEnLista, type SaldoDeCategoria } from '../../servicios/lotes.api';
+import { apiLotes, type LoteEnLista, type MuertesSinCausa, type SaldoDeCategoria } from '../../servicios/lotes.api';
 import { usarEspeciesHabilitadas } from '../usar-especies-habilitadas';
 import { admiteCabezas, lotesPorCabezas } from './lotes-por-cabezas';
 
 /** Los saldos por categoría de los lotes que se van eligiendo, pedidos una sola vez. */
 function usarSaldos() {
   const saldos = reactive(new Map<string, SaldoDeCategoria[]>());
+  const sinCausa = reactive(new Map<string, MuertesSinCausa>());
 
   async function pedir(loteId: string | null): Promise<void> {
     if (!loteId || saldos.has(loteId)) return;
     try {
-      saldos.set(loteId, (await apiLotes.obtener(loteId)).saldos ?? []);
+      const ficha = await apiLotes.obtener(loteId);
+      saldos.set(loteId, ficha.saldos ?? []);
+      if (ficha.muertesSinCausa) sinCausa.set(loteId, ficha.muertesSinCausa);
     } catch (error) {
       usarAvisos().error(error instanceof Error ? error.message : 'No se pudo leer cuántas cabezas hay en el lote.');
     }
@@ -22,7 +25,11 @@ function usarSaldos() {
   return {
     pedir,
     de: (loteId: string | null): SaldoDeCategoria[] => (loteId ? (saldos.get(loteId) ?? []) : []),
-    olvidar: () => saldos.clear(),
+    sinCausaDe: (loteId: string | null): MuertesSinCausa | undefined => (loteId ? sinCausa.get(loteId) : undefined),
+    olvidar: () => {
+      saldos.clear();
+      sinCausa.clear();
+    },
   };
 }
 
@@ -39,7 +46,9 @@ export function usarLotesPorCabezas() {
     [] as LoteEnLista[],
     'No se pudieron cargar los lotes.',
   );
-  return { lotes: computed(() => lotesPorCabezas(datos.value)), cargando, cargar, saldos: usarSaldos() };
+  const conCabezas = computed(() => admiteCabezas(habilitadas.value));
+  const lotes = computed(() => lotesPorCabezas(datos.value));
+  return { lotes, conCabezas, cargando, cargar, saldos: usarSaldos() };
 }
 
 export type LotesPorCabezas = ReturnType<typeof usarLotesPorCabezas>;

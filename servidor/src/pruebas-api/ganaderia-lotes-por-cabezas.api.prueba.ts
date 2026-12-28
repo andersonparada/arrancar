@@ -44,6 +44,8 @@ describe('entradas y muertes', () => {
     const lote = await e.lote();
     await e.entrada(lote);
     expect((await muertes(lote, { muertes: 1 })).cuerpo.error.codigo).toBe('mortalidad_pide_causa');
+    const ficha = await e.propietario.get(`${LOTES}/${lote}`);
+    expect(ficha.cuerpo.muertesSinCausa).toEqual({ quedanHoy: 0, nunca: true });
 
     const anotada = await muertes(lote, { muertes: 2, descartes: 1, causa: 'enfermedad' });
 

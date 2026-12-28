@@ -69,6 +69,8 @@ export interface FichaDeLoteDto extends LoteDto {
   animales: AnimalDelLoteDto[];
   /** El saldo de hoy por categoría, solo en los lotes por cabezas. */
   saldos: { categoria: string; cabezas: number }[];
+  /** Lo que hoy aún se puede anotar como muerto o descartado sin causa; solo en los lotes por cabezas abiertos. */
+  muertesSinCausa?: { quedanHoy: number; nunca: boolean };
 }
 
 type CampoDeManejo = keyof DatosDeManejo;

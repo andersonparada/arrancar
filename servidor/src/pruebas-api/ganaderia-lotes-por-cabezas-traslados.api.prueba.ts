@@ -201,6 +201,10 @@ describe('conteo por lote y lo que se ve del lote', () => {
     expect(cerrado.estado, JSON.stringify(cerrado.cuerpo)).toBeLessThan(300);
     return id;
   };
+  const loQueFalta = async (id: string, lote: string) => {
+    const { cuerpo } = await e.propietario.get(`${CONTEOS}/${id}`);
+    return cuerpo.lineas.find((l: { loteId: string | null }) => l.loteId === lote).porAnotar;
+  };
   const diferencia = (cabezas: number, claveDeCaptura = randomUUID()) => ({
     categoria: 'oveja',
     cabezas,
@@ -211,6 +215,8 @@ describe('conteo por lote y lo que se ve del lote', () => {
     const lote = await conCabezas(20);
     const id = await contar(lote, 17);
     const faltante = { loteId: lote, tipo: 'extravio', ...diferencia(3) };
+    const porAnotar = () => loQueFalta(id, lote);
+    expect(await porAnotar()).toBe(3);
 
     const primera = await e.propietario.post(`${CONTEOS}/${id}/faltantes`, faltante);
     const reintento = await e.propietario.post(`${CONTEOS}/${id}/faltantes`, faltante);
@@ -219,6 +225,7 @@ describe('conteo por lote y lo que se ve del lote', () => {
     expect(primera.estado, JSON.stringify(primera.cuerpo)).toBeLessThan(300);
     expect(reintento.estado, JSON.stringify(reintento.cuerpo)).toBeLessThan(300);
     expect(deMas.cuerpo.error.codigo).toBe('faltante_no_corresponde');
+    expect(await porAnotar()).toBe(0);
     expect(await saldos(lote)).toEqual([{ categoria: 'oveja', cabezas: 17 }]);
   });
 
@@ -240,6 +247,7 @@ describe('conteo por lote y lo que se ve del lote', () => {
 
     expect(primera.estado, JSON.stringify(primera.cuerpo)).toBe(201);
     expect(deMas.cuerpo.error.codigo).toBe('sobrante_no_corresponde');
+    expect(await loQueFalta(id, lote)).toBe(0);
     expect(await saldos(lote)).toEqual([{ categoria: 'oveja', cabezas: 21 }]);
     expect((await libro(lote)).mortalidad).toEqual({ entradas: 22, muertes: 1, porcentaje: 4.55 });
   });

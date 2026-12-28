@@ -34,6 +34,8 @@ export interface LineaDeConteoDto {
   /** Contadas menos las del sistema (negativa: faltan; positiva: sobran); nula mientras el conteo está abierto. */
   diferencia: number | null;
   clase: ClaseDeDiferencia | null;
+  /** En los lotes de un conteo cerrado, lo de la diferencia que aún no se ha anotado. */
+  porAnotar?: number;
 }
 
 export interface FichaDeConteoDto extends ConteoDto {

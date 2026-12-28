@@ -80,3 +80,20 @@ describe('muertes del día con el saldo que llega tarde', () => {
     expect(m.edicion.value).toMatchObject({ muertes: '3', categoria: 'oveja' });
   });
 });
+
+describe('cuando no se puede anotar ninguna muerte sin causa', () => {
+  it('pide la causa desde el inicio, antes del primer Guardar', async () => {
+    const ficha = { saldos: [{ categoria: 'oveja', cabezas: 20 }], muertesSinCausa: { quedanHoy: 0, nunca: true } };
+    vi.spyOn(apiLotes, 'obtener').mockResolvedValue(ficha as FichaDeLote);
+    const anotar = vi.spyOn(apiCabezas, 'muertes').mockClear();
+    const m = await montar();
+
+    expect(m.edicion.value.pideCausa).toBe(true);
+    expect(m.aviso.value).toContain('lleva su causa');
+    m.edicion.value.muertes = '1';
+    await m.guardar();
+
+    expect(anotar).not.toHaveBeenCalled();
+    expect(m.errores.value.causa).toBe('Elija de qué murieron.');
+  });
+});

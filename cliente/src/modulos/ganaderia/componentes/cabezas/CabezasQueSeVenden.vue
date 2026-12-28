@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
-import type { LineaDeLote } from '../../composables/cabezas/lineas-de-lote';
+import { excesoDeLinea, type LineaDeLote } from '../../composables/cabezas/lineas-de-lote';
 import { opcionesDeLotesPorCabezas, opcionesDeSaldos } from '../../composables/cabezas/lotes-por-cabezas';
 import type { LotesPorCabezas } from '../../composables/cabezas/usar-lotes-por-cabezas';
 import LineasDeLote from './LineasDeLote.vue';
@@ -16,8 +16,15 @@ watch(
 );
 const opciones = computed(() => opcionesDeLotesPorCabezas(props.delDia.lotes.value));
 const categoriasDe = (loteId: string | null) => opcionesDeSaldos(props.delDia.saldos.de(loteId));
+const exceso = (linea: LineaDeLote) => excesoDeLinea(linea, props.delDia.saldos.de(linea.loteId));
 </script>
 
 <template>
-  <LineasDeLote v-model="lineas" :lotes="opciones" :categorias-de="categoriasDe" :error="error" />
+  <LineasDeLote
+    v-model="lineas"
+    :lotes="opciones"
+    :categorias-de="categoriasDe"
+    :error="error"
+    :error-de-cabezas="exceso"
+  />
 </template>

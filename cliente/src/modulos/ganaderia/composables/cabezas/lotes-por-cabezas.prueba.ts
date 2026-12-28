@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Lote } from '../../servicios/lotes.api';
 import { crearClaveDeCaptura } from './clave-de-captura';
-import { datosDeLineasDeLote, errorDeLineas, lineaNueva, totalDeLineas } from './lineas-de-lote';
+import { datosDeLineasDeLote, errorDeLineas, excesoDeLinea, lineaNueva, totalDeLineas } from './lineas-de-lote';
 import {
   admiteCabezas,
   cabezasEscritas,
@@ -86,5 +86,19 @@ describe('renglones de compra y venta de cabezas', () => {
   it('suma y manda los números', () => {
     expect(totalDeLineas([linea('2'), linea('3'), linea('x')])).toBe(5);
     expect(datosDeLineasDeLote([linea('2')])).toEqual([{ loteId: 'l1', categoria: 'oveja', cabezas: 2 }]);
+  });
+});
+
+describe('no vender más de lo que queda', () => {
+  const linea = (cabezas: string) => ({ ...lineaNueva('l1', 'cerdo'), cabezas });
+  const saldos = [{ categoria: 'cerdo', cabezas: 5 }];
+
+  it('lo dice con las dos cifras', () => {
+    expect(excesoDeLinea(linea('8'), saldos)).toBe('Hoy quedan 5 de esa categoría en el lote: no pueden salir 8.');
+  });
+
+  it('calla si alcanza o si todavía no se sabe cuántas quedan', () => {
+    expect(excesoDeLinea(linea('5'), saldos)).toBe('');
+    expect(excesoDeLinea(linea('8'), [])).toBe('');
   });
 });

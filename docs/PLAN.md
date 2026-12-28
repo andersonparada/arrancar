@@ -8872,3 +8872,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   en el pago y en la pantalla; corrige el defecto anotado en PL-EMB-2c. El efectivo deja el rastro de quien registra y
   paga, y «Pagar» solo se ofrece con Bancos. Sin migraciones ni permisos nuevos. Detalle en
   `docs/modulos/diseno-planilla.md` §43.19.
+- **2026-12-27 — DETALLES-9.** Arreglos cortos de un recorrido de Ganadería: cabezas pesadas contra las del día, conteo
+  ya anotado, venta de más cabezas, retiro avisado al elegir, causa de las muertes, vacío en empresas sin lotes por
+  cabezas y reintegro de embargo ya registrado. Detalle en `docs/modulos/lista-primer-cliente-finca.md`, «DETALLES-9».

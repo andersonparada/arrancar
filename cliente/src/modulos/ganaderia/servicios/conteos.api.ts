@@ -39,6 +39,8 @@ export interface LineaDeConteo {
   cabezasEnSistema: number | null;
   diferencia: number | null;
   clase: ClaseDeDiferencia | null;
+  /** En los lotes de un conteo cerrado, lo de la diferencia que aún no se ha anotado. */
+  porAnotar?: number;
 }
 
 export interface FichaDeConteo extends Conteo {

@@ -51,6 +51,19 @@ export class PertenenciasALotesDrizzle implements PertenenciasALotes {
     return fila?.n ?? 0;
   }
 
+  async cabezasElDia(loteId: string, fecha: string): Promise<{ cabezas: number; completas: boolean }> {
+    // `hasta` es el día anterior a la salida: quien salió ese día todavía estaba.
+    const { rows } = await transaccionEnCurso().execute<{ cabezas: number; completas: boolean }>(sql`
+      select
+        (select count(distinct animal_id)::int from ganaderia.animales_en_lotes
+          where lote_id = ${loteId} and desde <= ${fecha}::date and (hasta is null or hasta >= ${fecha}::date - 1))
+          as cabezas,
+        'empresas.localidades' = any (string_to_array(coalesce(current_setting('app.alcance_total', true), ''), ','))
+          as completas
+    `);
+    return rows[0]!;
+  }
+
   async agregar(animalIds: string[], destino: { loteId: string; fecha: string }): Promise<void> {
     if (animalIds.length === 0) return;
     const { loteId, fecha } = destino;

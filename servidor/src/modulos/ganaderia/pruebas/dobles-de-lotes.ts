@@ -97,6 +97,14 @@ export class PertenenciasEnMemoria implements PertenenciasALotes {
     return this.cabezasDe(loteId);
   }
 
+  /** Falso imita a quien no ve todas las fincas. */
+  veTodasLasFincas = true;
+
+  async cabezasElDia(loteId: string, fecha: string): Promise<{ cabezas: number; completas: boolean }> {
+    const delLote = [...this.animales.values()].filter((a) => a.loteId === loteId && (a.desdeEnLote ?? '') <= fecha);
+    return { cabezas: delLote.length, completas: this.veTodasLasFincas };
+  }
+
   async agregar(animalIds: string[], destino: { loteId: string; fecha: string }): Promise<void> {
     for (const id of animalIds)
       this.poner({ id, ...this.animales.get(id), loteId: destino.loteId, desdeEnLote: destino.fecha });

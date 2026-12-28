@@ -30,6 +30,18 @@ export function errorDeLineas(lineas: readonly LineaDeLote[]): string | null {
   return casos.find(([falla]) => falla)?.[1] ?? null;
 }
 
+/**
+ * Si el renglón saca más de lo que hoy queda de esa categoría en el lote, dicho con la cifra; vacío si no, o si todavía
+ * no se sabe cuántas quedan.
+ */
+export function excesoDeLinea(linea: LineaDeLote, saldos: readonly { categoria: string; cabezas: number }[]): string {
+  const cabezas = cabezasEscritas(linea.cabezas);
+  if (!linea.categoria || !cabezas || !saldos.length) return '';
+  const quedan = saldos.find((saldo) => saldo.categoria === linea.categoria)?.cabezas ?? 0;
+  if (cabezas <= quedan) return '';
+  return `Hoy quedan ${quedan} de esa categoría en el lote: no pueden salir ${cabezas}.`;
+}
+
 export const datosDeLineasDeLote = (lineas: readonly LineaDeLote[]) =>
   lineas.map((linea) => ({
     loteId: linea.loteId ?? '',

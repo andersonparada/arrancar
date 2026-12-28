@@ -168,8 +168,12 @@ function limpiarVentana(partes: {
 }
 
 /** Con lo autorizado ya viene el monto; a quien ya no trabaja aquí se le paga por Bancos o en efectivo. */
-function alDiaConElEmbargo(edicion: EdicionDeReintegro, resumen: ResumenDeResoluciones, bancosActivo: boolean): void {
-  Object.assign(edicion, reintegroDeEmbargo(edicion.descuento!, resumen));
+function alDiaConElEmbargo(
+  edicion: EdicionDeReintegro,
+  resumen: ResumenDeResoluciones,
+  { bancosActivo, yaSeRegistro }: { bancosActivo: boolean; yaSeRegistro: boolean },
+): void {
+  Object.assign(edicion, reintegroDeEmbargo(edicion.descuento!, resumen, yaSeRegistro));
   if (!edicion.monto && Number(resumen.porReintegrar) > 0) edicion.monto = resumen.porReintegrar;
   if (!edicion.seLePagaAparte) return;
   edicion.porBancos = bancosActivo;
@@ -189,7 +193,8 @@ function usarListaDeReintegros(edicion: Ref<EdicionDeReintegro>, bancosActivo: b
     try {
       const resumen = await apiEmbargos.resoluciones(descuento.id);
       if (edicion.value.descuento?.id !== descuento.id) return;
-      alDiaConElEmbargo(edicion.value, resumen, bancosActivo);
+      const yaSeRegistro = lista.abonos.value.some((abono) => abono.estado !== 'anulado');
+      alDiaConElEmbargo(edicion.value, resumen, { bancosActivo, yaSeRegistro });
     } catch (error) {
       avisos.error(error instanceof Error ? error.message : 'No se pudo saber cuánto se puede devolver.');
     }

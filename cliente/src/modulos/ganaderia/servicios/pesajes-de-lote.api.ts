@@ -9,6 +9,8 @@ export interface PesajeDeLote {
   pesoTotalKg: string;
   pesoPromedioKg: number;
   observaciones: string | null;
+  /** Solo al guardar: lo que conviene revisar de las cabezas pesadas. */
+  aviso?: string;
 }
 
 export interface PesajeDeLoteConGanancia extends PesajeDeLote {
