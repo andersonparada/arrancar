@@ -41,6 +41,15 @@ const COLUMNAS_PARA_ANULAR = {
 };
 
 /** Las tablas tienen seguridad por empresa y por alcance de la caja (RLS): ninguna consulta necesita filtrar. */
+/** La rebaja se calcula para decidir quién la autoriza; la línea guarda el precio normal y quién. */
+function sinLasRebajas<T extends { rebajaEnCentavos: number; rebajaSobreElTope: boolean }>({
+  rebajaEnCentavos: _rebaja,
+  rebajaSobreElTope: _sobre,
+  ...linea
+}: T) {
+  return linea;
+}
+
 export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
   async buscarPorClave(clave: {
     cajaId: string;
@@ -81,8 +90,8 @@ export class RepositorioDeVentasDrizzle implements RepositorioDeVentas {
     await transaccionEnCurso()
       .insert(lineasDeVenta)
       .values(
-        lineas.map(({ ordenDelCombo: _combo, descuentoSobreElTope: _tope, ...linea }) => ({
-          ...linea,
+        lineas.map(({ ordenDelCombo: _combo, descuentoSobreElTope: _tope, ...calculada }) => ({
+          ...sinLasRebajas(calculada),
           ventaId,
           empresaId,
           cajaId,

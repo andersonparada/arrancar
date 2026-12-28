@@ -5,7 +5,6 @@ import {
   cantidadEnDiezmilesimas,
   descuentoDeLinea,
   importeBruto,
-  lineasPedidas,
   ponerCantidad,
   ponerDescuento,
   problemaDelCarrito,
@@ -14,6 +13,7 @@ import {
   type LineaDelCarrito,
   ponerLotes,
 } from './edicion-de-venta';
+import { lineasPedidas } from './lineas-pedidas';
 
 const gaseosa = { id: 'g', nombre: 'Gaseosa', precioEnCentavos: 750 };
 const corte = { id: 'c', nombre: 'Corte de cabello', precioEnCentavos: 3500 };

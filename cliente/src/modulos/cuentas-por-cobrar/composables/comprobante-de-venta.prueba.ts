@@ -163,3 +163,13 @@ describe('las palabras prohibidas', () => {
     expect(texto).not.toContain(venta.vendidaPor);
   });
 });
+
+describe('el comprobante de un precio escrito', () => {
+  it('muestra lo cobrado y nunca el precio normal', () => {
+    const lineas = [{ ...venta.lineas[0]!, precioDeReferencia: '31.75' }];
+    const texto = textoDelComprobante({ ...datos, venta: { ...venta, lineas } }, formato).join('\n');
+
+    expect(texto).toContain('27.50');
+    expect(texto).not.toContain('31.75');
+  });
+});

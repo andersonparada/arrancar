@@ -39,6 +39,7 @@ export function rutasDeLotesVencidos() {
   const ver = new VerLotesVencidos({
     guardia: guardiaDeFunciones(),
     preparador: preparadorDeVencidos(),
+    permisosDeUsuario,
     solicitantes: new ConsultasDeSolicitantesDrizzle(),
     autorizantes: new Autorizantes({
       accesos: new ConsultasDeAccesosACajasDrizzle(),

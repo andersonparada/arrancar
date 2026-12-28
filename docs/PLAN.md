@@ -8889,3 +8889,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   guarda destino «Producción»: el jornal va a «Mano de obra de producción», no a las siembras ni al reparto, y
   «Traer las labores de Cultivos» no enlaza esa labor. Detalle en `docs/modulos/lista-primer-cliente-finca.md`, fila
   GAN-LABOR.
+- **2026-12-27 — Ventas y cobros PRECIO-VENTA (M3).** En una venta sin factura se escribe el precio de la línea con el
+  permiso nuevo `cuentas-por-cobrar.ventas.escribir-precio`; por debajo del precio del producto rige lo mismo que en un
+  descuento. La línea guarda el precio normal de ese día y hay reporte. Una migración, sin variables nuevas. Detalle en
+  `docs/modulos/diseno-ventas-y-caja.md`, «PRECIO-VENTA».

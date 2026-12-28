@@ -337,6 +337,13 @@
       "when": 1798401300640,
       "tag": "0047_vcj_14_caja_apagada",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798422621039,
+      "tag": "0048_precio_venta",
+      "breakpoints": true
     }
   ]
 }

@@ -11,7 +11,7 @@ const CONTROLES_DE_EMPRESA: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.descuentos.tope_sin_permiso',
     auditada: true,
-    descripcion: 'Porcentaje de descuento que cualquier cajero puede dar sin permiso especial.',
+    descripcion: 'Porcentaje de descuento o rebaja de precio que cualquier cajero puede dar sin permiso especial.',
     esquema: porcentaje,
     predeterminado: 0,
     niveles: ['empresa'],
@@ -19,7 +19,8 @@ const CONTROLES_DE_EMPRESA: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cuentas-por-cobrar.descuentos.tope_maximo',
     auditada: true,
-    descripcion: 'Porcentaje máximo de descuento, aun con permiso. Una línea nunca llega a total cero.',
+    descripcion:
+      'Porcentaje máximo de descuento o rebaja de precio, aun con permiso. Una línea nunca llega a total cero.',
     esquema: porcentaje,
     predeterminado: 100,
     niveles: ['empresa'],

@@ -17,7 +17,7 @@ export type CondicionDeVenta = 'contado' | 'credito' | 'mixto';
 /** `pendiente` es un pedido: se entrega después. */
 export type EntregaDeVenta = 'entregada' | 'pendiente';
 
-/** Una línea de la venta: producto y cantidad; nunca un precio, el servidor lo pone (S-09). */
+/** Una línea de la venta: producto y cantidad; el precio lo pone el servidor, salvo quien puede escribirlo (S-09). */
 export interface LineaPedida {
   productoId: string;
   /** Solo de lo que lleva lotes: cuánto sale de cada uno; `productoId`, el componente de un combo. */
@@ -27,6 +27,8 @@ export interface LineaPedida {
   /** El menú del día con cuyo precio se vende; sin él se cobra el precio del producto. */
   menuId?: string;
   cantidad: string;
+  /** El precio escrito al vender, solo si no es el normal. */
+  precioAlVender?: string;
   descuento: { tipo: TipoDeDescuento; valor: string } | null;
 }
 
@@ -98,6 +100,8 @@ export interface LineaDeVenta {
   descripcion: string;
   cantidad: string;
   precioUnitario: string;
+  /** El precio normal ese día si al vender se escribió otro. */
+  precioDeReferencia?: string | null;
   descuento: string;
   total: string;
   /** `pendiente`: se vendió sin existencia y está por descargar. */

@@ -10,6 +10,7 @@ import type { ResolutorDeCobroDirecto } from './resolutor-de-cobro-directo.js';
 import type { ResolutorDeDescuento } from './resolutor-de-descuento.js';
 import type { ResolutorDeFecha } from './resolutor-de-fecha.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
+import { puedeEscribirPrecio } from './permiso-del-precio.js';
 import { funcionesParaVender, turnoParaVender } from './funciones-y-turno.js';
 import type { EntradaDeVenta, VentaPreparada } from './venta-preparada.js';
 
@@ -54,9 +55,13 @@ export class PrepararVenta {
     };
   }
 
-  private calculoDe({ operador, solicitud }: EntradaDeVenta, funciones: FuncionesDeLaEmpresa) {
+  private calculoDe({ operador, solicitud, asignaciones }: EntradaDeVenta, funciones: FuncionesDeLaEmpresa) {
     const { lineas, fecha } = solicitud;
-    return calcularLineas(this.dependencias, { operador, lineas, funciones, fecha });
+    const escribePrecio = puedeEscribirPrecio(asignaciones);
+    return calcularLineas(this.dependencias, {
+      ...{ operador, lineas, funciones, fecha },
+      puedeEscribirPrecio: escribePrecio,
+    });
   }
 
   /** En la caja directa las reglas del dinero van sobre lo que de verdad se recibe (§24.8-E). */

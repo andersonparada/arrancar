@@ -1,6 +1,8 @@
+import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { CalculoDeLineas, type LineaPedida, type ProductoParaVender } from '../../../dominio/calculo-de-lineas.js';
-import type { MenusDelDia } from '../../../dominio/precio-del-menu.js';
+import { cambiaElPrecio } from '../../../dominio/precio-al-vender.js';
+import { conElPrecioDelMenu, type MenusDelDia } from '../../../dominio/precio-del-menu.js';
 import type { FuncionesDeLaEmpresa } from '../../puertos/puertos-de-ventas.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
 
@@ -12,6 +14,8 @@ export interface LineasPorCalcular {
   funciones: FuncionesDeLaEmpresa;
   /** Copia una factura ya emitida: sus precios mandan y su descuento no pide segunda persona. */
   precioEscrito?: boolean;
+  /** Quien vende tiene `ventas.escribir-precio`. */
+  puedeEscribirPrecio?: boolean;
 }
 
 type Dependencias = Pick<DependenciasDeVentas, 'paraVender' | 'controles' | 'reloj'>;
@@ -28,6 +32,32 @@ async function menusDe(
   return paraVender.menus(ids, fecha ?? (await reloj.hoy(operador)));
 }
 
+/** Los topes de la empresa; la copia de una factura ya emitida no los tiene. */
+function topesDe(
+  { precioEscrito }: LineasPorCalcular,
+  controles: { topeDeDescuentoSinPermiso: number; topeMaximoDeDescuento: number },
+) {
+  if (precioEscrito) return SIN_TOPES;
+  return {
+    sinPermisoEnCentesimas: Math.round(controles.topeDeDescuentoSinPermiso * 100),
+    maximoEnCentesimas: Math.round(controles.topeMaximoDeDescuento * 100),
+  };
+}
+
+/** Un precio distinto del que rige se rechaza sin el permiso: nunca se ignora. @throws AccesoDenegado */
+function exigirPermisoDelPrecio(
+  { lineas, puedeEscribirPrecio }: LineasPorCalcular,
+  productos: ReadonlyMap<string, ProductoParaVender>,
+  menus: MenusDelDia,
+): void {
+  if (puedeEscribirPrecio) return;
+  const cambiado = lineas.some((linea) => {
+    const producto = productos.get(linea.productoId);
+    return !!producto && cambiaElPrecio(linea, conElPrecioDelMenu(producto, linea.menuId, menus));
+  });
+  if (cambiado) throw new AccesoDenegado('Cambiar el precio al vender exige un permiso especial.');
+}
+
 /** Calcula las líneas pedidas con los precios, los menús y los topes del servidor (S-09). */
 export async function calcularLineas(dependencias: Dependencias, pedido: LineasPorCalcular) {
   const { paraVender, controles } = dependencias;
@@ -36,17 +66,14 @@ export async function calcularLineas(dependencias: Dependencias, pedido: LineasP
   const controlaExistencias =
     funciones.controlDeExistencias && (await paraVender.inventariosContratados(operador.cuentaId));
   const { topeDeDescuentoSinPermiso, topeMaximoDeDescuento, sinExistencia, loteVencido } = await controles.de(operador);
+  const porId = new Map<string, ProductoParaVender>(productos.map((p) => [p.id, p]));
+  const menus = await menusDe(dependencias, pedido);
+  if (!pedido.precioEscrito) exigirPermisoDelPrecio(pedido, porId, menus);
   const calculadora = new CalculoDeLineas({
     controlaExistencias,
-    menus: await menusDe(dependencias, pedido),
+    menus,
     precioEscrito: pedido.precioEscrito ?? false,
-    topes: pedido.precioEscrito
-      ? SIN_TOPES
-      : {
-          sinPermisoEnCentesimas: Math.round(topeDeDescuentoSinPermiso * 100),
-          maximoEnCentesimas: Math.round(topeMaximoDeDescuento * 100),
-        },
+    topes: topesDe(pedido, { topeDeDescuentoSinPermiso, topeMaximoDeDescuento }),
   });
-  const porId = new Map<string, ProductoParaVender>(productos.map((p) => [p.id, p]));
   return { calculo: calculadora.calcular(lineas, porId), sinExistencia, loteVencido };
 }

@@ -7,6 +7,8 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { descuentoDeLinea, lineaPorRevisar, totalDeLinea, type LineaDelCarrito } from '../composables/edicion-de-venta';
 import type { CambioDeLotes } from '../composables/lotes-de-la-linea';
 import { LOTES_AL_ENTREGAR, type DetalleDeLinea } from '../composables/lotes-en-pantalla';
+import { precioDistinto } from '../composables/precio-escrito';
+import PrecioDeLaFila from './PrecioDeLaFila.vue';
 import LotesDeLaParte from './lotes/LotesDeLaParte.vue';
 
 /** Una línea del carrito: cantidad con + y −, también escrita (para libras o litros), descuento y quitar. */
@@ -14,6 +16,7 @@ defineProps<{ linea: LineaDelCarrito; detalle?: DetalleDeLinea }>();
 defineEmits<{
   sumar: [delta: number];
   cantidad: [texto: string];
+  precio: [texto: string];
   descuento: [];
   quitar: [];
   lotes: [productoId: string, cambio: CambioDeLotes];
@@ -21,7 +24,7 @@ defineEmits<{
 
 const enMonto = (centavos: number) => formatearMonto(centavosATexto(centavos));
 const botonDeCantidad =
-  'flex size-11 items-center justify-center rounded-lg bg-tierra-100 hover:bg-tierra-200 dark:bg-tierra-800 dark:hover:bg-tierra-700';
+  'flex size-11 items-center justify-center rounded-lg disabled:opacity-40 bg-tierra-100 hover:bg-tierra-200 dark:bg-tierra-800 dark:hover:bg-tierra-700';
 </script>
 
 <template>
@@ -32,15 +35,15 @@ const botonDeCantidad =
         {{ lineaPorRevisar(linea) ? 'Por revisar' : enMonto(totalDeLinea(linea)) }}
       </p>
     </div>
-    <p class="text-xs text-tierra-600 dark:text-tierra-300">
-      {{ enMonto(linea.precioEnCentavos) }} cada uno
+    <div class="text-xs text-tierra-600 dark:text-tierra-300">
+      <PrecioDeLaFila :linea="linea" :detalle="detalle" @precio="$emit('precio', $event)" />
       <span
         v-if="!lineaPorRevisar(linea) && descuentoDeLinea(linea) > 0"
         class="font-medium text-campo-800 dark:text-campo-300"
       >
         · descuento {{ enMonto(descuentoDeLinea(linea)) }}
       </span>
-    </p>
+    </div>
     <div class="flex flex-wrap items-center gap-2">
       <button
         type="button"
@@ -69,6 +72,7 @@ const botonDeCantidad =
       <button
         type="button"
         :class="botonDeCantidad"
+        :disabled="!linea.descuento && precioDistinto(linea) !== null"
         :aria-label="`Descuento de ${linea.nombre}`"
         @click="$emit('descuento')"
       >

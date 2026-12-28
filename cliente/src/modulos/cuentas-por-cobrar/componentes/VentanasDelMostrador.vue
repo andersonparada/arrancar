@@ -7,6 +7,7 @@ import type { AccionAAutorizar } from '../servicios/autorizaciones.api';
 import type { PermisosDeVenta } from '../composables/ventas/condicion-de-venta';
 import type { CredencialesDeVencido } from '../composables/autorizacion-de-vencido';
 import type { SalidaConVencidos } from '../servicios/lotes-vencidos.api';
+import { detalleDeRebajas } from '../composables/detalle-de-rebajas';
 import VentanaDeAutorizacion from './VentanaDeAutorizacion.vue';
 import VentanaDeLoteVencido from './VentanaDeLoteVencido.vue';
 import VentanaDeCobro from './VentanaDeCobro.vue';
@@ -69,6 +70,7 @@ function descontar(descuento: DescuentoEnEdicion | null): void {
   <VentanaDeAutorizacion
     :accion="autorizacion === 'vender_lote_vencido' ? null : autorizacion"
     :monto="montoAutorizado"
+    :rebajas="autorizacion === 'descuento' ? detalleDeRebajas(lineas) : []"
     :caja-id="cajaId"
     :enviando="autorizando"
     :errores="erroresDeAutorizacion"

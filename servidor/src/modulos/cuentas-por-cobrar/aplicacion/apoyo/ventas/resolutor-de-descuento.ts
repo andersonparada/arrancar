@@ -7,7 +7,7 @@ import type { EntradaDeVenta } from './venta-preparada.js';
 export const PERMISO_DESCONTAR = 'cuentas-por-cobrar.ventas.descontar';
 
 /**
- * Un descuento hasta el tope sin permiso lo da cualquier vendedor; sobre ese tope, quien vende necesita
+ * La rebaja de un precio escrito cuenta como descuento. Un descuento hasta el tope sin permiso lo da cualquier vendedor; sobre ese tope, quien vende necesita
  * `ventas.descontar` o la autorización de un encargado, y queda a nombre de quien lo dio (§4.3, §4.8).
  */
 export class ResolutorDeDescuento {
@@ -19,18 +19,21 @@ export class ResolutorDeDescuento {
    */
   async resolver({ entrada, calculo }: { entrada: EntradaDeVenta; calculo: CalculoDeVenta }) {
     const { operador, asignaciones } = entrada;
-    const montoEnCentavos = calculo.descuentoSobreElTopeEnCentavos;
+    const montoEnCentavos = calculo.descuentoSobreElTopeEnCentavos + calculo.rebajaSobreElTopeEnCentavos;
     if (montoEnCentavos === 0) return null;
     if (tienePermiso(asignaciones, PERMISO_DESCONTAR)) {
       return { usuarioId: operador.usuarioId, autoaprobado: false, montoEnCentavos };
     }
-    const consumida = await this.gastarLaAutorizacion(entrada, calculo.descuentoEnCentavos);
+    const rebajado = calculo.descuentoEnCentavos + calculo.rebajaEnCentavos;
+    const consumida = await this.gastarLaAutorizacion(entrada, rebajado);
     return { usuarioId: consumida.autorizadaPor, autoaprobado: consumida.autoaprobada, montoEnCentavos };
   }
 
   private gastarLaAutorizacion({ operador, solicitud }: EntradaDeVenta, descuentoEnCentavos: number) {
     if (!solicitud.autorizacionDeDescuentoId) {
-      throw new DescuentoSinPermiso('Ese descuento pasa del tope: pida la autorización de un encargado.');
+      throw new DescuentoSinPermiso(
+        'Ese descuento o rebaja de precio pasa del tope: pida la autorización de un encargado.',
+      );
     }
     return this.autorizaciones.gastar(operador, {
       autorizacionId: solicitud.autorizacionDeDescuentoId,

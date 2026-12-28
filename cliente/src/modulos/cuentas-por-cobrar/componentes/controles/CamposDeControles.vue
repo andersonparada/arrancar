@@ -33,7 +33,7 @@ const edicion = defineModel<EdicionDeControles>({ required: true });
           paso="any"
           modo-de-entrada="decimal"
           requerido
-          ayuda="Lo que cualquier vendedor puede descontar sin pedir autorización."
+          ayuda="Lo que cualquier vendedor puede descontar (o rebajar de un precio) sin pedir autorización."
           :error="errores.topeDeDescuentoSinPermiso"
         />
         <CampoTexto
@@ -43,7 +43,7 @@ const edicion = defineModel<EdicionDeControles>({ required: true });
           paso="any"
           modo-de-entrada="decimal"
           requerido
-          ayuda="Lo más que se puede descontar, aun con permiso."
+          ayuda="Lo más que se puede descontar o rebajar de un precio, aun con permiso."
           :error="errores.topeMaximoDeDescuento"
         />
       </div>

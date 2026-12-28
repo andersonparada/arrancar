@@ -64,8 +64,12 @@ export class PreparadorDeVencidos {
    * @throws RecursoNoEncontrado, CajaSinBodega, LineaNoPendiente.
    * @throws LoteVencido si la empresa bloquea, LoteVencidoInsuficiente si no alcanza, VentaInvalida si nada venció.
    */
-  async calcular(operador: Operador, operacion: OperacionConVencidos): Promise<VencidosDeLaOperacion> {
-    const { caja, fecha, lineas, ...salida } = await this.armar(operador, operacion);
+  async calcular(
+    operador: Operador,
+    operacion: OperacionConVencidos,
+    escribePrecio: boolean,
+  ): Promise<VencidosDeLaOperacion> {
+    const { caja, fecha, lineas, ...salida } = await this.armar(operador, operacion, escribePrecio);
     const { bodegaId } = caja.instantanea();
     if (!bodegaId) throw new CajaSinBodega();
     const detalle = await this.revision.detalle({ bodegaId, fecha, lineas: lineasConDescarga(lineas) });
@@ -79,18 +83,19 @@ export class PreparadorDeVencidos {
     return { ...salida, caja: dondeAutoriza, motivo, detalle };
   }
 
-  private armar(operador: Operador, operacion: OperacionConVencidos): Promise<SalidaArmada> {
-    if (operacion.tipo === 'venta') return this.deLaVenta(operador, operacion);
+  private armar(operador: Operador, operacion: OperacionConVencidos, escribePrecio: boolean): Promise<SalidaArmada> {
+    if (operacion.tipo === 'venta') return this.deLaVenta(operador, operacion, escribePrecio);
     if (operacion.tipo === 'entrega') return this.deLaEntrega(operador, operacion);
     return this.deLaPendiente(operacion);
   }
 
-  private async deLaVenta(operador: Operador, venta: De<'venta'>): Promise<SalidaArmada> {
+  private async deLaVenta(operador: Operador, venta: De<'venta'>, escribePrecio: boolean): Promise<SalidaArmada> {
     const { cajas, paraVender, reloj } = this.dependencias;
     const caja = await cajaParaVender(cajas, venta.cajaId);
     const funciones = await paraVender.funciones();
     if (!funciones) throw new RecursoNoEncontrado('La configuración de ventas');
-    const { calculo } = await calcularLineas(this.dependencias, { ...venta, operador, funciones });
+    const pedido = { ...venta, operador, funciones, puedeEscribirPrecio: escribePrecio };
+    const { calculo } = await calcularLineas(this.dependencias, pedido);
     const cliente = venta.clienteId ? await paraVender.cliente(venta.clienteId) : null;
     return {
       ...{

@@ -15,6 +15,7 @@ import {
   type SeccionDeReporte,
 } from './reporte.js';
 import { seccionDeDevoluciones } from './devoluciones.js';
+import { preciosEscritos } from './precios-escritos.js';
 import { seccionDeVencidos } from './vencidos.js';
 
 const COLUMNAS_DE_LINEA = [
@@ -124,10 +125,12 @@ export function armarDescuentosYAnulaciones(datos: DescuentosYAnulaciones): Cuer
   const { lineas, ventasAnuladas, devoluciones = [], vencidos, verCostos, verControl } = datos;
   const conDescuento = lineas.filter((l) => l.descuentoCentavos > 0);
   const bajas = lineas.filter((l) => l.costoCentavos !== null && l.ingresoSinIvaCentavos < l.costoCentavos);
+  const escritos = preciosEscritos(lineas, verControl);
   return {
-    totales: totalesDeAnulaciones(conDescuento, ventasAnuladas),
+    totales: [...totalesDeAnulaciones(conDescuento, ventasAnuladas), ...escritos.totales],
     secciones: [
       descuentos(listables(conDescuento, verControl)),
+      ...escritos.secciones,
       anuladas(listables(ventasAnuladas, verControl)),
       seccionDeDevoluciones(devoluciones, verControl),
       ...(verCostos ? [bajoElCosto(listables(bajas, verControl))] : []),

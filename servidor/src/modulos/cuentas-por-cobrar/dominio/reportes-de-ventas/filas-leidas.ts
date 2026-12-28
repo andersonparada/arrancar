@@ -31,6 +31,15 @@ export interface DevolucionLeida {
   venta: VentaLeida;
 }
 
+export interface PrecioEscritoLeido {
+  cliente: string;
+  precioNormalCentavos: number;
+  precioCentavos: number;
+  /** Lo cobrado menos lo que daba el precio normal: negativa si se rebajó. */
+  diferenciaCentavos: number;
+  autorizadaPor: string | null;
+}
+
 export interface LineaLeida {
   ventaId: string;
   fecha: string;
@@ -48,6 +57,8 @@ export interface LineaLeida {
   ingresoSinIvaCentavos: number;
   descuentoCentavos: number;
   descuentoDadoPor: string | null;
+  /** Solo en una línea cuyo precio se escribió al vender. */
+  precioEscrito?: PrecioEscritoLeido | null;
   /** El del kardex; nulo si no ha salido de Inventarios o quien pide no ve su bodega. */
   costoCentavos: number | null;
   vendedor: string | null;

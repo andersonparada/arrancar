@@ -17,7 +17,8 @@ import {
   type VentaPedida,
 } from '../servicios/ventas.api';
 import { autorizarVencido, type CredencialesDeVencido, type VencidoAutorizado } from './autorizacion-de-vencido';
-import { lineasPedidas, type LineaDelCarrito, type TotalesDelCarrito } from './edicion-de-venta';
+import { type LineaDelCarrito, type TotalesDelCarrito } from './edicion-de-venta';
+import { lineasPedidas } from './lineas-pedidas';
 import { hashDeLaOperacion } from './hash-de-autorizacion';
 
 /** De dónde sale lo que se cobra: se lee al enviar, no al crear el cobro. */
@@ -147,8 +148,8 @@ export class CobroEnCurso {
 
   /** El monto que se autoriza: el descuento, lo que se va a fiar, lo que se recibe o el total. */
   montoDe(accion: AccionAAutorizar | null): number {
-    const { descuento, total } = this.entorno.totales();
-    if (accion === 'descuento') return descuento;
+    const { descuento, total, rebaja = 0 } = this.entorno.totales();
+    if (accion === 'descuento') return descuento + rebaja;
     const recibido = (this.ultimo?.pagos ?? []).reduce((suma, pago) => suma + (aCentavos(pago.monto) ?? 0), 0);
     if (accion === 'exceder_limite') return total - recibido;
     return accion === 'cobro_directo_sobre_tope' ? recibido : total;

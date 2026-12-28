@@ -14,11 +14,15 @@ import { hashDeLotesVencidos } from '../ventas/hashes-de-venta.js';
 export async function conLoVencido(
   preparador: PreparadorDeVencidos,
   operador: Operador,
-  solicitud: SolicitudDeAutorizacion,
+  { solicitud, escribePrecio }: { solicitud: SolicitudDeAutorizacion; escribePrecio: boolean },
 ): Promise<SolicitudDeAutorizacion> {
   if (solicitud.accion !== 'vender_lote_vencido') return solicitud;
   if (!solicitud.vencidos) throw new OperacionDeAutorizacionIncompleta();
-  const { caja, referencia, clienteId, motivo, detalle } = await preparador.calcular(operador, solicitud.vencidos);
+  const { caja, referencia, clienteId, motivo, detalle } = await preparador.calcular(
+    operador,
+    solicitud.vencidos,
+    escribePrecio,
+  );
   if (!motivo) throw new FaltaMotivoDeLoteVencido();
   const hashDeOperacion = hashDeLotesVencidos({
     ...{ cajaId: caja.id, referencia, clienteId, motivo },

@@ -37,6 +37,8 @@ export type ColumnasDeLinea = Cols<
   | 'descuento'
   | 'total'
   | 'descuentoDadoPor'
+  | 'precioDeReferencia'
+  | 'rebajaAutorizadaPor'
   | 'claseFiscal'
   | 'conceptoDeIngresoId'
   | 'estadoDeDescarga'
@@ -98,6 +100,20 @@ const checksDeImportes = (t: T) => [
   check('lineas_de_venta_descuento_con_autor', sql`${t.descuento} = 0 or ${t.descuentoDadoPor} is not null`),
 ];
 
+/** El precio escrito al vender (PRECIO-VENTA): sin descuento, ni combo ni menú, y con autor si bajó. */
+const checksDePrecioEscrito = (t: T) => [
+  check(
+    'lineas_de_venta_precio_de_referencia_valido',
+    sql`${t.precioDeReferencia} is null or (${t.precioDeReferencia} >= 0 and ${t.precioDeReferencia} <> ${t.precioUnitario}
+      and ${t.descuento} = 0 and ${t.lineaDeComboId} is null and ${t.menuId} is null and ${t.tipo} <> 'combo')`,
+  ),
+  check(
+    'lineas_de_venta_rebaja_con_autor',
+    sql`(${t.rebajaAutorizadaPor} is not null) = coalesce(${t.precioDeReferencia} = 0
+      or ${t.precioUnitario} < ${t.precioDeReferencia}, false)`,
+  ),
+];
+
 /** La línea de una venta directa sigue a su venta: se ve y se escribe si se ve la venta (§24.8-M). */
 const SI_SE_VE_SU_VENTA = `exists (select 1 from cuentas_por_cobrar.ventas v where v.id = lineas_de_venta.venta_id and v.clase_de_caja = 'directa')`;
 
@@ -131,6 +147,8 @@ export const lineasDeVenta = esquemaCuentasPorCobrar.table(
     descuento: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
     total: numeric({ precision: 14, scale: 2 }).notNull(),
     descuentoDadoPor: uuid().references(() => usuarios.id),
+    precioDeReferencia: numeric({ precision: 14, scale: 2 }),
+    rebajaAutorizadaPor: uuid().references(() => usuarios.id),
     claseFiscal: text().$type<ClaseFiscal>().notNull(),
     conceptoDeIngresoId: uuid(),
     costoAlRegistrar: numeric({ precision: 14, scale: 2 }),
@@ -144,6 +162,7 @@ export const lineasDeVenta = esquemaCuentasPorCobrar.table(
     ...unicosEIndices(t),
     ...checksDeCopias(t),
     ...checksDeImportes(t),
+    ...checksDePrecioEscrito(t),
     politicaPorEmpresa(),
     politicaPorAlcanceOSi(ALCANCE_DE_CAJAS, 'caja_id', SI_SE_VE_SU_VENTA),
   ],

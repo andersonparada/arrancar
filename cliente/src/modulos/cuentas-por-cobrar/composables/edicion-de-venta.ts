@@ -5,26 +5,23 @@
  */
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import { aCentavos } from '@/modulos/core/utilidades/conversion-de-montos';
-import type { LineaPedida, TipoDeDescuento } from '../servicios/ventas.api';
+import type { TipoDeDescuento } from '../servicios/ventas.api';
+import { precioDistinto, precioPorRevisar, precioQueRige, type PrecioDeLaLinea } from './precio-escrito';
 import { cambiarEleccion, type CambioDeLotes, type EleccionDeLotes } from './lotes-de-la-linea';
-import { tomasDe } from './por-descargar/reparto-de-lotes';
 
 export interface DescuentoEnEdicion {
   tipo: TipoDeDescuento;
   valor: string;
 }
 
-export interface LineaDelCarrito {
+export interface LineaDelCarrito extends PrecioDeLaLinea {
   productoId: string;
   nombre: string;
-  precioEnCentavos: number;
   /** Texto con hasta 4 decimales, tal como se manda al servidor. */
   cantidad: string;
   descuento: DescuentoEnEdicion | null;
   /** De qué lotes sale, si lleva: una elección por producto (el de la línea o los de su combo). */
   lotes?: EleccionDeLotes[];
-  /** El menú del día del que sale el precio. */
-  menuId?: string;
 }
 
 export interface ProductoParaAgregar {
@@ -32,6 +29,7 @@ export interface ProductoParaAgregar {
   nombre: string;
   precioEnCentavos: number;
   menuId?: string;
+  esCombo?: true;
 }
 
 const FORMATO_DE_CANTIDAD = /^\d{1,10}(\.\d{1,4})?$/;
@@ -71,7 +69,16 @@ function porcentajeEnCentesimas(texto: string): number | null {
 /** Lo que vale la línea antes de descuentos; cero si la cantidad no es válida todavía. */
 export function brutoDeLinea(linea: LineaDelCarrito): number {
   const cantidad = cantidadEnDiezmilesimas(linea.cantidad);
-  return cantidad === null ? 0 : importeBruto(linea.precioEnCentavos, cantidad);
+  return cantidad === null ? 0 : importeBruto(precioQueRige(linea), cantidad);
+}
+
+/** Lo que la línea deja de cobrar por un precio escrito más bajo; se autoriza como un descuento. */
+export function rebajaDeLinea(linea: LineaDelCarrito): number {
+  const cantidad = cantidadEnDiezmilesimas(linea.cantidad);
+  if (cantidad === null || precioDistinto(linea) === null) return 0;
+  // Un producto sin precio no tiene con qué comparar: se autoriza por todo lo que se cobra.
+  if (linea.precioEnCentavos === 0) return brutoDeLinea(linea);
+  return Math.max(0, importeBruto(linea.precioEnCentavos, cantidad) - brutoDeLinea(linea));
 }
 
 /** El descuento de la línea en centavos; cero si no lo hay o lo escrito no es válido. */
@@ -91,13 +98,16 @@ export interface TotalesDelCarrito {
   subtotal: number;
   descuento: number;
   total: number;
+  /** Lo rebajado con precios escritos; solo si algo se rebajó. */
+  rebaja?: number;
   /** Alguna cantidad o descuento no se entiende: no hay total que mostrar. */
   porRevisar?: true;
 }
 
 /** La cantidad o el descuento de la línea no se pueden leer tal como están. */
-export function lineaPorRevisar({ cantidad, descuento }: LineaDelCarrito): boolean {
-  if (cantidadEnDiezmilesimas(cantidad) === null) return true;
+export function lineaPorRevisar(linea: LineaDelCarrito): boolean {
+  const { cantidad, descuento } = linea;
+  if (cantidadEnDiezmilesimas(cantidad) === null || precioPorRevisar(linea)) return true;
   if (!descuento) return false;
   return (descuento.tipo === 'monto' ? aCentavos(descuento.valor) : porcentajeEnCentesimas(descuento.valor)) === null;
 }
@@ -105,7 +115,9 @@ export function lineaPorRevisar({ cantidad, descuento }: LineaDelCarrito): boole
 export function totalesDelCarrito(lineas: readonly LineaDelCarrito[]): TotalesDelCarrito {
   const subtotal = lineas.reduce((suma, linea) => suma + brutoDeLinea(linea), 0);
   const descuento = lineas.reduce((suma, linea) => suma + descuentoDeLinea(linea), 0);
+  const rebaja = lineas.reduce((suma, linea) => suma + rebajaDeLinea(linea), 0);
   const totales: TotalesDelCarrito = { subtotal, descuento, total: subtotal - descuento };
+  if (rebaja > 0) totales.rebaja = rebaja;
   return lineas.some(lineaPorRevisar) ? { ...totales, porRevisar: true } : totales;
 }
 
@@ -119,6 +131,7 @@ export function agregarAlCarrito(lineas: readonly LineaDelCarrito[], producto: P
     cantidad: '1',
     descuento: null,
     ...(producto.menuId ? { menuId: producto.menuId } : {}),
+    ...(producto.esCombo ? { esCombo: producto.esCombo } : {}),
   };
   return [...lineas, nueva];
 }
@@ -146,6 +159,14 @@ export function ponerCantidad(
   cantidad: string,
 ): LineaDelCarrito[] {
   return lineas.map((linea) => (linea.productoId === productoId ? { ...linea, cantidad } : linea));
+}
+
+export function ponerPrecio(
+  lineas: readonly LineaDelCarrito[],
+  productoId: string,
+  precioEscrito: string,
+): LineaDelCarrito[] {
+  return lineas.map((linea) => (linea.productoId === productoId ? { ...linea, precioEscrito } : linea));
 }
 
 export function ponerDescuento(
@@ -186,6 +207,7 @@ export function problemaDelCarrito(lineas: readonly LineaDelCarrito[]): string |
     if (cantidadEnDiezmilesimas(linea.cantidad) === null) {
       return `La cantidad de «${linea.nombre}» debe ser un número mayor que cero, con hasta 4 decimales.`;
     }
+    if (precioPorRevisar(linea)) return `Escriba un precio mayor que cero para «${linea.nombre}».`;
     const problema = problemaDelDescuento(linea);
     if (problema) return problema;
   }
@@ -195,35 +217,15 @@ export function problemaDelCarrito(lineas: readonly LineaDelCarrito[]): string |
 function problemaDelDescuento(linea: LineaDelCarrito): string | null {
   if (!linea.descuento) return null;
   const { tipo, valor } = linea.descuento;
+  if (precioDistinto(linea) !== null) {
+    return `«${linea.nombre}» lleva precio escrito o descuento, no ambos: quite uno.`;
+  }
   const valido = tipo === 'monto' ? aCentavos(valor) !== null : porcentajeEnCentesimas(valor) !== null;
   if (!valido) return `El descuento de «${linea.nombre}» no es válido.`;
   if (descuentoDeLinea(linea) >= brutoDeLinea(linea)) {
     return `El descuento de «${linea.nombre}» no puede dejar la línea sin total: una cortesía no es un descuento.`;
   }
   return null;
-}
-
-/** Cuánto sale de cada lote y de qué productos el lote no está en la lista. */
-function lotesPedidosDe({ lotes = [] }: LineaDelCarrito): Pick<LineaPedida, 'lotes' | 'lotesPorRegistrar'> {
-  const tomas = lotes
-    .filter((eleccion) => !eleccion.fueraDeLista)
-    .flatMap(({ productoId, reparto }) => tomasDe(reparto).map((toma) => ({ productoId, ...toma })));
-  const fuera = lotes.filter((eleccion) => eleccion.fueraDeLista).map((eleccion) => eleccion.productoId);
-  return { ...(tomas.length > 0 ? { lotes: tomas } : {}), ...(fuera.length > 0 ? { lotesPorRegistrar: fuera } : {}) };
-}
-
-/** Lo que se manda: producto, cantidad y descuento; nunca el precio. */
-export function lineasPedidas(lineas: readonly LineaDelCarrito[]): LineaPedida[] {
-  return lineas.map((linea) => {
-    const { productoId, cantidad, descuento, menuId } = linea;
-    return {
-      productoId,
-      ...lotesPedidosDe(linea),
-      ...(menuId ? { menuId } : {}),
-      cantidad: cantidad.trim(),
-      descuento: descuento ? { tipo: descuento.tipo, valor: descuento.valor.trim() } : null,
-    };
-  });
 }
 
 /** El total a la vista: con una cifra mal escrita no se calcula. */

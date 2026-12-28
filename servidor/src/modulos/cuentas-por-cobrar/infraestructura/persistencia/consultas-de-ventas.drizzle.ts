@@ -127,6 +127,7 @@ export class ConsultasDeVentasDrizzle implements ConsultasDeVentas, ListaDeVenta
       descarga: fila.descarga,
       cantidad: fila.cantidad,
       precioUnitario: fila.precioUnitario,
+      precioDeReferencia: fila.precioDeReferencia,
       descuento: fila.descuento,
       total: fila.total,
       claseFiscal: fila.claseFiscal,

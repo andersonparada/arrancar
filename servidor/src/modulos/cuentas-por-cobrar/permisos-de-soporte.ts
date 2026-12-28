@@ -24,6 +24,7 @@ export const permisosDeSoporte: PermisosDeSoporte = {
       'vender-sin-turno',
       'credito',
       'descontar',
+      'escribir-precio',
       'exceder-limite',
       'retrofechar',
       'anular',

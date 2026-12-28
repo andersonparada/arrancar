@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { conUnidades } from './unidades-de-la-venta';
 import { mediosParaCobrar } from './edicion-de-cobro';
 import type { DetalleDeLinea } from './lotes-en-pantalla';
 import { avisosDeCupo, estadosConCupo } from './menu-del-mostrador';
@@ -101,7 +102,13 @@ function ofertaDelDia(
   return {
     ...delPuesto,
     busqueda,
-    detalles: computed(() => conCupos(existencia.detalles.value, cupos())),
+    detalles: computed(() =>
+      conUnidades(conCupos(existencia.detalles.value, cupos()), venta.carrito.lineas.value, {
+        productos: catalogo.datos.value.productos,
+        articulos: existencia.existencias.value?.articulos ?? [],
+        preciosConIva: catalogo.datos.value.preciosConIva ?? false,
+      }),
+    ),
     visibles: computed(() => menu.visibles(busqueda.visibles.value)),
     estados: computed(() => estadosConCupo(existencia.estados.value, menu.ofertas.value)),
   };

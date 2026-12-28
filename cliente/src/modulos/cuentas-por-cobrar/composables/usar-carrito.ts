@@ -6,6 +6,7 @@ import {
   ponerCantidad,
   ponerDescuento,
   ponerLotes,
+  ponerPrecio,
   problemaDelCarrito,
   sumarCantidad,
   totalesDelCarrito,
@@ -13,6 +14,12 @@ import {
   type LineaDelCarrito,
 } from './edicion-de-venta';
 import type { CambioDeLotes } from './lotes-de-la-linea';
+
+/** El producto como entra al carrito: con su precio normal y, si es combo, sin poder cambiarlo. */
+const paraElCarrito = ({ id, nombre, precio, menuId, tipo }: ProductoDelMostrador) => ({
+  ...{ id, nombre, menuId, precioEnCentavos: aCentavos(precio) ?? 0 },
+  ...(tipo === 'combo' ? { esCombo: true as const } : {}),
+});
 
 /** El carrito de la venta en curso: lo que se toca, sus totales y qué corregir antes de cobrar. */
 export function usarCarrito() {
@@ -26,8 +33,10 @@ export function usarCarrito() {
     totales,
     problema,
     unidades,
-    agregar: ({ id, nombre, precio, menuId }: ProductoDelMostrador) =>
-      (lineas.value = agregarAlCarrito(lineas.value, { id, nombre, menuId, precioEnCentavos: aCentavos(precio) ?? 0 })),
+    agregar: (producto: ProductoDelMostrador) =>
+      (lineas.value = agregarAlCarrito(lineas.value, paraElCarrito(producto))),
+    cambiarPrecio: (productoId: string, precio: string) =>
+      (lineas.value = ponerPrecio(lineas.value, productoId, precio)),
     sumar: (productoId: string, delta: number) => (lineas.value = sumarCantidad(lineas.value, productoId, delta)),
     cambiarCantidad: (productoId: string, cantidad: string) =>
       (lineas.value = ponerCantidad(lineas.value, productoId, cantidad)),
