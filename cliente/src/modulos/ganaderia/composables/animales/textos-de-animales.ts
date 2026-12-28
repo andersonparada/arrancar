@@ -130,6 +130,10 @@ export function nombreDeCategoria(categoria: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
+/** «Cerda: 3»: con la categoría primero no hace falta el plural de cada especie. `signo` es el de un movimiento. */
+export const cabezasDeCategoria = (categoria: string, cabezas: number, signo = ''): string =>
+  `${nombreDeCategoria(categoria)}: ${signo}${cabezas}`;
+
 const porNombre = (a: string, b: string): number => nombreDeCategoria(a).localeCompare(nombreDeCategoria(b), 'es');
 
 /** Las categorías de la especie y el sexo, ordenadas por nombre (para el selector). */

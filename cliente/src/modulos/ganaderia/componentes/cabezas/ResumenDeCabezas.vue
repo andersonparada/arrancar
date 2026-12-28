@@ -14,7 +14,7 @@ defineProps<{ libro: LibroDeLote }>();
     <h2 class="font-semibold">Hoy en el lote</h2>
     <ul v-if="libro.saldos.length" class="flex flex-wrap gap-2">
       <li v-for="s in libro.saldos" :key="s.categoria" class="rounded-xl bg-tierra-100 px-3 py-2 dark:bg-tierra-800">
-        <span class="font-semibold">{{ s.cabezas }}</span> {{ nombreDeCategoria(s.categoria) }}
+        {{ nombreDeCategoria(s.categoria) }}: <span class="font-semibold">{{ s.cabezas }}</span>
       </li>
     </ul>
     <p v-else class="text-sm text-tierra-600 dark:text-tierra-300">Sin cabezas.</p>

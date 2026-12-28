@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { avisoDeEspecie, tiene } from '../../composables/especies';
 import { computed, reactive, ref } from 'vue';
-import { nombreDeCategoria } from '../../composables/animales/textos-de-animales';
+import { cabezasDeCategoria } from '../../composables/animales/textos-de-animales';
 import {
   destinosDePaso,
   opcionesDeCategorias,
@@ -59,7 +59,7 @@ function abrir(ventana: VentanaDeCabezas): void {
   c.ventana.value = ventana;
 }
 const cerrar = () => (c.ventana.value = null);
-const rotulo = (m: MovimientoDeLote | null) => (m ? `${m.cabezas} ${nombreDeCategoria(m.categoria)}` : '');
+const rotulo = (m: MovimientoDeLote | null) => (m ? cabezasDeCategoria(m.categoria, m.cabezas) : '');
 </script>
 
 <template>
