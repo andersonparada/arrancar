@@ -2,6 +2,7 @@ import { sumarDias } from '../periodos-de-planilla.js';
 import { inicioDeLaSemana } from './calendario-de-calculo.js';
 import type { ContextoDeCalculo } from './contexto.js';
 import { baseDeLaSemana, devengadoDeLaSemana, type Devengado } from './devengado.js';
+import { diarioDelGoceDe } from './dias-de-goce.js';
 import { diasLaboradosDeJornalero } from './dias-por-fecha.js';
 import { deCentavosEnteros } from './dinero.js';
 import type { AsuetoDeCalculo, NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
@@ -30,14 +31,24 @@ interface PedidoDeAsueto {
 
 /**
  * El promedio diario de la semana anterior al asueto (CT art. 129): lo devengado por días, tareas y horas entre los días
- * laborados. Si no trabajó esa semana, se paga el salario diario de la condición (lo que favorece a la persona); sin
+ * laborados. Si no trabajó esa semana, el diario de su goce si estuvo de vacaciones, y si no el de la condición; sin
  * salario (destajo puro), no hay con qué promediar y el promedio es cero.
  */
 function promedioDiario({ tramo, devengado, contexto }: PedidoDeAsueto, anterior: NovedadDeCalculo[], inicio: string) {
   const laborados = diasLaboradosDeJornalero(anterior, contexto.entrada.tramos);
   const base = baseDeLaSemana(inicio, devengado);
   if (base > 0 && laborados.num > 0n) return entre(fraccion(base), laborados);
-  return salarioDiario(tramo.condicion, contexto.convencion) ?? fraccion(0);
+  const delGoce = diarioDelUltimoGoce(inicio, contexto);
+  return delGoce ?? salarioDiario(tramo.condicion, contexto.convencion) ?? fraccion(0);
+}
+
+/** El salario diario del último día de goce de la semana que empieza en `inicio`, si tuvo alguno (CT art. 129). */
+function diarioDelUltimoGoce(inicio: string, contexto: ContextoDeCalculo): Fraccion | undefined {
+  for (let dia = 6; dia >= 0; dia--) {
+    const diario = diarioDelGoceDe(contexto, sumarDias(inicio, dia));
+    if (diario) return diario;
+  }
+  return undefined;
 }
 
 /** El mixto con «Sueldo ordinario» cobra el asueto dentro del sueldo: aquí solo se paga su parte variable (D22-6). */

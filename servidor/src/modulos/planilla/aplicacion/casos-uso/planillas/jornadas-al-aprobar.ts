@@ -16,7 +16,7 @@ export async function exigirJornadasRepartidas(
   operador: Operador,
   { planilla, motivo }: { planilla: Readonly<PropiedadesDePlanilla>; motivo?: string | null },
 ): Promise<void> {
-  if (planilla.tipo === 'finiquito') return;
+  if (planilla.tipo === 'finiquito' || planilla.tipo === 'vacaciones') return;
   const planillaId = planilla.id.valor;
   const pendientes = await jornadas.pendientes(planillaId);
   const sinCalcular = pendientes.filter((j) => j.pendiente === 'sin_calcular');

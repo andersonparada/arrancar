@@ -39,6 +39,7 @@ function responder(
     consultas: {
       nombresDeTrabajadoresALaVista: async () => new Map([['p1', 'Ana Pérez']]),
       retencionesSinBeneficiario: async () => sinBeneficiario,
+      vacacionesConSuSueldo: async () => ({ personas: 0, dias: 0 }),
     } as never,
     vigencias: { listar: async () => [], agregarCambio: async () => undefined },
     regimen: { regimenIva: async () => null },

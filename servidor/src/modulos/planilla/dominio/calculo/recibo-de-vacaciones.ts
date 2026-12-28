@@ -1,0 +1,107 @@
+import { sumarDias } from '../periodos-de-planilla.js';
+import { avisosDeEmbargos } from './avisos-de-embargos.js';
+import { avisosDelIgss, excedeLosDiasSinDpi } from './avisos.js';
+import { basesDe } from './bases.js';
+import { bonificacionDelGoce } from './bonificacion-del-goce.js';
+import { crearContexto, type ContextoDeCalculo } from './contexto.js';
+import { cotizaAlIgss } from './cuotas.js';
+import type { DiasDelTramo } from './dias.js';
+import type { EntradaDeCalculo } from './entrada.js';
+import { aEntero, aTexto, fraccion, por, CERO, type Fraccion } from './fraccion.js';
+import { lineaDe } from './lineas.js';
+import { lineasConDependientes } from './motor.js';
+import type { AvisoDeRecibo, LineaCalculada, ReciboCalculado } from './salida.js';
+import { totalesDe } from './totales.js';
+
+/** El goce que paga un recibo, con su salario diario ya calculado. */
+export interface GoceAPagar {
+  novedadId: string;
+  /** Días seguidos con el mismo salario diario (un goce que cruza el 1 de enero puede tener dos). */
+  tramos: readonly { desde: string; dias: number; diario: Fraccion }[];
+  /** Bonificación incentivo ya pagada de cada mes del goce (`AAAA-MM`), en centavos. */
+  bonificacionDelMes: ReadonlyMap<string, number>;
+  /** La fecha en que se paga la planilla: el pago de las vacaciones es anticipado (CT art. 134). */
+  fechaDePago: string;
+  /** Lo que el cálculo del diario quiere que se revise, sin cifras. */
+  avisos: readonly string[];
+}
+
+const fechasDelGoce = ({ tramos }: GoceAPagar): string[] =>
+  tramos.flatMap(({ desde, dias }) => Array.from({ length: dias }, (_, i) => sumarDias(desde, i)));
+
+/** Los días del goce como días del recibo: con ellos se miden los topes de los embargos contra el mínimo. */
+function diasDelRecibo(contexto: ContextoDeCalculo, cuantos: number): DiasDelTramo[] {
+  const tramo = contexto.entrada.tramos.at(-1)!;
+  const dias = fraccion(cuantos);
+  const comun = { bajas: CERO, conGoce: CERO, laborados: dias, porFecha: new Map(), pagados: dias };
+  return [{ tramo, esJornalero: false, enLaRelacion: cuantos, ...comun }];
+}
+
+/** Una línea de vacaciones por cada salario diario del goce, enlazada a él. */
+function lineasDeVacaciones(contexto: ContextoDeCalculo, goce: GoceAPagar): LineaCalculada[] {
+  const concepto = contexto.conceptoDeSistema('vacaciones_gozadas');
+  return goce.tramos.map(({ dias, diario }) =>
+    lineaDe(concepto, {
+      monto: aEntero(por(diario, fraccion(dias))),
+      origen: 'novedad',
+      cantidad: String(dias),
+      valor: (aEntero(por(diario, fraccion(100))) / 10_000).toFixed(4),
+      novedadId: goce.novedadId,
+    }),
+  );
+}
+
+/** Que el goce cruce de mes (el siguiente puede quedar bajo la cuota mínima del IGSS) o no se pague por anticipado. */
+function avisosDelGoce(goce: GoceAPagar, fechas: readonly string[]): AvisoDeRecibo[] {
+  const [primera = ''] = fechas;
+  const codigos = [...goce.avisos];
+  if (primera.slice(0, 7) !== fechas.at(-1)!.slice(0, 7)) codigos.push('goce_cruza_de_mes');
+  if (goce.fechaDePago >= primera) codigos.push('vacaciones_sin_pago_anticipado');
+  return codigos.map((codigo) => ({ codigo, detalle: primera }));
+}
+
+function avisosDelRecibo(contexto: ContextoDeCalculo, cuantos: number): AvisoDeRecibo[] {
+  const sinDpi = excedeLosDiasSinDpi(contexto, fraccion(cuantos));
+  return [...avisosDelIgss(contexto), ...(sinDpi ? [{ codigo: 'dias_sin_dpi_excedidos', detalle: null }] : [])];
+}
+
+/** Los días pagados son los calendario del goce; trabajados, ninguno. */
+function reciboDe(
+  contexto: ContextoDeCalculo,
+  { lineas, avisos, pagados }: { lineas: LineaCalculada[]; avisos: AvisoDeRecibo[]; pagados: number },
+): ReciboCalculado {
+  const { trabajador } = contexto.entrada;
+  return {
+    ...totalesDe(lineas),
+    diasPagados: aTexto(fraccion(pagados)),
+    diasLaborados: '0.00',
+    afiliadoIgss: trabajador.afiliadoIgss,
+    cotizaIgss: cotizaAlIgss(contexto),
+    sinDocumento: trabajador.sinDocumento,
+    bases: basesDe(lineas),
+    lineas,
+    avisos,
+  };
+}
+
+/**
+ * El recibo de un goce de vacaciones (CT arts. 130 y 134): las vacaciones, su bonificación por mes, las cuotas, los
+ * aportes, las provisiones y los embargos. La entrada no lleva conceptos de la condición ni otros descuentos: el sueldo,
+ * el ISR fijo, los préstamos y los anticipos siguen en la planilla ordinaria.
+ */
+export function calcularReciboDeVacaciones(entrada: EntradaDeCalculo, goce: GoceAPagar): ReciboCalculado {
+  const contexto = crearContexto(entrada);
+  const fechas = fechasDelGoce(goce);
+  const dias = diasDelRecibo(contexto, fechas.length);
+  const fijas = [
+    ...lineasDeVacaciones(contexto, goce),
+    ...bonificacionDelGoce(contexto, fechas, goce.bonificacionDelMes),
+  ];
+  const lineas = lineasConDependientes(contexto, { dias, fijas, omitir: new Set() });
+  const avisos = [
+    ...avisosDelRecibo(contexto, fechas.length),
+    ...avisosDelGoce(goce, fechas),
+    ...avisosDeEmbargos(contexto, { dias, lineas }),
+  ];
+  return reciboDe(contexto, { lineas, avisos, pagados: fechas.length });
+}

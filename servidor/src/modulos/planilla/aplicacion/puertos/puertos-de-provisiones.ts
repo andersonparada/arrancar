@@ -118,6 +118,8 @@ export interface ConsultasParaContabilidad {
   localidadesParaEnlazar(): Promise<{ id: string; nombre: string; activo: boolean }[]>;
   /** Cuántas líneas de retención a terceros de planillas aprobadas, hasta esa fecha, no dicen a quién se entregan (A4). */
   retencionesSinBeneficiario(al: string): Promise<number>;
+  /** Cuántas personas y días de goce «con su sueldo» hay hasta esa fecha: todavía no cargan la provisión. */
+  vacacionesConSuSueldo(al: string): Promise<{ personas: number; dias: number }>;
   /** El nombre para mostrar de los trabajadores cuya ficha ve el usuario (RLS por alcance), por id de tercero. */
   nombresDeTrabajadoresALaVista(terceroIds: readonly string[]): Promise<Map<string, string>>;
 }

@@ -14,7 +14,7 @@ import RevisionAntesDeAprobar from '../componentes/planillas/RevisionAntesDeApro
 import PestanasDeLaPlanilla from '../componentes/planillas/PestanasDeLaPlanilla.vue';
 import TotalesDeLaPlanilla from '../componentes/planillas/TotalesDeLaPlanilla.vue';
 import VentanasDeLaPlanilla from '../componentes/planillas/VentanasDeLaPlanilla.vue';
-import { detallesDeLaFicha } from '../composables/planillas/detalles-de-planilla';
+import { detallesDeLaFicha, pagaDiasTrabajados } from '../composables/planillas/detalles-de-planilla';
 import {
   NOMBRES_DE_ESTADO_DE_PLANILLA,
   TONOS_DE_ESTADO,
@@ -70,14 +70,14 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.planillas.titulo}`, ruta: 
     />
 
     <PendientesDeLaPlanilla
-      v-if="planilla.tipo !== 'finiquito' && planilla.estado !== 'anulada'"
+      v-if="pagaDiasTrabajados(planilla.tipo) && planilla.estado !== 'anulada'"
       :desde="planilla.desde"
       :hasta="planilla.hasta"
       :calculada="planilla.estado === 'calculada'"
       @cambio="ficha.recargar"
     />
     <AvisoDeFaltas
-      v-if="planilla.tipo !== 'finiquito' && planilla.estado !== 'anulada'"
+      v-if="pagaDiasTrabajados(planilla.tipo) && planilla.estado !== 'anulada'"
       :desde="planilla.desde"
       :hasta="planilla.hasta"
       :grupo-de-pago-id="planilla.grupoDePagoId"

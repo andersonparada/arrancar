@@ -53,9 +53,11 @@ export interface PlanillaDto {
   totalReintegros: string | null;
 }
 
-/** Lo que se escribe para crear una planilla ordinaria; la fecha de pago y el mes del IGSS salen del período si faltan. */
+/** Lo que se escribe para crear una planilla ordinaria o de vacaciones; la fecha de pago y el mes del IGSS salen del período si faltan. */
 export interface SolicitudDePlanilla {
   grupoDePagoId: string;
+  /** Sin él, ordinaria. */
+  tipo?: 'ordinaria' | 'vacaciones';
   desde: string;
   hasta: string;
   fechaDePago?: string | null;

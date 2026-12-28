@@ -1,4 +1,5 @@
 import { computed, ref, type Ref } from 'vue';
+import { pagaDiasTrabajados } from '../planillas/detalles-de-planilla';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import type { Concepto } from '../../servicios/conceptos.api';
@@ -104,7 +105,7 @@ export function usarTrabajoEnDescanso(planilla: Ref<Planilla | null>, listas: Li
   const puede = computed(
     () =>
       sesion.puede('planilla.planillas.calcular') &&
-      planilla.value?.tipo !== 'finiquito' &&
+      pagaDiasTrabajados(planilla.value?.tipo ?? 'ordinaria') &&
       opciones.concepto.value !== null,
   );
   const abrir = (): void => {

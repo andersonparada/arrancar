@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lte, type SQL } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { DatosParaElCertificado } from '../../aplicacion/dto/certificado.dto.js';
@@ -47,7 +47,8 @@ export class ConsultasDelCertificadoDrizzle implements ConsultasDelCertificado {
 
   /**
    * El período de pago de la planilla ordinaria aprobada o pagada más reciente (no el de una de finiquito, aguinaldo o
-   * complementaria), con lo ordinario y extraordinario de sus complementarias, que completan ese mismo período.
+   * complementaria), con lo ordinario y extraordinario de sus complementarias, que completan ese mismo período, y lo de
+   * los goces de vacaciones que caen en él.
    */
   private async ultimoPeriodo(relacionId: string): Promise<DatosParaElCertificado['ultimoPeriodo']> {
     const deLaRelacion = eq(recibos.relacionId, relacionId);
@@ -60,7 +61,13 @@ export class ConsultasDelCertificadoDrizzle implements ConsultasDelCertificado {
       eq(recibos.tipoDePlanilla, 'complementaria'),
       eq(planillas.complementaA, ultima.planillaId),
     ]);
-    return sumarPeriodoConComplementarias(ultima, complementarias);
+    const vacaciones = await this.recibosDe([
+      deLaRelacion,
+      eq(recibos.tipoDePlanilla, 'vacaciones'),
+      lte(recibos.periodoDesde, ultima.hasta),
+      gte(recibos.periodoHasta, ultima.desde),
+    ]);
+    return sumarPeriodoConComplementarias(ultima, complementarias, vacaciones);
   }
 
   /** Los recibos vigentes de planillas aprobadas o pagadas que cumplen las condiciones dadas. */

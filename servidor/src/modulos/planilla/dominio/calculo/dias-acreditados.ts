@@ -3,6 +3,7 @@ import { estaEnElRango, finDeLaSemana, inicioDeLaSemana } from './calendario-de-
 import { condicionDeLaFecha, cuentaParaLaSemana, pagaAparteElAsueto } from './condicion-de-la-fecha.js';
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { devengadoDeLaSemana, type Devengado } from './devengado.js';
+import { diarioDelGoceDe, estaDeGoce } from './dias-de-goce.js';
 import { diasPorFecha } from './dias-por-fecha.js';
 import { numeroDeTexto } from './dinero.js';
 import type { NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
@@ -49,6 +50,10 @@ export function esDescanso(fecha: string, { entrada }: ContextoDeCalculo): boole
   return fecha >= sumarDias(inicio, entrada.configuracion.septimoDiasDeLaSemana);
 }
 
+/** El asueto dentro del goce se paga en él: aquí cuenta como un día más de goce. */
+const acreditaAsueto = (fecha: string, contexto: ContextoDeCalculo): boolean =>
+  cuentaParaLaSemana(fecha, contexto) && !esDescanso(fecha, contexto) && !estaDeGoce(contexto, fecha);
+
 /** Lo que cada asueto de la semana acredita en su fecha y lo que suma a la base: nunca en el descanso ni sobre lo trabajado. */
 function asuetosDeLaSemana({ inicio, devengado, contexto }: PedidoDeSemana, trabajo: PorFecha) {
   const semana = { desde: inicio, hasta: finDeLaSemana(inicio) };
@@ -56,7 +61,7 @@ function asuetosDeLaSemana({ inicio, devengado, contexto }: PedidoDeSemana, trab
   let dinero = 0;
   for (const asueto of contexto.entrada.asuetos) {
     const { fecha } = asueto;
-    if (!estaEnElRango(fecha, semana) || !cuentaParaLaSemana(fecha, contexto) || esDescanso(fecha, contexto)) continue;
+    if (!estaEnElRango(fecha, semana) || !acreditaAsueto(fecha, contexto)) continue;
     const tramo = tramoDeLaFecha(contexto.entrada.tramos, fecha);
     if (tramo === undefined || !pagaAparteElAsueto(fecha, contexto)) continue;
     const { parte, monto } = valorDelAsueto({ asueto, tramo, devengado, contexto });
@@ -127,7 +132,21 @@ function permisosDeLaSemana(pedido: PedidoDeSemana, ocupado: (fecha: string) => 
   return { dias, dinero };
 }
 
-/** Días acreditados de la semana: lo trabajado, los asuetos fuera del descanso y el permiso con goce. */
+/** Los días de goce de la semana que no son descanso: acreditan y su pago entra en la base del séptimo. */
+function gocesDeLaSemana({ inicio, contexto }: PedidoDeSemana) {
+  const dias: Fraccion[] = [];
+  let dinero = fraccion(0);
+  for (let dia = 0; dia < 7; dia++) {
+    const fecha = sumarDias(inicio, dia);
+    const diario = diarioDelGoceDe(contexto, fecha);
+    if (!diario || esDescanso(fecha, contexto) || !cuentaParaLaSemana(fecha, contexto)) continue;
+    dias.push(UN_DIA);
+    dinero = sumar(dinero, diario);
+  }
+  return { dias, dinero: aEntero(dinero) };
+}
+
+/** Días acreditados de la semana: lo trabajado, asuetos fuera del descanso, permiso con goce y vacaciones. */
 export function acreditadosDeLaSemana(pedido: PedidoDeSemana): SemanaAcreditada {
   const { inicio, devengado, contexto } = pedido;
   const { valuadas } = devengadoDeSusSemanas(devengado, contexto);
@@ -137,11 +156,12 @@ export function acreditadosDeLaSemana(pedido: PedidoDeSemana): SemanaAcreditada 
   const permisos = permisosDeLaSemana(pedido, (fecha) =>
     sumar(trabajo.get(fecha) ?? CERO, asuetos.dias.get(fecha) ?? CERO),
   );
+  const goces = gocesDeLaSemana(pedido);
   const trabajados = sumaDe([...trabajo.values()]);
   const conGoce = sumaDe(permisos.dias);
   return {
-    dias: sumaDe([trabajados, conGoce, ...asuetos.dias.values()]),
-    huboTrabajoOPermiso: trabajados.num > 0n || conGoce.num > 0n,
-    dinero: asuetos.dinero + permisos.dinero,
+    dias: sumaDe([trabajados, conGoce, ...asuetos.dias.values(), ...goces.dias]),
+    huboTrabajoOPermiso: trabajados.num > 0n || conGoce.num > 0n || goces.dias.length > 0,
+    dinero: asuetos.dinero + permisos.dinero + goces.dinero,
   };
 }

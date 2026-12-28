@@ -1,5 +1,7 @@
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
+import type { PagoDeVacaciones } from '../../dominio/datos-de-novedad.js';
 import type { Periodo } from '../../dominio/periodos-de-planilla.js';
+import type { PlanillaParaLeer } from './puertos-de-calculo.js';
 
 /** La semana de trabajo y los asuetos de una persona, para contar los días de su goce. */
 export interface CalendarioDeLaPersona {
@@ -25,6 +27,34 @@ export interface ConsultasDeGoces {
   cruces(trabajadorId: string, rango: Periodo): Promise<CruceDelGoce[]>;
   /** ¿La relación que cubre esa fecha ya tiene un finiquito aprobado o pagado? */
   finiquitado(trabajadorId: string, fecha: string): Promise<boolean>;
+  /** Las ordinarias calculadas, aprobadas o pagadas con recibo de la persona en el rango, de toda la empresa. */
+  ordinarias(trabajadorId: string, rango: Periodo): Promise<OrdinariaDelGoce[]>;
+}
+
+export interface OrdinariaDelGoce {
+  numero: number;
+  estado: 'calculada' | 'aprobada' | 'pagada';
+}
+
+/** Un goce ya registrado. */
+export interface GoceRegistrado {
+  novedadId: string;
+  trabajadorId: string;
+  primerDia: string;
+  ultimoDia: string;
+  pago: PagoDeVacaciones;
+}
+
+/** Lo que el cálculo de las planillas pregunta de los goces registrados. */
+export interface ConsultasDeGocesDelCalculo {
+  /** Los goces vigentes de las personas que tocan el rango, de toda la empresa. */
+  deLasPersonas(trabajadorIds: readonly string[], rango: Periodo): Promise<GoceRegistrado[]>;
+  /** Quienes tienen en el rango un goce que se paga en planilla y ninguna planilla de vacaciones calculó. */
+  sinPagar(trabajadorIds: readonly string[], rango: Periodo): Promise<Set<string>>;
+  /** Los goces que la planilla de vacaciones paga: los de su grupo que empiezan en su rango y nadie más tomó. */
+  porPagar(planilla: PlanillaParaLeer): Promise<GoceRegistrado[]>;
+  /** Cuántos son en total, sin limitar por alcance de localidad y grupo. */
+  contarPorPagar(planilla: PlanillaParaLeer): Promise<number>;
 }
 
 /** Las reglas de la empresa sobre el goce (`planilla.vacaciones.*`). */

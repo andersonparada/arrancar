@@ -137,7 +137,7 @@ export class AjustarLinea {
       .slice(0, posicion)
       .map(({ periodoHasta, lineas }) => ({ fechaDeFin: periodoHasta, lineas }));
     const posteriores = suyos.slice(posicion + 1).map((recibo) => recibo.relacionId);
-    const recibo = { trabajadorId, relacionId, anteriores, posteriores };
+    const recibo = { trabajadorId, relacionId, anteriores, posteriores, periodoDesde: suyos[posicion]!.periodoDesde };
     return this.dependencias.calculador.recalculoDe(operador, { propiedades, recibo });
   }
 

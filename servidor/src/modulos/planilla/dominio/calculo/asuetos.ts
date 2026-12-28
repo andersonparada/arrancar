@@ -1,4 +1,5 @@
 import { estaEnElRango, inicioDeLaSemana } from './calendario-de-calculo.js';
+import { estaDeGoce } from './dias-de-goce.js';
 import type { ContextoDeCalculo } from './contexto.js';
 import { pagaAsueto, type Devengado } from './devengado.js';
 import type { AsuetoDeCalculo, TramoDeCalculo } from './entrada.js';
@@ -54,7 +55,8 @@ export function calcularAsuetos(contexto: ContextoDeCalculo, devengado: Devengad
   const { asuetos, periodo, tramos, fechaAncla, yaPagado } = contexto.entrada;
   const cuenta = new CuentaDeLoPagado(yaPagado.asueto);
   for (const { asueto, tramo } of asuetosQueSePagan(
-    asuetos.filter(({ fecha }) => estaEnElRango(fecha, periodo)),
+    // El que cae dentro de un goce lo paga la planilla de vacaciones.
+    asuetos.filter(({ fecha }) => estaEnElRango(fecha, periodo) && !estaDeGoce(contexto, fecha)),
     tramos,
   )) {
     const valor = valorDelAsueto({ asueto, tramo, devengado, contexto });

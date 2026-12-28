@@ -1,7 +1,14 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 import type { PrestacionAnual } from './periodo-de-prestacion.js';
 
-const NOMBRE_DE_LA_PRESTACION: Record<PrestacionAnual, string> = { aguinaldo: 'aguinaldo', bono_14: 'Bono 14' };
+/** Lo que otra planilla pudo haber restado ya: un aguinaldo, un Bono 14 o un goce de vacaciones. */
+export type LoRestado = PrestacionAnual | 'vacaciones';
+
+const NOMBRE_DE_LA_PRESTACION: Record<LoRestado, string> = {
+  aguinaldo: 'el aguinaldo',
+  bono_14: 'el Bono 14',
+  vacaciones: 'el goce de vacaciones',
+};
 
 /** Lo pagado de la cadena de la persona cambió entre calcular y aprobar. */
 export class PrestacionPorRecalcular extends ReglaDeNegocioInfringida {
@@ -40,7 +47,7 @@ export interface PagoRestadoPorOtra {
   numero: number;
   tipo: string;
   nombre: string;
-  prestacion: PrestacionAnual;
+  prestacion: LoRestado;
 }
 
 /** Otra planilla aprobada ya descontó un pago de esta: anularla dejaría a la persona con menos de lo suyo. */
@@ -50,7 +57,7 @@ export class PagoYaRestadoPorOtraPlanilla extends ReglaDeNegocioInfringida {
   constructor(restados: readonly PagoRestadoPorOtra[]) {
     const detalle = restados.map(
       ({ numero, tipo, nombre, prestacion }) =>
-        `la planilla de ${tipo.replace('_', ' ')} n.º ${numero} ya restó el ${NOMBRE_DE_LA_PRESTACION[prestacion]} de ${nombre}`,
+        `la planilla de ${tipo.replace('_', ' ')} n.º ${numero} ya restó ${NOMBRE_DE_LA_PRESTACION[prestacion]} de ${nombre}`,
     );
     super(`No se puede anular: ${detalle.join('; ')}. Anule primero esa planilla.`);
   }

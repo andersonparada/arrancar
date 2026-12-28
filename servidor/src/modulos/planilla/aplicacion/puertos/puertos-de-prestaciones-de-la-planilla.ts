@@ -1,3 +1,4 @@
+import type { LoRestado } from '../../dominio/errores-de-prestacion.js';
 import type { PrestacionAnual } from '../../dominio/periodo-de-prestacion.js';
 import type { LineaDePrestacion } from '../../dominio/pagos-de-mas-de-prestacion.js';
 import type { ReciboHistorico } from '../../dominio/calculo/finiquito/tipos.js';
@@ -24,7 +25,7 @@ export interface PagoYaRestado {
   numero: number;
   tipo: string;
   trabajadorId: string;
-  prestacion: PrestacionAnual;
+  prestacion: LoRestado;
 }
 
 /** Lo de aguinaldo y Bono 14 de una planilla, para que no se paguen dos veces. */

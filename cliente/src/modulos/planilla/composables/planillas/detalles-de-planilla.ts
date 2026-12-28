@@ -12,6 +12,9 @@ const NOMBRES_DE_TIPO: Record<Planilla['tipo'], string> = {
   vacaciones: 'Vacaciones',
 };
 
+/** Un finiquito liquida y una de vacaciones paga goces: ninguna lleva capturas ni reparto de días trabajados. */
+export const pagaDiasTrabajados = (tipo: Planilla['tipo']): boolean => tipo !== 'finiquito' && tipo !== 'vacaciones';
+
 export const nombreDelTipoDePlanilla = (tipo: Planilla['tipo']): string => NOMBRES_DE_TIPO[tipo];
 
 const periodo = (planilla: Planilla): string =>

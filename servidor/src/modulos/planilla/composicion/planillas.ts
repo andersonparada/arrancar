@@ -74,7 +74,7 @@ import { rutasDeLasLaboresSinPlanilla } from './labores-sin-planilla.js';
 import { controladorDeNovedades } from './novedades.js';
 import { rutasDeNovedadesEnExcelComponidas } from './novedades-excel.js';
 import { controlDePrestaciones, rutasDeAvisosDelPago } from './prestaciones.js';
-import { rutasDelGoceDeVacaciones } from './vacaciones.js';
+import { calculoDeGoces, rutasDelGoceDeVacaciones } from './vacaciones.js';
 
 /** Raíz de composición de las planillas y sus novedades: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDeLasPlanillas(): FastifyPluginAsyncZod {
@@ -134,7 +134,8 @@ function calculadorDeLaPlanilla(
   const finiquito = calculadorDeFiniquito(conceptos);
   const personas = new LectorDePersonasDeCalculoDrizzle();
   const conceptosDeLey = new SembrarConceptosDeLey(new RepositorioConceptosDrizzle());
-  return new CalculadorDeLaPlanilla({ grupos, finiquito, conceptos, conceptosDeLey, personas, armador, politicas });
+  const comun = { grupos, conceptos, personas, armador, politicas };
+  return new CalculadorDeLaPlanilla({ ...comun, finiquito, conceptosDeLey, ...calculoDeGoces(comun) });
 }
 
 /** El cálculo de cada recibo, el reparto de sus líneas entre tarjetas y persona, y lo que de él va a Cultivos. */

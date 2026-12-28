@@ -1,6 +1,7 @@
 import { calcularAsuetos } from './asuetos.js';
 import { avisosDelRecibo } from './avisos.js';
 import { basesDe } from './bases.js';
+import { estaEnElRango } from './calendario-de-calculo.js';
 import { calcularBonificacion } from './bonificacion.js';
 import { calcularComplementos } from './complementos.js';
 import { crearContexto, type ContextoDeCalculo } from './contexto.js';
@@ -11,13 +12,14 @@ import type { EntradaDeCalculo, TramoDeCalculo } from './entrada.js';
 import { aTexto, sumaDe, sumar, CERO, type Fraccion } from './fraccion.js';
 import { lineasDeLaCondicion } from './lineas-de-condicion.js';
 import type { LineasConDias } from './lineas.js';
+import { sumaDeLineas } from './lineas.js';
 import { lineasDeNovedades, novedadesPagables, valuarNovedades } from './lineas-de-novedades.js';
 import { asumirLaCuotaLaboral } from './cuota-asumida.js';
 import { aplicarDescuentos } from './neto.js';
 import { conPeriodoDePrestacion } from './periodo-de-prestacion.js';
 import { lineasDePermisosConGoce } from './permisos-con-goce.js';
 import { calcularProvisiones } from './provisiones.js';
-import type { AvisoDeRecibo, LineaCalculada, ReciboCalculado, ResultadoDelCalculo } from './salida.js';
+import type { AvisoDeRecibo, BasesDelRecibo, LineaCalculada, ReciboCalculado, ResultadoDelCalculo } from './salida.js';
 import { calcularSeptimo } from './septimo.js';
 import { calcularSuspensionSinIgss } from './suspension.js';
 import { aplicarTopeMensual } from './tope-mensual.js';
@@ -73,6 +75,15 @@ function hayDevengo(dias: readonly DiasDelTramo[], devengo: Devengo): boolean {
   );
 }
 
+/**
+ * El derecho a vacaciones sigue corriendo durante el goce: se provisiona sobre su base más lo gozado, sin que el goce
+ * entre en la base que promedia el pago (CT art. 134).
+ */
+const conLoGozado = (bases: BasesDelRecibo, lineas: readonly LineaCalculada[]): BasesDelRecibo => ({
+  ...bases,
+  vacaciones: bases.vacaciones + sumaDeLineas(lineas, ({ naturaleza }) => naturaleza === 'vacaciones_gozadas'),
+});
+
 /** Las cuotas, los aportes y las provisiones: se calculan sobre las bases de lo ya devengado. */
 export function lineasDeCargas(contexto: ContextoDeCalculo, ingresos: readonly LineaCalculada[]): LineaCalculada[] {
   const bases = basesDe(ingresos);
@@ -80,7 +91,7 @@ export function lineasDeCargas(contexto: ContextoDeCalculo, ingresos: readonly L
     calcularIgssLaboral(contexto, bases.seguridadSocial),
     ...calcularAportesPatronales(contexto, bases.seguridadSocial),
     calcularCuotasOmitidas(contexto, bases.seguridadSocial),
-    ...calcularProvisiones(contexto, bases),
+    ...calcularProvisiones(contexto, conLoGozado(bases, ingresos)),
   ];
   return cargas.filter((linea): linea is LineaCalculada => linea !== null);
 }
@@ -145,7 +156,11 @@ export function calcularRecibo(entrada: EntradaDeCalculo): ResultadoDelCalculo {
   const dias = diasDeLosTramos(contexto);
   const devengo = devengoDelPeriodo(contexto, dias);
   if (dias.every((tramo) => tramo.esJornalero) && !hayDevengo(dias, devengo)) {
-    return { hayRecibo: false, aviso: { codigo: 'jornalero_sin_dias', detalle: null } };
+    const deVacaciones = [...(entrada.goces?.keys() ?? [])].some((fecha) => estaEnElRango(fecha, entrada.periodo));
+    return {
+      hayRecibo: false,
+      aviso: { codigo: deVacaciones ? 'de_vacaciones' : 'jornalero_sin_dias', detalle: null },
+    };
   }
   const bonificacion = calcularBonificacion(contexto, devengo.diasPagados);
   const ingresos = [...devengo.lineas, ...(bonificacion === null ? [] : [bonificacion])];

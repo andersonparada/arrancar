@@ -45,6 +45,7 @@ const NOMBRES: Readonly<Record<string, string>> = {
   ordinaria: 'ordinaria',
   complementaria: 'complementaria',
   finiquito: 'finiquito',
+  vacaciones: 'vacaciones',
 };
 
 /** El nombre de un código; uno que aún no esté aquí se lee sin guiones bajos. */

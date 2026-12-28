@@ -38,7 +38,7 @@ function datosComunes(planilla: Readonly<PropiedadesDePlanilla>) {
     planillaId: id.valor,
     numero,
     anio,
-    tipo: tipo === 'complementaria' || tipo === 'finiquito' ? tipo : ('ordinaria' as const),
+    tipo: tipo === 'complementaria' || tipo === 'finiquito' || tipo === 'vacaciones' ? tipo : ('ordinaria' as const),
     fechaDeDevengo,
     mesDeSeguridadSocial,
     totales: {

@@ -19,6 +19,8 @@ export interface ReciboDeLaPersona {
   computos?: ComputoDeFiniquito[];
   /** El período del recibo si no es el de la planilla (un finiquito: la fecha de fin de la relación). */
   periodo?: { desde: string; hasta: string };
+  /** Las novedades que el recibo toma, si no son las de la persona (un goce en su planilla). */
+  novedadIds?: string[];
 }
 
 /** Los recibos que salieron del cálculo y las personas que quedaron sin recibo. */

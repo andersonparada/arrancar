@@ -30,4 +30,12 @@ describe('el período del certificado de trabajo', () => {
     const vacio = { desde: '2026-03-02', hasta: '2026-03-08', ordinaria: null, conExtraordinario: null };
     expect(sumarPeriodoConComplementarias(recibo('10.00', '10.00'), [vacio])).toMatchObject({ ordinario: 1_000 });
   });
+
+  it('de un goce que toca el período suma solo lo de sus días dentro de él', () => {
+    const goce = { desde: '2026-03-07', hasta: '2026-03-10', ordinaria: '560.00', conExtraordinario: null };
+    expect(sumarPeriodoConComplementarias(recibo('560.00', '560.00'), [], [goce])).toMatchObject({
+      ordinario: 84_000,
+      extraordinario: 0,
+    });
+  });
 });

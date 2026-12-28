@@ -17,12 +17,12 @@ import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contex
 
 /**
  * Qué planilla se lee: su grupo, su período y si es una complementaria (solo toma lo que falta) o un finiquito (su rango
- * son las fechas de fin de las relaciones que liquida).
+ * son las fechas de fin de las relaciones que liquida; en una de vacaciones, los primeros días de sus goces).
  */
 export interface PlanillaParaLeer {
   planillaId: string;
   grupoDePagoId: string;
-  tipo: 'ordinaria' | 'complementaria' | 'finiquito';
+  tipo: 'ordinaria' | 'complementaria' | 'finiquito' | 'vacaciones';
   desde: string;
   hasta: string;
 }

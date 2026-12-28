@@ -1,5 +1,4 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
-import type { PagoDeVacaciones } from './datos-de-novedad.js';
 
 export class GoceInvalido extends DatoInvalido {
   readonly codigo = 'goce_invalido';
@@ -35,14 +34,21 @@ export class GoceSinSueldoPagado extends ReglaDeNegocioInfringida {
   }
 }
 
-/** Mientras no exista la planilla de vacaciones, la ordinaria pagaría o dejaría sin pagar esos días. */
-export class GocePendienteDePlanilla extends ReglaDeNegocioInfringida {
-  readonly codigo = 'goce_pendiente_de_planilla';
+/** La ordinaria ya calculada pagó o midió esos días sin saber del goce. */
+export class GoceEnOrdinariaCalculada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'goce_en_ordinaria_calculada';
 
-  constructor(pago: PagoDeVacaciones) {
-    const cual = pago === 'planilla' ? 'que se paga en planilla' : 'ya pagado';
+  constructor(numero: number) {
+    super(`La planilla ordinaria ${numero} ya está calculada con esos días: devuélvala a borrador y luego siga.`);
+  }
+}
+
+export class GoceEnSueldoPagado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'goce_en_sueldo_pagado';
+
+  constructor(numero: number) {
     super(
-      `El goce ${cual} se podrá registrar cuando esté la planilla de vacaciones. Hoy solo «con su sueldo», si la planilla de esos días ya se aprobó.`,
+      `El sueldo de esos días ya está en la planilla ${numero}: registre el goce «con su sueldo» o se pagaría dos veces.`,
     );
   }
 }

@@ -8,6 +8,8 @@ import type { PropiedadesDePlanilla } from '../dominio/planilla.js';
 import { esNaturalezaDeEmbargo } from '../dominio/naturalezas.js';
 import { avisosDeLaFicha } from '../dominio/totales-de-planilla.js';
 import type { ArmadorDeEntradas, PlanillaParaArmar } from './armador-de-entradas.js';
+import type { CalculadorDeVacaciones } from './calculador-de-vacaciones.js';
+import type { GocesDelCalculo } from './goces-del-calculo.js';
 import type { CalculadorDeFiniquito, ReciboDelFiniquitoPorRecalcular } from './calculador-de-finiquito.js';
 import type { Calculados } from './calculados.js';
 import type {
@@ -32,6 +34,10 @@ export interface DependenciasDelCalculador {
   politicas: PoliticasDeLaPlanilla;
   /** El cálculo de las planillas de finiquito (otro recorrido: personas que terminaron, no períodos del grupo). */
   finiquito: CalculadorDeFiniquito;
+  /** El de las planillas de vacaciones: un recibo por goce. */
+  vacaciones: CalculadorDeVacaciones;
+  /** Los días de goce que la ordinaria y la complementaria no pagan. */
+  goces: Pick<GocesDelCalculo, 'de'>;
 }
 
 /** La planilla como la lee el cálculo: su grupo, su período y su tipo. */
@@ -40,7 +46,7 @@ export function planillaParaLeerDe(propiedades: Readonly<PropiedadesDePlanilla>)
   return {
     planillaId: id.valor,
     grupoDePagoId,
-    tipo: tipo === 'complementaria' || tipo === 'finiquito' ? tipo : 'ordinaria',
+    tipo: tipo === 'complementaria' || tipo === 'finiquito' || tipo === 'vacaciones' ? tipo : 'ordinaria',
     desde,
     hasta,
   };
@@ -60,6 +66,13 @@ function exigirSinEmbargosEnLaCondicion(personas: readonly PersonaParaCalcular[]
   }
 }
 
+/** Quien sale de vacaciones sin que su planilla se haya calculado: el pago es anticipado (CT art. 134). */
+function avisarVacacionesSinPagar({ recibos }: Calculados, sinPagar: ReadonlySet<string>): void {
+  for (const { persona, recibo } of recibos) {
+    if (sinPagar.has(persona.trabajadorId)) recibo.avisos.push({ codigo: 'vacaciones_sin_pagar', detalle: null });
+  }
+}
+
 /** Lee lo que la planilla necesita, arma la entrada de cada persona y corre el motor de cálculo. */
 export class CalculadorDeLaPlanilla {
   constructor(private readonly dependencias: DependenciasDelCalculador) {}
@@ -76,18 +89,21 @@ export class CalculadorDeLaPlanilla {
     const { grupos, personas } = this.dependencias;
     const paraLeer = planillaParaLeerDe(propiedades);
     await this.dependencias.conceptosDeLey.ejecutar(operador);
+    // El finiquito y las vacaciones no calculan por persona del grupo: tienen su calculador.
     if (paraLeer.tipo === 'finiquito') return this.dependencias.finiquito.calcular(operador, paraLeer, vista);
+    if (paraLeer.tipo === 'vacaciones') return this.dependencias.vacaciones.calcular(operador, paraLeer, propiedades);
     const lista = await this.leerPersonas(paraLeer);
     if (lista.length !== (await personas.contarTodas(paraLeer))) throw new PlanillaFueraDeAlcance();
     if (lista.length === 0) throw new PlanillaSinRecibos();
     const grupo = (await grupoExistente(grupos, propiedades.grupoDePagoId)).instantanea();
     if (paraLeer.tipo !== 'complementaria') exigirSinEmbargosEnLaCondicion(lista);
-    const entradas = await this.armar(operador, { propiedades, personas: lista });
+    const { entradas, sinPagar } = await this.armar(operador, { propiedades, personas: lista });
     const resultado = this.correrElMotor(
       lista,
       entradas.map((entrada) => calcularRecibo(entrada)),
       grupo.periodicidad,
     );
+    avisarVacacionesSinPagar(resultado, sinPagar);
     if (resultado.recibos.length === 0) throw new PlanillaSinRecibos();
     return resultado;
   }
@@ -101,19 +117,23 @@ export class CalculadorDeLaPlanilla {
     operador: Operador,
     datos: {
       propiedades: Readonly<PropiedadesDePlanilla>;
-      recibo: { trabajadorId: string } & Omit<ReciboDelFiniquitoPorRecalcular, 'calculadaEn'>;
+      recibo: { trabajadorId: string; periodoDesde: string } & Omit<ReciboDelFiniquitoPorRecalcular, 'calculadaEn'>;
     },
   ): Promise<RecalculoDeDependientes> {
-    const paraLeer = planillaParaLeerDe(datos.propiedades);
-    if (paraLeer.tipo === 'finiquito')
-      return this.dependencias.finiquito.recalculoDeCuotas(operador, paraLeer, {
-        ...datos.recibo,
-        calculadaEn: datos.propiedades.calculadaEn,
-      });
+    const { propiedades, recibo } = datos;
+    const paraLeer = planillaParaLeerDe(propiedades);
+    if (paraLeer.tipo === 'finiquito') {
+      const delFiniquito = { ...recibo, calculadaEn: propiedades.calculadaEn };
+      return this.dependencias.finiquito.recalculoDeCuotas(operador, paraLeer, delFiniquito);
+    }
+    if (paraLeer.tipo === 'vacaciones')
+      return this.dependencias.vacaciones.recalculoDe(operador, { paraLeer, propiedades }, recibo);
     const lista = (await this.leerPersonas(paraLeer)).filter(
       ({ trabajadorId }) => trabajadorId === datos.recibo.trabajadorId,
     );
-    const [entrada] = await this.armar(operador, { propiedades: datos.propiedades, personas: lista });
+    const {
+      entradas: [entrada],
+    } = await this.armar(operador, { propiedades: datos.propiedades, personas: lista });
     if (entrada === undefined) throw new PlanillaSinRecibos();
     return (lineas) => recalcularDependientes(entrada, lineas);
   }
@@ -125,7 +145,7 @@ export class CalculadorDeLaPlanilla {
   private async armar(
     operador: Operador,
     datos: { propiedades: Readonly<PropiedadesDePlanilla>; personas: PersonaParaCalcular[] },
-  ): Promise<EntradaDeCalculo[]> {
+  ): Promise<{ entradas: EntradaDeCalculo[]; sinPagar: ReadonlySet<string> }> {
     const { grupos, conceptos, armador, politicas } = this.dependencias;
     const { propiedades, personas } = datos;
     const grupo = (await grupoExistente(grupos, propiedades.grupoDePagoId)).instantanea();
@@ -136,7 +156,9 @@ export class CalculadorDeLaPlanilla {
       periodicidad: grupo.periodicidad,
       fechaAncla: grupo.fechaAncla,
     };
-    return armador.armar(paraArmar, { personas, conceptos: await conceptos.todos(), ...politica });
+    const goces = await this.dependencias.goces.de(operador, paraArmar, personas);
+    const datosDeEntrada = { personas, conceptos: await conceptos.todos(), ...politica, goces: goces.dias };
+    return { entradas: await armador.armar(paraArmar, datosDeEntrada), sinPagar: goces.sinPagar };
   }
 
   private correrElMotor(

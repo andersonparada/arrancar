@@ -6,12 +6,14 @@ import { TEXTOS_DE_AVISOS_DE_EMBARGOS, type Gravedad, type TextoDeAviso } from '
 import { textoDelFaltanteDeLaCuota } from './avisos-de-la-cuota-del-mes';
 import { textoDeComplemento } from './avisos-de-complementos';
 import { TEXTOS_DE_AVISOS_DEL_DESCANSO, textoDelDescanso } from './avisos-del-descanso';
+import { TEXTOS_DE_VACACIONES } from './avisos-de-vacaciones';
 import { TEXTOS_DE_FINIQUITO, textoDelSaldoSinCubrir } from './avisos-de-finiquito';
 
 /** Lo que dice cada aviso del cálculo y qué hacer; un código que no se conoce se muestra tal cual. */
 const TEXTOS: Record<string, TextoDeAviso> = {
   ...TEXTOS_DE_AVISOS_DE_EMBARGOS,
   ...TEXTOS_DE_AVISOS_DEL_DESCANSO,
+  ...TEXTOS_DE_VACACIONES,
   datos_incompletos: {
     texto: 'Falta su DPI o su fecha de nacimiento. Complételo desde su ficha y vuelva a calcular.',
     gravedad: 'revisar',

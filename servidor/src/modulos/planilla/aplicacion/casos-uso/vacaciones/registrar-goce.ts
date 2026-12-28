@@ -2,7 +2,6 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import type { PagoDeVacaciones } from '../../../dominio/datos-de-novedad.js';
 import { Novedad } from '../../../dominio/novedad.js';
 import { exigirGoceRegistrable } from '../../../dominio/vacaciones/reglas-del-goce.js';
 import type { GoceRegistradoDto, SolicitudDeGoce } from '../../dto/goce.dto.js';
@@ -17,8 +16,6 @@ export interface DependenciasDeRegistrarGoce {
   novedades: Pick<RepositorioDeNovedades, 'agregarVarias' | 'bloquearPersonas'>;
   consultas: Pick<ConsultasDeNovedades, 'obtener'>;
   preparador: Pick<PreparadorDeGoce, 'preparar'>;
-  /** Las formas de pago que se pueden registrar: la planilla de vacaciones (GOCE-1b) abre las demás. */
-  pagosDisponibles: readonly PagoDeVacaciones[];
 }
 
 export class RegistrarGoce {
@@ -26,8 +23,8 @@ export class RegistrarGoce {
 
   /**
    * Guarda el goce como una ausencia con motivo «vacaciones», con el candado de la persona, y lo deja en la auditoría.
-   * @throws TrabajadorSinCondicionEnLaFecha, GoceTrasFiniquito, GoceInvalido, GocePendienteDePlanilla, GoceSeCruza, GoceSinSueldoPagado o
-   *   GocePartido.
+   * @throws TrabajadorSinCondicionEnLaFecha, GoceTrasFiniquito, GoceInvalido, GoceSeCruza, GoceSinSueldoPagado, GocePartido,
+   *   GoceEnOrdinariaCalculada o GoceEnSueldoPagado.
    */
   ejecutar(operador: Operador, { solicitud, vista }: PeticionDeGoce): Promise<GoceRegistradoDto> {
     const { unidadDeTrabajo, novedades, preparador } = this.dependencias;
@@ -44,7 +41,7 @@ export class RegistrarGoce {
     const { goce, tipoDePago, recibos, politica } = preparado;
     exigirGoceRegistrable({
       ...solicitud,
-      disponibles: this.dependencias.pagosDisponibles,
+      ordinarias: preparado.ordinarias,
       cruces: goce.cruces,
       tipoDePago,
       recibos,

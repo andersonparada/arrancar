@@ -16,7 +16,7 @@ import { suspensionesSinCobertura } from './suspension.js';
 const aviso = (codigo: string, detalle: string | null = null): AvisoDeRecibo => ({ codigo, detalle });
 
 /** Lo que el recibo avisa del IGSS: persona sin afiliar, afiliación sin número y estado de la inscripción de la empresa. */
-function avisosDelIgss(contexto: ContextoDeCalculo): AvisoDeRecibo[] {
+export function avisosDelIgss(contexto: ContextoDeCalculo): AvisoDeRecibo[] {
   const { trabajador, empresa } = contexto.entrada;
   const avisos: AvisoDeRecibo[] = [];
   if (!trabajador.afiliadoIgss) avisos.push(aviso('sin_igss'));

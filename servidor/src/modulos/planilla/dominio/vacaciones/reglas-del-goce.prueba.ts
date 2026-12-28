@@ -3,7 +3,7 @@ import { exigirGoceRegistrable, type DatosParaRegistrarElGoce } from './reglas-d
 
 const datos = (cambios: Partial<DatosParaRegistrarElGoce> = {}): DatosParaRegistrarElGoce => ({
   pago: 'con_su_sueldo',
-  disponibles: ['con_su_sueldo'],
+  ordinarias: [],
   cruces: [],
   finiquitado: false,
   tipoDePago: 'sueldo',
@@ -32,7 +32,9 @@ describe('reglas para registrar un goce', () => {
 
   it.each([
     ['goce_tras_finiquito', { finiquitado: true }],
-    ['goce_pendiente_de_planilla', { pago: 'planilla' as const }],
+    ['goce_invalido', { pago: 'ya_pagado' as const }],
+    ['goce_en_ordinaria_calculada', { pago: 'planilla' as const, ordinarias: [{ numero: 3, estado: 'calculada' }] }],
+    ['goce_en_sueldo_pagado', { pago: 'planilla' as const, ordinarias: [{ numero: 3, estado: 'aprobada' }] }],
     ['goce_se_cruza', { cruces: [{ fecha: '2027-03-02', tipo: 'trabajo' }] }],
     ['goce_sin_sueldo_pagado', { tipoDePago: 'jornal' }],
     ['goce_sin_sueldo_pagado', { fechas: ['2027-03-07', '2027-03-08'] }],
@@ -41,6 +43,13 @@ describe('reglas para registrar un goce', () => {
     ['goce_invalido', { sabadoNoSeTrabaja: true }],
   ])('%s', (codigo, cambios) => {
     expect(codigoDe(cambios)).toBe(codigo);
+  });
+
+  it('el que se paga aparte pasa; a jornal, aun con la ordinaria aprobada, también', () => {
+    expect(codigoDe({ pago: 'planilla' })).toBeNull();
+    expect(codigoDe({ pago: 'ya_pagado', observaciones: 'Se le pagó en efectivo el 26 de febrero' })).toBeNull();
+    const ordinarias = [{ numero: 3, estado: 'aprobada' }];
+    expect(codigoDe({ pago: 'planilla', tipoDePago: 'jornal', ordinarias })).toBeNull();
   });
 
   it('la segunda parte y una tercera admitida pasan con motivo', () => {

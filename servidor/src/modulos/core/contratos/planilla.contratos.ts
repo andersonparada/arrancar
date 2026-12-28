@@ -121,7 +121,7 @@ interface DatosDeLaPlanillaEnElEvento {
   planillaId: string;
   numero: number;
   anio: number;
-  tipo: 'ordinaria' | 'complementaria' | 'finiquito';
+  tipo: 'ordinaria' | 'complementaria' | 'finiquito' | 'vacaciones';
   fechaDeDevengo: string;
   mesDeSeguridadSocial: string;
   lineas: LineaDeEventoDePlanilla[];

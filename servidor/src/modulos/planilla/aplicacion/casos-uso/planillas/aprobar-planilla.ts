@@ -177,7 +177,7 @@ export class AprobarPlanilla {
     const { motivoJornadasSinRepartir: motivo } = solicitud;
     await exigirJornadasRepartidas(this.dependencias, operador, { planilla, motivo });
     const { politicas, aprobacion } = this.dependencias;
-    await exigirDiasAlDia(this.dependencias, operador, planilla.id.valor);
+    if (planilla.tipo !== 'vacaciones') await exigirDiasAlDia(this.dependencias, operador, planilla.id.valor);
     const politica = await politicas.paraAprobar(operador);
     await exigirLaRevision(this.dependencias, operador, { planilla, politica, solicitud });
     if (politica.exigirPeriodoAbierto) await this.exigirPeriodo(operador, planilla);

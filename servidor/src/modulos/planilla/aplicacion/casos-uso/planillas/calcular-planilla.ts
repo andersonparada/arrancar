@@ -73,7 +73,8 @@ export class CalcularPlanilla {
 
   /** El finiquito no se detiene entero: deja fuera a la persona con días pendientes y sigue con las demás. */
   private async exigirDias({ id, tipo }: Readonly<PropiedadesDePlanilla>): Promise<void> {
-    if (tipo === 'finiquito') return;
+    // La de vacaciones no paga días trabajados: sus goces no dependen de El día de la cuadrilla.
+    if (tipo === 'finiquito' || tipo === 'vacaciones') return;
     exigirDiasCompletos('calcular', await this.dependencias.diasDeCuadrilla.pendientes(id.valor));
   }
 
@@ -83,7 +84,9 @@ export class CalcularPlanilla {
     { planilla, calculados }: { planilla: PlanillaParaLeer; calculados: Calculados },
   ): Promise<void> {
     const { recibos, cambios, intervinientes } = this.dependencias;
-    const novedadIds = calculados.recibos.flatMap(({ persona }) => persona.novedades.map(({ id }) => id));
+    const novedadIds = calculados.recibos.flatMap(
+      (calculado) => calculado.novedadIds ?? calculado.persona.novedades.map(({ id }) => id),
+    );
     const porGuardar = await this.paraGuardar(operador, { planilla, calculados });
     await recibos.reemplazar(planilla, { recibos: porGuardar, novedadIds });
     await this.dependencias.embargosDelFiniquito.anotarConsiderados(planilla.planillaId);
@@ -113,10 +116,12 @@ export class CalcularPlanilla {
     const resultado: ReciboParaGuardar[] = [];
     for (const [i, { persona, recibo, computos, periodo }] of calculados.recibos.entries()) {
       // En un finiquito una persona puede tener dos recibos: cada uno conserva el número de su relación.
+      // En vacaciones hay un recibo por goce: se reconoce por la persona y su primer día.
       const previo = previos.find((otro) =>
         planilla.tipo === 'finiquito'
           ? otro.relacionId === persona.relacionId
-          : otro.trabajadorId === persona.trabajadorId,
+          : otro.trabajadorId === persona.trabajadorId &&
+            (planilla.tipo !== 'vacaciones' || otro.periodoDesde === periodo?.desde),
       );
       const numeracion = previo
         ? { numero: previo.numero, anio: previo.anio }

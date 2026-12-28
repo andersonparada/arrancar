@@ -22,6 +22,7 @@ import {
   avisoDeCambioFueraDelEjercicio,
   haySaldosPorRevertir,
   avisoDeRetencionesSinBeneficiario,
+  avisoDeVacacionesConSuSueldo,
   avisoDeVacacionesSinCargos,
   avisosDeIndemnizacionRetenida,
 } from './avisos-de-la-cuadratura.js';
@@ -141,6 +142,7 @@ export class ResponderAContabilidadDePlanilla {
     const { consultas, vigencias } = this.dependencias;
     return [
       ...avisoDeVacacionesSinCargos(saldos, fecha),
+      ...avisoDeVacacionesConSuSueldo(await consultas.vacacionesConSuSueldo(fecha)),
       ...avisoDeRetencionesSinBeneficiario(await consultas.retencionesSinBeneficiario(fecha)),
       ...avisosDeIndemnizacionRetenida(saldos, { fecha, nombres: await this.nombresALaVista(operador, saldos) }),
       ...avisoDeCambioFueraDelEjercicio(await vigencias.listar(), fecha),

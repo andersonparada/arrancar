@@ -102,3 +102,15 @@ export function avisoDeRetencionesSinBeneficiario(cantidad: number): string[] {
     `Retención sin beneficiario: ${lineas} de retenciones a terceros no dicen a quién se entregan. Complete el beneficiario del descuento para que el auxiliar muestre cuánto se le debe a cada uno.`,
   ];
 }
+
+/**
+ * El sueldo ya cargó esos días como gasto, pero la provisión de vacaciones sigue como si se debieran: que el contador lo
+ * sepa y no la corrija a mano (se ajusta sola cuando Planilla lleve ese cargo).
+ */
+export function avisoDeVacacionesConSuSueldo({ personas, dias }: { personas: number; dias: number }): string[] {
+  if (personas === 0) return [];
+  const quienes = personas === 1 ? '1 trabajador' : `${personas} trabajadores`;
+  return [
+    `Vacaciones gozadas «con su sueldo»: ${quienes}, ${dias} días hábiles que todavía no se cargan a la provisión de vacaciones. La provisión se ve mayor de lo que se debe; no la corrija a mano.`,
+  ];
+}

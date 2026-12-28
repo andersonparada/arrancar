@@ -104,13 +104,6 @@ describe('calcular un goce', () => {
 });
 
 describe('registrar un goce', () => {
-  it('mientras no haya planilla de vacaciones no admite «planilla» ni «ya pagado»', async () => {
-    for (const pago of ['planilla', 'ya_pagado']) {
-      const respuesta = await cuenta.propietario.post(RUTA, goce({ pago }));
-      expect(respuesta.cuerpo.error.codigo).toBe('goce_pendiente_de_planilla');
-    }
-  });
-
   it('«con su sueldo» exige la planilla de esos días aprobada', async () => {
     const respuesta = await cuenta.propietario.post(RUTA, goce());
 

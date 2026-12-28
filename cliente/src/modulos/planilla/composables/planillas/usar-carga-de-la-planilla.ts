@@ -1,4 +1,5 @@
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { pagaDiasTrabajados } from './detalles-de-planilla';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiNovedades, type Novedad } from '../../servicios/novedades.api';
 import { apiPagos } from '../../servicios/pagos.api';
@@ -33,9 +34,9 @@ export interface DatosDeLaFicha {
 const conFichaDeCambios = (planilla: Planilla): boolean =>
   planilla.estado === 'calculada' || planilla.estado === 'aprobada';
 
-/** Un finiquito no paga días, y en una planilla cerrada ya no hay nada que repartir para ella. */
+/** Un finiquito y una de vacaciones no pagan días trabajados, y en una planilla cerrada ya no hay nada que repartir para ella. */
 const conJornadas = (planilla: Planilla): boolean =>
-  planilla.tipo !== 'finiquito' && (planilla.estado === 'borrador' || planilla.estado === 'calculada');
+  pagaDiasTrabajados(planilla.tipo) && (planilla.estado === 'borrador' || planilla.estado === 'calculada');
 
 /** Trae la planilla con sus recibos, sus cambios y sus novedades; estos dos últimos pueden faltar sin romper la ficha. */
 async function traerLaFicha(

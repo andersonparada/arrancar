@@ -150,7 +150,7 @@ export class PrestacionesDeLaPlanillaDrizzle implements PrestacionesDeLaPlanilla
       numero: number;
       tipo: string;
       trabajador_id: string;
-      prestacion: PrestacionAnual;
+      prestacion: PagoYaRestado['prestacion'];
     }>(sql`select * from planilla.pagos_ya_restados_por_otras(${planillaId}::uuid)`);
     return rows.map(({ numero, tipo, trabajador_id: trabajadorId, prestacion }) => ({
       numero,

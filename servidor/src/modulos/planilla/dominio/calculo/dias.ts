@@ -1,5 +1,6 @@
 import { sumarDias } from '../periodos-de-planilla.js';
 import { diasDelRango, estaEnElRango } from './calendario-de-calculo.js';
+import { diasSinGoce } from './dias-de-goce.js';
 import type { ContextoDeCalculo } from './contexto.js';
 import { diasNuevosPorFecha } from './dias-por-fecha.js';
 import { numeroDeTexto } from './dinero.js';
@@ -73,7 +74,9 @@ export function diasDelTramo(tramo: TramoDeCalculo, contexto: ContextoDeCalculo)
   const conGoce = sumaDe(
     ausencias.filter((novedad) => novedad.motivoDeAusencia === 'permiso_con_goce').map(cantidadDe),
   );
-  const delCalendario = contexto.entrada.complementaria ? CERO : mayor(CERO, restar(fraccion(enLaRelacion), bajas));
+  const delCalendario = contexto.entrada.complementaria
+    ? CERO
+    : mayor(CERO, restar(diasSinGoce(tramo, contexto, contexto.convencion), bajas));
   const yaTomadas = delTramo(contexto.entrada.yaPagado.novedades, tramo);
   const porFecha: ReadonlyMap<string, Fraccion> = esJornalero
     ? diasNuevosPorFecha({ pendientes: novedades, yaTomadas }, contexto.entrada.tramos)

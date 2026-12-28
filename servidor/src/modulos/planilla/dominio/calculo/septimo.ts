@@ -3,6 +3,7 @@ import { estaEnElRango, finDeLaSemana, inicioDeLaSemana } from './calendario-de-
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { baseDeLaSemana, pagaSeptimo, type Devengado } from './devengado.js';
 import { acreditadosDeLaSemana, esDescanso } from './dias-acreditados.js';
+import { descansoPagadoPorElGoce } from './dias-de-goce.js';
 import { aEntero, aTexto, entre, fraccion, menor, restar, esMenor, CERO, type Fraccion } from './fraccion.js';
 import { lineaDe, sinLineas, sumarDiasAlTramo, type LineasConDias } from './lineas.js';
 import { numeroDeTexto } from './dinero.js';
@@ -103,6 +104,8 @@ export function calcularSeptimo(contexto: ContextoDeCalculo, devengado: Devengad
   for (const inicio of semanas) {
     const tramo = tramoDeLaFecha(contexto.entrada.tramos, finDeLaSemana(inicio));
     if (tramo === undefined || !pagaSeptimo(tramo.condicion)) continue;
+    // Cada descanso tiene un solo pagador: el que cae en el goce ya lo pagó la planilla de vacaciones.
+    if (descansoPagadoPorElGoce(inicio, contexto)) continue;
     const septimo = septimoDeLaSemana(inicio, devengado, contexto);
     if (septimo === null) continue;
     const { base, acreditados } = septimo;

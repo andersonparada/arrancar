@@ -7,9 +7,10 @@ import {
 } from '../../core/compartido/http/esquemas-comunes.js';
 import { ESTADOS_DE_PLANILLA } from '../dominio/datos-de-planilla.js';
 
-/** Forma de lo que llega al crear una planilla ordinaria; el dominio revisa el período, el grupo y las fechas. */
+/** Forma de lo que llega al crear una planilla ordinaria o de vacaciones; el dominio revisa el período, el grupo y las fechas. */
 export const esquemaPlanilla = z.object({
   grupoDePagoId: idObligatorio(),
+  tipo: z.enum(['ordinaria', 'vacaciones']).optional(),
   desde: fechaObligatoria(),
   hasta: fechaObligatoria(),
   fechaDePago: fechaOpcional(),

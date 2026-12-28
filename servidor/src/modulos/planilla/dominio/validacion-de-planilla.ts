@@ -5,6 +5,16 @@ import { diasDelPeriodo, primerDiaDelMes } from './periodos-de-planilla.js';
 
 const MAXIMO_DE_DIAS_DEL_PERIODO = 31;
 
+/** Las vacaciones se pagan y se devengan el mismo día, y su rango de primeros días cae en un solo mes. */
+function validarDeVacaciones({ desde, hasta, fechaDePago, fechaDeDevengo }: DatosDePlanilla): void {
+  if (primerDiaDelMes(desde) !== primerDiaDelMes(hasta)) {
+    throw new PlanillaInvalida('Los primeros días de goce de una planilla de vacaciones van en un mismo mes.');
+  }
+  if (fechaDeDevengo !== fechaDePago) {
+    throw new PlanillaInvalida('En una planilla de vacaciones la fecha de devengo es la de pago.');
+  }
+}
+
 /** Revisa fechas reales, el largo del período, el mes de IGSS y la coherencia entre tipo y planilla que complementa. */
 export function validarDatosDePlanilla(datos: DatosDePlanilla): void {
   const fechas = [datos.desde, datos.hasta, datos.fechaDePago, datos.fechaDeDevengo, datos.mesDeSeguridadSocial];
@@ -24,6 +34,7 @@ export function validarDatosDePlanilla(datos: DatosDePlanilla): void {
       'Solo una complementaria indica la planilla que completa, y toda complementaria la indica.',
     );
   }
+  if (datos.tipo === 'vacaciones') validarDeVacaciones(datos);
 }
 
 /** Lo que tiene una planilla recién creada: borrador, sin quien calcule, apruebe o anule, y con los totales en cero. */

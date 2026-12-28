@@ -1,0 +1,2 @@
+ALTER TABLE "planilla"."lineas_de_recibo" DROP CONSTRAINT "lineas_de_recibo_fecha_de_complemento";--> statement-breakpoint
+ALTER TABLE "planilla"."lineas_de_recibo" ADD CONSTRAINT "lineas_de_recibo_fecha_de_complemento" CHECK ("planilla"."lineas_de_recibo"."fecha" is null or ("planilla"."lineas_de_recibo"."naturaleza" in ('salario_ordinario', 'bonificacion_incentivo') and "planilla"."lineas_de_recibo"."origen" in ('sistema', 'ajuste_manual')));

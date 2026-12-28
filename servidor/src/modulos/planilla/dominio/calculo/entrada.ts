@@ -10,6 +10,7 @@ import type { Afectaciones, Naturaleza, TipoDeConcepto } from '../naturalezas.js
 import type { ClaseDeDescuento, FormaDeDescuento, MedidaEnLaLiquidacion } from '../datos-de-descuento.js';
 import type { ActividadDeSalarioMinimo } from '../salario-minimo.js';
 import type { YaPagado } from './ya-pagado.js';
+import type { Fraccion } from './fraccion.js';
 
 /**
  * Todo lo que el motor necesita para calcular un recibo, ya leído y puesto en datos planos (el dominio no consulta
@@ -284,4 +285,9 @@ export interface EntradaDeCalculo {
    * tienen sin confirmar (§43.5). Sin ellas se mide solo con las que se calculan.
    */
   ordenesDeEmbargo?: readonly OrdenParaMedir[];
+  /**
+   * Los días de goce de vacaciones que se pagan aparte, del período y de los días previos, con el salario de un día de su
+   * goce (CT art. 134). Un goce «con su sueldo» no está: esos días los paga esta planilla.
+   */
+  goces?: ReadonlyMap<string, Fraccion>;
 }

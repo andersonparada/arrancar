@@ -63,6 +63,8 @@ interface DatosParaArmar {
   conceptos: readonly ConceptoDeCalculo[];
   configuracion: ConfiguracionDeCalculo;
   diasDeLaMismaSuspension: number;
+  /** Los días de goce de cada persona que la planilla no paga. */
+  goces?: ReadonlyMap<string, EntradaDeCalculo['goces']>;
 }
 
 /** Lo leído una sola vez para toda la planilla, más los mínimos que se van buscando. */
@@ -160,6 +162,7 @@ export class ArmadorDeEntradas {
       localidadSinDepartamento: persona.departamentoCodigo === null,
       aplicadoEnElMes: acumulado?.aplicadoEnElMes ?? new Map(),
       ...descuentosDe(contexto, persona.trabajadorId),
+      goces: datos.goces?.get(persona.trabajadorId),
     };
   }
 

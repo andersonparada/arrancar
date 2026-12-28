@@ -39,6 +39,7 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
       .select({
         trabajadorId: recibos.trabajadorId,
         relacionId: recibos.relacionId,
+        periodoDesde: recibos.periodoDesde,
         numero: recibos.numero,
         anio: recibos.anio,
       })

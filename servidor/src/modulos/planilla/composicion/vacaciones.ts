@@ -1,8 +1,15 @@
+import {
+  CalculadorDeVacaciones,
+  type DependenciasDelCalculadorDeVacaciones,
+} from '../aplicacion/calculador-de-vacaciones.js';
+import { GocesDelCalculo } from '../aplicacion/goces-del-calculo.js';
+import { LectorDeAcumuladosDrizzle } from '../infraestructura/persistencia/lector-de-acumulados.drizzle.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { CalendarioDelGoceDeLaPersona } from '../aplicacion/calendario-del-goce.js';
 import { CalcularGoce } from '../aplicacion/casos-uso/vacaciones/calcular-goce.js';
 import { RegistrarGoce } from '../aplicacion/casos-uso/vacaciones/registrar-goce.js';
 import { PreparadorDeGoce } from '../aplicacion/preparador-de-goce.js';
+import { ValoradorDelGoce } from '../aplicacion/valorador-del-goce.js';
 import { rutasDeVacaciones } from '../http/vacaciones.rutas.js';
 import { ConsultasDeDiasDrizzle } from '../infraestructura/persistencia/consultas-de-dias.drizzle.js';
 import { ConsultasDeGocesDrizzle } from '../infraestructura/persistencia/consultas-de-goces.drizzle.js';
@@ -16,21 +23,39 @@ import { PoliticasDeFiniquitoEnConfiguracion } from '../infraestructura/politica
 import { PoliticasDeGoceEnConfiguracion } from '../infraestructura/politicas-de-goce-en-configuracion.js';
 import { calendarioLaboralDePlanilla, lectorDeCifras } from './cifras.js';
 
-function preparadorDeGoce() {
-  const consultasDeDias = new ConsultasDeDiasDrizzle();
-  return new PreparadorDeGoce({
+function valoradorDelGoce() {
+  return new ValoradorDelGoce({
     consultas: new ConsultasDeNovedadesDrizzle(),
     relaciones: new LectorDeRelacionDeLaPersonaDrizzle(),
     historial: new LectorDeHistorialDeFiniquitoDrizzle(),
     politicas: new PoliticasDeFiniquitoEnConfiguracion(),
     politicasDeGoce: new PoliticasDeGoceEnConfiguracion(),
     cifras: lectorDeCifras,
+    departamentos: new DepartamentosDeLocalidadesDrizzle(),
+  });
+}
+
+type ComunDelCalculo = Omit<DependenciasDelCalculadorDeVacaciones, 'goces' | 'valorador' | 'acumulados'>;
+
+/** Lo que el cálculo de las planillas necesita de los goces: los días que la ordinaria salta y la planilla que los paga. */
+export function calculoDeGoces(comun: ComunDelCalculo) {
+  const goces = new ConsultasDeGocesDrizzle();
+  const valorador = valoradorDelGoce();
+  return {
+    goces: new GocesDelCalculo({ goces, valorador }),
+    vacaciones: new CalculadorDeVacaciones({ ...comun, goces, valorador, acumulados: new LectorDeAcumuladosDrizzle() }),
+  };
+}
+
+function preparadorDeGoce() {
+  return new PreparadorDeGoce({
+    valorador: valoradorDelGoce(),
+    politicasDeGoce: new PoliticasDeGoceEnConfiguracion(),
     calendario: new CalendarioDelGoceDeLaPersona({
       calendario: calendarioLaboralDePlanilla,
       fiestas: new LectorDeFiestasDrizzle(),
-      consultas: consultasDeDias,
+      consultas: new ConsultasDeDiasDrizzle(),
     }),
-    departamentos: new DepartamentosDeLocalidadesDrizzle(),
     goces: new ConsultasDeGocesDrizzle(),
   });
 }
@@ -46,8 +71,6 @@ export function rutasDelGoceDeVacaciones() {
       preparador,
       novedades: new RepositorioDeNovedadesDrizzle(),
       consultas: new ConsultasDeNovedadesDrizzle(),
-      // GOCE-1b agrega «planilla» y «ya_pagado»: hasta entonces la ordinaria no salta los días del goce.
-      pagosDisponibles: ['con_su_sueldo'],
     }),
   });
 }

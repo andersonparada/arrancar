@@ -38,6 +38,7 @@ export interface ReciboParaGuardar {
 export interface NumeracionDeRecibo extends NumeracionDePlanilla {
   trabajadorId: string;
   relacionId: string;
+  periodoDesde: string;
 }
 
 export interface ReciboConLineas {

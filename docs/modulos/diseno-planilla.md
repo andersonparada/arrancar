@@ -1102,6 +1102,7 @@ bono 14), `promedio_ultimos_6_meses`, `dias_de_vacaciones_pendientes numeric(5,2
 ### 5.23 Reservadas para fase 2
 
 `periodos_de_vacaciones`, `goces_de_vacaciones`, `finiquitos`, `tramos_isr`, `proyecciones_isr`. No se crean en fase 1.
+`goces_de_vacaciones` ya no se creará: el goce es una novedad de ausencia con motivo «vacaciones» (GOCE-1a).
 
 ### 5.24 Privilegios (`restricciones-de-planilla.ts`)
 
@@ -1247,9 +1248,9 @@ eventos del core no se lee por ninguna ruta general (S13).
 **[C2] Sin doble cargo de prestaciones.** El motor provisiona cada mes contra gasto; si al pagar el aguinaldo se cargara
 otra vez el gasto, quedaría dos veces. Por eso: (1) la regla de Contabilidad para las naturalezas con `cancela_provision`
 carga `provision_*` hasta el saldo del auxiliar del trabajador y el exceso al gasto o costo de su destino (el defecto, si
-sobra provisión, se queda para el ajuste del cierre); (2) el sueldo del trabajador mensual durante sus días de goce se
-registra con la naturaleza `vacaciones_gozadas` (la planilla parte los días del período entre `salario_ordinario` y
-`vacaciones_gozadas` con una novedad de goce), así la misma regla lo carga contra la provisión, sin reclasificar a mano;
+sobra provisión, se queda para el ajuste del cierre); (2) lo de los días de goce se registra con la
+naturaleza `vacaciones_gozadas` en la planilla de tipo `vacaciones`, y la ordinaria no paga esos días (GOCE-1b): el sueldo
+queda dividido entre dos planillas y la misma regla carga la provisión, sin reclasificar a mano;
 (3) esta regla entra en **PL-CT de la fase 1**, no en la fase 2: si el módulo sale antes de diciembre, el aguinaldo (50 %
 en diciembre, Decreto 76-78) se paga con una complementaria y un concepto manual de naturaleza `aguinaldo` (P-3). PL-CT lo
 prueba con un caso de provisión parcial.
@@ -1557,7 +1558,8 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **ENERO-3** | **Hecho (2026-12-28).** Vacaciones del finiquito con días suspendidos. Ver «ENERO-3 hecho» | backend y frontend | ENERO-2 | — |
 | **GOCE-0** | **Hecho (2026-12-28).** Días de vacaciones ya gozados por adelantado en el saldo inicial (pantalla, Excel, constancia y resta en el finiquito). **Antes del primer día.** Ver «GOCE-0 hecho» | backend y frontend | ENERO-3 | — |
 | **GOCE-1a** | **Hecho (2026-12-28).** Datos, dominio, finiquito y las rutas de calcular y registrar el goce; por ahora solo «con su sueldo». Ver «GOCE-1a hecho» | backend | GOCE-0 | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
-| GOCE-1b · GOCE-2 | **Pendientes.** Planilla propia del goce, ordinaria que salta sus días, provisión, pantallas y constancia (antes del primer goce y del primer finiquito de quien haya gozado) · correcciones, reporte de saldos y avisos (después de arrancar) | backend y frontend | GOCE-0 | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
+| **GOCE-1b** | **Hecho (2026-12-28).** Planilla de vacaciones (el pago), ordinaria que salta los días del goce, «planilla» y «ya pagado», avisos y cuadratura. Ver «GOCE-1b hecho» | backend | GOCE-1a | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
+| Pantallas del goce · GOCE-2 | **Pendientes.** Pantallas y constancia (antes del primer goce) · correcciones, reporte de saldos y avisos (después de arrancar) | backend y frontend | GOCE-0 | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
 | PL-20c-1 · PL-20c-2 · PL-20d | Planilla de Bono 14, servidor (abril) y pantalla (mayo) · aguinaldo por mitades, período en la provisión y liberación del sobrante (antes de noviembre) | varios | PL-20b | ídem |
 
 **ISR-MES (2026-12-26): cuatro restos de «Corregir el pago», con el dictamen del contador.** Decisiones:
@@ -17636,6 +17638,52 @@ día del goce, saca sus fechas de la ventana (G) y no baja del salario mínimo. 
 y constancia con firma o huella (hasta entonces, constancia en papel); «bajar el mínimo con motivo» no se ofrece; devolver
 días de «ya pagado» (GOCE-2).
 
+### GOCE-1b hecho (2026-12-28)
+
+**Qué quedó.** La planilla de tipo `vacaciones` se crea con `tipo: 'vacaciones'` (primeros días de goce de un mismo mes),
+con fecha de pago la víspera del primer día del rango, devengo igual al pago y mes del IGSS el de ese pago. Calcula un recibo
+por goce (período = sus días): una línea de vacaciones por tramo de diario, la bonificación por mes con el tope de cada uno
+(la fecha de la línea dice el mes), cuotas, aportes, provisiones y embargos; sin sueldo, ISR fijo, préstamos ni anticipos.
+La ordinaria y la complementaria saltan los días de un goce «planilla» o «ya pagado»: bajan el sueldo y los asuetos de esos
+días, el descanso que cae en el goce no se vuelve a pagar y la semana mixta promedia lo gozado. Se admiten las tres formas de
+pago. Migraciones `0196` y `0197`.
+
+**Decisiones.**
+
+- «Ya pagado» pide escribir en observaciones cuándo y con qué se pagó.
+- Un goce que no es «con su sueldo» no se registra ni se anula con una ordinaria **calculada** sobre sus días (vuelve a
+  borrador). Con la ordinaria **aprobada**, a sueldo fijo solo cabe «con su sueldo»; a jornal o destajo se registra con aviso.
+- Una planilla de vacaciones que no ve a todos sus goces por alcance no se calcula (`planilla_fuera_de_alcance`).
+- La planilla de vacaciones no exige el período del grupo, ni los días de cuadrilla, ni los días al día, ni reparte jornadas.
+- El ajuste a mano recalcula solo lo que depende de las líneas; no vuelve a completar el mínimo (ya va en el diario).
+- El certificado de trabajo suma al último período lo ordinario de los goces que lo tocan, por días.
+- La cuadratura avisa cuántas personas y días «con su sueldo» no se cargaron a la provisión, sin montos.
+- La provisión de vacaciones se carga por las líneas del recibo (`vacaciones_gozadas`), como la de cualquier prestación.
+
+**Sitios que preguntan por el tipo de planilla, revisados.**
+
+- Cambiados: `calculador-de-planilla` (elige el calculador), `calcular-planilla` (días de cuadrilla y numeración por persona y
+  primer día), `jornadas-al-aprobar` y `aprobar-planilla` (sin jornadas ni días al día), `datos-del-evento` (tipo del evento y
+  glosa), `crear-planilla`, `validacion-de-planilla`, `datos-de-planilla` (tipos activos), `consultas-del-certificado`,
+  `lineas-de-recibo.restricciones` (fecha en la bonificación), SQL `aplicado_en_el_mes` (mes de la línea en vacaciones) y
+  `pagos_ya_restados_por_otras` (no se anula un goce que un finiquito aprobado restó). En el cliente, la ficha, la carga de
+  jornadas y el trabajo en descanso (`pagaDiasTrabajados`).
+- Sin cambio porque solo tratan de finiquito: `preparador-de-novedades`, `registrar-novedades`, `cierre-de-descuentos`,
+  `ajustar-linea` (plan del descuento), `recibos-y-ficha`, `generar-constancias-de-liquidacion`, `uso-de-planilla`,
+  `consultas-de-correccion`, `consultas-de-devoluciones`, `consultas-de-recibos`, `relaciones-ya-liquidadas`,
+  `derivados-de-relaciones`, `repositorio-de-descuentos`, `retenciones`, `personas-de-contingencia`, `reportes-de-dinero`,
+  `recibos.restricciones` y las funciones de finiquito.
+- Sin cambio porque solo tratan de ordinaria o complementaria y una de vacaciones no debe entrar:
+  `consultas-de-planillas` (ordinaria que se cruza), `planillas.restricciones`, `lector-de-ordinario-de-la-ventana`,
+  `reportes-de-contingencia` (días sin completar), `revision-de-la-planilla` (días sin anotar),
+  `dominio/planilla` (complementar), `dependencias-de-planillas`, `tramos-cubiertos`, `armador-de-entradas`, `lector-de-acumulados`,
+  `lector-de-personas-de-calculo` y `novedades-de-calculo`.
+- El libro de salarios y los acumulados suman sus líneas como las de cualquier recibo.
+
+**Pendientes.** Pantallas (crear la planilla de vacaciones, registrar el goce) y constancia; editar la fecha de pago de un
+borrador (hoy no hay edición: se descarta y se crea otra); la prueba contable del caso 7 con saldo de provisión sembrado;
+`con_su_sueldo` contra la provisión y devolver días de «ya pagado» (GOCE-2).
+
 ### ENERO-3 hecho (2026-12-28)
 
 Dictamen del abogado laboral. Cifras y detalle en `planes-2026-12-26/restos/ENERO-2027.md`.
@@ -17647,9 +17695,8 @@ Dictamen del abogado laboral. Cifras y detalle en `planes-2026-12-26/restos/ENER
 - El recibo que cruza el borde de la ventana o del período se reparte entre sus días con salario, no entre los calendario.
 - La pantalla y la constancia (texto versión 3) dicen los días suspendidos en las tres prestaciones. Migración `0190` de Planilla.
 
-**Pendientes.** Antes del primer finiquito del primer cliente, paso propio: la novedad de goce (B3) con fecha y días, que los
-saque de la ventana y los reste del derecho (hoy baja el promedio, Q291.67 a Q145.83, y los días se vuelven a pagar; mientras
-tanto se ajusta la línea a mano); no existe el aviso del art. 69 al terminar a quien está suspendido; la ventana de 3
+**Pendientes.** La novedad de goce (B3) quedó hecha en GOCE-1a y GOCE-1b: saca sus fechas de la ventana y las resta del
+derecho. Siguen: no existe el aviso del art. 69 al terminar a quien está suspendido; la ventana de 3
 meses toma un día de más cuando el fin es el último día de ciertos meses.
 
 ### ENERO-2 hecho (2026-12-28)

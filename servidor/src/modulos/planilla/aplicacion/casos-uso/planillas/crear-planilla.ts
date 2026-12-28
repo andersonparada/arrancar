@@ -6,6 +6,7 @@ import {
   esPeriodoDelGrupo,
   esPrimerPeriodoDesdeElInicio,
   primerDiaDelMes,
+  sumarDias,
 } from '../../../dominio/periodos-de-planilla.js';
 import type { GrupoDePago } from '../../../dominio/grupo-de-pago.js';
 import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
@@ -33,12 +34,28 @@ function datosDeOrdinaria(solicitud: SolicitudDePlanilla, localidadId: string | 
   };
 }
 
+/**
+ * Una planilla de vacaciones se paga antes de salir (CT art. 134): por omisión, la víspera del primer día. Devengo y pago
+ * son el mismo día, y al IGSS se declara en el mes en que se paga (Acuerdo 1421, art. 9).
+ */
+function datosDeVacaciones(solicitud: SolicitudDePlanilla, localidadId: string | null): DatosDePlanilla {
+  const fechaDePago = solicitud.fechaDePago ?? sumarDias(solicitud.desde, -1);
+  return {
+    ...datosDeOrdinaria(solicitud, localidadId),
+    tipo: 'vacaciones',
+    fechaDePago,
+    fechaDeDevengo: fechaDePago,
+    mesDeSeguridadSocial: solicitud.mesDeSeguridadSocial ?? primerDiaDelMes(fechaDePago),
+  };
+}
+
 export class CrearPlanilla {
   constructor(private readonly dependencias: DependenciasDePlanillas & { cargaInicial: CargaInicial }) {}
 
   /**
    * Crea una planilla ordinaria en borrador para un período completo del grupo de pago (o, la primera, desde el día de
-   * inicio de la empresa), con su número correlativo por empresa y año. Todavía no tiene recibos: el cálculo los crea.
+   * inicio de la empresa), o una de vacaciones para los goces que empiezan en un rango del mismo mes, con su número
+   * correlativo por empresa y año. Todavía no tiene recibos: el cálculo los crea.
    * @throws RecursoNoEncontrado si el grupo no existe o el usuario no lo ve.
    * @throws GrupoDePagoInactivo, PeriodoFueraDelGrupo, PlanillaInvalida o PlanillaYaExiste si no cumple las reglas.
    */
@@ -47,9 +64,7 @@ export class CrearPlanilla {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const grupo = (await grupoExistente(grupos, solicitud.grupoDePagoId)).instantanea();
       if (!grupo.activo) throw new GrupoDePagoInactivo();
-      const datos = datosDeOrdinaria(solicitud, grupo.localidadId);
-      await this.exigirPeriodo(operador, grupo, datos);
-      if (await consultas.hayOrdinariaQueSeCruza(grupo.id.valor, datos)) throw new PlanillaYaExiste();
+      const datos = await this.datos(operador, grupo, solicitud);
       const planilla = Planilla.crear(Identificador.desde(operador.empresaId), {
         datos,
         numeracion: await this.numerar(datos.hasta),
@@ -57,6 +72,19 @@ export class CrearPlanilla {
       await planillas.agregar(planilla);
       return proyectarMontosDePlanilla(await consultas.obtener(planilla.id.valor), vista);
     });
+  }
+
+  /** Los datos de la ordinaria, con su período del grupo, o los de la de vacaciones, cuyo rango es libre. */
+  private async datos(
+    operador: Operador,
+    grupo: Readonly<ReturnType<GrupoDePago['instantanea']>>,
+    solicitud: SolicitudDePlanilla,
+  ): Promise<DatosDePlanilla> {
+    if (solicitud.tipo === 'vacaciones') return datosDeVacaciones(solicitud, grupo.localidadId);
+    const datos = datosDeOrdinaria(solicitud, grupo.localidadId);
+    await this.exigirPeriodo(operador, grupo, datos);
+    if (await this.dependencias.consultas.hayOrdinariaQueSeCruza(grupo.id.valor, datos)) throw new PlanillaYaExiste();
+    return datos;
   }
 
   /** @throws PeriodoFueraDelGrupo si no es un período del grupo ni el primero desde el inicio de la empresa. */

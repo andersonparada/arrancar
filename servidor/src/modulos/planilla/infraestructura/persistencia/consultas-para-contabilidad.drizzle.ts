@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, isNull, lte } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, lte, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
@@ -35,6 +35,13 @@ export class ConsultasParaContabilidadDrizzle implements ConsultasParaContabilid
       .select({ id: localidades.id, nombre: localidades.nombre, activo: localidades.activo })
       .from(localidades)
       .orderBy(asc(localidades.nombre));
+  }
+
+  async vacacionesConSuSueldo(al: string): Promise<{ personas: number; dias: number }> {
+    const { rows } = await transaccionEnCurso().execute<{ personas: number; dias: string }>(
+      sql`select personas, dias::text as dias from planilla.goces_con_su_sueldo(${al}::date)`,
+    );
+    return { personas: rows[0]?.personas ?? 0, dias: Number(rows[0]?.dias ?? 0) };
   }
 
   async retencionesSinBeneficiario(al: string): Promise<number> {
