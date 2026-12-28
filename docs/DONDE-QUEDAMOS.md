@@ -19,7 +19,8 @@ decisiones e investigación con Opus).
   A quien entra a media semana se le paga lo devengado entre 6, como hoy.
 - **En marcha** (`bono-14-c1.js`): PL-20c-1, servidor de la planilla de Bono 14 (`t_pl20c1`), y QA-12, el séptimo con falta en el navegador. Al
   aprobarse QA-12: suite s76 y publicar SEP-1.
-- **Después:** PL-20c-2 (pantalla del Bono 14), camadas (C), H3 a H6 y diseño de GA-2.
+- **En marcha** (`gan-camadas.js`): camadas de cerda, servidor (`t_ganc`) y pantallas (`t_ganct`), C1 a C3 de `planes-2026-12-26/GAN-HC.md`.
+- **Después:** PL-20c-2 (pantalla del Bono 14), H3 a H6 y diseño de GA-2.
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
