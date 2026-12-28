@@ -89,7 +89,7 @@ const opcionesDeGrupo = computed(() =>
           tipo="date"
           :ayuda="
             deVacaciones
-              ? 'Si la deja vacía, la víspera del primer día.'
+              ? 'Si la deja vacía, el último día hábil antes de salir.'
               : 'Si la deja vacía, se paga al terminar el período.'
           "
           :error="errores.fechaDePago"
@@ -98,7 +98,9 @@ const opcionesDeGrupo = computed(() =>
           v-model="edicion.mesDeSeguridadSocial"
           etiqueta="Mes del IGSS"
           tipo="date"
-          ayuda="Primer día del mes en que se declara."
+          :ayuda="
+            deVacaciones ? 'Si lo deja vacío, el mes de la fecha de pago.' : 'Primer día del mes en que se declara.'
+          "
           :error="errores.mesDeSeguridadSocial"
         />
       </div>

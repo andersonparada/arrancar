@@ -99,6 +99,8 @@ export class ApiNovedades {
     motivo?: 'vacaciones';
     /** Solo lo que dura hasta esta fecha o más: con `hasta`, lo que se cruza con un período. */
     terminaDesde?: string;
+    /** Solo lo registrado hasta ese momento (ISO). */
+    registradasHasta?: string;
   }) {
     return this.http.obtener<Novedad[]>(RUTA, { ...filtro });
   }

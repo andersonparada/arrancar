@@ -34,6 +34,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.ordinarias_que_saltaron_el_goce(uuid)',
   'planilla.finiquitos_del_goce(uuid,date)',
   'planilla.planillas_citadas(uuid[])',
+  'planilla.complementarias_sin_aprobar(uuid[])',
   'planilla.ordinarias_del_goce(uuid,date,date)',
   'planilla.goce_ya_liquidado(uuid,date)',
   'planilla.retenido_sobre_el_total(uuid)',

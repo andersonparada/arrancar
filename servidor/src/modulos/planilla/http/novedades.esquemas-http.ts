@@ -43,6 +43,8 @@ export const esquemaConsultaDeNovedades = z.object({
   motivo: z.literal('vacaciones').optional(),
   /** Solo lo que dura hasta esta fecha o más: con `hasta`, lo que se cruza con un período. */
   terminaDesde: fechaObligatoria().optional(),
+  /** Solo lo registrado hasta ese momento: lo que alcanzó a ver una planilla calculada entonces. */
+  registradasHasta: z.iso.datetime().optional(),
 });
 
 export type LoteDeNovedadesSolicitado = z.infer<typeof esquemaLoteDeNovedades>;

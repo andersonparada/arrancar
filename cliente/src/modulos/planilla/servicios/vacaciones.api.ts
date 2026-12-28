@@ -46,7 +46,7 @@ export type GoceRegistrado = GoceCalculado & { novedadId: string };
 
 /** Lo que hay que deshacer, en orden, antes de poder anular un goce. */
 export interface PasoParaAnular {
-  accion: 'anular_pagos' | 'anular_planilla' | 'volver_a_borrador';
+  accion: 'descartar_planilla' | 'anular_pagos' | 'anular_planilla' | 'volver_a_borrador';
   /** Sin `id`, quien mira no alcanza a ver la planilla. */
   planilla: { id: string | null; numero: number; anio: number | null; tipo: TipoDePlanilla | null };
 }

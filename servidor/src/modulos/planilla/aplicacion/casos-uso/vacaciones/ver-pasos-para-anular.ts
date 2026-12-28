@@ -49,7 +49,20 @@ export class VerPasosParaAnularElGoce {
     const tomo = goce.planillaId && suya && suya.estado !== 'calculada' ? goce.planillaId : null;
     const restaron = tomo ? await prestaciones.yaRestadosPorOtras(tomo) : [];
     const saltaron = goce.pagoDeVacaciones === 'con_su_sueldo' ? [] : await goces.queSaltaron(goce.id);
-    return planillas.citadas([...new Set([...restaron, ...saltaron].map(({ planillaId }) => planillaId))]);
+    const citadas = await planillas.citadas([
+      ...new Set([...restaron, ...saltaron].map(({ planillaId }) => planillaId)),
+    ]);
+    return this.conSuComplementaria(citadas);
+  }
+
+  /** A quien no ve la planilla no le sale su id, así que tampoco se busca su complementaria: el servidor la nombra al anular. */
+  private async conSuComplementaria(citadas: PlanillaQueEstorba[]): Promise<PlanillaQueEstorba[]> {
+    const ids = citadas.flatMap(({ id }) => (id ? [id] : []));
+    const pendientes = await this.dependencias.planillas.complementariasSinAprobar(ids);
+    return citadas.map((planilla) => {
+      const suya = planilla.id ? pendientes.get(planilla.id) : undefined;
+      return suya ? { ...planilla, complementariaSinAprobar: suya } : planilla;
+    });
   }
 
   private async calculadasSobre(goce: NovedadDto): Promise<PlanillaQueEstorba[]> {

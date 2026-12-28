@@ -37,12 +37,13 @@ const goce = (cambios: Record<string, unknown> = {}) => ({
   ...cambios,
 });
 
-const planillaDeVacaciones = (desde: string, hasta: string) =>
+const planillaDeVacaciones = (desde: string, hasta: string, datos: object = {}) =>
   cuenta.propietario.post(RUTA_DE_PLANILLAS, {
     grupoDePagoId: escenario.grupoDePagoId,
     tipo: 'vacaciones',
     desde,
     hasta,
+    ...datos,
   });
 
 const calcular = async (planillaId: string) => {
@@ -135,8 +136,8 @@ describe('la planilla de vacaciones', () => {
     expect(respuesta.cuerpo.error?.codigo).toBe('planilla_invalida');
   });
 
-  it('se paga la víspera y se declara en ese mes', async () => {
-    const creada = await planillaDeVacaciones('2026-03-12', '2026-03-31');
+  it('la fecha de pago escrita es la de devengo y da el mes del IGSS', async () => {
+    const creada = await planillaDeVacaciones('2026-03-12', '2026-03-31', { fechaDePago: '2026-03-11' });
 
     expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
     expect(creada.cuerpo).toMatchObject({

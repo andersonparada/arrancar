@@ -8982,3 +8982,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   orden con enlaces; la planilla de la semana avisa quién falta o sale con menos días por vacaciones; en el celular lo que
   se paga y los avisos se ven antes de guardar; período, bonificación y textos corregidos (migración `0210`). Detalle en
   `docs/modulos/diseno-planilla.md`, «VAC-2b hecho».
+- **2026-12-28 — VAC-2c (lo último antes de publicar las vacaciones).** La fecha de pago propuesta es el último día hábil
+  antes de salir (hoy, si ya pasó); ajustar una línea ya no renueva `calculada_en`, con lo que el resto del séptimo no se
+  pierde; el aviso de ausentes no habla de goces posteriores a una planilla aprobada; los pasos para anular ponen antes la
+  complementaria sin aprobar (migración `0211` de Planilla); la hoja de alta pregunta el día de descanso y el de cierre.
+  Detalle en `docs/modulos/planes-2026-12-28/GOCE-DE-VACACIONES.md`, «VAC-2c».

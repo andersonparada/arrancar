@@ -53,4 +53,13 @@ describe('quién falta en la planilla por vacaciones', () => {
       hasta: '2027-01-17',
     });
   });
+
+  it('aprobada, pide solo los goces que ya estaban registrados al calcularla', () => {
+    const calculadaEn = '2027-01-18T10:00:00.000Z';
+
+    for (const estado of ['aprobada', 'pagada'] as const) {
+      expect(filtroDeGoces({ ...planilla, estado, calculadaEn })).toMatchObject({ registradasHasta: calculadaEn });
+    }
+    expect(filtroDeGoces({ ...planilla, calculadaEn })).not.toHaveProperty('registradasHasta');
+  });
 });

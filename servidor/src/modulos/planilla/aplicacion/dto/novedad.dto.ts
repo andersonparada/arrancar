@@ -63,6 +63,8 @@ export interface FiltroDeNovedades {
   motivo?: 'vacaciones';
   /** El último día (la fecha más los días de la ausencia) es este o uno posterior. */
   terminaDesde?: string;
+  /** Registradas en ese momento (ISO) o antes. */
+  registradasHasta?: string;
 }
 
 /** El único lugar donde se decide qué monto y qué precio de una novedad ve cada quien (S6). */

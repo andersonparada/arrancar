@@ -88,18 +88,19 @@ export interface AsuetoDelLugar {
   medioDia: boolean;
 }
 
-/** Los asuetos de todos en esa localidad dentro del período, uno por fecha (manda el de día completo). */
+/** Los asuetos de todos en esa localidad (o los generales, sin localidad) dentro del período, uno por fecha (manda el de día completo). */
 export async function asuetosDelLugar(
   { calendario, fiestas, consultas }: DependenciasDeDescansos,
-  localidadId: string,
+  localidadId: string | null,
   periodo: { desde: string; hasta: string },
 ): Promise<AsuetoDelLugar[]> {
   const anios = [...new Set([anioDe(periodo.desde), anioDe(periodo.hasta)])];
   const deLey: AsuetoDePlanilla[] = [];
   for (const anio of anios) deLey.push(...(await calendario.asuetosDelAnio(anio)));
-  const propios = await consultas.asuetosDeLaEmpresa([localidadId]);
+  const suyas = localidadId === null ? [] : [localidadId];
+  const propios = await consultas.asuetosDeLaEmpresa(suyas);
   const asuetos = asuetosDelDiaDeLaPersona(deLey, {
-    fiestas: await fiestas.activasDe([localidadId]),
+    fiestas: await fiestas.activasDe(suyas),
     deLaEmpresa: propios.filter((a) => a.localidadId === null || a.localidadId === localidadId),
     periodo,
     esMadre: false,

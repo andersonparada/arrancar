@@ -25,6 +25,7 @@ const condicionesDe = (filtro: FiltroDeNovedades) => [
   filtro.hasta === undefined ? undefined : lte(novedades.fecha, filtro.hasta),
   filtro.motivo === undefined ? undefined : eq(novedades.motivoDeAusencia, filtro.motivo),
   filtro.terminaDesde === undefined ? undefined : sql`${ULTIMO_DIA} >= ${filtro.terminaDesde}::date`,
+  filtro.registradasHasta === undefined ? undefined : lte(novedades.creadoEn, new Date(filtro.registradasHasta)),
 ];
 
 export class ConsultasDeNovedadesDrizzle implements ConsultasDeNovedades {
