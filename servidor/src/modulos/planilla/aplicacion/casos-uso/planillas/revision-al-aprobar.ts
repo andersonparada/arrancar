@@ -5,7 +5,10 @@ import {
   MotivoDiasSinAnotarRequerido,
   MotivoSinIgssRequerido,
 } from '../../../dominio/errores-de-planilla.js';
-import { MotivoDePrestacionDeMasRequerido } from '../../../dominio/errores-de-prestacion.js';
+import {
+  MotivoDeDatosIncompletosRequerido,
+  MotivoDePrestacionDeMasRequerido,
+} from '../../../dominio/errores-de-prestacion.js';
 import type { PrestacionDeMas } from '../../prestaciones-de-mas.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
@@ -13,6 +16,7 @@ import type { SolicitudDeAprobacionDto } from '../../dto/recibo.dto.js';
 import type { PoliticaDeAprobacionLeida } from '../../puertos/puertos-de-calculo.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
+import { datosIncompletosDe } from './revision-de-datos-incompletos.js';
 import { personasSinIgssDe } from './revision-sin-igss.js';
 
 /** El salario mínimo es de ley: sin saber cuál toca, no se aprueba. @throws LocalidadSinDepartamentoAlAprobar */
@@ -113,13 +117,39 @@ async function exigirMotivoDePrestacionDeMas(
 }
 
 /**
+ * Con personas calculadas con datos incompletos pide un solo motivo por planilla, si la empresa lo exige. Nadie queda
+ * fuera: lo que falte se paga en un complemento. La lista queda siempre en la auditoría con el motivo.
+ * @throws MotivoDeDatosIncompletosRequerido
+ */
+async function exigirMotivoDeDatosIncompletos(
+  dependencias: Pick<DependenciasDeCalculo, 'consultasDeRecibos' | 'auditoria'>,
+  { planilla, politica, solicitud }: RevisionPorAprobar,
+): Promise<void> {
+  const personas = await datosIncompletosDe(dependencias, planilla);
+  if (personas.length === 0) return;
+  const escrito = motivoValido(solicitud.motivoDatosIncompletos);
+  if (escrito === null && politica.exigirMotivoDatosIncompletos) {
+    throw new MotivoDeDatosIncompletosRequerido(personas.map(({ nombre }) => nombre));
+  }
+  await dependencias.auditoria.registrar({
+    recurso: RECURSO_DE_PLANILLAS,
+    registroId: planilla.id.valor,
+    accion: 'confirmar',
+    anterior: { datosIncompletos: personas, motivo: escrito },
+  });
+}
+
+/**
  * Lo que la revisión detiene al aprobar: un lugar sin departamento, días sin anotar o personas sin IGSS o una prestación de más sin su
  * motivo.
  * @throws LocalidadSinDepartamentoAlAprobar, MotivoDiasSinAnotarRequerido, MotivoSinIgssRequerido o
  * MotivoDePrestacionDeMasRequerido.
  */
 export async function exigirLaRevision(
-  dependencias: Pick<DependenciasDeCalculo, 'aprobacion' | 'revision' | 'auditoria' | 'prestacionesDeMas'>,
+  dependencias: Pick<
+    DependenciasDeCalculo,
+    'aprobacion' | 'revision' | 'auditoria' | 'prestacionesDeMas' | 'consultasDeRecibos'
+  >,
   operador: Operador,
   datos: RevisionPorAprobar,
 ): Promise<void> {
@@ -127,4 +157,5 @@ export async function exigirLaRevision(
   await exigirMotivoDeDiasSinAnotar(dependencias, operador, datos);
   await exigirMotivoSinIgss(dependencias, datos);
   await exigirMotivoDePrestacionDeMas(dependencias, operador, datos);
+  await exigirMotivoDeDatosIncompletos(dependencias, datos);
 }

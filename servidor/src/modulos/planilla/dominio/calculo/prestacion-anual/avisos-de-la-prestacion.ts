@@ -9,7 +9,7 @@ export const AVISOS_DE_DATOS_INCOMPLETOS = {
   dias_suspendidos_sin_declarar: 'Nadie ha declarado sus días suspendidos del período',
 } as const;
 
-export const esAvisoDeDatosIncompletos = ({ codigo }: AvisoDeRecibo): boolean =>
+export const esAvisoDeDatosIncompletos = ({ codigo }: Pick<AvisoDeRecibo, 'codigo'>): boolean =>
   Object.hasOwn(AVISOS_DE_DATOS_INCOMPLETOS, codigo);
 
 /** Lo que de una persona decide qué se le avisa. */

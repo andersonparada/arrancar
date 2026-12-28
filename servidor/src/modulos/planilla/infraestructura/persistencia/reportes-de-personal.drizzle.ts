@@ -23,7 +23,8 @@ export function resumenDelIgss(filtro: FiltroDeReporte): Promise<FilaDeReporte[]
         ${sumaDeLineas('irtra')} as irtra, ${sumaDeLineas('intecap')} as intecap
       from planilla.lineas_de_recibo l where l.recibo_id = r.id
     ) x on true
-    where r.cotiza_igss and ${recibosVigentesEn('pl.mes_de_seguridad_social', filtro)}
+    where r.cotiza_igss and pl.tipo not in ('aguinaldo', 'bono_14')
+      and ${recibosVigentesEn('pl.mes_de_seguridad_social', filtro)}
     group by pl.mes_de_seguridad_social, t.id, te.nombre_mostrar
     order by pl.mes_de_seguridad_social, te.nombre_mostrar`);
 }

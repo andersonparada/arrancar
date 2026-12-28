@@ -20,7 +20,7 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
 import { CalculadorDeFiniquito } from '../aplicacion/calculador-de-finiquito.js';
 import { CalculadorDePrestacionAnual } from '../aplicacion/calculador-de-prestacion-anual.js';
-import { calculoDeLasPersonas, rutasDelResumenDePrestacion } from './prestacion-anual.js';
+import { calculoDeLasPersonas, rutasDeLasPrestacionesAnuales } from './prestacion-anual.js';
 import { CalculadorDeLaPlanilla } from '../aplicacion/calculador-de-planilla.js';
 import { AjustarLinea } from '../aplicacion/casos-uso/planillas/ajustar-linea.js';
 import { AnularPlanilla } from '../aplicacion/casos-uso/planillas/anular-planilla.js';
@@ -87,7 +87,7 @@ export function rutasDeLasPlanillas(): FastifyPluginAsyncZod {
     await app.register(rutasDeNovedadesEnExcelComponidas(planillas));
     await app.register(rutasDeAvisosDelPago());
     await app.register(rutasDelGoceDeVacaciones());
-    await app.register(rutasDelResumenDePrestacion());
+    await app.register(rutasDeLasPrestacionesAnuales(dependencias));
   };
 }
 

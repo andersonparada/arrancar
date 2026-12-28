@@ -87,7 +87,7 @@ export class RegistrarNovedades {
   private async planillaBorrador(planillaId: string | null): Promise<Readonly<PropiedadesDePlanilla> | null> {
     if (planillaId === null) return null;
     const planilla = await planillaExistente(this.dependencias.planillas, planillaId);
-    planilla.exigirBorrador();
+    planilla.exigirBorradorParaNovedades();
     return planilla.instantanea();
   }
 

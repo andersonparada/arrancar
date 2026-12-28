@@ -1,4 +1,5 @@
 import type { AvisoDeRecibo } from '../../dominio/calculo/salida.js';
+import type { ResultadoDelCalculoDeLaPlanilla } from '../casos-uso/planillas/calcular-planilla.js';
 import type { PlanillaDeLaPrestacion } from '../prestacion-anual/puertos.js';
 
 export interface PersonaDelResumenDto {
@@ -41,4 +42,17 @@ export interface ResumenDeLaPrestacionDto {
   registraProvisiones: boolean;
   grupos: GrupoDelResumenDto[];
   fuera: PersonaFueraDto[];
+}
+
+export interface SolicitudDePreparacion {
+  periodo: string;
+  /** Sin ella, el último día hábil hasta el 10 de julio. */
+  fechaDePago?: string | null | undefined;
+}
+
+/** Lo que dejó preparar: cada planilla calculada con lo que respondió su cálculo. */
+export interface PreparacionDeBono14Dto {
+  planillas: ResultadoDelCalculoDeLaPlanilla[];
+  /** Los nombres de los grupos cuya gente el usuario no ve completa. */
+  gruposFueraDeAlcance: string[];
 }

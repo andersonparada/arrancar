@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { JornadasSinRepartir, RepartoSinCalcular } from '../../../dominio/cuadrillas/errores-de-jornada.js';
+import { pagaDias } from '../../../dominio/datos-de-planilla.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
@@ -16,7 +17,7 @@ export async function exigirJornadasRepartidas(
   operador: Operador,
   { planilla, motivo }: { planilla: Readonly<PropiedadesDePlanilla>; motivo?: string | null },
 ): Promise<void> {
-  if (planilla.tipo === 'finiquito' || planilla.tipo === 'vacaciones') return;
+  if (!pagaDias(planilla.tipo)) return;
   const planillaId = planilla.id.valor;
   const pendientes = await jornadas.pendientes(planillaId);
   const sinCalcular = pendientes.filter((j) => j.pendiente === 'sin_calcular');

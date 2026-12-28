@@ -95,3 +95,23 @@ export class SeptimoCompletadoEnComplementaria extends ReglaDeNegocioInfringida 
     );
   }
 }
+
+/** La planilla de una prestación anual paga solo lo que falta del período: nada se le registra aparte. */
+export class NovedadNoAdmitidaEnPrestacion extends ReglaDeNegocioInfringida {
+  readonly codigo = 'novedad_no_admitida_en_prestacion';
+
+  constructor() {
+    super('La planilla de Bono 14 no admite novedades: regístrelas en la planilla ordinaria del período.');
+  }
+}
+
+/** A alguien de la planilla le puede faltar parte de su cifra: aprobar pide decir por qué se aprueba así. */
+export class MotivoDeDatosIncompletosRequerido extends DatoInvalido {
+  readonly codigo = 'motivo_de_datos_incompletos_requerido';
+
+  constructor(nombres: readonly string[]) {
+    super(
+      `${nombres.join(', ')}: calculado con los datos disponibles. Escriba por qué aprueba así (de 10 a 300 caracteres).`,
+    );
+  }
+}

@@ -89,6 +89,14 @@ export class ControlDeLoPagado {
     if (gozados.length > 0) throw new VacacionesPorRecalcular(await this.nombresDe(gozados));
   }
 
+  /** Lo más que se puede pagar de la prestación a una relación en la planilla: lo calculado menos lo ya pagado. */
+  async topeDeLaPrestacion(planillaId: string, relacionId: string): Promise<number> {
+    const computos = await this.dependencias.prestaciones.computos(planillaId);
+    return computos
+      .filter((computo) => computo.relacionId === relacionId)
+      .reduce((suma, { calculado, yaPagado }) => suma + Math.max(calculado - yaPagado, 0), 0);
+  }
+
   /** Anular una ordinaria cuyo séptimo completó una planilla de vacaciones solo avisa: al rehacerla se completa. */
   async avisosAlAnular(planillaId: string): Promise<AvisoDePago[]> {
     if (!(await this.dependencias.prestaciones.septimoCompletadoEnVacaciones(planillaId))) return [];

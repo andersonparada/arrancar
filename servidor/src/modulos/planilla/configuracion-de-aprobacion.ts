@@ -68,6 +68,16 @@ export const configuracionDeAprobacion: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.aprobacion.exigir_motivo_datos_incompletos',
+    descripcion:
+      'Si al aprobar una planilla de Bono 14 con personas calculadas con datos incompletos (falta su salario anterior, una planilla ordinaria o declarar sus días suspendidos) hay que escribir un motivo. Apagada, se avisa igual y la lista queda en la auditoría.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.aprobacion.tolerancia_prestacion_de_mas',
     descripcion:
       'Qué porcentaje de lo que corresponde de aguinaldo o Bono 14 se puede pagar de más sin escribir un motivo (de 0 a 2), con mínimo de Q1.00 y máximo de Q15.00. Con 0, un centavo de más lo pide.',

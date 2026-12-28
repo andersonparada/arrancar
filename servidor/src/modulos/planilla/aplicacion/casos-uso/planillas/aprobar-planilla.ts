@@ -3,6 +3,7 @@ import { FiniquitoConReintegroPorPagar } from '../../../dominio/errores-de-reint
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { decidirAprobacion, type HallazgosDeLosRecibos } from '../../../dominio/aprobacion-de-planilla.js';
 import type { ConteoDeHallazgos } from '../../puertos/puertos-de-recibos.js';
+import { pagaDias } from '../../../dominio/datos-de-planilla.js';
 import type { Planilla, PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import { avisosDeSiembrasCerradas } from '../../../dominio/avisos-de-siembras-cerradas.js';
 import { avisosDeRetencionesSinBeneficiario } from '../../../dominio/retenciones-sin-beneficiario.js';
@@ -107,7 +108,7 @@ export class AprobarPlanilla {
     planilla.exigirCalculada();
     await this.dependencias.loPagado.bloquearPersonas(planilla.id.valor);
     await exigirOriginalVigente(this.dependencias.planillas, planilla.instantanea());
-    await exigirMesDeIgssAbierto(this.dependencias.aprobacion, planilla.instantanea().mesDeSeguridadSocial);
+    await exigirMesDeIgssAbierto(this.dependencias.aprobacion, planilla.instantanea());
     await exigirAlcanceCompleto(this.dependencias.aprobacion, planilla.id.valor);
     await this.dependencias.loPagado.exigirAlDia(operador, planillaParaLeerDe(planilla.instantanea()));
     // Antes que el cambio de descuentos: registrar un reintegro también los cambia y este mensaje dice qué hacer.
@@ -169,6 +170,11 @@ export class AprobarPlanilla {
     return exigirPeriodoAbierto(this.dependencias.periodos, { operador, fecha });
   }
 
+  /** El finiquito también revisa los días: los de quien liquida. */
+  private async exigirDias(operador: Operador, { id, tipo }: Readonly<PropiedadesDePlanilla>): Promise<void> {
+    if (pagaDias(tipo) || tipo === 'finiquito') await exigirDiasAlDia(this.dependencias, operador, id.valor);
+  }
+
   private async decidir(
     operador: Operador,
     planilla: Readonly<PropiedadesDePlanilla>,
@@ -177,7 +183,7 @@ export class AprobarPlanilla {
     const { motivoJornadasSinRepartir: motivo } = solicitud;
     await exigirJornadasRepartidas(this.dependencias, operador, { planilla, motivo });
     const { politicas, aprobacion } = this.dependencias;
-    if (planilla.tipo !== 'vacaciones') await exigirDiasAlDia(this.dependencias, operador, planilla.id.valor);
+    await this.exigirDias(operador, planilla);
     const politica = await politicas.paraAprobar(operador);
     await exigirLaRevision(this.dependencias, operador, { planilla, politica, solicitud });
     if (politica.exigirPeriodoAbierto) await this.exigirPeriodo(operador, planilla);

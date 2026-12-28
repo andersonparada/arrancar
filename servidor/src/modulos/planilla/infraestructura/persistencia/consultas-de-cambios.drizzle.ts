@@ -68,6 +68,8 @@ export class ConsultasDeCambiosDrizzle implements ConsultasDeCambios {
       .where(
         and(
           eq(planillas.grupoDePagoId, grupoDePagoId),
+          // Una especial no paga sueldos: lo que cambió desde la última que sí los pagó sigue sin revisarse.
+          inArray(planillas.tipo, ['ordinaria', 'complementaria']),
           ne(planillas.id, planillaId),
           inArray(planillas.estado, ['aprobada', 'pagada']),
         ),

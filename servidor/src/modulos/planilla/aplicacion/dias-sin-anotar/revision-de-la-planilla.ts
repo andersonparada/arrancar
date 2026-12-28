@@ -1,5 +1,6 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { Reloj } from '../../../core/compartido/aplicacion/reloj.js';
+import { esDePrestacionAnual } from '../../dominio/datos-de-planilla.js';
 import { SIN_DIAS_PENDIENTES, type DiasSinAnotar } from '../../dominio/dias-de-cuadrilla/dias-sin-anotar.tipos.js';
 import type { PropiedadesDePlanilla } from '../../dominio/planilla.js';
 import type { LaboresEnCultivos } from '../puertos/labores-en-cultivos.js';
@@ -31,10 +32,10 @@ export class RevisionDeLaPlanilla {
   /** Las labores anotadas que no van a ninguna siembra porque nadie dijo en qué se trabaja. */
   async laboresSinDestino(
     operador: Operador,
-    { grupoDePagoId, desde, hasta }: Readonly<PropiedadesDePlanilla>,
+    { tipo, grupoDePagoId, desde, hasta }: Readonly<PropiedadesDePlanilla>,
   ): Promise<string[]> {
     const { cultivos, lecturas } = this.dependencias;
-    if (!(await cultivos.activo(operador))) return [];
+    if (esDePrestacionAnual(tipo) || !(await cultivos.activo(operador))) return [];
     const { seDice } = await cultivos.enlaces(operador);
     if (!seDice) return [];
     const sinDestino = await lecturas.laboresSinDestino({ grupoDePagoId, desde, hasta });

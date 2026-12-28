@@ -9,12 +9,14 @@ import {
   type RecalculoDeDependientes,
   type ReciboRecalculado,
 } from '../../../dominio/ajuste-de-linea.js';
+import { esDePrestacionAnual } from '../../../dominio/datos-de-planilla.js';
 import { exigirAjusteDentroDelPlan } from '../../../dominio/plan-del-ajuste.js';
 import { proyectarMontosDeRecibo, type ReciboDto, type SolicitudDeAjuste } from '../../dto/recibo.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { ReciboConLineas } from '../../puertos/puertos-de-recibos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { exigirAlcanceCompleto, exigirMontos, type DependenciasDeCalculo } from './dependencias-de-calculo.js';
+import { exigirAjusteDeLaPrestacion } from './ajuste-de-prestacion.js';
 import { planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
 
 /** Los recibos de la persona en la planilla y cuál de ellos se mide. */
@@ -84,6 +86,7 @@ export class AjustarLinea {
     const antes = suyos[posicion]!.lineas.find(({ id }) => id === linea.lineaId);
     const nuevo = ajusteDe(linea.lineaId, solicitud);
     await this.exigirPlan(propiedades, { antes, nuevo });
+    await exigirAjusteDeLaPrestacion(this.dependencias, { propiedades, recibo: suyos[posicion]!, nuevo });
     const recalculo = await this.recalculoDe(operador, { propiedades, suyos, posicion });
     const ajuste = ajustarLinea(suyos[posicion]!.lineas, nuevo, recalculo);
     await this.guardarRecibo(operador, { planillaId: linea.planillaId, recibo: suyos[posicion]!, ajuste });
@@ -101,7 +104,7 @@ export class AjustarLinea {
     { tipo }: Readonly<PropiedadesDePlanilla>,
     { antes, nuevo }: { antes: LineaGuardada | undefined; nuevo: AjusteDeLinea },
   ): Promise<void> {
-    if (tipo === 'finiquito' || !antes?.descuentoProgramadoId) return;
+    if (tipo === 'finiquito' || esDePrestacionAnual(tipo) || !antes?.descuentoProgramadoId) return;
     const cuotaDelPlan = await this.dependencias.consultasDeRecibos.cuotaDelPlan(antes.descuentoProgramadoId);
     const { monto, peticionDePagoAnticipado } = nuevo;
     exigirAjusteDentroDelPlan({ cuotaDelPlan, montoActual: antes.monto, monto, peticionDePagoAnticipado });

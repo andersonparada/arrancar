@@ -1,6 +1,7 @@
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
-import type { DatosDePlanilla, EstadoDePlanilla } from './datos-de-planilla.js';
+import { esDePrestacionAnual, type DatosDePlanilla, type EstadoDePlanilla } from './datos-de-planilla.js';
+import { NovedadNoAdmitidaEnPrestacion } from './errores-de-prestacion.js';
 import type { DecisionDeAprobacion } from './aprobacion-de-planilla.js';
 import {
   PlanillaConPagos,
@@ -117,6 +118,27 @@ export class Planilla extends Entidad<PlanillaId> {
     const mesDeSeguridadSocial = primerDiaDelMes(fechaDePago);
     this.propiedades = { ...this.propiedades, fechaDePago, fechaDeDevengo: fechaDePago, mesDeSeguridadSocial };
     validarDatosDePlanilla(this.propiedades);
+  }
+
+  /** La de una prestación anual no admite novedades. @throws PlanillaNoEditable o NovedadNoAdmitidaEnPrestacion */
+  exigirBorradorParaNovedades(): void {
+    this.exigirBorrador();
+    if (esDePrestacionAnual(this.propiedades.tipo)) throw new NovedadNoAdmitidaEnPrestacion();
+  }
+
+  /**
+   * La de una prestación anual, antes de volver a calcularla, pasa a otra fecha de pago; con ella van todas sus fechas.
+   * @throws PlanillaNoEditable o PlanillaInvalida.
+   */
+  reprogramarPrestacion(fecha: string): void {
+    this.exigirCalculable();
+    if (!esDePrestacionAnual(this.propiedades.tipo)) {
+      throw new PlanillaInvalida('Solo se reprograma la planilla de una prestación anual.');
+    }
+    const fechas = { desde: fecha, hasta: fecha, fechaDePago: fecha, fechaDeDevengo: fecha };
+    const nueva = { ...this.propiedades, ...fechas, mesDeSeguridadSocial: primerDiaDelMes(fecha) };
+    validarDatosDePlanilla(nueva);
+    this.propiedades = nueva;
   }
 
   /** Se calcula (o se recalcula) un borrador o una calculada. @throws PlanillaNoEditable */

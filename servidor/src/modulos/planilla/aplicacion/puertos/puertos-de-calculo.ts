@@ -154,6 +154,7 @@ export interface PoliticaDeAprobacionLeida extends PoliticaDeAprobacion {
   exigirMotivoSinIgss: boolean;
   /** Pedir un motivo cuando lo pagado de aguinaldo o Bono 14 pasa de lo que corresponde. */
   exigirMotivoPrestacionDeMas: boolean;
+  exigirMotivoDatosIncompletos: boolean;
   /** Cuántas semanas atrás se mira para saber si un fin de semana se trabaja. */
   semanasDeFinDeSemana: number;
   /** Aprobar o anular exige el período contable abierto. */

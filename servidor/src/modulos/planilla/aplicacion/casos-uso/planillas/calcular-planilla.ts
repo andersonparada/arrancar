@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { pagaDias } from '../../../dominio/datos-de-planilla.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import { exigirDiasCompletos } from '../../../dominio/dias-de-cuadrilla/dias-al-aprobar.js';
 import { totalesDeLaPlanilla } from '../../../dominio/totales-de-planilla.js';
@@ -73,8 +74,8 @@ export class CalcularPlanilla {
 
   /** El finiquito no se detiene entero: deja fuera a la persona con días pendientes y sigue con las demás. */
   private async exigirDias({ id, tipo }: Readonly<PropiedadesDePlanilla>): Promise<void> {
-    // La de vacaciones no paga días trabajados: sus goces no dependen de El día de la cuadrilla.
-    if (tipo === 'finiquito' || tipo === 'vacaciones') return;
+    // Las que no pagan días trabajados no dependen de El día de la cuadrilla.
+    if (!pagaDias(tipo)) return;
     exigirDiasCompletos('calcular', await this.dependencias.diasDeCuadrilla.pendientes(id.valor));
   }
 

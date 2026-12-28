@@ -1534,6 +1534,13 @@
       "when": 1798477275084,
       "tag": "0218_pl_20c_lecturas_de_prestacion",
       "breakpoints": true
+    },
+    {
+      "idx": 219,
+      "version": "7",
+      "when": 1798478257984,
+      "tag": "0219_pl_20c_fuera_de_la_ordinaria",
+      "breakpoints": true
     }
   ]
 }

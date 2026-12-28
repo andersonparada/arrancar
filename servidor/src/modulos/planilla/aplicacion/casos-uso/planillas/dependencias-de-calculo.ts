@@ -4,6 +4,7 @@ import type { DependenciasDeRemedida } from './retenciones-al-aprobar.js';
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
+import { esDePrestacionAnual, type TipoDePlanilla } from '../../../dominio/datos-de-planilla.js';
 import { MesDeIgssPresentado } from '../../../dominio/declaraciones/errores-de-declaracion.js';
 import { PeriodoContableCerrado, PlanillaFueraDeAlcance } from '../../../dominio/errores-de-planilla.js';
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
@@ -57,7 +58,10 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   embargosDelFiniquito: Pick<EmbargosDelFiniquito, 'anotarConsiderados'>;
   politicasDeEmbargos: Pick<PoliticasDeDescuentosDelFiniquito, 'alTerminarLaRelacion'>;
   /** Que un aguinaldo o un Bono 14 no se paguen dos veces (PL-20b). */
-  loPagado: Pick<ControlDeLoPagado, 'bloquearPersonas' | 'exigirAlDia' | 'exigirNadieLoResto' | 'avisosAlAnular'>;
+  loPagado: Pick<
+    ControlDeLoPagado,
+    'bloquearPersonas' | 'exigirAlDia' | 'exigirNadieLoResto' | 'avisosAlAnular' | 'topeDeLaPrestacion'
+  >;
   prestacionesDeMas: Pick<PrestacionesDeMas, 'de'>;
   /** Las jornadas de cuadrilla que la planilla todavía no paga (PL-CU). */
   jornadas: JornadasAlAprobar;
@@ -106,6 +110,11 @@ export async function exigirPeriodoAbierto(
  * social: lo que falte va en el mes siguiente (§3.13).
  * @throws MesDeIgssPresentado
  */
-export async function exigirMesDeIgssAbierto(aprobacion: ConsultasDeAprobacion, mes: string): Promise<void> {
-  if (await aprobacion.mesDeIgssPresentado(mes)) throw new MesDeIgssPresentado();
+export async function exigirMesDeIgssAbierto(
+  aprobacion: ConsultasDeAprobacion,
+  { tipo, mesDeSeguridadSocial }: { tipo: TipoDePlanilla; mesDeSeguridadSocial: string },
+): Promise<void> {
+  // El aguinaldo y el Bono 14 no cotizan: la declaración ya presentada no cambia.
+  if (esDePrestacionAnual(tipo)) return;
+  if (await aprobacion.mesDeIgssPresentado(mesDeSeguridadSocial)) throw new MesDeIgssPresentado();
 }

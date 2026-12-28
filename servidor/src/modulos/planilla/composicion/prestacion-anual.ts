@@ -1,4 +1,6 @@
-import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { PrepararBono14 } from '../aplicacion/casos-uso/prestacion-anual/preparar-bono-14.js';
+import { CalcularPlanilla } from '../aplicacion/casos-uso/planillas/calcular-planilla.js';
+import type { DependenciasDeCalculo } from '../aplicacion/casos-uso/planillas/dependencias-de-calculo.js';
 import { VerResumenDeBono14 } from '../aplicacion/casos-uso/prestacion-anual/ver-resumen.js';
 import { rutasDeLaPrestacionAnual } from '../http/prestacion-anual.rutas.js';
 import { ConsultasDePrestacionAnualDrizzle } from '../infraestructura/persistencia/consultas-de-prestacion-anual.drizzle.js';
@@ -28,10 +30,20 @@ export function calculoDeLasPersonas(conceptos = new LectorDeConceptosDeCalculoD
   });
 }
 
-export function rutasDelResumenDePrestacion() {
-  const { unidadDeTrabajo, reloj } = dependenciasCompartidas();
-  return rutasDeLaPrestacionAnual(
-    new VerResumenDeBono14({
+function preparacion(dependencias: DependenciasDeCalculo) {
+  return new PrepararBono14({
+    ...dependencias,
+    deLaPrestacion: new ConsultasDePrestacionAnualDrizzle(),
+    calculo: calculoDeLasPersonas(),
+    calcular: new CalcularPlanilla(dependencias),
+  });
+}
+
+export function rutasDeLasPrestacionesAnuales(dependencias: DependenciasDeCalculo) {
+  const { unidadDeTrabajo, reloj } = dependencias;
+  return rutasDeLaPrestacionAnual({
+    preparar: preparacion(dependencias),
+    resumen: new VerResumenDeBono14({
       unidadDeTrabajo,
       reloj,
       consultas: new ConsultasDePrestacionAnualDrizzle(),
@@ -40,5 +52,5 @@ export function rutasDelResumenDePrestacion() {
       politicas: new PoliticasDeFiniquitoEnConfiguracion(),
       politicasContables: new PoliticasContablesEnConfiguracion(new VigenciasDeProvisionesDrizzle()),
     }),
-  );
+  });
 }
