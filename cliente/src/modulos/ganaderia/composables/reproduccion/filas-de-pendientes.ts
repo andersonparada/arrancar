@@ -12,6 +12,8 @@ export interface FilaDePendiente {
   loteId?: string;
   rotulo: string;
   detalle: string;
+  /** Solo en las hembras: cambia la acción (en cerdas, el parto es de camada). */
+  especie?: string;
 }
 
 const DIA_EN_MILISEGUNDOS = 86_400_000;
@@ -70,6 +72,7 @@ export function filasPorPalpar(hembras: HembraPendiente[]): FilaDePendiente[] {
   return hembras.map((hembra) => ({
     animalId: hembra.animalId,
     rotulo: rotuloDeHembra(hembra),
+    especie: hembra.especie,
     detalle: `Tocaba palpar el ${formatearFecha(hembra.fechaIndicada)} (${textoDeDias(hembra.diasDeAtraso)})`,
   }));
 }
@@ -88,6 +91,7 @@ export function filasDeProximosPartos(hembras: HembraPendiente[]): FilaDePendien
   return hembras.map((hembra) => ({
     animalId: hembra.animalId,
     rotulo: rotuloDeHembra(hembra),
+    especie: hembra.especie,
     detalle: `Parto probable el ${formatearFecha(hembra.fechaIndicada)} (${textoDeDias(hembra.diasDeAtraso)})${
       hembra.diasDeAtraso > 0 ? ': ya pasó la fecha' : ''
     }`,

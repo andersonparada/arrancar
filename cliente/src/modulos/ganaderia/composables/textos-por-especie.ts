@@ -8,6 +8,7 @@ export const soloBovinos = (especies: readonly Especie[]): boolean =>
 const PADRES: Partial<Record<Especie, string>> = {
   bovino: 'Toro',
   bubalino: 'Toro',
+  porcino: 'Verraco',
   ovino: 'Carnero',
   caprino: 'Macho cabrío',
   equino: 'Semental o burro',
@@ -59,9 +60,11 @@ export function ayudaDelDetalleDeRaza(especie: Especie): string {
   return especie === 'porcino' ? 'Por ejemplo, «cruce de Duroc con Landrace».' : '';
 }
 
-/** En cerdas no se llevan partos: quien ya parió hay que decirlo al registrarla. */
+/** Una cerda suele no tener arete, y quien ya parió hay que decirlo al registrarla. */
 export const ayudaDeCategoria = (especie: Especie, sexo: string): string =>
-  especie === 'porcino' && sexo === 'hembra' ? 'Si ya parió, elija «Cerda».' : '';
+  especie === 'porcino' && sexo === 'hembra'
+    ? 'Escriba el arete, la muesca o el nombre con que la conoce. Si ya parió, elija «Cerda».'
+    : '';
 
 /** Un ejemplo de ganancia diaria creíble para la especie, en la unidad de la empresa. */
 const GANANCIAS: Partial<Record<Especie, Record<'lb' | 'kg', string>>> = {

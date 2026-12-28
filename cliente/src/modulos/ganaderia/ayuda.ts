@@ -14,6 +14,17 @@ export const AYUDA_GANADERIA = {
       'Al registrar o corregir un lote de esa finca, elija la instalación donde está.',
     ],
   },
+  cerdas: {
+    para: 'Llevar el servicio, el parto y el destete de las cerdas. Cada cerda se registra como animal; los lechones van en un lote por cabezas.',
+    pasos: [
+      'Registre cada cerda como animal, con su arete, muesca o nombre. Si ya parió, elija «Cerda».',
+      'Anote el servicio. A los 18 a 24 días diga si repitió celo.',
+      'Al parir, escriba cuántos nacieron vivos y el lote donde quedan. Si ya los había entrado a mano en el lote, anule antes esa entrada.',
+      'Si una cerda ya está criando cuando empieza a usar el sistema, abra el lote con la fecha del parto y anote el parto.',
+      'Al destetar, escriba cuántos destetó. Si los va a vender el mismo día, anote primero el destete y después la venta.',
+      'Las muertes de lechones se anotan en «Muertes del día» del lote.',
+    ],
+  },
   // generador: ayuda
 } satisfies Record<string, AyudaDePantalla>;
 

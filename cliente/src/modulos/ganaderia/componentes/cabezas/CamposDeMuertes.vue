@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
 import type { EdicionDeMuertes } from '../../composables/cabezas/edicion-de-muertes';
-import { opcionesDeCausa, puedeParir } from '../../composables/salidas/causas-de-muerte';
+import {
+  APLASTADO,
+  opcionesDeCausa,
+  puedenSerAplastados,
+  puedeParir,
+} from '../../composables/salidas/causas-de-muerte';
 
 /** Muertes y descartes del día: dos números grandes; la causa solo aparece si el servidor la pide. */
 const props = defineProps<{
@@ -25,6 +31,11 @@ const causa = computed<string | null>({
   get: () => edicion.value.causa,
   set: (valor) => (edicion.value.causa = valor as EdicionDeMuertes['causa']),
 });
+
+function aplastado(): void {
+  edicion.value.causa = APLASTADO.causa;
+  edicion.value.detalleDeCausa = APLASTADO.detalle;
+}
 
 const raiz = ref<HTMLElement | null>(null);
 onMounted(() => raiz.value?.querySelector('input')?.focus());
@@ -63,6 +74,9 @@ onMounted(() => raiz.value?.querySelector('input')?.focus());
     <fieldset v-if="edicion.pideCausa" class="space-y-3 rounded-xl border border-trigo-400 p-3">
       <legend class="px-1 text-sm font-medium">Diga de qué murieron</legend>
       <p class="text-sm" role="alert">{{ aviso }}</p>
+      <BotonBase v-if="puedenSerAplastados(deQuienes)" variante="secundario" class="min-h-11" @click="aplastado">
+        Aplastado
+      </BotonBase>
       <CampoSelector v-model="causa" etiqueta="Causa" :opciones="causas" requerido :error="errores.causa" />
       <CampoTexto
         v-model="edicion.detalleDeCausa"

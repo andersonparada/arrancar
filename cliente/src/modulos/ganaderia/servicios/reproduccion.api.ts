@@ -1,5 +1,6 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { FichaDeAnimal, Sexo } from './animales.api';
+import type { CamadaPorDestetar, CifrasDeLaCerda, DesteteDeCamada } from './camadas.api';
 import type { MetodoDePesaje } from './pesajes.api';
 
 export type TipoDeServicio = 'monta_natural' | 'inseminacion' | 'transferencia';
@@ -44,6 +45,8 @@ export interface Parto {
   criasMuertas: number;
   criasMomificadas: number;
   servicioId: string | null;
+  /** El lote que recibió la camada (cerdas); nulo en los demás partos. */
+  loteDeCriasId?: string | null;
   estado: 'vigente' | 'anulado';
   anuladoEn: string | null;
   motivoDeAnulacion: string | null;
@@ -77,6 +80,9 @@ export interface ReproduccionDeLaHembra {
   partos: Parto[];
   lactancias: Lactancia[];
   indicadores: IndicadoresDeLaHembra;
+  /** Solo en las cerdas. */
+  destetesDeCamada?: DesteteDeCamada[];
+  cifrasDeCerda?: CifrasDeLaCerda | null;
 }
 
 export interface DatosDeServicio {
@@ -88,6 +94,8 @@ export interface DatosDeServicio {
   responsable: string | null;
   jornadaId: string | null;
   claveDeCaptura: string | null;
+  /** En cerdas, confirma que un servicio a pocos días de otro es de otro celo. */
+  otroCelo?: boolean;
 }
 
 export interface DatosDeDiagnostico {
@@ -129,6 +137,12 @@ export interface PartoRegistrado {
   repetido: boolean;
 }
 
+export interface ServicioRegistrado {
+  servicio: Servicio;
+  avisos?: { codigo: string; mensaje: string }[];
+  repetido: boolean;
+}
+
 export interface DatosDeDestete {
   fecha: string;
   pesoKg: string | null;
@@ -154,6 +168,10 @@ export interface PendientesDeReproduccion {
   proximosPartos: HembraPendiente[];
   /** Crías a las que ya toca el destete según los días de su especie (`fechaIndicada`: el día en que los cumplieron). */
   porDestetar: HembraPendiente[];
+  /** Solo cerdas. */
+  porRepetirCelo?: HembraPendiente[];
+  camadasPorDestetar?: CamadaPorDestetar[];
+  destetadasSinServir?: HembraPendiente[];
 }
 
 const SERVICIOS = '/ganaderia/servicios';
@@ -181,7 +199,7 @@ export class ApiReproduccion {
   }
 
   registrarServicio(datos: DatosDeServicio) {
-    return this.http.crear<{ servicio: Servicio; repetido: boolean }>(SERVICIOS, datos);
+    return this.http.crear<ServicioRegistrado>(SERVICIOS, datos);
   }
 
   registrarDiagnostico(datos: DatosDeDiagnostico) {

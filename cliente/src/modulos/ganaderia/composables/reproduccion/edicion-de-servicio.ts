@@ -9,6 +9,8 @@ import { conErrores, errorDeFecha, type ResultadoDeEdicion } from './resultado-d
 export interface HembraElegida {
   id: string;
   rotulo: string;
+  /** Solo cuando cambia lo que se muestra (en cerdas, «Diagnóstico» en vez de «Palpar»). */
+  especie?: Especie;
 }
 
 /** Lo que se escribe al registrar un servicio. */
@@ -60,7 +62,7 @@ export function datosDeServicio(
   const errores = erroresDelServicio(
     edicion,
     contexto.hoy ?? hoyEnIso(),
-    textosDelPadre(contexto.especies ?? []).losDos,
+    textosDelPadre(edicion.hembra?.especie ? [edicion.hembra.especie] : (contexto.especies ?? [])).losDos,
   );
   if (Object.keys(errores).length || !edicion.hembra) return conErrores(errores);
   return {

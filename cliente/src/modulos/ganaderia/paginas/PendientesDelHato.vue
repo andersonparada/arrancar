@@ -5,23 +5,29 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import SeccionDePendientes from '../componentes/reproduccion/SeccionDePendientes.vue';
+import PendientesDeCerdas from '../componentes/reproduccion/PendientesDeCerdas.vue';
 import CierreSugerido from '../componentes/cierre/CierreSugerido.vue';
 import PendientesDeSalidas from '../componentes/salidas/PendientesDeSalidas.vue';
 import VentanaDeArete from '../componentes/reproduccion/VentanaDeArete.vue';
 import VentanasDeReproduccion from '../componentes/reproduccion/VentanasDeReproduccion.vue';
 import { usarPendientes } from '../composables/reproduccion/usar-pendientes';
+import { AYUDA_GANADERIA } from '../ayuda';
 import { VENTANAS_GANADERIA } from '../textos';
 
 /** Pendientes del hato: lo que toca palpar, secar, destetar o aretear, y los próximos partos, con la acción en la misma fila. */
 const p = usarPendientes();
 const sesion = usarSesion();
-const arete = reactive(p.arete);
+const [arete, cerdas] = [reactive(p.arete), reactive(p.cerdas)];
 const ventana = VENTANAS_GANADERIA.pendientes;
 </script>
 
 <template>
   <div class="space-y-4">
-    <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" />
+    <EncabezadoPagina
+      :titulo="ventana.titulo"
+      :descripcion="ventana.descripcion"
+      :ayuda="cerdas.conCerdos ? AYUDA_GANADERIA.cerdas : undefined"
+    />
     <p v-if="p.cargando.value" class="text-sm text-tierra-500" role="status">Cargando…</p>
 
     <template v-if="sesion.puede('ganaderia.reproduccion.ver')">
@@ -50,6 +56,16 @@ const ventana = VENTANAS_GANADERIA.pendientes;
           </BotonBase>
         </template>
       </SeccionDePendientes>
+
+      <PendientesDeCerdas
+        v-if="cerdas.conCerdos"
+        :por-repetir-celo="cerdas.porRepetirCelo"
+        :camadas="cerdas.camadas"
+        :destetadas-sin-servir="cerdas.destetadasSinServir"
+        @sigue-cargada="cerdas.sigueCargada"
+        @servir="p.servir"
+        @destetar="p.ventanas.desteteDeCamada.abrir($event.camada)"
+      />
 
       <SeccionDePendientes
         titulo="Por secar"

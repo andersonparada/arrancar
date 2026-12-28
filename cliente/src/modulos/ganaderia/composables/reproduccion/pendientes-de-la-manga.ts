@@ -7,6 +7,7 @@ const CATEGORIAS_DE_HEMBRA: readonly string[] = [
   ...['ternera', 'destete_hembra', 'novilla', 'vaca'],
   ...['cordera', 'borrega', 'oveja', 'cabrita', 'cabra_de_reemplazo', 'cabra'],
   ...['potranca', 'yegua', 'burra'],
+  ...['primeriza', 'cerda'],
 ];
 
 /** Un animal del lote: lo mínimo para saber si le toca la actividad de la manga. */

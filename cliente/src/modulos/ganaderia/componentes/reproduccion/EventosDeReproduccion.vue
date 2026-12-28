@@ -73,29 +73,31 @@ const partos = computed(() => recientes(props.reproduccion.partos));
         </li>
       </ul>
     </TarjetaBase>
-    <TarjetaBase>
-      <h2 class="mb-2 font-semibold">Partos</h2>
-      <p v-if="!partos.length" class="text-sm text-tierra-600 dark:text-tierra-300">Sin partos todavía.</p>
-      <ul v-else class="divide-y divide-tierra-200 dark:divide-tierra-700">
-        <li v-for="parto in partos" :key="parto.id" class="flex items-start justify-between gap-2 py-2">
-          <div class="min-w-0 text-sm">
-            <p class="font-medium">
-              {{ formatearFecha(parto.fecha) }}
-              <InsigniaBase v-if="parto.estado === 'anulado'" tono="rojo">Anulado</InsigniaBase>
-            </p>
-            <p class="text-tierra-600 dark:text-tierra-300">{{ detalleDeParto(parto) }}</p>
-          </div>
-          <BotonBase
-            v-if="parto.estado === 'vigente'"
-            v-permiso="'ganaderia.reproduccion.anular'"
-            variante="fantasma"
-            pequeno
-            :icono="Ban"
-            :aria-label="`Anular el parto del ${formatearFecha(parto.fecha)}`"
-            @click="emit('anularParto', parto)"
-          />
-        </li>
-      </ul>
-    </TarjetaBase>
+    <slot name="partos">
+      <TarjetaBase>
+        <h2 class="mb-2 font-semibold">Partos</h2>
+        <p v-if="!partos.length" class="text-sm text-tierra-600 dark:text-tierra-300">Sin partos todavía.</p>
+        <ul v-else class="divide-y divide-tierra-200 dark:divide-tierra-700">
+          <li v-for="parto in partos" :key="parto.id" class="flex items-start justify-between gap-2 py-2">
+            <div class="min-w-0 text-sm">
+              <p class="font-medium">
+                {{ formatearFecha(parto.fecha) }}
+                <InsigniaBase v-if="parto.estado === 'anulado'" tono="rojo">Anulado</InsigniaBase>
+              </p>
+              <p class="text-tierra-600 dark:text-tierra-300">{{ detalleDeParto(parto) }}</p>
+            </div>
+            <BotonBase
+              v-if="parto.estado === 'vigente'"
+              v-permiso="'ganaderia.reproduccion.anular'"
+              variante="fantasma"
+              pequeno
+              :icono="Ban"
+              :aria-label="`Anular el parto del ${formatearFecha(parto.fecha)}`"
+              @click="emit('anularParto', parto)"
+            />
+          </li>
+        </ul>
+      </TarjetaBase>
+    </slot>
   </div>
 </template>

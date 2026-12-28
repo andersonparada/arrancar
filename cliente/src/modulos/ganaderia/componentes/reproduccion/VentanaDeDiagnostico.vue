@@ -22,7 +22,7 @@ const METODOS = opcionesDeBotones(NOMBRES_DE_METODO_DE_DIAGNOSTICO);
 <template>
   <VentanaModal
     :abierta="edicion.abierta"
-    :titulo="`Palpar${edicion.hembra ? ` · ${edicion.hembra.rotulo}` : ''}`"
+    :titulo="`${edicion.hembra?.especie === 'porcino' ? 'Diagnóstico' : 'Palpar'}${edicion.hembra ? ` · ${edicion.hembra.rotulo}` : ''}`"
     @cerrar="emit('cerrar')"
   >
     <form id="form-diagnostico" class="space-y-4" @submit.prevent="emit('guardar')">

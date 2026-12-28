@@ -63,6 +63,9 @@ export const ACTIVIDADES_DE_MANGA: readonly DefinicionDeActividad[] = [
 
 const DE_REPRODUCCION: ReadonlySet<ActividadDeManga> = new Set(['servicios', 'palpacion', 'destete']);
 
+/** El destete de la manga es cría por cría: en cerdos se desteta la camada, fuera de la manga. */
+const rasgoDe = (actividad: ActividadDeManga) => (actividad === 'destete' ? 'porCria' : 'reproduccion');
+
 /**
  * Las actividades que el usuario puede hacer, en el orden de la lista; las de reproducción, solo si la empresa maneja
  * alguna especie cuya reproducción se lleva.
@@ -74,7 +77,7 @@ export const actividadesDisponibles = (
   ACTIVIDADES_DE_MANGA.filter(
     (actividad) =>
       actividad.permisos.every(puede) &&
-      (!DE_REPRODUCCION.has(actividad.valor) || algunaTiene(especies, 'reproduccion')),
+      (!DE_REPRODUCCION.has(actividad.valor) || algunaTiene(especies, rasgoDe(actividad.valor))),
   );
 
 /** La definición de una actividad (la de pesaje si la jornada es de otra cosa, como la sanidad). */
