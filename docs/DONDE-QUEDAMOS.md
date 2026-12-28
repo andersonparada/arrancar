@@ -13,10 +13,11 @@ decisiones e investigación con Opus).
   diciembre (una versión igual, también con el de marzo de 2027).
 - **Entró en s70:** DETALLES-7 y 8, PL-EMB-2b, 2c y 2d, GAN-E b5 a b8, los recorridos 3 y 4 y los permisos directos.
 - **Unido en `union-c` e `integracion-b`, sin publicar:** DETALLES-9 y GAN-E-b9 (instalaciones, Ganadería `0033`).
-- **También unido, sin publicar:** el quinto recorrido (textos de embargos, reintegros y retiro).
-- **En marcha:** GAN-E-c1 (cerdos y aves; flujo `cerdos-y-aves.js`, `wf_f6a72f29-73b`, bases `t_ganec`) y PL-EMB-2e (corregir el total de
-  un embargo a menos de lo ya retenido, hoy atascado; flujo `embargos-2e.js`, `wf_54f92b92-0f7`, bases `t_emb2f`). Luego, suite s71.
-- **Después:** GAN-E-c2 (recorrido de Ganadería en celular), registro diario con huevos y camadas de cerda.
+- **También unido, sin publicar:** el quinto recorrido y GAN-E-c1 (cerdos y aves, sin migración).
+- **En marcha:** PL-EMB-2e (corregir el total de un embargo a menos de lo ya retenido, hoy atascado; flujo `embargos-2e.js`,
+  `wf_54f92b92-0f7`, bases `t_emb2f`), GAN-E-c2 (recorrido de Ganadería en celular, bases `t_recorrido6`) y el plan del registro diario
+  con huevos y de las camadas (flujo `plan-huevos-y-camadas`; su resultado va a `planes-2026-12-26/GAN-HC.md`).
+- **Después:** unir lo anterior, suite s71 y publicar.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) antes de mostrarla.
 - **Primer cliente (finca):** 22 de 24 trabajos publicados; los 2 que faltan dependen del dueño (servidor y celular real).
