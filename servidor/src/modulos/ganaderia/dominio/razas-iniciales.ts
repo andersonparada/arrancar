@@ -17,6 +17,8 @@ export const RAZAS_INICIALES: Readonly<Partial<Record<Especie, readonly string[]
     'Cruzado',
   ],
   bubalino: ['Murrah', 'Mediterráneo', 'Cruzado'],
+  // Lista de práctica, por cotejar con quien críe cerdos. Las aves no llevan raza: su lote dice la línea genética.
+  porcino: ['Criollo', 'Yorkshire', 'Landrace', 'Duroc', 'Hampshire', 'Pietrain', 'Cruzado'],
   ovino: ['Criolla', 'Pelibuey', 'Black Belly', 'Dorper', 'Katahdin', 'Hampshire', 'Corriedale', 'Cruzada'],
   caprino: ['Criolla', 'Nubia', 'Saanen', 'Alpina', 'Toggenburg', 'Boer', 'Cruzada'],
   equino: ['Criollo', 'Cuarto de Milla', 'Pura Raza Española', 'Iberoamericano', 'Peruano de Paso', 'Árabe', 'Cruzado'],

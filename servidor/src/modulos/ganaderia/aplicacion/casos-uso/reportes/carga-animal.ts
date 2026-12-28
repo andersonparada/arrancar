@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { CabezasDePotrero } from '../../../dominio/cabezas-del-hato.js';
-import type { Especie } from '../../../dominio/especies.js';
+import { CATALOGO_DE_ESPECIES, type Especie } from '../../../dominio/especies.js';
 import { cargaPorHectarea, unidadesAnimal } from '../../../dominio/carga-animal.js';
 import type { PotreroDto } from '../../dto/potrero.dto.js';
 import { fincasDelReporte, type DependenciasDeReportes, type ReporteDeGanaderia } from './dependencias-de-reportes.js';
@@ -38,9 +38,6 @@ export interface CargaAnimalDto {
   fincas: CargaDeUnaFinca[];
   soloFincasAsignadas: boolean;
 }
-
-/** Las especies que no pastan no hacen falta en la cuenta de la carga. */
-const NO_PASTAN: ReadonlySet<Especie> = new Set<Especie>(['porcino', 'ave']);
 
 function deLaFinca(
   finca: { id: string; nombre: string },
@@ -89,7 +86,9 @@ export class CargaAnimalReporte implements ReporteDeGanaderia<FiltroDeCargaAnima
   private async cabezasEnLotes(localidadId: string, fecha: string, especie?: Especie): Promise<number> {
     const filas = await this.dependencias.hato.deLaFinca(localidadId, fecha);
     return filas
-      .filter((f) => f.loteId !== null && !NO_PASTAN.has(f.especie) && (!especie || f.especie === especie))
+      .filter(
+        (f) => f.loteId !== null && CATALOGO_DE_ESPECIES[f.especie].pastorea && (!especie || f.especie === especie),
+      )
       .reduce((suma, f) => suma + f.cabezas, 0);
   }
 

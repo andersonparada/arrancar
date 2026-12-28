@@ -11,7 +11,7 @@ import {
 import type { AnimalDto } from '../aplicacion/dto/animal.dto.js';
 import { categoriasDe } from '../dominio/categorias.js';
 import { PROPIEDADES, PROPOSITOS, SEXOS as SEXOS_DEL_DOMINIO } from '../dominio/datos-del-animal.js';
-import { ESPECIES_MANEJADAS, type Especie } from '../dominio/especies.js';
+import { ESPECIES_MANEJADAS, seLlevaPorAnimal, type Especie } from '../dominio/especies.js';
 import { seLlamaPorNombre } from '../dominio/identificacion-del-animal.js';
 import { nombreDeCategoria } from '../dominio/nombres-de-categoria.js';
 
@@ -26,6 +26,7 @@ const SEXOS = { hembra: 'Hembra', macho: 'Macho' };
 const ESPECIES: Readonly<Partial<Record<Especie, string>>> = {
   bovino: 'Bovino',
   bubalino: 'Búfalo',
+  porcino: 'Cerdo',
   ovino: 'Oveja',
   caprino: 'Cabra',
   equino: 'Caballo',
@@ -44,7 +45,7 @@ const NOMBRES_DE_PROPOSITO = {
 const NOMBRES_DE_PROPIEDAD = { propio: 'Propio', de_tercero: 'De un tercero', en_sociedad: 'En sociedad' };
 
 const opcionesDeEspecie = (especies: readonly Especie[]) =>
-  Object.fromEntries(especies.map((especie) => [especie, ESPECIES[especie] ?? especie]));
+  Object.fromEntries(especies.filter(seLlevaPorAnimal).map((especie) => [especie, ESPECIES[especie] ?? especie]));
 
 const opcionesDeCategoria = (especies: readonly Especie[]) =>
   Object.fromEntries(especies.flatMap(categoriasDe).map((categoria) => [categoria, nombreDeCategoria(categoria)]));

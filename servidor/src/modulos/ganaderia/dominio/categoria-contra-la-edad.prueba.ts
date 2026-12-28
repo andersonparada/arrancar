@@ -78,6 +78,6 @@ describe('la categoría contra la edad al corte', () => {
 
   it('sin fecha de nacimiento o con una especie sin reglas no se juzga', () => {
     expect(revisar({ fechaDeNacimiento: null, categoria: 'ternera' })).toBeNull();
-    expect(revisar({ especie: 'porcino', categoria: 'lechon' })).toBeNull();
+    expect(revisar({ especie: 'ave', categoria: 'gallina' })).toBeNull();
   });
 });

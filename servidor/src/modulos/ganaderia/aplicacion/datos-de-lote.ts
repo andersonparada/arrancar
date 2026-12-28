@@ -1,3 +1,4 @@
+import { seLlevaPorAnimal } from '../dominio/especies.js';
 import { POR_ANIMAL, type DatosDeManejo } from '../dominio/manejo-de-lote.js';
 import type { DatosDeLote, DatosEditablesDeLote } from '../dominio/lote.js';
 import type { SolicitudDeEdicionDeLote, SolicitudDeLote } from './dto/lote.dto.js';
@@ -23,5 +24,8 @@ export function datosEditablesDeLote(
 
 /** Convierte lo que llega del usuario al crear un lote en datos del dominio. */
 export function datosDeLote(solicitud: SolicitudDeLote): DatosDeLote {
-  return { ...datosEditablesDeLote(solicitud), especie: solicitud.especie, localidadId: solicitud.localidadId };
+  const { especie, localidadId } = solicitud;
+  // Sin decir el manejo, las aves van por cabezas: es como único se llevan (Excel sin la columna).
+  const porOmision: DatosDeManejo = seLlevaPorAnimal(especie) ? POR_ANIMAL : { ...POR_ANIMAL, manejo: 'por_cabezas' };
+  return { ...datosEditablesDeLote(solicitud, porOmision), especie, localidadId };
 }

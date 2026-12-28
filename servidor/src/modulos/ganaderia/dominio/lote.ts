@@ -6,7 +6,7 @@ import { LoteDeOtroManejo } from './errores-de-movimientos.js';
 import type { Especie } from './especies.js';
 import type { EstadoDeLote, FinalidadDeLote } from './finalidades-de-lote.js';
 import { cambiaDeManejo, manejoValido, POR_ANIMAL, type DatosDeManejo } from './manejo-de-lote.js';
-import { datosDeLoteValidos, exigirInicioConLaHistoria } from './reglas-del-lote.js';
+import { datosDeLoteValidos, exigirFinalidadDeLaEspecie, exigirInicioConLaHistoria } from './reglas-del-lote.js';
 
 export type LoteId = Identificador<'Lote'>;
 
@@ -45,6 +45,7 @@ export class Lote extends Entidad<LoteId> {
   }
 
   static crear(empresaId: Identificador<'Empresa'>, datos: DatosDeLote): Lote {
+    exigirFinalidadDeLaEspecie(datos.especie, datos.finalidad);
     return new Lote({
       ...datos,
       ...datosDeLoteValidos(datos),
@@ -68,6 +69,8 @@ export class Lote extends Entidad<LoteId> {
   cambiarDatos(datos: DatosEditablesDeLote, historia: HistoriaDelLote): void {
     this.exigirAbierto();
     exigirInicioConLaHistoria(datos.fechaDeInicio, historia);
+    if (datos.finalidad !== this.propiedades.finalidad)
+      exigirFinalidadDeLaEspecie(this.propiedades.especie, datos.finalidad);
     const manejo = manejoValido(this.propiedades.especie, { ...this.propiedades, ...datos });
     if (historia.conHistoria && cambiaDeManejo(this.propiedades, manejo))
       throw new LoteInvalido('El lote ya tuvo cabezas: no se cambia cómo se lleva ni de quién son.');

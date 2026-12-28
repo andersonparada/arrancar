@@ -43,7 +43,16 @@ describe('la categoría propuesta en ovejas, cabras, caballos, burros y mulas', 
     expect(proponerCategoria(animal(cambios), UMBRALES)).toBe(categoria);
   });
 
-  it('cada categoría propuesta tiene peso típico: ninguna pastorea gratis', () => {
+  it.each([
+    [{ especie: 'porcino', sexo: 'hembra' }, 'primeriza'],
+    [{ especie: 'porcino', sexo: 'hembra', partos: 1 }, 'cerda'],
+    [{ especie: 'porcino', sexo: 'macho' }, 'verraco'],
+    [{ especie: 'porcino', sexo: 'macho', castrado: true }, null],
+  ] as const)('un cerdo con arete %o es %s', (cambios, categoria) => {
+    expect(proponerCategoria(animal(cambios), UMBRALES)).toBe(categoria);
+  });
+
+  it('cada categoría que pastorea tiene peso típico: ninguna pastorea gratis', () => {
     const sinPeso = PARES_DE_ESPECIE_Y_CATEGORIA.filter(
       ([especie, categoria]) => especie !== 'porcino' && pesoTipicoKg(especie, categoria) === null,
     );

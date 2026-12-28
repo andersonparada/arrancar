@@ -4,7 +4,7 @@ import { categoriaDeAlta } from '../../../dominio/categoria-propuesta.js';
 import { CategoriaObligatoria, ParcelaDeOtraLocalidad, ParcelaInactiva } from '../../../dominio/errores-de-animales.js';
 import { exigirFechaNoFutura } from '../../../dominio/fecha-no-futura.js';
 import { fierroDelAnimalValido } from '../../../dominio/fierro-del-animal.js';
-import { exigirEspecieUsable } from '../../../dominio/habilitacion-de-especies.js';
+import { exigirEspecieConAnimales, exigirEspecieUsable } from '../../../dominio/habilitacion-de-especies.js';
 import { exigirPotrero } from '../../../dominio/potrero-obligatorio.js';
 import type { DatosDePropiedad } from '../../../dominio/propiedad.js';
 import type { AvisoDeAnimal } from '../../dto/animal.dto.js';
@@ -34,6 +34,7 @@ export class PrepararAltaDeAnimal {
     exigirFechaNoFutura(solicitud.fechaDeAlta, hoy, 'Fecha de alta');
     exigirFechaNoFutura(solicitud.fechaDeNacimiento, hoy, 'Fecha de nacimiento');
     exigirEspecieUsable(solicitud.especie, await configuracion.especiesHabilitadas(operador));
+    exigirEspecieConAnimales(solicitud.especie);
     await localidades.exigir(solicitud.localidadId);
     await exigirReferenciasDelAnimal(this.dependencias, solicitud, solicitud.especie);
     const fierro = fierroDelAnimalValido(solicitud, false);

@@ -2,7 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { Animal } from '../../../dominio/animal.js';
 import { AnimalConHistoria } from '../../../dominio/errores-de-animales.js';
 import { exigirFechaNoFutura } from '../../../dominio/fecha-no-futura.js';
-import { exigirEspecieUsable } from '../../../dominio/habilitacion-de-especies.js';
+import { exigirEspecieConAnimales, exigirEspecieUsable } from '../../../dominio/habilitacion-de-especies.js';
 import { CategoriaNoCorresponde } from '../../../dominio/reglas-del-animal.js';
 import type { FichaDeAnimalDto } from '../../dto/animal.dto.js';
 import type { SolicitudDeEdicionDeAnimal } from '../../dto/solicitudes-de-animal.dto.js';
@@ -109,8 +109,10 @@ export class EditarAnimal {
     const hoy = await reloj.hoy(operador);
     exigirFechaNoFutura(solicitud.fechaDeAlta, hoy, 'Fecha de alta');
     exigirFechaNoFutura(solicitud.fechaDeNacimiento, hoy, 'Fecha de nacimiento');
-    if (solicitud.especie !== anterior.especie)
+    if (solicitud.especie !== anterior.especie) {
       exigirEspecieUsable(solicitud.especie, await configuracion.especiesHabilitadas(operador));
+      exigirEspecieConAnimales(solicitud.especie);
+    }
     await exigirReferenciasDelAnimal(
       this.dependencias,
       referenciasQueCambiaron(solicitud, anterior),
