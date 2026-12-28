@@ -13,6 +13,14 @@ export interface PeriodoPorProbar {
   referencia: string;
 }
 
+/** ¿Algún recibo toca el período, o el saldo inicial lo declara? Sin eso no se sabe si ya se le pagó por fuera. */
+export function hayPruebaDelPeriodo(entrada: EntradaDeFiniquito, inicio: string): boolean {
+  const cierre = finDelPeriodoDeLaPrestacion(inicio);
+  const desde = inicio > entrada.antiguedadDesde ? inicio : entrada.antiguedadDesde;
+  const hayRecibos = entrada.historial.some((recibo) => recibo.hasta >= desde && recibo.desde <= cierre);
+  return hayRecibos || saldoCubreElPeriodo(entrada, { prestacion: 'bono_14', inicio });
+}
+
 /**
  * ¿Se le puede calcular el período a la persona? El último cerrado, sí, aunque falten datos (se avisa). Uno anterior, o
  * uno cerrado antes de que la empresa llevara aquí su planilla, solo con recibos de ese período o si el saldo inicial lo
@@ -20,11 +28,8 @@ export interface PeriodoPorProbar {
  */
 export function sePuedeCalcularElPeriodo(entrada: EntradaDeFiniquito, periodo: PeriodoPorProbar): boolean {
   const { inicio, inicioDeLaEmpresa, referencia } = periodo;
-  const cierre = finDelPeriodoDeLaPrestacion(inicio);
-  const desde = inicio > entrada.antiguedadDesde ? inicio : entrada.antiguedadDesde;
-  const hayRecibos = entrada.historial.some((recibo) => recibo.hasta >= desde && recibo.desde <= cierre);
-  if (hayRecibos || saldoCubreElPeriodo(entrada, { prestacion: 'bono_14', inicio })) return true;
-  if (inicioDeLaEmpresa !== null && cierre < inicioDeLaEmpresa) return false;
+  if (hayPruebaDelPeriodo(entrada, inicio)) return true;
+  if (inicioDeLaEmpresa !== null && finDelPeriodoDeLaPrestacion(inicio) < inicioDeLaEmpresa) return false;
   return inicio >= sumarMeses(inicioDelPeriodoDeLaPrestacion('bono_14', referencia), -12);
 }
 

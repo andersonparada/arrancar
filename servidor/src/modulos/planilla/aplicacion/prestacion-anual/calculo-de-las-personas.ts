@@ -4,6 +4,7 @@ import type { ComputoDeFiniquito } from '../../dominio/calculo/finiquito/tipos.j
 import { avisosDeLaPrestacionAnual } from '../../dominio/calculo/prestacion-anual/avisos-de-la-prestacion.js';
 import type { ConceptoDeCalculo } from '../../dominio/calculo/entrada.js';
 import {
+  hayPruebaDelPeriodo,
   loPagadoCubreElPeriodo,
   sePuedeCalcularElPeriodo,
 } from '../../dominio/calculo/prestacion-anual/prueba-del-periodo.js';
@@ -92,6 +93,7 @@ function personaDelPeriodo(relacion: RelacionDePrestacion, leido: Leido, planill
   const avisos = avisosDeLaPrestacionAnual({
     computo,
     loPagadoCubreElPeriodo: loPagadoCubreElPeriodo(entrada, inicio),
+    hayPruebaDelPeriodo: hayPruebaDelPeriodo(entrada, inicio),
     ordinariaSinAprobar: leido.sinOrdinaria.has(relacion.trabajadorId),
     permisoSinGoce: leido.sinGoce.has(relacion.trabajadorId),
     fechaDePago: planilla.hasta,

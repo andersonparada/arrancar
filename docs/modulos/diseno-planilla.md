@@ -17966,6 +17966,9 @@ Pendientes:
   de ese período o un saldo inicial que lo declare; si no, sale «sin datos».
 - A quien promedia se le avisa que falta salario si los recibos no empiezan con el período (o con su antigüedad, o el día
   siguiente al corte del saldo con ordinario), haya o no fecha de inicio de la empresa.
+- Sin ningún recibo que toque el período ni saldo inicial que lo declare, el último período cerrado se calcula (puede
+  deberse) pero es un dato incompleto (`sin_prueba_del_periodo`) con cualquier método, también a sueldo fijo: aprobar
+  pide el motivo, para que no se pague de nuevo lo pagado por fuera.
 - Lo provisionado se lee como el cargo: devengos hasta el cierre menos lo cargado hasta la fecha de pago.
 - La partida carga primero la provisión y el resto va al gasto; la glosa dice «Bono 14, julio 2026 a junio 2027».
   Lo que sobre de la provisión no se libera (PL-20d). `DatosDelPagoDeIsrEnElEvento` pasó a

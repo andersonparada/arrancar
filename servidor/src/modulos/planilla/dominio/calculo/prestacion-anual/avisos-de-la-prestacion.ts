@@ -3,6 +3,7 @@ import type { AvisoDeRecibo } from '../salida.js';
 
 /** Los avisos que dicen que a la cifra le puede faltar algo: aprobar pide un motivo por la planilla (PL-20c). */
 export const AVISOS_DE_DATOS_INCOMPLETOS = {
+  sin_prueba_del_periodo: 'No hay recibos ni saldo inicial de este período: confirme que no se le pagó por fuera',
   falta_ordinario_del_saldo:
     'Falta lo que se le pagó de salario desde el comienzo del período: no hay recibos aquí ni saldo inicial que lo diga',
   ordinaria_sin_aprobar: 'Le falta una planilla ordinaria aprobada de parte del período',
@@ -17,6 +18,8 @@ export interface HechosDeLaPersona {
   computo: ComputoDeFiniquito;
   /** Los recibos (y el saldo inicial) cubren el período desde su comienzo o desde la antigüedad. */
   loPagadoCubreElPeriodo: boolean;
+  /** Hay recibos del período o el saldo inicial lo declara. */
+  hayPruebaDelPeriodo: boolean;
   ordinariaSinAprobar: boolean;
   permisoSinGoce: boolean;
   fechaDePago: string;
@@ -42,6 +45,7 @@ const aviso = (codigo: keyof typeof DETALLES): AvisoDeRecibo => ({ codigo, detal
 export function avisosDeLaPrestacionAnual(hechos: HechosDeLaPersona): AvisoDeRecibo[] {
   const { computo, permisoSinGoce, fechaDePago } = hechos;
   const incompletos = [
+    ...(hechos.hayPruebaDelPeriodo ? [] : [aviso('sin_prueba_del_periodo')]),
     ...(faltaElOrdinarioDelSaldo(hechos) ? [aviso('falta_ordinario_del_saldo')] : []),
     ...(hechos.ordinariaSinAprobar ? [aviso('ordinaria_sin_aprobar')] : []),
     ...(computo.parametros['diasSuspendidosSinDeclarar'] ? [aviso('dias_suspendidos_sin_declarar')] : []),

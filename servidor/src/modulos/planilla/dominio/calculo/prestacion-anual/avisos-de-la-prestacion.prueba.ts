@@ -12,6 +12,7 @@ const computo = (cambios: Partial<ComputoDeFiniquito> = {}) =>
 const hechos = (cambios: Partial<HechosDeLaPersona> = {}): HechosDeLaPersona => ({
   computo: computo(),
   loPagadoCubreElPeriodo: true,
+  hayPruebaDelPeriodo: true,
   ordinariaSinAprobar: false,
   permisoSinGoce: false,
   fechaDePago: '2027-07-09',
@@ -35,6 +36,13 @@ describe('avisos de la planilla de Bono 14', () => {
 
   it('con el salario vigente no importa lo pagado', () => {
     expect(codigos({ loPagadoCubreElPeriodo: false, computo: computo({ metodo: 'salario_vigente' }) })).toEqual([]);
+  });
+
+  it('sin recibos ni saldo del período son datos incompletos, también con el salario vigente', () => {
+    const cambios = { hayPruebaDelPeriodo: false, computo: computo({ metodo: 'salario_vigente' }) };
+
+    expect(codigos(cambios)).toEqual(['sin_prueba_del_periodo', 'calculado_con_datos_disponibles']);
+    expect(avisosDeLaPrestacionAnual(hechos(cambios)).filter(esAvisoDeDatosIncompletos)).toHaveLength(1);
   });
 
   it('una ordinaria sin aprobar y los días suspendidos sin declarar son datos incompletos', () => {

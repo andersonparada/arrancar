@@ -170,6 +170,25 @@ describe('planilla de Bono 14: lo que le falta al comienzo del período', () => 
   });
 });
 
+describe('planilla de Bono 14: sin recibos ni saldo del período', () => {
+  const FIJA: PersonaDeLaPrueba = { id: 'fija', relacion: { ...ANTIGUA, ...sueldo(460_000) } };
+
+  it('a sueldo fijo se calcula, pero avisa sin fecha de inicio y con una anterior al cierre', async () => {
+    for (const inicio of [undefined, '2025-01-01']) {
+      expect(await avisosDe(FIJA, { ...(inicio && { inicio }) })).toEqual([
+        'sin_prueba_del_periodo',
+        'calculado_con_datos_disponibles',
+      ]);
+    }
+  });
+
+  it('con recibos del período no avisa', async () => {
+    const conRecibos = { ...FIJA, historial: { recibos: [recibo('2026-07-01', '2027-06-30', 5_520_000)] } };
+
+    expect(await avisosDe(conRecibos)).toEqual([]);
+  });
+});
+
 describe('planilla de Bono 14: períodos viejos y abiertos', () => {
   const FIJA: PersonaDeLaPrueba = { id: 'fija', relacion: { ...ANTIGUA, ...sueldo(460_000) } };
   const delPeriodo = (periodo: string, pago: string) => ({
