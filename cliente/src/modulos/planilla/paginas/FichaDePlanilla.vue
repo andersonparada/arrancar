@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useRoute } from 'vue-router';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EnlaceAPartida from '@/modulos/core/componentes/EnlaceAPartida.vue';
@@ -10,6 +11,7 @@ import PendientesDeLaPlanilla from '../componentes/dias-pendientes/PendientesDeL
 import AdvertenciasDeLaPlanilla from '../componentes/planillas/AdvertenciasDeLaPlanilla.vue';
 import CambioDeFechaDePago from '../componentes/planillas/CambioDeFechaDePago.vue';
 import AccionesDeLaPlanilla from '../componentes/planillas/AccionesDeLaPlanilla.vue';
+import AvisosDeAnulacionYVacaciones from '../componentes/planillas/AvisosDeAnulacionYVacaciones.vue';
 import PanelesDeLaPlanilla from '../componentes/planillas/PanelesDeLaPlanilla.vue';
 import RevisionAntesDeAprobar from '../componentes/planillas/RevisionAntesDeAprobar.vue';
 import PestanasDeLaPlanilla from '../componentes/planillas/PestanasDeLaPlanilla.vue';
@@ -26,7 +28,8 @@ import { VENTANAS_PLANILLA } from '../textos';
 
 const props = defineProps<{ planillaId: string }>();
 const ficha = usarFichaDePlanilla(props.planillaId);
-const pestana = ref('recibos');
+// Desde los pasos para anular unas vacaciones se llega directo a los pagos.
+const pestana = ref(useRoute()?.query.pestana === 'pagos' ? 'pagos' : 'recibos');
 const { planilla, acciones } = ficha;
 const volver = { texto: `Volver a ${VENTANAS_PLANILLA.planillas.titulo}`, ruta: { name: 'planilla.planillas' } };
 </script>
@@ -62,7 +65,9 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.planillas.titulo}`, ruta: 
       {{ ficha.sugerencia.value }}
     </p>
     <AdvertenciasDeLaPlanilla :advertencias="planilla.advertencias" />
-    <DatosDelRegistro :detalles="detallesDeLaFicha(planilla, ficha.nombreDelGrupo(planilla.grupoDePagoId))" />
+    <DatosDelRegistro
+      :detalles="detallesDeLaFicha(planilla, ficha.nombreDelGrupo(planilla.grupoDePagoId), ficha.recibos.value)"
+    />
     <CambioDeFechaDePago
       v-if="ficha.fechaDePago.sePuede.value"
       :fecha-de-pago="planilla.fechaDePago"
@@ -90,6 +95,7 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.planillas.titulo}`, ruta: 
       :hasta="planilla.hasta"
       :grupo-de-pago-id="planilla.grupoDePagoId"
     />
+    <AvisosDeAnulacionYVacaciones :ficha="ficha" @ver-pagos="pestana = 'pagos'" />
     <RevisionAntesDeAprobar
       v-if="ficha.revision.value"
       :revision="ficha.revision.value"

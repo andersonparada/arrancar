@@ -13,6 +13,7 @@ import {
   NovedadDelDiaDeCuadrilla,
   NovedadYaAnulada,
   NovedadYaTomada,
+  VacacionesYaEnPlanilla,
 } from './errores-de-novedad.js';
 import { validarNovedad, type LimitesDeNovedad } from './reglas-de-novedad.js';
 import type {
@@ -213,8 +214,13 @@ export class Novedad extends Entidad<NovedadId> {
     if (this.propiedades.origen === 'descuentos') throw new NovedadDeUnDescuento();
     if (this.propiedades.origen === 'dia_de_cuadrilla') throw new NovedadDelDiaDeCuadrilla();
     if (this.propiedades.estado === 'anulada') throw new NovedadYaAnulada();
-    if (this.propiedades.planillaId !== null) throw new NovedadYaTomada();
+    if (this.propiedades.planillaId !== null) throw this.yaEnPlanilla();
     this.propiedades = { ...this.propiedades, estado: 'anulada' };
+  }
+
+  private yaEnPlanilla(): NovedadYaTomada {
+    const vacaciones = this.propiedades.motivoDeAusencia === MOTIVO_VACACIONES;
+    return vacaciones ? new VacacionesYaEnPlanilla() : new NovedadYaTomada();
   }
 
   /** Copia de solo lectura de sus propiedades, para guardarla. */

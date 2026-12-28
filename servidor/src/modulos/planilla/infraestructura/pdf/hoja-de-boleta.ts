@@ -116,7 +116,8 @@ export class HojaDeBoleta {
     this.par('Trabajador', `${trabajador.nombre} (${trabajador.codigo})`);
     this.par('Puesto', trabajador.puesto);
     const fecha = (valor: string) => this.comoSeEscribe(valor, ddmmaaaaConBarras);
-    this.par('Período', `${fecha(planilla.desde)} al ${fecha(planilla.hasta)} · Grupo ${planilla.grupo}`);
+    const { desde, hasta } = this.datos.boleta.periodo ?? planilla;
+    this.par('Período', `${fecha(desde)} al ${fecha(hasta)} · Grupo ${planilla.grupo}`);
     // La constancia conserva el rótulo con que se emitió.
     const pago =
       this.datos.titulo === undefined

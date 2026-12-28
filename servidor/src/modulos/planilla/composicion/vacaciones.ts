@@ -7,6 +7,9 @@ import { LectorDeAcumuladosDrizzle } from '../infraestructura/persistencia/lecto
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { CalcularGoce } from '../aplicacion/casos-uso/vacaciones/calcular-goce.js';
 import { RegistrarGoce } from '../aplicacion/casos-uso/vacaciones/registrar-goce.js';
+import { VerPasosParaAnularElGoce } from '../aplicacion/casos-uso/vacaciones/ver-pasos-para-anular.js';
+import { PlanillasDelGoceDrizzle } from '../infraestructura/persistencia/planillas-del-goce.drizzle.js';
+import { PrestacionesDeLaPlanillaDrizzle } from '../infraestructura/persistencia/prestaciones-de-la-planilla.drizzle.js';
 import { LectorDeConstanciaDeVacaciones } from '../aplicacion/lector-de-constancia-de-vacaciones.js';
 import type { ConsultasDeConstanciasDeVacaciones } from '../aplicacion/puertos/puertos-de-constancia-de-vacaciones.js';
 import { PreparadorDeGoce } from '../aplicacion/preparador-de-goce.js';
@@ -64,10 +67,21 @@ function preparadorDeGoce() {
   });
 }
 
+function pasosParaAnular() {
+  return new VerPasosParaAnularElGoce({
+    unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
+    consultas: new ConsultasDeNovedadesDrizzle(),
+    goces: new ConsultasDeGocesDrizzle(),
+    planillas: new PlanillasDelGoceDrizzle(),
+    prestaciones: new PrestacionesDeLaPlanillaDrizzle(),
+  });
+}
+
 export function rutasDelGoceDeVacaciones() {
   const { unidadDeTrabajo, auditoria } = dependenciasCompartidas();
   const preparador = preparadorDeGoce();
   return rutasDeVacaciones({
+    pasosParaAnular: pasosParaAnular(),
     calcular: new CalcularGoce(unidadDeTrabajo, preparador),
     registrar: new RegistrarGoce({
       unidadDeTrabajo,

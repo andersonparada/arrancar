@@ -5,6 +5,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
 import { apiNovedades } from '../../servicios/novedades.api';
 import type { LineaDeRecibo, Planilla, Recibo } from '../../servicios/planillas.api';
+import { vacacionesDelPeriodo } from './ausentes-por-vacaciones';
 import { esAvisoDeEmbargo } from './avisos-de-embargos';
 import { agruparAvisos, recibosPorRevisar } from './avisos-de-recibo';
 import { costoDeLaPlanilla } from './costo-de-planilla';
@@ -47,6 +48,10 @@ function usarDatosDeLaFicha(carga: Carga) {
     computos: computed(() => carga.ficha.value?.computos ?? null),
     jornadas: computed(() => carga.ficha.value?.jornadas ?? null),
     revision: computed(() => carga.ficha.value?.revision ?? null),
+    vacaciones: computed(() => {
+      const ficha = carga.ficha.value;
+      return ficha ? vacacionesDelPeriodo(ficha.planilla, ficha.delPeriodo, ficha.recibos) : null;
+    }),
     acciones: computed(() => (planilla.value ? accionesDeLaPlanilla(planilla.value) : null)),
     costo: computed(() => (planilla.value ? costoDeLaPlanilla(planilla.value) : null)),
     avisos: computed(() => agruparAvisos(recibos.value)),

@@ -12,6 +12,8 @@ export interface Boleta {
   numero: string;
   trabajador: { nombre: string; codigo: string; puesto: string };
   diasPagados: string;
+  /** En un recibo de vacaciones, los días del goce: el período de la planilla solo dice cuándo empiezan. */
+  periodo?: { desde: string; hasta: string };
   /** El día de la entrega de un recibo ya pagado: es el que se imprime para firmar. */
   pagadoEl?: string;
   ingresos: FilaDeBoleta[];
@@ -92,6 +94,12 @@ function notasDelIgss(recibo: ReciboImprimible): string[] {
 
 const montoDe = (cifra: string | null): string => montoParaElPdf(aCentavos(cifra ?? '0'));
 
+/** Desde el primer día del goce que paga el recibo hasta el último. */
+function periodoDelGoce({ lineas }: ReciboImprimible): Pick<Boleta, 'periodo'> {
+  const goce = lineas.find((linea) => linea.goce)?.goce;
+  return goce ? { periodo: { desde: goce.primerDia, hasta: goce.ultimoDia } } : {};
+}
+
 /** Arma lo que se imprime de un recibo; es función pura. */
 export function armarBoleta(recibo: ReciboImprimible, opciones: OpcionesDeBoleta): Boleta {
   const fila = filaSegun(recibo, opciones);
@@ -103,6 +111,7 @@ export function armarBoleta(recibo: ReciboImprimible, opciones: OpcionesDeBoleta
       puesto: recibo.nombreDelPuesto,
     },
     diasPagados: sinCerosDeSobra(recibo.diasPagados),
+    ...periodoDelGoce(recibo),
     ...(recibo.pagadoEl ? { pagadoEl: recibo.pagadoEl } : {}),
     ...ingresosDe(lineasDe(recibo, 'ingreso'), fila, opciones.detalle),
     descuentos: filasDe(lineasDe(recibo, 'descuento'), fila, opciones.conReparto),

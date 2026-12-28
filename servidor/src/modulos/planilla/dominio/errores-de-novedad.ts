@@ -34,8 +34,19 @@ export class TrabajadorSinCondicionEnLaFecha extends ReglaDeNegocioInfringida {
 export class NovedadYaTomada extends ReglaDeNegocioInfringida {
   readonly codigo = 'novedad_tomada';
 
+  constructor(
+    mensaje = 'La novedad ya la usa una planilla: vuelva la planilla a borrador o corríjala en la complementaria.',
+  ) {
+    super(mensaje);
+  }
+}
+
+/** Las vacaciones ya tienen planilla: no se corrigen en una complementaria, se deshace la planilla que las paga. */
+export class VacacionesYaEnPlanilla extends NovedadYaTomada {
   constructor() {
-    super('La novedad ya la usa una planilla: vuelva la planilla a borrador o corríjala en la complementaria.');
+    super(
+      'Las vacaciones ya están en una planilla: devuélvala a borrador (o anúlela, si ya está aprobada) y después anúlelas.',
+    );
   }
 }
 

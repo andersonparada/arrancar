@@ -6,6 +6,7 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { gravedadDeAviso, textoDeAvisoDeRecibo } from '../../composables/planillas/avisos-de-recibo';
 import { textoDelReparto } from '../../composables/planillas/reparto-por-fuente';
+import { fechasDelRecibo } from '../../composables/planillas/vacaciones-en-el-recibo';
 import { lineasPorTipo, sePuedeAjustar } from '../../composables/planillas/edicion-de-ajuste';
 import type { LineaDeRecibo, Recibo } from '../../servicios/planillas.api';
 
@@ -29,6 +30,7 @@ const emit = defineEmits<{ ajustar: [linea: LineaDeRecibo]; constancia: [] }>();
 const abierto = ref(false);
 const idDelDetalle = useId();
 const grupos = computed(() => lineasPorTipo(props.recibo));
+const vacaciones = computed(() => fechasDelRecibo(props.recibo));
 const porRevisar = computed(
   () => props.recibo.avisos.filter((a) => gravedadDeAviso(a.codigo) !== 'informativo').length,
 );
@@ -47,6 +49,9 @@ const porRevisar = computed(
         <span class="block truncate font-medium">{{ recibo.nombreDelTrabajador }}</span>
         <span class="block text-xs text-tierra-500">
           Recibo {{ recibo.numero }} · {{ formatearCantidad(recibo.diasPagados, 'días', 2) }} pagados
+        </span>
+        <span v-if="vacaciones" class="block text-xs text-tierra-500">
+          Vacaciones del {{ formatearFecha(vacaciones.desde) }} al {{ formatearFecha(vacaciones.hasta) }}
         </span>
       </span>
       <TriangleAlert v-if="porRevisar" class="size-5 shrink-0 text-amber-600" aria-label="Tiene avisos por revisar" />
@@ -88,7 +93,10 @@ const porRevisar = computed(
               <span v-if="linea.periodoDePrestacion" class="block text-xs text-tierra-500 dark:text-tierra-300">
                 Período desde el {{ formatearFecha(linea.periodoDePrestacion) }}
               </span>
-              <span v-if="linea.fecha" class="block text-xs text-tierra-500 dark:text-tierra-300">
+              <span
+                v-if="linea.fecha && linea.naturaleza !== 'bonificacion_incentivo'"
+                class="block text-xs text-tierra-500 dark:text-tierra-300"
+              >
                 Del día {{ formatearFecha(linea.fecha) }}
               </span>
               <span v-if="linea.motivoDeAjuste" class="block text-xs text-amber-700 dark:text-amber-300">

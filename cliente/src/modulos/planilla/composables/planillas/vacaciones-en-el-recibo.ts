@@ -1,6 +1,7 @@
-import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearFecha, formatearMes, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Novedad } from '../../servicios/novedades.api';
 import type { LineaDeRecibo, Recibo, TipoDePlanilla } from '../../servicios/planillas.api';
+import { ultimoDiaDelGoce } from '../vacaciones/goces-de-la-persona';
 import { dias } from '../vacaciones/textos-del-goce';
 
 const esDeGoce = (linea: LineaDeRecibo): boolean =>
@@ -21,17 +22,12 @@ export const SIN_GOCE_EN_EL_RECIBO =
   'Este recibo no tiene un goce de vacaciones, así que no hay constancia que imprimir. Vuelva a calcular la planilla o ' +
   'imprímala desde la ficha de la persona.';
 
-/** El último día de un goce: su fecha más los días calendario que dura. */
-function ultimoDiaDe({ fecha, cantidad }: Novedad): string {
-  const ultimo = new Date(`${fecha}T00:00:00Z`);
-  ultimo.setUTCDate(ultimo.getUTCDate() + Number(cantidad ?? 1) - 1);
-  return ultimo.toISOString().slice(0, 10);
-}
-
 /** El nombre del botón para quien usa lector de pantalla: qué constancia, de quién y, en vacaciones, de qué fechas. */
 export function etiquetaDeLaConstancia(recibo: Recibo, goce: Novedad | undefined, deVacaciones: boolean): string {
   if (!deVacaciones) return `Constancia de liquidación de ${recibo.nombreDelTrabajador}`;
-  const fechas = goce ? `, del ${formatearFecha(goce.fecha)} al ${formatearFecha(ultimoDiaDe(goce))}` : '';
+  const fechas = goce
+    ? `, del ${formatearFecha(goce.fecha)} al ${formatearFecha(ultimoDiaDelGoce(goce.fecha, Number(goce.cantidad ?? 1)))}`
+    : '';
   return `Constancia de vacaciones de ${recibo.nombreDelTrabajador}${fechas}`;
 }
 
@@ -52,16 +48,26 @@ function detalleDe(linea: LineaDeRecibo, goce: Novedad): string {
   return `${dias(linea.cantidad ?? 0)}${porDia} · ${dias(goce.diasHabiles ?? 0)} de trabajo`;
 }
 
-/** La explicación de cada línea de vacaciones, por id de línea. */
+/** Los días de goce que paga un recibo, del primero al último; `null` si no es de vacaciones. */
+export function fechasDelRecibo({ periodoDesde, lineas }: Recibo): { desde: string; hasta: string } | null {
+  const cuantos = lineas.filter(esDeGoce).reduce((suma, linea) => suma + Number(linea.cantidad ?? 0), 0);
+  if (!periodoDesde || !cuantos) return null;
+  return { desde: periodoDesde, hasta: ultimoDiaDelGoce(periodoDesde, cuantos) };
+}
+
+/** La bonificación de un goce va por mes: su fecha dice cuál, no el día. */
+const detallesDeLaBonificacion = (lineas: LineaDeRecibo[]): [string, string][] =>
+  lineas
+    .filter((linea) => linea.naturaleza === 'bonificacion_incentivo' && linea.fecha)
+    .map((linea) => [linea.id, `${dias(linea.cantidad ?? 0)} de vacaciones de ${formatearMes(linea.fecha)}`]);
+
+/** La explicación de cada línea de vacaciones y de su bonificación, por id de línea. */
 export function detallesDeVacaciones(recibos: Recibo[], novedades: Novedad[]): Record<string, string> {
   const porId = new Map(novedades.map((novedad) => [novedad.id, novedad]));
-  const lineas = recibos.flatMap((recibo) => recibo.lineas).filter(esDeGoce);
-  return Object.fromEntries(
-    lineas.flatMap((linea) => {
-      const goce = porId.get(linea.novedadId!);
-      if (!goce) return [];
-      const fechas = `desde el ${formatearFecha(goce.fecha)}`;
-      return [[linea.id, `${detalleDe(linea, goce)}, ${fechas}`]];
-    }),
-  );
+  const lineas = recibos.flatMap((recibo) => recibo.lineas);
+  const deGoces = lineas.filter(esDeGoce).flatMap((linea): [string, string][] => {
+    const goce = porId.get(linea.novedadId!);
+    return goce ? [[linea.id, `${detalleDe(linea, goce)}, desde el ${formatearFecha(goce.fecha)}`]] : [];
+  });
+  return Object.fromEntries([...deGoces, ...detallesDeLaBonificacion(lineas)]);
 }

@@ -1,6 +1,7 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearFechaHora, formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { Planilla } from '../../servicios/planillas.api';
+import type { Planilla, Recibo } from '../../servicios/planillas.api';
+import { fechasDelRecibo } from './vacaciones-en-el-recibo';
 import { numeroDePlanilla } from './edicion-de-planilla';
 
 const NOMBRES_DE_TIPO: Record<Planilla['tipo'], string> = {
@@ -17,14 +18,33 @@ export const pagaDiasTrabajados = (tipo: Planilla['tipo']): boolean => tipo !== 
 
 export const nombreDelTipoDePlanilla = (tipo: Planilla['tipo']): string => NOMBRES_DE_TIPO[tipo];
 
-const periodo = (planilla: Planilla): string =>
-  `${formatearFecha(planilla.desde)} al ${formatearFecha(planilla.hasta)}`;
+const rango = ({ desde, hasta }: { desde: string; hasta: string }): string =>
+  `${formatearFecha(desde)} al ${formatearFecha(hasta)}`;
+
+/**
+ * El período de una planilla de vacaciones es el de los primeros días, que puede ser uno solo: se dice el de los goces
+ * de sus recibos o, sin calcular, cuándo empiezan.
+ */
+function periodo(planilla: Planilla, recibos: Recibo[] = []): DetalleDeRegistro {
+  if (planilla.tipo !== 'vacaciones') return { etiqueta: 'Período', valor: rango(planilla) };
+  const goces = recibos.map(fechasDelRecibo).filter((goce) => goce !== null);
+  if (goces.length) {
+    const desde = goces.map((g) => g.desde).sort()[0]!;
+    const hasta = goces
+      .map((g) => g.hasta)
+      .sort()
+      .at(-1)!;
+    return { etiqueta: 'Vacaciones', valor: rango({ desde, hasta }) };
+  }
+  const empiezan = planilla.desde === planilla.hasta ? formatearFecha(planilla.desde) : rango(planilla);
+  return { etiqueta: 'Empiezan', valor: empiezan };
+}
 
 /** Lo que dice cada tarjeta de la lista: grupo, período, fecha de pago y, con permiso, el neto. */
 export function detallesDeLaTarjeta(planilla: Planilla, nombreDelGrupo: string): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
     { etiqueta: 'Grupo de pago', valor: nombreDelGrupo },
-    { etiqueta: 'Período', valor: periodo(planilla) },
+    periodo(planilla),
     { etiqueta: 'Pago previsto', valor: formatearFecha(planilla.fechaDePago) },
   ];
   if (planilla.totalNeto !== null) detalles.push({ etiqueta: 'Neto', valor: formatearMonto(planilla.totalNeto) });
@@ -35,11 +55,15 @@ const detalleDeLaEntrega = (entrega: Planilla['entrega']): DetalleDeRegistro[] =
   entrega ? [{ etiqueta: entrega.varias ? 'Última entrega' : 'Pagada el', valor: formatearFecha(entrega.fecha) }] : [];
 
 /** Los datos de la ficha; lo que no ha pasado (calculada, aprobada, anulada) no se muestra. */
-export function detallesDeLaFicha(planilla: Planilla, nombreDelGrupo: string): DetalleDeRegistro[] {
+export function detallesDeLaFicha(
+  planilla: Planilla,
+  nombreDelGrupo: string,
+  recibos: Recibo[] = [],
+): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
     { etiqueta: 'Planilla', valor: `${numeroDePlanilla(planilla)} · ${nombreDelTipoDePlanilla(planilla.tipo)}` },
     { etiqueta: 'Grupo de pago', valor: nombreDelGrupo },
-    { etiqueta: 'Período', valor: periodo(planilla) },
+    periodo(planilla, recibos),
     { etiqueta: 'Pago previsto', valor: formatearFecha(planilla.fechaDePago) },
     ...detalleDeLaEntrega(planilla.entrega),
     { etiqueta: 'Fecha de devengo', valor: formatearFecha(planilla.fechaDeDevengo) },

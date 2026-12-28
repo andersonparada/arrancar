@@ -16,7 +16,8 @@ const PAGOS = {
   ya_pagado: 'ya pagadas',
 } as const;
 
-const ultimoDia = (primero: string, dias: number): string =>
+/** El último de `dias` días calendario contados desde `primero`. */
+export const ultimoDiaDelGoce = (primero: string, dias: number): string =>
   new Date(Date.parse(`${primero}T00:00:00Z`) + (dias - 1) * 86_400_000).toISOString().slice(0, 10);
 
 function detalleDe({ diasHabiles, pagoDeVacaciones, planillaId }: Novedad): string {
@@ -33,7 +34,7 @@ export const gocesDeLaLista = (novedades: Novedad[]): GoceDeLaLista[] =>
     .sort((a, b) => b.fecha.localeCompare(a.fecha))
     .map((n) => ({
       id: n.id,
-      fechas: `${formatearFecha(n.fecha)} al ${formatearFecha(ultimoDia(n.fecha, Number(n.cantidad ?? 1)))}`,
+      fechas: `${formatearFecha(n.fecha)} al ${formatearFecha(ultimoDiaDelGoce(n.fecha, Number(n.cantidad ?? 1)))}`,
       detalle: detalleDe(n),
       enPlanilla: n.planillaId !== null,
     }));

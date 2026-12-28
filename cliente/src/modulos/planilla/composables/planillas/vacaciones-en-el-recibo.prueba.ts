@@ -5,6 +5,7 @@ import type { Novedad } from '../../servicios/novedades.api';
 import type { Recibo } from '../../servicios/planillas.api';
 import {
   detallesDeVacaciones,
+  fechasDelRecibo,
   etiquetaDeLaConstancia,
   etiquetasDeConstancia,
   idDeLaConstancia,
@@ -56,5 +57,31 @@ describe('los botones de constancia', () => {
     );
     expect(etiquetaDeLaConstancia(recibo, undefined, false)).toBe('Constancia de liquidación de Ana');
     expect(etiquetasDeConstancia([recibo], [conDias], true).r).toContain('Constancia de vacaciones');
+  });
+});
+
+describe('las fechas y la bonificación de un goce en la planilla', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  const linea = (cambios: Record<string, unknown>) =>
+    ({ id: 'l', naturaleza: 'vacaciones_gozadas', novedadId: 'n', cantidad: '17', fecha: null, ...cambios }) as never;
+  const recibo = { periodoDesde: '2027-01-04', lineas: [linea({})] } as never;
+
+  it('el recibo va del primer al último día del goce', () => {
+    expect(fechasDelRecibo(recibo)).toEqual({ desde: '2027-01-04', hasta: '2027-01-20' });
+    expect(fechasDelRecibo({ periodoDesde: '2027-01-31', lineas: [] } as never)).toBeNull();
+  });
+
+  it('la bonificación dice sus días y su mes, no «del día»', () => {
+    const bonificacion = linea({
+      id: 'b',
+      naturaleza: 'bonificacion_incentivo',
+      novedadId: null,
+      fecha: '2027-01-04',
+    });
+
+    const detalles = detallesDeVacaciones([{ lineas: [bonificacion] } as never], []);
+
+    expect(detalles).toEqual({ b: '17 días de vacaciones de enero 2027' });
   });
 });

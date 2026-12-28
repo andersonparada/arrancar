@@ -12,6 +12,7 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { CalcularGoce, PeticionDeGoce } from '../aplicacion/casos-uso/vacaciones/calcular-goce.js';
 import type { RegistrarGoce } from '../aplicacion/casos-uso/vacaciones/registrar-goce.js';
+import type { VerPasosParaAnularElGoce } from '../aplicacion/casos-uso/vacaciones/ver-pasos-para-anular.js';
 import { PAGOS_DE_VACACIONES } from '../dominio/datos-de-novedad.js';
 import { PERMISO_VER_MONTOS } from './puestos.controlador.js';
 
@@ -32,8 +33,23 @@ const peticionDe = (solicitud: FastifyRequest): PeticionDeGoce => {
   };
 };
 
+interface CasosDelGoce {
+  calcular: CalcularGoce;
+  registrar: RegistrarGoce;
+  pasosParaAnular: VerPasosParaAnularElGoce;
+}
+
+/** Lo que hay que deshacer antes de anular un goce; exige lo mismo que anularlo. */
+function rutaDeLosPasos(app: Parameters<FastifyPluginAsyncZod>[0], caso: VerPasosParaAnularElGoce): void {
+  app.get('/planilla/vacaciones/:novedadId/pasos-para-anular', {
+    schema: { tags: ['Planilla'], params: z.object({ novedadId: idObligatorio() }) },
+    preHandler: proteger({ permiso: 'planilla.novedades.crear' }),
+    handler: (solicitud) => caso.ejecutar(operadorDe(solicitud), (solicitud.params as { novedadId: string }).novedadId),
+  });
+}
+
 /** El goce de vacaciones: calcularlo (solo muestra) y registrarlo. Se anula como cualquier novedad. */
-export function rutasDeVacaciones(casos: { calcular: CalcularGoce; registrar: RegistrarGoce }): FastifyPluginAsyncZod {
+export function rutasDeVacaciones(casos: CasosDelGoce): FastifyPluginAsyncZod {
   return async (app) => {
     const opciones = {
       schema: { tags: ['Planilla'], body: esquemaDelGoce },
@@ -48,5 +64,6 @@ export function rutasDeVacaciones(casos: { calcular: CalcularGoce; registrar: Re
       handler: async (solicitud, respuesta) =>
         respuesta.status(201).send(await casos.registrar.ejecutar(operadorDe(solicitud), peticionDe(solicitud))),
     });
+    rutaDeLosPasos(app, casos.pasosParaAnular);
   };
 }

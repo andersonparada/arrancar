@@ -1,4 +1,5 @@
 import { computed } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiConceptos, type Concepto } from '../../servicios/conceptos.api';
 import { apiGruposDePago, type GrupoDePago } from '../../servicios/grupos-de-pago.api';
@@ -8,16 +9,18 @@ const SIN_CONCEPTOS: Concepto[] = [];
 const SIN_GRUPOS: GrupoDePago[] = [];
 const SIN_PERSONAS: Trabajador[] = [];
 
+/** Sin el permiso no se piden: el servidor respondería 403. */
+function traerConceptos(): () => Promise<Concepto[]> {
+  const puede = usarSesion().puede('planilla.conceptos.ver');
+  return async () => (puede ? apiConceptos.listar().catch(() => SIN_CONCEPTOS) : SIN_CONCEPTOS);
+}
+
 /**
  * Los nombres del grupo, de los conceptos y de las personas son una ayuda de lectura: si quien mira no puede ver esas
  * listas, la pantalla sigue funcionando y muestra el código o un texto general.
  */
 export function usarNombresDePlanilla() {
-  const conceptos = usarCarga(
-    () => apiConceptos.listar().catch(() => SIN_CONCEPTOS),
-    SIN_CONCEPTOS,
-    'No se pudieron cargar los conceptos.',
-  );
+  const conceptos = usarCarga(traerConceptos(), SIN_CONCEPTOS, 'No se pudieron cargar los conceptos.');
   const grupos = usarCarga(
     () => apiGruposDePago.listar().catch(() => SIN_GRUPOS),
     SIN_GRUPOS,

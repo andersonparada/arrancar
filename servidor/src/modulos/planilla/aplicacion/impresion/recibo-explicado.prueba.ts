@@ -285,3 +285,18 @@ describe('las fechas y el NIT de lo que se entrega', () => {
     );
   });
 });
+
+describe('el período de un recibo de vacaciones', () => {
+  const opciones = { mostrarAportesPatronales: false };
+
+  it('es el de su goce, no el de los primeros días de la planilla', () => {
+    const goce = { primerDia: '2027-01-04', ultimoDia: '2027-01-20', diasHabiles: '15' };
+    const linea = lineaDePrueba({ naturaleza: 'vacaciones_gozadas', goce });
+
+    expect(armarBoleta(reciboDePrueba({ lineas: [linea] }), opciones).periodo).toEqual({
+      desde: '2027-01-04',
+      hasta: '2027-01-20',
+    });
+    expect(armarBoleta(reciboDePrueba({ lineas: [sueldo()] }), opciones).periodo).toBeUndefined();
+  });
+});
