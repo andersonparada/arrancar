@@ -25,10 +25,19 @@ defineExpose({ cargar: s.cargar });
     <BotonBase variante="secundario" :cargando="cargando" @click="s.cargar">Leer otra vez</BotonBase>
   </TarjetaBase>
   <div
-    v-else-if="sanidad.aplicaciones.length || sanidad.retiroDeCarneHasta || sanidad.retiroDeLecheHasta"
+    v-else-if="
+      sanidad.aplicaciones.length ||
+      sanidad.retiroDeCarneHasta ||
+      sanidad.retiroDeLecheHasta ||
+      sanidad.retiroDeHuevosHasta
+    "
     class="space-y-4"
   >
-    <AvisoDeRetiro :carne="sanidad.retiroDeCarneHasta" :leche="sanidad.retiroDeLecheHasta" />
+    <AvisoDeRetiro
+      :carne="sanidad.retiroDeCarneHasta"
+      :leche="sanidad.retiroDeLecheHasta"
+      :huevos="sanidad.retiroDeHuevosHasta"
+    />
     <TarjetaBase v-if="sanidad.aplicaciones.length">
       <h2 class="mb-2 font-semibold">Aplicaciones del lote</h2>
       <ListaDeAplicaciones

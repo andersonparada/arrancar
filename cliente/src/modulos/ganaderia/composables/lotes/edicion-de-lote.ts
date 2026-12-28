@@ -20,15 +20,22 @@ export const NOMBRES_DE_FINALIDAD: Record<FinalidadDeLote, string> = {
   engorde: 'Engorde',
   cria: 'Cría',
   ordeno: 'Ordeño',
+  postura: 'Postura',
   reemplazo: 'Reemplazo',
   descarte: 'Descarte',
   otro: 'Otro',
 };
 
-/** Las finalidades que se ofrecen: el ordeño, solo en las especies que se ordeñan. */
+/** La postura se ofrecerá cuando se publiquen los huevos (GAN-H6). */
+const sePuedeElegir = (finalidad: string, especie: Especie): boolean => {
+  if (finalidad === 'ordeno') return tiene(especie, 'ordeno');
+  return finalidad !== 'postura';
+};
+
+/** Las finalidades que se ofrecen: el ordeño, solo en las especies que se ordeñan, y la que el lote ya tiene. */
 export function finalidadesPara(especie: Especie, actual?: FinalidadDeLote): Record<FinalidadDeLote, string> {
   const opciones = Object.entries(NOMBRES_DE_FINALIDAD).filter(
-    ([valor]) => valor !== 'ordeno' || valor === actual || tiene(especie, 'ordeno'),
+    ([valor]) => valor === actual || sePuedeElegir(valor, especie),
   );
   return Object.fromEntries(opciones) as Record<FinalidadDeLote, string>;
 }

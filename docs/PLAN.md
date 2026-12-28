@@ -8898,3 +8898,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   razas existen desde que se habilita la especie; las bajas, traslados y el reporte de Compras y ventas quedan más
   claros. Migración `ganaderia/0034_razas_sembradas`. Detalle en `docs/modulos/diseno-ganaderia.md`, «DETALLES-10 hecho».
 
+- **2026-12-27 — Ganadería GAN-H1-H2 (huevos).** Retiro de huevos en la sanidad de los lotes de aves (con su casilla) y
+  registro diario del lote con su postura, este solo en el servidor y sin ofrecerse hasta publicar los huevos.
+  Migraciones `0035` y `0036` de Ganadería. Detalle en `docs/modulos/diseno-ganaderia.md`, «GAN-H1-H2 hecho».

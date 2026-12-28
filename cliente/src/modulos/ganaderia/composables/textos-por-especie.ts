@@ -77,9 +77,3 @@ export function ayudaDeGananciaDiaria(especie: Especie, unidad: 'lb' | 'kg'): st
   const ejemplo = GANANCIAS[especie]?.[unidad];
   return ejemplo ? `Por animal; por ejemplo ${ejemplo}.` : 'Por animal.';
 }
-
-/** Lo que el sistema no vigila al aplicar un producto a un lote. */
-export const avisoAlAplicar = (especie: Especie): string =>
-  especie === 'ave'
-    ? 'Todavía no se lleva el retiro de huevos: si son gallinas de postura, el sistema no avisa cuánto tiempo no usar los huevos.'
-    : '';

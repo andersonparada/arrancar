@@ -34,6 +34,9 @@ const esDeDocumento = (m: MovimientoDeLote) => !!(m.compraId || m.bajaId || m.tr
             <template v-if="m.retiroDeCarneHasta">
               · En retiro hasta {{ formatearFecha(m.retiroDeCarneHasta) }}</template
             >
+            <template v-if="m.retiroDeHuevosHasta">
+              · Huevos en retiro hasta {{ formatearFecha(m.retiroDeHuevosHasta) }}</template
+            >
             <template v-if="m.motivoDeAnulacion"> · Anulado: {{ m.motivoDeAnulacion }}</template>
           </p>
         </div>

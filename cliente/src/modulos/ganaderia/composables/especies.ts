@@ -94,7 +94,7 @@ export const conRasgo = (especies: readonly Especie[], rasgo: keyof RasgosDeEspe
 const PENDIENTE: Partial<Record<Especie, string>> = {
   porcino:
     'La reproducción de cerdas (servicio, parto y camada) todavía no se lleva: anote los lechones que nacen en su lote por cabezas.',
-  ave: 'Todavía no se llevan los huevos ni su retiro: lo que se aplique a gallinas de postura no avisa sobre sus huevos.',
+  ave: 'Todavía no se lleva la producción de huevos; lo que se aplique a gallinas de postura sí pide sus días de retiro de huevos.',
 };
 
 export const avisoDeEspecie = (especie: Especie): string => PENDIENTE[especie] ?? '';

@@ -25,6 +25,7 @@ export interface MovimientoDeLoteDto {
   trasladoId: string | null;
   parId: string | null;
   retiroDeCarneHasta: string | null;
+  retiroDeHuevosHasta: string | null;
   estado: EstadoDeRegistro;
   anuladoEn: string | null;
   motivoDeAnulacion: string | null;

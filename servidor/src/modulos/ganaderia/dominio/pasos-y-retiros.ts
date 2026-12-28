@@ -8,7 +8,7 @@ import type { PropiedadesDeMovimiento } from './movimiento-de-lote.js';
 import { saldoAl } from './saldo-diario.js';
 
 /**
- * El retiro de carne viaja con las cabezas solo al momento de pasarlas: estas reglas impiden que una fecha atrasada lo
+ * El retiro de carne (y el de huevos, en aves) viaja con las cabezas solo al momento de pasarlas: estas reglas impiden que una fecha atrasada lo
  * deje atrás. `libro` son los movimientos vigentes de un lote.
  */
 
@@ -105,6 +105,8 @@ interface Periodo {
   desde: string;
   hasta: string;
   codigo: string;
+  /** Cuál de los retiros que viajan con las cabezas; el de carne si no se dice. */
+  deQue?: 'carne' | 'huevos';
   /** Los pares cuyas cabezas ya se llevaron un retiro igual o más largo. */
   cubiertos?: ReadonlySet<string>;
 }
@@ -115,12 +117,12 @@ interface Periodo {
  */
 export function exigirSinPasosSinRetiro(
   libro: readonly PropiedadesDeMovimiento[],
-  { desde, hasta, codigo, cubiertos = new Set() }: Periodo,
+  { desde, hasta, codigo, deQue = 'carne', cubiertos = new Set() }: Periodo,
 ): void {
   const paso = salidasAOtroLote(libro, { desde, hasta }).find((m) => !cubiertos.has(m.parId!));
   if (!paso) return;
   throw new PasoSinRetiro(
-    `Del lote ${codigo} ya se pasaron ${paso.cabezas} cabezas el ${paso.fecha} y se fueron sin este retiro de carne. ` +
+    `Del lote ${codigo} ya se pasaron ${paso.cabezas} cabezas el ${paso.fecha} y se fueron sin este retiro de ${deQue}. ` +
       'Anule primero ese paso o traslado, anote esto y vuelva a hacerlo.',
     { fecha: paso.fecha, cabezas: paso.cabezas },
   );

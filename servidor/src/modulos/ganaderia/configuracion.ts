@@ -65,7 +65,7 @@ const especies: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'ganaderia.especies.habilitadas',
     descripcion:
-      'Especies que maneja la empresa. Las aves se llevan por cabezas y todavía no se llevan sus huevos ni el retiro de los huevos; los cerdos no llevan reproducción (servicios, partos y camadas).',
+      'Especies que maneja la empresa. Las aves se llevan por cabezas y todavía no se lleva su producción de huevos; los cerdos no llevan reproducción (servicios, partos y camadas).',
     esquema: z.array(z.enum(ESPECIES_MANEJADAS)).min(1),
     predeterminado: [...ESPECIES_POR_OMISION],
     niveles: ['empresa', 'instalacion'],

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { avisoDeEspecie, tiene } from '../../composables/especies';
-import { avisoAlAplicar } from '../../composables/textos-por-especie';
 import { computed, reactive, ref } from 'vue';
 import { nombreDeCategoria } from '../../composables/animales/textos-de-animales';
 import {
@@ -41,7 +40,13 @@ const paso = reactive(
     c.alGuardar,
   ),
 );
-const aplicacion = reactive(usarAplicacionAlLote(() => props.lote, c.alGuardar));
+const aplicacion = reactive(
+  usarAplicacionAlLote(
+    () => props.lote,
+    c.alGuardar,
+    () => c.movimientos.value.filter((m) => m.estado === 'vigente').map((m) => m.categoria),
+  ),
+);
 const anulacion = reactive(usarAnulacionDeMovimiento(c.alGuardar));
 const { lotes } = usarLotesPorCabezas();
 const destinos = computed(() => opcionesDeLotesPorCabezas(destinosDePaso(props.lote, lotes.value)));
@@ -101,7 +106,7 @@ const rotulo = (m: MovimientoDeLote | null) => (m ? `${m.cabezas} ${nombreDeCate
       :errores="aplicacion.errores"
       :enviando="aplicacion.enviando"
       :sin-leche="!tiene(lote.especie, 'ordeno')"
-      :aviso="avisoAlAplicar(lote.especie)"
+      :con-huevos="aplicacion.conHuevos"
       @cerrar="cerrar"
       @guardar="aplicacion.guardar"
     />

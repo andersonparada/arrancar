@@ -7,7 +7,7 @@ import {
   consecuenciaDeAnularCompra,
   consecuenciaDeAnularVenta,
 } from './salidas/textos-de-salidas';
-import { avisoAlAplicar, ayudaDeCategoria, ayudaDeGananciaDiaria, ayudaDelPadreExterno } from './textos-por-especie';
+import { ayudaDeCategoria, ayudaDeGananciaDiaria, ayudaDelPadreExterno } from './textos-por-especie';
 
 describe('no anotar más muertes que las cabezas que hay', () => {
   const escrito = (muertes: string, descartes = '', fecha = hoyEnIso()) => ({
@@ -46,11 +46,6 @@ describe('textos según la especie', () => {
     expect(ayudaDeGananciaDiaria('bovino', 'lb')).toBe('Por animal; por ejemplo 0.8.');
     expect(ayudaDeGananciaDiaria('ave', 'kg')).toBe('Por animal; por ejemplo 0.06.');
     expect(ayudaDeGananciaDiaria('equino', 'lb')).toBe('Por animal.');
-  });
-
-  it('al aplicar a aves se dice que el retiro de huevos no se lleva', () => {
-    expect(avisoAlAplicar('ave')).toContain('huevos');
-    expect(avisoAlAplicar('porcino')).toBe('');
   });
 });
 

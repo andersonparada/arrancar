@@ -236,6 +236,7 @@ describe('las reglas de las tablas de Ganadería', () => {
       'propiedades_de_animales',
       'razas',
       'razas_sembradas',
+      'registros_diarios',
       'servicios',
       'suministros',
       'traslados',

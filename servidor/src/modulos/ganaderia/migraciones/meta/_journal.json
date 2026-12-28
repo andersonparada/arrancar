@@ -246,6 +246,20 @@
       "when": 1798423386169,
       "tag": "0034_razas_sembradas",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798424314007,
+      "tag": "0035_gan_h1_retiro_de_huevos",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798424315007,
+      "tag": "0036_gan_h2_registro_del_dia",
+      "breakpoints": true
     }
   ]
 }

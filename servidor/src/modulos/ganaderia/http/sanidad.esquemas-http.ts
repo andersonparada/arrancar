@@ -51,7 +51,11 @@ const { animalId: _animalId, ...datosSinAnimal } = datosDeAplicacion;
 
 /** Aplicación a cabezas de un lote: va sin animal y sin jornada. */
 export const esquemaAplicacionDeLote = z
-  .object({ ...datosSinAnimal, cabezas: z.number().int().min(1).max(MAXIMO_DE_CABEZAS) })
+  .object({
+    ...datosSinAnimal,
+    cabezas: z.number().int().min(1).max(MAXIMO_DE_CABEZAS),
+    diasDeRetiroDeHuevos: enteroOpcional(),
+  })
   .strict();
 
 export type AplicacionDeLoteSolicitada = z.infer<typeof esquemaAplicacionDeLote>;

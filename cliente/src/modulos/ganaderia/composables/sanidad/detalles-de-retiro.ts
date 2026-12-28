@@ -4,7 +4,7 @@ import { textoDeCabezas } from '../cabezas/lotes-por-cabezas';
 import type { AnimalEnRetiro } from '../../servicios/aplicaciones.api';
 
 export const OPCIONES_DE_CLASE_DE_RETIRO = [
-  { valor: null, texto: 'Leche y carne' },
+  { valor: null, texto: 'Todos' },
   { valor: 'carne' as const, texto: 'Solo carne' },
   { valor: 'leche' as const, texto: 'Solo leche' },
 ];
@@ -26,7 +26,11 @@ export const fichaDeLoRetirado = (animal: AnimalEnRetiro) =>
 
 /** Las clases de retiro que tiene el animal, para la insignia de su tarjeta. */
 export function clasesDeRetiro(animal: AnimalEnRetiro): string {
-  const clases = [animal.retiroDeCarneHasta ? 'Carne' : null, animal.retiroDeLecheHasta ? 'Leche' : null];
+  const clases = [
+    animal.retiroDeCarneHasta ? 'Carne' : null,
+    animal.retiroDeLecheHasta ? 'Leche' : null,
+    animal.retiroDeHuevosHasta ? 'Huevos' : null,
+  ];
   return clases.filter(Boolean).join(' y ');
 }
 
@@ -39,6 +43,9 @@ export function detallesDeRetiro(animal: AnimalEnRetiro, finca: string): Detalle
       : []),
     ...(animal.retiroDeLecheHasta
       ? [{ etiqueta: 'Leche: no entregar hasta el (inclusive)', valor: formatearFecha(animal.retiroDeLecheHasta) }]
+      : []),
+    ...(animal.retiroDeHuevosHasta
+      ? [{ etiqueta: 'Huevos: no vender hasta el (inclusive)', valor: formatearFecha(animal.retiroDeHuevosHasta) }]
       : []),
   ];
 }

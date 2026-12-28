@@ -38,6 +38,8 @@ export const movimientosDeLote = esquemaGanaderia.table(
     parId: uuid(),
     retiroDeCarneHasta: date(),
     retiroProductoId: uuid(),
+    retiroDeHuevosHasta: date(),
+    retiroDeHuevosProductoId: uuid(),
     detalle: text(),
     claveDeCaptura: uuid(),
     renglon: smallint().default(1).notNull(),

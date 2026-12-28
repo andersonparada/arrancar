@@ -28,10 +28,12 @@ export class RetirosVigentesReporte implements ReporteDeGanaderia<FiltroDeRetiro
     const { unidadDeTrabajo, reloj, aplicaciones, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const fecha = filtro.fecha ?? (await reloj.hoy(operador));
-      const animales = await aplicaciones.enRetiro(
+      const enRetiro = await aplicaciones.enRetiro(
         fecha,
         filtro.localidadId ? { localidadId: filtro.localidadId } : {},
       );
+      // Este reporte es de leche y de carne: un lote que solo aparta huevos no entra.
+      const animales = enRetiro.filter((a) => a.retiroDeLecheHasta ?? a.retiroDeCarneHasta);
       return { fecha, animales, soloFincasAsignadas: await consultas.alcanceLimitado() };
     });
   }

@@ -22,8 +22,8 @@ function exigirLargo(texto: string | null, { campo, maximo }: { campo: string; m
  * Los días de retiro que corrigió quien aplica son enteros de 0 al máximo del catálogo.
  * @throws AplicacionInvalida si alguno se sale.
  */
-export function exigirDiasDeRetiro({ leche, carne }: DiasDeRetiro): void {
-  for (const dias of [leche, carne])
+export function exigirDiasDeRetiro({ leche, carne, huevos = null }: DiasDeRetiro): void {
+  for (const dias of [leche, carne, huevos ?? 0])
     if (!Number.isInteger(dias) || dias < 0 || dias > MAXIMO_DE_DIAS_DE_RETIRO)
       throw new AplicacionInvalida(`Los días de retiro van de 0 a ${MAXIMO_DE_DIAS_DE_RETIRO}.`);
 }

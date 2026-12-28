@@ -35,8 +35,10 @@ export function datosDeLaAplicacion(
   const dias = {
     leche: diasDeLecheDeLaEspecie(especie, solicitud.diasDeRetiroDeLeche ?? delProducto.diasDeRetiroDeLeche),
     carne: solicitud.diasDeRetiroDeCarne ?? delProducto.diasDeRetiroDeCarne,
+    // El catálogo no trae días de huevo: solo valen los de la etiqueta, y nunca se propone 0.
+    huevos: especie === 'ave' ? (solicitud.diasDeRetiroDeHuevos ?? null) : null,
   };
   exigirDiasDeRetiro(dias);
   const datos = { fecha, productoId, motivo, dosis, unidadDeDosis, via, aplicadoPor, jornadaId, claveDeCaptura };
-  return { ...datos, ...retirosDeLaAplicacion(fecha, dias) };
+  return { ...datos, diasDeRetiroDeHuevos: dias.huevos, ...retirosDeLaAplicacion(fecha, dias) };
 }

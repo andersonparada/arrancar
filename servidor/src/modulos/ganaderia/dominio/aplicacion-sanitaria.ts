@@ -1,7 +1,7 @@
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { CambioSinEfecto } from './errores-de-animales.js';
-import { AplicacionConDescarga, AplicacionSinDescarga } from './errores-de-sanidad.js';
+import { AplicacionConDescarga, AplicacionConRetiroDeHuevos, AplicacionSinDescarga } from './errores-de-sanidad.js';
 import { MotivoMuyCorto } from './errores-de-traslados.js';
 import type { UnidadDeDosis } from './producto-sanitario.js';
 import { exigirDatosDeLaAplicacion } from './reglas-de-la-aplicacion.js';
@@ -35,6 +35,9 @@ export interface DatosDeAplicacion {
   aplicadoPor: string | null;
   retiroDeLecheHasta: string | null;
   retiroDeCarneHasta: string | null;
+  /** Solo en aves: lo que dice la etiqueta. Nulo: no se preguntó; 0: la etiqueta no pide retiro. */
+  diasDeRetiroDeHuevos: number | null;
+  retiroDeHuevosHasta: string | null;
   jornadaId: string | null;
   /** El uuid que genera el cliente para que un reintento con mala señal no duplique la aplicación (§12.3). */
   claveDeCaptura: string | null;
@@ -116,15 +119,20 @@ export class AplicacionSanitaria extends Entidad<AplicacionSanitariaId> {
     return this.propiedades.documentoDeInventarioId !== null;
   }
 
+  /** Si apartó huevos: el balance necesita su rastro, así que se anula y no se elimina. */
+  get dejaRetiroDeHuevos(): boolean {
+    return this.propiedades.retiroDeHuevosHasta !== null;
+  }
+
   /**
-   * Anula una aplicación que descargó inventario.
-   * @throws AplicacionSinDescarga si no descargó nada: esa se elimina.
+   * Anula una aplicación que descargó inventario o que dejó retiro de huevos.
+   * @throws AplicacionSinDescarga si no es ninguna de las dos: esa se elimina.
    * @throws CambioSinEfecto si ya estaba anulada.
    * @throws MotivoMuyCorto si el motivo tiene menos de 5 caracteres o pasa de 300.
    */
   anular({ por, en, motivo }: AnulacionDeAplicacion): void {
     if (this.propiedades.estado === 'anulada') throw new CambioSinEfecto('La aplicación ya está anulada.');
-    if (!this.descargoInventario)
+    if (!this.descargoInventario && !this.dejaRetiroDeHuevos)
       throw new AplicacionSinDescarga('La aplicación no descargó inventario: elimínela en vez de anularla.');
     const limpio = motivo.trim();
     if (limpio.length < MOTIVO_MINIMO || limpio.length > MOTIVO_MAXIMO)
@@ -138,10 +146,15 @@ export class AplicacionSanitaria extends Entidad<AplicacionSanitariaId> {
     };
   }
 
-  /** @throws AplicacionConDescarga si descargó inventario: esa se anula. */
+  /**
+   * @throws AplicacionConDescarga si descargó inventario: esa se anula.
+   * @throws AplicacionConRetiroDeHuevos si dejó retiro de huevos: esa también.
+   */
   exigirQueSePuedaEliminar(): void {
     if (this.descargoInventario)
       throw new AplicacionConDescarga('La aplicación descargó inventario: anúlela en vez de eliminarla.');
+    if (this.dejaRetiroDeHuevos)
+      throw new AplicacionConRetiroDeHuevos('La aplicación dejó retiro de huevos: anúlela en vez de eliminarla.');
   }
 
   /** Si lo guardado dice lo mismo que lo pedido: es la comparación de un reintento con la misma clave. */
@@ -157,6 +170,8 @@ export class AplicacionSanitaria extends Entidad<AplicacionSanitariaId> {
       'aplicadoPor',
       'retiroDeLecheHasta',
       'retiroDeCarneHasta',
+      'diasDeRetiroDeHuevos',
+      'retiroDeHuevosHasta',
       'jornadaId',
     ];
     const mismaDosis =

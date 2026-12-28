@@ -104,13 +104,15 @@ export function filasPorDestetar(crias: HembraPendiente[]): FilaDePendiente[] {
 }
 
 const fechaDeSalida = (animal: AnimalEnRetiro): string =>
-  [animal.retiroDeCarneHasta, animal.retiroDeLecheHasta].filter(Boolean).sort()[0] ?? '9999-12-31';
+  [animal.retiroDeCarneHasta, animal.retiroDeLecheHasta, animal.retiroDeHuevosHasta].filter(Boolean).sort()[0] ??
+  '9999-12-31';
 
 const detalleDeRetiro = (animal: AnimalEnRetiro, finca: string | null): string =>
   [
     finca,
     animal.retiroDeCarneHasta ? `Carne: no vender hasta el ${formatearFecha(animal.retiroDeCarneHasta)}` : null,
     animal.retiroDeLecheHasta ? `Leche: no entregar hasta el ${formatearFecha(animal.retiroDeLecheHasta)}` : null,
+    animal.retiroDeHuevosHasta ? `Huevos: no vender hasta el ${formatearFecha(animal.retiroDeHuevosHasta)}` : null,
   ]
     .filter(Boolean)
     .join(' · ');

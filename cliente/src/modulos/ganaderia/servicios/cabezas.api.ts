@@ -31,6 +31,7 @@ export interface MovimientoDeLote {
   baja?: { tipo: TipoDeBaja; causa: CausaDeBaja | null } | null;
   trasladoId: string | null;
   retiroDeCarneHasta: string | null;
+  retiroDeHuevosHasta?: string | null;
   estado: EstadoDeRegistro;
   motivoDeAnulacion: string | null;
 }
@@ -70,7 +71,11 @@ export interface DatosDePaso {
   claveDeCaptura: string;
 }
 
-export type DatosDeAplicacionDeLote = Omit<DatosDeAplicacion, 'animalId' | 'jornadaId'> & { cabezas: number };
+export type DatosDeAplicacionDeLote = Omit<DatosDeAplicacion, 'animalId' | 'jornadaId'> & {
+  cabezas: number;
+  /** Solo en lotes de aves. */
+  diasDeRetiroDeHuevos?: number;
+};
 
 const lote = (id: string) => `/ganaderia/lotes/${id}`;
 

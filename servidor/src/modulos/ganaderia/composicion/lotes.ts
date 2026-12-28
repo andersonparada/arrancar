@@ -29,6 +29,7 @@ import {
   LocalidadesVisiblesDrizzle,
   TercerosDeLaCuentaDrizzle,
 } from '../infraestructura/persistencia/referencias-de-establecimientos.drizzle.js';
+import { RepositorioRegistrosDiariosDrizzle } from '../infraestructura/persistencia/repositorio-registros-diarios.drizzle.js';
 import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/repositorio-lotes.drizzle.js';
 
 const dependenciasDeLotes = () => ({
@@ -39,6 +40,7 @@ const dependenciasDeLotes = () => ({
   consultas: new ConsultasLotesDrizzle(),
   pertenencias: new PertenenciasALotesDrizzle(),
   movimientos: new RepositorioMovimientosDeLoteDrizzle(),
+  registros: new RepositorioRegistrosDiariosDrizzle(),
   terceros: new TercerosDeLaCuentaDrizzle(),
   configuracion: new ConfiguracionDeGanaderiaEnConfiguracion(),
   localidades: new LocalidadesVisiblesDrizzle(),

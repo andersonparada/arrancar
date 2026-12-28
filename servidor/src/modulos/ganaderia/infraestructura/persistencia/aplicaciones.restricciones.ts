@@ -24,6 +24,8 @@ type Columnas = Record<
   | 'aplicadoPor'
   | 'retiroDeLecheHasta'
   | 'retiroDeCarneHasta'
+  | 'diasDeRetiroDeHuevos'
+  | 'retiroDeHuevosHasta'
   | 'jornadaId'
   | 'claveDeCaptura'
   | 'estado'
@@ -82,6 +84,9 @@ export const indicesDeAplicacion = (t: Columnas) => [
   index('aplicaciones_retiro_de_leche_idx')
     .on(t.empresaId, t.retiroDeLecheHasta)
     .where(sql`${t.retiroDeLecheHasta} is not null and ${t.estado} = 'vigente'`),
+  index('aplicaciones_retiro_de_huevos_idx')
+    .on(t.loteId, t.fecha)
+    .where(sql`${t.retiroDeHuevosHasta} is not null and ${t.estado} = 'vigente'`),
   index('aplicaciones_producto_idx').on(t.productoId),
   index('aplicaciones_lote_idx')
     .on(t.loteId, t.fecha.desc())
@@ -135,9 +140,22 @@ const reglasDeRetiroYAnulacion = (t: Columnas) => [
   ),
 ];
 
+/** Los días de huevo solo van en un lote, y la fecha sale de ellos: con 0 días no hay fecha. */
+const reglasDelRetiroDeHuevos = (t: Columnas) => [
+  check(
+    'aplicaciones_retiro_de_huevos_solo_en_lote',
+    sql`${t.diasDeRetiroDeHuevos} is null or (${t.loteId} is not null and ${t.diasDeRetiroDeHuevos} between 0 and 365)`,
+  ),
+  check(
+    'aplicaciones_retiro_de_huevos_segun_dias',
+    sql`${t.retiroDeHuevosHasta} is not distinct from case when ${t.diasDeRetiroDeHuevos} > 0 then ${t.fecha} + ${t.diasDeRetiroDeHuevos} end`,
+  ),
+];
+
 /** Formas, listas y coherencia entre columnas (§5.13). */
 export const reglasDeAplicacion = (t: Columnas) => [
   ...reglasDeLoAplicado(t),
   ...reglasDelDestino(t),
   ...reglasDeRetiroYAnulacion(t),
+  ...reglasDelRetiroDeHuevos(t),
 ];

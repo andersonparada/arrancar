@@ -20,8 +20,14 @@ export const textoDeRetiroDeLeche = (fecha: string): string =>
 export const textoDeRetiroDeCarne = (fecha: string): string =>
   `No se vende ni se consume su carne hasta el ${formatearFecha(fecha)} inclusive`;
 
-/** Qué se hace con una aplicación mala: las que descargaron inventario se anulan; las demás se eliminan. */
+export const textoDeRetiroDeHuevos = (fecha: string): string =>
+  `No se venden ni se consumen sus huevos hasta el ${formatearFecha(fecha)} inclusive`;
+
+/**
+ * Qué se hace con una aplicación mala: las que descargaron inventario o dejaron retiro de huevos se anulan; las demás
+ * se eliminan.
+ */
 export function accionParaCorregir(aplicacion: Aplicacion): 'anular' | 'eliminar' | null {
   if (aplicacion.estado !== 'vigente') return null;
-  return aplicacion.documentoDeInventarioId ? 'anular' : 'eliminar';
+  return aplicacion.documentoDeInventarioId || aplicacion.retiroDeHuevosHasta ? 'anular' : 'eliminar';
 }

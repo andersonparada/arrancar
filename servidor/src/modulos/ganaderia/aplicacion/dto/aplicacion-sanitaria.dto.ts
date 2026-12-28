@@ -21,6 +21,8 @@ export interface AplicacionDto {
   aplicadoPor: string | null;
   retiroDeLecheHasta: string | null;
   retiroDeCarneHasta: string | null;
+  diasDeRetiroDeHuevos: number | null;
+  retiroDeHuevosHasta: string | null;
   jornadaId: string | null;
   documentoDeInventarioId: string | null;
   estado: EstadoDeAplicacion;
@@ -43,6 +45,8 @@ export interface SolicitudDeAplicacion {
   aplicadoPor: string | null;
   diasDeRetiroDeLeche: number | null;
   diasDeRetiroDeCarne: number | null;
+  /** Solo en la de un lote de aves. */
+  diasDeRetiroDeHuevos?: number | null;
   jornadaId: string | null;
   claveDeCaptura: string | null;
   /** Si viene, descarga el producto (su artículo ligado) de esa bodega en la misma transacción (GAN-10). */
@@ -104,6 +108,11 @@ export interface RetiroDeCarneVigenteDto {
   retiroDeCarneHasta: string;
 }
 
+/** El retiro de huevos vigente de un lote que más dura. */
+export interface RetiroDeHuevosVigenteDto extends Omit<RetiroDeCarneVigenteDto, 'retiroDeCarneHasta'> {
+  retiroDeHuevosHasta: string;
+}
+
 /** Lo que se recibe para aplicar un producto a cabezas de un lote. */
 export type SolicitudDeAplicacionDeLote = Omit<SolicitudDeAplicacion, 'animalId' | 'jornadaId'> & {
   loteId: string;
@@ -120,6 +129,8 @@ export interface AnimalEnRetiroDto {
   localidadId: string;
   retiroDeLecheHasta: string | null;
   retiroDeCarneHasta: string | null;
+  /** Solo los lotes de aves. */
+  retiroDeHuevosHasta?: string | null;
 }
 
 /** La sanidad de un animal: sus aplicaciones, de la más reciente a la más antigua, y hasta cuándo sigue en retiro. */

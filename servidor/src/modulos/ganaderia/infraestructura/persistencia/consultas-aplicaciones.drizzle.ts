@@ -39,6 +39,8 @@ const columnas = {
   aplicadoPor: aplicaciones.aplicadoPor,
   retiroDeLecheHasta: aplicaciones.retiroDeLecheHasta,
   retiroDeCarneHasta: aplicaciones.retiroDeCarneHasta,
+  diasDeRetiroDeHuevos: aplicaciones.diasDeRetiroDeHuevos,
+  retiroDeHuevosHasta: aplicaciones.retiroDeHuevosHasta,
   jornadaId: aplicaciones.jornadaId,
   documentoDeInventarioId: aplicaciones.documentoDeInventarioId,
   estado: aplicaciones.estado,

@@ -170,7 +170,8 @@ const PARCELAS_DE_PRUEBA: DependenciasDeTraslados['parcelas'] = {
 /** El libro de cabezas vacío y sin retiros. */
 const libroEnMemoria = () => ({
   libro: new MovimientosEnMemoria(),
-  retiros: { deCarne: async () => null, tratamientosPosteriores: async () => [] },
+  retiros: { deCarne: async () => null, deHuevos: async () => null, tratamientosPosteriores: async () => [] },
+  registros: { delLote: async () => [] },
 });
 
 /** Todo lo que usan los casos de uso de traslados, en memoria; el que quiera cambiar algo lo pisa al armar. */

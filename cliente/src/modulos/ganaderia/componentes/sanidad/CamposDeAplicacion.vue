@@ -32,6 +32,8 @@ const props = defineProps<{
   sinLeche?: boolean;
   /** Aplicación a cabezas de un lote: lo que sale de la bodega es el total, no por animal. */
   cantidadTotal?: boolean;
+  /** Lote de aves que ponen: se pide también el retiro de huevos. */
+  conHuevos?: boolean;
 }>();
 const edicion = defineModel<EdicionDeAplicacion>({ required: true });
 
@@ -96,7 +98,14 @@ function elegirProducto(id: string | null | undefined): void {
       requerido
       :error="errores.fecha"
     />
-    <CamposDeRetiro v-if="conEtiqueta" v-model="edicion" :errores="errores" :sin-leche="sinLeche" con-etiqueta />
+    <CamposDeRetiro
+      v-if="conEtiqueta"
+      v-model="edicion"
+      :errores="errores"
+      :sin-leche="sinLeche"
+      :con-huevos="conHuevos"
+      con-etiqueta
+    />
     <details class="rounded-lg border border-tierra-200 px-3 dark:border-tierra-700">
       <summary class="min-h-11 cursor-pointer py-2.5 text-sm font-medium">
         Más datos {{ conEtiqueta ? '(vía, motivo)' : '(vía, motivo, retiro de la etiqueta)' }}

@@ -81,6 +81,7 @@ describe('el módulo Ganadería', () => {
       'ganaderia.propiedades_de_animales',
       'ganaderia.razas',
       'ganaderia.razas_sembradas',
+      'ganaderia.registros_diarios',
       'ganaderia.servicios',
       'ganaderia.suministros',
       'ganaderia.traslados',
