@@ -9,6 +9,7 @@ import {
   lineaVacia,
   montoQueSigueAlTotal,
   problemaDeLaFactura,
+  renglonesQueDescargan,
   resumenDelRegistro,
   ventaConFactura,
   type FacturaEnEdicion,
@@ -111,6 +112,30 @@ describe('lo que se manda', () => {
     expect(texto).toContain('Factura FACT A-123 de Don Beto por Q11200.00');
     expect(texto).toContain('se anota cobrado Q5000.00 y queda debiendo Q6200.00');
     expect(texto).toContain('1 renglón');
+  });
+
+  it('de un servicio no dice nada de bodega', () => {
+    const texto = resumenDelRegistro({
+      factura: factura(),
+      cliente: 'Don Beto',
+      renglones: 0,
+      total: 1_120_000,
+      pagado: 1_120_000,
+      enMonto: (monto) => `Q${monto}`,
+    });
+
+    expect(texto).not.toContain('bodega');
+    expect(texto).toContain('La factura queda anotada para el IVA');
+  });
+
+  it('solo cuentan los renglones que sacan algo de bodega', () => {
+    const productos = [
+      { id: 'maiz', descarga: 'existencia' },
+      { id: 'renta', descarga: 'ninguna' },
+    ];
+    const lineas = [{ productoId: 'maiz' }, { productoId: 'renta' }, { productoId: null }];
+
+    expect(renglonesQueDescargan(lineas, productos)).toBe(1);
   });
 
   it('el pago sigue al total solo mientras no se haya escrito otro monto', () => {

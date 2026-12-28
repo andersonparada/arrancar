@@ -27,8 +27,8 @@ export class UsoConFechasInvertidas extends DatoInvalido {
 export class UsosTraslapados extends ReglaDeNegocioInfringida {
   readonly codigo = 'usos_traslapados';
 
-  constructor() {
-    super('Ese período se traslapa con otro uso de la parcela: cierre o corrija el otro primero.');
+  constructor(mensaje = 'Ese período se traslapa con otro uso de la parcela: cierre o corrija el otro primero.') {
+    super(mensaje);
   }
 }
 

@@ -178,6 +178,7 @@ export function ventaConFactura(
 export interface ResumenDeRegistro {
   factura: FacturaEnEdicion;
   cliente: string;
+  /** Los renglones que sacan algo de bodega; los de servicios no cuentan. */
   renglones: number;
   total: number;
   pagado: number;
@@ -193,11 +194,23 @@ export function resumenDelRegistro(resumen: ResumenDeRegistro): string {
     pagado > 0 ? `se anota cobrado ${monto(pagado)}` : '',
     debe > 0 ? `queda debiendo ${monto(debe)}` : '',
   ].filter(Boolean);
-  const cuantos = renglones === 1 ? '1 renglón' : `${renglones} renglones`;
+  const efectos = `la factura queda anotada para el IVA y ${dinero.join(' y ')}.`;
   return (
     `Factura ${factura.tipoDte} ${factura.serie.trim()}-${factura.numero.trim()} de ${cliente} por ${monto(total)}. ` +
-    `Se descargan de bodega los productos que llevan existencia (${cuantos}), la factura queda anotada para el IVA y ${dinero.join(' y ')}.`
+    (renglones > 0 ? `${salidaDeBodega(renglones)}, ${efectos}` : efectos.charAt(0).toUpperCase() + efectos.slice(1))
   );
+}
+
+const salidaDeBodega = (renglones: number): string =>
+  `Se descargan de bodega los productos que llevan existencia (${renglones === 1 ? '1 renglón' : `${renglones} renglones`})`;
+
+/** Cuántos renglones sacan algo de bodega, por existencia o por receta. */
+export function renglonesQueDescargan(
+  lineas: readonly { productoId: string | null }[],
+  productos: readonly { id: string; descarga: string }[],
+): number {
+  const descargan = new Set(productos.filter((p) => p.descarga !== 'ninguna').map((p) => p.id));
+  return lineas.filter((linea) => descargan.has(linea.productoId ?? '')).length;
 }
 
 /**

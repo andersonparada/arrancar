@@ -14,6 +14,7 @@ import {
 } from './edicion-de-destete-de-camada';
 import {
   fincaYDuenoDelLote,
+  loteDeLechonesPropuesto,
   loteUnico,
   lotesParaLaCamada,
   loteParaLosLechones,
@@ -63,6 +64,11 @@ describe('lotes que pueden recibir una camada', () => {
     expect(lotesParaLaCamada(DUENO, lotes).map((l) => l.id)).toEqual(['a']);
     expect(loteUnico([lote('a')])).toBe('a');
     expect(loteUnico([lote('a'), lote('b')])).toBeNull();
+  });
+
+  it('no deja elegido un lote de engorde para los lechones', () => {
+    expect(loteDeLechonesPropuesto([lote('a', { finalidad: 'cria' })])).toBe('a');
+    expect(loteDeLechonesPropuesto([lote('e', { finalidad: 'engorde' })])).toBeNull();
   });
 
   it('el lote nuevo se propone de cerdos, por cabezas y en la finca de la cerda', () => {

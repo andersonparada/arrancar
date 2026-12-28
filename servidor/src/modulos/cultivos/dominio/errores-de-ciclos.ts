@@ -35,7 +35,7 @@ export class ParcelaSinUsoDeCultivo extends ReglaDeNegocioInfringida {
 
   constructor(parcela: string, uso: string | null) {
     super(
-      `La parcela ${parcela} no tiene un uso de cultivo en esa fecha (uso actual: ${uso ?? 'ninguno'}). Cámbielo en Parcelas.`,
+      `La parcela ${parcela} no tiene un uso de cultivo en esa fecha (uso en esa fecha: ${uso ?? 'ninguno'}). Cámbielo en Parcelas.`,
       { parcela, uso },
     );
   }

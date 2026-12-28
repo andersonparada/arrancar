@@ -108,7 +108,6 @@ describe('menú y rutas con módulos apagados', () => {
       'cuentas-por-cobrar': [
         '/cuentas-por-cobrar/caja',
         '/cuentas-por-cobrar/cobro-en-caja',
-        '/cuentas-por-cobrar/conceptos-de-caja',
         '/cuentas-por-cobrar/depositos-de-efectivo',
         '/cuentas-por-cobrar/por-descargar',
         '/cuentas-por-cobrar/sin-cartera',

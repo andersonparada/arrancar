@@ -112,6 +112,19 @@ describe('registrar y ver contratos', () => {
     expect(cerrar.cuerpo.error.codigo).toBe('uso_de_un_contrato');
   });
 
+  it('si la parcela ya tiene uso desde el inicio, el mensaje dice cómo salir: apagar el interruptor', async () => {
+    const parcelaId = await nuevaParcela();
+    const contrato = cuerpoDeContrato({ ...base, parcelaIds: [parcelaId] }, { lado: 'otorgado' });
+    await cuenta.propietario.post(RUTA, contrato);
+
+    const choca = await cuenta.propietario.post(RUTA, contrato);
+    const sinInterruptor = await cuenta.propietario.post(RUTA, { ...contrato, abrirUsoCedido: false });
+
+    expect(choca.cuerpo.error.codigo).toBe('usos_traslapados');
+    expect(choca.cuerpo.error.mensaje).toContain('Apague «Marcar las parcelas como cedidas a terceros»');
+    expect(sinInterruptor.estado).toBe(201);
+  });
+
   it('un contrato otorgado abre el uso cedido de su parcela y terminarlo lo cierra', async () => {
     const parcelaId = await nuevaParcela();
     const creado = await cuenta.propietario.post(

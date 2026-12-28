@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { numeroONulo, numeroRequerido, opcionesDeLista, textoDeEdicion, textoONulo } from './edicion';
+import { numeroONulo, numeroRequerido, opcionesDeLista, textoDeEdicion, textoONulo, textoSinOpciones } from './edicion';
 
 describe('conversiones del formulario', () => {
   it('lo que falta se muestra vacío y lo vacío se manda como null', () => {
@@ -21,5 +21,13 @@ describe('conversiones del formulario', () => {
 
     expect(opcionesDeLista(opciones, false).map((o) => o.valor)).toEqual(['macho', 'hembra']);
     expect(opcionesDeLista(opciones, true)[0]).toEqual({ valor: null, texto: 'Sin elegir' });
+  });
+});
+
+describe('selector sin opciones', () => {
+  it('dice dónde crearlas solo cuando ya cargó y no hay ninguna', () => {
+    expect(textoSinOpciones(false, 0, 'Cree antes el banco')).toBe('Cree antes el banco');
+    expect(textoSinOpciones(true, 0, 'Cree antes el banco')).toBeUndefined();
+    expect(textoSinOpciones(false, 2, 'Cree antes el banco')).toBeUndefined();
   });
 });

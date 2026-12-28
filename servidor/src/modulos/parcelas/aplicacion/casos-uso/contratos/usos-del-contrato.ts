@@ -2,6 +2,7 @@ import { sumarDias } from '../../../../core/calendario/dominio/fecha-iso.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { CambioQueDescuadraElUsoCedido } from '../../../dominio/errores-de-contrato.js';
+import { UsosTraslapados } from '../../../dominio/errores-de-uso.js';
 import type { ParcelaDelContrato } from '../../../dominio/datos-de-contrato.js';
 import type { Contrato } from '../../../dominio/contrato.js';
 import type { UsoDto } from '../../dto/uso.dto.js';
@@ -29,8 +30,20 @@ export async function abrirElUsoCedido(
     licenciaInab: null,
     observaciones: `Contrato de tenencia ${numero}`,
   };
-  for (const { parcelaId } of parcelas)
-    await abrir.ejecutar(operador, { parcelaId, solicitud, contratoId: contrato.id.valor });
+  for (const { parcelaId } of parcelas) {
+    const apertura = { parcelaId, solicitud, contratoId: contrato.id.valor };
+    await abrir.ejecutar(operador, apertura).catch(nombrandoLaSalida);
+  }
+}
+
+/** En el formulario del contrato el traslape se resuelve sin tocar la parcela: apagando el interruptor. */
+function nombrandoLaSalida(error: unknown): never {
+  if (!(error instanceof UsosTraslapados)) throw error;
+  throw new UsosTraslapados(
+    'Una de las parcelas ya tiene un uso desde el inicio del contrato o después. Apague «Marcar las parcelas como ' +
+      'cedidas a terceros» para guardar el contrato sin cambiar su uso, o corrija antes ese uso en la pestaña «Usos» ' +
+      'de la parcela.',
+  );
 }
 
 /** Los períodos de uso que abrió el contrato (vacío si no era otorgado o no se pidió abrirlo). */

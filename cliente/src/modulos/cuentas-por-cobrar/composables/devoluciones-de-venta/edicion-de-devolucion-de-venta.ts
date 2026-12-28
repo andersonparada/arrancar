@@ -142,8 +142,9 @@ const chequeDeclarado = ({ pagadaConCheque }: DatosParaDevolver, edicion: Edicio
 export function resumenDeLaDevolucion(datos: DatosParaDevolver, edicion: EdicionDeLaDevolucion): string {
   const { total, aLaDeuda, entregado, aFavor } = repartoDeLaEdicion(datos, edicion);
   const medio = medioElegido(datos, edicion.medioId);
+  const que = datos.lineas.every(({ tipo }) => tipo === 'servicio') ? 'Se rebajan servicios' : 'Vuelve mercadería';
   return [
-    `Vuelve mercadería por ${dinero(total)} de la venta ${datos.numeroImpreso ?? ''}.`.replace(' .', '.'),
+    `${que} por ${dinero(total)} de la venta ${datos.numeroImpreso ?? ''}.`.replace(' .', '.'),
     ...(aLaDeuda ? [`Baja la deuda ${dinero(aLaDeuda)}.`] : []),
     ...(entregado ? [`Se entregan ${dinero(entregado)} (${medio?.nombre}) a ${edicion.recibidoPor.trim()}.`] : []),
     ...chequeDeclarado(datos, edicion, entregado),

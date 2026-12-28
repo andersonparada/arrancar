@@ -99,3 +99,19 @@ describe('la ficha reproductiva por API', () => {
     expect(ficha).toMatchObject({ estado: 'seca', fechaProbableDeParto: null });
   });
 });
+
+describe('dos diagnósticos del mismo día', () => {
+  it('manda el anotado de último en la fecha probable de parto', async () => {
+    const vacaId = await nuevaVaca();
+    const base = { hembraId: vacaId, fecha: '2026-10-05', metodo: 'palpacion', resultado: 'prenada' };
+    const fechas: string[] = [];
+    for (const diasDeGestacion of [45, 30, 60, 35]) {
+      const nuevo = await cuenta.propietario.post('/api/ganaderia/diagnosticos', { ...base, diasDeGestacion });
+      const { fechaProbableDeParto } = await reproduccionDe(vacaId);
+      expect(fechaProbableDeParto).toBe(nuevo.cuerpo.diagnostico.fechaProbableDeParto);
+      fechas.push(fechaProbableDeParto);
+    }
+
+    expect(new Set(fechas).size).toBe(4);
+  });
+});

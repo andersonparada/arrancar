@@ -6,14 +6,15 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import FormularioDeDevolucion from '../componentes/devoluciones-de-venta/FormularioDeDevolucion.vue';
 import VentanaDeSegundaPersona from '../componentes/VentanaDeSegundaPersona.vue';
+import { textoDeDevolver } from '../composables/devoluciones-de-venta/hay-que-devolver';
 import { usarDevolverVenta } from '../composables/devoluciones-de-venta/usar-devolver-venta';
-import { VENTANAS_CUENTAS_POR_COBRAR as textos } from '../textos';
 
 const props = defineProps<{ ventaId: string }>();
 const router = useRouter();
 const pantalla = usarDevolverVenta(props.ventaId);
 const { preparada, edicion, reparto, errores, cargando, motivoDelRechazo } = pantalla;
 const laVenta = { name: 'cuentas-por-cobrar.venta', params: { ventaId: props.ventaId } };
+const titulo = computed(() => textoDeDevolver(preparada.value?.datos.lineas ?? []));
 const descripcion = computed(() => {
   const venta = preparada.value?.venta;
   return venta ? `Venta ${venta.numeroImpreso ?? venta.numero} de ${venta.nombreDelCliente}.` : '';
@@ -29,7 +30,7 @@ async function devolver(): Promise<void> {
 <template>
   <div class="space-y-4">
     <EncabezadoPagina
-      :titulo="textos.venta.devolver"
+      :titulo="titulo"
       :descripcion="descripcion"
       :volver="{ texto: 'Volver a la venta', ruta: laVenta }"
     />

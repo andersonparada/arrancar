@@ -50,6 +50,7 @@ describe('ciclos por API', () => {
     const claseIncorrecta = await crearCiclo(parcelaId, { clase: 'campana' });
 
     expect(sinUsoDeCultivo.cuerpo.error.codigo).toBe('parcela_sin_uso_de_cultivo');
+    expect(sinUsoDeCultivo.cuerpo.error.mensaje).toContain('(uso en esa fecha: ninguno)');
     expect(claseIncorrecta.cuerpo.error.codigo).toBe('clase_de_ciclo_no_admitida');
   });
 

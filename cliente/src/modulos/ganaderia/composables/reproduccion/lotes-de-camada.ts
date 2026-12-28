@@ -35,6 +35,11 @@ export function fincaYDuenoDeLaFicha(ficha: FichaDeAnimal): FincaYDueno & { finc
 export const loteUnico = (lotes: readonly { id: string }[]): string | null =>
   lotes.length === 1 ? lotes[0]!.id : null;
 
+/** El lote que se deja elegido para los lechones: el único que hay, salvo que sea de engorde. */
+export function loteDeLechonesPropuesto(lotes: readonly LoteEnLista[]): string | null {
+  return lotes[0]?.finalidad === 'engorde' ? null : loteUnico(lotes);
+}
+
 /** Lo que propone el formulario de un lote nuevo para recibir una camada. */
 export function sugerenciaDeLote(rotulo: string, fecha: string): { codigo: string; nombre: string } {
   const dia = fecha.slice(2).replaceAll('-', '');

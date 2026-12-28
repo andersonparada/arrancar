@@ -66,12 +66,20 @@ La crítica corrige a los tres informes; la decisión manda sobre todo.
 | Paso programado | Estado |
 |---|---|
 | PLANTILLA-FINCA-2 | **Hecho (2026-12-28).** Ver «PLANTILLA-FINCA-2: cómo quedó» |
+| ALTA-CERO (correcciones de QA-13) | **Hecho (2026-12-28).** Ver «ALTA-CERO: cómo quedó» |
 
 **PLANTILLA-FINCA-2: cómo quedó**
 - Los Excel de `docs/plantillas/` son la «Propuesta 2»: 136 cuentas (11 nuevas). No cambió ninguna cuenta ni código anterior y los enlaces son los mismos: ninguno de los nuevos cabe, porque su concepto lo crea cada empresa. La hoja de firma de cada Excel y la hoja de alta dicen cuáles se hacen a mano.
 - La renta de tierra cobrada con un servicio funciona sin cambiar código (`renta-de-tierra-cobrada.api.prueba.ts`): un cobro, una línea en el Libro de ventas y 4.2.08 con el IVA aparte.
 - Decisiones: 4.2.08 es «Otros ingresos» con tratamiento «No aplica» (lo decide el contador); 5.2.06 es «Costo de producción», no deducible; la hoja de alta quedó en dos (empieza de cero, y con gente). El texto de la cerda dice que el arete o la muesca es obligatorio.
-- Pendientes: el «Gasto» del dinero guardado no se puede asignar a una siembra, así que la renta sin factura no llega sola al costo de la siembra; ISR-RENTA, si el contador confirma simplificado y renta de capital; ofrecer la plantilla desde la pantalla; configurar el destete en 28 días en el alta (el valor de fábrica sigue en 21); ver en pantalla la «Venta con factura» de un servicio.
+- Pendientes: el «Gasto» del dinero guardado no se puede asignar a una siembra, así que la renta sin factura no llega sola al costo de la siembra; ISR-RENTA, si el contador confirma simplificado y renta de capital; ofrecer la plantilla desde la pantalla; el destete ya viene en 28 días de fábrica (corregido en ALTA-CERO); ver en pantalla la «Venta con factura» de un servicio.
+
+**ALTA-CERO: cómo quedó**
+- «Conceptos de caja» sale en el menú sin «Caja con turnos». La hoja «empieza de cero» se reescribió: orden, qué se crea antes, quién hace cada paso y, con IVA general, maíz y animales por «Venta con factura».
+- Arreglos con su prueba: el mensaje del traslape nombra la salida; «uso en esa fecha»; selectores de contraparte y de banco vacíos que dicen qué crear; una venta solo de servicios no habla de bodega y ofrece «Rebajar servicios» en vez de «Devolver mercadería» (es la única vía de su nota de crédito); no se preelige el lote de engorde para los lechones; dos diagnósticos del mismo día se ordenan por cuándo se anotaron y la fecha sale con formato; al anular una venta de ganado se avisa que hay que desligar antes.
+- Recorrido en el navegador (empresa nueva, pasos 1 a 14, inicio 1-dic-2026): tres ventas con factura (Q130, Q11,200 y Q4,500) dan en el Libro Q15,830.00 e IVA Q1,696.07; la renta cae en 4.2.08; anuladas, el Libro y las cuentas vuelven a cero, la bodega a 40 qq (Q4,800) y «Hechos sin partida» queda vacío. La carga cierra con la puente en Q0.00 y el motivo «No hay libros anteriores».
+- Decisiones: la prueba de salida usa una novilla real (al anular vuelve al hato) y anula con «Se escribió mal» para liberar el número; la partida de apertura del contador no repite banco, bodega, siembra ni efectivo.
+- Pendientes: opción «no llevaba libros» al cerrar la carga; selector para ligar la factura (hoy se escribe la autorización); grupos plegables en «Enlaces contables»; avisos de Planilla sin gente al cerrar; no se probaron los roles Oficina y Contador; 4.2.08 y el ISR de la renta los confirma el contador.
 
 ## 4. Preguntas para el papá
 1. ¿Me presta su RTU y sus últimas declaraciones? ¿Quién le lleva las cuentas ante la SAT?

@@ -25,7 +25,7 @@ const props = defineProps<{ ventaId: string }>();
 const sesion = usarSesion();
 const ruta = useRoute();
 const ficha = usarFichaDeVenta(props.ventaId, ruta.query.anular === '1');
-const { venta, forma, cargando, anulable, devolvible, porEntregar, conRecibos, descripcion, anulacion } = ficha;
+const { venta, forma, cargando, anulable, devolver, porEntregar, conRecibos, descripcion, anulacion } = ficha;
 const { devoluciones, falloDeDevoluciones } = ficha;
 const volver = computed(() => {
   if (ruta.query.de === 'ventas') {
@@ -56,7 +56,7 @@ const titulo = computed(() => {
         :venta-id="venta.id"
         :con-recibos="conRecibos"
         :anulable="anulable"
-        :devolvible="devolvible"
+        :devolver="devolver"
         @anular="anulacion.abierta.value = true"
       />
     </template>
@@ -73,7 +73,7 @@ const titulo = computed(() => {
           :venta-id="venta.id"
           :por-entregar="porEntregar"
           :con-recibos="conRecibos"
-          :devolvible="devolvible"
+          :devolver="devolver"
         />
         <EnlaceANuevaVenta />
         <BotonBase

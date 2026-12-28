@@ -72,6 +72,8 @@ const ayudaDeDivisiones = computed(() =>
         v-model="edicion.contraparteId"
         :etiqueta="edicion.lado === 'recibido' ? 'Con quién (dueño de la tierra)' : 'Con quién (quien la recibe)'"
         :opciones="referencias.contrapartes"
+        :ayuda="referencias.sinContrapartes"
+        :aviso-en-lista="referencias.sinContrapartes"
         requerido
         :error="errores.contraparteId"
       />

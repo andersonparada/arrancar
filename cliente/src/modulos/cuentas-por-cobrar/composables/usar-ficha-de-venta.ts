@@ -2,6 +2,7 @@ import { computed, ref, watch, type Ref } from 'vue';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiMostrador, type FormaDelMostrador } from '../servicios/mostrador.api';
 import { apiVentas, type Venta } from '../servicios/ventas.api';
+import { hayQueDevolver, textoDeDevolver } from './devoluciones-de-venta/hay-que-devolver';
 import { usarDevolucionesDeLaVenta } from './devoluciones-de-venta/usar-devoluciones-de-la-venta';
 import { usarAnulacionDeVenta } from './usar-anulacion-de-venta';
 import { tomarAvisosDeLaVenta } from './venta-con-factura/avisos-de-la-factura';
@@ -35,8 +36,10 @@ function usarAccionesDeLaFicha(venta: Ref<Venta | null>, abrirLaAnulacion: boole
   /** Con mercadería devuelta se anulan primero las devoluciones. */
   const anulable = computed(() => vivaAqui.value && !Number(venta.value?.devuelto ?? 0));
   /** Se ofrece devolver de lo entregado que todavía no ha vuelto entero; si se puede, lo dice el servidor. */
-  const devolvible = computed(
-    () => vivaAqui.value && venta.value?.entrega === 'entregada' && Number(venta.value.neto ?? venta.value.total) > 0,
+  const devolver = computed(() =>
+    vivaAqui.value && venta.value?.entrega === 'entregada' && hayQueDevolver(venta.value)
+      ? textoDeDevolver(venta.value.lineas)
+      : null,
   );
   const porEntregar = computed(() => anulable.value && venta.value?.entrega === 'pendiente');
   /** Solo quien tiene cliente puede tener recibos de pago. */
@@ -44,7 +47,7 @@ function usarAccionesDeLaFicha(venta: Ref<Venta | null>, abrirLaAnulacion: boole
   const { devoluciones, fallo: falloDeDevoluciones } = usarDevolucionesDeLaVenta(venta);
   /** Quien venía de devolver y prefirió anular: la ventana se abre sola. */
   if (abrirLaAnulacion) watch(anulable, (puede) => (anulacion.abierta.value = puede), { once: true });
-  return { anulacion, anulable, devolvible, porEntregar, conRecibos, devoluciones, falloDeDevoluciones };
+  return { anulacion, anulable, devolver, porEntregar, conRecibos, devoluciones, falloDeDevoluciones };
 }
 
 /** La ficha de una venta: su comprobante como reimpresión y, si el servidor la deja anular, la anulación. */

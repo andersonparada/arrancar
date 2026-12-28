@@ -8,7 +8,7 @@ import { usarUnidadDePeso } from '../animales/usar-unidad-de-peso';
 import { proponerCategoriaDeLaMadre } from './categoria-de-la-madre';
 import { camadaCerrada, camadaNueva, datosDeCamada, type EdicionDeCamada } from './edicion-de-camada';
 import type { HembraElegida } from './edicion-de-servicio';
-import { fincaYDuenoDeLaFicha, loteUnico, lotesParaLaCamada } from './lotes-de-camada';
+import { fincaYDuenoDeLaFicha, loteDeLechonesPropuesto, lotesParaLaCamada } from './lotes-de-camada';
 import { usarVentanaDeEvento } from './usar-ventana-de-evento';
 
 /** La finca y el dueño de la cerda, sus servicios y los lotes que pueden recibir a los lechones. */
@@ -22,7 +22,12 @@ async function traerContexto(edicion: Ref<EdicionDeCamada>): Promise<void> {
   if (edicion.value.madre?.id !== madreId) return;
   const cerda = fincaYDuenoDeLaFicha(ficha);
   const lotes = lotesParaLaCamada(cerda, abiertos);
-  Object.assign(edicion.value, { cerda, lotes, loteId: edicion.value.loteId ?? loteUnico(lotes), historia });
+  Object.assign(edicion.value, {
+    cerda,
+    lotes,
+    loteId: edicion.value.loteId ?? loteDeLechonesPropuesto(lotes),
+    historia,
+  });
 }
 
 async function alRegistrarLaCamada({ parto, avisos, categoriaPropuestaDeLaMadre }: CamadaRegistrada): Promise<void> {

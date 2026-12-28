@@ -9,7 +9,7 @@ import { usarCobro } from '../usar-cobro';
 import { ventaPendienteDe } from '../venta-pendiente';
 import { usarSalidaSinConfirmar } from '../usar-salida-sin-confirmar';
 import { usarClienteDeLaVenta } from '../ventas/usar-cliente-de-la-venta';
-import { problemaDeLaFactura, resumenDelRegistro, ventaConFactura } from './edicion-de-factura';
+import { problemaDeLaFactura, renglonesQueDescargan, resumenDelRegistro, ventaConFactura } from './edicion-de-factura';
 import { dejarAvisosDeLaVenta } from './avisos-de-la-factura';
 import { despuesDeRegistrar, type FacturaRegistrada, type Salidas } from './despues-de-registrar';
 import { fijarLaCajaPendiente, otraFacturaSinConfirmar } from './factura-sin-confirmar';
@@ -162,11 +162,11 @@ function preguntaDeRegistro(tipoDte: string, aviso: string | null, mensaje: stri
 
 /** Confirma con el resumen de lo que va a pasar y registra. */
 async function confirmarYRegistrar(formulario: Formulario, cobro: ReturnType<typeof usarCobro>): Promise<void> {
-  const { factura, tipo, lineas, cliente, pago } = formulario;
+  const { factura, tipo, lineas, cliente, pago, catalogo } = formulario;
   const mensaje = resumenDelRegistro({
     factura: factura.value,
     cliente: cliente.cliente.value?.nombre ?? '',
-    renglones: lineas.lineas.value.length,
+    renglones: renglonesQueDescargan(lineas.lineas.value, catalogo.datos.value.productos),
     total: lineas.totales.value.total,
     pagado: pago.pagadoAhora.value,
     enMonto: formatearMonto,
