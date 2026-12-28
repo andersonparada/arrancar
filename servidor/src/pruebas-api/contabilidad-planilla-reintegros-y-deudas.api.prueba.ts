@@ -14,6 +14,7 @@ import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { prepararContabilidadDePlanilla, type ContabilidadDePlanilla } from './contabilidad-planilla.soporte.js';
 import { afiliadoConSueldoMensual, inscribirEnElIgss, planillaDeMarzo } from './planilla-declaraciones.soporte.js';
+import { semana } from './planilla-planillas.soporte.js';
 import {
   RUTA_DE_DESCUENTOS as RUTA,
   crearDescuento,
@@ -207,8 +208,8 @@ describe('el reintegro pagado en una planilla aprobada', () => {
       [cuenta.empresaId, cuentas.retenciones],
     );
     expect(reservadas.length).toBeGreaterThan(0);
-    // La planilla es la de la semana en que se registraron los reintegros.
-    const anio = novedad!.fecha.slice(0, 4);
+    // La planilla es la de la semana en que se registraron los reintegros, que puede terminar en el año siguiente.
+    const anio = semana(semanaDe(novedad!.fecha)).hasta.slice(0, 4);
     const libro = await lector.get(`/api/planilla/reportes/libro-de-salarios?desde=${anio}-01-01&hasta=${anio}-12-31`);
     const fila = (libro.cuerpo.filas as Array<Record<string, string>>).find((una) => una.reintegro === '330.00')!;
     expect(fila, JSON.stringify(libro.cuerpo.filas)).toBeDefined();
