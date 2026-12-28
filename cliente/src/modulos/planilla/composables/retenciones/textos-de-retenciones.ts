@@ -93,7 +93,8 @@ function porQueNoLaPaga({ sinDisputa, liberada }: Retencion): string[] {
   if (!motivos.length) return [];
   const conExcepcion = sinDisputa.conExcepcion;
   const que = conExcepcion ? 'Puede pagarlo solo anotando la excepción, porque' : 'Debe pagarlo otra persona, porque';
-  return [`${que} ${motivos.join(', ')}.`];
+  const lista = [motivos.slice(0, -1).join(', '), motivos.at(-1)].filter(Boolean).join(' y ');
+  return [`${que} ${lista}.`];
 }
 
 /** Todo lo que conviene leer de una línea antes de pagarla. */

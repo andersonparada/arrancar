@@ -19,7 +19,7 @@ const { medido, cargando, grupos, guardadas, entregado, pedida } = props.pantall
   <section class="space-y-3 text-sm" aria-label="Retenido de más">
     <h3 class="font-semibold">Retenido de más</h3>
     <p v-if="!medido" class="text-tierra-500" role="status">{{ cargando ? 'Calculando…' : 'Sin datos.' }}</p>
-    <p v-else-if="!medido.lineas.length" class="text-tierra-600 dark:text-tierra-300">{{ NADA_DE_MAS }}</p>
+    <p v-else-if="!medido.lineas.length && !pedida" class="text-tierra-600 dark:text-tierra-300">{{ NADA_DE_MAS }}</p>
     <p v-if="medido && pedida" class="font-medium" role="status">{{ YA_PEDIDA }}</p>
     <template v-else>
       <PedirDevolucionDeMas v-for="grupo in grupos" :key="grupo.causa" :grupo="grupo" :pantalla="pantalla" />

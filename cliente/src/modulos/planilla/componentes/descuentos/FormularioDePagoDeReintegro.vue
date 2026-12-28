@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -8,7 +9,7 @@ import { fechaDeHoy } from '../../composables/cifras/fecha-de-hoy';
 import type { EdicionDePagoDeReintegro } from '../../composables/descuentos/pago-de-reintegro';
 
 /** De dónde sale el dinero de un reintegro que quedó «por pagar». */
-defineProps<{
+const props = defineProps<{
   errores: Record<string, string>;
   enviando: boolean;
   cuentas: OpcionBuscable<string>[];
@@ -17,6 +18,9 @@ defineProps<{
 const emit = defineEmits<{ guardar: []; cancelar: [] }>();
 const pago = defineModel<EdicionDePagoDeReintegro>({ required: true });
 const hoy = fechaDeHoy();
+const sinMedios = computed(() =>
+  pago.value.forma === 'cheque' ? props.chequeras.length === 0 : props.cuentas.length === 0,
+);
 const FORMAS = [
   { valor: 'transferencia' as const, texto: 'Transferencia' },
   { valor: 'cheque' as const, texto: 'Cheque' },
@@ -55,6 +59,10 @@ const FORMAS = [
       texto-vacio="Elija la chequera"
       :error="errores.chequeraId"
     />
+    <p v-if="sinMedios" class="text-sm text-amber-800 dark:text-amber-200" role="status">
+      No hay {{ pago.forma === 'cheque' ? 'chequeras con cheques disponibles' : 'cuentas en quetzales' }} que usted
+      pueda usar. Pida acceso a la cuenta o que otra persona pague el reintegro.
+    </p>
     <CampoTexto v-model="pago.referencia" etiqueta="Referencia (opcional)" :longitud-maxima="60" />
     <div class="flex justify-end gap-2">
       <BotonBase variante="secundario" pequeno @click="emit('cancelar')">Cancelar</BotonBase>

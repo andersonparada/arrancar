@@ -10,8 +10,11 @@ const POR_DONDE: Record<Abono['forma'], string> = {
   por_banco: 'por el banco',
 };
 
-export const textoDelReintegro = (reintegro: Abono): string => {
+/** Con `conElFiniquito` (quien ya no trabaja y aún no lo cobra), lo pendiente no espera una planilla común. */
+export const textoDelReintegro = (reintegro: Abono, conElFiniquito = false): string => {
   const texto = `${formatearFecha(reintegro.fecha)} · ${formatearMonto(reintegro.monto)} · ${POR_DONDE[reintegro.forma]}`;
   if (reintegro.estado === 'por_pagar') return `${texto} · por pagar: es deuda de la empresa`;
-  return reintegro.pendienteDePago ? `${texto} · pendiente: se paga con la próxima planilla` : texto;
+  if (!reintegro.pendienteDePago) return texto;
+  const donde = conElFiniquito ? 'en el finiquito o en una planilla complementaria' : 'con la próxima planilla';
+  return `${texto} · pendiente: se paga ${donde}`;
 };

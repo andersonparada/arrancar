@@ -102,4 +102,4 @@ export function faltanteDeLaFicha({ cambios, faltante }: VistaDeLaClase, clase: 
 const NOMBRES: Record<string, string> = { embargo_comun: 'embargo común', embargo_alimentos: 'pensión de alimentos' };
 
 export const textoDelCambioDeClase = ({ de, a, autorizadoEl, pidio, autorizo }: CambioDeClase): string =>
-  `Se corrigió de ${NOMBRES[de] ?? de} a ${NOMBRES[a] ?? a} el ${formatearFecha(autorizadoEl.slice(0, 10))}, pidió ${pidio}, autorizó ${autorizo ?? 'alguien que no consta'}.`;
+  `Se corrigió de ${NOMBRES[de] ?? de} a ${NOMBRES[a] ?? a} el ${formatearFecha(autorizadoEl)}, pidió ${pidio}, autorizó ${autorizo ?? 'alguien que no consta'}.`;

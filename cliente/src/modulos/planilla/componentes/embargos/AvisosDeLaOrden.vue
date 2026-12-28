@@ -30,7 +30,7 @@ const retenido = computed(
   <p v-if="reduccion" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="status">
     {{ reduccion }}
   </p>
-  <SolicitudesPendientes :pendientes="resumen.pendientes" />
+  <SolicitudesPendientes :pendientes="resumen.pendientes" :clase="descuento.clase" />
   <p v-if="retenido" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="status">
     {{ RETENIDO_POR_OTRA_ORDEN }}
   </p>

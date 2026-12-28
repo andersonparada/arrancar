@@ -13,7 +13,10 @@ defineProps<{ avisos: string[] }>();
       <ul>
         <li v-for="aviso in avisos" :key="aviso">{{ aviso }}</li>
       </ul>
-      <p>La venta no pasa así: quite esos o espere. Solo quien tiene permiso puede forzarla, con su motivo.</p>
+      <p>
+        La venta no pasa así: quite lo que está en retiro o espere. Solo quien tiene permiso puede forzarla, con su
+        motivo.
+      </p>
     </div>
   </div>
 </template>
