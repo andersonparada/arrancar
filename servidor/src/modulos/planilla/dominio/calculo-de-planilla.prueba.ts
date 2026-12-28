@@ -76,12 +76,15 @@ describe('asuetos de las fiestas locales', () => {
     expect(asuetos.map(({ fecha }) => fecha)).toEqual(['2026-08-14']);
   });
 
+  const SIN_NADA_MAS = { localidadId: 'finca', fiestas: [], deLaEmpresa: [] };
+
   it('no repite el día que la ley ya declara asueto', () => {
     const deLey = [
       { fecha: '2026-08-15', nombre: 'Asunción', medioDia: false, aplicaA: 'todos' as const, origen: 'ley' as const },
     ];
 
-    const asuetos = asuetosDeLaPersona(deLey, { fiestas: [patronal], periodo });
+    const fiestas = [{ ...patronal, localidadId: 'finca' }];
+    const asuetos = asuetosDeLaPersona(deLey, { localidadId: 'finca', fiestas, deLaEmpresa: [], periodo });
 
     expect(asuetos).toHaveLength(1);
     expect(asuetos[0]!.origen).toBe('ley');
@@ -106,8 +109,8 @@ describe('asuetos de las fiestas locales', () => {
       },
     ];
 
-    const deLaMadre = asuetosDeLaPersona(deLey, { fiestas: [], periodo: mayo, esMadre: true });
-    const deOtra = asuetosDeLaPersona(deLey, { fiestas: [], periodo: mayo, esMadre: false });
+    const deLaMadre = asuetosDeLaPersona(deLey, { ...SIN_NADA_MAS, periodo: mayo, esMadre: true });
+    const deOtra = asuetosDeLaPersona(deLey, { ...SIN_NADA_MAS, periodo: mayo, esMadre: false });
 
     expect(deLaMadre.map(({ fecha }) => fecha)).toEqual(['2026-05-01', '2026-05-10']);
     expect(deOtra.map(({ fecha }) => fecha)).toEqual(['2026-05-01']);

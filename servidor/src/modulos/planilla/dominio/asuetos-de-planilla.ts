@@ -11,6 +11,8 @@ export interface AsuetoDePlanilla {
   /** A quiénes alcanza: el 10 de mayo es solo de las madres trabajadoras. */
   aplicaA: AplicaAsueto;
   origen: 'ley' | 'asueto_laboral' | 'fiesta_local';
+  /** La empresa lo concedió ese día: acredita la semana aunque no se haya trabajado. */
+  concedido?: boolean;
 }
 
 /** El 10 de mayo (Día de la Madre): asueto solo de las madres, sin traslado. Una ley que lo cambie se carga como fila. */

@@ -54,6 +54,10 @@ export function arregloDe(
 export const botonDeRecargo = (cuantas: number): string =>
   `Pagar con recargo a ${cuantas === 1 ? '1 persona' : `las ${cuantas}`}`;
 
+/** De un destajo se dice además lo producido: se paga eso con 50 % más, en las horas de su jornada. */
+export const etiquetaDeHoras = ({ nombre, producido }: PersonaEnDescanso): string =>
+  producido ? `Horas de ${nombre} (se pagan sus ${producido})` : `Horas de ${nombre}`;
+
 export const DONDE_SE_CORRIGE = {
   jornada: 'Se anotó en una jornada de cuadrilla: corríjalo allí.',
   dia: 'Se anotó en El día de la cuadrilla: corríjalo allí.',

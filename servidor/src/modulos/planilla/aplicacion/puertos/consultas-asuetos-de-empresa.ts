@@ -7,10 +7,15 @@ export interface ConsultasAsuetosDeEmpresa {
   /** @throws RecursoNoEncontrado si no existe o no es de la empresa o de una localidad que el operador ve. */
   obtener(asuetoDeEmpresaId: string): Promise<AsuetoDeEmpresaDto>;
   /**
+  /** ¿Se registró hace más de un año? (aproxima «lleva más de un año usándose» mientras el motor no registre su uso.) */
+  tieneMasDeUnAnio(asuetoDeEmpresaId: string): Promise<boolean>;
+  /**
    * ¿La localidad está activa?
    * @throws RecursoNoEncontrado si no existe o el operador no la ve.
    */
-  /** ¿Se registró hace más de un año? (aproxima «lleva más de un año usándose» mientras el motor no registre su uso.) */
-  tieneMasDeUnAnio(asuetoDeEmpresaId: string): Promise<boolean>;
   localidadEstaActiva(localidadId: string): Promise<boolean>;
+  /** ¿Una planilla aprobada o pagada ya lo pagó o debió pagarlo? */
+  usadoEnPlanilla(asuetoDeEmpresaId: string): Promise<boolean>;
+  /** Las fechas ancla de los grupos con personas que ganan por día en la localidad (o en cualquiera). */
+  anclasDeQuienGanaPorDia(localidadId: string | null): Promise<string[]>;
 }

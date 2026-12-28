@@ -9032,3 +9032,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-28 — BONI-1 (día común en asueto o descanso).** Se guarda con aviso, se calcula, pero no se aprueba hasta
   resolverlo desde la planilla (recargo para todos, «No trabajó» o «Descansó otro día»); la bonificación va una vez por
   fecha. Migración `0221` de Planilla. Detalle en `docs/modulos/planes-2026-12-28/ASUETO-TRABAJADO.md`.
+- **2026-12-28 — ASU-EMP (asuetos de la empresa).** No se pagaban: ahora entran en el cálculo, el séptimo, la
+  bonificación y el finiquito por la misma función que usa el panel; uno ya usado no se elimina y lo aprobado sin él avisa
+  lo que faltó. Migraciones `0222` a `0224` de Planilla. Detalle en `docs/modulos/planes-2026-12-28/ASUETO-TRABAJADO.md`.

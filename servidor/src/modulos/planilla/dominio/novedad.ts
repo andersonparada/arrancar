@@ -54,6 +54,9 @@ export interface PropiedadesDeNovedad extends DatosDeNovedad, UbicacionDeNovedad
   pagoDeVacaciones?: PagoDeVacaciones | null;
   /** «Descansó otro día de esa semana»: con ella, el día anotado en su descanso es común (BONI-1). */
   descansoMovidoA?: string | null;
+  /** En las horas con recargo de un destajo: lo producido y su unidad. */
+  producido?: string | null;
+  unidadProducida?: string | null;
 }
 
 /** Lo que un monto puesto por un descuento no lleva. */
@@ -229,6 +232,11 @@ export class Novedad extends Entidad<NovedadId> {
   /** La hora de lo pagado ese día, para que las horas con recargo paguen eso más su mitad. */
   conPrecioDeLoPagado(precio: string): void {
     this.propiedades = { ...this.propiedades, precio };
+  }
+
+  /** Las horas con recargo salen de un destajo: el recibo dice lo producido. */
+  deLoProducido({ cantidad, unidad }: { cantidad: string; unidad: string }): void {
+    this.propiedades = { ...this.propiedades, producido: cantidad, unidadProducida: unidad };
   }
 
   private yaEnPlanilla(): NovedadYaTomada {

@@ -1555,6 +1555,27 @@
       "when": 1798488387263,
       "tag": "0221_boni1_dias_en_descanso",
       "breakpoints": true
+    },
+    {
+      "idx": 222,
+      "version": "7",
+      "when": 1798490593652,
+      "tag": "0222_asu_emp_columnas",
+      "breakpoints": true
+    },
+    {
+      "idx": 223,
+      "version": "7",
+      "when": 1798490598160,
+      "tag": "0223_asu_emp_funciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 224,
+      "version": "7",
+      "when": 1798490803428,
+      "tag": "0224_asu_emp_producido",
+      "breakpoints": true
     }
   ]
 }

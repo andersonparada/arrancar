@@ -61,6 +61,9 @@ export const novedades = esquemaPlanilla.table(
     asistenciaDelDiaId: uuid(),
     /** «Descansó otro día de esa semana»: la fecha en que descansó; con ella, este día es común (BONI-1). */
     descansoMovidoA: date({ mode: 'string' }),
+    /** Del destajo que se pasó a recargo: lo que se produjo y su unidad, para que el recibo diga las cajas. */
+    producido: numeric({ precision: 12, scale: 2 }),
+    unidadProducida: text(),
     /** La planilla que la tomó al calcular; nula mientras nadie la usa. */
     planillaId: uuid(),
     estado: text().$type<EstadoDeNovedad>().notNull().default('vigente'),

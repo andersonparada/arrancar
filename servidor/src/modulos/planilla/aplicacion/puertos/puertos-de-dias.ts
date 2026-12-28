@@ -2,7 +2,7 @@ import type { ActividadDeSalarioMinimo } from '../../dominio/salario-minimo.js';
 import type { LugarDeTarjeta } from '../../dominio/dias-de-cuadrilla/lugar-de-la-tarjeta.js';
 import type { DestinoDeLabor } from '../../dominio/datos-de-labor.js';
 import type { Jornada, TipoDePago, UnidadDelSalario } from '../../dominio/datos-de-puesto.js';
-import type { FiestaParaAsuetos } from '../../dominio/asuetos-por-fiesta-local.js';
+import type { AsuetoConcedido } from '../../dominio/asuetos-por-fiesta-local.js';
 import type * as dia from '../../dominio/dias-de-cuadrilla/datos-del-dia.js';
 import type { FormaDelDia } from '../../dominio/dias-de-cuadrilla/persona-del-dia.js';
 import type { CuadrillaParaElDia, FormaDeLaPantalla, TarjetaDeLaPantalla } from '../dto/dia-de-cuadrilla.dto.js';
@@ -183,7 +183,7 @@ export interface ConsultasDeDias {
   unidadesAMano(trabajadorIds: string[], fecha: string): Promise<Map<string, string>>;
 }
 
-export type AsuetoDeLaEmpresa = FiestaParaAsuetos & { localidadId: string | null };
+export type AsuetoDeLaEmpresa = AsuetoConcedido;
 
 export interface PersonaPropuesta {
   trabajadorId: string;

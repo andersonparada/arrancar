@@ -108,3 +108,20 @@ export const opcionesDeMes = (): OpcionDeRegistro[] => [
   { valor: null, texto: 'Elija el mes' },
   ...MESES.map((texto, indice) => ({ valor: String(indice + 1), texto })),
 ];
+
+/**
+ * Lo que se avisa antes de guardar una fiesta de fecha única: ese año reemplaza a la anual de la localidad, que deja de
+ * pagarse. `null` si no quita ninguna.
+ */
+export function avisoDeReemplazo(edicion: EdicionDeFiestaLocal, fiestas: readonly FiestaLocal[]): string | null {
+  const { repeticion, fecha, localidadId, activo, id } = edicion;
+  if (repeticion !== 'unica' || !fecha || !localidadId || !activo) return null;
+  const anio = fecha.slice(0, 4);
+  const dos = (numero: number | null) => String(numero).padStart(2, '0');
+  const reemplazadas = fiestas
+    .filter((f) => f.id !== id && f.activo && f.repeticion === 'anual' && f.localidadId === localidadId)
+    .filter((f) => `${anio}-${dos(f.mes)}-${dos(f.dia)}` !== fecha);
+  if (reemplazadas.length === 0) return null;
+  const cuales = reemplazadas.map((f) => `«${f.nombre}» (${f.dia} de ${MESES[f.mes! - 1]})`).join(' y ');
+  return `Esta fecha reemplaza en ${anio} a la fiesta anual ${cuales}: ese año no se pagará como asueto.`;
+}

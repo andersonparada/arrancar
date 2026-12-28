@@ -35,6 +35,7 @@ describe('asuetos de la persona con el mínimo de su fecha (PL-DESC-a)', () => {
     const asuetos = await asuetosConMinimo(persona, {
       deLey: [deLey('2026-12-25'), deLey('2026-12-31'), deLey('2027-01-01')],
       fiestas: [],
+      deLaEmpresa: [],
       periodo: PERIODO,
       minimos,
     });

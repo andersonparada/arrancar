@@ -13,8 +13,19 @@ export class ConceptoDeSistemaFaltante extends ReglaDeNegocioInfringida {
 export class ValorDeConceptoFaltante extends ReglaDeNegocioInfringida {
   readonly codigo = 'valor_de_concepto_faltante';
 
-  constructor(codigoDelConcepto: string) {
-    super(`El concepto ${codigoDelConcepto} no tiene valor: póngalo en la condición del trabajador o en el concepto.`);
+  constructor(
+    private readonly codigoDelConcepto: string,
+    persona?: string,
+  ) {
+    const deQuien = persona ? `${persona}: el` : 'El';
+    super(
+      `${deQuien} concepto ${codigoDelConcepto} no tiene valor: póngalo en la condición del trabajador o en el concepto.`,
+    );
+  }
+
+  /** El mismo error, diciendo de quién es: la planilla entera se detiene por una persona. */
+  de(persona: string): ValorDeConceptoFaltante {
+    return new ValorDeConceptoFaltante(this.codigoDelConcepto, persona);
   }
 }
 

@@ -25,6 +25,8 @@ export class VerRevisionDeLaPlanilla {
         exigeMotivoSinIgss: politica.exigirMotivoSinIgss,
         localidadesSinDepartamento: await aprobacion.localidadesSinDepartamento(planillaId),
         diasEnDescanso: await this.diasEnDescanso(planilla, vista.verMontos),
+        asuetosSinPagar: await this.asuetosSinPagar(operador, planilla, vista.verMontos),
+        conceptoParaElRecargo: await this.dependencias.asuetos.conceptoParaElRecargo(),
         prestacionesDeMas: await this.prestacionesDeMas(operador, planilla, vista.verMontos),
         exigeMotivoPrestacionDeMas: politica.exigirMotivoPrestacionDeMas,
         datosIncompletos: await datosIncompletosDe(this.dependencias, planilla),
@@ -39,6 +41,16 @@ export class VerRevisionDeLaPlanilla {
     if (!planilla) return [];
     const dias = await this.dependencias.diasComunes.de(planilla);
     return porFecha(dias, { conDiferencia: planilla.aprobada && verMontos });
+  }
+
+  /** A quién le faltó un asueto de la empresa en una aprobada; las cifras, solo a quien ve montos. */
+  private async asuetosSinPagar(operador: Operador, planilla: Readonly<PropiedadesDePlanilla>, verMontos: boolean) {
+    const faltantes = await this.dependencias.asuetos.sinPagar(operador, planilla);
+    return faltantes.map(({ trabajadorId, nombre, asueto, septimo }) => ({
+      trabajadorId,
+      nombre,
+      ...(verMontos && { asueto: deCentavos(asueto), septimo: deCentavos(septimo) }),
+    }));
   }
 
   /** Las cifras, solo a quien ve montos. Solo de una planilla por aprobar. */

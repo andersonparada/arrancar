@@ -69,3 +69,95 @@ Pendientes:
 - El descanso es el de la fecha ancla del grupo: una quincena anclada en jueves marca los miércoles.
 - Las unidades anotadas en medio asueto, sin parte del día, no se marcan.
 - No hay importación por Excel de días ni unidades (solo montos de aguinaldo y Bono 14), así que no hay ensayo que ajustar.
+
+## Asuetos de la empresa (QA-14, fallo 1): dictamen de `abogado-laboral-guatemala`
+
+Veredicto: el diseño es correcto con ajustes; lo programado hasta ahora pagaba de menos.
+
+**Naturaleza** (certeza alta). No es asueto de ley (la lista del CT art. 127 es cerrada): es un permiso que el patrono concede y declara pagado
+(art. 61 ñ, num. 4; art. 66 a). Concedido, se debe; no pagarlo expone a reclamo e inspección.
+([art. 127](https://www.jurista.com.gt/laws/codigo-trabajo/articulo-127), [art. 61](https://www.jurista.com.gt/laws/codigo-trabajo/articulo-61),
+[art. 66](https://www.jurista.com.gt/laws/codigo-trabajo/articulo-66))
+
+**1. No trabajado:** se paga completo (por analogía con el art. 129; certeza media-alta).
+
+| Forma, con la semana anterior normal | Día entero | Medio día |
+|---|---|---|
+| Jornal Q128.00 | Q128.00 | Q64.00 |
+| Hora (Q16.00 x 8) | Q128.00 | Q64.00 |
+| Destajo (Q768.00 en 6 días la semana anterior; mismo piso mínimo que el asueto) | Q128.00 | Q64.00 |
+| Sueldo mensual o quincenal | ya incluido, sin línea ni descuento | |
+
+**2. Trabajado (8 h).** El 50 % del art. 128 obliga en el asueto de ley y el descanso, no por sí solo en este día; manda lo ofrecido (certeza media):
+
+- a) Contrato, reglamento, pacto o costumbre lo tratan como asueto, o se anunció como «asueto» sin aclarar: jornal Q128.00 + 8 x Q16.00 x 1.5 =
+  Q320.00; sueldo, Q192.00 además del salario.
+- b) Se concedió pagado, no se retiró y nada se dijo del recargo: Q256.00; sueldo, Q128.00.
+- c) Concesión única que excluyó por escrito y de antemano a quien tuviera que trabajar: Q128.00; sueldo, Q0.00.
+
+A destajo, en a): promedio más lo producido x 1.5 (40 cajas x Q6.50 x 1.5 = Q390.00). Las horas sobre la jornada llevan siempre 50 % (art. 121).
+Costumbre: el art. 20 incorpora los usos al contrato e impide rebajar sin acuerdo o autorización lo que supera el mínimo; la ley no fija años
+(«más de un año» es solo nuestro umbral de aviso). El panel habría pagado Q192.00 sin los Q128.00: no cumplía ni a) ni b).
+
+**3. Para qué cuenta.**
+
+- Séptimo (art. 126): cuenta el día y el monto, (5 x Q128.00 + Q128.00) / 6. Si la empresa cierra la semana entera, el día concedido debe
+  acreditar como permiso con goce.
+- Vacaciones: suma a los 150 días (art. 131, por analogía) y al promedio (art. 134); no se descuenta de los 15 días.
+- Aguinaldo (Decreto 76-78) y Bono 14 (Decreto 42-92): los Q128.00 son salario ordinario y no interrumpen el tiempo; el recargo es
+  extraordinario, igual que el del asueto de ley.
+- Bonificación (Decreto 37-2001): una por fecha, Q250.00 / 30 = Q8.33 (medio día, Q4.17), aunque se trabaje.
+- IGSS (Acuerdo 1421, salario total): afecto, también el recargo: Q128.00 x 4.83 % = Q6.18 laboral y x 12.67 % = Q16.22 patronal con IRTRA e
+  INTECAP; la bonificación no.
+
+**4. Coincidencias.** En descanso la ley no obliga a pagar ambos: se recomienda séptimo más día (Q256.00), como la feria local, y avisar al crearlo;
+trabajado, por ley es además Q192.00, con un solo recargo. Con asueto de ley o feria local, un solo pago: manda el de ley; si uno es de medio día y
+otro entero, un día entero (Q128.00), nunca Q192.00. En suspensión no se paga, salvo los primeros días que fija
+`planilla.suspension.asueto_hasta_el_dia`. En vacaciones no gasta goce (art. 130) y se paga una vez. No hay ausencia ese día; la ausencia anterior
+o posterior no lo quita salvo condición escrita y anunciada.
+
+**5. Configurable:** por asueto, «Si se trabaja» (`con_recargo` de fábrica, `dia_adicional`, `solo_el_dia` solo en fecha única, con motivo y
+auditoría); para corregir basta `con_recargo` fijo. No es configurable pagar el día no trabajado, contarlo para séptimo e IGSS, el 50 % en
+descanso, asueto de ley u horas extra, ni la bonificación única. No se elimina uno ya usado; lo aprobado va por complementaria.
+
+Sin confirmar: los artículos del CT se leyeron en el resumen de jurista.com.gt y el Acuerdo 1421 en un resumen de búsqueda; decretos y tasas,
+citados de memoria; falta cotejar con el Diario de Centro América; no se halló jurisprudencia del recargo en día concedido.
+
+## Decisión sobre los asuetos de la empresa (ASU-EMP: DECIDIDA, no se escala)
+
+El dictamen manda en lo legal. Lo demás sale de `diseno-planilla.md` (PL-1b) y de los puntos 1 y 7 de arriba.
+
+> **Respuesta del representante del usuario (2026-12-28): asuetos de la empresa.**
+> 1. **No trabajado:** se paga completo como `asueto_pagado` (medio día, la mitad) a jornal, hora, destajo y sueldo semanal. El sueldo mensual o quincenal ya lo incluye. Toma los activos de su localidad o de todas.
+> 2. **Trabajado, de fábrica:** `con_recargo`, el día más lo trabajado × 1.5 (jornal de Q128.00: Q320.00). Es lo que supone quien lee «asueto» y lo que ya hace el panel. Se sigue impidiendo aprobar con un día común sin resolver.
+> 3. **Configurable en cada asueto, no general:** «Si se trabaja» = `con_recargo`, `dia_adicional` o `solo_el_dia` (este último solo con fecha única, registrado antes del día, con motivo y auditoría). Va en un segundo paso, anotado; ASU-EMP sale con `con_recargo` para todos.
+> 4. **Fijo, por ley o por lo ya concedido:** pagar el día no trabajado; contarlo para séptimo, vacaciones, aguinaldo, Bono 14 e IGSS; el 50 % en descanso, asueto de ley y horas extra; una bonificación por fecha.
+> 5. **Semana cerrada entera por la empresa:** el día concedido acredita como permiso con goce y hay séptimo (ajuste en `dias-acreditados.ts`).
+> 6. **Coincidencias:** con asueto de ley o fiesta local, un solo pago por fecha: manda el de ley y, si uno es de día entero, se paga entero. En descanso, séptimo más día, con aviso al crearlo. En suspensión rige `planilla.suspension.asueto_hasta_el_dia`; en vacaciones no gasta goce y se paga una vez.
+> 7. **La fecha única no quita el anual:** se pagan los dos. Reemplaza lo dicho en PL-1b y la ayuda de la pantalla. Para mover el anual, se edita antes del día.
+> 8. **Ya usado en una planilla aprobada o pagada:** no se elimina ni se le cambia fecha, localidad o medio día; se inactiva hacia adelante, con el aviso del art. 20. Inactivarlo no rebaja lo pagado ni lo que calcule una complementaria.
+> 9. **Borrador o calculada:** exige calcular de nuevo antes de aprobar si el asueto se creó o cambió después, o si se calculó antes de esta corrección.
+> 10. **Aprobada o pagada:** no se recalcula. Avisa a quién le faltó y cuánto (día, recargo y séptimo), también a quien no trabajó, y ofrece la complementaria; nunca se crea sola. Un anual solo avisa por fechas desde que se registró; para una anterior se usa fecha única.
+> 11. **Textos.** Sección: «Días que la empresa concede además de los de ley. La planilla los paga aunque no se trabajen; si se trabajan, paga además lo trabajado con 50 % más. El sueldo mensual o quincenal ya incluye el día.» Fecha única: «Se paga solo ese día. No quita el asueto que se repite cada año.» Medio día: «Se paga medio día.» Al crear en descanso: «Ese día es descanso de algunas personas: a quien gana por día se le pagará el séptimo y además este día.» Al eliminar uno usado: «Ya se pagó en una planilla: inactívelo para que no se repita.»
+
+## ASU-EMP, hecho (2026-12-28)
+
+- **Una sola función** (`asuetosDeLaPersona`, `dominio/asuetos-por-fiesta-local.ts`) dice qué asuetos tiene una persona (ley, fiesta local y
+  empresa, uno por fecha) y la usan el cálculo, el finiquito, el panel, las cuadrillas, los días sin anotar y el goce. De ahí salen el pago, el
+  séptimo (también con la semana cerrada entera) y la bonificación. El caso de Eva da Q2,022.28.
+- **Usado:** no se elimina ni cambia fecha, localidad o medio día; inactivarlo guarda desde cuándo (`inactivo_desde`).
+- **Sin aprobar:** si el asueto cambió después del cálculo (o el cálculo es anterior a esta corrección) hay que calcular de nuevo.
+- **Aprobada:** el panel dice por persona el asueto, el séptimo y el recargo que faltaron, también a quien no trabajó. La complementaria paga
+  sola el asueto y el séptimo; el recargo se anota como monto y el aviso propone el concepto.
+- Migraciones `0222` a `0224` de Planilla (tres funciones `security definer` y lo producido en la novedad con recargo).
+- Fallos de QA-14: el recibo y el panel dicen las cajas (2); el aviso dice el monto y el concepto (3); el error de precio faltante nombra a la
+  persona, Novedades sigue aceptando las unidades (4 y 5); plural de «horas»; el Bono 14 dice la parte que falta (7). La fiesta local de fecha
+  única avisa antes de guardar qué feria reemplaza.
+
+Pendientes:
+
+- «Si se trabaja» configurable (`dia_adicional`, `solo_el_dia`): segundo paso.
+- El abogado confirma los puntos 2 y 3 y coteja los artículos con el Diario de Centro América antes de citarlos en pantalla.
+- Eliminar un asueto aún no usado después de calcular no obliga a calcular de nuevo.
+- En la aprobada, el recargo sigue avisándose aunque ya se haya pagado por complementaria y no incluye lo que suba el séptimo.
+- Una complementaria con novedades aplica un asueto anual también a fechas anteriores a su registro.

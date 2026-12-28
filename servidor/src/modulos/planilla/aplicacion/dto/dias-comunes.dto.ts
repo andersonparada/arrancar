@@ -5,6 +5,8 @@ export interface PersonaConDiaComunDto {
   /** Las horas que se pagarían con recargo: las de su jornada según la parte que trabajó. */
   horas: string;
   medioAsueto: boolean;
+  /** De un destajo, lo producido con su unidad: «40 cajas». */
+  producido: string | null;
   /** Lo anotado desde una jornada o desde El día se corrige allí. */
   seCorrigeEn: 'jornada' | 'dia' | null;
   /** En una planilla aprobada, lo que se pagó de menos; solo con `planilla.montos.ver`. */

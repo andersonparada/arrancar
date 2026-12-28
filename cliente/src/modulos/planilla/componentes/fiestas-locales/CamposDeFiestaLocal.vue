@@ -15,6 +15,8 @@ defineProps<{
   localidades: OpcionDeRegistro[];
   /** Falso si el usuario no puede ver las localidades de la empresa: entonces no se puede elegir otra. */
   puedeElegirLocalidad: boolean;
+  /** La anual que esta fecha única reemplazaría, dicho antes de guardar. */
+  aviso?: string | null;
 }>();
 const edicion = defineModel<EdicionDeFiestaLocal>({ required: true });
 const repeticiones = opcionesDeLista(OPCIONES_DE_REPETICION, false);
@@ -61,6 +63,7 @@ const meses = opcionesDeMes();
       ayuda="En el año de esa fecha reemplaza a la fiesta anual de la localidad, si la hay."
       :error="errores.fecha"
     />
+    <p v-if="aviso" class="rounded-xl bg-amber-100 p-3 text-sm dark:bg-amber-900/40" role="status">{{ aviso }}</p>
     <CampoInterruptor v-model="edicion.medioDia" etiqueta="Solo medio día" descripcion="Se paga como medio asueto." />
     <CampoInterruptor v-model="edicion.activo" etiqueta="Activa" />
   </div>

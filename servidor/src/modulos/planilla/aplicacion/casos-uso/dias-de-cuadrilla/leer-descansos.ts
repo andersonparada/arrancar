@@ -1,5 +1,5 @@
 import { anioDe } from '../../../../core/calendario/dominio/fecha-iso.js';
-import { asuetosDelDiaDeLaPersona } from '../../../dominio/asuetos-por-fiesta-local.js';
+import { asuetosDeLaPersona } from '../../../dominio/asuetos-por-fiesta-local.js';
 import type { AsuetoDePlanilla } from '../../../dominio/asuetos-de-planilla.js';
 import { inicioDeLaSemana } from '../../../dominio/calculo/calendario-de-calculo.js';
 import { descansoDelDia, type DescansoDelDia } from '../../../dominio/dias-de-cuadrilla/descanso-o-asueto.js';
@@ -29,13 +29,9 @@ async function diasDeLaSemana(
   return dias;
 }
 
-/**
- * Si coinciden dos, se nombra el de día completo, que es el que manda. El que no es de todos (el de las madres) no se
- * nombra: lo lee quien solo anota la asistencia.
- */
+/** El que no es de todos (el de las madres) no se nombra: lo lee quien solo anota la asistencia. */
 function nombreDelAsueto(asuetos: readonly AsuetoDePlanilla[], fecha: string): string | null {
-  const delDia = asuetos.filter((asueto) => asueto.fecha === fecha && asueto.aplicaA === 'todos');
-  return (delDia.find(({ medioDia }) => !medioDia) ?? delDia[0])?.nombre ?? null;
+  return asuetos.find((asueto) => asueto.fecha === fecha && asueto.aplicaA === 'todos')?.nombre ?? null;
 }
 
 /** Si la fecha es descanso o asueto de una persona y, si es asueto, cómo se llama. */
@@ -65,14 +61,14 @@ export async function descansosConAsueto(
   const { calendario, fiestas, consultas } = dependencias;
   const localidades = [...new Set([...condiciones.values()].map(({ localidadId }) => localidadId))];
   const [deLey, periodo] = [await calendario.asuetosDelAnio(anioDe(fecha)), { desde: fecha, hasta: fecha }];
-  const locales = await fiestas.activasDe(localidades);
-  const propios = await consultas.asuetosDeLaEmpresa(localidades);
+  const [locales, propios] = [await fiestas.activasDe(localidades), await consultas.asuetosDeLaEmpresa(localidades)];
   const dias = await diasDeLaSemana(dependencias, condiciones, fecha);
   return new Map(
     [...condiciones].map(([id, { localidadId, fechaAncla, esMadre }]) => {
-      const asuetos = asuetosDelDiaDeLaPersona(deLey, {
-        fiestas: locales.filter((f) => f.localidadId === localidadId),
-        deLaEmpresa: propios.filter((a) => a.localidadId === null || a.localidadId === localidadId),
+      const asuetos = asuetosDeLaPersona(deLey, {
+        localidadId,
+        fiestas: locales,
+        deLaEmpresa: propios,
         periodo,
         esMadre,
       });
@@ -90,7 +86,7 @@ export interface AsuetoDelLugar {
   medioDia: boolean;
 }
 
-/** Los asuetos de todos en esa localidad (o los generales, sin localidad) dentro del período, uno por fecha (manda el de día completo). */
+/** Los asuetos de todos en esa localidad (o los generales, sin localidad) dentro del período, uno por fecha. */
 export async function asuetosDelLugar(
   { calendario, fiestas, consultas }: DependenciasDeDescansos,
   localidadId: string | null,
@@ -101,15 +97,12 @@ export async function asuetosDelLugar(
   for (const anio of anios) deLey.push(...(await calendario.asuetosDelAnio(anio)));
   const suyas = localidadId === null ? [] : [localidadId];
   const propios = await consultas.asuetosDeLaEmpresa(suyas);
-  const asuetos = asuetosDelDiaDeLaPersona(deLey, {
+  const asuetos = asuetosDeLaPersona(deLey, {
+    localidadId,
     fiestas: await fiestas.activasDe(suyas),
-    deLaEmpresa: propios.filter((a) => a.localidadId === null || a.localidadId === localidadId),
+    deLaEmpresa: propios,
     periodo,
     esMadre: false,
   });
-  return [...new Set(asuetos.map(({ fecha }) => fecha))].sort().map((fecha) => {
-    const delDia = asuetos.filter((asueto) => asueto.fecha === fecha);
-    const { nombre, medioDia } = delDia.find((asueto) => !asueto.medioDia) ?? delDia[0]!;
-    return { fecha, nombre, medioDia };
-  });
+  return asuetos.map(({ fecha, nombre, medioDia }) => ({ fecha, nombre, medioDia }));
 }

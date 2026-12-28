@@ -60,6 +60,8 @@ export const asuetosDeEmpresa = esquemaPlanilla.table(
     fecha: date({ mode: 'string' }),
     medioDia: boolean().default(false).notNull(),
     activo: boolean().default(true).notNull(),
+    /** Solo en uno inactivado que ya se usó: sigue valiendo para las fechas anteriores a esta. */
+    inactivoDesde: date({ mode: 'string' }),
     ...marcasDeTiempo,
     ...autoria,
   },

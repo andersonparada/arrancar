@@ -15,6 +15,8 @@ export interface PlanillaConDias {
 
 /** Un día o unas unidades vigentes, con lo que la planilla pagó por ellos. */
 export interface DiaAnotado {
+  /** La unidad del concepto, en lo anotado por unidades. */
+  unidad?: string | null;
   novedadId: string;
   trabajadorId: string;
   nombre: string;

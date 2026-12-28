@@ -1,4 +1,4 @@
-import { and, between, desc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, between, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { AsuetoDeLaEmpresa } from '../../aplicacion/puertos/puertos-de-dias.js';
 import { asistenciasDelDia, diasDeCuadrilla } from './dias-de-cuadrilla.tablas.js';
@@ -100,7 +100,8 @@ export async function asuetosDeLaEmpresa(localidadIds: string[]): Promise<Asueto
       mes: a.mes,
       dia: a.dia,
       fecha: a.fecha,
+      inactivoDesde: a.inactivoDesde,
     })
     .from(a)
-    .where(and(eq(a.activo, true), or(isNull(a.localidadId), deEsas)));
+    .where(and(or(eq(a.activo, true), isNotNull(a.inactivoDesde)), or(isNull(a.localidadId), deEsas)));
 }

@@ -12,6 +12,10 @@ export class AsuetosDeEmpresaEnMemoria implements RepositorioAsuetosDeEmpresa, C
   private readonly registros = new Map<string, AsuetoDeEmpresa>();
   /** Los ids que la prueba da por registrados hace más de un año. */
   readonly antiguos = new Set<string>();
+  /** Los ids que una planilla aprobada ya pagó. */
+  readonly usados = new Set<string>();
+  /** Las fechas ancla de quienes ganan por día. */
+  anclas: string[] = [];
 
   constructor(private readonly localidades: LocalidadesDePrueba = new Map()) {}
 
@@ -46,6 +50,18 @@ export class AsuetosDeEmpresaEnMemoria implements RepositorioAsuetosDeEmpresa, C
     return this.antiguos.has(asuetoDeEmpresaId);
   }
 
+  async usadoEnPlanilla(asuetoDeEmpresaId: string): Promise<boolean> {
+    return this.usados.has(asuetoDeEmpresaId);
+  }
+
+  async anclasDeQuienGanaPorDia(): Promise<string[]> {
+    return this.anclas;
+  }
+
+  inactivoDesde(asuetoDeEmpresaId: string): string | null | undefined {
+    return this.registros.get(asuetoDeEmpresaId)?.instantanea().inactivoDesde;
+  }
+
   async localidadEstaActiva(localidadId: string): Promise<boolean> {
     const activa = this.localidades.get(localidadId);
     if (activa === undefined) throw new RecursoNoEncontrado('La localidad');
@@ -53,7 +69,7 @@ export class AsuetosDeEmpresaEnMemoria implements RepositorioAsuetosDeEmpresa, C
   }
 
   private aDto(asuetoDeEmpresa: AsuetoDeEmpresa): AsuetoDeEmpresaDto {
-    const { id, empresaId, ...datos } = asuetoDeEmpresa.instantanea();
+    const { id, empresaId, inactivoDesde, ...datos } = asuetoDeEmpresa.instantanea();
     return {
       ...datos,
       id: id.valor,

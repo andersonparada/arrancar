@@ -36,8 +36,8 @@ function usarVentanaDeAsuetos(cargar: () => Promise<void>) {
     const datos = datosDeAsuetoDeEmpresa(edicion.value);
     let avisosDelServidor: string[] = [];
     const guardado = await enviar(async () => {
-      if (!id) return apiAsuetosDeEmpresa.crear(datos);
-      avisosDelServidor = (await apiAsuetosDeEmpresa.actualizar(id, datos)).avisos ?? [];
+      const respuesta = id ? await apiAsuetosDeEmpresa.actualizar(id, datos) : await apiAsuetosDeEmpresa.crear(datos);
+      avisosDelServidor = respuesta.avisos ?? [];
     });
     if (!guardado) return;
     avisos.exito(id ? 'Asueto actualizado.' : 'Asueto registrado.');

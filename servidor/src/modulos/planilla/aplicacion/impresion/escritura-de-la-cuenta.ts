@@ -31,9 +31,10 @@ export function conSuUnidad(cantidad: string, unidad: string): string {
   return `${cantidadEscrita(cantidad)} ${Number(cantidad) === 1 ? texto : enPlural(texto)}`;
 }
 
-/** Las abreviaturas (`lb`, `qq`, `m²`) y los nombres de varias palabras se quedan como están. */
+/** Las abreviaturas (`lb`, `qq`, `m²`) y los nombres de varias palabras se quedan como están, salvo su recargo. */
 function enPlural(unidad: string): string {
-  if (unidad === 'hora extra') return 'horas extra';
+  const conRecargo = /^(.+?)( con recargo| extra)$/.exec(unidad);
+  if (conRecargo) return `${enPlural(conRecargo[1]!)}${conRecargo[2]}`;
   if (unidad.length <= 2 || !/^[a-záéíóúñü]+$/i.test(unidad) || unidad.endsWith('s')) return unidad;
   if (unidad.endsWith('z')) return `${unidad.slice(0, -1)}ces`;
   if (unidad.endsWith('ón')) return `${unidad.slice(0, -2)}ones`;

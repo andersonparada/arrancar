@@ -43,8 +43,10 @@ export interface DetalleDeNovedad {
   clase: ClaseDeNovedad;
   /** La descripción de cada tarjeta que la novedad paga («Corte · por caja»); vacía fuera de El día de la cuadrilla. */
   labores: string[];
-  /** La unidad del destajo, si nació de una labor. */
+  /** La unidad del destajo, si nació de una labor o se pasó a recargo. */
   unidad: string | null;
+  /** En las horas con recargo de un destajo, lo producido. */
+  producido?: string | null;
   causa: CausaDelDiaIncompleto | null;
   /** La parte del día que la persona trabajó, según la asistencia. */
   parte: string | null;

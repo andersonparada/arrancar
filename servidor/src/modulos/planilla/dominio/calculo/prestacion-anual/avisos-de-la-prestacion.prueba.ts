@@ -6,12 +6,14 @@ import {
   type HechosDeLaPersona,
 } from './avisos-de-la-prestacion.js';
 
+const PARTE = { desde: '2027-05-25', hasta: '2027-06-30' };
+
 const computo = (cambios: Partial<ComputoDeFiniquito> = {}) =>
   ({ metodo: 'doceava', periodoDePrestacion: '2026-07-01', parametros: {}, ...cambios }) as ComputoDeFiniquito;
 
 const hechos = (cambios: Partial<HechosDeLaPersona> = {}): HechosDeLaPersona => ({
   computo: computo(),
-  loPagadoCubreElPeriodo: true,
+  parteSinPagos: null,
   hayPruebaDelPeriodo: true,
   ordinariaSinAprobar: false,
   permisoSinGoce: false,
@@ -27,15 +29,15 @@ describe('avisos de la planilla de Bono 14', () => {
     expect(codigos()).toEqual([]);
   });
 
-  it('avisa a quien promedia y le falta lo pagado desde el comienzo del período', () => {
-    expect(codigos({ loPagadoCubreElPeriodo: false })).toEqual([
-      'falta_ordinario_del_saldo',
-      'calculado_con_datos_disponibles',
-    ]);
+  it('avisa a quien promedia y le falta lo pagado en parte del período, y dice de cuándo a cuándo', () => {
+    const [aviso] = avisosDeLaPrestacionAnual(hechos({ parteSinPagos: PARTE }));
+    expect(aviso!.detalle).toBe('2027-05-25/2027-06-30');
+
+    expect(codigos({ parteSinPagos: PARTE })).toEqual(['falta_ordinario_del_saldo', 'calculado_con_datos_disponibles']);
   });
 
   it('con el salario vigente avisa de los recibos que faltan al comienzo, sin pedir motivo', () => {
-    const cambios = { loPagadoCubreElPeriodo: false, computo: computo({ metodo: 'salario_vigente' }) };
+    const cambios = { parteSinPagos: PARTE, computo: computo({ metodo: 'salario_vigente' }) };
 
     expect(codigos(cambios)).toEqual(['recibos_no_cubren_el_comienzo']);
     expect(avisosDeLaPrestacionAnual(hechos(cambios)).some(esAvisoDeDatosIncompletos)).toBe(false);

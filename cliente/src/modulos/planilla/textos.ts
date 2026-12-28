@@ -61,7 +61,8 @@ export const VENTANAS_PLANILLA = {
   },
   asuetosDeEmpresa: {
     titulo: 'Asuetos de la empresa',
-    descripcion: 'Los días que la empresa concede además de los de ley: la planilla los paga como asueto.',
+    descripcion:
+      'Días que la empresa concede además de los de ley. La planilla los paga aunque no se trabajen; si se trabajan, paga además lo trabajado con 50 % más. El sueldo mensual o quincenal ya incluye el día.',
     nuevo: 'Nuevo asueto de la empresa',
     editar: 'Editar asueto de la empresa',
   },

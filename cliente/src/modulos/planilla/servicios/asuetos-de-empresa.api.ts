@@ -46,7 +46,7 @@ export class ApiAsuetosDeEmpresa {
   }
 
   crear(datos: DatosDeAsuetoDeEmpresa) {
-    return this.http.crear<AsuetoDeEmpresa>(RUTA, datos);
+    return this.http.crear<AsuetoDeEmpresaActualizado>(RUTA, datos);
   }
 
   actualizar(id: string, datos: DatosDeAsuetoDeEmpresa) {

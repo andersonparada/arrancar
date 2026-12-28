@@ -57,6 +57,17 @@ export function faltaDelRecargo(pagado: string, descanso: DescansoDelDia, parte:
 /** Un día o unas unidades con lo que la planilla pagó por ellos. */
 export type LoPagadoDelDia = LoAnotadoEnElDia & { pagado: string };
 
+/** Lo producido cuando todo lo anotado son unidades de una misma unidad; nulo si no. */
+export function loProducido(
+  anotado: readonly (LoAnotadoEnElDia & { unidad?: string | null })[],
+): { cantidad: string; unidad: string } | null {
+  const unidades = new Set(anotado.map(({ clase, unidad }) => (clase === 'unidades' ? (unidad ?? 'unidad') : null)));
+  const [unidad] = unidades;
+  if (unidades.size !== 1 || !unidad) return null;
+  const total = anotado.reduce((suma, { cantidad }) => suma + aCentavos(cantidad ?? '0'), 0);
+  return { cantidad: deCentavos(total), unidad };
+}
+
 /** El día anotado cuya mañana sigue como día común en un medio asueto; las horas extra y lo demás no cuentan. */
 export const mananaComun = <T extends LoAnotadoEnElDia>(
   anotado: readonly T[],

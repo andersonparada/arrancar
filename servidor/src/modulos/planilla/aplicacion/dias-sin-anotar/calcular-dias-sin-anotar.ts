@@ -1,5 +1,5 @@
 import { anioDe } from '../../../core/calendario/dominio/fecha-iso.js';
-import { asuetosDelDiaDeLaPersona } from '../../dominio/asuetos-por-fiesta-local.js';
+import { asuetosDeLaPersona } from '../../dominio/asuetos-por-fiesta-local.js';
 import type { AsuetoDePlanilla } from '../../dominio/asuetos-de-planilla.js';
 import {
   diasSinAnotar,
@@ -58,11 +58,6 @@ export class CalcularDiasSinAnotar {
     const locales = await fiestas.activasDe(localidades);
     const propios = await lecturas.asuetosDeLaEmpresa(localidades);
     return ({ localidadId, esMadre }) =>
-      asuetosDelDiaDeLaPersona(deLey, {
-        fiestas: locales.filter((f) => f.localidadId === localidadId),
-        deLaEmpresa: propios.filter((a) => a.localidadId === null || a.localidadId === localidadId),
-        periodo,
-        esMadre,
-      });
+      asuetosDeLaPersona(deLey, { localidadId, fiestas: locales, deLaEmpresa: propios, periodo, esMadre });
   }
 }

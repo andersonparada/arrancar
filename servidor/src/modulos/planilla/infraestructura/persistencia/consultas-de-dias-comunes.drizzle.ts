@@ -30,6 +30,7 @@ export class ConsultasDeDiasComunesDrizzle implements ConsultasDeDiasComunes {
       select n.id as "novedadId", n.trabajador_id as "trabajadorId", te.nombre_mostrar as nombre, n.fecha::text as fecha,
              n.clase, n.cantidad::text as cantidad, n.parte_del_dia::text as "parteDelDia", n.origen,
              n.concepto_id as "conceptoId", n.descanso_movido_a::text as "descansoMovidoA",
+             (select c.unidad from planilla.conceptos c where c.id = n.concepto_id) as unidad,
              (select coalesce(sum(l.monto), 0)::text from planilla.lineas_de_recibo l
                 join planilla.recibos r on r.id = l.recibo_id and r.planilla_id = ${id}::uuid
                where l.novedad_id = n.id) as pagado

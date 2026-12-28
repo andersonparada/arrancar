@@ -27,6 +27,7 @@ export const mapeadorDeAsuetoDeEmpresa = {
     actualizadoEn,
     creadoPor,
     actualizadoPor,
+    inactivoDesde,
     ...dto
   }: FilaConLocalidad): AsuetoDeEmpresaDto {
     return dto;

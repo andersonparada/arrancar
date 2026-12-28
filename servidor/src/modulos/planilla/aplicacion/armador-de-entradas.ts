@@ -2,6 +2,7 @@ import type { OrdenParaMedir } from '../dominio/calculo/orden-para-medir.js';
 import { unoPorUno } from '../../core/compartido/aplicacion/concurrencia.js';
 import { asuetosConMinimo, conLosDiasPrevios } from './asuetos-de-la-persona.js';
 import type { AsuetoDePlanilla } from '../dominio/asuetos-de-planilla.js';
+import type { AsuetoConcedido } from '../dominio/asuetos-por-fiesta-local.js';
 import type { EscalonDeSuspension } from '../dominio/cifras.js';
 import type {
   ConceptoDeCalculo,
@@ -37,6 +38,7 @@ export interface DependenciasDelArmador {
   cifras: Pick<LectorDeCifras, 'parametro' | 'escalaDeSuspension' | 'salarioMinimo' | 'circunscripcionDe'>;
   calendario: Pick<CalendarioLaboralDePlanilla, 'asuetosDelAnio'>;
   fiestas: LectorDeFiestas;
+  asuetosDeLaEmpresa(localidadIds: string[]): Promise<AsuetoConcedido[]>;
   acumulados: LectorDeAcumulados;
   descuentos: LectorDeDescuentosDeCalculo;
   datosPatronales: RepositorioDeDatosPatronales;
@@ -76,6 +78,7 @@ interface ContextoDelArmado {
   descuentos: Map<string, DescuentoDeCalculo[]>;
   ordenes: Map<string, OrdenParaMedir[]>;
   fiestas: FiestaDeLaLocalidad[];
+  deLaEmpresa: AsuetoConcedido[];
   minimos: MinimosPorFecha;
 }
 
@@ -108,7 +111,7 @@ const descuentosDe = ({ descuentos, ordenes }: ContextoDelArmado, trabajadorId: 
 
 /**
  * Arma, para cada persona de la planilla, la entrada del motor de cálculo con lo que la base y la ley dicen: cifras por
- * fecha de devengo, escala de suspensión, asuetos de ley y de la localidad, salario mínimo de su circunscripción y lo
+ * fecha de devengo, escala de suspensión, asuetos de la persona, salario mínimo de su circunscripción y lo
  * acumulado por otras planillas. El motor mismo es dominio puro y no consulta nada.
  */
 export class ArmadorDeEntradas {
@@ -125,6 +128,7 @@ export class ArmadorDeEntradas {
   private async contextoDe(planilla: PlanillaParaArmar, datos: DatosParaArmar): Promise<ContextoDelArmado> {
     const { acumulados, fiestas } = this.dependencias;
     const trabajadorIds = datos.personas.map((persona) => persona.trabajadorId);
+    const localidades = [...new Set(datos.personas.map((persona) => persona.localidadId))];
     return {
       planilla,
       datos,
@@ -135,7 +139,8 @@ export class ArmadorDeEntradas {
       }),
       descuentos: await this.dependencias.descuentos.de(planilla, trabajadorIds),
       ordenes: await this.dependencias.descuentos.ordenesDeEmbargo(planilla, trabajadorIds),
-      fiestas: await fiestas.activasDe([...new Set(datos.personas.map((persona) => persona.localidadId))]),
+      fiestas: await fiestas.activasDe(localidades),
+      deLaEmpresa: await this.dependencias.asuetosDeLaEmpresa(localidades),
       minimos: new MinimosPorFecha(this.dependencias.cifras),
     };
   }

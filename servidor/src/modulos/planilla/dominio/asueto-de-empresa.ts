@@ -1,4 +1,4 @@
-import { DatoInvalido } from '../../core/compartido/dominio/errores.js';
+import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { esFechaIso } from './fecha-iso.js';
@@ -23,11 +23,22 @@ export interface DatosDeAsuetoDeEmpresa {
 export interface PropiedadesDeAsuetoDeEmpresa extends DatosDeAsuetoDeEmpresa {
   id: AsuetoDeEmpresaId;
   empresaId: Identificador<'Empresa'>;
+  /** En uno inactivado que ya se usó: sigue valiendo para las fechas anteriores. */
+  inactivoDesde: string | null;
 }
 
 /** Un dato del asueto de la empresa no cumple sus reglas. */
 export class AsuetoDeEmpresaInvalido extends DatoInvalido {
   readonly codigo = 'asueto_de_empresa_invalido';
+}
+
+/** Ya se pagó: eliminarlo o moverlo dejaría lo pagado sin respaldo. */
+export class AsuetoDeEmpresaUsado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'asueto_de_empresa_usado';
+
+  constructor() {
+    super('Ya se pagó en una planilla: inactívelo para que no se repita.');
+  }
 }
 
 /** Un año que no es bisiesto: un asueto que se repite cada año no cae en un 29 de febrero. */
@@ -66,7 +77,7 @@ function datosValidos(datos: DatosDeAsuetoDeEmpresa): DatosDeAsuetoDeEmpresa {
 
 /**
  * El asueto que la empresa concede por su cuenta (no es de ley), pagado como asueto: de todas sus localidades o de una.
- * Se repite cada año (mes y día) o cae en una fecha concreta; en un año con fecha concreta, esa reemplaza a la anual.
+ * Se repite cada año (mes y día) o cae en una fecha concreta; la de fecha concreta no quita la anual.
  */
 export class AsuetoDeEmpresa extends Entidad<AsuetoDeEmpresaId> {
   private constructor(private propiedades: PropiedadesDeAsuetoDeEmpresa) {
@@ -74,7 +85,7 @@ export class AsuetoDeEmpresa extends Entidad<AsuetoDeEmpresaId> {
   }
 
   static crear(empresaId: Identificador<'Empresa'>, datos: DatosDeAsuetoDeEmpresa): AsuetoDeEmpresa {
-    return new AsuetoDeEmpresa({ ...datosValidos(datos), empresaId, id: Identificador.nuevo() });
+    return new AsuetoDeEmpresa({ ...datosValidos(datos), empresaId, id: Identificador.nuevo(), inactivoDesde: null });
   }
 
   static reconstruir(propiedades: PropiedadesDeAsuetoDeEmpresa): AsuetoDeEmpresa {
@@ -83,6 +94,18 @@ export class AsuetoDeEmpresa extends Entidad<AsuetoDeEmpresaId> {
 
   cambiarDatos(datos: DatosDeAsuetoDeEmpresa): void {
     this.propiedades = { ...this.propiedades, ...datosValidos(datos) };
+  }
+
+  /** ¿El cambio mueve cuándo, dónde o cuánto se concede? Lo ya pagado no admite ese cambio. */
+  cambiaCuandoODonde(datos: DatosDeAsuetoDeEmpresa): boolean {
+    const nuevos = datosValidos(datos);
+    const campos = ['localidadId', 'repeticion', 'mes', 'dia', 'fecha', 'medioDia'] as const;
+    return campos.some((campo) => this.propiedades[campo] !== nuevos[campo]);
+  }
+
+  /** Desde cuándo deja de valer uno ya usado; `null` si está activo o nunca se usó. */
+  dejarDeValerDesde(fecha: string | null): void {
+    this.propiedades = { ...this.propiedades, inactivoDesde: fecha };
   }
 
   /** Copia de solo lectura de sus propiedades, para guardarla. */

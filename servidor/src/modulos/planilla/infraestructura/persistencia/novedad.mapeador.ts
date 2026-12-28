@@ -32,6 +32,8 @@ export const mapeadorDeNovedad = {
     asistenteId,
     asistenciaDelDiaId,
     constanciaDeVacaciones,
+    producido,
+    unidadProducida,
     ...dto
   }: Fila): NovedadDto {
     return { ...dto, jornadaDeCuadrillaId: dto.origen === 'cuadrilla' ? documentoDeOrigenId : null };

@@ -33,14 +33,24 @@ export function sePuedeCalcularElPeriodo(entrada: EntradaDeFiniquito, periodo: P
   return inicio >= sumarMeses(inicioDelPeriodoDeLaPrestacion('bono_14', referencia), -12);
 }
 
-/**
- * ¿Lo que se le pagó está desde el comienzo del período (o de su antigüedad)? Con lo ordinario en el saldo inicial, los
- * recibos deben seguir desde el día después del corte; sin él, empezar con el período.
- */
-export function loPagadoCubreElPeriodo(entrada: EntradaDeFiniquito, inicio: string): boolean {
+/** Desde cuándo debe haber recibos: la antigüedad, o el día después del corte si el saldo inicial declara lo ordinario. */
+function comienzoDeLoPagado(entrada: EntradaDeFiniquito, inicio: string): string {
   const declarado = aporteDelSaldo(entrada, { prestacion: 'bono_14', inicio })?.base ?? 0;
   const trasElCorte = declarado > 0 ? sumarDias(entrada.saldoInicial!.fechaDeCorte, 1) : entrada.antiguedadDesde;
-  const desde = trasElCorte > entrada.antiguedadDesde ? trasElCorte : entrada.antiguedadDesde;
-  if (desde > finDelPeriodoDeLaPrestacion(inicio)) return true;
-  return historialCubreDesde({ historial: entrada.historial, antiguedadDesde: desde }, inicio);
+  return trasElCorte > entrada.antiguedadDesde ? trasElCorte : entrada.antiguedadDesde;
+}
+
+/**
+ * La parte del período de la que no hay lo pagado, o `null` si está desde su comienzo (o desde la antigüedad). Con lo
+ * ordinario en el saldo inicial, los recibos deben seguir desde el día después del corte: lo que falta empieza ahí, y
+ * llega hasta el primer recibo posterior o hasta el fin del período.
+ */
+export function parteSinPagos(entrada: EntradaDeFiniquito, inicio: string): { desde: string; hasta: string } | null {
+  const desde = comienzoDeLoPagado(entrada, inicio);
+  const cierre = finDelPeriodoDeLaPrestacion(inicio);
+  if (desde > cierre || historialCubreDesde({ historial: entrada.historial, antiguedadDesde: desde }, inicio))
+    return null;
+  const primero = entrada.historial.map((recibo) => recibo.desde).sort()[0];
+  const hasta = primero !== undefined && primero <= cierre ? sumarDias(primero, -1) : cierre;
+  return { desde: desde > inicio ? desde : inicio, hasta };
 }

@@ -7,7 +7,8 @@ import {
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { LocalidadInactiva } from '../../../dominio/errores.js';
-import { AsuetoDeEmpresaInvalido } from '../../../dominio/asueto-de-empresa.js';
+import { AsuetoDeEmpresaInvalido, AsuetoDeEmpresaUsado } from '../../../dominio/asueto-de-empresa.js';
+import { AVISO_DE_ASUETO_EN_DESCANSO } from './aviso-de-descanso.js';
 import { AsuetosDeEmpresaEnMemoria } from '../../../pruebas/dobles-de-asuetos-de-empresa.js';
 import type { SolicitudDeAsuetoDeEmpresa } from '../../dto/asueto-de-empresa.dto.js';
 import { ActualizarAsuetoDeEmpresa } from './actualizar-asueto-de-empresa.js';
@@ -49,6 +50,8 @@ function casosDeUso() {
     repositorio: registros,
     consultas: registros,
     auditoria,
+    reloj: { hoy: async () => '2026-06-30' },
+    diasDeLaSemana: async () => 6,
   };
   return {
     listar: new ListarAsuetosDeEmpresa(dependencias),
@@ -65,11 +68,19 @@ beforeEach(() => {
   casos = casosDeUso();
 });
 
+/** El asueto recién registrado, sin los avisos de la respuesta. */
+async function registrar(datos: SolicitudDeAsuetoDeEmpresa) {
+  const { avisos: _, ...registrado } = await casos.crear.ejecutar(operador, datos);
+  return registrado;
+}
+
 describe('asuetos de la empresa', () => {
   it('registra un asueto anual y aparece en la lista', async () => {
     const creado = await casos.crear.ejecutar(operador, solicitud());
 
-    expect(await casos.listar.ejecutar(operador)).toEqual([creado]);
+    const { avisos, ...guardado } = creado;
+    expect(avisos).toEqual([]);
+    expect(await casos.listar.ejecutar(operador)).toEqual([guardado]);
   });
 
   it('registra un asueto de una sola fecha', async () => {
@@ -82,7 +93,7 @@ describe('asuetos de la empresa', () => {
   });
 
   it('cambia sus datos y deja la corrección en la auditoría con el antes y el después', async () => {
-    const creado = await casos.crear.ejecutar(operador, solicitud());
+    const creado = await registrar(solicitud());
 
     const cambiado = await casos.actualizar.ejecutar(operador, {
       asuetoDeEmpresaId: creado.id,
@@ -127,7 +138,7 @@ describe('asuetos de la empresa', () => {
   });
 
   it('se inactiva sin perder sus datos y queda en la auditoría', async () => {
-    const creado = await casos.crear.ejecutar(operador, solicitud());
+    const creado = await registrar(solicitud());
 
     const inactivo = await casos.actualizar.ejecutar(operador, {
       asuetoDeEmpresaId: creado.id,
@@ -139,13 +150,13 @@ describe('asuetos de la empresa', () => {
   });
 
   it('sin localidad rige en todas y no revisa localidades', async () => {
-    const creado = await casos.crear.ejecutar(operador, solicitud({ localidadId: null }));
+    const creado = await registrar(solicitud({ localidadId: null }));
 
     expect(creado).toMatchObject({ localidadId: null, localidadNombre: null });
   });
 
   it('avisa que puede ser condición adquirida al inactivar un asueto anual con más de un año', async () => {
-    const creado = await casos.crear.ejecutar(operador, solicitud());
+    const creado = await registrar(solicitud());
     registros.antiguos.add(creado.id);
 
     const inactivo = await casos.actualizar.ejecutar(operador, {
@@ -177,7 +188,7 @@ describe('asuetos de la empresa', () => {
   });
 
   it('se elimina y queda en la auditoría con cómo estaba', async () => {
-    const creado = await casos.crear.ejecutar(operador, solicitud());
+    const creado = await registrar(solicitud());
 
     await casos.eliminar.ejecutar(operador, creado.id);
 
@@ -185,5 +196,45 @@ describe('asuetos de la empresa', () => {
     expect(auditoria.entradas).toEqual([
       { recurso: 'planilla.asuetos-de-empresa', registroId: creado.id, accion: 'eliminar', anterior: creado },
     ]);
+  });
+
+  it('avisa al registrarlo que cae en el descanso de quien gana por día', async () => {
+    registros.anclas = ['2026-06-29'];
+
+    const domingo = await casos.crear.ejecutar(operador, solicitud({ mes: 7, dia: 5 }));
+    const lunes = await casos.crear.ejecutar(operador, solicitud({ mes: 7, dia: 6 }));
+
+    expect(domingo.avisos).toEqual([AVISO_DE_ASUETO_EN_DESCANSO]);
+    expect(lunes.avisos).toEqual([]);
+  });
+
+  it('el que ya pagó una planilla no se elimina ni cambia cuándo o dónde; el nombre sí', async () => {
+    const creado = await registrar(solicitud());
+    registros.usados.add(creado.id);
+    const cambiar = (cambios: Partial<SolicitudDeAsuetoDeEmpresa>) =>
+      casos.actualizar.ejecutar(operador, { asuetoDeEmpresaId: creado.id, solicitud: solicitud(cambios) });
+
+    await expect(casos.eliminar.ejecutar(operador, creado.id)).rejects.toThrow(AsuetoDeEmpresaUsado);
+    await expect(cambiar({ dia: 25 })).rejects.toThrow(AsuetoDeEmpresaUsado);
+    await expect(cambiar({ medioDia: true })).rejects.toThrow(AsuetoDeEmpresaUsado);
+    await expect(cambiar({ localidadId: null })).rejects.toThrow(AsuetoDeEmpresaUsado);
+    expect((await cambiar({ nombre: 'Feria patronal' })).nombre).toBe('Feria patronal');
+  });
+
+  it('inactivar uno usado lo apaga de hoy en adelante; uno sin usar no vale para nada', async () => {
+    const usado = await registrar(solicitud());
+    const sinUsar = await registrar(solicitud({ dia: 26 }));
+    registros.usados.add(usado.id);
+    const inactivar = (id: string, cambios: Partial<SolicitudDeAsuetoDeEmpresa>) =>
+      casos.actualizar.ejecutar(operador, {
+        asuetoDeEmpresaId: id,
+        solicitud: solicitud({ ...cambios, activo: false }),
+      });
+
+    await inactivar(usado.id, {});
+    await inactivar(sinUsar.id, { dia: 26 });
+
+    expect(registros.inactivoDesde(usado.id)).toBe('2026-06-30');
+    expect(registros.inactivoDesde(sinUsar.id)).toBeNull();
   });
 });

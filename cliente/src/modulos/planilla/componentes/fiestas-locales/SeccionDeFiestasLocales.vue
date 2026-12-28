@@ -66,6 +66,7 @@ const fiestas = usarFiestasLocales();
       :enviando="fiestas.enviando.value"
       :localidades="fiestas.opcionesDeLocalidad.value"
       :puede-elegir-localidad="fiestas.puedeElegirLocalidad.value"
+      :aviso="fiestas.aviso.value"
       @cerrar="fiestas.edicion.value.abierta = false"
       @guardar="fiestas.guardar"
     />

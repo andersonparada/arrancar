@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asuetosDelDiaDeLaPersona } from '../asuetos-por-fiesta-local.js';
+import { asuetosDeLaPersona } from '../asuetos-por-fiesta-local.js';
 import { descansoDelDia, seTrabajoEnDescanso } from './descanso-o-asueto.js';
 
 /** La semana empieza el lunes: el 2 de marzo de 2026 es la fecha ancla. */
@@ -35,10 +35,12 @@ describe('asuetos del día con los de la empresa', () => {
   const descansoCon = (
     fecha: string,
     datos: { fiestas?: ReturnType<typeof anual>[]; deLaEmpresa: (ReturnType<typeof anual> | typeof unico)[] },
-    deLey: Parameters<typeof asuetosDelDiaDeLaPersona>[0] = [],
+    deLey: Parameters<typeof asuetosDeLaPersona>[0] = [],
   ) => {
     const periodo = { desde: fecha, hasta: fecha };
-    const asuetos = asuetosDelDiaDeLaPersona(deLey, { fiestas: [], ...datos, periodo });
+    const fiestas = (datos.fiestas ?? []).map((fiesta) => ({ ...fiesta, localidadId: 'finca' }));
+    const deLaEmpresa = datos.deLaEmpresa.map((asueto) => ({ ...asueto, localidadId: null }));
+    const asuetos = asuetosDeLaPersona(deLey, { localidadId: 'finca', fiestas, deLaEmpresa, periodo });
     return descansoDelDia({ ...semana, fecha, asuetos });
   };
 
@@ -63,5 +65,33 @@ describe('asuetos del día con los de la empresa', () => {
 
     expect(descansoCon('2026-12-24', { deLaEmpresa: [anual(12, 24)] }, deLey)).toBe('si');
     expect(descansoCon('2026-12-24', { deLaEmpresa: [anual(12, 24, true)] }, deLey)).toBe('mas_de_medio_dia');
+  });
+
+  it('dos asuetos en una fecha son uno solo, de día entero si alguno lo es, y concedido si es de la empresa', () => {
+    const periodo = { desde: '2026-12-24', hasta: '2026-12-24' };
+    const deLey = [
+      { fecha: '2026-12-24', nombre: 'Nochebuena', medioDia: true, aplicaA: 'todos' as const, origen: 'ley' as const },
+    ];
+    const deLaEmpresa = [{ ...anual(12, 24), localidadId: null }];
+
+    const asuetos = asuetosDeLaPersona(deLey, { localidadId: 'finca', fiestas: [], deLaEmpresa, periodo });
+
+    expect(asuetos).toEqual([{ ...deLey[0], medioDia: false, concedido: true }]);
+  });
+
+  it('el de otra localidad no le toca y el inactivado vale solo para antes de inactivarlo', () => {
+    const periodo = { desde: '2026-09-01', hasta: '2026-09-30' };
+    const ajeno = { ...anual(9, 10), localidadId: 'otra' };
+    const inactivado = { ...anual(9, 5), localidadId: null, inactivoDesde: '2026-09-15' };
+    const posterior = { ...anual(9, 20), localidadId: null, inactivoDesde: '2026-09-15' };
+
+    const asuetos = asuetosDeLaPersona([], {
+      localidadId: 'finca',
+      fiestas: [],
+      deLaEmpresa: [ajeno, inactivado, posterior],
+      periodo,
+    });
+
+    expect(asuetos.map(({ fecha }) => fecha)).toEqual(['2026-09-05']);
   });
 });
