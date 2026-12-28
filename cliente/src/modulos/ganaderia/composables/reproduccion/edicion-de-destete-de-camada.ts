@@ -100,10 +100,12 @@ const faltaElOrigen = ({ origenFalta, loteDeOrigenId }: EdicionDeDesteteDeCamada
 
 /** Al cerrar con «Murieron todos», si el lote aún tiene lechones hay que anotar sus muertes; vacío si no aplica. */
 export function avisoDeLechonesSinMuerte(edicion: EdicionDeDesteteDeCamada): string {
-  const { cabezas, sinDestetados, enElLote, origenFalta } = edicion;
-  if (!pideMotivo(cabezas) || sinDestetados !== 'murieron' || origenFalta !== null || !enElLote) return '';
+  const { cabezas, sinDestetados, enElLote, lotes, loteDeOrigenId } = edicion;
+  if (!pideMotivo(cabezas) || sinDestetados !== 'murieron' || !enElLote) return '';
+  const nombre = lotes.find((lote) => lote.id === loteDeOrigenId)?.nombre;
   const lechones = enElLote === 1 ? '1 lechón' : `${enElLote} lechones`;
-  return `El lote aún tiene ${lechones}: anote las muertes. El destete no los saca del lote.`;
+  const lote = nombre ? `El lote «${nombre}»` : 'El lote';
+  return `${lote} aún tiene ${lechones}: anote las muertes si son de esta camada. El destete no los saca del lote.`;
 }
 
 function erroresDelDestete(edicion: EdicionDeDesteteDeCamada, unidad: UnidadDePeso, hoy: string) {

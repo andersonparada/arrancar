@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, watchEffect } from 'vue';
 import { textosDelPadre } from '../../composables/textos-por-especie';
 import { usarEspeciesHabilitadas } from '../../composables/usar-especies-habilitadas';
 import type { Especie } from '../../composables/especies';
@@ -8,6 +8,7 @@ import type { ActividadDeManga } from '../../composables/reproduccion/actividade
 import { pideDiasDeGestacion } from '../../composables/reproduccion/edicion-de-diagnostico';
 import type { EdicionDeActividad } from '../../composables/reproduccion/captura-de-actividad';
 import {
+  admiteTipoDeServicio,
   NOMBRES_DE_METODO_DE_DIAGNOSTICO,
   NOMBRES_DE_RESULTADO,
   opcionesDeBotones,
@@ -29,6 +30,11 @@ const edicion = defineModel<EdicionDeActividad>({ required: true });
 const RESULTADOS = opcionesDeBotones(NOMBRES_DE_RESULTADO);
 const METODOS = opcionesDeBotones(NOMBRES_DE_METODO_DE_DIAGNOSTICO);
 const especies = usarEspeciesHabilitadas();
+// La elección se conserva de un animal a otro: la que no vale para este vuelve a monta natural, a la vista.
+watchEffect(() => {
+  if (!admiteTipoDeServicio(edicion.value.tipoDeServicio, props.especie))
+    edicion.value.tipoDeServicio = 'monta_natural';
+});
 const tipos = computed(() => opcionesDeTipoDeServicio(props.especie));
 const padre = computed(() => textosDelPadre(props.especie ? [props.especie] : especies.value));
 </script>

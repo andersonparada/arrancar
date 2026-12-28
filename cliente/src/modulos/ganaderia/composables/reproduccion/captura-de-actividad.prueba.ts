@@ -52,6 +52,14 @@ describe('qué se envía por cada animal de la manga', () => {
     expect(de()).toHaveProperty('errores.toroExterno', expect.stringContaining('toro'));
   });
 
+  it('servicios: a la cerda no le llega la transferencia que quedó elegida de una vaca', () => {
+    const edicion = { ...edicionDeActividadNueva(), tipoDeServicio: 'transferencia' as const };
+    const cerda = { ...contexto, animal: { ...animal, especie: 'porcino' as const } };
+    expect(envioDeLaActividad('servicios', edicion, cerda)).toMatchObject({
+      datos: { datos: { tipo: 'monta_natural' } },
+    });
+  });
+
   it('servicios: usa la fecha de la manga, la jornada y el responsable', () => {
     const edicion = { ...edicionDeActividadNueva(), tipoDeServicio: 'inseminacion' as const, toroExterno: 'Pajilla 7' };
     expect(envioDeLaActividad('servicios', edicion, contexto)).toEqual({

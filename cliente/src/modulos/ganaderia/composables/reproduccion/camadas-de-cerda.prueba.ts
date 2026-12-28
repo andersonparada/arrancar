@@ -186,7 +186,7 @@ describe('de qué lotes pueden salir', () => {
 
   it('avisa de los lechones que quedan en el libro al cerrar con «Murieron todos»', () => {
     const cierre = destete({ cabezas: '0', sinDestetados: 'murieron', enElLote: 3 });
-    expect(avisoDeLechonesSinMuerte(cierre)).toContain('El lote aún tiene 3 lechones: anote las muertes');
+    expect(avisoDeLechonesSinMuerte(cierre)).toContain('El lote «Lote a» aún tiene 3 lechones: anote las muertes');
     expect(avisoDeLechonesSinMuerte({ ...cierre, enElLote: 0 })).toBe('');
     expect(avisoDeLechonesSinMuerte({ ...cierre, sinDestetados: 'vendidos_o_pasados' })).toBe('');
   });

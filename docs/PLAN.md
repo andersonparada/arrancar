@@ -9011,3 +9011,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-28 — GAN-C-t (pantallas de las camadas de cerda).** Parto y destete de camada, Pendientes de cerdas, ficha,
   libro del lote, «Aplastado» y ayuda, comprobados en celular. Con GAN-C-s queda completo C; se publican juntas. Detalle en
   `docs/modulos/diseno-ganaderia.md`, «GAN-C-t hecho».
+- **2026-12-28 — GAN-C-r (cierre de las camadas de cerda).** Un destete atrasado ya no vacía a la recién parida, cifras
+  de la cerda comparables, lote de los lechones solo de su finca y dueño, aviso al cerrar con «Murieron todos» y destete de
+  cerdos a 28 días (representante del usuario). Sin migraciones. Detalle en `docs/modulos/diseno-ganaderia.md`,
+  «GAN-C-r hecho».
