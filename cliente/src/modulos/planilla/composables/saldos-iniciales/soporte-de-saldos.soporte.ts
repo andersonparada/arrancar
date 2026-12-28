@@ -13,6 +13,7 @@ export const saldoDeEjemplo = (cambios: Partial<SaldoInicial> = {}): SaldoInicia
   ordinarioDesdeJul: '1500.00',
   promedioUltimos6Meses: '0.00',
   diasDeVacacionesPendientes: '7.50',
+  diasGozadosACuenta: null,
   diasSuspendidosDesdeDic: null,
   diasSuspendidosDesdeJul: null,
   provisionAguinaldo: '100.10',

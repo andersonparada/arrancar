@@ -28,6 +28,11 @@ export type CampoDeDinero = (typeof CAMPOS_DE_DINERO)[number];
 export type DatosDeSaldoInicial = Record<CampoDeDinero, string> & {
   /** Días de vacaciones de años anteriores que la persona aún no gozó (hasta 999.99). */
   diasDeVacacionesPendientes: string;
+  /**
+   * Días ya gozados por adelantado del año de servicio que corría al corte (hasta 999.99); `null`, ninguno. No están en
+   * los pendientes, que son de años ya cumplidos.
+   */
+  diasGozadosACuenta: string | null;
   /** Días suspendidos (con o sin IGSS) desde el 1 de diciembre y desde el 1 de julio hasta el corte; `null`, sin declarar. */
   diasSuspendidosDesdeDic: string | null;
   diasSuspendidosDesdeJul: string | null;
@@ -52,6 +57,7 @@ const ETIQUETAS: Record<keyof DatosDeSaldoInicial, string> = {
   ordinarioDesdeJul: 'Ordinario desde julio',
   promedioUltimos6Meses: 'Promedio de los últimos 6 meses',
   diasDeVacacionesPendientes: 'Días de vacaciones pendientes',
+  diasGozadosACuenta: 'Días de vacaciones gozados por adelantado',
   diasSuspendidosDesdeDic: 'Días suspendidos desde diciembre',
   diasSuspendidosDesdeJul: 'Días suspendidos desde julio',
   provisionAguinaldo: 'Provisión de aguinaldo',
@@ -74,13 +80,19 @@ function exigirNoNegativo(campo: keyof DatosDeSaldoInicial, valor: string | null
     throw new SaldoInicialInvalido(`«${ETIQUETAS[campo]}» no puede ser negativo.`);
 }
 
+const CAMPOS_DE_DIAS_DE_VACACIONES = ['diasDeVacacionesPendientes', 'diasGozadosACuenta'] as const;
+
+/** @throws SaldoInicialInvalido si los días no caben en la columna. */
+function exigirDiasPosibles(campo: keyof DatosDeSaldoInicial, dias: string | null): void {
+  if (dias !== null && aCentavos(dias) > MAXIMO_DE_DIAS)
+    throw new SaldoInicialInvalido(`«${ETIQUETAS[campo]}» admite hasta 999.99.`);
+}
+
 function datosValidos(datos: DatosDeSaldoInicial): DatosDeSaldoInicial {
   (Object.keys(ETIQUETAS) as Array<keyof DatosDeSaldoInicial>).forEach((campo) =>
     exigirNoNegativo(campo, datos[campo]),
   );
-  if (aCentavos(datos.diasDeVacacionesPendientes) > MAXIMO_DE_DIAS) {
-    throw new SaldoInicialInvalido('«Días de vacaciones pendientes» admite hasta 999.99.');
-  }
+  CAMPOS_DE_DIAS_DE_VACACIONES.forEach((campo) => exigirDiasPosibles(campo, datos[campo]));
   return datos;
 }
 

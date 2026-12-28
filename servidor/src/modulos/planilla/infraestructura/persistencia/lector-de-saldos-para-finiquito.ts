@@ -21,6 +21,7 @@ function saldoDe(fila: Fila): SaldoDeLaPersona {
     saldo: {
       fechaDeCorte: String(fila['fecha_de_corte']),
       diasDeVacacionesPendientes: String(fila['dias_de_vacaciones_pendientes']),
+      diasGozadosACuenta: diasDeclarados(fila, 'dias_gozados_a_cuenta'),
       aguinaldoPagadoDelPeriodo: centavos(fila, 'aguinaldo_pagado_del_periodo'),
       bono14PagadoDelPeriodo: centavos(fila, 'bono14_pagado_del_periodo'),
       aguinaldoPendientePeriodoAnterior: centavos(fila, 'aguinaldo_pendiente_periodo_anterior'),

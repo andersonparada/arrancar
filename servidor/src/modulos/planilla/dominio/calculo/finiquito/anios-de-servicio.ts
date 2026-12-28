@@ -1,4 +1,5 @@
 import { sumarDias, type Periodo } from '../../periodos-de-planilla.js';
+import { adelantoDelSaldo, type AdelantoDeVacaciones } from './adelanto-de-vacaciones.js';
 import { CERO, fraccion, mayor, menor, por, restar, sumar, type Fraccion } from '../fraccion.js';
 import { numeroDeTexto } from '../dinero.js';
 import { sumarMeses } from './fechas.js';
@@ -57,19 +58,25 @@ export function diasGozadosDesde(entrada: EntradaDeFiniquito, desde: string): Fr
  */
 function repartoConSaldo(
   entrada: EntradaDeFiniquito,
-  datos: { saldo: SaldoInicialDeFiniquito; anteriores: AniosAnteriores },
+  datos: { saldo: SaldoInicialDeFiniquito; anteriores: AniosAnteriores; inicioDelAnioEnCurso: string },
 ): RepartoDeVacaciones {
   const porAnio = numeroDeTexto(entrada.cifras.vacacionesDiasPorAnio);
   const completadosDespues = datos.anteriores.anios.filter(({ hasta }) => hasta > datos.saldo.fechaDeCorte).length;
+  const adelanto = adelantoDelSaldo(datos.saldo, {
+    porAnio,
+    cumplidos: datos.anteriores.anios,
+    inicioDelAnioEnCurso: datos.inicioDelAnioEnCurso,
+  });
   const derecho = sumar(
     numeroDeTexto(datos.saldo.diasDeVacacionesPendientes),
-    por(porAnio, fraccion(completadosDespues)),
+    restar(por(porAnio, fraccion(completadosDespues)), adelanto.delAnioCumplido),
   );
   const gozados = diasGozadosDesde(entrada, sumarDias(datos.saldo.fechaDeCorte, 1));
   const tope = por(porAnio, fraccion(ANIOS_QUE_SE_RECLAMAN));
   return {
     pendientes: menor(mayor(restar(derecho, gozados), CERO), tope),
-    gozadosDelAnioEnCurso: mayor(restar(gozados, derecho), CERO),
+    gozadosDelAnioEnCurso: sumar(mayor(restar(gozados, derecho), CERO), adelanto.delAnioEnCurso),
+    adelanto,
   };
 }
 
@@ -79,6 +86,8 @@ export interface RepartoDeVacaciones {
   pendientes: Fraccion;
   /** Los goces que no cupieron en los años anteriores y se cargan al año en curso. */
   gozadosDelAnioEnCurso: Fraccion;
+  /** Lo gozado por adelantado que declaraba el saldo inicial; solo cuando el reparto sale de él. */
+  adelanto?: AdelantoDeVacaciones;
 }
 
 /**
@@ -94,7 +103,7 @@ export function repartirGoces(
 ): RepartoDeVacaciones {
   const porAnio = numeroDeTexto(entrada.cifras.vacacionesDiasPorAnio);
   const saldo = saldoQueCubre(entrada);
-  if (saldo !== null) return repartoConSaldo(entrada, { saldo, anteriores: datos.anteriores });
+  if (saldo !== null) return repartoConSaldo(entrada, { saldo, ...datos });
   if (faltaHistorial(entrada)) {
     const hayAnioAnterior = datos.anteriores.totalDeAnios > 0;
     const derechoDelAnterior = hayAnioAnterior ? porAnio : CERO;

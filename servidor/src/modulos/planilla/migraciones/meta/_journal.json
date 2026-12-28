@@ -1338,6 +1338,20 @@
       "when": 1798451583325,
       "tag": "0190_enero3_suspension_del_igss",
       "breakpoints": true
+    },
+    {
+      "idx": 191,
+      "version": "7",
+      "when": 1798452866618,
+      "tag": "0191_goce0_dias_gozados_a_cuenta",
+      "breakpoints": true
+    },
+    {
+      "idx": 192,
+      "version": "7",
+      "when": 1798452870876,
+      "tag": "0192_goce0_saldos_para_finiquito",
+      "breakpoints": true
     }
   ]
 }

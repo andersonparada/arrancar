@@ -22,6 +22,7 @@ const computo = {
   yaPagadoPorSaldoInicial: '500.00',
   pendienteDelSaldoInicial: '0.00',
   diasDelSaldoInicial: null,
+  diasACuentaDelSaldoInicial: null,
   monto: '2500.00',
 } as unknown as ComputoDeFiniquitoDto;
 
@@ -39,6 +40,13 @@ describe('constancia con saldo inicial declarado (§26.7)', () => {
 
     expect(constancia.notas[0]).toContain('8.00 días de vacaciones pendientes');
     expect(constancia.notas[1]).toContain('pendiente Q 750.00');
+  });
+
+  it('dice los días de vacaciones ya gozados por adelantado que declaraba el saldo', () => {
+    const conAdelanto = { ...computo, diasDelSaldoInicial: '0.00', diasACuentaDelSaldoInicial: '5.00' };
+    const constancia = armarConstancia(reciboDePrueba(), { ...DATOS, computos: [conAdelanto] });
+
+    expect(constancia.notas[0]).toContain('5.00 días de vacaciones ya gozados por adelantado');
   });
 
   it('sin saldo inicial no dice nada de él', () => {

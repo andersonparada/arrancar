@@ -165,6 +165,7 @@ function filasDeVacaciones(computo: ComputoDeFiniquito): FilaDelComputo[] {
     ...dias('Días de derecho', computo.diasDeDerecho),
     ...dias('Días gozados', computo.diasGozados),
     ...dias('Días pendientes del saldo inicial', computo.diasDelSaldoInicial ?? computo.diasPendientesIniciales),
+    ...dias('Días gozados por adelantado (saldo inicial)', computo.diasACuentaDelSaldoInicial),
   ];
 }
 

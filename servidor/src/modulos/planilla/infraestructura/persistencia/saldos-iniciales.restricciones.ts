@@ -9,6 +9,7 @@ type Columnas = Record<
   | 'ordinarioDesdeJul'
   | 'promedioUltimos6Meses'
   | 'diasDeVacacionesPendientes'
+  | 'diasGozadosACuenta'
   | 'diasSuspendidosDesdeDic'
   | 'diasSuspendidosDesdeJul'
   | 'provisionAguinaldo'
@@ -31,6 +32,7 @@ function noNegativos(t: Columnas) {
     t.ordinarioDesdeJul,
     t.promedioUltimos6Meses,
     t.diasDeVacacionesPendientes,
+    t.diasGozadosACuenta,
     t.diasSuspendidosDesdeDic,
     t.diasSuspendidosDesdeJul,
     t.provisionAguinaldo,

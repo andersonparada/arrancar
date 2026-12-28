@@ -95,6 +95,11 @@ export const TEXTOS_DE_FINIQUITO: Record<string, TextoDeAviso> = {
     texto: 'Tiene vacaciones sin gozar de hace más de cinco años: revise si todavía se pueden reclamar.',
     gravedad: 'revisar',
   },
+  vacaciones_adelantadas_sobre_el_derecho: {
+    texto:
+      'El saldo inicial trae más días de vacaciones gozados por adelantado que el derecho de ese año: el exceso no se le cobra. Revise que no haya anotado los mismos días dos veces.',
+    gravedad: 'revisar',
+  },
   vacaciones_gozadas_sin_dias: {
     texto:
       'Hay vacaciones gozadas sin días anotados: no se restaron del derecho y, si son recientes, bajan el salario diario. Ajuste a mano la línea de vacaciones, con motivo, antes de pagar.',

@@ -16,6 +16,10 @@ const COLUMNAS_DE_MONTOS: Columna[] = [
   decimal('ordinarioDesdeJul', 'Ordinario desde el 1 de julio'),
   decimal('promedioUltimos6Meses', 'Promedio de los últimos 6 meses'),
   decimal('diasDeVacacionesPendientes', 'Días de vacaciones pendientes'),
+  decimal(
+    'diasGozadosACuenta',
+    'Días de vacaciones ya gozados por adelantado (del año sin cumplir; no los reste de los pendientes; ejemplo: 5)',
+  ),
   decimal('diasSuspendidosDesdeDic', 'Días suspendidos desde el 1 de diciembre (de calendario; vacío: sin revisar)'),
   decimal('diasSuspendidosDesdeJul', 'Días suspendidos desde el 1 de julio (de calendario; vacío: sin revisar)'),
   decimal('provisionAguinaldo', 'Provisión de aguinaldo'),

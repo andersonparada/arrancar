@@ -19,12 +19,18 @@ export function totalDeProvisiones(saldo: SaldoInicial): string {
   return (centavos / 100).toFixed(2);
 }
 
+const gozadasPorAdelantado = ({ diasGozadosACuenta }: SaldoInicial): DetalleDeRegistro[] =>
+  Number(diasGozadosACuenta ?? 0) > 0
+    ? [{ etiqueta: 'Gozadas por adelantado', valor: `${Number(diasGozadosACuenta)} días` }]
+    : [];
+
 /** Lo que muestra la tarjeta de una persona: el corte, los días de vacaciones y lo reservado. */
 export function detallesDeSaldo(saldo: SaldoInicial): DetalleDeRegistro[] {
   return [
     { etiqueta: 'Saldo al', valor: formatearFecha(saldo.fechaDeCorte) },
     { etiqueta: 'Relación desde', valor: formatearFecha(saldo.fechaDeInicioDeLaRelacion) },
     { etiqueta: 'Vacaciones pendientes', valor: `${Number(saldo.diasDeVacacionesPendientes)} días` },
+    ...gozadasPorAdelantado(saldo),
     { etiqueta: 'Provisiones', valor: formatearMonto(totalDeProvisiones(saldo)) },
     { etiqueta: 'ISR retenido en el año', valor: formatearMonto(saldo.isrRetenidoEnElAnio) },
   ];

@@ -18,6 +18,7 @@ const datosDelSaldo = {
   ordinarioDesdeJul: monto(),
   promedioUltimos6Meses: monto(),
   diasDeVacacionesPendientes: monto(),
+  diasGozadosACuenta: decimalOpcional(2).transform((valor) => valor ?? null),
   diasSuspendidosDesdeDic: diasDeclarados(),
   diasSuspendidosDesdeJul: diasDeclarados(),
   provisionAguinaldo: monto(),

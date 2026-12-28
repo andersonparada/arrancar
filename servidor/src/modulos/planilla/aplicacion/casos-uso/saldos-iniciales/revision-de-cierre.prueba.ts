@@ -37,6 +37,7 @@ const saldo = (trabajadorId: string, cambios: Partial<SolicitudDeSaldoInicial> =
   diasDeVacacionesPendientes: '7.50',
   diasSuspendidosDesdeDic: null,
   diasSuspendidosDesdeJul: null,
+  diasGozadosACuenta: null,
   provisionAguinaldo: '1000.00',
   provisionBono14: '1000.00',
   provisionVacaciones: '500.00',

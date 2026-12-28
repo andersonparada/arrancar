@@ -46,6 +46,11 @@ describe('edición del saldo inicial', () => {
     expect(montosEscritos(edicionNueva())).toEqual({});
   });
 
+  it('los días gozados por adelantado se corrigen y se mandan; vacío no manda nada', () => {
+    expect(montosEscritos(edicionDe(saldoDeEjemplo({ diasGozadosACuenta: '5.00' }))).diasGozadosACuenta).toBe('5.00');
+    expect(montosEscritos(edicionDe(saldoDeEjemplo())).diasGozadosACuenta).toBeUndefined();
+  });
+
   it('pide la persona al cargar y no al corregir', () => {
     expect(erroresDeSaldo(edicionNueva()).trabajadorId).toBeTruthy();
     expect(erroresDeSaldo(edicionDe(saldoDeEjemplo())).trabajadorId).toBeUndefined();

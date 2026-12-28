@@ -7,6 +7,8 @@ export interface DatosDeSaldoInicial {
   ordinarioDesdeJul: string;
   promedioUltimos6Meses: string;
   diasDeVacacionesPendientes: string;
+  /** Del año de servicio sin cumplir al corte, ya gozados; `null`, ninguno. */
+  diasGozadosACuenta: string | null;
   /** Días suspendidos hasta el corte; `null` si nadie los declaró (distinto de cero). */
   diasSuspendidosDesdeDic: string | null;
   diasSuspendidosDesdeJul: string | null;

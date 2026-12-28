@@ -1095,7 +1095,7 @@ null`, `fecha_de_presentacion null`, `pago_movimiento_id null` (FK Bancos), `obs
 ### 5.22 `planilla.saldos_iniciales` (carga inicial, §8)
 
 `trabajador_id`, `relacion_id`, `fecha_de_corte`, `ordinario_desde_dic` y `ordinario_desde_jul` (acumulados para aguinaldo y
-bono 14), `promedio_ultimos_6_meses`, `dias_de_vacaciones_pendientes numeric(5,2)`, `provision_aguinaldo`,
+bono 14), `promedio_ultimos_6_meses`, `dias_de_vacaciones_pendientes numeric(5,2)`, `dias_gozados_a_cuenta numeric(5,2)` (nulo; GOCE-0), `provision_aguinaldo`,
 `provision_bono_14`, `provision_vacaciones`, `provision_indemnizacion`, `isr_retenido_en_el_anio`, `localidad_id` y
 `grupo_de_pago_id` copiados de la relación (FK compuesta; alcance, S4). Único por relación.
 
@@ -1555,6 +1555,8 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **ENERO-1** | **Hecho (2026-12-28).** Tolerancia de lo pagado de más de aguinaldo o Bono 14, la semana que la relación no llena y las pruebas en enero. Ver «ENERO-1 hecho» | backend y frontend | PL-20b | — |
 | **ENERO-2** | **Hecho (2026-12-28).** Quien se va y vuelve en el mismo período y el destajo suspendido. Ver «ENERO-2 hecho» | backend | ENERO-1 | — |
 | **ENERO-3** | **Hecho (2026-12-28).** Vacaciones del finiquito con días suspendidos. Ver «ENERO-3 hecho» | backend y frontend | ENERO-2 | — |
+| **GOCE-0** | **Hecho (2026-12-28).** Días de vacaciones ya gozados por adelantado en el saldo inicial (pantalla, Excel, constancia y resta en el finiquito). **Antes del primer día.** Ver «GOCE-0 hecho» | backend y frontend | ENERO-3 | — |
+| GOCE-1 · GOCE-2 | **Pendientes.** Goce con fechas, planilla propia y constancia (antes del primer goce y del primer finiquito de quien haya gozado) · correcciones, reporte de saldos y avisos (después de arrancar) | backend y frontend | GOCE-0 | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
 | PL-20c-1 · PL-20c-2 · PL-20d | Planilla de Bono 14, servidor (abril) y pantalla (mayo) · aguinaldo por mitades, período en la provisión y liberación del sobrante (antes de noviembre) | varios | PL-20b | ídem |
 
 **ISR-MES (2026-12-26): cuatro restos de «Corregir el pago», con el dictamen del contador.** Decisiones:
@@ -17585,6 +17587,23 @@ así). Una planilla que termina el 26 o 27 de junio toma el corte de 2026: todo 
 - El agente `seguridad` revisó las tres funciones nuevas (`0187` y `0188`) el 2026-12-27, sin hallazgos.
 
 > **Respuesta del representante del usuario (2026-12-28): recorrido 9.** Lo pagado de más de aguinaldo o Bono 14 nunca se descuenta solo, pero el finiquito lo muestra con su cifra a quien ve montos y pide motivo, con el ajuste que ya existe. Un pago de un período anterior al ingreso corresponde a Q0.00 y pide motivo desde el primero; cambia lo programado en PL-20b. No se sugiere registrar un anticipo por la diferencia, porque sacaría el dinero dos veces: abogado y contador dirán cómo cobrarla. Ganadería no sugiere cerrar antes del inicio de la empresa. Los recibos se imprimen desde la planilla aprobada o pagada. El castigo de peso va en el precio, no en un ajuste. El motivo de control sigue obligatorio y sin preseleccionar (VJ-P1, S-27), ahora con un toque. Principios: avisar con la cifra donde hay dinero y ahorrar toques sin perder el control. El dueño puede revertirlo.
+
+### GOCE-0 hecho (2026-12-28)
+
+> **Respuesta del representante del usuario (2026-12-28): goce de vacaciones (B3).** Se aprueba sin tabla nueva: novedad con fechas y planilla propia pagada antes de salir. GOCE-0 (días adelantados en el saldo inicial) va antes del primer día; GOCE-1, con la constancia imprimible, antes del primer goce y a más tardar antes del primer finiquito de quien haya gozado; GOCE-2, después de arrancar. El asueto del goce se paga una sola vez dentro de él; el 24 y el 31 de diciembre gastan medio día. Partir el goce pide motivo (`planilla.vacaciones.goce_partido`). Tras un aumento se paga el promedio con aviso (`planilla.vacaciones.diario_tras_aumento`); a sueldo fijo, el mayor. Los días pagados y trabajados no se restan solos al cesar. No se ofrece pagar semana a semana ni vender vacaciones; la copia escaneada espera. Antes de programar confirman: el contador, asueto, mes del IGSS, provisión de `con_su_sueldo` y devengo; el abogado, medio día y sábado, diario bajo el mínimo y, antes de GOCE-2, días trabajados. Principios: lo correcto en lo legal, avisar donde el riesgo es bajo, bloquear donde se paga dos veces y no frenar el arranque. El dueño puede cambiarlo.
+
+- `saldos_iniciales.dias_gozados_a_cuenta` (nulo, 0 a 999.99; migraciones `0191` y `0192` de Planilla). En la ventana y en el
+  Excel es opcional, aparte de «Días de vacaciones pendientes», que no cambian de significado (años ya cumplidos).
+- El año del adelanto es el que incluye el día siguiente al corte. Si al terminar sigue en curso, se resta de lo
+  proporcional; si se cumplió después del corte, de sus 15 días. Nunca descuenta pendientes de otros años.
+- Lo que pasa del derecho de su año no se cobra y el recibo avisa (`vacaciones_adelantadas_sobre_el_derecho`). El aviso
+  sale en el finiquito, no al cargar el saldo, y no pide motivo.
+- Se ve en la tarjeta del saldo, en la ventana y la constancia del finiquito. La constancia no sube de versión: el renglón
+  solo sale en cómputos calculados con el dato, así que lo ya emitido se reimprime igual.
+- Prueba 16 del plan: 15 − 5 + 3.78 = 13.78 días (sin el dato, 18.78).
+
+**Pendientes.** GOCE-1 y GOCE-2. En la finca, preguntar al cargar si alguien tiene días adelantados, está de vacaciones o
+sale en las primeras semanas. Ver la ventana en pantalla.
 
 ### ENERO-3 hecho (2026-12-28)
 

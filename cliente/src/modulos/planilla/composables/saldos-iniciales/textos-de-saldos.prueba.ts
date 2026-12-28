@@ -21,6 +21,16 @@ describe('textos de los saldos iniciales', () => {
     expect(detalles.find((d) => d.etiqueta === 'Vacaciones pendientes')?.valor).toBe('7.5 días');
   });
 
+  it('dice los días gozados por adelantado solo si los hay', () => {
+    const valorDe = (dias: string | null) =>
+      detallesDeSaldo(saldoDeEjemplo({ diasGozadosACuenta: dias })).find((d) => d.etiqueta === 'Gozadas por adelantado')
+        ?.valor;
+
+    expect(valorDe('5.00')).toBe('5 días');
+    expect(valorDe(null)).toBeUndefined();
+    expect(valorDe('0.00')).toBeUndefined();
+  });
+
   it('busca por nombre o código sin distinguir tildes ni mayúsculas', () => {
     const saldos = [
       saldoDeEjemplo(),

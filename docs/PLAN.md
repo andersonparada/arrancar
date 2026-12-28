@@ -8947,3 +8947,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   planilla rebajó, y el recibo que cruza el borde de la ventana se reparte entre sus días con salario (migración `0190` de
   Planilla). Pendiente antes del primer finiquito: la novedad de goce (B3), porque gozar vacaciones baja el promedio y los
   días se vuelven a pagar. Detalle en `docs/modulos/planes-2026-12-26/restos/ENERO-2027.md`.
+- **2026-12-28 — GOCE-0 (días de vacaciones gozados por adelantado).** El saldo inicial admite los días ya gozados del año
+  de servicio en curso al corte (pantalla y Excel, opcional) y el finiquito los resta del derecho de ese año, sin tocar los
+  pendientes; lo que pasa del derecho no se cobra y se avisa. Migraciones `0191` y `0192` de Planilla. Siguen GOCE-1 (antes
+  del primer goce) y GOCE-2. Detalle en `docs/modulos/diseno-planilla.md`, «GOCE-0 hecho».

@@ -33,6 +33,8 @@ export const saldosIniciales = esquemaPlanilla.table(
     ordinarioDesdeJul: dinero(),
     promedioUltimos6Meses: dinero(),
     diasDeVacacionesPendientes: numeric({ precision: 5, scale: 2 }).notNull().default('0'),
+    /** Días del año de servicio en curso al corte ya gozados por adelantado; nulo, ninguno (GOCE-0). */
+    diasGozadosACuenta: numeric({ precision: 5, scale: 2 }),
     /** Días suspendidos desde el 1 de diciembre y desde el 1 de julio hasta el corte; nulo es sin declarar (PL-20a). */
     diasSuspendidosDesdeDic: numeric({ precision: 5, scale: 2 }),
     diasSuspendidosDesdeJul: numeric({ precision: 5, scale: 2 }),

@@ -63,6 +63,7 @@ const origenesDeLoPagado = (parametros: Record<string, unknown>) => ({
   pendienteDelSaldoInicial: deCentavos(Number(parametros['pendienteDelSaldoInicial'] ?? 0)),
   cerradoAlCorte: parametros['cerradoAlCorte'] === true,
   diasDelSaldoInicial: textoOpcional(parametros['diasDelSaldoInicial']),
+  diasACuentaDelSaldoInicial: textoOpcional(parametros['diasACuentaDelSaldoInicial']),
 });
 
 /**

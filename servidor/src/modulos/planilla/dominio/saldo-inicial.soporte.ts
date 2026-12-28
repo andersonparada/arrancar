@@ -7,6 +7,7 @@ export const datosDeSaldoDePrueba = (cambios: Partial<DatosDeSaldoInicial> = {})
     string
   >),
   diasDeVacacionesPendientes: '0.00',
+  diasGozadosACuenta: null,
   diasSuspendidosDesdeDic: null,
   diasSuspendidosDesdeJul: null,
   ...cambios,

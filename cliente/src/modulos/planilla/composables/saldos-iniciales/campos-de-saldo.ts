@@ -65,9 +65,22 @@ export const GRUPOS_DE_CAMPOS: GrupoDeCampos[] = [
   },
   {
     titulo: 'Vacaciones',
-    descripcion: 'Los días de años anteriores que la persona aún no gozó y su promedio diario.',
+    descripcion:
+      'Los días de años anteriores que la persona aún no gozó, los que ya adelantó del año en curso y su promedio diario.',
     campos: [
-      { clave: 'diasDeVacacionesPendientes', etiqueta: 'Días de vacaciones pendientes', esDias: true },
+      {
+        clave: 'diasDeVacacionesPendientes',
+        etiqueta: 'Días de vacaciones pendientes',
+        ayuda: 'Solo de años de servicio ya cumplidos.',
+        esDias: true,
+      },
+      {
+        clave: 'diasGozadosACuenta',
+        etiqueta: 'Días ya gozados por adelantado',
+        ayuda:
+          'Del año de servicio que aún no cumple. No los reste de los pendientes. Ejemplo: cumple año en marzo, no se le debe nada y en diciembre salió 5 días: aquí 5 y en pendientes 0.',
+        esDias: true,
+      },
       { clave: 'promedioDiarioDeVacaciones', etiqueta: 'Promedio diario de vacaciones' },
     ],
   },

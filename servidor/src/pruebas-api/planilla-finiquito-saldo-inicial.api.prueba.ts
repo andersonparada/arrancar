@@ -80,6 +80,7 @@ describe('finiquito con el saldo inicial de la relación', () => {
     const saldo = await cuenta.propietario.post('/api/planilla/saldos-iniciales', {
       trabajadorId: escenario.trabajadorId,
       diasDeVacacionesPendientes: '8',
+      diasGozadosACuenta: '3',
       aguinaldoPagadoDelPeriodo: '500.00',
       provisionAguinaldo: '300.00',
       provisionVacaciones: '200.00',
@@ -131,9 +132,12 @@ describe('finiquito con el saldo inicial de la relación', () => {
       pendientes: string | null;
       provisionado: string;
       saldo_al: string | null;
+      gozados: string | null;
+      a_cuenta: string | null;
     }>(
       `select c.prestacion, c.periodo_de_prestacion::text as periodo, c.monto::text, c.ya_pagado::text, c.dias_pendientes_iniciales::text as pendientes, c.provisionado::text,
-              c.parametros->>'saldoInicialAl' as saldo_al
+              c.parametros->>'saldoInicialAl' as saldo_al, c.dias_gozados::text as gozados,
+              c.parametros->>'diasACuentaDelSaldoInicial' as a_cuenta
          from planilla.computos_de_finiquito c join planilla.recibos r on r.id = c.recibo_id
         where r.planilla_id = $1 order by c.prestacion`,
       [finiquitoId],
@@ -144,7 +148,9 @@ describe('finiquito con el saldo inicial de la relación', () => {
     expect(Number(de('aguinaldo')?.provisionado)).toBeGreaterThanOrEqual(300);
     const cerrado = computos.find((c) => c.prestacion === 'aguinaldo' && c.periodo === '2024-12-01');
     expect(cerrado).toMatchObject({ monto: '0.00', saldo_al: '2026-03-01' });
-    expect(de('vacaciones')).toMatchObject({ pendientes: '8.00', saldo_al: '2026-03-01' });
+    // Lo gozado por adelantado se resta del año en curso y no toca los pendientes (GOCE-0).
+    const vacaciones = { pendientes: '8.00', saldo_al: '2026-03-01', gozados: '3.00', a_cuenta: '3.00' };
+    expect(de('vacaciones')).toMatchObject(vacaciones);
     expect(Number(de('vacaciones')?.provisionado)).toBeGreaterThanOrEqual(200);
   });
 

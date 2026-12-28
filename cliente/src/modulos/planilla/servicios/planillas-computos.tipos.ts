@@ -32,6 +32,7 @@ export interface ComputoDeFiniquito {
   pendienteDelSaldoInicial: string | null;
   cerradoAlCorte: boolean;
   diasDelSaldoInicial: string | null;
+  diasACuentaDelSaldoInicial: string | null;
   /** Los días suspendidos que se sacaron del promedio y de cuántos; `null` si no hubo. */
   diasSuspendidos: number | null;
   diasDelPromedio: number | null;

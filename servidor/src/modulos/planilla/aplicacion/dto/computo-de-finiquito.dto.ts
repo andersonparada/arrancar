@@ -32,6 +32,8 @@ export interface ComputoDeFiniquitoDto {
   cerradoAlCorte: boolean;
   /** Los días de vacaciones pendientes que declaraba el saldo inicial. */
   diasDelSaldoInicial: string | null;
+  /** Los días que el saldo inicial declaraba ya gozados por adelantado; `null` si no los hubo. */
+  diasACuentaDelSaldoInicial: string | null;
   /** Los días suspendidos que se sacaron del promedio; `null` si no hubo o no se corrigió. */
   diasSuspendidos: number | null;
   /** De cuántos días de relación salieron los suspendidos; `null` cuando lo anterior lo es. */

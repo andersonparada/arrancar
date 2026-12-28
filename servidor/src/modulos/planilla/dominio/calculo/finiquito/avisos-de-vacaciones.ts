@@ -3,7 +3,7 @@ import { numeroDeTexto } from '../dinero.js';
 import type { AvisoDeRecibo } from '../salida.js';
 import { aniosAnteriores, hayAniosSinHistorial } from './anios-de-servicio.js';
 import { ultimoAniversario } from './fechas.js';
-import type { EntradaDeFiniquito } from './tipos.js';
+import type { ComputoDeFiniquito, EntradaDeFiniquito } from './tipos.js';
 
 const aviso = (codigo: string): AvisoDeRecibo => ({ codigo, detalle: null });
 
@@ -19,3 +19,9 @@ export function avisosDeAniosAnteriores(entrada: EntradaDeFiniquito): AvisoDeRec
   if (entrada.goces.some(({ dias }) => esCero(numeroDeTexto(dias)))) avisos.push(aviso('vacaciones_gozadas_sin_dias'));
   return avisos;
 }
+
+/** Lo gozado por adelantado según el saldo inicial no cabe en el derecho: el exceso no se cobra, pero se dice. */
+export const avisosDelAdelanto = (computos: readonly ComputoDeFiniquito[]): AvisoDeRecibo[] =>
+  computos.some(({ parametros }) => parametros['adelantoSobreElDerecho'] === true)
+    ? [aviso('vacaciones_adelantadas_sobre_el_derecho')]
+    : [];

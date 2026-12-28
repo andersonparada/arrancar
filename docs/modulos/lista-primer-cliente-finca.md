@@ -4,7 +4,7 @@ Respuesta del representante del usuario, 2026-12-24.
 
 | Grupo | Trabajos | Claves de la lista que cubre |
 |---|---|---|
-| **Antes del primer día** | **27** (19 de programar, 8 de instalar, contratar o probar) y 4 tareas sin código | 22 |
+| **Antes del primer día** | **30** con GOCE-0 (2026-12-28) y 4 tareas sin código | 22 |
 | **Primer mes** | **14** y 4 tareas sin código | 13, más el resto de PL-11c |
 | **Solo si lo usa** | **79** en 27 preguntas, más 1 que no estaba en la lista | 84 (5 repetidas) |
 | **Después** | **67** | 68 (1 repetida) |
@@ -51,6 +51,9 @@ Detalle, preguntas para el papá, alta, roles y recorrido: `docs/modulos/planes-
 22. **COSTO-ANULADO:** el costo de una cosecha y el reparto de la bolsa no cuentan una planilla anulada después (segundo ensayo del alta). **Hecho (2026-12-26),** `diseno-dia-de-la-cuadrilla.md` §31.
 23. **ALTA-3:** sábado olvidado con horario corto fijado, tope de cobro para que la Oficina venda sola, trabajadores sin afiliar al IGSS y la hoja completa. **Hecho (2026-12-26);** falta verlo en la aplicación (ver «ALTA-3: cómo quedó»).
 24. **ALTA-4:** la contraseña que una persona le pone a otra es temporal (también la inicial); registrar al cliente desde «Venta con factura»; «Anotar su DPI» en la ficha del trabajador; el aviso «datos incompletos» dice qué falta; y la hoja. **Hecho (2026-12-26);** revisado por `seguridad`; falta verlo en la aplicación y volver a cargar la demo (ver «ALTA-4: cómo quedó»).
+
+### Agregado el 2026-12-28: goce de vacaciones (1)
+30. **GOCE-0:** el saldo inicial admite los días de vacaciones ya gozados por adelantado del año de servicio en curso al corte (pantalla y Excel) y el finiquito los resta del derecho. Un saldo mal cargado en enero se paga mal después. **Hecho (2026-12-28)** (`diseno-planilla.md`, «GOCE-0 hecho»). Al cargar la finca, **preguntar** si hay alguien de vacaciones, por salir o con días adelantados este año: con alguien de vacaciones o por salir en las primeras semanas, GOCE-1 (`planes-2026-12-28/GOCE-DE-VACACIONES.md`) también va antes del primer día. Mientras no esté GOCE-1, un goce no se paga como monto en «Vacaciones gozadas».
 
 ### Tanda 3. Servidor (7; puede avanzar a la par de las tandas 1 y 2)
 9. **INST-6:** servidor, dominio y https (lo contrata el dueño).

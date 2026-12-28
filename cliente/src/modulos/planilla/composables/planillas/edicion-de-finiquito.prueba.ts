@@ -32,6 +32,7 @@ const computo = (extra: Partial<ComputoDeFiniquito> = {}): ComputoDeFiniquito =>
   diasDeDerecho: null,
   diasGozados: null,
   diasPendientesIniciales: null,
+  diasACuentaDelSaldoInicial: null,
   calculado: '1330.00',
   yaPagado: '0.00',
   yaPagadoPorCondicion: '0.00',

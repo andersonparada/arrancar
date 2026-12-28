@@ -26,6 +26,8 @@ describe('saldo inicial', () => {
     ['isrRetenidoEnElAnio', '-0.01'],
     ['bono14PendientePeriodoAnterior', '-5.00'],
     ['diasDeVacacionesPendientes', '1000.00'],
+    ['diasGozadosACuenta', '-1.00'],
+    ['diasGozadosACuenta', '1000.00'],
   ])('rechaza %s con %s', (campo, valor) => {
     expect(() => SaldoInicial.crear(ubicacion(), { ...ceros(), [campo]: valor })).toThrow(SaldoInicialInvalido);
   });

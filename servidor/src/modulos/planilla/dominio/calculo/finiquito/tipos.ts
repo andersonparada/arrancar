@@ -58,6 +58,8 @@ export interface SaldoInicialDeFiniquito {
   fechaDeCorte: string;
   /** Días de vacaciones de años anteriores sin gozar al corte, en texto decimal. */
   diasDeVacacionesPendientes: string;
+  /** Días del año de servicio que corría al corte ya gozados por adelantado, en texto decimal; `null`, ninguno. */
+  diasGozadosACuenta?: string | null;
   /** Lo ya pagado del período de aguinaldo o de Bono 14 que corría al corte. */
   aguinaldoPagadoDelPeriodo: number;
   bono14PagadoDelPeriodo: number;

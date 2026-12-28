@@ -79,6 +79,10 @@ function delSaldoInicial(computo: ComputoDeFiniquitoDto): string {
     aCentavos(computo.yaPagadoPorSaldoInicial) > 0 ? `ya pagado ${quetzales(computo.yaPagadoPorSaldoInicial)}` : null,
     aCentavos(computo.pendienteDelSaldoInicial) > 0 ? `pendiente ${quetzales(computo.pendienteDelSaldoInicial)}` : null,
     computo.diasDelSaldoInicial === null ? null : `${computo.diasDelSaldoInicial} días de vacaciones pendientes`,
+    // Solo lo traen los cómputos calculados con este dato: lo ya emitido se reimprime igual, sin otra versión del texto.
+    computo.diasACuentaDelSaldoInicial
+      ? `${computo.diasACuentaDelSaldoInicial} días de vacaciones ya gozados por adelantado`
+      : null,
   ].filter((parte) => parte !== null);
   const detalle = partes.length === 0 ? '' : `: ${partes.join(', ')}`;
   return ` Según saldo inicial declarado al ${ddmmaaaa(computo.saldoInicialAl)}${detalle}.`;

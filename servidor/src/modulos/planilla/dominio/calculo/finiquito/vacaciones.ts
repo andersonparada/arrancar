@@ -1,7 +1,19 @@
 import type { Periodo } from '../../periodos-de-planilla.js';
-import { aEntero, aTexto, CERO, fraccion, mayor, por, restar, sumar, type Fraccion } from '../fraccion.js';
+import {
+  aEntero,
+  aTexto,
+  CERO,
+  esCero,
+  esMenor,
+  fraccion,
+  mayor,
+  por,
+  restar,
+  sumar,
+  type Fraccion,
+} from '../fraccion.js';
 import { numeroDeTexto } from '../dinero.js';
-import { aniosAnteriores, repartirGoces } from './anios-de-servicio.js';
+import { aniosAnteriores, repartirGoces, type RepartoDeVacaciones } from './anios-de-servicio.js';
 import { diasDelRango, ultimoAniversario } from './fechas.js';
 import { saldoQueCubre } from './saldo-inicial.js';
 import {
@@ -11,7 +23,7 @@ import {
   ventanaDeVacaciones,
   type SalarioDiario,
 } from './salario-de-vacaciones.js';
-import type { ComputoDeFiniquito, EntradaDeFiniquito } from './tipos.js';
+import type { ComputoDeFiniquito, EntradaDeFiniquito, SaldoInicialDeFiniquito } from './tipos.js';
 
 /** Lo que salió de calcular las vacaciones, para armar su cómputo. */
 interface VacacionesCalculadas {
@@ -25,6 +37,8 @@ interface VacacionesCalculadas {
   diario: SalarioDiario;
   calculado: number;
   provisionado: number;
+  /** Lo gozado por adelantado pasa del derecho de su año: el exceso no se cobra. */
+  adelantoSobreElDerecho: boolean;
 }
 
 function computoArmado(entrada: EntradaDeFiniquito, v: VacacionesCalculadas): ComputoDeFiniquito {
@@ -55,8 +69,7 @@ function computoArmado(entrada: EntradaDeFiniquito, v: VacacionesCalculadas): Co
 /** Lo que queda en la foto del cómputo; los días pagados sirven para abonar un finiquito posterior de la cadena (§23.7.3 fila 8). */
 const parametrosDe = (entrada: EntradaDeFiniquito, v: VacacionesCalculadas): ComputoDeFiniquito['parametros'] => {
   const saldo = saldoQueCubre(entrada);
-  const delSaldo: ComputoDeFiniquito['parametros'] =
-    saldo === null ? {} : { saldoInicialAl: saldo.fechaDeCorte, diasDelSaldoInicial: saldo.diasDeVacacionesPendientes };
+  const delSaldo = saldo === null ? {} : parametrosDelSaldo(saldo, v.adelantoSobreElDerecho);
   return {
     diasPorAnio: entrada.cifras.vacacionesDiasPorAnio,
     mesesDelPromedio: entrada.configuracion.mesesDelPromedioDeVacaciones,
@@ -65,6 +78,24 @@ const parametrosDe = (entrada: EntradaDeFiniquito, v: VacacionesCalculadas): Com
     ...parametrosDeLaSuspension(entrada, v.ventana),
   };
 };
+
+/** Los días que declaraba el saldo inicial: los pendientes y, si los hubo, los ya gozados por adelantado. */
+function parametrosDelSaldo(saldo: SaldoInicialDeFiniquito, sobreElDerecho: boolean): ComputoDeFiniquito['parametros'] {
+  const aCuenta = saldo.diasGozadosACuenta ?? '0';
+  return {
+    saldoInicialAl: saldo.fechaDeCorte,
+    diasDelSaldoInicial: saldo.diasDeVacacionesPendientes,
+    ...(esCero(numeroDeTexto(aCuenta)) ? {} : { diasACuentaDelSaldoInicial: aCuenta }),
+    ...(sobreElDerecho ? { adelantoSobreElDerecho: true } : {}),
+  };
+}
+
+/** ¿Lo gozado por adelantado no cabe en el derecho de su año (el cumplido o el proporcional en curso)? */
+function adelantoNoCabe({ adelanto, gozadosDelAnioEnCurso }: RepartoDeVacaciones, derecho: Fraccion): boolean {
+  if (adelanto === undefined) return false;
+  const enCurso = !esCero(adelanto.delAnioEnCurso) && esMenor(derecho, gozadosDelAnioEnCurso);
+  return adelanto.excedeElAnioCumplido || enCurso;
+}
 
 /** Los días suspendidos que se sacaron del promedio y de cuántos, solo si hubo alguno. */
 function parametrosDeLaSuspension(entrada: EntradaDeFiniquito, ventana: Periodo): ComputoDeFiniquito['parametros'] {
@@ -92,14 +123,14 @@ export function computoDeVacaciones(entrada: EntradaDeFiniquito, provisionado: n
     fraccion(dias, entrada.configuracion.divisorAnual),
   );
   const anteriores = aniosAnteriores(entrada, desde);
-  const { pendientes, gozadosDelAnioEnCurso: gozados } = repartirGoces(entrada, {
-    anteriores,
-    inicioDelAnioEnCurso: desde,
-  });
+  const reparto = repartirGoces(entrada, { anteriores, inicioDelAnioEnCurso: desde });
+  const { pendientes, gozadosDelAnioEnCurso: gozados } = reparto;
   const pagables = diasPagables({ derecho, gozados, pendientes });
   const ventana = ventanaDeVacaciones(entrada);
   const diario = salarioDiario(entrada, ventana);
   const calculado = aEntero(por(diario.elegido, pagables));
-  const datos = { desde, dias, derecho, gozados, pendientes, ventana, diario, calculado, provisionado };
+  const enDias = { desde, dias, derecho, gozados, pendientes };
+  const adelantoSobreElDerecho = adelantoNoCabe(reparto, derecho);
+  const datos = { ...enDias, ventana, diario, calculado, provisionado, adelantoSobreElDerecho };
   return computoArmado(entrada, datos);
 }
