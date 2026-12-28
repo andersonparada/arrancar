@@ -1,8 +1,9 @@
 import { restoDelMes } from './bonificacion.js';
 import type { ContextoDeCalculo } from './contexto.js';
+import { gozadosEn } from './dias-de-goce.js';
 import { centavosDeTexto } from './dinero.js';
-import { aEntero } from './fraccion.js';
-import { diasDelPeriodo, sumarDias } from '../periodos-de-planilla.js';
+import { aEntero, entre, fraccion, por } from './fraccion.js';
+import { diasDelPeriodo, primerDiaDelMes, sumarDias, ultimoDiaDelMes } from '../periodos-de-planilla.js';
 import type { LineaCalculada } from './salida.js';
 
 /**
@@ -20,6 +21,15 @@ function completaElMes(contexto: ContextoDeCalculo): boolean {
   return todoElMes && siguiente.slice(0, 7) !== mes;
 }
 
+/** Del mensual de un salario ordinario, lo que no es de los días de goce del mes: la planilla que lo completa no los paga. */
+function mensualSinLoGozado(mensual: number, naturaleza: string, contexto: ContextoDeCalculo): number {
+  if (naturaleza !== 'salario_ordinario') return mensual;
+  const { hasta } = contexto.entrada.periodo;
+  const mes = { desde: primerDiaDelMes(hasta), hasta: ultimoDiaDelMes(hasta) };
+  const dias = diasDelPeriodo(mes);
+  return aEntero(entre(por(fraccion(mensual), fraccion(dias - gozadosEn(mes, contexto))), fraccion(dias)));
+}
+
 /**
  * El monto mensual (el ISR de la fase 1, C10) paga o retiene lo que corresponde a los días de cada planilla y nunca más de
  * lo que falta del mes (la última planilla del mes lo completa, ver `completaElMes`): el tope es el valor mensual menos lo
@@ -33,7 +43,8 @@ export function aplicarTopeMensual(lineas: readonly LineaCalculada[], contexto: 
     if (concepto?.formaDeCalculo !== 'monto_mensual' || linea.valor === null) return linea;
     const mensual = aEntero(centavosDeTexto(linea.valor));
     const aplicado = contexto.entrada.aplicadoEnElMes.get(linea.conceptoId) ?? 0;
-    const queda = restante.get(linea.conceptoId) ?? restoDelMes(mensual, aplicado);
+    const tope = completa ? mensualSinLoGozado(mensual, concepto.naturaleza, contexto) : mensual;
+    const queda = restante.get(linea.conceptoId) ?? restoDelMes(tope, aplicado);
     const monto = completa ? queda : Math.min(linea.monto, queda);
     restante.set(linea.conceptoId, queda - monto);
     return { ...linea, monto };

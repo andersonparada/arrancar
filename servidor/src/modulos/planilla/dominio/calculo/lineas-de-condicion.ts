@@ -3,6 +3,7 @@ import { EspecieNoAdmitida } from '../errores-de-trabajador.js';
 import { ultimoDiaDelMes } from '../periodos-de-planilla.js';
 import { diasDeLaUnidad, diasDelRango } from './calendario-de-calculo.js';
 import type { ContextoDeCalculo } from './contexto.js';
+import { diasSinGoce, gozadosEn } from './dias-de-goce.js';
 import type { DiasDelTramo } from './dias.js';
 import { centavosDeTexto, deCentavosEnteros, numeroDeTexto } from './dinero.js';
 import type { ConceptoAsignado } from './entrada.js';
@@ -26,13 +27,26 @@ function exigirRequisitosDeEspecie({ concepto, consentimientoEn }: ConceptoAsign
     throw new EspecieNoAdmitida(MENSAJE_DE_ESPECIE);
 }
 
+/**
+ * Un salario ordinario que no se prorratea por días paga el período entero menos la parte de sus días de goce, que ya los
+ * paga la planilla de vacaciones.
+ */
+function sinLoGozado(completo: Fraccion, { concepto }: ConceptoAsignado, contexto: ContextoDeCalculo): Fraccion {
+  if (concepto.naturaleza !== 'salario_ordinario') return completo;
+  const { periodo } = contexto.entrada;
+  const pagados = diasSinGoce(periodo, contexto, contexto.convencion);
+  return entre(por(completo, pagados), fraccion(diasDelRango(periodo, contexto.convencion)));
+}
+
 /** El sueldo sin valor propio paga el salario de la condición por los días pagados, en la unidad en que se pactó. */
 function sueldoDeLaCondicion(asignado: ConceptoAsignado, dias: Dias, contexto: ContextoDeCalculo): LineaCalculada {
   const { salarioBase, unidadDelSalario } = dias.tramo.condicion;
   if (salarioBase === null || unidadDelSalario === null) throw new ValorDeConceptoFaltante(asignado.concepto.codigo);
   const delaUnidad = diasDeLaUnidad(unidadDelSalario, contexto.convencion);
   const completo = deCentavosEnteros(salarioBase);
-  const monto = asignado.concepto.proporcional ? entre(por(completo, dias.pagados), fraccion(delaUnidad)) : completo;
+  const monto = asignado.concepto.proporcional
+    ? entre(por(completo, dias.pagados), fraccion(delaUnidad))
+    : sinLoGozado(completo, asignado, contexto);
   return lineaDe(asignado.concepto, {
     monto: aEntero(monto),
     origen: 'condicion',
@@ -49,7 +63,9 @@ function montoFijo(asignado: ConceptoAsignado, dias: Dias, contexto: ContextoDeC
   if (texto === null) throw new ValorDeConceptoFaltante(asignado.concepto.codigo);
   const completo = centavosDeTexto(texto);
   const nominales = diasDelRango(contexto.entrada.periodo, contexto.convencion);
-  const monto = asignado.concepto.proporcional ? entre(por(completo, dias.pagados), fraccion(nominales)) : completo;
+  const monto = asignado.concepto.proporcional
+    ? entre(por(completo, dias.pagados), fraccion(nominales))
+    : sinLoGozado(completo, asignado, contexto);
   return lineaDe(asignado.concepto, { monto: aEntero(monto), origen: 'condicion', valor: texto });
 }
 
@@ -60,12 +76,14 @@ export const diasQueRepartenElMes = ({ convencion }: ContextoDeCalculo, hasta: s
 /** Un monto por mes calendario repartido por los días en la relación; el tope y el cierre del mes los pone el motor (C10). */
 function montoMensual(asignado: ConceptoAsignado, dias: Dias, contexto: ContextoDeCalculo): LineaCalculada {
   const tarifa = valorPactado(asignado.concepto, dias.tramo, contexto.convencion);
-  const proporcion = entre(fraccion(dias.enLaRelacion), fraccion(diasQueRepartenElMes(contexto, dias.tramo.hasta)));
+  const gozados = asignado.concepto.naturaleza === 'salario_ordinario' ? gozadosEn(dias.tramo, contexto) : 0;
+  const cuentan = Math.max(0, dias.enLaRelacion - gozados);
+  const proporcion = entre(fraccion(cuentan), fraccion(diasQueRepartenElMes(contexto, dias.tramo.hasta)));
   return lineaDe(asignado.concepto, {
     monto: aEntero(por(tarifa.centavos, proporcion)),
     origen: 'condicion',
     valor: tarifa.texto,
-    cantidad: String(dias.enLaRelacion),
+    cantidad: String(cuentan),
   });
 }
 

@@ -60,17 +60,12 @@ function exigirParte({ parte, gocePartido, observaciones }: DatosParaRegistrarEl
   }
 }
 
-/** ¿La planilla ya pagó algo de esos días que el goce volvería a pagar? El sueldo fijo del mixto, completo. */
-function pagoDiasDelGoce(
-  planilla: PlanillaDelGoce,
-  { fechas, asuetos, tipoDePago }: DatosParaRegistrarElGoce,
-): boolean {
+/** ¿La planilla ya pagó algo de esos días que el goce volvería a pagar? El sueldo fijo, completo. */
+function pagoDiasDelGoce(planilla: PlanillaDelGoce, { fechas, asuetos }: DatosParaRegistrarElGoce): boolean {
   const { descansos, semanasDeAsueto, sueldoFijo } = planilla;
   const enLaSemana = (asueto: string) =>
     semanasDeAsueto.some((inicio) => inicio <= asueto && asueto <= sumarDias(inicio, 6));
-  return (
-    descansos.some((dia) => fechas.includes(dia)) || asuetos.some(enLaSemana) || (tipoDePago === 'mixto' && sueldoFijo)
-  );
+  return sueldoFijo || descansos.some((dia) => fechas.includes(dia)) || asuetos.some(enLaSemana);
 }
 
 /**

@@ -14,14 +14,17 @@ export const estaDeGoce = ({ entrada }: ContextoDeCalculo, fecha: string): boole
 export const diarioDelGoceDe = ({ entrada }: ContextoDeCalculo, fecha: string): Fraccion | undefined =>
   entrada.goces?.get(fecha);
 
+/** Cuántos días de goce caen en el rango. */
+export const gozadosEn = (rango: Periodo, { entrada }: ContextoDeCalculo): number =>
+  [...(entrada.goces?.keys() ?? [])].filter((fecha) => estaEnElRango(fecha, rango)).length;
+
 /**
  * Los días del rango que la ordinaria paga, con la convención del grupo, menos los de goce que caen en él, sin bajar de 0.
  * Se restan y no se cuentan los que quedan: el goce paga días calendario y febrero completa hasta 30 los del mes, así que
  * entre las dos planillas quien cobra sueldo recibe el mes entero.
  */
 export function diasSinGoce(rango: Periodo, contexto: ContextoDeCalculo, convencion: Convencion): Fraccion {
-  const gozados = [...(contexto.entrada.goces?.keys() ?? [])].filter((fecha) => estaEnElRango(fecha, rango)).length;
-  return mayor(CERO, fraccion(diasDelRango(rango, convencion) - gozados));
+  return mayor(CERO, fraccion(diasDelRango(rango, convencion) - gozadosEn(rango, contexto)));
 }
 
 /** ¿El goce ya pagó el descanso de la semana que empieza en `inicio`? Entonces no se paga otro séptimo. */

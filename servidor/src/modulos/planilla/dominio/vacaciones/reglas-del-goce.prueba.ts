@@ -66,6 +66,7 @@ describe('reglas para registrar un goce', () => {
     ['un séptimo cuyo descanso cae en el goce', 'jornal', { cubre: false, descansos: ['2027-03-02'] }],
     ['un asueto de los días del goce', 'destajo', { semanasDeAsueto: ['2027-03-01'] }],
     ['el sueldo fijo del mixto', 'mixto', { sueldoFijo: true }],
+    ['un sueldo fijo de quien cobra jornal', 'jornal', { sueldoFijo: true }],
   ])('si la planilla aprobada ya pagó %s, no se registra', (_, tipoDePago, cambios) => {
     const datosDelGoce = { pago: 'planilla' as const, tipoDePago, asuetos: ['2027-03-02'] };
 

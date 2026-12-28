@@ -1,6 +1,12 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { fraccion, type Fraccion } from '../dominio/calculo/fraccion.js';
-import { DIAS_PREVIOS, diasDelPeriodo, sumarDias, type Periodo } from '../dominio/periodos-de-planilla.js';
+import {
+  DIAS_PREVIOS,
+  diasDelPeriodo,
+  primerDiaDelMes,
+  sumarDias,
+  type Periodo,
+} from '../dominio/periodos-de-planilla.js';
 import type { PersonaParaCalcular, PlanillaParaLeer } from './puertos/puertos-de-calculo.js';
 import type { ConsultasDeGocesDelCalculo, GoceRegistrado } from './puertos/puertos-de-vacaciones.js';
 import type { ValoradorDelGoce } from './valorador-del-goce.js';
@@ -21,6 +27,16 @@ export interface GocesDeLaPlanilla {
 export const fechasDe = ({ primerDia, ultimoDia }: GoceRegistrado): string[] =>
   Array.from({ length: diasDelPeriodo({ desde: primerDia, hasta: ultimoDia }) }, (_, i) => sumarDias(primerDia, i));
 
+/**
+ * La semana que empezó antes del período y la anterior a su primer asueto también necesitan saber de los goces; la planilla
+ * que completa un monto mensual, los de todo su mes.
+ */
+function rangoDeLosGoces({ desde, hasta }: Periodo): Periodo {
+  const previo = sumarDias(desde, -DIAS_PREVIOS);
+  const delMes = primerDiaDelMes(hasta);
+  return { desde: previo < delMes ? previo : delMes, hasta };
+}
+
 /** Lo que una ordinaria o una complementaria necesitan saber de los goces: qué días no son suyos y cuánto valen. */
 export class GocesDelCalculo {
   constructor(private readonly dependencias: DependenciasDeLosGocesDelCalculo) {}
@@ -34,8 +50,7 @@ export class GocesDelCalculo {
     const ids = personas.map(({ trabajadorId }) => trabajadorId);
     // Antes de leer los goces: registrar o anular uno espera a que la planilla quede guardada.
     await goces.bloquearPersonas(ids);
-    // La semana que empezó antes del período y la anterior a su primer asueto también necesitan saberlo.
-    const rango: Periodo = { desde: sumarDias(planilla.desde, -DIAS_PREVIOS), hasta: planilla.hasta };
+    const rango = rangoDeLosGoces(planilla);
     const registrados = (await goces.deLasPersonas(ids, rango)).filter(({ pago }) => pago !== 'con_su_sueldo');
     const dias = new Map<string, Map<string, Fraccion>>();
     for (const goce of registrados) {

@@ -53,7 +53,7 @@ export class GoceEnSueldoPagado extends ReglaDeNegocioInfringida {
   }
 }
 
-/** La ordinaria o la complementaria ya pagó el séptimo, un asueto o el sueldo fijo del mixto de esos días. */
+/** La ordinaria o la complementaria ya pagó el séptimo, un asueto o el sueldo fijo de esos días. */
 export class GoceEnDiasPagados extends ReglaDeNegocioInfringida {
   readonly codigo = 'goce_en_dias_pagados';
 

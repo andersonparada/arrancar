@@ -233,6 +233,7 @@ Solo leí el código; no corrí pruebas ni cambié archivos. Rutas relativas a `
 - Cruce con otro goce, suspensión, ausencia o día trabajado, incluida la cuadrilla. Se revisa con el candado de personas que ya existe.
 - Novedad de monto o concepto fijo de condición con naturaleza `vacaciones_gozadas`. También `vacaciones_compensadas` fuera de un finiquito (CT 133).
 - A sueldo fijo, goce en fechas de una ordinaria calculada o aprobada, porque se pagaría dos veces. Calculada: devolverla a borrador. Aprobada: ofrecer `con_su_sueldo`.
+- Un salario ordinario que no baja con los días (monto fijo sin «Se prorratea por días» o monto por mes), sea cual sea el tipo de pago: con el goce registrado antes, la ordinaria rebaja la parte de los días gozados (también al completar el mes); ya pagado en una ordinaria aprobada, no se registra el goce sobre esos días.
 
 ## 5. Pasos
 

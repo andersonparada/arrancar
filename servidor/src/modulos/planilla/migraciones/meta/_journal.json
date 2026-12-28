@@ -1394,6 +1394,13 @@
       "when": 1798459755107,
       "tag": "0198_goce1b_pagos_de_la_ordinaria",
       "breakpoints": true
+    },
+    {
+      "idx": 199,
+      "version": "7",
+      "when": 1798460203015,
+      "tag": "0199_goce1b_sueldo_por_mes",
+      "breakpoints": true
     }
   ]
 }
