@@ -39,8 +39,8 @@ IGSS (el mes no había terminado); contar el dinero del primer día; Android rea
 ### Pendientes
 
 - `agronomo-guatemala` y `contador-guatemala` leen el párrafo del castigo de peso antes de pasarlo a la finca.
-- Un cómputo cuyo único pago de más viene del concepto fijo de la condición (centavos de redondeo de cada pago) también pide motivo: la regla
-  dice «todo cómputo»; si estorba en la finca, decidir una tolerancia.
+- ~~Un cómputo cuyo único pago de más viene del concepto fijo de la condición (centavos de redondeo de cada pago) también pide motivo.~~
+  Resuelto en ENERO-1 con la tolerancia (abajo).
 - Lo que el representante dejó «anotado, sin programar» (abajo).
 - Sin probar en el navegador ni en celular.
 
@@ -147,3 +147,7 @@ IGSS (el mes no había terminado); contar el dinero del primer día; Android rea
 **Castigo de peso (2026-12-28):** el agrónomo y el contador corrigieron el párrafo de la hoja. Queda por decidir: la causa y el IVA de la merma normal
 por secado (Inventarios no tiene esa causa), y si se programa el pesaje del comprador en la venta (CU-P30). Preguntar a la finca si le castigan
 peso, qué tan seguido y en qué unidad vende.
+
+## ENERO-1: tolerancia de lo pagado de más
+
+> **Respuesta del representante del usuario (2026-12-28): tolerancia de lo pagado de más.** El motivo por aguinaldo o Bono 14 de más se exige cuando el exceso pasa del 1 % de lo que corresponde, con mínimo de Q1.00 y máximo de Q15.00. Se mide por persona, relación y período sobre todo lo pagado, así que partir el pago no lo esquiva. No se tolera un exceso igual o mayor que lo que corresponde, ni nada si corresponde Q0.00 o no hay con qué calcular. El porcentaje es un ajuste auditado por empresa (0 a 2; con 0, todo exceso pide motivo); el mínimo y el máximo son fijos. Lo tolerado se paga completo, sale en un renglón de la revisión y queda en la auditoría con sus cifras. La captura, el Excel y el finiquito usan la misma regla. La semana en que termina la relación se corrige antes del primer cliente, porque paga de menos. Principios: avisar cuando el riesgo es bajo, exigir cuando se pierde dinero y dejar configurable la elección. El dueño puede revertirlo.

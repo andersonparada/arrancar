@@ -8933,3 +8933,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de nombre largo, proveedores nuevos por tanda y tope de 200 en cheques caducos y constancias. Sin migraciones ni permisos.
   Pendiente: agrónomo y contador leen el párrafo del castigo de peso. Detalle en
   `docs/modulos/planes-2026-12-26/restos/RECORRIDO-FINCA-9.md`.
+- **2026-12-28 — ENERO-1 (la demo y las pruebas con el reloj en enero).** Aguinaldo y Bono 14 pagados de más piden motivo
+  solo al pasar del 1 % (mínimo Q1.00, máximo Q15.00; ajuste por empresa): la demo vuelve a cargar entera. La semana en que
+  se entra o se sale ya no se reparte entre siete (pagaba de menos al liquidar; migración `0189` de Planilla). Los fallos de
+  enero eran de las pruebas, no del sistema. Detalle en `docs/modulos/planes-2026-12-26/restos/ENERO-2027.md`.

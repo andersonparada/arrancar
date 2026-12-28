@@ -1552,6 +1552,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-20a-1** | **Hecho (2026-12-27).** Carga inicial: días suspendidos sin declarar, avisos de ordinario en cero, de provisión que no cuadra y de primera planilla que cruza el corte; guía y hoja de alta. **Antes de cargar los saldos de enero** | backend y frontend | PL-13 | `planes-2026-12-26/PL-20/decision.md` |
 | **PL-20a-2** | **Hecho (2026-12-27).** Motor común con el finiquito: suspensión, cadena sin huecos, recibos desde el día siguiente al corte, pagos por cadena. **Antes del primer finiquito** | backend | PL-20a-1 | ídem |
 | **PL-20b** | **Hecho (2026-12-27).** Candado de las personas, nueva lectura de lo pagado al aprobar, anulación, motivo por lo pagado de más y aviso en la captura | backend y frontend | PL-20a-2 | ídem |
+| **ENERO-1** | **Hecho (2026-12-28).** Tolerancia de lo pagado de más de aguinaldo o Bono 14, la semana que la relación no llena y las pruebas en enero. Ver «ENERO-1 hecho» | backend y frontend | PL-20b | — |
 | PL-20c-1 · PL-20c-2 · PL-20d | Planilla de Bono 14, servidor (abril) y pantalla (mayo) · aguinaldo por mitades, período en la provisión y liberación del sobrante (antes de noviembre) | varios | PL-20b | ídem |
 
 **ISR-MES (2026-12-26): cuatro restos de «Corregir el pago», con el dictamen del contador.** Decisiones:
@@ -11249,7 +11250,7 @@ Nada se escala al dueño. No cambia ninguna decisión suya: se cumple lo que ya 
 - Lo pagado suma **todo el período**, sin cortarlo por fecha: recibos aprobados o pagados, saldo inicial `*_pagado_del_periodo` (incluido el finiquito), novedades vigentes que ninguna planilla aprobada o pagada tomó, y la fila que se importa. Si hubo un segundo anticipo, también se suma.
   - Una novedad que tomó una planilla anulada o devuelta a borrador cuenta como pendiente mientras siga vigente.
   - Una novedad anulada no cuenta.
-- Tolerancia: solo el redondeo a centavos.
+- Tolerancia: la misma con que la planilla pide motivo (ENERO-1, 2026-12-28; antes, solo el redondeo a centavos).
 - Si falta la relación, una cifra o la base, no hay aviso, como ya está programado.
 - El corte no se configura. Es un control de dinero que sale de la ley, y como solo es un aviso no estorba a quien adelanta pagos a propósito.
 
@@ -17582,3 +17583,20 @@ así). Una planilla que termina el 26 o 27 de junio toma el corte de 2026: todo 
 - El agente `seguridad` revisó las tres funciones nuevas (`0187` y `0188`) el 2026-12-27, sin hallazgos.
 
 > **Respuesta del representante del usuario (2026-12-28): recorrido 9.** Lo pagado de más de aguinaldo o Bono 14 nunca se descuenta solo, pero el finiquito lo muestra con su cifra a quien ve montos y pide motivo, con el ajuste que ya existe. Un pago de un período anterior al ingreso corresponde a Q0.00 y pide motivo desde el primero; cambia lo programado en PL-20b. No se sugiere registrar un anticipo por la diferencia, porque sacaría el dinero dos veces: abogado y contador dirán cómo cobrarla. Ganadería no sugiere cerrar antes del inicio de la empresa. Los recibos se imprimen desde la planilla aprobada o pagada. El castigo de peso va en el precio, no en un ajuste. El motivo de control sigue obligatorio y sin preseleccionar (VJ-P1, S-27), ahora con un toque. Principios: avisar con la cifra donde hay dinero y ahorrar toques sin perder el control. El dueño puede revertirlo.
+
+### ENERO-1 hecho (2026-12-28)
+
+> **Respuesta del representante del usuario (2026-12-28): tolerancia de lo pagado de más.** El motivo por aguinaldo o Bono 14 de más se exige cuando el exceso pasa del 1 % de lo que corresponde, con mínimo de Q1.00 y máximo de Q15.00. Se mide por persona, relación y período sobre todo lo pagado, así que partir el pago no lo esquiva. No se tolera un exceso igual o mayor que lo que corresponde, ni nada si corresponde Q0.00 o no hay con qué calcular. El porcentaje es un ajuste auditado por empresa (0 a 2; con 0, todo exceso pide motivo); el mínimo y el máximo son fijos. Lo tolerado se paga completo, sale en un renglón de la revisión y queda en la auditoría con sus cifras. La captura, el Excel y el finiquito usan la misma regla. La semana en que termina la relación se corrige antes del primer cliente, porque paga de menos. Principios: avisar cuando el riesgo es bajo, exigir cuando se pierde dinero y dejar configurable la elección. El dueño puede revertirlo.
+
+**Dónde está la tolerancia.** `dominio/tolerancia-de-prestacion-de-mas.ts` (un solo lugar: el 1 % se trunca al centavo).
+La usan `aplicacion/prestaciones-de-mas.ts` (revisión, aprobación y finiquito) y `avisos-de-pago-de-prestacion.ts` (captura
+y Excel). Ajuste nuevo: `planilla.aprobacion.tolerancia_prestacion_de_mas`. Sin permisos ni rutas nuevas.
+
+**La semana que la relación no llena (contador, punto 1c).** El recibo guarda la semana entera de la planilla; al promediar
+aguinaldo, Bono 14 y vacaciones, lo ganado se reparte solo entre los días del recibo dentro de su relación. Antes, quien se
+iba un miércoles contaba 3/7 de lo ganado (Q21.33 de menos de aguinaldo y otro tanto de Bono 14 con jornal de Q128).
+Migración `0189` de Planilla (`historial_para_finiquito` recreada con `relacion_id`). Lo ya aprobado no cambia. Se hizo en
+este paso, en su propio commit, y no en uno aparte.
+
+**Pendientes.** Aviso con cifra cuando se paga de menos; usar la fecha de las novedades diarias en la semana que cruza el
+corte (P-36); el promedio con un día de corte sigue repartiendo la semana por días calendario mientras la relación la llena.
