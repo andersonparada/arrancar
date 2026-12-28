@@ -9,6 +9,7 @@ import { usarBloqueoDelMostrador } from './usar-bloqueo-del-mostrador';
 import { duenoDe } from './dueno-de-la-venta';
 import { ventaPendienteDe } from './venta-pendiente';
 import { usarSalidaSinConfirmar } from './usar-salida-sin-confirmar';
+import { usarVentanaDeCobro } from './usar-ventana-de-cobro';
 import { usarBusquedaDeProductos } from './usar-busqueda-de-productos';
 import { usarCarrito } from './usar-carrito';
 import { usarCatalogoDelMostrador } from './usar-catalogo-del-mostrador';
@@ -57,10 +58,8 @@ const nuevaVentaDe = (cobro: ReturnType<typeof usarCobro>, carrito: ReturnType<t
 
 /** Lo que las ventanas del mostrador necesitan saber: si el cobro está abierto, qué línea se descuenta y los medios. */
 function estadoDeVentanas(catalogo: ReturnType<typeof usarCatalogoDelMostrador>, cobro: ReturnType<typeof usarCobro>) {
-  const cobroAbierto = ref(false);
-  watch(cobro.venta, (venta) => venta && (cobroAbierto.value = false));
   return {
-    cobroAbierto,
+    cobroAbierto: usarVentanaDeCobro(cobro.venta, cobro.yaGuardada),
     productoConDescuento: ref<string | null>(null),
     medios: computed(() => mediosParaCobrar(catalogo.datos.value.medios)),
   };

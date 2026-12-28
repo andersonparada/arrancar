@@ -6,7 +6,7 @@ import type { Especie } from '../composables/especies';
 export type Sexo = 'hembra' | 'macho';
 export type Proposito = 'cria' | 'leche' | 'doble_proposito' | 'engorde' | 'trabajo' | 'reproductor' | 'descarte';
 export type Propiedad = 'propio' | 'de_tercero' | 'en_sociedad';
-export type Origen = 'inventario_inicial' | 'otra' | 'recibido_de_tercero';
+export type Origen = 'inventario_inicial' | 'nacimiento' | 'compra' | 'otra' | 'recibido_de_tercero';
 export type EstadoDelAnimal = 'en_hato' | 'dado_de_baja';
 
 /** Animal tal como lo manda el servidor en la lista del hato. */

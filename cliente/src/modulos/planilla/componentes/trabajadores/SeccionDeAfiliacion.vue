@@ -16,7 +16,13 @@ defineEmits<{ cambiar: []; completar: [] }>();
 const router = useRouter();
 const sesion = usarSesion();
 // El DPI es de la persona en el directorio: lo anota quien edita contactos, aunque no edite trabajadores.
-const puedeAnotarDpi = computed(() => props.trabajador.datosIncompletos && sesion.puede('terceros.editar'));
+const puedeAnotarDpi = computed(
+  () => props.trabajador.datosIncompletos && !props.trabajador.tieneDpi && sesion.puede('terceros.editar'),
+);
+const loQueFalta = computed(() => {
+  const { tieneDpi, fechaDeNacimiento } = props.trabajador;
+  return [!tieneDpi && 'su DPI', !fechaDeNacimiento && 'su fecha de nacimiento'].filter(Boolean).join(' y ');
+});
 
 function anotarDpi(): void {
   const ruta = { name: 'clientes.editar', params: { terceroId: props.trabajador.terceroId } };
@@ -51,6 +57,7 @@ function anotarDpi(): void {
         </BotonBase>
       </div>
     </div>
+    <p v-if="trabajador.datosIncompletos && loQueFalta" class="mt-2 text-sm">Falta {{ loQueFalta }}.</p>
     <dl class="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
       <div v-for="detalle in detallesDeLaAfiliacion(trabajador)" :key="detalle.etiqueta" class="min-w-0">
         <dt class="text-xs text-tierra-500">{{ detalle.etiqueta }}</dt>

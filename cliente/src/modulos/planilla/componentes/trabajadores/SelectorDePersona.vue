@@ -7,7 +7,7 @@ import { usarBuscadorDePersonas } from '../../composables/trabajadores/usar-busc
 defineProps<{ error?: string }>();
 const elegida = defineModel<string | null>({ required: true });
 
-const { opciones, buscar, recordarElegida } = usarBuscadorDePersonas(toRef(elegida));
+const { opciones, aviso, buscar, recordarElegida } = usarBuscadorDePersonas(toRef(elegida));
 watch(elegida, recordarElegida);
 </script>
 
@@ -18,6 +18,7 @@ watch(elegida, recordarElegida);
     :opciones="opciones"
     requerido
     busqueda-en-servidor
+    :aviso-en-lista="aviso"
     :error="error"
     texto-vacio="Escriba el nombre para buscar"
     @buscar="buscar"

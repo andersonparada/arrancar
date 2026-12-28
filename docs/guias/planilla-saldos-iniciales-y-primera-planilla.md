@@ -38,7 +38,7 @@ ese período, antes de esa fecha.
 
 La primera planilla va **del día de inicio de la empresa** al fin del período del grupo, aunque sea corta (por ejemplo, del
 1 al 3 de enero). No la haga desde el lunes 28 de diciembre: esos días ya se pagaron en el sistema anterior y se pagarían y
-se reservarían dos veces. La ventana «Nueva planilla» propone esas fechas y avisa si el período cruza el inicio.
+se reservarían dos veces. La ventana «Nueva planilla» propone la semana en que se abre: si la hace después, escriba usted en «Del» el día de inicio. Si el período cruza el inicio, la ventana lo avisa.
 
 **Séptimo día de esa semana.** Arrancar paga la parte que corresponde a los días del período: con semana de 6 días, el
 asueto del viernes 1 y el sábado 2 trabajado dan 2/6 del séptimo. La parte de lunes a jueves (28 al 31 de diciembre), con

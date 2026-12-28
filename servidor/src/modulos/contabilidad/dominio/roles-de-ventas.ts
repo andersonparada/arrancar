@@ -28,7 +28,7 @@ export const ROLES_DE_VENTAS = {
   efectivo_en_transito_a_caja: rol('Efectivo en tránsito a caja', COBRAR, AL_USARSE),
   salidas_por_clasificar: rol('Salidas de dinero por clasificar', COBRAR, AL_USARSE),
   gastos_del_dinero_guardado: rol('Gastos pagados con el dinero guardado', COBRAR, {
-    llave: 'Concepto de gasto',
+    llave: 'Concepto de caja',
     opcional: true,
     siFalta: 'el gasto va a Pérdidas no deducibles',
     sinIngresos: true,
