@@ -4,6 +4,7 @@ import { notaDelSeptimo, TEXTOS_DEL_SEPTIMO, textoDelSeptimo } from '../faltas/s
 import { textoDelAjusteReducido, textoDelSaldoAjustado } from './avisos-del-saldo-ajustado';
 import { TEXTOS_DE_AVISOS_DE_EMBARGOS, type Gravedad, type TextoDeAviso } from './avisos-de-embargos';
 import { textoDeLaCuota, textoDelFaltanteDeLaCuota } from './avisos-de-la-cuota-del-mes';
+import { textoDeLoQueFalta } from './avisos-de-datos-incompletos';
 import { textoDeComplemento } from './avisos-de-complementos';
 import { TEXTOS_DE_AVISOS_DEL_DESCANSO, textoDelDescanso } from './avisos-del-descanso';
 import { TEXTOS_DE_PRESTACION } from './avisos-de-prestacion';
@@ -129,18 +130,6 @@ function textoDeSaldo(
 /** Con dos órdenes hay dos avisos iguales: el expediente dice de cuál se habla. */
 const textoConExpediente = (codigo: string, { expediente }: Pick<AvisoDeRecibo, 'expediente'>): string | null =>
   expediente ? `Expediente ${expediente}. ${TEXTOS[codigo]?.texto}` : null;
-
-const LO_QUE_FALTA: Record<string, string> = {
-  dpi: 'Falta su DPI. Complételo',
-  nacimiento: 'Falta su fecha de nacimiento. Complételo',
-  dpi_nacimiento: 'Faltan su DPI y su fecha de nacimiento. Complételos',
-};
-
-/** Dice solo el dato que falta; las planillas calculadas antes no lo traen y muestran el texto general. */
-function textoDeLoQueFalta(codigo: string, detalle: string | null | undefined): string | null {
-  const falta = codigo === 'datos_incompletos' && detalle ? LO_QUE_FALTA[detalle] : undefined;
-  return falta ? `${falta} desde su ficha y vuelva a calcular.` : null;
-}
 
 /** Los avisos que dicen la fecha: la del asueto o el primer día de incapacidad, y la de la falta que quita el séptimo. */
 const textoConFecha = (codigo: string, aviso: { detalle?: string | null; monto?: string | undefined }) =>
