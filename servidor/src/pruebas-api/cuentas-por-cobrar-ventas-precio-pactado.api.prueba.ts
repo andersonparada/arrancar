@@ -249,4 +249,15 @@ describe('la clave de una venta que ya se guardó', () => {
     // Otra persona no ve la venta por su clave: para ella es una venta nueva.
     expect(ajena.cuerpo.error?.detalles?.ventaId).toBeUndefined();
   });
+
+  it('dos envíos a la vez dejan una sola venta', async () => {
+    const cuerpo = venta([linea(res, '5100.00')], '5100.00');
+    const [una, otra] = await Promise.all([
+      e.cuenta.propietario.post(VENTAS, cuerpo),
+      e.cuenta.propietario.post(VENTAS, cuerpo),
+    ]);
+
+    expect(una.estado, JSON.stringify(una.cuerpo)).toBeLessThan(300);
+    expect(otra.cuerpo.id).toBe(una.cuerpo.id);
+  });
 });

@@ -63,14 +63,23 @@ export function filtrarProductos(productos: Producto[], filtro: FiltroDeProducto
 /** Los tipos que descargan existencia: sin control de existencias no se venden. */
 const TIPOS_DE_INVENTARIOS: TipoDeProducto[] = ['articulo', 'platillo'];
 
+/** Quién puede marcar un bien «No pasa por bodega». */
+export const puedeVenderSinBodega = (sesion: { puede: (permiso: string) => boolean }): boolean =>
+  sesion.puede('cuentas-por-cobrar.productos.vender-sin-control');
+
 /**
  * Los tipos de producto que se pueden vender en la empresa (§24.2): sin control de existencias no se ofrecen artículo ni
- * platillo, y con control no se ofrece el bien sin existencia. Al editar se conserva el tipo que ya tiene.
+ * platillo, y con control el bien sin existencia solo lo ofrece quien puede marcarlo «No pasa por bodega». Al editar se
+ * conserva el tipo que ya tiene.
  */
-export function tiposDisponibles(controla: boolean, actual: TipoDeProducto): Record<string, string> {
+export function tiposDisponibles(
+  controla: boolean,
+  actual: TipoDeProducto,
+  puedeSinBodega = false,
+): Record<string, string> {
   const tipos = Object.keys(OPCIONES_DE_TIPO) as TipoDeProducto[];
   const sirve = (tipo: TipoDeProducto) =>
-    controla ? tipo !== 'bien_sin_existencia' : !TIPOS_DE_INVENTARIOS.includes(tipo);
+    controla ? tipo !== 'bien_sin_existencia' || puedeSinBodega : !TIPOS_DE_INVENTARIOS.includes(tipo);
   return Object.fromEntries(
     tipos.filter((tipo) => tipo === actual || sirve(tipo)).map((tipo) => [tipo, OPCIONES_DE_TIPO[tipo]]),
   );

@@ -3,7 +3,6 @@ import { computed, watch } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
-import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
 import {
@@ -20,10 +19,12 @@ import {
   opcionesDeArticulos,
   opcionesDeComponentes,
   opcionesDeConceptos,
+  puedeVenderSinBodega,
   tiposDisponibles,
 } from '../../composables/productos/opciones-de-producto';
 import { controlaExistencias } from '../../composables/control-de-existencias';
 import { usarOpcionesDeProducto } from '../../composables/productos/usar-opciones-de-producto';
+import CamposDePrecio from './CamposDePrecio.vue';
 import ComponentesDelCombo from './ComponentesDelCombo.vue';
 
 /** Los campos del producto; los usan la ventana y el formulario en página, así se ven igual. */
@@ -42,7 +43,10 @@ const opcionesDeConcepto = computed(() =>
   opcionesDeConceptos(conceptos.value ?? [], edicion.value.conceptoDeIngresoId),
 );
 const opcionesDeTipo = computed(() =>
-  opcionesDeLista(tiposDisponibles(controlaExistencias(sesion), edicion.value.tipo), false),
+  opcionesDeLista(
+    tiposDisponibles(controlaExistencias(sesion), edicion.value.tipo, puedeVenderSinBodega(sesion)),
+    false,
+  ),
 );
 const opcionesDeDescarga = computed(() =>
   opcionesDeLista(descargasDisponibles(sesion.moduloActivo('produccion'), edicion.value.descarga), false),
@@ -92,14 +96,7 @@ const opcionesDeCombo = computed(() => opcionesDeComponentes(productos.value, ed
       :error="errores.descarga"
     />
 
-    <CampoNumero
-      v-model="edicion.precio"
-      etiqueta="Precio de venta (con IVA si aplica)"
-      paso="any"
-      modo-de-entrada="decimal"
-      requerido
-      :error="errores.precio"
-    />
+    <CamposDePrecio v-model="edicion" :errores="errores" />
     <ComponentesDelCombo
       v-if="edicion.tipo === 'combo'"
       v-model="edicion.componentes"

@@ -82,7 +82,7 @@ const claseDeCategoria = (activa: boolean) =>
         >
           <span class="line-clamp-2 break-words text-sm font-medium">{{ producto.nombre }}</span>
           <span class="mt-1 text-sm font-semibold tabular-nums text-campo-800 dark:text-campo-300">{{
-            formatearMonto(producto.precio)
+            producto.precioAlVender ? 'Precio pactado' : formatearMonto(producto.precio)
           }}</span>
           <span
             v-if="estados.get(producto.id)?.bloqueo ?? estados.get(producto.id)?.nota"

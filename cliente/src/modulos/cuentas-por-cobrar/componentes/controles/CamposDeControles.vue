@@ -58,7 +58,7 @@ const edicion = defineModel<EdicionDeControles>({ required: true });
         paso="any"
         modo-de-entrada="decimal"
         requerido
-        ayuda="Hasta este monto, un cobro sin caja ni banco no pide a otra persona. Con 0, siempre se pide. Un monto alto equivale a quitar el control."
+        ayuda="Hasta este monto, un cobro sin caja ni banco no pide a otra persona. Con 0, siempre se pide. Un monto alto equivale a quitar el control. Si vende animales u otra cosa cara, piense en lo que recibe por uno."
         :error="errores.topeDeCobroDirecto"
       />
     </TarjetaBase>

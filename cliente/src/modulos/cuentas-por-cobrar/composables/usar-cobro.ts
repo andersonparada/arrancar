@@ -7,6 +7,7 @@ import type { AccionAAutorizar, AutorizacionConcedida } from '../servicios/autor
 import type { Venta } from '../servicios/ventas.api';
 import type { CredencialesDeVencido } from './autorizacion-de-vencido';
 import { CobroEnCurso, type Credenciales, type DatosDelCobro, type EntornoDeCobro } from './cobro-en-curso';
+import type { VentaYaGuardada } from './intento-de-venta';
 import { autorizacionQuePide, autorizacionQueYaNoSirve, esMotivoDeControlPedido } from './reglas-del-mostrador';
 
 export type { Credenciales, DatosDelCobro, EntornoDeCobro } from './cobro-en-curso';
@@ -21,6 +22,8 @@ interface Contexto {
   cobrando: Ref<boolean>;
   motivoPedido: Ref<boolean>;
   autorizacionPedida: Ref<AccionAAutorizar | null>;
+  sinConfirmar: Ref<boolean>;
+  yaGuardada: Ref<VentaYaGuardada | null>;
   avisar: (mensaje: string) => void;
 }
 
@@ -40,26 +43,42 @@ function reaccionar(contexto: Contexto, error: unknown): void {
   const accion = autorizacionQuePide(codigo, contexto.entorno.esDirecta(), detalles);
   if (accion) return void (contexto.autorizacionPedida.value = accion);
   if (esMotivoDeControlPedido(codigo)) contexto.motivoPedido.value = true;
-  if (codigo === 'clave_de_idempotencia_reutilizada') contexto.cobro.descartarLaClave();
+  // La venta que ya estaba guardada se dice en su propio aviso, que no se cierra solo.
+  if (contexto.cobro.intento.yaGuardada) return;
   contexto.avisar(error instanceof Error ? error.message : 'No se pudo registrar la venta.');
 }
 
-async function cobrar(contexto: Contexto, datos: DatosDelCobro): Promise<void> {
+/** La pantalla copia lo que el cobro sabe de la venta sin confirmar. */
+function reflejar({ cobro, sinConfirmar, yaGuardada }: Contexto): void {
+  sinConfirmar.value = cobro.intento.enDuda;
+  yaGuardada.value = cobro.intento.yaGuardada;
+}
+
+async function enviarVenta(contexto: Contexto, envio: () => Promise<Venta> | null): Promise<void> {
   contexto.cobrando.value = true;
   try {
-    contexto.venta.value = await contexto.cobro.registrar(datos);
+    const venta = await envio();
+    if (!venta) return;
+    contexto.venta.value = venta;
     contexto.cobro.olvidar();
     contexto.motivoPedido.value = false;
   } catch (error) {
     reaccionar(contexto, error);
   } finally {
+    reflejar(contexto);
     contexto.cobrando.value = false;
   }
 }
 
+const cobrar = (contexto: Contexto, datos: DatosDelCobro) =>
+  enviarVenta(contexto, () => contexto.cobro.registrar(datos));
+
 function crearContexto(entorno: EntornoDeCobro, avisar: (mensaje: string) => void): Contexto {
+  const cobro = new CobroEnCurso(entorno);
   return {
-    cobro: new CobroEnCurso(entorno),
+    cobro,
+    sinConfirmar: ref(cobro.intento.enDuda),
+    yaGuardada: ref(null),
     entorno,
     venta: ref(null),
     cobrando: ref(false),
@@ -99,6 +118,34 @@ function autorizacionesDe(contexto: Contexto, enviar: Enviar) {
   };
 }
 
+/** Lo que se hace con una venta sin confirmar: comprobarla, soltarla o registrar otra aparte. */
+function confirmacionDe(contexto: Contexto) {
+  const soltar = () => {
+    contexto.cobro.intento.soltar();
+    reflejar(contexto);
+  };
+  return {
+    sinConfirmar: contexto.sinConfirmar,
+    yaGuardada: contexto.yaGuardada,
+    ventaPendiente: () => contexto.cobro.intento.pendiente,
+    comprobar: () => enviarVenta(contexto, () => contexto.cobro.comprobar()),
+    soltar,
+    registrarOtra: async () => {
+      const ultimo = contexto.cobro.ultimoCobro;
+      soltar();
+      if (ultimo) await cobrar(contexto, ultimo);
+    },
+  };
+}
+
+/** Deja el cobro para la siguiente venta. */
+function terminar(contexto: Contexto): void {
+  contexto.venta.value = null;
+  contexto.motivoPedido.value = false;
+  contexto.cobro.olvidar();
+  reflejar(contexto);
+}
+
 /**
  * Cobrar la venta del carrito. Si el servidor pide algo, el mostrador lo pide a la persona: el motivo de control, o la
  * autorización de un encargado (descuento sobre el tope, cobro directo sobre el tope); con ella repite el mismo cobro.
@@ -117,15 +164,12 @@ export function usarCobro(entorno: EntornoDeCobro) {
     autorizando: formulario.enviando,
     erroresDeAutorizacion: formulario.errores,
     cobrar: (datos: DatosDelCobro) => cobrar(contexto, datos),
+    ...confirmacionDe(contexto),
     ...autorizacionesDe(contexto, formulario.enviar),
     salidaConVencidos: computed(() =>
       autorizacionPedida.value === 'vender_lote_vencido' ? contexto.cobro.salidaConVencidos() : null,
     ),
     cancelarAutorizacion: () => (autorizacionPedida.value = null),
-    terminar: () => {
-      venta.value = null;
-      motivoPedido.value = false;
-      contexto.cobro.olvidar();
-    },
+    terminar: () => terminar(contexto),
   };
 }

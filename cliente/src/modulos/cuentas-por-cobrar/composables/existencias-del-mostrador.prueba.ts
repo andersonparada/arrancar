@@ -81,7 +81,7 @@ describe('cómo se ofrece cada producto', () => {
     expect(estado(producto('maiz')).nota).toBe('Hay 5 lb');
     expect(estado(combo).nota).toBe('Alcanza para 2');
     expect(estado(servicio)).toMatchObject({ bloqueo: null, nota: null });
-    expect(estado(bien).bloqueo).toContain('Vincúlelo');
+    expect(estado(bien).bloqueo).toContain('vincúlelo');
   });
 
   it('un combo con cantidades decimales alcanza las veces exactas', () => {
@@ -159,6 +159,6 @@ describe('al tomarlo como pedido', () => {
     const comoPedido = estadoDeProducto(producto('maiz'), catalogo, { existencias: sinNada, esPedido: true });
     expect(comoVenta).toMatchObject({ bloqueo: 'Sin existencia.', admitePedido: true });
     expect(comoPedido).toMatchObject({ bloqueo: null, nota: 'Sin existencia.' });
-    expect(estadoDeProducto(bien, catalogo, { existencias: sinNada, esPedido: true }).bloqueo).toContain('Vincúlelo');
+    expect(estadoDeProducto(bien, catalogo, { existencias: sinNada, esPedido: true }).bloqueo).toContain('vincúlelo');
   });
 });

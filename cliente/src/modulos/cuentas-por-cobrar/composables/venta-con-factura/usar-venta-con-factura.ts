@@ -2,10 +2,12 @@ import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
-import { usarAvisoAlSalir } from '@/modulos/core/composables/usar-aviso-al-salir';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { apiVentas } from '../../servicios/ventas.api';
+import { apiVentas, type VentaConFacturaPedida, type VentaPedida } from '../../servicios/ventas.api';
+import { duenoDe } from '../dueno-de-la-venta';
 import { usarCobro } from '../usar-cobro';
+import { ventaPendienteDe } from '../venta-pendiente';
+import { usarSalidaSinConfirmar } from '../usar-salida-sin-confirmar';
 import { usarClienteDeLaVenta } from '../ventas/usar-cliente-de-la-venta';
 import { problemaDeLaFactura, resumenDelRegistro, ventaConFactura } from './edicion-de-factura';
 import { dejarAvisosDeLaVenta } from './avisos-de-la-factura';
@@ -64,6 +66,22 @@ function usarFormularioDeFactura() {
 
 type Formulario = ReturnType<typeof usarFormularioDeFactura>;
 
+/** Registra lo ya armado y reparte el rechazo en sus casillas. */
+async function mandarConFactura(
+  venta: VentaPedida,
+  lineas: Formulario['lineas'],
+  errores: ReturnType<typeof usarErroresDeFactura>,
+) {
+  errores.limpiar();
+  const claves = lineas.lineas.value.map((linea) => linea.clave);
+  try {
+    return await apiVentas.registrarConFactura(venta as unknown as VentaConFacturaPedida);
+  } catch (error) {
+    errores.recibir(error, claves);
+    throw error;
+  }
+}
+
 /** El envío reutiliza el cobro del mostrador: misma clave al reintentar y las mismas autorizaciones. */
 function usarEnvio({ puesto, factura, tipo, lineas }: Formulario) {
   const errores = usarErroresDeFactura();
@@ -74,19 +92,13 @@ function usarEnvio({ puesto, factura, tipo, lineas }: Formulario) {
     lineas: () => lineas.carrito.value,
     totales: () => lineas.totales.value,
     huellaExtra: () => JSON.stringify([factura.value, lineas.lineas.value.map((linea) => linea.precio)]),
-    enviar: async (venta) => {
-      errores.limpiar();
-      const claves = lineas.lineas.value.map((linea) => linea.clave);
-      try {
-        return await apiVentas.registrarConFactura({
-          ...ventaConFactura(venta, factura.value, lineas.lineas.value),
-          tipoConfirmado: !!tipo.aviso,
-        });
-      } catch (error) {
-        errores.recibir(error, claves);
-        throw error;
-      }
-    },
+    preparar: (venta) => ({
+      ...venta,
+      ...ventaConFactura(venta, factura.value, lineas.lineas.value),
+      tipoConfirmado: !!tipo.aviso,
+    }),
+    pendiente: ventaPendienteDe('factura', duenoDe(usarSesion())),
+    enviar: (venta) => mandarConFactura(venta, lineas, errores),
   });
   return { cobro, errores };
 }
@@ -162,7 +174,7 @@ async function confirmarYRegistrar(formulario: Formulario, cobro: ReturnType<typ
 export function usarVentaConFactura() {
   const formulario = usarFormularioDeFactura();
   const { cobro, errores } = usarEnvio(formulario);
-  usarAvisoAlSalir(() => !!formulario.factura.value.numero && !cobro.venta.value);
+  usarSalidaSinConfirmar(cobro.sinConfirmar, () => !!formulario.factura.value.numero && !cobro.venta.value);
 
   return {
     ...formulario,

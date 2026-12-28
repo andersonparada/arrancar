@@ -6,6 +6,9 @@ import { mediosParaCobrar } from './edicion-de-cobro';
 import type { DetalleDeLinea } from './lotes-en-pantalla';
 import { avisosDeCupo, estadosConCupo } from './menu-del-mostrador';
 import { usarBloqueoDelMostrador } from './usar-bloqueo-del-mostrador';
+import { duenoDe } from './dueno-de-la-venta';
+import { ventaPendienteDe } from './venta-pendiente';
+import { usarSalidaSinConfirmar } from './usar-salida-sin-confirmar';
 import { usarBusquedaDeProductos } from './usar-busqueda-de-productos';
 import { usarCarrito } from './usar-carrito';
 import { usarCatalogoDelMostrador } from './usar-catalogo-del-mostrador';
@@ -24,7 +27,21 @@ function cobroDelPuesto(puesto: ReturnType<typeof usarPuestoDeVenta>, carrito: R
     esDirecta: () => puesto.esDirecta.value,
     lineas: () => carrito.lineas.value,
     totales: () => carrito.totales.value,
+    pendiente: ventaPendienteDe('mostrador', duenoDe(usarSesion())),
   });
+}
+
+/** Lo que quedó sin confirmar antes de recargar vuelve a la pantalla: su caja, su forma y su carrito. */
+function retomarLoPendiente(
+  puesto: ReturnType<typeof usarPuestoDeVenta>,
+  carrito: ReturnType<typeof usarCarrito>,
+  cobro: ReturnType<typeof usarCobro>,
+): void {
+  const pendiente = cobro.ventaPendiente();
+  if (!pendiente) return;
+  puesto.cajaId.value = pendiente.cuerpo.cajaId;
+  puesto.formaId.value = pendiente.cuerpo.formaId;
+  carrito.lineas.value = pendiente.lineas;
 }
 
 /** El bloqueo del puesto: quien entra después no hereda la venta ni el catálogo (formas y cajas) del anterior. */
@@ -114,29 +131,51 @@ function ofertaDelDia(
   };
 }
 
+/** Recargar o salir perdería la venta armada; con una sin confirmar, el carrito tampoco se vacía. */
+function vaciarSinPerderla(carrito: ReturnType<typeof usarCarrito>, cobro: ReturnType<typeof usarCobro>) {
+  const sinPerderla = usarSalidaSinConfirmar(
+    cobro.sinConfirmar,
+    () => carrito.lineas.value.length > 0 && !cobro.venta.value,
+  );
+  return () => sinPerderla(carrito.vaciar);
+}
+
+/** Lo que la pantalla lee del puesto y del día. */
+function pantallaDe(
+  puesto: ReturnType<typeof usarPuestoDeVenta>,
+  catalogo: ReturnType<typeof usarCatalogoDelMostrador>,
+  dia: ReturnType<typeof ofertaDelDia>,
+) {
+  return {
+    permisos: dia.permisos,
+    esPedido: dia.esPedido,
+    cajas: computed(() => catalogo.datos.value.cajas),
+    listo: computed(() => puesto.puedeVender.value && !catalogo.cargando.value),
+  };
+}
+
 /** Arma el mostrador: catálogo, puesto de venta (caja, turno, forma), carrito, cobro y bloqueo por inactividad. */
 export function usarMostrador() {
   const catalogo = usarCatalogoDelMostrador();
   const puesto = usarPuestoDeVenta(catalogo.datos);
   const carrito = usarCarrito();
   const cobro = cobroDelPuesto(puesto, carrito);
+  retomarLoPendiente(puesto, carrito, cobro);
   const nuevaVenta = nuevaVentaDe(cobro, carrito);
-  const alCambiarDeUsuario = () => (nuevaVenta(), void catalogo.cargar(), dia.recargar());
   const dia = ofertaDelDia(puesto, catalogo, { carrito, cobro });
+  // Quien entra después no hereda la venta del anterior, pero sí recupera la suya sin confirmar.
+  const alCambiarDeUsuario = () => {
+    nuevaVenta();
+    retomarLoPendiente(puesto, carrito, cobro);
+    void catalogo.cargar();
+    dia.recargar();
+  };
 
   return {
-    sesion: usarSesion(),
-    catalogo,
-    puesto,
-    carrito,
-    cobro,
-    dia,
+    vaciar: vaciarSinPerderla(carrito, cobro),
+    ...{ sesion: usarSesion(), catalogo, puesto, carrito, cobro, dia, nuevaVenta },
     bloqueo: bloqueoDelPuesto(cobro, alCambiarDeUsuario),
     ...estadoDeVentanas(catalogo, cobro),
-    permisos: dia.permisos,
-    esPedido: dia.esPedido,
-    cajas: computed(() => catalogo.datos.value.cajas),
-    listo: computed(() => puesto.puedeVender.value && !catalogo.cargando.value),
-    nuevaVenta,
+    ...pantallaDe(puesto, catalogo, dia),
   };
 }

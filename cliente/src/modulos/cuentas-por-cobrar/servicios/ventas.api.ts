@@ -102,6 +102,8 @@ export interface LineaDeVenta {
   precioUnitario: string;
   /** El precio normal ese día si al vender se escribió otro. */
   precioDeReferencia?: string | null;
+  /** El precio se pactó en la venta. */
+  precioPactado?: boolean;
   descuento: string;
   total: string;
   /** `pendiente`: se vendió sin existencia y está por descargar. */

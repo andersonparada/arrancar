@@ -37,7 +37,8 @@ export function productosDelMenu(
   return productos
     .filter((producto) => !ofrecidos || ofrecidos.has(producto.id))
     .map((producto) => {
-      const oferta = ofertas.get(producto.id);
+      // El precio pactado no lo fija ningún menú.
+      const oferta = producto.precioAlVender ? undefined : ofertas.get(producto.id);
       return oferta ? { ...producto, precio: oferta.precio, menuId: oferta.menuId } : producto;
     });
 }

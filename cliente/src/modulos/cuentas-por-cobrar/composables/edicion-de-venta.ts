@@ -30,6 +30,7 @@ export interface ProductoParaAgregar {
   precioEnCentavos: number;
   menuId?: string;
   esCombo?: true;
+  pactado?: true;
 }
 
 const FORMATO_DE_CANTIDAD = /^\d{1,10}(\.\d{1,4})?$/;
@@ -76,7 +77,7 @@ export function brutoDeLinea(linea: LineaDelCarrito): number {
 export function rebajaDeLinea(linea: LineaDelCarrito): number {
   const cantidad = cantidadEnDiezmilesimas(linea.cantidad);
   if (cantidad === null || precioDistinto(linea) === null) return 0;
-  // Un producto sin precio no tiene con qué comparar: se autoriza por todo lo que se cobra.
+  // Sin precio de comparación no hay con qué comparar: se autoriza por todo lo que se cobra.
   if (linea.precioEnCentavos === 0) return brutoDeLinea(linea);
   return Math.max(0, importeBruto(linea.precioEnCentavos, cantidad) - brutoDeLinea(linea));
 }
@@ -132,6 +133,7 @@ export function agregarAlCarrito(lineas: readonly LineaDelCarrito[], producto: P
     descuento: null,
     ...(producto.menuId ? { menuId: producto.menuId } : {}),
     ...(producto.esCombo ? { esCombo: producto.esCombo } : {}),
+    ...(producto.pactado ? { pactado: producto.pactado } : {}),
   };
   return [...lineas, nueva];
 }
@@ -207,12 +209,17 @@ export function problemaDelCarrito(lineas: readonly LineaDelCarrito[]): string |
     if (cantidadEnDiezmilesimas(linea.cantidad) === null) {
       return `La cantidad de «${linea.nombre}» debe ser un número mayor que cero, con hasta 4 decimales.`;
     }
-    if (precioPorRevisar(linea)) return `Escriba un precio mayor que cero para «${linea.nombre}».`;
+    if (precioPorRevisar(linea)) return problemaDelPrecio(linea);
     const problema = problemaDelDescuento(linea);
     if (problema) return problema;
   }
   return null;
 }
+
+const problemaDelPrecio = ({ nombre, pactado, precioEscrito }: LineaDelCarrito): string =>
+  pactado && !precioEscrito?.trim()
+    ? `Escriba el precio que pactaron por ${nombre}.`
+    : `Escriba un precio mayor que cero para «${nombre}».`;
 
 function problemaDelDescuento(linea: LineaDelCarrito): string | null {
   if (!linea.descuento) return null;

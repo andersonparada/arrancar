@@ -15,7 +15,7 @@ export const productosQueDescargan = (productos: readonly Producto[]) =>
 
 /** Con el control encendido no se venden hasta vincularlos a un artículo. */
 export const bienesPorVincular = (productos: readonly Producto[]) =>
-  activosPorNombre(productos, (producto) => producto.tipo === 'bien_sin_existencia');
+  activosPorNombre(productos, (producto) => producto.tipo === 'bien_sin_existencia' && !producto.fueraDeBodega);
 
 /** Lo que se le dice al operador antes de confirmar; si no puede, por qué. */
 export function resumenDeVenderSinControl(elegidos: number): string {

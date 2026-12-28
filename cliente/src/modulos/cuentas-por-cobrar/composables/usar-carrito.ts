@@ -16,7 +16,8 @@ import {
 import type { CambioDeLotes } from './lotes-de-la-linea';
 
 /** El producto como entra al carrito: con su precio normal y, si es combo, sin poder cambiarlo. */
-const paraElCarrito = ({ id, nombre, precio, menuId, tipo }: ProductoDelMostrador) => ({
+const paraElCarrito = ({ id, nombre, precio, menuId, tipo, precioAlVender }: ProductoDelMostrador) => ({
+  ...(precioAlVender ? { pactado: true as const } : {}),
   ...{ id, nombre, menuId, precioEnCentavos: aCentavos(precio) ?? 0 },
   ...(tipo === 'combo' ? { esCombo: true as const } : {}),
 });
