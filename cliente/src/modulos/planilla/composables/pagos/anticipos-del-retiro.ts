@@ -48,7 +48,7 @@ export function anticiposPorAsignar(
     .filter((descuento) => !ya.has(descuento.id) && !descuento.entregaPendiente)
     .map((descuento) => ({
       valor: descuento.id,
-      nombre: nombreDe(descuento.trabajadorId) || 'Persona fuera de su acceso',
+      nombre: nombreDe(descuento.trabajadorId) || descuento.trabajadorNombre || 'Persona fuera de su acceso',
       monto: formatearMonto(descuento.montoTotal),
       fecha: formatearFecha(descuento.fechaDeInicio),
     }))

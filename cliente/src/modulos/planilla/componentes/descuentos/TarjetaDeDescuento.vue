@@ -70,7 +70,11 @@ const emit = defineEmits<{
       <InsigniaBase tono="trigo">Por aclarar</InsigniaBase>
       <p>{{ ENTREGA_NO_LO_DICE }}</p>
     </div>
-    <SolicitudesPendientes :pendientes="descuento.solicitudesPendientes" :clase="descuento.clase" />
+    <SolicitudesPendientes
+      :pendientes="descuento.solicitudesPendientes"
+      :clase="descuento.clase"
+      :fecha-de-inicio="descuento.fechaDeInicio"
+    />
     <ul v-if="acciones.bloqueos.length" class="space-y-1 text-xs text-tierra-600 dark:text-tierra-300">
       <li v-for="bloqueo in acciones.bloqueos" :key="bloqueo">{{ bloqueo }}</li>
     </ul>

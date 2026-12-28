@@ -16,12 +16,11 @@ import { losQueSeDevuelvenConElFiniquito } from '../descuentos/devolucion-con-el
 import { sigueTrabajando } from '../descuentos/sigue-trabajando.js';
 import type { DependenciasDeReintegros } from './dependencias-de-abonos.js';
 
-export interface PagoDelReintegro {
+export interface PagoDelReintegro extends Pick<MovimientoCreado, 'numeroDeCheque'> {
   forma: FormaDeAbono;
   movimientoId: string | null;
   novedadId: string | null;
-  /** Quien firmó de recibido el efectivo. */
-  recibidoPor?: string;
+  recibidoPor?: string; // Quien firmó de recibido el efectivo.
   /** Lo que Bancos avisa sin bloquear. */
   avisos: string[];
   /** Quien lo registra también lo pagó (en el acto por Bancos o en efectivo): queda el aviso y la auditoría. */
@@ -149,7 +148,7 @@ async function porLosBancos(
   }
   await exigirPagoEnElActo(dependencias, operador, aplica);
   const salida = await ordenarElPago(dependencias, operador, { pedido, forma });
-  return { forma, movimientoId: salida.movimientoId, novedadId: null, avisos: salida.avisos, registraYPaga: true };
+  return { forma, novedadId: null, registraYPaga: true, ...salida };
 }
 
 async function vaConElFiniquito(

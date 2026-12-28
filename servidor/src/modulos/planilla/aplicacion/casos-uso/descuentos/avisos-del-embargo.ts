@@ -37,11 +37,15 @@ const avisoPagado = (fin: string): AvisoDePago => ({
   detalle: `La orden se notificó antes del pago del finiquito de la relación que terminó el ${enDiaMesAnio(fin)}, o el mismo día, y no se retuvo. La empresa puede tener que responder ante el juzgado. Consulte a su abogado e informe al juzgado la terminación.`,
 });
 
+/** La fecha de recepción de una continuación es la de la primera orden: siempre es anterior y nadie la escribió. */
+const recibidaAntesDeSuInicio = ({ orden, fechaDeNotificacion, fechaDeInicio }: DescuentoDto): boolean =>
+  !orden?.ordenOriginalId && (fechaDeNotificacion ?? fechaDeInicio) < fechaDeInicio;
+
 /** Lo que dice la orden sin mirar finiquitos: notificada antes de su inicio o con alimentos de más de seis meses. */
 function avisosDeLaOrden(orden: DescuentoDto): AvisoDePago[] {
-  const { clase, fechaDeNotificacion, fechaDeInicio } = orden;
+  const { clase } = orden;
   return [
-    ...((fechaDeNotificacion ?? fechaDeInicio) < fechaDeInicio ? [AVISO_DE_NOTIFICACION_ANTERIOR] : []),
+    ...(recibidaAntesDeSuInicio(orden) ? [AVISO_DE_NOTIFICACION_ANTERIOR] : []),
     ...(clase === 'embargo_alimentos' && !esAlimentosVigentes(orden) ? [AVISO_DE_ALIMENTOS_ANTIGUOS] : []),
   ];
 }

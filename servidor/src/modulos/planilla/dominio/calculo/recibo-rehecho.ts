@@ -20,6 +20,8 @@ export interface PedidoDeRehacer {
   excluidas: ReadonlySet<string>;
   /** Lo que cada orden ya tomó antes en el mismo mes, por descuento. */
   descontadoEnElMes: ReadonlyMap<string, number>;
+  /** Lo más que la orden que se revisa puede tomar: con su total corregido, lo que le quedaba en ese recibo. */
+  tope?: number | undefined;
 }
 
 export interface ReciboRehecho {
@@ -36,10 +38,11 @@ interface Medida {
   datos: PedidoDeRehacer;
 }
 
-/** La orden vista por el motor: sin saldo, que el exceso sobre el total se reparte aparte. */
+/** La orden vista por el motor: sin saldo, que el exceso sobre el total se reparte aparte; la revisada, hasta su tope. */
 function comoHoy({ datos }: Medida, { descuento }: OrdenParaMedir): DescuentoDeCalculo {
   const descontadoEnElMes = datos.descontadoEnElMes.get(descuento.id) ?? 0;
-  return { ...descuento, conceptoId: CONCEPTO_DE_LA_MEDICION, saldo: null, descontadoEnElMes };
+  const saldo = descuento.id === datos.descuentoId ? (datos.tope ?? null) : null;
+  return { ...descuento, conceptoId: CONCEPTO_DE_LA_MEDICION, saldo, descontadoEnElMes };
 }
 
 function version(medida: Medida, orden: OrdenParaMedir): DescuentoDeCalculo {
@@ -51,12 +54,18 @@ function version(medida: Medida, orden: OrdenParaMedir): DescuentoDeCalculo {
   return pidiendo(hoy, Math.max(antes, pide), recibo.periodo);
 }
 
+/**
+ * Las que corren en el período. La revisada a la que ya no le quedaba nada (tope cero) no compite: de ser de alimentos,
+ * seguiría contando como presente y a las comunes se les mediría con el límite reducido (CT arts. 96 y 97).
+ */
 function compiten({ recibo, datos }: Medida): OrdenParaMedir[] {
   const reemplazadas = reemplazadasEn(datos.ordenes, recibo.periodo.hasta);
+  const sinNada = datos.tope === 0 ? datos.descuentoId : null;
   return datos.ordenes.filter(
     ({ descuento }) =>
       descuento.fechaDeInicio <= recibo.periodo.hasta &&
       !datos.excluidas.has(descuento.id) &&
+      descuento.id !== sinNada &&
       !reemplazadas.has(descuento.id),
   );
 }

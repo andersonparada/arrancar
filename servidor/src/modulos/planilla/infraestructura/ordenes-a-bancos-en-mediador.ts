@@ -78,7 +78,8 @@ export class OrdenesABancosEnMediador implements OrdenesABancos {
       conceptos: orden.conceptos,
       ...textoOpcional('referencia', orden.referencia),
     });
-    return { movimientoId: cheque.movimientoId, avisos: cheque.avisos.map(({ mensaje }) => mensaje) };
+    const avisos = cheque.avisos.map(({ mensaje }) => mensaje);
+    return { movimientoId: cheque.movimientoId, avisos, numeroDeCheque: cheque.numeroDeCheque };
   }
 
   async anularMovimiento(

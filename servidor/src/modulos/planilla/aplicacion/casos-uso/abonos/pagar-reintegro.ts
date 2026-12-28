@@ -73,11 +73,11 @@ export class PagarReintegro {
     await this.exigirQueSePuedaPagar(operador, { antes, reintegro, fecha });
     const porPagar = { antes, reintegro, pago: datos.pago, fecha };
     const separacion = await this.separar(operador, porPagar);
-    const { pagado, avisos } = await this.sacarElDinero(operador, porPagar);
+    const { pagado, avisos, numeroDeCheque } = await this.sacarElDinero(operador, porPagar);
     const advertencias = [...separacion, ...avisos.map((detalle) => ({ codigo: 'aviso_de_bancos', detalle }))];
     await descuentos.guardar(descuento);
     await this.informar(operador, { antes, pagado });
-    return { ...aAbonoDto(pagado), pendienteDePago: false, advertencias };
+    return { ...aAbonoDto(pagado), numeroDeCheque, pendienteDePago: false, advertencias };
   }
 
   /** En un embargo se revisa su devolución; en lo demás, que no pase de lo descontado. */
@@ -122,11 +122,14 @@ export class PagarReintegro {
       montoCentavos: reintegro.montoCentavos,
       fecha,
     };
-    const { movimientoId, avisos } = await ordenarElPago(this.dependencias, operador, { pedido, forma: pago.forma });
+    const { movimientoId, avisos, numeroDeCheque } = await ordenarElPago(this.dependencias, operador, {
+      pedido,
+      forma: pago.forma,
+    });
     const pagoHecho = { forma: pago.forma, movimientoId, pagadoPor: operador.usuarioId, fechaDePago: fecha };
     await this.dependencias.abonos.pagar(reintegro.id, pagoHecho);
     const pagado: AbonoRegistrado = { ...reintegro, ...pagoHecho, estado: 'vigente' };
-    return { pagado, avisos };
+    return { pagado, avisos, numeroDeCheque };
   }
 
   private async informar(operador: Operador, datos: { antes: DescuentoDto; pagado: AbonoRegistrado }): Promise<void> {

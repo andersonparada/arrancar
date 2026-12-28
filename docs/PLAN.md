@@ -8881,3 +8881,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — Ganadería GAN-E c1 (cerdos y aves).** Se pueden habilitar: cerdos con arete o por cabezas y aves por
   cabezas, sin reproducción de cerdas ni huevos todavía; quien no las marca no ve nada nuevo. Sin migración ni permisos
   nuevos. Detalle en `docs/modulos/diseno-ganaderia.md`, «GAN-E-c1 hecho».
+- **2026-12-27 — PL-EMB-2e (embargos, quinto recorrido).** Un embargo admite corregir su total por debajo de lo ya
+  retenido, solo con la autorización de otra persona; lo de más se devuelve una vez. Anular una orden cierra lo que
+  esperaba autorización y quien no ve trabajadores ve el nombre en Descuentos. Detalle en
+  `docs/modulos/diseno-planilla.md` §43.20.

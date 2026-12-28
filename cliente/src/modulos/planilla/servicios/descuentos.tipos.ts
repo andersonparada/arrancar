@@ -228,7 +228,7 @@ export interface Abono {
 }
 
 /** Lo que responde registrar o anular un abono. */
-export type AbonoConAdvertencias = Abono & { advertencias?: AvisoDePago[] };
+export type AbonoConAdvertencias = Abono & { advertencias?: AvisoDePago[]; numeroDeCheque?: number };
 
 /** En efectivo (quien lo recibió) o, con Bancos activo, por depósito (la cuenta donde entró). */
 export interface DatosDeAbono {

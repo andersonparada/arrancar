@@ -90,8 +90,12 @@ export function ayudaDeLaFechaDeInicio(orden: {
   clase: ClaseDeDescuento;
   fechaDeInicio: string;
   fechaDeNotificacion: string;
+  /** Con la orden que continúa o su tope de fecha, la recepción es la de la primera: no se pide confirmar. */
+  continuaAId?: string | null;
+  oficioHasta?: string;
 }): string | undefined {
-  const { clase, fechaDeInicio, fechaDeNotificacion } = orden;
+  const { clase, fechaDeInicio, continuaAId, oficioHasta } = orden;
+  const fechaDeNotificacion = continuaAId || oficioHasta ? '' : orden.fechaDeNotificacion;
   const esEmbargo = clase === 'embargo_alimentos' || clase === 'embargo_comun';
   if (esEmbargo && fechaDeNotificacion !== '' && fechaDeNotificacion < fechaDeInicio)
     return AYUDA_DE_NOTIFICACION_ANTERIOR;

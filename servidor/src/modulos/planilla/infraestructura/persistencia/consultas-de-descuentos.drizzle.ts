@@ -1,6 +1,6 @@
 import { solicitudesPendientes } from './solicitudes-pendientes.drizzle.js';
 import { documentosRepetidos } from './documentos-repetidos.drizzle.js';
-import { and, asc, eq, inArray, or, isNull, lte, gte, sql } from 'drizzle-orm';
+import { and, asc, eq, or, isNull, lte, gte, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -25,6 +25,7 @@ import { mapeadorDeDescuento } from './descuento.mapeador.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
+import { nombresDeDescuentos } from './nombres-de-descuentos.drizzle.js';
 import { beneficiarioAcreditadoDe } from './beneficiario-acreditado.drizzle.js';
 
 type Fila = typeof descuentosProgramados.$inferSelect;
@@ -44,29 +45,12 @@ async function descontadoPorDescuento(filas: readonly Fila[]): Promise<Map<strin
   return new Map(rows.map((fila) => [fila.descuento_id, aCentavos(fila.aprobado)]));
 }
 
-/** El beneficiario por su nombre; `null` sin él o si no se encontró. */
-function beneficiarioDe({ beneficiarioTerceroId: id }: Fila, nombres: ReadonlyMap<string, string>) {
-  const nombre = id ? nombres.get(id) : undefined;
-  return id && nombre ? { id, nombre } : null;
-}
-
-/** El nombre de cada beneficiario, de Terceros. */
-async function nombresDeBeneficiarios(filas: readonly Fila[]): Promise<Map<string, string>> {
-  const ids = filas.flatMap((fila) => (fila.beneficiarioTerceroId ? [fila.beneficiarioTerceroId] : []));
-  if (ids.length === 0) return new Map();
-  const encontrados = await transaccionEnCurso()
-    .select({ id: terceros.id, nombre: terceros.nombreMostrar })
-    .from(terceros)
-    .where(inArray(terceros.id, [...new Set(ids)]));
-  return new Map(encontrados.map(({ id, nombre }) => [id, nombre]));
-}
-
 async function aDtos(filas: readonly Fila[]): Promise<DescuentoDto[]> {
   const descontado = await descontadoPorDescuento(filas);
   const ids = filas.map((fila) => fila.id);
   const abonos = await sumasDeAbonosPorDescuento(ids);
   const entregas = await entregasVigentes(ids);
-  const nombres = await nombresDeBeneficiarios(filas);
+  const nombres = await nombresDeDescuentos(filas);
   const dias = await diasDeRegistroDeLaEntrega(filas);
   const conCondonacion = await condonados(ids);
   const conAplicaciones = await aplicados(ids);
@@ -77,7 +61,7 @@ async function aDtos(filas: readonly Fila[]): Promise<DescuentoDto[]> {
       ...mapeadorDeDescuento.aDto(fila, { descontado: descontado.get(fila.id) ?? 0, ...abonos.get(fila.id) }),
       entregadoPor: entrega?.entregadoPor ?? null,
       entregaPendiente: entrega !== undefined && entrega.entregadoPor === null,
-      beneficiario: beneficiarioDe(fila, nombres),
+      ...nombres(fila),
       diaDeRegistroDeLaEntrega: dias.get(fila.id) ?? null,
       condonado: conCondonacion.has(fila.id),
       orden: ordenes.get(fila.id) ?? null,

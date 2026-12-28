@@ -11,8 +11,9 @@ interface Constancia {
   persona: string;
 }
 
-/** El nombre de quien devuelve se trae con el descuento, por su id (no de la lista de trabajadores). */
-const nombreDe = (trabajadorId: string): Promise<string> =>
+/** El nombre de quien devuelve viene con el descuento; si faltara, se pide su ficha por el id. */
+const nombreDe = async ({ trabajadorNombre, trabajadorId }: Descuento): Promise<string> =>
+  trabajadorNombre ||
   apiTrabajadores.obtener(trabajadorId).then(
     (ficha) => ficha.trabajador.nombre,
     () => '',
@@ -28,7 +29,7 @@ export function usarConstanciaDeAbono(descuentoId: string, abonoId: string) {
         apiDescuentos.listarAbonos(descuentoId),
       ]);
       const abono = abonos.find((candidato) => candidato.id === abonoId && candidato.forma === 'efectivo');
-      return abono ? { descuento, abono, persona: await nombreDe(descuento.trabajadorId) } : null;
+      return abono ? { descuento, abono, persona: await nombreDe(descuento) } : null;
     },
     null,
     'No se pudo cargar la constancia.',

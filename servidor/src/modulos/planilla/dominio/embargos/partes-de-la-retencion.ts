@@ -36,7 +36,7 @@ export interface EstadoDeLaLinea {
   /** Hay una liberación que no se paga en parte: lo que hoy suelta su resolución; si no, nulo. */
   seLiberaHoy: number | null;
   situacion: Situacion | null;
-  /** Lo retenido tras el cese o por una orden puesta por error urge desde el primer día. */
+  /** Lo retenido tras el cese o por una orden puesta por error urge desde el primer día, mientras no se pida devolverlo. */
   urgente: boolean;
   impedimento: Impedimento | null;
 }
@@ -140,7 +140,7 @@ export function estadoDeLaLinea(linea: LineaRetenida, datos: DatosDelEstado): Es
     porLiberacion,
     seLiberaHoy: datos.seLiberaHoy ?? null,
     situacion,
-    urgente: situacion === 'tras_el_cese' || situacion === 'orden_por_error',
+    urgente: devuelto === 0 && (situacion === 'tras_el_cese' || situacion === 'orden_por_error'),
     impedimento: impedimento ?? (linea.trasElCese ? 'tras_el_cese' : null),
   };
 }

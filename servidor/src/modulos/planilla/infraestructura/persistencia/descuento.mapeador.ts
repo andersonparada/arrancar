@@ -137,6 +137,23 @@ const columnasDelPago = (pago: PagoDeAnticipo | null) =>
  * Por qué terminó el descuento una planilla aprobada: un embargo que la planilla terminó con saldo (o sin monto total) acabó
  * con la relación laboral; todo lo demás se terminó porque cubrió su monto total.
  */
+/**
+ * El saldo que se muestra. En un embargo nunca es negativo: lo retenido sobre el total no es un saldo, se mide aparte y
+ * se devuelve como lo retenido de más.
+ */
+function saldoALaVista(
+  { clase, montoTotal }: Fila,
+  cifras: Pick<SumasDeAbonos, 'abonado' | 'reintegrado'> & { descontado: number },
+): number | null {
+  const saldo = saldoDelDescuento({
+    montoTotalCentavos: centavosONulo(montoTotal),
+    tomadoCentavos: cifras.descontado,
+    abonadoCentavos: cifras.abonado,
+    reintegradoCentavos: cifras.reintegrado,
+  });
+  return saldo !== null && esEmbargo(clase) ? Math.max(0, saldo) : saldo;
+}
+
 function terminadoPorDe(fila: Fila, saldoCentavos: number | null): DescuentoDto['terminadoPor'] {
   if (fila.cubiertoEnPlanillaId === null) return null;
   const conSaldo = saldoCentavos === null || saldoCentavos > 0;
@@ -194,12 +211,7 @@ export const mapeadorDeDescuento = {
   /** La fila como la ve la pantalla, con lo descontado en planillas aprobadas y lo abonado o reintegrado (centavos). */
   aDto(fila: Fila, cifras: { descontado: number } & Partial<SumasDeAbonos>): DescuentoDto {
     const { descontado, abonado = 0, reintegrado = 0, reintegradoPorPagar = 0 } = cifras;
-    const saldo = saldoDelDescuento({
-      montoTotalCentavos: centavosONulo(fila.montoTotal),
-      tomadoCentavos: descontado,
-      abonadoCentavos: abonado,
-      reintegradoCentavos: reintegrado,
-    });
+    const saldo = saldoALaVista(fila, { descontado, abonado, reintegrado });
     return {
       ...comunes(fila),
       id: fila.id,

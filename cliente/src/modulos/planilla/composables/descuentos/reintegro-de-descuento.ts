@@ -218,7 +218,7 @@ export function resumenDelReintegro(edicion: EdicionDeReintegro, medio = 'la cue
   const efecto =
     edicion.porBancos && edicion.forma === 'por_banco' && !edicion.conLaPlanilla
       ? 'No se devuelven cuotas del IGSS ni ISR.'
-      : 'El saldo del descuento sube por ese monto y no se devuelven cuotas del IGSS ni ISR.';
+      : 'Ese monto deja de contar como descontado a la persona; no se devuelven cuotas del IGSS ni ISR.';
   const porQue = camposDeLaClase(edicion.descuento?.clase ?? null).esEmbargo
     ? 'de lo retenido, según la devolución autorizada'
     : 'por lo que se le descontó de más';

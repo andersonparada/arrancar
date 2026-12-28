@@ -6,7 +6,7 @@
 
 | Si pasó esto | Haga esto |
 |---|---|
-| Usted escribió mal la cuota, el porcentaje o el total (el papel siempre dijo otra cosa) | En la orden, «Corregir datos de la orden» → «Lo que se retiene». Otra persona lo autoriza. Después pida la devolución |
+| Usted escribió mal la cuota, el porcentaje o el total (el papel siempre dijo otra cosa) | En la orden, «Corregir datos de la orden» → «Lo que se retiene». Otra persona lo autoriza, también si el total correcto es menor que lo ya retenido. Después pida la devolución |
 | La anotó como pensión de alimentos y era un embargo común | «Corregir datos de la orden» → «No eran alimentos». Después pida la devolución |
 | La anotó como embargo común y era una pensión de alimentos | «Corregir datos de la orden» → «Sí eran alimentos: es una pensión». Otra persona lo autoriza. Lo ya retenido queda para la pensión y lo que faltó antes **no** se le descuenta: avise al juzgado. La ficha de la orden muestra, período por período, lo que se retuvo, lo que tocaba y lo que faltó |
 | La orden no era de esa persona, o la registró dos veces | Termine la de más «por error de registro». Después pida la devolución |

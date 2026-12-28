@@ -11,6 +11,7 @@ import {
 } from '../descuentos/dependencias-de-descuentos.js';
 import { ajustarElCierre } from '../abonos/ajustar-el-cierre.js';
 import { hayReintegroPorPagar } from '../descuentos/reintegro-pendiente.js';
+import { cerrarSolicitudesDeLaOrdenAnulada } from './cerrar-solicitudes-al-anular.js';
 import type { DependenciasDeEmbargos } from './dependencias-de-embargos.js';
 
 type Pedido = { operador: Operador; autorizacion: AutorizacionDeEmbargo; motivo: string };
@@ -40,6 +41,7 @@ async function cerrarLaOrden(dependencias: DependenciasDeEmbargos, { operador, a
   if (antes.estado !== 'vigente') throw new AutorizacionDesactualizada();
   await cerrar(dependencias, { operador, autorizacion, motivo }, { descuento, antes });
   await descuentos.guardar(descuento);
+  if (tipo === 'anular') await cerrarSolicitudesDeLaOrdenAnulada(dependencias, operador, antes);
   const accion = tipo === 'anular' ? ('anular' as const) : ('cerrar' as const);
   const anterior = tipo === 'terminar_por_error' ? { ...antes, porErrorDeRegistro: true } : antes;
   await auditoria.registrar({

@@ -18,7 +18,8 @@ export const AVISO_POR_AUTORIZAR: AvisoDePago = {
 
 const AVISO_DE_ALTA: AvisoDePago = {
   codigo: 'queda_por_autorizar',
-  detalle: 'La orden se guardó y retiene, pero su fecha de recepción queda por confirmar por otra persona',
+  detalle:
+    'La orden se guardó y retiene desde su fecha de inicio, pero su fecha de recepción queda por confirmar por otra persona',
 };
 
 export interface DependenciasDeSolicitudes {

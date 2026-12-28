@@ -89,7 +89,7 @@ export function faltanteComoAlimentos(
   supuestos: AlimentosSupuestos,
 ): Faltante {
   const vista = comoAlimentos(persona, descuentoId, supuestos);
-  const rehechas = rehacerLineas(vista, descuentoId, leTocabaEn);
+  const rehechas = rehacerLineas(vista, descuentoId, { tomado: leTocabaEn });
   const conFalta = repartirLoQueFalto(vista, rehechas).filter(({ falto }) => falto > 0);
   const lineas = conFalta.map(({ linea, leTocaba, falto }) => ({
     lineaId: linea.lineaId,
