@@ -59,3 +59,28 @@ export function propiedadValida(datos: DatosDePropiedad): DatosDePropiedad {
     throw new PorcentajeInvalido('El porcentaje solo se escribe cuando el animal es en sociedad.');
   return datos;
 }
+
+/** Lo que dice de quién son unas cabezas o un animal. */
+export interface Dueno {
+  propiedad?: string | null;
+  propietarioId?: string | null;
+  propietario?: string | null;
+  porcentajePropio?: string | null;
+}
+
+const mismoTercero = (a: Dueno, b: Dueno): boolean =>
+  a.propietarioId && b.propietarioId
+    ? a.propietarioId === b.propietarioId
+    : (a.propietario ?? null) === (b.propietario ?? null);
+
+/**
+ * Mismo dueño y porcentaje. Cuando los dos tienen tercero registrado se compara su id (el nombre es la copia del día en
+ * que se anotó); si alguno no lo tiene, el nombre.
+ */
+export function mismoDueno(a: Dueno, b: Dueno): boolean {
+  return (
+    a.propiedad === b.propiedad &&
+    mismoTercero(a, b) &&
+    Number(a.porcentajePropio ?? 0) === Number(b.porcentajePropio ?? 0)
+  );
+}

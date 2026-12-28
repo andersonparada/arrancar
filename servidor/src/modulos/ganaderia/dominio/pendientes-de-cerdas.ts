@@ -4,6 +4,7 @@ import { diasEntre, sumarDias } from './ganancia-diaria.js';
 export const DIAS_PARA_REPETIR_CELO = { desde: 18, hasta: 24 } as const;
 export const DIAS_MAXIMOS_PARA_DIAGNOSTICAR = 40;
 export const DIAS_DE_AVISO_ANTES_DEL_PARTO = 7;
+export const DIAS_DE_ESPERA_TRAS_LA_FECHA_PROBABLE = 20;
 export const DIAS_PARA_SERVIR_A_LA_DESTETADA = { desde: 7, hasta: 45 } as const;
 /** «Por destetar» sale pasado el mayor entre estos días y los configurados más el margen. */
 const DIAS_MINIMOS_EN_LA_LISTA = 60;
@@ -25,6 +26,10 @@ export const aunSeDiagnostica = (servicio: string, hoy: string): boolean =>
 /** Si el parto de esa fecha ya entra en «Parto próximo» (también el atrasado). */
 export const partoEstaCerca = (fechaProbable: string, hoy: string): boolean =>
   diasEntre(hoy, fechaProbable) <= DIAS_DE_AVISO_ANTES_DEL_PARTO;
+
+/** Si a la servida sin diagnóstico todavía se la espera: pasado el plazo, lo más seguro es que no quedó cargada. */
+export const aunSeEsperaElParto = (fechaProbable: string, hoy: string): boolean =>
+  diasEntre(fechaProbable, hoy) <= DIAS_DE_ESPERA_TRAS_LA_FECHA_PROBABLE;
 
 /** El día en que toca destetar la camada, si hoy entra en la lista: desde los días configurados y con tope. */
 export function fechaDeDestetarLaCamada(parto: string, dias: number, hoy: string): string | null {

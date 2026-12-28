@@ -32,7 +32,9 @@ export interface CifrasDeUnaCamada {
 export interface CifrasDeLaCerda {
   nacidosVivos: number;
   destetados: number | null;
-  /** Días del último destete con servicio posterior; nulo si la sirvieron lactando. */
+  /** Los nacidos vivos de las mismas camadas que suman `destetados`: solo contra estos se comparan. */
+  nacidosVivosDeLasDestetadas: number | null;
+  /** Días de la última camada destetada a su servicio; nulo si no lo hubo o si la sirvieron lactando. */
   diasDeDesteteAServicio: number | null;
   camadas: CifrasDeUnaCamada[];
 }
@@ -54,28 +56,52 @@ export function gananciaDiariaKg({ fecha, nacidosVivos, pesoAlNacerKg, destete }
   return conTresDecimales(ganado / dias);
 }
 
-/** Del destete al primer servicio siguiente; nulo si la sirvieron entre el parto y el destete o aún no hay servicio. */
-function diasADelServicio(camada: CamadaParaCifras, servicios: readonly string[]): number | null {
+/** Lo que además de las camadas cuenta para los intervalos: sus servicios y las fechas de sus partos vigentes. */
+export interface HistoriaDeLaCerda {
+  servicios: readonly string[];
+  partos: readonly string[];
+}
+
+/**
+ * Del destete al primer servicio antes del siguiente parto; nulo si la sirvieron entre el parto y el destete o si no
+ * hay servicio en ese tramo (así un parto anotado sin servicio no infla el intervalo).
+ */
+function diasADelServicio(camada: CamadaParaCifras, { servicios, partos }: HistoriaDeLaCerda): number | null {
   const { destete, fecha } = camada;
   if (destete === null) return null;
   if (servicios.some((servicio) => servicio > fecha && servicio < destete.fecha)) return null;
-  const siguiente = servicios.filter((servicio) => servicio >= destete.fecha).sort()[0];
+  const siguienteParto = [...partos].sort().find((parto) => parto > fecha);
+  const siguiente = servicios
+    .filter((servicio) => servicio >= destete.fecha && (siguienteParto === undefined || servicio < siguienteParto))
+    .sort()[0];
   return siguiente === undefined ? null : diasEntre(destete.fecha, siguiente);
 }
 
-export function cifrasDeLaCerda(camadas: readonly CamadaParaCifras[], servicios: readonly string[]): CifrasDeLaCerda {
+/** El de la última camada destetada; nunca el de una anterior si a una posterior ya la sirvieron lactando. */
+function diasDeDesteteAServicioDe(enOrden: CamadaParaCifras[], historia: HistoriaDeLaCerda): number | null {
+  const ultima = enOrden.filter((camada) => camada.destete !== null).at(-1);
+  if (!ultima) return null;
+  const posteriores = enOrden.slice(enOrden.indexOf(ultima) + 1);
+  const servidaLactando = posteriores.some((c) => historia.servicios.some((servicio) => servicio > c.fecha));
+  return servidaLactando ? null : diasADelServicio(ultima, historia);
+}
+
+const suma = (valores: number[]): number => valores.reduce((total, valor) => total + valor, 0);
+
+export function cifrasDeLaCerda(camadas: readonly CamadaParaCifras[], historia: HistoriaDeLaCerda): CifrasDeLaCerda {
   const enOrden = [...camadas].sort((a, b) => a.fecha.localeCompare(b.fecha));
   const detalle = enOrden.map((camada) => {
     const { partoId, fecha, nacidosVivos, destete } = camada;
     const gananciaDiaria = gananciaDiariaKg(camada);
     return { partoId, fecha, nacidosVivos, destetados: destetadosDe(destete), gananciaDiariaKg: gananciaDiaria };
   });
-  const conDato = detalle.flatMap((c) => (c.destetados === null ? [] : [c.destetados]));
-  const intervalos = enOrden.map((camada) => diasADelServicio(camada, servicios)).filter((dias) => dias !== null);
+  const conDato = detalle.flatMap((c) => (c.destetados === null ? [] : [{ ...c, destetados: c.destetados }]));
+  const siHayDato = (valores: number[]) => (conDato.length === 0 ? null : suma(valores));
   return {
-    nacidosVivos: detalle.reduce((suma, c) => suma + c.nacidosVivos, 0),
-    destetados: conDato.length === 0 ? null : conDato.reduce((suma, cabezas) => suma + cabezas, 0),
-    diasDeDesteteAServicio: intervalos.at(-1) ?? null,
+    nacidosVivos: suma(detalle.map((c) => c.nacidosVivos)),
+    destetados: siHayDato(conDato.map((c) => c.destetados)),
+    nacidosVivosDeLasDestetadas: siHayDato(conDato.map((c) => c.nacidosVivos)),
+    diasDeDesteteAServicio: diasDeDesteteAServicioDe(enOrden, historia),
     camadas: detalle,
   };
 }

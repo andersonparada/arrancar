@@ -11,7 +11,7 @@ export interface EventosParaElEstado {
   ultimoDiagnostico: { fecha: string; resultado: ResultadoDeDiagnostico } | null;
   /** `sinCrias`: una camada sin nacidos vivos (la cerda no queda criando). */
   ultimoParto: { fecha: string; tipo: TipoDeParto; sinCrias?: boolean } | null;
-  /** El último destete de camada (cerdas). */
+  /** El destete de la camada del último parto (cerdas): el de una camada anterior no dice nada de la de ahora. */
   ultimoDestete?: string | null;
   /** El día en que se secó la última lactancia cerrada por secado. */
   ultimoSecado: string | null;

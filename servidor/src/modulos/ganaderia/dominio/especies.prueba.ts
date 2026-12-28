@@ -48,7 +48,7 @@ describe('los parámetros por especie', () => {
   it('sin configuración toman los del catálogo', () => {
     expect(parametroDeEspecie('diasDeGestacion', 'bovino')).toBe(283);
     expect(parametroDeEspecie('diasDeGestacion', 'bubalino')).toBe(310);
-    expect(parametroDeEspecie('diasDeDestete', 'porcino')).toBe(21);
+    expect(parametroDeEspecie('diasDeDestete', 'porcino')).toBe(28);
   });
 
   it('lo configurado para la especie gana al catálogo, y solo para esa especie', () => {

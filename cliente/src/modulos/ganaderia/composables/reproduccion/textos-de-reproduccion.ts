@@ -5,6 +5,7 @@ import type {
   TipoDeParto,
   TipoDeServicio,
 } from '../../servicios/reproduccion.api';
+import { tiene, type Especie } from '../especies';
 
 export const NOMBRES_DE_ESTADO_REPRODUCTIVO: Record<EstadoReproductivo, string> = {
   vacia: 'Vacía',
@@ -19,6 +20,13 @@ export const NOMBRES_DE_TIPO_DE_SERVICIO: Record<TipoDeServicio, string> = {
   inseminacion: 'Inseminación',
   transferencia: 'Transferencia de embrión',
 };
+
+/** A las cerdas (las que paren camada) no se les transfiere embriones: no se ofrece. */
+export const admiteTipoDeServicio = (tipo: TipoDeServicio, especie?: Especie): boolean =>
+  tipo !== 'transferencia' || !especie || !tiene(especie, 'camadas');
+
+export const opcionesDeTipoDeServicio = (especie?: Especie) =>
+  opcionesDeBotones(NOMBRES_DE_TIPO_DE_SERVICIO).filter(({ valor }) => admiteTipoDeServicio(valor, especie));
 
 export const NOMBRES_DE_METODO_DE_DIAGNOSTICO: Record<MetodoDeDiagnostico, string> = {
   palpacion: 'Palpación',

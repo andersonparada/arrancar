@@ -62,7 +62,7 @@ describe('pendientes de las cerdas', () => {
     const despues = await pendientes();
 
     expect(antes.camadasPorDestetar).toMatchObject([
-      { animalId: porDestetar.cerda, partoId: porDestetar.partoId, nacidosVivos: 12, fechaIndicada: hace(9) },
+      { animalId: porDestetar.cerda, partoId: porDestetar.partoId, nacidosVivos: 12, fechaIndicada: hace(2) },
     ]);
     expect(idsDe(antes.camadasPorDestetar)).not.toContain(reciente.cerda);
     expect(anotado.estado, JSON.stringify(anotado.cuerpo)).toBe(201);

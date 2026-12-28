@@ -5,6 +5,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
 import {
+  avisoDeLechonesSinMuerte,
   pideMotivo,
   resumenDelDestete,
   type EdicionDeDesteteDeCamada,
@@ -24,6 +25,7 @@ const MOTIVOS = [
   { valor: 'vendidos_o_pasados' as const, texto: 'Ya los vendí o los pasé' },
 ];
 
+const sinMuerte = computed(() => avisoDeLechonesSinMuerte(edicion.value));
 const resumen = computed(() => resumenDelDestete(edicion.value));
 const inicial = computed(() => {
   const { camada, lotes, fecha, loteDeOrigenId, cabezas } = edicion.value;
@@ -61,6 +63,13 @@ const inicial = computed(() => {
         :opciones="MOTIVOS"
         :error="errores.sinDestetados"
       />
+      <p
+        v-if="sinMuerte"
+        class="rounded-xl bg-trigo-50 p-3 text-sm text-trigo-900 dark:bg-trigo-900/30 dark:text-trigo-100"
+        role="alert"
+      >
+        {{ sinMuerte }}
+      </p>
       <CampoTexto
         v-model="edicion.fecha"
         etiqueta="Día del destete"

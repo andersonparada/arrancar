@@ -6,6 +6,7 @@ import { CamadaDestetada, CamadaInvalida } from '../../../dominio/errores-de-rep
 import { exigirFechaNoFutura } from '../../../dominio/fecha-no-futura.js';
 import type { Lote } from '../../../dominio/lote.js';
 import type { Parto } from '../../../dominio/parto.js';
+import { mismoDueno } from '../../../dominio/propiedad.js';
 import { ClaveDeCapturaReutilizada } from '../../errores-de-pesajes.js';
 import type { DesteteDeCamadaRegistradoDto, SolicitudDeDesteteDeCamada } from '../../dto/destete-de-camada.dto.js';
 import { animalExistente } from '../animales/dependencias-de-animales.js';
@@ -80,6 +81,7 @@ export class RegistrarDesteteDeCamada {
     const destinoId = solicitud.loteDeDestinoId ?? origenId;
     const [origen, destino] = await lotesBloqueados(this.dependencias, [origenId, destinoId]);
     this.exigirLoteDeLaCerda(origen!, madre);
+    if (origenId !== parto.instantanea().loteDeCriasId) await this.exigirDuenoDeLaCerda(origen!, madre);
     const { fecha, cabezas } = solicitud;
     const parId = await anotarPaso(
       operador,
@@ -97,6 +99,14 @@ export class RegistrarDesteteDeCamada {
     if (especie !== madre.instantanea().especie) throw new CamadaInvalida('El lote debe ser de cerdos.');
     if (localidadId !== madre.instantanea().localidadId)
       throw new CamadaInvalida('La cerda está en otra finca: pase los lechones a destetados desde el lote.');
+  }
+
+  /** El lote de la camada ya se revisó al nacer; otro lote de origen debe ser del mismo dueño que la cerda. */
+  private async exigirDuenoDeLaCerda(lote: Lote, madre: Animal): Promise<void> {
+    const deLaCerda = await this.dependencias.hato.historiales.propiedadVigente(madre.id.valor);
+    const { propiedad, propietarioId, propietario, porcentajePropio } = lote.instantanea();
+    if (deLaCerda && !mismoDueno(deLaCerda, { propiedad, propietarioId, propietario, porcentajePropio }))
+      throw new CamadaInvalida('El lote de donde salen debe tener el mismo dueño y porcentaje que la cerda.');
   }
 
   private async reintento(operador: Operador, solicitud: SolicitudDeDesteteDeCamada): Promise<string | null> {

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import { Lote } from '../../../dominio/lote.js';
+import { Lote, type DatosDeLote } from '../../../dominio/lote.js';
 import { altaDePrueba } from '../../../pruebas/altas-de-prueba.js';
 import { escenario, operador } from '../../../pruebas/escenario-de-reproduccion.js';
 import type { SolicitudDeDesteteDeCamada } from '../../dto/destete-de-camada.dto.js';
@@ -25,7 +25,7 @@ const destete = (cambios: Partial<SolicitudDeDesteteDeCamada> = {}): SolicitudDe
   ...cambios,
 });
 
-const loteDePrueba = () =>
+const loteDePrueba = (cambios: Partial<DatosDeLote> = {}) =>
   Lote.crear(Identificador.desde(operador.empresaId), {
     codigo: 'MAT-1',
     nombre: 'Maternidad',
@@ -38,6 +38,7 @@ const loteDePrueba = () =>
     gdpMetaKg: null,
     fechaObjetivo: null,
     observaciones: null,
+    ...cambios,
   });
 
 beforeEach(async () => {
@@ -86,6 +87,15 @@ describe('destetar la camada', () => {
     { cambios: { cabezas: 0 }, codigo: 'camada_invalida' },
   ])('rechaza $cambios', async ({ cambios, codigo }) => {
     await expect(destetar.ejecutar(operador, destete(cambios))).rejects.toMatchObject({ codigo });
+  });
+
+  it('rechaza sacar los lechones del lote de otro dueño', async () => {
+    const ajeno = loteDePrueba({ codigo: 'AJE-1', propiedad: 'de_tercero', propietario: 'Don Juan' });
+    await e.dependencias.lotes.agregar(ajeno);
+
+    await expect(destetar.ejecutar(operador, destete({ loteDeOrigenId: ajeno.id.valor }))).rejects.toThrow(
+      'mismo dueño',
+    );
   });
 
   it('con cero no toca el libro', async () => {

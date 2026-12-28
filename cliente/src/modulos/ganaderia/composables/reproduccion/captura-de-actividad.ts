@@ -16,7 +16,7 @@ import { datosDeDestete, desteteNuevo, type DatosDeDesteteDelAnimal } from './ed
 import { datosDeServicio, servicioNuevo, type HembraElegida } from './edicion-de-servicio';
 import { conErrores, type ResultadoDeEdicion } from './resultado-de-edicion';
 import { textoDeCantidad, type ActividadDeManga } from './actividades-de-manga';
-import { NOMBRES_DE_RESULTADO, NOMBRES_DE_TIPO_DE_SERVICIO } from './textos-de-reproduccion';
+import { admiteTipoDeServicio, NOMBRES_DE_RESULTADO, NOMBRES_DE_TIPO_DE_SERVICIO } from './textos-de-reproduccion';
 
 /** Lo que el operador llena para cada animal de la manga; solo cuenta lo de la actividad elegida. */
 export interface EdicionDeActividad {
@@ -65,7 +65,8 @@ export interface ContextoDeActividad {
 function envioDeServicio(e: EdicionDeActividad, c: ContextoDeActividad): ResultadoDeEdicion<EnvioDeActividad> {
   const edicion = {
     ...servicioNuevo(c.animal, c.responsable, c.fecha),
-    tipo: e.tipoDeServicio,
+    // La elección se conserva de un animal a otro: la que no vale para este vuelve a monta natural.
+    tipo: admiteTipoDeServicio(e.tipoDeServicio, c.animal.especie) ? e.tipoDeServicio : 'monta_natural',
     toroId: e.toroId,
     toroExterno: e.toroExterno,
   };

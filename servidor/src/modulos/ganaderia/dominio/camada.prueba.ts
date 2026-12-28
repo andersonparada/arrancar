@@ -30,6 +30,19 @@ describe('camada', () => {
     expect(() => exigirLoteDeLaCamada(sociedad, { ...sociedad, porcentajePropio: '40' })).toThrow(CamadaInvalida);
   });
 
+  it('con tercero registrado en ambos el dueño se compara por id; si a uno le falta, por nombre', () => {
+    const deTercero = { ...cerda, propiedad: 'de_tercero', propietario: 'Juan Pérez' };
+    const renombrado = { ...deTercero, propietario: 'Juan Pérez López' };
+
+    expect(() =>
+      exigirLoteDeLaCamada({ ...deTercero, propietarioId: 't1' }, { ...renombrado, propietarioId: 't1' }),
+    ).not.toThrow();
+    expect(() => exigirLoteDeLaCamada(deTercero, { ...deTercero, propietarioId: 't1' })).not.toThrow();
+    expect(() =>
+      exigirLoteDeLaCamada({ ...deTercero, propietarioId: 't1' }, { ...deTercero, propietarioId: 't2' }),
+    ).toThrow(CamadaInvalida);
+  });
+
   it('solo de momias se anota como aborto', () => {
     const momias = { tipo: 'normal' as const, criasVivas: 0, criasMuertas: 0, criasMomificadas: 3 };
 

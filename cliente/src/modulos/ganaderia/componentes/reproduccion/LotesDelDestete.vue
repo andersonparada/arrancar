@@ -6,13 +6,13 @@ import DetallePlegable from '@/modulos/core/componentes/DetallePlegable.vue';
 import { opcionesDeLotesPorCabezas } from '../../composables/cabezas/lotes-por-cabezas';
 import {
   destinosDelDestete,
-  origenesDelDestete,
   type EdicionDeDesteteDeCamada,
 } from '../../composables/reproduccion/edicion-de-destete-de-camada';
+import { origenesDelDestete, TEXTOS_DE_ORIGEN_QUE_FALTA } from '../../composables/reproduccion/origen-del-destete';
 
 /**
  * Dónde quedan los destetados (solo se pregunta si hay más de un lote) y, en «Más», de cuál salen y cuánto pesan. Si el
- * lote donde nacieron se cerró, de cuál salen se pregunta a la vista.
+ * lote donde nacieron no sirve de origen, de cuál salen se pregunta a la vista y se dice por qué.
  */
 const props = defineProps<{ errores: Record<string, string>; unidad: string }>();
 const edicion = defineModel<EdicionDeDesteteDeCamada>({ required: true });
@@ -21,18 +21,18 @@ const origenes = computed(() => opcionesDeLotesPorCabezas(origenesDelDestete(edi
 </script>
 
 <template>
-  <template v-if="edicion.origenCerrado">
+  <template v-if="edicion.origenFalta">
     <CampoSelector
       v-if="origenes.length"
       v-model="edicion.loteDeOrigenId"
       etiqueta="De qué lote salen"
-      ayuda="El lote donde nacieron ya está cerrado."
+      :ayuda="TEXTOS_DE_ORIGEN_QUE_FALTA[edicion.origenFalta]"
       :opciones="origenes"
       :error="errores.loteDeOrigenId"
     />
     <p v-else class="text-sm text-red-700 dark:text-red-400" role="alert">
-      El lote donde nacieron ya está cerrado y no hay otro lote de cerdos abierto. Si los lechones ya no están, escriba
-      0 y elija qué pasó.
+      {{ TEXTOS_DE_ORIGEN_QUE_FALTA[edicion.origenFalta] }} No hay otro lote de cerdos de su finca y dueño del que
+      puedan salir. Si los lechones ya no están, escriba 0 y elija qué pasó.
     </p>
   </template>
   <CampoSelector
@@ -45,7 +45,7 @@ const origenes = computed(() => opcionesDeLotesPorCabezas(origenesDelDestete(edi
   <p v-else-if="destinos.length" class="text-sm">{{ destinos[0]!.texto }}.</p>
   <DetallePlegable :abrir="!!props.errores.pesoTotalKg || !!props.errores.loteDeOrigenId">
     <summary class="min-h-11 cursor-pointer py-2 text-sm font-medium">
-      {{ edicion.origenCerrado ? 'Más: peso' : 'Más: peso y de qué lote salen' }}
+      {{ edicion.origenFalta ? 'Más: peso' : 'Más: peso y de qué lote salen' }}
     </summary>
     <div class="space-y-4 pt-2">
       <CampoTexto
@@ -56,7 +56,7 @@ const origenes = computed(() => opcionesDeLotesPorCabezas(origenesDelDestete(edi
         :error="errores.pesoTotalKg"
       />
       <CampoSelector
-        v-if="!edicion.origenCerrado && origenes.length > 1"
+        v-if="!edicion.origenFalta && origenes.length > 1"
         v-model="edicion.loteDeOrigenId"
         etiqueta="De qué lote salen"
         :opciones="origenes"

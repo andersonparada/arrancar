@@ -2,9 +2,10 @@ import type { DatosDeDesteteDeCamada, SinDestetados } from '../../servicios/cama
 import type { LoteEnLista } from '../../servicios/lotes.api';
 import { pesoEscritoEnKilos, type UnidadDePeso } from '../animales/conversion-de-peso';
 import { hoyEnIso } from '../animales/edicion-de-animal';
-import { destinosDePaso, lotesPorCabezas } from '../cabezas/lotes-por-cabezas';
+import { destinosDePaso } from '../cabezas/lotes-por-cabezas';
 import type { HembraElegida } from './edicion-de-servicio';
-import { loteUnico } from './lotes-de-camada';
+import type { FincaYDueno } from './lotes-de-camada';
+import { TEXTOS_DE_ORIGEN_QUE_FALTA, type OrigenFalta } from './origen-del-destete';
 import { conErrores, enteroEscrito, errorDeFecha, type ResultadoDeEdicion } from './resultado-de-edicion';
 
 /** La camada que se desteta. */
@@ -27,8 +28,10 @@ export interface EdicionDeDesteteDeCamada {
   loteDeOrigenId: string | null;
   loteDeDestinoId: string | null;
   lotes: LoteEnLista[];
-  /** El lote que recibió a los lechones ya no está abierto: hay que decir de cuál salen. */
-  origenCerrado: boolean;
+  /** La finca y el dueño de la cerda: limitan de qué lotes pueden salir. Nulo mientras no se conozcan. */
+  cerda: FincaYDueno | null;
+  /** Por qué no se ofrece el lote donde nacieron (entonces hay que decir de cuál salen); nulo si sí se ofrece. */
+  origenFalta: OrigenFalta | null;
   /** Los lechones que hoy hay en el lote de origen; `null` si no se sabe. */
   enElLote: number | null;
 }
@@ -43,7 +46,8 @@ export const desteteDeCamadaCerrado = (): EdicionDeDesteteDeCamada => ({
   loteDeOrigenId: null,
   loteDeDestinoId: null,
   lotes: [],
-  origenCerrado: false,
+  cerda: null,
+  origenFalta: null,
   enElLote: null,
 });
 
@@ -65,23 +69,6 @@ export const desteteDeCamadaNuevo = (
   loteDeOrigenId: camada.loteId,
   loteDeDestinoId: anterior?.loteDeDestinoId ?? camada.loteId,
 });
-
-/** De qué lotes pueden salir: los de cerdos por cabezas abiertos. */
-export const origenesDelDestete = ({ lotes }: Pick<EdicionDeDesteteDeCamada, 'lotes'>): LoteEnLista[] =>
-  lotesPorCabezas(lotes).filter((lote) => lote.especie === 'porcino');
-
-/**
- * Lo que cambia al llegar los lotes abiertos. Si el de la camada ya no está entre ellos, se propone el único que haya
- * (o ninguno, para que se elija).
- */
-export function alTraerLosLotes(edicion: EdicionDeDesteteDeCamada, lotes: LoteEnLista[]) {
-  const { camada, loteDeOrigenId, loteDeDestinoId } = edicion;
-  const abierto = (id: string | null) => lotes.some((lote) => lote.id === id);
-  if (!camada || abierto(camada.loteId)) return { lotes, origenCerrado: false, loteDeOrigenId, loteDeDestinoId };
-  const origen = loteUnico(origenesDelDestete({ lotes }));
-  const destino = abierto(loteDeDestinoId) ? loteDeDestinoId : origen;
-  return { lotes, origenCerrado: true, loteDeOrigenId: origen, loteDeDestinoId: destino };
-}
 
 /** A qué lotes pueden pasar: el propio («quedan en el mismo lote») y los de la misma finca y dueño. */
 export function destinosDelDestete({ lotes, loteDeOrigenId }: EdicionDeDesteteDeCamada) {
@@ -107,9 +94,19 @@ function pesoDelDestete({ pesoTotalKg, cabezas }: EdicionDeDesteteDeCamada, unid
   return pesoEscritoEnKilos(pesoTotalKg, unidad) ?? Number.NaN;
 }
 
-/** Con lechones y el lote de la camada cerrado, sin haber elegido otro. */
-const faltaElOrigen = ({ origenCerrado, loteDeOrigenId }: EdicionDeDesteteDeCamada, cabezas: number | null): boolean =>
-  cabezas !== 0 && origenCerrado && !loteDeOrigenId;
+/** Con lechones y sin el lote de la camada, sin haber elegido otro. */
+const faltaElOrigen = ({ origenFalta, loteDeOrigenId }: EdicionDeDesteteDeCamada, cabezas: number | null): boolean =>
+  cabezas !== 0 && origenFalta !== null && !loteDeOrigenId;
+
+/** Al cerrar con «Murieron todos», si el lote aún tiene lechones hay que anotar sus muertes; vacío si no aplica. */
+export function avisoDeLechonesSinMuerte(edicion: EdicionDeDesteteDeCamada): string {
+  const { cabezas, sinDestetados, enElLote, lotes, loteDeOrigenId } = edicion;
+  if (!pideMotivo(cabezas) || sinDestetados !== 'murieron' || !enElLote) return '';
+  const nombre = lotes.find((lote) => lote.id === loteDeOrigenId)?.nombre;
+  const lechones = enElLote === 1 ? '1 lechón' : `${enElLote} lechones`;
+  const lote = nombre ? `El lote «${nombre}»` : 'El lote';
+  return `${lote} aún tiene ${lechones}: anote las muertes si son de esta camada. El destete no los saca del lote.`;
+}
 
 function erroresDelDestete(edicion: EdicionDeDesteteDeCamada, unidad: UnidadDePeso, hoy: string) {
   const errores: Record<string, string> = {};
@@ -121,7 +118,7 @@ function erroresDelDestete(edicion: EdicionDeDesteteDeCamada, unidad: UnidadDePe
   if (cabezas === 0 && !edicion.sinDestetados)
     errores.sinDestetados = 'Elija si murieron todos o si ya los vendió o los pasó.';
   if (faltaElOrigen(edicion, cabezas))
-    errores.loteDeOrigenId = 'Elija de qué lote salen: donde nacieron ya está cerrado.';
+    errores.loteDeOrigenId = `Elija de qué lote salen. ${TEXTOS_DE_ORIGEN_QUE_FALTA[edicion.origenFalta!]}`;
   if (Number.isNaN(pesoDelDestete(edicion, unidad)))
     errores.pesoTotalKg = 'Escriba el peso como un número mayor que cero, con hasta 2 decimales, o déjelo vacío.';
   return errores;

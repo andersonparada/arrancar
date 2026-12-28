@@ -93,6 +93,7 @@ async function eliminar(): Promise<void> {
         :animal-id="animalId"
         :rotulo="tituloDeAnimal(ficha)"
         :especie="ficha.especie"
+        @cambio="f.recargar"
       />
       <PestanaDeSanidad v-else-if="pestana === 'sanidad'" :animal-id="animalId" :especie="ficha.especie" />
       <PestanaDeLeche v-else :animal-id="animalId" />

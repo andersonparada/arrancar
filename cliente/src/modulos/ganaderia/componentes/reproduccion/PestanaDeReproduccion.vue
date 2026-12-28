@@ -25,8 +25,9 @@ import VentanasDeReproduccion from './VentanasDeReproduccion.vue';
  * son de la camada.
  */
 const props = defineProps<{ animalId: string; rotulo: string; especie: Especie }>();
+const emit = defineEmits<{ cambio: [] }>();
 const esCerda = tiene(props.especie, 'camadas');
-const r = usarReproduccionDeLaHembra(props.animalId, esCerda);
+const r = usarReproduccionDeLaHembra(props.animalId, esCerda, () => emit('cambio'));
 const anulacion = reactive(r.anulacion);
 const destete = reactive(r.anulacionDeDestete);
 const hembra = { id: props.animalId, rotulo: props.rotulo, especie: props.especie };

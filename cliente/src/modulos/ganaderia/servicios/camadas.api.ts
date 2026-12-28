@@ -59,6 +59,8 @@ export interface DesteteDeCamadaRegistrado {
 export interface CifrasDeLaCerda {
   nacidosVivos: number;
   destetados: number | null;
+  /** Los nacidos vivos de las camadas que suman `destetados`: solo contra estos se comparan. */
+  nacidosVivosDeLasDestetadas: number | null;
   diasDeDesteteAServicio: number | null;
   camadas: {
     partoId: string;

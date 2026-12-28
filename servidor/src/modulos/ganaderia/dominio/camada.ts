@@ -1,7 +1,7 @@
 import { diasEntre } from './edad.js';
 import { CamadaInvalida } from './errores-de-reproduccion.js';
 import { pareCamada, type Especie } from './especies.js';
-import type { DatosDePropiedad } from './propiedad.js';
+import { mismoDueno, type DatosDePropiedad } from './propiedad.js';
 
 /** Lo que se dice de una camada además del parto: a qué lote van los nacidos vivos y cuánto pesan juntos. */
 export interface DatosDeCamada {
@@ -29,14 +29,6 @@ export function exigirDatosDeCamada({ criasVivas, loteId, pesoTotalKg }: DatosDe
   if (pesoTotalKg !== null && !(Number(pesoTotalKg) > 0))
     throw new CamadaInvalida('El peso de la camada debe ser mayor que cero.');
 }
-
-const porcentaje = (valor: string | null): number => Number(valor ?? 0);
-
-const mismoDueno = (a: DuenoYFinca, b: DuenoYFinca): boolean =>
-  a.propiedad === b.propiedad &&
-  a.propietarioId === b.propietarioId &&
-  a.propietario === b.propietario &&
-  porcentaje(a.porcentajePropio) === porcentaje(b.porcentajePropio);
 
 /**
  * El lote de los lechones es de la especie de la madre, de su finca y del mismo dueño y porcentaje: así no se mezcla

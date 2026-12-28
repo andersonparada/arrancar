@@ -1,5 +1,5 @@
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import type { DesteteDeCamada } from '../../servicios/camadas.api';
+import type { CifrasDeLaCerda, DesteteDeCamada } from '../../servicios/camadas.api';
 import type { Parto, ReproduccionDeLaHembra } from '../../servicios/reproduccion.api';
 import type { CamadaElegida } from './edicion-de-destete-de-camada';
 import type { HembraElegida } from './edicion-de-servicio';
@@ -41,6 +41,31 @@ export function camadasDeLaCerda({ partos, destetesDeCamada }: ReproduccionDeLaH
       const porDestetar = parto.estado === 'vigente' && !!parto.loteDeCriasId && !destete;
       return { parto, destete, porDestetar };
     });
+}
+
+export interface CifraDeCerda {
+  texto: string;
+  valor: string;
+  nota?: string;
+}
+
+/** Los destetados van contra los nacidos de sus mismas camadas: la que aún mama no es mortalidad. */
+function cifraDeDestetados(cifras: CifrasDeLaCerda): CifraDeCerda | null {
+  const { destetados, nacidosVivos, nacidosVivosDeLasDestetadas: deEllas } = cifras;
+  if (destetados === null || deEllas === null) return null;
+  const nota = deEllas === nacidosVivos ? undefined : 'Solo camadas con destete anotado.';
+  return { texto: 'Destetados', valor: `${destetados} de ${deEllas}`, nota };
+}
+
+/** Las tres cifras de la ficha; la que no tiene dato no se muestra. */
+export function cifrasParaMostrar(cifras: CifrasDeLaCerda | null | undefined): CifraDeCerda[] {
+  if (!cifras?.camadas.length) return [];
+  const dias = cifras.diasDeDesteteAServicio;
+  return [
+    { texto: 'Nacidos vivos', valor: String(cifras.nacidosVivos) },
+    cifraDeDestetados(cifras),
+    dias === null ? null : { texto: 'Días de destete a servicio', valor: String(dias) },
+  ].filter((cifra): cifra is CifraDeCerda => cifra !== null);
 }
 
 /** La camada más reciente que sigue sin destete, para el botón «Destetar» de la ficha. */

@@ -119,7 +119,7 @@ export const CATALOGO_DE_ESPECIES: Readonly<Record<Especie, DefinicionDeEspecie>
     pastorea: false,
     destinoDeLasCrias: 'lote',
     diasDeGestacion: 114,
-    diasDeDestete: 21,
+    diasDeDestete: 28,
     diasMinimosEntrePartos: 135,
     diasParaDiagnostico: 25,
     criasMaximasPorParto: 25,

@@ -2,17 +2,25 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { LoteEnLista } from '../../servicios/lotes.api';
 import type { ReproduccionDeLaHembra } from '../../servicios/reproduccion.api';
-import { camadaPorDestetar, detalleDeCamada, textoDelDestete } from './detalles-de-camada';
+import { camadaPorDestetar, cifrasParaMostrar, detalleDeCamada, textoDelDestete } from './detalles-de-camada';
 import { camadaNueva, datosDeCamada, type EdicionDeCamada } from './edicion-de-camada';
 import {
-  alTraerLosLotes,
+  avisoDeLechonesSinMuerte,
   datosDeDesteteDeCamada,
   desteteDeCamadaNuevo,
   destinosDelDestete,
   resumenDelDestete,
   type EdicionDeDesteteDeCamada,
 } from './edicion-de-destete-de-camada';
-import { loteUnico, lotesParaLaCamada, loteParaLosLechones, type FincaYDueno } from './lotes-de-camada';
+import {
+  fincaYDuenoDelLote,
+  loteUnico,
+  lotesParaLaCamada,
+  loteParaLosLechones,
+  type FincaYDueno,
+} from './lotes-de-camada';
+import { alTraerLosLotes, origenesDelDestete } from './origen-del-destete';
+import { opcionesDeTipoDeServicio } from './textos-de-reproduccion';
 
 const HOY = '2026-05-25';
 const cerda = { id: 'c1', rotulo: 'C-12' };
@@ -126,16 +134,13 @@ describe('destete de una camada', () => {
   });
 });
 
-describe('destete cuando el lote donde nacieron ya se cerró', () => {
-  const alTraer = (ids: string[], cambios: Partial<EdicionDeDesteteDeCamada> = {}) => {
-    const edicion = destete({ cabezas: '10', ...cambios });
-    return {
-      ...edicion,
-      ...alTraerLosLotes(
-        edicion,
-        ids.map((id) => lote(id)),
-      ),
-    };
+const CERDA_DEL_LOTE = fincaYDuenoDelLote(lote('a'));
+
+describe('destete cuando el lote donde nacieron no sale', () => {
+  const alTraer = (ids: string[], falta: 'cerrado' | 'sin_acceso' | null = ids.includes('a') ? null : 'cerrado') => {
+    const edicion = destete({ cabezas: '10' });
+    const traido = { lotes: ids.map((id) => lote(id)), cerda: CERDA_DEL_LOTE, falta };
+    return { ...edicion, ...alTraerLosLotes(edicion, traido) };
   };
 
   it('propone el único lote de cerdos que haya, como origen y destino', () => {
@@ -146,13 +151,82 @@ describe('destete cuando el lote donde nacieron ya se cerró', () => {
 
   it('con varios pide elegirlo y no anuncia destino', () => {
     const edicion = alTraer(['b', 'c']);
-    expect(edicion).toMatchObject({ origenCerrado: true, loteDeOrigenId: null });
+    expect(edicion).toMatchObject({ origenFalta: 'cerrado', loteDeOrigenId: null });
     expect(datosDeDesteteDeCamada(edicion, contexto)).toHaveProperty('errores.loteDeOrigenId');
     expect(resumenDelDestete(edicion)).toBe('');
   });
 
+  it('si no lo puede ver, no dice que está cerrado ni propone otro', () => {
+    const edicion = alTraer(['b'], 'sin_acceso');
+    expect(edicion).toMatchObject({ origenFalta: 'sin_acceso', loteDeOrigenId: null });
+    const { errores } = datosDeDesteteDeCamada(edicion, contexto) as { errores: Record<string, string> };
+    expect(errores.loteDeOrigenId).toContain('No tiene acceso');
+    expect(errores.loteDeOrigenId).not.toContain('cerrado');
+  });
+
+  it('con el lote abierto en otra finca que la cerda, no dice que está cerrado ni propone otro', () => {
+    const inicial = destete({ cabezas: '10' });
+    const traido = {
+      lotes: [lote('a'), lote('b', { localidadId: 'finca-b' })],
+      cerda: { ...CERDA_DEL_LOTE, localidadId: 'finca-b' },
+      falta: null,
+    };
+    const edicion = { ...inicial, ...alTraerLosLotes(inicial, traido) };
+    expect(edicion).toMatchObject({ origenFalta: 'otra_finca', loteDeOrigenId: null });
+    expect(origenesDelDestete(edicion).map((l) => l.id)).toEqual(['b']);
+    const { errores } = datosDeDesteteDeCamada(edicion, contexto) as { errores: Record<string, string> };
+    expect(errores.loteDeOrigenId).toContain('en otra finca');
+    expect(errores.loteDeOrigenId).not.toContain('cerrado');
+    expect(resumenDelDestete(edicion)).toBe('');
+  });
+
   it('con el lote de la camada abierto no cambia nada', () => {
-    expect(alTraer(['a', 'b'])).toMatchObject({ origenCerrado: false, loteDeOrigenId: 'a', loteDeDestinoId: 'a' });
+    expect(alTraer(['a', 'b'])).toMatchObject({ origenFalta: null, loteDeOrigenId: 'a', loteDeDestinoId: 'a' });
+  });
+});
+
+describe('de qué lotes pueden salir', () => {
+  const lotes = [
+    lote('a'),
+    lote('b'),
+    lote('x', { localidadId: 'otra' }),
+    lote('t', { propiedad: 'de_tercero', propietario: 'Don Juan' }),
+  ];
+  const ids = (cerda: typeof CERDA_DEL_LOTE | null) =>
+    origenesDelDestete({ lotes, cerda, camada: CAMADA }).map((l) => l.id);
+
+  it('solo los de la finca y el dueño de la cerda; sin conocerla, el de la camada', () => {
+    expect(ids(CERDA_DEL_LOTE)).toEqual(['a', 'b']);
+    expect(ids(null)).toEqual(['a']);
+  });
+
+  it('avisa de los lechones que quedan en el libro al cerrar con «Murieron todos»', () => {
+    const cierre = destete({ cabezas: '0', sinDestetados: 'murieron', enElLote: 3 });
+    expect(avisoDeLechonesSinMuerte(cierre)).toContain('El lote «Lote a» aún tiene 3 lechones: anote las muertes');
+    expect(avisoDeLechonesSinMuerte({ ...cierre, enElLote: 0 })).toBe('');
+    expect(avisoDeLechonesSinMuerte({ ...cierre, sinDestetados: 'vendidos_o_pasados' })).toBe('');
+  });
+});
+
+describe('las cifras de la cerda en su ficha', () => {
+  const cifras = {
+    nacidosVivos: 23,
+    destetados: 10,
+    nacidosVivosDeLasDestetadas: 12,
+    diasDeDesteteAServicio: null,
+    camadas: [{} as never],
+  };
+
+  it('pone los destetados contra los nacidos de sus camadas', () => {
+    expect(cifrasParaMostrar(cifras)).toEqual([
+      { texto: 'Nacidos vivos', valor: '23' },
+      { texto: 'Destetados', valor: '10 de 12', nota: 'Solo camadas con destete anotado.' },
+    ]);
+  });
+
+  it('a una cerda no se le ofrece transferencia de embrión', () => {
+    expect(opcionesDeTipoDeServicio('porcino').map((o) => o.valor)).toEqual(['monta_natural', 'inseminacion']);
+    expect(opcionesDeTipoDeServicio('bovino')).toHaveLength(3);
   });
 });
 

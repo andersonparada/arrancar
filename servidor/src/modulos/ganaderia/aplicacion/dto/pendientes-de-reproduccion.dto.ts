@@ -11,7 +11,7 @@ export interface HembraConEventos {
   servicios: string[];
   diagnosticos: { fecha: string; resultado: ResultadoDeDiagnostico; fechaProbableDeParto: string | null }[];
   /** Solo los vigentes. */
-  partos: { fecha: string; tipo: TipoDeParto; criasVivas?: number }[];
+  partos: { id: string; fecha: string; tipo: TipoDeParto; criasVivas?: number }[];
   lactancias: { desde: string; hasta: string | null; motivoDeCierre: string | null }[];
   /** Los destetes de camada vigentes (cerdas). */
   destetes: { partoId: string; fecha: string }[];

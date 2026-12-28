@@ -54,14 +54,32 @@ export function categoriaUnica(saldos: readonly { categoria: string; cabezas: nu
   return conCabezas.length === 1 ? conCabezas[0]!.categoria : null;
 }
 
+/** Lo que dice de quién son unas cabezas. */
+export interface DuenoDeCabezas {
+  propiedad?: string | null;
+  propietarioId?: string | null;
+  propietario?: string | null;
+  porcentajePropio?: string | null;
+}
+
+/** Con tercero registrado en ambos, por su id; si a uno le falta, por el nombre. */
+const mismoTercero = (a: DuenoDeCabezas, b: DuenoDeCabezas): boolean =>
+  a.propietarioId && b.propietarioId
+    ? a.propietarioId === b.propietarioId
+    : (a.propietario ?? null) === (b.propietario ?? null);
+
+/** Mismo dueño y porcentaje: con tercero registrado en ambos se comparan los ids; si a uno le falta, el nombre. */
+export function mismoDueno(a: DuenoDeCabezas, b: DuenoDeCabezas): boolean {
+  return (
+    (a.propiedad ?? 'propio') === (b.propiedad ?? 'propio') &&
+    mismoTercero(a, b) &&
+    Number(a.porcentajePropio ?? 0) === Number(b.porcentajePropio ?? 0)
+  );
+}
+
 /** Los lotes que pueden recibir cabezas de otro: misma finca, especie y dueño. El propio va primero (otra categoría). */
 export function destinosDePaso(origen: Lote, lotes: readonly Lote[]): Lote[] {
-  const mismoDueno = (lote: Lote) =>
-    lote.propiedad === origen.propiedad &&
-    lote.propietarioId === origen.propietarioId &&
-    lote.propietario === origen.propietario &&
-    Number(lote.porcentajePropio) === Number(origen.porcentajePropio);
   return lotesPorCabezas(lotes)
-    .filter((l) => l.localidadId === origen.localidadId && l.especie === origen.especie && mismoDueno(l))
+    .filter((l) => l.localidadId === origen.localidadId && l.especie === origen.especie && mismoDueno(l, origen))
     .sort((a, b) => Number(b.id === origen.id) - Number(a.id === origen.id));
 }
