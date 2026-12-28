@@ -3,14 +3,19 @@ import { fechaDelRecibo, type Boleta, type FilaDeBoleta } from '../../aplicacion
 import type { EmpresaParaImprimir, PlanillaParaImprimir } from '../../aplicacion/dto/impresion.dto.js';
 import type { PincelDelPdf } from '../../../core/impresion/pdf/pincel-del-pdf.js';
 import { ddmmaaaaConBarras, MARCA_DE_PROYECTO, nitConGuion } from '../../aplicacion/impresion/marcas-del-impreso.js';
-import { dibujarLoTrabajado } from './detalle-en-la-boleta.js';
+import { dibujarLoTrabajado, type HojaEnCurso } from './detalle-en-la-boleta.js';
+import { dibujarMarcaDeAgua } from './marca-de-agua-de-la-boleta.js';
+import { dibujarNotasYFirma } from './pie-de-la-boleta.js';
+import { escribirRenglones } from './renglones-del-pdf.js';
 
 /** Carta vertical, en puntos. */
 export const TAMANO_DE_BOLETA: [number, number] = [612, 792];
 const MARGEN = 40;
 const ANCHO = TAMANO_DE_BOLETA[0] - 2 * MARGEN;
-const LIMITE_INFERIOR = 690;
+const LIMITE_INFERIOR = 752;
 const ALTO_DE_FILA = 14;
+/** Cuánto baja cada renglón de más de un texto que no cabe en uno. */
+const RENGLON = 11;
 const COLUMNA_DEL_DETALLE = 250;
 const COLUMNA_DEL_MONTO = ANCHO - 90;
 
@@ -47,23 +52,20 @@ export class HojaDeBoleta {
     this.seccion('Descuentos', this.datos.boleta.descuentos);
     this.seccion('Aportes de la empresa (no se descuentan al trabajador)', this.datos.boleta.aportes);
     this.totales();
-    this.notas();
-    this.firma();
+    this.pie();
   }
 
-  /** El formato es del recibo de pago; la constancia (la que trae título) se reimprime como se emitió. */
+  /** El formato es del recibo y de la constancia vigente; las versiones anteriores de esta se reimprimen como se emitieron. */
   private comoSeEscribe(valor: string, formato: (valor: string) => string): string {
-    return this.datos.titulo === undefined ? formato(valor) : valor;
+    return this.datos.titulo === undefined || this.datos.boleta.fechasEscritas ? formato(valor) : valor;
   }
 
   private paginaNueva(): void {
     const { pincel, datos } = this;
     pincel.documento.addPage();
-    if (datos.vistaPrevia) this.marcaDeAgua();
-    const { empresa, planilla, boleta, rotulo } = datos;
-    pincel.texto(empresa.nombre, { x: MARGEN, y: MARGEN, ancho: 330 }, { tamano: 12, negrita: true, maximo: 100 });
-    const nit = empresa.nit === null ? 'sin NIT' : this.comoSeEscribe(empresa.nit, nitConGuion);
-    pincel.texto(`NIT: ${nit}`, { x: MARGEN, y: MARGEN + 16, ancho: 330 }, { tamano: 8 });
+    if (datos.vistaPrevia) dibujarMarcaDeAgua(pincel, TAMANO_DE_BOLETA);
+    const { planilla, boleta } = datos;
+    const extraDeLaEmpresa = this.empresa();
     const derecha = { x: MARGEN + 330, ancho: ANCHO - 330 };
     pincel.texto(
       datos.titulo ?? 'RECIBO DE PAGO',
@@ -72,10 +74,31 @@ export class HojaDeBoleta {
     );
     const numero = `No. ${boleta.numero} · Planilla ${numeroConAnio(planilla.numero, planilla.anio)}`;
     pincel.texto(numero, { ...derecha, y: MARGEN + 16 }, { tamano: 8, alinear: 'right' });
-    pincel.texto(rotulo, { ...derecha, y: MARGEN + 28 }, { tamano: 8, negrita: true, alinear: 'right' });
-    pincel.linea({ x: MARGEN, y: MARGEN + 44 }, ANCHO, 1);
-    this.y = MARGEN + 54;
+    const extra = Math.max(extraDeLaEmpresa, this.rotulo({ ...derecha, y: MARGEN + 28 }));
+    pincel.linea({ x: MARGEN, y: MARGEN + 44 + extra }, ANCHO, 1);
+    this.y = MARGEN + 54 + extra;
     if (datos.vistaPrevia) this.avisoDeVistaPrevia();
+  }
+
+  /** «Original», «Copia…» o la reimpresión con su fecha, entero; devuelve lo que bajó por no caber en un renglón. */
+  private rotulo(caja: { x: number; y: number; ancho: number }): number {
+    const estilo = { tamano: 8, negrita: true, alinear: 'right' as const };
+    const renglones = this.pincel.parrafo(this.datos.rotulo, caja.ancho, estilo);
+    escribirRenglones(this.pincel, renglones, { ...caja, estilo, paso: RENGLON });
+    return RENGLON * (renglones.length - 1);
+  }
+
+  /** El nombre entero del patrono y su NIT; devuelve lo que el nombre bajó por ocupar más de un renglón. */
+  private empresa(): number {
+    const { pincel } = this;
+    const { empresa } = this.datos;
+    const estilo = { tamano: 12, negrita: true };
+    const nombres = pincel.parrafo(empresa.nombre, 320, estilo);
+    escribirRenglones(pincel, nombres, { x: MARGEN, y: MARGEN, ancho: 330, estilo, paso: 15 });
+    const extra = 15 * (nombres.length - 1);
+    const nit = empresa.nit === null ? 'sin NIT' : this.comoSeEscribe(empresa.nit, nitConGuion);
+    pincel.texto(`NIT: ${nit}`, { x: MARGEN, y: MARGEN + 16 + extra, ancho: 330 }, { tamano: 8 });
+    return extra;
   }
 
   private avisoDeVistaPrevia(): void {
@@ -85,25 +108,6 @@ export class HojaDeBoleta {
       { tamano: 9, negrita: true, color: '#B00020' },
     );
     this.y += ALTO_DE_FILA;
-  }
-
-  /** La marca diagonal que cruza toda la hoja de un proyecto; se dibuja primero y el contenido queda encima. */
-  private marcaDeAgua(): void {
-    const { documento } = this.pincel;
-    const [ancho, alto] = TAMANO_DE_BOLETA;
-    documento.save();
-    documento.opacity(0.16).rotate(-35, { origin: [ancho / 2, alto / 2] });
-    this.pincel.texto(
-      'PROYECTO',
-      { x: 0, y: alto / 2 - 60, ancho },
-      { tamano: 96, negrita: true, alinear: 'center', color: '#B00020' },
-    );
-    this.pincel.texto(
-      MARCA_DE_PROYECTO,
-      { x: 0, y: alto / 2 + 50, ancho },
-      { tamano: 17, negrita: true, alinear: 'center', color: '#B00020', maximo: 100 },
-    );
-    documento.restore();
   }
 
   private persona(): void {
@@ -124,14 +128,21 @@ export class HojaDeBoleta {
 
   private par(rotulo: string, valor: string): void {
     this.pincel.texto(rotulo, { x: MARGEN, y: this.y, ancho: 90 }, { tamano: 9, negrita: true });
-    this.pincel.texto(valor, { x: MARGEN + 95, y: this.y, ancho: ANCHO - 95 }, { tamano: 9, maximo: 120 });
-    this.y += ALTO_DE_FILA - 2;
+    const estilo = { tamano: 9, maximo: 400 };
+    const renglones = this.pincel.parrafo(valor, ANCHO - 95, estilo);
+    escribirRenglones(this.pincel, renglones, { x: MARGEN + 95, y: this.y, ancho: ANCHO - 95, estilo, paso: RENGLON });
+    this.y += ALTO_DE_FILA - 2 + RENGLON * (renglones.length - 1);
   }
 
   private detalle(): void {
     const { trabajado } = this.datos.boleta;
     if (trabajado === undefined) return;
-    this.y = dibujarLoTrabajado(trabajado, {
+    this.y = dibujarLoTrabajado(trabajado, this.enCurso());
+  }
+
+  /** Lo que otra pieza necesita para seguir dibujando en esta hoja. */
+  private enCurso(): HojaEnCurso {
+    return {
       pincel: this.pincel,
       margen: MARGEN,
       y: this.y,
@@ -140,7 +151,7 @@ export class HojaDeBoleta {
         this.asegurar(alto);
         return this.y;
       },
-    });
+    };
   }
 
   private seccion(titulo: string, filas: FilaDeBoleta[]): void {
@@ -154,24 +165,35 @@ export class HojaDeBoleta {
   }
 
   private fila(fila: FilaDeBoleta): void {
-    this.asegurar(ALTO_DE_FILA);
-    const { pincel, y } = this;
-    pincel.texto(fila.descripcion, { x: MARGEN, y, ancho: COLUMNA_DEL_DETALLE - 10 }, { tamano: 9, maximo: 60 });
-    pincel.texto(fila.detalle, { x: MARGEN + COLUMNA_DEL_DETALLE, y, ancho: 150 }, { tamano: 8, color: '#555555' });
+    const { pincel } = this;
+    const nombre = { tamano: 9 };
+    const cuenta = { tamano: 8, color: '#555555' };
+    const nombres = pincel.parrafo(fila.descripcion, COLUMNA_DEL_DETALLE - 10, nombre);
+    const cuentas = pincel.parrafo(fila.detalle, 150, cuenta);
+    const extra = RENGLON * (Math.max(nombres.length, cuentas.length, 1) - 1);
+    this.asegurar(ALTO_DE_FILA + extra);
+    const { y } = this;
+    const izquierda = { x: MARGEN, y, ancho: COLUMNA_DEL_DETALLE - 10, estilo: nombre, paso: RENGLON };
+    escribirRenglones(pincel, nombres, izquierda);
+    const centro = { x: MARGEN + COLUMNA_DEL_DETALLE, y, ancho: 150, estilo: cuenta, paso: RENGLON };
+    escribirRenglones(pincel, cuentas, centro);
     pincel.texto(
       fila.monto,
       { x: MARGEN + COLUMNA_DEL_MONTO, y, ancho: 90 },
       { tamano: 9, alinear: 'right', numero: true },
     );
-    this.y += ALTO_DE_FILA;
+    this.y += ALTO_DE_FILA + extra;
     if (fila.nota !== undefined) this.nota(fila.nota);
   }
 
   private nota(texto: string): void {
-    this.asegurar(ALTO_DE_FILA);
-    const caja = { x: MARGEN + 10, y: this.y - 3, ancho: ANCHO - 10 };
-    this.pincel.texto(texto, caja, { tamano: 8, maximo: 200, color: '#555555' });
-    this.y += ALTO_DE_FILA - 4;
+    const estilo = { tamano: 8, color: '#555555' };
+    const renglones = this.pincel.parrafo(texto, ANCHO - 10, estilo);
+    const paso = ALTO_DE_FILA - 4;
+    this.asegurar(ALTO_DE_FILA + paso * (renglones.length - 1));
+    const caja = { x: MARGEN + 10, y: this.y - 3, ancho: ANCHO - 10, estilo, paso };
+    escribirRenglones(this.pincel, renglones, caja);
+    this.y += paso * renglones.length;
   }
 
   private totales(): void {
@@ -195,24 +217,9 @@ export class HojaDeBoleta {
     this.y += ALTO_DE_FILA + (negrita ? 2 : 0);
   }
 
-  private notas(): void {
-    for (const nota of this.datos.boleta.notas) {
-      this.asegurar(ALTO_DE_FILA);
-      this.pincel.texto(nota, { x: MARGEN, y: this.y, ancho: ANCHO }, { tamano: 8, maximo: 160, color: '#444444' });
-      this.y += ALTO_DE_FILA - 2;
-    }
-  }
-
-  private firma(): void {
-    this.asegurar(90);
-    this.y += 20;
-    this.pincel.texto(this.datos.leyenda, { x: MARGEN, y: this.y, ancho: ANCHO }, { tamano: 8, maximo: 300 });
-    const y = this.y + 52;
-    this.pincel.linea({ x: MARGEN, y }, 220, 0.6);
-    this.pincel.linea({ x: MARGEN + 300, y }, 130, 0.6);
-    this.pincel.texto('Firma o huella del trabajador', { x: MARGEN, y: y + 3, ancho: 220 }, { tamano: 8 });
-    this.pincel.texto('Fecha', { x: MARGEN + 300, y: y + 3, ancho: 130 }, { tamano: 8 });
-    this.y = y + 20;
+  private pie(): void {
+    const { boleta, leyenda } = this.datos;
+    this.y = dibujarNotasYFirma({ notas: boleta.notas, leyenda, ancho: ANCHO }, this.enCurso());
   }
 
   /** Si el alto pedido no cabe en lo que queda de la página, sigue en otra. */

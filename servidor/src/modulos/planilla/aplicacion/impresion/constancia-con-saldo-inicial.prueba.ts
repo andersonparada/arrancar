@@ -3,7 +3,8 @@ import { reciboDePrueba } from '../../pruebas/dobles-de-impresion.js';
 import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
 import { armarConstancia } from './constancia-de-liquidacion.js';
 
-const DATOS = { fechaDeFin: '2026-03-06', ordinaria: null };
+/** Las palabras de la versión 3, con las que se reimprime lo emitido antes de QA-10. */
+const DATOS = { fechaDeFin: '2026-03-06', ordinaria: null, version: 3 };
 
 const computo = {
   reciboId: 'r1',

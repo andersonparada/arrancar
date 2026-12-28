@@ -34,6 +34,8 @@ export interface ComputoDeFiniquitoDto {
   diasDelSaldoInicial: string | null;
   /** Los días que el saldo inicial declaraba ya gozados por adelantado; `null` si no los hubo. */
   diasACuentaDelSaldoInicial: string | null;
+  /** En las vacaciones, los días que se pagan; `null` en aguinaldo y Bono 14. */
+  diasPagados: string | null;
   /** Los días suspendidos que se sacaron del promedio; `null` si no hubo o no se corrigió. */
   diasSuspendidos: number | null;
   /** De cuántos días de relación salieron los suspendidos; `null` cuando lo anterior lo es. */

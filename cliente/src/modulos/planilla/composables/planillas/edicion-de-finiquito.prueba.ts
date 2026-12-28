@@ -33,6 +33,7 @@ const computo = (extra: Partial<ComputoDeFiniquito> = {}): ComputoDeFiniquito =>
   diasGozados: null,
   diasPendientesIniciales: null,
   diasACuentaDelSaldoInicial: null,
+  diasPagados: null,
   calculado: '1330.00',
   yaPagado: '0.00',
   yaPagadoPorCondicion: '0.00',
@@ -158,5 +159,24 @@ describe('cómputo del finiquito', () => {
     expect(filas).toEqual(
       expect.arrayContaining(['Días de derecho', 'Días gozados', 'Días pendientes del saldo inicial']),
     );
+  });
+
+  it('en las vacaciones dice los días que se pagan y lo adelantado no queda bajo los pendientes', () => {
+    const filas = filasDelComputo(
+      computo({
+        prestacion: 'vacaciones',
+        diasGozados: '5.00',
+        diasDelSaldoInicial: '3.00',
+        diasACuentaDelSaldoInicial: '5.00',
+        diasPagados: '7.04',
+      }),
+    ).map((f) => f.etiqueta);
+    const desde = filas.indexOf('Días gozados');
+    expect(filas.slice(desde, desde + 4)).toEqual([
+      'Días gozados',
+      'Gozados por adelantado, según el saldo inicial',
+      'Días pendientes del saldo inicial',
+      'Días que se pagan',
+    ]);
   });
 });

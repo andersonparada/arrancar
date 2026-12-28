@@ -1,6 +1,7 @@
 import type {
   DatosDelPdfDeRecibos,
   LineaImprimible,
+  PlanillaCitada,
   PoliticaDeImpresion,
   DetalleDeNovedad,
   ReciboImprimible,
@@ -121,6 +122,11 @@ export function reciboDePrueba(cambios: Partial<ReciboImprimible> = {}): ReciboI
 export class RecibosParaImprimirEnMemoria implements ConsultasParaImprimir {
   constructor(public recibosGuardados: ReciboImprimible[] = []) {}
   detalle: DetalleDeNovedad[] = [];
+  pagaron: PlanillaCitada[] = [];
+
+  async planillasQuePagaron(): Promise<PlanillaCitada[]> {
+    return this.pagaron;
+  }
 
   async detalleDeNovedades(ids: string[]): Promise<DetalleDeNovedad[]> {
     return this.detalle.filter(({ novedadId }) => ids.includes(novedadId));

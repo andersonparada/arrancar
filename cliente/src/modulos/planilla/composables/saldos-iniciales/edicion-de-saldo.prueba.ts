@@ -65,4 +65,17 @@ describe('edición del saldo inicial', () => {
     const errores = erroresDeSaldo(edicion);
     expect(Object.keys(errores).sort()).toEqual(['isrRetenidoEnElAnio', 'provisionAguinaldo']);
   });
+
+  it('un número de días mal escrito o que no cabe se dice en su casilla y como días', () => {
+    const edicion = edicionNueva('t1');
+    edicion.confirmaciones = { aguinaldo: true, bono14: true };
+    edicion.montos.diasDeVacacionesPendientes = 'cinco';
+    edicion.montos.diasGozadosACuenta = '1000';
+    edicion.montos.diasSuspendidosDesdeDic = '1,000';
+    expect(erroresDeSaldo(edicion)).toEqual({
+      diasDeVacacionesPendientes: 'Escriba los días con hasta dos decimales, por ejemplo 5.5.',
+      diasGozadosACuenta: 'Son demasiados días: el máximo es 999.99.',
+      diasSuspendidosDesdeDic: 'Son demasiados días: el máximo es 999.99.',
+    });
+  });
 });

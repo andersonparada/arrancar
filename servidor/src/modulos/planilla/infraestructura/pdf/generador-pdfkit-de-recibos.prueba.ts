@@ -118,7 +118,7 @@ describe('marca de proyecto', () => {
     const escritos = await textosEscritos({
       ...base,
       planilla: { ...base.planilla, estado: 'calculada', tipo: 'finiquito' },
-      constancia: { computos: [], ordinarias: [], emisiones: {} },
+      constancia: { computos: [], pagaron: {}, emisiones: {} },
     });
 
     expect(escritos).toContain(MARCA);
@@ -136,11 +136,20 @@ describe('fechas y NIT del encabezado', () => {
     expect(textos).toEqual(expect.arrayContaining(['NIT: 1234567-9', '02/03/2026 al 08/03/2026 · Grupo Semanal']));
   });
 
-  it('la constancia se reimprime con el encabezado de siempre', async () => {
-    const textos = await textosEscritos({
-      ...pedido,
-      constancia: { computos: [], ordinarias: [], emisiones: {} },
-    });
+  const constancia = (emisiones: NonNullable<DatosDelPdfDeRecibos['constancia']>['emisiones']) => ({
+    ...pedido,
+    constancia: { computos: [], pagaron: {}, emisiones },
+  });
+
+  it('la constancia vigente las escribe como el recibo', async () => {
+    const textos = await textosEscritos(constancia({}));
+
+    expect(textos).toEqual(expect.arrayContaining(['NIT: 1234567-9', '02/03/2026 al 08/03/2026 · Grupo Semanal']));
+  });
+
+  it('la constancia emitida antes se reimprime con su encabezado', async () => {
+    const emitida = { version: 3, reimpresionDe: null, ordinaria: null, planillas: [] };
+    const textos = await textosEscritos(constancia({ 'recibo-1': emitida }));
 
     expect(textos).toEqual(expect.arrayContaining(['NIT: 12345679', '2026-03-02 al 2026-03-08 · Grupo Semanal']));
   });
@@ -153,25 +162,25 @@ describe('reimpresión de la constancia', () => {
       ...base,
       recibos: [reciboDePrueba()],
       planilla: { ...base.planilla, tipo: 'finiquito' as const },
-      constancia: { computos: [], ordinarias: [], emisiones },
+      constancia: { computos: [], pagaron: {}, emisiones },
     };
   };
 
   it('el original lleva «Original» y la reimpresión dice que es copia de la emisión de la primera vez', async () => {
     const original = await textosEscritos(finiquito({}));
     const copia = await textosEscritos(
-      finiquito({ 'recibo-1': { version: 1, reimpresionDe: '2026-12-10', ordinaria: null } }),
+      finiquito({ 'recibo-1': { version: 1, reimpresionDe: '2026-12-10', ordinaria: null, planillas: [] } }),
     );
 
     expect(original).toContain('Original');
-    expect(copia).toContain('Reimpresión, copia de la constancia emitida el 10-12-2026');
+    expect(copia.join(' ')).toContain('Reimpresión, copia de la constancia emitida el 10-12-2026');
     expect(copia).not.toContain('Original');
     expect(copia.some((texto) => texto.includes('No. 1'))).toBe(true);
   });
 
   it('una versión del texto que no existe no se dibuja', async () => {
     await expect(
-      textosEscritos(finiquito({ 'recibo-1': { version: 99, reimpresionDe: null, ordinaria: null } })),
+      textosEscritos(finiquito({ 'recibo-1': { version: 99, reimpresionDe: null, ordinaria: null, planillas: [] } })),
     ).rejects.toThrow(/versión 99/);
   });
 });

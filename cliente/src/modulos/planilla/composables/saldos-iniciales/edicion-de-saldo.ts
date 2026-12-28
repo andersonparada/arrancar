@@ -91,14 +91,24 @@ export const datosParaCargar = (edicion: EdicionDeSaldo): SaldoInicialNuevo => (
 const ES_DECIMAL = /^\d+(\.\d{1,2})?$/;
 const ES_ENTERO = /^\d+(\.0{1,2})?$/;
 const EN_DIAS_COMPLETOS = new Set<string>(TODOS_LOS_CAMPOS.filter((c) => c.diasCompletos).map(({ clave }) => clave));
+const EN_DIAS = new Set<string>(TODOS_LOS_CAMPOS.filter((c) => c.esDias).map(({ clave }) => clave));
+/** Lo que cabe en la columna de días. */
+const MAXIMO_DE_DIAS = 999.99;
+
+/** Qué está mal en una cantidad de días: se dice en su casilla y con sus palabras, no como si fuera dinero. */
+function errorDeDias(clave: string, valor: string): string | null {
+  if (EN_DIAS_COMPLETOS.has(clave) && !ES_ENTERO.test(valor)) return 'Escriba días completos, sin decimales.';
+  if (!ES_DECIMAL.test(valor)) return 'Escriba los días con hasta dos decimales, por ejemplo 5.5.';
+  return Number(valor) > MAXIMO_DE_DIAS ? 'Son demasiados días: el máximo es 999.99.' : null;
+}
 
 /** Qué está mal en lo escrito, o nada. */
 function errorDelMonto(clave: string, valor: string): string | null {
-  if (EN_DIAS_COMPLETOS.has(clave)) return ES_ENTERO.test(valor) ? null : 'Escriba días completos, sin decimales.';
+  if (EN_DIAS.has(clave)) return errorDeDias(clave, valor);
   return ES_DECIMAL.test(valor) ? null : 'Escriba un monto con hasta dos decimales, por ejemplo 1250.50.';
 }
 
-/** Errores por campo que se pueden ver sin el servidor: falta la persona o un monto no es un número. */
+/** Errores por campo que se pueden ver sin el servidor: falta la persona o un número no se entiende. */
 export function erroresDeSaldo(edicion: EdicionDeSaldo): Record<string, string> {
   const errores: Record<string, string> = {};
   if (!edicion.id && !edicion.trabajadorId) errores.trabajadorId = 'Elija la persona.';
