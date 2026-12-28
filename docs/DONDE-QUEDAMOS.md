@@ -26,7 +26,8 @@ decisiones e investigación con Opus).
   la fecha ancla (puede afectar también el séptimo), y el séptimo de una semana aprobada antes del goce.
 - **VAC-2a y VAC-2b unidos en `union-c`, sin publicar:** día de descanso elegible en grupos quincenales y mensuales, resto del séptimo, pasos
   para anular y quién falta por vacaciones (migraciones `0208` a `0210` de Planilla).
-- **En marcha:** VAC-2c (`vac-2c.js`, `t_vac2c`): fecha de pago propuesta y lo menor. Después: suite s75 y publicar. GOCE-2, después de arrancar.
+- **VAC-2c unido en `union-c`, sin publicar:** fecha de pago propuesta y control del séptimo al aprobar (migraciones `0211` y `0212` de Planilla).
+- **En marcha:** suite s75 con todo lo anterior; después, demo con el reloj en enero y publicar. GOCE-2, después de arrancar.
 - **QA-10 unido en `union-c`, sin publicar** (`planes-2026-12-28/QA-10.md`): la constancia de liquidación sale entera y con palabras sencillas
   (versión 4).
 - **Después:** PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
