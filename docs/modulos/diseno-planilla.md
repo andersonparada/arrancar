@@ -17614,7 +17614,7 @@ con `planilla.montos.ver`, el diario y el total; `POST /planilla/vacaciones` lo 
 `planilla.novedades.crear`, auditado) y se anula como cualquier novedad. Disparadores impiden trabajo u otra ausencia en sus
 días (incluida la cuadrilla) y anular un goce que un finiquito aprobado ya restó. El monto suelto en «Vacaciones gozadas» no
 entra con la relación vigente, ni el de compensadas fuera del finiquito. El finiquito resta los hábiles una vez, por el primer
-día del goce, saca sus fechas de la ventana (G) y no baja del salario mínimo. Migraciones `0193` y `0194`.
+día del goce, saca sus fechas de la ventana (G) y no baja del salario mínimo. Migraciones `0193` a `0195`.
 
 **Decisiones.**
 
@@ -17624,6 +17624,11 @@ día del goce, saca sus fechas de la ventana (G) y no baja del salario mínimo. 
 - El goce «con su sueldo» no sale de la ventana del promedio; «ya pagado» no resta del derecho.
 - El diario no se redondea; se redondea el total de cada tramo (un tramo por cambio de mínimo).
 - El mínimo del finiquito es el de la fecha de fin, según la última condición.
+- El piso del mínimo va **completo**, sin la proporción por días trabajados del dictamen (punto 9): las anotaciones no dicen
+  los días acreditados (asuetos, permisos de varios días, destajo anotado junto) y la proporción bajaba a quien trabajó
+  completo. Queda a favor del trabajador.
+- Con un finiquito aprobado no se registra ni se anula un goce de esa relación. El cómputo guarda la huella de los goces que
+  restó y aprobar pide recalcular si cambió.
 - El motivo de la segunda parte y del sábado libre va en observaciones.
 
 **Pendientes (GOCE-1b y siguientes).** Planilla de vacaciones y ordinaria que salte los días del goce (incluido
