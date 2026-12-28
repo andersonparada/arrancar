@@ -1513,6 +1513,13 @@
       "when": 1798475289781,
       "tag": "0215_sep1_anular_con_septimo_completado",
       "breakpoints": true
+    },
+    {
+      "idx": 216,
+      "version": "7",
+      "when": 1798475562462,
+      "tag": "0216_sep1_freno_por_septimo",
+      "breakpoints": true
     }
   ]
 }

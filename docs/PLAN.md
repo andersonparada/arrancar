@@ -8991,4 +8991,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   en proporción (por omisión, sin cambios de cifras) o se pierde lo ganado a jornal o por hora (la sexta parte del destajo se
   paga siempre), con
   aviso de riesgo, aviso en la planilla, renglón en el recibo y complementaria que completa lo justificado o anulado
-  después (migraciones `0213` y `0214` de Planilla). Detalle en `docs/modulos/planes-2026-12-28/SEPTIMO-CON-FALTA.md`, «Pasos».
+  después (migraciones `0213` a `0216` de Planilla). Detalle en `docs/modulos/planes-2026-12-28/SEPTIMO-CON-FALTA.md`, «Pasos».

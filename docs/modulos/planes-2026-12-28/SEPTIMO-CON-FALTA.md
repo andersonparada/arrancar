@@ -66,7 +66,7 @@ Lo que dijo el dueño: «el domingo se paga por 7mo eso sí, solo si el empleado
 
 | Paso | Qué | Estado |
 |---|---|---|
-| SEP-1 | Variable «Séptimo cuando hay una falta sin justificar», motor, aviso, renglón del recibo y complementaria (migración `0213` de Planilla) | **Hecho** (28-12-2026) |
+| SEP-1 | Variable «Séptimo cuando hay una falta sin justificar», motor, aviso, renglón del recibo y complementaria (migraciones `0213` a `0216` de Planilla) | **Hecho** (28-12-2026) |
 
 ### SEP-1: lo decidido al programar
 
@@ -106,3 +106,8 @@ Lo que dijo el dueño: «el domingo se paga por 7mo eso sí, solo si el empleado
 - Si la falta tardía es lo único de la complementaria y nadie más cobra en ella, el cálculo responde «sin recibos» y el aviso no llega a verse.
 - El recibo de vacaciones no dice que no completó el séptimo por una falta.
 - La asistencia de Novedades podría pedir el motivo por persona.
+
+### Al unir (28-12-2026): un solo freno al anular
+
+Una ordinaria no se anula mientras una complementaria suya vigente haya pagado séptimo, por la causa que sea (migración `0216`). Cubre los casos raros
+que dejaron anotados los revisores: el día trabajado anotado tarde y el cambio de la variable entre una planilla y otra.

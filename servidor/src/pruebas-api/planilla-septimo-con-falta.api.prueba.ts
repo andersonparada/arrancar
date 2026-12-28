@@ -221,6 +221,23 @@ describe('la falta que se justifica o se anula después de aprobar', () => {
     await exigirAnularAntesLaComplementaria(ordinaria, complementaria);
   });
 
+  it('un día trabajado anotado tarde, en proporción: la ordinaria no se anula antes que su complementaria', async () => {
+    const de = await persona();
+    await anotar(dias(de, ['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05', '2026-03-06']));
+    const ordinaria = await planillaCalculada(de);
+    await aprobar(ordinaria);
+    await anotar(dias(de, ['2026-03-07']));
+
+    const complementaria = await complementariaCalculada(ordinaria);
+
+    expect(await pagado(ordinaria, 'septimo_dia')).toBe(10_667);
+    expect(await pagado(complementaria, 'septimo_dia')).toBe(2_133);
+    await aprobar(complementaria);
+    await exigirAnularAntesLaComplementaria(ordinaria, complementaria);
+    const rehecha = await planillaCalculada(de);
+    expect(await pagado(rehecha, 'septimo_dia')).toBe(12_800);
+  });
+
   it('una falta de varios días justificada completa también el séptimo de la semana siguiente', async () => {
     await elegir('se_pierde');
     const de = await persona();

@@ -85,13 +85,13 @@ export class SeptimoYaRestado extends ReglaDeNegocioInfringida {
   }
 }
 
-/** Una complementaria vigente de la ordinaria completó su séptimo (goce o falta arreglada): al rehacerla se pagaría dos veces. */
+/** Una complementaria vigente de la ordinaria pagó séptimo: al rehacerla se pagaría dos veces. */
 export class SeptimoCompletadoEnComplementaria extends ReglaDeNegocioInfringida {
   readonly codigo = 'septimo_completado_en_complementaria';
 
   constructor(numero: number) {
     super(
-      `La planilla complementaria ${numero} completó el séptimo de esta planilla, por vacaciones o por una falta anulada o justificada: anule primero la planilla ${numero}.`,
+      `La planilla complementaria ${numero} completó el séptimo de esta planilla; si esta se rehace, se pagaría dos veces. Anule primero la planilla ${numero}.`,
     );
   }
 }
