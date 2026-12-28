@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ShieldAlert } from 'lucide-vue-next';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRoute } from 'vue-router';
 import { usarAvisosDeLaCuenta } from '../../composables/usuarios/usar-avisos-de-la-cuenta';
 import BotonBase from '../BotonBase.vue';
 import AvisoDeContrasena from './AvisoDeContrasena.vue';
 import PersonasDeLaCuenta from './PersonasDeLaCuenta.vue';
 
-const { lista, personas, puedeVerUsuarios, entender } = usarAvisosDeLaCuenta();
+const ruta = useRoute();
+const { lista, personas, puedeVerUsuarios, entender } = usarAvisosDeLaCuenta(() => ruta.name === 'inicio');
 </script>
 
 <template>

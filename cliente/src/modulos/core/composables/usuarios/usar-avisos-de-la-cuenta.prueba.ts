@@ -51,4 +51,19 @@ describe('los avisos de la cuenta', () => {
 
     expect(listar).not.toHaveBeenCalled();
   });
+
+  it('ya marcado «Entendido» se ve solo en Inicio; sin marcar, en todas las pantallas', async () => {
+    const avisos = [{ id: 'a' }, { id: 'b', entendidoEn: '2026-12-20' }];
+    vi.spyOn(apiAvisosDeLaCuenta, 'listar').mockResolvedValue({ avisos } as unknown as AvisosPendientes);
+    await entrar();
+    let enInicio = false;
+    const otra = usarAvisosDeLaCuenta(() => enInicio);
+    await new Promise((listo) => setTimeout(listo));
+
+    expect(otra.lista.value.map((a) => a.id)).toEqual(['a']);
+    enInicio = true;
+    const inicio = usarAvisosDeLaCuenta(() => enInicio);
+    await new Promise((listo) => setTimeout(listo));
+    expect(inicio.lista.value.map((a) => a.id)).toEqual(['a', 'b']);
+  });
 });
