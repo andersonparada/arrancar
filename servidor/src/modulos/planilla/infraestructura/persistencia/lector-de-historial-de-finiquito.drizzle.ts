@@ -6,6 +6,7 @@ import { provisionadoDelFiniquito } from '../../dominio/provisiones/provisionado
 import { inicioDelPeriodoDeLaPrestacion } from '../../dominio/calculo/finiquito/fechas.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import { lista, pendientesParaFiniquito, type Fila } from './pendientes-para-finiquito.js';
+import { anotarAnotaciones } from './anotaciones-para-finiquito.js';
 import { leerSaldosParaFiniquito } from './lector-de-saldos-para-finiquito.js';
 import { recibos } from './recibos.tablas.js';
 import { RepositorioDeProvisionesDrizzle } from './repositorio-de-provisiones.drizzle.js';
@@ -82,6 +83,7 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
     }
     await this.anotarPorPersona(resultado, porPersona);
     await this.anotarProvisionado(planillaId, { resultado, relacionIds });
+    await anotarAnotaciones(resultado);
     return resultado;
   }
 
@@ -164,15 +166,18 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
     for (const fila of filas) {
       const naturaleza = String(fila['naturaleza']);
       const hasta = String(fila['periodo_hasta']);
+      const relacionId = String(fila['relacion_id']);
       if (naturaleza === 'aguinaldo' || naturaleza === 'bono_14') {
-        destino.pagos.push({ ...pagoDeLaLinea(fila, naturaleza), hasta });
+        destino.pagos.push({ ...pagoDeLaLinea(fila, naturaleza), hasta, relacionId });
       }
       if (naturaleza === 'vacaciones_gozadas' || naturaleza === 'vacaciones_compensadas') {
-        destino.goces.push({ hasta, dias: String(fila['cantidad'] ?? '0') });
+        destino.goces.push({ hasta, dias: String(fila['cantidad'] ?? '0'), relacionId });
       }
       const movimiento = MOVIMIENTO_DE_PROVISION[naturaleza];
-      if (movimiento !== undefined)
-        destino.provisiones.push({ ...movimiento, monto: aCentavos(String(fila['monto'])), hasta });
+      if (movimiento !== undefined) {
+        const monto = aCentavos(String(fila['monto']));
+        destino.provisiones.push({ ...movimiento, monto, hasta, relacionId });
+      }
     }
   }
 }

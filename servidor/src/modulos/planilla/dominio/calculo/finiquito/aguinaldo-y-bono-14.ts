@@ -1,52 +1,13 @@
 import type { Periodo } from '../../periodos-de-planilla.js';
-import { aEntero, entre, fraccion, mayor, menor, por, sumar, type Fraccion } from '../fraccion.js';
+import { aEntero, fraccion, por, type Fraccion } from '../fraccion.js';
 import { porcentajeDeTexto } from '../dinero.js';
-import { diasDelRango, finDelPeriodoDeLaPrestacion, interseccion } from './fechas.js';
+import { baseDelPeriodo, type BaseDelPeriodo, type Candidatos } from './base-del-periodo.js';
+import { finDelPeriodoDeLaPrestacion, interseccion } from './fechas.js';
 import { periodosDeLaPrestacion } from './periodos-de-prestacion.js';
-import { sumaEnLaVentana } from './promedios.js';
 import { aporteDelSaldo, pagosConElSaldo, pagosDespuesDelCorte, type AporteDelSaldo } from './saldo-inicial.js';
-import { salarioMensualEn } from './salario-por-fecha.js';
-import type { ComputoDeFiniquito, ConfiguracionDeFiniquito, EntradaDeFiniquito, MetodoDeComputo } from './tipos.js';
+import type { ComputoDeFiniquito, ConfiguracionDeFiniquito, EntradaDeFiniquito } from './tipos.js';
 
 type Prestacion = 'aguinaldo' | 'bono_14';
-
-const MESES_DEL_DIVISOR = 12;
-
-interface Candidatos {
-  elegido: Fraccion;
-  alternativo: Fraccion | null;
-  metodo: MetodoDeComputo;
-}
-
-/** Lo que decide la base de un período: lo sumado, el salario que rigió y la parte del período que cubre la relación. */
-interface DatosDeLaBase {
-  suma: Fraccion;
-  salario: number | null;
-  /** 1 si la relación cubre el período completo; si no, `min(días ÷ divisor, 1)`: nunca más del 100 %. */
-  factor: Fraccion;
-}
-
-/**
- * El monto base del período antes del porcentaje (§23.7.3 fila 2). Con sueldo fijo, el mayor entre el salario del período
- * por su factor y el promedio (Σ de la base ordinaria ÷ 12); con jornal, destajo o mixto, solo el promedio.
- */
-function escogerLaBase(datos: DatosDeLaBase, entrada: EntradaDeFiniquito): Candidatos {
-  const promedio = entre(datos.suma, fraccion(MESES_DEL_DIVISOR));
-  if (datos.salario === null) return { elegido: promedio, alternativo: null, metodo: 'doceava' };
-  if (entrada.configuracion.baseDeAguinaldoYBono14 === 'promedio_para_todos') {
-    return { elegido: promedio, alternativo: null, metodo: 'promedio' };
-  }
-  const vigente = por(fraccion(datos.salario), datos.factor);
-  const elegido = mayor(vigente, promedio);
-  const gana = elegido === vigente ? 'salario_vigente' : 'promedio';
-  return { elegido, alternativo: gana === 'salario_vigente' ? promedio : vigente, metodo: gana };
-}
-
-/** El factor del salario: 1 con el período completo; si no, los días ÷ divisor, con tope de 1 (Decretos 42-92 y 76-78). */
-function factorDelPeriodo(dias: number, datos: { completo: boolean; divisorAnual: number }): Fraccion {
-  const uno = fraccion(1);
-  return datos.completo ? uno : menor(fraccion(dias, datos.divisorAnual), uno);
-}
 
 /** Lo ya pagado del mismo período por cualquier relación de la cadena (no abona a otro período). */
 const pagadoDelPeriodo = (entrada: EntradaDeFiniquito, datos: { prestacion: Prestacion; inicio: string }) =>
@@ -68,7 +29,8 @@ interface PeriodoCalculado {
   ventana: { desde: string; hasta: string };
   dias: number;
   suma: Fraccion;
-  base: ReturnType<typeof escogerLaBase>;
+  base: Candidatos;
+  suspension: BaseDelPeriodo['suspension'];
   porcentaje: string;
   calculado: number;
   yaPagado: number;
@@ -77,6 +39,18 @@ interface PeriodoCalculado {
   /** Lo que aportó el saldo inicial de la relación a este período, si lo tocó (§26.7). */
   saldo: AporteDelSaldo | null;
   pagadoPorSaldoInicial: number;
+}
+
+/** Lo de las suspensiones que la foto guarda, solo si hubo algo que decir. */
+function parametrosDeLaSuspension({ base, suspension }: PeriodoCalculado): ComputoDeFiniquito['parametros'] {
+  const { dias, sinDeclarar } = suspension;
+  if (base.metodo === 'doceava') {
+    return {
+      ...(dias > 0 && { diasSuspendidos: dias }),
+      ...(sinDeclarar && { diasSuspendidosSinDeclarar: true }),
+    };
+  }
+  return base.metodo === 'promedio' && dias > 0 ? { diasSuspendidosSinCorregir: dias } : {};
 }
 
 /** Lo que queda en la foto del cómputo; con saldo inicial, de dónde salió cada parte para la constancia. */
@@ -92,7 +66,9 @@ function parametrosDelPeriodo(periodo: PeriodoCalculado, divisorAnual: number): 
           pagadoPorSaldoInicial: periodo.pagadoPorSaldoInicial,
           cerradoAlCorte: saldo.cerrado,
         };
-  return { porcentaje: periodo.porcentaje, divisorAnual, pagadoPorCondicion: periodo.pagadoPorCondicion, ...delSaldo };
+  const deLaPrestacion = { porcentaje: periodo.porcentaje, divisorAnual };
+  const { pagadoPorCondicion } = periodo;
+  return { ...deLaPrestacion, pagadoPorCondicion, ...delSaldo, ...parametrosDeLaSuspension(periodo) };
 }
 
 function computoAnual(
@@ -120,35 +96,10 @@ function computoAnual(
 }
 
 /**
- * La base de un período: la ventana de recibos (el período, o hasta la fecha de fin si aún corre), los días que cubre la
- * relación y el monto base con el salario que rigió al cierre de la ventana (el de hoy solo vale para el período en curso).
- */
-function baseDelPeriodo(
-  entrada: EntradaDeFiniquito,
-  rangos: { completo: Periodo; computo: Periodo; delSaldo: number },
-) {
-  const { completo, computo } = rangos;
-  const ventana = {
-    desde: completo.desde,
-    hasta: completo.hasta < entrada.fechaDeFin ? completo.hasta : entrada.fechaDeFin,
-  };
-  const recibos = sumaEnLaVentana(entrada.historial, { ventana, base: 'baseOrdinaria' });
-  const suma = sumar(recibos, fraccion(rangos.delSaldo));
-  const dias = diasDelRango(computo);
-  const entero = computo.desde === completo.desde && computo.hasta === completo.hasta;
-  const factor = factorDelPeriodo(dias, { completo: entero, divisorAnual: entrada.configuracion.divisorAnual });
-  const salario = salarioMensualEn(entrada, ventana.hasta);
-  return { ventana, dias, suma, base: escogerLaBase({ suma, salario, factor }, entrada) };
-}
-
-/**
  * Lo calculado de un período. Si el saldo inicial lo da por cerrado al corte, lo calculado es lo que la empresa declaró
  * pendiente (no se le suma nada ni se vuelve a calcular); si no, base × porcentaje.
  */
-function calculadoDelPeriodo(
-  base: ReturnType<typeof escogerLaBase>,
-  datos: { porcentaje: string; saldo: AporteDelSaldo | null },
-) {
+function calculadoDelPeriodo(base: Candidatos, datos: { porcentaje: string; saldo: AporteDelSaldo | null }) {
   if (datos.saldo?.cerrado === true) return datos.saldo.pendiente;
   return aEntero(por(base.elegido, porcentajeDeTexto(datos.porcentaje)));
 }
@@ -162,7 +113,7 @@ const pagosPorOrigen = (pagos: ReturnType<typeof pagadoDelPeriodo>) => ({
 });
 
 /** Con el período cerrado por el saldo inicial, lo pendiente declarado es la base mostrada; si no, la base calculada. */
-const baseConPendiente = (base: ReturnType<typeof escogerLaBase>, saldo: AporteDelSaldo | null) =>
+const baseConPendiente = (base: Candidatos, saldo: AporteDelSaldo | null) =>
   saldo?.cerrado === true ? { ...base, elegido: fraccion(saldo.pendiente), alternativo: null } : base;
 
 /** Los pagos que restan al período: en uno cerrado al corte, solo lo pagado después del corte (§26.7). */
@@ -185,7 +136,7 @@ function calcularElPeriodo(
   datos: DatosDelPeriodo & { completo: Periodo; computo: Periodo },
 ): PeriodoCalculado | null {
   const saldo = aporteDelSaldo(entrada, datos);
-  const { ventana, dias, suma, base } = baseDelPeriodo(entrada, { ...datos, delSaldo: saldo?.base ?? 0 });
+  const { ventana, dias, suma, base, suspension } = baseDelPeriodo(entrada, { ...datos, saldo });
   const porcentaje = porcentajeDe(datos.prestacion, entrada);
   const pagos = pagosQueRestan(entrada, datos, saldo);
   const yaPagado = sumaDeMontos(pagos);
@@ -193,7 +144,8 @@ function calcularElPeriodo(
   if (calculado === 0 && yaPagado === 0 && saldo?.cerrado !== true) return null;
   const elegido = baseConPendiente(base, saldo);
   const { prestacion, inicio, provisionado, computo } = datos;
-  const periodo = { prestacion, inicio, provisionado, computo, ventana, dias, suma, base: elegido, porcentaje };
+  const delPeriodo = { prestacion, inicio, provisionado, computo, ventana, dias, suma };
+  const periodo = { ...delPeriodo, base: elegido, suspension, porcentaje };
   return { ...periodo, calculado, yaPagado, saldo, ...pagosPorOrigen(pagos) };
 }
 

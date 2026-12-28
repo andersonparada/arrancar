@@ -4,7 +4,7 @@ import type {
   RelacionParaLoDebido,
 } from '../../aplicacion/puertos/puertos-de-pagos-de-prestacion.js';
 import { relacionesDeLasPersonas, type RelacionDeLaCadena } from './cadena-de-relaciones.drizzle.js';
-import { condicionesDeLaCadena } from './condiciones-de-la-cadena.drizzle.js';
+import { condicionesDeLaCadena, relacionesEnCadena } from './condiciones-de-la-cadena.drizzle.js';
 import { condicionesDeLasRelaciones } from './condiciones-de-relaciones.drizzle.js';
 
 /**
@@ -25,6 +25,7 @@ export class LectorDeRelacionDeLaPersonaDrizzle implements LectorDeRelacionDeLaP
       ...salarioDe(ultima),
       condiciones: relacion.condiciones,
       condicionesDeLaCadena: condicionesDeLaCadena([relacion], todas).get(relacion.id) ?? [],
+      cadena: relacionesEnCadena([relacion], todas).get(relacion.id) ?? [],
     };
   }
 }

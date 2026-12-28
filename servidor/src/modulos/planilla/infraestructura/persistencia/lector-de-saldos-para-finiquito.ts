@@ -13,6 +13,9 @@ export interface SaldoDeLaPersona {
 
 const centavos = (fila: Fila, columna: string): number => aCentavos(String(fila[columna] ?? '0'));
 
+const diasDeclarados = (fila: Fila, columna: string): string | null =>
+  fila[columna] === null || fila[columna] === undefined ? null : String(fila[columna]);
+
 function saldoDe(fila: Fila): SaldoDeLaPersona {
   return {
     saldo: {
@@ -25,6 +28,8 @@ function saldoDe(fila: Fila): SaldoDeLaPersona {
       ordinarioDesdeDic: centavos(fila, 'ordinario_desde_dic'),
       ordinarioDesdeJul: centavos(fila, 'ordinario_desde_jul'),
       promedioDiarioDeVacaciones: centavos(fila, 'promedio_diario_de_vacaciones'),
+      diasSuspendidosDesdeDic: diasDeclarados(fila, 'dias_suspendidos_desde_dic'),
+      diasSuspendidosDesdeJul: diasDeclarados(fila, 'dias_suspendidos_desde_jul'),
     },
     provisiones: {
       aguinaldo: centavos(fila, 'provision_aguinaldo'),

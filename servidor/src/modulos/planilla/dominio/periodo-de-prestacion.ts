@@ -1,7 +1,7 @@
 /**
  * El período del aguinaldo o del Bono 14 que paga una novedad de monto cuando no se dice cuál
- * (`docs/modulos/diseno-planilla.md` §26.7 punto 2 b). Las fechas las fija la ley (Decreto 76-78, art. 2; Decreto 42-92,
- * art. 3), así que la regla no es configurable; lo que sí se puede cambiar es el período escrito en cada novedad.
+ * (`docs/modulos/diseno-planilla.md` §26.7 punto 2 b). Las fechas de pago las fija la ley (Decreto 76-78, art. 2; Decreto
+ * 42-92, art. 3) y el período del aguinaldo, la práctica, así que la regla no es configurable; lo que sí se puede cambiar es el período escrito en cada novedad.
  */
 export type PrestacionAnual = 'aguinaldo' | 'bono_14';
 

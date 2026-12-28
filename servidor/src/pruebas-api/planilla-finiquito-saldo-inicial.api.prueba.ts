@@ -83,15 +83,20 @@ describe('finiquito con el saldo inicial de la relación', () => {
       aguinaldoPagadoDelPeriodo: '500.00',
       provisionAguinaldo: '300.00',
       provisionVacaciones: '200.00',
+      diasSuspendidosDesdeDic: '4',
       aguinaldoPendienteEnCeroConfirmado: true,
       bono14PendienteEnCeroConfirmado: true,
     });
     expect(saldo.estado, JSON.stringify(saldo.cuerpo)).toBe(201);
 
     const planilla = await crearPlanillaDeLaSemana(cuenta, escenario, 0);
-    const fechas = ['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05', '2026-03-06'];
+    const fechas = ['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05'];
+    const suspension = { trabajadorId: escenario.trabajadorId, fecha: FIN, clase: 'ausencia', cantidad: '1' };
     await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/novedades`, {
-      novedades: fechas.map((fecha) => novedadDeDias(escenario, fecha)),
+      novedades: [
+        ...fechas.map((fecha) => novedadDeDias(escenario, fecha)),
+        { ...suspension, motivoDeAusencia: 'suspension_igss' },
+      ],
     });
     const calculada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/calcular`, {});
     expect(calculada.estado, JSON.stringify(calculada.cuerpo)).toBe(200);
@@ -141,6 +146,18 @@ describe('finiquito con el saldo inicial de la relación', () => {
     expect(cerrado).toMatchObject({ monto: '0.00', saldo_al: '2026-03-01' });
     expect(de('vacaciones')).toMatchObject({ pendientes: '8.00', saldo_al: '2026-03-01' });
     expect(Number(de('vacaciones')?.provisionado)).toBeGreaterThanOrEqual(200);
+  });
+
+  it('suma a la suspensión declarada la anotada después del corte y avisa de la que nadie declaró', async () => {
+    const [aguinaldo] = await comoPropietario<{ dias: string }>(
+      `select c.parametros->>'diasSuspendidos' as dias
+         from planilla.computos_de_finiquito c join planilla.recibos r on r.id = c.recibo_id
+        where r.planilla_id = $1 and c.prestacion = 'aguinaldo' and c.periodo_de_prestacion = '2025-12-01'`,
+      [finiquitoId],
+    );
+
+    expect(aguinaldo?.dias).toBe('5');
+    expect(await avisosDe(finiquitoId)).toContain('dias_suspendidos_sin_declarar');
   });
 
   it('con el saldo no sale el aviso de historial incompleto', async () => {

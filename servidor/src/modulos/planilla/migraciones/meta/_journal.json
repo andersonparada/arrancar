@@ -1303,6 +1303,13 @@
       "when": 1798426015057,
       "tag": "0185_pl_20a_funciones_de_saldos",
       "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "7",
+      "when": 1798427015667,
+      "tag": "0186_pl_20a_motor_del_promedio",
+      "breakpoints": true
     }
   ]
 }

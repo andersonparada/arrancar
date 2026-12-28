@@ -104,6 +104,21 @@ export const TEXTOS_DE_FINIQUITO: Record<string, TextoDeAviso> = {
       'La relación empezó antes de que el sistema tuviera historial y no hay saldo inicial declarado: lo liquidado puede estar incompleto. Declare su saldo inicial o revise a mano antes de firmar.',
     gravedad: 'revisar',
   },
+  dias_suspendidos_sin_declarar: {
+    texto:
+      'El saldo inicial no dice cuántos días estuvo suspendida la persona antes del corte: si los hubo, su aguinaldo y Bono 14 salen de menos. Corrija el saldo y vuelva a calcular.',
+    gravedad: 'revisar',
+  },
+  suspension_con_promedio_de_sueldo: {
+    texto:
+      'Hubo suspensión y la empresa paga a sueldo fijo con el promedio: los días suspendidos bajan la base. Revise la cifra antes de pagar.',
+    gravedad: 'revisar',
+  },
+  periodo_completo_suspendido: {
+    texto:
+      'La persona estuvo suspendida todo el tiempo del período: se usó su último salario ordinario por el tiempo de la relación. Revise la cifra.',
+    gravedad: 'revisar',
+  },
   periodo_anterior_sin_historial: {
     texto: 'El Aguinaldo o el Bono 14 de un período anterior no tiene historial: se liquida fuera de este documento.',
     gravedad: 'revisar',
