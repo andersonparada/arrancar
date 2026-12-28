@@ -5,6 +5,7 @@ import type { ReproduccionDeLaHembra } from '../../servicios/reproduccion.api';
 import { camadaPorDestetar, detalleDeCamada, textoDelDestete } from './detalles-de-camada';
 import { camadaNueva, datosDeCamada, type EdicionDeCamada } from './edicion-de-camada';
 import {
+  alTraerLosLotes,
   datosDeDesteteDeCamada,
   desteteDeCamadaNuevo,
   destinosDelDestete,
@@ -122,6 +123,36 @@ describe('destete de una camada', () => {
       'Se destetan 10 lechones de C-12 y quedan en «Lote b».',
     );
     expect(resumenDelDestete(destete({ cabezas: '' }))).toBe('');
+  });
+});
+
+describe('destete cuando el lote donde nacieron ya se cerró', () => {
+  const alTraer = (ids: string[], cambios: Partial<EdicionDeDesteteDeCamada> = {}) => {
+    const edicion = destete({ cabezas: '10', ...cambios });
+    return {
+      ...edicion,
+      ...alTraerLosLotes(
+        edicion,
+        ids.map((id) => lote(id)),
+      ),
+    };
+  };
+
+  it('propone el único lote de cerdos que haya, como origen y destino', () => {
+    expect(datosDeDesteteDeCamada(alTraer(['b']), contexto)).toMatchObject({
+      datos: { loteDeOrigenId: 'b', loteDeDestinoId: 'b' },
+    });
+  });
+
+  it('con varios pide elegirlo y no anuncia destino', () => {
+    const edicion = alTraer(['b', 'c']);
+    expect(edicion).toMatchObject({ origenCerrado: true, loteDeOrigenId: null });
+    expect(datosDeDesteteDeCamada(edicion, contexto)).toHaveProperty('errores.loteDeOrigenId');
+    expect(resumenDelDestete(edicion)).toBe('');
+  });
+
+  it('con el lote de la camada abierto no cambia nada', () => {
+    expect(alTraer(['a', 'b'])).toMatchObject({ origenCerrado: false, loteDeOrigenId: 'a', loteDeDestinoId: 'a' });
   });
 });
 

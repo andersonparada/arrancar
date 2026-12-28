@@ -5,9 +5,11 @@ import { apiCamadas, type DesteteDeCamadaRegistrado } from '../../servicios/cama
 import { apiLotes, type Lote, type LoteEnLista } from '../../servicios/lotes.api';
 import { usarUnidadDePeso } from '../animales/usar-unidad-de-peso';
 import {
+  alTraerLosLotes,
   datosDeDesteteDeCamada,
   desteteDeCamadaCerrado,
   desteteDeCamadaNuevo,
+  destinoValido,
   type CamadaElegida,
   type DesteteAnterior,
   type EdicionDeDesteteDeCamada,
@@ -42,15 +44,20 @@ const alFallar = (fallo: unknown) =>
   usarAvisos().error(fallo instanceof Error ? fallo.message : 'No se pudieron traer los lotes.');
 
 const traerLotes = async (edicion: Ref<EdicionDeDesteteDeCamada>): Promise<void> => {
-  edicion.value.lotes = await apiLotes.listar({ estado: 'abierto' });
+  const lotes = await apiLotes.listar({ estado: 'abierto' });
+  Object.assign(edicion.value, alTraerLosLotes(edicion.value, lotes));
   await contarLechones(edicion);
 };
 
-/** Al cambiar de lote de origen se vuelve a contar lo que hay. */
+/** Al cambiar de lote de origen se vuelve a contar lo que hay, y el destino que ya no vale pasa a ser ese lote. */
 function recontarAlCambiarDeOrigen(edicion: Ref<EdicionDeDesteteDeCamada>): void {
   watch(
     () => edicion.value.loteDeOrigenId,
-    (_, antes) => antes && edicion.value.abierta && contarLechones(edicion).catch(alFallar),
+    () => {
+      if (!edicion.value.abierta || !edicion.value.lotes.length) return;
+      edicion.value.loteDeDestinoId = destinoValido(edicion.value);
+      contarLechones(edicion).catch(alFallar);
+    },
   );
 }
 

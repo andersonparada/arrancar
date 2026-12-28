@@ -2,8 +2,9 @@ import type { DatosDeDesteteDeCamada, SinDestetados } from '../../servicios/cama
 import type { LoteEnLista } from '../../servicios/lotes.api';
 import { pesoEscritoEnKilos, type UnidadDePeso } from '../animales/conversion-de-peso';
 import { hoyEnIso } from '../animales/edicion-de-animal';
-import { destinosDePaso } from '../cabezas/lotes-por-cabezas';
+import { destinosDePaso, lotesPorCabezas } from '../cabezas/lotes-por-cabezas';
 import type { HembraElegida } from './edicion-de-servicio';
+import { loteUnico } from './lotes-de-camada';
 import { conErrores, enteroEscrito, errorDeFecha, type ResultadoDeEdicion } from './resultado-de-edicion';
 
 /** La camada que se desteta. */
@@ -26,6 +27,8 @@ export interface EdicionDeDesteteDeCamada {
   loteDeOrigenId: string | null;
   loteDeDestinoId: string | null;
   lotes: LoteEnLista[];
+  /** El lote que recibió a los lechones ya no está abierto: hay que decir de cuál salen. */
+  origenCerrado: boolean;
   /** Los lechones que hoy hay en el lote de origen; `null` si no se sabe. */
   enElLote: number | null;
 }
@@ -40,6 +43,7 @@ export const desteteDeCamadaCerrado = (): EdicionDeDesteteDeCamada => ({
   loteDeOrigenId: null,
   loteDeDestinoId: null,
   lotes: [],
+  origenCerrado: false,
   enElLote: null,
 });
 
@@ -61,6 +65,23 @@ export const desteteDeCamadaNuevo = (
   loteDeOrigenId: camada.loteId,
   loteDeDestinoId: anterior?.loteDeDestinoId ?? camada.loteId,
 });
+
+/** De qué lotes pueden salir: los de cerdos por cabezas abiertos. */
+export const origenesDelDestete = ({ lotes }: Pick<EdicionDeDesteteDeCamada, 'lotes'>): LoteEnLista[] =>
+  lotesPorCabezas(lotes).filter((lote) => lote.especie === 'porcino');
+
+/**
+ * Lo que cambia al llegar los lotes abiertos. Si el de la camada ya no está entre ellos, se propone el único que haya
+ * (o ninguno, para que se elija).
+ */
+export function alTraerLosLotes(edicion: EdicionDeDesteteDeCamada, lotes: LoteEnLista[]) {
+  const { camada, loteDeOrigenId, loteDeDestinoId } = edicion;
+  const abierto = (id: string | null) => lotes.some((lote) => lote.id === id);
+  if (!camada || abierto(camada.loteId)) return { lotes, origenCerrado: false, loteDeOrigenId, loteDeDestinoId };
+  const origen = loteUnico(origenesDelDestete({ lotes }));
+  const destino = abierto(loteDeDestinoId) ? loteDeDestinoId : origen;
+  return { lotes, origenCerrado: true, loteDeOrigenId: origen, loteDeDestinoId: destino };
+}
 
 /** A qué lotes pueden pasar: el propio («quedan en el mismo lote») y los de la misma finca y dueño. */
 export function destinosDelDestete({ lotes, loteDeOrigenId }: EdicionDeDesteteDeCamada) {
@@ -86,6 +107,10 @@ function pesoDelDestete({ pesoTotalKg, cabezas }: EdicionDeDesteteDeCamada, unid
   return pesoEscritoEnKilos(pesoTotalKg, unidad) ?? Number.NaN;
 }
 
+/** Con lechones y el lote de la camada cerrado, sin haber elegido otro. */
+const faltaElOrigen = ({ origenCerrado, loteDeOrigenId }: EdicionDeDesteteDeCamada, cabezas: number | null): boolean =>
+  cabezas !== 0 && origenCerrado && !loteDeOrigenId;
+
 function erroresDelDestete(edicion: EdicionDeDesteteDeCamada, unidad: UnidadDePeso, hoy: string) {
   const errores: Record<string, string> = {};
   const fecha = errorDeFecha(edicion.fecha, hoy);
@@ -95,6 +120,8 @@ function erroresDelDestete(edicion: EdicionDeDesteteDeCamada, unidad: UnidadDePe
   else if (Number.isNaN(cabezas)) errores.cabezas = 'Escriba un número entero, sin puntos ni comas.';
   if (cabezas === 0 && !edicion.sinDestetados)
     errores.sinDestetados = 'Elija si murieron todos o si ya los vendió o los pasó.';
+  if (faltaElOrigen(edicion, cabezas))
+    errores.loteDeOrigenId = 'Elija de qué lote salen: donde nacieron ya está cerrado.';
   if (Number.isNaN(pesoDelDestete(edicion, unidad)))
     errores.pesoTotalKg = 'Escriba el peso como un número mayor que cero, con hasta 2 decimales, o déjelo vacío.';
   return errores;
@@ -137,6 +164,7 @@ function textoDeLechones(edicion: EdicionDeDesteteDeCamada, cabezas: number, cer
 export function resumenDelDestete(edicion: EdicionDeDesteteDeCamada): string {
   const cabezas = enteroEscrito(edicion.cabezas);
   if (cabezas === null || Number.isNaN(cabezas) || !edicion.camada) return '';
+  if (faltaElOrigen(edicion, cabezas)) return '';
   const cerda = edicion.camada.madre.rotulo;
   if (cabezas === 0) return `Se cierra la camada de ${cerda} sin destetados.`;
   return textoDeLechones(edicion, cabezas, cerda);

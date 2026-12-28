@@ -5,6 +5,7 @@ import type { Jornada } from '../../servicios/jornadas.api';
 import { claveNueva, rotuloDeAnimalEnManga, type AnimalParaPesar } from '../pesos/captura-de-manga';
 import { usarEspeciesHabilitadas } from '../usar-especies-habilitadas';
 import { categoriasDeCriaABuscar } from './crias';
+import type { HembraElegida } from './edicion-de-servicio';
 import { rotuloDeCria } from './filas-de-pendientes';
 
 /** Un animal de la serie: lo mínimo para nombrarlo, y si se sabe, su sexo y su madre. */
@@ -62,8 +63,10 @@ export function usarAnimalDeLaSerie(
     return true;
   }
 
-  const elegidoConRotulo = (): { id: string; rotulo: string } | null =>
-    campo.elegido.value ? { id: campo.elegido.value.id, rotulo: rotulo(campo.elegido.value) } : null;
+  function elegidoConRotulo(): HembraElegida | null {
+    const animal = campo.elegido.value;
+    return animal ? { id: animal.id, rotulo: rotulo(animal), especie: animal.especie } : null;
+  }
 
   return { ...campo, elegir, elegidoConRotulo, clave: () => clave };
 }

@@ -1,3 +1,4 @@
+import type { Especie } from '../especies';
 import type { DatosDePesaje, MetodoDePesaje } from '../../servicios/pesajes.api';
 import { pesoEscritoEnKilos, type UnidadDePeso } from '../animales/conversion-de-peso';
 
@@ -7,6 +8,8 @@ export interface AnimalParaPesar {
   arete: string | null;
   diio?: string | null;
   nombre: string | null;
+  /** Si se sabe: de ella dependen los textos de lo que se captura. */
+  especie?: Especie;
 }
 
 /** Lo que el operador ve de cada pesada ya guardada en la manga. */

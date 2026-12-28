@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { textosDelPadre } from '../../composables/textos-por-especie';
 import { usarEspeciesHabilitadas } from '../../composables/usar-especies-habilitadas';
+import type { Especie } from '../../composables/especies';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { ActividadDeManga } from '../../composables/reproduccion/actividades-de-manga';
 import { pideDiasDeGestacion } from '../../composables/reproduccion/edicion-de-diagnostico';
@@ -17,9 +18,11 @@ import SelectorDeMetodo from '../pesos/SelectorDeMetodo.vue';
 import SelectorDeOpciones from '../reproduccion/SelectorDeOpciones.vue';
 
 /** Lo que se llena por cada animal según la actividad de la manga. */
-defineProps<{
+const props = defineProps<{
   actividad: ActividadDeManga;
   unidad: string;
+  /** La del animal elegido, si se sabe. */
+  especie?: Especie;
   errores: Record<string, string>;
 }>();
 const edicion = defineModel<EdicionDeActividad>({ required: true });
@@ -27,7 +30,7 @@ const TIPOS = opcionesDeBotones(NOMBRES_DE_TIPO_DE_SERVICIO);
 const RESULTADOS = opcionesDeBotones(NOMBRES_DE_RESULTADO);
 const METODOS = opcionesDeBotones(NOMBRES_DE_METODO_DE_DIAGNOSTICO);
 const especies = usarEspeciesHabilitadas();
-const padre = computed(() => textosDelPadre(especies.value));
+const padre = computed(() => textosDelPadre(props.especie ? [props.especie] : especies.value));
 </script>
 
 <template>

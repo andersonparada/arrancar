@@ -77,10 +77,13 @@ describe('cerdos y aves en las pantallas', () => {
     expect(actividades).toEqual(['pesaje', 'servicios', 'palpacion', 'aretear']);
   });
 
+  it('habilitar cerdos y aves no cambia cómo se le dice al padre en una finca de bovinos', () => {
+    expect(textosDelPadre(['bovino', 'porcino', 'ave'])).toEqual(textosDelPadre(['bovino']));
+  });
+
   it('el padre se llama según la especie de la hembra; aves no cuentan', () => {
     expect(textosDelPadre(['porcino']).delHato).toBe('Verraco del hato (opcional)');
     expect(textosDelPadre(['bovino', 'ave'])).toEqual(textosDelPadre(['bovino']));
-    expect(textosDelPadre(['bovino', 'porcino']).delHato).toBe('Macho del hato (opcional)');
   });
 
   it('dice lo que todavía no se lleva de cada una', () => {
