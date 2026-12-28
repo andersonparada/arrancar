@@ -14,6 +14,7 @@ import type { PoliticaDeAprobacion } from '../../dominio/aprobacion-de-planilla.
 import type { FiestaParaAsuetos } from '../../dominio/asuetos-por-fiesta-local.js';
 import type { ClaseDeTrabajo, DestinoDelCosto } from '../../dominio/datos-de-puesto.js';
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
+import type { TipoDePlanilla } from '../../dominio/datos-de-planilla.js';
 
 /**
  * Qué planilla se lee: su grupo, su período y si es una complementaria (solo toma lo que falta) o un finiquito (su rango
@@ -22,7 +23,9 @@ import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contex
 export interface PlanillaParaLeer {
   planillaId: string;
   grupoDePagoId: string;
-  tipo: 'ordinaria' | 'complementaria' | 'finiquito' | 'vacaciones';
+  tipo: TipoDePlanilla;
+  /** Solo en las de Bono 14 y aguinaldo: primer día del período que pagan. */
+  periodoDePrestacion?: string | null;
   desde: string;
   hasta: string;
 }

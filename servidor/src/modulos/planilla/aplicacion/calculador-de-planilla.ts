@@ -43,13 +43,14 @@ export interface DependenciasDelCalculador {
 
 /** La planilla como la lee el cálculo: su grupo, su período y su tipo. */
 export function planillaParaLeerDe(propiedades: Readonly<PropiedadesDePlanilla>): PlanillaParaLeer {
-  const { id, grupoDePagoId, tipo, desde, hasta } = propiedades;
+  const { id, grupoDePagoId, tipo, desde, hasta, periodoDePrestacion } = propiedades;
   return {
     planillaId: id.valor,
     grupoDePagoId,
-    tipo: tipo === 'complementaria' || tipo === 'finiquito' || tipo === 'vacaciones' ? tipo : 'ordinaria',
+    tipo,
     desde,
     hasta,
+    ...(periodoDePrestacion && { periodoDePrestacion }),
   };
 }
 

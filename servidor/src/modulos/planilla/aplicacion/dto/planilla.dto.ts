@@ -25,6 +25,8 @@ export interface PlanillaDto {
   grupoDePagoId: string;
   tipo: TipoDePlanilla;
   complementaA: string | null;
+  /** Solo en las de Bono 14 y aguinaldo: primer día del período que pagan. */
+  periodoDePrestacion?: string | null;
   desde: string;
   hasta: string;
   fechaDePago: string;
