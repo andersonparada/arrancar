@@ -2,6 +2,9 @@
 
 > En caso de duda manda, en este orden: la decisión del representante, el plan final y los dictámenes.
 
+> **Orden cambiado el 2026-12-27:** la finca tiene cerdos y reses. Después de H1 y H2 van el Bono 14 y las camadas (C), y luego H3 a H6. Ver
+> `FINCA-GANADO.md`.
+
 ## Decisión del representante
 
 # GAN-HC: huevos (H) y camadas de cerda (C). Decisión del representante del dueño (2026-12-27)

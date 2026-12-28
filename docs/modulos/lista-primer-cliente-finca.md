@@ -4,7 +4,7 @@ Respuesta del representante del usuario, 2026-12-24.
 
 | Grupo | Trabajos | Claves de la lista que cubre |
 |---|---|---|
-| **Antes del primer día** | **24** (16 de programar, 8 de instalar, contratar o probar) y 4 tareas sin código | 22 |
+| **Antes del primer día** | **26** (18 de programar, 8 de instalar, contratar o probar) y 4 tareas sin código | 22 |
 | **Primer mes** | **14** y 4 tareas sin código | 13, más el resto de PL-11c |
 | **Solo si lo usa** | **79** en 27 preguntas, más 1 que no estaba en la lista | 84 (5 repetidas) |
 | **Después** | **67** | 68 (1 repetida) |
@@ -14,6 +14,12 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 > **Respuesta del dueño (2026-12-24).** Acepta el recorte. La primera finca es la de su papá. **Lleva la contabilidad dentro de Arrancar**, así que el supuesto que sigue ya no vale: los pasos de la pregunta 16 van antes de su primer cierre de mes.
 
 **Supuesto de partida:** la finca empieza **sin Contabilidad**, y su contador recibe los libros en Excel. Las ventas y los cobros todavía no hacen partidas solos (VCJ-12). Así 15 pasos salen del camino. Si la finca la quiere, esos pasos van antes de su primer cierre.
+
+## Cerdos y reses (2026-12-27)
+
+Detalle, preguntas para el papá, alta, roles y recorrido: `docs/modulos/planes-2026-12-26/FINCA-GANADO.md`.
+
+> **Respuesta del representante del usuario (2026-12-27): la primera finca tiene cerdos y reses.** Sustituye el supuesto de solo tabaco, milpa y papaya, y el orden de huevos y camadas decidido ese mismo día. Entran en «Antes del primer día» dos trabajos (quedan 26): el precio escrito al vender, porque cada animal se vende a su precio, y GAN-LABOR, que agrega «Con los animales» a «¿En qué se trabaja?» para que ese jornal no se reparta entre las siembras. También entran, sin código, el conteo y la carga del hato y las cuentas de ganado, que propone `contador-guatemala` y firma el contador de la finca. PL-GA no se programa como está diseñado: los jornales se anotan una sola vez, en Planilla. GA-2 sigue en «Después», lista antes del 1 de enero de 2028; durante 2027 el contador hace a mano una partida al mes. La compra de animales va a una cuenta de activo biológico, no a gasto; la venta se anota en Ganadería (cabezas) y en Ventas y cobros (dinero). Orden: precio al vender y GAN-LABOR; H1 y H2, y pausa; Bono 14; camadas; el resto de huevos; diseño de GA-2. Si hay gallinas y no cerdas de cría, huevos va antes; si solo engorda, camadas baja al final. Se supone una finca pequeña de carne hasta que el papá conteste cinco preguntas. Principios: no anotar dos veces a la gente, no dar cifras malas y no frenar el arranque por lo que tiene salida manual. Nada se escaló; el dueño puede cambiarlo.
 
 ## Antes del primer día
 

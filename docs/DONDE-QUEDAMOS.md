@@ -14,14 +14,16 @@ decisiones e investigación con Opus).
 - **Entró en s70:** DETALLES-7 y 8, PL-EMB-2b, 2c y 2d, GAN-E b5 a b8, los recorridos 3 y 4 y los permisos directos.
 - **Unido en `union-c` e `integracion-b`, sin publicar:** DETALLES-9 y GAN-E-b9 (instalaciones, Ganadería `0033`).
 - **También unido, sin publicar:** el quinto recorrido y GAN-E-c1 (cerdos y aves, sin migración).
-- **En marcha:** PL-EMB-2e (corregir el total de un embargo a menos de lo ya retenido, hoy atascado; flujo `embargos-2e.js`,
-  `wf_54f92b92-0f7`, bases `t_emb2f`), GAN-E-c2 (recorrido de Ganadería en celular, bases `t_recorrido6`).
-- **Plan aprobado de huevos y camadas:** `planes-2026-12-26/GAN-HC.md`. En marcha H1 y H2 (`huevos-1.js`, bases `t_ganh`) y el precio
-  escrito al vender (M3, `precio-al-vender.js`, bases `t_precio`). Siguen H3 a H6, lo que falte del Bono 14 (lista en junio) y C.
-- **Después:** con PL-EMB-2e y GAN-E-c2 unidos, suite s71 y publicar.
+- **Unido también:** PL-EMB-2e (Planilla `0182` y `0183`).
+- **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`. Suben a
+  «Antes del primer día» el precio al vender y GAN-LABOR.
+- **En marcha:** GAN-E-c2 (recorrido en celular, bases `t_recorrido6`), precio al vender (`precio-al-vender.js`, `t_precio`), GAN-H1-H2
+  (`huevos-1.js`, `t_ganh`) y GAN-LABOR con las validaciones de los especialistas (`finca-ganado.js`, `t_labor`).
+- **Después:** con GAN-E-c2 unido, suite s71 y publicar. Luego Bono 14 (lista en junio), camadas (C), H3 a H6 y diseño de GA-2.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) antes de mostrarla.
-- **Primer cliente (finca):** 22 de 24 trabajos publicados; los 2 que faltan dependen del dueño (servidor y celular real).
+- **Primer cliente (finca):** 22 de 26 trabajos publicados; faltan el precio al vender y GAN-LABOR, y 2 que
+  dependen del dueño (servidor y celular real).
 
 ## Estado para retomar (se actualiza en cada unión a `main`)
 
