@@ -1,7 +1,9 @@
 import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { GoceCalculado, PagoDeVacaciones, PagoDelGoce } from '../../servicios/vacaciones.api';
 
-const dias = (cuantos: string | number): string => formatearCantidad(cuantos, Number(cuantos) === 1 ? 'día' : 'días');
+/** «17 días», «1 día», «6.5 días»: sin decimales que no dicen nada. */
+export const dias = (cuantos: string | number): string =>
+  formatearCantidad(cuantos, Number(cuantos) === 1 ? 'día' : 'días', Number.isInteger(Number(cuantos)) ? 0 : 1);
 
 const AVISOS: Record<string, (detalle: string | null) => string> = {
   goce_antes_del_anio: () => 'Todavía no cumple el año: se le adelantan las vacaciones.',

@@ -1,6 +1,7 @@
-import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Novedad } from '../../servicios/novedades.api';
 import type { LineaDeRecibo, Recibo } from '../../servicios/planillas.api';
+import { dias } from '../vacaciones/textos-del-goce';
 
 const esDeGoce = (linea: LineaDeRecibo): boolean =>
   linea.naturaleza === 'vacaciones_gozadas' && linea.novedadId !== null;
@@ -14,8 +15,7 @@ export function goceDelRecibo(recibos: Recibo[], trabajadorId: string): string |
 /** «17 días × Q129.42 · 15 días de trabajo»; sin montos, solo los días. */
 function detalleDe(linea: LineaDeRecibo, goce: Novedad): string {
   const porDia = linea.valor === null ? '' : ` × ${formatearMonto(linea.valor)}`;
-  const pagados = `${formatearCantidad(linea.cantidad, 'días')}${porDia}`;
-  return `${pagados} · ${formatearCantidad(goce.diasHabiles, 'días')} de trabajo`;
+  return `${dias(linea.cantidad ?? 0)}${porDia} · ${dias(goce.diasHabiles ?? 0)} de trabajo`;
 }
 
 /** La explicación de cada línea de vacaciones, por id de línea. */

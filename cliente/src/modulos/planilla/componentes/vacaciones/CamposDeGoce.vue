@@ -17,6 +17,8 @@ const props = defineProps<{
   personas?: OpcionDeRegistro[];
   goce: GoceCalculado | null;
   errores: Record<string, string>;
+  /** No se sabe (o no hay) pendientes: los días se escriben a mano. */
+  sinPropuesta?: boolean;
 }>();
 const edicion = defineModel<EdicionDeGoce>({ required: true });
 
@@ -50,7 +52,11 @@ const sabado = computed(() => ofreceSabadoLibre(edicion.value, props.goce));
         etiqueta="Días de trabajo que toma"
         tipo="number"
         requerido
-        ayuda="Sin contar descansos ni asuetos; admite medios."
+        :ayuda="
+          sinPropuesta && !edicion.diasHabiles
+            ? 'No se le conocen días pendientes: escriba cuántos toma.'
+            : 'Sin contar descansos ni asuetos; admite medios.'
+        "
         :error="errores.diasHabiles"
         @update:model-value="escribirDias"
       />

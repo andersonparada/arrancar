@@ -22,6 +22,7 @@ const props = defineProps<{
   enviando: boolean;
   imprimiendo: boolean;
   puedePagar: boolean;
+  sinPropuesta: boolean;
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [conPago: boolean]; constancia: [novedadId: string] }>();
 const edicion = defineModel<EdicionDeGoce>({ required: true });
@@ -45,7 +46,13 @@ const ofrecePago = computed(() => props.puedePagar && edicion.value.pago === 'pl
       <p class="text-sm">Imprima la constancia y que la firme o ponga su huella: sin ese papel no hay prueba.</p>
     </div>
     <form v-else id="form-vacaciones" class="space-y-4" @submit.prevent="emit('guardar', ofrecePago)">
-      <CamposDeGoce v-model="edicion" :personas="personas" :goce="goce" :errores="errores" />
+      <CamposDeGoce
+        v-model="edicion"
+        :personas="personas"
+        :goce="goce"
+        :errores="errores"
+        :sin-propuesta="sinPropuesta"
+      />
       <p v-if="calculando" class="text-sm text-tierra-500" role="status">Haciendo la cuenta…</p>
       <p v-if="fallo" class="text-sm text-red-700 dark:text-red-300" role="alert">{{ fallo }}</p>
       <ResumenDelGoce v-if="goce" :goce="goce" :pago="edicion.pago" />

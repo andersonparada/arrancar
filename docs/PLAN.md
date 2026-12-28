@@ -8958,6 +8958,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de servicio en curso al corte (pantalla y Excel, opcional) y el finiquito los resta del derecho de ese año, sin tocar los
   pendientes; lo que pasa del derecho no se cobra y se avisa. Migraciones `0191` y `0192` de Planilla. Siguen GOCE-1 (antes
   del primer goce) y GOCE-2. Detalle en `docs/modulos/diseno-planilla.md`, «GOCE-0 hecho».
+- **2026-12-28 — GOCE-1c (pantallas de vacaciones).** Ventana para registrar el goce (ficha del trabajador y novedades),
+  planilla de vacaciones en pantalla, recibo que explica la línea y constancia sin dinero para firma o huella. Falta
+  GOCE-2 (después de arrancar). Detalle en `docs/modulos/diseno-planilla.md`, «GOCE-1c hecho».
 - **2026-12-28 — QA-10 (lo visto en el navegador).** La constancia de liquidación y el recibo ya no cortan frases (tampoco el
   certificado de trabajo); la constancia pasa a la versión 4, en palabras de quien firma y con los días de vacaciones que se
   pagan, y cita la planilla ordinaria o complementaria que de verdad pagó (migración `0193` de Planilla). Además, el aviso de

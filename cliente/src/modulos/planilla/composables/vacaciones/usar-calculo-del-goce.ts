@@ -9,13 +9,15 @@ const mensajeDe = (error: unknown): string =>
   error instanceof Error ? error.message : 'No se pudo calcular las vacaciones.';
 
 /** Sin días escritos, pregunta por un día para saber lo pendiente y lo propone. */
-async function proponerDias(edicion: Ref<EdicionDeGoce>): Promise<void> {
+async function proponerDias(edicion: Ref<EdicionDeGoce>, sinPropuesta: Ref<boolean>): Promise<void> {
   const pedido = { ...edicion.value, diasHabiles: '1' };
   if (!sePuedeCalcular(pedido)) return;
   const { saldo } = await apiVacaciones.calcular(solicitudDeGoce(pedido));
   const actual = edicion.value;
   if (actual.diasEscritos || actual.primerDia !== pedido.primerDia) return;
-  edicion.value = { ...actual, diasHabiles: diasPropuestos(saldo) };
+  const diasHabiles = diasPropuestos(saldo);
+  sinPropuesta.value = !diasHabiles;
+  edicion.value = { ...actual, diasHabiles };
 }
 
 /** Lo que cambia la cuenta: si no cambia, no se vuelve a pedir. */
@@ -59,16 +61,23 @@ function usarPeticionDeLaCuenta(edicion: Ref<EdicionDeGoce>) {
   return { goce, fallo, calculando, programar };
 }
 
+/** Los días que se proponen al elegir la persona y la fecha; `sinPropuesta` si no se sabe o no hay pendientes. */
+function usarPropuestaDeDias(edicion: Ref<EdicionDeGoce>, fallo: Ref<string | null>) {
+  const sinPropuesta = ref(false);
+  watch(
+    () => `${edicion.value.trabajadorId}|${edicion.value.primerDia}`,
+    () => {
+      sinPropuesta.value = false;
+      if (edicion.value.diasEscritos) return;
+      proponerDias(edicion, sinPropuesta).catch((error: unknown) => (fallo.value = mensajeDe(error)));
+    },
+  );
+  return sinPropuesta;
+}
+
 /** La cuenta del goce que se está escribiendo y la propuesta de sus días. */
 export function usarCalculoDelGoce(edicion: Ref<EdicionDeGoce>) {
   const { goce, fallo, calculando, programar } = usarPeticionDeLaCuenta(edicion);
   watch(() => claveDe(edicion.value), programar);
-  watch(
-    () => `${edicion.value.trabajadorId}|${edicion.value.primerDia}`,
-    () => {
-      if (edicion.value.diasEscritos) return;
-      proponerDias(edicion).catch((error: unknown) => (fallo.value = mensajeDe(error)));
-    },
-  );
-  return { goce, fallo, calculando };
+  return { goce, fallo, calculando, sinPropuesta: usarPropuestaDeDias(edicion, fallo) };
 }

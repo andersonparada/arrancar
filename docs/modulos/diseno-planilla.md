@@ -1559,7 +1559,8 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **GOCE-0** | **Hecho (2026-12-28).** Días de vacaciones ya gozados por adelantado en el saldo inicial (pantalla, Excel, constancia y resta en el finiquito). **Antes del primer día.** Ver «GOCE-0 hecho» | backend y frontend | ENERO-3 | — |
 | **GOCE-1a** | **Hecho (2026-12-28).** Datos, dominio, finiquito y las rutas de calcular y registrar el goce; por ahora solo «con su sueldo». Ver «GOCE-1a hecho» | backend | GOCE-0 | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
 | **GOCE-1b** | **Hecho (2026-12-28).** Planilla de vacaciones (el pago), ordinaria que salta los días del goce, «planilla» y «ya pagado», avisos y cuadratura. Ver «GOCE-1b hecho» | backend | GOCE-1a | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
-| Pantallas del goce · GOCE-2 | **Pendientes.** Pantallas y constancia (antes del primer goce) · correcciones, reporte de saldos y avisos (después de arrancar) | backend y frontend | GOCE-0 | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
+| **GOCE-1c** | **Hecho (2026-12-28).** Ventana de vacaciones (ficha y novedades), planilla de vacaciones en pantalla, recibo que explica la línea y constancia para firma o huella. Ver «GOCE-1c hecho» | backend y frontend | GOCE-1b | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
+| GOCE-2 | **Pendiente (después de arrancar).** Correcciones, «Ya la firmó», reporte de saldos y avisos | backend y frontend | GOCE-1c | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
 | **QA-10** | **Hecho (2026-12-28).** Los siete fallos de lo visto en el navegador: constancia y recibo sin frases cortadas, constancia versión 4, planilla que de verdad pagó, pantalla del finiquito, avisos y campos de días. Ver «QA-10 hecho» | backend y frontend | GOCE-0 | `planes-2026-12-28/QA-10.md` |
 | PL-20c-1 · PL-20c-2 · PL-20d | Planilla de Bono 14, servidor (abril) y pantalla (mayo) · aguinaldo por mitades, período en la provisión y liberación del sobrante (antes de noviembre) | varios | PL-20b | ídem |
 
@@ -17772,6 +17773,41 @@ este paso, en su propio commit, y no en uno aparte.
 
 **Pendientes.** Aviso con cifra cuando se paga de menos; usar la fecha de las novedades diarias en la semana que cruza el
 corte (P-36); el promedio con un día de corte sigue repartiendo la semana por días calendario mientras la relación la llena.
+
+### GOCE-1c hecho (2026-12-28)
+
+**Pantallas.**
+
+- Ventana «Vacaciones», desde la ficha del trabajador y desde Novedades: persona, primer día, días de trabajo (propone lo
+  pendiente, hasta 15; si no se sabe, lo dice y se escriben) y cómo se pagan. Mientras se escribe muestra último día,
+  regreso, días que se pagan, descansos, pendientes, avisos, cruces (no dejan guardar) y, solo con montos, lo que se le
+  paga. «El sábado no lo trabaja» aparece cuando la cuenta le gasta un sábado y pide el motivo.
+- «Guardar y preparar el pago» (con pago aparte y permisos de montos, crear y calcular) crea la planilla de vacaciones de
+  ese día, la calcula y abre su ficha. «Solo guardar» deja a la mano «Imprimir constancia».
+- Ficha del trabajador: sección «Vacaciones» con lo registrado, su constancia y anular (mientras no esté en una planilla).
+- «Nueva planilla» tiene el tipo «Vacaciones»: rango de primeros días de un mismo mes, sin fechas sugeridas. Su ficha no
+  ofrece capturar novedades, imprime las constancias (de todas o de una persona) y la línea explica «17 días × Q… · 15
+  días de trabajo, desde el …».
+- En el finiquito los días ya salían en el cómputo (GOCE-0 y QA-10): no se cambió nada.
+
+**Constancia (servidor).** `GET /planilla/planillas/:id/constancias-de-vacaciones.pdf` (`planilla.planillas.ver`) y
+`GET /planilla/vacaciones/:novedadId/constancia.pdf` (`planilla.novedades.ver`), para los goces que no llevan recibo.
+
+**Decisiones.**
+
+- La constancia **no lleva dinero**, por eso no pide ver montos; dice que no es un recibo de dinero.
+- «Original» y «reimpresión» solo se cuentan en recibos de una planilla aprobada o pagada; cada impresión se audita.
+- El recibo de la línea de vacaciones dice las fechas del goce.
+- La migración de QA-10 se renumeró a `0202_qa10_planillas_citadas` (con `if not exists`) al unirla.
+
+**Pendientes.**
+
+- Una planilla de vacaciones en borrador no deja cambiar la fecha de pago: se descarta y se crea otra.
+- El regreso se calcula sin guardar «El sábado no lo trabaja»: a quien no trabaja sábados le puede decir sábado.
+- El aviso de puesto `periodo_de_pago_mayor_al_legal` se ve sin traducir en el recibo (viene de antes).
+- GOCE-2: «Ya la firmó», correcciones, reporte de saldos, avisos, `con_su_sueldo` contra la provisión.
+- **Al integrar:** una base de desarrollo que ya hubiera aplicado la `0193` de QA-10 se saltaría las migraciones de GOCE
+  con fecha anterior: revisarla.
 
 ### QA-10 hecho (2026-12-28)
 
