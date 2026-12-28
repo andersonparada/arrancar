@@ -34,6 +34,8 @@ export interface EdicionDeAplicacion {
   /** Vacío: se usan los días del producto. Con un número manda lo que dice la etiqueta del frasco. */
   diasDeRetiroDeLeche: string;
   diasDeRetiroDeCarne: string;
+  /** Solo al aplicar a un lote de aves; se escribe siempre, nunca se propone. */
+  diasDeRetiroDeHuevos: string;
   /** Lo que se descuenta de Inventarios por animal; solo cuenta si el producto está ligado a un artículo. */
   descarga: EdicionDeDescarga;
 }
@@ -49,6 +51,7 @@ export const aplicacionNueva = (aplicadoPor = '', hoy: string = hoyEnIso()): Edi
   aplicadoPor,
   diasDeRetiroDeLeche: '',
   diasDeRetiroDeCarne: '',
+  diasDeRetiroDeHuevos: '',
   descarga: descargaVacia(),
 });
 
@@ -68,6 +71,7 @@ export function conProducto(
     unidadDeDosis: (producto?.unidadDeDosis as UnidadDeDosisDeAplicacion | null | undefined) ?? null,
     diasDeRetiroDeLeche: '',
     diasDeRetiroDeCarne: '',
+    diasDeRetiroDeHuevos: '',
     descarga: descargaDelProducto(edicion, producto),
   };
 }
@@ -91,7 +95,7 @@ function errorDeDosis(edicion: EdicionDeAplicacion): Record<string, string> {
 
 function erroresDeDias(edicion: EdicionDeAplicacion): Record<string, string> {
   const errores: Record<string, string> = {};
-  for (const campo of ['diasDeRetiroDeLeche', 'diasDeRetiroDeCarne'] as const) {
+  for (const campo of ['diasDeRetiroDeLeche', 'diasDeRetiroDeCarne', 'diasDeRetiroDeHuevos'] as const) {
     const texto = edicion[campo].trim();
     if (texto && !esEnteroDeDias(texto)) errores[campo] = 'Escriba días enteros de 0 a 365, o déjelo vacío.';
   }

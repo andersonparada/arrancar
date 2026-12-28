@@ -12,6 +12,7 @@ describe('retiro', () => {
     expect(retirosDeLaAplicacion('2026-11-01', { leche: 3, carne: 0 })).toEqual({
       retiroDeLecheHasta: '2026-11-04',
       retiroDeCarneHasta: null,
+      retiroDeHuevosHasta: null,
     });
   });
 

@@ -4,11 +4,10 @@ import { TrasladoInvalido, TrasladoSinAnimales } from '../../../dominio/errores-
 import type { Lote } from '../../../dominio/lote.js';
 import type { PropiedadesDeMovimiento } from '../../../dominio/movimiento-de-lote.js';
 import { exigirSaldoPara, saldoAl } from '../../../dominio/saldo-diario.js';
-import type { RetiroDeCarneVigenteDto } from '../../dto/aplicacion-sanitaria.dto.js';
 import type { SolicitudDeTraslado } from '../../dto/traslado.dto.js';
 import { exigirCategoria, exigirFechaDelLote, vigentes } from '../movimientos-de-lote/libro-del-lote.js';
 import { exigirMismoDueno } from '../movimientos-de-lote/lotes-compatibles.js';
-import { retiroDelPaso } from '../movimientos-de-lote/retiro-del-paso.js';
+import { retiroDelPaso, type RetirosDelPaso } from '../movimientos-de-lote/retiro-del-paso.js';
 import type { DependenciasDeTraslados } from './dependencias-de-traslados.js';
 
 export interface LineaTrasladada {
@@ -21,7 +20,7 @@ export interface CabezasPorTrasladar {
   /** El mismo de origen cuando el lote viaja completo. */
   destino: Lote;
   lineas: LineaTrasladada[];
-  retiro: RetiroDeCarneVigenteDto | null;
+  retiro: RetirosDelPaso | null;
 }
 
 const fechasDelLote = ({ libro, reloj, cierre }: DependenciasDeTraslados) => ({ movimientos: libro, reloj, cierre });

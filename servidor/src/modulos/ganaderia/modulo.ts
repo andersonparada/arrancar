@@ -102,8 +102,7 @@ export const moduloGanaderia: DefinicionModulo = {
     { clave: 'ganaderia.sanidad.crear', descripcion: 'Registrar aplicaciones sanitarias, sueltas o en serie' },
     {
       clave: 'ganaderia.sanidad.anular',
-      descripcion: 'Anular aplicaciones sanitarias que descargaron inventario',
-      requiereModulo: 'inventarios',
+      descripcion: 'Anular las aplicaciones sanitarias que no se pueden eliminar, con su motivo',
     },
     {
       clave: 'ganaderia.sanidad.eliminar',

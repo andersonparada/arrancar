@@ -5,16 +5,17 @@ import { SaldoDeLoteInsuficiente } from '../../../dominio/errores-de-movimientos
 import { ProductoSanitarioInactivo } from '../../../dominio/errores-de-sanidad.js';
 import { exigirFechaNoFutura } from '../../../dominio/fecha-no-futura.js';
 import type { Lote } from '../../../dominio/lote.js';
-import { exigirSinPasosSinRetiro } from '../../../dominio/pasos-y-retiros.js';
+import type { PropiedadesDeMovimiento } from '../../../dominio/movimiento-de-lote.js';
 import type { ProductoSanitario } from '../../../dominio/producto-sanitario.js';
 import { exigirRetiroConfirmado } from '../../../dominio/retiro.js';
+import { exigirRetiroDeHuevos } from '../../../dominio/retiro-de-huevos.js';
 import { saldoAl } from '../../../dominio/saldo-diario.js';
 import type { AplicacionRegistradaDto, SolicitudDeAplicacionDeLote } from '../../dto/aplicacion-sanitaria.dto.js';
 import { ClaveDeCapturaReutilizada } from '../../errores-de-pesajes.js';
 import type { RepositorioLotes } from '../../puertos/repositorio-lotes.js';
 import type { RepositorioMovimientosDeLote } from '../../puertos/repositorio-movimientos-de-lote.js';
 import { lotesBloqueados, vigentes } from '../movimientos-de-lote/libro-del-lote.js';
-import { paresCubiertos } from '../movimientos-de-lote/pares-cubiertos.js';
+import { exigirQueNadaSeHayaIdoSinRetiro } from '../movimientos-de-lote/sin-pasos-sin-retiro.js';
 import { datosDeLaAplicacion, productoExistente } from './datos-de-la-aplicacion.js';
 import type { DependenciasDeSanidad } from './dependencias-de-sanidad.js';
 import { articuloDelProducto, descargarAplicacion } from './descarga-de-aplicacion.js';
@@ -38,7 +39,7 @@ export class RegistrarAplicacionDeLote {
    * Aplica un producto a cabezas de un lote por cabezas; su retiro vale para todo el lote.
    * @throws RecursoNoEncontrado, LoteDeOtroManejo, LoteCerrado, FechaFutura o ProductoSanitarioInactivo.
    * @throws SaldoDeLoteInsuficiente si el lote no tenía tantas cabezas ese día.
-   * @throws PasoSinRetiro si ya salieron cabezas del lote desde esa fecha y se fueron sin el retiro.
+   * @throws PasoSinRetiro si ya salieron cabezas del lote desde esa fecha y se fueron sin el retiro (de carne o de huevos).
    * @throws RetiroSinConfirmar, AplicacionInvalida o ClaveDeCapturaReutilizada.
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeAplicacionDeLote): Promise<AplicacionRegistradaDto> {
@@ -72,7 +73,7 @@ export class RegistrarAplicacionDeLote {
   }
 
   private async exigirQuePuedaAplicarse(operador: Operador, pedido: Pedido): Promise<void> {
-    const { solicitud, datos, lote, producto } = pedido;
+    const { solicitud, lote, producto } = pedido;
     const { reloj, movimientos } = this.dependencias;
     const { especie, fechaDeInicio } = lote.instantanea();
     lote.exigirAbierto();
@@ -84,16 +85,21 @@ export class RegistrarAplicacionDeLote {
       carne: solicitud.diasDeRetiroDeCarne,
     });
     const libro = vigentes(await movimientos.delLote(lote.id.valor));
+    const categorias = libro.map((m) => m.categoria);
+    exigirRetiroDeHuevos({ especie, categorias }, solicitud.diasDeRetiroDeHuevos ?? null);
     const habia = solicitud.fecha < fechaDeInicio ? 0 : saldoAl(libro, solicitud.fecha);
     if (solicitud.cabezas > habia)
       throw new SaldoDeLoteInsuficiente(`El lote tenía ${habia} cabezas el ${solicitud.fecha}.`, {
         disponibles: habia,
       });
-    const { retiroDeCarneHasta: hasta } = datos;
-    if (!hasta) return;
-    const periodo = { desde: solicitud.fecha, hasta };
-    const cubiertos = await paresCubiertos(movimientos, libro, periodo);
-    exigirSinPasosSinRetiro(libro, { ...periodo, codigo: lote.instantanea().codigo, cubiertos });
+    await this.exigirQueNadaSeHayaIdo(pedido, libro);
+  }
+
+  private async exigirQueNadaSeHayaIdo({ datos, lote }: Pedido, libro: PropiedadesDeMovimiento[]): Promise<void> {
+    const { movimientos } = this.dependencias;
+    const comun = { libro, codigo: lote.instantanea().codigo, desde: datos.fecha };
+    await exigirQueNadaSeHayaIdoSinRetiro(movimientos, { ...comun, hasta: datos.retiroDeCarneHasta, deQue: 'carne' });
+    await exigirQueNadaSeHayaIdoSinRetiro(movimientos, { ...comun, hasta: datos.retiroDeHuevosHasta, deQue: 'huevos' });
   }
 
   private async reintento(

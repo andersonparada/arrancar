@@ -26,7 +26,11 @@ export const fichaDeLoRetirado = (animal: AnimalEnRetiro) =>
 
 /** Las clases de retiro que tiene el animal, para la insignia de su tarjeta. */
 export function clasesDeRetiro(animal: AnimalEnRetiro): string {
-  const clases = [animal.retiroDeCarneHasta ? 'Carne' : null, animal.retiroDeLecheHasta ? 'Leche' : null];
+  const clases = [
+    animal.retiroDeCarneHasta ? 'Carne' : null,
+    animal.retiroDeLecheHasta ? 'Leche' : null,
+    animal.retiroDeHuevosHasta ? 'Huevos' : null,
+  ];
   return clases.filter(Boolean).join(' y ');
 }
 
@@ -39,6 +43,9 @@ export function detallesDeRetiro(animal: AnimalEnRetiro, finca: string): Detalle
       : []),
     ...(animal.retiroDeLecheHasta
       ? [{ etiqueta: 'Leche: no entregar hasta el (inclusive)', valor: formatearFecha(animal.retiroDeLecheHasta) }]
+      : []),
+    ...(animal.retiroDeHuevosHasta
+      ? [{ etiqueta: 'Huevos: no vender hasta el (inclusive)', valor: formatearFecha(animal.retiroDeHuevosHasta) }]
       : []),
   ];
 }

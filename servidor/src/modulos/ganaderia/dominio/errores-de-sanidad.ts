@@ -20,6 +20,11 @@ export class AplicacionConDescarga extends ReglaDeNegocioInfringida {
   readonly codigo = 'aplicacion_con_descarga';
 }
 
+/** La aplicación dejó retiro de huevos: no se elimina, se anula, para que quede su rastro. */
+export class AplicacionConRetiroDeHuevos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'aplicacion_con_retiro_de_huevos';
+}
+
 /** La aplicación no descargó inventario: no hay nada que anular, se elimina (queda en la auditoría). */
 export class AplicacionSinDescarga extends ReglaDeNegocioInfringida {
   readonly codigo = 'aplicacion_sin_descarga';

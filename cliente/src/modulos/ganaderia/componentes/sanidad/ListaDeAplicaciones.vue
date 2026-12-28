@@ -7,7 +7,7 @@ import { textoDeCabezas } from '../../composables/cabezas/lotes-por-cabezas';
 import { accionParaCorregir, detalleDeAplicacion } from '../../composables/sanidad/textos-de-sanidad';
 import type { Aplicacion } from '../../servicios/aplicaciones.api';
 
-/** Aplicaciones de un animal o de un lote, con anular o eliminar según lo que descargaron. */
+/** Aplicaciones de un animal o de un lote, con anular o eliminar según lo que descargaron o apartaron. */
 defineProps<{ aplicaciones: Aplicacion[] }>();
 const emit = defineEmits<{ anular: [aplicacion: Aplicacion]; eliminar: [aplicacion: Aplicacion] }>();
 </script>
@@ -35,7 +35,9 @@ const emit = defineEmits<{ anular: [aplicacion: Aplicacion]; eliminar: [aplicaci
           <template v-if="aplicacion.retiroDeCarneHasta"
             >Retiro de carne hasta {{ formatearFecha(aplicacion.retiroDeCarneHasta) }}. </template
           ><template v-if="aplicacion.retiroDeLecheHasta"
-            >Retiro de leche hasta {{ formatearFecha(aplicacion.retiroDeLecheHasta) }}.</template
+            >Retiro de leche hasta {{ formatearFecha(aplicacion.retiroDeLecheHasta) }}. </template
+          ><template v-if="aplicacion.retiroDeHuevosHasta"
+            >Retiro de huevos hasta {{ formatearFecha(aplicacion.retiroDeHuevosHasta) }}.</template
           >
         </p>
         <p v-else class="text-xs text-tierra-600 dark:text-tierra-300">Motivo: {{ aplicacion.motivoDeAnulacion }}</p>

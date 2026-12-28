@@ -28,6 +28,9 @@ export interface EnlacesDeMovimiento {
   parId: string | null;
   retiroDeCarneHasta: string | null;
   retiroProductoId: string | null;
+  /** El de huevos que traen las aves pasadas desde otro lote. */
+  retiroDeHuevosHasta: string | null;
+  retiroDeHuevosProductoId: string | null;
   claveDeCaptura: string | null;
   /** Una captura puede dejar dos filas (muertes y descartes, salida y entrada). */
   renglon: number;
@@ -61,6 +64,8 @@ const SIN_ENLACES: EnlacesDeMovimiento = {
   parId: null,
   retiroDeCarneHasta: null,
   retiroProductoId: null,
+  retiroDeHuevosHasta: null,
+  retiroDeHuevosProductoId: null,
   claveDeCaptura: null,
   renglon: 1,
 };

@@ -15,6 +15,7 @@ defineProps<{
   errores: Record<string, string>;
   enviando: boolean;
   sinLeche: boolean;
+  conHuevos: boolean;
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeAplicacion>({ required: true });
@@ -40,6 +41,7 @@ const cabezas = defineModel<string>('cabezas', { required: true });
         con-etiqueta
         cantidad-total
         :sin-leche="sinLeche"
+        :con-huevos="conHuevos"
       />
       <p class="text-sm text-tierra-600 dark:text-tierra-300">
         El retiro vale para todo el lote. Si ya pasó cabezas a otro lote después de esta fecha, anule antes ese paso y

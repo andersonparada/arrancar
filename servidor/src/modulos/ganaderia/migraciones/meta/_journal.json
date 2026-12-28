@@ -239,6 +239,13 @@
       "when": 1798418773145,
       "tag": "0033_gan_eb9_instalaciones",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798422414866,
+      "tag": "0034_gan_h1_retiro_de_huevos",
+      "breakpoints": true
     }
   ]
 }

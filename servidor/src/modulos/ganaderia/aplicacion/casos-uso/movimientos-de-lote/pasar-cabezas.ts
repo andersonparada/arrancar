@@ -4,7 +4,6 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import type { Lote } from '../../../dominio/lote.js';
 import { MovimientoDeLote } from '../../../dominio/movimiento-de-lote.js';
 import { exigirSaldoPara } from '../../../dominio/saldo-diario.js';
-import type { RetiroDeCarneVigenteDto } from '../../dto/aplicacion-sanitaria.dto.js';
 import type { LibroDeLoteDto, SolicitudDePaso } from '../../dto/movimiento-de-lote.dto.js';
 import type { DependenciasDeMovimientos } from './dependencias-de-movimientos.js';
 import {
@@ -16,7 +15,7 @@ import {
   yaCapturado,
 } from './libro-del-lote.js';
 import { exigirLotesCompatibles } from './lotes-compatibles.js';
-import { retiroDelPaso } from './retiro-del-paso.js';
+import { retiroDelPaso, retirosHeredados, type RetirosDelPaso } from './retiro-del-paso.js';
 
 interface Paso {
   loteId: string;
@@ -27,10 +26,10 @@ interface Paso {
 function filasDelPaso(
   operador: Operador,
   { origen, destino }: { origen: Lote; destino: Lote },
-  solicitud: SolicitudDePaso & { categoriaDestino: string; retiro: RetiroDeCarneVigenteDto | null },
+  solicitud: SolicitudDePaso & { categoriaDestino: string; retiro: RetirosDelPaso | null },
 ): MovimientoDeLote[] {
   const { fecha, categoria, categoriaDestino, cabezas, claveDeCaptura, retiro } = solicitud;
-  const heredado = { retiroDeCarneHasta: retiro?.retiroDeCarneHasta, retiroProductoId: retiro?.productoId };
+  const heredado = retirosHeredados(retiro);
   const comun = { fecha, cabezas, claveDeCaptura, parId: randomUUID(), pesoTotalKg: null, detalle: null };
   const filas = [
     { lote: origen, categoria, tipo: 'paso_salida' as const, renglon: 1 },
@@ -54,7 +53,7 @@ export class PasarCabezas {
    * entrada unidas, que se anulan juntas. Devuelve el libro del lote de origen.
    * @throws RecursoNoEncontrado, LoteDeOtroManejo, LoteCerrado, FechaFutura, PeriodoCerradoEnGanaderia,
    *   SaldoDeLoteInsuficiente, MovimientoInvalido o ClaveDeCapturaReutilizada.
-   * @throws PasoAntesDeUnaAplicacion o PasoSinRetiro si la fecha dejaría atrás un retiro de carne.
+   * @throws PasoAntesDeUnaAplicacion o PasoSinRetiro si la fecha dejaría atrás un retiro de carne o de huevos.
    */
   ejecutar(operador: Operador, { loteId, solicitud }: Paso): Promise<LibroDeLoteDto> {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {

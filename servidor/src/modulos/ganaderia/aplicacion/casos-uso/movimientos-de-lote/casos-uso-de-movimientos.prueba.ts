@@ -33,7 +33,7 @@ async function escenario() {
     auditoria,
     reloj: new RelojFijo('2026-12-01'),
     configuracion: new ConfiguracionDeGanaderiaFija(),
-    retiros: { deCarne: async () => null, tratamientosPosteriores: async () => [] },
+    retiros: { deCarne: async () => null, deHuevos: async () => null, tratamientosPosteriores: async () => [] },
     cierre: new RevisorDelCierre({ fechaVigente: async () => null }),
     salidas: {
       registrar: async (_: unknown, salida: SalidaDeCabezas) => bajas.push(salida),

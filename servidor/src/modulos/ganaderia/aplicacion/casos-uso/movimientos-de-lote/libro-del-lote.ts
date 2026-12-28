@@ -26,7 +26,8 @@ export const vigentes = (libro: readonly MovimientoDeLote[]): PropiedadesDeMovim
 
 export function aDto(movimiento: MovimientoDeLote): MovimientoDeLoteDto {
   const { id, empresaId, anuladoEn, anuladoPor, ...datos } = movimiento.instantanea();
-  const { conteoId, partoId, retiroProductoId, claveDeCaptura, renglon, ...visibles } = datos;
+  const { conteoId, partoId, claveDeCaptura, renglon, ...resto } = datos;
+  const { retiroProductoId, retiroDeHuevosProductoId, ...visibles } = resto;
   return { ...visibles, id: id.valor, anuladoEn: anuladoEn?.toISOString() ?? null };
 }
 

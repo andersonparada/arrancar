@@ -20,6 +20,8 @@ export interface Aplicacion {
   aplicadoPor: string | null;
   retiroDeLecheHasta: string | null;
   retiroDeCarneHasta: string | null;
+  /** Solo en la de un lote de aves. */
+  retiroDeHuevosHasta?: string | null;
   jornadaId: string | null;
   /** Si descargó inventario, se anula en vez de eliminarse. */
   documentoDeInventarioId: string | null;
@@ -70,6 +72,7 @@ export interface AnimalEnRetiro {
   localidadId: string;
   retiroDeLecheHasta: string | null;
   retiroDeCarneHasta: string | null;
+  retiroDeHuevosHasta?: string | null;
 }
 
 export interface SanidadDelAnimal {

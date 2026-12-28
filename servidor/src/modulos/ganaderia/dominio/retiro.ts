@@ -31,6 +31,8 @@ export const diasDeLecheDeLaEspecie = (especie: Especie, dias: number): number =
 export interface DiasDeRetiro {
   leche: number;
   carne: number;
+  /** Solo en aves; nulo si no se preguntó. */
+  huevos?: number | null;
 }
 
 /** Hasta qué día dura un retiro; sin días de retiro no hay retiro (`null`). */
@@ -45,10 +47,11 @@ export function fechaDeRetiro(fecha: string, dias: number): string | null {
 export function retirosDeLaAplicacion(
   fecha: string,
   dias: DiasDeRetiro,
-): { retiroDeLecheHasta: string | null; retiroDeCarneHasta: string | null } {
+): { retiroDeLecheHasta: string | null; retiroDeCarneHasta: string | null; retiroDeHuevosHasta: string | null } {
   return {
     retiroDeLecheHasta: fechaDeRetiro(fecha, dias.leche),
     retiroDeCarneHasta: fechaDeRetiro(fecha, dias.carne),
+    retiroDeHuevosHasta: fechaDeRetiro(fecha, dias.huevos ?? 0),
   };
 }
 

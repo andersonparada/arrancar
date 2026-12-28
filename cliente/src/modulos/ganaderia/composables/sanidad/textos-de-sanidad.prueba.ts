@@ -52,6 +52,7 @@ describe('textos de sanidad', () => {
   it('las que descargaron inventario se anulan y las demás se eliminan; las anuladas no se tocan', () => {
     expect(accionParaCorregir(aplicacion)).toBe('eliminar');
     expect(accionParaCorregir({ ...aplicacion, documentoDeInventarioId: 'doc1' })).toBe('anular');
+    expect(accionParaCorregir({ ...aplicacion, retiroDeHuevosHasta: '2026-12-01' })).toBe('anular');
     expect(accionParaCorregir({ ...aplicacion, estado: 'anulada' })).toBeNull();
   });
 

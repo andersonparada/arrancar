@@ -7,7 +7,7 @@ export class EliminarAplicacion {
   /**
    * Elimina una aplicación capturada por error que no descargó inventario; queda en la auditoría con cómo estaba.
    * @throws RecursoNoEncontrado si no existe o no se ve.
-   * @throws AplicacionConDescarga si descargó inventario (esa se anula).
+   * @throws AplicacionConDescarga o AplicacionConRetiroDeHuevos: esas se anulan.
    */
   ejecutar(operador: Operador, aplicacionId: string): Promise<void> {
     const { unidadDeTrabajo, repositorio, consultas, auditoria } = this.dependencias;

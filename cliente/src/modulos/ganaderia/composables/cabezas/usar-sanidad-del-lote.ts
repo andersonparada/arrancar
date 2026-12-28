@@ -10,6 +10,7 @@ export interface SanidadDelLote {
   /** Solo mientras el retiro sigue vigente, lo diga una aplicación del lote o las cabezas que llegaron. */
   retiroDeCarneHasta: string | null;
   retiroDeLecheHasta: string | null;
+  retiroDeHuevosHasta?: string | null;
 }
 
 const SIN_SANIDAD: SanidadDelLote = { aplicaciones: [], retiroDeCarneHasta: null, retiroDeLecheHasta: null };
@@ -26,6 +27,7 @@ async function leer({ id, localidadId }: Lote): Promise<SanidadDelLote> {
     aplicaciones,
     retiroDeCarneHasta: retiro?.retiroDeCarneHasta ?? null,
     retiroDeLecheHasta: retiro?.retiroDeLecheHasta ?? null,
+    ...(retiro?.retiroDeHuevosHasta && { retiroDeHuevosHasta: retiro.retiroDeHuevosHasta }),
   };
 }
 

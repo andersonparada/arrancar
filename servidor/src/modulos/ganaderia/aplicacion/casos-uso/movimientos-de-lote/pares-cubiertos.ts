@@ -3,18 +3,19 @@ import type { PropiedadesDeMovimiento } from '../../../dominio/movimiento-de-lot
 import type { RepositorioMovimientosDeLote } from '../../puertos/repositorio-movimientos-de-lote.js';
 
 /**
- * Los pares de las salidas a otro lote cuya entrada ya se llevó un retiro de carne que llega hasta `hasta`: con ellos no
- * se pierde nada al anotar ahora ese retiro.
+ * Los pares de las salidas a otro lote cuya entrada ya se llevó un retiro de esa clase que llega hasta `hasta`: con
+ * ellos no se pierde nada al anotar ahora ese retiro.
  */
 export async function paresCubiertos(
   movimientos: Pick<RepositorioMovimientosDeLote, 'delPar'>,
   libro: readonly PropiedadesDeMovimiento[],
-  periodo: { desde: string; hasta: string },
+  periodo: { desde: string; hasta: string; deQue?: 'carne' | 'huevos' },
 ): Promise<Set<string>> {
   const cubiertos = new Set<string>();
+  const campo = periodo.deQue === 'huevos' ? 'retiroDeHuevosHasta' : 'retiroDeCarneHasta';
   for (const { parId } of salidasAOtroLote(libro, periodo)) {
     const filas = await movimientos.delPar(parId!);
-    if (filas.some((m) => (m.instantanea().retiroDeCarneHasta ?? '') >= periodo.hasta)) cubiertos.add(parId!);
+    if (filas.some((m) => (m.instantanea()[campo] ?? '') >= periodo.hasta)) cubiertos.add(parId!);
   }
   return cubiertos;
 }

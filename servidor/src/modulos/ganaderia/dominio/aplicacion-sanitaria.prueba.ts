@@ -17,6 +17,8 @@ const datos = (cambios: Partial<DatosDeAplicacion> = {}): DatosDeAplicacion => (
   aplicadoPor: null,
   retiroDeLecheHasta: null,
   retiroDeCarneHasta: '2026-11-29',
+  diasDeRetiroDeHuevos: null,
+  retiroDeHuevosHasta: null,
   jornadaId: null,
   claveDeCaptura: null,
   ...cambios,

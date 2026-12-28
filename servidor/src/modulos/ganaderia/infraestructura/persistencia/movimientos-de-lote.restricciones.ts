@@ -34,6 +34,8 @@ type Columnas = Record<
   | 'parId'
   | 'retiroDeCarneHasta'
   | 'retiroProductoId'
+  | 'retiroDeHuevosHasta'
+  | 'retiroDeHuevosProductoId'
   | 'detalle'
   | 'claveDeCaptura'
   | 'renglon'
@@ -76,6 +78,13 @@ const llavesDeOrigen = (t: Columnas) => [
   }),
 ];
 
+const llaveDelRetiroDeHuevos = (t: Columnas) =>
+  foreignKey({
+    name: 'movimientos_de_lote_producto_de_huevos_fk',
+    columns: [t.retiroDeHuevosProductoId, t.empresaId],
+    foreignColumns: [productosSanitarios.id, productosSanitarios.empresaId],
+  });
+
 export const llavesYSeguridadDeMovimiento = (t: Columnas) => [
   unique('movimientos_de_lote_id_empresa_unico').on(t.id, t.empresaId),
   foreignKey({
@@ -93,6 +102,7 @@ export const llavesYSeguridadDeMovimiento = (t: Columnas) => [
     columns: [t.retiroProductoId, t.empresaId],
     foreignColumns: [productosSanitarios.id, productosSanitarios.empresaId],
   }),
+  llaveDelRetiroDeHuevos(t),
   ...llavesDeDocumentos(t),
   ...llavesDeOrigen(t),
   politicaPorEmpresa(),
@@ -120,6 +130,15 @@ const indicesDeEnlaces = (t: Columnas) => [
     .where(sql`${t.partoId} is not null`),
 ];
 
+const indicesDelRetiroDeHuevos = (t: Columnas) => [
+  index('movimientos_de_lote_retiro_de_huevos_idx')
+    .on(t.loteId, t.fecha)
+    .where(sql`${t.retiroDeHuevosHasta} is not null and ${t.estado} = 'vigente'`),
+  index('movimientos_de_lote_producto_de_huevos_idx')
+    .on(t.retiroDeHuevosProductoId)
+    .where(sql`${t.retiroDeHuevosProductoId} is not null`),
+];
+
 export const indicesDeMovimiento = (t: Columnas) => [
   index('movimientos_de_lote_saldo_idx')
     .on(t.loteId, t.categoria, t.fecha)
@@ -134,6 +153,7 @@ export const indicesDeMovimiento = (t: Columnas) => [
   uniqueIndex('movimientos_de_lote_clave_unica')
     .on(t.empresaId, t.claveDeCaptura, t.renglon)
     .where(sql`${t.claveDeCaptura} is not null`),
+  ...indicesDelRetiroDeHuevos(t),
   ...indicesDeEnlaces(t),
 ];
 
@@ -154,6 +174,12 @@ const reglasDeEnlaces = (t: Columnas) => [
   ),
 ];
 
+const reglaDelRetiroDeHuevos = (t: Columnas) =>
+  check(
+    'movimientos_de_lote_retiro_de_huevos',
+    sql`(${t.retiroDeHuevosHasta} is null) = (${t.retiroDeHuevosProductoId} is null) and (${t.retiroDeHuevosHasta} is null or ${t.tipo} in ('paso_entrada', 'traslado_entrada'))`,
+  );
+
 export const reglasDeMovimiento = (t: Columnas) => [
   check('movimientos_de_lote_tipo_valido', sql`${t.tipo} in (${enSql(TIPOS_DE_MOVIMIENTO)})`),
   check('movimientos_de_lote_categoria_valida', sql`${t.categoria} in (${enSql(TODAS_LAS_CATEGORIAS)})`),
@@ -162,6 +188,7 @@ export const reglasDeMovimiento = (t: Columnas) => [
   check('movimientos_de_lote_detalle_largo', textoRecortado(t.detalle, 300)),
   check('movimientos_de_lote_otra_alta_con_detalle', sql`${t.tipo} <> 'otra_alta' or ${t.detalle} is not null`),
   ...reglasDeEnlaces(t),
+  reglaDelRetiroDeHuevos(t),
   check('movimientos_de_lote_estado_valido', sql`${t.estado} in (${enSql(ESTADOS_DE_REGISTRO)})`),
   check(
     'movimientos_de_lote_anulacion_completa',
