@@ -1,0 +1,44 @@
+# Guía: cargar los saldos iniciales de planilla y hacer la primera planilla
+
+*Para la oficina. Vale para cualquier empresa que ya pagaba sueldos antes de empezar en Arrancar.*
+
+## 1. Antes de cargar: junte los papeles
+
+Por cada persona que ya trabajaba el día del **corte** (el día anterior al inicio de la empresa en Arrancar):
+
+| Campo en «Saldos iniciales» | De dónde sale |
+|---|---|
+| Ordinario desde el 1 de diciembre | Lo ordinario devengado del 1 de diciembre al corte: salario, jornal, destajo, séptimo, asuetos y vacaciones gozadas. Sin horas extra ni bonificación incentivo |
+| Ordinario desde el 1 de julio | Lo mismo, del 1 de julio al corte |
+| Días suspendidos desde el 1 de diciembre y desde el 1 de julio | Constancias del IGSS y suspensiones que la empresa pagó sin IGSS |
+| Ya pagado del período, y pendiente del período anterior | Recibos firmados de aguinaldo y Bono 14 |
+| Provisiones | Las cifras del sistema anterior o del contador |
+
+**Días suspendidos.** Si la persona no tuvo ninguna suspensión, escriba **0**. Deje el campo vacío solo si todavía nadie lo
+revisó: la revisión del cierre lo avisará. No pueden pasar de los días que hay entre el 1 del período (o el ingreso) y el
+corte: con corte al 31 de diciembre, 31 desde diciembre y 184 desde julio. Sin este dato, a quien cobra por día, hora o
+destajo le saldrían menguados el aguinaldo y el Bono 14. Se escriben días completos, sin decimales.
+
+## 2. Revise los avisos del cierre
+
+Antes de cerrar la carga inicial, la revisión avisa, sin bloquear:
+
+- **Ordinario en cero** de alguien que ya trabajaba: casi siempre se olvidó.
+- **Provisión que no cuadra** con lo ordinario ÷ 12 menos lo ya pagado (margen de Q1.00).
+- **Días suspendidos sin declarar.**
+
+## 3. Segunda mitad del aguinaldo
+
+Si en diciembre pagó solo el 50 %, la otra mitad vence el **31 de enero** (Decreto 76-78, art. 2; para 2026, el 31 de enero
+de 2027). Cárguela en «Aguinaldo pendiente del período anterior» y páguela desde «Novedades», como monto de aguinaldo de
+ese período, antes de esa fecha.
+
+## 4. La primera planilla empieza el día de inicio
+
+La primera planilla va **del día de inicio de la empresa** al fin del período del grupo, aunque sea corta (por ejemplo, del
+1 al 3 de enero). No la haga desde el lunes 28 de diciembre: esos días ya se pagaron en el sistema anterior y se pagarían y
+se reservarían dos veces. La ventana «Nueva planilla» propone esas fechas y avisa si el período cruza el inicio.
+
+**Séptimo día de esa semana.** Arrancar paga la parte que corresponde a los días del período: con semana de 6 días, el
+asueto del viernes 1 y el sábado 2 trabajado dan 2/6 del séptimo. La parte de lunes a jueves (28 al 31 de diciembre), con
+sus 4/6, se paga en el sistema anterior.

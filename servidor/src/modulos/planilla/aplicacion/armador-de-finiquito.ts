@@ -3,7 +3,7 @@ import type {
   ConfiguracionDeFiniquito,
   EntradaDeFiniquito,
 } from '../dominio/calculo/finiquito/tipos.js';
-import { provisionadoDeLaCadena } from '../dominio/calculo/finiquito/provisionado.js';
+import { historialDeLaCadena } from './historial-de-la-cadena.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
 import type {
   CondicionDeSalario,
@@ -23,6 +23,7 @@ export type RelacionParaElArmador = Pick<
   | 'salarioBase'
   | 'condiciones'
   | 'condicionesDeLaCadena'
+  | 'cadena'
 >;
 
 /** Las cifras de la ley que lee el finiquito, con los dos promedios de las vacaciones (CT art. 134). */
@@ -55,6 +56,11 @@ function salarioMensualDe(condicion: Pick<CondicionDeSalario, 'tipoDePago' | 'un
   return unidad === 'quincena' ? salarioBase * 2 : null;
 }
 
+/** El salario ordinario de la última condición, con su unidad; el destajo no tiene. */
+function salarioPactadoDe({ unidadDelSalario: unidad, salarioBase: monto }: RelacionParaElArmador) {
+  return unidad === null || monto === null ? null : { unidad, monto };
+}
+
 /** ¿La ventana del promedio de las vacaciones es de la empresa agrícola o ganadera (3 meses)? */
 function esAgricola(relacion: RelacionParaElArmador, politica: PoliticaDeFiniquito): boolean {
   if (politica.empresaAgricola === 'segun_condicion') return relacion.actividad === 'agricola';
@@ -70,30 +76,8 @@ function configuracionDe(
     baseDeAguinaldoYBono14: politica.baseDeAguinaldoYBono14,
     periodoAnterior: politica.periodoAnterior,
     divisorAnual: politica.divisorAnual,
+    divisorDelSeptimo: politica.divisorDelSeptimo,
     mesesDelPromedioDeVacaciones,
-  };
-}
-
-/**
- * El historial recortado a la cadena de antigüedad: lo anterior a ella no cuenta (§23.7.4). Con el saldo inicial
- * descartado (su corte es anterior a la antigüedad), también se descartan sus provisiones.
- */
-function historialDeLaCadena(historial: HistorialDeLaPersona, antiguedadDesde: string) {
-  const dentro = ({ hasta }: { hasta: string }) => hasta >= antiguedadDesde;
-  const saldo = historial.saldoInicial;
-  const saldoEntra = saldo !== undefined && saldo.fechaDeCorte >= antiguedadDesde;
-  return {
-    ...(saldoEntra ? { saldoInicial: saldo } : {}),
-    historial: historial.recibos.filter(dentro),
-    pagos: historial.pagos.filter(dentro),
-    goces: historial.goces.filter(dentro),
-    provisionado:
-      historial.provisionado ??
-      provisionadoDeLaCadena({
-        lineas: historial.provisiones,
-        desde: antiguedadDesde,
-        alCorte: saldoEntra ? historial.provisionesDelSaldo : undefined,
-      }),
   };
 }
 
@@ -118,7 +102,9 @@ export function entradaDeFiniquito(
       desde: condicion.vigenteDesde,
       salarioMensual: salarioMensualDe(condicion),
     })),
-    ...historialDeLaCadena(datos.historial, relacion.antiguedadDesde),
+    ...historialDeLaCadena(datos.historial, relacion),
+    cadena: relacion.cadena,
+    salarioPactado: salarioPactadoDe(relacion),
     configuracion: configuracionDe(politica, meses),
     cifras: paraElDominio,
   };

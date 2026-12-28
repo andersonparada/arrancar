@@ -3,6 +3,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.actividades_de_las_asistencias(uuid[])',
   'planilla.anotar_embargos_considerados(uuid)',
   'planilla.aplicado_en_el_mes(uuid,uuid[],date,date)',
+  'planilla.ausencias_para_finiquito(uuid[])',
   'planilla.beneficiario_acreditado_de(uuid)',
   'planilla.bloquear_descuentos_de_la_planilla(uuid)',
   'planilla.bloquear_persona(uuid)',

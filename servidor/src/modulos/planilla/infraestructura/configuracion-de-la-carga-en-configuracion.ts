@@ -11,6 +11,7 @@ export class ConfiguracionDeLaCargaEnConfiguracion implements ConfiguracionDeLaC
       politicaDeIndemnizacion: await leer<'ninguna' | 'fiscal'>('planilla.provisiones.indemnizacion'),
       montosEnRevision: await leer<'ninguno' | 'totales'>('planilla.carga_inicial.montos_en_revision'),
       topeDeDiasDeVacaciones: await leer<number>('planilla.carga_inicial.tope_de_dias_de_vacaciones'),
+      registraProvisiones: await leer<boolean>('planilla.contabilidad.registrar_provisiones'),
     };
   }
 }

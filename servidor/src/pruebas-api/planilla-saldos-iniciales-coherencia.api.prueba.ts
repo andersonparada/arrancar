@@ -86,7 +86,12 @@ describe('avisos de coherencia en la revisión del cierre', () => {
 
     const aviso = (m: typeof completa) =>
       m.hallazgos.find((h: { codigo: string }) => h.codigo === 'sin_promedio_de_seis_meses');
-    expect(completa.hallazgos.map((h: { codigo: string }) => h.codigo)).toEqual(['sin_promedio_de_seis_meses']);
+    expect(completa.hallazgos.map((h: { codigo: string }) => h.codigo)).toEqual([
+      'sin_promedio_de_seis_meses',
+      'ordinario_desde_julio_en_cero',
+      'dias_suspendidos_sin_declarar',
+      'provision_aguinaldo_no_cuadra',
+    ]);
     expect(aviso(completa).nivel).toBe('aviso');
     expect(aviso(completa).mensaje).not.toContain('persona más');
     expect(aviso(deQuienVe).mensaje).toContain('y 1 persona más');
@@ -120,6 +125,31 @@ describe('avisos de coherencia en la revisión del cierre', () => {
   });
 });
 
+describe('provisión que no cuadra, con sus cifras', () => {
+  it('con la doceava menos lo ya pagado, el ordinario completo y los días en cero, no queda ningún aviso de esos', async () => {
+    const [primero, segundo] = (await cuenta.propietario.get(SALDOS)).cuerpo as Array<{ id: string }>;
+    for (const { id } of [primero!, segundo!]) {
+      const corregido = await cuenta.propietario.put(`${SALDOS}/${id}`, {
+        ordinarioDesdeDic: '1200.00',
+        ordinarioDesdeJul: '2400.00',
+        aguinaldoPagadoDelPeriodo: '40.00',
+        diasSuspendidosDesdeDic: '0',
+        diasSuspendidosDesdeJul: '3',
+        provisionAguinaldo: '60.00',
+        provisionBono14: '200.90',
+        aguinaldoPendienteEnCeroConfirmado: true,
+        bono14PendienteEnCeroConfirmado: true,
+      });
+      expect(corregido.estado, JSON.stringify(corregido.cuerpo)).toBe(200);
+      expect(corregido.cuerpo).toMatchObject({ diasSuspendidosDesdeDic: '0.00', diasSuspendidosDesdeJul: '3.00' });
+    }
+
+    const revision = await modulo(cuenta.propietario);
+
+    expect(revision.hallazgos.map((h: { codigo: string }) => h.codigo)).toEqual(['sin_promedio_de_seis_meses']);
+  });
+});
+
 describe('totales por tipo de provisión', () => {
   it('quien ve todo recibe el total de la empresa', async () => {
     const respuesta = await cuenta.propietario.get(TOTALES);
@@ -127,8 +157,8 @@ describe('totales por tipo de provisión', () => {
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
     expect(respuesta.cuerpo).toEqual({
       saldos: 2,
-      aguinaldo: '150.25',
-      bono14: '0.00',
+      aguinaldo: '120.00',
+      bono14: '401.80',
       vacaciones: '0.00',
       indemnizacion: '0.00',
       parcial: false,
@@ -139,7 +169,7 @@ describe('totales por tipo de provisión', () => {
     const respuesta = await limitado.get(TOTALES);
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
-    expect(respuesta.cuerpo).toMatchObject({ saldos: 1, aguinaldo: '100.00', parcial: true });
+    expect(respuesta.cuerpo).toMatchObject({ saldos: 1, aguinaldo: '60.00', parcial: true });
   });
 
   it('exige ver montos y el permiso del recurso; sin sesión no hay nada', async () => {

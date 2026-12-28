@@ -1,10 +1,12 @@
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
 import type {
+  AnotacionDeFiniquito,
   ConfiguracionDeFiniquito,
   GoceDeVacaciones,
   PagoDePrestacion,
   PrestacionDeFiniquito,
   ReciboHistorico,
+  RelacionEnCadena,
   SaldoInicialDeFiniquito,
 } from '../../dominio/calculo/finiquito/tipos.js';
 import type { LineaDeProvision } from '../../dominio/calculo/finiquito/provisionado.js';
@@ -68,6 +70,8 @@ export interface RelacionPorLiquidar {
    * reciente: miden los períodos cerrados que caen antes de esta relación (§26.2, decisión 3).
    */
   condicionesDeLaCadena: CondicionDeSalario[];
+  /** Las relaciones de la cadena de antigüedad, contándose ella; sin ellas, la antigüedad es continua. */
+  cadena?: RelacionEnCadena[];
   /** La última condición tiene asignado el concepto ISR (la retención de la persona se calcula fuera del finiquito). */
   conceptoIsrEnLaCondicion: boolean;
   /** La última condición paga Aguinaldo o Bono 14 como concepto fijo: no lleva período de prestación y el finiquito no lo cuenta. */
@@ -96,10 +100,12 @@ export interface NovedadDeFiniquito extends NovedadDeCalculo {
 export interface HistorialDeLaPersona {
   recibos: ReciboHistorico[];
   /** Con la fecha del recibo (`hasta`) para recortar por la cadena de antigüedad. */
-  pagos: (PagoDePrestacion & { hasta: string })[];
-  goces: GoceDeVacaciones[];
+  pagos: (PagoDePrestacion & { hasta: string; relacionId?: string })[];
+  goces: (GoceDeVacaciones & { relacionId?: string })[];
+  /** Las suspensiones y los días pagados anotados de toda la persona. */
+  anotaciones?: AnotacionDeFiniquito[];
   /** Las provisiones y lo que las cancela, de toda la persona; el armador las recorta a la cadena de antigüedad. */
-  provisiones: LineaDeProvision[];
+  provisiones: (LineaDeProvision & { relacionId?: string })[];
   /**
    * Lo provisionado de toda la cadena de antigüedad por prestación, de la función única `planilla.saldos_de_provision`
    * (la misma del cargo a la provisión y de la cuadratura). Si viene, el armador la usa tal cual.

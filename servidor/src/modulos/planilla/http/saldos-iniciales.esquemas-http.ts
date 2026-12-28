@@ -1,9 +1,16 @@
 import { z } from 'zod';
 import { decimalOpcional, idObligatorio } from '../../core/compartido/http/esquemas-comunes.js';
 import { confirmacionesFaltantes } from '../dominio/confirmacion-de-pendientes-en-cero.js';
+import { DIAS_CON_DECIMALES, sonDiasCompletos } from '../dominio/dias-suspendidos-del-saldo.js';
 
 /** Un monto que puede faltar (o venir vacío en Excel): vale cero. */
 const monto = () => decimalOpcional(2).transform((valor) => valor ?? '0.00');
+
+/** Días que pueden quedar sin declarar: vacío es «nadie lo revisó», distinto de cero. */
+const diasDeclarados = () =>
+  decimalOpcional(2)
+    .transform((valor) => valor ?? null)
+    .refine((valor) => valor === null || sonDiasCompletos(valor), DIAS_CON_DECIMALES);
 
 /** Los montos y las cantidades que se escriben de un saldo inicial; las reglas de negocio las revisa el dominio. */
 const datosDelSaldo = {
@@ -11,6 +18,8 @@ const datosDelSaldo = {
   ordinarioDesdeJul: monto(),
   promedioUltimos6Meses: monto(),
   diasDeVacacionesPendientes: monto(),
+  diasSuspendidosDesdeDic: diasDeclarados(),
+  diasSuspendidosDesdeJul: diasDeclarados(),
   provisionAguinaldo: monto(),
   provisionBono14: monto(),
   provisionVacaciones: monto(),

@@ -14,6 +14,7 @@ import {
   rastroDe,
   type EscenarioDeTrabajadores,
 } from './planilla-trabajadores.soporte.js';
+import { sinIdentificadores } from './soporte/sin-identificadores.js';
 
 const SALDOS = '/api/planilla/saldos-iniciales';
 const TIPO_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -225,7 +226,7 @@ describe('revisión del cierre de la carga', () => {
     const revision = (await cuenta.propietario.get(rutaDeCarga('revision-de-cierre'))).cuerpo;
 
     const modulo = revision.modulos.find((m: { nombreDelModulo: string }) => m.nombreDelModulo === 'Planilla');
-    expect(modulo.hallazgos.map((h: { registro: { id: string } }) => h.registro.id)).toEqual([sinSaldo.id]);
+    expect(modulo.hallazgos.flatMap((h: { registro?: { id: string } }) => h.registro?.id ?? [])).toEqual([sinSaldo.id]);
     expect(modulo.cifras).toEqual([expect.objectContaining({ clave: 'saldos', tipo: 'cantidad', valor: '2' })]);
     expect(revision.pideMotivo).toBe(false);
   });
@@ -237,10 +238,9 @@ describe('revisión del cierre de la carga', () => {
 
     const modulo = revision.modulos.find((m: { nombreDelModulo: string }) => m.nombreDelModulo === 'Planilla');
     expect(modulo.cifras).toEqual([expect.objectContaining({ clave: 'saldos', valor: '2' })]);
-    expect(modulo.hallazgos).toEqual([
-      expect.objectContaining({ codigo: 'trabajadores_sin_saldo_inicial', registro: null }),
-    ]);
-    expect(JSON.stringify(modulo)).not.toMatch(/provision|isr_retenido/);
+    expect(modulo.hallazgos.map((h: { registro: unknown }) => h.registro)).not.toContainEqual(expect.anything());
+    expect(modulo.hallazgos[0]).toMatchObject({ codigo: 'trabajadores_sin_saldo_inicial' });
+    expect(sinIdentificadores(modulo)).not.toMatch(/total_provision|isr_retenido|1000|9000|12000|5000|400\.00/);
   });
 
   it('con la carga cerrada los saldos ya no se tocan', async () => {

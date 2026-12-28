@@ -4,12 +4,13 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
-import type { EdicionDePlanillaNueva } from '../../composables/planillas/edicion-de-planilla';
+import { avisoDelInicio, type EdicionDePlanillaNueva } from '../../composables/planillas/edicion-de-planilla';
 import type { GrupoDePago } from '../../servicios/grupos-de-pago.api';
 
 /**
  * Crear una planilla ordinaria: se elige el grupo y el servidor propone el período que sigue (con sus fechas de pago y
- * de seguridad social). Las fechas se pueden corregir, pero el servidor exige un período completo del grupo.
+ * de seguridad social). Las fechas se pueden corregir, pero el servidor exige un período completo del grupo (la primera puede empezar el día de
+ * inicio de la empresa).
  */
 const props = defineProps<{
   grupos: GrupoDePago[];
@@ -19,6 +20,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDePlanillaNueva>({ required: true });
+
+const aviso = computed(() => avisoDelInicio(edicion.value));
 
 const opcionesDeGrupo = computed(() =>
   props.grupos
@@ -47,6 +50,7 @@ const opcionesDeGrupo = computed(() =>
         :error="errores.grupoDePagoId"
       />
       <p v-if="sugiriendo" class="text-sm text-tierra-500" role="status">Buscando el período que sigue…</p>
+      <p v-if="aviso" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="status">{{ aviso }}</p>
       <div class="grid gap-4 sm:grid-cols-2">
         <CampoTexto v-model="edicion.desde" etiqueta="Del" tipo="date" requerido :error="errores.desde" />
         <CampoTexto v-model="edicion.hasta" etiqueta="Al" tipo="date" requerido :error="errores.hasta" />

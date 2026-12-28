@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   accionesDeLaPlanilla,
   aprobacionCerrada,
   conElNuevoFin,
+  avisoDelInicio,
   conLaSugerencia,
   datosDeAprobacion,
   datosDePlanillaNueva,
@@ -66,6 +68,7 @@ describe('planilla nueva', () => {
         hasta: '2026-12-15',
         fechaDePago: '2026-12-15',
         mesDeSeguridadSocial: '2026-12-01',
+        inicioDeLaEmpresa: null,
       },
     );
     expect(datosDePlanillaNueva(sugerida)).toEqual({
@@ -146,5 +149,21 @@ describe('anulación', () => {
   it('exige el motivo', () => {
     expect(problemasDeAnulacion({ abierta: true, motivo: '  ', fecha: '' }).motivo).toBeDefined();
     expect(problemasDeAnulacion({ abierta: true, motivo: 'Error en el período', fecha: '' })).toEqual({});
+  });
+});
+
+describe('aviso del día de inicio de la empresa', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+  const periodo = (desde: string, hasta: string, inicioDeLaEmpresa: string | null) =>
+    avisoDelInicio({ ...planillaNuevaCerrada(), desde, hasta, inicioDeLaEmpresa });
+
+  it('avisa del período que cruza el inicio', () => {
+    expect(periodo('2026-12-28', '2027-01-03', '2027-01-01')).toContain('ya se pagó fuera del sistema');
+  });
+
+  it('calla si empieza ese día o después, o si no hay inicio', () => {
+    expect(periodo('2027-01-01', '2027-01-03', '2027-01-01')).toBeNull();
+    expect(periodo('2027-01-04', '2027-01-10', '2027-01-01')).toBeNull();
+    expect(periodo('2026-12-28', '2027-01-03', null)).toBeNull();
   });
 });

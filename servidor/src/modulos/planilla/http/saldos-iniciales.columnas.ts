@@ -10,12 +10,14 @@ const COLUMNAS_DE_CONFIRMACION: Columna[] = [
   siNo('bono14PendienteEnCeroConfirmado', 'Confirmo Bono 14 pendiente en Q0 (pagado en su totalidad)'),
 ];
 
-/** Los montos y los días del saldo; lo que se deja vacío vale cero. */
+/** Los montos y los días del saldo; lo que se deja vacío vale cero, salvo los días suspendidos: vacío es sin declarar. */
 const COLUMNAS_DE_MONTOS: Columna[] = [
   decimal('ordinarioDesdeDic', 'Ordinario desde el 1 de diciembre'),
   decimal('ordinarioDesdeJul', 'Ordinario desde el 1 de julio'),
   decimal('promedioUltimos6Meses', 'Promedio de los últimos 6 meses'),
   decimal('diasDeVacacionesPendientes', 'Días de vacaciones pendientes'),
+  decimal('diasSuspendidosDesdeDic', 'Días suspendidos desde el 1 de diciembre (vacío: sin revisar)'),
+  decimal('diasSuspendidosDesdeJul', 'Días suspendidos desde el 1 de julio (vacío: sin revisar)'),
   decimal('provisionAguinaldo', 'Provisión de aguinaldo'),
   decimal('provisionBono14', 'Provisión de Bono 14'),
   decimal('provisionVacaciones', 'Provisión de vacaciones'),

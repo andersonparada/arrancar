@@ -53,6 +53,9 @@ export interface SaldoInicialDeFiniquito {
   ordinarioDesdeJul: number;
   /** El promedio diario de vacaciones al corte, para la parte de la ventana del art. 134 anterior a él. */
   promedioDiarioDeVacaciones: number;
+  /** Días suspendidos declarados hasta el corte, en texto decimal; `null` si nadie los declaró. */
+  diasSuspendidosDesdeDic?: string | null;
+  diasSuspendidosDesdeJul?: string | null;
 }
 
 /** Vacaciones gozadas pagadas en un recibo (fecha de fin del recibo y días). */
@@ -66,6 +69,31 @@ export const OPCIONES_DE_PERIODO_ANTERIOR = ['ventana_o_historial', 'siempre', '
 
 export type OpcionDePeriodoAnterior = (typeof OPCIONES_DE_PERIODO_ANTERIOR)[number];
 
+/** Una relación de la cadena de antigüedad: la que se liquida y las que enlazan con ella. */
+export interface RelacionEnCadena {
+  relacionId: string;
+  desde: string;
+  /** `null` mientras siga vigente. */
+  hasta: string | null;
+}
+
+/** Un día anotado de la persona: una suspensión o un día que sí se le pagó. */
+export interface AnotacionDeFiniquito {
+  fecha: string;
+  /** Días que abarca desde su fecha, en texto decimal; sin él, uno. */
+  cantidad: string | null;
+  suspension: boolean;
+  /** Ancla de la semana de su grupo de pago: con ella se sabe cuál es el descanso. */
+  fechaAncla: string;
+}
+
+/** El salario ordinario pactado en la última condición; `null` con destajo. */
+export interface SalarioPactado {
+  unidad: 'mes' | 'quincena' | 'semana' | 'dia' | 'hora';
+  /** Centavos. */
+  monto: number;
+}
+
 /** El salario mensual de una condición desde su fecha (`null` con jornal, destajo, mixto o por día u hora). */
 export interface SalarioDesde {
   desde: string;
@@ -78,6 +106,8 @@ export interface ConfiguracionDeFiniquito {
   divisorAnual: 360 | 365;
   /** Meses antes de la fecha de fin con los que se promedia el salario de las vacaciones (3 o 12, CT art. 134). */
   mesesDelPromedioDeVacaciones: number;
+  /** Días de la semana que se trabajan para ganar el séptimo (`planilla.septimo.dias_de_la_semana`); 6 si no se dice. */
+  divisorDelSeptimo?: 5 | 6;
 }
 
 /** Las cifras de la ley vigentes en la fecha de fin, en texto. */
@@ -101,6 +131,11 @@ export interface EntradaDeFiniquito {
    * el salario que regía a su último día, no con el de hoy (Decreto 42-92 art. 2). Vacío: rige siempre el vigente.
    */
   salariosPorFecha: readonly SalarioDesde[];
+  /** Las relaciones de la cadena: sus huecos no cuentan como tiempo laborado. Sin ella, la antigüedad es continua. */
+  cadena?: readonly RelacionEnCadena[];
+  /** Las suspensiones y los días pagados anotados, para corregir el promedio. */
+  anotaciones?: readonly AnotacionDeFiniquito[];
+  salarioPactado?: SalarioPactado | null;
   historial: readonly ReciboHistorico[];
   pagos: readonly PagoDePrestacion[];
   goces: readonly GoceDeVacaciones[];

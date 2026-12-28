@@ -28,6 +28,9 @@ export type CampoDeDinero = (typeof CAMPOS_DE_DINERO)[number];
 export type DatosDeSaldoInicial = Record<CampoDeDinero, string> & {
   /** Días de vacaciones de años anteriores que la persona aún no gozó (hasta 999.99). */
   diasDeVacacionesPendientes: string;
+  /** Días suspendidos (con o sin IGSS) desde el 1 de diciembre y desde el 1 de julio hasta el corte; `null`, sin declarar. */
+  diasSuspendidosDesdeDic: string | null;
+  diasSuspendidosDesdeJul: string | null;
 };
 
 /** De qué persona, relación y lugar es el saldo; el día de corte lo da la fecha de inicio de la empresa. */
@@ -49,6 +52,8 @@ const ETIQUETAS: Record<keyof DatosDeSaldoInicial, string> = {
   ordinarioDesdeJul: 'Ordinario desde julio',
   promedioUltimos6Meses: 'Promedio de los últimos 6 meses',
   diasDeVacacionesPendientes: 'Días de vacaciones pendientes',
+  diasSuspendidosDesdeDic: 'Días suspendidos desde diciembre',
+  diasSuspendidosDesdeJul: 'Días suspendidos desde julio',
   provisionAguinaldo: 'Provisión de aguinaldo',
   provisionBono14: 'Provisión de Bono 14',
   provisionVacaciones: 'Provisión de vacaciones',
@@ -64,8 +69,9 @@ const ETIQUETAS: Record<keyof DatosDeSaldoInicial, string> = {
 const MAXIMO_DE_DIAS = 99999;
 
 /** @throws SaldoInicialInvalido si el monto es negativo. */
-function exigirNoNegativo(campo: keyof DatosDeSaldoInicial, valor: string): void {
-  if (aCentavos(valor) < 0) throw new SaldoInicialInvalido(`«${ETIQUETAS[campo]}» no puede ser negativo.`);
+function exigirNoNegativo(campo: keyof DatosDeSaldoInicial, valor: string | null): void {
+  if (valor !== null && aCentavos(valor) < 0)
+    throw new SaldoInicialInvalido(`«${ETIQUETAS[campo]}» no puede ser negativo.`);
 }
 
 function datosValidos(datos: DatosDeSaldoInicial): DatosDeSaldoInicial {

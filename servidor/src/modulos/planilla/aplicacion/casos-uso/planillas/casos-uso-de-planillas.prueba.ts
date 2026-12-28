@@ -30,6 +30,7 @@ let grupos: GruposDePagoEnMemoria;
 let planillas: PlanillasEnMemoria;
 let auditoria: AuditoriaEnMemoria;
 let grupoId: string;
+let inicioDeLaEmpresa: string | null;
 
 async function nuevoGrupo(cambios: { periodicidad?: 'semanal' | 'quincenal'; activo?: boolean } = {}) {
   const grupo = GrupoDePago.crear(Identificador.desde(operador.empresaId), {
@@ -53,6 +54,7 @@ function casos() {
     planillas,
     consultas: planillas,
     grupos,
+    cargaInicial: { obtener: async () => ({ fechaDeInicio: inicioDeLaEmpresa, cerrada: false }) },
   };
   return {
     listar: new ListarPlanillas(dependencias),
@@ -74,6 +76,7 @@ beforeEach(async () => {
   grupos = new GruposDePagoEnMemoria();
   planillas = new PlanillasEnMemoria();
   auditoria = new AuditoriaEnMemoria();
+  inicioDeLaEmpresa = null;
   usos = casos();
   grupoId = await nuevoGrupo();
 });
@@ -161,6 +164,24 @@ describe('crear planillas', () => {
     );
 
     expect(creada).toMatchObject({ totalDevengado: null, totalNeto: null, totalAportes: null });
+  });
+});
+
+describe('la primera planilla desde el inicio de la empresa', () => {
+  it('admite el período recortado al día de inicio y lo propone; no otro recorte', async () => {
+    inicioDeLaEmpresa = '2026-03-04';
+    const sugerida = await usos.sugerir.ejecutar(operador, grupoId);
+    expect(sugerida).toMatchObject({ desde: '2026-03-04', hasta: '2026-03-08', inicioDeLaEmpresa: '2026-03-04' });
+
+    await expect(
+      usos.crear.ejecutar(operador, { grupoDePagoId: grupoId, desde: '2026-03-05', hasta: '2026-03-08' }, conMontos),
+    ).rejects.toThrow(PeriodoFueraDelGrupo);
+    const primera = await usos.crear.ejecutar(
+      operador,
+      { grupoDePagoId: grupoId, desde: '2026-03-04', hasta: '2026-03-08' },
+      conMontos,
+    );
+    expect(primera.desde).toBe('2026-03-04');
   });
 });
 

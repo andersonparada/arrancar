@@ -3,6 +3,7 @@ import {
   exigirPendientesConfirmados,
   separarConfirmaciones,
 } from '../../../dominio/confirmacion-de-pendientes-en-cero.js';
+import { exigirDiasSuspendidosPosibles } from '../../../dominio/dias-suspendidos-del-saldo.js';
 import type { DatosConConfirmaciones, SaldoInicialDto } from '../../dto/saldo-inicial.dto.js';
 import {
   exigirCargaAbierta,
@@ -30,6 +31,7 @@ export class CorregirSaldoInicial {
       await exigirCargaAbierta(cargaInicial, operador);
       const saldo = await saldoInicialExistente(repositorio, entrada.saldoId);
       const anterior = await consultas.obtener(entrada.saldoId);
+      exigirDiasSuspendidosPosibles(datos, anterior);
       saldo.cambiarDatos(datos);
       await repositorio.guardar(saldo);
       await auditoria.registrar({

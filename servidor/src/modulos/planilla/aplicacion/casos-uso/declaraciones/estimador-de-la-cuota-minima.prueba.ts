@@ -5,6 +5,7 @@ import type {
   PersonaDelMes,
 } from '../../../dominio/declaraciones/datos-de-la-cuota-minima.js';
 import { periodosDelMes } from '../../../dominio/declaraciones/periodos-del-mes.js';
+import { desdeElInicio } from '../../../dominio/periodos-de-planilla.js';
 import { proyectarCuotaMinima } from '../../dto/cuota-minima.dto.js';
 import { EstimadorDeLaCuotaMinima } from './estimador-de-la-cuota-minima.js';
 import { operador } from './dobles-de-declaraciones.soporte.js';
@@ -30,7 +31,13 @@ const semanal: PersonaDelMes = {
 const mensual: PersonaDelMes = { ...semanal, trabajadorId: 't2', grupoId: 'g2', periodicidad: 'mensual' };
 const semanas = periodosDelMes(semanal, MES).map((periodo) => ({ grupoId: 'g1', ...periodo }));
 
-function estimador(personas: PersonaDelMes[], periodos: PeriodoAprobado[], base: BaseMinimaPorPeriodo = 'por_dias') {
+interface Opciones {
+  base?: BaseMinimaPorPeriodo;
+  inicio?: string;
+}
+
+function estimador(personas: PersonaDelMes[], periodos: PeriodoAprobado[], opciones: Opciones = {}) {
+  const { base = 'por_dias', inicio = null } = opciones;
   return new EstimadorDeLaCuotaMinima({
     consultas: { delMes: async () => ({ personas, periodos }) },
     cifras: {
@@ -39,6 +46,7 @@ function estimador(personas: PersonaDelMes[], periodos: PeriodoAprobado[], base:
       circunscripcionDe: (async () => ({ circunscripcion: 2 })) as never,
     },
     politicas: { baseMinimaPorPeriodo: async () => base, toleranciaDeRedondeo: async () => 100 },
+    cargaInicial: { obtener: async () => ({ fechaDeInicio: inicio, cerrada: false }) },
   });
 }
 
@@ -72,7 +80,7 @@ describe('el estimado del mes', () => {
     async (base) => {
       // Cobró completos los catorce días aprobados.
       const alDia = { ...semanal, salarioCentavos: 176904, cuotasCentavos: 27420 };
-      const parcial = await estimador([alDia], semanas.slice(0, 2), base).estimar(operador, {
+      const parcial = await estimador([alDia], semanas.slice(0, 2), { base }).estimar(operador, {
         ...pedido,
         parcial: true,
       });
@@ -86,4 +94,49 @@ describe('el estimado del mes', () => {
       expect(dto.personas[0]).toMatchObject({ ajuste: '0.00', podriaPedirMas: null });
     },
   );
+});
+
+describe('el primer mes, con la primera planilla desde el inicio de la empresa', () => {
+  const enero = { ...pedido, mes: '2027-01-01' };
+  const deEnero = { ...semanal, fechaAncla: '2026-12-28' };
+  const desdeEl = (inicio: string) =>
+    periodosDelMes(deEnero, '2027-01-01')
+      .filter(({ hasta }) => hasta >= inicio)
+      .map((periodo) => ({ grupoId: 'g1', ...desdeElInicio(periodo, inicio) }));
+
+  it.each([
+    ['2027-01-01', 31],
+    ['2027-01-13', 19],
+  ])('con inicio el %s el mes está completo y mide solo %i días', async (inicio, dias) => {
+    const estimado = await estimador([deEnero], desdeEl(inicio), { inicio }).estimar(operador, enero);
+
+    expect(estimado.completo).toBe(true);
+    expect(estimado.personas[0]).toMatchObject({ calculado: true, diasDelPeriodo: dias, diasDeRelacion: dias });
+    expect(estimado.personas[0]!.baseCentavos).toBe(dias * 12636);
+  });
+
+  it('en la vista previa cuenta la primera planilla corta', async () => {
+    const parcial = await estimador([deEnero], desdeEl('2027-01-01').slice(0, 1), { inicio: '2027-01-01' }).estimar(
+      operador,
+      { ...enero, parcial: true },
+    );
+
+    expect(parcial.personas[0]).toMatchObject({ diasDelPeriodo: 3, baseCentavos: 3 * 12636 });
+  });
+
+  it('si la primera semana se aprobó completa, mide sus siete días', async () => {
+    const completas = periodosDelMes(deEnero, '2027-01-01').map((periodo) => ({ grupoId: 'g1', ...periodo }));
+    const estimado = await estimador([deEnero], completas, { inicio: '2027-01-01' }).estimar(operador, enero);
+
+    expect(estimado.personas[0]).toMatchObject({ diasDelPeriodo: 35, diasDeRelacion: 35 });
+  });
+
+  it('un grupo mensual que empieza a medio mes no paga el mínimo del mes entero', async () => {
+    const deUnMes = { ...mensual, relaciones: [{ desde: '2026-01-05', hasta: null }] };
+    const aprobado = [{ grupoId: 'g2', desde: '2027-03-16', hasta: '2027-03-31' }];
+    const estimado = await estimador([deUnMes], aprobado, { inicio: '2027-03-16' }).estimar(operador, pedido);
+
+    expect(estimado.completo).toBe(true);
+    expect(estimado.personas[0]).toMatchObject({ diasDeRelacion: 16, diasDelPeriodo: 31, baseCentavos: 198371 });
+  });
 });

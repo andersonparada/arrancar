@@ -4,7 +4,12 @@ import { SaldoInicial } from '../../dominio/saldo-inicial.js';
 import type { saldosIniciales } from './saldos-iniciales.tablas.js';
 
 type Fila = typeof saldosIniciales.$inferSelect;
-type FilaConPersona = Fila & { trabajadorNombre: string; trabajadorCodigo: string; fechaDeInicioDeLaRelacion: string };
+type FilaConPersona = Fila & {
+  trabajadorNombre: string;
+  trabajadorCodigo: string;
+  fechaDeInicioDeLaRelacion: string;
+  antiguedadDesde: string;
+};
 
 /** Traduce entre la fila de la tabla, la entidad y lo que ve la pantalla. */
 export const mapeadorDeSaldoInicial = {

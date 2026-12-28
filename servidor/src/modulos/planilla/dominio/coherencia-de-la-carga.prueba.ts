@@ -11,12 +11,18 @@ const saldo = (trabajadorId: string, cambios: Partial<BanderasDeSaldo> = {}): Ba
   sinPromedioDeSeisMeses: false,
   conIndemnizacion: false,
   conIsr: false,
+  ordinarioDicEnCero: false,
+  ordinarioJulEnCero: false,
+  provisionAguinaldoNoCuadra: false,
+  provisionBono14NoCuadra: false,
+  diasSuspendidosSinDeclarar: false,
   ...cambios,
 });
 
 const contexto = (corte: string, politicaDeIndemnizacion: 'ninguna' | 'fiscal' = 'fiscal') => ({
   corte,
   politicaDeIndemnizacion,
+  registraProvisiones: true,
 });
 
 const codigos = (saldos: BanderasDeSaldo[], corte: string, politica: 'ninguna' | 'fiscal' = 'fiscal') =>
@@ -42,6 +48,24 @@ describe('coherencia de la carga inicial', () => {
       { codigo: 'vacaciones_pendientes_altas', trabajadorIds: ['b'] },
       { codigo: 'sin_promedio_de_seis_meses', trabajadorIds: ['b'] },
     ]);
+  });
+
+  it('avisa del ordinario en cero, la provisión que no cuadra y los días suspendidos sin declarar', () => {
+    const saldos = [
+      saldo('a', { ordinarioDicEnCero: true, ordinarioJulEnCero: true }),
+      saldo('b', { provisionAguinaldoNoCuadra: true, provisionBono14NoCuadra: true, diasSuspendidosSinDeclarar: true }),
+    ];
+
+    expect(codigos(saldos, '2026-02-28')).toEqual([
+      'ordinario_desde_diciembre_en_cero',
+      'ordinario_desde_julio_en_cero',
+      'dias_suspendidos_sin_declarar',
+      'provision_aguinaldo_no_cuadra',
+      'provision_bono_14_no_cuadra',
+    ]);
+    expect(
+      incoherenciasDeLaCarga(saldos, { ...contexto('2026-02-28'), registraProvisiones: false }).map((i) => i.codigo),
+    ).toEqual(['ordinario_desde_diciembre_en_cero', 'ordinario_desde_julio_en_cero', 'dias_suspendidos_sin_declarar']);
   });
 
   it('el aguinaldo pendiente se espera con corte entre el 1 de diciembre y el 15 de enero, y solo si nadie lo trae', () => {

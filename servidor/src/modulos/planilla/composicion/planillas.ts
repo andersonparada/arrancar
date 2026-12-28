@@ -1,3 +1,4 @@
+import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { remedidaDeDevoluciones } from './remedida-de-devoluciones.js';
 import { RepartidorDeCostos } from '../aplicacion/repartidor-de-costos.js';
 import { LecturasDelRepartoDrizzle } from '../infraestructura/persistencia/lecturas-del-reparto.drizzle.js';
@@ -180,8 +181,8 @@ function controladorDePlanillas(dependencias: DependenciasDeCalculo) {
   return new PlanillasControlador({
     listar: new ListarPlanillas(dependencias),
     obtener: new ObtenerPlanilla(dependencias),
-    sugerir: new SugerirPlanilla(dependencias),
-    crear: new CrearPlanilla(dependencias),
+    sugerir: new SugerirPlanilla({ ...dependencias, cargaInicial: new CargaInicialEnMediador() }),
+    crear: new CrearPlanilla({ ...dependencias, cargaInicial: new CargaInicialEnMediador() }),
     crearFiniquito: new CrearPlanillaDeFiniquito({
       ...dependencias,
       politicasDeFiniquito: new PoliticasDeFiniquitoEnConfiguracion(),

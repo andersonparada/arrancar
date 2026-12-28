@@ -1549,8 +1549,8 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-13** | Saldos iniciales (Excel) y respuesta a la carga inicial. **Servidor y cliente hechos (2026-12-14), ver §29 y §30; corregido tras la revisión de Opus (alcance de la fecha y de la revisión, llaves compuestas, personas al corte, eliminar ficha con saldo) y con la decisión del representante (§29): avisos de coherencia sin dinero, `montos_en_revision`, tope de vacaciones, `detalle_de_provisiones` declarado y totales por tipo de provisión en la pantalla y su Excel.** **Revisión de seguridad (2026-12-14, §29): `totales` no lleva mínimo de saldos, exige `planilla.montos.ver` y suma solo lo que el operador ve; el cambio de la fecha de inicio también rechaza saldos de relaciones ya terminadas al corte (migración `0030`).** Pendiente: que `seguridad` confirme el RLS de `saldos_iniciales`, las funciones `0028`, `0029` y `0030` y la exportación con montos; que Empresas filtre las cifras de tipo monto al leer los cierres guardados (hoy las lee quien tiene `empresas.carga-inicial.ver-cierres`); y la respuesta de `abogado-laboral-guatemala` (tope de vacaciones, art. 136). **Corregido en PL-FT (2026-12-15, §26.7): el formulario y el Excel piden confirmar «Pendiente del período anterior: Q0.00, pagado en su totalidad» (aguinaldo y Bono 14) y avisan si el corte cae en la época de pago.** Lo de PL-CT y PL-FT está en sus filas | backend + frontend | PL-3 | — |
 | PL-QA | Punta a punta: conceptos con un bono propio ajustado → **puestos «Secretaria» (sueldo mensual) y «Cortador» (jornal y destajo semanal)** → trabajador afiliado, uno sin IGSS, un jornalero **dado de alta solo con su nombre** y una **cuadrilla de corte** → **cambiar el puesto y aplicarlo a una condición** → planilla semanal con asistencia del celular → calcular → aprobar con otra persona → pagar por transferencia y por retiro → declaración del mes → partida → costo en un ciclo | pruebas-qa | todo lo anterior | — |
 | PL-20 a PL-25 (fase 2) | Aguinaldo y bono 14 · vacaciones · finiquito · ISR por proyección (con el texto del Decreto 13-2026) · archivos del IGSS y del MINTRAB · Ganadería en GA-2 | varios | fase 1 | diseño de cada uno |
-| **PL-20a-1** | Carga inicial: días suspendidos sin declarar, avisos de ordinario en cero, de provisión que no cuadra y de primera planilla que cruza el corte; guía y hoja de alta. **Antes de cargar los saldos de enero** | backend y frontend | PL-13 | `planes-2026-12-26/PL-20/decision.md` |
-| **PL-20a-2** | Motor común con el finiquito: suspensión, cadena sin huecos, recibos desde el día siguiente al corte, pagos por cadena. **Antes del primer finiquito** | backend | PL-20a-1 | ídem |
+| **PL-20a-1** | **Hecho (2026-12-27).** Carga inicial: días suspendidos sin declarar, avisos de ordinario en cero, de provisión que no cuadra y de primera planilla que cruza el corte; guía y hoja de alta. **Antes de cargar los saldos de enero** | backend y frontend | PL-13 | `planes-2026-12-26/PL-20/decision.md` |
+| **PL-20a-2** | **Hecho (2026-12-27).** Motor común con el finiquito: suspensión, cadena sin huecos, recibos desde el día siguiente al corte, pagos por cadena. **Antes del primer finiquito** | backend | PL-20a-1 | ídem |
 | PL-20b · PL-20c-1 · PL-20c-2 · PL-20d | Candado y nueva lectura al aprobar (marzo) · planilla de Bono 14, servidor (abril) y pantalla (mayo) · aguinaldo por mitades (antes de noviembre) | varios | PL-20a-2 | ídem |
 
 **ISR-MES (2026-12-26): cuatro restos de «Corregir el pago», con el dictamen del contador.** Decisiones:
@@ -17473,3 +17473,54 @@ Diseño, dictámenes, críticas y decisión en `docs/modulos/planes-2026-12-26/P
 cifras están en `abogado.md`.
 
 > **PL-20 se aprueba recortado.** El Bono 14 se paga con una planilla especial por grupo, preparadas con un botón y vistas juntas, usando el mismo motor del finiquito. Sueldo fijo: el mayor entre el vigente y el promedio. Día, hora, destajo y mixto: promedio corregido por los días suspendidos. Nadie queda fuera por datos incompletos: entra con lo comprobado, aprobar pide un solo motivo y lo que falte va en un complemento. No se paga dos veces porque al aprobar se bloquea a las personas y se vuelve a leer lo pagado de su cadena de antigüedad; el pago manual sigue abierto y pide motivo si excede lo que corresponde. No se descuentan préstamos. Después del 15 de julio se paga con aviso de atraso. Orden: PL-20a-1 antes de cargar los saldos de enero; PL-20a-2 antes del primer finiquito; PL-20b en marzo; PL-20c en abril y mayo, con ensayo en la primera semana de junio; PL-20d (aguinaldo por mitades, período en la provisión y liberación del sobrante) antes de noviembre. La primera planilla empieza el día de inicio de la empresa, y la segunda mitad del aguinaldo de 2026 se paga a mano antes del 31 de enero. Por confirmar con el contador, antes de cerrar PL-20b, que el período en los movimientos puede esperar a PL-20d. Los motivos obligatorios son configurables y vienen encendidos. El dueño puede revertirlo.
+
+### Casos de referencia (dictamen laboral)
+
+Mínimo agrícola fuera del departamento de Guatemala en 2027: Q126.36 al día y Q3,843.44 al mes. Semana de seis días con séptimo.
+
+| # | Caso | Cuenta | Debe dar | Hoy da |
+|---|---|---|---|---|
+| 1 | Jornalero desde el lunes **4-ene-2027** hasta el 30-jun: 178 días | 25 semanas × 884.52 + 3/7 de la semana del 28-jun = 22,492.08; ÷ 12 | **Q1,874.34**; provisión igual, exceso Q0 | Igual |
+| 2 | Jornalero de 2025, **corte 31-12-2026**: ordinario desde julio Q21,934.64 y provisión Q1,827.89. En 2027, 181 días = Q22,871.16 | 44,805.80 ÷ 12 | **Q3,733.82**, todo contra provisión. Con Q500 ya pagados al corte: Q3,233.82 | Igual. Con el ordinario vacío: Q1,905.93, **sin aviso** |
+| 3 | Sueldo Q4,000 jul-dic y Q4,600 ene-jun; 60 días con IGSS | Promedio de ley: (24,000 + 27,600) ÷ 12 = Q4,300.00 | **Q4,600.00** con la opción actual; Q4,300.00 con promedio | Q4,600.00; con promedio baja de Q4,300 por la suspensión |
+| 4 | Destajo, año completo, **84 días de maternidad**; Q33,720.00 en 281 días | 33,720 × 365 ÷ 281 ÷ 12 | **Q3,650.00** | **Q2,810.00** (Q840 menos) |
+| 5 | Dos temporadas a Q126.36: 4-ene a 31-mar (87 días, finiquito con Bono 14 de Q916.11) y desde el 3-may (59 días al 30-jun) | 7,455.24 ÷ 12; en cadena, 1,537.38 − 916.11 | **Q621.27** por las dos vías | Igual. A **sueldo** de Q4,000 en cadena: Q997.26 en vez de Q646.58 |
+| 6 | La persona del caso 3, con Bono 14 aprobado por Q4,600, termina el 10-jul-2027 | Anterior: 4,600 − 4,600. Nuevo: 4,600 × 10 ÷ 365 | **Q0.00 y Q126.03**. Con los dos en borrador, la segunda aprobación debe detenerse | Con los dos en borrador: **Q4,600 dos veces** |
+
+Aguinaldo con el mismo motor: el jornalero del caso 1 al 30-nov-2027 suma 331 días, 41,825.16 ÷ 12 = **Q3,485.43**: Q1,742.72 en diciembre y Q1,742.71 en enero.
+
+La columna «Hoy da» es la de antes de PL-20a.
+
+### PL-20a hecho (2026-12-27)
+
+**Dónde está.** Carga: `dominio/dias-suspendidos-del-saldo.ts` y `coherencia-de-la-carga.ts`. Motor:
+`dominio/calculo/finiquito/` (`base-del-periodo`, `suspensiones`, `suspension-del-periodo`, `tiempo-laborado`,
+`salario-ordinario-mensual`). Migraciones `0184` a `0186` de Planilla. Guía:
+`docs/guias/planilla-saldos-iniciales-y-primera-planilla.md`.
+
+**Decisiones de programación.**
+- Los días suspendidos del saldo no pasan de los que hay entre el inicio del período (o la antigüedad) y el corte.
+- Para admitir la primera planilla del 1 al 3 de enero en grupos semanales o catorcenales, se acepta el período del grupo
+  recortado al día de inicio de la empresa, y ningún otro recorte.
+- La provisión «no cuadra» con más de Q1.00 de diferencia, solo si la empresa registra provisiones y declaró alguna.
+- S cuenta las suspensiones con y sin cobertura, cortadas a la relación y al período. No cuenta un día con algo pagado
+  anotado (día, hora, unidades o permiso con goce). El sistema paga el primer día de la incapacidad solo a sueldo fijo, así que
+  a día, hora, destajo y mixto sí cuenta.
+- El descanso se une cuando en esa semana (la del grupo) hay suspensión y ningún día pagado; el descanso son los días que
+  siguen a los que ganan el séptimo (`planilla.septimo.dias_de_la_semana`).
+- Con D = S, el salario pactado de la última condición llevado a un mes; con destajo o por hora, el del último recibo.
+- A sueldo fijo con `promedio_para_todos` no se corrige: sale un aviso.
+- La cadena son la relación, las anteriores que siguen en su antigüedad y las posteriores que la heredaron.
+- Los recibos desde el día siguiente al corte valen también para la ventana de las vacaciones.
+- La segunda mitad del aguinaldo de 2026 queda en la guía como salida manual.
+- Los días suspendidos del saldo son enteros (formulario, Excel y dominio); uno guardado con decimales cuenta el día
+  completo en el motor.
+- En la cuota mínima del IGSS, el período que cruza el inicio de la empresa cuenta desde ese día (y el mínimo, solo esos
+  días, también el mensual), salvo que su planilla se haya aprobado completa; los anteriores al inicio no se esperan.
+
+**Pendientes.**
+- Un asueto no pagado entre dos tramos suspendidos no se une (el dictamen lo pide; el motor del promedio no lee asuetos).
+- Con D = S no se compara contra el salario mínimo.
+- La foto del cómputo guarda `diasSuspendidos`; mostrarlo en la pantalla y en la constancia es de PL-20c.
+- Un finiquito ya calculado y sin aprobar toma las reglas nuevas al volver a calcularlo.
+

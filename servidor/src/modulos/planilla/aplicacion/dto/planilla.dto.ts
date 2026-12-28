@@ -69,6 +69,8 @@ export interface SugerenciaDePlanilla {
   hasta: string;
   fechaDePago: string;
   mesDeSeguridadSocial: string;
+  /** El día desde el que la empresa lleva su planilla aquí; una planilla que lo cruce paga lo que ya se pagó fuera. */
+  inicioDeLaEmpresa: string | null;
 }
 
 export interface FiltroDePlanillas {

@@ -463,6 +463,14 @@ Si la apertura se vuelve a armar al instalar VCJ-12, `inicio.editar` sigue hasta
 
 **Después del primer cierre, si él imprime los libros:** `contabilidad.impresiones.imprimir`. Antes no, porque vuelve definitivos los meses.
 
+**Saldos de planilla y primera planilla (PL-20a-1).** Van a la hoja de alta; el detalle en
+`docs/guias/planilla-saldos-iniciales-y-primera-planilla.md`.
+
+- En cada saldo inicial, los **días suspendidos** desde diciembre y desde julio: `0` si no hubo; vacío es que nadie lo revisó.
+- La **primera planilla empieza el día de inicio de la empresa** (1 al 3 de enero), no el 28 de diciembre.
+- La **segunda mitad del aguinaldo de 2026** se carga como pendiente del período anterior y se paga a mano **antes del 31 de
+  enero de 2027**.
+
 **Quién hace cada cosa en la carga**
 
 | Paso | Quién |

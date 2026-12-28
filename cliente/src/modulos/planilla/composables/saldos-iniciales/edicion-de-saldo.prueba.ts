@@ -10,6 +10,15 @@ describe('edición del saldo inicial', () => {
     expect(edicion.montos.ordinarioDesdeJul).toBe('1500.00');
   });
 
+  it('en los días suspendidos, sin declarar se ve vacío y cero se ve y se manda como cero', () => {
+    const sinDeclarar = edicionDe(saldoDeEjemplo());
+    const enCero = edicionDe(saldoDeEjemplo({ diasSuspendidosDesdeJul: '0.00', diasSuspendidosDesdeDic: '12.00' }));
+    expect(sinDeclarar.montos.diasSuspendidosDesdeJul).toBe('');
+    expect(montosEscritos(sinDeclarar).diasSuspendidosDesdeJul).toBeUndefined();
+    expect(enCero.montos.diasSuspendidosDesdeJul).toBe('0');
+    expect(montosEscritos(enCero)).toMatchObject({ diasSuspendidosDesdeJul: '0', diasSuspendidosDesdeDic: '12.00' });
+  });
+
   it('solo se mandan los montos escritos, con punto decimal', () => {
     const edicion = edicionNueva('t1');
     edicion.montos.provisionBono14 = ' 250.5 ';

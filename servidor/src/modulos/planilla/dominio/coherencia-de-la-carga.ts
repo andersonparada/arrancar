@@ -9,10 +9,20 @@ export interface BanderasDeSaldo {
   sinPromedioDeSeisMeses: boolean;
   conIndemnizacion: boolean;
   conIsr: boolean;
+  ordinarioDicEnCero: boolean;
+  ordinarioJulEnCero: boolean;
+  provisionAguinaldoNoCuadra: boolean;
+  provisionBono14NoCuadra: boolean;
+  diasSuspendidosSinDeclarar: boolean;
 }
 
 export type CodigoDeIncoherencia =
   | 'saldo_sin_provisiones'
+  | 'ordinario_desde_diciembre_en_cero'
+  | 'ordinario_desde_julio_en_cero'
+  | 'provision_aguinaldo_no_cuadra'
+  | 'provision_bono_14_no_cuadra'
+  | 'dias_suspendidos_sin_declarar'
   | 'aguinaldo_pendiente_esperado'
   | 'bono_14_pendiente_esperado'
   | 'vacaciones_sin_promedio'
@@ -32,6 +42,8 @@ export interface ContextoDeCoherencia {
   corte: string;
   /** La política `planilla.provisiones.indemnizacion` de la empresa. */
   politicaDeIndemnizacion: 'ninguna' | 'fiscal';
+  /** Sin registrar provisiones, lo pagado va al gasto y la provisión declarada no se compara. */
+  registraProvisiones: boolean;
 }
 
 type Regla = (banderas: BanderasDeSaldo) => boolean;
@@ -42,6 +54,15 @@ const REGLAS_POR_PERSONA: Array<[CodigoDeIncoherencia, Regla]> = [
   ['vacaciones_sin_promedio', (b) => b.vacacionesSinPromedio],
   ['vacaciones_pendientes_altas', (b) => b.vacacionesSobreElTope],
   ['sin_promedio_de_seis_meses', (b) => b.sinPromedioDeSeisMeses],
+  ['ordinario_desde_diciembre_en_cero', (b) => b.ordinarioDicEnCero],
+  ['ordinario_desde_julio_en_cero', (b) => b.ordinarioJulEnCero],
+  ['dias_suspendidos_sin_declarar', (b) => b.diasSuspendidosSinDeclarar],
+];
+
+/** La provisión declarada contra ordinario ÷ 12 menos lo ya pagado, solo si la empresa las registra. */
+const REGLAS_DE_PROVISION: Array<[CodigoDeIncoherencia, Regla]> = [
+  ['provision_aguinaldo_no_cuadra', (b) => b.provisionAguinaldoNoCuadra],
+  ['provision_bono_14_no_cuadra', (b) => b.provisionBono14NoCuadra],
 ];
 
 const mesYDia = (corte: string): string => corte.slice(5);
@@ -49,7 +70,7 @@ const mesYDia = (corte: string): string => corte.slice(5);
 /** El corte cae entre el 1 de diciembre y el 15 de enero: ya se debía el aguinaldo (Decreto 76-78, art. 2). */
 const corteDeAguinaldo = (corte: string): boolean => mesYDia(corte) >= '12-01' || mesYDia(corte) <= '01-15';
 
-/** El corte cae en los primeros 15 días de julio: ya se debía el Bono 14 (Decreto 42-92, art. 2). */
+/** El corte cae en los primeros 15 días de julio: ya se debía el Bono 14 (Decreto 42-92, art. 3). */
 const corteDeBono14 = (corte: string): boolean => mesYDia(corte) >= '07-01' && mesYDia(corte) <= '07-15';
 
 const idsDe = (saldos: readonly BanderasDeSaldo[], regla: Regla): string[] =>
@@ -92,7 +113,8 @@ export function incoherenciasDeLaCarga(
   saldos: readonly BanderasDeSaldo[],
   contexto: ContextoDeCoherencia,
 ): Incoherencia[] {
-  const porPersona = REGLAS_POR_PERSONA.map(([codigo, regla]) => ({ codigo, trabajadorIds: idsDe(saldos, regla) }));
+  const reglas = contexto.registraProvisiones ? [...REGLAS_POR_PERSONA, ...REGLAS_DE_PROVISION] : REGLAS_POR_PERSONA;
+  const porPersona = reglas.map(([codigo, regla]) => ({ codigo, trabajadorIds: idsDe(saldos, regla) }));
   return [...porPersona, ...incoherenciasDeLaCargaYLaEmpresa(saldos, contexto)].filter(
     ({ trabajadorIds }) => trabajadorIds.length > 0,
   );

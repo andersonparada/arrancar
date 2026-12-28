@@ -1289,6 +1289,27 @@
       "when": 1798421901917,
       "tag": "0183_pl_emb_2e_cierre_cubierto",
       "breakpoints": true
+    },
+    {
+      "idx": 184,
+      "version": "7",
+      "when": 1798426011114,
+      "tag": "0184_pl_20a_dias_suspendidos",
+      "breakpoints": true
+    },
+    {
+      "idx": 185,
+      "version": "7",
+      "when": 1798426015057,
+      "tag": "0185_pl_20a_funciones_de_saldos",
+      "breakpoints": true
+    },
+    {
+      "idx": 186,
+      "version": "7",
+      "when": 1798427015667,
+      "tag": "0186_pl_20a_motor_del_promedio",
+      "breakpoints": true
     }
   ]
 }

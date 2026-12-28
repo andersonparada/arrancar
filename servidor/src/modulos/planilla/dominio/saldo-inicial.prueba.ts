@@ -1,24 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { SaldoInicialInvalido } from './errores-de-saldo-inicial.js';
+import { datosDeSaldoDePrueba } from './saldo-inicial.soporte.js';
 import { fechaDeCorteDe, SaldoInicial, type DatosDeSaldoInicial } from './saldo-inicial.js';
 
-const ceros = (): DatosDeSaldoInicial => ({
-  ordinarioDesdeDic: '0.00',
-  ordinarioDesdeJul: '0.00',
-  promedioUltimos6Meses: '0.00',
-  diasDeVacacionesPendientes: '0.00',
-  provisionAguinaldo: '0.00',
-  provisionBono14: '0.00',
-  provisionVacaciones: '0.00',
-  provisionIndemnizacion: '0.00',
-  isrRetenidoEnElAnio: '0.00',
-  aguinaldoPagadoDelPeriodo: '0.00',
-  bono14PagadoDelPeriodo: '0.00',
-  promedioDiarioDeVacaciones: '0.00',
-  aguinaldoPendientePeriodoAnterior: '0.00',
-  bono14PendientePeriodoAnterior: '0.00',
-});
+const ceros = (): DatosDeSaldoInicial => datosDeSaldoDePrueba();
 
 const ubicacion = () => ({
   empresaId: Identificador.nuevo<'Empresa'>(),

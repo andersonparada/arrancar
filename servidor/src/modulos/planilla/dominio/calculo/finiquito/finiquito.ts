@@ -9,11 +9,22 @@ import type { ComputoDeFiniquito, EntradaDeFiniquito, ResultadoDeFiniquito } fro
 
 const aviso = (codigo: string): AvisoDeRecibo => ({ codigo, detalle: null });
 
+/** Lo que las suspensiones dejan por revisar, cada aviso una sola vez. */
+function avisosDeSuspension(computos: readonly ComputoDeFiniquito[]): AvisoDeRecibo[] {
+  const codigos = computos.flatMap(({ parametros, diasComputados }) => [
+    ...(parametros['diasSuspendidosSinDeclarar'] === true ? ['dias_suspendidos_sin_declarar'] : []),
+    ...(parametros['diasSuspendidosSinCorregir'] === undefined ? [] : ['suspension_con_promedio_de_sueldo']),
+    ...(parametros['diasSuspendidos'] === Number(diasComputados) ? ['periodo_completo_suspendido'] : []),
+  ]);
+  return [...new Set(codigos)].map(aviso);
+}
+
 function avisosDelFiniquito(entrada: EntradaDeFiniquito, computos: readonly ComputoDeFiniquito[]): AvisoDeRecibo[] {
   const avisos: AvisoDeRecibo[] = [];
   const sinHistorial = faltaHistorial(entrada) && saldoQueCubre(entrada) === null;
   if (entrada.prestaciones.length > 0 && sinHistorial) avisos.push(aviso('sin_historial_completo'));
   if (entrada.prestaciones.includes('vacaciones')) avisos.push(...avisosDeAniosAnteriores(entrada));
+  avisos.push(...avisosDeSuspension(computos));
   avisos.push(...avisosDeLosPeriodosAnteriores(entrada, computos), ...avisosDePagoMayorQueElPendiente(computos));
   return avisos;
 }

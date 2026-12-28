@@ -28,6 +28,8 @@ export interface AjustesDeLaCarga {
   politicaDeIndemnizacion: 'ninguna' | 'fiscal';
   montosEnRevision: 'ninguno' | 'totales';
   topeDeDiasDeVacaciones: number;
+  /** `planilla.contabilidad.registrar_provisiones`: sin registrarlas, la provisión declarada no se compara. */
+  registraProvisiones: boolean;
 }
 
 /** De dónde salen los ajustes de la carga: la configuración de la empresa. */

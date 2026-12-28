@@ -24,12 +24,21 @@ function mesesDeLaVentana(entrada: EntradaDeFiniquito, ventana: { desde: string;
     : mesesDelRango(ventana);
 }
 
+/** Con saldo inicial, los recibos cuentan desde el día siguiente al corte: lo anterior sale del promedio declarado. */
+function ventanaDeLosRecibos(entrada: EntradaDeFiniquito, ventana: { desde: string; hasta: string }) {
+  const corte = saldoQueCubre(entrada)?.fechaDeCorte;
+  return corte === undefined || corte < ventana.desde ? ventana : { desde: sumarDias(corte, 1), hasta: ventana.hasta };
+}
+
 /** Σ de una base en la ventana; con vacaciones, más la parte anterior al corte de los saldos iniciales (promedio declarado). */
 function sumaDeLaVentana(
   entrada: EntradaDeFiniquito,
   datos: { ventana: { desde: string; hasta: string }; base: 'baseVacaciones' | 'extraordinario' },
 ): Fraccion {
-  const recibos = sumaEnLaVentana(entrada.historial, datos);
+  const recibos = sumaEnLaVentana(entrada.historial, {
+    ...datos,
+    ventana: ventanaDeLosRecibos(entrada, datos.ventana),
+  });
   if (datos.base !== 'baseVacaciones') return recibos;
   const meses = mesesDeLaVentana(entrada, datos.ventana);
   return sumar(recibos, sumaDelSaldoEnLaVentana(entrada, { ventana: datos.ventana, meses }));

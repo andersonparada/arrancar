@@ -42,6 +42,7 @@ export class ConfiguracionDeLaCargaDePrueba implements ConfiguracionDeLaCarga {
   constructor(
     public ajustes: AjustesDeLaCarga = {
       politicaDeIndemnizacion: 'fiscal',
+      registraProvisiones: true,
       montosEnRevision: 'ninguno',
       topeDeDiasDeVacaciones: 30,
     },
@@ -157,6 +158,11 @@ export class SaldosInicialesEnMemoria implements RepositorioDeSaldosIniciales, C
         sinPromedioDeSeisMeses: cero(d.promedioUltimos6Meses),
         conIndemnizacion: !cero(d.provisionIndemnizacion),
         conIsr: !cero(d.isrRetenidoEnElAnio),
+        ordinarioDicEnCero: false,
+        ordinarioJulEnCero: false,
+        provisionAguinaldoNoCuadra: false,
+        provisionBono14NoCuadra: false,
+        diasSuspendidosSinDeclarar: false,
       };
     });
   }
@@ -188,6 +194,10 @@ export class SaldosInicialesEnMemoria implements RepositorioDeSaldosIniciales, C
     };
   }
 
+  private antiguedadDe(trabajadorId: string): string {
+    return this.personas.find(({ id }) => id === trabajadorId)?.fechaDeInicio ?? '';
+  }
+
   private aDto(saldo: SaldoInicial): SaldoInicialDto {
     const { id, empresaId, localidadId, grupoDePagoId, ...datos } = saldo.instantanea();
     const persona = this.personas.find(({ id: personaId }) => personaId === datos.trabajadorId);
@@ -197,6 +207,7 @@ export class SaldosInicialesEnMemoria implements RepositorioDeSaldosIniciales, C
       trabajadorNombre: persona?.nombre ?? '',
       trabajadorCodigo: persona?.codigo ?? '',
       fechaDeInicioDeLaRelacion: persona?.fechaDeInicio ?? '',
+      antiguedadDesde: this.antiguedadDe(datos.trabajadorId),
     };
   }
 }

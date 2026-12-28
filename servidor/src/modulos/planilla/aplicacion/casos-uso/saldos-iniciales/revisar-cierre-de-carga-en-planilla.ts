@@ -38,6 +38,7 @@ export class RevisarCierreDeCargaEnPlanilla {
       const incoherencias = incoherenciasDeLaCarga(banderas, {
         corte,
         politicaDeIndemnizacion: ajustes.politicaDeIndemnizacion,
+        registraProvisiones: ajustes.registraProvisiones,
       });
       return revisionDeCierreDePlanilla({
         corte,
