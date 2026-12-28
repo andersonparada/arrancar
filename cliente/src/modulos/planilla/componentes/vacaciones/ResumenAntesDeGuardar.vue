@@ -15,7 +15,7 @@ const avisos = computed(() => (props.goce ? avisosQueSeVen(props.goce, props.pag
 <template>
   <div
     v-if="dinero || problema || avisos.length"
-    class="max-h-[28dvh] space-y-1 overflow-y-auto text-sm sm:hidden"
+    class="max-h-[30dvh] space-y-1 overflow-y-auto text-xs sm:hidden"
     role="region"
     aria-label="Antes de guardar"
     tabindex="0"

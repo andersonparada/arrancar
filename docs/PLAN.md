@@ -8973,3 +8973,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   pagan, y cita la planilla ordinaria o complementaria que de verdad pagó (migración `0193` de Planilla). Además, el aviso de
   planillas calculadas, los días mal escritos del saldo inicial y el orden de los días gozados por adelantado. Detalle en
   `docs/modulos/diseno-planilla.md`, «QA-10 hecho».
+- **2026-12-28 — VAC-2b (lo visto al dar vacaciones).** Donde no se pueden anular, la pantalla dice por qué y los pasos en
+  orden con enlaces; la planilla de la semana avisa quién falta o sale con menos días por vacaciones; en el celular lo que
+  se paga y los avisos se ven antes de guardar; período, bonificación y textos corregidos. Sin migraciones. Detalle en
+  `docs/modulos/diseno-planilla.md`, «VAC-2b hecho».

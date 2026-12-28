@@ -1561,6 +1561,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **GOCE-1b** | **Hecho (2026-12-28).** Planilla de vacaciones (el pago), ordinaria que salta los días del goce, «planilla» y «ya pagado», avisos y cuadratura. Ver «GOCE-1b hecho» | backend | GOCE-1a | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
 | **GOCE-1c** | **Hecho (2026-12-28).** Ventana de vacaciones (ficha y novedades), planilla de vacaciones en pantalla, recibo que explica la línea y constancia para firma o huella. Ver «GOCE-1c hecho» | backend y frontend | GOCE-1b | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
 | **GOCE-R** | **Hecho (2026-12-28).** Últimos detalles de GOCE-1 antes de publicarlo: constancia fija desde el registro, fecha de pago editable, mensajes, etiquetas y una sola copia de la regla de qué baja. Ver «GOCE-R hecho» | backend y frontend | GOCE-1c | `planes-2026-12-28/restos/GOCE-1.md` |
+| **VAC-2b** | **Hecho (2026-12-28).** Fallos 3, 4, 7, 8 y 9 del recorrido de vacaciones: pasos para anular, aviso de ausentes, cuenta visible en el celular y detalles de textos y períodos. Ver «VAC-2b hecho» | backend y frontend | GOCE-R | `planes-2026-12-28/QA-11.md` |
 | GOCE-2 | **Pendiente (después de arrancar).** Correcciones, «Ya la firmó», reporte de saldos y avisos | backend y frontend | GOCE-1c | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
 | **QA-10** | **Hecho (2026-12-28).** Los siete fallos de lo visto en el navegador: constancia y recibo sin frases cortadas, constancia versión 4, planilla que de verdad pagó, pantalla del finiquito, avisos y campos de días. Ver «QA-10 hecho» | backend y frontend | GOCE-0 | `planes-2026-12-28/QA-10.md` |
 | **SUSP-1** | **Hecho (2026-12-28).** El asueto dentro de una suspensión no se paga y se avisa; el primer día de la incapacidad del IGSS se paga solo a jornal, hora, destajo y mixto. Ver «SUSP-1 hecho» | backend | GOCE-1b | `planes-2026-12-28/ASUETO-EN-SUSPENSION.md` |
@@ -17890,6 +17891,37 @@ Sale de `planes-2026-12-28/restos/GOCE-1.md`. Migraciones `0203` y `0204` de Pla
 - La boleta del sueldo fijo en Q0.00 no explica que la rebaja es por vacaciones.
 - Ninguna prueba cubre una bonificación voluntaria por fórmula o con cantidad fija.
 - GOCE-2: «Ya la firmó», correcciones, reporte de saldos, avisos y `con_su_sueldo` contra la provisión.
+
+### VAC-2b hecho (2026-12-28)
+
+Fallos 3, 4, 7, 8 y 9 de QA-11. No toca el dominio del cálculo ni trae migraciones.
+
+**Decisiones.**
+
+- **Anular (3).** «Anular» sale siempre en la ficha de la persona. Antes de preguntar, `GET /planilla/vacaciones/:novedadId/pasos-para-anular`
+  (`planilla.novedades.crear`) dice qué las usa; si algo, una ventana numera los pasos en orden, con enlaces: finiquito,
+  aprobadas que restaron lo que paga la de vacaciones o no pagaron sus días (sus pagos y luego la planilla), la de
+  vacaciones, las ordinarias calculadas y, al final, anular. La regla vive en `dominio/vacaciones/pasos-para-anular.ts`.
+- La ficha de una planilla pagada (o aprobada con pagos) dice por qué no se anula y qué hacer, a quien puede anular.
+- El rechazo `novedad_tomada` de unas vacaciones ya no habla de complementaria.
+- **Ausentes (4).** La ordinaria avisa, sin pedir motivo, quién estará de vacaciones (borrador) o quién no aparece y quién
+  aparece con menos días (calculada en adelante), con las fechas. Sale de las novedades que el usuario ya puede ver
+  (`planilla.novedades.ver` y su alcance); sin montos. «Con su sueldo» no se avisa porque no baja días.
+- **Celular (7).** Lo que se le paga, los cruces, el rechazo y los avisos van pegados a los botones, y estos en dos columnas.
+- **Retiro (8).** El enlace a «Pagos y retiros» ya existía; ahora se distingue y, sin permiso para registrar retiros, se
+  dice a quién pedirlo.
+- **Detalles (9).** La ficha, la tarjeta del recibo y el recibo impreso dicen los días del goce; la planilla sin calcular,
+  «Empiezan». La bonificación dice sus días y su mes. El aviso del promedio explica que el salario de hoy incluye
+  descansos. Sin permiso no se piden los conceptos (desaparece el 403).
+
+**Pendientes.**
+
+- Los pasos no anticipan un mes del IGSS ya presentado, un período contable cerrado ni una complementaria sin aprobar: lo
+  dice el servidor al intentar el paso.
+- Los pasos de planillas solo se probaron con pagos en pantalla y en la prueba del dominio; no hay prueba de API con pago.
+- La lista de planillas sigue diciendo solo cuándo empiezan las vacaciones.
+- `planes-2026-12-28/QA-11.md` quedó truncado al guardarse (solo trae el encabezado): el informe de fallos hay que volver a
+  copiarlo.
 
 ### QA-10 hecho (2026-12-28)
 
