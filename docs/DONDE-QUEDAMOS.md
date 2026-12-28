@@ -21,6 +21,8 @@ decisiones e investigación con Opus).
   `planes-2026-12-28/restos/PL-20c-1.md`).
 - **QA-12 hecho** (`planes-2026-12-28/QA-12.md`): el séptimo con falta cuadra; falta cómo justificar una falta desde la pantalla.
 - **En marcha** (`sep-2-y-bono-c2.js`): SEP-2 (`t_sep2`) y PL-20c-2, pantalla y boleta del Bono 14 (`t_pl20c2`). Después: suite s76 y publicar.
+- **En marcha** (`boni-1.js`, `t_boni1`): BONI-1, bonificación una vez por fecha y recargo del día común en asueto o descanso
+  (`planes-2026-12-28/ASUETO-TRABAJADO.md`). También va en s76.
 - **En marcha** (`gan-camadas.js`): camadas de cerda, servidor (`t_ganc`) y pantallas (`t_ganct`), C1 a C3 de `planes-2026-12-26/GAN-HC.md`.
 - **Después:** H3 a H6 y diseño de GA-2.
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
