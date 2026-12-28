@@ -2,10 +2,11 @@ import type { Columna, OpcionDeReferencia } from '../../core/intercambio/aplicac
 import type { TipoDeInstalacion } from '../dominio/instalacion.js';
 
 const TIPOS: Readonly<Record<TipoDeInstalacion, string>> = {
-  galpon: 'Galpón',
   corral: 'Corral',
-  maternidad: 'Maternidad',
-  precebo: 'Precebo',
+  galpon: 'Galpón',
+  porqueriza: 'Porqueriza',
+  maternidad: 'Maternidad (cerdas)',
+  precebo: 'Precebo (lechones)',
   aprisco: 'Aprisco',
   caballeriza: 'Caballeriza',
   establo: 'Establo',

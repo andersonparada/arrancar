@@ -1,6 +1,7 @@
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { InstalacionParaElegir } from '../../servicios/catalogos.api';
-import { avisoDeCapacidad } from './ocupacion';
+import { OPCIONES_DE_TIPO } from './edicion-de-instalacion';
+import { avisoDeCapacidad, textoDeOcupacion } from './ocupacion';
 
 /** Lo que se sabe del lote que se edita para elegirle instalación. */
 export interface LoteParaUbicar {
@@ -14,6 +15,10 @@ export interface LoteParaUbicar {
 const deLaFinca = (instalaciones: InstalacionParaElegir[], localidadId: string | null) =>
   instalaciones.filter((instalacion) => instalacion.localidadId === localidadId);
 
+/** «Galpón 1 · Galpón · 30 de 50 cabezas». */
+const textoParaElegir = (instalacion: InstalacionParaElegir): string =>
+  [instalacion.nombre, OPCIONES_DE_TIPO[instalacion.tipo], textoDeOcupacion(instalacion)].join(' · ');
+
 /**
  * Las instalaciones activas de la finca del lote, más la que ya tiene. Vacío si la finca no lleva instalaciones: el
  * formulario no muestra el campo.
@@ -22,7 +27,10 @@ export function opcionesDeInstalacion(
   instalaciones: InstalacionParaElegir[],
   { localidadId, instalacionGuardada }: LoteParaUbicar,
 ): OpcionDeRegistro[] {
-  const opciones = deLaFinca(instalaciones, localidadId).map(({ id, nombre }) => ({ valor: id, texto: nombre }));
+  const opciones = deLaFinca(instalaciones, localidadId).map((instalacion) => ({
+    valor: instalacion.id,
+    texto: textoParaElegir(instalacion),
+  }));
   if (instalacionGuardada && !opciones.some((opcion) => opcion.valor === instalacionGuardada.id))
     opciones.push({ valor: instalacionGuardada.id, texto: instalacionGuardada.nombre });
   return opciones.length ? [{ valor: null, texto: 'Sin instalación' }, ...opciones] : [];

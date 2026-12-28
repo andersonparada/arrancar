@@ -152,6 +152,7 @@ export class TrasladosEnMemoria implements RepositorioTraslados, ConsultasTrasla
       localidadDeDestinoNombre: datos.localidadDeDestinoId,
       parcelaDeDestinoNombre: null,
       loteNombre: null,
+      conInstalacion: false,
     };
   }
 }

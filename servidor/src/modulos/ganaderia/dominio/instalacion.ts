@@ -7,10 +7,12 @@ import {
   InstalacionInactiva,
   InstalacionInvalida,
 } from './errores-de-instalaciones.js';
+import { MAXIMO_DE_CABEZAS } from './movimiento-de-lote.js';
 
 export const TIPOS_DE_INSTALACION = [
-  'galpon',
   'corral',
+  'galpon',
+  'porqueriza',
   'maternidad',
   'precebo',
   'aprisco',
@@ -44,6 +46,9 @@ export interface UsoDeInstalacion {
 }
 
 const LARGO_DEL_NOMBRE = 80;
+/** El mismo tope que un movimiento de cabezas: más es un dedazo y no cabría en la columna. */
+export const CAPACIDAD_MAXIMA = MAXIMO_DE_CABEZAS;
+export const MENSAJE_DE_CAPACIDAD_MAXIMA = `La capacidad máxima es de ${CAPACIDAD_MAXIMA.toLocaleString('en-US')} cabezas.`;
 
 /** El nombre recortado; la capacidad, si se da, mayor que cero. */
 function datosValidos(datos: DatosDeInstalacion): DatosDeInstalacion {
@@ -52,6 +57,8 @@ function datosValidos(datos: DatosDeInstalacion): DatosDeInstalacion {
     throw new InstalacionInvalida(`El nombre lleva de 1 a ${LARGO_DEL_NOMBRE} caracteres.`);
   if (datos.capacidad !== null && datos.capacidad < 1)
     throw new InstalacionInvalida('La capacidad debe ser mayor que cero.');
+  if (datos.capacidad !== null && datos.capacidad > CAPACIDAD_MAXIMA)
+    throw new InstalacionInvalida(MENSAJE_DE_CAPACIDAD_MAXIMA);
   return { ...datos, nombre };
 }
 

@@ -66,7 +66,8 @@ export class AnularTraslado {
     if (loteQueSeMovio === null) await this.exigirLotesDondeVolver(id.valor);
     else {
       await this.exigirLoteSinNovedades(loteQueSeMovio.loteId, ubicaciones);
-      await this.anotarInstalacion(traslado, loteQueSeMovio.loteId);
+      if (traslado.instantanea().clase === 'entre_fincas')
+        await this.anotarInstalacion(traslado, loteQueSeMovio.loteId);
     }
     await restituciones.restituir({ trasladoId: id.valor, fecha, loteQueSeMovio });
   }

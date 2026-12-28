@@ -1,5 +1,5 @@
 {
-  "id": "18cf155d-dd88-4a54-ac59-11a8d2ec5e4e",
+  "id": "693c3784-712b-4d66-83d7-f88519f4e777",
   "prevId": "9a4b10b3-b259-45bc-bb6c-9da53baa503e",
   "version": "7",
   "dialect": "postgresql",
@@ -5210,7 +5210,7 @@
         },
         "instalaciones_tipo_valido": {
           "name": "instalaciones_tipo_valido",
-          "value": "\"ganaderia\".\"instalaciones\".\"tipo\" in ('galpon', 'corral', 'maternidad', 'precebo', 'aprisco', 'caballeriza', 'establo', 'otro')"
+          "value": "\"ganaderia\".\"instalaciones\".\"tipo\" in ('corral', 'galpon', 'porqueriza', 'maternidad', 'precebo', 'aprisco', 'caballeriza', 'establo', 'otro')"
         },
         "instalaciones_capacidad_positiva": {
           "name": "instalaciones_capacidad_positiva",
@@ -5597,21 +5597,6 @@
         }
       },
       "indexes": {
-        "lotes_instalacion_idx": {
-          "name": "lotes_instalacion_idx",
-          "columns": [
-            {
-              "expression": "instalacion_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "lotes_lista_idx": {
           "name": "lotes_lista_idx",
           "columns": [
@@ -5629,6 +5614,21 @@
             },
             {
               "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "lotes_instalacion_idx": {
+          "name": "lotes_instalacion_idx",
+          "columns": [
+            {
+              "expression": "instalacion_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

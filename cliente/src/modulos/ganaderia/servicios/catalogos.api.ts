@@ -1,3 +1,4 @@
+import type { TipoDeInstalacion } from './instalaciones.api';
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 
 export interface OpcionDeCatalogo {
@@ -33,6 +34,7 @@ export interface ProductoParaAplicar extends OpcionDeCatalogo {
 /** Una instalación activa, con lo que cabe y lo que ya hay. */
 export interface InstalacionParaElegir extends OpcionDeCatalogo {
   localidadId: string;
+  tipo: TipoDeInstalacion;
   capacidad: number | null;
   cabezas: number;
 }

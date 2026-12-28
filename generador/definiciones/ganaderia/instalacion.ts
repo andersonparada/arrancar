@@ -21,10 +21,11 @@ export const recurso = definirRecurso({
     nombre: texto({ requerido: true, largoMaximo: 80 }),
     tipo: lista(
       {
-        galpon: 'Galpón',
         corral: 'Corral',
-        maternidad: 'Maternidad',
-        precebo: 'Precebo',
+        galpon: 'Galpón',
+        porqueriza: 'Porqueriza',
+        maternidad: 'Maternidad (cerdas)',
+        precebo: 'Precebo (lechones)',
         aprisco: 'Aprisco',
         caballeriza: 'Caballeriza',
         establo: 'Establo',

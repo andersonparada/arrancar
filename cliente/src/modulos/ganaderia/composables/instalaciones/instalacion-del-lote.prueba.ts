@@ -7,6 +7,7 @@ const corral: InstalacionParaElegir = {
   id: 'corral',
   nombre: 'Corral 1',
   localidadId: 'finca',
+  tipo: 'galpon',
   capacidad: 10,
   cabezas: 8,
 };
@@ -25,6 +26,14 @@ describe('instalación del lote', () => {
     });
 
     expect(opciones.map((opcion) => opcion.valor)).toEqual([null, 'corral', 'vieja']);
+  });
+
+  it('cada opción dice nombre, tipo y ocupación; sin capacidad, solo las cabezas', () => {
+    const porqueriza = { ...corral, id: 'p', nombre: 'P1', tipo: 'porqueriza' as const, capacidad: null, cabezas: 1 };
+
+    const textos = opcionesDeInstalacion([corral, porqueriza], lote).map((opcion) => opcion.texto);
+
+    expect(textos.slice(1)).toEqual(['Corral 1 · Galpón · 8 de 10 cabezas', 'P1 · Porqueriza · 1 cabeza']);
   });
 
   it('avisa si con el lote ya no cabrían, sin contarlo dos veces', () => {

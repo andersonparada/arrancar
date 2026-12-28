@@ -17,6 +17,8 @@ const LECTORES_DE_RECURSOS_ABIERTOS: Record<string, readonly string[]> = {
   // Solo escribe: el alta no tiene empresa todavía y no puede usar la auditoría de la unidad de trabajo.
   'core/autorizacion/infraestructura/persistencia/nombramiento-en-el-alta.drizzle.ts': ['core.duenos-de-empresas'],
   'empresas/infraestructura/persistencia/historial-de-la-carga.drizzle.ts': ['empresas.cargas-iniciales'],
+  // Solo pregunta si el traslado sacó a un lote de su instalación.
+  'ganaderia/infraestructura/persistencia/consultas-traslados.drizzle.ts': ['ganaderia.traslados'],
   'cultivos/infraestructura/persistencia/fotos-de-division.drizzle.ts': ['cultivos.divisiones-de-ciclo'],
   'cuentas-por-pagar/infraestructura/persistencia/documentos-revertidos.drizzle.ts': ['cuentas-por-pagar.documentos'],
   'bancos/infraestructura/persistencia/consultas-de-cambios-de-controles.drizzle.ts': ['bancos.configuracion'],

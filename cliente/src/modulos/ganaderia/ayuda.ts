@@ -7,7 +7,7 @@ import type { AyudaDePantalla } from '@/modulos/core/tipos';
 
 export const AYUDA_GANADERIA = {
   instalaciones: {
-    para: 'Anotar los galpones y corrales de cada finca y ver cuántas cabezas hay en cada uno. Es opcional.',
+    para: 'Anotar los corrales, galpones, porquerizas, apriscos, establos y demás lugares de cada finca y ver cuántas cabezas hay en cada uno. Es opcional. Los potreros se registran aparte: se crean en Parcelas y se completan en «Potreros».',
     pasos: [
       'Pulse «Nueva instalación» y elija la finca, el nombre y el tipo.',
       'Anote cuántas cabezas caben, si quiere que se le avise al pasarse.',
@@ -20,7 +20,8 @@ export const AYUDA_GANADERIA = {
 export const VACIOS_GANADERIA = {
   instalaciones: {
     titulo: 'Todavía no hay instalaciones',
-    descripcion: 'Si su finca tiene galpones o corrales, anótelos para decir en cuál está cada lote.',
+    descripcion:
+      'Si su finca tiene corrales, galpones, porquerizas, apriscos o establos, anótelos para decir en cuál está cada lote. Los potreros se registran aparte, en «Potreros».',
     accion: 'Crear la primera',
   },
   // generador: vacios

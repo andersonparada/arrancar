@@ -11,6 +11,7 @@ import {
   InstalacionConLotesAbiertos,
   InstalacionInvalida,
 } from '../../../dominio/errores-de-instalaciones.js';
+import { CAPACIDAD_MAXIMA } from '../../../dominio/instalacion.js';
 import { LocalidadesDePrueba } from '../../../pruebas/dobles-de-lotes.js';
 import { InstalacionesEnMemoria } from '../../../pruebas/dobles-de-instalaciones.js';
 import type { SolicitudDeInstalacion } from '../../dto/instalacion.dto.js';
@@ -118,6 +119,13 @@ describe('instalaciones', () => {
     const invalido = casos.crear.ejecutar(operador, solicitud({ nombre: '  ' }));
 
     await expect(invalido).rejects.toThrow(InstalacionInvalida);
+  });
+
+  it('la capacidad tiene un máximo', async () => {
+    const crear = (capacidad: number) => casos.crear.ejecutar(operador, solicitud({ capacidad }));
+
+    await expect(crear(CAPACIDAD_MAXIMA + 1)).rejects.toThrow(InstalacionInvalida);
+    expect((await crear(CAPACIDAD_MAXIMA)).capacidad).toBe(CAPACIDAD_MAXIMA);
   });
 
   it('se inactiva sin perder sus datos', async () => {

@@ -1,13 +1,16 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import { intercambioDe } from '@/modulos/core/servicios/intercambio';
 
+export type TipoDeInstalacion =
+  'corral' | 'galpon' | 'porqueriza' | 'maternidad' | 'precebo' | 'aprisco' | 'caballeriza' | 'establo' | 'otro';
+
 /** Instalación tal como lo manda el servidor. */
 export interface Instalacion {
   id: string;
   localidadId: string;
   localidadNombre: string;
   nombre: string;
-  tipo: 'galpon' | 'corral' | 'maternidad' | 'precebo' | 'aprisco' | 'caballeriza' | 'establo' | 'otro';
+  tipo: TipoDeInstalacion;
   capacidad: number | null;
   activo: boolean;
   /** Las cabezas de los lotes abiertos que están hoy en ella. */

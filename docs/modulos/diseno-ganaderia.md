@@ -1761,6 +1761,9 @@ hato que pide el auditor (§3.12, dictamen §7).
 
 **`ganaderia.instalaciones`** (galpones, corrales, maternidades, caballerizas; GP-19):
 
+_Esta tabla y las columnas de instalación de abajo quedaron superadas: lo programado está en «GAN-E-b9 hecho», al
+final._
+
 | Columna | Tipo | Nulo | Regla |
 |---|---|---|---|
 | `localidad_id` | uuid | no | FK compuesta a `empresas.localidades`; alcance |
@@ -3162,8 +3165,8 @@ E-b9 del plan `planes-2026-12-26/GAN-E.md` (manda sobre la tabla `instalaciones`
 
 Lo esencial:
 
-- `ganaderia.instalaciones`: finca, nombre (no se repite en la finca), tipo (galpón, corral, maternidad, precebo,
-  aprisco, caballeriza, establo, otro), capacidad opcional y activa. RLS por empresa y por finca, como potreros.
+- `ganaderia.instalaciones`: finca, nombre (no se repite en la finca), tipo (corral, galpón, porqueriza, maternidad de
+  cerdas, precebo de lechones, aprisco, caballeriza, establo, otro), capacidad opcional (máximo 1,000,000) y activa. RLS por empresa y por finca, como potreros.
 - Permisos `ganaderia.instalaciones.{ver,crear,editar,eliminar,importar,exportar}`: ninguno se reparte; los tiene el
   acceso total. Soporte crea, edita, elimina e importa (es configuración). Excel del generador.
 - `lotes.instalacion_id`, con llave compuesta (instalación, empresa, finca). Se elige en el formulario del lote y se ve
@@ -3179,8 +3182,9 @@ Decisiones tomadas al programar:
   ya se cerró (`instalacion_con_historia`): es historia y la llave lo impide. En ambos casos se puede inactivar.
 - Solo se elige una activa de la finca del lote; el lote que ya la tenía la conserva aunque se inactive.
 - Quien registra o corrige lotes la elige desde los catálogos de Ganadería, sin `instalaciones.ver`.
-- Anular un traslado devuelve el lote sin instalación (no se restaura la de antes: se vuelve a elegir). Si en la finca
-  de destino le habían puesto una, se quita y queda anotada.
+- Anular un traslado entre fincas devuelve el lote sin instalación (no se restaura la de antes: se vuelve a elegir).
+  Si en la finca de destino le habían puesto una, se quita y queda anotada. La ventana de anular lo dice cuando el lote
+  la tiene o la dejó, y «Mover» avisa que la deja. Anular un traslado dentro de la finca no la toca.
 - **«Potrero obligatorio» no cambia.** «GAN-12e hecho» decía que con instalaciones la opción sería «potrero o
   instalación obligatorio», pero eso suponía la instalación en el animal (§22.5). Aquí solo la lleva el lote, y el
   alta y el traslado de animales no tienen dónde decirla.
@@ -3192,4 +3196,6 @@ Pendientes:
 - Instalación del animal (`animales.instalacion_id`) y, con ella, «potrero o instalación obligatorio» y el conteo por
   instalación. No tienen paso.
 - El Excel de lotes no trae la instalación: se elige en la pantalla.
+- El lote que se mueve a un potrero de la misma finca conserva la instalación.
+- No hay historia de en qué instalación estuvo un lote: solo la actual y, en la auditoría del traslado, la que dejó.
 - Falta verlo en el celular (GAN-EQA) y que el ganadero y el agrónomo revisen los tipos.

@@ -1,11 +1,12 @@
 import { numeroONulo, textoDeEdicion } from '@/modulos/core/utilidades/edicion';
-import type { DatosInstalacion, Instalacion } from '../../servicios/instalaciones.api';
+import type { DatosInstalacion, Instalacion, TipoDeInstalacion } from '../../servicios/instalaciones.api';
 
 export const OPCIONES_DE_TIPO = {
-  galpon: 'Galpón',
   corral: 'Corral',
-  maternidad: 'Maternidad',
-  precebo: 'Precebo',
+  galpon: 'Galpón',
+  porqueriza: 'Porqueriza',
+  maternidad: 'Maternidad (cerdas)',
+  precebo: 'Precebo (lechones)',
   aprisco: 'Aprisco',
   caballeriza: 'Caballeriza',
   establo: 'Establo',
@@ -18,7 +19,7 @@ export interface EdicionDeInstalacion {
   id: string | null;
   localidadId: string | null;
   nombre: string;
-  tipo: 'galpon' | 'corral' | 'maternidad' | 'precebo' | 'aprisco' | 'caballeriza' | 'establo' | 'otro';
+  tipo: TipoDeInstalacion;
   capacidad: string | number;
   activo: boolean;
 }

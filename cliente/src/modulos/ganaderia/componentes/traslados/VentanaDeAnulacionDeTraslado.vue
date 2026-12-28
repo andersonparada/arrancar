@@ -3,6 +3,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { numeroDeTraslado } from '../../composables/traslados/detalles-de-traslado';
+import { REGRESA_SIN_INSTALACION } from '../../composables/traslados/instalacion-al-trasladar';
 import type { EdicionDeAnulacion } from '../../composables/traslados/usar-traslados';
 
 /** Anular un traslado pide el motivo y explica qué pasa: los animales vuelven adonde estaban. */
@@ -18,6 +19,9 @@ const edicion = defineModel<EdicionDeAnulacion>({ required: true });
         Traslado {{ numeroDeTraslado(edicion.traslado) }} de {{ edicion.traslado.cabezas }}
         {{ edicion.traslado.cabezas === 1 ? 'cabeza' : 'cabezas' }}. Al anularlo, los animales vuelven a la finca, el
         potrero y el lote donde estaban. Solo se puede anular si después no se movieron otra vez.
+      </p>
+      <p v-if="edicion.traslado?.conInstalacion" class="text-sm text-amber-700 dark:text-amber-400">
+        {{ REGRESA_SIN_INSTALACION }}
       </p>
       <CampoTexto
         v-model="edicion.motivo"

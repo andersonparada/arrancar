@@ -1,5 +1,5 @@
 import { areteONombre } from './arete-o-nombre.js';
-import { and, asc, desc, eq, gte, lte, or } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, lte, or, sql, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -21,6 +21,22 @@ import { traslados } from './traslados.tablas.js';
 
 const origen = alias(localidades, 'origen');
 const destino = alias(localidades, 'destino');
+
+/**
+ * Si el traslado sacó de su finca a un lote completo que tiene una instalación o que dejó una al viajar (queda en su
+ * auditoría). Una parte de las cabezas no mueve al lote: entran a otro.
+ */
+function loteConInstalacion(): SQL<boolean> {
+  return sql<boolean>`(${traslados.clase} = 'entre_fincas' and (
+    exists (
+      select 1 from core.auditoria a
+      where a.recurso = 'ganaderia.traslados' and a.registro_id = ${traslados.id}::text and a.accion = 'quitar'
+    ) or (${lotes.instalacionId} is not null and not exists (
+      select 1 from ganaderia.movimientos_de_lote m
+      where m.traslado_id = ${traslados.id} and m.tipo = 'traslado_entrada' and m.lote_id <> ${traslados.loteId}
+    ))
+  ))`;
+}
 
 /** Lo que ve la lista; con una sola punta visible, el nombre de la otra queda nulo (los joins no pierden la fila). */
 const columnas = {
@@ -46,6 +62,7 @@ const columnas = {
   anuladoEn: traslados.anuladoEn,
   motivoDeAnulacion: traslados.motivoDeAnulacion,
   observaciones: traslados.observaciones,
+  conInstalacion: loteConInstalacion(),
 };
 
 type Fila = Omit<TrasladoDto, 'anuladoEn'> & { anuladoEn: Date | null };

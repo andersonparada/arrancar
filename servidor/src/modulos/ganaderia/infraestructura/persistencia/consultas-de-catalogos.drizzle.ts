@@ -28,6 +28,7 @@ export class ConsultasDeCatalogosDeGanaderiaDrizzle implements ConsultasDeCatalo
         id: instalaciones.id,
         nombre: instalaciones.nombre,
         localidadId: instalaciones.localidadId,
+        tipo: instalaciones.tipo,
         capacidad: instalaciones.capacidad,
         cabezas: cabezasEnInstalacion(instalaciones.id),
       })

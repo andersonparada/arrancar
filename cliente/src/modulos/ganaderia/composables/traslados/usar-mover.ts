@@ -9,6 +9,7 @@ import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { apiAnimales } from '../../servicios/animales.api';
 import { apiLotes, type LoteEnLista } from '../../servicios/lotes.api';
 import { apiTraslados, type DatosDeTraslado, type ResultadoDeTraslado } from '../../servicios/traslados.api';
+import { avisoDeInstalacionQueSeDeja } from './instalacion-al-trasladar';
 import { opcionesDePotreros } from '../animales/opciones-de-animal';
 import { crearClaveDeCaptura } from '../cabezas/clave-de-captura';
 import { datosDeCabezasQueViajan, sinCabezasQueViajan, textoDeLoQueViaja } from './traslado-de-cabezas';
@@ -126,8 +127,10 @@ function resumenDeCabezasQueViajan(edicion: EdicionDeTraslado, lote: LoteEnLista
 /** El texto de confirmación con los nombres ya resueltos. */
 function resumenDe(edicion: EdicionDeTraslado, lotes: LoteEnLista[], opciones: Opciones): string {
   const lote = edicion.queSeMueve === 'lote' ? lotes.find((candidato) => candidato.id === edicion.loteId) : undefined;
-  if (opciones.conCabezas.value) return resumenDeCabezasQueViajan(edicion, lote, opciones);
-  return resumenDelTraslado(
+  const viaje = { cruzaDeFinca: opciones.cruzaDeFinca.value, soloUnaParte: edicion.cabezas.parte };
+  const deja = avisoDeInstalacionQueSeDeja(lote, viaje);
+  if (opciones.conCabezas.value) return resumenDeCabezasQueViajan(edicion, lote, opciones) + deja;
+  const resumen = resumenDelTraslado(
     cantidadQueSeMueve(edicion, lotes),
     {
       origen: nombreDe(opciones.fincas.value, opciones.origen.value),
@@ -138,6 +141,7 @@ function resumenDe(edicion: EdicionDeTraslado, lotes: LoteEnLista[], opciones: O
     },
     opciones.cruzaDeFinca.value,
   );
+  return resumen + deja;
 }
 
 /** Después de registrar: avisa el número, repite los avisos del servidor y lleva a la lista de traslados. */

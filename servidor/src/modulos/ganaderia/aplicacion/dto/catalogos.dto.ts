@@ -1,3 +1,5 @@
+import type { TipoDeInstalacion } from '../../dominio/instalacion.js';
+
 /** Una opción para elegir en las ventanas de Ganadería: el registro y cómo se llama. */
 export interface OpcionDeCatalogoDto {
   id: string;
@@ -34,6 +36,7 @@ export interface ProductoParaAplicarDto extends OpcionDeCatalogoDto {
 /** Una instalación activa, con lo que cabe y lo que ya hay, para el formulario del lote. */
 export interface InstalacionParaElegirDto extends OpcionDeCatalogoDto {
   localidadId: string;
+  tipo: TipoDeInstalacion;
   capacidad: number | null;
   cabezas: number;
 }

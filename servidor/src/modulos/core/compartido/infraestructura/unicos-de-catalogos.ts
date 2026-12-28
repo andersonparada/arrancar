@@ -54,6 +54,7 @@ export const UNICOS_DE_CATALOGOS: Readonly<Record<string, UnicoRepetido>> = {
     mensaje: 'Esa caja ya tiene otra forma de venta predeterminada.',
     campo: 'cajas',
   },
+  instalaciones_nombre_unico: { mensaje: 'Ya existe una instalación con ese nombre en esa finca.', campo: 'nombre' },
   fierros_nombre_unico: { mensaje: 'Ya existe un fierro con ese nombre.', campo: 'nombre' },
   fierros_numero_de_registro_unico: {
     mensaje: 'Ya existe un fierro con ese número de registro.',

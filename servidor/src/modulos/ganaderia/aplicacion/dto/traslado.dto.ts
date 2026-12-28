@@ -25,6 +25,8 @@ export interface TrasladoDto {
   anuladoEn: string | null;
   motivoDeAnulacion: string | null;
   observaciones: string | null;
+  /** El lote que viajó completo de finca tiene o dejó una instalación: anular lo regresa sin ella. */
+  conInstalacion: boolean;
 }
 
 /** Un animal que se movió en el traslado. */

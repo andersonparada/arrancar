@@ -12,7 +12,7 @@ CREATE TABLE "ganaderia"."instalaciones" (
 	"actualizado_por" uuid DEFAULT nullif(current_setting('app.usuario_id', true), '')::uuid,
 	CONSTRAINT "instalaciones_id_empresa_localidad_unico" UNIQUE("id","empresa_id","localidad_id"),
 	CONSTRAINT "instalaciones_nombre_largo" CHECK (("ganaderia"."instalaciones"."nombre" is null or (char_length("ganaderia"."instalaciones"."nombre") between 1 and 80 and "ganaderia"."instalaciones"."nombre" = btrim("ganaderia"."instalaciones"."nombre")))),
-	CONSTRAINT "instalaciones_tipo_valido" CHECK ("ganaderia"."instalaciones"."tipo" in ('galpon', 'corral', 'maternidad', 'precebo', 'aprisco', 'caballeriza', 'establo', 'otro')),
+	CONSTRAINT "instalaciones_tipo_valido" CHECK ("ganaderia"."instalaciones"."tipo" in ('corral', 'galpon', 'porqueriza', 'maternidad', 'precebo', 'aprisco', 'caballeriza', 'establo', 'otro')),
 	CONSTRAINT "instalaciones_capacidad_positiva" CHECK ("ganaderia"."instalaciones"."capacidad" is null or "ganaderia"."instalaciones"."capacidad" > 0)
 );
 --> statement-breakpoint
