@@ -8996,3 +8996,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   hay datos incompletos, anulación y partida contra la provisión; las funciones y el reporte del IGSS no la cuentan como
   ordinaria. Migraciones `0217` a `0219` de Planilla. Falta la pantalla y la boleta (PL-20c-2). Detalle en
   `docs/modulos/diseno-planilla.md`, «PL-20c-1 hecho».
+- **2026-12-28 — PL-20c-2 (pantalla y boleta del Bono 14).** Pantalla «Bono 14» con preparar en un botón, cómo se calculó
+  lo de cada persona, motivo por datos incompletos al aprobar, boleta con período y cuenta, y ayuda. Migración `0220` de
+  Planilla. Detalle en `docs/modulos/diseno-planilla.md`, «PL-20c-2 hecho».
