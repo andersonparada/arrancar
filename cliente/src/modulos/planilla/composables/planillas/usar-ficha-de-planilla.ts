@@ -46,11 +46,10 @@ const avisosAlAprobar = (recibos: Recibo[]) =>
 function usarDatosDeLaFicha(carga: Carga) {
   const planilla = computed(() => carga.ficha.value?.planilla ?? null);
   const recibos = computed(() => carga.ficha.value?.recibos ?? []);
+  const novedades = computed(() => carga.ficha.value?.novedades ?? []);
   return {
-    planilla,
-    recibos,
-    novedades: computed(() => carga.ficha.value?.novedades ?? []),
-    faltas: computed(() => faltasPorPersona(carga.ficha.value?.novedades ?? [])),
+    ...{ planilla, recibos, novedades },
+    faltas: computed(() => faltasPorPersona(novedades.value)),
     pagos: computed(() => carga.ficha.value?.pagos ?? null),
     cambios: computed(() => carga.ficha.value?.cambios ?? null),
     computos: computed(() => carga.ficha.value?.computos ?? null),
