@@ -45,6 +45,7 @@ function pagoDeLaLinea(fila: Fila, naturaleza: 'aguinaldo' | 'bono_14') {
         : String(delRecibo),
     monto: aCentavos(String(fila['monto'])),
     porCondicion: fila['origen'] === 'condicion',
+    ...(fila['cuenta_para'] !== null && { cuentaPara: String(fila['cuenta_para']) }),
   };
 }
 

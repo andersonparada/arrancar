@@ -17529,7 +17529,8 @@ La columna «Hoy da» es la de antes de PL-20a.
 
 **Dónde está.** `aplicacion/control-de-lo-pagado.ts` y `prestaciones-de-mas.ts`, `dominio/pagos-de-mas-de-prestacion.ts`,
 `infraestructura/persistencia/prestaciones-de-la-planilla.drizzle.ts`, `composicion/prestaciones.ts`. Migración `0187` de
-Planilla (dos funciones `security definer`). Ajuste nuevo, encendido y auditado:
+Planilla (dos funciones `security definer` nuevas, la de la regla de lo pagado después del cierre y
+`prestaciones_para_finiquito` recreada). Ajuste nuevo, encendido y auditado:
 `planilla.aprobacion.exigir_motivo_prestacion_de_mas`. Ruta nueva:
 `POST /planilla/planillas/:planillaId/aviso-de-prestacion` (`planilla.novedades.crear` y ver montos). Sin permisos nuevos.
 
@@ -17548,8 +17549,14 @@ así). Una planilla que termina el 26 o 27 de junio toma el corte de 2026: todo 
   Con cómputo (finiquito), lo del cómputo; a mano, el cálculo del finiquito hasta la fecha de devengo, contando los recibos
   de la propia planilla. Lo que solo paga un concepto fijo de la condición no se revisa. La lista, con cifras y motivo,
   queda en la auditoría; la revisión muestra nombres y períodos, sin cifras.
-- Un pago a mano ya puesto en un recibo se mide con la relación de ese recibo y su cadena; la captura toma la relación
-  vigente en la fecha del pago (quien volvió en otra temporada no esconde lo ya pagado de la anterior).
+- Un pago a mano ya puesto en un recibo se mide con la relación de ese recibo y su cadena **si esa relación toca el
+  período**. Si no lo toca (o en la captura, sin recibo), con la vigente en la fecha del pago o la más reciente de las que
+  lo tocan, así que quien volvió no esconde lo ya pagado de la anterior. Si ninguna lo toca, no hay qué calcular y solo se
+  mira lo ya pagado.
+- Lo que paga una relación que empezó cuando el período ya había cerrado cuenta para **una sola** relación: la más reciente
+  de las que lo tocan, haya o no antigüedad conservada. Lo restan su finiquito, su nueva lectura al aprobar y el pago a
+  mano, y ese pago no se puede anular si ya se restó. Las demás no, para no descontarlo dos veces. La regla está en un solo
+  lugar: `planilla.relacion_que_recibe_lo_posterior` (migración `0187`).
 - «Corresponde Q0» es un dato: un período que el saldo inicial cerró sin nada pendiente señala cualquier pago. Sin de dónde
   calcular (sin recibos ni salario), el primer pago pasa y se señala si ya había pagos del período; la revisión lo dice así.
 - `aviso-de-prestacion` exige lo mismo que registrar: planilla visible en borrador, fecha dentro de ella y persona visible
@@ -17562,6 +17569,7 @@ así). Una planilla que termina el 26 o 27 de junio toma el corte de 2026: todo 
   aprobar lee las relaciones como el finiquito: la planilla especial debe darle las suyas, o rechazará toda aprobación.
 - **PL-20d, antes de cerrar diciembre de 2027:** período en los movimientos de provisión y liberación del sobrante. La
   liberación se calcula como saldo del período menos lo que falte pagar, no como suma de cargos (un anticipo de abril no
-  deja cargo). Mientras tanto, el contador no lo corrige con una partida a mano en la cuenta de provisión.
+  deja cargo). Si se libera dentro de 2027, el gasto del año queda bien; si no, 2027 cierra con gasto de más. Mientras
+  tanto, el contador no lo corrige con una partida a mano en la cuenta de provisión.
 - A quien cobra por día y tiene ordinarias del período sin aprobar, lo que corresponde sale menor y puede pedir motivo.
 - El agente `seguridad` no ha revisado las dos funciones nuevas (la decisión lo pide).

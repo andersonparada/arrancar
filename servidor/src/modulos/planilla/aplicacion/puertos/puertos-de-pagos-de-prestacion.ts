@@ -41,7 +41,7 @@ export interface LectorDeRelacionDeLaPersona {
    * La relación de la persona con que se mide el período de `desde` a `hasta`. Con `relacionId` (un pago ya puesto en un
    * recibo), esa si toca el período; si no, y sin él (la captura), la vigente en la fecha del pago o la más reciente de
    * las que lo tocan. Si ninguna lo toca, la del recibo o una posterior, para ver lo ya pagado; `null` si no hay. Su
-   * `cadena` incluye además la del recibo y las posteriores al período, cuyos pagos de él también restan.
+   * `cadena` incluye además la del recibo. Lo pagado por una posterior al período ya llega marcado para la que toca.
    */
   queCubre(datos: RelacionBuscada): Promise<RelacionParaLoDebido | null>;
 }

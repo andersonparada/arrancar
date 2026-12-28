@@ -39,7 +39,11 @@ const HISTORIAL: HistorialDeLaPersona = {
 function restanA(id: string, todas: RelacionDeLaCadena[]) {
   const propia = todas.find((otra) => otra.id === id)!;
   const cadena = relacionesEnCadena([propia], todas).get(id)!;
-  const historial = historialDeLaCadena(HISTORIAL, { antiguedadDesde: propia.antiguedadDesde, cadena });
+  const historial = historialDeLaCadena(HISTORIAL, {
+    relacionId: id,
+    antiguedadDesde: propia.antiguedadDesde,
+    cadena,
+  });
   return historial.pagos.map(({ monto }) => monto);
 }
 
@@ -56,5 +60,25 @@ describe('lo pagado por la cadena de antigüedad', () => {
 
     expect(restanA('primera', [PRIMERA, segunda])).toEqual([91_611, 62_127]);
     expect(restanA('segunda', [PRIMERA, segunda])).toEqual([91_611, 62_127]);
+  });
+});
+
+describe('lo pagado después de cerrar el período', () => {
+  it('resta solo a la relación a la que cuenta, aunque no haya conservado la antigüedad', () => {
+    const tercera = relacion('tercera', { inicio: '2027-07-05', fin: null });
+    const todas = [PRIMERA, relacion('segunda', { inicio: '2027-05-03', fin: '2027-06-30' }), tercera];
+    const historial: HistorialDeLaPersona = {
+      ...HISTORIAL,
+      pagos: [{ ...pago('tercera', 500), cuentaPara: 'segunda' }],
+    };
+    const restan = (id: string) =>
+      historialDeLaCadena(historial, {
+        relacionId: id,
+        antiguedadDesde: todas.find((otra) => otra.id === id)!.antiguedadDesde,
+        cadena: relacionesEnCadena([todas.find((otra) => otra.id === id)!], todas).get(id)!,
+      }).pagos.map(({ monto }) => monto);
+
+    expect(restan('segunda')).toEqual([500]);
+    expect(restan('primera')).toEqual([]);
   });
 });

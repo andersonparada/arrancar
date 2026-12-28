@@ -15,6 +15,7 @@ import type {
 /** Lo de la relación que el armador usa: lo demás de `RelacionPorLiquidar` es del recibo. */
 export type RelacionParaElArmador = Pick<
   RelacionPorLiquidar,
+  | 'relacionId'
   | 'fechaDeFin'
   | 'antiguedadDesde'
   | 'actividad'

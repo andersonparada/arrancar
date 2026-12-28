@@ -14,6 +14,7 @@ const PERIODO = '2025-12-01';
 const operador = operadorDePrueba();
 
 const RELACION: RelacionParaLoDebido = {
+  relacionId: 'relacion',
   antiguedadDesde: '2025-12-01',
   fechaDeFin: null,
   actividad: 'no_agricola',

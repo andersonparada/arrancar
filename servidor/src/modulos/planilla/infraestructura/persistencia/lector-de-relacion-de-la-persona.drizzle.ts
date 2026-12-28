@@ -21,6 +21,7 @@ export class LectorDeRelacionDeLaPersonaDrizzle implements LectorDeRelacionDeLaP
     const ultima = relacion.condiciones[relacion.condiciones.length - 1];
     const filas = (await condicionesDeLasRelaciones([relacion.id])).get(relacion.id) ?? [];
     return {
+      relacionId: relacion.id,
       antiguedadDesde: relacion.antiguedadDesde,
       fechaDeFin: relacion.fechaDeFin,
       actividad: filas[filas.length - 1]?.actividad ?? 'no_agricola',
@@ -68,17 +69,19 @@ function laQueCubre(relaciones: RelacionDeLaCadena[], buscada: RelacionBuscada):
 }
 
 /**
- * La cadena de antigüedad de la relación elegida más las otras cuyos pagos del período también restan: la del recibo y
- * las posteriores al período, aunque no hayan conservado la antigüedad.
+ * La cadena de antigüedad de la relación elegida más la del recibo. Lo que pagó una posterior al período llega marcado
+ * desde la base para la relación a la que cuenta; solo cuando ninguna relación toca el período se suman aquí las
+ * posteriores, para ver lo ya pagado.
  */
 function cadenaConLoPagado(
   elegida: RelacionDeLaCadena,
   todas: RelacionDeLaCadena[],
-  { hasta, relacionId }: RelacionBuscada,
+  { desde, hasta, relacionId }: RelacionBuscada,
 ): RelacionEnCadena[] {
   const cadena = relacionesEnCadena([elegida], todas).get(elegida.id) ?? [];
   const yaEstan = new Set(cadena.map((otra) => otra.relacionId));
-  const posteriores = new Set(posterioresAlPeriodo(todas, hasta).map(({ id }) => id));
+  const sinNinguna = !todas.some((relacion) => vigenteEn(relacion, desde, hasta));
+  const posteriores = new Set(sinNinguna ? posterioresAlPeriodo(todas, hasta).map(({ id }) => id) : []);
   const aparte = todas
     .filter(({ id }) => !yaEstan.has(id) && (id === relacionId || posteriores.has(id)))
     .map((otra) => ({ relacionId: otra.id, desde: otra.fechaDeInicio, hasta: otra.fechaDeFin }));
