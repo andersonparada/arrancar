@@ -461,13 +461,13 @@ Oficina encuentra y reimprime una venta en «Ventas», pero no la anula (no llev
 
 No lleva `conteos-de-valores` (salvo que el dueño guarde el dinero), `ajustes-de-conteo`, `productos.editar`, `ventas.descontar`, `cosechas.anular` ni `reportes.exportar` de Planilla.
 
-**Con animales,** a Oficina se le suma: ver animales y lotes (`ganaderia.animales.ver`, `ganaderia.lotes.ver`), ver y crear compras y ventas (`ganaderia.compras.ver` y `.crear`, `ganaderia.ventas.ver` y `.crear`) y ligar (`ganaderia.ventas.ligar`). Al Caporal que cuida animales: `ganaderia.animales.ver`, `ganaderia.lotes.ver`, ver y crear `pesajes`, `sanidad` y `reproduccion`, y `ganaderia.muertes.crear`; **sin** `ganaderia.bajas.crear`. Sin esto, Ganadería no les aparece.
+**Con animales,** a Oficina se le suma: ver animales y lotes (`ganaderia.animales.ver`, `ganaderia.lotes.ver`), ver y crear compras y ventas (`ganaderia.compras.ver` y `.crear`, `ganaderia.ventas.ver` y `.crear`) y ligar (`ganaderia.ventas.ligar`). Al Caporal que cuida animales: `ganaderia.animales.ver`, `ganaderia.lotes.ver`, ver y crear `pesajes`, `sanidad` y `reproduccion`, y `ganaderia.muertes.crear`; **sin** `ganaderia.bajas.crear`. Al Contador externo, que hace la partida del ganado cada mes: `ganaderia.reportes.ver` y `.exportar`, `ganaderia.animales.ver`, `ganaderia.lotes.ver`, `ganaderia.compras.ver`, `ganaderia.ventas.ver`, `ganaderia.bajas.ver`, `ganaderia.conteos.ver` y `ganaderia.periodos.ver` (9 más: **237** con animales); nada de crear, editar, ligar, anular, cerrar ni forzar. Sin esto, Ganadería no les aparece.
 
 **Rol Caporal** (3 permisos). Si además aplica abono, sumar el de aplicar insumos, `inventarios.bodegas.ver` y el acceso a la bodega.
 
 - `planilla`. dias-de-cuadrilla: ver, crear, editar.
 
-**Rol Contador externo** (228 permisos: los 224 de INST-8 y 4 más, el último `contabilidad.reportes.exportar`; comparar lo guardado contra la lista). Revisado por `contador-guatemala` el 2026-12-25. Sin datos de embarazo ni embargos. No paga, no cobra, no saca ni cuenta dinero, y no anula pagos. No reabre meses ni cierra la carga inicial: lo hace el dueño, a pedido suyo y con motivo.
+**Rol Contador externo** (228 permisos: los 224 de INST-8 y 4 más, el último `contabilidad.reportes.exportar`; con animales, 237: sumar los 9 de «Con animales», arriba; comparar lo guardado contra la lista). Revisado por `contador-guatemala` el 2026-12-25. Sin datos de embarazo ni embargos. No paga, no cobra, no saca ni cuenta dinero, y no anula pagos. No reabre meses ni cierra la carga inicial: lo hace el dueño, a pedido suyo y con motivo.
 
 - `empresas`. ver, exportar; carga-inicial: ver-cierres, exportar; tipos-de-localidad: ver, exportar; localidades: ver, ver-todas, exportar; departamentos: ver, exportar; inmuebles: ver, exportar.
 - `terceros`. ver; clientes: exportar; proveedores: exportar; categorias-de-proveedor: exportar.
