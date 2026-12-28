@@ -6,7 +6,7 @@ import type { NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
 import { avisosDeDobleDia, tienePagoEseDia } from './pago-del-dia.js';
 import type { RachaDelIgss } from './racha-del-igss.js';
 import { aEntero, aTexto, type Fraccion } from './fraccion.js';
-import { ausenciaCubre, esDelIgss, novedadesConocidas, rachaDelIgss } from './incapacidad.js';
+import { esDelIgss, novedadesConocidas, rachaDelIgss } from './incapacidad.js';
 import { lineaDe, sinLineas, sumarDiasAlTramo, type LineasConDias } from './lineas.js';
 import { novedadesPagables } from './lineas-de-novedades.js';
 import type { AvisoDeRecibo } from './salida.js';
@@ -32,15 +32,12 @@ function inicios(novedades: readonly NovedadDeCalculo[], racha: RachaDelIgss) {
 }
 
 /**
- * ¿Otra planilla ya pagó o tomó la racha que empieza en la fecha? Mira hasta donde siga, también después del período: el
- * comienzo anotado tarde no se paga de nuevo.
+ * ¿Otra planilla ya pagó el primer día de la racha que empieza en la fecha? Mira hasta donde siga, también después del
+ * período: el comienzo anotado tarde no se paga de nuevo. Que otra planilla haya tomado sus días no basta: pudo no pagar
+ * ninguno (la siguió como continuación) y nadie lo pagaría.
  */
-function rachaTomada(inicio: string, racha: RachaDelIgss, { entrada }: ContextoDeCalculo): boolean {
-  const { primerDia, novedades } = entrada.yaPagado;
-  const tomadas = novedades.filter(esDelIgss);
-  return racha
-    .diasDesde(inicio)
-    .some((dia) => primerDia.has(dia) || tomadas.some((novedad) => ausenciaCubre(novedad, dia)));
+function rachaPagada(inicio: string, racha: RachaDelIgss, { entrada }: ContextoDeCalculo): boolean {
+  return racha.diasDesde(inicio).some((dia) => entrada.yaPagado.primerDia.has(dia));
 }
 
 const yaTienePago = (fecha: string, contexto: ContextoDeCalculo): boolean =>
@@ -86,10 +83,10 @@ function avisoSinLinea({ novedad, devengado, contexto }: Pedido): AvisoDeRecibo 
   return sinValor ? { codigo: 'primer_dia_sin_calcular', detalle: fecha } : null;
 }
 
-/** Los primeros días que esta planilla debe: los de sus novedades pendientes que ninguna otra planilla pagó ni tomó. */
+/** Los primeros días que esta planilla debe: los de sus novedades pendientes cuya racha ninguna otra planilla pagó. */
 function porPagar(contexto: ContextoDeCalculo): NovedadDeCalculo[] {
   const racha = rachaDelIgss(contexto);
-  return inicios(novedadesPagables(contexto), racha).filter(({ fecha }) => !rachaTomada(fecha, racha, contexto));
+  return inicios(novedadesPagables(contexto), racha).filter(({ fecha }) => !rachaPagada(fecha, racha, contexto));
 }
 
 /**
@@ -130,7 +127,7 @@ export function primerosDiasDeLaSemana(inicio: string, devengado: Devengado, con
   const racha = rachaDelIgss(contexto);
   const pagado = (novedad: NovedadDeCalculo) =>
     yaPagado.primerDia.has(novedad.fecha) ||
-    (!rachaTomada(novedad.fecha, racha, contexto) &&
+    (!rachaPagada(novedad.fecha, racha, contexto) &&
       (!complementaria || novedad.fecha < periodo.desde || novedades.includes(novedad)));
   return inicios(novedadesConocidas(contexto), racha)
     .filter((novedad) => estaEnElRango(novedad.fecha, semana) && cuentaParaLaSemana(novedad.fecha, contexto))

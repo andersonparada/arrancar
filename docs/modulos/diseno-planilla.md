@@ -17745,8 +17745,8 @@ Dictamen del abogado y decisión del representante, en `planes-2026-12-28/ASUETO
 - Si cae en descanso no sale aparte: se avisa para anotarlo a mano si la semana no ganó séptimo.
 - La racha sigue si entre dos anotaciones del IGSS solo hay días de descanso o asuetos sin trabajo ni otra novedad
   (`racha-del-igss.ts`, la misma regla en la planilla y en el finiquito); esos asuetos quedan dentro de la suspensión.
-- No se paga si otra planilla ya pagó esa fecha o ya tomó la misma racha, también si la tomó una de un período posterior
-  porque el comienzo se anotó tarde.
+- No se paga si otra planilla aprobada ya pagó el primer día de la misma racha, también en una fecha posterior (hasta 45
+  días) porque el comienzo se anotó tarde. Que otra haya tomado sus días sin pagar ninguno no lo impide.
 - Si otra planilla pagó el primer día y esta trae trabajo o permiso de esa fecha, no se resta: se avisa para revisarlo.
 - El aviso del primer día (y del asueto pagado como tal) es «revisar»: la regla es de enfermedad; en maternidad y
   accidente se ajusta la línea a Q0.00. La complementaria acredita al séptimo un primer

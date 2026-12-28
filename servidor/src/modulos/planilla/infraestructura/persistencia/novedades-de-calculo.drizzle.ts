@@ -81,8 +81,8 @@ async function previasDe(planilla: PlanillaParaLeer, trabajadorIds: string[]): P
 
 /**
  * Las novedades vigentes de las personas que otra planilla aprobada o pagada ya tomó (como lo ya pagado, que solo cuenta
- * esas): en la complementaria, las del período; en todas, las incapacidades posteriores, para no pagar de nuevo el primer
- * día de una que se anotó tarde en su comienzo.
+ * esas): en la complementaria, las del período; en todas, las incapacidades posteriores, para seguir la racha de una que se
+ * anotó tarde en su comienzo (si su primer día se pagó lo dicen los acumulados).
  */
 async function yaTomadasDe(planilla: PlanillaParaLeer, trabajadorIds: string[]): Promise<Fila[]> {
   if (trabajadorIds.length === 0) return [];

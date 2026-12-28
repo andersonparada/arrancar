@@ -138,6 +138,25 @@ describe('primer día de la incapacidad a jornal', () => {
     expect((await lineasDelPrimerDia(cuenta.empresaId)).map(({ fecha }) => fecha)).toEqual(['2026-03-09']);
   });
 
+  it('el comienzo anotado tarde se paga si la semana siguiente siguió la racha sin pagar nada de ella', async () => {
+    const otra = await armarEmpresa('Racha sin pagar', 'rachasinpagar');
+    const { cuenta, escenario } = otra;
+    const semana1 = await aprobarSemana(otra, 0, [novedadDeDias(escenario, '2026-03-02')]);
+    const creada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${semana1}/complementaria`, {});
+    const ruta = `${RUTA_DE_PLANILLAS}/${creada.cuerpo.id}`;
+    const tarde = { novedades: [incapacidad(escenario, '2026-03-03', '6')] };
+    expect((await cuenta.propietario.post(`${ruta}/novedades`, tarde)).estado).toBe(201);
+    // La semana siguiente ve la incapacidad anotada en el borrador: el lunes 9 es continuación y no lo paga.
+    const resto = [incapacidad(escenario, '2026-03-09', '5'), novedadDeDias(escenario, '2026-03-14')];
+    await aprobarSemana(otra, 1, resto);
+    expect(await lineasDelPrimerDia(cuenta.empresaId)).toEqual([]);
+
+    const calculada = await cuenta.propietario.post(`${ruta}/calcular`, {});
+
+    expect(calculada.estado, JSON.stringify(calculada.cuerpo)).toBe(200);
+    expect((await lineasDelPrimerDia(cuenta.empresaId)).map(({ fecha }) => fecha)).toEqual(['2026-03-03']);
+  });
+
   it('la migración siembra el concepto en una empresa que ya tenía los suyos, con `_2` si el código está ocupado', async () => {
     const { empresaId } = contabilidad.cuenta;
     await comoPropietario(

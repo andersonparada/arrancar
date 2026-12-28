@@ -113,13 +113,18 @@ describe('la racha y lo que otras planillas ya hicieron (SUSP-1)', () => {
       { complementaria: true, condicionesDeOtrasFechas: [], ...cambios },
     );
 
-  it('el comienzo anotado tarde no se paga si la semana siguiente ya tomó la racha', () => {
-    const entrada = complementaria({
+  const tarde = (primerDia: Map<string, number>) =>
+    complementaria({
       novedades: [...diasDeJornal(1), suspension('2026-03-03', '6')],
-      yaPagado: { ...NADA_PAGADO, novedades: [suspension('2026-03-09', '6')] },
+      yaPagado: { ...NADA_PAGADO, novedades: [suspension('2026-03-09', '6')], primerDia },
     });
 
-    expect(fechasDelPrimerDia(entrada)).toEqual([]);
+  it('el comienzo anotado tarde no se paga si la semana siguiente ya pagó el primer día de la racha', () => {
+    expect(fechasDelPrimerDia(tarde(new Map([['2026-03-09', 11_000]])))).toEqual([]);
+  });
+
+  it('el comienzo anotado tarde se paga si la semana siguiente tomó la racha sin pagar su primer día', () => {
+    expect(fechasDelPrimerDia(tarde(new Map()))).toEqual(['2026-03-03']);
   });
 
   it('avisa si trae trabajo de la fecha que otra planilla pagó como primer día', () => {

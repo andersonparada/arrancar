@@ -9,7 +9,13 @@ import type {
 import { CONCEPTO_DEL_PRIMER_DIA } from '../../dominio/calculo/primer-dia.js';
 import type { CondicionDeOtraFecha } from '../../dominio/calculo/entrada.js';
 import { SIN_COMPLEMENTOS } from '../../dominio/calculo/ya-pagado.js';
-import { DIAS_PREVIOS, primerDiaDelMes, sumarDias, ultimoDiaDelMes } from '../../dominio/periodos-de-planilla.js';
+import {
+  DIAS_PREVIOS,
+  DIAS_PREVIOS_DE_SUSPENSION,
+  primerDiaDelMes,
+  sumarDias,
+  ultimoDiaDelMes,
+} from '../../dominio/periodos-de-planilla.js';
 
 /** Un rango de fechas del período de los recibos que se suman. */
 interface Rango {
@@ -126,9 +132,21 @@ async function anotarYaPagado(resultado: Map<string, AcumuladosDeLaPersona>, fil
   if (planilla.tipo === 'finiquito') return;
   const rango = { desde: planilla.desde, hasta: planilla.hasta };
   for (const fila of await sumasPorPersona('septimo_y_asueto_ya_pagados', { ...filtro, rango })) {
-    const sirve =
-      planilla.tipo === 'complementaria' || fila.clave === CONCEPTO_DEL_PRIMER_DIA || esSeptimoAnterior(fila, planilla);
-    if (!sirve) continue;
+    if (planilla.tipo !== 'complementaria' && !esSeptimoAnterior(fila, planilla)) continue;
+    anotarSemana(resultado.get(fila.trabajador_id ?? '')?.yaPagado, fila);
+  }
+}
+
+/**
+ * Los primeros días de incapacidad ya pagados, también los posteriores al período hasta donde puede seguir la racha: el
+ * comienzo anotado tarde no se paga si ya se pagó más adelante.
+ */
+async function anotarPrimerosDias(resultado: Map<string, AcumuladosDeLaPersona>, filtro: Filtro): Promise<void> {
+  const { planilla } = filtro;
+  if (planilla.tipo === 'finiquito') return;
+  const rango = { desde: planilla.desde, hasta: sumarDias(planilla.hasta, DIAS_PREVIOS_DE_SUSPENSION) };
+  for (const fila of await sumasPorPersona('septimo_y_asueto_ya_pagados', { ...filtro, rango })) {
+    if (fila.clave !== CONCEPTO_DEL_PRIMER_DIA) continue;
     anotarSemana(resultado.get(fila.trabajador_id ?? '')?.yaPagado, fila);
   }
 }
@@ -179,6 +197,7 @@ export class LectorDeAcumuladosDrizzle implements LectorDeAcumulados {
     if (trabajadorIds.length === 0) return resultado;
     await anotarAplicado(resultado, { planilla, trabajadorIds });
     await anotarYaPagado(resultado, { planilla, trabajadorIds });
+    await anotarPrimerosDias(resultado, { planilla, trabajadorIds });
     await anotarComplementos(resultado, { planilla, trabajadorIds });
     await anotarCondiciones(resultado, { planilla, trabajadorIds });
     await anotarDias(resultado, { planilla, trabajadorIds, diasDeLaMismaSuspension });
