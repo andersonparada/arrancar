@@ -38,6 +38,7 @@ export function rutasDelMostrador() {
         guardia,
         paraVender: new ConsultasParaVenderDrizzle(),
         localidades: new LocalidadesParaVenderDrizzle(),
+        reloj,
       }),
       menu: new ObtenerMenuDelMostrador({ guardia, consultas: new MenusDrizzle(), reloj }),
     }),

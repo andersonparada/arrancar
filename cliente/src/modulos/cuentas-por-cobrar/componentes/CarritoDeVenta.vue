@@ -20,6 +20,7 @@ defineProps<{
 defineEmits<{
   sumar: [productoId: string, delta: number];
   cantidad: [productoId: string, texto: string];
+  precio: [productoId: string, texto: string];
   descuento: [productoId: string];
   quitar: [productoId: string];
   lotes: [productoId: string, parte: string, cambio: CambioDeLotes];
@@ -49,6 +50,7 @@ const conDescuento = ({ descuento, porRevisar }: TotalesDelCarrito) => !porRevis
           @lotes="(parte, cambio) => $emit('lotes', linea.productoId, parte, cambio)"
           @sumar="$emit('sumar', linea.productoId, $event)"
           @cantidad="$emit('cantidad', linea.productoId, $event)"
+          @precio="$emit('precio', linea.productoId, $event)"
           @descuento="$emit('descuento', linea.productoId)"
           @quitar="$emit('quitar', linea.productoId)"
         />

@@ -44,6 +44,7 @@ export interface ProductoDelMostrador {
   descarga: 'existencia' | 'receta' | 'ninguna';
   /** Nulo: sin concepto de ingreso, y con factura no se puede anotar en el Libro de ventas. */
   conceptoDeIngresoId?: string | null;
+  claseFiscal?: 'gravada' | 'exenta';
   /** Solo en el mostrador: el menú del día del que sale su precio. */
   menuId?: string;
   /** Solo un combo trae componentes; la cantidad es por cada combo. */
@@ -108,6 +109,8 @@ export interface CatalogoServido {
   medios: MedioDelMostrador[];
   /** La empresa está inscrita: cada venta de control declara su motivo. */
   pideMotivoDeControl: boolean;
+  /** La empresa es del régimen general: lo gravado lleva IVA incluido en su precio. */
+  preciosConIva?: boolean;
   /** Las que el usuario ve, por nombre: dónde pudo emitirse una factura. */
   localidades?: { id: string; nombre: string }[];
 }

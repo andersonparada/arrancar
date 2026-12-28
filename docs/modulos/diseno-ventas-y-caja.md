@@ -10709,12 +10709,17 @@ Lo esencial de la **respuesta del representante del usuario (2026-12-27)**, con 
   referencia sea la real: eso lo hace el servidor.
 - «Venta con factura» omite el campo: si llega, no se mira.
 - En la pantalla, el precio viene propuesto en la línea de la venta y se escribe encima; la unidad («Q por quintal») sale de
-  las existencias de Inventarios y, sin ellas, «cada uno».
+  las existencias de Inventarios y, sin ellas, «por unidad». Con precio escrito distinto del normal se apaga el botón de
+  descuento de la línea.
+- La ventana de autorización lista producto, cantidad, precio escrito y normal; la ficha de la venta muestra «Precio
+  escrito; normal Q…» solo en pantalla. El mostrador recibe `preciosConIva` del servidor para el rótulo del IVA.
 
 ### Pendientes
 
 - No existe todavía el paso de una venta sin factura a factura (regularización): quien factura después anula y registra
   «Venta con factura» con el mismo total.
 - No se copia la unidad de medida a la línea (sugerencia del contador).
+- Falta revisar las pantallas a mano en el navegador y en un celular (solo hay pruebas de la lógica).
+- La devolución muestra lo cobrado, sin decir que el precio fue escrito.
 - Si el papá dice que Oficina cierra el trato, se le da `ventas.escribir-precio` y **no** `productos.editar`.
 

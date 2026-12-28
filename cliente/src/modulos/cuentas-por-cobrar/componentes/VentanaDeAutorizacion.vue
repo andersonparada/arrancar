@@ -22,6 +22,8 @@ const props = defineProps<{
   errores: Record<string, string>;
   /** La caja donde se autoriza: con ella se pregunta quién puede hacerlo. */
   cajaId: string | null;
+  /** Los precios rebajados que se van a autorizar. */
+  rebajas?: string[];
 }>();
 const emit = defineEmits<{ autorizar: [credenciales: Credenciales]; cerrar: [] }>();
 
@@ -32,7 +34,7 @@ const faltantes = crearErrores();
 const TEXTOS: Record<AccionConMonto, { titulo: string; explicacion: string }> = {
   descuento: {
     titulo: 'Autorizar el descuento',
-    explicacion: 'Este descuento pasa de lo que usted puede dar sin permiso.',
+    explicacion: 'Este descuento o rebaja de precio pasa de lo que usted puede dar sin permiso.',
   },
   cobro_directo_sobre_tope: {
     titulo: 'Autorizar el cobro',
@@ -92,6 +94,9 @@ function autorizar(): void {
         Monto: <strong class="tabular-nums">{{ formatearMonto(monto) }}</strong
         >.
       </p>
+      <ul v-if="rebajas?.length" class="list-disc pl-5 text-sm">
+        <li v-for="rebaja in rebajas" :key="rebaja">{{ rebaja }}</li>
+      </ul>
       <p v-if="accion" class="text-sm text-tierra-600 dark:text-tierra-300" role="note">
         <template v-if="puedeSerUsted(accion)">{{ quien?.texto ?? SIN_SABER_QUIEN_AUTORIZA }}</template>
         <template v-else>

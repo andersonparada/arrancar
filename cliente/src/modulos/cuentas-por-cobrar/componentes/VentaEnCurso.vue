@@ -40,6 +40,7 @@ const emit = defineEmits<{
   leido: [codigo: string];
   sumar: [productoId: string, delta: number];
   cantidad: [productoId: string, texto: string];
+  precio: [productoId: string, texto: string];
   descuento: [productoId: string];
   quitar: [productoId: string];
   vaciar: [];
@@ -79,6 +80,7 @@ const cobrar = () => {
         :puede-cobrar="puedeCobrar"
         @sumar="(id, delta) => emit('sumar', id, delta)"
         @cantidad="(id, valor) => emit('cantidad', id, valor)"
+        @precio="(id, valor) => emit('precio', id, valor)"
         @descuento="emit('descuento', $event)"
         @quitar="emit('quitar', $event)"
         @vaciar="emit('vaciar')"
@@ -111,6 +113,7 @@ const cobrar = () => {
         :puede-cobrar="puedeCobrar"
         @sumar="(id, delta) => emit('sumar', id, delta)"
         @cantidad="(id, valor) => emit('cantidad', id, valor)"
+        @precio="(id, valor) => emit('precio', id, valor)"
         @descuento="emit('descuento', $event)"
         @quitar="emit('quitar', $event)"
         @vaciar="emit('vaciar')"

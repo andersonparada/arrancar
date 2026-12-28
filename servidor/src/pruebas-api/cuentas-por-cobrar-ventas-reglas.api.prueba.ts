@@ -202,6 +202,10 @@ describe('empresa inscrita: el motivo de control', () => {
     // El mostrador lo sabe antes del primer cobro, para mostrar el campo desde el principio.
     expect(antes.cuerpo.pideMotivoDeControl).toBe(false);
     expect(inscrita.cuerpo.pideMotivoDeControl).toBe(true);
+    expect([antes.cuerpo.preciosConIva, inscrita.cuerpo.preciosConIva]).toEqual([
+      expect.any(Boolean),
+      expect.any(Boolean),
+    ]);
     expect(sinMotivo.cuerpo.error.codigo).toBe('motivo_de_control_obligatorio');
     expect(otroSinTexto.estado).toBe(400);
     expect(buena.cuerpo).toMatchObject({ motivoDeControl: 'contingencia' });

@@ -64,6 +64,9 @@ export interface DetalleDeLinea {
   aviso: string | null;
   /** La línea lleva lotes, pero es un pedido y todavía no se eligen. */
   lotesAlEntregar?: boolean;
+  /** Para escribir el precio: la unidad en que se vende y si el precio lleva el IVA. */
+  unidad?: string;
+  conIva?: boolean;
 }
 
 /** En un pedido no se ofrecen los lotes ni se avisa de ellos: nada de eso se manda. */
@@ -71,7 +74,9 @@ export function detallesDePedido(detalles: Record<string, DetalleDeLinea>): Reco
   return Object.fromEntries(
     Object.entries(detalles).map(([id, detalle]) => [
       id,
-      detalle.partes.length > 0 ? { partes: [], aviso: null, lotesAlEntregar: true } : detalle,
+      detalle.partes.length > 0
+        ? { partes: [], aviso: null, lotesAlEntregar: true, unidad: detalle.unidad, conIva: detalle.conIva }
+        : detalle,
     ]),
   );
 }
