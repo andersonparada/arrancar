@@ -148,6 +148,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.septimo_cambiado_desde_el_calculo(uuid)',
   'planilla.planilla_que_resto_el_septimo(uuid)',
   'planilla.septimo_completado_en_vacaciones(uuid)',
+  'planilla.complementaria_que_completo_el_septimo(uuid)',
 ];
 
 export const INTERNAS_DE_PLANILLA: readonly string[] = [

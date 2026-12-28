@@ -36,6 +36,7 @@ export class AnularPlanilla {
    * @throws PlanillaInvalida si falta el motivo o la fecha no es válida.
    * @throws OrdinariaConComplementariaPendiente si tiene una complementaria en borrador o calculada.
    * @throws SeptimoYaRestado si es de vacaciones y otra vigente ya restó su séptimo.
+   * @throws SeptimoCompletadoEnComplementaria si su complementaria vigente completó el séptimo de un goce.
    * @throws PlanillaNoAprobada, MesDeIgssPresentado, PlanillaConPagos, PlanillaAnuladaAntesQueSusPagos,
    *   PagoYaRestadoPorOtraPlanilla, PlanillaFueraDeAlcance o PeriodoContableCerrado.
    */

@@ -84,3 +84,14 @@ export class SeptimoYaRestado extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** Una complementaria vigente de la ordinaria completó el séptimo de un goce: al rehacerla se pagaría dos veces. */
+export class SeptimoCompletadoEnComplementaria extends ReglaDeNegocioInfringida {
+  readonly codigo = 'septimo_completado_en_complementaria';
+
+  constructor(numero: number) {
+    super(
+      `La planilla complementaria ${numero} completó el séptimo de vacaciones de esta planilla: anule primero la planilla ${numero}.`,
+    );
+  }
+}

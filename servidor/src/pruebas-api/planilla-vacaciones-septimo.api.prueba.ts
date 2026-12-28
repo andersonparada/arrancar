@@ -192,4 +192,23 @@ describe('las vacaciones que ya estaban pagadas', () => {
     expect((await septimoDe(ordinaria)) + (await septimoDe(creada.cuerpo.id))).toBeGreaterThan(14_000);
     expect(await septimoDe(creada.cuerpo.id)).toBeGreaterThan(6_000);
   });
+
+  it('con la complementaria aprobada, la ordinaria no se anula antes que ella: el séptimo no sale dos veces', async () => {
+    const escenario = await personaConTresDias();
+    const ordinaria = await ordinariaCalculada(escenario);
+    await aprobar(ordinaria);
+    await registrarElGoce(escenario, { pago: 'ya_pagado', observaciones: 'Pagadas en enero' });
+    const creada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${ordinaria}/complementaria`, {});
+    await calcular(creada.cuerpo.id);
+    await aprobar(creada.cuerpo.id);
+
+    expect((await anular(ordinaria)).cuerpo.error?.codigo).toBe('septimo_completado_en_complementaria');
+
+    expect((await anular(creada.cuerpo.id)).estado).toBe(200);
+    expect((await anular(ordinaria)).estado).toBe(200);
+    const rehecha = await ordinariaCalculada(escenario);
+    await aprobar(rehecha);
+    // Solo queda vigente la rehecha, con el séptimo completo de la semana.
+    expect(await septimoDe(rehecha)).toBe(15_104);
+  });
 });

@@ -159,6 +159,13 @@ export class PrestacionesDeLaPlanillaDrizzle implements PrestacionesDeLaPlanilla
     return rows[0]?.numero ?? null;
   }
 
+  async complementariaQueCompletoElSeptimo(planillaId: string): Promise<number | null> {
+    const { rows } = await transaccionEnCurso().execute<{ numero: number | null }>(
+      sql`select planilla.complementaria_que_completo_el_septimo(${planillaId}::uuid) as numero`,
+    );
+    return rows[0]?.numero ?? null;
+  }
+
   async septimoCompletadoEnVacaciones(planillaId: string): Promise<boolean> {
     const { rows } = await transaccionEnCurso().execute<{ completado: boolean }>(
       sql`select planilla.septimo_completado_en_vacaciones(${planillaId}::uuid) as completado`,

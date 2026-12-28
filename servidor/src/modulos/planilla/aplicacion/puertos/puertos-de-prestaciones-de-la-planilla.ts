@@ -48,6 +48,8 @@ export interface PrestacionesDeLaPlanilla {
   septimoCambiado(planillaId: string): Promise<boolean>;
   /** El número de otra planilla vigente que restó el séptimo que esta de vacaciones pagó; `null` si ninguna. */
   planillaQueRestoElSeptimo(planillaId: string): Promise<number | null>;
+  /** El número de la complementaria vigente de esta ordinaria que completó el séptimo de un goce posterior a su cálculo. */
+  complementariaQueCompletoElSeptimo(planillaId: string): Promise<number | null>;
   /** ¿Una planilla de vacaciones completó el séptimo de alguna semana de esta? */
   septimoCompletadoEnVacaciones(planillaId: string): Promise<boolean>;
 }

@@ -3,6 +3,7 @@ import { yaPagadoDelPeriodo } from '../dominio/calculo/finiquito/aguinaldo-y-bon
 import { huellaDeGoces } from '../dominio/calculo/finiquito/huella-de-goces.js';
 import {
   PagoYaRestadoPorOtraPlanilla,
+  SeptimoCompletadoEnComplementaria,
   PrestacionPorRecalcular,
   SeptimoPorRecalcular,
   SeptimoYaRestado,
@@ -39,6 +40,7 @@ export interface DependenciasDeControlDeLoPagado {
     | 'yaRestadosPorOtras'
     | 'septimoCambiado'
     | 'planillaQueRestoElSeptimo'
+    | 'complementariaQueCompletoElSeptimo'
     | 'septimoCompletadoEnVacaciones'
   >;
   relaciones: Pick<LectorDeRelacionesPorLiquidar, 'leer' | 'novedadesDeMonto' | 'recibenLoPosterior'>;
@@ -95,16 +97,23 @@ export class ControlDeLoPagado {
     return [{ codigo: 'septimo_pagado_en_vacaciones', detalle }];
   }
 
-  /** @throws SeptimoYaRestado o PagoYaRestadoPorOtraPlanilla */
+  /** @throws SeptimoYaRestado, SeptimoCompletadoEnComplementaria o PagoYaRestadoPorOtraPlanilla */
   async exigirNadieLoResto(planillaId: string): Promise<void> {
     const conElSeptimo = await this.dependencias.prestaciones.planillaQueRestoElSeptimo(planillaId);
     if (conElSeptimo !== null) throw new SeptimoYaRestado(conElSeptimo);
+    await this.exigirSinSeptimoEnComplementaria(planillaId);
     const restados = await this.dependencias.prestaciones.yaRestadosPorOtras(planillaId);
     if (restados.length === 0) return;
     const nombres = await this.dependencias.historial.nombres(restados.map(({ trabajadorId }) => trabajadorId));
     throw new PagoYaRestadoPorOtraPlanilla(
       restados.map((pago) => ({ ...pago, nombre: nombres.get(pago.trabajadorId) ?? 'una persona' })),
     );
+  }
+
+  /** La ordinaria rehecha paga entero el séptimo del goce: no resta lo que su complementaria completó. */
+  private async exigirSinSeptimoEnComplementaria(planillaId: string): Promise<void> {
+    const numero = await this.dependencias.prestaciones.complementariaQueCompletoElSeptimo(planillaId);
+    if (numero !== null) throw new SeptimoCompletadoEnComplementaria(numero);
   }
 
   /** La misma lectura del cálculo: relaciones, historial y las novedades de monto a cuenta. */
