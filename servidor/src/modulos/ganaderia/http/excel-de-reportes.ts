@@ -1,3 +1,4 @@
+import { CATALOGO_DE_ESPECIES, type Especie } from '../dominio/especies.js';
 import { nombreDeCategoria } from '../dominio/nombres-de-categoria.js';
 import type { Columna } from '../../core/intercambio/aplicacion/columnas.js';
 
@@ -29,6 +30,9 @@ export const legible = (clave: string | null | undefined): string => {
   if (!clave) return '';
   return nombreDeCategoria(clave);
 };
+
+/** La especie como se lee en pantalla: `porcino` → `Cerdos`. */
+export const nombreDeEspecie = (especie: Especie): string => CATALOGO_DE_ESPECIES[especie].nombre;
 
 /** La nota que acompaña los reportes de un operador con fincas asignadas (§13). */
 export const NOTA_DE_ALCANCE = 'Solo las fincas asignadas';

@@ -30,6 +30,8 @@ export const NOMBRES_DE_PROPIEDAD: Record<Propiedad, string> = {
 
 export const NOMBRES_DE_ORIGEN: Record<Origen, string> = {
   inventario_inicial: 'Inventario inicial',
+  nacimiento: 'Nacimiento',
+  compra: 'Compra',
   otra: 'Otra alta',
   recibido_de_tercero: 'Recibido de un tercero',
 };

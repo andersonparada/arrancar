@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { categoriasDeLasEspecies, categoriasPara, nombreDeCategoria } from './textos-de-animales';
+import { categoriasDeLasEspecies, categoriasPara, nombreDeCategoria, NOMBRES_DE_ORIGEN } from './textos-de-animales';
 
 describe('textos de animales', () => {
   it('ofrece a las hembras sus categorías y a los machos las suyas, por nombre', () => {
@@ -26,5 +26,9 @@ describe('textos de animales', () => {
   it('nombra las categorías conocidas y vuelve legible una desconocida', () => {
     expect(nombreDeCategoria('destete_macho')).toBe('Destete (macho)');
     expect(nombreDeCategoria('cabra_lechera')).toBe('Cabra lechera');
+  });
+
+  it('nombra el origen de los animales que entran por compra o por parto', () => {
+    expect([NOMBRES_DE_ORIGEN.compra, NOMBRES_DE_ORIGEN.nacimiento]).toEqual(['Compra', 'Nacimiento']);
   });
 });

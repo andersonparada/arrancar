@@ -4,7 +4,8 @@ import type { GanadoAjenoDto } from '../aplicacion/casos-uso/reportes/ganado-aje
 import type { MortalidadDto } from '../aplicacion/casos-uso/reportes/mortalidad.js';
 import type { MovimientoDelHatoDto } from '../aplicacion/casos-uso/reportes/movimiento-del-hato.js';
 import type { ExistenciasDelHato, FilaDeExistencias } from '../dominio/existencias-del-hato.js';
-import { conNotaDeAlcance, decimal, entero, legible, siNo, texto, type ExcelDeReporte } from './excel-de-reportes.js';
+import { conNotaDeAlcance, decimal, entero, legible, nombreDeEspecie, siNo, texto } from './excel-de-reportes.js';
+import type { ExcelDeReporte } from './excel-de-reportes.js';
 
 const movimiento: ExcelDeReporte<MovimientoDelHatoDto> = {
   nombre: 'Movimiento del hato',
@@ -23,7 +24,7 @@ const movimiento: ExcelDeReporte<MovimientoDelHatoDto> = {
       datos.grupos.flatMap((grupo) => [
         ...grupo.filas.map((fila) => ({
           ...fila,
-          propiedad: legible(grupo.propiedad),
+          ...{ propiedad: legible(grupo.propiedad), especie: nombreDeEspecie(fila.especie) },
           categoria: legible(fila.categoria),
         })),
         { ...grupo.total, propiedad: legible(grupo.propiedad), categoria: 'TOTAL' },
@@ -35,7 +36,7 @@ const movimiento: ExcelDeReporte<MovimientoDelHatoDto> = {
 
 const filaDeExistencias = (grupo: string) => (fila: FilaDeExistencias) => ({
   grupo,
-  ...{ finca: fila.localidadNombre, especie: fila.especie, categoria: legible(fila.categoria) },
+  ...{ finca: fila.localidadNombre, especie: nombreDeEspecie(fila.especie), categoria: legible(fila.categoria) },
   ...{ proposito: legible(fila.proposito), porcentajePropio: fila.porcentajePropio ?? '', cabezas: fila.cabezas },
 });
 
@@ -75,7 +76,7 @@ const mortalidad: ExcelDeReporte<MortalidadDto> = {
       datos.grupos.flatMap((grupo) =>
         grupo.filas.map((fila) => ({
           ...fila,
-          propiedad: legible(grupo.propiedad),
+          ...{ propiedad: legible(grupo.propiedad), especie: nombreDeEspecie(fila.especie) },
           categoria: legible(fila.categoria),
           causa: fila.causa === null ? 'Todas' : legible(fila.causa),
         })),
@@ -97,6 +98,7 @@ const conteo: ExcelDeReporte<ConteoContraElSistemaDto> = {
   filas: (datos) => [
     ...datos.cortes.map((c) => ({
       ...c,
+      especie: nombreDeEspecie(c.especie),
       categoria: legible(c.categoria),
       propiedad: legible(c.propiedad),
       clase: legible(c.clase),
@@ -110,11 +112,13 @@ function filasDeFaltantes({ cortes, faltantes }: ConteoContraElSistemaDto) {
   const potreros = new Map(cortes.map((c) => [c.parcelaId, c.potrero]));
   return faltantes.map((f) => ({
     potrero: potreros.get(f.parcelaId) ?? null,
-    ...{ especie: f.especie, categoria: legible(f.categoria), propiedad: legible(f.propiedad) },
+    ...{ especie: nombreDeEspecie(f.especie), categoria: legible(f.categoria), propiedad: legible(f.propiedad) },
     clase: 'Faltó en el conteo',
     arete: f.arete ?? f.diio ?? f.nombre ?? f.animalId,
   }));
 }
+
+const enTexto = (especies: Parameters<typeof nombreDeEspecie>[0][]) => especies.map(nombreDeEspecie).join(', ');
 
 const carga: ExcelDeReporte<CargaAnimalDto> = {
   nombre: 'Carga animal',
@@ -132,9 +136,9 @@ const carga: ExcelDeReporte<CargaAnimalDto> = {
           ...p,
           finca: finca.localidadNombre,
           potrero: `${p.codigo} ${p.nombre}`,
-          especies: p.especies.join(', '),
+          especies: enTexto(p.especies),
         })),
-        { ...finca, finca: finca.localidadNombre, potrero: 'TOTAL DE LA FINCA', especies: finca.especies.join(', ') },
+        { ...finca, finca: finca.localidadNombre, potrero: 'TOTAL DE LA FINCA', especies: enTexto(finca.especies) },
         ...(finca.cabezasEnLotes > 0
           ? [
               {
