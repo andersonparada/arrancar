@@ -17,7 +17,7 @@ import {
 } from '../../dominio/finalidades-de-lote.js';
 import type { ManejoDeLote } from '../../dominio/manejo-de-lote.js';
 import { esquemaGanaderia } from './esquema.tablas.js';
-import { reglasDeManejo } from './lotes.restricciones.js';
+import { reglasDeInstalacion, reglasDeManejo } from './lotes.restricciones.js';
 
 /**
  * Los lotes de manejo de cada empresa; con metas es un plan de levante. Una sola especie por lote. Además de la
@@ -50,6 +50,8 @@ export const lotes = esquemaGanaderia.table(
     propietario: text(),
     porcentajePropio: numeric({ precision: 5, scale: 2 }),
     lineaGenetica: text(),
+    /** Dónde está el lote, si la finca lleva instalaciones. */
+    instalacionId: uuid(),
     ...marcasDeTiempo,
     ...autoria,
   },
@@ -74,7 +76,7 @@ export const lotes = esquemaGanaderia.table(
     check('lotes_cierre_con_estado', sql`(${t.estado} = 'cerrado') = (${t.fechaDeCierre} is not null)`),
     check('lotes_cierre_posterior', sql`${t.fechaDeCierre} is null or ${t.fechaDeCierre} >= ${t.fechaDeInicio}`),
     check('lotes_observaciones_largo', textoRecortado(t.observaciones, 500)),
-    ...reglasDeManejo(t),
+    ...[...reglasDeManejo(t), ...reglasDeInstalacion(t)],
     politicaPorEmpresa(),
     politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),
   ],

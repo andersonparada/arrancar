@@ -27,6 +27,9 @@ export interface LoteDto {
   propietario: string | null;
   porcentajePropio: string | null;
   lineaGenetica: string | null;
+  /** La instalación de su finca donde está, si la finca las lleva. */
+  instalacionId: string | null;
+  instalacionNombre: string | null;
   /** Los animales vigentes en el lote o, por cabezas, su saldo. */
   cabezas: number;
 }
@@ -66,6 +69,8 @@ export interface AnimalDelLoteDto {
 }
 
 export interface FichaDeLoteDto extends LoteDto {
+  /** Cuánto cabe en su instalación y cuántas cabezas hay hoy en ella (de todos sus lotes abiertos). */
+  instalacion: { capacidad: number | null; cabezas: number } | null;
   animales: AnimalDelLoteDto[];
   /** El saldo de hoy por categoría, solo en los lotes por cabezas. */
   saldos: { categoria: string; cabezas: number }[];
@@ -78,9 +83,16 @@ type CampoDeManejo = keyof DatosDeManejo;
 /** Lo que se recibe para registrar un lote, ya validado en su forma; sin manejo es por animal. */
 export type SolicitudDeLote = Omit<
   LoteDto,
-  'id' | 'localidadNombre' | 'estado' | 'fechaDeCierre' | 'cabezas' | CampoDeManejo
+  | 'id'
+  | 'localidadNombre'
+  | 'estado'
+  | 'fechaDeCierre'
+  | 'cabezas'
+  | 'instalacionId'
+  | 'instalacionNombre'
+  | CampoDeManejo
 > &
-  Partial<DatosDeManejo>;
+  Partial<DatosDeManejo> & { instalacionId?: string | null };
 
 /** Lo que se corrige de un lote: ni la finca ni la especie cambian. */
 export type SolicitudDeEdicionDeLote = Omit<SolicitudDeLote, 'localidadId' | 'especie'>;

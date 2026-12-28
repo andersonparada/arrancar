@@ -117,3 +117,17 @@ describe('metas con decimales de más o negativas (NUM-2)', () => {
     expect([datos.pesoMetaKg, datos.gdpMetaKg]).toEqual(['350.555', '-1']);
   });
 });
+
+describe('la instalación del lote', () => {
+  const base = { ...edicionDeLoteNuevo('bovino', '2026-12-09'), localidadId: 'finca-1' };
+  const guardada = { id: 'corral', nombre: 'Corral 1' };
+
+  it('sin instalación no viaja nada', () => {
+    expect(datosDeLote(base)).not.toHaveProperty('instalacionId');
+  });
+
+  it('viaja la elegida, y quitar la que tenía viaja como null', () => {
+    expect(datosDeLote({ ...base, instalacionId: 'corral' }).instalacionId).toBe('corral');
+    expect(datosDeEdicionDeLote({ ...base, instalacionGuardada: guardada }).instalacionId).toBeNull();
+  });
+});

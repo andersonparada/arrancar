@@ -7,6 +7,7 @@ export interface DatosDeEliminacion<Registro> {
   titulo: string;
   /** Con artículo, para armar la frase: «el fierro». */
   nombreConArticulo: string;
+  femenino?: boolean;
   /** «Fierro eliminado.» */
   aviso: string;
   nombreDe: (registro: Registro) => string;
@@ -29,7 +30,7 @@ export function usarEliminacionDeCatalogo<Registro>(
       titulo: datos.titulo,
       mensaje:
         `¿Eliminar ${datos.nombreConArticulo} «${datos.nombreDe(registro)}»? No se puede deshacer. ` +
-        'Si ya se usó, no se podrá eliminar: en ese caso, inactívelo desde Editar.',
+        `Si ya se usó, no se podrá eliminar: en ese caso, inactíve${datos.femenino ? 'la' : 'lo'} desde Editar.`,
       textoConfirmar: 'Eliminar',
       peligroso: true,
     });

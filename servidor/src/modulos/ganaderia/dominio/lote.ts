@@ -20,6 +20,8 @@ export interface DatosEditablesDeLote extends Partial<DatosDeManejo> {
   gdpMetaKg: string | null;
   fechaObjetivo: string | null;
   observaciones: string | null;
+  /** La instalación de su finca donde está; sin ella, el lote no dice dónde. */
+  instalacionId?: string | null;
 }
 
 /** Lo que se escribe al crear un lote. */
@@ -28,7 +30,8 @@ export interface DatosDeLote extends DatosEditablesDeLote {
   localidadId: string;
 }
 
-export interface PropiedadesDeLote extends Omit<DatosDeLote, keyof DatosDeManejo>, DatosDeManejo {
+export interface PropiedadesDeLote extends Omit<DatosDeLote, keyof DatosDeManejo | 'instalacionId'>, DatosDeManejo {
+  instalacionId: string | null;
   id: LoteId;
   empresaId: Identificador<'Empresa'>;
   estado: EstadoDeLote;
@@ -46,6 +49,7 @@ export class Lote extends Entidad<LoteId> {
       ...datos,
       ...datosDeLoteValidos(datos),
       ...manejoValido(datos.especie, { ...POR_ANIMAL, ...datos }),
+      instalacionId: datos.instalacionId ?? null,
       empresaId,
       id: Identificador.nuevo(),
       estado: 'abierto',
@@ -67,7 +71,8 @@ export class Lote extends Entidad<LoteId> {
     const manejo = manejoValido(this.propiedades.especie, { ...this.propiedades, ...datos });
     if (historia.conHistoria && cambiaDeManejo(this.propiedades, manejo))
       throw new LoteInvalido('El lote ya tuvo cabezas: no se cambia cómo se lleva ni de quién son.');
-    this.propiedades = { ...this.propiedades, ...datos, ...datosDeLoteValidos(datos), ...manejo };
+    const { instalacionId = this.propiedades.instalacionId } = datos;
+    this.propiedades = { ...this.propiedades, ...datos, ...datosDeLoteValidos(datos), ...manejo, instalacionId };
   }
 
   /** @throws CambioSinEfecto si ya estaba cerrado; LoteInvalido si la fecha es anterior al inicio o a la última salida. */
@@ -80,9 +85,9 @@ export class Lote extends Entidad<LoteId> {
     this.propiedades = { ...this.propiedades, estado: 'cerrado', fechaDeCierre: fecha };
   }
 
-  /** El lote entero se va (o regresa) a otra finca: lo decide un traslado. */
+  /** El lote entero se va (o regresa) a otra finca: lo decide un traslado. La instalación se queda en la otra. */
   cambiarDeFinca(localidadId: string): void {
-    this.propiedades = { ...this.propiedades, localidadId };
+    this.propiedades = { ...this.propiedades, localidadId, instalacionId: null };
   }
 
   /** @throws CambioSinEfecto si ya estaba abierto. */

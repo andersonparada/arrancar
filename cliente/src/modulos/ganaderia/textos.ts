@@ -123,5 +123,11 @@ export const VENTANAS_GANADERIA = {
     titulo: 'Cierre de Ganadería',
     descripcion: 'Proteja las existencias ya informadas: hasta la fecha de cierre no se registran ni corrigen.',
   },
+  instalaciones: {
+    titulo: 'Instalaciones',
+    descripcion: 'Galpones, corrales y demás lugares de cada finca donde están los lotes. Son opcionales.',
+    nuevo: 'Nueva instalación',
+    editar: 'Editar instalación',
+  },
   // generador: ventanas
 } as const;

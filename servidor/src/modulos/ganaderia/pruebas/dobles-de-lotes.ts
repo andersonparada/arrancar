@@ -15,6 +15,7 @@ import type { HistoriaDelLote } from '../dominio/errores-de-lotes.js';
 import type { Lote, LoteId } from '../dominio/lote.js';
 import type { AnimalParaLote } from '../dominio/pertenencia-a-lote.js';
 import { PesosRecientesEnMemoria } from './dobles-de-pesos-recientes.js';
+import { InstalacionesEnMemoria } from './dobles-de-instalaciones.js';
 import { ConfiguracionDeGanaderiaFija } from './dobles-de-ganaderia.js';
 import { MovimientosEnMemoria } from './dobles-de-movimientos.js';
 
@@ -52,12 +53,13 @@ export class LotesEnMemoria implements RepositorioLotes, ConsultasLotes {
   }
 
   async ficha(loteId: string): Promise<FichaDeLoteDto> {
-    return { ...(await this.obtener(loteId)), animales: [], saldos: [] };
+    return { ...(await this.obtener(loteId)), instalacion: null, animales: [], saldos: [] };
   }
 
   private dto(lote: Lote): LoteDto {
     const { id, empresaId, ...datos } = lote.instantanea();
-    return { ...datos, id: id.valor, localidadNombre: 'Finca', cabezas: this.pertenencias.cabezasDe(id.valor) };
+    const cabezas = this.pertenencias.cabezasDe(id.valor);
+    return { ...datos, id: id.valor, localidadNombre: 'Finca', instalacionNombre: null, cabezas };
   }
 }
 
@@ -142,6 +144,7 @@ export function dependenciasDeLotesEnMemoria(cambios: Partial<DependenciasDeLote
     reloj: new RelojFijo('2026-12-01'),
     configuracion: new ConfiguracionDeGanaderiaFija(),
     localidades: new LocalidadesDePrueba(),
+    instalaciones: new InstalacionesEnMemoria(),
     pesos: new PesosRecientesEnMemoria(),
     permisos: new PermisosFijos(['ganaderia.pesajes.ver']),
     ...cambios,

@@ -1,10 +1,12 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { LoteFueraDeLaVista } from '../../../dominio/errores-de-movimientos.js';
 import { LocalidadFueraDeAlcance, TrasladoNoEsElUltimo } from '../../../dominio/errores-de-traslados.js';
 import type { Traslado } from '../../../dominio/traslado.js';
 import type { FichaDeTrasladoDto, SolicitudDeAnulacionDeTraslado } from '../../dto/traslado.dto.js';
 import type { UbicacionDeTraslado } from '../../puertos/movimientos-del-hato.js';
 import { anularCabezasDelTraslado } from './anular-cabezas-del-traslado.js';
+import { auditarInstalacionQueSeDeja } from './instalacion-que-se-deja.js';
 import { trasladoExistente, type DependenciasDeTraslados } from './dependencias-de-traslados.js';
 
 interface Anulacion {
@@ -62,8 +64,17 @@ export class AnularTraslado {
     exigirSinLotesDeOtraFinca(ubicaciones, { loteId, localidadDeOrigenId });
     const loteQueSeMovio = loteId === null ? null : { loteId, localidadDeOrigenId };
     if (loteQueSeMovio === null) await this.exigirLotesDondeVolver(id.valor);
-    if (loteQueSeMovio !== null) await this.exigirLoteSinNovedades(loteQueSeMovio.loteId, ubicaciones);
+    else {
+      await this.exigirLoteSinNovedades(loteQueSeMovio.loteId, ubicaciones);
+      await this.anotarInstalacion(traslado, loteQueSeMovio.loteId);
+    }
     await restituciones.restituir({ trasladoId: id.valor, fecha, loteQueSeMovio });
+  }
+
+  /** El lote que regresa deja la instalación que le hayan puesto en la otra finca. */
+  private async anotarInstalacion(traslado: Traslado, loteId: string): Promise<void> {
+    const lote = await this.dependencias.lotes.buscar(Identificador.desde(loteId));
+    await auditarInstalacionQueSeDeja(this.dependencias, traslado, lote);
   }
 
   /** Los animales sueltos vuelven a su lote: si ese lote se cerró o ya no está en su finca, no hay a dónde. */

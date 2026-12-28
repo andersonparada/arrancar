@@ -67,6 +67,7 @@ export function usarFormularioDeLote(loteId: string | null) {
     unidad,
     fincas: catalogos.fincas,
     terceros: catalogos.terceros,
+    instalaciones: catalogos.instalaciones,
     habilitadas,
   };
 }

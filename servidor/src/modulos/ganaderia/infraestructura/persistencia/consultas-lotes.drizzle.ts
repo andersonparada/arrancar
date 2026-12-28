@@ -7,7 +7,9 @@ import type { AnimalDelLoteDto, FichaDeLoteDto, LoteDto } from '../../aplicacion
 import type { ConsultasLotes, FiltroDeLotes } from '../../aplicacion/puertos/consultas-lotes.js';
 import { TIPOS_DE_ENTRADA } from '../../dominio/movimiento-de-lote.js';
 import { animales } from './animales.tablas.js';
+import { instalaciones } from './instalaciones.tablas.js';
 import { lotes } from './lotes.tablas.js';
+import { cabezasEnInstalacion } from './ocupacion-de-instalaciones.js';
 import { animalesEnLotes } from './pertenencias-a-lotes.tablas.js';
 
 /** Lo que ve la lista: el lote con el nombre de su finca y las cabezas que tiene hoy. */
@@ -32,6 +34,8 @@ const columnas = {
   propietario: lotes.propietario,
   porcentajePropio: lotes.porcentajePropio,
   lineaGenetica: lotes.lineaGenetica,
+  instalacionId: lotes.instalacionId,
+  instalacionNombre: instalaciones.nombre,
   cabezas: sql<number>`(case when ${lotes.manejo} = 'por_cabezas' then (
     select coalesce(sum(case when m.tipo in (${enSql(TIPOS_DE_ENTRADA)}) then m.cabezas else -m.cabezas end), 0)::int
     from ganaderia.movimientos_de_lote m where m.lote_id = ${lotes.id} and m.estado = 'vigente'
@@ -62,7 +66,18 @@ export class ConsultasLotesDrizzle implements ConsultasLotes {
 
   async ficha(loteId: string): Promise<FichaDeLoteDto> {
     const lote = await this.obtener(loteId);
-    return { ...lote, animales: await this.animalesDe(loteId), saldos: await this.saldosDe(loteId) };
+    const instalacion = await this.instalacionDe(lote.instalacionId);
+    return { ...lote, instalacion, animales: await this.animalesDe(loteId), saldos: await this.saldosDe(loteId) };
+  }
+
+  private async instalacionDe(instalacionId: string | null): Promise<FichaDeLoteDto['instalacion']> {
+    if (instalacionId === null) return null;
+    const [fila] = await transaccionEnCurso()
+      .select({ capacidad: instalaciones.capacidad, cabezas: cabezasEnInstalacion(instalaciones.id) })
+      .from(instalaciones)
+      .innerJoin(localidades, eq(localidades.id, instalaciones.localidadId))
+      .where(eq(instalaciones.id, instalacionId));
+    return fila ?? null;
   }
 
   private async saldosDe(loteId: string): Promise<FichaDeLoteDto['saldos']> {
@@ -93,6 +108,7 @@ export class ConsultasLotesDrizzle implements ConsultasLotes {
     return transaccionEnCurso()
       .select(columnas)
       .from(lotes)
-      .innerJoin(localidades, eq(localidades.id, lotes.localidadId));
+      .innerJoin(localidades, eq(localidades.id, lotes.localidadId))
+      .leftJoin(instalaciones, eq(instalaciones.id, lotes.instalacionId));
   }
 }

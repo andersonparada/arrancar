@@ -9,7 +9,9 @@ import { NOMBRES_DE_FINALIDAD, type EdicionDeLote } from '../../composables/lote
 import type { UnidadDePeso } from '../../composables/animales/conversion-de-peso';
 import { especieConCabezas } from '../../composables/cabezas/lotes-por-cabezas';
 import { opcionesDeEspecie, type Especie } from '../../composables/especies';
+import CampoDeInstalacion from './CampoDeInstalacion.vue';
 import CamposDeManejo from './CamposDeManejo.vue';
+import type { InstalacionParaElegir } from '../../servicios/catalogos.api';
 
 /**
  * Los campos del lote. La finca y la especie se eligen al registrar y ya no cambian (los animales del lote son de esa
@@ -21,6 +23,7 @@ const props = defineProps<{
   habilitadas: Especie[];
   unidad: UnidadDePeso;
   terceros: OpcionDeRegistro[];
+  instalaciones: InstalacionParaElegir[];
 }>();
 const edicion = defineModel<EdicionDeLote>({ required: true });
 
@@ -79,6 +82,7 @@ const nombreDeFinca = computed(
         requerido
         :error="errores.fechaDeInicio"
       />
+      <CampoDeInstalacion v-model="edicion" :instalaciones="instalaciones" :error="errores.instalacionId" />
     </div>
 
     <CamposDeManejo

@@ -8875,3 +8875,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — DETALLES-9.** Arreglos cortos de un recorrido de Ganadería: cabezas pesadas contra las del día, conteo
   ya anotado, venta de más cabezas, retiro avisado al elegir, causa de las muertes, vacío en empresas sin lotes por
   cabezas y reintegro de embargo ya registrado. Detalle en `docs/modulos/lista-primer-cliente-finca.md`, «DETALLES-9».
+- **2026-12-27 — Ganadería GAN-E b9 (instalaciones).** Galpones y corrales por finca, opcionales: el lote dice en cuál
+  está, avisa al pasarse de la capacidad y la deja al trasladarse de finca. Detalle en
+  `docs/modulos/diseno-ganaderia.md`, «GAN-E-b9 hecho».

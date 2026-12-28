@@ -32,6 +32,7 @@ export function detallesDeLaTarjeta(
     { etiqueta: 'Finalidad', valor: formatearOpcion(NOMBRES_DE_FINALIDAD, lote.finalidad) },
     { etiqueta: 'Especie', valor: NOMBRES_DE_ESPECIE[lote.especie] },
   ];
+  if (lote.instalacionNombre) detalles.push({ etiqueta: 'Instalación', valor: lote.instalacionNombre });
   if (lote.pesoMetaKg !== null) detalles.push({ etiqueta: 'Peso meta', valor: peso(lote.pesoMetaKg, unidad) });
   if (lote.fechaObjetivo && lote.estado === 'abierto')
     detalles.push({ etiqueta: 'Meta', valor: textoDeDiasALaMeta(diasALaMeta(lote.fechaObjetivo, hoy)) });
@@ -48,6 +49,7 @@ export function detallesDeLaFicha(lote: Lote): DetalleDeRegistro[] {
     { etiqueta: 'Inicio', valor: formatearFecha(lote.fechaDeInicio) },
     { etiqueta: 'Cabezas', valor: cabezas(lote.cabezas) },
   ];
+  if (lote.instalacionNombre) detalles.push({ etiqueta: 'Instalación', valor: lote.instalacionNombre });
   if (lote.manejo === 'por_cabezas') {
     detalles.push({ etiqueta: 'Se lleva', valor: 'Por cabezas' });
     if (lote.propiedad) detalles.push({ etiqueta: 'De quién son', valor: NOMBRES_DE_PROPIEDAD[lote.propiedad] });

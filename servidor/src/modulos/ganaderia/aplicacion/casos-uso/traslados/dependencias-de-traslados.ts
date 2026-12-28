@@ -7,6 +7,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Traslado } from '../../../dominio/traslado.js';
 import type { RevisorDelCierre } from '../cierre/revisor-del-cierre.js';
+import type { ConsultasInstalaciones } from '../../puertos/consultas-instalaciones.js';
 import type { ConfiguracionDeGanaderia } from '../../puertos/configuracion-de-ganaderia.js';
 import type { ConsultasTraslados } from '../../puertos/consultas-traslados.js';
 import type { MovimientosDelHato, RestitucionesDeTraslados } from '../../puertos/movimientos-del-hato.js';
@@ -28,6 +29,8 @@ export interface DependenciasDeTraslados {
   movimientos: MovimientosDelHato;
   restituciones: RestitucionesDeTraslados;
   lotes: RepositorioLotes;
+  /** Para decir en la auditoría qué instalación deja un lote que cambia de finca. */
+  instalaciones: Pick<ConsultasInstalaciones, 'obtener'>;
   /** El libro de cabezas y su retiro de carne: para los lotes por cabezas. */
   libro: RepositorioMovimientosDeLote;
   retiros: RetirosDeLotes;

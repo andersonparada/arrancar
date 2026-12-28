@@ -13,6 +13,7 @@ import { ParcelasDeGanaderiaEnMediador } from '../infraestructura/parcelas-de-ga
 import { ConsultasTrasladosDrizzle } from '../infraestructura/persistencia/consultas-traslados.drizzle.js';
 import { MovimientosDelHatoDrizzle } from '../infraestructura/persistencia/movimientos-del-hato.drizzle.js';
 import { LocalidadesVisiblesDrizzle } from '../infraestructura/persistencia/referencias-de-establecimientos.drizzle.js';
+import { ConsultasInstalacionesDrizzle } from '../infraestructura/persistencia/consultas-instalaciones.drizzle.js';
 import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/repositorio-lotes.drizzle.js';
 import { RetirosDeLotesDrizzle } from '../infraestructura/persistencia/lotes-en-retiro.drizzle.js';
 import { RepositorioMovimientosDeLoteDrizzle } from '../infraestructura/persistencia/repositorio-movimientos-de-lote.drizzle.js';
@@ -33,6 +34,7 @@ const dependenciasDeTraslados = () => {
     movimientos: new MovimientosDelHatoDrizzle(),
     restituciones: new RestitucionesDeTrasladosDrizzle(),
     lotes: new RepositorioLotesDrizzle(),
+    instalaciones: new ConsultasInstalacionesDrizzle(),
     libro: new RepositorioMovimientosDeLoteDrizzle(),
     retiros: new RetirosDeLotesDrizzle(),
     localidades: new LocalidadesVisiblesDrizzle(),

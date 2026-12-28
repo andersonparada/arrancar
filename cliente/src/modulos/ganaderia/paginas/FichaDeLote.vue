@@ -7,6 +7,7 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import SeccionDeCabezas from '../componentes/cabezas/SeccionDeCabezas.vue';
+import AvisoDeCapacidad from '../componentes/lotes/AvisoDeCapacidad.vue';
 import AnimalesDelLote from '../componentes/lotes/AnimalesDelLote.vue';
 import PlanDeLevante from '../componentes/lotes/PlanDeLevante.vue';
 import VentanaDeAccionDeLote from '../componentes/lotes/VentanaDeAccionDeLote.vue';
@@ -83,6 +84,7 @@ const volver = { texto: `Volver a ${VENTANAS_GANADERIA.lotes.titulo}`, ruta: { n
     </div>
 
     <DatosDelRegistro :detalles="detallesDeLaFicha(ficha)" />
+    <AvisoDeCapacidad :instalacion="ficha.instalacion" />
     <SeccionDeCabezas v-if="esPorCabezas(ficha)" :key="ficha.id" :lote="ficha" :recargar="f.cargar" />
     <PlanDeLevante :lote="ficha" :hoy="hoyEnIso()" />
     <SeccionDePesosDelLote :lote-id="loteId" :cabezas="ficha.cabezas" :por-cabezas="esPorCabezas(ficha)" />

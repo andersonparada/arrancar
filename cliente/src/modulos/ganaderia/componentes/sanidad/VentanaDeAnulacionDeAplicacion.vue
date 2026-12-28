@@ -3,6 +3,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import { retiroAlAnular } from '../../composables/sanidad/textos-de-anulacion';
 import type { Aplicacion } from '../../servicios/aplicaciones.api';
 
 /** Anular una aplicación que descargó inventario: pide el motivo y explica que queda en la historia. */
@@ -16,8 +17,7 @@ const motivo = defineModel<string>({ required: true });
     <form id="form-anulacion-de-aplicacion" class="space-y-4" @submit.prevent="emit('guardar')">
       <p v-if="aplicacion" class="text-sm text-tierra-600 dark:text-tierra-300">
         {{ aplicacion.productoNombre }} del {{ formatearFecha(aplicacion.fecha) }}. Esta aplicación descargó inventario:
-        no se borra, se anula, y la salida de bodega se anula con ella. Su retiro deja de contar, salvo en las cabezas
-        que ya pasaron a otro lote.
+        no se borra, se anula, y la salida de bodega se anula con ella. {{ retiroAlAnular(aplicacion) }}
       </p>
       <CampoTexto
         v-model="motivo"

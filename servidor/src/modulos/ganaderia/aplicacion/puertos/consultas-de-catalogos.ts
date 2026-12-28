@@ -1,5 +1,6 @@
 import type {
   ArticuloParaElegirDto,
+  InstalacionParaElegirDto,
   OpcionDeCatalogoDto,
   PotreroParaElegirDto,
   ProductoParaAplicarDto,
@@ -22,4 +23,6 @@ export interface ConsultasDeCatalogosDeGanaderia {
   fierros(): Promise<OpcionDeCatalogoDto[]>;
   /** Los productos sanitarios activos de la empresa, con sus días de retiro. */
   productosSanitarios(): Promise<ProductoParaAplicarDto[]>;
+  /** Las instalaciones activas de las fincas que el operador ve. */
+  instalaciones(): Promise<InstalacionParaElegirDto[]>;
 }

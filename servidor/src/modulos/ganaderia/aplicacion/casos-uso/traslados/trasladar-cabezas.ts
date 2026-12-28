@@ -6,6 +6,7 @@ import { Traslado } from '../../../dominio/traslado.js';
 import type { ResultadoDeTraslado, SolicitudDeTraslado } from '../../dto/traslado.dto.js';
 import { loteExistente } from '../lotes/dependencias-de-lotes.js';
 import { CORRELATIVO_DE_TRASLADOS, type DependenciasDeTraslados } from './dependencias-de-traslados.js';
+import { auditarInstalacionQueSeDeja } from './instalacion-que-se-deja.js';
 import { movimientosDelTraslado } from './movimientos-del-traslado.js';
 import { prepararTrasladoDeCabezas, type CabezasPorTrasladar } from './preparar-traslado-de-cabezas.js';
 import { trasladoYaRegistrado } from './reintento-de-traslado.js';
@@ -64,6 +65,7 @@ export class TrasladarCabezas {
     await repositorio.agregar(traslado);
     await libro.agregar(movimientosDelTraslado(traslado, cabezas, claveDeCaptura));
     if (cabezas.origen.id.valor === cabezas.destino.id.valor) {
+      await auditarInstalacionQueSeDeja(this.dependencias, traslado, cabezas.origen);
       cabezas.origen.cambiarDeFinca(solicitud.localidadDeDestinoId);
       await lotes.guardar(cabezas.origen);
     }

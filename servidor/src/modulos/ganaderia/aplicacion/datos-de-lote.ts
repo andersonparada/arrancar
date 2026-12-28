@@ -17,7 +17,8 @@ export function datosEditablesDeLote(
 ): DatosEditablesDeLote {
   const { codigo, nombre, finalidad, fechaDeInicio, pesoMetaKg, gdpMetaKg, fechaObjetivo, observaciones } = solicitud;
   const datos = { codigo, nombre, finalidad, fechaDeInicio, pesoMetaKg, gdpMetaKg, fechaObjetivo, observaciones };
-  return { ...datos, ...datosDeManejo(solicitud, antes) };
+  const { instalacionId } = solicitud;
+  return { ...datos, ...datosDeManejo(solicitud, antes), ...(instalacionId === undefined ? {} : { instalacionId }) };
 }
 
 /** Convierte lo que llega del usuario al crear un lote en datos del dominio. */

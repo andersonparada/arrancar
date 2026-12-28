@@ -39,6 +39,9 @@ export interface Lote extends Partial<DatosDeManejo> {
   estado: EstadoDeLote;
   fechaDeCierre: string | null;
   observaciones: string | null;
+  /** La instalación donde está, en las fincas que las llevan. */
+  instalacionId?: string | null;
+  instalacionNombre?: string | null;
   /** Los animales vigentes en el lote o, por cabezas, su saldo. */
   cabezas: number;
 }
@@ -81,6 +84,8 @@ export interface MuertesSinCausa {
 }
 
 export interface FichaDeLote extends Lote {
+  /** Cuánto cabe en su instalación y cuántas cabezas hay hoy en ella. */
+  instalacion?: { capacidad: number | null; cabezas: number } | null;
   animales: AnimalDelLote[];
   /** El saldo de hoy por categoría, solo en los lotes por cabezas. */
   saldos?: SaldoDeCategoria[];
@@ -98,6 +103,7 @@ export interface DatosDeEdicionDeLote extends Partial<DatosDeManejo> {
   gdpMetaKg: string | null;
   fechaObjetivo: string | null;
   observaciones: string | null;
+  instalacionId?: string | null;
 }
 
 /** Lo que se manda para registrar un lote: lo mismo y, además, su finca y su especie. */

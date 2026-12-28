@@ -5,6 +5,7 @@ import { potreroComunDeOrigen } from '../../../dominio/movimiento-de-animales.js
 import { Traslado } from '../../../dominio/traslado.js';
 import type { ResultadoDeTraslado, SolicitudDeTraslado } from '../../dto/traslado.dto.js';
 import { CORRELATIVO_DE_TRASLADOS, type DependenciasDeTraslados } from './dependencias-de-traslados.js';
+import { auditarInstalacionQueSeDeja } from './instalacion-que-se-deja.js';
 import { PrepararTraslado, type TrasladoPreparado } from './preparar-traslado.js';
 import { TrasladarCabezas } from './trasladar-cabezas.js';
 
@@ -34,6 +35,8 @@ export class Trasladar {
       const preparado = await this.preparar.ejecutar(operador, solicitud);
       if (preparado.clase === 'entre_fincas') await cierre.exigirAbierto(solicitud.fecha);
       const traslado = await this.registrar(operador, { solicitud, preparado });
+      if (preparado.clase === 'entre_fincas')
+        await auditarInstalacionQueSeDeja(this.dependencias, traslado, preparado.lote);
       await this.mover(traslado, preparado, solicitud);
       await this.publicar(operador, { traslado, preparado });
       return { traslado: await consultas.ficha(traslado.id.valor), avisos: preparado.avisos };

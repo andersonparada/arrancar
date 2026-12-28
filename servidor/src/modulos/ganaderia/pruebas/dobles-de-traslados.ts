@@ -26,6 +26,7 @@ import type { RepositorioTraslados } from '../aplicacion/puertos/repositorio-tra
 import type { AnimalParaMover } from '../dominio/movimiento-de-animales.js';
 import type { Traslado, TrasladoId } from '../dominio/traslado.js';
 import { LocalidadesDePrueba, PertenenciasEnMemoria, LotesEnMemoria } from './dobles-de-lotes.js';
+import { InstalacionesEnMemoria } from './dobles-de-instalaciones.js';
 
 /** Una ubicación de la prueba: la vigente tiene `hasta` nulo. */
 interface UbicacionEnMemoria {
@@ -175,7 +176,7 @@ const libroEnMemoria = () => ({
 export function dependenciasDeTrasladosEnMemoria(cambios: Partial<DependenciasDeTraslados> = {}) {
   const hato = new HatoEnMemoria();
   const traslados = new TrasladosEnMemoria();
-  const lotes = new LotesEnMemoria(new PertenenciasEnMemoria());
+  const [lotes, instalaciones] = [new LotesEnMemoria(new PertenenciasEnMemoria()), new InstalacionesEnMemoria()];
   const [auditoria, publicador] = [new AuditoriaEnMemoria(), new PublicadorEventosEnMemoria()];
   const cierres = new CierresEnMemoria();
   const dependencias: DependenciasDeTraslados = {
@@ -183,7 +184,7 @@ export function dependenciasDeTrasladosEnMemoria(cambios: Partial<DependenciasDe
     repositorio: traslados,
     consultas: traslados,
     ...{ movimientos: hato, restituciones: hato },
-    lotes,
+    ...{ lotes, instalaciones },
     ...libroEnMemoria(),
     localidades: new LocalidadesDePrueba(),
     parcelas: PARCELAS_DE_PRUEBA,
@@ -195,5 +196,5 @@ export function dependenciasDeTrasladosEnMemoria(cambios: Partial<DependenciasDe
     cierre: new RevisorDelCierre(cierres),
     ...cambios,
   };
-  return { dependencias, hato, traslados, lotes, auditoria, publicador, cierres };
+  return { dependencias, hato, traslados, lotes, instalaciones, auditoria, publicador, cierres };
 }

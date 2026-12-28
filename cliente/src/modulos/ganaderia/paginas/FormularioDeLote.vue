@@ -12,9 +12,9 @@ const props = defineProps<{ loteId?: string }>();
 
 const router = useRouter();
 const ventana = VENTANAS_GANADERIA.lotes;
-const { edicion, cargando, enviando, errores, guardar, fincas, terceros, habilitadas, unidad } = usarFormularioDeLote(
-  props.loteId ?? null,
-);
+const formulario = usarFormularioDeLote(props.loteId ?? null);
+const { edicion, cargando, enviando, errores, guardar, fincas, terceros, instalaciones, habilitadas, unidad } =
+  formulario;
 const volver = props.loteId
   ? { texto: 'Volver al lote', ruta: { name: 'ganaderia.lotes.ficha', params: { loteId: props.loteId } } }
   : { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'ganaderia.lotes' } };
@@ -36,6 +36,7 @@ async function guardarYVerFicha(): Promise<void> {
         :errores="errores"
         :fincas="fincas"
         :terceros="terceros"
+        :instalaciones="instalaciones"
         :habilitadas="habilitadas"
         :unidad="unidad"
       />

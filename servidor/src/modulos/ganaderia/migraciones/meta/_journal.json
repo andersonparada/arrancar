@@ -232,6 +232,13 @@
       "when": 1798409974212,
       "tag": "0032_gan_eb8_permisos_de_lotes",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798417135027,
+      "tag": "0033_gan_eb9_instalaciones",
+      "breakpoints": true
     }
   ]
 }

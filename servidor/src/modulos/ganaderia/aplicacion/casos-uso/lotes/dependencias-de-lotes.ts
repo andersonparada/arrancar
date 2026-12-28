@@ -12,6 +12,7 @@ import type { PertenenciasALotes } from '../../puertos/pertenencias-a-lotes.js';
 import type { LocalidadesVisibles } from '../../puertos/referencias-de-establecimientos.js';
 import type { PermisosDelOperador } from '../../puertos/eventos-de-jornadas.js';
 import type { PesosRecientes } from '../../puertos/pesos-recientes.js';
+import type { RepositorioInstalaciones } from '../../puertos/repositorio-instalaciones.js';
 import type { RepositorioLotes } from '../../puertos/repositorio-lotes.js';
 
 /** Lo que usan los casos de uso de los lotes. */
@@ -28,6 +29,7 @@ export interface DependenciasDeLotes {
   reloj: Reloj;
   configuracion: ConfiguracionDeGanaderia;
   localidades: LocalidadesVisibles;
+  instalaciones: Pick<RepositorioInstalaciones, 'buscar'>;
   /** Los últimos pesajes de cada lote, para su avance en la lista. */
   pesos: PesosRecientes;
   /** Los pesos de la lista exigen `ganaderia.pesajes.ver`. */

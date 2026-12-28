@@ -5,6 +5,7 @@ import type { MovimientoDeLote } from '../../../dominio/movimiento-de-lote.js';
 import { exigirTrasladoCompleto } from '../../../dominio/pares-de-movimientos.js';
 import type { Traslado } from '../../../dominio/traslado.js';
 import { exigirUltimoDelLote } from '../../../dominio/traslados-de-lote.js';
+import { auditarInstalacionQueSeDeja } from './instalacion-que-se-deja.js';
 import { loteExistente } from '../lotes/dependencias-de-lotes.js';
 import { vigentes } from '../movimientos-de-lote/libro-del-lote.js';
 import { exigirQueSePuedanAnular } from '../movimientos-de-lote/revision-de-anulacion.js';
@@ -50,6 +51,7 @@ export async function anularCabezasDelTraslado(
   filas.forEach((fila) => fila.anular(anulacion));
   await libro.guardarAnulacion(filas);
   if (lote) {
+    await auditarInstalacionQueSeDeja(dependencias, traslado, lote);
     lote.cambiarDeFinca(traslado.instantanea().localidadDeOrigenId);
     await lotes.guardar(lote);
   }

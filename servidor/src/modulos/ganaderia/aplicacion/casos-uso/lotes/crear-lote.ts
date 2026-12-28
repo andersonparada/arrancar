@@ -6,6 +6,7 @@ import { Lote } from '../../../dominio/lote.js';
 import { datosDeLote } from '../../datos-de-lote.js';
 import type { LoteDto, SolicitudDeLote } from '../../dto/lote.dto.js';
 import type { DependenciasDeLotes } from './dependencias-de-lotes.js';
+import { exigirInstalacionDelLote } from './instalacion-del-lote.js';
 import { conPropietario } from './propietario-del-lote.js';
 
 export class CrearLote {
@@ -14,6 +15,7 @@ export class CrearLote {
   /**
    * @throws RecursoNoEncontrado si la finca no existe o el operador no la ve.
    * @throws EspecieNoHabilitada, FechaFutura o LoteInvalido si no cumple las reglas.
+   * @throws InstalacionDeOtraFinca o InstalacionInactiva si la instalación elegida no sirve.
    * @throws RecursoDuplicado si el código ya lo usa otro lote.
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeLote): Promise<LoteDto> {
@@ -22,6 +24,7 @@ export class CrearLote {
       exigirFechaNoFutura(solicitud.fechaDeInicio, await reloj.hoy(operador), 'Fecha de inicio');
       exigirEspecieUsable(solicitud.especie, await configuracion.especiesHabilitadas(operador));
       await localidades.exigir(solicitud.localidadId);
+      await exigirInstalacionDelLote(this.dependencias.instalaciones, solicitud);
       const datos = datosDeLote(await conPropietario(terceros, solicitud));
       const lote = Lote.crear(Identificador.desde(operador.empresaId), datos);
       await repositorio.agregar(lote);

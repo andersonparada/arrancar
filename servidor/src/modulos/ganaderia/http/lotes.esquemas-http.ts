@@ -45,6 +45,8 @@ export const esquemaEdicionDeLote = z
     gdpMetaKg: decimalOpcional(3),
     fechaObjetivo: fechaOpcional(),
     observaciones: textoOpcional(500),
+    // Sin dato (Excel, o quien no ve instalaciones), el lote se queda como estaba.
+    instalacionId: z.uuid().nullable().optional(),
     ...datosDeManejo,
   })
   .strict();

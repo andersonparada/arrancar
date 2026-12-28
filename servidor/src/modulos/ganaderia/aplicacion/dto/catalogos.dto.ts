@@ -31,6 +31,13 @@ export interface ProductoParaAplicarDto extends OpcionDeCatalogoDto {
   articuloId: string | null;
 }
 
+/** Una instalación activa, con lo que cabe y lo que ya hay, para el formulario del lote. */
+export interface InstalacionParaElegirDto extends OpcionDeCatalogoDto {
+  localidadId: string;
+  capacidad: number | null;
+  cabezas: number;
+}
+
 /** Lo que Ganadería ofrece para elegir sin pedir los permisos de Empresas, Terceros ni Inventarios. */
 export interface CatalogosDeGanaderiaDto {
   fincas: OpcionDeCatalogoDto[];
@@ -42,4 +49,6 @@ export interface CatalogosDeGanaderiaDto {
   fierros: OpcionDeCatalogoDto[];
   /** Los productos activos, para quien registra aplicaciones sanitarias. */
   productosSanitarios: ProductoParaAplicarDto[];
+  /** Las instalaciones activas de las fincas visibles, para quien registra o corrige lotes. */
+  instalaciones: InstalacionParaElegirDto[];
 }

@@ -102,7 +102,7 @@ export class RestitucionesDeTrasladosDrizzle implements RestitucionesDeTraslados
       .set({ loteId: null })
       .where(and(inArray(animales.id, animalIds), eq(animales.loteId, loteId)))
       .returning({ id: animales.id });
-    await tx.update(lotes).set({ localidadId: localidadDeOrigenId }).where(eq(lotes.id, loteId));
+    await tx.update(lotes).set({ localidadId: localidadDeOrigenId, instalacionId: null }).where(eq(lotes.id, loteId));
     await this.copiarLaUbicacion(animalIds);
     if (soltados.length === 0) return;
     await tx

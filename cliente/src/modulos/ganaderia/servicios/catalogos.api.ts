@@ -30,6 +30,13 @@ export interface ProductoParaAplicar extends OpcionDeCatalogo {
   articuloId: string | null;
 }
 
+/** Una instalación activa, con lo que cabe y lo que ya hay. */
+export interface InstalacionParaElegir extends OpcionDeCatalogo {
+  localidadId: string;
+  capacidad: number | null;
+  cabezas: number;
+}
+
 /** Lo que Ganadería ofrece para elegir sin pedir los permisos de Empresas, Terceros ni Inventarios. */
 export interface CatalogosDeGanaderia {
   fincas: OpcionDeCatalogo[];
@@ -39,6 +46,7 @@ export interface CatalogosDeGanaderia {
   razas: RazaParaElegir[];
   fierros: OpcionDeCatalogo[];
   productosSanitarios: ProductoParaAplicar[];
+  instalaciones: InstalacionParaElegir[];
 }
 
 export class ApiCatalogosDeGanaderia {

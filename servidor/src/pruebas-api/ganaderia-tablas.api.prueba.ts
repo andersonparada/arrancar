@@ -220,6 +220,7 @@ describe('las reglas de las tablas de Ganadería', () => {
       'establecimientos',
       'fierros',
       'fierros_de_animales',
+      'instalaciones',
       'jornadas',
       'lactancias',
       'lineas_de_compras',

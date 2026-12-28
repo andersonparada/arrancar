@@ -65,6 +65,7 @@ describe('el módulo Ganadería', () => {
       'ganaderia.establecimientos',
       'ganaderia.fierros',
       'ganaderia.fierros_de_animales',
+      'ganaderia.instalaciones',
       'ganaderia.jornadas',
       'ganaderia.lactancias',
       'ganaderia.lineas_de_compras',

@@ -53,6 +53,7 @@ describe('referencias de los reportes', () => {
       razas: [],
       fierros: [],
       productosSanitarios: [],
+      instalaciones: [],
     });
     const referencias = await montarConPermisos(['ganaderia.reportes.ver']);
     expect(apis.catalogos).toHaveBeenCalled();

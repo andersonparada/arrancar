@@ -8,6 +8,8 @@ import type { ObtenerCatalogosDeGanaderia } from '../aplicacion/casos-uso/catalo
 const PERMISOS_DE_ESTABLECIMIENTOS = ['ganaderia.establecimientos.crear', 'ganaderia.establecimientos.editar'];
 const PERMISOS_DE_PRODUCTOS = ['ganaderia.productos-sanitarios.crear', 'ganaderia.productos-sanitarios.editar'];
 
+const PERMISOS_DE_INSTALACIONES = ['ganaderia.lotes.crear', 'ganaderia.lotes.editar'];
+
 const PERMISOS_DE_APLICACIONES = ['ganaderia.sanidad.crear'];
 
 /** Quien registra o corrige ordeños necesita las fincas y los terceros (compradores). */
@@ -37,6 +39,9 @@ const PERMISOS_DE_UBICACIONES = [
   // Los conteos se abren por finca y se cuentan por potrero.
   'ganaderia.conteos.ver',
   'ganaderia.conteos.crear',
+  // Las instalaciones son de una finca.
+  'ganaderia.instalaciones.crear',
+  'ganaderia.instalaciones.editar',
   // Los reportes se filtran por finca.
   'ganaderia.reportes.ver',
 ];
@@ -65,6 +70,7 @@ export function rutasDeCatalogos(obtener: ObtenerCatalogosDeGanaderia): FastifyP
           aplicaciones: tieneAlguno(solicitud, PERMISOS_DE_APLICACIONES),
           leche: tieneAlguno(solicitud, PERMISOS_DE_LECHE),
           tercerosParaFiltrar: tieneAlguno(solicitud, PERMISOS_DE_TERCEROS_PARA_FILTRAR),
+          instalaciones: tieneAlguno(solicitud, PERMISOS_DE_INSTALACIONES),
         };
         if (!Object.values(pedidas).some(Boolean)) throw new AccesoDenegado();
         return obtener.ejecutar(operadorDe(solicitud), pedidas);

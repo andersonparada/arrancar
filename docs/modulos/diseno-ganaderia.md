@@ -1289,6 +1289,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-Eb1** (HECHO 2026-12-27, servidor E-b1 a E-b4, sin pantallas y sin ofrecerse) | Lotes por cabezas: libro diario, muertes con tope, pasar cabezas, sanidad y retiro del lote, compra, venta y baja. Migraciones `0029` a `0031` de Ganadería. Decisiones y pendientes en «GAN-Eb1 hecho», al final | backend | GAN-Ea | — |
 | **GAN-Eb5** (HECHO 2026-12-27, servidor E-b5 a E-b7, sin pantallas) | Traslado y conteo de lotes por cabezas, los lotes en los reportes del hato, mortalidad en la ficha, columnas de Excel y lo pendiente de GAN-Eb1. Sin migración ni permisos nuevos. Decisiones y pendientes en «GAN-Eb5 hecho», al final | backend | GAN-Eb1 | — |
 | **GAN-Eb8** (HECHO 2026-12-27, pantallas E-b7 y E-b8 y publicación) | Muertes del día, ficha del lote por cabezas, manejo del lote, compra, venta, baja, traslado, conteo, «En retiro» y topes en Configuración. Publica `muertes.crear`, `lotes.anular` y los topes; migración `0032` de reparto. Decisiones y pendientes en «GAN-Eb8 hecho», al final | frontend | GAN-Eb5 | — |
+| **GAN-E-b9** (HECHO 2026-12-27, servidor y pantallas) | Instalaciones de cada finca (galpones, corrales), opcionales, y la instalación del lote. Migración `0033_gan_eb9_instalaciones` de Ganadería. Decisiones y pendientes en «GAN-E-b9 hecho», al final | backend + frontend | GAN-Eb8 | GP-19 |
 | GAN-E… | Segunda fase: otras especies y lotes con cabezas sin identificar (§22.9). Pendiente de GAN-11v: la prolificidad de cada especie (lechones o crías por parto) junto a «crías vivas ÷ vientres», las categorías de cría al pie y de vientre de cada especie (`CRIAS_AL_PIE` y `esVientre` solo conocen bovinos y búfalos) y las reglas de categoría contra la edad de las demás | todos | GAN-11, GAN-12 | GP-17 a GP-20 |
 
 **GAN-1e (no aplica, 2026-12-08).** GAN-1 se unió ya con §22.4 (`dominio/especies.ts`, `enSql` en el core, `check` de las nueve especies, configuración por especie sin las claves viejas, que una prueba vigila), así que no hay ajuste que programar y ninguna empresa guardó valores de las claves viejas. GP-10 (régimen pecuario y leche procesada opcionales por empresa) no toca GAN-1: lo contempla el diseño de GA-2 (GAV-0d).
@@ -3146,9 +3147,49 @@ Lo que se decidió:
 Pendientes:
 
 - Eliminar o anular la aplicación de un lote no quita el retiro que ya se llevaron las cabezas pasadas a otro lote:
-  hay que anular ese paso y anotarlo de nuevo (la confirmación de eliminar lo dice; la de anular todavía no).
+  hay que anular ese paso y anotarlo de nuevo (las confirmaciones de eliminar y de anular lo dicen).
 - «Muertes del día» pide además `ganaderia.lotes.ver`; la migración no lo reparte. Quien tenía `bajas.crear` sin ver
   lotes no ve el menú.
 - El Excel sigue sin propietario ni porcentaje.
 - Falta la prueba de punta a punta en el celular (GAN-EQA) y que el agrónomo y el ganadero vean las pantallas.
-- E-b9 (instalaciones) no se hizo.
+- E-b9 (instalaciones) se hizo después: ver «GAN-E-b9 hecho».
+
+## GAN-E-b9 hecho (2026-12-27)
+
+E-b9 del plan `planes-2026-12-26/GAN-E.md` (manda sobre la tabla `instalaciones` de §22.5: sin código, especies ni
+área, como pidió el dictamen: «solo finca, nombre, tipo y capacidad, ligadas al lote»). Migración
+`0033_gan_eb9_instalaciones`; la siguiente de Ganadería es la `0034`.
+
+Lo esencial:
+
+- `ganaderia.instalaciones`: finca, nombre (no se repite en la finca), tipo (galpón, corral, maternidad, precebo,
+  aprisco, caballeriza, establo, otro), capacidad opcional y activa. RLS por empresa y por finca, como potreros.
+- Permisos `ganaderia.instalaciones.{ver,crear,editar,eliminar,importar,exportar}`: ninguno se reparte; los tiene el
+  acceso total. Soporte crea, edita, elimina e importa (es configuración). Excel del generador.
+- `lotes.instalacion_id`, con llave compuesta (instalación, empresa, finca). Se elige en el formulario del lote y se ve
+  en su ficha y en la lista. Si la finca no tiene instalaciones, el formulario no muestra el campo.
+- Pasarse de la capacidad solo avisa (formulario del lote, ficha y lista de instalaciones). Se cuentan las cabezas de
+  los lotes abiertos.
+- Al trasladar de finca un lote completo (con animales o por cabezas), la instalación se vacía y queda en la auditoría
+  del traslado (`ganaderia.traslados`, `quitar`). Trasladar una parte no la toca.
+
+Decisiones tomadas al programar:
+
+- Con lotes abiertos no se elimina ni cambia de finca (`instalacion_con_lotes_abiertos`); tampoco si la usó un lote que
+  ya se cerró (`instalacion_con_historia`): es historia y la llave lo impide. En ambos casos se puede inactivar.
+- Solo se elige una activa de la finca del lote; el lote que ya la tenía la conserva aunque se inactive.
+- Quien registra o corrige lotes la elige desde los catálogos de Ganadería, sin `instalaciones.ver`.
+- Anular un traslado devuelve el lote sin instalación (no se restaura la de antes: se vuelve a elegir). Si en la finca
+  de destino le habían puesto una, se quita y queda anotada.
+- **«Potrero obligatorio» no cambia.** «GAN-12e hecho» decía que con instalaciones la opción sería «potrero o
+  instalación obligatorio», pero eso suponía la instalación en el animal (§22.5). Aquí solo la lleva el lote, y el
+  alta y el traslado de animales no tienen dónde decirla.
+- La confirmación de anular la aplicación de un lote dice lo mismo que la de eliminar sobre las cabezas ya pasadas; la
+  de un animal ya no habla de otros lotes.
+
+Pendientes:
+
+- Instalación del animal (`animales.instalacion_id`) y, con ella, «potrero o instalación obligatorio» y el conteo por
+  instalación. No tienen paso.
+- El Excel de lotes no trae la instalación: se elige en la pantalla.
+- Falta verlo en el celular (GAN-EQA) y que el ganadero y el agrónomo revisen los tipos.

@@ -6,6 +6,7 @@ import { terceros } from '../../../terceros/infraestructura/persistencia/tercero
 import { parcelas } from '../../../parcelas/infraestructura/persistencia/parcelas.tablas.js';
 import type {
   ArticuloParaElegirDto,
+  InstalacionParaElegirDto,
   OpcionDeCatalogoDto,
   PotreroParaElegirDto,
   ProductoParaAplicarDto,
@@ -13,12 +14,29 @@ import type {
 } from '../../aplicacion/dto/catalogos.dto.js';
 import type { ConsultasDeCatalogosDeGanaderia } from '../../aplicacion/puertos/consultas-de-catalogos.js';
 import { fierros } from './fierros.tablas.js';
+import { instalaciones } from './instalaciones.tablas.js';
+import { cabezasEnInstalacion } from './ocupacion-de-instalaciones.js';
 import { parcelasDePastoreo } from './parcelas-de-pastoreo.js';
 import { productosSanitarios } from './productos-sanitarios.tablas.js';
 import { razas } from './razas.tablas.js';
 
 /** Lee de Empresas, Terceros e Inventarios lo que Ganadería ofrece para elegir, con la seguridad de cada tabla. */
 export class ConsultasDeCatalogosDeGanaderiaDrizzle implements ConsultasDeCatalogosDeGanaderia {
+  instalaciones(): Promise<InstalacionParaElegirDto[]> {
+    return transaccionEnCurso()
+      .select({
+        id: instalaciones.id,
+        nombre: instalaciones.nombre,
+        localidadId: instalaciones.localidadId,
+        capacidad: instalaciones.capacidad,
+        cabezas: cabezasEnInstalacion(instalaciones.id),
+      })
+      .from(instalaciones)
+      .innerJoin(localidades, eq(localidades.id, instalaciones.localidadId))
+      .where(eq(instalaciones.activo, true))
+      .orderBy(asc(instalaciones.nombre));
+  }
+
   fincas(): Promise<OpcionDeCatalogoDto[]> {
     return transaccionEnCurso()
       .select({ id: localidades.id, nombre: localidades.nombre })

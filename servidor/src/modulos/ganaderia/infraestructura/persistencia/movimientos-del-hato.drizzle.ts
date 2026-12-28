@@ -59,7 +59,7 @@ export class MovimientosDelHatoDrizzle implements MovimientosDelHato {
     const tx = transaccionEnCurso();
     if (loteQueSeMueve !== null) {
       await tx.update(animales).set({ loteId: null }).where(inArray(animales.id, animalIds));
-      await tx.update(lotes).set({ localidadId }).where(eq(lotes.id, loteQueSeMueve));
+      await tx.update(lotes).set({ localidadId, instalacionId: null }).where(eq(lotes.id, loteQueSeMueve));
       await tx
         .update(animales)
         .set({ localidadId, parcelaId, loteId: loteQueSeMueve })

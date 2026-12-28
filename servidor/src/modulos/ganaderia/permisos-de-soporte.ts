@@ -8,6 +8,7 @@ export const permisosDeSoporte: PermisosDeSoporte = {
     'ganaderia.productos-sanitarios': ['crear', 'editar', 'eliminar', 'importar'],
     'ganaderia.establecimientos': ['crear', 'editar', 'eliminar'],
     'ganaderia.potreros': ['editar'],
+    'ganaderia.instalaciones': ['crear', 'editar', 'eliminar', 'importar'],
     'ganaderia.lotes': ['crear', 'eliminar', 'importar'],
   },
   soloEmpresa: {

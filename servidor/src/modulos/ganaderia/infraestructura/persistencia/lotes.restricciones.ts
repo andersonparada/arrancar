@@ -1,8 +1,9 @@
 import { sql } from 'drizzle-orm';
-import { check, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { check, foreignKey, index, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { enSql, textoRecortado } from '../../../core/base-datos/restricciones.js';
 import { PROPIEDADES } from '../../dominio/datos-del-animal.js';
 import { MANEJOS_DE_LOTE } from '../../dominio/manejo-de-lote.js';
+import { instalaciones } from './instalaciones.tablas.js';
 
 /** Las columnas de `lotes` que usan las reglas de su manejo. */
 type Columnas = Record<
@@ -28,4 +29,14 @@ export const reglasDeManejo = (t: Columnas) => [
     sql`(${t.propiedad} is not distinct from 'en_sociedad') = (${t.porcentajePropio} is not null) and (${t.porcentajePropio} is null or (${t.porcentajePropio} > 0 and ${t.porcentajePropio} < 100))`,
   ),
   check('lotes_linea_genetica_largo', textoRecortado(t.lineaGenetica, 80)),
+];
+
+/** La instalación es de la finca del lote (llave compuesta): al cambiar de finca, se vacía. */
+export const reglasDeInstalacion = (t: Record<'instalacionId' | 'empresaId' | 'localidadId', AnyPgColumn>) => [
+  foreignKey({
+    name: 'lotes_instalacion_fk',
+    columns: [t.instalacionId, t.empresaId, t.localidadId],
+    foreignColumns: [instalaciones.id, instalaciones.empresaId, instalaciones.localidadId],
+  }),
+  index('lotes_instalacion_idx').on(t.instalacionId),
 ];

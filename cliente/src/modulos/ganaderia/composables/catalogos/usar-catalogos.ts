@@ -12,6 +12,7 @@ const VACIOS: CatalogosDeGanaderia = {
   razas: [],
   fierros: [],
   productosSanitarios: [],
+  instalaciones: [],
 };
 
 /**
@@ -37,6 +38,7 @@ export function usarCatalogos(permisos: string[]) {
     razas: computed(() => datos.value.razas),
     fierros: computed(() => opcionesDeRegistros(datos.value.fierros, (fierro) => fierro.nombre, false)),
     productosParaAplicar: computed(() => datos.value.productosSanitarios),
+    instalaciones: computed(() => datos.value.instalaciones),
     hayFincas: computed(() => datos.value.fincas.length > 0),
     hayArticulos: computed(() => datos.value.articulos.length > 0),
   };

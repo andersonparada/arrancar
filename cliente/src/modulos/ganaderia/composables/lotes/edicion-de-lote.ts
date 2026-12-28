@@ -47,6 +47,10 @@ export interface EdicionDeLote {
   propietario: string;
   porcentajePropio: string;
   lineaGenetica: string;
+  instalacionId: string | null;
+  /** Para ofrecerla aunque esté inactiva y contar bien su capacidad; no se manda. */
+  instalacionGuardada: { id: string; nombre: string } | null;
+  cabezas: number;
 }
 
 const MANEJO_INICIAL = {
@@ -84,6 +88,18 @@ function datosDeManejo(edicion: EdicionDeLote): Partial<DatosDeManejo> {
   };
 }
 
+const SIN_INSTALACION = { instalacionId: null, instalacionGuardada: null, cabezas: 0 };
+
+const instalacionParaEditar = ({ instalacionId, instalacionNombre, cabezas }: FichaDeLote) => ({
+  instalacionId: instalacionId ?? null,
+  instalacionGuardada: instalacionId ? { id: instalacionId, nombre: instalacionNombre ?? '' } : null,
+  cabezas,
+});
+
+/** Sin instalación antes ni ahora no viaja nada; quitar la que tenía viaja como `null`. */
+const datosDeInstalacion = ({ instalacionId, instalacionGuardada }: EdicionDeLote) =>
+  instalacionId || instalacionGuardada ? { instalacionId } : {};
+
 /** Un lote nuevo: de la especie dada, de levante y empezando hoy. */
 export const edicionDeLoteNuevo = (especie: Especie = 'bovino', hoy: string = hoyEnIso()): EdicionDeLote => ({
   id: null,
@@ -98,6 +114,7 @@ export const edicionDeLoteNuevo = (especie: Especie = 'bovino', hoy: string = ho
   fechaObjetivo: '',
   observaciones: '',
   ...MANEJO_INICIAL,
+  ...SIN_INSTALACION,
 });
 
 /** Un peso guardado en kilos, escrito en la unidad de la empresa (vacío si no hay). */
@@ -133,6 +150,7 @@ export const edicionDeLote = (lote: FichaDeLote, unidad: UnidadDePeso = 'kg'): E
   fechaObjetivo: textoDeEdicion(lote.fechaObjetivo),
   observaciones: textoDeEdicion(lote.observaciones),
   ...manejoParaEditar(lote),
+  ...instalacionParaEditar(lote),
 });
 
 /**
@@ -149,6 +167,7 @@ export const datosDeEdicionDeLote = (edicion: EdicionDeLote, unidad: UnidadDePes
   fechaObjetivo: textoONulo(edicion.fechaObjetivo),
   observaciones: textoONulo(edicion.observaciones),
   ...datosDeManejo(edicion),
+  ...datosDeInstalacion(edicion),
 });
 
 /** Lo que se manda para registrar un lote: lo corregible y, además, su finca y su especie. */

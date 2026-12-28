@@ -18,6 +18,8 @@ export interface ListasPedidas {
   leche: boolean;
   /** Quien filtra reportes, compras o ventas por tercero: solo id y nombre. */
   tercerosParaFiltrar: boolean;
+  /** Quien registra o corrige lotes: las instalaciones activas. */
+  instalaciones: boolean;
 }
 
 /**
@@ -43,6 +45,7 @@ export class ObtenerCatalogosDeGanaderia {
       aplicaciones,
       leche,
       tercerosParaFiltrar,
+      instalaciones,
     } = pedidas;
     return unidadDeTrabajo.ejecutar(operador, async () => ({
       fincas: await siSePidio(establecimientos || animales || leche, () => consultas.fincas()),
@@ -54,6 +57,7 @@ export class ObtenerCatalogosDeGanaderia {
       razas: await siSePidio(altaDeAnimales, () => consultas.razas()),
       fierros: await siSePidio(altaDeAnimales, () => consultas.fierros()),
       productosSanitarios: await siSePidio(aplicaciones, () => consultas.productosSanitarios()),
+      instalaciones: await siSePidio(instalaciones, () => consultas.instalaciones()),
     }));
   }
 }

@@ -1,4 +1,4 @@
-import { Beef, Beef as IconoDeAnimales, ClipboardList, Dna, Stamp, Syringe, Warehouse } from 'lucide-vue-next';
+import { Beef, Beef as IconoDeAnimales, ClipboardList, Dna, Fence, Stamp, Syringe, Warehouse } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { CONFIGURACION_DE_GANADERIA } from './configuracion-del-modulo';
 import { ENTRADAS_DE_MANGA, RUTAS_DE_MANGA } from './manga';
@@ -85,6 +85,12 @@ export const moduloGanaderia: DefinicionModuloCliente = {
     ...RUTAS_DE_CONTEOS,
     ...RUTAS_DE_CIERRE,
     ...RUTAS_DE_REPORTES,
+    {
+      path: '/ganaderia/instalaciones',
+      name: 'ganaderia.instalaciones',
+      component: () => import('./paginas/ListaDeInstalaciones.vue'),
+      meta: { permiso: 'ganaderia.instalaciones.ver', titulo: VENTANAS_GANADERIA.instalaciones.titulo },
+    },
     // generador: rutas
   ],
   menu: [
@@ -146,6 +152,13 @@ export const moduloGanaderia: DefinicionModuloCliente = {
         ...ENTRADAS_DE_CONTEOS,
         ...ENTRADAS_DE_CIERRE,
         ...ENTRADAS_DE_REPORTES,
+        {
+          titulo: VENTANAS_GANADERIA.instalaciones.titulo,
+          ruta: '/ganaderia/instalaciones',
+          icono: Fence,
+          seccion: 'administracion',
+          permiso: 'ganaderia.instalaciones.ver',
+        },
         // generador: menu
       ],
     },
