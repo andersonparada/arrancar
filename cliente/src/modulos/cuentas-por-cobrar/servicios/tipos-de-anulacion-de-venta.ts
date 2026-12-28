@@ -10,7 +10,8 @@ export interface ParteDeDevolucion {
 
 export interface DevolucionPedida {
   referencia: string | null;
-  recibio: string | null;
+  /** Solo en la venta sin caja y si algo se devolvió: es la única que pregunta quién recibió. */
+  recibio?: string | null;
   /** Solo en la venta sin caja: con qué se regresó cada pago. */
   partes?: ParteDeDevolucion[];
 }

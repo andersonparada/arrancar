@@ -1,7 +1,8 @@
-import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import type { PersonaSinAnotar, RevisionDeLaPlanilla } from '../../servicios/revision.api';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { PersonaSinAnotar, PrestacionDeMas, RevisionDeLaPlanilla } from '../../servicios/revision.api';
 import { diaEnPalabras } from '../dia/semana-del-dia';
 import { enumerar } from '../labores/enumerar';
+import { aCentavos, deCentavos } from '../novedades/centavos-de-captura';
 
 export const PIE_DE_LOS_DIAS =
   'Si trabajó, anótelo. Si nadie de la cuadrilla trabajó, marque «Nadie trabajó». Si alguien no vino, regístrelo. Si la empresa no le dio trabajo y es de planta, ese día se le paga.';
@@ -64,12 +65,48 @@ export const textoDeLocalidad = ({ nombre, personas }: { nombre: string; persona
 
 const PRESTACIONES = { aguinaldo: 'aguinaldo', bono_14: 'Bono 14' } as const;
 
-/** Un renglón por persona y período que se paga de más, sin cifras. */
-export const textosDePrestacionesDeMas = ({ prestacionesDeMas = [] }: RevisionDeLaPlanilla) =>
-  prestacionesDeMas.map(({ trabajadorId, nombre, prestacion, periodo, sinCalculo }) => {
-    const deQue = `${nombre}: el ${PRESTACIONES[prestacion]} del período que empezó el ${formatearFecha(periodo)}`;
-    const queTiene = sinCalculo
-      ? 'ya tiene pagos y no hay con qué calcular lo que corresponde.'
-      : 'pasa de lo que corresponde, sumando lo ya pagado.';
-    return { clave: `${trabajadorId}-${prestacion}-${periodo}`, texto: `${deQue} ${queTiene}` };
-  });
+const deMasSinDescontar = (pagado: string, corresponde: string): string =>
+  formatearMonto(deCentavos(aCentavos(pagado) - aCentavos(corresponde)));
+
+/** El finiquito dio Q0 de ese período y la diferencia sigue sin descontarse. No se sugiere un anticipo: saldría dos veces. */
+function textoDelComputo({ nombre, prestacion, corresponde, pagado }: PrestacionDeMas): string {
+  const cifras =
+    pagado && corresponde
+      ? `le corresponden ${formatearMonto(corresponde)} y ya se le pagaron ${formatearMonto(pagado)}. Hay ${deMasSinDescontar(pagado, corresponde)} de más que no se descontaron.`
+      : 'ya se le pagó más de lo que le corresponde y la diferencia no se descontó.';
+  return `${nombre}: de ${PRESTACIONES[prestacion]} ${cifras} Si fue un anticipo o un error y tiene el documento firmado, consulte con su contador cómo cobrarlo antes de aprobar; no lo registre como anticipo nuevo, porque el dinero saldría dos veces. Nunca se toma de la indemnización. Si fue voluntad de la empresa o no hay documento, no lo descuente.`;
+}
+
+function textoDeAntesDelIngreso({ nombre, prestacion, pagado }: PrestacionDeMas, ingreso: string): string {
+  const deQue = `${PRESTACIONES[prestacion]} de un período anterior a su ingreso (${formatearFecha(ingreso)})`;
+  return pagado
+    ? `${nombre}: se le pagan ${formatearMonto(pagado)} de ${deQue}. Corresponde ${formatearMonto('0')}.`
+    : `${nombre}: se le paga ${deQue}.`;
+}
+
+function textoDeLaLinea({ nombre, prestacion, periodo, sinCalculo, corresponde, pagado }: PrestacionDeMas): string {
+  const deQue = `${nombre}: el ${PRESTACIONES[prestacion]} del período que empezó el ${formatearFecha(periodo)}`;
+  if (sinCalculo) return `${deQue} ya tiene pagos y no hay con qué calcular lo que corresponde.`;
+  const cifras = pagado && corresponde ? ` (${formatearMonto(pagado)} de ${formatearMonto(corresponde)})` : '';
+  return `${deQue} pasa de lo que corresponde, sumando lo ya pagado${cifras}.`;
+}
+
+/** Lo que pide cada aviso cuando la empresa exige el motivo; con el motivo apagado no se menciona. */
+function textoDelExceso(exceso: PrestacionDeMas, exigeMotivo: boolean): string {
+  if (exceso.ingreso) {
+    const queHacer = exigeMotivo ? 'Corríjalo o escriba por qué lo aprueba.' : 'Corríjalo antes de aprobar.';
+    return `${textoDeAntesDelIngreso(exceso, exceso.ingreso)} ${queHacer}`;
+  }
+  if (!exceso.deComputo) return textoDeLaLinea(exceso);
+  return exigeMotivo ? `${textoDelComputo(exceso)} Escriba el motivo para aprobar.` : textoDelComputo(exceso);
+}
+
+/** Un renglón por persona y período que se paga de más; las cifras, solo si el servidor las mandó. */
+export const textosDePrestacionesDeMas = ({
+  prestacionesDeMas = [],
+  exigeMotivoPrestacionDeMas,
+}: RevisionDeLaPlanilla) =>
+  prestacionesDeMas.map((exceso) => ({
+    clave: `${exceso.trabajadorId}-${exceso.prestacion}-${exceso.periodo}-${exceso.deComputo ? 'computo' : 'linea'}`,
+    texto: textoDelExceso(exceso, Boolean(exigeMotivoPrestacionDeMas)),
+  }));

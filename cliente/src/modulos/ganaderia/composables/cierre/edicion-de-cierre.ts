@@ -16,8 +16,13 @@ export interface EdicionDeCierre {
 export const LETRAS_DEL_MOTIVO = { minimo: 10, maximo: 300 } as const;
 
 /** Al cerrar se propone el último corte sin cerrar; al reabrir la fecha la escoge quien reabre. */
-export function edicionInicial(modo: ModoDeCierre, hoy: string, cerradoHasta: string | null): EdicionDeCierre {
-  const fecha = modo === 'cerrar' ? (cierreSugerido(hoy, cerradoHasta) ?? '') : '';
+export function edicionInicial(
+  modo: ModoDeCierre,
+  hoy: string,
+  vigente: { cerradoHasta: string | null; fechaDeInicio?: string | null },
+): EdicionDeCierre {
+  const sugerida = modo === 'cerrar' ? cierreSugerido(hoy, vigente.cerradoHasta, vigente.fechaDeInicio) : null;
+  const fecha = sugerida ?? '';
   return { modo, fecha, motivo: '' };
 }
 

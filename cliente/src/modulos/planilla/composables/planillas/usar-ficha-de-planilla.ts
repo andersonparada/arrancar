@@ -20,6 +20,7 @@ import { usarNombresDePlanilla } from './usar-nombres-de-planilla';
 import { detallesDelDescanso, trabajosEnDescanso } from './trabajo-en-descanso';
 import { usarPagoDePrestacion } from '../novedades/usar-pago-de-prestacion';
 import { usarTrabajoEnDescanso } from '../novedades/usar-trabajo-en-descanso';
+import { seImprimenRecibosEnLaFicha } from '../reporte-de-planilla/edicion-de-reporte-de-planilla';
 import { usarImpresionDePlanilla } from '../reporte-de-planilla/usar-impresion-de-planilla';
 import { usarAjusteDeLinea, usarAnulacion, usarAprobacion } from './usar-ventanas-de-planilla';
 
@@ -74,6 +75,7 @@ function usarPermisosDeLaFicha(
     ),
     /** La constancia de liquidación lleva dinero: exige ver montos; solo existe una vez calculado el finiquito. */
     puedeImprimirConstancias: computed(() => veMontos && tieneConstancias(planilla.value)),
+    puedeImprimirRecibos: computed(() => seImprimenRecibosEnLaFicha(planilla.value?.estado, sesion.puede)),
     puedeAnularNovedades: computed(
       () => Boolean(acciones.value?.capturarNovedades) && sesion.puede('planilla.novedades.crear'),
     ),
@@ -148,6 +150,7 @@ export function usarFichaDePlanilla(planillaId: string) {
     ),
     imprimiendo: impresion.imprimiendo,
     imprimirConstancias: (trabajadorId?: string) => impresion.imprimirConstancias(planillaId, trabajadorId),
+    imprimirRecibos: () => impresion.imprimirRecibos(planillaId),
     irAPagar: () => router.push({ name: 'planilla.planillas.pagar', params: { planillaId } }),
     ...estadoDeLaCarga(carga),
     ...datos,

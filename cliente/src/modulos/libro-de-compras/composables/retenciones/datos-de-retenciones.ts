@@ -79,9 +79,15 @@ export function nombreDelImpuesto(retencion: Pick<RetencionDelMes, 'impuesto' | 
 export const idsParaAnotar = (retenciones: readonly RetencionDelMes[]): string[] =>
   retenciones.filter((r) => !r.enCero && !r.constanciaNumero).map((r) => r.id);
 
-/** Marca o desmarca una; el orden de marcado no importa. */
+/** Cuántas constancias admite un lote (el servidor rechaza más). */
+export const MAXIMO_DE_CONSTANCIAS = 200;
+
+/** Lo que «marcar todas» marca: las primeras que caben en un lote. */
+export const paraUnLote = (posibles: readonly string[]): string[] => posibles.slice(0, MAXIMO_DE_CONSTANCIAS);
+
+/** Marca o desmarca una sin pasar del lote; el orden de marcado no importa. */
 export const alternarId = (ids: readonly string[], id: string): string[] =>
-  ids.includes(id) ? ids.filter((existente) => existente !== id) : [...ids, id];
+  ids.includes(id) ? ids.filter((existente) => existente !== id) : paraUnLote([...ids, id]);
 
 /** Quita de la selección lo que ya no está en la lista (al cambiar de mes o de filtros). */
 export const depurarSeleccion = (ids: readonly string[], retenciones: readonly RetencionDelMes[]): string[] =>

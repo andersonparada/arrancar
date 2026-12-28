@@ -126,6 +126,7 @@ beforeEach(async () => {
     avisos: new AvisosDePagoDePrestacion({
       pagos,
       loDebido: { ejecutar: async () => loDebido },
+      historial: { nombres: async () => new Map() },
       devengo: { de: async () => null },
     }),
     registrar: new RegistrarNovedades(dependencias),

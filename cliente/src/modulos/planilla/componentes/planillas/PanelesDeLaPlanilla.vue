@@ -21,10 +21,12 @@ const { planilla, acciones } = props.ficha;
       :estado="planilla.estado"
       :puede-ajustar="ficha.puedeAjustar.value"
       :puede-constancia="ficha.puedeImprimirConstancias.value"
+      :puede-imprimir-recibos="ficha.puedeImprimirRecibos.value"
       :imprimiendo="ficha.imprimiendo.value"
       :detalles="ficha.detallesEnDescanso.value"
       @ajustar="(recibo, linea) => ficha.ajuste.abrir(ficha.abrirAjuste(recibo, linea))"
       @constancia="ficha.imprimirConstancias"
+      @imprimir-recibos="ficha.imprimirRecibos"
     />
     <NovedadesDeLaPlanilla
       v-else-if="pestana === 'novedades'"

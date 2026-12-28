@@ -147,3 +147,15 @@ export function proveedoresNuevosParaEnviar(edicion: EdicionPorNit): Record<stri
   }
   return pedidos;
 }
+
+/**
+ * Solo los proveedores de los NIT de las filas que van en la solicitud: el servidor admite tantos como filas, y con lo de
+ * todas las marcadas rechaza la tanda entera.
+ */
+export function proveedoresDeLasFilas(
+  pedidos: Record<string, ProveedorNuevoPedido>,
+  filas: readonly { nitEmisor: string }[],
+): Record<string, ProveedorNuevoPedido> {
+  const nits = new Set(filas.map(({ nitEmisor }) => nitEmisor));
+  return Object.fromEntries(Object.entries(pedidos).filter(([nit]) => nits.has(nit)));
+}

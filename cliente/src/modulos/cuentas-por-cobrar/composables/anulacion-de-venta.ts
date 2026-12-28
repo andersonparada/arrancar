@@ -1,6 +1,8 @@
 /** Qué se dice antes de anular una venta y qué se firma, a partir de lo que responde el servidor. Sin Vue. */
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { DatosParaAnularVenta } from '../servicios/ventas.api';
+import type { DevolucionPedida, ParteDeDevolucion } from '../servicios/tipos-de-anulacion-de-venta';
+import { pideQuienRecibio } from './regreso-del-dinero';
 import type { AceptacionPedida } from './aceptacion-de-devolucion';
 
 const DESTINOS: Record<DatosParaAnularVenta['pagos'][number]['destino'], string> = {
@@ -34,4 +36,23 @@ export function aceptacionDeLaVenta(
   const salidas = datos.pagos.filter((pago) => pago.destino === 'se_devuelve');
   if (!datos.turnoId || !datos.responsable || salidas.length === 0) return null;
   return { cajaId: venta.cajaId, turnoId: datos.turnoId, documentoId: venta.id, salidas };
+}
+
+/** El tope del servidor para «Quién recibió el dinero de vuelta»; el nombre de un cliente puede ser más largo. */
+export const MAXIMO_DE_QUIEN_RECIBIO = 100;
+
+/** Lo escrito sobre el dinero devuelto. `recibio` solo viaja cuando su campo se muestra (venta sin caja). */
+export function devolucionEscrita(escrito: {
+  sinCaja: boolean;
+  referencia: string;
+  recibio: string;
+  partes: ParteDeDevolucion[];
+}): DevolucionPedida {
+  const { sinCaja, referencia, recibio, partes } = escrito;
+  if (!sinCaja) return { referencia: referencia.trim() || null };
+  return {
+    referencia: null,
+    ...(pideQuienRecibio(partes) && { recibio: recibio.trim() || null }),
+    partes,
+  };
 }

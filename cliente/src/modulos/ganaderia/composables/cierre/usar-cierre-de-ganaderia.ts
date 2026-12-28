@@ -26,7 +26,7 @@ function usarCambioDeCierre(estado: Ref<EstadoDelCierre>) {
 
   function abrir(modo: ModoDeCierre): void {
     errores.value = {};
-    edicion.value = edicionInicial(modo, fechaDeHoy(), estado.value.cerradoHasta);
+    edicion.value = edicionInicial(modo, fechaDeHoy(), estado.value);
   }
 
   async function guardar(): Promise<void> {
@@ -34,7 +34,9 @@ function usarCambioDeCierre(estado: Ref<EstadoDelCierre>) {
     if (!actual) return;
     const faltantes = erroresDeCierre(actual);
     if (Object.keys(faltantes).length) return void (errores.value = faltantes);
-    if (!(await enviar(async () => (estado.value = await enviarAlServidor(actual))))) return;
+    // Lo que responde el cambio no trae la fecha de inicio: se conserva la consultada.
+    const cambiar = async () => (estado.value = { ...estado.value, ...(await enviarAlServidor(actual)) });
+    if (!(await enviar(cambiar))) return;
     const hecho = actual.modo === 'cerrar' ? 'cerrada' : 'reabierta; queda cerrada';
     usarAvisos().exito(`Ganadería quedó ${hecho} hasta el ${formatearFecha(actual.fecha)}.`);
     edicion.value = null;

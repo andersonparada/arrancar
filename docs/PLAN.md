@@ -8926,3 +8926,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   anotado más antiguo, cliente nuevo al cobrar, textos y avisos, y tarea mensual del ganado en la hoja de la finca. El
   aviso del alta ya marcado se ve solo en Inicio (`seguridad` lo confirmó). Detalle y dictámenes en
   `docs/modulos/planes-2026-12-26/restos/RECORRIDO-FINCA-8.md`.
+- **2026-12-28 — RECORRIDO-9 (recorrido 9 de la finca y barrido).** Lo pagado de más de aguinaldo o Bono 14 que el
+  finiquito no descuenta se avisa con la cifra (a quien ve montos) y pide motivo; un pago de un período anterior al ingreso
+  corresponde a Q0.00 y pide motivo desde el primero (cambia PL-20b). Ganadería no sugiere cerrar antes del inicio,
+  «Imprimir recibos» en la planilla y motivo de control con un toque. Del barrido: abono sin boleta, anular venta de cliente
+  de nombre largo, proveedores nuevos por tanda y tope de 200 en cheques caducos y constancias. Sin migraciones ni permisos.
+  Pendiente: agrónomo y contador leen el párrafo del castigo de peso. Detalle en
+  `docs/modulos/planes-2026-12-26/restos/RECORRIDO-FINCA-9.md`.

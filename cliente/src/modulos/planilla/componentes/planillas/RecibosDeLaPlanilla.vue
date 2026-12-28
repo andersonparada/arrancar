@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { FileText, FileX, SearchX } from 'lucide-vue-next';
+import { FileText, FileX, Printer, SearchX } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
@@ -15,11 +15,17 @@ const props = defineProps<{
   puedeAjustar: boolean;
   /** En un finiquito calculado: cada recibo y la lista ofrecen las constancias de liquidación. */
   puedeConstancia?: boolean;
+  /** Con la planilla aprobada o pagada: imprimir los recibos para firmarlos al pagar. */
+  puedeImprimirRecibos?: boolean;
   imprimiendo?: boolean;
   /** La explicación de las líneas que la necesitan, por id de línea. */
   detalles?: Record<string, string>;
 }>();
-const emit = defineEmits<{ ajustar: [recibo: Recibo, linea: LineaDeRecibo]; constancia: [trabajadorId?: string] }>();
+const emit = defineEmits<{
+  ajustar: [recibo: Recibo, linea: LineaDeRecibo];
+  constancia: [trabajadorId?: string];
+  imprimirRecibos: [];
+}>();
 
 const texto = ref('');
 const visibles = computed(() => buscarRecibos(props.recibos, texto.value));
@@ -39,6 +45,15 @@ const visibles = computed(() => buscarRecibos(props.recibos, texto.value));
   <div v-else class="space-y-3">
     <div class="flex flex-wrap items-end gap-3">
       <CampoTexto v-model="texto" class="min-w-0 flex-1" etiqueta="Buscar persona" tipo="search" placeholder="Nombre" />
+      <BotonBase
+        v-if="puedeImprimirRecibos"
+        variante="secundario"
+        :icono="Printer"
+        :deshabilitado="imprimiendo"
+        @click="emit('imprimirRecibos')"
+      >
+        Imprimir recibos
+      </BotonBase>
       <BotonBase
         v-if="puedeConstancia"
         variante="secundario"

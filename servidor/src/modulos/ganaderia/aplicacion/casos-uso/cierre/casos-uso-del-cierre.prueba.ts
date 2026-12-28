@@ -24,17 +24,22 @@ function escenario() {
   };
   return {
     auditoria,
-    consultar: new ConsultarCierre(dependencias),
+    consultar: new ConsultarCierre({ ...dependencias, inicio: { fecha: async () => '2026-12-01' } }),
     cerrar: new CerrarGanaderia(dependencias),
     reabrir: new ReabrirGanaderia(dependencias),
   };
 }
 
 describe('cerrar y reabrir Ganadería', () => {
+  it('al consultar dice desde cuándo registra la empresa', async () => {
+    const e = escenario();
+    expect(await e.consultar.ejecutar(operadorDePrueba())).toMatchObject({ fechaDeInicio: '2026-12-01' });
+  });
+
   it('sin cierres, la fecha vigente es nula', async () => {
     const e = escenario();
 
-    expect(await e.consultar.ejecutar(operador)).toEqual({ cerradoHasta: null, historial: [] });
+    expect(await e.consultar.ejecutar(operador)).toMatchObject({ cerradoHasta: null, historial: [] });
   });
 
   it('cierra, deja el historial con lo más reciente primero y audita cada cierre', async () => {

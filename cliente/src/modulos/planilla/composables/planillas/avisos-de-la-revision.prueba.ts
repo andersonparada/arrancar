@@ -105,4 +105,36 @@ describe('aguinaldo o Bono 14 de más (PL-20b)', () => {
     expect(problemasDeAprobacion(edicion, pedidos)).toEqual({});
     expect(datosDeAprobacion(edicion, pedidos).motivoPrestacionDeMas).toBe('Pacto de la finca');
   });
+
+  const [base] = revision.prestacionesDeMas;
+  const delComputo = { ...base!, deComputo: true, corresponde: '214.41', pagado: '600.00' };
+  const textoDe = (exceso: object, exigeMotivoPrestacionDeMas = true) =>
+    textosDePrestacionesDeMas({
+      ...revision,
+      exigeMotivoPrestacionDeMas,
+      prestacionesDeMas: [exceso as typeof delComputo],
+    })[0]!.texto;
+
+  it('lo que el finiquito no descontó se dice con la diferencia, sin sugerir un anticipo nuevo', () => {
+    const texto = textoDe(delComputo);
+    expect(texto).toContain('214.41');
+    expect(texto).toContain('600.00');
+    expect(texto).toContain('385.59 de más que no se descontaron');
+    expect(texto).toContain('no lo registre como anticipo nuevo');
+    expect(texto).toMatch(/Escriba el motivo para aprobar\.$/);
+    expect(textoDe(delComputo, false)).not.toContain('Escriba el motivo');
+  });
+
+  it('sin cifras del servidor, el mismo aviso sin montos', () => {
+    const texto = textoDe({ ...base!, deComputo: true });
+    expect(texto).toContain('la diferencia no se descontó');
+    expect(texto).not.toMatch(/\d+\.\d{2}/);
+  });
+
+  it('de una línea agrega lo pagado y lo que corresponde; de antes del ingreso, la fecha', () => {
+    expect(textoDe({ ...delComputo, deComputo: false })).toMatch(/600\.00 de .*214\.41\)\.$/);
+    const antes = textoDe({ ...delComputo, deComputo: false, ingreso: '2027-01-05' });
+    expect(antes).toContain('anterior a su ingreso (05/01/2027)');
+    expect(antes).toContain('0.00. Corríjalo o escriba por qué lo aprueba.');
+  });
 });

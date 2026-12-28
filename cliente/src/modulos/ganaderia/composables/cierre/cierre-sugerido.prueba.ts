@@ -23,3 +23,11 @@ describe('cierreSugerido', () => {
     expect(fechaDeHoy(new Date(2026, 0, 5))).toBe('2026-01-05');
   });
 });
+
+describe('cierreSugerido y el inicio de la empresa', () => {
+  it('no sugiere un corte anterior al inicio', () => {
+    expect(cierreSugerido('2026-12-28', null, '2026-12-01')).toBeNull();
+    expect(cierreSugerido('2027-01-05', null, '2026-12-01')).toBe('2026-12-31');
+    expect(cierreSugerido('2027-01-05', null, null)).toBe('2026-12-31');
+  });
+});

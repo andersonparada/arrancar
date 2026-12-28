@@ -194,7 +194,7 @@ describe('aviso de pago de más con el saldo inicial y las planillas aprobadas',
     expect(avisos).toHaveLength(1);
     expect(avisos[0]).toMatchObject({ fila: 2, columna: 'Monto' });
     expect(avisos[0]!.mensaje).toContain('Q4000.00 de Q3650.00');
-    expect(avisos[0]!.mensaje).toContain('liberalidad');
+    expect(avisos[0]!.mensaje).toContain('La diferencia no se descuenta sola');
   });
 
   it('una novedad que ya tomó una planilla aprobada cuenta una sola vez', async () => {
@@ -259,6 +259,6 @@ describe('aviso de pago de más según la fecha del pago', () => {
 
     expect(avisos).toHaveLength(1);
     expect(avisos[0]!.mensaje).toContain('Q2000.00 de Q1820.00');
-    expect(avisos[0]!.mensaje).toContain('liberalidad');
+    expect(avisos[0]!.mensaje).toContain('La diferencia no se descuenta sola');
   });
 });

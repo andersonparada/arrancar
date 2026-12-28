@@ -9,6 +9,7 @@ import {
   filtrosIniciales,
   idsParaAnotar,
   marcadas,
+  paraUnLote,
   todasMarcadas,
 } from './datos-de-retenciones';
 import { sumarMontos } from './dinero';
@@ -52,9 +53,9 @@ function usarSeleccion(reporte: { value: ReporteDeRetenciones | null }) {
     posibles,
     marcadas: computed(() => marcadas(ids.value, retenciones.value)),
     total: computed(() => sumarMontos(marcadas(ids.value, retenciones.value).map((r) => r.retenido))),
-    todas: computed(() => todasMarcadas(ids.value, posibles.value)),
+    todas: computed(() => todasMarcadas(ids.value, paraUnLote(posibles.value))),
     alternar: (id: string) => (ids.value = alternarId(ids.value, id)),
-    marcarPosibles: () => (ids.value = [...posibles.value]),
+    marcarPosibles: () => (ids.value = paraUnLote(posibles.value)),
     limpiar: () => (ids.value = []),
   };
 }

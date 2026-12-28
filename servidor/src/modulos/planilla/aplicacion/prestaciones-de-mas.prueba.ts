@@ -26,6 +26,7 @@ function control(datos: {
   corresponde?: number | null;
   /** La relación que resta lo que pagan las líneas, si no es la de su recibo. */
   recibe?: string;
+  ingresoPosterior?: string;
 }) {
   const { corresponde = 348543 } = datos;
   return new PrestacionesDeMas({
@@ -40,6 +41,7 @@ function control(datos: {
         yaPagado: datos.yaPagado,
         abierto: false,
         finDelPeriodo: '2026-11-30',
+        ...(datos.ingresoPosterior && { ingresoPosterior: datos.ingresoPosterior }),
       }),
     },
     relaciones: { recibenLoPosterior: async (pagos) => pagos.map(() => datos.recibe ?? null) },
@@ -104,5 +106,41 @@ describe('PrestacionesDeMas', () => {
 
     expect(await con(1000)).toEqual([]);
     expect(await con(1100)).toMatchObject([{ corresponde: 1000, pagado: 1100 }]);
+  });
+
+  it('un cómputo con más pagado que calculado se señala aunque el finiquito no tenga línea', async () => {
+    const computo = {
+      trabajadorId: 't',
+      relacionId: 'r',
+      prestacion: 'aguinaldo' as const,
+      periodo: '2025-12-01',
+      calculado: 21441,
+      yaPagado: 60000,
+    };
+
+    expect(await control({ lineas: [], yaPagado: 0, computos: [computo] }).de(operador, planilla)).toMatchObject([
+      { nombre: 'Ana', corresponde: 21441, pagado: 60000, deComputo: true },
+    ]);
+  });
+
+  it('el que ya salió por una línea no se repite por su cómputo', async () => {
+    const computo = {
+      trabajadorId: 't',
+      relacionId: 'r',
+      prestacion: 'aguinaldo' as const,
+      periodo: '2025-12-01',
+      calculado: 1000,
+      yaPagado: 1200,
+    };
+
+    const excesos = await control({ lineas: [linea(100)], yaPagado: 0, computos: [computo] }).de(operador, planilla);
+
+    expect(excesos).toMatchObject([{ pagado: 1300, deComputo: false }]);
+  });
+
+  it('un solo pago de un período anterior al ingreso se señala, con la fecha', async () => {
+    const despues = control({ lineas: [linea(100)], yaPagado: 0, corresponde: 0, ingresoPosterior: '2027-01-05' });
+
+    expect(await despues.de(operador, planilla)).toMatchObject([{ corresponde: 0, ingreso: '2027-01-05' }]);
   });
 });

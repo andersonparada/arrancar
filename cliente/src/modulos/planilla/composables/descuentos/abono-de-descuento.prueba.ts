@@ -164,4 +164,9 @@ describe('abono por depósito (Bancos activo)', () => {
     expect(resumen).toContain('depósito en Monetaria');
     expect(resumen).not.toContain('constancia');
   });
+
+  it('sin número de boleta no manda la llave', () => {
+    const datos = datosDelAbono({ ...deposito(), cuentaBancariaId: 'c1', referencia: '  ' });
+    expect(Object.keys(datos).sort()).toEqual(['cuentaBancariaId', 'fecha', 'monto', 'motivo']);
+  });
 });

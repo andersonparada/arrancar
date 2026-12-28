@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  paraUnLote,
   alternarId,
   depurarSeleccion,
   filtrosIniciales,
@@ -107,5 +108,15 @@ describe('selección para anotar constancias', () => {
 
   it('devuelve las marcadas en el orden de la tabla', () => {
     expect(marcadas(['d', 'a'], lista).map((r) => r.id)).toEqual(['a', 'd']);
+  });
+});
+
+describe('lo que cabe en un lote de constancias', () => {
+  const muchas = Array.from({ length: 250 }, (_, i) => `r${i}`);
+
+  it('«marcar todas» y marcar de una en una no pasan de 200', () => {
+    expect(paraUnLote(muchas)).toHaveLength(200);
+    expect(todasMarcadas(paraUnLote(muchas), paraUnLote(muchas))).toBe(true);
+    expect(alternarId(paraUnLote(muchas), 'r240')).toHaveLength(200);
   });
 });

@@ -9,7 +9,7 @@ import {
 } from '../../servicios/dte-recibidos.api';
 import type { RespuestasFiscales } from '../documentos/preguntas-fiscales';
 import { FILAS_POR_CONFIRMACION, enGrupos } from './datos-de-la-bandeja';
-import { proveedoresNuevosParaEnviar } from './datos-de-proveedores-nuevos';
+import { proveedoresDeLasFilas, proveedoresNuevosParaEnviar } from './datos-de-proveedores-nuevos';
 import { usarProveedoresNuevos } from './usar-proveedores-nuevos';
 import {
   datosFiscalesContestadosPorNit,
@@ -30,7 +30,7 @@ async function pedirVistaPrevia(
       apiDteRecibidos.vistaPrevia({
         ids: grupo.map(({ id }) => id),
         datosFiscalesPorProveedor: datos,
-        proveedoresNuevos,
+        proveedoresNuevos: proveedoresDeLasFilas(proveedoresNuevos, grupo),
       }),
     ),
   );

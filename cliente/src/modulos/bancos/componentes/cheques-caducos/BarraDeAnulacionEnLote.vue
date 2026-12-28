@@ -2,7 +2,10 @@
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { textoPorMoneda } from '../../composables/cheques-caducos/texto-por-moneda';
-import type { MontoDeUnaMoneda } from '../../composables/cheques-caducos/seleccion-de-cheques-caducos';
+import {
+  MAXIMO_POR_ANULACION,
+  type MontoDeUnaMoneda,
+} from '../../composables/cheques-caducos/seleccion-de-cheques-caducos';
 
 /** Barra fija abajo mientras haya cheques seleccionados: cuántos son, cuánto suman y el botón de anular. */
 defineProps<{ cantidad: number; monto: string; porMoneda: MontoDeUnaMoneda[] }>();
@@ -23,6 +26,9 @@ const emit = defineEmits<{ anular: []; limpiar: [] }>();
         </p>
         <p v-if="porMoneda.length > 1 || porMoneda[0]?.moneda !== 'GTQ'" class="text-xs text-tierra-600">
           En quetzales al tipo de cada cheque. Por moneda: {{ textoPorMoneda(porMoneda) }}
+        </p>
+        <p v-if="cantidad >= MAXIMO_POR_ANULACION" class="text-xs" role="status">
+          Se anulan hasta {{ MAXIMO_POR_ANULACION }} por vez: anule estos y luego marque los demás.
         </p>
       </div>
       <div class="flex gap-2">

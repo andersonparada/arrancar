@@ -20,7 +20,7 @@ import { aprobar, calcular, pagoDeBono } from './planilla-doble-pago-de-prestaci
 const entorno = usarEntornoApi();
 
 /** Las semanas del 6, 13 y 20 de julio de 2026. */
-const [REGRESO, SEGUNDA, TERCERA] = [18, 19, 20];
+const [REGRESO, SEGUNDA] = [18, 19, 20];
 
 async function recontratada(nombre: string, usuario: string, antiguedad?: string): Promise<ContabilidadDePlanilla> {
   await prepararCifra(entorno, `Acuerdo de prueba ${usuario}`);
@@ -65,10 +65,8 @@ describe('recontratada después del cierre del período, sin conservar antigüed
     pideMotivo(await pagarAMano(contabilidad, REGRESO));
   });
 
-  it('de un período que ninguna relación toca, solo el segundo pago pide motivo', async () => {
-    const primero = await pagarAMano(contabilidad, SEGUNDA, '2023-07-01');
-    expect(primero.estado, JSON.stringify(primero.cuerpo)).toBe(200);
-    pideMotivo(await pagarAMano(contabilidad, TERCERA, '2023-07-01'));
+  it('de un período anterior al ingreso, que corresponde Q0.00, pide motivo desde el primer pago', async () => {
+    pideMotivo(await pagarAMano(contabilidad, SEGUNDA, '2023-07-01'));
   });
 });
 

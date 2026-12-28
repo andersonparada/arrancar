@@ -146,7 +146,11 @@ describe('LoDebidoDeLaPrestacion', () => {
       },
     });
 
-    expect(await pedir(conPago)).toMatchObject({ corresponde: null, yaPagado: 50_000 });
+    expect(await pedir(conPago)).toMatchObject({
+      corresponde: 0,
+      yaPagado: 50_000,
+      ingresoPosterior: '2026-01-05',
+    });
   });
 
   it('un período que el saldo inicial cerró sin nada pendiente corresponde Q0, que sí es un dato', async () => {

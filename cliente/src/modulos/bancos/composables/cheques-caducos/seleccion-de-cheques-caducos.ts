@@ -80,19 +80,28 @@ export const anulables = (cheques: ChequeCaduco[]): ChequeCaduco[] => cheques.fi
 export const seleccionVigente = (cheques: ChequeCaduco[], seleccion: string[]): string[] =>
   seleccion.filter((id) => anulables(cheques).some((cheque) => cheque.chequeId === id));
 
-/** Marca o desmarca todos los cheques anulables de la lista (todo lo filtrado). */
-export const seleccionDeTodos = (cheques: ChequeCaduco[], marcar: boolean): string[] =>
-  marcar ? anulables(cheques).map((cheque) => cheque.chequeId) : [];
+/** Cuántos cheques admite una anulación en lote (el servidor rechaza más). */
+export const MAXIMO_POR_ANULACION = 200;
 
-/** Si todo lo que se puede anular está marcado. */
+/** Marca o desmarca todos los cheques anulables de lo filtrado, hasta lo que cabe en una anulación. */
+export const seleccionDeTodos = (cheques: ChequeCaduco[], marcar: boolean): string[] =>
+  marcar
+    ? anulables(cheques)
+        .slice(0, MAXIMO_POR_ANULACION)
+        .map((cheque) => cheque.chequeId)
+    : [];
+
+/** Si está marcado todo lo que se puede anular (o todo lo que cabe en una vez). */
 export const estanTodosMarcados = (cheques: ChequeCaduco[], seleccion: string[]): boolean => {
   const posibles = anulables(cheques).length;
-  return posibles > 0 && seleccion.length === posibles;
+  return posibles > 0 && seleccion.length === Math.min(posibles, MAXIMO_POR_ANULACION);
 };
 
-/** Agrega o quita un cheque de la selección sin repetirlo. */
+/** Agrega o quita un cheque de la selección sin repetirlo ni pasar de lo que cabe en una anulación. */
 export const conCheque = (seleccion: string[], chequeId: string, marcado: boolean): string[] =>
-  marcado ? [...new Set([...seleccion, chequeId])] : seleccion.filter((id) => id !== chequeId);
+  marcado
+    ? [...new Set([...seleccion, chequeId])].slice(0, MAXIMO_POR_ANULACION)
+    : seleccion.filter((id) => id !== chequeId);
 
 /** El plazo de la empresa en el motivo sugerido: «Cheque caduco: más de 7 meses sin cobrar». */
 export const motivoSugerido = (meses: number): string =>

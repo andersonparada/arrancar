@@ -12,6 +12,8 @@ export interface CambioDeCierre {
 export interface EstadoDelCierre {
   cerradoHasta: string | null;
   historial: CambioDeCierre[];
+  /** Solo llega al consultar. */
+  fechaDeInicio?: string | null;
 }
 
 const RUTA = '/ganaderia/cierre';

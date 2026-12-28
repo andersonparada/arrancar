@@ -11255,8 +11255,10 @@ Nada se escala al dueño. No cambia ninguna decisión suya: se cumple lo que ya 
 
 **2. Un solo aviso con dos mensajes (no bloquea)**
 - El código sigue siendo `pago_de_prestacion_excede_lo_debido`, en la columna Monto. No cambia el contrato de la API.
-- Período abierto: «El pago pasa de lo ganado a la fecha (Q X de Q Y). Si la persona se va antes del [fin del período], la diferencia es un anticipo que se descuenta en el finiquito (CT art. 99).»
-- Período cerrado o relación terminada: «Lo pagado pasa de lo que corresponde al período (Q X de Q Y). Pagar de más es liberalidad de la empresa. Si su empresa paga más por pacto o contrato, ignore este aviso.»
+- Período abierto: «El pago pasa de lo ganado a la fecha (Q X de Q Y). Si la persona se va antes del [fin del período], el finiquito resta lo pagado solo hasta dejar en cero esta prestación. Lo que sobre no se descuenta solo: se avisará a quien apruebe. Guarde el recibo firmado o con huella que diga "a cuenta del [aguinaldo o Bono 14]".»
+- Período cerrado o relación terminada: «Lo pagado pasa de lo que corresponde al período (Q X de Q Y). La diferencia no se descuenta sola. Si fue un error, corríjalo antes de aprobar. Si su empresa paga más por pacto, contrato o costumbre, siga adelante.»
+- Período anterior al ingreso (corresponde Q0.00): «[Nombre] entró el [fecha], después de este período: no le corresponde [prestación] de él (Q0.00). Revise el período. Si trabajó antes, corrija la fecha de ingreso o la antigüedad. Si es un regalo de la empresa, use otro concepto.»
+- Los textos cambiaron en RECORRIDO-9 (2026-12-28).
 - Se prefirió un solo código (como recomienda el contador) en vez de dos (como propone el abogado). Es un solo control: si lo pagado pasa del total proyectado al cierre, también pasa de lo devengado, y no hace falta avisar dos veces.
 
 **3. Último mes del período (configurable)**
@@ -17548,7 +17550,9 @@ así). Una planilla que termina el 26 o 27 de junio toma el corte de 2026: todo 
 - El motivo se pide por persona, relación y período cuando lo ya pagado más lo de la planilla pasa de lo que corresponde.
   Con cómputo (finiquito), lo del cómputo; a mano, el cálculo del finiquito hasta la fecha de devengo, contando los recibos
   de la propia planilla. Lo que solo paga un concepto fijo de la condición no se revisa. La lista, con cifras y motivo,
-  queda en la auditoría; la revisión muestra nombres y períodos, sin cifras.
+  queda en la auditoría; la revisión muestra nombres y períodos y, solo con `planilla.montos.ver`, las cifras (RECORRIDO-9).
+  Se revisa además todo cómputo con más pagado que calculado aunque no tenga línea, y un período anterior al ingreso
+  corresponde a Q0.00.
 - Un pago a mano ya puesto en un recibo se mide con la relación de ese recibo y su cadena **si esa relación toca el
   período**. Si no lo toca (o en la captura, sin recibo), con la vigente en la fecha del pago o la más reciente de las que
   lo tocan, así que quien volvió no esconde lo ya pagado de la anterior. Si ninguna lo toca, no hay qué calcular y solo se
@@ -17576,3 +17580,5 @@ así). Una planilla que termina el 26 o 27 de junio toma el corte de 2026: todo 
   tanto, el contador no lo corrige con una partida a mano en la cuenta de provisión.
 - A quien cobra por día y tiene ordinarias del período sin aprobar, lo que corresponde sale menor y puede pedir motivo.
 - El agente `seguridad` revisó las tres funciones nuevas (`0187` y `0188`) el 2026-12-27, sin hallazgos.
+
+> **Respuesta del representante del usuario (2026-12-28): recorrido 9.** Lo pagado de más de aguinaldo o Bono 14 nunca se descuenta solo, pero el finiquito lo muestra con su cifra a quien ve montos y pide motivo, con el ajuste que ya existe. Un pago de un período anterior al ingreso corresponde a Q0.00 y pide motivo desde el primero; cambia lo programado en PL-20b. No se sugiere registrar un anticipo por la diferencia, porque sacaría el dinero dos veces: abogado y contador dirán cómo cobrarla. Ganadería no sugiere cerrar antes del inicio de la empresa. Los recibos se imprimen desde la planilla aprobada o pagada. El castigo de peso va en el precio, no en un ajuste. El motivo de control sigue obligatorio y sin preseleccionar (VJ-P1, S-27), ahora con un toque. Principios: avisar con la cifra donde hay dinero y ahorrar toques sin perder el control. El dueño puede revertirlo.

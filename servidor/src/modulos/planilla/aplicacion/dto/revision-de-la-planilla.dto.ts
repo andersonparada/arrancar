@@ -9,10 +9,16 @@ export interface RevisionDeLaPlanillaDto {
   laboresSinDestino: string[];
   personasSinIgss: PersonaSinIgss[];
   exigeMotivoSinIgss: boolean;
-  /** Aguinaldo o Bono 14 pagados por encima de lo que corresponde, sin cifras. */
+  /** Aguinaldo o Bono 14 pagados por encima de lo que corresponde; las cifras, solo con `planilla.montos.ver`. */
   prestacionesDeMas: (Pick<PrestacionDeMas, 'trabajadorId' | 'nombre' | 'prestacion' | 'periodo'> & {
     /** No hay con qué calcular lo que corresponde y ya había pagos del período. */
     sinCalculo: boolean;
+    /** Lo dice el cómputo del finiquito: la diferencia no se descontó. */
+    deComputo: boolean;
+    /** La antigüedad es posterior al período. */
+    ingreso?: string;
+    corresponde?: string | null;
+    pagado?: string;
   })[];
   exigeMotivoPrestacionDeMas: boolean;
   /** Impiden aprobar. */

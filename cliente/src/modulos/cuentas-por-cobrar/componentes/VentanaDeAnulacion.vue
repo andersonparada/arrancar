@@ -14,7 +14,12 @@ import {
   seReclasifica,
   type RespuestaDeMercaderia,
 } from '../composables/mercaderia-de-anulacion';
-import { destinoDeLosPagos, razonParaNoAnularLaVenta } from '../composables/anulacion-de-venta';
+import {
+  destinoDeLosPagos,
+  devolucionEscrita,
+  MAXIMO_DE_QUIEN_RECIBIO,
+  razonParaNoAnularLaVenta,
+} from '../composables/anulacion-de-venta';
 import type { DatosParaAnularVenta, Venta } from '../servicios/ventas.api';
 import {
   avisoDeNoSeCobro,
@@ -55,7 +60,8 @@ const usuario = ref('');
 const contrasena = ref('');
 const respuesta = ref<RespuestaDeMercaderia>({ ...RESPUESTA_VACIA });
 const referencia = ref('');
-const recibio = ref(props.venta.nombreDelCliente);
+const propuestoQueRecibio = (): string => props.venta.nombreDelCliente.slice(0, MAXIMO_DE_QUIEN_RECIBIO);
+const recibio = ref(propuestoQueRecibio());
 const respuestas = ref<Record<string, RespuestaDeRegreso>>({});
 const preguntas = computed(() => (props.previos?.esDirecta ? preguntasDeRegreso(props.previos) : []));
 watch(preguntas, (nuevas) => (respuestas.value = respuestasPropuestas(nuevas)));
@@ -77,20 +83,10 @@ watch(
     motivo.value = fechaEnLaSat.value = '';
     causa.value = null;
     contrasena.value = contrasenaDelTurno.value = referencia.value = '';
-    recibio.value = props.venta.nombreDelCliente;
+    recibio.value = propuestoQueRecibio();
     respuesta.value = { ...RESPUESTA_VACIA };
   },
 );
-
-function devolucionEscrita() {
-  const sinCaja = props.previos?.esDirecta;
-  const conQuien = !sinCaja || pideQuienRecibio(partes.value);
-  return {
-    referencia: sinCaja ? null : referencia.value.trim() || null,
-    recibio: conQuien ? recibio.value.trim() || null : null,
-    ...(sinCaja && { partes: partes.value }),
-  };
-}
 
 function anular(): void {
   const mercaderia = mercaderiaPedida(props.venta, respuesta.value, props.archivo?.archivoId ?? null);
@@ -98,7 +94,12 @@ function anular(): void {
   emit('anular', {
     ...{ motivo: motivo.value, usuario: usuario.value, contrasena: contrasena.value, mercaderia },
     ...(causa.value && { causa: causa.value, fechaDeAnulacionSat: porLaSat ? fechaEnLaSat.value : null }),
-    devolucion: devolucionEscrita(),
+    devolucion: devolucionEscrita({
+      sinCaja: props.previos?.esDirecta ?? false,
+      referencia: referencia.value,
+      recibio: recibio.value,
+      partes: partes.value,
+    }),
     aceptacion: { usuario: usuarioDelTurno.value, contrasena: contrasenaDelTurno.value },
   });
   contrasena.value = contrasenaDelTurno.value = '';
@@ -160,6 +161,7 @@ function anular(): void {
         v-if="previos?.esDirecta && pideQuienRecibio(partes)"
         v-model="recibio"
         etiqueta="Quién recibió el dinero de vuelta"
+        :longitud-maxima="MAXIMO_DE_QUIEN_RECIBIO"
         requerido
       />
       <AceptacionDelTurno

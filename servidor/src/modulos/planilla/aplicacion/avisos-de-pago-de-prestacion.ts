@@ -2,6 +2,7 @@ import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
 import { avisosDelPeriodo, type PrestacionAnual } from '../dominio/periodo-de-prestacion.js';
 import type { LoDebidoDeLaPrestacion, LoDebidoDeUnPeriodo } from './lo-debido-de-la-prestacion.js';
+import type { LectorDeHistorialDeFiniquito } from './puertos/puertos-de-finiquito.js';
 import type { ConsultasDePagosDePrestacion } from './puertos/puertos-de-pagos-de-prestacion.js';
 
 /** Algo que decir de un pago que sí se registra: la columna a la que se refiere, su código y el texto. */
@@ -33,6 +34,8 @@ export interface DependenciasDeAvisosDePago {
   devengo: DevengoDeLaProvision;
   pagos: Pick<ConsultasDePagosDePrestacion, 'pendientesDelPeriodo'>;
   loDebido: Pick<LoDebidoDeLaPrestacion, 'ejecutar'>;
+  /** Para nombrar a quien entró después del período que se le paga. */
+  historial: Pick<LectorDeHistorialDeFiniquito, 'nombres'>;
 }
 
 /**
@@ -70,32 +73,52 @@ export class AvisosDePagoDePrestacion {
     if (debido === null) return null;
     const pendientes = await this.dependencias.pagos.pendientesDelPeriodo({ trabajadorId, prestacion, periodo });
     const anteriores = debido.yaPagado + pendientes - (pago.yaRegistrado ?? 0);
-    const mensaje = mensajeDelPago(debido, {
-      anteriores,
-      pagado: debido.yaPagado + pendientes + (pago.porRegistrar ?? 0),
-    });
+    const pagado = debido.yaPagado + pendientes + (pago.porRegistrar ?? 0);
+    const { ingresoPosterior } = debido;
+    const mensaje =
+      ingresoPosterior && pagado > 0
+        ? await this.mensajeDeIngresoPosterior(pago, ingresoPosterior)
+        : mensajeDelPago(debido, { prestacion, anteriores, pagado });
     return mensaje === null ? null : { campo: 'monto', codigo: 'pago_de_prestacion_excede_lo_debido', mensaje };
+  }
+
+  private async mensajeDeIngresoPosterior(pago: PagoParaAvisar, ingreso: string): Promise<string> {
+    const nombres = await this.dependencias.historial.nombres([pago.trabajadorId]);
+    const nombre = nombres.get(pago.trabajadorId) ?? 'La persona';
+    const prestacion = NOMBRES[pago.prestacion];
+    return `${nombre} entró el ${fechaLegible(ingreso)}, después de este período: no le corresponde ${prestacion} de él (Q0.00). Revise el período. Si trabajó antes, corrija la fecha de ingreso o la antigüedad. Si es un regalo de la empresa, use otro concepto.`;
   }
 }
 
+const NOMBRES: Record<PrestacionAnual, string> = { aguinaldo: 'aguinaldo', bono_14: 'Bono 14' };
+
 const fechaLegible = (fecha: string): string => fecha.split('-').reverse().join('/');
 
+interface CifrasDelPago {
+  prestacion: PrestacionAnual;
+  anteriores: number;
+  pagado: number;
+}
+
 /** `null` si no hay nada que decir: no pasa de lo que corresponde o, sin con qué calcularlo, es el primer pago. */
-function mensajeDelPago(debido: LoDebidoDeUnPeriodo, cifras: { anteriores: number; pagado: number }): string | null {
+function mensajeDelPago(debido: LoDebidoDeUnPeriodo, cifras: CifrasDelPago): string | null {
   const { corresponde } = debido;
   if (corresponde === null) {
     return cifras.anteriores <= 0
       ? null
       : `Ya hay pagos de este período (Q${deCentavos(cifras.anteriores)}) y no hay con qué calcular lo que corresponde, porque faltan recibos o salario. Revise que no se esté pagando dos veces.`;
   }
-  return cifras.pagado <= corresponde ? null : mensajeDeExceso({ ...debido, corresponde }, cifras.pagado);
+  return cifras.pagado <= corresponde ? null : mensajeDeExceso({ ...debido, corresponde }, cifras);
 }
 
-/** Con el período abierto, lo que pasa es un anticipo que se recupera en el finiquito; con el período cerrado, una liberalidad. */
-function mensajeDeExceso(debido: LoDebidoDeUnPeriodo & { corresponde: number }, pagado: number): string {
+/** Con el período abierto el finiquito resta hasta dejar en cero; ni entonces ni cerrado se descuenta solo el sobrante. */
+function mensajeDeExceso(
+  debido: LoDebidoDeUnPeriodo & { corresponde: number },
+  { prestacion, pagado }: CifrasDelPago,
+): string {
   const cifras = `Q${deCentavos(pagado)} de Q${deCentavos(debido.corresponde)}`;
   if (debido.abierto) {
-    return `El pago pasa de lo ganado a la fecha (${cifras}). Si la persona se va antes del ${fechaLegible(debido.finDelPeriodo)}, la diferencia es un anticipo que se descuenta en el finiquito (CT art. 99).`;
+    return `El pago pasa de lo ganado a la fecha (${cifras}). Si la persona se va antes del ${fechaLegible(debido.finDelPeriodo)}, el finiquito resta lo pagado solo hasta dejar en cero esta prestación. Lo que sobre no se descuenta solo: se avisará a quien apruebe. Guarde el recibo firmado o con huella que diga "a cuenta del ${NOMBRES[prestacion]}".`;
   }
-  return `Lo pagado pasa de lo que corresponde al período (${cifras}). Pagar de más es liberalidad de la empresa. Si su empresa paga más por pacto o contrato, ignore este aviso.`;
+  return `Lo pagado pasa de lo que corresponde al período (${cifras}). La diferencia no se descuenta sola. Si fue un error, corríjalo antes de aprobar. Si su empresa paga más por pacto, contrato o costumbre, siga adelante.`;
 }

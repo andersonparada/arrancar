@@ -12,6 +12,8 @@ export interface CambioDeCierreDto {
 export interface EstadoDelCierreDto {
   cerradoHasta: string | null;
   historial: CambioDeCierreDto[];
+  /** Solo al consultar: antes del inicio de la empresa no hay nada que cerrar. */
+  fechaDeInicio?: string | null;
 }
 
 export interface SolicitudDeCierre {

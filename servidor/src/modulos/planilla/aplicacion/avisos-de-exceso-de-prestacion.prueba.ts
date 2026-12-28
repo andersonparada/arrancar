@@ -62,6 +62,7 @@ function avisos({ pendientes, relacion = RELACION, tolerarUltimoMes = true }: Es
     pagos: { pendientesDelPeriodo: async () => pendientes },
     loDebido,
     devengo: { de: async () => null },
+    historial: { nombres: async () => new Map([[TRABAJADOR, 'Ana López']]) },
   });
 }
 
@@ -94,7 +95,8 @@ describe('aviso de pago de más de aguinaldo y Bono 14', () => {
     expect(aviso).toMatchObject({ campo: 'monto' });
     expect(aviso?.mensaje).toContain('Q3650.00 de Q1820.00');
     expect(aviso?.mensaje).toContain('30/11/2026');
-    expect(aviso?.mensaje).toContain('CT art. 99');
+    expect(aviso?.mensaje).toContain('Lo que sobre no se descuenta solo');
+    expect(aviso?.mensaje).toContain('"a cuenta del aguinaldo"');
   });
 
   it('un anticipo de Q1,000 en mayo solo avisa que es anticipo', async () => {
@@ -116,7 +118,8 @@ describe('aviso de pago de más de aguinaldo y Bono 14', () => {
     const aviso = await exceso({ pendientes: 200_000, relacion }, '2026-07-01');
 
     expect(aviso?.mensaje).toContain('Q2000.00 de Q1820.00');
-    expect(aviso?.mensaje).toContain('liberalidad');
+    expect(aviso?.mensaje).toContain('La diferencia no se descuenta sola');
+    expect(aviso?.mensaje).not.toContain('liberalidad');
   });
 
   it('un pago de noviembre se compara con el período completo si se tolera, y con lo ganado a la fecha si no', async () => {
@@ -125,6 +128,15 @@ describe('aviso de pago de más de aguinaldo y Bono 14', () => {
     const aviso = await exceso({ pendientes: 365_000, tolerarUltimoMes: false }, '2026-11-25');
 
     expect(aviso?.mensaje).toContain('Q3650.00 de Q3600.00');
+  });
+
+  it('un solo pago de un período anterior al ingreso ya avisa: corresponde Q0.00', async () => {
+    const relacion = { ...RELACION, antiguedadDesde: '2027-01-05' };
+
+    const aviso = await exceso({ pendientes: 100_000, relacion }, '2027-01-20');
+
+    expect(aviso?.mensaje).toContain('Ana López entró el 05/01/2027, después de este período');
+    expect(aviso?.mensaje).toContain('no le corresponde aguinaldo de él (Q0.00)');
   });
 
   it('solo se tolera el redondeo a centavos: un centavo de más avisa', async () => {

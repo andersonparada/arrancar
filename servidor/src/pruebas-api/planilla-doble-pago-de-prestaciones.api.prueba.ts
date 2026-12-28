@@ -86,13 +86,13 @@ describe('primero el finiquito y después el pago a mano', () => {
     otra = await complementariaConBono(contabilidad, { originalId: escena.ultimaOrdinaria, monto: '10.00' });
   });
 
-  it('la revisión dice a quién se le paga de más, sin cifras', async () => {
+  it('la revisión dice a quién se le paga de más, con las cifras a quien ve montos', async () => {
     const revision = await contabilidad.cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${otra}/revision`);
     expect(revision.cuerpo.exigeMotivoPrestacionDeMas).toBe(true);
     expect(revision.cuerpo.prestacionesDeMas).toEqual([
       expect.objectContaining({ prestacion: 'bono_14', periodo: '2025-07-01' }),
     ]);
-    expect(revision.cuerpo.prestacionesDeMas[0]).not.toHaveProperty('pagado');
+    expect(revision.cuerpo.prestacionesDeMas[0]).toMatchObject({ deComputo: false, pagado: expect.any(String) });
   });
 
   it('aprobar pide el motivo y con él queda en la auditoría', async () => {

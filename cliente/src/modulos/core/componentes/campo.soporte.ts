@@ -41,7 +41,13 @@ function campoFalso(etiqueta: string): CampoFalso {
   };
 }
 
-const EVENTOS: Record<string, string> = { onInput: 'input', onFocus: 'focus', onBlur: 'blur', onSubmit: 'submit' };
+const EVENTOS: Record<string, string> = {
+  onInput: 'input',
+  onFocus: 'focus',
+  onBlur: 'blur',
+  onSubmit: 'submit',
+  onClick: 'click',
+};
 
 /** Las propiedades que las pruebas miran después. */
 const PROPIEDADES: Record<string, (nodo: CampoFalso, valor: unknown) => void> = {

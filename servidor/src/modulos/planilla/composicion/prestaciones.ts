@@ -35,6 +35,7 @@ export function avisosDePagoDePrestacion(planillas: RepositorioDePlanillasDrizzl
   return new AvisosDePagoDePrestacion({
     pagos: new ConsultasDePagosDePrestacionDrizzle(),
     loDebido: loDebidoDeLaPrestacion(),
+    historial: new LectorDeHistorialDeFiniquitoDrizzle(),
     devengo: new DevengoDeLaProvisionDePlanillas(planillas, new ModulosActivosDeLaCuentaEnRegistro()),
   });
 }

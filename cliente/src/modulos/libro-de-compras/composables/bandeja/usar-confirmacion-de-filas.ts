@@ -5,7 +5,7 @@ import { confirmarPorTandas, textoDelAvance, type CorteDeTandas } from './confir
 import { comprobarLaTandaCortada } from './comprobar-la-tanda-cortada';
 import { MAXIMO_POR_CONFIRMACION, resumenDeLaSeleccion } from './datos-de-la-bandeja';
 import { datosFiscalesContestadosPorNit, separarResultados } from './datos-de-la-confirmacion';
-import { proveedoresNuevosParaEnviar } from './datos-de-proveedores-nuevos';
+import { proveedoresDeLasFilas, proveedoresNuevosParaEnviar } from './datos-de-proveedores-nuevos';
 import { usarVistaPreviaDeFilas } from './usar-vista-previa-de-filas';
 
 /** Lo que pasó al confirmar: lo registrado, lo que quedó pendiente con su error y, si el envío se cortó, dónde. */
@@ -41,12 +41,16 @@ const registradasEn = ({ registradas, corte }: ResultadoDeLaConfirmacion): strin
 ];
 
 /** Envía lo que la vista previa aceptó en tandas de 100, con lo contestado y lo escrito de los proveedores nuevos. */
-function enviarLoAceptado({ previa }: Ventana, alAvanzar: (texto: string) => void) {
+function enviarLoAceptado({ filas, previa }: Ventana, alAvanzar: (texto: string) => void) {
   const ids = previa.listas.value.map(({ id }) => id);
   const proveedoresNuevos = proveedoresNuevosParaEnviar(previa.proveedoresNuevos.edicion.value);
   const datosFiscalesPorProveedor = datosFiscalesContestadosPorNit(previa.respuestas.value);
-  const enviarTanda = async (lote: string[]) =>
-    (await apiDteRecibidos.confirmar({ ids: lote, datosFiscalesPorProveedor, proveedoresNuevos })).resultados;
+  const enviarTanda = async (lote: string[]) => {
+    const deLaTanda = filas.value.filter(({ id }) => lote.includes(id));
+    const pedido = { ids: lote, datosFiscalesPorProveedor };
+    const nuevos = proveedoresDeLasFilas(proveedoresNuevos, deLaTanda);
+    return (await apiDteRecibidos.confirmar({ ...pedido, proveedoresNuevos: nuevos })).resultados;
+  };
   return confirmarPorTandas(ids, enviarTanda, (avance) => alAvanzar(textoDelAvance(avance)));
 }
 

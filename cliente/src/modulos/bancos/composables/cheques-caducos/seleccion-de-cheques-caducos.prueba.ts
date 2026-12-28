@@ -138,3 +138,14 @@ describe('lo que la anulación en lote hace con los cheques de otros módulos', 
     expect(avisosDeModulosDelLote(lista, ['d'])).toEqual([]);
   });
 });
+
+describe('lo que cabe en una anulación', () => {
+  const muchos = Array.from({ length: 250 }, (_, i) => ({ chequeId: `c${i}`, puedeAnular: true }) as never);
+
+  it('«marcar todos» y marcar de uno en uno no pasan de 200', () => {
+    const todos = seleccionDeTodos(muchos, true);
+    expect(todos).toHaveLength(200);
+    expect(estanTodosMarcados(muchos, todos)).toBe(true);
+    expect(conCheque(todos, 'c240', true)).toHaveLength(200);
+  });
+});

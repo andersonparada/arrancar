@@ -39,7 +39,9 @@ describe('el cierre de Ganadería por API', () => {
     const cerrado = await cuenta.propietario.post(`${RUTA}/cerrar`, { fecha: '2026-06-30' });
     const reabierto = await cuenta.propietario.post(`${RUTA}/reabrir`, { fecha: '2026-03-31', motivo: MOTIVO });
 
-    expect(inicial.cuerpo).toEqual({ cerradoHasta: null, historial: [] });
+    expect(inicial.cuerpo).toMatchObject({ cerradoHasta: null, historial: [] });
+    // La pantalla no sugiere cerrar antes de esta fecha.
+    expect(inicial.cuerpo).toHaveProperty('fechaDeInicio');
     expect(cerrado.cuerpo.cerradoHasta).toBe('2026-06-30');
     expect(reabierto.cuerpo).toMatchObject({
       cerradoHasta: '2026-03-31',

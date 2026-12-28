@@ -16,13 +16,21 @@ import type {
 /** Un período del que, con esta planilla, se pasa de lo que corresponde (centavos). */
 export interface PrestacionDeMas {
   trabajadorId: string;
+  relacionId: string;
   nombre: string;
   prestacion: PagoDeUnPeriodo['prestacion'];
   periodo: string;
   /** `null` si no hay de dónde calcularlo y ya había pagos del período. */
   corresponde: number | null;
   pagado: number;
+  /** El exceso lo dice el cómputo del finiquito: ya estaba pagado y ninguna línea lo señala, así que no se descontó. */
+  deComputo: boolean;
+  /** Desde cuándo cuenta su antigüedad, solo si el período terminó antes (corresponde Q0). */
+  ingreso?: string;
 }
+
+/** Un exceso antes de ponerle el nombre de la persona. */
+type Exceso = Omit<PrestacionDeMas, 'nombre'>;
 
 export interface DependenciasDePrestacionesDeMas {
   prestaciones: Pick<PrestacionesDeLaPlanilla, 'computos' | 'lineas' | 'recibosPropios'>;
@@ -48,26 +56,25 @@ export class PrestacionesDeMas {
 
   async de(operador: Operador, planilla: Readonly<PropiedadesDePlanilla>): Promise<PrestacionDeMas[]> {
     const { prestaciones, historial } = this.dependencias;
-    const planillaId = planilla.id.valor;
-    const lineas = await prestaciones.lineas(planillaId);
-    if (lineas.length === 0) return [];
-    const computos = await prestaciones.computos(planillaId);
+    const lineas = await prestaciones.lineas(planilla.id.valor);
+    const computos = await prestaciones.computos(planilla.id.valor);
     const pagos = pagosPorRevisar(await this.conQuienLasResta(lineas, computos));
+    const porLineas = await this.deLasLineas({ operador, planilla, computos }, pagos);
+    const excesos = [...porLineas, ...sinDescontar(computos, porLineas)];
+    if (excesos.length === 0) return [];
+    const nombres = await historial.nombres(excesos.map(({ trabajadorId }) => trabajadorId));
+    return excesos.map((exceso) => ({ ...exceso, nombre: nombres.get(exceso.trabajadorId) ?? 'una persona' }));
+  }
+
+  private async deLasLineas(datos: Omit<Contexto, 'recibos'>, pagos: PagoDeUnPeriodo[]): Promise<Exceso[]> {
     if (pagos.length === 0) return [];
-    const contexto = {
-      operador,
-      planilla,
-      computos,
-      recibos: await prestaciones.recibosPropios(planillaId),
-    };
-    const nombres = await historial.nombres(pagos.map(({ trabajadorId }) => trabajadorId));
-    const resultado: PrestacionDeMas[] = [];
+    const recibos = await this.dependencias.prestaciones.recibosPropios(datos.planilla.id.valor);
+    const resultado: Exceso[] = [];
     for (const pago of pagos) {
-      const medido = await this.medir(contexto, pago);
+      const medido = await this.medir({ ...datos, recibos }, pago);
       if (medido === null || (medido.corresponde !== null && medido.pagado <= medido.corresponde)) continue;
-      const { trabajadorId, prestacion, periodo } = pago;
-      const nombre = nombres.get(trabajadorId) ?? 'una persona';
-      resultado.push({ trabajadorId, nombre, prestacion, periodo, ...medido });
+      const { trabajadorId, relacionId, prestacion, periodo } = pago;
+      resultado.push({ trabajadorId, relacionId, prestacion, periodo, deComputo: false, ...medido });
     }
     return resultado;
   }
@@ -106,6 +113,26 @@ export class PrestacionesDeMas {
       recibosPropios: contexto.recibos.get(pago.trabajadorId) ?? [],
     });
     if (debido === null || (debido.corresponde === null && debido.yaPagado === 0)) return null;
-    return { corresponde: debido.corresponde, pagado: debido.yaPagado + pago.monto };
+    const { corresponde, yaPagado, ingresoPosterior: ingreso } = debido;
+    return { corresponde, pagado: yaPagado + pago.monto, ...(ingreso && { ingreso }) };
   }
 }
+
+type Periodo = Pick<PagoDeUnPeriodo, 'relacionId' | 'prestacion' | 'periodo'>;
+
+const elMismo = (uno: Periodo, otro: Periodo): boolean =>
+  uno.relacionId === otro.relacionId && uno.prestacion === otro.prestacion && uno.periodo === otro.periodo;
+
+/**
+ * Los cómputos con más pagado que calculado que ninguna línea señaló: el finiquito dio Q0 de ese período, así que no tiene
+ * línea, pero la diferencia existe y no se descontó.
+ */
+const sinDescontar = (computos: ComputoDePrestacion[], senalados: Exceso[]): Exceso[] =>
+  computos
+    .filter((computo) => computo.yaPagado > computo.calculado && !senalados.some((e) => elMismo(e, computo)))
+    .map(({ calculado, yaPagado, ...computo }) => ({
+      ...computo,
+      corresponde: calculado,
+      pagado: yaPagado,
+      deComputo: true,
+    }));

@@ -29,7 +29,9 @@ export function usarCierreSugerido() {
   );
   // Si la consulta falló no se sabe hasta cuándo está cerrado: no se sugiere nada.
   const sugerido = computed(() =>
-    carga.fallo.value ? null : cierreSugerido(fechaDeHoy(), carga.datos.value.cerradoHasta),
+    carga.fallo.value
+      ? null
+      : cierreSugerido(fechaDeHoy(), carga.datos.value.cerradoHasta, carga.datos.value.fechaDeInicio),
   );
 
   async function cerrar(): Promise<void> {
@@ -37,7 +39,7 @@ export function usarCierreSugerido() {
     const avisos = usarAvisos();
     if (!fecha || !(await confirmarCierre(fecha))) return;
     try {
-      carga.datos.value = await apiCierre.cerrar(fecha);
+      carga.datos.value = { ...carga.datos.value, ...(await apiCierre.cerrar(fecha)) };
       avisos.exito(`Ganadería quedó cerrada al ${formatearFecha(fecha)}.`);
     } catch (error) {
       avisos.error(error instanceof Error ? error.message : 'No se pudo cerrar Ganadería.');

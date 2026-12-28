@@ -7,12 +7,12 @@ export function fechaDeHoy(ahora: Date = new Date()): string {
 /**
  * La fecha de cierre que conviene proponer: el último 30-06 o 31-12 que ya pasó (desde el día siguiente) y que es
  * posterior al cierre vigente. Es solo una sugerencia: el servidor decide si el cierre procede.
- * @returns `null` si el último corte ya está cerrado.
+ * @returns `null` si el último corte ya está cerrado o es anterior al inicio de la empresa (no hay qué cerrar).
  */
-export function cierreSugerido(hoy: string, cerradoHasta: string | null): string | null {
+export function cierreSugerido(hoy: string, cerradoHasta: string | null, fechaDeInicio?: string | null): string | null {
   const anio = Number(hoy.slice(0, 4));
   const cortes = [`${anio}-12-31`, `${anio}-06-30`, `${anio - 1}-12-31`];
   const ultimo = cortes.find((corte) => corte < hoy);
-  if (!ultimo) return null;
+  if (!ultimo || (fechaDeInicio && ultimo < fechaDeInicio)) return null;
   return cerradoHasta && cerradoHasta >= ultimo ? null : ultimo;
 }

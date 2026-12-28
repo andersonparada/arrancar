@@ -33,6 +33,13 @@ export interface PrestacionDeMas {
   periodo: string;
   /** No hay con qué calcular lo que corresponde y ya había pagos del período. */
   sinCalculo?: boolean;
+  /** Lo dice el cómputo del finiquito: la diferencia no se descontó. */
+  deComputo?: boolean;
+  /** La antigüedad de la persona es posterior al período. */
+  ingreso?: string;
+  /** Las cifras llegan solo a quien ve montos. */
+  corresponde?: string | null;
+  pagado?: string;
 }
 
 /** Lo que se dice de una planilla calculada antes de aprobarla. */

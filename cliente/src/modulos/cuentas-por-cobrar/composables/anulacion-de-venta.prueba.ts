@@ -2,7 +2,12 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DatosParaAnularVenta } from '../servicios/ventas.api';
 import { referenciaDeAceptacion } from './aceptacion-de-devolucion';
-import { aceptacionDeLaVenta, destinoDeLosPagos, razonParaNoAnularLaVenta } from './anulacion-de-venta';
+import {
+  aceptacionDeLaVenta,
+  destinoDeLosPagos,
+  devolucionEscrita,
+  razonParaNoAnularLaVenta,
+} from './anulacion-de-venta';
 
 const datos: DatosParaAnularVenta = {
   delPasado: true,
@@ -70,5 +75,28 @@ describe('antes de anular una venta', () => {
     const pedida = aceptacionDeLaVenta(datos, { id: 'v1', cajaId: 'c1' })!;
     expect(referenciaDeAceptacion(pedida)).toBe('t1|v1|m1:1000,m2:500');
     expect(aceptacionDeLaVenta({ ...datos, responsable: null }, { id: 'v1', cajaId: 'c1' })).toBeNull();
+  });
+});
+
+describe('lo que se manda de la devolución al anular', () => {
+  const escrito = { referencia: ' V-1 ', recibio: 'N'.repeat(150), partes: [] };
+
+  it('con caja de turnos no viaja quién recibió: su campo no se muestra', () => {
+    expect(Object.keys(devolucionEscrita({ ...escrito, sinCaja: false }))).toEqual(['referencia']);
+  });
+
+  it('en la venta sin caja viaja solo si algo se devolvió', () => {
+    const conDinero = devolucionEscrita({
+      ...escrito,
+      sinCaja: true,
+      partes: [{ pagoId: 'p', devueltoCon: 'efectivo' }],
+    });
+    expect(Object.keys(conDinero)).toEqual(['referencia', 'recibio', 'partes']);
+    const sinCobro = devolucionEscrita({
+      ...escrito,
+      sinCaja: true,
+      partes: [{ pagoId: 'p', devueltoCon: 'no_se_cobro' }],
+    });
+    expect(Object.keys(sinCobro)).toEqual(['referencia', 'partes']);
   });
 });

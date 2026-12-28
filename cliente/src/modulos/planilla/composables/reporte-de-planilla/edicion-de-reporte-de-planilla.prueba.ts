@@ -11,6 +11,7 @@ import {
   ordenarPlanillas,
   planillaDeLaDireccion,
   puedeImprimirRecibos,
+  seImprimenRecibosEnLaFicha,
 } from './edicion-de-reporte-de-planilla';
 
 const columna = (codigo: string, tipo: ColumnaDelReporte['tipo']): ColumnaDelReporte => ({
@@ -123,5 +124,23 @@ describe('permisosQueFaltanDelReporte', () => {
   it('nombra los dos cuando faltan los dos, y nada si no falta ninguno', () => {
     expect(permisosQueFaltanDelReporte(() => false)).toContain('«Ver montos de la planilla» y «Ver reportes');
     expect(permisosQueFaltanDelReporte(() => true)).toBeNull();
+  });
+});
+
+describe('«Imprimir recibos» en la ficha de la planilla', () => {
+  const conTodo = () => true;
+
+  it('sale con la planilla aprobada o pagada, no antes ni anulada', () => {
+    expect(seImprimenRecibosEnLaFicha('aprobada', conTodo)).toBe(true);
+    expect(seImprimenRecibosEnLaFicha('pagada', conTodo)).toBe(true);
+    for (const estado of ['borrador', 'calculada', 'anulada'] as const) {
+      expect(seImprimenRecibosEnLaFicha(estado, conTodo)).toBe(false);
+    }
+  });
+
+  it('pide los permisos del reporte', () => {
+    for (const falta of ['planilla.montos.ver', 'planilla.reportes.ver', 'planilla.planillas.ver']) {
+      expect(seImprimenRecibosEnLaFicha('pagada', (permiso) => permiso !== falta)).toBe(false);
+    }
   });
 });

@@ -74,6 +74,18 @@ export function avisoDeImpresion(estado: EstadoDePlanilla): string | null {
 /** Los recibos solo se piden si la planilla no está anulada. */
 export const puedeImprimirRecibos = (estado: EstadoDePlanilla): boolean => estado !== 'anulada';
 
+/**
+ * El botón de la ficha: el recibo se firma al pagar, así que sale con la planilla aprobada o pagada, y pide los mismos
+ * permisos que el de Reportes.
+ */
+export const seImprimenRecibosEnLaFicha = (
+  estado: EstadoDePlanilla | undefined,
+  puede: (permiso: string) => boolean,
+): boolean =>
+  (estado === 'aprobada' || estado === 'pagada') &&
+  permisosQueFaltanDelReporte(puede) === null &&
+  puede('planilla.planillas.ver');
+
 const MENSAJES_DE_IMPRESION: Record<string, string> = {
   demasiados_impresos_de_planilla: 'Se pidieron demasiados impresos seguidos. Espere un minuto y vuelva a intentarlo.',
   montos_sin_permiso: 'No tiene permiso para ver los montos de la planilla, así que no puede imprimirla.',

@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import type { RevisionDeLaPlanillaDto } from '../../dto/revision-de-la-planilla.dto.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
@@ -9,7 +10,7 @@ export class VerRevisionDeLaPlanilla {
   constructor(private readonly dependencias: DependenciasDeCalculo) {}
 
   /** Solo consulta. @throws RecursoNoEncontrado si no ve la planilla. */
-  ejecutar(operador: Operador, planillaId: string): Promise<RevisionDeLaPlanillaDto> {
+  ejecutar(operador: Operador, planillaId: string, vista: { verMontos: boolean }): Promise<RevisionDeLaPlanillaDto> {
     const { unidadDeTrabajo, planillas, politicas, revision, aprobacion } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const planilla = (await planillaExistente(planillas, planillaId)).instantanea();
@@ -21,22 +22,23 @@ export class VerRevisionDeLaPlanilla {
         personasSinIgss: await personasSinIgssDe(this.dependencias, planilla),
         exigeMotivoSinIgss: politica.exigirMotivoSinIgss,
         localidadesSinDepartamento: await aprobacion.localidadesSinDepartamento(planillaId),
-        prestacionesDeMas: await this.prestacionesDeMas(operador, planilla),
+        prestacionesDeMas: await this.prestacionesDeMas(operador, planilla, vista.verMontos),
         exigeMotivoPrestacionDeMas: politica.exigirMotivoPrestacionDeMas,
       };
     });
   }
 
-  /** Sin cifras: esta consulta no pide ver montos. Solo de una planilla por aprobar. */
-  private async prestacionesDeMas(operador: Operador, planilla: Readonly<PropiedadesDePlanilla>) {
+  /** Las cifras, solo a quien ve montos. Solo de una planilla por aprobar. */
+  private async prestacionesDeMas(operador: Operador, planilla: Readonly<PropiedadesDePlanilla>, verMontos: boolean) {
     if (planilla.estado !== 'calculada') return [];
     const excesos = await this.dependencias.prestacionesDeMas.de(operador, planilla);
-    return excesos.map(({ trabajadorId, nombre, prestacion, periodo, corresponde }) => ({
-      trabajadorId,
-      nombre,
-      prestacion,
-      periodo,
+    return excesos.map(({ relacionId: _, corresponde, pagado, ...exceso }) => ({
+      ...exceso,
       sinCalculo: corresponde === null,
+      ...(verMontos && {
+        corresponde: corresponde === null ? null : deCentavos(corresponde),
+        pagado: deCentavos(pagado),
+      }),
     }));
   }
 }

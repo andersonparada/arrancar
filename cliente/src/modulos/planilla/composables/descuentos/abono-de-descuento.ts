@@ -135,7 +135,11 @@ export const datosDelAbono = (edicion: EdicionDeAbono): DatosDeAbono => ({
   fecha: textoONulo(edicion.fecha),
   motivo: edicion.motivo.trim(),
   ...(edicion.porDeposito
-    ? { cuentaBancariaId: edicion.cuentaBancariaId ?? '', referencia: textoONulo(edicion.referencia) }
+    ? {
+        cuentaBancariaId: edicion.cuentaBancariaId ?? '',
+        // Sin boleta la llave no viaja: el servidor no admite nulo.
+        ...(edicion.referencia.trim() && { referencia: edicion.referencia.trim() }),
+      }
     : { recibidoPor: edicion.recibidoPor.trim() }),
 });
 

@@ -35,6 +35,8 @@ export interface LoDebidoDeUnPeriodo {
   abierto: boolean;
   /** El último día del período de la prestación. */
   finDelPeriodo: string;
+  /** La fecha de su antigüedad, solo si es posterior al período: entonces corresponde Q0. */
+  ingresoPosterior?: string;
 }
 
 /** Lo que se pide: la persona, el período y la fecha del pago que se compara. */
@@ -90,8 +92,8 @@ export class LoDebidoDeLaPrestacion {
   }
 
   /**
-   * La relación empezó después del período y ninguna otra lo toca: no hay qué calcular (ni cifras que leer), pero lo ya
-   * pagado de él se sigue viendo.
+   * La relación empezó después del período y ninguna otra lo toca: corresponde Q0 (no hay cifras que leer) y lo ya pagado
+   * de él se sigue viendo.
    */
   private async soloLoPagado(
     relacion: RelacionParaLoDebido,
@@ -102,7 +104,8 @@ export class LoDebidoDeLaPrestacion {
     const yaPagado = historialDeLaCadena(historial ?? SIN_HISTORIAL, relacion)
       .pagos.filter((pago) => pago.prestacion === prestacion && pago.periodo === periodo)
       .reduce((suma, { monto }) => suma + monto, 0);
-    return { corresponde: null, yaPagado, abierto: false, finDelPeriodo };
+    const ingresoPosterior = relacion.antiguedadDesde;
+    return { corresponde: 0, yaPagado, abierto: false, finDelPeriodo, ingresoPosterior };
   }
 
   private async entrada(
