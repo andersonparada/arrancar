@@ -62,6 +62,7 @@ export class ConsultasComprasDrizzle implements ConsultasCompras {
       .where(condiciones(filtro))
       .orderBy(desc(compras.fecha), desc(compras.anioDeNumero), desc(compras.numero))
       .limit(filtro.limite ?? 500);
+    if (filtro.sinFactura) return filas.map((fila) => aDto(fila, 0));
     const resultado: CompraDto[] = [];
     for (const fila of filas) resultado.push(aDto(fila, await this.contarLineas(fila.id)));
     return resultado;

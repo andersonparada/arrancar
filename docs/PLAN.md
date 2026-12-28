@@ -8924,5 +8924,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — RECORRIDO-8 (recorrido de la finca en celular).** Corregidos los 14 hallazgos sin migraciones, permisos
   ni rutas: compras de ganado sin factura ligada en Pendientes y en la revisión del mes, primera planilla desde el día
   anotado más antiguo, cliente nuevo al cobrar, textos y avisos, y tarea mensual del ganado en la hoja de la finca. El
-  aviso del alta ya marcado se ve solo en Inicio (falta que `seguridad` lo confirme). Detalle y dictámenes en
+  aviso del alta ya marcado se ve solo en Inicio (`seguridad` lo confirmó). Detalle y dictámenes en
   `docs/modulos/planes-2026-12-26/restos/RECORRIDO-FINCA-8.md`.

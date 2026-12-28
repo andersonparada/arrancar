@@ -13,13 +13,14 @@ decisiones e investigación con Opus).
 - **Entró en s72:** PL-20a (saldos de enero y suspensiones), PL-20b (contra el doble pago de aguinaldo y Bono 14), PRECIO-VENTA-2 y el arreglo de la
   venta doble con crédito. Planilla `0188`, Ventas `0049`.
 - **Unido en `union-c`, sin publicar:** el recorrido de la finca en celular, del alta a la venta de una res (textos, hoja de alta con Ganadería).
-- **En marcha:** RECORRIDO-8, los 14 hallazgos de `planes-2026-12-26/restos/RECORRIDO-FINCA-8.md` (`finca-recorrido-8.js`, `t_rec8`).
-- **Después:** unirlo, suite s73 y publicar; otro recorrido con lo no probado (pagar planilla, segunda semana, cosecha y venta de papaya, milpa y
-  tabaco); PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
+- **También unido, sin publicar:** RECORRIDO-8, los 14 hallazgos de `planes-2026-12-26/restos/RECORRIDO-FINCA-8.md`.
+- **En marcha:** el recorrido 9 de la finca (`t_recorrido9`, puertos 3199 y 5199): pagar la planilla, segunda semana, finiquito, y cosecha y venta de
+  papaya, milpa y tabaco, con los roles Oficina, Caporal y Contador.
+- **Después:** unirlo, suite s73 y publicar; PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) antes de mostrarla.
-- **Primer cliente (finca):** 25 de 28 trabajos publicados; RECORRIDO-8 en marcha; 2 dependen del dueño (servidor y celular real).
+- **Primer cliente (finca):** 25 de 28 trabajos publicados; RECORRIDO-8, terminado, va en s73; 2 dependen del dueño (servidor y celular real).
 
 ## Estado para retomar (se actualiza en cada unión a `main`)
 

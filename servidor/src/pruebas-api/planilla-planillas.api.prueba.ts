@@ -61,6 +61,8 @@ describe('crear planillas por API', () => {
       fechaDePago: semana(1).hasta,
       mesDeSeguridadSocial: '2026-03-01',
       inicioDeLaEmpresa: null,
+      primeraDelGrupo: false,
+      primerDiaAnotado: null,
     });
     expect(segunda.estado).toBe(201);
     expect(segunda.cuerpo).toMatchObject({

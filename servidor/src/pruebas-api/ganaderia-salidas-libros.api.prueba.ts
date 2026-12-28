@@ -18,9 +18,11 @@ import {
 } from './soporte/escenario-de-ventas.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
+import { avisadasEnElCierre } from './soporte/avisos-del-cierre-del-mes.js';
 
 const VENTAS = '/api/ganaderia/ventas';
 const COMPRAS = '/api/ganaderia/compras';
+const MARZO = { desde: '2026-03-01', hasta: '2026-03-31' };
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 let finca: string;
@@ -239,10 +241,12 @@ describe('compra de ganado ligada al Libro de compras', () => {
     const { documentoId, lineaId } = await documentoDeCompra();
     const sinFactura = async () => JSON.stringify((await cuenta.propietario.get(`${COMPRAS}?sinFactura=true`)).cuerpo);
     expect(await sinFactura()).toContain(compraId);
+    const antes = await avisadasEnElCierre(cuenta, MARZO);
     const ligada = await cuenta.propietario.post(`${COMPRAS}/${compraId}/lineas`, {
       lineas: [{ lineaDeDocumentoId: lineaId, documentoDeCompraId: documentoId }],
     });
     expect(await sinFactura()).not.toContain(compraId);
+    expect(await avisadasEnElCierre(cuenta, MARZO)).toBe(antes - 1);
     const rechazo = await contable.post(`${RUTA_DOCUMENTOS}/${documentoId}/anular`, ANULACION);
 
     expect(ligada.estado, JSON.stringify(ligada.cuerpo)).toBe(200);

@@ -18,7 +18,7 @@ function armar(activos: string[], inicio: string | null = '2027-01-01') {
     consultas: {
       listar: async (filtro: FiltroDeCompras) => {
         filtros.push(filtro);
-        return [{ fecha: '2027-01-05' }, { fecha: '2027-02-02' }] as CompraDto[];
+        return [{ fecha: '2027-01-05' }] as CompraDto[];
       },
     },
     inicioContable: { fecha: async () => inicio },
@@ -37,10 +37,23 @@ describe('compras de ganado sin factura ligada', () => {
     expect(filtros).toEqual([{ sinFactura: true, estado: 'vigente', desde: '2027-01-01', hasta: '2027-02-09' }]);
   });
 
+  it('un mes en curso o anterior al inicio de la contabilidad acorta las fechas, no las amplía', async () => {
+    const { listar, filtros } = armar([], '2027-01-15');
+
+    await listar.ejecutar(operador, { sinFactura: true, ...mes });
+    await listar.ejecutar(operador, { sinFactura: true, desde: '2027-02-01', hasta: '2027-02-28' });
+
+    expect(filtros.map(({ desde, hasta }) => [desde, hasta])).toEqual([
+      ['2027-01-15', '2027-01-31'],
+      ['2027-02-01', '2027-02-09'],
+    ]);
+  });
+
   it('en la revisión del mes avisa cuántas son de ese mes', async () => {
-    const { aviso } = armar(['libro-de-compras']);
+    const { aviso, filtros } = armar(['libro-de-compras']);
 
     expect(await aviso.ejecutar(operador, mes)).toMatchObject([{ cantidad: 1, montoCentavos: null }]);
+    expect(filtros).toMatchObject([mes]);
   });
 
   it('sin Libro de compras no responde', async () => {

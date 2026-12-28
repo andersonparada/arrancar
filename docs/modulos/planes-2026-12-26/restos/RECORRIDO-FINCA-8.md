@@ -16,7 +16,7 @@ Del alta a la venta de una res, con inicio el 1 de diciembre de 2026. Nada impid
 | 10 | Baja | El recibo dice «Falta su DPI o su fecha de nacimiento», sin decir cuál | Corregido (las planillas ya calculadas conservan el texto general) |
 | 11 | Baja | Una fecha de inicio futura se acepta sin avisar que hasta entonces no se opera | Corregido |
 | 12 | Baja | Cambiar la contraseña temporal manda a iniciar sesión sin explicar nada | Corregido |
-| 13 | Baja | «Terminó el alta…» sigue en todas las pantallas después de «Entendido» | Corregido; falta que `seguridad` lo confirme |
+| 13 | Baja | «Terminó el alta…» sigue en todas las pantallas después de «Entendido» | Corregido; `seguridad` lo confirmó |
 | 14 | Cosmética | «3 Cerda» | Corregido |
 
 **Sin probar:** pagar la planilla, una segunda semana, finiquito; factura ligada a la compra de ganado; cosecha y venta de papaya, milpa o tabaco;

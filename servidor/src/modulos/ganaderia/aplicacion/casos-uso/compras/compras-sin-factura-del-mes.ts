@@ -20,8 +20,12 @@ export class ComprasSinFacturaDelMes {
     { desde, hasta }: { desde: string; hasta: string },
   ): Promise<AvisoDeCierreDeModulo[] | null> {
     if (!(await this.modulos.activosPara(operador.cuentaId)).has('libro-de-compras')) return null;
-    const pendientes = await this.compras.ejecutar(operador, { sinFactura: true, limite: 5000 });
-    const cantidad = pendientes.filter(({ fecha }) => fecha >= desde && fecha <= hasta).length;
+    const { length: cantidad } = await this.compras.ejecutar(operador, {
+      sinFactura: true,
+      desde,
+      hasta,
+      limite: 5000,
+    });
     return [{ codigo: 'compras_de_ganado_sin_factura', etiqueta: ETIQUETA, cantidad, montoCentavos: null }];
   }
 }
