@@ -23,14 +23,24 @@ export class HojaDelCertificado {
     const { pincel, datos } = this;
     pincel.documento.addPage();
     const { empresa, certificado } = datos;
-    pincel.texto(empresa.nombre, { x: MARGEN, y: MARGEN, ancho: 330 }, { tamano: 12, negrita: true, maximo: 100 });
-    pincel.texto(`NIT: ${empresa.nit ?? 'sin NIT'}`, { x: MARGEN, y: MARGEN + 16, ancho: 330 }, { tamano: 8 });
-    pincel.linea({ x: MARGEN, y: MARGEN + 36 }, ANCHO, 1);
-    pincel.texto('CERTIFICADO DE TRABAJO', { x: MARGEN, y: MARGEN + 56, ancho: ANCHO }, { tamano: 14, negrita: true });
-    this.y = MARGEN + 90;
+    const extra = this.empresa(empresa);
+    pincel.linea({ x: MARGEN, y: MARGEN + 36 + extra }, ANCHO, 1);
+    const titulo = { x: MARGEN, y: MARGEN + 56 + extra, ancho: ANCHO };
+    pincel.texto('CERTIFICADO DE TRABAJO', titulo, { tamano: 14, negrita: true });
+    this.y = MARGEN + 90 + extra;
     for (const fila of certificado.filas) this.fila(fila.rotulo, fila.valor);
     for (const pedido of certificado.pedidos) this.pedido(pedido.rotulo, pedido.lineas);
     this.cierre();
+  }
+
+  /** El nombre entero del patrono y su NIT; devuelve lo que el nombre bajó por ocupar más de un renglón. */
+  private empresa({ nombre, nit }: DatosDelPdfDeCertificado['empresa']): number {
+    const estilo = { tamano: 12, negrita: true };
+    const renglones = this.pincel.parrafo(nombre, ANCHO, estilo);
+    escribirRenglones(this.pincel, renglones, { x: MARGEN, y: MARGEN, ancho: ANCHO, estilo, paso: 15 });
+    const extra = 15 * (renglones.length - 1);
+    this.pincel.texto(`NIT: ${nit ?? 'sin NIT'}`, { x: MARGEN, y: MARGEN + 16 + extra, ancho: 330 }, { tamano: 8 });
+    return extra;
   }
 
   private cierre(): void {

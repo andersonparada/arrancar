@@ -22,8 +22,10 @@ decisiones e investigación con Opus).
   `docs/modulos/planes-2026-12-28/GOCE-DE-VACACIONES.md`. Va antes del primer goce. Mientras tanto, los goces no se pagan como monto en «Vacaciones
   gozadas». GOCE-2, después de arrancar. **GOCE-1a aprobado; GOCE-1b,
   con dos formas raras de sueldo por cerrar, y GOCE-1c siguen en `goce-1-b.js`** (ramas `worktree-wf_c8859672-8b7-1` y `-7`).
-- **QA-10** (`planes-2026-12-28/QA-10.md`): lo de RECORRIDO-9, ENERO y GOCE-0 visto en el navegador. La constancia de liquidación sale cortada; se
-  corrige en `constancia-legible.js` (`t_qa10`). Antes del primer finiquito.
+- **QA-10 unido en `union-c`, sin publicar** (`planes-2026-12-28/QA-10.md`): la constancia de liquidación sale entera y con palabras sencillas
+  (versión 4; migración `0193` de Planilla: **las de GOCE-1 usan también desde la `0193` y hay que renumerarlas al unir**).
+- **SUSP-1, después de GOCE-1b** (`planes-2026-12-28/ASUETO-EN-SUSPENSION.md`): el asueto dentro de una suspensión del IGSS no se paga aparte, y a
+  jornal falta pagar el primer día de la incapacidad.
 - **Después:** PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de

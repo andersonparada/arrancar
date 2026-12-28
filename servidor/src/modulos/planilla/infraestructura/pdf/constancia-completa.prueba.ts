@@ -118,7 +118,10 @@ describe('el certificado de trabajo entrega enteras las frases largas (QA-10)', 
       { conducta, causa: true },
     );
     const pdf = await new GeneradorPdfkitDeCertificado().generar({
-      empresa: { nombre: 'Finca', nit: null },
+      empresa: {
+        nombre: 'Sociedad Agropecuaria y Forestal La Esperanza de las Tres Ceibas del Pacífico, Sociedad Anónima',
+        nit: null,
+      },
       trabajador: { nombre: 'Ana Pérez', codigo: 'T-001' },
       certificado,
     });
@@ -127,6 +130,7 @@ describe('el certificado de trabajo entrega enteras las frases largas (QA-10)', 
 
     expect(texto).toContain('que invocó causa imputable al patrono (CT arts. 79 y 80)');
     expect(texto).toContain('toda la relación de trabajo.');
+    expect(texto).toContain('del Pacífico, Sociedad Anónima NIT: sin NIT');
     expect(texto).not.toContain('…');
   });
 });

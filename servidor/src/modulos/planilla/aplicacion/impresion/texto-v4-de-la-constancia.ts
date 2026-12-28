@@ -70,13 +70,21 @@ function cuenta(computo: ComputoDeFiniquitoDto): string {
  * La cifra de la que sale el aguinaldo o el Bono 14. No es el sueldo: con sueldo fijo es la parte del sueldo mensual que
  * toca a los días contados (entera con el período completo) y, si no, la doceava parte de lo ganado.
  */
-function laBase({ metodo, salarioUsado, diasComputados, divisorAnual }: ComputoDeFiniquitoDto): string {
-  if (metodo !== 'salario_vigente') return `Para calcularlo se usó ${dinero(salarioUsado)}, ${SEGUN.doceava}.`;
+function laBase(computo: ComputoDeFiniquitoDto): string {
+  const { metodo, salarioUsado, diasComputados, divisorAnual } = computo;
+  if (metodo !== 'salario_vigente') {
+    // Sin un día trabajado no hubo ganado que promediar: la cifra sale de su último salario ordinario.
+    const origen = todoSuspendido(computo) ? 'según su último salario ordinario' : SEGUN.doceava;
+    return `Para calcularlo se usó ${dinero(salarioUsado)}, ${origen}.`;
+  }
   if (Number(diasComputados) >= divisorAnual) {
     return `Por esos días se toma su sueldo mensual completo: ${dinero(salarioUsado)}.`;
   }
   return `La parte proporcional de su sueldo mensual por esos días es ${dinero(salarioUsado)}.`;
 }
+
+const todoSuspendido = ({ diasSuspendidos, diasDelPromedio }: ComputoDeFiniquitoDto): boolean =>
+  Boolean(diasSuspendidos) && diasSuspendidos === diasDelPromedio;
 
 /** Lo que viene del saldo inicial que la empresa declaró (§26.7); vacío si el cómputo no lo usó. */
 function delSaldo(computo: ComputoDeFiniquitoDto): string {
@@ -93,9 +101,10 @@ function delSaldo(computo: ComputoDeFiniquitoDto): string {
   return ` Según ${elSaldo(computo)}${detalle}.`;
 }
 
-function deLaSuspension({ diasSuspendidos, diasDelPromedio }: ComputoDeFiniquitoDto): string {
+function deLaSuspension(computo: ComputoDeFiniquitoDto): string {
+  const { diasSuspendidos, diasDelPromedio } = computo;
   if (!diasSuspendidos) return '';
-  if (diasSuspendidos === diasDelPromedio) {
+  if (todoSuspendido(computo)) {
     return ` Estuvo suspendido los ${diasDelPromedio} días que se miran para el promedio: se usó su último salario ordinario.`;
   }
   return ` De los ${diasDelPromedio} días que se miran para el promedio, ${diasSuspendidos} fueron de suspensión: el promedio se hizo sin ellos, para que la suspensión no baje el pago.`;

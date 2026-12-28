@@ -68,6 +68,14 @@ describe('la versión 4 de la constancia: lo que entiende quien firma (QA-10)', 
     expect(nota).toContain('Para calcularlo se usó Q 2,500.00, la doceava parte de lo que ganó.');
   });
 
+  it('suspendido todo el período, no dice que la cifra salió de lo que ganó', () => {
+    const dias = { diasSuspendidos: 180, diasDelPromedio: 180 };
+    const nota = conSueldoFijo('bono_14', { metodo: 'doceava', salarioUsado: '1500.00', ...dias });
+
+    expect(nota).toContain('Para calcularlo se usó Q 1,500.00, según su último salario ordinario.');
+    expect(nota).not.toContain('la doceava parte');
+  });
+
   it('no queda ninguna fecha al revés: todas son dd/mm/aaaa', () => {
     const texto = armar().notas.join(' ');
 
