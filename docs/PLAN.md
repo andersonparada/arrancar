@@ -8885,3 +8885,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   retenido, solo con la autorización de otra persona; lo de más se devuelve una vez. Anular una orden cierra lo que
   esperaba autorización y quien no ve trabajadores ve el nombre en Descuentos. Detalle en
   `docs/modulos/diseno-planilla.md` §43.20.
+- **2026-12-27 — GAN-LABOR («Con los animales»).** Con Ganadería, «¿En qué se trabaja?» ofrece esa respuesta, que
+  guarda destino «Producción»: el jornal va a «Mano de obra de producción», no a las siembras ni al reparto, y
+  «Traer las labores de Cultivos» no enlaza esa labor. Detalle en `docs/modulos/lista-primer-cliente-finca.md`, fila
+  GAN-LABOR.
