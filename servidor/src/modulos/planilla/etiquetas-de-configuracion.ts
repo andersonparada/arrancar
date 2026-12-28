@@ -45,6 +45,14 @@ export const ETIQUETAS_DE_PLANILLA: EtiquetasDeConfiguracion = {
     hecho: 'A plazo fijo por un hecho',
     fecha: 'A plazo fijo hasta una fecha',
   },
+  'planilla.vacaciones.goce_partido': {
+    pedir_motivo: 'Pedir el motivo desde la segunda parte',
+    impedir_tercera: 'Pedir el motivo y no admitir una tercera parte',
+  },
+  'planilla.vacaciones.diario_tras_aumento': {
+    promedio: 'El promedio de la ley',
+    el_mayor: 'El mayor entre el promedio y lo pactado hoy',
+  },
   'planilla.vacaciones.empresa_agricola_art_134': { si: 'Sí', no: 'No', segun_condicion: 'Según la condición' },
   'planilla.anticipos.separacion_de_funciones': { avisar: 'Avisar y dejar seguir', bloquear: 'Bloquear' },
   'planilla.anticipos.anular_abono_de_descuento_cubierto': {

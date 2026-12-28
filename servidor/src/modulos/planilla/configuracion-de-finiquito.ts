@@ -92,7 +92,7 @@ export const configuracionDeFiniquito: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'planilla.vacaciones.goce_partido',
     descripcion:
-      'Vacaciones partidas (CT art. 136): con «pedir_motivo» (predeterminado) desde la segunda parte del año se escribe el motivo; con «impedir_tercera», además, no se admite una tercera.',
+      'Vacaciones partidas (CT art. 136): desde la segunda parte del año se escribe el motivo (predeterminado); también se puede impedir una tercera parte.',
     esquema: z.enum(['pedir_motivo', 'impedir_tercera']),
     predeterminado: 'pedir_motivo',
     niveles: NIVELES,
