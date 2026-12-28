@@ -92,7 +92,7 @@ Plan aprobado con la decisión del representante; **donde difieran, manda la dec
 - El último día es la primera fecha en que la suma **llega o pasa** de lo pedido. Si pasa por ½, `dias_habiles` guarda lo pedido y el medio sobrante es a favor del trabajador.
 - Ese día paga un diario completo y cuenta 1 en G. La ordinaria no paga aparte el medio asueto.
 
-**2b. Sábado con semana de 5 días: CONFIRMO, no gasta.** Base: el art. 126 admite semana de 5 o 6 días según la costumbre ([fuente secundaria](https://www.toptrabajos.com/blog/gt/descuento-septimo-dia-guatemala/)). Certeza media-alta.
+**2b. Sábado con semana de 5 días: CONFIRMO, no gasta.** Base: el art. 126 admite semana de 5 o 6 días según la costumbre ([texto en Jurista](https://www.jurista.com.gt/laws/codigo-trabajo/articulo-126)). Certeza media-alta.
 - Usar `esDescanso` (`dias-acreditados.ts`): 15 hábiles desde un lunes sin asuetos son 21 días pagados. Con semana de 6, el sábado gasta 1 aunque se trabaje medio día.
 - **Ojo:** `planilla.septimo.dias_de_la_semana` es por **empresa**, no por grupo, y vale 6 por omisión. A quien trabaja de lunes a viernes se le gastarían sábados libres. La ventana debe mostrar qué días tomó como descanso y dejar marcar «El sábado no lo trabaja», con motivo.
 

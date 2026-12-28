@@ -2,6 +2,14 @@
 
 Lo que dijo el dueño: «el domingo se paga por 7mo eso sí, solo si el empleado no faltó ningún día»; a quien entra a media semana, «como promedio».
 
+## Respuesta del dueño (28-12-2026)
+
+- **Falta sin justificar:** variable de configuración por empresa: que el séptimo se rebaje en proporción o que se pierda. Por omisión, en
+  proporción (recomendado y aceptado). La finca de su papá elegirá con esa variable.
+- **Quien entra a media semana:** lo devengado entre 6 (Q85.33 con 4 días de Q128.00). Es lo que ya hace el motor: no cambia ni se configura.
+
+## Dictamen de `abogado-laboral-guatemala`
+
 **DICTAMEN: séptimo con faltas y semana de ingreso. Motor actual: correcto. Quitar todo el séptimo por una falta: no hay norma que lo autorice; es defendible con riesgo en jornal e incorrecto en destajo.**
 
 **Qué leí.** No leí nada en el Diario de Centro América ni en el Congreso. Los arts. 126, 127 y 129 los leí por fragmentos en [WIPO Lex](https://www.wipo.int/wipolex/en/text/493787) (edición de ASIES); los demás, en [Jurista](https://www.jurista.com.gt/laws/codigo-trabajo/articulo-126) y [deGuate](https://www.deguate.com/empleos/leyes-reglamentos/C_digo_de_Trabajo_de_Guatemala_8830.shtml); la Constitución, en [Justia](https://guatemala.justia.com/nacionales/constitucion-de-la-republica-de-guatemala/titulo-ii/capitulo-ii/seccion-octava). No hallé criterio de la IGT ni sentencia de la CC o de las salas sobre este punto. NORMLEX (403) y la Gaceta de Trabajo 2006 no abrieron.
