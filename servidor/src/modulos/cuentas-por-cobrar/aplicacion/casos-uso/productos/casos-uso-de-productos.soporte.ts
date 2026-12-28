@@ -5,6 +5,7 @@ import {
   ReferenciasDeProductoEnMemoria,
   ModulosDeProductosFijos,
 } from '../../../pruebas/dobles-de-productos.js';
+import { PermisosEnMemoria } from '../../../pruebas/dobles-de-autorizaciones.js';
 import { ControlDeExistenciasEnMemoria } from '../../../pruebas/dobles-de-descarga.js';
 import type { SolicitudDeProducto } from '../../dto/producto.dto.js';
 import { ActualizarProducto } from './actualizar-producto.js';
@@ -44,6 +45,7 @@ export function casosDeUso() {
   const auditoria = new AuditoriaEnMemoria();
   const modulos = new ModulosDeProductosFijos();
   const control = new ControlDeExistenciasEnMemoria();
+  const permisos = new PermisosEnMemoria();
   const dependencias = {
     guardia: guardiaDePrueba(),
     repositorio: registros,
@@ -51,8 +53,11 @@ export function casosDeUso() {
     referencias,
     auditoria,
     modulos,
+    permisosDeUsuario: permisos,
   };
   return {
+    permisos,
+    referencias,
     modulos,
     auditoria,
     registros,

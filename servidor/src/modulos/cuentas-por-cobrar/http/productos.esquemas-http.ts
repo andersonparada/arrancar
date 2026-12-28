@@ -22,7 +22,10 @@ export const esquemaProducto = z.object({
   tipo: opcionObligatoria(['articulo', 'platillo', 'servicio', 'bien_sin_existencia', 'combo']),
   articuloId: idOpcional(),
   descarga: opcionOpcional(['existencia', 'receta', 'ninguna']),
-  precio: decimalObligatorio(2),
+  // Vacío es cero: solo vale si el precio se pacta en cada venta (lo revisa el dominio).
+  precio: z.preprocess((valor) => (valor === null || valor === '' ? '0' : valor), decimalObligatorio(2)),
+  precioAlVender: z.boolean().default(false),
+  fueraDeBodega: z.boolean().default(false),
   categoriaDeVenta: textoOpcional(40),
   conceptoDeIngresoId: idOpcional(),
   claseFiscal: opcionObligatoria(['gravada', 'exenta']),

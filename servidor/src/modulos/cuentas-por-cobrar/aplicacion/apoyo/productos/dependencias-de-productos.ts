@@ -3,6 +3,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { ProductoInvalido, type Producto } from '../../../dominio/producto.js';
 import type { SolicitudDeProducto } from '../../dto/producto.dto.js';
+import type { PermisosDeUsuario } from '../../../../core/identidad/aplicacion/puertos/contextos-vecinos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { ConsultasProductos } from '../../puertos/consultas-productos.js';
 import type { ModulosDeLaVenta } from '../../puertos/puertos-de-descarga.js';
@@ -18,6 +19,7 @@ export interface DependenciasDeProductos {
   referencias: ReferenciasDeProducto;
   auditoria: Auditoria;
   modulos: ModulosDeLaVenta;
+  permisosDeUsuario: PermisosDeUsuario;
 }
 
 /** @throws RecursoNoEncontrado si no existe o no es de la empresa. */
@@ -68,19 +70,28 @@ async function verificarComponentes(
   if (encontrados.some((producto) => producto.tipo === 'combo')) {
     throw new ProductoInvalido('Un componente no puede ser otro combo.');
   }
+  if (encontrados.some((producto) => producto.precioAlVender)) {
+    throw new ProductoInvalido('Un producto cuyo precio se pacta en cada venta no puede ir en un combo.');
+  }
 }
 
-/** Un combo es de un solo nivel: quien ya es componente de otro combo no puede pasar a serlo.
- * @throws ProductoInvalido si se quiere volver combo un producto que ya es componente.
+/**
+ * Un combo es de un solo nivel, y lo que va en un combo tiene precio: quien ya es componente no puede volverse combo ni
+ * pactar su precio en cada venta.
+ * @throws ProductoInvalido
  */
 export async function verificarQueNoSeaComponente(
   referencias: ReferenciasDeProducto,
   solicitud: SolicitudDeProducto,
   propioId: string,
 ): Promise<void> {
-  if (solicitud.tipo === 'combo' && (await referencias.esComponenteDeCombo(propioId))) {
-    throw new ProductoInvalido('El producto ya es componente de un combo: no puede ser combo a la vez.');
-  }
+  if (solicitud.tipo !== 'combo' && !solicitud.precioAlVender) return;
+  if (!(await referencias.esComponenteDeCombo(propioId))) return;
+  throw new ProductoInvalido(
+    solicitud.tipo === 'combo'
+      ? 'El producto ya es componente de un combo: no puede ser combo a la vez.'
+      : 'El producto es componente de un combo: su precio no puede pactarse en cada venta.',
+  );
 }
 
 /**

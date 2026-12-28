@@ -29,6 +29,8 @@ type T = Cols<
   | 'conceptoDeIngresoId'
   | 'claseFiscal'
   | 'fotoArchivoId'
+  | 'precioAlVender'
+  | 'fueraDeBodega'
 >;
 
 const llaves = (t: T) => [
@@ -85,7 +87,10 @@ const checksDeDatos = (t: T) => [
   largo('productos_nombre_largo', t.nombre, 120),
   largoOpcional('productos_codigo_largo', t.codigo, 40),
   largoOpcional('productos_categoria_de_venta_largo', t.categoriaDeVenta, 40),
-  check('productos_precio_positivo', sql`${t.precio} > 0`),
+  // Con «el precio se pacta en cada venta» el precio es el menor sin autorización, y puede no haberlo (0).
+  check('productos_precio_positivo', sql`${t.precio} > 0 or (${t.precioAlVender} and ${t.precio} = 0)`),
+  check('productos_precio_al_vender_sin_combo', sql`not ${t.precioAlVender} or ${t.tipo} <> 'combo'`),
+  check('productos_fuera_de_bodega_sin_existencia', sql`not ${t.fueraDeBodega} or ${t.tipo} = 'bien_sin_existencia'`),
   check('productos_clase_fiscal_valida', sql`${t.claseFiscal} in (${lista(CLASES_FISCALES)})`),
 ];
 
@@ -111,6 +116,8 @@ export const productos = esquemaCuentasPorCobrar.table(
     conceptoDeIngresoId: uuid(),
     claseFiscal: text().$type<ClaseFiscal>().notNull().default('gravada'),
     fotoArchivoId: uuid(),
+    precioAlVender: boolean().notNull().default(false),
+    fueraDeBodega: boolean().notNull().default(false),
     activo: boolean().notNull().default(true),
     ...marcasDeTiempo,
     ...autoria,

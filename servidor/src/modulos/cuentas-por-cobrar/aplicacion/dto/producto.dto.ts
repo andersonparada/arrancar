@@ -26,13 +26,19 @@ export interface ProductoDto {
   claseFiscal: ClaseFiscalDeProducto;
   activo: boolean;
   componentes: ComponenteDeComboDto[];
+  /** El precio se pacta en cada venta: `precio` es el menor que se acepta sin autorización. */
+  precioAlVender: boolean;
+  /** «No pasa por bodega»: un bien sin existencia que se vende aunque se controlen existencias. */
+  fueraDeBodega: boolean;
 }
 
 /** Lo que se recibe para registrar o cambiar un producto, ya validado en su forma. */
 export interface SolicitudDeProducto extends Omit<
   ProductoDto,
-  'id' | 'articuloNombre' | 'conceptoDeIngresoNombre' | 'componentes' | 'descarga'
+  'id' | 'articuloNombre' | 'conceptoDeIngresoNombre' | 'componentes' | 'descarga' | 'precioAlVender' | 'fueraDeBodega'
 > {
+  precioAlVender?: boolean;
+  fueraDeBodega?: boolean;
   /** Solo se escribe en un platillo (existencia o receta); en los demás tipos la fija el tipo. */
   descarga: DescargaDeProducto | null;
   componentes: ComponenteDeCombo[];

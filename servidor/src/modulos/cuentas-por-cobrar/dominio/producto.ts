@@ -5,6 +5,7 @@ import {
   ProductoInvalido,
   descargaSegunTipo,
   exigirArticuloSegunTipo,
+  exigirCasillasSegunTipo,
   exigirComponentesSegunTipo,
   exigirPrecio,
   textoObligatorio,
@@ -37,12 +38,18 @@ export interface DatosDeProducto {
   claseFiscal: ClaseFiscalDeProducto;
   activo: boolean;
   componentes: ComponenteDeCombo[];
+  /** El precio se pacta en cada venta: `precio` es el menor que se acepta sin autorización. */
+  precioAlVender?: boolean;
+  /** Bien sin existencia que no se cuenta en la bodega: se vende aunque se controlen existencias. */
+  fueraDeBodega?: boolean;
 }
 
 export interface PropiedadesDeProducto extends Omit<DatosDeProducto, 'descarga'> {
   id: ProductoId;
   empresaId: Identificador<'Empresa'>;
   descarga: DescargaDeProducto;
+  precioAlVender: boolean;
+  fueraDeBodega: boolean;
 }
 
 /** Un producto con ventas no cambia lo que descarga: la copia de cada línea ya lo guardó (§24.2). */
@@ -53,10 +60,14 @@ export class ProductoConVentas extends ReglaDeNegocioInfringida {
 /** Revisa y normaliza lo que se escribió; el tipo manda sobre el artículo, la descarga y los componentes. */
 function datosValidos(datos: DatosDeProducto): Omit<PropiedadesDeProducto, 'id' | 'empresaId'> {
   exigirArticuloSegunTipo(datos.tipo, datos.articuloId);
-  const precio = exigirPrecio(datos.precio);
+  const { precioAlVender = false, fueraDeBodega = false } = datos;
+  exigirCasillasSegunTipo(datos.tipo, { precioAlVender, fueraDeBodega });
+  const precio = exigirPrecio(datos.precio, { puedeSerCero: precioAlVender });
   exigirComponentesSegunTipo(datos.tipo, datos.componentes, precio);
   return {
     ...datos,
+    precioAlVender,
+    fueraDeBodega,
     nombre: textoObligatorio(datos.nombre, 'Nombre'),
     codigo: textoOpcional(datos.codigo),
     categoriaDeVenta: textoOpcional(datos.categoriaDeVenta),
@@ -113,7 +124,13 @@ export class Producto extends Entidad<ProductoId> {
     if (tipo !== 'bien_sin_existencia') {
       throw new ProductoInvalido(`Solo un bien sin existencia se vincula a un artículo; «${nombre}» no lo es.`);
     }
-    this.propiedades = { ...this.propiedades, tipo: 'articulo', articuloId, descarga: 'existencia' };
+    this.propiedades = {
+      ...this.propiedades,
+      tipo: 'articulo',
+      articuloId,
+      descarga: 'existencia',
+      fueraDeBodega: false,
+    };
   }
 
   /** Copia de solo lectura de sus propiedades, para guardarla. */

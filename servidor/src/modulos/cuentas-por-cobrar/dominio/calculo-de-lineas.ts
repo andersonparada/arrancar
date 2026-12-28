@@ -26,6 +26,9 @@ export interface ProductoParaVender {
   conceptoDeIngresoId: string | null;
   activo: boolean;
   componentes: ComponenteParaVender[];
+  /** Su precio se pacta en cada venta: `precioEnCentavos` es el menor sin autorización (puede ser 0). */
+  precioPactado?: boolean;
+  fueraDeBodega?: boolean;
 }
 
 export interface ComponenteParaVender {
@@ -73,6 +76,8 @@ export interface LineaCalculada extends LotesDeFila {
   descuentoSobreElTope: boolean;
   /** El precio normal ese día; nulo si no se escribió otro. */
   precioDeReferencia: string | null;
+  /** La referencia es el menor precio sin autorización de un producto cuyo precio se pacta. */
+  precioPactado: boolean;
   /** Lo que se dejó de cobrar por el precio escrito, y si pasa del tope sin permiso. */
   rebajaEnCentavos: number;
   rebajaSobreElTope: boolean;
@@ -113,8 +118,10 @@ export function exigirVendible(
   if (!producto.activo) throw new ProductoNoVendible(`El producto «${producto.nombre}» está inactivo.`);
   if (producto.descarga !== 'ninguna' && !controlaExistencias) throw new RequiereInventarios(producto.nombre);
   if (producto.descarga === 'receta') throw new RequiereProduccion(producto.nombre);
-  if (producto.tipo === 'bien_sin_existencia' && controlaExistencias) {
-    throw new ProductoPorVincular(`«${producto.nombre}» debe vincularse a un artículo antes de venderse.`);
+  if (producto.tipo === 'bien_sin_existencia' && !producto.fueraDeBodega && controlaExistencias) {
+    throw new ProductoPorVincular(
+      `«${producto.nombre}»: falta decir de dónde sale. Vincúlelo a un artículo de bodega o márquelo «No pasa por bodega» en Productos.`,
+    );
   }
   producto.componentes.forEach(({ producto: componente }) => exigirVendible(componente, { controlaExistencias }));
 }
@@ -123,7 +130,12 @@ type DatosDeLinea = Omit<LineaCalculada, 'orden' | 'ordenDelCombo' | 'descuentoS
   descuentoEnCentavos?: number;
 };
 
-const SIN_REBAJA = { precioDeReferencia: null, rebajaEnCentavos: 0, rebajaSobreElTope: false };
+const SIN_REBAJA = {
+  precioDeReferencia: null,
+  precioPactado: false,
+  rebajaEnCentavos: 0,
+  rebajaSobreElTope: false,
+};
 
 function lineaDe(producto: ProductoParaVender, cantidad: number, totalEnCentavos: number): DatosDeLinea {
   return {
@@ -194,15 +206,21 @@ export class CalculoDeLineas {
     return this.opciones.precioEscrito ? conElPrecioEscrito(delDia, pedida.precioUnitario) : delDia;
   }
 
+  /** La copia de una factura ya emitida trae su precio; lo demás puede escribirlo al vender. */
+  private precioCobrado(delDia: ProductoParaVender, pedida: LineaPedida) {
+    if (this.opciones.precioEscrito) return { producto: delDia, referenciaEnCentavos: null, pactado: false };
+    return conElPrecioAlVender(delDia, pedida);
+  }
+
   private armarLinea(delDia: ProductoParaVender, pedida: LineaPedida) {
     exigirVendible(delDia, this.opciones);
-    const { producto, referenciaEnCentavos } = conElPrecioAlVender(delDia, pedida);
+    const { producto, referenciaEnCentavos, pactado } = this.precioCobrado(delDia, pedida);
     if (producto.precioEnCentavos <= 0) throw new LineaSinPrecio(`«${producto.nombre}» no tiene precio.`);
     const cantidad = cantidadEnDiezmilesimas(pedida.cantidad);
     const bruto = importeBruto(producto.precioEnCentavos, cantidad);
     const { enCentavos, sobreElTope } = descuentoDeLinea(pedida.descuento, bruto, this.opciones.topes);
     const rebaja = rebajaDeLinea(
-      { referenciaEnCentavos, bruto, cantidadEnDiezmilesimas: cantidad },
+      { nombre: producto.nombre, referenciaEnCentavos, bruto, cantidadEnDiezmilesimas: cantidad },
       this.opciones.topes,
     );
     const total = bruto - enCentavos;
@@ -211,6 +229,7 @@ export class CalculoDeLineas {
       menuId: pedida.menuId ?? null,
       descuentoEnCentavos: enCentavos,
       precioDeReferencia: referenciaEnCentavos === null ? null : deCentavos(referenciaEnCentavos),
+      precioPactado: pactado,
       rebajaEnCentavos: rebaja.enCentavos,
       rebajaSobreElTope: rebaja.sobreElTope,
     };

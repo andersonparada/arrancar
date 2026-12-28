@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, index, numeric, smallint, text, unique, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, index, numeric, smallint, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { politicaPorAlcanceOSi } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
@@ -38,6 +38,7 @@ export type ColumnasDeLinea = Cols<
   | 'total'
   | 'descuentoDadoPor'
   | 'precioDeReferencia'
+  | 'precioPactado'
   | 'rebajaAutorizadaPor'
   | 'claseFiscal'
   | 'conceptoDeIngresoId'
@@ -104,9 +105,10 @@ const checksDeImportes = (t: T) => [
 const checksDePrecioEscrito = (t: T) => [
   check(
     'lineas_de_venta_precio_de_referencia_valido',
-    sql`${t.precioDeReferencia} is null or (${t.precioDeReferencia} >= 0 and ${t.precioDeReferencia} <> ${t.precioUnitario}
-      and ${t.descuento} = 0 and ${t.lineaDeComboId} is null and ${t.menuId} is null and ${t.tipo} <> 'combo')`,
+    sql`${t.precioDeReferencia} is null or (${t.precioDeReferencia} >= 0
+      and (${t.precioDeReferencia} <> ${t.precioUnitario} or ${t.precioPactado}) and ${t.descuento} = 0 and ${t.lineaDeComboId} is null and ${t.menuId} is null and ${t.tipo} <> 'combo')`,
   ),
+  check('lineas_de_venta_pactado_con_referencia', sql`not ${t.precioPactado} or ${t.precioDeReferencia} is not null`),
   check(
     'lineas_de_venta_rebaja_con_autor',
     sql`(${t.rebajaAutorizadaPor} is not null) = coalesce(${t.precioDeReferencia} = 0
@@ -148,6 +150,8 @@ export const lineasDeVenta = esquemaCuentasPorCobrar.table(
     total: numeric({ precision: 14, scale: 2 }).notNull(),
     descuentoDadoPor: uuid().references(() => usuarios.id),
     precioDeReferencia: numeric({ precision: 14, scale: 2 }),
+    /** El precio se pactó en la venta: la referencia es el menor que se aceptaba sin autorización ese día. */
+    precioPactado: boolean().notNull().default(false),
     rebajaAutorizadaPor: uuid().references(() => usuarios.id),
     claseFiscal: text().$type<ClaseFiscal>().notNull(),
     conceptoDeIngresoId: uuid(),

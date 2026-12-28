@@ -19,6 +19,8 @@ const sinComponentes = (fila: Fila): ProductoParaVender => ({
   conceptoDeIngresoId: fila.conceptoDeIngresoId,
   activo: fila.activo,
   componentes: [],
+  precioPactado: fila.precioAlVender,
+  fueraDeBodega: fila.fueraDeBodega,
 });
 
 /** Lee los productos pedidos con los componentes de sus combos, con la seguridad por empresa de la transacción. */

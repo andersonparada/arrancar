@@ -20,6 +20,7 @@ import { ResolutorDeCondicion } from '../../apoyo/ventas/condiciones-de-la-venta
 import { CreditoDeVenta } from '../../apoyo/ventas/credito-de-venta.js';
 import { descargarLoEntregado } from '../../apoyo/ventas/descargar-lo-entregado.js';
 import { DescargaDeVenta } from '../../apoyo/ventas/descarga-de-venta.js';
+import { claveConOtraVenta } from '../../apoyo/ventas/venta-ya-guardada.js';
 import { claveDeCorrelativo } from '../../apoyo/numeraciones/presentar-numeraciones.js';
 import type { DependenciasDeVentas } from '../../apoyo/ventas/dependencias-de-ventas.js';
 import { exigirQuienVende } from '../../apoyo/ventas/exigir-quien-vende.js';
@@ -155,7 +156,7 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
       claveDeIdempotencia: solicitud.claveDeIdempotencia,
     });
     if (!existente) return null;
-    if (existente.hashDelContenido !== hash) throw new ClaveDeIdempotenciaReutilizada();
+    if (existente.hashDelContenido !== hash) return claveConOtraVenta(this.dependencias.consultas, existente.id);
     return this.responder(existente.id);
   }
 

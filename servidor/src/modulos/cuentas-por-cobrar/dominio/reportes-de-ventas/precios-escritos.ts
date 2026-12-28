@@ -17,7 +17,10 @@ type LineaEscrita = LineaLeida & { precioEscrito: PrecioEscritoLeido };
 const escritas = (lineas: readonly LineaLeida[]): LineaEscrita[] =>
   lineas.filter((linea): linea is LineaEscrita => !!linea.precioEscrito);
 
-/** Un producto sin precio no tiene con qué compararse: no es rebaja ni alza, y se suma aparte. */
+/**
+ * Sin referencia no hay con qué comparar: no es rebaja ni alza, y se suma aparte. Con el precio pactado, cobrar sobre
+ * el menor tampoco es alza.
+ */
 const tieneNormal = (l: LineaEscrita) => l.precioEscrito.precioNormalCentavos > 0;
 const sinNormal = (lineas: readonly LineaEscrita[]) =>
   suma(lineas, (l) => (tieneNormal(l) ? 0 : l.precioEscrito.diferenciaCentavos));
@@ -26,7 +29,9 @@ const sinNormal = (lineas: readonly LineaEscrita[]) =>
 const rebajas = (lineas: readonly LineaEscrita[]) =>
   suma(lineas, (l) => Math.max(0, -l.precioEscrito.diferenciaCentavos));
 const alzas = (lineas: readonly LineaEscrita[]) =>
-  suma(lineas, (l) => (tieneNormal(l) ? Math.max(0, l.precioEscrito.diferenciaCentavos) : 0));
+  suma(lineas, (l) =>
+    tieneNormal(l) && !l.precioEscrito.pactado ? Math.max(0, l.precioEscrito.diferenciaCentavos) : 0,
+  );
 
 const COLUMNAS = [
   fecha('fecha', 'Fecha'),
@@ -34,30 +39,43 @@ const COLUMNAS = [
   texto('cliente', 'Cliente'),
   texto('producto', 'Producto'),
   texto('cantidad', 'Cantidad'),
-  dinero('precioNormal', 'Precio normal'),
+  dinero('precioNormal', 'Precio de comparación'),
   dinero('precioEscrito', 'Precio escrito'),
   dinero('diferencia', 'Diferencia'),
+  texto('comparacion', 'Comparado con'),
   texto('vendedor', 'Vendedor'),
   texto('autorizadaPor', 'Autorizó la rebaja'),
 ];
 
-const detalle = (lineas: readonly LineaEscrita[]): SeccionDeReporte => ({
-  clave: 'precios-escritos',
-  titulo: 'Precios escritos al vender',
-  columnas: COLUMNAS,
-  filas: lineas.map(({ precioEscrito: p, ...l }) => ({
+const comparadoCon = (l: LineaEscrita): string => {
+  if (!tieneNormal(l)) return 'Sin precio de comparación';
+  return l.precioEscrito.pactado ? 'Menor precio sin autorización' : 'Precio normal';
+};
+
+function filaDe(linea: LineaEscrita) {
+  const { precioEscrito: p, ...l } = linea;
+  const comparable = tieneNormal(linea);
+  return {
     fecha: l.fecha,
     numero: l.numero,
     cliente: p.cliente,
     producto: l.producto,
     // Llega como `numeric(14,4)`: «2.5000» se lee «2.5», y «1.0000», «1».
-    cantidad: String(Number(l.cantidad)),
-    precioNormal: deCentavos(p.precioNormalCentavos),
+    cantidad: String(Number(p.cantidad)),
+    precioNormal: comparable ? deCentavos(p.precioNormalCentavos) : null,
     precioEscrito: deCentavos(p.precioCentavos),
-    diferencia: deCentavos(p.diferenciaCentavos),
+    diferencia: comparable ? deCentavos(p.diferenciaCentavos) : null,
+    comparacion: comparadoCon(linea),
     vendedor: l.vendedor,
     autorizadaPor: p.autorizadaPor,
-  })),
+  };
+}
+
+const detalle = (lineas: readonly LineaEscrita[]): SeccionDeReporte => ({
+  clave: 'precios-escritos',
+  titulo: 'Precios escritos al vender',
+  columnas: COLUMNAS,
+  filas: lineas.map(filaDe),
 });
 
 const porVendedor = (lineas: readonly LineaEscrita[]): SeccionDeReporte => ({
@@ -87,7 +105,7 @@ export function preciosEscritos(
       totalDinero('alzasDePrecio', 'Alzas de precio', alzas(todas)),
       ...(todas.every(tieneNormal)
         ? []
-        : [totalDinero('sinPrecioNormal', 'Vendido sin precio normal', sinNormal(todas))]),
+        : [totalDinero('sinPrecioNormal', 'Vendido sin precio de comparación', sinNormal(todas))]),
     ],
     secciones: [detalle(listables(todas, verControl)), porVendedor(todas)],
   };

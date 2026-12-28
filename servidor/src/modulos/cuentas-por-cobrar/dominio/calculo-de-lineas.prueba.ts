@@ -175,3 +175,18 @@ describe('combos', () => {
     expect(lineas.map((linea) => linea.descarga)).toEqual(['ninguna', 'existencia']);
   });
 });
+
+describe('el bien que no pasa por bodega', () => {
+  const bien = { tipo: 'bien_sin_existencia' as const };
+
+  it('con el control encendido se vende y no descarga; sin la casilla sigue por vincular', () => {
+    const fuera = producto('a', { ...bien, fueraDeBodega: true });
+
+    expect(calcular([fuera], [pedida('a')], { controlaExistencias: true }).lineas[0]).toMatchObject({
+      descarga: 'ninguna',
+    });
+    expect(() => calcular([producto('a', bien)], [pedida('a')], { controlaExistencias: true })).toThrow(
+      ProductoPorVincular,
+    );
+  });
+});

@@ -44,7 +44,7 @@ function topesDe(
   };
 }
 
-/** Un precio distinto del que rige se rechaza sin el permiso: nunca se ignora. @throws AccesoDenegado */
+/** Un precio distinto del que rige, o uno pactado, se rechaza sin el permiso: nunca se ignora. @throws AccesoDenegado */
 function exigirPermisoDelPrecio(
   { lineas, puedeEscribirPrecio }: LineasPorCalcular,
   productos: ReadonlyMap<string, ProductoParaVender>,
@@ -55,7 +55,7 @@ function exigirPermisoDelPrecio(
     const producto = productos.get(linea.productoId);
     return !!producto && cambiaElPrecio(linea, conElPrecioDelMenu(producto, linea.menuId, menus));
   });
-  if (cambiado) throw new AccesoDenegado('Cambiar el precio al vender exige un permiso especial.');
+  if (cambiado) throw new AccesoDenegado('No puede escribir precios. Pida a un encargado que registre esta venta.');
 }
 
 /** Calcula las líneas pedidas con los precios, los menús y los topes del servidor (S-09). */

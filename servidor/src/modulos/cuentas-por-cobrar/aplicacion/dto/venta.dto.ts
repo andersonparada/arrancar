@@ -98,6 +98,8 @@ export interface LineaDeVentaDto {
   precioUnitario: string;
   /** El precio normal ese día si al vender se escribió otro; nulo si no. */
   precioDeReferencia: string | null;
+  /** El precio se pactó en la venta; el menor sin autorización no se muestra. */
+  precioPactado: boolean;
   descuento: string;
   total: string;
   claseFiscal: string;
