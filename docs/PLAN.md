@@ -8996,3 +8996,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   hay datos incompletos, anulación y partida contra la provisión; las funciones y el reporte del IGSS no la cuentan como
   ordinaria. Migraciones `0217` a `0219` de Planilla. Falta la pantalla y la boleta (PL-20c-2). Detalle en
   `docs/modulos/diseno-planilla.md`, «PL-20c-1 hecho».
+- **2026-12-28 (INST-12n, copia diaria en la nube):** el servicio `nube` sube a otro proveedor compatible con S3 lo que
+  `respaldo` ya cifró, con una credencial que solo agrega; por partes, se retoma y comprueba lo subido; la aplicación avisa
+  si falla o si pasa el plazo (`RESPALDO_NUBE_HORAS`). Guía en `docs/INSTALACION.md` («Copia en la nube» y «Recuperar
+  desde la nube»), probada con `infra/pruebas/probar-copia-en-la-nube.sh` contra un S3 local. Falta probar con el proveedor
+  que se contrate.

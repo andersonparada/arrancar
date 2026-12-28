@@ -52,6 +52,11 @@ El dueño: «la mayoría de fincas utilizan sus propios servers en una intranet,
 - **Con tres o más:** INST-17, tablero con versión, salud y fechas de cada instalación, sin datos del negocio.
 - **Sin fecha:** segundo factor de soporte (primero, si hay nube), aviso que distinga «sin servidor» de «sin internet», respaldos más livianos (antes de que crezcan las fotos), botón para autorizar soporte y subida a la nube desde el servidor local.
 
+## Estado de los pasos
+| Paso | Estado | Decisiones | Pendiente |
+|---|---|---|---|
+| INST-12n (INST-12 en su forma de nube) | **Hecho (2026-12-28)** | Servicio `nube` aparte, con la imagen de la aplicación y sin dependencias nuevas (firma S3 propia). Sube lo que `respaldo` ya cifra; solo necesita `s3:PutObject`. Por partes de 16 MiB, se retoma, y comprueba con MD5 y la etiqueta devuelta, sin leer. Sin carpeta externa propia, la local es solo la espera y se vacía al subir. La retención la pone el bucket (ciclo de vida, versiones y bloqueo). El aviso mira la fecha de la copia más nueva comprobada en la nube; plazo por instalación en `.env` (`RESPALDO_NUBE_HORAS`, 26 a 744). Basta la nube o la carpeta externa; si están las dos, se vigilan las dos. Recuperación con `descargar` y una credencial de lectura que no se guarda. | Contratar el almacenamiento (dueño) y probar con ese proveedor la credencial que solo agrega, el bloqueo y el ciclo de vida; ensayar la recuperación en el servidor real. La prueba usa `versity/versitygw` (las imágenes de MinIO ya no se pudieron bajar). |
+
 ## Escalar al dueño
 1. **¿La finca de su papá usará servidor propio o la nube?** Recomiendo **nube** si en la oficina hay internet aceptable: usted y el contador entran desde cualquier lugar y se arranca antes. Servidor propio si el internet falla seguido, casi todos trabajan en el casco y hay quien cuide el equipo.
 2. **¿Compra un dominio y contrata una máquina pequeña en internet?** El dominio hace falta en los dos casos; escoja un nombre que no sea de ningún cliente. La máquina pequeña es para los certificados y el soporte de los servidores locales; si el primero va en la nube, puede esperar. Recomiendo que sí.
