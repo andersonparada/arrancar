@@ -17,6 +17,9 @@ export class AnularNovedad {
   ejecutar(operador: Operador, novedadId: string): Promise<void> {
     const { unidadDeTrabajo, novedades, consultas, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      // El candado de la persona: anular un goce no corre a la vez que la aprobación de su finiquito.
+      const { trabajadorId } = (await novedadExistente(novedades, novedadId)).instantanea();
+      await novedades.bloquearPersonas([trabajadorId]);
       const novedad = await novedadExistente(novedades, novedadId);
       const anterior = await consultas.obtener(novedadId);
       novedad.anular();

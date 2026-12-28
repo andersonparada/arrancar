@@ -45,7 +45,7 @@ export class AprobarPlanilla {
    * contable abierto. Queda en la auditoría como `autorizar` con los totales y los motivos, y publica
    * `planilla.planilla_aprobada` dentro de la misma transacción. Avisa (`retencion_sin_beneficiario`) de lo retenido sin
    * beneficiario, sin bloquear.
-   * @throws EmbargoFijadoSobreElTope, MontosSinPermiso, PlanillaNoCalculada, OriginalDeLaComplementariaNoVigente, PlanillaFueraDeAlcance, MesDeIgssPresentado, PeriodoContableCerrado, PrestacionPorRecalcular, MotivoDePrestacionDeMasRequerido,
+   * @throws EmbargoFijadoSobreElTope, MontosSinPermiso, PlanillaNoCalculada, OriginalDeLaComplementariaNoVigente, PlanillaFueraDeAlcance, MesDeIgssPresentado, PeriodoContableCerrado, PrestacionPorRecalcular, VacacionesPorRecalcular, MotivoDePrestacionDeMasRequerido,
    *   IntervinienteNoPuedeAprobar, MotivoBajoMinimoRequerido, MotivoSinDocumentoRequerido, LocalidadSinDepartamentoAlAprobar, MotivoDiasSinAnotarRequerido o MotivoSinIgssRequerido.
    */
   ejecutar(

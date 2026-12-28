@@ -12,6 +12,13 @@ export interface ComputoDePrestacion {
   yaPagado: number;
 }
 
+/** Los goces que restó el cómputo de vacaciones de un recibo (`huellaDeGoces`); vacía si no había. */
+export interface GocesRestados {
+  trabajadorId: string;
+  relacionId: string;
+  huella: string;
+}
+
 /** Otra planilla aprobada después que ya restó un pago de la que se quiere anular. */
 export interface PagoYaRestado {
   numero: number;
@@ -28,6 +35,7 @@ export interface PrestacionesDeLaPlanilla {
    */
   bloquearPersonas(planillaId: string): Promise<void>;
   computos(planillaId: string): Promise<ComputoDePrestacion[]>;
+  gocesRestados(planillaId: string): Promise<GocesRestados[]>;
   /** Las novedades que la planilla tomó al calcularse: las únicas que sus cómputos cuentan como pagado a cuenta. */
   novedadesTomadas(planillaId: string): Promise<Set<string>>;
   lineas(planillaId: string): Promise<LineaDePrestacion[]>;

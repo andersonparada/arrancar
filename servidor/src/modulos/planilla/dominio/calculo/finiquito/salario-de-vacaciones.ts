@@ -5,7 +5,6 @@ import { sumaEnLaVentana } from './promedios.js';
 import { salarioOrdinarioMensual } from './salario-ordinario-mensual.js';
 import { saldoQueCubre, sumaDelSaldoEnLaVentana } from './saldo-inicial.js';
 import { diasDelTramoDeVacaciones, fueraDeLasVacaciones } from './dias-fuera-de-la-ventana.js';
-import { pisoDelDiario } from './piso-de-vacaciones.js';
 import { suspensionDelTramo } from './suspension-del-periodo.js';
 import type { EntradaDeFiniquito } from './tipos.js';
 
@@ -133,8 +132,8 @@ export function salarioDiario(entrada: EntradaDeFiniquito, ventana: Periodo): Sa
   const promedio = promedioDiario(entrada, { ventana, base: 'baseVacaciones' });
   const extra = promedioDiario(entrada, { ventana, base: 'extraordinario' });
   const calculado = sinPiso(entrada, { promedio, extra });
-  const piso = pisoDelDiario(entrada, ventana);
-  const minimo = piso === null ? null : sumar(piso, extra);
+  const { pisoDeVacaciones: piso } = entrada;
+  const minimo = piso === undefined ? null : sumar(piso, extra);
   if (minimo === null || !esMenor(calculado.elegido, minimo)) return calculado;
   return { ...calculado, elegido: minimo, subidoAlMinimo: true };
 }

@@ -51,6 +51,7 @@ export interface GocePreparado {
   tipoDePago: TipoDePago | undefined;
   politica: PoliticaDeGoce;
   recibos: ReciboHistorico[];
+  finiquitado: boolean;
 }
 
 /** La historia no depende de ninguna planilla: se lee toda. */
@@ -88,6 +89,7 @@ export class PreparadorDeGoce {
       tipoDePago: condicionDelGoce(datos.relacion, dias.desde)?.tipoDePago,
       politica,
       recibos: datos.historial.recibos,
+      finiquitado: await this.dependencias.goces.finiquitado(solicitud.trabajadorId, dias.desde),
     };
   }
 

@@ -3,6 +3,7 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   ComputoDePrestacion,
+  GocesRestados,
   PagoYaRestado,
   PrestacionesDeLaPlanilla,
 } from '../../aplicacion/puertos/puertos-de-prestaciones-de-la-planilla.js';
@@ -82,6 +83,19 @@ export class PrestacionesDeLaPlanillaDrizzle implements PrestacionesDeLaPlanilla
       calculado: aCentavos(fila.calculado),
       yaPagado: aCentavos(fila.yaPagado),
     }));
+  }
+
+  async gocesRestados(planillaId: string): Promise<GocesRestados[]> {
+    const filas = await transaccionEnCurso()
+      .select({
+        trabajadorId: recibos.trabajadorId,
+        relacionId: recibos.relacionId,
+        parametros: computosDeFiniquito.parametros,
+      })
+      .from(computosDeFiniquito)
+      .innerJoin(recibos, eq(recibos.id, computosDeFiniquito.reciboId))
+      .where(and(eq(recibos.planillaId, planillaId), eq(computosDeFiniquito.prestacion, 'vacaciones')));
+    return filas.map(({ parametros, ...persona }) => ({ ...persona, huella: String(parametros['goces'] ?? '') }));
   }
 
   async novedadesTomadas(planillaId: string): Promise<Set<string>> {

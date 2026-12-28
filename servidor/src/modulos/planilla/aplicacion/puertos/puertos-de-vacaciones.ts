@@ -23,6 +23,8 @@ export interface CruceDelGoce {
 export interface ConsultasDeGoces {
   /** Los goces, ausencias y trabajo de la persona en el rango, de toda la empresa (sin limitar por alcance). */
   cruces(trabajadorId: string, rango: Periodo): Promise<CruceDelGoce[]>;
+  /** ¿La relación que cubre esa fecha ya tiene un finiquito aprobado o pagado? */
+  finiquitado(trabajadorId: string, fecha: string): Promise<boolean>;
 }
 
 /** Las reglas de la empresa sobre el goce (`planilla.vacaciones.*`). */

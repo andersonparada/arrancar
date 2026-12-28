@@ -6,12 +6,15 @@ import {
   GocePendienteDePlanilla,
   GoceSeCruza,
   GoceSinSueldoPagado,
+  GoceTrasFiniquito,
 } from '../errores-de-vacaciones.js';
 
 export interface DatosParaRegistrarElGoce {
   pago: PagoDeVacaciones;
   /** Las formas de pago que ya se pueden registrar. */
   disponibles: readonly PagoDeVacaciones[];
+  /** La relación que cubre el primer día ya tiene un finiquito aprobado o pagado. */
+  finiquitado: boolean;
   cruces: readonly { fecha: string; tipo: string }[];
   tipoDePago: string | undefined;
   /** Los recibos aprobados de la persona: cubren los días cuyo sueldo ya se pagó. */
@@ -38,8 +41,9 @@ function exigirParte({ parte, gocePartido, observaciones }: DatosParaRegistrarEl
   }
 }
 
-/** @throws GocePendienteDePlanilla, GoceSeCruza, GoceSinSueldoPagado, GocePartido o GoceInvalido. */
+/** @throws GoceTrasFiniquito, GocePendienteDePlanilla, GoceSeCruza, GoceSinSueldoPagado, GocePartido o GoceInvalido. */
 export function exigirGoceRegistrable(datos: DatosParaRegistrarElGoce): void {
+  if (datos.finiquitado) throw new GoceTrasFiniquito();
   if (!datos.disponibles.includes(datos.pago)) throw new GocePendienteDePlanilla(datos.pago);
   const [cruce] = datos.cruces;
   if (cruce) throw new GoceSeCruza(cruce);

@@ -5,6 +5,7 @@ const datos = (cambios: Partial<DatosParaRegistrarElGoce> = {}): DatosParaRegist
   pago: 'con_su_sueldo',
   disponibles: ['con_su_sueldo'],
   cruces: [],
+  finiquitado: false,
   tipoDePago: 'sueldo',
   recibos: [{ desde: '2027-03-01', hasta: '2027-03-07', baseOrdinaria: 1, baseVacaciones: 1 }],
   fechas: ['2027-03-01', '2027-03-02'],
@@ -30,6 +31,7 @@ describe('reglas para registrar un goce', () => {
   });
 
   it.each([
+    ['goce_tras_finiquito', { finiquitado: true }],
     ['goce_pendiente_de_planilla', { pago: 'planilla' as const }],
     ['goce_se_cruza', { cruces: [{ fecha: '2027-03-02', tipo: 'trabajo' }] }],
     ['goce_sin_sueldo_pagado', { tipoDePago: 'jornal' }],

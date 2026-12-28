@@ -11,6 +11,13 @@ export class ConsultasDeGocesDrizzle implements ConsultasDeGoces {
     );
     return rows.map((fila) => ({ fecha: String(fila['fecha']), tipo: String(fila['tipo']) }));
   }
+
+  async finiquitado(trabajadorId: string, fecha: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute<Fila>(
+      sql`select 1 from planilla.con_finiquito_aprobado(${lista([trabajadorId], 'uuid')}, ${fecha}::date)`,
+    );
+    return rows.length > 0;
+  }
 }
 
 /** Los goces registrados de unas personas, de toda la empresa (`planilla.goces_de_las_personas`). */

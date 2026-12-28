@@ -14,6 +14,17 @@ export class PrestacionPorRecalcular extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Se registró o anuló un goce entre calcular y aprobar el finiquito. */
+export class VacacionesPorRecalcular extends ReglaDeNegocioInfringida {
+  readonly codigo = 'vacaciones_por_recalcular';
+
+  constructor(nombres: readonly string[]) {
+    super(
+      `Los goces de vacaciones de ${nombres.join(', ')} cambiaron después de calcular: vuelva a calcular la planilla antes de aprobarla.`,
+    );
+  }
+}
+
 /** Lo pagado de una prestación pasa de lo que corresponde: aprobar pide decir por qué. */
 export class MotivoDePrestacionDeMasRequerido extends DatoInvalido {
   readonly codigo = 'motivo_de_prestacion_de_mas_requerido';

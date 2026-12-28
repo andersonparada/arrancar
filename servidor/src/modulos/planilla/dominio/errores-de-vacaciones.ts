@@ -19,6 +19,14 @@ export class GoceSeCruza extends ReglaDeNegocioInfringida {
   }
 }
 
+export class GoceTrasFiniquito extends ReglaDeNegocioInfringida {
+  readonly codigo = 'goce_tras_finiquito';
+
+  constructor() {
+    super('El finiquito aprobado de esa relación ya pagó sus vacaciones: anule primero el finiquito.');
+  }
+}
+
 export class GoceSinSueldoPagado extends ReglaDeNegocioInfringida {
   readonly codigo = 'goce_sin_sueldo_pagado';
 

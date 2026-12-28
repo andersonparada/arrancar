@@ -15,6 +15,7 @@ import {
 import { numeroDeTexto } from '../dinero.js';
 import { aniosAnteriores, repartirGoces, type RepartoDeVacaciones } from './anios-de-servicio.js';
 import { diasDelRango, ultimoAniversario } from './fechas.js';
+import { huellaDeGoces } from './huella-de-goces.js';
 import { saldoQueCubre } from './saldo-inicial.js';
 import {
   devengadoEnLaVentana,
@@ -77,8 +78,15 @@ const parametrosDe = (entrada: EntradaDeFiniquito, v: VacacionesCalculadas): Com
     ...(v.diario.subidoAlMinimo === true ? { subidoAlMinimo: true } : {}),
     ...delSaldo,
     ...parametrosDeLaSuspension(entrada, v.ventana),
+    ...parametrosDeLosGoces(entrada),
   };
 };
+
+/** La huella de los goces registrados, solo si hubo alguno: la aprobación la compara. */
+function parametrosDeLosGoces(entrada: EntradaDeFiniquito): ComputoDeFiniquito['parametros'] {
+  const goces = huellaDeGoces(entrada);
+  return goces === '' ? {} : { goces };
+}
 
 /** Los días que declaraba el saldo inicial: los pendientes y, si los hubo, los ya gozados por adelantado. */
 function parametrosDelSaldo(saldo: SaldoInicialDeFiniquito, sobreElDerecho: boolean): ComputoDeFiniquito['parametros'] {

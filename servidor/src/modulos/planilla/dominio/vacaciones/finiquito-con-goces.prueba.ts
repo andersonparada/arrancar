@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { calcularFiniquito } from '../calculo/finiquito/finiquito.js';
 import type { ComputoDeFiniquito, EntradaDeFiniquito, GoceDeVacaciones } from '../calculo/finiquito/tipos.js';
 import { fraccion } from '../calculo/fraccion.js';
-import { conSemanas, entradaDeGoce, semana, suspendidoUnDia } from './goces.soporte.js';
+import { sumarDias } from '../periodos-de-planilla.js';
+import { conSemanas, entradaDeGoce, suspendidoUnDia } from './goces.soporte.js';
 
 const vacaciones = (entrada: EntradaDeFiniquito): ComputoDeFiniquito => calcularFiniquito(entrada).computos[0]!;
 
@@ -16,6 +17,11 @@ const GOCE_DE_MAYO: GoceDeVacaciones = {
 };
 const jornalConGoce = (cambios: Partial<EntradaDeFiniquito> = {}) =>
   entradaDeGoce({ historial: conSemanas(89_600, ['2027-05-03', '2027-05-10']), goces: [GOCE_DE_MAYO], ...cambios });
+
+const ASUETOS = ['2026-09-15', '2026-10-20'];
+/** Los 78 días de lunes a sábado del 12 de septiembre al 11 de diciembre de 2026. */
+const fechasHabiles = (): string[] =>
+  Array.from({ length: 91 }, (_, i) => sumarDias('2026-09-12', i)).filter((f) => new Date(f).getUTCDay() !== 0);
 
 describe('el promedio del finiquito con goces (G)', () => {
   it('9,856 × 91 ÷ 77 ÷ 90 = Q129.42 y no Q109.51', () => {
@@ -107,19 +113,19 @@ describe('las vacaciones del finiquito no bajan del salario mínimo', () => {
     expect(computo).toMatchObject({ salarioUsado: 14_000, parametros: { subidoAlMinimo: true } });
   });
 
-  it('quien trabajó la mitad de los días de la semana tiene el mínimo en proporción', () => {
-    const historial = [semana('2027-06-28', 10_000)];
-    const anotaciones = ['2027-06-28', '2027-06-29', '2027-06-30'].map((fecha) => ({
-      fecha,
-      cantidad: '1',
-      suspension: false,
-      fechaAncla: '2027-01-04',
-    }));
-    const computo = vacaciones(
-      entradaDeGoce({ antiguedadDesde: '2027-06-28', historial, anotaciones, pisoDeVacaciones: fraccion(14_000) }),
-    );
+  it.each([
+    ['76 fechas anotadas de 78 hábiles (dos asuetos)', fechasHabiles().filter((f) => !ASUETOS.includes(f))],
+    ['todo el destajo anotado en una fecha por semana', fechasHabiles().filter((_, i) => i % 6 === 0)],
+  ])('el piso va completo con %s: Q124.00 sube a Q126.36 y 17 días son Q2,148.12', (_, fechas) => {
+    const historial = [
+      { desde: '2026-09-12', hasta: '2026-12-11', baseOrdinaria: 1_116_000, baseVacaciones: 1_116_000 },
+    ];
+    const anotaciones = fechas.map((fecha) => ({ fecha, cantidad: '1', suspension: false, fechaAncla: '2026-01-05' }));
+    const datos = { fechaDeFin: '2026-12-11', antiguedadDesde: '2025-12-12', historial, anotaciones };
 
-    // 3 × 7 ÷ 6 ÷ 14 días de relación = 0.25 del mínimo.
-    expect(computo.salarioUsado).toBe(3_500);
+    expect(vacaciones(entradaDeGoce(datos)).salarioUsado).toBe(12_400);
+    const computo = vacaciones(entradaDeGoce({ ...datos, pisoDeVacaciones: fraccion(12_636) }));
+    expect(computo.salarioUsado).toBe(12_636);
+    expect(computo.salarioUsado * 17).toBe(214_812);
   });
 });

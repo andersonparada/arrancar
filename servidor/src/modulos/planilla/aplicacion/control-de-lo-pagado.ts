@@ -1,6 +1,11 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { yaPagadoDelPeriodo } from '../dominio/calculo/finiquito/aguinaldo-y-bono-14.js';
-import { PagoYaRestadoPorOtraPlanilla, PrestacionPorRecalcular } from '../dominio/errores-de-prestacion.js';
+import { huellaDeGoces } from '../dominio/calculo/finiquito/huella-de-goces.js';
+import {
+  PagoYaRestadoPorOtraPlanilla,
+  PrestacionPorRecalcular,
+  VacacionesPorRecalcular,
+} from '../dominio/errores-de-prestacion.js';
 import { leerCifrasDeFiniquito } from './armador-de-finiquito.js';
 import { entradaDeLaRelacion } from './liquidacion-de-la-relacion.js';
 import { aCuentaDeOtras, novedadesPorRelacion } from './liquidacion-de-las-relaciones.js';
@@ -17,13 +22,14 @@ import type {
 } from './puertos/puertos-de-finiquito.js';
 import type {
   ComputoDePrestacion,
+  GocesRestados,
   PrestacionesDeLaPlanilla,
 } from './puertos/puertos-de-prestaciones-de-la-planilla.js';
 
 export interface DependenciasDeControlDeLoPagado {
   prestaciones: Pick<
     PrestacionesDeLaPlanilla,
-    'bloquearPersonas' | 'computos' | 'novedadesTomadas' | 'yaRestadosPorOtras'
+    'bloquearPersonas' | 'computos' | 'gocesRestados' | 'novedadesTomadas' | 'yaRestadosPorOtras'
   >;
   relaciones: Pick<LectorDeRelacionesPorLiquidar, 'leer' | 'novedadesDeMonto' | 'recibenLoPosterior'>;
   conceptos: Pick<LectorDeConceptosDeCalculo, 'todos'>;
@@ -42,8 +48,8 @@ interface Releido {
 }
 
 /**
- * Que un aguinaldo o un Bono 14 no se paguen dos veces (PL-20b): el candado de las personas, la nueva lectura de lo pagado
- * de su cadena de antigüedad al aprobar y el freno a anular un pago que otra planilla ya restó.
+ * Que un aguinaldo o un Bono 14 no se paguen dos veces (PL-20b), ni unas vacaciones ya gozadas: el candado de las
+ * personas, la nueva lectura de lo pagado y gozado de su cadena de antigüedad al aprobar y el freno a anular un pago que otra planilla ya restó.
  */
 export class ControlDeLoPagado {
   constructor(private readonly dependencias: DependenciasDeControlDeLoPagado) {}
@@ -53,14 +59,21 @@ export class ControlDeLoPagado {
   }
 
   /**
-   * Compara el `ya pagado` de cada cómputo con lo pagado hoy; nunca las líneas ni los totales, que pueden llevar un
-   * ajuste a mano. @throws PrestacionPorRecalcular
+   * Compara el `ya pagado` de cada cómputo con lo pagado hoy, y los goces que restó el de vacaciones con los de hoy;
+   * nunca las líneas ni los totales, que pueden llevar un ajuste a mano.
+   * @throws PrestacionPorRecalcular o VacacionesPorRecalcular
    */
   async exigirAlDia(operador: Operador, planilla: PlanillaParaLeer): Promise<void> {
-    const computos = await this.dependencias.prestaciones.computos(planilla.planillaId);
-    if (computos.length === 0) return;
-    const cambiados = await this.cambiados(operador, { planilla, computos });
-    if (cambiados.length > 0) throw new PrestacionPorRecalcular(await this.nombresDe(cambiados));
+    const { prestaciones } = this.dependencias;
+    const computos = await prestaciones.computos(planilla.planillaId);
+    const restados = await prestaciones.gocesRestados(planilla.planillaId);
+    const ids = [...new Set([...computos, ...restados].map(({ trabajadorId }) => trabajadorId))];
+    if (ids.length === 0) return;
+    const releido = await this.releer(operador, { planilla, ids });
+    const pagados = computos.filter((computo) => this.yaPagadoHoy(releido, computo) !== computo.yaPagado);
+    if (pagados.length > 0) throw new PrestacionPorRecalcular(await this.nombresDe(pagados));
+    const gozados = restados.filter((restado) => this.gocesDeHoy(releido, restado) !== restado.huella);
+    if (gozados.length > 0) throw new VacacionesPorRecalcular(await this.nombresDe(gozados));
   }
 
   /** @throws PagoYaRestadoPorOtraPlanilla */
@@ -73,27 +86,13 @@ export class ControlDeLoPagado {
     );
   }
 
-  /** Las personas cuyo cómputo ya no coincide (o cuya relación ya no entra en la planilla). */
-  private async cambiados(
-    operador: Operador,
-    { planilla, computos }: { planilla: PlanillaParaLeer; computos: ComputoDePrestacion[] },
-  ): Promise<string[]> {
-    const releido = await this.releer(operador, { planilla, computos });
-    const cambiados = new Set<string>();
-    for (const computo of computos) {
-      if (this.yaPagadoHoy(releido, computo) !== computo.yaPagado) cambiados.add(computo.trabajadorId);
-    }
-    return [...cambiados];
-  }
-
   /** La misma lectura del cálculo: relaciones, historial y las novedades de monto a cuenta. */
   private async releer(
     operador: Operador,
-    { planilla, computos }: { planilla: PlanillaParaLeer; computos: ComputoDePrestacion[] },
+    { planilla, ids }: { planilla: PlanillaParaLeer; ids: string[] },
   ): Promise<Releido> {
     const { relaciones, historial, politicas, conceptos, cifras } = this.dependencias;
     const lista = await relaciones.leer(planilla);
-    const ids = [...new Set(computos.map(({ trabajadorId }) => trabajadorId))];
     const novedades = await this.novedadesACuenta(planilla, { lista, ids });
     return {
       relaciones: new Map(lista.map((relacion) => [relacion.relacionId, relacion])),
@@ -125,20 +124,31 @@ export class ControlDeLoPagado {
   }
 
   private yaPagadoHoy(releido: Releido, computo: ComputoDePrestacion): number | null {
-    const relacion = releido.relaciones.get(computo.relacionId);
-    const historial = releido.historiales.get(computo.trabajadorId);
-    if (relacion === undefined || historial === undefined) return null;
-    const propios = {
-      historial,
-      novedades: releido.novedades.get(computo.relacionId) ?? [],
-      aCuentaDeOtras: releido.deOtras.get(computo.relacionId) ?? [],
-    };
-    const entrada = entradaDeLaRelacion(relacion, { contexto: releido.contexto, propios });
-    return yaPagadoDelPeriodo({ prestacion: computo.prestacion, inicio: computo.periodo }, entrada);
+    const entrada = entradaDeHoy(releido, computo);
+    return entrada && yaPagadoDelPeriodo({ prestacion: computo.prestacion, inicio: computo.periodo }, entrada);
   }
 
-  private async nombresDe(trabajadorIds: string[]): Promise<string[]> {
-    const nombres = await this.dependencias.historial.nombres(trabajadorIds);
-    return trabajadorIds.map((id) => nombres.get(id) ?? 'una persona');
+  private gocesDeHoy(releido: Releido, restado: GocesRestados): string | null {
+    const entrada = entradaDeHoy(releido, restado);
+    return entrada && huellaDeGoces(entrada);
   }
+
+  private async nombresDe(personas: readonly { trabajadorId: string }[]): Promise<string[]> {
+    const ids = [...new Set(personas.map(({ trabajadorId }) => trabajadorId))];
+    const nombres = await this.dependencias.historial.nombres(ids);
+    return ids.map((id) => nombres.get(id) ?? 'una persona');
+  }
+}
+
+/** La entrada del cálculo de una relación con lo releído; `null` si ya no entra en la planilla. */
+function entradaDeHoy(releido: Releido, { relacionId, trabajadorId }: { relacionId: string; trabajadorId: string }) {
+  const relacion = releido.relaciones.get(relacionId);
+  const historial = releido.historiales.get(trabajadorId);
+  if (relacion === undefined || historial === undefined) return null;
+  const propios = {
+    historial,
+    novedades: releido.novedades.get(relacionId) ?? [],
+    aCuentaDeOtras: releido.deOtras.get(relacionId) ?? [],
+  };
+  return entradaDeLaRelacion(relacion, { contexto: releido.contexto, propios });
 }

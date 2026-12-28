@@ -21,6 +21,8 @@ let cuenta: CuentaDePrueba;
 let ajena: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
 let goceId: string;
+let aprobador: Awaited<ReturnType<typeof crearUsuarioConPermisos>>;
+let finiquitoId: string;
 
 /** Dos días desde el martes 3 de marzo de 2026, dentro de la semana cuya ordinaria se aprueba. */
 const goce = (cambios: Record<string, unknown> = {}) => ({
@@ -45,7 +47,7 @@ async function conSueldoFijo() {
 async function aprobarLaPrimeraSemana() {
   const planilla = await crearPlanillaDeLaSemana(cuenta, escenario, 0);
   await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/calcular`, {});
-  const aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
+  aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Aprobador',
     apellidos: 'Goces',
     permisos: [...PERMISOS_DE_PAGOS, 'planilla.planillas.aprobar', 'planilla.montos.ver'],
@@ -55,6 +57,20 @@ async function aprobarLaPrimeraSemana() {
   });
   expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
 }
+
+async function diasGozadosDelFiniquito(): Promise<string | undefined> {
+  const respuesta = await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${finiquitoId}/computos-de-finiquito`);
+  const computos = respuesta.cuerpo as Array<{ prestacion: string; diasGozados: string }>;
+  return computos.find(({ prestacion }) => prestacion === 'vacaciones')?.diasGozados;
+}
+
+async function recalcularElFiniquito() {
+  const calculada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${finiquitoId}/calcular`, {});
+  expect(calculada.estado, JSON.stringify(calculada.cuerpo)).toBe(200);
+}
+
+const aprobarElFiniquito = () =>
+  aprobador.post(`${RUTA_DE_PLANILLAS}/${finiquitoId}/aprobar`, { motivoBajoMinimo: 'Acuerdo de la finca' });
 
 beforeAll(async () => {
   const modulos = ['terceros', 'planilla'];
@@ -181,9 +197,8 @@ describe('el finiquito y la anulación', () => {
     const calculada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${creada.cuerpo.id}/calcular`, {});
     expect(calculada.estado, JSON.stringify(calculada.cuerpo)).toBe(200);
 
-    const computos = (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${creada.cuerpo.id}/computos-de-finiquito`))
-      .cuerpo as Array<{ prestacion: string; diasGozados: string }>;
-    expect(computos.find(({ prestacion }) => prestacion === 'vacaciones')).toMatchObject({ diasGozados: '2.00' });
+    finiquitoId = creada.cuerpo.id;
+    expect(await diasGozadosDelFiniquito()).toBe('2.00');
   });
 
   it('anulado el goce, las fechas quedan libres', async () => {
@@ -193,5 +208,51 @@ describe('el finiquito y la anulación', () => {
     const calculado = await cuenta.propietario.post(`${RUTA}/calcular`, goce());
 
     expect(calculado.cuerpo.cruces).toEqual([]);
+  });
+
+  it('no se aprueba el finiquito que todavía resta un goce anulado', async () => {
+    const respuesta = await aprobarElFiniquito();
+
+    expect(respuesta.cuerpo.error?.codigo).toBe('vacaciones_por_recalcular');
+  });
+
+  it('ni el que no resta un goce registrado después de calcular', async () => {
+    await recalcularElFiniquito();
+    const registrado = await cuenta.propietario.post(RUTA, goce());
+    expect(registrado.estado, JSON.stringify(registrado.cuerpo)).toBe(201);
+    goceId = registrado.cuerpo.novedadId;
+
+    const respuesta = await aprobarElFiniquito();
+
+    expect(respuesta.cuerpo.error?.codigo).toBe('vacaciones_por_recalcular');
+  });
+
+  it('recalculado se aprueba, y desde entonces no se registra ni se anula un goce', async () => {
+    await recalcularElFiniquito();
+    expect(await diasGozadosDelFiniquito()).toBe('2.00');
+    const aprobada = await aprobarElFiniquito();
+    expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
+
+    const alta = await cuenta.propietario.post(RUTA, goce({ primerDia: '2026-03-05', diasHabiles: '1' }));
+    const anulacion = await cuenta.propietario.post(`${RUTA_DE_NOVEDADES}/${goceId}/anular`, {});
+
+    expect(alta.cuerpo.error?.codigo).toBe('goce_tras_finiquito');
+    expect(anulacion.cuerpo.error?.codigo).toBe('goce_con_finiquito');
+  });
+
+  it('el disparador tampoco deja insertar el goce por fuera del caso de uso', async () => {
+    const insertar = comoPropietario(
+      `with empresa as (
+         select set_config('app.empresa_id', empresa_id::text, true) from planilla.novedades where id = $1
+       )
+       insert into planilla.novedades (empresa_id, trabajador_id, localidad_id, grupo_de_pago_id, fecha, clase,
+              motivo_de_ausencia, cantidad, dias_habiles, pago_de_vacaciones, origen)
+       select n.empresa_id, n.trabajador_id, n.localidad_id, n.grupo_de_pago_id, date '2026-03-05', n.clase,
+              n.motivo_de_ausencia, 1, 1, n.pago_de_vacaciones, n.origen
+         from planilla.novedades n, empresa where n.id = $1`,
+      [goceId],
+    );
+
+    await expect(insertar).rejects.toThrow('goce_tras_finiquito');
   });
 });

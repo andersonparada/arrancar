@@ -23,6 +23,7 @@ const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
     'El descuento ya se aplicó en planillas aprobadas: no se puede editar ni anular, solo terminar.',
   fecha_en_vacaciones:
     'Esa persona está de vacaciones en esa fecha: no se le anota trabajo ni otra ausencia. Si el goce está mal, anúlelo primero.',
+  goce_tras_finiquito: 'El finiquito aprobado de esa relación ya pagó sus vacaciones: anule primero el finiquito.',
   goce_con_finiquito: 'Un finiquito aprobado ya restó ese goce: anule primero el finiquito.',
   novedad_tomada: 'La novedad ya la usa una planilla aprobada o pagada y no se puede cambiar.',
   monto_de_pago_no_cuadra: 'El monto del pago no coincide con el neto de sus recibos.',
