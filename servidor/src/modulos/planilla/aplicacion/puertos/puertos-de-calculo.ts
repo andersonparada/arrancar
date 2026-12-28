@@ -1,3 +1,4 @@
+import type { TramoDeRelacion } from '../../dominio/calculo/finiquito/tipos.js';
 import type { OrdenParaMedir } from '../../dominio/calculo/orden-para-medir.js';
 import type { CondicionDeOtraFecha } from '../../dominio/calculo/entrada.js';
 import type { ComplementoPagado, SeptimoYaPagado } from '../../dominio/calculo/ya-pagado.js';
@@ -32,6 +33,8 @@ export interface PersonaParaCalcular {
   /** Cómo se llama la persona (Terceros), para nombrarla en los errores que se corrigen; el finiquito no la trae. */
   nombre?: string;
   relacionId: string;
+  /** Los días de cada relación que el recibo paga, si no son solo los de `relacionId` (`tramosQueCubre`). */
+  tramosCubiertos?: TramoDeRelacion[] | null;
   /** La condición del último tramo: la que el recibo guarda como foto. */
   condicionId: string;
   grupoDePagoId: string;

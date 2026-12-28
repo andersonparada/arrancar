@@ -16,7 +16,13 @@ import type { PersonaParaCalcular, PlanillaParaLeer } from './puertos-de-calculo
 export interface ReciboParaGuardar {
   persona: Pick<
     PersonaParaCalcular,
-    'trabajadorId' | 'relacionId' | 'condicionId' | 'grupoDePagoId' | 'localidadId' | 'departamentoId'
+    | 'trabajadorId'
+    | 'relacionId'
+    | 'condicionId'
+    | 'grupoDePagoId'
+    | 'localidadId'
+    | 'departamentoId'
+    | 'tramosCubiertos'
   >;
   numeracion: NumeracionDePlanilla;
   recibo: ReciboCalculado;

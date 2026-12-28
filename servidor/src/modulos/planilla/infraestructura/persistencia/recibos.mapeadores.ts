@@ -61,6 +61,7 @@ export function filaDeRecibo(planilla: PlanillaParaLeer, datos: ReciboParaGuarda
     numero: numeracion.numero,
     anio: numeracion.anio,
     ...personaDelRecibo(persona),
+    tramosCubiertos: persona.tramosCubiertos ?? null,
     periodoDesde: datos.periodo?.desde ?? planilla.desde,
     periodoHasta: datos.periodo?.hasta ?? planilla.hasta,
     tipoDePlanilla: planilla.tipo,

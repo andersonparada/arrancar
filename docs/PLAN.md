@@ -8937,3 +8937,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   solo al pasar del 1 % (mínimo Q1.00, máximo Q15.00; ajuste por empresa): la demo vuelve a cargar entera. La semana en que
   se entra o se sale ya no se reparte entre siete (pagaba de menos al liquidar; migración `0189` de Planilla). Los fallos de
   enero eran de las pruebas, no del sistema. Detalle en `docs/modulos/planes-2026-12-26/restos/ENERO-2027.md`.
+- **2026-12-28 — ENERO-2 (quien se va y vuelve en el mismo período).** El recibo anota al calcularse los días de cada
+  relación que paga: a cada finiquito entra solo lo de su cadena y nada se cuenta dos veces. El destajo suspendido ya no
+  divide su último recibo entre siete. La migración `0189` de Planilla se rehízo. Pendiente: vacaciones con días suspendidos.
+  Detalle en `docs/modulos/planes-2026-12-26/restos/ENERO-2027.md`.

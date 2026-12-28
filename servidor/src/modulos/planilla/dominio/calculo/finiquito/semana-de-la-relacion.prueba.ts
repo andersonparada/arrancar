@@ -43,9 +43,9 @@ describe('el recibo de una semana que la relación no llena', () => {
     expect(suma(semana('a'), { desde: '2027-03-01', hasta: '2027-03-03' }, cadena)).toBe(19_200);
   });
 
-  it('cada recibo se mide con su relación: el de otra que no está en la cadena queda como estaba', () => {
+  it('el recibo de una relación que no está en la cadena no entra (ENERO-2: antes se contaba otra vez)', () => {
     const cadena = [relacion('b', '2027-03-04', null)];
 
-    expect(suma(semana('a'), { desde: '2027-03-04', hasta: '2027-12-31' }, cadena)).toBe(25_600);
+    expect(suma(semana('a'), { desde: '2027-03-04', hasta: '2027-12-31' }, cadena)).toBe(0);
   });
 });

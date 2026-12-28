@@ -7,7 +7,7 @@ import type {
   PrestacionesDeLaPlanilla,
 } from '../../aplicacion/puertos/puertos-de-prestaciones-de-la-planilla.js';
 import { inicioDelPeriodoDeLaPrestacion } from '../../dominio/calculo/finiquito/fechas.js';
-import type { ReciboHistorico } from '../../dominio/calculo/finiquito/tipos.js';
+import type { ReciboHistorico, TramoDeRelacion } from '../../dominio/calculo/finiquito/tipos.js';
 import type { LineaDePrestacion } from '../../dominio/pagos-de-mas-de-prestacion.js';
 import type { PrestacionAnual } from '../../dominio/periodo-de-prestacion.js';
 import { computosDeFiniquito } from './computos-de-finiquito.tablas.js';
@@ -38,6 +38,23 @@ function lineaDe({ naturaleza, hasta, periodo, monto, origen, novedad, ...person
     porCondicion: origen === 'condicion',
   };
 }
+
+/** Un recibo de la propia planilla como lo trae el historial. */
+const reciboPropio = (fila: {
+  relacionId: string;
+  tramosCubiertos: TramoDeRelacion[] | null;
+  periodoDesde: string;
+  periodoHasta: string;
+  baseOrdinaria: string;
+  baseVacaciones: string;
+}): ReciboHistorico => ({
+  relacionId: fila.relacionId,
+  ...(fila.tramosCubiertos !== null && { tramosCubiertos: fila.tramosCubiertos }),
+  desde: fila.periodoDesde,
+  hasta: fila.periodoHasta,
+  baseOrdinaria: aCentavos(fila.baseOrdinaria),
+  baseVacaciones: aCentavos(fila.baseVacaciones),
+});
 
 /** Lo de aguinaldo y Bono 14 de una planilla: su candado, sus cómputos, sus líneas y quién ya restó sus pagos. */
 export class PrestacionesDeLaPlanillaDrizzle implements PrestacionesDeLaPlanilla {
@@ -99,6 +116,7 @@ export class PrestacionesDeLaPlanillaDrizzle implements PrestacionesDeLaPlanilla
       .select({
         trabajadorId: recibos.trabajadorId,
         relacionId: recibos.relacionId,
+        tramosCubiertos: recibos.tramosCubiertos,
         periodoDesde: recibos.periodoDesde,
         periodoHasta: recibos.periodoHasta,
         baseOrdinaria: recibos.baseOrdinaria,
@@ -108,14 +126,7 @@ export class PrestacionesDeLaPlanillaDrizzle implements PrestacionesDeLaPlanilla
       .where(and(eq(recibos.planillaId, planillaId), inArray(recibos.tipoDePlanilla, ['ordinaria', 'complementaria'])));
     const resultado = new Map<string, ReciboHistorico[]>();
     for (const fila of filas) {
-      const propio = {
-        relacionId: fila.relacionId,
-        desde: fila.periodoDesde,
-        hasta: fila.periodoHasta,
-        baseOrdinaria: aCentavos(fila.baseOrdinaria),
-        baseVacaciones: aCentavos(fila.baseVacaciones),
-      };
-      resultado.set(fila.trabajadorId, [...(resultado.get(fila.trabajadorId) ?? []), propio]);
+      resultado.set(fila.trabajadorId, [...(resultado.get(fila.trabajadorId) ?? []), reciboPropio(fila)]);
     }
     return resultado;
   }
