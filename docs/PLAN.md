@@ -9011,3 +9011,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-28 — GAN-C-t (pantallas de las camadas de cerda).** Parto y destete de camada, Pendientes de cerdas, ficha,
   libro del lote, «Aplastado» y ayuda, comprobados en celular. Con GAN-C-s queda completo C; se publican juntas. Detalle en
   `docs/modulos/diseno-ganaderia.md`, «GAN-C-t hecho».
+- **2026-12-28 — PLANTILLA-FINCA-2 (cuentas de ganado y de renta de tierra).** La nomenclatura sugerida suma 1.1.29,
+  1.2.11, 4.1.02, 5.4 a 5.4.05, 4.2.08 y 5.2.06 (136 cuentas, «Propuesta 2»); sus enlaces se hacen a mano. La renta
+  cobrada con «Venta con factura» de un servicio quedó probada de punta a punta. La hoja de alta se separó en finca que
+  empieza de cero y finca con gente. Sin migraciones. Detalle en `docs/modulos/planes-2026-12-28/EMPEZAR-DE-CERO.md`.

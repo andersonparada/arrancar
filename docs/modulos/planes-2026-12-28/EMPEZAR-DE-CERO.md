@@ -63,6 +63,16 @@ La crítica corrige a los tres informes; la decisión manda sobre todo.
 **Solo se anota:** ofrecer la plantilla de cuentas desde la pantalla (antes del segundo cliente); el texto que promete guardar una cerda por su nombre, sin arete; «Verraco» como única opción para un macho con ficha; «documentada» en las cuotas de renta; «recibo» como papel de contrato; destete a 28 días.
 **Del primer mes:** probar el archivo real de la SAT (LV-4-REAL), en cuanto se tenga.
 
+| Paso programado | Estado |
+|---|---|
+| PLANTILLA-FINCA-2 | **Hecho (2026-12-28).** Ver «PLANTILLA-FINCA-2: cómo quedó» |
+
+**PLANTILLA-FINCA-2: cómo quedó**
+- Los Excel de `docs/plantillas/` son la «Propuesta 2»: 136 cuentas (11 nuevas). No cambió ninguna cuenta ni código anterior y los enlaces son los mismos: ninguno de los nuevos cabe, porque su concepto lo crea cada empresa. La hoja de firma de cada Excel y la hoja de alta dicen cuáles se hacen a mano.
+- La renta de tierra cobrada con un servicio funciona sin cambiar código (`renta-de-tierra-cobrada.api.prueba.ts`): un cobro, una línea en el Libro de ventas y 4.2.08 con el IVA aparte.
+- Decisiones: 4.2.08 es «Otros ingresos» con tratamiento «No aplica» (lo decide el contador); 5.2.06 es «Costo de producción», no deducible; la hoja de alta quedó en dos (empieza de cero, y con gente). El texto de la cerda dice que el arete o la muesca es obligatorio.
+- Pendientes: el «Gasto» del dinero guardado no se puede asignar a una siembra, así que la renta sin factura no llega sola al costo de la siembra; ISR-RENTA, si el contador confirma simplificado y renta de capital; ofrecer la plantilla desde la pantalla; configurar el destete en 28 días en el alta (el valor de fábrica sigue en 21); ver en pantalla la «Venta con factura» de un servicio.
+
 ## 4. Preguntas para el papá
 1. ¿Me presta su RTU y sus últimas declaraciones? ¿Quién le lleva las cuentas ante la SAT?
 2. El limón: ¿cuánto le pagan, cada cuánto y hasta cuándo? ¿Le ha dado factura al que alquila? ¿Ya le pagó algo de 2027? ¿Quién sembró los palos?

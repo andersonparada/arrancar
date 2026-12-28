@@ -22,19 +22,31 @@ const PUNTOS_POR_REVISAR = [
   '8. La categoría de cada artículo y el concepto de ingreso de cada producto.',
   '9. La apertura: la puente a Capital, y los sueldos y cuotas por pagar.',
   '10. Cada mes, en cero o explicadas: 1.1.08, 1.1.09, 1.1.24 a 1.1.28 y 3.1.06.',
+  '11. Con animales: el precio fijo por clase y cabezas por ese precio contra 1.1.29 y 1.2.11.',
+  '12. Renta de tierra cobrada (4.2.08): si es renta de capital o de su giro, y cómo se declara su ISR.',
+];
+
+/** Lo que estos archivos no enlazan, porque su concepto lo crea cada empresa (`rol: concepto a cuenta`). */
+const ENLACES_A_MANO = [
+  'Ingresos por ventas: «Renta de tierra» a 4.2.08 y «Venta de ganado» a 4.1.02. Sin ese enlace van a 4.1.01.',
+  'Gasto por concepto del libro y Gastos pagados con el dinero guardado: «Compra de ganado para engorde» a 1.1.29, «Compra de ganado reproductor» a 1.2.11, y «Alimento de animales» y «Medicina de animales» a 5.4.02.',
+  'En los mismos dos roles: «Renta de tierra sin factura» a 5.2.06 (con factura va al costo de la siembra o, sin sembrar, a 5.2.04).',
+  'Las cuentas 5.4.01 y 5.4.03 a 5.4.05 no se enlazan: el contador las usa en su partida mensual del ganado.',
 ];
 
 /** El texto que firma el contador; cambia de versión cuando cambia la propuesta. */
 export const HOJA_DE_FIRMA = [
   'Antes de firmar, revise:',
   ...PUNTOS_POR_REVISAR,
+  'Enlaces que se hacen a mano, en Enlaces contables (cree antes cada concepto, solo de lo que use):',
+  ...ENLACES_A_MANO,
   'Revisé la nomenclatura y los enlaces, hice los cambios anotados y autorizo su importación.',
   'Nombre:',
   'Número de colegiado o registro:',
   'NIT:',
   'Fecha:',
   'Firma:',
-  'Versión: Propuesta 1, 2026-12-25',
+  'Versión: Propuesta 2, 2026-12-28',
 ];
 
 const cuentas = (): string[][] => {

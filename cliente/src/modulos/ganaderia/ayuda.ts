@@ -17,7 +17,7 @@ export const AYUDA_GANADERIA = {
   cerdas: {
     para: 'Llevar el servicio, el parto y el destete de las cerdas. Cada cerda se registra como animal; los lechones van en un lote por cabezas.',
     pasos: [
-      'Registre cada cerda como animal, con su arete, muesca o nombre. Si ya parió, elija «Cerda».',
+      'Registre cada cerda como animal, con su arete o muesca (si no tiene, uno provisional). Si ya parió, elija «Cerda».',
       'Anote el servicio. A los 18 a 24 días diga si repitió celo.',
       'Al parir, escriba cuántos nacieron vivos y el lote donde quedan. Si ya los había entrado a mano en el lote, anule antes esa entrada.',
       'Si una cerda ya está criando cuando empieza a usar el sistema, abra el lote con la fecha del parto y anote el parto.',

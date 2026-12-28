@@ -1,11 +1,13 @@
 /*
  * Las cuentas de resultados de la nomenclatura sugerida, con las columnas de `nomenclatura-de-balance.ts`. 5.1.18 es
- * deudora aunque reciba abonos: acreedora, el sistema la tomaría como ingreso y no admitiría la producción propia.
+ * deudora aunque reciba abonos: acreedora, el sistema la tomaría como ingreso y no admitiría la producción propia; lo
+ * mismo 5.4.05. Las de ganado y las de renta de tierra (4.2.08 y 5.2.06) no traen enlace: se hacen a mano.
  */
 export const CUENTAS_DE_INGRESOS = `
 4;Ingresos;No;Acreedora;Resultados;;No;;No;No aplica
 4.1;Ventas;No;Acreedora;Resultados;;No;;No;No aplica
 4.1.01;Ventas;Sí;Acreedora;Resultados;Ingresos ordinarios;No;;No;No aplica
+4.1.02;Ventas de ganado;Sí;Acreedora;Resultados;Ingresos ordinarios;No;;No;No aplica
 4.2;Otros ingresos;No;Acreedora;Resultados;;No;;No;No aplica
 4.2.01;Otros ingresos;Sí;Acreedora;Resultados;Otros ingresos;No;;No;No aplica
 4.2.02;Intereses ganados;Sí;Acreedora;Resultados;Ingresos financieros;No;;No;Renta de capital
@@ -14,6 +16,7 @@ export const CUENTAS_DE_INGRESOS = `
 4.2.05;Resultado en venta de activos;Sí;Acreedora;Resultados;Otros ingresos;No;;No;No aplica
 4.2.06;Ganancia cambiaria realizada;Sí;Acreedora;Resultados;Diferencial cambiario;No;;No;No aplica
 4.2.07;Ganancia cambiaria no realizada;Sí;Acreedora;Resultados;Diferencial cambiario;No;;No;No aplica
+4.2.08;Renta de tierra cobrada;Sí;Acreedora;Resultados;Otros ingresos;No;;No;No aplica
 `;
 
 export const CUENTAS_DE_COSTOS_Y_GASTOS = `
@@ -45,9 +48,16 @@ export const CUENTAS_DE_COSTOS_Y_GASTOS = `
 5.2.03;Variación de la producción agrícola;Sí;Deudora;Resultados;Costo de producción;No;;No;Deducible
 5.2.04;Costo de tierra sin sembrar;Sí;Deudora;Resultados;Costo de producción;No;;No;Deducible
 5.2.05;Deterioro de la cosecha guardada;Sí;Deudora;Resultados;Otros gastos;No;;No;No deducible
+5.2.06;Renta de tierra sin factura;Sí;Deudora;Resultados;Costo de producción;No;;No;No deducible
 5.3;Pérdidas cambiarias;No;Deudora;Resultados;;No;;No;No aplica
 5.3.01;Pérdida cambiaria realizada;Sí;Deudora;Resultados;Diferencial cambiario;No;;No;Deducible
 5.3.02;Pérdida cambiaria no realizada;Sí;Deudora;Resultados;Diferencial cambiario;No;;No;No deducible
+5.4;Costos y pérdidas de ganado;No;Deudora;Resultados;;No;;No;No aplica
+5.4.01;Costo del ganado vendido;Sí;Deudora;Resultados;Costo de ventas;No;;No;Deducible
+5.4.02;Alimento, medicina y crianza;Sí;Deudora;Resultados;Costo de producción;No;;No;Deducible
+5.4.03;Pérdida de ganado con soporte;Sí;Deudora;Resultados;Otros gastos;No;;No;Deducible
+5.4.04;Pérdida de ganado sin soporte;Sí;Deudora;Resultados;Otros gastos;No;;No;No deducible
+5.4.05;Nacimientos y ajuste de valor del hato;Sí;Deudora;Resultados;Costo de producción;No;;No;Deducible
 6;Impuesto sobre la renta;No;Deudora;Resultados;;No;;No;No aplica
 6.1;Impuesto del ejercicio;No;Deudora;Resultados;;No;;No;No aplica
 6.1.01;ISR del ejercicio;Sí;Deudora;Resultados;Impuesto sobre la renta;No;;No;No deducible

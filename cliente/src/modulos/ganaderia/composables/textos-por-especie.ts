@@ -67,7 +67,7 @@ export function ayudaDelDetalleDeRaza(especie: Especie): string {
 /** Una cerda suele no tener arete, y quien ya parió hay que decirlo al registrarla. */
 export const ayudaDeCategoria = (especie: Especie, sexo: string): string =>
   especie === 'porcino' && sexo === 'hembra'
-    ? 'Escriba el arete, la muesca o el nombre con que la conoce. Si ya parió, elija «Cerda».'
+    ? 'El arete o la muesca es obligatorio; si no tiene, ponga uno provisional, como SA-001. Si ya parió, elija «Cerda».'
     : '';
 
 /** Un ejemplo de ganancia diaria creíble para la especie, en la unidad de la empresa. */

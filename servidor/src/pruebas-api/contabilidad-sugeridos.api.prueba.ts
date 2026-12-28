@@ -77,6 +77,14 @@ describe('una finca con Cultivos y los demás módulos', () => {
     await importar(finca.propietario, 'enlaces', 'contabilidad-enlaces-finca-otros-modulos.xlsx');
   });
 
+  it('trae las cuentas de ganado y de renta de tierra', async () => {
+    const cuentas = (await finca.propietario.get('/api/contabilidad/cuentas')).cuerpo as Array<{ codigo: string }>;
+    const codigos = cuentas.map(({ codigo }) => codigo);
+
+    expect(codigos).toEqual(expect.arrayContaining(['1.1.29', '1.2.11', '4.1.02', '4.2.08', '5.2.06', '5.4']));
+    expect(codigos).toEqual(expect.arrayContaining(['5.4.01', '5.4.02', '5.4.03', '5.4.04', '5.4.05']));
+  });
+
   it('no queda ninguna cuenta en «Hacen falta»', async () => {
     expect(await hacenFalta(finca.propietario)).toEqual([]);
   });
@@ -121,6 +129,18 @@ describe('una empresa sin Cultivos ni los otros módulos', () => {
     const { propietario } = await empresaNueva('sugeridossincultivos', BASICOS);
 
     await importar(propietario, 'enlaces', 'contabilidad-enlaces-finca-sin-cultivos.xlsx');
+
+    expect(await hacenFalta(propietario)).toEqual([]);
+  });
+});
+
+describe('una empresa sin Planilla ni Cultivos', () => {
+  it('importa enteros sus archivos y no queda ninguna cuenta en «Hacen falta»', async () => {
+    const sinPlanilla = BASICOS.filter((modulo) => modulo !== 'planilla');
+    const { propietario } = await empresaNueva('sugeridossinplanilla', [...sinPlanilla, ...OTROS]);
+
+    await importar(propietario, 'enlaces', 'contabilidad-enlaces-finca-sin-cultivos.xlsx');
+    await importar(propietario, 'enlaces', 'contabilidad-enlaces-finca-otros-modulos.xlsx');
 
     expect(await hacenFalta(propietario)).toEqual([]);
   });
