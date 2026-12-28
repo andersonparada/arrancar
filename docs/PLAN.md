@@ -8914,7 +8914,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   a leer lo pagado de su cadena: si cambió, se pide volver a calcular. No se anula un pago que otra planilla aprobada ya
   restó. Lo pagado de más, también a mano contra a mano, pide motivo (configurable, encendido). La captura avisa. El
   contador confirmó que el período en los movimientos espera a PL-20d si el Bono 14 se paga en una planilla que termine el
-  30 de junio o después. Migración `0187` de Planilla. Detalle en `docs/modulos/diseno-planilla.md`, «PL-20b hecho».
+  30 de junio o después. Migraciones `0187` y `0188` de Planilla. Detalle en `docs/modulos/diseno-planilla.md`, «PL-20b hecho».
 
 - **2026-12-27 — PRECIO-VENTA-2 (recorrido del precio al vender).** Un producto puede pactar su precio en cada venta (el
   guardado es el menor sin autorización) y un bien sin existencia puede marcarse «No pasa por bodega». Si no se supo si

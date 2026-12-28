@@ -53,6 +53,7 @@ export class PrestacionesDeMas {
     if (lineas.length === 0) return [];
     const computos = await prestaciones.computos(planillaId);
     const pagos = pagosPorRevisar(await this.conQuienLasResta(lineas, computos));
+    if (pagos.length === 0) return [];
     const contexto = {
       operador,
       planilla,
@@ -79,6 +80,7 @@ export class PrestacionesDeMas {
     lineas: LineaDePrestacion[],
     computos: ComputoDePrestacion[],
   ): Promise<LineaDePrestacion[]> {
+    if (computos.length === 0) return lineas;
     const reciben = await this.dependencias.relaciones.recibenLoPosterior(lineas);
     return lineas.map((linea, i) => {
       const suComputo = computos.some(

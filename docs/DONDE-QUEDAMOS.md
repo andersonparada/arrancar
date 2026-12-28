@@ -18,8 +18,9 @@ decisiones e investigación con Opus).
   `planes-2026-12-26/finca-ganado/`.
 - **También unido, sin publicar:** PRECIO-VENTA-2, animales a precio pactado, productos que no pasan por bodega y venta doble con mala señal
   (Ventas `0049`).
-- **En marcha:** PL-20b, contra el doble pago de prestaciones (`bono-14-b.js`, `t_pl20b`), y el recorrido de la finca en celular, del alta a la
-  venta de una res (`t_recorrido8`, puertos 3197 y 5197). **PL-20 aprobado:** `planes-2026-12-26/PL-20/decision.md`.
+- **También unido, sin publicar:** PL-20b, contra el doble pago de aguinaldo y Bono 14 (Planilla `0187` y `0188`).
+- **En marcha:** la suite s72 con todo lo anterior, y el recorrido de la finca en celular, del alta a la venta de una res (`t_recorrido8`,
+  puertos 3197 y 5197); lo que corrija va en la siguiente. **PL-20 aprobado:** `planes-2026-12-26/PL-20/decision.md`.
 - **Después:** unir los dos, suite s72 y publicar; PL-20c (la planilla de Bono 14), camadas (C), H3 a H6 y
   diseño de GA-2.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de

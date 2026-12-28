@@ -194,11 +194,15 @@ describe('Excel de novedades de aguinaldo y Bono 14 en la planilla', () => {
 
     expect(respuesta.cuerpo.errores).toEqual([]);
     const avisos = respuesta.cuerpo.avisos as Problema[];
-    expect(avisos.every((a) => a.columna === 'Período de la prestación')).toBe(true);
-    expect(avisos.filter((a) => a.fila === 2).map((a) => a.mensaje)).toEqual([expect.stringContaining('anticipo')]);
-    expect(avisos.filter((a) => a.fila === 3).map((a) => a.mensaje)).toEqual([
+    const delPeriodo = avisos.filter((a) => a.columna === 'Período de la prestación');
+    expect(delPeriodo.filter((a) => a.fila === 2).map((a) => a.mensaje)).toEqual([expect.stringContaining('anticipo')]);
+    expect(delPeriodo.filter((a) => a.fila === 3).map((a) => a.mensaje)).toEqual([
       expect.stringContaining('plazo que fija la ley'),
       expect.stringContaining('más viejo'),
+    ]);
+    // La primera prueba ya pagó Q100.00 de ese período viejo.
+    expect(avisos.filter((a) => a.columna !== 'Período de la prestación')).toEqual([
+      { fila: 3, columna: 'Monto', mensaje: expect.stringContaining('Ya hay pagos de este período (Q100.00)') },
     ]);
   });
 

@@ -17575,4 +17575,4 @@ así). Una planilla que termina el 26 o 27 de junio toma el corte de 2026: todo 
   deja cargo). Si se libera dentro de 2027, el gasto del año queda bien; si no, 2027 cierra con gasto de más. Mientras
   tanto, el contador no lo corrige con una partida a mano en la cuenta de provisión.
 - A quien cobra por día y tiene ordinarias del período sin aprobar, lo que corresponde sale menor y puede pedir motivo.
-- El agente `seguridad` no ha revisado las dos funciones nuevas (la decisión lo pide).
+- El agente `seguridad` revisó las tres funciones nuevas (`0187` y `0188`) el 2026-12-27, sin hallazgos.
