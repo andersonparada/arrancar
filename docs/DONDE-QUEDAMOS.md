@@ -19,9 +19,10 @@ decisiones e investigación con Opus).
 - **ENERO-2 unido en `union-c`, sin publicar:** quien se va y vuelve en el mismo período (el recibo guarda los días de cada relación en
   `tramos_cubiertos`) y el último salario de quien estuvo suspendido a destajo. Rehízo la migración `0189` de Planilla.
 - **ENERO-3 unido en `union-c`:** los días suspendidos ya no bajan las vacaciones del finiquito (migración `0190` de Planilla).
-- **En marcha:** suite s74 con ENERO-1, 2 y 3; en verde se publica y la demo queda lista. También el diseño del goce de vacaciones (GOCE,
-  `goce-vacaciones.js`): sin él, gozar vacaciones antes de irse baja lo que se paga o lo repite; hoy se avisa y se ajusta a mano. Va antes del primer
-  finiquito del primer cliente.
+- **En marcha:** suite s74 con ENERO-1, 2 y 3; en verde se publica y la demo queda lista. El goce de vacaciones
+  ya tiene plan aprobado (`docs/modulos/planes-2026-12-28/GOCE-DE-VACACIONES.md`): **GOCE-0** (días adelantados en el saldo inicial, antes del primer
+  día; `goce-0.js`, `t_goce0`, en marcha con las confirmaciones del contador y el abogado), GOCE-1 antes del primer goce y GOCE-2 después de arrancar.
+  Mientras no esté GOCE-1, los goces no se pagan como monto en «Vacaciones gozadas».
 - **Después:** ver en pantalla lo de RECORRIDO-9; PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
 - **Demo:** 1 paso (publicar ENERO-1 a ENERO-3); sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
