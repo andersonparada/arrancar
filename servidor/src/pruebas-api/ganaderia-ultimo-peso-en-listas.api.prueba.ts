@@ -11,7 +11,7 @@ let otraCuenta: CuentaDePrueba;
 let localidadId: string;
 let contador = 0;
 
-const nuevoAnimal = async (finca: string = localidadId): Promise<string> => {
+const nuevoAnimal = async (finca: string = localidadId, loteId?: string): Promise<string> => {
   const creado = await cuenta.propietario.post(ANIMALES, {
     arete: `UP${++contador}`,
     especie: 'bovino',
@@ -22,11 +22,13 @@ const nuevoAnimal = async (finca: string = localidadId): Promise<string> => {
     fechaDeAlta: '2026-09-01',
     localidadId: finca,
     fierroAjeno: 'Fierro X',
+    loteId,
   });
   expect(creado.estado).toBe(201);
   return creado.cuerpo.animal.id as string;
 };
 
+/** Un lote con un animal desde su inicio: no se pueden pesar más cabezas que las que había ese día. */
 const nuevoLote = async (finca: string = localidadId): Promise<string> => {
   const n = ++contador;
   const creado = await cuenta.propietario.post(LOTES, {
@@ -40,6 +42,7 @@ const nuevoLote = async (finca: string = localidadId): Promise<string> => {
     gdpMetaKg: '0.9',
   });
   expect(creado.estado).toBe(201);
+  await nuevoAnimal(finca, creado.cuerpo.id as string);
   return creado.cuerpo.id as string;
 };
 
@@ -49,7 +52,7 @@ const pesar = (animalId: string, fecha: string, pesoKg: string) =>
 const pesarLote = (loteId: string, fecha: string, pesoTotalKg: string) =>
   cuenta.propietario.post(`${LOTES}/${loteId}/pesajes`, {
     fecha,
-    cabezasPesadas: 10,
+    cabezasPesadas: 1,
     pesoTotalKg,
     observaciones: null,
   });
@@ -97,8 +100,8 @@ describe('último peso y avance en las listas', () => {
   it('la lista de lotes trae el avance contra las metas del plan', async () => {
     const loteId = await nuevoLote();
     const sinPesar = await nuevoLote();
-    await pesarLote(loteId, '2026-10-01', '3000');
-    await pesarLote(loteId, '2026-10-11', '3090');
+    await pesarLote(loteId, '2026-10-01', '300');
+    await pesarLote(loteId, '2026-10-11', '309');
 
     const lista = (await cuenta.propietario.get(LOTES)).cuerpo;
 
@@ -129,7 +132,7 @@ describe('último peso y avance en las listas', () => {
     const animalId = await nuevoAnimal(suya);
     const loteId = await nuevoLote(suya);
     expect((await pesar(animalId, '2026-10-01', '300')).estado).toBe(201);
-    expect((await pesarLote(loteId, '2026-10-01', '3000')).estado).toBe(201);
+    expect((await pesarLote(loteId, '2026-10-01', '300')).estado).toBe(201);
 
     const animales = await encargado.get(ANIMALES);
     const lotes = await encargado.get(LOTES);
