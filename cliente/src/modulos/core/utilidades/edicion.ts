@@ -52,6 +52,6 @@ export function opcionesDeRegistros<Registro extends { id: string }>(
   return [vacia, ...registros.map((registro) => ({ valor: registro.id, texto: nombre(registro) }))];
 }
 
-/** Lo que dice un selector que no tiene nada que ofrecer: dónde crearlo antes. Mientras carga, nada. */
+/** Lo que dice un selector que no tiene nada que ofrecer: dónde crearlo antes. Mientras no haya respuesta, nada. */
 export const textoSinOpciones = (cargando: boolean, cuantas: number, aviso: string): string | undefined =>
   cargando || cuantas > 0 ? undefined : aviso;

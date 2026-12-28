@@ -26,7 +26,8 @@ const edicion = defineModel<EdicionDeCuentaBancaria>({ required: true });
       v-model="edicion.bancoId"
       :etiqueta="esTarjeta(edicion) ? 'Banco emisor' : 'Banco'"
       :opciones="referencias.bancoId"
-      :texto-vacio="referencias.sinBancos"
+      :ayuda="referencias.sinBancos"
+      :aviso-en-lista="referencias.sinBancos"
       requerido
       :error="errores.bancoId"
     />

@@ -1,7 +1,7 @@
 import { computed, reactive, watch, type Ref } from 'vue';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiMonedas, type Moneda } from '@/modulos/core/servicios/monedas.api';
-import { opcionesDeRegistros, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
+import { opcionesDeRegistros, textoSinOpciones, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { OpcionDeCatalogo } from '../../servicios/catalogos.api';
 import { apiContratos, type CatalogosDeContratos } from '../../servicios/contratos.api';
 import type { EdicionDeContrato } from './edicion-de-contrato';
@@ -61,32 +61,46 @@ const deInventarios = (catalogos: Ref<CatalogosDeContratos>, actuales: Ref<Actua
   unidadActual: computed(() => actuales.value.unidad),
 });
 
+const nombre = ({ nombre: texto }: { nombre: string }) => texto;
+
+/** Con quién puede ser el contrato y, si no hay nadie, dónde registrarlo. Cuenta los registros, no las opciones. */
+function deContrapartes(
+  catalogos: Ref<CatalogosDeContratos>,
+  actuales: Ref<ActualesDelContrato>,
+  sinRespuesta: Ref<boolean>,
+) {
+  const registros = computed(() => contrapartesParaElegir(catalogos.value.contrapartes, actuales.value.contraparte));
+  return {
+    contrapartes: computed(() => opcionesDeRegistros(registros.value, nombre, true)),
+    sinContrapartes: computed(() =>
+      textoSinOpciones(sinRespuesta.value, registros.value.length, 'Regístrelo antes en Clientes o Proveedores'),
+    ),
+  };
+}
+
 /**
  * Lo que se elige en el formulario del contrato: localidad, contraparte, moneda y parcelas de la localidad, todo por
  * nombre. `actuales` es lo que el contrato ya tiene, por si se inactivó.
  */
 export function usarReferenciasDeContrato(edicion: Ref<EdicionDeContrato>, actuales: Ref<ActualesDelContrato>) {
-  const { datos: catalogos, cargando } = usarCarga(
-    () => apiContratos.catalogos(),
-    SIN_CATALOGOS,
-    'No se pudieron cargar las localidades y los terceros.',
-  );
+  const {
+    datos: catalogos,
+    cargando,
+    fallo,
+  } = usarCarga(() => apiContratos.catalogos(), SIN_CATALOGOS, 'No se pudieron cargar las localidades y los terceros.');
   const { datos: monedas } = usarCarga(() => apiMonedas.listar(), [] as Moneda[], 'No se pudieron cargar las monedas.');
   preseleccionarLocalidadUnica(catalogos, edicion);
   quitarParcelasAlCambiarLaLocalidad(edicion);
 
-  const nombre = ({ nombre: texto }: { nombre: string }) => texto;
   // `reactive` abre los `computed` y los `ref`: la pantalla los lee como listas, sin `.value`.
   return reactive({
     cargandoParcelas: cargando,
     parcelas: computed(() => parcelasDeLaLocalidad(catalogos.value.parcelas, edicion.value.localidadId)),
     localidades: computed(() => opcionesDeRegistros(catalogos.value.localidades, nombre, true)),
-    contrapartes: computed(() =>
-      opcionesDeRegistros(
-        contrapartesParaElegir(catalogos.value.contrapartes, actuales.value.contraparte),
-        nombre,
-        true,
-      ),
+    ...deContrapartes(
+      catalogos,
+      actuales,
+      computed(() => cargando.value || fallo.value),
     ),
     monedas: computed(() => opcionesDeMonedas(monedas.value)),
     ...deInventarios(catalogos, actuales),
