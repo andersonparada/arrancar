@@ -12,10 +12,12 @@ decisiones e investigación con Opus).
   una semana que termina el 3 de enero de 2027; se corrigió la prueba y pasó, sin volver a correr la suite.
 - **Entró en s73:** los recorridos 8 y 9 de la finca y lo que hallaron (`planes-2026-12-26/restos/RECORRIDO-FINCA-8.md` y `-9.md`), y cinco
   pantallas que mandaban lo que el servidor rechaza. Sin migraciones. Antes, en s72: PL-20a, PL-20b y PRECIO-VENTA-2.
-- **En marcha:** la demo completa y todas las pruebas del servidor con el reloj en el 4 de enero de 2027 (`t_demo`, `t_fecha`).
+- **Con el reloj en el 4 de enero de 2027:** 26,467 pruebas del servidor pasan y fallan 6 y dos archivos; la carga de la demo se detiene, porque el
+  motivo de PL-20b se exige por Q1.50 de más en el aguinaldo.
+- **En marcha:** ENERO-1 (`enero-2027.js`, `t_enero`), que corrige lo anterior. **La demo depende de este paso.**
 - **Después:** ver en pantalla lo de RECORRIDO-9; PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
-- **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
+- **Demo:** 1 paso (ENERO-1); sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
 - **Primer cliente (finca):** 27 de 29 trabajos publicados; 2 dependen del dueño (servidor y celular real).
 
