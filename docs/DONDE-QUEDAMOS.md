@@ -21,7 +21,9 @@ decisiones e investigación con Opus).
 - **En marcha:** GOCE-1 en tres partes encadenadas (`goce-1.js`; `t_goce1a`, `t_goce1b`, `t_goce1c`), con el plan y las confirmaciones de
   `docs/modulos/planes-2026-12-28/GOCE-DE-VACACIONES.md`. Va antes del primer goce. Mientras tanto, los goces no se pagan como monto en «Vacaciones
   gozadas». GOCE-2, después de arrancar.
-- **Después:** ver en pantalla lo de RECORRIDO-9; PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
+- **QA-10** (`planes-2026-12-28/QA-10.md`): lo de RECORRIDO-9, ENERO y GOCE-0 visto en el navegador. La constancia de liquidación sale cortada; se
+  corrige en `constancia-legible.js` (`t_qa10`). Antes del primer finiquito.
+- **Después:** PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
