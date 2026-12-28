@@ -18,8 +18,10 @@ decisiones e investigación con Opus).
   (migración `0189` de Planilla) y la demo carga entera con el reloj en enero.
 - **ENERO-2 unido en `union-c`, sin publicar:** quien se va y vuelve en el mismo período (el recibo guarda los días de cada relación en
   `tramos_cubiertos`) y el último salario de quien estuvo suspendido a destajo. Rehízo la migración `0189` de Planilla.
-- **En marcha:** ENERO-3 (`enero-2027-c.js`, `t_enero3`): vacaciones del finiquito con días suspendidos. **Al unirlo: suite s74 y publicar; la demo
-  depende de eso.** Si ENERO-3 se alarga, se publica sin él.
+- **ENERO-3 unido en `union-c`:** los días suspendidos ya no bajan las vacaciones del finiquito (migración `0190` de Planilla).
+- **En marcha:** suite s74 con ENERO-1, 2 y 3; en verde se publica y la demo queda lista. También el diseño del goce de vacaciones (GOCE,
+  `goce-vacaciones.js`): sin él, gozar vacaciones antes de irse baja lo que se paga o lo repite; hoy se avisa y se ajusta a mano. Va antes del primer
+  finiquito del primer cliente.
 - **Después:** ver en pantalla lo de RECORRIDO-9; PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
 - **Demo:** 1 paso (publicar ENERO-1 a ENERO-3); sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de

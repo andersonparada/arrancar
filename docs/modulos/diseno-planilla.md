@@ -17615,7 +17615,7 @@ Dictamen del contador sobre ENERO-1. Cifras y detalle en `planes-2026-12-26/rest
 - Si una relación termina después de calculado el recibo, conserva la parte que le tocó, repartida entre los días que duró.
 - La `0189` de Planilla se rehízo (no estaba publicada).
 
-**Pendientes.** Vacaciones sin corregir los días suspendidos (abogado laboral); la provisión de una semana compartida queda
+**Pendientes.** Las vacaciones con días suspendidos las corrigió ENERO-3; la provisión de una semana compartida queda
 en una sola relación; con la segunda relación vigente al calcular, su parte pesa sus días hasta el fin del período.
 
 ### ENERO-1 hecho (2026-12-28)

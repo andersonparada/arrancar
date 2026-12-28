@@ -69,7 +69,7 @@ de desarrollo con la anterior aplicada hay que volver a crearla.
   sí duró: se cuenta todo y una sola vez.
 - Un recibo aprobado antes de este cambio queda como solo de su relación (no hay clientes todavía).
 - La provisión no cambió: la de la semana compartida queda en la relación a cuyo nombre está el recibo.
-- **No se tocó** (abogado laboral): las vacaciones no corrigen los días suspendidos (en el caso 6 el diario sale en Q49.78 y
+- **Lo corrigió ENERO-3** (abogado laboral): las vacaciones no corregían los días suspendidos (en el caso 6 el diario sale en Q49.78 y
   no en Q149.33).
 
 **Comprobado.** Unitarias y de API de Planilla, `core/base-datos` y los 62 archivos de API de finiquito, prestaciones,
