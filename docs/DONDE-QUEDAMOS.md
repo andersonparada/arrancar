@@ -6,16 +6,16 @@ Se está implementando `docs/modulos/plan-hallazgos-contables.md` en el orden de
 sección «Dependencias y orden de implementación» (código con agentes Sonnet;
 decisiones e investigación con Opus).
 
-## Estado al 2026-12-27, 18:10 (lea primero esto; lo de abajo es historia)
+## Estado al 2026-12-27, 19:15 (lea primero esto; lo de abajo es historia)
 
-- **`main` = `c6b564bc`**, publicado (suite s69).
-- **Suite s70 corriendo** en `integracion` sobre `e1905f59`. En verde se publica: DETALLES-7 y 8, PL-EMB-2b, 2c y 2d (embargos:
-  corregir, devolver y pagar a quien ya no trabaja), GAN-E b5 a b8 (pantallas de lotes por cabezas), los recorridos 3 y 4, y los
-  permisos directos con guion bajo (core `0053`; Planilla hasta `0181`; Ganadería hasta `0032`).
-- **En marcha:** DETALLES-9 (hallazgos menores del recorrido 4; flujo `detalles-9.js`, `wf_2e005ef0-64c`, bases `t_det9`). Se une y se
-  publica con la siguiente suite.
-- **Después:** GAN-E b9 (instalaciones), GAN-E c (cerdos y aves), huevos y camadas. Ver en el navegador el reintegro a quien ya no
-  trabaja (PL-EMB-2c y 2d, sin recorrer).
+- **`main` = `1075771b`**, publicado. Suite s70: servidor 26,192 de 26,193 (22 saltadas), cliente 7,909, generador 55. La única que
+  falló dependía de los asuetos de la semana en que se corre, no del sistema; se corrigió y pasó con el reloj de hoy y del 26 de
+  diciembre (una versión igual, también con el de marzo de 2027).
+- **Entró en s70:** DETALLES-7 y 8, PL-EMB-2b, 2c y 2d, GAN-E b5 a b8, los recorridos 3 y 4 y los permisos directos.
+- **Unido en `union-c` e `integracion-b`, sin publicar:** DETALLES-9 y GAN-E-b9 (instalaciones, Ganadería `0033`).
+- **En marcha:** quinto recorrido en navegador (bases `t_recorrido5`, puertos 3194 y 5194) y GAN-E-c1 (cerdos y aves, flujo
+  `cerdos-y-aves.js`, bases `t_ganec`).
+- **Después:** GAN-E-c2 (recorrido de Ganadería en celular), registro diario con huevos y camadas de cerda.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) antes de mostrarla.
 - **Primer cliente (finca):** 22 de 24 trabajos publicados; los 2 que faltan dependen del dueño (servidor y celular real).
