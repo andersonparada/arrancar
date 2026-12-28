@@ -1,3 +1,4 @@
+import { conRasgo } from '../especies';
 import { computed, onMounted, reactive, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { alDejarDeEscribir } from '@/modulos/core/composables/al-dejar-de-escribir';
@@ -68,7 +69,7 @@ function usarContadores(filtros: FiltrosDelHato) {
 function usarResumen(animales: Ref<AnimalEnLista[]>, hayMas: Ref<boolean>, filtros: FiltrosDelHato) {
   const habilitadas = usarEspeciesHabilitadas();
   return {
-    especies: habilitadas,
+    especies: computed(() => conRasgo(habilitadas.value, 'porAnimal')),
     categorias: computed(() => categoriasDeLasEspecies(habilitadas.value)),
     conFiltros: computed(() => hayFiltros(filtros)),
     resumen: computed(() => resumenDeCabezas(animales.value.length, hayMas.value)),

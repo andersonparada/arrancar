@@ -140,6 +140,13 @@ export function datosDeAplicacion(
 
 const enDias = (dias: number): string => `${dias} ${dias === 1 ? 'día' : 'días'}`;
 
+/** Los días escritos o, si no hay, los del producto. */
+const diasQueValen = (escritos: string, delProducto: number): number =>
+  escritos.trim() === '' ? delProducto : Number(escritos);
+
+const retiroSoloDeCarne = (carne: number): string =>
+  carne ? `Retiro de carne: ${enDias(carne)}.` : 'Sin retiro de carne.';
+
 /**
  * Los días de retiro con que se va a aplicar: los escritos o, si están vacíos, los del producto. El servidor calcula
  * las fechas; aquí solo se avisa cuántos días son.
@@ -147,12 +154,12 @@ const enDias = (dias: number): string => `${dias} ${dias === 1 ? 'día' : 'días
 export function textoDeRetiroDeAplicacion(
   edicion: EdicionDeAplicacion,
   producto: ProductoParaAplicar | undefined,
+  sinLeche = false,
 ): string {
   if (!producto) return '';
-  const leche =
-    edicion.diasDeRetiroDeLeche.trim() === '' ? producto.diasDeRetiroDeLeche : Number(edicion.diasDeRetiroDeLeche);
-  const carne =
-    edicion.diasDeRetiroDeCarne.trim() === '' ? producto.diasDeRetiroDeCarne : Number(edicion.diasDeRetiroDeCarne);
+  const leche = diasQueValen(edicion.diasDeRetiroDeLeche, producto.diasDeRetiroDeLeche);
+  const carne = diasQueValen(edicion.diasDeRetiroDeCarne, producto.diasDeRetiroDeCarne);
+  if (sinLeche) return retiroSoloDeCarne(carne);
   if (!leche && !carne) return 'Sin retiro de leche ni de carne.';
   return `Retiro: leche ${leche ? enDias(leche) : 'ninguno'}, carne ${carne ? enDias(carne) : 'ninguno'}.`;
 }

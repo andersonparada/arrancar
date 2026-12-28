@@ -1,3 +1,4 @@
+import { usarEspeciesHabilitadas } from '../usar-especies-habilitadas';
 import { computed, onMounted, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
@@ -64,7 +65,8 @@ function usarElecciones(edicion: Ref<EdicionDeManga>, fincas: Ref<OpcionDeRegist
 /** Las actividades que el usuario puede hacer; si la elegida no es una de ellas, pasa a la primera que sí. */
 function usarActividades(edicion: Ref<EdicionDeManga>) {
   const sesion = usarSesion();
-  const actividades = computed(() => actividadesDisponibles(sesion.puede));
+  const especies = usarEspeciesHabilitadas();
+  const actividades = computed(() => actividadesDisponibles(sesion.puede, especies.value));
   watch(
     actividades,
     (disponibles) => {

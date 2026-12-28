@@ -1,7 +1,7 @@
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { Conteo } from '../../servicios/conteos.api';
 import type { LoteEnLista } from '../../servicios/lotes.api';
-import { categoriasDeLasEspecies, nombreDeCategoria } from '../animales/textos-de-animales';
+import { categoriasDeLotes, nombreDeCategoria } from '../animales/textos-de-animales';
 import { tituloDeConteo } from '../conteos/textos-de-conteos';
 import { OPCIONES_DE_TIPO_DE_BAJA } from '../salidas/textos-de-salidas';
 import { NOMBRES_DE_ESPECIE, type Especie } from '../especies';
@@ -30,7 +30,7 @@ export const hayVariasEspecies = (habilitadas: readonly Especie[]): boolean => h
 
 /** Las categorías de las especies habilitadas, por nombre. */
 export function opcionesDeCategorias(habilitadas: readonly Especie[]): OpcionDeRegistro[] {
-  const categorias = categoriasDeLasEspecies(habilitadas).map((valor) => ({
+  const categorias = categoriasDeLotes(habilitadas).map((valor) => ({
     valor: valor as string | null,
     texto: nombreDeCategoria(valor),
   }));

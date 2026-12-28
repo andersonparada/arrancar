@@ -1,3 +1,4 @@
+import { conEspeciesQue } from './disponibilidad-por-especie';
 import {
   Baby,
   BarChart3,
@@ -34,6 +35,18 @@ const ICONOS: Record<ClaveDeReporte, Component> = {
   balanceDeLeche: Milk,
 };
 
+/** Los reportes que solo sirven con especies de cierto rasgo. */
+const RASGO_DEL_REPORTE: Partial<Record<ClaveDeReporte, Parameters<typeof conEspeciesQue>[0]>> = {
+  balanceDeLeche: 'ordeno',
+  indicadores: 'reproduccion',
+  cargaAnimal: 'pastoreo',
+};
+
+const soloCon = (clave: ClaveDeReporte): Pick<EntradaMenu, 'disponible'> => {
+  const rasgo = RASGO_DEL_REPORTE[clave];
+  return rasgo ? { disponible: conEspeciesQue(rasgo) } : {};
+};
+
 /** Los reportes de §13 en la sección Reportes del menú; todos se ven con `reportes.ver`. */
 export const ENTRADAS_DE_REPORTES: EntradaMenu[] = DEFINICIONES_DE_REPORTES.map((definicion) => ({
   titulo: definicion.titulo,
@@ -41,6 +54,7 @@ export const ENTRADAS_DE_REPORTES: EntradaMenu[] = DEFINICIONES_DE_REPORTES.map(
   icono: ICONOS[definicion.clave],
   seccion: 'reportes',
   permiso: 'ganaderia.reportes.ver',
+  ...soloCon(definicion.clave),
 }));
 
 /** Una sola página arma cualquier reporte según la dirección; el kárdex es de un animal y se abre desde su ficha. */

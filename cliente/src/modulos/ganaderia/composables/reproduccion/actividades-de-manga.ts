@@ -1,4 +1,5 @@
 import type { ActividadDeJornada } from '../../servicios/jornadas.api';
+import { algunaTiene, ESPECIES_POR_OMISION, type Especie } from '../especies';
 
 /** Lo que se puede hacer en una manga con lo que hay programado hoy (la sanidad tiene su propia Manga). */
 export type ActividadDeManga = Extract<
@@ -60,9 +61,21 @@ export const ACTIVIDADES_DE_MANGA: readonly DefinicionDeActividad[] = [
   },
 ];
 
-/** Las actividades que el usuario puede hacer, en el orden de la lista. */
-export const actividadesDisponibles = (puede: (permiso: string) => boolean): DefinicionDeActividad[] =>
-  ACTIVIDADES_DE_MANGA.filter((actividad) => actividad.permisos.every(puede));
+const DE_REPRODUCCION: ReadonlySet<ActividadDeManga> = new Set(['servicios', 'palpacion', 'destete']);
+
+/**
+ * Las actividades que el usuario puede hacer, en el orden de la lista; las de reproducción, solo si la empresa maneja
+ * alguna especie cuya reproducción se lleva.
+ */
+export const actividadesDisponibles = (
+  puede: (permiso: string) => boolean,
+  especies: readonly Especie[] = ESPECIES_POR_OMISION,
+): DefinicionDeActividad[] =>
+  ACTIVIDADES_DE_MANGA.filter(
+    (actividad) =>
+      actividad.permisos.every(puede) &&
+      (!DE_REPRODUCCION.has(actividad.valor) || algunaTiene(especies, 'reproduccion')),
+  );
 
 /** La definición de una actividad (la de pesaje si la jornada es de otra cosa, como la sanidad). */
 export const definicionDe = (actividad: ActividadDeJornada): DefinicionDeActividad =>

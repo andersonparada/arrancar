@@ -12,7 +12,7 @@ import type {
 } from '../../servicios/lotes.api';
 import { especieConCabezas } from '../cabezas/lotes-por-cabezas';
 import { hoyEnIso } from '../animales/edicion-de-animal';
-import type { Especie } from '../especies';
+import { tiene, type Especie } from '../especies';
 import { LIBRAS_POR_KILO, type UnidadDePeso } from '../animales/conversion-de-peso';
 
 export const NOMBRES_DE_FINALIDAD: Record<FinalidadDeLote, string> = {
@@ -24,6 +24,14 @@ export const NOMBRES_DE_FINALIDAD: Record<FinalidadDeLote, string> = {
   descarte: 'Descarte',
   otro: 'Otro',
 };
+
+/** Las finalidades que se ofrecen: el ordeño, solo en las especies que se ordeñan. */
+export function finalidadesPara(especie: Especie, actual?: FinalidadDeLote): Record<FinalidadDeLote, string> {
+  const opciones = Object.entries(NOMBRES_DE_FINALIDAD).filter(
+    ([valor]) => valor !== 'ordeno' || valor === actual || tiene(especie, 'ordeno'),
+  );
+  return Object.fromEntries(opciones) as Record<FinalidadDeLote, string>;
+}
 
 /** Lo que muestra cada campo del formulario mientras se registra o se corrige un lote. */
 export interface EdicionDeLote {

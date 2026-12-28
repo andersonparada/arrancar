@@ -13,6 +13,7 @@ defineProps<{
   errores: Record<string, string>;
   enviando: boolean;
   conEtiqueta?: boolean;
+  sinLeche?: boolean;
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeAplicacion>({ required: true });
@@ -27,6 +28,7 @@ const edicion = defineModel<EdicionDeAplicacion>({ required: true });
         :referencias="referencias"
         :errores="errores"
         :con-etiqueta="conEtiqueta"
+        :sin-leche="sinLeche"
       />
     </form>
     <template #pie>

@@ -9,7 +9,7 @@ import { usarUnidadDePeso } from '../animales/usar-unidad-de-peso';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
 import { usarPotreroObligatorio } from '../potreros/usar-potrero-obligatorio';
 import { usarEspeciesHabilitadas } from '../usar-especies-habilitadas';
-import { seLlamaPorNombre } from '../especies';
+import { conRasgo, seLlamaPorNombre, type Especie } from '../especies';
 import type { ClaseDeAnimal } from './clase-de-animal';
 import {
   compraNueva,
@@ -111,12 +111,18 @@ function usarFilasDeCompra(edicion: Ref<EdicionDeCompra>, errores: Ref<Record<st
   return { agregarAnimales, agregarVarios, quitarAnimal };
 }
 
+/** Empieza con una especie que se lleva por animal; si la empresa no tiene ninguna, con cabezas de lotes. */
+function compraParaLaEmpresa(habilitadas: readonly Especie[]): EdicionDeCompra {
+  const [primera] = conRasgo(habilitadas, 'porAnimal');
+  return { ...compraNueva(primera ?? 'bovino'), porCabezas: primera === undefined };
+}
+
 /** Registrar una compra de ganado: lo escrito, las listas para elegir y el guardado con su confirmación. */
 export function usarFormularioDeCompra() {
   const { enviando, errores, enviar } = usarFormulario();
   const unidad = usarUnidadDePeso();
   const habilitadas = usarEspeciesHabilitadas();
-  const edicion = ref<EdicionDeCompra>(compraNueva(habilitadas.value[0] ?? 'bovino'));
+  const edicion = ref<EdicionDeCompra>(compraParaLaEmpresa(habilitadas.value));
   const { catalogos, nombres } = usarNombresElegidos(edicion);
   const razas = computed(() => opcionesDeRazas(catalogos.razas.value, edicion.value.especie));
   const potreroObligatorio = usarPotreroObligatorio();

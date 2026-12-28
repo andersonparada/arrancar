@@ -7,6 +7,7 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { rotuloDeAnimalEnManga } from '../../composables/pesos/captura-de-manga';
 import type { EdicionDeAplicacion } from '../../composables/sanidad/edicion-de-aplicacion';
 import type { CapturaDeSanidadDesenvuelta } from '../../composables/sanidad/tipos-de-sanidad';
+import { algunaTiene } from '../../composables/especies';
 import { soloBovinos } from '../../composables/textos-por-especie';
 import { usarEspeciesHabilitadas } from '../../composables/usar-especies-habilitadas';
 import CamposDeAplicacion from '../sanidad/CamposDeAplicacion.vue';
@@ -46,6 +47,7 @@ async function aplicarAlTocado(animal: Parameters<typeof props.captura.aplicarA>
         :errores="captura.errores"
         sin-fecha
         :con-etiqueta="!soloBovinos(especies)"
+        :sin-leche="!algunaTiene(especies, 'ordeno')"
       />
       <p v-if="!captura.productos.length" class="mt-3 text-sm text-tierra-600 dark:text-tierra-300" role="status">
         No hay productos sanitarios activos. Pida al administrador que los registre en «Productos sanitarios».

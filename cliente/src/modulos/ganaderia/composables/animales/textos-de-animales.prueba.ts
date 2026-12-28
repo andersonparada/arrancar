@@ -9,7 +9,7 @@ describe('textos de animales', () => {
   });
 
   it('una especie que aún no se maneja no tiene categorías', () => {
-    expect(categoriasPara('porcino', 'hembra')).toEqual([]);
+    expect(categoriasPara('ave', 'hembra')).toEqual([]);
   });
 
   it('ofrece las de ovejas y caballos con sus nombres', () => {

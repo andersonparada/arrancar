@@ -8,7 +8,7 @@ import type {
   Proposito,
   Sexo,
 } from '../../servicios/animales.api';
-import type { Especie } from '../especies';
+import { tiene, type Especie } from '../especies';
 
 export const NOMBRES_DE_SEXO: Record<Sexo, string> = { hembra: 'Hembra', macho: 'Macho' };
 
@@ -94,6 +94,13 @@ const CATEGORIAS_POR_ESPECIE: Partial<Record<Especie, Record<Sexo, readonly stri
   equino: categorias(['potranca', 'yegua'], ['potro', 'caballo', 'semental']),
   asnal: categorias(['cria_de_burro', 'burra'], ['cria_de_burro', 'burro', 'garanon']),
   mular: categorias(['muleto', 'mula'], ['muleto', 'macho_mular']),
+  porcino: categorias(['primeriza', 'cerda'], ['verraco']),
+};
+
+/** Las categorías que solo existen en lotes por cabezas: ningún animal las lleva. */
+const CATEGORIAS_SOLO_DE_LOTE: Partial<Record<Especie, readonly string[]>> = {
+  porcino: ['lechon', 'destetado', 'cerdo_de_engorde'],
+  ave: ['pollo_de_engorde', 'pollita', 'polla', 'gallina', 'gallo', 'otra_ave'],
 };
 
 const NOMBRES_DE_CATEGORIA: Record<string, string> = {
@@ -110,6 +117,7 @@ const NOMBRES_DE_CATEGORIA: Record<string, string> = {
   macho_cabrio: 'Macho cabrío',
   cria_de_burro: 'Cría de burro',
   garanon: 'Garañón',
+  lechon: 'Lechón',
 };
 
 /** Cómo se lee una categoría; una que no se conoce se muestra con su clave legible. */
@@ -134,6 +142,21 @@ export function categoriasDeLasEspecies(especies: readonly Especie[]): string[] 
     for (const sexo of ['hembra', 'macho'] as const) categoriasPara(especie, sexo).forEach((c) => todas.add(c));
   }
   return [...todas].sort(porNombre);
+}
+
+/** Las categorías de las cabezas de los lotes de esas especies: las de sus animales y las que solo van por lote. */
+export function categoriasDeLotes(especies: readonly Especie[]): string[] {
+  const soloDeLote = especies.flatMap((especie) => CATEGORIAS_SOLO_DE_LOTE[especie] ?? []);
+  return [...new Set([...categoriasDeLasEspecies(especies), ...soloDeLote])].sort(porNombre);
+}
+
+/** Para qué puede servir un animal de la especie: la leche, solo si se ordeña (el que ya tenía se conserva). */
+export function propositosPara(especie: Especie, actual?: Proposito): Record<Proposito, string> {
+  const deLeche: readonly Proposito[] = tiene(especie, 'ordeno') ? [] : ['leche', 'doble_proposito'];
+  const opciones = Object.entries(NOMBRES_DE_PROPOSITO).filter(
+    ([valor]) => valor === actual || !deLeche.includes(valor as Proposito),
+  );
+  return Object.fromEntries(opciones) as Record<Proposito, string>;
 }
 
 /** Caballos, burros y mulas pueden ir solo con su nombre; los demás llevan arete. */

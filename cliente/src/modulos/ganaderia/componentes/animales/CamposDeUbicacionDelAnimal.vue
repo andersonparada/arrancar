@@ -8,7 +8,7 @@ import { opcionesDePotreros } from '../../composables/animales/opciones-de-anima
 import {
   categoriasPara,
   NOMBRES_DE_ORIGEN,
-  NOMBRES_DE_PROPOSITO,
+  propositosPara,
   nombreDeCategoria,
 } from '../../composables/animales/textos-de-animales';
 import type { PotreroParaElegir } from '../../servicios/catalogos.api';
@@ -68,7 +68,7 @@ watch(categorias, (opciones) => {
       <CampoSelector
         v-model="edicion.proposito"
         etiqueta="Propósito"
-        :opciones="opcionesDeLista(NOMBRES_DE_PROPOSITO, false)"
+        :opciones="opcionesDeLista(propositosPara(edicion.especie, edicion.proposito), false)"
         requerido
         :error="errores.proposito"
       />

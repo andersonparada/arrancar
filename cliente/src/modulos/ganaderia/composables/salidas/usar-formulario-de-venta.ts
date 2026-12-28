@@ -1,3 +1,5 @@
+import { algunaTiene } from '../especies';
+import { usarEspeciesHabilitadas } from '../usar-especies-habilitadas';
 import { computed, onMounted, ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
@@ -83,7 +85,8 @@ async function registrarVenta(c: ContextoDeVenta): Promise<ResultadoDeRegistro |
 
 /** Lo que llega en la dirección: un animal marcado o un lote cuyas cabezas se venden. */
 function usarVentaNueva(animalId: string | null, loteId: string | null) {
-  const edicion = ref<EdicionDeVenta>(ventaNueva());
+  const conAnimales = algunaTiene(usarEspeciesHabilitadas().value, 'porAnimal');
+  const edicion = ref<EdicionDeVenta>({ ...ventaNueva(), porCabezas: !conAnimales });
   if (loteId) Object.assign(edicion.value, { porCabezas: true, lineas: [lineaNueva(loteId)] });
   onMounted(() => marcarAnimalDeLaRuta(edicion.value, animalId));
   const forzado = usarForzadoDeRetiroDeCarne(edicion, () => [

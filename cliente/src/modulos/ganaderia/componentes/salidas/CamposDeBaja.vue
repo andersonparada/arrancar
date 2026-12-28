@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { algunaTiene } from '../../composables/especies';
+import { usarEspeciesHabilitadas } from '../../composables/usar-especies-habilitadas';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
@@ -45,6 +47,8 @@ const causa = computed({
 const etiquetaDeDetalle = computed(
   () => etiquetaDelDetalle(edicion.value.tipo) + (props.detalleObligatorio ? '' : ' (opcional)'),
 );
+const habilitadas = usarEspeciesHabilitadas();
+const conAnimales = computed(() => algunaTiene(habilitadas.value, 'porAnimal'));
 </script>
 
 <template>
@@ -52,7 +56,7 @@ const etiquetaDeDetalle = computed(
     <TarjetaBase class="space-y-3">
       <h2 class="font-semibold">Qué sale</h2>
       <SelectorDeQueSale
-        v-if="cabezas.lotes.value.length"
+        v-if="cabezas.lotes.value.length && conAnimales"
         v-model="edicion.porCabezas"
         etiqueta="Qué sale"
         animales="Un animal"

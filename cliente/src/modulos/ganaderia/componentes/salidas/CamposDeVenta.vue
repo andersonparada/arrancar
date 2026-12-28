@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { algunaTiene } from '../../composables/especies';
+import { usarEspeciesHabilitadas } from '../../composables/usar-especies-habilitadas';
 import CampoDeMoneda from '@/modulos/core/componentes/CampoDeMoneda.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -22,6 +25,8 @@ defineProps<{
 }>();
 const edicion = defineModel<EdicionDeVenta>({ required: true });
 const hoy = hoyEnIso();
+const habilitadas = usarEspeciesHabilitadas();
+const conAnimales = computed(() => algunaTiene(habilitadas.value, 'porAnimal'));
 </script>
 
 <template>
@@ -29,7 +34,7 @@ const hoy = hoyEnIso();
     <TarjetaBase class="space-y-3">
       <h2 class="font-semibold">Qué se vende</h2>
       <SelectorDeQueSale
-        v-if="cabezas.lotes.value.length"
+        v-if="cabezas.lotes.value.length && conAnimales"
         v-model="edicion.porCabezas"
         etiqueta="Qué se vende"
         animales="Animales con arete"

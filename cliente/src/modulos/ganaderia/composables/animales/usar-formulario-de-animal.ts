@@ -1,3 +1,4 @@
+import { conRasgo } from '../especies';
 import { computed, ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
@@ -79,7 +80,7 @@ function usarRevisionDePotrero(edicion: Ref<EdicionDeAnimal>, errores: Ref<Recor
 /** Alta y corrección de un animal en página completa; sin `animalId` es un animal nuevo. */
 export function usarFormularioDeAnimal(animalId: string | null) {
   const { enviando, errores, enviar } = usarFormulario();
-  const edicion = ref<EdicionDeAnimal>(edicionDeAlta(usarEspeciesHabilitadas().value[0]));
+  const edicion = ref<EdicionDeAnimal>(edicionDeAlta(conRasgo(usarEspeciesHabilitadas().value, 'porAnimal')[0]));
   const { ficha, cargando } = usarAnimalACorregir(animalId, edicion);
   const hayPotrero = usarRevisionDePotrero(edicion, errores);
 

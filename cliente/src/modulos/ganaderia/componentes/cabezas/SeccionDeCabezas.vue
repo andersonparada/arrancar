@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tiene } from '../../composables/especies';
 import { computed, reactive, ref } from 'vue';
 import { nombreDeCategoria } from '../../composables/animales/textos-de-animales';
 import {
@@ -95,6 +96,7 @@ const rotulo = (m: MovimientoDeLote | null) => (m ? `${m.cabezas} ${nombreDeCate
       :referencias="aplicacion.referencias"
       :errores="aplicacion.errores"
       :enviando="aplicacion.enviando"
+      :sin-leche="!tiene(lote.especie, 'ordeno')"
       @cerrar="cerrar"
       @guardar="aplicacion.guardar"
     />

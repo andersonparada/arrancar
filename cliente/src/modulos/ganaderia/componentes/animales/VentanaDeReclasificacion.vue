@@ -10,7 +10,7 @@ import type { EdicionDeReclasificacion } from '../../composables/animales/edicio
 import {
   categoriasPara,
   MOTIVOS_DE_RECLASIFICACION,
-  NOMBRES_DE_PROPOSITO,
+  propositosPara,
   nombreDeCategoria,
 } from '../../composables/animales/textos-de-animales';
 import type { FichaDeAnimal } from '../../servicios/animales.api';
@@ -46,7 +46,7 @@ const categorias = computed(() => [
       <CampoSelector
         v-model="edicion.proposito"
         etiqueta="Propósito"
-        :opciones="opcionesDeLista(NOMBRES_DE_PROPOSITO, false)"
+        :opciones="opcionesDeLista(propositosPara(animal.especie, animal.proposito), false)"
         :error="errores.proposito"
       />
       <CampoSelector

@@ -1,3 +1,5 @@
+import { algunaTiene } from '../especies';
+import { usarEspeciesHabilitadas } from '../usar-especies-habilitadas';
 import { computed, onMounted, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
@@ -90,7 +92,8 @@ function usarCabezasQueSalen(edicion: Ref<EdicionDeBaja>) {
 
 /** Lo que llega en la dirección: un animal o un lote del que salen cabezas. */
 function usarBajaNueva(animalId: string | null, loteId: string | null) {
-  const edicion = ref<EdicionDeBaja>(bajaNueva(animalId));
+  const conAnimales = algunaTiene(usarEspeciesHabilitadas().value, 'porAnimal');
+  const edicion = ref<EdicionDeBaja>({ ...bajaNueva(animalId), porCabezas: !conAnimales });
   if (loteId) Object.assign(edicion.value, { porCabezas: true, loteId });
   onMounted(() => elegirAnimalDeLaRuta(edicion.value, animalId));
   const forzado = usarForzadoDeRetiroDeCarne(edicion, () => [

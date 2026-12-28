@@ -1,3 +1,4 @@
+import { conEspeciesQue } from './disponibilidad-por-especie';
 import { Beef, Beef as IconoDeAnimales, ClipboardList, Dna, Fence, Stamp, Syringe, Warehouse } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { CONFIGURACION_DE_GANADERIA } from './configuracion-del-modulo';
@@ -103,6 +104,7 @@ export const moduloGanaderia: DefinicionModuloCliente = {
         {
           titulo: VENTANAS_GANADERIA.fierros.titulo,
           ruta: '/ganaderia/fierros',
+          disponible: conEspeciesQue('porAnimal'),
           icono: Stamp,
           seccion: 'administracion',
           permiso: 'ganaderia.fierros.ver',
@@ -110,6 +112,7 @@ export const moduloGanaderia: DefinicionModuloCliente = {
         {
           titulo: VENTANAS_GANADERIA.razas.titulo,
           ruta: '/ganaderia/razas',
+          disponible: conEspeciesQue('porAnimal'),
           icono: Dna,
           seccion: 'administracion',
           permiso: 'ganaderia.razas.ver',
@@ -131,6 +134,7 @@ export const moduloGanaderia: DefinicionModuloCliente = {
         {
           titulo: VENTANAS_GANADERIA.hato.titulo,
           ruta: '/ganaderia/hato',
+          disponible: conEspeciesQue('porAnimal'),
           destacada: 1,
           icono: ClipboardList,
           seccion: 'operacion',
@@ -139,6 +143,7 @@ export const moduloGanaderia: DefinicionModuloCliente = {
         {
           titulo: VENTANAS_GANADERIA.animales.titulo,
           ruta: '/ganaderia/animales',
+          disponible: conEspeciesQue('porAnimal'),
           icono: IconoDeAnimales,
           seccion: 'administracion',
           permiso: 'ganaderia.animales.ver',

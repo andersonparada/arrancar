@@ -9,6 +9,7 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import {
   categoriasDeLasEspecies,
+  categoriasDeLotes,
   nombreDeCategoria,
   NOMBRES_DE_PROPIEDAD,
 } from '../../composables/animales/textos-de-animales';
@@ -16,7 +17,7 @@ import type { Propiedad } from '../../servicios/animales.api';
 import type { Lote } from '../../servicios/lotes.api';
 import { NOMBRE_SIN_POTRERO } from '../../composables/conteos/alcance-de-conteo';
 import { SIN_POTRERO, type EdicionDeLineas, type FilaDeConteo } from '../../composables/conteos/edicion-de-lineas';
-import { NOMBRES_DE_ESPECIE, type Especie } from '../../composables/especies';
+import { conRasgo, NOMBRES_DE_ESPECIE, type Especie } from '../../composables/especies';
 
 /**
  * Lo contado por corte: una fila por categoría (y por potrero, si se cuenta por potrero). Con el celular cada fila es una
@@ -35,7 +36,10 @@ const props = defineProps<{
 const emit = defineEmits<{ agregar: []; quitar: [clave: number]; guardar: [] }>();
 const edicion = defineModel<EdicionDeLineas>({ required: true });
 
-const opcionesDeEspecie = computed(() => props.especies.map((valor) => ({ valor, texto: NOMBRES_DE_ESPECIE[valor] })));
+const especiesSueltas = computed(() => conRasgo(props.especies, 'porAnimal'));
+const opcionesDeEspecie = computed(() =>
+  especiesSueltas.value.map((valor) => ({ valor, texto: NOMBRES_DE_ESPECIE[valor] })),
+);
 const opcionesDePropiedad = (Object.keys(NOMBRES_DE_PROPIEDAD) as Propiedad[]).map((valor) => ({
   valor,
   texto: NOMBRES_DE_PROPIEDAD[valor],
@@ -50,8 +54,12 @@ function ponerLote(fila: FilaDeConteo, loteId: string | null | undefined): void 
   Object.assign(fila, { loteId: loteId ?? null, categoria: null });
   if (lote) Object.assign(fila, { especie: lote.especie, propiedad: lote.propiedad ?? 'propio', parcelaId: null });
 }
-const categoriasDe = (especie: Especie) =>
-  categoriasDeLasEspecies([especie]).map((valor) => ({ valor, texto: nombreDeCategoria(valor) }));
+/** La línea de un lote admite además las categorías que solo van por lote. */
+const categoriasDe = ({ especie, loteId }: FilaDeConteo) =>
+  (loteId ? categoriasDeLotes : categoriasDeLasEspecies)([especie]).map((valor) => ({
+    valor,
+    texto: nombreDeCategoria(valor),
+  }));
 const potrerosElegibles = computed(() => [
   ...props.potreros.filter((potrero) => potrero.valor !== null),
   { valor: SIN_POTRERO, texto: NOMBRE_SIN_POTRERO },
@@ -97,7 +105,7 @@ const potrerosElegibles = computed(() => [
           :error="errores[`${fila.clave}.parcelaId`]"
         />
         <CampoSelector
-          v-if="especies.length > 1 && !fila.loteId"
+          v-if="especiesSueltas.length > 1 && !fila.loteId"
           v-model="fila.especie"
           etiqueta="Especie"
           :opciones="opcionesDeEspecie"
@@ -105,7 +113,7 @@ const potrerosElegibles = computed(() => [
         <CampoSelector
           v-model="fila.categoria"
           etiqueta="Categoría"
-          :opciones="categoriasDe(fila.especie)"
+          :opciones="categoriasDe(fila)"
           :error="errores[`${fila.clave}.categoria`]"
         />
         <CampoSelector
