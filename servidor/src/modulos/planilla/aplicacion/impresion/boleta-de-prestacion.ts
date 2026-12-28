@@ -30,14 +30,14 @@ function filaDe({ rotulo, texto, rango, monto }: RenglonDeLaCuenta): FilaDeBolet
   };
 }
 
-function cuentaDe(computo: ComputoDeFiniquitoDto, recibo: ReciboImprimible): FilaDeBoleta[] {
+function cuentaDe(computo: ComputoDeFiniquitoDto): FilaDeBoleta[] {
   const datos = {
     metodo: computo.metodo,
     desde: computo.computoDesde,
     hasta: computo.computoHasta,
     dias: Number(computo.diasComputados),
-    suspendidos: computo.diasSuspendidos ?? 0,
-    sinDeclarar: recibo.avisos.some(({ codigo }) => codigo === 'dias_suspendidos_sin_declarar'),
+    suspendidos: computo.suspendidosDelPeriodo,
+    sinDeclarar: computo.suspensionPorDeclarar,
     cerradoAlCorte: computo.cerradoAlCorte,
     ganado: aCentavos(computo.baseDeLaVentana),
     salarioUsado: aCentavos(computo.salarioUsado),
@@ -69,7 +69,7 @@ export function prestacionEnLaBoleta(
   return {
     titulo: `RECIBO DE ${nombre.toUpperCase()}`,
     periodo,
-    cuenta: [...cuentaDe(computo, recibo), ...filaDelAjuste(computo, recibo)],
+    cuenta: [...cuentaDe(computo), ...filaDelAjuste(computo, recibo)],
     leyenda: `Recibí el ${nombre} del ${ddmmaaaaConBarras(periodo.desde)} al ${ddmmaaaaConBarras(periodo.hasta)}.`,
   };
 }

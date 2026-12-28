@@ -32,6 +32,8 @@ export const computoDePrueba = (cambios: Partial<ComputoDeFiniquitoDto> = {}): C
   diasPagados: '7.04',
   diasSuspendidos: 21,
   diasDelPromedio: 293,
+  suspendidosDelPeriodo: null,
+  suspensionPorDeclarar: false,
   monto: '254.94',
   provisionado: '0.00',
   ...cambios,

@@ -20,6 +20,8 @@ const computo = {
   monto: '3233.82',
   cerradoAlCorte: false,
   diasSuspendidos: null,
+  suspendidosDelPeriodo: 0,
+  suspensionPorDeclarar: false,
 } as ComputoDeFiniquitoDto;
 
 const linea = (monto: string) =>
@@ -42,6 +44,17 @@ describe('el recibo de Bono 14', () => {
     expect(prestacion!.cuenta).toContainEqual({ descripcion: 'Días suspendidos', detalle: 'Ninguno', monto: '' });
     expect(prestacion!.cuenta).toContainEqual({ descripcion: 'Ya pagado', detalle: '', monto: '500.00' });
     expect(notas).toEqual([]);
+  });
+
+  it('a sueldo fijo no dice «Ninguno» si estuvo suspendido', () => {
+    const conSueldo = { ...computo, metodo: 'salario_vigente' as const, suspendidosDelPeriodo: 84 };
+    const opciones = { mostrarAportesPatronales: false, detalle: [], computos: [conSueldo] };
+
+    expect(armarBoleta(recibo(), opciones).prestacion!.cuenta).toContainEqual({
+      descripcion: 'Días suspendidos',
+      detalle: '84 (no bajan este pago)',
+      monto: '',
+    });
   });
 
   it('si la empresa ajustó lo calculado, lo dice para que la cuenta cuadre', () => {

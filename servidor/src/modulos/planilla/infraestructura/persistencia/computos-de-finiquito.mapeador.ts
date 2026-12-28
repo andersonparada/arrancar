@@ -1,6 +1,7 @@
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { ComputoDeFiniquitoDto } from '../../aplicacion/dto/computo-de-finiquito.dto.js';
+import { suspensionDeLaFoto } from '../../dominio/calculo/finiquito/suspension-de-la-foto.js';
 import type { ComputoDeFiniquito } from '../../dominio/calculo/finiquito/tipos.js';
 import type { computosDeFiniquito } from './computos-de-finiquito.tablas.js';
 
@@ -83,6 +84,7 @@ function cuentaDeLasSuspensiones({ parametros, diasComputados }: typeof computos
 const leidoDeLaFoto = (fila: typeof computosDeFiniquito.$inferSelect) => ({
   ...origenesDeLoPagado(fila.parametros),
   ...cuentaDeLasSuspensiones(fila),
+  ...suspensionDeLaFoto(fila.metodo, fila.parametros),
 });
 
 /** Un cómputo leído de la base; el dinero ya viene con dos decimales. */

@@ -1,5 +1,7 @@
 /** Los casos del dictamen laboral de PL-20 que tocan el motor del promedio (PL-20a). */
 import { describe, expect, it } from 'vitest';
+import { cuentaDelComputo } from '../../../aplicacion/prestacion-anual/cuenta-de-la-prestacion.js';
+import { suspensionDeLaFoto } from './suspension-de-la-foto.js';
 import {
   avisosDe,
   bono14,
@@ -151,6 +153,42 @@ describe('suspensión en el promedio', () => {
     });
 
     expect(bono14(entrada).parametros['diasSuspendidos']).toBe(31);
+  });
+
+  it.each([
+    ['max_vigente_o_promedio' as const, '60 (no bajan este pago)'],
+    ['promedio_para_todos' as const, '60 (no se corrigió el promedio por ellos)'],
+  ])('a sueldo fijo (%s) la cuenta dice los días que estuvo suspendido', (regla, texto) => {
+    const entrada = entradaDePrueba({
+      salarioMensualVigente: 460_000,
+      configuracion: { ...entradaDePrueba().configuracion, baseDeAguinaldoYBono14: regla },
+      historial: [recibo('2026-07-01', '2027-06-30', 4_800_000)],
+      anotaciones: [suspendido('2027-02-01', '60')],
+    });
+
+    const cuenta = cuentaDelComputo(bono14(entrada), { verMontos: false });
+
+    expect(cuenta).toContainEqual(expect.objectContaining({ rotulo: 'Días suspendidos', texto }));
+  });
+
+  it.each([
+    [null, 'Sin declarar'],
+    ['0.00', 'Ninguno'],
+  ])('a sueldo fijo con saldo que declaró %s días, la cuenta dice «%s»', (diasSuspendidosDesdeJul, texto) => {
+    const entrada = entradaDePrueba({
+      salarioMensualVigente: 460_000,
+      saldoInicial: { ...SALDO_AL_CIERRE_DE_2026, diasSuspendidosDesdeJul },
+    });
+
+    const cuenta = cuentaDelComputo(bono14(entrada), { verMontos: false });
+
+    expect(cuenta).toContainEqual(expect.objectContaining({ rotulo: 'Días suspendidos', texto }));
+  });
+
+  it('de una foto sin los días solo se sabe lo que guardó', () => {
+    expect(suspensionDeLaFoto('salario_vigente', {}).suspendidosDelPeriodo).toBeNull();
+    expect(suspensionDeLaFoto('promedio', { diasSuspendidosSinCorregir: 7 }).suspendidosDelPeriodo).toBe(7);
+    expect(suspensionDeLaFoto('doceava', {}).suspendidosDelPeriodo).toBe(0);
   });
 
   it('a sueldo fijo con el promedio para todos, no corrige: avisa', () => {

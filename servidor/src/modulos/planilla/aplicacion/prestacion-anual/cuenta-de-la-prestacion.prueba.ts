@@ -44,6 +44,23 @@ describe('cómo se calculó la prestación', () => {
     ]);
   });
 
+  it('con sueldo fijo dice los días suspendidos y qué hicieron con la cifra', () => {
+    expect(renglones({ metodo: 'salario_vigente', suspendidos: 60 })).toContainEqual([
+      'Días suspendidos',
+      '60 (no bajan este pago)',
+    ]);
+    expect(renglones({ metodo: 'promedio', suspendidos: 60 })).toContainEqual([
+      'Días suspendidos',
+      '60 (no se corrigió el promedio por ellos)',
+    ]);
+  });
+
+  it('si el cómputo no guardó los días suspendidos, no dice «Ninguno»', () => {
+    const rotulos = renglones({ metodo: 'salario_vigente', suspendidos: null }).map(([rotulo]) => rotulo);
+
+    expect(rotulos).not.toContain('Días suspendidos');
+  });
+
   it('con el período cerrado por el saldo inicial solo muestra lo pendiente', () => {
     const rotulos = renglones({ cerradoAlCorte: true }).map(([rotulo]) => rotulo);
 

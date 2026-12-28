@@ -1,4 +1,5 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { suspensionDeLaFoto } from '../../dominio/calculo/finiquito/suspension-de-la-foto.js';
 import type { ComputoDeFiniquito, MetodoDeComputo } from '../../dominio/calculo/finiquito/tipos.js';
 
 /** Lo que de un cómputo hace falta para explicarlo; el dinero, en centavos. */
@@ -7,7 +8,8 @@ export interface DatosDeLaCuenta {
   desde: string;
   hasta: string;
   dias: number;
-  suspendidos: number;
+  /** `null` si el cómputo no los guardó: no se afirma nada. */
+  suspendidos: number | null;
   sinDeclarar: boolean;
   /** El saldo inicial daba el período por cerrado: solo cuenta lo que dejó pendiente. */
   cerradoAlCorte: boolean;
@@ -35,9 +37,23 @@ const deDinero = (rotulo: string, centavos: number): RenglonDeLaCuenta => ({
   monto: deCentavos(centavos),
 });
 
-function textoDeSuspendidos({ sinDeclarar, suspendidos }: DatosDeLaCuenta): string {
+/** Los días suspendidos y, con sueldo fijo, qué hicieron con la cifra. */
+function textoDeSuspendidos({ metodo, sinDeclarar, suspendidos }: DatosDeLaCuenta): string | null {
   if (sinDeclarar) return 'Sin declarar';
-  return suspendidos > 0 ? String(suspendidos) : 'Ninguno';
+  if (suspendidos === null) return null;
+  if (suspendidos === 0) return 'Ninguno';
+  const efectos = {
+    doceava: '',
+    salario_vigente: ' (no bajan este pago)',
+    promedio: ' (no se corrigió el promedio por ellos)',
+  };
+  return `${suspendidos}${efectos[metodo]}`;
+}
+
+/** En un período cerrado por el saldo inicial los días no entran en la cifra: no se dicen. */
+function deLaSuspension(datos: DatosDeLaCuenta): RenglonDeLaCuenta[] {
+  const texto = datos.cerradoAlCorte ? null : textoDeSuspendidos(datos);
+  return texto === null ? [] : [deTexto('Días suspendidos', texto)];
 }
 
 function delTiempo(datos: DatosDeLaCuenta): RenglonDeLaCuenta[] {
@@ -45,11 +61,13 @@ function delTiempo(datos: DatosDeLaCuenta): RenglonDeLaCuenta[] {
   return [
     { ...vacio, rotulo: 'Tiempo que cuenta', rango: { desde, hasta } },
     deTexto('Días que cuentan', String(dias)),
-    deTexto('Días suspendidos', textoDeSuspendidos(datos)),
+    ...deLaSuspension(datos),
   ];
 }
 
-function delPromedioGanado({ ganado, salarioUsado, suspendidos, dias }: DatosDeLaCuenta): RenglonDeLaCuenta[] {
+function delPromedioGanado(datos: DatosDeLaCuenta): RenglonDeLaCuenta[] {
+  const { ganado, salarioUsado, dias } = datos;
+  const suspendidos = datos.suspendidos ?? 0;
   const rotulos = {
     ninguno: 'Promedio mensual (lo ganado ÷ 12)',
     algunos: 'Promedio mensual sin los días suspendidos',
@@ -84,13 +102,14 @@ export function cuentaDeLaPrestacion(datos: DatosDeLaCuenta, { verMontos }: { ve
 export function cuentaDelComputo(computo: ComputoDeFiniquito | null, vista: { verMontos: boolean }) {
   if (computo === null) return [];
   const { parametros } = computo;
+  const { suspendidosDelPeriodo, suspensionPorDeclarar } = suspensionDeLaFoto(computo.metodo, parametros);
   const datos: DatosDeLaCuenta = {
     metodo: computo.metodo,
     desde: computo.computoDesde,
     hasta: computo.computoHasta,
     dias: Number(computo.diasComputados),
-    suspendidos: Number(parametros['diasSuspendidos'] ?? 0),
-    sinDeclarar: parametros['diasSuspendidosSinDeclarar'] === true,
+    suspendidos: suspendidosDelPeriodo,
+    sinDeclarar: suspensionPorDeclarar,
     cerradoAlCorte: parametros['cerradoAlCorte'] === true,
     ganado: computo.baseDeLaVentana,
     salarioUsado: computo.salarioUsado,
