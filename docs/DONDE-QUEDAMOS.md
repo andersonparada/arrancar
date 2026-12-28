@@ -6,30 +6,17 @@ Se está implementando `docs/modulos/plan-hallazgos-contables.md` en el orden de
 sección «Dependencias y orden de implementación» (código con agentes Sonnet;
 decisiones e investigación con Opus).
 
-## Estado al 2026-12-28, 09:40 (lea primero esto; lo de abajo es historia)
+## Estado al 2026-12-28, 11:00 (lea primero esto; lo de abajo es historia)
 
-- **`main` = `f3b01a25`**, publicado. Suite s74: servidor 26,547 (23 saltadas), cliente 8,053, generador 55, todo en verde.
-- **Entró en s73:** los recorridos 8 y 9 de la finca y lo que hallaron (`planes-2026-12-26/restos/RECORRIDO-FINCA-8.md` y `-9.md`), y cinco
-  pantallas que mandaban lo que el servidor rechaza. Sin migraciones. Antes, en s72: PL-20a, PL-20b y PRECIO-VENTA-2.
-- **ENERO-1:** tolerancia del 1 % (Q1 a Q15), la semana que la relación no llena se reparte entre sus días
-  (migración `0189` de Planilla) y la demo carga entera con el reloj en enero.
-- **ENERO-2:** quien se va y vuelve en el mismo período (el recibo guarda los días de cada relación en
-  `tramos_cubiertos`) y el último salario de quien estuvo suspendido a destajo. Rehízo la migración `0189` de Planilla.
-- **ENERO-3:** los días suspendidos ya no bajan las vacaciones del finiquito (migración `0190` de Planilla).
-- **s74 en verde y publicada (`f3b01a25`):** ENERO-1, 2 y 3. La demo carga completa con el reloj en el 4 de enero sobre esa versión (175 de 175).
-- **GOCE-0 unido en `union-c`, sin publicar:** días de vacaciones adelantados en el saldo inicial (migraciones `0191` y `0192`).
-- **GOCE-1 (a, b y c) unido en `union-c`, sin publicar:** registrar el goce con fechas, pagarlo antes de salir, constancia y finiquito
-  (migraciones `0193` a `0201` de Planilla; la de QA-10 pasó a `0202`). Hasta publicarlo, los goces no se pagan como monto en «Vacaciones gozadas».
-- **GOCE-R unido en `union-c`, sin publicar:** detalles del goce (migraciones `0203` a `0206` de Planilla).
-- **SUSP-1 unido en `union-c`, sin publicar:** asueto dentro de una suspensión y primer día de la incapacidad (migración `0207` de Planilla).
-- **QA-11 hecho** (`planes-2026-12-28/QA-11.md`): dar vacaciones funciona, con dos cifras malas: el descanso en grupos quincenales y mensuales sale de
-  la fecha ancla (puede afectar también el séptimo), y el séptimo de una semana aprobada antes del goce.
-- **VAC-2a y VAC-2b unidos en `union-c`, sin publicar:** día de descanso elegible en grupos quincenales y mensuales, resto del séptimo, pasos
-  para anular y quién falta por vacaciones (migraciones `0208` a `0210` de Planilla).
-- **VAC-2c unido en `union-c`, sin publicar:** fecha de pago propuesta y control del séptimo al aprobar (migraciones `0211` y `0212` de Planilla).
-- **En marcha:** suite s75 con todo lo anterior; después, demo con el reloj en enero y publicar. GOCE-2, después de arrancar.
-- **QA-10 unido en `union-c`, sin publicar** (`planes-2026-12-28/QA-10.md`): la constancia de liquidación sale entera y con palabras sencillas
-  (versión 4).
+- **`main` = `fdb7b4e3`**, publicado. Suite s75: servidor 26,869 (23 saltadas), cliente 8,101, generador 55. Falló una prueba de textos de la
+  configuración, corregida antes de publicar (se repitió lo relacionado: 636). Demo con el reloj en el 4 de enero: 175 de 175.
+- **Entró en s75** (migraciones `0191` a `0212` de Planilla): dar vacaciones con fechas, pago antes de salir, constancia y finiquito (GOCE-0, GOCE-1,
+  GOCE-R, VAC-2a, b y c); constancia de liquidación entera (QA-10); asueto y primer día en una suspensión del IGSS (SUSP-1); día de descanso
+  elegible en grupos quincenales y mensuales. Documentos en `planes-2026-12-28/`.
+- **SEP-1 unido en `union-c`, sin publicar** (migraciones `0213` a `0216` de Planilla): cada empresa elige si una falta sin justificar rebaja el séptimo
+  en proporción (por omisión) o lo quita (`planes-2026-12-28/SEPTIMO-CON-FALTA.md`). Sale con la suite s76.
+- **El dueño contestó (2026-12-28):** la finca cuenta la semana de lunes a sábado y descansa el domingo: no hace falta un descanso distinto del cierre.
+  A quien entra a media semana se le paga lo devengado entre 6, como hoy.
 - **Después:** PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
 - **El dueño contestó (2026-12-28):** la finca cuenta la semana de lunes a sábado y descansa el domingo: no hace falta programar un descanso
   distinto del cierre. A quien entra a media semana se le paga lo devengado entre 6, como hoy. Con una falta sin justificar, cada empresa elige en la
@@ -38,7 +25,7 @@ decisiones e investigación con Opus).
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
-- **Primer cliente (finca):** 27 de 30 trabajos publicados; GOCE-0, hecho y sin publicar; 2 dependen del dueño (servidor y celular real).
+- **Primer cliente (finca):** 28 de 30 trabajos publicados; los otros 2 dependen del dueño (servidor y celular real).
 
 ## Estado para retomar (se actualiza en cada unión a `main`)
 
