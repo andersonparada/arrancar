@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { hoyEnIso } from './animales/edicion-de-animal';
 import { erroresDeMuertes, muertesNuevas } from './cabezas/edicion-de-muertes';
 import { resumenDeLaAccion } from './lotes/usar-acciones-del-lote';
+import {
+  consecuenciaDeAnularBaja,
+  consecuenciaDeAnularCompra,
+  consecuenciaDeAnularVenta,
+} from './salidas/textos-de-salidas';
 import { avisoAlAplicar, ayudaDeCategoria, ayudaDeGananciaDiaria, ayudaDelPadreExterno } from './textos-por-especie';
 
 describe('no anotar más muertes que las cabezas que hay', () => {
@@ -55,5 +60,14 @@ describe('cerrar un lote por cabezas', () => {
     expect(resumenDeLaAccion('cerrar', lote, { salen: [], entran: [] })).toBe(
       'El lote «Pollos» todavía tiene 18 cabezas: para cerrarlo primero hay que sacarlas.',
     );
+  });
+});
+
+describe('anular un documento de lotes', () => {
+  it('no habla de animales del hato sino de cabezas y sus lotes', () => {
+    expect(consecuenciaDeAnularCompra(true)).toContain('salen de sus lotes');
+    expect(consecuenciaDeAnularVenta(true)).toContain('vuelven a sus lotes');
+    expect(consecuenciaDeAnularBaja(true)).toBe('Las cabezas vuelven a su lote.');
+    expect(consecuenciaDeAnularCompra(false)).toContain('se eliminan del hato');
   });
 });

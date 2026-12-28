@@ -13,6 +13,7 @@ import VentanaDeAnulacion from '../componentes/salidas/VentanaDeAnulacion.vue';
 import { detallesDeBaja, tituloDeBaja } from '../composables/salidas/detalles-de-salidas';
 import { ayudaDeSoporte } from '../composables/salidas/ayuda-de-soporte';
 import { insigniaDeBaja } from '../composables/salidas/insignias-de-salidas';
+import { consecuenciaDeAnularBaja } from '../composables/salidas/textos-de-salidas';
 import { usarFichaDeBaja } from '../composables/salidas/usar-ficha-de-baja';
 import { VENTANAS_GANADERIA } from '../textos';
 
@@ -68,7 +69,7 @@ const ayuda = computed(() => (ficha.value ? ayudaDeSoporte(ficha.value) : undefi
       v-model="anulacion.edicion"
       titulo="Anular la baja"
       :rotulo="tituloDeBaja(ficha)"
-      consecuencia="El animal vuelve al hato y se reabren su ubicación, su lote y su lactancia."
+      :consecuencia="consecuenciaDeAnularBaja(!!ficha.loteId)"
       boton="Anular la baja"
       :errores="anulacion.errores"
       :enviando="anulacion.enviando"
