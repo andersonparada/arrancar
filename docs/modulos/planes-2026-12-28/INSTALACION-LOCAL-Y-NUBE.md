@@ -2,6 +2,13 @@
 
 El dueño: «la mayoría de fincas utilizan sus propios servers en una intranet, y otros van a preferir uno en la nube».
 
+## Respuestas del dueño (28-12-2026)
+
+- **La finca de su papá va en la nube.**
+- **Contrato:** con su papá no; con los demás clientes sí, revisado por un abogado y firmado antes de instalar.
+- **Pleito con servidor propio:** no ayudar a ninguna parte ni entrar hasta que haya acuerdo firmado u orden de juez.
+- Pendiente suyo: comprar un dominio, contratar el servidor y un almacenamiento aparte para las copias.
+
 ## Decisión del representante
 
 # Instalación en servidor propio y en la nube: decisión del representante (2026-12-28)

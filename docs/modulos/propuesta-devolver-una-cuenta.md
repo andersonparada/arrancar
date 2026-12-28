@@ -230,3 +230,5 @@ La validez del acta y si conviene legalizar las firmas: **(dudoso, lo define el 
 - [NIST SP 800-63B-4, seguridad](https://pages.nist.gov/800-63-4/sp800-63b/security): la recuperación atendida por personas está expuesta al engaño.
 - [OWASP, segundo factor](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html): si interviene soporte, un proceso riguroso para verificar la identidad. No exige que sea en persona; eso es recomendación de esta propuesta.
 - [Nombramiento de representante legal](https://livinginguatemala.com/es/tramites/acta-nombramiento-representante-legal-formato/) y [consulta del Registro Mercantil](https://livinginguatemala.com/es/tramites/rm-buscar-empresa-consulta-online/): secundarias, leídas solo en el resumen del buscador.
+
+> **Respuesta del dueño (28-12-2026), servidor propio del cliente:** en un pleito no se ayuda a ninguna parte ni se entra al equipo hasta que haya un acuerdo firmado o una orden de juez.
