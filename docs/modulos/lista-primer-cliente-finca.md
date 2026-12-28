@@ -260,7 +260,7 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 7. Las cuentas unidas (1.1.17, 1.1.19 y 5.1.02); si quiere detalle, se separan antes de importar.
 8. La categoría de cada artículo y el concepto de ingreso de cada producto.
 9. La apertura: la puente a Capital, y los sueldos y cuotas por pagar.
-10. Cada mes, en cero o explicadas: 1.1.08, 1.1.09, 1.1.24 a 1.1.28 y 3.1.06.
+10. Cada mes, en cero o explicadas: 1.1.08, 1.1.09, 1.1.24 a 1.1.28 y 3.1.06; y, con animales, 1.1.29 y 1.2.11 contra cabezas por precio fijo.
 
 Según el régimen cambia la partida mensual: el pequeño contribuyente lleva el 5 % a 5.1.17 contra 2.1.16, y lo que le retuvieron (1.1.04) rebaja 2.1.16; el general de IVA cruza débito, crédito y retenciones contra 2.1.15; primario o pecuario usa 5.1.17 y 2.1.16 con su tasa. Los datos en que se basa la propuesta están en `servidor/src/modulos/contabilidad/sugeridos/`; al cambiarlos se corre `npm run plantillas:contables -w servidor`.
 
@@ -287,7 +287,41 @@ Según el régimen cambia la partida mensual: el pequeño contribuyente lleva el
 | CT-ORI-s | Hecho (2026-12-26); al rectificar, partida del contador contra «IVA por rectificar» |
 | CT-INV-c, CT-ORI-j y CT-ORI-l | No aplican a esta finca |
 | CU-CT-e y f | Revisión del contador en diciembre |
-| Cada mes | Impuesto del mes, depreciación y la semana partida entre dos meses. Esta última se evita cortando la planilla a fin de mes |
+| Cada mes | Impuesto del mes, depreciación y la semana partida entre dos meses. Esta última se evita cortando la planilla a fin de mes; y, con animales, la partida del ganado (ver abajo) |
+
+> **Con animales, cada mes, antes de cerrarlo (contador).** Con acceso a todas las fincas: si el reporte dice «Solo las fincas asignadas», no sirve.
+> 1. Ganadería, Pendientes: comprobar que las compras y ventas sin documento estén en la contabilidad una sola vez.
+> 2. Reportes, **«Movimiento del hato»**, del primero al último día del mes, todas las fincas. Usar **solo el grupo «Propio»**; «En sociedad» se ve aparte y «De un tercero» no se asienta. Todo debe decir «Cuadra».
+> 3. **«Bajas con su soporte»** (separa 5.4.03 de 5.4.04) y **«Compras y ventas de ganado»**, mismas fechas.
+> 4. Una partida, cabezas por el precio fijo firmado de su categoría:
+>
+> | Columna del reporte | Debe | Haber |
+> |---|---|---|
+> | Ventas | 5.4.01 (5.1.05 si se compró sin documento) | 1.1.29, o 1.2.11 si era reproductor |
+> | Muertes, robos y extravíos | 5.4.03 con soporte; 5.4.04 sin soporte | igual |
+> | Consumo de la casa | 3.1.04 (en sociedad, la cuenta por cobrar al socio) | igual |
+> | Donaciones | 5.4.04 | igual |
+> | Nacimientos | 1.1.29 | 5.4.05 |
+> | Reclasificaciones | De engorde a reproductor: 1.2.11. Dentro de 1.1.29: nada hasta junio o diciembre | 1.1.29 |
+> | Compras | **Nada:** ya las asentó la factura o el gasto | |
+> | Otras altas, cambios de propiedad | Caso por caso. El inventario inicial **no**: ya está en la Apertura | |
+>
+> 5. Comprobar: cabezas finales propias por precio fijo contra 1.1.29 y 1.2.11. La diferencia solo puede ser lo pagado de más o de menos en las compras, o reclasificaciones por ajustar; se lleva a 5.4.05 al 30 de junio y 31 de diciembre. **Otra diferencia es una compra sin asentar, asentada dos veces o en otra cuenta.**
+>
+> **Ejemplo.** Novillo Q4,000, ternero Q1,500, cerdo Q900. Inicial en 1.1.29: 3 novillos y 10 cerdos, Q21,000. Se compraron 2 novillos en Q8,400 (ya asentados). Se vendieron 1 novillo y 3 cerdos, murió 1 cerdo sin acta, 1 cerdo fue para la casa y nació 1 ternero.
+>
+> | Cuenta | Debe | Haber |
+> |---|---|---|
+> | 5.4.01 Costo del ganado vendido (4,000 + 2,700) | 6,700 | |
+> | 5.4.04 Pérdida sin soporte | 900 | |
+> | 3.1.04 Retiros del propietario | 900 | |
+> | 1.1.29 Engorde y crías (ternero) | 1,500 | |
+> | 5.4.05 Nacimientos y ajuste | | 1,500 |
+> | 1.1.29 Engorde y crías | | 8,500 |
+> | **Total** | **10,000** | **10,000** |
+>
+> Saldo de 1.1.29: 21,000 + 8,400 + 1,500 − 8,500 = **22,400**. Por cabezas: 4 novillos (16,000), 5 cerdos (4,500) y 1 ternero (1,500) = **22,000**. Los 400 son lo pagado de más por los 2 novillos. Si faltaran los Q8,400, el saldo sería 14,000: así se descubre la compra no asentada.
+> En el régimen general del IVA, el consumo y la muerte sin acta pueden llevar además IVA (dictamen, sección 6).
 
 **Con fecha propia:** la partida de cierre anual, antes de diciembre de 2027. El contador no la encontró programada; hay que confirmarlo.
 
@@ -338,6 +372,7 @@ Según el régimen cambia la partida mensual: el pequeño contribuyente lleva el
 | DETALLES-8 | Hecho (2026-12-27), pantalla y servidor, sin migraciones ni permisos | **Errores en su campo y modo oscuro:** (1) la venta de ganado anterior al alta (o al último movimiento) habla de la venta, dice de qué animal y marca la fecha; (2) la compra con un arete que ya está en el hato dice cuál y marca su renglón, y cada renglón sin arete válido o sin «Qué es» se marca y enfoca en su casilla; (3) la recepción anterior a la emisión y el período incoherente marcan su campo; la pieza común abre además las secciones plegadas con botón (`aria-controls`), no solo los `<details>`; (4) en oscuro `text-tierra-500` usa `tierra-300` desde `estilos.css` (4.5 o más, con prueba), sin tocar el claro, las variantes `dark:` ni las hojas blancas; (5) venta sin animales: foco en la lista; (6) las dos ventanas de autorización de Ventas y cobros marcan usuario y contraseña vacíos; (7) devolución sin destino del sobrante: foco en las opciones y el aviso se quita al elegir; (8) anular traslado sin motivo dice lo mismo que venta y baja; (9) un número o una fecha que admite quedar en blanco se puede vaciar y guardar, y el nivel dice «Guardado en blanco»; (10) la ficha de la venta ya mostraba el total escrito y el precio en la unidad de pesos: quedó con prueba | La unidad en que se vendió no se guarda: la ficha usa la unidad de pesos actual de la empresa. El total solo se guarda si se escribe (con peso y precio por libra no se calcula). El arete repetido en una finca que quien registra no ve lo frena la base sin señalar el renglón. Sin recorrer en el navegador |
 | DETALLES-9 | Hecho (2026-12-27), servidor y pantallas, sin migraciones, permisos ni rutas | **Recorrido de Ganadería:** (1) al registrar o corregir el pesaje de un lote no se pesan más cabezas que las que tenía ese día (cuentan las que entraron o salieron en él), con la cifra en el campo; en un lote por animal, quien no ve todas las fincas solo recibe un aviso, porque un animal que después se fue a otra no se cuenta; (2) el conteo cerrado dice lo «ya anotado» y quita «Dar de baja» o «Anotar como alta» cuando no queda nada, y propone solo el resto; (3) vender más cabezas de las que quedan hoy se dice en el renglón mientras se escribe y no llega a la confirmación; (4) la venta avisa del retiro de carne al marcar el animal o el lote (con `ganaderia.sanidad.ver`); la validación del servidor no cambia; (5) «Muertes del día» pide la causa desde el inicio cuando no se puede anotar sin ella (la empresa no deja nunca, o ya no queda nada hoy); (6) en una empresa sin lotes por cabezas, el vacío manda a dar de baja el animal; (7) tras registrar un reintegro de embargo, la ventana dice que ya se registró y no que falta autorizarlo | Sin recorrer en el navegador. El tope de muertes sin causa cuenta dos veces las cabezas el día en que el lote entero se traslada (ya estaba; el pesaje no). El «hoy quedan» de la venta es el saldo de hoy: una venta con fecha atrasada la sigue revisando el servidor. Para otro día que hoy, la causa de las muertes se pide desde el inicio solo si la empresa no deja anotar ninguna |
 | GAN-LABOR | Hecho (2026-12-27), pantalla y servidor, sin migraciones, permisos ni rutas | **«Con los animales»** en «¿En qué se trabaja?», solo con Ganadería; guarda destino «Producción» sin siembra ni reparto, y así se reconoce al editar. Con Ganadería, «No es del campo» ya no ofrece «Producción» (un destino guardado, una sola respuesta). «Para toda la finca» manda lo de los animales a la opción nueva. Sin Cultivos la pregunta no existe y queda «Destino». «Traer las labores de Cultivos» ya no enlaza una labor con destino producción, administración o ventas. Prueba por API `planilla-labor-con-animales` | Verlo en la aplicación y en el celular. Otra producción que no sea de animales, en una empresa con Ganadería y Cultivos, no tiene respuesta propia: se contesta «Con los animales» (mismo destino). El tipo de Cultivos que no se enlazó por eso queda libre y «Traer» no lo dice |
+| RECORRIDO-8 | Hecho (2026-12-27), servidor, pantallas y hoja, sin migraciones, permisos ni rutas | **Los 14 hallazgos del recorrido en celular** (`planes-2026-12-26/restos/RECORRIDO-FINCA-8.md`, con los dictámenes): compras de ganado sin factura ligada (Pendientes y revisión del mes), tarea mensual del ganado, primera planilla desde el día anotado más antiguo, factura especial remitida al contador, cliente nuevo al cobrar, «No cobre de nuevo» a la vista, precio pactado al escribir, manejo del lote sin propuesta, saldo en Q0 sin doble confirmación, recibo que dice qué falta, fecha de inicio futura, contraseña temporal, aviso del alta solo en Inicio y «Cerda: 3» | Sin recorrer en el navegador. Falta: que `seguridad` confirme el aviso del alta; cotejar el art. 52 de la Ley del IVA (contador de la finca); probar antes de enero pagar la planilla y una segunda semana. Para después: «Ya está en la contabilidad, sin factura», con motivo. La compra con solo el flete ligado no avisa; el aviso del cierre cuenta las fincas que ve quien revisa; la segunda hoja del Excel de la nomenclatura no dice aún lo del ganado |
 
 ### Antes del primer cierre
 

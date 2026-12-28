@@ -8921,3 +8921,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   una venta quedó guardada, la clave se conserva y no se crea una segunda. Migración
   `cuentas-por-cobrar/0049_precio_pactado_y_fuera_de_bodega`, sin permisos ni variables nuevas. Detalle en
   `docs/modulos/diseno-ventas-y-caja.md`, «PRECIO-VENTA-2».
+- **2026-12-27 — RECORRIDO-8 (recorrido de la finca en celular).** Corregidos los 14 hallazgos sin migraciones, permisos
+  ni rutas: compras de ganado sin factura ligada en Pendientes y en la revisión del mes, primera planilla desde el día
+  anotado más antiguo, cliente nuevo al cobrar, textos y avisos, y tarea mensual del ganado en la hoja de la finca. El
+  aviso del alta ya marcado se ve solo en Inicio (falta que `seguridad` lo confirme). Detalle y dictámenes en
+  `docs/modulos/planes-2026-12-26/restos/RECORRIDO-FINCA-8.md`.
