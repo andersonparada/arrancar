@@ -18,3 +18,9 @@
 - «Conteo contra el sistema» relee el libro por cada línea (lento solo con muchos lotes).
 - La ayuda de «Pesar el lote» dice las cabezas de hoy, no las de la fecha elegida.
 - Falta prueba de `cabezasQueHubo` con cambio de categoría y con traslado del lote entero el mismo día.
+
+# Pendiente del recorrido 5 (Ganadería, baja)
+
+- Muertes: con 30 en un lote de 20 la pantalla avisa «Solo hay 20», pero Guardar envía y responde el servidor.
+- Venta de más cabezas de las que hay: al pulsar «Revisar», el mensaje sale tres veces.
+- Sin recorrer: «No eran alimentos», Excel de embargos, conteo con anotación parcial y venta forzada con motivo.
