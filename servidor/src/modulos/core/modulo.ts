@@ -60,7 +60,10 @@ export const moduloCore: DefinicionModulo = {
     { clave: 'roles.crear', descripcion: 'Crear roles' },
     { clave: 'roles.editar', descripcion: 'Editar los permisos y datos de los roles' },
     { clave: 'roles.eliminar', descripcion: 'Eliminar roles' },
-    { clave: 'respaldos.ver', descripcion: 'Ver si los respaldos del servidor están al día' },
+    {
+      clave: 'respaldos.ver',
+      descripcion: 'Ver si los respaldos del servidor están al día y si el servidor necesita atención',
+    },
     { clave: 'correos.ver', descripcion: 'Ver el historial de correos enviados por la empresa' },
     { clave: 'correos.cancelar', descripcion: 'Cancelar un correo pendiente antes de que salga' },
     { clave: 'correos.reintentar', descripcion: 'Volver a mandar un correo que falló' },

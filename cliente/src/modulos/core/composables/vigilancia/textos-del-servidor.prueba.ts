@@ -23,6 +23,10 @@ describe('frases de los avisos del servidor', () => {
     expect(frase(-1)).toContain('venció el');
   });
 
+  it('a la empresa solo se le dice que soporte tiene que revisarlo', () => {
+    expect(fraseDelAviso({ tipo: 'atencion' })).toBe('Soporte tiene que revisarlo.');
+  });
+
   it('el desvío de la hora se dice en minutos o en horas', () => {
     expect(fraseDelAviso({ tipo: 'reloj', minutos: 30 })).toContain('difieren 30 minutos');
     expect(fraseDelAviso({ tipo: 'reloj', minutos: 1440 })).toContain('difieren 24 horas');

@@ -141,9 +141,11 @@ Copie `config/instalacion.ejemplo.json` a `config/instalacion.json`, edítelo y 
 
 ## Avisos del servidor
 
-Al entrar, soporte y quien tenga el permiso «Ver si los respaldos del servidor están al día» ven, junto al aviso de
-respaldos, lo que anda mal en el servidor, qué hacer y el contacto de `core.ayuda.contacto_de_soporte` (llénelo al
-instalar). En el inicio ven además la versión instalada (`VERSION` de `.env`; con `actual` no se muestra).
+Al entrar, soporte ve, junto al aviso de respaldos, lo que anda mal en el servidor y qué hacer; en el inicio ve además
+la versión instalada (`VERSION` de `.env`; con `actual` no se muestra). En una empresa, quien tenga el permiso «Ver si
+los respaldos del servidor están al día y si el servidor necesita atención» solo ve que soporte tiene que revisarlo, con
+el contacto de `core.ayuda.contacto_de_soporte` (llénelo al instalar), sin cifras, fechas ni versión, porque el servidor
+puede ser compartido. El aviso de la hora sí le sale completo. La tabla dice cuándo sale cada aviso:
 
 | Aviso | Cuándo sale | Variable en `config/instalacion.json` (valor de fábrica) |
 |---|---|---|

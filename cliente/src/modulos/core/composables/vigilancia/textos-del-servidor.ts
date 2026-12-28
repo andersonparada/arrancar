@@ -13,6 +13,7 @@ function cuandoVence(vence: string, dias: number): string {
 }
 
 const FRASES: Frases = {
+  atencion: () => 'Soporte tiene que revisarlo.',
   disco: ({ urgente, porcentaje, gigasLibres }) => {
     const ocupado = `${porcentaje} % ocupado, quedan ${gigasLibres} GB`;
     return urgente

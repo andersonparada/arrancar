@@ -4,7 +4,9 @@ export type AvisoDelServidor =
   | { tipo: 'disco'; urgente: boolean; porcentaje: number; gigasLibres: number }
   | { tipo: 'certificado'; vence: string; dias: number }
   | { tipo: 'certificado_ilegible' }
-  | { tipo: 'reloj'; minutos: number };
+  | { tipo: 'reloj'; minutos: number }
+  /** Lo único que recibe una empresa del disco y del certificado. */
+  | { tipo: 'atencion' };
 
 export interface EstadoDelServidor {
   /** Falso en desarrollo y en la demo: no se avisa nada. */

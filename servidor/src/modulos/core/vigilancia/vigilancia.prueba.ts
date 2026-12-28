@@ -58,14 +58,33 @@ const dependencias: DependenciasDeVigilancia = {
 };
 
 describe('quién ve qué', () => {
-  it('la empresa no ve el certificado que solo soporte puede revisar', async () => {
-    const paraSoporte = new ConsultarServidorParaSoporte(dependencias);
-    const soporte = await paraSoporte.ejecutar(null);
-    const empresa = await new ConsultarServidorParaLaEmpresa(paraSoporte).ejecutar(null);
+  const consultar = async (cambios: Partial<DependenciasDeVigilancia>, hora: Date | null = null) => {
+    const paraSoporte = new ConsultarServidorParaSoporte({ ...dependencias, ...cambios });
+    const empresa = await new ConsultarServidorParaLaEmpresa(paraSoporte).ejecutar(hora);
+    return { soporte: await paraSoporte.ejecutar(hora), empresa };
+  };
+  const porVencer = { leer: async () => ({ vigilado: true as const, vence: enDias(3) }) };
+  const sinDisco = { medir: async () => null };
 
-    expect(soporte.avisos.map((aviso) => aviso.tipo)).toEqual(['disco', 'certificado_ilegible']);
-    expect(empresa.avisos.map((aviso) => aviso.tipo)).toEqual(['disco']);
-    expect(empresa.version).toBe('2027-01-15');
+  it('la empresa solo sabe que hay que atender el servidor: sin cifras, fechas ni versión', async () => {
+    const { soporte, empresa } = await consultar({ certificado: porVencer });
+
+    expect(soporte.avisos.map((aviso) => aviso.tipo)).toEqual(['disco', 'certificado']);
+    expect(soporte.version).toBe('2027-01-15');
+    expect(empresa).toEqual({ vigilado: true, version: null, avisos: [{ tipo: 'atencion' }] });
+  });
+
+  it('el desvío de la hora sí se le dice, porque habla de su propio aparato', async () => {
+    const { empresa } = await consultar({}, enMinutos(30));
+
+    expect(empresa.avisos).toEqual([{ tipo: 'atencion' }, { tipo: 'reloj', minutos: 30 }]);
+  });
+
+  it('el certificado que solo soporte puede revisar no se le menciona', async () => {
+    const { soporte, empresa } = await consultar({ disco: sinDisco });
+
+    expect(soporte.avisos).toEqual([{ tipo: 'certificado_ilegible' }]);
+    expect(empresa.avisos).toEqual([]);
   });
 
   it('sin vigilancia no mide nada ni avisa', async () => {
