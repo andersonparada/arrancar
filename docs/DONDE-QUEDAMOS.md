@@ -17,9 +17,14 @@ decisiones e investigación con Opus).
 - **Unido también:** PL-EMB-2e (Planilla `0182` y `0183`).
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`. Suben a
   «Antes del primer día» el precio al vender y GAN-LABOR.
-- **En marcha:** GAN-E-c2 (recorrido en celular, bases `t_recorrido6`), precio al vender (`precio-al-vender.js`, `t_precio`), GAN-H1-H2
-  (`huevos-1.js`, `t_ganh`) y GAN-LABOR con las validaciones de los especialistas (`finca-ganado.js`, `t_labor`).
-- **Después:** con GAN-E-c2 unido, suite s71 y publicar. Luego Bono 14 (lista en junio), camadas (C), H3 a H6 y diseño de GA-2.
+- **Unido también:** GAN-E-c2, el recorrido de Ganadería en celular con sus arreglos de textos (sin migración).
+- **En marcha:** precio al vender (`precio-al-vender.js`, `t_precio`), GAN-H1-H2 (`huevos-1.js`, `t_ganh`), GAN-LABOR con las
+  validaciones de los especialistas (`finca-ganado.js`, `t_labor`) y DETALLES-10, los hallazgos de GAN-E-c2 (`detalles-10.js`, `t_det10`).
+- **Después:** con DETALLES-10 y GAN-LABOR unidos, suite s71 y publicar. Luego Bono 14 (lista en junio), camadas (C), H3 a H6 y diseño
+  de GA-2.
+- **Sin probar en pantalla (GAN-E-c2):** servicio y parto de ovejas, manga, conteo de lotes, compra y venta de cerdos con arete, importar
+  lotes por Excel, imprimir y exportar reportes, corregir o eliminar un lote y el cierre de período. De esto, conteo, compra y venta de
+  cerdos y reportes van en el recorrido final de la finca.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) antes de mostrarla.
 - **Primer cliente (finca):** 22 de 26 trabajos publicados; faltan el precio al vender y GAN-LABOR, y 2 que
