@@ -22,7 +22,8 @@ Si la pensión de alimentos quedó anotada como embargo común, **no la cierre p
 3. **Otra persona** lo autoriza en «Autorizaciones de embargos», con el papel a la vista.
 4. En «Descuentos», en el botón «Reintegros» de la orden, **alguien distinto de quien autorizó** lo registra, completo y en un solo pago:
    - si sigue trabajando, con la siguiente planilla o por el banco;
-   - si ya no trabaja, por el banco (cheque o transferencia); si la empresa no usa bancos, en efectivo, con recibo firmado (imprima la «Constancia»). No tome ese efectivo de otro dinero guardado.
+   - si ya no trabaja y tiene el finiquito pendiente, el dinero va en él;
+   - si ya no trabaja y no hay finiquito pendiente, se le paga aparte: por el banco (cheque o transferencia); si la empresa no usa bancos, en efectivo, con recibo firmado (imprima la «Constancia»). No tome ese efectivo de otro dinero guardado.
 
 Si algo dice **«Guardado»**, la pantalla explica por qué y qué hacer. No lo entregue ni lo devuelva por fuera del sistema.
 

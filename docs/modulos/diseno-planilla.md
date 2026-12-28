@@ -1517,7 +1517,8 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-EMB-1** | **Diseñado (§43, 2026-12-24); pasos 1 a 10 programados (pantallas en los pasos 9 y 10, 2026-12-25; faltan la revisión y la prueba en navegador) y textos del dictamen del abogado (A1 a A10) hechos (2026-12-24, detalle en §43.14). Obligatorio antes del primer cliente con Planilla.** Datos del oficio, medición de lo que está en disputa al calcular y al pagar, pago de lo que no lo está (embargos, cuotas y préstamos de terceros), liberación con resolución a favor de la misma orden, levantamiento, cierre de los demás reintegros de embargos, autorización única de segunda persona, informes al juzgado, anulación y partidas. 11 pasos (§43.14); los tres primeros cierran un hueco de hoy: se puede reintegrar todo lo retenido de un embargo vigente | backend, frontend, QA | PL-8b, PL-ORD, PL-9 | Dos preguntas al representante antes del paso 5 (§43.15) |
 | **PL-EMB-2** | **Hecho 2026-12-26** (§43.17; migraciones `0169` a `0173`): la orden que continúa a otra y el traslado de lo retenido a la orden que una resolución favorece, con su partida y sus pantallas. **Antes de unir o vender:** lo valida `contador-guatemala` (partida) y ratifica `representante-del-usuario` | backend y frontend | PL-EMB-1 | Ratificar las cuatro decisiones de §43.17 |
 | **PL-EMB-2b, primera entrega** | **Hecho: servidor, pantallas y guía (2026-12-27, §43.18).** Corregir cuota, total y clase (de alimentos a común) de una orden aplicada; devolver lo retenido de más sin resolución; reabrir la cubierta; efectivo al extrabajador | backend y frontend | PL-EMB-2 | Antes del primer pago de una persona con orden |
-| **PL-EMB-2c** | **Hecho: servidor y pantallas (2026-12-27, §43.19).** De común a alimentos en una orden aplicada (única orden, segunda persona, hacia adelante) y arreglos de PL-EMB-2b. Pendiente: efectivo al extrabajador (no se puede registrar), oficio adjunto y recorrido en navegador | backend y frontend | PL-EMB-2b primera entrega | Antes del primer pago de una persona con orden |
+| **PL-EMB-2c** | **Hecho: servidor y pantallas (2026-12-27, §43.19).** De común a alimentos en una orden aplicada (única orden, segunda persona, hacia adelante) y arreglos de PL-EMB-2b. Pendiente: oficio adjunto y recorrido en navegador | backend y frontend | PL-EMB-2b primera entrega | Antes del primer pago de una persona con orden |
+| **PL-EMB-2d** | **Hecho: servidor y pantalla (2026-12-27, §43.19).** Si la persona ya no trabaja se decide con hoy; el efectivo deja el mismo rastro que pagar por Bancos; «Pagar» solo con Bancos. Pendiente: quien solo ve una parte de la empresa puede no ver la relación o el finiquito | backend y frontend | PL-EMB-2c | Antes del primer pago de una persona con orden |
 | **PL-EMB-2b, L4** | Pendiente: frenar solo la diferencia al levantar | backend y frontend | PL-EMB-2b primera entrega | Pieza siguiente; no detiene la entrega a la finca |
 | **PL-EMB-2b, traslado por corrección** | Pendiente, con F5; anotado sin fecha: A3, L5 automático, lugar y monto del juez, reporte a una fecha, archivos protegidos, vínculo de la ampliación, recepción de una cadena y reserva en partidas manuales | `arquitecto-de-datos`, `seguridad`, backend y frontend | PL-EMB-2b primera entrega | Cuando un cliente tenga una persona con dos órdenes |
 | **PL-EMB-3** | **Pendiente de diseño.** Consignación propia y cheque para embargos. Antes del primer cliente con Planilla basta la guía escrita de consignación, validada por el contador y el abogado | `arquitecto-de-datos`, `contador-guatemala`, `abogado-laboral-guatemala`, backend y frontend | PL-EMB-2, PL-CHQ y reserva del nombre en Bancos | consulta a un litigante (escalada al dueño) |
@@ -17268,7 +17269,7 @@ Plan completo, con las correcciones C1 a C6 del contador y los casos del abogado
 `abogado-laboral-guatemala` y `seguridad` confirmen la forma: mientras, una pensión registrada como común **no** debe
 cerrarse por error. El efectivo de una devolución no se registra en el dinero guardado de Ventas (no se toma de ahí
 hasta que se programe). Sin prueba propia: el levantamiento con la planilla
-aprobada y sin pagar, el extrabajador de punta a punta por la API, el cheque anulado sin movimiento inverso, los casos
+aprobada y sin pagar, el cheque anulado sin movimiento inverso, los casos
 del abogado completos y el mayor contra el detalle. Siguen L4, el traslado por corrección, D8 automático, el reporte a
 una fecha y la reserva en partidas manuales.
 
@@ -17350,12 +17351,25 @@ y desde la siguiente planilla; no basta con abrir el disparador.
 
 **Pendiente de PL-EMB-2c.**
 
-- ~~A quien ya no trabaja no se le podía registrar el efectivo ni pagar en el acto por Bancos lo de su embargo.~~ Corregido
-  al unir (migración `0181`): un embargo solo va con el finiquito si la empresa liquida aquí y la última relación de la
-  persona aún no tiene finiquito aprobado; si no, se paga aparte.
-  El permiso `planilla.descuentos.pagar_reintegros` ya no pide Bancos: sin Bancos nadie podía entregar ese efectivo.
 - Los mensajes de «con otra orden» frenan también cuando la otra orden es vieja y aún tiene dinero sin entregar.
 - Adjuntar el oficio (B8) espera a los archivos protegidos. Recorrer las pantallas en el navegador.
+
+**PL-EMB-2d: quien ya no trabaja aquí (2026-12-27, sin migraciones ni permisos nuevos).**
+
+- Un embargo solo va con el finiquito si la empresa liquida aquí y la última relación aún no tiene finiquito aprobado
+  (migración `0181`); si no, se paga aparte, por Bancos o, sin Bancos, en efectivo. El permiso
+  `planilla.descuentos.pagar_reintegros` no pide Bancos.
+- Si la persona sigue trabajando lo decide una sola función (`sigueTrabajando`), para el pago y para la pantalla, con
+  **hoy** y no con la fecha del reintegro, que se guarda como se escribió. Quien termina hoy con el finiquito aprobado o
+  pagado ya no trabaja.
+- A quien ya no trabaja y tiene el finiquito pendiente, con los reintegros con la planilla, pedir cheque o transferencia
+  sin «con la planilla» se rechaza: no se vuelve una novedad en silencio. A quien sí trabaja se le aplica la política.
+- El efectivo deja el aviso y la auditoría de «registra y paga». No se bloquea por separación de funciones: la respuesta 9
+  de §43.18 ya pide que una persona pida y pague y otra autorice, y sin Bancos no hay «por pagar», así que bloquear
+  dejaría el dinero sin salida.
+- «Pagar» un reintegro pendiente solo se ofrece con Bancos.
+- **Pendiente:** la relación y el finiquito se leen con el alcance de quien paga; a quien solo ve una localidad o un grupo
+  podría faltarle la relación nueva o el finiquito de otro.
 
 ## 44. PL-IGSS-MIN programado: cuota mínima del IGSS (servidor y cliente, 2026-12-25)
 

@@ -13,6 +13,7 @@ import type { DescuentoDto } from '../../dto/descuento.dto.js';
 import type { SolicitudDeReintegro } from '../../dto/reintegro.dto.js';
 import type { MovimientoCreado } from '../../puertos/puertos-de-pagos.js';
 import { losQueSeDevuelvenConElFiniquito } from '../descuentos/devolucion-con-el-finiquito.js';
+import { sigueTrabajando } from '../descuentos/sigue-trabajando.js';
 import type { DependenciasDeReintegros } from './dependencias-de-abonos.js';
 
 export interface PagoDelReintegro {
@@ -23,7 +24,7 @@ export interface PagoDelReintegro {
   recibidoPor?: string;
   /** Lo que Bancos avisa sin bloquear. */
   avisos: string[];
-  /** Quien lo registra también lo pagó y la empresa solo avisa: queda el aviso y la auditoría. */
+  /** Quien lo registra también lo pagó (en el acto por Bancos o en efectivo): queda el aviso y la auditoría. */
   registraYPaga?: boolean;
 }
 
@@ -42,7 +43,8 @@ export interface Pedido {
  * que no es salario) o por Bancos (nota de débito o cheque no negociable con el concepto `reintegro_a_trabajador`). Sin
  * Bancos activo, siempre con la planilla. Si Bancos aplica su aprobación al pago, no se paga al momento: quien registra
  * puede elegir devolverlo con la planilla, que ya tiene su propia segunda persona. Pagarlo en el acto es registrar y pagar:
- * con la separación de funciones en `bloquear` solo queda «por banco».
+ * con la separación de funciones en `bloquear` solo queda «por banco». Lo de un embargo a quien ya no trabaja aquí y no va
+ * en un finiquito se le paga aparte: por Bancos o, sin Bancos, en efectivo (que no se bloquea: no hay «por pagar»).
  * @throws ReintegroSinMedio, ReintegroRequiereAprobacion o ReintegroSinAprobacionPendiente
  */
 export async function pagarElReintegro(
@@ -52,29 +54,41 @@ export async function pagarElReintegro(
 ): Promise<PagoDelReintegro> {
   const { bancos, politicas } = dependencias;
   const conBancos = await bancos.estaActivo(operador);
-  // A quien ya no trabaja aquí no le queda planilla: lo de su embargo se le paga.
-  if (await esDeQuienYaNoTrabaja(dependencias, operador, pedido)) {
+  const { antes, solicitud } = pedido;
+  const seFue = await seFueConLoDeSuEmbargo(dependencias, operador, antes);
+  // A quien ya no trabaja aquí ni espera finiquito no le queda planilla: lo de su embargo se le paga.
+  if (seFue && !(await vaConElFiniquito(dependencias, operador, antes.id))) {
     return conBancos ? porLosBancos(dependencias, operador, sinLaPlanilla(pedido)) : enEfectivo(pedido);
   }
-  if (pedido.solicitud.forma === 'efectivo') throw new ReintegroSinMedio(SIN_EFECTIVO, { campo: 'forma' });
-  const porBancos = conBancos && (await politicas.formaDeReintegro(operador)) === 'por_bancos';
-  return porBancos ? porLosBancos(dependencias, operador, pedido) : conLaPlanilla(dependencias, operador, pedido);
+  if (solicitud.forma === 'efectivo') throw new ReintegroSinMedio(SIN_EFECTIVO, { campo: 'forma' });
+  if (conBancos && (await politicas.formaDeReintegro(operador)) === 'por_bancos') {
+    return porLosBancos(dependencias, operador, pedido);
+  }
+  if (seFue) exigirQueNoHayaElegidoMedio(solicitud);
+  return conLaPlanilla(dependencias, operador, pedido);
+}
+
+/** Un embargo de quien ya no trabaja aquí. */
+async function seFueConLoDeSuEmbargo(
+  dependencias: DependenciasDeReintegros,
+  operador: Operador,
+  { clase, trabajadorId }: DescuentoDto,
+): Promise<boolean> {
+  return esEmbargo(clase) && !(await sigueTrabajando(dependencias, operador, trabajadorId));
+}
+
+/** Quien pidió cheque o transferencia no recibe en silencio una novedad del finiquito. @throws ReintegroSinMedio */
+function exigirQueNoHayaElegidoMedio({ forma, conLaPlanilla: pideLaPlanilla }: SolicitudDeReintegro): void {
+  if (pideLaPlanilla || (forma !== 'transferencia' && forma !== 'cheque')) return;
+  throw new ReintegroSinMedio(
+    'Esta persona ya no trabaja aquí y ese dinero va en su finiquito: regístrelo sin elegir forma de pago.',
+    { campo: 'forma' },
+  );
 }
 
 const SIN_EFECTIVO =
   'En efectivo solo se devuelve lo de un embargo a quien ya no trabaja aquí, sin Bancos y sin un finiquito pendiente ' +
   'que lo lleve.';
-
-/** Sin relación vigente y sin un finiquito pendiente que lo lleve. */
-async function esDeQuienYaNoTrabaja(
-  dependencias: DependenciasDeReintegros,
-  operador: Operador,
-  { antes, fecha }: Pedido,
-): Promise<boolean> {
-  if (!esEmbargo(antes.clase)) return false;
-  if (await dependencias.devoluciones.trabajaAun(antes.trabajadorId, fecha)) return false;
-  return !(await vaConElFiniquito(dependencias, operador, antes.id));
-}
 
 const sinLaPlanilla = (pedido: Pedido): Pedido => ({
   ...pedido,
@@ -89,7 +103,7 @@ function enEfectivo({ solicitud, puedePagar }: Pedido): PagoDelReintegro {
   if (recibidoPor.length < 3) {
     throw new ReintegroSinMedio('Escriba quién firma de recibido el efectivo.', { campo: 'recibidoPor' });
   }
-  return { forma: 'efectivo', movimientoId: null, novedadId: null, recibidoPor, avisos: [] };
+  return { forma: 'efectivo', movimientoId: null, novedadId: null, recibidoPor, avisos: [], registraYPaga: true };
 }
 
 async function conLaPlanilla(

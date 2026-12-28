@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, isNull, lte, ne, notExists, or, sql } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
@@ -10,6 +10,8 @@ import type { DevolucionAutorizada } from '../../dominio/embargos/devolucion.js'
 import { abonosYReintegros } from './abonos-y-reintegros.tablas.js';
 import { autorizacionesDeEmbargos } from './autorizaciones-de-embargos.tablas.js';
 import { lineasDeDevolucion } from './lineas-de-devolucion.tablas.js';
+import { planillas } from './planillas.tablas.js';
+import { recibos } from './recibos.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 
 const TIPOS = ['devolver', 'devolver_de_mas'] as const;
@@ -37,6 +39,21 @@ const autorizadasDonde = async (condicion: ReturnType<typeof eq>): Promise<Devol
     disponibleCentavos: aCentavos(monto ?? '0') - aCentavos(reintegrado),
   }));
 };
+
+/** La relación ya tiene su finiquito aprobado o pagado: no le queda planilla. */
+const liquidada = () =>
+  transaccionEnCurso()
+    .select({ id: recibos.id })
+    .from(recibos)
+    .innerJoin(planillas, eq(planillas.id, recibos.planillaId))
+    .where(
+      and(
+        eq(recibos.relacionId, relacionesLaborales.id),
+        eq(recibos.vigente, true),
+        eq(planillas.tipo, 'finiquito'),
+        inArray(planillas.estado, ['aprobada', 'pagada']),
+      ),
+    );
 
 export class ConsultasDeDevolucionesDrizzle implements ConsultasDeDevoluciones {
   async bloquear(descuentoId: string): Promise<void> {
@@ -117,6 +134,7 @@ export class ConsultasDeDevolucionesDrizzle implements ConsultasDeDevoluciones {
           eq(relacionesLaborales.trabajadorId, trabajadorId),
           lte(relacionesLaborales.fechaDeInicio, fecha),
           or(isNull(relacionesLaborales.fechaDeFin), gte(relacionesLaborales.fechaDeFin, fecha)),
+          notExists(liquidada()),
         ),
       )
       .limit(1);

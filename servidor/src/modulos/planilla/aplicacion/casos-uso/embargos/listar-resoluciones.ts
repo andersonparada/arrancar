@@ -14,6 +14,7 @@ import {
   type DependenciasDeEmbargos,
 } from './dependencias-de-embargos.js';
 import { formaDeTerminar, type FormaDeTerminar } from './forma-de-terminar.js';
+import { sigueTrabajando } from '../descuentos/sigue-trabajando.js';
 
 /** Una resolución con lo que hoy permite hacer con la orden, para que la pantalla no lo deduzca. */
 export interface ResolucionDeLaOrden extends ResolucionRegistrada {
@@ -37,7 +38,7 @@ export interface ResumenDeResoluciones {
   porReintegrar: string;
   /** Hay una devolución sin usar que solo la puede registrar otra persona, porque la autorizó quien pregunta. */
   autorizadoPorUsted: boolean;
-  /** La persona de la orden tiene hoy una relación vigente: sin ella no le queda planilla donde devolverle. */
+  /** La persona de la orden sigue trabajando hoy: si no, no le queda planilla donde devolverle. */
   trabajaAqui: boolean;
 }
 
@@ -103,6 +104,11 @@ async function autorizadasDe({ devoluciones }: DependenciasDeEmbargos, descuento
   return resultado;
 }
 
+async function trabajaAqui(dependencias: DependenciasDeEmbargos, operador: Operador, descuentoId: string) {
+  const { trabajadorId } = await dependencias.consultas.obtener(descuentoId);
+  return sigueTrabajando(dependencias, operador, trabajadorId);
+}
+
 export class ListarResoluciones {
   constructor(private readonly dependencias: DependenciasDeEmbargos) {}
 
@@ -136,7 +142,7 @@ export class ListarResoluciones {
       pendientes,
       retenidoPorOtraOrden: await devoluciones.retenidoPorOtraOrden(descuentoId),
       ...cifras(medidas),
-      trabajaAqui: await devoluciones.trabajaAun((await consultas.obtener(descuentoId)).trabajadorId, hoy),
+      trabajaAqui: await trabajaAqui(this.dependencias, operador, descuentoId),
     };
   }
 }

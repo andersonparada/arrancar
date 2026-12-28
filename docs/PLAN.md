@@ -8868,3 +8868,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   solo si es la única orden, desde la siguiente planilla y sin cobrar lo que faltó antes (Planilla `0177` y `0178`, sin
   permisos nuevos), con arreglos de PL-EMB-2b. Queda un defecto anterior: a quien ya no trabaja no se le puede registrar
   en efectivo lo de su embargo. Detalle en `docs/modulos/diseno-planilla.md` §43.19.
+- **2026-12-27 — Planilla PL-EMB-2d.** Si la persona ya no trabaja se decide con hoy y no con la fecha del reintegro, igual
+  en el pago y en la pantalla; corrige el defecto anotado en PL-EMB-2c. El efectivo deja el rastro de quien registra y
+  paga, y «Pagar» solo se ofrece con Bancos. Sin migraciones ni permisos nuevos. Detalle en
+  `docs/modulos/diseno-planilla.md` §43.19.

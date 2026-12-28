@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
-const PAGAR_AL_BANCO = ['planilla.declaraciones.pagar', 'planilla.descuentos.pagar_reintegros'];
+const PAGAR_AL_BANCO = ['planilla.declaraciones.pagar'];
 const DE_BANCOS = 'planilla.retiros.tope';
 const DE_CONTABILIDAD = 'planilla.contabilidad.registrar_provisiones';
 
@@ -16,11 +16,12 @@ beforeAll(async () => {
 });
 
 describe('Planilla sin Bancos ni Contabilidad', () => {
-  it('no ofrece los permisos de pagar por el banco y sí el de anticipos, que sirve en efectivo', async () => {
+  it('no ofrece el permiso de pagar por el banco y sí los de anticipos y reintegros, que sirven en efectivo', async () => {
     const { permisos } = (await sola.propietario.get('/api/sesion')).cuerpo;
 
     for (const permiso of PAGAR_AL_BANCO) expect(permisos).not.toContain(permiso);
     expect(permisos).toContain('planilla.anticipos.pagar');
+    expect(permisos).toContain('planilla.descuentos.pagar_reintegros');
   });
 
   it('no ofrece las variables que solo sirven con esos módulos', async () => {
