@@ -14,6 +14,7 @@ import VentanaDeAnulacion from '../componentes/salidas/VentanaDeAnulacion.vue';
 import VentanaDeLigaDeVenta from '../componentes/salidas/VentanaDeLigaDeVenta.vue';
 import { detallesDeVenta, tituloDeVenta } from '../composables/salidas/detalles-de-salidas';
 import { enlacesDeBajasDeVenta } from '../composables/salidas/enlaces-de-salidas';
+import { consecuenciaDeAnularVenta } from '../composables/salidas/textos-de-salidas';
 import { usarFichaDeVenta } from '../composables/salidas/usar-ficha-de-venta';
 import { VENTANAS_GANADERIA } from '../textos';
 
@@ -45,7 +46,7 @@ const volver = { texto: `Volver a ${VENTANAS_GANADERIA.ventas.titulo}`, ruta: { 
     <DocumentoDeLaVenta :venta="ficha" @ligar="liga.abrir(ficha)" @desligar="liga.desligar(ficha)" />
     <DatosDelRegistro :detalles="detallesDeVenta(ficha, f.peso.value, f.nombreDeFinca(ficha.localidadId))" />
     <ListaDeEnlaces
-      titulo="Animales vendidos"
+      :titulo="ficha.bajas.some((baja) => baja.loteId) ? 'Cabezas vendidas' : 'Animales vendidos'"
       :elementos="enlacesDeBajasDeVenta(ficha.bajas, sesion.puede('ganaderia.bajas.ver'))"
       vacio="No hay animales en esta venta."
     />
@@ -69,7 +70,7 @@ const volver = { texto: `Volver a ${VENTANAS_GANADERIA.ventas.titulo}`, ruta: { 
       v-model="anulacion.edicion"
       titulo="Anular la venta"
       :rotulo="tituloDeVenta(ficha)"
-      consecuencia="Los animales vendidos vuelven al hato. Si ya tenía un documento ligado, el documento no se anula: hay que anularlo aparte en su módulo."
+      :consecuencia="consecuenciaDeAnularVenta(ficha.bajas.some((baja) => baja.loteId))"
       boton="Anular la venta"
       :errores="anulacion.errores"
       :enviando="anulacion.enviando"

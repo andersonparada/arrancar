@@ -6,7 +6,7 @@ const TIPOS: Readonly<Record<TipoDeInstalacion, string>> = {
   galpon: 'Galpón',
   porqueriza: 'Porqueriza',
   maternidad: 'Maternidad (cerdas)',
-  precebo: 'Precebo (lechones)',
+  precebo: 'Destete o inicio (precebo)',
   aprisco: 'Aprisco',
   caballeriza: 'Caballeriza',
   establo: 'Establo',

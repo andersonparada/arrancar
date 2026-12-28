@@ -14,6 +14,7 @@ import VentanaDeAnulacion from '../componentes/salidas/VentanaDeAnulacion.vue';
 import VentanaDeLineasDelLibro from '../componentes/salidas/VentanaDeLineasDelLibro.vue';
 import { detallesDeCompra, tituloDeCompra } from '../composables/salidas/detalles-de-salidas';
 import { enlacesDeAnimalesDeCompra } from '../composables/salidas/enlaces-de-salidas';
+import { consecuenciaDeAnularCompra } from '../composables/salidas/textos-de-salidas';
 import { usarFichaDeCompra } from '../composables/salidas/usar-ficha-de-compra';
 import { VENTANAS_GANADERIA } from '../textos';
 
@@ -77,7 +78,7 @@ const volver = { texto: `Volver a ${VENTANAS_GANADERIA.compras.titulo}`, ruta: {
       v-model="anulacion.edicion"
       titulo="Anular la compra"
       :rotulo="tituloDeCompra(ficha)"
-      consecuencia="Los animales que entraron por esta compra se eliminan del hato (con sus pesajes) y las facturas ligadas quedan libres. Solo se puede si los animales no tienen otros eventos ni bajas."
+      :consecuencia="consecuenciaDeAnularCompra(!!ficha.lineasDeLote?.length)"
       boton="Anular la compra"
       :errores="anulacion.errores"
       :enviando="anulacion.enviando"

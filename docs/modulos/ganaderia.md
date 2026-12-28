@@ -5,7 +5,7 @@ Estado: **en construcción** (GAN-1 hecho el 2026-12-02: catálogos). El diseño
 
 ## Propósito
 
-Hato, sanidad, reproducción y leche de ganado bovino y búfalos (las demás especies, en una segunda fase).
+Hato y lotes, sanidad, reproducción y leche de las especies que la empresa habilite (por omisión, bovinos y búfalos).
 
 **Es de este módulo:** los establecimientos pecuarios, fierros, razas y productos sanitarios (y, en los pasos siguientes, el hato).
 **No es de este módulo:** las fincas (Empresas), las parcelas y potreros (Parcelas), los terceros, los artículos y bodegas

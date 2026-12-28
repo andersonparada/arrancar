@@ -2,9 +2,10 @@ import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Baja } from '../../servicios/bajas.api';
 import type { Compra, FichaDeCompra } from '../../servicios/compras.api';
-import type { Venta } from '../../servicios/ventas.api';
+import type { FichaDeVenta, Venta } from '../../servicios/ventas.api';
 import { nombreDeLaUnidad, precioPorUnidad, type UnidadDePeso } from '../animales/conversion-de-peso';
 import { nombreDeCategoria } from '../animales/textos-de-animales';
+import { textoDeCabezas } from '../cabezas/lotes-por-cabezas';
 import { cuantosAnimales } from './edicion-de-numeros';
 import {
   NOMBRES_DE_CAUSA,
@@ -54,6 +55,12 @@ const textoDeLotes = (compra: Compra & Partial<Pick<FichaDeCompra, 'lineasDeLote
   compra.lineasDeLote?.map((l) => `${l.loteCodigo}: ${l.cabezas} ${nombreDeCategoria(l.categoria)}`).join(' · ') ||
   null;
 
+/** Los que entraron o salieron: animales con arete o, si fueron de lotes, cabezas. */
+const deCabezas = (cantidad: number, porLotes: boolean): DetalleDeRegistro =>
+  porLotes
+    ? { etiqueta: 'Cabezas', valor: textoDeCabezas(cantidad) }
+    : { etiqueta: 'Animales', valor: cuantosAnimales(cantidad) };
+
 /** Lo que muestra la tarjeta o la ficha de una compra. */
 export function detallesDeCompra(compra: Compra, mostrarPeso: MostrarPeso, finca: string | null): DetalleDeRegistro[] {
   const guia = compra.guiaDeMovilizacion
@@ -63,7 +70,7 @@ export function detallesDeCompra(compra: Compra, mostrarPeso: MostrarPeso, finca
     { etiqueta: 'Fecha', valor: formatearFecha(compra.fecha) },
     { etiqueta: 'Vendedor', valor: compra.proveedor },
     ...siHay('Finca que recibe', finca),
-    { etiqueta: 'Animales', valor: cuantosAnimales(compra.cabezas) },
+    deCabezas(compra.cabezas, !!(compra as Partial<FichaDeCompra>).lineasDeLote?.length),
     ...siHay('Lotes', textoDeLotes(compra)),
     ...siHay('Peso total', compra.pesoTotalKg ? mostrarPeso(compra.pesoTotalKg) : null),
     ...siHay('Precio pactado', precio(compra.precioTotal, compra.moneda)),
@@ -83,7 +90,7 @@ export function detallesDeVenta(venta: Venta, peso: PesoDeLaEmpresa, finca: stri
     { etiqueta: 'Fecha', valor: formatearFecha(venta.fecha) },
     { etiqueta: 'Comprador', valor: venta.cliente },
     ...siHay('Finca de origen', finca),
-    { etiqueta: 'Animales', valor: cuantosAnimales(venta.cabezas) },
+    deCabezas(venta.cabezas, !!(venta as Partial<FichaDeVenta>).bajas?.some((baja) => baja.loteId)),
     ...siHay('Peso total', venta.pesoTotalKg ? peso.mostrar(venta.pesoTotalKg) : null),
     ...precioDeLaUnidad(venta, peso.unidad),
     ...siHay('Precio total', precio(venta.precioTotal, venta.moneda)),

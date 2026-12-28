@@ -11,6 +11,7 @@ import {
   propositosPara,
   nombreDeCategoria,
 } from '../../composables/animales/textos-de-animales';
+import { ayudaDeCategoria } from '../../composables/textos-por-especie';
 import type { PotreroParaElegir } from '../../servicios/catalogos.api';
 import CampoDePotrero from '../potreros/CampoDePotrero.vue';
 
@@ -77,6 +78,7 @@ watch(categorias, (opciones) => {
       v-if="esNuevo || hayQueElegirCategoria"
       v-model="edicion.categoria"
       etiqueta="Categoría"
+      :ayuda="ayudaDeCategoria(edicion.especie, edicion.sexo)"
       :opciones="categoriasParaElegir"
       :requerido="hayQueElegirCategoria"
       :error="errores.categoria"

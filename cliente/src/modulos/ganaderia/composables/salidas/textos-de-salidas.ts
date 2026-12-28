@@ -81,3 +81,17 @@ export const AYUDA_POR_TIPO_DE_BAJA: Record<Exclude<TipoDeBaja, 'venta'>, string
 
 /** Cómo se lee el número de una compra o una venta: «12/2026». */
 export const numeroDeSalida = (numero: number, anio: number): string => numeroConAnio(numero, anio, '/');
+
+/** Qué pasa al anular, según si el documento fue de animales con arete o de cabezas de lotes. */
+export const consecuenciaDeAnularCompra = (porLotes: boolean): string =>
+  porLotes
+    ? 'Las cabezas de esta compra salen de sus lotes y las facturas ligadas quedan libres. Solo se puede si todavía quedan en los lotes: si no, anule antes las muertes, ventas o pasos que las usaron.'
+    : 'Los animales que entraron por esta compra se eliminan del hato (con sus pesajes) y las facturas ligadas quedan libres. Solo se puede si los animales no tienen otros eventos ni bajas.';
+
+export const consecuenciaDeAnularVenta = (porLotes: boolean): string =>
+  `${porLotes ? 'Las cabezas vendidas vuelven a sus lotes' : 'Los animales vendidos vuelven al hato'}. Si ya tenía un documento ligado, el documento no se anula: hay que anularlo aparte en su módulo.`;
+
+export const consecuenciaDeAnularBaja = (porLotes: boolean): string =>
+  porLotes
+    ? 'Las cabezas vuelven a su lote.'
+    : 'El animal vuelve al hato y se reabren su ubicación, su lote y su lactancia.';

@@ -15,6 +15,8 @@ defineProps<{
   errores: Record<string, string>;
   enviando: boolean;
   sinLeche: boolean;
+  /** Lo que el sistema no vigila de esta especie; vacío si no hay nada que decir. */
+  aviso: string;
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeAplicacion>({ required: true });
@@ -41,6 +43,7 @@ const cabezas = defineModel<string>('cabezas', { required: true });
         cantidad-total
         :sin-leche="sinLeche"
       />
+      <p v-if="aviso" class="text-sm font-medium text-amber-700 dark:text-amber-400" role="note">{{ aviso }}</p>
       <p class="text-sm text-tierra-600 dark:text-tierra-300">
         El retiro vale para todo el lote. Si ya pasó cabezas a otro lote después de esta fecha, anule antes ese paso y
         repítalo; si cae en un período cerrado de Ganadería, hay que reabrirlo.

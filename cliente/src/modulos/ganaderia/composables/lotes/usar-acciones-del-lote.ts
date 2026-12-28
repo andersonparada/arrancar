@@ -3,6 +3,7 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiLotes, type FichaDeLote } from '../../servicios/lotes.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
+import { textoDeCabezas } from '../cabezas/lotes-por-cabezas';
 import { enOtroLote, type AnimalElegible } from '../traslados/seleccion-de-animales';
 
 export type AccionDeLote = 'cerrar' | 'sacar' | 'agregar';
@@ -41,12 +42,16 @@ const cabezas = (cantidad: number) => `${cantidad} ${cantidad === 1 ? 'animal' :
 /** Lo que dice la ventana antes de guardar: qué va a pasar, para que nadie lo haga a ciegas. */
 export function resumenDeLaAccion(
   accion: AccionDeLote,
-  lote: Pick<FichaDeLote, 'id' | 'nombre' | 'cabezas'>,
+  lote: Pick<FichaDeLote, 'id' | 'nombre' | 'cabezas'> & Partial<Pick<FichaDeLote, 'manejo'>>,
   animales: AnimalesDeLaAccion,
 ): string {
   if (accion === 'cerrar')
     return lote.cabezas > 0
-      ? `El lote «${lote.nombre}» todavía tiene ${cabezas(lote.cabezas)}: para cerrarlo primero hay que sacarlos o moverlos.`
+      ? `El lote «${lote.nombre}» todavía tiene ${
+          lote.manejo === 'por_cabezas'
+            ? `${textoDeCabezas(lote.cabezas)}: para cerrarlo primero hay que sacarlas.`
+            : `${cabezas(lote.cabezas)}: para cerrarlo primero hay que sacarlos o moverlos.`
+        }`
       : `El lote «${lote.nombre}» queda cerrado y ya no recibe animales; podrá reabrirlo si hace falta.`;
   if (accion === 'sacar') {
     const [salen, quedan] = animales.salen.length === 1 ? ['Saldrá', 'queda'] : ['Saldrán', 'quedan'];

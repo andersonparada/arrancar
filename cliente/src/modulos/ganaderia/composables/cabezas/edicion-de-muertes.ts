@@ -1,6 +1,7 @@
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { CausaDeBaja } from '../../servicios/bajas.api';
 import type { DatosDeMuertes } from '../../servicios/cabezas.api';
+import { hoyEnIso } from '../animales/edicion-de-animal';
 import { nombreDeCategoria } from '../animales/textos-de-animales';
 import { cabezasEscritas, textoDeCabezas } from './lotes-por-cabezas';
 
@@ -51,8 +52,22 @@ function erroresDeCantidades({ muertes, descartes }: EdicionDeMuertes): Record<s
   return errores;
 }
 
-export function erroresDeMuertes(edicion: EdicionDeMuertes, hayVarias: boolean): Record<string, string> {
-  const errores = erroresDeCantidades(edicion);
+function erroresDeExceso(edicion: EdicionDeMuertes, quedanHoy: number | null): Record<string, string> {
+  const escritas = (cabezasEscritas(edicion.muertes) ?? 0) + (cabezasEscritas(edicion.descartes) ?? 0);
+  if (quedanHoy === null || edicion.fecha !== hoyEnIso() || escritas <= quedanHoy) return {};
+  return { muertes: `Solo hay ${textoDeCabezas(quedanHoy)}: no se pueden anotar ${escritas}.` };
+}
+
+/**
+ * `quedanHoy` son las cabezas que hoy hay para elegir, si se saben. Solo se compara con lo de hoy: en un día pasado
+ * pudo haber más, y eso lo revisa el servidor.
+ */
+export function erroresDeMuertes(
+  edicion: EdicionDeMuertes,
+  hayVarias: boolean,
+  quedanHoy: number | null = null,
+): Record<string, string> {
+  const errores = { ...erroresDeExceso(edicion, quedanHoy), ...erroresDeCantidades(edicion) };
   if (!edicion.fecha) errores.fecha = 'Escriba el día.';
   if (hayVarias && !edicion.categoria) errores.categoria = 'Elija de qué categoría son.';
   return edicion.pideCausa ? { ...errores, ...erroresDeCausa(edicion) } : errores;
