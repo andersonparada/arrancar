@@ -10,7 +10,10 @@ export interface RevisionDeLaPlanillaDto {
   personasSinIgss: PersonaSinIgss[];
   exigeMotivoSinIgss: boolean;
   /** Aguinaldo o Bono 14 pagados por encima de lo que corresponde, sin cifras. */
-  prestacionesDeMas: Pick<PrestacionDeMas, 'trabajadorId' | 'nombre' | 'prestacion' | 'periodo'>[];
+  prestacionesDeMas: (Pick<PrestacionDeMas, 'trabajadorId' | 'nombre' | 'prestacion' | 'periodo'> & {
+    /** No hay con qué calcular lo que corresponde y ya había pagos del período. */
+    sinCalculo: boolean;
+  })[];
   exigeMotivoPrestacionDeMas: boolean;
   /** Impiden aprobar. */
   localidadesSinDepartamento: LocalidadSinDepartamento[];

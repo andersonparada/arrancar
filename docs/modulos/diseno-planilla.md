@@ -17548,6 +17548,12 @@ así). Una planilla que termina el 26 o 27 de junio toma el corte de 2026: todo 
   Con cómputo (finiquito), lo del cómputo; a mano, el cálculo del finiquito hasta la fecha de devengo, contando los recibos
   de la propia planilla. Lo que solo paga un concepto fijo de la condición no se revisa. La lista, con cifras y motivo,
   queda en la auditoría; la revisión muestra nombres y períodos, sin cifras.
+- Un pago a mano ya puesto en un recibo se mide con la relación de ese recibo y su cadena; la captura toma la relación
+  vigente en la fecha del pago (quien volvió en otra temporada no esconde lo ya pagado de la anterior).
+- «Corresponde Q0» es un dato: un período que el saldo inicial cerró sin nada pendiente señala cualquier pago. Sin de dónde
+  calcular (sin recibos ni salario), el primer pago pasa y se señala si ya había pagos del período; la revisión lo dice así.
+- `aviso-de-prestacion` exige lo mismo que registrar: planilla visible en borrador, fecha dentro de ella y persona visible
+  en su grupo; si no, «no encontrado» (los avisos dejan ver montos).
 - El aviso de anticipo dice «irá al gasto y no a la provisión» solo con Contabilidad activa y si la planilla termina antes
   del cierre del período (también para el aguinaldo, con el 30 de noviembre).
 
@@ -17557,7 +17563,5 @@ así). Una planilla que termina el 26 o 27 de junio toma el corte de 2026: todo 
 - **PL-20d, antes de cerrar diciembre de 2027:** período en los movimientos de provisión y liberación del sobrante. La
   liberación se calcula como saldo del período menos lo que falte pagar, no como suma de cargos (un anticipo de abril no
   deja cargo). Mientras tanto, el contador no lo corrige con una partida a mano en la cuenta de provisión.
-- No se señala un pago a mano cuando no hay de dónde calcular lo que corresponde (sin recibos ni salario, o un período
-  anterior al corte del saldo inicial declarado sin nada pendiente).
 - A quien cobra por día y tiene ordinarias del período sin aprobar, lo que corresponde sale menor y puede pedir motivo.
 - El agente `seguridad` no ha revisado las dos funciones nuevas (la decisión lo pide).

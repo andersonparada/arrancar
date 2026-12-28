@@ -19,7 +19,13 @@ const linea = (monto: number, aCuenta = 0): LineaDePrestacion => ({
 });
 
 /** Con un aguinaldo de Q3,485.43 (en centavos) y lo ya pagado que se diga. */
-function control(datos: { lineas: LineaDePrestacion[]; yaPagado: number; computos?: ComputoDePrestacion[] }) {
+function control(datos: {
+  lineas: LineaDePrestacion[];
+  yaPagado: number;
+  computos?: ComputoDePrestacion[];
+  corresponde?: number | null;
+}) {
+  const { corresponde = 348543 } = datos;
   return new PrestacionesDeMas({
     prestaciones: {
       lineas: async () => datos.lineas,
@@ -28,7 +34,7 @@ function control(datos: { lineas: LineaDePrestacion[]; yaPagado: number; computo
     },
     loDebido: {
       ejecutar: async () => ({
-        corresponde: 348543,
+        corresponde,
         yaPagado: datos.yaPagado,
         abierto: false,
         finDelPeriodo: '2026-11-30',
@@ -48,6 +54,20 @@ describe('PrestacionesDeMas', () => {
     const [exceso] = await control({ lineas: [linea(174272)], yaPagado: 174272 }).de(operador, planilla);
 
     expect(exceso).toMatchObject({ nombre: 'Ana', corresponde: 348543, pagado: 348544 });
+  });
+
+  it('con el período ya pagado (corresponde Q0) cualquier pago se señala', async () => {
+    const [exceso] = await control({ lineas: [linea(100)], yaPagado: 0, corresponde: 0 }).de(operador, planilla);
+
+    expect(exceso).toMatchObject({ corresponde: 0, pagado: 100 });
+  });
+
+  it('sin con qué calcular, el primer pago pasa y el segundo se señala', async () => {
+    const primero = control({ lineas: [linea(100)], yaPagado: 0, corresponde: null });
+    const segundo = control({ lineas: [linea(100)], yaPagado: 100, corresponde: null });
+
+    expect(await primero.de(operador, planilla)).toEqual([]);
+    expect(await segundo.de(operador, planilla)).toMatchObject([{ corresponde: null, pagado: 200 }]);
   });
 
   it('con cómputo, lo pagado a cuenta por las novedades del recibo no se cuenta dos veces', async () => {

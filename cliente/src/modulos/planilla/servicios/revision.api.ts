@@ -31,6 +31,8 @@ export interface PrestacionDeMas {
   prestacion: 'aguinaldo' | 'bono_14';
   /** Primer día del período de la prestación. */
   periodo: string;
+  /** No hay con qué calcular lo que corresponde y ya había pagos del período. */
+  sinCalculo?: boolean;
 }
 
 /** Lo que se dice de una planilla calculada antes de aprobarla. */

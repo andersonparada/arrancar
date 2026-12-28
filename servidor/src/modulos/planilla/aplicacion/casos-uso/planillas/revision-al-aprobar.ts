@@ -77,9 +77,14 @@ async function exigirMotivoSinIgss(
 /** Las cifras de un exceso como se leen en la auditoría. */
 const enQuetzales = ({ corresponde, pagado, ...exceso }: PrestacionDeMas) => ({
   ...exceso,
-  corresponde: deCentavos(corresponde),
+  corresponde: corresponde === null ? null : deCentavos(corresponde),
   pagado: deCentavos(pagado),
 });
+
+const enElMensaje = ({ nombre, corresponde, pagado }: PrestacionDeMas): string =>
+  corresponde === null
+    ? `${nombre}: Q${deCentavos(pagado)}, con pagos anteriores del período y sin con qué calcular lo que corresponde`
+    : `${nombre}: Q${deCentavos(pagado)} de Q${deCentavos(corresponde)}`;
 
 /**
  * Con aguinaldo o Bono 14 pagados por encima de lo que corresponde (también a mano contra a mano) pide un solo motivo, si
@@ -95,11 +100,7 @@ async function exigirMotivoDePrestacionDeMas(
   if (excesos.length === 0) return;
   const escrito = motivoValido(solicitud.motivoPrestacionDeMas);
   if (escrito === null && politica.exigirMotivoPrestacionDeMas) {
-    throw new MotivoDePrestacionDeMasRequerido(
-      excesos.map(
-        ({ nombre, corresponde, pagado }) => `${nombre}: Q${deCentavos(pagado)} de Q${deCentavos(corresponde)}`,
-      ),
-    );
+    throw new MotivoDePrestacionDeMasRequerido(excesos.map(enElMensaje));
   }
   await auditoria.registrar({
     recurso: RECURSO_DE_PLANILLAS,

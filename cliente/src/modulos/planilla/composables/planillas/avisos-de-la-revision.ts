@@ -66,7 +66,10 @@ const PRESTACIONES = { aguinaldo: 'aguinaldo', bono_14: 'Bono 14' } as const;
 
 /** Un renglón por persona y período que se paga de más, sin cifras. */
 export const textosDePrestacionesDeMas = ({ prestacionesDeMas = [] }: RevisionDeLaPlanilla) =>
-  prestacionesDeMas.map(({ trabajadorId, nombre, prestacion, periodo }) => ({
-    clave: `${trabajadorId}-${prestacion}-${periodo}`,
-    texto: `${nombre}: el ${PRESTACIONES[prestacion]} del período que empezó el ${formatearFecha(periodo)} pasa de lo que corresponde, sumando lo ya pagado.`,
-  }));
+  prestacionesDeMas.map(({ trabajadorId, nombre, prestacion, periodo, sinCalculo }) => {
+    const deQue = `${nombre}: el ${PRESTACIONES[prestacion]} del período que empezó el ${formatearFecha(periodo)}`;
+    const queTiene = sinCalculo
+      ? 'ya tiene pagos y no hay con qué calcular lo que corresponde.'
+      : 'pasa de lo que corresponde, sumando lo ya pagado.';
+    return { clave: `${trabajadorId}-${prestacion}-${periodo}`, texto: `${deQue} ${queTiene}` };
+  });

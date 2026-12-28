@@ -1,6 +1,7 @@
 import type { CondicionDeSalario } from '../../aplicacion/puertos/puertos-de-finiquito.js';
 import type {
   LectorDeRelacionDeLaPersona,
+  RelacionBuscada,
   RelacionParaLoDebido,
 } from '../../aplicacion/puertos/puertos-de-pagos-de-prestacion.js';
 import { relacionesDeLasPersonas, type RelacionDeLaCadena } from './cadena-de-relaciones.drizzle.js';
@@ -12,7 +13,7 @@ import { condicionesDeLasRelaciones } from './condiciones-de-relaciones.drizzle.
  * la persona sale sin limitar por localidad ni grupo, como el del finiquito (`planilla.cadena_para_finiquito`).
  */
 export class LectorDeRelacionDeLaPersonaDrizzle implements LectorDeRelacionDeLaPersona {
-  async queCubre(datos: { trabajadorId: string; desde: string; hasta: string }): Promise<RelacionParaLoDebido | null> {
+  async queCubre(datos: RelacionBuscada): Promise<RelacionParaLoDebido | null> {
     const todas = await relacionesDeLasPersonas([datos.trabajadorId]);
     const relacion = laQueCubre(todas, datos);
     if (relacion === undefined) return null;
@@ -37,15 +38,15 @@ const salarioDe = (condicion: CondicionDeSalario | undefined) => ({
   salarioBase: condicion?.salarioBase ?? null,
 });
 
-/** De las relaciones de la persona, la más reciente que estuvo vigente algún día del rango. */
-function laQueCubre(
-  relaciones: RelacionDeLaCadena[],
-  rango: { desde: string; hasta: string },
-): RelacionDeLaCadena | undefined {
-  return relaciones
-    .filter(
-      ({ fechaDeInicio, fechaDeFin }) => fechaDeInicio <= rango.hasta && (fechaDeFin ?? '9999-12-31') >= rango.desde,
-    )
-    .sort((a, b) => a.fechaDeInicio.localeCompare(b.fechaDeInicio))
-    .at(-1);
+const vigenteEn = ({ fechaDeInicio, fechaDeFin }: RelacionDeLaCadena, desde: string, hasta: string): boolean =>
+  fechaDeInicio <= hasta && (fechaDeFin ?? '9999-12-31') >= desde;
+
+/** De las relaciones de la persona que tocan el período, la que corresponde a ese pago (`RelacionBuscada`). */
+function laQueCubre(relaciones: RelacionDeLaCadena[], buscada: RelacionBuscada): RelacionDeLaCadena | undefined {
+  const { desde, hasta, fechaDelPago, relacionId } = buscada;
+  const delPeriodo = relaciones
+    .filter((relacion) => vigenteEn(relacion, desde, hasta))
+    .sort((a, b) => a.fechaDeInicio.localeCompare(b.fechaDeInicio));
+  if (relacionId !== undefined) return delPeriodo.find(({ id }) => id === relacionId);
+  return delPeriodo.findLast((relacion) => vigenteEn(relacion, fechaDelPago, fechaDelPago)) ?? delPeriodo.at(-1);
 }

@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import type { ContabilidadDePlanilla } from './contabilidad-planilla.soporte.js';
 import { RUTA_DE_PLANILLAS, crearPlanillaDeLaSemana, semana } from './planilla-planillas.soporte.js';
@@ -42,6 +43,43 @@ beforeAll(async () => {
   // Lo que ya pagó la primera temporada: sumado a la segunda, pasaría de lo que a esta le corresponde.
   expect(Number(await bonoDelFiniquito({ contabilidad, finiquito, ultimaOrdinaria: '' }))).toBeGreaterThan(60);
   await ordinaria(contabilidad, 1);
+});
+
+describe('la primera temporada, pagada otra vez a mano después de la recontratación', () => {
+  let complementaria: string;
+
+  beforeAll(async () => {
+    const { cuenta, escenario } = contabilidad;
+    const [ultima] = await comoPropietario<{ id: string }>(
+      `select p.id from planilla.planillas p
+        where p.grupo_de_pago_id = $1 and p.tipo = 'ordinaria' and p.desde = $2`,
+      [escenario.grupoDePagoId, semana(0).desde],
+    );
+    const borrador = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${ultima!.id}/complementaria`, {});
+    expect(borrador.estado, JSON.stringify(borrador.cuerpo)).toBe(201);
+    complementaria = borrador.cuerpo.id as string;
+  });
+
+  it('la captura avisa con la relación vigente en la fecha del pago', async () => {
+    const { cuenta } = contabilidad;
+    const { clase: _, ...pago } = await pagoDeBono(contabilidad, { monto: '10.00', fecha: FIN_UNO });
+    const respuesta = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${complementaria}/aviso-de-prestacion`, pago);
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    const codigos = (respuesta.cuerpo as { codigo: string }[]).map(({ codigo }) => codigo);
+    expect(codigos).toContain('pago_de_prestacion_excede_lo_debido');
+  });
+
+  it('al aprobar se mide con la relación del recibo: el finiquito ya lo pagó y pide motivo', async () => {
+    const novedad = await pagoDeBono(contabilidad, { monto: '10.00', fecha: FIN_UNO });
+    const registrada = await contabilidad.cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${complementaria}/novedades`, {
+      novedades: [novedad],
+    });
+    expect(registrada.estado, JSON.stringify(registrada.cuerpo)).toBe(201);
+    await calcular(contabilidad, complementaria);
+    const respuesta = await aprobar(contabilidad, complementaria);
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(400);
+    expect(respuesta.cuerpo.error.codigo).toBe('motivo_de_prestacion_de_mas_requerido');
+  });
 });
 
 describe('la segunda temporada, pagada a mano', () => {

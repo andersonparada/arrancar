@@ -27,9 +27,22 @@ export interface ConsultasDePagosDePrestacion {
 /** La relación de la persona que cubre un período, con lo que hace falta para calcular lo que le corresponde. */
 export type RelacionParaLoDebido = Omit<RelacionParaElArmador, 'fechaDeFin'> & { fechaDeFin: string | null };
 
+/** Qué relación de la persona se busca para un período. */
+export interface RelacionBuscada {
+  trabajadorId: string;
+  desde: string;
+  hasta: string;
+  fechaDelPago: string;
+  relacionId?: string | undefined;
+}
+
 export interface LectorDeRelacionDeLaPersona {
-  /** La relación de la persona que estaba vigente en algún día entre `desde` y `hasta`; `null` si no hubo ninguna. */
-  queCubre(datos: { trabajadorId: string; desde: string; hasta: string }): Promise<RelacionParaLoDebido | null>;
+  /**
+   * La relación de la persona que estaba vigente en algún día entre `desde` y `hasta`; `null` si no hubo ninguna. Con
+   * `relacionId` (un pago ya puesto en un recibo), solo esa; sin él (la captura), la vigente en la fecha del pago y, si
+   * ninguna lo está, la más reciente.
+   */
+  queCubre(datos: RelacionBuscada): Promise<RelacionParaLoDebido | null>;
 }
 
 /** Lo que la empresa decide de los avisos de pagos de aguinaldo y Bono 14. */

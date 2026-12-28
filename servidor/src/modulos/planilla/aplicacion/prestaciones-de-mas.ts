@@ -15,7 +15,8 @@ export interface PrestacionDeMas {
   nombre: string;
   prestacion: PagoDeUnPeriodo['prestacion'];
   periodo: string;
-  corresponde: number;
+  /** `null` si no hay de dónde calcularlo y ya había pagos del período. */
+  corresponde: number | null;
   pagado: number;
 }
 
@@ -34,8 +35,8 @@ interface Contexto {
 
 /**
  * Lo que una planilla paga de aguinaldo o Bono 14 por encima de lo que corresponde, sumando lo ya pagado de la cadena de
- * antigüedad: un cómputo del recibo lo dice; un pago a mano se mide como el finiquito, hasta la fecha de devengo. Lo que
- * no se puede calcular (sin recibos ni salario) no se señala.
+ * antigüedad: un cómputo del recibo lo dice; un pago a mano se mide como el finiquito, con la relación del recibo y hasta
+ * la fecha de devengo. Lo que no se puede calcular (sin recibos ni salario) solo se señala si ya había pagos del período.
  */
 export class PrestacionesDeMas {
   constructor(private readonly dependencias: DependenciasDePrestacionesDeMas) {}
@@ -55,7 +56,7 @@ export class PrestacionesDeMas {
     const resultado: PrestacionDeMas[] = [];
     for (const pago of pagos) {
       const medido = await this.medir(contexto, pago);
-      if (medido === null || medido.pagado <= medido.corresponde) continue;
+      if (medido === null || (medido.corresponde !== null && medido.pagado <= medido.corresponde)) continue;
       const { trabajadorId, prestacion, periodo } = pago;
       const nombre = nombres.get(trabajadorId) ?? 'una persona';
       resultado.push({ trabajadorId, nombre, prestacion, periodo, ...medido });
@@ -74,9 +75,11 @@ export class PrestacionesDeMas {
       prestacion: pago.prestacion,
       periodo: pago.periodo,
       planillaId: contexto.planilla.id.valor,
+      relacionId: pago.relacionId,
       fechaDelPago: contexto.planilla.fechaDeDevengo,
       recibosPropios: contexto.recibos.get(pago.trabajadorId) ?? [],
     });
-    return debido && { corresponde: debido.corresponde, pagado: debido.yaPagado + pago.monto };
+    if (debido === null || (debido.corresponde === null && debido.yaPagado === 0)) return null;
+    return { corresponde: debido.corresponde, pagado: debido.yaPagado + pago.monto };
   }
 }

@@ -44,6 +44,7 @@ export function rutasDeAvisosDelPago() {
     new RevisarPagoDePrestacion({
       unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
       consultas: new ConsultasDeNovedadesDrizzle(),
+      planillas: new RepositorioDePlanillasDrizzle(),
       avisos: avisosDePagoDePrestacion(new RepositorioDePlanillasDrizzle()),
     }),
   );

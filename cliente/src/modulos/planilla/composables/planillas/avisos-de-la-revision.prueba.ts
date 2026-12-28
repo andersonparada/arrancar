@@ -90,6 +90,13 @@ describe('aguinaldo o Bono 14 de más (PL-20b)', () => {
     expect(aviso?.texto).not.toContain('Q');
   });
 
+  it('sin con qué calcular dice que ya hay pagos, no que pasa de lo que corresponde', () => {
+    const [exceso] = revision.prestacionesDeMas;
+    const [aviso] = textosDePrestacionesDeMas({ ...revision, prestacionesDeMas: [{ ...exceso!, sinCalculo: true }] });
+    expect(aviso?.texto).toContain('ya tiene pagos');
+    expect(aviso?.texto).not.toContain('pasa de');
+  });
+
   it('pide el motivo solo si la empresa lo exige, y lo manda', () => {
     const pedidos = motivosPedidos(null, null, revision);
     expect(pedidos.prestacionDeMas).toBe(true);

@@ -31,11 +31,12 @@ export class VerRevisionDeLaPlanilla {
   private async prestacionesDeMas(operador: Operador, planilla: Readonly<PropiedadesDePlanilla>) {
     if (planilla.estado !== 'calculada') return [];
     const excesos = await this.dependencias.prestacionesDeMas.de(operador, planilla);
-    return excesos.map(({ trabajadorId, nombre, prestacion, periodo }) => ({
+    return excesos.map(({ trabajadorId, nombre, prestacion, periodo, corresponde }) => ({
       trabajadorId,
       nombre,
       prestacion,
       periodo,
+      sinCalculo: corresponde === null,
     }));
   }
 }
