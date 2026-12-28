@@ -4,7 +4,7 @@ Respuesta del representante del usuario, 2026-12-24.
 
 | Grupo | Trabajos | Claves de la lista que cubre |
 |---|---|---|
-| **Antes del primer día** | **26** (18 de programar, 8 de instalar, contratar o probar) y 4 tareas sin código | 22 |
+| **Antes del primer día** | **27** (19 de programar, 8 de instalar, contratar o probar) y 4 tareas sin código | 22 |
 | **Primer mes** | **14** y 4 tareas sin código | 13, más el resto de PL-11c |
 | **Solo si lo usa** | **79** en 27 preguntas, más 1 que no estaba en la lista | 84 (5 repetidas) |
 | **Después** | **67** | 68 (1 repetida) |
@@ -186,7 +186,9 @@ Detalle, preguntas para el papá, alta, roles y recorrido: `docs/modulos/planes-
 
 ## Después: 67
 
-Tiene fecha propia la planilla de **Bono 14** (parte de PL-20 a PL-25): lista en junio.
+Tiene fecha propia la planilla de **Bono 14** (parte de PL-20 a PL-25): lista en junio. **PL-20a-1 sube a «Antes del primer día»** (2026-12-27): sin él, los saldos de enero pueden cargarse mal y el Bono 14 de julio saldría de menos. PL-20a-2, antes del primer finiquito.
+
+**Enero, sin código:** si la finca pagó en diciembre solo la mitad del aguinaldo de 2026, el resto vence el 31 de enero de 2027. Se carga como pendiente del período anterior y se paga con la novedad de prestación.
 
 ## Lo que solo el dueño puede decidir o conseguir
 
