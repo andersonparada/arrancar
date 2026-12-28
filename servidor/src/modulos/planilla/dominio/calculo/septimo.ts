@@ -84,11 +84,18 @@ function restaLoPagado(inicio: string, contexto: ContextoDeCalculo): boolean {
   return complementaria || (inicio < periodo.desde && !otraCubrioDiasDelPeriodo(inicio, contexto));
 }
 
-/** El séptimo ya pagado de cada semana que esta planilla debe restar. */
+/**
+ * El séptimo ya pagado de cada semana que esta planilla debe restar: todo lo pagado o, cuando no resta lo de otras, al
+ * menos lo que completó una planilla de vacaciones, para no pagarlo dos veces.
+ */
 function septimoQueSeResta(semanas: readonly string[], contexto: ContextoDeCalculo): Map<string, SeptimoYaPagado> {
-  const { septimo } = contexto.entrada.yaPagado;
-  const conPago = semanas.filter((inicio) => septimo.has(inicio) && restaLoPagado(inicio, contexto));
-  return new Map(conPago.map((inicio) => [inicio, septimo.get(inicio)!]));
+  const { septimo, septimoEnVacaciones } = contexto.entrada.yaPagado;
+  return new Map(
+    semanas.flatMap((inicio) => {
+      const pagado = restaLoPagado(inicio, contexto) ? septimo.get(inicio) : septimoEnVacaciones.get(inicio);
+      return pagado === undefined ? [] : [[inicio, pagado] as const];
+    }),
+  );
 }
 
 /**

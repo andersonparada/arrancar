@@ -60,6 +60,12 @@ export interface PersonaParaCalcular {
 export interface LectorDePersonasDeCalculo {
   /** Las personas de la planilla: con relación y condición del grupo en el período, o con novedades pendientes si complementa. */
   leer(planilla: PlanillaParaLeer, catalogo: readonly ConceptoDeCalculo[]): Promise<PersonaParaCalcular[]>;
+  /** Una persona en la planilla, aunque no tenga novedades pendientes; `null` si no está o el usuario no la ve. */
+  leerUna(
+    planilla: PlanillaParaLeer,
+    trabajadorId: string,
+    catalogo: readonly ConceptoDeCalculo[],
+  ): Promise<PersonaParaCalcular | null>;
   /** Cuántas personas tiene la planilla en total, sin limitar por alcance de localidad y grupo (§10.1). */
   contarTodas(planilla: PlanillaParaLeer): Promise<number>;
 }
@@ -83,6 +89,7 @@ export interface AcumuladosDeLaPersona {
   condicionesDeOtrasFechas: CondicionDeOtraFecha[];
   yaPagado: {
     septimo: Map<string, SeptimoYaPagado>;
+    septimoEnVacaciones: Map<string, SeptimoYaPagado>;
     asueto: Map<string, number>;
     primerDia: Map<string, number>;
     asuetosEnSuspension: Set<string>;

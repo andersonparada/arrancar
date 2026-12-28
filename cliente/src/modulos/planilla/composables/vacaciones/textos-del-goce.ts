@@ -17,7 +17,10 @@ const AVISOS: Record<string, (detalle: string | null) => string> = {
   goce_mayor_que_el_saldo: (detalle) =>
     `Pide más de lo que tiene pendiente (${dias(detalle ?? 0)}): lo demás sale de su año en curso.`,
   goce_partido: (detalle) => `Es la parte ${detalle} de las vacaciones de este año: escriba el motivo.`,
-  goce_en_ordinaria_pagada: () => 'La planilla de esos días ya se pagó: revise que no se le paguen dos veces.',
+  septimo_se_paga_en_vacaciones: (detalle) =>
+    `Falta completar el séptimo de esa semana: ${formatearMonto(detalle)}. Se paga en la planilla de vacaciones.`,
+  septimo_se_paga_en_complementaria: (detalle) =>
+    `Falta completar el séptimo de esa semana: ${formatearMonto(detalle)}. Se paga en una planilla complementaria de esa semana.`,
   diario_sin_historial: () => 'No hay pagos anteriores: el pago por día sale de su último salario.',
   diario_menor_que_vigente: (detalle) =>
     `El pago por día (promedio) es menor que lo que gana hoy (${formatearMonto(detalle)}).`,

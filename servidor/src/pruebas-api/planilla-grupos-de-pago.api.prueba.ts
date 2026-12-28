@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
@@ -175,5 +176,50 @@ describe('ventana de accesos a grupos de pago', () => {
     });
 
     expect(respuesta.estado).toBe(404);
+  });
+});
+
+describe('el día de descanso del grupo', () => {
+  const mensual = (cambios: Record<string, unknown> = {}) =>
+    datos({ periodicidad: 'mensual', fechaAncla: undefined, ...cambios });
+  const conNovedadDeSemanaUsada = (grupoId: string) =>
+    comoPropietario(`update planilla.grupos_de_pago set fecha_ancla = '2026-08-01' where id = $1`, [grupoId]);
+
+  it('en un mensual se guarda el domingo por omisión y no la fecha que se mande', async () => {
+    const creado = await cuenta.propietario.post(RUTA, datos({ periodicidad: 'mensual', fechaAncla: '2026-08-01' }));
+
+    expect(creado.cuerpo).toMatchObject({ diaDeDescanso: 0, fechaAncla: '2024-01-01' });
+  });
+
+  it('se cambia mientras nadie haya usado la semana', async () => {
+    const creado = await cuenta.propietario.post(RUTA, mensual());
+
+    const cambiado = await cuenta.propietario.put(`${RUTA}/${creado.cuerpo.id}`, mensual({ diaDeDescanso: 3 }));
+
+    expect(cambiado.cuerpo).toMatchObject({ diaDeDescanso: 3, fechaAncla: '2024-01-04' });
+  });
+
+  it('un semanal necesita la fecha y dice qué día descansa', async () => {
+    const sinFecha = await cuenta.propietario.post(RUTA, datos({ fechaAncla: undefined }));
+    const conSabado = await cuenta.propietario.post(RUTA, datos({ fechaAncla: '2026-01-03' }));
+
+    expect(sinFecha.cuerpo.error?.codigo).toBe('grupo_de_pago_invalido');
+    expect(conSabado.cuerpo).toMatchObject({ diaDeDescanso: 5, fechaAncla: '2026-01-03' });
+  });
+
+  it('la migración corrige a domingo un mensual sin planillas ni goces', async () => {
+    const creado = await cuenta.propietario.post(RUTA, mensual());
+    await conNovedadDeSemanaUsada(creado.cuerpo.id);
+    const migracion = await readFile(
+      new URL('../modulos/planilla/migraciones/0208_vac2a_grupo_y_septimo.sql', import.meta.url),
+      'utf8',
+    );
+    const correccion = migracion
+      .split('--> statement-breakpoint')
+      .find((parte) => /update planilla\.grupos/i.test(parte));
+
+    await comoPropietario(correccion!, []);
+
+    expect((await cuenta.propietario.get(`${RUTA}/${creado.cuerpo.id}`)).cuerpo.fechaAncla).toBe('2024-01-01');
   });
 });

@@ -79,6 +79,7 @@ function repartoConSaldo(
   const tope = por(porAnio, fraccion(ANIOS_QUE_SE_RECLAMAN));
   return {
     pendientes: menor(mayor(restar(derecho, gozados), CERO), tope),
+    gozadosDeAniosCumplidos: menor(gozados, mayor(derecho, CERO)),
     gozadosDelAnioEnCurso: sumar(mayor(restar(gozados, derecho), CERO), adelanto.delAnioEnCurso),
     adelanto,
   };
@@ -88,10 +89,27 @@ function repartoConSaldo(
 export interface RepartoDeVacaciones {
   /** Los días de los años completos anteriores que siguen sin gozar. */
   pendientes: Fraccion;
+  /** Los goces que se cargaron a años de servicio ya cumplidos. */
+  gozadosDeAniosCumplidos: Fraccion;
   /** Los goces que no cupieron en los años anteriores y se cargan al año en curso. */
   gozadosDelAnioEnCurso: Fraccion;
   /** Lo gozado por adelantado que declaraba el saldo inicial; solo cuando el reparto sale de él. */
   adelanto?: AdelantoDeVacaciones;
+}
+
+/** Los goces del año en curso abonan primero el derecho del año completo anterior, que ya no está en el sistema. */
+function repartoSinHistorial(
+  entrada: EntradaDeFiniquito,
+  datos: { anteriores: AniosAnteriores; inicioDelAnioEnCurso: string },
+): RepartoDeVacaciones {
+  const derechoDelAnterior =
+    datos.anteriores.totalDeAnios > 0 ? numeroDeTexto(entrada.cifras.vacacionesDiasPorAnio) : CERO;
+  const gozados = diasGozadosDesde(entrada, datos.inicioDelAnioEnCurso);
+  return {
+    pendientes: CERO,
+    gozadosDeAniosCumplidos: menor(gozados, derechoDelAnterior),
+    gozadosDelAnioEnCurso: mayor(restar(gozados, derechoDelAnterior), CERO),
+  };
 }
 
 /**
@@ -108,17 +126,13 @@ export function repartirGoces(
   const porAnio = numeroDeTexto(entrada.cifras.vacacionesDiasPorAnio);
   const saldo = saldoQueCubre(entrada);
   if (saldo !== null) return repartoConSaldo(entrada, { saldo, ...datos });
-  if (faltaHistorial(entrada)) {
-    const hayAnioAnterior = datos.anteriores.totalDeAnios > 0;
-    const derechoDelAnterior = hayAnioAnterior ? porAnio : CERO;
-    const gozados = diasGozadosDesde(entrada, datos.inicioDelAnioEnCurso);
-    return { pendientes: CERO, gozadosDelAnioEnCurso: mayor(restar(gozados, derechoDelAnterior), CERO) };
-  }
+  if (faltaHistorial(entrada)) return repartoSinHistorial(entrada, datos);
   const derecho = por(porAnio, fraccion(datos.anteriores.totalDeAnios));
   const gozados = diasGozadosDesde(entrada, entrada.antiguedadDesde);
   const tope = por(porAnio, fraccion(ANIOS_QUE_SE_RECLAMAN));
   return {
     pendientes: menor(mayor(restar(derecho, gozados), CERO), tope),
+    gozadosDeAniosCumplidos: menor(gozados, derecho),
     gozadosDelAnioEnCurso: mayor(restar(gozados, derecho), CERO),
   };
 }

@@ -83,6 +83,7 @@ export function usarGruposDePago() {
     registros: lista.datos,
     cargando: lista.cargando,
     cargar,
+    diasDeLaSemana: Number(usarSesion().config('planilla.septimo.dias_de_la_semana', 6)),
     ...usarLocalidadesDelGrupo(),
     intercambio: usarIntercambio(apiGruposDePago.intercambio, cargar),
     eliminar: async (grupo: GrupoDePago): Promise<void> => {

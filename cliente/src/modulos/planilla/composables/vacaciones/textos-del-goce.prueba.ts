@@ -50,3 +50,16 @@ describe('los días', () => {
     expect(dias(1)).toBe('1 día');
   });
 });
+
+it('el séptimo que falta se dice con su cifra y dónde se paga', () => {
+  const goce = {
+    avisos: [
+      { codigo: 'septimo_se_paga_en_vacaciones', detalle: '64.71' },
+      { codigo: 'septimo_se_paga_en_complementaria', detalle: '64.71' },
+    ],
+  } as unknown as Parameters<typeof avisosDelGoce>[0];
+  const [deVacaciones, deComplementaria] = avisosDelGoce(goce);
+
+  expect(deVacaciones).toContain('64.71. Se paga en la planilla de vacaciones.');
+  expect(deComplementaria).toContain('complementaria');
+});

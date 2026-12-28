@@ -134,6 +134,7 @@ describe('séptimo en semana con asueto o permiso con goce (§24)', () => {
           primerDia: new Map(),
           asuetosEnSuspension: new Set(),
           complementos: new Map(),
+          septimoEnVacaciones: new Map(),
         },
       }),
     );

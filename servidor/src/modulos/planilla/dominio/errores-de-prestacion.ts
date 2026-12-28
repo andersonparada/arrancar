@@ -62,3 +62,25 @@ export class PagoYaRestadoPorOtraPlanilla extends ReglaDeNegocioInfringida {
     super(`No se puede anular: ${detalle.join('; ')}. Anule primero esa planilla.`);
   }
 }
+
+/** Entre calcular y aprobar cambió lo ya pagado del séptimo (una planilla de vacaciones, o la ordinaria que completa). */
+export class SeptimoPorRecalcular extends ReglaDeNegocioInfringida {
+  readonly codigo = 'septimo_por_recalcular';
+
+  constructor() {
+    super(
+      'Cambió lo ya pagado del séptimo de una semana después de calcular: vuelva a calcular la planilla antes de aprobarla.',
+    );
+  }
+}
+
+/** Otra planilla vigente ya restó el séptimo que esta de vacaciones pagó. */
+export class SeptimoYaRestado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'septimo_ya_restado';
+
+  constructor(numero: number) {
+    super(
+      `La planilla ${numero} ya restó el séptimo que esta planilla de vacaciones pagó: anule primero la planilla ${numero}.`,
+    );
+  }
+}

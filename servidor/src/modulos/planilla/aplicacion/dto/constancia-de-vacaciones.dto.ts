@@ -30,7 +30,15 @@ export interface GoceParaConstancia {
 export interface ReciboDelGoce {
   novedadId: string;
   reciboId: string;
-  planilla: { id: string; numero: number; anio: number; estado: EstadoDePlanilla; fechaDePago: string };
+  planilla: {
+    id: string;
+    numero: number;
+    anio: number;
+    estado: EstadoDePlanilla;
+    fechaDePago: string;
+    /** El día en que de verdad se le pagó; `null` mientras no haya un pago vigente. */
+    pagadoEl: string | null;
+  };
 }
 
 /** Lo que dice una constancia de vacaciones: nada de dinero. */

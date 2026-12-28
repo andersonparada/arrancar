@@ -51,3 +51,14 @@ export class ProvisionDeIndemnizacionSinCifra extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** El descanso o la fecha ancla de un grupo ya usado no se mueve: cambiaría semanas ya pagadas. */
+export class AnclaDelGrupoEnUso extends ReglaDeNegocioInfringida {
+  readonly codigo = 'ancla_del_grupo_en_uso';
+
+  constructor() {
+    super(
+      'No se puede cambiar el día de descanso ni la fecha ancla: el grupo ya tiene planillas calculadas o aprobadas, o vacaciones registradas. Cree un grupo nuevo desde el período siguiente y revise el séptimo de la semana que cruza.',
+    );
+  }
+}

@@ -12,7 +12,7 @@ const constancia: ConstanciaDeVacaciones = {
   diasHabiles: '15.00',
   saldo: '0.00',
   pago: 'planilla',
-  planilla: { id: 'p', numero: 3, anio: 2027, estado: 'aprobada', fechaDePago: '2027-02-28' },
+  planilla: { id: 'p', numero: 3, anio: 2027, estado: 'aprobada', fechaDePago: '2027-02-28', pagadoEl: null },
   reimpresionDe: null,
   version: 1,
 };
@@ -29,10 +29,15 @@ describe('la constancia de vacaciones', () => {
   });
 
   it('dice cómo se pagan sin ningún monto', () => {
-    expect(valorDe('Pago')).toBe('En la planilla de vacaciones 3/2027, con fecha de pago 28/02/2027.');
-    expect(valorDe('Pago', { planilla: null })).toBe('Se pagan antes de salir, aparte de su sueldo.');
+    expect(valorDe('Pago')).toBe('En la planilla de vacaciones 3/2027, con pago programado para el 28/02/2027.');
+    expect(valorDe('Pago', { planilla: null })).toBe('Se pagan aparte de su sueldo, en una planilla de vacaciones.');
     expect(valorDe('Pago', { pago: 'con_su_sueldo' })).toBe('Se pagan con su sueldo de esos días.');
     expect(valorDe('Pago', { pago: 'ya_pagado' })).toBe('Estas vacaciones ya estaban pagadas.');
+  });
+
+  it('solo afirma la fecha de un pago que consta', () => {
+    const planilla = { ...constancia.planilla!, estado: 'pagada' as const, pagadoEl: '2027-03-02' };
+    expect(valorDe('Pago', { planilla })).toBe('En la planilla de vacaciones 3/2027. Se pagó el 02/03/2027.');
   });
 
   it('sin saldo conocido no inventa lo pendiente', () => {

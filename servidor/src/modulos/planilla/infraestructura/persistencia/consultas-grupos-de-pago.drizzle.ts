@@ -27,6 +27,13 @@ export class ConsultasGruposDePagoDrizzle implements ConsultasGruposDePago {
     return resultado.rows[0]?.respuesta ?? false;
   }
 
+  async semanaYaUsada(grupoDePagoId: string): Promise<boolean> {
+    const resultado = await transaccionEnCurso().execute<{ respuesta: boolean }>(
+      sql`select planilla.grupo_con_semana_ya_usada(${grupoDePagoId}::uuid) as respuesta`,
+    );
+    return resultado.rows[0]?.respuesta ?? false;
+  }
+
   private consulta() {
     return transaccionEnCurso().select(columnas).from(gruposDePago);
   }

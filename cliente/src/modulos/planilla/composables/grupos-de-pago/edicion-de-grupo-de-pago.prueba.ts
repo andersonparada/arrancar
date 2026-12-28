@@ -8,11 +8,11 @@ const datos: DatosGrupoDePago = {
   codigo: 'Registro de prueba',
   nombre: 'Registro de prueba',
   periodicidad: 'mensual',
-  fechaAncla: '2026-01-15',
+  diaDeDescanso: 0,
   localidadId: 'localidad-1',
   activo: true,
 };
-const grupoDePago: GrupoDePago = { id: 'registro-1', ...datos };
+const grupoDePago: GrupoDePago = { id: 'registro-1', fechaAncla: '2024-01-01', diaDeDescanso: 0, ...datos };
 
 describe('ventana de grupos de pago', () => {
   beforeEach(() => setActivePinia(createPinia()));
@@ -33,5 +33,16 @@ describe('ventana de grupos de pago', () => {
       valor: 'Finca La Esperanza',
     });
     expect(detallesDeGrupoDePago({ ...grupoDePago, localidadId: null }, nombres).at(-1)?.valor).toBe('Todas');
+  });
+
+  it('el semanal manda la fecha y no el día; el mensual, al revés', () => {
+    const semanal = edicionDe({ ...grupoDePago, periodicidad: 'semanal', fechaAncla: '2026-03-07', diaDeDescanso: 5 });
+    expect(datosDeGrupoDePago(semanal)).toMatchObject({ fechaAncla: '2026-03-07' });
+    expect(datosDeGrupoDePago(semanal)).not.toHaveProperty('diaDeDescanso');
+    expect(datosDeGrupoDePago(edicionDe(grupoDePago))).not.toHaveProperty('fechaAncla');
+  });
+
+  it('un grupo nuevo descansa el domingo', () => {
+    expect(edicionDe().diaDeDescanso).toBe(0);
   });
 });

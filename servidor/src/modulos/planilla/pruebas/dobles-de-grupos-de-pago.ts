@@ -2,11 +2,12 @@ import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js
 import type { GrupoDePagoDto } from '../aplicacion/dto/grupo-de-pago.dto.js';
 import type { ConsultasGruposDePago } from '../aplicacion/puertos/consultas-grupos-de-pago.js';
 import type { RepositorioGruposDePago } from '../aplicacion/puertos/repositorio-grupos-de-pago.js';
+import { diaDeDescansoDe } from '../dominio/calculo/calendario-de-calculo.js';
 import type { GrupoDePago, GrupoDePagoId } from '../dominio/grupo-de-pago.js';
 
 function aDto(grupoDePago: GrupoDePago): GrupoDePagoDto {
   const { id, empresaId, ...datos } = grupoDePago.instantanea();
-  return { ...datos, id: id.valor };
+  return { ...datos, id: id.valor, diaDeDescanso: diaDeDescansoDe(datos.fechaAncla) };
 }
 
 /** Guarda los grupos de pago en memoria y responde tanto de repositorio como de consultas. */
@@ -40,6 +41,13 @@ export class GruposDePagoEnMemoria implements RepositorioGruposDePago, Consultas
     const grupoDePago = this.registros.get(grupoDePagoId);
     if (!grupoDePago) throw new RecursoNoEncontrado('El grupo de pago');
     return aDto(grupoDePago);
+  }
+
+  /** Los grupos que ya tienen la semana usada (una planilla calculada o vacaciones registradas). */
+  readonly conSemanaUsada = new Set<string>();
+
+  async semanaYaUsada(grupoDePagoId: string): Promise<boolean> {
+    return this.conSemanaUsada.has(grupoDePagoId);
   }
 
   async hayCondicionesDeOtraLocalidad(grupoDePagoId: string, localidadId: string): Promise<boolean> {

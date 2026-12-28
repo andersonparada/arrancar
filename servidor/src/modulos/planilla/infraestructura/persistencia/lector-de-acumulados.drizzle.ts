@@ -19,6 +19,8 @@ import {
 
 /** Como `septimo_y_asueto_ya_pagados` llama al asueto que se pagó dentro de una suspensión, por su fecha. */
 const CLAVE_DEL_ASUETO_EN_SUSPENSION = 'asueto_en_suspension';
+/** Como llama a la parte del séptimo que pagó una planilla de vacaciones, además de la suma de todo. */
+const CLAVE_DEL_SEPTIMO_EN_VACACIONES = 'septimo_en_vacaciones';
 
 /** Un rango de fechas del período de los recibos que se suman. */
 interface Rango {
@@ -91,6 +93,7 @@ const vacio = (): AcumuladosDeLaPersona => ({
   condicionesDeOtrasFechas: [],
   yaPagado: {
     septimo: new Map(),
+    septimoEnVacaciones: new Map(),
     asueto: new Map(),
     primerDia: new Map(),
     asuetosEnSuspension: new Set(),
@@ -133,7 +136,9 @@ function anotarSemana(pagado: YaPagadoLeido | undefined, fila: Record<string, st
   if (!pagado) return;
   const semana = String(fila.semana_desde).slice(0, 10);
   const monto = aCentavos(fila.monto ?? '0');
-  if (fila.clave === 'septimo_dia') pagado.septimo.set(semana, { monto, laborados: fila.cantidad ?? '0' });
+  const septimo = { monto, laborados: fila.cantidad ?? '0' };
+  if (fila.clave === 'septimo_dia') pagado.septimo.set(semana, septimo);
+  else if (fila.clave === CLAVE_DEL_SEPTIMO_EN_VACACIONES) pagado.septimoEnVacaciones.set(semana, septimo);
   else if (fila.clave === 'asueto_pagado') pagado.asueto.set(semana, monto);
   else anotarDiaDeLaRacha(pagado, fila);
 }
@@ -143,14 +148,16 @@ const esSeptimoAnterior = (fila: Record<string, string>, planilla: PlanillaParaL
 
 /**
  * El séptimo y el asueto que las planillas aprobadas ya pagaron, por semana: la complementaria paga la diferencia (§24).
- * La ordinaria solo necesita el séptimo de la semana que empezó antes de su período: pudo pagarlo otro grupo (PL-RANGO).
+ * La ordinaria solo necesita el séptimo de la semana que empezó antes de su período (pudo pagarlo otro grupo, PL-RANGO) y
+ * el que haya completado una planilla de vacaciones.
  */
 async function anotarYaPagado(resultado: Map<string, AcumuladosDeLaPersona>, filtro: Filtro): Promise<void> {
   const { planilla } = filtro;
   if (planilla.tipo === 'finiquito') return;
   const rango = { desde: planilla.desde, hasta: planilla.hasta };
   for (const fila of await sumasPorPersona('septimo_y_asueto_ya_pagados', { ...filtro, rango })) {
-    if (planilla.tipo !== 'complementaria' && !esSeptimoAnterior(fila, planilla)) continue;
+    const siempre = planilla.tipo === 'complementaria' || fila.clave === CLAVE_DEL_SEPTIMO_EN_VACACIONES;
+    if (!siempre && !esSeptimoAnterior(fila, planilla)) continue;
     anotarSemana(resultado.get(fila.trabajador_id ?? '')?.yaPagado, fila);
   }
 }

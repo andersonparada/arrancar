@@ -10,6 +10,7 @@ defineProps<{
   enviando: boolean;
   localidades: LocalidadParaElegir[];
   puedeElegirLocalidad: boolean;
+  diasDeLaSemana: number;
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeGrupoDePago>({ required: true });
@@ -27,6 +28,7 @@ const edicion = defineModel<EdicionDeGrupoDePago>({ required: true });
         :errores="errores"
         :localidades="localidades"
         :puede-elegir-localidad="puedeElegirLocalidad"
+        :dias-de-la-semana="diasDeLaSemana"
       />
     </form>
     <template #pie>

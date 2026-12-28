@@ -45,13 +45,19 @@ const casosDeUso = (dependencias: Dependencias) => ({
   eliminar: new EliminarGrupoDePago(dependencias),
 });
 
+/** El Excel pide lo mismo que el formulario: la fecha solo va en semanales y catorcenales, y el día en los demás. */
+const paraElExcel = (grupo: GrupoDePagoDto): GrupoDePagoDto =>
+  grupo.periodicidad === 'semanal' || grupo.periodicidad === 'catorcenal'
+    ? { ...grupo, diaDeDescanso: undefined as unknown as number }
+    : { ...grupo, fechaAncla: null as unknown as string };
+
 /** Exportar e importar en Excel; cada fila importada pasa por las mismas reglas que el formulario. */
 function intercambioDeGruposDePago(casos: ReturnType<typeof casosDeUso>, _dependencias: Dependencias) {
   return crearIntercambio<GrupoDePagoDto, SolicitudDeGrupoDePago>({
     nombre: 'Grupos de pago',
     columnas: columnasDeGruposDePago(),
     validar: validadorDeZod(esquemaGrupoDePago),
-    listar: (operador) => casos.listar.ejecutar(operador),
+    listar: async (operador) => (await casos.listar.ejecutar(operador)).map(paraElExcel),
     crear: (operador, solicitud) => casos.crear.ejecutar(operador, solicitud),
   });
 }

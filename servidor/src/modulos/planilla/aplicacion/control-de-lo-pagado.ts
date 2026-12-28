@@ -4,8 +4,11 @@ import { huellaDeGoces } from '../dominio/calculo/finiquito/huella-de-goces.js';
 import {
   PagoYaRestadoPorOtraPlanilla,
   PrestacionPorRecalcular,
+  SeptimoPorRecalcular,
+  SeptimoYaRestado,
   VacacionesPorRecalcular,
 } from '../dominio/errores-de-prestacion.js';
+import type { AvisoDePago } from '../dominio/pagos/avisos-de-pago.js';
 import { leerCifrasDeFiniquito } from './armador-de-finiquito.js';
 import { entradaDeLaRelacion } from './liquidacion-de-la-relacion.js';
 import { aCuentaDeOtras, novedadesPorRelacion } from './liquidacion-de-las-relaciones.js';
@@ -29,7 +32,14 @@ import type {
 export interface DependenciasDeControlDeLoPagado {
   prestaciones: Pick<
     PrestacionesDeLaPlanilla,
-    'bloquearPersonas' | 'computos' | 'gocesRestados' | 'novedadesTomadas' | 'yaRestadosPorOtras'
+    | 'bloquearPersonas'
+    | 'computos'
+    | 'gocesRestados'
+    | 'novedadesTomadas'
+    | 'yaRestadosPorOtras'
+    | 'septimoCambiado'
+    | 'planillaQueRestoElSeptimo'
+    | 'septimoCompletadoEnVacaciones'
   >;
   relaciones: Pick<LectorDeRelacionesPorLiquidar, 'leer' | 'novedadesDeMonto' | 'recibenLoPosterior'>;
   conceptos: Pick<LectorDeConceptosDeCalculo, 'todos'>;
@@ -60,11 +70,12 @@ export class ControlDeLoPagado {
 
   /**
    * Compara el `ya pagado` de cada cómputo con lo pagado hoy, y los goces que restó el de vacaciones con los de hoy;
-   * nunca las líneas ni los totales, que pueden llevar un ajuste a mano.
-   * @throws PrestacionPorRecalcular o VacacionesPorRecalcular
+   * nunca las líneas ni los totales, que pueden llevar un ajuste a mano. Antes, que lo pagado del séptimo siga igual.
+   * @throws SeptimoPorRecalcular, PrestacionPorRecalcular o VacacionesPorRecalcular
    */
   async exigirAlDia(operador: Operador, planilla: PlanillaParaLeer): Promise<void> {
     const { prestaciones } = this.dependencias;
+    if (await prestaciones.septimoCambiado(planilla.planillaId)) throw new SeptimoPorRecalcular();
     const computos = await prestaciones.computos(planilla.planillaId);
     const restados = await prestaciones.gocesRestados(planilla.planillaId);
     const ids = [...new Set([...computos, ...restados].map(({ trabajadorId }) => trabajadorId))];
@@ -76,8 +87,18 @@ export class ControlDeLoPagado {
     if (gozados.length > 0) throw new VacacionesPorRecalcular(await this.nombresDe(gozados));
   }
 
-  /** @throws PagoYaRestadoPorOtraPlanilla */
+  /** Anular una ordinaria cuyo séptimo completó una planilla de vacaciones solo avisa: al rehacerla se completa. */
+  async avisosAlAnular(planillaId: string): Promise<AvisoDePago[]> {
+    if (!(await this.dependencias.prestaciones.septimoCompletadoEnVacaciones(planillaId))) return [];
+    const detalle =
+      'Una planilla de vacaciones completó el séptimo de una semana de esta: al rehacerla se le resta lo que ya pagó';
+    return [{ codigo: 'septimo_pagado_en_vacaciones', detalle }];
+  }
+
+  /** @throws SeptimoYaRestado o PagoYaRestadoPorOtraPlanilla */
   async exigirNadieLoResto(planillaId: string): Promise<void> {
+    const conElSeptimo = await this.dependencias.prestaciones.planillaQueRestoElSeptimo(planillaId);
+    if (conElSeptimo !== null) throw new SeptimoYaRestado(conElSeptimo);
     const restados = await this.dependencias.prestaciones.yaRestadosPorOtras(planillaId);
     if (restados.length === 0) return;
     const nombres = await this.dependencias.historial.nombres(restados.map(({ trabajadorId }) => trabajadorId));

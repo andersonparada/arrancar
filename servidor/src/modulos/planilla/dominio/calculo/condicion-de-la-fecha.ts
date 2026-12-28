@@ -1,5 +1,4 @@
-import { sumarDias } from '../periodos-de-planilla.js';
-import { estaEnElRango, inicioDeLaSemana } from './calendario-de-calculo.js';
+import { esDiaDeDescanso, estaEnElRango } from './calendario-de-calculo.js';
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { pagaAsueto } from './devengado.js';
 import type { CondicionDeCalculo, TrabajadorDeCalculo } from './entrada.js';
@@ -45,8 +44,6 @@ export function pagaAparteElAsueto(fecha: string, contexto: ContextoDeCalculo): 
   return condicion !== undefined && pagaAsueto(condicion);
 }
 
-/** El descanso son los últimos 7 − divisor días de la semana según la fecha ancla. */
-export function esDescanso(fecha: string, { entrada }: ContextoDeCalculo): boolean {
-  const inicio = inicioDeLaSemana(fecha, entrada.fechaAncla);
-  return fecha >= sumarDias(inicio, entrada.configuracion.septimoDiasDeLaSemana);
-}
+/** El descanso según la semana del grupo (`calendario-de-calculo`). */
+export const esDescanso = (fecha: string, { entrada }: ContextoDeCalculo): boolean =>
+  esDiaDeDescanso(fecha, entrada.fechaAncla, entrada.configuracion.septimoDiasDeLaSemana);

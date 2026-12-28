@@ -32,6 +32,8 @@ interface VacacionesCalculadas {
   dias: number;
   derecho: Fraccion;
   gozados: Fraccion;
+  /** Días ya gozados que se cargaron a años de servicio cumplidos. */
+  gozadosDeAniosCumplidos: Fraccion;
   /** Días que quedaron sin gozar de los años de servicio completos anteriores. */
   pendientes: Fraccion;
   ventana: Periodo;
@@ -79,6 +81,7 @@ const parametrosDe = (entrada: EntradaDeFiniquito, v: VacacionesCalculadas): Com
     ...delSaldo,
     ...parametrosDeLaSuspension(entrada, v.ventana),
     ...parametrosDeLosGoces(entrada),
+    ...(esCero(v.gozadosDeAniosCumplidos) ? {} : { diasGozadosDeAniosCumplidos: aTexto(v.gozadosDeAniosCumplidos) }),
   };
 };
 
@@ -138,12 +141,12 @@ export function computoDeVacaciones(entrada: EntradaDeFiniquito, provisionado: n
   );
   const anteriores = aniosAnteriores(entrada, desde);
   const reparto = repartirGoces(entrada, { anteriores, inicioDelAnioEnCurso: desde });
-  const { pendientes, gozadosDelAnioEnCurso: gozados } = reparto;
+  const { pendientes, gozadosDelAnioEnCurso: gozados, gozadosDeAniosCumplidos } = reparto;
   const pagables = diasPagables({ derecho, gozados, pendientes });
   const ventana = ventanaDeVacaciones(entrada);
   const diario = salarioDiario(entrada, ventana);
   const calculado = aEntero(por(diario.elegido, pagables));
-  const enDias = { desde, dias, derecho, gozados, pendientes };
+  const enDias = { desde, dias, derecho, gozados, pendientes, gozadosDeAniosCumplidos };
   const adelantoSobreElDerecho = adelantoNoCabe(reparto, derecho);
   const datos = { ...enDias, ventana, diario, calculado, provisionado, adelantoSobreElDerecho };
   return computoArmado(entrada, datos);

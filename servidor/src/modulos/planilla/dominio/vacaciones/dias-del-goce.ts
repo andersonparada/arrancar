@@ -1,4 +1,4 @@
-import { inicioDeLaSemana } from '../calculo/calendario-de-calculo.js';
+import { esDiaDeDescanso } from '../calculo/calendario-de-calculo.js';
 import { GoceInvalido } from '../errores-de-vacaciones.js';
 import { sumarDias } from '../periodos-de-planilla.js';
 
@@ -43,8 +43,7 @@ const esSabado = (fecha: string): boolean => new Date(`${fecha}T00:00:00Z`).getU
 
 /** El descanso son los últimos días de la semana según la fecha ancla; el asueto entero manda sobre el hábil. */
 function tipoDe(fecha: string, datos: DatosDeLosDias): TipoDeDiaDelGoce {
-  const inicio = inicioDeLaSemana(fecha, datos.fechaAncla);
-  if (fecha >= sumarDias(inicio, datos.diasDeLaSemana)) return 'descanso';
+  if (esDiaDeDescanso(fecha, datos.fechaAncla, datos.diasDeLaSemana)) return 'descanso';
   if (datos.sabadoLibre === true && esSabado(fecha)) return 'descanso';
   const delDia = datos.asuetos.filter((asueto) => asueto.fecha === fecha);
   if (delDia.some(({ medioDia }) => !medioDia)) return 'asueto';

@@ -6,6 +6,7 @@ import {
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { AnclaDelGrupoEnUso } from '../../../dominio/errores.js';
 import { GrupoDePagoInvalido } from '../../../dominio/grupo-de-pago.js';
 import { GruposDePagoEnMemoria } from '../../../pruebas/dobles-de-grupos-de-pago.js';
 import type { SolicitudDeGrupoDePago } from '../../dto/grupo-de-pago.dto.js';
@@ -40,6 +41,7 @@ function casosDeUso() {
     accesos: { usuariosConAcceso: async () => [] },
   };
   return {
+    registros,
     listar: new ListarGruposDePago(dependencias),
     obtener: new ObtenerGrupoDePago(dependencias),
     crear: new CrearGrupoDePago(dependencias),
@@ -70,6 +72,16 @@ describe('grupos de pago', () => {
     });
 
     expect(cambiado.codigo).toBe('CAMBIADO');
+  });
+
+  it('con la semana ya usada no deja mover el día de descanso, pero sí cambiar lo demás', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+    casos.registros.conSemanaUsada.add(creado.id);
+    const cambiar = (cambios: Partial<SolicitudDeGrupoDePago>) =>
+      casos.actualizar.ejecutar(operador, { grupoDePagoId: creado.id, solicitud: solicitud(cambios) });
+
+    await expect(cambiar({ diaDeDescanso: 3 })).rejects.toThrow(AnclaDelGrupoEnUso);
+    expect((await cambiar({ nombre: 'Otro nombre' })).nombre).toBe('Otro nombre');
   });
 
   it('avisa si no existe o es de otra empresa', async () => {

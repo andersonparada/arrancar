@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { ultimaAnulacionEnOtroMes } from '../../../../core/compartido/dominio/anulaciones-encadenadas.js';
+import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { Planilla } from '../../../dominio/planilla.js';
 import { PlanillaAnulada } from '../../../dominio/eventos-de-planilla.js';
 import {
@@ -30,17 +31,18 @@ export class AnularPlanilla {
    * Anula una planilla aprobada con su motivo y la fecha contable de la anulación (hoy si falta): sus recibos dejan de
    * valer, sus novedades quedan libres para otra planilla y se publica `planilla.planilla_anulada` con la reversa. Una
    * planilla en borrador o calculada se descarta, no se anula. La anulación queda en la auditoría con la planilla como
-   * estaba. Con Contabilidad activa, la fecha debe caer en un período abierto. Si un pago suyo se anuló en otro mes que
+   * estaba. Avisa, sin impedirlo, si una planilla de vacaciones completó un séptimo suyo. Con Contabilidad activa, la fecha debe caer en un período abierto. Si un pago suyo se anuló en otro mes que
    * el del pago, la fecha no puede ser anterior a esa anulación.
    * @throws PlanillaInvalida si falta el motivo o la fecha no es válida.
    * @throws OrdinariaConComplementariaPendiente si tiene una complementaria en borrador o calculada.
+   * @throws SeptimoYaRestado si es de vacaciones y otra vigente ya restó su séptimo.
    * @throws PlanillaNoAprobada, MesDeIgssPresentado, PlanillaConPagos, PlanillaAnuladaAntesQueSusPagos,
    *   PagoYaRestadoPorOtraPlanilla, PlanillaFueraDeAlcance o PeriodoContableCerrado.
    */
   ejecutar(
     operador: Operador,
     datos: { planillaId: string; solicitud: SolicitudDeAnulacion; vista: VistaDeMontos },
-  ): Promise<PlanillaDto> {
+  ): Promise<PlanillaDto & { advertencias: AvisoDePago[] }> {
     const motivo = motivoValido(datos.solicitud.motivo);
     if (motivo === null) throw new PlanillaInvalida('Escriba el motivo de la anulación (de 10 a 300 caracteres).');
     const { unidadDeTrabajo, planillas, consultas, reloj, recibos } = this.dependencias;
@@ -59,8 +61,14 @@ export class AnularPlanilla {
       await recibos.invalidar(datos.planillaId);
       await reabrirDescuentosCubiertos(this.dependencias, datos.planillaId);
       await this.dejarRastro(operador, { planilla, antes, fecha, motivo });
-      return proyectarMontosDePlanilla(await consultas.obtener(datos.planillaId), datos.vista);
+      return this.respuesta(datos.planillaId, datos.vista);
     });
+  }
+
+  private async respuesta(planillaId: string, vista: VistaDeMontos) {
+    const { consultas, loPagado } = this.dependencias;
+    const anulada = proyectarMontosDePlanilla(await consultas.obtener(planillaId), vista);
+    return { ...anulada, advertencias: await loPagado.avisosAlAnular(planillaId) };
   }
 
   /** Con el mismo candado de personas de aprobar: la aprobación de otra planilla suya espera a esta, y al revés. */

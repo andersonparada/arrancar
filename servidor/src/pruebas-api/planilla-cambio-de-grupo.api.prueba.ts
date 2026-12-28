@@ -107,7 +107,7 @@ describe('cambio de grupo de pago a media semana (PL-DESC-a)', () => {
       desde: '2026-03-05',
       numero: 930,
       segundoEsQuincenal: true,
-      anclaDelSegundo: '2026-01-01',
+      descansoDelSegundo: 3,
     });
     const primera = await planillaCalculada(prueba, {
       grupoDePagoId: origen.grupoDePagoId,

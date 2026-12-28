@@ -64,6 +64,7 @@ const origenesDeLoPagado = (parametros: Record<string, unknown>) => ({
   cerradoAlCorte: parametros['cerradoAlCorte'] === true,
   diasDelSaldoInicial: textoOpcional(parametros['diasDelSaldoInicial']),
   diasACuentaDelSaldoInicial: textoOpcional(parametros['diasACuentaDelSaldoInicial']),
+  diasGozadosDeAniosCumplidos: textoOpcional(parametros['diasGozadosDeAniosCumplidos']),
   diasPagados: textoOpcional(parametros['diasPagados']),
 });
 

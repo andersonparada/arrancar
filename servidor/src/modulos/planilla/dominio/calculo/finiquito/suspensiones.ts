@@ -1,5 +1,5 @@
 import { sumarDias, type Periodo } from '../../periodos-de-planilla.js';
-import { inicioDeLaSemana } from '../calendario-de-calculo.js';
+import { esDiaDeDescanso, inicioDeLaSemana } from '../calendario-de-calculo.js';
 import { RachaDelIgss } from '../racha-del-igss.js';
 import type { AnotacionDeFiniquito } from './tipos.js';
 
@@ -21,7 +21,8 @@ function descansosNoPagados(
 ): string[] {
   return diasQueAbarca(suspension).flatMap((dia) => {
     const semana = fechasDe(inicioDeLaSemana(dia, suspension.fechaAncla), DIAS_DE_LA_SEMANA);
-    return semana.some((fecha) => datos.pagados.has(fecha)) ? [] : semana.slice(datos.divisor);
+    if (semana.some((fecha) => datos.pagados.has(fecha))) return [];
+    return semana.filter((fecha) => esDiaDeDescanso(fecha, suspension.fechaAncla, datos.divisor));
   });
 }
 
@@ -44,7 +45,7 @@ interface DatosDeLosDias extends ReglaDeSuspension {
 
 /** La racha del IGSS vista desde la semana de una suspensión: el descanso y el asueto sin pago no la cortan. */
 function rachaDe({ fechaAncla }: AnotacionDeFiniquito, datos: DatosDeLosDias): RachaDelIgss {
-  const esDescanso = (dia: string) => dia >= sumarDias(inicioDeLaSemana(dia, fechaAncla), datos.divisorDelSeptimo);
+  const esDescanso = (dia: string) => esDiaDeDescanso(dia, fechaAncla, datos.divisorDelSeptimo);
   return new RachaDelIgss({
     anotado: (dia) => datos.delIgss.has(dia),
     puente: (dia) => !datos.pagados.has(dia) && (esDescanso(dia) || (datos.asuetos?.has(dia) ?? false)),

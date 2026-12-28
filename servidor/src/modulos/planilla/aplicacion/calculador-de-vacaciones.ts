@@ -1,5 +1,7 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { ConceptoDeCalculo, EntradaDeCalculo } from '../dominio/calculo/entrada.js';
+import { finDeLaSemana } from '../dominio/calculo/calendario-de-calculo.js';
+import type { SeptimoPorCompletar } from '../dominio/calculo/septimo-por-completar.js';
 import { recalcularDependientes } from '../dominio/calculo/recalculo.js';
 import {
   calcularReciboDeVacaciones,
@@ -9,9 +11,10 @@ import {
 import type { RecalculoDeDependientes } from '../dominio/ajuste-de-linea.js';
 import { PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
 import { esNaturalezaDeEmbargo } from '../dominio/naturalezas.js';
-import { primerDiaDelMes, ultimoDiaDelMes } from '../dominio/periodos-de-planilla.js';
 import type { PropiedadesDePlanilla } from '../dominio/planilla.js';
 import { avisosDeLaFicha } from '../dominio/totales-de-planilla.js';
+import { bonificacionDeLosMeses } from './bonificacion-de-los-meses.js';
+import type { SeptimosDelGoce } from './septimos-del-goce.js';
 import type { ArmadorDeEntradas } from './armador-de-entradas.js';
 import type { Calculados, ReciboDeLaPersona } from './calculados.js';
 import { grupoExistente } from './casos-uso/planillas/dependencias-de-planillas.js';
@@ -25,7 +28,7 @@ import type {
   PlanillaParaLeer,
   PoliticasDeLaPlanilla,
 } from './puertos/puertos-de-calculo.js';
-import type { ConsultasDeGocesDelCalculo, GoceRegistrado } from './puertos/puertos-de-vacaciones.js';
+import type { ConsultasDeGocesDelCalculo, GocePorPagar, GoceRegistrado } from './puertos/puertos-de-vacaciones.js';
 import type { RepositorioGruposDePago } from './puertos/repositorio-grupos-de-pago.js';
 import type { ValoradorDelGoce } from './valorador-del-goce.js';
 
@@ -38,6 +41,7 @@ export interface DependenciasDelCalculadorDeVacaciones {
   armador: ArmadorDeEntradas;
   politicas: PoliticasDeLaPlanilla;
   acumulados: LectorDeAcumulados;
+  septimos: Pick<SeptimosDelGoce, 'de'>;
 }
 
 /** La planilla que se calcula y sus datos de creación. */
@@ -50,7 +54,6 @@ export interface PlanillaDeVacaciones {
 interface GocePorCalcular {
   persona: PersonaParaCalcular;
   entrada: EntradaDeCalculo;
-  goce: GoceAPagar;
 }
 
 /** Los conceptos de la condición no van en el recibo de vacaciones: su sueldo y sus descuentos siguen en la ordinaria. */
@@ -69,6 +72,11 @@ function soloEmbargos(entrada: EntradaDeCalculo, conceptos: readonly ConceptoDeC
 
 const mesesDe = (goce: GoceRegistrado): string[] => [...new Set(fechasDe(goce).map((fecha) => fecha.slice(0, 7)))];
 
+/** Los días del goce como un solo tramo: para la entrada del motor no importa su salario. */
+const comoTramo = (goce: GoceRegistrado) => ({ tramos: [{ desde: goce.primerDia, dias: fechasDe(goce).length }] });
+
+const mesDelSeptimo = ({ semanaDesde }: SeptimoPorCompletar): string => finDeLaSemana(semanaDesde).slice(0, 7);
+
 /** Calcula la planilla de vacaciones: un recibo por goce, con el período de sus días. */
 export class CalculadorDeVacaciones {
   constructor(private readonly dependencias: DependenciasDelCalculadorDeVacaciones) {}
@@ -86,9 +94,11 @@ export class CalculadorDeVacaciones {
     if (lista.length === 0) throw new PlanillaSinRecibos();
     const recibos: ReciboDeLaPersona[] = [];
     for (const registrado of lista) {
-      const previos = recibos;
-      const { persona, entrada, goce } = await this.preparar(operador, { planilla, registrado, previos });
+      const { persona, entrada } = await this.preparar(operador, { planilla, registrado });
+      const septimos = await this.septimosDe(operador, { planilla: paraLeer, registrado, previos: recibos });
+      const goce = await this.aPagar(operador, { planilla, registrado, previos: recibos, septimos });
       const recibo = calcularReciboDeVacaciones(entrada, goce);
+
       const avisos = [...recibo.avisos, ...avisosDeLaFicha(persona, entrada.periodicidad)];
       const periodo = { desde: registrado.primerDia, hasta: registrado.ultimoDia };
       recibos.push({ persona, recibo: { ...recibo, avisos }, periodo, novedadIds: [registrado.novedadId] });
@@ -97,7 +107,7 @@ export class CalculadorDeVacaciones {
   }
 
   /** Con el candado de sus personas y leídos otra vez: un goce anulado mientras se esperaba ya no se paga. */
-  private async porPagarConCandado(planilla: PlanillaParaLeer): Promise<GoceRegistrado[]> {
+  private async porPagarConCandado(planilla: PlanillaParaLeer): Promise<GocePorPagar[]> {
     const { goces } = this.dependencias;
     const leidos = await goces.porPagar(planilla);
     await goces.bloquearPersonas(leidos.map(({ trabajadorId }) => trabajadorId));
@@ -114,16 +124,16 @@ export class CalculadorDeVacaciones {
       (goce) => goce.trabajadorId === recibo.trabajadorId && goce.primerDia === recibo.periodoDesde,
     );
     if (!registrado) throw new PlanillaSinRecibos();
-    const { entrada } = await this.preparar(operador, { planilla, registrado, previos: [] });
+    const { entrada } = await this.preparar(operador, { planilla, registrado });
     // El mínimo ya se aplicó día por día en el salario diario.
     return (lineas) => ({ ...recalcularDependientes(entrada, lineas), bajoElMinimo: false });
   }
 
   private async preparar(
     operador: Operador,
-    datos: { planilla: PlanillaDeVacaciones; registrado: GoceRegistrado; previos: readonly ReciboDeLaPersona[] },
+    datos: { planilla: PlanillaDeVacaciones; registrado: GocePorPagar },
   ): Promise<GocePorCalcular> {
-    const { planilla, registrado, previos } = datos;
+    const { planilla, registrado } = datos;
     const suya = { ...planilla.paraLeer, desde: registrado.primerDia, hasta: registrado.ultimoDia };
     const conceptos = await this.dependencias.conceptos.todos();
     const leida = (await this.dependencias.personas.leer(suya, conceptos)).find(
@@ -132,9 +142,8 @@ export class CalculadorDeVacaciones {
     if (!leida) throw new PlanillaFueraDeAlcance();
     const persona = sinAsignados(leida);
     const entrada = await this.entradaDe(operador, { planilla, suya, persona });
-    const goce = await this.aPagar(operador, { planilla, registrado, previos });
     const sinLoDeLaOrdinaria = { ...entrada, descuentos: soloEmbargos(entrada, conceptos), asuetos: [] };
-    return { persona, entrada: entradaDelReciboDeVacaciones(sinLoDeLaOrdinaria, goce), goce };
+    return { persona, entrada: entradaDelReciboDeVacaciones(sinLoDeLaOrdinaria, comoTramo(registrado)) };
   }
 
   private async entradaDe(
@@ -156,51 +165,47 @@ export class CalculadorDeVacaciones {
     return entrada!;
   }
 
+  /** Lo que falta del séptimo de sus semanas y que otro recibo de esta planilla no lleva ya. */
+  private async septimosDe(
+    operador: Operador,
+    datos: { planilla: PlanillaParaLeer; registrado: GocePorPagar; previos: readonly ReciboDeLaPersona[] },
+  ): Promise<SeptimoPorCompletar[]> {
+    const { planilla, registrado, previos } = datos;
+    const { trabajadorId, registradoEn } = registrado;
+    const { planillaId } = planilla;
+    const goce = { trabajadorId, registradoEn, planillaId, fechas: fechasDe(registrado) };
+    const yaEnEsta = new Set(
+      previos
+        .filter(({ persona }) => persona.trabajadorId === trabajadorId)
+        .flatMap(({ recibo }) => recibo.lineas.map(({ semanaDesde }) => semanaDesde)),
+    );
+    const septimos = await this.dependencias.septimos.de(operador, goce);
+    return septimos.filter(({ semanaDesde }) => !yaEnEsta.has(semanaDesde));
+  }
+
   private async aPagar(
     operador: Operador,
-    datos: { planilla: PlanillaDeVacaciones; registrado: GoceRegistrado; previos: readonly ReciboDeLaPersona[] },
+    datos: {
+      planilla: PlanillaDeVacaciones;
+      registrado: GocePorPagar;
+      previos: readonly ReciboDeLaPersona[];
+      septimos: readonly SeptimoPorCompletar[];
+    },
   ): Promise<GoceAPagar> {
     const { valorador } = this.dependencias;
-    const { planilla, registrado } = datos;
+    const { planilla, registrado, previos, septimos } = datos;
+    const meses = [...new Set([...mesesDe(registrado), ...septimos.map(mesDelSeptimo)])];
+    const deLosMeses = { planilla: planilla.paraLeer, trabajadorId: registrado.trabajadorId, meses, previos };
     const condicion = await valorador.condicion(registrado);
     const leidos = await valorador.datos(operador, registrado);
     const diario = await valorador.diario(operador, { condicion, datos: leidos, fechas: fechasDe(registrado) });
     return {
       novedadId: registrado.novedadId,
       tramos: diario.tramos,
-      bonificacionDelMes: await this.bonificacionDe(datos),
+      bonificacionDelMes: await bonificacionDeLosMeses(this.dependencias, deLosMeses),
+      septimos,
       fechaDePago: planilla.propiedades.fechaDePago,
       avisos: avisosDelDiario(diario).map(({ codigo }) => codigo),
     };
   }
-
-  /** La bonificación de cada mes del goce que ya pagan otras planillas, más la de los goces anteriores de esta. */
-  private async bonificacionDe({
-    planilla,
-    registrado,
-    previos,
-  }: {
-    planilla: PlanillaDeVacaciones;
-    registrado: GoceRegistrado;
-    previos: readonly ReciboDeLaPersona[];
-  }): Promise<Map<string, number>> {
-    const { acumulados, conceptos } = this.dependencias;
-    const bono = (await conceptos.todos()).find((c) => c.claveDeSistema === 'bonificacion_incentivo');
-    const porMes = new Map<string, number>();
-    for (const mes of mesesDe(registrado)) {
-      const primero = primerDiaDelMes(`${mes}-01`);
-      const delMes = { ...planilla.paraLeer, desde: primero, hasta: ultimoDiaDelMes(primero) };
-      const filtro = { trabajadorIds: [registrado.trabajadorId], diasDeLaMismaSuspension: 0 };
-      const aplicado = (await acumulados.de(delMes, filtro)).get(registrado.trabajadorId)?.aplicadoEnElMes;
-      porMes.set(mes, (aplicado?.get(bono?.id ?? '') ?? 0) + deLosPrevios(previos, registrado.trabajadorId, mes));
-    }
-    return porMes;
-  }
 }
-
-const deLosPrevios = (previos: readonly ReciboDeLaPersona[], trabajadorId: string, mes: string): number =>
-  previos
-    .filter(({ persona }) => persona.trabajadorId === trabajadorId)
-    .flatMap(({ recibo }) => recibo.lineas)
-    .filter(({ naturaleza, fecha }) => naturaleza === 'bonificacion_incentivo' && fecha?.startsWith(mes))
-    .reduce((suma, { monto }) => suma + monto, 0);

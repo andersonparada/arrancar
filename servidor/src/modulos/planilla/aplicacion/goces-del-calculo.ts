@@ -7,6 +7,7 @@ import {
   sumarDias,
   type Periodo,
 } from '../dominio/periodos-de-planilla.js';
+import { diarioPorFecha } from './diario-por-fecha.js';
 import type { PersonaParaCalcular, PlanillaParaLeer } from './puertos/puertos-de-calculo.js';
 import type { ConsultasDeGocesDelCalculo, GoceRegistrado } from './puertos/puertos-de-vacaciones.js';
 import type { ValoradorDelGoce } from './valorador-del-goce.js';
@@ -74,8 +75,6 @@ export class GocesDelCalculo {
     const condicion = await valorador.condicion(goce);
     const datos = await valorador.datos(operador, goce);
     const { tramos } = await valorador.diario(operador, { condicion, datos, fechas });
-    return tramos.flatMap(({ desde, dias, diario }) =>
-      Array.from({ length: dias }, (_, i): [string, Fraccion] => [sumarDias(desde, i), diario]),
-    );
+    return diarioPorFecha(tramos);
   }
 }

@@ -4,6 +4,9 @@ import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calcu
 import type {
   ConsultasDeGoces,
   ConsultasDeGocesDelCalculo,
+  ConsultasDeOrdinariasDelGoce,
+  GocePorPagar,
+  OrdinariaAntesDelGoce,
   CruceDelGoce,
   GoceRegistrado,
   OrdinariaDelGoce,
@@ -17,7 +20,9 @@ import { novedades } from './novedades.tablas.js';
 import { salariosDeLasCondiciones } from './salarios-de-la-condicion.drizzle.js';
 import { lista, type Fila } from './pendientes-para-finiquito.js';
 
-export class ConsultasDeGocesDrizzle implements ConsultasDeGoces, ConsultasDeGocesDelCalculo {
+export class ConsultasDeGocesDrizzle
+  implements ConsultasDeGoces, ConsultasDeGocesDelCalculo, ConsultasDeOrdinariasDelGoce
+{
   salarios(trabajadorId: string, rango: Periodo): Promise<SalarioDeLaCondicion[]> {
     return salariosDeLasCondiciones(trabajadorId, rango);
   }
@@ -28,6 +33,24 @@ export class ConsultasDeGocesDrizzle implements ConsultasDeGoces, ConsultasDeGoc
             from planilla.ordinarias_del_goce(${trabajadorId}::uuid, ${desde}::date, ${hasta}::date)`,
     );
     return rows.map(ordinariaDe);
+  }
+
+  async ordinariasAntesDelGoce(
+    { trabajadorId, registradoEn }: { trabajadorId: string; registradoEn: Date },
+    { desde, hasta }: Periodo,
+  ): Promise<OrdinariaAntesDelGoce[]> {
+    const { rows } = await transaccionEnCurso().execute<Fila>(
+      sql`select grupo_de_pago_id, periodo_desde::text as desde, periodo_hasta::text as hasta,
+                 fecha_de_devengo::text as devengo
+            from planilla.ordinarias_antes_del_goce(${trabajadorId}::uuid, ${desde}::date, ${hasta}::date,
+                                                    ${registradoEn.toISOString()}::timestamptz)`,
+    );
+    return rows.map((fila) => ({
+      grupoDePagoId: String(fila['grupo_de_pago_id']),
+      desde: String(fila['desde']),
+      hasta: String(fila['hasta']),
+      fechaDeDevengo: String(fila['devengo']),
+    }));
   }
 
   async queSalto(novedadId: string): Promise<number | null> {
@@ -60,18 +83,20 @@ export class ConsultasDeGocesDrizzle implements ConsultasDeGoces, ConsultasDeGoc
     return new Set(rows.map((fila) => String(fila['trabajador_id'])));
   }
 
-  async porPagar(planilla: PlanillaParaLeer): Promise<GoceRegistrado[]> {
+  async porPagar(planilla: PlanillaParaLeer): Promise<GocePorPagar[]> {
     const filas = await transaccionEnCurso()
       .select({
         id: novedades.id,
         trabajadorId: novedades.trabajadorId,
         fecha: novedades.fecha,
         dias: novedades.cantidad,
+        registradoEn: novedades.creadoEn,
       })
       .from(novedades)
       .where(porPagarEn(planilla))
       .orderBy(asc(novedades.fecha), asc(novedades.id));
-    return filas.map(({ id, trabajadorId, fecha, dias }) => ({
+    return filas.map(({ id, trabajadorId, fecha, dias, registradoEn }) => ({
+      registradoEn,
       novedadId: id,
       trabajadorId,
       primerDia: fecha,

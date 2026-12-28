@@ -27,6 +27,8 @@ export interface YaPagado {
   novedades: readonly NovedadDeCalculo[];
   /** El séptimo ya pagado, por inicio de la semana de trabajo. */
   septimo: ReadonlyMap<string, SeptimoYaPagado>;
+  /** Lo de ese séptimo que pagó una planilla de vacaciones: la ordinaria rehecha también lo resta. */
+  septimoEnVacaciones: ReadonlyMap<string, SeptimoYaPagado>;
   /** El asueto ya pagado (centavos), por inicio de la semana de trabajo. */
   asueto: ReadonlyMap<string, number>;
   /** El primer día de incapacidad ya pagado (centavos), por fecha. */
@@ -40,6 +42,7 @@ export interface YaPagado {
 export const NADA_PAGADO: YaPagado = {
   novedades: [],
   septimo: new Map(),
+  septimoEnVacaciones: new Map(),
   asueto: new Map(),
   primerDia: new Map(),
   asuetosEnSuspension: new Set(),

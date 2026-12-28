@@ -2,6 +2,8 @@ import { sumarDias } from '../periodos-de-planilla.js';
 import { avisosDeEmbargos } from './avisos-de-embargos.js';
 import { avisosDelIgss, excedeLosDiasSinDpi } from './avisos.js';
 import { basesDe } from './bases.js';
+import { finDeLaSemana } from './calendario-de-calculo.js';
+import type { SeptimoPorCompletar } from './septimo-por-completar.js';
 import { bonificacionDelGoce } from './bonificacion-del-goce.js';
 import { crearContexto, type ContextoDeCalculo } from './contexto.js';
 import { cotizaAlIgss } from './cuotas.js';
@@ -24,16 +26,18 @@ export interface GoceAPagar {
   fechaDePago: string;
   /** Lo que el cálculo del diario quiere que se revise, sin cifras. */
   avisos: readonly string[];
+  /** Lo que falta del séptimo de las semanas que una ordinaria pagó antes de saber del goce: va en línea aparte. */
+  septimos?: readonly SeptimoPorCompletar[];
 }
 
 const fechasDelGoce = ({ tramos }: GoceAPagar): string[] =>
   tramos.flatMap(({ desde, dias }) => Array.from({ length: dias }, (_, i) => sumarDias(desde, i)));
 
 /** La entrada con la que se calcula, y se recalcula al ajustar una línea, el recibo de ese goce. */
-export const entradaDelReciboDeVacaciones = (entrada: EntradaDeCalculo, goce: GoceAPagar): EntradaDeCalculo => ({
-  ...entrada,
-  diasDelGocePagado: fechasDelGoce(goce).length,
-});
+export const entradaDelReciboDeVacaciones = (
+  entrada: EntradaDeCalculo,
+  { tramos }: { tramos: readonly { desde: string; dias: number }[] },
+): EntradaDeCalculo => ({ ...entrada, diasDelGocePagado: tramos.reduce((total, { dias }) => total + dias, 0) });
 
 /** Una línea de vacaciones por cada salario diario del goce, enlazada a él. */
 function lineasDeVacaciones(contexto: ContextoDeCalculo, goce: GoceAPagar): LineaCalculada[] {
@@ -48,6 +52,12 @@ function lineasDeVacaciones(contexto: ContextoDeCalculo, goce: GoceAPagar): Line
     }),
   );
 }
+
+/** Cada día del goce y, el día que termina su semana, la parte del descanso que faltaba del séptimo. */
+const diasConBonificacion = (fechas: readonly string[], septimos: readonly SeptimoPorCompletar[]) => [
+  ...fechas.map((fecha) => ({ fecha, dias: fraccion(1) })),
+  ...septimos.map(({ semanaDesde, dias }) => ({ fecha: finDeLaSemana(semanaDesde), dias })),
+];
 
 /** Que el goce cruce de mes (el siguiente puede quedar bajo la cuota mínima del IGSS) o no se pague por anticipado. */
 function avisosDelGoce(goce: GoceAPagar, fechas: readonly string[]): AvisoDeRecibo[] {
@@ -88,12 +98,14 @@ function reciboDe(
  * el ISR fijo, los préstamos y los anticipos siguen en la planilla ordinaria.
  */
 export function calcularReciboDeVacaciones(entrada: EntradaDeCalculo, goce: GoceAPagar): ReciboCalculado {
-  const contexto = crearContexto(entradaDelReciboDeVacaciones(entrada, goce));
   const fechas = fechasDelGoce(goce);
+  const contexto = crearContexto(entradaDelReciboDeVacaciones(entrada, goce));
+  const septimos = goce.septimos ?? [];
   const dias = diasDeLosTramos(contexto);
   const fijas = [
     ...lineasDeVacaciones(contexto, goce),
-    ...bonificacionDelGoce(contexto, fechas, goce.bonificacionDelMes),
+    ...septimos.map(({ linea }) => linea),
+    ...bonificacionDelGoce(contexto, diasConBonificacion(fechas, septimos), goce.bonificacionDelMes),
   ];
   const lineas = lineasConDependientes(contexto, { dias, fijas, omitir: new Set() });
   const avisos = [

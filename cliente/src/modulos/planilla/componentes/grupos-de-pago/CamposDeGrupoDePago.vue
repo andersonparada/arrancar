@@ -8,6 +8,7 @@ import { OPCIONES_DE_PERIODICIDAD } from '../../composables/grupos-de-pago/edici
 import type { EdicionDeGrupoDePago } from '../../composables/grupos-de-pago/edicion-de-grupo-de-pago';
 import { opcionesActivas } from '../../composables/trabajadores/referencias-de-trabajadores';
 import type { LocalidadParaElegir } from '../../servicios/referencias-de-planilla.api';
+import CamposDelDescanso from './CamposDelDescanso.vue';
 
 /**
  * Los campos del grupo de pago; los usa la ventana. La localidad solo se ofrece si el usuario ve las localidades: sin
@@ -17,6 +18,8 @@ const props = defineProps<{
   errores: Record<string, string>;
   localidades: LocalidadParaElegir[];
   puedeElegirLocalidad: boolean;
+  /** Cuántos días se trabajan por semana según la empresa (5 o 6). */
+  diasDeLaSemana: number;
 }>();
 const edicion = defineModel<EdicionDeGrupoDePago>({ required: true });
 
@@ -37,14 +40,7 @@ const opcionesDeLocalidad = computed(() => [
       requerido
       :error="errores.periodicidad"
     />
-    <CampoTexto
-      v-model="edicion.fechaAncla"
-      etiqueta="Fecha ancla (inicio de un período)"
-      tipo="date"
-      requerido
-      ayuda="De ella salen los períodos semanales y catorcenales y el día en que empieza la semana de trabajo."
-      :error="errores.fechaAncla"
-    />
+    <CamposDelDescanso v-model="edicion" :errores="errores" :dias-de-la-semana="diasDeLaSemana" />
     <CampoSelector
       v-if="puedeElegirLocalidad"
       v-model="edicion.localidadId"

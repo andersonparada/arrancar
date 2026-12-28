@@ -10,7 +10,10 @@ import { calcularDiasDelGoce, DIAS_MAXIMOS_DEL_GOCE, type DiasDelGoce } from '..
 import { parteDelGoce, saldoDeVacaciones } from '../dominio/vacaciones/saldo-a-la-fecha.js';
 import type { GoceCalculadoDto, SolicitudDeGoce } from './dto/goce.dto.js';
 import { condicionDelGoce, entradaDelGoce, type DatosParaLaEntradaDelGoce } from './entrada-del-goce.js';
+import { diarioPorFecha } from './diario-por-fecha.js';
 import { avisosDelDiario, pagoDto } from './pago-del-goce.js';
+import { avisoDelSeptimo, type SeptimosDelGoce } from './septimos-del-goce.js';
+import type { DiarioDelGoce } from '../dominio/vacaciones/diario-del-goce.js';
 import type { CondicionDeLaFecha } from './puertos/puertos-de-novedades.js';
 import type {
   CalendarioDelGoce,
@@ -26,7 +29,11 @@ export interface DependenciasDelPreparadorDeGoce {
   politicasDeGoce: PoliticasDeGoce;
   calendario: CalendarioDelGoce;
   goces: ConsultasDeGoces;
+  septimos: Pick<SeptimosDelGoce, 'de'>;
 }
+
+/** Al calcular un goce no hay planilla propia cuyas líneas dejar fuera de lo pagado. */
+const SIN_PLANILLA = '00000000-0000-0000-0000-000000000000';
 
 /** El goce calculado y lo que hace falta para decidir si se registra. */
 export interface GocePreparado {
@@ -71,12 +78,10 @@ export class PreparadorDeGoce {
     });
     const { cruces, ordinarias, salarios } = await this.loYaHecho(solicitud.trabajadorId, dias);
     const goce = diasYSaldo(solicitud, lectura);
-    const yaPagada =
-      solicitud.pago !== 'con_su_sueldo' && ordinarias.some(({ estado, cubre }) => cubre && estado !== 'calculada');
-    if (yaPagada) goce.avisos.push({ codigo: 'goce_en_ordinaria_pagada', detalle: null });
+    const delSeptimo = await this.faltaDelSeptimo(operador, { solicitud, dias, diario });
     return {
       goce: { ...goce, cruces, pago: pagoDto(diario) },
-      avisosDelPago: avisosDelDiario(diario),
+      avisosDelPago: [...avisosDelDiario(diario), ...delSeptimo],
       condicion,
       tipoDePago: condicionDelGoce(datos.relacion, dias.desde)?.tipoDePago,
       politica,
@@ -85,6 +90,23 @@ export class PreparadorDeGoce {
       ordinarias,
       salarios,
     };
+  }
+
+  /** Lo que quedará por completar del séptimo de las semanas que una ordinaria ya pagó. */
+  private async faltaDelSeptimo(
+    operador: Operador,
+    { solicitud, dias, diario }: { solicitud: SolicitudDeGoce; dias: DiasDelGoce; diario: DiarioDelGoce },
+  ) {
+    const { pago, trabajadorId } = solicitud;
+    if (pago === 'con_su_sueldo') return [];
+    const goce = {
+      trabajadorId,
+      fechas: dias.dias.map(({ fecha }) => fecha),
+      diarios: new Map(diarioPorFecha(diario.tramos)),
+      registradoEn: new Date(),
+      planillaId: SIN_PLANILLA,
+    };
+    return avisoDelSeptimo(pago, await this.dependencias.septimos.de(operador, goce));
   }
 
   /** Lo anotado, lo calculado y lo pactado que se cruza con los días del goce. */

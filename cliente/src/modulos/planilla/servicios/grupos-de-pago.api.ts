@@ -7,13 +7,20 @@ export interface GrupoDePago {
   codigo: string;
   nombre: string;
   periodicidad: 'mensual' | 'quincenal' | 'catorcenal' | 'semanal';
+  /** En semanales y catorcenales, el primer día de un período de pago. */
   fechaAncla: string;
+  /** El último día de la semana de trabajo (0 es domingo). */
+  diaDeDescanso: number;
   /** Si la tiene, el grupo solo admite condiciones de esa localidad. */
   localidadId: string | null;
   activo: boolean;
 }
 
-export type DatosGrupoDePago = Omit<GrupoDePago, 'id'>;
+/** La fecha va en semanales y catorcenales; el día de descanso, en los demás. */
+export type DatosGrupoDePago = Omit<GrupoDePago, 'id' | 'fechaAncla' | 'diaDeDescanso'> & {
+  fechaAncla?: string;
+  diaDeDescanso?: number;
+};
 
 const RUTA = '/planilla/grupos-de-pago';
 

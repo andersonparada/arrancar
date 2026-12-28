@@ -8973,3 +8973,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   pagan, y cita la planilla ordinaria o complementaria que de verdad pagó (migración `0193` de Planilla). Además, el aviso de
   planillas calculadas, los días mal escritos del saldo inicial y el orden de los días gozados por adelantado. Detalle en
   `docs/modulos/diseno-planilla.md`, «QA-10 hecho».
+- **2026-12-28 — VAC-2a (lo visto en QA-11).** En grupos quincenales y mensuales se elige el día de descanso (domingo por
+  omisión) en lugar de la fecha ancla (migración `0208` de Planilla, que no toca grupos con la semana ya usada); lo que
+  falta del séptimo de una semana aprobada antes del goce se paga en la planilla de vacaciones o en la complementaria, sin
+  pagarlo dos veces; las constancias ya no afirman un pago que no consta ni callan lo gozado de años cumplidos. Queda por
+  asignar la fecha de pago propuesta. Detalle en `docs/modulos/planes-2026-12-28/GOCE-DE-VACACIONES.md`, «VAC-2a».
+

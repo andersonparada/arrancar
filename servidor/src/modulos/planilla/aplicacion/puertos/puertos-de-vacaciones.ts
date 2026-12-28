@@ -56,10 +56,29 @@ export interface ConsultasDeGocesDelCalculo {
   /** Quienes tienen en el rango un goce que se paga en planilla y ninguna planilla de vacaciones calculó. */
   sinPagar(trabajadorIds: readonly string[], rango: Periodo): Promise<Set<string>>;
   /** Los goces que la planilla de vacaciones paga: los de su grupo que empiezan en su rango y nadie más tomó. */
-  porPagar(planilla: PlanillaParaLeer): Promise<GoceRegistrado[]>;
+  porPagar(planilla: PlanillaParaLeer): Promise<GocePorPagar[]>;
   /** Cuántos son en total, sin limitar por alcance de localidad y grupo. */
   contarPorPagar(planilla: PlanillaParaLeer): Promise<number>;
 }
+
+/** Una ordinaria aprobada que se calculó antes de registrar el goce. */
+export interface OrdinariaAntesDelGoce {
+  grupoDePagoId: string;
+  desde: string;
+  hasta: string;
+  fechaDeDevengo: string;
+}
+
+export interface ConsultasDeOrdinariasDelGoce {
+  /** Las de los grupos de la persona cuyo período toca las semanas del rango, de toda la empresa. */
+  ordinariasAntesDelGoce(
+    goce: { trabajadorId: string; registradoEn: Date },
+    rango: Periodo,
+  ): Promise<OrdinariaAntesDelGoce[]>;
+}
+
+/** Un goce que la planilla de vacaciones paga, con cuándo se registró. */
+export type GocePorPagar = GoceRegistrado & { registradoEn: Date };
 
 /** Las reglas de la empresa sobre el goce (`planilla.vacaciones.*`). */
 export interface PoliticaDeGoce {

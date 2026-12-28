@@ -1,5 +1,6 @@
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
 import type { GrupoDePagoDto } from '../../aplicacion/dto/grupo-de-pago.dto.js';
+import { diaDeDescansoDe } from '../../dominio/calculo/calendario-de-calculo.js';
 import { GrupoDePago } from '../../dominio/grupo-de-pago.js';
 import type { gruposDePago } from './grupos-de-pago.tablas.js';
 
@@ -21,6 +22,6 @@ export const mapeadorDeGrupoDePago = {
   },
 
   aDto({ empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...dto }: Fila): GrupoDePagoDto {
-    return dto;
+    return { ...dto, diaDeDescanso: diaDeDescansoDe(dto.fechaAncla) };
   },
 };

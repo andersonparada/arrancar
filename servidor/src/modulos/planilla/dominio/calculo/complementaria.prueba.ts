@@ -56,6 +56,7 @@ describe('motor: planilla complementaria (§3.7, solo lo que faltó)', () => {
       primerDia: new Map(),
       asuetosEnSuspension: new Set(),
       complementos: new Map(),
+      septimoEnVacaciones: new Map(),
       asueto: new Map(delTipo('asueto_pagado').map((l) => [l.semanaDesde ?? '', l.monto])),
     };
   };
@@ -94,6 +95,7 @@ describe('motor: planilla complementaria (§3.7, solo lo que faltó)', () => {
         primerDia: new Map(),
         asuetosEnSuspension: new Set(),
         complementos: new Map(),
+        septimoEnVacaciones: new Map(),
       },
     });
 

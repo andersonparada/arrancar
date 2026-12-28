@@ -93,7 +93,7 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
     esquema: z.union([z.literal(5), z.literal(6)]),
     predeterminado: 6,
     niveles: NIVELES,
-    publica: false,
+    publica: true,
     auditada: true,
   }),
   definirConfiguracion({

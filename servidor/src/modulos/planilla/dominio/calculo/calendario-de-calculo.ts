@@ -46,6 +46,12 @@ export function diasDeLaUnidad(unidad: UnidadDelSalario, convencion: Convencion)
 
 export const estaEnElRango = (fecha: string, { desde, hasta }: Periodo): boolean => fecha >= desde && fecha <= hasta;
 
+/*
+ * La semana de trabajo y su descanso se deciden aquí y en ningún otro lugar: la planilla, el goce, el finiquito, el día de
+ * cuadrilla y el grupo de pago preguntan a estas funciones. La semana empieza el día de la semana de la fecha ancla del
+ * grupo y se descansan sus últimos días (7 − divisor).
+ */
+
 /** El primer día de la semana de trabajo que contiene la fecha: la semana empieza el día de la semana de la fecha ancla. */
 export function inicioDeLaSemana(fecha: string, fechaAncla: string): string {
   const atras = (diaDeLaSemana(fecha) - diaDeLaSemana(fechaAncla) + 7) % 7;
@@ -53,6 +59,20 @@ export function inicioDeLaSemana(fecha: string, fechaAncla: string): string {
 }
 
 export const finDeLaSemana = (inicio: string): string => sumarDias(inicio, 6);
+
+/** ¿La fecha es de descanso, con esa ancla y esos días de la semana que se trabajan (5 o 6)? */
+export const esDiaDeDescanso = (fecha: string, fechaAncla: string, diasDeLaSemana: number): boolean =>
+  fecha >= sumarDias(inicioDeLaSemana(fecha, fechaAncla), diasDeLaSemana);
+
+/** Un lunes cualquiera: la ancla de quien descansa el domingo. */
+const ANCLA_CON_DESCANSO_EN_DOMINGO = '2024-01-01';
+
+/** La fecha ancla que se guarda para quien descansa ese día (0 es domingo): la del día siguiente. */
+export const anclaDelDescanso = (diaDeDescanso: number): string =>
+  sumarDias(ANCLA_CON_DESCANSO_EN_DOMINGO, diaDeDescanso);
+
+/** El día de descanso (el último de la semana; 0 es domingo) que da una fecha ancla. */
+export const diaDeDescansoDe = (fechaAncla: string): number => (diaDeLaSemana(fechaAncla) + 6) % 7;
 
 /** Meses cumplidos entre dos fechas (antigüedad para la escala del art. 67). */
 export function mesesCumplidos(desde: string, hasta: string): number {

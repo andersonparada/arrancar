@@ -1,3 +1,4 @@
+import { armadorDeEntradas } from './armador-de-entradas.js';
 import { controladorDePlanillas } from './controlador-de-planillas.js';
 import { remedidaDeDevoluciones } from './remedida-de-devoluciones.js';
 import { RepartidorDeCostos } from '../aplicacion/repartidor-de-costos.js';
@@ -17,7 +18,6 @@ import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/co
 import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
-import { ArmadorDeEntradas } from '../aplicacion/armador-de-entradas.js';
 import { CalculadorDeFiniquito } from '../aplicacion/calculador-de-finiquito.js';
 import { CalculadorDeLaPlanilla } from '../aplicacion/calculador-de-planilla.js';
 import { AjustarLinea } from '../aplicacion/casos-uso/planillas/ajustar-linea.js';
@@ -39,12 +39,10 @@ import { ConsultasDeAprobacionDrizzle } from '../infraestructura/persistencia/co
 import { ConsultasDeCambiosDrizzle } from '../infraestructura/persistencia/consultas-de-cambios.drizzle.js';
 import { ConsultasDePlanillasDrizzle } from '../infraestructura/persistencia/consultas-de-planillas.drizzle.js';
 import { ConsultasDeRecibosDrizzle } from '../infraestructura/persistencia/consultas-de-recibos.drizzle.js';
-import { LectorDeAcumuladosDrizzle } from '../infraestructura/persistencia/lector-de-acumulados.drizzle.js';
 import { LectorDeOrdinarioDeLaVentanaDrizzle } from '../infraestructura/persistencia/lector-de-ordinario-de-la-ventana.drizzle.js';
 import { LectorDeDescuentosDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-descuentos-de-calculo.drizzle.js';
 import { LectorDeConceptosDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-conceptos-de-calculo.drizzle.js';
 import { LectorDeRelacionesPorLiquidarDrizzle } from '../infraestructura/persistencia/lector-de-relaciones-por-liquidar.drizzle.js';
-import { LectorDeFiestasDrizzle } from '../infraestructura/persistencia/lector-de-fiestas.drizzle.js';
 import { LectorDePersonasDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-personas-de-calculo.drizzle.js';
 import { RegistroDeIntervinientesDrizzle } from '../infraestructura/persistencia/registro-de-intervinientes.drizzle.js';
 import { RepositorioDeDatosPatronalesDrizzle } from '../infraestructura/persistencia/repositorio-de-datos-patronales.drizzle.js';
@@ -56,7 +54,7 @@ import { VigenciasDeProvisionesDrizzle } from '../infraestructura/persistencia/r
 import { PoliticasContablesEnConfiguracion } from '../infraestructura/politicas-contables-en-configuracion.js';
 import { PoliticasDeFiniquitoEnConfiguracion } from '../infraestructura/politicas-de-finiquito-en-configuracion.js';
 import { PoliticasDeLaPlanillaEnConfiguracion } from '../infraestructura/politicas-de-la-planilla-en-configuracion.js';
-import { calendarioLaboralDePlanilla, lectorDeCifras } from './cifras.js';
+import { lectorDeCifras } from './cifras.js';
 import { ArmadorDeDescuentosDelFiniquito } from '../aplicacion/armador-de-descuentos-del-finiquito.js';
 import { DepartamentosDeLocalidadesDrizzle } from '../infraestructura/persistencia/departamentos-de-localidades.drizzle.js';
 import { PoliticasDeDescuentosDelFiniquitoEnConfiguracion } from '../infraestructura/politicas-de-descuentos-del-finiquito-en-configuracion.js';
@@ -116,14 +114,7 @@ function calculadorDeLaPlanilla(
   grupos: RepositorioGruposDePagoDrizzle,
   politicas: PoliticasDeLaPlanillaEnConfiguracion,
 ) {
-  const armador = new ArmadorDeEntradas({
-    cifras: lectorDeCifras,
-    calendario: calendarioLaboralDePlanilla,
-    fiestas: new LectorDeFiestasDrizzle(),
-    acumulados: new LectorDeAcumuladosDrizzle(),
-    descuentos: new LectorDeDescuentosDeCalculoDrizzle(),
-    datosPatronales: new RepositorioDeDatosPatronalesDrizzle(),
-  });
+  const armador = armadorDeEntradas();
   const conceptos = new LectorDeConceptosDeCalculoDrizzle();
   const finiquito = calculadorDeFiniquito(conceptos);
   const personas = new LectorDePersonasDeCalculoDrizzle();

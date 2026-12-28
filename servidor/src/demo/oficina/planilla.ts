@@ -30,7 +30,7 @@ export async function configurarPlanilla({ contadora, id }: Libros, soporte: Cli
 }
 
 async function lugar(libros: Libros): Promise<{ localidadId: string; grupoDePagoId: string }> {
-  const { contadora, plan } = libros;
+  const { contadora } = libros;
   const tipos = await contadora.get<{ id: string }[]>('/api/empresas/tipos-de-localidad');
   const localidadId = await crear(contadora, '/api/empresas/localidades', {
     ...{ codigo: 'CHQ', nombre: 'Chiquimula', tipoId: tipos[0]!.id, activo: true },
@@ -42,7 +42,7 @@ async function lugar(libros: Libros): Promise<{ localidadId: string; grupoDePago
   });
   const grupoDePagoId = await crear(contadora, '/api/planilla/grupos-de-pago', {
     ...{ codigo: 'MEN', nombre: 'Mensual de la oficina', periodicidad: 'mensual', localidadId },
-    fechaAncla: plan.fechaDeInicio,
+    diaDeDescanso: 0,
   });
   return { localidadId, grupoDePagoId };
 }

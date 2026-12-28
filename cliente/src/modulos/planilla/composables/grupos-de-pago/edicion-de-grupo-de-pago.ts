@@ -1,4 +1,5 @@
 import { textoDeEdicion } from '@/modulos/core/utilidades/edicion';
+import { pideFecha } from './descanso-del-grupo';
 import type { DatosGrupoDePago, GrupoDePago } from '../../servicios/grupos-de-pago.api';
 
 export const OPCIONES_DE_PERIODICIDAD = {
@@ -15,7 +16,10 @@ export interface EdicionDeGrupoDePago {
   codigo: string;
   nombre: string;
   periodicidad: 'mensual' | 'quincenal' | 'catorcenal' | 'semanal';
+  /** Solo semanales y catorcenales. */
   fechaAncla: string;
+  /** Solo quincenales y mensuales (0 es domingo). */
+  diaDeDescanso: number;
   /** Si se elige, el grupo solo admite condiciones de esa localidad. */
   localidadId: string | null;
   activo: boolean;
@@ -26,6 +30,7 @@ const GRUPO_DE_PAGO_NUEVO: Omit<EdicionDeGrupoDePago, 'abierta' | 'id'> = {
   nombre: '',
   periodicidad: 'mensual',
   fechaAncla: '',
+  diaDeDescanso: 0,
   localidadId: null,
   activo: true,
 };
@@ -39,7 +44,8 @@ export function edicionDe(grupoDePago?: GrupoDePago): EdicionDeGrupoDePago {
     codigo: textoDeEdicion(grupoDePago.codigo),
     nombre: textoDeEdicion(grupoDePago.nombre),
     periodicidad: grupoDePago.periodicidad,
-    fechaAncla: textoDeEdicion(grupoDePago.fechaAncla),
+    fechaAncla: pideFecha(grupoDePago.periodicidad) ? textoDeEdicion(grupoDePago.fechaAncla) : '',
+    diaDeDescanso: grupoDePago.diaDeDescanso,
     localidadId: grupoDePago.localidadId,
     activo: grupoDePago.activo,
   };
@@ -50,7 +56,7 @@ export const datosDeGrupoDePago = (edicion: EdicionDeGrupoDePago): DatosGrupoDeP
   codigo: edicion.codigo,
   nombre: edicion.nombre,
   periodicidad: edicion.periodicidad,
-  fechaAncla: edicion.fechaAncla,
+  ...(pideFecha(edicion.periodicidad) ? { fechaAncla: edicion.fechaAncla } : { diaDeDescanso: edicion.diaDeDescanso }),
   localidadId: edicion.localidadId,
   activo: edicion.activo,
 });

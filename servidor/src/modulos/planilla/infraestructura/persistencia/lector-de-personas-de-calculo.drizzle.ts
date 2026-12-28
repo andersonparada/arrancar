@@ -9,9 +9,10 @@ import type {
   PlanillaParaLeer,
 } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import type { ConceptoAsignado, ConceptoDeCalculo, TramoDeCalculo } from '../../dominio/calculo/entrada.js';
-import { conceptosDeCondicion } from './conceptos-de-condicion.tablas.js';
+import { asignadosPorCondicion } from './asignados-por-condicion.js';
 import { condiciones } from './condiciones.tablas.js';
-import { novedadesPendientes, novedadesPorPersona, type NovedadesDeLaPersona } from './novedades-de-calculo.drizzle.js';
+import { porComplementar } from './por-complementar.js';
+import { novedadesPorPersona, type NovedadesDeLaPersona } from './novedades-de-calculo.drizzle.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
 import { datosQueFaltan } from '../../dominio/totales-de-planilla.js';
@@ -59,26 +60,6 @@ async function condicionesDelPeriodo(planilla: PlanillaParaLeer, ids: string[] |
     .innerJoin(localidades, eq(localidades.id, condiciones.localidadId))
     .where(filtroDelPeriodo(planilla, ids))
     .orderBy(condiciones.vigenteDesde);
-}
-
-/** Lo que cada condición tiene asignado, por id de condición, con el concepto del catálogo. */
-async function asignadosPorCondicion(
-  condicionIds: string[],
-  catalogo: ReadonlyMap<string, ConceptoDeCalculo>,
-): Promise<Map<string, ConceptoAsignado[]>> {
-  const resultado = new Map<string, ConceptoAsignado[]>();
-  if (condicionIds.length === 0) return resultado;
-  const filas = await transaccionEnCurso()
-    .select()
-    .from(conceptosDeCondicion)
-    .where(inArray(conceptosDeCondicion.condicionId, condicionIds));
-  for (const fila of filas) {
-    const concepto = catalogo.get(fila.conceptoId);
-    if (concepto === undefined) continue;
-    const asignado = { concepto, valor: fila.valor, cantidad: fila.cantidad, consentimientoEn: fila.consentimientoEn };
-    resultado.set(fila.condicionId, [...(resultado.get(fila.condicionId) ?? []), asignado]);
-  }
-  return resultado;
 }
 
 /** El tramo de una condición: la parte de su vigencia que cae dentro de la relación y del período, o `null`. */
@@ -157,9 +138,25 @@ const datosDeLaPersona = ({
 /** Lee las personas de una planilla de la base, bajo la seguridad por empresa, localidad y grupo (RLS). */
 export class LectorDePersonasDeCalculoDrizzle implements LectorDePersonasDeCalculo {
   async leer(planilla: PlanillaParaLeer, catalogo: readonly ConceptoDeCalculo[]): Promise<PersonaParaCalcular[]> {
-    const complementaria = planilla.tipo === 'complementaria';
-    const idsPendientes = [...new Set((await novedadesPendientes(planilla)).map((n) => n.trabajadorId))];
-    const filas = await condicionesDelPeriodo(planilla, complementaria ? idsPendientes : null);
+    const soloEstas = planilla.tipo === 'complementaria' ? await porComplementar(planilla) : null;
+    return this.leerDe(planilla, catalogo, soloEstas);
+  }
+
+  async leerUna(
+    planilla: PlanillaParaLeer,
+    trabajadorId: string,
+    catalogo: readonly ConceptoDeCalculo[],
+  ): Promise<PersonaParaCalcular | null> {
+    const [persona] = await this.leerDe(planilla, catalogo, [trabajadorId]);
+    return persona ?? null;
+  }
+
+  private async leerDe(
+    planilla: PlanillaParaLeer,
+    catalogo: readonly ConceptoDeCalculo[],
+    soloEstas: string[] | null,
+  ): Promise<PersonaParaCalcular[]> {
+    const filas = await condicionesDelPeriodo(planilla, soloEstas);
     const ids = [...new Set(filas.map(({ trabajador }) => trabajador.id))];
     const novedades = await novedadesPorPersona(planilla, ids);
     const asignados = await asignadosPorCondicion(

@@ -253,6 +253,35 @@ Solo leí el código; no corrí pruebas ni cambié archivos. Rutas relativas a `
 
 **Rutas:** `POST /planilla/vacaciones/calcular` (solo muestra) y `POST /planilla/vacaciones`. La planilla usa la ruta existente con el tipo nuevo.
 
+### VAC-2a: lo visto en QA-11 (antes de publicar GOCE-1). HECHO (28-12-2026)
+
+| Paso | Qué | Estado |
+|---|---|---|
+| VAC-2a | Fallos 1, 2, 5 y 6 de `QA-11.md` (día de descanso del grupo, resto del séptimo y las dos constancias) | Hecho |
+
+**Decisiones al programar** (la del representante está en `QA-11.md`):
+
+- El ancla de un quincenal o mensual se guarda como `2024-01-01` más el día de descanso; con el mismo descanso no se
+  mueve. Una fecha ancla mandada para ellos se ignora.
+- La semana «ya usada» es un grupo con planilla calculada, aprobada o pagada, o con un goce vigente. La migración `0208`
+  solo corrige los demás.
+- El resto del séptimo sale del mismo motor, como una complementaria virtual de la ordinaria. La ordinaria rehecha resta
+  lo que ya pagó la planilla de vacaciones. La complementaria admite a quien le falta.
+- Controles: `septimo_por_recalcular` al aprobar, `septimo_ya_restado` al anular la de vacaciones y el aviso
+  `septimo_pagado_en_vacaciones` al anular la ordinaria.
+- La constancia de vacaciones dice «pago programado» hasta que conste un pago; la de liquidación separa lo gozado de años
+  ya cumplidos.
+- `planilla.septimo.dias_de_la_semana` pasa a ser pública, para que la pantalla del grupo diga qué días descansa.
+
+**Pendientes:**
+
+- La decisión (3), fecha de pago propuesta = último día hábil antes de salir: no estaba en los fallos de VAC-2a.
+- El salario diario del goce se calcula con la historia de cada momento. Con menos de un año de historia, el aviso, la
+  planilla de vacaciones y la ordinaria rehecha pueden usar diarios distintos y la cifra del aviso no ser exacta. No se
+  paga dos veces: cada una resta lo ya pagado.
+- `abogado-laboral-guatemala` confirma que el goce acredita para el séptimo.
+- Descanso distinto del cierre de la semana de pago (`dia_de_descanso`) y la pregunta de la hoja de alta.
+
 ### GOCE-2: papel, correcciones y avisos
 
 1. **Constancia** (CT 137): `GET /planilla/planillas/:id/constancias-de-vacaciones.pdf`.

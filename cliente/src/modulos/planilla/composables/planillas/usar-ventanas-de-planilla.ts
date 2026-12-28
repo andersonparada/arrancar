@@ -55,13 +55,17 @@ export function usarAprobacion(
 
 /** Anular una planilla aprobada: motivo y, si hace falta, otra fecha contable. */
 export function usarAnulacion(planilla: Ref<Planilla | null>, recargar: () => Promise<void>) {
+  const avisos = usarAvisos();
   const accion = usarAccionConVentana({
     cerrada: anulacionCerrada,
     validar: problemasDeAnulacion,
     enviar: (edicion) =>
       apiPlanillas.anular(planilla.value?.id ?? '', { motivo: edicion.motivo.trim(), fecha: edicion.fecha || null }),
     exito: (anulada) => `Planilla ${numeroDePlanilla(anulada)} anulada.`,
-    alTerminar: recargar,
+    alTerminar: (anulada) => {
+      mostrarAdvertencias(avisos, anulada.advertencias);
+      return recargar();
+    },
   });
   return { ...accion, abrir: () => accion.abrir({ ...anulacionCerrada(), abierta: true }) };
 }

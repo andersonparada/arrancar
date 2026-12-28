@@ -57,7 +57,7 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   embargosDelFiniquito: Pick<EmbargosDelFiniquito, 'anotarConsiderados'>;
   politicasDeEmbargos: Pick<PoliticasDeDescuentosDelFiniquito, 'alTerminarLaRelacion'>;
   /** Que un aguinaldo o un Bono 14 no se paguen dos veces (PL-20b). */
-  loPagado: Pick<ControlDeLoPagado, 'bloquearPersonas' | 'exigirAlDia' | 'exigirNadieLoResto'>;
+  loPagado: Pick<ControlDeLoPagado, 'bloquearPersonas' | 'exigirAlDia' | 'exigirNadieLoResto' | 'avisosAlAnular'>;
   prestacionesDeMas: Pick<PrestacionesDeMas, 'de'>;
   /** Las jornadas de cuadrilla que la planilla todavía no paga (PL-CU). */
   jornadas: JornadasAlAprobar;

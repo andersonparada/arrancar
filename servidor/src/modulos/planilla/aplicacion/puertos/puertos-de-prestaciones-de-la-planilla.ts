@@ -44,4 +44,10 @@ export interface PrestacionesDeLaPlanilla {
   recibosPropios(planillaId: string): Promise<Map<string, ReciboHistorico[]>>;
   /** Las planillas aprobadas después que restaron un pago de esta, sin limitar por alcance. */
   yaRestadosPorOtras(planillaId: string): Promise<PagoYaRestado[]>;
+  /** ¿Cambió lo pagado del séptimo desde que se calculó, por una planilla de vacaciones o para una de vacaciones? */
+  septimoCambiado(planillaId: string): Promise<boolean>;
+  /** El número de otra planilla vigente que restó el séptimo que esta de vacaciones pagó; `null` si ninguna. */
+  planillaQueRestoElSeptimo(planillaId: string): Promise<number | null>;
+  /** ¿Una planilla de vacaciones completó el séptimo de alguna semana de esta? */
+  septimoCompletadoEnVacaciones(planillaId: string): Promise<boolean>;
 }

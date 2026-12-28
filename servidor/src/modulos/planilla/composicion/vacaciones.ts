@@ -3,6 +3,12 @@ import {
   type DependenciasDelCalculadorDeVacaciones,
 } from '../aplicacion/calculador-de-vacaciones.js';
 import { GocesDelCalculo } from '../aplicacion/goces-del-calculo.js';
+import { SeptimosDelGoce } from '../aplicacion/septimos-del-goce.js';
+import { LectorDeConceptosDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-conceptos-de-calculo.drizzle.js';
+import { LectorDePersonasDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-personas-de-calculo.drizzle.js';
+import { RepositorioGruposDePagoDrizzle } from '../infraestructura/persistencia/repositorio-grupos-de-pago.drizzle.js';
+import { PoliticasDeLaPlanillaEnConfiguracion } from '../infraestructura/politicas-de-la-planilla-en-configuracion.js';
+import { armadorDeEntradas } from './armador-de-entradas.js';
 import { LectorDeAcumuladosDrizzle } from '../infraestructura/persistencia/lector-de-acumulados.drizzle.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { CalcularGoce } from '../aplicacion/casos-uso/vacaciones/calcular-goce.js';
@@ -35,15 +41,25 @@ function valoradorDelGoce() {
   });
 }
 
-type ComunDelCalculo = Omit<DependenciasDelCalculadorDeVacaciones, 'goces' | 'valorador' | 'acumulados'>;
+type ComunDelCalculo = Omit<DependenciasDelCalculadorDeVacaciones, 'goces' | 'valorador' | 'acumulados' | 'septimos'>;
+
+/** Lo que falta del séptimo de las semanas de un goce, con el mismo motor de la planilla. */
+function septimosDelGoce(comun: ComunDelCalculo, goces: ConsultasDeGocesDrizzle, delCalculo: GocesDelCalculo) {
+  const { grupos, conceptos, personas, armador, politicas } = comun;
+  const lectores = { grupos, conceptos, personas, armador, politicas };
+  return new SeptimosDelGoce({ ...lectores, ordinarias: goces, goces: delCalculo });
+}
 
 /** Lo que el cálculo de las planillas necesita de los goces: los días que la ordinaria salta y la planilla que los paga. */
 export function calculoDeGoces(comun: ComunDelCalculo) {
   const goces = new ConsultasDeGocesDrizzle();
   const valorador = valoradorDelGoce();
+  const delCalculo = new GocesDelCalculo({ goces, valorador });
+  const septimos = septimosDelGoce(comun, goces, delCalculo);
+  const acumulados = new LectorDeAcumuladosDrizzle();
   return {
-    goces: new GocesDelCalculo({ goces, valorador }),
-    vacaciones: new CalculadorDeVacaciones({ ...comun, goces, valorador, acumulados: new LectorDeAcumuladosDrizzle() }),
+    goces: delCalculo,
+    vacaciones: new CalculadorDeVacaciones({ ...comun, goces, valorador, acumulados, septimos }),
   };
 }
 
@@ -56,11 +72,21 @@ export function lectorDeConstanciaDeVacaciones(consultas: ConsultasDeConstancias
 }
 
 function preparadorDeGoce() {
+  const goces = new ConsultasDeGocesDrizzle();
+  const comun = {
+    grupos: new RepositorioGruposDePagoDrizzle(),
+    conceptos: new LectorDeConceptosDeCalculoDrizzle(),
+    personas: new LectorDePersonasDeCalculoDrizzle(),
+    armador: armadorDeEntradas(),
+    politicas: new PoliticasDeLaPlanillaEnConfiguracion(),
+  };
+  const delCalculo = new GocesDelCalculo({ goces, valorador: valoradorDelGoce() });
   return new PreparadorDeGoce({
+    septimos: septimosDelGoce(comun, goces, delCalculo),
     valorador: valoradorDelGoce(),
     politicasDeGoce: new PoliticasDeGoceEnConfiguracion(),
     calendario: calendarioDelGoce(),
-    goces: new ConsultasDeGocesDrizzle(),
+    goces,
   });
 }
 

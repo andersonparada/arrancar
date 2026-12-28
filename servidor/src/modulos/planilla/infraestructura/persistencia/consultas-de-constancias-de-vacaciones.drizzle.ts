@@ -1,4 +1,4 @@
-import { and, asc, eq, ne, type SQL } from 'drizzle-orm';
+import { and, asc, eq, ne, sql, type SQL } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type {
@@ -10,6 +10,8 @@ import type { ConsultasDeConstanciasDeVacaciones } from '../../aplicacion/puerto
 import { condiciones } from './condiciones.tablas.js';
 import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import { novedades } from './novedades.tablas.js';
+import { pagos } from './pagos.tablas.js';
+import { pagosDeRecibos } from './pagos-de-recibos.tablas.js';
 import { planillas } from './planillas.tablas.js';
 import { recibos } from './recibos.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
@@ -22,6 +24,7 @@ const COLUMNAS_DEL_RECIBO = {
   anio: planillas.anio,
   estado: planillas.estado,
   fechaDePago: planillas.fechaDePago,
+  pagadoEl: sql<string | null>`coalesce(${pagos.fechaDeEntrega}, ${pagos.fecha})::text`,
   nombre: terceros.nombreMostrar,
 };
 
@@ -43,6 +46,8 @@ async function recibosDeGoces(filtro: SQL): Promise<ReciboDelGoce[]> {
     .from(lineasDeRecibo)
     .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
     .innerJoin(planillas, eq(planillas.id, recibos.planillaId))
+    .leftJoin(pagosDeRecibos, and(eq(pagosDeRecibos.reciboId, recibos.id), eq(pagosDeRecibos.vigente, true)))
+    .leftJoin(pagos, eq(pagos.id, pagosDeRecibos.pagoId))
     .innerJoin(novedades, eq(novedades.id, lineasDeRecibo.novedadId))
     .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))
     .innerJoin(terceros, eq(terceros.id, trabajadores.terceroId))

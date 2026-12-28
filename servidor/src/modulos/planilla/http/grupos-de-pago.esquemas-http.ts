@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import {
-  fechaObligatoria,
+  fechaOpcional,
   idOpcional,
   opcionObligatoria,
   textoObligatorio,
@@ -11,7 +11,13 @@ export const esquemaGrupoDePago = z.object({
   codigo: textoObligatorio(12),
   nombre: textoObligatorio(80),
   periodicidad: opcionObligatoria(['mensual', 'quincenal', 'catorcenal', 'semanal']),
-  fechaAncla: fechaObligatoria(),
+  /** Solo quincenales y mensuales (0 es domingo, que es lo que vale si falta). */
+  diaDeDescanso: z.preprocess(
+    (valor) => (valor === '' || valor === null ? undefined : valor),
+    z.coerce.number().int().min(0).max(6).optional(),
+  ),
+  /** Solo semanales y catorcenales: el primer día de un período de pago. */
+  fechaAncla: fechaOpcional(),
   localidadId: idOpcional(),
   activo: z.boolean().default(true),
 });

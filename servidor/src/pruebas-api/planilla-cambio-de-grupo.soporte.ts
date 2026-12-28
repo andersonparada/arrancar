@@ -29,14 +29,14 @@ export async function pedir({ cuenta }: PruebaDeCambioDeGrupo, ruta: string, dat
 /** Una persona con jornal de Q150 en el grupo semanal (o quincenal) de un escenario nuevo. */
 async function personaEnGrupo(
   prueba: PruebaDeCambioDeGrupo,
-  { puestoId, codigo, fechaAncla = '2026-01-05' }: { puestoId: string; codigo?: string; fechaAncla?: string },
+  { puestoId, codigo, diaDeDescanso }: { puestoId: string; codigo?: string; diaDeDescanso?: number | undefined },
 ): Promise<EscenarioDePlanilla> {
   const grupo = codigo
     ? await pedir(prueba, '/api/planilla/grupos-de-pago', {
         codigo,
         nombre: `Grupo ${codigo}`,
         periodicidad: 'quincenal',
-        fechaAncla,
+        diaDeDescanso,
         localidadId: null,
         activo: true,
       })
@@ -48,19 +48,19 @@ async function personaEnGrupo(
 
 /**
  * Una persona con jornal de Q150 en un grupo semanal que pasa en `desde` a otro grupo, semanal o, si se pide,
- * quincenal (con la fecha ancla que se diga).
+ * quincenal (con el día de descanso que se diga).
  */
 export async function personaQueCambiaDeGrupo(
   prueba: PruebaDeCambioDeGrupo,
-  opciones: { desde: string; numero: number; segundoEsQuincenal?: boolean; anclaDelSegundo?: string },
+  opciones: { desde: string; numero: number; segundoEsQuincenal?: boolean; descansoDelSegundo?: number },
 ) {
-  const { desde, numero, segundoEsQuincenal, anclaDelSegundo } = opciones;
+  const { desde, numero, segundoEsQuincenal, descansoDelSegundo } = opciones;
   const puesto = await pedir(prueba, '/api/planilla/puestos', datosDePuesto(numero, { salarioBase: '150' }));
   const puestoId: string = puesto.id;
   const origen = await personaEnGrupo(prueba, { puestoId });
   const otro = await personaEnGrupo(prueba, {
     puestoId,
-    ...(segundoEsQuincenal && { codigo: `QUI-${numero}`, fechaAncla: anclaDelSegundo }),
+    ...(segundoEsQuincenal && { codigo: `QUI-${numero}`, diaDeDescanso: descansoDelSegundo }),
   });
   const nueva = altaDeTrabajador(otro, { condicion: { puestoId } }).condicion;
   await pedir(prueba, `/api/planilla/trabajadores/${origen.trabajadorId}/condiciones`, {

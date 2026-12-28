@@ -7,4 +7,6 @@ export interface ConsultasGruposDePago {
   obtener(grupoDePagoId: string): Promise<GrupoDePagoDto>;
   /** ¿Alguna condición del grupo es de una localidad distinta de la dada? */
   hayCondicionesDeOtraLocalidad(grupoDePagoId: string, localidadId: string): Promise<boolean>;
+  /** ¿Tiene planillas calculadas, aprobadas o pagadas, o goces vigentes? Con ellos su semana no se mueve. */
+  semanaYaUsada(grupoDePagoId: string): Promise<boolean>;
 }

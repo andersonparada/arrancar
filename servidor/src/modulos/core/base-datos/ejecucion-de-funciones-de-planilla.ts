@@ -142,6 +142,12 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.pagos_de_retencion_sin_efectivo(date,date)',
   'planilla.frenado_mientras_estaba_pedida(uuid)',
   'planilla.trabajo_para_repartir(uuid[],date,date,uuid[])',
+  'planilla.grupo_con_semana_ya_usada(uuid)',
+  'planilla.ordinarias_antes_del_goce(uuid,date,date,timestamp with time zone)',
+  'planilla.con_septimo_por_completar(uuid,date,date,uuid)',
+  'planilla.septimo_cambiado_desde_el_calculo(uuid)',
+  'planilla.planilla_que_resto_el_septimo(uuid)',
+  'planilla.septimo_completado_en_vacaciones(uuid)',
 ];
 
 export const INTERNAS_DE_PLANILLA: readonly string[] = [

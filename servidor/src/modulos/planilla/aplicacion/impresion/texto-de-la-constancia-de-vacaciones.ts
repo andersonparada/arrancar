@@ -26,9 +26,13 @@ const conSuDia = (dia: string): string => `${DIAS[new Date(`${dia}T00:00:00Z`).g
 function elPago({ pago, planilla }: ConstanciaDeVacaciones): string {
   if (pago === 'con_su_sueldo') return 'Se pagan con su sueldo de esos días.';
   if (pago === 'ya_pagado') return 'Estas vacaciones ya estaban pagadas.';
-  if (planilla === null || esProyectoDeImpreso(planilla.estado)) return 'Se pagan antes de salir, aparte de su sueldo.';
-  const numero = numeroConAnio(planilla.numero, planilla.anio, '/');
-  return `En la planilla de vacaciones ${numero}, con fecha de pago ${fecha(planilla.fechaDePago)}.`;
+  if (planilla === null || esProyectoDeImpreso(planilla.estado)) {
+    return 'Se pagan aparte de su sueldo, en una planilla de vacaciones.';
+  }
+  const enLaPlanilla = `En la planilla de vacaciones ${numeroConAnio(planilla.numero, planilla.anio, '/')}`;
+  // Solo se afirma un pago que consta; la fecha de la planilla es la programada.
+  if (planilla.pagadoEl !== null) return `${enLaPlanilla}. Se pagó el ${fecha(planilla.pagadoEl)}.`;
+  return `${enLaPlanilla}, con pago programado para el ${fecha(planilla.fechaDePago)}.`;
 }
 
 /** Lo que dice la constancia que firma la persona (CT art. 137), en palabras de todos los días. */

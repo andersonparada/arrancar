@@ -56,7 +56,7 @@ const usuarioId = accesos.usuarioId;
       <li v-for="registro in registros" :key="registro.id">
         <TarjetaDeRegistro
           :titulo="String(registro.codigo)"
-          :detalles="detallesDeGrupoDePago(registro, lista.nombresDeLocalidades.value)"
+          :detalles="detallesDeGrupoDePago(registro, lista.nombresDeLocalidades.value, lista.diasDeLaSemana)"
           permiso="planilla.grupos-de-pago.editar"
           permiso-eliminar="planilla.grupos-de-pago.eliminar"
           eliminable
@@ -73,6 +73,7 @@ const usuarioId = accesos.usuarioId;
       :enviando="enviando"
       :localidades="lista.localidades.value"
       :puede-elegir-localidad="lista.puedeVerLocalidades"
+      :dias-de-la-semana="lista.diasDeLaSemana"
       @cerrar="edicion.abierta = false"
       @guardar="guardar"
     />

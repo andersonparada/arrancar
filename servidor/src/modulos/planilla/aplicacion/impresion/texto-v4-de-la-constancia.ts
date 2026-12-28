@@ -53,8 +53,15 @@ function elValorPorDia(computo: ComputoDeFiniquitoDto): string {
   return daExacto ? porDia : `${porDia} (el valor por día se muestra redondeado al centavo)`;
 }
 
+/** Lo pendiente de antes y, si hubo, lo que ya gozó de esos años: sin decirlo parecería que no ha gozado nada. */
+function deAniosAnteriores({ diasGozadosDeAniosCumplidos: gozados, diasPendientesIniciales }: ComputoDeFiniquitoDto) {
+  const pendientes = dias(diasPendientesIniciales);
+  if (!gozados) return ` y de años anteriores tiene pendientes ${pendientes}`;
+  return `; de años ya cumplidos ya gozó ${dias(gozados)} y tiene pendientes ${pendientes}`;
+}
+
 function deLasVacaciones(computo: ComputoDeFiniquitoDto): string {
-  const derecho = `Por ese tiempo le tocan ${dias(computo.diasDeDerecho)} de vacaciones; de este año de servicio ya gozó ${dias(computo.diasGozados)} y de años anteriores tiene pendientes ${dias(computo.diasPendientesIniciales)}.`;
+  const derecho = `Por ese tiempo le tocan ${dias(computo.diasDeDerecho)} de vacaciones; de este año de servicio ya gozó ${dias(computo.diasGozados)}${deAniosAnteriores(computo)}.`;
   if (computo.diasPagados === null) return derecho;
   return `${derecho} Se le pagan ${dias(computo.diasPagados)} a ${elValorPorDia(computo)}.`;
 }

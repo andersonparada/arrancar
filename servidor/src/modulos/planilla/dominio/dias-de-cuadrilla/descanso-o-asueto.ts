@@ -1,5 +1,4 @@
-import { inicioDeLaSemana } from '../calculo/calendario-de-calculo.js';
-import { sumarDias } from '../periodos-de-planilla.js';
+import { finDeLaSemana, inicioDeLaSemana } from '../calculo/calendario-de-calculo.js';
 import { MEDIO } from './partes-del-dia.js';
 
 export type DescansoDelDia = 'no' | 'si' | 'mas_de_medio_dia';
@@ -22,7 +21,7 @@ export interface SemanaDeLaPersona {
  * sigue a seis trabajados. Mientras el abogado no diga cuál es el descanso cuando rota, vale cualquiera de los dos.
  */
 export function descansoDelDia({ fecha, fechaAncla, asuetos, diasTrabajados }: SemanaDeLaPersona): DescansoDelDia {
-  const ultimoDeLaSemana = sumarDias(inicioDeLaSemana(fecha, fechaAncla), 6);
+  const ultimoDeLaSemana = finDeLaSemana(inicioDeLaSemana(fecha, fechaAncla));
   if (fecha === ultimoDeLaSemana || diasTrabajados >= DIAS_ANTES_DEL_DESCANSO) return 'si';
   const delDia = asuetos.filter((asueto) => asueto.fecha === fecha);
   if (delDia.some(({ medioDia }) => !medioDia)) return 'si';
