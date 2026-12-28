@@ -15,6 +15,10 @@ export interface RepositorioMovimientosDeLote {
   delLote(loteId: string): Promise<MovimientoDeLote[]>;
   buscar(movimientoId: string): Promise<MovimientoDeLote | null>;
   porClave(claveDeCaptura: string): Promise<MovimientoGuardado[]>;
+  /** Los vigentes de un parto: el nacimiento de la camada y los pasos de su destete. */
+  delParto(partoId: string): Promise<MovimientoDeLote[]>;
+  /** La madre de cada parto que aparece en el libro del lote; faltan las de cerdas de una finca que no se ve. */
+  madresDelLibro(loteId: string): Promise<Map<string, string>>;
   /** La salida y la entrada de un paso de cabezas. */
   delPar(parId: string): Promise<MovimientoDeLote[]>;
   deLaBaja(bajaId: string): Promise<MovimientoDeLote | null>;

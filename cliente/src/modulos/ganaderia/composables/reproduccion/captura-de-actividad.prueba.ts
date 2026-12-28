@@ -44,6 +44,14 @@ describe('qué actividades ve cada usuario', () => {
 });
 
 describe('qué se envía por cada animal de la manga', () => {
+  it('servicios: el error nombra al padre según la especie del animal elegido', () => {
+    const edicion = { ...edicionDeActividadNueva(), toroId: 't', toroExterno: 'Pajilla 7' };
+    const de = (especie?: 'porcino') =>
+      envioDeLaActividad('servicios', edicion, { ...contexto, animal: { ...animal, especie } });
+    expect(de('porcino')).toHaveProperty('errores.toroExterno', expect.stringContaining('verraco'));
+    expect(de()).toHaveProperty('errores.toroExterno', expect.stringContaining('toro'));
+  });
+
   it('servicios: usa la fecha de la manga, la jornada y el responsable', () => {
     const edicion = { ...edicionDeActividadNueva(), tipoDeServicio: 'inseminacion' as const, toroExterno: 'Pajilla 7' };
     expect(envioDeLaActividad('servicios', edicion, contexto)).toEqual({

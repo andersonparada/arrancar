@@ -10,6 +10,7 @@ import { MovimientoDeLote } from '../../dominio/movimiento-de-lote.js';
 import { bajas } from './bajas.tablas.js';
 import { lotes } from './lotes.tablas.js';
 import { movimientosDeLote as tabla } from './movimientos-de-lote.tablas.js';
+import { partos } from './partos.tablas.js';
 
 type Fila = typeof tabla.$inferSelect;
 
@@ -57,6 +58,24 @@ export class RepositorioMovimientosDeLoteDrizzle implements RepositorioMovimient
       .where(eq(tabla.claveDeCaptura, claveDeCaptura))
       .orderBy(asc(tabla.renglon));
     return filas.map((fila) => ({ movimiento: aEntidad(fila), registradoPor: fila.creadoPor }));
+  }
+
+  async delParto(partoId: string): Promise<MovimientoDeLote[]> {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(tabla)
+      .where(and(eq(tabla.partoId, partoId), eq(tabla.estado, 'vigente')))
+      .orderBy(asc(tabla.renglon), asc(tabla.id));
+    return filas.map(aEntidad);
+  }
+
+  async madresDelLibro(loteId: string): Promise<Map<string, string>> {
+    const filas = await transaccionEnCurso()
+      .selectDistinct({ partoId: partos.id, madreId: partos.madreId })
+      .from(tabla)
+      .innerJoin(partos, eq(partos.id, tabla.partoId))
+      .where(eq(tabla.loteId, loteId));
+    return new Map(filas.map((fila) => [fila.partoId, fila.madreId]));
   }
 
   async delPar(parId: string): Promise<MovimientoDeLote[]> {

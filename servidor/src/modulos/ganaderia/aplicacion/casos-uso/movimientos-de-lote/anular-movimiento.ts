@@ -21,7 +21,7 @@ export class AnularMovimientoDeLote {
   /**
    * Anula una entrada, una muerte o un paso de cabezas (sus dos filas) y deja en la auditoría cada fila como estaba.
    * @throws RecursoNoEncontrado si no existe o es de una finca que el operador no ve.
-   * @throws MovimientoDeUnDocumento si es de una compra, venta, baja o traslado.
+   * @throws MovimientoDeUnDocumento si es de una compra, venta, baja, traslado, parto o destete de camada.
    * @throws SaldoDeLoteInsuficiente o AnteriorAUnTraslado diciendo qué anular antes.
    * @throws AnulacionSinRetiro si las cabezas volverían sin lo que se les aplicó en el lote que las recibió.
    * @throws LoteFueraDeLaVista si la otra fila del paso es de un lote de una finca que el operador no ve.
@@ -46,7 +46,9 @@ export class AnularMovimientoDeLote {
   private async movimiento(movimientoId: string): Promise<MovimientoDeLote> {
     const movimiento = await this.dependencias.movimientos.buscar(movimientoId);
     if (!movimiento) throw new RecursoNoEncontrado('La anotación');
-    const { compraId, bajaId, trasladoId } = movimiento.instantanea();
+    const { compraId, bajaId, trasladoId, partoId } = movimiento.instantanea();
+    if (partoId !== null)
+      throw new MovimientoDeUnDocumento('Esas cabezas son de una camada: anúlelo en la ficha de la cerda.');
     if (compraId !== null || bajaId !== null || trasladoId !== null)
       throw new MovimientoDeUnDocumento('Esas cabezas son de una compra, venta, baja o traslado: anúlelo allí.');
     return movimiento;

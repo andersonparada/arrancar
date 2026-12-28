@@ -779,3 +779,32 @@ Si se vende más de lo recogido: **avisar, no bloquear**, y listarlo. Suele ser 
 **Ninguna frena H ni C.** Sí frenan GA-2: V-E10, el acta de perecederos y el método de valuación.
 
 **Fuentes:** [1] [Ley del IVA art. 7](https://vescco.tax/leyes-tributarias/iva-guatemala/articulo-7-de-las-exenciones-generales/) · [2] [Prensa Libre, Decreto 31-2024](https://www.prensalibre.com/economia/decreto-31-2024-lo-que-necesita-saber-sobre-las-normativas-tributarias-para-el-sector-agropecuario-en-guatemala-a-partir-de-abril-2025/) · [3] [Consortium Legal](https://consortiumlegal.com/2024/12/19/decreto-31-2024-ley-para-la-integracion-del-sector-productivo-primario-y-agropecuario-en-guatemala/) · [4] [art. 3](https://vescco.tax/leyes-tributarias/iva-guatemala/articulo-3-hecho-generador/) · [5] [art. 13](https://vescco.tax/leyes-tributarias/iva-guatemala/articulo-13-otros-casos/) · [6] [Autoconsumo, Vesco](https://vescco.tax/blog/pago-del-iva-por-autoconsumo-de-bienes-y-auto-prestacion-de-servicios/) · [7] [Decreto 10-2012 art. 21](https://notarioguatemala.com/leyes/ley-de-actualizacion-tributaria/articulo-21/) · [8] [art. 41](https://notarioguatemala.com/leyes/ley-de-actualizacion-tributaria/articulo-41/) · [9] [NIC 41](https://www.ifrs.org/content/dam/ifrs/publications/html-standards/english/2026/issued/ias41.html) · [10] [IASB, módulo 34](https://www.ifrs.org/content/dam/ifrs/supporting-implementation/smes/2026-modules/module-34.pdf)
+
+## 12. Consultas del 2026-12-28, antes de programar C1 y C2
+
+Corrigen el plan donde difieran.
+
+### Arquitecto de datos
+- C1, C2 y C3 se programan ya: no dependen de H3 a H6. «Aplastado» en un toque va en la pantalla actual «Muertes del día».
+- El orden «C con H ya publicada» (§9) queda sin efecto (`FINCA-GANADO.md`): C se publica sola; los permisos
+  `registros-diarios.*` siguen en preparación.
+- Las migraciones del plan se corrieron: **`0037` es C1 y `0038` es C2**; C3 no tiene. H3 y H6 pasan a `0039` y `0040`.
+- Al extraer `anotar-paso.ts` se conservan `retiroDelPaso`, los retiros heredados (carne y huevos) y la revisión de lotes
+  compatibles. Anular un movimiento rechaza el que tenga `parto_id`. El movimiento devuelve `partoId` y `madreId`.
+- Anular el parto bloquea el parto (`for update`). Un macho o hembra de cerdo sigue sin destete por animal.
+- `0037`: `partos.lote_de_crias_id` (FK compuesta, índice parcial, solo con vivos); en el libro, `parto_id` solo en
+  nacimiento y pasos, con un solo nacimiento vigente por parto.
+- `0038`: `destetes_de_camada` con RLS por empresa y por la finca de la cerda, sin `delete` y con solo la anulación
+  actualizable; la llave al parto lleva la madre.
+- Una camada de solo momias se anota como aborto.
+
+### Ganadero («correcto con ajustes; C2 puede empezar»)
+- «Por destetar» sale desde los días configurados hasta el mayor entre 60 y esos días más 30, inclusive (21 o 28: hasta
+  60; 42: hasta 72; 60: hasta 90). Salir de la lista no cierra nada: el destete se anota tarde con su fecha real. Un parto
+  nuevo saca la camada anterior.
+- Captura mínima: nacidos vivos al parir y destetados al destetar; lo demás en «Más»; el peso nunca es obligatorio.
+- Sin lechones que destetar hay dos opciones, «Murieron todos» y «Ya los vendí o los pasé», guardadas en el destete; en la
+  segunda los destetados quedan sin dato.
+- Recomienda 28 días de destete inicial para cerdos (hoy 21): lo decide el representante del usuario.
+
+**C1 y C2 hechos (2026-12-28):** ver «GAN-C-s hecho» en `docs/modulos/diseno-ganaderia.md`. C3 (las pantallas) también: «GAN-C-t hecho», allí mismo.

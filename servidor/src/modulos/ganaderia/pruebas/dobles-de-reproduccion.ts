@@ -52,6 +52,12 @@ export class ServiciosEnMemoria implements RepositorioServicios, ConsultasDeServ
     return this.registros.get(id.valor)?.servicio ?? null;
   }
 
+  async fechasDeLaHembra(hembraId: string): Promise<string[]> {
+    return this.todos()
+      .filter((s) => s.hembraId === hembraId)
+      .map((s) => s.fecha);
+  }
+
   async buscarPorClave(clave: string): Promise<ServicioGuardado | null> {
     return [...this.registros.values()].find((g) => g.servicio.instantanea().claveDeCaptura === clave) ?? null;
   }
@@ -156,6 +162,8 @@ export class PartosEnMemoria implements RepositorioPartos, ConsultasDePartos {
   criasPorParto = new Map<string, string[]>();
   readonly lactanciasGuardadas: Lactancia[] = [];
   registradoPor: string | null = null;
+
+  async bloquear(): Promise<void> {}
 
   async buscar(id: PartoId): Promise<Parto | null> {
     return this.registros.get(id.valor) ?? null;

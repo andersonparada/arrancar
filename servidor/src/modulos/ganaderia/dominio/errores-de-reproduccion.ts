@@ -59,3 +59,23 @@ export class PartoConCriasConHistoria extends ReglaDeNegocioInfringida {
 export class DesteteNoCorresponde extends ReglaDeNegocioInfringida {
   readonly codigo = 'destete_no_corresponde';
 }
+
+/** Ya hay un servicio a pocos días: hay que confirmar que es otro celo. */
+export class MismoCelo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'mismo_celo';
+}
+
+/** La especie pare camada: el parto se anota como camada, no cría por cría. */
+export class EspecieConCamada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'especie_con_camada';
+}
+
+/** La camada ya tiene su destete: no se desteta otra vez ni se anula el parto sin anular antes el destete. */
+export class CamadaDestetada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'camada_destetada';
+}
+
+/** Un dato de la camada (lote, peso, especie de la madre) no cumple sus reglas. */
+export class CamadaInvalida extends DatoInvalido {
+  readonly codigo = 'camada_invalida';
+}

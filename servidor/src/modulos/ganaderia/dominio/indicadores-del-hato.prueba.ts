@@ -33,6 +33,14 @@ const parto = { fecha: '2026-03-01', tipo: 'normal' as const, criasVivas: 1, loc
 const enDias = (dias: number) => [{ localidadId: 'f1', dias }];
 
 describe('armarIndicadoresDelHato', () => {
+  it('deja fuera a las cerdas, que se miden por camada', () => {
+    const resultado = armarIndicadoresDelHato(
+      anual([hembra('a'), hembra('p', { especie: 'porcino', categoria: 'cerda' })]),
+    );
+
+    expect(resultado.porEspecie.map((e) => e.especie)).toEqual(['bovino']);
+  });
+
   it('la natalidad es de los partos con cría viva sobre los vientres promedio, y los abortos no cuentan como cría', () => {
     const resultado = armarIndicadoresDelHato(
       anual([
@@ -122,12 +130,6 @@ describe('armarIndicadoresDelHato', () => {
     const [ovinos] = armarIndicadoresDelHato(anual([oveja, borrega])).porEspecie;
 
     expect(ovinos).toMatchObject({ especie: 'ovino', vientres: 1, rotuloDeNatalidad: 'Parición con cría viva' });
-  });
-
-  it('las especies que no son bovinas se rotulan como crías vivas por vientre', () => {
-    const cerda = hembra('a', { especie: 'porcino', categoria: 'vaca' });
-
-    expect(armarIndicadoresDelHato(anual([cerda])).porEspecie[0]?.rotuloDeNatalidad).toBe('Crías vivas por vientre');
   });
 
   describe('por finca: cada dato se atribuye a la finca donde estaba la hembra', () => {

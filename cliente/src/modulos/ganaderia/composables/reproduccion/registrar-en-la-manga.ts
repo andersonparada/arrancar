@@ -2,6 +2,7 @@ import { apiAnimales } from '../../servicios/animales.api';
 import { apiReproduccion } from '../../servicios/reproduccion.api';
 import type { EdicionDeActividad, EnvioDeActividad } from './captura-de-actividad';
 import { resumenDelEnvio } from './captura-de-actividad';
+import { enviarServicio, MENSAJE_DE_MISMO_CELO } from './envio-de-servicio';
 import { hechoDelDiagnostico, hechoDelServicio, type HechoDeLaManga } from './usar-hechos-de-la-manga';
 
 /** Lo que sigue escrito para el próximo animal (el tipo, el toro, el método) y lo que se borra (resultado, días, peso, arete). */
@@ -20,7 +21,9 @@ export async function registrar(
   mostrarPeso: (kilos: number) => string,
 ): Promise<HechoDeLaManga> {
   if (envio.actividad === 'servicios') {
-    return hechoDelServicio((await apiReproduccion.registrarServicio(envio.datos)).servicio, rotulo);
+    const registrado = await enviarServicio(envio.datos);
+    if (!registrado) throw new Error(MENSAJE_DE_MISMO_CELO);
+    return hechoDelServicio(registrado.servicio, rotulo);
   }
   if (envio.actividad === 'palpacion') {
     return hechoDelDiagnostico((await apiReproduccion.registrarDiagnostico(envio.datos)).diagnostico, rotulo);

@@ -3,7 +3,10 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import type { ReproduccionControlador } from './reproduccion.controlador.js';
 import {
   esquemaAnulacionDeParto,
+  esquemaCamada,
   esquemaDestete,
+  esquemaDesteteDeCamada,
+  esquemaParamsDesteteDeCamada,
   esquemaDiagnostico,
   esquemaFiltroDeEventosDeReproduccion,
   esquemaFiltroDePartos,
@@ -22,6 +25,8 @@ const etiquetas = ['Ganadería'];
 const SERVICIOS = '/ganaderia/servicios';
 const DIAGNOSTICOS = '/ganaderia/diagnosticos';
 const PARTOS = '/ganaderia/partos';
+const CAMADAS = '/ganaderia/camadas';
+const DESTETES = '/ganaderia/camadas/destetes';
 const PENDIENTES = '/ganaderia/reproduccion/pendientes';
 const ANIMAL = '/ganaderia/animales/:animalId';
 
@@ -78,7 +83,22 @@ function rutasDeRegistro(app: Aplicacion, controlador: ReproduccionControlador) 
     preHandler: crear(),
     handler: controlador.registrarParto,
   });
+  rutasDeCamada(app, controlador);
   rutasDeCicloDeLaHembra(app, controlador);
+}
+
+/** En las especies de camada (cerdas), el parto y el destete son de la camada entera. */
+function rutasDeCamada(app: Aplicacion, controlador: ReproduccionControlador) {
+  app.post(CAMADAS, {
+    schema: { tags: etiquetas, body: esquemaCamada },
+    preHandler: crear(),
+    handler: controlador.registrarCamada,
+  });
+  app.post(DESTETES, {
+    schema: { tags: etiquetas, body: esquemaDesteteDeCamada },
+    preHandler: crear(),
+    handler: controlador.destetarCamada,
+  });
 }
 
 function rutasDeCicloDeLaHembra(app: Aplicacion, controlador: ReproduccionControlador) {
@@ -94,7 +114,22 @@ function rutasDeCicloDeLaHembra(app: Aplicacion, controlador: ReproduccionContro
   });
 }
 
-/** Eliminar un servicio o un diagnóstico es `.eliminar`; anular un parto, `.anular`. */
+/** Anular un parto o un destete de camada es `.anular`. */
+function rutasDeAnulacion(app: Aplicacion, controlador: ReproduccionControlador) {
+  const anular = () => proteger({ permiso: 'ganaderia.reproduccion.anular' });
+  app.post(`${PARTOS}/:partoId/anulacion`, {
+    schema: { tags: etiquetas, params: esquemaParamsParto, body: esquemaAnulacionDeParto },
+    preHandler: anular(),
+    handler: controlador.anularParto,
+  });
+  app.post(`${DESTETES}/:desteteId/anulacion`, {
+    schema: { tags: etiquetas, params: esquemaParamsDesteteDeCamada, body: esquemaAnulacionDeParto },
+    preHandler: anular(),
+    handler: controlador.anularDesteteDeCamada,
+  });
+}
+
+/** Eliminar un servicio o un diagnóstico es `.eliminar`. */
 function rutasDeBaja(app: Aplicacion, controlador: ReproduccionControlador) {
   const eliminar = () => proteger({ permiso: 'ganaderia.reproduccion.eliminar' });
   app.delete(`${SERVICIOS}/:servicioId`, {
@@ -107,11 +142,6 @@ function rutasDeBaja(app: Aplicacion, controlador: ReproduccionControlador) {
     preHandler: eliminar(),
     handler: controlador.eliminarDiagnostico,
   });
-  app.post(`${PARTOS}/:partoId/anulacion`, {
-    schema: { tags: etiquetas, params: esquemaParamsParto, body: esquemaAnulacionDeParto },
-    preHandler: proteger({ permiso: 'ganaderia.reproduccion.anular' }),
-    handler: controlador.anularParto,
-  });
 }
 
 export function rutasReproduccion(controlador: ReproduccionControlador): FastifyPluginAsyncZod {
@@ -119,5 +149,6 @@ export function rutasReproduccion(controlador: ReproduccionControlador): Fastify
     rutasDeLectura(app, controlador);
     rutasDeRegistro(app, controlador);
     rutasDeBaja(app, controlador);
+    rutasDeAnulacion(app, controlador);
   };
 }

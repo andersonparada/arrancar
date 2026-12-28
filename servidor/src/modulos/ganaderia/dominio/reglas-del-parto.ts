@@ -27,11 +27,13 @@ function exigirConteos(datos: DatosParaRevisarDelParto): void {
     throw new PartoInvalido(`Las crías van de 0 a ${MAXIMO_DE_LA_BASE}, en números enteros.`);
 }
 
-function exigirCoherenciaDelTipo({ tipo, criasVivas, criasMuertas }: DatosParaRevisarDelParto): void {
+function exigirCoherenciaDelTipo(datos: DatosParaRevisarDelParto): void {
+  const { tipo, criasVivas, criasMuertas, criasMomificadas } = datos;
   const sinVivas = tipo === 'aborto' || tipo === 'nacido_muerto';
   if (sinVivas && criasVivas > 0) throw new PartoInvalido('Un aborto o un nacido muerto no tiene crías vivas.');
-  if (tipo !== 'aborto' && criasVivas + criasMuertas < 1)
-    throw new PartoInvalido('El parto debe tener al menos una cría, viva o muerta.');
+  if (tipo === 'aborto' || criasVivas + criasMuertas >= 1) return;
+  if (criasMomificadas > 0) throw new PartoInvalido('Si solo salieron momias, anótelo como aborto.');
+  throw new PartoInvalido('El parto debe tener al menos una cría, viva o muerta.');
 }
 
 /**

@@ -13,6 +13,7 @@ const hembra = (cambios: Partial<HembraConEventos> = {}): HembraConEventos => ({
   diagnosticos: [],
   partos: [],
   lactancias: [],
+  destetes: [],
   ...cambios,
 });
 

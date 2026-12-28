@@ -1,32 +1,24 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { RecursoDuplicado } from '../../../../core/compartido/aplicacion/errores.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import { ServicioNoCorresponde } from '../../../dominio/errores-de-reproduccion.js';
-import { parametroDeEspecie } from '../../../dominio/parametros-de-especie.js';
+import { EspecieConCamada } from '../../../dominio/errores-de-reproduccion.js';
+import { pareCamada } from '../../../dominio/especies.js';
 import { Parto } from '../../../dominio/parto.js';
-import { cuentaComoParto, partoMuyCercano } from '../../../dominio/reglas-del-parto.js';
-import { proponerCategoria } from '../../../dominio/categoria-propuesta.js';
 import type { Animal } from '../../../dominio/animal.js';
 import { ClaveDeCapturaReutilizada } from '../../errores-de-pesajes.js';
-import type {
-  AvisoDeParto,
-  CriaDelPartoDto,
-  PartoRegistradoDto,
-  SolicitudDeParto,
-} from '../../dto/reproduccion.dto.js';
-import type { PartoVigente } from '../../puertos/repositorio-de-reproduccion.js';
-import { umbralesDeLaEspecie } from '../animales/referencias-del-animal.js';
+import type { CriaDelPartoDto, PartoRegistradoDto, SolicitudDeParto } from '../../dto/reproduccion.dto.js';
 import { CriadorDeAnimales, type PartoParaCriar } from './crias-del-parto.js';
 import { animalExistente } from '../animales/dependencias-de-animales.js';
-import { servicioExistente, type DependenciasDelHato } from './dependencias-de-reproduccion.js';
+import type { DependenciasDelHato } from './dependencias-de-reproduccion.js';
+import {
+  categoriaPropuestaDeLaMadre,
+  revisarContraLosPartosPrevios,
+  servicioDelParto,
+} from './reglas-compartidas-del-parto.js';
 import { especieDeLasCrias } from './especie-de-las-crias.js';
 import { abrirLactanciaDelParto } from './lactancia-del-parto.js';
 import { idDelReintento, prepararEventoDeHembra } from './preparar-evento-de-hembra.js';
 
-/** La hembra ya tiene un parto vigente ese día (HTTP 409). */
-export class PartoYaRegistrado extends RecursoDuplicado {
-  override readonly codigo: string = 'parto_ya_registrado';
-}
+export { PartoYaRegistrado } from './reglas-compartidas-del-parto.js';
 
 interface ConsecuenciasDelParto {
   madre: Animal;
@@ -50,6 +42,7 @@ export class RegistrarParto {
    * @throws RecursoNoEncontrado si la madre o el servicio no existen o el operador no los ve.
    * @throws PartoInvalido, CriasPorPartoFueraDeRango, ServicioNoCorresponde, FechaFutura, EventoFueraDeLaVida,
    *   EventoSoloParaHembras, EspecieSinReproduccion o AnimalDadoDeBaja si no cumple las reglas.
+   * @throws EspecieConCamada si es una cerda (se anota con `RegistrarCamada`).
    * @throws PeriodoCerradoEnGanaderia si la fecha del parto cae dentro del cierre de Ganadería.
    * @throws PartoYaRegistrado si la hembra ya tiene un parto vigente ese día.
    * @throws ClaveDeCapturaReutilizada si la clave ya creó otro parto.
@@ -63,6 +56,8 @@ export class RegistrarParto {
     const { partos, consultasDePartos, animales, hato } = this.dependencias;
     const { madreId, fecha } = solicitud;
     const madreVista = await animalExistente(animales, madreId);
+    if (pareCamada(madreVista.instantanea().especie))
+      throw new EspecieConCamada('Las cerdas paren camadas: anote cuántos nacieron y en qué lote quedan.');
     const previo = await this.reintento(operador, solicitud);
     if (previo) return this.repetir(operador, { madre: madreVista, partoId: previo });
     await hato.cierre.exigirAbierto(fecha);
@@ -73,7 +68,7 @@ export class RegistrarParto {
     const delParto = { madre, servicioId, hayCrias: crias.length > 0 };
     const especie = await especieDeLasCrias(this.dependencias, operador, delParto);
     const parto = this.armarParto(operador, madre, solicitud);
-    const avisos = await this.revisarContraLosPartosPrevios(operador, madre, solicitud);
+    const avisos = await revisarContraLosPartosPrevios(this.dependencias, operador, { madre, ...solicitud });
     if (!(await partos.agregar(parto))) return this.alChocar(operador, { madre, solicitud });
     const consecuencias = await this.crearConsecuencias(operador, { madre, parto, padre, especie, solicitud });
     const dto = await consultasDePartos.obtener(parto.id.valor);
@@ -115,9 +110,9 @@ export class RegistrarParto {
       crias.push({ id, arete, nombre, sexo, categoria });
     }
     const lactanciaAbierta = (await lactancias.vigenteDe(madre.id.valor))?.partoId === partoId;
-    const categoriaPropuestaDeLaMadre = await this.categoriaPropuestaDeLaMadre(operador, madre);
+    const propuesta = await categoriaPropuestaDeLaMadre(this.dependencias, operador, madre);
     const parto = await consultasDePartos.obtener(partoId);
-    return { parto, crias, lactanciaAbierta, categoriaPropuestaDeLaMadre, avisos: [], repetido: true };
+    return { parto, crias, lactanciaAbierta, categoriaPropuestaDeLaMadre: propuesta, avisos: [], repetido: true };
   }
 
   /** Las crías, la lactancia de la madre y la categoría que se le propone. */
@@ -138,8 +133,8 @@ export class RegistrarParto {
       fecha: solicitud.fecha,
       tipo: solicitud.tipo,
     });
-    const categoriaPropuestaDeLaMadre = await this.categoriaPropuestaDeLaMadre(operador, madre);
-    return { crias, lactanciaAbierta, categoriaPropuestaDeLaMadre };
+    const propuesta = await categoriaPropuestaDeLaMadre(this.dependencias, operador, madre);
+    return { crias, lactanciaAbierta, categoriaPropuestaDeLaMadre: propuesta };
   }
 
   private armarParto(operador: Operador, madre: Animal, solicitud: SolicitudDeParto): Parto {
@@ -149,39 +144,8 @@ export class RegistrarParto {
   }
 
   /** El padre de las crías sale del servicio ligado, que debe ser de la madre y no posterior al parto. */
-  private async padreDelServicio({ servicioId, madreId, fecha }: SolicitudDeParto) {
-    if (servicioId === null) return { padreId: null, padreExterno: null };
-    const servicio = (await servicioExistente(this.dependencias.servicios, servicioId)).instantanea();
-    if (servicio.hembraId !== madreId || servicio.fecha > fecha)
-      throw new ServicioNoCorresponde('El servicio es de otra hembra o es posterior al parto.');
-    return { padreId: servicio.toroId, padreExterno: servicio.toroExterno };
-  }
-
-  /** Un solo parto vigente por día; uno muy cercano a otro solo se avisa (puede ser un error del anterior). */
-  private async revisarContraLosPartosPrevios(
-    operador: Operador,
-    madre: Animal,
-    { madreId, fecha, tipo }: SolicitudDeParto,
-  ): Promise<AvisoDeParto[]> {
-    const previos = await this.dependencias.partos.vigentesDeLaMadre(madreId);
-    if (previos.some((previo) => previo.fecha === fecha))
-      throw new PartoYaRegistrado('La hembra ya tiene un parto registrado ese día.');
-    const { especie } = madre.instantanea();
-    const configurado = await this.dependencias.configuracion.parametro(operador, 'diasMinimosEntrePartos');
-    const minimo = parametroDeEspecie('diasMinimosEntrePartos', especie, configurado);
-    const cercano = partoMuyCercano(previos, { fecha, tipo }, minimo);
-    if (cercano === null) return [];
-    const mensaje = `La hembra tiene otro parto el ${cercano}, a menos de ${minimo} días: revise que no sea un error de captura.`;
-    return [{ codigo: 'parto_muy_seguido', mensaje }];
-  }
-
-  /** La primera vez que pare, el dominio propone `vaca`; no la cambia: el usuario confirma. */
-  private async categoriaPropuestaDeLaMadre(operador: Operador, madre: Animal): Promise<string | null> {
-    const { id, ...datos } = madre.instantanea();
-    const vigentes: PartoVigente[] = await this.dependencias.partos.vigentesDeLaMadre(id.valor);
-    const umbrales = await umbralesDeLaEspecie(this.dependencias.configuracion, operador, datos.especie);
-    const partos = vigentes.filter((p) => cuentaComoParto(p.tipo)).length;
-    const hoy = await this.dependencias.reloj.hoy(operador);
-    return proponerCategoria({ ...datos, categoriaActual: datos.categoria, partos, hoy }, umbrales);
+  private async padreDelServicio(solicitud: SolicitudDeParto) {
+    const servicio = await servicioDelParto(this.dependencias, solicitud);
+    return { padreId: servicio?.toroId ?? null, padreExterno: servicio?.toroExterno ?? null };
   }
 }

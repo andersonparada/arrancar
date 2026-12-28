@@ -38,7 +38,7 @@ const ICONOS: Record<ClaveDeReporte, Component> = {
 /** Los reportes que solo sirven con especies de cierto rasgo. */
 const RASGO_DEL_REPORTE: Partial<Record<ClaveDeReporte, Parameters<typeof conEspeciesQue>[0]>> = {
   balanceDeLeche: 'ordeno',
-  indicadores: 'reproduccion',
+  indicadores: 'porCria',
   cargaAnimal: 'pastoreo',
 };
 

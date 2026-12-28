@@ -28,9 +28,11 @@ export class PendientesDeReproduccion {
         diasParaDiagnostico: await configuracion.parametro(operador, 'diasParaDiagnostico'),
         diasAntesDelPartoParaSecar: await configuracion.parametro(operador, 'diasAntesDelPartoParaSecar'),
         diasDeDestete: await configuracion.parametro(operador, 'diasDeDestete'),
+        diasDeGestacion: await configuracion.parametro(operador, 'diasDeGestacion'),
       };
       const crias = await consultasDePendientes.criasEnElHato();
-      return armarPendientesDeReproduccion({ hembras, crias, hoy: await reloj.hoy(operador) }, parametros);
+      const camadas = await consultasDePendientes.partosDeCamada();
+      return armarPendientesDeReproduccion({ hembras, crias, camadas, hoy: await reloj.hoy(operador) }, parametros);
     });
   }
 }

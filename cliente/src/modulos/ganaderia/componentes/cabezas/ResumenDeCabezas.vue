@@ -23,5 +23,14 @@ defineProps<{ libro: LibroDeLote }>();
         formatearCantidad(libro.mortalidad.porcentaje, '%', 2)
       }}).
     </p>
+    <p
+      v-if="libro.mortalidadDeLactancia && libro.mortalidadDeLactancia.porcentaje !== null"
+      class="text-sm text-tierra-600 dark:text-tierra-300"
+    >
+      Mortalidad de lechones: {{ libro.mortalidadDeLactancia.muertes }} de
+      {{ libro.mortalidadDeLactancia.entradas }} ({{
+        formatearCantidad(libro.mortalidadDeLactancia.porcentaje, '%', 2)
+      }}).
+    </p>
   </TarjetaBase>
 </template>

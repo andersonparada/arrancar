@@ -21,6 +21,8 @@ export interface DatosDeParto {
   /** Se usa en cerdos; en bovinos queda en 0. */
   criasMomificadas: number;
   servicioId: string | null;
+  /** El lote por cabezas que recibió la camada (cerdas); nulo si las crías son animales o no nació ninguna viva. */
+  loteDeCriasId?: string | null;
   /** El uuid que genera el cliente para que un reintento con mala señal no duplique el parto (§12.3). */
   claveDeCaptura: string | null;
 }
@@ -29,6 +31,7 @@ export interface PropiedadesDeParto extends DatosDeParto {
   id: PartoId;
   empresaId: Identificador<'Empresa'>;
   madreId: string;
+  loteDeCriasId: string | null;
   estado: EstadoDeParto;
   anuladoEn: Date | null;
   anuladoPor: string | null;
@@ -41,6 +44,18 @@ export interface AnulacionDeParto {
   en: Date;
   motivo: string;
 }
+
+/** Lo que debe repetirse igual para que una solicitud sea el reintento del mismo parto. */
+const CAMPOS_DEL_REINTENTO = [
+  'madreId',
+  'fecha',
+  'tipo',
+  'criasVivas',
+  'criasMuertas',
+  'criasMomificadas',
+  'servicioId',
+  'loteDeCriasId',
+] as const;
 
 const MOTIVO_MINIMO = 5;
 const MOTIVO_MAXIMO = 300;
@@ -61,7 +76,9 @@ export class Parto extends Entidad<PartoId> {
   ): Parto {
     exigirDatosDelParto(datos, especie);
     const anulacion = { anuladoEn: null, anuladoPor: null, motivoDeAnulacion: null };
-    return new Parto({ ...datos, ...anulacion, empresaId, madreId, id: Identificador.nuevo(), estado: 'vigente' });
+    const id = Identificador.nuevo<'Parto'>();
+    const loteDeCriasId = datos.loteDeCriasId ?? null;
+    return new Parto({ ...datos, ...anulacion, loteDeCriasId, empresaId, madreId, id, estado: 'vigente' });
   }
 
   static reconstruir(propiedades: PropiedadesDeParto): Parto {
@@ -83,16 +100,8 @@ export class Parto extends Entidad<PartoId> {
 
   /** Si lo guardado dice lo mismo que lo pedido (con `criasPedidas` crías vivas): la comparación de un reintento. */
   coincideCon(pedido: DatosDeParto & { madreId: string }): boolean {
-    const { madreId, fecha, tipo, criasVivas, criasMuertas, criasMomificadas, servicioId } = this.propiedades;
-    return (
-      madreId === pedido.madreId &&
-      fecha === pedido.fecha &&
-      tipo === pedido.tipo &&
-      criasVivas === pedido.criasVivas &&
-      criasMuertas === pedido.criasMuertas &&
-      criasMomificadas === pedido.criasMomificadas &&
-      servicioId === pedido.servicioId
-    );
+    const comparadas = { ...pedido, loteDeCriasId: pedido.loteDeCriasId ?? null };
+    return CAMPOS_DEL_REINTENTO.every((campo) => this.propiedades[campo] === comparadas[campo]);
   }
 
   /** Copia de solo lectura de sus propiedades, para guardarlo. */

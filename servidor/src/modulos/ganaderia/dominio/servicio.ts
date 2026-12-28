@@ -1,6 +1,7 @@
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
-import { ServicioInvalido } from './errores-de-reproduccion.js';
+import { diasEntre } from './edad.js';
+import { MismoCelo, ServicioInvalido } from './errores-de-reproduccion.js';
 
 export const TIPOS_DE_SERVICIO = ['monta_natural', 'inseminacion', 'transferencia'] as const;
 export type TipoDeServicio = (typeof TIPOS_DE_SERVICIO)[number];
@@ -8,6 +9,21 @@ export type TipoDeServicio = (typeof TIPOS_DE_SERVICIO)[number];
 export type ServicioId = Identificador<'Servicio'>;
 
 const LARGO_MAXIMO = 120;
+
+/** Dos montas o dosis con estos días o menos de diferencia suelen ser del mismo celo. */
+export const DIAS_DE_UN_CELO = 5;
+
+/**
+ * En las cerdas dos o tres dosis del mismo celo son un solo servicio: se pregunta antes de anotar otro.
+ * @throws MismoCelo si ya hay un servicio a `DIAS_DE_UN_CELO` días o menos.
+ */
+export function exigirOtroCelo(servicios: readonly string[], fecha: string): void {
+  const cercano = servicios.find((previa) => Math.abs(diasEntre(previa, fecha)) <= DIAS_DE_UN_CELO);
+  if (cercano)
+    throw new MismoCelo(
+      `Ya tiene un servicio el ${cercano}. Si es el mismo celo no anote otro; si es otro celo, confírmelo.`,
+    );
+}
 
 /** Lo que dice quien registra el servicio. */
 export interface DatosDeServicio {

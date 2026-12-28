@@ -13,7 +13,7 @@ import type { UnidadDePeso } from '../animales/conversion-de-peso';
 import { areteNuevo, datosDeArete } from './edicion-de-arete';
 import { datosDeDiagnostico, diagnosticoNuevo } from './edicion-de-diagnostico';
 import { datosDeDestete, desteteNuevo, type DatosDeDesteteDelAnimal } from './edicion-de-secado-y-destete';
-import { datosDeServicio, servicioNuevo } from './edicion-de-servicio';
+import { datosDeServicio, servicioNuevo, type HembraElegida } from './edicion-de-servicio';
 import { conErrores, type ResultadoDeEdicion } from './resultado-de-edicion';
 import { textoDeCantidad, type ActividadDeManga } from './actividades-de-manga';
 import { NOMBRES_DE_RESULTADO, NOMBRES_DE_TIPO_DE_SERVICIO } from './textos-de-reproduccion';
@@ -53,7 +53,7 @@ export type EnvioDeActividad =
 
 /** Lo que se sabe de la manga y del animal elegido al armar el envío. */
 export interface ContextoDeActividad {
-  animal: { id: string; rotulo: string };
+  animal: HembraElegida;
   fecha: string;
   jornadaId: string;
   responsable: string;

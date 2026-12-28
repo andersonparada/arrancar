@@ -60,25 +60,27 @@ interface RasgosDeEspecie {
   porAnimal: boolean;
   /** El sistema lleva sus servicios, diagnósticos y partos. */
   reproduccion: boolean;
+  /** Sus crías se anotan una por una, como animales (no en camada). */
+  porCria: boolean;
   ordeno: boolean;
   pastoreo: boolean;
-  /** Sus crías van a un lote (camadas): la reproducción todavía no se lleva y no se ofrece. */
+  /** Pare camada: el parto y el destete son de la camada entera y los lechones van a un lote. */
   camadas?: boolean;
 }
 
-const RUMIANTE = { porAnimal: true, reproduccion: true, ordeno: true, pastoreo: true };
-const DE_TRABAJO = { porAnimal: true, reproduccion: true, ordeno: false, pastoreo: true };
+const RUMIANTE = { porAnimal: true, reproduccion: true, porCria: true, ordeno: true, pastoreo: true };
+const DE_TRABAJO = { porAnimal: true, reproduccion: true, porCria: true, ordeno: false, pastoreo: true };
 
 const RASGOS: Record<Especie, RasgosDeEspecie> = {
   bovino: RUMIANTE,
   bubalino: RUMIANTE,
-  porcino: { porAnimal: true, reproduccion: false, ordeno: false, pastoreo: false, camadas: true },
+  porcino: { porAnimal: true, reproduccion: true, porCria: false, ordeno: false, pastoreo: false, camadas: true },
   ovino: RUMIANTE,
   caprino: RUMIANTE,
-  ave: { porAnimal: false, reproduccion: false, ordeno: false, pastoreo: false },
+  ave: { porAnimal: false, reproduccion: false, porCria: false, ordeno: false, pastoreo: false },
   equino: DE_TRABAJO,
   asnal: DE_TRABAJO,
-  mular: { ...DE_TRABAJO, reproduccion: false },
+  mular: { ...DE_TRABAJO, reproduccion: false, porCria: false },
 };
 
 export const tiene = (especie: Especie, rasgo: keyof RasgosDeEspecie): boolean => RASGOS[especie][rasgo] === true;
@@ -92,9 +94,13 @@ export const conRasgo = (especies: readonly Especie[], rasgo: keyof RasgosDeEspe
 
 /** Lo que todavía no se lleva de una especie, para decirlo donde se registra; vacío si no hay nada que avisar. */
 const PENDIENTE: Partial<Record<Especie, string>> = {
-  porcino:
-    'La reproducción de cerdas (servicio, parto y camada) todavía no se lleva: anote los lechones que nacen en su lote por cabezas.',
   ave: 'Todavía no se lleva la producción de huevos; lo que se aplique a gallinas de postura sí pide sus días de retiro de huevos.',
 };
 
 export const avisoDeEspecie = (especie: Especie): string => PENDIENTE[especie] ?? '';
+
+/** Lo que se dice donde se lleva un lote: en cerdos, que los partos se anotan en la cerda, no en el lote. */
+export const avisoDeLote = (especie: Especie): string =>
+  especie === 'porcino'
+    ? 'Para llevar los partos de sus cerdas, registre cada una como animal; este lote es para los lechones y los demás cerdos.'
+    : avisoDeEspecie(especie);

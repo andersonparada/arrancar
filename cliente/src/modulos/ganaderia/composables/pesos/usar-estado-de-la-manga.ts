@@ -13,7 +13,8 @@ export type FaseDeLaManga = 'preparando' | 'capturando' | 'terminada';
 async function animalesDelLoteDe(jornada: Jornada): Promise<AnimalParaPesar[] | null> {
   if (!jornada.loteId) return null;
   try {
-    return (await apiLotes.obtener(jornada.loteId)).animales;
+    const { animales, especie } = await apiLotes.obtener(jornada.loteId);
+    return animales.map((animal) => ({ ...animal, especie }));
   } catch {
     return null;
   }

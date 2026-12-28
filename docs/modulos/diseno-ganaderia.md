@@ -1293,6 +1293,8 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-E-c1** (HECHO 2026-12-27, servidor y pantallas) | Cerdos (con arete o por cabezas) y aves (por cabezas) se pueden habilitar; reproducción de cerdas bloqueada; lo que no aplica no se ofrece. Sin migración ni permisos nuevos. Decisiones y pendientes en «GAN-E-c1 hecho», al final | backend + frontend | GAN-E-b9 | GP-18 |
 | **DETALLES-10** (HECHO 2026-12-27, servidor y pantallas) | Hallazgos del recorrido en celular (GAN-E-c2): base de la mortalidad, motivo de la entrada, razas al habilitar la especie y detalles de bajas, traslados y reportes. Migración `0034_razas_sembradas` de Ganadería. Decisiones y pendientes en «DETALLES-10 hecho», al final | backend + frontend | GAN-E-c1 | — |
 | **GAN-H1-H2** (HECHO 2026-12-27, servidor; pantalla solo el retiro de huevos) | Retiro de huevos en la sanidad del lote y registro diario del lote con su postura. Migraciones `0035_gan_h1_retiro_de_huevos` y `0036_gan_h2_registro_del_dia` de Ganadería. Decisiones y pendientes en «GAN-H1-H2 hecho», al final | backend + frontend | GAN-E-c1 | GP-20 |
+| **GAN-C-s** (HECHO 2026-12-28, servidor de C1 y C2) | Camadas de cerda: servicio, parto con camada, destete, anulaciones, estado, pendientes y cifras. Migraciones `0037_gan_c1_camadas` y `0038_gan_c2_destetes` de Ganadería, sin permisos nuevos. Falta C3 (pantallas); se publica junto. Decisiones y pendientes en «GAN-C-s hecho», al final | backend | GAN-H1-H2 | — |
+| **GAN-C-t** (HECHO 2026-12-28, pantallas C3) | Camadas de cerda en el celular: parto y destete, Pendientes, ficha de la cerda, libro del lote, «Aplastado» y ayuda. Sin migraciones ni permisos. Se publica junto con GAN-C-s. Decisiones y pendientes en «GAN-C-t hecho», al final | frontend | GAN-C-s | — |
 | GAN-E… | Segunda fase: otras especies y lotes con cabezas sin identificar (§22.9). Pendiente de GAN-11v: la prolificidad de cada especie (lechones o crías por parto) junto a «crías vivas ÷ vientres», las categorías de cría al pie y de vientre de cada especie (`CRIAS_AL_PIE` y `esVientre` solo conocen bovinos y búfalos) y las reglas de categoría contra la edad de las demás | todos | GAN-11, GAN-12 | GP-17 a GP-20 |
 
 **GAN-1e (no aplica, 2026-12-08).** GAN-1 se unió ya con §22.4 (`dominio/especies.ts`, `enSql` en el core, `check` de las nueve especies, configuración por especie sin las claves viejas, que una prueba vigila), así que no hay ajuste que programar y ninguna empresa guardó valores de las claves viejas. GP-10 (régimen pecuario y leche procesada opcionales por empresa) no toca GAN-1: lo contempla el diseño de GA-2 (GAV-0d).
@@ -3351,3 +3353,67 @@ Pendientes:
 - `seguridad` coteja las claves del rol Caporal.
 - Borrego, macho joven y los equinos se siguen proponiendo por la edad.
 - Verlo en la aplicación y en el celular.
+
+## GAN-C-s hecho (2026-12-28)
+
+El servidor de C1 y C2 de `planes-2026-12-26/GAN-HC.md`; las consultas de ese día están al final de ese documento.
+
+- **C1.** La cerda se sirve (dos dosis del mismo celo, hasta 5 días, son un servicio; `otroCelo` confirma otro) y pare una
+  camada: los vivos entran como lechones a un lote de cerdos de su finca y dueño. `POST /ganaderia/camadas`. El
+  nacimiento no se anula desde el lote; anular el parto exige ver todas sus filas y que alcance el saldo.
+- **C2.** `ganaderia.destetes_de_camada`, uno vigente por parto: pasa los lechones a `destetado`, en el mismo lote o en
+  otro, con sus retiros. `POST /ganaderia/camadas/destetes` y `…/:desteteId/anulacion`. Con cero lechones pide «murieron»
+  o «vendidos o pasados» (columna `sin_destetados`). Anular el parto exige anular antes el destete.
+- **Cifras.** La ficha da nacidos vivos, destetados, días de destete a servicio y la ganancia diaria por camada; el libro
+  del lote, la mortalidad de lactancia.
+- **Pendientes.** Repite celo (18 a 24 días), diagnosticar hasta los 40, parto 7 días antes, por destetar (desde los días
+  configurados hasta el mayor entre 60 y esos días más 30) y destetada sin servir (7 a 45).
+
+Decisiones tomadas al programar:
+
+- El destete no cambia la categoría de la cerda ni se cuadra contra lo nacido: manda el saldo del lote.
+- Con «vendidos o pasados» los destetados quedan sin dato, nunca 0.
+- Un parto de cerda sin nacidos vivos la deja vacía y no abre camada.
+- El aviso `cerda_lactando` al servir vale hasta 60 días del parto sin destete.
+- Las cerdas salen de los indicadores del hato; con eso el rótulo «Crías vivas por vientre» ya no lo usaba ninguna
+  especie y se quitó (con su prueba).
+
+Pendientes:
+
+- C3: pantallas, textos de `composables/especies.ts` y `pestanas-de-la-ficha.ts`, «Aplastado» en un toque, «Vender
+  lechones» (con la ayuda «Anote primero el destete y después la venta») y «¿Repitió celo?».
+- Representante del usuario: si los días de destete de los cerdos empiezan en 28 (recomienda el ganadero) y no en 21.
+- Preguntar al dueño a qué edad destetan en la finca de su papá y si venden o engordan los lechones.
+- La servida sin diagnóstico ni parto sigue en «Partos próximos», atrasada: el plan no le puso fin.
+- GA-2: el nacimiento por camada publica `animales_dados_de_alta`; el manual de un lote no.
+
+## GAN-C-t hecho (2026-12-28)
+
+Las pantallas de C3 (`planes-2026-12-26/GAN-HC.md`, con las consultas de su §12). Nada de camadas aparece si la empresa no
+maneja cerdos.
+
+- **Parto:** se escribe solo «Nacidos vivos»; la cerda, el día y el lote único ya vienen. Muertos, momias, peso, tipo y
+  servicio van en «Más».
+- **Destete:** se escribe «Cuántos destetó»; muestra los nacidos vivos y los lechones del lote, sin proponerlos. Con 0 pide
+  «Murieron todos» o «Ya los vendí o los pasé». Conserva día y destino para la siguiente cerda y, al guardar, ofrece
+  «Vender lechones» en el mismo aviso.
+- **«Crear lote»** abre el formulario de siempre encima de la ventana, ya lleno (cerdos, por cabezas, finca y dueño), y deja
+  el lote elegido.
+- **Pendientes:** «¿Repitió celo?» («No, sigue cargada» confirma y anota preñada con los días desde el último servicio; «Sí,
+  repitió» abre el servicio), camadas por destetar y destetadas sin servir. El parto de una cerda abre la camada.
+- **Ficha:** sin «Secar»; tres cifras (solo con dato), partos con su destete y anulación de ambos. El padre se llama
+  «verraco».
+- **Mismo celo:** el sistema pregunta «¿Es otro celo?»; con «No, es el mismo» no se guarda nada (también en la Manga).
+- **Lote:** la línea de una camada lleva «Ver la cerda» en vez de «Anular», y se muestra la mortalidad de lechones.
+- La Manga sirve y palpa cerdas; su destete sigue siendo solo cría por cría. El reporte de indicadores del hato no se
+  ofrece a quien solo tiene cerdos.
+
+Comprobado en el navegador a 360 px, claro y oscuro, con una finca de reses y cerdas: sin desplazamiento horizontal.
+
+Pendientes:
+
+- Días de destete iniciales de cerdos (21 hoy; el ganadero recomienda 28): representante del usuario.
+- Preguntar al dueño a qué edad destetan en la finca de su papá y si venden o engordan los lechones.
+- Tras «Pasar a la madre a Cerda», el encabezado de la ficha no se refresca hasta volver a entrar (ya pasaba con las vacas).
+- El servicio de una cerda ofrece «Transferencia de embrión», que casi no se usa en cerdos.
+- Recorrido del `experto-ganadero` y de `pruebas-qa` al publicar C.

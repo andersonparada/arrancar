@@ -12,6 +12,8 @@ import {
 } from '../../servicios/reproduccion.api';
 import { anulacionCerrada, anulacionDe, datosDeAnulacion } from './edicion-de-anulacion';
 import { NOMBRES_DE_TIPO_DE_SERVICIO } from './textos-de-reproduccion';
+import { usarAnulacion } from '../salidas/usar-anulacion';
+import { apiCamadas, type DesteteDeCamada } from '../../servicios/camadas.api';
 import { usarVentanaDeEvento } from './usar-ventana-de-evento';
 import { usarVentanasDeReproduccion } from './usar-ventanas-de-reproduccion';
 
@@ -52,24 +54,36 @@ function usarEliminacionDeEventos(recargar: Recargar) {
 }
 
 /** Anular un parto pide el motivo y avisa que sus crías se eliminan (el servidor lo impide si ya tienen historia). */
-function usarAnulacionDeParto(recargar: Recargar) {
+function usarAnulacionDeParto(recargar: Recargar, esCamada: boolean) {
   const avisos = usarAvisos();
   return usarVentanaDeEvento({
     cerrada: anulacionCerrada,
     preparar: (edicion) => datosDeAnulacion(edicion),
     enviar: (datos) => apiReproduccion.anularParto(datos.partoId, datos.motivo),
     alGuardar: async () => {
-      avisos.exito('Parto anulado: sus crías se eliminaron y la lactancia volvió a como estaba.');
+      avisos.exito(
+        esCamada
+          ? 'Parto anulado: sus lechones salieron del lote.'
+          : 'Parto anulado: sus crías se eliminaron y la lactancia volvió a como estaba.',
+      );
       await recargar();
     },
   });
 }
 
+/** Anular un destete de camada devuelve los lechones al lote de donde salieron. */
+const usarAnulacionDeDestete = (recargar: Recargar) =>
+  usarAnulacion<DesteteDeCamada>({
+    anular: (destete, motivo) => apiCamadas.anularDestete(destete.id, motivo),
+    exito: () => 'Destete anulado: los lechones volvieron a como estaban.',
+    despues: recargar,
+  });
+
 /**
  * La pestaña Reproducción de la ficha de una hembra: su estado, sus indicadores y su historia, con registrar servicios,
  * palpaciones, partos y secado, y eliminar o anular lo anotado por error.
  */
-export function usarReproduccionDeLaHembra(animalId: string) {
+export function usarReproduccionDeLaHembra(animalId: string, esCerda = false) {
   const sesion = usarSesion();
   const { datos, cargando, cargar } = usarCarga<ReproduccionDeLaHembra | null>(
     () => (sesion.puede('ganaderia.reproduccion.ver') ? apiReproduccion.deLaHembra(animalId) : Promise.resolve(null)),
@@ -77,7 +91,7 @@ export function usarReproduccionDeLaHembra(animalId: string) {
     'No se pudo cargar la reproducción de la hembra.',
   );
 
-  const anulacion = usarAnulacionDeParto(cargar);
+  const anulacion = usarAnulacionDeParto(cargar, esCerda);
 
   return {
     reproduccion: datos,
@@ -85,6 +99,7 @@ export function usarReproduccionDeLaHembra(animalId: string) {
     ventanas: usarVentanasDeReproduccion(cargar),
     anulacion,
     anularParto: (parto: Parto) => anulacion.abrir(anulacionDe(parto)),
+    anulacionDeDestete: usarAnulacionDeDestete(cargar),
     ...usarEliminacionDeEventos(cargar),
   };
 }

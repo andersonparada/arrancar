@@ -214,6 +214,7 @@ describe('las reglas de las tablas de Ganadería', () => {
       'compras',
       'conteos',
       'controles_lecheros',
+      'destetes_de_camada',
       'diagnosticos',
       'documentos_de_respaldo',
       'entregas_de_leche',

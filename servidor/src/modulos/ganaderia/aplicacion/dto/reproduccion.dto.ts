@@ -1,3 +1,5 @@
+import type { CifrasDeLaCerda } from '../../dominio/cifras-de-la-cerda.js';
+import type { DesteteDeCamadaDto } from './destete-de-camada.dto.js';
 import type { Sexo } from '../../dominio/datos-del-animal.js';
 import type { MetodoDeDiagnostico } from '../../dominio/diagnostico.js';
 import type { EstadoReproductivo, ResultadoDeDiagnostico } from '../../dominio/estado-reproductivo.js';
@@ -46,6 +48,8 @@ export interface PartoDto {
   criasMuertas: number;
   criasMomificadas: number;
   servicioId: string | null;
+  /** El lote que recibió la camada (cerdas); nulo en los demás partos. */
+  loteDeCriasId: string | null;
   estado: EstadoDeParto;
   anuladoEn: string | null;
   motivoDeAnulacion: string | null;
@@ -72,6 +76,9 @@ export interface ReproduccionDeLaHembraDto {
   partos: PartoDto[];
   lactancias: Lactancia[];
   indicadores: IndicadoresDeLaHembra;
+  /** Solo en las cerdas: sus destetes de camada y sus cifras. */
+  destetesDeCamada: DesteteDeCamadaDto[];
+  cifrasDeCerda: CifrasDeLaCerda | null;
 }
 
 export interface FiltroDeEventosDeReproduccion {
@@ -97,11 +104,20 @@ export interface SolicitudDeServicio {
   responsable: string | null;
   jornadaId: string | null;
   claveDeCaptura: string | null;
+  /** En las cerdas confirma que un servicio a pocos días de otro es de otro celo. */
+  otroCelo?: boolean;
+}
+
+/** Un aviso que no impide guardar el servicio. */
+export interface AvisoDeServicio {
+  codigo: 'cerda_lactando';
+  mensaje: string;
 }
 
 /** Lo que devuelve registrar un servicio: el servicio y si era el reintento de uno ya guardado. */
 export interface ServicioRegistradoDto {
   servicio: ServicioDto;
+  avisos: AvisoDeServicio[];
   repetido: boolean;
 }
 
@@ -172,4 +188,25 @@ export interface SolicitudDeDestete {
   fecha: string;
   pesoKg: string | null;
   metodoDelPeso: MetodoDePesaje;
+}
+
+/** Lo que se recibe para registrar la camada de una cerda: los vivos se cuentan y entran juntos a un lote. */
+export interface SolicitudDeCamada {
+  madreId: string;
+  fecha: string;
+  tipo: TipoDeParto;
+  criasVivas: number;
+  criasMuertas: number;
+  criasMomificadas: number;
+  pesoTotalKg: string | null;
+  loteId: string | null;
+  servicioId: string | null;
+  claveDeCaptura: string | null;
+}
+
+export interface CamadaRegistradaDto {
+  parto: PartoDto;
+  categoriaPropuestaDeLaMadre: string | null;
+  avisos: AvisoDeParto[];
+  repetido: boolean;
 }

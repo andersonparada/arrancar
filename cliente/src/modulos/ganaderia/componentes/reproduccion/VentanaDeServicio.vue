@@ -17,7 +17,11 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeServicio>({ required: true });
 const TIPOS = opcionesDeBotones(NOMBRES_DE_TIPO_DE_SERVICIO);
 const especies = usarEspeciesHabilitadas();
-const padre = computed(() => textosDelPadre(especies.value));
+// Con la hembra conocida se habla de su especie (verraco, toro…); si no, de las que maneja la empresa.
+const padre = computed(() => {
+  const especie = edicion.value.hembra?.especie;
+  return textosDelPadre(especie ? [especie] : especies.value);
+});
 </script>
 
 <template>

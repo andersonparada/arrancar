@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avisoDeEspecie, type Especie } from './composables/especies';
+import { avisoDeEspecie, avisoDeLote, type Especie } from './composables/especies';
 import { categoriasDeLotes, categoriasPara, propositosPara } from './composables/animales/textos-de-animales';
 import { pestanasDeLaFicha } from './composables/animales/pestanas-de-la-ficha';
 import { finalidadesPara } from './composables/lotes/edicion-de-lote';
@@ -69,21 +69,27 @@ describe('cerdos y aves en las pantallas', () => {
     expect(propositosPara('bovino')).toHaveProperty('doble_proposito');
   });
 
-  it('a una cerda no se le ofrece reproducción: ni su pestaña ni las actividades de manga', () => {
+  it('una cerda lleva su reproducción; en la manga no se desteta, porque su destete es de la camada', () => {
     const pestanas = pestanasDeLaFicha({ puede: () => true, animal: { sexo: 'hembra', especie: 'porcino' } });
     const actividades = actividadesDisponibles(() => true, ['porcino']).map((actividad) => actividad.valor);
 
-    expect(pestanas.map((pestana) => pestana.clave)).not.toContain('reproduccion');
-    expect(actividades).toEqual(['pesaje', 'aretear']);
+    expect(pestanas.map((pestana) => pestana.clave)).toContain('reproduccion');
+    expect(actividades).toEqual(['pesaje', 'servicios', 'palpacion', 'aretear']);
   });
 
   it('habilitar cerdos y aves no cambia cómo se le dice al padre en una finca de bovinos', () => {
     expect(textosDelPadre(['bovino', 'porcino', 'ave'])).toEqual(textosDelPadre(['bovino']));
   });
 
+  it('el padre se llama según la especie de la hembra; aves no cuentan', () => {
+    expect(textosDelPadre(['porcino']).delHato).toBe('Verraco del hato (opcional)');
+    expect(textosDelPadre(['bovino', 'ave'])).toEqual(textosDelPadre(['bovino']));
+  });
+
   it('dice lo que todavía no se lleva de cada una', () => {
     expect(avisoDeEspecie('ave')).toContain('huevos');
-    expect(avisoDeEspecie('porcino')).toContain('lote por cabezas');
+    expect(avisoDeEspecie('porcino')).toBe('');
+    expect(avisoDeLote('porcino')).toContain('registre cada una como animal');
     expect(avisoDeEspecie('bovino')).toBe('');
   });
 });

@@ -8,6 +8,7 @@ export const soloBovinos = (especies: readonly Especie[]): boolean =>
 const PADRES: Partial<Record<Especie, string>> = {
   bovino: 'Toro',
   bubalino: 'Toro',
+  porcino: 'Verraco',
   ovino: 'Carnero',
   caprino: 'Macho cabrío',
   equino: 'Semental o burro',
@@ -28,9 +29,13 @@ const DEL_TORO: TextosDelPadre = {
   losDos: 'Elija el toro de la lista o escriba el toro ajeno, no los dos.',
 };
 
+/** Sin saber de qué hembra se trata, las cerdas no le cambian los textos a una finca con reses. */
+const sinCerdasEntreReses = (especies: readonly Especie[]): readonly Especie[] =>
+  especies.some((especie) => soloBovinos([especie])) ? especies.filter((especie) => especie !== 'porcino') : especies;
+
 /** Los textos del padre de un servicio; con especies que no comparten nombre se dice «macho». */
 export function textosDelPadre(habilitadas: readonly Especie[]): TextosDelPadre {
-  const especies = conRasgo(habilitadas, 'reproduccion');
+  const especies = sinCerdasEntreReses(conRasgo(habilitadas, 'reproduccion'));
   if (soloBovinos(especies)) return DEL_TORO;
   const nombres = new Set(especies.map((especie) => PADRES[especie]).filter(Boolean));
   const padre = nombres.size === 1 ? [...nombres][0]! : 'Macho';
@@ -59,9 +64,11 @@ export function ayudaDelDetalleDeRaza(especie: Especie): string {
   return especie === 'porcino' ? 'Por ejemplo, «cruce de Duroc con Landrace».' : '';
 }
 
-/** En cerdas no se llevan partos: quien ya parió hay que decirlo al registrarla. */
+/** Una cerda suele no tener arete, y quien ya parió hay que decirlo al registrarla. */
 export const ayudaDeCategoria = (especie: Especie, sexo: string): string =>
-  especie === 'porcino' && sexo === 'hembra' ? 'Si ya parió, elija «Cerda».' : '';
+  especie === 'porcino' && sexo === 'hembra'
+    ? 'Escriba el arete, la muesca o el nombre con que la conoce. Si ya parió, elija «Cerda».'
+    : '';
 
 /** Un ejemplo de ganancia diaria creíble para la especie, en la unidad de la empresa. */
 const GANANCIAS: Partial<Record<Especie, Record<'lb' | 'kg', string>>> = {

@@ -143,7 +143,7 @@ describe('cerdos', () => {
     expect(libro.mortalidad).toEqual({ entradas: 11, muertes: 1, porcentaje: 9.09 });
   });
 
-  it('una cerda con arete entra como primeriza, pero no se le registra servicio ni parto', async () => {
+  it('una cerda con arete entra como primeriza, se le registra el servicio y su parto es por camada', async () => {
     const cerda = await e.propietario.post(ANIMALES, {
       arete: 'C-1',
       especie: 'porcino',
@@ -171,10 +171,8 @@ describe('cerdos', () => {
       crias: [],
     });
 
-    for (const respuesta of [servicio, parto]) {
-      expect(codigoDe(respuesta), JSON.stringify(respuesta.cuerpo)).toBe('especie_sin_reproduccion');
-      expect(respuesta.cuerpo.error.mensaje).toContain('lote por cabezas');
-    }
+    expect(servicio.estado, JSON.stringify(servicio.cuerpo)).toBe(201);
+    expect(codigoDe(parto)).toBe('especie_con_camada');
   });
 
   it('siembra razas de cerdo y ninguna de aves, que no se registran una por una', async () => {

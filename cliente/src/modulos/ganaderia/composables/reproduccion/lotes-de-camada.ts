@@ -1,0 +1,64 @@
+import type { Propiedad } from '../../servicios/animales.api';
+import type { LoteEnLista } from '../../servicios/lotes.api';
+import type { EdicionDeLote } from '../lotes/edicion-de-lote';
+import { lotesPorCabezas } from '../cabezas/lotes-por-cabezas';
+
+/** La finca de la cerda y de quién es: el lote de sus lechones tiene que coincidir. */
+export interface FincaYDueno {
+  localidadId: string;
+  propiedad: string;
+  propietarioId: string | null;
+  propietario: string | null;
+  porcentajePropio: string | null;
+}
+
+/** Con tercero registrado se comparan los ids; escrito a mano, el nombre. */
+const mismoDueno = (lote: LoteEnLista, cerda: FincaYDueno): boolean => {
+  const porId = lote.propietarioId || cerda.propietarioId;
+  return (
+    (lote.propiedad ?? 'propio') === cerda.propiedad &&
+    (porId ? lote.propietarioId === cerda.propietarioId : (lote.propietario ?? null) === cerda.propietario) &&
+    Number(lote.porcentajePropio) === Number(cerda.porcentajePropio)
+  );
+};
+
+/** Los lotes de cerdos por cabezas abiertos que pueden recibir la camada de la cerda, por nombre. */
+export const lotesParaLaCamada = (cerda: FincaYDueno, lotes: readonly LoteEnLista[]): LoteEnLista[] =>
+  lotesPorCabezas(lotes).filter(
+    (lote) => lote.especie === 'porcino' && lote.localidadId === cerda.localidadId && mismoDueno(lote, cerda),
+  );
+
+/** El lote que no hay que preguntar: el único que hay. */
+export const loteUnico = (lotes: readonly { id: string }[]): string | null =>
+  lotes.length === 1 ? lotes[0]!.id : null;
+
+/** Lo que propone el formulario de un lote nuevo para recibir una camada. */
+export function sugerenciaDeLote(rotulo: string, fecha: string): { codigo: string; nombre: string } {
+  const dia = fecha.slice(2).replaceAll('-', '');
+  return { codigo: `${rotulo.slice(0, 13)}-${dia}`, nombre: `Camada ${rotulo}` };
+}
+
+/** El formulario de un lote nuevo para los lechones: de cerdos, por cabezas, en la finca y del dueño de la cerda. */
+export function loteParaLosLechones(cerda: FincaYDueno, rotulo: string, fecha: string): Partial<EdicionDeLote> {
+  return {
+    ...sugerenciaDeLote(rotulo, fecha),
+    especie: 'porcino',
+    finalidad: 'cria',
+    manejo: 'por_cabezas',
+    fechaDeInicio: fecha,
+    localidadId: cerda.localidadId,
+    propiedad: cerda.propiedad as Propiedad,
+    propietarioId: cerda.propietarioId,
+    propietario: cerda.propietarioId ? '' : (cerda.propietario ?? ''),
+    porcentajePropio: cerda.porcentajePropio ?? '',
+  };
+}
+
+/** La finca y el dueño que tiene un lote: un lote nuevo para su camada se le parece. */
+export const fincaYDuenoDelLote = (lote: LoteEnLista): FincaYDueno => ({
+  localidadId: lote.localidadId,
+  propiedad: lote.propiedad ?? 'propio',
+  propietarioId: lote.propietarioId ?? null,
+  propietario: lote.propietario ?? null,
+  porcentajePropio: lote.porcentajePropio ?? null,
+});

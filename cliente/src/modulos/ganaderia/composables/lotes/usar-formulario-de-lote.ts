@@ -51,12 +51,12 @@ function usarGuardadoDeLote(edicion: Ref<EdicionDeLote>, unidad: Ref<UnidadDePes
   return { enviando, errores, guardar };
 }
 
-/** Registrar un lote o corregirlo en página completa; sin id es nuevo. */
-export function usarFormularioDeLote(loteId: string | null) {
+/** Registrar un lote o corregirlo; sin id es nuevo, y `inicial` es lo que ya viene puesto. */
+export function usarFormularioDeLote(loteId: string | null, inicial: Partial<EdicionDeLote> = {}) {
   const { unidad } = usarUnidadDePeso();
   const habilitadas = usarEspeciesHabilitadas();
   const catalogos = usarCatalogos(['ganaderia.lotes.crear', 'ganaderia.lotes.editar']);
-  const nuevo = () => edicionDeLoteNuevo(habilitadas.value[0]);
+  const nuevo = () => ({ ...edicionDeLoteNuevo(habilitadas.value[0]), ...inicial });
   const { datos: edicion, cargando } = usarCarga(
     async () => (loteId ? edicionDeLote(await apiLotes.obtener(loteId), unidad.value) : nuevo()),
     nuevo(),

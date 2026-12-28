@@ -26,6 +26,10 @@ describe('pestañas de la ficha del animal', () => {
     expect(clavesCon(['ganaderia.leche.ver'], { sexo: 'hembra', especie: 'porcino' })).not.toContain('leche');
   });
 
+  it('las cerdas también llevan su reproducción', () => {
+    expect(clavesCon(['ganaderia.reproduccion.ver'], { sexo: 'hembra', especie: 'porcino' })).toContain('reproduccion');
+  });
+
   it('Reproducción solo sale para una hembra, con permiso', () => {
     const hembra = { sexo: 'hembra', especie: 'bovino' } as const;
     expect(clavesCon(['ganaderia.reproduccion.ver'], hembra)).toContain('reproduccion');

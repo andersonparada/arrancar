@@ -32,7 +32,12 @@ export const NOMBRES_DE_MOVIMIENTO: Record<TipoDeMovimiento, string> = {
 };
 
 /** Cómo se lee una línea del libro: la de una baja dice cómo salieron («Muerte · Enfermedad», «Venta»…). */
-export function nombreDeMovimiento({ tipo, baja }: Pick<MovimientoDeLote, 'tipo' | 'baja'>): string {
+export function nombreDeMovimiento({
+  tipo,
+  baja,
+  partoId,
+}: Pick<MovimientoDeLote, 'tipo' | 'baja' | 'partoId'>): string {
+  if (!baja && partoId && tipo.startsWith('paso_')) return 'Destete de camada';
   if (!baja) return NOMBRES_DE_MOVIMIENTO[tipo];
   const como = NOMBRES_DE_TIPO_DE_BAJA[baja.tipo];
   return baja.causa ? `${como} · ${NOMBRES_DE_CAUSA[baja.causa]}` : como;

@@ -9,7 +9,10 @@ export type ResultadoDeDiagnostico = 'prenada' | 'vacia' | 'dudosa';
 export interface EventosParaElEstado {
   ultimoServicio: string | null;
   ultimoDiagnostico: { fecha: string; resultado: ResultadoDeDiagnostico } | null;
-  ultimoParto: { fecha: string; tipo: TipoDeParto } | null;
+  /** `sinCrias`: una camada sin nacidos vivos (la cerda no queda criando). */
+  ultimoParto: { fecha: string; tipo: TipoDeParto; sinCrias?: boolean } | null;
+  /** El último destete de camada (cerdas). */
+  ultimoDestete?: string | null;
   /** El día en que se secó la última lactancia cerrada por secado. */
   ultimoSecado: string | null;
 }
@@ -31,9 +34,15 @@ function delDiagnostico({ fecha, resultado }: { fecha: string; resultado: Result
   return { fecha, orden: DIAGNOSTICO, estado: resultado === 'prenada' ? 'prenada' : 'vacia' };
 }
 
-function delParto({ fecha, tipo }: { fecha: string; tipo: TipoDeParto }): Candidato {
-  const perdio = tipo === 'aborto' || tipo === 'nacido_muerto';
+function delParto({ fecha, tipo, sinCrias }: NonNullable<EventosParaElEstado['ultimoParto']>): Candidato {
+  const perdio = sinCrias === true || tipo === 'aborto' || tipo === 'nacido_muerto';
   return { fecha, orden: PARTO, estado: perdio ? 'vacia' : 'parida' };
+}
+
+/** El destete solo vacía a la que seguía parida: no borra un servicio ni una preñez posteriores al parto. */
+function conElDestete(estado: EstadoReproductivo, { ultimoParto, ultimoDestete }: EventosParaElEstado) {
+  const destetada = estado === 'parida' && ultimoParto !== null && (ultimoDestete ?? '') >= ultimoParto.fecha;
+  return destetada ? 'vacia' : estado;
 }
 
 function candidatosDe(eventos: EventosParaElEstado): Candidato[] {
@@ -61,5 +70,5 @@ export function estadoReproductivo(eventos: EventosParaElEstado): EstadoReproduc
         : mejor,
     null,
   );
-  return ultimo?.estado ?? 'vacia';
+  return conElDestete(ultimo?.estado ?? 'vacia', eventos);
 }

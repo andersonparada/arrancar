@@ -1,4 +1,5 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import type { DependenciasDeCamada } from '../aplicacion/casos-uso/reproduccion/dependencias-de-reproduccion.js';
 import { AnularParto } from '../aplicacion/casos-uso/reproduccion/anular-parto.js';
 import {
   ListarDiagnosticos,
@@ -12,6 +13,9 @@ import {
   EliminarDiagnostico,
   EliminarServicio,
 } from '../aplicacion/casos-uso/reproduccion/eliminar-eventos-de-reproduccion.js';
+import { AnularDesteteDeCamada } from '../aplicacion/casos-uso/reproduccion/anular-destete-de-camada.js';
+import { RegistrarDesteteDeCamada } from '../aplicacion/casos-uso/reproduccion/registrar-destete-de-camada.js';
+import { RegistrarCamada } from '../aplicacion/casos-uso/reproduccion/registrar-camada.js';
 import { RegistrarDestete } from '../aplicacion/casos-uso/reproduccion/registrar-destete.js';
 import { RegistrarDiagnostico } from '../aplicacion/casos-uso/reproduccion/registrar-diagnostico.js';
 import { RegistrarParto } from '../aplicacion/casos-uso/reproduccion/registrar-parto.js';
@@ -35,6 +39,10 @@ import {
   RepositorioServiciosDrizzle,
 } from '../infraestructura/persistencia/repositorio-de-reproduccion.drizzle.js';
 import { RepositorioAnimalesDrizzle } from '../infraestructura/persistencia/repositorio-animales.drizzle.js';
+import { DestetesDeCamadaDrizzle } from '../infraestructura/persistencia/destetes-de-camada.drizzle.js';
+import { RetirosDeLotesDrizzle } from '../infraestructura/persistencia/lotes-en-retiro.drizzle.js';
+import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/repositorio-lotes.drizzle.js';
+import { RepositorioMovimientosDeLoteDrizzle } from '../infraestructura/persistencia/repositorio-movimientos-de-lote.drizzle.js';
 import { RepositorioJornadasDrizzle } from '../infraestructura/persistencia/repositorio-jornadas.drizzle.js';
 import { dependenciasDeAnimales } from './animales.js';
 
@@ -52,16 +60,33 @@ const dependenciasDeReproduccion = () => {
     consultasDeDiagnosticos: new ConsultasDeDiagnosticosDrizzle(),
     consultasDePartos: new ConsultasDePartosDrizzle(),
     consultasDePendientes: new ConsultasDePendientesDeReproduccionDrizzle(),
+    destetes: new DestetesDeCamadaDrizzle(),
+    movimientos: new RepositorioMovimientosDeLoteDrizzle(),
     animales: new RepositorioAnimalesDrizzle(),
     jornadas: new RepositorioJornadasDrizzle(),
     configuracion: new ConfiguracionDeGanaderiaEnConfiguracion(),
   };
 };
 
+const conElLibroDeCabezas = <T extends object>(dependencias: T) => ({
+  ...dependencias,
+  lotes: new RepositorioLotesDrizzle(),
+  retiros: new RetirosDeLotesDrizzle(),
+});
+
+/** Los que además mueven el libro de cabezas. */
+const casosDeCamada = (dependencias: DependenciasDeCamada) => ({
+  anularParto: new AnularParto(dependencias),
+  registrarCamada: new RegistrarCamada(dependencias),
+  destetarCamada: new RegistrarDesteteDeCamada(dependencias),
+  anularDesteteDeCamada: new AnularDesteteDeCamada(dependencias),
+});
+
 /** Raíz de composición de la reproducción: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDeReproduccion() {
   const dependencias = dependenciasDeReproduccion();
   const delHato = { ...dependencias, hato: dependenciasDeAnimales() };
+  const deCamada = conElLibroDeCabezas(delHato);
   const casos = {
     listarServicios: new ListarServicios(dependencias),
     obtenerServicio: new ObtenerServicio(dependencias),
@@ -74,7 +99,7 @@ export function rutasDeReproduccion() {
     listarPartos: new ListarPartos(dependencias),
     obtenerParto: new ObtenerParto(dependencias),
     registrarParto: new RegistrarParto(delHato),
-    anularParto: new AnularParto(delHato),
+    ...casosDeCamada(deCamada),
     secar: new RegistrarSecado(dependencias),
     destetar: new RegistrarDestete(delHato),
     deLaHembra: new ReproduccionDeLaHembra(dependencias),

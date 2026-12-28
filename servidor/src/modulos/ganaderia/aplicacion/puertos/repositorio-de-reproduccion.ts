@@ -30,6 +30,8 @@ export interface RepositorioServicios {
   especieDelToro(id: ServicioId): Promise<Especie | null>;
   /** El servicio que ya creó esa clave de captura, entre los que el operador ve. */
   buscarPorClave(claveDeCaptura: string): Promise<ServicioGuardado | null>;
+  /** Las fechas de los servicios de la hembra. */
+  fechasDeLaHembra(hembraId: string): Promise<string[]>;
   /** Devuelve falso si no se guardó por chocar con otro de la misma clave de captura. */
   agregar(servicio: Servicio): Promise<boolean>;
   eliminar(servicio: Servicio): Promise<void>;
@@ -52,6 +54,8 @@ export interface PartoVigente {
 
 /** Guarda y recupera los partos; nunca los borra, solo los anula. */
 export interface RepositorioPartos {
+  /** Bloquea el parto hasta que termine la transacción: se toma antes que los lotes. */
+  bloquear(partoId: string): Promise<void>;
   buscar(id: PartoId): Promise<Parto | null>;
   /** El parto que ya creó esa clave de captura, entre los que el operador ve. */
   buscarPorClave(claveDeCaptura: string): Promise<PartoGuardado | null>;

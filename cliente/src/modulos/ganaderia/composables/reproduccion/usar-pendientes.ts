@@ -12,6 +12,8 @@ import { categoriasDeCriaABuscar } from './crias';
 import { areteCerrado, areteNuevo, datosDeArete } from './edicion-de-arete';
 import { diagnosticoNuevo } from './edicion-de-diagnostico';
 import { partoNuevo } from './edicion-de-parto';
+import { servicioNuevo } from './edicion-de-servicio';
+import { confirmarQueSigueCargada } from './sigue-cargada';
 import { desteteNuevo, secadoNuevo } from './edicion-de-secado-y-destete';
 import {
   criasSinArete,
@@ -22,6 +24,8 @@ import {
   filasPorSecar,
   type FilaDePendiente,
 } from './filas-de-pendientes';
+import { filasDeCamadas, filasDeDestetadasSinServir, filasPorRepetirCelo } from './filas-de-cerdas';
+import { algunaTiene, tiene, type Especie } from '../especies';
 import { usarVentanaDeEvento } from './usar-ventana-de-evento';
 import { usarVentanasDeReproduccion } from './usar-ventanas-de-reproduccion';
 
@@ -81,7 +85,36 @@ function usarFilasEnRetiro(animales: () => AnimalEnRetiro[]) {
   return computed(() => filasEnRetiro(animales(), nombreDeFinca));
 }
 
-const comoAnimal = (fila: FilaDePendiente) => ({ id: fila.animalId, rotulo: fila.rotulo });
+const comoAnimal = (fila: FilaDePendiente) => ({
+  id: fila.animalId,
+  rotulo: fila.rotulo,
+  especie: fila.especie as Especie | undefined,
+});
+
+/** En las cerdas el parto es de la camada entera; en las demás, cría por cría. */
+function usarAccionesDePartoYServicio(ventanas: ReturnType<typeof usarVentanasDeReproduccion>) {
+  const sesion = usarSesion();
+  return {
+    registrarParto: (fila: FilaDePendiente) =>
+      fila.especie && tiene(fila.especie as Especie, 'camadas')
+        ? ventanas.camada.abrir(comoAnimal(fila))
+        : ventanas.parto.abrir(partoNuevo(comoAnimal(fila))),
+    servir: (fila: FilaDePendiente) =>
+      ventanas.servicio.abrir(servicioNuevo(comoAnimal(fila), sesion.usuario?.nombre ?? '')),
+  };
+}
+
+/** Lo propio de las cerdas; la pantalla no lo muestra si la empresa no tiene cerdos. */
+function usarListasDeCerdas(reproduccion: () => PendientesDeReproduccion | null, alCambiar: () => Promise<void>) {
+  const especies = usarEspeciesHabilitadas();
+  return {
+    conCerdos: computed(() => algunaTiene(especies.value, 'camadas')),
+    porRepetirCelo: computed(() => filasPorRepetirCelo(reproduccion()?.porRepetirCelo ?? [])),
+    camadas: computed(() => filasDeCamadas(reproduccion()?.camadasPorDestetar ?? [])),
+    destetadasSinServir: computed(() => filasDeDestetadasSinServir(reproduccion()?.destetadasSinServir ?? [])),
+    sigueCargada: (fila: FilaDePendiente) => confirmarQueSigueCargada(fila, alCambiar),
+  };
+}
 
 /**
  * La pantalla Pendientes: las listas de lo que toca hacer en el hato, cada una con la acción que lo resuelve sin salir
@@ -95,11 +128,7 @@ export function usarPendientes() {
   const reproduccion = computed(() => datos.value.reproduccion);
 
   return {
-    cargando,
-    fallo,
-    recargar: cargar,
-    ventanas,
-    arete,
+    ...{ cargando, fallo, recargar: cargar, ventanas, arete },
     enRetiro: usarFilasEnRetiro(() => datos.value.enRetiro),
     porPalpar: computed(() => filasPorPalpar(reproduccion.value?.porPalpar ?? [])),
     proximosPartos: computed(() => filasDeProximosPartos(reproduccion.value?.proximosPartos ?? [])),
@@ -107,7 +136,8 @@ export function usarPendientes() {
     porDestetar: computed(() => filasPorDestetar(reproduccion.value?.porDestetar ?? [])),
     sinArete: computed(() => criasSinArete(datos.value.crias, hoy.value)),
     palpar: (fila: FilaDePendiente) => ventanas.diagnostico.abrir(diagnosticoNuevo(comoAnimal(fila))),
-    registrarParto: (fila: FilaDePendiente) => ventanas.parto.abrir(partoNuevo(comoAnimal(fila))),
+    ...usarAccionesDePartoYServicio(ventanas),
+    cerdas: usarListasDeCerdas(() => reproduccion.value, cargar),
     secar: (fila: FilaDePendiente) => ventanas.secado.abrir(secadoNuevo(comoAnimal(fila))),
     destetar: (fila: FilaDePendiente) => ventanas.destete.abrir(desteteNuevo(comoAnimal(fila))),
     ponerArete: (fila: FilaDePendiente) => arete.abrir(areteNuevo(comoAnimal(fila))),

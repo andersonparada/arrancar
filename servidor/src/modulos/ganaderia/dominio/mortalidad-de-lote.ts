@@ -9,6 +9,18 @@ export interface MortalidadDeLote {
   porcentaje: number | null;
 }
 
+/**
+ * La mortalidad de los lechones mientras maman: solo las filas de la categoría `lechon`; nula si el lote no ha tenido.
+ */
+export function mortalidadDeLactancia(
+  libro: readonly PropiedadesDeMovimiento[],
+  muertesPorBaja: number,
+): MortalidadDeLote | null {
+  const lechones = libro.filter((m) => m.categoria === 'lechon');
+  const mortalidad = mortalidadDelLote(lechones, muertesPorBaja);
+  return mortalidad.entradas === 0 ? null : mortalidad;
+}
+
 /** La entrada que solo cambia de categoría dentro del lote: su salida está en el mismo libro. */
 function esCambioInterno(m: PropiedadesDeMovimiento, libro: readonly PropiedadesDeMovimiento[]): boolean {
   if (m.tipo !== 'paso_entrada' && m.tipo !== 'traslado_entrada') return false;

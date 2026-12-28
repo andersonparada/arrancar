@@ -23,6 +23,10 @@ export interface MovimientoDeLoteDto {
   /** Cómo salieron las cabezas de una baja (venta, muerte, robo…) y, en la muerte, de qué. */
   baja: BajaDelMovimiento | null;
   trasladoId: string | null;
+  /** La camada de la que son esas cabezas (nacimiento o destete): se anula en la ficha de la cerda. */
+  partoId: string | null;
+  /** La cerda de esa camada; nula si está en una finca que el operador no ve. */
+  madreId: string | null;
   parId: string | null;
   retiroDeCarneHasta: string | null;
   retiroDeHuevosHasta: string | null;
@@ -36,6 +40,8 @@ export interface LibroDeLoteDto {
   movimientos: MovimientoDeLoteDto[];
   saldos: { categoria: string; cabezas: number }[];
   mortalidad: MortalidadDeLote;
+  /** Solo de los lechones; nula si el lote no ha tenido. */
+  mortalidadDeLactancia: MortalidadDeLote | null;
 }
 
 export interface SolicitudDeEntrada {

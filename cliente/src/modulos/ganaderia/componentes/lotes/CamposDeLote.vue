@@ -8,7 +8,7 @@ import { opcionesDeLista, type OpcionDeRegistro } from '@/modulos/core/utilidade
 import { finalidadesPara, type EdicionDeLote } from '../../composables/lotes/edicion-de-lote';
 import type { UnidadDePeso } from '../../composables/animales/conversion-de-peso';
 import { especieConCabezas } from '../../composables/cabezas/lotes-por-cabezas';
-import { avisoDeEspecie, opcionesDeEspecie, type Especie } from '../../composables/especies';
+import { avisoDeLote, opcionesDeEspecie, type Especie } from '../../composables/especies';
 import { ayudaDeGananciaDiaria } from '../../composables/textos-por-especie';
 import CampoDeInstalacion from './CampoDeInstalacion.vue';
 import CamposDeManejo from './CamposDeManejo.vue';
@@ -86,8 +86,8 @@ const nombreDeFinca = computed(
       <CampoDeInstalacion v-model="edicion" :instalaciones="instalaciones" :error="errores.instalacionId" />
     </div>
 
-    <p v-if="avisoDeEspecie(edicion.especie)" class="text-sm text-tierra-600 dark:text-tierra-300" role="note">
-      {{ avisoDeEspecie(edicion.especie) }}
+    <p v-if="avisoDeLote(edicion.especie)" class="text-sm text-tierra-600 dark:text-tierra-300" role="note">
+      {{ avisoDeLote(edicion.especie) }}
     </p>
 
     <CamposDeManejo

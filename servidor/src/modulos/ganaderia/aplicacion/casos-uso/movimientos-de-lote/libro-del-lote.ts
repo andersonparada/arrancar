@@ -8,7 +8,7 @@ import type {
   PropiedadesDeMovimiento,
   TipoDeMovimiento,
 } from '../../../dominio/movimiento-de-lote.js';
-import { mortalidadDelLote } from '../../../dominio/mortalidad-de-lote.js';
+import { mortalidadDeLactancia, mortalidadDelLote } from '../../../dominio/mortalidad-de-lote.js';
 import { saldoAl } from '../../../dominio/saldo-diario.js';
 import { exigirDesdeElUltimoTraslado } from '../../../dominio/traslados-de-lote.js';
 import type { BajaDelMovimiento, LibroDeLoteDto, MovimientoDeLoteDto } from '../../dto/movimiento-de-lote.dto.js';
@@ -28,11 +28,20 @@ export interface RenglonEsperado {
 export const vigentes = (libro: readonly MovimientoDeLote[]): PropiedadesDeMovimiento[] =>
   libro.map((m) => m.instantanea()).filter((m) => m.estado === 'vigente');
 
-export function aDto(movimiento: MovimientoDeLote, baja: BajaDelMovimiento | null = null): MovimientoDeLoteDto {
+/** Lo que una línea del libro dice de otros documentos: cómo salió la baja y de qué cerda es la camada. */
+export interface EnlacesVisibles {
+  baja?: BajaDelMovimiento | null;
+  madreId?: string | null;
+}
+
+export function aDto(
+  movimiento: MovimientoDeLote,
+  { baja = null, madreId = null }: EnlacesVisibles = {},
+): MovimientoDeLoteDto {
   const { id, empresaId, anuladoEn, anuladoPor, ...datos } = movimiento.instantanea();
-  const { conteoId, partoId, claveDeCaptura, renglon, ...resto } = datos;
+  const { conteoId, claveDeCaptura, renglon, ...resto } = datos;
   const { retiroProductoId, retiroDeHuevosProductoId, ...visibles } = resto;
-  return { ...visibles, baja, id: id.valor, anuladoEn: anuladoEn?.toISOString() ?? null };
+  return { ...visibles, baja, madreId, id: id.valor, anuladoEn: anuladoEn?.toISOString() ?? null };
 }
 
 function saldosDe(libro: readonly MovimientoDeLote[]): LibroDeLoteDto['saldos'] {
@@ -43,6 +52,12 @@ function saldosDe(libro: readonly MovimientoDeLote[]): LibroDeLoteDto['saldos'] 
     .filter((saldo) => saldo.cabezas !== 0);
 }
 
+/** Los lechones dados de baja por muerte, con su documento. */
+const lechonesPorBaja = (libro: PropiedadesDeMovimiento[], bajas: Map<string, BajaDelMovimiento>): number =>
+  libro
+    .filter((m) => m.categoria === 'lechon' && bajas.get(m.bajaId ?? '')?.tipo === 'muerte')
+    .reduce((total, m) => total + m.cabezas, 0);
+
 export async function libroDe(
   { movimientos }: Pick<DependenciasDeMovimientos, 'movimientos'>,
   loteId: string,
@@ -50,8 +65,13 @@ export async function libroDe(
   const libro = await movimientos.delLote(loteId);
   const mortalidad = mortalidadDelLote(vigentes(libro), await movimientos.muertesPorBaja(loteId));
   const bajas = await movimientos.bajasDelLote(loteId);
-  const lineas = libro.map((m) => aDto(m, bajas.get(m.instantanea().bajaId ?? '') ?? null));
-  return { movimientos: lineas, saldos: saldosDe(libro), mortalidad };
+  const madres = await movimientos.madresDelLibro(loteId);
+  const lineas = libro.map((m) => {
+    const { bajaId, partoId } = m.instantanea();
+    return aDto(m, { baja: bajas.get(bajaId ?? ''), madreId: madres.get(partoId ?? '') });
+  });
+  const lactancia = mortalidadDeLactancia(vigentes(libro), lechonesPorBaja(vigentes(libro), bajas));
+  return { movimientos: lineas, saldos: saldosDe(libro), mortalidad, mortalidadDeLactancia: lactancia };
 }
 
 /** Bloquea las filas de los lotes y los devuelve; así dos capturas a la vez no sacan las mismas cabezas. */

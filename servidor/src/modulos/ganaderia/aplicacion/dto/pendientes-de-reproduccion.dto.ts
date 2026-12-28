@@ -11,8 +11,29 @@ export interface HembraConEventos {
   servicios: string[];
   diagnosticos: { fecha: string; resultado: ResultadoDeDiagnostico; fechaProbableDeParto: string | null }[];
   /** Solo los vigentes. */
-  partos: { fecha: string; tipo: TipoDeParto }[];
+  partos: { fecha: string; tipo: TipoDeParto; criasVivas?: number }[];
   lactancias: { desde: string; hasta: string | null; motivoDeCierre: string | null }[];
+  /** Los destetes de camada vigentes (cerdas). */
+  destetes: { partoId: string; fecha: string }[];
+}
+
+/** El último parto de una cerda, con lo necesario para saber si falta destetar su camada. */
+export interface CamadaSinCerrar {
+  animalId: string;
+  arete: string | null;
+  especie: Especie;
+  partoId: string;
+  fecha: string;
+  nacidosVivos: number;
+  loteId: string | null;
+  destetada: boolean;
+}
+
+/** Una camada a la que ya toca destetar; la cerda puede haber muerto o salido del hato. */
+export interface CamadaPorDestetarDto extends HembraPendienteDto {
+  partoId: string;
+  nacidosVivos: number;
+  loteId: string;
 }
 
 /** Una hembra con algo pendiente. */
@@ -51,6 +72,12 @@ export interface PendientesDeReproduccionDto {
   porSecar: HembraPendienteDto[];
   /** Preñadas o secas con fecha probable de parto, de la más cercana a la más lejana. */
   proximosPartos: HembraPendienteDto[];
+  /** Cerdas servidas que están en los días de repetir celo («¿Repitió celo?»). */
+  porRepetirCelo: HembraPendienteDto[];
+  /** Camadas de cerda que aún no se han destetado. */
+  camadasPorDestetar: CamadaPorDestetarDto[];
+  /** Cerdas destetadas que siguen sin servicio. */
+  destetadasSinServir: HembraPendienteDto[];
   /**
    * Crías (ternero o ternera, en el hato, con fecha de nacimiento) a las que ya toca el destete según los días de su
    * especie; `fechaIndicada` es el día en que cumplieron esos días. De la más antigua a la más reciente.

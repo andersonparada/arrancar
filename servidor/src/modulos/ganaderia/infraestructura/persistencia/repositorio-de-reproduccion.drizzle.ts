@@ -48,6 +48,14 @@ export class RepositorioServiciosDrizzle implements RepositorioServicios {
     return fila ? { servicio: mapeadorDeServicio.aEntidad(fila), registradoPor: fila.creadoPor } : null;
   }
 
+  async fechasDeLaHembra(hembraId: string): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .select({ fecha: servicios.fecha })
+      .from(servicios)
+      .where(eq(servicios.hembraId, hembraId));
+    return filas.map((fila) => fila.fecha);
+  }
+
   /** `on conflict do nothing` no aborta la transacción: quien llama decide si fue un reintento. */
   async agregar(servicio: Servicio): Promise<boolean> {
     const filas = await transaccionEnCurso()
@@ -93,6 +101,10 @@ export class RepositorioDiagnosticosDrizzle implements RepositorioDiagnosticos {
 
 /** Un parto nunca se borra: la aplicación solo cambia las columnas de su anulación. */
 export class RepositorioPartosDrizzle implements RepositorioPartos {
+  async bloquear(partoId: string): Promise<void> {
+    await transaccionEnCurso().select({ id: partos.id }).from(partos).where(eq(partos.id, partoId)).for('update');
+  }
+
   async buscar(id: PartoId): Promise<Parto | null> {
     const [fila] = await transaccionEnCurso().select().from(partos).where(eq(partos.id, id.valor));
     return fila ? mapeadorDeParto.aEntidad(fila) : null;

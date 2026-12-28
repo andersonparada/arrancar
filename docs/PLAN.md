@@ -9004,3 +9004,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-28 — PL-20c-2 (pantalla y boleta del Bono 14).** Pantalla «Bono 14» con preparar en un botón, cómo se calculó
   lo de cada persona, motivo por datos incompletos al aprobar, boleta con período y cuenta, y ayuda. Migración `0220` de
   Planilla. Detalle en `docs/modulos/diseno-planilla.md`, «PL-20c-2 hecho».
+- **2026-12-28 — GAN-C-s (servidor de las camadas de cerda).** Servicio, parto con camada a un lote, destete por camada,
+  anulaciones, estado, pendientes y cifras de la cerda (migraciones `0037` y `0038` de Ganadería); las cerdas salen de los
+  indicadores del hato. Faltan las pantallas (C3) y se publica junto. Detalle en `docs/modulos/diseno-ganaderia.md`,
+  «GAN-C-s hecho».
+- **2026-12-28 — GAN-C-t (pantallas de las camadas de cerda).** Parto y destete de camada, Pendientes de cerdas, ficha,
+  libro del lote, «Aplastado» y ayuda, comprobados en celular. Con GAN-C-s queda completo C; se publican juntas. Detalle en
+  `docs/modulos/diseno-ganaderia.md`, «GAN-C-t hecho».

@@ -9,11 +9,11 @@ import { cabezasDeCategoria } from '../../composables/animales/textos-de-animale
 import { nombreDeMovimiento, signoDe } from '../../composables/cabezas/edicion-de-movimientos';
 import type { MovimientoDeLote } from '../../servicios/cabezas.api';
 
-/** Lo que entró y salió del lote. Lo de una compra, venta, baja o traslado se anula en su documento. */
+/** Lo que entró y salió del lote. Lo de una compra, venta, baja, traslado o camada se anula en su documento. */
 defineProps<{ movimientos: MovimientoDeLote[] }>();
 const emit = defineEmits<{ anular: [movimiento: MovimientoDeLote] }>();
 
-const esDeDocumento = (m: MovimientoDeLote) => !!(m.compraId || m.bajaId || m.trasladoId);
+const esDeDocumento = (m: MovimientoDeLote) => !!(m.compraId || m.bajaId || m.trasladoId || m.partoId);
 </script>
 
 <template>
@@ -57,6 +57,15 @@ const esDeDocumento = (m: MovimientoDeLote) => !!(m.compraId || m.bajaId || m.tr
         >
           Ver la compra
         </RouterLink>
+        <RouterLink
+          v-else-if="m.partoId && m.madreId"
+          v-permiso="'ganaderia.reproduccion.ver'"
+          :to="{ name: 'ganaderia.animales.ficha', params: { animalId: m.madreId } }"
+          class="text-sm font-medium text-campo-800 underline-offset-2 hover:underline dark:text-campo-300"
+        >
+          Ver la cerda
+        </RouterLink>
+        <span v-else-if="m.partoId" class="text-sm text-tierra-600 dark:text-tierra-300">De una camada</span>
         <BotonBase
           v-else-if="!esDeDocumento(m)"
           v-permiso="'ganaderia.lotes.anular'"

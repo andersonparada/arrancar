@@ -1,11 +1,17 @@
 import { areteONombre } from './arete-o-nombre.js';
-import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { CATEGORIAS_DE_CRIA } from '../../dominio/destete.js';
-import type { CriaEnElHato, HembraConEventos } from '../../aplicacion/dto/pendientes-de-reproduccion.dto.js';
+import { ESPECIES, pareCamada } from '../../dominio/especies.js';
+import type {
+  CamadaSinCerrar,
+  CriaEnElHato,
+  HembraConEventos,
+} from '../../aplicacion/dto/pendientes-de-reproduccion.dto.js';
 import type { ConsultasDePendientesDeReproduccion } from '../../aplicacion/puertos/consultas-de-pendientes-de-reproduccion.js';
 import { animales } from './animales.tablas.js';
+import { destetesDeCamada as destetes } from './destetes-de-camada.tablas.js';
 import { lactancias, partos } from './partos.tablas.js';
 import { diagnosticos, servicios } from './servicios.tablas.js';
 
@@ -32,7 +38,7 @@ export class ConsultasDePendientesDeReproduccionDrizzle implements ConsultasDePe
       .where(enElHato)
       .orderBy(asc(animales.id));
     const ids = new Map<string, HembraConEventos>(
-      hembras.map((h) => [h.id, { ...h, servicios: [], diagnosticos: [], partos: [], lactancias: [] }]),
+      hembras.map((h) => [h.id, { ...h, servicios: [], diagnosticos: [], partos: [], lactancias: [], destetes: [] }]),
     );
     const filasDeServicios = await db
       .select({ hembraId: servicios.hembraId, fecha: servicios.fecha })
@@ -62,10 +68,39 @@ export class ConsultasDePendientesDeReproduccionDrizzle implements ConsultasDePe
     );
   }
 
+  /** Con los partos sin camada (abortos, sin vivos): también sacan de la lista la camada anterior. */
+  async partosDeCamada(): Promise<CamadaSinCerrar[]> {
+    return transaccionEnCurso()
+      .select({
+        animalId: partos.madreId,
+        arete: areteONombre(animales),
+        especie: animales.especie,
+        partoId: partos.id,
+        fecha: partos.fecha,
+        nacidosVivos: partos.criasVivas,
+        loteId: partos.loteDeCriasId,
+        destetada: sql<boolean>`${destetes.id} is not null`,
+      })
+      .from(partos)
+      .innerJoin(animales, eq(animales.id, partos.madreId))
+      .leftJoin(destetes, and(eq(destetes.partoId, partos.id), eq(destetes.estado, 'vigente')))
+      .where(and(eq(partos.estado, 'vigente'), inArray(animales.especie, ESPECIES.filter(pareCamada))));
+  }
+
   private async agregarDiagnosticosPartosYLactancias(hembras: Map<string, HembraConEventos>): Promise<void> {
     await this.agregarDiagnosticos(hembras);
     await this.agregarPartos(hembras);
     await this.agregarLactancias(hembras);
+    await this.agregarDestetes(hembras);
+  }
+
+  private async agregarDestetes(hembras: Map<string, HembraConEventos>): Promise<void> {
+    const filas = await transaccionEnCurso()
+      .select({ madreId: destetes.madreId, partoId: destetes.partoId, fecha: destetes.fecha })
+      .from(destetes)
+      .innerJoin(animales, eq(animales.id, destetes.madreId))
+      .where(and(enElHato, eq(destetes.estado, 'vigente')));
+    for (const { madreId, ...d } of filas) hembras.get(madreId)?.destetes.push(d);
   }
 
   private async agregarDiagnosticos(hembras: Map<string, HembraConEventos>): Promise<void> {
@@ -84,7 +119,7 @@ export class ConsultasDePendientesDeReproduccionDrizzle implements ConsultasDePe
 
   private async agregarPartos(hembras: Map<string, HembraConEventos>): Promise<void> {
     const filas = await transaccionEnCurso()
-      .select({ madreId: partos.madreId, fecha: partos.fecha, tipo: partos.tipo })
+      .select({ madreId: partos.madreId, fecha: partos.fecha, tipo: partos.tipo, criasVivas: partos.criasVivas })
       .from(partos)
       .innerJoin(animales, eq(animales.id, partos.madreId))
       .where(and(enElHato, eq(partos.estado, 'vigente')));

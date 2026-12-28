@@ -1,0 +1,6 @@
+ALTER TABLE "ganaderia"."partos" ADD COLUMN "lote_de_crias_id" uuid;--> statement-breakpoint
+ALTER TABLE "ganaderia"."partos" ADD CONSTRAINT "partos_lote_de_crias_fk" FOREIGN KEY ("lote_de_crias_id","empresa_id") REFERENCES "ganaderia"."lotes"("id","empresa_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "movimientos_de_lote_nacimiento_de_parto_unico" ON "ganaderia"."movimientos_de_lote" USING btree ("parto_id") WHERE "ganaderia"."movimientos_de_lote"."parto_id" is not null and "ganaderia"."movimientos_de_lote"."tipo" = 'nacimiento' and "ganaderia"."movimientos_de_lote"."estado" = 'vigente';--> statement-breakpoint
+CREATE INDEX "partos_lote_de_crias_idx" ON "ganaderia"."partos" USING btree ("lote_de_crias_id") WHERE "ganaderia"."partos"."lote_de_crias_id" is not null;--> statement-breakpoint
+ALTER TABLE "ganaderia"."movimientos_de_lote" ADD CONSTRAINT "movimientos_de_lote_parto_segun_tipo" CHECK ("ganaderia"."movimientos_de_lote"."parto_id" is null or "ganaderia"."movimientos_de_lote"."tipo" in ('nacimiento', 'paso_salida', 'paso_entrada'));--> statement-breakpoint
+ALTER TABLE "ganaderia"."partos" ADD CONSTRAINT "partos_lote_de_crias_con_vivas" CHECK ("ganaderia"."partos"."lote_de_crias_id" is null or "ganaderia"."partos"."crias_vivas" > 0);

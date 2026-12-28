@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { avisoDeEspecie, tiene } from '../../composables/especies';
+import { avisoDeLote, tiene } from '../../composables/especies';
 import { computed, reactive, ref } from 'vue';
 import { cabezasDeCategoria } from '../../composables/animales/textos-de-animales';
 import {
@@ -64,8 +64,8 @@ const rotulo = (m: MovimientoDeLote | null) => (m ? cabezasDeCategoria(m.categor
 
 <template>
   <div class="space-y-4">
-    <p v-if="avisoDeEspecie(lote.especie)" class="text-sm text-tierra-600 dark:text-tierra-300" role="note">
-      {{ avisoDeEspecie(lote.especie) }}
+    <p v-if="avisoDeLote(lote.especie)" class="text-sm text-tierra-600 dark:text-tierra-300" role="note">
+      {{ avisoDeLote(lote.especie) }}
     </p>
     <AccionesDeCabezas
       v-if="lote.estado === 'abierto'"

@@ -110,6 +110,7 @@ onMounted(() => enfocar(buscador.value));
           v-model="edicion"
           :actividad="captura.actividad"
           :unidad="unidad"
+          :especie="captura.elegido.especie"
           :errores="captura.errores"
         />
       </div>
