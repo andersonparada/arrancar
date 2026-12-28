@@ -56,3 +56,28 @@ Pendientes de quien programó:
 - La suite completa la corre el coordinador al integrar; GAN-C-s y GAN-C-t se publican juntas.
 - El servidor no se cambió: si el único lote propuesto está en otra finca, rechaza el destete con su mensaje ('La cerda está en otra finca...'), porque la ventana no conoce la finca de la cerda.
 - Probar en el navegador el destete con el lote de la camada cerrado y la manga de servicios en una finca con reses y cerdas.
+
+## Cierre (GAN-C-r)
+
+- Alcance: revisión solo leyendo el código de la rama; no se ejecutó `git diff` ni se corrieron pruebas. El hallazgo quedó corregido en su causa: en usar-ventana-de-destete-de-camada.ts `traerLotes` ya manda falta=null cuando el lote de la camada está abierto, y en origen-del-destete.ts `alTraerLosLotes` lo convierte en 'otra_finca', con su propio texto y sin proponer otro lote. La prueba nueva de camadas-de-cerda.prueba.ts («con el lote abierto en otra finca que la cerda…») fallaría sin ese motivo. Estado, pendientes y cifras de la cerda (repetición de celo a los 18-24 días, aviso de parto 7 días antes, destetada sin servir desde el día 7, destetados contra los nacidos de sus mismas camadas) son los de una granja real.
+- cliente/src/modulos/ganaderia/composables/reproduccion/usar-ventana-de-destete-de-camada.ts (traerLotes): la prueba nueva cubre la función pura con falta=null, pero no que traerLotes mande null cuando el lote está abierto. Si alguien volviera a poner 'cerrado' ahí, ninguna prueba lo notaría.
+- cliente/src/modulos/ganaderia/composables/reproduccion/usar-ventana-de-destete-de-camada.ts (porQueFalta): cualquier fallo al leer el lote, también uno de red con mala señal en el corral, se muestra como «No tiene acceso al lote donde nacieron».
+- cliente/src/modulos/ganaderia/composables/reproduccion/origen-del-destete.ts (TEXTOS_DE_ORIGEN_QUE_FALTA.otra_finca): «está en otra finca que la cerda» suena forzado. Más claro para el porquerizo: «La cerda ya está en otra finca. Si los lechones se quedaron donde nacieron, páselos a destetados desde ese lote». Además, si en la finca nueva hay otros lotes, no se le dice que después cierre la camada con 0 y «Ya los vendí o los pasé»; si no lo hace, sigue en «Por destetar» hasta el tope de días y esos destetados no cuentan en las cifras de la cerda.
+- cliente/src/modulos/ganaderia/composables/reproduccion/origen-del-destete.ts (alTraerLosLotes): si el lote de la camada sí se cerró y la cerda se trasladó, todavía se propone el único lote de cerdos de la finca nueva, que puede ser de otra camada. Es menos grave porque el motivo que se dice es cierto, el selector queda a la vista y un lote cerrado ya no tiene lechones; convendría dejarlo sin elegir cuando la finca de la cerda no es la del lote.
+- cliente/src/modulos/ganaderia/composables/reproduccion/edicion-de-destete-de-camada.ts (avisoDeLechonesSinMuerte): con la cerda en otra finca el origen queda sin elegir, así que al cerrar con «Murieron todos» no se avisa que el lote donde nacieron aún tiene lechones sin su muerte anotada.
+- cliente/src/modulos/ganaderia/composables/reproduccion/filas-de-cerdas.ts (filasDeDestetadasSinServir): el primer día se lee «Destetada y sin servir (hoy que toca)». Mejor «toca servirla desde hoy» o «desde hace 3 días».
+- El hallazgo del lote abierto en otra finca quedó resuelto en su causa: `traerLotes` pasa `falta=null` cuando el lote está abierto, `alTraerLosLotes` lo traduce a 'otra_finca' con su propio texto y solo propone otro lote cuando el motivo es 'cerrado'. La prueba nueva de camadas-de-cerda.prueba.ts (cerda en finca-b, lote de la camada abierto en otra finca) fallaría con el código anterior de `alTraerLosLotes`. Comprobado leyendo el código, sin correr pruebas.
+- usar-ventana-de-destete-de-camada.ts: la prueba cubre la función pura `alTraerLosLotes`, pero ninguna cubre la línea de `traerLotes` que calcula `falta` (`abierto ? null : ...`). Si alguien volviera a poner 'cerrado' ahí, las pruebas seguirían en verde.
+- usar-ventana-de-destete-de-camada.ts, `porQueFalta`: cualquier fallo al leer el lote (red caída, error 500) se informa como «No tiene acceso al lote donde nacieron». No propone otro lote, así que no daña datos, pero el motivo puede ser falso.
+- edicion-de-destete-de-camada.ts, `avisoDeLechonesSinMuerte`: con la cerda en otra finca no hay lote de origen elegido, así que cerrar con 0 y «Murieron todos» no avisa de los lechones que siguen en el lote de la camada.
+- El servidor no rechaza una transferencia de embrión anotada a una cerda por la API; ya está anotado como pendiente en el diseño.
+
+Pendientes de quien programó:
+
+- La confirmación «Pasar a la madre a Cerda» muestra la fecha como 2026-12-28 y no como dd/mm/aaaa.
+- Anular un parto cuyos lechones pasaron a otro lote, ya cerrado el de origen, responde «El lote está cerrado: reábralo primero», sin decir cuál ni que además hay que anular el paso.
+- El servidor no rechaza una transferencia de embrión anotada a una cerda por la API.
+- Preguntar al dueño a qué edad destetan en la finca de su papá y si venden o engordan los lechones.
+- Recorrido del experto-ganadero al publicar C.
+- La suite completa la corre el coordinador al integrar; las bases de prueba del prefijo t_gancr quedan para que las borre.
+- El texto nuevo del motivo 'otra_finca' no se comprobó en el navegador (celular y escritorio).
