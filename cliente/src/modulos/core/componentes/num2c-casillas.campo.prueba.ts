@@ -52,7 +52,14 @@ async function escribirYSalir(campo: CampoFalso, escrito: string): Promise<void>
 const comun = { indice: 0, errores: {}, opcionesDeArticulos: [], opcionesDeUnidades: [], opcionesDeLotes: [] };
 
 describe('los campos marcan el error al salir e impiden enviar', () => {
-  const lote = () => ({ errores: {}, fincas: [], habilitadas: [], unidad: 'kg', modelValue: edicionDeLoteNuevo() });
+  const lote = () => ({
+    errores: {},
+    fincas: [],
+    instalaciones: [],
+    habilitadas: [],
+    unidad: 'kg',
+    modelValue: edicionDeLoteNuevo(),
+  });
   const jornada = () => ({
     errores: {},
     cuadrillas: [],
