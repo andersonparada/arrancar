@@ -27,9 +27,11 @@ const SIN_GRUPOS: GrupoDePago[] = [];
 const SIN_LOCALIDADES: LocalidadParaElegir[] = [];
 
 /** Las personas, los grupos y las localidades: los grupos y las localidades son ayuda para elegir y pueden faltar. */
-function usarListasDeAsistencia() {
+function usarListasDeAsistencia(fecha: Ref<string>) {
   const siFallaPersonas = 'No se pudo cargar la lista de personas.';
-  const personas = usarCarga(() => apiTrabajadores.listar(), SIN_TRABAJADORES, siFallaPersonas);
+  // Quien todavía no había entrado (o ya se había ido) ese día no sale ni cuenta como pendiente.
+  const personas = usarCarga(() => apiTrabajadores.listarEnFecha(fecha.value), SIN_TRABAJADORES, siFallaPersonas);
+  watch(fecha, personas.cargar);
   const grupos = usarCarga(
     () => apiGruposDePago.listar().catch(() => SIN_GRUPOS),
     SIN_GRUPOS,
@@ -59,8 +61,7 @@ function usarRegistradasDelDia(grupoDePagoId: Ref<string | null>, fecha: Ref<str
 }
 
 /** La lista de personas del día elegido; si cambia el día, el grupo o lo registrado, se arma de nuevo. */
-function usarFilasDelDia(listas: ReturnType<typeof usarListasDeAsistencia>) {
-  const fecha = ref(fechaDeHoy());
+function usarFilasDelDia(listas: ReturnType<typeof usarListasDeAsistencia>, fecha: Ref<string>) {
   const grupoDePagoId = ref<string | null>(null);
   const localidadId = ref<string | null>(null);
   const filas = ref<FilaDeAsistencia[]>([]);
@@ -115,9 +116,10 @@ function usarEnvioDeAsistencia(
  * falta), se anotan horas extra y unidades, y se manda todo junto. Lo que ya está registrado ese día se ve y no se repite.
  */
 export function usarAsistenciaDeCuadrilla() {
-  const listas = usarListasDeAsistencia();
+  const fecha = ref(fechaDeHoy());
+  const listas = usarListasDeAsistencia(fecha);
   const conceptos = usarConceptosDeCaptura();
-  const dia = usarFilasDelDia(listas);
+  const dia = usarFilasDelDia(listas, fecha);
   const { filas } = dia;
 
   return {

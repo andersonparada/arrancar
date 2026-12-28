@@ -62,13 +62,14 @@ function porElSabado(causa: CausaDelDiaIncompleto): boolean {
 function elegir(persona: edicion.PersonaDelDiaEnEdicion, valor: Eleccion): void {
   // «Vino unas horas» deja la fila abierta: falta escribir cuántas.
   if (valor === 'horas') return ponerHoras(persona);
-  abierta.value = null;
   if (valor === 'falto' || valor === 'permiso' || valor === 'no_le_tocaba') {
+    abierta.value = null;
     edicion.marcar(dia.value, persona, valor);
     return emit('falta');
   }
   edicion.ponerMedioDia(dia.value, persona, valor === 'medio');
-  if (valor === 'medio' && !persona.descanso && !dia.value.causaComun) verLaPregunta();
+  // Con medio día todavía falta el motivo: la fila sigue abierta para decirlo ahí mismo.
+  if (valor !== 'medio' || persona.descanso === 'si' || dia.value.causaComun) abierta.value = null;
 }
 
 function sacar(persona: edicion.PersonaDelDiaEnEdicion): void {

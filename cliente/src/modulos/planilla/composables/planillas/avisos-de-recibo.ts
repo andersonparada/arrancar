@@ -1,6 +1,6 @@
 import type { Recibo } from '../../servicios/planillas.api';
 import type { AvisoDeRecibo, LineaDeRecibo } from '../../servicios/planillas.tipos';
-import { TEXTOS_DEL_SEPTIMO, textoDelSeptimo } from '../faltas/septimo-con-falta';
+import { notaDelSeptimo, TEXTOS_DEL_SEPTIMO, textoDelSeptimo } from '../faltas/septimo-con-falta';
 import { textoDelAjusteReducido, textoDelSaldoAjustado } from './avisos-del-saldo-ajustado';
 import { TEXTOS_DE_AVISOS_DE_EMBARGOS, type Gravedad, type TextoDeAviso } from './avisos-de-embargos';
 import { textoDeLaCuota, textoDelFaltanteDeLaCuota } from './avisos-de-la-cuota-del-mes';
@@ -186,10 +186,21 @@ export interface AvisoAgrupado {
   codigo: string;
   texto: string;
   gravedad: Gravedad;
-  personas: { reciboId: string; nombre: string }[];
+  /** `notas`: de cada aviso suyo que las tenga (la fecha y el monto de la falta). */
+  personas: { reciboId: string; nombre: string; notas?: string[] }[];
 }
 
 const RANGO: Record<Gravedad, number> = { destacado: 0, revisar: 1, informativo: 2 };
+
+/** Un aviso por cada embargo, deuda o semana repite el código en un recibo: la persona se nombra una sola vez. */
+function anotarPersona(grupo: AvisoAgrupado, recibo: Recibo, nota: string | null): void {
+  let persona = grupo.personas.find((p) => p.reciboId === recibo.id);
+  if (!persona) {
+    persona = { reciboId: recibo.id, nombre: recibo.nombreDelTrabajador };
+    grupo.personas.push(persona);
+  }
+  if (nota) (persona.notas ??= []).push(nota);
+}
 
 /** Junta los avisos de todos los recibos por código: primero los que hay que revisar, luego los informativos. */
 export function agruparAvisos(recibos: Recibo[]): AvisoAgrupado[] {
@@ -202,10 +213,7 @@ export function agruparAvisos(recibos: Recibo[]): AvisoAgrupado[] {
         gravedad: gravedadDeAviso(aviso.codigo),
         personas: [],
       };
-      // Un aviso por cada embargo o deuda repite el código en un mismo recibo: la persona se nombra una sola vez.
-      if (!grupo.personas.some((p) => p.reciboId === recibo.id)) {
-        grupo.personas.push({ reciboId: recibo.id, nombre: recibo.nombreDelTrabajador });
-      }
+      anotarPersona(grupo, recibo, notaDelSeptimo(aviso.codigo, aviso));
       porCodigo.set(aviso.codigo, grupo);
     }
   }

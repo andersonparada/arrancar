@@ -38,6 +38,11 @@ export class ApiTrabajadores {
     return this.http.obtener<Trabajador[]>(RUTA, soloIncompletos ? { datosIncompletos: 'true' } : {});
   }
 
+  /** Quienes tenían relación laboral ese día. */
+  listarEnFecha(enFecha: string) {
+    return this.http.obtener<Trabajador[]>(RUTA, { enFecha });
+  }
+
   obtener(id: string) {
     return this.http.obtener<FichaDeTrabajador>(`${RUTA}/${id}`);
   }

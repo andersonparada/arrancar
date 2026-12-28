@@ -185,6 +185,7 @@ export const esquemaAplicacionDePuesto = z.object({
 export const esquemaConsultaDeTrabajadores = z.object({
   activo: z.enum(['true', 'false']).optional(),
   datosIncompletos: z.enum(['true']).optional(),
+  enFecha: z.iso.date().optional(),
 });
 
 export const esquemaConsultaDeVigentes = z.object({ fecha: fechaOpcional() });

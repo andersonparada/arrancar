@@ -40,7 +40,7 @@ const advertencia = computed(() => {
         <p class="font-medium">{{ variable.descripcion }}</p>
         <p class="break-all font-mono text-xs text-tierra-400">{{ variable.clave }}</p>
       </div>
-      <div class="flex min-w-0 flex-wrap items-center gap-2 text-sm sm:max-w-[45%] sm:justify-end">
+      <div class="flex min-w-0 flex-wrap items-center gap-2 text-sm sm:max-w-[45%] sm:shrink-0 sm:justify-end">
         <span class="text-tierra-500">Valor actual:</span>
         <strong class="min-w-0 break-words">{{ textoDelValor(variable, variable.efectivo, formato) }}</strong>
         <InsigniaBase :tono="variable.origen === 'predeterminado' ? 'tierra' : 'campo'">{{
