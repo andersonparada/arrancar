@@ -102,6 +102,7 @@ describe('esDeLaAplicacion', () => {
     ['modulos/terceros/modulo.ts', true],
     ['principal.ts', false],
     ['modulos/core/base-datos/sembrar.ts', false],
+    ['modulos/core/respaldos/nube.ts', false],
     ['modulos/terceros/dominio/tercero.prueba.ts', false],
     ['modulos/core/base-datos/vaciar-tablas.soporte.ts', false],
     ['modulos/planilla/pruebas/dobles.ts', false],

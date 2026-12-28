@@ -29,7 +29,7 @@ en_respaldo() {
   shift
   docker run --rm --network "$NOMBRE" -e PGPASSWORD=$CLAVE -e RESPALDO_CLAVE_PUBLICA="${PUBLICA:-}" \
     -e RESPALDO_CLAVE_FIRMA="$FIRMA" -e DIAS_RETENCION=3 -e MESES_RETENCION_MENSUAL=2 \
-    -v "$TRABAJO/respaldos:/respaldos" -v "$TRABAJO/externo:/externo${SOLO_LECTURA:-}" -v "$TRABAJO/archivos:/archivos" \
+    -v "$TRABAJO/respaldos:/respaldos" -v "${ESPERA:-$TRABAJO/externo}:/externo${SOLO_LECTURA:-}" -v "$TRABAJO/archivos:/archivos" \
     -v "$TRABAJO/config:/config" -v "$TRABAJO/estado:/estado" -v "$INFRA/respaldo/respaldo.sh:/respaldo.sh:ro" \
     -v "$INFRA/respaldo/restaurar.sh:/restaurar.sh:ro" -v "$INFRA/respaldo/conteos.sql:/conteos.sql:ro" \
     "${opciones[@]}" "$IMAGEN" "$@"
@@ -198,4 +198,26 @@ fallo_con 'pg_restore' restaurar danado.tar
 [ -z "$(sql "select 1 from pg_tables where schemaname = 'core'")" ] || fallar 'quedó algo de la base'
 grep -q INCOMPLETA "$TRABAJO/salida" && fallar 'dijo que la base se cargó'
 restaurar "$paquete"
+
+paso 'Con la nube y sin carpeta externa: es solo la espera, y lo ya subido se retira sin volver a cifrarlo'
+mkdir "$TRABAJO/nube" "$TRABAJO/espera"
+a_la_nube() {
+  ESPERA="$TRABAJO/espera" en_respaldo -e RESPALDO_NUBE_URL=https://almacen.ejemplo.test \
+    -v "$TRABAJO/nube:/nube:ro" -- sh /respaldo.sh "$@"
+}
+esperando() { find "$TRABAJO/espera" -name '*.age' | wc -l; }
+sql 'insert into core.cuentas values (1) on conflict do nothing'
+a_la_nube copiar >/dev/null
+[ "$(esperando)" -ge 1 ] || fallar 'no dejó nada esperando (ni marcó la carpeta)'
+estado_con '"externo_configurado":false,.*"error_externo":null,"nube_configurada":true'
+# Al quitar la nube, la carpeta de espera está en este mismo servidor: no vale como copia externa.
+ESPERA="$TRABAJO/espera" fallo_con 'el destino externo no está disponible' respaldo copiar
+mkdir -p "$TRABAJO/nube/recibos/mensuales"
+(cd "$TRABAJO/espera" && find . -name '*.age') | while IFS= read -r copia; do : >"$TRABAJO/nube/recibos/$copia"; done
+a_la_nube copiar >/dev/null
+[ "$(esperando)" = 0 ] || fallar 'no retiró lo ya subido'
+a_la_nube copiar >"$TRABAJO/salida" 2>&1
+grep -q 'Copia externa:' "$TRABAJO/salida" && fallar 'volvió a cifrar lo ya subido'
+PUBLICA='' fallo_con 'falta RESPALDO_CLAVE_PUBLICA' a_la_nube copiar
+estado_con '"error_externo":\{"en":"20[^"]+","motivo":"llave"\},"nube_configurada":true'
 printf '\nFALLAS DEL RESPALDO COMPROBADAS\n'

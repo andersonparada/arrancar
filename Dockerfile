@@ -26,7 +26,8 @@ COPY --from=construccion /app/servidor/dist servidor/dist
 # Fuentes (Noto Sans, licencia OFL) con que se dibuja el PDF del libro de compras.
 COPY --from=construccion /app/servidor/recursos servidor/recursos
 COPY --from=construccion /app/cliente/dist cliente/dist
-RUN mkdir -p /datos/archivos && chown -R node:node /datos
+# /nube: donde el servicio `nube` (misma imagen) recuerda lo subido y deja cómo va.
+RUN mkdir -p /datos/archivos /nube && chown -R node:node /datos /nube
 USER node
 WORKDIR /app/servidor
 EXPOSE 3100

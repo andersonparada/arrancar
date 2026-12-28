@@ -36,6 +36,8 @@ export const esquemaConfiguracion = z
      * desarrollo y en la demo, no se vigila el respaldo ni se avisa nada.
      */
     RUTA_ESTADO_DEL_RESPALDO: z.string().optional(),
+    /** Lo mismo del servicio que sube las copias a la nube; solo se mira si el respaldo dice que está configurado. */
+    RUTA_ESTADO_DE_LA_NUBE: z.string().optional(),
     /** Archivo JSON con la configuración propia de este servidor (nivel instalación). */
     RUTA_CONFIG_INSTALACION: z.string().optional(),
     DURACION_SESION_DIAS: z.coerce.number().int().positive().default(30),

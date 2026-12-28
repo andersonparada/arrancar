@@ -220,6 +220,7 @@ export default tseslint.config(
     files: [
       'servidor/src/modulos/core/base-datos/migrar.ts',
       'servidor/src/modulos/core/base-datos/sembrar.ts',
+      'servidor/src/modulos/core/respaldos/nube.ts',
       'servidor/scripts/**',
       'generador/src/principal.ts',
     ],

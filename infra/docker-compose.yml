@@ -91,6 +91,8 @@ services:
       RUTA_CONFIG_INSTALACION: ${RUTA_CONFIG_INSTALACION:-}
       # Cómo va el respaldo (lo escribe `respaldo`): con ella la app avisa si no está al día.
       RUTA_ESTADO_DEL_RESPALDO: /estado/respaldo.json
+      # Cómo va la subida a la nube (lo escribe `nube`); solo se mira con RESPALDO_NUBE_URL puesta.
+      RUTA_ESTADO_DE_LA_NUBE: /nube/nube.json
       DEPURAR_HUERFANOS: ${DEPURAR_HUERFANOS:-true}
       CARGAR_TIPOS_DE_CAMBIO: ${CARGAR_TIPOS_DE_CAMBIO:-}
       URL_TIPO_DE_CAMBIO_BANGUAT: ${URL_TIPO_DE_CAMBIO_BANGUAT:-}
@@ -102,6 +104,7 @@ services:
       - archivos:/datos/archivos
       - ./config:/config:ro
       - estado-del-respaldo:/estado:ro
+      - nube:/nube:ro
 
   caddy:
     image: caddy:2-alpine
@@ -140,15 +143,64 @@ services:
       # La llave pública con que se cifra la copia externa; la privada no se guarda en el servidor.
       RESPALDO_CLAVE_PUBLICA: ${RESPALDO_CLAVE_PUBLICA:-}
       RESPALDO_CLAVE_FIRMA: ${RESPALDO_CLAVE_FIRMA:-}
+      # Con la nube y sin carpeta externa propia, /externo es solo la espera de lo que falta subir.
+      RESPALDO_NUBE_URL: ${RESPALDO_NUBE_URL:-}
+      RESPALDO_CARPETA_PROPIA: ${RESPALDO_CARPETA_EXTERNA:-}
     volumes:
       - ${RESPALDO_CARPETA_LOCAL:-./respaldos}:/respaldos
       - ${RESPALDO_CARPETA_EXTERNA:-./respaldos-externos}:/externo
       - archivos:/archivos:ro
       - ./config:/config:ro
       - estado-del-respaldo:/estado
+      - nube:/nube:ro
       - ./respaldo/respaldo.sh:/respaldo.sh:ro
       - ./respaldo/conteos.sql:/conteos.sql:ro
     entrypoint: ['sh', '/respaldo.sh']
+
+  # Sube a otro proveedor (compatible con S3) lo que `respaldo` ya cifró. Es el único de los dos con salida a internet:
+  # no está en la red de la base, no recibe sus contraseñas y solo puede leer la carpeta de lo cifrado.
+  nube:
+    image: arrancar:${VERSION:-actual}
+    pull_policy: never
+    restart: unless-stopped
+    # `docker compose run --rm nube una-vez` sube ahora; `comprobar` dice qué deja hacer la credencial.
+    entrypoint: ['node', 'dist/modulos/core/respaldos/nube.js']
+    init: true
+    networks: [salida]
+    logging: *registros
+    mem_limit: 256m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    environment: &entorno-de-la-nube
+      RESPALDO_NUBE_URL: ${RESPALDO_NUBE_URL:-}
+      RESPALDO_NUBE_BUCKET: ${RESPALDO_NUBE_BUCKET:-}
+      RESPALDO_NUBE_REGION: ${RESPALDO_NUBE_REGION:-}
+      RESPALDO_NUBE_PREFIJO: ${RESPALDO_NUBE_PREFIJO:-}
+      RESPALDO_NUBE_ESTILO: ${RESPALDO_NUBE_ESTILO:-}
+      RESPALDO_NUBE_HORAS: ${RESPALDO_NUBE_HORAS:-}
+      RESPALDO_NUBE_PERMITIR_HTTP: ${RESPALDO_NUBE_PERMITIR_HTTP:-}
+      RESPALDO_NUBE_CLAVE_ID: ${RESPALDO_NUBE_CLAVE_ID:-}
+      RESPALDO_NUBE_CLAVE_SECRETA: ${RESPALDO_NUBE_CLAVE_SECRETA:-}
+    volumes:
+      - ${RESPALDO_CARPETA_EXTERNA:-./respaldos-externos}:/externo:ro
+      - nube:/nube
+
+  # A mano, para recuperar: `listar` y `bajar <copia>`. La credencial que lee se pasa desde la terminal, nunca en `.env`.
+  descargar:
+    image: arrancar:${VERSION:-actual}
+    pull_policy: never
+    profiles: [herramientas]
+    # Como root para escribir en la carpeta de las copias, que es suya.
+    user: root
+    entrypoint: ['node', 'dist/modulos/core/respaldos/nube.js']
+    networks: [salida]
+    environment:
+      <<: *entorno-de-la-nube
+      RESPALDO_NUBE_CLAVE_ID: ${RESPALDO_NUBE_LECTURA_CLAVE_ID:-}
+      RESPALDO_NUBE_CLAVE_SECRETA: ${RESPALDO_NUBE_LECTURA_CLAVE_SECRETA:-}
+    volumes:
+      - ${RESPALDO_CARPETA_EXTERNA:-./respaldos-externos}:/externo
 
   # A mano, sobre una instalación vacía: `docker compose run --rm restaurar <respaldo>`.
   restaurar:
@@ -176,6 +228,7 @@ networks:
   frente:
   datos:
     internal: true
+  salida:
 
 volumes:
   datos-postgres:
@@ -183,3 +236,4 @@ volumes:
   caddy-datos:
   caddy-config:
   estado-del-respaldo:
+  nube:

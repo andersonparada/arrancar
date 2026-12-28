@@ -37,6 +37,21 @@ describe('detalle del respaldo para soporte', () => {
     expect(lineas.at(-1)).not.toContain('..');
   });
 
+  it('de la nube dice su plazo, y no nombra la carpeta externa que no se usa', () => {
+    const sinExterna: RespaldoParaSoporte = { ...respaldo, ultimoNube: null };
+    delete sinExterna.ultimoExterno;
+
+    const lineas = detalleDeRespaldo({
+      ...sinExterna,
+      problemas: [{ copia: 'nube', problema: 'atrasado', motivo: null, horas: 48 }],
+    });
+
+    expect(lineas).toEqual([
+      'La copia en la nube está atrasada: la última buena tiene más de 48 horas.',
+      'Última buena en el servidor: nunca. En la nube: nunca.',
+    ]);
+  });
+
   it('un código que no conoce manda al registro', () => {
     const [linea] = detalleDeRespaldo({
       ...respaldo,

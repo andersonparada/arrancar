@@ -10,12 +10,13 @@ export type CodigoPorRuta = ReadonlyMap<string, string>;
 
 /** Módulo que carga todos los demás: quien llega a él carga la aplicación entera. */
 const APLICACION_ENTERA = 'modulos/indice.ts';
-/** Hacen algo al importarse (arrancan el servidor, migran, siembran). */
+/** Hacen algo al importarse (arrancan el servidor, migran, siembran, suben las copias). */
 const GUIONES = new Set([
   'principal.ts',
   'demo/comando.ts',
   'modulos/core/base-datos/migrar.ts',
   'modulos/core/base-datos/sembrar.ts',
+  'modulos/core/respaldos/nube.ts',
 ]);
 const DE_PRUEBAS = /\.(prueba|soporte)\.ts$|\/pruebas\/|^pruebas-api\/|soporte-de-pruebas|sembrado-de-prueba/;
 const IMPORTACION =

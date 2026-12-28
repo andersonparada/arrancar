@@ -1,4 +1,9 @@
-import { problemasDelRespaldo, type ProblemaDeRespaldo } from '../../dominio/estado-del-respaldo.js';
+import {
+  copiasQueSeVigilan,
+  problemasDelRespaldo,
+  type EstadoDelRespaldo,
+  type ProblemaDeRespaldo,
+} from '../../dominio/estado-del-respaldo.js';
 import type { LectorDelEstadoDelRespaldo } from '../puertos/lector-del-estado-del-respaldo.js';
 
 export interface RespaldoParaSoporte {
@@ -7,7 +12,10 @@ export interface RespaldoParaSoporte {
   /** Falso cuando el estado escrito no se entiende. */
   legible: boolean;
   ultimoLocal: Date | null;
-  ultimoExterno: Date | null;
+  /** Ausente si la carpeta externa no se vigila porque la copia sale por la nube. */
+  ultimoExterno?: Date | null;
+  /** Ausente si esta instalación no sube a la nube. */
+  ultimoNube?: Date | null;
   problemas: ProblemaDeRespaldo[];
 }
 
@@ -16,6 +24,15 @@ const SIN_DATOS = { ultimoLocal: null, ultimoExterno: null, problemas: [] };
 export interface DependenciasDeRespaldo {
   lector: LectorDelEstadoDelRespaldo;
   ahora: () => Date;
+}
+
+function fechasDe(estado: EstadoDelRespaldo) {
+  const vigiladas = copiasQueSeVigilan(estado);
+  return {
+    ultimoLocal: estado.local.ultima,
+    ...(vigiladas.includes('externa') && { ultimoExterno: estado.externa.ultima }),
+    ...(estado.nube && { ultimoNube: estado.nube.ultima }),
+  };
 }
 
 /** Con todo el detalle, para quien administra el servidor. */
@@ -32,8 +49,7 @@ export class ConsultarRespaldoParaSoporte {
       vigilado: true,
       alDia: problemas.length === 0,
       legible: true,
-      ultimoLocal: estado.local.ultima,
-      ultimoExterno: estado.externa.ultima,
+      ...fechasDe(estado),
       problemas,
     };
   }

@@ -12,6 +12,8 @@
 #      respaldo.sh verificar <paquete> (comprueba que un paquete se puede leer entero)
 #      respaldo.sh copiar              (lleva ahora al destino externo lo que falte)
 #      respaldo.sh salud               (termina con error si no hay un respaldo correcto de las últimas 26 horas)
+# - En la nube: con RESPALDO_NUBE_URL, el servicio `nube` sube lo cifrado de /externo y deja un recibo en /nube/recibos.
+#   Sin carpeta externa propia (RESPALDO_CARPETA_PROPIA vacía), /externo es solo la espera: lo ya subido se retira.
 # Deja en /estado/respaldo.json cómo va el respaldo, para que la aplicación avise: fechas y un código de error, sin
 # secretos ni rutas.
 set -eu
@@ -26,6 +28,8 @@ MARCA_EXTERNA="${CARPETA}/ultimo_externo_correcto"
 ERROR_LOCAL="${CARPETA}/error_local"
 ERROR_EXTERNO="${CARPETA}/error_externo"
 ESTADO=/estado
+RECIBOS=/nube/recibos
+MARCA_DE_ESPERA=espera-de-la-nube
 CONEXION='-h postgres -U arrancar_dueno -d arrancar'
 
 # La fecha de una marca como texto JSON, o null si nunca se ha escrito.
@@ -45,12 +49,22 @@ anotar_error() {
   echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $2" >"$1" || true
 }
 
+hay_nube() {
+  [ -n "${RESPALDO_NUBE_URL:-}" ]
+}
+
+solo_nube() {
+  hay_nube && [ -z "${RESPALDO_CARPETA_PROPIA:-}" ]
+}
+
 escribir_estado() {
-  externo=false
-  [ -z "${RESPALDO_CLAVE_PUBLICA:-}" ] || externo=true
-  printf '{"ultimo_local":%s,"ultimo_externo":%s,"externo_configurado":%s,"error_local":%s,"error_externo":%s}\n' \
+  externo=false nube=false
+  [ -z "${RESPALDO_CLAVE_PUBLICA:-}" ] || solo_nube || externo=true
+  ! hay_nube || nube=true
+  formato='{"ultimo_local":%s,"ultimo_externo":%s,"externo_configurado":%s,"error_local":%s,"error_externo":%s'
+  printf "${formato},\"nube_configurada\":%s}\n" \
     "$(fecha_de "${MARCA}")" "$(fecha_de "${MARCA_EXTERNA}")" "${externo}" \
-    "$(error_de "${ERROR_LOCAL}")" "$(error_de "${ERROR_EXTERNO}")" >"$1"
+    "$(error_de "${ERROR_LOCAL}")" "$(error_de "${ERROR_EXTERNO}")" "${nube}" >"$1"
 }
 
 # Lo lee la aplicación, que no corre como root. Con cambio de nombre: nunca se lee a medias. Nunca detiene un respaldo.
@@ -199,6 +213,8 @@ firma_de() {
 cifrar_y_copiar() {
   destino="$2/$(basename "$1").age"
   [ ! -f "${destino}" ] || return 0
+  # Lo que ya está en la nube y se retiró de la espera no se vuelve a cifrar.
+  ! solo_nube || [ ! -f "${RECIBOS}/${destino#"${EXTERNO}"/}" ] || return 0
   parcial=$(mktemp "${destino}.parcial.XXXXXX")
   # Si no cabe o el destino falla, no quedan pedazos que llenen el disco en cada reintento.
   age -r "${RESPALDO_CLAVE_PUBLICA}" -o "${parcial}" "$1" || { rm -f "${parcial}"; return 1; }
@@ -214,16 +230,29 @@ cifrar_y_copiar() {
   echo "Copia externa: $(basename "${destino}")"
 }
 
+# En la espera para la nube, lo que ya se comprobó allá solo ocuparía disco.
+retirar_subidas() {
+  for copia in "${EXTERNO}"/arrancar_*.age "${EXTERNO}"/mensuales/arrancar_*.age; do
+    [ ! -f "${RECIBOS}/${copia#"${EXTERNO}"/}" ] || rm -f "${copia}" "${copia}.firma"
+  done
+}
+
 copiar_fuera() {
   if [ -z "${RESPALDO_CLAVE_PUBLICA:-}" ]; then
     rm -f "${ERROR_EXTERNO}"
+    ! hay_nube || anotar_error "${ERROR_EXTERNO}" llave
     publicar_estado
-    return 0
+    hay_nube || return 0
+    echo 'ERROR: para subir a la nube falta RESPALDO_CLAVE_PUBLICA: solo sale lo cifrado.' >&2
+    return 1
   fi
   etapa=destino
   trap 'al_salir $? "${ERROR_EXTERNO}"' EXIT
+  # La marca de la espera lo dice: si luego se quita la nube, esa carpeta del servidor no pasa por copia de fuera.
+  ! solo_nube || echo "${MARCA_DE_ESPERA}" >"${EXTERNO}/.destino-arrancar"
   # Sin este archivo, un disco sin montar pasaría por el destino y la «copia externa» quedaría en el servidor.
-  if [ ! -f "${EXTERNO}/.destino-arrancar" ]; then
+  if [ ! -f "${EXTERNO}/.destino-arrancar" ] ||
+    { ! solo_nube && grep -qx "${MARCA_DE_ESPERA}" "${EXTERNO}/.destino-arrancar"; }; then
     echo "ERROR: el destino externo no está disponible (falta su archivo .destino-arrancar)." >&2
     return 1
   fi
@@ -238,6 +267,7 @@ copiar_fuera() {
   for paquete in "${CARPETA}"/mensuales/arrancar_*.tar; do
     [ ! -f "${paquete}" ] || cifrar_y_copiar "${paquete}" "${EXTERNO}/mensuales"
   done
+  ! solo_nube || retirar_subidas
   depurar "${EXTERNO}"
   touch "${MARCA_EXTERNA}"
   rm -f "${ERROR_EXTERNO}"
