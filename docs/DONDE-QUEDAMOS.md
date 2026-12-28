@@ -30,6 +30,8 @@ decisiones e investigación con Opus).
 - **QA-10 unido en `union-c`, sin publicar** (`planes-2026-12-28/QA-10.md`): la constancia de liquidación sale entera y con palabras sencillas
   (versión 4).
 - **Después:** PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
+- **El dueño contestó (2026-12-28): en la finca se descansa el domingo.** Falta saber qué día cierra la semana de pago: si no cierra en domingo
+  (o sábado), hay que programar el descanso distinto del cierre (`planes-2026-12-28/QA-11.md`, decisión 1).
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
