@@ -22,6 +22,7 @@ import { etiquetasDeAnimal, tituloDeAnimal } from '../composables/animales/filtr
 import { usarFichaDeAnimal } from '../composables/animales/usar-ficha-de-animal';
 import { pestanasDeLaFicha } from '../composables/animales/pestanas-de-la-ficha';
 import { nombreDeCategoria } from '../composables/animales/textos-de-animales';
+import { avisoDeEspecie } from '../composables/especies';
 
 const props = defineProps<{ animalId: string }>();
 const router = useRouter();
@@ -79,6 +80,9 @@ async function eliminar(): Promise<void> {
       @recargar="f.recargar"
     />
 
+    <p v-if="ficha.sexo === 'hembra' && avisoDeEspecie(ficha.especie)" class="text-sm" role="note">
+      {{ avisoDeEspecie(ficha.especie) }}
+    </p>
     <PestanasDeAnimal v-model="pestana" :pestanas="PESTANAS" />
     <div id="panel-del-animal" role="tabpanel">
       <DatosDelRegistro v-if="pestana === 'datos'" :detalles="detallesDeFicha(ficha)" />

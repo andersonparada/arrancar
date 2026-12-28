@@ -85,10 +85,10 @@ function usarCaptura(delDia: LotesPorCabezas, elegido: Elegido) {
     if (elegido.loteId.value === loteId) escrito.empezar();
   });
 
-  async function guardar(hayVarias: boolean): Promise<void> {
+  async function guardar(hayVarias: boolean, quedanHoy: number | null): Promise<void> {
     const loteId = elegido.loteId.value;
     if (!loteId) return;
-    errores.value = erroresDeMuertes(edicion.value, hayVarias);
+    errores.value = erroresDeMuertes(edicion.value, hayVarias, quedanHoy);
     if (Object.keys(errores.value).length) return;
     await enviar(async () => {
       const causa = await mandar(loteId, datosDeMuertes(edicion.value));
@@ -128,10 +128,10 @@ export function usarMuertesDelDia(loteInicial: string | null) {
   const categorias = computed(() => opcionesDeSaldos(elegido.saldos.value));
   pedirCausaDesdeElInicio(delDia, elegido, captura);
 
-  const quedan = computed(() => {
-    const una = elegido.saldos.value.find((s) => s.categoria === captura.edicion.value.categoria);
-    return una?.cabezas ?? elegido.lote.value?.cabezas ?? 0;
-  });
+  const deLaCategoria = computed(
+    () => elegido.saldos.value.find((s) => s.categoria === captura.edicion.value.categoria)?.cabezas,
+  );
+  const quedan = computed(() => deLaCategoria.value ?? elegido.lote.value?.cabezas ?? 0);
   const resumen = computed(() =>
     resumenDeMuertes(captura.edicion.value, elegido.lote.value?.nombre ?? '', quedan.value),
   );
@@ -144,6 +144,6 @@ export function usarMuertesDelDia(loteInicial: string | null) {
     cargando: delDia.cargando,
     categorias,
     resumen,
-    guardar: () => captura.guardar(categorias.value.length > 1),
+    guardar: () => captura.guardar(categorias.value.length > 1, deLaCategoria.value ?? null),
   };
 }

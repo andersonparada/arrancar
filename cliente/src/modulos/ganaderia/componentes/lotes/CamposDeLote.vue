@@ -9,6 +9,7 @@ import { finalidadesPara, type EdicionDeLote } from '../../composables/lotes/edi
 import type { UnidadDePeso } from '../../composables/animales/conversion-de-peso';
 import { especieConCabezas } from '../../composables/cabezas/lotes-por-cabezas';
 import { avisoDeEspecie, opcionesDeEspecie, type Especie } from '../../composables/especies';
+import { ayudaDeGananciaDiaria } from '../../composables/textos-por-especie';
 import CampoDeInstalacion from './CampoDeInstalacion.vue';
 import CamposDeManejo from './CamposDeManejo.vue';
 import type { InstalacionParaElegir } from '../../servicios/catalogos.api';
@@ -116,7 +117,7 @@ const nombreDeFinca = computed(
           :revisar="errorDeGananciaMeta"
           paso="any"
           modo-de-entrada="decimal"
-          ayuda="Por animal; por ejemplo 0.8."
+          :ayuda="ayudaDeGananciaDiaria(edicion.especie, unidad)"
           :error="errores.gdpMetaKg"
         />
         <CampoTexto

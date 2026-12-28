@@ -66,7 +66,8 @@ async function registrarVenta(c: ContextoDeVenta): Promise<ResultadoDeRegistro |
   const exceso = c.exceso();
   const datos = exceso ? null : datosDeVenta(c.edicion.value, c.peso.value);
   if (!datos) {
-    c.errores.value = { ...erroresDeVenta(c.edicion.value, c.peso.value), ...(exceso ? { lineas: exceso } : {}) };
+    // El exceso ya se ve en su renglón: no se repite debajo de la lista.
+    c.errores.value = erroresDeVenta(c.edicion.value, c.peso.value);
     return null;
   }
   if (!(await confirmarVenta(c))) return null;
@@ -100,6 +101,10 @@ function usarVentaNueva(animalId: string | null, loteId: string | null) {
 const primerFaltante = (edicion: EdicionDeVenta, peso: PesoDeLaVenta): string =>
   Object.values(erroresDeVenta(edicion, peso))[0] ?? '';
 
+/** Lo que se dice junto al botón; el exceso se explica en su renglón y aquí solo se señala. */
+const loQueFalta = (edicion: EdicionDeVenta, peso: PesoDeLaVenta, exceso: string): string =>
+  exceso ? 'Revise las cabezas marcadas en rojo: son más de las que quedan.' : primerFaltante(edicion, peso);
+
 /** El primer renglón que pide más cabezas de las que quedan en su lote; vacío si ninguno. */
 const primerExceso = (edicion: EdicionDeVenta, lotes: ReturnType<typeof usarLotesPorCabezas>): string =>
   (edicion.porCabezas ? edicion.lineas : [])
@@ -117,7 +122,7 @@ export function usarFormularioDeVenta(animalId: string | null, loteId: string | 
   const exceso = () => primerExceso(edicion.value, lotes);
 
   const comprador = () => nombreDelCliente(catalogos.terceros.value, edicion.value.clienteId);
-  const falta = computed(() => exceso() || primerFaltante(edicion.value, unidad.deLaEmpresa.value));
+  const falta = computed(() => loQueFalta(edicion.value, unidad.deLaEmpresa.value, exceso()));
   const contexto = { edicion, peso: unidad.deLaEmpresa, comprador, forzado, exceso, clave, errores, enviar };
 
   return {

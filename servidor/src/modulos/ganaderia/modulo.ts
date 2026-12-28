@@ -34,11 +34,11 @@ import { permisosDeInstalaciones } from './permisos-de-instalaciones.js';
 import { permisosDeCatalogos } from './permisos-de-catalogos.js';
 // generador: importaciones
 
-/** Hato, sanidad, reproducción y leche de ganado bovino y búfalos. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */
+/** Hato, sanidad, reproducción y leche de las especies que la empresa habilita. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */
 export const moduloGanaderia: DefinicionModulo = {
   clave: 'ganaderia',
   nombre: 'Ganadería',
-  descripcion: 'Hato, sanidad, reproducción y leche de ganado bovino y búfalos',
+  descripcion: 'Hato y lotes, sanidad, reproducción y leche del ganado que maneje la empresa',
   dependeDe: ['parcelas'],
   usaTablasDe: ['libro-de-compras', 'inventarios'],
   permisosDeSoporte,

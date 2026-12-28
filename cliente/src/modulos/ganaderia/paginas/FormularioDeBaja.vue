@@ -23,7 +23,10 @@ async function guardar(): Promise<void> {
 
 <template>
   <form class="space-y-4" @submit.prevent="guardar">
-    <EncabezadoPagina :titulo="VENTANAS_GANADERIA.bajas.nueva" :volver="volver" />
+    <EncabezadoPagina
+      :titulo="f.edicion.value.porCabezas ? 'Dar de baja cabezas' : VENTANAS_GANADERIA.bajas.nueva"
+      :volver="volver"
+    />
     <CamposDeBaja
       v-model="f.edicion.value"
       :errores="f.errores.value"

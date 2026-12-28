@@ -33,6 +33,7 @@ const porCabezas = computed(() => esAve.value || edicion.value.manejo === 'por_c
       <CampoTexto
         v-model="edicion.lineaGenetica"
         etiqueta="Línea genética (opcional)"
+        ayuda="Por ejemplo Cobb 500, Ross 308, Hy-Line o PIC."
         :longitud-maxima="80"
         :error="errores.lineaGenetica"
       />

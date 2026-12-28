@@ -45,7 +45,7 @@ const volver = { texto: `Volver a ${VENTANAS_GANADERIA.ventas.titulo}`, ruta: { 
     <DocumentoDeLaVenta :venta="ficha" @ligar="liga.abrir(ficha)" @desligar="liga.desligar(ficha)" />
     <DatosDelRegistro :detalles="detallesDeVenta(ficha, f.peso.value, f.nombreDeFinca(ficha.localidadId))" />
     <ListaDeEnlaces
-      titulo="Animales vendidos"
+      :titulo="ficha.bajas.some((baja) => baja.loteId) ? 'Cabezas vendidas' : 'Animales vendidos'"
       :elementos="enlacesDeBajasDeVenta(ficha.bajas, sesion.puede('ganaderia.bajas.ver'))"
       vacio="No hay animales en esta venta."
     />

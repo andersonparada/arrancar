@@ -7,7 +7,8 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { EdicionDeAnimal } from '../../composables/animales/edicion-de-animal';
 import { opcionesDeRazas } from '../../composables/animales/opciones-de-animal';
 import { NOMBRES_DE_SEXO } from '../../composables/animales/textos-de-animales';
-import { conRasgo, opcionesDeEspecie } from '../../composables/especies';
+import { avisoDeEspecie, conRasgo, opcionesDeEspecie } from '../../composables/especies';
+import { ayudaDelDetalleDeRaza, ayudaDelPadreExterno } from '../../composables/textos-por-especie';
 import { usarEspeciesHabilitadas } from '../../composables/usar-especies-habilitadas';
 import type { RazaParaElegir } from '../../servicios/catalogos.api';
 import SelectorDeAnimal from './SelectorDeAnimal.vue';
@@ -73,12 +74,15 @@ watch(
       :error="errores.especie"
     />
     <CampoSelector v-model="edicion.sexo" etiqueta="Sexo" :opciones="SEXOS" requerido :error="errores.sexo" />
+    <p v-if="avisoDeEspecie(edicion.especie)" class="text-sm text-tierra-600 sm:col-span-2 dark:text-tierra-300">
+      {{ avisoDeEspecie(edicion.especie) }}
+    </p>
     <CampoInterruptor v-model="edicion.castrado" etiqueta="Castrado" />
     <CampoSelector v-model="edicion.razaId" etiqueta="Raza" :opciones="razasParaElegir" :error="errores.razaId" />
     <CampoTexto
       v-model="edicion.detalleDeRaza"
       etiqueta="Detalle de la raza"
-      ayuda="Por ejemplo, «cruce de Brahman con Pardo»."
+      :ayuda="ayudaDelDetalleDeRaza(edicion.especie)"
       :longitud-maxima="80"
       :error="errores.detalleDeRaza"
     />
@@ -118,7 +122,7 @@ watch(
       v-model="edicion.padreExterno"
       class="sm:col-span-2"
       etiqueta="Padre (de fuera del hato)"
-      ayuda="El nombre o el registro del toro, si no está en el hato."
+      :ayuda="ayudaDelPadreExterno(edicion.especie)"
       :longitud-maxima="120"
       :error="errores.padreExterno"
     />

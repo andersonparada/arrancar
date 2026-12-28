@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { tiene } from '../../composables/especies';
+import { avisoDeEspecie, tiene } from '../../composables/especies';
+import { avisoAlAplicar } from '../../composables/textos-por-especie';
 import { computed, reactive, ref } from 'vue';
 import { nombreDeCategoria } from '../../composables/animales/textos-de-animales';
 import {
@@ -58,6 +59,9 @@ const rotulo = (m: MovimientoDeLote | null) => (m ? `${m.cabezas} ${nombreDeCate
 
 <template>
   <div class="space-y-4">
+    <p v-if="avisoDeEspecie(lote.especie)" class="text-sm text-tierra-600 dark:text-tierra-300" role="note">
+      {{ avisoDeEspecie(lote.especie) }}
+    </p>
     <AccionesDeCabezas
       v-if="lote.estado === 'abierto'"
       :lote-id="lote.id"
@@ -97,6 +101,7 @@ const rotulo = (m: MovimientoDeLote | null) => (m ? `${m.cabezas} ${nombreDeCate
       :errores="aplicacion.errores"
       :enviando="aplicacion.enviando"
       :sin-leche="!tiene(lote.especie, 'ordeno')"
+      :aviso="avisoAlAplicar(lote.especie)"
       @cerrar="cerrar"
       @guardar="aplicacion.guardar"
     />

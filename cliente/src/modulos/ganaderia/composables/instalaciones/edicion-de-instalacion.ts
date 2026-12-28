@@ -6,7 +6,7 @@ export const OPCIONES_DE_TIPO = {
   galpon: 'Galpón',
   porqueriza: 'Porqueriza',
   maternidad: 'Maternidad (cerdas)',
-  precebo: 'Precebo (lechones)',
+  precebo: 'Destete o inicio (precebo)',
   aprisco: 'Aprisco',
   caballeriza: 'Caballeriza',
   establo: 'Establo',
