@@ -71,7 +71,7 @@ async function servir(): Promise<never> {
 }
 
 async function recuperar(orden: string, copia: string | undefined): Promise<void> {
-  const { destino, prefijo } = ajustesDeLaNube(process.env);
+  const { destino, prefijo } = ajustesDeLaNube(process.env, 'lee');
   const almacen = new AlmacenS3(new ClienteS3(destino));
   const carpeta = new DescargasEnCarpeta(`${ORIGEN}/recuperado`);
   const descarga = new DescargarCopia({ almacen, carpeta, prefijo });

@@ -83,6 +83,17 @@ describe('ajustes de la copia en la nube', () => {
     expect(() => ajustesDeLaNube({ ...ENTORNO, ...cambios })).toThrow(`Revise en .env: ${variable}.`);
   });
 
+  it('al recuperar, nombra la credencial que lee y no la de .env', () => {
+    const entorno = { ...ENTORNO, RESPALDO_NUBE_CLAVE_ID: '', RESPALDO_NUBE_CLAVE_SECRETA: '' };
+
+    expect(() => ajustesDeLaNube(entorno, 'lee')).toThrow(
+      /^Escriba en la terminal, no en \.env: RESPALDO_NUBE_LECTURA_CLAVE_ID, RESPALDO_NUBE_LECTURA_CLAVE_SECRETA\.$/,
+    );
+    expect(() => ajustesDeLaNube({ ...entorno, RESPALDO_NUBE_BUCKET: '' }, 'lee')).toThrow(
+      'Revise en .env: RESPALDO_NUBE_BUCKET. Escriba en la terminal',
+    );
+  });
+
   it('sin cifrado en el camino solo si se pide', () => {
     const entorno = { ...ENTORNO, RESPALDO_NUBE_URL: 'http://minio:9000', RESPALDO_NUBE_PERMITIR_HTTP: 'si' };
 

@@ -68,10 +68,10 @@ export class AlmacenS3 implements AlmacenDeObjetos, AlmacenParaLeer {
 
   async leer(clave: string, desde: number): Promise<AsyncIterable<Uint8Array>> {
     const cabeceras: Record<string, string> = desde > 0 ? { range: `bytes=${desde}-` } : {};
-    const respuesta = await this.cliente.pedir({ metodo: 'GET', clave, cabeceras });
+    const { estado, contenido } = await this.cliente.bajar({ metodo: 'GET', clave, cabeceras });
     // Sin `206`, el proveedor mandó el archivo entero y agregarlo lo dañaría.
-    if (desde > 0 && respuesta.status !== 206) throw new FalloDeSubida('rechazo', 'No se pudo seguir la descarga.');
-    return respuesta.body as unknown as AsyncIterable<Uint8Array>;
+    if (desde > 0 && estado !== 206) throw new FalloDeSubida('rechazo', 'No se pudo seguir la descarga.');
+    return contenido;
   }
 
   /** Solo para comprobar que la credencial del servidor no puede. */

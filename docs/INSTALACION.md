@@ -457,10 +457,12 @@ docker compose run --rm descargar listar
 ```
 
 Elija la copia (la fecha va en el nombre) y bájela; queda con su firma en `respaldos-externos/recuperado/` (o en
-`recuperado/` dentro de su carpeta externa). Si se corta, repita la misma orden y sigue.
+`recuperado/` dentro de su carpeta externa). Puede tardar horas: solo se corta si deja de llegar. Si se corta, repita la
+misma orden y sigue; la credencial se borra de la terminal cuando la descarga termina bien. Si cerró la terminal, vuelva
+a escribirla con el bloque anterior.
 
 ```bash
-docker compose run --rm descargar bajar diarios/arrancar_AAAA-MM-DD_HHMMSS.tar.age
+docker compose run --rm descargar bajar diarios/arrancar_AAAA-MM-DD_HHMMSS.tar.age &&
 unset RESPALDO_NUBE_LECTURA_CLAVE_ID RESPALDO_NUBE_LECTURA_CLAVE_SECRETA
 ```
 

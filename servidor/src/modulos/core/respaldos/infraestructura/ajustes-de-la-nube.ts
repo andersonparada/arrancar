@@ -30,11 +30,28 @@ export interface AjustesDeLaNube {
   horasPermitidas: number;
 }
 
-export function ajustesDeLaNube(entorno: Record<string, string | undefined>): AjustesDeLaNube {
+/** `lee`: el servicio `descargar`, que recibe en `CLAVE_*` la credencial escrita en la terminal. */
+export type UsoDeLaCredencial = 'sube' | 'lee';
+
+/** El mensaje nombra la variable que la persona puede cambiar, y dónde. */
+function faltantes(variables: string[], uso: UsoDeLaCredencial): string {
+  const esDeLectura = (variable: string): boolean => uso === 'lee' && variable.startsWith('RESPALDO_NUBE_CLAVE_');
+  const enTerminal = variables.filter(esDeLectura).map((v) => v.replace('NUBE_', 'NUBE_LECTURA_'));
+  const enArchivo = variables.filter((variable) => !esDeLectura(variable));
+  return [
+    ...(enArchivo.length > 0 ? [`Revise en .env: ${enArchivo.join(', ')}.`] : []),
+    ...(enTerminal.length > 0 ? [`Escriba en la terminal, no en .env: ${enTerminal.join(', ')}.`] : []),
+  ].join(' ');
+}
+
+export function ajustesDeLaNube(
+  entorno: Record<string, string | undefined>,
+  uso: UsoDeLaCredencial = 'sube',
+): AjustesDeLaNube {
   const revisado = esquema.safeParse(entorno);
   if (!revisado.success) {
     const variables = [...new Set(revisado.error.issues.map((problema) => problema.path.join('.')))];
-    throw new FalloDeSubida('configuracion', `Revise en .env: ${variables.join(', ')}.`);
+    throw new FalloDeSubida('configuracion', faltantes(variables, uso));
   }
   const v = revisado.data;
   const credencial = {
