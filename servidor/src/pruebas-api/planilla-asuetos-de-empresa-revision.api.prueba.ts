@@ -165,3 +165,18 @@ describe('dos asuetos en la misma semana', () => {
     }
   }, 120_000);
 });
+
+describe('lo pagado de menos en una aprobada que ya pagó un asueto (QA-15)', () => {
+  it('dice solo lo que falta, lo mismo que paga la complementaria', async () => {
+    await asuetoDeEmpresa('2026-06-17');
+    const ordinaria = await calculada(15, ['2026-06-15', '2026-06-16', '2026-06-18', '2026-06-19']);
+    await exito(ordinaria, 'aprobar', MOTIVOS);
+    expect(await pagado(ordinaria, 'asueto_pagado')).toBe('128.00');
+
+    await asuetoDeEmpresa('2026-06-20');
+    expect(await sinPagar(ordinaria)).toMatchObject([{ asueto: '128.00' }]);
+    const complementaria = (await exito(ordinaria, 'complementaria')) as { id: string };
+    await exito(complementaria.id, 'calcular');
+    expect(await pagado(complementaria.id, 'asueto_pagado')).toBe('128.00');
+  }, 120_000);
+});

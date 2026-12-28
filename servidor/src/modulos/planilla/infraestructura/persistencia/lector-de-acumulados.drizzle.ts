@@ -63,7 +63,9 @@ async function sumasPorPersona(
     trabajadorIds.map((id) => sql`${id}::uuid`),
     sql`, `,
   );
-  const consulta = sql`select * from ${sql.raw(`planilla.${funcion}`)}(${planilla.planillaId}::uuid, array[${ids}]::uuid[], ${rango.desde}::date, ${rango.hasta}::date)`;
+  // El asueto se resta solo de su grupo; va aparte porque la complementaria simulada todavía no existe en la base.
+  const grupo = funcion === 'septimo_y_asueto_ya_pagados' ? sql`, ${planilla.grupoDePagoId}::uuid` : sql``;
+  const consulta = sql`select * from ${sql.raw(`planilla.${funcion}`)}(${planilla.planillaId}::uuid, array[${ids}]::uuid[], ${rango.desde}::date, ${rango.hasta}::date${grupo})`;
   return (await transaccionEnCurso().execute<Record<string, string>>(consulta)).rows;
 }
 
@@ -167,6 +169,20 @@ async function anotarYaPagado(resultado: Map<string, AcumuladosDeLaPersona>, fil
 }
 
 /**
+ * Los asuetos y séptimos de antes del período que las planillas aprobadas ya pagaron: el promedio de un asueto los toma por
+ * lo que de verdad se pagó (CT art. 129).
+ */
+async function anotarPagadoAntes(resultado: Map<string, AcumuladosDeLaPersona>, filtro: Filtro): Promise<void> {
+  const { planilla } = filtro;
+  if (planilla.tipo === 'finiquito') return;
+  const rango = { desde: sumarDias(planilla.desde, -DIAS_PREVIOS), hasta: sumarDias(planilla.desde, -1) };
+  for (const fila of await sumasPorPersona('septimo_y_asueto_ya_pagados', { ...filtro, rango })) {
+    if (fila.clave !== CLAVE_DEL_ASUETO_POR_FECHA && fila.clave !== 'septimo_dia') continue;
+    anotarSemana(resultado.get(fila.trabajador_id ?? '')?.yaPagado, fila);
+  }
+}
+
+/**
  * Los primeros días de incapacidad y asuetos en suspensión ya pagados, también los posteriores al período hasta donde puede seguir la racha: el
  * comienzo anotado tarde no se paga si ya se pagó más adelante.
  */
@@ -226,6 +242,7 @@ export class LectorDeAcumuladosDrizzle implements LectorDeAcumulados {
     if (trabajadorIds.length === 0) return resultado;
     await anotarAplicado(resultado, { planilla, trabajadorIds });
     await anotarYaPagado(resultado, { planilla, trabajadorIds });
+    await anotarPagadoAntes(resultado, { planilla, trabajadorIds });
     await anotarPrimerosDias(resultado, { planilla, trabajadorIds });
     await anotarComplementos(resultado, { planilla, trabajadorIds });
     await anotarCondiciones(resultado, { planilla, trabajadorIds });

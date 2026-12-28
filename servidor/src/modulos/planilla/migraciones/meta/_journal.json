@@ -1597,6 +1597,13 @@
       "when": 1798492489476,
       "tag": "0227_asu_emp_inactivado",
       "breakpoints": true
+    },
+    {
+      "idx": 228,
+      "version": "7",
+      "when": 1798494775954,
+      "tag": "0228_asu_prom_grupo_de_la_simulacion",
+      "breakpoints": true
     }
   ]
 }
