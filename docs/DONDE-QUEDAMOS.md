@@ -6,28 +6,23 @@ Se está implementando `docs/modulos/plan-hallazgos-contables.md` en el orden de
 sección «Dependencias y orden de implementación» (código con agentes Sonnet;
 decisiones e investigación con Opus).
 
-## Estado al 2026-12-27, 19:15 (lea primero esto; lo de abajo es historia)
+## Estado al 2026-12-27, 21:20 (lea primero esto; lo de abajo es historia)
 
-- **`main` = `1075771b`**, publicado. Suite s70: servidor 26,192 de 26,193 (22 saltadas), cliente 7,909, generador 55. La única que
-  falló dependía de los asuetos de la semana en que se corre, no del sistema; se corrigió y pasó con el reloj de hoy y del 26 de
-  diciembre (una versión igual, también con el de marzo de 2027).
-- **Entró en s70:** DETALLES-7 y 8, PL-EMB-2b, 2c y 2d, GAN-E b5 a b8, los recorridos 3 y 4 y los permisos directos.
-- **Unido en `union-c` e `integracion-b`, sin publicar:** DETALLES-9 y GAN-E-b9 (instalaciones, Ganadería `0033`).
-- **También unido, sin publicar:** el quinto recorrido y GAN-E-c1 (cerdos y aves, sin migración).
-- **Unido también:** PL-EMB-2e (Planilla `0182` y `0183`).
-- **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`. Suben a
-  «Antes del primer día» el precio al vender y GAN-LABOR.
-- **Unido también:** GAN-E-c2, el recorrido de Ganadería en celular con sus arreglos de textos (sin migración).
-- **Unido también:** GAN-LABOR («Con los animales»; dictámenes de contador, ganadero y abogado en `planes-2026-12-26/finca-ganado/`), el
-  precio escrito al vender (Ventas `0048`), DETALLES-10 (Ganadería `0034`) y GAN-H1-H2, huevos en el servidor (`0035` y `0036`).
-- **Unido también:** ALTA-GANADO, los huecos del alta del hato (sin migración).
-- **En marcha:** suite s71 en `integracion`; PRECIO-VENTA-2 (`precio-al-vender-2.js`, `t_precio2`; su recorrido ya está unido) y PL-20a
-  (`bono-14-a.js`, `t_pl20a`). **PL-20 aprobado:** `planes-2026-12-26/PL-20/decision.md`.
-- **Después:** publicar s71; PL-20b (antes, el contador confirma el período en los movimientos), camadas (C), H3 a H6 y diseño de GA-2.
+- **`main` = `6b7b155b`**, publicado. Suite s71: servidor 26,351 de 26,352 (22 saltadas), cliente 7,982, generador 55. La única que falló daba por
+  asignables los permisos de huevos, que están en preparación; se corrigió la prueba y pasó, sin volver a correr la suite.
+- **Entró en s71:** DETALLES-9 y 10, GAN-E-b9, c1 y c2 (instalaciones, cerdos y aves), PL-EMB-2e, GAN-LABOR, ALTA-GANADO, el precio escrito al
+  vender y GAN-H1-H2 (retiro de huevos; el registro diario, solo en el servidor). Core `0053`, Planilla `0183`, Ganadería `0036`, Ventas `0048`.
+- **Unido en `union-c`, sin publicar:** el recorrido del precio al vender (corrige la casilla que juntaba el precio viejo con el nuevo).
+- **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`; dictámenes en
+  `planes-2026-12-26/finca-ganado/`.
+- **En marcha:** PRECIO-VENTA-2 (`precio-al-vender-2.js`, `t_precio2`): animales sin precio normal ni existencia, y venta doble con mala señal.
+  PL-20a (`bono-14-a.js`, `t_pl20a`). **PL-20 aprobado:** `planes-2026-12-26/PL-20/decision.md`.
+- **Después:** unir los dos, suite s72 y publicar; PL-20b (antes, el contador confirma el período en los movimientos), camadas (C), H3 a H6 y
+  diseño de GA-2.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) antes de mostrarla.
-- **Primer cliente (finca):** 22 de 27 trabajos publicados; el precio al vender y GAN-LABOR van en s71, PL-20a-1 está en marcha y 2
-  dependen del dueño (servidor y celular real).
+- **Primer cliente (finca):** 23 de 27 trabajos publicados; en marcha, el precio al vender (segunda parte) y PL-20a-1; 2 dependen del dueño
+  (servidor y celular real).
 
 ## Estado para retomar (se actualiza en cada unión a `main`)
 
