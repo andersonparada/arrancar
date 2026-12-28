@@ -1,4 +1,5 @@
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
+import { formatearFechaEscrita } from '@/modulos/core/utilidades/formato';
 import type { CargaInicial, DatosDeFiscales, DatosFiscales } from '../servicios/datos-de-empresa.api';
 
 /** Lo que el formulario de la empresa escribe además de sus datos generales. */
@@ -56,6 +57,14 @@ const AVISO_DE_FECHA_QUE_NO_ES_DIA_UNO =
 export function avisoDeFechaDeInicio(fecha: string): string | null {
   const partes = /^\d{4}-\d{2}-(\d{2})$/.exec(fecha);
   return partes && partes[1] !== '01' ? AVISO_DE_FECHA_QUE_NO_ES_DIA_UNO : null;
+}
+
+/** Aviso (que no bloquea) de una fecha de inicio que todavía no llega: qué se puede adelantar y qué espera. */
+export function avisoDeInicioPorLlegar(fecha: string, conPlanilla: boolean, hoy = new Date()): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || fecha <= new Intl.DateTimeFormat('en-CA').format(hoy)) return null;
+  const preparar = conPlanilla ? 'catálogos, trabajadores y saldos iniciales' : 'catálogos y saldos iniciales';
+  const registrar = conPlanilla ? 'ventas, compras, pagos y planillas' : 'ventas, compras y pagos';
+  return `Esta fecha todavía no llega. Mientras tanto, prepare ${preparar}; las ${registrar} se registran desde el ${formatearFechaEscrita(fecha)}.`;
 }
 
 /** Recordatorio que se añade a la confirmación de cerrar la carga inicial. */

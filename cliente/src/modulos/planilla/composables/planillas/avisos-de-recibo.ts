@@ -132,6 +132,18 @@ const textoDeLaCuotaRecortada = (codigo: string, { monto }: Pick<AvisoDeRecibo, 
 const textoConExpediente = (codigo: string, { expediente }: Pick<AvisoDeRecibo, 'expediente'>): string | null =>
   expediente ? `Expediente ${expediente}. ${TEXTOS[codigo]?.texto}` : null;
 
+const LO_QUE_FALTA: Record<string, string> = {
+  dpi: 'Falta su DPI. Complételo',
+  nacimiento: 'Falta su fecha de nacimiento. Complételo',
+  dpi_nacimiento: 'Faltan su DPI y su fecha de nacimiento. Complételos',
+};
+
+/** Dice solo el dato que falta; las planillas calculadas antes no lo traen y muestran el texto general. */
+function textoDeLoQueFalta(codigo: string, detalle: string | null | undefined): string | null {
+  const falta = codigo === 'datos_incompletos' && detalle ? LO_QUE_FALTA[detalle] : undefined;
+  return falta ? `${falta} desde su ficha y vuelva a calcular.` : null;
+}
+
 /** El texto que depende de los datos del aviso: la cuota que paga la empresa, el faltante de la cuota del mes o un saldo; `null` si rige el general. */
 function textoPropio(
   codigo: string,
@@ -139,6 +151,7 @@ function textoPropio(
   linea: LineaDeRecibo | undefined,
 ): string | null {
   return (
+    textoDeLoQueFalta(codigo, aviso.detalle) ??
     textoConExpediente(codigo, aviso) ??
     textoDeLaCuotaACargo(codigo, aviso) ??
     textoDeLaCuotaRecortada(codigo, aviso) ??

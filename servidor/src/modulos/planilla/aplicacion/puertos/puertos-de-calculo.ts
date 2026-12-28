@@ -42,6 +42,8 @@ export interface PersonaParaCalcular {
   claseDeTrabajo: ClaseDeTrabajo;
   destinoDelCosto: DestinoDelCosto;
   datosIncompletos: boolean;
+  /** Para el aviso de datos incompletos: `dpi`, `nacimiento` o `dpi_nacimiento`. */
+  datosQueFaltan?: string | null;
   tramos: TramoDeCalculo[];
   novedades: NovedadDeCalculo[];
   novedadesPrevias: NovedadDeCalculo[];
