@@ -101,9 +101,7 @@ export function filaDeLinea(
     valor: linea.valor,
     base: linea.base === null ? null : dinero(linea.base),
     monto: dinero(linea.monto),
-    origen: linea.origen,
     ...origenDeLaLinea(linea),
-    motivoDeAjuste: linea.motivoDeAjuste ?? null,
     pendienteNoDescontado: dinero(linea.pendienteNoDescontado),
     semanaDesde: linea.semanaDesde,
     ...prestacionDe(linea),
@@ -144,6 +142,7 @@ const pasaTalCual = ({
   semanaDesde,
   periodoDePrestacion,
   motivoDeAjuste,
+  origenAntesDelAjuste,
   repartoPorFuente,
   fecha,
   tiempoPerdido,
@@ -157,6 +156,7 @@ const pasaTalCual = ({
   semanaDesde,
   periodoDePrestacion,
   motivoDeAjuste,
+  origenAntesDelAjuste,
   repartoPorFuente: repartoDeColumna(repartoPorFuente),
 });
 

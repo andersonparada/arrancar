@@ -20,6 +20,26 @@ export function reglasDeLaPrestacion(t: Columnas) {
   ];
 }
 
+const ORIGENES_DE_LINEA = ['condicion', 'novedad', 'descuento_programado', 'sistema', 'ajuste_manual'] as const;
+const ORIGENES = sql.raw(ORIGENES_DE_LINEA.map((origen) => `'${origen}'`).join(', '));
+
+type ColumnasDelOrigen = Record<'origen' | 'origenAntesDelAjuste' | 'motivoDeAjuste', AnyPgColumn>;
+
+/** De dónde sale la línea; la ajustada a mano lleva su motivo y recuerda el origen que tenía. */
+export function reglasDelOrigen(t: ColumnasDelOrigen) {
+  return [
+    check('lineas_de_recibo_origen_valido', sql`${t.origen} in (${ORIGENES})`),
+    check(
+      'lineas_de_recibo_ajuste_con_motivo',
+      sql`(${t.origen} = 'ajuste_manual') = (${t.motivoDeAjuste} is not null)`,
+    ),
+    check(
+      'lineas_de_recibo_origen_anterior_valido',
+      sql`${t.origenAntesDelAjuste} is null or (${t.origen} = 'ajuste_manual' and ${t.origenAntesDelAjuste} in (${ORIGENES}))`,
+    ),
+  ];
+}
+
 type ColumnasDelComplemento = Record<'naturaleza' | 'origen' | 'fecha' | 'tiempoPerdido' | 'monto', AnyPgColumn>;
 
 /**

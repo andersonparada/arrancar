@@ -21,6 +21,8 @@ export interface LineaCalculada {
   /** Centavos, nunca negativo. */
   monto: number;
   origen: OrigenDeLinea;
+  /** De una línea ajustada a mano, quién la había pagado: con eso un goce sabe si lo de la condición ya se pagó. */
+  origenAntesDelAjuste?: OrigenDeLinea | null;
   novedadId: string | null;
   /** El descuento programado que la originó (embargo, anticipo, préstamo…); con él se calcula su saldo. */
   descuentoProgramadoId: string | null;

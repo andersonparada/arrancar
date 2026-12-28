@@ -3,14 +3,22 @@ import type { LineaCalculada } from '../../dominio/calculo/salida.js';
 
 type DeLaLinea = Pick<
   LineaCalculada,
-  'novedadId' | 'descuentoProgramadoId' | 'beneficiarioAcreditadoId' | 'medicionDeEmbargo'
->;
+  | 'origen'
+  | 'origenAntesDelAjuste'
+  | 'novedadId'
+  | 'descuentoProgramadoId'
+  | 'beneficiarioAcreditadoId'
+  | 'medicionDeEmbargo'
+> & { motivoDeAjuste?: string | null };
 
 /**
- * De dónde viene la línea (la novedad o el descuento programado), a quién se acredita lo retenido y lo que está en
+ * De dónde viene la línea (su origen, el de antes de un ajuste a mano con su motivo, la novedad o el descuento programado), a quién se acredita lo retenido y lo que está en
  * disputa; sin medición queda nulo, que no es cero (§43.3 e).
  */
 export const origenDeLaLinea = (linea: DeLaLinea) => ({
+  origen: linea.origen,
+  origenAntesDelAjuste: linea.origenAntesDelAjuste,
+  motivoDeAjuste: linea.motivoDeAjuste ?? null,
   novedadId: linea.novedadId,
   descuentoProgramadoId: linea.descuentoProgramadoId,
   beneficiarioAcreditadoId: linea.beneficiarioAcreditadoId ?? null,

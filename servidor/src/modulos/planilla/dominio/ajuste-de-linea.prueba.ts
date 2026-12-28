@@ -42,6 +42,14 @@ describe('ajustarLinea', () => {
     expect(LINEAS[0]!.monto).toBe(55_000);
   });
 
+  it('recuerda quién había pagado la línea, también al ajustarla otra vez', () => {
+    const una = ajustarLinea(LINEAS, { lineaId: 'a', monto: 70_000, motivo: MOTIVO });
+    const dos = ajustarLinea(una.lineas, { lineaId: 'a', monto: 60_000, motivo: MOTIVO });
+
+    expect(una.ajustada.origenAntesDelAjuste).toBe(LINEAS[0]!.origen);
+    expect(dos.ajustada.origenAntesDelAjuste).toBe(LINEAS[0]!.origen);
+  });
+
   it('exige un motivo de 10 a 300 caracteres', () => {
     expect(() => ajustarLinea(LINEAS, { lineaId: 'a', monto: 1, motivo: 'corto' })).toThrow(AjusteDeLineaInvalido);
     expect(() => ajustarLinea(LINEAS, { lineaId: 'a', monto: 1, motivo: 'x'.repeat(301) })).toThrow(

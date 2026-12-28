@@ -21,6 +21,7 @@ import {
   personaDe,
   registrar,
 } from './planilla-vacaciones-formas.soporte.js';
+import { altaDeTrabajador } from './planilla-trabajadores.soporte.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
@@ -33,6 +34,8 @@ const AJUSTADAS = [
   const indice = FORMAS.findIndex(({ nombre }) => nombre === caso.nombre);
   return { ...caso, forma: { ...FORMAS[indice]!, indice } };
 });
+
+const CANTIDAD_FIJA = FORMAS.find(({ nombre }) => nombre === 'por día con cantidad fija')!;
 
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
@@ -47,6 +50,8 @@ beforeAll(async () => {
   for (const { forma } of AJUSTADAS) personas.push(await personaDe(cuenta, forma));
   // La del permiso: otro jornalero con el jornal del puesto.
   personas.push(await personaDe(cuenta, { ...AJUSTADAS[2]!.forma, indice: 40 }));
+  // La de la cantidad fija a la que después se le quita la cantidad.
+  personas.push(await personaDe(cuenta, { ...CANTIDAD_FIJA, indice: 41 }));
   const datos = { cuenta, escenario: personas[0]! };
   contabilidad = await armarContabilidadDePlanilla(entorno, datos, { nombre: 'Ajustes' });
 }, 180_000);
@@ -90,5 +95,37 @@ describe('el permiso con goce de un jornalero ajustado a mano', () => {
     await aprobar(contabilidad, id);
 
     expect(await registrar(cuenta, persona, { primerDia: '2026-03-05' })).toBe(null);
+  });
+});
+
+/** Una condición nueva desde `vigenteDesde` igual a la que rige, pero sin la cantidad en sus conceptos. */
+async function quitarLaCantidad(persona: EscenarioDePlanilla, vigenteDesde: string): Promise<void> {
+  const ruta = `/api/planilla/trabajadores/${persona.trabajadorId}`;
+  const [actual] = (await cuenta.propietario.get(ruta)).cuerpo.condiciones;
+  const conceptos = actual.conceptos.map(({ conceptoId, valor }: { conceptoId: string; valor: string | null }) => ({
+    conceptoId,
+    valor,
+    cantidad: null,
+    consentimientoEn: null,
+  }));
+  const base = altaDeTrabajador(persona, { condicion: { puestoId: actual.puestoId, ajustes: {}, conceptos } });
+  const respuesta = await cuenta.propietario.post(`${ruta}/condiciones`, { ...base.condicion, vigenteDesde });
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBeLessThan(300);
+}
+
+describe('la cantidad fija ajustada a mano y quitada después de la condición', () => {
+  it('la ordinaria ya pagó esos días: el goce no los vuelve a pagar', async () => {
+    const persona = personas[AJUSTADAS.length + 1]!;
+    const planillaId = await ordinaria(cuenta, persona, { forma: CANTIDAD_FIJA, n: 0 });
+    await calcularBien(cuenta, planillaId);
+    // Ajustada dos veces: el origen que se recuerda sigue siendo el de la condición.
+    await ajustar(planillaId, { codigo: 'SALARIO_41', monto: '600.00' });
+    await ajustar(planillaId, { codigo: 'SALARIO_41', monto: '610.00' });
+    await aprobar(contabilidad, planillaId);
+    expect(await registrar(cuenta, persona, { primerDia: '2026-03-05' })).toBe('goce_no_se_rebaja');
+
+    await quitarLaCantidad(persona, '2026-03-04');
+
+    expect(await registrar(cuenta, persona, { primerDia: '2026-03-05' })).toBe(DIAS_PAGADOS);
   });
 });
