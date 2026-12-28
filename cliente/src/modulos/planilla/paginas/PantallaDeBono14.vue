@@ -14,8 +14,9 @@ import { usarBono14 } from '../composables/prestaciones/usar-bono-14';
 import { VENTANAS_PLANILLA } from '../textos';
 
 const ventana = VENTANAS_PLANILLA.bono14;
-const { periodo, periodos, filtro, resumen, cargando, fallo, cuentas, grupos, total, puedePreparar, preparacion } =
-  usarBono14();
+const bono = usarBono14();
+const { periodo, periodos, filtro, resumen, cargando, fallo, cuentas, grupos } = bono;
+const { fuera, total, puedePreparar, preparacion } = bono;
 const verFicha = usarSesion().puede('planilla.trabajadores.ver');
 </script>
 
@@ -37,15 +38,15 @@ const verFicha = usarSesion().puede('planilla.trabajadores.ver');
     <template v-else>
       <FiltrosDelBono v-model="filtro" :cuentas="cuentas" />
       <EstadoVacio
-        v-if="!grupos.length && !(filtro === 'no_entran' && resumen.fuera.length)"
+        v-if="!grupos.length && !(filtro === 'no_entran' && fuera.length)"
         :icono="SearchX"
         titulo="Nadie en esta situación"
         descripcion="Toque «Todas» para verlas."
       />
       <GrupoDelBono v-for="grupo in grupos" :key="grupo.grupoDePagoId" :grupo="grupo" :ver-ficha="verFicha" />
       <PersonasFueraDelBono
-        v-if="resumen.fuera.length && (filtro === 'todas' || filtro === 'no_entran')"
-        :personas="resumen.fuera"
+        v-if="fuera.length && (filtro === 'todas' || filtro === 'no_entran')"
+        :personas="fuera"
         :ver-ficha="verFicha"
       />
       <BarraDePreparar :resumen="resumen" :total="total" :puede="puedePreparar" @preparar="preparacion.abrir" />

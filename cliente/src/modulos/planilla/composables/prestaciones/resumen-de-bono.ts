@@ -1,6 +1,6 @@
 /** La pantalla «Bono 14»: el período, quién está en qué estado y lo que se dice antes de preparar. Sin Vue. */
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { GrupoDelBono, PersonaDelBono, ResumenDelBono } from '../../servicios/prestaciones.api';
+import type { GrupoDelBono, PersonaDelBono, PersonaFuera, ResumenDelBono } from '../../servicios/prestaciones.api';
 import { aCentavos, deCentavos } from '../novedades/centavos-de-captura';
 
 const anioDe = (fecha: string): number => Number(fecha.slice(0, 4));
@@ -44,8 +44,23 @@ export const ordenarPersonas = (personas: readonly PersonaDelBono[]): PersonaDel
 const todasLasPersonas = (grupos: readonly GrupoDelBono[]): PersonaDelBono[] =>
   grupos.flatMap(({ personas }) => personas);
 
+const enUnGrupo = (grupos: readonly GrupoDelBono[]): Set<string> =>
+  new Set(todasLasPersonas(grupos).map(({ trabajadorId }) => trabajadorId));
+
+/** Quien ya sale en un grupo y además tuvo una relación que terminó antes: se dice que eso es de la anterior. */
+export function fueraDeLaPlanilla({ grupos, fuera }: ResumenDelBono): PersonaFuera[] {
+  const dentro = enUnGrupo(grupos);
+  return fuera.map((persona) =>
+    dentro.has(persona.trabajadorId)
+      ? { ...persona, detalle: `Por su relación anterior. ${persona.detalle}` }
+      : persona,
+  );
+}
+
 export function cuentasDelResumen({ grupos, fuera }: ResumenDelBono): Record<Filtro, number> {
-  const cuentas = { todas: 0, por_corregir: 0, listas: 0, no_entran: fuera.length };
+  const dentro = enUnGrupo(grupos);
+  const soloFuera = fuera.filter(({ trabajadorId }) => !dentro.has(trabajadorId)).length;
+  const cuentas = { todas: 0, por_corregir: 0, listas: 0, no_entran: soloFuera };
   for (const persona of todasLasPersonas(grupos)) cuentas[categoriaDe(persona)] += 1;
   cuentas.todas = cuentas.por_corregir + cuentas.listas + cuentas.no_entran;
   return cuentas;
@@ -111,7 +126,8 @@ const plural = (n: number, uno: string, varios: string): string => `${n} ${n ===
 export function textoDeLoQueSeVaAPreparar({ planillas, personas, total }: LoQueSeVaAPreparar): string {
   const cuanto = total === null ? '' : ` por ${formatearMonto(total)}`;
   const cuantas = plural(planillas, 'planilla', 'planillas');
-  return `Se calculan ${cuantas}, una por grupo de pago, con ${plural(personas, 'persona', 'personas')}${cuanto}.`;
+  const verbo = planillas === 1 ? 'Se calcula' : 'Se calculan';
+  return `${verbo} ${cuantas}, una por grupo de pago, con ${plural(personas, 'persona', 'personas')}${cuanto}.`;
 }
 
 /** Por qué todavía no se puede preparar; `null` si se puede. */

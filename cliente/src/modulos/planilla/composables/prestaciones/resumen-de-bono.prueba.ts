@@ -4,6 +4,7 @@ import type { GrupoDelBono, PersonaDelBono, ResumenDelBono } from '../../servici
 import {
   avisoDeAtraso,
   cuentasDelResumen,
+  fueraDeLaPlanilla,
   gruposDelFiltro,
   loQueSeVaAPreparar,
   opcionesDePeriodo,
@@ -88,6 +89,13 @@ describe('las personas', () => {
 
   it('se cuentan por situación, con las que quedaron fuera entre las que no entran', () => {
     expect(cuentasDelResumen(todo)).toEqual({ todas: 5, por_corregir: 1, listas: 2, no_entran: 2 });
+  });
+
+  it('quien además sale en un grupo no se cuenta dos veces y se dice que es por la relación anterior', () => {
+    const repetida = { ...todo, fuera: [{ trabajadorId: 'Ana', nombre: 'Ana', detalle: 'Terminó' }] };
+
+    expect(cuentasDelResumen(repetida).todas).toBe(4);
+    expect(fueraDeLaPlanilla(repetida)[0]!.detalle).toBe('Por su relación anterior. Terminó');
   });
 
   it('el filtro deja solo los grupos que tienen a alguien así', () => {

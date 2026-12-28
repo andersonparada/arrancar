@@ -8,6 +8,7 @@ import { avisosDelCalculo } from '../planillas/avisos-del-calculo';
 import { usarAccionConVentana } from '../planillas/usar-accion-con-ventana';
 import {
   cuentasDelResumen,
+  fueraDeLaPlanilla,
   gruposDelFiltro,
   opcionesDePeriodo,
   periodoPorOmision,
@@ -81,6 +82,7 @@ export function usarBono14() {
     fallo: carga.fallo,
     cuentas: computed(() => (resumen.value ? cuentasDelResumen(resumen.value) : null)),
     grupos: computed(() => gruposDelFiltro(resumen.value?.grupos ?? [], filtro.value)),
+    fuera: computed(() => (resumen.value ? fueraDeLaPlanilla(resumen.value) : [])),
     total: computed(() => (resumen.value ? totalPorPagar(resumen.value) : null)),
     puedePreparar: usarPermisoDePreparar(),
     preparacion: usarPreparacion(resumen, carga.cargar),
