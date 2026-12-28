@@ -138,6 +138,21 @@ describe('PrestacionesDeMas', () => {
     expect(excesos).toMatchObject([{ pagado: 1300, deComputo: false }]);
   });
 
+  it('la línea de una novedad del finiquito bajada a mano a lo que corresponde no se señala por su cómputo', async () => {
+    const computo = {
+      trabajadorId: 't',
+      relacionId: 'r',
+      prestacion: 'aguinaldo' as const,
+      periodo: '2025-12-01',
+      calculado: 21441,
+      yaPagado: 60000,
+    };
+
+    const ajustada = control({ lineas: [linea(21441, 60000)], yaPagado: 0, computos: [computo] });
+
+    expect(await ajustada.de(operador, planilla)).toEqual([]);
+  });
+
   it('un solo pago de un período anterior al ingreso se señala, con la fecha', async () => {
     const despues = control({ lineas: [linea(100)], yaPagado: 0, corresponde: 0, ingresoPosterior: '2027-01-05' });
 

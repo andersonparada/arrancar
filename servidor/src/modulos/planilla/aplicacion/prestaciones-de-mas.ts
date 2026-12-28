@@ -60,7 +60,7 @@ export class PrestacionesDeMas {
     const computos = await prestaciones.computos(planilla.id.valor);
     const pagos = pagosPorRevisar(await this.conQuienLasResta(lineas, computos));
     const porLineas = await this.deLasLineas({ operador, planilla, computos }, pagos);
-    const excesos = [...porLineas, ...sinDescontar(computos, porLineas)];
+    const excesos = [...porLineas, ...sinDescontar(computos, pagos)];
     if (excesos.length === 0) return [];
     const nombres = await historial.nombres(excesos.map(({ trabajadorId }) => trabajadorId));
     return excesos.map((exceso) => ({ ...exceso, nombre: nombres.get(exceso.trabajadorId) ?? 'una persona' }));
@@ -124,12 +124,13 @@ const elMismo = (uno: Periodo, otro: Periodo): boolean =>
   uno.relacionId === otro.relacionId && uno.prestacion === otro.prestacion && uno.periodo === otro.periodo;
 
 /**
- * Los cómputos con más pagado que calculado que ninguna línea señaló: el finiquito dio Q0 de ese período, así que no tiene
- * línea, pero la diferencia existe y no se descontó.
+ * Los cómputos con más pagado que calculado de un período que no midió ninguna línea: el finiquito dio Q0 de él, así que
+ * no tiene línea, pero la diferencia existe y no se descontó. Si hay línea, manda su medida: el `yaPagado` del cómputo
+ * cuenta la novedad del recibo por su monto aunque la línea se haya ajustado a mano.
  */
-const sinDescontar = (computos: ComputoDePrestacion[], senalados: Exceso[]): Exceso[] =>
+const sinDescontar = (computos: ComputoDePrestacion[], medidos: PagoDeUnPeriodo[]): Exceso[] =>
   computos
-    .filter((computo) => computo.yaPagado > computo.calculado && !senalados.some((e) => elMismo(e, computo)))
+    .filter((computo) => computo.yaPagado > computo.calculado && !medidos.some((pago) => elMismo(pago, computo)))
     .map(({ calculado, yaPagado, ...computo }) => ({
       ...computo,
       corresponde: calculado,
