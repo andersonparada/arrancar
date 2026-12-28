@@ -1282,6 +1282,13 @@
       "when": 1798420056092,
       "tag": "0182_pl_emb_2e_total_corregido",
       "breakpoints": true
+    },
+    {
+      "idx": 183,
+      "version": "7",
+      "when": 1798421901917,
+      "tag": "0183_pl_emb_2e_cierre_cubierto",
+      "breakpoints": true
     }
   ]
 }

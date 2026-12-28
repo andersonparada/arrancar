@@ -67,7 +67,8 @@ function faltaDeOtras(persona: RetencionesDeUnaPersona, { linea, rehecho, ordene
     if (descuentoId === linea.descuentoId) continue;
     const saldo = ordenes.find(({ descuento }) => descuento.id === descuentoId)?.descuento.saldo ?? null;
     const sinTomar = Math.max(0, leToca - tomadoEn(persona, linea.reciboId, descuentoId));
-    falta += saldo === null ? sinTomar : Math.min(sinTomar, saldo);
+    // Una orden con el total corregido por debajo de lo retenido tiene saldo negativo: no le falta nada ni le resta a otra.
+    falta += saldo === null ? sinTomar : Math.min(sinTomar, Math.max(0, saldo));
   }
   return falta;
 }
@@ -78,18 +79,20 @@ function sinFoto(linea: LineaRetenida, excluidas: ReadonlySet<string>): LineaReh
   return { linea, correcto: nada ? 0 : null, faltaDeOtras: 0, pedido: 0, rehecho: {} };
 }
 
-function rehacerLinea(
-  persona: RetencionesDeUnaPersona,
-  linea: LineaRetenida,
-  corregidas: ReadonlyMap<string, number>,
-): LineaRehecha {
+interface PorRehacer {
+  linea: LineaRetenida;
+  corregidas: ReadonlyMap<string, number>;
+  tope: number | undefined;
+}
+
+function rehacerLinea(persona: RetencionesDeUnaPersona, { linea, corregidas, tope }: PorRehacer): LineaRehecha {
   const excluidas = excluidasEn(persona, linea.periodoHasta);
   const recibo = persona.recibos.get(linea.reciboId);
   if (recibo === undefined) return sinFoto(linea, excluidas);
   const ordenes = persona.paraMedir.get(linea.reciboId) ?? [];
   const descontadoEnElMes = delMesAntes(persona, linea, corregidas);
   const { descuentoId } = linea;
-  const rehecho = rehacerRecibo(recibo, { ordenes, descuentoId, excluidas, descontadoEnElMes });
+  const rehecho = rehacerRecibo(recibo, { ordenes, descuentoId, excluidas, descontadoEnElMes, tope });
   return {
     linea,
     correcto: Math.min(linea.monto, rehecho.tomado.get(descuentoId) ?? 0),
@@ -99,21 +102,25 @@ function rehacerLinea(
   };
 }
 
-/**
- * Las líneas de la orden rehechas en orden de período. `tomado` dice cuánto de cada una cuenta como ya tomado del mes para
- * las siguientes; por omisión, lo que le correspondía de lo retenido.
- */
+export interface OpcionesDeRehacer {
+  /** Cuánto de cada línea cuenta como ya tomado del mes para las siguientes; por omisión, lo que le correspondía. */
+  tomado?: (rehecha: LineaRehecha) => number | null;
+  /** Lo más que la orden revisada puede tomar en una línea, por id de línea. */
+  topes?: ReadonlyMap<string, number>;
+}
+
+/** Las líneas de la orden rehechas en orden de período. */
 export function rehacerLineas(
   persona: RetencionesDeUnaPersona,
   descuentoId: string,
-  tomado: (rehecha: LineaRehecha) => number | null = ({ correcto }) => correcto,
+  { tomado = ({ correcto }) => correcto, topes }: OpcionesDeRehacer = {},
 ): LineaRehecha[] {
   const corregidas = new Map<string, number>();
   return persona.lineas
     .filter((linea) => linea.descuentoId === descuentoId)
     .sort(porPeriodo)
     .map((linea) => {
-      const rehecha = rehacerLinea(persona, linea, corregidas);
+      const rehecha = rehacerLinea(persona, { linea, corregidas, tope: topes?.get(linea.lineaId) });
       const delMes = rehecha.correcto === null ? null : tomado(rehecha);
       if (delMes !== null) corregidas.set(linea.lineaId, delMes);
       return rehecha;

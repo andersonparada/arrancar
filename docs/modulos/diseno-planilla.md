@@ -17374,14 +17374,18 @@ y desde la siguiente planilla; no basta con abrir el disparador.
 
 ### 43.20 PL-EMB-2e: hallazgos del quinto recorrido en navegador (2026-12-27)
 
-**Cómo quedó (migración `0182`; sin permisos, rutas ni configuración nuevos).**
+**Cómo quedó (migraciones `0182` y `0183`; sin permisos, rutas ni configuración nuevos).**
 
 - **Total menor que lo ya retenido.** El freno que fallaba era el disparador de `0063`, no el dominio. Ahora deja bajar el
   total por debajo de lo cobrado **solo** en embargos y **solo** cuando en la misma transacción existe la autorización
   exacta `corregir_lo_que_pide` de otra persona (`autorizacion_exacta`). La edición directa, un préstamo, un anticipo o
   una deuda siguen igual.
-- El saldo de un embargo nunca se muestra negativo. La orden con su total cubierto no retiene más; queda vigente hasta
-  que hay una devolución, y entonces se cierra como cubierta. Lo entregado de más solo se informa.
+- El saldo de un embargo nunca se muestra negativo. Al autorizar la corrección, la orden con su total cubierto se cierra
+  como cubierta, haya o no algo que devolver (`0183`): vigente seguiría contando como alimentos presentes. Lo entregado
+  de más solo se informa.
+- **Otra orden en el recibo** (§43.18, respuesta 2): en las líneas con exceso por el total, lo que le faltó a la otra se
+  mide con la orden revisada limitada a lo que le correspondía. Una orden con saldo negativo no le resta a lo que les
+  falta a las demás.
 - **Nombre de la persona.** El descuento trae `trabajadorNombre`; la pantalla ya no pide la lista de trabajadores sin
   `planilla.trabajadores.ver`. No da acceso a la ficha ni a otros datos.
 - **Anular una orden** cierra en la misma transacción todo lo que esperaba sobre ella o le pasaba dinero: lo propio queda

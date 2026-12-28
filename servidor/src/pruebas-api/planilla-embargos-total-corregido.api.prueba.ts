@@ -41,7 +41,7 @@ describe('el total corregido por debajo de lo retenido', () => {
   it('lo autoriza otra persona y la orden queda cubierta, sin saldo negativo', async () => {
     await corregirElTotal(base, { montoTotal: '100.00' });
 
-    expect(await ficha(base)).toMatchObject({ montoTotal: '100.00', saldo: '0.00', estado: 'vigente' });
+    expect(await ficha(base)).toMatchObject({ montoTotal: '100.00', saldo: '0.00', estado: 'terminado' });
     expect(sumaDe(await deMas(base), 'devolvible')).toBe(50);
   });
 
@@ -49,7 +49,7 @@ describe('el total corregido por debajo de lo retenido', () => {
     expect(await retenidoEn(base, 2)).toBe(0);
   });
 
-  it('se devuelve una sola vez y la orden queda terminada como cubierta', async () => {
+  it('se devuelve una sola vez y la orden sigue terminada como cubierta', async () => {
     await devolverLoDeMas(base, '50.00');
 
     expect(await deMas(base)).toEqual([]);

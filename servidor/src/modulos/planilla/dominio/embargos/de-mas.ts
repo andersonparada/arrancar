@@ -63,6 +63,28 @@ function queCorresponde({ linea, correcto }: LineaRehecha, exceso: number): numb
   return Math.min(correcto, linea.monto - linea.devuelto - linea.reasignado) - exceso;
 }
 
+/**
+ * A las otras pudo faltarles lo que la orden tomó sobre su total (§43.18, respuesta 2): en esas líneas se rehace el recibo
+ * con la orden limitada a lo que de verdad le correspondía.
+ */
+function conLaFaltaBajoElTotal(
+  persona: RetencionesDeUnaPersona,
+  descuentoId: string,
+  { rehechas, exceso }: { rehechas: LineaRehecha[]; exceso: ReadonlyMap<string, number> },
+): LineaRehecha[] {
+  const topes = new Map<string, number>();
+  for (const rehecha of rehechas) {
+    const quitado = exceso.get(rehecha.linea.lineaId) ?? 0;
+    const correcto = queCorresponde(rehecha, quitado);
+    if (quitado > 0 && correcto !== null) topes.set(rehecha.linea.lineaId, Math.max(0, correcto));
+  }
+  if (topes.size === 0) return rehechas;
+  const limitadas = rehacerLineas(persona, descuentoId, { topes });
+  return rehechas.map((rehecha, i) =>
+    topes.has(rehecha.linea.lineaId) ? { ...rehecha, faltaDeOtras: limitadas[i]!.faltaDeOtras } : rehecha,
+  );
+}
+
 function cifras({ linea }: LineaRehecha, correcto: number | null) {
   const aQuienCobra = comprometido(linea);
   const queda = Math.max(0, linea.monto - aQuienCobra - linea.reasignado - linea.devuelto);
@@ -154,7 +176,7 @@ export function medirLoDeMas(original: RetencionesDeUnaPersona, pedido: PedidoDe
   const medidas = medirRetenciones(persona, pedido);
   const rehechas = rehacerLineas(persona, pedido.descuentoId);
   const { exceso, compensado } = excesoDelTotal(rehechas, orden.sobreElTotal ?? 0);
-  const lineas = rehechas.map((rehecha) =>
+  const lineas = conLaFaltaBajoElTotal(persona, pedido.descuentoId, { rehechas, exceso }).map((rehecha) =>
     lineaDeMas({ persona, orden, medidas }, { rehecha, exceso: exceso.get(rehecha.linea.lineaId) ?? 0 }),
   );
   return sinLoCompensado(lineas, compensado)

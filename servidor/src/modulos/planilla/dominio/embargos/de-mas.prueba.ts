@@ -5,11 +5,14 @@ import {
   lineaRetenida,
   oficio,
   ordenDeRetencion,
+  paraMedir,
   persona,
   posteriores,
+  recibo,
   type Escenario,
   type Mes,
 } from './retenciones.soporte.js';
+import { alimentos, descuento } from '../calculo/embargos.soporte.js';
 import { medirRetenciones } from './disputa-de-la-retencion.js';
 import type { LineaRetenida, OrdenDeLaRetencion } from './retencion.js';
 
@@ -210,5 +213,79 @@ describe('un tope por mes corregido', () => {
   it('devuelve lo que pasa del mes y lo deja sin entregar', () => {
     expect(medirLoDeMas(quincenas(), PEDIDO)).toMatchObject([{ lineaId: 'segunda', devolvible: 50_000 }]);
     expect(medirRetenciones(quincenas(), PEDIDO).get('segunda')?.enDisputa).toBe(50_000);
+  });
+});
+
+describe('el total corregido y otra orden en el recibo', () => {
+  interface Orden {
+    id: string;
+    cuota: number;
+    tomo: number[];
+    saldo?: number;
+  }
+  const MESES_DE_LA_PRUEBA: Mes[] = ['noviembre', 'diciembre'];
+
+  /** Cada orden con lo que tomó en noviembre y diciembre; `comun` es la que se revisa, con `sobre` de más. */
+  function conOtras(ordenes: Orden[], sobre: number, clase = descuento) {
+    const lineas = ordenes.flatMap(({ id, tomo }) =>
+      tomo.map((monto, i) => {
+        const mes = MESES_DE_LA_PRUEBA[i]!;
+        return lineaRetenida(mes, { lineaId: `${id}-${mes}`, descuentoId: id, monto, huboOtro: true });
+      }),
+    );
+    const deHoy = ordenes.map(({ id, cuota, saldo = null }, i) =>
+      paraMedir(clase({ id, cuota, saldo, registradoEn: `2026-01-10 08:00:0${i}.000000` })),
+    );
+    const base = persona({ lineas: [], orden: { sobreElTotal: sobre } });
+    const pidieron = Object.fromEntries(ordenes.map(({ id, cuota }) => [id, cuota]));
+    return {
+      ...base,
+      lineas,
+      ordenes: new Map(ordenes.map(({ id }) => [id, ordenDeRetencion({ descuentoId: id, sobreElTotal: sobre })])),
+      recibos: new Map(MESES_DE_LA_PRUEBA.map((mes) => [mes, recibo(mes, pidieron)])),
+      paraMedir: new Map(MESES_DE_LA_PRUEBA.map((mes) => [mes, deHoy])),
+    };
+  }
+
+  const frenos = (dato: ReturnType<typeof conOtras>) =>
+    Object.fromEntries(
+      medirLoDeMas(dato, PEDIDO).map(({ lineaId, impedimento, devolvible }) => [lineaId, [impedimento, devolvible]]),
+    );
+
+  it.each([
+    { caso: 'comunes', clase: descuento, cuota: 200_000, pide: 200_000, tomo: 150_000 },
+    { caso: 'pensiones', clase: alimentos, cuota: 400_000, pide: 150_000, tomo: 100_000 },
+  ])('entre $caso, lo que pasa del total no se devuelve si la otra lo habría tomado', (datos) => {
+    const { clase, cuota, pide, tomo } = datos;
+    const revisada = { id: 'comun', cuota, tomo: [cuota, cuota] };
+
+    const medido = conOtras([revisada, { id: 'otra', cuota: pide, tomo: [tomo, tomo] }], cuota, clase);
+
+    expect(frenos(medido)).toEqual({ 'comun-diciembre': ['otra_orden', 0] });
+  });
+
+  it('si a la otra no le faltó nada, se devuelve', () => {
+    const medido = conOtras(
+      [
+        { id: 'comun', cuota: 200_000, tomo: [200_000, 200_000] },
+        { id: 'otra', cuota: 100_000, tomo: [100_000, 100_000] },
+      ],
+      200_000,
+    );
+
+    expect(frenos(medido)).toEqual({ 'comun-diciembre': [null, 200_000] });
+  });
+
+  it('una tercera con saldo negativo no tapa lo que le falta a la otra', () => {
+    const medido = conOtras(
+      [
+        { id: 'comun', cuota: 100_000, tomo: [150_000] },
+        { id: 'otra', cuota: 100_000, tomo: [50_000] },
+        { id: 'pasada', cuota: 100_000, tomo: [100_000], saldo: -50_000 },
+      ],
+      0,
+    );
+
+    expect(frenos(medido)).toEqual({ 'comun-noviembre': ['otra_orden', 0] });
   });
 });

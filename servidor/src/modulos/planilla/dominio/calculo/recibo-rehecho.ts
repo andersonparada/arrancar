@@ -20,6 +20,8 @@ export interface PedidoDeRehacer {
   excluidas: ReadonlySet<string>;
   /** Lo que cada orden ya tomó antes en el mismo mes, por descuento. */
   descontadoEnElMes: ReadonlyMap<string, number>;
+  /** Lo más que la orden que se revisa puede tomar: con su total corregido, lo que le quedaba en ese recibo. */
+  tope?: number | undefined;
 }
 
 export interface ReciboRehecho {
@@ -36,10 +38,11 @@ interface Medida {
   datos: PedidoDeRehacer;
 }
 
-/** La orden vista por el motor: sin saldo, que el exceso sobre el total se reparte aparte. */
+/** La orden vista por el motor: sin saldo, que el exceso sobre el total se reparte aparte; la revisada, hasta su tope. */
 function comoHoy({ datos }: Medida, { descuento }: OrdenParaMedir): DescuentoDeCalculo {
   const descontadoEnElMes = datos.descontadoEnElMes.get(descuento.id) ?? 0;
-  return { ...descuento, conceptoId: CONCEPTO_DE_LA_MEDICION, saldo: null, descontadoEnElMes };
+  const saldo = descuento.id === datos.descuentoId ? (datos.tope ?? null) : null;
+  return { ...descuento, conceptoId: CONCEPTO_DE_LA_MEDICION, saldo, descontadoEnElMes };
 }
 
 function version(medida: Medida, orden: OrdenParaMedir): DescuentoDeCalculo {
