@@ -106,6 +106,22 @@ function usarBajaNueva(animalId: string | null, loteId: string | null) {
   return { edicion, forzado };
 }
 
+/** La categoría del animal elegido; si no se puede leer, no se descarta ninguna causa. */
+function usarCategoriaDelAnimal(edicion: Ref<EdicionDeBaja>) {
+  const categoria = ref<string | null>(null);
+  watch(
+    () => edicion.value.animalId,
+    async (animalId) => {
+      categoria.value = null;
+      if (!animalId) return;
+      const animal = await apiAnimales.obtener(animalId).catch(() => null);
+      if (edicion.value.animalId === animalId) categoria.value = animal?.categoria ?? null;
+    },
+    { immediate: true },
+  );
+  return categoria;
+}
+
 /** Qué pide cada tipo de baja. */
 const camposSegunElTipo = (edicion: Ref<EdicionDeBaja>) => ({
   conCausa: computed(() => pideCausa(edicion.value.tipo)),
@@ -119,6 +135,7 @@ export function usarFormularioDeBaja(animalId: string | null, loteId: string | n
   const unidad = usarUnidadDePeso();
   const { edicion, forzado } = usarBajaNueva(animalId, loteId);
   const delLote = usarCabezasQueSalen(edicion);
+  const categoriaDelAnimal = usarCategoriaDelAnimal(edicion);
   const clave = crearClaveDeCaptura();
   const { nombreDelLote, lotes } = delLote;
   const enKilos = unidad.enKilos;
@@ -132,6 +149,7 @@ export function usarFormularioDeBaja(animalId: string | null, loteId: string | n
     guardar,
     unidad: unidad.unidad,
     lotes,
+    categoriaDelAnimal,
     ...camposSegunElTipo(edicion),
   };
 }

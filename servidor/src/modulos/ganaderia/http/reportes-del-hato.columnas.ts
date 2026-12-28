@@ -68,7 +68,7 @@ const mortalidad: ExcelDeReporte<MortalidadDto> = {
   columnas: [
     ...[texto('propiedad', 'Propiedad'), texto('especie', 'Especie'), texto('categoria', 'Categoría')],
     ...[texto('causa', 'Causa'), entero('muertes', 'Muertes')],
-    ...[decimal('promedioDeCabezas', 'Promedio de cabezas'), decimal('porcentaje', '% de mortalidad')],
+    ...[entero('cabezasQueEstuvieron', 'Cabezas que estaban o entraron'), decimal('porcentaje', '% de mortalidad')],
   ],
   filas: (datos) =>
     conNotaDeAlcance(

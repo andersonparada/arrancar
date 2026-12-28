@@ -1,10 +1,11 @@
+import { porcentajeDeMortalidad } from './base-de-mortalidad.js';
 import { esEntrada, type PropiedadesDeMovimiento } from './movimiento-de-lote.js';
 
 export interface MortalidadDeLote {
   /** Las cabezas que entraron al lote, sin los pasos entre sus propias categorías. */
   entradas: number;
   muertes: number;
-  /** Muertes sobre entradas, con dos decimales; nulo si no ha entrado nada. */
+  /** Muertes sobre las cabezas que entraron (`porcentajeDeMortalidad`); nulo si no ha entrado nada. */
   porcentaje: number | null;
 }
 
@@ -22,6 +23,5 @@ export function mortalidadDelLote(libro: readonly PropiedadesDeMovimiento[], mue
   const suma = (filas: readonly PropiedadesDeMovimiento[]) => filas.reduce((total, m) => total + m.cabezas, 0);
   const entradas = suma(libro.filter((m) => esEntrada(m.tipo) && !esCambioInterno(m, libro)));
   const muertes = muertesPorBaja + suma(libro.filter((m) => m.tipo === 'muerte' || m.tipo === 'descarte'));
-  const porcentaje = entradas > 0 ? Math.round((muertes / entradas) * 10000) / 100 : null;
-  return { entradas, muertes, porcentaje };
+  return { entradas, muertes, porcentaje: porcentajeDeMortalidad(muertes, entradas) };
 }

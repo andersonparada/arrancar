@@ -39,12 +39,12 @@ function saldosLentos() {
   };
 }
 
-async function montar() {
+async function montar(lotes: object[] = [LOTE]) {
   vi.spyOn(apiSesion, 'obtener').mockResolvedValue({
     permisos: ['ganaderia.lotes.ver'],
     configuracion: { 'ganaderia.especies.habilitadas': ['ovino'] },
   } as unknown as ResumenSesion);
-  vi.spyOn(apiLotes, 'listar').mockResolvedValue([LOTE] as unknown as LoteEnLista[]);
+  vi.spyOn(apiLotes, 'listar').mockResolvedValue(lotes as LoteEnLista[]);
   const pinia = createPinia();
   await usarSesion(pinia).cargar();
   let usado!: ReturnType<typeof usarMuertesDelDia>;
@@ -95,5 +95,25 @@ describe('cuando no se puede anotar ninguna muerte sin causa', () => {
 
     expect(anotar).not.toHaveBeenCalled();
     expect(m.errores.value.causa).toBe('Elija de qué murieron.');
+  });
+});
+
+describe('los lotes que se ofrecen', () => {
+  it('no se listan los que no tienen cabezas, y el único que queda se elige solo', async () => {
+    vi.spyOn(apiLotes, 'obtener').mockResolvedValue({ saldos: [] } as unknown as FichaDeLote);
+    const m = await montar([{ ...LOTE, id: 'vacio', nombre: 'Vendido', cabezas: 0 }, LOTE]);
+    await esperar();
+
+    expect(m.lotesDelDia.value.map((lote) => lote.id)).toEqual(['l1']);
+    expect(m.loteId.value).toBe('l1');
+  });
+
+  it('en un día anterior a que el lote empezara, tampoco', async () => {
+    vi.spyOn(apiLotes, 'obtener').mockResolvedValue({ saldos: [] } as unknown as FichaDeLote);
+    const m = await montar([{ ...LOTE, fechaDeInicio: '2026-02-01' }]);
+
+    m.edicion.value.fecha = '2026-01-15';
+
+    expect(m.lotesDelDia.value).toEqual([]);
   });
 });

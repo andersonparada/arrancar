@@ -1,18 +1,19 @@
+import { cabezasQueEstuvieron, porcentajeDeMortalidad } from './base-de-mortalidad.js';
 import { categoriasDe } from './categorias.js';
 import type { CorteDeCabezas, MovimientoDeCabezas } from './cabezas-del-hato.js';
 import type { Propiedad } from './datos-del-animal.js';
 import type { Especie } from './especies.js';
 
-/** Las muertes de una categoría (por causa, o todas con `causa` nula) contra el promedio de cabezas que tuvo. */
+/** Las muertes de una categoría (por causa, o todas con `causa` nula) contra las cabezas que estaban o entraron. */
 export interface FilaDeMortalidad {
   especie: Especie;
   categoria: string;
   /** Nula en la fila que suma todas las causas de la categoría. */
   causa: string | null;
   muertes: number;
-  /** El promedio entre las cabezas al inicio y al final del período. */
-  promedioDeCabezas: number;
-  /** Las muertes sobre el promedio de cabezas, en porcentaje con dos decimales; nulo si no hubo cabezas. */
+  /** Las cabezas que había al empezar el período más las que entraron en él. */
+  cabezasQueEstuvieron: number;
+  /** Las muertes sobre esas cabezas (`porcentajeDeMortalidad`); nulo si no hubo cabezas. */
   porcentaje: number | null;
 }
 
@@ -24,14 +25,8 @@ export interface GrupoDeMortalidad {
 
 const ORDEN_DE_PROPIEDAD: readonly Propiedad[] = ['propio', 'en_sociedad', 'de_tercero'];
 
-const aDosDecimales = (valor: number): number => Math.round(valor * 100) / 100;
-
-const porcentajeDe = (muertes: number, promedio: number): number | null =>
-  promedio > 0 ? aDosDecimales((muertes / promedio) * 100) : null;
-
 interface Entrada {
   inicial: readonly CorteDeCabezas[];
-  final: readonly CorteDeCabezas[];
   movimientos: readonly MovimientoDeCabezas[];
 }
 
@@ -49,18 +44,18 @@ const CAUSA_SIN_DATO = 'sin_causa';
 /** Las filas de una categoría: el total y luego cada causa, de la que más muertes causó a la que menos. */
 function filasDeLaCategoria(
   { especie, categoria }: { especie: Especie; categoria: string },
-  datos: { porCausa: Map<string, number>; promedio: number },
+  datos: { porCausa: Map<string, number>; cabezas: number },
 ): FilaDeMortalidad[] {
   const muertes = [...datos.porCausa.values()].reduce((suma, valor) => suma + valor, 0);
-  const base = { especie, categoria, promedioDeCabezas: datos.promedio };
+  const base = { especie, categoria, cabezasQueEstuvieron: datos.cabezas };
   const causas = [...datos.porCausa.entries()].sort((a, b) => b[1] - a[1]);
   return [
-    { ...base, causa: null, muertes, porcentaje: porcentajeDe(muertes, datos.promedio) },
+    { ...base, causa: null, muertes, porcentaje: porcentajeDeMortalidad(muertes, datos.cabezas) },
     ...causas.map(([causa, cuantas]) => ({
       ...base,
       causa,
       muertes: cuantas,
-      porcentaje: porcentajeDe(cuantas, datos.promedio),
+      porcentaje: porcentajeDeMortalidad(cuantas, datos.cabezas),
     })),
   ];
 }
@@ -76,20 +71,27 @@ function muertesPorCausa(movimientos: readonly MovimientoDeCabezas[]): Map<strin
   return causas;
 }
 
-function filasPorPropiedad({ inicial, final, movimientos }: Entrada): Map<Propiedad, FilaDeMortalidad[]> {
+function movimientosPorCorte(movimientos: readonly MovimientoDeCabezas[]): Map<string, MovimientoDeCabezas[]> {
+  const cortes = new Map<string, MovimientoDeCabezas[]>();
+  for (const movimiento of movimientos)
+    cortes.set(llave(movimiento), [...(cortes.get(llave(movimiento)) ?? []), movimiento]);
+  return cortes;
+}
+
+function filasPorPropiedad({ inicial, movimientos }: Entrada): Map<Propiedad, FilaDeMortalidad[]> {
   const alInicio = sumarPor(inicial, llave);
-  const alFinal = sumarPor(final, llave);
+  const porCorte = movimientosPorCorte(movimientos);
   const grupos = new Map<Propiedad, FilaDeMortalidad[]>();
   for (const [clave, porCausa] of muertesPorCausa(movimientos)) {
     const [propiedad, especie, categoria] = clave.split('|') as [Propiedad, Especie, string];
-    const promedio = ((alInicio.get(clave) ?? 0) + (alFinal.get(clave) ?? 0)) / 2;
-    const filas = filasDeLaCategoria({ especie, categoria }, { porCausa, promedio });
+    const cabezas = cabezasQueEstuvieron(alInicio.get(clave) ?? 0, porCorte.get(clave) ?? []);
+    const filas = filasDeLaCategoria({ especie, categoria }, { porCausa, cabezas });
     grupos.set(propiedad, [...(grupos.get(propiedad) ?? []), ...filas]);
   }
   return grupos;
 }
 
-/** La mortalidad por categoría y causa sobre el promedio de cabezas (§13), separando lo propio de lo ajeno. */
+/** La mortalidad por categoría y causa sobre las cabezas que estaban o entraron (§13), separando lo propio de lo ajeno. */
 export function armarMortalidad(entrada: Entrada): GrupoDeMortalidad[] {
   const grupos = filasPorPropiedad(entrada);
   return ORDEN_DE_PROPIEDAD.filter((propiedad) => grupos.has(propiedad)).map((propiedad) => {

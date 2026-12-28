@@ -122,7 +122,7 @@ describe('las cabezas pesadas contra las que había ese día', () => {
   it('por cabezas: cuenta las del día, también las que salieron en él, y señala el campo', async () => {
     const loteId = await e.lote({ fechaDeInicio: '2026-09-01' });
     await e.entrada(loteId, { fecha: '2026-09-01', cabezas: 9 });
-    await e.entrada(loteId, { fecha: '2026-10-05', tipo: 'nacimiento', cabezas: 3 });
+    await e.entrada(loteId, { fecha: '2026-10-05', tipo: 'recibido_de_tercero', cabezas: 3 });
     const muertes = { fecha: '2026-10-08', muertes: 2, causa: 'rayo', claveDeCaptura: randomUUID() };
     expect((await cuenta.propietario.post(`${LOTES}/${loteId}/muertes`, muertes)).estado).toBe(201);
     const enviar = (cambios: Record<string, unknown>) =>

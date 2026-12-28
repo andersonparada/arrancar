@@ -32,6 +32,7 @@ const alCambiarDeFinca = () => (edicion.value.parcelaDeDestinoId = null);
         :error="errores.localidadDeDestinoId"
         @update:model-value="alCambiarDeFinca"
       />
+      <slot name="despues-de-la-finca" />
       <CampoDePotrero
         v-if="!sinPotrero"
         v-model="edicion.parcelaDeDestinoId"

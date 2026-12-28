@@ -1,3 +1,4 @@
+import type { BajaDelMovimiento } from '../dto/movimiento-de-lote.dto.js';
 import type { MovimientoDeLote } from '../../dominio/movimiento-de-lote.js';
 
 /** Un movimiento de una captura ya guardada, con quién la registró (para reconocer el reintento de la misma persona). */
@@ -23,6 +24,8 @@ export interface RepositorioMovimientosDeLote {
   delTraslado(trasladoId: string): Promise<MovimientoDeLote[]>;
   /** Las cabezas del lote dadas de baja por muerte (con documento de baja, no anotadas en el día). */
   muertesPorBaja(loteId: string): Promise<number>;
+  /** El tipo y la causa de las bajas del lote, por id de la baja. */
+  bajasDelLote(loteId: string): Promise<Map<string, BajaDelMovimiento>>;
   agregar(movimientos: MovimientoDeLote[]): Promise<void>;
   guardarAnulacion(movimientos: MovimientoDeLote[]): Promise<void>;
 }

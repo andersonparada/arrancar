@@ -1,13 +1,17 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { categoriasDeLote } from '../../../dominio/categorias.js';
+import { categoriasDeLote, esCategoriaDeCria } from '../../../dominio/categorias.js';
 import { MovimientoInvalido } from '../../../dominio/errores-de-movimientos.js';
 import { exigirFechaNoFutura } from '../../../dominio/fecha-no-futura.js';
 import type { Lote } from '../../../dominio/lote.js';
-import type { MovimientoDeLote, PropiedadesDeMovimiento } from '../../../dominio/movimiento-de-lote.js';
+import type {
+  MovimientoDeLote,
+  PropiedadesDeMovimiento,
+  TipoDeMovimiento,
+} from '../../../dominio/movimiento-de-lote.js';
 import { mortalidadDelLote } from '../../../dominio/mortalidad-de-lote.js';
 import { saldoAl } from '../../../dominio/saldo-diario.js';
 import { exigirDesdeElUltimoTraslado } from '../../../dominio/traslados-de-lote.js';
-import type { LibroDeLoteDto, MovimientoDeLoteDto } from '../../dto/movimiento-de-lote.dto.js';
+import type { BajaDelMovimiento, LibroDeLoteDto, MovimientoDeLoteDto } from '../../dto/movimiento-de-lote.dto.js';
 import { ClaveDeCapturaReutilizada } from '../../errores-de-pesajes.js';
 import { loteExistente } from '../lotes/dependencias-de-lotes.js';
 import type { DependenciasDeMovimientos } from './dependencias-de-movimientos.js';
@@ -24,10 +28,10 @@ export interface RenglonEsperado {
 export const vigentes = (libro: readonly MovimientoDeLote[]): PropiedadesDeMovimiento[] =>
   libro.map((m) => m.instantanea()).filter((m) => m.estado === 'vigente');
 
-export function aDto(movimiento: MovimientoDeLote): MovimientoDeLoteDto {
+export function aDto(movimiento: MovimientoDeLote, baja: BajaDelMovimiento | null = null): MovimientoDeLoteDto {
   const { id, empresaId, anuladoEn, anuladoPor, ...datos } = movimiento.instantanea();
   const { conteoId, partoId, retiroProductoId, claveDeCaptura, renglon, ...visibles } = datos;
-  return { ...visibles, id: id.valor, anuladoEn: anuladoEn?.toISOString() ?? null };
+  return { ...visibles, baja, id: id.valor, anuladoEn: anuladoEn?.toISOString() ?? null };
 }
 
 function saldosDe(libro: readonly MovimientoDeLote[]): LibroDeLoteDto['saldos'] {
@@ -44,7 +48,9 @@ export async function libroDe(
 ): Promise<LibroDeLoteDto> {
   const libro = await movimientos.delLote(loteId);
   const mortalidad = mortalidadDelLote(vigentes(libro), await movimientos.muertesPorBaja(loteId));
-  return { movimientos: libro.map(aDto), saldos: saldosDe(libro), mortalidad };
+  const bajas = await movimientos.bajasDelLote(loteId);
+  const lineas = libro.map((m) => aDto(m, bajas.get(m.instantanea().bajaId ?? '') ?? null));
+  return { movimientos: lineas, saldos: saldosDe(libro), mortalidad };
 }
 
 /** Bloquea las filas de los lotes y los devuelve; así dos capturas a la vez no sacan las mismas cabezas. */
@@ -83,6 +89,17 @@ export async function exigirFechaDelLote(
 export function exigirCategoria(lote: Lote, categoria: string): void {
   if (!categoriasDeLote(lote.instantanea().especie).includes(categoria))
     throw new MovimientoInvalido('Esa categoría no es de la especie del lote.');
+}
+
+/** @throws MovimientoInvalido si se anota como nacidas unas cabezas que no son crías. */
+export function exigirNacimientoDeCrias(
+  lote: Lote,
+  { tipo, categoria }: { tipo: TipoDeMovimiento; categoria: string },
+) {
+  if (tipo !== 'nacimiento' || esCategoriaDeCria(lote.instantanea().especie, categoria)) return;
+  throw new MovimientoInvalido(
+    'Solo las crías nacen. Si ya estaban en la finca, anótelas como inventario inicial; si no, elija otro motivo.',
+  );
 }
 
 const coincide = (guardado: PropiedadesDeMovimiento, esperado: RenglonEsperado): boolean =>

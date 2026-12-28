@@ -19,13 +19,17 @@ import { usarLotesPorCabezas, type LotesPorCabezas } from './usar-lotes-por-cabe
 /** El lote elegido y lo que tiene; con un solo lote no hay nada que elegir. */
 function usarLoteElegido(delDia: LotesPorCabezas, inicial: string | null) {
   const loteId = ref<string | null>(inicial);
-  const lote = computed(() => delDia.lotes.value.find((l) => l.id === loteId.value) ?? null);
+  // Sin cabezas no hay de qué anotar muertes, ni hoy ni en un día anterior (el saldo quedaría en negativo).
+  const lotes = computed(() => delDia.lotes.value.filter((l) => l.cabezas > 0));
+  const lote = computed(() => lotes.value.find((l) => l.id === loteId.value) ?? null);
   const saldos = computed(() => delDia.saldos.de(loteId.value));
-  watch(delDia.lotes, (lotes) => {
-    if (!loteId.value && lotes.length === 1) loteId.value = lotes[0]!.id;
+  watch(lotes, (conCabezas) => {
+    if (conCabezas.some((l) => l.id === loteId.value)) return;
+    if (conCabezas.length === 1) loteId.value = conCabezas[0]!.id;
+    else if (delDia.lotes.value.some((l) => l.id === loteId.value)) loteId.value = null;
   });
   watch(loteId, delDia.saldos.pedir, { immediate: true });
-  return { loteId, lote, saldos };
+  return { loteId, lote, saldos, lotes };
 }
 
 type Elegido = ReturnType<typeof usarLoteElegido>;
@@ -140,7 +144,7 @@ export function usarMuertesDelDia(loteInicial: string | null) {
     ...captura,
     ...elegido,
     conCabezas: delDia.conCabezas,
-    lotes: delDia.lotes,
+    lotesDelDia: computed(() => elegido.lotes.value.filter((l) => !(l.fechaDeInicio > captura.edicion.value.fecha))),
     cargando: delDia.cargando,
     categorias,
     resumen,

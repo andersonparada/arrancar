@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { BajaDelMovimiento } from '../../aplicacion/dto/movimiento-de-lote.dto.js';
 import type {
   MovimientoGuardado,
   RepositorioMovimientosDeLote,
@@ -99,6 +100,14 @@ export class RepositorioMovimientosDeLoteDrizzle implements RepositorioMovimient
         and(eq(tabla.loteId, loteId), eq(tabla.estado, 'vigente'), eq(tabla.tipo, 'baja'), eq(bajas.tipo, 'muerte')),
       );
     return fila?.cabezas ?? 0;
+  }
+
+  async bajasDelLote(loteId: string): Promise<Map<string, BajaDelMovimiento>> {
+    const filas = await transaccionEnCurso()
+      .select({ id: bajas.id, tipo: bajas.tipo, causa: bajas.causa })
+      .from(bajas)
+      .where(eq(bajas.loteId, loteId));
+    return new Map(filas.map(({ id, tipo, causa }) => [id, { tipo, causa }]));
   }
 
   async agregar(movimientos: MovimientoDeLote[]): Promise<void> {

@@ -152,7 +152,7 @@ describe('existencias, mortalidad y exportación por API', () => {
     expect(antes.cuerpo.totales.propias - despues.cuerpo.totales.propias).toBe(1);
   });
 
-  it('la mortalidad lleva el porcentaje sobre el promedio de cabezas, por causa', async () => {
+  it('la mortalidad lleva el porcentaje sobre las que estaban o entraron, por causa', async () => {
     const respuesta = await consulta('mortalidad', periodo);
 
     const filas = grupo(respuesta.cuerpo, 'propio')?.filas;
@@ -160,8 +160,9 @@ describe('existencias, mortalidad y exportación por API', () => {
       categoria: 'vaca',
       causa: null,
       muertes: 1,
-      promedioDeCabezas: 5,
-      porcentaje: 20,
+      // Las 5 del inicio, la novilla que pasó a vaca y la otra alta; el traslado entre fincas no suma.
+      cabezasQueEstuvieron: 7,
+      porcentaje: 14.29,
     });
     expect(filas?.[1]).toMatchObject({ causa: 'enfermedad', muertes: 1 });
   });

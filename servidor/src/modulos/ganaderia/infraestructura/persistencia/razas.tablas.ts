@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, text, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, check, primaryKey, text, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { nombreNormalizado } from '../../../core/base-datos/nombre-normalizado.js';
 import { enSql, textoRecortado } from '../../../core/base-datos/restricciones.js';
@@ -30,6 +30,24 @@ export const razas = esquemaGanaderia.table(
     unique('razas_id_empresa_unico').on(t.id, t.empresaId),
     check('razas_nombre_largo', textoRecortado(t.nombre, 60)),
     check('razas_especie_valida', sql`${t.especie} in (${enSql(ESPECIES)})`),
+    politicaPorEmpresa(),
+  ],
+);
+
+/** A qué especies ya se les dio su lista sugerida: aunque la empresa las borre todas, no vuelven. */
+export const razasSembradas = esquemaGanaderia.table(
+  'razas_sembradas',
+  {
+    empresaId: uuid()
+      .notNull()
+      .references(() => empresas.id, { onDelete: 'cascade' }),
+    especie: text().$type<Especie>().notNull(),
+    ...marcasDeTiempo,
+    ...autoria,
+  },
+  (t) => [
+    primaryKey({ columns: [t.empresaId, t.especie] }),
+    check('razas_sembradas_especie_valida', sql`${t.especie} in (${enSql(ESPECIES)})`),
     politicaPorEmpresa(),
   ],
 );

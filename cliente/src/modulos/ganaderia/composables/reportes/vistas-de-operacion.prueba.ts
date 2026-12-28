@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { BajasConSoporte, ComprasYVentas } from '../../servicios/reportes.api';
 import type { Compra } from '../../servicios/compras.api';
 import type { Venta } from '../../servicios/ventas.api';
+import { createPinia, setActivePinia } from 'pinia';
+import { formatearCeldaDeFila } from './formato-de-celda';
 import { UNIDADES_GUARDADAS } from './unidades-de-reporte';
 import { vistaDeBajas, vistaDeRetiros } from './vista-de-bajas';
 import { vistaDeComprasYVentas, vistaDeGuias } from './vista-de-salidas';
@@ -67,6 +69,15 @@ describe('compras y ventas de ganado', () => {
     const [compras] = vistaDeComprasYVentas(comprasYVentas(), UNIDADES_GUARDADAS).secciones;
     expect(compras!.columnas.map((c) => c.clave)).toContain('precio');
     expect(compras!.filas[0]!.celdas).toMatchObject({ precio: 50000, moneda: 'GTQ' });
+  });
+
+  it('escribe los montos con su moneda, con el formato común', () => {
+    setActivePinia(createPinia());
+    const [compras] = vistaDeComprasYVentas(comprasYVentas(), UNIDADES_GUARDADAS).secciones;
+    const columna = compras!.columnas.find((c) => c.clave === 'precio')!;
+
+    expect(formatearCeldaDeFila(compras!.filas[0]!, columna)).toMatch(/^Q\s?50[,.]000[.,]00$/);
+    expect(compras!.columnas.map((c) => c.clave)).not.toContain('moneda');
   });
 
   it('sin permiso para ver precios el servidor no los manda y no se muestran las columnas', () => {

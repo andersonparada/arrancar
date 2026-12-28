@@ -13,6 +13,7 @@ function aDto(raza: Raza): RazaDto {
 /** Guarda las razas en memoria y responde tanto de repositorio como de consultas. */
 export class RazasEnMemoria implements RepositorioRazas, ConsultasRazas {
   private readonly registros = new Map<string, Raza>();
+  private readonly sembradas = new Set<Especie>();
 
   async buscar(id: RazaId): Promise<Raza | null> {
     return this.registros.get(id.valor) ?? null;
@@ -36,6 +37,14 @@ export class RazasEnMemoria implements RepositorioRazas, ConsultasRazas {
 
   async sembrar(nuevas: readonly Raza[]): Promise<void> {
     for (const raza of nuevas) this.registros.set(raza.id.valor, raza);
+  }
+
+  async especiesSembradas(): Promise<Especie[]> {
+    return [...this.sembradas];
+  }
+
+  async marcarSembradas(especies: readonly Especie[]): Promise<void> {
+    for (const especie of especies) this.sembradas.add(especie);
   }
 
   async listar(): Promise<RazaDto[]> {

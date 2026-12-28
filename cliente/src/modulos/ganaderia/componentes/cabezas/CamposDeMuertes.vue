@@ -1,18 +1,26 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
 import type { EdicionDeMuertes } from '../../composables/cabezas/edicion-de-muertes';
-import { NOMBRES_DE_CAUSA } from '../../composables/salidas/textos-de-salidas';
+import { opcionesDeCausa, puedeParir } from '../../composables/salidas/causas-de-muerte';
 
 /** Muertes y descartes del día: dos números grandes; la causa solo aparece si el servidor la pide. */
-defineProps<{ errores: Record<string, string>; categorias: { valor: string; texto: string }[]; aviso: string }>();
+const props = defineProps<{
+  errores: Record<string, string>;
+  categorias: { valor: string; texto: string }[];
+  aviso: string;
+}>();
 const edicion = defineModel<EdicionDeMuertes>({ required: true });
 
-const causas = Object.entries(NOMBRES_DE_CAUSA)
-  .map(([valor, texto]) => ({ valor, texto }))
-  .sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
+const deQuienes = computed(() =>
+  edicion.value.categoria ? [edicion.value.categoria] : props.categorias.map((opcion) => opcion.valor),
+);
+const causas = computed(() => opcionesDeCausa(deQuienes.value));
+watch(deQuienes, (categorias) => {
+  if (edicion.value.causa === 'parto' && !puedeParir(categorias)) edicion.value.causa = null;
+});
 const causa = computed<string | null>({
   get: () => edicion.value.causa,
   set: (valor) => (edicion.value.causa = valor as EdicionDeMuertes['causa']),
