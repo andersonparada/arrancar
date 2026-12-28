@@ -1408,6 +1408,13 @@
       "when": 1798460703350,
       "tag": "0200_goce1b_formas_de_salario",
       "breakpoints": true
+    },
+    {
+      "idx": 201,
+      "version": "7",
+      "when": 1798461706245,
+      "tag": "0201_goce1b_bonificacion_y_ajustes",
+      "breakpoints": true
     }
   ]
 }

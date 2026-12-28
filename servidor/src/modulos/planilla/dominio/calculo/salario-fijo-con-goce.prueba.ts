@@ -66,8 +66,31 @@ describe('el salario fijo que no se prorratea, con un goce registrado antes', ()
     expect(montoDe(recibo, 'FIJO')).toBe(0);
   });
 
-  it('lo que no es salario ordinario se paga completo', () => {
+  it('la bonificación voluntaria fija baja igual: ya va en el promedio del goce (Q285.71)', () => {
     const recibo = reciboDe(mixto({ naturaleza: 'bonificacion_voluntaria' }, { goces: goces('2026-03-05', 3) }));
+
+    expect(montoDe(recibo, 'FIJO')).toBe(28_571);
+  });
+
+  it('la bonificación voluntaria por mes se reparte sin los días de goce, también al completar el mes', () => {
+    const bonificacion = { naturaleza: 'bonificacion_voluntaria', formaDeCalculo: 'monto_mensual' } as const;
+    const semana = mixto(bonificacion, { goces: goces('2026-03-05', 3) }, '3100.00');
+    const ultima = mixto(
+      bonificacion,
+      {
+        periodo: { desde: '2026-03-23', hasta: '2026-03-29' },
+        goces: goces('2026-03-05', 3),
+        aplicadoEnElMes: new Map([['sueldo_ordinario', 190_000]]),
+      },
+      '3100.00',
+    );
+
+    expect(montoDe(reciboDe(semana), 'FIJO')).toBe(40_000);
+    expect(montoDe(reciboDe(ultima), 'FIJO')).toBe(90_000);
+  });
+
+  it('lo que no baja con el goce, como la ventaja económica, se paga completo', () => {
+    const recibo = reciboDe(mixto({ naturaleza: 'ventaja_economica' }, { goces: goces('2026-03-05', 3) }));
 
     expect(montoDe(recibo, 'FIJO')).toBe(50_000);
   });

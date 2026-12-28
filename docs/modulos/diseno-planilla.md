@@ -17688,8 +17688,14 @@ las formas que pagó la ordinaria.
 
 El mensaje dice qué hacer (quitar la cantidad o cambiar la forma desde antes del goce, mover las fechas o, a sueldo fijo,
 «con su sueldo»). Si la condición cambia después de registrar el goce, calcular la ordinaria responde lo mismo con el nombre
-de la persona. Esto rige el salario ordinario; comisiones, horas extra y bonificaciones fijas de la condición se pagan como
-siempre (por confirmar con el contador y el abogado).
+de la persona.
+
+**Qué baja con un goce (`bajaConElGoce`, migración `0201`).** El salario ordinario y la **bonificación voluntaria** de la
+condición: ya va en el promedio con que se pagan las vacaciones (CT art. 134), así que la ordinaria no la repite en esos
+días. La bonificación en porcentaje no se clasifica (sigue a su base); la de fórmula o cantidad fija, como el salario,
+`goce_no_se_rebaja`. Las comisiones y las horas extra pagan trabajo hecho, y la especie y la ventaja económica se siguen
+recibiendo: se pagan como siempre. Una línea de la condición ajustada a mano sigue contando como pagada por la condición;
+la que venía de una novedad conserva su `novedad_id` y no cuenta.
 
 También: un finiquito aprobado de una relación posterior que conserva la antigüedad impide registrar o anular goces de la
 anterior (`planilla.goce_ya_liquidado`), y la boleta del finiquito avisa cuando el diario de vacaciones subió al mínimo

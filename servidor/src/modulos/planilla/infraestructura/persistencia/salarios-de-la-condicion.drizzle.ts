@@ -1,4 +1,4 @@
-import { and, eq, gte, isNull, lte, or } from 'drizzle-orm';
+import { and, eq, gte, isNull, lte, ne, or } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { Periodo } from '../../dominio/periodos-de-planilla.js';
 import type { SalarioDeLaCondicion } from '../../dominio/vacaciones/reglas-del-goce.js';
@@ -9,16 +9,22 @@ import { condiciones } from './condiciones.tablas.js';
 import { gruposDePago } from './grupos-de-pago.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 
+/** Lo mismo que `bajaConElGoce`, en la consulta. */
+const bajaConElGoce = or(
+  eq(conceptos.naturaleza, 'salario_ordinario'),
+  and(eq(conceptos.naturaleza, 'bonificacion_voluntaria'), ne(conceptos.formaDeCalculo, 'porcentaje')),
+);
+
 const rigeEnElRango = (trabajadorId: string, { desde, hasta }: Periodo) =>
   and(
     eq(relacionesLaborales.trabajadorId, trabajadorId),
-    eq(conceptos.naturaleza, 'salario_ordinario'),
+    bajaConElGoce,
     lte(condiciones.vigenteDesde, hasta),
     or(isNull(condiciones.vigenteHasta), gte(condiciones.vigenteHasta, desde)),
     or(isNull(relacionesLaborales.fechaDeFin), gte(relacionesLaborales.fechaDeFin, desde)),
   );
 
-/** Los salarios ordinarios de las condiciones de la persona que rigen en algún día del rango, con el calendario del grupo. */
+/** Los salarios y bonificaciones que bajan con un goce, de las condiciones de la persona que rigen en algún día del rango, con el calendario del grupo. */
 export async function salariosDeLasCondiciones(trabajadorId: string, rango: Periodo): Promise<SalarioDeLaCondicion[]> {
   const filas = await transaccionEnCurso()
     .select({

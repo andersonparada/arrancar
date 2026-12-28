@@ -1,10 +1,12 @@
 /**
- * Cómo baja con un goce cada forma en que una condición paga el salario ordinario. Es la única clasificación: la usan el
+ * Cómo baja con un goce cada forma en que una condición paga lo que baja con él (`bajaConElGoce`). Es la única clasificación: la usan el
  * motor, el registro del goce (también sobre lo que una ordinaria ya pagó) y el cálculo de las planillas.
  */
 import type { FormaDeCalculo } from '../datos-de-concepto.js';
 import type { Periodo } from '../periodos-de-planilla.js';
-import type { ConceptoAsignado } from './entrada.js';
+import type { ConceptoAsignado, ConceptoDeCalculo } from './entrada.js';
+
+type ConceptoQuePaga = Pick<ConceptoDeCalculo, 'naturaleza' | 'formaDeCalculo'>;
 
 /** Lo que distingue una forma de otra. */
 export interface FormaDeSalario {
@@ -54,8 +56,13 @@ export function motivoSinRebaja(forma: FormaDeSalario, periodo: Periodo): Motivo
   return rebaja === 'por_dias_del_mes' && partido ? 'mes_partido' : null;
 }
 
-export const esSalarioOrdinario = ({ concepto }: ConceptoAsignado): boolean =>
-  concepto.naturaleza === 'salario_ordinario';
+/**
+ * ¿Lo que paga este concepto de la condición baja con los días de goce? El salario ordinario y la bonificación voluntaria
+ * pactada, que ya van en el promedio con que se pagan las vacaciones (CT art. 134). La bonificación en porcentaje no se
+ * clasifica: sigue a su base.
+ */
+export const bajaConElGoce = ({ naturaleza, formaDeCalculo }: ConceptoQuePaga): boolean =>
+  naturaleza === 'salario_ordinario' || (naturaleza === 'bonificacion_voluntaria' && formaDeCalculo !== 'porcentaje');
 
 export const formaDeSalario = ({ concepto, cantidad }: ConceptoAsignado): FormaDeSalario => ({
   formaDeCalculo: concepto.formaDeCalculo,

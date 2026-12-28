@@ -15,7 +15,13 @@ import {
 } from './entrada-de-ejemplo.soporte.js';
 import { fraccion } from './fraccion.js';
 import { calcularRecibo } from './motor.js';
-import { motivoSinRebaja, pagaSinMirarLosDias, rebajaPorGoce, type FormaDeSalario } from './rebaja-por-goce.js';
+import {
+  bajaConElGoce,
+  motivoSinRebaja,
+  pagaSinMirarLosDias,
+  rebajaPorGoce,
+  type FormaDeSalario,
+} from './rebaja-por-goce.js';
 
 /** Las formas que el motor calcula con la condición sola (porcentajes y fórmulas dependen de otras líneas). */
 const DE_LA_CONDICION = FORMAS_DE_CALCULO.filter((forma) => !['porcentaje', 'formula', 'sistema'].includes(forma));
@@ -82,5 +88,18 @@ describe('cómo baja cada salario con un goce', () => {
     expect(motivoSinRebaja(forma({ formaDeCalculo: 'monto_mensual' }), partida)).toBe('mes_partido');
     expect(motivoSinRebaja(forma({ formaDeCalculo: 'monto_mensual' }), SEMANA)).toBeNull();
     expect(motivoSinRebaja(forma({ formaDeCalculo: 'monto_fijo' }), partida)).toBeNull();
+  });
+});
+
+describe('qué baja con un goce', () => {
+  it('el salario ordinario y la bonificación voluntaria; la de porcentaje sigue a su base', () => {
+    const baja = (naturaleza: ConceptoDeCalculo['naturaleza'], formaDeCalculo: ConceptoDeCalculo['formaDeCalculo']) =>
+      bajaConElGoce({ naturaleza, formaDeCalculo });
+
+    expect(baja('salario_ordinario', 'porcentaje')).toBe(true);
+    expect(baja('bonificacion_voluntaria', 'monto_mensual')).toBe(true);
+    expect(baja('bonificacion_voluntaria', 'porcentaje')).toBe(false);
+    expect(baja('comision', 'monto_fijo')).toBe(false);
+    expect(baja('especie_alimentos_campo', 'monto_fijo')).toBe(false);
   });
 });

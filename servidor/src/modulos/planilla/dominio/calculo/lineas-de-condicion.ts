@@ -10,7 +10,7 @@ import type { ConceptoAsignado } from './entrada.js';
 import { ValorDeConceptoFaltante } from './errores-de-calculo.js';
 import { aEntero, aTexto, entre, fraccion, por, type Fraccion } from './fraccion.js';
 import { lineaDe } from './lineas.js';
-import { esSalarioOrdinario, formaDeSalario, rebajaPorGoce } from './rebaja-por-goce.js';
+import { bajaConElGoce, formaDeSalario, rebajaPorGoce } from './rebaja-por-goce.js';
 import type { LineaCalculada } from './salida.js';
 import { baseDeLaHoraExtra } from './piso-de-la-hora-extra.js';
 import { precioEscrito, valorPactado } from './tarifas.js';
@@ -30,7 +30,7 @@ function exigirRequisitosDeEspecie({ concepto, consentimientoEn }: ConceptoAsign
 
 /**
  * Lo que el período paga de un monto fijo: por los días pagados si baja con ellos; el que paga el período entero pierde,
- * si es salario ordinario, la parte de sus días de goce, que ya los paga la planilla de vacaciones (`rebajaPorGoce`).
+ * si `bajaConElGoce`, la parte de sus días de goce, que ya los paga la planilla de vacaciones (`rebajaPorGoce`).
  */
 function delPeriodo(
   completo: Fraccion,
@@ -40,7 +40,7 @@ function delPeriodo(
   if (rebajaPorGoce(formaDeSalario(asignado)) === 'con_sus_dias') {
     return entre(por(completo, dias.pagados), fraccion(divisor));
   }
-  if (!esSalarioOrdinario(asignado)) return completo;
+  if (!bajaConElGoce(asignado.concepto)) return completo;
   const { periodo } = contexto.entrada;
   const pagados = diasSinGoce(periodo, contexto, contexto.convencion);
   return entre(por(completo, pagados), fraccion(diasDelRango(periodo, contexto.convencion)));
@@ -80,7 +80,7 @@ export const diasQueRepartenElMes = ({ convencion }: ContextoDeCalculo, hasta: s
 /** Un monto por mes calendario repartido por los días en la relación; el tope y el cierre del mes los pone el motor (C10). */
 function montoMensual(asignado: ConceptoAsignado, dias: Dias, contexto: ContextoDeCalculo): LineaCalculada {
   const tarifa = valorPactado(asignado.concepto, dias.tramo, contexto.convencion);
-  const gozados = esSalarioOrdinario(asignado) ? gozadosEn(dias.tramo, contexto) : 0;
+  const gozados = bajaConElGoce(asignado.concepto) ? gozadosEn(dias.tramo, contexto) : 0;
   const cuentan = Math.max(0, dias.enLaRelacion - gozados);
   const proporcion = entre(fraccion(cuentan), fraccion(diasQueRepartenElMes(contexto, dias.tramo.hasta)));
   return lineaDe(asignado.concepto, {

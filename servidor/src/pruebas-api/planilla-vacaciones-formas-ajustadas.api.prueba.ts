@@ -1,0 +1,64 @@
+/**
+ * GOCE-1b: ajustar a mano la línea antes de aprobar no cambia quién la pagó: lo de la condición no se vuelve a pagar con un
+ * goce, y el jornal anotado sigue saliendo de la novedad y lo admite.
+ */
+import { beforeAll, describe, expect, it } from 'vitest';
+import { armarContabilidadDePlanilla, type ContabilidadDePlanilla } from './contabilidad-planilla.soporte.js';
+import { configurar } from './planilla-cuadrillas-revision.soporte.js';
+import { apagarElComplemento, RUTA_DE_PLANILLAS, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
+import {
+  aprobar,
+  calcularBien,
+  FORMAS,
+  ordinaria,
+  personaDe,
+  registrar,
+} from './planilla-vacaciones-formas.soporte.js';
+import { usarEntornoApi } from './soporte/entorno-api.js';
+import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+
+const DIAS_PAGADOS = 'goce_en_dias_pagados';
+const AJUSTADAS = [
+  { nombre: 'el monto fijo que no se prorratea', codigo: 'SALARIO_3', monto: '680.00', respuesta: DIAS_PAGADOS },
+  { nombre: 'el monto por mes', codigo: 'SALARIO_4', monto: '390.00', respuesta: DIAS_PAGADOS },
+  { nombre: 'el jornal por los días anotados', codigo: 'JORNAL', monto: '300.00', respuesta: null },
+].map((caso) => {
+  const indice = FORMAS.findIndex(({ nombre }) => nombre === caso.nombre);
+  return { ...caso, forma: { ...FORMAS[indice]!, indice } };
+});
+
+const entorno = usarEntornoApi();
+let cuenta: CuentaDePrueba;
+let contabilidad: ContabilidadDePlanilla;
+const personas: EscenarioDePlanilla[] = [];
+
+beforeAll(async () => {
+  const modulos = ['terceros', 'planilla', 'bancos', 'contabilidad'];
+  cuenta = await darDeAltaCuenta(entorno, { nombre: 'Goces ajustados', usuario: 'propietarioajustes', modulos });
+  await apagarElComplemento(entorno, cuenta);
+  await configurar({ entorno, cuenta }, 'planilla.aprobacion.exigir_motivo_dias_sin_anotar', false);
+  for (const { forma } of AJUSTADAS) personas.push(await personaDe(cuenta, forma));
+  const datos = { cuenta, escenario: personas[0]! };
+  contabilidad = await armarContabilidadDePlanilla(entorno, datos, { nombre: 'Ajustes' });
+}, 180_000);
+
+/** Cambia a mano el monto de la línea `codigo` del único recibo de la planilla. */
+async function ajustar(planillaId: string, codigo: string, monto: string): Promise<void> {
+  const [recibo] = (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${planillaId}/recibos`)).cuerpo;
+  const linea = recibo.lineas.find((l: { codigo: string }) => l.codigo === codigo);
+  const ruta = `${RUTA_DE_PLANILLAS}/${planillaId}/recibos/${recibo.id}/lineas/${linea.id}`;
+  const respuesta = await cuenta.propietario.patch(ruta, { monto, motivo: 'Así se acordó' });
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+}
+
+describe.each(AJUSTADAS.map((caso, orden) => ({ ...caso, orden })))('$nombre con la línea ajustada a mano', (caso) => {
+  it(`el goce de esos días ${caso.respuesta === null ? 'se admite' : 'no vuelve a pagarlos'}`, async () => {
+    const persona = personas[caso.orden]!;
+    const planillaId = await ordinaria(cuenta, persona, { forma: caso.forma, n: 0 });
+    await calcularBien(cuenta, planillaId);
+    await ajustar(planillaId, caso.codigo, caso.monto);
+    await aprobar(contabilidad, planillaId);
+
+    expect(await registrar(cuenta, persona, { primerDia: '2026-03-05' })).toBe(caso.respuesta);
+  });
+});
