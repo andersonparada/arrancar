@@ -6,7 +6,7 @@ Se está implementando `docs/modulos/plan-hallazgos-contables.md` en el orden de
 sección «Dependencias y orden de implementación» (código con agentes Sonnet;
 decisiones e investigación con Opus).
 
-## Estado al 2026-12-28, 05:00 (lea primero esto; lo de abajo es historia)
+## Estado al 2026-12-28, 08:20 (lea primero esto; lo de abajo es historia)
 
 - **`main` = `f3b01a25`**, publicado. Suite s74: servidor 26,547 (23 saltadas), cliente 8,053, generador 55, todo en verde.
 - **Entró en s73:** los recorridos 8 y 9 de la finca y lo que hallaron (`planes-2026-12-26/restos/RECORRIDO-FINCA-8.md` y `-9.md`), y cinco
@@ -20,8 +20,9 @@ decisiones e investigación con Opus).
 - **GOCE-0 unido en `union-c`, sin publicar:** días de vacaciones adelantados en el saldo inicial (migraciones `0191` y `0192`).
 - **GOCE-1 (a, b y c) unido en `union-c`, sin publicar:** registrar el goce con fechas, pagarlo antes de salir, constancia y finiquito
   (migraciones `0193` a `0201` de Planilla; la de QA-10 pasó a `0202`). Hasta publicarlo, los goces no se pagan como monto en «Vacaciones gozadas».
-- **En marcha** (`goce-restos-y-susp-1.js`): GOCE-R, detalles antes de publicar (`t_gocer`, `planes-2026-12-28/restos/GOCE-1.md`), y SUSP-1
-  (`t_susp1`). Al unirlos: recorrido en el navegador, suite s75 y publicar. GOCE-2, después de arrancar.
+- **GOCE-R unido en `union-c`, sin publicar:** detalles del goce (migraciones `0203` a `0206` de Planilla).
+- **En marcha:** SUSP-1, última ronda (`susp-1-b.js`, `t_susp1`, rama `worktree-wf_87da9422-1b9-3`; su migración pasa a la `0207`), y el recorrido
+  QA-11 de vacaciones en el navegador. Después: suite s75 y publicar. GOCE-2, después de arrancar.
 - **QA-10 unido en `union-c`, sin publicar** (`planes-2026-12-28/QA-10.md`): la constancia de liquidación sale entera y con palabras sencillas
   (versión 4).
 - **SUSP-1** (`planes-2026-12-28/ASUETO-EN-SUSPENSION.md`): el asueto dentro de una suspensión del IGSS no se paga aparte, y a
