@@ -807,5 +807,4 @@ Corrigen el plan donde difieran.
   segunda los destetados quedan sin dato.
 - Recomienda 28 días de destete inicial para cerdos (hoy 21): lo decide el representante del usuario.
 
-**C1 y C2 hechos (2026-12-28):** ver «GAN-C-s hecho» en `docs/modulos/diseno-ganaderia.md`.
-
+**C1 y C2 hechos (2026-12-28):** ver «GAN-C-s hecho» en `docs/modulos/diseno-ganaderia.md`. C3 (las pantallas) también: «GAN-C-t hecho», allí mismo.

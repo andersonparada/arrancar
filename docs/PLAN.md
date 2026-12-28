@@ -8996,3 +8996,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   anulaciones, estado, pendientes y cifras de la cerda (migraciones `0037` y `0038` de Ganadería); las cerdas salen de los
   indicadores del hato. Faltan las pantallas (C3) y se publica junto. Detalle en `docs/modulos/diseno-ganaderia.md`,
   «GAN-C-s hecho».
+- **2026-12-28 — GAN-C-t (pantallas de las camadas de cerda).** Parto y destete de camada, Pendientes de cerdas, ficha,
+  libro del lote, «Aplastado» y ayuda, comprobados en celular. Con GAN-C-s queda completo C; se publican juntas. Detalle en
+  `docs/modulos/diseno-ganaderia.md`, «GAN-C-t hecho».
