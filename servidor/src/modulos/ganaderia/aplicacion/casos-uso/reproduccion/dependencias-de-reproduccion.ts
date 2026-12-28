@@ -22,6 +22,8 @@ import type { RepositorioAnimales } from '../../puertos/repositorio-animales.js'
 import type { RepositorioJornadas } from '../../puertos/repositorio-jornadas.js';
 import type { RepositorioLotes } from '../../puertos/repositorio-lotes.js';
 import type { RepositorioMovimientosDeLote } from '../../puertos/repositorio-movimientos-de-lote.js';
+import type { RepositorioDestetesDeCamada } from '../../puertos/repositorio-de-destetes-de-camada.js';
+import type { RetirosDeLotes } from '../../puertos/retiros-de-lotes.js';
 import type { DependenciasDeAnimales } from '../animales/dependencias-de-animales.js';
 
 /** Lo que usan los casos de uso de la reproducción. */
@@ -34,6 +36,9 @@ export interface DependenciasDeReproduccion {
   consultasDeServicios: ConsultasDeServicios;
   consultasDeDiagnosticos: ConsultasDeDiagnosticos;
   consultasDePartos: ConsultasDePartos;
+  destetes: RepositorioDestetesDeCamada;
+  /** El libro de cabezas: de él salen el peso de la camada y la mortalidad. */
+  movimientos: RepositorioMovimientosDeLote;
   animales: RepositorioAnimales;
   jornadas: RepositorioJornadas;
   configuracion: ConfiguracionDeGanaderia;
@@ -49,7 +54,8 @@ export interface DependenciasDelHato extends DependenciasDeReproduccion {
 /** Lo que usan la camada de una cerda y su destete, que además escriben en el libro de cabezas de los lotes. */
 export interface DependenciasDeCamada extends DependenciasDelHato {
   lotes: RepositorioLotes;
-  movimientos: RepositorioMovimientosDeLote;
+  /** El retiro que se llevan los lechones al destetarlos. */
+  retiros: RetirosDeLotes;
 }
 
 /** @throws RecursoNoEncontrado si no existe o es de una finca que el operador no ve. */

@@ -267,6 +267,13 @@
       "when": 1798480888703,
       "tag": "0037_gan_c1_camadas",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798481361830,
+      "tag": "0038_gan_c2_destetes",
+      "breakpoints": true
     }
   ]
 }

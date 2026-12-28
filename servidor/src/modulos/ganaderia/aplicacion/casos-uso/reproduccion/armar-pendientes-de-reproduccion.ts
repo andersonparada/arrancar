@@ -1,13 +1,21 @@
+import { pareCamada } from '../../../dominio/especies.js';
 import { diasEntre, sumarDias } from '../../../dominio/ganancia-diaria.js';
 import { esCriaPorDestetar } from '../../../dominio/destete.js';
 import { estadoReproductivo } from '../../../dominio/estado-reproductivo.js';
 import { parametroDeEspecie, type ValoresPorEspecie } from '../../../dominio/parametros-de-especie.js';
 import type {
+  CamadaSinCerrar,
   CriaEnElHato,
   HembraConEventos,
   HembraPendienteDto,
   PendientesDeReproduccionDto,
 } from '../../dto/pendientes-de-reproduccion.dto.js';
+import {
+  agregarPendientesDeCerda,
+  camadasPorDestetar,
+  pendiente,
+  yaNoSeDiagnostica,
+} from './armar-pendientes-de-cerdas.js';
 import { fechaProbableVigente } from './armar-reproduccion-de-la-hembra.js';
 
 /** Los días configurados por especie que mueven las listas. */
@@ -15,17 +23,10 @@ export interface ParametrosDeLosPendientes {
   diasParaDiagnostico: ValoresPorEspecie;
   diasAntesDelPartoParaSecar: ValoresPorEspecie;
   diasDeDestete: ValoresPorEspecie;
+  diasDeGestacion?: ValoresPorEspecie;
 }
 
 const masReciente = (fechas: readonly string[]): string | null => [...fechas].sort().at(-1) ?? null;
-
-const pendiente = (hembra: HembraConEventos, fechaIndicada: string, hoy: string): HembraPendienteDto => ({
-  animalId: hembra.id,
-  arete: hembra.arete,
-  especie: hembra.especie,
-  fechaIndicada,
-  diasDeAtraso: diasEntre(fechaIndicada, hoy),
-});
 
 /** Lo que se sabe de una hembra para decidir sus pendientes. */
 function situacionDe(hembra: HembraConEventos) {
@@ -36,8 +37,12 @@ function situacionDe(hembra: HembraConEventos) {
   const estado = estadoReproductivo({
     ultimoServicio,
     ultimoDiagnostico: ultimoDiagnostico && { fecha: ultimoDiagnostico.fecha, resultado: ultimoDiagnostico.resultado },
-    ultimoParto,
+    ultimoParto: ultimoParto && {
+      ...ultimoParto,
+      sinCrias: ultimoParto.criasVivas === 0 && pareCamada(hembra.especie),
+    },
     ultimoSecado: masReciente(secados),
+    ultimoDestete: masReciente(hembra.destetes.map((d) => d.fecha)),
   });
   const fechaProbable = fechaProbableVigente(estado, hembra.diagnosticos, ultimoParto?.fecha ?? null);
   const enLactancia = hembra.lactancias.some((l) => l.hasta === null);
@@ -75,9 +80,24 @@ function agregarPendientes(
     situacion,
     parametroDeEspecie('diasAntesDelPartoParaSecar', especie, parametros.diasAntesDelPartoParaSecar),
   );
-  if (palpar && palpar <= hoy) resultado.porPalpar.push(pendiente(hembra, palpar, hoy));
+  const yaPaso = pareCamada(especie) && yaNoSeDiagnostica(situacion, hoy);
+  if (palpar && palpar <= hoy && !yaPaso) resultado.porPalpar.push(pendiente(hembra, palpar, hoy));
   if (secar && secar <= hoy) resultado.porSecar.push(pendiente(hembra, secar, hoy));
-  if (situacion.fechaProbable) resultado.proximosPartos.push(pendiente(hembra, situacion.fechaProbable, hoy));
+  agregarPartoEsperado(resultado, hembra, { situacion, parametros });
+}
+
+/** Las cerdas avisan el parto solo cuando está cerca y suman sus listas. */
+function agregarPartoEsperado(
+  resultado: PendientesDeReproduccionDto,
+  hembra: HembraConEventos,
+  { situacion, parametros }: { situacion: Situacion; parametros: ParametrosDeLosPendientes },
+): void {
+  if (pareCamada(hembra.especie)) {
+    const gestacion = parametroDeEspecie('diasDeGestacion', hembra.especie, parametros.diasDeGestacion);
+    agregarPendientesDeCerda(resultado, hembra, { situacion, gestacion });
+  } else if (situacion.fechaProbable) {
+    resultado.proximosPartos.push(pendiente(hembra, situacion.fechaProbable, resultado.hoy));
+  }
 }
 
 /** Las crías a las que ya pasaron los días de destete de su especie (las especies sin ese dato no aparecen). */
@@ -106,11 +126,12 @@ const masAntiguaPrimero = (a: HembraPendienteDto, b: HembraPendienteDto) =>
   a.fechaIndicada.localeCompare(b.fechaIndicada) || a.animalId.localeCompare(b.animalId);
 
 /**
- * Arma las listas «Por palpar», «Por secar», «Próximos partos» y «Por destetar» (esta, de las crías del hato): el estado de cada una se
- * deriva de sus eventos, igual que en su ficha. Cada lista va de la fecha más antigua a la más reciente.
+ * Arma las listas de pendientes: el estado de cada hembra se deriva de sus eventos, igual que en su ficha, y las
+ * cerdas suman las suyas (repite celo, camadas por destetar y destetadas sin servir). Cada lista va de la fecha más
+ * antigua a la más reciente.
  */
 export function armarPendientesDeReproduccion(
-  entrada: { hembras: HembraConEventos[]; crias: CriaEnElHato[]; hoy: string },
+  entrada: { hembras: HembraConEventos[]; crias: CriaEnElHato[]; camadas?: CamadaSinCerrar[]; hoy: string },
   parametros: ParametrosDeLosPendientes,
 ): PendientesDeReproduccionDto {
   const resultado: PendientesDeReproduccionDto = {
@@ -118,13 +139,12 @@ export function armarPendientesDeReproduccion(
     porPalpar: [],
     porSecar: [],
     proximosPartos: [],
-    porDestetar: [],
+    porDestetar: criasPorDestetar(entrada.crias, entrada.hoy, parametros.diasDeDestete),
+    porRepetirCelo: [],
+    camadasPorDestetar: camadasPorDestetar(entrada.camadas ?? [], entrada.hoy, parametros.diasDeDestete),
+    destetadasSinServir: [],
   };
   for (const hembra of entrada.hembras) agregarPendientes(resultado, hembra, parametros);
-  resultado.porDestetar = criasPorDestetar(entrada.crias, entrada.hoy, parametros.diasDeDestete);
-  resultado.porDestetar.sort(masAntiguaPrimero);
-  resultado.porPalpar.sort(masAntiguaPrimero);
-  resultado.porSecar.sort(masAntiguaPrimero);
-  resultado.proximosPartos.sort(masAntiguaPrimero);
+  for (const lista of Object.values(resultado)) if (Array.isArray(lista)) lista.sort(masAntiguaPrimero);
   return resultado;
 }

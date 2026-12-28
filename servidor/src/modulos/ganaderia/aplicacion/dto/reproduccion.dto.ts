@@ -1,3 +1,5 @@
+import type { CifrasDeLaCerda } from '../../dominio/cifras-de-la-cerda.js';
+import type { DesteteDeCamadaDto } from './destete-de-camada.dto.js';
 import type { Sexo } from '../../dominio/datos-del-animal.js';
 import type { MetodoDeDiagnostico } from '../../dominio/diagnostico.js';
 import type { EstadoReproductivo, ResultadoDeDiagnostico } from '../../dominio/estado-reproductivo.js';
@@ -74,6 +76,9 @@ export interface ReproduccionDeLaHembraDto {
   partos: PartoDto[];
   lactancias: Lactancia[];
   indicadores: IndicadoresDeLaHembra;
+  /** Solo en las cerdas: sus destetes de camada y sus cifras. */
+  destetesDeCamada: DesteteDeCamadaDto[];
+  cifrasDeCerda: CifrasDeLaCerda | null;
 }
 
 export interface FiltroDeEventosDeReproduccion {
@@ -103,9 +108,16 @@ export interface SolicitudDeServicio {
   otroCelo?: boolean;
 }
 
+/** Un aviso que no impide guardar el servicio. */
+export interface AvisoDeServicio {
+  codigo: 'cerda_lactando';
+  mensaje: string;
+}
+
 /** Lo que devuelve registrar un servicio: el servicio y si era el reintento de uno ya guardado. */
 export interface ServicioRegistradoDto {
   servicio: ServicioDto;
+  avisos: AvisoDeServicio[];
   repetido: boolean;
 }
 

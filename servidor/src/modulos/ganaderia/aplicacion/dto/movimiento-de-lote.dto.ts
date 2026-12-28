@@ -40,6 +40,8 @@ export interface LibroDeLoteDto {
   movimientos: MovimientoDeLoteDto[];
   saldos: { categoria: string; cabezas: number }[];
   mortalidad: MortalidadDeLote;
+  /** Solo de los lechones; nula si el lote no ha tenido. */
+  mortalidadDeLactancia: MortalidadDeLote | null;
 }
 
 export interface SolicitudDeEntrada {

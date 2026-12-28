@@ -11,6 +11,7 @@ import {
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 import { SEXOS } from '../dominio/datos-del-animal.js';
+import { SIN_DESTETADOS } from '../dominio/destete-de-camada.js';
 import { METODOS_DE_DIAGNOSTICO, RESULTADOS_DE_DIAGNOSTICO } from '../dominio/diagnostico.js';
 import { METODOS_DE_PESAJE } from '../dominio/pesaje.js';
 import { TIPOS_DE_PARTO } from '../dominio/parto.js';
@@ -90,6 +91,23 @@ export const esquemaCamada = z
   })
   .strict();
 
+/** Forma de lo que llega al destetar la camada de una cerda. */
+export const esquemaDesteteDeCamada = z
+  .object({
+    partoId: idObligatorio(),
+    fecha: fechaObligatoria(),
+    cabezas: enteroObligatorio(),
+    pesoTotalKg: decimalOpcional(2),
+    sinDestetados: z
+      .enum(SIN_DESTETADOS)
+      .nullish()
+      .transform((motivo) => motivo ?? null),
+    loteDeOrigenId: idOpcional(),
+    loteDeDestinoId: idOpcional(),
+    claveDeCaptura: z.uuid(),
+  })
+  .strict();
+
 export const esquemaAnulacionDeParto = z.object({ motivo: textoObligatorio(300) }).strict();
 
 export const esquemaSecado = z.object({ fecha: fechaObligatoria() }).strict();
@@ -102,6 +120,7 @@ export const esquemaDestete = z
   })
   .strict();
 
+export const esquemaParamsDesteteDeCamada = z.object({ desteteId: z.uuid() });
 export const esquemaParamsServicio = z.object({ servicioId: z.uuid() });
 export const esquemaParamsDiagnostico = z.object({ diagnosticoId: z.uuid() });
 export const esquemaParamsParto = z.object({ partoId: z.uuid() });
@@ -123,6 +142,8 @@ export const esquemaFiltroDePartos = z.object({
 export type ServicioSolicitado = z.infer<typeof esquemaServicio>;
 export type DiagnosticoSolicitado = z.infer<typeof esquemaDiagnostico>;
 export type PartoSolicitado = z.infer<typeof esquemaParto>;
+export type DesteteDeCamadaSolicitado = z.infer<typeof esquemaDesteteDeCamada>;
+export type ParamsDesteteDeCamada = z.infer<typeof esquemaParamsDesteteDeCamada>;
 export type CamadaSolicitada = z.infer<typeof esquemaCamada>;
 export type AnulacionDePartoSolicitada = z.infer<typeof esquemaAnulacionDeParto>;
 export type SecadoSolicitado = z.infer<typeof esquemaSecado>;

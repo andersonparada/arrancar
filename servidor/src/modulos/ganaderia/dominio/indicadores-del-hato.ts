@@ -1,6 +1,6 @@
 import type { Propiedad, Proposito } from './datos-del-animal.js';
 import { diasEntre, mesesCumplidos } from './edad.js';
-import type { Especie } from './especies.js';
+import { pareCamada, type Especie } from './especies.js';
 import {
   diasEnLasFincas,
   enLasFincas,
@@ -111,8 +111,6 @@ const VIENTRES: Readonly<Partial<Record<Especie, CategoriasDeVientre>>> = {
 };
 const NOTA_DE_NATALIDAD = 'La natalidad se interpreta sobre 12 meses: la cifra de un período menor no se anualiza.';
 const ROTULO_DE_PARICION = 'Parición con cría viva';
-const rotuloDeNatalidad = (especie: Especie): string =>
-  VIENTRES[especie] ? ROTULO_DE_PARICION : 'Crías vivas por vientre';
 
 type Periodo = Pick<PeriodoDeIndicadores, 'desde' | 'hasta' | 'fincas'>;
 
@@ -186,7 +184,7 @@ function deUnaEspecie(especie: Especie, vientres: readonly HembraParaIndicadores
     vientresPromedio: Math.round((hembraDias / diasDelPeriodo) * 100) / 100,
     partosConCriaViva: conCriaViva,
     abortos: partos.filter((p) => p.tipo === 'aborto').length,
-    rotuloDeNatalidad: rotuloDeNatalidad(especie),
+    rotuloDeNatalidad: ROTULO_DE_PARICION,
     natalidadPorcentaje: natalidad(conCriaViva, hembraDias / diasDelPeriodo),
     ...promediosDe(vientres.map((hembra) => indicadoresEnLasFincas(hembra, periodoDe(entrada, especie)))),
   };
@@ -194,13 +192,15 @@ function deUnaEspecie(especie: Especie, vientres: readonly HembraParaIndicadores
 
 /**
  * Natalidad sobre los vientres promedio, intervalo entre partos, días abiertos, servicios por concepción, abortos y edad al
- * primer parto, por especie. Quedan fuera las hembras que no son vientres y, si la configuración lo pide, las de sociedad.
+ * primer parto, por especie. Quedan fuera las cerdas (se miden por camada), las hembras que no son vientres y, si la configuración lo pide, las de sociedad.
  */
 export function armarIndicadoresDelHato(entrada: EntradaDeIndicadores): IndicadoresDelHato {
   const porEspecie = new Map<Especie, HembraParaIndicadores[]>();
   const candidatas = entrada.hembras.filter(
     (h) =>
-      (entrada.incluirEnSociedad || h.propiedad !== 'en_sociedad') && diasEnLasFincas(h.tramos, entrada.fincas) > 0,
+      !pareCamada(h.especie) &&
+      (entrada.incluirEnSociedad || h.propiedad !== 'en_sociedad') &&
+      diasEnLasFincas(h.tramos, entrada.fincas) > 0,
   );
   for (const hembra of candidatas.filter((h) => esVientre(h, entrada))) {
     porEspecie.set(hembra.especie, [...(porEspecie.get(hembra.especie) ?? []), hembra]);

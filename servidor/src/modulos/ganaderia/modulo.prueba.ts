@@ -59,6 +59,7 @@ describe('el módulo Ganadería', () => {
       'ganaderia.compras',
       'ganaderia.conteos',
       'ganaderia.controles_lecheros',
+      'ganaderia.destetes_de_camada',
       'ganaderia.diagnosticos',
       'ganaderia.documentos_de_respaldo',
       'ganaderia.entregas_de_leche',

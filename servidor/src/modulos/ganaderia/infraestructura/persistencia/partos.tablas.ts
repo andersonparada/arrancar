@@ -1,5 +1,16 @@
 import { sql } from 'drizzle-orm';
-import { date, foreignKey, index, smallint, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import {
+  type AnyPgColumn,
+  date,
+  foreignKey,
+  index,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { autoria, idPrimario, marcasDeTiempo } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import type { EstadoDeParto, TipoDeParto } from '../../dominio/parto.js';
@@ -9,6 +20,12 @@ import { colgandoDeLaHembra } from './reproduccion.restricciones.js';
 import { reglasDeLactancia, reglasDeParto } from './reproduccion.reglas.js';
 import { lotes } from './lotes.tablas.js';
 import { servicios } from './servicios.tablas.js';
+
+/** La segunda, para que el destete de camada no pueda decir otra madre que la de su parto. */
+const llavesUnicasDeParto = (t: Record<'id' | 'empresaId' | 'madreId', AnyPgColumn>) => [
+  unique('partos_id_empresa_unico').on(t.id, t.empresaId),
+  unique('partos_id_empresa_madre_unico').on(t.id, t.empresaId, t.madreId),
+];
 
 /**
  * El parto de una hembra (`diseno-ganaderia.md` §5.12). Las crías vivas son animales (origen `nacimiento`, con su
@@ -53,7 +70,7 @@ export const partos = esquemaGanaderia.table(
     index('partos_lote_de_crias_idx')
       .on(t.loteDeCriasId)
       .where(sql`${t.loteDeCriasId} is not null`),
-    unique('partos_id_empresa_unico').on(t.id, t.empresaId),
+    ...llavesUnicasDeParto(t),
     uniqueIndex('partos_madre_fecha_vigente_unico')
       .on(t.madreId, t.fecha)
       .where(sql`${t.estado} = 'vigente'`),

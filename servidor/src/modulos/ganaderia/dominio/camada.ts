@@ -1,3 +1,4 @@
+import { diasEntre } from './edad.js';
 import { CamadaInvalida } from './errores-de-reproduccion.js';
 import { pareCamada, type Especie } from './especies.js';
 import type { DatosDePropiedad } from './propiedad.js';
@@ -51,3 +52,23 @@ export function exigirLoteDeLaCamada(
   if (!mismoDueno(madre, lote))
     throw new CamadaInvalida('El lote debe tener el mismo dueño y porcentaje que la cerda.');
 }
+
+/** Hasta estos días después del parto se entiende que la cerda sin destete sigue lactando. */
+const DIAS_DE_LACTANCIA = 60;
+
+/** La camada de un parto y la fecha de su destete vigente, si lo tiene. */
+export interface PartoYDestete {
+  fecha: string;
+  criasVivas: number;
+  destetado: string | null;
+}
+
+/** Si en esa fecha la cerda seguía criando la camada de alguno de esos partos. */
+export const estabaLactando = (partos: readonly PartoYDestete[], fecha: string): boolean =>
+  partos.some(
+    (parto) =>
+      parto.criasVivas > 0 &&
+      parto.fecha <= fecha &&
+      diasEntre(parto.fecha, fecha) <= DIAS_DE_LACTANCIA &&
+      (parto.destetado === null || parto.destetado > fecha),
+  );

@@ -1,6 +1,8 @@
 import type { DependenciasDeCamada } from '../aplicacion/casos-uso/reproduccion/dependencias-de-reproduccion.js';
 import { dependenciasDeAnimalesEnMemoria, HistorialesEnMemoria, type AnimalesEnMemoria } from './dobles-de-animales.js';
 import { JornadasEnMemoria, LactanciasEnMemoria } from './dobles-de-lactancias-y-jornadas.js';
+import type { RetirosDeLotes } from '../aplicacion/puertos/retiros-de-lotes.js';
+import { DestetesEnMemoria } from './dobles-de-destetes.js';
 import { MovimientosEnMemoria } from './dobles-de-movimientos.js';
 import { DiagnosticosEnMemoria, PartosEnMemoria, ServiciosEnMemoria } from './dobles-de-reproduccion.js';
 
@@ -13,11 +15,19 @@ export class HistorialesDeLaPrueba extends HistorialesEnMemoria {
   }
 }
 
+const SIN_RETIROS: RetirosDeLotes = {
+  deCarne: async () => null,
+  deHuevos: async () => null,
+  tratamientosPosteriores: async () => [],
+};
+
 const eventosEnMemoria = (partos: PartosEnMemoria, animales: AnimalesEnMemoria) => ({
   servicios: new ServiciosEnMemoria(null, animales),
   diagnosticos: new DiagnosticosEnMemoria(),
   lactancias: new LactanciasEnMemoria(partos.lactanciasGuardadas),
   jornadas: new JornadasEnMemoria(),
+  destetes: new DestetesEnMemoria(),
+  movimientos: new MovimientosEnMemoria(),
 });
 
 /**
@@ -32,10 +42,9 @@ export function dependenciasDeReproduccionEnMemoria() {
   const nuevos = eventosEnMemoria(partos, base.repositorio);
   const hato = base.dependencias;
   const { unidadDeTrabajo, configuracion, auditoria, reloj } = hato;
-  const movimientos = new MovimientosEnMemoria();
   const dependencias: DependenciasDeCamada = {
     lotes: hato.lotes,
-    movimientos,
+    retiros: SIN_RETIROS,
     ...{ unidadDeTrabajo, configuracion, auditoria, reloj, hato },
     ...nuevos,
     partos,
@@ -44,5 +53,5 @@ export function dependenciasDeReproduccionEnMemoria() {
     consultasDePartos: partos,
     animales: hato.repositorio,
   };
-  return { ...base, ...nuevos, dependencias, partos, historiales, movimientos };
+  return { ...base, ...nuevos, dependencias, partos, historiales };
 }

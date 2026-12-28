@@ -8992,3 +8992,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   paga siempre), con
   aviso de riesgo, aviso en la planilla, renglón en el recibo y complementaria que completa lo justificado o anulado
   después (migraciones `0213` a `0216` de Planilla). Detalle en `docs/modulos/planes-2026-12-28/SEPTIMO-CON-FALTA.md`, «Pasos».
+- **2026-12-28 — GAN-C-s (servidor de las camadas de cerda).** Servicio, parto con camada a un lote, destete por camada,
+  anulaciones, estado, pendientes y cifras de la cerda (migraciones `0037` y `0038` de Ganadería); las cerdas salen de los
+  indicadores del hato. Faltan las pantallas (C3) y se publica junto. Detalle en `docs/modulos/diseno-ganaderia.md`,
+  «GAN-C-s hecho».

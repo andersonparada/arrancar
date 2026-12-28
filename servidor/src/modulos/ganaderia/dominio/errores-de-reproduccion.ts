@@ -70,6 +70,11 @@ export class EspecieConCamada extends ReglaDeNegocioInfringida {
   readonly codigo = 'especie_con_camada';
 }
 
+/** La camada ya tiene su destete: no se desteta otra vez ni se anula el parto sin anular antes el destete. */
+export class CamadaDestetada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'camada_destetada';
+}
+
 /** Un dato de la camada (lote, peso, especie de la madre) no cumple sus reglas. */
 export class CamadaInvalida extends DatoInvalido {
   readonly codigo = 'camada_invalida';

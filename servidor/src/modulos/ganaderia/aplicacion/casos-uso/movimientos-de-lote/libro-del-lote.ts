@@ -8,7 +8,7 @@ import type {
   PropiedadesDeMovimiento,
   TipoDeMovimiento,
 } from '../../../dominio/movimiento-de-lote.js';
-import { mortalidadDelLote } from '../../../dominio/mortalidad-de-lote.js';
+import { mortalidadDeLactancia, mortalidadDelLote } from '../../../dominio/mortalidad-de-lote.js';
 import { saldoAl } from '../../../dominio/saldo-diario.js';
 import { exigirDesdeElUltimoTraslado } from '../../../dominio/traslados-de-lote.js';
 import type { BajaDelMovimiento, LibroDeLoteDto, MovimientoDeLoteDto } from '../../dto/movimiento-de-lote.dto.js';
@@ -52,6 +52,12 @@ function saldosDe(libro: readonly MovimientoDeLote[]): LibroDeLoteDto['saldos'] 
     .filter((saldo) => saldo.cabezas !== 0);
 }
 
+/** Los lechones dados de baja por muerte, con su documento. */
+const lechonesPorBaja = (libro: PropiedadesDeMovimiento[], bajas: Map<string, BajaDelMovimiento>): number =>
+  libro
+    .filter((m) => m.categoria === 'lechon' && bajas.get(m.bajaId ?? '')?.tipo === 'muerte')
+    .reduce((total, m) => total + m.cabezas, 0);
+
 export async function libroDe(
   { movimientos }: Pick<DependenciasDeMovimientos, 'movimientos'>,
   loteId: string,
@@ -64,7 +70,8 @@ export async function libroDe(
     const { bajaId, partoId } = m.instantanea();
     return aDto(m, { baja: bajas.get(bajaId ?? ''), madreId: madres.get(partoId ?? '') });
   });
-  return { movimientos: lineas, saldos: saldosDe(libro), mortalidad };
+  const lactancia = mortalidadDeLactancia(vigentes(libro), lechonesPorBaja(vigentes(libro), bajas));
+  return { movimientos: lineas, saldos: saldosDe(libro), mortalidad, mortalidadDeLactancia: lactancia };
 }
 
 /** Bloquea las filas de los lotes y los devuelve; así dos capturas a la vez no sacan las mismas cabezas. */

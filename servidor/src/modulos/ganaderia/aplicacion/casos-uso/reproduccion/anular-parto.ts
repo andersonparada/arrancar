@@ -1,6 +1,10 @@
 import { sumarDias } from '../../../../core/calendario/dominio/fecha-iso.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { CriasDelPartoNoVisibles, PartoConCriasConHistoria } from '../../../dominio/errores-de-reproduccion.js';
+import {
+  CamadaDestetada,
+  CriasDelPartoNoVisibles,
+  PartoConCriasConHistoria,
+} from '../../../dominio/errores-de-reproduccion.js';
 import type { Lactancia } from '../../../dominio/lactancia.js';
 import type { Parto } from '../../../dominio/parto.js';
 import type { PartoDto, SolicitudDeAnulacionDeParto } from '../../dto/reproduccion.dto.js';
@@ -37,6 +41,7 @@ export class AnularParto {
    * @throws CambioSinEfecto si ya estaba anulado; MotivoMuyCorto si el motivo no sirve.
    * @throws CriasDelPartoNoVisibles si alguna cría no se ve (p. ej. está en otra finca).
    * @throws PartoConCriasConHistoria si alguna cría ya tiene historia (eventos, traslados, otra categoría).
+   * @throws CamadaDestetada si la camada tiene un destete vigente.
    * @throws LoteFueraDeLaVista, LoteCerrado, AnteriorAUnTraslado o SaldoDeLoteInsuficiente (camada).
    */
   ejecutar(operador: Operador, { partoId, solicitud }: Anulacion): Promise<PartoDto> {
@@ -47,6 +52,7 @@ export class AnularParto {
       const parto = await partoExistente(partos, partoId);
       const anterior = await consultasDePartos.obtener(partoId);
       await this.dependencias.hato.cierre.exigirAbierto(anterior.fecha);
+      await this.exigirSinDestete(partoId);
       const anulacion = { por: operador.usuarioId, en: new Date(), motivo: solicitud.motivo };
       parto.anular(anulacion);
       if (anterior.loteDeCriasId !== null) await this.camada.anular(operador, parto, anulacion);
@@ -57,6 +63,11 @@ export class AnularParto {
       await this.deshacer(operador, parto, { anterior, criasIds });
       return consultasDePartos.obtener(partoId);
     });
+  }
+
+  private async exigirSinDestete(partoId: string): Promise<void> {
+    if (await this.dependencias.destetes.vigenteDelParto(partoId))
+      throw new CamadaDestetada('Anule antes el destete de esta camada.');
   }
 
   /** Quita lo que el parto dejó (su lactancia y sus crías) y lo deja escrito en la auditoría. */
