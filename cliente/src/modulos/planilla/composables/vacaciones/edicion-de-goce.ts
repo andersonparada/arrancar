@@ -66,9 +66,15 @@ export function diasPropuestos(saldo: string | null): string {
 
 const esSabado = (fecha: string): boolean => new Date(`${fecha}T00:00:00Z`).getUTCDay() === SABADO;
 
-/** Se ofrece «El sábado no lo trabaja» si la cuenta le gastó un sábado, o si ya se marcó. */
-export const ofreceSabadoLibre = (edicion: EdicionDeGoce, goce: GoceCalculado | null): boolean =>
-  edicion.sabadoNoSeTrabaja || Boolean(goce?.dias.some((dia) => dia.tipo === 'habil' && esSabado(dia.fecha)));
+/**
+ * Se ofrece «El sábado no lo trabaja» si la cuenta le gastó un sábado o lo hace regresar un sábado (la constancia no puede
+ * decir que vuelve un día que no trabaja), o si ya se marcó.
+ */
+export function ofreceSabadoLibre(edicion: EdicionDeGoce, goce: GoceCalculado | null): boolean {
+  if (edicion.sabadoNoSeTrabaja) return true;
+  if (!goce) return false;
+  return esSabado(goce.regreso) || goce.dias.some((dia) => dia.tipo === 'habil' && esSabado(dia.fecha));
+}
 
 /** Cuándo el servidor exige escribir algo en las observaciones; vacío si son opcionales. */
 export function ayudaDeObservaciones(edicion: EdicionDeGoce, goce: GoceCalculado | null): string {

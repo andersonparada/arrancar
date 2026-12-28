@@ -108,6 +108,13 @@ describe('la constancia de vacaciones', () => {
     expect(await emisiones()).toEqual([{ impresiones: 2 }]);
   });
 
+  it('con grupo semanal no avisa de que se le paga por mes', async () => {
+    const recibos = await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${planillaId}/recibos`);
+    const codigos = recibos.cuerpo[0].avisos.map(({ codigo }: { codigo: string }) => codigo);
+
+    expect(codigos).not.toContain('periodo_de_pago_mayor_al_legal');
+  });
+
   it('el recibo de pago dice de qué goce es la línea', async () => {
     const recibos = await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${planillaId}/recibos.pdf`);
 
