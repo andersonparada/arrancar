@@ -3439,7 +3439,8 @@ Decisiones:
 - El destete ofrece los lotes de cerdos de la finca y el dueño de la cerda, y siempre el de la camada. El servidor rechaza
   sacar los lechones de otro lote de otro dueño. En todo paso entre lotes, el dueño se compara por id cuando ambos lo
   tienen.
-- Si el lote de la camada no sale, se dice si está cerrado o si el usuario no tiene acceso; sin acceso no se propone otro.
+- Si el lote de la camada no sale, se dice si está cerrado, si el usuario no tiene acceso o si sigue abierto en otra finca
+  que la cerda; solo cuando está cerrado se propone otro.
 - «Murieron todos» avisa cuántos lechones quedan en el lote; avisa y deja guardar.
 - A las cerdas no se les ofrece «Transferencia de embrión» (ficha, Pendientes y Manga).
 

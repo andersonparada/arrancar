@@ -12,7 +12,7 @@ import { origenesDelDestete, TEXTOS_DE_ORIGEN_QUE_FALTA } from '../../composable
 
 /**
  * Dónde quedan los destetados (solo se pregunta si hay más de un lote) y, en «Más», de cuál salen y cuánto pesan. Si el
- * lote donde nacieron se cerró, de cuál salen se pregunta a la vista.
+ * lote donde nacieron no sirve de origen, de cuál salen se pregunta a la vista y se dice por qué.
  */
 const props = defineProps<{ errores: Record<string, string>; unidad: string }>();
 const edicion = defineModel<EdicionDeDesteteDeCamada>({ required: true });

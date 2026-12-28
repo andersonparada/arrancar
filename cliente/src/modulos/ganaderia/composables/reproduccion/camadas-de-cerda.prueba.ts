@@ -19,7 +19,7 @@ import {
   loteParaLosLechones,
   type FincaYDueno,
 } from './lotes-de-camada';
-import { alTraerLosLotes, origenesDelDestete, type OrigenFalta } from './origen-del-destete';
+import { alTraerLosLotes, origenesDelDestete } from './origen-del-destete';
 import { opcionesDeTipoDeServicio } from './textos-de-reproduccion';
 
 const HOY = '2026-05-25';
@@ -137,7 +137,7 @@ describe('destete de una camada', () => {
 const CERDA_DEL_LOTE = fincaYDuenoDelLote(lote('a'));
 
 describe('destete cuando el lote donde nacieron no sale', () => {
-  const alTraer = (ids: string[], falta: OrigenFalta = 'cerrado') => {
+  const alTraer = (ids: string[], falta: 'cerrado' | 'sin_acceso' | null = ids.includes('a') ? null : 'cerrado') => {
     const edicion = destete({ cabezas: '10' });
     const traido = { lotes: ids.map((id) => lote(id)), cerda: CERDA_DEL_LOTE, falta };
     return { ...edicion, ...alTraerLosLotes(edicion, traido) };
@@ -162,6 +162,22 @@ describe('destete cuando el lote donde nacieron no sale', () => {
     const { errores } = datosDeDesteteDeCamada(edicion, contexto) as { errores: Record<string, string> };
     expect(errores.loteDeOrigenId).toContain('No tiene acceso');
     expect(errores.loteDeOrigenId).not.toContain('cerrado');
+  });
+
+  it('con el lote abierto en otra finca que la cerda, no dice que está cerrado ni propone otro', () => {
+    const inicial = destete({ cabezas: '10' });
+    const traido = {
+      lotes: [lote('a'), lote('b', { localidadId: 'finca-b' })],
+      cerda: { ...CERDA_DEL_LOTE, localidadId: 'finca-b' },
+      falta: null,
+    };
+    const edicion = { ...inicial, ...alTraerLosLotes(inicial, traido) };
+    expect(edicion).toMatchObject({ origenFalta: 'otra_finca', loteDeOrigenId: null });
+    expect(origenesDelDestete(edicion).map((l) => l.id)).toEqual(['b']);
+    const { errores } = datosDeDesteteDeCamada(edicion, contexto) as { errores: Record<string, string> };
+    expect(errores.loteDeOrigenId).toContain('en otra finca');
+    expect(errores.loteDeOrigenId).not.toContain('cerrado');
+    expect(resumenDelDestete(edicion)).toBe('');
   });
 
   it('con el lote de la camada abierto no cambia nada', () => {

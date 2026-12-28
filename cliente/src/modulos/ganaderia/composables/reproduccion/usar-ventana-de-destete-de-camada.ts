@@ -16,7 +16,7 @@ import {
   type EdicionDeDesteteDeCamada,
 } from './edicion-de-destete-de-camada';
 import { fincaYDuenoDeLaFicha } from './lotes-de-camada';
-import { alTraerLosLotes, type OrigenFalta } from './origen-del-destete';
+import { alTraerLosLotes } from './origen-del-destete';
 import { usarVentanaDeEvento } from './usar-ventana-de-evento';
 
 /** Cuántos lechones hay en el lote de origen, para mostrarlo al lado de lo que se escribe. */
@@ -50,7 +50,7 @@ const alFallar = (fallo: unknown) =>
 const traerCerda = (madreId: string) => apiAnimales.obtener(madreId).then(fincaYDuenoDeLaFicha, () => null);
 
 /** Si el lote de la camada se deja leer, es que se cerró; si no, el usuario no lo puede ver. */
-const porQueFalta = (loteId: string): Promise<OrigenFalta> =>
+const porQueFalta = (loteId: string) =>
   apiLotes.obtener(loteId).then(
     () => 'cerrado' as const,
     () => 'sin_acceso' as const,
@@ -60,7 +60,7 @@ const traerLotes = async (edicion: Ref<EdicionDeDesteteDeCamada>): Promise<void>
   const camada = edicion.value.camada!;
   const [lotes, cerda] = await Promise.all([apiLotes.listar({ estado: 'abierto' }), traerCerda(camada.madre.id)]);
   const abierto = lotes.some((lote) => lote.id === camada.loteId);
-  const falta = abierto ? 'cerrado' : await porQueFalta(camada.loteId);
+  const falta = abierto ? null : await porQueFalta(camada.loteId);
   if (edicion.value.camada?.partoId !== camada.partoId) return;
   Object.assign(edicion.value, alTraerLosLotes(edicion.value, { lotes, cerda, falta }));
   await contarLechones(edicion);

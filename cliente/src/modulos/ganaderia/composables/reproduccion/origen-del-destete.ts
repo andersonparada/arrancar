@@ -3,13 +3,15 @@ import { lotesPorCabezas } from '../cabezas/lotes-por-cabezas';
 import type { EdicionDeDesteteDeCamada } from './edicion-de-destete-de-camada';
 import { loteUnico, lotesParaLaCamada, type FincaYDueno } from './lotes-de-camada';
 
-/** Se cerró, o el usuario no lo puede ver: no es lo mismo y no se dice como si lo fuera. */
-export type OrigenFalta = 'cerrado' | 'sin_acceso';
+/** Se cerró, el usuario no lo puede ver, o sigue abierto en otra finca: no es lo mismo y no se dice como si lo fuera. */
+export type OrigenFalta = 'cerrado' | 'sin_acceso' | 'otra_finca';
 
 /** Cómo se le dice al operador por qué no sale el lote donde nacieron. */
 export const TEXTOS_DE_ORIGEN_QUE_FALTA: Record<OrigenFalta, string> = {
   cerrado: 'El lote donde nacieron ya está cerrado.',
   sin_acceso: 'No tiene acceso al lote donde nacieron.',
+  otra_finca:
+    'El lote donde nacieron está en otra finca que la cerda: si los lechones siguen allí, páselos a destetados desde ese lote.',
 };
 
 /**
@@ -30,19 +32,22 @@ export function origenesDelDestete({
 }
 
 /**
- * Lo que cambia al llegar los lotes abiertos y la cerda. Si el lote de la camada no está entre ellos se dice por qué;
- * si se cerró, se propone el único que haya (o ninguno, para que se elija). Si no se puede ver, no se propone otro.
+ * Lo que cambia al llegar los lotes abiertos y la cerda. Si de su lote no pueden salir se dice por qué; solo si se
+ * cerró se propone el único que haya (o ninguno, para que se elija).
+ * @param traido.falta Por qué el lote de la camada no está entre los abiertos; nulo si está (entonces, si no sirve de
+ *   origen, es que la cerda está en otra finca).
  */
 export function alTraerLosLotes(
   edicion: EdicionDeDesteteDeCamada,
-  traido: { lotes: LoteEnLista[]; cerda: FincaYDueno | null; falta: OrigenFalta },
+  traido: { lotes: LoteEnLista[]; cerda: FincaYDueno | null; falta: Exclude<OrigenFalta, 'otra_finca'> | null },
 ) {
   const { lotes, cerda, falta } = traido;
   const { camada, loteDeOrigenId, loteDeDestinoId } = edicion;
   const origenes = origenesDelDestete({ lotes, cerda, camada });
   if (!camada || origenes.some((lote) => lote.id === camada.loteId))
     return { lotes, cerda, origenFalta: null, loteDeOrigenId, loteDeDestinoId };
-  const origen = falta === 'cerrado' ? loteUnico(origenes) : null;
+  const motivo: OrigenFalta = falta ?? 'otra_finca';
+  const origen = motivo === 'cerrado' ? loteUnico(origenes) : null;
   const destino = lotes.some((lote) => lote.id === loteDeDestinoId) ? loteDeDestinoId : origen;
-  return { lotes, cerda, origenFalta: falta, loteDeOrigenId: origen, loteDeDestinoId: destino };
+  return { lotes, cerda, origenFalta: motivo, loteDeOrigenId: origen, loteDeDestinoId: destino };
 }
