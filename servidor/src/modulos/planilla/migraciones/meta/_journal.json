@@ -1471,6 +1471,13 @@
       "when": 1798471709385,
       "tag": "0209_vac2a_septimo_complementaria",
       "breakpoints": true
+    },
+    {
+      "idx": 210,
+      "version": "7",
+      "when": 1798471906691,
+      "tag": "0210_vac2b_planillas_citadas",
+      "breakpoints": true
     }
   ]
 }

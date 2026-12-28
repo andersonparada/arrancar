@@ -142,6 +142,8 @@ export interface LineaDeRecibo {
 /** El recibo de una persona en una planilla, con sus líneas y avisos. */
 export interface Recibo {
   id: string;
+  /** Inicio del período del recibo; en uno de vacaciones, su primer día de goce. */
+  periodoDesde?: string;
   numero: number;
   anio: number;
   trabajadorId: string;

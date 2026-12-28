@@ -40,6 +40,9 @@ export const esquemaConsultaDeNovedades = z.object({
   grupoDePagoId: z.uuid().optional(),
   desde: fechaObligatoria().optional(),
   hasta: fechaObligatoria().optional(),
+  motivo: z.literal('vacaciones').optional(),
+  /** Solo lo que dura hasta esta fecha o más: con `hasta`, lo que se cruza con un período. */
+  terminaDesde: fechaObligatoria().optional(),
 });
 
 export type LoteDeNovedadesSolicitado = z.infer<typeof esquemaLoteDeNovedades>;

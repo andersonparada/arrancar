@@ -1,4 +1,5 @@
 import { computed, ref, watch } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import { apiConceptos, type Concepto } from '../../servicios/conceptos.api';
@@ -23,8 +24,14 @@ export function falloDeConceptos(estado: number | undefined): string {
 /** Trae los conceptos; si falla, las listas quedan vacías y `fallo` dice por qué. */
 function usarCargaDeConceptos() {
   const fallo = ref('');
+  const { puede } = usarSesion();
   const pedir = async () => {
     fallo.value = '';
+    // Sin el permiso no se pide (el servidor respondería 403); se explica igual.
+    if (!puede('planilla.conceptos.ver')) {
+      fallo.value = falloDeConceptos(403);
+      return SIN_CONCEPTOS;
+    }
     try {
       return await apiConceptos.listar();
     } catch (error) {

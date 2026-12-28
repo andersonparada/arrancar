@@ -23,7 +23,7 @@ const AVISOS: Record<string, (detalle: string | null) => string> = {
     `Falta completar el séptimo de esa semana: ${formatearMonto(detalle)}. Se paga en una planilla complementaria de esa semana.`,
   diario_sin_historial: () => 'No hay pagos anteriores: el pago por día sale de su último salario.',
   diario_menor_que_vigente: (detalle) =>
-    `El pago por día (promedio) es menor que lo que gana hoy (${formatearMonto(detalle)}).`,
+    `El pago por día (promedio) es menor que el de su salario de hoy: ${formatearMonto(detalle)} por día del mes, descansos incluidos.`,
   diario_subido_al_minimo: () => 'El pago por día se subió al salario mínimo.',
 };
 
@@ -81,4 +81,10 @@ export function textoDelPago(pago: PagoDelGoce | null, forma: PagoDeVacaciones):
       ? 'según su sueldo'
       : `promedio del ${formatearFecha(pago.ventanaDesde)} al ${formatearFecha(pago.ventanaHasta)}`;
   return `${formatearMonto(pago.total)} (${porDia} por día, ${origen}), antes de bonificación y descuentos.`;
+}
+
+/** Los avisos de la cuenta, con el del cambio de mes. */
+export function avisosQueSeVen(goce: GoceCalculado, pago: PagoDeVacaciones): string[] {
+  const deDosMeses = avisoDeDosMeses(goce, pago);
+  return [...avisosDelGoce(goce), ...(deDosMeses ? [deDosMeses] : [])];
 }

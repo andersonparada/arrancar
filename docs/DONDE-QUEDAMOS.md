@@ -6,7 +6,7 @@ Se está implementando `docs/modulos/plan-hallazgos-contables.md` en el orden de
 sección «Dependencias y orden de implementación» (código con agentes Sonnet;
 decisiones e investigación con Opus).
 
-## Estado al 2026-12-28, 08:20 (lea primero esto; lo de abajo es historia)
+## Estado al 2026-12-28, 09:40 (lea primero esto; lo de abajo es historia)
 
 - **`main` = `f3b01a25`**, publicado. Suite s74: servidor 26,547 (23 saltadas), cliente 8,053, generador 55, todo en verde.
 - **Entró en s73:** los recorridos 8 y 9 de la finca y lo que hallaron (`planes-2026-12-26/restos/RECORRIDO-FINCA-8.md` y `-9.md`), y cinco
@@ -24,7 +24,9 @@ decisiones e investigación con Opus).
 - **SUSP-1 unido en `union-c`, sin publicar:** asueto dentro de una suspensión y primer día de la incapacidad (migración `0207` de Planilla).
 - **QA-11 hecho** (`planes-2026-12-28/QA-11.md`): dar vacaciones funciona, con dos cifras malas: el descanso en grupos quincenales y mensuales sale de
   la fecha ancla (puede afectar también el séptimo), y el séptimo de una semana aprobada antes del goce.
-- **En marcha:** VAC-2a y VAC-2b (`qa-11.js`; `t_vac2a`, `t_vac2b`). Después: suite s75 y publicar. GOCE-2, después de arrancar.
+- **VAC-2a y VAC-2b unidos en `union-c`, sin publicar:** día de descanso elegible en grupos quincenales y mensuales, resto del séptimo, pasos
+  para anular y quién falta por vacaciones (migraciones `0208` a `0210` de Planilla).
+- **En marcha:** VAC-2c (`vac-2c.js`, `t_vac2c`): fecha de pago propuesta y lo menor. Después: suite s75 y publicar. GOCE-2, después de arrancar.
 - **QA-10 unido en `union-c`, sin publicar** (`planes-2026-12-28/QA-10.md`): la constancia de liquidación sale entera y con palabras sencillas
   (versión 4).
 - **Después:** PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.

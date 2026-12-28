@@ -32,8 +32,10 @@ export interface ConsultasDeGoces {
   finiquitado(trabajadorId: string, fecha: string): Promise<boolean>;
   /** Las ordinarias calculadas, aprobadas o pagadas que tocan el rango o ya pagaron algo de él, de toda la empresa. */
   ordinarias(trabajadorId: string, rango: Periodo): Promise<OrdinariaDelGoce[]>;
-  /** El número de la ordinaria aprobada o pagada que no pagó los días de ese goce; `null` si ninguna. */
-  queSalto(novedadId: string): Promise<number | null>;
+  /** Las ordinarias aprobadas o pagadas que no pagaron los días de ese goce, de la más antigua a la más reciente. */
+  queSaltaron(novedadId: string): Promise<{ planillaId: string; numero: number }[]>;
+  /** Los finiquitos aprobados o pagados que ya restaron un goce de esa fecha, el último aprobado primero. */
+  finiquitos(trabajadorId: string, fecha: string): Promise<string[]>;
 }
 
 export type OrdinariaDelGoce = PlanillaDelGoce & { estado: 'calculada' | 'aprobada' | 'pagada' };

@@ -91,7 +91,15 @@ export class ApiNovedades {
   }
 
   /** Las novedades de un grupo y un rango de fechas (para ver lo que ya se registró). */
-  listar(filtro: { grupoDePagoId?: string; trabajadorId?: string; desde?: string; hasta?: string }) {
+  listar(filtro: {
+    grupoDePagoId?: string;
+    trabajadorId?: string;
+    desde?: string;
+    hasta?: string;
+    motivo?: 'vacaciones';
+    /** Solo lo que dura hasta esta fecha o más: con `hasta`, lo que se cruza con un período. */
+    terminaDesde?: string;
+  }) {
     return this.http.obtener<Novedad[]>(RUTA, { ...filtro });
   }
 

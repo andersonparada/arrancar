@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
@@ -22,6 +23,8 @@ const props = defineProps<{
   puedeVerChequeras: boolean;
 }>();
 const edicion = defineModel<EdicionDePago>({ required: true });
+const { puede } = usarSesion();
+const registraRetiros = puede('planilla.pagos.ver') && puede('planilla.pagos.pagar');
 const hoy = fechaDeHoy();
 
 const opcionesDeRetiros = computed<OpcionBuscable<string>[]>(() =>
@@ -106,10 +109,15 @@ const vacio = computed(() => {
     <p v-if="vacio" class="text-sm text-tierra-700 dark:text-tierra-200" role="status">
       <template v-if="edicion.forma === 'retiro'">
         No hay retiros abiertos.
-        <RouterLink :to="{ name: 'planilla.pagos' }" class="font-medium underline underline-offset-2"
-          >Abra un retiro</RouterLink
-        >
-        primero y luego reparta.
+        <template v-if="registraRetiros">
+          Registre uno primero y vuelva aquí:
+          <RouterLink
+            :to="{ name: 'planilla.pagos' }"
+            class="font-medium text-campo-700 underline underline-offset-2 dark:text-campo-300"
+            >ir a «Pagos y retiros»</RouterLink
+          >.
+        </template>
+        <template v-else>Pida a quien paga las planillas que registre uno en «Pagos y retiros».</template>
       </template>
       <template v-else-if="sinPermiso">{{ sinPermiso }}</template>
       <template v-else>

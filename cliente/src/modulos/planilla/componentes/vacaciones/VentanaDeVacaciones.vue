@@ -7,7 +7,9 @@ import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { EdicionDeGoce } from '../../composables/vacaciones/edicion-de-goce';
 import type { GoceCalculado, GoceRegistrado } from '../../servicios/vacaciones.api';
+import BotonesDeVacaciones from './BotonesDeVacaciones.vue';
 import CamposDeGoce from './CamposDeGoce.vue';
+import ResumenAntesDeGuardar from './ResumenAntesDeGuardar.vue';
 import ResumenDelGoce from './ResumenDelGoce.vue';
 
 /** Registrar vacaciones: la cuenta se ve mientras se escribe y, al guardar, queda a mano la constancia. */
@@ -54,30 +56,26 @@ const ofrecePago = computed(() => props.puedePagar && edicion.value.pago === 'pl
         :sin-propuesta="sinPropuesta"
       />
       <p v-if="calculando" class="text-sm text-tierra-500" role="status">Haciendo la cuenta…</p>
-      <p v-if="fallo" class="text-sm text-red-700 dark:text-red-300" role="alert">{{ fallo }}</p>
+      <p v-if="fallo" class="text-sm text-red-700 max-sm:hidden dark:text-red-300" role="alert">{{ fallo }}</p>
       <ResumenDelGoce v-if="goce" :goce="goce" :pago="edicion.pago" />
     </form>
     <template #pie>
-      <template v-if="registrado">
+      <div v-if="registrado" class="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <BotonBase variante="secundario" @click="emit('cerrar')">Cerrar</BotonBase>
         <BotonBase :icono="Printer" :cargando="imprimiendo" @click="emit('constancia', registrado.novedadId)">
           Imprimir constancia
         </BotonBase>
-      </template>
-      <template v-else>
-        <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
-        <BotonBase
-          v-if="ofrecePago"
-          variante="secundario"
-          :deshabilitado="!listo || enviando"
-          @click="emit('guardar', false)"
-        >
-          Solo guardar
-        </BotonBase>
-        <BotonBase tipo="submit" form="form-vacaciones" :cargando="enviando" :deshabilitado="!listo">
-          {{ ofrecePago ? 'Guardar y preparar el pago' : 'Guardar' }}
-        </BotonBase>
-      </template>
+      </div>
+      <div v-else class="flex w-full flex-col gap-2 sm:items-end">
+        <ResumenAntesDeGuardar :goce="goce" :pago="edicion.pago" :fallo="fallo" />
+        <BotonesDeVacaciones
+          :ofrece-pago="ofrecePago"
+          :listo="listo"
+          :enviando="enviando"
+          @cerrar="emit('cerrar')"
+          @solo-guardar="emit('guardar', false)"
+        />
+      </div>
     </template>
   </VentanaModal>
 </template>

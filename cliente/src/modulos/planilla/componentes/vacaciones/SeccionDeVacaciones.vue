@@ -3,10 +3,11 @@ import { Plus, Printer, X } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { usarVacacionesDeLaPersona } from '../../composables/vacaciones/usar-vacaciones-de-la-persona';
 import VentanaDelGoce from './VentanaDelGoce.vue';
+import VentanaDePasosParaAnular from './VentanaDePasosParaAnular.vue';
 
 /** Las vacaciones de la persona en su ficha. Se ve con `planilla.novedades.ver`. */
 const props = defineProps<{ trabajadorId: string; nombre: string; puedeRegistrar: boolean }>();
-const { goces, cargando, ventana, anular } = usarVacacionesDeLaPersona(props.trabajadorId);
+const { goces, cargando, ventana, anular, bloqueo, cerrarBloqueo } = usarVacacionesDeLaPersona(props.trabajadorId);
 const { constancia } = ventana;
 </script>
 
@@ -48,7 +49,6 @@ const { constancia } = ventana;
           Constancia
         </BotonBase>
         <BotonBase
-          v-if="!goce.enPlanilla"
           v-permiso="'planilla.novedades.crear'"
           variante="fantasma"
           pequeno
@@ -59,5 +59,6 @@ const { constancia } = ventana;
       </li>
     </ul>
     <VentanaDelGoce :ventana="ventana" :nombre="nombre" />
+    <VentanaDePasosParaAnular :bloqueo="bloqueo" @cerrar="cerrarBloqueo" />
   </section>
 </template>

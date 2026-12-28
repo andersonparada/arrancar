@@ -60,6 +60,9 @@ export interface FiltroDeNovedades {
   grupoDePagoId?: string;
   desde?: string;
   hasta?: string;
+  motivo?: 'vacaciones';
+  /** El último día (la fecha más los días de la ausencia) es este o uno posterior. */
+  terminaDesde?: string;
 }
 
 /** El único lugar donde se decide qué monto y qué precio de una novedad ve cada quien (S6). */

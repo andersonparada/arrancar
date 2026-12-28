@@ -53,12 +53,18 @@ export class ConsultasDeGocesDrizzle
     }));
   }
 
-  async queSalto(novedadId: string): Promise<number | null> {
+  async queSaltaron(novedadId: string): Promise<{ planillaId: string; numero: number }[]> {
     const { rows } = await transaccionEnCurso().execute<Fila>(
-      sql`select planilla.ordinaria_que_salto_el_goce(${novedadId}::uuid) as numero`,
+      sql`select planilla_id, numero from planilla.ordinarias_que_saltaron_el_goce(${novedadId}::uuid)`,
     );
-    const numero = rows[0]?.['numero'];
-    return numero === null || numero === undefined ? null : Number(numero);
+    return rows.map((fila) => ({ planillaId: String(fila['planilla_id']), numero: Number(fila['numero']) }));
+  }
+
+  async finiquitos(trabajadorId: string, fecha: string): Promise<string[]> {
+    const { rows } = await transaccionEnCurso().execute<Fila>(
+      sql`select id from planilla.finiquitos_del_goce(${trabajadorId}::uuid, ${fecha}::date) as id`,
+    );
+    return rows.map((fila) => String(fila['id']));
   }
 
   bloquearPersonas(trabajadorIds: string[]): Promise<void> {

@@ -175,12 +175,14 @@ export class PrestacionesDeLaPlanillaDrizzle implements PrestacionesDeLaPlanilla
 
   async yaRestadosPorOtras(planillaId: string): Promise<PagoYaRestado[]> {
     const { rows } = await transaccionEnCurso().execute<{
+      planilla_id: string;
       numero: number;
       tipo: string;
       trabajador_id: string;
       prestacion: PagoYaRestado['prestacion'];
     }>(sql`select * from planilla.pagos_ya_restados_por_otras(${planillaId}::uuid)`);
-    return rows.map(({ numero, tipo, trabajador_id: trabajadorId, prestacion }) => ({
+    return rows.map(({ planilla_id: planillaId, numero, tipo, trabajador_id: trabajadorId, prestacion }) => ({
+      planillaId,
       numero,
       tipo,
       trabajadorId,

@@ -21,7 +21,8 @@ export const TEXTOS_DE_VACACIONES: Record<string, TextoDeAviso> = {
     gravedad: 'revisar',
   },
   diario_menor_que_vigente: {
-    texto: 'El promedio de la ventana es menor que su salario de hoy. Revise cuál corresponde.',
+    texto:
+      'El promedio es menor que su salario de hoy repartido por día (descansos incluidos). Revise cuál corresponde.',
     gravedad: 'revisar',
   },
   diario_subido_al_minimo: {
