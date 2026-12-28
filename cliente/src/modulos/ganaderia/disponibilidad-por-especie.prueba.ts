@@ -14,6 +14,7 @@ const rutasDelMenu = (especies: Especie[] | null): string[] =>
       (entrada) =>
         entrada.disponible?.({
           moduloActivo: () => true,
+          puede: () => true,
           config: <T>(_clave: string, predeterminado: T) => (especies ?? predeterminado) as T,
         }) ?? true,
     )
