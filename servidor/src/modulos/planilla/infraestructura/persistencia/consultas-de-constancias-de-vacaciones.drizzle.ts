@@ -1,7 +1,11 @@
 import { and, asc, eq, ne, type SQL } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
-import type { GoceParaConstancia, ReciboDelGoce } from '../../aplicacion/dto/constancia-de-vacaciones.dto.js';
+import type {
+  GoceParaConstancia,
+  HojaDelGoce,
+  ReciboDelGoce,
+} from '../../aplicacion/dto/constancia-de-vacaciones.dto.js';
 import type { ConsultasDeConstanciasDeVacaciones } from '../../aplicacion/puertos/puertos-de-constancia-de-vacaciones.js';
 import { condiciones } from './condiciones.tablas.js';
 import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
@@ -63,6 +67,7 @@ export class ConsultasDeConstanciasDeVacacionesDrizzle implements ConsultasDeCon
         dias: novedades.cantidad,
         diasHabiles: novedades.diasHabiles,
         pago: novedades.pagoDeVacaciones,
+        hoja: novedades.constanciaDeVacaciones,
       })
       .from(novedades)
       .innerJoin(trabajadores, eq(trabajadores.id, novedades.trabajadorId))
@@ -82,6 +87,13 @@ export class ConsultasDeConstanciasDeVacacionesDrizzle implements ConsultasDeCon
 
   recibosDeLaPlanilla(planillaId: string): Promise<ReciboDelGoce[]> {
     return recibosDeGoces(eq(planillas.id, planillaId));
+  }
+
+  async guardarHoja(novedadId: string, hoja: HojaDelGoce): Promise<void> {
+    await transaccionEnCurso()
+      .update(novedades)
+      .set({ constanciaDeVacaciones: hoja })
+      .where(eq(novedades.id, novedadId));
   }
 
   async puesto(condicionId: string): Promise<string> {

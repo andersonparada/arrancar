@@ -17,6 +17,8 @@ export const esquemaPlanilla = z.object({
   mesDeSeguridadSocial: fechaOpcional(),
 });
 
+export const esquemaFechaDePago = z.object({ fechaDePago: fechaObligatoria() });
+
 export const esquemaParamsPlanilla = z.object({ planillaId: z.uuid() });
 
 export const esquemaConsultaDePlanillas = z.object({
@@ -56,6 +58,7 @@ export type ComplementariaSolicitada = z.infer<typeof esquemaComplementaria>;
 export type ParamsLinea = z.infer<typeof esquemaParamsLinea>;
 export type AjusteDeLineaSolicitado = z.infer<typeof esquemaAjusteDeLinea>;
 export type PlanillaSolicitada = z.infer<typeof esquemaPlanilla>;
+export type FechaDePagoSolicitada = z.infer<typeof esquemaFechaDePago>;
 export type ParamsPlanilla = z.infer<typeof esquemaParamsPlanilla>;
 export type ConsultaDePlanillas = z.infer<typeof esquemaConsultaDePlanillas>;
 export type ConsultaDeSugerencia = z.infer<typeof esquemaConsultaDeSugerencia>;

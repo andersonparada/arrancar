@@ -32,7 +32,9 @@ export class GoceSinSueldoPagado extends ReglaDeNegocioInfringida {
   readonly codigo = 'goce_sin_sueldo_pagado';
 
   constructor() {
-    super('«Con su sueldo» es solo para quien tiene sueldo fijo y ya tiene aprobada la planilla de todos esos días.');
+    const mensaje =
+      '«Con su sueldo» es solo para quien tiene sueldo fijo y ya tiene aprobada la planilla de todos esos días.';
+    super(mensaje, { campo: 'pago' });
   }
 }
 
@@ -55,19 +57,23 @@ export class GoceEnSueldoPagado extends ReglaDeNegocioInfringida {
   }
 }
 
+const POR_UN_MONTO_FIJO = 'cambie en la condición ese concepto por uno de monto fijo del período, desde antes del goce';
+
 const SIN_REBAJA: Record<MotivoSinRebaja, (periodo: Periodo) => string> = {
   cantidad_fija: () =>
     'con una cantidad fija de días, horas o unidades, que no baja con las vacaciones: quite la cantidad de la condición ' +
     'desde antes del goce y anote lo trabajado',
   porcentaje_o_formula: () =>
-    'con un porcentaje o una fórmula, que no se sabe cuánto baja con las vacaciones: cámbielo en la condición por un ' +
-    'monto desde antes del goce',
+    `con un porcentaje o una fórmula, que no se sabe cuánto baja con las vacaciones: ${POR_UN_MONTO_FIJO}`,
   mes_partido: ({ desde, hasta }) =>
     `por mes, y la planilla del ${desde} al ${hasta} empieza en un mes y termina en otro, donde no se puede rebajar con ` +
-    'exactitud: mueva el goce para que no toque esas fechas, o ponga ese salario como salario base de la condición',
+    `exactitud: mueva el goce para que no toque esas fechas, o ${POR_UN_MONTO_FIJO}`,
 };
 
-/** El salario de la condición no se puede rebajar con exactitud por un goce que se paga aparte: se pagaría dos veces. */
+/**
+ * El salario o la bonificación voluntaria de la condición no se puede rebajar con exactitud por un goce que se paga
+ * aparte: se pagaría dos veces.
+ */
 export class GoceSinRebaja extends ReglaDeNegocioInfringida {
   readonly codigo = 'goce_no_se_rebaja';
 
@@ -80,14 +86,15 @@ export class GoceSinRebaja extends ReglaDeNegocioInfringida {
   }
 }
 
-/** La ordinaria o la complementaria ya pagó el séptimo, un asueto o el sueldo fijo de esos días. */
+/** La ordinaria o la complementaria ya pagó algo de esos días que no baja con el goce. */
 export class GoceEnDiasPagados extends ReglaDeNegocioInfringida {
   readonly codigo = 'goce_en_dias_pagados';
 
   constructor(numero: number) {
     super(
-      `La planilla ${numero} ya pagó el séptimo, un asueto o el sueldo fijo de esos días y se pagarían dos veces: anúlela ` +
-        'para registrar el goce antes de calcularla, o cambie las fechas.',
+      `La planilla ${numero} ya pagó de esos días el séptimo, un asueto, el sueldo fijo o la bonificación voluntaria, y ` +
+        'se pagarían dos veces: cambie las fechas, o anule esa planilla (si está pagada, primero su pago), registre el ' +
+        'goce y vuelva a calcularla. Con sueldo fijo y todos los días ya pagados, regístrelo «con su sueldo».',
     );
   }
 }
@@ -112,8 +119,8 @@ export class NovedadesCambiaron extends ReglaDeNegocioInfringida {
 export class GocePartido extends ReglaDeNegocioInfringida {
   readonly codigo = 'goce_partido';
 
-  constructor(detalle: string) {
-    super(detalle);
+  constructor(detalle: string, campo?: 'observaciones') {
+    super(detalle, campo && { campo });
   }
 }
 

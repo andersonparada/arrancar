@@ -8,6 +8,7 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import AvisoDeFaltas from '../componentes/faltas/AvisoDeFaltas.vue';
 import PendientesDeLaPlanilla from '../componentes/dias-pendientes/PendientesDeLaPlanilla.vue';
 import AdvertenciasDeLaPlanilla from '../componentes/planillas/AdvertenciasDeLaPlanilla.vue';
+import CambioDeFechaDePago from '../componentes/planillas/CambioDeFechaDePago.vue';
 import AccionesDeLaPlanilla from '../componentes/planillas/AccionesDeLaPlanilla.vue';
 import PanelesDeLaPlanilla from '../componentes/planillas/PanelesDeLaPlanilla.vue';
 import RevisionAntesDeAprobar from '../componentes/planillas/RevisionAntesDeAprobar.vue';
@@ -62,6 +63,13 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.planillas.titulo}`, ruta: 
     </p>
     <AdvertenciasDeLaPlanilla :advertencias="planilla.advertencias" />
     <DatosDelRegistro :detalles="detallesDeLaFicha(planilla, ficha.nombreDelGrupo(planilla.grupoDePagoId))" />
+    <CambioDeFechaDePago
+      v-if="ficha.fechaDePago.sePuede.value"
+      :fecha-de-pago="planilla.fechaDePago"
+      :error="ficha.fechaDePago.errores.value.fechaDePago"
+      :enviando="ficha.fechaDePago.enviando.value"
+      @guardar="ficha.fechaDePago.guardar"
+    />
     <EnlaceAPartida :key="planilla.estado" origen="planilla.planillas" :documento-id="planillaId" />
     <TotalesDeLaPlanilla
       v-if="ficha.veMontos && planilla.totalNeto !== null"

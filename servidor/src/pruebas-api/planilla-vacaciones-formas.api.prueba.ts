@@ -1,5 +1,5 @@
 /**
- * GOCE-1b: cada forma en que una condición paga salario ordinario, con el goce registrado antes y después de calcular y de
+ * GOCE-1b: cada forma en que una condición paga salario ordinario o bonificación voluntaria, con el goce registrado antes y después de calcular y de
  * aprobar la ordinaria. Lo de los días del goce (jueves a sábado) sale una sola vez: o la ordinaria no lo paga, o el goce
  * aparte no se registra.
  */

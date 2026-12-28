@@ -5,7 +5,14 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { armarContabilidadDePlanilla, type ContabilidadDePlanilla } from './contabilidad-planilla.soporte.js';
 import { configurar } from './planilla-cuadrillas-revision.soporte.js';
-import { apagarElComplemento, RUTA_DE_PLANILLAS, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
+import {
+  apagarElComplemento,
+  crearPlanillaDeLaSemana,
+  novedadDeDias,
+  RUTA_DE_NOVEDADES,
+  RUTA_DE_PLANILLAS,
+  type EscenarioDePlanilla,
+} from './planilla-planillas.soporte.js';
 import {
   aprobar,
   calcularBien,
@@ -38,14 +45,21 @@ beforeAll(async () => {
   await apagarElComplemento(entorno, cuenta);
   await configurar({ entorno, cuenta }, 'planilla.aprobacion.exigir_motivo_dias_sin_anotar', false);
   for (const { forma } of AJUSTADAS) personas.push(await personaDe(cuenta, forma));
+  // La del permiso: otro jornalero con el jornal del puesto.
+  personas.push(await personaDe(cuenta, { ...AJUSTADAS[2]!.forma, indice: 40 }));
   const datos = { cuenta, escenario: personas[0]! };
   contabilidad = await armarContabilidadDePlanilla(entorno, datos, { nombre: 'Ajustes' });
 }, 180_000);
 
-/** Cambia a mano el monto de la línea `codigo` del único recibo de la planilla. */
-async function ajustar(planillaId: string, codigo: string, monto: string): Promise<void> {
+/** Cambia a mano el monto de la línea `codigo` (la de ese origen) del único recibo de la planilla. */
+async function ajustar(
+  planillaId: string,
+  { codigo, monto, origen }: { codigo: string; monto: string; origen?: string },
+): Promise<void> {
   const [recibo] = (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${planillaId}/recibos`)).cuerpo;
-  const linea = recibo.lineas.find((l: { codigo: string }) => l.codigo === codigo);
+  const linea = recibo.lineas.find(
+    (l: { codigo: string; origen: string }) => l.codigo === codigo && (origen === undefined || l.origen === origen),
+  );
   const ruta = `${RUTA_DE_PLANILLAS}/${planillaId}/recibos/${recibo.id}/lineas/${linea.id}`;
   const respuesta = await cuenta.propietario.patch(ruta, { monto, motivo: 'Así se acordó' });
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
@@ -56,9 +70,25 @@ describe.each(AJUSTADAS.map((caso, orden) => ({ ...caso, orden })))('$nombre con
     const persona = personas[caso.orden]!;
     const planillaId = await ordinaria(cuenta, persona, { forma: caso.forma, n: 0 });
     await calcularBien(cuenta, planillaId);
-    await ajustar(planillaId, caso.codigo, caso.monto);
+    await ajustar(planillaId, caso);
     await aprobar(contabilidad, planillaId);
 
     expect(await registrar(cuenta, persona, { primerDia: '2026-03-05' })).toBe(caso.respuesta);
+  });
+});
+
+describe('el permiso con goce de un jornalero ajustado a mano', () => {
+  it('solo pagó su día: el goce de otros días de la semana se admite', async () => {
+    const persona = personas[AJUSTADAS.length]!;
+    const permiso = { clase: 'ausencia', motivoDeAusencia: 'permiso_con_goce', conceptoId: null };
+    const novedades = [novedadDeDias(persona, '2026-03-02'), { ...novedadDeDias(persona, '2026-03-03'), ...permiso }];
+    const anotadas = await cuenta.propietario.post(`${RUTA_DE_NOVEDADES}/campo`, { novedades });
+    expect(anotadas.estado, JSON.stringify(anotadas.cuerpo)).toBeLessThan(300);
+    const { id } = await crearPlanillaDeLaSemana(cuenta, persona, 0);
+    await calcularBien(cuenta, id);
+    await ajustar(id, { codigo: 'JORNAL', monto: '90.00', origen: 'sistema' });
+    await aprobar(contabilidad, id);
+
+    expect(await registrar(cuenta, persona, { primerDia: '2026-03-05' })).toBe(null);
   });
 });

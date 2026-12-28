@@ -24,6 +24,7 @@ const { planilla, acciones } = props.ficha;
       :puede-imprimir-recibos="ficha.puedeImprimirRecibos.value"
       :imprimiendo="ficha.imprimiendo.value"
       :detalles="ficha.detalles.value"
+      :etiquetas="ficha.etiquetas.value"
       :de-vacaciones="planilla.tipo === 'vacaciones'"
       @ajustar="(recibo, linea) => ficha.ajuste.abrir(ficha.abrirAjuste(recibo, linea))"
       @constancia="ficha.imprimirConstancias"

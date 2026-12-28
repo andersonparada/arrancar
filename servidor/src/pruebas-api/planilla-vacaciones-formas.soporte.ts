@@ -1,4 +1,4 @@
-/** GOCE-1b: las formas en que una condición paga lo que baja con un goce y los pasos con que se prueba cada una. */
+/** GOCE-1b: las formas en que una condición paga lo que baja con un goce (salario y bonificación voluntaria) y los pasos con que se prueba cada una. */
 import { expect } from 'vitest';
 import type { ContabilidadDePlanilla } from './contabilidad-planilla.soporte.js';
 import {

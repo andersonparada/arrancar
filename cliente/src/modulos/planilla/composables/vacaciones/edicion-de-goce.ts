@@ -43,6 +43,10 @@ export const personasParaElegir = (personas: { id: string; nombre: string }[]): 
 export const sePuedeCalcular = ({ trabajadorId, primerDia, diasHabiles }: EdicionDeGoce): boolean =>
   Boolean(trabajadorId) && /^\d{4}-\d{2}-\d{2}$/.test(primerDia) && Number(diasHabiles) > 0;
 
+/** ¿La respuesta que llega es todavía de la persona y la fecha que están en pantalla, y los días siguen sin escribirse? */
+export const admiteLaPropuesta = (actual: EdicionDeGoce, pedido: EdicionDeGoce): boolean =>
+  !actual.diasEscritos && actual.trabajadorId === pedido.trabajadorId && actual.primerDia === pedido.primerDia;
+
 export function solicitudDeGoce(edicion: EdicionDeGoce): SolicitudDeGoce {
   return {
     trabajadorId: edicion.trabajadorId ?? '',

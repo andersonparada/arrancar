@@ -24,11 +24,11 @@ export interface PlanillaDelGoce {
   descansos: readonly string[];
   /** El primer día de las semanas en que pagó un asueto. */
   semanasDeAsueto: readonly string[];
-  /** Las formas en que su condición pagó salario ordinario en los días que abarca. */
+  /** Las formas en que su condición pagó, en los días que abarca, lo que baja con el goce. */
   salarios: readonly FormaDeSalario[];
 }
 
-/** Un salario ordinario de una condición que rige en alguno de los días del goce, con el calendario de su grupo. */
+/** Un salario o bonificación voluntaria de una condición que rige en algún día del goce, con el calendario de su grupo. */
 export interface SalarioDeLaCondicion extends FormaDeSalario, CalendarioDelGrupo {
   concepto: string;
   /** Desde y hasta cuándo rige la condición. */
@@ -36,9 +36,11 @@ export interface SalarioDeLaCondicion extends FormaDeSalario, CalendarioDelGrupo
   hasta: string | null;
 }
 
+const EN_OBSERVACIONES = { campo: 'observaciones' };
+
 export interface DatosParaRegistrarElGoce {
   pago: PagoDeVacaciones;
-  /** Los salarios ordinarios de las condiciones que rigen en los días del goce. */
+  /** Lo que baja con el goce (`bajaConElGoce`) de las condiciones que rigen en sus días. */
   salarios: readonly SalarioDeLaCondicion[];
   /** Las planillas calculadas o aprobadas que ya tienen recibo de la persona en esos días o ya los pagaron. */
   ordinarias: readonly PlanillaDelGoce[];
@@ -68,7 +70,8 @@ function exigirParte({ parte, gocePartido, observaciones }: DatosParaRegistrarEl
     throw new GocePartido('El goce de un año se parte en dos como máximo (CT art. 136).');
   }
   if (parte > 1 && !observaciones) {
-    throw new GocePartido('Es un goce partido (CT art. 136): escriba el motivo en observaciones.');
+    const mensaje = 'Es un goce partido (CT art. 136): escriba el motivo en observaciones.';
+    throw new GocePartido(mensaje, 'observaciones');
   }
 }
 
@@ -123,10 +126,10 @@ export function exigirGoceRegistrable(datos: DatosParaRegistrarElGoce): void {
   exigirSinPagarDosVeces(datos);
   // «Ya pagado» deja a la persona sin pago en Arrancar: hay que decir cuándo se le pagó.
   if (datos.pago === 'ya_pagado' && !datos.observaciones) {
-    throw new GoceInvalido('Escriba en observaciones cuándo y con qué se pagaron esas vacaciones.');
+    throw new GoceInvalido('Escriba en observaciones cuándo y con qué se pagaron esas vacaciones.', EN_OBSERVACIONES);
   }
   exigirParte(datos);
   if (datos.sabadoNoSeTrabaja && !datos.observaciones) {
-    throw new GoceInvalido('Escriba en observaciones por qué no trabaja el sábado.');
+    throw new GoceInvalido('Escriba en observaciones por qué no trabaja el sábado.', EN_OBSERVACIONES);
   }
 }

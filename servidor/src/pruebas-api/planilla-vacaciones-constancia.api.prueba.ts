@@ -116,6 +116,40 @@ describe('la constancia de vacaciones', () => {
     expect(leido).toContain('Vacaciones del 12/03/2026 al 14/03/2026');
   });
 
+  it('no dice que regresa un sábado quien no lo trabaja, y la reimpresión no cambia con otro goce ni asueto', async () => {
+    const registrado = await cuenta.propietario.post(RUTA, {
+      trabajadorId: escenario.trabajadorId,
+      primerDia: '2026-06-18',
+      diasHabiles: '2',
+      pago: 'planilla',
+      sabadoNoSeTrabaja: true,
+      observaciones: 'Trabaja de lunes a viernes',
+    });
+    expect(registrado.estado, JSON.stringify(registrado.cuerpo)).toBe(201);
+    const original = texto((await delGoce(registrado.cuerpo.novedadId)).cuerpo);
+    expect(original).toContain('lunes 22/06/2026');
+    expect(original).not.toContain('sábado 20/06/2026');
+
+    const asueto = await cuenta.propietario.post('/api/planilla/asuetos-de-empresa', {
+      nombre: 'Feria de la finca',
+      repeticion: 'unica',
+      fecha: '2026-06-22',
+      medioDia: false,
+      localidadId: null,
+    });
+    expect(asueto.estado, JSON.stringify(asueto.cuerpo)).toBe(201);
+    const otro = await cuenta.propietario.post(RUTA, {
+      trabajadorId: escenario.trabajadorId,
+      primerDia: '2026-06-01',
+      diasHabiles: '1',
+      pago: 'planilla',
+      observaciones: 'Lo pidió el trabajador',
+    });
+    expect(otro.estado, JSON.stringify(otro.cuerpo)).toBe(201);
+
+    expect(texto((await delGoce(registrado.cuerpo.novedadId)).cuerpo)).toBe(original);
+  });
+
   it('un goce anulado ya no tiene constancia', async () => {
     const otro = await cuenta.propietario.post(RUTA, {
       trabajadorId: escenario.trabajadorId,
@@ -128,5 +162,28 @@ describe('la constancia de vacaciones', () => {
     await cuenta.propietario.post(`${RUTA_DE_NOVEDADES}/${otro.cuerpo.novedadId}/anular`, {});
 
     expect((await delGoce(otro.cuerpo.novedadId)).estado).toBe(404);
+  });
+});
+
+describe('la fecha de pago de una planilla de vacaciones', () => {
+  it('se cambia en borrador y arrastra el devengo y el mes del IGSS; aprobada ya no', async () => {
+    const creada = await cuenta.propietario.post(RUTA_DE_PLANILLAS, {
+      grupoDePagoId: escenario.grupoDePagoId,
+      tipo: 'vacaciones',
+      desde: '2026-07-06',
+      hasta: '2026-07-06',
+    });
+    const cambiar = (id: string) =>
+      cuenta.propietario.put(`${RUTA_DE_PLANILLAS}/${id}/fecha-de-pago`, { fechaDePago: '2026-06-30' });
+
+    const cambiada = await cambiar(creada.cuerpo.id);
+
+    expect(cambiada.estado, JSON.stringify(cambiada.cuerpo)).toBe(200);
+    expect(cambiada.cuerpo).toMatchObject({
+      fechaDePago: '2026-06-30',
+      fechaDeDevengo: '2026-06-30',
+      mesDeSeguridadSocial: '2026-06-01',
+    });
+    expect((await cambiar(planillaId)).cuerpo.error.codigo).toBe('planilla_no_editable');
   });
 });

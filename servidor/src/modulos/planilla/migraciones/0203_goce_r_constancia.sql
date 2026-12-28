@@ -1,0 +1,1 @@
+ALTER TABLE "planilla"."novedades" ADD COLUMN "constancia_de_vacaciones" jsonb;

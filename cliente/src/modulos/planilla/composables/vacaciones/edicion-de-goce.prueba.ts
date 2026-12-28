@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GoceCalculado } from '../../servicios/vacaciones.api';
 import {
+  admiteLaPropuesta,
   ayudaDeObservaciones,
   diasPropuestos,
   goceCerrado,
@@ -26,6 +27,13 @@ describe('registrar un goce', () => {
     expect(sePuedeCalcular({ ...edicion, trabajadorId: null })).toBe(false);
     expect(sePuedeCalcular({ ...edicion, primerDia: '' })).toBe(false);
     expect(sePuedeCalcular({ ...edicion, diasHabiles: '0' })).toBe(false);
+  });
+
+  it('no propone los días de otra persona ni pisa los escritos', () => {
+    expect(admiteLaPropuesta(edicion, { ...edicion })).toBe(true);
+    expect(admiteLaPropuesta({ ...edicion, trabajadorId: 'otra' }, edicion)).toBe(false);
+    expect(admiteLaPropuesta({ ...edicion, primerDia: '2027-04-01' }, edicion)).toBe(false);
+    expect(admiteLaPropuesta({ ...edicion, diasEscritos: true }, edicion)).toBe(false);
   });
 
   it('manda los datos limpios', () => {

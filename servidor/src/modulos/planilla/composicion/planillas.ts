@@ -1,4 +1,4 @@
-import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
+import { controladorDePlanillas } from './controlador-de-planillas.js';
 import { remedidaDeDevoluciones } from './remedida-de-devoluciones.js';
 import { RepartidorDeCostos } from '../aplicacion/repartidor-de-costos.js';
 import { LecturasDelRepartoDrizzle } from '../infraestructura/persistencia/lecturas-del-reparto.drizzle.js';
@@ -20,26 +20,20 @@ import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructu
 import { ArmadorDeEntradas } from '../aplicacion/armador-de-entradas.js';
 import { CalculadorDeFiniquito } from '../aplicacion/calculador-de-finiquito.js';
 import { CalculadorDeLaPlanilla } from '../aplicacion/calculador-de-planilla.js';
-import { CrearPlanillaDeFiniquito } from '../aplicacion/casos-uso/finiquito/crear-planilla-de-finiquito.js';
 import { AjustarLinea } from '../aplicacion/casos-uso/planillas/ajustar-linea.js';
 import { AnularPlanilla } from '../aplicacion/casos-uso/planillas/anular-planilla.js';
 import { AprobarPlanilla } from '../aplicacion/casos-uso/planillas/aprobar-planilla.js';
 import { CalcularPlanilla } from '../aplicacion/casos-uso/planillas/calcular-planilla.js';
 import { CrearComplementaria } from '../aplicacion/casos-uso/planillas/crear-complementaria.js';
-import { CrearPlanilla } from '../aplicacion/casos-uso/planillas/crear-planilla.js';
-import { DescartarPlanilla } from '../aplicacion/casos-uso/planillas/descartar-planilla.js';
 import type { DependenciasDeCalculo } from '../aplicacion/casos-uso/planillas/dependencias-de-calculo.js';
-import { ListarPlanillas, ObtenerPlanilla } from '../aplicacion/casos-uso/planillas/listar-y-obtener-planillas.js';
 import {
   CambiosDesdeLaUltimaAprobada,
   ListarComputosDeFiniquito,
   ListarRecibos,
 } from '../aplicacion/casos-uso/planillas/recibos-y-ficha.js';
-import { SugerirPlanilla } from '../aplicacion/casos-uso/planillas/sugerir-planilla.js';
 import { VolverABorrador } from '../aplicacion/casos-uso/planillas/volver-a-borrador.js';
 import { CalculoControlador } from '../http/calculo.controlador.js';
 import { rutasDeCalculo } from '../http/calculo.rutas.js';
-import { PlanillasControlador } from '../http/planillas.controlador.js';
 import { rutasDePlanillasYNovedades } from '../http/planillas.rutas.js';
 import { ConsultasDeAprobacionDrizzle } from '../infraestructura/persistencia/consultas-de-aprobacion.drizzle.js';
 import { ConsultasDeCambiosDrizzle } from '../infraestructura/persistencia/consultas-de-cambios.drizzle.js';
@@ -182,20 +176,6 @@ function cierreDeDescuentos() {
     retenciones: new RetencionesDeLaPlanillaDrizzle(),
     ...remedidaDeDevoluciones(),
   };
-}
-
-function controladorDePlanillas(dependencias: DependenciasDeCalculo) {
-  return new PlanillasControlador({
-    listar: new ListarPlanillas(dependencias),
-    obtener: new ObtenerPlanilla(dependencias),
-    sugerir: new SugerirPlanilla({ ...dependencias, cargaInicial: new CargaInicialEnMediador() }),
-    crear: new CrearPlanilla({ ...dependencias, cargaInicial: new CargaInicialEnMediador() }),
-    crearFiniquito: new CrearPlanillaDeFiniquito({
-      ...dependencias,
-      politicasDeFiniquito: new PoliticasDeFiniquitoEnConfiguracion(),
-    }),
-    descartar: new DescartarPlanilla(dependencias),
-  });
 }
 
 function controladorDeCalculo(dependencias: DependenciasDeCalculo) {

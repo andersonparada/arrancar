@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { GoceCalculado } from '../../servicios/vacaciones.api';
-import { avisoDeDosMeses, avisosDelGoce, filasDelGoce, textoDeLosCruces, textoDelPago } from './textos-del-goce';
+import { avisoDeDosMeses, avisosDelGoce, dias, filasDelGoce, textoDeLosCruces, textoDelPago } from './textos-del-goce';
 
 const goce: GoceCalculado = {
   primerDia: '2027-03-25',
@@ -39,5 +39,14 @@ describe('lo que dice la ventana de vacaciones', () => {
 
   it('sin montos o sin pago aparte no dice dinero', () => {
     expect(textoDelPago(null, 'planilla')).toBeNull();
+  });
+});
+
+describe('los días', () => {
+  it('se ven con los decimales que tienen, hasta dos', () => {
+    expect(dias('17.00')).toBe('17 días');
+    expect(dias('6.50')).toBe('6.5 días');
+    expect(dias('6.75')).toBe('6.75 días');
+    expect(dias(1)).toBe('1 día');
   });
 });

@@ -1,4 +1,4 @@
-import { date, numeric, text, unique, uuid } from 'drizzle-orm/pg-core';
+import { date, jsonb, numeric, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
@@ -10,6 +10,7 @@ import type {
   OrigenDeNovedad,
   PagoDeVacaciones,
 } from '../../dominio/datos-de-novedad.js';
+import type { HojaDelGoce } from '../../aplicacion/dto/constancia-de-vacaciones.dto.js';
 import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
 import { esquemaPlanilla } from './esquema-planilla.tablas.js';
 import { llavesDeNovedad } from './novedades.llaves.js';
@@ -38,6 +39,8 @@ export const novedades = esquemaPlanilla.table(
     /** Solo en el goce de vacaciones (motivo `vacaciones`): lo que resta del derecho y cómo se paga. */
     diasHabiles: numeric({ precision: 5, scale: 2 }),
     pagoDeVacaciones: text().$type<PagoDeVacaciones>(),
+    /** Solo en el goce: lo que dice su constancia, fijado al registrarlo. No va en la entidad ni en el DTO. */
+    constanciaDeVacaciones: jsonb().$type<HojaDelGoce>(),
     conceptoId: uuid(),
     /** Dos decimales; los días que nacen de El día de la cuadrilla, hasta cuatro (un disparador lo ajusta). */
     cantidad: numeric(),

@@ -2,6 +2,16 @@ import type { EmpresaParaImprimir } from './impresion.dto.js';
 import type { EstadoDePlanilla } from '../../dominio/datos-de-planilla.js';
 import type { PagoDeVacaciones } from '../../dominio/datos-de-novedad.js';
 
+/**
+ * Lo que la constancia dice de un goce y puede cambiar con el tiempo (el calendario, otro goce, el puesto): se guarda al
+ * registrarlo para que la reimpresión diga lo mismo que el papel firmado. Sin dinero.
+ */
+export interface HojaDelGoce {
+  puesto: string;
+  regreso: string;
+  saldo: string | null;
+}
+
 /** Un goce vigente como lo necesita su constancia. */
 export interface GoceParaConstancia {
   novedadId: string;
@@ -12,6 +22,8 @@ export interface GoceParaConstancia {
   diasCalendario: number;
   diasHabiles: string;
   pago: PagoDeVacaciones;
+  /** `null` en los goces registrados antes de guardarla: se calcula al imprimir. */
+  hoja: HojaDelGoce | null;
 }
 
 /** El recibo de vacaciones que paga un goce, en una planilla que no está anulada. */

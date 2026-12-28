@@ -19,6 +19,8 @@ const props = defineProps<{
   /** Solo en un finiquito calculado y con permiso de ver montos: ofrece la constancia de liquidación de la persona. */
   puedeConstancia?: boolean;
   imprimiendo?: boolean;
+  /** Qué constancia imprime el botón, de quién y de qué fechas. */
+  etiquetaDeConstancia?: string;
   /** La explicación de las líneas que la necesitan, por id de línea. */
   detalles?: Record<string, string>;
 }>();
@@ -118,7 +120,7 @@ const porRevisar = computed(
         pequeno
         :icono="FileText"
         :deshabilitado="imprimiendo"
-        :aria-label="`Constancia de liquidación de ${recibo.nombreDelTrabajador}`"
+        :aria-label="etiquetaDeConstancia ?? `Constancia de ${recibo.nombreDelTrabajador}`"
         @click="emit('constancia')"
       >
         Constancia

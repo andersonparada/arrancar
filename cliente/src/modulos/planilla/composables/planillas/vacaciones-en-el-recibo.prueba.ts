@@ -1,8 +1,14 @@
 import { createPinia, setActivePinia } from 'pinia';
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Novedad } from '../../servicios/novedades.api';
 import type { Recibo } from '../../servicios/planillas.api';
-import { detallesDeVacaciones, idDeLaConstancia } from './vacaciones-en-el-recibo';
+import {
+  detallesDeVacaciones,
+  etiquetaDeLaConstancia,
+  etiquetasDeConstancia,
+  idDeLaConstancia,
+} from './vacaciones-en-el-recibo';
 
 const linea = { id: 'l', naturaleza: 'vacaciones_gozadas', novedadId: 'g', cantidad: '17.00', valor: '129.4222' };
 const recibos = [{ trabajadorId: 't', lineas: [linea] }] as unknown as Recibo[];
@@ -32,5 +38,23 @@ describe('las vacaciones en el recibo', () => {
     expect(idDeLaConstancia('finiquito', recibos[0])).toBe('t');
     expect(idDeLaConstancia('vacaciones')).toBeUndefined();
     expect(idDeLaConstancia('finiquito')).toBeUndefined();
+  });
+});
+
+describe('los botones de constancia', () => {
+  const recibo = { id: 'r', trabajadorId: 't', nombreDelTrabajador: 'Ana', lineas: [linea] } as unknown as Recibo;
+  const conDias = { ...goce, cantidad: '17.00' } as Novedad;
+
+  it('un recibo de vacaciones sin goce no pide las de todos', () => {
+    const sinGoce = { ...recibo, lineas: [] } as unknown as Recibo;
+    expect(idDeLaConstancia('vacaciones', sinGoce)).toBeNull();
+  });
+
+  it('dicen qué constancia, de quién y de qué fechas', () => {
+    expect(etiquetaDeLaConstancia(recibo, conDias, true)).toBe(
+      `Constancia de vacaciones de Ana, del ${formatearFecha('2027-03-01')} al ${formatearFecha('2027-03-17')}`,
+    );
+    expect(etiquetaDeLaConstancia(recibo, undefined, false)).toBe('Constancia de liquidación de Ana');
+    expect(etiquetasDeConstancia([recibo], [conDias], true).r).toContain('Constancia de vacaciones');
   });
 });

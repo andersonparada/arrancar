@@ -20,6 +20,8 @@ const props = defineProps<{
   imprimiendo?: boolean;
   /** La explicación de las líneas que la necesitan, por id de línea. */
   detalles?: Record<string, string>;
+  /** El nombre del botón de la constancia de cada recibo, por id de recibo. */
+  etiquetas?: Record<string, string>;
   /** En una planilla de vacaciones las constancias son de vacaciones y no hay novedades que capturar. */
   deVacaciones?: boolean;
 }>();
@@ -82,6 +84,7 @@ const visibles = computed(() => buscarRecibos(props.recibos, texto.value));
           :puede-constancia="puedeConstancia"
           :imprimiendo="imprimiendo"
           :detalles="detalles"
+          :etiqueta-de-constancia="etiquetas?.[recibo.id]"
           @ajustar="(linea) => emit('ajustar', recibo, linea)"
           @constancia="emit('constancia', recibo)"
         />

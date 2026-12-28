@@ -20,6 +20,7 @@ import {
   motivoSinRebaja,
   pagaSinMirarLosDias,
   rebajaPorGoce,
+  salariosPagadosQueBajan,
   type FormaDeSalario,
 } from './rebaja-por-goce.js';
 
@@ -101,5 +102,21 @@ describe('qué baja con un goce', () => {
     expect(baja('bonificacion_voluntaria', 'porcentaje')).toBe(false);
     expect(baja('comision', 'monto_fijo')).toBe(false);
     expect(baja('especie_alimentos_campo', 'monto_fijo')).toBe(false);
+  });
+});
+
+describe('lo que una planilla ya pagó y baja con un goce', () => {
+  it('es el salario ordinario y la bonificación voluntaria que no es porcentaje', () => {
+    const pagado = [
+      'salario_ordinario:monto_fijo:false',
+      'bonificacion_voluntaria:monto_mensual:true',
+      'bonificacion_voluntaria:porcentaje:false',
+      'comision:monto_fijo:false',
+    ];
+
+    expect(salariosPagadosQueBajan(pagado)).toEqual([
+      { formaDeCalculo: 'monto_fijo', proporcional: false, conCantidad: true },
+      { formaDeCalculo: 'monto_mensual', proporcional: true, conCantidad: true },
+    ]);
   });
 });
