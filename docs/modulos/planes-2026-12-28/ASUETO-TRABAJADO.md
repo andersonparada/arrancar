@@ -211,6 +211,14 @@ al recargar; si se anotó a mano, pasa a un día o medio día de jornal. En el a
 y la tarde conserva el recargo. Si no se puede saber (otra fracción o destajo sin unidades previas), pide arreglarlo en
 «Novedades».
 
+Correcciones de la revisión:
+
+- A quien cobra sueldo, en el asueto acortado se conservan las horas de la tarde (horas menos media jornada), sin anotar la
+  mañana. Como no hay cómo anotársela, solo se le señala el recargo de la jornada entera o más; menos pudo ser todo de la
+  tarde.
+- Lo producido no se cambia por medio jornal: en el asueto acortado, un recargo de destajo, con lo producido o sobre
+  unidades pide anotarlo en «Novedades». Las unidades de la mañana cuentan como día común.
+
 **Leves de QA-15.** El asueto de la empresa en un día que ya es de ley o de fiesta local avisa que se paga una sola vez; la
 fiesta de fecha única ya no dice que «no se pagará» una anual que ya pasó; la complementaria sin nada lo dice con su propio
 mensaje (no se impide crearla: se crea y después se le anota lo que falta, y así lo usan los pagos a mano).
@@ -225,5 +233,5 @@ Pendientes:
 - Libro de salarios: «Días trabajados» no cuenta el asueto trabajado (solo salen sus horas extraordinarias). Sin cambio.
 - El promedio mira 14 días antes: sin la planilla anterior aprobada, un asueto más viejo se calcula con menos fechas, y en
   destajo sin datos se excluye.
-- Las unidades con recargo en un asueto acortado a medio día no se señalan; el recargo que venga de El día o de una cuadrilla
-  se corrige donde se anotó.
+- A quien cobra sueldo, un recargo de más de media jornada y menos de la jornada entera anotado antes de acortar el asueto no
+  se señala: no se sabe si incluyó la mañana. El recargo que venga de El día o de una cuadrilla se corrige donde se anotó.

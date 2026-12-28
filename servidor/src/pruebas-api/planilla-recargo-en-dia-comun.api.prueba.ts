@@ -18,6 +18,8 @@ import {
   RUTA_DE_PLANILLAS,
   type EscenarioDePlanilla,
 } from './planilla-planillas.soporte.js';
+import { altaDePersona } from './planilla-reportes-contingencia.soporte.js';
+import { datosDePuesto } from './planilla-trabajadores.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import type { CuentaDePrueba } from './soporte/escenarios.js';
@@ -38,13 +40,40 @@ const recargo = (fecha: string) => ({
 
 const revision = async (id: string) => (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${id}/revision`)).cuerpo;
 
-const resolver = (id: string, fecha: string, accion: string) =>
+const resolver = (id: string, fecha: string, { accion = 'volver_dia_comun', trabajadorId = de.trabajadorId } = {}) =>
   enLaPlanilla(id, 'dias-en-descanso', {
     fecha,
     accion,
     motivo: 'La fecha cambió.',
-    personas: [{ trabajadorId: de.trabajadorId }],
+    personas: [{ trabajadorId }],
   });
+
+async function acortar(asuetoId: string, fecha: string): Promise<void> {
+  const acortado = { ...datosDelAsueto(fecha), medioDia: true };
+  expect((await cuenta.propietario.put(`${RUTA_DE_ASUETOS}/${asuetoId}`, acortado)).estado).toBe(200);
+}
+
+/** Una persona con sueldo de Q896.00 por semana (Q128.00 diarios), sola en su grupo. */
+async function personaConSueldoSemanal(): Promise<{ grupoDePagoId: string; trabajadorId: string }> {
+  const grupo = await cuenta.propietario.post('/api/planilla/grupos-de-pago', {
+    codigo: 'SUELDO-SEM',
+    nombre: 'Sueldo semanal',
+    periodicidad: 'semanal',
+    fechaAncla: '2026-01-05',
+    localidadId: null,
+    activo: true,
+  });
+  const puesto = await cuenta.propietario.post(
+    '/api/planilla/puestos',
+    datosDePuesto(901, { tipoDePago: 'sueldo', salarioBase: '896', unidadDelSalario: 'semana' }),
+  );
+  const alta = await altaDePersona(cuenta, {
+    escenario: de,
+    puestoId: puesto.cuerpo.id as string,
+    cambios: { condicion: { grupoDePagoId: grupo.cuerpo.id } },
+  });
+  return { grupoDePagoId: grupo.cuerpo.id as string, trabajadorId: alta.trabajadorId };
+}
 
 async function quitar(asuetoId: string): Promise<void> {
   expect((await cuenta.propietario.delete(`${RUTA_DE_ASUETOS}/${asuetoId}`)).estado).toBe(204);
@@ -56,7 +85,7 @@ async function volverDiaComun(id: string, fecha: string): Promise<void> {
   const rechazada = await enLaPlanilla(id, 'aprobar', MOTIVOS);
   expect(rechazada.cuerpo.error?.codigo, JSON.stringify(rechazada.cuerpo)).toBe('recargos_en_dia_comun');
   expect((await revision(id)).recargosEnDiaComun).toMatchObject([{ fecha, personas: [{ horas: '8.00' }] }]);
-  const resuelto = await resolver(id, fecha, 'volver_dia_comun');
+  const resuelto = await resolver(id, fecha);
   expect(resuelto.cuerpo, JSON.stringify(resuelto.cuerpo)).toEqual({ resueltas: 1 });
   await exito(id, 'calcular');
   expect((await revision(id)).recargosEnDiaComun).toEqual([]);
@@ -65,7 +94,7 @@ async function volverDiaComun(id: string, fecha: string): Promise<void> {
 async function conRecargoPorElBoton(fecha: string, anotado: object): Promise<{ id: string; asuetoId: string }> {
   const asuetoId = await asuetoDeEmpresa(fecha);
   const id = await conAnotado(fecha, [anotado]);
-  expect((await resolver(id, fecha, 'pagar_con_recargo')).estado).toBe(200);
+  expect((await resolver(id, fecha, { accion: 'pagar_con_recargo' })).estado).toBe(200);
   await exito(id, 'calcular');
   return { id, asuetoId };
 }
@@ -127,13 +156,44 @@ describe('el recargo que quedó en un día común', () => {
     const asuetoId = await asuetoDeEmpresa('2026-06-03');
     const comunes = ['2026-06-01', '2026-06-02'].map((dia) => novedadDeDias(de, dia));
     const id = await conAnotado('2026-06-03', [...comunes, recargo('2026-06-03')]);
-    const acortado = { ...datosDelAsueto('2026-06-03'), medioDia: true };
-    expect((await cuenta.propietario.put(`${RUTA_DE_ASUETOS}/${asuetoId}`, acortado)).estado).toBe(200);
+    await acortar(asuetoId, '2026-06-03');
 
     await volverDiaComun(id, '2026-06-03');
 
     // Dos días y la mañana a jornal; la tarde, 4 h x Q16.00 x 1.5.
     expect(await pagado(id, 'jornal')).toBe('320.00');
     expect(await pagado(id, 'trabajo_en_descanso_o_asueto')).toBe('96.00');
+  }, 120_000);
+
+  it('a quien cobra sueldo, al acortarse el asueto le queda el recargo de la tarde', async () => {
+    const sueldo = await personaConSueldoSemanal();
+    const asuetoId = await asuetoDeEmpresa('2026-06-10');
+    const planilla = await crearPlanillaDeLaSemana(cuenta, { ...de, grupoDePagoId: sueldo.grupoDePagoId }, 14);
+    const anotado = { ...recargo('2026-06-10'), trabajadorId: sueldo.trabajadorId };
+    await exito(planilla.id, 'novedades', { novedades: [anotado] });
+    await exito(planilla.id, 'calcular');
+    expect(await pagado(planilla.id, 'trabajo_en_descanso_o_asueto')).toBe('192.00');
+    await acortar(asuetoId, '2026-06-10');
+    await exito(planilla.id, 'calcular');
+
+    const resuelto = await resolver(planilla.id, '2026-06-10', { trabajadorId: sueldo.trabajadorId });
+    expect(resuelto.cuerpo, JSON.stringify(resuelto.cuerpo)).toEqual({ resueltas: 1 });
+    await exito(planilla.id, 'calcular');
+
+    // Q896.00 por semana: Q16.00 la hora; 4 h de la tarde x 1.5.
+    expect(await pagado(planilla.id, 'trabajo_en_descanso_o_asueto')).toBe('96.00');
+    expect((await revision(planilla.id)).recargosEnDiaComun).toEqual([]);
+  }, 120_000);
+
+  it('sobre cajas y con el asueto acortado: no las cambia por medio jornal, pide anotarlas', async () => {
+    const unidades = { ...novedadDeDias(de, '2026-06-17', '40'), clase: 'unidades', conceptoId: cajas };
+    const { id, asuetoId } = await conRecargoPorElBoton('2026-06-17', unidades);
+    await acortar(asuetoId, '2026-06-17');
+    await exito(id, 'calcular');
+
+    const rechazado = await resolver(id, '2026-06-17');
+
+    expect(rechazado.cuerpo.error?.codigo, JSON.stringify(rechazado.cuerpo)).toBe('dia_comun_no_se_resuelve_asi');
+    expect((await revision(id)).recargosEnDiaComun).toMatchObject([{ personas: [{ horas: '8.00' }] }]);
   }, 120_000);
 });

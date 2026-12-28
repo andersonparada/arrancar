@@ -6,16 +6,26 @@ import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.
 import type { DescansoDelDia } from './dias-de-cuadrilla/descanso-o-asueto.js';
 import type { PersonaConDiaComun } from './dias-comunes-en-descanso.js';
 
+/** Lo anotado de una persona en la fecha; las horas y la jornada, en centésimas de hora. */
+export interface LoDelDia {
+  horas: number;
+  jornada: number;
+  conDiaComun: boolean;
+  conSueldo: boolean;
+}
+
 /**
- * ¿Sobra el recargo? En un día común, todo; en un medio asueto, el que pasa de media jornada (centésimas de hora) sin
- * tener anotada la mañana.
+ * ¿Sobra el recargo? En un día común, todo; en un medio asueto, el que pasa de media jornada sin tener anotada la mañana.
+ * A quien cobra sueldo la mañana no se le anota: solo la jornada entera dice que el recargo la incluye; menos que eso
+ * pudo ser todo de la tarde.
  */
 export function sobraElRecargo(
   descanso: DescansoDelDia,
-  { horas, jornada, conDiaComun }: { horas: number; jornada: number; conDiaComun: boolean },
+  { horas, jornada, conDiaComun, conSueldo }: LoDelDia,
 ): boolean {
   if (descanso === 'no') return true;
-  return descanso === 'mas_de_medio_dia' && !conDiaComun && horas * 2 > jornada;
+  if (descanso !== 'mas_de_medio_dia') return false;
+  return conSueldo ? horas >= jornada : !conDiaComun && horas * 2 > jornada;
 }
 
 const MAXIMO_DE_NOMBRES = 5;

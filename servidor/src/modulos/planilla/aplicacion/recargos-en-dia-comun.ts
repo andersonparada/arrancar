@@ -1,4 +1,5 @@
 import { aCentavos } from '../../core/compartido/dominio/centavos.js';
+import { esDeDiaComun } from '../dominio/dias-comunes-en-descanso.js';
 import { sobraElRecargo } from '../dominio/recargos-en-dia-comun.js';
 import type { DiaComunEnDescanso } from './dias-comunes-en-descanso.js';
 import type {
@@ -12,7 +13,7 @@ import type {
 export interface RecargoEnDiaComun extends Omit<DiaComunEnDescanso, 'parte'> {
   /** Centésimas de hora anotadas con recargo. */
   horas: number;
-  /** Lo común que ya tiene anotado esa fecha. */
+  /** Los días comunes que ya tiene anotados esa fecha. */
   comunes: DiaAnotado[];
 }
 
@@ -29,7 +30,7 @@ export class RecargosEnDiaComun {
     if (planilla.aprobada) return [];
     const recargos = await this.consultas.recargos(planilla);
     if (recargos.length === 0) return [];
-    const comunes = (await this.consultas.anotados(planilla)).filter(({ clase }) => clase === 'dias');
+    const comunes = (await this.consultas.anotados(planilla)).filter(({ clase }) => esDeDiaComun(clase));
     const lista: RecargoEnDiaComun[] = [];
     for (const fecha of [...new Set(recargos.map((r) => r.fecha))].sort()) {
       const delDia = recargos.filter((r) => r.fecha === fecha);
@@ -49,10 +50,12 @@ export class RecargosEnDiaComun {
         const anotado = recargos.filter((r) => r.trabajadorId === trabajadorId);
         const suyos = comunes.filter((comun) => llave(comun) === llave(anotado[0]!));
         const horas = anotado.reduce((suma, { cantidad }) => suma + aCentavos(cantidad ?? '0'), 0);
-        const datos = { horas, jornada: detalle.jornada, conDiaComun: suyos.length > 0 };
+        // Las unidades de la mañana también son día común, aunque lo que se anule o sume sean solo los días.
+        const datos = { ...detalle, horas, conDiaComun: suyos.length > 0 };
         if (!sobraElRecargo(detalle.descanso, datos)) return [];
         const { nombre } = anotado[0]!;
-        return [{ ...detalle, trabajadorId, nombre, fecha, anotado, horas, comunes: suyos }];
+        const dias = suyos.filter(({ clase }) => clase === 'dias');
+        return [{ ...detalle, trabajadorId, nombre, fecha, anotado, horas, comunes: dias }];
       })
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   }

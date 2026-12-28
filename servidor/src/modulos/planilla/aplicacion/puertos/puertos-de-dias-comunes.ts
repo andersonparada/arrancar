@@ -63,6 +63,8 @@ export interface DetalleDelDescanso {
   /** Centésimas de las horas de su jornada. */
   jornada: number;
   fechaAncla: string;
+  /** Cobra sueldo: la mañana de un medio asueto va dentro de él y no se puede anotar. */
+  conSueldo: boolean;
 }
 
 export interface DescansosDeLasPersonas {
