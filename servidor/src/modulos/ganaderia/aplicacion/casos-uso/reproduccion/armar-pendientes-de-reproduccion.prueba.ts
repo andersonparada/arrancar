@@ -75,7 +75,7 @@ describe('por secar y próximos partos', () => {
   });
 
   it('una preñez ya cumplida con un parto no cuenta', () => {
-    const parida = prenada('2026-11-01', { partos: [{ fecha: '2026-11-02', tipo: 'normal' }] });
+    const parida = prenada('2026-11-01', { partos: [{ id: 'p', fecha: '2026-11-02', tipo: 'normal' }] });
     expect(armar([parida])).toMatchObject({ porSecar: [], proximosPartos: [] });
   });
 });

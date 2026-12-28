@@ -119,7 +119,13 @@ export class ConsultasDePendientesDeReproduccionDrizzle implements ConsultasDePe
 
   private async agregarPartos(hembras: Map<string, HembraConEventos>): Promise<void> {
     const filas = await transaccionEnCurso()
-      .select({ madreId: partos.madreId, fecha: partos.fecha, tipo: partos.tipo, criasVivas: partos.criasVivas })
+      .select({
+        madreId: partos.madreId,
+        id: partos.id,
+        fecha: partos.fecha,
+        tipo: partos.tipo,
+        criasVivas: partos.criasVivas,
+      })
       .from(partos)
       .innerJoin(animales, eq(animales.id, partos.madreId))
       .where(and(enElHato, eq(partos.estado, 'vigente')));

@@ -10,8 +10,8 @@ import type { EdicionDeActividad } from '../../composables/reproduccion/captura-
 import {
   NOMBRES_DE_METODO_DE_DIAGNOSTICO,
   NOMBRES_DE_RESULTADO,
-  NOMBRES_DE_TIPO_DE_SERVICIO,
   opcionesDeBotones,
+  opcionesDeTipoDeServicio,
 } from '../../composables/reproduccion/textos-de-reproduccion';
 import SelectorDeAnimal from '../animales/SelectorDeAnimal.vue';
 import SelectorDeMetodo from '../pesos/SelectorDeMetodo.vue';
@@ -26,10 +26,10 @@ const props = defineProps<{
   errores: Record<string, string>;
 }>();
 const edicion = defineModel<EdicionDeActividad>({ required: true });
-const TIPOS = opcionesDeBotones(NOMBRES_DE_TIPO_DE_SERVICIO);
 const RESULTADOS = opcionesDeBotones(NOMBRES_DE_RESULTADO);
 const METODOS = opcionesDeBotones(NOMBRES_DE_METODO_DE_DIAGNOSTICO);
 const especies = usarEspeciesHabilitadas();
+const tipos = computed(() => opcionesDeTipoDeServicio(props.especie));
 const padre = computed(() => textosDelPadre(props.especie ? [props.especie] : especies.value));
 </script>
 
@@ -40,7 +40,7 @@ const padre = computed(() => textosDelPadre(props.especie ? [props.especie] : es
         v-model="edicion.tipoDeServicio"
         leyenda="Tipo de servicio"
         nombre="tipo-de-servicio-de-la-manga"
-        :opciones="TIPOS"
+        :opciones="tipos"
       />
       <SelectorDeAnimal
         v-model="edicion.toroId"

@@ -7,7 +7,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
 import type { EdicionDeServicio } from '../../composables/reproduccion/edicion-de-servicio';
-import { NOMBRES_DE_TIPO_DE_SERVICIO, opcionesDeBotones } from '../../composables/reproduccion/textos-de-reproduccion';
+import { opcionesDeTipoDeServicio } from '../../composables/reproduccion/textos-de-reproduccion';
 import SelectorDeAnimal from '../animales/SelectorDeAnimal.vue';
 import SelectorDeOpciones from './SelectorDeOpciones.vue';
 
@@ -15,9 +15,9 @@ import SelectorDeOpciones from './SelectorDeOpciones.vue';
 defineProps<{ errores: Record<string, string>; enviando: boolean }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeServicio>({ required: true });
-const TIPOS = opcionesDeBotones(NOMBRES_DE_TIPO_DE_SERVICIO);
 const especies = usarEspeciesHabilitadas();
 // Con la hembra conocida se habla de su especie (verraco, toro…); si no, de las que maneja la empresa.
+const tipos = computed(() => opcionesDeTipoDeServicio(edicion.value.hembra?.especie));
 const padre = computed(() => {
   const especie = edicion.value.hembra?.especie;
   return textosDelPadre(especie ? [especie] : especies.value);
@@ -35,7 +35,7 @@ const padre = computed(() => {
         v-model="edicion.tipo"
         leyenda="Tipo de servicio"
         nombre="tipo-de-servicio"
-        :opciones="TIPOS"
+        :opciones="tipos"
       />
       <CampoTexto
         v-model="edicion.fecha"

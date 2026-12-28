@@ -55,9 +55,13 @@ function conCamadas(
 ): ReproduccionDeLaHembraDto {
   const indicadores = { ...dto.indicadores, diasAbiertos: null, duracionDeLaLactanciaDias: null };
   const servicios = dto.servicios.map((s) => s.fecha);
-  const cifrasDeCerda = cifrasDeLaCerda(camadasPara(vigentes, camada), servicios);
+  const partos = vigentes.map((p) => p.fecha);
+  const cifrasDeCerda = cifrasDeLaCerda(camadasPara(vigentes, camada), { servicios, partos });
   return { ...dto, indicadores, destetesDeCamada: camada.destetes, cifrasDeCerda };
 }
+
+const desteteDelParto = (camada: CamadasDeLaCerda | undefined, partoId: string | undefined): string | null =>
+  camada?.destetes.find((d) => d.partoId === partoId && d.estado === 'vigente')?.fecha ?? null;
 
 /** Lo último que se sabe de la hembra, de lo vigente: los partos anulados no cuentan. */
 function eventosParaElEstado(eventos: EventosDeLaHembra, partosVigentes: PartoDto[]): EventosParaElEstado {
@@ -70,9 +74,7 @@ function eventosParaElEstado(eventos: EventosDeLaHembra, partosVigentes: PartoDt
     ultimoParto: parto
       ? { fecha: parto.fecha, tipo: parto.tipo, sinCrias: eventos.camada !== undefined && parto.criasVivas === 0 }
       : null,
-    ultimoDestete: masReciente(
-      (eventos.camada?.destetes ?? []).filter((d) => d.estado === 'vigente').map((d) => d.fecha),
-    ),
+    ultimoDestete: desteteDelParto(eventos.camada, parto?.id),
     ultimoSecado: masReciente(secadas),
   };
 }

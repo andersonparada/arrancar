@@ -1,7 +1,7 @@
-import type { Propiedad } from '../../servicios/animales.api';
+import type { FichaDeAnimal, Propiedad } from '../../servicios/animales.api';
 import type { LoteEnLista } from '../../servicios/lotes.api';
 import type { EdicionDeLote } from '../lotes/edicion-de-lote';
-import { lotesPorCabezas } from '../cabezas/lotes-por-cabezas';
+import { lotesPorCabezas, mismoDueno } from '../cabezas/lotes-por-cabezas';
 
 /** La finca de la cerda y de quién es: el lote de sus lechones tiene que coincidir. */
 export interface FincaYDueno {
@@ -12,21 +12,24 @@ export interface FincaYDueno {
   porcentajePropio: string | null;
 }
 
-/** Con tercero registrado se comparan los ids; escrito a mano, el nombre. */
-const mismoDueno = (lote: LoteEnLista, cerda: FincaYDueno): boolean => {
-  const porId = lote.propietarioId || cerda.propietarioId;
-  return (
-    (lote.propiedad ?? 'propio') === cerda.propiedad &&
-    (porId ? lote.propietarioId === cerda.propietarioId : (lote.propietario ?? null) === cerda.propietario) &&
-    Number(lote.porcentajePropio) === Number(cerda.porcentajePropio)
-  );
-};
-
 /** Los lotes de cerdos por cabezas abiertos que pueden recibir la camada de la cerda, por nombre. */
 export const lotesParaLaCamada = (cerda: FincaYDueno, lotes: readonly LoteEnLista[]): LoteEnLista[] =>
   lotesPorCabezas(lotes).filter(
     (lote) => lote.especie === 'porcino' && lote.localidadId === cerda.localidadId && mismoDueno(lote, cerda),
   );
+
+/** La finca y el dueño de hoy de una cerda, según su ficha. */
+export function fincaYDuenoDeLaFicha(ficha: FichaDeAnimal): FincaYDueno & { fincaNombre: string } {
+  const vigente = ficha.propiedades.find((periodo) => periodo.hasta === null);
+  return {
+    localidadId: ficha.localidadId,
+    fincaNombre: ficha.localidadNombre,
+    propiedad: ficha.propiedad,
+    propietarioId: vigente?.propietarioId ?? null,
+    propietario: vigente?.propietario ?? ficha.propietario,
+    porcentajePropio: ficha.porcentajePropio,
+  };
+}
 
 /** El lote que no hay que preguntar: el único que hay. */
 export const loteUnico = (lotes: readonly { id: string }[]): string | null =>

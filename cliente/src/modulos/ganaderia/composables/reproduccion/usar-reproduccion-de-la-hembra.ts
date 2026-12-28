@@ -83,7 +83,7 @@ const usarAnulacionDeDestete = (recargar: Recargar) =>
  * La pestaña Reproducción de la ficha de una hembra: su estado, sus indicadores y su historia, con registrar servicios,
  * palpaciones, partos y secado, y eliminar o anular lo anotado por error.
  */
-export function usarReproduccionDeLaHembra(animalId: string, esCerda = false) {
+export function usarReproduccionDeLaHembra(animalId: string, esCerda = false, alCambiar: () => unknown = () => {}) {
   const sesion = usarSesion();
   const { datos, cargando, cargar } = usarCarga<ReproduccionDeLaHembra | null>(
     () => (sesion.puede('ganaderia.reproduccion.ver') ? apiReproduccion.deLaHembra(animalId) : Promise.resolve(null)),
@@ -91,15 +91,20 @@ export function usarReproduccionDeLaHembra(animalId: string, esCerda = false) {
     'No se pudo cargar la reproducción de la hembra.',
   );
 
-  const anulacion = usarAnulacionDeParto(cargar, esCerda);
+  // La ficha también se refresca: registrar puede cambiar la categoría de la madre.
+  const recargar = async () => {
+    await cargar();
+    await alCambiar();
+  };
+  const anulacion = usarAnulacionDeParto(recargar, esCerda);
 
   return {
     reproduccion: datos,
     cargando,
-    ventanas: usarVentanasDeReproduccion(cargar),
+    ventanas: usarVentanasDeReproduccion(recargar),
     anulacion,
     anularParto: (parto: Parto) => anulacion.abrir(anulacionDe(parto)),
-    anulacionDeDestete: usarAnulacionDeDestete(cargar),
-    ...usarEliminacionDeEventos(cargar),
+    anulacionDeDestete: usarAnulacionDeDestete(recargar),
+    ...usarEliminacionDeEventos(recargar),
   };
 }

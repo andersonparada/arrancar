@@ -28,11 +28,19 @@ export interface ParametrosDeLosPendientes {
 
 const masReciente = (fechas: readonly string[]): string | null => [...fechas].sort().at(-1) ?? null;
 
+const masNuevo = <T extends { fecha: string }>(filas: readonly T[]): T | null =>
+  [...filas].sort((a, b) => a.fecha.localeCompare(b.fecha)).at(-1) ?? null;
+
+const desteteDelParto = ({ destetes }: HembraConEventos, partoId: string | undefined): string | null =>
+  destetes.find((d) => d.partoId === partoId)?.fecha ?? null;
+
+const ultimoSecadoDe = ({ lactancias }: HembraConEventos): string | null =>
+  masReciente(lactancias.flatMap((l) => (l.motivoDeCierre === 'secado' && l.hasta ? [l.hasta] : [])));
+
 /** Lo que se sabe de una hembra para decidir sus pendientes. */
 function situacionDe(hembra: HembraConEventos) {
-  const ultimoParto = [...hembra.partos].sort((a, b) => a.fecha.localeCompare(b.fecha)).at(-1) ?? null;
-  const ultimoDiagnostico = [...hembra.diagnosticos].sort((a, b) => a.fecha.localeCompare(b.fecha)).at(-1) ?? null;
-  const secados = hembra.lactancias.flatMap((l) => (l.motivoDeCierre === 'secado' && l.hasta ? [l.hasta] : []));
+  const ultimoParto = masNuevo(hembra.partos);
+  const ultimoDiagnostico = masNuevo(hembra.diagnosticos);
   const ultimoServicio = masReciente(hembra.servicios);
   const estado = estadoReproductivo({
     ultimoServicio,
@@ -41,12 +49,13 @@ function situacionDe(hembra: HembraConEventos) {
       ...ultimoParto,
       sinCrias: ultimoParto.criasVivas === 0 && pareCamada(hembra.especie),
     },
-    ultimoSecado: masReciente(secados),
-    ultimoDestete: masReciente(hembra.destetes.map((d) => d.fecha)),
+    ultimoSecado: ultimoSecadoDe(hembra),
+    ultimoDestete: desteteDelParto(hembra, ultimoParto?.id),
   });
-  const fechaProbable = fechaProbableVigente(estado, hembra.diagnosticos, ultimoParto?.fecha ?? null);
+  const fechaDeParto = ultimoParto?.fecha ?? null;
+  const fechaProbable = fechaProbableVigente(estado, hembra.diagnosticos, fechaDeParto);
   const enLactancia = hembra.lactancias.some((l) => l.hasta === null);
-  return { estado, ultimoServicio, fechaProbable, enLactancia };
+  return { estado, ultimoServicio, ultimoParto: fechaDeParto, fechaProbable, enLactancia };
 }
 
 type Situacion = ReturnType<typeof situacionDe>;

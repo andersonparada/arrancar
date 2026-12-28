@@ -1,11 +1,12 @@
 import { watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { apiAnimales } from '../../servicios/animales.api';
 import { apiCamadas, type DesteteDeCamadaRegistrado } from '../../servicios/camadas.api';
 import { apiLotes, type Lote, type LoteEnLista } from '../../servicios/lotes.api';
 import { usarUnidadDePeso } from '../animales/usar-unidad-de-peso';
 import {
-  alTraerLosLotes,
+  avisoDeLechonesSinMuerte,
   datosDeDesteteDeCamada,
   desteteDeCamadaCerrado,
   desteteDeCamadaNuevo,
@@ -14,6 +15,8 @@ import {
   type DesteteAnterior,
   type EdicionDeDesteteDeCamada,
 } from './edicion-de-destete-de-camada';
+import { fincaYDuenoDeLaFicha } from './lotes-de-camada';
+import { alTraerLosLotes, type OrigenFalta } from './origen-del-destete';
 import { usarVentanaDeEvento } from './usar-ventana-de-evento';
 
 /** Cuántos lechones hay en el lote de origen, para mostrarlo al lado de lo que se escribe. */
@@ -27,10 +30,10 @@ async function contarLechones(edicion: Ref<EdicionDeDesteteDeCamada>): Promise<v
 }
 
 /** El aviso del destete ofrece vender los lechones: primero se anota el destete y después la venta. */
-function avisarElDestete({ destete, nacidosVivos }: DesteteDeCamadaRegistrado): void {
+function avisarElDestete({ destete, nacidosVivos }: DesteteDeCamadaRegistrado, pendiente: string): void {
   const avisos = usarAvisos();
   const { cabezas, loteDeDestinoId } = destete;
-  if (!cabezas) return avisos.exito('Camada cerrada sin destetados.');
+  if (!cabezas) return avisos.exito(['Camada cerrada sin destetados.', pendiente].filter(Boolean).join(' '));
   const mensaje = `Destete anotado: ${cabezas} de ${nacidosVivos} nacidos vivos.`;
   const vender = usarSesion().puede('ganaderia.ventas.crear') && loteDeDestinoId;
   const enlace = {
@@ -43,9 +46,23 @@ function avisarElDestete({ destete, nacidosVivos }: DesteteDeCamadaRegistrado): 
 const alFallar = (fallo: unknown) =>
   usarAvisos().error(fallo instanceof Error ? fallo.message : 'No se pudieron traer los lotes.');
 
+/** La finca y el dueño de la cerda; nulo si su ficha no se puede ver (entonces solo vale el lote de la camada). */
+const traerCerda = (madreId: string) => apiAnimales.obtener(madreId).then(fincaYDuenoDeLaFicha, () => null);
+
+/** Si el lote de la camada se deja leer, es que se cerró; si no, el usuario no lo puede ver. */
+const porQueFalta = (loteId: string): Promise<OrigenFalta> =>
+  apiLotes.obtener(loteId).then(
+    () => 'cerrado' as const,
+    () => 'sin_acceso' as const,
+  );
+
 const traerLotes = async (edicion: Ref<EdicionDeDesteteDeCamada>): Promise<void> => {
-  const lotes = await apiLotes.listar({ estado: 'abierto' });
-  Object.assign(edicion.value, alTraerLosLotes(edicion.value, lotes));
+  const camada = edicion.value.camada!;
+  const [lotes, cerda] = await Promise.all([apiLotes.listar({ estado: 'abierto' }), traerCerda(camada.madre.id)]);
+  const abierto = lotes.some((lote) => lote.id === camada.loteId);
+  const falta = abierto ? 'cerrado' : await porQueFalta(camada.loteId);
+  if (edicion.value.camada?.partoId !== camada.partoId) return;
+  Object.assign(edicion.value, alTraerLosLotes(edicion.value, { lotes, cerda, falta }));
   await contarLechones(edicion);
 };
 
@@ -82,9 +99,9 @@ export function usarVentanaDeDesteteDeCamada(alCambiar: () => Promise<void> | vo
     cerrada: desteteDeCamadaCerrado,
     preparar: (edicion, clave) => datosDeDesteteDeCamada(edicion, { clave, unidad: unidad.unidad.value }),
     enviar: (datos) => apiCamadas.destetar(datos),
-    alGuardar: async (respuesta) => {
+    alGuardar: async (respuesta, edicion) => {
       anterior = paraLaSiguiente(respuesta);
-      avisarElDestete(respuesta);
+      avisarElDestete(respuesta, avisoDeLechonesSinMuerte(edicion));
       await alCambiar();
     },
   });

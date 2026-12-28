@@ -11,13 +11,24 @@ const camada: CamadaParaCifras = {
   destete,
 };
 
+const cifras = (camadas: CamadaParaCifras[], servicios: string[]) =>
+  cifrasDeLaCerda(camadas, { servicios, partos: camadas.map((c) => c.fecha) });
+
+const siguiente = (fecha: string, cambios: Partial<CamadaParaCifras> = {}): CamadaParaCifras => ({
+  ...camada,
+  partoId: fecha,
+  fecha,
+  destete: null,
+  ...cambios,
+});
+
 describe('las cifras de la cerda', () => {
   it('ganan 0.226 kg por día: de 1.45 a 6.20 kg en 21 días', () => {
     expect(gananciaDiariaKg(camada)).toBe(0.226);
   });
 
   it('cuentan nacidos vivos, destetados y los días del destete al servicio', () => {
-    expect(cifrasDeLaCerda([camada], ['2026-02-01', '2026-06-20'])).toMatchObject({
+    expect(cifras([camada], ['2026-02-01', '2026-06-20'])).toMatchObject({
       nacidosVivos: 12,
       destetados: 10,
       diasDeDesteteAServicio: 5,
@@ -25,15 +36,45 @@ describe('las cifras de la cerda', () => {
   });
 
   it('sin dato si la sirvieron lactando', () => {
-    expect(cifrasDeLaCerda([camada], ['2026-06-10', '2026-06-20']).diasDeDesteteAServicio).toBeNull();
+    expect(cifras([camada], ['2026-06-10', '2026-06-20']).diasDeDesteteAServicio).toBeNull();
   });
 
   it('cero por muerte son 0 destetados; cero por venta es «sin dato»', () => {
     const vacio = { ...destete, cabezas: 0, pesoTotalKg: null };
     const con = (sinDestetados: 'murieron' | 'vendidos_o_pasados') =>
-      cifrasDeLaCerda([{ ...camada, destete: { ...vacio, sinDestetados } }], []).destetados;
+      cifras([{ ...camada, destete: { ...vacio, sinDestetados } }], []).destetados;
 
     expect([con('murieron'), con('vendidos_o_pasados')]).toEqual([0, null]);
+  });
+});
+
+describe('las cifras de la cerda con varias camadas', () => {
+  it('compara destetados solo con los nacidos de las camadas destetadas', () => {
+    expect(cifras([camada, siguiente('2026-10-12', { nacidosVivos: 11 })], [])).toMatchObject({
+      nacidosVivos: 23,
+      destetados: 10,
+      nacidosVivosDeLasDestetadas: 12,
+    });
+  });
+
+  it('un parto anotado sin servicio no infla los días al servicio', () => {
+    const conDosPartos = [camada, siguiente('2026-11-01')];
+
+    expect(cifras(conDosPartos, ['2027-01-10']).diasDeDesteteAServicio).toBeNull();
+  });
+
+  it('si a la última la sirvieron lactando no toma el dato de la anterior', () => {
+    const conLaSegunda = [camada, siguiente('2026-10-12')];
+    const dias = (servicios: string[]) => cifras(conLaSegunda, servicios).diasDeDesteteAServicio;
+
+    expect(dias(['2026-06-20'])).toBe(5);
+    expect(dias(['2026-06-20', '2026-10-30'])).toBeNull();
+  });
+
+  it('la última destetada sin servicio es «sin dato» aunque la anterior sí lo tenga', () => {
+    const destetada = siguiente('2026-10-12', { destete: { ...destete, fecha: '2026-11-09' } });
+
+    expect(cifras([camada, destetada], ['2026-06-20']).diasDeDesteteAServicio).toBeNull();
   });
 });
 
