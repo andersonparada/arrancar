@@ -10740,7 +10740,8 @@ Lo esencial de la **respuesta del representante del usuario (2026-12-27)**, con 
   esa caja. La pantalla guarda el envío en la pestaña antes de mandarlo (por pantalla, persona y empresa), así recargar a
   medio camino también deja el aviso. Mientras se conserva la clave, la caja del envío manda aunque se elija otra.
 - «Comprobar» manda lo que hay en pantalla con la misma clave y, tras recargar, lo que se había enviado. Un rechazo claro
-  quita el aviso (no hay nada guardado), pero la clave no se suelta.
+  quita el aviso (no hay nada guardado), y suelta la clave y la caja. Con una factura sin confirmar no se registra otra. Renombrar
+  un producto «No pasa por bodega» pide el mismo permiso que marcarlo.
 - Después de recargar, el mostrador recupera caja, forma y carrito; «Venta con factura» no rellena el formulario: solo
   comprueba lo enviado.
 - Dos textos del representante se ajustaron para no nombrar un módulo que la cuenta puede no tener (MOD-VIS): «lo que no

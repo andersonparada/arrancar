@@ -16,14 +16,16 @@ decisiones e investigación con Opus).
 - **También unido, sin publicar:** PL-20a, saldos de enero y suspensiones en Bono 14 y aguinaldo (Planilla `0184` a `0186`).
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`; dictámenes en
   `planes-2026-12-26/finca-ganado/`.
-- **En marcha:** PRECIO-VENTA-2 (`precio-al-vender-2.js`, `t_precio2`): animales sin precio normal ni existencia, y venta doble con mala señal.
-  PL-20b, contra el doble pago de prestaciones (`bono-14-b.js`, `t_pl20b`). **PL-20 aprobado:** `planes-2026-12-26/PL-20/decision.md`.
+- **También unido, sin publicar:** PRECIO-VENTA-2, animales a precio pactado, productos que no pasan por bodega y venta doble con mala señal
+  (Ventas `0049`).
+- **En marcha:** PL-20b, contra el doble pago de prestaciones (`bono-14-b.js`, `t_pl20b`), y el recorrido de la finca en celular, del alta a la
+  venta de una res (`t_recorrido8`, puertos 3197 y 5197). **PL-20 aprobado:** `planes-2026-12-26/PL-20/decision.md`.
 - **Después:** unir los dos, suite s72 y publicar; PL-20c (la planilla de Bono 14), camadas (C), H3 a H6 y
   diseño de GA-2.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) antes de mostrarla.
-- **Primer cliente (finca):** 23 de 27 trabajos publicados; en marcha, el precio al vender (segunda parte) y PL-20a-1; 2 dependen del dueño
-  (servidor y celular real).
+- **Primer cliente (finca):** 23 de 27 trabajos publicados; el precio al vender (segunda parte) y PL-20a-1, terminados, van en s72; 2 dependen
+  del dueño (servidor y celular real).
 
 ## Estado para retomar (se actualiza en cada unión a `main`)
 

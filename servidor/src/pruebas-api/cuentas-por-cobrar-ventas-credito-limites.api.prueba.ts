@@ -96,6 +96,18 @@ describe('límite de Q500.00, saldo de Q450.00 y venta de Q100.00', () => {
     expect(await saldo(clienteId)).toBe('500.00');
   });
 
+  it('el mismo fiado enviado dos veces a la vez: responde la misma venta y no un rechazo', async () => {
+    await alExceder('bloquear');
+    const clienteId = await alBorde('Borde Repetido');
+    const cuerpo = ventaDe(e, { clienteId, condicion: 'credito', pagos: [] });
+
+    const respuestas = await Promise.all([1, 2, 3].map(() => e.dueno.post(VENTAS, cuerpo)));
+
+    expect(respuestas.map((r) => r.estado)).toEqual([201, 201, 201]);
+    expect(new Set(respuestas.map((r) => r.cuerpo.id)).size).toBe(1);
+    expect(await saldo(clienteId)).toBe('500.00');
+  });
+
   it('un pedido solo avisa al tomarlo y se decide al entregarlo', async () => {
     await alExceder('bloquear');
     const clienteId = await nuevoCliente(e, 'Limite Al Entregar');

@@ -4,8 +4,8 @@ import { CasoDeUsoConFuncion, segunLaOperacion } from '../../guardia-de-funcione
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { lineasConDescarga } from '../../../dominio/descarga-de-venta.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { ReglaDeNegocioInfringida } from '../../../../core/compartido/dominio/errores.js';
 import type { VentaParaGuardar } from '../../puertos/puertos-de-ventas.js';
-import { SinExistencia } from '../../../dominio/errores-de-descarga.js';
 import type { SolicitudDeVenta, VentaDto } from '../../dto/venta.dto.js';
 import { ClaveDeIdempotenciaReutilizada, ClaveYaGuardada } from '../../errores-de-ventas.js';
 import type { AsignacionesDelUsuario } from '../../../../core/identidad/aplicacion/permisos-efectivos.js';
@@ -90,8 +90,9 @@ export class RegistrarVenta extends CasoDeUsoConFuncion<SolicitudDeVenta, VentaD
       return await super.ejecutar(operador, solicitud);
     } catch (error) {
       if (error instanceof ClaveYaGuardada) return this.responderElReintento(operador, solicitud);
-      // Con «bloquear», el reintento a la vez de la última unidad se queda sin existencia: quien ganó ya la vendió.
-      if (error instanceof SinExistencia) return this.responderElReintento(operador, solicitud, error);
+      // El reintento a la vez choca con lo que ganó la primera (la última unidad, el límite de crédito, el cupo del menú
+      // o la autorización ya usada): decir que se rechazó haría cobrar dos veces. Sin permiso no se busca nada.
+      if (error instanceof ReglaDeNegocioInfringida) return this.responderElReintento(operador, solicitud, error);
       throw error;
     }
   }
