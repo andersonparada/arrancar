@@ -1,8 +1,10 @@
 /**
- * Cómo baja con un goce cada forma en que una condición paga lo que baja con él (`bajaConElGoce`). Es la única clasificación: la usan el
- * motor, el registro del goce (también sobre lo que una ordinaria ya pagó) y el cálculo de las planillas.
+ * Qué baja con un goce (`bajaConElGoce`) y cómo baja cada forma en que una condición lo paga (`rebajaPorGoce`). Es la
+ * única copia de las dos reglas: la usan el motor, el registro del goce (también sobre lo que una ordinaria ya pagó) y el
+ * cálculo de las planillas; la base solo devuelve la naturaleza y la forma.
  */
 import type { FormaDeCalculo } from '../datos-de-concepto.js';
+import type { Naturaleza } from '../naturalezas.js';
 import type { Periodo } from '../periodos-de-planilla.js';
 import type { ConceptoAsignado, ConceptoDeCalculo } from './entrada.js';
 
@@ -63,6 +65,19 @@ export function motivoSinRebaja(forma: FormaDeSalario, periodo: Periodo): Motivo
  */
 export const bajaConElGoce = ({ naturaleza, formaDeCalculo }: ConceptoQuePaga): boolean =>
   naturaleza === 'salario_ordinario' || (naturaleza === 'bonificacion_voluntaria' && formaDeCalculo !== 'porcentaje');
+
+/**
+ * De lo que una planilla ya pagó, lo que baja con un goce. Cada texto es «naturaleza:forma:proporcional» de una línea de la
+ * condición. Una línea por día, hora o unidad se toma como de cantidad fija: la del sueldo por sus días ya la detiene
+ * `goce_en_sueldo_pagado`.
+ */
+export function salariosPagadosQueBajan(lineas: readonly string[]): FormaDeSalario[] {
+  return lineas.flatMap((texto) => {
+    const [naturaleza, formaDeCalculo, proporcional] = texto.split(':') as [Naturaleza, FormaDeCalculo, string];
+    const forma = { formaDeCalculo, proporcional: proporcional === 'true', conCantidad: true };
+    return bajaConElGoce({ naturaleza, formaDeCalculo }) ? [forma] : [];
+  });
+}
 
 export const formaDeSalario = ({ concepto, cantidad }: ConceptoAsignado): FormaDeSalario => ({
   formaDeCalculo: concepto.formaDeCalculo,

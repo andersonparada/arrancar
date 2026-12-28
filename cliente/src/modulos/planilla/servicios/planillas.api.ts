@@ -69,6 +69,11 @@ export class ApiPlanillas {
     return this.http.obtener<ComputoDeFiniquito[]>(`${RUTA}/${id}/computos-de-finiquito`);
   }
 
+  /** Solo en una de vacaciones en borrador: el devengo y el mes del IGSS siguen la fecha de pago. */
+  cambiarFechaDePago(id: string, fechaDePago: string) {
+    return this.http.reemplazar<Planilla>(`${RUTA}/${id}/fecha-de-pago`, { fechaDePago });
+  }
+
   /** Descarta un borrador o una calculada. */
   descartar(id: string) {
     return this.http.eliminar(`${RUTA}/${id}`);

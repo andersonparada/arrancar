@@ -49,5 +49,5 @@ AS $$
    GROUP BY numero, estado
   HAVING bool_or(toca) OR count(descanso) > 0 OR count(asueto) > 0
    ORDER BY 1;
-$$;--> statement-breakpoint--> statement-breakpoint
+$$;--> statement-breakpoint
 REVOKE EXECUTE ON FUNCTION planilla.ordinarias_del_goce(uuid, date, date) FROM PUBLIC;

@@ -3,14 +3,19 @@ import { saldoDeVacaciones } from '../dominio/vacaciones/saldo-a-la-fecha.js';
 import { regresoDelGoce } from '../dominio/vacaciones/dias-del-goce.js';
 import { aTexto } from '../dominio/calculo/fraccion.js';
 import { sumarDias } from '../dominio/periodos-de-planilla.js';
-import type { ConstanciaDeVacaciones, GoceParaConstancia, ReciboDelGoce } from './dto/constancia-de-vacaciones.dto.js';
+import type {
+  ConstanciaDeVacaciones,
+  GoceParaConstancia,
+  HojaDelGoce,
+  ReciboDelGoce,
+} from './dto/constancia-de-vacaciones.dto.js';
 import { entradaDelGoce, type DatosParaLaEntradaDelGoce } from './entrada-del-goce.js';
 import type { ConsultasDeConstanciasDeVacaciones } from './puertos/puertos-de-constancia-de-vacaciones.js';
 import type { CalendarioDelGoce } from './puertos/puertos-de-vacaciones.js';
 import type { ValoradorDelGoce } from './valorador-del-goce.js';
 
 export interface DependenciasDelLectorDeConstancia {
-  consultas: Pick<ConsultasDeConstanciasDeVacaciones, 'puesto'>;
+  consultas: Pick<ConsultasDeConstanciasDeVacaciones, 'goce' | 'puesto' | 'guardarHoja'>;
   valorador: Pick<ValoradorDelGoce, 'condicion' | 'datos'>;
   calendario: CalendarioDelGoce;
 }
@@ -22,20 +27,40 @@ export class LectorDeConstanciaDeVacaciones {
   constructor(private readonly dependencias: DependenciasDelLectorDeConstancia) {}
 
   async leer(operador: Operador, goce: GoceParaConstancia, recibo: ReciboDelGoce | null): Promise<ConstanciaLeida> {
+    const hoja = goce.hoja ?? (await this.calcular(operador, goce));
+    return {
+      trabajador: { nombre: goce.nombre, codigo: goce.codigo, puesto: hoja.puesto },
+      primerDia: goce.primerDia,
+      ultimoDia: sumarDias(goce.primerDia, goce.diasCalendario - 1),
+      regreso: hoja.regreso,
+      diasCalendario: goce.diasCalendario,
+      diasHabiles: goce.diasHabiles,
+      saldo: hoja.saldo,
+      pago: goce.pago,
+      planilla: recibo?.planilla ?? null,
+    };
+  }
+
+  /**
+   * Guarda lo que la constancia del goce recién registrado dirá siempre. El regreso es el que se mostró al registrarlo,
+   * que ya cuenta si la persona no trabaja los sábados.
+   */
+  async congelar(operador: Operador, { novedadId, regreso }: { novedadId: string; regreso: string }): Promise<void> {
+    const { consultas } = this.dependencias;
+    const goce = await consultas.goce(novedadId);
+    if (!goce) throw new Error('El goce recién registrado no se pudo leer.');
+    await consultas.guardarHoja(novedadId, { ...(await this.calcular(operador, goce)), regreso });
+  }
+
+  private async calcular(operador: Operador, goce: GoceParaConstancia): Promise<HojaDelGoce> {
     const { valorador, consultas } = this.dependencias;
     const { condicionId } = await valorador.condicion(goce);
     const datos = await valorador.datos(operador, goce);
     const saldo = saldoDeVacaciones(entradaDelGoce(datos, goce.primerDia));
     return {
-      trabajador: { nombre: goce.nombre, codigo: goce.codigo, puesto: await consultas.puesto(condicionId) },
-      primerDia: goce.primerDia,
-      ultimoDia: sumarDias(goce.primerDia, goce.diasCalendario - 1),
+      puesto: await consultas.puesto(condicionId),
       regreso: await this.regreso(goce, datos),
-      diasCalendario: goce.diasCalendario,
-      diasHabiles: goce.diasHabiles,
       saldo: saldo && aTexto(saldo),
-      pago: goce.pago,
-      planilla: recibo?.planilla ?? null,
     };
   }
 

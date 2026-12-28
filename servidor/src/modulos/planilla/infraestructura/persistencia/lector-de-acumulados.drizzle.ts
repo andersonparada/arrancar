@@ -17,6 +17,9 @@ import {
   ultimoDiaDelMes,
 } from '../../dominio/periodos-de-planilla.js';
 
+/** Como `septimo_y_asueto_ya_pagados` llama al asueto que se pagó dentro de una suspensión, por su fecha. */
+const CLAVE_DEL_ASUETO_EN_SUSPENSION = 'asueto_en_suspension';
+
 /** Un rango de fechas del período de los recibos que se suman. */
 interface Rango {
   desde: string;
@@ -86,7 +89,13 @@ const vacio = (): AcumuladosDeLaPersona => ({
   diasYaCubiertos: '0',
   inicioDeLaSuspension: null,
   condicionesDeOtrasFechas: [],
-  yaPagado: { septimo: new Map(), asueto: new Map(), primerDia: new Map(), complementos: new Map() },
+  yaPagado: {
+    septimo: new Map(),
+    asueto: new Map(),
+    primerDia: new Map(),
+    asuetosEnSuspension: new Set(),
+    complementos: new Map(),
+  },
 });
 
 type Filtro = { planilla: PlanillaParaLeer; trabajadorIds: string[] };
@@ -110,14 +119,23 @@ async function anotarAplicado(resultado: Map<string, AcumuladosDeLaPersona>, fil
   }
 }
 
-/** Anota el séptimo (monto y días laborados) o el asueto que ya se pagó en una semana. */
-function anotarSemana(pagado: AcumuladosDeLaPersona['yaPagado'] | undefined, fila: Record<string, string>): void {
+type YaPagadoLeido = AcumuladosDeLaPersona['yaPagado'];
+
+/** El primer día de incapacidad y el asueto en suspensión son de una fecha, no de una semana. */
+function anotarDiaDeLaRacha(pagado: YaPagadoLeido, fila: Record<string, string>): void {
+  const fecha = String(fila.semana_desde).slice(0, 10);
+  if (fila.clave === CLAVE_DEL_ASUETO_EN_SUSPENSION) pagado.asuetosEnSuspension.add(fecha);
+  else pagado.primerDia.set(fecha, aCentavos(fila.monto ?? '0'));
+}
+
+/** Anota el séptimo (monto y días laborados), el asueto de una semana o un día de incapacidad ya pagado. */
+function anotarSemana(pagado: YaPagadoLeido | undefined, fila: Record<string, string>): void {
+  if (!pagado) return;
   const semana = String(fila.semana_desde).slice(0, 10);
   const monto = aCentavos(fila.monto ?? '0');
-  if (fila.clave === 'septimo_dia') pagado?.septimo.set(semana, { monto, laborados: fila.cantidad ?? '0' });
-  else if (fila.clave === 'asueto_pagado') pagado?.asueto.set(semana, monto);
-  // El primer día de incapacidad no es de una semana: la columna trae su fecha.
-  else pagado?.primerDia.set(semana, monto);
+  if (fila.clave === 'septimo_dia') pagado.septimo.set(semana, { monto, laborados: fila.cantidad ?? '0' });
+  else if (fila.clave === 'asueto_pagado') pagado.asueto.set(semana, monto);
+  else anotarDiaDeLaRacha(pagado, fila);
 }
 
 const esSeptimoAnterior = (fila: Record<string, string>, planilla: PlanillaParaLeer): boolean =>
@@ -138,7 +156,7 @@ async function anotarYaPagado(resultado: Map<string, AcumuladosDeLaPersona>, fil
 }
 
 /**
- * Los primeros días de incapacidad ya pagados, también los posteriores al período hasta donde puede seguir la racha: el
+ * Los primeros días de incapacidad y asuetos en suspensión ya pagados, también los posteriores al período hasta donde puede seguir la racha: el
  * comienzo anotado tarde no se paga si ya se pagó más adelante.
  */
 async function anotarPrimerosDias(resultado: Map<string, AcumuladosDeLaPersona>, filtro: Filtro): Promise<void> {
@@ -146,7 +164,7 @@ async function anotarPrimerosDias(resultado: Map<string, AcumuladosDeLaPersona>,
   if (planilla.tipo === 'finiquito') return;
   const rango = { desde: planilla.desde, hasta: sumarDias(planilla.hasta, DIAS_PREVIOS_DE_SUSPENSION) };
   for (const fila of await sumasPorPersona('septimo_y_asueto_ya_pagados', { ...filtro, rango })) {
-    if (fila.clave !== CONCEPTO_DEL_PRIMER_DIA) continue;
+    if (fila.clave !== CONCEPTO_DEL_PRIMER_DIA && fila.clave !== CLAVE_DEL_ASUETO_EN_SUSPENSION) continue;
     anotarSemana(resultado.get(fila.trabajador_id ?? '')?.yaPagado, fila);
   }
 }

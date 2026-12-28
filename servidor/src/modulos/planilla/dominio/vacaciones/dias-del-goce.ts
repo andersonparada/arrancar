@@ -59,10 +59,12 @@ const diaDe = (fecha: string, datos: DatosDeLosDias): DiaDelGoce => {
 function exigirPedidoValido(datos: DatosDeLosDias): void {
   const { diasHabiles, primerDia } = datos;
   if (!(diasHabiles > 0) || (diasHabiles * 2) % 1 !== 0) {
-    throw new GoceInvalido('Escriba los días hábiles en días o medios días, mayores que cero.');
+    throw new GoceInvalido('Escriba los días hábiles en días o medios días, mayores que cero.', {
+      campo: 'diasHabiles',
+    });
   }
   if (GASTO[tipoDe(primerDia, datos)] === 0) {
-    throw new GoceInvalido('El goce empieza en un día hábil: ese día es de descanso o asueto.');
+    throw new GoceInvalido('El goce empieza en un día hábil: ese día es de descanso o asueto.', { campo: 'primerDia' });
   }
 }
 
@@ -72,7 +74,8 @@ function hastaGastarlos(datos: DatosDeLosDias): DiaDelGoce[] {
   let gastado = 0;
   for (let fecha = datos.primerDia; gastado < datos.diasHabiles; fecha = sumarDias(fecha, 1)) {
     if (dias.length === DIAS_MAXIMOS_DEL_GOCE) {
-      throw new GoceInvalido(`Un goce no pasa de ${DIAS_MAXIMOS_DEL_GOCE} días calendario.`);
+      const mensaje = `Un goce no pasa de ${DIAS_MAXIMOS_DEL_GOCE} días calendario: pida menos días.`;
+      throw new GoceInvalido(mensaje, { campo: 'diasHabiles' });
     }
     const dia = diaDe(fecha, datos);
     dias.push(dia);

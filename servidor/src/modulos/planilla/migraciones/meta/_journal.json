@@ -1426,8 +1426,36 @@
     {
       "idx": 203,
       "version": "7",
-      "when": 1798464416986,
-      "tag": "0203_susp1_primer_dia",
+      "when": 1798464347847,
+      "tag": "0203_goce_r_constancia",
+      "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1798464350684,
+      "tag": "0204_goce_r_funciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 205,
+      "version": "7",
+      "when": 1798465517985,
+      "tag": "0205_goce_r_origen_del_ajuste",
+      "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1798465530021,
+      "tag": "0206_goce_r_ajustadas",
+      "breakpoints": true
+    },
+    {
+      "idx": 207,
+      "version": "7",
+      "when": 1798467165146,
+      "tag": "0207_susp1_primer_dia",
       "breakpoints": true
     }
   ]

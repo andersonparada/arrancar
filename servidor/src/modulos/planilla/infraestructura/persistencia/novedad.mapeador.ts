@@ -7,7 +7,8 @@ type Fila = typeof novedades.$inferSelect;
 
 /** Traduce entre la fila de la tabla, la entidad y lo que ve la pantalla. */
 export const mapeadorDeNovedad = {
-  aEntidad({ id, empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...campos }: Fila): Novedad {
+  aEntidad({ id, empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...resto }: Fila): Novedad {
+    const { constanciaDeVacaciones: _constancia, ...campos } = resto;
     return Novedad.reconstruir({
       ...campos,
       id: Identificador.desde(id),
@@ -30,6 +31,7 @@ export const mapeadorDeNovedad = {
     documentoDeOrigenId,
     asistenteId,
     asistenciaDelDiaId,
+    constanciaDeVacaciones,
     ...dto
   }: Fila): NovedadDto {
     return { ...dto, jornadaDeCuadrillaId: dto.origen === 'cuadrilla' ? documentoDeOrigenId : null };

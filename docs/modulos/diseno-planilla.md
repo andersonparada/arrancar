@@ -1560,6 +1560,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **GOCE-1a** | **Hecho (2026-12-28).** Datos, dominio, finiquito y las rutas de calcular y registrar el goce; por ahora solo «con su sueldo». Ver «GOCE-1a hecho» | backend | GOCE-0 | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
 | **GOCE-1b** | **Hecho (2026-12-28).** Planilla de vacaciones (el pago), ordinaria que salta los días del goce, «planilla» y «ya pagado», avisos y cuadratura. Ver «GOCE-1b hecho» | backend | GOCE-1a | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
 | **GOCE-1c** | **Hecho (2026-12-28).** Ventana de vacaciones (ficha y novedades), planilla de vacaciones en pantalla, recibo que explica la línea y constancia para firma o huella. Ver «GOCE-1c hecho» | backend y frontend | GOCE-1b | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
+| **GOCE-R** | **Hecho (2026-12-28).** Últimos detalles de GOCE-1 antes de publicarlo: constancia fija desde el registro, fecha de pago editable, mensajes, etiquetas y una sola copia de la regla de qué baja. Ver «GOCE-R hecho» | backend y frontend | GOCE-1c | `planes-2026-12-28/restos/GOCE-1.md` |
 | GOCE-2 | **Pendiente (después de arrancar).** Correcciones, «Ya la firmó», reporte de saldos y avisos | backend y frontend | GOCE-1c | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
 | **QA-10** | **Hecho (2026-12-28).** Los siete fallos de lo visto en el navegador: constancia y recibo sin frases cortadas, constancia versión 4, planilla que de verdad pagó, pantalla del finiquito, avisos y campos de días. Ver «QA-10 hecho» | backend y frontend | GOCE-0 | `planes-2026-12-28/QA-10.md` |
 | **SUSP-1** | **Hecho (2026-12-28).** El asueto dentro de una suspensión no se paga y se avisa; el primer día de la incapacidad del IGSS se paga solo a jornal, hora, destajo y mixto. Ver «SUSP-1 hecho» | backend | GOCE-1b | `planes-2026-12-28/ASUETO-EN-SUSPENSION.md` |
@@ -17649,7 +17650,7 @@ por goce (período = sus días): una línea de vacaciones por tramo de diario, l
 (la fecha de la línea dice el mes), cuotas, aportes, provisiones y embargos; sin sueldo, ISR fijo, préstamos ni anticipos.
 La ordinaria y la complementaria saltan los días de un goce «planilla» o «ya pagado»: bajan el sueldo y los asuetos de esos
 días, el descanso que cae en el goce no se vuelve a pagar y la semana mixta promedia lo gozado. Se admiten las tres formas de
-pago. Migraciones `0196` a `0200`.
+pago. Migraciones `0196` a `0201`.
 
 **Decisiones.**
 
@@ -17733,7 +17734,7 @@ Dictamen del abogado y decisión del representante, en `planes-2026-12-28/ASUETO
 
 **Dónde está.** `dominio/calculo/incapacidad.ts` (qué cubre una suspensión y qué pasa con el asueto),
 `dominio/calculo/primer-dia.ts` (la línea y lo que acredita al séptimo), concepto de sistema
-`primer_dia_de_incapacidad`, ajuste `planilla.suspension.asueto_hasta_el_dia` y migración `0203` de Planilla.
+`primer_dia_de_incapacidad`, ajuste `planilla.suspension.asueto_hasta_el_dia` y migración `0207` de Planilla.
 
 **Decisiones de programación.**
 - El asueto suspendido no se paga, no acredita al séptimo, no gasta días de un permiso ni suma a la bonificación.
@@ -17747,6 +17748,9 @@ Dictamen del abogado y decisión del representante, en `planes-2026-12-28/ASUETO
   (`racha-del-igss.ts`, la misma regla en la planilla y en el finiquito); esos asuetos quedan dentro de la suspensión.
 - No se paga si otra planilla aprobada ya pagó el primer día de la misma racha, también en una fecha posterior (hasta 45
   días) porque el comienzo se anotó tarde. Que otra haya tomado sus días sin pagar ninguno no lo impide.
+- También cuenta como primer día pagado el asueto pagado dentro de la racha (la que empieza en asueto no lleva línea de
+  primer día): `septimo_y_asueto_ya_pagados` lo devuelve por su fecha, como `asueto_en_suspension`, aparte de la suma por
+  semana.
 - Si otra planilla pagó el primer día y esta trae trabajo o permiso de esa fecha, no se resta: se avisa para revisarlo.
 - El aviso del primer día (y del asueto pagado como tal) es «revisar»: la regla es de enfermedad; en maternidad y
   accidente se ajusta la línea a Q0.00. La complementaria acredita al séptimo un primer
@@ -17850,6 +17854,42 @@ corte (P-36); el promedio con un día de corte sigue repartiendo la semana por d
 - GOCE-2: «Ya la firmó», correcciones, reporte de saldos, avisos, `con_su_sueldo` contra la provisión.
 - **Al integrar:** una base de desarrollo que ya hubiera aplicado la `0193` de QA-10 se saltaría las migraciones de GOCE
   con fecha anterior: revisarla.
+
+### GOCE-R hecho (2026-12-28)
+
+Sale de `planes-2026-12-28/restos/GOCE-1.md`. Migraciones `0203` y `0204` de Planilla.
+
+**Decisiones.**
+
+- Al registrar el goce se guardan el puesto, el día de regreso y lo pendiente (`novedades.constancia_de_vacaciones`, sin
+  dinero). La constancia y sus reimpresiones dicen eso aunque después cambie el calendario o se registre otro goce, con o
+  sin planilla. El regreso es el que se mostró al registrar, así que respeta «El sábado no lo trabaja».
+- Ese interruptor se ofrece también cuando la cuenta lo haría regresar un sábado, no solo cuando le gasta uno.
+- La regla de qué baja con un goce quedó solo en `bajaConElGoce`: la base devuelve naturaleza y forma, y decide el dominio.
+- Una línea de la condición ajustada a mano por día, hora o unidad ya no cuenta como «días pagados» (era la del permiso con
+  goce de un jornalero). La cantidad fija de la condición ya la detiene el registro.
+- Los rechazos de la cuenta señalan su casilla (primer día, días, forma de pago u observaciones).
+- Los mensajes del goce que no se puede rebajar nombran la bonificación voluntaria; la salida es un concepto de monto fijo
+  del período, mover las fechas o, a sueldo fijo, «con su sueldo».
+- Una planilla de vacaciones en borrador deja cambiar la fecha de pago (`PUT /planilla/planillas/:id/fecha-de-pago`,
+  `planilla.planillas.crear`, auditado); el devengo y el mes del IGSS la siguen.
+- Los días se muestran con hasta dos decimales; el botón de la constancia dice de quién y de qué fechas; un recibo de
+  vacaciones sin goce avisa en vez de imprimir las de todos.
+- El recibo de vacaciones avisaba «se le paga cada mes» a cualquier trabajador manual, porque usaba la periodicidad mensual
+  fija: ahora usa la de su grupo, y el aviso se lee en palabras.
+
+**Pendientes.**
+
+- En un mixto con concepto por día sin cantidad fija, la línea que la ordinaria paga por los días se sigue tomando como de
+  cantidad fija: con la ordinaria aprobada responde `goce_en_dias_pagados` y debería admitirse.
+- La constancia no lleva DPI (mejora opcional del abogado) ni hay «Ya la firmó» (GOCE-2).
+- Por confirmar con el contador y el abogado laboral: que la bonificación voluntaria fija o por mes baje con el goce, y que
+  comisiones y bonificaciones fijas se sigan pagando completas.
+- Para el representante: un jornalero con cantidad fija, y un salario por mes en grupo semanal o catorcenal con el goce
+  sobre la semana partida, no se registran con pago aparte.
+- La boleta del sueldo fijo en Q0.00 no explica que la rebaja es por vacaciones.
+- Ninguna prueba cubre una bonificación voluntaria por fórmula o con cantidad fija.
+- GOCE-2: «Ya la firmó», correcciones, reporte de saldos, avisos y `con_su_sueldo` contra la provisión.
 
 ### QA-10 hecho (2026-12-28)
 

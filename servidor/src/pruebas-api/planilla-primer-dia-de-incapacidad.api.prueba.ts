@@ -157,6 +157,24 @@ describe('primer día de la incapacidad a jornal', () => {
     expect((await lineasDelPrimerDia(cuenta.empresaId)).map(({ fecha }) => fecha)).toEqual(['2026-03-03']);
   });
 
+  it('el comienzo anotado tarde no se paga si la racha empezó en un asueto ya pagado', async () => {
+    const otra = await armarEmpresa('Asueto primero', 'asuetoprimero');
+    const { cuenta, escenario } = otra;
+    // La semana del 30 de marzo: incapacidad desde el jueves santo, 2 de abril, que se paga como su primer día.
+    const ordinaria = await aprobarSemana(otra, 4, [incapacidad(escenario, '2026-04-02', '2')]);
+    const creada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${ordinaria}/complementaria`, {});
+    const ruta = `${RUTA_DE_PLANILLAS}/${creada.cuerpo.id}`;
+    const tarde = { novedades: [incapacidad(escenario, '2026-04-01', '1')] };
+    expect((await cuenta.propietario.post(`${ruta}/novedades`, tarde)).estado).toBe(201);
+
+    const calculada = await cuenta.propietario.post(`${ruta}/calcular`, {});
+
+    expect(calculada.cuerpo, JSON.stringify(calculada.cuerpo)).toMatchObject({
+      error: { codigo: 'planilla_sin_recibos' },
+    });
+    expect(await lineasDelPrimerDia(cuenta.empresaId)).toEqual([]);
+  });
+
   it('la migración siembra el concepto en una empresa que ya tenía los suyos, con `_2` si el código está ocupado', async () => {
     const { empresaId } = contabilidad.cuenta;
     await comoPropietario(
@@ -164,7 +182,7 @@ describe('primer día de la incapacidad a jornal', () => {
         where empresa_id = $1 and clave_de_sistema = 'primer_dia_de_incapacidad'`,
       [empresaId],
     );
-    const migracion = new URL('../modulos/planilla/migraciones/0203_susp1_primer_dia.sql', import.meta.url);
+    const migracion = new URL('../modulos/planilla/migraciones/0207_susp1_primer_dia.sql', import.meta.url);
     const [siembra] = (await readFile(migracion, 'utf8')).split('--> statement-breakpoint');
 
     await comoPropietario(siembra!, []);

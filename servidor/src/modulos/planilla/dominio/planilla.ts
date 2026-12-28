@@ -9,6 +9,7 @@ import {
   PlanillaNoCalculada,
   PlanillaNoEditable,
 } from './errores-de-planilla.js';
+import { primerDiaDelMes } from './periodos-de-planilla.js';
 import { ESTADO_INICIAL_DE_PLANILLA, validarDatosDePlanilla } from './validacion-de-planilla.js';
 
 export type PlanillaId = Identificador<'Planilla'>;
@@ -102,6 +103,20 @@ export class Planilla extends Entidad<PlanillaId> {
   /** Solo un borrador admite novedades y cambios de datos. @throws PlanillaNoEditable */
   exigirBorrador(): void {
     if (this.propiedades.estado !== 'borrador') throw new PlanillaNoEditable(this.propiedades.estado);
+  }
+
+  /**
+   * Solo la de vacaciones, en borrador: se paga antes de salir, así que devengo y mes del IGSS van con la fecha de pago.
+   * @throws PlanillaNoEditable o PlanillaInvalida.
+   */
+  cambiarFechaDePago(fechaDePago: string): void {
+    this.exigirBorrador();
+    if (this.propiedades.tipo !== 'vacaciones') {
+      throw new PlanillaInvalida('Solo se cambia la fecha de pago de una planilla de vacaciones.');
+    }
+    const mesDeSeguridadSocial = primerDiaDelMes(fechaDePago);
+    this.propiedades = { ...this.propiedades, fechaDePago, fechaDeDevengo: fechaDePago, mesDeSeguridadSocial };
+    validarDatosDePlanilla(this.propiedades);
   }
 
   /** Se calcula (o se recalcula) un borrador o una calculada. @throws PlanillaNoEditable */

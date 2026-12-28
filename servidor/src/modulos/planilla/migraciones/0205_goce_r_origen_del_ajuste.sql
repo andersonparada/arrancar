@@ -1,0 +1,2 @@
+ALTER TABLE "planilla"."lineas_de_recibo" ADD COLUMN "origen_antes_del_ajuste" text;--> statement-breakpoint
+ALTER TABLE "planilla"."lineas_de_recibo" ADD CONSTRAINT "lineas_de_recibo_origen_anterior_valido" CHECK ("planilla"."lineas_de_recibo"."origen_antes_del_ajuste" is null or ("planilla"."lineas_de_recibo"."origen" = 'ajuste_manual' and "planilla"."lineas_de_recibo"."origen_antes_del_ajuste" in ('condicion', 'novedad', 'descuento_programado', 'sistema', 'ajuste_manual')));

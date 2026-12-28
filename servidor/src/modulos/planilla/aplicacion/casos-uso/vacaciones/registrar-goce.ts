@@ -5,6 +5,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import { Novedad } from '../../../dominio/novedad.js';
 import { exigirGoceRegistrable } from '../../../dominio/vacaciones/reglas-del-goce.js';
 import type { GoceRegistradoDto, SolicitudDeGoce } from '../../dto/goce.dto.js';
+import type { LectorDeConstanciaDeVacaciones } from '../../lector-de-constancia-de-vacaciones.js';
 import type { GocePreparado, PreparadorDeGoce } from '../../preparador-de-goce.js';
 import type { ConsultasDeNovedades, RepositorioDeNovedades } from '../../puertos/puertos-de-novedades.js';
 import { RECURSO_DE_NOVEDADES } from '../novedades/dependencias-de-novedades.js';
@@ -16,6 +17,7 @@ export interface DependenciasDeRegistrarGoce {
   novedades: Pick<RepositorioDeNovedades, 'agregarVarias' | 'bloquearPersonas'>;
   consultas: Pick<ConsultasDeNovedades, 'obtener'>;
   preparador: Pick<PreparadorDeGoce, 'preparar'>;
+  constancia: Pick<LectorDeConstanciaDeVacaciones, 'congelar'>;
 }
 
 export class RegistrarGoce {
@@ -27,12 +29,13 @@ export class RegistrarGoce {
    *   GoceSinRebaja, GoceEnOrdinariaCalculada, GoceEnSueldoPagado o GoceEnDiasPagados.
    */
   ejecutar(operador: Operador, { solicitud, vista }: PeticionDeGoce): Promise<GoceRegistradoDto> {
-    const { unidadDeTrabajo, novedades, preparador } = this.dependencias;
+    const { unidadDeTrabajo, novedades, preparador, constancia } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await novedades.bloquearPersonas([solicitud.trabajadorId]);
       const preparado = await preparador.preparar(operador, solicitud);
       this.exigir(solicitud, preparado);
       const novedadId = await this.guardar(operador, { solicitud, preparado });
+      await constancia.congelar(operador, { novedadId, regreso: preparado.goce.regreso });
       return { ...segunLaVista(preparado, vista), novedadId };
     });
   }

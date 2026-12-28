@@ -34,10 +34,12 @@ function inicios(novedades: readonly NovedadDeCalculo[], racha: RachaDelIgss) {
 /**
  * ¿Otra planilla ya pagó el primer día de la racha que empieza en la fecha? Mira hasta donde siga, también después del
  * período: el comienzo anotado tarde no se paga de nuevo. Que otra planilla haya tomado sus días no basta: pudo no pagar
- * ninguno (la siguió como continuación) y nadie lo pagaría.
+ * ninguno (la siguió como continuación) y nadie lo pagaría. El asueto pagado dentro de la racha cuenta: cuando ella
+ * empieza en asueto, ese es su primer día y no lleva línea propia.
  */
 function rachaPagada(inicio: string, racha: RachaDelIgss, { entrada }: ContextoDeCalculo): boolean {
-  return racha.diasDesde(inicio).some((dia) => entrada.yaPagado.primerDia.has(dia));
+  const { primerDia, asuetosEnSuspension } = entrada.yaPagado;
+  return racha.diasDesde(inicio).some((dia) => primerDia.has(dia) || asuetosEnSuspension.has(dia));
 }
 
 const yaTienePago = (fecha: string, contexto: ContextoDeCalculo): boolean =>

@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { CambiarFechaDePago } from '../aplicacion/casos-uso/planillas/cambiar-fecha-de-pago.js';
 import type { CrearPlanilla } from '../aplicacion/casos-uso/planillas/crear-planilla.js';
 import type { CrearPlanillaDeFiniquito } from '../aplicacion/casos-uso/finiquito/crear-planilla-de-finiquito.js';
 import type { DescartarPlanilla } from '../aplicacion/casos-uso/planillas/descartar-planilla.js';
@@ -12,6 +13,7 @@ import { PERMISO_VER_MONTOS } from './puestos.controlador.js';
 import type {
   ConsultaDePlanillas,
   ConsultaDeSugerencia,
+  FechaDePagoSolicitada,
   ParamsPlanilla,
   PlanillaSolicitada,
 } from './planillas.esquemas-http.js';
@@ -23,6 +25,7 @@ export interface CasosDeUsoDePlanillas {
   crear: CrearPlanilla;
   crearFiniquito: CrearPlanillaDeFiniquito;
   descartar: DescartarPlanilla;
+  cambiarFechaDePago: CambiarFechaDePago;
 }
 
 /** Quién mira: si ve los montos de la planilla. */
@@ -68,6 +71,13 @@ export class PlanillasControlador {
     );
     return respuesta.status(201).send(planilla);
   };
+
+  cambiarFechaDePago = (solicitud: FastifyRequest<{ Params: ParamsPlanilla; Body: FechaDePagoSolicitada }>) =>
+    this.casosDeUso.cambiarFechaDePago.ejecutar(operadorDe(solicitud), {
+      planillaId: solicitud.params.planillaId,
+      fechaDePago: solicitud.body.fechaDePago,
+      vista: vistaDeMontosDe(solicitud),
+    });
 
   descartar = async (solicitud: FastifyRequest<{ Params: ParamsPlanilla }>, respuesta: FastifyReply) => {
     await this.casosDeUso.descartar.ejecutar(operadorDe(solicitud), solicitud.params.planillaId);

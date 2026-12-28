@@ -74,8 +74,11 @@ AS $$
    GROUP BY rc.trabajador_id, c.clave_de_sistema, l.semana_desde
    UNION ALL
   -- El primer día de incapacidad es de una fecha y de la persona, lo pagara el grupo que fuera: la tercera columna trae
-  -- la fecha.
-  SELECT rc.trabajador_id, c.clave_de_sistema, l.fecha, sum(l.monto), sum(l.cantidad)
+  -- la fecha. El asueto con fecha (solo se guarda dentro de una suspensión) pudo ser ese primer día: va con clave propia,
+  -- aparte de su suma por semana.
+  SELECT rc.trabajador_id,
+         CASE c.clave_de_sistema WHEN 'asueto_pagado' THEN 'asueto_en_suspension' ELSE c.clave_de_sistema END,
+         l.fecha, sum(l.monto), sum(l.cantidad)
     FROM planilla.lineas_de_recibo l
     JOIN planilla.recibos rc ON rc.id = l.recibo_id
     JOIN planilla.planillas p ON p.id = rc.planilla_id
@@ -85,7 +88,7 @@ AS $$
      AND rc.planilla_id <> septimo_y_asueto_ya_pagados.planilla
      AND rc.vigente
      AND p.estado IN ('aprobada', 'pagada')
-     AND c.clave_de_sistema = 'primer_dia_de_incapacidad'
+     AND (c.clave_de_sistema = 'primer_dia_de_incapacidad' OR (c.clave_de_sistema = 'asueto_pagado' AND l.monto > 0))
      AND l.fecha BETWEEN septimo_y_asueto_ya_pagados.desde - 6 AND septimo_y_asueto_ya_pagados.hasta
    GROUP BY rc.trabajador_id, c.clave_de_sistema, l.fecha;
 $$;--> statement-breakpoint

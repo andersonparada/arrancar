@@ -89,7 +89,7 @@ export class CalculadorDeVacaciones {
       const previos = recibos;
       const { persona, entrada, goce } = await this.preparar(operador, { planilla, registrado, previos });
       const recibo = calcularReciboDeVacaciones(entrada, goce);
-      const avisos = [...recibo.avisos, ...avisosDeLaFicha(persona, 'mensual')];
+      const avisos = [...recibo.avisos, ...avisosDeLaFicha(persona, entrada.periodicidad)];
       const periodo = { desde: registrado.primerDia, hasta: registrado.ultimoDia };
       recibos.push({ persona, recibo: { ...recibo, avisos }, periodo, novedadIds: [registrado.novedadId] });
     }

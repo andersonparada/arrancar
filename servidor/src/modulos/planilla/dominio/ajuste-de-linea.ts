@@ -194,6 +194,7 @@ function lineaAjustada(
     pendienteNoDescontado: 0,
     montoAjustado: actual.descuentoProgramadoId === null ? null : ajuste.monto,
     origen: 'ajuste_manual',
+    origenAntesDelAjuste: actual.origen === 'ajuste_manual' ? actual.origenAntesDelAjuste : actual.origen,
     motivoDeAjuste: motivo,
     repartoPorFuente: null,
     tiempoPerdido: tiempoPerdidoHasta(actual.tiempoPerdido, ajuste.monto),

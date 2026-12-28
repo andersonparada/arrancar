@@ -11,6 +11,7 @@ import type { PlanillasControlador } from './planillas.controlador.js';
 import {
   esquemaConsultaDePlanillas,
   esquemaConsultaDeSugerencia,
+  esquemaFechaDePago,
   esquemaParamsPlanilla,
   esquemaPlanilla,
 } from './planillas.esquemas-http.js';
@@ -53,6 +54,11 @@ function rutasDePlanillas(app: Aplicacion, controlador: PlanillasControlador) {
     schema: { tags: etiquetas, body: esquemaPlanilla },
     preHandler: proteger({ permiso: 'planilla.planillas.crear' }),
     handler: controlador.crearFiniquito,
+  });
+  app.put(`${RUTA}/:planillaId/fecha-de-pago`, {
+    schema: { ...conId, body: esquemaFechaDePago },
+    preHandler: proteger({ permiso: 'planilla.planillas.crear' }),
+    handler: controlador.cambiarFechaDePago,
   });
   app.delete(`${RUTA}/:planillaId`, {
     schema: conId,

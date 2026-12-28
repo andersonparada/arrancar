@@ -127,6 +127,21 @@ describe('la racha y lo que otras planillas ya hicieron (SUSP-1)', () => {
     expect(fechasDelPrimerDia(tarde(new Map()))).toEqual(['2026-03-03']);
   });
 
+  it.each([
+    { caso: 'el mismo período', fecha: '2026-03-04', desde: '2026-03-03', cantidad: '3' },
+    { caso: 'la semana siguiente', fecha: '2026-03-09', desde: '2026-03-07', cantidad: '2' },
+  ])('el comienzo anotado tarde no se paga si el asueto de $caso fue el primer día pagado', (datos) => {
+    const { fecha, desde, cantidad } = datos;
+    const entrada = complementaria({
+      novedades: [...diasDeJornal(1), suspension(desde, cantidad)],
+      asuetos: [asueto(fecha)],
+      yaPagado: { ...NADA_PAGADO, novedades: [suspension(fecha, '2')], asuetosEnSuspension: new Set([fecha]) },
+    });
+
+    expect(fechasDelPrimerDia(entrada)).toEqual([]);
+    expect(codigosDeAviso(reciboDe(entrada))).not.toContain('primer_dia_ya_pagado');
+  });
+
   it('avisa si trae trabajo de la fecha que otra planilla pagó como primer día', () => {
     const entrada = complementaria({
       novedades: diasDeJornal(1, '2026-03-03'),

@@ -1,6 +1,7 @@
 import type {
   DatosDelPdfDeVacaciones,
   GoceParaConstancia,
+  HojaDelGoce,
   ReciboDelGoce,
 } from '../dto/constancia-de-vacaciones.dto.js';
 
@@ -13,6 +14,8 @@ export interface ConsultasDeConstanciasDeVacaciones {
   /** Los recibos de goces de la planilla, por nombre de la persona. */
   recibosDeLaPlanilla(planillaId: string): Promise<ReciboDelGoce[]>;
   puesto(condicionId: string): Promise<string>;
+  /** Deja fijo en el goce lo que dirá su constancia. */
+  guardarHoja(novedadId: string, hoja: HojaDelGoce): Promise<void>;
 }
 
 export interface GeneradorDePdfDeConstanciaDeVacaciones {

@@ -31,6 +31,8 @@ export interface YaPagado {
   asueto: ReadonlyMap<string, number>;
   /** El primer día de incapacidad ya pagado (centavos), por fecha. */
   primerDia: ReadonlyMap<string, number>;
+  /** Las fechas de asueto pagado dentro de una suspensión: el que abrió una racha fue su primer día. */
+  asuetosEnSuspension: ReadonlySet<string>;
   /** Los complementos ya pagados, por fecha trabajada. */
   complementos: ReadonlyMap<string, ComplementoPagado>;
 }
@@ -40,6 +42,7 @@ export const NADA_PAGADO: YaPagado = {
   septimo: new Map(),
   asueto: new Map(),
   primerDia: new Map(),
+  asuetosEnSuspension: new Set(),
   complementos: new Map(),
 };
 

@@ -43,6 +43,10 @@ export const personasParaElegir = (personas: { id: string; nombre: string }[]): 
 export const sePuedeCalcular = ({ trabajadorId, primerDia, diasHabiles }: EdicionDeGoce): boolean =>
   Boolean(trabajadorId) && /^\d{4}-\d{2}-\d{2}$/.test(primerDia) && Number(diasHabiles) > 0;
 
+/** ¿La respuesta que llega es todavía de la persona y la fecha que están en pantalla, y los días siguen sin escribirse? */
+export const admiteLaPropuesta = (actual: EdicionDeGoce, pedido: EdicionDeGoce): boolean =>
+  !actual.diasEscritos && actual.trabajadorId === pedido.trabajadorId && actual.primerDia === pedido.primerDia;
+
 export function solicitudDeGoce(edicion: EdicionDeGoce): SolicitudDeGoce {
   return {
     trabajadorId: edicion.trabajadorId ?? '',
@@ -62,9 +66,15 @@ export function diasPropuestos(saldo: string | null): string {
 
 const esSabado = (fecha: string): boolean => new Date(`${fecha}T00:00:00Z`).getUTCDay() === SABADO;
 
-/** Se ofrece «El sábado no lo trabaja» si la cuenta le gastó un sábado, o si ya se marcó. */
-export const ofreceSabadoLibre = (edicion: EdicionDeGoce, goce: GoceCalculado | null): boolean =>
-  edicion.sabadoNoSeTrabaja || Boolean(goce?.dias.some((dia) => dia.tipo === 'habil' && esSabado(dia.fecha)));
+/**
+ * Se ofrece «El sábado no lo trabaja» si la cuenta le gastó un sábado o lo hace regresar un sábado (la constancia no puede
+ * decir que vuelve un día que no trabaja), o si ya se marcó.
+ */
+export function ofreceSabadoLibre(edicion: EdicionDeGoce, goce: GoceCalculado | null): boolean {
+  if (edicion.sabadoNoSeTrabaja) return true;
+  if (!goce) return false;
+  return esSabado(goce.regreso) || goce.dias.some((dia) => dia.tipo === 'habil' && esSabado(dia.fecha));
+}
 
 /** Cuándo el servidor exige escribir algo en las observaciones; vacío si son opcionales. */
 export function ayudaDeObservaciones(edicion: EdicionDeGoce, goce: GoceCalculado | null): string {

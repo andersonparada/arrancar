@@ -8,6 +8,12 @@
 > y mixto, una vez por racha, en línea propia, con el promedio de la semana anterior, el piso del mínimo configurado y su
 > bonificación. No cambia planillas aprobadas. Falta confirmar los Acuerdos 410 y 468 y la maternidad.
 
+## Casos raros anotados (sin corregir)
+
+- El asueto pagado dentro de una racha cuenta como su primer día ya pagado, aunque se haya pagado como día 2 o 3
+  (`asueto_hasta_el_dia` mayor que 1) sin que el día 1 tuviera línea (descanso o sin con qué calcularlo): un comienzo
+  anotado tarde tampoco se paga y no se avisa.
+
 ## Decisiones del representante
 
 1. **Asueto en los días 2 y 3 de espera: no se paga por omisión, y se avisa** («Asueto del 8-dic dentro de una

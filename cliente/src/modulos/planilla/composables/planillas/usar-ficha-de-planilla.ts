@@ -1,5 +1,6 @@
 import { computed, type ComputedRef } from 'vue';
 import { useRouter } from 'vue-router';
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
 import { apiNovedades } from '../../servicios/novedades.api';
@@ -18,7 +19,13 @@ import { usarAnulacionDeNovedad } from './usar-anulacion-de-novedad';
 import { usarCargaDeLaPlanilla } from './usar-carga-de-la-planilla';
 import { usarNombresDePlanilla } from './usar-nombres-de-planilla';
 import { detallesDelDescanso, trabajosEnDescanso } from './trabajo-en-descanso';
-import { detallesDeVacaciones, idDeLaConstancia } from './vacaciones-en-el-recibo';
+import {
+  detallesDeVacaciones,
+  etiquetasDeConstancia,
+  idDeLaConstancia,
+  SIN_GOCE_EN_EL_RECIBO,
+} from './vacaciones-en-el-recibo';
+import { usarFechaDePago } from './usar-fecha-de-pago';
 import { usarPagoDePrestacion } from '../novedades/usar-pago-de-prestacion';
 import { usarTrabajoEnDescanso } from '../novedades/usar-trabajo-en-descanso';
 import { seImprimenRecibosEnLaFicha } from '../reporte-de-planilla/edicion-de-reporte-de-planilla';
@@ -56,7 +63,10 @@ function usarLineasEnDescanso(datos: ReturnType<typeof usarDatosDeLaFicha>) {
     ...detallesDelDescanso(enDescanso.value),
     ...detallesDeVacaciones(datos.recibos.value, datos.novedades.value),
   }));
-  return { enDescanso, detalles };
+  const etiquetas = computed(() =>
+    etiquetasDeConstancia(datos.recibos.value, datos.novedades.value, datos.planilla.value?.tipo === 'vacaciones'),
+  );
+  return { enDescanso, detalles, etiquetas };
 }
 
 /** Solo un finiquito ya calculado y vigente tiene constancias de liquidación; una de vacaciones, las de vacaciones. */
@@ -148,9 +158,11 @@ function usarConstanciasDeLaFicha(
   datos: Datos,
   { planillaId, impresion }: { planillaId: string; impresion: ReturnType<typeof usarImpresionDePlanilla> },
 ) {
+  const avisos = usarAvisos();
   function imprimirConstancias(recibo?: Recibo) {
     const tipo = datos.planilla.value?.tipo;
     const id = idDeLaConstancia(tipo, recibo);
+    if (id === null) return avisos.error(SIN_GOCE_EN_EL_RECIBO);
     if (tipo !== 'vacaciones') return impresion.imprimirConstancias(planillaId, id);
     return impresion.imprimirVacaciones(planillaId, id);
   }
@@ -171,6 +183,7 @@ export function usarFichaDePlanilla(planillaId: string) {
       sugerenciaDeLaPlanilla(datos.planilla.value, datos.porRevisar.value, permisos.puedeAprobar),
     ),
     ...usarConstanciasDeLaFicha(datos, { planillaId, impresion }),
+    fechaDePago: usarFechaDePago(datos.planilla, carga.recargar),
     imprimirRecibos: () => impresion.imprimirRecibos(planillaId),
     irAPagar: () => router.push({ name: 'planilla.planillas.pagar', params: { planillaId } }),
     ...estadoDeLaCarga(carga),

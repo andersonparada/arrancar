@@ -12,6 +12,7 @@ import type { ConsultasDeConstanciasDeVacaciones } from '../aplicacion/puertos/p
 import { PreparadorDeGoce } from '../aplicacion/preparador-de-goce.js';
 import { ValoradorDelGoce } from '../aplicacion/valorador-del-goce.js';
 import { rutasDeVacaciones } from '../http/vacaciones.rutas.js';
+import { ConsultasDeConstanciasDeVacacionesDrizzle } from '../infraestructura/persistencia/consultas-de-constancias-de-vacaciones.drizzle.js';
 import { ConsultasDeGocesDrizzle } from '../infraestructura/persistencia/consultas-de-goces.drizzle.js';
 import { ConsultasDeNovedadesDrizzle } from '../infraestructura/persistencia/consultas-de-novedades.drizzle.js';
 import { DepartamentosDeLocalidadesDrizzle } from '../infraestructura/persistencia/departamentos-de-localidades.drizzle.js';
@@ -72,6 +73,7 @@ export function rutasDelGoceDeVacaciones() {
       unidadDeTrabajo,
       auditoria,
       preparador,
+      constancia: lectorDeConstanciaDeVacaciones(new ConsultasDeConstanciasDeVacacionesDrizzle()),
       novedades: new RepositorioDeNovedadesDrizzle(),
       consultas: new ConsultasDeNovedadesDrizzle(),
     }),

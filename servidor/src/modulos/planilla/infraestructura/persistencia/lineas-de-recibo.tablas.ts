@@ -4,11 +4,17 @@ import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
+import type { OrigenDeLinea } from '../../dominio/calculo/salida.js';
 import type { Naturaleza, TipoDeConcepto } from '../../dominio/naturalezas.js';
 import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
 import { esquemaPlanilla } from './esquema-planilla.tablas.js';
 import { llavesDeLineaDeRecibo } from './lineas-de-recibo.llaves.js';
-import { reglasDelComplemento, reglasDeLaPrestacion, reglasDeLaRetencion } from './lineas-de-recibo.restricciones.js';
+import {
+  reglasDelComplemento,
+  reglasDelOrigen,
+  reglasDeLaPrestacion,
+  reglasDeLaRetencion,
+} from './lineas-de-recibo.restricciones.js';
 import { parametrosLegales } from './parametros-legales.tablas.js';
 
 /** De qué fuente salió lo que retuvo un embargo del finiquito, en dinero como texto con dos decimales. */
@@ -18,11 +24,6 @@ export interface RepartoPorFuenteGuardado {
   aguinaldo: string;
   bono14: string;
 }
-
-const ORIGENES_DE_LINEA = ['condicion', 'novedad', 'descuento_programado', 'sistema', 'ajuste_manual'] as const;
-type OrigenDeLinea = (typeof ORIGENES_DE_LINEA)[number];
-
-const ORIGENES = sql.raw(ORIGENES_DE_LINEA.map((origen) => `'${origen}'`).join(', '));
 
 /**
  * Cada renglón del recibo (`docs/modulos/diseno-planilla.md` §5.16): el concepto con su naturaleza y afectaciones
@@ -53,6 +54,8 @@ export const lineasDeRecibo = esquemaPlanilla.table(
     base: numeric({ precision: 14, scale: 2 }),
     monto: numeric({ precision: 14, scale: 2 }).notNull(),
     origen: text().$type<OrigenDeLinea>().notNull(),
+    /** Solo en `ajuste_manual`: el origen que la línea tenía antes del primer ajuste. */
+    origenAntesDelAjuste: text().$type<OrigenDeLinea>(),
     novedadId: uuid(),
     /** El descuento programado que originó la línea (embargo, anticipo, préstamo…); con él se calcula el saldo. */
     descuentoProgramadoId: uuid(),
@@ -92,12 +95,8 @@ export const lineasDeRecibo = esquemaPlanilla.table(
       .on(t.novedadId)
       .where(sql`${t.novedadId} is not null`),
     index('lineas_de_recibo_concepto_idx').on(t.conceptoId),
-    check('lineas_de_recibo_origen_valido', sql`${t.origen} in (${ORIGENES})`),
     check('lineas_de_recibo_monto_no_negativo', sql`${t.monto} >= 0`),
-    check(
-      'lineas_de_recibo_ajuste_con_motivo',
-      sql`(${t.origen} = 'ajuste_manual') = (${t.motivoDeAjuste} is not null)`,
-    ),
+    ...reglasDelOrigen(t),
     ...reglasDeLaPrestacion(t),
     ...reglasDelComplemento(t),
     ...reglasDeLaRetencion(t),

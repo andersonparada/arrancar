@@ -9,8 +9,8 @@ const props = defineProps<{
   nombre?: string;
   personas?: OpcionDeRegistro[];
 }>();
-const { edicion, goce, registrado, calculando, fallo, errores, enviando, constancia, puedePagar, sinPropuesta } =
-  props.ventana;
+const { edicion, goce, registrado, calculando, fallo, errores, erroresDeLaCuenta } = props.ventana;
+const { enviando, constancia, puedePagar, sinPropuesta } = props.ventana;
 </script>
 
 <template>
@@ -22,7 +22,7 @@ const { edicion, goce, registrado, calculando, fallo, errores, enviando, constan
     :registrado="registrado"
     :calculando="calculando"
     :fallo="fallo"
-    :errores="errores"
+    :errores="{ ...erroresDeLaCuenta, ...errores }"
     :enviando="enviando"
     :imprimiendo="constancia.imprimiendo.value"
     :puede-pagar="puedePagar"

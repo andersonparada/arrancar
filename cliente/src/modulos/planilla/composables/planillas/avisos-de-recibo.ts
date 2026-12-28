@@ -102,6 +102,11 @@ const TEXTOS: Record<string, TextoDeAviso> = {
     texto: 'La empresa paga la diferencia de la cuota laboral del IGSS y no se le cobra después a la persona.',
     gravedad: 'revisar',
   },
+  periodo_de_pago_mayor_al_legal: {
+    texto:
+      'Es trabajo manual y se le paga cada mes: la ley (Código de Trabajo, art. 92) pide pagarle al menos cada quincena. Cambie su grupo de pago o, si su trabajo es intelectual o doméstico, la clase de trabajo del puesto.',
+    gravedad: 'revisar',
+  },
   jornalero_sin_dias: { texto: 'No devengó días: no tiene recibo.', gravedad: 'informativo' },
   ...TEXTOS_DE_FINIQUITO,
 };

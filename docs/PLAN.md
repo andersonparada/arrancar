@@ -8928,7 +8928,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   `docs/modulos/planes-2026-12-26/restos/RECORRIDO-FINCA-8.md`.
 - **2026-12-28 — SUSP-1 (asueto y primer día de la incapacidad).** El asueto dentro de una suspensión no se paga y se
   avisa; cada empresa puede pagarlo hasta el día 3 de la incapacidad del IGSS. El primer día se paga solo a jornal, hora,
-  destajo y mixto, en línea propia (migración `0203` de Planilla). Falta confirmar los Acuerdos 410 y 468 y la maternidad.
+  destajo y mixto, en línea propia (migración `0207` de Planilla). Falta confirmar los Acuerdos 410 y 468 y la maternidad.
   Detalle en `docs/modulos/diseno-planilla.md`, «SUSP-1 hecho».
 - **2026-12-28 — RECORRIDO-9 (recorrido 9 de la finca y barrido).** Lo pagado de más de aguinaldo o Bono 14 que el
   finiquito no descuenta se avisa con la cifra (a quien ve montos) y pide motivo; un pago de un período anterior al ingreso
@@ -8951,6 +8951,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   planilla rebajó, y el recibo que cruza el borde de la ventana se reparte entre sus días con salario (migración `0190` de
   Planilla). Pendiente antes del primer finiquito: la novedad de goce (B3), porque gozar vacaciones baja el promedio y los
   días se vuelven a pagar. Detalle en `docs/modulos/planes-2026-12-26/restos/ENERO-2027.md`.
+- **2026-12-28 — GOCE-R (últimos detalles del goce).** La constancia de vacaciones queda fija desde el registro (regreso,
+  puesto y pendientes) y no dice sábado a quien no lo trabaja; la fecha de pago de una planilla de vacaciones en borrador se
+  puede cambiar. Migraciones `0203` y `0204` de Planilla. Detalle en `docs/modulos/diseno-planilla.md`, «GOCE-R hecho».
 - **2026-12-28 — GOCE-1b (planilla de vacaciones).** Los goces se pagan en su propia planilla, antes de salir, y la
   ordinaria salta sus días sin perder ni repetir sueldo, séptimo ni asueto. Migraciones `0196` y `0197` de Planilla. Faltan
   las pantallas y la constancia. Detalle en `docs/modulos/diseno-planilla.md`, «GOCE-1b hecho».

@@ -21,7 +21,7 @@ export function sinErrorDe(errores: Record<string, string>, campo: string): Reco
 }
 
 /** Los errores repartidos por campo: los de validación, o el campo que señala un conflicto; `null` si no hay. */
-function erroresPorCampo(error: unknown): Record<string, string> | null {
+export function erroresPorCampo(error: unknown): Record<string, string> | null {
   if (!(error instanceof ErrorApi)) return null;
   if (error.erroresCampos.length > 0) {
     return Object.fromEntries(error.erroresCampos.map((e) => [e.campo, e.mensaje]));
