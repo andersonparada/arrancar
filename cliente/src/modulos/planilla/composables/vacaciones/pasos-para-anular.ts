@@ -8,7 +8,7 @@ export interface PasoEscrito {
   enlace: { texto: string; ruta: RouteLocationRaw } | null;
 }
 
-function nombreDe(planilla: NonNullable<PasoParaAnular['planilla']>): string {
+function nombreDe(planilla: PasoParaAnular['planilla']): string {
   const { numero, anio, tipo } = planilla;
   const cual = anio === null ? `número ${numero}` : numeroConAnio(numero, anio);
   const clase = tipo ? ` (${nombreDelTipoDePlanilla(tipo).toLowerCase()})` : '';
@@ -16,15 +16,17 @@ function nombreDe(planilla: NonNullable<PasoParaAnular['planilla']>): string {
 }
 
 const TEXTOS: Record<PasoParaAnular['accion'], (planilla: string) => string> = {
-  anular_finiquito: () => 'Anule el finiquito aprobado: ya restó estos días.',
   anular_pagos: (planilla) => `Anule los pagos de ${planilla}, en su pestaña «Pagos».`,
   anular_planilla: (planilla) => `Anule ${planilla} con el botón «Anular».`,
   volver_a_borrador: (planilla) => `En ${planilla}, use «Volver a borrador».`,
 };
 
+/** Del finiquito se dice por qué estorba: no es obvio que unas vacaciones dependan de él. */
+const porQue = ({ accion, planilla }: PasoParaAnular): string =>
+  accion === 'anular_planilla' && planilla.tipo === 'finiquito' ? ' Ya restó estos días.' : '';
+
 function enlaceDe({ accion, planilla }: PasoParaAnular): PasoEscrito['enlace'] {
-  if (accion === 'anular_finiquito') return { texto: 'Ir a las planillas', ruta: { name: 'planilla.planillas' } };
-  if (!planilla?.id) return null;
+  if (!planilla.id) return null;
   const pestana = accion === 'anular_pagos' ? { query: { pestana: 'pagos' } } : {};
   const ruta = { name: 'planilla.planillas.ficha', params: { planillaId: planilla.id }, ...pestana };
   return { texto: accion === 'anular_pagos' ? 'Abrir sus pagos' : 'Abrir la planilla', ruta };
@@ -33,7 +35,7 @@ function enlaceDe({ accion, planilla }: PasoParaAnular): PasoEscrito['enlace'] {
 /** Los pasos del servidor en palabras, con su enlace si quien mira puede abrir planillas; el último es anular. */
 export function pasosEscritos(pasos: PasoParaAnular[], puedeAbrir: boolean): PasoEscrito[] {
   const escritos = pasos.map((paso) => ({
-    texto: TEXTOS[paso.accion](paso.planilla ? nombreDe(paso.planilla) : ''),
+    texto: TEXTOS[paso.accion](nombreDe(paso.planilla)) + porQue(paso),
     enlace: puedeAbrir ? enlaceDe(paso) : null,
   }));
   return [...escritos, { texto: 'Vuelva aquí y use «Anular» en estas vacaciones.', enlace: null }];

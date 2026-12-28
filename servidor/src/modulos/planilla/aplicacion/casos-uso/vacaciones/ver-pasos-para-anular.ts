@@ -16,22 +16,10 @@ import type { ConsultasDeGoces } from '../../puertos/puertos-de-vacaciones.js';
 export interface DependenciasDeVerPasosParaAnular {
   unidadDeTrabajo: UnidadDeTrabajo;
   consultas: Pick<ConsultasDeNovedades, 'obtener'>;
-  goces: Pick<ConsultasDeGoces, 'finiquitado' | 'ordinarias' | 'queSalto'>;
+  goces: Pick<ConsultasDeGoces, 'finiquitos' | 'ordinarias' | 'queSaltaron'>;
   planillas: PlanillasDelGoce;
   prestaciones: Pick<PrestacionesDeLaPlanilla, 'yaRestadosPorOtras'>;
 }
-
-const APROBADAS: PlanillaQueEstorba['estado'][] = ['aprobada', 'pagada'];
-
-/** La planilla que no se alcanza a ver sale solo con su número. */
-const sinVerla = (numero: number, estado: PlanillaQueEstorba['estado']): PlanillaQueEstorba => ({
-  id: null,
-  numero,
-  anio: null,
-  tipo: null,
-  estado,
-  conPagos: false,
-});
 
 export class VerPasosParaAnularElGoce {
   constructor(private readonly dependencias: DependenciasDeVerPasosParaAnular) {}
@@ -46,24 +34,22 @@ export class VerPasosParaAnularElGoce {
       if (goce.motivoDeAusencia !== 'vacaciones' || goce.estado !== 'vigente') {
         throw new RecursoNoEncontrado('Las vacaciones');
       }
-      const suya = goce.planillaId ? await this.dependencias.planillas.porId(goce.planillaId) : null;
-      const [finiquitado, aprobadas, calculadas] = [
-        await this.dependencias.goces.finiquitado(goce.trabajadorId, goce.fecha),
-        await this.aprobadasAntes(goce, suya),
-        await this.calculadasSobre(goce),
-      ];
-      return { pasos: pasosParaAnular({ finiquitado, aprobadas, suya, calculadas }) };
+      const { goces, planillas } = this.dependencias;
+      const finiquitos = await planillas.citadas(await goces.finiquitos(goce.trabajadorId, goce.fecha));
+      const [suya = null] = await planillas.citadas(goce.planillaId ? [goce.planillaId] : []);
+      const aprobadas = await this.aprobadasAntes(goce, suya);
+      const calculadas = await this.calculadasSobre(goce);
+      return { pasos: pasosParaAnular({ finiquitos, aprobadas, suya, calculadas }) };
     });
   }
 
-  /** Las que restaron lo que paga la suya y la que no pagó los días del goce. */
+  /** Las que restaron lo que paga la suya y las que no pagaron los días del goce. */
   private async aprobadasAntes(goce: NovedadDto, suya: PlanillaQueEstorba | null): Promise<PlanillaQueEstorba[]> {
-    const { prestaciones, goces } = this.dependencias;
-    const restaron = suya?.id && suya.estado !== 'calculada' ? await prestaciones.yaRestadosPorOtras(suya.id) : [];
-    const numeros = restaron.map(({ numero }) => numero);
-    const saltada = goce.pagoDeVacaciones === 'con_su_sueldo' ? null : await goces.queSalto(goce.id);
-    if (saltada !== null) numeros.push(saltada);
-    return this.conNumero([...new Set(numeros)], goce.fecha, 'aprobada');
+    const { prestaciones, goces, planillas } = this.dependencias;
+    const tomo = goce.planillaId && suya && suya.estado !== 'calculada' ? goce.planillaId : null;
+    const restaron = tomo ? await prestaciones.yaRestadosPorOtras(tomo) : [];
+    const saltaron = goce.pagoDeVacaciones === 'con_su_sueldo' ? [] : await goces.queSaltaron(goce.id);
+    return planillas.citadas([...new Set([...restaron, ...saltaron].map(({ planillaId }) => planillaId))]);
   }
 
   private async calculadasSobre(goce: NovedadDto): Promise<PlanillaQueEstorba[]> {
@@ -71,16 +57,6 @@ export class VerPasosParaAnularElGoce {
     const rango = { desde: goce.fecha, hasta: sumarDias(goce.fecha, Number(goce.cantidad) - 1) };
     const ordinarias = await this.dependencias.goces.ordinarias(goce.trabajadorId, rango);
     const numeros = ordinarias.filter((o) => o.cubre && o.estado === 'calculada').map(({ numero }) => numero);
-    return this.conNumero(numeros, goce.fecha, 'calculada');
-  }
-
-  private async conNumero(numeros: number[], desde: string, estado: 'aprobada' | 'calculada') {
-    const estados = estado === 'aprobada' ? APROBADAS : [estado];
-    const halladas: PlanillaQueEstorba[] = [];
-    for (const numero of numeros) {
-      const hallada = await this.dependencias.planillas.porNumero(numero, desde, estados);
-      halladas.push(hallada ?? sinVerla(numero, estado));
-    }
-    return halladas;
+    return this.dependencias.planillas.calculadas(numeros, rango);
   }
 }

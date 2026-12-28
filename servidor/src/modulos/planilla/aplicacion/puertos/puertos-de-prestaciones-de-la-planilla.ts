@@ -22,6 +22,7 @@ export interface GocesRestados {
 
 /** Otra planilla aprobada después que ya restó un pago de la que se quiere anular. */
 export interface PagoYaRestado {
+  planillaId: string;
   numero: number;
   tipo: string;
   trabajadorId: string;

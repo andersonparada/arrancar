@@ -14,19 +14,25 @@ import { mapeadorDeNovedad } from './novedad.mapeador.js';
 import { novedades } from './novedades.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 
+/** El último día de una ausencia de varios días. */
+const ULTIMO_DIA = sql`${novedades.fecha} + greatest(ceil(${novedades.cantidad})::integer, 1) - 1`;
+
+const condicionesDe = (filtro: FiltroDeNovedades) => [
+  eq(novedades.estado, 'vigente'),
+  filtro.trabajadorId === undefined ? undefined : eq(novedades.trabajadorId, filtro.trabajadorId),
+  filtro.grupoDePagoId === undefined ? undefined : eq(novedades.grupoDePagoId, filtro.grupoDePagoId),
+  filtro.desde === undefined ? undefined : gte(novedades.fecha, filtro.desde),
+  filtro.hasta === undefined ? undefined : lte(novedades.fecha, filtro.hasta),
+  filtro.motivo === undefined ? undefined : eq(novedades.motivoDeAusencia, filtro.motivo),
+  filtro.terminaDesde === undefined ? undefined : sql`${ULTIMO_DIA} >= ${filtro.terminaDesde}::date`,
+];
+
 export class ConsultasDeNovedadesDrizzle implements ConsultasDeNovedades {
   async listar(filtro: FiltroDeNovedades): Promise<NovedadDto[]> {
-    const condicionesDelFiltro = [
-      eq(novedades.estado, 'vigente'),
-      filtro.trabajadorId === undefined ? undefined : eq(novedades.trabajadorId, filtro.trabajadorId),
-      filtro.grupoDePagoId === undefined ? undefined : eq(novedades.grupoDePagoId, filtro.grupoDePagoId),
-      filtro.desde === undefined ? undefined : gte(novedades.fecha, filtro.desde),
-      filtro.hasta === undefined ? undefined : lte(novedades.fecha, filtro.hasta),
-    ];
     const filas = await transaccionEnCurso()
       .select()
       .from(novedades)
-      .where(and(...condicionesDelFiltro))
+      .where(and(...condicionesDe(filtro)))
       .orderBy(asc(novedades.fecha), asc(novedades.creadoEn));
     return filas.map(mapeadorDeNovedad.aDto);
   }

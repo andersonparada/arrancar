@@ -1457,6 +1457,13 @@
       "when": 1798467165146,
       "tag": "0207_susp1_primer_dia",
       "breakpoints": true
+    },
+    {
+      "idx": 208,
+      "version": "7",
+      "when": 1798470556396,
+      "tag": "0208_vac2b_planillas_citadas",
+      "breakpoints": true
     }
   ]
 }

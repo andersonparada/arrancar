@@ -10,7 +10,7 @@ export class AnularNovedad {
     private readonly dependencias: Pick<
       DependenciasDeNovedades,
       'unidadDeTrabajo' | 'novedades' | 'consultas' | 'auditoria'
-    > & { goces: Pick<ConsultasDeGoces, 'ordinarias' | 'queSalto'> },
+    > & { goces: Pick<ConsultasDeGoces, 'ordinarias' | 'queSaltaron'> },
   ) {}
 
   /**
@@ -44,7 +44,7 @@ export class AnularNovedad {
     const ordinarias = await goces.ordinarias(trabajadorId, rango);
     const calculada = ordinarias.find(({ estado, cubre }) => cubre && estado === 'calculada');
     if (calculada) throw new GoceEnOrdinariaCalculada(calculada.numero);
-    const saltada = await goces.queSalto(novedad.id.valor);
-    if (saltada !== null) throw new GoceSaltadoEnPlanilla(saltada);
+    const [saltada] = await goces.queSaltaron(novedad.id.valor);
+    if (saltada) throw new GoceSaltadoEnPlanilla(saltada.numero);
   }
 }

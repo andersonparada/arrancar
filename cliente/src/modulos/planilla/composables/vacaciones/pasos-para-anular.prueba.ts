@@ -23,6 +23,15 @@ describe('los pasos para anular unas vacaciones', () => {
     expect(escritos[2]!.enlace).toBeNull();
   });
 
+  it('el finiquito se nombra como una planilla más y dice por qué estorba', () => {
+    const finiquito = { id: 'f', numero: 7, anio: 2027, tipo: 'finiquito' as const };
+
+    const [paso] = pasosEscritos([{ accion: 'anular_planilla', planilla: finiquito }], true);
+
+    expect(paso!.texto).toBe('Anule la planilla 7-2027 (finiquito) con el botón «Anular». Ya restó estos días.');
+    expect(paso!.enlace?.ruta).toMatchObject({ params: { planillaId: 'f' } });
+  });
+
   it('sin permiso de ver planillas no ofrece enlaces', () => {
     expect(pasosEscritos(pasos, false).every((p) => p.enlace === null)).toBe(true);
   });

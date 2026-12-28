@@ -3,14 +3,9 @@ import type { Novedad } from '../../servicios/novedades.api';
 import type { Planilla, Recibo } from '../../servicios/planillas.api';
 import { ultimoDiaDelGoce } from '../vacaciones/goces-de-la-persona';
 
-/** Un goce dura mucho menos: hasta aquí atrás puede haber empezado uno que llega al período. */
-const DIAS_HACIA_ATRAS = 100;
-
-/** Lo que se le pide al servidor para encontrar los goces que tocan el período. */
+/** Lo que se le pide al servidor: solo los goces que tocan el período, empiecen cuando empiecen. */
 export function filtroDeGoces({ grupoDePagoId, desde, hasta }: Planilla) {
-  const antes = new Date(`${desde}T00:00:00Z`);
-  antes.setUTCDate(antes.getUTCDate() - DIAS_HACIA_ATRAS);
-  return { grupoDePagoId, desde: antes.toISOString().slice(0, 10), hasta };
+  return { grupoDePagoId, motivo: 'vacaciones' as const, terminaDesde: desde, hasta };
 }
 
 export interface PersonaDeVacaciones {

@@ -1,7 +1,7 @@
 import type { TipoDePlanilla } from '../datos-de-planilla.js';
 
 /** Lo que hay que deshacer, en su orden, antes de poder anular un goce. */
-export type AccionParaAnular = 'anular_finiquito' | 'anular_pagos' | 'anular_planilla' | 'volver_a_borrador';
+export type AccionParaAnular = 'anular_pagos' | 'anular_planilla' | 'volver_a_borrador';
 
 export interface PlanillaQueEstorba {
   /** `null` si quien pregunta no ve la planilla por su alcance. */
@@ -15,12 +15,12 @@ export interface PlanillaQueEstorba {
 
 export interface PasoParaAnular {
   accion: AccionParaAnular;
-  planilla: Pick<PlanillaQueEstorba, 'id' | 'numero' | 'anio' | 'tipo'> | null;
+  planilla: Pick<PlanillaQueEstorba, 'id' | 'numero' | 'anio' | 'tipo'>;
 }
 
 export interface LoQueUsaElGoce {
-  /** Un finiquito aprobado o pagado ya restó estos días. */
-  finiquitado: boolean;
+  /** Los finiquitos aprobados o pagados que ya restaron estos días: van de primero. */
+  finiquitos: readonly PlanillaQueEstorba[];
   /** Aprobadas que van antes que la suya: restaron lo que ella paga o no pagaron los días del goce. */
   aprobadas: readonly PlanillaQueEstorba[];
   /** La planilla de vacaciones que tomó el goce. */
@@ -36,12 +36,11 @@ function pasosDe({ id, numero, anio, tipo, estado, conPagos }: PlanillaQueEstorb
   return [...pagos, { accion: 'anular_planilla', planilla }];
 }
 
-const claveDe = ({ numero, id }: PlanillaQueEstorba): string => id ?? String(numero);
+const claveDe = ({ numero, anio }: PlanillaQueEstorba): string => `${anio}-${numero}`;
 
 /** Vacía si el goce se puede anular ya. Cada planilla sale una sola vez, en el primer lugar que le toca. */
-export function pasosParaAnular({ finiquitado, aprobadas, suya, calculadas }: LoQueUsaElGoce): PasoParaAnular[] {
-  const planillas = [...aprobadas, ...(suya ? [suya] : []), ...calculadas];
+export function pasosParaAnular({ finiquitos, aprobadas, suya, calculadas }: LoQueUsaElGoce): PasoParaAnular[] {
+  const planillas = [...finiquitos, ...aprobadas, ...(suya ? [suya] : []), ...calculadas];
   const unicas = new Map(planillas.map((planilla) => [claveDe(planilla), planilla]));
-  const delFiniquito: PasoParaAnular[] = finiquitado ? [{ accion: 'anular_finiquito', planilla: null }] : [];
-  return [...delFiniquito, ...[...unicas.values()].flatMap(pasosDe)];
+  return [...unicas.values()].flatMap(pasosDe);
 }

@@ -45,7 +45,12 @@ describe('quién falta en la planilla por vacaciones', () => {
     expect(estaran.map((p) => p.trabajadorId)).toEqual(['hugo', 'rosa']);
   });
 
-  it('busca goces que empezaron antes del período', () => {
-    expect(filtroDeGoces(planilla)).toEqual({ grupoDePagoId: 'g', desde: '2026-10-03', hasta: '2027-01-17' });
+  it('pide solo los goces que tocan el período, aunque hayan empezado antes', () => {
+    expect(filtroDeGoces(planilla)).toEqual({
+      grupoDePagoId: 'g',
+      motivo: 'vacaciones',
+      terminaDesde: '2027-01-11',
+      hasta: '2027-01-17',
+    });
   });
 });
