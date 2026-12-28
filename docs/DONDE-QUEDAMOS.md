@@ -21,8 +21,8 @@ decisiones e investigación con Opus).
 - **Unido también:** GAN-LABOR («Con los animales»; dictámenes de contador, ganadero y abogado en `planes-2026-12-26/finca-ganado/`), el
   precio escrito al vender (Ventas `0048`), DETALLES-10 (Ganadería `0034`) y GAN-H1-H2, huevos en el servidor (`0035` y `0036`).
 - **Unido también:** ALTA-GANADO, los huecos del alta del hato (sin migración).
-- **En marcha:** suite s71 en `integracion`; el recorrido en celular del precio al vender (`t_recorrido7`, puertos 3196 y 5196) y PL-20a
-  (`bono-14-a.js`, `t_pl20a`). **PL-20 aprobado:** `planes-2026-12-26/PL-20/decision.md`. Lo que salga del recorrido va en la suite siguiente.
+- **En marcha:** suite s71 en `integracion`; PRECIO-VENTA-2 (`precio-al-vender-2.js`, `t_precio2`; su recorrido ya está unido) y PL-20a
+  (`bono-14-a.js`, `t_pl20a`). **PL-20 aprobado:** `planes-2026-12-26/PL-20/decision.md`.
 - **Después:** publicar s71; PL-20b (antes, el contador confirma el período en los movimientos), camadas (C), H3 a H6 y diseño de GA-2.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) antes de mostrarla.

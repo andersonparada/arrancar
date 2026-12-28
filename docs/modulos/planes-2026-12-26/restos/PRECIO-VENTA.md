@@ -9,3 +9,12 @@
 - `preciosConIva` solo se prueba como sí o no, sin un caso por régimen.
 - No existe el paso de una venta sin factura a factura; la unidad de medida no se copia a la línea; la devolución no dice que el precio
   fue escrito.
+
+## Del recorrido en celular (2026-12-27)
+
+En PRECIO-VENTA-2: producto sin precio normal, venta de animales sin existencia, y venta doble al cambiar algo después de perder la señal.
+
+- Con una devolución parcial, el reporte cuenta el alza completa. El Excel dice «volvio». El rechazo por pasar del máximo no dice qué
+  producto ni cuál es el mínimo.
+- Sin probar: lote vencido y menú con precio escrito en pantalla, venta mixta, arqueo del turno, IVA separado en la partida, impresión de
+  80 mm.
