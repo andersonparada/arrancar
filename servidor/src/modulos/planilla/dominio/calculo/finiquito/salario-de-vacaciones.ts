@@ -4,7 +4,7 @@ import { diasDelRango, mesesDelRango, sumarMeses } from './fechas.js';
 import { sumaEnLaVentana } from './promedios.js';
 import { salarioOrdinarioMensual } from './salario-ordinario-mensual.js';
 import { saldoQueCubre, sumaDelSaldoEnLaVentana } from './saldo-inicial.js';
-import { suspensionDelTramo } from './suspension-del-periodo.js';
+import { suspendidasDe, suspensionDelTramo } from './suspension-del-periodo.js';
 import type { EntradaDeFiniquito } from './tipos.js';
 
 /** En la liquidación el mes siempre vale 30 días, sin importar `dias_por_mes` (práctica del MINTRAB; §26.6). */
@@ -35,6 +35,10 @@ interface BaseEnLaVentana {
   base: 'baseVacaciones' | 'extraordinario';
 }
 
+/** Los recibos de la cadena en la ventana, repartidos entre sus días con salario. */
+const sumaDeRecibos = (entrada: EntradaDeFiniquito, datos: BaseEnLaVentana): Fraccion =>
+  sumaEnLaVentana(entrada.historial, { ...datos, cadena: entrada.cadena, suspendidas: suspendidasDe(entrada) });
+
 /** Con todo el tramo suspendido no hay qué promediar: vale el último salario ordinario por los meses que ocupa el tramo. */
 function salarioDelTramo(entrada: EntradaDeFiniquito, { ventana, base }: BaseEnLaVentana): Fraccion {
   if (base === 'extraordinario') return CERO;
@@ -51,7 +55,7 @@ function sumaDeLosRecibos(entrada: EntradaDeFiniquito, datos: BaseEnLaVentana): 
   const tramo = ventanaDeLosRecibos(entrada, datos.ventana);
   const { dias, suspendidos } = suspensionDelTramo(entrada, tramo);
   if (suspendidos > 0 && suspendidos >= dias) return salarioDelTramo(entrada, datos);
-  const suma = sumaEnLaVentana(entrada.historial, { ventana: tramo, base: datos.base, cadena: entrada.cadena });
+  const suma = sumaDeRecibos(entrada, { ventana: tramo, base: datos.base });
   return suspendidos === 0 ? suma : por(suma, fraccion(dias, dias - suspendidos));
 }
 
@@ -66,11 +70,7 @@ const sumaDelSaldo = (entrada: EntradaDeFiniquito, ventana: Periodo): Fraccion =
 
 /** Lo devengado en la ventana, sin corregir: lo que la foto del cómputo guarda como base. */
 export function devengadoEnLaVentana(entrada: EntradaDeFiniquito, ventana: Periodo): Fraccion {
-  const recibos = sumaEnLaVentana(entrada.historial, {
-    ventana: ventanaDeLosRecibos(entrada, ventana),
-    base: 'baseVacaciones',
-    cadena: entrada.cadena,
-  });
+  const recibos = sumaDeRecibos(entrada, { ventana: ventanaDeLosRecibos(entrada, ventana), base: 'baseVacaciones' });
   return sumar(recibos, sumaDelSaldo(entrada, ventana));
 }
 

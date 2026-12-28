@@ -159,3 +159,107 @@ describe('suspensión con sueldo fijo y lo que no se corrige', () => {
     expect(vacaciones(entrada).parametros).not.toHaveProperty('diasSuspendidos');
   });
 });
+
+/** Sueldo de Q3,600 al mes y una relación de un año: diario correcto, Q120.00. */
+const conSueldoFijo = (cambios: Partial<EntradaDeFiniquito>): EntradaDeFiniquito =>
+  entradaDeVacaciones({ antiguedadDesde: '2026-07-01', salarioMensualVigente: 360_000, ...cambios });
+
+const delIgss = (fecha: string) => ({ ...suspendido(fecha), igss: true });
+
+/** Los recibos como los deja el motor de sueldo: solo se rebaja lo que la planilla rebaja. */
+const tresMeses = (abril: number) => [
+  recibo('2027-04-01', '2027-04-30', abril),
+  recibo('2027-05-01', '2027-05-31', 360_000),
+  recibo('2027-06-01', '2027-06-30', 360_000),
+];
+
+describe('sueldo fijo: solo se compensa lo que la planilla rebajó', () => {
+  it('el primer día de una incapacidad del IGSS lo pagó el patrono', () => {
+    const entrada = conSueldoFijo({ historial: tresMeses(360_000), anotaciones: [delIgss('2027-04-05')] });
+
+    expect(vacaciones(entrada).salarioUsado).toBe(12_000);
+    expect(vacaciones(entrada).parametros).not.toHaveProperty('diasSuspendidos');
+  });
+
+  it('cuatro incapacidades de un día, ninguna rebajada', () => {
+    const fechas = ['2027-04-05', '2027-04-19', '2027-05-03', '2027-05-17'];
+    const entrada = conSueldoFijo({ historial: tresMeses(360_000), anotaciones: fechas.map(delIgss) });
+
+    expect(vacaciones(entrada).salarioUsado).toBe(12_000);
+  });
+
+  it('seis días rebajados de lunes a sábado: el domingo lo paga el sueldo', () => {
+    const entrada = conSueldoFijo({
+      historial: tresMeses(288_000),
+      anotaciones: [suspendido('2027-04-05', '6')],
+    });
+
+    expect(vacaciones(entrada).salarioUsado).toBe(12_000);
+    expect(vacaciones(entrada).parametros).toMatchObject({ diasSuspendidos: 6 });
+  });
+
+  it('el sueldo por semana no tiene salario mensual y se cuenta igual', () => {
+    const entrada = conSueldoFijo({
+      salarioMensualVigente: null,
+      salariosPorFecha: [{ desde: '2026-07-01', salarioMensual: null, conSueldo: true }],
+      historial: tresMeses(360_000),
+      anotaciones: [delIgss('2027-04-05')],
+    });
+
+    expect(vacaciones(entrada).parametros).not.toHaveProperty('diasSuspendidos');
+  });
+
+  it('a jornal el primer día de la incapacidad y el descanso no se pagan: sí se compensan', () => {
+    const entrada = entradaDeVacaciones({ anotaciones: [delIgss('2027-05-03')] });
+
+    expect(vacaciones(entrada).parametros).toMatchObject({ diasSuspendidos: 2 });
+  });
+});
+
+describe('la suspensión en el borde de la ventana: el recibo se reparte entre sus días con salario', () => {
+  /** Fin el 15 de julio: la ventana empieza el 16 de abril y parte el recibo de abril. */
+  const alBorde = (abril: number, desde: string, cambios: Partial<EntradaDeFiniquito> = {}) =>
+    conSueldoFijo({
+      fechaDeFin: '2027-07-15',
+      antiguedadDesde: '2026-07-16',
+      historial: [
+        recibo('2027-04-01', '2027-04-30', abril),
+        recibo('2027-05-01', '2027-05-31', 360_000),
+        recibo('2027-06-01', '2027-06-30', 360_000),
+        recibo('2027-07-01', '2027-07-15', 180_000),
+      ],
+      anotaciones: [suspendido(desde, '15')],
+      ...cambios,
+    });
+
+  it('suspendido del 16 al 30 de abril: nada del recibo de abril es de la ventana', () => {
+    const computo = vacaciones(alBorde(180_000, '2027-04-16'));
+
+    expect(computo).toMatchObject({ salarioUsado: 12_000, baseDeLaVentana: 900_000 });
+    expect(computo.salarioAlternativo).toBe(11_974);
+    expect(computo.parametros).toMatchObject({ diasSuspendidos: 15, diasDeLaVentana: 91 });
+  });
+
+  it('suspendido del 1 al 15 de abril: todo el recibo de abril es de la ventana', () => {
+    const computo = vacaciones(alBorde(180_000, '2027-04-01'));
+
+    expect(computo.baseDeLaVentana).toBe(1_080_000);
+    expect(computo.parametros).not.toHaveProperty('diasSuspendidos');
+  });
+
+  it('de un recibo de dos relaciones, los días suspendidos de una no pesan', () => {
+    const tramosCubiertos = [
+      { relacionId: 'vieja', desde: '2027-06-28', hasta: '2027-06-29' },
+      { relacionId: 'nueva', desde: '2027-06-30', hasta: '2027-07-04' },
+    ];
+    const entrada = entradaDeVacaciones({
+      antiguedadDesde: '2027-06-30',
+      fechaDeFin: '2027-07-04',
+      cadena: [{ relacionId: 'nueva', desde: '2027-06-30', hasta: '2027-07-04' }],
+      historial: [{ ...recibo('2027-06-28', '2027-07-04', 60_000), relacionId: 'nueva', tramosCubiertos }],
+      anotaciones: [suspendido('2027-06-28', '2')],
+    });
+
+    expect(vacaciones(entrada).baseDeLaVentana).toBe(60_000);
+  });
+});

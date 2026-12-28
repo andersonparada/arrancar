@@ -1,5 +1,5 @@
 import type { Periodo } from '../../periodos-de-planilla.js';
-import { CERO, fraccion, por, sumar, type Fraccion } from '../fraccion.js';
+import { CERO, entre, esCero, fraccion, por, sumar, type Fraccion } from '../fraccion.js';
 import { diasDelRango, interseccion } from './fechas.js';
 import type { EntradaDeFiniquito, ReciboHistorico, RelacionEnCadena, TramoDeRelacion } from './tipos.js';
 
@@ -24,9 +24,10 @@ export interface TramoGanado extends Periodo {
   peso: number;
 }
 
-/** Lo que un recibo ganó: los tramos de la cadena de antigüedad y cuántos días pesa el recibo en total. */
+/** Lo que un recibo ganó: los tramos de la cadena de antigüedad, los demás y cuántos días pesa el recibo en total. */
 export interface DiasGanados {
   deLaCadena: TramoGanado[];
+  deOtras: TramoGanado[];
   total: number;
 }
 
@@ -47,34 +48,66 @@ export function diasGanados(recibo: ReciboHistorico, cadena: readonly RelacionEn
   const tramos =
     recibo.tramosCubiertos ??
     (relacionId === undefined ? [] : [{ relacionId, ...diasDeSuRelacion({ relacionId, desde, hasta }, cadena) }]);
-  if (tramos.length === 0)
-    return { deLaCadena: [{ desde, hasta, peso: diasDelRango(recibo) }], total: diasDelRango(recibo) };
+  if (tramos.length === 0) {
+    const peso = diasDelRango(recibo);
+    return { deLaCadena: [{ desde, hasta, peso }], deOtras: [], total: peso };
+  }
   const suyas = new Set(cadena.map((relacion) => relacion.relacionId));
-  const deLaCadena = tramos.filter((tramo) => suyas.size === 0 || suyas.has(tramo.relacionId));
+  const esSuyo = (tramo: TramoDeRelacion): boolean => suyas.size === 0 || suyas.has(tramo.relacionId);
+  const ganados = (lista: readonly TramoDeRelacion[]) => lista.map((tramo) => ganado(tramo, cadena));
   return {
-    deLaCadena: deLaCadena.map((tramo) => ganado(tramo, cadena)),
+    deLaCadena: ganados(tramos.filter(esSuyo)),
+    deOtras: ganados(tramos.filter((tramo) => !esSuyo(tramo))),
     total: tramos.reduce((dias, tramo) => dias + diasDelRango(tramo), 0),
   };
 }
 
-/** Qué parte del recibo cae en la ventana: el peso de cada tramo, según cuántos de sus días están dentro. */
-const parteEnLaVentana = ({ deLaCadena, total }: DiasGanados, ventana: Periodo): Fraccion =>
-  deLaCadena.reduce((parte, tramo) => {
-    const comun = interseccion(tramo, ventana);
-    if (comun === null) return parte;
-    return sumar(parte, fraccion(tramo.peso * diasDelRango(comun), total * diasDelRango(tramo)));
+/** Cuántos días de un rango tienen salario: los suyos sin los suspendidos. */
+const diasConSalario = (rango: Periodo, suspendidas: ReadonlySet<string>): number =>
+  diasDelRango(rango) - [...suspendidas].filter((fecha) => rango.desde <= fecha && fecha <= rango.hasta).length;
+
+/** Lo que pesan unos tramos: cada uno según cuántos de sus días con salario caen en el rango (sin rango, todos). */
+const pesoDe = (
+  tramos: readonly TramoGanado[],
+  { rango, suspendidas }: { rango?: Periodo; suspendidas: ReadonlySet<string> },
+): Fraccion =>
+  tramos.reduce((suma, tramo) => {
+    const comun = rango === undefined ? tramo : interseccion(tramo, rango);
+    if (comun === null) return suma;
+    return sumar(suma, fraccion(tramo.peso * diasConSalario(comun, suspendidas), diasDelRango(tramo)));
   }, CERO);
 
 /**
+ * Qué parte del recibo cae en la ventana: se reparte entre sus días con salario, así los suspendidos no se llevan nada.
+ * Si todos sus días están suspendidos y aun así pagó algo, se reparte entre todos.
+ */
+function parteEnLaVentana(
+  dias: DiasGanados,
+  { ventana, suspendidas }: { ventana: Periodo; suspendidas: ReadonlySet<string> },
+): Fraccion {
+  const total = pesoDe([...dias.deLaCadena, ...dias.deOtras], { suspendidas });
+  if (esCero(total))
+    return entre(pesoDe(dias.deLaCadena, { rango: ventana, suspendidas: new Set() }), fraccion(dias.total));
+  return entre(pesoDe(dias.deLaCadena, { rango: ventana, suspendidas }), total);
+}
+
+/**
  * La suma de una base de los recibos dentro de la ventana. Un recibo que cruza el borde de la ventana entra
- * **prorrateado por días calendario** de la relación (P-36); nada se redondea: la fracción llega exacta al cálculo.
+ * **prorrateado por sus días con salario** de la relación (P-36; los suspendidos no ganaron nada); nada se redondea: la
+ * fracción llega exacta al cálculo.
  */
 export function sumaEnLaVentana(
   historial: readonly ReciboHistorico[],
-  datos: { ventana: Periodo; base: BaseDelHistorial; cadena?: readonly RelacionEnCadena[] | undefined },
+  datos: {
+    ventana: Periodo;
+    base: BaseDelHistorial;
+    cadena?: readonly RelacionEnCadena[] | undefined;
+    suspendidas?: ReadonlySet<string> | undefined;
+  },
 ): Fraccion {
+  const { ventana, suspendidas = new Set<string>() } = datos;
   return historial.reduce((suma, recibo) => {
-    const parte = parteEnLaVentana(diasGanados(recibo, datos.cadena), datos.ventana);
+    const parte = parteEnLaVentana(diasGanados(recibo, datos.cadena), { ventana, suspendidas });
     return sumar(suma, por(fraccion(valorDe(recibo, datos.base)), parte));
   }, CERO);
 }

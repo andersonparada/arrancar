@@ -94,16 +94,24 @@ Dictamen del abogado laboral: los días suspendidos no deben bajar el salario di
 - Con saldo inicial, el factor va solo sobre los recibos posteriores al corte. Si ese tramo quedó todo suspendido, vale en
   él el salario ordinario. El promedio declarado no se toca.
 - Se corrige también a sueldo fijo, en el promedio (con «el mayor» y con `promedio_para_todos`) y en lo extraordinario.
+- **A sueldo fijo S es solo lo que la planilla rebajó** (corregido en la revisión): sin el primer día de cada incapacidad del
+  IGSS, que lo paga el patrono, y sin el descanso, salvo que se haya anotado. Antes, un día de IGSS en lunes subía el diario de
+  Q120.00 a Q122.67, y cuatro de un día a Q131.43. Vale también para aguinaldo y Bono 14 de quien cobra sueldo por semana.
+- **El recibo que cruza el borde de la ventana se reparte entre sus días con salario**, con el mismo conjunto de fechas que S
+  (corregido en la revisión). Antes, sueldo de Q3,600 mensual y suspensión del 16 al 30 de abril daba Q133.47; ahora Q120.00.
+  Vale también para los recibos de dos relaciones y para el borde de los períodos de aguinaldo y Bono 14.
 - Las faltas y los permisos sin goce no se corrigen. Los días de derecho no cambian.
 
 **Foto, constancia y pantalla.** El cómputo de vacaciones guarda `diasSuspendidos` y `diasDeLaVentana`; el visible lleva
 `diasSuspendidos` y `diasDelPromedio`. La pantalla pone la fila «Días suspendidos» con una frase, y la constancia la
 cuenta. Aguinaldo y Bono 14 no la mostraban todavía (quedaba para PL-20c): se muestra igual en las tres. El texto de la
-constancia pasa a la **versión 3**; lo emitido con la 1 o la 2 se reimprime igual. Sin migraciones, permisos ni rutas.
+constancia pasa a la **versión 3**; lo emitido con la 1 o la 2 se reimprime igual. Sin permisos ni rutas.
 
 **Lo aprobado no cambia.** Un finiquito en borrador toma la regla al volver a calcularlo.
 
-## Por revisar: gozar vacaciones dentro de la ventana baja el promedio (confirmado, NO corregido)
+**Migración `0190`.** `planilla.ausencias_para_finiquito` devuelve además cuál suspensión es del IGSS.
+
+## Pendiente antes del primer finiquito: gozar vacaciones dentro de la ventana (confirmado, NO corregido)
 
 El pago de las vacaciones gozadas no entra en la base de vacaciones (`vacaciones_gozadas`, `afectaVacaciones: false`) y
 los días del goce siguen contando en la ventana. Reproducido con la planilla real, con una prueba temporal: dos semanas
@@ -115,12 +123,16 @@ del 2 al 13 de marzo de 2026, con Q1,750 cada una.
 | Gozada (novedad de monto de Q1,750 en «Vacaciones gozadas») | Q1,750.00 | Q145.83 | Q71.92 |
 
 Con las cifras del dictamen (trece semanas a Q896, dos de ellas gozadas) la misma regla daría Q109.51 en vez de Q129.42:
-Q298.67 menos en 15 días (cuenta a mano, no reproducida). El aguinaldo y el Bono 14 sí incluyen ese pago. Lo decide el
-abogado: sumar el pago a la base, o sacar los días gozados de la ventana como los suspendidos.
+Q298.67 menos en 15 días (cuenta a mano, no reproducida). El aguinaldo y el Bono 14 sí incluyen ese pago.
 
 En la misma prueba, la novedad de monto no admite cantidad («Un monto único no lleva cantidad») y los días gozados
-quedaron en 0.00, así que no se restaron del derecho. No revisé otras vías para anotarlos; la novedad de goce (B3) sigue
-pendiente.
+quedaron en 0.00, así que no se restaron del derecho: el finiquito los vuelve a pagar (hasta 15 × Q129.42 = Q1,941.33).
+
+**Dictamen de la revisión (abogado laboral, certeza media-alta): es un paso propio.** Programar la novedad de goce (B3) con
+fecha y días; los días gozados, con sus descansos, salen de la ventana como los suspendidos (`Σ × D ÷ (D − S − G)`; sin
+ningún día, el último salario ordinario) y se restan del derecho. No basta con poner `afectaVacaciones` en `vacaciones_gozadas`:
+esa marca es también la base de la provisión (lo valida el contador) y no anota los días. **Mientras tanto** se ajusta a mano,
+con motivo, la línea de vacaciones de quien haya gozado; el aviso `vacaciones_gozadas_sin_dias` ahora dice eso.
 
 ## Anotado
 

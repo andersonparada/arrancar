@@ -5,7 +5,7 @@ import { sumaEnLaVentana } from './promedios.js';
 import { salarioOrdinarioMensual } from './salario-ordinario-mensual.js';
 import { salarioMensualEn } from './salario-por-fecha.js';
 import type { AporteDelSaldo } from './saldo-inicial.js';
-import { suspensionDelPeriodo, type SuspensionDelPeriodo } from './suspension-del-periodo.js';
+import { suspendidasDe, suspensionDelPeriodo, type SuspensionDelPeriodo } from './suspension-del-periodo.js';
 import { diasDeLosRangos, rangosLaborados } from './tiempo-laborado.js';
 import type { EntradaDeFiniquito, MetodoDeComputo } from './tipos.js';
 
@@ -99,6 +99,7 @@ export function baseDelPeriodo(entrada: EntradaDeFiniquito, rangos: RangosDelPer
     ventana: { desde, hasta },
     base: 'baseOrdinaria',
     cadena: entrada.cadena,
+    suspendidas: suspendidasDe(entrada),
   });
   const suma = sumar(recibos, fraccion(saldo?.base ?? 0));
   const laborados = rangosLaborados(computo, entrada.cadena);

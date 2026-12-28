@@ -1,11 +1,11 @@
 import { CERO, fraccion, por, type Fraccion } from '../fraccion.js';
 import { diasGanados } from './promedios.js';
+import { reglaDeSuspension } from './suspension-del-periodo.js';
 import { diasSuspendidos } from './suspensiones.js';
 import type { EntradaDeFiniquito, ReciboHistorico, SalarioPactado } from './tipos.js';
 
 const MESES_DEL_ANIO = 12;
 const DIAS_DE_LA_SEMANA = 7;
-const DIVISOR_DEL_SEPTIMO = 6;
 
 /** Cuántos pagos de la unidad hace un mes; la hora no dice cuántas se trabajan. */
 function pagosPorMes(unidad: SalarioPactado['unidad'], divisorAnual: number): Fraccion | null {
@@ -19,8 +19,8 @@ function pagosPorMes(unidad: SalarioPactado['unidad'], divisorAnual: number): Fr
 function diasConSalario(recibo: ReciboHistorico, entrada: EntradaDeFiniquito): number {
   const { total, deLaCadena } = diasGanados(recibo, entrada.cadena);
   const suspendidos = diasSuspendidos(entrada.anotaciones ?? [], {
+    ...reglaDeSuspension(entrada),
     rangos: deLaCadena,
-    divisorDelSeptimo: entrada.configuracion.divisorDelSeptimo ?? DIVISOR_DEL_SEPTIMO,
   });
   return total > suspendidos ? total - suspendidos : total;
 }

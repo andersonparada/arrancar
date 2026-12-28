@@ -102,6 +102,7 @@ export function entradaDeFiniquito(
     salariosPorFecha: [...relacion.condicionesDeLaCadena, ...relacion.condiciones].map((condicion) => ({
       desde: condicion.vigenteDesde,
       salarioMensual: salarioMensualDe(condicion),
+      conSueldo: condicion.tipoDePago === 'sueldo',
     })),
     ...historialDeLaCadena(datos.historial, relacion),
     cadena: relacion.cadena,

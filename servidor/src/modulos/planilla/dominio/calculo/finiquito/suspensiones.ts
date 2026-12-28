@@ -15,34 +15,64 @@ const diasQueAbarca = ({ fecha, cantidad }: AnotacionDeFiniquito): string[] =>
  * anotados por semana valen lo mismo que siete suspendidos.
  */
 function descansosNoPagados(
-  suspensiones: readonly AnotacionDeFiniquito[],
+  suspension: AnotacionDeFiniquito,
   datos: { pagados: ReadonlySet<string>; divisor: number },
 ): string[] {
-  return suspensiones.flatMap((suspension) =>
-    diasQueAbarca(suspension).flatMap((dia) => {
-      const semana = fechasDe(inicioDeLaSemana(dia, suspension.fechaAncla), DIAS_DE_LA_SEMANA);
-      return semana.some((fecha) => datos.pagados.has(fecha)) ? [] : semana.slice(datos.divisor);
-    }),
-  );
+  return diasQueAbarca(suspension).flatMap((dia) => {
+    const semana = fechasDe(inicioDeLaSemana(dia, suspension.fechaAncla), DIAS_DE_LA_SEMANA);
+    return semana.some((fecha) => datos.pagados.has(fecha)) ? [] : semana.slice(datos.divisor);
+  });
+}
+
+export interface ReglaDeSuspension {
+  divisorDelSeptimo: number;
+  /** ¿Cobraba sueldo fijo en esa fecha? Sin decirlo, no. */
+  conSueldo?: ((fecha: string) => boolean) | undefined;
+}
+
+/** Los días que alguna incapacidad del IGSS cubre: con ellos se sabe cuál es el primero de cada una. */
+const cubiertosPorElIgss = (suspensiones: readonly AnotacionDeFiniquito[]): ReadonlySet<string> =>
+  new Set(suspensiones.filter(({ igss }) => igss).flatMap(diasQueAbarca));
+
+/**
+ * Los días de una suspensión que no se pagaron. A sueldo fijo, los que la planilla rebajó: los anotados, menos el primero
+ * de cada incapacidad del IGSS, que lo paga el patrono (Acuerdo 410); el descanso se paga con el sueldo. A los demás, los
+ * anotados más el descanso no pagado de esas semanas.
+ */
+function diasSinPago(
+  suspension: AnotacionDeFiniquito,
+  datos: ReglaDeSuspension & { pagados: ReadonlySet<string>; delIgss: ReadonlySet<string> },
+): string[] {
+  const dias = diasQueAbarca(suspension);
+  if (datos.conSueldo?.(suspension.fecha)) {
+    const iniciaIncapacidad = suspension.igss && !datos.delIgss.has(sumarDias(suspension.fecha, -1));
+    return iniciaIncapacidad ? dias.slice(1) : dias;
+  }
+  return [...dias, ...descansosNoPagados(suspension, { pagados: datos.pagados, divisor: datos.divisorDelSeptimo })];
 }
 
 /**
- * S: los días calendario suspendidos dentro de los rangos (la relación y el período), con o sin cobertura del IGSS, más el
- * descanso no pagado de esas semanas. Un día con algo pagado no cuenta: su salario ya está en la suma.
+ * Las fechas suspendidas sin pago, con o sin cobertura del IGSS. Un día con algo pagado no cuenta: su salario ya está en
+ * la suma.
  */
+export function fechasSuspendidas(
+  anotaciones: readonly AnotacionDeFiniquito[],
+  regla: ReglaDeSuspension,
+): ReadonlySet<string> {
+  const suspensiones = anotaciones.filter(({ suspension }) => suspension);
+  if (suspensiones.length === 0) return new Set();
+  const pagados = new Set(anotaciones.filter(({ suspension }) => !suspension).map(({ fecha }) => fecha));
+  const datos = { ...regla, pagados, delIgss: cubiertosPorElIgss(suspensiones) };
+  const dias = suspensiones.flatMap((suspension) => diasSinPago(suspension, datos));
+  return new Set(dias.filter((fecha) => !pagados.has(fecha)));
+}
+
+/** S: cuántas de las fechas suspendidas caen dentro de los rangos (la relación y el período). */
 export function diasSuspendidos(
   anotaciones: readonly AnotacionDeFiniquito[],
-  datos: { rangos: readonly Periodo[]; divisorDelSeptimo: number },
+  datos: ReglaDeSuspension & { rangos: readonly Periodo[] },
 ): number {
-  const suspensiones = anotaciones.filter(({ suspension }) => suspension);
-  if (suspensiones.length === 0) return 0;
-  const pagados = new Set(anotaciones.filter(({ suspension }) => !suspension).map(({ fecha }) => fecha));
-  const candidatos = [
-    ...suspensiones.flatMap(diasQueAbarca),
-    ...descansosNoPagados(suspensiones, { pagados, divisor: datos.divisorDelSeptimo }),
-  ];
-  const cuentan = candidatos.filter(
-    (fecha) => !pagados.has(fecha) && datos.rangos.some(({ desde, hasta }) => desde <= fecha && fecha <= hasta),
-  );
-  return new Set(cuentan).size;
+  return [...fechasSuspendidas(anotaciones, datos)].filter((fecha) =>
+    datos.rangos.some(({ desde, hasta }) => desde <= fecha && fecha <= hasta),
+  ).length;
 }

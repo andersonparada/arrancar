@@ -8943,5 +8943,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Detalle en `docs/modulos/planes-2026-12-26/restos/ENERO-2027.md`.
 - **2026-12-28 — ENERO-3 (vacaciones con días suspendidos).** En el finiquito los días suspendidos ya no bajan el salario
   diario de las vacaciones (Q99.56 a Q129.42 en el ejemplo del abogado); faltas y permisos sin goce sí. La pantalla y la
-  constancia (texto versión 3) dicen cuántos días. Queda por decidir que gozar vacaciones baja el promedio. Detalle en
-  `docs/modulos/planes-2026-12-26/restos/ENERO-2027.md`.
+  constancia (texto versión 3) dicen cuántos días. La revisión corrigió dos casos: a sueldo fijo solo se compensa lo que la
+  planilla rebajó, y el recibo que cruza el borde de la ventana se reparte entre sus días con salario (migración `0190` de
+  Planilla). Pendiente antes del primer finiquito: la novedad de goce (B3), porque gozar vacaciones baja el promedio y los
+  días se vuelven a pagar. Detalle en `docs/modulos/planes-2026-12-26/restos/ENERO-2027.md`.

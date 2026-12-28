@@ -1,17 +1,25 @@
 import { sumarDias, type Periodo } from '../../periodos-de-planilla.js';
+import { conSueldoEn } from './salario-por-fecha.js';
 import { saldoQueCubre, type AporteDelSaldo } from './saldo-inicial.js';
-import { diasSuspendidos } from './suspensiones.js';
+import { diasSuspendidos, fechasSuspendidas, type ReglaDeSuspension } from './suspensiones.js';
 import { diasDeLosRangos, rangosLaborados } from './tiempo-laborado.js';
 import type { EntradaDeFiniquito } from './tipos.js';
 
 const DIVISOR_DEL_SEPTIMO = 6;
 
-/** S de unos rangos: los días suspendidos anotados, con el divisor del séptimo de la empresa. */
+/** Cómo se cuentan los días suspendidos de esta relación: su divisor del séptimo y cuándo cobraba sueldo fijo. */
+export const reglaDeSuspension = (entrada: EntradaDeFiniquito): ReglaDeSuspension => ({
+  divisorDelSeptimo: entrada.configuracion.divisorDelSeptimo ?? DIVISOR_DEL_SEPTIMO,
+  conSueldo: (fecha) => conSueldoEn(entrada, fecha),
+});
+
+/** Las fechas suspendidas sin pago de la persona: las mismas que cuenta S. */
+export const suspendidasDe = (entrada: EntradaDeFiniquito): ReadonlySet<string> =>
+  fechasSuspendidas(entrada.anotaciones ?? [], reglaDeSuspension(entrada));
+
+/** S de unos rangos. */
 const suspendidosAnotados = (entrada: EntradaDeFiniquito, rangos: readonly Periodo[]): number =>
-  diasSuspendidos(entrada.anotaciones ?? [], {
-    rangos,
-    divisorDelSeptimo: entrada.configuracion.divisorDelSeptimo ?? DIVISOR_DEL_SEPTIMO,
-  });
+  diasSuspendidos(entrada.anotaciones ?? [], { ...reglaDeSuspension(entrada), rangos });
 
 export interface SuspensionDelPeriodo {
   /** S: los días suspendidos del período, nunca más que los laborados. */

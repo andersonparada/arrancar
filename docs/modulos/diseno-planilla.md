@@ -17592,11 +17592,14 @@ Dictamen del abogado laboral. Cifras y detalle en `planes-2026-12-26/restos/ENER
 
 - Salario diario de las vacaciones: `(Σ recibos × D ÷ (D − S)) ÷ meses ÷ 30`, con la cuenta de suspensiones de aguinaldo y
   Bono 14. Con D = S, el último salario ordinario; con saldo inicial, solo sobre lo posterior al corte.
-- Se corrige también a sueldo fijo (promedio y extraordinario). Faltas y permisos sin goce no; los días de derecho tampoco.
-- La pantalla y la constancia (texto versión 3) dicen los días suspendidos en las tres prestaciones. Sin migraciones.
+- Se corrige también a sueldo fijo (promedio y extraordinario), solo por lo que la planilla rebajó: sin el primer día de la
+  incapacidad del IGSS ni el descanso no anotado. Faltas y permisos sin goce no; los días de derecho tampoco.
+- El recibo que cruza el borde de la ventana o del período se reparte entre sus días con salario, no entre los calendario.
+- La pantalla y la constancia (texto versión 3) dicen los días suspendidos en las tres prestaciones. Migración `0190` de Planilla.
 
-**Pendientes.** Gozar vacaciones dentro de la ventana baja el promedio (confirmado: Q291.67 a Q145.83; abogado); el goce
-por novedad de monto no admite días; no existe el aviso del art. 69 al terminar a quien está suspendido; la ventana de 3
+**Pendientes.** Antes del primer finiquito del primer cliente, paso propio: la novedad de goce (B3) con fecha y días, que los
+saque de la ventana y los reste del derecho (hoy baja el promedio, Q291.67 a Q145.83, y los días se vuelven a pagar; mientras
+tanto se ajusta la línea a mano); no existe el aviso del art. 69 al terminar a quien está suspendido; la ventana de 3
 meses toma un día de más cuando el fin es el último día de ciertos meses.
 
 ### ENERO-2 hecho (2026-12-28)
