@@ -44,6 +44,8 @@ const solicitud = (cambios: Partial<SolicitudDeSaldoInicial> = {}): SolicitudDeS
   ordinarioDesdeJul: '9000.00',
   promedioUltimos6Meses: '2000.00',
   diasDeVacacionesPendientes: '7.50',
+  diasSuspendidosDesdeDic: null,
+  diasSuspendidosDesdeJul: null,
   provisionAguinaldo: '1000.00',
   provisionBono14: '1000.00',
   provisionVacaciones: '500.00',
@@ -59,7 +61,12 @@ const solicitud = (cambios: Partial<SolicitudDeSaldoInicial> = {}): SolicitudDeS
   ...cambios,
 });
 
-const relacionDe = () => ({ relacionId: randomUUID(), localidadId: randomUUID(), grupoDePagoId: null });
+const relacionDe = () => ({
+  relacionId: randomUUID(),
+  localidadId: randomUUID(),
+  grupoDePagoId: null,
+  antiguedadDesde: '2020-01-01',
+});
 
 let auditoria: AuditoriaEnMemoria;
 let registros: SaldosInicialesEnMemoria;

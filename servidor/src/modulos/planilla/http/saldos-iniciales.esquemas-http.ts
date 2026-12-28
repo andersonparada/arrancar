@@ -5,12 +5,17 @@ import { confirmacionesFaltantes } from '../dominio/confirmacion-de-pendientes-e
 /** Un monto que puede faltar (o venir vacío en Excel): vale cero. */
 const monto = () => decimalOpcional(2).transform((valor) => valor ?? '0.00');
 
+/** Días que pueden quedar sin declarar: vacío es «nadie lo revisó», distinto de cero. */
+const diasDeclarados = () => decimalOpcional(2).transform((valor) => valor ?? null);
+
 /** Los montos y las cantidades que se escriben de un saldo inicial; las reglas de negocio las revisa el dominio. */
 const datosDelSaldo = {
   ordinarioDesdeDic: monto(),
   ordinarioDesdeJul: monto(),
   promedioUltimos6Meses: monto(),
   diasDeVacacionesPendientes: monto(),
+  diasSuspendidosDesdeDic: diasDeclarados(),
+  diasSuspendidosDesdeJul: diasDeclarados(),
   provisionAguinaldo: monto(),
   provisionBono14: monto(),
   provisionVacaciones: monto(),

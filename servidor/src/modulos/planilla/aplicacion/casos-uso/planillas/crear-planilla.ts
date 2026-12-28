@@ -2,7 +2,13 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { DatosDePlanilla } from '../../../dominio/datos-de-planilla.js';
 import { GrupoDePagoInactivo, PeriodoFueraDelGrupo, PlanillaYaExiste } from '../../../dominio/errores-de-planilla.js';
-import { esPeriodoDelGrupo, primerDiaDelMes } from '../../../dominio/periodos-de-planilla.js';
+import {
+  esPeriodoDelGrupo,
+  esPrimerPeriodoDesdeElInicio,
+  primerDiaDelMes,
+} from '../../../dominio/periodos-de-planilla.js';
+import type { GrupoDePago } from '../../../dominio/grupo-de-pago.js';
+import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 import { Planilla } from '../../../dominio/planilla.js';
 import {
   proyectarMontosDePlanilla,
@@ -28,11 +34,11 @@ function datosDeOrdinaria(solicitud: SolicitudDePlanilla, localidadId: string | 
 }
 
 export class CrearPlanilla {
-  constructor(private readonly dependencias: DependenciasDePlanillas) {}
+  constructor(private readonly dependencias: DependenciasDePlanillas & { cargaInicial: CargaInicial }) {}
 
   /**
-   * Crea una planilla ordinaria en borrador para un período completo del grupo de pago, con su número correlativo por
-   * empresa y año. Todavía no tiene recibos: el cálculo los crea.
+   * Crea una planilla ordinaria en borrador para un período completo del grupo de pago (o, la primera, desde el día de
+   * inicio de la empresa), con su número correlativo por empresa y año. Todavía no tiene recibos: el cálculo los crea.
    * @throws RecursoNoEncontrado si el grupo no existe o el usuario no lo ve.
    * @throws GrupoDePagoInactivo, PeriodoFueraDelGrupo, PlanillaInvalida o PlanillaYaExiste si no cumple las reglas.
    */
@@ -42,7 +48,7 @@ export class CrearPlanilla {
       const grupo = (await grupoExistente(grupos, solicitud.grupoDePagoId)).instantanea();
       if (!grupo.activo) throw new GrupoDePagoInactivo();
       const datos = datosDeOrdinaria(solicitud, grupo.localidadId);
-      if (!esPeriodoDelGrupo(grupo, datos)) throw new PeriodoFueraDelGrupo(grupo.periodicidad);
+      await this.exigirPeriodo(operador, grupo, datos);
       if (await consultas.hayOrdinariaQueSeCruza(grupo.id.valor, datos)) throw new PlanillaYaExiste();
       const planilla = Planilla.crear(Identificador.desde(operador.empresaId), {
         datos,
@@ -51,6 +57,17 @@ export class CrearPlanilla {
       await planillas.agregar(planilla);
       return proyectarMontosDePlanilla(await consultas.obtener(planilla.id.valor), vista);
     });
+  }
+
+  /** @throws PeriodoFueraDelGrupo si no es un período del grupo ni el primero desde el inicio de la empresa. */
+  private async exigirPeriodo(
+    operador: Operador,
+    grupo: Readonly<ReturnType<GrupoDePago['instantanea']>>,
+    datos: DatosDePlanilla,
+  ): Promise<void> {
+    if (esPeriodoDelGrupo(grupo, datos)) return;
+    const { fechaDeInicio } = await this.dependencias.cargaInicial.obtener(operador);
+    if (!esPrimerPeriodoDesdeElInicio(grupo, datos, fechaDeInicio)) throw new PeriodoFueraDelGrupo(grupo.periodicidad);
   }
 
   /** El siguiente número de la empresa; el año es el del fin del período si la empresa no reinicia cada año. */

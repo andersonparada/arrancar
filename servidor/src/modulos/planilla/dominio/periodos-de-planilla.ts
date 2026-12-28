@@ -93,6 +93,26 @@ export function esPeriodoDelGrupo(grupo: CalendarioDelGrupo, periodo: Periodo): 
   return esperado.desde === periodo.desde && esperado.hasta === periodo.hasta;
 }
 
+/**
+ * El período del grupo que contiene el día de inicio de la empresa, empezando ese día si el grupo lo empezaba antes: lo
+ * anterior se pagó fuera del sistema y no se paga otra vez (PL-20a). Si el período no cruza el inicio, queda igual.
+ */
+export function desdeElInicio(periodo: Periodo, inicioDeLaEmpresa: string | null): Periodo {
+  if (inicioDeLaEmpresa === null) return periodo;
+  const cruza = periodo.desde < inicioDeLaEmpresa && inicioDeLaEmpresa <= periodo.hasta;
+  return cruza ? { desde: inicioDeLaEmpresa, hasta: periodo.hasta } : periodo;
+}
+
+/** ¿Es la primera planilla, la que va del día de inicio de la empresa al fin del período del grupo que lo contiene? */
+export function esPrimerPeriodoDesdeElInicio(
+  grupo: CalendarioDelGrupo,
+  periodo: Periodo,
+  inicioDeLaEmpresa: string | null,
+): boolean {
+  if (periodo.desde !== inicioDeLaEmpresa) return false;
+  return periodo.hasta === periodoQueContiene(grupo, periodo.desde).hasta;
+}
+
 /** Los años calendario que toca un período, de su primero a su último día. */
 export function aniosDelPeriodo({ desde, hasta }: Periodo): number[] {
   const primero = Number(desde.slice(0, 4));

@@ -38,12 +38,18 @@ export const edicionNueva = (trabajadorId: string | null = null, corte: string |
   corte,
 });
 
-/** La ventana abierta con lo cargado: un monto en cero se ve vacío para que lo escrito destaque. */
+/** Un cero se ve vacío para que lo escrito destaque, salvo donde vacío quiere decir «sin revisar». */
+function textoDelCampo(valor: string | null, conservaCero: boolean): string {
+  const texto = textoDeEdicion(valor);
+  if (texto === '' || Number(texto) !== 0) return texto;
+  return conservaCero ? '0' : '';
+}
+
+/** La ventana abierta con lo cargado. */
 export function edicionDe(saldo: SaldoInicial): EdicionDeSaldo {
   const montos = MONTOS_VACIOS();
-  for (const { clave } of TODOS_LOS_CAMPOS) {
-    const valor = textoDeEdicion(saldo[clave]);
-    montos[clave] = Number(valor) === 0 ? '' : valor;
+  for (const { clave, conservaCero } of TODOS_LOS_CAMPOS) {
+    montos[clave] = textoDelCampo(saldo[clave], conservaCero ?? false);
   }
   return {
     abierta: true,
@@ -85,7 +91,8 @@ export function erroresDeSaldo(edicion: EdicionDeSaldo): Record<string, string> 
   const errores: Record<string, string> = {};
   if (!edicion.id && !edicion.trabajadorId) errores.trabajadorId = 'Elija la persona.';
   for (const [clave, valor] of Object.entries(montosEscritos(edicion))) {
-    if (!ES_DECIMAL.test(valor)) errores[clave] = 'Escriba un monto con hasta dos decimales, por ejemplo 1250.50.';
+    if (valor !== null && !ES_DECIMAL.test(valor))
+      errores[clave] = 'Escriba un monto con hasta dos decimales, por ejemplo 1250.50.';
   }
   return { ...errores, ...erroresDeConfirmacion(edicion) };
 }

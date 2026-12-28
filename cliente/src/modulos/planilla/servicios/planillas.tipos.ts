@@ -59,6 +59,8 @@ export interface SugerenciaDePlanilla {
   hasta: string;
   fechaDePago: string;
   mesDeSeguridadSocial: string;
+  /** El día desde el que la empresa lleva su planilla aquí. */
+  inicioDeLaEmpresa: string | null;
 }
 
 export interface DatosDePlanillaNueva {

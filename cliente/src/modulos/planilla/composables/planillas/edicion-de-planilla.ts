@@ -1,4 +1,5 @@
 import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type {
   DatosDePlanillaNueva,
   EstadoDePlanilla,
@@ -64,6 +65,8 @@ export interface EdicionDePlanillaNueva {
   hasta: string;
   fechaDePago: string;
   mesDeSeguridadSocial: string;
+  /** Lo trae la sugerencia; `null` mientras no se sabe. */
+  inicioDeLaEmpresa: string | null;
 }
 
 export const planillaNuevaCerrada = (): EdicionDePlanillaNueva => ({
@@ -73,6 +76,7 @@ export const planillaNuevaCerrada = (): EdicionDePlanillaNueva => ({
   hasta: '',
   fechaDePago: '',
   mesDeSeguridadSocial: '',
+  inicioDeLaEmpresa: null,
 });
 
 /** Pone las fechas que el servidor sugiere para el siguiente período del grupo. */
@@ -83,7 +87,15 @@ export function conLaSugerencia(edicion: EdicionDePlanillaNueva, sugerencia: Sug
     hasta: sugerencia.hasta,
     fechaDePago: sugerencia.fechaDePago,
     mesDeSeguridadSocial: sugerencia.mesDeSeguridadSocial,
+    inicioDeLaEmpresa: sugerencia.inicioDeLaEmpresa,
   };
+}
+
+/** Avisa, sin bloquear, de un período que cruza el día de inicio de la empresa: lo anterior ya se pagó fuera. */
+export function avisoDelInicio({ desde, hasta, inicioDeLaEmpresa }: EdicionDePlanillaNueva): string | null {
+  if (!inicioDeLaEmpresa || !desde || !(desde < inicioDeLaEmpresa && inicioDeLaEmpresa <= hasta)) return null;
+  const inicio = formatearFecha(inicioDeLaEmpresa);
+  return `Este período empieza antes del ${inicio}, el día de inicio de la empresa: lo anterior ya se pagó fuera del sistema. Escriba ${inicio} en «Del» para no pagarlo otra vez.`;
 }
 
 const primerDiaDelMes = (fecha: string): string => (fecha ? `${fecha.slice(0, 7)}-01` : '');

@@ -11,6 +11,25 @@ const TEXTOS: Record<CodigoDeIncoherencia, { texto: string; deLaCarga?: true }> 
     texto:
       'Tienen ordinarios acumulados pero ninguna provisión cargada (aguinaldo, Bono 14, vacaciones ni indemnización): probablemente se olvidó',
   },
+  ordinario_desde_diciembre_en_cero: {
+    texto:
+      'No tienen nada en «Ordinario desde el 1 de diciembre» y ya trabajaban al corte: su aguinaldo saldría incompleto',
+  },
+  ordinario_desde_julio_en_cero: {
+    texto: 'No tienen nada en «Ordinario desde el 1 de julio» y ya trabajaban al corte: su Bono 14 saldría incompleto',
+  },
+  provision_aguinaldo_no_cuadra: {
+    texto:
+      'La provisión de aguinaldo cargada no cuadra con la doceava parte de lo ordinario desde diciembre menos lo ya pagado: revise las cifras',
+  },
+  provision_bono_14_no_cuadra: {
+    texto:
+      'La provisión de Bono 14 cargada no cuadra con la doceava parte de lo ordinario desde julio menos lo ya pagado: revise las cifras',
+  },
+  dias_suspendidos_sin_declarar: {
+    texto:
+      'No se declararon sus días suspendidos por el IGSS antes del corte: si no hubo, escriba 0; si los hubo y faltan, su aguinaldo y Bono 14 saldrán de menos',
+  },
   aguinaldo_pendiente_esperado: {
     texto:
       'El corte cae entre el 1 de diciembre y el 15 de enero y ningún saldo trae aguinaldo pendiente del período anterior: si falta pagar una mitad, anótela o el pago saldrá incompleto',

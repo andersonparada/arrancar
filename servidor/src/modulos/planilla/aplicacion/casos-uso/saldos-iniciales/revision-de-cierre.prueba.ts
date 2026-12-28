@@ -21,7 +21,12 @@ const ANA = randomUUID();
 const LUIS = randomUUID();
 const ROSA = randomUUID();
 
-const relacionDe = () => ({ relacionId: randomUUID(), localidadId: randomUUID(), grupoDePagoId: null });
+const relacionDe = () => ({
+  relacionId: randomUUID(),
+  localidadId: randomUUID(),
+  grupoDePagoId: null,
+  antiguedadDesde: '2020-01-01',
+});
 
 /** Un saldo sin ninguna incoherencia; cada prueba cambia lo que quiere probar. */
 const saldo = (trabajadorId: string, cambios: Partial<SolicitudDeSaldoInicial> = {}): SolicitudDeSaldoInicial => ({
@@ -30,6 +35,8 @@ const saldo = (trabajadorId: string, cambios: Partial<SolicitudDeSaldoInicial> =
   ordinarioDesdeJul: '9000.00',
   promedioUltimos6Meses: '2000.00',
   diasDeVacacionesPendientes: '7.50',
+  diasSuspendidosDesdeDic: null,
+  diasSuspendidosDesdeJul: null,
   provisionAguinaldo: '1000.00',
   provisionBono14: '1000.00',
   provisionVacaciones: '500.00',

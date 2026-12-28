@@ -6,6 +6,7 @@ import {
   separarConfirmaciones,
 } from '../../../dominio/confirmacion-de-pendientes-en-cero.js';
 import { fechaDeCorteDe, SaldoInicial } from '../../../dominio/saldo-inicial.js';
+import { exigirDiasSuspendidosPosibles } from '../../../dominio/dias-suspendidos-del-saldo.js';
 import type { SaldoInicialDto, SolicitudDeSaldoInicial } from '../../dto/saldo-inicial.dto.js';
 import { exigirCargaAbierta, type DependenciasDeSaldosIniciales } from './dependencias-de-saldos-iniciales.js';
 
@@ -31,8 +32,10 @@ export class CrearSaldoInicial {
       const relacion = await consultas.relacionAnteriorAlCorte(trabajadorId, fechaDeCorte);
       if (!relacion) throw new SinRelacionAnteriorAlCorte(fechaDeCorte);
       if (await repositorio.existeDeLaRelacion(relacion.relacionId)) throw new SaldoInicialRepetido();
+      const { antiguedadDesde, ...ubicacion } = relacion;
+      exigirDiasSuspendidosPosibles(datos, { antiguedadDesde, fechaDeCorte });
       const saldo = SaldoInicial.crear(
-        { ...relacion, trabajadorId, empresaId: Identificador.desde(operador.empresaId), fechaDeCorte },
+        { ...ubicacion, trabajadorId, empresaId: Identificador.desde(operador.empresaId), fechaDeCorte },
         datos,
       );
       await repositorio.agregar(saldo);

@@ -22,6 +22,7 @@ const columnas = {
   trabajadorNombre: terceros.nombreMostrar,
   trabajadorCodigo: trabajadores.codigo,
   fechaDeInicioDeLaRelacion: relacionesLaborales.fechaDeInicio,
+  antiguedadDesde: relacionesLaborales.antiguedadDesde,
 };
 
 /** La relación estaba en curso al día del corte: empezó antes o ese día y terminó después o no ha terminado. */
@@ -41,6 +42,11 @@ interface FilaDeBanderas extends Record<string, unknown> {
   sin_promedio_de_seis_meses: boolean;
   con_indemnizacion: boolean;
   con_isr: boolean;
+  ordinario_dic_en_cero: boolean;
+  ordinario_jul_en_cero: boolean;
+  provision_aguinaldo_no_cuadra: boolean;
+  provision_bono_14_no_cuadra: boolean;
+  dias_suspendidos_sin_declarar: boolean;
 }
 
 type FilaDeTotales = TotalesDeProvisiones & Record<string, unknown>;
@@ -55,6 +61,11 @@ const aBanderas = (fila: FilaDeBanderas): BanderasDeSaldo => ({
   sinPromedioDeSeisMeses: fila.sin_promedio_de_seis_meses,
   conIndemnizacion: fila.con_indemnizacion,
   conIsr: fila.con_isr,
+  ordinarioDicEnCero: fila.ordinario_dic_en_cero,
+  ordinarioJulEnCero: fila.ordinario_jul_en_cero,
+  provisionAguinaldoNoCuadra: fila.provision_aguinaldo_no_cuadra,
+  provisionBono14NoCuadra: fila.provision_bono_14_no_cuadra,
+  diasSuspendidosSinDeclarar: fila.dias_suspendidos_sin_declarar,
 });
 
 const dosDecimales = (monto: string): string => deCentavos(aCentavos(monto));
@@ -96,6 +107,7 @@ export class ConsultasDeSaldosInicialesDrizzle implements ConsultasDeSaldosInici
     const [fila] = await transaccionEnCurso()
       .select({
         relacionId: relacionesLaborales.id,
+        antiguedadDesde: relacionesLaborales.antiguedadDesde,
         localidadId: relacionesLaborales.localidadId,
         grupoDePagoId: relacionesLaborales.grupoDePagoId,
       })

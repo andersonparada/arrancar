@@ -13,6 +13,8 @@ export interface SaldoInicialDto extends DatosDeSaldoInicial {
   relacionId: string;
   /** Cuándo empezó la relación laboral a la que pertenece el saldo. */
   fechaDeInicioDeLaRelacion: string;
+  /** Desde cuándo corre la antigüedad de la relación (puede ser anterior a su inicio). */
+  antiguedadDesde: string;
   fechaDeCorte: string;
 }
 
@@ -27,6 +29,7 @@ export type TrabajadorParaSaldo = { id: string; nombre: string; codigo: string }
 /** La relación laboral de una persona que ya existía al corte, con la ubicación que el saldo copia. */
 export interface RelacionAnteriorAlCorte {
   relacionId: string;
+  antiguedadDesde: string;
   localidadId: string;
   grupoDePagoId: string | null;
 }
