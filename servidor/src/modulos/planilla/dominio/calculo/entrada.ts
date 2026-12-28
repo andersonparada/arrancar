@@ -136,6 +136,8 @@ export interface ConfiguracionDeCalculo {
   /** 30 (por omisión) o `null` para los días reales del mes. */
   diasPorMes: number | null;
   septimoDiasDeLaSemana: 5 | 6;
+  /** `planilla.septimo.falta_injustificada`: con una falta sin justificar, el séptimo se rebaja en proporción o se pierde. */
+  septimoConFalta: 'proporcional' | 'se_pierde';
   /** Hasta qué día de la incapacidad del IGSS se paga un asueto (1 a 3). */
   asuetoEnSuspensionHastaElDia: number;
   /** El permiso con goce cuenta como día y suma a la base del séptimo (PL-DESC-a). */

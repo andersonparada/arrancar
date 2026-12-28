@@ -1,7 +1,11 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { modulosCliente } from '@/modulos/indice';
 import { textoDelValor } from '../../composables/configuracion/control-de-variable';
-import { formatoDeConfiguracion } from '../../composables/configuracion/editores-de-configuracion';
+import {
+  avisoDeConfiguracion,
+  formatoDeConfiguracion,
+} from '../../composables/configuracion/editores-de-configuracion';
 import {
   llaveDelBorrador,
   llaveDelMotivo,
@@ -21,6 +25,12 @@ const borradores = defineModel<Record<string, unknown>>({ required: true });
 const formato = formatoDeConfiguracion(modulosCliente, props.variable.clave);
 /** Las listas y los editores propios necesitan todo el ancho de la tarjeta. */
 const anchoCompleto = ['opciones', 'otro'].includes(props.variable.control.tipo);
+const advertencia = computed(() => {
+  const elegidos = nivelesEditables(props.variable).map(
+    (nivel) => borradores.value[llaveDelBorrador(props.variable, nivel)],
+  );
+  return avisoDeConfiguracion(modulosCliente, props.variable.clave, [props.variable.efectivo, ...elegidos]);
+});
 </script>
 
 <template>
@@ -38,6 +48,14 @@ const anchoCompleto = ['opciones', 'otro'].includes(props.variable.control.tipo)
         }}</InsigniaBase>
       </div>
     </div>
+
+    <p
+      v-if="advertencia"
+      class="rounded-lg bg-trigo-100 p-3 text-sm text-tierra-900 dark:bg-tierra-700 dark:text-white"
+      role="alert"
+    >
+      {{ advertencia }}
+    </p>
 
     <CampoTexto
       v-if="puedeGestionar && variable.auditada"

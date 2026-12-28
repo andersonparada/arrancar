@@ -4,11 +4,13 @@ import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { baseDeLaSemana, pagaSeptimo, type Devengado } from './devengado.js';
 import { esDescanso } from './condicion-de-la-fecha.js';
 import { acreditadosDeLaSemana } from './dias-acreditados.js';
+import { avisosDeLaFalta, segunLaFalta, type SeptimoDeLaSemana } from './falta-injustificada.js';
 import { descansoPagadoPorElGoce } from './dias-de-goce.js';
 import { aEntero, aTexto, entre, fraccion, menor, restar, esMenor, CERO, type Fraccion } from './fraccion.js';
 import { lineaDe, sinLineas, sumarDiasAlTramo, type LineasConDias } from './lineas.js';
 import { numeroDeTexto } from './dinero.js';
 import { devengadoDeSusSemanas } from './semanas-de-otro-grupo.js';
+import type { AvisoDeRecibo } from './salida.js';
 import { CuentaDeLoPagado, type SeptimoYaPagado } from './ya-pagado.js';
 
 /**
@@ -45,7 +47,11 @@ export function haySemanaEntrePeriodos(contexto: ContextoDeCalculo): boolean {
  * tope del promedio por día acreditado (D22-5, P-19, PL-DESC-a): solo lo bajan las faltas y los permisos sin goce. Nada
  * si no hubo trabajo ni permiso.
  */
-function septimoDeLaSemana(inicio: string, devengado: Devengado, contexto: ContextoDeCalculo) {
+function septimoDeLaSemana(
+  inicio: string,
+  devengado: Devengado,
+  contexto: ContextoDeCalculo,
+): SeptimoDeLaSemana | null {
   const divisor = contexto.entrada.configuracion.septimoDiasDeLaSemana;
   const semana = acreditadosDeLaSemana({ inicio, devengado, contexto });
   const base = baseDeLaSemana(inicio, devengadoDeSusSemanas(devengado, contexto)) + semana.dinero;
@@ -98,31 +104,52 @@ function septimoQueSeResta(semanas: readonly string[], contexto: ContextoDeCalcu
   );
 }
 
+/** Las líneas de séptimo y lo que las faltas sin justificar tienen que decir. */
+export interface Septimos extends LineasConDias {
+  avisos: AvisoDeRecibo[];
+}
+
+/** Lo que la semana necesita para pagar su séptimo. */
+interface Semanas {
+  contexto: ContextoDeCalculo;
+  devengado: Devengado;
+  pagado: ReadonlyMap<string, SeptimoYaPagado>;
+  cuenta: CuentaDeLoPagado;
+  resultado: Septimos;
+}
+
+/** Agrega la línea de la semana (la diferencia con lo ya pagado) y los avisos de su falta. */
+function pagarLaSemana(inicio: string, { contexto, devengado, pagado, cuenta, resultado }: Semanas): void {
+  const tramo = tramoDeLaFecha(contexto.entrada.tramos, finDeLaSemana(inicio));
+  if (tramo === undefined || !pagaSeptimo(tramo.condicion)) return;
+  // Cada descanso tiene un solo pagador: el que cae en el goce ya lo pagó la planilla de vacaciones.
+  if (descansoPagadoPorElGoce(inicio, contexto)) return;
+  const completo = septimoDeLaSemana(inicio, devengado, contexto);
+  if (completo === null) return;
+  const { septimo, fecha } = segunLaFalta({ inicio, devengado, contexto, condicion: tramo.condicion }, completo);
+  const yaPagado = pagado.get(inicio);
+  const montos = { completo: completo.monto, corresponde: septimo.monto, pagado: yaPagado?.monto ?? 0 };
+  resultado.avisos.push(...avisosDeLaFalta({ fecha, ...montos }));
+  const { monto } = cuenta.diferencia(inicio, septimo.monto);
+  if (monto <= 0) return;
+  const { base, acreditados } = septimo;
+  const divisor = contexto.entrada.configuracion.septimoDiasDeLaSemana;
+  const datos = { monto, origen: 'sistema', base, valor: String(divisor), cantidad: aTexto(acreditados) } as const;
+  resultado.lineas.push(lineaDe(contexto.conceptoDeSistema('septimo_dia'), { ...datos, semanaDesde: inicio }));
+  sumarDiasAlTramo(resultado, tramo, diasQueFaltan(septimo.dias, yaPagado, divisor));
+}
+
 /**
  * Una línea de séptimo por cada semana de trabajo que termina en el período y que la persona devengó. Cuando se resta lo
  * que ya pagó una planilla aprobada de esa semana (`restaLoPagado`), la línea es la diferencia y los días que suma
  * (para la bonificación) son los que faltaban; sin diferencia no hay línea (§24).
  */
-export function calcularSeptimo(contexto: ContextoDeCalculo, devengado: Devengado): LineasConDias {
-  const resultado = sinLineas();
-  const divisor = contexto.entrada.configuracion.septimoDiasDeLaSemana;
+export function calcularSeptimo(contexto: ContextoDeCalculo, devengado: Devengado): Septimos {
+  const resultado: Septimos = { ...sinLineas(), avisos: [] };
   const semanas = semanasQueTerminanEnElPeriodo(contexto);
   const pagado = septimoQueSeResta(semanas, contexto);
   const cuenta = new CuentaDeLoPagado(new Map([...pagado].map(([semana, { monto }]) => [semana, monto])));
-  for (const inicio of semanas) {
-    const tramo = tramoDeLaFecha(contexto.entrada.tramos, finDeLaSemana(inicio));
-    if (tramo === undefined || !pagaSeptimo(tramo.condicion)) continue;
-    // Cada descanso tiene un solo pagador: el que cae en el goce ya lo pagó la planilla de vacaciones.
-    if (descansoPagadoPorElGoce(inicio, contexto)) continue;
-    const septimo = septimoDeLaSemana(inicio, devengado, contexto);
-    if (septimo === null) continue;
-    const { base, acreditados } = septimo;
-    const { monto } = cuenta.diferencia(inicio, septimo.monto);
-    if (monto <= 0) continue;
-    const datos = { monto, origen: 'sistema', base, valor: String(divisor), cantidad: aTexto(acreditados) } as const;
-    resultado.lineas.push(lineaDe(contexto.conceptoDeSistema('septimo_dia'), { ...datos, semanaDesde: inicio }));
-    sumarDiasAlTramo(resultado, tramo, diasQueFaltan(septimo.dias, pagado.get(inicio), divisor));
-  }
+  for (const inicio of semanas) pagarLaSemana(inicio, { contexto, devengado, pagado, cuenta, resultado });
   return resultado;
 }
 

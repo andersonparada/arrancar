@@ -16,3 +16,14 @@ export function editorDeConfiguracion(
 /** Cómo se lee el valor de una variable cuyo módulo aporta un formato propio; `undefined` si no. */
 export const formatoDeConfiguracion = (modulos: readonly DefinicionModuloCliente[], clave: string) =>
   modulos.find((modulo) => modulo.formatosDeConfiguracion?.[clave])?.formatosDeConfiguracion?.[clave];
+
+/** Lo que el módulo advierte de una variable ante cualquiera de esos valores (el que rige y los que se están eligiendo). */
+export function avisoDeConfiguracion(
+  modulos: readonly DefinicionModuloCliente[],
+  clave: string,
+  valores: readonly unknown[],
+): string | null {
+  const avisar = modulos.find((modulo) => modulo.avisosDeConfiguracion?.[clave])?.avisosDeConfiguracion?.[clave];
+  if (!avisar) return null;
+  return valores.map(avisar).find((aviso) => aviso !== null) ?? null;
+}

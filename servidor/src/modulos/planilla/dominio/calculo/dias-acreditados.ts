@@ -79,10 +79,10 @@ function asuetoPagado(fecha: string, contexto: ContextoDeCalculo): Fraccion {
 }
 
 /**
- * Un permiso de varios días se reparte por fechas seguidas desde la suya; ni el descanso ni lo que ya cubre un asueto
- * pagado lo gastan. El de un día o menos se queda en su fecha: moverlo podría tapar una falta.
+ * Una ausencia de varios días se reparte por fechas seguidas desde la suya; ni el descanso ni lo que ya cubre un asueto
+ * pagado la gastan. La de un día o menos se queda en su fecha: moverla podría tapar una falta.
  */
-function repartoDelPermiso({ fecha, cantidad }: NovedadDeCalculo, contexto: ContextoDeCalculo) {
+export function repartoDeLaAusencia({ fecha, cantidad }: NovedadDeCalculo, contexto: ContextoDeCalculo) {
   const reparto: [string, Fraccion][] = [];
   let resto = numeroDeTexto(cantidad ?? '0');
   const deVariosDias = esMenor(UN_DIA, resto);
@@ -105,7 +105,7 @@ function permisosPorFecha({ inicio, contexto }: PedidoDeSemana): PorFecha {
   const permisos = [...novedadesPrevias, ...yaPagado.novedades, ...novedades].filter(
     ({ motivoDeAusencia }) => motivoDeAusencia === 'permiso_con_goce',
   );
-  for (const [fecha, parte] of permisos.flatMap((permiso) => repartoDelPermiso(permiso, contexto))) {
+  for (const [fecha, parte] of permisos.flatMap((permiso) => repartoDeLaAusencia(permiso, contexto))) {
     if (!estaEnElRango(fecha, semana) || !cuentaParaLaSemana(fecha, contexto)) continue;
     porFecha.set(fecha, sumar(porFecha.get(fecha) ?? CERO, parte));
   }

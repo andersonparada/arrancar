@@ -16,3 +16,19 @@ export function textoDelFaltanteDeLaCuota(
   const falta = aviso.monto === undefined ? 'Falta una parte' : `Falta ${formatearMonto(aviso.monto)}`;
   return `${falta} de la cuota de este mes. ${QUE_HACER}`;
 }
+
+/** Con la cifra, para quien ve montos; sin ella rige el general. */
+const textoDeLaCuotaACargo = (codigo: string, { monto }: Pick<AvisoDeRecibo, 'monto'>): string | null =>
+  codigo === 'cuota_laboral_a_cargo_de_la_empresa' && monto !== undefined
+    ? `La empresa paga la diferencia de la cuota: ${formatearMonto(monto)}`
+    : null;
+
+/** Con la cifra, para quien ve montos: el servidor la manda aparte y nunca dentro de un texto (§37.25, 7). */
+const textoDeLaCuotaRecortada = (codigo: string, { monto }: Pick<AvisoDeRecibo, 'monto'>): string | null =>
+  codigo === 'cuota_del_igss_recortada' && monto !== undefined
+    ? `La cuota del IGSS bajó a ${formatearMonto(monto)} porque cambió el salario`
+    : null;
+
+/** La cuota que paga la empresa o que bajó por el salario, con su cifra. */
+export const textoDeLaCuota = (codigo: string, aviso: Pick<AvisoDeRecibo, 'monto'>): string | null =>
+  textoDeLaCuotaACargo(codigo, aviso) ?? textoDeLaCuotaRecortada(codigo, aviso);

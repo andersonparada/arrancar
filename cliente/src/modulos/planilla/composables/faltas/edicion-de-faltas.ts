@@ -24,8 +24,8 @@ export const AYUDA_DE_FALTAS = [
 ].join(' ');
 
 /** Lo que avisa la planilla; nulo si no queda ninguna. */
-export function textoDeFaltasEnPlanilla(cuantas: number): string | null {
+export function textoDeFaltasEnPlanilla(cuantas: number, sePierde = false): string | null {
   if (!cuantas) return null;
   const faltas = cuantas === 1 ? '1 falta o permiso' : `${cuantas} faltas o permisos`;
-  return `Hay ${faltas} de El día de la cuadrilla sin clasificar en este período. Mientras tanto, a quien cobra sueldo no se le descuenta.`;
+  return `Hay ${faltas} de El día de la cuadrilla sin clasificar en este período. Mientras tanto, a quien cobra sueldo no se le descuenta${sePierde ? ' y a nadie se le quita el séptimo' : ''}.`;
 }

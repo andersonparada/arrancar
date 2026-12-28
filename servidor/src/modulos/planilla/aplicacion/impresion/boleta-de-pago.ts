@@ -1,6 +1,6 @@
 import { numeroConAnio } from '../../../core/compartido/dominio/numero-con-anio.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
-import { montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
+import { fechaParaElPdf, montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
 import type { DetalleDeNovedad, LineaImprimible, ReciboImprimible } from '../dto/impresion.dto.js';
 import { ingresosAgrupados, loTrabajado, type LoTrabajado } from './detalle-de-lo-trabajado.js';
 import { filaDe, filaDelRecibo, sinCerosDeSobra, type FilaDeBoleta } from './fila-de-boleta.js';
@@ -100,6 +100,14 @@ function periodoDelGoce({ lineas }: ReciboImprimible): Pick<Boleta, 'periodo'> {
   return goce ? { periodo: { desde: goce.primerDia, hasta: goce.ultimoDia } } : {};
 }
 
+/** El renglón de cada semana cuyo séptimo quitó una falta; sin monto, que no todos ven. */
+const notasDeFaltas = ({ avisos }: ReciboImprimible): string[] =>
+  avisos.flatMap(({ codigo, detalle }) =>
+    codigo === 'septimo_perdido_por_falta' && detalle
+      ? [`Falta sin justificar del ${fechaParaElPdf(detalle)}: no se paga el séptimo.`]
+      : [],
+  );
+
 /** Arma lo que se imprime de un recibo; es función pura. */
 export function armarBoleta(recibo: ReciboImprimible, opciones: OpcionesDeBoleta): Boleta {
   const fila = filaSegun(recibo, opciones);
@@ -119,7 +127,7 @@ export function armarBoleta(recibo: ReciboImprimible, opciones: OpcionesDeBoleta
     devengado: montoDe(recibo.devengado),
     totalDeDescuentos: montoDe(recibo.descuentos),
     neto: montoDe(recibo.neto),
-    notas: notasDelIgss(recibo),
+    notas: [...notasDelIgss(recibo), ...notasDeFaltas(recibo)],
   };
 }
 

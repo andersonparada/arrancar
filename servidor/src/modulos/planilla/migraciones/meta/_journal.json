@@ -1492,6 +1492,13 @@
       "when": 1798473078383,
       "tag": "0212_vac2c_septimo_sin_el_goce",
       "breakpoints": true
+    },
+    {
+      "idx": 213,
+      "version": "7",
+      "when": 1798474130088,
+      "tag": "0213_sep1_falta_justificada_despues",
+      "breakpoints": true
     }
   ]
 }

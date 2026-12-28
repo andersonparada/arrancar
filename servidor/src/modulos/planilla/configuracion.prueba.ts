@@ -12,6 +12,8 @@ const SOLO_EMPRESA = new Set([
   'planilla.contabilidad.registrar_provisiones',
   'planilla.calculo.dias_por_mes',
   'planilla.pagos.permitir_cobro_al_custodio',
+  // Cambia lo que se le paga a la persona y la ley no lo manda: lo decide cada empresa (SEP-1).
+  'planilla.septimo.falta_injustificada',
 ]);
 
 /** El complemento al mínimo, el piso del jornal y el permiso con goce del séptimo se deciden por cuenta y por empresa (PL-DIA, 2026-12-23). */
@@ -100,6 +102,7 @@ describe('configuración de Planilla', () => {
       'planilla.contingencia.cuotas_omitidas',
       'planilla.septimo.dias_de_la_semana',
       'planilla.septimo.permiso_con_goce_acredita',
+      'planilla.septimo.falta_injustificada',
       'planilla.bonificacion.jornada_parcial',
       'planilla.sin_dpi.dias_por_anio',
       'planilla.provisiones.indemnizacion_en_contratos_a_plazo',
@@ -120,6 +123,14 @@ describe('configuración de Planilla', () => {
     expect(definicion('planilla.septimo.dias_de_la_semana').esquema.safeParse(5).success).toBe(true);
     expect(definicion('planilla.calculo.dias_por_mes').esquema.safeParse(31).success).toBe(false);
     expect(definicion('planilla.calculo.dias_por_mes').esquema.safeParse('reales').success).toBe(true);
+  });
+
+  it('el séptimo con falta se rebaja en proporción por omisión y solo admite además que se pierda', () => {
+    const variable = definicion('planilla.septimo.falta_injustificada');
+
+    expect(variable.predeterminado).toBe('proporcional');
+    expect(variable.esquema.safeParse('se_pierde').success).toBe(true);
+    expect(variable.esquema.safeParse('cero').success).toBe(false);
   });
 
   it('los días sin actividad van de 7 a 365 (30 por omisión) y el hueco de la antigüedad no se evalúa mientras sea nulo', () => {

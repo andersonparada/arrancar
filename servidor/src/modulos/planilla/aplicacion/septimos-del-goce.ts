@@ -50,10 +50,13 @@ export function avisoDelSeptimo(
   return [{ codigo, detalle: deCentavos(total) }];
 }
 
-/** La persona sin lo que aún no ha pagado ninguna planilla: eso es de la ordinaria o la complementaria. */
+/**
+ * La persona sin lo que aún no ha pagado ninguna planilla: eso es de la ordinaria o la complementaria. Las faltas anotadas
+ * se quedan: no pagan nada y, con «se pierde», quitan el séptimo que se completaría.
+ */
 const sinPendientes = (persona: PersonaParaCalcular): PersonaParaCalcular => ({
   ...persona,
-  novedades: [],
+  novedades: persona.novedades.filter(({ motivoDeAusencia }) => motivoDeAusencia === 'injustificada'),
   novedadesDeMonto: [],
 });
 

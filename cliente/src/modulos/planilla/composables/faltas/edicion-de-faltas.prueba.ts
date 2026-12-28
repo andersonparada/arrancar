@@ -34,5 +34,6 @@ describe('faltas por clasificar', () => {
     expect(textoDeFaltasEnPlanilla(0)).toBeNull();
     expect(textoDeFaltasEnPlanilla(1)).toContain('1 falta o permiso ');
     expect(textoDeFaltasEnPlanilla(3)).toContain('3 faltas o permisos');
+    expect(textoDeFaltasEnPlanilla(1, true)).toContain('a nadie se le quita el séptimo');
   });
 });

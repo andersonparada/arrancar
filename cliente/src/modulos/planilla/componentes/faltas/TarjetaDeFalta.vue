@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { SITUACIONES_DE_FALTA } from '../../composables/faltas/edicion-de-faltas';
+import { avisoDelMotivo, VARIABLE_DEL_SEPTIMO } from '../../composables/faltas/septimo-con-falta';
 import { MOTIVOS_DE_AUSENCIA } from '../../composables/novedades/novedades-de-captura';
 import type { FaltaPorClasificar } from '../../servicios/dias-de-cuadrilla.tipos';
 import type { MotivoDeAusencia } from '../../servicios/novedades.api';
@@ -12,7 +14,11 @@ import type { MotivoDeAusencia } from '../../servicios/novedades.api';
 defineProps<{ falta: FaltaPorClasificar; enviando: boolean }>();
 const motivo = defineModel<MotivoDeAusencia | null | undefined>({ required: true });
 const emit = defineEmits<{ registrar: [] }>();
-const abreDias = usarSesion().puede('planilla.dias-de-cuadrilla.crear');
+const sesion = usarSesion();
+const abreDias = sesion.puede('planilla.dias-de-cuadrilla.crear');
+const advertencia = computed(() =>
+  avisoDelMotivo(motivo.value, sesion.config<string>(VARIABLE_DEL_SEPTIMO, 'proporcional') === 'se_pierde'),
+);
 const opciones = Object.entries(MOTIVOS_DE_AUSENCIA).map(([valor, texto]) => ({ valor, texto }));
 </script>
 
@@ -44,5 +50,6 @@ const opciones = Object.entries(MOTIVOS_DE_AUSENCIA).map(([valor, texto]) => ({ 
       />
       <BotonBase :disabled="!motivo" :cargando="enviando" @click="emit('registrar')">Registrar</BotonBase>
     </div>
+    <p v-if="advertencia" class="text-sm text-red-700 dark:text-red-300" role="alert">{{ advertencia }}</p>
   </li>
 </template>

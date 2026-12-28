@@ -285,3 +285,12 @@ describe('las fechas y el NIT de lo que se entrega', () => {
     );
   });
 });
+
+describe('el renglón de la falta que quita el séptimo (SEP-1)', () => {
+  it('dice la fecha, sin monto', () => {
+    const aviso = { codigo: 'septimo_perdido_por_falta', detalle: '2026-03-07', monto: '106.67' };
+    const boleta = armarBoleta(reciboDePrueba({ avisos: [aviso] }), { mostrarAportesPatronales: false });
+
+    expect(boleta.notas).toContain('Falta sin justificar del 07/03/2026: no se paga el séptimo.');
+  });
+});

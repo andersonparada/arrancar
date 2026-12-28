@@ -61,3 +61,41 @@ Lo que dijo el dueño: «el domingo se paga por 7mo eso sí, solo si el empleado
 **Preguntas:** (1) ¿Ofrecer `se_pierde`? Sí, apagada. Va al representante y, por riesgo legal, al dueño. (2) ¿La finca la enciende? Recomiendo que no. (3) ¿Su «promedio» es Q85.33 o Q128.00? Recomiendo Q85.33.
 **Por confirmar antes de citar artículos en pantalla:** textos oficiales (Decreto 64-92) y consulta escrita a la IGT.
 **Veredicto:** motor **correcto**; regla del dueño **correcta con ajustes** en jornal y hora (opcional, con aviso) e **incorrecta** en destajo.
+
+## Pasos
+
+| Paso | Qué | Estado |
+|---|---|---|
+| SEP-1 | Variable «Séptimo cuando hay una falta sin justificar», motor, aviso, renglón del recibo y complementaria (migración `0213` de Planilla) | **Hecho** (28-12-2026) |
+
+### SEP-1: lo decidido al programar
+
+- **Variable** `planilla.septimo.falta_injustificada`: `proporcional` (por omisión) o `se_pierde`. Solo por empresa, auditada con motivo. El aviso
+  de riesgo del dictamen sale junto a la variable al elegir que se pierda (y mientras rija); la descripción lo resume.
+- **Falta que quita el séptimo:** día completo anotado como «Falta injustificada» (una de varios días se reparte como un permiso). No lo es: un día
+  sin anotar o marcado «Faltó» sin clasificar, medio día, el descanso, un asueto (aunque sea de medio día), las vacaciones, los días fuera de la
+  relación, el día con algo trabajado ni el que además tiene un permiso o una suspensión.
+- **A quién:** jornal y por hora; destajo, nunca. En el mixto queda la sexta parte de lo ganado a destajo (unidades y los complementos de los días de
+  solo destajo), con su bonificación del descanso. Las comisiones (montos) no entran en el séptimo, como hoy. Manda la condición del fin de semana.
+- **Semana partida** entre dos períodos u otra planilla: el séptimo lo paga la planilla donde termina la semana, y la falta del tramo anterior
+  también lo quita.
+- **Falta anotada tarde:** la complementaria no quita lo pagado; avisa en el recibo o, si la persona no tiene recibo, al calcular.
+- **Falta justificada o anulada después:** una falta que una planilla ya tomó no se anula; se **justifica** anotando en la misma fecha un permiso
+  (con o sin goce) o la suspensión, y la complementaria completa el séptimo. La que ninguna planilla tomó se puede anular, y la complementaria de la
+  semana admite a la persona aunque no tenga novedades por pagar (`0213`, solo si ninguna planilla aprobada le pagó séptimo de esa semana).
+- **Vacaciones (VAC-2a):** el resto del séptimo tampoco se completa en una semana con falta registrada. El descanso que cae dentro del goce se sigue
+  pagando con las vacaciones.
+- **Finiquito:** no calcula séptimos; la semana de salida la paga la planilla ordinaria o complementaria con la misma regla.
+- **Aviso y recibo:** el aviso de la planilla lleva la fecha y, para quien ve montos, lo que no se paga; el recibo impreso dice «Falta sin justificar
+  del [fecha]: no se paga el séptimo», sin monto.
+- **Captura:** El día de la cuadrilla ya separa «Faltó» de «Pidió permiso» y «Faltas por clasificar» pide el motivo sin proponer ninguno: basta. En la
+  asistencia de Novedades el motivo es uno para todas las faltas y viene en «injustificada»: con «se pierde» se advierte al lado.
+- **Sueldo por mes, quincena o semana (sin cambios):** cada falta descuenta solo ese día (la parte de un día del salario del período) con su
+  bonificación; no lleva línea de séptimo ni se le quita el descanso.
+
+### Pendientes
+
+- Una falta anotada en otro grupo de pago dentro del mismo período (cambio de grupo a media semana) no la ve la planilla del grupo nuevo.
+- Si la falta tardía es lo único de la complementaria y nadie más cobra en ella, el cálculo responde «sin recibos» y el aviso no llega a verse.
+- El recibo de vacaciones no dice que no completó el séptimo por una falta.
+- La asistencia de Novedades podría pedir el motivo por persona.

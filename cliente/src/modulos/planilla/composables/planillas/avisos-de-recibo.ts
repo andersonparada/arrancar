@@ -1,9 +1,9 @@
-import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Recibo } from '../../servicios/planillas.api';
 import type { AvisoDeRecibo, LineaDeRecibo } from '../../servicios/planillas.tipos';
+import { TEXTOS_DEL_SEPTIMO, textoDelSeptimo } from '../faltas/septimo-con-falta';
 import { textoDelAjusteReducido, textoDelSaldoAjustado } from './avisos-del-saldo-ajustado';
 import { TEXTOS_DE_AVISOS_DE_EMBARGOS, type Gravedad, type TextoDeAviso } from './avisos-de-embargos';
-import { textoDelFaltanteDeLaCuota } from './avisos-de-la-cuota-del-mes';
+import { textoDeLaCuota, textoDelFaltanteDeLaCuota } from './avisos-de-la-cuota-del-mes';
 import { textoDeComplemento } from './avisos-de-complementos';
 import { TEXTOS_DE_AVISOS_DEL_DESCANSO, textoDelDescanso } from './avisos-del-descanso';
 import { TEXTOS_DE_VACACIONES } from './avisos-de-vacaciones';
@@ -14,6 +14,7 @@ const TEXTOS: Record<string, TextoDeAviso> = {
   ...TEXTOS_DE_AVISOS_DE_EMBARGOS,
   ...TEXTOS_DE_AVISOS_DEL_DESCANSO,
   ...TEXTOS_DE_VACACIONES,
+  ...TEXTOS_DEL_SEPTIMO,
   datos_incompletos: {
     texto: 'Falta su DPI o su fecha de nacimiento. Complételo desde su ficha y vuelva a calcular.',
     gravedad: 'revisar',
@@ -123,18 +124,6 @@ function textoDeSaldo(
   return delAjuste ?? textoDelSaldoSinCubrir(aviso);
 }
 
-/** Con la cifra, para quien ve montos; sin ella rige el general. */
-const textoDeLaCuotaACargo = (codigo: string, { monto }: Pick<AvisoDeRecibo, 'monto'>): string | null =>
-  codigo === 'cuota_laboral_a_cargo_de_la_empresa' && monto !== undefined
-    ? `La empresa paga la diferencia de la cuota: ${formatearMonto(monto)}`
-    : null;
-
-/** Con la cifra, para quien ve montos: el servidor la manda aparte y nunca dentro de un texto (§37.25, 7). */
-const textoDeLaCuotaRecortada = (codigo: string, { monto }: Pick<AvisoDeRecibo, 'monto'>): string | null =>
-  codigo === 'cuota_del_igss_recortada' && monto !== undefined
-    ? `La cuota del IGSS bajó a ${formatearMonto(monto)} porque cambió el salario`
-    : null;
-
 /** Con dos órdenes hay dos avisos iguales: el expediente dice de cuál se habla. */
 const textoConExpediente = (codigo: string, { expediente }: Pick<AvisoDeRecibo, 'expediente'>): string | null =>
   expediente ? `Expediente ${expediente}. ${TEXTOS[codigo]?.texto}` : null;
@@ -151,6 +140,10 @@ function textoDeLoQueFalta(codigo: string, detalle: string | null | undefined): 
   return falta ? `${falta} desde su ficha y vuelva a calcular.` : null;
 }
 
+/** Los avisos que dicen la fecha: la del asueto o el primer día de incapacidad, y la de la falta que quita el séptimo. */
+const textoConFecha = (codigo: string, aviso: { detalle?: string | null; monto?: string | undefined }) =>
+  textoDelDescanso(codigo, aviso) ?? textoDelSeptimo(codigo, aviso);
+
 /** El texto que depende de los datos del aviso: la cuota que paga la empresa, el faltante de la cuota del mes o un saldo; `null` si rige el general. */
 function textoPropio(
   codigo: string,
@@ -160,11 +153,10 @@ function textoPropio(
   return (
     textoDeLoQueFalta(codigo, aviso.detalle) ??
     textoConExpediente(codigo, aviso) ??
-    textoDeLaCuotaACargo(codigo, aviso) ??
-    textoDeLaCuotaRecortada(codigo, aviso) ??
+    textoDeLaCuota(codigo, aviso) ??
     textoDelFaltanteDeLaCuota(codigo, aviso) ??
     textoDeComplemento(codigo, aviso) ??
-    textoDelDescanso(codigo, aviso) ??
+    textoConFecha(codigo, aviso) ??
     textoDeSaldo(codigo, aviso, linea)
   );
 }

@@ -67,7 +67,7 @@ function devengoDelPeriodo(contexto: ContextoDeCalculo, dias: readonly DiasDelTr
     ...primerDia.lineas,
     ...calcularSuspensionSinIgss(contexto),
   ];
-  const avisos = [...complementos.avisos, ...asuetos.avisos, ...primerDia.avisos];
+  const avisos = [...septimo.avisos, ...complementos.avisos, ...asuetos.avisos, ...primerDia.avisos];
   return { lineas, diasPagados, avisos };
 }
 
@@ -77,6 +77,14 @@ function hayDevengo(dias: readonly DiasDelTramo[], devengo: Devengo): boolean {
     dias.some((tramo) => tramo.pagados.num > 0n) ||
     devengo.lineas.some((linea) => linea.tipo === 'ingreso' && linea.monto > 0)
   );
+}
+
+/** Sin recibo, qué decirle a quien calcula: una falta anotada después de pagado el séptimo, las vacaciones o que no devengó. */
+function porQueNoHayRecibo(entrada: EntradaDeCalculo, { avisos }: Devengo): AvisoDeRecibo {
+  const tardia = avisos.find(({ codigo }) => codigo === 'falta_con_septimo_ya_pagado');
+  if (tardia !== undefined) return tardia;
+  const deVacaciones = [...(entrada.goces?.keys() ?? [])].some((fecha) => estaEnElRango(fecha, entrada.periodo));
+  return { codigo: deVacaciones ? 'de_vacaciones' : 'jornalero_sin_dias', detalle: null };
 }
 
 /**
@@ -160,11 +168,7 @@ export function calcularRecibo(entrada: EntradaDeCalculo): ResultadoDelCalculo {
   const dias = diasDeLosTramos(contexto);
   const devengo = devengoDelPeriodo(contexto, dias);
   if (dias.every((tramo) => tramo.esJornalero) && !hayDevengo(dias, devengo)) {
-    const deVacaciones = [...(entrada.goces?.keys() ?? [])].some((fecha) => estaEnElRango(fecha, entrada.periodo));
-    return {
-      hayRecibo: false,
-      aviso: { codigo: deVacaciones ? 'de_vacaciones' : 'jornalero_sin_dias', detalle: null },
-    };
+    return { hayRecibo: false, aviso: porQueNoHayRecibo(entrada, devengo) };
   }
   const bonificacion = calcularBonificacion(contexto, devengo.diasPagados);
   const ingresos = [...devengo.lineas, ...(bonificacion === null ? [] : [bonificacion])];

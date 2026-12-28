@@ -90,6 +90,8 @@ export interface DefinicionModuloCliente {
   editoresDeConfiguracion?: Record<string, () => Promise<{ default: Component }>>;
   /** Cómo se lee («Valor actual», «Heredado») el valor de una variable con editor propio que es objeto o lista. */
   formatosDeConfiguracion?: Record<string, (valor: unknown) => string>;
+  /** Lo que se advierte junto a una variable según el valor que rige o que se está eligiendo; `null` si no hay nada. */
+  avisosDeConfiguracion?: Record<string, (valor: unknown) => string | null>;
   /** Pasos que el módulo suma a la guía «Primeros pasos» de Inicio. */
   primerosPasos?: PasoDeGuia[];
 }

@@ -1,5 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import { avisoDelMotivo, VARIABLE_DEL_SEPTIMO } from '../../composables/faltas/septimo-con-falta';
 import { MOTIVOS_DE_AUSENCIA } from '../../composables/novedades/novedades-de-captura';
 import type { usarConceptosDeCaptura } from '../../composables/novedades/usar-conceptos-de-captura';
 import type { MotivoDeAusencia } from '../../servicios/novedades.api';
@@ -14,6 +17,11 @@ const { opciones, dia, horas, unidades, motivo, cargando, fallo } = props.concep
 const motivos = (Object.entries(MOTIVOS_DE_AUSENCIA) as [MotivoDeAusencia, string][])
   .map(([valor, texto]) => ({ valor, texto }))
   .sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
+
+const sesion = usarSesion();
+const advertencia = computed(() =>
+  avisoDelMotivo(motivo.value, sesion.config<string>(VARIABLE_DEL_SEPTIMO, 'proporcional') === 'se_pierde'),
+);
 </script>
 
 <template>
@@ -47,4 +55,7 @@ const motivos = (Object.entries(MOTIVOS_DE_AUSENCIA) as [MotivoDeAusencia, strin
     />
     <CampoSelector v-model="motivo" etiqueta="Motivo de las faltas" :opciones="motivos" />
   </div>
+  <p v-if="advertencia" class="mt-2 text-sm text-red-700 dark:text-red-300" role="alert">
+    {{ advertencia }} Si hay faltas y permisos el mismo día, guárdelos en dos tandas.
+  </p>
 </template>

@@ -36,6 +36,10 @@ export const ETIQUETAS_DE_PLANILLA: EtiquetasDeConfiguracion = {
   'planilla.provisiones.indemnizacion': { ninguna: 'No provisionar', fiscal: 'Provisión fiscal' },
   'planilla.contingencia.cuotas_omitidas': { revelar: 'Solo revelarlas', provisionar: 'Provisionarlas cada mes' },
   'planilla.septimo.dias_de_la_semana': { '5': '5 días', '6': '6 días' },
+  'planilla.septimo.falta_injustificada': {
+    proporcional: 'Se rebaja en proporción',
+    se_pierde: 'Se pierde el séptimo de la semana',
+  },
   'planilla.bonificacion.jornada_parcial': { completa: 'Completa', proporcional: 'Proporcional a las horas' },
   'planilla.contratos.modalidad_temporal_predeterminada': {
     hecho: 'A plazo fijo por un hecho',

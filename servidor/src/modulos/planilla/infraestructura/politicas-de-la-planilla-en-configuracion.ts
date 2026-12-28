@@ -18,6 +18,7 @@ export class PoliticasDeLaPlanillaEnConfiguracion implements PoliticasDeLaPlanil
       configuracion: {
         diasPorMes: diasPorMes === 'reales' ? null : diasPorMes,
         septimoDiasDeLaSemana: await leer<5 | 6>('septimo.dias_de_la_semana'),
+        septimoConFalta: await leer<'proporcional' | 'se_pierde'>('septimo.falta_injustificada'),
         asuetoEnSuspensionHastaElDia: await leer<number>('suspension.asueto_hasta_el_dia'),
         permisoConGoceAcredita: await leer<boolean>('septimo.permiso_con_goce_acredita'),
         bonificacionJornadaParcial: await leer<'completa' | 'proporcional'>('bonificacion.jornada_parcial'),

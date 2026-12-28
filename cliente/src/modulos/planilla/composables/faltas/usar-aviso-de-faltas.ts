@@ -3,10 +3,11 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { apiDiasDeCuadrilla } from '../../servicios/dias-de-cuadrilla.api';
 import type { FiltroDeFaltas } from '../../servicios/dias-de-cuadrilla.tipos';
 import { textoDeFaltasEnPlanilla } from './edicion-de-faltas';
+import { VARIABLE_DEL_SEPTIMO } from './septimo-con-falta';
 
 /** Cuántas faltas esperan en el período de una planilla; solo para quien ve El día. */
 export function usarAvisoDeFaltas(planilla: () => Required<FiltroDeFaltas>) {
-  const { puede } = usarSesion();
+  const { puede, config } = usarSesion();
   const cuantas = ref(0);
 
   watch(
@@ -21,7 +22,9 @@ export function usarAvisoDeFaltas(planilla: () => Required<FiltroDeFaltas>) {
   );
 
   return {
-    texto: computed(() => textoDeFaltasEnPlanilla(cuantas.value)),
+    texto: computed(() =>
+      textoDeFaltasEnPlanilla(cuantas.value, config<string>(VARIABLE_DEL_SEPTIMO, 'proporcional') === 'se_pierde'),
+    ),
     puedeClasificar: puede('planilla.novedades.crear'),
   };
 }
