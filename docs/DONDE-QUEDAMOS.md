@@ -6,27 +6,20 @@ Se está implementando `docs/modulos/plan-hallazgos-contables.md` en el orden de
 sección «Dependencias y orden de implementación» (código con agentes Sonnet;
 decisiones e investigación con Opus).
 
-## Estado al 2026-12-27, 21:20 (lea primero esto; lo de abajo es historia)
+## Estado al 2026-12-27, 23:30 (lea primero esto; lo de abajo es historia)
 
-- **`main` = `6b7b155b`**, publicado. Suite s71: servidor 26,351 de 26,352 (22 saltadas), cliente 7,982, generador 55. La única que falló daba por
-  asignables los permisos de huevos, que están en preparación; se corrigió la prueba y pasó, sin volver a correr la suite.
-- **Entró en s71:** DETALLES-9 y 10, GAN-E-b9, c1 y c2 (instalaciones, cerdos y aves), PL-EMB-2e, GAN-LABOR, ALTA-GANADO, el precio escrito al
-  vender y GAN-H1-H2 (retiro de huevos; el registro diario, solo en el servidor). Core `0053`, Planilla `0183`, Ganadería `0036`, Ventas `0048`.
-- **Unido en `union-c`, sin publicar:** el recorrido del precio al vender (corrige la casilla que juntaba el precio viejo con el nuevo).
-- **También unido, sin publicar:** PL-20a, saldos de enero y suspensiones en Bono 14 y aguinaldo (Planilla `0184` a `0186`).
-- **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`; dictámenes en
-  `planes-2026-12-26/finca-ganado/`.
-- **También unido, sin publicar:** PRECIO-VENTA-2, animales a precio pactado, productos que no pasan por bodega y venta doble con mala señal
-  (Ventas `0049`).
-- **También unido, sin publicar:** PL-20b, contra el doble pago de aguinaldo y Bono 14 (Planilla `0187` y `0188`).
-- **En marcha:** la suite s72 con todo lo anterior, y el recorrido de la finca en celular, del alta a la venta de una res (`t_recorrido8`,
-  puertos 3197 y 5197); lo que corrija va en la siguiente. **PL-20 aprobado:** `planes-2026-12-26/PL-20/decision.md`.
-- **Después:** unir los dos, suite s72 y publicar; PL-20c (la planilla de Bono 14), camadas (C), H3 a H6 y
-  diseño de GA-2.
+- **`main` = `a4ea2da0`**, publicado. Suite s72: servidor 26,471 de 26,472 (22 saltadas), cliente 8,009, generador 55. La única que falló aprobaba un
+  aguinaldo de más sin el motivo que ahora se pide; se corrigió la prueba y pasó, sin volver a correr la suite.
+- **Entró en s72:** PL-20a (saldos de enero y suspensiones), PL-20b (contra el doble pago de aguinaldo y Bono 14), PRECIO-VENTA-2 y el arreglo de la
+  venta doble con crédito. Planilla `0188`, Ventas `0049`.
+- **Unido en `union-c`, sin publicar:** el recorrido de la finca en celular, del alta a la venta de una res (textos, hoja de alta con Ganadería).
+- **En marcha:** RECORRIDO-8, los 14 hallazgos de `planes-2026-12-26/restos/RECORRIDO-FINCA-8.md` (`finca-recorrido-8.js`, `t_rec8`).
+- **Después:** unirlo, suite s73 y publicar; otro recorrido con lo no probado (pagar planilla, segunda semana, cosecha y venta de papaya, milpa y
+  tabaco); PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
+- **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) antes de mostrarla.
-- **Primer cliente (finca):** 23 de 27 trabajos publicados; el precio al vender (segunda parte) y PL-20a-1, terminados, van en s72; 2 dependen
-  del dueño (servidor y celular real).
+- **Primer cliente (finca):** 25 de 28 trabajos publicados; RECORRIDO-8 en marcha; 2 dependen del dueño (servidor y celular real).
 
 ## Estado para retomar (se actualiza en cada unión a `main`)
 
