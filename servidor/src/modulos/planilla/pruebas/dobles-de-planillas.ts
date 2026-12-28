@@ -80,6 +80,16 @@ export class PlanillasEnMemoria implements RepositorioDePlanillas, ConsultasDePl
     return hastas.sort().at(-1) ?? null;
   }
 
+  /** Lo que las pruebas anotan como día de cuadrilla: grupo y fecha. */
+  readonly diasAnotados: { grupoDePagoId: string; fecha: string }[] = [];
+
+  async primerDiaAnotado(grupoDePagoId: string, desde: string | null): Promise<string | null> {
+    const fechas = this.diasAnotados
+      .filter((d) => d.grupoDePagoId === grupoDePagoId && (desde === null || d.fecha >= desde))
+      .map((d) => d.fecha);
+    return fechas.sort()[0] ?? null;
+  }
+
   async hayOrdinariaQueSeCruza(grupoDePagoId: string, periodo: Periodo): Promise<boolean> {
     return this.ordinariasVigentes(grupoDePagoId).some((p) => p.desde <= periodo.hasta && p.hasta >= periodo.desde);
   }

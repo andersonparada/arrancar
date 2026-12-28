@@ -71,6 +71,10 @@ export interface SugerenciaDePlanilla {
   mesDeSeguridadSocial: string;
   /** El día desde el que la empresa lleva su planilla aquí; una planilla que lo cruce paga lo que ya se pagó fuera. */
   inicioDeLaEmpresa: string | null;
+  /** El grupo todavía no tiene ninguna planilla ordinaria. */
+  primeraDelGrupo: boolean;
+  /** Solo en la primera: el día anotado más antiguo desde el inicio de la empresa. */
+  primerDiaAnotado: string | null;
 }
 
 export interface FiltroDePlanillas {

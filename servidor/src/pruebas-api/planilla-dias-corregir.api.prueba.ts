@@ -75,6 +75,12 @@ describe('corregir un día', () => {
     expect(otroContenido.cuerpo.error?.codigo).toBe('clave_con_otro_contenido');
     const vieja = await corregir(hecho.diaId, de5.correccion(hecho.cuerpo));
     expect(vieja.cuerpo.error?.codigo, JSON.stringify(vieja.cuerpo)).toBe('dia_cambiado');
+
+    // La primera planilla del grupo se propone desde el día anotado más antiguo, no desde la semana de hoy.
+    const sugerida = await de.cuenta.propietario.get(
+      `${RUTA_DE_PLANILLAS}/sugerencia?grupoDePagoId=${de.escenario.grupoDePagoId}`,
+    );
+    expect(sugerida.cuerpo).toMatchObject({ primeraDelGrupo: true, primerDiaAnotado: '2026-03-02' });
   });
 
   it('al abrirlo trae lo escrito sin precios, y reenviarlo tal cual no cambia nada', async () => {

@@ -26,6 +26,8 @@ export interface ConsultasDePlanillas {
   obtener(planillaId: string): Promise<PlanillaDto>;
   /** El fin del último período de una ordinaria no anulada del grupo; `null` si no tiene ninguna. */
   ultimoPeriodoDelGrupo(grupoDePagoId: string): Promise<string | null>;
+  /** La fecha más antigua, desde `desde`, con un día vigente y con gente anotado al grupo; `null` si no hay. */
+  primerDiaAnotado(grupoDePagoId: string, desde: string | null): Promise<string | null>;
   /** ¿Hay una ordinaria no anulada del grupo con un período que se cruza con el dado? */
   hayOrdinariaQueSeCruza(grupoDePagoId: string, periodo: Periodo): Promise<boolean>;
   /** ¿Tiene la ordinaria una complementaria todavía en borrador o calculada? */

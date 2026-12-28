@@ -1,9 +1,10 @@
-import { and, desc, eq, getTableColumns, gte, inArray, lte, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, gte, inArray, lte, ne, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { FiltroDePlanillas, PlanillaDto } from '../../aplicacion/dto/planilla.dto.js';
 import type { ConsultasDePlanillas } from '../../aplicacion/puertos/puertos-de-planillas.js';
 import type { Periodo } from '../../dominio/periodos-de-planilla.js';
+import { diasDeCuadrilla } from './dias-de-cuadrilla.tablas.js';
 import { mapeadorDePlanilla } from './planilla.mapeador.js';
 import { planillas } from './planillas.tablas.js';
 import { entregaDeLaPlanilla } from './entrega-de-la-planilla.js';
@@ -55,6 +56,23 @@ export class ConsultasDePlanillasDrizzle implements ConsultasDePlanillas {
       .orderBy(desc(planillas.hasta))
       .limit(1);
     return fila?.hasta ?? null;
+  }
+
+  async primerDiaAnotado(grupoDePagoId: string, desde: string | null): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ fecha: diasDeCuadrilla.fecha })
+      .from(diasDeCuadrilla)
+      .where(
+        and(
+          eq(diasDeCuadrilla.grupoDePagoId, grupoDePagoId),
+          eq(diasDeCuadrilla.estado, 'vigente'),
+          eq(diasDeCuadrilla.nadieTrabajo, false),
+          desde === null ? undefined : gte(diasDeCuadrilla.fecha, desde),
+        ),
+      )
+      .orderBy(asc(diasDeCuadrilla.fecha))
+      .limit(1);
+    return fila?.fecha ?? null;
   }
 
   async hayOrdinariaQueSeCruza(grupoDePagoId: string, periodo: Periodo): Promise<boolean> {

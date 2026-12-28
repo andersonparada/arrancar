@@ -199,6 +199,37 @@ describe('sugerir y consultar planillas', () => {
     expect(siguiente).toMatchObject({ desde: '2026-03-09', hasta: '2026-03-15', mesDeSeguridadSocial: '2026-03-01' });
   });
 
+  it('en la primera planilla propone el período del día anotado más antiguo desde el inicio', async () => {
+    inicioDeLaEmpresa = '2026-02-02';
+    planillas.diasAnotados.push(
+      { grupoDePagoId: grupoId, fecha: '2026-02-24' },
+      { grupoDePagoId: grupoId, fecha: '2026-02-11' },
+      { grupoDePagoId: grupoId, fecha: '2026-01-20' },
+    );
+
+    const sugerida = await usos.sugerir.ejecutar(operador, grupoId);
+
+    expect(sugerida).toMatchObject({
+      desde: '2026-02-09',
+      hasta: '2026-02-15',
+      primeraDelGrupo: true,
+      primerDiaAnotado: '2026-02-11',
+    });
+  });
+
+  it('con planillas ya hechas sigue a la última aunque queden días viejos', async () => {
+    planillas.diasAnotados.push({ grupoDePagoId: grupoId, fecha: '2026-02-11' });
+    await usos.crear.ejecutar(
+      operador,
+      { grupoDePagoId: grupoId, desde: '2026-03-02', hasta: '2026-03-08' },
+      conMontos,
+    );
+
+    const siguiente = await usos.sugerir.ejecutar(operador, grupoId);
+
+    expect(siguiente).toMatchObject({ desde: '2026-03-09', primeraDelGrupo: false, primerDiaAnotado: null });
+  });
+
   it('lista por filtros y abre por id', async () => {
     const creada = await usos.crear.ejecutar(
       operador,
