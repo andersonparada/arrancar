@@ -91,6 +91,9 @@ services:
       RUTA_CONFIG_INSTALACION: ${RUTA_CONFIG_INSTALACION:-}
       # Cómo va el respaldo (lo escribe `respaldo`): con ella la app avisa si no está al día.
       RUTA_ESTADO_DEL_RESPALDO: /estado/respaldo.json
+      # Avisos del servidor: dónde se lee el certificado que presenta Caddy y qué versión corre.
+      CERTIFICADO_VIGILADO_EN: caddy:443
+      VERSION_INSTALADA: ${VERSION:-actual}
       DEPURAR_HUERFANOS: ${DEPURAR_HUERFANOS:-true}
       CARGAR_TIPOS_DE_CAMBIO: ${CARGAR_TIPOS_DE_CAMBIO:-}
       URL_TIPO_DE_CAMBIO_BANGUAT: ${URL_TIPO_DE_CAMBIO_BANGUAT:-}

@@ -8,6 +8,7 @@ import { usarApariencia } from '../almacenes/apariencia';
 import { usarSesion } from '../almacenes/sesion';
 import AvisoDeRespaldo from '../componentes/respaldo/AvisoDeRespaldo.vue';
 import AvisosDeLaCuenta from '../componentes/usuarios/AvisosDeLaCuenta.vue';
+import AvisosDelServidor from '../componentes/vigilancia/AvisosDelServidor.vue';
 import VentanaDeContrasena from '../componentes/usuarios/VentanaDeContrasena.vue';
 import { usarMiContrasena } from '../composables/usuarios/usar-mi-contrasena';
 import BotonDeGuia from '../componentes/BotonDeGuia.vue';
@@ -145,6 +146,7 @@ async function salir(): Promise<void> {
 
     <main class="mx-auto max-w-6xl px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 lg:px-8 lg:py-8">
       <AvisoDeRespaldo :en-inicio="ruta.path === '/'" />
+      <AvisosDelServidor :en-inicio="ruta.path === '/'" />
       <AvisosDeLaCuenta />
       <!-- Con la contraseña pendiente ninguna página se monta: todo lo que pidiera al servidor saldría negado. -->
       <RouterView v-if="!sesion.debeCambiarContrasena" :key="clavePagina" />

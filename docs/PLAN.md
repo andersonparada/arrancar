@@ -9019,3 +9019,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   1.2.11, 4.1.02, 5.4 a 5.4.05, 4.2.08 y 5.2.06 (136 cuentas, «Propuesta 2»); sus enlaces se hacen a mano. La renta
   cobrada con «Venta con factura» de un servicio quedó probada de punta a punta. La hoja de alta se separó en finca que
   empieza de cero y finca con gente. Sin migraciones. Detalle en `docs/modulos/planes-2026-12-28/EMPEZAR-DE-CERO.md`.
+- **2026-12-28 — INST-11 (avisos del servidor).** Disco al 80 % y 90 %, certificado a 14 días de vencer, hora desviada y
+  versión instalada, junto al aviso de respaldos. El detalle y la versión son de soporte; en la empresa, quien ve los
+  respaldos solo sabe que hay que avisarle (y el desvío de la hora de su aparato). Umbrales por instalación y solo en
+  producción. Sin migraciones ni permisos nuevos. Detalle en
+  `docs/modulos/planes-2026-12-28/INSTALACION-LOCAL-Y-NUBE.md`, «Pasos hechos».
