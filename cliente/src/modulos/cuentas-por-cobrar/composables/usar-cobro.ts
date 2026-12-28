@@ -34,6 +34,13 @@ function volverAPedir(contexto: Contexto, accion: AccionAAutorizar, error: unkno
   contexto.avisar(error instanceof Error ? error.message : 'Pida la autorización de nuevo.');
 }
 
+/**
+ * La venta que ya estaba guardada, y la que en el primer corte no se sabe si quedó («No cobre de nuevo»), se dicen en su
+ * propio aviso, que no se cierra solo; si «Comprobar» falla, sí se muestra el error.
+ */
+const loDiceElAvisoDeLaPantalla = ({ cobro, sinConfirmar }: Contexto): boolean =>
+  !!cobro.intento.yaGuardada || (cobro.intento.enDuda && !sinConfirmar.value);
+
 /** Lo que el servidor respondió: pide una autorización, pide el motivo, o es un error para mostrar tal cual. */
 function reaccionar(contexto: Contexto, error: unknown): void {
   const codigo = error instanceof ErrorApi ? error.codigo : undefined;
@@ -43,8 +50,7 @@ function reaccionar(contexto: Contexto, error: unknown): void {
   const accion = autorizacionQuePide(codigo, contexto.entorno.esDirecta(), detalles);
   if (accion) return void (contexto.autorizacionPedida.value = accion);
   if (esMotivoDeControlPedido(codigo)) contexto.motivoPedido.value = true;
-  // La venta que ya estaba guardada se dice en su propio aviso, que no se cierra solo.
-  if (contexto.cobro.intento.yaGuardada) return;
+  if (loDiceElAvisoDeLaPantalla(contexto)) return;
   contexto.avisar(error instanceof Error ? error.message : 'No se pudo registrar la venta.');
 }
 

@@ -5,9 +5,10 @@ import { usarVentanaDeCobro } from './usar-ventana-de-cobro';
 const abrir = () => {
   const venta = ref<object | null>(null);
   const yaGuardada = ref<object | null>(null);
-  const abierta = usarVentanaDeCobro(venta, yaGuardada);
+  const sinConfirmar = ref(false);
+  const abierta = usarVentanaDeCobro(venta, yaGuardada, sinConfirmar);
   abierta.value = true;
-  return { venta, yaGuardada, abierta };
+  return { venta, yaGuardada, sinConfirmar, abierta };
 };
 
 describe('ventana de cobro del mostrador', () => {
@@ -24,6 +25,15 @@ describe('ventana de cobro del mostrador', () => {
     const { yaGuardada, abierta } = abrir();
 
     yaGuardada.value = { ventaId: 'v1' };
+    await nextTick();
+
+    expect(abierta.value).toBe(false);
+  });
+
+  it('se cierra si no se supo si quedó guardada, para que se lea «No cobre de nuevo»', async () => {
+    const { sinConfirmar, abierta } = abrir();
+
+    sinConfirmar.value = true;
     await nextTick();
 
     expect(abierta.value).toBe(false);
