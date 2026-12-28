@@ -8889,3 +8889,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   guarda destino «Producción»: el jornal va a «Mano de obra de producción», no a las siembras ni al reparto, y
   «Traer las labores de Cultivos» no enlaza esa labor. Detalle en `docs/modulos/lista-primer-cliente-finca.md`, fila
   GAN-LABOR.
+- **2026-12-27 — ALTA-GANADO (alta del hato y uso diario).** El error y la ayuda del arete proponen SA-001; la medicina
+  anterior al alta se explica en el error; la categoría dudosa se pide; textos de «Muertes del día». En Planilla,
+  «Con los animales» también al leer la labor y «Traer las labores de Cultivos» nombra las que se salta. Sin
+  migraciones ni permisos. Detalle en `docs/modulos/diseno-ganaderia.md`, «ALTA-GANADO hecho».

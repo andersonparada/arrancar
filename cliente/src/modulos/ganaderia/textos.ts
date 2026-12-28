@@ -46,7 +46,8 @@ export const VENTANAS_GANADERIA = {
   },
   muertes: {
     titulo: 'Muertes del día',
-    descripcion: 'Elija el lote y anote cuántas murieron o se descartaron hoy.',
+    descripcion:
+      'Elija el lote y anote cuántas murieron o se descartaron hoy. Si falta un animal o se lo robaron, no es muerte: avise a quien registra las bajas.',
   },
   lotesDeOperacion: {
     titulo: 'Lotes y planes de levante',

@@ -73,6 +73,7 @@ describe('una labor con los animales', () => {
     const traidas = await propietario.post(`${LABORES}/traer-de-cultivos`, {});
 
     expect(traidas.estado, JSON.stringify(traidas.cuerpo)).toBeLessThan(300);
+    expect(traidas.cuerpo.saltadas).toEqual(['Chapeo de potreros']);
     const enlaces = (await propietario.get(`${LABORES}/en-cultivos`)).cuerpo;
     expect(enlaces.libres).toContainEqual(expect.objectContaining({ tipoDeLaborId: tipoId }));
     expect(enlaces.enlazadas).not.toContainEqual(expect.objectContaining({ laborId: labor.id }));

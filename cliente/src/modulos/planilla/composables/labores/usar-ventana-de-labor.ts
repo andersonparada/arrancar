@@ -5,11 +5,11 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { apiLabores } from '../../servicios/labores.api';
 import type { Labor } from '../../servicios/labores.tipos';
+import { enumerar } from './enumerar';
 import { datosDeLabor, edicionDeLabor, edicionDeLaborNueva, type EdicionDeLabor } from './edicion-de-labor';
 import { opcionesDeDestino } from './opciones-de-labor';
 import {
   destinosFueraDelCampo,
-  enumerar,
   preguntaDeLaLabor,
   problemasDeLaPregunta,
   SIN_PREGUNTA,
@@ -39,7 +39,7 @@ function usarPregunta(edicion: Ref<EdicionDeLabor | null>, conGanado: boolean) {
 /** Lo que se ofrece como destino: el selector de siempre y el de lo que no es del campo. */
 function opcionesDeLaVentana({ moduloActivo }: ReturnType<typeof usarSesion>) {
   return {
-    destinos: opcionesDeDestino(moduloActivo('cultivos')),
+    destinos: opcionesDeDestino(moduloActivo('cultivos'), moduloActivo('ganaderia')),
     fuera: destinosFueraDelCampo(moduloActivo('ganaderia')),
   };
 }

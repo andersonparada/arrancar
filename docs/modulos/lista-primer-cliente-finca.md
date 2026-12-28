@@ -584,14 +584,15 @@ factura y se arregla en el segundo. El mayor está bien. Registrar las anulacion
 
 | Respuesta | Para qué | A dónde va el jornal |
 |---|---|---|
-| En una siembra | Corte, chapeo, riego de un cultivo | Al costo de la siembra elegida cada día |
-| Con los animales (solo con Ganadería) | Cuidar, ordeñar, dar de comer, vacunar. **Cercos y chapeo de potreros también van aquí** | A «Mano de obra de producción»: a ninguna siembra ni al reparto |
+| En una siembra | Corte, chapeo, riego, curado y empaque de la cosecha. **Sembrar, cortar y ensilar la milpa también** | Al costo de la siembra elegida cada día |
+| Con los animales (solo con Ganadería) | Cuidar, ordeñar, dar de comer (**dar el silo** incluido), vacunar. **Cercos y chapeo de potreros también van aquí** | A «Mano de obra de producción»: a ninguna siembra ni al reparto |
 | Para toda la finca | Cercos, caminos y bodega de los cultivos. **Nunca lo de los animales** | Se reparte entre las siembras |
 | No es del campo | Oficina, ventas | Al destino que se elija |
 
 - Si la misma persona cuida animales y trabaja en la papaya el mismo día, se anotan **dos labores** en «El día de la cuadrilla»; la de animales no pide «¿Dónde fue?».
-- Dé a la labor de animales un nombre propio («Chapeo de potreros», no «Chapeo»). «Traer las labores de Cultivos» no enlaza una labor que ya respondió «Con los animales».
-- Sin Cultivos no hay pregunta: en «Destino» se elige «Producción».
+- Dé a la labor de animales un nombre propio («Chapeo de potreros», no «Chapeo»). «Traer las labores de Cultivos» no enlaza una labor que ya respondió «Con los animales»: la nombra y pide usar otro nombre.
+- Sin Cultivos no hay pregunta: en «Destino» se elige «Producción», que con Ganadería se lee «Con los animales».
+- Las horas extra de un día mixto van a la labor en que se trabajó la mayor parte, salvo que se anote por hora.
 
 **Prueba de salida, con los usuarios reales.** Se hace después del paso 14.
 1. El caporal anota un corte y un chapeo en «El día de la cuadrilla», y la pantalla **le pregunta «¿Dónde fue?»**. Si no pregunta, falta el paso 2, 9 o 10.

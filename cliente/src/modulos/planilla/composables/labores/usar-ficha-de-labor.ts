@@ -52,6 +52,7 @@ export function usarFichaDeLabor(laborId: string) {
   return {
     labor,
     cargando,
+    conGanado: usarSesion().moduloActivo('ganaderia'),
     ventanaDeLabor: usarVentanaDeLabor((guardada) => (labor.value = guardada)),
     ...precios,
     historial: usarHistorial(cargar),

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { EnlacesDeLabores, Labor } from '../../servicios/labores.tipos';
 import { insigniaDeLaLabor } from './detalles-de-labor';
+import { enumerar } from './enumerar';
 import { datosDeLabor, edicionDeLabor, edicionDeLaborNueva } from './edicion-de-labor';
 import {
   destinosFueraDelCampo,
-  enumerar,
+  notaDeLaEnlazada,
   preguntaDeLaLabor,
   problemasDeLaPregunta,
   respuestasDeTrabajo,
@@ -90,5 +91,12 @@ describe('¿En qué se trabaja?', () => {
     expect(destinosFueraDelCampo(false)[0]!.texto).toBe('Otra producción');
     expect(destinosFueraDelCampo(true).map(({ valor }) => valor)).toEqual(['administracion', 'ventas']);
     expect(enumerar(['a', 'b', 'c'])).toBe('a, b y c');
+  });
+});
+
+describe('una labor enlazada con Cultivos', () => {
+  it('con Ganadería aclara que para potreros se cree una propia; sin ella no la nombra', () => {
+    expect(notaDeLaEnlazada({ ...SIN_PREGUNTA, conGanado: true })).toContain('«Chapeo de potreros»');
+    expect(notaDeLaEnlazada(SIN_PREGUNTA)).toBe('');
   });
 });

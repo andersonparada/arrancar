@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { mensajeDeLoteSinCabezas } from '../../../dominio/aplicacion-antes-del-alta.js';
 import { AplicacionSanitaria, type DatosDeAplicacion } from '../../../dominio/aplicacion-sanitaria.js';
 import { SaldoDeLoteInsuficiente } from '../../../dominio/errores-de-movimientos.js';
 import { ProductoSanitarioInactivo } from '../../../dominio/errores-de-sanidad.js';
@@ -85,15 +86,20 @@ export class RegistrarAplicacionDeLote {
     });
     const libro = vigentes(await movimientos.delLote(lote.id.valor));
     const habia = solicitud.fecha < fechaDeInicio ? 0 : saldoAl(libro, solicitud.fecha);
-    if (solicitud.cabezas > habia)
-      throw new SaldoDeLoteInsuficiente(`El lote tenía ${habia} cabezas el ${solicitud.fecha}.`, {
-        disponibles: habia,
-      });
+    if (solicitud.cabezas > habia) await this.rechazarPorSaldo(operador, { habia, fecha: solicitud.fecha });
     const { retiroDeCarneHasta: hasta } = datos;
     if (!hasta) return;
     const periodo = { desde: solicitud.fecha, hasta };
     const cubiertos = await paresCubiertos(movimientos, libro, periodo);
     exigirSinPasosSinRetiro(libro, { ...periodo, codigo: lote.instantanea().codigo, cubiertos });
+  }
+
+  private async rechazarPorSaldo(operador: Operador, { habia, fecha }: { habia: number; fecha: string }) {
+    const mensaje =
+      habia === 0
+        ? mensajeDeLoteSinCabezas(await this.dependencias.inventario.estaActivo(operador))
+        : `El lote tenía ${habia} cabezas el ${fecha}.`;
+    throw new SaldoDeLoteInsuficiente(mensaje, { disponibles: habia });
   }
 
   private async reintento(

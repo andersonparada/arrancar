@@ -119,12 +119,23 @@ const columnasDeOrigen = (): Columna[] => [
 
 /**
  * Las columnas del Excel del inventario inicial, en el orden de la hoja. El origen no es una columna: va fijo en
- * `inventario_inicial`. La categoría, si se deja vacía, la propone el dominio por la edad.
+ * `inventario_inicial`. La categoría vacía solo se propone cuando la edad basta.
  */
 export const columnasDeAnimales = (
   opciones: OpcionesDeReferencias,
   especies: readonly Especie[] = ESPECIES_MANEJADAS,
 ): Columna[] => [...columnasDeIdentidad(especies), ...columnasDeUbicacion(opciones), ...columnasDeOrigen()];
+
+/** Lo que la hoja de instrucciones explica para cargar el hato. */
+export function notasDeAnimales(especies: readonly Especie[] = ESPECIES_MANEJADAS): string[] {
+  const conReses = especies.some((especie) => especie === 'bovino' || especie === 'bubalino');
+  const reses =
+    'Reses sin arete: escriba un número provisional distinto para cada una (SA-001, SA-002…), el mismo que le marcó al animal, y su nombre o señas.';
+  return [
+    ...(conReses ? [reses] : []),
+    'Categoría: escríbala siempre en animales grandes. Vacía, solo se propone cuando la edad basta.',
+  ];
+}
 
 /** La forma de una fila del Excel; las reglas de negocio las revisa el mismo caso de uso del formulario. */
 export const esquemaFilaDeAnimal = z

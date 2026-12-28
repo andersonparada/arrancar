@@ -163,4 +163,8 @@ export function propositosPara(especie: Especie, actual?: Proposito): Record<Pro
 export const ayudaDelArete = (especie: Especie): string =>
   especie === 'equino' || especie === 'asnal' || especie === 'mular'
     ? 'Si no usa arete, déjelo vacío y escriba el nombre.'
-    : 'El número del arete de la oreja. Si todavía no lo tiene, déjelo vacío.';
+    : 'El número del arete de la oreja. Si todavía no tiene, ponga uno provisional: SA-001, SA-002… y márquelo en el animal. Al ponerle el arete, cámbielo en su ficha.';
+
+/** La opción de no escribir la categoría: el servidor solo la propone cuando la edad basta. */
+export const opcionDeProponerCategoria = (especie: Especie): string =>
+  `Proponerla por la edad (${especie === 'bovino' || especie === 'bubalino' ? 'terneros' : 'crías'} y destetes)`;

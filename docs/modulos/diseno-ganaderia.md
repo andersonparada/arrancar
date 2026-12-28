@@ -1988,6 +1988,7 @@ huevos** (por comprador y período, como la leche), **Lana**, **Herrajes**. Los 
 | **GAN-E7** | Reportes de §22.8 (consultas, exportar, límites de solicitudes) | backend | GAN-E3, GAN-E4, GAN-E5, GAN-E6 | — |
 | GAN-E7c | Pantallas de reportes | frontend | GAN-E7 | — |
 | GAN-EQA | Punta a punta en el celular: galpón de 5,000 pollitos con registro diario 6 semanas, vacuna en agua y venta bloqueada por retiro; cerda con camada de 12, destete de 11 y uno a mortalidad; cabras con ordeño; caballo con herraje; conteo por lote con faltante; usuario de una sola finca | pruebas-qa | todo lo anterior | — |
+| **ALTA-GANADO** (hecho, 2026-12-27) | Textos y reglas para cargar el hato y para el uso diario de la primera finca (detalle al final del documento) | backend y frontend | GAN-LABOR | Visto bueno del agrónomo a la ayuda de «En una siembra» |
 
 Orden recomendado (GP-17): **primero GAN-E5 y GAN-E6** (especies por animal: casi todo ya existe, son pasos pequeños) y
 después el núcleo de lotes con cerdos y aves (GAN-E1 a GAN-E4), que es el trabajo grande. GA-2 (GAV) puede ir antes, en
@@ -3252,3 +3253,38 @@ Pendientes:
 Plan completo en `docs/modulos/planes-2026-12-26/GAN-HC.md`.
 
 > **Respuesta del representante del usuario (2026-12-27), huevos y camadas.** Primero huevos y después camadas de cerda, apoyados en `movimientos_de_lote`; sustituye lo de §22.6 sobre registro diario, producción y entregas de huevo, retiros por especie y destete. No son para la primera finca: antes va el precio escrito al vender, y lo que falte del Bono 14 va antes de las camadas. «Muertes del día» pasa a «Registro del día» solo si la empresa tiene aves o cerdos. Los huevos llevan existencia por finca, con venta por cartón, docena, unidad o caja, casa, regalo, quebrados y conteo; así se cumple GP-20 = a con otra forma de guardarlo. Vender más de lo anotado avisa. En retiro, y hasta 30 días después (configurable, con motivo), se bloquea lo que pase de lo libre, también un sobrante de conteo, y solo se fuerza con permiso y motivo. Los huevos ajenos van aparte. El galponero anota casa y quebrados sin ver precios. Una aplicación atrasada se acepta aunque el mes esté cerrado, y el balance lo avisa. El alimento de bodega sigue en Suministros. La liga con la factura y los eventos esperan a GA-2. En cerdas entran servicio, diagnóstico, parto a un lote existente, destete de una cerda por captura, anulaciones, pendientes y tres cifras en la ficha. El destete no se cuadra por camada: manda el saldo del lote y nada se ajusta solo. Los lechones no llevan tope propio por ahora. Quien no tenga estas especies no ve cambios. Nada se escaló al dueño, que puede cambiar cualquiera de estos puntos.
+
+## ALTA-GANADO hecho (2026-12-27)
+
+Sin migraciones, tablas, permisos, rutas ni pantallas nuevas.
+
+> **Respuesta del representante del usuario (2026-12-27): alta del hato y uso diario de la finca con cerdos y reses.** (1) El arete sigue obligatorio en reses; la que no tiene entra con número provisional SA-001 marcado en el animal, explicado en pantalla y Excel, y se corrige la ayuda que decía «déjelo vacío». (2) La medicina puesta antes del alta se anota con la fecha del alta, los días de retiro que faltaban, la fecha real en el motivo y sin descontar bodega; el mensaje de error lo explica y no se crea un «retiro vigente» aparte. (3) La categoría vacía se rechaza, en Excel y formulario, cuando la edad no basta: hembra que pudo haber parido o macho entero que pudo ser toro; en terneros y destetes se sigue proponiendo. (4) El caporal anota muertes solo en lotes por cabezas, con `ganaderia.muertes.crear` y `ganaderia.lotes.ver`, que ya existen; no recibe `ganaderia.bajas.crear`; la muerte de una res y todo robo, extravío, consumo o donación los registra la dueña. (5) No se agrega otra respuesta a «¿En qué se trabaja?»: el empaque de la cosecha va en «En una siembra», y se reabre si un cliente tiene otra producción. Principios: lo más pequeño que no dé cifras malas, control donde se pierde dinero y no frenar el arranque por lo que tiene salida manual. Nada se escaló; el dueño puede cambiarlo.
+
+Lo hecho:
+
+- Arete: ayuda del campo, error del servidor y nota en la hoja de instrucciones del Excel.
+- Medicina antes del alta: el error de la aplicación a un animal y el del lote que ese día tenía 0 cabezas explican cómo
+  anotarla. Con un lote que tenía menos cabezas se sigue diciendo cuántas.
+- Categoría: la regla está en `dominio/categoria-que-se-pide.ts`, así que vale para el formulario, el Excel y la compra
+  de ganado. Opción del formulario y nota del Excel.
+- Muertes del día: ayuda bajo «Descartes» y descripción de la ventana. Una prueba revisa que con solo muertes y ver
+  lotes no se registran bajas.
+- Planilla (detalle en `lista-primer-cliente-finca.md`, guía de labores): con Ganadería, el destino «Producción» se lee
+  «Con los animales»; «Traer las labores de Cultivos» nombra las que se saltó; la labor enlazada aclara lo de los
+  potreros; ayuda de «En una siembra».
+
+Decisiones tomadas al programar:
+
+- Sin Inventarios, los errores de la medicina no nombran la bodega.
+- Se pide la categoría solo con las propuestas que nombró el representante (novilla, primeriza, borrega, cabra de
+  reemplazo y torete). En cerdas, toda hembra sin parto registrado es primeriza, así que siempre se escribe.
+- La opción del formulario dice «terneros y destetes» en reses y «crías y destetes» en las demás especies.
+- En la lista de labores, el destino solo se muestra en las de los animales. En el selector «Destino» (sin Cultivos),
+  «Producción» se lee «Con los animales» con Ganadería.
+
+Pendientes:
+
+- Que `agronomo-guatemala` dé el visto bueno a la ayuda de «En una siembra».
+- `seguridad` coteja las claves del rol Caporal.
+- Borrego, macho joven y los equinos se siguen proponiendo por la edad.
+- Verlo en la aplicación y en el celular.

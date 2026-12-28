@@ -9,6 +9,11 @@ export class InventarioEnMemoria implements InventarioDeGanaderia {
   readonly salidas: (PedidoDeDescarga & { documentoId: string })[] = [];
   readonly anuladas: { origenId: string; motivo: string }[] = [];
   fallar: Error | null = null;
+  activo = true;
+
+  async estaActivo(): Promise<boolean> {
+    return this.activo;
+  }
 
   async descargar(_operador: Operador, pedido: PedidoDeDescarga): Promise<string> {
     if (this.fallar) throw this.fallar;

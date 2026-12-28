@@ -17,7 +17,7 @@ const props = defineProps<{ laborId: string }>();
 const ventana = VENTANAS_PLANILLA.labores;
 const puedeCrear = usarSesion().puede('planilla.labores.crear');
 const ficha = usarFichaDeLabor(props.laborId);
-const { labor, cargando, ventanaDeForma } = ficha;
+const { labor, cargando, ventanaDeForma, conGanado } = ficha;
 const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'planilla.labores' } };
 </script>
 
@@ -38,7 +38,7 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'planilla.la
       </BotonBase>
     </EncabezadoPagina>
 
-    <DatosDelRegistro :detalles="detallesDeLaFicha(labor)" />
+    <DatosDelRegistro :detalles="detallesDeLaFicha(labor, conGanado)" />
 
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 class="text-lg font-semibold">Cómo se paga</h2>

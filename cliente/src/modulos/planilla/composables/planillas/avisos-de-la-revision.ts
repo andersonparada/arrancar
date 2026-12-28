@@ -1,6 +1,6 @@
 import type { PersonaSinAnotar, RevisionDeLaPlanilla } from '../../servicios/revision.api';
 import { diaEnPalabras } from '../dia/semana-del-dia';
-import { enumerar } from '../labores/pregunta-de-trabajo';
+import { enumerar } from '../labores/enumerar';
 
 export const PIE_DE_LOS_DIAS =
   'Si trabajó, anótelo. Si nadie de la cuadrilla trabajó, marque «Nadie trabajó». Si alguien no vino, regístrelo. Si la empresa no le dio trabajo y es de planta, ese día se le paga.';

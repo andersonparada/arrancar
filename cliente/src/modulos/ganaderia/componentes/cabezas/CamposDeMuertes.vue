@@ -35,6 +35,7 @@ onMounted(() => raiz.value?.querySelector('input')?.focus());
       <CampoTexto
         v-model="edicion.descartes"
         etiqueta="Descartes (sacrificados, no vendidos)"
+        ayuda="Sacrificados por enfermos o lastimados. Si se mató para comer o se regaló, no lo anote aquí: avise a quien registra las bajas."
         modo-de-entrada="numeric"
         autocompletar="off"
         :error="errores.descartes"

@@ -4,7 +4,11 @@ import { RouterLink } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import type { EdicionDeLabor } from '../../composables/labores/edicion-de-labor';
-import { respuestasDeTrabajo, type PreguntaDeLaLabor } from '../../composables/labores/pregunta-de-trabajo';
+import {
+  notaDeLaEnlazada,
+  respuestasDeTrabajo,
+  type PreguntaDeLaLabor,
+} from '../../composables/labores/pregunta-de-trabajo';
 import { TEXTOS_DE_ENLACE } from '../../composables/labores/traer-de-cultivos';
 import type { DestinoDeLabor } from '../../servicios/labores.tipos';
 
@@ -20,7 +24,10 @@ const respuestas = computed(() => respuestasDeTrabajo(props.pregunta.conGanado))
 </script>
 
 <template>
-  <p v-if="pregunta.enlazadaCon !== null" class="text-sm">{{ TEXTOS_DE_ENLACE.enlazada(pregunta.enlazadaCon) }}</p>
+  <div v-if="pregunta.enlazadaCon !== null" class="space-y-1 text-sm">
+    <p>{{ TEXTOS_DE_ENLACE.enlazada(pregunta.enlazadaCon) }}</p>
+    <p v-if="notaDeLaEnlazada(pregunta)" class="text-tierra-500">{{ notaDeLaEnlazada(pregunta) }}</p>
+  </div>
   <div v-else class="space-y-3">
     <fieldset class="space-y-2">
       <legend class="text-sm font-medium text-tierra-700 dark:text-tierra-200">¿En qué se trabaja?</legend>

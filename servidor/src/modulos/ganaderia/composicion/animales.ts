@@ -21,7 +21,12 @@ import { ProponerCategoria } from '../aplicacion/casos-uso/animales/proponer-cat
 import { ReclasificarAnimal } from '../aplicacion/casos-uso/animales/reclasificar-animal.js';
 import { RegistrarFierro } from '../aplicacion/casos-uso/animales/registrar-fierro.js';
 import { AnimalesControlador } from '../http/animales.controlador.js';
-import { columnasDeAnimales, esquemaFilaDeAnimal, type AnimalParaExcel } from '../http/animales.columnas.js';
+import {
+  columnasDeAnimales,
+  esquemaFilaDeAnimal,
+  notasDeAnimales,
+  type AnimalParaExcel,
+} from '../http/animales.columnas.js';
 import { rutasAnimales } from '../http/animales.rutas.js';
 import { ConfiguracionDeGanaderiaEnConfiguracion } from '../infraestructura/configuracion-de-ganaderia-en-configuracion.js';
 import { ParcelasDeGanaderiaEnMediador } from '../infraestructura/parcelas-de-ganaderia-en-mediador.js';
@@ -112,6 +117,7 @@ function intercambioDeAnimales(casos: Casos, dependencias: Dependencias) {
     crearIntercambio<AnimalParaExcel, FilaDeAnimalDeExcel>({
       nombre: 'Animales',
       columnas: columnasDeAnimales(referencias, especies),
+      notasDeInstrucciones: notasDeAnimales(especies),
       validar: validadorDeZod(esquemaFilaDeAnimal),
       listar: (operador) => paraExcel(casos, dependencias, operador),
       crear: (operador, fila) => alta.ejecutar(operador, fila),
