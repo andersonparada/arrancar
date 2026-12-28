@@ -8878,3 +8878,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — Ganadería GAN-E b9 (instalaciones).** Galpones y corrales por finca, opcionales: el lote dice en cuál
   está, avisa al pasarse de la capacidad y la deja al trasladarse de finca. Detalle en
   `docs/modulos/diseno-ganaderia.md`, «GAN-E-b9 hecho».
+- **2026-12-27 — Ganadería GAN-E c1 (cerdos y aves).** Se pueden habilitar: cerdos con arete o por cabezas y aves por
+  cabezas, sin reproducción de cerdas ni huevos todavía; quien no las marca no ve nada nuevo. Sin migración ni permisos
+  nuevos. Detalle en `docs/modulos/diseno-ganaderia.md`, «GAN-E-c1 hecho».

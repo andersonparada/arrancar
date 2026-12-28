@@ -1290,6 +1290,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-Eb5** (HECHO 2026-12-27, servidor E-b5 a E-b7, sin pantallas) | Traslado y conteo de lotes por cabezas, los lotes en los reportes del hato, mortalidad en la ficha, columnas de Excel y lo pendiente de GAN-Eb1. Sin migración ni permisos nuevos. Decisiones y pendientes en «GAN-Eb5 hecho», al final | backend | GAN-Eb1 | — |
 | **GAN-Eb8** (HECHO 2026-12-27, pantallas E-b7 y E-b8 y publicación) | Muertes del día, ficha del lote por cabezas, manejo del lote, compra, venta, baja, traslado, conteo, «En retiro» y topes en Configuración. Publica `muertes.crear`, `lotes.anular` y los topes; migración `0032` de reparto. Decisiones y pendientes en «GAN-Eb8 hecho», al final | frontend | GAN-Eb5 | — |
 | **GAN-E-b9** (HECHO 2026-12-27, servidor y pantallas) | Instalaciones de cada finca (galpones, corrales), opcionales, y la instalación del lote. Migración `0033_gan_eb9_instalaciones` de Ganadería. Decisiones y pendientes en «GAN-E-b9 hecho», al final | backend + frontend | GAN-Eb8 | GP-19 |
+| **GAN-E-c1** (HECHO 2026-12-27, servidor y pantallas) | Cerdos (con arete o por cabezas) y aves (por cabezas) se pueden habilitar; reproducción de cerdas bloqueada; lo que no aplica no se ofrece. Sin migración ni permisos nuevos. Decisiones y pendientes en «GAN-E-c1 hecho», al final | backend + frontend | GAN-E-b9 | GP-18 |
 | GAN-E… | Segunda fase: otras especies y lotes con cabezas sin identificar (§22.9). Pendiente de GAN-11v: la prolificidad de cada especie (lechones o crías por parto) junto a «crías vivas ÷ vientres», las categorías de cría al pie y de vientre de cada especie (`CRIAS_AL_PIE` y `esVientre` solo conocen bovinos y búfalos) y las reglas de categoría contra la edad de las demás | todos | GAN-11, GAN-12 | GP-17 a GP-20 |
 
 **GAN-1e (no aplica, 2026-12-08).** GAN-1 se unió ya con §22.4 (`dominio/especies.ts`, `enSql` en el core, `check` de las nueve especies, configuración por especie sin las claves viejas, que una prueba vigila), así que no hay ajuste que programar y ninguna empresa guardó valores de las claves viejas. GP-10 (régimen pecuario y leche procesada opcionales por empresa) no toca GAN-1: lo contempla el diseño de GA-2 (GAV-0d).
@@ -3199,3 +3200,47 @@ Pendientes:
 - El lote que se mueve a un potrero de la misma finca conserva la instalación.
 - No hay historia de en qué instalación estuvo un lote: solo la actual y, en la auditoría del traslado, la que dejó.
 - Falta verlo en el celular (GAN-EQA) y que el ganadero y el agrónomo revisen los tipos.
+
+## GAN-E-c1 hecho (2026-12-27)
+
+E-c1 del plan `planes-2026-12-26/GAN-E.md`. Sin migración (los `check` ya admitían las nueve especies) ni permisos
+nuevos.
+
+Lo esencial:
+
+- «Cerdos» y «Aves» se marcan en Configuración, con «todavía sin reproducción» y «todavía sin huevos ni su retiro» al
+  lado. Ninguna empresa las trae marcadas: quien no las marca no ve nada nuevo.
+- Cerdos: con arete o por cabezas, a elegir por lote. Con arete las categorías son primeriza, cerda y verraco, y se
+  proponen solas (cerda si ya parió; el castrado no se propone). Lechón, destetado y cerdo de engorde, solo por
+  cabezas. Aves: solo por cabezas (`especie_sin_animales` si se intenta registrar una).
+- Cerdas: servicio, diagnóstico, parto, secado y destete se rechazan con `especie_sin_reproduccion` (o el del destete)
+  y el mensaje dice que los lechones se anotan en su lote. La pantalla no ofrece la pestaña Reproducción ni las
+  actividades de reproducción de la manga si ninguna especie de la empresa la lleva.
+- Topes, saldos, muertes, compra, venta, traslado, conteo y reportes son los de los lotes (GAN-Eb1 a Eb8), sin cambios.
+- Razas iniciales de cerdos (por cotejar); las aves no llevan raza (el lote dice la línea genética).
+
+Decisiones tomadas al programar:
+
+- No se agregaron pesos típicos de cerdos ni de aves: solo sirven para la carga del potrero y ninguno pastorea. La
+  carga lo lee del catálogo, ya no de una lista propia.
+- Fuera de las especies que se ordeñan no queda retiro de leche, aunque el producto del catálogo lo traiga (también en
+  caballos, burros y mulas) y la pantalla no lo pregunta.
+- Un lote de ordeño, solo de una especie que se ordeña. El propósito «Leche» y «Doble propósito» tampoco se ofrecen en
+  las demás (en animales solo lo cuida la pantalla).
+- El menú mira las especies de la empresa: sin ninguna que se ordeñe no salen el ordeño ni el balance de leche; sin
+  ninguna con animales (solo aves), el hato, los animales, razas, fierros, las mangas y Pendientes; sin ninguna que
+  pastoree, Potreros y Carga animal; sin reproducción, los indicadores reproductivos.
+- El Excel de lotes importa un lote de aves aunque no diga el manejo, y el de razas ofrece las especies de la empresa
+  (antes solo bovinos y búfalos).
+- No hay concepto de ingreso ni supuesto de FEL atado a bovinos en la venta de Ganadería: solo se liga a la factura del
+  Libro de ventas. Impuestos y retenciones no se tocaron.
+
+Pendientes:
+
+- Huevos y su retiro (registro diario) y camadas de cerda: no se ofrece para postura ni como manejo reproductivo de
+  cerdas.
+- Un cerdo de engorde o un castrado con arete no tiene categoría propia: llévelo por cabezas.
+- «Potrero obligatorio», si la empresa lo enciende, también lo pide al cerdo con arete.
+- La pantalla Pendientes conserva sus listas y palabras de hato aunque la empresa solo tenga cerdos.
+- Contador (GA-2): V-E10 y el faltante al cerrar un lote; los avisos fiscales de las bajas son los generales.
+- Que el ganadero coteje razas de cerdo y vea las pantallas; falta el recorrido en celular (GAN-E-c2).
