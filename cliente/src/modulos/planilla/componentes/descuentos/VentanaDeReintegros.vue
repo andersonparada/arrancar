@@ -66,7 +66,7 @@ const puede = computed(() => (descuento.value ? sePuedeReintegrar(descuento.valu
         v-model="motivoDeAnulacion"
         :movimientos="reintegros"
         etiqueta="Reintegros registrados"
-        :texto-de="textoDelReintegro"
+        :texto-de="(movimiento) => textoDelReintegro(movimiento, descuento?.seDevuelveConElFiniquito)"
         :puede-anular="permisos.reintegrar"
         :anulando="anulando"
         :aviso-de-anulacion="avisoDeAnulacion"

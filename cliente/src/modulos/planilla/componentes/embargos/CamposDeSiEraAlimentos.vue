@@ -37,7 +37,7 @@ const RESPUESTAS = [
         le cobra al trabajador. Solo se puede si es la única orden de embargo de la persona.
       </p>
       <p class="wrap-break-word">
-        Compare con el oficio: juzgado {{ formatearTexto(ventana.descuento.juzgado) }}, expediente
+        Compare con el oficio: {{ formatearTexto(ventana.descuento.juzgado) }}, expediente
         {{ formatearTexto(ventana.descuento.expediente) }}, oficio
         {{ formatearTexto(ventana.descuento.orden?.oficioNumero) }}.
       </p>

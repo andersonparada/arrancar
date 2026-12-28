@@ -2,7 +2,7 @@ import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { Descuento } from '../../servicios/descuentos.tipos';
 import type { SolicitudPendiente } from '../../servicios/embargos.tipos';
-import { TITULOS_DE_AUTORIZACION } from '../embargos/textos-de-autorizaciones';
+import { TITULO_DE_CAMBIO_A_ALIMENTOS, TITULOS_DE_AUTORIZACION } from '../embargos/textos-de-autorizaciones';
 
 /** A favor de quién se retiene y, en un embargo, el oficio y cuándo se recibió: se ve sin abrir nada. */
 export function detallesDelTercero({ beneficiario, orden, fechaDeNotificacion }: Descuento): DetalleDeRegistro[] {
@@ -19,8 +19,14 @@ export function detallesDelTercero({ beneficiario, orden, fechaDeNotificacion }:
 }
 
 /** Lo que espera a otra persona, dicho por su nombre: «Terminar la orden». */
-export const textoDeLoPendiente = (pendientes: readonly SolicitudPendiente[] | undefined): string =>
-  (pendientes ?? []).map(({ tipo }) => TITULOS_DE_AUTORIZACION[tipo]).join(', ');
+export const textoDeLoPendiente = (
+  pendientes: readonly SolicitudPendiente[] | undefined,
+  clase?: Descuento['clase'],
+): string => (pendientes ?? []).map(({ tipo }) => tituloDeLoPendiente(tipo, clase)).join(', ');
+
+/** La clase de la orden no cambia mientras se espera: una común que pide cambiarla es para volverla pensión. */
+const tituloDeLoPendiente = (tipo: SolicitudPendiente['tipo'], clase?: Descuento['clase']): string =>
+  tipo === 'corregir_clase' && clase === 'embargo_comun' ? TITULO_DE_CAMBIO_A_ALIMENTOS : TITULOS_DE_AUTORIZACION[tipo];
 
 export const estaPendiente = (
   descuento: Pick<Descuento, 'solicitudesPendientes'>,

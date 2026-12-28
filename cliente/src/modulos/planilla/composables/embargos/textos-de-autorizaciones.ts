@@ -22,6 +22,8 @@ export const TITULOS_DE_AUTORIZACION: Record<TipoDeAutorizacion, string> = {
   terminar_por_error: 'Terminar por error de registro',
 };
 
+export const TITULO_DE_CAMBIO_A_ALIMENTOS = 'Corregir: era una pensión de alimentos';
+
 type ConCambio = Partial<Pick<Autorizacion, 'cambio'>>;
 
 /** El cambio de clase va en los dos sentidos: este es el que sube a pensión de alimentos. */
@@ -29,7 +31,7 @@ export const esCambioAAlimentos = ({ cambio }: ConCambio): boolean => cambio?.nu
 
 export function tituloDeAutorizacion(solicitud: Pick<Autorizacion, 'tipo'> & ConCambio): string {
   if (solicitud.tipo === 'corregir_clase' && esCambioAAlimentos(solicitud)) {
-    return 'Corregir: era una pensión de alimentos';
+    return TITULO_DE_CAMBIO_A_ALIMENTOS;
   }
   return TITULOS_DE_AUTORIZACION[solicitud.tipo];
 }

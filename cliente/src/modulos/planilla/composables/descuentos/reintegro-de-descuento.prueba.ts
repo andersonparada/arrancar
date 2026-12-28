@@ -95,6 +95,7 @@ describe('cuando Bancos pide aprobación', () => {
     const reintegro = { fecha: '2026-03-09', monto: '10.00', forma: 'en_planilla' as const };
     expect(textoDelReintegro({ ...reintegro, pendienteDePago: true } as never)).toContain('pendiente');
     expect(textoDelReintegro({ ...reintegro, pendienteDePago: false } as never)).not.toContain('pendiente');
+    expect(textoDelReintegro({ ...reintegro, pendienteDePago: true } as never, true)).toContain('en el finiquito');
   });
 });
 

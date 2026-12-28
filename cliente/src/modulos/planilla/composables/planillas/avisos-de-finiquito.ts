@@ -118,7 +118,7 @@ export const TEXTOS_DE_FINIQUITO: Record<string, TextoDeAviso> = {
   },
   embargo_activo_en_terminacion: {
     texto:
-      'Tiene un embargo vigente al terminar la relación: informe al juzgado la terminación, aunque de este finiquito no se retenga nada. Lo retenido ya está en las líneas de descuento del recibo.',
+      'Tiene un embargo vigente al terminar la relación: informe al juzgado la terminación, aunque de este finiquito no se retenga nada. Si se retiene algo, aparece entre los descuentos del recibo.',
     gravedad: 'revisar',
   },
   indemnizacion_no_embargable: {

@@ -92,6 +92,12 @@ describe('por qué está frenado', () => {
     const textos = explicacionesDeLaLinea(linea({ sinDisputa: parte('100.00', true, true) }));
     expect(textos.join(' ')).toContain('usted registró la orden');
   });
+
+  it('une con «y» el último motivo', () => {
+    const sinDisputa = { ...parte('100.00', true, true), porQueNo: ['registro_la_orden', 'fijo_el_receptor'] };
+    const textos = explicacionesDeLaLinea(linea({ sinDisputa }));
+    expect(textos.join(' ')).toContain('usted registró la orden y usted puso a quién se entrega.');
+  });
 });
 
 describe('una línea con lo disputado ya liberado', () => {

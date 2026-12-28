@@ -39,7 +39,7 @@ const volver = volverDeLaOrden(usarRutaAnterior());
       @confirmar-anulacion="ficha.confirmarAnulacion(orden)"
     />
     <CambiosDeClase v-if="ficha.ve.verMontos" :descuento-id="orden.id" :clase="orden.clase" />
-    <SolicitudesPendientes :pendientes="orden.solicitudesPendientes" />
+    <SolicitudesPendientes :pendientes="orden.solicitudesPendientes" :clase="orden.clase" />
     <DatosDelRegistro :detalles="detallesDeLaOrden(orden, persona)" />
     <SeccionDeLaFicha v-if="datos.resumen" titulo="Resoluciones del juzgado">
       <SeccionDeResoluciones :resoluciones="datos.resumen.resoluciones" @administrar="atajos.administrarResoluciones" />

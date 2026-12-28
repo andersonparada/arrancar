@@ -88,6 +88,6 @@ export const usuarioLimpio = (valor: unknown) =>
 export function avisoDeUsuarioSinAcceso(edicion: EdicionDeUsuario, puedeAsignar: boolean): string | null {
   if (edicion.usuarioId !== null || !puedeAsignar) return null;
   return edicion.rolIds.length === 0 && edicion.permisos.length === 0
-    ? 'Este usuario todavía no podrá ver nada: asígnele un rol.'
+    ? 'Este usuario todavía no podrá ver nada: asígnele un rol o un permiso directo.'
     : null;
 }
