@@ -15,6 +15,12 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 
 **Supuesto de partida:** la finca empieza **sin Contabilidad**, y su contador recibe los libros en Excel. Las ventas y los cobros todavía no hacen partidas solos (VCJ-12). Así 15 pasos salen del camino. Si la finca la quiere, esos pasos van antes de su primer cierre.
 
+## Empieza de cero (2026-12-28)
+
+> **Decisión del representante, tras lo que contó el dueño:** no hay empleados ni nomenclatura; inicio propuesto el 1 de febrero de 2027. Antes del primer
+> día no hay programas nuevos, salvo terminar INST-11 e INST-12n y ampliar el Excel de cuentas (PLANTILLA-FINCA-2). BONI-1 vuelve a hacer falta con el
+> primer trabajador. Pasos, preguntas y lo que toca al dueño: `docs/modulos/planes-2026-12-28/EMPEZAR-DE-CERO.md`.
+
 ## Cerdos y reses (2026-12-27)
 
 Detalle, preguntas para el papá, alta, roles y recorrido: `docs/modulos/planes-2026-12-26/FINCA-GANADO.md`.
