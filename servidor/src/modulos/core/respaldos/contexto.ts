@@ -6,7 +6,10 @@ import { EstadoDelRespaldoEnArchivo } from './infraestructura/estado-del-respald
 
 /** Raíz de composición del aviso de respaldos. No usa la base: el estado es del servidor, no de una empresa. */
 export function componerRespaldos() {
-  const lector = new EstadoDelRespaldoEnArchivo(configuracion.RUTA_ESTADO_DEL_RESPALDO);
+  const lector = new EstadoDelRespaldoEnArchivo({
+    respaldo: configuracion.RUTA_ESTADO_DEL_RESPALDO,
+    nube: configuracion.RUTA_ESTADO_DE_LA_NUBE,
+  });
   const paraSoporte = new ConsultarRespaldoParaSoporte({ lector, ahora: () => new Date() });
   return rutasRespaldos({ paraSoporte, paraLaEmpresa: new ConsultarRespaldoParaLaEmpresa(paraSoporte) });
 }

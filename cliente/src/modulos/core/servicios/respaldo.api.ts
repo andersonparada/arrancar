@@ -1,9 +1,11 @@
 import { clienteHttp, type ClienteHttp } from './cliente-http';
 
 export interface ProblemaDeRespaldo {
-  copia: 'local' | 'externa';
+  copia: 'local' | 'externa' | 'nube';
   problema: 'nunca' | 'atrasado' | 'fallo' | 'sin_configurar' | 'fecha_futura';
   motivo: string | null;
+  /** Solo en `atrasado`: el plazo que se pasó. */
+  horas?: number;
 }
 
 interface EstadoGeneralDelRespaldo {
@@ -20,7 +22,10 @@ export interface RespaldoParaLaEmpresa extends EstadoGeneralDelRespaldo {
 export interface RespaldoParaSoporte extends EstadoGeneralDelRespaldo {
   legible: boolean;
   ultimoLocal: string | null;
-  ultimoExterno: string | null;
+  /** Ausente si la carpeta externa no se vigila porque la copia sale por la nube. */
+  ultimoExterno?: string | null;
+  /** Ausente si esta instalación no sube a la nube. */
+  ultimoNube?: string | null;
   problemas: ProblemaDeRespaldo[];
 }
 

@@ -9024,3 +9024,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   respaldos solo sabe que hay que avisarle (y el desvío de la hora de su aparato). Umbrales por instalación y solo en
   producción. Sin migraciones ni permisos nuevos. Detalle en
   `docs/modulos/planes-2026-12-28/INSTALACION-LOCAL-Y-NUBE.md`, «Pasos hechos».
+- **2026-12-28 (INST-12n, copia diaria en la nube):** el servicio `nube` sube a otro proveedor compatible con S3 lo que
+  `respaldo` ya cifró, con una credencial que solo agrega; por partes, se retoma y comprueba lo subido; la aplicación avisa
+  si falla o si pasa el plazo (`RESPALDO_NUBE_HORAS`). Guía en `docs/INSTALACION.md` («Copia en la nube» y «Recuperar
+  desde la nube»), probada con `infra/pruebas/probar-copia-en-la-nube.sh` contra un S3 local. Falta probar con el proveedor
+  que se contrate.

@@ -4,7 +4,9 @@ Guía para un servidor con Linux (probada con Ubuntu 22.04), Docker y el plugin 
 `infra/`. Antes de confiar en un servidor o después de cambiar algo de `infra/` o del `Dockerfile`, corra la comprobación
 de punta a punta en un equipo de desarrollo: `bash infra/pruebas/probar-instalacion.sh` (instala, entra, sube un PDF,
 respalda cifrado, restaura en vacío y borra todo lo que creó). Las fallas del respaldo y de la restauración, provocadas
-una por una: `bash infra/pruebas/probar-fallas-del-respaldo.sh`.
+una por una: `bash infra/pruebas/probar-fallas-del-respaldo.sh`. La copia en la nube, contra un almacenamiento S3 local
+(subir, cortar y retomar, perder el servidor y recuperarlo en uno nuevo):
+`bash infra/pruebas/probar-copia-en-la-nube.sh`.
 
 Los bloques de órdenes se pueden copiar enteros después de poner los valores de sus primeras líneas. Van encadenados con
 `&&`: si un paso falla, los siguientes no corren.
@@ -18,7 +20,9 @@ Los bloques de órdenes se pueden copiar enteros después de poner los valores d
 | `app` | La aplicación; arranca solo si `migrar` terminó bien | `arrancar_app` |
 | `caddy` | HTTPS con certificado automático | |
 | `respaldo` | Respaldo diario y copia externa cifrada | `arrancar_dueno` |
+| `nube` | Sube a otro proveedor lo ya cifrado (sin configurar, no hace nada) | ninguno: no ve la base |
 | `sembrar`, `restaurar` | A mano, de un solo uso | `arrancar_dueno` |
+| `descargar` | A mano: trae una copia de la nube | ninguno |
 
 La base está en una red interna, sin salida a internet y fuera del alcance de `caddy`.
 
@@ -186,7 +190,10 @@ buena en el servidor y fuera, y la etapa del último fallo. Sin secretos ni ruta
 | Soporte | Solo si algo anda mal: qué copia, si falló (y en qué etapa), si nunca se hizo, si tiene más de 26 horas o si no hay copia externa, y la fecha de la última buena |
 | Quien tenga el permiso «Ver si los respaldos del servidor están al día» (los roles con acceso total lo tienen) | En el inicio, «Los respaldos están al día»; si fallan, faltan o están viejos, «Avise a soporte». Si lo único que falta es configurar la copia externa, no ve ni aviso ni «están al día» |
 
-- Sin copia externa configurada **no está al día**: el aviso lo ve soporte, que es quien puede configurarla (abajo).
+- Sin copia fuera del servidor (ni carpeta externa ni nube) **no está al día**: el aviso lo ve soporte, que es quien
+  puede configurarla (abajo).
+- Con la nube configurada se vigila además la fecha de la copia más nueva que se comprobó allá: avisa si falla o si
+  tiene más de `RESPALDO_NUBE_HORAS` (26), también si el servicio `nube` o el cifrado están detenidos.
 - Una copia con fecha futura (reloj del servidor adelantado) también avisa, y el servicio vuelve a respaldar.
 - La variable es `RUTA_ESTADO_DEL_RESPALDO` y ya viene en `docker-compose.yml`. Vacía (desarrollo y demo) no se vigila
   nada. Si el archivo falta o no se entiende, la aplicación funciona igual y avisa.
@@ -231,6 +238,81 @@ del servidor se hace igual. En el destino se aplican los mismos plazos de conser
 
 **Si el disco se montó después de arrancar** y el registro dice que el destino no está disponible, el contenedor sigue
 viendo la carpeta vacía: `docker compose restart respaldo`.
+
+### Copia en la nube
+
+Sube cada copia, **ya cifrada**, a un bucket compatible con S3 de un proveedor **distinto** del que aloja el servidor.
+No se ata a ninguno. Puede usarse sola (lo normal con el servidor en la nube) o además de la carpeta externa.
+
+**1. Las llaves de cifrado y de firma**, como en los pasos 1 y 2 de «Copia externa». Sin `RESPALDO_CLAVE_PUBLICA` no sube
+nada.
+
+**2. El destino.** En el proveedor:
+
+- Un bucket privado, solo para estas copias.
+- **Versiones activadas** y **bloqueo de objetos** (*Object Lock*) con retención por omisión de 30 días. El bloqueo suele
+  poder activarse solo al crear el bucket. En modo *compliance* nadie puede borrar antes del plazo, tampoco usted; en
+  *governance*, quien administra la cuenta sí.
+- Dos credenciales:
+
+| Credencial | Qué puede | Dónde se guarda |
+|---|---|---|
+| La que sube | **Solo agregar** (`s3:PutObject`) en `bucket/prefijo/*`. Ni listar, ni leer, ni borrar | En el `.env` del servidor |
+| La que recupera | Listar y leer | En su gestor de contraseñas, **nunca en el servidor** |
+
+  No todos los proveedores permiten una credencial que solo agregue. Si el suyo no lo permite, use uno que sí, o sepa que
+  el bloqueo de objetos es lo único que protege las copias.
+
+- **Cuánto se conserva** lo decide el bucket con reglas de ciclo de vida (la credencial del servidor no borra nada):
+
+| Qué | Regla recomendada |
+|---|---|
+| `prefijo/diarios/` | Vence a los 30 días (no menos que el bloqueo) |
+| `prefijo/mensuales/` | Vence a los 1,830 días (5 años) |
+| Versiones anteriores | Se borran 30 días después de reemplazadas |
+| Subidas por partes sin terminar | Se abandonan a los 7 días |
+
+  Las reglas borran por antigüedad aunque dejen de llegar copias: si el respaldo lleva semanas fallando, las diarias se
+  acaban y quedan las mensuales. **No deje pasar el aviso.** Cada copia lleva todos los archivos: 30 diarias y 60
+  mensuales son hasta 90 veces el tamaño del paquete. Revise el costo y ponga una alerta de gasto en el proveedor.
+
+**3. En `.env`** (las variables y sus valores por omisión están en `.env.ejemplo`):
+
+```bash
+RESPALDO_NUBE_URL=https://...      # la dirección S3 del proveedor, con https
+RESPALDO_NUBE_BUCKET=...
+RESPALDO_NUBE_REGION=...
+RESPALDO_NUBE_CLAVE_ID=...         # la credencial que solo agrega
+RESPALDO_NUBE_CLAVE_SECRETA=...
+RESPALDO_NUBE_PREFIJO=...          # opcional; debe coincidir con la regla de la credencial
+```
+
+Si el proveedor pide el bucket en el nombre del servidor (`bucket.proveedor.com`), ponga `RESPALDO_NUBE_ESTILO=dominio`.
+
+**4. Encienda y compruebe:**
+
+```bash
+docker compose up -d &&
+docker compose run --rm nube comprobar      # debe decir: agregar sí; listar, leer y borrar no
+docker compose run --rm respaldo una-vez &&
+docker compose run --rm nube una-vez        # «Copia subida y comprobada: ...»
+```
+
+`comprobar` deja en el bucket un archivo pequeño, `comprobacion/prueba.txt`. Después entre como soporte: no debe haber
+aviso de respaldos.
+
+**Cómo trabaja.** `respaldo` cifra y firma; `nube` revisa cada 10 minutos y sube lo nuevo, la diaria más reciente
+primero. Las grandes van por partes: si se corta la red o se reinicia el servidor, sigue desde la última parte que llegó.
+Cada parte viaja con su huella MD5 y se compara con la etiqueta que devuelve el proveedor (con cifrado del lado del
+proveedor con llaves propias, `SSE-KMS`, las etiquetas no son MD5 y todo se daría por fallido: use el cifrado normal). El
+servicio `nube` es el único de los dos con salida a internet: no está en la red de la base, no recibe sus contraseñas y
+solo puede leer lo cifrado.
+
+**El disco.** Con `RESPALDO_CARPETA_EXTERNA` vacía, `respaldos-externos/` es solo la espera: lo ya subido se retira y no
+ocupa disco dos veces. Si la nube falla, lo pendiente se acumula ahí, como máximo lo que se conserva en `respaldos/`.
+
+**Si algo falla:** `docker compose logs --tail 50 nube`. El aviso de la aplicación dice el motivo (red, credencial, reloj
+desajustado…). Si cambia de bucket, de dirección o de prefijo, todo lo que haya en el servidor vuelve a subirse.
 
 ## Actualizar
 
@@ -382,6 +464,37 @@ sembrar. Al terminar, entre y abra un documento.
 - Si la copia es anterior a la llave de firma, o esa llave se perdió, deje `RESPALDO_CLAVE_FIRMA` vacía **solo** si está
   seguro de dónde salió la copia.
 
+### Recuperar desde la nube
+
+En un servidor nuevo: siga «Instalar» hasta llenar `.env` **con la copia que guardó** (aquí importan `RESPALDO_CLAVE_FIRMA`,
+`CLAVE_SECRETOS` y las variables `RESPALDO_NUBE_*`), sin `up -d` ni sembrar. La credencial **que recupera** se escribe en
+la terminal, no en `.env` (`read -rs` no la muestra ni la deja en el historial):
+
+```bash
+read -rp 'Id de la credencial que lee: ' RESPALDO_NUBE_LECTURA_CLAVE_ID &&
+read -rsp 'Clave secreta: ' RESPALDO_NUBE_LECTURA_CLAVE_SECRETA &&
+export RESPALDO_NUBE_LECTURA_CLAVE_ID RESPALDO_NUBE_LECTURA_CLAVE_SECRETA &&
+docker compose build &&
+docker compose run --rm descargar listar
+```
+
+Elija la copia (la fecha va en el nombre) y bájela; queda con su firma en `respaldos-externos/recuperado/` (o en
+`recuperado/` dentro de su carpeta externa). Puede tardar horas: solo se corta si deja de llegar. Si se corta, repita la
+misma orden y sigue; la credencial se borra de la terminal cuando la descarga termina bien. Si cerró la terminal, vuelva
+a escribirla con el bloque anterior.
+
+```bash
+docker compose run --rm descargar bajar diarios/arrancar_AAAA-MM-DD_HHMMSS.tar.age &&
+unset RESPALDO_NUBE_LECTURA_CLAVE_ID RESPALDO_NUBE_LECTURA_CLAVE_SECRETA
+```
+
+Luego siga el bloque **«Desde la copia externa»** de arriba, con `paquete=recuperado/arrancar_AAAA-MM-DD_HHMMSS.tar.age`.
+Al terminar, borre `recuperado/` (`sudo rm -r respaldos-externos/recuperado`) y, si creó una credencial de lectura solo
+para esto, anúlela en el proveedor.
+
+Si alguien sobrescribió o borró copias con la credencial del servidor, las versiones anteriores siguen en el bucket
+mientras dure el bloqueo: recupérelas desde la consola del proveedor, con su archivo `.firma`.
+
 ### Después de restaurar
 
 La copia trae las sesiones y los usuarios como estaban el día que se hizo. Los bloques de arriba borran las sesiones
@@ -424,7 +537,11 @@ Ensaye una restauración desde la copia externa cada tres meses, en otro equipo.
 - Las instalaciones creadas antes de R-7 (dueño `arrancar` superusuario) no se convierten solas: respáldelas y restaure en
   una instalación nueva.
 - El aviso de un respaldo fallido es solo dentro de la aplicación: no manda correos ni avisa si el servidor está caído.
-- El destino externo es una carpeta; subir directo a un servicio en la nube queda para cuando se elija proveedor.
+- Quien tome el servidor tiene la credencial que sube y la llave de firma: no puede leer ni borrar lo anterior, pero sí
+  agregar copias falsas o gastar espacio. Contra lo primero, las versiones y el bloqueo del bucket; contra lo segundo, la
+  alerta de gasto.
+- La copia en la nube se probó contra un almacenamiento S3 local; falta probarla con el proveedor que se contrate (que la
+  credencial solo agregue, el bloqueo y las reglas de ciclo de vida son propios de cada uno).
 - Si la instalación tiene ciclos de Cultivos anteriores a la migración `0039` de ese módulo y su archivo fijaba
   `coproducto_aparte`, `subproducto_aparte` o `sin_produccion_esperada`, revise los ciclos rellenados. No aplica a una
   instalación nueva.

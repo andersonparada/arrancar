@@ -40,9 +40,12 @@ export const esquemaConfiguracion = z
     CERTIFICADO_VIGILADO_EN: z
       .string()
       .regex(/^[a-z0-9.-]+:\d{1,5}$/i, 'Escriba servidor:puerto.')
+      .refine((valor) => Number(valor.split(':').at(-1)) <= 65_535, 'Ese puerto no existe.')
       .optional(),
     /** La etiqueta de la imagen que corre (`VERSION` de `infra/.env`), para mostrarla. */
     VERSION_INSTALADA: z.string().max(60).optional(),
+    /** Lo mismo del servicio que sube las copias a la nube; solo se mira si el respaldo dice que está configurado. */
+    RUTA_ESTADO_DE_LA_NUBE: z.string().optional(),
     /** Archivo JSON con la configuración propia de este servidor (nivel instalación). */
     RUTA_CONFIG_INSTALACION: z.string().optional(),
     DURACION_SESION_DIAS: z.coerce.number().int().positive().default(30),
