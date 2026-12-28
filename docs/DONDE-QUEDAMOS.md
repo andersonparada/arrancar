@@ -22,7 +22,9 @@ decisiones e investigación con Opus).
   (migraciones `0193` a `0201` de Planilla; la de QA-10 pasó a `0202`). Hasta publicarlo, los goces no se pagan como monto en «Vacaciones gozadas».
 - **GOCE-R unido en `union-c`, sin publicar:** detalles del goce (migraciones `0203` a `0206` de Planilla).
 - **SUSP-1 unido en `union-c`, sin publicar:** asueto dentro de una suspensión y primer día de la incapacidad (migración `0207` de Planilla).
-- **En marcha:** recorrido QA-11 de vacaciones en el navegador. Después: suite s75 y publicar. GOCE-2, después de arrancar.
+- **QA-11 hecho** (`planes-2026-12-28/QA-11.md`): dar vacaciones funciona, con dos cifras malas: el descanso en grupos quincenales y mensuales sale de
+  la fecha ancla (puede afectar también el séptimo), y el séptimo de una semana aprobada antes del goce.
+- **En marcha:** VAC-2a y VAC-2b (`qa-11.js`; `t_vac2a`, `t_vac2b`). Después: suite s75 y publicar. GOCE-2, después de arrancar.
 - **QA-10 unido en `union-c`, sin publicar** (`planes-2026-12-28/QA-10.md`): la constancia de liquidación sale entera y con palabras sencillas
   (versión 4).
 - **Después:** PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
