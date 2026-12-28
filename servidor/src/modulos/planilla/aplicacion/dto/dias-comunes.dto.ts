@@ -1,0 +1,19 @@
+/** Una persona con un día común en asueto o descanso, para resolverlo desde la planilla. */
+export interface PersonaConDiaComunDto {
+  trabajadorId: string;
+  nombre: string;
+  /** Las horas que se pagarían con recargo: las de su jornada según la parte que trabajó. */
+  horas: string;
+  medioAsueto: boolean;
+  /** Lo anotado desde una jornada o desde El día se corrige allí. */
+  seCorrigeEn: 'jornada' | 'dia' | null;
+  /** En una planilla aprobada, lo que se pagó de menos; solo con `planilla.montos.ver`. */
+  diferencia?: string;
+}
+
+export interface FechaConDiasComunesDto {
+  fecha: string;
+  /** En un asueto no vale «descansó otro día». */
+  esAsueto: boolean;
+  personas: PersonaConDiaComunDto[];
+}

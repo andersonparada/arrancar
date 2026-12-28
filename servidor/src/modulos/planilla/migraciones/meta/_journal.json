@@ -1541,6 +1541,13 @@
       "when": 1798478257984,
       "tag": "0219_pl_20c_fuera_de_la_ordinaria",
       "breakpoints": true
+    },
+    {
+      "idx": 220,
+      "version": "7",
+      "when": 1798481372429,
+      "tag": "0220_boni1_dias_en_descanso",
+      "breakpoints": true
     }
   ]
 }

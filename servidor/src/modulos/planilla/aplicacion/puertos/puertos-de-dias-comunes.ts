@@ -1,0 +1,48 @@
+import type { ClaseDeNovedad, OrigenDeNovedad } from '../../dominio/datos-de-novedad.js';
+import type { DescansoDelDia } from '../../dominio/dias-de-cuadrilla/descanso-o-asueto.js';
+
+/** La planilla cuyos días comunes se buscan. */
+export interface PlanillaConDias {
+  id: string;
+  grupoDePagoId: string;
+  desde: string;
+  hasta: string;
+  /** Aprobada: solo lo que ella pagó. Sin aprobar, además lo que todavía no tomó ninguna. */
+  aprobada: boolean;
+}
+
+/** Un día o unas unidades vigentes, con lo que la planilla pagó por ellos. */
+export interface DiaAnotado {
+  novedadId: string;
+  trabajadorId: string;
+  nombre: string;
+  fecha: string;
+  clase: ClaseDeNovedad;
+  cantidad: string | null;
+  parteDelDia: string | null;
+  origen: OrigenDeNovedad;
+  conceptoId: string;
+  descansoMovidoA: string | null;
+  /** La suma de sus líneas en los recibos de la planilla; '0' si no tiene. */
+  pagado: string;
+}
+
+export interface ConsultasDeDiasComunes {
+  anotados(planilla: PlanillaConDias): Promise<DiaAnotado[]>;
+  /** ¿La persona tiene algo trabajado anotado ese día (novedades, El día o una jornada de cuadrilla)? */
+  trabajoEn(trabajadorId: string, fecha: string): Promise<boolean>;
+  /** El concepto de sistema «Trabajo en descanso o asueto». */
+  conceptoDeDescanso(): Promise<string>;
+}
+
+export interface DetalleDelDescanso {
+  descanso: DescansoDelDia;
+  esAsueto: boolean;
+  /** Centésimas de las horas de su jornada. */
+  jornada: number;
+  fechaAncla: string;
+}
+
+export interface DescansosDeLasPersonas {
+  delDia(trabajadorIds: string[], fecha: string): Promise<Map<string, DetalleDelDescanso>>;
+}

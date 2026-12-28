@@ -49,7 +49,7 @@ describe('el asueto que no es de todos', () => {
 
     const delDia = await descansosConAsueto(conElDeLey, new Map([['ella', madre]]), '2026-05-10');
 
-    expect(delDia.get('ella')).toEqual({ descanso: 'si', asueto: null });
+    expect(delDia.get('ella')).toEqual({ descanso: 'si', asueto: null, esAsueto: true });
   });
 });
 

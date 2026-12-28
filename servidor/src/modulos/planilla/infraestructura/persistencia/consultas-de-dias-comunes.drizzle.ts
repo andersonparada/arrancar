@@ -1,0 +1,54 @@
+import { sql } from 'drizzle-orm';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type {
+  ConsultasDeDiasComunes,
+  DiaAnotado,
+  PlanillaConDias,
+} from '../../aplicacion/puertos/puertos-de-dias-comunes.js';
+import { CONCEPTO_EN_DESCANSO } from '../../dominio/reglas-de-novedad.js';
+
+type Fila = DiaAnotado & Record<string, unknown>;
+
+/** Bajo la seguridad por empresa, localidad y grupo (RLS): quien aprueba o resuelve ve toda la planilla. */
+export class ConsultasDeDiasComunesDrizzle implements ConsultasDeDiasComunes {
+  async anotados({ id, grupoDePagoId, desde, hasta, aprobada }: PlanillaConDias): Promise<DiaAnotado[]> {
+    const libres = aprobada
+      ? sql`false`
+      : sql`n.planilla_id is null and n.grupo_de_pago_id = ${grupoDePagoId}::uuid
+              and n.fecha between ${desde}::date and ${hasta}::date`;
+    const { rows } = await transaccionEnCurso().execute<Fila>(sql`
+      select n.id as "novedadId", n.trabajador_id as "trabajadorId", te.nombre_mostrar as nombre, n.fecha::text as fecha,
+             n.clase, n.cantidad::text as cantidad, n.parte_del_dia::text as "parteDelDia", n.origen,
+             n.concepto_id as "conceptoId", n.descanso_movido_a::text as "descansoMovidoA",
+             (select coalesce(sum(l.monto), 0)::text from planilla.lineas_de_recibo l
+                join planilla.recibos r on r.id = l.recibo_id and r.planilla_id = ${id}::uuid
+               where l.novedad_id = n.id) as pagado
+        from planilla.novedades n
+        join planilla.trabajadores t on t.id = n.trabajador_id
+        join terceros.terceros te on te.id = t.tercero_id
+       where n.estado = 'vigente' and n.clase in ('dias', 'unidades')
+         and (n.planilla_id = ${id}::uuid or (${libres}))`);
+    return rows;
+  }
+
+  async trabajoEn(trabajadorId: string, fecha: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute<{ trabajo: boolean }>(sql`
+      select exists (select 1 from planilla.novedades n
+                      where n.trabajador_id = ${trabajadorId}::uuid and n.fecha = ${fecha}::date and n.estado = 'vigente'
+                        and n.clase in ('dias', 'horas', 'horas_ordinarias', 'unidades', 'horas_en_descanso_o_asueto'))
+          or exists (select 1 from planilla.asistencias_del_dia a
+                       join planilla.dias_de_cuadrilla d on d.id = a.dia_id and d.estado = 'vigente'
+                      where a.trabajador_id = ${trabajadorId}::uuid and d.fecha = ${fecha}::date and a.vigente
+                        and a.situacion = 'presente')
+          or exists (select 1 from planilla.asistentes_de_jornada a
+                       join planilla.jornadas_de_cuadrilla j on j.id = a.jornada_id and j.estado = 'vigente'
+                      where a.trabajador_id = ${trabajadorId}::uuid and j.fecha = ${fecha}::date and a.vigente) as trabajo`);
+    return rows[0]?.trabajo === true;
+  }
+
+  async conceptoDeDescanso(): Promise<string> {
+    const { rows } = await transaccionEnCurso().execute<{ id: string }>(sql`
+      select id from planilla.conceptos where clave_de_sistema = ${CONCEPTO_EN_DESCANSO}`);
+    return rows[0]!.id;
+  }
+}

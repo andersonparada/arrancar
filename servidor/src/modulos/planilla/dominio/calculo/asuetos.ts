@@ -96,7 +96,9 @@ export function calcularAsuetos(contexto: ContextoDeCalculo, devengado: Devengad
     const fecha = fechaSiEstabaSuspendido(asueto.fecha, contexto);
     resultado.avisos.push(...avisosDeLaIncapacidad(fecha));
     resultado.lineas.push(lineaDelAsueto(valor, { monto, semanaDesde, fecha }, contexto));
-    if (tramo.condicion.tipoDePago !== 'sueldo' && !yaHabiaPago) sumarDiasAlTramo(resultado, tramo, valor.parte);
+    if (tramo.condicion.tipoDePago === 'sueldo' || yaHabiaPago) continue;
+    sumarDiasAlTramo(resultado, tramo, valor.parte);
+    resultado.diasPorFecha.set(asueto.fecha, valor.parte);
   }
   return resultado;
 }

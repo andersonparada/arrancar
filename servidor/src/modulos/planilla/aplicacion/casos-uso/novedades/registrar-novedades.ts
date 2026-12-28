@@ -124,7 +124,7 @@ export class RegistrarNovedades {
   }
 }
 
-function intervencionDe(
+export function intervencionDe(
   novedad: Novedad,
   { planillaId, operador }: { planillaId: string; operador: Operador },
 ): Intervencion {

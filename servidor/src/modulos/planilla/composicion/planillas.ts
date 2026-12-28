@@ -65,6 +65,8 @@ import { EmbargosDelFiniquitoDrizzle } from '../infraestructura/persistencia/emb
 import { SinAutorizacionDeAnticipos } from '../infraestructura/sin-autorizacion-de-anticipos.js';
 import { rutasDeLasLaboresSinPlanilla } from './labores-sin-planilla.js';
 import { controladorDeNovedades } from './novedades.js';
+import { diasComunesEnDescanso, resolverDiasEnDescanso } from './dias-en-descanso.js';
+import { rutasDeDiasEnDescanso } from '../http/dias-en-descanso.rutas.js';
 import { rutasDeNovedadesEnExcelComponidas } from './novedades-excel.js';
 import { controlDePrestaciones, rutasDeAvisosDelPago } from './prestaciones.js';
 import { calculoDeGoces, rutasDelGoceDeVacaciones } from './vacaciones.js';
@@ -78,9 +80,11 @@ export function rutasDeLasPlanillas(): FastifyPluginAsyncZod {
   const rutasDelCalculo = rutasDeCalculo(controladorDeCalculo(dependencias));
   const rutasDeJornadas = rutasDeJornadasDeLaPlanilla(new ConsultarJornadasDeLaPlanilla(dependencias));
   const rutasDeRevision = rutasDeRevisionDeLaPlanilla(new VerRevisionDeLaPlanilla(dependencias));
+  const rutasDeDescansos = rutasDeDiasEnDescanso(resolverDiasEnDescanso(dependencias, planillas));
   return async (app) => {
     await app.register(rutasBase);
     await app.register(rutasDeRevision);
+    await app.register(rutasDeDescansos);
     await app.register(rutasDelCalculo);
     await app.register(rutasDeLasLaboresSinPlanilla());
     await app.register(rutasDeJornadas);
@@ -166,10 +170,9 @@ function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): Depend
     consultas: new ConsultasDePlanillasDrizzle(),
     ...calculoYReparto(grupos, politicas),
     politicas,
-    recibos: new RepositorioDeRecibosDrizzle(),
-    consultasDeRecibos: new ConsultasDeRecibosDrizzle(),
-    aprobacion: new ConsultasDeAprobacionDrizzle(),
-    cambios: new ConsultasDeCambiosDrizzle(),
+    diasComunes: diasComunesEnDescanso(),
+    ...{ recibos: new RepositorioDeRecibosDrizzle(), consultasDeRecibos: new ConsultasDeRecibosDrizzle() },
+    ...{ aprobacion: new ConsultasDeAprobacionDrizzle(), cambios: new ConsultasDeCambiosDrizzle() },
     intervinientes: new RegistroDeIntervinientesDrizzle(),
     periodos: new PeriodosContablesEnMediador(),
     eventos: compartidas.publicadorDeEventos,

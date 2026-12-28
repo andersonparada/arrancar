@@ -3,6 +3,7 @@ import { avisosDelRecibo } from './avisos.js';
 import { basesDe } from './bases.js';
 import { estaEnElRango } from './calendario-de-calculo.js';
 import { calcularBonificacion } from './bonificacion.js';
+import { unaBonificacionPorFecha } from './bonificacion-por-fecha.js';
 import { calcularComplementos } from './complementos.js';
 import { crearContexto, type ContextoDeCalculo } from './contexto.js';
 import { calcularAportesPatronales, calcularCuotasOmitidas, calcularIgssLaboral, cotizaAlIgss } from './cuotas.js';
@@ -36,12 +37,18 @@ interface Devengo {
   avisos: AvisoDeRecibo[];
 }
 
-/** Los días pagados de cada tramo, más los que suman el séptimo y los asuetos. */
-function diasConSeptimoYAsuetos(dias: readonly DiasDelTramo[], extras: readonly LineasConDias[]) {
+/** Los días pagados de cada tramo, más los que suman el séptimo y los asuetos; ninguna fecha cuenta dos veces. */
+function diasConSeptimoYAsuetos(
+  contexto: ContextoDeCalculo,
+  dias: readonly DiasDelTramo[],
+  { septimo, asuetos, primerDia }: Record<'septimo' | 'asuetos' | 'primerDia', LineasConDias>,
+) {
+  const extras = [septimo, asuetos, primerDia];
   const pagados = new Map<TramoDeCalculo, Fraccion>();
   for (const { tramo, pagados: propios } of dias) {
     pagados.set(tramo, sumar(propios, sumaDe(extras.map((extra) => extra.diasPorTramo.get(tramo) ?? CERO))));
   }
+  unaBonificacionPorFecha(contexto, { diasPagados: pagados, otorgados: [septimo, asuetos] });
   return pagados;
 }
 
@@ -56,7 +63,7 @@ function devengoDelPeriodo(contexto: ContextoDeCalculo, dias: readonly DiasDelTr
   const septimo = calcularSeptimo(contexto, devengado);
   const asuetos = calcularAsuetos(contexto, devengado);
   const primerDia = calcularPrimerDia(contexto, devengado);
-  const diasPagados = diasConSeptimoYAsuetos(dias, [septimo, asuetos, primerDia]);
+  const diasPagados = diasConSeptimoYAsuetos(contexto, dias, { septimo, asuetos, primerDia });
   const lineas = [
     ...(entrada.complementaria ? [] : aplicarTopeMensual(lineasDeLaCondicion(dias, contexto), contexto)),
     ...lineasDeNovedades(contexto),

@@ -1,0 +1,142 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { CLASE_EN_DESCANSO } from '../../../dominio/datos-de-novedad.js';
+import { DiaComunNoSeResuelveAsi } from '../../../dominio/dias-comunes-en-descanso.js';
+import { horasConRecargo } from '../../../dominio/dias-comunes-en-descanso.js';
+import { inicioDeLaSemana } from '../../../dominio/calculo/calendario-de-calculo.js';
+import type { Novedad } from '../../../dominio/novedad.js';
+import { seCorrigeEn, type DiaComunEnDescanso } from '../../dias-comunes-en-descanso.js';
+import type { SolicitudDeNovedad } from '../../dto/novedad.dto.js';
+import { PreparadorDeNovedades } from '../../preparador-de-novedades.js';
+import type { ConsultasDeDiasComunes } from '../../puertos/puertos-de-dias-comunes.js';
+import {
+  novedadExistente,
+  RECURSO_DE_NOVEDADES,
+  type DependenciasDeNovedades,
+} from '../novedades/dependencias-de-novedades.js';
+import { intervencionDe } from '../novedades/registrar-novedades.js';
+
+/** Quién resuelve, contra qué planilla y por qué. */
+export interface ContextoDelArreglo {
+  operador: Operador;
+  planillaId: string;
+  motivo: string;
+}
+
+/** Lo que se le hace al día común de una persona: cada cambio deja su rastro en la auditoría. */
+export class ArreglosDeDiaComun {
+  private readonly preparador: PreparadorDeNovedades;
+
+  constructor(
+    private readonly dependencias: DependenciasDeNovedades,
+    private readonly diasComunes: ConsultasDeDiasComunes,
+  ) {
+    this.preparador = new PreparadorDeNovedades(dependencias.consultas, dependencias.cifras, dependencias.descansos);
+  }
+
+  /**
+   * Anula el día común y anota el trabajo en descanso o asueto con las horas de su jornada (o las escritas). En un medio
+   * asueto la mañana queda como día común. A destajo la hora es lo producido entre las horas: así paga lo producido × 1.5.
+   */
+  async pagarConRecargo(dia: DiaComunEnDescanso, horas: string | null, contexto: ContextoDelArreglo): Promise<void> {
+    const centesimas = horas === null ? horasConRecargo(dia.descanso, dia.parte, dia.jornada) : aCentavos(horas);
+    const precio = precioDeLoProducido(dia, centesimas);
+    const manana = dia.descanso === 'mas_de_medio_dia' ? dia.anotado.find(({ clase }) => clase === 'dias') : undefined;
+    await this.noTrabajo(dia, contexto);
+    const { trabajadorId, fecha } = dia;
+    if (manana) {
+      const solicitud = {
+        trabajadorId,
+        fecha,
+        clase: 'dias',
+        conceptoId: manana.conceptoId,
+        cantidad: '0.50',
+      } as const;
+      await this.anotar(solicitud, null, contexto);
+    }
+    const conceptoId = await this.diasComunes.conceptoDeDescanso();
+    const cantidad = deCentavos(centesimas);
+    await this.anotar({ trabajadorId, fecha, clase: CLASE_EN_DESCANSO, conceptoId, cantidad }, precio, contexto);
+  }
+
+  /** Quita el día común: el asueto o el séptimo se pagan según sus reglas. */
+  async noTrabajo(dia: DiaComunEnDescanso, contexto: ContextoDelArreglo): Promise<void> {
+    exigirEscritoAMano(dia);
+    await this.cambiar(dia, 'anular', { contexto, cambio: (novedad) => novedad.anular() });
+  }
+
+  /**
+   * El día anotado en su descanso es común porque descansó otro de la misma semana, ya pasado y sin nada trabajado. Nunca
+   * para un asueto, que no se cambia de fecha.
+   * @throws DiaComunNoSeResuelveAsi
+   */
+  async descansoOtroDia(dia: DiaComunEnDescanso, otroDia: string, contexto: ContextoDelArreglo): Promise<void> {
+    await this.exigirOtroDescanso(dia, otroDia, contexto);
+    await this.cambiar(dia, 'corregir', { contexto, cambio: (novedad) => novedad.descansoEn(otroDia) });
+  }
+
+  private async exigirOtroDescanso(dia: DiaComunEnDescanso, otroDia: string, { operador }: ContextoDelArreglo) {
+    if (dia.esAsueto) throw new DiaComunNoSeResuelveAsi('Un asueto no se cambia por otro día de descanso.');
+    const semana = (fecha: string) => inicioDeLaSemana(fecha, dia.fechaAncla);
+    const hoy = await this.dependencias.reloj.hoy(operador);
+    if (otroDia === dia.fecha || semana(otroDia) !== semana(dia.fecha) || otroDia > hoy) {
+      throw new DiaComunNoSeResuelveAsi('Elija otro día ya pasado de esa misma semana de trabajo.');
+    }
+    if (await this.diasComunes.trabajoEn(dia.trabajadorId, otroDia)) {
+      throw new DiaComunNoSeResuelveAsi(`${dia.nombre} tiene trabajo anotado ese otro día: no descansó.`);
+    }
+  }
+
+  private async cambiar(
+    { anotado }: DiaComunEnDescanso,
+    accion: 'anular' | 'corregir',
+    { contexto, cambio }: { contexto: ContextoDelArreglo; cambio: (novedad: Novedad) => void },
+  ): Promise<void> {
+    const { novedades, consultas, auditoria } = this.dependencias;
+    for (const { novedadId } of anotado) {
+      const anterior = await consultas.obtener(novedadId);
+      const novedad = await novedadExistente(novedades, novedadId);
+      cambio(novedad);
+      await novedades.guardar(novedad);
+      const entrada = { recurso: RECURSO_DE_NOVEDADES, registroId: novedadId, accion, anterior };
+      await auditoria.registrar({ ...entrada, motivo: contexto.motivo });
+    }
+  }
+
+  /** Con las mismas reglas que al escribirla en «Novedades»; quien la anota queda como interviniente de la planilla. */
+  private async anotar(solicitud: SolicitudDeNovedad, precio: string | null, contexto: ContextoDelArreglo) {
+    const { operador, planillaId, motivo } = contexto;
+    const { novedades, intervinientes, auditoria, consultas, reloj } = this.dependencias;
+    const novedad = await this.preparador.preparar(solicitud, {
+      empresaId: operador.empresaId,
+      planilla: null,
+      vista: { verMontos: true },
+      acumulado: new Map(),
+      hoy: () => reloj.hoy(operador),
+    });
+    if (precio !== null) novedad.conPrecioDeLoProducido(precio);
+    await novedades.agregarVarias([novedad]);
+    await intervinientes.anotar([intervencionDe(novedad, { planillaId, operador })]);
+    const registroId = novedad.id.valor;
+    const anterior = await consultas.obtener(registroId);
+    await auditoria.registrar({ recurso: RECURSO_DE_NOVEDADES, registroId, accion: 'crear', anterior, motivo });
+  }
+}
+
+/** @throws DiaComunNoSeResuelveAsi si lo anotado se corrige desde una jornada o desde El día. */
+function exigirEscritoAMano(dia: DiaComunEnDescanso): void {
+  const donde = seCorrigeEn(dia);
+  if (donde === null) return;
+  const modulo = donde === 'jornada' ? 'la jornada de cuadrilla' : 'El día de la cuadrilla';
+  throw new DiaComunNoSeResuelveAsi(`El día de ${dia.nombre} se anotó desde ${modulo}: corríjalo allí.`);
+}
+
+/** La hora de lo producido, con cuatro decimales; nula sin unidades (manda la del jornal). */
+function precioDeLoProducido({ anotado, nombre }: DiaComunEnDescanso, horas: number): string | null {
+  if (!anotado.some(({ clase }) => clase === 'unidades')) return null;
+  const pagado = anotado.reduce((suma, { pagado }) => suma + aCentavos(pagado), 0);
+  if (pagado <= 0 || horas <= 0) {
+    throw new DiaComunNoSeResuelveAsi(`Calcule la planilla antes de resolver el destajo de ${nombre}.`);
+  }
+  return (pagado / horas).toFixed(4);
+}

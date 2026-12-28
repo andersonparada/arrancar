@@ -24,11 +24,11 @@ export class RepositorioDeNovedadesDrizzle implements RepositorioDeNovedades {
     return bloquearPersonas(trabajadorIds);
   }
 
-  /** Solo cambia el estado: lo demás de una novedad no se reescribe. */
+  /** Solo cambian el estado y el descanso movido: lo demás de una novedad no se reescribe. */
   async guardar(novedad: Novedad): Promise<void> {
     await transaccionEnCurso()
       .update(novedades)
-      .set({ estado: novedad.instantanea().estado })
+      .set({ estado: novedad.instantanea().estado, descansoMovidoA: novedad.instantanea().descansoMovidoA ?? null })
       .where(eq(novedades.id, novedad.id.valor));
   }
 }

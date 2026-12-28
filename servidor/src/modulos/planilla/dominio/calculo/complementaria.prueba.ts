@@ -80,8 +80,8 @@ describe('motor: planilla complementaria (§3.7, solo lo que faltó)', () => {
     expect(montoDe(complementaria, 'BONIF_INCENTIVO')).toBe(972);
     const total = (codigo: string) => montoDe(ordinaria, codigo) + montoDe(complementaria, codigo);
     expect(total('JORNAL') + total('SEPTIMO')).toBe(66_000 + 11_000);
-    // 6 días de jornal, el séptimo y el asueto: 8 días a Q8.33 (Q66.67; 4,861 + 972 + 833 de redondeo por parte).
-    expect(total('BONIF_INCENTIVO')).toBe(6_666);
+    // 7 fechas a Q8.33 (6 de jornal y la del séptimo): el asueto trabajado en el miércoles no da otra (BONI-1).
+    expect(total('BONIF_INCENTIVO')).toBe(5_833);
   });
 
   it('una segunda complementaria no vuelve a pagar un séptimo que ya está completo', () => {

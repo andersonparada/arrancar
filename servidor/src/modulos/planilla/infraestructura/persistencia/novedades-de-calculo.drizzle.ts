@@ -33,6 +33,7 @@ const paraElMotor = (fila: Fila, actividades: ActividadesPorAsistencia): Novedad
   cantidad: fila.cantidad,
   monto: fila.monto,
   precio: fila.precio,
+  descansoMovidoA: fila.descansoMovidoA,
   parteDelDia: fila.parteDelDia,
   parteGarantizada: fila.parteGarantizada,
   periodoDePrestacion: fila.periodoDePrestacion,

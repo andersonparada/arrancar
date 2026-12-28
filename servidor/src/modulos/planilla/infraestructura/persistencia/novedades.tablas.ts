@@ -59,6 +59,8 @@ export const novedades = esquemaPlanilla.table(
     parteGarantizada: numeric({ precision: 5, scale: 4 }),
     /** La asistencia del día de la que nació. */
     asistenciaDelDiaId: uuid(),
+    /** «Descansó otro día de esa semana»: la fecha en que descansó; con ella, este día es común (BONI-1). */
+    descansoMovidoA: date({ mode: 'string' }),
     /** La planilla que la tomó al calcular; nula mientras nadie la usa. */
     planillaId: uuid(),
     estado: text().$type<EstadoDeNovedad>().notNull().default('vigente'),

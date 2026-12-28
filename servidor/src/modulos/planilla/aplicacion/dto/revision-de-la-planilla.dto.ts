@@ -1,5 +1,6 @@
 import type { DiasSinAnotar } from '../../dominio/dias-de-cuadrilla/dias-sin-anotar.tipos.js';
 import type { PersonaConDatosIncompletos } from '../casos-uso/planillas/revision-de-datos-incompletos.js';
+import type { FechaConDiasComunesDto } from './dias-comunes.dto.js';
 import type { PrestacionDeMas } from '../prestaciones-de-mas.js';
 import type { LocalidadSinDepartamento, PersonaSinIgss } from '../puertos/puertos-de-recibos.js';
 
@@ -27,6 +28,8 @@ export interface RevisionDeLaPlanillaDto {
   /** Quienes están calculados con los datos disponibles y qué les falta (solo en la de una prestación anual). */
   datosIncompletos: PersonaConDatosIncompletos[];
   exigeMotivoDatosIncompletos: boolean;
+  /** Días comunes anotados en asueto o descanso: impiden aprobar; en una aprobada, lo que se pagó de menos. */
+  diasEnDescanso: FechaConDiasComunesDto[];
   /** Impiden aprobar. */
   localidadesSinDepartamento: LocalidadSinDepartamento[];
 }
