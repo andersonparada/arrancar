@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { useId } from 'vue';
+import { computed, useId } from 'vue';
 import { RouterLink } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import type { EdicionDeLabor } from '../../composables/labores/edicion-de-labor';
-import type { PreguntaDeLaLabor } from '../../composables/labores/pregunta-de-trabajo';
+import { respuestasDeTrabajo, type PreguntaDeLaLabor } from '../../composables/labores/pregunta-de-trabajo';
 import { TEXTOS_DE_ENLACE } from '../../composables/labores/traer-de-cultivos';
 import type { DestinoDeLabor } from '../../servicios/labores.tipos';
 
-defineProps<{
+const props = defineProps<{
   pregunta: PreguntaDeLaLabor;
   fuera: { valor: DestinoDeLabor; texto: string }[];
   errores: Record<string, string>;
@@ -16,11 +16,7 @@ defineProps<{
 const edicion = defineModel<EdicionDeLabor>({ required: true });
 const nombre = useId();
 const veLosTipos = usarSesion().puede('cultivos.tipos-de-labor.ver');
-const RESPUESTAS = [
-  { valor: 'siembra', texto: 'En una siembra', ayuda: 'Chapeo, corte, riego…' },
-  { valor: 'finca', texto: 'Para toda la finca', ayuda: 'Cercos, caminos, bodega: se reparte entre las siembras' },
-  { valor: 'no_es_del_campo', texto: 'No es del campo', ayuda: '' },
-] as const;
+const respuestas = computed(() => respuestasDeTrabajo(props.pregunta.conGanado));
 </script>
 
 <template>
@@ -28,7 +24,7 @@ const RESPUESTAS = [
   <div v-else class="space-y-3">
     <fieldset class="space-y-2">
       <legend class="text-sm font-medium text-tierra-700 dark:text-tierra-200">¿En qué se trabaja?</legend>
-      <label v-for="respuesta in RESPUESTAS" :key="respuesta.valor" class="flex min-h-11 items-start gap-2">
+      <label v-for="respuesta in respuestas" :key="respuesta.valor" class="flex min-h-11 items-start gap-2">
         <input v-model="edicion.enQue" type="radio" :name="nombre" :value="respuesta.valor" class="mt-1" />
         <span>
           {{ respuesta.texto }}

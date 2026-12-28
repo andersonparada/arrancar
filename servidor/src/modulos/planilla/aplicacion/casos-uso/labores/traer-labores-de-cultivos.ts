@@ -31,6 +31,9 @@ const formaPara = ({ unidadSugerida }: TipoDeLaborSinEnlace): SolicitudDeForma =
   predeterminada: true,
 });
 
+const noEsDeSiembras = ({ destinoDelCosto }: { destinoDelCosto: string | null }): boolean =>
+  destinoDelCosto !== null && destinoDelCosto !== 'comun_del_campo';
+
 export interface LoTraido {
   creadas: number;
   enlazadas: number;
@@ -44,7 +47,8 @@ export class TraerLaboresDeCultivos {
   /**
    * Cada tipo de labor sin enlace queda enlazado con la labor del mismo nombre, que se crea si falta. Si los jornales
    * salen de Planilla, toda labor enlazada sin destino queda como trabajo común, si quien trae también puede editar
-   * labores. Repetirlo no duplica nada.
+   * labores. Repetirlo no duplica nada. La labor que ya dijo que no es de las siembras (producción, como la de los
+   * animales, administración o ventas) no se enlaza: su jornal no debe poder llegar a una siembra.
    * @throws ModuloNoDisponible con Cultivos apagado.
    */
   ejecutar(operador: Operador, { puedeEditar }: { puedeEditar: boolean }): Promise<LoTraido> {
@@ -52,7 +56,9 @@ export class TraerLaboresDeCultivos {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const tipos = await cultivos.tiposSinEnlace(operador);
       const { seDice } = await cultivos.enlaces(operador);
-      const porNombre = new Map((await consultas.listar()).map((l) => [textoNormalizado(l.nombre), l.id]));
+      const existentes = await consultas.listar();
+      const porNombre = new Map(existentes.map((l) => [textoNormalizado(l.nombre), l.id]));
+      const fueraDeSiembras = new Set(existentes.filter(noEsDeSiembras).map((l) => l.id));
       const enlaces = [];
       let creadas = 0;
       for (const tipo of tipos) {
@@ -61,7 +67,8 @@ export class TraerLaboresDeCultivos {
           porNombre.set(llave, await this.crear(operador, tipo, seDice ? 'comun_del_campo' : null));
           creadas += 1;
         }
-        enlaces.push({ tipoDeLaborId: tipo.tipoDeLaborId, laborId: porNombre.get(llave)! });
+        const laborId = porNombre.get(llave)!;
+        if (!fueraDeSiembras.has(laborId)) enlaces.push({ tipoDeLaborId: tipo.tipoDeLaborId, laborId });
       }
       const { enlazados } = await cultivos.enlazar(operador, enlaces);
       const conDestino = seDice && puedeEditar ? await this.darDestino(operador) : 0;

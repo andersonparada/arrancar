@@ -27,10 +27,12 @@ function avisarGuardada(nueva: boolean, { diasSinSiembra = [] }: Labor): void {
 }
 
 /** Lo que se pregunta de la labor en edición; se vuelve a leer cada vez que se abre la ventana. */
-function usarPregunta(edicion: Ref<EdicionDeLabor | null>) {
+function usarPregunta(edicion: Ref<EdicionDeLabor | null>, conGanado: boolean) {
   const { enlaces, cargar } = usarEnlaces();
   let leyendo = Promise.resolve();
-  const pregunta = computed(() => (edicion.value ? preguntaDeLaLabor(enlaces.value, edicion.value) : SIN_PREGUNTA));
+  const pregunta = computed(() =>
+    edicion.value ? preguntaDeLaLabor(enlaces.value, edicion.value, conGanado) : SIN_PREGUNTA,
+  );
   return { pregunta, releer: () => (leyendo = cargar()), leidos: () => leyendo };
 }
 
@@ -65,12 +67,14 @@ export function usarVentanaDeLabor(alGuardar: (labor: Labor) => unknown) {
   const edicion = ref<EdicionDeLabor | null>(null);
   const formulario = usarFormulario();
   const { enviando, errores } = formulario;
-  const opciones = opcionesDeLaVentana(usarSesion());
-  const { pregunta, releer, leidos } = usarPregunta(edicion);
+  const sesion = usarSesion();
+  const conGanado = sesion.moduloActivo('ganaderia');
+  const opciones = opcionesDeLaVentana(sesion);
+  const { pregunta, releer, leidos } = usarPregunta(edicion, conGanado);
 
   function abrir(labor: Labor | null): void {
     errores.value = {};
-    edicion.value = labor ? edicionDeLabor(labor) : edicionDeLaborNueva();
+    edicion.value = labor ? edicionDeLabor(labor, conGanado) : edicionDeLaborNueva();
     void releer();
   }
 

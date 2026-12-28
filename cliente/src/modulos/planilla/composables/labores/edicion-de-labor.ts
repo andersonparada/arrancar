@@ -27,19 +27,20 @@ export const edicionDeLaborNueva = (): EdicionDeLabor => ({
 });
 
 /** Lo que ya contestó una labor guardada, según su destino. */
-function respondido(destino: DestinoDeLabor | null): EnQueSeTrabaja | null {
+function respondido(destino: DestinoDeLabor | null, conGanado: boolean): EnQueSeTrabaja | null {
   if (destino === null) return null;
+  if (destino === 'produccion' && conGanado) return 'animales';
   return destino === 'comun_del_campo' ? 'finca' : 'no_es_del_campo';
 }
 
-export const edicionDeLabor = (labor: Labor): EdicionDeLabor => ({
+export const edicionDeLabor = (labor: Labor, conGanado = false): EdicionDeLabor => ({
   id: labor.id,
   nombre: textoDeEdicion(labor.nombre),
   destinoDelCosto: labor.destinoDelCosto,
   actividad: labor.actividad,
   construccionOMejora: labor.construccionOMejora,
   peligrosa: labor.peligrosa,
-  enQue: respondido(labor.destinoDelCosto),
+  enQue: respondido(labor.destinoDelCosto, conGanado),
   tipoDeLaborId: null,
 });
 
@@ -49,6 +50,7 @@ function destinoDe(edicion: EdicionDeLabor, { preguntar, enlazadaCon }: Pregunta
   if (!preguntar) return { destinoDelCosto };
   if (enlazadaCon !== null) return { destinoDelCosto: destinoDelCosto ?? ('comun_del_campo' as const) };
   if (enQue === 'no_es_del_campo') return { destinoDelCosto };
+  if (enQue === 'animales') return { destinoDelCosto: 'produccion' as const };
   const comun = { destinoDelCosto: 'comun_del_campo' as const };
   return enQue === 'siembra' ? { ...comun, tipoDeLaborId } : comun;
 }
