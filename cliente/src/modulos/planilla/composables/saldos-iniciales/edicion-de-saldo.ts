@@ -85,14 +85,22 @@ export const datosParaCargar = (edicion: EdicionDeSaldo): SaldoInicialNuevo => (
 });
 
 const ES_DECIMAL = /^\d+(\.\d{1,2})?$/;
+const ES_ENTERO = /^\d+(\.0{1,2})?$/;
+const EN_DIAS_COMPLETOS = new Set<string>(TODOS_LOS_CAMPOS.filter((c) => c.diasCompletos).map(({ clave }) => clave));
+
+/** Qué está mal en lo escrito, o nada. */
+function errorDelMonto(clave: string, valor: string): string | null {
+  if (EN_DIAS_COMPLETOS.has(clave)) return ES_ENTERO.test(valor) ? null : 'Escriba días completos, sin decimales.';
+  return ES_DECIMAL.test(valor) ? null : 'Escriba un monto con hasta dos decimales, por ejemplo 1250.50.';
+}
 
 /** Errores por campo que se pueden ver sin el servidor: falta la persona o un monto no es un número. */
 export function erroresDeSaldo(edicion: EdicionDeSaldo): Record<string, string> {
   const errores: Record<string, string> = {};
   if (!edicion.id && !edicion.trabajadorId) errores.trabajadorId = 'Elija la persona.';
   for (const [clave, valor] of Object.entries(montosEscritos(edicion))) {
-    if (valor !== null && !ES_DECIMAL.test(valor))
-      errores[clave] = 'Escriba un monto con hasta dos decimales, por ejemplo 1250.50.';
+    const error = valor === null ? null : errorDelMonto(clave, String(valor));
+    if (error) errores[clave] = error;
   }
   return { ...errores, ...erroresDeConfirmacion(edicion) };
 }

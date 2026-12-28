@@ -23,7 +23,7 @@ export interface LimitesDelSaldo {
 /**
  * Los días suspendidos declarados son enteros y no pasan de los días que hay entre el inicio del período de la prestación (o el de la
  * relación, si es posterior) y el corte, ambos incluidos (PL-20a). `null` es «sin declarar» y no se revisa.
- * @throws SaldoInicialInvalido si declaran más días de los posibles.
+ * @throws SaldoInicialInvalido si declaran más días de los posibles o días con decimales.
  */
 export function exigirDiasSuspendidosPosibles(datos: DatosDeSaldoInicial, limites: LimitesDelSaldo): void {
   const { antiguedadDesde, fechaDeCorte } = limites;

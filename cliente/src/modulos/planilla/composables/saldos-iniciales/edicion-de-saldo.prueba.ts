@@ -19,6 +19,13 @@ describe('edición del saldo inicial', () => {
     expect(montosEscritos(enCero)).toMatchObject({ diasSuspendidosDesdeJul: '0', diasSuspendidosDesdeDic: '12.00' });
   });
 
+  it('los días suspendidos van completos, también los que ya estaban guardados', () => {
+    const edicion = edicionDe(saldoDeEjemplo({ diasSuspendidosDesdeDic: '12.00' }));
+    expect(erroresDeSaldo(edicion).diasSuspendidosDesdeDic).toBeUndefined();
+    edicion.montos.diasSuspendidosDesdeDic = '12.5';
+    expect(erroresDeSaldo(edicion).diasSuspendidosDesdeDic).toBe('Escriba días completos, sin decimales.');
+  });
+
   it('solo se mandan los montos escritos, con punto decimal', () => {
     const edicion = edicionNueva('t1');
     edicion.montos.provisionBono14 = ' 250.5 ';

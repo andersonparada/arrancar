@@ -17,7 +17,8 @@ Por cada persona que ya trabajaba el día del **corte** (el día anterior al ini
 **Días suspendidos.** Si la persona no tuvo ninguna suspensión, escriba **0**. Deje el campo vacío solo si todavía nadie lo
 revisó: la revisión del cierre lo avisará. No pueden pasar de los días que hay entre el 1 del período (o el ingreso) y el
 corte: con corte al 31 de diciembre, 31 desde diciembre y 184 desde julio. Sin este dato, a quien cobra por día, hora o
-destajo le saldrían menguados el aguinaldo y el Bono 14. Se escriben días completos, sin decimales.
+destajo le saldrían menguados el aguinaldo y el Bono 14. Son **días de
+calendario**, con descansos y asuetos incluidos: una semana suspendida son 7, no 6. Sin decimales.
 
 ## 2. Revise los avisos del cierre
 

@@ -10,6 +10,8 @@ export interface DefinicionDeCampo {
   esDias?: boolean;
   /** Vacío y cero dicen cosas distintas: vacío es «sin revisar» y cero, «no hubo». */
   conservaCero?: boolean;
+  /** Días de calendario completos: no admite decimales. */
+  diasCompletos?: boolean;
 }
 
 export interface GrupoDeCampos {
@@ -30,16 +32,18 @@ export const GRUPOS_DE_CAMPOS: GrupoDeCampos[] = [
         clave: 'diasSuspendidosDesdeDic',
         etiqueta: 'Días suspendidos desde el 1 de diciembre',
         ayuda:
-          'Suspensión por el IGSS o sin su cobertura, hasta el corte. Si no hubo, escriba 0; vacío es que nadie lo revisó.',
+          'Suspensión por el IGSS o sin su cobertura, hasta el corte. Son días de calendario, con descansos y asuetos. Si no hubo, escriba 0; vacío es que nadie lo revisó.',
         esDias: true,
+        diasCompletos: true,
         conservaCero: true,
       },
       {
         clave: 'diasSuspendidosDesdeJul',
         etiqueta: 'Días suspendidos desde el 1 de julio',
         ayuda:
-          'Suspensión por el IGSS o sin su cobertura, hasta el corte. Si no hubo, escriba 0; vacío es que nadie lo revisó.',
+          'Suspensión por el IGSS o sin su cobertura, hasta el corte. Son días de calendario, con descansos y asuetos. Si no hubo, escriba 0; vacío es que nadie lo revisó.',
         esDias: true,
+        diasCompletos: true,
         conservaCero: true,
       },
       { clave: 'promedioUltimos6Meses', etiqueta: 'Promedio de los últimos 6 meses' },

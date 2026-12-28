@@ -201,7 +201,6 @@ describe('Excel', () => {
         tipoMime: TIPO_XLSX,
         contenido,
       });
-
     const ensayo = await subir(true);
     const real = await subir(false);
 
@@ -213,9 +212,9 @@ describe('Excel', () => {
       ordinarioDesdeDic: '5000.00',
       provisionAguinaldo: '400.00',
       provisionBono14: '0.00',
+      diasSuspendidosDesdeJul: null, // La plantilla anterior no trae la columna.
     });
-    const exportado = await cuenta.propietario.get(`${SALDOS}/exportar`);
-    expect(exportado.estado).toBe(200);
+    expect((await cuenta.propietario.get(`${SALDOS}/exportar`)).estado).toBe(200);
   });
 });
 

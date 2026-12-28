@@ -13,11 +13,12 @@ decisiones e investigación con Opus).
 - **Entró en s71:** DETALLES-9 y 10, GAN-E-b9, c1 y c2 (instalaciones, cerdos y aves), PL-EMB-2e, GAN-LABOR, ALTA-GANADO, el precio escrito al
   vender y GAN-H1-H2 (retiro de huevos; el registro diario, solo en el servidor). Core `0053`, Planilla `0183`, Ganadería `0036`, Ventas `0048`.
 - **Unido en `union-c`, sin publicar:** el recorrido del precio al vender (corrige la casilla que juntaba el precio viejo con el nuevo).
+- **También unido, sin publicar:** PL-20a, saldos de enero y suspensiones en Bono 14 y aguinaldo (Planilla `0184` a `0186`).
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`; dictámenes en
   `planes-2026-12-26/finca-ganado/`.
 - **En marcha:** PRECIO-VENTA-2 (`precio-al-vender-2.js`, `t_precio2`): animales sin precio normal ni existencia, y venta doble con mala señal.
-  PL-20a (`bono-14-a.js`, `t_pl20a`). **PL-20 aprobado:** `planes-2026-12-26/PL-20/decision.md`.
-- **Después:** unir los dos, suite s72 y publicar; PL-20b (antes, el contador confirma el período en los movimientos), camadas (C), H3 a H6 y
+  PL-20b, contra el doble pago de prestaciones (`bono-14-b.js`, `t_pl20b`). **PL-20 aprobado:** `planes-2026-12-26/PL-20/decision.md`.
+- **Después:** unir los dos, suite s72 y publicar; PL-20c (la planilla de Bono 14), camadas (C), H3 a H6 y
   diseño de GA-2.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) antes de mostrarla.
