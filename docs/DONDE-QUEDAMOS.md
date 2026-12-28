@@ -20,7 +20,8 @@ decisiones e investigación con Opus).
 - **GOCE-0 unido en `union-c`, sin publicar:** días de vacaciones adelantados en el saldo inicial (migraciones `0191` y `0192`).
 - **En marcha:** GOCE-1 en tres partes encadenadas (`goce-1.js`; `t_goce1a`, `t_goce1b`, `t_goce1c`), con el plan y las confirmaciones de
   `docs/modulos/planes-2026-12-28/GOCE-DE-VACACIONES.md`. Va antes del primer goce. Mientras tanto, los goces no se pagan como monto en «Vacaciones
-  gozadas». GOCE-2, después de arrancar.
+  gozadas». GOCE-2, después de arrancar. **GOCE-1a aprobado; GOCE-1b,
+  con dos formas raras de sueldo por cerrar, y GOCE-1c siguen en `goce-1-b.js`** (ramas `worktree-wf_c8859672-8b7-1` y `-7`).
 - **QA-10** (`planes-2026-12-28/QA-10.md`): lo de RECORRIDO-9, ENERO y GOCE-0 visto en el navegador. La constancia de liquidación sale cortada; se
   corrige en `constancia-legible.js` (`t_qa10`). Antes del primer finiquito.
 - **Después:** PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
