@@ -1,3 +1,4 @@
+import { conRasgo, type Especie } from '../especies';
 import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { apiConteos, type FichaDeConteo } from '../../servicios/conteos.api';
@@ -5,6 +6,9 @@ import { usarEspeciesHabilitadas } from '../usar-especies-habilitadas';
 import { alcanceDe } from './alcance-de-conteo';
 import { usarLlamada } from './usar-llamada';
 import { datosDeLineas, edicionDeLineas, erroresDeLineas, filaNueva, totalDeCabezas } from './edicion-de-lineas';
+
+/** La especie de una fila sin lote: las aves solo se cuentan por lote. */
+const primeraSuelta = (especies: readonly Especie[]): Especie => conRasgo(especies, 'porAnimal')[0] ?? 'bovino';
 
 /** Las filas que se escriben: se vuelven a armar con lo que tiene el servidor cada vez que cambia la ficha. */
 function usarFilas(ficha: Ref<FichaDeConteo | null>) {
@@ -22,7 +26,6 @@ function usarFilas(ficha: Ref<FichaDeConteo | null>) {
     },
     { immediate: true },
   );
-
   return {
     edicion,
     intento,
@@ -31,7 +34,7 @@ function usarFilas(ficha: Ref<FichaDeConteo | null>) {
     total: computed(() => totalDeCabezas(edicion.value)),
     /** Los errores de las filas solo se ven después de intentar guardar: antes, una fila nueva vacía no es un error. */
     erroresDeFilas: computed(() => (intento.value ? erroresDeLineas(edicion.value) : {})),
-    agregar: () => edicion.value.filas.push(filaNueva(edicion.value, especies.value[0] ?? 'bovino')),
+    agregar: () => edicion.value.filas.push(filaNueva(edicion.value, primeraSuelta(especies.value))),
     quitar: (clave: number) => (edicion.value.filas = edicion.value.filas.filter((fila) => fila.clave !== clave)),
   };
 }

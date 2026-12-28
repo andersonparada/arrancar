@@ -68,7 +68,8 @@ describe('la configuración de Ganadería', () => {
 
     expect(habilitadas.predeterminado).toEqual(['bovino', 'bubalino']);
     expect(habilitadas.esquema.safeParse(['bovino']).success).toBe(true);
-    expect(habilitadas.esquema.safeParse(['porcino']).success).toBe(false);
+    expect(habilitadas.esquema.safeParse(['porcino', 'ave']).success).toBe(true);
+    expect(habilitadas.esquema.safeParse(['dragon']).success).toBe(false);
     expect(habilitadas.esquema.safeParse([]).success).toBe(false);
     expect(habilitadas.publica).toBe(true);
   });

@@ -1,3 +1,4 @@
+import { conEspeciesQue } from './disponibilidad-por-especie';
 import { ListChecks, Scale } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
@@ -27,6 +28,7 @@ export const ENTRADAS_DE_MANGA: EntradaMenu[] = [
   {
     titulo: VENTANAS_GANADERIA.manga.titulo,
     ruta: '/ganaderia/manga',
+    disponible: conEspeciesQue('porAnimal'),
     icono: Scale,
     seccion: 'operacion',
     permiso: 'ganaderia.jornadas.crear',
@@ -34,6 +36,7 @@ export const ENTRADAS_DE_MANGA: EntradaMenu[] = [
   {
     titulo: VENTANAS_GANADERIA.pendientes.titulo,
     ruta: '/ganaderia/pendientes',
+    disponible: conEspeciesQue('porAnimal'),
     icono: ListChecks,
     seccion: 'operacion',
     permiso: 'ganaderia.animales.ver',

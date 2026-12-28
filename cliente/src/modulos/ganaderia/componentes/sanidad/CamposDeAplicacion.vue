@@ -28,6 +28,8 @@ const props = defineProps<{
   sinFecha?: boolean;
   /** Hay animales que no son bovinos ni búfalos: los días de la etiqueta van a la vista. */
   conEtiqueta?: boolean;
+  /** Ninguna de las especies se ordeña: no se pregunta ni se anuncia retiro de leche. */
+  sinLeche?: boolean;
   /** Aplicación a cabezas de un lote: lo que sale de la bodega es el total, no por animal. */
   cantidadTotal?: boolean;
 }>();
@@ -39,7 +41,7 @@ const opcionesDeProductos = computed(() => [
 ]);
 const producto = computed(() => props.productos.find((candidato) => candidato.id === edicion.value.productoId));
 const conDescuento = computed(() => !!producto.value?.articuloId && props.referencias.puedeDescontar);
-const retiro = computed(() => textoDeRetiroDeAplicacion(edicion.value, producto.value));
+const retiro = computed(() => textoDeRetiroDeAplicacion(edicion.value, producto.value, props.sinLeche));
 
 function elegirProducto(id: string | null | undefined): void {
   if (id === edicion.value.productoId) return;
@@ -94,7 +96,7 @@ function elegirProducto(id: string | null | undefined): void {
       requerido
       :error="errores.fecha"
     />
-    <CamposDeRetiro v-if="conEtiqueta" v-model="edicion" :errores="errores" con-etiqueta />
+    <CamposDeRetiro v-if="conEtiqueta" v-model="edicion" :errores="errores" :sin-leche="sinLeche" con-etiqueta />
     <details class="rounded-lg border border-tierra-200 px-3 dark:border-tierra-700">
       <summary class="min-h-11 cursor-pointer py-2.5 text-sm font-medium">
         Más datos {{ conEtiqueta ? '(vía, motivo)' : '(vía, motivo, retiro de la etiqueta)' }}
@@ -113,7 +115,7 @@ function elegirProducto(id: string | null | undefined): void {
           :longitud-maxima="120"
           :error="errores.aplicadoPor"
         />
-        <CamposDeRetiro v-if="!conEtiqueta" v-model="edicion" :errores="errores" />
+        <CamposDeRetiro v-if="!conEtiqueta" v-model="edicion" :errores="errores" :sin-leche="sinLeche" />
       </div>
     </details>
   </div>

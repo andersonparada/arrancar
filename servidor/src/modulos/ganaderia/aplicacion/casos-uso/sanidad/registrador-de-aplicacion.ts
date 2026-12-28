@@ -40,11 +40,12 @@ export class RegistradorDeAplicacion {
     const { consultas, animales } = this.dependencias;
     const animal = await animalExistente(animales, solicitud.animalId);
     const producto = await productoExistente(this.dependencias.productos, solicitud.productoId);
-    const pedido = { ...datosDeLaAplicacion(solicitud, producto), animalId: solicitud.animalId };
+    const { especie } = animal.instantanea();
+    const pedido = { ...datosDeLaAplicacion(solicitud, producto, especie), animalId: solicitud.animalId };
     const previo = await this.reintento(operador, pedido);
     if (previo) return { aplicacion: await consultas.obtener(previo), repetido: true };
     const articuloId = solicitud.descarga ? articuloDelProducto(producto) : null;
-    exigirRetiroConfirmado(animal.instantanea().especie, {
+    exigirRetiroConfirmado(especie, {
       leche: solicitud.diasDeRetiroDeLeche,
       carne: solicitud.diasDeRetiroDeCarne,
     });

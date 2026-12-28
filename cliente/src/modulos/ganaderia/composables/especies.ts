@@ -53,3 +53,48 @@ export function conEspecie(actuales: readonly Especie[], especie: Especie, marca
 
 /** Caballos, burros y mulas se reconocen por su nombre o por su arete. */
 export const seLlamaPorNombre = (especie: Especie): boolean => ['equino', 'asnal', 'mular'].includes(especie);
+
+/** Lo que cada especie sabe hacer, como el catálogo del servidor (que es quien valida). */
+interface RasgosDeEspecie {
+  /** Se registra animal por animal; las aves, solo por cabezas. */
+  porAnimal: boolean;
+  /** El sistema lleva sus servicios, diagnósticos y partos. */
+  reproduccion: boolean;
+  ordeno: boolean;
+  pastoreo: boolean;
+  /** Sus crías van a un lote (camadas): la reproducción todavía no se lleva y no se ofrece. */
+  camadas?: boolean;
+}
+
+const RUMIANTE = { porAnimal: true, reproduccion: true, ordeno: true, pastoreo: true };
+const DE_TRABAJO = { porAnimal: true, reproduccion: true, ordeno: false, pastoreo: true };
+
+const RASGOS: Record<Especie, RasgosDeEspecie> = {
+  bovino: RUMIANTE,
+  bubalino: RUMIANTE,
+  porcino: { porAnimal: true, reproduccion: false, ordeno: false, pastoreo: false, camadas: true },
+  ovino: RUMIANTE,
+  caprino: RUMIANTE,
+  ave: { porAnimal: false, reproduccion: false, ordeno: false, pastoreo: false },
+  equino: DE_TRABAJO,
+  asnal: DE_TRABAJO,
+  mular: { ...DE_TRABAJO, reproduccion: false },
+};
+
+export const tiene = (especie: Especie, rasgo: keyof RasgosDeEspecie): boolean => RASGOS[especie][rasgo] === true;
+
+/** Si alguna de las especies tiene el rasgo: con eso se ofrece (o no) lo que solo sirve para él. */
+export const algunaTiene = (especies: readonly Especie[], rasgo: keyof RasgosDeEspecie): boolean =>
+  especies.some((especie) => tiene(especie, rasgo));
+
+export const conRasgo = (especies: readonly Especie[], rasgo: keyof RasgosDeEspecie): Especie[] =>
+  especies.filter((especie) => tiene(especie, rasgo));
+
+/** Lo que todavía no se lleva de una especie, para decirlo donde se registra; vacío si no hay nada que avisar. */
+const PENDIENTE: Partial<Record<Especie, string>> = {
+  porcino:
+    'La reproducción de cerdas (servicio, parto y camada) todavía no se lleva: anote los lechones que nacen en su lote por cabezas.',
+  ave: 'Todavía no se llevan los huevos ni su retiro: lo que se aplique a gallinas de postura no avisa sobre sus huevos.',
+};
+
+export const avisoDeEspecie = (especie: Especie): string => PENDIENTE[especie] ?? '';

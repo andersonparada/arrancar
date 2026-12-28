@@ -23,6 +23,10 @@ export function exigirRetiroConfirmado(
   );
 }
 
+/** El retiro de leche solo existe en las especies que se ordeñan: el del catálogo suele ser de bovino. */
+export const diasDeLecheDeLaEspecie = (especie: Especie, dias: number): number =>
+  CATALOGO_DE_ESPECIES[especie].ordena ? dias : 0;
+
 /** Los días de retiro ya resueltos de una aplicación: los del producto, o los que corrigió quien aplicó (la etiqueta manda). */
 export interface DiasDeRetiro {
   leche: number;

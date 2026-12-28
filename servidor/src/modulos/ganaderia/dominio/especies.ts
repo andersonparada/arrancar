@@ -17,16 +17,8 @@ export const ESPECIES = [
 
 export type Especie = (typeof ESPECIES)[number];
 
-/** Las especies que el sistema sabe manejar (por animal); cerdos y aves existen en el catálogo pero se rechazan. */
-export const ESPECIES_MANEJADAS = [
-  'bovino',
-  'bubalino',
-  'ovino',
-  'caprino',
-  'equino',
-  'asnal',
-  'mular',
-] as const satisfies readonly Especie[];
+/** Las especies que el sistema sabe manejar y que una empresa puede habilitar. */
+export const ESPECIES_MANEJADAS = ESPECIES;
 
 /** Las que maneja la empresa que no ha cambiado su configuración. */
 export const ESPECIES_POR_OMISION = ['bovino', 'bubalino'] as const satisfies readonly Especie[];
@@ -201,3 +193,13 @@ export const CATALOGO_DE_ESPECIES: Readonly<Record<Especie, DefinicionDeEspecie>
 };
 
 export const esEspecie = (valor: string): valor is Especie => (ESPECIES as readonly string[]).includes(valor);
+
+/** Si sus animales se registran uno por uno; las aves solo se llevan por cabezas en un lote. */
+export const seLlevaPorAnimal = (especie: Especie): boolean => CATALOGO_DE_ESPECIES[especie].manejo !== 'por_lote';
+
+/** Se reproduce en el sistema pero sus crías van a un lote (las camadas de cerda): todavía no se lleva. */
+export const reproduccionPendiente = (especie: Especie): boolean =>
+  CATALOGO_DE_ESPECIES[especie].destinoDeLasCrias === 'lote';
+
+export const MENSAJE_DE_REPRODUCCION_PENDIENTE =
+  'La reproducción de cerdas (servicio, parto y camada) todavía no se lleva. Anote los lechones que nacen en su lote por cabezas.';

@@ -1,5 +1,5 @@
 import type { DestinoDeControl, Ordeno, TurnoDeOrdeno } from '../../servicios/leche.api';
-import { NOMBRES_DE_ESPECIE, type Especie } from '../especies';
+import { conRasgo, NOMBRES_DE_ESPECIE, type Especie } from '../especies';
 import { soloBovinos } from '../textos-por-especie';
 import { aCentilitros } from './litros';
 import { EN_LITROS, mostrarLeche, type UnidadDeLeche } from './unidad-de-leche';
@@ -17,7 +17,10 @@ export const NOMBRES_DE_DESTINO_DE_CONTROL: Record<DestinoDeControl, string> = {
 };
 
 /** Las especies del catálogo que se ordeñan (`ordena` en el servidor), en el orden del catálogo. */
-export const ESPECIES_QUE_SE_ORDENAN: readonly Especie[] = ['bovino', 'bubalino', 'ovino', 'caprino'];
+export const ESPECIES_QUE_SE_ORDENAN: readonly Especie[] = conRasgo(
+  Object.keys(NOMBRES_DE_ESPECIE) as Especie[],
+  'ordeno',
+);
 
 /** Los litros guardados, mostrados en la unidad de la empresa (litros por omisión). */
 export const litros = (valor: string | number, unidad: UnidadDeLeche = EN_LITROS): string =>

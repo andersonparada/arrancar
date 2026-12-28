@@ -1,5 +1,5 @@
 import type { Lote } from '../../servicios/lotes.api';
-import { categoriasDeLasEspecies, nombreDeCategoria } from '../animales/textos-de-animales';
+import { categoriasDeLotes, nombreDeCategoria } from '../animales/textos-de-animales';
 import type { Especie } from '../especies';
 
 /** Las especies que se pueden llevar por cabezas; las aves, solo así. */
@@ -36,7 +36,7 @@ export const opcionesDeLotesPorCabezas = (lotes: readonly Lote[]) =>
 
 /** Todas las categorías que puede tener un lote de la especie, por nombre. */
 export const opcionesDeCategorias = (especie: Especie) =>
-  categoriasDeLasEspecies([especie]).map((valor) => ({ valor, texto: nombreDeCategoria(valor) }));
+  categoriasDeLotes([especie]).map((valor) => ({ valor, texto: nombreDeCategoria(valor) }));
 
 /** Las categorías que hoy tienen cabezas en el lote, con cuántas quedan. */
 export const opcionesDeSaldos = (saldos: readonly { categoria: string; cabezas: number }[]) =>

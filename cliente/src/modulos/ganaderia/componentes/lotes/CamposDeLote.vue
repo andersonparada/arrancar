@@ -5,10 +5,10 @@ import CampoNumero from '@/modulos/core/componentes/CampoNumero.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { errorDeCifra } from '@/modulos/core/utilidades/cifra-escrita';
 import { opcionesDeLista, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
-import { NOMBRES_DE_FINALIDAD, type EdicionDeLote } from '../../composables/lotes/edicion-de-lote';
+import { finalidadesPara, type EdicionDeLote } from '../../composables/lotes/edicion-de-lote';
 import type { UnidadDePeso } from '../../composables/animales/conversion-de-peso';
 import { especieConCabezas } from '../../composables/cabezas/lotes-por-cabezas';
-import { opcionesDeEspecie, type Especie } from '../../composables/especies';
+import { avisoDeEspecie, opcionesDeEspecie, type Especie } from '../../composables/especies';
 import CampoDeInstalacion from './CampoDeInstalacion.vue';
 import CamposDeManejo from './CamposDeManejo.vue';
 import type { InstalacionParaElegir } from '../../servicios/catalogos.api';
@@ -71,7 +71,7 @@ const nombreDeFinca = computed(
       <CampoSelector
         v-model="edicion.finalidad"
         etiqueta="Finalidad"
-        :opciones="opcionesDeLista(NOMBRES_DE_FINALIDAD, false)"
+        :opciones="opcionesDeLista(finalidadesPara(edicion.especie, edicion.finalidad), false)"
         requerido
         :error="errores.finalidad"
       />
@@ -84,6 +84,10 @@ const nombreDeFinca = computed(
       />
       <CampoDeInstalacion v-model="edicion" :instalaciones="instalaciones" :error="errores.instalacionId" />
     </div>
+
+    <p v-if="avisoDeEspecie(edicion.especie)" class="text-sm text-tierra-600 dark:text-tierra-300" role="note">
+      {{ avisoDeEspecie(edicion.especie) }}
+    </p>
 
     <CamposDeManejo
       v-if="especieConCabezas(edicion.especie)"

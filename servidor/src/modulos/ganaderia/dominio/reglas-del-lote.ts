@@ -1,4 +1,6 @@
 import { LoteInvalido, type HistoriaDelLote } from './errores-de-lotes.js';
+import { CATALOGO_DE_ESPECIES, type Especie } from './especies.js';
+import type { FinalidadDeLote } from './finalidades-de-lote.js';
 import type { DatosEditablesDeLote } from './lote.js';
 
 const FORMA_DEL_CODIGO = /^[A-Z0-9-]{1,20}$/;
@@ -36,4 +38,11 @@ export function exigirInicioConLaHistoria(fechaDeInicio: string, historia: Histo
     throw new LoteInvalido('El inicio del lote no puede ser posterior a la entrada de un animal.');
   if (primerTraslado !== null && fechaDeInicio > primerTraslado)
     throw new LoteInvalido('El inicio del lote no puede ser posterior a un traslado del lote.');
+}
+
+/** Solo se forma un lote de ordeño con una especie que se ordeña. */
+export function exigirFinalidadDeLaEspecie(especie: Especie, finalidad: FinalidadDeLote): void {
+  const { ordena, nombre } = CATALOGO_DE_ESPECIES[especie];
+  if (finalidad === 'ordeno' && !ordena)
+    throw new LoteInvalido(`${nombre}: no se ordeñan. Elija otra finalidad para el lote.`);
 }

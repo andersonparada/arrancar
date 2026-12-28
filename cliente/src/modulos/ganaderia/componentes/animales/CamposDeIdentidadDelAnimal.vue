@@ -7,7 +7,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { EdicionDeAnimal } from '../../composables/animales/edicion-de-animal';
 import { opcionesDeRazas } from '../../composables/animales/opciones-de-animal';
 import { NOMBRES_DE_SEXO } from '../../composables/animales/textos-de-animales';
-import { opcionesDeEspecie } from '../../composables/especies';
+import { conRasgo, opcionesDeEspecie } from '../../composables/especies';
 import { usarEspeciesHabilitadas } from '../../composables/usar-especies-habilitadas';
 import type { RazaParaElegir } from '../../servicios/catalogos.api';
 import SelectorDeAnimal from './SelectorDeAnimal.vue';
@@ -19,10 +19,9 @@ const habilitadas = usarEspeciesHabilitadas();
 
 const SEXOS = Object.entries(NOMBRES_DE_SEXO).map(([valor, texto]) => ({ valor, texto }));
 const especies = computed(() =>
-  Object.entries(opcionesDeEspecie(habilitadas.value, edicion.value.claseOriginal?.especie)).map(([valor, texto]) => ({
-    valor,
-    texto,
-  })),
+  Object.entries(opcionesDeEspecie(conRasgo(habilitadas.value, 'porAnimal'), edicion.value.claseOriginal?.especie)).map(
+    ([valor, texto]) => ({ valor, texto }),
+  ),
 );
 const razasParaElegir = computed(() => opcionesDeRazas(props.razas, edicion.value.especie));
 

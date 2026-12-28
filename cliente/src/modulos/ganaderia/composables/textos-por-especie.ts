@@ -1,4 +1,4 @@
-import type { Especie } from './especies';
+import { conRasgo, type Especie } from './especies';
 
 /** Los textos de bovinos y búfalos (vaca, toro, ternero) solo valen cuando no hay otra especie de por medio. */
 export const soloBovinos = (especies: readonly Especie[]): boolean =>
@@ -29,7 +29,8 @@ const DEL_TORO: TextosDelPadre = {
 };
 
 /** Los textos del padre de un servicio; con especies que no comparten nombre se dice «macho». */
-export function textosDelPadre(especies: readonly Especie[]): TextosDelPadre {
+export function textosDelPadre(habilitadas: readonly Especie[]): TextosDelPadre {
+  const especies = conRasgo(habilitadas, 'reproduccion');
   if (soloBovinos(especies)) return DEL_TORO;
   const nombres = new Set(especies.map((especie) => PADRES[especie]).filter(Boolean));
   const padre = nombres.size === 1 ? [...nombres][0]! : 'Macho';

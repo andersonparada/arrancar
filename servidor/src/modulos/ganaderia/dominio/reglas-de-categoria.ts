@@ -80,6 +80,13 @@ const MULARES: readonly ReglaDeCategoria[] = [
   macho('muleto', siempre),
 ];
 
+/** Los cerdos con arete son de cría: primeriza hasta parir, y verraco el que no está castrado. */
+const PORCINAS: readonly ReglaDeCategoria[] = [
+  hembra('cerda', haParido),
+  hembra('primeriza', siempre),
+  macho('verraco', (e) => !e.animal.castrado),
+];
+
 /**
  * Las reglas de cada especie que se lleva por animal. Sin reglas, el dominio no propone nada y la categoría se
  * elige a mano.
@@ -87,6 +94,7 @@ const MULARES: readonly ReglaDeCategoria[] = [
 export const REGLAS_DE_CATEGORIA: Readonly<Partial<Record<Especie, readonly ReglaDeCategoria[]>>> = {
   bovino: BOVINAS,
   bubalino: BOVINAS,
+  porcino: PORCINAS,
   ovino: OVINAS,
   caprino: CAPRINAS,
   equino: EQUINAS,

@@ -54,7 +54,7 @@ describe('la categoría propuesta', () => {
   });
 
   it('no propone para especies sin reglas', () => {
-    expect(proponerCategoria(animal({ especie: 'porcino' }), UMBRALES)).toBeNull();
+    expect(proponerCategoria(animal({ especie: 'ave' }), UMBRALES)).toBeNull();
   });
 
   it('la de alta sale de la edad', () => {

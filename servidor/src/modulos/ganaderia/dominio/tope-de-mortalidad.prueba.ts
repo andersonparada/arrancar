@@ -12,7 +12,6 @@ const m = (tipo: MovimientoParaElTope['tipo'], cabezas: number, fecha = '2026-02
   cabezas,
   fecha,
   categoria: 'pollo_de_engorde',
-  parId: null,
 });
 
 const anotar = (libro: MovimientoParaElTope[], cabezas: number, especie: 'ave' | 'ovino' = 'ave') =>
@@ -47,12 +46,30 @@ describe('tope de muertes y descartes sin causa', () => {
   });
 
   it('cambiar de categoría dentro del lote el mismo día no infla la base', () => {
-    const libro: MovimientoParaElTope[] = [
-      m('alta_inicial', 1000, '2026-01-01'),
-      { ...m('paso_salida', 500), parId: 'p' },
-      { ...m('paso_entrada', 500), parId: 'p' },
-    ];
+    const libro = [m('alta_inicial', 1000, '2026-01-01'), m('paso_salida', 500), m('paso_entrada', 500)];
 
     expect(baseDelTope(libro, '2026-02-01')).toBe(1000);
+  });
+
+  it('trasladar el lote completo a otra finca no dobla el tope', () => {
+    const libro = [m('alta_inicial', 5000, '2026-01-01'), m('traslado_salida', 5000), m('traslado_entrada', 5000)];
+
+    expect(baseDelTope(libro, '2026-02-01')).toBe(5000);
+    expect(() => anotar(libro, 26)).toThrow('hasta 25');
+  });
+
+  it('ir y volver entre dos lotes el mismo día no sube el tope, por muchas vueltas que dé', () => {
+    const vuelta = [m('paso_salida', 5000), m('paso_entrada', 5000)];
+    const libro = [m('alta_inicial', 5000, '2026-01-01'), ...vuelta, ...vuelta];
+
+    expect(baseDelTope(libro, '2026-02-01')).toBe(5000);
+  });
+
+  it('de los pasos y traslados cuenta lo que entró neto, sin restar de lo demás', () => {
+    const recibe = [m('compra', 100), m('paso_entrada', 300), m('traslado_entrada', 200), m('paso_salida', 50)];
+    const entrega = [m('alta_inicial', 1000, '2026-01-01'), m('compra', 100), m('paso_salida', 400)];
+
+    expect(baseDelTope(recibe, '2026-02-01')).toBe(550);
+    expect(baseDelTope(entrega, '2026-02-01')).toBe(1100);
   });
 });

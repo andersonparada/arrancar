@@ -1,6 +1,6 @@
 import type { Sexo } from './datos-del-animal.js';
 import { DesteteNoCorresponde } from './errores-de-reproduccion.js';
-import type { Especie } from './especies.js';
+import { MENSAJE_DE_REPRODUCCION_PENDIENTE, reproduccionPendiente, type Especie } from './especies.js';
 
 /** De qué categoría de cría se pasa a cuál al destetar, según el sexo. */
 interface PasoDeDestete {
@@ -39,6 +39,7 @@ export function esCriaPorDestetar(animal: { especie: Especie; sexo: Sexo; catego
  * @throws DesteteNoCorresponde si la especie no tiene destete en el sistema o el animal ya no es una cría.
  */
 export function categoriaAlDestetar(animal: { especie: Especie; sexo: Sexo; categoria: string }): string {
+  if (reproduccionPendiente(animal.especie)) throw new DesteteNoCorresponde(MENSAJE_DE_REPRODUCCION_PENDIENTE);
   const paso = DESTETES[animal.especie]?.[animal.sexo];
   if (!paso)
     throw new DesteteNoCorresponde(

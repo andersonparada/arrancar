@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive } from 'vue';
-import type { Especie } from '../../composables/especies';
+import { tiene, type Especie } from '../../composables/especies';
 import { soloBovinos } from '../../composables/textos-por-especie';
 import { usarSanidadDelAnimal } from '../../composables/sanidad/usar-sanidad-del-animal';
 import SanidadDelAnimal from './SanidadDelAnimal.vue';
@@ -28,6 +28,7 @@ const referencias = reactive(s.referencias);
     :errores="ventana.errores"
     :enviando="ventana.enviando"
     :con-etiqueta="!soloBovinos([especie])"
+    :sin-leche="!tiene(especie, 'ordeno')"
     @cerrar="ventana.edicion.abierta = false"
     @guardar="ventana.guardar"
   />

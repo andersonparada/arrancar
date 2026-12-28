@@ -1,3 +1,4 @@
+import { conEspeciesQue } from './disponibilidad-por-especie';
 import { ArrowRightLeft, Fence, HeartCrack, Layers, Layers2, Truck } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
@@ -109,6 +110,7 @@ export const ENTRADAS_DE_LOTES_Y_TRASLADOS: EntradaMenu[] = [
   {
     titulo: VENTANAS_GANADERIA.potreros.titulo,
     ruta: '/ganaderia/potreros',
+    disponible: conEspeciesQue('pastoreo'),
     icono: Fence,
     seccion: 'administracion',
     permiso: 'ganaderia.potreros.ver',

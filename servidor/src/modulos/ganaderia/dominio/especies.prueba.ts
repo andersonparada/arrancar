@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { categoriasDe, esCategoriaDe, TODAS_LAS_CATEGORIAS } from './categorias.js';
 import { CATALOGO_DE_ESPECIES, ESPECIES, ESPECIES_MANEJADAS, ESPECIES_POR_OMISION, esEspecie } from './especies.js';
-import { EspecieNoHabilitada, especiesUsables, exigirEspecieUsable } from './habilitacion-de-especies.js';
+import {
+  EspecieNoHabilitada,
+  EspecieSinAnimales,
+  especiesUsables,
+  exigirEspecieConAnimales,
+  exigirEspecieUsable,
+} from './habilitacion-de-especies.js';
 import { parametroDeEspecie } from './parametros-de-especie.js';
 
 describe('el catálogo de especies', () => {
@@ -10,8 +16,8 @@ describe('el catálogo de especies', () => {
     for (const especie of ESPECIES) expect(CATALOGO_DE_ESPECIES[especie].clave).toBe(especie);
   });
 
-  it('se manejan las que van por animal, y por omisión solo bovinos y búfalos', () => {
-    expect([...ESPECIES_MANEJADAS]).toEqual(['bovino', 'bubalino', 'ovino', 'caprino', 'equino', 'asnal', 'mular']);
+  it('se manejan las nueve, y por omisión solo bovinos y búfalos', () => {
+    expect([...ESPECIES_MANEJADAS]).toEqual([...ESPECIES]);
     expect([...ESPECIES_POR_OMISION]).toEqual(['bovino', 'bubalino']);
   });
 
@@ -99,13 +105,18 @@ describe('las categorías', () => {
 });
 
 describe('la habilitación de especies', () => {
-  it('lo que la empresa configura se filtra por lo que el sistema sabe manejar', () => {
-    expect(especiesUsables(['bovino', 'porcino', 'ovino', 'ave'])).toEqual(['bovino', 'ovino']);
+  it('la empresa usa las que configuró', () => {
+    expect(especiesUsables(['bovino', 'porcino', 'ovino', 'ave'])).toEqual(['bovino', 'porcino', 'ovino', 'ave']);
   });
 
-  it('rechaza una especie no configurada o que aún no se maneja', () => {
+  it('rechaza una especie no configurada', () => {
     expect(() => exigirEspecieUsable('bovino', ['bovino'])).not.toThrow();
     expect(() => exigirEspecieUsable('bubalino', ['bovino'])).toThrow(EspecieNoHabilitada);
-    expect(() => exigirEspecieUsable('porcino', ['porcino'])).toThrow(EspecieNoHabilitada);
+    expect(() => exigirEspecieUsable('porcino', ['bovino'])).toThrow(EspecieNoHabilitada);
+  });
+
+  it('las aves no se registran animal por animal; los cerdos sí', () => {
+    expect(() => exigirEspecieConAnimales('porcino')).not.toThrow();
+    expect(() => exigirEspecieConAnimales('ave')).toThrow(EspecieSinAnimales);
   });
 });

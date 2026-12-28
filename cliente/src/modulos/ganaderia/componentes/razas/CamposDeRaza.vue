@@ -3,7 +3,7 @@ import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
-import { opcionesDeEspecie } from '../../composables/especies';
+import { conRasgo, opcionesDeEspecie } from '../../composables/especies';
 import { usarEspeciesHabilitadas } from '../../composables/usar-especies-habilitadas';
 import type { EdicionDeRaza } from '../../composables/razas/edicion-de-raza';
 
@@ -19,7 +19,7 @@ const habilitadas = usarEspeciesHabilitadas();
     <CampoSelector
       v-model="edicion.especie"
       etiqueta="Especie"
-      :opciones="opcionesDeLista(opcionesDeEspecie(habilitadas, edicion.especie), false)"
+      :opciones="opcionesDeLista(opcionesDeEspecie(conRasgo(habilitadas, 'porAnimal'), edicion.especie), false)"
       requerido
       :error="errores.especie"
     />

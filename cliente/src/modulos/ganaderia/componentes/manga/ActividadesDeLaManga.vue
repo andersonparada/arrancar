@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { actividadesDisponibles } from '../../composables/reproduccion/actividades-de-manga';
+import { usarEspeciesHabilitadas } from '../../composables/usar-especies-habilitadas';
 
 /**
  * Qué Manga se usa: la de pesaje y reproducción (que elige su actividad al prepararse) o la de sanidad. Solo se ofrecen
@@ -9,13 +10,14 @@ import { actividadesDisponibles } from '../../composables/reproduccion/actividad
  */
 defineProps<{ actual: 'manga' | 'sanidad' }>();
 const sesion = usarSesion();
+const especies = usarEspeciesHabilitadas();
 const actividades = computed(() =>
   [
     {
       clave: 'manga',
       texto: 'Pesaje y reproducción',
       ruta: 'ganaderia.manga',
-      puede: actividadesDisponibles(sesion.puede).length > 0,
+      puede: actividadesDisponibles(sesion.puede, especies.value).length > 0,
     },
     {
       clave: 'sanidad',

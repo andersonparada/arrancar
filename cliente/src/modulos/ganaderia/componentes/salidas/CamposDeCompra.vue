@@ -7,8 +7,8 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
 import { opcionesDePotreros } from '../../composables/animales/opciones-de-animal';
-import { NOMBRES_DE_PROPOSITO } from '../../composables/animales/textos-de-animales';
-import { opcionesDeEspecie, seLlamaPorNombre, type Especie } from '../../composables/especies';
+import { propositosPara } from '../../composables/animales/textos-de-animales';
+import { conRasgo, opcionesDeEspecie, seLlamaPorNombre, type Especie } from '../../composables/especies';
 import { opcionesDeClase, type ClaseDeAnimal } from '../../composables/salidas/clase-de-animal';
 import type { EdicionDeCompra } from '../../composables/salidas/edicion-de-compra';
 import type { PotreroParaElegir } from '../../servicios/catalogos.api';
@@ -40,13 +40,18 @@ const edicion = defineModel<EdicionDeCompra>({ required: true });
 const hoy = hoyEnIso();
 const potrerosDeLaFinca = computed(() => opcionesDePotreros(props.potreros, edicion.value.localidadId));
 const opcionesDeEspecies = computed(() =>
-  Object.entries(opcionesDeEspecie(props.especies, edicion.value.especie)).map(([valor, texto]) => ({ valor, texto })),
+  Object.entries(opcionesDeEspecie(conRasgo(props.especies, 'porAnimal'), edicion.value.especie)).map(
+    ([valor, texto]) => ({ valor, texto }),
+  ),
 );
+const conAnimales = computed(() => conRasgo(props.especies, 'porAnimal').length > 0);
 const clases = computed(() => opcionesDeClase(edicion.value.especie));
 const conNombre = computed(() => seLlamaPorNombre(edicion.value.especie));
-const propositos = Object.entries(NOMBRES_DE_PROPOSITO)
-  .map(([valor, texto]) => ({ valor, texto }))
-  .sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
+const propositos = computed(() =>
+  Object.entries(propositosPara(edicion.value.especie))
+    .map(([valor, texto]) => ({ valor, texto }))
+    .sort((a, b) => a.texto.localeCompare(b.texto, 'es')),
+);
 const IVA = [
   { valor: null, texto: 'Elija una opción' },
   { valor: 'si', texto: 'Sí, incluye IVA' },
@@ -153,7 +158,7 @@ const incluyeIva = computed<string | null>({
     <TarjetaBase class="space-y-3">
       <h2 class="font-semibold">Qué entra</h2>
       <SelectorDeQueSale
-        v-if="cabezas.lotes.value.length"
+        v-if="cabezas.lotes.value.length && conAnimales"
         v-model="edicion.porCabezas"
         etiqueta="Qué entra"
         animales="Animales con arete"

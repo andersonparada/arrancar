@@ -1,3 +1,4 @@
+import { conEspeciesQue } from './disponibilidad-por-especie';
 import { ShieldAlert, Syringe } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
@@ -24,6 +25,7 @@ export const ENTRADAS_DE_SANIDAD: EntradaMenu[] = [
   {
     titulo: VENTANAS_GANADERIA.mangaDeSanidad.titulo,
     ruta: '/ganaderia/manga/sanidad',
+    disponible: conEspeciesQue('porAnimal'),
     icono: Syringe,
     seccion: 'operacion',
     permiso: 'ganaderia.sanidad.crear',

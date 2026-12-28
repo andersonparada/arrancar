@@ -1,3 +1,4 @@
+import { conEspeciesQue } from './disponibilidad-por-especie';
 import { Milk } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
@@ -18,6 +19,7 @@ export const ENTRADAS_DE_LECHE: EntradaMenu[] = [
   {
     titulo: VENTANAS_GANADERIA.ordeno.titulo,
     ruta: '/ganaderia/ordeno',
+    disponible: conEspeciesQue('ordeno'),
     icono: Milk,
     seccion: 'operacion',
     permiso: 'ganaderia.leche.crear',

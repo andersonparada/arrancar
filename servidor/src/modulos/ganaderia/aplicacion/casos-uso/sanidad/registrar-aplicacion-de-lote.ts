@@ -46,7 +46,7 @@ export class RegistrarAplicacionDeLote {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const [lote] = await lotesBloqueados(this.dependencias, [solicitud.loteId]);
       const producto = await productoExistente(productos, solicitud.productoId);
-      const datos = datosDeLaAplicacion({ ...solicitud, jornadaId: null }, producto);
+      const datos = datosDeLaAplicacion({ ...solicitud, jornadaId: null }, producto, lote!.instantanea().especie);
       const { loteId, cabezas } = solicitud;
       const previo = await this.reintento(operador, { ...datos, loteId, cabezas });
       if (previo) return { aplicacion: await consultas.obtener(previo), repetido: true };
