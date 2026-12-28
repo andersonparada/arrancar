@@ -2,6 +2,7 @@ import { intercambioPorEspecies } from './intercambio-por-especies.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { crearRevisorDelCierre } from './cierre.js';
+import { sembradorDeRazas } from './razas.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
@@ -101,7 +102,8 @@ async function paraExcel(casos: Casos, dependencias: Dependencias, operador: Ope
 
 /** Importa el inventario inicial (todo o nada, con ensayo) y exporta el hato; el origen va fijo en el servidor. */
 function intercambioDeAnimales(casos: Casos, dependencias: Dependencias) {
-  const alta = new DarDeAltaAnimalDeExcel({ ...dependencias, darDeAlta: casos.darDeAlta });
+  const sembrarRazas = sembradorDeRazas();
+  const alta = new DarDeAltaAnimalDeExcel({ ...dependencias, darDeAlta: casos.darDeAlta, sembrarRazas });
   const potreros = new PotrerosVisiblesDrizzle();
   const referencias = {
     fincas: opcionesDe(dependencias.localidades, 'nombre', 'codigo'),

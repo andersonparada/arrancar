@@ -1,26 +1,21 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import { ESPECIES_POR_OMISION, type Especie } from '../../../dominio/especies.js';
+import type { Especie } from '../../../dominio/especies.js';
 import { especiesUsables } from '../../../dominio/habilitacion-de-especies.js';
 import { Raza } from '../../../dominio/raza.js';
 import { RAZAS_INICIALES } from '../../../dominio/razas-iniciales.js';
 import type { ConfiguracionDeGanaderia } from '../../puertos/configuracion-de-ganaderia.js';
 import type { RepositorioRazas } from '../../puertos/repositorio-razas.js';
 
-const porOmision = (especie: Especie): boolean => (ESPECIES_POR_OMISION as readonly Especie[]).includes(especie);
-
-/**
- * Las especies a las que toca dar su lista: las usables que aún no tienen ninguna raza. Bovinos y búfalos se siembran
- * juntos una sola vez: si la empresa ya tiene razas de alguno de los dos, no vuelve a recibir las del otro.
- */
-export function especiesPorSembrar(usables: readonly Especie[], conRazas: ReadonlySet<Especie>): Especie[] {
-  const yaTieneLasPorOmision = [...conRazas].some(porOmision);
-  return usables.filter((especie) => !conRazas.has(especie) && !(porOmision(especie) && yaTieneLasPorOmision));
+/** Las especies usables a las que todavía no se les ha dado su lista. */
+export function especiesPorSembrar(usables: readonly Especie[], sembradas: ReadonlySet<Especie>): Especie[] {
+  return usables.filter((especie) => !sembradas.has(especie));
 }
 
 /**
- * Da a la empresa del operador su lista sugerida de razas de cada especie que puede usar y aún no tiene ninguna, así
- * quien habilita ovejas después también recibe las suyas. Una vez sembrada, la empresa manda.
+ * Da a la empresa del operador, una sola vez por especie, la lista sugerida de razas de cada especie que puede usar: se
+ * llama antes de leer las razas, así existen desde que la especie se habilita. Queda anotado, y lo que la empresa borre
+ * después no vuelve. La especie que ya tenía razas propias no recibe la lista.
  *
  * Corre dentro de la unidad de trabajo de quien la llama.
  */
@@ -32,13 +27,23 @@ export class SembrarRazas {
 
   async ejecutar(operador: Operador): Promise<void> {
     const usables = especiesUsables(await this.configuracion.especiesHabilitadas(operador));
-    const conRazas = new Set(await this.repositorio.especiesConRazas());
-    const especies = especiesPorSembrar(usables, conRazas);
+    const sembradas = new Set(await this.repositorio.especiesSembradas());
+    const especies = especiesPorSembrar(usables, sembradas).filter((especie) => RAZAS_INICIALES[especie]);
     if (especies.length === 0) return;
+    const conRazas = new Set(await this.repositorio.especiesConRazas());
+    await this.repositorio.sembrar(
+      this.listas(
+        operador,
+        especies.filter((especie) => !conRazas.has(especie)),
+      ),
+    );
+    await this.repositorio.marcarSembradas(especies);
+  }
+
+  private listas(operador: Operador, especies: readonly Especie[]): Raza[] {
     const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
-    const razas = especies.flatMap((especie) =>
+    return especies.flatMap((especie) =>
       (RAZAS_INICIALES[especie] ?? []).map((nombre) => Raza.crear(empresaId, { nombre, especie, activo: true })),
     );
-    await this.repositorio.sembrar(razas);
   }
 }

@@ -5,6 +5,7 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import CabezasQueViajan from '../componentes/cabezas/CabezasQueViajan.vue';
+import LoteQueRecibe from '../componentes/cabezas/LoteQueRecibe.vue';
 import CamposDeTraslado from '../componentes/traslados/CamposDeTraslado.vue';
 import SeleccionDeAnimales from '../componentes/traslados/SeleccionDeAnimales.vue';
 import { usarMover } from '../composables/traslados/usar-mover';
@@ -50,14 +51,7 @@ const QUE_SE_MUEVE = [
         :error="m.errores.value.loteId"
       />
       <SeleccionDeAnimales v-else v-model="edicion.animales" :limites="{}" />
-      <CabezasQueViajan
-        v-if="m.conCabezas.value"
-        v-model="edicion.cabezas"
-        :saldos="edicion.cabezas.saldos"
-        :lotes="m.lotes.value"
-        :especie="m.conCabezas.value.especie"
-        :localidad-de-destino-id="edicion.localidadDeDestinoId"
-      />
+      <CabezasQueViajan v-if="m.conCabezas.value" v-model="edicion.cabezas" :saldos="edicion.cabezas.saldos" />
       <p v-if="m.errores.value.animalIds" class="text-sm text-red-700 dark:text-red-400" role="alert">
         {{ m.errores.value.animalIds }}
       </p>
@@ -72,7 +66,17 @@ const QUE_SE_MUEVE = [
         :potreros="m.potreros.value"
         :cruza-de-finca="m.cruzaDeFinca.value"
         :sin-potrero="!!m.conCabezas.value"
-      />
+      >
+        <template #despues-de-la-finca>
+          <LoteQueRecibe
+            v-if="m.conCabezas.value && edicion.cabezas.parte"
+            v-model="edicion.cabezas.loteDeDestinoId"
+            :lotes="m.lotes.value"
+            :especie="m.conCabezas.value.especie"
+            :localidad-de-destino-id="edicion.localidadDeDestinoId"
+          />
+        </template>
+      </CamposDeTraslado>
     </TarjetaBase>
 
     <div class="flex flex-wrap items-center justify-end gap-3">

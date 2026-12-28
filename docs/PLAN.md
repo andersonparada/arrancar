@@ -8885,3 +8885,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   retenido, solo con la autorización de otra persona; lo de más se devuelve una vez. Anular una orden cierra lo que
   esperaba autorización y quien no ve trabajadores ve el nombre en Descuentos. Detalle en
   `docs/modulos/diseno-planilla.md` §43.20.
+- **2026-12-27 — DETALLES-10 (Ganadería, recorrido en celular).** La mortalidad se calcula sobre las cabezas que estaban
+  o entraron (ya no sobre el promedio); «Anotar entrada» obliga a elegir el motivo y «Nacieron» es solo para crías; las
+  razas existen desde que se habilita la especie; las bajas, traslados y el reporte de Compras y ventas quedan más
+  claros. Migración `ganaderia/0034_razas_sembradas`. Detalle en `docs/modulos/diseno-ganaderia.md`, «DETALLES-10 hecho».
+

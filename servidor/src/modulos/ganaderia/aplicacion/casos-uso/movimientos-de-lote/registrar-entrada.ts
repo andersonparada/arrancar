@@ -4,7 +4,14 @@ import type { Lote } from '../../../dominio/lote.js';
 import { MovimientoDeLote } from '../../../dominio/movimiento-de-lote.js';
 import type { LibroDeLoteDto, SolicitudDeEntrada } from '../../dto/movimiento-de-lote.dto.js';
 import type { DependenciasDeMovimientos } from './dependencias-de-movimientos.js';
-import { exigirCategoria, exigirFechaDelLote, libroDe, lotesBloqueados, yaCapturado } from './libro-del-lote.js';
+import {
+  exigirCategoria,
+  exigirFechaDelLote,
+  exigirNacimientoDeCrias,
+  libroDe,
+  lotesBloqueados,
+  yaCapturado,
+} from './libro-del-lote.js';
 
 interface Entrada {
   loteId: string;
@@ -33,6 +40,7 @@ export class RegistrarEntradaDeCabezas {
   private async anotar(operador: Operador, lote: Lote, solicitud: SolicitudDeEntrada): Promise<void> {
     await exigirFechaDelLote(operador, this.dependencias, { lote, fecha: solicitud.fecha });
     exigirCategoria(lote, solicitud.categoria);
+    exigirNacimientoDeCrias(lote, solicitud);
     const movimiento = MovimientoDeLote.registrar(Identificador.desde(operador.empresaId), {
       ...solicitud,
       detalle: solicitud.detalle?.trim() || null,

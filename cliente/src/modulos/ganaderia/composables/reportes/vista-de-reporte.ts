@@ -3,7 +3,7 @@ import { NOMBRES_DE_PROPIEDAD, nombreDeCategoria } from '../animales/textos-de-a
 import type { Propiedad } from '../../servicios/animales.api';
 
 /** Cómo se muestra cada columna: las fechas, los enteros y los decimales llevan el formato de la empresa. */
-export type TipoDeColumna = 'texto' | 'fecha' | 'entero' | 'decimal' | 'porcentaje' | 'siNo';
+export type TipoDeColumna = 'texto' | 'fecha' | 'entero' | 'decimal' | 'porcentaje' | 'siNo' | 'monto';
 
 export interface ColumnaDeVista {
   clave: string;

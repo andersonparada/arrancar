@@ -31,6 +31,8 @@ export interface CompraDto {
   anuladoEn: string | null;
   motivoDeAnulacion: string | null;
   observaciones: string | null;
+  /** Fue de cabezas de lotes y no de animales con arete: la pantalla habla de «cabezas». */
+  porLotes: boolean;
   /** Cuántas líneas del libro de compras la alimentan. */
   lineasDelLibro: number;
 }

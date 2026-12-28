@@ -1291,6 +1291,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-Eb8** (HECHO 2026-12-27, pantallas E-b7 y E-b8 y publicación) | Muertes del día, ficha del lote por cabezas, manejo del lote, compra, venta, baja, traslado, conteo, «En retiro» y topes en Configuración. Publica `muertes.crear`, `lotes.anular` y los topes; migración `0032` de reparto. Decisiones y pendientes en «GAN-Eb8 hecho», al final | frontend | GAN-Eb5 | — |
 | **GAN-E-b9** (HECHO 2026-12-27, servidor y pantallas) | Instalaciones de cada finca (galpones, corrales), opcionales, y la instalación del lote. Migración `0033_gan_eb9_instalaciones` de Ganadería. Decisiones y pendientes en «GAN-E-b9 hecho», al final | backend + frontend | GAN-Eb8 | GP-19 |
 | **GAN-E-c1** (HECHO 2026-12-27, servidor y pantallas) | Cerdos (con arete o por cabezas) y aves (por cabezas) se pueden habilitar; reproducción de cerdas bloqueada; lo que no aplica no se ofrece. Sin migración ni permisos nuevos. Decisiones y pendientes en «GAN-E-c1 hecho», al final | backend + frontend | GAN-E-b9 | GP-18 |
+| **DETALLES-10** (HECHO 2026-12-27, servidor y pantallas) | Hallazgos del recorrido en celular (GAN-E-c2): base de la mortalidad, motivo de la entrada, razas al habilitar la especie y detalles de bajas, traslados y reportes. Migración `0034_razas_sembradas` de Ganadería. Decisiones y pendientes en «DETALLES-10 hecho», al final | backend + frontend | GAN-E-c1 | — |
 | GAN-E… | Segunda fase: otras especies y lotes con cabezas sin identificar (§22.9). Pendiente de GAN-11v: la prolificidad de cada especie (lechones o crías por parto) junto a «crías vivas ÷ vientres», las categorías de cría al pie y de vientre de cada especie (`CRIAS_AL_PIE` y `esVientre` solo conocen bovinos y búfalos) y las reglas de categoría contra la edad de las demás | todos | GAN-11, GAN-12 | GP-17 a GP-20 |
 
 **GAN-1e (no aplica, 2026-12-08).** GAN-1 se unió ya con §22.4 (`dominio/especies.ts`, `enSql` en el core, `check` de las nueve especies, configuración por especie sin las claves viejas, que una prueba vigila), así que no hay ajuste que programar y ninguna empresa guardó valores de las claves viejas. GP-10 (régimen pecuario y leche procesada opcionales por empresa) no toca GAN-1: lo contempla el diseño de GA-2 (GAV-0d).
@@ -3252,3 +3253,34 @@ Pendientes:
 Plan completo en `docs/modulos/planes-2026-12-26/GAN-HC.md`.
 
 > **Respuesta del representante del usuario (2026-12-27), huevos y camadas.** Primero huevos y después camadas de cerda, apoyados en `movimientos_de_lote`; sustituye lo de §22.6 sobre registro diario, producción y entregas de huevo, retiros por especie y destete. No son para la primera finca: antes va el precio escrito al vender, y lo que falte del Bono 14 va antes de las camadas. «Muertes del día» pasa a «Registro del día» solo si la empresa tiene aves o cerdos. Los huevos llevan existencia por finca, con venta por cartón, docena, unidad o caja, casa, regalo, quebrados y conteo; así se cumple GP-20 = a con otra forma de guardarlo. Vender más de lo anotado avisa. En retiro, y hasta 30 días después (configurable, con motivo), se bloquea lo que pase de lo libre, también un sobrante de conteo, y solo se fuerza con permiso y motivo. Los huevos ajenos van aparte. El galponero anota casa y quebrados sin ver precios. Una aplicación atrasada se acepta aunque el mes esté cerrado, y el balance lo avisa. El alimento de bodega sigue en Suministros. La liga con la factura y los eventos esperan a GA-2. En cerdas entran servicio, diagnóstico, parto a un lote existente, destete de una cerda por captura, anulaciones, pendientes y tres cifras en la ficha. El destete no se cuadra por camada: manda el saldo del lote y nada se ajusta solo. Los lechones no llevan tope propio por ahora. Quien no tenga estas especies no ve cambios. Nada se escaló al dueño, que puede cambiar cualquiera de estos puntos.
+
+## DETALLES-10 hecho (2026-12-27)
+
+Hallazgos del recorrido en celular (GAN-E-c2). Migración `ganaderia/0034_razas_sembradas`; sin permisos ni rutas nuevos.
+
+Decisiones:
+
+- **Mortalidad (sustituye el «promedio de cabezas» de §13):** muertes entre las cabezas que había al empezar el período
+  más las que entraron en él, para lotes y para el hato con arete, con la misma función que la ficha del lote
+  (`porcentajeDeMortalidad`). No pasa de 100 %. Lo que el mismo día sale y entra en el mismo corte (de un lote a otro,
+  de una finca a otra) no cuenta como cabezas nuevas; una ida y vuelta en días distintos sí cuenta las dos veces y baja
+  un poco el porcentaje. El reporte y el Excel dicen la base.
+- **Entradas a mano:** ningún motivo se propone. «Nacieron» solo en categorías de cría (ternera, ternero, lechón,
+  cordera, cordero, cabrita, cabrito, potranca, potro, cría de burro, muleto y, en aves, pollo de engorde, pollita y
+  otra ave); el servidor lo exige. El motivo se llama «Inventario inicial (ya estaban en la finca)» y va de primero.
+- **Razas:** la lista sugerida de una especie se da la primera vez que se leen las razas (pantalla Razas, listas para
+  elegir o Excel de animales) y queda anotado en `razas_sembradas`, así que lo borrado no vuelve. La migración marca las
+  especies que ya tenían razas o que borraron alguna. Quien habilita búfalos después de tener razas de bovinos ahora
+  también recibe las suyas.
+- **Complicación del parto:** no se ofrece donde nadie pare (machos, crías, engorde, mulas y aves). Es solo de la
+  pantalla: el servidor la sigue admitiendo.
+- **Muertes del día:** no salen los lotes sin cabezas hoy (ningún día anterior admitiría una muerte suya) ni, al elegir
+  un día pasado, los que todavía no habían empezado.
+
+Pendientes:
+
+- Un nacido muerto o la cría que muere al nacer no puede llevar la causa «parto» desde la pantalla: se anota con «Otra».
+- El aviso al anular una compra o venta de lotes desde su ficha todavía dice «animales».
+- Muertes del día no mira las cabezas exactas de un día pasado: un lote que ese día estaba vacío por entradas
+  posteriores sale en la lista y el servidor rechaza la muerte.
+

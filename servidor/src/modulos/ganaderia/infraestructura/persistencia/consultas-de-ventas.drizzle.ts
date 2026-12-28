@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, isNull, lt, lte, or } from 'drizzle-orm';
+import { and, desc, eq, gte, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { FiltroDeVentas } from '../../aplicacion/dto/venta.dto.js';
@@ -28,6 +28,8 @@ const columnas = {
   anuladoEn: ventas.anuladoEn,
   motivoDeAnulacion: ventas.motivoDeAnulacion,
   observaciones: ventas.observaciones,
+  porLotes: sql<boolean>`exists (
+    select 1 from ganaderia.bajas b where b.venta_id = ganaderia.ventas.id and b.lote_id is not null)`,
 };
 
 type Fila = Omit<VentaLeida, 'anuladoEn' | 'ligadaEn'> & { anuladoEn: Date | null; ligadaEn: Date | null };

@@ -1,3 +1,4 @@
+import type { BajaDelMovimiento } from '../aplicacion/dto/movimiento-de-lote.dto.js';
 import type {
   MovimientoGuardado,
   RepositorioMovimientosDeLote,
@@ -54,6 +55,10 @@ export class MovimientosEnMemoria implements RepositorioMovimientosDeLote {
       const { trasladoId: suyo, estado } = m.instantanea();
       return suyo === trasladoId && estado === 'vigente';
     });
+  }
+
+  async bajasDelLote(): Promise<Map<string, BajaDelMovimiento>> {
+    return new Map();
   }
 
   async muertesPorBaja(): Promise<number> {

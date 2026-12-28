@@ -6,6 +6,7 @@ import { normalizarArete } from '../../../dominio/identificacion-del-animal.js';
 import type { SolicitudDeAltaDeAnimal } from '../../dto/solicitudes-de-animal.dto.js';
 import type { AltaRegistrada, DarDeAltaAnimal } from './dar-de-alta-animal.js';
 import type { DependenciasDeAnimales } from './dependencias-de-animales.js';
+import type { SembrarRazas } from '../razas/sembrar-razas.js';
 
 /** Una fila del Excel del inventario inicial: lo que se escribe a mano, con las referencias por nombre o por arete. */
 export type FilaDeAnimalDeExcel = Omit<
@@ -31,7 +32,10 @@ interface Catalogos {
   fierros: Awaited<ReturnType<DependenciasDeAnimales['fierros']['listar']>>;
 }
 
-type Necesarias = Pick<DependenciasDeAnimales, 'repositorio' | 'razas' | 'fierros'> & { darDeAlta: DarDeAltaAnimal };
+type Necesarias = Pick<DependenciasDeAnimales, 'repositorio' | 'razas' | 'fierros'> & {
+  darDeAlta: DarDeAltaAnimal;
+  sembrarRazas: Pick<SembrarRazas, 'ejecutar'>;
+};
 
 /**
  * El inventario inicial desde Excel: cada fila pasa por el mismo caso de uso que el formulario, con el origen fijo en
@@ -62,12 +66,17 @@ export class DarDeAltaAnimalDeExcel {
   }
 
   private catalogosDe(operador: Operador): Promise<Catalogos> {
-    const { razas, fierros } = this.dependencias;
     const guardados = this.catalogos.get(operador);
     if (guardados) return guardados;
-    const nuevos = razas.listar().then(async (r) => ({ razas: r, fierros: await fierros.listar() }));
+    const nuevos = this.leerCatalogos(operador);
     this.catalogos.set(operador, nuevos);
     return nuevos;
+  }
+
+  private async leerCatalogos(operador: Operador): Promise<Catalogos> {
+    const { razas, fierros, sembrarRazas } = this.dependencias;
+    await sembrarRazas.ejecutar(operador);
+    return { razas: await razas.listar(), fierros: await fierros.listar() };
   }
 
   private async raza(operador: Operador, nombre: string | null, especie: Especie): Promise<string | null> {

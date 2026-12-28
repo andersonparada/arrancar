@@ -24,6 +24,8 @@ export interface Compra {
   proveedorId: string | null;
   proveedor: string;
   cabezas: number;
+  /** Fue de cabezas de lotes y no de animales con arete. */
+  porLotes: boolean;
   pesoTotalKg: string | null;
   precioTotal?: string | null;
   moneda?: string | null;

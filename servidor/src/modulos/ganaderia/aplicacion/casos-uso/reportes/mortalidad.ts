@@ -11,7 +11,7 @@ export interface MortalidadDto {
   soloFincasAsignadas: boolean;
 }
 
-/** Reporte «Mortalidad» (§13): por categoría y causa, el porcentaje sobre el promedio de cabezas del período. */
+/** Reporte «Mortalidad» (§13): por categoría y causa, el porcentaje sobre las cabezas que estaban o entraron. */
 export class MortalidadReporte implements ReporteDeGanaderia<FiltroDeCabezasDelPeriodo, MortalidadDto> {
   constructor(private readonly dependencias: DependenciasDeReportes) {}
 

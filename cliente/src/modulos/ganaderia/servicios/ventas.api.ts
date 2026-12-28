@@ -18,6 +18,8 @@ export interface Venta {
   clienteId: string | null;
   cliente: string;
   cabezas: number;
+  /** Fue de cabezas de lotes y no de animales con arete. */
+  porLotes: boolean;
   pesoTotalKg: string | null;
   precioPorKg?: string | null;
   precioTotal?: string | null;

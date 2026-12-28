@@ -11,4 +11,7 @@ export interface RepositorioRazas {
   especiesConRazas(): Promise<Especie[]>;
   /** Agrega las razas sugeridas; las que ya existan (mismo nombre y especie) no se tocan. */
   sembrar(razas: readonly Raza[]): Promise<void>;
+  /** Las especies cuya lista sugerida ya se dio (o que la empresa vació): no se vuelven a sembrar. */
+  especiesSembradas(): Promise<Especie[]>;
+  marcarSembradas(especies: readonly Especie[]): Promise<void>;
 }

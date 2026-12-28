@@ -1,6 +1,6 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import type { AplicacionRegistrada, DatosDeAplicacion } from './aplicaciones.api';
-import type { CausaDeBaja } from './bajas.api';
+import type { CausaDeBaja, TipoDeBaja } from './bajas.api';
 import type { EstadoDeRegistro } from './compras.api';
 import type { SaldoDeCategoria } from './lotes.api';
 
@@ -27,6 +27,8 @@ export interface MovimientoDeLote {
   detalle: string | null;
   compraId: string | null;
   bajaId: string | null;
+  /** Cómo salieron las cabezas de una baja y, en la muerte, de qué. */
+  baja?: { tipo: TipoDeBaja; causa: CausaDeBaja | null } | null;
   trasladoId: string | null;
   retiroDeCarneHasta: string | null;
   estado: EstadoDeRegistro;

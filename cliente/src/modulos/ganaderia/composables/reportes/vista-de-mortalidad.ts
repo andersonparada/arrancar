@@ -14,7 +14,7 @@ import {
 
 const COLUMNAS = [
   ...[col('especie', 'Especie'), col('categoria', 'Categoría'), col('causa', 'Causa')],
-  ...[col('muertes', 'Muertes', 'entero'), col('promedio', 'Promedio de cabezas', 'decimal')],
+  ...[col('muertes', 'Muertes', 'entero'), col('cabezas', 'Cabezas que estaban o entraron', 'entero')],
   col('porcentaje', '% de mortalidad', 'porcentaje'),
 ];
 
@@ -24,16 +24,16 @@ const filaDeMortalidad = (f: FilaDeMortalidad): FilaDeVista =>
     categoria: categoriaLegible(f.categoria),
     causa: f.causa === null ? 'Todas las causas' : legible(f.causa),
     muertes: f.muertes,
-    promedio: f.promedioDeCabezas,
+    cabezas: f.cabezasQueEstuvieron,
     porcentaje: f.porcentaje,
   });
 
-/** «Mortalidad» (§13): por categoría y causa, el porcentaje sobre el promedio de cabezas del período. */
+/** «Mortalidad» (§13): por categoría y causa, el porcentaje sobre las cabezas que estaban o entraron en el período. */
 export function vistaDeMortalidad(datos: Mortalidad): VistaDeReporte {
   return {
     avisos: [
       ...avisosDeAlcance(datos.soloFincasAsignadas),
-      'El porcentaje es sobre el promedio de cabezas del período.',
+      'El porcentaje son las muertes entre las cabezas que había al empezar el período más las que entraron en él.',
     ],
     cifras: [],
     secciones: conFilas(

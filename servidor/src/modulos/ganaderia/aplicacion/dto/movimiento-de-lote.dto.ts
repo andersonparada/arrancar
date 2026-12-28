@@ -1,6 +1,11 @@
 import type { MortalidadDeLote } from '../../dominio/mortalidad-de-lote.js';
 import type { EntradaAMano, TipoDeMovimiento } from '../../dominio/movimiento-de-lote.js';
-import type { CausaDeBaja, EstadoDeRegistro } from '../../dominio/tipos-de-salida.js';
+import type { CausaDeBaja, EstadoDeRegistro, TipoDeBaja } from '../../dominio/tipos-de-salida.js';
+
+export interface BajaDelMovimiento {
+  tipo: TipoDeBaja;
+  causa: CausaDeBaja | null;
+}
 
 /** Una línea del libro de cabezas de un lote. */
 export interface MovimientoDeLoteDto {
@@ -15,6 +20,8 @@ export interface MovimientoDeLoteDto {
   detalle: string | null;
   compraId: string | null;
   bajaId: string | null;
+  /** Cómo salieron las cabezas de una baja (venta, muerte, robo…) y, en la muerte, de qué. */
+  baja: BajaDelMovimiento | null;
   trasladoId: string | null;
   parId: string | null;
   retiroDeCarneHasta: string | null;

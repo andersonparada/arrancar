@@ -3,6 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { CatalogosDeGanaderiaDto } from '../../dto/catalogos.dto.js';
 import type { ConsultasDeCatalogosDeGanaderia } from '../../puertos/consultas-de-catalogos.js';
+import type { SembrarRazas } from '../razas/sembrar-razas.js';
 
 /** Qué listas pide quien llama: cada una exige el permiso de la ventana que la usa. */
 export interface ListasPedidas {
@@ -32,6 +33,7 @@ export class ObtenerCatalogosDeGanaderia {
       unidadDeTrabajo: UnidadDeTrabajo;
       consultas: ConsultasDeCatalogosDeGanaderia;
       reloj: Reloj;
+      sembrarRazas: Pick<SembrarRazas, 'ejecutar'>;
     },
   ) {}
 
@@ -54,11 +56,17 @@ export class ObtenerCatalogosDeGanaderia {
       ),
       articulos: await siSePidio(productosSanitarios, () => consultas.articulos()),
       parcelas: await siSePidio(animales, async () => consultas.parcelas(await reloj.hoy(operador))),
-      razas: await siSePidio(altaDeAnimales, () => consultas.razas()),
+      razas: await siSePidio(altaDeAnimales, () => this.razas(operador)),
       fierros: await siSePidio(altaDeAnimales, () => consultas.fierros()),
       productosSanitarios: await siSePidio(aplicaciones, () => consultas.productosSanitarios()),
       instalaciones: await siSePidio(instalaciones, () => consultas.instalaciones()),
     }));
+  }
+
+  /** Antes de leerlas se dan las sugeridas de las especies recién habilitadas, sin pasar por la pantalla de Razas. */
+  private async razas(operador: Operador) {
+    await this.dependencias.sembrarRazas.ejecutar(operador);
+    return this.dependencias.consultas.razas();
   }
 }
 

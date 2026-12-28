@@ -1,7 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Venta } from '../../servicios/ventas.api';
-import { detallesDeVenta } from './detalles-de-salidas';
+import type { Compra } from '../../servicios/compras.api';
+import { detallesDeCompra, detallesDeVenta } from './detalles-de-salidas';
 
 const venta = {
   fecha: '2026-03-01',
@@ -21,5 +22,21 @@ describe('la ficha de una venta de ganado', () => {
     const valor = (etiqueta: string) => detalles.find((detalle) => detalle.etiqueta === etiqueta)?.valor;
     expect(valor('Precio total')).toContain('5,000.00');
     expect(valor('Precio por libra')).toContain('12.50');
+  });
+});
+
+describe('las listas de compras y ventas de lotes', () => {
+  it('dicen «cabezas» cuando fue de lotes y «animales» cuando fue de animales con arete', () => {
+    const peso = { mostrar: () => '', unidad: 'lb' } as const;
+    const compra = { fecha: '2026-03-01', proveedor: 'Don Luis', cabezas: 12, estado: 'vigente' } as unknown as Compra;
+    const etiquetas = (porLotes: boolean) => [
+      detallesDeVenta({ ...venta, cabezas: 12, porLotes }, peso, null),
+      detallesDeCompra({ ...compra, porLotes }, () => '', null),
+    ];
+
+    for (const detalles of etiquetas(true))
+      expect(detalles).toContainEqual({ etiqueta: 'Cabezas', valor: '12 cabezas' });
+    for (const detalles of etiquetas(false))
+      expect(detalles).toContainEqual({ etiqueta: 'Animales', valor: '12 animales' });
   });
 });

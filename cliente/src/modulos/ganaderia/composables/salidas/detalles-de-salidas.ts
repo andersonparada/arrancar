@@ -2,7 +2,7 @@ import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Baja } from '../../servicios/bajas.api';
 import type { Compra, FichaDeCompra } from '../../servicios/compras.api';
-import type { FichaDeVenta, Venta } from '../../servicios/ventas.api';
+import type { Venta } from '../../servicios/ventas.api';
 import { nombreDeLaUnidad, precioPorUnidad, type UnidadDePeso } from '../animales/conversion-de-peso';
 import { nombreDeCategoria } from '../animales/textos-de-animales';
 import { textoDeCabezas } from '../cabezas/lotes-por-cabezas';
@@ -70,7 +70,7 @@ export function detallesDeCompra(compra: Compra, mostrarPeso: MostrarPeso, finca
     { etiqueta: 'Fecha', valor: formatearFecha(compra.fecha) },
     { etiqueta: 'Vendedor', valor: compra.proveedor },
     ...siHay('Finca que recibe', finca),
-    deCabezas(compra.cabezas, !!(compra as Partial<FichaDeCompra>).lineasDeLote?.length),
+    deCabezas(compra.cabezas, compra.porLotes),
     ...siHay('Lotes', textoDeLotes(compra)),
     ...siHay('Peso total', compra.pesoTotalKg ? mostrarPeso(compra.pesoTotalKg) : null),
     ...siHay('Precio pactado', precio(compra.precioTotal, compra.moneda)),
@@ -90,7 +90,7 @@ export function detallesDeVenta(venta: Venta, peso: PesoDeLaEmpresa, finca: stri
     { etiqueta: 'Fecha', valor: formatearFecha(venta.fecha) },
     { etiqueta: 'Comprador', valor: venta.cliente },
     ...siHay('Finca de origen', finca),
-    deCabezas(venta.cabezas, !!(venta as Partial<FichaDeVenta>).bajas?.some((baja) => baja.loteId)),
+    deCabezas(venta.cabezas, venta.porLotes),
     ...siHay('Peso total', venta.pesoTotalKg ? peso.mostrar(venta.pesoTotalKg) : null),
     ...precioDeLaUnidad(venta, peso.unidad),
     ...siHay('Precio total', precio(venta.precioTotal, venta.moneda)),

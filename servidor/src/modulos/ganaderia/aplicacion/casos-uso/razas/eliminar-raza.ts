@@ -15,6 +15,8 @@ export class EliminarRaza {
       const raza = await razaExistente(repositorio, razaId);
       const anterior = await consultas.obtener(razaId);
       await repositorio.eliminar(raza);
+      // Aunque borre la última de la especie, su lista sugerida no vuelve.
+      await repositorio.marcarSembradas([raza.instantanea().especie]);
       await auditoria.registrar({
         recurso: 'ganaderia.razas',
         registroId: razaId,

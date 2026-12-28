@@ -1,5 +1,5 @@
 import { areteONombre } from './arete-o-nombre.js';
-import { and, count, desc, eq, gte, lte } from 'drizzle-orm';
+import { and, count, desc, eq, gte, lte, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { CompraDto, FiltroDeCompras, LineaDeCompraDto } from '../../aplicacion/dto/compra.dto.js';
@@ -28,6 +28,8 @@ const columnas = {
   anuladoEn: compras.anuladoEn,
   motivoDeAnulacion: compras.motivoDeAnulacion,
   observaciones: compras.observaciones,
+  porLotes: sql<boolean>`exists (
+    select 1 from ganaderia.movimientos_de_lote m where m.compra_id = ganaderia.compras.id)`,
 };
 
 type Fila = Omit<CompraDto, 'anuladoEn' | 'lineasDelLibro'> & { anuladoEn: Date | null };

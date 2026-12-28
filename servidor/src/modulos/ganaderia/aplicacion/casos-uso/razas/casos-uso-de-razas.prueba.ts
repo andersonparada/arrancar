@@ -77,18 +77,32 @@ describe('razas', () => {
     expect(new Set(lista.map(({ especie }) => especie))).toEqual(new Set(['bubalino']));
   });
 
-  it('quien habilita ovejas después recibe las suyas sin que se repitan las que borró', async () => {
+  it('quien habilita otra especie después recibe las suyas, sin revivir las que borró', async () => {
     const registros = new RazasEnMemoria();
     const configuracion = new ConfiguracionDeGanaderiaFija(['bovino']);
-    const dependencias = { unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), repositorio: registros };
-    const listar = new ListarRazas({ ...dependencias, consultas: registros, configuracion });
-    await listar.ejecutar(operador);
+    const dependencias = { unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), repositorio: registros, configuracion };
+    const listar = new ListarRazas({ ...dependencias, consultas: registros });
+    const eliminar = new EliminarRaza({ ...dependencias, consultas: registros, auditoria });
+    for (const { id } of await listar.ejecutar(operador)) await eliminar.ejecutar(operador, id);
 
-    configuracion.habilitadas = ['bovino', 'bubalino', 'ovino'];
+    configuracion.habilitadas = ['bovino', 'bubalino', 'porcino'];
     const lista = await listar.ejecutar(operador);
 
-    expect(new Set(lista.map(({ especie }) => especie))).toEqual(new Set(['bovino', 'ovino']));
-    expect(lista.filter(({ especie }) => especie === 'ovino')).toHaveLength(8);
+    expect(new Set(lista.map(({ especie }) => especie))).toEqual(new Set(['bubalino', 'porcino']));
+    expect(lista.filter(({ especie }) => especie === 'porcino')).toHaveLength(7);
+    expect(await listar.ejecutar(operador)).toHaveLength(lista.length);
+  });
+
+  it('la especie que la empresa ya llenó a mano no recibe la lista sugerida', async () => {
+    const registros = new RazasEnMemoria();
+    const configuracion = new ConfiguracionDeGanaderiaFija(['ovino']);
+    const dependencias = { unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), repositorio: registros, configuracion };
+    const comunes = { ...dependencias, consultas: registros, auditoria };
+    await new CrearRaza(comunes).ejecutar(operador, solicitud({ especie: 'ovino', nombre: 'La de la casa' }));
+
+    const lista = await new ListarRazas(comunes).ejecutar(operador);
+
+    expect(lista.map(({ nombre }) => nombre)).toEqual(['La de la casa']);
   });
 
   it('registra una raza y la ve en la lista', async () => {

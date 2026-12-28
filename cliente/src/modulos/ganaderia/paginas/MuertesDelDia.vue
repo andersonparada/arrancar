@@ -13,7 +13,7 @@ import { VENTANAS_GANADERIA } from '../textos';
 /** Las muertes y los descartes del día: elegir el lote, escribir cuántas y guardar. */
 const consulta = useRoute().query;
 const m = usarMuertesDelDia(typeof consulta.loteId === 'string' ? consulta.loteId : null);
-const { lotes, loteId, lote, edicion } = m;
+const { lotes, lotesDelDia, loteId, lote, edicion } = m;
 </script>
 
 <template>
@@ -39,11 +39,11 @@ const { lotes, loteId, lote, edicion } = m;
     <EstadoVacio
       v-else-if="!lotes.length"
       :icono="HeartCrack"
-      titulo="No hay lotes por cabezas abiertos"
-      descripcion="Registre en Lotes un lote que se lleve por cabezas y anote cuántas entraron: aquí podrá anotar sus muertes."
+      titulo="No hay lotes con cabezas"
+      descripcion="Aquí salen los lotes por cabezas abiertos que hoy tienen cabezas. Anote cuántas entraron en su lote, o regístrelas con una compra."
     />
     <template v-else>
-      <ElegirLote v-model="loteId" :lotes="lotes" />
+      <ElegirLote v-model="loteId" :lotes="lotesDelDia" />
       <TarjetaBase v-if="lote">
         <form :key="lote.id" class="space-y-4" @submit.prevent="m.guardar">
           <h2 class="font-semibold">{{ lote.nombre }}</h2>

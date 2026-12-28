@@ -37,6 +37,22 @@ export const CATEGORIAS_SOLO_DE_LOTE: Readonly<Partial<Record<Especie, readonly 
   ave: ['pollo_de_engorde', 'pollita', 'polla', 'gallina', 'gallo', 'otra_ave'],
 };
 
+/** Las categorías de las recién nacidas: solo en ellas se anota «Nacieron». */
+export const CATEGORIAS_DE_CRIA: Readonly<Record<Especie, readonly string[]>> = {
+  bovino: ['ternera', 'ternero'],
+  bubalino: ['ternera', 'ternero'],
+  porcino: ['lechon'],
+  ovino: ['cordera', 'cordero'],
+  caprino: ['cabrita', 'cabrito'],
+  ave: ['pollo_de_engorde', 'pollita', 'otra_ave'],
+  equino: ['potranca', 'potro'],
+  asnal: ['cria_de_burro'],
+  mular: ['muleto'],
+};
+
+export const esCategoriaDeCria = (especie: Especie, categoria: string): boolean =>
+  CATEGORIAS_DE_CRIA[especie].includes(categoria);
+
 /** Las categorías de un animal de la especie, hembras y luego machos, sin repetir (vacío si no lleva animales). */
 export function categoriasDe(especie: Especie): string[] {
   const categorias = CATEGORIAS_POR_ESPECIE[especie];

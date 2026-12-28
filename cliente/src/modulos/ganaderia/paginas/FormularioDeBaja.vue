@@ -34,6 +34,7 @@ async function guardar(): Promise<void> {
       :detalle-obligatorio="f.conDetalleObligatorio.value"
       :unidad-de-peso="f.unidad.value"
       :cabezas="f.lotes"
+      :categoria-del-animal="f.categoriaDelAnimal.value"
     />
     <AvisoDeRetiroDeCarne
       v-if="f.edicion.value.pideForzar"

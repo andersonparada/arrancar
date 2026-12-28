@@ -56,7 +56,7 @@ export class AnularMovimientoDeLote {
     const { movimientos, cierre, auditoria } = this.dependencias;
     await cierre.exigirAbierto(...filas.map((m) => m.instantanea().fecha));
     await exigirQueSePuedanAnular(this.dependencias, filas);
-    const anteriores = filas.map(aDto);
+    const anteriores = filas.map((fila) => aDto(fila));
     filas.forEach((movimiento) => movimiento.anular(anulacion));
     await movimientos.guardarAnulacion(filas);
     for (const anterior of anteriores)

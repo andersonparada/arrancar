@@ -22,6 +22,8 @@ export interface VentaDto {
   moneda?: string | null;
   guiaDeMovilizacion: string | null;
   fechaDeLaGuia: string | null;
+  /** Fue de cabezas de lotes y no de animales con arete: la pantalla habla de «cabezas». */
+  porLotes: boolean;
   moduloDelDocumento: ModuloDeDocumentoDeVenta | null;
   documentoDeVentaId: string | null;
   ligadaEn: string | null;

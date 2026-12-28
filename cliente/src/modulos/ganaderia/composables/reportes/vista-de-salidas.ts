@@ -58,7 +58,7 @@ const conPrecios = (registros: Precios[]): boolean => registros.some((r) => r.pr
 const columnasDeSalida = (tercero: string, precios: boolean, peso: string): ColumnaDeVista[] => [
   ...[col('numero', 'Número'), col('fecha', 'Fecha', 'fecha'), col('tercero', tercero)],
   ...[col('cabezas', 'Cabezas', 'entero'), col('peso', `Peso total (${peso})`, 'decimal')],
-  ...(precios ? [col('precio', 'Precio total', 'decimal'), col('moneda', 'Moneda')] : []),
+  ...(precios ? [col('precio', 'Precio total', 'monto')] : []),
   ...[col('documento', 'Documento fiscal'), col('guia', 'Guía')],
 ];
 

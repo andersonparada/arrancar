@@ -10,6 +10,7 @@ import { CrearRaza } from '../aplicacion/casos-uso/razas/crear-raza.js';
 import { EliminarRaza } from '../aplicacion/casos-uso/razas/eliminar-raza.js';
 import { ListarRazas } from '../aplicacion/casos-uso/razas/listar-razas.js';
 import { ObtenerRaza } from '../aplicacion/casos-uso/razas/obtener-raza.js';
+import { SembrarRazas } from '../aplicacion/casos-uso/razas/sembrar-razas.js';
 import { RazasControlador } from '../http/razas.controlador.js';
 import { rutasRazas } from '../http/razas.rutas.js';
 import { ConsultasRazasDrizzle } from '../infraestructura/persistencia/consultas-razas.drizzle.js';
@@ -23,6 +24,10 @@ const dependenciasDeRazas = () => ({
   consultas: new ConsultasRazasDrizzle(),
   configuracion: new ConfiguracionDeGanaderiaEnConfiguracion(),
 });
+
+/** Da las razas sugeridas antes de leerlas; la usan también las listas para elegir y el Excel de animales. */
+export const sembradorDeRazas = () =>
+  new SembrarRazas(new RepositorioRazasDrizzle(), new ConfiguracionDeGanaderiaEnConfiguracion());
 
 type Dependencias = ReturnType<typeof dependenciasDeRazas>;
 

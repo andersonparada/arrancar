@@ -71,7 +71,7 @@ export interface FilaDeMortalidad {
   categoria: string;
   causa: string | null;
   muertes: number;
-  promedioDeCabezas: number;
+  cabezasQueEstuvieron: number;
   porcentaje: number | null;
 }
 

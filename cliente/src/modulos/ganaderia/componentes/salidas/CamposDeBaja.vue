@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { algunaTiene } from '../../composables/especies';
 import { usarEspeciesHabilitadas } from '../../composables/usar-especies-habilitadas';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
@@ -9,10 +9,10 @@ import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
 import { etiquetaDelDetalle, type EdicionDeBaja } from '../../composables/salidas/edicion-de-baja';
 import {
   AYUDA_POR_TIPO_DE_BAJA,
-  NOMBRES_DE_CAUSA,
   NOMBRES_DE_TIPO_DE_BAJA,
   TIPOS_DE_BAJA_SIN_VENTA,
 } from '../../composables/salidas/textos-de-salidas';
+import { opcionesDeCausa, puedeParir } from '../../composables/salidas/causas-de-muerte';
 import type { LotesPorCabezas } from '../../composables/cabezas/usar-lotes-por-cabezas';
 import SelectorDeAnimal from '../animales/SelectorDeAnimal.vue';
 import CamposDeCabezasQueSalen from '../cabezas/CamposDeCabezasQueSalen.vue';
@@ -25,6 +25,8 @@ const props = defineProps<{
   detalleObligatorio: boolean;
   unidadDePeso: string;
   cabezas: LotesPorCabezas;
+  /** La categoría del animal elegido, para no ofrecer causas que no le tocan. */
+  categoriaDelAnimal: string | null;
 }>();
 const edicion = defineModel<EdicionDeBaja>({ required: true });
 const hoy = hoyEnIso();
@@ -33,12 +35,14 @@ const tipos = [
   { valor: null, texto: 'Elija una opción' },
   ...TIPOS_DE_BAJA_SIN_VENTA.map((valor) => ({ valor, texto: NOMBRES_DE_TIPO_DE_BAJA[valor] })),
 ];
-const causas = [
-  { valor: null, texto: 'Elija una opción' },
-  ...Object.entries(NOMBRES_DE_CAUSA)
-    .map(([valor, texto]) => ({ valor, texto }))
-    .sort((a, b) => a.texto.localeCompare(b.texto, 'es')),
-];
+const deQuienes = computed(() => {
+  const categoria = edicion.value.porCabezas ? edicion.value.categoria : props.categoriaDelAnimal;
+  return categoria ? [categoria] : [];
+});
+const causas = computed(() => [{ valor: null, texto: 'Elija una opción' }, ...opcionesDeCausa(deQuienes.value)]);
+watch(deQuienes, (categorias) => {
+  if (edicion.value.causa === 'parto' && !puedeParir(categorias)) edicion.value.causa = null;
+});
 const ayuda = computed(() => (edicion.value.tipo ? AYUDA_POR_TIPO_DE_BAJA[edicion.value.tipo] : undefined));
 const causa = computed({
   get: () => edicion.value.causa as string | null,

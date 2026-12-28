@@ -6,7 +6,7 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { nombreDeCategoria } from '../../composables/animales/textos-de-animales';
-import { NOMBRES_DE_MOVIMIENTO, signoDe } from '../../composables/cabezas/edicion-de-movimientos';
+import { nombreDeMovimiento, signoDe } from '../../composables/cabezas/edicion-de-movimientos';
 import type { MovimientoDeLote } from '../../servicios/cabezas.api';
 
 /** Lo que entró y salió del lote. Lo de una compra, venta, baja o traslado se anula en su documento. */
@@ -27,7 +27,7 @@ const esDeDocumento = (m: MovimientoDeLote) => !!(m.compraId || m.bajaId || m.tr
         <div class="min-w-0" :class="{ 'opacity-60': m.estado === 'anulado' }">
           <p class="font-medium">
             {{ signoDe(m.tipo) }}{{ m.cabezas }} {{ nombreDeCategoria(m.categoria) }} ·
-            {{ NOMBRES_DE_MOVIMIENTO[m.tipo] }}
+            {{ nombreDeMovimiento(m) }}
           </p>
           <p class="text-sm text-tierra-600 dark:text-tierra-300">
             {{ formatearFecha(m.fecha) }}{{ m.detalle ? ` · ${m.detalle}` : '' }}

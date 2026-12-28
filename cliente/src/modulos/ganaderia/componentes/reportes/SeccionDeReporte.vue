@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { formatearCelda, esColumnaNumerica } from '../../composables/reportes/formato-de-celda';
+import { formatearCeldaDeFila, esColumnaNumerica } from '../../composables/reportes/formato-de-celda';
 import type { FilaDeVista, SeccionDeVista } from '../../composables/reportes/vista-de-reporte';
 
 /**
@@ -61,7 +61,7 @@ const vacia = (valor: unknown): boolean => valor === null || valor === undefined
                 class="px-3 py-2 align-top"
                 :class="esColumnaNumerica(columna.tipo) ? 'text-right tabular-nums' : ''"
               >
-                {{ formatearCelda(fila.celdas[columna.clave], columna.tipo, esTotal(fila)) }}
+                {{ formatearCeldaDeFila(fila, columna, esTotal(fila)) }}
               </td>
             </tr>
           </tbody>
@@ -75,14 +75,14 @@ const vacia = (valor: unknown): boolean => valor === null || valor === undefined
           :class="clasesDeFila(fila) || 'bg-white dark:bg-tierra-800/60'"
         >
           <p v-if="principal && !vacia(fila.celdas[principal.clave])" class="mb-1 break-words font-medium">
-            {{ formatearCelda(fila.celdas[principal.clave], principal.tipo, esTotal(fila)) }}
+            {{ formatearCeldaDeFila(fila, principal, esTotal(fila)) }}
           </p>
           <dl class="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
             <template v-for="columna in resto" :key="columna.clave">
               <template v-if="!vacia(fila.celdas[columna.clave])">
                 <dt class="text-tierra-500 dark:text-tierra-300">{{ columna.titulo }}</dt>
                 <dd class="break-words" :class="esColumnaNumerica(columna.tipo) ? 'text-right tabular-nums' : ''">
-                  {{ formatearCelda(fila.celdas[columna.clave], columna.tipo, esTotal(fila)) }}
+                  {{ formatearCeldaDeFila(fila, columna, esTotal(fila)) }}
                 </dd>
               </template>
             </template>
