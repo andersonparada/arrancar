@@ -7,8 +7,11 @@ import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 import { cuadreDelKardex } from './soporte/cuadre-del-kardex.js';
 import { devolver } from './soporte/escenario-de-causa-del-descarte.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { crearCuentaDeDetalle, saldoDeLaCuenta } from './soporte/contabilidad-de-modulos.js';
+import { RUTA_DE_HECHOS } from './soporte/escenario-de-hechos-api.js';
 import { configurarEmpresa, HOY } from './soporte/escenario-de-documentos.js';
 import {
+  enlazar,
   prepararHechosDeInventarios,
   type EscenarioDeHechosDeInventarios,
   type NombreDeCuenta,
@@ -137,28 +140,36 @@ describe('E6: empresa sin crédito fiscal', () => {
   });
 });
 
+/** El año en curso y el anterior: la nota se registra al iniciar, así que su partida queda en el ejercicio del inicio. */
+const ANIO = Number(HOY.slice(0, 4));
+const antesDelInicio = (inicio: number) => ({
+  fechaEmision: `${inicio - 1}-12-20`,
+  fechaRecepcion: `${inicio - 1}-12-20`,
+});
+
 describe('sin marca y del sistema anterior', () => {
   beforeAll(async () => {
-    h = await prepararHechosDeInventarios(entorno, 'notasaldootras');
+    const opciones = { inicioDeLaEmpresa: `${ANIO}-01-01` };
+    h = await prepararHechosDeInventarios(entorno, 'notasaldootras', opciones);
     await elegirMetodo(h, 'promedio_ponderado');
   });
 
   it('la nota sin marca de una factura descartada sale sola y abona donde ella cargó', async () => {
     const { saldoId } = await articuloConSaldo(h, '100', '1000.00');
-    const { lineaId } = await facturaEnSaldos(h, { marcada: false });
+    const { lineaId } = await facturaEnSaldos(h, { marcada: false, extra: antesDelInicio(ANIO) });
     expect(await enLaBandeja(lineaId)).toMatchObject({ pendiente: '100.00', facturaEnSaldos: true });
 
     const cambios = await cambioDe(() => rebajar(h, lineaId, { monto: '100.00', sobre: sobreSaldos(saldoId) }));
 
-    // La nota es del ejercicio anterior: no vuelve al gasto de este año ni toca el puente.
+    // La nota es de antes del inicio: no vuelve al gasto ni toca el puente.
     expect([cambios[0], cambios[1]]).toEqual([0, -10_000]);
     expect(await h.hechosConError()).toEqual([]);
   });
 
   it('la del sistema anterior sin marca sale solo pidiéndola, y la marcada se aplica al saldo', async () => {
     const { saldoId } = await articuloConSaldo(h, '100', '1000.00');
-    const sinMarca = await notaDelSistemaAnterior(h.e, '2025-12-10', { esInventario: false });
-    const marcada = await notaDelSistemaAnterior(h.e, '2025-12-10');
+    const sinMarca = await notaDelSistemaAnterior(h.e, `${ANIO - 1}-12-10`, { esInventario: false });
+    const marcada = await notaDelSistemaAnterior(h.e, `${ANIO - 1}-12-10`);
 
     expect(await enLaBandeja(sinMarca)).toBeUndefined();
     expect(await enLaBandeja(sinMarca, '?notasSinMarca=true')).toMatchObject({ facturaEnSaldos: true });
@@ -227,5 +238,30 @@ describe('sin marca y del sistema anterior', () => {
       renglones: [{ movimientoDeEntradaId: ajeno.id, cantidad: '1' }],
     });
     expect(respuesta.estado).toBe(404);
+  });
+});
+
+describe('la nota quedó en la contabilidad del año anterior', () => {
+  beforeAll(async () => {
+    const opciones = { inicioDeLaEmpresa: `${ANIO - 1}-01-01` };
+    h = await prepararHechosDeInventarios(entorno, 'notasaldoanioanterior', opciones);
+    await elegirMetodo(h, 'promedio_ponderado');
+  });
+
+  it('la rebaja de este año espera el enlace de ajustes de ejercicios anteriores y no se pierde', async () => {
+    const { saldoId } = await articuloConSaldo(h, '100', '1000.00');
+    const { lineaId } = await facturaEnSaldos(h, { marcada: false, extra: antesDelInicio(ANIO - 1) });
+
+    await rebajar(h, lineaId, { monto: '100.00', sobre: sobreSaldos(saldoId) });
+    const pendientes = await h.hechosConError();
+    const ajustes = await crearCuentaDeDetalle(h.propietario, { codigo: '6.9', nombre: 'Ajustes', resultados: true });
+    const enlace = await enlazar(h.propietario, 'ajustes_de_ejercicios_anteriores', { cuentaId: ajustes });
+    expect(enlace.estado, JSON.stringify(enlace.cuerpo)).toBe(200);
+    const reproceso = await h.propietario.post(`${RUTA_DE_HECHOS}/reprocesar`, {});
+    expect(reproceso.estado, JSON.stringify(reproceso.cuerpo)).toBeLessThan(300);
+
+    expect(pendientes).toEqual([{ nombre: 'inventarios.costo_ajustado', error_codigo: 'falta_enlace' }]);
+    expect(await h.hechosConError()).toEqual([]);
+    expect(await saldoDeLaCuenta(ajustes)).toBe(10_000);
   });
 });

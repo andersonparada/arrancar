@@ -141,7 +141,8 @@ describe('H3: la nota que fue a «otros ingresos»', () => {
 
 /** Faltan 10 unidades sin soporte y luego se completa: Q100.00 con soporte. */
 async function faltanteCompletado() {
-  const fecha = haceDias(4);
+  // En el ejercicio en curso: con el faltante del año anterior, completar su soporte no mueve el gasto (solo avisa).
+  const fecha = haceDias(diasDelEjercicio(4));
   const articuloId = await crearArticulo(h.propietario, h.e.referencias);
   const renglones = [{ articuloId, cantidad: '10', costoTotal: '100.00' }];
   ok(await entrada(h.propietario, { bodegaId: h.e.bodegaId, fecha, causa: 'otra', renglones }), 201);

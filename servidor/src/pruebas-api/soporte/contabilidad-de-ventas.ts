@@ -1,9 +1,13 @@
 import { expect } from 'vitest';
 import { crearCuentaDeDetalle, fijarElInicioDeLaEmpresa } from './contabilidad-de-modulos.js';
-import { HOY } from './escenario-de-documentos.js';
 import type { CuentaDePrueba } from './escenarios.js';
 
-const INICIO = `${HOY.slice(0, 4)}-01-01`;
+/**
+ * El 1 de enero del año del reloj al llamar, no al cargar el módulo: las pruebas que recorren un diciembre con un reloj de
+ * mentira deben empezar la contabilidad en ese año y no en el de la máquina.
+ */
+const primeroDeEnero = (): string =>
+  `${new Date().toLocaleDateString('sv', { timeZone: 'America/Guatemala' }).slice(0, 4)}-01-01`;
 
 /** Los roles de Ventas y cobros que se enlazan; los de ingresos son cuentas acreedoras de resultados. */
 export type RolDeVentas =
@@ -37,9 +41,10 @@ export async function iniciarContabilidadDeVentas<Rol extends RolDeVentas>(
   roles: ReadonlyArray<readonly [Rol, string | null]>,
 ): Promise<Record<Rol, string>> {
   const { propietario } = cuenta;
-  await fijarElInicioDeLaEmpresa(cuenta, INICIO);
+  const fecha = primeroDeEnero();
+  await fijarElInicioDeLaEmpresa(cuenta, fecha);
   const inicio = await propietario.put('/api/contabilidad/inicio', {
-    ...{ fecha: INICIO, caso: 'desde_la_carga', mascara: '9.9.99.99' },
+    ...{ fecha, caso: 'desde_la_carga', mascara: '9.9.99.99' },
   });
   expect(inicio.estado, JSON.stringify(inicio.cuerpo)).toBe(200);
   const raiz = { esDeDetalle: false, naturaleza: 'deudora' };
