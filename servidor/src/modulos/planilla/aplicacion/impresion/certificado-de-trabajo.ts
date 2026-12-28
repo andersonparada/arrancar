@@ -8,7 +8,7 @@ import type {
   PedidoDelCertificado,
 } from '../dto/certificado.dto.js';
 
-const LARGO_DE_LINEA = 90;
+const LARGO_DE_LINEA = 60;
 
 const CLASE: Record<ClaseDeTrabajo, string> = {
   manual: 'Trabajo manual',

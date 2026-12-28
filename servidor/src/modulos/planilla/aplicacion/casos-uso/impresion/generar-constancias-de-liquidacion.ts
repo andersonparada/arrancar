@@ -5,11 +5,11 @@ import type {
   ArchivoGenerado,
   DatosDelPdfDeRecibos,
   EmisionParaImprimir,
-  OrdinariaDeLaConstancia,
+  PlanillaCitada,
   PlanillaParaImprimir,
   ReciboImprimible,
 } from '../../dto/impresion.dto.js';
-import { ordinariaQueCubre, VERSION_ACTUAL_DEL_TEXTO } from '../../impresion/constancia-de-liquidacion.js';
+import { VERSION_ACTUAL_DEL_TEXTO } from '../../impresion/constancia-de-liquidacion.js';
 import { recibosDeLaConstancia } from '../../impresion/embargos-en-la-constancia.js';
 import { puedeVerEmbargos } from '../../dto/rotulo-de-embargos.js';
 import { esProyectoDeImpreso } from '../../impresion/marcas-del-impreso.js';
@@ -45,14 +45,13 @@ export class GenerarConstanciasDeLiquidacion {
     });
   }
 
-  /** Las ordinarias aprobadas o pagadas del grupo del finiquito: la que cubre la fecha de fin de cada persona pagó sus salarios. */
-  private async ordinariasDelGrupo(planillaId: string): Promise<OrdinariaDeLaConstancia[]> {
-    const { consultas } = this.dependencias;
-    const { grupoDePagoId } = await consultas.obtener(planillaId);
-    const delGrupo = await consultas.listar({ grupoDePagoId });
-    return delGrupo
-      .filter(({ tipo, estado }) => tipo === 'ordinaria' && (estado === 'aprobada' || estado === 'pagada'))
-      .map(({ numero, anio, desde, hasta }) => ({ numero, anio, desde, hasta }));
+  /** Por recibo, las planillas que le pagan salario hasta la fecha de fin (la del recibo del finiquito). */
+  private async planillasQuePagaron(recibos: ReciboImprimible[]): Promise<Record<string, PlanillaCitada[]>> {
+    const pagaron: Record<string, PlanillaCitada[]> = {};
+    for (const { id, trabajadorId, periodoDesde } of recibos) {
+      pagaron[id] = await this.dependencias.impresion.planillasQuePagaron(trabajadorId, periodoDesde);
+    }
+    return pagaron;
   }
 
   private async reunir(operador: Operador, solicitud: SolicitudDeRecibosEnPdf): Promise<DatosDelPdfDeRecibos> {
@@ -67,15 +66,15 @@ export class GenerarConstanciasDeLiquidacion {
       maximo: politica.maximoPorSolicitud,
     });
     const detalle = await computos.computosDeFiniquito(solicitud.planillaId);
-    const ordinarias = await this.ordinariasDelGrupo(solicitud.planillaId);
-    const emisiones = await this.emitir(planilla, pedidos, ordinarias);
+    const pagaron = await this.planillasQuePagaron(pedidos);
+    const emisiones = await this.emitir(planilla, pedidos, pagaron);
     const recibos = recibosDeLaConstancia(pedidos, { conDetalle, emisiones });
     return {
       empresa: await empresa.datos(operador),
       planilla,
       recibos,
       politica,
-      constancia: { computos: detalle, ordinarias, emisiones },
+      constancia: { computos: detalle, pagaron, emisiones },
     };
   }
 
@@ -83,16 +82,17 @@ export class GenerarConstanciasDeLiquidacion {
   private async emitir(
     planilla: PlanillaParaImprimir,
     recibos: ReciboImprimible[],
-    ordinarias: readonly OrdinariaDeLaConstancia[],
+    pagaron: Record<string, PlanillaCitada[]>,
   ): Promise<Record<string, EmisionParaImprimir>> {
     const emisiones: Record<string, EmisionParaImprimir> = {};
     if (esProyectoDeImpreso(planilla.estado)) return emisiones;
     for (const recibo of recibos) {
-      const emision = await this.registrar(planilla, recibo, ordinarias);
+      const emision = await this.registrar(planilla, recibo, pagaron[recibo.id] ?? []);
       emisiones[recibo.id] = {
         version: emision.versionDelTexto,
         reimpresionDe: emision.impresiones > 1 ? emision.primeraEmision : null,
         ordinaria: emision.ordinaria,
+        planillas: emision.planillas,
       };
     }
     return emisiones;
@@ -102,11 +102,10 @@ export class GenerarConstanciasDeLiquidacion {
   private async registrar(
     planilla: PlanillaParaImprimir,
     recibo: ReciboImprimible,
-    ordinarias: readonly OrdinariaDeLaConstancia[],
+    planillas: PlanillaCitada[],
   ): Promise<EmisionDeConstancia> {
-    const citada = ordinariaQueCubre(ordinarias, recibo.periodoDesde);
-    const cita = citada === null ? null : { numero: citada.numero, anio: citada.anio };
-    const emision = await this.dependencias.emisiones.registrarImpresion(recibo.id, VERSION_ACTUAL_DEL_TEXTO, cita);
+    const { emisiones } = this.dependencias;
+    const emision = await emisiones.registrarImpresion(recibo.id, VERSION_ACTUAL_DEL_TEXTO, planillas);
     await this.dependencias.auditoria.registrar({
       recurso: 'planilla.constancias',
       registroId: recibo.id,

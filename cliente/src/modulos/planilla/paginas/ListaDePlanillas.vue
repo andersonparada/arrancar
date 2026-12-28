@@ -9,7 +9,11 @@ import FiltrosDePlanillas from '../componentes/planillas/FiltrosDePlanillas.vue'
 import VentanaDeFiniquitoNuevo from '../componentes/planillas/VentanaDeFiniquitoNuevo.vue';
 import VentanaDePlanillaNueva from '../componentes/planillas/VentanaDePlanillaNueva.vue';
 import { detallesDeLaTarjeta, nombreDelTipoDePlanilla } from '../composables/planillas/detalles-de-planilla';
-import { NOMBRES_DE_ESTADO_DE_PLANILLA, numeroDePlanilla } from '../composables/planillas/edicion-de-planilla';
+import {
+  avisoDePorAprobar,
+  NOMBRES_DE_ESTADO_DE_PLANILLA,
+  numeroDePlanilla,
+} from '../composables/planillas/edicion-de-planilla';
 import { usarAvisosDePlanillas } from '../composables/planillas/usar-avisos-de-planillas';
 import { usarPlanillas } from '../composables/planillas/usar-planillas';
 import { VENTANAS_PLANILLA } from '../textos';
@@ -63,10 +67,7 @@ const avisos = usarAvisosDePlanillas();
         class="mb-4 rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10"
         role="status"
       >
-        {{
-          porEstado.calculada === 1 ? '1 planilla está calculada' : `${porEstado.calculada} planillas están calculadas`
-        }}
-        y espera su aprobación.
+        {{ avisoDePorAprobar(porEstado.calculada) }}
         <button type="button" class="font-medium underline" @click="filtros.estado = 'calculada'">Ver solo esas</button>
       </p>
       <FiltrosDePlanillas v-model="filtros" :grupos="grupos" :anios="anios" />

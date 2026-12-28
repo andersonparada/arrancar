@@ -12,7 +12,11 @@ const cobradoEn = (recibo: ReciboImprimible, descuentoId: string): number =>
     .reduce((suma, linea) => suma + aCentavos(linea.monto ?? '0'), 0);
 
 /** La nota de una línea cuyo saldo declarado cobró después otro recibo; vacía si ninguno cobró. */
-function notasDeLaLinea(linea: LineaImprimible, posteriores: readonly ReciboImprimible[]): string[] {
+function notasDeLaLinea(
+  linea: LineaImprimible,
+  posteriores: readonly ReciboImprimible[],
+  escrita: (fecha: string) => string,
+): string[] {
   const id = linea.descuentoProgramadoId;
   const pendiente = aCentavos(linea.pendienteNoDescontado ?? '0');
   if (id === null || pendiente <= 0) return [];
@@ -22,7 +26,7 @@ function notasDeLaLinea(linea: LineaImprimible, posteriores: readonly ReciboImpr
     if (cobrado <= 0) return [];
     return [
       `Saldo de ${nombre} no descontado en esta liquidación: ${quetzales(pendiente)}. De ese saldo, ${quetzales(cobrado)} ` +
-        `se descontó en la liquidación de la relación terminada el ${ddmmaaaa(recibo.periodoDesde)}, del mismo finiquito.`,
+        `se descontó en la liquidación de la relación terminada el ${escrita(recibo.periodoDesde)}, del mismo finiquito.`,
     ];
   });
 }
@@ -34,4 +38,5 @@ function notasDeLaLinea(linea: LineaImprimible, posteriores: readonly ReciboImpr
 export const notasDelSaldoCobradoDespues = (
   recibo: ReciboImprimible,
   posteriores: readonly ReciboImprimible[],
-): string[] => recibo.lineas.flatMap((linea) => notasDeLaLinea(linea, posteriores));
+  escrita: (fecha: string) => string = ddmmaaaa,
+): string[] => recibo.lineas.flatMap((linea) => notasDeLaLinea(linea, posteriores, escrita));

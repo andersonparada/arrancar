@@ -231,14 +231,14 @@ describe('el finiquito de punta a punta', () => {
     const otra = await aprobador.get(`${RUTA_DE_PLANILLAS}/${finiquitoId}/constancias.pdf`);
 
     expect(otra.estado).toBe(200);
-    expect((await emisiones())[0]).toMatchObject({ impresiones: antes + 1, version_del_texto: 3 });
+    expect((await emisiones())[0]).toMatchObject({ impresiones: antes + 1, version_del_texto: 4 });
     expect(antes).toBeGreaterThanOrEqual(1);
+    expect(previa.planillas_citadas).toEqual([expect.objectContaining({ tipo: 'ordinaria' })]);
     const actual = (await emisiones())[0]!;
     expect(actual.actualizado_en.getTime()).toBeGreaterThan(previa.actualizado_en.getTime());
     expect(actual.actualizado_por).not.toBeNull();
     expect(actual).toMatchObject({
-      ordinaria_citada_numero: previa.ordinaria_citada_numero,
-      ordinaria_citada_anio: previa.ordinaria_citada_anio,
+      planillas_citadas: previa.planillas_citadas,
     });
     expect(await rastro()).toHaveLength(impresas + 1);
   });

@@ -15,22 +15,23 @@ import {
 import { GrupoDePago } from '../../../dominio/grupo-de-pago.js';
 import { GruposDePagoEnMemoria } from '../../../pruebas/dobles-de-grupos-de-pago.js';
 import type { PlanillaDto } from '../../dto/planilla.dto.js';
-import type { CitaDeLaOrdinaria } from '../../dto/impresion.dto.js';
+import type { PlanillaCitada } from '../../dto/impresion.dto.js';
 import type { EmisionDeConstancia } from '../../puertos/puertos-de-impresion.js';
 import type { DependenciasDeImpresion } from './dependencias-de-impresion.js';
 import { GenerarConstanciasDeLiquidacion } from './generar-constancias-de-liquidacion.js';
 
 /**
  * La emisión de la constancia (§26.2, condiciones b y c; §34, tercera revisión): una impresión cuenta solo si el PDF se
- * generó y la ordinaria citada queda congelada en la primera emisión.
+ * generó y lo que cita queda congelado en la primera emisión.
  */
 const operador = operadorDePrueba();
+const DEL_GRUPO: PlanillaCitada = { tipo: 'ordinaria', numero: 3, anio: 2026 };
 const solicitud = { planillaId: 'finiquito-1', vista: { verMontos: true } };
 
 let impresiones: Map<string, EmisionDeConstancia>;
 let auditoria: AuditoriaEnMemoria;
 let generador: GeneradorDePdfEnMemoria;
-let ordinariasAprobadas: unknown[];
+let impresion: RecibosParaImprimirEnMemoria;
 let dependencias: DependenciasDeImpresion;
 
 /** Una unidad de trabajo que deshace lo escrito en memoria cuando el trabajo falla, como la transacción real. */
@@ -74,15 +75,15 @@ beforeEach(async () => {
   impresiones = new Map();
   auditoria = new AuditoriaEnMemoria();
   generador = new GeneradorDePdfEnMemoria();
-  ordinariasAprobadas = [{ ...planilla(), tipo: 'ordinaria', numero: 3, desde: '2026-06-01', hasta: '2026-06-30' }];
+  impresion = new RecibosParaImprimirEnMemoria([reciboDePrueba({ periodoDesde: '2026-06-10' })]);
+  impresion.pagaron = [DEL_GRUPO];
   dependencias = {
     unidadDeTrabajo: new UnidadQueDeshace(),
     consultas: {
       obtener: async () => ({ ...planilla(), grupoDePagoId: grupo.id.valor }),
-      listar: async () => ordinariasAprobadas,
     } as never,
     grupos,
-    impresion: new RecibosParaImprimirEnMemoria([reciboDePrueba({ periodoDesde: '2026-06-10' })]),
+    impresion,
     politicas: new PoliticaDeImpresionFija(),
     empresa: { datos: async () => ({ nombre: 'Finca', nit: null }) },
     generador,
@@ -90,11 +91,17 @@ beforeEach(async () => {
     computos: { computosDeFiniquito: async () => [] },
     auditoria,
     emisiones: {
-      registrarImpresion: async (reciboId, versionActual, ordinaria: CitaDeLaOrdinaria | null) => {
+      registrarImpresion: async (reciboId, versionActual, planillas: PlanillaCitada[]) => {
         const previa = impresiones.get(reciboId);
         const emision = previa
           ? { ...previa, impresiones: previa.impresiones + 1 }
-          : { versionDelTexto: versionActual, primeraEmision: '2026-12-10', impresiones: 1, ordinaria };
+          : {
+              versionDelTexto: versionActual,
+              primeraEmision: '2026-12-10',
+              impresiones: 1,
+              ordinaria: null,
+              planillas,
+            };
         impresiones.set(reciboId, emision);
         return emision;
       },
@@ -102,27 +109,24 @@ beforeEach(async () => {
   };
 });
 
-describe('la ordinaria citada se congela en la primera emisión', () => {
-  it('el original cita la que cubre la fecha de fin y la copia repite esa aunque después se anule', async () => {
+describe('las planillas citadas se congelan en la primera emisión', () => {
+  it('el original cita la que le paga y la copia repite esa aunque después se anule', async () => {
     await imprimir();
-    ordinariasAprobadas = [];
+    impresion.pagaron = [];
     await imprimir();
 
     const [original, copia] = generador.pedidos.map((pedido) => pedido.constancia?.emisiones['recibo-1']);
-    expect(original?.ordinaria).toEqual({ numero: 3, anio: 2026 });
-    expect(copia).toEqual({ version: 3, reimpresionDe: '2026-12-10', ordinaria: { numero: 3, anio: 2026 } });
+    expect(original?.planillas).toEqual([DEL_GRUPO]);
+    expect(copia).toEqual({ version: 4, reimpresionDe: '2026-12-10', ordinaria: null, planillas: [DEL_GRUPO] });
   });
 
-  it('si no había ordinaria que cubriera la fecha, el original no cita ninguna y la copia tampoco', async () => {
-    ordinariasAprobadas = [];
+  it('si ninguna le pagaba todavía, el original no cita ninguna y la copia tampoco', async () => {
+    impresion.pagaron = [];
     await imprimir();
-    ordinariasAprobadas = [{ ...planilla(), tipo: 'ordinaria', numero: 3, desde: '2026-06-01', hasta: '2026-06-30' }];
+    impresion.pagaron = [DEL_GRUPO];
     await imprimir();
 
-    expect(generador.pedidos.map((pedido) => pedido.constancia?.emisiones['recibo-1']?.ordinaria)).toEqual([
-      null,
-      null,
-    ]);
+    expect(generador.pedidos.map((pedido) => pedido.constancia?.emisiones['recibo-1']?.planillas)).toEqual([[], []]);
   });
 });
 

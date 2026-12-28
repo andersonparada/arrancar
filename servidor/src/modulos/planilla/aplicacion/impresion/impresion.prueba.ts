@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { lineaDePrueba, reciboDePrueba } from '../../pruebas/dobles-de-impresion.js';
 import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
 import { armarBoleta } from './boleta-de-pago.js';
-import { armarConstancia, LEYENDA_DE_LA_CONSTANCIA, ordinariaQueCubre } from './constancia-de-liquidacion.js';
+import { armarConstancia, LEYENDA_DE_LA_CONSTANCIA } from './constancia-de-liquidacion.js';
 import { hojasDelReporte } from './hojas-del-reporte.js';
 import { armarReporteDePlanilla } from './reporte-de-planilla.js';
 
@@ -133,6 +133,7 @@ describe('constancia de liquidación', () => {
       computos: [computo],
       fechaDeFin: '2026-06-14',
       ordinaria: { numero: 7, anio: 2026 },
+      version: 3,
     });
 
     expect(constancia.notas[0]).toContain(
@@ -148,6 +149,7 @@ describe('constancia de liquidación', () => {
       computos: [{ ...computo, yaPagado: '100.00', yaPagadoPorCondicion: '60.00' }],
       fechaDeFin: '2026-06-14',
       ordinaria: null,
+      version: 3,
     });
 
     expect(constancia.notas[0]).toContain('ya pagado Q 100.00 (de ello Q 60.00 pagado por condición), a pagar');
@@ -165,6 +167,7 @@ describe('constancia de liquidación', () => {
       computos: [{ ...computo, monto: '1000.00' }],
       fechaDeFin: '2026-06-14',
       ordinaria: null,
+      version: 3,
     });
 
     expect(constancia.notas[0]).toContain(
@@ -173,21 +176,25 @@ describe('constancia de liquidación', () => {
     expect(constancia.notas[0]).not.toContain('a pagar Q 1,000.00');
   });
 
-  it('cada constancia dice la fecha de fin de su persona y la ordinaria que pagó sus salarios', () => {
-    const ordinarias = [
-      { numero: 6, anio: 2026, desde: '2026-06-01', hasta: '2026-06-15' },
-      { numero: 7, anio: 2026, desde: '2026-06-16', hasta: '2026-06-30' },
-    ];
-    const notaDe = (fechaDeFin: string) =>
+  it('cada constancia dice la fecha de fin de su persona y la planilla que de verdad le paga el salario', () => {
+    const notaDe = (planillas: Parameters<typeof armarConstancia>[1]['planillas']) =>
       armarConstancia(reciboDePrueba(), {
         computos: [],
-        fechaDeFin,
-        ordinaria: ordinariaQueCubre(ordinarias, fechaDeFin),
+        fechaDeFin: '2026-06-05',
+        ordinaria: null,
+        planillas,
       }).notas.join(' ');
 
-    expect(notaDe('2026-06-05')).toContain('hasta el 2026-06-05 se pagan en la planilla ordinaria 6/2026');
-    expect(notaDe('2026-06-30')).toContain('hasta el 2026-06-30 se pagan en la planilla ordinaria 7/2026');
-    expect(ordinariaQueCubre(ordinarias, '2026-07-01')).toBeNull();
+    expect(notaDe([{ tipo: 'complementaria', numero: 7, anio: 2026 }])).toContain(
+      'hasta el 05/06/2026 se pagan en la planilla complementaria 7/2026.',
+    );
+    expect(
+      notaDe([
+        { tipo: 'ordinaria', numero: 6, anio: 2026 },
+        { tipo: 'complementaria', numero: 7, anio: 2026 },
+      ]),
+    ).toContain('en la planilla ordinaria 6/2026 y en la planilla complementaria 7/2026.');
+    expect(notaDe([])).toContain('se pagan aparte, en la planilla de su período.');
   });
 
   it('lleva siempre la línea fija del embargo judicial y la nota del período anterior sin historial', () => {
@@ -197,6 +204,7 @@ describe('constancia de liquidación', () => {
         computos: [],
         fechaDeFin: '2026-06-14',
         ordinaria: null,
+        version: 3,
       },
     );
     const notas = constancia.notas.join(' ');

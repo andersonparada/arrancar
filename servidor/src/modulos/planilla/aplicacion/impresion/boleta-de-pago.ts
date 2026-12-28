@@ -24,6 +24,8 @@ export interface Boleta {
   notas: string[];
   /** El detalle por fecha y labor que va bajo los ingresos; sin él, no se dibuja. */
   trabajado?: LoTrabajado;
+  /** El encabezado lleva las fechas y el NIT escritos como en el recibo (la constancia desde la versión 4). */
+  fechasEscritas?: boolean;
 }
 
 export interface OpcionesDeBoleta {
@@ -32,6 +34,8 @@ export interface OpcionesDeBoleta {
   conReparto?: boolean;
   /** Con él, las líneas de un mismo concepto se agrupan y sale «Detalle de lo trabajado» (solo el recibo de pago). */
   detalle?: DetalleDeNovedad[];
+  /** Cómo se escribe cada fila, si no es como de costumbre. */
+  fila?: (linea: LineaImprimible) => FilaDeBoleta;
 }
 
 const SIN_CUOTA_POR_NO_AFILIADO = 'Trabajador no afiliado al IGSS: no se descontó la cuota laboral.';
@@ -44,7 +48,8 @@ const lineasDe = (recibo: ReciboImprimible, tipo: LineaImprimible['tipo']): Line
 type FilaDeLaLinea = (linea: LineaImprimible) => FilaDeBoleta;
 
 /** Solo el recibo de pago (el que trae el detalle) explica sus cuentas; la constancia conserva su texto. */
-function filaSegun(recibo: ReciboImprimible, { detalle }: OpcionesDeBoleta): FilaDeLaLinea {
+function filaSegun(recibo: ReciboImprimible, { detalle, fila }: OpcionesDeBoleta): FilaDeLaLinea {
+  if (fila !== undefined) return fila;
   return detalle === undefined ? filaDe : (linea) => filaDelRecibo(linea, recibo.horasSemanales ?? null);
 }
 

@@ -8,7 +8,6 @@ import { armarBoleta } from '../../aplicacion/impresion/boleta-de-pago.js';
 import {
   armarConstancia,
   leyendaDeLaVersion,
-  ordinariaQueCubre,
   VERSION_ACTUAL_DEL_TEXTO,
 } from '../../aplicacion/impresion/constancia-de-liquidacion.js';
 import { esProyectoDeImpreso, rotuloDeReimpresion } from '../../aplicacion/impresion/marcas-del-impreso.js';
@@ -37,6 +36,14 @@ function documentoNuevo(datos: DatosDelPdfDeRecibos): PDFKit.PDFDocument {
   });
 }
 
+/** Con qué versión sale la constancia y qué cita: con emisión, lo congelado en el original; en proyecto, lo de hoy. */
+function loEmitido({ emisiones, pagaron }: NonNullable<DatosDelPdfDeRecibos['constancia']>, reciboId: string) {
+  const enProyecto = { version: VERSION_ACTUAL_DEL_TEXTO, reimpresionDe: null, ordinaria: null };
+  const emitida = emisiones[reciboId] ?? { ...enProyecto, planillas: pagaron[reciboId] ?? [] };
+  const { version, reimpresionDe, ordinaria, planillas } = emitida;
+  return { version, reimpresionDe, citas: { ordinaria, planillas } };
+}
+
 /** La hoja de un recibo: su boleta, o la constancia de liquidación con el detalle de sus prestaciones. */
 function hojaDe(recibo: ReciboImprimible, datos: DatosDelPdfDeRecibos) {
   const { politica, constancia } = datos;
@@ -47,14 +54,11 @@ function hojaDe(recibo: ReciboImprimible, datos: DatosDelPdfDeRecibos) {
   }
   const propios = constancia.computos.filter(({ reciboId }) => reciboId === recibo.id);
   const fechaDeFin = recibo.periodoDesde;
-  const emitida = constancia.emisiones[recibo.id];
-  const { version, reimpresionDe } = emitida ?? { version: VERSION_ACTUAL_DEL_TEXTO, reimpresionDe: null };
-  // Con emisión, la ordinaria citada es la congelada en el original; en proyecto se calcula al momento.
-  const ordinaria = emitida === undefined ? ordinariaQueCubre(constancia.ordinarias, fechaDeFin) : emitida.ordinaria;
+  const { version, reimpresionDe, citas } = loEmitido(constancia, recibo.id);
   const posteriores = datos.recibos.filter(
     (otro) => otro.trabajadorId === recibo.trabajadorId && otro.periodoDesde > fechaDeFin,
   );
-  const boleta = armarConstancia(recibo, { computos: propios, fechaDeFin, ordinaria, version, posteriores });
+  const boleta = armarConstancia(recibo, { computos: propios, fechaDeFin, ...citas, version, posteriores });
   const rotulos = reimpresionDe === null ? undefined : [rotuloDeReimpresion(reimpresionDe)];
   return { boleta, leyenda: leyendaDeLaVersion(version), titulo: 'CONSTANCIA DE LIQUIDACIÓN', rotulos };
 }

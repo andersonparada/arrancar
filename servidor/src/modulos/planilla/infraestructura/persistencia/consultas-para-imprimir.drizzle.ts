@@ -1,5 +1,6 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { pagos } from './pagos.tablas.js';
+import { planillasQuePagaron } from './planillas-que-pagaron.drizzle.js';
 import { pagosDeRecibos } from './pagos-de-recibos.tablas.js';
 import { esEmbargo } from '../../dominio/datos-de-descuento.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
@@ -43,6 +44,8 @@ const sinRepetir = (ids: string[]): string[] => [...new Set(ids)];
 /** Lo que los recibos aún no dicen: el código del trabajador, el nombre de su puesto y el nombre de cada concepto. */
 export class ConsultasParaImprimirDrizzle implements ConsultasParaImprimir {
   constructor(private readonly recibosDeLaPlanilla: Pick<ConsultasDeRecibos, 'listar'>) {}
+
+  readonly planillasQuePagaron = planillasQuePagaron;
 
   async recibos(planillaId: string): Promise<ReciboImprimible[]> {
     const lista = await this.recibosDeLaPlanilla.listar(planillaId);
