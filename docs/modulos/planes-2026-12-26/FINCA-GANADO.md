@@ -10,7 +10,7 @@ Leí documentos y parte del código; no corrí pruebas. **Supuesto hasta que con
 | Qué | Por qué |
 |---|---|
 | **PRECIO-VENTA** | Cada animal se vende a su precio. Ya habíamos dicho que subía a «antes» si el precio cambia en casi cada venta |
-| **GAN-LABOR** (solo pantalla). En «¿En qué se trabaja?», con Ganadería encendida, agregar **«Con los animales»**, que guarda destino «Producción», y aclarar «Para toda la finca» | Hoy las opciones son siembra, toda la finca («se reparte entre las siembras») y «No es del campo». Quien cuida reses elegiría la segunda, y su jornal **inflaría el costo de la papaya**. Con «Producción» sin siembra, el código lo lleva a «Mano de obra de producción», sin tocar siembras |
+| **GAN-LABOR: hecho (2026-12-27)** (solo pantalla). En «¿En qué se trabaja?», con Ganadería encendida, agregar **«Con los animales»**, que guarda destino «Producción», y aclarar «Para toda la finca» | Hoy las opciones son siembra, toda la finca («se reparte entre las siembras») y «No es del campo». Quien cuida reses elegiría la segunda, y su jornal **inflaría el costo de la papaya**. Con «Producción» sin siembra, el código lo lleva a «Mano de obra de producción», sin tocar siembras |
 | **Contar y cargar el hato** (sin código) | Sin la foto del primer día no hay existencia ni apertura correctas |
 | **Cuentas de ganado** (sin código) | La nomenclatura sugerida no trae ninguna. Una compra de reses caería en «Gastos generales» y bajaría la utilidad |
 | **Recorrido GAN-E-c2**, solo reses y cerdos | Ya está en marcha; lo que falle ahí se mide con la misma vara |

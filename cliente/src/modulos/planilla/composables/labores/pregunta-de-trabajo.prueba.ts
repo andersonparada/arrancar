@@ -7,6 +7,7 @@ import {
   enumerar,
   preguntaDeLaLabor,
   problemasDeLaPregunta,
+  respuestasDeTrabajo,
   SIN_PREGUNTA,
 } from './pregunta-de-trabajo';
 
@@ -62,9 +63,32 @@ describe('¿En qué se trabaja?', () => {
     expect(insigniaDeLaLabor(labor, null)).toBe('Peligrosa');
   });
 
+  it('con Ganadería ofrece «Con los animales», que guarda Producción sin enlazar, y lo reconoce al editar', () => {
+    const conGanado = preguntaDeLaLabor(ENLACES, nueva, true);
+    const animales = datosDeLabor({ ...nueva, enQue: 'animales', tipoDeLaborId: 'corte' }, conGanado);
+    const guardada = { ...nueva, id: 'l2', activo: true, formas: [], destinoDelCosto: 'produccion' } as Labor;
+
+    expect(respuestasDeTrabajo(true).map(({ valor }) => valor)).toContain('animales');
+    expect(animales.destinoDelCosto).toBe('produccion');
+    expect(animales).not.toHaveProperty('tipoDeLaborId');
+    expect(problemasDeLaPregunta({ ...nueva, enQue: 'animales' }, conGanado)).toEqual({});
+    expect(edicionDeLabor(guardada, true).enQue).toBe('animales');
+    expect(edicionDeLabor(guardada, false).enQue).toBe('no_es_del_campo');
+    const cambiada = { ...edicionDeLabor(guardada, true), enQue: 'no_es_del_campo' as const };
+    expect(problemasDeLaPregunta(cambiada, conGanado)).toHaveProperty('destinoDelCosto');
+  });
+
+  it('«Para toda la finca» avisa que no es para los animales', () => {
+    const finca = (conGanado: boolean) => respuestasDeTrabajo(conGanado).find(({ valor }) => valor === 'finca')!.ayuda;
+
+    expect(finca(true)).toContain('elija «Con los animales»');
+    expect(finca(false)).not.toContain('animales');
+  });
+
   it('no nombra el ganado sin Ganadería y enumera las fechas', () => {
+    expect(respuestasDeTrabajo(false).map(({ valor }) => valor)).toEqual(['siembra', 'finca', 'no_es_del_campo']);
     expect(destinosFueraDelCampo(false)[0]!.texto).toBe('Otra producción');
-    expect(destinosFueraDelCampo(true)[0]!.texto).toBe('Ganado u otra producción');
+    expect(destinosFueraDelCampo(true).map(({ valor }) => valor)).toEqual(['administracion', 'ventas']);
     expect(enumerar(['a', 'b', 'c'])).toBe('a, b y c');
   });
 });
