@@ -3,6 +3,10 @@ import { computoDelPeriodo } from '../../dominio/calculo/finiquito/aguinaldo-y-b
 import type { ComputoDeFiniquito } from '../../dominio/calculo/finiquito/tipos.js';
 import { avisosDeLaPrestacionAnual } from '../../dominio/calculo/prestacion-anual/avisos-de-la-prestacion.js';
 import type { ConceptoDeCalculo } from '../../dominio/calculo/entrada.js';
+import {
+  loPagadoCubreElPeriodo,
+  sePuedeCalcularElPeriodo,
+} from '../../dominio/calculo/prestacion-anual/prueba-del-periodo.js';
 import type { AvisoDeRecibo } from '../../dominio/calculo/salida.js';
 import { PlanillaFueraDeAlcance } from '../../dominio/errores-de-planilla.js';
 import { leerCifrasDeFiniquito } from '../armador-de-finiquito.js';
@@ -14,8 +18,14 @@ import type {
   LectorDeHistorialDeFiniquito,
   PoliticasDeFiniquito,
 } from '../puertos/puertos-de-finiquito.js';
-import type { RepositorioDeProvisiones, SaldoDeProvision } from '../puertos/puertos-de-provisiones.js';
+import type {
+  PoliticasContables,
+  RepositorioDeProvisiones,
+  SaldoDeProvision,
+} from '../puertos/puertos-de-provisiones.js';
 import type { CargaInicial } from '../puertos/puertos-de-saldos-iniciales.js';
+import type { Reloj } from '../../../core/compartido/aplicacion/reloj.js';
+import { cortesDelPeriodoCerrado } from '../casos-uso/planillas/reparto-de-provisiones.js';
 import { porTurnos } from '../relaciones-por-turnos.js';
 import {
   cierreDe,
@@ -33,6 +43,8 @@ export interface DependenciasDelCalculoDeLasPersonas {
   cifras: Pick<LectorDeCifras, 'parametro'>;
   faltantes: LectorDeDatosFaltantes;
   cargaInicial: CargaInicial;
+  politicasContables: Pick<PoliticasContables, 'leer'>;
+  reloj: Pick<Reloj, 'hoy'>;
 }
 
 /** Lo que del período le toca a una persona. Sin cómputo no hay de dónde calcularle. */
@@ -54,27 +66,32 @@ interface Leido {
   sinOrdinaria: Set<string>;
   sinGoce: Set<string>;
   inicioDeLaEmpresa: string | null;
+  referencia: string;
   contexto: Parameters<typeof entradaDeLaRelacion>[1]['contexto'];
 }
 
 const provisionadoDe = (saldos: readonly SaldoDeProvision[], relacionId: string): number =>
   Math.max(0, saldos.find((saldo) => saldo.relacionId === relacionId && saldo.tipo === 'bono_14')?.saldoCentavos ?? 0);
 
-function personaDelPeriodo(relacion: RelacionDePrestacion, leido: Leido, planilla: PlanillaParaLeer) {
+function computoDeLaPersona(relacion: RelacionDePrestacion, leido: Leido, inicio: string) {
   const historial = leido.historiales.get(relacion.trabajadorId)!;
   const entrada = entradaDeLaRelacion(relacion, {
     contexto: leido.contexto,
     propios: { historial, novedades: [] },
   });
-  const inicio = planilla.periodoDePrestacion!;
+  const { inicioDeLaEmpresa, referencia } = leido;
+  if (!sePuedeCalcularElPeriodo(entrada, { inicio, inicioDeLaEmpresa, referencia })) return { entrada, computo: null };
   const provisionado = provisionadoDe(leido.saldos, relacion.relacionId);
-  const computo = computoDelPeriodo({ prestacion: 'bono_14', inicio, provisionado }, entrada);
+  return { entrada, computo: computoDelPeriodo({ prestacion: 'bono_14', inicio, provisionado }, entrada) };
+}
+
+function personaDelPeriodo(relacion: RelacionDePrestacion, leido: Leido, planilla: PlanillaParaLeer) {
+  const inicio = planilla.periodoDePrestacion!;
+  const { entrada, computo } = computoDeLaPersona(relacion, leido, inicio);
   if (computo === null) return { relacion, computo, avisos: [] };
   const avisos = avisosDeLaPrestacionAnual({
     computo,
-    antiguedadDesde: relacion.antiguedadDesde,
-    inicioDeLaEmpresa: leido.inicioDeLaEmpresa,
-    ordinarioDelSaldo: entrada.saldoInicial?.ordinarioDesdeJul ?? 0,
+    loPagadoCubreElPeriodo: loPagadoCubreElPeriodo(entrada, inicio),
     ordinariaSinAprobar: leido.sinOrdinaria.has(relacion.trabajadorId),
     permisoSinGoce: leido.sinGoce.has(relacion.trabajadorId),
     fechaDePago: planilla.hasta,
@@ -104,23 +121,41 @@ export class CalculoDeLasPersonas {
     datos: { planilla: PlanillaParaLeer; lista: RelacionDePrestacion[]; catalogo: ConceptoDeCalculo[] },
   ): Promise<Leido> {
     const { planilla, lista, catalogo } = datos;
-    const { politicas, cifras, saldos, cargaInicial } = this.dependencias;
+    const { politicas, cifras, cargaInicial, reloj } = this.dependencias;
     const inicio = planilla.periodoDePrestacion!;
     const cierre = cierreDe(planilla);
     const ids = lista.map(({ trabajadorId }) => trabajadorId);
     const { fechaDeInicio } = await cargaInicial.obtener(operador);
-    const relacionIds = lista.map(({ relacionId }) => relacionId);
+    const hoy = await reloj.hoy(operador);
     return {
       historiales: await this.historiales(planilla.planillaId, lista),
-      saldos: await saldos.saldos({ relacionIds, al: cierre, cadena: true }),
+      saldos: await this.provisionado(operador, planilla, lista),
       ...(await this.loQueFalta(ids, { desde: fechaDeInicio ?? inicio, inicio, cierre })),
       inicioDeLaEmpresa: fechaDeInicio,
+      referencia: hoy > planilla.hasta ? hoy : planilla.hasta,
       contexto: {
         politica: await politicas.leer(operador),
         catalogo,
         cifras: await leerCifrasDeFiniquito(cifras, planilla.hasta),
       },
     };
+  }
+
+  /**
+   * Lo provisionado del período que queda por cargar, leído como lo lee el cargo de la planilla: los devengos hasta el
+   * cierre menos todo lo cargado hasta la fecha de pago.
+   */
+  private async provisionado(operador: Operador, planilla: PlanillaParaLeer, lista: RelacionDePrestacion[]) {
+    const { saldos, politicasContables } = this.dependencias;
+    const { registrarProvisiones } = await politicasContables.leer(operador);
+    const cierre = cierreDe(planilla);
+    return saldos.saldos({
+      relacionIds: lista.map(({ relacionId }) => relacionId),
+      al: planilla.provisionAl ?? planilla.hasta,
+      cortes: { ...cortesDelPeriodoCerrado(cierre), bono14: cierre },
+      cadena: true,
+      soloContables: registrarProvisiones,
+    });
   }
 
   /** Lo que falta se busca desde que la empresa lleva aquí su planilla: lo anterior va en el saldo inicial. */

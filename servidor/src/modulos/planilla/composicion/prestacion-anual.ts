@@ -1,3 +1,4 @@
+import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PrepararBono14 } from '../aplicacion/casos-uso/prestacion-anual/preparar-bono-14.js';
 import { CalcularPlanilla } from '../aplicacion/casos-uso/planillas/calcular-planilla.js';
 import type { DependenciasDeCalculo } from '../aplicacion/casos-uso/planillas/dependencias-de-calculo.js';
@@ -16,6 +17,8 @@ import { PoliticasDeFiniquitoEnConfiguracion } from '../infraestructura/politica
 import { lectorDeCifras } from './cifras.js';
 import { lectorDeHistorialDeFiniquito } from './historial-de-finiquito.js';
 
+const politicasContables = () => new PoliticasContablesEnConfiguracion(new VigenciasDeProvisionesDrizzle());
+
 /** Lo que corresponde de la prestación a cada persona de un grupo. */
 export function calculoDeLasPersonas(conceptos = new LectorDeConceptosDeCalculoDrizzle()) {
   return new CalculoDeLasPersonas({
@@ -27,6 +30,8 @@ export function calculoDeLasPersonas(conceptos = new LectorDeConceptosDeCalculoD
     cifras: lectorDeCifras,
     faltantes: new LectorDeDatosFaltantesDrizzle(),
     cargaInicial: new CargaInicialEnMediador(),
+    politicasContables: politicasContables(),
+    reloj: dependenciasCompartidas().reloj,
   });
 }
 
@@ -50,7 +55,7 @@ export function rutasDeLasPrestacionesAnuales(dependencias: DependenciasDeCalcul
       calculo: calculoDeLasPersonas(),
       nombres: lectorDeHistorialDeFiniquito(),
       politicas: new PoliticasDeFiniquitoEnConfiguracion(),
-      politicasContables: new PoliticasContablesEnConfiguracion(new VigenciasDeProvisionesDrizzle()),
+      politicasContables: politicasContables(),
     }),
   });
 }

@@ -11,9 +11,7 @@ const computo = (cambios: Partial<ComputoDeFiniquito> = {}) =>
 
 const hechos = (cambios: Partial<HechosDeLaPersona> = {}): HechosDeLaPersona => ({
   computo: computo(),
-  antiguedadDesde: '2020-01-01',
-  inicioDeLaEmpresa: '2027-01-01',
-  ordinarioDelSaldo: 2_000_000,
+  loPagadoCubreElPeriodo: true,
   ordinariaSinAprobar: false,
   permisoSinGoce: false,
   fechaDePago: '2027-07-09',
@@ -28,13 +26,15 @@ describe('avisos de la planilla de Bono 14', () => {
     expect(codigos()).toEqual([]);
   });
 
-  it('pide el ordinario del saldo a quien promedia y no lo tiene', () => {
-    expect(codigos({ ordinarioDelSaldo: 0 })).toEqual(['falta_ordinario_del_saldo', 'calculado_con_datos_disponibles']);
+  it('avisa a quien promedia y le falta lo pagado desde el comienzo del período', () => {
+    expect(codigos({ loPagadoCubreElPeriodo: false })).toEqual([
+      'falta_ordinario_del_saldo',
+      'calculado_con_datos_disponibles',
+    ]);
   });
 
-  it('con el salario vigente o sin nada antes de la empresa no hace falta el saldo', () => {
-    expect(codigos({ ordinarioDelSaldo: 0, computo: computo({ metodo: 'salario_vigente' }) })).toEqual([]);
-    expect(codigos({ ordinarioDelSaldo: 0, antiguedadDesde: '2027-02-01' })).toEqual([]);
+  it('con el salario vigente no importa lo pagado', () => {
+    expect(codigos({ loPagadoCubreElPeriodo: false, computo: computo({ metodo: 'salario_vigente' }) })).toEqual([]);
   });
 
   it('una ordinaria sin aprobar y los días suspendidos sin declarar son datos incompletos', () => {

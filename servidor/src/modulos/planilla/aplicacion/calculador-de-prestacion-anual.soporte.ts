@@ -4,6 +4,7 @@ import { CalculadorDePrestacionAnual } from './calculador-de-prestacion-anual.js
 import { CalculoDeLasPersonas } from './prestacion-anual/calculo-de-las-personas.js';
 import type { RelacionDePrestacion } from './prestacion-anual/puertos.js';
 import type { PlanillaParaLeer } from './puertos/puertos-de-calculo.js';
+import type { ConsultaDeSaldos, SaldoDeProvision } from './puertos/puertos-de-provisiones.js';
 import type { HistorialDeLaPersona } from './puertos/puertos-de-finiquito.js';
 
 export const OPERADOR = { empresaId: 'empresa', cuentaId: 'cuenta', usuarioId: 'usuario' } as unknown as Operador;
@@ -79,14 +80,26 @@ const historialDe = ({ historial }: PersonaDeLaPrueba): HistorialDeLaPersona => 
 /** La empresa y las lecturas de una planilla de Bono 14, en memoria. */
 export function calculadorDePrueba(
   personas: readonly PersonaDeLaPrueba[],
-  opciones: { sinOrdinaria?: string[]; inicio?: string } = {},
+  opciones: {
+    sinOrdinaria?: string[];
+    inicio?: string;
+    hoy?: string;
+    saldos?: SaldoDeProvision[];
+    consultas?: ConsultaDeSaldos[];
+  } = {},
 ) {
   const relaciones = personas.map(relacionDe);
+  const reloj = { hoy: async () => opciones.hoy ?? '2027-07-09' } as never;
   const cifras = { parametro: async (clave: string) => ({ valor: CIFRAS[clave]! }) };
   const calculo = new CalculoDeLasPersonas({
     relaciones: { leer: async () => relaciones, contarTodas: async () => relaciones.length },
     historial: { historial: async () => new Map(personas.map((p) => [p.id, historialDe(p)])) },
-    saldos: { saldos: async () => [] },
+    saldos: {
+      saldos: async (consulta) => {
+        opciones.consultas?.push(consulta);
+        return opciones.saldos ?? [];
+      },
+    },
     conceptos: { todos: async () => [BONO_14] },
     politicas: {
       leer: async () => ({
@@ -105,6 +118,8 @@ export function calculadorDePrueba(
       conPermisoSinGoce: async () => new Set<string>(),
     },
     cargaInicial: { obtener: async () => ({ fechaDeInicio: opciones.inicio ?? null }) as never },
+    politicasContables: { leer: async () => ({ registrarProvisiones: true }) as never },
+    reloj,
   });
   return new CalculadorDePrestacionAnual({
     calculo,
@@ -112,6 +127,6 @@ export function calculadorDePrueba(
     datosPatronales: { obtener: async () => null },
     descuentos: { armar: async () => new Map() },
     politicasDeDescuentos: { alTerminarLaRelacion: async () => ({}), leer: async () => ({}) } as never,
-    reloj: { hoy: async () => '2027-07-09' } as never,
+    reloj,
   });
 }

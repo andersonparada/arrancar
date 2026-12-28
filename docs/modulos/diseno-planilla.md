@@ -17961,6 +17961,12 @@ Pendientes:
 - Datos incompletos (ordinario del saldo en blanco, ordinaria sin aprobar, suspensiones sin declarar): la persona entra
   con lo comprobado y aprobar pide un solo motivo, que queda en la auditoría con la lista.
 - Al aprobar se compara, como en PL-20b, solo lo ya pagado, no lo calculado.
+- No se prepara, calcula ni aprueba con el período abierto (`periodo_de_prestacion_abierto`).
+- Un período anterior al último cerrado, o cerrado antes del inicio de la empresa, solo se calcula a quien tenga recibos
+  de ese período o un saldo inicial que lo declare; si no, sale «sin datos».
+- A quien promedia se le avisa que falta salario si los recibos no empiezan con el período (o con su antigüedad, o el día
+  siguiente al corte del saldo con ordinario), haya o no fecha de inicio de la empresa.
+- Lo provisionado se lee como el cargo: devengos hasta el cierre menos lo cargado hasta la fecha de pago.
 - La partida carga primero la provisión y el resto va al gasto; la glosa dice «Bono 14, julio 2026 a junio 2027».
   Lo que sobre de la provisión no se libera (PL-20d). `DatosDelPagoDeIsrEnElEvento` pasó a
   `planilla-retenciones.contratos.ts` por el tope de líneas.

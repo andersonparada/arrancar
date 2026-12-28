@@ -22,6 +22,18 @@ const entorno = usarEntornoApi();
 let contabilidad: ContabilidadDePlanilla;
 let planillaId: string;
 
+interface Provision {
+  calculado: string;
+  yaPagado: string;
+  provisionado: string;
+  diferencia: string;
+}
+
+const provisionDelResumen = async (): Promise<Provision> => (await resumenDelBono(contabilidad)).grupos[0].personas[0];
+
+/** Lo que faltaba de provisión antes de pagar: pagar no lo cambia. */
+let antesDePagar: Provision;
+
 beforeAll(async () => {
   contabilidad = await preparar(entorno, { nombre: 'Bono', usuario: 'bonocatorce', fuente: 'Acuerdo bono 14' });
   await ordinaria(contabilidad, 1);
@@ -34,6 +46,12 @@ describe('antes de preparar', () => {
     expect(resumen).toMatchObject({ periodo: PERIODO_DEL_BONO, hasta: '2026-06-30', estimado: false });
     expect(resumen.grupos[0].planillas).toEqual([]);
     expect(resumen.grupos[0].personas[0]).toMatchObject({ estado: 'por_pagar', aPagar: expect.any(String) });
+  });
+
+  it('un período que todavía no cierra no se prepara', async () => {
+    const respuesta = await contabilidad.cuenta.propietario.post(RUTA_DEL_BONO, { periodo: '2099-07-01' });
+
+    expect(respuesta.cuerpo.error.codigo).toBe('periodo_de_prestacion_abierto');
   });
 
   it('un período que no empieza el 1 de julio o un pago antes del 1 de julio no se admiten', async () => {
@@ -90,6 +108,7 @@ describe('preparar', () => {
 describe('aprobar', () => {
   it('con datos incompletos pide un motivo y lo deja en la auditoría', async () => {
     const revision = await contabilidad.cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${planillaId}/revision`);
+    antesDePagar = await provisionDelResumen();
     const sinMotivo = await aprobarBono(contabilidad, planillaId);
     const conMotivo = await aprobarBono(contabilidad, planillaId, { motivoDatosIncompletos: MOTIVO_DE_DATOS });
 
@@ -101,6 +120,14 @@ describe('aprobar', () => {
       [planillaId],
     );
     expect(entrada?.anterior.motivo).toBe(MOTIVO_DE_DATOS);
+  });
+
+  it('lo cargado a la provisión se resta: la diferencia no cambia al pagar', async () => {
+    const despues = await provisionDelResumen();
+
+    expect(Number(antesDePagar.provisionado)).toBeGreaterThan(1);
+    expect(Number(despues.provisionado)).toBeCloseTo(Number(antesDePagar.provisionado) - 1, 2);
+    expect(despues.diferencia).toBe(antesDePagar.diferencia);
   });
 
   it('aunque el recibo diga que cotiza, no entra en la declaración del IGSS de julio', async () => {
@@ -136,7 +163,14 @@ describe('aprobar', () => {
     expect(Number(primero!.neto)).toBe(1);
     expect(Number(segundo!.neto) + 1).toBeCloseTo(Number(resumen.grupos[0].personas[0].calculado), 2);
     const motivos = { motivoDatosIncompletos: MOTIVO_DE_DATOS };
+    const [computo] = await comoPropietario<{ provisionado: string }>(
+      `select c.provisionado::text from planilla.computos_de_finiquito c
+         join planilla.recibos r on r.id = c.recibo_id where r.planilla_id = $1`,
+      [complemento],
+    );
+    expect(Number(computo?.provisionado)).toBeCloseTo(Number(antesDePagar.provisionado) - 1, 2);
     expect((await aprobarBono(contabilidad, complemento, motivos)).estado).toBe(200);
+    expect(await provisionDelResumen()).toMatchObject({ provisionado: '0.00', diferencia: '0.00' });
     expect((await anular(contabilidad, complemento)).estado).toBe(200);
     const [repetido] = (await prepararBono(contabilidad)) as [string];
     expect(repetido).not.toBe(complemento);

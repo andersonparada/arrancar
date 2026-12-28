@@ -1,7 +1,7 @@
 import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import { exigirPeriodoDeBono14, fechaDePagoDelBono14 } from '../../../dominio/bono-14.js';
+import { exigirPeriodoCerrado, exigirPeriodoDeBono14, fechaDePagoDelBono14 } from '../../../dominio/bono-14.js';
 import { PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../../../dominio/errores-de-planilla.js';
 import type { GrupoDePago } from '../../../dominio/grupo-de-pago.js';
 import { Planilla } from '../../../dominio/planilla.js';
@@ -47,7 +47,7 @@ export class PrepararBono14 {
 
   /**
    * @throws AccesoDenegado o MontosSinPermiso si no puede calcular.
-   * @throws PeriodoDeBono14Invalido o PlanillaInvalida (p. ej. una fecha de pago antes del 1 de julio).
+   * @throws PeriodoDeBono14Invalido, PeriodoDePrestacionAbierto o PlanillaInvalida (p. ej. una fecha de pago antes del 1 de julio).
    * @throws PlanillaSinRecibos si a nadie le falta nada, o PlanillaFueraDeAlcance si no ve a nadie completo.
    */
   ejecutar(operador: Operador, solicitud: SolicitudDePreparacion, vista: VistaDelQuePrepara) {
@@ -57,7 +57,9 @@ export class PrepararBono14 {
     const { unidadDeTrabajo, reloj, deLaPrestacion } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async (): Promise<PreparacionDeBono14Dto> => {
       const { periodo } = solicitud;
-      const fechaDePago = solicitud.fechaDePago ?? fechaDePagoDelBono14(periodo, await reloj.hoy(operador));
+      const hoy = await reloj.hoy(operador);
+      exigirPeriodoCerrado(periodo, hoy);
+      const fechaDePago = solicitud.fechaDePago ?? fechaDePagoDelBono14(periodo, hoy);
       const resultado: PreparacionDeBono14Dto = { planillas: [], gruposFueraDeAlcance: [] };
       for (const grupo of await deLaPrestacion.grupos()) {
         await this.delGrupo(operador, { grupo, pedido: { periodo, fechaDePago, vista }, resultado });

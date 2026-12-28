@@ -19,9 +19,9 @@ export class ConsultasDePrestacionAnualDrizzle implements ConsultasDePrestacionA
   }
 
   planillas(tipo: TipoDePlanilla, periodo: string): Promise<PlanillaDeLaPrestacion[]> {
-    const { id, numero, anio, grupoDePagoId, estado } = planillas;
+    const { id, numero, anio, grupoDePagoId, estado, fechaDePago } = planillas;
     return transaccionEnCurso()
-      .select({ id, numero, anio, grupoDePagoId, estado })
+      .select({ id, numero, anio, grupoDePagoId, estado, fechaDePago })
       .from(planillas)
       .where(and(eq(planillas.tipo, tipo), eq(planillas.periodoDePrestacion, periodo), ne(estado, 'anulada')))
       .orderBy(asc(numero));

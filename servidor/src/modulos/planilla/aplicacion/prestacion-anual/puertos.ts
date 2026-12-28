@@ -39,6 +39,7 @@ export interface PlanillaDeLaPrestacion {
   anio: number;
   grupoDePagoId: string;
   estado: EstadoDePlanilla;
+  fechaDePago: string;
 }
 
 /** Lo que el resumen de una prestación lee además de las personas. */

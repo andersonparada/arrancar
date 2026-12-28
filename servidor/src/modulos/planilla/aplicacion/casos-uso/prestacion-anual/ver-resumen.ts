@@ -109,7 +109,8 @@ export class VerResumenDeBono14 {
     const resultado: GrupoDelResumenDto[] = [];
     for (const { id, nombre } of await consultas.grupos()) {
       const suyas = planillas.filter(({ grupoDePagoId }) => grupoDePagoId === id);
-      const leido = await this.grupo(operador, { ...datos, grupoDePagoId: id });
+      const provisionAl = [datos.fechaDePago, ...suyas.map((planilla) => planilla.fechaDePago)].sort().at(-1)!;
+      const leido = await this.grupo(operador, { ...datos, grupoDePagoId: id, provisionAl });
       if (leido.fueraDeAlcance || leido.personas.length > 0 || suyas.length > 0) {
         resultado.push({ grupoDePagoId: id, nombre, planillas: suyas, ...leido });
       }
@@ -124,6 +125,7 @@ export class VerResumenDeBono14 {
       periodo: string;
       fechaDePago: string;
       hoy: string;
+      provisionAl: string;
       vista: { verMontos: boolean; provisiones: boolean };
     },
   ): Promise<Pick<GrupoDelResumenDto, 'personas' | 'fueraDeAlcance'>> {
@@ -158,6 +160,7 @@ const planillaPorLeer = (datos: {
   periodo: string;
   fechaDePago: string;
   hoy: string;
+  provisionAl: string;
 }): PlanillaParaLeer => ({
   planillaId: SIN_PLANILLA,
   grupoDePagoId: datos.grupoDePagoId,
@@ -166,4 +169,5 @@ const planillaPorLeer = (datos: {
   desde: datos.fechaDePago,
   hasta: datos.fechaDePago,
   corte: datos.hoy,
+  provisionAl: datos.provisionAl,
 });

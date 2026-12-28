@@ -28,6 +28,8 @@ export interface PlanillaParaLeer {
   periodoDePrestacion?: string | null;
   /** Solo en el resumen de una prestación con el período abierto: hasta qué día se cuenta. */
   corte?: string;
+  /** Solo en ese resumen: hasta qué día se miran los cargos a la provisión, si pasa de la fecha de pago. */
+  provisionAl?: string;
   desde: string;
   hasta: string;
 }

@@ -4,7 +4,7 @@ import type { AvisoDeRecibo } from '../salida.js';
 /** Los avisos que dicen que a la cifra le puede faltar algo: aprobar pide un motivo por la planilla (PL-20c). */
 export const AVISOS_DE_DATOS_INCOMPLETOS = {
   falta_ordinario_del_saldo:
-    'Falta lo que se le pagó de salario antes de que la empresa llevara aquí su planilla (saldo inicial)',
+    'Falta lo que se le pagó de salario desde el comienzo del período: no hay recibos aquí ni saldo inicial que lo diga',
   ordinaria_sin_aprobar: 'Le falta una planilla ordinaria aprobada de parte del período',
   dias_suspendidos_sin_declarar: 'Nadie ha declarado sus días suspendidos del período',
 } as const;
@@ -15,22 +15,16 @@ export const esAvisoDeDatosIncompletos = ({ codigo }: Pick<AvisoDeRecibo, 'codig
 /** Lo que de una persona decide qué se le avisa. */
 export interface HechosDeLaPersona {
   computo: ComputoDeFiniquito;
-  antiguedadDesde: string;
-  /** El día desde el que la empresa lleva aquí su planilla; `null` si no se ha dicho. */
-  inicioDeLaEmpresa: string | null;
-  /** Lo ordinario desde julio que declara su saldo inicial, en centavos. */
-  ordinarioDelSaldo: number;
+  /** Los recibos (y el saldo inicial) cubren el período desde su comienzo o desde la antigüedad. */
+  loPagadoCubreElPeriodo: boolean;
   ordinariaSinAprobar: boolean;
   permisoSinGoce: boolean;
   fechaDePago: string;
 }
 
-/** ¿La base sale de lo pagado y parte de eso es anterior a lo que hay en el sistema? */
-function faltaElOrdinarioDelSaldo(hechos: HechosDeLaPersona): boolean {
-  const { computo, antiguedadDesde, inicioDeLaEmpresa, ordinarioDelSaldo } = hechos;
-  if (computo.metodo === 'salario_vigente' || ordinarioDelSaldo > 0 || inicioDeLaEmpresa === null) return false;
-  return inicioDeLaEmpresa > computo.periodoDePrestacion! && antiguedadDesde < inicioDeLaEmpresa;
-}
+/** ¿La base sale de lo pagado y le falta una parte del comienzo del período? */
+const faltaElOrdinarioDelSaldo = ({ computo, loPagadoCubreElPeriodo }: HechosDeLaPersona): boolean =>
+  computo.metodo !== 'salario_vigente' && !loPagadoCubreElPeriodo;
 
 /** El último día que manda la ley para pagar el Bono 14 del período (Decreto 42-92, art. 3). */
 const plazoDelBono14 = (periodo: string): string => `${Number(periodo.slice(0, 4)) + 1}-07-15`;

@@ -3,6 +3,7 @@ import type { Reloj } from '../../core/compartido/aplicacion/reloj.js';
 import type { RecalculoDeDependientes } from '../dominio/ajuste-de-linea.js';
 import type { ConceptoDeCalculo } from '../dominio/calculo/entrada.js';
 import { ConceptoDeSistemaFaltante } from '../dominio/calculo/errores-de-calculo.js';
+import { exigirPeriodoCerrado } from '../dominio/bono-14.js';
 import { lineaDeComputo } from '../dominio/calculo/finiquito/recibo-de-finiquito.js';
 import type { DatosDeDescuentosDelFiniquito } from '../dominio/calculo/finiquito/tipos-de-descuentos.js';
 import { reciboDePrestacionAnual } from '../dominio/calculo/prestacion-anual/recibo-de-prestacion-anual.js';
@@ -60,8 +61,11 @@ function reciboDe(persona: PersonaDePrestacion, comun: Comun): ReciboDeLaPersona
 export class CalculadorDePrestacionAnual {
   constructor(private readonly dependencias: DependenciasDelCalculadorDePrestacion) {}
 
-  /** @throws PlanillaFueraDeAlcance, o PlanillaSinRecibos si a nadie del grupo le falta nada. */
+  /**
+   * @throws PeriodoDePrestacionAbierto, PlanillaFueraDeAlcance, o PlanillaSinRecibos si a nadie del grupo le falta nada.
+   */
   async calcular(operador: Operador, planilla: PlanillaParaLeer): Promise<Calculados> {
+    exigirPeriodoCerrado(planilla.periodoDePrestacion!, await this.dependencias.reloj.hoy(operador));
     const { personas, catalogo } = await this.dependencias.calculo.de(operador, planilla);
     const conPago = personas.filter((persona) => porQueNoSePaga(persona) === null);
     if (conPago.length === 0) throw new PlanillaSinRecibos();

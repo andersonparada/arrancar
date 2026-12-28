@@ -1,5 +1,6 @@
 /** Los casos del dictamen laboral de PL-20, por el recorrido de la planilla de Bono 14 (PL-20c). */
 import { describe, expect, it } from 'vitest';
+import { PeriodoDePrestacionAbierto } from '../dominio/bono-14.js';
 import { PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
 import {
   recibo,
@@ -145,5 +146,70 @@ describe('planilla de Bono 14: el recibo', () => {
     await expect(
       calcular([{ id: 'sin-datos', relacion: { salarioBase: null, tipoDePago: 'destajo' } }]),
     ).rejects.toThrow(PlanillaSinRecibos);
+  });
+});
+
+const avisosDe = async (persona: PersonaDeLaPrueba, opciones?: Parameters<typeof calculadorDePrueba>[1]) =>
+  (await calcular([persona], opciones)).recibos[0]!.recibo.avisos.map(({ codigo }) => codigo);
+
+describe('planilla de Bono 14: lo que le falta al comienzo del período', () => {
+  const DE_MEDIO_PERIODO: PersonaDeLaPrueba = {
+    id: 'jornalero',
+    relacion: ANTIGUA,
+    historial: { recibos: semanas('2027-01-04', 26, SEMANA_DE_JORNAL) },
+  };
+
+  it('avisa sin fecha de inicio de la empresa y con una anterior al período', async () => {
+    for (const inicio of [undefined, '2025-01-01']) {
+      expect(await avisosDe(DE_MEDIO_PERIODO, { ...(inicio && { inicio }) })).toContain('falta_ordinario_del_saldo');
+    }
+  });
+
+  it('no avisa si los recibos empiezan con su antigüedad', async () => {
+    expect(await avisosDe(DE_TEMPORADA)).toEqual([]);
+  });
+});
+
+describe('planilla de Bono 14: períodos viejos y abiertos', () => {
+  const FIJA: PersonaDeLaPrueba = { id: 'fija', relacion: { ...ANTIGUA, ...sueldo(460_000) } };
+  const delPeriodo = (periodo: string, pago: string) => ({
+    ...PLANILLA,
+    periodoDePrestacion: periodo,
+    desde: pago,
+    hasta: pago,
+  });
+
+  it('no calcula un período cerrado antes del inicio de la empresa sin saldo que lo declare', async () => {
+    for (const periodo of ['2024-07-01', '2025-07-01']) {
+      const calculador = calculadorDePrueba([FIJA], { inicio: '2027-01-01', hoy: '2027-02-15' });
+      await expect(calculador.calcular(OPERADOR, delPeriodo(periodo, '2027-02-15'))).rejects.toThrow(
+        PlanillaSinRecibos,
+      );
+    }
+  });
+
+  it('sin fecha de inicio tampoco calcula uno anterior al último cerrado sin recibos de él', async () => {
+    const calculador = calculadorDePrueba([FIJA]);
+    await expect(calculador.calcular(OPERADOR, delPeriodo('2024-07-01', '2025-07-09'))).rejects.toThrow(
+      PlanillaSinRecibos,
+    );
+  });
+
+  it('con el período abierto no calcula', async () => {
+    for (const hoy of ['2027-02-15', '2027-06-30']) {
+      await expect(calcular([DE_TEMPORADA], { hoy })).rejects.toThrow(PeriodoDePrestacionAbierto);
+    }
+  });
+});
+
+describe('planilla de Bono 14: lo provisionado', () => {
+  it('se lee como el cargo: devengos al cierre y cargos hasta la fecha de pago', async () => {
+    const consultas: NonNullable<Parameters<typeof calculadorDePrueba>[1]>['consultas'] = [];
+    const saldos = [{ relacionId: 'relacion-jornalero', tipo: 'bono_14' as const, saldoCentavos: 187_334 }];
+
+    const { recibos } = await calcular([DE_TEMPORADA], { consultas, saldos: saldos as never });
+
+    expect(consultas![0]).toMatchObject({ al: '2027-07-09', cortes: { bono14: '2027-06-30' }, soloContables: true });
+    expect(recibos[0]!.computos![0]!.provisionado).toBe(187_334);
   });
 });

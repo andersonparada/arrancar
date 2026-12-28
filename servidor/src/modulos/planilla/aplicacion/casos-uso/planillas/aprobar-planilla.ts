@@ -24,6 +24,7 @@ import { exigirOriginalVigente, planillaParaModificar, RECURSO_DE_PLANILLAS } fr
 import { intervencionesDeCambios } from './intervenciones-de-cambios.js';
 import { cerrarLosDescuentos, exigirDescuentosAlDia, exigirDescuentosDentroDelSaldo } from './cierre-de-descuentos.js';
 import { ArmadorDelEventoDeLaPlanilla } from './datos-del-evento.js';
+import { exigirPrestacionCerrada } from './ajuste-de-prestacion.js';
 import { exigirDiasAlDia } from './dias-al-aprobar.js';
 import { exigirJornadasRepartidas } from './jornadas-al-aprobar.js';
 import { exigirLaRevision } from './revision-al-aprobar.js';
@@ -106,6 +107,7 @@ export class AprobarPlanilla {
    */
   private async exigirAprobable(operador: Operador, planilla: Planilla, vista: VistaDeMontos): Promise<void> {
     planilla.exigirCalculada();
+    await exigirPrestacionCerrada(this.dependencias, operador, planilla.instantanea());
     await this.dependencias.loPagado.bloquearPersonas(planilla.id.valor);
     await exigirOriginalVigente(this.dependencias.planillas, planilla.instantanea());
     await exigirMesDeIgssAbierto(this.dependencias.aprobacion, planilla.instantanea());

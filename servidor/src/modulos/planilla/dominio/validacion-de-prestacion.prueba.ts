@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { exigirPeriodoCerrado, PeriodoDePrestacionAbierto } from './bono-14.js';
 import { esDePrestacionAnual, pagaDias, type DatosDePlanilla } from './datos-de-planilla.js';
 import { PlanillaInvalida } from './errores-de-planilla.js';
 import { validarDatosDePlanilla } from './validacion-de-planilla.js';
@@ -45,5 +46,14 @@ describe('planilla de Bono 14: sus datos', () => {
     expect(esDePrestacionAnual('bono_14')).toBe(true);
     expect(['ordinaria', 'complementaria'].every((tipo) => pagaDias(tipo as never))).toBe(true);
     expect(['bono_14', 'finiquito', 'vacaciones'].some((tipo) => pagaDias(tipo as never))).toBe(false);
+  });
+});
+
+describe('planilla de Bono 14: el período cerrado', () => {
+  it('se prepara desde el 1 de julio; antes, ni el último día del período', () => {
+    expect(() => exigirPeriodoCerrado('2026-07-01', '2027-07-01')).not.toThrow();
+    for (const hoy of ['2027-02-15', '2027-06-30']) {
+      expect(() => exigirPeriodoCerrado('2026-07-01', hoy)).toThrow(PeriodoDePrestacionAbierto);
+    }
   });
 });
