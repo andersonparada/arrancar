@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import type { NovedadDeCalculo } from '../../dominio/calculo/entrada.js';
@@ -16,7 +16,7 @@ const SIN_GOCES = sql`${novedades.motivoDeAusencia} is distinct from 'vacaciones
 export interface NovedadesDeLaPersona {
   delPeriodo: NovedadDeCalculo[];
   previas: NovedadDeCalculo[];
-  /** Las del período que otra planilla ya tomó (solo en una complementaria): completan el séptimo y el promedio del asueto. */
+  /** Las que otra planilla ya tomó: las del período (solo en una complementaria) y las incapacidades posteriores. */
   yaTomadas: NovedadDeCalculo[];
   /** Las de clase `monto` que entran en la planilla, con quien las registró (S1). */
   deMonto: { id: string; registradaPor: string | null }[];
@@ -79,9 +79,19 @@ async function previasDe(planilla: PlanillaParaLeer, trabajadorIds: string[]): P
     );
 }
 
-/** Las novedades vigentes de las personas en el período que otra planilla aprobada o pagada ya tomó (como lo ya pagado, que solo cuenta esas). */
+/**
+ * Las novedades vigentes de las personas que otra planilla aprobada o pagada ya tomó (como lo ya pagado, que solo cuenta
+ * esas): en la complementaria, las del período; en todas, las incapacidades posteriores, para no pagar de nuevo el primer
+ * día de una que se anotó tarde en su comienzo.
+ */
 async function yaTomadasDe(planilla: PlanillaParaLeer, trabajadorIds: string[]): Promise<Fila[]> {
-  if (planilla.tipo !== 'complementaria' || trabajadorIds.length === 0) return [];
+  if (trabajadorIds.length === 0) return [];
+  const delPeriodo = and(gte(novedades.fecha, planilla.desde), lte(novedades.fecha, planilla.hasta));
+  const posteriores = and(
+    eq(novedades.motivoDeAusencia, 'suspension_igss'),
+    gt(novedades.fecha, planilla.hasta),
+    lte(novedades.fecha, sumarDias(planilla.hasta, DIAS_PREVIOS_DE_SUSPENSION)),
+  );
   const filas = await transaccionEnCurso()
     .select({ novedad: novedades })
     .from(novedades)
@@ -91,8 +101,7 @@ async function yaTomadasDe(planilla: PlanillaParaLeer, trabajadorIds: string[]):
         eq(novedades.estado, 'vigente'),
         SIN_GOCES,
         inArray(novedades.trabajadorId, trabajadorIds),
-        gte(novedades.fecha, planilla.desde),
-        lte(novedades.fecha, planilla.hasta),
+        planilla.tipo === 'complementaria' ? or(delPeriodo, posteriores) : posteriores,
         ne(novedades.planillaId, planilla.planillaId),
         inArray(planillas.estado, ['aprobada', 'pagada']),
       ),

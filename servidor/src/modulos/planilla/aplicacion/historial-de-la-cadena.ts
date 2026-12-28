@@ -35,6 +35,7 @@ export function historialDeLaCadena(historial: HistorialDeLaPersona, relacion: R
     pagos: historial.pagos.filter(dentro),
     goces: historial.goces.filter(dentro),
     anotaciones: historial.anotaciones,
+    asuetos: historial.asuetos,
     provisionado:
       historial.provisionado ??
       provisionadoDeLaCadena({

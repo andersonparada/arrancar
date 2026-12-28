@@ -11,6 +11,7 @@ const DIVISOR_DEL_SEPTIMO = 6;
 export const reglaDeSuspension = (entrada: EntradaDeFiniquito): ReglaDeSuspension => ({
   divisorDelSeptimo: entrada.configuracion.divisorDelSeptimo ?? DIVISOR_DEL_SEPTIMO,
   conSueldo: (fecha) => conSueldoEn(entrada, fecha),
+  asuetos: new Set(entrada.asuetos),
 });
 
 /** Las fechas suspendidas sin pago de la persona: las mismas que cuenta S. */

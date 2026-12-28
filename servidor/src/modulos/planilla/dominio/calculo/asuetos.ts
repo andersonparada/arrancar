@@ -65,6 +65,10 @@ function avisoDeSuspendido(fecha: string, contexto: ContextoDeCalculo, resultado
 const fechaSiEstabaSuspendido = (fecha: string, contexto: ContextoDeCalculo): string | null =>
   asuetoEnSuspension(fecha, contexto) === 'se_paga' ? fecha : null;
 
+/** Es de los primeros días de una incapacidad: la regla es de enfermedad y quien calcula tiene que confirmarlo. */
+const avisosDeLaIncapacidad = (fecha: string | null): AvisoDeRecibo[] =>
+  fecha === null ? [] : [{ codigo: 'asueto_en_incapacidad_pagado', detalle: fecha }];
+
 /**
  * Una línea de asueto pagado por cada asueto del período (calendario de ley y fiesta de la localidad) dentro de la
  * relación, con el promedio de la semana anterior y nunca bajo el mínimo de su fecha; la mitad si es medio día (D22-6). A
@@ -90,6 +94,7 @@ export function calcularAsuetos(contexto: ContextoDeCalculo, devengado: Devengad
     if (!(nada && yaHabiaPago)) resultado.avisos.push(...avisosDelAsueto(asueto, valor, contexto));
     if (nada) continue;
     const fecha = fechaSiEstabaSuspendido(asueto.fecha, contexto);
+    resultado.avisos.push(...avisosDeLaIncapacidad(fecha));
     resultado.lineas.push(lineaDelAsueto(valor, { monto, semanaDesde, fecha }, contexto));
     if (tramo.condicion.tipoDePago !== 'sueldo' && !yaHabiaPago) sumarDiasAlTramo(resultado, tramo, valor.parte);
   }

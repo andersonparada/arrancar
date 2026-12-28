@@ -115,6 +115,8 @@ export interface HistorialDeLaPersona {
   goces: (GoceDeVacaciones & { relacionId?: string })[];
   /** Las suspensiones y los días pagados anotados de toda la persona. */
   anotaciones?: AnotacionDeFiniquito[];
+  /** Los asuetos de los años en que tuvo incapacidades: entre dos días de una, no la cortan. */
+  asuetos?: string[];
   /** Las provisiones y lo que las cancela, de toda la persona; el armador las recorta a la cadena de antigüedad. */
   provisiones: (LineaDeProvision & { relacionId?: string })[];
   /**

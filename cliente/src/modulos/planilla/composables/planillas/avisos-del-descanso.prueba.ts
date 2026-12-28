@@ -29,4 +29,15 @@ describe('avisos del día de descanso y del asueto', () => {
     );
     expect(gravedadDeAviso('septimo_de_grupo_con_otra_semana')).toBe('revisar');
   });
+
+  it('el primer día de incapacidad pide revisar maternidad y accidente', () => {
+    const texto = textoDeAvisoDeRecibo('primer_dia_de_incapacidad', { detalle: '2027-03-01' });
+
+    expect(texto).toContain('maternidad');
+    expect(texto).toContain('accidente');
+    expect(texto).toContain('Q0.00');
+    expect(gravedadDeAviso('primer_dia_de_incapacidad')).toBe('revisar');
+    expect(gravedadDeAviso('asueto_en_incapacidad_pagado')).toBe('revisar');
+    expect(textoDeAvisoDeRecibo('primer_dia_ya_pagado', { detalle: '2027-03-01' })).toContain('01/03/2027');
+  });
 });

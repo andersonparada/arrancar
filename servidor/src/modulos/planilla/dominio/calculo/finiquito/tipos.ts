@@ -169,6 +169,8 @@ export interface EntradaDeFiniquito {
   cadena?: readonly RelacionEnCadena[];
   /** Las suspensiones y los días pagados anotados, para corregir el promedio. */
   anotaciones?: readonly AnotacionDeFiniquito[];
+  /** Las fechas de asueto de la persona alrededor de sus incapacidades. */
+  asuetos?: readonly string[];
   salarioPactado?: SalarioPactado | null;
   historial: readonly ReciboHistorico[];
   pagos: readonly PagoDePrestacion[];

@@ -29,6 +29,25 @@ describe('días suspendidos (S)', () => {
   });
 });
 
+describe('la incapacidad anotada de lunes a sábado (SUSP-1)', () => {
+  const delIgss = (fecha: string, cantidad: string) => ({ ...suspendido(fecha, cantidad), igss: true });
+
+  it('a sueldo fijo, solo el primer lunes va fuera: el de la segunda semana se rebajó', () => {
+    const anotaciones = [delIgss('2027-03-01', '6'), delIgss('2027-03-08', '6')];
+
+    expect(diasSuspendidos(anotaciones, { ...MARZO, conSueldo: () => true })).toBe(11);
+  });
+
+  it('el asueto sin anotar en medio cuenta como suspendido y no abre otra incapacidad', () => {
+    const anotaciones = [delIgss('2027-03-01', '2'), delIgss('2027-03-04', '1')];
+    const asuetos = new Set(['2027-03-03']);
+
+    expect(diasSuspendidos(anotaciones, { ...MARZO, asuetos })).toBe(5);
+    expect(diasSuspendidos(anotaciones, MARZO)).toBe(4);
+    expect(diasSuspendidos(anotaciones, { ...MARZO, asuetos, conSueldo: () => true })).toBe(2);
+  });
+});
+
 describe('tiempo laborado de una cadena (D)', () => {
   it('no cuenta el hueco entre dos temporadas; lo anterior a la primera relación sí', () => {
     const cadena = [

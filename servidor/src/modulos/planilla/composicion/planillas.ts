@@ -49,7 +49,6 @@ import { LectorDeAcumuladosDrizzle } from '../infraestructura/persistencia/lecto
 import { LectorDeOrdinarioDeLaVentanaDrizzle } from '../infraestructura/persistencia/lector-de-ordinario-de-la-ventana.drizzle.js';
 import { LectorDeDescuentosDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-descuentos-de-calculo.drizzle.js';
 import { LectorDeConceptosDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-conceptos-de-calculo.drizzle.js';
-import { LectorDeHistorialDeFiniquitoDrizzle } from '../infraestructura/persistencia/lector-de-historial-de-finiquito.drizzle.js';
 import { LectorDeRelacionesPorLiquidarDrizzle } from '../infraestructura/persistencia/lector-de-relaciones-por-liquidar.drizzle.js';
 import { LectorDeFiestasDrizzle } from '../infraestructura/persistencia/lector-de-fiestas.drizzle.js';
 import { LectorDePersonasDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-personas-de-calculo.drizzle.js';
@@ -75,6 +74,7 @@ import { controladorDeNovedades } from './novedades.js';
 import { rutasDeNovedadesEnExcelComponidas } from './novedades-excel.js';
 import { controlDePrestaciones, rutasDeAvisosDelPago } from './prestaciones.js';
 import { calculoDeGoces, rutasDelGoceDeVacaciones } from './vacaciones.js';
+import { lectorDeHistorialDeFiniquito } from './historial-de-finiquito.js';
 
 /** Raíz de composición de las planillas y sus novedades: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDeLasPlanillas(): FastifyPluginAsyncZod {
@@ -100,7 +100,7 @@ export function rutasDeLasPlanillas(): FastifyPluginAsyncZod {
 const calculadorDeFiniquito = (conceptos: LectorDeConceptosDeCalculoDrizzle) =>
   new CalculadorDeFiniquito({
     relaciones: new LectorDeRelacionesPorLiquidarDrizzle(),
-    historial: new LectorDeHistorialDeFiniquitoDrizzle(),
+    historial: lectorDeHistorialDeFiniquito(),
     conceptos,
     cifras: lectorDeCifras,
     localidades: new DepartamentosDeLocalidadesDrizzle(),

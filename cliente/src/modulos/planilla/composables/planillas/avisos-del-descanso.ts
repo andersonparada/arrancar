@@ -1,6 +1,9 @@
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { TextoDeAviso } from './avisos-de-embargos';
 
+const REGLA_DE_ENFERMEDAD =
+  'Es la regla de enfermedad. Si es maternidad, el IGSS paga desde el inicio; si es accidente, el día del patrono es el del accidente. En esos casos, ajuste esa línea a Q0.00 con su motivo antes de aprobar y revise el día de descanso y la bonificación.';
+
 const sinElPagoDelDescanso = (concepto: string): string =>
   `${concepto} todavía no incluye el pago del día de descanso para quien cobra por jornal, tarea o mixto. Revíselo antes de aprobar.`;
 
@@ -26,8 +29,17 @@ export const TEXTOS_DE_AVISOS_DEL_DESCANSO: Record<string, TextoDeAviso> = {
   },
   asueto_en_suspension: { texto: 'Hay un asueto dentro de una suspensión: no se paga.', gravedad: 'informativo' },
   primer_dia_de_incapacidad: {
-    texto: 'Se paga el primer día de la incapacidad, que está a cargo del patrono.',
-    gravedad: 'informativo',
+    texto: `Se paga el primer día de la incapacidad, a cargo del patrono. ${REGLA_DE_ENFERMEDAD}`,
+    gravedad: 'revisar',
+  },
+  asueto_en_incapacidad_pagado: {
+    texto: `Se paga un asueto de los primeros días de una incapacidad. ${REGLA_DE_ENFERMEDAD}`,
+    gravedad: 'revisar',
+  },
+  primer_dia_ya_pagado: {
+    texto:
+      'Otra planilla ya pagó el primer día de una incapacidad y esta trae trabajo o permiso de esa misma fecha. Revise que ese día no se pague dos veces antes de aprobar.',
+    gravedad: 'revisar',
   },
   primer_dia_sin_calcular: {
     texto:
@@ -47,7 +59,12 @@ const CON_FECHA: Record<string, (fecha: string) => string> = {
   asueto_bajo_el_minimo: (fecha) =>
     `Asueto del ${fecha}: el promedio de la semana anterior es menor que el mínimo de ese día y no se completó.`,
   asueto_en_suspension: (fecha) => `Asueto del ${fecha} dentro de una suspensión: no se paga.`,
-  primer_dia_de_incapacidad: (fecha) => `Primer día de incapacidad, ${fecha}: se paga y está a cargo del patrono.`,
+  primer_dia_de_incapacidad: (fecha) =>
+    `Primer día de incapacidad, ${fecha}: se paga y está a cargo del patrono. ${REGLA_DE_ENFERMEDAD}`,
+  asueto_en_incapacidad_pagado: (fecha) =>
+    `Asueto del ${fecha}, de los primeros días de una incapacidad: se paga. ${REGLA_DE_ENFERMEDAD}`,
+  primer_dia_ya_pagado: (fecha) =>
+    `El ${fecha} ya se pagó en otra planilla como primer día de incapacidad y esta trae trabajo o permiso de esa fecha. Revise que no se pague dos veces antes de aprobar.`,
   primer_dia_sin_calcular: (fecha) =>
     `Primer día de incapacidad, ${fecha}: no hay con qué calcularlo. Anótelo como un monto en las novedades antes de aprobar.`,
   primer_dia_en_descanso: (fecha) =>

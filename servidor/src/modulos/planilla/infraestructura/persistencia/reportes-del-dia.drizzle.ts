@@ -61,6 +61,7 @@ export class ConsultasDeReportesDelDiaDrizzle implements ConsultasDeReportesDelD
         join planilla.trabajadores t on t.id = r.trabajador_id
         join terceros.terceros te on te.id = t.tercero_id
        where l.fecha between ${desde}::date and ${hasta}::date
+         and co.clave_de_sistema in ('complemento_salario_minimo', 'complemento_al_jornal')
          and pl.estado in ('calculada', 'aprobada', 'pagada')
        group by l.fecha, r.trabajador_id, t.codigo, te.nombre_mostrar, co.nombre, pl.estado
        order by l.fecha, te.nombre_mostrar, co.nombre`);

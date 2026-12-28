@@ -1,7 +1,9 @@
 import { sumarDias } from '../periodos-de-planilla.js';
-import { condicionDeLaFecha } from './condicion-de-la-fecha.js';
+import { condicionDeLaFecha, esDescanso } from './condicion-de-la-fecha.js';
 import type { ContextoDeCalculo } from './contexto.js';
+import { estaDeGoce } from './dias-de-goce.js';
 import type { NovedadDeCalculo } from './entrada.js';
+import { RachaDelIgss } from './racha-del-igss.js';
 
 /** Las ausencias que suspenden el contrato (CT art. 66 b), con o sin cobertura del IGSS. */
 const SUSPENSIONES = ['suspension_igss', 'suspension_sin_cobertura_igss'];
@@ -21,22 +23,31 @@ export const novedadesConocidas = ({ entrada }: ContextoDeCalculo): NovedadDeCal
   ...entrada.novedades,
 ];
 
-const cubiertoPorElIgss = (dia: string, novedades: readonly NovedadDeCalculo[]): boolean =>
-  novedades.some((novedad) => novedad.motivoDeAusencia === 'suspension_igss' && ausenciaCubre(novedad, dia));
+export const esDelIgss = ({ motivoDeAusencia }: NovedadDeCalculo): boolean => motivoDeAusencia === 'suspension_igss';
 
-/**
- * ¿El día es el primero de una racha de `suspension_igss`? Es decir, sin otra del IGSS que cubra el día anterior, aunque
- * venga de otra novedad o de la planilla previa. Lo paga el patrono (Acuerdo 410).
- */
-export const empiezaIncapacidad = (dia: string, novedades: readonly NovedadDeCalculo[]): boolean =>
-  !cubiertoPorElIgss(sumarDias(dia, -1), novedades);
-
-/** ¿Es uno de los primeros `hasta` días de una incapacidad del IGSS? */
-function enLosPrimerosDias(dia: string, novedades: readonly NovedadDeCalculo[], hasta: number): boolean {
-  if (!cubiertoPorElIgss(dia, novedades)) return false;
-  return Array.from({ length: hasta }, (_, i) => sumarDias(dia, -i)).some((fecha) =>
-    empiezaIncapacidad(fecha, novedades),
+/** Lo que dice que la persona ese día trabajó, faltó o tuvo permiso: un monto suelto no lo dice. */
+const tieneAnotacion = (dia: string, novedades: readonly NovedadDeCalculo[]): boolean =>
+  novedades.some(
+    (novedad) =>
+      novedad.clase !== 'monto' && (novedad.clase === 'ausencia' ? ausenciaCubre(novedad, dia) : novedad.fecha === dia),
   );
+
+/** Las rachas de incapacidad del IGSS con todo lo que el cálculo conoce (lo del período, lo previo y lo ya tomado). */
+export function rachaDelIgss(contexto: ContextoDeCalculo): RachaDelIgss {
+  const conocidas = novedadesConocidas(contexto);
+  const delIgss = conocidas.filter(esDelIgss);
+  const esAsueto = (dia: string) => contexto.entrada.asuetos.some(({ fecha }) => fecha === dia);
+  return new RachaDelIgss({
+    anotado: (dia) => delIgss.some((novedad) => ausenciaCubre(novedad, dia)),
+    puente: (dia) =>
+      (esDescanso(dia, contexto) || esAsueto(dia)) && !estaDeGoce(contexto, dia) && !tieneAnotacion(dia, conocidas),
+  });
+}
+
+/** ¿Es uno de los primeros `hasta` días de una incapacidad del IGSS? Los paga o no el patrono (Acuerdo 410). */
+function enLosPrimerosDias(dia: string, racha: RachaDelIgss, hasta: number): boolean {
+  if (!racha.cubre(dia)) return false;
+  return Array.from({ length: hasta }, (_, i) => sumarDias(dia, -i)).some((fecha) => racha.empieza(fecha));
 }
 
 /** Qué pasa con un asueto según las suspensiones. */
@@ -51,12 +62,15 @@ export type AsuetoEnSuspension =
 
 /** El asueto dentro de una suspensión no se paga, salvo los primeros días de la incapacidad del IGSS. */
 export function asuetoEnSuspension(fecha: string, contexto: ContextoDeCalculo): AsuetoEnSuspension {
-  const conocidas = novedadesConocidas(contexto).filter(esSuspension);
-  if (!conocidas.some((novedad) => ausenciaCubre(novedad, fecha))) return 'fuera';
+  const racha = rachaDelIgss(contexto);
+  const suspendido = novedadesConocidas(contexto)
+    .filter(esSuspension)
+    .some((novedad) => ausenciaCubre(novedad, fecha));
+  if (!suspendido && !racha.cubre(fecha)) return 'fuera';
   const hasta = contexto.entrada.configuracion.asuetoEnSuspensionHastaElDia;
-  if (!enLosPrimerosDias(fecha, conocidas, hasta)) return 'no_se_paga';
+  if (!enLosPrimerosDias(fecha, racha, hasta)) return 'no_se_paga';
   const conSueldo = condicionDeLaFecha(fecha, contexto)?.tipoDePago === 'sueldo';
-  return conSueldo && empiezaIncapacidad(fecha, conocidas) ? 'en_el_sueldo' : 'se_paga';
+  return conSueldo && racha.empieza(fecha) ? 'en_el_sueldo' : 'se_paga';
 }
 
 /** ¿La suspensión deja sin pagar el asueto aparte? */

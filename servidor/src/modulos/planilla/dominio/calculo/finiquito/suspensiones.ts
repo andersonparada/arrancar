@@ -1,5 +1,6 @@
 import { sumarDias, type Periodo } from '../../periodos-de-planilla.js';
 import { inicioDeLaSemana } from '../calendario-de-calculo.js';
+import { RachaDelIgss } from '../racha-del-igss.js';
 import type { AnotacionDeFiniquito } from './tipos.js';
 
 const DIAS_DE_LA_SEMANA = 7;
@@ -28,27 +29,42 @@ export interface ReglaDeSuspension {
   divisorDelSeptimo: number;
   /** ¿Cobraba sueldo fijo en esa fecha? Sin decirlo, no. */
   conSueldo?: ((fecha: string) => boolean) | undefined;
+  /** Los asuetos de la persona: entre dos días de una incapacidad no la cortan. */
+  asuetos?: ReadonlySet<string> | undefined;
 }
 
 /** Los días que alguna incapacidad del IGSS cubre: con ellos se sabe cuál es el primero de cada una. */
 const cubiertosPorElIgss = (suspensiones: readonly AnotacionDeFiniquito[]): ReadonlySet<string> =>
   new Set(suspensiones.filter(({ igss }) => igss).flatMap(diasQueAbarca));
 
+interface DatosDeLosDias extends ReglaDeSuspension {
+  pagados: ReadonlySet<string>;
+  delIgss: ReadonlySet<string>;
+}
+
+/** La racha del IGSS vista desde la semana de una suspensión: el descanso y el asueto sin pago no la cortan. */
+function rachaDe({ fechaAncla }: AnotacionDeFiniquito, datos: DatosDeLosDias): RachaDelIgss {
+  const esDescanso = (dia: string) => dia >= sumarDias(inicioDeLaSemana(dia, fechaAncla), datos.divisorDelSeptimo);
+  return new RachaDelIgss({
+    anotado: (dia) => datos.delIgss.has(dia),
+    puente: (dia) => !datos.pagados.has(dia) && (esDescanso(dia) || (datos.asuetos?.has(dia) ?? false)),
+  });
+}
+
 /**
  * Los días de una suspensión que no se pagaron. A sueldo fijo, los que la planilla rebajó: los anotados, menos el primero
  * de cada incapacidad del IGSS, que lo paga el patrono (Acuerdo 410); el descanso se paga con el sueldo. A los demás, los
- * anotados más el descanso no pagado de esas semanas.
+ * anotados, el asueto que quedó dentro de la incapacidad y el descanso no pagado de esas semanas.
  */
-function diasSinPago(
-  suspension: AnotacionDeFiniquito,
-  datos: ReglaDeSuspension & { pagados: ReadonlySet<string>; delIgss: ReadonlySet<string> },
-): string[] {
+function diasSinPago(suspension: AnotacionDeFiniquito, datos: DatosDeLosDias): string[] {
   const dias = diasQueAbarca(suspension);
+  const racha = rachaDe(suspension, datos);
   if (datos.conSueldo?.(suspension.fecha)) {
-    const iniciaIncapacidad = suspension.igss && !datos.delIgss.has(sumarDias(suspension.fecha, -1));
-    return iniciaIncapacidad ? dias.slice(1) : dias;
+    return suspension.igss && racha.empieza(suspension.fecha) ? dias.slice(1) : dias;
   }
-  return [...dias, ...descansosNoPagados(suspension, { pagados: datos.pagados, divisor: datos.divisorDelSeptimo })];
+  const asuetos = suspension.igss ? racha.puentesDespuesDe(dias.at(-1)!).filter((dia) => datos.asuetos?.has(dia)) : [];
+  const descansos = descansosNoPagados(suspension, { pagados: datos.pagados, divisor: datos.divisorDelSeptimo });
+  return [...dias, ...asuetos, ...descansos];
 }
 
 /**

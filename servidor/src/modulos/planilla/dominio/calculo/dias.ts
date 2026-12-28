@@ -4,7 +4,7 @@ import type { ContextoDeCalculo } from './contexto.js';
 import { diasNuevosPorFecha } from './dias-por-fecha.js';
 import { numeroDeTexto } from './dinero.js';
 import type { NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
-import { empiezaIncapacidad, novedadesConocidas } from './incapacidad.js';
+import { esDelIgss, rachaDelIgss } from './incapacidad.js';
 import { CERO, fraccion, mayor, menor, restar, sumaDe, sumar, type Fraccion } from './fraccion.js';
 
 /** Los días de un tramo de la condición (§3.9, paso 1; D22-8). */
@@ -34,12 +34,12 @@ export const delTramo = (novedades: readonly NovedadDeCalculo[], tramo: TramoDeC
   novedades.filter((novedad) => estaEnElRango(novedad.fecha, tramo));
 
 function bajasDe(ausencias: readonly NovedadDeCalculo[], contexto: ContextoDeCalculo): Fraccion {
-  const todas = novedadesConocidas(contexto);
+  const racha = rachaDelIgss(contexto);
   const bajan = ausencias.filter((novedad) => BAJAN_LOS_DIAS.includes(novedad.motivoDeAusencia ?? ''));
   return sumaDe(
     bajan.map((novedad) =>
       // El día en que empieza una incapacidad del IGSS lo paga el patrono (Acuerdo 410): no baja los días.
-      novedad.motivoDeAusencia === 'suspension_igss' && empiezaIncapacidad(novedad.fecha, todas)
+      esDelIgss(novedad) && racha.empieza(novedad.fecha)
         ? restar(cantidadDe(novedad), menor(cantidadDe(novedad), fraccion(1)))
         : cantidadDe(novedad),
     ),

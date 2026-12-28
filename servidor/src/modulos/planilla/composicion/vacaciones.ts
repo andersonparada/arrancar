@@ -5,7 +5,6 @@ import {
 import { GocesDelCalculo } from '../aplicacion/goces-del-calculo.js';
 import { LectorDeAcumuladosDrizzle } from '../infraestructura/persistencia/lector-de-acumulados.drizzle.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
-import { CalendarioDelGoceDeLaPersona } from '../aplicacion/calendario-del-goce.js';
 import { CalcularGoce } from '../aplicacion/casos-uso/vacaciones/calcular-goce.js';
 import { RegistrarGoce } from '../aplicacion/casos-uso/vacaciones/registrar-goce.js';
 import { LectorDeConstanciaDeVacaciones } from '../aplicacion/lector-de-constancia-de-vacaciones.js';
@@ -13,23 +12,21 @@ import type { ConsultasDeConstanciasDeVacaciones } from '../aplicacion/puertos/p
 import { PreparadorDeGoce } from '../aplicacion/preparador-de-goce.js';
 import { ValoradorDelGoce } from '../aplicacion/valorador-del-goce.js';
 import { rutasDeVacaciones } from '../http/vacaciones.rutas.js';
-import { ConsultasDeDiasDrizzle } from '../infraestructura/persistencia/consultas-de-dias.drizzle.js';
 import { ConsultasDeGocesDrizzle } from '../infraestructura/persistencia/consultas-de-goces.drizzle.js';
 import { ConsultasDeNovedadesDrizzle } from '../infraestructura/persistencia/consultas-de-novedades.drizzle.js';
 import { DepartamentosDeLocalidadesDrizzle } from '../infraestructura/persistencia/departamentos-de-localidades.drizzle.js';
-import { LectorDeFiestasDrizzle } from '../infraestructura/persistencia/lector-de-fiestas.drizzle.js';
-import { LectorDeHistorialDeFiniquitoDrizzle } from '../infraestructura/persistencia/lector-de-historial-de-finiquito.drizzle.js';
 import { LectorDeRelacionDeLaPersonaDrizzle } from '../infraestructura/persistencia/lector-de-relacion-de-la-persona.drizzle.js';
 import { RepositorioDeNovedadesDrizzle } from '../infraestructura/persistencia/repositorio-de-novedades.drizzle.js';
 import { PoliticasDeFiniquitoEnConfiguracion } from '../infraestructura/politicas-de-finiquito-en-configuracion.js';
 import { PoliticasDeGoceEnConfiguracion } from '../infraestructura/politicas-de-goce-en-configuracion.js';
-import { calendarioLaboralDePlanilla, lectorDeCifras } from './cifras.js';
+import { lectorDeCifras } from './cifras.js';
+import { calendarioDelGoce, lectorDeHistorialDeFiniquito } from './historial-de-finiquito.js';
 
 function valoradorDelGoce() {
   return new ValoradorDelGoce({
     consultas: new ConsultasDeNovedadesDrizzle(),
     relaciones: new LectorDeRelacionDeLaPersonaDrizzle(),
-    historial: new LectorDeHistorialDeFiniquitoDrizzle(),
+    historial: lectorDeHistorialDeFiniquito(),
     politicas: new PoliticasDeFiniquitoEnConfiguracion(),
     politicasDeGoce: new PoliticasDeGoceEnConfiguracion(),
     cifras: lectorDeCifras,
@@ -47,14 +44,6 @@ export function calculoDeGoces(comun: ComunDelCalculo) {
     goces: new GocesDelCalculo({ goces, valorador }),
     vacaciones: new CalculadorDeVacaciones({ ...comun, goces, valorador, acumulados: new LectorDeAcumuladosDrizzle() }),
   };
-}
-
-function calendarioDelGoce() {
-  return new CalendarioDelGoceDeLaPersona({
-    calendario: calendarioLaboralDePlanilla,
-    fiestas: new LectorDeFiestasDrizzle(),
-    consultas: new ConsultasDeDiasDrizzle(),
-  });
 }
 
 export function lectorDeConstanciaDeVacaciones(consultas: ConsultasDeConstanciasDeVacaciones) {

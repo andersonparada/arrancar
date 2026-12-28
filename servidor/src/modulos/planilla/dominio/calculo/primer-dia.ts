@@ -2,11 +2,11 @@ import { estaEnElRango, finDeLaSemana } from './calendario-de-calculo.js';
 import { cuentaParaLaSemana, esDescanso } from './condicion-de-la-fecha.js';
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { pagaAsueto, type Devengado } from './devengado.js';
-import { estaDeGoce } from './dias-de-goce.js';
-import { diasPorFecha } from './dias-por-fecha.js';
 import type { NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
+import { avisosDeDobleDia, tienePagoEseDia } from './pago-del-dia.js';
+import type { RachaDelIgss } from './racha-del-igss.js';
 import { aEntero, aTexto, type Fraccion } from './fraccion.js';
-import { ausenciaCubre, diasQueAbarca, empiezaIncapacidad, novedadesConocidas } from './incapacidad.js';
+import { ausenciaCubre, esDelIgss, novedadesConocidas, rachaDelIgss } from './incapacidad.js';
 import { lineaDe, sinLineas, sumarDiasAlTramo, type LineasConDias } from './lineas.js';
 import { novedadesPagables } from './lineas-de-novedades.js';
 import type { AvisoDeRecibo } from './salida.js';
@@ -23,25 +23,28 @@ interface PrimerDia {
 }
 
 /** Los días en que empieza una racha, uno por fecha, con la novedad que la abre. */
-function inicios(novedades: readonly NovedadDeCalculo[], todas: readonly NovedadDeCalculo[]) {
+function inicios(novedades: readonly NovedadDeCalculo[], racha: RachaDelIgss) {
   const porFecha = new Map<string, NovedadDeCalculo>();
   for (const novedad of novedades) {
-    if (novedad.motivoDeAusencia !== 'suspension_igss' || !empiezaIncapacidad(novedad.fecha, todas)) continue;
-    porFecha.set(novedad.fecha, novedad);
+    if (esDelIgss(novedad) && racha.empieza(novedad.fecha)) porFecha.set(novedad.fecha, novedad);
   }
   return [...porFecha.values()];
 }
 
-/** ¿Ese día ya lleva trabajo, permiso con goce o vacaciones pagadas? Entonces no se suma otro. */
-function yaTienePago(fecha: string, contexto: ContextoDeCalculo): boolean {
-  const conocidas = novedadesConocidas(contexto);
-  const delDia = conocidas.filter((novedad) => novedad.fecha === fecha);
-  const trabajo = diasPorFecha(delDia, contexto.entrada.tramos).get(fecha);
-  const permiso = conocidas.some(
-    (novedad) => novedad.motivoDeAusencia === 'permiso_con_goce' && ausenciaCubre(novedad, fecha),
-  );
-  return (trabajo !== undefined && trabajo.cuenta.num > 0n) || permiso || estaDeGoce(contexto, fecha);
+/**
+ * ¿Otra planilla ya pagó o tomó la racha que empieza en la fecha? Mira hasta donde siga, también después del período: el
+ * comienzo anotado tarde no se paga de nuevo.
+ */
+function rachaTomada(inicio: string, racha: RachaDelIgss, { entrada }: ContextoDeCalculo): boolean {
+  const { primerDia, novedades } = entrada.yaPagado;
+  const tomadas = novedades.filter(esDelIgss);
+  return racha
+    .diasDesde(inicio)
+    .some((dia) => primerDia.has(dia) || tomadas.some((novedad) => ausenciaCubre(novedad, dia)));
 }
+
+const yaTienePago = (fecha: string, contexto: ContextoDeCalculo): boolean =>
+  tienePagoEseDia(fecha, novedadesConocidas(contexto), contexto);
 
 /** La parte del día que el asueto de esa fecha, si la condición lo paga aparte, deja sin pagar. */
 function parteSinAsueto(fecha: string, tramo: TramoDeCalculo, contexto: ContextoDeCalculo): 0 | 1 | 2 {
@@ -85,20 +88,9 @@ function avisoSinLinea({ novedad, devengado, contexto }: Pedido): AvisoDeRecibo 
 
 /** Los primeros días que esta planilla debe: los de sus novedades pendientes que ninguna otra planilla pagó ni tomó. */
 function porPagar(contexto: ContextoDeCalculo): NovedadDeCalculo[] {
-  const { yaPagado } = contexto.entrada;
-  const tomada = (novedad: NovedadDeCalculo) =>
-    yaPagado.primerDia.has(novedad.fecha) ||
-    yaPagado.novedades.some(
-      (otra) =>
-        otra.motivoDeAusencia === 'suspension_igss' &&
-        (ausenciaCubre(otra, novedad.fecha) || ausenciaCubre(novedad, otra.fecha) || sigueA(novedad, otra)),
-    );
-  return inicios(novedadesPagables(contexto), novedadesConocidas(contexto)).filter((novedad) => !tomada(novedad));
+  const racha = rachaDelIgss(contexto);
+  return inicios(novedadesPagables(contexto), racha).filter(({ fecha }) => !rachaTomada(fecha, racha, contexto));
 }
-
-/** ¿La otra empieza justo al terminar la primera? Es la misma racha, y ya se tomó. */
-const sigueA = (primera: NovedadDeCalculo, otra: NovedadDeCalculo): boolean =>
-  ausenciaCubre({ ...primera, cantidad: String(diasQueAbarca(primera) + 1) }, otra.fecha);
 
 /**
  * La línea «Primer día de incapacidad (a cargo del patrono)», afecta al IGSS como salario, que suma su día a la
@@ -123,6 +115,7 @@ export function calcularPrimerDia(contexto: ContextoDeCalculo, devengado: Deveng
     );
     sumarDiasAlTramo(resultado, tramo, valor.parte);
   }
+  resultado.avisos.push(...avisosDeDobleDia(contexto));
   return resultado;
 }
 
@@ -134,13 +127,12 @@ export function primerosDiasDeLaSemana(inicio: string, devengado: Devengado, con
   const { complementaria, periodo, novedades, yaPagado, configuracion } = contexto.entrada;
   if (!configuracion.permisoConGoceAcredita) return [];
   const semana = { desde: inicio, hasta: finDeLaSemana(inicio) };
-  const todas = novedadesConocidas(contexto);
+  const racha = rachaDelIgss(contexto);
   const pagado = (novedad: NovedadDeCalculo) =>
-    !complementaria ||
-    novedad.fecha < periodo.desde ||
-    novedades.includes(novedad) ||
-    yaPagado.primerDia.has(novedad.fecha);
-  return inicios(todas, todas)
+    yaPagado.primerDia.has(novedad.fecha) ||
+    (!rachaTomada(novedad.fecha, racha, contexto) &&
+      (!complementaria || novedad.fecha < periodo.desde || novedades.includes(novedad)));
+  return inicios(novedadesConocidas(contexto), racha)
     .filter((novedad) => estaEnElRango(novedad.fecha, semana) && cuentaParaLaSemana(novedad.fecha, contexto))
     .filter(pagado)
     .flatMap((novedad): { fecha: string; parte: Fraccion; monto: number }[] => {

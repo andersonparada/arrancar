@@ -10,7 +10,6 @@ import { DevengoDeLaProvisionDePlanillas } from '../infraestructura/devengo-de-l
 import { ConsultasDeNovedadesDrizzle } from '../infraestructura/persistencia/consultas-de-novedades.drizzle.js';
 import { ConsultasDePagosDePrestacionDrizzle } from '../infraestructura/persistencia/consultas-de-pagos-de-prestacion.drizzle.js';
 import { LectorDeConceptosDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-conceptos-de-calculo.drizzle.js';
-import { LectorDeHistorialDeFiniquitoDrizzle } from '../infraestructura/persistencia/lector-de-historial-de-finiquito.drizzle.js';
 import { LectorDeRelacionDeLaPersonaDrizzle } from '../infraestructura/persistencia/lector-de-relacion-de-la-persona.drizzle.js';
 import { LectorDeRelacionesPorLiquidarDrizzle } from '../infraestructura/persistencia/lector-de-relaciones-por-liquidar.drizzle.js';
 import { PrestacionesDeLaPlanillaDrizzle } from '../infraestructura/persistencia/prestaciones-de-la-planilla.drizzle.js';
@@ -18,12 +17,13 @@ import { RepositorioDePlanillasDrizzle } from '../infraestructura/persistencia/r
 import { PoliticaDePrestacionesEnConfiguracion } from '../infraestructura/politica-de-prestaciones-en-configuracion.js';
 import { PoliticasDeFiniquitoEnConfiguracion } from '../infraestructura/politicas-de-finiquito-en-configuracion.js';
 import { lectorDeCifras } from './cifras.js';
+import { lectorDeHistorialDeFiniquito } from './historial-de-finiquito.js';
 
 /** Lo que hace falta para decir si un pago pasa de lo que corresponde. */
 export function loDebidoDeLaPrestacion() {
   return new LoDebidoDeLaPrestacion({
     relaciones: new LectorDeRelacionDeLaPersonaDrizzle(),
-    historial: new LectorDeHistorialDeFiniquitoDrizzle(),
+    historial: lectorDeHistorialDeFiniquito(),
     politicas: new PoliticasDeFiniquitoEnConfiguracion(),
     cifras: lectorDeCifras,
     prestaciones: new PoliticaDePrestacionesEnConfiguracion(),
@@ -35,7 +35,7 @@ export function avisosDePagoDePrestacion(planillas: RepositorioDePlanillasDrizzl
   return new AvisosDePagoDePrestacion({
     pagos: new ConsultasDePagosDePrestacionDrizzle(),
     loDebido: loDebidoDeLaPrestacion(),
-    historial: new LectorDeHistorialDeFiniquitoDrizzle(),
+    historial: lectorDeHistorialDeFiniquito(),
     politica: new PoliticaDePrestacionesEnConfiguracion(),
     devengo: new DevengoDeLaProvisionDePlanillas(planillas, new ModulosActivosDeLaCuentaEnRegistro()),
   });
@@ -55,7 +55,7 @@ export function rutasDeAvisosDelPago() {
 /** Lo que impide pagar dos veces un aguinaldo o un Bono 14, y lo que señala lo pagado de más (PL-20b). */
 export function controlDePrestaciones() {
   const prestaciones = new PrestacionesDeLaPlanillaDrizzle();
-  const historial = new LectorDeHistorialDeFiniquitoDrizzle();
+  const historial = lectorDeHistorialDeFiniquito();
   const relaciones = new LectorDeRelacionesPorLiquidarDrizzle();
   return {
     loPagado: new ControlDeLoPagado({

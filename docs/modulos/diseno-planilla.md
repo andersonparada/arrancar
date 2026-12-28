@@ -17743,13 +17743,24 @@ Dictamen del abogado y decisión del representante, en `planes-2026-12-28/ASUETO
   entra en la comparación con el salario mínimo, porque no se laboró.
 - Si cae en asueto pagado aparte, lo paga la línea del asueto; si el asueto es de medio día, la otra mitad va en su línea.
 - Si cae en descanso no sale aparte: se avisa para anotarlo a mano si la semana no ganó séptimo.
-- No se paga si otra planilla ya pagó esa fecha o ya tomó la misma racha. La complementaria acredita al séptimo un primer
+- La racha sigue si entre dos anotaciones del IGSS solo hay días de descanso o asuetos sin trabajo ni otra novedad
+  (`racha-del-igss.ts`, la misma regla en la planilla y en el finiquito); esos asuetos quedan dentro de la suspensión.
+- No se paga si otra planilla ya pagó esa fecha o ya tomó la misma racha, también si la tomó una de un período posterior
+  porque el comienzo se anotó tarde.
+- Si otra planilla pagó el primer día y esta trae trabajo o permiso de esa fecha, no se resta: se avisa para revisarlo.
+- El aviso del primer día (y del asueto pagado como tal) es «revisar»: la regla es de enfermedad; en maternidad y
+  accidente se ajusta la línea a Q0.00. La complementaria acredita al séptimo un primer
   día ya tomado solo si de verdad se pagó.
 - La línea del primer día, y la del asueto pagado dentro de una suspensión, guardan su fecha: con ella las prestaciones
   dejan de contar ese día como suspendido solo cuando se pagó en una planilla aprobada.
 - Las suspensiones se leen 45 días hacia atrás (una novedad abarca hasta 31), no 14.
 
 **Pendientes.**
+- Distinguir en la novedad enfermedad, accidente y maternidad (lo decide el representante).
+- Un asueto propio de la empresa (no de ley ni de la localidad) sin anotar entre dos días de incapacidad la corta en la
+  planilla; en el finiquito no.
+- Un asueto sin anotar al final del período, con la incapacidad siguiendo en el período siguiente, se paga: al calcular
+  todavía no se sabe que sigue.
 - Abogado, antes de publicar: art. 30 del Acuerdo 468, art. 8 del 410 y si el primer día aplica a maternidad (hoy se paga
   igual que a sueldo fijo).
 - A sueldo por mes o quincena el ajuste no cambia nada: el asueto va en el sueldo y esos días se rebajan como antes.
