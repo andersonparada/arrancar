@@ -8,12 +8,9 @@ decisiones e investigación con Opus).
 
 ## Estado al 2026-12-28, 05:00 (lea primero esto; lo de abajo es historia)
 
-- **`main` = `f3b01a25`**, publicado. Suite s74: servidor 26,547 (23 saltadas), cliente 8,053, generador 55, todo en verde. En la s73: La única que falló buscaba en 2026
-  una semana que termina el 3 de enero de 2027; se corrigió la prueba y pasó, sin volver a correr la suite.
+- **`main` = `f3b01a25`**, publicado. Suite s74: servidor 26,547 (23 saltadas), cliente 8,053, generador 55, todo en verde.
 - **Entró en s73:** los recorridos 8 y 9 de la finca y lo que hallaron (`planes-2026-12-26/restos/RECORRIDO-FINCA-8.md` y `-9.md`), y cinco
   pantallas que mandaban lo que el servidor rechaza. Sin migraciones. Antes, en s72: PL-20a, PL-20b y PRECIO-VENTA-2.
-- **Con el reloj en el 4 de enero de 2027:** 26,467 pruebas del servidor pasan y fallan 6 y dos archivos; la carga de la demo se detiene, porque el
-  motivo de PL-20b se exige por Q1.50 de más en el aguinaldo.
 - **ENERO-1:** tolerancia del 1 % (Q1 a Q15), la semana que la relación no llena se reparte entre sus días
   (migración `0189` de Planilla) y la demo carga entera con el reloj en enero.
 - **ENERO-2:** quien se va y vuelve en el mismo período (el recibo guarda los días de cada relación en
@@ -28,7 +25,7 @@ decisiones e investigación con Opus).
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
-- **Primer cliente (finca):** 27 de 29 trabajos publicados; 2 dependen del dueño (servidor y celular real).
+- **Primer cliente (finca):** 27 de 30 trabajos publicados; GOCE-0, hecho y sin publicar; 2 dependen del dueño (servidor y celular real).
 
 ## Estado para retomar (se actualiza en cada unión a `main`)
 
