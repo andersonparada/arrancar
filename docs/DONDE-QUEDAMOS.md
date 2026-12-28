@@ -16,12 +16,13 @@ decisiones e investigación con Opus).
   motivo de PL-20b se exige por Q1.50 de más en el aguinaldo.
 - **ENERO-1 unido en `union-c`, sin publicar:** tolerancia del 1 % (Q1 a Q15), la semana que la relación no llena se reparte entre sus días
   (migración `0189` de Planilla) y la demo carga entera con el reloj en enero.
-- **En marcha:** ENERO-2 (`enero-2027-b.js`, `t_enero2`): quien se va y vuelve en la misma semana y quien estuvo suspendido a destajo, hallados por el
-  contador. El abogado confirmó que las vacaciones del finiquito salen de menos con días suspendidos (Q448.00 en su ejemplo): es ENERO-3
-  (`enero-2027-c.js`, `t_enero3`), que se lanza al unir ENERO-2. **Al unirlo: suite s74 y publicar; la demo depende de eso.**
+- **ENERO-2 unido en `union-c`, sin publicar:** quien se va y vuelve en el mismo período (el recibo guarda los días de cada relación en
+  `tramos_cubiertos`) y el último salario de quien estuvo suspendido a destajo. Rehízo la migración `0189` de Planilla.
+- **En marcha:** ENERO-3 (`enero-2027-c.js`, `t_enero3`): vacaciones del finiquito con días suspendidos. **Al unirlo: suite s74 y publicar; la demo
+  depende de eso.** Si ENERO-3 se alarga, se publica sin él.
 - **Después:** ver en pantalla lo de RECORRIDO-9; PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
-- **Demo:** 1 paso (publicar ENERO-1 y ENERO-2); sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
+- **Demo:** 1 paso (publicar ENERO-1 a ENERO-3); sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
 - **Primer cliente (finca):** 27 de 29 trabajos publicados; 2 dependen del dueño (servidor y celular real).
 
