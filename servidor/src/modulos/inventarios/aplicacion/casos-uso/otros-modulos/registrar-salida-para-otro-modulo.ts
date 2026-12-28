@@ -13,7 +13,9 @@ type Datos = OrdenesEntreModulos['inventarios.registrar_salida_para_otro_modulo'
 function conceptoDe(orden: Datos, { renglones, articulos }: RenglonesResueltos): string | null {
   const concepto = orden.conceptoDeGastoId ?? articulos.get(renglones[0]?.articuloId ?? '')?.conceptoDeGastoId ?? null;
   if (!concepto && orden.exigirConceptoDeGasto)
-    throw new DocumentoInvalido('Elija el concepto de gasto: el artículo no tiene uno propuesto.');
+    throw new DocumentoInvalido(
+      'El artículo no tiene concepto de gasto. Póngaselo en Inventarios, Artículos, en «Concepto de gasto», y vuelva a guardar.',
+    );
   return concepto;
 }
 

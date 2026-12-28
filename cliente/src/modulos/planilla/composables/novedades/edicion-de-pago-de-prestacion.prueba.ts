@@ -43,6 +43,11 @@ describe('el período de la ventana de pago', () => {
     expect(conPeriodoPropuesto(edicion, 'aguinaldo').periodo).toBe('2024-12-01');
   });
 
+  it('ya propuesto, devuelve la misma edición: si no, la ventana que la observa no termina nunca', () => {
+    const propuesta = conPeriodoPropuesto({ ...pagoNuevo('2026-12-15'), conceptoId: 'a' }, 'aguinaldo');
+    expect(conPeriodoPropuesto(propuesta, 'aguinaldo')).toBe(propuesta);
+  });
+
   it('sin concepto de prestación no propone nada', () => {
     expect(conPeriodoPropuesto(pagoNuevo('2026-12-15'), null).periodo).toBe('');
   });

@@ -32,7 +32,10 @@ export class ProductoDeOtroDestino extends DatoInvalido {
 export class PrecioDeReferenciaFaltante extends DatoInvalido {
   readonly codigo = 'precio_de_referencia_faltante';
 
-  constructor(mensaje = 'Para repartir el costo entre varios productos cada uno necesita su precio de referencia.') {
+  constructor(
+    mensaje = 'Para repartir el costo entre varios productos o calidades, cada uno necesita su precio de referencia. ' +
+      'Se escribe en la ficha del cultivo, en «Editar productos».',
+  ) {
     super(mensaje);
   }
 }

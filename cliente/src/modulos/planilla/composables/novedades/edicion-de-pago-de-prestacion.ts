@@ -47,7 +47,9 @@ export const conceptosDePrestacion = (conceptos: Concepto[]): Concepto[] =>
  */
 export function conPeriodoPropuesto(edicion: EdicionDePago, prestacion: PrestacionAnual | null): EdicionDePago {
   if (edicion.periodoCambiadoAMano || prestacion === null || !edicion.fecha) return edicion;
-  return { ...edicion, periodo: periodoPropuesto(prestacion, edicion.fecha) };
+  const periodo = periodoPropuesto(prestacion, edicion.fecha);
+  // La misma edición si no cambia: quien la observa la vuelve a asignar y entraría en un ciclo sin fin.
+  return periodo === edicion.periodo ? edicion : { ...edicion, periodo };
 }
 
 const FORMA_DEL_MONTO = /^\d{1,12}(\.\d{1,2})?$/;

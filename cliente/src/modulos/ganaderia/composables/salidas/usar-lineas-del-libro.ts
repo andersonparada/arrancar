@@ -17,9 +17,11 @@ export interface EdicionDeLineas {
   elegidas: string[];
 }
 
-/** Las líneas elegidas, con su documento, tal como las pide el servidor. */
-const paraLigar = (lineas: LineaDelLibro[], elegidas: string[]) =>
-  lineas.filter((linea) => elegidas.includes(linea.lineaDeDocumentoId));
+/** Las líneas elegidas, con su documento y nada más: el servidor rechaza cualquier otro dato de la línea. */
+export const paraLigar = (lineas: LineaDelLibro[], elegidas: string[]) =>
+  lineas
+    .filter((linea) => elegidas.includes(linea.lineaDeDocumentoId))
+    .map(({ lineaDeDocumentoId, documentoDeCompraId }) => ({ lineaDeDocumentoId, documentoDeCompraId }));
 
 /** Cómo se lee una línea del libro: la factura, su proveedor y lo que dice. */
 export function textoDeLinea(linea: LineaDelLibro): string {
