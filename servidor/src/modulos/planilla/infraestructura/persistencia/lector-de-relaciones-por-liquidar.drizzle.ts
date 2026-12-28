@@ -6,6 +6,7 @@ import type {
   CondicionDeSalario,
   LectorDeRelacionesPorLiquidar,
   NovedadDeFiniquito,
+  PagoDeRelacion,
   RelacionPorLiquidar,
 } from '../../aplicacion/puertos/puertos-de-finiquito.js';
 import type { FilaDeCondicion } from './condiciones-de-relaciones.drizzle.js';
@@ -16,6 +17,7 @@ import {
   type FilaDeRelacion,
 } from './fuentes-de-las-relaciones.drizzle.js';
 import { novedades } from './novedades.tablas.js';
+import { lista } from './pendientes-para-finiquito.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
 
@@ -126,6 +128,23 @@ export class LectorDeRelacionesPorLiquidarDrizzle implements LectorDeRelacionesP
       sql`select planilla.relaciones_por_liquidar(${planilla.grupoDePagoId}::uuid, ${planilla.desde}::date, ${planilla.hasta}::date, ${planilla.planillaId}::uuid) as total`,
     );
     return Number(respuesta.rows[0]?.total ?? 0);
+  }
+
+  async recibenLoPosterior(pagos: readonly PagoDeRelacion[]): Promise<(string | null)[]> {
+    if (pagos.length === 0) return [];
+    const relaciones = lista(
+      pagos.map(({ relacionId }) => relacionId),
+      'uuid',
+    );
+    const periodos = lista(
+      pagos.map(({ periodo }) => periodo),
+      'date',
+    );
+    const { rows } = await transaccionEnCurso().execute<{ recibe: string | null }>(sql`
+      select planilla.relacion_que_recibe_lo_posterior(pago.relacion, pago.periodo) as recibe
+        from unnest(${relaciones}, ${periodos}) with ordinality as pago(relacion, periodo, orden)
+       order by pago.orden`);
+    return rows.map(({ recibe }) => recibe);
   }
 
   async novedadesDeMonto(

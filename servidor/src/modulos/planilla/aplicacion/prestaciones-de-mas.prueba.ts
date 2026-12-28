@@ -24,6 +24,8 @@ function control(datos: {
   yaPagado: number;
   computos?: ComputoDePrestacion[];
   corresponde?: number | null;
+  /** La relación que resta lo que pagan las líneas, si no es la de su recibo. */
+  recibe?: string;
 }) {
   const { corresponde = 348543 } = datos;
   return new PrestacionesDeMas({
@@ -40,6 +42,7 @@ function control(datos: {
         finDelPeriodo: '2026-11-30',
       }),
     },
+    relaciones: { recibenLoPosterior: async (pagos) => pagos.map(() => datos.recibe ?? null) },
     historial: { nombres: async () => new Map([['t', 'Ana']]) },
   });
 }
@@ -82,5 +85,24 @@ describe('PrestacionesDeMas', () => {
     const lineas = [linea(400, 400), linea(600)];
 
     expect(await control({ lineas, yaPagado: 0, computos: [computo] }).de(operador, planilla)).toEqual([]);
+  });
+
+  it('lo que resta el cómputo de otra relación de la planilla se mide con él, y solo señala si pasa de lo calculado', async () => {
+    const computo = {
+      trabajadorId: 't',
+      relacionId: 'anterior',
+      prestacion: 'aguinaldo' as const,
+      periodo: '2025-12-01',
+    };
+    const con = (monto: number) =>
+      control({
+        lineas: [linea(monto, monto)],
+        yaPagado: 0,
+        computos: [{ ...computo, calculado: 1000, yaPagado: monto }],
+        recibe: 'anterior',
+      }).de(operador, planilla);
+
+    expect(await con(1000)).toEqual([]);
+    expect(await con(1100)).toMatchObject([{ corresponde: 1000, pagado: 1100 }]);
   });
 });

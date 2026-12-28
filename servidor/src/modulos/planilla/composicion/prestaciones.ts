@@ -54,15 +54,21 @@ export function rutasDeAvisosDelPago() {
 export function controlDePrestaciones() {
   const prestaciones = new PrestacionesDeLaPlanillaDrizzle();
   const historial = new LectorDeHistorialDeFiniquitoDrizzle();
+  const relaciones = new LectorDeRelacionesPorLiquidarDrizzle();
   return {
     loPagado: new ControlDeLoPagado({
       prestaciones,
       historial,
-      relaciones: new LectorDeRelacionesPorLiquidarDrizzle(),
+      relaciones,
       conceptos: new LectorDeConceptosDeCalculoDrizzle(),
       politicas: new PoliticasDeFiniquitoEnConfiguracion(),
       cifras: lectorDeCifras,
     }),
-    prestacionesDeMas: new PrestacionesDeMas({ prestaciones, historial, loDebido: loDebidoDeLaPrestacion() }),
+    prestacionesDeMas: new PrestacionesDeMas({
+      prestaciones,
+      historial,
+      relaciones,
+      loDebido: loDebidoDeLaPrestacion(),
+    }),
   };
 }

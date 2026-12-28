@@ -81,6 +81,12 @@ export interface RelacionPorLiquidar {
   esMadre: boolean;
 }
 
+/** Un pago de aguinaldo o Bono 14 hecho desde una relación, por el primer día de su período. */
+export interface PagoDeRelacion {
+  relacionId: string;
+  periodo: string;
+}
+
 /** Quiénes terminaron dentro del rango y qué novedades de monto esperan al finiquito. */
 export interface LectorDeRelacionesPorLiquidar {
   /** Las relaciones terminadas con fecha de fin en el rango, de ese grupo, sin finiquito vigente en otra planilla. */
@@ -89,6 +95,11 @@ export interface LectorDeRelacionesPorLiquidar {
   contarTodas(planilla: PlanillaParaLeer): Promise<number>;
   /** Las novedades de monto vigentes que ninguna otra planilla tomó, hasta la fecha de fin de cada persona. */
   novedadesDeMonto(planilla: PlanillaParaLeer, trabajadorIds: string[]): Promise<Map<string, NovedadDeFiniquito[]>>;
+  /**
+   * La relación a la que cuenta cada pago, en el mismo orden: otra solo si la que paga empezó cuando el período ya había
+   * cerrado (`planilla.relacion_que_recibe_lo_posterior`, el único lugar de la regla); si no, `null`.
+   */
+  recibenLoPosterior(pagos: readonly PagoDeRelacion[]): Promise<(string | null)[]>;
 }
 
 /** Una novedad de monto con quien la registró (S1). */

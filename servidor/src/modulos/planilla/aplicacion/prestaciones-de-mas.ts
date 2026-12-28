@@ -1,9 +1,13 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import { pagosPorRevisar, type PagoDeUnPeriodo } from '../dominio/pagos-de-mas-de-prestacion.js';
+import {
+  pagosPorRevisar,
+  type LineaDePrestacion,
+  type PagoDeUnPeriodo,
+} from '../dominio/pagos-de-mas-de-prestacion.js';
 import type { PropiedadesDePlanilla } from '../dominio/planilla.js';
 import type { ReciboHistorico } from '../dominio/calculo/finiquito/tipos.js';
 import type { LoDebidoDeLaPrestacion } from './lo-debido-de-la-prestacion.js';
-import type { LectorDeHistorialDeFiniquito } from './puertos/puertos-de-finiquito.js';
+import type { LectorDeHistorialDeFiniquito, LectorDeRelacionesPorLiquidar } from './puertos/puertos-de-finiquito.js';
 import type {
   ComputoDePrestacion,
   PrestacionesDeLaPlanilla,
@@ -24,6 +28,7 @@ export interface DependenciasDePrestacionesDeMas {
   prestaciones: Pick<PrestacionesDeLaPlanilla, 'computos' | 'lineas' | 'recibosPropios'>;
   loDebido: Pick<LoDebidoDeLaPrestacion, 'ejecutar'>;
   historial: Pick<LectorDeHistorialDeFiniquito, 'nombres'>;
+  relaciones: Pick<LectorDeRelacionesPorLiquidar, 'recibenLoPosterior'>;
 }
 
 interface Contexto {
@@ -44,12 +49,14 @@ export class PrestacionesDeMas {
   async de(operador: Operador, planilla: Readonly<PropiedadesDePlanilla>): Promise<PrestacionDeMas[]> {
     const { prestaciones, historial } = this.dependencias;
     const planillaId = planilla.id.valor;
-    const pagos = pagosPorRevisar(await prestaciones.lineas(planillaId));
-    if (pagos.length === 0) return [];
+    const lineas = await prestaciones.lineas(planillaId);
+    if (lineas.length === 0) return [];
+    const computos = await prestaciones.computos(planillaId);
+    const pagos = pagosPorRevisar(await this.conQuienLasResta(lineas, computos));
     const contexto = {
       operador,
       planilla,
-      computos: await prestaciones.computos(planillaId),
+      computos,
       recibos: await prestaciones.recibosPropios(planillaId),
     };
     const nombres = await historial.nombres(pagos.map(({ trabajadorId }) => trabajadorId));
@@ -62,6 +69,23 @@ export class PrestacionesDeMas {
       resultado.push({ trabajadorId, nombre, prestacion, periodo, ...medido });
     }
     return resultado;
+  }
+
+  /**
+   * Lo que paga un período cerrado antes de que empezara la relación de su recibo se mide con el cómputo de la que lo
+   * resta, si esta planilla lo tiene (la misma regla del cálculo).
+   */
+  private async conQuienLasResta(
+    lineas: LineaDePrestacion[],
+    computos: ComputoDePrestacion[],
+  ): Promise<LineaDePrestacion[]> {
+    const reciben = await this.dependencias.relaciones.recibenLoPosterior(lineas);
+    return lineas.map((linea, i) => {
+      const suComputo = computos.some(
+        (c) => c.relacionId === reciben[i] && c.prestacion === linea.prestacion && c.periodo === linea.periodo,
+      );
+      return suComputo ? { ...linea, relacionId: reciben[i]! } : linea;
+    });
   }
 
   private async medir(contexto: Contexto, pago: PagoDeUnPeriodo) {

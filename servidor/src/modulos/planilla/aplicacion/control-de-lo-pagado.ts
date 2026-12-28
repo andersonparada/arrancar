@@ -3,7 +3,7 @@ import { yaPagadoDelPeriodo } from '../dominio/calculo/finiquito/aguinaldo-y-bon
 import { PagoYaRestadoPorOtraPlanilla, PrestacionPorRecalcular } from '../dominio/errores-de-prestacion.js';
 import { leerCifrasDeFiniquito } from './armador-de-finiquito.js';
 import { entradaDeLaRelacion } from './liquidacion-de-la-relacion.js';
-import { novedadesPorRelacion } from './liquidacion-de-las-relaciones.js';
+import { aCuentaDeOtras, novedadesPorRelacion } from './liquidacion-de-las-relaciones.js';
 import type { LectorDeConceptosDeCalculo } from './puertos/puertos-de-calculo.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
 import type { PlanillaParaLeer } from './puertos/puertos-de-calculo.js';
@@ -25,7 +25,7 @@ export interface DependenciasDeControlDeLoPagado {
     PrestacionesDeLaPlanilla,
     'bloquearPersonas' | 'computos' | 'novedadesTomadas' | 'yaRestadosPorOtras'
   >;
-  relaciones: Pick<LectorDeRelacionesPorLiquidar, 'leer' | 'novedadesDeMonto'>;
+  relaciones: Pick<LectorDeRelacionesPorLiquidar, 'leer' | 'novedadesDeMonto' | 'recibenLoPosterior'>;
   conceptos: Pick<LectorDeConceptosDeCalculo, 'todos'>;
   historial: Pick<LectorDeHistorialDeFiniquito, 'historial' | 'nombres'>;
   politicas: PoliticasDeFiniquito;
@@ -37,6 +37,7 @@ interface Releido {
   relaciones: Map<string, RelacionPorLiquidar>;
   historiales: Map<string, HistorialDeLaPersona>;
   novedades: Map<string, NovedadDeFiniquito[]>;
+  deOtras: Map<string, NovedadDeFiniquito[]>;
   contexto: Parameters<typeof entradaDeLaRelacion>[1]['contexto'];
 }
 
@@ -93,10 +94,13 @@ export class ControlDeLoPagado {
     const { relaciones, historial, politicas, conceptos, cifras } = this.dependencias;
     const lista = await relaciones.leer(planilla);
     const ids = [...new Set(computos.map(({ trabajadorId }) => trabajadorId))];
+    const novedades = await this.novedadesACuenta(planilla, { lista, ids });
     return {
       relaciones: new Map(lista.map((relacion) => [relacion.relacionId, relacion])),
       historiales: await historial.historial(planilla.planillaId, ids),
-      novedades: await this.novedadesACuenta(planilla, { lista, ids }),
+      novedades,
+      // Solo hay novedades tomadas donde hubo recibo: la lista entera no suma las de quien quedó fuera.
+      deOtras: await aCuentaDeOtras(relaciones, novedades, lista),
       contexto: {
         politica: await politicas.leer(operador),
         catalogo: await conceptos.todos(),
@@ -124,7 +128,11 @@ export class ControlDeLoPagado {
     const relacion = releido.relaciones.get(computo.relacionId);
     const historial = releido.historiales.get(computo.trabajadorId);
     if (relacion === undefined || historial === undefined) return null;
-    const propios = { historial, novedades: releido.novedades.get(computo.relacionId) ?? [] };
+    const propios = {
+      historial,
+      novedades: releido.novedades.get(computo.relacionId) ?? [],
+      aCuentaDeOtras: releido.deOtras.get(computo.relacionId) ?? [],
+    };
     const entrada = entradaDeLaRelacion(relacion, { contexto: releido.contexto, propios });
     return yaPagadoDelPeriodo({ prestacion: computo.prestacion, inicio: computo.periodo }, entrada);
   }

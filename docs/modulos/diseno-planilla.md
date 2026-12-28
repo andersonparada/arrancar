@@ -17556,7 +17556,10 @@ así). Una planilla que termina el 26 o 27 de junio toma el corte de 2026: todo 
 - Lo que paga una relación que empezó cuando el período ya había cerrado cuenta para **una sola** relación: la más reciente
   de las que lo tocan, haya o no antigüedad conservada. Lo restan su finiquito, su nueva lectura al aprobar y el pago a
   mano, y ese pago no se puede anular si ya se restó. Las demás no, para no descontarlo dos veces. La regla está en un solo
-  lugar: `planilla.relacion_que_recibe_lo_posterior` (migración `0187`).
+  lugar: `planilla.relacion_que_recibe_lo_posterior` (migraciones `0187` y `0188`).
+- Vale también para las novedades de la propia planilla: si las dos relaciones se liquidan juntas y el pago está en el
+  recibo de la segunda, la línea se queda ahí y la resta el cómputo de la primera (al calcular, al aprobar y al medir lo
+  pagado de más).
 - «Corresponde Q0» es un dato: un período que el saldo inicial cerró sin nada pendiente señala cualquier pago. Sin de dónde
   calcular (sin recibos ni salario), el primer pago pasa y se señala si ya había pagos del período; la revisión lo dice así.
 - `aviso-de-prestacion` exige lo mismo que registrar: planilla visible en borrador, fecha dentro de ella y persona visible

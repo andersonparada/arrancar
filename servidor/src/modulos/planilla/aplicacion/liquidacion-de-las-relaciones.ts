@@ -12,6 +12,7 @@ import {
 } from './liquidacion-de-la-relacion.js';
 import type {
   HistorialDeLaPersona,
+  LectorDeRelacionesPorLiquidar,
   NovedadDeFiniquito,
   PendientesDeLaPersona,
   RelacionPorLiquidar,
@@ -42,12 +43,14 @@ export function propioDe(
     leidos: ReadonlyMap<string, HistorialDeLaPersona>;
     novedades: ReadonlyMap<string, NovedadDeFiniquito[]>;
     descuentos: ReadonlyMap<string, DatosDeDescuentosDelFiniquito>;
+    deOtras: ReadonlyMap<string, NovedadDeFiniquito[]>;
   },
 ): DatosDeLaRelacion {
   return {
     historial: leido.leidos.get(trabajadorId) ?? SIN_HISTORIAL,
     novedades: leido.novedades.get(relacionId) ?? [],
     descuentos: leido.descuentos.get(relacionId),
+    aCuentaDeOtras: leido.deOtras.get(relacionId) ?? [],
   };
 }
 
@@ -81,6 +84,30 @@ export function novedadesPorRelacion(
       if (destino !== undefined) resultado.get(destino.relacionId)?.push(novedad);
     }
   }
+  return resultado;
+}
+
+/**
+ * Las novedades de la propia planilla que pagan un período cerrado antes de que empezara la relación de su recibo, por la
+ * relación que las resta. La línea se queda en su recibo; solo cambia a qué cómputo cuenta (PL-20b). Solo las de las
+ * relaciones que se liquidan: las demás no tienen recibo.
+ */
+export async function aCuentaDeOtras(
+  lector: Pick<LectorDeRelacionesPorLiquidar, 'recibenLoPosterior'>,
+  porRelacion: ReadonlyMap<string, NovedadDeFiniquito[]>,
+  liquidables: readonly RelacionPorLiquidar[],
+): Promise<Map<string, NovedadDeFiniquito[]>> {
+  const pagos = liquidables.flatMap(({ relacionId }) =>
+    (porRelacion.get(relacionId) ?? []).flatMap((novedad) =>
+      novedad.periodoDePrestacion ? [{ relacionId, periodo: novedad.periodoDePrestacion, novedad }] : [],
+    ),
+  );
+  const reciben = await lector.recibenLoPosterior(pagos);
+  const resultado = new Map<string, NovedadDeFiniquito[]>();
+  pagos.forEach(({ novedad }, i) => {
+    const recibe = reciben[i];
+    if (recibe) resultado.set(recibe, [...(resultado.get(recibe) ?? []), novedad]);
+  });
   return resultado;
 }
 

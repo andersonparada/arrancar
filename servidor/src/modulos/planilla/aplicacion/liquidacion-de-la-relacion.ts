@@ -40,6 +40,8 @@ export interface ContextoDeLiquidacion {
 export interface DatosDeLaRelacion {
   historial: HistorialDeLaPersona;
   novedades: readonly NovedadDeFiniquito[];
+  /** Las del recibo de otra relación que se restan en esta (`aCuentaDeOtras`): no dan línea aquí. */
+  aCuentaDeOtras?: readonly NovedadDeFiniquito[];
   /** Los descuentos programados que entran en esta relación (PL-8f); sin ellos solo rigen las novedades. */
   descuentos?: DatosDeDescuentosDelFiniquito | undefined;
 }
@@ -50,19 +52,21 @@ function conceptoDeSistema(catalogo: readonly ConceptoDeCalculo[], clave: string
   return concepto;
 }
 
-/** Las líneas de las novedades de monto hasta la fecha de fin. */
+/** Las líneas de unas novedades de monto. */
 function lineasDeNovedades(
   novedades: readonly NovedadDeFiniquito[],
-  datos: { catalogo: readonly ConceptoDeCalculo[]; fechaDeFin: string },
+  catalogo: readonly ConceptoDeCalculo[],
 ): LineaCalculada[] {
-  return novedades
-    .filter(({ fecha }) => fecha <= datos.fechaDeFin)
-    .map((novedad) => {
-      const concepto = datos.catalogo.find(({ id }) => id === novedad.conceptoId);
-      if (concepto === undefined) throw new ConceptoSinCalcular(novedad.conceptoId ?? 'sin concepto');
-      return lineaDeNovedadDeMonto(novedad, concepto);
-    });
+  return novedades.map((novedad) => {
+    const concepto = catalogo.find(({ id }) => id === novedad.conceptoId);
+    if (concepto === undefined) throw new ConceptoSinCalcular(novedad.conceptoId ?? 'sin concepto');
+    return lineaDeNovedadDeMonto(novedad, concepto);
+  });
 }
+
+/** Las novedades de monto de la relación que entran en su recibo: hasta la fecha de fin. */
+const delRecibo = (novedades: readonly NovedadDeFiniquito[], fechaDeFin: string) =>
+  novedades.filter(({ fecha }) => fecha <= fechaDeFin);
 
 /**
  * Una novedad de monto de aguinaldo o Bono 14 de un período es un pago a cuenta de ese período: el cómputo paga solo lo
@@ -72,7 +76,7 @@ function pagosPorNovedades(
   novedades: readonly NovedadDeFiniquito[],
   datos: { catalogo: readonly ConceptoDeCalculo[]; fechaDeFin: string },
 ): HistorialDeLaPersona['pagos'] {
-  return lineasDeNovedades(novedades, datos).flatMap((linea) => {
+  return lineasDeNovedades(novedades, datos.catalogo).flatMap((linea) => {
     const { naturaleza, periodoDePrestacion: periodo } = linea;
     if ((naturaleza !== 'aguinaldo' && naturaleza !== 'bono_14') || !periodo) return [];
     return [{ prestacion: naturaleza, periodo, monto: linea.monto, hasta: datos.fechaDeFin }];
@@ -129,12 +133,13 @@ export function entradaDeLaRelacion(
   relacion: RelacionPorLiquidar,
   datos: {
     contexto: Pick<ContextoDeLiquidacion, 'catalogo' | 'politica' | 'cifras'>;
-    propios: Pick<DatosDeLaRelacion, 'historial' | 'novedades'>;
+    propios: Pick<DatosDeLaRelacion, 'historial' | 'novedades' | 'aCuentaDeOtras'>;
   },
 ) {
   const { contexto, propios } = datos;
   const delCatalogo = { catalogo: contexto.catalogo, fechaDeFin: relacion.fechaDeFin };
-  const aCuenta = pagosPorNovedades(propios.novedades, delCatalogo);
+  const suyas = delRecibo(propios.novedades, relacion.fechaDeFin);
+  const aCuenta = pagosPorNovedades([...suyas, ...(propios.aCuentaDeOtras ?? [])], delCatalogo);
   return entradaDeFiniquito(relacion, {
     historial: { ...propios.historial, pagos: [...propios.historial.pagos, ...aCuenta] },
     politica: contexto.politica,
@@ -152,10 +157,9 @@ export function liquidarLaRelacion(
   datos: { contexto: ContextoDeLiquidacion; propios: DatosDeLaRelacion },
 ): ReciboDeLaPersona {
   const { contexto, propios } = datos;
-  const delCatalogo = { catalogo: contexto.catalogo, fechaDeFin: relacion.fechaDeFin };
   const { computos, avisos } = calcularFiniquito(entradaDeLaRelacion(relacion, datos));
   const delFiniquito = lineasDeLosComputos(computos, contexto.catalogo);
-  const novedades = lineasDeNovedades(propios.novedades, delCatalogo);
+  const novedades = lineasDeNovedades(delRecibo(propios.novedades, relacion.fechaDeFin), contexto.catalogo);
   const recibo = reciboDeFiniquito({
     cuotas: { ...contexto.cuotas, afiliadoIgss: relacion.afiliadoIgss, conceptos: contexto.catalogo },
     lineas: [...delFiniquito, ...novedades],
