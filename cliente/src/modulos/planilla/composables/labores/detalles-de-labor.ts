@@ -1,6 +1,6 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import type { FormaDeLabor, EnlacesDeLabores, Labor, PrecioRige } from '../../servicios/labores.tipos';
-import { NOMBRES_DE_ACTIVIDAD, NOMBRES_DE_DESTINO, NOMBRES_DE_FORMA } from './opciones-de-labor';
+import { NOMBRES_DE_ACTIVIDAD, NOMBRES_DE_FORMA, nombreDeDestino } from './opciones-de-labor';
 
 /** Cómo se escribe el dinero y las fechas; lo da la pantalla con los formatos de la empresa. */
 export interface Formatos {
@@ -47,14 +47,26 @@ export function resumenDePrecio(forma: FormaDeLabor, formatos: Formatos): string
   return propios > 0 ? `${monto} · ${lugares} con el suyo` : monto;
 }
 
-export function detallesDeLaTarjeta(labor: Labor, formatos: Formatos): DetalleDeRegistro[] {
+/** En la lista solo se dice el destino de las labores de los animales, para distinguirlas de las de siembra. */
+const destinoEnLaTarjeta = ({ destinoDelCosto }: Labor, conGanado: boolean): DetalleDeRegistro[] =>
+  conGanado && destinoDelCosto === 'produccion'
+    ? [{ etiqueta: 'Destino', valor: nombreDeDestino(destinoDelCosto, conGanado) }]
+    : [];
+
+function formasEnLaTarjeta(labor: Labor, formatos: Formatos): DetalleDeRegistro[] {
   const activas = labor.formas.filter((forma) => forma.activo);
   if (activas.length === 0) return [{ etiqueta: 'Cómo se paga', valor: 'Falta decirlo', largo: true }];
   return activas.map((forma) => ({ etiqueta: tituloDeForma(forma), valor: resumenDePrecio(forma, formatos) }));
 }
 
-export function detallesDeLaFicha(labor: Labor): DetalleDeRegistro[] {
-  const destino = labor.destinoDelCosto ? NOMBRES_DE_DESTINO[labor.destinoDelCosto] : 'El de la persona';
+export const detallesDeLaTarjeta = (labor: Labor, formatos: Formatos, conGanado = false): DetalleDeRegistro[] => [
+  ...formasEnLaTarjeta(labor, formatos),
+  ...destinoEnLaTarjeta(labor, conGanado),
+];
+
+export function detallesDeLaFicha(labor: Labor, conGanado = false): DetalleDeRegistro[] {
+  const { destinoDelCosto } = labor;
+  const destino = destinoDelCosto ? nombreDeDestino(destinoDelCosto, conGanado) : 'El de la persona';
   const actividad = labor.actividad ? NOMBRES_DE_ACTIVIDAD[labor.actividad] : 'La de la persona';
   return [
     { etiqueta: 'Destino', valor: destino },

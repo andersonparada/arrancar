@@ -1,12 +1,32 @@
+import { enumerar } from './enumerar';
+
 const cuantas = (n: number) => `${n} ${n === 1 ? 'labor' : 'labores'}`;
 
-/** Lo que pasó al traer las labores, en una frase, y qué falta por hacer. */
-export function resultadoDeTraer(traido: { creadas: number; enlazadas: number; conDestino: number }): string {
-  const { creadas, enlazadas, conDestino } = traido;
-  const comunes = conDestino ? ` ${cuantas(conDestino)} sin destino ahora van al trabajo común del campo.` : '';
-  if (!enlazadas) return `No había labores de Cultivos por traer.${comunes}`;
+/** Las que no se enlazaron porque la labor del mismo nombre ya tiene otro destino, por su nombre y qué hacer. */
+function loSaltado(saltadas: readonly string[]): string {
+  if (!saltadas.length) return '';
+  const nombres = enumerar(saltadas.map((nombre) => `«${nombre}»`));
+  return ` No se enlazaron porque ya tienen otro destino: ${nombres}. Para anotarlas en las siembras, use otro nombre en Cultivos, Tipos de labor, y vuelva a traerlas.`;
+}
+
+interface LoTraido {
+  creadas: number;
+  enlazadas: number;
+  conDestino: number;
+  saltadas: string[];
+}
+
+function loEnlazado({ creadas, enlazadas, saltadas }: LoTraido): string {
+  if (!enlazadas) return saltadas.length ? 'No se enlazó ninguna labor.' : 'No había labores de Cultivos por traer.';
   const nuevas = creadas ? `Se crearon ${cuantas(creadas)}: póngales precio.` : 'No hizo falta crear ninguna.';
-  return `Se enlazaron ${cuantas(enlazadas)} de Cultivos. ${nuevas}${comunes}`;
+  return `Se enlazaron ${cuantas(enlazadas)} de Cultivos. ${nuevas}`;
+}
+
+/** Lo que pasó al traer las labores, en una frase, y qué falta por hacer. */
+export function resultadoDeTraer(traido: LoTraido): string {
+  const { conDestino, saltadas } = traido;
+  const comunes = conDestino ? ` ${cuantas(conDestino)} sin destino ahora van al trabajo común del campo.` : '';
+  return `${loEnlazado(traido)}${comunes}${loSaltado(saltadas)}`;
 }
 
 /** La pregunta «¿En qué se trabaja?» nombra a Cultivos: solo sale cuando la empresa lo tiene activo. */

@@ -23,6 +23,8 @@ export interface PedidoDeDescarga {
  * con `ModuloNoDisponible`). Corren dentro de la unidad de trabajo de quien las pide.
  */
 export interface InventarioDeGanaderia {
+  /** Si la cuenta tiene Inventarios: sin él no se nombra la bodega. */
+  estaActivo(operador: Operador): Promise<boolean>;
   /** Devuelve el id del documento de salida. */
   descargar(operador: Operador, pedido: PedidoDeDescarga): Promise<string>;
   anularDescarga(operador: Operador, descarga: { origenId: string; motivo: string }): Promise<void>;

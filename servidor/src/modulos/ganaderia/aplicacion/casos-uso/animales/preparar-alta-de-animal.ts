@@ -1,7 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { AnimalNuevo } from '../../../dominio/animal.js';
 import { categoriaDeAlta } from '../../../dominio/categoria-propuesta.js';
-import { CategoriaObligatoria, ParcelaDeOtraLocalidad, ParcelaInactiva } from '../../../dominio/errores-de-animales.js';
+import { categoriaSinDuda } from '../../../dominio/categoria-que-se-pide.js';
+import { ParcelaDeOtraLocalidad, ParcelaInactiva } from '../../../dominio/errores-de-animales.js';
 import { exigirFechaNoFutura } from '../../../dominio/fecha-no-futura.js';
 import { fierroDelAnimalValido } from '../../../dominio/fierro-del-animal.js';
 import { exigirEspecieConAnimales, exigirEspecieUsable } from '../../../dominio/habilitacion-de-especies.js';
@@ -68,13 +69,11 @@ export class PrepararAltaDeAnimal {
     return [{ codigo: 'potrero_sin_pastoreo', mensaje }];
   }
 
-  /** La que dio el usuario o, si no dio ninguna, la que propone el dominio por la edad que tenía a la fecha de alta. */
+  /** La que dio el usuario o, si no dio ninguna y la edad basta, la que propone el dominio a la fecha de alta. */
   private async categoria(operador: Operador, solicitud: SolicitudDeAltaDeAnimal): Promise<string> {
     if (solicitud.categoria !== null) return solicitud.categoria;
     const umbrales = await umbralesDeLaEspecie(this.dependencias.configuracion, operador, solicitud.especie);
-    const propuesta = categoriaDeAlta({ ...solicitud, hoy: solicitud.fechaDeAlta }, umbrales);
-    if (propuesta === null) throw new CategoriaObligatoria('Elija la categoría o escriba la fecha de nacimiento.');
-    return propuesta;
+    return categoriaSinDuda(categoriaDeAlta({ ...solicitud, hoy: solicitud.fechaDeAlta }, umbrales));
   }
 }
 

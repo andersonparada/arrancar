@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
-import { enumerar } from '../../composables/labores/pregunta-de-trabajo';
+import { enumerar } from '../../composables/labores/enumerar';
 import { diaEnPalabras, type DiaDeLaTira } from '../../composables/dia/semana-del-dia';
 
 /** La semana de un vistazo: lleno, a medias (con pendientes) o vacío. Tocar un día lo abre. */

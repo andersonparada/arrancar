@@ -12,6 +12,7 @@ import { RegistrarAplicacionDeLote } from '../aplicacion/casos-uso/sanidad/regis
 import { RegistrarAplicaciones } from '../aplicacion/casos-uso/sanidad/registrar-aplicaciones.js';
 import { SanidadControlador } from '../http/sanidad.controlador.js';
 import { rutasSanidad } from '../http/sanidad.rutas.js';
+import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
 import { InventarioDeGanaderiaEnMediador } from '../infraestructura/inventario-de-ganaderia-en-mediador.js';
 import { ConsultasAplicacionesDrizzle } from '../infraestructura/persistencia/consultas-aplicaciones.drizzle.js';
 import { RepositorioAnimalesDrizzle } from '../infraestructura/persistencia/repositorio-animales.drizzle.js';
@@ -32,7 +33,7 @@ function dependenciasDeSanidad() {
     animales: new RepositorioAnimalesDrizzle(),
     productos: new RepositorioProductosSanitariosDrizzle(),
     jornadas: new RepositorioJornadasDrizzle(),
-    inventario: new InventarioDeGanaderiaEnMediador(),
+    inventario: new InventarioDeGanaderiaEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
     lotes: new RepositorioLotesDrizzle(),
     movimientos: new RepositorioMovimientosDeLoteDrizzle(),
   };

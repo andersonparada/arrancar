@@ -6,7 +6,7 @@
 
 | Dónde | Qué está mal | Corrección |
 |---|---|---|
-| §3, pregunta 1: «Reses con arete **o nombre**» | [C] En bovinos el arete es obligatorio; solo caballos, burros y mulas pueden ir por nombre (`identificacion-del-animal.ts`). La fila sin arete se rechaza, y la importación es todo o nada | Aretar antes del conteo o el mismo día. Si no hay aretes, asignar número provisional (R-001) con marca visible y anotar el nombre |
+| §3, pregunta 1: «Reses con arete **o nombre**» | [C] En bovinos el arete es obligatorio; solo caballos, burros y mulas pueden ir por nombre (`identificacion-del-animal.ts`). La fila sin arete se rechaza, y la importación es todo o nada | Aretar antes del conteo o el mismo día. Si no hay aretes, asignar número provisional (SA-001) con marca visible y anotar el nombre |
 | §4.4: anotar los retiros vigentes | [C] La aplicación no puede ser anterior al alta; en lote por cabezas, tampoco a su entrada | Fecha = día del conteo; **días de retiro = los que faltan**; en motivo, «puesta el __, antes del alta». Sin descargar bodega |
 | §4.2: cerdos por cabezas | Correcto, pero incompleto. [C] El retiro vale para **todo el lote** | Separar cría y engorde: una cerda inyectada bloquearía la venta de los gordos |
 | §4.3: importar reses | [C] La categoría vacía se calcula sin partos: **una vaca parida entra como novilla** | Escribir siempre la categoría en el Excel |

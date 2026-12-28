@@ -20,12 +20,13 @@ decisiones e investigación con Opus).
 - **Unido también:** GAN-E-c2, el recorrido de Ganadería en celular con sus arreglos de textos (sin migración).
 - **Unido también:** GAN-LABOR («Con los animales»; dictámenes de contador, ganadero y abogado en `planes-2026-12-26/finca-ganado/`), el
   precio escrito al vender (Ventas `0048`), DETALLES-10 (Ganadería `0034`) y GAN-H1-H2, huevos en el servidor (`0035` y `0036`).
-- **En marcha:** ALTA-GANADO, los huecos del alta del hato (`alta-ganado.js`, `t_altag`), y el recorrido en celular del precio al vender
-  (`t_recorrido7`, puertos 3196 y 5196).
-- **Después:** con los dos unidos, suite s71 y publicar. Luego Bono 14 (lista en junio), camadas (C), H3 a H6 y diseño de GA-2.
+- **Unido también:** ALTA-GANADO, los huecos del alta del hato (sin migración).
+- **En marcha:** suite s71 en `integracion`; el recorrido en celular del precio al vender (`t_recorrido7`, puertos 3196 y 5196) y el diseño
+  de PL-20, planilla de Bono 14 y aguinaldo (`disenar-bono-14`, `wf_41a6dbfc-8ca`). Lo que salga del recorrido va en la suite siguiente.
+- **Después:** publicar s71; programar el Bono 14 (listo en junio), camadas (C), H3 a H6 y diseño de GA-2.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) antes de mostrarla.
-- **Primer cliente (finca):** 22 de 26 trabajos publicados; faltan el precio al vender y GAN-LABOR, y 2 que
+- **Primer cliente (finca):** 22 de 26 trabajos publicados; el precio al vender y GAN-LABOR van en s71, y 2
   dependen del dueño (servidor y celular real).
 
 ## Estado para retomar (se actualiza en cada unión a `main`)

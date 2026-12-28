@@ -61,8 +61,8 @@ describe('traer las labores de Cultivos', () => {
     const sinEditar = await soloCrea.post('/api/planilla/labores/traer-de-cultivos', {});
     const conEditar = await cuenta.propietario.post('/api/planilla/labores/traer-de-cultivos', {});
 
-    expect(sinEditar.cuerpo).toEqual({ creadas: 0, enlazadas: 0, conDestino: 0 });
-    expect(conEditar.cuerpo).toEqual({ creadas: 0, enlazadas: 0, conDestino: 1 });
+    expect(sinEditar.cuerpo).toEqual({ creadas: 0, enlazadas: 0, conDestino: 0, saltadas: [] });
+    expect(conEditar.cuerpo).toEqual({ creadas: 0, enlazadas: 0, conDestino: 1, saltadas: [] });
     const labores = (await cuenta.propietario.get('/api/planilla/labores')).cuerpo as Labor[];
     expect(labores.map(({ destinoDelCosto }) => destinoDelCosto)).toEqual(['comun_del_campo']);
     const rastro = await comoPropietario(`select accion from core.auditoria where registro_id = $1`, [labores[0]!.id]);

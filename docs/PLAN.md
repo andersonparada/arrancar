@@ -8901,3 +8901,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — Ganadería GAN-H1-H2 (huevos).** Retiro de huevos en la sanidad de los lotes de aves (con su casilla) y
   registro diario del lote con su postura, este solo en el servidor y sin ofrecerse hasta publicar los huevos.
   Migraciones `0035` y `0036` de Ganadería. Detalle en `docs/modulos/diseno-ganaderia.md`, «GAN-H1-H2 hecho».
+- **2026-12-27 — ALTA-GANADO (alta del hato y uso diario).** El error y la ayuda del arete proponen SA-001; la medicina
+  anterior al alta se explica en el error; la categoría dudosa se pide; textos de «Muertes del día». En Planilla,
+  «Con los animales» también al leer la labor y «Traer las labores de Cultivos» nombra las que se salta. Sin
+  migraciones ni permisos. Detalle en `docs/modulos/diseno-ganaderia.md`, «ALTA-GANADO hecho».

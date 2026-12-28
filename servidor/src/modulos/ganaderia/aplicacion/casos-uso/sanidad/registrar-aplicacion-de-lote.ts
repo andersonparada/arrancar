@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { mensajeDeLoteSinCabezas } from '../../../dominio/aplicacion-antes-del-alta.js';
 import { AplicacionSanitaria, type DatosDeAplicacion } from '../../../dominio/aplicacion-sanitaria.js';
 import { SaldoDeLoteInsuficiente } from '../../../dominio/errores-de-movimientos.js';
 import { ProductoSanitarioInactivo } from '../../../dominio/errores-de-sanidad.js';
@@ -88,10 +89,7 @@ export class RegistrarAplicacionDeLote {
     const categorias = libro.map((m) => m.categoria);
     exigirRetiroDeHuevos({ especie, categorias }, solicitud.diasDeRetiroDeHuevos ?? null);
     const habia = solicitud.fecha < fechaDeInicio ? 0 : saldoAl(libro, solicitud.fecha);
-    if (solicitud.cabezas > habia)
-      throw new SaldoDeLoteInsuficiente(`El lote tenía ${habia} cabezas el ${solicitud.fecha}.`, {
-        disponibles: habia,
-      });
+    if (solicitud.cabezas > habia) await this.rechazarPorSaldo(operador, { habia, fecha: solicitud.fecha });
     await this.exigirQueNadaSeHayaIdo(pedido, libro);
   }
 
@@ -100,6 +98,14 @@ export class RegistrarAplicacionDeLote {
     const comun = { libro, codigo: lote.instantanea().codigo, desde: datos.fecha };
     await exigirQueNadaSeHayaIdoSinRetiro(movimientos, { ...comun, hasta: datos.retiroDeCarneHasta, deQue: 'carne' });
     await exigirQueNadaSeHayaIdoSinRetiro(movimientos, { ...comun, hasta: datos.retiroDeHuevosHasta, deQue: 'huevos' });
+  }
+
+  private async rechazarPorSaldo(operador: Operador, { habia, fecha }: { habia: number; fecha: string }) {
+    const mensaje =
+      habia === 0
+        ? mensajeDeLoteSinCabezas(await this.dependencias.inventario.estaActivo(operador))
+        : `El lote tenía ${habia} cabezas el ${fecha}.`;
+    throw new SaldoDeLoteInsuficiente(mensaje, { disponibles: habia });
   }
 
   private async reintento(

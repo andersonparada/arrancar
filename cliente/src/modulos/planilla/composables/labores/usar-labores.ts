@@ -20,10 +20,11 @@ const SIN_CORTOS: PrecioQueNoAlcanza[] = [];
 function usarBusqueda(labores: Ref<Labor[]>, enlaces: Ref<EnlacesDeLabores | null>) {
   const texto = ref('');
   const conInactivas = ref(false);
+  const conGanado = usarSesion().moduloActivo('ganaderia');
   const visibles = computed(() =>
     filtrarLabores(labores.value, texto.value, conInactivas.value).map((labor) => ({
       labor,
-      detalles: detallesDeLaTarjeta(labor, FORMATOS),
+      detalles: detallesDeLaTarjeta(labor, FORMATOS, conGanado),
       insignia: insigniaDeLaLabor(labor, enlaces.value),
     })),
   );

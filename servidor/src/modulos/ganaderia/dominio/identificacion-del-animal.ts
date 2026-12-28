@@ -47,7 +47,9 @@ function areteValido(entrada: string | null, datos: DatosParaExigirArete): strin
   const arete = normalizarArete(entrada);
   if (arete === null && !puedeFaltarElArete(datos))
     throw new AreteObligatorio(
-      seLlamaPorNombre(datos.especie) ? 'Escriba el arete o el nombre del animal.' : 'El arete es obligatorio.',
+      seLlamaPorNombre(datos.especie)
+        ? 'Escriba el arete o el nombre del animal.'
+        : 'El arete es obligatorio. Si el animal todavía no tiene, escriba un número provisional, como SA-001.',
     );
   if (arete !== null && !FORMA_DEL_ARETE.test(arete))
     throw new AreteInvalido('El arete lleva letras mayúsculas, números y guiones, de 1 a 20 caracteres.');

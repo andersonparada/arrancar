@@ -8,7 +8,7 @@ import { exigirFechaNoFutura } from '../../../dominio/fecha-no-futura.js';
 import { JornadaCerrada, JornadaInvalida } from '../../../dominio/jornada.js';
 import type { ProductoSanitario } from '../../../dominio/producto-sanitario.js';
 import { exigirRetiroConfirmado } from '../../../dominio/retiro.js';
-import { exigirDentroDeLaVida } from '../../../dominio/vida-del-animal.js';
+import { exigirAplicacionDesdeElAlta } from '../../../dominio/aplicacion-antes-del-alta.js';
 import type { AplicacionRegistradaDto, SolicitudDeAplicacion } from '../../dto/aplicacion-sanitaria.dto.js';
 import { ClaveDeCapturaReutilizada } from '../../errores-de-pesajes.js';
 import { animalExistente } from '../animales/dependencias-de-animales.js';
@@ -86,7 +86,9 @@ export class RegistradorDeAplicacion {
     if (!producto.instantanea().activo)
       throw new ProductoSanitarioInactivo('El producto está inactivo: reactívelo o elija otro.');
     exigirFechaNoFutura(pedido.fecha, await this.dependencias.reloj.hoy(operador), 'Fecha de la aplicación');
-    exigirDentroDeLaVida(pedido.fecha, { fechaDeAlta }, 'La aplicación');
+    // Solo el mensaje de una fecha anterior al alta nombra la bodega: así la serie de la manga no consulta por animal.
+    const conBodega = pedido.fecha < fechaDeAlta && (await this.dependencias.inventario.estaActivo(operador));
+    exigirAplicacionDesdeElAlta(pedido.fecha, { fechaDeAlta, conBodega });
     if (pedido.jornadaId !== null) await this.exigirJornadaAbierta(animal, pedido.jornadaId);
   }
 

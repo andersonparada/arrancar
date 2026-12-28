@@ -39,6 +39,8 @@ export interface LoTraido {
   enlazadas: number;
   /** Las que ya existían sin destino y quedaron como trabajo común del campo. */
   conDestino: number;
+  /** Los nombres de las labores que no se enlazaron porque ya tienen otro destino. */
+  saltadas: string[];
 }
 
 export class TraerLaboresDeCultivos {
@@ -52,28 +54,38 @@ export class TraerLaboresDeCultivos {
    * @throws ModuloNoDisponible con Cultivos apagado.
    */
   ejecutar(operador: Operador, { puedeEditar }: { puedeEditar: boolean }): Promise<LoTraido> {
-    const { unidadDeTrabajo, cultivos, consultas } = this.dependencias;
+    const { unidadDeTrabajo, cultivos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const tipos = await cultivos.tiposSinEnlace(operador);
       const { seDice } = await cultivos.enlaces(operador);
-      const existentes = await consultas.listar();
-      const porNombre = new Map(existentes.map((l) => [textoNormalizado(l.nombre), l.id]));
-      const fueraDeSiembras = new Set(existentes.filter(noEsDeSiembras).map((l) => l.id));
-      const enlaces = [];
-      let creadas = 0;
-      for (const tipo of tipos) {
-        const llave = textoNormalizado(nombreDeLabor(tipo.nombre));
-        if (!porNombre.has(llave)) {
-          porNombre.set(llave, await this.crear(operador, tipo, seDice ? 'comun_del_campo' : null));
-          creadas += 1;
-        }
-        const laborId = porNombre.get(llave)!;
-        if (!fueraDeSiembras.has(laborId)) enlaces.push({ tipoDeLaborId: tipo.tipoDeLaborId, laborId });
-      }
+      const { enlaces, creadas, saltadas } = await this.emparejar(operador, seDice);
       const { enlazados } = await cultivos.enlazar(operador, enlaces);
       const conDestino = seDice && puedeEditar ? await this.darDestino(operador) : 0;
-      return { creadas, enlazadas: enlazados, conDestino };
+      return { creadas, enlazadas: enlazados, conDestino, saltadas };
     });
+  }
+
+  /** La labor de cada tipo sin enlace, por su nombre; crea las que faltan y aparta las que ya tienen otro destino. */
+  private async emparejar(operador: Operador, seDice: boolean) {
+    const { cultivos, consultas } = this.dependencias;
+    const tipos = await cultivos.tiposSinEnlace(operador);
+    const existentes = await consultas.listar();
+    const porNombre = new Map(existentes.map((l) => [textoNormalizado(l.nombre), l.id]));
+    const fueraDeSiembras = new Map(existentes.filter(noEsDeSiembras).map((l) => [l.id, l.nombre]));
+    const saltadas = new Set<string>();
+    const enlaces = [];
+    let creadas = 0;
+    for (const tipo of tipos) {
+      const llave = textoNormalizado(nombreDeLabor(tipo.nombre));
+      if (!porNombre.has(llave)) {
+        porNombre.set(llave, await this.crear(operador, tipo, seDice ? 'comun_del_campo' : null));
+        creadas += 1;
+      }
+      const laborId = porNombre.get(llave)!;
+      const saltada = fueraDeSiembras.get(laborId);
+      if (saltada === undefined) enlaces.push({ tipoDeLaborId: tipo.tipoDeLaborId, laborId });
+      else saltadas.add(saltada);
+    }
+    return { enlaces, creadas, saltadas: [...saltadas] };
   }
 
   private async darDestino(operador: Operador): Promise<number> {

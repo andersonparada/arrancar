@@ -10,6 +10,7 @@ import {
   NOMBRES_DE_ORIGEN,
   propositosPara,
   nombreDeCategoria,
+  opcionDeProponerCategoria,
 } from '../../composables/animales/textos-de-animales';
 import { ayudaDeCategoria } from '../../composables/textos-por-especie';
 import type { PotreroParaElegir } from '../../servicios/catalogos.api';
@@ -36,7 +37,7 @@ const categorias = computed(() =>
 const categoriasParaElegir = computed(() =>
   hayQueElegirCategoria.value
     ? [{ valor: null, texto: 'Elija una opción' }, ...categorias.value]
-    : [{ valor: null, texto: 'Que el sistema la proponga por la edad' }, ...categorias.value],
+    : [{ valor: null, texto: opcionDeProponerCategoria(edicion.value.especie) }, ...categorias.value],
 );
 
 // El potrero es de una finca, y la categoría es de una especie y un sexo: al cambiarlos, lo elegido ya no vale.

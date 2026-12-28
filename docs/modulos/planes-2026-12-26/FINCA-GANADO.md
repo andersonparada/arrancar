@@ -86,7 +86,7 @@ Leí documentos y parte del código; no corrí pruebas. **Supuesto hasta que con
 7. Crear los productos «Res en pie» y «Cerdo en pie», sin existencia.
 
 **Roles** (se suman aparte; los 103, 3 y 228 actuales no cambian). `seguridad` coteja las claves exactas con el catálogo:
-- **Caporal, solo si cuida animales:** ver animales y lotes; ver y crear pesajes, sanidad y reproducción; anotar muertes. **Sin precios.**
+- **Caporal, solo si cuida animales:** ver animales y lotes; ver y crear pesajes, sanidad y reproducción; anotar muertes en lotes por cabezas (`ganaderia.muertes.crear` y `ganaderia.lotes.ver`; **sin** `ganaderia.bajas.crear`: la muerte de una res y todo robo, extravío, consumo o donación los registra la dueña). **Sin precios.**
 - **Oficina:** ver animales y lotes; ver y crear compras y ventas de ganado; ligar la venta con su documento. **No anula ni fuerza retiros.**
 - **Contador externo:** ver y exportar los reportes; ver animales, lotes, compras, ventas, bajas, conteos y cierre.
 - **Dueña:** bajas con causa, anulaciones, conteos y forzar retiros.

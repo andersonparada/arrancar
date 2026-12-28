@@ -1,4 +1,5 @@
 import type { DestinoDeLabor, EnlacesDeLabores } from '../../servicios/labores.tipos';
+import { CON_LOS_ANIMALES } from './opciones-de-labor';
 import { TEXTOS_DE_ENLACE } from './traer-de-cultivos';
 
 export type EnQueSeTrabaja = 'siembra' | 'animales' | 'finca' | 'no_es_del_campo';
@@ -42,6 +43,10 @@ export function preguntaDeLaLabor(
   return { preguntar: true, libres, enlazadaCon, conGanado };
 }
 
+/** Lo que se aclara de una labor ya enlazada con Cultivos: su jornal va a las siembras, no a los potreros. */
+export const notaDeLaEnlazada = ({ conGanado }: PreguntaDeLaLabor): string =>
+  conGanado ? 'Para los potreros cree una labor propia, por ejemplo «Chapeo de potreros».' : '';
+
 interface OpcionDeTrabajo {
   valor: EnQueSeTrabaja;
   texto: string;
@@ -52,14 +57,14 @@ interface OpcionDeTrabajo {
 export function respuestasDeTrabajo(conGanado: boolean): OpcionDeTrabajo[] {
   const animales: OpcionDeTrabajo = {
     valor: 'animales',
-    texto: 'Con los animales',
+    texto: CON_LOS_ANIMALES,
     ayuda: 'Cuidar, ordeñar, dar de comer, vacunar; también cercos y chapeo de potreros. No va a las siembras',
   };
   const finca = conGanado
     ? 'Cercos, caminos, bodega: se reparte entre las siembras. Si es para los animales, elija «Con los animales»'
     : 'Cercos, caminos, bodega: se reparte entre las siembras';
   return [
-    { valor: 'siembra', texto: 'En una siembra', ayuda: 'Chapeo, corte, riego…' },
+    { valor: 'siembra', texto: 'En una siembra', ayuda: 'Chapeo, corte, riego, curado, empaque de la cosecha…' },
     ...(conGanado ? [animales] : []),
     { valor: 'finca', texto: 'Para toda la finca', ayuda: finca },
     { valor: 'no_es_del_campo', texto: 'No es del campo', ayuda: '' },
@@ -102,7 +107,3 @@ export function problemasDeLaPregunta(
 ): Record<string, string> {
   return preguntar && enlazadaCon === null ? problemaDeLaRespuesta(respuesta, conGanado) : {};
 }
-
-/** «a», «a y b», «a, b y c». */
-export const enumerar = (partes: string[]): string =>
-  partes.length < 2 ? (partes[0] ?? '') : `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}`;

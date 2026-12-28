@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FormaDeLabor, Labor, PrecioRige } from '../../servicios/labores.tipos';
 import {
+  detallesDeLaFicha,
   detallesDeLaTarjeta,
   faltaPrecio,
   filtrarLabores,
@@ -94,5 +95,23 @@ describe('detalles de una labor', () => {
     const valores = (conCampo: boolean) => opcionesDeDestino(conCampo).map((o) => o.valor);
     expect(valores(false)).not.toContain('comun_del_campo');
     expect(valores(true)).toContain('comun_del_campo');
+  });
+});
+
+describe('el destino Producción con Ganadería', () => {
+  const deAnimales = { ...labor('Ordeño'), destinoDelCosto: 'produccion' as const };
+  const destino = (detalles: { etiqueta: string; valor: unknown }[]) =>
+    detalles.find(({ etiqueta }) => etiqueta === 'Destino')?.valor;
+
+  it('se lee «Con los animales» en la lista, en los datos y en el selector', () => {
+    expect(destino(detallesDeLaTarjeta(deAnimales, formatos, true))).toBe('Con los animales');
+    expect(destino(detallesDeLaFicha(deAnimales, true))).toBe('Con los animales');
+    expect(opcionesDeDestino(false, true).map(({ texto }) => texto)).toContain('Con los animales');
+  });
+
+  it('sin Ganadería sigue siendo «Producción» y la lista no lo dice', () => {
+    expect(destino(detallesDeLaTarjeta(deAnimales, formatos))).toBeUndefined();
+    expect(destino(detallesDeLaFicha(deAnimales))).toBe('Producción');
+    expect(opcionesDeDestino(false).map(({ texto }) => texto)).not.toContain('Con los animales');
   });
 });

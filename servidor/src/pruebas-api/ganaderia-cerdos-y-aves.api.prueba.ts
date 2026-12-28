@@ -152,6 +152,7 @@ describe('cerdos', () => {
       fechaDeNacimiento: '2025-06-01',
       fechaDeAlta: '2026-02-01',
       localidadId: e.finca,
+      categoria: 'primeriza',
       fierroAjeno: 'Fierro X',
     });
     expect(cerda.cuerpo.animal, JSON.stringify(cerda.cuerpo)).toMatchObject({ categoria: 'primeriza' });

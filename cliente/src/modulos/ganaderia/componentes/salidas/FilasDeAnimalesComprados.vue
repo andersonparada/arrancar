@@ -63,7 +63,7 @@ const agregarVarias = () => emit('agregarVarios', Number(cantidad.value) || 0, c
               etiqueta="Arete"
               sin-correccion
               :longitud-maxima="20"
-              placeholder="Sin arete todavía"
+              placeholder="SA-001 si no tiene"
               :error="errores?.[`animales.${indice}.arete`]"
               @keydown.enter.prevent="otraFila(fila)"
             />
