@@ -26,8 +26,9 @@ decisiones e investigación con Opus).
 - **En marcha** (`gan-camadas.js`): camadas de cerda, servidor (`t_ganc`) y pantallas (`t_ganct`), C1 a C3 de `planes-2026-12-26/GAN-HC.md`.
 - **Después:** H3 a H6 y diseño de GA-2.
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
-- **El dueño contestó (2026-12-28):** habrá clientes con servidor propio en su intranet (la mayoría de fincas) y otros en la nube. En estudio
-  (flujo `instalacion-local`): certificado sin dominio público, respaldos, actualizaciones y soporte remoto. Falta saber cuál usará la finca de su papá.
+- **El dueño contestó (2026-12-28):** habrá clientes con servidor propio en su intranet (la mayoría de fincas) y otros en la nube. Decidido en
+  `planes-2026-12-28/INSTALACION-LOCAL-Y-NUBE.md`. **En marcha** (`inst-9-y-11.js`): INST-9 e INST-11. Si el primer cliente es local, antes van
+  también INST-10, 12, 13 y 14. Falta que el dueño diga cuál usará la finca de su papá.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
 - **Primer cliente (finca):** 28 de 30 trabajos publicados; los otros 2 dependen del dueño (servidor y celular real).
