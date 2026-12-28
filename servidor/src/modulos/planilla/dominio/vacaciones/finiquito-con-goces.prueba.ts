@@ -1,5 +1,6 @@
 /** GOCE-1a: el finiquito con goces registrados (pruebas 8, 9, 10, 11 y 14 del plan, con las cifras del contador). */
 import { describe, expect, it } from 'vitest';
+import { avisosDelMinimo } from '../calculo/finiquito/avisos-de-vacaciones.js';
 import { calcularFiniquito } from '../calculo/finiquito/finiquito.js';
 import type { ComputoDeFiniquito, EntradaDeFiniquito, GoceDeVacaciones } from '../calculo/finiquito/tipos.js';
 import { fraccion } from '../calculo/fraccion.js';
@@ -111,6 +112,8 @@ describe('las vacaciones del finiquito no bajan del salario mínimo', () => {
     const computo = vacaciones(jornalConGoce({ pisoDeVacaciones: fraccion(14_000) }));
 
     expect(computo).toMatchObject({ salarioUsado: 14_000, parametros: { subidoAlMinimo: true } });
+    expect(avisosDelMinimo([computo])).toEqual([{ codigo: 'diario_subido_al_minimo', detalle: null }]);
+    expect(avisosDelMinimo([vacaciones(jornalConGoce())])).toEqual([]);
   });
 
   it.each([
