@@ -3,7 +3,7 @@ import { intercambioDe } from '@/modulos/core/servicios/intercambio';
 import type { Propiedad } from './animales.api';
 import type { Especie } from '../composables/especies';
 
-export type FinalidadDeLote = 'levante' | 'engorde' | 'cria' | 'ordeno' | 'reemplazo' | 'descarte' | 'otro';
+export type FinalidadDeLote = 'levante' | 'engorde' | 'cria' | 'ordeno' | 'postura' | 'reemplazo' | 'descarte' | 'otro';
 export type EstadoDeLote = 'abierto' | 'cerrado';
 /** Cómo se llevan las cabezas: una fila por animal, o solo cuántas hay. */
 export type ManejoDeLote = 'por_animal' | 'por_cabezas';

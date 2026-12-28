@@ -4,6 +4,7 @@ import { TrasladoInvalido, TrasladoSinAnimales } from '../../../dominio/errores-
 import type { Lote } from '../../../dominio/lote.js';
 import type { PropiedadesDeMovimiento } from '../../../dominio/movimiento-de-lote.js';
 import { exigirSaldoPara, saldoAl } from '../../../dominio/saldo-diario.js';
+import { exigirSinRegistroPosterior } from '../../../dominio/traslados-de-lote.js';
 import type { SolicitudDeTraslado } from '../../dto/traslado.dto.js';
 import { exigirCategoria, exigirFechaDelLote, vigentes } from '../movimientos-de-lote/libro-del-lote.js';
 import { exigirMismoDueno } from '../movimientos-de-lote/lotes-compatibles.js';
@@ -21,6 +22,13 @@ export interface CabezasPorTrasladar {
   destino: Lote;
   lineas: LineaTrasladada[];
   retiro: RetirosDelPaso | null;
+}
+
+interface LoteCompleto {
+  origen: Lote;
+  destino: Lote;
+  libro: readonly PropiedadesDeMovimiento[];
+  fecha: string;
 }
 
 const fechasDelLote = ({ libro, reloj, cierre }: DependenciasDeTraslados) => ({ movimientos: libro, reloj, cierre });
@@ -53,6 +61,17 @@ function exigirParte(
   }
 }
 
+/** El lote entero: ni su libro ni sus registros diarios pueden tener algo posterior al traslado. */
+async function completo(
+  { registros }: DependenciasDeTraslados,
+  { origen, destino, libro, fecha }: LoteCompleto,
+): Promise<CabezasPorTrasladar> {
+  const lineas = todoElLote(libro, fecha);
+  const anotados = (await registros.delLote(origen.id.valor)).map((r) => r.instantanea());
+  exigirSinRegistroPosterior(anotados, fecha);
+  return { origen, destino, lineas, retiro: null };
+}
+
 /**
  * Revisa el traslado de un lote por cabezas, completo o en parte, con sus lotes ya bloqueados.
  * @throws TrasladoInvalido, TrasladoSinAnimales, FechaAnteriorALaVigente, SaldoDeLoteInsuficiente, LoteCerrado,
@@ -69,7 +88,7 @@ export async function prepararTrasladoDeCabezas(
     throw new TrasladoInvalido('Un lote por cabezas se traslada a otra finca; dentro de la finca se pasan cabezas.');
   await exigirFechaDelLote(operador, fechasDelLote(dependencias), { lote: origen, fecha });
   const libro = vigentes(await dependencias.libro.delLote(origen.id.valor));
-  if (!pedidas) return { origen, destino, lineas: todoElLote(libro, fecha), retiro: null };
+  if (!pedidas) return completo(dependencias, { origen, destino, libro, fecha });
   await exigirFechaDelLote(operador, fechasDelLote(dependencias), { lote: destino, fecha });
   exigirMismoDueno({ origen, destino });
   if (destino.instantanea().localidadId !== localidadDeDestinoId)

@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { FichaDeLote } from '../../servicios/lotes.api';
-import { datosDeEdicionDeLote, datosDeLote, edicionDeLote, edicionDeLoteNuevo } from './edicion-de-lote';
+import {
+  datosDeEdicionDeLote,
+  datosDeLote,
+  edicionDeLote,
+  edicionDeLoteNuevo,
+  finalidadesPara,
+} from './edicion-de-lote';
 import { resumenDeLaAccion } from './usar-acciones-del-lote';
 
 const lote: FichaDeLote = {
@@ -129,5 +135,12 @@ describe('la instalación del lote', () => {
   it('viaja la elegida, y quitar la que tenía viaja como null', () => {
     expect(datosDeLote({ ...base, instalacionId: 'corral' }).instalacionId).toBe('corral');
     expect(datosDeEdicionDeLote({ ...base, instalacionGuardada: guardada }).instalacionId).toBeNull();
+  });
+});
+
+describe('la finalidad de postura', () => {
+  it('todavía no se ofrece, pero no se le quita al lote que ya la tiene', () => {
+    expect(finalidadesPara('ave')).not.toHaveProperty('postura');
+    expect(finalidadesPara('ave', 'postura')).toHaveProperty('postura', 'Postura');
   });
 });

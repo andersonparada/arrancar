@@ -246,6 +246,13 @@
       "when": 1798422414866,
       "tag": "0034_gan_h1_retiro_de_huevos",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798423056038,
+      "tag": "0035_gan_h2_registro_del_dia",
+      "breakpoints": true
     }
   ]
 }

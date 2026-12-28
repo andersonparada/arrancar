@@ -4,7 +4,7 @@ import type { Lote } from '../../../dominio/lote.js';
 import type { MovimientoDeLote } from '../../../dominio/movimiento-de-lote.js';
 import { exigirTrasladoCompleto } from '../../../dominio/pares-de-movimientos.js';
 import type { Traslado } from '../../../dominio/traslado.js';
-import { exigirUltimoDelLote } from '../../../dominio/traslados-de-lote.js';
+import { exigirSinRegistrosEnElDestino, exigirUltimoDelLote } from '../../../dominio/traslados-de-lote.js';
 import { auditarInstalacionQueSeDeja } from './instalacion-que-se-deja.js';
 import { loteExistente } from '../lotes/dependencias-de-lotes.js';
 import { vigentes } from '../movimientos-de-lote/libro-del-lote.js';
@@ -13,7 +13,7 @@ import type { DependenciasDeTraslados } from './dependencias-de-traslados.js';
 
 /** El lote que viajó completo (salida y entrada son suyas), si lo hubo. `filas` son todas las del traslado. */
 async function loteQueViajo(
-  { libro, lotes }: DependenciasDeTraslados,
+  { libro, lotes, registros }: DependenciasDeTraslados,
   traslado: Traslado,
   filas: MovimientoDeLote[],
 ): Promise<Lote | null> {
@@ -25,6 +25,8 @@ async function loteQueViajo(
   const { id, fecha, localidadDeDestinoId: destino } = traslado.instantanea();
   const anotado = vigentes(await libro.delLote(primero!.id.valor));
   exigirUltimoDelLote(anotado, { trasladoId: id.valor, fecha, destino });
+  const diarios = (await registros.delLote(primero!.id.valor)).map((r) => r.instantanea());
+  exigirSinRegistrosEnElDestino(diarios, { fecha, destino });
   return primero!;
 }
 

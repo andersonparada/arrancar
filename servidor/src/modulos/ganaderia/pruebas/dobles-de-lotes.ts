@@ -139,6 +139,7 @@ export function dependenciasDeLotesEnMemoria(cambios: Partial<DependenciasDeLote
     consultas: lotes,
     pertenencias,
     movimientos: new MovimientosEnMemoria(),
+    registros: { delLote: async () => [] },
     terceros: { nombreDe: async () => 'Don Chepe' },
     auditoria,
     reloj: new RelojFijo('2026-12-01'),

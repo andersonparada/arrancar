@@ -32,6 +32,8 @@ import { permisosDeSoporte } from './permisos-de-soporte.js';
 import { rutasDeInstalaciones } from './composicion/instalaciones.js';
 import { permisosDeInstalaciones } from './permisos-de-instalaciones.js';
 import { permisosDeCatalogos } from './permisos-de-catalogos.js';
+import { rutasDeRegistrosDiarios } from './composicion/registros-diarios.js';
+import { permisosDeHuevos } from './permisos-de-huevos.js';
 // generador: importaciones
 
 /** Hato, sanidad, reproducción y leche de ganado bovino y búfalos. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */
@@ -150,6 +152,7 @@ export const moduloGanaderia: DefinicionModulo = {
     ...permisosDeReportes,
     ...permisosDeLotes,
     ...permisosDeInstalaciones,
+    ...permisosDeHuevos,
     // generador: permisos
   ],
   configuracion: conEtiquetas(configuracionDeGanaderia, ETIQUETAS_DE_GANADERIA),
@@ -179,6 +182,7 @@ export const moduloGanaderia: DefinicionModulo = {
     rutasDeConteos(),
     rutasDeReportes(),
     rutasDeInstalaciones(),
+    rutasDeRegistrosDiarios(),
     // generador: rutas
   ]),
 };

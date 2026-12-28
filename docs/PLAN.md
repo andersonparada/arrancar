@@ -8881,3 +8881,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — Ganadería GAN-E c1 (cerdos y aves).** Se pueden habilitar: cerdos con arete o por cabezas y aves por
   cabezas, sin reproducción de cerdas ni huevos todavía; quien no las marca no ve nada nuevo. Sin migración ni permisos
   nuevos. Detalle en `docs/modulos/diseno-ganaderia.md`, «GAN-E-c1 hecho».
+- **2026-12-27 — Ganadería GAN-H1-H2 (huevos).** Retiro de huevos en la sanidad de los lotes de aves (con su casilla) y
+  registro diario del lote con su postura, este solo en el servidor y sin ofrecerse hasta publicar los huevos.
+  Migraciones `0034` y `0035` de Ganadería. Detalle en `docs/modulos/diseno-ganaderia.md`, «GAN-H1-H2 hecho».

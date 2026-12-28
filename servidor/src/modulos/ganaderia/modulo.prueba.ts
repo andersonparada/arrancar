@@ -80,6 +80,7 @@ describe('el módulo Ganadería', () => {
       'ganaderia.productos_sanitarios',
       'ganaderia.propiedades_de_animales',
       'ganaderia.razas',
+      'ganaderia.registros_diarios',
       'ganaderia.servicios',
       'ganaderia.suministros',
       'ganaderia.traslados',

@@ -68,6 +68,7 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'ganaderia.hato_en_fecha(date)',
   'ganaderia.hato_por_potrero_en_fecha(date)',
   'ganaderia.historia_reproductiva(date,date)',
+  'ganaderia.huevos_recogidos(date,date)',
   'ganaderia.marcar_documento_de_venta_anulado(text,uuid)',
   'ganaderia.movimientos_de_lotes(date,date)',
   'ganaderia.movimientos_del_hato(date,date)',

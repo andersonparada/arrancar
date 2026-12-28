@@ -1,4 +1,5 @@
 import type { RepositorioMovimientosDeLote } from '../../puertos/repositorio-movimientos-de-lote.js';
+import type { RepositorioRegistrosDiarios } from '../../puertos/repositorio-registros-diarios.js';
 import type { TercerosDeLaCuenta } from '../../puertos/referencias-de-establecimientos.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
@@ -23,6 +24,8 @@ export interface DependenciasDeLotes {
   pertenencias: PertenenciasALotes;
   /** El libro de cabezas de los lotes que se llevan por cabezas. */
   movimientos: RepositorioMovimientosDeLote;
+  /** Los registros diarios también son historia del lote. */
+  registros: Pick<RepositorioRegistrosDiarios, 'delLote'>;
   /** El dueño de las cabezas de un lote de terceros o en sociedad. */
   terceros: TercerosDeLaCuenta;
   auditoria: Auditoria;

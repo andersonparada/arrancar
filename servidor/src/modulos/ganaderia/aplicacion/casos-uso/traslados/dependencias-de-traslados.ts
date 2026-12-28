@@ -16,6 +16,7 @@ import type { LocalidadesVisibles } from '../../puertos/referencias-de-estableci
 import type { RepositorioLotes } from '../../puertos/repositorio-lotes.js';
 import type { RepositorioMovimientosDeLote } from '../../puertos/repositorio-movimientos-de-lote.js';
 import type { RetirosDeLotes } from '../../puertos/retiros-de-lotes.js';
+import type { RepositorioRegistrosDiarios } from '../../puertos/repositorio-registros-diarios.js';
 import type { RepositorioTraslados } from '../../puertos/repositorio-traslados.js';
 
 /** La clave del consecutivo de los traslados de cada empresa. */
@@ -34,6 +35,8 @@ export interface DependenciasDeTraslados {
   /** El libro de cabezas y su retiro de carne: para los lotes por cabezas. */
   libro: RepositorioMovimientosDeLote;
   retiros: RetirosDeLotes;
+  /** Un lote no se traslada antes de su último registro diario, ni se devuelve si después hubo registros. */
+  registros: Pick<RepositorioRegistrosDiarios, 'delLote'>;
   localidades: LocalidadesVisibles;
   parcelas: ParcelasDeGanaderia;
   /** Si la empresa pide el potrero de destino. */

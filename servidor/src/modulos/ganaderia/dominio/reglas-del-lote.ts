@@ -40,9 +40,11 @@ export function exigirInicioConLaHistoria(fechaDeInicio: string, historia: Histo
     throw new LoteInvalido('El inicio del lote no puede ser posterior a un traslado del lote.');
 }
 
-/** Solo se forma un lote de ordeño con una especie que se ordeña. */
+/** Solo se forma un lote de ordeño con una especie que se ordeña, y uno de postura con aves. */
 export function exigirFinalidadDeLaEspecie(especie: Especie, finalidad: FinalidadDeLote): void {
   const { ordena, nombre } = CATALOGO_DE_ESPECIES[especie];
   if (finalidad === 'ordeno' && !ordena)
     throw new LoteInvalido(`${nombre}: no se ordeñan. Elija otra finalidad para el lote.`);
+  if (finalidad === 'postura' && especie !== 'ave')
+    throw new LoteInvalido(`${nombre}: la postura es de las aves. Elija otra finalidad para el lote.`);
 }

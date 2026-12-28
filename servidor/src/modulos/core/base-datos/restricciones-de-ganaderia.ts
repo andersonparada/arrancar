@@ -29,7 +29,8 @@ const COLUMNAS_DE_ANULACION = [
  * quitan con auditoría, así que no llevan restricción. GAN-10: los suministros de alimento no se borran y solo cambian
  * las columnas de su anulación; la aplicación sanitaria suma poder fijar `documento_de_inventario_id`. GAN-12: los conteos no se borran y solo cambian
  * las columnas de su alcance (mientras está abierto, GAN-12d), su cierre y su anulación; sus líneas y los animales contados se reemplazan mientras el conteo está
- * abierto (lo vigila el dominio), así que no llevan restricción.
+ * abierto (lo vigila el dominio), así que no llevan restricción. GAN-H2: los registros diarios no se borran y solo
+ * cambian las columnas de su anulación.
  */
 export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePrivilegios | null>> = {
   'ganaderia.establecimientos': null,
@@ -51,6 +52,7 @@ export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePr
     sin: ['delete'],
     actualizarSolo: ['estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
   },
+  'ganaderia.registros_diarios': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
   'ganaderia.jornadas': null,
   'ganaderia.pesajes': null,
   'ganaderia.pesajes_de_lote': null,
