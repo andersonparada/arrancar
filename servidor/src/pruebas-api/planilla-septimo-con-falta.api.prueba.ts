@@ -102,6 +102,16 @@ async function pagado(planillaId: string, clave: string): Promise<number> {
   return fila!.monto;
 }
 
+const anular = (planillaId: string) =>
+  cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planillaId}/anular`, { motivo: 'Se rehace la planilla' });
+
+/** Con la complementaria aprobada, la ordinaria no se anula antes que ella: el séptimo no sale dos veces. */
+async function exigirAnularAntesLaComplementaria(ordinaria: string, complementaria: string): Promise<void> {
+  expect((await anular(ordinaria)).cuerpo.error?.codigo).toBe('septimo_completado_en_complementaria');
+  expect((await anular(complementaria)).estado).toBe(200);
+  expect((await anular(ordinaria)).estado).toBe(200);
+}
+
 const avisosDe = async (planillaId: string) => {
   const [recibo] = (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${planillaId}/recibos`)).cuerpo;
   return recibo.avisos as { codigo: string; detalle: string | null; monto?: string }[];
@@ -160,6 +170,8 @@ describe('la falta que se justifica o se anula después de aprobar', () => {
 
     expect(await pagado(ordinaria, 'septimo_dia')).toBe(0);
     expect(await pagado(complementaria, 'septimo_dia')).toBe(10_667);
+    await aprobar(complementaria);
+    await exigirAnularAntesLaComplementaria(ordinaria, complementaria);
   });
 
   it('anulada la del tramo de la quincena anterior, la complementaria completa el séptimo una sola vez', async () => {
@@ -205,6 +217,8 @@ describe('la falta que se justifica o se anula después de aprobar', () => {
 
     expect(await pagado(ordinaria, 'septimo_dia')).toBe(6_400);
     expect(await pagado(complementaria, 'septimo_dia')).toBe(4_267);
+    await aprobar(complementaria);
+    await exigirAnularAntesLaComplementaria(ordinaria, complementaria);
   });
 
   it('una falta de varios días justificada completa también el séptimo de la semana siguiente', async () => {
@@ -225,5 +239,7 @@ describe('la falta que se justifica o se anula después de aprobar', () => {
 
     expect(await pagado(siguiente, 'septimo_dia')).toBe(0);
     expect(await pagado(complementaria, 'septimo_dia')).toBe(10_667);
+    await aprobar(complementaria);
+    await exigirAnularAntesLaComplementaria(siguiente, complementaria);
   });
 });

@@ -96,6 +96,9 @@ Lo que dijo el dueño: «el domingo se paga por 7mo eso sí, solo si el empleado
   asistencia de Novedades el motivo es uno para todas las faltas y viene en «injustificada»: con «se pierde» se advierte al lado.
 - **Sueldo por mes, quincena o semana (sin cambios):** cada falta descuenta solo ese día (la parte de un día del salario del período) con su
   bonificación; no lleva línea de séptimo ni se le quita el descanso.
+- **Anular:** la ordinaria no se anula mientras siga vigente su complementaria que completó el séptimo de una semana
+  tocada por una falta anulada o justificada después de calcularla (`septimo_completado_en_complementaria`, migración
+  `0215`): primero se anula esa. La rehecha paga el séptimo sin la falta.
 
 ### Pendientes
 

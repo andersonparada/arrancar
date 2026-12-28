@@ -110,7 +110,7 @@ export class ControlDeLoPagado {
     );
   }
 
-  /** La ordinaria rehecha paga entero el séptimo del goce: no resta lo que su complementaria completó. */
+  /** La ordinaria rehecha paga entero el séptimo del goce o sin la falta: no resta lo que su complementaria completó. */
   private async exigirSinSeptimoEnComplementaria(planillaId: string): Promise<void> {
     const numero = await this.dependencias.prestaciones.complementariaQueCompletoElSeptimo(planillaId);
     if (numero !== null) throw new SeptimoCompletadoEnComplementaria(numero);

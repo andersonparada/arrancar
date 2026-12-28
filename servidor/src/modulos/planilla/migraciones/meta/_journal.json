@@ -1506,6 +1506,13 @@
       "when": 1798475045681,
       "tag": "0214_sep1_septimo_por_completar",
       "breakpoints": true
+    },
+    {
+      "idx": 215,
+      "version": "7",
+      "when": 1798475289781,
+      "tag": "0215_sep1_anular_con_septimo_completado",
+      "breakpoints": true
     }
   ]
 }
