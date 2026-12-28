@@ -3216,7 +3216,9 @@ Lo esencial:
 - Cerdas: servicio, diagnóstico, parto, secado y destete se rechazan con `especie_sin_reproduccion` (o el del destete)
   y el mensaje dice que los lechones se anotan en su lote. La pantalla no ofrece la pestaña Reproducción ni las
   actividades de reproducción de la manga si ninguna especie de la empresa la lleva.
-- Topes, saldos, muertes, compra, venta, traslado, conteo y reportes son los de los lotes (GAN-Eb1 a Eb8), sin cambios.
+- Topes, saldos, muertes, compra, venta, traslado, conteo y reportes son los de los lotes (GAN-Eb1 a Eb8). Los valores
+  de los topes no cambian; la base del tope diario cuenta de los pasos y traslados solo lo que entró neto ese día, para
+  que trasladar el lote o ir y volver entre lotes no suba el cupo sin causa.
 - Razas iniciales de cerdos (por cotejar); las aves no llevan raza (el lote dice la línea genética).
 
 Decisiones tomadas al programar:

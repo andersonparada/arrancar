@@ -22,16 +22,28 @@ export interface MovimientoParaElTope {
   tipo: TipoDeMovimiento;
   categoria: string;
   cabezas: number;
-  parId: string | null;
 }
 
-/** El saldo del lote al empezar el día más lo que entró ese día (cambiar de categoría no es entrar). */
+/** Lo que solo mueve cabezas de sitio: dentro del lote, a otra finca o a otro lote. */
+const DE_PASO: ReadonlySet<TipoDeMovimiento> = new Set([
+  'paso_entrada',
+  'paso_salida',
+  'traslado_entrada',
+  'traslado_salida',
+]);
+
+const sumar = (movimientos: readonly MovimientoParaElTope[]): number =>
+  movimientos.reduce((total, m) => total + conSigno(m), 0);
+
+/**
+ * El saldo del lote al empezar el día más lo que entró ese día. De los pasos y traslados solo cuenta lo que entró neto
+ * (entradas menos salidas, nunca menos de cero): así cambiar de categoría, trasladar de finca o ir y volver no infla el tope.
+ */
 export function baseDelTope(movimientos: readonly MovimientoParaElTope[], fecha: string): number {
-  const antes = movimientos.filter((m) => m.fecha < fecha).reduce((total, m) => total + conSigno(m), 0);
+  const antes = sumar(movimientos.filter((m) => m.fecha < fecha));
   const delDia = movimientos.filter((m) => m.fecha === fecha);
-  const propios = new Set(delDia.filter((m) => m.tipo === 'paso_salida').map((m) => m.parId));
-  const entradas = delDia.filter((m) => esEntrada(m.tipo) && !(m.tipo === 'paso_entrada' && propios.has(m.parId)));
-  return entradas.reduce((total, m) => total + m.cabezas, antes);
+  const nuevas = sumar(delDia.filter((m) => esEntrada(m.tipo) && !DE_PASO.has(m.tipo)));
+  return antes + nuevas + Math.max(0, sumar(delDia.filter((m) => DE_PASO.has(m.tipo))));
 }
 
 export function topeDelDia(base: number, { porcentaje, cabezas }: TopeDeMortalidad): number {
