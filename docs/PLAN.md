@@ -8905,3 +8905,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   anterior al alta se explica en el error; la categoría dudosa se pide; textos de «Muertes del día». En Planilla,
   «Con los animales» también al leer la labor y «Traer las labores de Cultivos» nombra las que se salta. Sin
   migraciones ni permisos. Detalle en `docs/modulos/diseno-ganaderia.md`, «ALTA-GANADO hecho».
+- **2026-12-27 — PL-20a (antes de la planilla de Bono 14 y aguinaldo).** Días suspendidos en el saldo inicial (vacío no es
+  cero), avisos de la carga y primera planilla desde el día de inicio de la empresa. El finiquito y los avisos de pago
+  promedian sin los días suspendidos, no cuentan los huecos entre temporadas, no repiten la semana del corte y restan solo
+  lo pagado por la cadena de antigüedad. Migraciones `0184` a `0186` de Planilla; lo aprobado no cambia. Detalle en
+  `docs/modulos/diseno-planilla.md`, «PL-20a hecho».
+
