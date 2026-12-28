@@ -2,9 +2,7 @@
  * GOCE-1b: la planilla de vacaciones (crear, calcular, aprobar, anular), la ordinaria que salta los días del goce y lo
  * que no se puede hacer entre las dos. Sueldo de Q4,200.00 y un goce de jueves a sábado (caso 6 del plan).
  */
-import pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { configuracion } from '../configuracion.js';
 import { armarContabilidadDePlanilla, type ContabilidadDePlanilla } from './contabilidad-planilla.soporte.js';
 import { configurar } from './planilla-cuadrillas-revision.soporte.js';
 import {
@@ -17,6 +15,7 @@ import {
   type EscenarioDePlanilla,
 } from './planilla-planillas.soporte.js';
 import { datosDePuesto } from './planilla-trabajadores.soporte.js';
+import { cruzarConElCandado, type Respuesta } from './planilla-vacaciones.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
@@ -58,6 +57,15 @@ const aprobar = async (planillaId: string) => {
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
 };
 
+/** Hace de quien registra o anula un goce de la persona mientras la operación espera su candado. */
+const cruzarConUnGoce = (operacion: () => Promise<Respuesta>, cambio: string, parametros: unknown[]) =>
+  cruzarConElCandado(operacion, {
+    empresaId: cuenta.empresaId,
+    trabajadorId: escenario.trabajadorId,
+    cambio,
+    parametros,
+  });
+
 const anularElGoce = () => cuenta.propietario.post(`${RUTA_DE_NOVEDADES}/${goceId}/anular`, {});
 
 /** Las líneas de los recibos de una planilla, por nombre de naturaleza, en centavos. */
@@ -77,39 +85,6 @@ async function avisosDe(planillaId: string): Promise<string> {
     [planillaId],
   );
   return JSON.stringify(filas);
-}
-
-type Respuesta = { estado: number; cuerpo: any };
-
-/** Espera a que alguna transacción de esta base quede detenida por un candado. */
-async function hastaQueEspere(): Promise<void> {
-  for (let intento = 0; intento < 200; intento++) {
-    const [fila] = await comoPropietario<{ n: number }>(
-      `select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`,
-      [],
-    );
-    if (fila!.n > 0) return;
-    await new Promise((listo) => setTimeout(listo, 50));
-  }
-  throw new Error('La operación no esperó el candado de la persona');
-}
-
-/** Hace de quien registra o anula un goce: tiene el candado de la persona y confirma cuando la operación ya espera. */
-async function cruzarConUnGoce(operacion: () => Promise<Respuesta>, cambio: string, parametros: unknown[]) {
-  const otra = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
-  await otra.connect();
-  try {
-    await otra.query('begin');
-    await otra.query(`select id from planilla.trabajadores where id = $1 for no key update`, [escenario.trabajadorId]);
-    const pendiente = operacion();
-    await hastaQueEspere();
-    await otra.query(`select set_config('app.empresa_id', $1, true)`, [cuenta.empresaId]);
-    await otra.query(cambio, parametros);
-    await otra.query('commit');
-    return await pendiente;
-  } finally {
-    await otra.end();
-  }
 }
 
 beforeAll(async () => {

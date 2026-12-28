@@ -97,6 +97,20 @@ describe('(c) saldo inicial de aguinaldo y el pago de diciembre después del ini
   });
 });
 
+describe('las vacaciones gozadas contra el saldo de su provisión (caso 7 del goce)', () => {
+  it('con Q1,946.67 provisionados, carga eso y manda Q253.51 al costo', async () => {
+    const persona = await nuevaPersona(cuenta);
+    await saldoInicial(cuenta, persona, { corte: '2026-09-30', vacaciones: 194_667 });
+
+    const plan = await aprobar(persona, { fecha: '2027-02-28', pagos: [['vacaciones_gozadas', 220_018]] });
+
+    expect(plan.cargos.get(0)).toEqual({ contraProvisionCentavos: 194_667, excesoCentavos: 25_351 });
+    expect(plan.movimientos).toContainEqual(
+      expect.objectContaining({ tipo: 'vacaciones', clase: 'cargo', montoCentavos: 194_667 }),
+    );
+  });
+});
+
 describe('el período cerrado y el pago completo del aguinaldo', () => {
   it('lo devengado desde el 1-12 es del período nuevo y el pago de este no lo consume', async () => {
     const persona = await nuevaPersona(cuenta);

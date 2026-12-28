@@ -17646,7 +17646,7 @@ por goce (período = sus días): una línea de vacaciones por tramo de diario, l
 (la fecha de la línea dice el mes), cuotas, aportes, provisiones y embargos; sin sueldo, ISR fijo, préstamos ni anticipos.
 La ordinaria y la complementaria saltan los días de un goce «planilla» o «ya pagado»: bajan el sueldo y los asuetos de esos
 días, el descanso que cae en el goce no se vuelve a pagar y la semana mixta promedia lo gozado. Se admiten las tres formas de
-pago. Migraciones `0196` y `0197`.
+pago. Migraciones `0196` a `0200`.
 
 **Decisiones.**
 
@@ -17671,7 +17671,29 @@ pago. Migraciones `0196` y `0197`.
   vigentes (`novedades_cambiaron`).
 - Un goce cuyos días saltó una ordinaria aprobada no se anula (`goce_saltado_en_planilla`): primero se anula esa planilla.
 - No se registra un goce si la planilla ya pagó su séptimo, un asueto o el sueldo fijo no proporcional del mixto
-  (`goce_en_dias_pagados`); el resto de jornal y destajo sigue con aviso.
+  (`goce_en_dias_pagados`, ampliado abajo); el resto de jornal y destajo sigue con aviso.
+
+**Cómo baja cada salario con un goce (migración `0200`).** Una sola clasificación, `rebajaPorGoce`
+(`dominio/calculo/rebaja-por-goce.ts`), de las formas en que una condición paga salario ordinario; la usan el motor, el
+registro del goce y el cálculo, y una forma de cálculo nueva no compila sin clasificarla. La base ya no la decide: devuelve
+las formas que pagó la ordinaria.
+
+| Forma | Con un goce que se paga aparte | Si la ordinaria aprobada ya pagó esos días |
+|---|---|---|
+| Sueldo de la condición y monto fijo que se prorratea; día sin cantidad fija | baja con los días pagados o sale de lo anotado | a sueldo, solo «con su sueldo»; a jornal o mixto se admite |
+| Monto fijo que no se prorratea | se le quita la parte de los días de goce | `goce_en_dias_pagados` (a sueldo, `goce_en_sueldo_pagado`) |
+| Monto por mes | se reparte sin los días de goce | igual que la anterior |
+| Monto por mes en un período que empieza en un mes y termina en otro | `goce_no_se_rebaja` | `goce_no_se_rebaja` |
+| Por día, hora o unidad con cantidad fija; porcentaje; fórmula | `goce_no_se_rebaja` | `goce_no_se_rebaja` |
+
+El mensaje dice qué hacer (quitar la cantidad o cambiar la forma desde antes del goce, mover las fechas o, a sueldo fijo,
+«con su sueldo»). Si la condición cambia después de registrar el goce, calcular la ordinaria responde lo mismo con el nombre
+de la persona. Esto rige el salario ordinario; comisiones, horas extra y bonificaciones fijas de la condición se pagan como
+siempre (por confirmar con el contador y el abogado).
+
+También: un finiquito aprobado de una relación posterior que conserva la antigüedad impide registrar o anular goces de la
+anterior (`planilla.goce_ya_liquidado`), y la boleta del finiquito avisa cuando el diario de vacaciones subió al mínimo
+(`diario_subido_al_minimo`).
 
 **Sitios que preguntan por el tipo de planilla, revisados.**
 
@@ -17694,8 +17716,7 @@ pago. Migraciones `0196` y `0197`.
 - El libro de salarios y los acumulados suman sus líneas como las de cualquier recibo.
 
 **Pendientes.** Pantallas (crear la planilla de vacaciones, registrar el goce) y constancia; editar la fecha de pago de un
-borrador (hoy no hay edición: se descarta y se crea otra); la prueba contable del caso 7 con saldo de provisión sembrado;
-`con_su_sueldo` contra la provisión y devolver días de «ya pagado» (GOCE-2).
+borrador (hoy no hay edición: se descarta y se crea otra); `con_su_sueldo` contra la provisión y devolver días de «ya pagado» (GOCE-2).
 
 ### ENERO-3 hecho (2026-12-28)
 
