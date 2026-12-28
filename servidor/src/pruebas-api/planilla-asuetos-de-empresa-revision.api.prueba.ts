@@ -29,6 +29,11 @@ const cambiarFecha = (id: string, fecha: string) =>
 
 const quitar = (id: string) => cuenta.propietario.delete(`${RUTA_DE_ASUETOS}/${id}`);
 
+const inactivar = async (id: string, fecha: string) => {
+  const cuerpo = { ...datosDelAsueto(fecha), activo: false };
+  expect((await cuenta.propietario.put(`${RUTA_DE_ASUETOS}/${id}`, cuerpo)).estado).toBe(200);
+};
+
 async function exigirRecalculo(planillaId: string) {
   const rechazada = await enLaPlanilla(planillaId, 'aprobar', MOTIVOS);
   expect(rechazada.cuerpo.error?.codigo, JSON.stringify(rechazada.cuerpo)).toBe('asuetos_cambiados_desde_el_calculo');
@@ -97,6 +102,39 @@ describe('corregir un asueto de la empresa', () => {
     await exigirRecalculo(sinEl);
     expect(await pagado(sinEl, 'asueto_pagado')).toBe('0.00');
   }, 120_000);
+
+  it.each([
+    {
+      como: 'eliminarlo',
+      semana: 13,
+      fecha: '2026-06-03',
+      dias: ['2026-06-01', '2026-06-02'],
+      despues: quitar,
+      estado: 204,
+    },
+    {
+      como: 'reactivarlo con otra fecha',
+      semana: 14,
+      fecha: '2026-06-10',
+      dias: ['2026-06-08', '2026-06-09'],
+      despues: (id: string) => cambiarFecha(id, '2026-07-22'),
+      estado: 200,
+    },
+  ])(
+    'inactivarlo y $como después de calcular obliga a calcular de nuevo',
+    async ({ semana, fecha, dias, despues, estado }) => {
+      const asuetoId = await asuetoDeEmpresa(fecha);
+      const id = await calculada(semana, dias);
+      expect(await pagado(id, 'asueto_pagado')).toBe('128.00');
+
+      await inactivar(asuetoId, fecha);
+      expect((await despues(asuetoId)).estado).toBe(estado);
+
+      await exigirRecalculo(id);
+      expect(await pagado(id, 'asueto_pagado')).toBe('0.00');
+    },
+    120_000,
+  );
 
   it('el escrito en un período aprobado que nadie cobró se corrige y se elimina', async () => {
     const id = await calculada(10, ['2026-05-11', '2026-05-12']);
