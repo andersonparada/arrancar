@@ -9015,3 +9015,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de la cerda comparables, lote de los lechones solo de su finca y dueño, aviso al cerrar con «Murieron todos» y destete de
   cerdos a 28 días (representante del usuario). Sin migraciones. Detalle en `docs/modulos/diseno-ganaderia.md`,
   «GAN-C-r hecho».
+- **2026-12-28 — PLANTILLA-FINCA-2 (cuentas de ganado y de renta de tierra).** La nomenclatura sugerida suma 1.1.29,
+  1.2.11, 4.1.02, 5.4 a 5.4.05, 4.2.08 y 5.2.06 (136 cuentas, «Propuesta 2»); sus enlaces se hacen a mano. La renta
+  cobrada con «Venta con factura» de un servicio quedó probada de punta a punta. La hoja de alta se separó en finca que
+  empieza de cero y finca con gente. Sin migraciones. Detalle en `docs/modulos/planes-2026-12-28/EMPEZAR-DE-CERO.md`.

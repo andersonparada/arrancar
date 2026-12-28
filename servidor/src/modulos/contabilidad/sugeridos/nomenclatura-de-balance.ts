@@ -34,6 +34,7 @@ export const CUENTAS_DE_ACTIVO = `
 1.1.26;Apertura por regularizar;Sí;Deudora;Balance;Otros activos;Sí;Operación;No;No aplica
 1.1.27;Salidas de dinero por clasificar;Sí;Deudora;Balance;Otros activos;Sí;Operación;No;No aplica
 1.1.28;Depósitos en banco por identificar;Sí;Deudora;Balance;Efectivo;Sí;Efectivo;No;No aplica
+1.1.29;Ganado de engorde y crías;Sí;Deudora;Balance;Activos biológicos;Sí;Operación;No;No aplica
 1.2;Activo no corriente;No;Deudora;Balance;;No;;No;No aplica
 1.2.01;Terrenos;Sí;Deudora;Balance;Propiedad, planta y equipo;No;Inversión;No;No aplica
 1.2.02;Construcciones e instalaciones;Sí;Deudora;Balance;Propiedad, planta y equipo;No;Inversión;No;No aplica
@@ -45,6 +46,7 @@ export const CUENTAS_DE_ACTIVO = `
 1.2.08;Plantaciones en formación;Sí;Deudora;Balance;Propiedad, planta y equipo;No;Inversión;No;No aplica
 1.2.09;Construcciones en curso;Sí;Deudora;Balance;Propiedad, planta y equipo;No;Inversión;No;No aplica
 1.2.10;Compras de activos por capitalizar;Sí;Deudora;Balance;Otros activos;No;Inversión;No;No aplica
+1.2.11;Ganado reproductor;Sí;Deudora;Balance;Activos biológicos;No;Inversión;No;No aplica
 `;
 
 export const CUENTAS_DE_PASIVO_Y_PATRIMONIO = `

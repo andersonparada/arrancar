@@ -78,11 +78,11 @@ Leí documentos y parte del código; no corrí pruebas. **Supuesto hasta que con
 
 **Hoja de alta, en este orden**
 1. Soporte enciende Ganadería y marca **Bovinos y Cerdos** (Cerdos no viene marcado).
-2. Después de las parcelas: potreros con su uso, porqueriza si quiere, y lotes. Los cerdos, **por cabezas**: el de engorde con arete no tiene categoría propia.
+2. Después de las parcelas: potreros con su uso, porqueriza si quiere, y lotes. **Las cerdas de cría, una por una con ficha y arete**; el engorde y los lechones, **por cabezas** (el de engorde con arete no tiene categoría propia; corregido en PLANTILLA-FINCA-2).
 3. El mismo día en que se cuenta el efectivo, contar los animales entre dos personas y firmar. Las reses se importan por Excel; los cerdos, con «Entrada», «Inventario inicial».
 4. Anotar los **retiros de medicina vigentes**; si no, se podría vender carne en retiro.
 5. Labores con «Con los animales»: cuidar, ordeñar, dar de comer, vacunar. **Cercos y chapeo de potreros también van ahí**, no en «Para toda la finca».
-6. El contador agrega las cuentas de ganado y enlaza los conceptos **antes de la primera compra o venta**. El valor inicial va en su partida de Apertura.
+6. El contador importa la nomenclatura (ya trae las cuentas de ganado, PLANTILLA-FINCA-2) y enlaza a mano los conceptos **antes de la primera compra o venta**. El valor inicial va en su partida de Apertura.
 7. Crear los productos «Res en pie» y «Cerdo en pie», sin existencia, con «El precio se pacta en cada venta» y «No pasa por bodega» (PRECIO-VENTA-2; detalle en el paso 14 de la hoja de alta, `lista-primer-cliente-finca.md`).
 
 **Roles** (se suman aparte; los 103, 3 y 228 actuales no cambian). `seguridad` coteja las claves exactas con el catálogo:

@@ -21,6 +21,8 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 > día no hay programas nuevos, salvo terminar INST-11 e INST-12n y ampliar el Excel de cuentas (PLANTILLA-FINCA-2). BONI-1 vuelve a hacer falta con el
 > primer trabajador. Pasos, preguntas y lo que toca al dueño: `docs/modulos/planes-2026-12-28/EMPEZAR-DE-CERO.md`.
 
+La hoja de alta de esta finca está abajo, en «Alta de una finca que empieza de cero».
+
 ## Cerdos y reses (2026-12-27)
 
 Detalle, preguntas para el papá, alta, roles y recorrido: `docs/modulos/planes-2026-12-26/FINCA-GANADO.md`.
@@ -243,11 +245,11 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 
 **Tarea sin código nueva, antes del primer día: Excel de cuentas y enlaces** (reemplaza CT-1p). Lo propone `contador-guatemala` y lo firma el contador de la finca.
 
-**Los Excel ya están (CIERRE-MARCAS, 2026-12-25).** Son la «Propuesta 1» de `contador-guatemala`: nada está firmado.
+**Los Excel ya están (CIERRE-MARCAS, 2026-12-25).** Son la «Propuesta 2» (PLANTILLA-FINCA-2, 2026-12-28) de `contador-guatemala`: nada está firmado.
 
 | Archivo de `docs/plantillas/` | Qué trae | Cuándo se importa |
 |---|---|---|
-| `contabilidad-nomenclatura-finca.xlsx` | 125 cuentas, para las máscaras `9.9.99.99` y `9.9.99.99.999` | Primero, en Nomenclatura |
+| `contabilidad-nomenclatura-finca.xlsx` | 136 cuentas (con las de ganado y de renta de tierra), para las máscaras `9.9.99.99` y `9.9.99.99.999` | Primero, en Nomenclatura |
 | `contabilidad-enlaces-finca.xlsx` | Enlaces con Cultivos | Después, en Enlaces contables |
 | `contabilidad-enlaces-finca-sin-cultivos.xlsx` | Lo mismo sin Cultivos | En lugar del anterior |
 | `contabilidad-enlaces-finca-otros-modulos.xlsx` | Caja chica, Activos fijos y Multimoneda | Solo si usa alguno: borrar antes las filas de los que no |
@@ -255,11 +257,11 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 **Cómo se usan**
 1. El contador de la finca revisa los archivos y hace sus cambios **antes** de importar.
 2. Con la empresa, sus módulos y el inicio de la contabilidad puestos, se importa la nomenclatura («Revisar» y luego confirmar) y después los enlaces. La importación es todo o nada: una fila con un registro de un módulo apagado detiene el archivo entero. Las filas de Planilla, Bancos o Inventarios que no correspondan se borran.
-3. Después, a mano: la cuenta de cada concepto de Bancos (comisiones 5.1.15, intereses ganados 4.2.02, préstamos 2.1.20 o 2.2.01 con su interés en 5.1.16, aporte de socios 3.1.02, retiro 3.1.04, anticipo a proveedores 1.1.19, un concepto por impuesto a 2.1.15, 2.1.16 o 2.1.17); cada tarjeta de crédito a 2.1.02 (si no, cae en Bancos) y cada clase de activo a su cuenta, 1.2.01 a 1.2.06 (si no, todas caen en 1.2.03).
+3. Después, a mano: la cuenta de cada concepto de Bancos (comisiones 5.1.15, intereses ganados 4.2.02, préstamos 2.1.20 o 2.2.01 con su interés en 5.1.16, aporte de socios 3.1.02, retiro 3.1.04, anticipo a proveedores 1.1.19, un concepto por impuesto a 2.1.15, 2.1.16 o 2.1.17); cada tarjeta de crédito a 2.1.02 (si no, cae en Bancos) y cada clase de activo a su cuenta, 1.2.01 a 1.2.06 (si no, todas caen en 1.2.03); y, solo de lo que use, los conceptos de ganado y de renta de tierra (tabla «Enlaces que se hacen a mano», en la hoja de alta).
 4. En Enlaces no debe quedar nada bajo «Hacen falta» (lo comprueba la prueba `contabilidad-sugeridos.api.prueba.ts`, que además cierra la carga y arma la apertura).
 5. La categoría de cada artículo de bodega decide su cuenta: abono y veneno, materia prima o suministros; la cosecha, producto terminado.
 
-**Qué firma el contador de la finca** (la segunda hoja de cada Excel trae estos diez puntos, el texto, la versión y sus datos)
+**Qué firma el contador de la finca** (la segunda hoja de cada Excel trae estos puntos, los enlaces que se hacen a mano, la versión y sus datos)
 1. RTU: régimen de IVA y de ISR, y que sea persona individual (si es sociedad cambian el patrimonio y los socios).
 2. Qué libros le tocan y con qué autorización (C. Com. art. 9).
 3. Marco contable (NIIF para pymes o base fiscal) y si los cultivos van al costo, como supone la propuesta.
@@ -269,7 +271,9 @@ _Aplica la instrucción del dueño de hoy: lo más corto que dé cifras correcta
 7. Las cuentas unidas (1.1.17, 1.1.19 y 5.1.02); si quiere detalle, se separan antes de importar.
 8. La categoría de cada artículo y el concepto de ingreso de cada producto.
 9. La apertura: la puente a Capital, y los sueldos y cuotas por pagar.
-10. Cada mes, en cero o explicadas: 1.1.08, 1.1.09, 1.1.24 a 1.1.28 y 3.1.06; y, con animales, 1.1.29 y 1.2.11 contra cabezas por precio fijo.
+10. Cada mes, en cero o explicadas: 1.1.08, 1.1.09, 1.1.24 a 1.1.28 y 3.1.06.
+11. Con animales: el precio fijo por clase y cabezas por ese precio contra 1.1.29 y 1.2.11.
+12. Renta de tierra cobrada (4.2.08): si es renta de capital o de su giro, y cómo se declara su ISR.
 
 Según el régimen cambia la partida mensual: el pequeño contribuyente lleva el 5 % a 5.1.17 contra 2.1.16, y lo que le retuvieron (1.1.04) rebaja 2.1.16; el general de IVA cruza débito, crédito y retenciones contra 2.1.15; primario o pecuario usa 5.1.17 y 2.1.16 con su tasa. Los datos en que se basa la propuesta están en `servidor/src/modulos/contabilidad/sugeridos/`; al cambiarlos se corre `npm run plantillas:contables -w servidor`.
 
@@ -608,6 +612,62 @@ factura y se arregla en el segundo. El mayor está bien. Registrar las anulacion
 - `planilla.anticipos.vales_del_periodo` encendida si la finca descuenta el anticipo completo en la planilla de esa misma semana (`diseno-planilla.md`: las fincas con jornaleros la encienden). Viene apagada y, sin ella, el anticipo se reparte en cinco planillas o más.
 - Autorizarse con la propia contraseña no es un hueco: solo se permite en un negocio de una sola persona y queda en la auditoría.
 
+**Cuál hoja usar.** Si la finca **empieza de cero** (sin gente, sin nomenclatura anterior), use «Alta de una finca que empieza de cero». Si **ya tiene gente** y siembras de varios años, use «Alta de una finca con gente». La configuración de soporte y los usuarios, arriba, valen para las dos.
+
+#### Alta de una finca que empieza de cero (PLANTILLA-FINCA-2, 2026-12-28)
+
+Inicio: **1 de febrero de 2027** (1 de marzo si falta contador o RTU). El 31 de diciembre se cuenta en papel y se firma: maíz, animales, insumos, efectivo, banco, lo que debe y le deben; se cuenta de nuevo el día de inicio. Los ejemplos son con maíz; el limonar que da en alquiler no es siembra de la finca (sin ciclo ni cosecha), y el tabaco no se abre mientras no se siembre.
+
+| # | Paso | Quién |
+|---|---|---|
+| 1 | Encender los módulos: Clientes, Bancos, Libro de compras, Cuentas por pagar, Inventarios, Parcelas, Libro de ventas, Contabilidad, Ventas y cobros, Cultivos, Planilla y Ganadería, con las especies **Bovinos y Cerdos** («Cerdos» no viene marcado). La dueña pone «Fecha de inicio» y «Datos fiscales», según el RTU: régimen de IVA y de ISR | Soporte y dueña |
+| 2 | Configuración: origen de los jornales «De Planilla», desde la fecha de inicio; destete de cerdos, **28 días** (cada empresa lo cambia). El porcentaje de cuotas patronales, solo cuando esté inscrita en el IGSS o en trámite | Soporte |
+| 3 | Localidad con su departamento | Dueña |
+| 4 | **Planilla configurada y sin gente.** Datos patronales: actividad **Agrícola** e inscripción en el IGSS **tal como esté** (no marque «inscrita» si no lo está). No se crean trabajadores, puestos, cuadrillas, labores, saldos iniciales ni planilla de prueba. Los jornales ya pagados del maíz van en «Anotar lo ya gastado» | Dueña |
+| 5 | Tope del cobro sin caja, segunda persona con acceso total, roles y usuarios (paso 5 de la otra hoja). El familiar que ayuda sin paga ni horario no se registra | Dueña |
+| 6 | Parcelas, propias y tomadas, con su superficie medida y su uso: «Cultivo anual» la del maíz; «Cedida a terceros» la del limonar | Dueña |
+| 7 | **Las rentas de tierra** (abajo): contratos, concepto, producto y enlace | Dueña y contador |
+| 8 | Bodega, categoría «Cosecha», artículo **«Maíz»** por quintal, «Producto terminado», con «Maneja lotes», y la «Política de costeo» que diga el contador, **antes del primer movimiento**. El maíz ya cortado entra como existencia inicial, al costo | Dueña |
+| 9 | Ciclo de maíz **solo si queda maíz en el campo** el día de inicio: «Anual (una siembra, una cosecha)», «Producción esperada» solo de lo que falta, «Registrar siembra», presupuesto y «Anotar lo ya gastado» (solo la parte de lo que falta). Cada quintal en un solo lugar: en el campo, en bodega, por cobrar o ya cobrado | Dueña |
+| 10 | Animales. Potreros con su uso y productos sanitarios. **Las novillas y las cerdas de cría, una por una, con ficha y arete** (sirve uno provisional, SA-001); la cerda como «Primeriza» o «Cerda»: sin ficha no se le anota la camada. **El engorde y los lechones, en un lote «Por cabezas»** (el castrado también); el manejo del lote se elige antes de la primera entrada. Contar entre dos, «Anotar entrada», «Inventario inicial», y anotar los retiros de medicina vigentes. Las cerdas que se van a vender van a la cuenta 1.1.29; las de cría, a la 1.2.11 | Dueña |
+| 11 | Caja «Venta directa» con su bodega. Productos: «Maíz, quintal» (de la bodega, concepto «Venta de cosecha»), «Res en pie» y «Cerdo en pie» (paso 14 de la otra hoja, concepto «Venta de ganado») y «Renta de tierra» (abajo). Forma de venta «Venta de campo» | Dueña |
+| 12 | Contabilidad: inicio, nomenclatura y enlaces (paso 15 de la otra hoja) y los **enlaces a mano** (abajo). Con Planilla encendida y sin gente, los archivos se importan enteros y sus cuentas quedan en cero | Contador y dueña |
+| 13 | **Prueba de salida**, con maíz, una renta y una novilla: vender un quintal («Venta de campo»); registrar una renta con «Venta con factura» y cobrarla; anotar y vender una novilla de prueba. Revisar el Libro de ventas y la cuenta 4.2.08. **Anular todo** (si una venta tiene cobro aparte, primero el cobro; la segunda persona autoriza) y marcar resueltos los «Hechos sin partida» de la prueba | Papá y soporte |
+| 14 | Contar de nuevo, cargar los saldos, partida de **Apertura** y **«Cerrar carga inicial»** (pasos 16 a 18 de la otra hoja) | Dueña, segunda persona y contador |
+
+**Las rentas de tierra: la que cobra (dada).** Una vez:
+1. Parcelas, «Nuevo contrato», lado **«Otorgado: la empresa cede la suya»**. Por escrito, diciendo si el precio **incluye IVA** y de quién son los árboles.
+2. Libro de ventas, «Conceptos de ingreso»: **«Renta de tierra»**, tipo servicio.
+3. Contabilidad, «Enlaces contables», «Ingresos por ventas», con ese concepto: **4.2.08**. **Sin este enlace la renta se mezcla con las ventas y nada avisa.**
+4. Ventas y cobros, producto **«Renta de tierra»**, tipo «Servicio», con ese concepto.
+
+Cada renta: se factura en el portal de la SAT (el recibo no sustituye la factura) y el mismo día se anota en **«Venta con factura»**, de contado o al crédito. Ese solo registro la pone en el Libro de ventas y hace un solo cobro (o la deja por cobrar): **no se anota además en el Libro**. Q10,000 más IVA se escriben como Q11,200.00. Después se marca la cuota en Parcelas, que es control y no mueve dinero. Probado por la API: un cobro, una línea en el Libro y el IVA aparte.
+
+> **ISR simplificado: reste la renta a mano.** El reporte de ISR mensual del Libro de ventas suma **todo lo facturado**. Si su contador clasifica la renta como **renta de capital**, antes de declarar reste su valor sin IVA de la base del reporte y declárela aparte (si el inquilino no retiene, en los primeros 10 días del mes siguiente). Si no la resta, paga dos veces. Si la clasifica como parte de su giro, no se resta. Lo decide el contador; el paso ISR-RENTA solo se programa si hace falta.
+
+**Las rentas de tierra: la que paga (tomada).** Parcelas, contrato **«Recibido: la empresa usa la tierra de otro»**. Pida factura al dueño de la tierra.
+- **Con factura:** Libro de compras, y en Cultivos, «Asignar costos», a la siembra. Si la tierra quedó sin sembrar, con un concepto de gasto «Renta de tierra sin sembrar» enlazado a 5.2.04.
+- **Sin factura:** «Gasto» del dinero guardado, con el concepto de caja «Renta de tierra sin factura» enlazado a 5.2.06 (no deducible). Ese gasto **no se puede asignar a una siembra** (Cultivos solo asigna líneas de compra y movimientos de banco): si quiere verlo en el costo de la siembra, lo lleva el contador.
+- Se anota **una sola vez**.
+
+**Enlaces que se hacen a mano** (cree antes el concepto, solo de lo que use; «Ingresos por ventas» general queda en 4.1.01):
+
+| Rol en «Enlaces contables» | Concepto | Cuenta |
+|---|---|---|
+| Ingresos por ventas | Renta de tierra | 4.2.08 |
+| Ingresos por ventas | Venta de ganado | 4.1.02 |
+| Gasto por concepto del libro y Gastos pagados con el dinero guardado | Compra de ganado para engorde | 1.1.29 |
+| Los mismos dos | Compra de ganado reproductor | 1.2.11 |
+| Los mismos dos | Alimento de animales; Medicina de animales | 5.4.02 |
+| Gastos pagados con el dinero guardado | Renta de tierra sin factura | 5.2.06 |
+| Gasto por concepto del libro | Renta de tierra sin sembrar | 5.2.04 |
+
+Las cuentas 5.4.01 y 5.4.03 a 5.4.05 no se enlazan: el contador las usa en la partida mensual del ganado.
+
+**Con el primer trabajador:** contrato escrito desde el primer día, inscripción en el IGSS esa misma semana, y los pasos 2 y 10 a 12 de la otra hoja (porcentaje de cuotas, labores, precios, puestos, grupo de pago y cuadrilla).
+
+#### Alta de una finca con gente y siembras de varios años (ejemplo con papaya)
+
 **Orden de la carga (paso ALTA-HOJA, corregida en ALTA-3, 2026-12-26).** Se hace en este orden, y cada paso dice quién.
 
 | # | Paso | Quién |
@@ -625,7 +685,7 @@ factura y se arregla en el segundo. El mayor está bien. Registrar las anulacion
 | 8 | Ficha del cultivo, **«Editar productos»**: agregar el producto con ese «Artículo de Inventarios» y «Guardar productos». Si no sale el artículo, su tipo no es «Producto terminado». Papaya no lo trae de fábrica. Si se cosecha por calidades (primera, segunda) o con subproductos, cada uno lleva además su **precio de referencia**: sin él, la primera cosecha así no se guarda | Dueña |
 | 9 | En **Ciclos**, «Nuevo ciclo» (papaya: «Ciclo productivo (planta de vida corta)», no «Anual»): «Producción esperada», solo lo que falta por cosechar, en la unidad del artículo. En su ficha: «Registrar siembra», el presupuesto («Agregar renglón») y «Anotar lo ya gastado». El presupuesto incluye lo ya gastado. Sin producción esperada y presupuesto, el costo del primer corte sale mal | Dueña |
 | **D** | **Trabajo y pago** | |
-| 9b | **Solo con animales, antes de vender.** Potreros con su uso; productos sanitarios (sin ellos no se anota un retiro); lotes, con los cerdos **«Por cabezas»** (el lote nuevo propone «Con arete» y no se cambia después de la primera entrada). Contar entre dos personas: las reses se importan por Excel y los cerdos entran por lote, «Anotar entrada», «Inventario inicial». Anotar los **retiros de medicina vigentes**. «Conteo» contra el sistema | Dueña |
+| 9b | **Solo con animales, antes de vender.** Potreros con su uso; productos sanitarios (sin ellos no se anota un retiro); **las cerdas de cría, una por una con ficha y arete** (sin ficha no se les anota camada), y los lotes, con el engorde y los lechones **«Por cabezas»** (el lote nuevo propone «Con arete» y no se cambia después de la primera entrada). Contar entre dos personas: las reses y las cerdas de cría se importan por Excel o se registran una por una, y el engorde y los lechones entran por lote, «Anotar entrada», «Inventario inicial». Anotar los **retiros de medicina vigentes**. «Conteo» contra el sistema | Dueña |
 | 10 | **Labores y precios: «Traer las labores de Cultivos» primero.** Luego «Nueva labor», solo para lo que falte. La labor nueva pregunta «¿En qué se trabaja?», sin nada marcado: «En una siembra», «Con los animales» (solo con Ganadería), «Para toda la finca» o «No es del campo» (ver «Guía de labores», abajo). Si la labor no está: **Cultivos, Tipos de labor**; búsquela en las labores sugeridas o agréguela. Vuelva a Labores y precios y elíjala en «En una siembra» | Dueña u Oficina |
 | 11 | En cada labor que se use: «Agregar forma de pago» y «Poner precio», desde la fecha de inicio (no dejar la de hoy). El corte de papaya es la labor **«Corte»**, a destajo por caja: no cree «Corte de papaya» aparte | Oficina |
 | 12 | Antes de crear el grupo de pago, preguntar: **¿qué día descansan y qué día cierran la semana de pago?** (semanal o catorcenal: el período empieza el día siguiente al cierre; quincenal o mensual: se elige el «Día de descanso». Si descansan un día distinto del cierre de su semana, anotarlo y avisar: todavía no se configura). Puestos, grupo de pago, cuadrilla desde la fecha de inicio y, en Cuadrillas, «Horario de la empresa», «Fijar horario» para el sábado corto (con horario fijado, un sábado o domingo sin anotar se avisa siempre). Los trabajadores los registra **Oficina**, con su **DPI** y su fecha de ingreso: use **«Alta rápida»**, o registre antes a la persona en Clientes («Nuevo trabajador» solo busca contactos ya registrados). Si no se anota la fecha de nacimiento, la ficha y el recibo quedan con «datos incompletos». Si los registra la dueña, no podrá aprobar la primera planilla (salvo «una sola persona»). Quien ya tiene número del IGSS: la dueña lo anota en su ficha. «Accesos» de Grupos de pago, solo para el caporal | Dueña; Oficina, los trabajadores |
@@ -633,7 +693,7 @@ factura y se arregla en el segundo. El mayor está bien. Registrar las anulacion
 | 13 | Cajas, **Venta directa**, «Editar», **«Bodega»** | Dueña |
 | 14 | Producto con su «Artículo de bodega» (el de la cosecha), «Precio de venta (con IVA si aplica)» y «Concepto de ingreso». Forma de venta «Venta de campo», con «Admite crédito» si fía. **Con animales:** productos «Res en pie» y «Cerdo en pie», tipo «Bien sin control de existencia», con **«El precio se pacta en cada venta»** y **«No pasa por bodega»** marcadas, su concepto de ingreso («Venta de ganado») y el menor precio sin autorización que ponga la dueña (vacío: se autoriza cada venta de quien no puede dar descuentos). Si toros y terneros valen distinto, un producto por clase; si se vende por libra, otro producto («Res en pie, por libra») con su menor precio por libra. A quien cierra los tratos se le da `cuentas-por-cobrar.ventas.escribir-precio`, no `productos.editar` | Dueña |
 | **F** | **Dinero y contabilidad** | |
-| 15 | Al usuario del contador, sus 4 permisos temporales, con la fecha en que se quitan. El contador pulsa **«Iniciar la contabilidad»** (Contabilidad, Inicio). Importa `contabilidad-nomenclatura-finca.xlsx` y después `contabilidad-enlaces-finca.xlsx`, que es el de una finca con Cultivos (los dos, revisados y firmados). **Con animales**, esos archivos no traen lo de ganado: el contador agrega las cuentas 1.1.29, 1.2.11, 4.1.02 y 5.4 (dictamen `planes-2026-12-26/finca-ganado/contador.md`); se crean los conceptos de caja y de gasto «Compra de ganado para engorde», «Compra de ganado reproductor», «Alimento de animales» y «Medicina de animales» y el de ingreso «Venta de ganado»; y se enlazan en «Gasto por concepto del libro», «Gastos pagados con el dinero guardado» e «Ingresos por ventas». **Si el silo o el maíz propios se dan a los animales,** en **Inventarios, Artículos**, a cada uno se le pone «Concepto de gasto»: «Alimento de animales». Sin él, «Dar alimento» no deja guardar. Con los enlaces ya importados, el contador abre **«Hechos sin partida»** y pulsa **«Volver a procesar»**: así se contabiliza lo registrado antes de este paso. Hasta entonces, el balance y Cuadraturas muestran diferencias que no son errores. | Dueña y contador |
+| 15 | Al usuario del contador, sus 4 permisos temporales, con la fecha en que se quitan. El contador pulsa **«Iniciar la contabilidad»** (Contabilidad, Inicio). Importa `contabilidad-nomenclatura-finca.xlsx` y después `contabilidad-enlaces-finca.xlsx`, que es el de una finca con Cultivos (los dos, revisados y firmados). Los archivos ya traen las cuentas de ganado y de renta de tierra, pero **no sus enlaces** (tabla «Enlaces que se hacen a mano», arriba). **Con animales**, se crean los conceptos de caja y de gasto «Compra de ganado para engorde», «Compra de ganado reproductor», «Alimento de animales» y «Medicina de animales» y el de ingreso «Venta de ganado»; y se enlazan en «Gasto por concepto del libro», «Gastos pagados con el dinero guardado» e «Ingresos por ventas». **Si el silo o el maíz propios se dan a los animales,** en **Inventarios, Artículos**, a cada uno se le pone «Concepto de gasto»: «Alimento de animales». Sin él, «Dar alimento» no deja guardar. Con los enlaces ya importados, el contador abre **«Hechos sin partida»** y pulsa **«Volver a procesar»**: así se contabiliza lo registrado antes de este paso. Hasta entonces, el balance y Cuadraturas muestran diferencias que no son errores. | Dueña y contador |
 | 16 | Saldos iniciales. **Contar el efectivo** el primer día, antes de vender y del primer anticipo: en Dinero guardado, «Contar el dinero» (la dueña). Después la segunda persona con acceso total entra **con su usuario**: «Explicar la diferencia», «Saldo inicial». La dueña no puede explicar lo que ella contó | Dueña y segunda persona |
 | 17 | Partida de tipo **Apertura**, después de contar | Contador |
 | 18 | En «Hechos sin partida» no debe quedar nada por atender. Revisar y, en la empresa, **«Cerrar carga inicial»** | Dueña, con el contador |
