@@ -89,11 +89,12 @@ describe('Planilla: de borrador a anulada', () => {
     expect(() => planilla.volverABorrador()).toThrow(PlanillaNoCalculada);
   });
 
-  it('un ajuste cambia los totales y deja al ajustador como responsable del cálculo', () => {
+  it('un ajuste cambia los totales y el responsable, sin mover cuándo se calculó', () => {
     const planilla = calculada();
-    planilla.registrarAjuste({ ...ELLA, usuarioId: 'u3' }, { ...TOTALES, totalNeto: '700.00' });
+    const calculadaEn = planilla.instantanea().calculadaEn;
+    planilla.registrarAjuste({ usuarioId: 'u3', en: new Date('2030-01-01') }, { ...TOTALES, totalNeto: '700.00' });
 
-    expect(planilla.instantanea()).toMatchObject({ totalNeto: '700.00', calculadaPor: 'u3' });
+    expect(planilla.instantanea()).toMatchObject({ totalNeto: '700.00', calculadaPor: 'u3', calculadaEn });
   });
 
   it('aprobar guarda quién y cuándo, y solo se aprueba una calculada', () => {

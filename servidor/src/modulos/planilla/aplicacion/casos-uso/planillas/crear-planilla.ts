@@ -6,9 +6,9 @@ import {
   esPeriodoDelGrupo,
   esPrimerPeriodoDesdeElInicio,
   primerDiaDelMes,
-  sumarDias,
 } from '../../../dominio/periodos-de-planilla.js';
 import type { GrupoDePago } from '../../../dominio/grupo-de-pago.js';
+import type { FechaDePagoDeVacaciones } from '../../fecha-de-pago-de-vacaciones.js';
 import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 import { Planilla } from '../../../dominio/planilla.js';
 import {
@@ -34,12 +34,11 @@ function datosDeOrdinaria(solicitud: SolicitudDePlanilla, localidadId: string | 
   };
 }
 
-/**
- * Una planilla de vacaciones se paga antes de salir (CT art. 134): por omisión, la víspera del primer día. Devengo y pago
- * son el mismo día, y al IGSS se declara en el mes en que se paga (Acuerdo 1421, art. 9).
- */
-function datosDeVacaciones(solicitud: SolicitudDePlanilla, localidadId: string | null): DatosDePlanilla {
-  const fechaDePago = solicitud.fechaDePago ?? sumarDias(solicitud.desde, -1);
+/** En las vacaciones devengo y pago son el mismo día, y al IGSS se declara en el mes en que se paga (Acuerdo 1421, art. 9). */
+function datosDeVacaciones(
+  solicitud: SolicitudDePlanilla,
+  { localidadId, fechaDePago }: { localidadId: string | null; fechaDePago: string },
+): DatosDePlanilla {
   return {
     ...datosDeOrdinaria(solicitud, localidadId),
     tipo: 'vacaciones',
@@ -49,8 +48,13 @@ function datosDeVacaciones(solicitud: SolicitudDePlanilla, localidadId: string |
   };
 }
 
+export type DependenciasDeCrearPlanilla = DependenciasDePlanillas & {
+  cargaInicial: CargaInicial;
+  pagoDeVacaciones: Pick<FechaDePagoDeVacaciones, 'proponer'>;
+};
+
 export class CrearPlanilla {
-  constructor(private readonly dependencias: DependenciasDePlanillas & { cargaInicial: CargaInicial }) {}
+  constructor(private readonly dependencias: DependenciasDeCrearPlanilla) {}
 
   /**
    * Crea una planilla ordinaria en borrador para un período completo del grupo de pago (o, la primera, desde el día de
@@ -80,11 +84,22 @@ export class CrearPlanilla {
     grupo: Readonly<ReturnType<GrupoDePago['instantanea']>>,
     solicitud: SolicitudDePlanilla,
   ): Promise<DatosDePlanilla> {
-    if (solicitud.tipo === 'vacaciones') return datosDeVacaciones(solicitud, grupo.localidadId);
+    if (solicitud.tipo === 'vacaciones') return this.deVacaciones(operador, grupo, solicitud);
     const datos = datosDeOrdinaria(solicitud, grupo.localidadId);
     await this.exigirPeriodo(operador, grupo, datos);
     if (await this.dependencias.consultas.hayOrdinariaQueSeCruza(grupo.id.valor, datos)) throw new PlanillaYaExiste();
     return datos;
+  }
+
+  /** Sin fecha de pago escrita, se propone el último día hábil antes de salir. */
+  private async deVacaciones(
+    operador: Operador,
+    grupo: Readonly<ReturnType<GrupoDePago['instantanea']>>,
+    solicitud: SolicitudDePlanilla,
+  ): Promise<DatosDePlanilla> {
+    const fechaDePago =
+      solicitud.fechaDePago ?? (await this.dependencias.pagoDeVacaciones.proponer(operador, grupo, solicitud.desde));
+    return datosDeVacaciones(solicitud, { localidadId: grupo.localidadId, fechaDePago });
   }
 
   /** @throws PeriodoFueraDelGrupo si no es un período del grupo ni el primero desde el inicio de la empresa. */

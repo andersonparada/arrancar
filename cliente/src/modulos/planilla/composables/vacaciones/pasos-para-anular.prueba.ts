@@ -32,6 +32,16 @@ describe('los pasos para anular unas vacaciones', () => {
     expect(paso!.enlace?.ruta).toMatchObject({ params: { planillaId: 'f' } });
   });
 
+  it('la complementaria sin aprobar se descarta, y se dice por qué va antes', () => {
+    const planilla = { id: 'c', numero: 8, anio: 2027, tipo: 'complementaria' as const };
+    const [paso] = pasosEscritos([{ accion: 'descartar_planilla', planilla }], true);
+
+    expect(paso!.texto).toBe(
+      'Descarte la planilla 8-2027 (complementaria), sin aprobar, con el botón «Descartar»: mientras exista, la ordinaria no se anula.',
+    );
+    expect(paso!.enlace?.texto).toBe('Abrir la planilla');
+  });
+
   it('sin permiso de ver planillas no ofrece enlaces', () => {
     expect(pasosEscritos(pasos, false).every((p) => p.enlace === null)).toBe(true);
   });

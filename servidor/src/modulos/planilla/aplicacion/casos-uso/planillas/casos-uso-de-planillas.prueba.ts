@@ -54,6 +54,7 @@ function casos() {
     planillas,
     consultas: planillas,
     grupos,
+    pagoDeVacaciones: { proponer: async () => '2026-01-02' },
     cargaInicial: { obtener: async () => ({ fechaDeInicio: inicioDeLaEmpresa, cerrada: false }) },
   };
   return {

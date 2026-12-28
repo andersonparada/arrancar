@@ -136,10 +136,14 @@ export class Planilla extends Entidad<PlanillaId> {
     this.propiedades = { ...this.propiedades, ...totales, ...this.alCalcular(constancia), estado: 'calculada' };
   }
 
-  /** Un ajuste de línea cambia los totales y deja como responsable a quien lo hizo. @throws PlanillaNoCalculada */
+  /**
+   * Un ajuste de línea cambia los totales y deja como responsable a quien lo hizo. `calculadaEn` no se mueve: es cuándo se
+   * leyeron los datos, y lo registrado después (un goce, un descuento) no lo ha visto el cálculo.
+   * @throws PlanillaNoCalculada
+   */
   registrarAjuste(constancia: ConstanciaDeCambio, totales: TotalesDePlanilla): void {
     this.exigirCalculada();
-    this.propiedades = { ...this.propiedades, ...totales, ...this.alCalcular(constancia) };
+    this.propiedades = { ...this.propiedades, ...totales, calculadaPor: constancia.usuarioId };
   }
 
   /** Vuelve a borrador para agregar novedades o trabajadores; los totales quedan en cero hasta el nuevo cálculo. */

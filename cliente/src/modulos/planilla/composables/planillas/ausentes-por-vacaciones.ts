@@ -3,9 +3,14 @@ import type { Novedad } from '../../servicios/novedades.api';
 import type { Planilla, Recibo } from '../../servicios/planillas.api';
 import { ultimoDiaDelGoce } from '../vacaciones/goces-de-la-persona';
 
-/** Lo que se le pide al servidor: solo los goces que tocan el período, empiecen cuando empiecen. */
-export function filtroDeGoces({ grupoDePagoId, desde, hasta }: Planilla) {
-  return { grupoDePagoId, motivo: 'vacaciones' as const, terminaDesde: desde, hasta };
+/**
+ * Lo que se le pide al servidor: solo los goces que tocan el período, empiecen cuando empiecen. Aprobada la planilla,
+ * solo los que ya estaban registrados al calcularla: a los posteriores les pagó los días completos.
+ */
+export function filtroDeGoces({ grupoDePagoId, desde, hasta, estado, calculadaEn }: Planilla) {
+  const filtro = { grupoDePagoId, motivo: 'vacaciones' as const, terminaDesde: desde, hasta };
+  const cerrada = estado === 'aprobada' || estado === 'pagada';
+  return cerrada && calculadaEn ? { ...filtro, registradasHasta: calculadaEn } : filtro;
 }
 
 export interface PersonaDeVacaciones {

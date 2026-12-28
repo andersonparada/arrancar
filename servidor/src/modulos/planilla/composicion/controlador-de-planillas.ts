@@ -7,6 +7,7 @@ import { CrearPlanillaDeFiniquito } from '../aplicacion/casos-uso/finiquito/crea
 import { DescartarPlanilla } from '../aplicacion/casos-uso/planillas/descartar-planilla.js';
 import { CambiarFechaDePago } from '../aplicacion/casos-uso/planillas/cambiar-fecha-de-pago.js';
 import { PoliticasDeFiniquitoEnConfiguracion } from '../infraestructura/politicas-de-finiquito-en-configuracion.js';
+import { fechaDePagoDeVacaciones } from './historial-de-finiquito.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import type { DependenciasDeCalculo } from '../aplicacion/casos-uso/planillas/dependencias-de-calculo.js';
 
@@ -16,7 +17,11 @@ export function controladorDePlanillas(dependencias: DependenciasDeCalculo) {
     listar: new ListarPlanillas(dependencias),
     obtener: new ObtenerPlanilla(dependencias),
     sugerir: new SugerirPlanilla({ ...dependencias, cargaInicial: new CargaInicialEnMediador() }),
-    crear: new CrearPlanilla({ ...dependencias, cargaInicial: new CargaInicialEnMediador() }),
+    crear: new CrearPlanilla({
+      ...dependencias,
+      cargaInicial: new CargaInicialEnMediador(),
+      pagoDeVacaciones: fechaDePagoDeVacaciones(dependencias),
+    }),
     crearFiniquito: new CrearPlanillaDeFiniquito({
       ...dependencias,
       politicasDeFiniquito: new PoliticasDeFiniquitoEnConfiguracion(),

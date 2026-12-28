@@ -16,6 +16,8 @@ function nombreDe(planilla: PasoParaAnular['planilla']): string {
 }
 
 const TEXTOS: Record<PasoParaAnular['accion'], (planilla: string) => string> = {
+  descartar_planilla: (planilla) =>
+    `Descarte ${planilla}, sin aprobar, con el botón «Descartar»: mientras exista, la ordinaria no se anula.`,
   anular_pagos: (planilla) => `Anule los pagos de ${planilla}, en su pestaña «Pagos».`,
   anular_planilla: (planilla) => `Anule ${planilla} con el botón «Anular».`,
   volver_a_borrador: (planilla) => `En ${planilla}, use «Volver a borrador».`,

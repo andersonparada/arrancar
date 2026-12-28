@@ -1,7 +1,7 @@
 import type { TipoDePlanilla } from '../datos-de-planilla.js';
 
 /** Lo que hay que deshacer, en su orden, antes de poder anular un goce. */
-export type AccionParaAnular = 'anular_pagos' | 'anular_planilla' | 'volver_a_borrador';
+export type AccionParaAnular = 'descartar_planilla' | 'anular_pagos' | 'anular_planilla' | 'volver_a_borrador';
 
 export interface PlanillaQueEstorba {
   /** `null` si quien pregunta no ve la planilla por su alcance. */
@@ -11,6 +11,8 @@ export interface PlanillaQueEstorba {
   tipo: TipoDePlanilla | null;
   estado: 'calculada' | 'aprobada' | 'pagada';
   conPagos: boolean;
+  /** Su complementaria en borrador o calculada: mientras exista, la ordinaria no se anula. */
+  complementariaSinAprobar?: PasoParaAnular['planilla'];
 }
 
 export interface PasoParaAnular {
@@ -29,11 +31,15 @@ export interface LoQueUsaElGoce {
   calculadas: readonly PlanillaQueEstorba[];
 }
 
-function pasosDe({ id, numero, anio, tipo, estado, conPagos }: PlanillaQueEstorba): PasoParaAnular[] {
+function pasosDe({ complementariaSinAprobar, ...estorba }: PlanillaQueEstorba): PasoParaAnular[] {
+  const { id, numero, anio, tipo, estado, conPagos } = estorba;
   const planilla = { id, numero, anio, tipo };
   if (estado === 'calculada') return [{ accion: 'volver_a_borrador', planilla }];
   const pagos: PasoParaAnular[] = estado === 'pagada' || conPagos ? [{ accion: 'anular_pagos', planilla }] : [];
-  return [...pagos, { accion: 'anular_planilla', planilla }];
+  const descarte: PasoParaAnular[] = complementariaSinAprobar
+    ? [{ accion: 'descartar_planilla', planilla: complementariaSinAprobar }]
+    : [];
+  return [...descarte, ...pagos, { accion: 'anular_planilla', planilla }];
 }
 
 const claveDe = ({ numero, anio }: PlanillaQueEstorba): string => `${anio}-${numero}`;

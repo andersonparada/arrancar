@@ -269,6 +269,9 @@ Solo leí el código; no corrí pruebas ni cambié archivos. Rutas relativas a `
   lo que ya pagó la planilla de vacaciones. La complementaria admite a quien le falta.
 - Controles: `septimo_por_recalcular` al aprobar, `septimo_ya_restado` al anular la de vacaciones y el aviso
   `septimo_pagado_en_vacaciones` al anular la ordinaria.
+- `septimo_por_recalcular` cubre además (VAC-2c, `0212`) la ordinaria o complementaria calculada antes de registrar un
+  goce de sus semanas, y la de vacaciones cuya ordinaria sin el goce se aprobó después de calcularla: así el resto del
+  séptimo no se pierde si las vacaciones se calculan antes de aprobar la semana.
 - Una ordinaria no se anula mientras siga vigente su complementaria que completó el séptimo de un goce posterior al
   cálculo (`septimo_completado_en_complementaria`): primero se anula esa. La rehecha paga el séptimo entero.
 - La constancia de vacaciones dice «pago programado» hasta que conste un pago; la de liquidación separa lo gozado de años
@@ -277,12 +280,35 @@ Solo leí el código; no corrí pruebas ni cambié archivos. Rutas relativas a `
 
 **Pendientes:**
 
-- La decisión (3), fecha de pago propuesta = último día hábil antes de salir: no estaba en los fallos de VAC-2a.
+- La decisión (3), fecha de pago propuesta = último día hábil antes de salir: hecha en VAC-2c.
 - El salario diario del goce se calcula con la historia de cada momento. Con menos de un año de historia, el aviso, la
   planilla de vacaciones y la ordinaria rehecha pueden usar diarios distintos y la cifra del aviso no ser exacta. No se
   paga dos veces: cada una resta lo ya pagado.
 - `abogado-laboral-guatemala` confirma que el goce acredita para el séptimo.
-- Descanso distinto del cierre de la semana de pago (`dia_de_descanso`) y la pregunta de la hoja de alta.
+- Descanso distinto del cierre de la semana de pago (`dia_de_descanso`). La pregunta de la hoja de alta, hecha en VAC-2c.
+
+### VAC-2c: fecha de pago propuesta y lo menor (antes de publicar las vacaciones). HECHO (28-12-2026)
+
+| Paso | Qué | Estado |
+|---|---|---|
+| VAC-2c | Decisión (3) de `QA-11.md`, séptimo tras un ajuste de línea, aviso de ausentes, pasos para anular y hoja de alta | Hecho |
+
+**Decisiones al programar:**
+
+- Sin fecha escrita, la planilla de vacaciones propone el último día hábil antes de su primer día: salta el descanso del
+  grupo y los asuetos completos de su localidad (de ley, fiesta local y de la empresa); el medio asueto sirve. Si ya
+  pasó, propone hoy. El mes del IGSS la sigue.
+- Ajustar una línea cambia quién calculó, pero ya no `calculada_en`: es cuándo se leyeron los datos.
+- Aprobada o pagada la planilla, el aviso de ausentes solo cuenta los goces registrados hasta su cálculo
+  (`registradasHasta` en la lista de novedades).
+- Si una ordinaria de los pasos tiene su complementaria en borrador o calculada, antes va «descartar» esa (migración
+  `0211`).
+
+**Pendientes:**
+
+- Quien no ve la ordinaria por su alcance tampoco recibe el paso de su complementaria: el servidor la rechaza al anular.
+- La fecha propuesta usa la localidad del grupo, no la de cada persona, ni el asueto de las madres.
+- Una planilla ajustada antes de este paso conserva la `calculada_en` renovada (no hay clientes todavía).
 
 ### GOCE-2: papel, correcciones y avisos
 

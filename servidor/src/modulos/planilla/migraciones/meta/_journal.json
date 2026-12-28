@@ -1478,6 +1478,20 @@
       "when": 1798471906691,
       "tag": "0210_vac2b_planillas_citadas",
       "breakpoints": true
+    },
+    {
+      "idx": 211,
+      "version": "7",
+      "when": 1798472178444,
+      "tag": "0211_vac2c_complementarias_sin_aprobar",
+      "breakpoints": true
+    },
+    {
+      "idx": 212,
+      "version": "7",
+      "when": 1798473078383,
+      "tag": "0212_vac2c_septimo_sin_el_goce",
+      "breakpoints": true
     }
   ]
 }
