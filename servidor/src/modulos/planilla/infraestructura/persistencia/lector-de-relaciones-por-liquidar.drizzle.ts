@@ -59,7 +59,7 @@ const datosDeLaRelacion = (relacion: FilaDeRelacion) => ({
 });
 
 /** La relación con lo de su última condición y de su persona, tal como la liquida el finiquito. */
-function relacionPorLiquidar(
+export function relacionPorLiquidar(
   datos: { relacion: FilaDeRelacion; condiciones: FilaDeCondicion[]; derivados: DerivadosDeLaLiquidacion },
   trabajador: typeof trabajadores.$inferSelect,
 ): RelacionPorLiquidar {

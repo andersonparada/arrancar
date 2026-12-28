@@ -1527,6 +1527,13 @@
       "when": 1798477015503,
       "tag": "0217_pl_20c_tipo_bono_14",
       "breakpoints": true
+    },
+    {
+      "idx": 218,
+      "version": "7",
+      "when": 1798477275084,
+      "tag": "0218_pl_20c_lecturas_de_prestacion",
+      "breakpoints": true
     }
   ]
 }

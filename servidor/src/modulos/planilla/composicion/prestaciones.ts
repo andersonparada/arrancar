@@ -11,7 +11,7 @@ import { ConsultasDeNovedadesDrizzle } from '../infraestructura/persistencia/con
 import { ConsultasDePagosDePrestacionDrizzle } from '../infraestructura/persistencia/consultas-de-pagos-de-prestacion.drizzle.js';
 import { LectorDeConceptosDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-conceptos-de-calculo.drizzle.js';
 import { LectorDeRelacionDeLaPersonaDrizzle } from '../infraestructura/persistencia/lector-de-relacion-de-la-persona.drizzle.js';
-import { LectorDeRelacionesPorLiquidarDrizzle } from '../infraestructura/persistencia/lector-de-relaciones-por-liquidar.drizzle.js';
+import { LectorDeRelacionesSegunElTipo } from '../infraestructura/persistencia/lector-de-relaciones-segun-el-tipo.js';
 import { PrestacionesDeLaPlanillaDrizzle } from '../infraestructura/persistencia/prestaciones-de-la-planilla.drizzle.js';
 import { RepositorioDePlanillasDrizzle } from '../infraestructura/persistencia/repositorio-de-planillas.drizzle.js';
 import { PoliticaDePrestacionesEnConfiguracion } from '../infraestructura/politica-de-prestaciones-en-configuracion.js';
@@ -56,7 +56,7 @@ export function rutasDeAvisosDelPago() {
 export function controlDePrestaciones() {
   const prestaciones = new PrestacionesDeLaPlanillaDrizzle();
   const historial = lectorDeHistorialDeFiniquito();
-  const relaciones = new LectorDeRelacionesPorLiquidarDrizzle();
+  const relaciones = new LectorDeRelacionesSegunElTipo();
   return {
     loPagado: new ControlDeLoPagado({
       prestaciones,

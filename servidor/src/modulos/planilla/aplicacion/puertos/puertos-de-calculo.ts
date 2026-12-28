@@ -26,6 +26,8 @@ export interface PlanillaParaLeer {
   tipo: TipoDePlanilla;
   /** Solo en las de Bono 14 y aguinaldo: primer día del período que pagan. */
   periodoDePrestacion?: string | null;
+  /** Solo en el resumen de una prestación con el período abierto: hasta qué día se cuenta. */
+  corte?: string;
   desde: string;
   hasta: string;
 }
