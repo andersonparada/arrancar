@@ -3,6 +3,25 @@
 **Veredicto:** todo decidido; nada se escala. «Antes del primer día» sube de 24 a 26 trabajos: **PRECIO-VENTA** (ya en marcha) y **GAN-LABOR** (nuevo, corto). PL-GA y GA-2 no entran. Las camadas pasan antes de lo que falta de huevos.
 Leí documentos y parte del código; no corrí pruebas. **Supuesto hasta que conteste el papá:** pocas cabezas, de carne, cría y engorde, sin ordeño para vender.
 
+> **Corregido por los especialistas el 2026-12-27; donde contradiga lo de abajo, vale esto.** Dictámenes completos en `finca-ganado/`
+> (`contador.md`, `ganadero.md`, `abogado.md`): cuentas y partidas, hoja de conteo para imprimir, labores y papeles, reglas laborales.
+>
+> - **Régimen fiscal:** falta preguntar el RTU. Define factura especial, deducciones y si conviene Primario o Pecuario.
+> - **Valor del hato:** precio fijo por categoría, firmado por el contador. Solo así el jornal de animales va al gasto. Ata a GA-2.
+> - **Dos cuentas de ganado, no una:** engorde y crías (1.1.29, corriente) y reproductor (1.2.11, no corriente), con dos conceptos de compra.
+>   Se enlazan también para lo pagado con el dinero guardado, y así el contador no tiene que pasar nada a mano.
+> - **La partida del mes** incluye además nacimientos, robo, extravío, donación y cambios de categoría.
+> - **Toda res necesita arete** en el sistema (no basta el nombre). Aretar antes del conteo o usar número provisional marcado.
+> - **Retiros de medicina anteriores al alta:** se anotan con la fecha del conteo y los días que faltan.
+> - **Cerdos en dos lotes:** cría y engorde. El retiro vale para todo el lote.
+> - **Excel de reses:** escribir siempre la categoría; vacía, una vaca parida entra como novilla.
+> - **Entrada de cerdos:** motivo «Ya estaban (inventario inicial)».
+> - **Cerco, corral o porqueriza nuevos** son mejora (activo), no jornal corriente. Reparar sí va en «Con los animales».
+> - **Papeles:** carta de venta, guía de conducción y fierro en cada venta. Preguntar en la municipalidad y en la sede del MAGA.
+> - **Quien cuida:** definir **antes de darlo de alta** sueldo mensual, día fijo de descanso y quién lo cubre. La esposa y los hijos del
+>   cuidador que ayudan son trabajadores (Código de Trabajo, art. 139). PL-DESC-b solo sube si cobra por día, tarea o mixto y se le valora
+>   comida o casa, o si tiene embargo.
+
 ## 1. Qué entra y cuándo
 
 **Antes del primer día**

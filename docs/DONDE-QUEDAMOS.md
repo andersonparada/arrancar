@@ -18,9 +18,10 @@ decisiones e investigación con Opus).
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`. Suben a
   «Antes del primer día» el precio al vender y GAN-LABOR.
 - **Unido también:** GAN-E-c2, el recorrido de Ganadería en celular con sus arreglos de textos (sin migración).
-- **En marcha:** precio al vender (`precio-al-vender.js`, `t_precio`), GAN-H1-H2 (`huevos-1.js`, `t_ganh`), GAN-LABOR con las
-  validaciones de los especialistas (`finca-ganado.js`, `t_labor`) y DETALLES-10, los hallazgos de GAN-E-c2 (`detalles-10.js`, `t_det10`).
-- **Después:** con DETALLES-10 y GAN-LABOR unidos, suite s71 y publicar. Luego Bono 14 (lista en junio), camadas (C), H3 a H6 y diseño
+- **En marcha:** precio al vender (`precio-al-vender.js`, `t_precio`), GAN-H1-H2 (`huevos-1.js`, `t_ganh`), DETALLES-10, los hallazgos de
+  GAN-E-c2 (`detalles-10.js`, `t_det10`) y ALTA-GANADO, los huecos del alta del hato (`alta-ganado.js`, `t_altag`).
+- **Unido también:** GAN-LABOR («Con los animales»). Dictámenes de contador, ganadero y abogado: `planes-2026-12-26/finca-ganado/`.
+- **Después:** con DETALLES-10 y ALTA-GANADO unidos, suite s71 y publicar. Luego Bono 14 (lista en junio), camadas (C), H3 a H6 y diseño
   de GA-2.
 - **Sin probar en pantalla (GAN-E-c2):** servicio y parto de ovejas, manga, conteo de lotes, compra y venta de cerdos con arete, importar
   lotes por Excel, imprimir y exportar reportes, corregir o eliminar un lote y el cierre de período. De esto, conteo, compra y venta de
