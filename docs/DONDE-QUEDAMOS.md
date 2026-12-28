@@ -33,9 +33,10 @@ decisiones e investigación con Opus).
 - **15:15, publicado en `main` (suite s76: servidor 27,149, cliente 8,167, generador 55, en verde; demo con el reloj en enero, en verde):** SEP-1, SEP-2,
   BONI-1, PL-20c-1, PL-20c-2 (Planilla hasta `0221`), camadas de cerda con su cierre (Ganadería `0037` y `0038`), PLANTILLA-FINCA-2, INST-11 e INST-12n.
   Las pruebas de la demo no van en la suite: correrlas con `probar-en-fecha.sh` antes de publicar cambios de Planilla. Siguiente suite: s77.
-- **15:45:** ASU-EMP (Planilla `0222` a `0227`) y ALTA-CERO unidos en `union-c`; s77 en marcha. QA-15 (`planes-2026-12-28/QA-15.md`) halló
+- **15:45:** ASU-EMP (Planilla `0222` a `0227`) y ALTA-CERO unidos en `union-c`; s77 en verde (servidor 27,172, cliente 8,183, generador 55) sobre `cbc0b0f4`, sin publicar. QA-15 (`planes-2026-12-28/QA-15.md`) halló
   tres errores de dinero: en marcha ASU-PROM (`asu-prom.js`, `t_asuprom`). **No publicar ASU-EMP sin ese arreglo.** Al unir se devolvió la rebaja de una venta solo de servicios («Rebajar servicios»): es la única vía de su nota de crédito. Restos de ASU-EMP en
-  `planes-2026-12-28/ASUETO-TRABAJADO.md`. Pendiente de ALTA-CERO: ver en el navegador los roles Oficina y Contador, opción «no llevaba libros» al cerrar la carga,
+  `planes-2026-12-28/ASUETO-TRABAJADO.md`. Al unir ASU-PROM: pruebas de Planilla,
+  demo en enero y publicar. En marcha QA-16 (`qa-16.js`): roles Oficina y Contador de la finca desde cero. Pendiente de ALTA-CERO: opción «no llevaba libros» al cerrar la carga,
   selector para ligar la factura a la venta de ganado y grupos plegables en Enlaces contables.
   QA-14 (`planes-2026-12-28/QA-14.md`): lo unido cuadra al centavo; los «Asuetos de la empresa» no se pagan desde antes (paso ASU-EMP, `asu-emp.js`, `t_asuemp`; no frena la publicación).
   QA-13 (`planes-2026-12-28/QA-13.md`): el arranque desde cero funciona, con tropiezos; en marcha ALTA-CERO (`alta-cero.js`, `t_altacero`), antes del
