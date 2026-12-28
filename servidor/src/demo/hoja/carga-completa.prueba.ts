@@ -64,8 +64,8 @@ describe.skipIf(!process.env['DEMO_COMPLETA'])('la hoja de la reunión con la de
     const antes = await costoDeT1(duena);
     await anotarElDiaDeLaFinca(sesiones, calendario.dia);
     const despues = await costoDeT1(duena);
-    // Calculado a mano: 37,818.10 de compras, repartos y jornales, más 111,236.92 de las ocho planillas aprobadas.
-    expect(antes).toMatchObject({ registrado: 14_905_502, estimado: 1_500_153, total: 16_405_655 });
+    // Calculado a mano: 37,818.10 de compras, repartos y jornales, más 111,234.38 de las ocho planillas aprobadas.
+    expect(antes).toMatchObject({ registrado: 14_905_248, estimado: 1_500_153, total: 16_405_401 });
     const sube = subidaDeT1({ porDia: 7, porHora: 1 }, calendario.dia, antes.pendiente);
     expect(despues.estimado! - antes.estimado!).toBe(sube);
     expect(despues.total! - antes.total!).toBe(despues.estimado! - antes.estimado!);
@@ -80,7 +80,7 @@ describe.skipIf(!process.env['DEMO_COMPLETA'])('la hoja de la reunión con la de
       motivoDiasSinAnotar: 'Semana de ejemplo: no se anotaron todos los días',
     });
     // Los 14,014.14 de T-1 en esa semana; de lo estimado queda solo el día guardado hoy.
-    expect(await costoDeT1(duena)).toMatchObject({ registrado: 16_306_916, estimado: 176_489 });
+    expect(await costoDeT1(duena)).toMatchObject({ registrado: 16_306_662, estimado: 176_489 });
     await expect(pagarEnEfectivo(duena, { planillaId: semana.id, monto: semana.totalNeto, fecha: hoy })).resolves.toBe(
       'pagada',
     );

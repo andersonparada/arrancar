@@ -556,7 +556,11 @@ El aguinaldo que pasa de su provisión va al destino de la persona, no a T-1, y 
 
 **Desde BONI-1 (2026-12-28).** La bonificación va una vez por fecha. El asueto del 1 de noviembre de 2026 cae en domingo: esa semana paga
 7 días (58.33) y no 8 (66.67) a cada una de las 12 personas, y el mes completa los 250.00 en la última semana (16.68 en vez de 8.34). La planilla suma lo mismo; en
-T-1, cargada para el 21-12-2026, cambia el reparto entre semanas: registrado 149,055.02 y total 164,056.55 (24 centavos más). La tabla de arriba es la anterior.
+T-1, cargada para el 21-12-2026, cambia el reparto entre semanas (24 centavos más). La tabla de arriba es la anterior.
+
+**Desde ASU-PROM (2026-12-28).** El promedio del asueto cuenta también el asueto pagado de la semana anterior: el del 1 de noviembre baja de 131.00 a 130.50 = (655.00 + 128.00) ÷ 6
+a dos personas y de 132.30 a 131.58 a otras dos. T-1 cargada para el 21-12-2026: registrado 149,052.48, total 164,054.01 y banco 41,002.23 (2.92 menos pagados: 2.44 de asuetos, 0.20 de aguinaldo y 0.28 de cuota patronal). Cargada para el 4-1-2027 no cambia, salvo la semana
+que se aprueba en vivo, que pasa 13,736.30 a registrado (antes 13,738.10).
 
 **El centavo.** La pantalla redondea una sola vez el total de lo pendiente, así que lo que sube un día depende de lo que ya había: en medio asueto son 110.30 (no 110.31) y en día completo 1,764.88 (no 1,764.89). La hoja ahora
 saca la subida igual: estimado de antes más el día, menos el estimado de antes.
