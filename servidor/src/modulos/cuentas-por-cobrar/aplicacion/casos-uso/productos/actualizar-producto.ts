@@ -42,7 +42,7 @@ export class ActualizarProducto extends CasoDeUsoConFuncion<
   }
 
   /**
-   * El cambio de precio o de casillas queda en la auditoría (`corregir`, con el antes y el después); inactivar y reactivar, también.
+   * El cambio de precio, de casillas o del nombre de uno fuera de bodega queda en la auditoría (`corregir`, con el antes y el después); inactivar y reactivar, también.
    * @throws RecursoNoEncontrado si no existe o no es de la empresa.
    * @throws ProductoConVentas si ya tiene ventas y se cambia su tipo, su artículo o su descarga.
    */
@@ -69,16 +69,18 @@ export class ActualizarProducto extends CasoDeUsoConFuncion<
     await exigirModuloDelArticulo(modulos, operador, articulo);
     await verificarReferencias(referencias, solicitud, anterior.id);
     await verificarQueNoSeaComponente(referencias, solicitud, anterior.id);
-    const marca = { operador, solicitud, yaEstaba: anterior.fueraDeBodega, asignaciones };
+    const marca = { operador, solicitud, anterior, asignaciones };
     await exigirPoderSacarDeBodega(this.dependencias, marca);
   }
 
   private async auditar(anterior: ProductoDto, actual: ProductoDto): Promise<void> {
     const { auditoria } = this.dependencias;
     const entrada = { recurso: 'cuentas-por-cobrar.productos', registroId: anterior.id };
-    const cambia = (['precio', 'precioAlVender', 'fueraDeBodega'] as const).some(
-      (campo) => anterior[campo] !== actual[campo],
-    );
+    const vigilados = ['precio', 'precioAlVender', 'fueraDeBodega'] as const;
+    // Marcado «No pasa por bodega», el nombre decide qué se deja de descontar.
+    const cambia =
+      vigilados.some((campo) => anterior[campo] !== actual[campo]) ||
+      (actual.fueraDeBodega && anterior.nombre !== actual.nombre);
     if (cambia) {
       await auditoria.registrar({ ...entrada, accion: 'corregir', anterior: { antes: anterior, despues: actual } });
     }

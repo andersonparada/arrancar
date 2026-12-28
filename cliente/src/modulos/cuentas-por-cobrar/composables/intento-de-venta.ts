@@ -1,7 +1,7 @@
 /**
  * La clave de idempotencia de la venta en curso y lo que se sabe de ella. Cambia con el contenido mientras cada envío
  * tenga respuesta; si de uno no se supo si quedó guardado, se conserva aunque cambie lo cobrado, hasta que la venta se
- * confirme o se diga que es otra: así queda una sola. Sin Vue.
+ * confirme, se rechace con claridad o se diga que es otra: así queda una sola. Sin Vue.
  */
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import type { AccionAAutorizar } from '../servicios/autorizaciones.api';
@@ -40,8 +40,12 @@ function ventaYaGuardada(error: unknown): VentaYaGuardada | null {
 /** En un reintento, lo que el servidor rechaza antes de mirar la clave no dice si el primer envío entró. */
 function noSeSabe(error: unknown, esReintento: boolean): boolean {
   if (!esRechazoDefinitivo(error, { esReintento })) return true;
-  return esReintento && error instanceof ErrorApi && (error.estado === 404 || error.codigo === 'validacion');
+  return esReintento && error instanceof ErrorApi && sinBuscarLaClave(error);
 }
+
+/** El servidor revisa la solicitud y la caja antes de buscar la venta por su clave. */
+const sinBuscarLaClave = ({ estado, codigo }: ErrorApi): boolean =>
+  estado === 404 || codigo === 'validacion' || codigo === 'caja_inactiva';
 
 export class IntentoDeVenta {
   actual: Intento | null = null;
@@ -120,8 +124,8 @@ export class IntentoDeVenta {
   private anotar(error: unknown, esReintento: boolean): void {
     this.yaGuardada = ventaYaGuardada(error);
     this.enDuda = !!this.yaGuardada || noSeSabe(error, esReintento);
-    if (this.enDuda) this.conservada = true;
-    // Un rechazo claro: no hay nada guardado que confirmar, pero la clave no se suelta.
-    else this.almacen?.borrar();
+    // Un rechazo claro: el servidor no tiene nada guardado, así que la caja se puede volver a elegir.
+    this.conservada = this.enDuda;
+    if (!this.enDuda) this.almacen?.borrar();
   }
 }

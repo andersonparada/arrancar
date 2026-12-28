@@ -128,6 +128,7 @@ function confirmacionDe(contexto: Contexto) {
     sinConfirmar: contexto.sinConfirmar,
     yaGuardada: contexto.yaGuardada,
     ventaPendiente: () => contexto.cobro.intento.pendiente,
+    impedimento: () => contexto.cobro.impedimento(),
     comprobar: () => enviarVenta(contexto, () => contexto.cobro.comprobar()),
     soltar,
     registrarOtra: async () => {

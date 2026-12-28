@@ -15,6 +15,7 @@ const props = defineProps<{
   /** Lo que el servidor rechazó, por campo. */
   errores: Record<string, string>;
   tipo: TipoDeLaFactura;
+  cajaFija?: boolean;
 }>();
 const factura = defineModel<FacturaEnEdicion>({ required: true });
 const cajaId = defineModel<string | null>('cajaId', { required: true });
@@ -84,7 +85,7 @@ onMounted(() => raiz.value?.querySelector('input')?.focus());
       />
     </div>
     <div v-if="cajas.length > 1" class="col-span-2">
-      <CampoSelector v-model="cajaId" etiqueta="Caja" :opciones="cajas" requerido />
+      <CampoSelector v-model="cajaId" etiqueta="Caja" :opciones="cajas" :deshabilitado="cajaFija" requerido />
     </div>
   </div>
 </template>

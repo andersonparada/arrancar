@@ -35,6 +35,8 @@ export interface EntornoDeCobro {
   enviar?: (venta: VentaPedida) => Promise<Venta>;
   /** Dónde queda la venta de la que no se supo si se guardó. */
   pendiente?: AlmacenDeVentaPendiente;
+  /** Por qué lo que está en pantalla es otra venta que la sin confirmar; `null` si es la misma. */
+  otraVenta?: (pendiente: VentaPedida) => string | null;
   /** Lo que además cambia el contenido de la venta (la factura y sus precios). */
   huellaExtra?: () => string;
 }
@@ -99,6 +101,12 @@ export class CobroEnCurso {
 
   /** Registra la venta con el carrito actual; si ya hay una autorización de este mismo contenido, la manda. */
   registrar(datos: DatosDelCobro): Promise<Venta> {
+    // Otra venta tomaría la clave de la que no se confirmó y la borraría sin avisar.
+    const impedimento = this.impedimento();
+    return impedimento ? Promise.reject(new Error(impedimento)) : this.armarYEnviar(datos);
+  }
+
+  private armarYEnviar(datos: DatosDelCobro): Promise<Venta> {
     this.ultimo = datos;
     const { motivo } = datos;
     const lineas = this.entorno.lineas();
@@ -120,9 +128,16 @@ export class CobroEnCurso {
   /** Vuelve a mandar con la misma clave: si ya estaba, responde la venta; si no, se guarda una sola vez. */
   comprobar(): Promise<Venta> | null {
     // Con el carrito vaciado línea por línea no hay nada nuevo que mandar: se comprueba lo enviado.
-    if (this.ultimo && this.entorno.lineas().length > 0) return this.registrar(this.ultimo);
+    const esLaMisma = this.entorno.lineas().length > 0 && !this.impedimento();
+    if (this.ultimo && esLaMisma) return this.registrar(this.ultimo);
     const { pendiente } = this.intento;
     return pendiente && this.intento.enviar(pendiente, (pedido) => this.mandar(pedido));
+  }
+
+  /** Lo que impide registrar lo de la pantalla mientras la venta anterior siga sin confirmar. */
+  impedimento(): string | null {
+    const { pendiente, yaGuardada } = this.intento;
+    return (!yaGuardada && pendiente && this.entorno.otraVenta?.(pendiente.cuerpo)) || null;
   }
 
   /** Pide a quien autoriza su aprobación de lo que el servidor reclamó, ligada a esta venta. */

@@ -40,7 +40,7 @@ export class CrearProducto extends CasoDeUsoConFuncion<
     await exigirModuloDelArticulo(modulos, operador, { articuloId: solicitud.articuloId, anterior: null });
     const producto = Producto.crear(Identificador.desde(operador.empresaId), datosDeProducto(solicitud));
     await verificarReferencias(referencias, solicitud, null);
-    await exigirPoderSacarDeBodega(this.dependencias, { operador, solicitud, yaEstaba: false, asignaciones });
+    await exigirPoderSacarDeBodega(this.dependencias, { operador, solicitud, anterior: null, asignaciones });
     await repositorio.agregar(producto);
     const creado = await consultas.obtener(producto.id.valor);
     if (creado.fueraDeBodega) await this.dejarRastro(creado);

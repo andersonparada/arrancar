@@ -50,6 +50,29 @@ describe('«No pasa por bodega»', () => {
     await expect(casos.crear.ejecutar(operador, res())).rejects.toThrow('Ya hay un artículo de bodega');
   });
 
+  it('renombrarlo pide el permiso, repite la revisión del nombre y queda en la auditoría', async () => {
+    permitir();
+    const creado = await casos.crear.ejecutar(operador, res());
+    casos.referencias.articulosActivos.add('concentrado');
+    const renombrar = (nombre: string) =>
+      casos.actualizar.ejecutar(operador, { productoId: creado.id, solicitud: res({ nombre }) });
+
+    await expect(renombrar('Concentrado')).rejects.toThrow('Ya hay un artículo de bodega');
+    await renombrar('Novillo en pie');
+    expect(casos.auditoria.entradas).toHaveLength(2);
+    casos.permisos.darPermisos(operador.usuarioId, []);
+    await expect(renombrar('Toro en pie')).rejects.toMatchObject({ codigo: 'sin_permiso' });
+  });
+
+  it('sin Inventarios, el ya marcado se renombra sin nombrar ese módulo', async () => {
+    permitir();
+    const creado = await casos.crear.ejecutar(operador, res());
+    casos.modulos.activos = false;
+    const cambio = { productoId: creado.id, solicitud: res({ nombre: 'Novillo en pie' }) };
+
+    await expect(casos.actualizar.ejecutar(operador, cambio)).resolves.toMatchObject({ nombre: 'Novillo en pie' });
+  });
+
   it('solo es de un bien sin existencia', async () => {
     permitir();
 

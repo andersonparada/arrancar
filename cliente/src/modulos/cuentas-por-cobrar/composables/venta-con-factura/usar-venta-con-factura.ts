@@ -12,6 +12,7 @@ import { usarClienteDeLaVenta } from '../ventas/usar-cliente-de-la-venta';
 import { problemaDeLaFactura, resumenDelRegistro, ventaConFactura } from './edicion-de-factura';
 import { dejarAvisosDeLaVenta } from './avisos-de-la-factura';
 import { despuesDeRegistrar, type FacturaRegistrada, type Salidas } from './despues-de-registrar';
+import { fijarLaCajaPendiente, otraFacturaSinConfirmar } from './factura-sin-confirmar';
 import { usarErroresDeFactura } from './usar-errores-de-factura';
 import { usarDatosDeFactura } from './usar-datos-de-factura';
 import { usarLineasDeFactura } from './usar-lineas-de-factura';
@@ -83,7 +84,7 @@ async function mandarConFactura(
 }
 
 /** El envío reutiliza el cobro del mostrador: misma clave al reintentar y las mismas autorizaciones. */
-function usarEnvio({ puesto, factura, tipo, lineas }: Formulario) {
+function usarEnvio({ puesto, factura, tipo, lineas, problema }: Formulario) {
   const errores = usarErroresDeFactura();
   const cobro = usarCobro({
     cajaId: () => puesto.cajaId.value,
@@ -98,12 +99,21 @@ function usarEnvio({ puesto, factura, tipo, lineas }: Formulario) {
       tipoConfirmado: !!tipo.aviso,
     }),
     pendiente: ventaPendienteDe('factura', duenoDe(usarSesion())),
+    otraVenta: (pendiente) => otraFacturaSinConfirmar(pendiente, factura.value),
     enviar: (venta) => mandarConFactura(venta, lineas, errores),
   });
-  return { cobro, errores };
+  fijarLaCajaPendiente(puesto.cajaId, cobro);
+  return { cobro, errores, problema: problemaConLaPendiente(cobro, problema) };
 }
 
 type Cobro = ReturnType<typeof usarCobro>;
+
+/** Con otra factura sin confirmar, eso va antes que cualquier dato que falte. */
+const problemaConLaPendiente = (cobro: Cobro, delFormulario: Formulario['problema']) =>
+  computed(() => {
+    const conDuda = cobro.sinConfirmar.value && !cobro.yaGuardada.value;
+    return (conDuda ? cobro.impedimento() : null) ?? delFormulario.value;
+  });
 
 /** A dónde se va con la venta hecha: a su ficha o, sin permiso, de vuelta al formulario limpio. */
 function salidasDe(formulario: Formulario, cobro: Cobro) {
@@ -173,16 +183,17 @@ async function confirmarYRegistrar(formulario: Formulario, cobro: ReturnType<typ
 /** La pantalla «Venta con factura»: escribir la factura hecha en otro sistema y registrarla de una vez. */
 export function usarVentaConFactura() {
   const formulario = usarFormularioDeFactura();
-  const { cobro, errores } = usarEnvio(formulario);
+  const { cobro, errores, problema } = usarEnvio(formulario);
   usarSalidaSinConfirmar(cobro.sinConfirmar, () => !!formulario.factura.value.numero && !cobro.venta.value);
 
   return {
     ...formulario,
     ...usarDespuesDeRegistrar(formulario, cobro),
+    problema,
     cobro,
     errores,
     registrar: async () => {
-      if (!formulario.problema.value && !cobro.cobrando.value) await confirmarYRegistrar(formulario, cobro);
+      if (!problema.value && !cobro.cobrando.value) await confirmarYRegistrar(formulario, cobro);
     },
   };
 }

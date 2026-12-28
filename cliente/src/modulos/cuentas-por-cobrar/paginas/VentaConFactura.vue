@@ -71,6 +71,7 @@ const { sinPermisoDeDirecta, sinTurno } = usarBloqueosDeLaFactura(puesto);
           :errores="errores.datos.value"
           :cliente="cliente"
           :tipo="tipo"
+          :caja-fija="cobro.sinConfirmar.value"
         />
         <TarjetaBase>
           <h2 class="mb-3 font-semibold">Lo que dice la factura</h2>

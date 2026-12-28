@@ -49,14 +49,15 @@ let almacen: AlmacenDeLaPestana;
 let cantidad: string;
 let caja: string;
 
-const cobroNuevo = () =>
+const cobroNuevo = (enviar = servidor.registrar, otraVenta?: () => string | null) =>
   new CobroEnCurso({
     cajaId: () => caja,
     formaId: () => 'f1',
     esDirecta: () => true,
     lineas: () => [linea(cantidad)],
     totales: () => ({ subtotal: 2000, descuento: 0, total: 2000 }),
-    enviar: servidor.registrar,
+    enviar,
+    otraVenta,
     pendiente: ventaPendienteDe('mostrador', () => ({ usuarioId: 'u', empresaId: 'e' }), almacen),
   });
 
@@ -111,6 +112,54 @@ describe('cobrar sin saber si la venta quedó guardada', () => {
     await expect(recargado.comprobar()).resolves.toMatchObject({ id: 'v1' });
     expect(servidor.ventas.size).toBe(1);
     expect(cobroNuevo().intento.enDuda).toBe(false);
+  });
+
+  it('duda y luego rechazo claro: la caja se puede cambiar y la venta lleva clave nueva', async () => {
+    const enviadas: VentaPedida[] = [];
+    const cobro = cobroNuevo((venta) => {
+      enviadas.push(venta);
+      return enviadas.length === 2
+        ? Promise.reject(new ErrorApi(422, { codigo: 'sin_existencia', mensaje: 'No hay' }))
+        : servidor.registrar(venta);
+    });
+    servidor.senal = 'sin_senal';
+    await expect(cobro.registrar(datos)).rejects.toThrow();
+    await expect(cobro.comprobar()).rejects.toThrow('No hay');
+    [servidor.senal, caja] = ['bien', 'c2'];
+    await cobro.registrar(datos);
+
+    expect(enviadas[2]?.cajaId).toBe('c2');
+    expect(enviadas[2]?.claveDeIdempotencia).not.toBe(enviadas[0]?.claveDeIdempotencia);
+  });
+
+  it('una caja inactiva se responde antes de buscar la clave: sigue la duda', async () => {
+    const cobro = cobroNuevo(() => Promise.reject(new ErrorApi(422, { codigo: 'caja_inactiva', mensaje: 'Inactiva' })));
+    await expect(cobro.registrar(datos)).rejects.toThrow();
+    expect(cobro.intento.enDuda).toBe(false);
+    servidor.senal = 'sin_senal';
+    const dudoso = cobroNuevo();
+    await expect(dudoso.registrar(datos)).rejects.toThrow();
+    const reintento = cobroNuevo(() =>
+      Promise.reject(new ErrorApi(422, { codigo: 'caja_inactiva', mensaje: 'Inactiva' })),
+    );
+    await expect(reintento.comprobar()).rejects.toThrow('Inactiva');
+
+    expect(reintento.intento.enDuda).toBe(true);
+  });
+
+  it('con otra factura en pantalla no se registra: se comprueba la que se envió', async () => {
+    let numero = 'A';
+    const otraVenta = () => (numero === 'A' ? null : 'Primero toque «Comprobar»');
+    const cobro = cobroNuevo(servidor.registrar, otraVenta);
+    servidor.senal = 'sin_senal';
+    await expect(cobro.registrar(datos)).rejects.toThrow();
+    const clave = cobro.intento.actual?.clave;
+    [servidor.senal, numero, cantidad] = ['bien', 'B', '7'];
+
+    await expect(cobro.registrar(datos)).rejects.toThrow('Primero toque');
+    await cobro.comprobar();
+    expect([...servidor.ventas.keys()]).toEqual([clave]);
+    expect(servidor.ventas.get(clave!)?.contenido).toContain('"2"');
   });
 
   it('«es otra venta» suelta la clave y registra una segunda', async () => {
