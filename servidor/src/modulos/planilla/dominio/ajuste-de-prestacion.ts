@@ -10,7 +10,7 @@ export function exigirAjusteDePrestacion(datos: { hayEmbargo: boolean; monto: nu
   const { hayEmbargo, monto, tope } = datos;
   if (hayEmbargo) {
     throw new LineaNoAjustable(
-      'Con un embargo en el recibo no se ajusta: corrija los datos y vuelva a calcular la planilla.',
+      'Este recibo tiene un descuento de ley y no se ajusta: corrija los datos y vuelva a calcular la planilla.',
     );
   }
   if (monto > tope) {

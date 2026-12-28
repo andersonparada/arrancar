@@ -12,6 +12,7 @@ import {
   textosDePrestacionesDeMas,
 } from '../../composables/planillas/avisos-de-la-revision';
 import type { RevisionDeLaPlanilla } from '../../servicios/revision.api';
+import DatosIncompletosAlAprobar from './DatosIncompletosAlAprobar.vue';
 import PersonasSinIgss from './PersonasSinIgss.vue';
 
 /** Lo que se avisa de una planilla calculada: localidades que detienen, personas sin IGSS, días sin anotar y labores sin siembra. */
@@ -49,6 +50,7 @@ const enlace = 'font-medium text-campo-700 underline dark:text-campo-300';
         <p v-else>Pídalo a quien administra la empresa.</p>
       </template>
     </div>
+    <DatosIncompletosAlAprobar :personas="revision.datosIncompletos ?? []" />
     <PersonasSinIgss :personas="revision.personasSinIgss" />
     <section v-if="deMas.length" class="space-y-2 rounded-xl bg-trigo-300/30 p-3 dark:bg-trigo-500/10">
       <h3 class="font-medium">Aguinaldo o Bono 14 de más</h3>

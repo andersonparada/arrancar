@@ -31,6 +31,38 @@ export const AYUDA_PLANILLA = {
       },
     ],
   },
+  bono14: {
+    para: 'Saber cuánto Bono 14 le toca a cada persona y dejar listas las planillas para pagarlo en julio.',
+    pasos: [
+      'Elija el período: el de este año va de julio del año pasado a junio de este. Antes del cierre las cifras son estimadas.',
+      'Revise «Por corregir»: cada persona dice qué le falta. Toque su nombre para ver cómo se calculó.',
+      'Toque «Preparar planillas», revise el resumen y la fecha de pago, y confirme. Se calcula una planilla por grupo.',
+      'Abra cada planilla, revísela y apruébela. Si hay datos incompletos, se le pedirá un motivo.',
+      'Páguela como cualquier planilla e imprima los recibos para que cada persona firme o ponga su huella.',
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Puedo pagar si a alguien le faltan datos?',
+        respuesta:
+          'Sí. Entra con lo comprobado. Cuando complete sus datos, prepare otra vez: se crea otra planilla solo con la diferencia.',
+      },
+      {
+        pregunta: '¿Por qué alguien no aparece?',
+        respuesta:
+          'Entran quienes seguían trabajando el 30 de junio, en el grupo de pago que tenían ese día. A quien terminó antes se le paga en su liquidación.',
+      },
+      {
+        pregunta: '¿Por qué no puedo calcular un finiquito?',
+        respuesta:
+          'La persona está en una planilla de Bono 14 calculada y sin aprobar. Apruébela o descártela primero.',
+      },
+      {
+        pregunta: 'Ya pagué una parte por fuera. ¿Qué hago?',
+        respuesta:
+          'Anótela en los saldos iniciales o como pago del período antes de preparar, para que se reste y no se pague dos veces.',
+      },
+    ],
+  },
   // generador: ayuda
 } satisfies Record<string, AyudaDePantalla>;
 

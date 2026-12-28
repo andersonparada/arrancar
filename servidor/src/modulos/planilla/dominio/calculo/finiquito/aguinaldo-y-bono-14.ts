@@ -5,6 +5,7 @@ import { baseDelPeriodo, type BaseDelPeriodo, type Candidatos } from './base-del
 import { finDelPeriodoDeLaPrestacion, interseccion } from './fechas.js';
 import { periodosDeLaPrestacion } from './periodos-de-prestacion.js';
 import { aporteDelSaldo, pagosConElSaldo, pagosDespuesDelCorte, type AporteDelSaldo } from './saldo-inicial.js';
+import { fotoDeLosSuspendidos } from './suspension-de-la-foto.js';
 import type { ComputoDeFiniquito, ConfiguracionDeFiniquito, EntradaDeFiniquito } from './tipos.js';
 
 type Prestacion = 'aguinaldo' | 'bono_14';
@@ -68,7 +69,8 @@ function parametrosDelPeriodo(periodo: PeriodoCalculado, divisorAnual: number): 
         };
   const deLaPrestacion = { porcentaje: periodo.porcentaje, divisorAnual };
   const { pagadoPorCondicion } = periodo;
-  return { ...deLaPrestacion, pagadoPorCondicion, ...delSaldo, ...parametrosDeLaSuspension(periodo) };
+  const suspension = { ...parametrosDeLaSuspension(periodo), ...fotoDeLosSuspendidos(periodo.suspension) };
+  return { ...deLaPrestacion, pagadoPorCondicion, ...delSaldo, ...suspension };
 }
 
 function computoAnual(

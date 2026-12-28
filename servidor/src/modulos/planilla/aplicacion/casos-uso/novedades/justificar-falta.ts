@@ -1,3 +1,4 @@
+import { sumarDias } from '../../../dominio/periodos-de-planilla.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { MotivoQueJustifica } from '../../../dominio/datos-de-novedad.js';
 import {
@@ -88,9 +89,10 @@ export class JustificarFalta {
 
   private async exigirPorJustificar(falta: Falta): Promise<void> {
     if (falta.motivoDeAusencia !== 'injustificada') throw new NoEsUnaFaltaSinJustificar();
-    const { trabajadorId, fecha } = falta;
-    const delDia = await this.dependencias.consultas.listar({ trabajadorId, hasta: fecha, terminaDesde: fecha });
-    const justificada = delDia.some((n) => n.clase === 'ausencia' && n.motivoDeAusencia !== 'injustificada');
+    const { trabajadorId, fecha, cantidad } = falta;
+    const hasta = sumarDias(fecha, Math.max(0, Math.ceil(Number(cantidad ?? 1)) - 1));
+    const deEsosDias = await this.dependencias.consultas.listar({ trabajadorId, hasta, terminaDesde: fecha });
+    const justificada = deEsosDias.some((n) => n.clase === 'ausencia' && n.motivoDeAusencia !== 'injustificada');
     if (justificada) throw new FaltaYaJustificada();
     if (falta.estado === 'anulada') throw new NovedadYaAnulada();
   }

@@ -9001,3 +9001,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   estaba ese día, fecha y monto de la falta en los avisos. Queda el centavo de la bonificación en la complementaria y que
   con sueldo fijo no devuelve el día. Detalle en `docs/modulos/planes-2026-12-28/SEPTIMO-CON-FALTA.md`, «SEP-2».
   En la revisión, «Justificar» pasó a ser una sola operación del servidor que no repite el permiso ni paga el día dos veces.
+- **2026-12-28 — PL-20c-2 (pantalla y boleta del Bono 14).** Pantalla «Bono 14» con preparar en un botón, cómo se calculó
+  lo de cada persona, motivo por datos incompletos al aprobar, boleta con período y cuenta, y ayuda. Migración `0220` de
+  Planilla. Detalle en `docs/modulos/diseno-planilla.md`, «PL-20c-2 hecho».

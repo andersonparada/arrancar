@@ -53,6 +53,9 @@ export interface RevisionDeLaPlanilla {
   exigeMotivoSinIgss: boolean;
   prestacionesDeMas?: PrestacionDeMas[];
   exigeMotivoPrestacionDeMas?: boolean;
+  /** Personas de una de Bono 14 calculadas con datos incompletos, con los códigos de lo que les falta. */
+  datosIncompletos?: { trabajadorId: string; nombre: string; avisos: string[] }[];
+  exigeMotivoDatosIncompletos?: boolean;
   localidadesSinDepartamento: { id: string; nombre: string; personas: number }[];
 }
 
@@ -60,6 +63,7 @@ export type DatosDeAprobacionConDias = DatosDeAprobacion & {
   motivoDiasSinAnotar?: string | null;
   motivoSinIgss?: string | null;
   motivoPrestacionDeMas?: string | null;
+  motivoDatosIncompletos?: string | null;
 };
 
 export class ApiRevisionDePlanilla {

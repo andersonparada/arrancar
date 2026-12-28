@@ -42,6 +42,10 @@ export interface ComputoDeFiniquitoDto {
   diasSuspendidos: number | null;
   /** De cuántos días de relación salieron los suspendidos; `null` cuando lo anterior lo es. */
   diasDelPromedio: number | null;
+  /** Los días suspendidos del período con cualquier método, hayan cambiado o no la cifra; `null` si no se guardaron. */
+  suspendidosDelPeriodo: number | null;
+  /** Nadie había declarado los días suspendidos hasta el corte del saldo inicial. */
+  suspensionPorDeclarar: boolean;
   monto: string;
   provisionado: string;
 }

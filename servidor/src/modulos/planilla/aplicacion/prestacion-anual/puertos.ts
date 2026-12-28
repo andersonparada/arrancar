@@ -1,7 +1,7 @@
 import { finDelPeriodoDeLaPrestacion } from '../../dominio/calculo/finiquito/fechas.js';
 import type { EstadoDePlanilla, TipoDePlanilla } from '../../dominio/datos-de-planilla.js';
 import type { PlanillaParaLeer } from '../puertos/puertos-de-calculo.js';
-import type { LectorDeRelacionesPorLiquidar, RelacionPorLiquidar } from '../puertos/puertos-de-finiquito.js';
+import type { RelacionPorLiquidar } from '../puertos/puertos-de-finiquito.js';
 
 /**
  * Una relación vigente al cierre del período de una prestación. Tiene la forma de una relación por liquidar para leer su
@@ -11,8 +11,10 @@ export interface RelacionDePrestacion extends RelacionPorLiquidar {
   fechaDeFinReal: string | null;
 }
 
-export interface LectorDeRelacionesDePrestacion extends LectorDeRelacionesPorLiquidar {
+export interface LectorDeRelacionesDePrestacion {
   leer(planilla: PlanillaParaLeer): Promise<RelacionDePrestacion[]>;
+  /** Los ids de todas las relaciones de la planilla, sin limitar por alcance de localidad y grupo. */
+  idsDeTodas(planilla: PlanillaParaLeer): Promise<string[]>;
 }
 
 /** Lo que falta registrar de las personas en el período. */

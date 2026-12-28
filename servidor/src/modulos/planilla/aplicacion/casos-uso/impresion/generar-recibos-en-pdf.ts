@@ -1,6 +1,7 @@
 import { anioConNumero } from '../../../../core/compartido/dominio/numero-con-anio.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { esDePrestacionAnual } from '../../../dominio/datos-de-planilla.js';
 import { DemasiadosRecibosParaElPdf, PlanillaNoImprimible } from '../../../dominio/errores-de-impresion.js';
 import { PlanillaSinRecibos } from '../../../dominio/errores-de-planilla.js';
 import type {
@@ -92,6 +93,9 @@ export class GenerarRecibosEnPdf {
       recibos: paraQuienMira,
       politica,
       detalle: await impresion.detalleDeNovedades(novedadesDe(paraQuienMira)),
+      ...(esDePrestacionAnual(planilla.tipo) && {
+        prestaciones: await this.dependencias.computos.computosDeFiniquito(solicitud.planillaId),
+      }),
     };
   }
 }

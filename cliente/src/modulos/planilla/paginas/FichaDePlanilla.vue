@@ -9,6 +9,7 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import AvisoDeFaltas from '../componentes/faltas/AvisoDeFaltas.vue';
 import PendientesDeLaPlanilla from '../componentes/dias-pendientes/PendientesDeLaPlanilla.vue';
 import AdvertenciasDeLaPlanilla from '../componentes/planillas/AdvertenciasDeLaPlanilla.vue';
+import AvisoDePrestacionSinAprobar from '../componentes/planillas/AvisoDePrestacionSinAprobar.vue';
 import CambioDeFechaDePago from '../componentes/planillas/CambioDeFechaDePago.vue';
 import AccionesDeLaPlanilla from '../componentes/planillas/AccionesDeLaPlanilla.vue';
 import AvisosDeAnulacionYVacaciones from '../componentes/planillas/AvisosDeAnulacionYVacaciones.vue';
@@ -64,6 +65,7 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.planillas.titulo}`, ruta: 
     <p v-if="ficha.sugerencia.value" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="status">
       {{ ficha.sugerencia.value }}
     </p>
+    <AvisoDePrestacionSinAprobar :planilla="planilla" />
     <AdvertenciasDeLaPlanilla :advertencias="planilla.advertencias" />
     <DatosDelRegistro
       :detalles="detallesDeLaFicha(planilla, ficha.nombreDelGrupo(planilla.grupoDePagoId), ficha.recibos.value)"

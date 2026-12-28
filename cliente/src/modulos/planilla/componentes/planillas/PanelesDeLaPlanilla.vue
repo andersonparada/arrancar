@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { esDePrestacionAnual } from '../../composables/planillas/detalles-de-planilla';
 import PagosDeLaPlanilla from '../pagos/PagosDeLaPlanilla.vue';
 import type { usarFichaDePlanilla } from '../../composables/planillas/usar-ficha-de-planilla';
 import AvisosDeLaPlanilla from './AvisosDeLaPlanilla.vue';
@@ -27,6 +28,7 @@ const { planilla, acciones } = props.ficha;
       :etiquetas="ficha.etiquetas.value"
       :de-vacaciones="planilla.tipo === 'vacaciones'"
       :faltas="ficha.faltas.value"
+      :de-prestacion="esDePrestacionAnual(planilla.tipo)"
       @justificar="ficha.justificacion.abrir"
       @ajustar="(recibo, linea) => ficha.ajuste.abrir(ficha.abrirAjuste(recibo, linea))"
       @constancia="ficha.imprimirConstancias"

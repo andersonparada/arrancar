@@ -85,6 +85,8 @@ export function calculadorDePrueba(
     inicio?: string;
     hoy?: string;
     saldos?: SaldoDeProvision[];
+    /** Las relaciones de la planilla sin limitar por alcance; sin ellas, las que se ven. */
+    todas?: string[];
     consultas?: ConsultaDeSaldos[];
   } = {},
 ) {
@@ -92,7 +94,10 @@ export function calculadorDePrueba(
   const reloj = { hoy: async () => opciones.hoy ?? '2027-07-09' } as never;
   const cifras = { parametro: async (clave: string) => ({ valor: CIFRAS[clave]! }) };
   const calculo = new CalculoDeLasPersonas({
-    relaciones: { leer: async () => relaciones, contarTodas: async () => relaciones.length },
+    relaciones: {
+      leer: async () => relaciones,
+      idsDeTodas: async () => opciones.todas ?? relaciones.map(({ relacionId }) => relacionId),
+    },
     historial: { historial: async () => new Map(personas.map((p) => [p.id, historialDe(p)])) },
     saldos: {
       saldos: async (consulta) => {

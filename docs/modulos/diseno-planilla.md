@@ -1566,7 +1566,8 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **QA-10** | **Hecho (2026-12-28).** Los siete fallos de lo visto en el navegador: constancia y recibo sin frases cortadas, constancia versión 4, planilla que de verdad pagó, pantalla del finiquito, avisos y campos de días. Ver «QA-10 hecho» | backend y frontend | GOCE-0 | `planes-2026-12-28/QA-10.md` |
 | **SUSP-1** | **Hecho (2026-12-28).** El asueto dentro de una suspensión no se paga y se avisa; el primer día de la incapacidad del IGSS se paga solo a jornal, hora, destajo y mixto. Ver «SUSP-1 hecho» | backend | GOCE-1b | `planes-2026-12-28/ASUETO-EN-SUSPENSION.md` |
 | **PL-20c-1** | **Hecho (2026-12-28).** Planilla de Bono 14, servidor: resumen, preparar por grupo, aprobar, anular, evento y partida. Ver «PL-20c-1 hecho» | backend | PL-20b | `planes-2026-12-26/PL-20/decision.md` |
-| PL-20c-2 · PL-20d | Pantalla y boleta del Bono 14 (mayo) · aguinaldo por mitades, período en la provisión y liberación del sobrante (antes de noviembre) | varios | PL-20c-1 | ídem |
+| **PL-20c-2** | **Hecho (2026-12-28).** Pantalla «Bono 14», boleta, motivo por datos incompletos y avisos. Ver «PL-20c-2 hecho» | varios | PL-20c-1 | `planes-2026-12-26/PL-20/decision.md` |
+| PL-20d | Aguinaldo por mitades, período en la provisión y liberación del sobrante (antes de noviembre) | varios | PL-20c-2 | ídem |
 
 **ISR-MES (2026-12-26): cuatro restos de «Corregir el pago», con el dictamen del contador.** Decisiones:
 
@@ -17996,3 +17997,29 @@ Pendientes:
 - Probado solo en el dominio: embargo con y sin alcance, partidas B y E, y mes del IGSS ya presentado. La semana del 9
   de julio se probó sin tarjetas de labor de cuadrilla.
 - El aguinaldo sigue sin activarse (PL-20d); su evento saldría como `ordinaria`.
+
+### PL-20c-2 hecho (2026-12-28)
+
+**Qué quedó.** Planilla → Operación → «Bono 14» (`/planilla/bono-14`): todos los grupos juntos, cada persona con su cifra,
+sus avisos en palabras y, al abrirla, cómo se calculó; «Preparar planillas» con un resumen y solo la fecha de pago. La
+ficha de la planilla dice el período que paga y que sin aprobar detiene el finiquito; aprobar pide el motivo por datos
+incompletos con la lista de quién y qué. La boleta («RECIBO DE BONO 14») lleva período que paga, cómo se calculó, días
+suspendidos, ya pagado y firma o huella.
+
+**Decisiones.**
+- La cuenta de cada persona la arma el servidor (`cuentaDeLaPrestacion`) y la usan la pantalla y la boleta; sin permiso
+  de montos salen solo las fechas y los días.
+- Filtros «Todas, Por corregir, Listas, No entran»; primero lo que hay que corregir. Quien sale en un grupo y además tuvo
+  una relación que terminó antes aparece también abajo, «Por su relación anterior», y se cuenta una vez.
+- Al abrir se muestra el período que se paga en julio del año en curso; se puede elegir el anterior y, desde julio, el que
+  ya empezó (estimado, sin preparar).
+- De los restos: texto neutro cuando hay embargo, permiso sin goce solo a quien ve novedades, descripción de la
+  configuración, alcance comparado por personas (migración `0220`) y aviso `recibos_no_cubren_el_comienzo`, que no pide
+  motivo.
+
+**Pendientes.**
+- La boleta no lleva DPI, forma de pago ni fecha y documento de lo ya pagado (los menciona la constancia mínima).
+- El aviso de mayo en la lista de planillas no entró.
+- En el navegador no se vieron el período estimado, una persona «Lista» ni más de un grupo; los textos se probaron en las
+  pruebas. Falta el ensayo de la primera semana de junio con datos de la finca.
+- El aguinaldo sigue sin activarse (PL-20d).

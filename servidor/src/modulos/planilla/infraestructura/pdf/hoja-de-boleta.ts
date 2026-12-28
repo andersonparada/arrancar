@@ -47,6 +47,7 @@ export class HojaDeBoleta {
   dibujar(): void {
     this.paginaNueva();
     this.persona();
+    this.seccion('Cómo se calculó', this.datos.boleta.prestacion?.cuenta ?? []);
     this.seccion('Ingresos', this.datos.boleta.ingresos);
     this.detalle();
     this.seccion('Descuentos', this.datos.boleta.descuentos);
@@ -68,7 +69,7 @@ export class HojaDeBoleta {
     const extraDeLaEmpresa = this.empresa();
     const derecha = { x: MARGEN + 330, ancho: ANCHO - 330 };
     pincel.texto(
-      datos.titulo ?? 'RECIBO DE PAGO',
+      datos.titulo ?? boleta.prestacion?.titulo ?? 'RECIBO DE PAGO',
       { ...derecha, y: MARGEN },
       { tamano: 12, negrita: true, alinear: 'right' },
     );
@@ -116,14 +117,17 @@ export class HojaDeBoleta {
     this.par('Trabajador', `${trabajador.nombre} (${trabajador.codigo})`);
     this.par('Puesto', trabajador.puesto);
     const fecha = (valor: string) => this.comoSeEscribe(valor, ddmmaaaaConBarras);
-    const { desde, hasta } = this.datos.boleta.periodo ?? planilla;
-    this.par('Período', `${fecha(desde)} al ${fecha(hasta)} · Grupo ${planilla.grupo}`);
+    const { prestacion } = this.datos.boleta;
+    const { desde, hasta } = prestacion?.periodo ?? this.datos.boleta.periodo ?? planilla;
+    const rotulo = prestacion ? 'Período que paga' : 'Período';
+    this.par(rotulo, `${fecha(desde)} al ${fecha(hasta)} · Grupo ${planilla.grupo}`);
     // La constancia conserva el rótulo con que se emitió.
     const pago =
       this.datos.titulo === undefined
         ? fechaDelRecibo(this.datos.boleta, planilla.fechaDePago)
         : { rotulo: 'Fecha de pago', fecha: planilla.fechaDePago };
-    this.par(pago.rotulo, `${fecha(pago.fecha)} · Días pagados: ${diasPagados}`);
+    const dias = prestacion ? '' : ` · Días pagados: ${diasPagados}`;
+    this.par(pago.rotulo, `${fecha(pago.fecha)}${dias}`);
     this.y += 6;
   }
 

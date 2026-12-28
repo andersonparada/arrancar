@@ -1,3 +1,4 @@
+import { esDePrestacionAnual } from './detalles-de-planilla';
 import { numeroConAnio } from '@/modulos/core/utilidades/numero-con-anio';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type {
@@ -48,7 +49,7 @@ export function accionesDeLaPlanilla(planilla: Pick<Planilla, 'estado' | 'tipo'>
     descartar: abierta,
     complementaria: (estado === 'aprobada' || estado === 'pagada') && planilla.tipo === 'ordinaria',
     ajustarLineas: estado === 'calculada',
-    capturarNovedades: estado === 'borrador' && planilla.tipo !== 'vacaciones',
+    capturarNovedades: estado === 'borrador' && planilla.tipo !== 'vacaciones' && !esDePrestacionAnual(planilla.tipo),
     pagar: estado === 'aprobada',
   };
 }

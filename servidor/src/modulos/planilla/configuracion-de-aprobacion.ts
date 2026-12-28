@@ -70,7 +70,7 @@ export const configuracionDeAprobacion: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'planilla.aprobacion.exigir_motivo_datos_incompletos',
     descripcion:
-      'Si al aprobar una planilla de Bono 14 con personas calculadas con datos incompletos (falta su salario anterior, una planilla ordinaria o declarar sus días suspendidos) hay que escribir un motivo. Apagada, se avisa igual y la lista queda en la auditoría.',
+      'Si al aprobar una planilla de Bono 14 con personas calculadas con datos incompletos (no hay recibos ni saldo inicial del período, falta su salario anterior o una planilla ordinaria, o no se han declarado sus días suspendidos) hay que escribir un motivo. Apagada, se avisa igual y la lista queda en la auditoría.',
     esquema: z.boolean(),
     predeterminado: true,
     niveles: NIVELES,

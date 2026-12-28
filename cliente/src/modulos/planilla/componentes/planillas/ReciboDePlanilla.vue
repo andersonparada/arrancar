@@ -25,6 +25,8 @@ const props = defineProps<{
   imprimiendo?: boolean;
   /** Qué constancia imprime el botón, de quién y de qué fechas. */
   etiquetaDeConstancia?: string;
+  /** En una de Bono 14 no se pagan días. */
+  sinDias?: boolean;
   /** La explicación de las líneas que la necesitan, por id de línea. */
   detalles?: Record<string, string>;
   /** Sus faltas sin justificar del período. */
@@ -53,7 +55,8 @@ const porRevisar = computed(
       <span class="min-w-0 flex-1">
         <span class="block truncate font-medium">{{ recibo.nombreDelTrabajador }}</span>
         <span class="block text-xs text-tierra-500">
-          Recibo {{ recibo.numero }} · {{ formatearCantidad(recibo.diasPagados, 'días', 2) }} pagados
+          Recibo {{ recibo.numero
+          }}{{ sinDias ? '' : ` · ${formatearCantidad(recibo.diasPagados, 'días', 2)} pagados` }}
         </span>
         <span v-if="vacaciones" class="block text-xs text-tierra-500">
           Vacaciones del {{ formatearFecha(vacaciones.desde) }} al {{ formatearFecha(vacaciones.hasta) }}

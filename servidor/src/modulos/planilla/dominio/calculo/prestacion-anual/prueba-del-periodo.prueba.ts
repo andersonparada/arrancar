@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EntradaDeFiniquito } from '../finiquito/tipos.js';
 import { recibo, SALDO_AL_CIERRE_DE_2026 } from '../finiquito/suspension-en-el-promedio.soporte.js';
-import { loPagadoCubreElPeriodo, sePuedeCalcularElPeriodo } from './prueba-del-periodo.js';
+import { hayPruebaDelPeriodo, loPagadoCubreElPeriodo, sePuedeCalcularElPeriodo } from './prueba-del-periodo.js';
 
 const entrada = (cambios: Partial<EntradaDeFiniquito> = {}) =>
   ({ historial: [], antiguedadDesde: '2020-01-01', ...cambios }) as unknown as EntradaDeFiniquito;
@@ -23,6 +23,17 @@ describe('lo pagado desde el comienzo del período', () => {
     expect(loPagadoCubreElPeriodo(desde('2026-06-29'), INICIO)).toBe(true);
     expect(loPagadoCubreElPeriodo(desde('2027-01-04'), INICIO)).toBe(false);
     expect(loPagadoCubreElPeriodo(desde('2027-01-04', '2027-01-04'), INICIO)).toBe(true);
+  });
+});
+
+describe('qué prueba que hay del período', () => {
+  it('basta un recibo que solo toque uno de sus bordes', () => {
+    const con = (desde: string, hasta: string) => entrada({ historial: [recibo(desde, hasta, 100)] });
+
+    expect(hayPruebaDelPeriodo(con('2026-06-29', '2026-07-01'), INICIO)).toBe(true);
+    expect(hayPruebaDelPeriodo(con('2027-06-30', '2027-07-04'), INICIO)).toBe(true);
+    expect(hayPruebaDelPeriodo(con('2026-06-22', '2026-06-30'), INICIO)).toBe(false);
+    expect(hayPruebaDelPeriodo(con('2027-07-01', '2027-07-04'), INICIO)).toBe(false);
   });
 });
 

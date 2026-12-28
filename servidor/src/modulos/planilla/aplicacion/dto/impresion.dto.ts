@@ -114,6 +114,8 @@ export interface DatosDelPdfDeRecibos {
   planilla: PlanillaParaImprimir;
   recibos: ReciboImprimible[];
   politica: PoliticaDeImpresion;
+  /** En una planilla de Bono 14 o aguinaldo: el cómputo de cada recibo, para que diga cómo se calculó. */
+  prestaciones?: ComputoDeFiniquitoDto[];
   /** El detalle por fecha y labor de lo trabajado; solo lo lleva el recibo de pago, no la constancia. */
   detalle?: DetalleDeNovedad[];
   /** Con esto el PDF es la constancia de liquidación de un finiquito, no el recibo de pago. */

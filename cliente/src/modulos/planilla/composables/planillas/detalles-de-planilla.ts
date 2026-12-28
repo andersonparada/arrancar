@@ -13,8 +13,20 @@ const NOMBRES_DE_TIPO: Record<Planilla['tipo'], string> = {
   vacaciones: 'Vacaciones',
 };
 
-/** Un finiquito liquida y una de vacaciones paga goces: ninguna lleva capturas ni reparto de días trabajados. */
-export const pagaDiasTrabajados = (tipo: Planilla['tipo']): boolean => tipo !== 'finiquito' && tipo !== 'vacaciones';
+/** Las de Bono 14 y aguinaldo pagan un período ya trabajado, con sus propias fechas. */
+export const esDePrestacionAnual = (tipo: Planilla['tipo']): boolean => tipo === 'bono_14' || tipo === 'aguinaldo';
+
+/** Un finiquito liquida, una de vacaciones paga goces y una prestación anual un período: ninguna lleva días trabajados. */
+export const pagaDiasTrabajados = (tipo: Planilla['tipo']): boolean =>
+  tipo !== 'finiquito' && tipo !== 'vacaciones' && !esDePrestacionAnual(tipo);
+
+/** El período que paga una de Bono 14: de su primer día hasta el fin del año que empieza con él. */
+export function periodoQuePaga({ periodoDePrestacion }: Pick<Planilla, 'periodoDePrestacion'>) {
+  if (!periodoDePrestacion) return null;
+  const [anio, mes] = periodoDePrestacion.split('-').map(Number) as [number, number];
+  const fin = new Date(Date.UTC(anio + 1, mes - 1, 0)).toISOString().slice(0, 10);
+  return { desde: periodoDePrestacion, hasta: fin };
+}
 
 export const nombreDelTipoDePlanilla = (tipo: Planilla['tipo']): string => NOMBRES_DE_TIPO[tipo];
 
@@ -26,6 +38,8 @@ const rango = ({ desde, hasta }: { desde: string; hasta: string }): string =>
  * de sus recibos o, sin calcular, cuándo empiezan.
  */
 function periodo(planilla: Planilla, recibos: Recibo[] = []): DetalleDeRegistro {
+  const queSePaga = periodoQuePaga(planilla);
+  if (queSePaga) return { etiqueta: 'Período que paga', valor: rango(queSePaga) };
   if (planilla.tipo !== 'vacaciones') return { etiqueta: 'Período', valor: rango(planilla) };
   const goces = recibos.map(fechasDelRecibo).filter((goce) => goce !== null);
   if (goces.length) {
@@ -54,6 +68,15 @@ export function detallesDeLaTarjeta(planilla: Planilla, nombreDelGrupo: string):
 const detalleDeLaEntrega = (entrega: Planilla['entrega']): DetalleDeRegistro[] =>
   entrega ? [{ etiqueta: entrega.varias ? 'Última entrega' : 'Pagada el', valor: formatearFecha(entrega.fecha) }] : [];
 
+/** Una prestación anual no lleva cuotas: su devengo es el pago y no tiene mes del IGSS que decir. */
+const detallesDeFechas = (planilla: Planilla): DetalleDeRegistro[] =>
+  esDePrestacionAnual(planilla.tipo)
+    ? []
+    : [
+        { etiqueta: 'Fecha de devengo', valor: formatearFecha(planilla.fechaDeDevengo) },
+        { etiqueta: 'Mes del IGSS', valor: formatearFecha(planilla.mesDeSeguridadSocial) },
+      ];
+
 /** Los datos de la ficha; lo que no ha pasado (calculada, aprobada, anulada) no se muestra. */
 export function detallesDeLaFicha(
   planilla: Planilla,
@@ -66,8 +89,7 @@ export function detallesDeLaFicha(
     periodo(planilla, recibos),
     { etiqueta: 'Pago previsto', valor: formatearFecha(planilla.fechaDePago) },
     ...detalleDeLaEntrega(planilla.entrega),
-    { etiqueta: 'Fecha de devengo', valor: formatearFecha(planilla.fechaDeDevengo) },
-    { etiqueta: 'Mes del IGSS', valor: formatearFecha(planilla.mesDeSeguridadSocial) },
+    ...detallesDeFechas(planilla),
   ];
   const sucesos: [string, string | null][] = [
     ['Calculada', planilla.calculadaEn],

@@ -1,4 +1,4 @@
-import { CalendarDays, HandCoins, PenLine, Receipt, ShieldCheck, UserX } from 'lucide-vue-next';
+import { CalendarDays, Gift, HandCoins, PenLine, Receipt, ShieldCheck, UserX } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import { VENTANAS_PLANILLA } from './textos';
@@ -53,6 +53,12 @@ export const RUTAS_DE_OPERACION: RouteRecordRaw[] = [
     component: () => import('./paginas/PagarPlanilla.vue'),
     props: true,
     meta: { permiso: 'planilla.pagos.pagar', titulo: VENTANAS_PLANILLA.pagos.titulo },
+  },
+  {
+    path: '/planilla/bono-14',
+    name: 'planilla.bono-14',
+    component: () => import('./paginas/PantallaDeBono14.vue'),
+    meta: { permiso: 'planilla.planillas.ver', titulo: VENTANAS_PLANILLA.bono14.titulo },
   },
   {
     path: '/planilla/pagos',
@@ -121,6 +127,13 @@ export const ENTRADAS_DE_OPERACION: EntradaMenu[] = [
     ruta: '/planilla/planillas',
     destacada: 2,
     icono: Receipt,
+    seccion: 'operacion',
+    permiso: 'planilla.planillas.ver',
+  },
+  {
+    titulo: VENTANAS_PLANILLA.bono14.titulo,
+    ruta: '/planilla/bono-14',
+    icono: Gift,
     seccion: 'operacion',
     permiso: 'planilla.planillas.ver',
   },

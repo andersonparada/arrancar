@@ -147,5 +147,9 @@ export const VENTANAS_PLANILLA = {
     nuevo: 'Nueva labor',
     editar: 'Editar labor',
   },
+  bono14: {
+    titulo: 'Bono 14',
+    descripcion: 'Lo que le toca a cada persona, por qué, y las planillas para pagarlo en julio.',
+  },
   // generador: ventanas
 } as const;

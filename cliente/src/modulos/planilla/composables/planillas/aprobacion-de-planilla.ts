@@ -16,6 +16,8 @@ export interface MotivosPedidos {
   sinIgss?: boolean;
   /** Ausente si no se pide: un solo motivo para todo lo que se paga de más de aguinaldo o Bono 14. */
   prestacionDeMas?: boolean;
+  /** Ausente si no se pide: un solo motivo para todas las personas con datos incompletos. */
+  datosIncompletos?: boolean;
 }
 
 const pide = (hallazgos: number | undefined, exige: boolean | undefined): boolean =>
@@ -34,6 +36,9 @@ const pideSinIgss = (revision: RevisionDeLaPlanilla | null): true | undefined =>
 const pidePrestacion = (revision: RevisionDeLaPlanilla | null): true | undefined =>
   (revision?.exigeMotivoPrestacionDeMas && revision.prestacionesDeMas?.some(({ tolerada }) => !tolerada)) || undefined;
 
+const pideDatos = (revision: RevisionDeLaPlanilla | null): true | undefined =>
+  (revision?.exigeMotivoDatosIncompletos && (revision.datosIncompletos?.length ?? 0) > 0) || undefined;
+
 export const motivosPedidos = (
   ficha: FichaDeAprobacion | null,
   jornadas: JornadasDeLaPlanilla | null = null,
@@ -42,6 +47,7 @@ export const motivosPedidos = (
   diasSinAnotar: pideDias(revision),
   sinIgss: pideSinIgss(revision),
   prestacionDeMas: pidePrestacion(revision),
+  datosIncompletos: pideDatos(revision),
   jornadasSinRepartir: pideJornadas(jornadas),
   bajoMinimo: pide(ficha?.recibosBajoElMinimo, ficha?.exigeMotivoBajoMinimo),
   sinDocumento: pide(ficha?.recibosSinDocumentoExcedido, ficha?.exigeMotivoSinDocumento),
@@ -62,6 +68,7 @@ export interface EdicionDeAprobacion {
   motivoDiasSinAnotar: string;
   motivoSinIgss: string;
   motivoPrestacionDeMas: string;
+  motivoDatosIncompletos: string;
 }
 
 export const aprobacionCerrada = (): EdicionDeAprobacion => ({
@@ -72,6 +79,7 @@ export const aprobacionCerrada = (): EdicionDeAprobacion => ({
   motivoDiasSinAnotar: '',
   motivoSinIgss: '',
   motivoPrestacionDeMas: '',
+  motivoDatosIncompletos: '',
 });
 
 const CAMPOS = [
@@ -81,6 +89,7 @@ const CAMPOS = [
   ['diasSinAnotar', 'motivoDiasSinAnotar'],
   ['sinIgss', 'motivoSinIgss'],
   ['prestacionDeMas', 'motivoPrestacionDeMas'],
+  ['datosIncompletos', 'motivoDatosIncompletos'],
 ] as const;
 
 /** Los motivos que faltan o son muy cortos, solo de los que la planilla pide. */
@@ -93,14 +102,23 @@ export function problemasDeAprobacion(edicion: EdicionDeAprobacion, pedidos: Mot
   return problemas;
 }
 
+const OPCIONALES = [
+  ['diasSinAnotar', 'motivoDiasSinAnotar'],
+  ['sinIgss', 'motivoSinIgss'],
+  ['prestacionDeMas', 'motivoPrestacionDeMas'],
+  ['datosIncompletos', 'motivoDatosIncompletos'],
+] as const;
+
 /** Manda solo los motivos que la planilla pide. */
 export function datosDeAprobacion(edicion: EdicionDeAprobacion, pedidos: MotivosPedidos): DatosDeAprobacionConDias {
+  const opcionales = OPCIONALES.filter(([pedido]) => pedidos[pedido]).map(([, campo]) => [
+    campo,
+    edicion[campo].trim(),
+  ]);
   return {
     motivoBajoMinimo: pedidos.bajoMinimo ? edicion.motivoBajoMinimo.trim() : null,
     motivoSinDocumento: pedidos.sinDocumento ? edicion.motivoSinDocumento.trim() : null,
     motivoJornadasSinRepartir: pedidos.jornadasSinRepartir ? edicion.motivoJornadasSinRepartir.trim() : null,
-    ...(pedidos.diasSinAnotar ? { motivoDiasSinAnotar: edicion.motivoDiasSinAnotar.trim() } : {}),
-    ...(pedidos.sinIgss ? { motivoSinIgss: edicion.motivoSinIgss.trim() } : {}),
-    ...(pedidos.prestacionDeMas ? { motivoPrestacionDeMas: edicion.motivoPrestacionDeMas.trim() } : {}),
+    ...Object.fromEntries(opcionales),
   };
 }

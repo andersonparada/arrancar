@@ -34,8 +34,11 @@ describe('avisos de la planilla de Bono 14', () => {
     ]);
   });
 
-  it('con el salario vigente no importa lo pagado', () => {
-    expect(codigos({ loPagadoCubreElPeriodo: false, computo: computo({ metodo: 'salario_vigente' }) })).toEqual([]);
+  it('con el salario vigente avisa de los recibos que faltan al comienzo, sin pedir motivo', () => {
+    const cambios = { loPagadoCubreElPeriodo: false, computo: computo({ metodo: 'salario_vigente' }) };
+
+    expect(codigos(cambios)).toEqual(['recibos_no_cubren_el_comienzo']);
+    expect(avisosDeLaPrestacionAnual(hechos(cambios)).some(esAvisoDeDatosIncompletos)).toBe(false);
   });
 
   it('sin recibos ni saldo del período son datos incompletos, también con el salario vigente', () => {
