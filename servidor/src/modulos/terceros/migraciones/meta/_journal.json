@@ -85,6 +85,13 @@
       "when": 1796774452936,
       "tag": "0011_terceros_id_cuenta_unico",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798502298265,
+      "tag": "0012_comp_1_mismo_tercero",
+      "breakpoints": true
     }
   ]
 }

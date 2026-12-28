@@ -44,6 +44,8 @@ export const proveedores = esquemaTerceros.table(
     uniqueIndex('proveedores_tercero_idx').on(t.terceroId),
     /** Destino de la llave compuesta de otros módulos: garantiza que el proveedor es de la misma cuenta. */
     unique('proveedores_id_cuenta_unico').on(t.id, t.cuentaId),
+    /** Para exigir en la base que un cliente y un proveedor son del mismo tercero (compensaciones). */
+    unique('proveedores_id_cuenta_tercero_unico').on(t.id, t.cuentaId, t.terceroId),
     index('proveedores_categoria_idx').on(t.categoriaId),
     politicaPorCuenta(),
   ],
