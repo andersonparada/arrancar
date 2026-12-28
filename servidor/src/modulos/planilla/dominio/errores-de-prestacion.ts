@@ -63,13 +63,13 @@ export class PagoYaRestadoPorOtraPlanilla extends ReglaDeNegocioInfringida {
   }
 }
 
-/** Entre calcular y aprobar cambió lo ya pagado del séptimo (una planilla de vacaciones, o la ordinaria que completa). */
+/** Entre calcular y aprobar se registraron vacaciones o cambió lo ya pagado del séptimo de una semana. */
 export class SeptimoPorRecalcular extends ReglaDeNegocioInfringida {
   readonly codigo = 'septimo_por_recalcular';
 
   constructor() {
     super(
-      'Cambió lo ya pagado del séptimo de una semana después de calcular: vuelva a calcular la planilla antes de aprobarla.',
+      'Después de calcular se registraron vacaciones o cambió lo ya pagado del séptimo de una semana: vuelva a calcular la planilla antes de aprobarla.',
     );
   }
 }

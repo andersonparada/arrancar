@@ -1,6 +1,6 @@
 /**
- * VAC-2c: el resto del séptimo se completa aunque la ordinaria se haya ajustado a mano después de registrar el goce, y en
- * un grupo quincenal cuya semana cruza de período. Además, los pasos para anular ponen antes la complementaria sin
+ * VAC-2c: ajustar a mano la ordinaria después de registrar el goce no oculta que se calculó sin él, y el séptimo se paga
+ * igual en un grupo quincenal cuya semana cruza de período. Además, los pasos para anular ponen antes la complementaria sin
  * aprobar y la fecha de pago propuesta a las vacaciones salta descansos y asuetos. Jornal de Q150.00.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -54,8 +54,15 @@ async function calcular(planillaId: string): Promise<void> {
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
 }
 
+const aprobacion = (planillaId: string) =>
+  aprobador.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, { motivoBajoMinimo: 'Acuerdo' });
+
+async function exigirRecalculo(planillaId: string): Promise<void> {
+  expect((await aprobacion(planillaId)).cuerpo.error?.codigo).toBe('septimo_por_recalcular');
+}
+
 async function aprobar(planillaId: string): Promise<void> {
-  const respuesta = await aprobador.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, { motivoBajoMinimo: 'Acuerdo' });
+  const respuesta = await aprobacion(planillaId);
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
 }
 
@@ -98,7 +105,7 @@ beforeAll(async () => {
 }, 120_000);
 
 describe('una línea ajustada después de registrar el goce', () => {
-  it('no oculta que la ordinaria se calculó sin él: la de vacaciones completa el séptimo', async () => {
+  it('no oculta que la ordinaria se calculó sin él: pide recalcularla y paga el séptimo completo', async () => {
     const de = await persona('quincenal');
     // La semana del 15 al 21 de junio termina en la segunda quincena; el goce es el lunes 15, de la primera.
     await anotar(de, ['2026-06-16', '2026-06-17', '2026-06-18', '2026-06-19', '2026-06-20']);
@@ -113,12 +120,75 @@ describe('una línea ajustada después de registrar el goce', () => {
       { monto: '1.00', motivo: 'Se revisó la asistencia' },
     );
     expect(ajustado.estado, JSON.stringify(ajustado.cuerpo)).toBe(200);
+    await exigirRecalculo(ordinaria);
+    await calcular(ordinaria);
     await aprobar(ordinaria);
     const vacaciones = await cifrasDe(await deVacaciones(de, '2026-06-15'));
 
-    // Cinco días de Q150.00 entre seis; falta la sexta parte del diario del goce.
-    expect((await cifrasDe(ordinaria)).septimo).toBe(12_500);
-    expect(Math.abs(vacaciones.septimo - vacaciones.medioDiario / 3)).toBeLessThanOrEqual(1);
+    // Cinco días de Q150.00 más el diario del goce, entre seis.
+    expect(vacaciones.septimo).toBe(0);
+    const completo = 12_500 + vacaciones.medioDiario / 3;
+    expect(Math.abs((await cifrasDe(ordinaria)).septimo - completo)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('la de vacaciones calculada antes de aprobar la ordinaria', () => {
+  /** La quincena del 16 calculada, el goce del lunes 15 registrado después y su planilla de vacaciones ya calculada. */
+  async function calculadasSinElSeptimo() {
+    const de = await persona('quincenal');
+    await anotar(de, ['2026-06-16', '2026-06-17', '2026-06-18', '2026-06-19', '2026-06-20']);
+    const ordinaria = await planillaCalculada(de, { desde: '2026-06-16', hasta: '2026-06-30' });
+    const { novedadId } = await registrarGoce(de, '2026-06-15', { diasHabiles: '1' });
+    const vacaciones = await planillaCalculada(de, { tipo: 'vacaciones', desde: '2026-06-15', hasta: '2026-06-15' });
+    return { novedadId, ordinaria, vacaciones };
+  }
+
+  async function rehacerYAprobar(ordinaria: string) {
+    await exigirRecalculo(ordinaria);
+    await calcular(ordinaria);
+    await aprobar(ordinaria);
+  }
+
+  /** La ordinaria paga el séptimo completo de la semana y la de vacaciones nada. */
+  async function exigirSeptimoUnaVez(ordinaria: string, vacaciones: string) {
+    const deGoce = await cifrasDe(vacaciones);
+    expect(deGoce.septimo).toBe(0);
+    const completo = 12_500 + deGoce.medioDiario / 3;
+    expect(Math.abs((await cifrasDe(ordinaria)).septimo - completo)).toBeLessThanOrEqual(1);
+  }
+
+  it('la ordinaria pide recalcular y paga el séptimo completo', async () => {
+    const { ordinaria, vacaciones } = await calculadasSinElSeptimo();
+
+    await rehacerYAprobar(ordinaria);
+    await aprobar(vacaciones);
+
+    await exigirSeptimoUnaVez(ordinaria, vacaciones);
+  });
+
+  it('también si la de vacaciones se aprobó primero', async () => {
+    const { ordinaria, vacaciones } = await calculadasSinElSeptimo();
+
+    await aprobar(vacaciones);
+    await rehacerYAprobar(ordinaria);
+
+    await exigirSeptimoUnaVez(ordinaria, vacaciones);
+  });
+
+  it('con una ordinaria sin el goce aprobada antes de este control, la de vacaciones pide recalcular', async () => {
+    const { novedadId, ordinaria, vacaciones } = await calculadasSinElSeptimo();
+    await calcular(ordinaria);
+    await aprobar(ordinaria);
+    // Como quedó una aprobada antes del control: calculada sin saber del goce. La aprobada no se toca; se mueve el goce.
+    await comoPropietario(
+      `update planilla.novedades n set creado_en = p.calculada_en + interval '1 millisecond'
+         from planilla.planillas p where p.id = $1 and n.id = $2`,
+      [ordinaria, novedadId],
+    );
+
+    await exigirRecalculo(vacaciones);
+    await calcular(vacaciones);
+    await aprobar(vacaciones);
   });
 });
 

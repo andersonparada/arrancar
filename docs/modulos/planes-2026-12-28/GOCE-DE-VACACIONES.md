@@ -269,6 +269,9 @@ Solo leí el código; no corrí pruebas ni cambié archivos. Rutas relativas a `
   lo que ya pagó la planilla de vacaciones. La complementaria admite a quien le falta.
 - Controles: `septimo_por_recalcular` al aprobar, `septimo_ya_restado` al anular la de vacaciones y el aviso
   `septimo_pagado_en_vacaciones` al anular la ordinaria.
+- `septimo_por_recalcular` cubre además (VAC-2c, `0212`) la ordinaria o complementaria calculada antes de registrar un
+  goce de sus semanas, y la de vacaciones cuya ordinaria sin el goce se aprobó después de calcularla: así el resto del
+  séptimo no se pierde si las vacaciones se calculan antes de aprobar la semana.
 - Una ordinaria no se anula mientras siga vigente su complementaria que completó el séptimo de un goce posterior al
   cálculo (`septimo_completado_en_complementaria`): primero se anula esa. La rehecha paga el séptimo entero.
 - La constancia de vacaciones dice «pago programado» hasta que conste un pago; la de liquidación separa lo gozado de años
