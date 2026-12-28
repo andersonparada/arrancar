@@ -32,6 +32,8 @@ export class GocesDelCalculo {
   ): Promise<GocesDeLaPlanilla> {
     const { goces } = this.dependencias;
     const ids = personas.map(({ trabajadorId }) => trabajadorId);
+    // Antes de leer los goces: registrar o anular uno espera a que la planilla quede guardada.
+    await goces.bloquearPersonas(ids);
     // La semana que empezó antes del período y la anterior a su primer asueto también necesitan saberlo.
     const rango: Periodo = { desde: sumarDias(planilla.desde, -DIAS_PREVIOS), hasta: planilla.hasta };
     const registrados = (await goces.deLasPersonas(ids, rango)).filter(({ pago }) => pago !== 'con_su_sueldo');

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CONDICION_DE_JORNAL,
+  CONDICION_DE_SUELDO,
   asignadoDe,
   entradaDeEjemplo,
   entradaDeJornalero,
@@ -10,7 +11,9 @@ import {
   tramoDe,
 } from './entrada-de-ejemplo.soporte.js';
 import { fraccion, type Fraccion } from './fraccion.js';
-import { calcularReciboDeVacaciones, type GoceAPagar } from './recibo-de-vacaciones.js';
+import { descuento } from './embargos.soporte.js';
+import { recalcularDependientes } from './recalculo.js';
+import { calcularReciboDeVacaciones, entradaDelReciboDeVacaciones, type GoceAPagar } from './recibo-de-vacaciones.js';
 import { sumarDias } from '../periodos-de-planilla.js';
 import type { ReciboCalculado } from './salida.js';
 
@@ -87,6 +90,51 @@ describe('el recibo de un goce de vacaciones', () => {
   });
 });
 
+/** Un goce de 17 días de quien gana `salario` al mes, con el mínimo mensual de Q4,000.00 y un embargo judicial. */
+function embargado(salario: number) {
+  const desde = '2027-03-01';
+  const periodo = { desde, hasta: sumarDias(desde, 16) };
+  const condicion = { ...CONDICION_DE_SUELDO, salarioBase: salario };
+  const entrada = entradaDeEjemplo({
+    periodo,
+    tramos: [tramoDe(periodo, condicion, [])],
+    minimoMensual: 400_000,
+    descuentos: [descuento({ id: 'judicial', cuota: 1_000_000 })],
+  });
+  return { entrada, goce: goceDe(desde, { centavos: fraccion(salario, 30) }) };
+}
+
+const retenido = (lineas: ReciboCalculado['lineas']) =>
+  lineas.find((linea) => linea.descuentoProgramadoId === 'judicial')!.monto;
+
+describe('el embargo común en el recibo de vacaciones', () => {
+  it('sobre el mínimo retiene el 35 % de lo líquido: Q1,510.03', () => {
+    const { entrada, goce } = embargado(800_000);
+
+    expect(retenido(calcularReciboDeVacaciones(entrada, goce).lineas)).toBe(151_003);
+  });
+
+  it('a quien gana justo el mínimo no le retiene nada', () => {
+    const { entrada, goce } = embargado(400_000);
+
+    expect(retenido(calcularReciboDeVacaciones(entrada, goce).lineas)).toBe(0);
+  });
+
+  it('al recalcular después de un ajuste sale lo mismo, aun a jornal', () => {
+    const { entrada, goce } = embargado(800_000);
+    const aJornal = entrada.tramos.map((tramo) => ({
+      ...tramo,
+      condicion: { ...CONDICION_DE_JORNAL, salarioBase: 26_667 },
+    }));
+    const suya = { ...entrada, tramos: aJornal, minimoDiario: 13_000 };
+    const recibo = calcularReciboDeVacaciones(suya, goce);
+    const recalculado = recalcularDependientes(entradaDelReciboDeVacaciones(suya, goce), recibo.lineas);
+
+    expect(retenido(recibo.lineas)).toBe(151_003);
+    expect(retenido(recalculado.lineas)).toBe(151_003);
+  });
+});
+
 /** Los días de goce con su diario, como los recibe la ordinaria. */
 const goces = (desde: string, dias: number, diario = fraccion(0)) =>
   new Map(Array.from({ length: dias }, (_, i) => [sumarDias(desde, i), diario]));
@@ -101,6 +149,41 @@ describe('la ordinaria que salta los días del goce', () => {
     });
 
     expect(montos(reciboDe(entrada), 'salario_ordinario')).toEqual([56_000]);
+  });
+
+  it.each([
+    { periodicidad: 'mensual', desde: '2027-02-01', primerDia: '2027-02-11', dias: 18, sueldo: 168_000, bono: 10_000 },
+    { periodicidad: 'quincenal', desde: '2027-02-16', primerDia: '2027-02-18', dias: 11, sueldo: 56_000, bono: 3_333 },
+  ] as const)(
+    '$periodicidad con goce hasta el 28 de febrero: entre las dos se paga el período entero',
+    ({ periodicidad, desde, primerDia, dias, sueldo, bono }) => {
+      const periodo = { desde, hasta: '2027-02-28' };
+      const condicion = { ...CONDICION_DE_SUELDO, salarioBase: 420_000 };
+      const entrada = entradaDeEjemplo({
+        periodo,
+        periodicidad,
+        tramos: [tramoDe(periodo, condicion, [asignadoDe('sueldo_ordinario')])],
+        goces: goces(primerDia, dias),
+      });
+      const recibo = reciboDe(entrada);
+
+      expect(montos(recibo, 'salario_ordinario')).toEqual([sueldo]);
+      expect(montos(recibo, 'bonificacion_incentivo')).toEqual([bono]);
+    },
+  );
+
+  it('a sueldo semanal, el asueto de la semana que sigue a un goce se paga con su salario diario', () => {
+    const semana = { desde: '2026-03-09', hasta: '2026-03-15' };
+    const condicion = { ...CONDICION_DE_SUELDO, salarioBase: 70_000, unidadDelSalario: 'semana' as const };
+    const entrada = entradaDeJornalero({
+      periodo: semana,
+      tramos: [tramoDe(semana, condicion, [asignadoDe('sueldo_ordinario')])],
+      asuetos: [{ fecha: '2026-03-12', nombre: 'Fiesta', medioDia: false, aplicaA: 'todos', origen: 'ley' }],
+      goces: goces('2026-03-04', 1),
+    });
+    const recibo = reciboDe(entrada);
+
+    expect(montoDe(recibo, 'ASUETO')).toBe(10_000);
   });
 
   it('jornal con goce lunes a miércoles: el séptimo promedia lo gozado, Q128.71', () => {

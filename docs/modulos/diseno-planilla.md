@@ -17660,6 +17660,19 @@ pago. Migraciones `0196` y `0197`.
 - La cuadratura avisa cuántas personas y días «con su sueldo» no se cargaron a la provisión, sin montos.
 - La provisión de vacaciones se carga por las líneas del recibo (`vacaciones_gozadas`), como la de cualquier prestación.
 
+**Correcciones de la revisión (migración `0198`).**
+
+- Los embargos comunes del recibo de vacaciones comparan con el mínimo lo gozado entre los días del goce, al calcular y al
+  ajustar.
+- La ordinaria a sueldo paga los días del período (con la convención del grupo) menos los de goce: un goce hasta el fin de
+  febrero ya no quita dos días.
+- A sueldo, el asueto que sigue a un goce se paga con el salario diario de la condición.
+- Calcular toma el candado de las personas antes de leer sus goces, y las novedades solo se toman si siguen libres y
+  vigentes (`novedades_cambiaron`).
+- Un goce cuyos días saltó una ordinaria aprobada no se anula (`goce_saltado_en_planilla`): primero se anula esa planilla.
+- No se registra un goce si la planilla ya pagó su séptimo, un asueto o el sueldo fijo no proporcional del mixto
+  (`goce_en_dias_pagados`); el resto de jornal y destajo sigue con aviso.
+
 **Sitios que preguntan por el tipo de planilla, revisados.**
 
 - Cambiados: `calculador-de-planilla` (elige el calculador), `calcular-planilla` (días de cuadrilla y numeración por persona y

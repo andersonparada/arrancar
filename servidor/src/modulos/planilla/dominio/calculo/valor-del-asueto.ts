@@ -46,7 +46,8 @@ function promedioDiario({ tramo, devengado, contexto }: PedidoDeAsueto, anterior
 function diarioDelUltimoGoce(inicio: string, contexto: ContextoDeCalculo): Fraccion | undefined {
   for (let dia = 6; dia >= 0; dia--) {
     const diario = diarioDelGoceDe(contexto, sumarDias(inicio, dia));
-    if (diario) return diario;
+    // A quien cobra sueldo no se le calcula el diario del goce (llega en cero): su asueto usa el de la condición.
+    if (diario && diario.num > 0n) return diario;
   }
   return undefined;
 }

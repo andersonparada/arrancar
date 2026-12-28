@@ -4,6 +4,7 @@ import { exigirGoceRegistrable, type DatosParaRegistrarElGoce } from './reglas-d
 const datos = (cambios: Partial<DatosParaRegistrarElGoce> = {}): DatosParaRegistrarElGoce => ({
   pago: 'con_su_sueldo',
   ordinarias: [],
+  asuetos: [],
   cruces: [],
   finiquitado: false,
   tipoDePago: 'sueldo',
@@ -13,6 +14,16 @@ const datos = (cambios: Partial<DatosParaRegistrarElGoce> = {}): DatosParaRegist
   gocePartido: 'pedir_motivo',
   observaciones: null,
   sabadoNoSeTrabaja: false,
+  ...cambios,
+});
+
+const planilla = (cambios: Partial<DatosParaRegistrarElGoce['ordinarias'][number]> = {}) => ({
+  numero: 3,
+  estado: 'aprobada',
+  cubre: true,
+  descansos: [],
+  semanasDeAsueto: [],
+  sueldoFijo: false,
   ...cambios,
 });
 
@@ -33,8 +44,8 @@ describe('reglas para registrar un goce', () => {
   it.each([
     ['goce_tras_finiquito', { finiquitado: true }],
     ['goce_invalido', { pago: 'ya_pagado' as const }],
-    ['goce_en_ordinaria_calculada', { pago: 'planilla' as const, ordinarias: [{ numero: 3, estado: 'calculada' }] }],
-    ['goce_en_sueldo_pagado', { pago: 'planilla' as const, ordinarias: [{ numero: 3, estado: 'aprobada' }] }],
+    ['goce_en_ordinaria_calculada', { pago: 'planilla' as const, ordinarias: [planilla({ estado: 'calculada' })] }],
+    ['goce_en_sueldo_pagado', { pago: 'planilla' as const, ordinarias: [planilla()] }],
     ['goce_se_cruza', { cruces: [{ fecha: '2027-03-02', tipo: 'trabajo' }] }],
     ['goce_sin_sueldo_pagado', { tipoDePago: 'jornal' }],
     ['goce_sin_sueldo_pagado', { fechas: ['2027-03-07', '2027-03-08'] }],
@@ -48,8 +59,23 @@ describe('reglas para registrar un goce', () => {
   it('el que se paga aparte pasa; a jornal, aun con la ordinaria aprobada, también', () => {
     expect(codigoDe({ pago: 'planilla' })).toBeNull();
     expect(codigoDe({ pago: 'ya_pagado', observaciones: 'Se le pagó en efectivo el 26 de febrero' })).toBeNull();
-    const ordinarias = [{ numero: 3, estado: 'aprobada' }];
-    expect(codigoDe({ pago: 'planilla', tipoDePago: 'jornal', ordinarias })).toBeNull();
+    expect(codigoDe({ pago: 'planilla', tipoDePago: 'jornal', ordinarias: [planilla()] })).toBeNull();
+  });
+
+  it.each([
+    ['un séptimo cuyo descanso cae en el goce', 'jornal', { cubre: false, descansos: ['2027-03-02'] }],
+    ['un asueto de los días del goce', 'destajo', { semanasDeAsueto: ['2027-03-01'] }],
+    ['el sueldo fijo del mixto', 'mixto', { sueldoFijo: true }],
+  ])('si la planilla aprobada ya pagó %s, no se registra', (_, tipoDePago, cambios) => {
+    const datosDelGoce = { pago: 'planilla' as const, tipoDePago, asuetos: ['2027-03-02'] };
+
+    expect(codigoDe({ ...datosDelGoce, ordinarias: [planilla(cambios)] })).toBe('goce_en_dias_pagados');
+  });
+
+  it('el asueto de otra semana no estorba', () => {
+    const ordinarias = [planilla({ semanasDeAsueto: ['2027-02-22'] })];
+
+    expect(codigoDe({ pago: 'planilla', tipoDePago: 'jornal', asuetos: ['2027-03-02'], ordinarias })).toBeNull();
   });
 
   it('la segunda parte y una tercera admitida pasan con motivo', () => {

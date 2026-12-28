@@ -1,7 +1,11 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { ConceptoDeCalculo, EntradaDeCalculo } from '../dominio/calculo/entrada.js';
 import { recalcularDependientes } from '../dominio/calculo/recalculo.js';
-import { calcularReciboDeVacaciones, type GoceAPagar } from '../dominio/calculo/recibo-de-vacaciones.js';
+import {
+  calcularReciboDeVacaciones,
+  entradaDelReciboDeVacaciones,
+  type GoceAPagar,
+} from '../dominio/calculo/recibo-de-vacaciones.js';
 import type { RecalculoDeDependientes } from '../dominio/ajuste-de-linea.js';
 import { PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
 import { esNaturalezaDeEmbargo } from '../dominio/naturalezas.js';
@@ -77,7 +81,7 @@ export class CalculadorDeVacaciones {
   ): Promise<Calculados> {
     const { goces } = this.dependencias;
     const planilla = { paraLeer, propiedades };
-    const lista = await goces.porPagar(planilla.paraLeer);
+    const lista = await this.porPagarConCandado(paraLeer);
     if (lista.length !== (await goces.contarPorPagar(planilla.paraLeer))) throw new PlanillaFueraDeAlcance();
     if (lista.length === 0) throw new PlanillaSinRecibos();
     const recibos: ReciboDeLaPersona[] = [];
@@ -90,6 +94,14 @@ export class CalculadorDeVacaciones {
       recibos.push({ persona, recibo: { ...recibo, avisos }, periodo, novedadIds: [registrado.novedadId] });
     }
     return { recibos, sinRecibo: [] };
+  }
+
+  /** Con el candado de sus personas y leídos otra vez: un goce anulado mientras se esperaba ya no se paga. */
+  private async porPagarConCandado(planilla: PlanillaParaLeer): Promise<GoceRegistrado[]> {
+    const { goces } = this.dependencias;
+    const leidos = await goces.porPagar(planilla);
+    await goces.bloquearPersonas(leidos.map(({ trabajadorId }) => trabajadorId));
+    return goces.porPagar(planilla);
   }
 
   /** Lo que recalcula el recibo de un goce después de ajustar una línea. @throws PlanillaSinRecibos */
@@ -121,11 +133,8 @@ export class CalculadorDeVacaciones {
     const persona = sinAsignados(leida);
     const entrada = await this.entradaDe(operador, { planilla, suya, persona });
     const goce = await this.aPagar(operador, { planilla, registrado, previos });
-    return {
-      persona,
-      entrada: { ...entrada, descuentos: soloEmbargos(entrada, conceptos), asuetos: [] },
-      goce,
-    };
+    const sinLoDeLaOrdinaria = { ...entrada, descuentos: soloEmbargos(entrada, conceptos), asuetos: [] };
+    return { persona, entrada: entradaDelReciboDeVacaciones(sinLoDeLaOrdinaria, goce), goce };
   }
 
   private async entradaDe(

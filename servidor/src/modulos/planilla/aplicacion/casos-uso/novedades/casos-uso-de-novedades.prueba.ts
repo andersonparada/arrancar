@@ -117,7 +117,7 @@ beforeEach(async () => {
     reloj: new RelojFijo('2027-12-31'),
   };
   registrar = new RegistrarNovedades(dependencias);
-  anular = new AnularNovedad({ ...dependencias, goces: { ordinarias: async () => [] } });
+  anular = new AnularNovedad({ ...dependencias, goces: { ordinarias: async () => [], queSalto: async () => null } });
   listar = new ListarNovedades(dependencias);
   listarDeLaPlanilla = new ListarNovedadesDeLaPlanilla(dependencias);
 });

@@ -86,8 +86,18 @@ export function diasDelTramo(tramo: TramoDeCalculo, contexto: ContextoDeCalculo)
   return { tramo, esJornalero, enLaRelacion, bajas, conGoce, laborados, porFecha, pagados };
 }
 
+/** Los días del recibo de vacaciones: los calendario del goce, todos pagados, con la condición del último tramo. */
+function diasDelGoce(contexto: ContextoDeCalculo, cuantos: number): DiasDelTramo {
+  const tramo = contexto.entrada.tramos.at(-1)!;
+  const dias = fraccion(cuantos);
+  const comun = { bajas: CERO, conGoce: CERO, laborados: dias, porFecha: new Map(), pagados: dias };
+  return { tramo, esJornalero: false, enLaRelacion: cuantos, ...comun };
+}
+
 /** Los tramos con sus días; el cálculo trabaja siempre sobre esta lista. */
 export function diasDeLosTramos(contexto: ContextoDeCalculo): DiasDelTramo[] {
+  const { diasDelGocePagado } = contexto.entrada;
+  if (diasDelGocePagado !== undefined) return [diasDelGoce(contexto, diasDelGocePagado)];
   return contexto.entrada.tramos.map((tramo) => diasDelTramo(tramo, contexto));
 }
 

@@ -233,6 +233,11 @@ export interface CondicionDeOtraFecha extends Pick<CondicionDeCalculo, 'tipoDePa
 }
 
 export interface EntradaDeCalculo {
+  /**
+   * Solo en el recibo de vacaciones: los días calendario del goce que paga. Son sus días pagados y lo gozado es el salario
+   * que se compara con el mínimo para los embargos (CT art. 96 a).
+   */
+  diasDelGocePagado?: number;
   periodo: { desde: string; hasta: string };
   /**
    * Planilla complementaria: solo paga lo que la ordinaria olvidó (las novedades pendientes). No vuelve a pagar los días

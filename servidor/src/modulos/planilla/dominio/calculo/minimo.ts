@@ -9,9 +9,12 @@ import { proporcionDeLaJornada } from './jornada-parcial.js';
 import { salarioYEspecie, topeDeLaEspecie, totalParaElMinimo, type LineaParaElMinimo } from './salario-por-jornada.js';
 import type { LineaCalculada } from './salida.js';
 
-const paraElMinimo = (linea: LineaCalculada): LineaParaElMinimo => ({
+/** En el recibo de vacaciones lo gozado es el salario de esos días; en los demás manda la naturaleza. */
+const paraElMinimo = (linea: LineaCalculada, contexto: ContextoDeCalculo): LineaParaElMinimo => ({
   ...linea,
-  cuentaParaMinimo: linea.afectaciones.cuentaParaMinimo,
+  cuentaParaMinimo:
+    linea.afectaciones.cuentaParaMinimo ||
+    (contexto.entrada.diasDelGocePagado !== undefined && linea.naturaleza === 'vacaciones_gozadas'),
 });
 
 /** Los días de calendario de los tramos que traen el concepto y, de esos, los que ya estaban consentidos. */
@@ -43,7 +46,7 @@ function partesDelRecibo(contexto: ContextoDeCalculo, lineas: readonly LineaCalc
       ? { ...linea, monto: aEnteroHaciaAbajo(por(fraccion(linea.monto), parteConsentida(linea.conceptoId, contexto))) }
       : linea,
   );
-  return salarioYEspecie(consentidas.map(paraElMinimo));
+  return salarioYEspecie(consentidas.map((linea) => paraElMinimo(linea, contexto)));
 }
 
 const esAgricola = (dias: readonly DiasDelTramo[]): boolean =>

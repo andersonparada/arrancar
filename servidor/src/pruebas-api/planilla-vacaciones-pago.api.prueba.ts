@@ -2,12 +2,15 @@
  * GOCE-1b: la planilla de vacaciones (crear, calcular, aprobar, anular), la ordinaria que salta los días del goce y lo
  * que no se puede hacer entre las dos. Sueldo de Q4,200.00 y un goce de jueves a sábado (caso 6 del plan).
  */
+import pg from 'pg';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { configuracion } from '../configuracion.js';
 import { armarContabilidadDePlanilla, type ContabilidadDePlanilla } from './contabilidad-planilla.soporte.js';
 import { configurar } from './planilla-cuadrillas-revision.soporte.js';
 import {
   apagarElComplemento,
   crearPlanillaDeLaSemana,
+  novedadDeDias,
   prepararPlanilla,
   RUTA_DE_NOVEDADES,
   RUTA_DE_PLANILLAS,
@@ -74,6 +77,39 @@ async function avisosDe(planillaId: string): Promise<string> {
     [planillaId],
   );
   return JSON.stringify(filas);
+}
+
+type Respuesta = { estado: number; cuerpo: any };
+
+/** Espera a que alguna transacción de esta base quede detenida por un candado. */
+async function hastaQueEspere(): Promise<void> {
+  for (let intento = 0; intento < 200; intento++) {
+    const [fila] = await comoPropietario<{ n: number }>(
+      `select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`,
+      [],
+    );
+    if (fila!.n > 0) return;
+    await new Promise((listo) => setTimeout(listo, 50));
+  }
+  throw new Error('La operación no esperó el candado de la persona');
+}
+
+/** Hace de quien registra o anula un goce: tiene el candado de la persona y confirma cuando la operación ya espera. */
+async function cruzarConUnGoce(operacion: () => Promise<Respuesta>, cambio: string, parametros: unknown[]) {
+  const otra = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
+  await otra.connect();
+  try {
+    await otra.query('begin');
+    await otra.query(`select id from planilla.trabajadores where id = $1 for no key update`, [escenario.trabajadorId]);
+    const pendiente = operacion();
+    await hastaQueEspere();
+    await otra.query(`select set_config('app.empresa_id', $1, true)`, [cuenta.empresaId]);
+    await otra.query(cambio, parametros);
+    await otra.query('commit');
+    return await pendiente;
+  } finally {
+    await otra.end();
+  }
 }
 
 beforeAll(async () => {
@@ -209,5 +245,61 @@ describe('el goce «con su sueldo»', () => {
     expect(doble.cuerpo.error?.codigo).toBe('goce_en_sueldo_pagado');
     expect(conSueldo.estado, JSON.stringify(conSueldo.cuerpo)).toBe(201);
     expect(JSON.stringify(cuadraturas.cuerpo)).toContain('con su sueldo');
+  });
+
+  it('aprobada la ordinaria que saltó los días de un goce, ya no se anula: quedarían sin pagar', async () => {
+    const respuesta = await anularElGoce();
+
+    expect(respuesta.cuerpo.error?.codigo).toBe('goce_saltado_en_planilla');
+  });
+});
+
+describe('a jornal, con la ordinaria aprobada', () => {
+  it('no se registra un goce que vuelve a pagar el descanso de su séptimo', async () => {
+    const jornalero = await prepararPlanilla(cuenta);
+    for (const fecha of ['2026-03-02', '2026-03-03', '2026-03-04']) {
+      await cuenta.propietario.post(`${RUTA_DE_NOVEDADES}/campo`, { novedades: [novedadDeDias(jornalero, fecha)] });
+    }
+    const planilla = await crearPlanillaDeLaSemana(cuenta, jornalero, 0);
+    await calcular(planilla.id);
+    await aprobar(planilla.id);
+
+    const conDomingo = goce({ trabajadorId: jornalero.trabajadorId, primerDia: '2026-03-05', diasHabiles: '6' });
+    const respuesta = await cuenta.propietario.post(RUTA, conDomingo);
+
+    expect(respuesta.cuerpo.error?.codigo, JSON.stringify(respuesta.cuerpo)).toBe('goce_en_dias_pagados');
+  });
+});
+
+describe('calcular a la vez que se toca un goce', () => {
+  it('la ordinaria espera y salta los días del goce recién registrado', async () => {
+    const semana = await crearPlanillaDeLaSemana(cuenta, escenario, 2);
+    const registrar = `insert into planilla.novedades (empresa_id, trabajador_id, localidad_id, grupo_de_pago_id, fecha,
+        clase, motivo_de_ausencia, cantidad, dias_habiles, pago_de_vacaciones, origen)
+      select empresa_id, trabajador_id, localidad_id, grupo_de_pago_id, date '2026-03-17', clase, motivo_de_ausencia, 1, 1,
+             'planilla', origen from planilla.novedades where id = $1`;
+
+    const calculada = await cruzarConUnGoce(
+      () => cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${semana.id}/calcular`, {}),
+      registrar,
+      [goceId],
+    );
+
+    expect(calculada.estado, JSON.stringify(calculada.cuerpo)).toBe(200);
+    expect(await lineasDe(semana.id)).toMatchObject({ salario_ordinario: 84_000 });
+  });
+
+  it('la de vacaciones no paga el goce que se anuló mientras esperaba', async () => {
+    const creada = await planillaDeVacaciones('2026-03-17', '2026-03-17');
+    const anular = `update planilla.novedades set estado = 'anulada'
+      where trabajador_id = $1 and fecha = date '2026-03-17' and motivo_de_ausencia = 'vacaciones'`;
+
+    const calculada = await cruzarConUnGoce(
+      () => cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${creada.cuerpo.id}/calcular`, {}),
+      anular,
+      [escenario.trabajadorId],
+    );
+
+    expect(calculada.cuerpo.error?.codigo, JSON.stringify(calculada.cuerpo)).toBe('planilla_sin_recibos');
   });
 });

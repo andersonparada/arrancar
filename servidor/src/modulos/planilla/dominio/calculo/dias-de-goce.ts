@@ -1,5 +1,5 @@
 import { sumarDias, type Periodo } from '../periodos-de-planilla.js';
-import { diasDelRango, type Convencion } from './calendario-de-calculo.js';
+import { diasDelRango, estaEnElRango, type Convencion } from './calendario-de-calculo.js';
 import type { ContextoDeCalculo } from './contexto.js';
 import { fraccion, mayor, CERO, type Fraccion } from './fraccion.js';
 
@@ -14,26 +14,14 @@ export const estaDeGoce = ({ entrada }: ContextoDeCalculo, fecha: string): boole
 export const diarioDelGoceDe = ({ entrada }: ContextoDeCalculo, fecha: string): Fraccion | undefined =>
   entrada.goces?.get(fecha);
 
-/** Los tramos seguidos del rango que no son de goce. */
-function sinGoce({ desde, hasta }: Periodo, contexto: ContextoDeCalculo): Periodo[] {
-  const rangos: Periodo[] = [];
-  for (let fecha = desde; fecha <= hasta; fecha = sumarDias(fecha, 1)) {
-    if (estaDeGoce(contexto, fecha)) continue;
-    const ultimo = rangos.at(-1);
-    if (ultimo && sumarDias(ultimo.hasta, 1) === fecha) ultimo.hasta = fecha;
-    else rangos.push({ desde: fecha, hasta: fecha });
-  }
-  return rangos;
-}
-
 /**
- * Los días del rango que no son de goce, con la convención del grupo. Se cuentan los que quedan y no se restan los
- * gozados: así un mes de 31 días no le quita a quien cobra sueldo ninguno de los que trabajó.
+ * Los días del rango que la ordinaria paga, con la convención del grupo, menos los de goce que caen en él, sin bajar de 0.
+ * Se restan y no se cuentan los que quedan: el goce paga días calendario y febrero completa hasta 30 los del mes, así que
+ * entre las dos planillas quien cobra sueldo recibe el mes entero.
  */
 export function diasSinGoce(rango: Periodo, contexto: ContextoDeCalculo, convencion: Convencion): Fraccion {
-  if (!contexto.entrada.goces?.size) return fraccion(diasDelRango(rango, convencion));
-  const dias = sinGoce(rango, contexto).reduce((suma, libre) => suma + diasDelRango(libre, convencion), 0);
-  return mayor(CERO, fraccion(dias));
+  const gozados = [...(contexto.entrada.goces?.keys() ?? [])].filter((fecha) => estaEnElRango(fecha, rango)).length;
+  return mayor(CERO, fraccion(diasDelRango(rango, convencion) - gozados));
 }
 
 /** ¿El goce ya pagó el descanso de la semana que empieza en `inicio`? Entonces no se paga otro séptimo. */

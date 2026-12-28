@@ -10,18 +10,29 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-vacaciones.js';
 import type { PagoDeVacaciones } from '../../dominio/datos-de-novedad.js';
 import { sumarDias, type Periodo } from '../../dominio/periodos-de-planilla.js';
+import { bloquearPersonas } from './bloquear-personas.js';
 import { novedades } from './novedades.tablas.js';
 import { lista, type Fila } from './pendientes-para-finiquito.js';
 
 export class ConsultasDeGocesDrizzle implements ConsultasDeGoces, ConsultasDeGocesDelCalculo {
   async ordinarias(trabajadorId: string, { desde, hasta }: Periodo): Promise<OrdinariaDelGoce[]> {
     const { rows } = await transaccionEnCurso().execute<Fila>(
-      sql`select numero, estado from planilla.ordinarias_del_goce(${trabajadorId}::uuid, ${desde}::date, ${hasta}::date)`,
+      sql`select numero, estado, cubre, descansos::text[] as descansos, semanas_de_asueto::text[] as semanas, sueldo_fijo
+            from planilla.ordinarias_del_goce(${trabajadorId}::uuid, ${desde}::date, ${hasta}::date)`,
     );
-    return rows.map((fila) => ({
-      numero: Number(fila['numero']),
-      estado: fila['estado'] as OrdinariaDelGoce['estado'],
-    }));
+    return rows.map(ordinariaDe);
+  }
+
+  async queSalto(novedadId: string): Promise<number | null> {
+    const { rows } = await transaccionEnCurso().execute<Fila>(
+      sql`select planilla.ordinaria_que_salto_el_goce(${novedadId}::uuid) as numero`,
+    );
+    const numero = rows[0]?.['numero'];
+    return numero === null || numero === undefined ? null : Number(numero);
+  }
+
+  bloquearPersonas(trabajadorIds: string[]): Promise<void> {
+    return bloquearPersonas(trabajadorIds);
   }
 
   async deLasPersonas(trabajadorIds: readonly string[], rango: Periodo): Promise<GoceRegistrado[]> {
@@ -83,6 +94,15 @@ export class ConsultasDeGocesDrizzle implements ConsultasDeGoces, ConsultasDeGoc
     return rows.length > 0;
   }
 }
+
+const ordinariaDe = (fila: Fila): OrdinariaDelGoce => ({
+  numero: Number(fila['numero']),
+  estado: fila['estado'] as OrdinariaDelGoce['estado'],
+  cubre: Boolean(fila['cubre']),
+  descansos: (fila['descansos'] as string[] | null) ?? [],
+  semanasDeAsueto: (fila['semanas'] as string[] | null) ?? [],
+  sueldoFijo: Boolean(fila['sueldo_fijo']),
+});
 
 const TODA_LA_HISTORIA: Periodo = { desde: '1900-01-01', hasta: '9999-12-31' };
 

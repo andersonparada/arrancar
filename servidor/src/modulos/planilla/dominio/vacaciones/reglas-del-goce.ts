@@ -1,6 +1,7 @@
 import type { ReciboHistorico } from '../calculo/finiquito/tipos.js';
 import type { PagoDeVacaciones } from '../datos-de-novedad.js';
 import {
+  GoceEnDiasPagados,
   GoceInvalido,
   GocePartido,
   GoceEnOrdinariaCalculada,
@@ -9,11 +10,28 @@ import {
   GoceSinSueldoPagado,
   GoceTrasFiniquito,
 } from '../errores-de-vacaciones.js';
+import { sumarDias } from '../periodos-de-planilla.js';
+
+/** Lo que una ordinaria o una complementaria ya hizo con los días de un goce. */
+export interface PlanillaDelGoce {
+  numero: number;
+  estado: string;
+  /** ¿Su recibo abarca alguno de los días? */
+  cubre: boolean;
+  /** Los descansos que pagó con un séptimo. */
+  descansos: readonly string[];
+  /** El primer día de las semanas en que pagó un asueto. */
+  semanasDeAsueto: readonly string[];
+  /** ¿Pagó completo un sueldo fijo que no baja con los días? */
+  sueldoFijo: boolean;
+}
 
 export interface DatosParaRegistrarElGoce {
   pago: PagoDeVacaciones;
-  /** Las ordinarias calculadas o aprobadas que ya tienen recibo de la persona en esos días. */
-  ordinarias: readonly { numero: number; estado: string }[];
+  /** Las planillas calculadas o aprobadas que ya tienen recibo de la persona en esos días o ya los pagaron. */
+  ordinarias: readonly PlanillaDelGoce[];
+  /** Los asuetos que caen entre los días del goce. */
+  asuetos: readonly string[];
   /** La relación que cubre el primer día ya tiene un finiquito aprobado o pagado. */
   finiquitado: boolean;
   cruces: readonly { fecha: string; tipo: string }[];
@@ -42,17 +60,34 @@ function exigirParte({ parte, gocePartido, observaciones }: DatosParaRegistrarEl
   }
 }
 
+/** ¿La planilla ya pagó algo de esos días que el goce volvería a pagar? El sueldo fijo del mixto, completo. */
+function pagoDiasDelGoce(
+  planilla: PlanillaDelGoce,
+  { fechas, asuetos, tipoDePago }: DatosParaRegistrarElGoce,
+): boolean {
+  const { descansos, semanasDeAsueto, sueldoFijo } = planilla;
+  const enLaSemana = (asueto: string) =>
+    semanasDeAsueto.some((inicio) => inicio <= asueto && asueto <= sumarDias(inicio, 6));
+  return (
+    descansos.some((dia) => fechas.includes(dia)) || asuetos.some(enLaSemana) || (tipoDePago === 'mixto' && sueldoFijo)
+  );
+}
+
 /**
  * La ordinaria salta por sí sola los días de un goce que se paga aparte: lo que ya calculó sin saberlo se pagaría dos
  * veces. Calculada, vuelve a borrador; aprobada, a sueldo fijo solo cabe «con su sueldo».
- * @throws GoceEnOrdinariaCalculada o GoceEnSueldoPagado
+ * @throws GoceEnOrdinariaCalculada, GoceEnSueldoPagado o GoceEnDiasPagados
  */
-function exigirSinPagarDosVeces({ pago, ordinarias, tipoDePago }: DatosParaRegistrarElGoce): void {
+function exigirSinPagarDosVeces(datos: DatosParaRegistrarElGoce): void {
+  const { pago, ordinarias, tipoDePago } = datos;
   if (pago === 'con_su_sueldo') return;
-  const calculada = ordinarias.find(({ estado }) => estado === 'calculada');
+  const delPeriodo = ordinarias.filter(({ cubre }) => cubre);
+  const calculada = delPeriodo.find(({ estado }) => estado === 'calculada');
   if (calculada) throw new GoceEnOrdinariaCalculada(calculada.numero);
-  const [pagada] = ordinarias;
+  const [pagada] = delPeriodo;
   if (pagada && tipoDePago === 'sueldo') throw new GoceEnSueldoPagado(pagada.numero);
+  const repetida = ordinarias.find((planilla) => pagoDiasDelGoce(planilla, datos));
+  if (repetida) throw new GoceEnDiasPagados(repetida.numero);
 }
 
 /** @throws GoceTrasFiniquito, GoceSeCruza, GoceSinSueldoPagado, GocePartido o GoceInvalido. */

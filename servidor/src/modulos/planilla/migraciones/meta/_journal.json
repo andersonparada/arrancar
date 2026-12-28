@@ -1387,6 +1387,13 @@
       "when": 1798457705585,
       "tag": "0197_goce1b_funciones",
       "breakpoints": true
+    },
+    {
+      "idx": 198,
+      "version": "7",
+      "when": 1798459755107,
+      "tag": "0198_goce1b_pagos_de_la_ordinaria",
+      "breakpoints": true
     }
   ]
 }

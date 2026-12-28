@@ -5,9 +5,9 @@ import { basesDe } from './bases.js';
 import { bonificacionDelGoce } from './bonificacion-del-goce.js';
 import { crearContexto, type ContextoDeCalculo } from './contexto.js';
 import { cotizaAlIgss } from './cuotas.js';
-import type { DiasDelTramo } from './dias.js';
+import { diasDeLosTramos } from './dias.js';
 import type { EntradaDeCalculo } from './entrada.js';
-import { aEntero, aTexto, fraccion, por, CERO, type Fraccion } from './fraccion.js';
+import { aEntero, aTexto, fraccion, por, type Fraccion } from './fraccion.js';
 import { lineaDe } from './lineas.js';
 import { lineasConDependientes } from './motor.js';
 import type { AvisoDeRecibo, LineaCalculada, ReciboCalculado } from './salida.js';
@@ -29,13 +29,11 @@ export interface GoceAPagar {
 const fechasDelGoce = ({ tramos }: GoceAPagar): string[] =>
   tramos.flatMap(({ desde, dias }) => Array.from({ length: dias }, (_, i) => sumarDias(desde, i)));
 
-/** Los días del goce como días del recibo: con ellos se miden los topes de los embargos contra el mínimo. */
-function diasDelRecibo(contexto: ContextoDeCalculo, cuantos: number): DiasDelTramo[] {
-  const tramo = contexto.entrada.tramos.at(-1)!;
-  const dias = fraccion(cuantos);
-  const comun = { bajas: CERO, conGoce: CERO, laborados: dias, porFecha: new Map(), pagados: dias };
-  return [{ tramo, esJornalero: false, enLaRelacion: cuantos, ...comun }];
-}
+/** La entrada con la que se calcula, y se recalcula al ajustar una línea, el recibo de ese goce. */
+export const entradaDelReciboDeVacaciones = (entrada: EntradaDeCalculo, goce: GoceAPagar): EntradaDeCalculo => ({
+  ...entrada,
+  diasDelGocePagado: fechasDelGoce(goce).length,
+});
 
 /** Una línea de vacaciones por cada salario diario del goce, enlazada a él. */
 function lineasDeVacaciones(contexto: ContextoDeCalculo, goce: GoceAPagar): LineaCalculada[] {
@@ -90,9 +88,9 @@ function reciboDe(
  * el ISR fijo, los préstamos y los anticipos siguen en la planilla ordinaria.
  */
 export function calcularReciboDeVacaciones(entrada: EntradaDeCalculo, goce: GoceAPagar): ReciboCalculado {
-  const contexto = crearContexto(entrada);
+  const contexto = crearContexto(entradaDelReciboDeVacaciones(entrada, goce));
   const fechas = fechasDelGoce(goce);
-  const dias = diasDelRecibo(contexto, fechas.length);
+  const dias = diasDeLosTramos(contexto);
   const fijas = [
     ...lineasDeVacaciones(contexto, goce),
     ...bonificacionDelGoce(contexto, fechas, goce.bonificacionDelMes),

@@ -37,7 +37,7 @@ export interface GocePreparado {
   politica: PoliticaDeGoce;
   recibos: ReciboHistorico[];
   finiquitado: boolean;
-  /** Las ordinarias calculadas o aprobadas que ya tienen recibo de la persona en esos días. */
+  /** Las ordinarias calculadas o aprobadas que tocan esos días o ya pagaron algo de ellos. */
   ordinarias: OrdinariaDelGoce[];
 }
 
@@ -70,7 +70,8 @@ export class PreparadorDeGoce {
     const cruces = await this.dependencias.goces.cruces(solicitud.trabajadorId, dias);
     const ordinarias = await this.dependencias.goces.ordinarias(solicitud.trabajadorId, dias);
     const goce = diasYSaldo(solicitud, lectura);
-    const yaPagada = solicitud.pago !== 'con_su_sueldo' && ordinarias.some(({ estado }) => estado !== 'calculada');
+    const yaPagada =
+      solicitud.pago !== 'con_su_sueldo' && ordinarias.some(({ estado, cubre }) => cubre && estado !== 'calculada');
     if (yaPagada) goce.avisos.push({ codigo: 'goce_en_ordinaria_pagada', detalle: null });
     return {
       goce: { ...goce, cruces, pago: pagoDto(diario) },

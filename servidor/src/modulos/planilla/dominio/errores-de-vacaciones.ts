@@ -53,6 +53,35 @@ export class GoceEnSueldoPagado extends ReglaDeNegocioInfringida {
   }
 }
 
+/** La ordinaria o la complementaria ya pagó el séptimo, un asueto o el sueldo fijo del mixto de esos días. */
+export class GoceEnDiasPagados extends ReglaDeNegocioInfringida {
+  readonly codigo = 'goce_en_dias_pagados';
+
+  constructor(numero: number) {
+    super(
+      `La planilla ${numero} ya pagó el séptimo, un asueto o el sueldo fijo de esos días y se pagarían dos veces: anúlela ` +
+        'para registrar el goce antes de calcularla, o cambie las fechas.',
+    );
+  }
+}
+
+/** La ordinaria aprobada no pagó los días del goce porque se pagaban aparte: sin él quedarían sin pagar. */
+export class GoceSaltadoEnPlanilla extends ReglaDeNegocioInfringida {
+  readonly codigo = 'goce_saltado_en_planilla';
+
+  constructor(numero: number) {
+    super(`La planilla ${numero} no pagó esos días por este goce y quedarían sin pagar: anúlela primero.`);
+  }
+}
+
+export class NovedadesCambiaron extends ReglaDeNegocioInfringida {
+  readonly codigo = 'novedades_cambiaron';
+
+  constructor() {
+    super('Las novedades cambiaron mientras se calculaba la planilla: vuelva a calcular.');
+  }
+}
+
 export class GocePartido extends ReglaDeNegocioInfringida {
   readonly codigo = 'goce_partido';
 

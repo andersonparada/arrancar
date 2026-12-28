@@ -10,6 +10,7 @@ import type {
   RepositorioDeRecibos,
 } from '../../aplicacion/puertos/puertos-de-recibos.js';
 import type { ReciboRecalculado } from '../../dominio/ajuste-de-linea.js';
+import { NovedadesCambiaron } from '../../dominio/errores-de-vacaciones.js';
 import type { LineaCalculada } from '../../dominio/calculo/salida.js';
 import { computosDeFiniquito } from './computos-de-finiquito.tablas.js';
 import { filaDeComputo } from './computos-de-finiquito.mapeador.js';
@@ -56,12 +57,19 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
     await transaccion.update(novedades).set({ planillaId: null }).where(eq(novedades.planillaId, planilla.planillaId));
     if (datos.recibos.length > 0) await this.insertar(planilla, datos.recibos);
     if (datos.novedadIds.length > 0) {
-      await transaccion
-        .update(novedades)
-        .set({ planillaId: planilla.planillaId })
-        .where(inArray(novedades.id, datos.novedadIds));
+      await this.tomar(planilla.planillaId, datos.novedadIds);
       await this.soltarLasSinLinea(planilla.planillaId);
     }
+  }
+
+  /** Solo las que siguen libres y vigentes: otra planilla o una anulación pudo adelantarse. @throws NovedadesCambiaron */
+  private async tomar(planillaId: string, novedadIds: string[]): Promise<void> {
+    const tomadas = await transaccionEnCurso()
+      .update(novedades)
+      .set({ planillaId })
+      .where(and(inArray(novedades.id, novedadIds), eq(novedades.estado, 'vigente'), isNull(novedades.planillaId)))
+      .returning({ id: novedades.id });
+    if (tomadas.length !== new Set(novedadIds).size) throw new NovedadesCambiaron();
   }
 
   /** Una novedad de un descuento solo queda tomada si produjo su línea: si no, se daría por pagada sin pagarse. */

@@ -1,5 +1,6 @@
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
 import type { PagoDeVacaciones } from '../../dominio/datos-de-novedad.js';
+import type { PlanillaDelGoce } from '../../dominio/vacaciones/reglas-del-goce.js';
 import type { Periodo } from '../../dominio/periodos-de-planilla.js';
 import type { PlanillaParaLeer } from './puertos-de-calculo.js';
 
@@ -27,14 +28,13 @@ export interface ConsultasDeGoces {
   cruces(trabajadorId: string, rango: Periodo): Promise<CruceDelGoce[]>;
   /** ¿La relación que cubre esa fecha ya tiene un finiquito aprobado o pagado? */
   finiquitado(trabajadorId: string, fecha: string): Promise<boolean>;
-  /** Las ordinarias calculadas, aprobadas o pagadas con recibo de la persona en el rango, de toda la empresa. */
+  /** Las ordinarias calculadas, aprobadas o pagadas que tocan el rango o ya pagaron algo de él, de toda la empresa. */
   ordinarias(trabajadorId: string, rango: Periodo): Promise<OrdinariaDelGoce[]>;
+  /** El número de la ordinaria aprobada o pagada que no pagó los días de ese goce; `null` si ninguna. */
+  queSalto(novedadId: string): Promise<number | null>;
 }
 
-export interface OrdinariaDelGoce {
-  numero: number;
-  estado: 'calculada' | 'aprobada' | 'pagada';
-}
+export type OrdinariaDelGoce = PlanillaDelGoce & { estado: 'calculada' | 'aprobada' | 'pagada' };
 
 /** Un goce ya registrado. */
 export interface GoceRegistrado {
@@ -47,6 +47,8 @@ export interface GoceRegistrado {
 
 /** Lo que el cálculo de las planillas pregunta de los goces registrados. */
 export interface ConsultasDeGocesDelCalculo {
+  /** El candado de las personas hasta que termine la transacción: el mismo de registrar y anular un goce. */
+  bloquearPersonas(trabajadorIds: string[]): Promise<void>;
   /** Los goces vigentes de las personas que tocan el rango, de toda la empresa. */
   deLasPersonas(trabajadorIds: readonly string[], rango: Periodo): Promise<GoceRegistrado[]>;
   /** Quienes tienen en el rango un goce que se paga en planilla y ninguna planilla de vacaciones calculó. */
