@@ -24,6 +24,21 @@ export const TEXTOS_DE_AVISOS_DEL_DESCANSO: Record<string, TextoDeAviso> = {
     texto: 'Hay un asueto que se paga con menos que el mínimo de su día y no se completó.',
     gravedad: 'revisar',
   },
+  asueto_en_suspension: { texto: 'Hay un asueto dentro de una suspensión: no se paga.', gravedad: 'informativo' },
+  primer_dia_de_incapacidad: {
+    texto: 'Se paga el primer día de la incapacidad, que está a cargo del patrono.',
+    gravedad: 'informativo',
+  },
+  primer_dia_sin_calcular: {
+    texto:
+      'No hay con qué calcular el primer día de la incapacidad: anótelo como un monto en las novedades antes de aprobar.',
+    gravedad: 'revisar',
+  },
+  primer_dia_en_descanso: {
+    texto:
+      'El primer día de la incapacidad cayó en descanso: no se paga aparte del séptimo. Si esa semana no ganó séptimo, anótelo como un monto.',
+    gravedad: 'revisar',
+  },
 };
 
 const CON_FECHA: Record<string, (fecha: string) => string> = {
@@ -31,6 +46,12 @@ const CON_FECHA: Record<string, (fecha: string) => string> = {
     `Asueto del ${fecha}: se paga el mínimo de ese día, porque el promedio de la semana anterior fue menor.`,
   asueto_bajo_el_minimo: (fecha) =>
     `Asueto del ${fecha}: el promedio de la semana anterior es menor que el mínimo de ese día y no se completó.`,
+  asueto_en_suspension: (fecha) => `Asueto del ${fecha} dentro de una suspensión: no se paga.`,
+  primer_dia_de_incapacidad: (fecha) => `Primer día de incapacidad, ${fecha}: se paga y está a cargo del patrono.`,
+  primer_dia_sin_calcular: (fecha) =>
+    `Primer día de incapacidad, ${fecha}: no hay con qué calcularlo. Anótelo como un monto en las novedades antes de aprobar.`,
+  primer_dia_en_descanso: (fecha) =>
+    `Primer día de incapacidad, ${fecha}: cayó en descanso y no se paga aparte del séptimo. Si esa semana no ganó séptimo, anótelo como un monto.`,
 };
 
 /** El texto con lo que el aviso trae en `detalle`: la fecha del asueto o el nombre del concepto. */

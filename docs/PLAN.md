@@ -8926,6 +8926,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   anotado más antiguo, cliente nuevo al cobrar, textos y avisos, y tarea mensual del ganado en la hoja de la finca. El
   aviso del alta ya marcado se ve solo en Inicio (`seguridad` lo confirmó). Detalle y dictámenes en
   `docs/modulos/planes-2026-12-26/restos/RECORRIDO-FINCA-8.md`.
+- **2026-12-28 — SUSP-1 (asueto y primer día de la incapacidad).** El asueto dentro de una suspensión no se paga y se
+  avisa; cada empresa puede pagarlo hasta el día 3 de la incapacidad del IGSS. El primer día se paga solo a jornal, hora,
+  destajo y mixto, en línea propia (migración `0203` de Planilla). Falta confirmar los Acuerdos 410 y 468 y la maternidad.
+  Detalle en `docs/modulos/diseno-planilla.md`, «SUSP-1 hecho».
 - **2026-12-28 — RECORRIDO-9 (recorrido 9 de la finca y barrido).** Lo pagado de más de aguinaldo o Bono 14 que el
   finiquito no descuenta se avisa con la cifra (a quien ve montos) y pide motivo; un pago de un período anterior al ingreso
   corresponde a Q0.00 y pide motivo desde el primero (cambia PL-20b). Ganadería no sugiere cerrar antes del inicio,

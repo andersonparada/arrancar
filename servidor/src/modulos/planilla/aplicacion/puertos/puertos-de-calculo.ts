@@ -84,6 +84,7 @@ export interface AcumuladosDeLaPersona {
   yaPagado: {
     septimo: Map<string, SeptimoYaPagado>;
     asueto: Map<string, number>;
+    primerDia: Map<string, number>;
     complementos: Map<string, ComplementoPagado>;
   };
 }

@@ -27,6 +27,12 @@ const deDias = (dias: number): string => new Date(dias * MILISEGUNDOS_POR_DIA).t
  */
 export const DIAS_PREVIOS = 14;
 
+/**
+ * Las suspensiones se leen desde más atrás: una sola novedad puede abarcar hasta 31 días, y para saber qué día de la
+ * incapacidad es cada fecha (también las de la semana anterior al período) hay que verla.
+ */
+export const DIAS_PREVIOS_DE_SUSPENSION = 45;
+
 /** La fecha `dias` días después (o antes, si es negativo), sin pasar por la zona horaria del servidor. */
 export function sumarDias(fecha: string, dias: number): string {
   return deDias(aDias(fecha) + dias);

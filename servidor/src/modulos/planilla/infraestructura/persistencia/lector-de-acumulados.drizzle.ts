@@ -6,6 +6,7 @@ import type {
   LectorDeAcumulados,
   PlanillaParaLeer,
 } from '../../aplicacion/puertos/puertos-de-calculo.js';
+import { CONCEPTO_DEL_PRIMER_DIA } from '../../dominio/calculo/primer-dia.js';
 import type { CondicionDeOtraFecha } from '../../dominio/calculo/entrada.js';
 import { SIN_COMPLEMENTOS } from '../../dominio/calculo/ya-pagado.js';
 import { DIAS_PREVIOS, primerDiaDelMes, sumarDias, ultimoDiaDelMes } from '../../dominio/periodos-de-planilla.js';
@@ -79,7 +80,7 @@ const vacio = (): AcumuladosDeLaPersona => ({
   diasYaCubiertos: '0',
   inicioDeLaSuspension: null,
   condicionesDeOtrasFechas: [],
-  yaPagado: { septimo: new Map(), asueto: new Map(), complementos: new Map() },
+  yaPagado: { septimo: new Map(), asueto: new Map(), primerDia: new Map(), complementos: new Map() },
 });
 
 type Filtro = { planilla: PlanillaParaLeer; trabajadorIds: string[] };
@@ -108,7 +109,9 @@ function anotarSemana(pagado: AcumuladosDeLaPersona['yaPagado'] | undefined, fil
   const semana = String(fila.semana_desde).slice(0, 10);
   const monto = aCentavos(fila.monto ?? '0');
   if (fila.clave === 'septimo_dia') pagado?.septimo.set(semana, { monto, laborados: fila.cantidad ?? '0' });
-  else pagado?.asueto.set(semana, monto);
+  else if (fila.clave === 'asueto_pagado') pagado?.asueto.set(semana, monto);
+  // El primer día de incapacidad no es de una semana: la columna trae su fecha.
+  else pagado?.primerDia.set(semana, monto);
 }
 
 const esSeptimoAnterior = (fila: Record<string, string>, planilla: PlanillaParaLeer): boolean =>
@@ -123,7 +126,8 @@ async function anotarYaPagado(resultado: Map<string, AcumuladosDeLaPersona>, fil
   if (planilla.tipo === 'finiquito') return;
   const rango = { desde: planilla.desde, hasta: planilla.hasta };
   for (const fila of await sumasPorPersona('septimo_y_asueto_ya_pagados', { ...filtro, rango })) {
-    const sirve = planilla.tipo === 'complementaria' || esSeptimoAnterior(fila, planilla);
+    const sirve =
+      planilla.tipo === 'complementaria' || fila.clave === CONCEPTO_DEL_PRIMER_DIA || esSeptimoAnterior(fila, planilla);
     if (!sirve) continue;
     anotarSemana(resultado.get(fila.trabajador_id ?? '')?.yaPagado, fila);
   }

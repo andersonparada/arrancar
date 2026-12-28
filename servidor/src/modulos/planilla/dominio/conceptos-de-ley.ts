@@ -83,6 +83,14 @@ const DEFINICIONES: Record<string, Definicion> = {
   ],
   // PL-DIA: van al final, con su orden escrito, para no mover el de los demás (que sale de la posición).
   hora_ordinaria: ['HORA_ORD', 'Horas ordinarias', 'salario_ordinario', 'por_hora', { ordenEnRecibo: 25 }],
+  // SUSP-1: el día en que empieza la incapacidad del IGSS, a cargo del patrono; a sueldo ya va en el sueldo.
+  primer_dia_de_incapacidad: [
+    'PRIMER_DIA_INCAP',
+    'Primer día de incapacidad (a cargo del patrono)',
+    'salario_ordinario',
+    'sistema',
+    { ordenEnRecibo: 52 },
+  ],
   complemento_salario_minimo: [
     'COMPL_MINIMO',
     'Complemento al salario mínimo',

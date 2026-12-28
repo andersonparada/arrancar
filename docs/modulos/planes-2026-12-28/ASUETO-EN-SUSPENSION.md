@@ -1,6 +1,28 @@
 # SUSP-1: el asueto dentro de una suspensión y el primer día de la incapacidad
 
-Pendiente de programar cuando se una GOCE-1b, porque toca los mismos archivos del cálculo.
+**Hecho (2026-12-28).** Ver «SUSP-1 hecho» en `../diseno-planilla.md`.
+
+> **Respuesta del representante del usuario (2026-12-28):** el asueto dentro de una suspensión no se paga y se avisa, salvo
+> el primer día de la incapacidad del IGSS; cada empresa puede extenderlo hasta el día 3
+> (`planilla.suspension.asueto_hasta_el_dia`, predeterminado 1). Ese primer día se paga solo también a jornal, hora, destajo
+> y mixto, una vez por racha, en línea propia, con el promedio de la semana anterior, el piso del mínimo configurado y su
+> bonificación. No cambia planillas aprobadas. Falta confirmar los Acuerdos 410 y 468 y la maternidad.
+
+## Decisiones del representante
+
+1. **Asueto en los días 2 y 3 de espera: no se paga por omisión, y se avisa** («Asueto del 8-dic dentro de una
+   suspensión: no se paga»). No pide motivo ni bloquea; no suma a la bonificación ni acredita al séptimo. El ajuste
+   `planilla.suspension.asueto_hasta_el_dia` (empresa e instalación, auditado, 1 a 3, predeterminado 1) dice hasta qué día
+   de la incapacidad del IGSS se paga. Es la recomendación del abogado, sin norma expresa: por eso es ajuste.
+2. **Primer día a jornal, hora, destajo y mixto: se paga solo, con aviso informativo**, con la misma regla que ya rige a
+   sueldo fijo (`diseno-planilla.md`: lo paga el patrono). Monto como el asueto (promedio diario de la semana anterior o
+   el diario de su condición, con el piso de `planilla.minimo.complemento`; usar el promedio es analogía con el art. 129)
+   más una bonificación diaria. Línea «Primer día de incapacidad (a cargo del patrono)», afecta al IGSS; para el séptimo,
+   como permiso con goce. Sin con qué calcularlo se avisa para ponerlo a mano. Una vez por racha; un solo pago si es
+   asueto; nada si ese día ya tiene trabajo o permiso pagado; no aplica sin cobertura del IGSS. Las planillas aprobadas no
+   cambian. El promedio de prestaciones y las vacaciones dejan de contarlo como suspendido solo cuando se pagó.
+
+Nada se escala al dueño.
 
 ## Dictamen del abogado laboral (28-12-2026)
 

@@ -136,6 +136,8 @@ export interface ConfiguracionDeCalculo {
   /** 30 (por omisión) o `null` para los días reales del mes. */
   diasPorMes: number | null;
   septimoDiasDeLaSemana: 5 | 6;
+  /** Hasta qué día de la incapacidad del IGSS se paga un asueto (1 a 3). */
+  asuetoEnSuspensionHastaElDia: number;
   /** El permiso con goce cuenta como día y suma a la base del séptimo (PL-DESC-a). */
   permisoConGoceAcredita: boolean;
   bonificacionJornadaParcial: 'completa' | 'proporcional';

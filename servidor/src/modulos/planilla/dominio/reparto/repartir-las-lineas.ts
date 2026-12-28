@@ -14,6 +14,10 @@ const DIEZMILESIMAS = 10_000;
 const esDescanso = ({ claveDeSistema }: LineaCalculada): boolean =>
   claveDeSistema === 'septimo_dia' || claveDeSistema === 'asueto_pagado';
 
+/** La fecha la llevan los complementos; también el asueto y el primer día pagados dentro de una suspensión. */
+const esComplemento = ({ fecha, claveDeSistema }: LineaCalculada): boolean =>
+  Boolean(fecha) && claveDeSistema !== 'asueto_pagado' && claveDeSistema !== 'primer_dia_de_incapacidad';
+
 const esSueldo = ({ claveDeSistema, origen, naturaleza }: LineaCalculada): boolean =>
   claveDeSistema === 'sueldo_ordinario' || (origen === 'condicion' && naturaleza === 'salario_ordinario');
 
@@ -52,7 +56,7 @@ class Reparto {
 
   /** Los dos complementos de una fecha se miden contra lo ganado sin ellos, y después se suman. */
   complementos(): void {
-    const repartidos = this.lineas((l) => Boolean(l.fecha)).map((linea) => {
+    const repartidos = this.lineas(esComplemento).map((linea) => {
       const bolsa = repartirComplemento(linea, this.trabajo, this.ganado.deLaFecha(linea.fecha!));
       this.bolsas.set(linea, bolsa);
       return { fecha: linea.fecha!, bolsa };
@@ -90,7 +94,7 @@ class Reparto {
 
   bonificacion(diasDelSueldo: Bolsa | null): void {
     const pagadosSinTrabajo = this.lineas(
-      (l) => (l.origen === 'sistema' || esDescanso(l)) && esSalario(l) && !l.fecha && l.cantidad !== null,
+      (l) => (l.origen === 'sistema' || esDescanso(l)) && esSalario(l) && !esComplemento(l) && l.cantidad !== null,
     ).map((linea) => ({ linea, bolsa: this.bolsas.get(linea) ?? new Map<string, number>() }));
     const datos: RepartoDeLosDias = {
       trabajo: this.trabajo,

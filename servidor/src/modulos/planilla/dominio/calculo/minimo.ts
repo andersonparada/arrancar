@@ -3,6 +3,7 @@ import type { DiasDelTramo } from './dias.js';
 import { deCentavosEnteros } from './dinero.js';
 import type { TramoDeCalculo } from './entrada.js';
 import { minimoDeLaFecha } from './dia-por-completar.js';
+import { CONCEPTO_DEL_PRIMER_DIA } from './primer-dia.js';
 import { aEntero, aEnteroHaciaAbajo, entre, fraccion, por, sumaDe, type Fraccion } from './fraccion.js';
 import { diasDelPeriodo } from '../periodos-de-planilla.js';
 import { proporcionDeLaJornada } from './jornada-parcial.js';
@@ -12,9 +13,11 @@ import type { LineaCalculada } from './salida.js';
 /** En el recibo de vacaciones lo gozado es el salario de esos días; en los demás manda la naturaleza. */
 const paraElMinimo = (linea: LineaCalculada, contexto: ContextoDeCalculo): LineaParaElMinimo => ({
   ...linea,
+  // El primer día de una incapacidad no se laboró: su pago no puede tapar un día trabajado bajo el mínimo.
   cuentaParaMinimo:
-    linea.afectaciones.cuentaParaMinimo ||
-    (contexto.entrada.diasDelGocePagado !== undefined && linea.naturaleza === 'vacaciones_gozadas'),
+    linea.claveDeSistema !== CONCEPTO_DEL_PRIMER_DIA &&
+    (linea.afectaciones.cuentaParaMinimo ||
+      (contexto.entrada.diasDelGocePagado !== undefined && linea.naturaleza === 'vacaciones_gozadas')),
 });
 
 /** Los días de calendario de los tramos que traen el concepto y, de esos, los que ya estaban consentidos. */

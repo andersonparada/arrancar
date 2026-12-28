@@ -29,11 +29,19 @@ export interface YaPagado {
   septimo: ReadonlyMap<string, SeptimoYaPagado>;
   /** El asueto ya pagado (centavos), por inicio de la semana de trabajo. */
   asueto: ReadonlyMap<string, number>;
+  /** El primer día de incapacidad ya pagado (centavos), por fecha. */
+  primerDia: ReadonlyMap<string, number>;
   /** Los complementos ya pagados, por fecha trabajada. */
   complementos: ReadonlyMap<string, ComplementoPagado>;
 }
 
-export const NADA_PAGADO: YaPagado = { novedades: [], septimo: new Map(), asueto: new Map(), complementos: new Map() };
+export const NADA_PAGADO: YaPagado = {
+  novedades: [],
+  septimo: new Map(),
+  asueto: new Map(),
+  primerDia: new Map(),
+  complementos: new Map(),
+};
 
 /**
  * Lleva la cuenta de lo ya pagado por semana para restarlo del monto calculado: lo que se resta una vez no se resta de

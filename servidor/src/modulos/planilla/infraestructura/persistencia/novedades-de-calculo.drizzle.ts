@@ -2,7 +2,7 @@ import { and, eq, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import type { NovedadDeCalculo } from '../../dominio/calculo/entrada.js';
-import { DIAS_PREVIOS, sumarDias } from '../../dominio/periodos-de-planilla.js';
+import { DIAS_PREVIOS, DIAS_PREVIOS_DE_SUSPENSION, sumarDias } from '../../dominio/periodos-de-planilla.js';
 import { actividadesDeLasAsistencias, type ActividadesPorAsistencia } from './actividades-de-labor.drizzle.js';
 import { novedades } from './novedades.tablas.js';
 import { planillas } from './planillas.tablas.js';
@@ -67,7 +67,13 @@ async function previasDe(planilla: PlanillaParaLeer, trabajadorIds: string[]): P
         eq(novedades.estado, 'vigente'),
         SIN_GOCES,
         inArray(novedades.trabajadorId, trabajadorIds),
-        gte(novedades.fecha, sumarDias(planilla.desde, -DIAS_PREVIOS)),
+        or(
+          gte(novedades.fecha, sumarDias(planilla.desde, -DIAS_PREVIOS)),
+          and(
+            inArray(novedades.motivoDeAusencia, ['suspension_igss', 'suspension_sin_cobertura_igss']),
+            gte(novedades.fecha, sumarDias(planilla.desde, -DIAS_PREVIOS_DE_SUSPENSION)),
+          ),
+        ),
         lte(novedades.fecha, sumarDias(planilla.desde, -1)),
       ),
     );

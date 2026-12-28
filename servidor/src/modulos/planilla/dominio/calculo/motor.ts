@@ -16,6 +16,7 @@ import { sumaDeLineas } from './lineas.js';
 import { lineasDeNovedades, novedadesPagables, valuarNovedades } from './lineas-de-novedades.js';
 import { asumirLaCuotaLaboral } from './cuota-asumida.js';
 import { aplicarDescuentos } from './neto.js';
+import { calcularPrimerDia } from './primer-dia.js';
 import { conPeriodoDePrestacion } from './periodo-de-prestacion.js';
 import { lineasDePermisosConGoce } from './permisos-con-goce.js';
 import { calcularProvisiones } from './provisiones.js';
@@ -54,7 +55,8 @@ function devengoDelPeriodo(contexto: ContextoDeCalculo, dias: readonly DiasDelTr
   const devengado = { valuadas, complementos: complementos.porFecha };
   const septimo = calcularSeptimo(contexto, devengado);
   const asuetos = calcularAsuetos(contexto, devengado);
-  const diasPagados = diasConSeptimoYAsuetos(dias, [septimo, asuetos]);
+  const primerDia = calcularPrimerDia(contexto, devengado);
+  const diasPagados = diasConSeptimoYAsuetos(dias, [septimo, asuetos, primerDia]);
   const lineas = [
     ...(entrada.complementaria ? [] : aplicarTopeMensual(lineasDeLaCondicion(dias, contexto), contexto)),
     ...lineasDeNovedades(contexto),
@@ -62,9 +64,11 @@ function devengoDelPeriodo(contexto: ContextoDeCalculo, dias: readonly DiasDelTr
     ...complementos.lineas,
     ...septimo.lineas,
     ...asuetos.lineas,
+    ...primerDia.lineas,
     ...calcularSuspensionSinIgss(contexto),
   ];
-  return { lineas, diasPagados, avisos: [...complementos.avisos, ...asuetos.avisos] };
+  const avisos = [...complementos.avisos, ...asuetos.avisos, ...primerDia.avisos];
+  return { lineas, diasPagados, avisos };
 }
 
 /** ¿Hubo algo que pagar? Días pagados o algún ingreso con monto: un descuento o un monto en cero no bastan (art. 88). */

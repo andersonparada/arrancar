@@ -23,7 +23,7 @@ export interface ValorDelAsueto {
 
 /** De qué asueto se trata y con qué se calcula. */
 interface PedidoDeAsueto {
-  asueto: AsuetoDeCalculo;
+  asueto: Pick<AsuetoDeCalculo, 'fecha' | 'medioDia' | 'minimoDiario'>;
   tramo: TramoDeCalculo;
   devengado: Devengado;
   contexto: ContextoDeCalculo;

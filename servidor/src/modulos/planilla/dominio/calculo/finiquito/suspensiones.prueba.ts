@@ -40,3 +40,12 @@ describe('tiempo laborado de una cadena (D)', () => {
     expect(diasDeLosRangos(rangosLaborados({ desde: '2026-12-28', hasta: '2027-01-10' }, cadena))).toBe(14);
   });
 });
+
+describe('el día de una suspensión que sí se pagó (SUSP-1)', () => {
+  it('a jornal, el primer día pagado deja de contar como suspendido; sin pagarlo, cuenta', () => {
+    const anotaciones = [suspendido('2027-03-01', '3')];
+
+    expect(diasSuspendidos(anotaciones, MARZO)).toBe(4);
+    expect(diasSuspendidos([...anotaciones, pagado('2027-03-01')], MARZO)).toBe(2);
+  });
+});

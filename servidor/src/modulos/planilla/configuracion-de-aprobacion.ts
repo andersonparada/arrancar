@@ -98,4 +98,14 @@ export const configuracionDeAprobacion: DefinicionConfiguracion[] = [
     publica: false,
     auditada: true,
   }),
+  definirConfiguracion({
+    clave: 'planilla.suspension.asueto_hasta_el_dia',
+    descripcion:
+      'Asueto dentro de una incapacidad del IGSS: hasta qué día de la incapacidad se paga. Con 1 (por omisión) solo el primero, que es del patrono; con 3 también los días de espera. Los demás asuetos dentro de una suspensión no se pagan.',
+    esquema: z.number().int().min(1).max(3),
+    predeterminado: 1,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
 ];

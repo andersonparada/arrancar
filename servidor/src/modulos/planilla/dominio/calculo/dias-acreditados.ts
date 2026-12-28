@@ -1,6 +1,6 @@
 import { sumarDias } from '../periodos-de-planilla.js';
-import { estaEnElRango, finDeLaSemana, inicioDeLaSemana } from './calendario-de-calculo.js';
-import { condicionDeLaFecha, cuentaParaLaSemana, pagaAparteElAsueto } from './condicion-de-la-fecha.js';
+import { estaEnElRango, finDeLaSemana } from './calendario-de-calculo.js';
+import { condicionDeLaFecha, cuentaParaLaSemana, esDescanso, pagaAparteElAsueto } from './condicion-de-la-fecha.js';
 import { tramoDeLaFecha, type ContextoDeCalculo } from './contexto.js';
 import { devengadoDeLaSemana, type Devengado } from './devengado.js';
 import { diarioDelGoceDe, estaDeGoce } from './dias-de-goce.js';
@@ -20,7 +20,9 @@ import {
   sumar,
   type Fraccion,
 } from './fraccion.js';
+import { suspendeElAsueto } from './incapacidad.js';
 import { tarifaDelPermiso } from './permisos-con-goce.js';
+import { primerosDiasDeLaSemana } from './primer-dia.js';
 import { devengadoDeSusSemanas } from './semanas-de-otro-grupo.js';
 import { valorDelAsueto } from './valor-del-asueto.js';
 
@@ -44,15 +46,12 @@ type PorFecha = ReadonlyMap<string, Fraccion>;
 
 const UN_DIA = fraccion(1);
 
-/** El descanso son los últimos 7 − divisor días de la semana según la fecha ancla. */
-export function esDescanso(fecha: string, { entrada }: ContextoDeCalculo): boolean {
-  const inicio = inicioDeLaSemana(fecha, entrada.fechaAncla);
-  return fecha >= sumarDias(inicio, entrada.configuracion.septimoDiasDeLaSemana);
-}
-
 /** El asueto dentro del goce se paga en él: aquí cuenta como un día más de goce. */
 const acreditaAsueto = (fecha: string, contexto: ContextoDeCalculo): boolean =>
-  cuentaParaLaSemana(fecha, contexto) && !esDescanso(fecha, contexto) && !estaDeGoce(contexto, fecha);
+  cuentaParaLaSemana(fecha, contexto) &&
+  !esDescanso(fecha, contexto) &&
+  !estaDeGoce(contexto, fecha) &&
+  !suspendeElAsueto(fecha, contexto);
 
 /** Lo que cada asueto de la semana acredita en su fecha y lo que suma a la base: nunca en el descanso ni sobre lo trabajado. */
 function asuetosDeLaSemana({ inicio, devengado, contexto }: PedidoDeSemana, trabajo: PorFecha) {
@@ -75,7 +74,7 @@ function asuetosDeLaSemana({ inicio, devengado, contexto }: PedidoDeSemana, trab
 /** La parte del día que ya cubre un asueto que la condición paga. */
 function asuetoPagado(fecha: string, contexto: ContextoDeCalculo): Fraccion {
   const asueto = contexto.entrada.asuetos.find((candidato) => candidato.fecha === fecha);
-  if (asueto === undefined || !pagaAparteElAsueto(fecha, contexto)) return CERO;
+  if (asueto === undefined || !pagaAparteElAsueto(fecha, contexto) || suspendeElAsueto(fecha, contexto)) return CERO;
   return asueto.medioDia ? fraccion(1, 2) : UN_DIA;
 }
 
@@ -146,7 +145,7 @@ function gocesDeLaSemana({ inicio, contexto }: PedidoDeSemana) {
   return { dias, dinero: aEntero(dinero) };
 }
 
-/** Días acreditados de la semana: lo trabajado, asuetos fuera del descanso, permiso con goce y vacaciones. */
+/** Días acreditados de la semana: lo trabajado, asuetos, permiso con goce, primer día de incapacidad y vacaciones. */
 export function acreditadosDeLaSemana(pedido: PedidoDeSemana): SemanaAcreditada {
   const { inicio, devengado, contexto } = pedido;
   const { valuadas } = devengadoDeSusSemanas(devengado, contexto);
@@ -157,11 +156,12 @@ export function acreditadosDeLaSemana(pedido: PedidoDeSemana): SemanaAcreditada 
     sumar(trabajo.get(fecha) ?? CERO, asuetos.dias.get(fecha) ?? CERO),
   );
   const goces = gocesDeLaSemana(pedido);
+  const primeros = primerosDiasDeLaSemana(inicio, devengado, contexto);
   const trabajados = sumaDe([...trabajo.values()]);
-  const conGoce = sumaDe(permisos.dias);
+  const conGoce = sumaDe([...permisos.dias, ...primeros.map(({ parte }) => parte)]);
   return {
     dias: sumaDe([trabajados, conGoce, ...asuetos.dias.values(), ...goces.dias]),
     huboTrabajoOPermiso: trabajados.num > 0n || conGoce.num > 0n || goces.dias.length > 0,
-    dinero: asuetos.dinero + permisos.dinero + goces.dinero,
+    dinero: primeros.reduce((suma, { monto }) => suma + monto, asuetos.dinero + permisos.dinero + goces.dinero),
   };
 }

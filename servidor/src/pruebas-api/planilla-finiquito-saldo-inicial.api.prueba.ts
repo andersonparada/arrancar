@@ -96,7 +96,8 @@ describe('finiquito con el saldo inicial de la relación', () => {
     await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/novedades`, {
       novedades: [
         ...fechas.map((fecha) => novedadDeDias(escenario, fecha)),
-        { ...suspension, motivoDeAusencia: 'suspension_igss' },
+        // Sin cobertura: el primer día de una del IGSS lo paga el patrono (SUSP-1) y no contaría como suspendido.
+        { ...suspension, motivoDeAusencia: 'suspension_sin_cobertura_igss' },
       ],
     });
     const calculada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla.id}/calcular`, {});

@@ -1,10 +1,10 @@
-import { sumarDias } from '../periodos-de-planilla.js';
 import { diasDelRango, estaEnElRango } from './calendario-de-calculo.js';
 import { diasSinGoce } from './dias-de-goce.js';
 import type { ContextoDeCalculo } from './contexto.js';
 import { diasNuevosPorFecha } from './dias-por-fecha.js';
 import { numeroDeTexto } from './dinero.js';
 import type { NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
+import { empiezaIncapacidad, novedadesConocidas } from './incapacidad.js';
 import { CERO, fraccion, mayor, menor, restar, sumaDe, sumar, type Fraccion } from './fraccion.js';
 
 /** Los días de un tramo de la condición (§3.9, paso 1; D22-8). */
@@ -33,31 +33,13 @@ const cantidadDe = (novedad: NovedadDeCalculo): Fraccion =>
 export const delTramo = (novedades: readonly NovedadDeCalculo[], tramo: TramoDeCalculo): NovedadDeCalculo[] =>
   novedades.filter((novedad) => estaEnElRango(novedad.fecha, tramo));
 
-/** ¿La suspensión del IGSS cubre el día? Una novedad abarca desde su fecha tantos días como su cantidad. */
-function suspensionCubre(novedad: NovedadDeCalculo, dia: string): boolean {
-  if (novedad.motivoDeAusencia !== 'suspension_igss') return false;
-  const abarca = Math.max(1, Math.ceil(Number(novedad.cantidad ?? 1)));
-  return novedad.fecha <= dia && dia <= sumarDias(novedad.fecha, abarca - 1);
-}
-
-/**
- * El día en que empieza una incapacidad del IGSS lo paga el patrono (Acuerdo 410): no baja los días. Es el primero de la
- * racha de `suspension_igss`, es decir, sin otra suspensión que cubra el día anterior (aunque venga de otra novedad o de
- * la planilla previa).
- */
-function esInicioDeIncapacidad(novedad: NovedadDeCalculo, todas: readonly NovedadDeCalculo[]): boolean {
-  if (novedad.motivoDeAusencia !== 'suspension_igss') return false;
-  const ayer = sumarDias(novedad.fecha, -1);
-  return !todas.some((otra) => suspensionCubre(otra, ayer));
-}
-
 function bajasDe(ausencias: readonly NovedadDeCalculo[], contexto: ContextoDeCalculo): Fraccion {
-  const { novedades, novedadesPrevias } = contexto.entrada;
-  const todas = [...novedades, ...novedadesPrevias];
+  const todas = novedadesConocidas(contexto);
   const bajan = ausencias.filter((novedad) => BAJAN_LOS_DIAS.includes(novedad.motivoDeAusencia ?? ''));
   return sumaDe(
     bajan.map((novedad) =>
-      esInicioDeIncapacidad(novedad, todas)
+      // El día en que empieza una incapacidad del IGSS lo paga el patrono (Acuerdo 410): no baja los días.
+      novedad.motivoDeAusencia === 'suspension_igss' && empiezaIncapacidad(novedad.fecha, todas)
         ? restar(cantidadDe(novedad), menor(cantidadDe(novedad), fraccion(1)))
         : cantidadDe(novedad),
     ),

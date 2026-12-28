@@ -1562,6 +1562,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **GOCE-1c** | **Hecho (2026-12-28).** Ventana de vacaciones (ficha y novedades), planilla de vacaciones en pantalla, recibo que explica la línea y constancia para firma o huella. Ver «GOCE-1c hecho» | backend y frontend | GOCE-1b | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
 | GOCE-2 | **Pendiente (después de arrancar).** Correcciones, «Ya la firmó», reporte de saldos y avisos | backend y frontend | GOCE-1c | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
 | **QA-10** | **Hecho (2026-12-28).** Los siete fallos de lo visto en el navegador: constancia y recibo sin frases cortadas, constancia versión 4, planilla que de verdad pagó, pantalla del finiquito, avisos y campos de días. Ver «QA-10 hecho» | backend y frontend | GOCE-0 | `planes-2026-12-28/QA-10.md` |
+| **SUSP-1** | **Hecho (2026-12-28).** El asueto dentro de una suspensión no se paga y se avisa; el primer día de la incapacidad del IGSS se paga solo a jornal, hora, destajo y mixto. Ver «SUSP-1 hecho» | backend | GOCE-1b | `planes-2026-12-28/ASUETO-EN-SUSPENSION.md` |
 | PL-20c-1 · PL-20c-2 · PL-20d | Planilla de Bono 14, servidor (abril) y pantalla (mayo) · aguinaldo por mitades, período en la provisión y liberación del sobrante (antes de noviembre) | varios | PL-20b | ídem |
 
 **ISR-MES (2026-12-26): cuatro restos de «Corregir el pago», con el dictamen del contador.** Decisiones:
@@ -17725,6 +17726,36 @@ anterior (`planilla.goce_ya_liquidado`), y la boleta del finiquito avisa cuando 
 
 **Pendientes.** Pantallas (crear la planilla de vacaciones, registrar el goce) y constancia; editar la fecha de pago de un
 borrador (hoy no hay edición: se descarta y se crea otra); `con_su_sueldo` contra la provisión y devolver días de «ya pagado» (GOCE-2).
+
+### SUSP-1 hecho (2026-12-28)
+
+Dictamen del abogado y decisión del representante, en `planes-2026-12-28/ASUETO-EN-SUSPENSION.md`.
+
+**Dónde está.** `dominio/calculo/incapacidad.ts` (qué cubre una suspensión y qué pasa con el asueto),
+`dominio/calculo/primer-dia.ts` (la línea y lo que acredita al séptimo), concepto de sistema
+`primer_dia_de_incapacidad`, ajuste `planilla.suspension.asueto_hasta_el_dia` y migración `0203` de Planilla.
+
+**Decisiones de programación.**
+- El asueto suspendido no se paga, no acredita al séptimo, no gasta días de un permiso ni suma a la bonificación.
+- A sueldo (también semanal) el primer día ya va en el sueldo: su asueto no se suma, sin aviso. Los días 2 y 3 se pagan
+  a sueldo semanal solo si el ajuste llega a ellos.
+- El primer día cuenta como permiso con goce para el séptimo (respeta `planilla.septimo.permiso_con_goce_acredita`) y no
+  entra en la comparación con el salario mínimo, porque no se laboró.
+- Si cae en asueto pagado aparte, lo paga la línea del asueto; si el asueto es de medio día, la otra mitad va en su línea.
+- Si cae en descanso no sale aparte: se avisa para anotarlo a mano si la semana no ganó séptimo.
+- No se paga si otra planilla ya pagó esa fecha o ya tomó la misma racha. La complementaria acredita al séptimo un primer
+  día ya tomado solo si de verdad se pagó.
+- La línea del primer día, y la del asueto pagado dentro de una suspensión, guardan su fecha: con ella las prestaciones
+  dejan de contar ese día como suspendido solo cuando se pagó en una planilla aprobada.
+- Las suspensiones se leen 45 días hacia atrás (una novedad abarca hasta 31), no 14.
+
+**Pendientes.**
+- Abogado, antes de publicar: art. 30 del Acuerdo 468, art. 8 del 410 y si el primer día aplica a maternidad (hoy se paga
+  igual que a sueldo fijo).
+- A sueldo por mes o quincena el ajuste no cambia nada: el asueto va en el sueldo y esos días se rebajan como antes.
+- Al mixto con sueldo fijo el primer día se le calcula como su asueto (promedio de la parte variable o el diario de la
+  condición); la parte fija de ese día no se suma al sueldo.
+- El caso del descanso podría resolverse solo si se decide pagarlo cuando no hay séptimo.
 
 ### ENERO-3 hecho (2026-12-28)
 
