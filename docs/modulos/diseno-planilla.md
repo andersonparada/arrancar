@@ -1565,7 +1565,8 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | GOCE-2 | **Pendiente (después de arrancar).** Correcciones, «Ya la firmó», reporte de saldos y avisos | backend y frontend | GOCE-1c | `planes-2026-12-28/GOCE-DE-VACACIONES.md` |
 | **QA-10** | **Hecho (2026-12-28).** Los siete fallos de lo visto en el navegador: constancia y recibo sin frases cortadas, constancia versión 4, planilla que de verdad pagó, pantalla del finiquito, avisos y campos de días. Ver «QA-10 hecho» | backend y frontend | GOCE-0 | `planes-2026-12-28/QA-10.md` |
 | **SUSP-1** | **Hecho (2026-12-28).** El asueto dentro de una suspensión no se paga y se avisa; el primer día de la incapacidad del IGSS se paga solo a jornal, hora, destajo y mixto. Ver «SUSP-1 hecho» | backend | GOCE-1b | `planes-2026-12-28/ASUETO-EN-SUSPENSION.md` |
-| PL-20c-1 · PL-20c-2 · PL-20d | Planilla de Bono 14, servidor (abril) y pantalla (mayo) · aguinaldo por mitades, período en la provisión y liberación del sobrante (antes de noviembre) | varios | PL-20b | ídem |
+| **PL-20c-1** | **Hecho (2026-12-28).** Planilla de Bono 14, servidor: resumen, preparar por grupo, aprobar, anular, evento y partida. Ver «PL-20c-1 hecho» | backend | PL-20b | `planes-2026-12-26/PL-20/decision.md` |
+| PL-20c-2 · PL-20d | Pantalla y boleta del Bono 14 (mayo) · aguinaldo por mitades, período en la provisión y liberación del sobrante (antes de noviembre) | varios | PL-20c-1 | ídem |
 
 **ISR-MES (2026-12-26): cuatro restos de «Corregir el pago», con el dictamen del contador.** Decisiones:
 
@@ -17937,3 +17938,52 @@ Pendientes:
 - Otros papeles que todavía recortan con «…», sin firma de por medio y sin tocar: las celdas y leyendas de los libros de compras, ventas y contabilidad; el comprobante de pago solo recorta textos de más de 250 o 300 caracteres. En Planilla, el nombre de una sola labor muy larga en «Detalle de lo trabajado».
 - Por confirmar con el abogado: el asueto y la bonificación pagados en una semana con suspensión del IGSS.
 - Sin probar en navegador ni en papel: esta corrección (la constancia se revisó como imagen del PDF).
+
+### PL-20c-1 hecho (2026-12-28)
+
+**Dónde está.** Tipo `bono_14` y `periodo_de_prestacion` en la planilla; `dominio/bono-14.ts`,
+`dominio/calculo/prestacion-anual/`, `aplicacion/prestacion-anual/`, `casos-uso/prestacion-anual/`,
+`composicion/prestacion-anual.ts`. Migraciones `0217` a `0219` de Planilla. Rutas
+`GET /planilla/prestaciones/bono_14/:periodo` (`planilla.planillas.ver`) y `POST /planilla/prestaciones/bono_14`
+(`planilla.planillas.crear`, además calcular y ver montos). Ajuste nuevo, encendido y auditado:
+`planilla.aprobacion.exigir_motivo_datos_incompletos`. Sin permisos nuevos.
+
+**Decisiones de programación** (se reutilizó la forma de la planilla de vacaciones).
+- Todas las fechas de la planilla (desde, hasta, pago y devengo) son la de pago, posterior al 30 de junio; el período
+  va aparte. Sin fecha, el último día hábil hasta el 10 de julio (o hoy, si ya pasó).
+- El grupo es el de la condición al 30 de junio. Quien terminó ese día o antes va en su finiquito y sale en `fuera`.
+- Preparar reutiliza el borrador o la calculada del grupo (le cambia la fecha); con la del período aprobada crea otra que
+  paga solo la diferencia. Volver a calcular borra los ajustes a mano. La fecha no se cambia con «cambiar fecha de pago».
+- No admite novedades. Un ajuste solo baja lo calculado; con embargo en el recibo no se ajusta.
+- De lo programado solo entra el embargo cuya orden alcanza el aguinaldo y el Bono 14, con su medida ordinaria. No se
+  descuentan préstamos ni anticipos, y el recibo no lleva línea de indemnización.
+- El recibo guarda si la persona cotiza, como su ficha; los reportes la excluyen por tipo, no por esa marca.
+- Datos incompletos (ordinario del saldo en blanco, ordinaria sin aprobar, suspensiones sin declarar): la persona entra
+  con lo comprobado y aprobar pide un solo motivo, que queda en la auditoría con la lista.
+- Al aprobar se compara, como en PL-20b, solo lo ya pagado, no lo calculado.
+- La partida carga primero la provisión y el resto va al gasto; la glosa dice «Bono 14, julio 2026 a junio 2027».
+  Lo que sobre de la provisión no se libera (PL-20d). `DatosDelPagoDeIsrEnElEvento` pasó a
+  `planilla-retenciones.contratos.ts` por el tope de líneas.
+
+**Lugares que miran el tipo de planilla.**
+- Cambiados para que no la traten como ordinaria: `resumen_para_declarar`, `cuota_minima_del_mes`,
+  `planillas_de_la_fecha`, `dias_pendientes_de_la_planilla`, `jornadas_pendientes_de_la_planilla`,
+  `novedades_de_descuentos_por_tomar`, `descuentos_cambiados_tras_calcular` (solo mira embargos); reporte «Resumen del
+  IGSS»; `consultas-de-cambios`; calcular, aprobar y anular (días, mes del IGSS, jornadas); revisión (labores sin
+  destino); novedades; datos del evento.
+- Revisados y correctos sin cambio: `historial_para_finiquito`, `prestaciones_para_finiquito`,
+  `pendientes_para_finiquito`, `pagos_ya_restados_por_otras`, `condiciones_de_otras_fechas`, las `ordinarias_*` y
+  `septimo_*`, `costo_estimado_de_labores`, `tomado_en_el_periodo_de_los_vales`, `descontado_de_los_descuentos` (lo
+  retenido cuenta en la cuota del mes), `es_cierre_de_planilla`, las funciones solo de finiquito, acumulados, ordinario
+  de la ventana, planillas que pagaron, contingencia, certificado, reportes de dinero, libro de salarios (tiene columna
+  de Bono 14), por grupo, complementaria e ISR retenido del mes. «Sueldos no deducibles» no se cambió.
+
+**Pendientes.**
+- **PL-20c-2:** pantalla y boleta. La ventana de aprobar todavía no manda `motivoDatosIncompletos` (con datos
+  incompletos la pantalla actual no puede aprobarla), ni hay textos para los avisos nuevos (traen `detalle`).
+- Una planilla de Bono 14 calculada y sin aprobar detiene el finiquito de sus personas (`recibos_sin_aprobar`): se
+  aprueba o se descarta. La pantalla debe decirlo.
+- El aviso `semanas_sin_recibo` no se programó. El resumen de un período sin cerrar estima hasta hoy.
+- Probado solo en el dominio: embargo con y sin alcance, partidas B y E, y mes del IGSS ya presentado. La semana del 9
+  de julio se probó sin tarjetas de labor de cuadrilla.
+- El aguinaldo sigue sin activarse (PL-20d); su evento saldría como `ordinaria`.

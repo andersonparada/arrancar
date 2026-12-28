@@ -8992,3 +8992,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   paga siempre), con
   aviso de riesgo, aviso en la planilla, renglón en el recibo y complementaria que completa lo justificado o anulado
   después (migraciones `0213` a `0216` de Planilla). Detalle en `docs/modulos/planes-2026-12-28/SEPTIMO-CON-FALTA.md`, «Pasos».
+- **2026-12-28 — PL-20c-1 (planilla de Bono 14, servidor).** Resumen y preparación por grupo, aprobación con un motivo si
+  hay datos incompletos, anulación y partida contra la provisión; las funciones y el reporte del IGSS no la cuentan como
+  ordinaria. Migraciones `0217` a `0219` de Planilla. Falta la pantalla y la boleta (PL-20c-2). Detalle en
+  `docs/modulos/diseno-planilla.md`, «PL-20c-1 hecho».
