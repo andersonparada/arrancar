@@ -49,7 +49,7 @@ const revisionDe = (planilla: Planilla): Promise<RevisionDeLaPlanilla | null> | 
 /** El panel «antes de aprobar» es solo de la calculada; lo de asueto o descanso también de la aprobada. */
 const partesDeLaRevision = (planilla: Planilla, revision: RevisionDeLaPlanilla | null) => ({
   revision: planilla.estado === 'calculada' ? revision : null,
-  diasEnDescanso: panelDeAsuetos(revision?.diasEnDescanso, revision?.asuetosSinPagar, revision?.conceptoParaElRecargo),
+  diasEnDescanso: panelDeAsuetos(revision),
 });
 
 /** Un finiquito y una de vacaciones no pagan días trabajados, y en una planilla cerrada ya no hay nada que repartir para ella. */

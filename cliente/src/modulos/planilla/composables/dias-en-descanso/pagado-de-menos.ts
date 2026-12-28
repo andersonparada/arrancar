@@ -1,4 +1,9 @@
-import type { AsuetoSinPagar, FechaEnDescanso } from '../../servicios/revision.api';
+import type {
+  AsuetoSinPagar,
+  FechaConRecargos,
+  FechaEnDescanso,
+  RevisionDeLaPlanilla,
+} from '../../servicios/revision.api';
 
 /** Lo que le faltó a una persona en una planilla aprobada; los montos, solo a quien ve montos. */
 export interface PagadoDeMenos {
@@ -14,16 +19,31 @@ export interface PanelDeAsuetos {
   fechas: FechaEnDescanso[];
   sinPagar: AsuetoSinPagar[];
   concepto: string | null;
+  /** Recargos que quedaron en una fecha común: impiden aprobar. */
+  recargos: FechaConRecargos[];
 }
 
 const centavos = (monto: string | undefined): number => Math.round(Number(monto ?? 0) * 100);
 
+type DeLaRevision = Pick<
+  RevisionDeLaPlanilla,
+  'diasEnDescanso' | 'recargosEnDiaComun' | 'asuetosSinPagar' | 'conceptoParaElRecargo'
+>;
+
+const SIN_REVISION = {
+  diasEnDescanso: [],
+  asuetosSinPagar: [],
+  recargosEnDiaComun: [],
+  conceptoParaElRecargo: null,
+};
+
 /** Nulo si no hay nada que mostrar. */
-export const panelDeAsuetos = (
-  fechas: FechaEnDescanso[] = [],
-  sinPagar: AsuetoSinPagar[] = [],
-  concepto: string | null = null,
-): PanelDeAsuetos | null => (fechas.length || sinPagar.length ? { fechas, sinPagar, concepto } : null);
+export function panelDeAsuetos(revision: Partial<DeLaRevision> | null = null): PanelDeAsuetos | null {
+  const datos = { ...SIN_REVISION, ...revision };
+  const { diasEnDescanso: fechas, asuetosSinPagar: sinPagar, recargosEnDiaComun: recargos } = datos;
+  if (!fechas.length && !sinPagar.length && !recargos.length) return null;
+  return { fechas, sinPagar, recargos, concepto: datos.conceptoParaElRecargo };
+}
 
 /** Una fila por persona: el asueto y el séptimo que faltan y el recargo de sus días comunes. */
 export function pagadoDeMenos({ fechas, sinPagar }: Pick<PanelDeAsuetos, 'fechas' | 'sinPagar'>): PagadoDeMenos[] {

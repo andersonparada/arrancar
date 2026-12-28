@@ -29,7 +29,7 @@ export interface ContextoDelArreglo {
 }
 
 /** Lo que el recargo copia de lo anotado como común. */
-interface LoCopiado {
+export interface LoCopiado {
   precio: string | null;
   producido: { cantidad: string; unidad: string } | null;
 }
@@ -76,9 +76,18 @@ export class ArreglosDeDiaComun {
   }
 
   /** Quita el día común: el asueto o el séptimo se pagan según sus reglas. */
-  async noTrabajo(dia: DiaComunEnDescanso, contexto: ContextoDelArreglo): Promise<void> {
+  noTrabajo(dia: DiaComunEnDescanso, contexto: ContextoDelArreglo): Promise<void> {
+    return this.anular(dia, dia.anotado, contexto);
+  }
+
+  /** Anula esas novedades de la persona, si se escribieron a mano. @throws DiaComunNoSeResuelveAsi */
+  async anular(
+    dia: Pick<DiaComunEnDescanso, 'anotado' | 'nombre'>,
+    novedades: DiaComunEnDescanso['anotado'],
+    contexto: ContextoDelArreglo,
+  ): Promise<void> {
     exigirEscritoAMano(dia);
-    await this.cambiar(dia, 'anular', { contexto, cambio: (novedad) => novedad.anular() });
+    await this.cambiar(novedades, 'anular', { contexto, cambio: (novedad) => novedad.anular() });
   }
 
   /**
@@ -88,7 +97,7 @@ export class ArreglosDeDiaComun {
    */
   async descansoOtroDia(dia: DiaComunEnDescanso, otroDia: string, contexto: ContextoDelArreglo): Promise<void> {
     await this.exigirOtroDescanso(dia, otroDia, contexto);
-    await this.cambiar(dia, 'corregir', { contexto, cambio: (novedad) => novedad.descansoEn(otroDia) });
+    await this.cambiar(dia.anotado, 'corregir', { contexto, cambio: (novedad) => novedad.descansoEn(otroDia) });
   }
 
   private async exigirOtroDescanso(dia: DiaComunEnDescanso, otroDia: string, { operador }: ContextoDelArreglo) {
@@ -104,7 +113,7 @@ export class ArreglosDeDiaComun {
   }
 
   private async cambiar(
-    { anotado }: DiaComunEnDescanso,
+    anotado: DiaComunEnDescanso['anotado'],
     accion: 'anular' | 'corregir',
     { contexto, cambio }: { contexto: ContextoDelArreglo; cambio: (novedad: Novedad) => void },
   ): Promise<void> {
@@ -120,7 +129,7 @@ export class ArreglosDeDiaComun {
   }
 
   /** Con las mismas reglas que al escribirla en «Novedades»; quien la anota queda como interviniente de la planilla. */
-  private async anotar(solicitud: SolicitudDeNovedad, { precio, producido }: LoCopiado, contexto: ContextoDelArreglo) {
+  async anotar(solicitud: SolicitudDeNovedad, { precio, producido }: LoCopiado, contexto: ContextoDelArreglo) {
     const { operador, planillaId, motivo } = contexto;
     const { novedades, intervinientes, auditoria, consultas, reloj } = this.dependencias;
     const novedad = await this.preparador.preparar(solicitud, {
@@ -141,7 +150,7 @@ export class ArreglosDeDiaComun {
 }
 
 /** @throws DiaComunNoSeResuelveAsi si lo anotado se corrige desde una jornada o desde El día. */
-function exigirEscritoAMano(dia: DiaComunEnDescanso): void {
+function exigirEscritoAMano(dia: Pick<DiaComunEnDescanso, 'anotado' | 'nombre'>): void {
   const donde = seCorrigeEn(dia);
   if (donde === null) return;
   const modulo = donde === 'jornada' ? 'la jornada de cuadrilla' : 'El día de la cuadrilla';

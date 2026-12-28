@@ -8,6 +8,7 @@ import { exigirAlcanceCompleto, exigirMontos, type DependenciasDeCalculo } from 
 import { planillaParaModificar } from './dependencias-de-planillas.js';
 import { devolverABorrador } from './devolver-a-borrador.js';
 import { planillaConDias } from './vista-de-dias-comunes.js';
+import type { VolverADiaComun } from './volver-a-dia-comun.js';
 
 export interface PersonaPorResolver {
   trabajadorId: string;
@@ -16,7 +17,10 @@ export interface PersonaPorResolver {
 }
 
 export type SolicitudDeArreglo = { fecha: string; motivo: string; personas: PersonaPorResolver[] } & (
-  { accion: 'pagar_con_recargo' } | { accion: 'no_trabajo' } | { accion: 'descanso_otro_dia'; otroDia: string }
+  | { accion: 'pagar_con_recargo' }
+  | { accion: 'no_trabajo' }
+  | { accion: 'descanso_otro_dia'; otroDia: string }
+  | { accion: 'volver_dia_comun' }
 );
 
 export interface PeticionDeArreglo {
@@ -29,6 +33,7 @@ export class ResolverDiasEnDescanso {
   constructor(
     private readonly dependencias: DependenciasDeCalculo,
     private readonly arreglos: ArreglosDeDiaComun,
+    private readonly volverADiaComun: VolverADiaComun,
   ) {}
 
   /**
@@ -44,26 +49,27 @@ export class ResolverDiasEnDescanso {
       const planilla = await planillaParaModificar(planillas, planillaId);
       planilla.exigirCalculada();
       await exigirAlcanceCompleto(aprobacion, planillaId);
+      const contexto: ContextoDelArreglo = { operador, planillaId, motivo: solicitud.motivo };
+      if (solicitud.accion === 'volver_dia_comun') return this.quitarRecargos(planilla, solicitud, contexto);
       // Antes de soltar los recibos: de sus líneas sale lo producido.
       const dias = await this.pendientesDe(planilla, solicitud);
       await devolverABorrador(this.dependencias, planilla, solicitud.motivo);
-      const contexto: ContextoDelArreglo = { operador, planillaId, motivo: solicitud.motivo };
       for (const [persona, dia] of dias) await this.arreglar(dia, { persona, solicitud, contexto });
       return { resueltas: dias.length };
     });
   }
 
-  private async pendientesDe(
-    planilla: Planilla,
-    { fecha, personas }: SolicitudDeArreglo,
-  ): Promise<[PersonaPorResolver, DiaComunEnDescanso][]> {
+  private async quitarRecargos(planilla: Planilla, solicitud: SolicitudDeArreglo, contexto: ContextoDelArreglo) {
     const conDias = planillaConDias(planilla.instantanea());
-    const todos = conDias ? await this.dependencias.diasComunes.de(conDias) : [];
-    return personas.map((persona) => {
-      const dia = todos.find((d) => d.fecha === fecha && d.trabajadorId === persona.trabajadorId);
-      if (!dia) throw new DiaComunNoPendiente();
-      return [persona, dia];
-    });
+    const recargos = elegidos(conDias ? await this.dependencias.recargos.de(conDias) : [], solicitud);
+    await devolverABorrador(this.dependencias, planilla, solicitud.motivo);
+    for (const [, recargo] of recargos) await this.volverADiaComun.ejecutar(recargo, contexto);
+    return { resueltas: recargos.length };
+  }
+
+  private async pendientesDe(planilla: Planilla, solicitud: SolicitudDeArreglo) {
+    const conDias = planillaConDias(planilla.instantanea());
+    return elegidos(conDias ? await this.dependencias.diasComunes.de(conDias) : [], solicitud);
   }
 
   private arreglar(
@@ -72,7 +78,20 @@ export class ResolverDiasEnDescanso {
   ): Promise<void> {
     const { persona, solicitud, contexto } = datos;
     if (solicitud.accion === 'pagar_con_recargo') return this.arreglos.pagarConRecargo(dia, persona.horas, contexto);
-    if (solicitud.accion === 'no_trabajo') return this.arreglos.noTrabajo(dia, contexto);
-    return this.arreglos.descansoOtroDia(dia, solicitud.otroDia, contexto);
+    if (solicitud.accion === 'descanso_otro_dia')
+      return this.arreglos.descansoOtroDia(dia, solicitud.otroDia, contexto);
+    return this.arreglos.noTrabajo(dia, contexto);
   }
+}
+
+/** Lo pendiente de cada persona elegida en la fecha. @throws DiaComunNoPendiente */
+function elegidos<T extends { fecha: string; trabajadorId: string }>(
+  pendientes: readonly T[],
+  { fecha, personas }: SolicitudDeArreglo,
+): [PersonaPorResolver, T][] {
+  return personas.map((persona) => {
+    const dia = pendientes.find((d) => d.fecha === fecha && d.trabajadorId === persona.trabajadorId);
+    if (!dia) throw new DiaComunNoPendiente();
+    return [persona, dia];
+  });
 }

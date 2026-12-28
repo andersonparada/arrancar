@@ -174,3 +174,64 @@ Pendiente: cambiar solo el nombre de un asueto ya pagado vuelve a listar a su gr
 pagar); un asueto pagado solo en un finiquito o en vacaciones no cuenta como usado. Un finiquito o una planilla de vacaciones ya calculados no piden recalcular por un asueto de la empresa que cambió. Si
 una planilla se aprueba antes de que llegue el día del asueto y este se inactiva antes de esa fecha, se puede eliminar o mover aunque ya se pagó. Si el asueto cambia
 en el mismo instante en que se calcula, aprobar no lo detecta. Falta el segundo paso: «Si se trabaja» en cada asueto (`dia_adicional`, `solo_el_dia`).
+
+## ASU-PROM, hecho (2026-12-28): los tres errores de dinero de QA-15
+
+**Promedio con que se paga un asueto a quien gana por día, hora o destajo (dictamen del contador; manda sobre las cifras que
+esperaba QA).** Promedio = todo el salario de las fechas que cuentan / número de esas fechas; cada pago entra una vez y cada
+fecha cuenta como máximo 1.
+
+| Caso de la semana | Entra en la suma | Fechas |
+|---|---|---|
+| Asueto trabajado con recargo | asueto pagado y recargo completo | 1 |
+| Asueto en día hábil sin trabajar | lo pagado | 1 (medio: 0.5) |
+| Descanso trabajado con recargo | recargo y el séptimo de esa semana | 1 más: (384 + 192 + 96) / 4 = 168 |
+| Descanso sin trabajar | nada | 0 |
+| Medio asueto trabajado | mañana, medio asueto y recargo de la tarde (224) | 1 |
+| Destajo | lo producido (en asueto o descanso, por 1.5) | fechas, no unidades |
+
+- Un asueto anterior entra por lo que se pagó de verdad; nunca uno en cero con su día en el divisor (el de valor desconocido
+  se excluye). El asueto de la empresa que cae en descanso queda fuera del promedio.
+- No cambian: el piso del mínimo, el respaldo cuando no hubo trabajo, el sueldo semanal (su diario de la condición) ni la
+  regla del séptimo. Con sueldo y algo variable, solo entra lo variable.
+- Del hallazgo del dictamen: quien solo trabajó un asueto de ley en la semana ya recibe el séptimo proporcional.
+- Semana del 7 al 13: Ana, Hugo y Beto Q160.00 (14/12 medio, Q80.00; 20/12, Q160.00); Dino Q260.00 (Q130.00 y Q260.00).
+  Totales del 1 al 15: Ana Q2,390.28; Beto Q2,390.28; Hugo Q2,322.11; Dino Q3,596.94.
+- Se revisó quién más promedia: el primer día de la incapacidad y el séptimo de vacaciones usan la misma función y quedan
+  corregidos; finiquito y vacaciones promedian por días calendario sobre los recibos y el mínimo del destajo usa solo lo
+  ordinario, así que no tienen el error.
+
+**«Se pagó de menos».** La simulación resta lo que la aprobada y sus complementarias ya pagaron (la función de la base recibe
+el grupo, porque la planilla simulada no existe). Dice lo mismo que después paga la complementaria, más el recargo. Migración
+`0228` de Planilla.
+
+**Recargo que quedó en un día común** (asueto eliminado, movido, inactivado o acortado). La planilla avisa persona y fecha, no
+se aprueba (`recargos_en_dia_comun`) y el botón lo vuelve día común: anula el recargo y restituye lo que se había anulado
+al recargar; si se anotó a mano, pasa a un día o medio día de jornal. En el asueto acortado a medio día, la mañana queda común
+y la tarde conserva el recargo. Si no se puede saber (otra fracción o destajo sin unidades previas), pide arreglarlo en
+«Novedades».
+
+Correcciones de la revisión:
+
+- A quien cobra sueldo, en el asueto acortado se conservan las horas de la tarde (horas menos media jornada), sin anotar la
+  mañana. Como no hay cómo anotársela, solo se le señala el recargo de la jornada entera o más; menos pudo ser todo de la
+  tarde.
+- Lo producido no se cambia por medio jornal: en el asueto acortado, un recargo de destajo, con lo producido o sobre
+  unidades pide anotarlo en «Novedades». Las unidades de la mañana cuentan como día común.
+
+**Leves de QA-15.** El asueto de la empresa en un día que ya es de ley o de fiesta local avisa que se paga una sola vez; la
+fiesta de fecha única ya no dice que «no se pagará» una anual que ya pasó; la complementaria sin nada lo dice con su propio
+mensaje (no se impide crearla: se crea y después se le anota lo que falta, y así lo usan los pagos a mano).
+
+Lo ya aprobado no se recalcula. Si la fórmula nueva da más que lo aprobado, una complementaria puede pagar la diferencia.
+
+Pendientes:
+
+- El abogado o el contador confirma que el asueto de la empresa en descanso queda fuera del promedio (incluirlo daría 178.29),
+  la lectura de la feria en domingo y coteja los artículos con el Diario de Centro América. Certeza del dictamen: alta en que
+  Q192.00 y Q128.00 estaban mal; media en que Q160.00 sea exacto.
+- Libro de salarios: «Días trabajados» no cuenta el asueto trabajado (solo salen sus horas extraordinarias). Sin cambio.
+- El promedio mira 14 días antes: sin la planilla anterior aprobada, un asueto más viejo se calcula con menos fechas, y en
+  destajo sin datos se excluye.
+- A quien cobra sueldo, un recargo de más de media jornada y menos de la jornada entera anotado antes de acortar el asueto no
+  se señala: no se sabe si incluyó la mañana. El recargo que venga de El día o de una cuadrilla se corrige donde se anotó.

@@ -118,7 +118,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.reubicar_saldos_iniciales(date)',
   'planilla.saldos_de_provision(uuid[],date,date,date,boolean,boolean)',
   'planilla.saldos_para_finiquito(uuid[])',
-  'planilla.septimo_y_asueto_ya_pagados(uuid,uuid[],date,date)',
+  'planilla.septimo_y_asueto_ya_pagados(uuid,uuid[],date,date,uuid)',
   'planilla.sin_ordinaria_aprobada(uuid[],date,date)',
   'planilla.tercero_con_trabajador_activo(uuid)',
   'planilla.terminar_descuentos_cubiertos(uuid)',

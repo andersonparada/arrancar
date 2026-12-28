@@ -1,13 +1,13 @@
 import { sumarDias } from '../periodos-de-planilla.js';
 import { inicioDeLaSemana } from './calendario-de-calculo.js';
 import type { ContextoDeCalculo } from './contexto.js';
-import { baseDeLaSemana, devengadoDeLaSemana, type Devengado } from './devengado.js';
+import { devengadoDeLaSemana, type Devengado } from './devengado.js';
 import { diarioDelGoceDe } from './dias-de-goce.js';
-import { diasLaboradosDeJornalero } from './dias-por-fecha.js';
 import { deCentavosEnteros } from './dinero.js';
 import type { AsuetoDeCalculo, NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
-import { aEntero, entre, esMenor, fraccion, por, type Fraccion } from './fraccion.js';
+import { aEntero, esMenor, fraccion, por, type Fraccion } from './fraccion.js';
 import { proporcionDeLaJornada } from './jornada-parcial.js';
+import { promedioDeLaSemana } from './promedio-de-la-semana.js';
 import { salarioDiario } from './tarifas.js';
 
 export interface ValorDelAsueto {
@@ -30,15 +30,18 @@ interface PedidoDeAsueto {
 }
 
 /**
- * El promedio diario de la semana anterior al asueto (CT art. 129): lo devengado por días, tareas y horas entre los días
- * laborados. Si no trabajó esa semana, el diario de su goce si estuvo de vacaciones, y si no el de la condición; sin
- * salario (destajo puro), no hay con qué promediar y el promedio es cero.
+ * El promedio diario de la semana anterior al asueto (CT art. 129): el salario de las fechas que cuentan entre esas
+ * fechas (`promedio-de-la-semana`). Si no trabajó esa semana, el diario de su goce si estuvo de vacaciones, y si no el de
+ * la condición; sin salario (destajo puro), no hay con qué promediar y el promedio es cero. El sueldo semanal usa siempre
+ * el de su condición.
  */
-function promedioDiario({ tramo, devengado, contexto }: PedidoDeAsueto, anterior: NovedadDeCalculo[], inicio: string) {
-  const laborados = diasLaboradosDeJornalero(anterior, contexto.entrada.tramos);
-  const base = baseDeLaSemana(inicio, devengado);
-  if (base > 0 && laborados.num > 0n) return entre(fraccion(base), laborados);
-  const delGoce = diarioDelUltimoGoce(inicio, contexto);
+function promedioDiario({ tramo, devengado, contexto }: PedidoDeAsueto, inicio: string) {
+  const { tipoDePago } = tramo.condicion;
+  const delTrabajo =
+    tipoDePago === 'sueldo'
+      ? null
+      : promedioDeLaSemana({ inicio, devengado, contexto, soloVariable: tieneSueldoFijo(tramo) });
+  const delGoce = delTrabajo ?? diarioDelUltimoGoce(inicio, contexto);
   return delGoce ?? salarioDiario(tramo.condicion, contexto.convencion) ?? fraccion(0);
 }
 
@@ -82,7 +85,7 @@ export function valorDelAsueto(pedido: PedidoDeAsueto): ValorDelAsueto {
   const { asueto, devengado, contexto } = pedido;
   const inicio = sumarDias(inicioDeLaSemana(asueto.fecha, contexto.entrada.fechaAncla), -7);
   const anterior = devengadoDeLaSemana(inicio, devengado.valuadas).map(({ novedad }) => novedad);
-  const promedio = promedioDiario(pedido, anterior, inicio);
+  const promedio = promedioDiario(pedido, inicio);
   const parte = asueto.medioDia ? fraccion(1, 2) : fraccion(1);
   const minimo = minimoDelAsueto(pedido);
   const bajo = minimo !== null && esMenor(promedio, minimo);

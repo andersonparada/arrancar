@@ -1,7 +1,7 @@
 import { tramoDeLaFecha } from './contexto.js';
 import { numeroDeTexto, parteDeTexto } from './dinero.js';
 import type { NovedadDeCalculo, TramoDeCalculo } from './entrada.js';
-import { CERO, entre, esMenor, fraccion, mayor, menor, restar, sumaDe, sumar, type Fraccion } from './fraccion.js';
+import { CERO, entre, esMenor, fraccion, mayor, menor, restar, sumar, type Fraccion } from './fraccion.js';
 import { horasDeLaJornada } from './tarifas.js';
 
 /** El día de una persona en una fecha (PL-DIA §4.2). */
@@ -61,12 +61,4 @@ export function diasNuevosPorFecha(
     if (esMenor(contado, cuenta)) nuevas.set(fecha, restar(cuenta, contado));
   }
   return nuevas;
-}
-
-/** Los días que cuentan de un jornalero: la suma de sus fechas. */
-export function diasLaboradosDeJornalero(
-  novedades: readonly NovedadDeCalculo[],
-  tramos: readonly TramoDeCalculo[],
-): Fraccion {
-  return sumaDe([...diasPorFecha(novedades, tramos).values()].map(({ cuenta }) => cuenta));
 }

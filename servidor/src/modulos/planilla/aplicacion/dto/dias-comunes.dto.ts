@@ -19,3 +19,9 @@ export interface FechaConDiasComunesDto {
   esAsueto: boolean;
   personas: PersonaConDiaComunDto[];
 }
+
+/** Recargos anotados en una fecha que ya no es de asueto ni de descanso: impiden aprobar. */
+export interface FechaConRecargosDto {
+  fecha: string;
+  personas: { trabajadorId: string; nombre: string; horas: string; seCorrigeEn: 'jornada' | 'dia' | null }[];
+}

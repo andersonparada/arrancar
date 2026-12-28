@@ -4,7 +4,8 @@ import { faltaDeLoPagado, horasConRecargo, loProducido } from '../../../dominio/
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import { pagaDias } from '../../../dominio/datos-de-planilla.js';
 import { seCorrigeEn, type DiaComunEnDescanso } from '../../dias-comunes-en-descanso.js';
-import type { FechaConDiasComunesDto, PersonaConDiaComunDto } from '../../dto/dias-comunes.dto.js';
+import type { FechaConDiasComunesDto, FechaConRecargosDto, PersonaConDiaComunDto } from '../../dto/dias-comunes.dto.js';
+import type { RecargoEnDiaComun } from '../../recargos-en-dia-comun.js';
 import type { PlanillaConDias } from '../../puertos/puertos-de-dias-comunes.js';
 
 const APROBADA = new Set(['aprobada', 'pagada']);
@@ -50,6 +51,18 @@ export function porFecha(
     fila.esAsueto ||= dia.esAsueto;
     fila.personas.push(personaDe(dia, conDiferencia));
     fechas.set(dia.fecha, fila);
+  }
+  return [...fechas.values()];
+}
+
+/** Los recargos que sobran, agrupados por fecha, con lo que hace falta para volverlos día común. */
+export function recargosPorFecha(recargos: readonly RecargoEnDiaComun[]): FechaConRecargosDto[] {
+  const fechas = new Map<string, FechaConRecargosDto>();
+  for (const recargo of recargos) {
+    const fila = fechas.get(recargo.fecha) ?? { fecha: recargo.fecha, personas: [] };
+    const { trabajadorId, nombre, horas } = recargo;
+    fila.personas.push({ trabajadorId, nombre, horas: deCentavos(horas), seCorrigeEn: seCorrigeEn(recargo) });
+    fechas.set(recargo.fecha, fila);
   }
   return [...fechas.values()];
 }

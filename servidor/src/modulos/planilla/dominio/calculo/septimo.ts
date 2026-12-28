@@ -47,7 +47,7 @@ export function haySemanaEntrePeriodos(contexto: ContextoDeCalculo): boolean {
  * tope del promedio por día acreditado (D22-5, P-19, PL-DESC-a): solo lo bajan las faltas y los permisos sin goce. Nada
  * si no hubo trabajo ni permiso.
  */
-function septimoDeLaSemana(
+export function septimoDeLaSemana(
   inicio: string,
   devengado: Devengado,
   contexto: ContextoDeCalculo,

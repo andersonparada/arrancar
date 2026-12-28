@@ -14,6 +14,7 @@ import { AsuetosDeEmpresaControlador } from '../http/asuetos-de-empresa.controla
 import { columnasDeAsuetosDeEmpresa } from '../http/asuetos-de-empresa.columnas.js';
 import { esquemaAsuetoDeEmpresa } from '../http/asuetos-de-empresa.esquemas-http.js';
 import { rutasAsuetosDeEmpresa } from '../http/asuetos-de-empresa.rutas.js';
+import { calendarioLaboralDePlanilla } from './cifras.js';
 import { ConsultasAsuetosDeEmpresaDrizzle } from '../infraestructura/persistencia/consultas-asuetos-de-empresa.drizzle.js';
 import { ConsultasLocalidadesParaExcel } from '../infraestructura/persistencia/consultas-localidades-para-excel.drizzle.js';
 import { RepositorioAsuetosDeEmpresaDrizzle } from '../infraestructura/persistencia/repositorio-asuetos-de-empresa.drizzle.js';
@@ -24,6 +25,7 @@ const dependenciasDeAsuetosDeEmpresa = () => ({
   repositorio: new RepositorioAsuetosDeEmpresaDrizzle(),
   consultas: new ConsultasAsuetosDeEmpresaDrizzle(),
   reloj: dependenciasCompartidas().reloj,
+  asuetosDeLey: (anio: number) => calendarioLaboralDePlanilla.asuetosDelAnio(anio),
   diasDeLaSemana: async ({ cuentaId, empresaId }: ContextoEmpresa) =>
     Number(await configuracion.lector.obtener('planilla.septimo.dias_de_la_semana', { cuentaId, empresaId })),
 });

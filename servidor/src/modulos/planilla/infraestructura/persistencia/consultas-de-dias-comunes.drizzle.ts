@@ -3,8 +3,10 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import type {
   ConsultasDeDiasComunes,
   DiaAnotado,
+  DiaComunAnulado,
   PlanillaConDias,
 } from '../../aplicacion/puertos/puertos-de-dias-comunes.js';
+import { CLASE_EN_DESCANSO } from '../../dominio/datos-de-novedad.js';
 import { CONCEPTO_EN_DESCANSO } from '../../dominio/reglas-de-novedad.js';
 
 type Fila = DiaAnotado & Record<string, unknown>;
@@ -22,24 +24,53 @@ function libresDe({ id, grupoDePagoId, desde, hasta, aprobada, finiquito }: Plan
               and n.fecha between ${desde}::date and ${hasta}::date and ${deQuien}`;
 }
 
+/** Lo vigente de esas clases que la planilla pagó o pagaría. */
+async function vigentesDe(planilla: PlanillaConDias, clases: string[]): Promise<DiaAnotado[]> {
+  const { id } = planilla;
+  const { rows } = await transaccionEnCurso().execute<Fila>(sql`
+    select n.id as "novedadId", n.trabajador_id as "trabajadorId", te.nombre_mostrar as nombre, n.fecha::text as fecha,
+           n.clase, n.cantidad::text as cantidad, n.precio::text as precio, n.producido::text as producido, n.parte_del_dia::text as "parteDelDia", n.origen,
+           n.concepto_id as "conceptoId", n.descanso_movido_a::text as "descansoMovidoA",
+           (select c.unidad from planilla.conceptos c where c.id = n.concepto_id) as unidad,
+           (select coalesce(sum(l.monto), 0)::text from planilla.lineas_de_recibo l
+              join planilla.recibos r on r.id = l.recibo_id and r.planilla_id = ${id}::uuid
+             where l.novedad_id = n.id) as pagado
+      from planilla.novedades n
+      join planilla.trabajadores t on t.id = n.trabajador_id
+      join terceros.terceros te on te.id = t.tercero_id
+     where n.estado = 'vigente' and n.clase in ${clases}
+       and (n.planilla_id = ${id}::uuid or (${libresDe(planilla)}))`);
+  return rows;
+}
+
 /** Bajo la seguridad por empresa, localidad y grupo (RLS): quien aprueba o resuelve ve toda la planilla. */
 export class ConsultasDeDiasComunesDrizzle implements ConsultasDeDiasComunes {
-  async anotados(planilla: PlanillaConDias): Promise<DiaAnotado[]> {
-    const { id } = planilla;
-    const { rows } = await transaccionEnCurso().execute<Fila>(sql`
-      select n.id as "novedadId", n.trabajador_id as "trabajadorId", te.nombre_mostrar as nombre, n.fecha::text as fecha,
-             n.clase, n.cantidad::text as cantidad, n.parte_del_dia::text as "parteDelDia", n.origen,
-             n.concepto_id as "conceptoId", n.descanso_movido_a::text as "descansoMovidoA",
-             (select c.unidad from planilla.conceptos c where c.id = n.concepto_id) as unidad,
-             (select coalesce(sum(l.monto), 0)::text from planilla.lineas_de_recibo l
-                join planilla.recibos r on r.id = l.recibo_id and r.planilla_id = ${id}::uuid
-               where l.novedad_id = n.id) as pagado
+  anotados(planilla: PlanillaConDias): Promise<DiaAnotado[]> {
+    return vigentesDe(planilla, ['dias', 'unidades']);
+  }
+
+  recargos(planilla: PlanillaConDias): Promise<DiaAnotado[]> {
+    return vigentesDe(planilla, [CLASE_EN_DESCANSO]);
+  }
+
+  /** La anulación y el recargo son de la misma operación: la hora de una y otra casi coinciden. */
+  async anuladosPorElRecargo(trabajadorId: string, fecha: string): Promise<DiaComunAnulado[]> {
+    const { rows } = await transaccionEnCurso().execute<DiaComunAnulado & Record<string, unknown>>(sql`
+      select n.clase, n.concepto_id as "conceptoId", n.cantidad::text as cantidad, n.precio::text as precio
         from planilla.novedades n
-        join planilla.trabajadores t on t.id = n.trabajador_id
-        join terceros.terceros te on te.id = t.tercero_id
-       where n.estado = 'vigente' and n.clase in ('dias', 'unidades')
-         and (n.planilla_id = ${id}::uuid or (${libresDe(planilla)}))`);
+       where n.trabajador_id = ${trabajadorId}::uuid and n.fecha = ${fecha}::date and n.estado = 'anulada'
+         and n.origen = 'manual' and n.clase in ('dias', 'unidades')
+         and exists (select 1 from planilla.novedades r
+                      where r.trabajador_id = n.trabajador_id and r.fecha = n.fecha and r.estado = 'vigente'
+                        and r.clase = ${CLASE_EN_DESCANSO}
+                        and n.actualizado_en between r.creado_en - interval '5 minutes' and r.creado_en + interval '1 minute')`);
     return rows;
+  }
+
+  async conceptoDeJornal(): Promise<string> {
+    const { rows } = await transaccionEnCurso().execute<{ id: string }>(sql`
+      select id from planilla.conceptos where clave_de_sistema = 'jornal'`);
+    return rows[0]!.id;
   }
 
   async trabajoEn(trabajadorId: string, fecha: string): Promise<boolean> {

@@ -8,7 +8,7 @@ import {
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { LocalidadInactiva } from '../../../dominio/errores.js';
 import { AsuetoDeEmpresaInvalido, AsuetoDeEmpresaUsado } from '../../../dominio/asueto-de-empresa.js';
-import { AVISO_DE_ASUETO_EN_DESCANSO } from './aviso-de-descanso.js';
+import { AVISO_DE_ASUETO_EN_DESCANSO, avisoDeYaConcedido } from './aviso-de-descanso.js';
 import { AsuetosDeEmpresaEnMemoria } from '../../../pruebas/dobles-de-asuetos-de-empresa.js';
 import type { SolicitudDeAsuetoDeEmpresa } from '../../dto/asueto-de-empresa.dto.js';
 import { ActualizarAsuetoDeEmpresa } from './actualizar-asueto-de-empresa.js';
@@ -52,6 +52,9 @@ function casosDeUso() {
     auditoria,
     reloj: { hoy: async () => '2026-06-30' },
     diasDeLaSemana: async () => 6,
+    asuetosDeLey: async (anio: number) => [
+      { fecha: `${anio}-12-25`, nombre: 'Navidad', medioDia: false, aplicaA: 'todos' as const, origen: 'ley' as const },
+    ],
   };
   return {
     listar: new ListarAsuetosDeEmpresa(dependencias),
@@ -236,5 +239,21 @@ describe('asuetos de la empresa', () => {
 
     expect(registros.inactivoDesde(usado.id)).toBe('2026-06-30');
     expect(registros.inactivoDesde(sinUsar.id)).toBeNull();
+  });
+});
+
+describe('el asueto en un día que ya lo es (QA-15)', () => {
+  it('se guarda y avisa que se paga una sola vez', async () => {
+    const navidad = await casos.crear.ejecutar(operador, solicitud({ mes: 12, dia: 25 }));
+
+    expect(navidad.avisos).toContain(avisoDeYaConcedido('asueto de ley («Navidad»)'));
+  });
+
+  it('también con la fiesta de la localidad', async () => {
+    registros.fiestas.set('2026-12-08', 'Feria patronal');
+
+    const feria = await casos.crear.ejecutar(operador, solicitud({ mes: 12, dia: 8 }));
+
+    expect(feria.avisos).toContain(avisoDeYaConcedido('la fiesta de la localidad («Feria patronal»)'));
   });
 });

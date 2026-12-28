@@ -158,10 +158,11 @@ describe('cambio de grupo de pago a media semana (PL-DESC-a)', () => {
     const delRango = (desde: string, hasta: string) =>
       comoPropietario(
         `with contexto as materialized (
-           select set_config('app.empresa_id', empresa_id::text, true), id, empresa_id from planilla.planillas
+           select set_config('app.empresa_id', empresa_id::text, true), id, empresa_id, grupo_de_pago_id
+             from planilla.planillas
             where tipo = 'complementaria' and desde = '2026-03-02')
          select f.* from contexto c, planilla.septimo_y_asueto_ya_pagados(
-           c.id, array(select id from planilla.trabajadores where empresa_id = c.empresa_id), $1, $2) f`,
+           c.id, array(select id from planilla.trabajadores where empresa_id = c.empresa_id), $1, $2, c.grupo_de_pago_id) f`,
         [desde, hasta],
       );
 

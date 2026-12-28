@@ -1,5 +1,10 @@
 import { MOTIVO_DEL_RECARGO } from '../dias-pendientes/edicion-de-atencion';
-import type { ArregloDeDiasEnDescanso, FechaEnDescanso, PersonaEnDescanso } from '../../servicios/revision.api';
+import type {
+  ArregloDeDiasEnDescanso,
+  FechaConRecargos,
+  FechaEnDescanso,
+  PersonaEnDescanso,
+} from '../../servicios/revision.api';
 
 export type AccionEnDescanso = ArregloDeDiasEnDescanso['accion'];
 
@@ -50,6 +55,17 @@ export function arregloDe(
     ...(accion === 'descanso_otro_dia' && { otroDia: edicion.otroDia }),
   };
 }
+
+/** Quienes se pueden volver día común desde la planilla. */
+export const seVuelvenComunes = ({ personas }: FechaConRecargos) =>
+  personas.filter(({ seCorrigeEn }) => seCorrigeEn === null);
+
+export const arregloDeDiaComun = (fecha: FechaConRecargos): ArregloDeDiasEnDescanso => ({
+  accion: 'volver_dia_comun',
+  fecha: fecha.fecha,
+  motivo: 'La fecha ya no es de asueto ni de descanso.',
+  personas: seVuelvenComunes(fecha).map(({ trabajadorId }) => ({ trabajadorId, horas: null })),
+});
 
 export const botonDeRecargo = (cuantas: number): string =>
   `Pagar con recargo a ${cuantas === 1 ? '1 persona' : `las ${cuantas}`}`;

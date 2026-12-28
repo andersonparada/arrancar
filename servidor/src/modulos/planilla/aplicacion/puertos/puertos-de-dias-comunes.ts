@@ -29,10 +29,28 @@ export interface DiaAnotado {
   descansoMovidoA: string | null;
   /** La suma de sus líneas en los recibos de la planilla; '0' si no tiene. */
   pagado: string;
+  /** El precio copiado al anotarlo. */
+  precio?: string | null;
+  /** En las horas con recargo de un destajo, lo producido. */
+  producido?: string | null;
+}
+
+/** El día común que se anuló para anotar el recargo que hoy sobra. */
+export interface DiaComunAnulado {
+  clase: ClaseDeNovedad;
+  conceptoId: string;
+  cantidad: string;
+  precio: string | null;
 }
 
 export interface ConsultasDeDiasComunes {
   anotados(planilla: PlanillaConDias): Promise<DiaAnotado[]>;
+  /** Las horas con recargo vigentes de la planilla y las que ella pagaría. */
+  recargos(planilla: PlanillaConDias): Promise<DiaAnotado[]>;
+  /** Lo común de esa persona y fecha anulado al anotar el recargo que sigue vigente. */
+  anuladosPorElRecargo(trabajadorId: string, fecha: string): Promise<DiaComunAnulado[]>;
+  /** El concepto de sistema «Jornal». */
+  conceptoDeJornal(): Promise<string>;
   /** ¿La persona tiene algo trabajado anotado ese día (novedades, El día o una jornada de cuadrilla)? */
   trabajoEn(trabajadorId: string, fecha: string): Promise<boolean>;
   /** El concepto de sistema «Trabajo en descanso o asueto». */
@@ -45,6 +63,8 @@ export interface DetalleDelDescanso {
   /** Centésimas de las horas de su jornada. */
   jornada: number;
   fechaAncla: string;
+  /** Cobra sueldo: la mañana de un medio asueto va dentro de él y no se puede anotar. */
+  conSueldo: boolean;
 }
 
 export interface DescansosDeLasPersonas {

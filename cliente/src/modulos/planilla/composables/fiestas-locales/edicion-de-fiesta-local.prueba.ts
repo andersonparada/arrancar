@@ -84,7 +84,17 @@ describe('aviso de la fecha única que reemplaza la feria', () => {
   const nueva = { ...edicionDe(), localidadId: 'l-1', repeticion: 'unica' as const, fecha: '2026-12-11' };
 
   it('dice qué fiesta anual deja de pagarse ese año', () => {
-    expect(avisoDeReemplazo(nueva, [feria])).toContain('«Feria patronal» (8 de diciembre)');
+    const aviso = avisoDeReemplazo(nueva, [feria], '2026-11-01');
+
+    expect(aviso).toContain('«Feria patronal» (8 de diciembre)');
+    expect(aviso).toContain('ese año no se pagará');
+  });
+
+  it('si la fiesta anual ya pasó, no dice que lo pagado se pierde', () => {
+    const aviso = avisoDeReemplazo(nueva, [feria], '2026-12-28');
+
+    expect(aviso).toContain('lo que una planilla aprobada ya pagó por ella no cambia');
+    expect(aviso).not.toContain('ese año no se pagará');
   });
 
   it('no avisa en otra localidad, en la misma fecha, con la feria inactiva ni en una anual', () => {
