@@ -1,3 +1,4 @@
+import type { RelacionEnCadena } from '../../dominio/calculo/finiquito/tipos.js';
 import type { CondicionDeSalario } from '../../aplicacion/puertos/puertos-de-finiquito.js';
 import type {
   LectorDeRelacionDeLaPersona,
@@ -26,7 +27,7 @@ export class LectorDeRelacionDeLaPersonaDrizzle implements LectorDeRelacionDeLaP
       ...salarioDe(ultima),
       condiciones: relacion.condiciones,
       condicionesDeLaCadena: condicionesDeLaCadena([relacion], todas).get(relacion.id) ?? [],
-      cadena: relacionesEnCadena([relacion], todas).get(relacion.id) ?? [],
+      cadena: cadenaConLoPagado(relacion, todas, datos),
     };
   }
 }
@@ -41,12 +42,45 @@ const salarioDe = (condicion: CondicionDeSalario | undefined) => ({
 const vigenteEn = ({ fechaDeInicio, fechaDeFin }: RelacionDeLaCadena, desde: string, hasta: string): boolean =>
   fechaDeInicio <= hasta && (fechaDeFin ?? '9999-12-31') >= desde;
 
-/** De las relaciones de la persona que tocan el período, la que corresponde a ese pago (`RelacionBuscada`). */
+const porInicio = (a: RelacionDeLaCadena, b: RelacionDeLaCadena): number =>
+  a.fechaDeInicio.localeCompare(b.fechaDeInicio);
+
+/** Las que empezaron cuando el período ya había cerrado: lo que paguen de él es de una relación anterior. */
+const posterioresAlPeriodo = (relaciones: RelacionDeLaCadena[], hasta: string): RelacionDeLaCadena[] =>
+  relaciones.filter(({ fechaDeInicio }) => fechaDeInicio > hasta).sort(porInicio);
+
+/**
+ * La relación con que se mide lo que corresponde (`RelacionBuscada`): la del recibo si toca el período; si no, la vigente
+ * en la fecha del pago o la más reciente de las que lo tocan. Si ninguna lo toca, la del recibo o la posterior más
+ * reciente, solo para ver lo ya pagado.
+ */
 function laQueCubre(relaciones: RelacionDeLaCadena[], buscada: RelacionBuscada): RelacionDeLaCadena | undefined {
   const { desde, hasta, fechaDelPago, relacionId } = buscada;
-  const delPeriodo = relaciones
-    .filter((relacion) => vigenteEn(relacion, desde, hasta))
-    .sort((a, b) => a.fechaDeInicio.localeCompare(b.fechaDeInicio));
-  if (relacionId !== undefined) return delPeriodo.find(({ id }) => id === relacionId);
-  return delPeriodo.findLast((relacion) => vigenteEn(relacion, fechaDelPago, fechaDelPago)) ?? delPeriodo.at(-1);
+  const delPeriodo = relaciones.filter((relacion) => vigenteEn(relacion, desde, hasta)).sort(porInicio);
+  const delRecibo = ({ id }: RelacionDeLaCadena): boolean => id === relacionId;
+  return (
+    delPeriodo.find(delRecibo) ??
+    delPeriodo.findLast((relacion) => vigenteEn(relacion, fechaDelPago, fechaDelPago)) ??
+    delPeriodo.at(-1) ??
+    relaciones.find(delRecibo) ??
+    posterioresAlPeriodo(relaciones, hasta).at(-1)
+  );
+}
+
+/**
+ * La cadena de antigüedad de la relación elegida más las otras cuyos pagos del período también restan: la del recibo y
+ * las posteriores al período, aunque no hayan conservado la antigüedad.
+ */
+function cadenaConLoPagado(
+  elegida: RelacionDeLaCadena,
+  todas: RelacionDeLaCadena[],
+  { hasta, relacionId }: RelacionBuscada,
+): RelacionEnCadena[] {
+  const cadena = relacionesEnCadena([elegida], todas).get(elegida.id) ?? [];
+  const yaEstan = new Set(cadena.map((otra) => otra.relacionId));
+  const posteriores = new Set(posterioresAlPeriodo(todas, hasta).map(({ id }) => id));
+  const aparte = todas
+    .filter(({ id }) => !yaEstan.has(id) && (id === relacionId || posteriores.has(id)))
+    .map((otra) => ({ relacionId: otra.id, desde: otra.fechaDeInicio, hasta: otra.fechaDeFin }));
+  return [...cadena, ...aparte];
 }

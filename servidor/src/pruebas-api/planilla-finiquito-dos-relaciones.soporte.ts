@@ -45,18 +45,22 @@ export async function ordinaria(contabilidad: ContabilidadDePlanilla, n: number)
   return planilla.id;
 }
 
-/** La persona vuelve a entrar el lunes 9 de marzo sin conservar antigüedad. */
-export async function reingresar({ cuenta, escenario }: ContabilidadDePlanilla): Promise<void> {
+/** La persona vuelve a entrar: sin más, el lunes 9 de marzo y sin conservar antigüedad. */
+export async function reingresar(
+  { cuenta, escenario }: ContabilidadDePlanilla,
+  fechas: { desde?: string; antiguedadDesde?: string } = {},
+): Promise<void> {
+  const { desde = '2026-03-09', antiguedadDesde = desde } = fechas;
   const alta = altaDeTrabajador(escenario);
   const respuesta = await cuenta.propietario.post(`/api/planilla/trabajadores/${escenario.trabajadorId}/relaciones`, {
     relacion: {
       ...alta.relacion,
-      fechaDeInicio: '2026-03-09',
+      fechaDeInicio: desde,
       fechaDeFinEstimada: '2026-12-15',
-      antiguedadDesde: '2026-03-09',
+      antiguedadDesde,
       motivoDeLaAntiguedad: 'Contrato de temporada nuevo, sin continuidad',
     },
-    condicion: { ...alta.condicion, vigenteDesde: '2026-03-09' },
+    condicion: { ...alta.condicion, vigenteDesde: desde },
   });
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
 }

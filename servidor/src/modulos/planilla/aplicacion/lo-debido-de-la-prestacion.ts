@@ -5,10 +5,15 @@ import { finDelPeriodoDeLaPrestacion } from '../dominio/calculo/finiquito/fechas
 import { ParametroSinVigencia } from '../dominio/errores.js';
 import type { EntradaDeFiniquito, ReciboHistorico } from '../dominio/calculo/finiquito/tipos.js';
 import type { PrestacionAnual } from '../dominio/periodo-de-prestacion.js';
+import { historialDeLaCadena } from './historial-de-la-cadena.js';
 import { entradaDeFiniquito, leerCifrasDeFiniquito, type RelacionParaElArmador } from './armador-de-finiquito.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
 import type { LectorDeHistorialDeFiniquito, PoliticasDeFiniquito } from './puertos/puertos-de-finiquito.js';
-import type { LectorDeRelacionDeLaPersona, PoliticaDePrestaciones } from './puertos/puertos-de-pagos-de-prestacion.js';
+import type {
+  LectorDeRelacionDeLaPersona,
+  PoliticaDePrestaciones,
+  RelacionParaLoDebido,
+} from './puertos/puertos-de-pagos-de-prestacion.js';
 
 export interface DependenciasDeLoDebido {
   relaciones: LectorDeRelacionDeLaPersona;
@@ -63,6 +68,7 @@ export class LoDebidoDeLaPrestacion {
     const finDelPeriodo = finDelPeriodoDeLaPrestacion(pedido.periodo);
     const relacion = await this.relacionDe(pedido, finDelPeriodo);
     if (relacion === null) return null;
+    if (relacion.antiguedadDesde > finDelPeriodo) return this.soloLoPagado(relacion, { ...pedido, finDelPeriodo });
     const corte = corteDeLoDebido({
       fechaDelPago: pedido.fechaDelPago,
       finDelPeriodo,
@@ -81,6 +87,22 @@ export class LoDebidoDeLaPrestacion {
 
   private relacionDe({ trabajadorId, periodo, fechaDelPago, relacionId }: PedidoDeLoDebido, hasta: string) {
     return this.dependencias.relaciones.queCubre({ trabajadorId, desde: periodo, hasta, fechaDelPago, relacionId });
+  }
+
+  /**
+   * La relación empezó después del período y ninguna otra lo toca: no hay qué calcular (ni cifras que leer), pero lo ya
+   * pagado de él se sigue viendo.
+   */
+  private async soloLoPagado(
+    relacion: RelacionParaLoDebido,
+    pedido: PedidoDeLoDebido & { finDelPeriodo: string },
+  ): Promise<LoDebidoDeUnPeriodo> {
+    const { trabajadorId, planillaId, prestacion, periodo, finDelPeriodo } = pedido;
+    const historial = (await this.dependencias.historial.historial(planillaId, [trabajadorId])).get(trabajadorId);
+    const yaPagado = historialDeLaCadena(historial ?? SIN_HISTORIAL, relacion)
+      .pagos.filter((pago) => pago.prestacion === prestacion && pago.periodo === periodo)
+      .reduce((suma, { monto }) => suma + monto, 0);
+    return { corresponde: null, yaPagado, abierto: false, finDelPeriodo };
   }
 
   private async entrada(

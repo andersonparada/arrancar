@@ -130,6 +130,24 @@ describe('LoDebidoDeLaPrestacion', () => {
     expect(await pedir(vacio)).toMatchObject({ corresponde: null, yaPagado: 0 });
   });
 
+  it('con una relación posterior al período no se leen cifras y lo ya pagado se sigue viendo', async () => {
+    const relacion = { ...RELACION, antiguedadDesde: '2026-01-05' };
+    const pago = { prestacion: 'aguinaldo' as const, periodo: PERIODO, monto: 50_000, hasta: '2026-01-11' };
+    const conPago = calculador({
+      relacion,
+      cifras: {
+        parametro: async () => {
+          throw new ParametroSinVigencia('aguinaldo_pct', '2025-11-30');
+        },
+      },
+      historial: {
+        historial: async () => new Map([[TRABAJADOR, { recibos: [], pagos: [pago], goces: [], provisiones: [] }]]),
+      },
+    });
+
+    expect(await pedir(conPago)).toMatchObject({ corresponde: null, yaPagado: 50_000 });
+  });
+
   it('un período que el saldo inicial cerró sin nada pendiente corresponde Q0, que sí es un dato', async () => {
     const debido = await pedirElAnterior(calculador());
 
