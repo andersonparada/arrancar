@@ -48,6 +48,8 @@ describe('a quien fue recontratado', () => {
     );
     expect(reingreso.estado, JSON.stringify(reingreso.cuerpo)).toBe(200);
     await autorizarDevolver(base, '40.00');
+    // Sin finiquito que lo lleve, lo único que separa los dos casos es si hoy trabaja aquí.
+    await base.configurar('planilla.finiquito.habilitado', false);
     await comoPropietario(`delete from core.cuenta_modulos where cuenta_id = $1 and modulo_clave = 'bancos'`, [
       base.cuenta.cuentaId,
     ]);
