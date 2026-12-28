@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { detalleDeRebajas } from './detalle-de-rebajas';
 import {
   agregarAlCarrito,
@@ -11,7 +11,7 @@ import {
   type ProductoParaAgregar,
 } from './edicion-de-venta';
 import { lineasPedidas } from './lineas-pedidas';
-import { avisoDeRebaja, precioDistinto, textoDelPrecio } from './precio-escrito';
+import { avisoDeRebaja, porUnidad, precioDistinto, seleccionarTodo, textoDelPrecio } from './precio-escrito';
 
 const maiz = { id: 'm', nombre: 'Maíz', precioEnCentavos: 10_000 };
 
@@ -58,5 +58,15 @@ describe('el precio escrito en el carrito', () => {
   it('un combo o un menú del día no cambian de precio', () => {
     expect(precioDistinto(conPrecio('90', { ...maiz, esCombo: true })[0]!)).toBeNull();
     expect(precioDistinto(conPrecio('90', { ...maiz, menuId: 'x' })[0]!)).toBeNull();
+  });
+
+  it('al entrar en la casilla selecciona lo propuesto, para escribir encima', () => {
+    const select = vi.fn();
+    seleccionarTodo({ target: { select } } as unknown as Event);
+    expect(select).toHaveBeenCalled();
+  });
+
+  it('la unidad se lee entera cuando su abreviatura no dice nada', () => {
+    expect([porUnidad('qq'), porUnidad('u'), porUnidad(undefined)]).toEqual(['por qq', 'por unidad', 'por unidad']);
   });
 });

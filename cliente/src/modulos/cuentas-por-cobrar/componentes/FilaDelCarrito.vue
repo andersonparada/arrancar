@@ -7,7 +7,7 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { descuentoDeLinea, lineaPorRevisar, totalDeLinea, type LineaDelCarrito } from '../composables/edicion-de-venta';
 import type { CambioDeLotes } from '../composables/lotes-de-la-linea';
 import { LOTES_AL_ENTREGAR, type DetalleDeLinea } from '../composables/lotes-en-pantalla';
-import { precioDistinto } from '../composables/precio-escrito';
+import { precioDistinto, seleccionarTodo } from '../composables/precio-escrito';
 import PrecioDeLaFila from './PrecioDeLaFila.vue';
 import LotesDeLaParte from './lotes/LotesDeLaParte.vue';
 
@@ -41,7 +41,7 @@ const botonDeCantidad =
         v-if="!lineaPorRevisar(linea) && descuentoDeLinea(linea) > 0"
         class="font-medium text-campo-800 dark:text-campo-300"
       >
-        · descuento {{ enMonto(descuentoDeLinea(linea)) }}
+        Descuento {{ enMonto(descuentoDeLinea(linea)) }}
       </span>
     </div>
     <div class="flex flex-wrap items-center gap-2">
@@ -58,6 +58,7 @@ const botonDeCantidad =
         :etiqueta="`Cantidad de ${linea.nombre}`"
         :revisar="errorDeCantidad"
         class="h-11 w-20 rounded-lg border-0 bg-white text-center text-base tabular-nums ring-1 ring-tierra-200 focus:ring-2 focus:ring-campo-500 dark:bg-tierra-800 dark:ring-tierra-700"
+        @focus="seleccionarTodo"
         @cambiar="$emit('cantidad', $event)"
       />
       <button

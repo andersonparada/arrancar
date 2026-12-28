@@ -50,7 +50,8 @@ const detalle = (lineas: readonly LineaEscrita[]): SeccionDeReporte => ({
     numero: l.numero,
     cliente: p.cliente,
     producto: l.producto,
-    cantidad: l.cantidad,
+    // Llega como `numeric(14,4)`: «2.5000» se lee «2.5», y «1.0000», «1».
+    cantidad: String(Number(l.cantidad)),
     precioNormal: deCentavos(p.precioNormalCentavos),
     precioEscrito: deCentavos(p.precioCentavos),
     diferencia: deCentavos(p.diferenciaCentavos),
