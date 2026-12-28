@@ -35,6 +35,8 @@ decisiones e investigación con Opus).
   GAN-C-r (`gan-camadas-r.js`, `t_gancr`), INST-11 (aprobado, sin unir) e INST-12n. Restos en `planes-2026-12-28/restos/`.
 - **La finca de su papá empieza de cero** (dueño, 28-12-2026): hoy no tiene empleados ni nomenclatura contable. Ya no aplican las preguntas sobre gente
   contratada (vacaciones en curso, aguinaldo 2026, embargos, saldos de prestaciones). Tiene NIT y factura en el portal de la SAT; arrendamientos solo con recibo; maíz casi cosechado; 9 novillas, 3 cerdas de cría y un cerdo castrado: las cerdas están preñadas, pero quizá deje los cerdos (**no agregar más de cerdos por él**); da en alquiler tierra propia con limón y toma tierra ajena; tabaco, este año no; régimen general, sin confirmar. **Decidido** en `planes-2026-12-28/EMPEZAR-DE-CERO.md`: inicio el 1 de febrero de 2027 (1 de marzo si falta contador o RTU); BONI-1 ya no frena a esta finca. En marcha PLANTILLA-FINCA-2 (`plantilla-finca-2.js`, `t_plfin`). ISR-RENTA, solo si el contador confirma simplificado y renta de capital.
+- **Posible segundo cliente** (dueño, 28-12-2026): un tabacalero a quien la empresa compradora le da insumos y efectivo y le cobra intereses sobre todo.
+  Estudio en marcha: `siembra-financiada.js`.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
 - **Primer cliente (finca):** 28 de 33 trabajos publicados; se sumaron BONI-1, INST-11 e INST-12n, en marcha; los otros 2 dependen del dueño (servidor en la nube y celular real).
