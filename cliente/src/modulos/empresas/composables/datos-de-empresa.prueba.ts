@@ -4,6 +4,7 @@ import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import {
   avisoDeErrorEnSecciones,
   avisoDeFechaDeInicio,
+  avisoDeInicioPorLlegar,
   errorConCampoDeFecha,
   RECORDATORIO_DE_CUADRE,
   camposGuardados,
@@ -90,6 +91,23 @@ describe('aviso de la fecha de inicio', () => {
   it('avisa también el 31 y con el día 2 (no solo el 15)', () => {
     expect(avisoDeFechaDeInicio('2026-01-31')).not.toBeNull();
     expect(avisoDeFechaDeInicio('2026-03-02')).not.toBeNull();
+  });
+});
+
+describe('aviso de la fecha de inicio que todavía no llega', () => {
+  const HOY = new Date(2026, 11, 27);
+
+  it('dice qué adelantar y desde cuándo se registra, con la fecha escrita', () => {
+    expect(avisoDeInicioPorLlegar('2027-01-01', true, HOY)).toBe(
+      'Esta fecha todavía no llega. Mientras tanto, prepare catálogos, trabajadores y saldos iniciales; las ventas, compras, pagos y planillas se registran desde el 1 de enero de 2027.',
+    );
+  });
+
+  it('no avisa de hoy ni del pasado, y sin Planilla no habla de ella', () => {
+    expect(avisoDeInicioPorLlegar('2026-12-27', true, HOY)).toBeNull();
+    expect(avisoDeInicioPorLlegar('2026-01-01', true, HOY)).toBeNull();
+    expect(avisoDeInicioPorLlegar('', true, HOY)).toBeNull();
+    expect(avisoDeInicioPorLlegar('2027-01-01', false, HOY)).not.toMatch(/planillas|trabajadores/);
   });
 });
 

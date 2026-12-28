@@ -55,8 +55,8 @@ export interface EdicionDeLote {
   gdpMeta: string | number;
   fechaObjetivo: string;
   observaciones: string;
-  /** Solo cuentan en las especies que admiten cabezas. */
-  manejo: ManejoDeLote;
+  /** Solo cuentan en las especies que admiten cabezas; `null` mientras no se elige (no se propone ninguno). */
+  manejo: ManejoDeLote | null;
   propiedad: Propiedad;
   propietarioId: string | null;
   propietario: string;
@@ -69,7 +69,7 @@ export interface EdicionDeLote {
 }
 
 const MANEJO_INICIAL = {
-  manejo: 'por_animal' as ManejoDeLote,
+  manejo: null as ManejoDeLote | null,
   propiedad: 'propio' as Propiedad,
   propietarioId: null,
   propietario: '',
@@ -78,7 +78,7 @@ const MANEJO_INICIAL = {
 };
 
 const manejoParaEditar = (lote: FichaDeLote) => ({
-  manejo: lote.manejo ?? MANEJO_INICIAL.manejo,
+  manejo: lote.manejo ?? ('por_animal' as const),
   propiedad: lote.propiedad ?? MANEJO_INICIAL.propiedad,
   propietarioId: lote.propietarioId ?? null,
   propietario: textoDeEdicion(lote.propietario ?? null),
@@ -86,10 +86,17 @@ const manejoParaEditar = (lote: FichaDeLote) => ({
   lineaGenetica: textoDeEdicion(lote.lineaGenetica ?? null),
 });
 
+/** En ovejas, cabras y cerdos el manejo se elige: no se cambia después, así que no se propone ninguno. */
+export function problemasDeManejo({ especie, manejo }: EdicionDeLote): Record<string, string> {
+  const falta = especieConCabezas(especie) && especie !== 'ave' && !manejo;
+  return falta ? { manejo: 'Elija cómo se lleva el lote.' } : {};
+}
+
 /** Lo que viaja del manejo: nada en las especies que solo se llevan por animal; las aves, siempre por cabezas. */
 function datosDeManejo(edicion: EdicionDeLote): Partial<DatosDeManejo> {
   if (!especieConCabezas(edicion.especie)) return {};
-  const manejo = edicion.especie === 'ave' ? 'por_cabezas' : edicion.manejo;
+  // Sin elegir no se llega a mandar: lo detiene «problemasDeManejo».
+  const manejo = edicion.especie === 'ave' ? 'por_cabezas' : edicion.manejo!;
   const lineaGenetica = textoONulo(edicion.lineaGenetica);
   if (manejo === 'por_animal') return { manejo, lineaGenetica };
   const ajeno = edicion.propiedad !== 'propio';

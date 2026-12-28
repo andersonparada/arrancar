@@ -53,8 +53,10 @@ export const VENTANAS_CORE = {
   sinPermiso: { titulo: 'Sin acceso' },
   cambiarContrasena: {
     titulo: 'Cambie su contraseña',
-    descripcion: 'Le pusieron una contraseña temporal. Antes de continuar, elija una que solo usted conozca.',
-    descripcionDeCuentaNueva: 'Le abrieron una cuenta nueva. Antes de trabajar en ella, cambie su contraseña.',
+    descripcion:
+      'Le pusieron una contraseña temporal. Antes de continuar, elija una que solo usted conozca. Al cambiarla, entre otra vez con su mismo usuario y la contraseña nueva.',
+    descripcionDeCuentaNueva:
+      'Le abrieron una cuenta nueva. Antes de trabajar en ella, cambie su contraseña. Al cambiarla, entre otra vez con su mismo usuario y la contraseña nueva.',
   },
   usuarios: {
     titulo: 'Usuarios',

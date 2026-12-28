@@ -70,6 +70,13 @@ export function formatearMes(valor: string | null | undefined): string {
   return partes && nombre ? `${nombre} ${partes[1]}` : '—';
 }
 
+/** Una fecha `AAAA-MM-DD` con el mes en letras («1 de enero de 2027»); lo que no es fecha, una raya. */
+export function formatearFechaEscrita(valor: string | null | undefined): string {
+  const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor ?? '');
+  const nombre = MESES[Number(partes?.[2]) - 1];
+  return partes && nombre ? `${Number(partes[3])} de ${nombre} de ${partes[1]}` : '—';
+}
+
 const SIN_VALOR = '—';
 
 /** Un texto o número tal cual; si falta, una raya. */

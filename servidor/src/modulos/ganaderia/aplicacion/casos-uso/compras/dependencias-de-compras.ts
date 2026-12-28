@@ -7,7 +7,7 @@ import type { ConsultasCompras, DocumentosDeRespaldo } from '../../puertos/consu
 import type { ConsultasPesajes } from '../../puertos/consultas-pesajes.js';
 import type { LineasDeCompras } from '../../puertos/lineas-de-compras.js';
 import type { PermisosDelOperador } from '../../puertos/eventos-de-jornadas.js';
-import type { RegimenDeLaEmpresa } from '../../puertos/referencias-de-leche.js';
+import type { InicioContableDeGanaderia } from '../../puertos/inicio-contable.js';
 import type { RepositorioLotes } from '../../puertos/repositorio-lotes.js';
 import type { RepositorioMovimientosDeLote } from '../../puertos/repositorio-movimientos-de-lote.js';
 import type { RepositorioCompras } from '../../puertos/repositorio-de-salidas.js';
@@ -28,7 +28,8 @@ export interface DependenciasDeCompras {
   consultas: ConsultasCompras;
   lineas: LineasDeCompras;
   documentos: DocumentosDeRespaldo;
-  regimen: RegimenDeLaEmpresa;
+  /** Desde cuándo lleva la empresa su contabilidad, para no pedir lo que va en la apertura. */
+  inicioContable: InicioContableDeGanaderia;
   permisos: PermisosDelOperador;
   correlativos: Correlativos;
   hato: DependenciasDeAnimales;

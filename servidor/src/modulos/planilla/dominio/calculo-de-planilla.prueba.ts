@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { asuetosDeFiestasLocales, asuetosDeLaPersona } from './asuetos-por-fiesta-local.js';
-import { avisosDeLaFicha, totalesDeLaPlanilla } from './totales-de-planilla.js';
+import { avisosDeLaFicha, datosQueFaltan, totalesDeLaPlanilla } from './totales-de-planilla.js';
 
 const RECIBO = {
   devengado: 55_000,
@@ -30,6 +30,16 @@ describe('totalesDeLaPlanilla', () => {
 });
 
 describe('avisosDeLaFicha', () => {
+  it('el aviso de datos incompletos lleva cuál falta, nunca el dato', () => {
+    const persona = { datosIncompletos: true, claseDeTrabajo: 'manual' } as const;
+    const detalle = (dpi: string | null, nacimiento: string | null) =>
+      avisosDeLaFicha({ ...persona, datosQueFaltan: datosQueFaltan(dpi, nacimiento) }, 'semanal')[0]?.detalle;
+
+    expect(detalle(null, '1990-01-01')).toBe('dpi');
+    expect(detalle('1234567890101', null)).toBe('nacimiento');
+    expect(detalle(null, null)).toBe('dpi_nacimiento');
+  });
+
   it('avisa de los datos incompletos y del pago mensual a un trabajador manual', () => {
     const avisos = avisosDeLaFicha({ datosIncompletos: true, claseDeTrabajo: 'manual' }, 'mensual');
 

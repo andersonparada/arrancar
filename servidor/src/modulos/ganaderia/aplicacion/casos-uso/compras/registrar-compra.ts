@@ -25,7 +25,7 @@ export class RegistrarCompra {
    * Registra la compra de ganado y da de alta a sus animales (o, con `lineasDeLote`, suma las cabezas a lotes propios de
    * la finca; exige `claveDeCaptura`, y repetirla devuelve la compra ya guardada). Sus animales se dan de alta (origen `compra`, propiedad de la empresa) en la finca y la
    * fecha de la compra, con las mismas reglas del alta de un animal. Las líneas del Libro de compras se ligan si se
-   * dan. Si la empresa está en el régimen general y no hay línea del libro, avisa de la factura especial.
+   * dan. Sin línea del libro, avisa que la compra no tiene factura ligada.
    * @throws PeriodoCerradoEnGanaderia si la fecha cae dentro del cierre de Ganadería.
    * @throws FechaFutura si la fecha es posterior a hoy.
    * @throws CompraInvalida si las cabezas, el peso, el precio, la guía o el vendedor no cumplen las reglas.
@@ -43,7 +43,7 @@ export class RegistrarCompra {
         : await this.registrar(operador, solicitud);
       return {
         compra: await fichaDeCompraParaElOperador(this.dependencias, operador, compraId),
-        avisos: await this.avisos(operador, solicitud, avisos),
+        avisos: this.avisos(solicitud, avisos),
       };
     });
   }
@@ -109,13 +109,8 @@ export class RegistrarCompra {
   }
 
   /** Los avisos del alta de cada animal, más la factura especial y la guía de movilización si faltan. */
-  private async avisos(
-    operador: Operador,
-    solicitud: SolicitudDeCompra,
-    delAlta: AvisoDeSalida[],
-  ): Promise<AvisoDeSalida[]> {
-    const regimenGeneral = await this.dependencias.regimen.esGeneral(operador, solicitud.fecha);
-    const mensaje = avisoDeFacturaEspecial({ conLineaDelLibro: solicitud.lineasDelLibro.length > 0, regimenGeneral });
+  private avisos(solicitud: SolicitudDeCompra, delAlta: AvisoDeSalida[]): AvisoDeSalida[] {
+    const mensaje = avisoDeFacturaEspecial({ conLineaDelLibro: solicitud.lineasDelLibro.length > 0 });
     const avisos = [...delAlta];
     if (mensaje) avisos.push({ codigo: 'factura_especial', mensaje });
     if (solicitud.guiaDeMovilizacion === null)

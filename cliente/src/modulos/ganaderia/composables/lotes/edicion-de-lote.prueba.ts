@@ -5,6 +5,7 @@ import {
   datosDeLote,
   edicionDeLote,
   edicionDeLoteNuevo,
+  problemasDeManejo,
   finalidadesPara,
 } from './edicion-de-lote';
 import { resumenDeLaAccion } from './usar-acciones-del-lote';
@@ -142,5 +143,21 @@ describe('la finalidad de postura', () => {
   it('todavía no se ofrece, pero no se le quita al lote que ya la tiene', () => {
     expect(finalidadesPara('ave')).not.toHaveProperty('postura');
     expect(finalidadesPara('ave', 'postura')).toHaveProperty('postura', 'Postura');
+  });
+});
+
+describe('el manejo de un lote nuevo', () => {
+  it('en ovejas, cabras y cerdos se elige: no viene propuesto', () => {
+    const cerdos = edicionDeLoteNuevo('porcino', '2026-12-09');
+
+    expect(cerdos.manejo).toBeNull();
+    expect(problemasDeManejo(cerdos)).toEqual({ manejo: 'Elija cómo se lleva el lote.' });
+    expect(problemasDeManejo({ ...cerdos, manejo: 'por_cabezas' })).toEqual({});
+  });
+
+  it('las aves van por cabezas y el ganado mayor no lo pide', () => {
+    expect(problemasDeManejo(edicionDeLoteNuevo('ave'))).toEqual({});
+    expect(datosDeLote(edicionDeLoteNuevo('ave')).manejo).toBe('por_cabezas');
+    expect(problemasDeManejo(edicionDeLoteNuevo('bovino'))).toEqual({});
   });
 });

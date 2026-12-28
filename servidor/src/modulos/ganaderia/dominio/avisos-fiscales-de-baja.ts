@@ -56,8 +56,11 @@ export function avisosFiscalesDeBaja(datos: DatosDelAviso): AvisoFiscalDeBaja[] 
   return AVISOS_POR_TIPO[datos.tipo]?.(datos) ?? [];
 }
 
-/** El aviso de la compra: sin línea del libro y en régimen general, la factura especial si el vendedor no está inscrito. */
-export function avisoDeFacturaEspecial(datos: { conLineaDelLibro: boolean; regimenGeneral: boolean }): string | null {
-  if (datos.conLineaDelLibro || !datos.regimenGeneral) return null;
-  return 'Si el vendedor no está inscrito en el IVA, emita factura especial: retiene 5 % de ISR y el IVA (Ley del IVA, art. 52).';
+/**
+ * El aviso de la compra sin línea del libro, en cualquier régimen y sin tasas: si procede una factura especial lo dice el
+ * contador (Ley del IVA, art. 52).
+ */
+export function avisoDeFacturaEspecial({ conLineaDelLibro }: { conLineaDelLibro: boolean }): string | null {
+  if (conLineaDelLibro) return null;
+  return 'La compra no tiene factura ligada. Pídala al vendedor; si no puede darla, pregunte a su contador si procede una factura especial (Ley del IVA, art. 52).';
 }

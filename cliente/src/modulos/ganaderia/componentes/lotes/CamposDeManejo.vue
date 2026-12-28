@@ -27,7 +27,9 @@ const porCabezas = computed(() => esAve.value || edicion.value.manejo === 'por_c
         v-model="edicion.manejo"
         etiqueta="Manejo"
         :opciones="MANEJOS"
-        ayuda="No se cambia después de anotar cabezas."
+        texto-vacio="Elija una opción"
+        requerido
+        ayuda="Por cabezas, si no llevan arete y solo los cuenta. Con arete, si quiere la ficha de cada uno. No se cambia después de la primera entrada."
         :error="errores.manejo"
       />
       <CampoTexto

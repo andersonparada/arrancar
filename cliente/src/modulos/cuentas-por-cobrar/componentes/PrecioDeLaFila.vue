@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import CasillaDeNumero from '@/modulos/core/componentes/CasillaDeNumero.vue';
 import { errorDeMonto } from '@/modulos/core/utilidades/cifra-escrita';
@@ -21,14 +21,18 @@ import {
  * vacío); a los demás, y en un combo o un menú del día, se le dice como siempre.
  */
 const props = defineProps<{ linea: LineaDelCarrito; detalle?: DetalleDeLinea }>();
-defineEmits<{ precio: [texto: string] }>();
+const emit = defineEmits<{ precio: [texto: string] }>();
 
 const sesion = usarSesion();
 const editable = computed(
   () => sesion.puede('cuentas-por-cobrar.ventas.escribir-precio') && admiteOtroPrecio(props.linea),
 );
+/** El precio pactado cuenta mientras se escribe; su aviso espera a que se deje la casilla: a media cifra, saltaría. */
+const escribiendo = ref(false);
+const alEscribir = (texto: string): void => void (props.linea.pactado && emit('precio', texto));
 const unidad = computed(() => porUnidad(props.detalle?.unidad));
 const aviso = computed(() => {
+  if (props.linea.pactado && escribiendo.value) return null;
   const puedeDescontar = sesion.puede('cuentas-por-cobrar.ventas.descontar');
   if (!props.linea.pactado) return avisoDeRebaja(props.linea, puedeDescontar);
   const linea = { nombre: props.linea.nombre, total: totalDeLinea(props.linea) };
@@ -45,8 +49,13 @@ const aviso = computed(() => {
         :etiqueta="`Precio de ${linea.nombre} ${unidad}`"
         :revisar="errorDeMonto"
         class="h-11 w-28 rounded-lg border-0 bg-white text-center text-base tabular-nums ring-1 ring-tierra-200 focus:ring-2 focus:ring-campo-500 dark:bg-tierra-800 dark:ring-tierra-700"
-        @focus="seleccionarTodo"
-        @cambiar="$emit('precio', $event)"
+        @focus="
+          seleccionarTodo($event);
+          escribiendo = true;
+        "
+        @blur="escribiendo = false"
+        @escribir="alEscribir"
+        @cambiar="emit('precio', $event)"
       />
       <span>{{ unidad }}{{ detalle?.conIva ? ', con IVA incluido' : '' }}</span>
     </label>

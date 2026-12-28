@@ -22,6 +22,8 @@ export interface CampoFalso {
   /** Una ventana busca dentro de sí dónde poner el foco: aquí no hay nada que enfocar. */
   querySelector: () => null;
   style: Record<string, string>;
+  /** Las transiciones de una ventana que se abre ponen y quitan clases. */
+  classList: { add: () => void; remove: () => void };
 }
 
 function campoFalso(etiqueta: string): CampoFalso {
@@ -35,6 +37,7 @@ function campoFalso(etiqueta: string): CampoFalso {
     setCustomValidity: () => undefined,
     querySelector: () => null,
     style: {},
+    classList: { add: () => undefined, remove: () => undefined },
   };
 }
 
@@ -51,7 +54,8 @@ const PROPIEDADES: Record<string, (nodo: CampoFalso, valor: unknown) => void> = 
 /** Los `oninput` que Vue pone por `patchProp` se suman a los que se ponen con `addEventListener`. */
 function ponerPropiedad(...[nodo, clave, , valor]: [CampoFalso, string, unknown, unknown]): void {
   const evento = EVENTOS[clave];
-  if (evento) nodo.addEventListener(evento, valor as (evento: unknown) => void);
+  // Con un oyente propio y otro que llega por atributos, Vue los entrega en una lista.
+  if (evento) [valor].flat().forEach((oyente) => nodo.addEventListener(evento, oyente as (evento: unknown) => void));
   else PROPIEDADES[clave]?.(nodo, valor);
 }
 

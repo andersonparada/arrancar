@@ -19,16 +19,22 @@ export function totalesDeLaPlanilla(recibos: readonly TotalesDeRecibo[]): Totale
   };
 }
 
+/** Qué dato le falta a la ficha, como clave para el aviso (nunca el dato); `null` si no le falta ninguno. */
+export function datosQueFaltan(dpi: string | null, fechaDeNacimiento: string | null): string | null {
+  const faltan = [...(dpi ? [] : ['dpi']), ...(fechaDeNacimiento ? [] : ['nacimiento'])];
+  return faltan.join('_') || null;
+}
+
 /**
  * Los avisos que vienen de la ficha de la persona y del plazo de pago de su grupo (no del cálculo): faltan datos, o se le
  * paga por mes siendo trabajo manual (CT art. 92). No bloquean y no llevan cifras.
  */
 export function avisosDeLaFicha(
-  persona: { datosIncompletos: boolean; claseDeTrabajo: ClaseDeTrabajo },
+  persona: { datosIncompletos: boolean; datosQueFaltan?: string | null; claseDeTrabajo: ClaseDeTrabajo },
   periodicidad: Periodicidad,
 ): AvisoDeRecibo[] {
   const avisos: AvisoDeRecibo[] = [];
-  if (persona.datosIncompletos) avisos.push({ codigo: 'datos_incompletos', detalle: null });
+  if (persona.datosIncompletos) avisos.push({ codigo: 'datos_incompletos', detalle: persona.datosQueFaltan ?? null });
   const plazo = avisoDePeriodoDePago({ claseDeTrabajo: persona.claseDeTrabajo, periodicidad });
   if (plazo !== null) avisos.push({ codigo: plazo.codigo, detalle: null });
   return avisos;

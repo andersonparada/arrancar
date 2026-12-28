@@ -3,6 +3,15 @@ import { datosParaCargar, edicionDe, edicionNueva, erroresDeSaldo, montosEscrito
 import { saldoDeEjemplo } from './soporte-de-saldos.soporte';
 
 describe('edición del saldo inicial', () => {
+  it('lo guardado en Q0 llega confirmado; lo que se baja a Q0 se pregunta', () => {
+    const edicion = edicionDe(
+      saldoDeEjemplo({ aguinaldoPendientePeriodoAnterior: '0.00', bono14PendientePeriodoAnterior: '900.00' }),
+    );
+    expect(edicion.confirmaciones).toEqual({ aguinaldo: true, bono14: false });
+    edicion.montos.bono14PendientePeriodoAnterior = '0';
+    expect(Object.keys(erroresDeSaldo(edicion))).toEqual(['bono14PendienteEnCeroConfirmado']);
+  });
+
   it('al corregir, un monto en cero se ve vacío y el resto se conserva', () => {
     const edicion = edicionDe(saldoDeEjemplo());
     expect(edicion.id).toBe('s1');

@@ -52,10 +52,12 @@ describe('avisos fiscales', () => {
     expect(avisosFiscalesDeBaja({ tipo: 'venta', soporte: 'no_aplica', regimenGeneral: true })).toEqual([]);
   });
 
-  it('la factura especial solo se avisa sin línea del libro y en el régimen general', () => {
-    expect(avisoDeFacturaEspecial({ conLineaDelLibro: false, regimenGeneral: true })).toContain('factura especial');
-    expect(avisoDeFacturaEspecial({ conLineaDelLibro: true, regimenGeneral: true })).toBeNull();
-    expect(avisoDeFacturaEspecial({ conLineaDelLibro: false, regimenGeneral: false })).toBeNull();
+  it('sin línea del libro avisa en cualquier régimen, sin tasas y remitiendo al contador', () => {
+    const aviso = avisoDeFacturaEspecial({ conLineaDelLibro: false });
+
+    expect(aviso).toContain('pregunte a su contador si procede una factura especial');
+    expect(aviso).not.toContain('%');
+    expect(avisoDeFacturaEspecial({ conLineaDelLibro: true })).toBeNull();
   });
 });
 

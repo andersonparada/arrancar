@@ -84,6 +84,10 @@ export const esquemaFiltroDeCompras = z.object({
   estado: z.enum(['vigente', 'anulado']).optional(),
   desde: fechaObligatoria().optional(),
   hasta: fechaObligatoria().optional(),
+  sinFactura: z
+    .enum(['true', 'false'])
+    .transform((valor) => valor === 'true')
+    .optional(),
 });
 
 export const esquemaFiltroDeLineasDelLibro = z.object({

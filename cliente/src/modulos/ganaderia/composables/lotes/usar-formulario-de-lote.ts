@@ -13,6 +13,7 @@ import {
   datosDeLote,
   edicionDeLote,
   edicionDeLoteNuevo,
+  problemasDeManejo,
   type EdicionDeLote,
 } from './edicion-de-lote';
 
@@ -34,6 +35,11 @@ function usarGuardadoDeLote(edicion: Ref<EdicionDeLote>, unidad: Ref<UnidadDePes
   const { enviando, errores, enviar } = usarFormulario();
 
   async function guardar(): Promise<Lote | null> {
+    const problemas = problemasDeManejo(edicion.value);
+    if (Object.keys(problemas).length > 0) {
+      errores.value = problemas;
+      return null;
+    }
     let guardado: Lote | null = null;
     const aceptado = await enviar(async () => {
       guardado = await guardarLote(edicion.value, unidad.value);

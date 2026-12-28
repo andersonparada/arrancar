@@ -4,6 +4,7 @@ import {
   accionesDeLaPlanilla,
   aprobacionCerrada,
   conElNuevoFin,
+  avisoDeLaPrimera,
   avisoDelInicio,
   conLaSugerencia,
   datosDeAprobacion,
@@ -69,6 +70,8 @@ describe('planilla nueva', () => {
         fechaDePago: '2026-12-15',
         mesDeSeguridadSocial: '2026-12-01',
         inicioDeLaEmpresa: null,
+        primeraDelGrupo: true,
+        primerDiaAnotado: null,
       },
     );
     expect(datosDePlanillaNueva(sugerida)).toEqual({
@@ -165,5 +168,31 @@ describe('aviso del día de inicio de la empresa', () => {
     expect(periodo('2027-01-01', '2027-01-03', '2027-01-01')).toBeNull();
     expect(periodo('2027-01-04', '2027-01-10', '2027-01-01')).toBeNull();
     expect(periodo('2026-12-28', '2027-01-03', null)).toBeNull();
+  });
+});
+
+describe('aviso de la primera planilla del grupo', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+  const aviso = (desde: string, primerDiaAnotado: string | null, primeraDelGrupo = true) =>
+    avisoDeLaPrimera({
+      ...planillaNuevaCerrada(),
+      desde,
+      inicioDeLaEmpresa: '2027-01-01',
+      primeraDelGrupo,
+      primerDiaAnotado,
+    });
+
+  it('avisa de los días anotados que quedan antes de «Del»', () => {
+    expect(aviso('2027-01-04', '2027-01-02')).toContain('Hay días anotados desde el');
+  });
+
+  it('sin días atrás, recuerda desde cuándo empezó la empresa', () => {
+    expect(aviso('2027-01-04', null)).toContain('Es la primera planilla de este grupo');
+    expect(aviso('2027-01-04', '2027-01-05')).toContain('Es la primera planilla de este grupo');
+  });
+
+  it('calla si empieza en el inicio o si el grupo ya tiene planillas', () => {
+    expect(aviso('2027-01-01', null)).toBeNull();
+    expect(aviso('2027-01-04', null, false)).toBeNull();
   });
 });

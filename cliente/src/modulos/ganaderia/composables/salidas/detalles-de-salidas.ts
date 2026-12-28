@@ -4,7 +4,7 @@ import type { Baja } from '../../servicios/bajas.api';
 import type { Compra, FichaDeCompra } from '../../servicios/compras.api';
 import type { Venta } from '../../servicios/ventas.api';
 import { nombreDeLaUnidad, precioPorUnidad, type UnidadDePeso } from '../animales/conversion-de-peso';
-import { nombreDeCategoria } from '../animales/textos-de-animales';
+import { cabezasDeCategoria } from '../animales/textos-de-animales';
 import { textoDeCabezas } from '../cabezas/lotes-por-cabezas';
 import { cuantosAnimales } from './edicion-de-numeros';
 import {
@@ -52,7 +52,7 @@ function textoDelIva(incluye: boolean | null | undefined): string | null {
 
 /** Los lotes que recibieron cabezas de la compra (solo en la ficha). */
 const textoDeLotes = (compra: Compra & Partial<Pick<FichaDeCompra, 'lineasDeLote'>>): string | null =>
-  compra.lineasDeLote?.map((l) => `${l.loteCodigo}: ${l.cabezas} ${nombreDeCategoria(l.categoria)}`).join(' · ') ||
+  compra.lineasDeLote?.map((l) => `${l.loteCodigo} · ${cabezasDeCategoria(l.categoria, l.cabezas)}`).join(' · ') ||
   null;
 
 /** Los que entraron o salieron: animales con arete o, si fueron de lotes, cabezas. */
@@ -106,7 +106,7 @@ export function detallesDeBaja(baja: Baja, mostrarPeso: MostrarPeso): DetalleDeR
   return [
     { etiqueta: 'Fecha', valor: formatearFecha(baja.fecha) },
     ...siHay('Animal', baja.animalArete),
-    ...siHay('Cabezas', baja.loteId ? `${baja.cabezas} ${nombreDeCategoria(baja.categoria ?? '')}` : null),
+    ...siHay('Cabezas', baja.loteId ? cabezasDeCategoria(baja.categoria ?? '', baja.cabezas) : null),
     { etiqueta: 'Cómo salió', valor: NOMBRES_DE_TIPO_DE_BAJA[baja.tipo] },
     ...siHay('Causa', baja.causa ? NOMBRES_DE_CAUSA[baja.causa] : null),
     ...siHay('Detalle', baja.detalleDeCausa, true),

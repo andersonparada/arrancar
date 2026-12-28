@@ -4,7 +4,11 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
-import { avisoDelInicio, type EdicionDePlanillaNueva } from '../../composables/planillas/edicion-de-planilla';
+import {
+  avisoDeLaPrimera,
+  avisoDelInicio,
+  type EdicionDePlanillaNueva,
+} from '../../composables/planillas/edicion-de-planilla';
 import type { GrupoDePago } from '../../servicios/grupos-de-pago.api';
 
 /**
@@ -21,7 +25,7 @@ const props = defineProps<{
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDePlanillaNueva>({ required: true });
 
-const aviso = computed(() => avisoDelInicio(edicion.value));
+const aviso = computed(() => avisoDelInicio(edicion.value) ?? avisoDeLaPrimera(edicion.value));
 
 const opcionesDeGrupo = computed(() =>
   props.grupos

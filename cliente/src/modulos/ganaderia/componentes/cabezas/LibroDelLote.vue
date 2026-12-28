@@ -5,7 +5,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import { nombreDeCategoria } from '../../composables/animales/textos-de-animales';
+import { cabezasDeCategoria } from '../../composables/animales/textos-de-animales';
 import { nombreDeMovimiento, signoDe } from '../../composables/cabezas/edicion-de-movimientos';
 import type { MovimientoDeLote } from '../../servicios/cabezas.api';
 
@@ -26,7 +26,7 @@ const esDeDocumento = (m: MovimientoDeLote) => !!(m.compraId || m.bajaId || m.tr
       <li v-for="m in movimientos" :key="m.id" class="flex flex-wrap items-center justify-between gap-2 py-2">
         <div class="min-w-0" :class="{ 'opacity-60': m.estado === 'anulado' }">
           <p class="font-medium">
-            {{ signoDe(m.tipo) }}{{ m.cabezas }} {{ nombreDeCategoria(m.categoria) }} ·
+            {{ cabezasDeCategoria(m.categoria, m.cabezas, signoDe(m.tipo)) }} ·
             {{ nombreDeMovimiento(m) }}
           </p>
           <p class="text-sm text-tierra-600 dark:text-tierra-300">

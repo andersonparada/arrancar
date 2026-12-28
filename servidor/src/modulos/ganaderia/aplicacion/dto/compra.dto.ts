@@ -118,6 +118,8 @@ export interface FiltroDeCompras {
   desde?: string;
   hasta?: string;
   proveedorId?: string;
+  /** Solo las que no tienen ninguna línea del Libro de compras ligada. */
+  sinFactura?: boolean;
 }
 
 /** Una línea vigente del Libro de compras que todavía no alimenta ninguna compra de ganado, para elegirla al ligar. */

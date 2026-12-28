@@ -39,11 +39,8 @@ describe('pendientes del período anterior en Q0', () => {
     expect(datosParaCargar(edicion)).toMatchObject({ trabajadorId: 't1', aguinaldoPendienteEnCeroConfirmado: true });
   });
 
-  it('al corregir, la confirmación vuelve a pedirse si el pendiente sigue en Q0', () => {
-    expect(Object.keys(erroresDeSaldo(edicionDe(saldoDeEjemplo())))).toEqual([
-      'aguinaldoPendienteEnCeroConfirmado',
-      'bono14PendienteEnCeroConfirmado',
-    ]);
+  it('al corregir, lo que ya estaba guardado en Q0 no se confirma dos veces', () => {
+    expect(erroresDeSaldo(edicionDe(saldoDeEjemplo()))).toEqual({});
   });
 });
 

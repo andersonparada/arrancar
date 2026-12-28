@@ -59,7 +59,7 @@ const nuevaVentaDe = (cobro: ReturnType<typeof usarCobro>, carrito: ReturnType<t
 /** Lo que las ventanas del mostrador necesitan saber: si el cobro está abierto, qué línea se descuenta y los medios. */
 function estadoDeVentanas(catalogo: ReturnType<typeof usarCatalogoDelMostrador>, cobro: ReturnType<typeof usarCobro>) {
   return {
-    cobroAbierto: usarVentanaDeCobro(cobro.venta, cobro.yaGuardada),
+    cobroAbierto: usarVentanaDeCobro(cobro.venta, cobro.yaGuardada, cobro.sinConfirmar),
     productoConDescuento: ref<string | null>(null),
     medios: computed(() => mediosParaCobrar(catalogo.datos.value.medios)),
   };

@@ -9,8 +9,9 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { tituloDeBaja, tituloDeVenta } from '../../composables/salidas/detalles-de-salidas';
 import { cuantosAnimales } from '../../composables/salidas/edicion-de-numeros';
-import { NOMBRES_DE_SOPORTE } from '../../composables/salidas/textos-de-salidas';
+import { ayudaContableDeLaVenta, NOMBRES_DE_SOPORTE } from '../../composables/salidas/textos-de-salidas';
 import { usarPendientesDeSalidas } from '../../composables/salidas/usar-pendientes-de-salidas';
+import ComprasSinFactura from './ComprasSinFactura.vue';
 import VentanaDeDocumento from './VentanaDeDocumento.vue';
 import VentanaDeLigaDeVenta from './VentanaDeLigaDeVenta.vue';
 
@@ -38,6 +39,9 @@ const enlace =
       <p class="text-sm text-tierra-600 dark:text-tierra-300">
         La ley exige el documento al entregar el ganado. Aparecen desde el día siguiente a la venta; en rojo, las que ya
         pasaron el plazo.
+      </p>
+      <p v-if="sesion.moduloActivo('contabilidad')" class="mt-1 text-sm text-tierra-600 dark:text-tierra-300">
+        {{ ayudaContableDeLaVenta(sesion.moduloActivo('cuentas-por-cobrar')) }}
       </p>
       <p
         v-if="!p.ventasSinDocumento.value.length"
@@ -68,6 +72,8 @@ const enlace =
         </li>
       </ul>
     </TarjetaBase>
+
+    <ComprasSinFactura />
 
     <TarjetaBase v-if="sesion.puede('ganaderia.bajas.ver')">
       <div class="mb-1 flex flex-wrap items-center gap-2">

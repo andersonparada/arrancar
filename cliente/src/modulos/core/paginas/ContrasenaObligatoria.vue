@@ -46,7 +46,9 @@ const { cambio, enviando, errores, guardar, salir, esCuentaNueva, otrasEmpresas,
         requerido
         :error="errores.contrasena"
       />
-      <BotonBase tipo="submit" :cargando="enviando" :icono="KeyRound" class="w-full">Cambiar</BotonBase>
+      <BotonBase tipo="submit" :cargando="enviando" :icono="KeyRound" class="w-full">
+        Cambiar y volver a entrar
+      </BotonBase>
       <BotonBase
         v-for="empresa in otrasEmpresas"
         :key="empresa.id"

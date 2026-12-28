@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nextTick, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
@@ -18,6 +19,15 @@ const { sinConfirmar, yaGuardada, cobrando } = props.cobro;
 const router = useRouter();
 const sesion = usarSesion();
 
+/** La venta se armó más abajo en la pantalla: al quedar en duda, se sube a este aviso. */
+const aviso = ref<HTMLElement | null>(null);
+watch(sinConfirmar, async (enDuda) => {
+  if (!enDuda) return;
+  await nextTick();
+  aviso.value?.scrollIntoView({ block: 'center' });
+  aviso.value?.focus({ preventScroll: true });
+});
+
 async function verLaVenta(ventaId: string): Promise<void> {
   props.cobro.soltar();
   emit('soltada');
@@ -31,21 +41,23 @@ async function esOtra(numero: string): Promise<void> {
 </script>
 
 <template>
-  <TarjetaBase v-if="sinConfirmar" class="space-y-3 border-2 border-amber-400 print:hidden" role="alert">
-    <template v-if="yaGuardada">
-      <p>{{ yaEstabaGuardada(yaGuardada.numero, formatearMonto(yaGuardada.total)) }}</p>
-      <div class="flex flex-wrap gap-2">
-        <BotonBase @click="verLaVenta(yaGuardada.ventaId)">
-          {{ sesion.puede('cuentas-por-cobrar.ventas.ver') ? 'Ver la venta' : 'Entendido' }}
-        </BotonBase>
-        <BotonBase variante="secundario" :deshabilitado="cobrando" @click="esOtra(yaGuardada.numero)">
-          Es otra venta
-        </BotonBase>
-      </div>
-    </template>
-    <template v-else>
-      <p>{{ NO_SABEMOS_SI_QUEDO }}</p>
-      <BotonBase :deshabilitado="cobrando" @click="cobro.comprobar">Comprobar</BotonBase>
-    </template>
-  </TarjetaBase>
+  <div v-if="sinConfirmar" ref="aviso" tabindex="-1" class="rounded-2xl print:hidden">
+    <TarjetaBase class="space-y-3 border-2 border-amber-400" role="alert">
+      <template v-if="yaGuardada">
+        <p>{{ yaEstabaGuardada(yaGuardada.numero, formatearMonto(yaGuardada.total)) }}</p>
+        <div class="flex flex-wrap gap-2">
+          <BotonBase @click="verLaVenta(yaGuardada.ventaId)">
+            {{ sesion.puede('cuentas-por-cobrar.ventas.ver') ? 'Ver la venta' : 'Entendido' }}
+          </BotonBase>
+          <BotonBase variante="secundario" :deshabilitado="cobrando" @click="esOtra(yaGuardada.numero)">
+            Es otra venta
+          </BotonBase>
+        </div>
+      </template>
+      <template v-else>
+        <p>{{ NO_SABEMOS_SI_QUEDO }}</p>
+        <BotonBase :deshabilitado="cobrando" @click="cobro.comprobar">Comprobar</BotonBase>
+      </template>
+    </TarjetaBase>
+  </div>
 </template>

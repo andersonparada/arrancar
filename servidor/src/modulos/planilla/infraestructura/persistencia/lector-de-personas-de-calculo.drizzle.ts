@@ -14,6 +14,7 @@ import { condiciones } from './condiciones.tablas.js';
 import { novedadesPendientes, novedadesPorPersona, type NovedadesDeLaPersona } from './novedades-de-calculo.drizzle.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
+import { datosQueFaltan } from '../../dominio/totales-de-planilla.js';
 
 const SIN_LIMITE = '9999-12-31';
 
@@ -130,6 +131,7 @@ function personaDe(
     claseDeTrabajo: condicion.claseDeTrabajo,
     destinoDelCosto: condicion.destinoDelCosto,
     datosIncompletos: trabajador.datosIncompletos,
+    datosQueFaltan: datosQueFaltan(dpi, trabajador.fechaDeNacimiento),
     tramos: datos.tramos,
     ...novedadesDeLaPersona(datos.novedades),
     trabajador: datosDeLaPersona({ trabajador, relacion, dpi }),

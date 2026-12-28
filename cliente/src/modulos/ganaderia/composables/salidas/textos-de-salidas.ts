@@ -95,3 +95,9 @@ export const consecuenciaDeAnularBaja = (porLotes: boolean): string =>
   porLotes
     ? 'Las cabezas vuelven a su lote.'
     : 'El animal vuelve al hato y se reabren su ubicación, su lote y su lactancia.';
+
+/** Con la contabilidad encendida: anotar la venta en el hato no es registrar su ingreso. */
+export function ayudaContableDeLaVenta(conVentas: boolean): string {
+  const donde = conVentas ? 'la factura o la venta en Ventas y cobros' : 'la factura';
+  return `Anotarla aquí tampoco registra el ingreso ni el cobro: eso lo hace ${donde}. Si ya la hizo, líguela; no la haga otra vez.`;
+}

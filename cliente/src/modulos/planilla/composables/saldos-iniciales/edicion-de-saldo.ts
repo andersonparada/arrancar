@@ -57,7 +57,11 @@ export function edicionDe(saldo: SaldoInicial): EdicionDeSaldo {
     trabajadorId: saldo.trabajadorId,
     trabajadorNombre: saldo.trabajadorNombre,
     montos,
-    confirmaciones: { aguinaldo: false, bono14: false },
+    // Lo que está guardado en Q0 ya se confirmó al guardarlo: no se pregunta dos veces.
+    confirmaciones: {
+      aguinaldo: Number(saldo.aguinaldoPendientePeriodoAnterior) === 0,
+      bono14: Number(saldo.bono14PendientePeriodoAnterior) === 0,
+    },
     corte: saldo.fechaDeCorte,
   };
 }

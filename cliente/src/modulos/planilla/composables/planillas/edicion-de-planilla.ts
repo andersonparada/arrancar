@@ -67,6 +67,8 @@ export interface EdicionDePlanillaNueva {
   mesDeSeguridadSocial: string;
   /** Lo trae la sugerencia; `null` mientras no se sabe. */
   inicioDeLaEmpresa: string | null;
+  primeraDelGrupo: boolean;
+  primerDiaAnotado: string | null;
 }
 
 export const planillaNuevaCerrada = (): EdicionDePlanillaNueva => ({
@@ -77,6 +79,8 @@ export const planillaNuevaCerrada = (): EdicionDePlanillaNueva => ({
   fechaDePago: '',
   mesDeSeguridadSocial: '',
   inicioDeLaEmpresa: null,
+  primeraDelGrupo: false,
+  primerDiaAnotado: null,
 });
 
 /** Pone las fechas que el servidor sugiere para el siguiente período del grupo. */
@@ -88,6 +92,8 @@ export function conLaSugerencia(edicion: EdicionDePlanillaNueva, sugerencia: Sug
     fechaDePago: sugerencia.fechaDePago,
     mesDeSeguridadSocial: sugerencia.mesDeSeguridadSocial,
     inicioDeLaEmpresa: sugerencia.inicioDeLaEmpresa,
+    primeraDelGrupo: sugerencia.primeraDelGrupo,
+    primerDiaAnotado: sugerencia.primerDiaAnotado,
   };
 }
 
@@ -96,6 +102,17 @@ export function avisoDelInicio({ desde, hasta, inicioDeLaEmpresa }: EdicionDePla
   if (!inicioDeLaEmpresa || !desde || !(desde < inicioDeLaEmpresa && inicioDeLaEmpresa <= hasta)) return null;
   const inicio = formatearFecha(inicioDeLaEmpresa);
   return `Este período empieza antes del ${inicio}, el día de inicio de la empresa: lo anterior ya se pagó fuera del sistema. Escriba ${inicio} en «Del» para no pagarlo otra vez.`;
+}
+
+/** En la primera planilla del grupo, avisa sin bloquear de los días que quedarían atrás. */
+export function avisoDeLaPrimera(edicion: EdicionDePlanillaNueva): string | null {
+  const { desde, primeraDelGrupo, primerDiaAnotado, inicioDeLaEmpresa } = edicion;
+  if (!primeraDelGrupo || !desde) return null;
+  if (primerDiaAnotado && primerDiaAnotado < desde) {
+    return `Hay días anotados desde el ${formatearFecha(primerDiaAnotado)} que no están en ninguna planilla. Empiece por ese período para no dejarlos sin pagar.`;
+  }
+  if (!inicioDeLaEmpresa || desde <= inicioDeLaEmpresa) return null;
+  return `Es la primera planilla de este grupo y la empresa empezó el ${formatearFecha(inicioDeLaEmpresa)}. Si falta pagar días de antes, escriba en «Del» el día en que empieza ese período.`;
 }
 
 const primerDiaDelMes = (fecha: string): string => (fecha ? `${fecha.slice(0, 7)}-01` : '');

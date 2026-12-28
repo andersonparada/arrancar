@@ -15,8 +15,10 @@ import {
   textoDelBoton,
   type PermisosDeVenta,
 } from '../composables/ventas/condicion-de-venta';
+import { usarClienteNuevo } from '../composables/venta-con-factura/usar-cliente-nuevo';
 import { usarFormularioDeCobro } from '../composables/ventas/usar-formulario-de-cobro';
 import AnticipoDelCobro from './cobros/AnticipoDelCobro.vue';
+import VentanaDeClienteNuevo from './venta-con-factura/VentanaDeClienteNuevo.vue';
 import ClienteDeLaVenta from './ventas/ClienteDeLaVenta.vue';
 import CondicionDeLaVenta from './ventas/CondicionDeLaVenta.vue';
 import MotivoDeControl from './ventas/MotivoDeControl.vue';
@@ -49,6 +51,9 @@ const formulario = usarFormularioDeCobro({
   problemaSinPedido: () => props.problemaSinPedido,
 });
 const { eleccion, anticipo, cliente, filas, motivo, motivoTexto, cuenta, pideAnticipo, problema } = formulario;
+// El comprador que falta se registra sin salir de la venta y queda elegido; lo escrito en el cobro no se toca.
+const nuevo = usarClienteNuevo(cliente.elegir);
+const { puede: puedeRegistrar, edicion: clienteNuevo, enviando: registrando, errores: erroresDelNuevo } = nuevo;
 const enMonto = (centavos: number) => formatearMonto(centavosATexto(Math.abs(centavos)));
 const resumen = computed(() => resumenDeLaCondicion(cuenta.value, enMonto));
 const boton = computed(() => {
@@ -80,7 +85,9 @@ const cobrar = () => !problema.value && emit('cobrar', formulario.datos());
         :buscado="cliente.busqueda.buscado.value"
         :credito="cliente.credito.value"
         :fallo-de-credito="cliente.fallo.value"
+        :puede-registrar="puedeRegistrar"
         @elegir="cliente.elegir"
+        @registrar="nuevo.abrir(cliente.busqueda.texto.value)"
       />
       <CondicionDeLaVenta v-model="eleccion" :permisos="permisos" :con-lotes="conLotes" />
       <PagosDeLaVenta
@@ -117,4 +124,11 @@ const cobrar = () => !problema.value && emit('cobrar', formulario.datos());
       </p>
     </template>
   </VentanaModal>
+  <VentanaDeClienteNuevo
+    v-model="clienteNuevo"
+    :errores="erroresDelNuevo"
+    :enviando="registrando"
+    @cerrar="nuevo.cerrar"
+    @guardar="nuevo.guardar"
+  />
 </template>
