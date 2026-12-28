@@ -143,3 +143,7 @@ IGSS (el mes no había terminado); contar el dinero del primer día; Android rea
 
 **Texto para pegar en `D/diseno-planilla.md`, `D/diseno-ventas-y-caja.md` y el recorrido 9:**
 > **Respuesta del representante del usuario (2026-12-28): recorrido 9.** Lo pagado de más de aguinaldo o Bono 14 nunca se descuenta solo, pero el finiquito lo muestra con su cifra a quien ve montos y pide motivo, con el ajuste que ya existe. Un pago de un período anterior al ingreso corresponde a Q0.00 y pide motivo desde el primero; cambia lo programado en PL-20b. No se sugiere registrar un anticipo por la diferencia, porque sacaría el dinero dos veces: abogado y contador dirán cómo cobrarla. Ganadería no sugiere cerrar antes del inicio de la empresa. Los recibos se imprimen desde la planilla aprobada o pagada. El castigo de peso va en el precio, no en un ajuste. El motivo de control sigue obligatorio y sin preseleccionar (VJ-P1, S-27), ahora con un toque. Principios: avisar con la cifra donde hay dinero y ahorrar toques sin perder el control. El dueño puede revertirlo.
+
+**Castigo de peso (2026-12-28):** el agrónomo y el contador corrigieron el párrafo de la hoja. Queda por decidir: la causa y el IVA de la merma normal
+por secado (Inventarios no tiene esa causa), y si se programa el pesaje del comprador en la venta (CU-P30). Preguntar a la finca si le castigan
+peso, qué tan seguido y en qué unidad vende.
