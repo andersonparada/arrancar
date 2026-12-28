@@ -58,6 +58,16 @@ export const configuracionDeAprobacion: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.aprobacion.exigir_motivo_prestacion_de_mas',
+    descripcion:
+      'Si al aprobar una planilla que paga de aguinaldo o Bono 14 más de lo que corresponde a alguien (sumando lo ya pagado) hay que escribir un motivo. Apagada, la lista queda igual en la auditoría.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.aprobacion.exigir_periodo_abierto',
     requiereModulo: 'contabilidad',
     descripcion:

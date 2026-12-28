@@ -56,6 +56,20 @@ export const TOPE_DE_NOVEDADES_POR_LOTE = 200;
 const RUTA = '/planilla/novedades';
 
 /** Las novedades: las de una planilla en borrador (grilla) y las que se mandan sin planilla desde el campo. */
+/** El pago de aguinaldo o Bono 14 que se está escribiendo. */
+export interface PagoPorRevisar {
+  trabajadorId: string;
+  conceptoId: string;
+  fecha: string;
+  monto: string;
+  periodoDePrestacion: string;
+}
+
+export interface AvisoDelPago {
+  codigo: string;
+  mensaje: string;
+}
+
 export class ApiNovedades {
   constructor(private readonly http: ClienteHttp) {}
 
@@ -82,6 +96,11 @@ export class ApiNovedades {
   }
 
   /** Todo o nada; cada novedad se revisa contra el período y el grupo de la planilla. */
+  /** Los avisos de un pago de aguinaldo o Bono 14 que todavía no se registra. */
+  avisosDelPago(planillaId: string, pago: PagoPorRevisar) {
+    return this.http.crear<AvisoDelPago[]>(`/planilla/planillas/${planillaId}/aviso-de-prestacion`, pago);
+  }
+
   registrarEnLaPlanilla(planillaId: string, novedades: DatosDeNovedad[]) {
     return this.http.crear<Novedad[]>(`/planilla/planillas/${planillaId}/novedades`, { novedades });
   }

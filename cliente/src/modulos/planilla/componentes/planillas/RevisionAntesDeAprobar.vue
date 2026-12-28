@@ -8,6 +8,7 @@ import {
   avisosDeDias,
   textoDeLabores,
   textoDeLocalidad,
+  textosDePrestacionesDeMas,
 } from '../../composables/planillas/avisos-de-la-revision';
 import type { RevisionDeLaPlanilla } from '../../servicios/revision.api';
 import PersonasSinIgss from './PersonasSinIgss.vue';
@@ -22,6 +23,7 @@ const registra = puede('planilla.planillas.calcular');
 const decide = puede('planilla.labores.editar');
 const dias = computed(() => avisosDeDias(props.revision));
 const labores = computed(() => textoDeLabores(props.revision.laboresSinDestino));
+const deMas = computed(() => textosDePrestacionesDeMas(props.revision));
 const enlace = 'font-medium text-campo-700 underline dark:text-campo-300';
 </script>
 
@@ -46,6 +48,12 @@ const enlace = 'font-medium text-campo-700 underline dark:text-campo-300';
       </template>
     </div>
     <PersonasSinIgss :personas="revision.personasSinIgss" />
+    <section v-if="deMas.length" class="space-y-2 rounded-xl bg-trigo-300/30 p-3 dark:bg-trigo-500/10">
+      <h3 class="font-medium">Aguinaldo o Bono 14 de más</h3>
+      <ul class="max-h-48 space-y-1 overflow-y-auto">
+        <li v-for="aviso in deMas" :key="aviso.clave">{{ aviso.texto }}</li>
+      </ul>
+    </section>
     <section v-if="dias.length" class="space-y-2 rounded-xl bg-trigo-300/30 p-3 dark:bg-trigo-500/10">
       <h3 class="font-medium">Días sin anotar</h3>
       <ul class="max-h-48 space-y-1 overflow-y-auto">

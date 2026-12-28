@@ -1551,7 +1551,8 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | PL-20 a PL-25 (fase 2) | Aguinaldo y bono 14 · vacaciones · finiquito · ISR por proyección (con el texto del Decreto 13-2026) · archivos del IGSS y del MINTRAB · Ganadería en GA-2 | varios | fase 1 | diseño de cada uno |
 | **PL-20a-1** | **Hecho (2026-12-27).** Carga inicial: días suspendidos sin declarar, avisos de ordinario en cero, de provisión que no cuadra y de primera planilla que cruza el corte; guía y hoja de alta. **Antes de cargar los saldos de enero** | backend y frontend | PL-13 | `planes-2026-12-26/PL-20/decision.md` |
 | **PL-20a-2** | **Hecho (2026-12-27).** Motor común con el finiquito: suspensión, cadena sin huecos, recibos desde el día siguiente al corte, pagos por cadena. **Antes del primer finiquito** | backend | PL-20a-1 | ídem |
-| PL-20b · PL-20c-1 · PL-20c-2 · PL-20d | Candado y nueva lectura al aprobar (marzo) · planilla de Bono 14, servidor (abril) y pantalla (mayo) · aguinaldo por mitades (antes de noviembre) | varios | PL-20a-2 | ídem |
+| **PL-20b** | **Hecho (2026-12-27).** Candado de las personas, nueva lectura de lo pagado al aprobar, anulación, motivo por lo pagado de más y aviso en la captura | backend y frontend | PL-20a-2 | ídem |
+| PL-20c-1 · PL-20c-2 · PL-20d | Planilla de Bono 14, servidor (abril) y pantalla (mayo) · aguinaldo por mitades, período en la provisión y liberación del sobrante (antes de noviembre) | varios | PL-20b | ídem |
 
 **ISR-MES (2026-12-26): cuatro restos de «Corregir el pago», con el dictamen del contador.** Decisiones:
 
@@ -17524,3 +17525,54 @@ La columna «Hoy da» es la de antes de PL-20a.
 - La foto del cómputo guarda `diasSuspendidos`; mostrarlo en la pantalla y en la constancia es de PL-20c.
 - Un finiquito ya calculado y sin aprobar toma las reglas nuevas al volver a calcularlo.
 
+### PL-20b hecho (2026-12-27)
+
+**Dónde está.** `aplicacion/control-de-lo-pagado.ts` y `prestaciones-de-mas.ts`, `dominio/pagos-de-mas-de-prestacion.ts`,
+`infraestructura/persistencia/prestaciones-de-la-planilla.drizzle.ts`, `composicion/prestaciones.ts`. Migración `0187` de
+Planilla (dos funciones `security definer` nuevas, la de la regla de lo pagado después del cierre y
+`prestaciones_para_finiquito` recreada). Ajuste nuevo, encendido y auditado:
+`planilla.aprobacion.exigir_motivo_prestacion_de_mas`. Ruta nueva:
+`POST /planilla/planillas/:planillaId/aviso-de-prestacion` (`planilla.novedades.crear` y ver montos). Sin permisos nuevos.
+
+**Contador: el período en los movimientos puede esperar a PL-20d**, con condición: el Bono 14 se paga en una planilla cuyo
+período **termine el 30 de junio de 2027 o después** (lo que dice `decision.md` §4, «pagando desde el 1 de julio», se lee
+así). Una planilla que termina el 26 o 27 de junio toma el corte de 2026: todo va al gasto y la provisión queda viva.
+
+**Decisiones de programación.**
+- El candado de las personas va al inicio de la aprobación y de la anulación, para todo tipo de planilla, en orden de `id`
+  y `for no key update`; se toma antes que el de los descuentos, como al autorizar un embargo.
+- Al aprobar se compara solo el `ya pagado` de cada cómputo de aguinaldo y Bono 14, leído como en el cálculo: historial de
+  la cadena, saldo inicial y las novedades de monto **que la planilla tomó** (una que quedó libre al anular su planilla ya
+  no resta). Las líneas ajustadas a mano no estorban.
+- No se anula un pago que otra planilla aprobada **después** restó en su cómputo, de la misma cadena de antigüedad.
+- El motivo se pide por persona, relación y período cuando lo ya pagado más lo de la planilla pasa de lo que corresponde.
+  Con cómputo (finiquito), lo del cómputo; a mano, el cálculo del finiquito hasta la fecha de devengo, contando los recibos
+  de la propia planilla. Lo que solo paga un concepto fijo de la condición no se revisa. La lista, con cifras y motivo,
+  queda en la auditoría; la revisión muestra nombres y períodos, sin cifras.
+- Un pago a mano ya puesto en un recibo se mide con la relación de ese recibo y su cadena **si esa relación toca el
+  período**. Si no lo toca (o en la captura, sin recibo), con la vigente en la fecha del pago o la más reciente de las que
+  lo tocan, así que quien volvió no esconde lo ya pagado de la anterior. Si ninguna lo toca, no hay qué calcular y solo se
+  mira lo ya pagado.
+- Lo que paga una relación que empezó cuando el período ya había cerrado cuenta para **una sola** relación: la más reciente
+  de las que lo tocan, haya o no antigüedad conservada. Lo restan su finiquito, su nueva lectura al aprobar y el pago a
+  mano, y ese pago no se puede anular si ya se restó. Las demás no, para no descontarlo dos veces. La regla está en un solo
+  lugar: `planilla.relacion_que_recibe_lo_posterior` (migraciones `0187` y `0188`).
+- Vale también para las novedades de la propia planilla: si las dos relaciones se liquidan juntas y el pago está en el
+  recibo de la segunda, la línea se queda ahí y la resta el cómputo de la primera (al calcular, al aprobar y al medir lo
+  pagado de más).
+- «Corresponde Q0» es un dato: un período que el saldo inicial cerró sin nada pendiente señala cualquier pago. Sin de dónde
+  calcular (sin recibos ni salario), el primer pago pasa y se señala si ya había pagos del período; la revisión lo dice así.
+- `aviso-de-prestacion` exige lo mismo que registrar: planilla visible en borrador, fecha dentro de ella y persona visible
+  en su grupo; si no, «no encontrado» (los avisos dejan ver montos).
+- El aviso de anticipo dice «irá al gasto y no a la provisión» solo con Contabilidad activa y si la planilla termina antes
+  del cierre del período (también para el aguinaldo, con el 30 de noviembre).
+
+**Pendientes.**
+- **PL-20c-1:** en la planilla especial, fecha de devengo = fecha de pago (1 de julio en adelante). La nueva lectura al
+  aprobar lee las relaciones como el finiquito: la planilla especial debe darle las suyas, o rechazará toda aprobación.
+- **PL-20d, antes de cerrar diciembre de 2027:** período en los movimientos de provisión y liberación del sobrante. La
+  liberación se calcula como saldo del período menos lo que falte pagar, no como suma de cargos (un anticipo de abril no
+  deja cargo). Si se libera dentro de 2027, el gasto del año queda bien; si no, 2027 cierra con gasto de más. Mientras
+  tanto, el contador no lo corrige con una partida a mano en la cuenta de provisión.
+- A quien cobra por día y tiene ordinarias del período sin aprobar, lo que corresponde sale menor y puede pedir motivo.
+- El agente `seguridad` no ha revisado las dos funciones nuevas (la decisión lo pide).

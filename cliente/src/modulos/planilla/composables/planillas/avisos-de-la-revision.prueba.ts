@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
 import type { PersonaSinAnotar, RevisionDeLaPlanilla } from '../../servicios/revision.api';
-import { avisosDeDias, textoDeLabores, textoDeLocalidad } from './avisos-de-la-revision';
+import { aprobacionCerrada, datosDeAprobacion, motivosPedidos, problemasDeAprobacion } from './aprobacion-de-planilla';
+import { avisosDeDias, textoDeLabores, textoDeLocalidad, textosDePrestacionesDeMas } from './avisos-de-la-revision';
 
 const persona = (nombre: string, fechas: string[], tipoDePago = 'jornal') => ({
   ...{ trabajadorId: nombre, nombre, cuadrillaId: 'c1', tipoDePago, fechas },
@@ -65,5 +67,42 @@ describe('los avisos antes de aprobar', () => {
       'Chapeo y Corte no van a ninguna siembra: su costo no llegará al cultivo.',
     );
     expect(textoDeLocalidad({ nombre: 'La Vega', personas: 3 })).toContain('le toca a 3 personas');
+  });
+});
+
+describe('aguinaldo o Bono 14 de más (PL-20b)', () => {
+  const revision = {
+    diasSinAnotar: { cuadrillas: [], personas: [] },
+    exigeMotivoDeDias: false,
+    laboresSinDestino: [],
+    personasSinIgss: [],
+    exigeMotivoSinIgss: false,
+    localidadesSinDepartamento: [],
+    prestacionesDeMas: [{ trabajadorId: 't', nombre: 'Ana', prestacion: 'bono_14' as const, periodo: '2026-07-01' }],
+    exigeMotivoPrestacionDeMas: true,
+  };
+
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it('dice a quién y de qué período, sin cifras', () => {
+    const [aviso] = textosDePrestacionesDeMas(revision);
+    expect(aviso?.texto).toContain('Ana: el Bono 14');
+    expect(aviso?.texto).not.toContain('Q');
+  });
+
+  it('sin con qué calcular dice que ya hay pagos, no que pasa de lo que corresponde', () => {
+    const [exceso] = revision.prestacionesDeMas;
+    const [aviso] = textosDePrestacionesDeMas({ ...revision, prestacionesDeMas: [{ ...exceso!, sinCalculo: true }] });
+    expect(aviso?.texto).toContain('ya tiene pagos');
+    expect(aviso?.texto).not.toContain('pasa de');
+  });
+
+  it('pide el motivo solo si la empresa lo exige, y lo manda', () => {
+    const pedidos = motivosPedidos(null, null, revision);
+    expect(pedidos.prestacionDeMas).toBe(true);
+    expect(motivosPedidos(null, null, { ...revision, exigeMotivoPrestacionDeMas: false }).prestacionDeMas).toBeFalsy();
+    const edicion = { ...aprobacionCerrada(), motivoPrestacionDeMas: ' Pacto de la finca ' };
+    expect(problemasDeAprobacion(edicion, pedidos)).toEqual({});
+    expect(datosDeAprobacion(edicion, pedidos).motivoPrestacionDeMas).toBe('Pacto de la finca');
   });
 });

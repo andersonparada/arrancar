@@ -14,6 +14,7 @@ const PERIODO = '2025-12-01';
 const operador = operadorDePrueba();
 
 const RELACION: RelacionParaLoDebido = {
+  relacionId: 'relacion',
   antiguedadDesde: '2025-12-01',
   fechaDeFin: null,
   actividad: 'no_agricola',
@@ -57,7 +58,11 @@ function avisos({ pendientes, relacion = RELACION, tolerarUltimoMes = true }: Es
     cifras: { parametro: async (clave: string) => ({ valor: VALORES[clave] }) as never },
     prestaciones: { tolerarUltimoMes: async () => tolerarUltimoMes },
   });
-  return new AvisosDePagoDePrestacion({ pagos: { pendientesDelPeriodo: async () => pendientes }, loDebido });
+  return new AvisosDePagoDePrestacion({
+    pagos: { pendientesDelPeriodo: async () => pendientes },
+    loDebido,
+    devengo: { de: async () => null },
+  });
 }
 
 const codigosDe = async (escenario: Escenario, fecha: string) =>

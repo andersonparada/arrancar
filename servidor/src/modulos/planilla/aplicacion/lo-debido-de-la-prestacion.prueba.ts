@@ -28,6 +28,7 @@ const SALDO: SaldoInicialDeFiniquito = {
 };
 
 const RELACION: RelacionParaLoDebido = {
+  relacionId: 'relacion',
   antiguedadDesde: '2023-03-01',
   fechaDeFin: null,
   actividad: 'agricola',
@@ -91,6 +92,16 @@ const pedir = (calc: LoDebidoDeLaPrestacion, fecha = '2026-01-15') =>
     fechaDelPago: fecha,
   });
 
+/** El aguinaldo anterior al que corría al corte: el saldo inicial lo declara sin nada pendiente. */
+const pedirElAnterior = (calc: LoDebidoDeLaPrestacion) =>
+  calc.ejecutar(operador, {
+    trabajadorId: TRABAJADOR,
+    prestacion: 'aguinaldo',
+    periodo: '2023-12-01',
+    planillaId: crypto.randomUUID(),
+    fechaDelPago: '2025-07-15',
+  });
+
 describe('LoDebidoDeLaPrestacion', () => {
   it('lo que corresponde sale del cálculo del finiquito y lo ya pagado incluye el saldo inicial', async () => {
     const debido = await pedir(calculador());
@@ -117,6 +128,30 @@ describe('LoDebidoDeLaPrestacion', () => {
   it('sin historial ni saldo no hay base y no se puede decir cuánto corresponde', async () => {
     const vacio = calculador({ historial: { historial: async () => new Map() } });
 
-    expect(await pedir(vacio)).toBeNull();
+    expect(await pedir(vacio)).toMatchObject({ corresponde: null, yaPagado: 0 });
+  });
+
+  it('con una relación posterior al período no se leen cifras y lo ya pagado se sigue viendo', async () => {
+    const relacion = { ...RELACION, antiguedadDesde: '2026-01-05' };
+    const pago = { prestacion: 'aguinaldo' as const, periodo: PERIODO, monto: 50_000, hasta: '2026-01-11' };
+    const conPago = calculador({
+      relacion,
+      cifras: {
+        parametro: async () => {
+          throw new ParametroSinVigencia('aguinaldo_pct', '2025-11-30');
+        },
+      },
+      historial: {
+        historial: async () => new Map([[TRABAJADOR, { recibos: [], pagos: [pago], goces: [], provisiones: [] }]]),
+      },
+    });
+
+    expect(await pedir(conPago)).toMatchObject({ corresponde: null, yaPagado: 50_000 });
+  });
+
+  it('un período que el saldo inicial cerró sin nada pendiente corresponde Q0, que sí es un dato', async () => {
+    const debido = await pedirElAnterior(calculador());
+
+    expect(debido).toMatchObject({ corresponde: 0, yaPagado: 0 });
   });
 });

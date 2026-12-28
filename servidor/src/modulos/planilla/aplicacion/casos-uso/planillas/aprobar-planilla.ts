@@ -8,6 +8,7 @@ import { avisosDeSiembrasCerradas } from '../../../dominio/avisos-de-siembras-ce
 import { avisosDeRetencionesSinBeneficiario } from '../../../dominio/retenciones-sin-beneficiario.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import { PlanillaAprobada } from '../../../dominio/eventos-de-planilla.js';
+import { planillaParaLeerDe } from '../../calculador-de-planilla.js';
 import { proyectarMontosDePlanilla, type PlanillaDto, type VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { SolicitudDeAprobacionDto } from '../../dto/recibo.dto.js';
 import {
@@ -44,7 +45,7 @@ export class AprobarPlanilla {
    * contable abierto. Queda en la auditoría como `autorizar` con los totales y los motivos, y publica
    * `planilla.planilla_aprobada` dentro de la misma transacción. Avisa (`retencion_sin_beneficiario`) de lo retenido sin
    * beneficiario, sin bloquear.
-   * @throws EmbargoFijadoSobreElTope, MontosSinPermiso, PlanillaNoCalculada, OriginalDeLaComplementariaNoVigente, PlanillaFueraDeAlcance, MesDeIgssPresentado, PeriodoContableCerrado,
+   * @throws EmbargoFijadoSobreElTope, MontosSinPermiso, PlanillaNoCalculada, OriginalDeLaComplementariaNoVigente, PlanillaFueraDeAlcance, MesDeIgssPresentado, PeriodoContableCerrado, PrestacionPorRecalcular, MotivoDePrestacionDeMasRequerido,
    *   IntervinienteNoPuedeAprobar, MotivoBajoMinimoRequerido, MotivoSinDocumentoRequerido, LocalidadSinDepartamentoAlAprobar, MotivoDiasSinAnotarRequerido o MotivoSinIgssRequerido.
    */
   ejecutar(
@@ -97,12 +98,18 @@ export class AprobarPlanilla {
     ];
   }
 
-  /** Calculada, con su original vigente (si es complementaria), con el alcance completo de quien aprueba y con los descuentos al día. */
+  /**
+   * Calculada, con su original vigente (si es complementaria), con el alcance completo de quien aprueba, con lo pagado de
+   * aguinaldo y Bono 14 y los descuentos al día. El candado de las personas va primero y en el mismo orden que el de todo
+   * lo que mueve su dinero: persona y después descuentos.
+   */
   private async exigirAprobable(operador: Operador, planilla: Planilla, vista: VistaDeMontos): Promise<void> {
     planilla.exigirCalculada();
+    await this.dependencias.loPagado.bloquearPersonas(planilla.id.valor);
     await exigirOriginalVigente(this.dependencias.planillas, planilla.instantanea());
     await exigirMesDeIgssAbierto(this.dependencias.aprobacion, planilla.instantanea().mesDeSeguridadSocial);
     await exigirAlcanceCompleto(this.dependencias.aprobacion, planilla.id.valor);
+    await this.dependencias.loPagado.exigirAlDia(operador, planillaParaLeerDe(planilla.instantanea()));
     // Antes que el cambio de descuentos: registrar un reintegro también los cambia y este mensaje dice qué hacer.
     await this.exigirSinReintegrosPorPagar(planilla.instantanea());
     await exigirReintegrosConFecha(this.dependencias, { planillaId: planilla.id.valor, vista });

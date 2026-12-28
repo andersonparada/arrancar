@@ -153,6 +153,8 @@ export interface SolicitudDeAprobacionDto {
   /** Aprobar con días sin anotar: un solo motivo para toda la planilla. */
   motivoDiasSinAnotar?: string | null;
   motivoSinIgss?: string | null;
+  /** Obligatorio si lo pagado de aguinaldo o Bono 14 pasa de lo que corresponde. */
+  motivoPrestacionDeMas?: string | null;
 }
 
 /** Lo que se escribe para anular una planilla aprobada. */

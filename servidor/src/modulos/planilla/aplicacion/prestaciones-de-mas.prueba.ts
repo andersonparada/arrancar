@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import type { PropiedadesDePlanilla } from '../dominio/planilla.js';
+import type { LineaDePrestacion } from '../dominio/pagos-de-mas-de-prestacion.js';
+import { PrestacionesDeMas } from './prestaciones-de-mas.js';
+import type { ComputoDePrestacion } from './puertos/puertos-de-prestaciones-de-la-planilla.js';
+
+const operador = {} as Operador;
+const planilla = { id: { valor: 'p' }, fechaDeDevengo: '2027-07-04' } as unknown as PropiedadesDePlanilla;
+
+const linea = (monto: number, aCuenta = 0): LineaDePrestacion => ({
+  trabajadorId: 't',
+  relacionId: 'r',
+  prestacion: 'aguinaldo',
+  periodo: '2025-12-01',
+  monto,
+  aCuenta,
+  porCondicion: false,
+});
+
+/** Con un aguinaldo de Q3,485.43 (en centavos) y lo ya pagado que se diga. */
+function control(datos: {
+  lineas: LineaDePrestacion[];
+  yaPagado: number;
+  computos?: ComputoDePrestacion[];
+  corresponde?: number | null;
+  /** La relación que resta lo que pagan las líneas, si no es la de su recibo. */
+  recibe?: string;
+}) {
+  const { corresponde = 348543 } = datos;
+  return new PrestacionesDeMas({
+    prestaciones: {
+      lineas: async () => datos.lineas,
+      computos: async () => datos.computos ?? [],
+      recibosPropios: async () => new Map(),
+    },
+    loDebido: {
+      ejecutar: async () => ({
+        corresponde,
+        yaPagado: datos.yaPagado,
+        abierto: false,
+        finDelPeriodo: '2026-11-30',
+      }),
+    },
+    relaciones: { recibenLoPosterior: async (pagos) => pagos.map(() => datos.recibe ?? null) },
+    historial: { nombres: async () => new Map([['t', 'Ana']]) },
+  });
+}
+
+describe('PrestacionesDeMas', () => {
+  it('la mitad y la otra mitad del aguinaldo no se señalan', async () => {
+    expect(await control({ lineas: [linea(174272)], yaPagado: 0 }).de(operador, planilla)).toEqual([]);
+    expect(await control({ lineas: [linea(174271)], yaPagado: 174272 }).de(operador, planilla)).toEqual([]);
+  });
+
+  it('un centavo de más sí, con lo que corresponde y lo pagado', async () => {
+    const [exceso] = await control({ lineas: [linea(174272)], yaPagado: 174272 }).de(operador, planilla);
+
+    expect(exceso).toMatchObject({ nombre: 'Ana', corresponde: 348543, pagado: 348544 });
+  });
+
+  it('con el período ya pagado (corresponde Q0) cualquier pago se señala', async () => {
+    const [exceso] = await control({ lineas: [linea(100)], yaPagado: 0, corresponde: 0 }).de(operador, planilla);
+
+    expect(exceso).toMatchObject({ corresponde: 0, pagado: 100 });
+  });
+
+  it('sin con qué calcular, el primer pago pasa y el segundo se señala', async () => {
+    const primero = control({ lineas: [linea(100)], yaPagado: 0, corresponde: null });
+    const segundo = control({ lineas: [linea(100)], yaPagado: 100, corresponde: null });
+
+    expect(await primero.de(operador, planilla)).toEqual([]);
+    expect(await segundo.de(operador, planilla)).toMatchObject([{ corresponde: null, pagado: 200 }]);
+  });
+
+  it('con cómputo, lo pagado a cuenta por las novedades del recibo no se cuenta dos veces', async () => {
+    const computo = {
+      trabajadorId: 't',
+      relacionId: 'r',
+      prestacion: 'aguinaldo' as const,
+      periodo: '2025-12-01',
+      calculado: 1000,
+      yaPagado: 400,
+    };
+    const lineas = [linea(400, 400), linea(600)];
+
+    expect(await control({ lineas, yaPagado: 0, computos: [computo] }).de(operador, planilla)).toEqual([]);
+  });
+
+  it('lo que resta el cómputo de otra relación de la planilla se mide con él, y solo señala si pasa de lo calculado', async () => {
+    const computo = {
+      trabajadorId: 't',
+      relacionId: 'anterior',
+      prestacion: 'aguinaldo' as const,
+      periodo: '2025-12-01',
+    };
+    const con = (monto: number) =>
+      control({
+        lineas: [linea(monto, monto)],
+        yaPagado: 0,
+        computos: [{ ...computo, calculado: 1000, yaPagado: monto }],
+        recibe: 'anterior',
+      }).de(operador, planilla);
+
+    expect(await con(1000)).toEqual([]);
+    expect(await con(1100)).toMatchObject([{ corresponde: 1000, pagado: 1100 }]);
+  });
+});

@@ -3,12 +3,17 @@ import { computoDelPeriodo } from '../dominio/calculo/finiquito/aguinaldo-y-bono
 import { corteDeLoDebido } from '../dominio/corte-de-lo-debido.js';
 import { finDelPeriodoDeLaPrestacion } from '../dominio/calculo/finiquito/fechas.js';
 import { ParametroSinVigencia } from '../dominio/errores.js';
-import type { EntradaDeFiniquito } from '../dominio/calculo/finiquito/tipos.js';
+import type { EntradaDeFiniquito, ReciboHistorico } from '../dominio/calculo/finiquito/tipos.js';
 import type { PrestacionAnual } from '../dominio/periodo-de-prestacion.js';
+import { historialDeLaCadena } from './historial-de-la-cadena.js';
 import { entradaDeFiniquito, leerCifrasDeFiniquito, type RelacionParaElArmador } from './armador-de-finiquito.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
 import type { LectorDeHistorialDeFiniquito, PoliticasDeFiniquito } from './puertos/puertos-de-finiquito.js';
-import type { LectorDeRelacionDeLaPersona, PoliticaDePrestaciones } from './puertos/puertos-de-pagos-de-prestacion.js';
+import type {
+  LectorDeRelacionDeLaPersona,
+  PoliticaDePrestaciones,
+  RelacionParaLoDebido,
+} from './puertos/puertos-de-pagos-de-prestacion.js';
 
 export interface DependenciasDeLoDebido {
   relaciones: LectorDeRelacionDeLaPersona;
@@ -23,7 +28,8 @@ export interface DependenciasDeLoDebido {
  * inicial y finiquito), en centavos.
  */
 export interface LoDebidoDeUnPeriodo {
-  corresponde: number;
+  /** `null` si no hay de dónde calcularlo (sin recibos ni salario). Cero es un dato: el período ya estaba pagado. */
+  corresponde: number | null;
   yaPagado: number;
   /** `true` si se calculó hasta la fecha del pago porque el período aún corre. */
   abierto: boolean;
@@ -38,6 +44,10 @@ export interface PedidoDeLoDebido {
   periodo: string;
   planillaId: string;
   fechaDelPago: string;
+  /** La relación del recibo que paga; sin ella (la captura), la de la fecha del pago. */
+  relacionId?: string;
+  /** Lo ganado en la propia planilla, que el historial no trae porque todavía no está aprobada. */
+  recibosPropios?: ReciboHistorico[];
 }
 
 const SIN_HISTORIAL = { recibos: [], pagos: [], goces: [], provisiones: [] };
@@ -51,18 +61,14 @@ export class LoDebidoDeLaPrestacion {
   constructor(private readonly dependencias: DependenciasDeLoDebido) {}
 
   /**
-   * `null` si la persona no tenía relación en el período, no hay de dónde calcular lo que corresponde (sin recibos ni
-   * salario) o falta una cifra de la ley: el aviso es solo una ayuda y nunca impide cargar el pago.
+   * `null` si la persona no tenía relación en el período o falta una cifra de la ley: el aviso es solo una ayuda y nunca
+   * impide cargar el pago.
    */
   async ejecutar(operador: Operador, pedido: PedidoDeLoDebido): Promise<LoDebidoDeUnPeriodo | null> {
-    const { trabajadorId, periodo } = pedido;
-    const finDelPeriodo = finDelPeriodoDeLaPrestacion(periodo);
-    const relacion = await this.dependencias.relaciones.queCubre({
-      trabajadorId,
-      desde: periodo,
-      hasta: finDelPeriodo,
-    });
+    const finDelPeriodo = finDelPeriodoDeLaPrestacion(pedido.periodo);
+    const relacion = await this.relacionDe(pedido, finDelPeriodo);
     if (relacion === null) return null;
+    if (relacion.antiguedadDesde > finDelPeriodo) return this.soloLoPagado(relacion, { ...pedido, finDelPeriodo });
     const corte = corteDeLoDebido({
       fechaDelPago: pedido.fechaDelPago,
       finDelPeriodo,
@@ -71,11 +77,32 @@ export class LoDebidoDeLaPrestacion {
     });
     try {
       const entrada = await this.entrada(operador, { ...pedido, relacion: { ...relacion, fechaDeFin: corte.fecha } });
+      entrada.historial = [...entrada.historial, ...(pedido.recibosPropios ?? [])];
       return this.computar(entrada, { ...pedido, ...corte, finDelPeriodo });
     } catch (error) {
       if (error instanceof ParametroSinVigencia) return null;
       throw error;
     }
+  }
+
+  private relacionDe({ trabajadorId, periodo, fechaDelPago, relacionId }: PedidoDeLoDebido, hasta: string) {
+    return this.dependencias.relaciones.queCubre({ trabajadorId, desde: periodo, hasta, fechaDelPago, relacionId });
+  }
+
+  /**
+   * La relación empezó después del período y ninguna otra lo toca: no hay qué calcular (ni cifras que leer), pero lo ya
+   * pagado de él se sigue viendo.
+   */
+  private async soloLoPagado(
+    relacion: RelacionParaLoDebido,
+    pedido: PedidoDeLoDebido & { finDelPeriodo: string },
+  ): Promise<LoDebidoDeUnPeriodo> {
+    const { trabajadorId, planillaId, prestacion, periodo, finDelPeriodo } = pedido;
+    const historial = (await this.dependencias.historial.historial(planillaId, [trabajadorId])).get(trabajadorId);
+    const yaPagado = historialDeLaCadena(historial ?? SIN_HISTORIAL, relacion)
+      .pagos.filter((pago) => pago.prestacion === prestacion && pago.periodo === periodo)
+      .reduce((suma, { monto }) => suma + monto, 0);
+    return { corresponde: null, yaPagado, abierto: false, finDelPeriodo };
   }
 
   private async entrada(
@@ -94,18 +121,18 @@ export class LoDebidoDeLaPrestacion {
   private computar(
     entrada: EntradaDeFiniquito,
     datos: { prestacion: PrestacionAnual; periodo: string; abierto: boolean; finDelPeriodo: string },
-  ): LoDebidoDeUnPeriodo | null {
+  ): LoDebidoDeUnPeriodo {
     const computo = computoDelPeriodo(
       { prestacion: datos.prestacion, inicio: datos.periodo, provisionado: 0 },
       entrada,
     );
-    return computo === null || computo.calculado === 0
-      ? null
-      : {
-          corresponde: computo.calculado,
-          yaPagado: computo.yaPagado,
-          abierto: datos.abierto,
-          finDelPeriodo: datos.finDelPeriodo,
-        };
+    // Un cálculo en cero solo es un dato si el saldo inicial cerró el período: entonces vale lo que declaró pendiente.
+    const sinDato = computo === null || (computo.calculado === 0 && computo.parametros['cerradoAlCorte'] !== true);
+    return {
+      corresponde: sinDato ? null : computo.calculado,
+      yaPagado: computo?.yaPagado ?? 0,
+      abierto: datos.abierto,
+      finDelPeriodo: datos.finDelPeriodo,
+    };
   }
 }

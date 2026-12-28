@@ -126,6 +126,14 @@ function pagosQueRestan(
   return saldo?.cerrado === true ? pagosDespuesDelCorte(pagos, saldo.fechaDeCorte) : pagos;
 }
 
+/** Lo ya pagado que se resta de un período: la misma cuenta del cómputo, para volver a leerla al aprobar (PL-20b). */
+export function yaPagadoDelPeriodo(
+  datos: { prestacion: Prestacion; inicio: string },
+  entrada: EntradaDeFiniquito,
+): number {
+  return sumaDeMontos(pagosQueRestan(entrada, datos, aporteDelSaldo(entrada, datos)));
+}
+
 /** El porcentaje de la prestación sobre la base: el del aguinaldo o el del Bono 14. */
 const porcentajeDe = (prestacion: Prestacion, entrada: EntradaDeFiniquito) =>
   prestacion === 'aguinaldo' ? entrada.cifras.aguinaldoPct : entrada.cifras.bono14Pct;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cierreDelPeriodoCerrado } from './periodos-de-prestacion.js';
 import { llaveDeSaldo, repartirCargos, type PagoContraProvision } from './cargo-a-provisiones.js';
 import { liberarAlTerminar } from './liberacion.js';
 
@@ -87,5 +88,29 @@ describe('liberarAlTerminar (P-33)', () => {
     });
 
     expect(liberaciones.map(({ tipo }) => tipo)).toEqual(['aguinaldo']);
+  });
+});
+
+describe('el Bono 14 de julio de 2027 (confirmación del contador, PL-20b)', () => {
+  const repartir = (pago: number, saldo: number) =>
+    repartirCargos(
+      [{ indice: 0, relacionId: 'r', tipo: 'bono_14', montoCentavos: pago }],
+      new Map([[llaveDeSaldo('r', 'bono_14'), saldo]]),
+    ).get(0);
+
+  it.each([
+    { caso: '1: julio sin anticipo', pago: 420_000, saldo: 420_000, gasto: 0 },
+    { caso: '2: julio con el anticipo declarado en el saldo inicial', pago: 320_000, saldo: 320_000, gasto: 0 },
+    { caso: '3a: anticipo de abril, contra el período ya pagado', pago: 100_000, saldo: 0, gasto: 100_000 },
+    { caso: '3b: julio tras el anticipo (quedan Q1,000 sin liberar)', pago: 320_000, saldo: 420_000, gasto: 0 },
+    { caso: '4: finiquito de mayo tras el anticipo (sobran Q995.21)', pago: 285_479, saldo: 385_000, gasto: 0 },
+    { caso: 'planilla que termina el 27 de junio: va todo al gasto', pago: 420_000, saldo: 0, gasto: 420_000 },
+  ])('$caso', ({ pago, saldo, gasto }) => {
+    expect(repartir(pago, saldo)).toEqual({ contraProvisionCentavos: pago - gasto, excesoCentavos: gasto });
+  });
+
+  it('la planilla del 27 de junio toma el corte de 2026 y la del 30, el de 2027', () => {
+    expect(cierreDelPeriodoCerrado('bono_14', '2027-06-27')).toBe('2026-06-30');
+    expect(cierreDelPeriodoCerrado('bono_14', '2027-06-30')).toBe('2027-06-30');
   });
 });

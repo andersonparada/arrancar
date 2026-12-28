@@ -24,6 +24,17 @@ export interface PersonaSinIgss {
   enTramite: boolean;
 }
 
+/** Aguinaldo o Bono 14 que, con esta planilla, pasa de lo que corresponde. */
+export interface PrestacionDeMas {
+  trabajadorId: string;
+  nombre: string;
+  prestacion: 'aguinaldo' | 'bono_14';
+  /** Primer día del período de la prestación. */
+  periodo: string;
+  /** No hay con qué calcular lo que corresponde y ya había pagos del período. */
+  sinCalculo?: boolean;
+}
+
 /** Lo que se dice de una planilla calculada antes de aprobarla. */
 export interface RevisionDeLaPlanilla {
   diasSinAnotar: { cuadrillas: CuadrillaSinAnotar[]; personas: PersonaSinAnotar[] };
@@ -31,12 +42,15 @@ export interface RevisionDeLaPlanilla {
   laboresSinDestino: string[];
   personasSinIgss: PersonaSinIgss[];
   exigeMotivoSinIgss: boolean;
+  prestacionesDeMas?: PrestacionDeMas[];
+  exigeMotivoPrestacionDeMas?: boolean;
   localidadesSinDepartamento: { id: string; nombre: string; personas: number }[];
 }
 
 export type DatosDeAprobacionConDias = DatosDeAprobacion & {
   motivoDiasSinAnotar?: string | null;
   motivoSinIgss?: string | null;
+  motivoPrestacionDeMas?: string | null;
 };
 
 export class ApiRevisionDePlanilla {

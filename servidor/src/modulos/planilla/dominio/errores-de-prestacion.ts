@@ -1,0 +1,46 @@
+import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+import type { PrestacionAnual } from './periodo-de-prestacion.js';
+
+const NOMBRE_DE_LA_PRESTACION: Record<PrestacionAnual, string> = { aguinaldo: 'aguinaldo', bono_14: 'Bono 14' };
+
+/** Lo pagado de la cadena de la persona cambió entre calcular y aprobar. */
+export class PrestacionPorRecalcular extends ReglaDeNegocioInfringida {
+  readonly codigo = 'prestacion_por_recalcular';
+
+  constructor(nombres: readonly string[]) {
+    super(
+      `Lo ya pagado de aguinaldo o Bono 14 de ${nombres.join(', ')} cambió después de calcular: vuelva a calcular la planilla antes de aprobarla.`,
+    );
+  }
+}
+
+/** Lo pagado de una prestación pasa de lo que corresponde: aprobar pide decir por qué. */
+export class MotivoDePrestacionDeMasRequerido extends DatoInvalido {
+  readonly codigo = 'motivo_de_prestacion_de_mas_requerido';
+
+  constructor(excesos: readonly string[]) {
+    super(
+      `Lo pagado pasa de lo que corresponde (${excesos.join('; ')}): escriba por qué aprueba así (de 10 a 300 caracteres).`,
+    );
+  }
+}
+
+export interface PagoRestadoPorOtra {
+  numero: number;
+  tipo: string;
+  nombre: string;
+  prestacion: PrestacionAnual;
+}
+
+/** Otra planilla aprobada ya descontó un pago de esta: anularla dejaría a la persona con menos de lo suyo. */
+export class PagoYaRestadoPorOtraPlanilla extends ReglaDeNegocioInfringida {
+  readonly codigo = 'pago_ya_restado_por_otra_planilla';
+
+  constructor(restados: readonly PagoRestadoPorOtra[]) {
+    const detalle = restados.map(
+      ({ numero, tipo, nombre, prestacion }) =>
+        `la planilla de ${tipo.replace('_', ' ')} n.º ${numero} ya restó el ${NOMBRE_DE_LA_PRESTACION[prestacion]} de ${nombre}`,
+    );
+    super(`No se puede anular: ${detalle.join('; ')}. Anule primero esa planilla.`);
+  }
+}

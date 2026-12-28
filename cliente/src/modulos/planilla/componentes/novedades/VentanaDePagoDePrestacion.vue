@@ -6,7 +6,6 @@ import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { Concepto } from '../../servicios/conceptos.api';
 import type { Trabajador } from '../../servicios/trabajadores.api';
 import type { EdicionDePago } from '../../composables/novedades/edicion-de-pago-de-prestacion';
-import type { AvisoDelPeriodo } from '../../composables/novedades/periodo-de-prestacion';
 
 /**
  * Registrar el pago de aguinaldo o de Bono 14 de una persona como novedad de monto: dice de qué período es. La pantalla
@@ -17,7 +16,7 @@ const props = defineProps<{
   enviando: boolean;
   personas: Trabajador[];
   conceptos: Concepto[];
-  avisos: AvisoDelPeriodo[];
+  avisos: { codigo: string; texto: string }[];
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDePago>({ required: true });

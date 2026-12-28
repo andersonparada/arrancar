@@ -1,3 +1,4 @@
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { PersonaSinAnotar, RevisionDeLaPlanilla } from '../../servicios/revision.api';
 import { diaEnPalabras } from '../dia/semana-del-dia';
 import { enumerar } from '../labores/enumerar';
@@ -60,3 +61,15 @@ export function textoDeLabores(nombres: string[]): string | null {
 
 export const textoDeLocalidad = ({ nombre, personas }: { nombre: string; personas: number }): string =>
   `No se puede aprobar: ${nombre} no tiene departamento y no se sabe qué salario mínimo le toca a ${personas === 1 ? '1 persona' : `${personas} personas`}. Complete el departamento de la localidad y vuelva a calcular.`;
+
+const PRESTACIONES = { aguinaldo: 'aguinaldo', bono_14: 'Bono 14' } as const;
+
+/** Un renglón por persona y período que se paga de más, sin cifras. */
+export const textosDePrestacionesDeMas = ({ prestacionesDeMas = [] }: RevisionDeLaPlanilla) =>
+  prestacionesDeMas.map(({ trabajadorId, nombre, prestacion, periodo, sinCalculo }) => {
+    const deQue = `${nombre}: el ${PRESTACIONES[prestacion]} del período que empezó el ${formatearFecha(periodo)}`;
+    const queTiene = sinCalculo
+      ? 'ya tiene pagos y no hay con qué calcular lo que corresponde.'
+      : 'pasa de lo que corresponde, sumando lo ya pagado.';
+    return { clave: `${trabajadorId}-${prestacion}-${periodo}`, texto: `${deQue} ${queTiene}` };
+  });

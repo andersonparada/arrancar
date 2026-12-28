@@ -7,6 +7,7 @@ import { leerCifrasDeFiniquito } from './armador-de-finiquito.js';
 import type { Calculados } from './calculados.js';
 import type { ContextoDeLiquidacion, DatosDeLaRelacion } from './liquidacion-de-la-relacion.js';
 import {
+  aCuentaDeOtras,
   esperanALaAnterior,
   liquidarEnOrden,
   motivosDe,
@@ -184,6 +185,7 @@ export class CalculadorDeFiniquito {
     const { historial, relaciones } = this.dependencias;
     const ids = [...new Set(liquidables.map(({ trabajadorId }) => trabajadorId))];
     const novedades = novedadesPorRelacion(todas, await relaciones.novedadesDeMonto(planilla, ids));
+    const deOtras = await aCuentaDeOtras(relaciones, novedades, liquidables);
     const propios = new Map<string, DatosDeLaRelacion>();
     for (const turno of porTurnos(liquidables)) {
       const leidos = await historial.historial(
@@ -192,7 +194,7 @@ export class CalculadorDeFiniquito {
         turno.map(({ relacionId }) => relacionId),
       );
       for (const relacion of turno)
-        propios.set(relacion.relacionId, propioDe(relacion, { leidos, novedades, descuentos }));
+        propios.set(relacion.relacionId, propioDe(relacion, { leidos, novedades, descuentos, deOtras }));
     }
     return propios;
   }

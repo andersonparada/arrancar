@@ -14,6 +14,8 @@ export interface MotivosPedidos {
   diasSinAnotar?: boolean;
   /** Ausente si no se pide: un solo motivo para todas las personas sin IGSS. */
   sinIgss?: boolean;
+  /** Ausente si no se pide: un solo motivo para todo lo que se paga de más de aguinaldo o Bono 14. */
+  prestacionDeMas?: boolean;
 }
 
 const pide = (hallazgos: number | undefined, exige: boolean | undefined): boolean =>
@@ -29,6 +31,9 @@ const pideDias = (revision: RevisionDeLaPlanilla | null): true | undefined =>
 const pideSinIgss = (revision: RevisionDeLaPlanilla | null): true | undefined =>
   (revision?.exigeMotivoSinIgss && revision.personasSinIgss.length > 0) || undefined;
 
+const pidePrestacion = (revision: RevisionDeLaPlanilla | null): true | undefined =>
+  (revision?.exigeMotivoPrestacionDeMas && Boolean(revision.prestacionesDeMas?.length)) || undefined;
+
 export const motivosPedidos = (
   ficha: FichaDeAprobacion | null,
   jornadas: JornadasDeLaPlanilla | null = null,
@@ -36,6 +41,7 @@ export const motivosPedidos = (
 ): MotivosPedidos => ({
   diasSinAnotar: pideDias(revision),
   sinIgss: pideSinIgss(revision),
+  prestacionDeMas: pidePrestacion(revision),
   jornadasSinRepartir: pideJornadas(jornadas),
   bajoMinimo: pide(ficha?.recibosBajoElMinimo, ficha?.exigeMotivoBajoMinimo),
   sinDocumento: pide(ficha?.recibosSinDocumentoExcedido, ficha?.exigeMotivoSinDocumento),
@@ -55,6 +61,7 @@ export interface EdicionDeAprobacion {
   motivoJornadasSinRepartir: string;
   motivoDiasSinAnotar: string;
   motivoSinIgss: string;
+  motivoPrestacionDeMas: string;
 }
 
 export const aprobacionCerrada = (): EdicionDeAprobacion => ({
@@ -64,6 +71,7 @@ export const aprobacionCerrada = (): EdicionDeAprobacion => ({
   motivoJornadasSinRepartir: '',
   motivoDiasSinAnotar: '',
   motivoSinIgss: '',
+  motivoPrestacionDeMas: '',
 });
 
 const CAMPOS = [
@@ -72,6 +80,7 @@ const CAMPOS = [
   ['jornadasSinRepartir', 'motivoJornadasSinRepartir'],
   ['diasSinAnotar', 'motivoDiasSinAnotar'],
   ['sinIgss', 'motivoSinIgss'],
+  ['prestacionDeMas', 'motivoPrestacionDeMas'],
 ] as const;
 
 /** Los motivos que faltan o son muy cortos, solo de los que la planilla pide. */
@@ -92,5 +101,6 @@ export function datosDeAprobacion(edicion: EdicionDeAprobacion, pedidos: Motivos
     motivoJornadasSinRepartir: pedidos.jornadasSinRepartir ? edicion.motivoJornadasSinRepartir.trim() : null,
     ...(pedidos.diasSinAnotar ? { motivoDiasSinAnotar: edicion.motivoDiasSinAnotar.trim() } : {}),
     ...(pedidos.sinIgss ? { motivoSinIgss: edicion.motivoSinIgss.trim() } : {}),
+    ...(pedidos.prestacionDeMas ? { motivoPrestacionDeMas: edicion.motivoPrestacionDeMas.trim() } : {}),
   };
 }

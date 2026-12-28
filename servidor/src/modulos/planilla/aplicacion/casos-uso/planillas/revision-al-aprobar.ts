@@ -1,9 +1,12 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import {
   LocalidadSinDepartamentoAlAprobar,
   MotivoDiasSinAnotarRequerido,
   MotivoSinIgssRequerido,
 } from '../../../dominio/errores-de-planilla.js';
+import { MotivoDePrestacionDeMasRequerido } from '../../../dominio/errores-de-prestacion.js';
+import type { PrestacionDeMas } from '../../prestaciones-de-mas.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import type { SolicitudDeAprobacionDto } from '../../dto/recibo.dto.js';
@@ -71,16 +74,55 @@ async function exigirMotivoSinIgss(
   });
 }
 
+/** Las cifras de un exceso como se leen en la auditoría. */
+const enQuetzales = ({ corresponde, pagado, ...exceso }: PrestacionDeMas) => ({
+  ...exceso,
+  corresponde: corresponde === null ? null : deCentavos(corresponde),
+  pagado: deCentavos(pagado),
+});
+
+const enElMensaje = ({ nombre, corresponde, pagado }: PrestacionDeMas): string =>
+  corresponde === null
+    ? `${nombre}: Q${deCentavos(pagado)}, con pagos anteriores del período y sin con qué calcular lo que corresponde`
+    : `${nombre}: Q${deCentavos(pagado)} de Q${deCentavos(corresponde)}`;
+
 /**
- * Lo que la revisión detiene al aprobar: un lugar sin departamento, días sin anotar o personas sin IGSS sin su motivo.
- * @throws LocalidadSinDepartamentoAlAprobar, MotivoDiasSinAnotarRequerido o MotivoSinIgssRequerido.
+ * Con aguinaldo o Bono 14 pagados por encima de lo que corresponde (también a mano contra a mano) pide un solo motivo, si
+ * la empresa lo exige. La lista queda siempre en la auditoría con sus cifras y el motivo.
+ * @throws MotivoDePrestacionDeMasRequerido
+ */
+async function exigirMotivoDePrestacionDeMas(
+  { prestacionesDeMas, auditoria }: Pick<DependenciasDeCalculo, 'prestacionesDeMas' | 'auditoria'>,
+  operador: Operador,
+  { planilla, politica, solicitud }: RevisionPorAprobar,
+): Promise<void> {
+  const excesos = await prestacionesDeMas.de(operador, planilla);
+  if (excesos.length === 0) return;
+  const escrito = motivoValido(solicitud.motivoPrestacionDeMas);
+  if (escrito === null && politica.exigirMotivoPrestacionDeMas) {
+    throw new MotivoDePrestacionDeMasRequerido(excesos.map(enElMensaje));
+  }
+  await auditoria.registrar({
+    recurso: RECURSO_DE_PLANILLAS,
+    registroId: planilla.id.valor,
+    accion: 'confirmar',
+    anterior: { prestacionesDeMas: excesos.map(enQuetzales), motivo: escrito },
+  });
+}
+
+/**
+ * Lo que la revisión detiene al aprobar: un lugar sin departamento, días sin anotar o personas sin IGSS o una prestación de más sin su
+ * motivo.
+ * @throws LocalidadSinDepartamentoAlAprobar, MotivoDiasSinAnotarRequerido, MotivoSinIgssRequerido o
+ * MotivoDePrestacionDeMasRequerido.
  */
 export async function exigirLaRevision(
-  dependencias: Pick<DependenciasDeCalculo, 'aprobacion' | 'revision' | 'auditoria'>,
+  dependencias: Pick<DependenciasDeCalculo, 'aprobacion' | 'revision' | 'auditoria' | 'prestacionesDeMas'>,
   operador: Operador,
   datos: RevisionPorAprobar,
 ): Promise<void> {
   await exigirLocalidadesConDepartamento(dependencias, datos.planilla.id.valor);
   await exigirMotivoDeDiasSinAnotar(dependencias, operador, datos);
   await exigirMotivoSinIgss(dependencias, datos);
+  await exigirMotivoDePrestacionDeMas(dependencias, operador, datos);
 }

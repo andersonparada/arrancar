@@ -64,3 +64,23 @@ describe('avisosDelPeriodo', () => {
     expect(codigos('bono_14', '2026-07-10', '2024-07-01')).toContain('periodo_de_prestacion_antiguo');
   });
 });
+
+describe('la planilla que termina antes del cierre del período (PL-20b)', () => {
+  const anticipo = (finDeLaPlanilla: string | undefined) =>
+    avisosDelPeriodo({
+      prestacion: 'bono_14',
+      fecha: '2027-06-27',
+      periodo: '2026-07-01',
+      ...(finDeLaPlanilla !== undefined && { finDeLaPlanilla }),
+    })[0]?.texto;
+
+  it('la del 27 de junio dice que el pago irá al gasto y en cuál pagarlo', () => {
+    expect(anticipo('2027-06-27')).toContain('el pago irá al gasto y no a la provisión');
+    expect(anticipo('2027-06-27')).toContain('30 de junio o después');
+  });
+
+  it('la que termina el 30 de junio o no lleva provisión solo dice que es un anticipo', () => {
+    expect(anticipo('2027-06-30')).not.toContain('gasto');
+    expect(anticipo(undefined)).not.toContain('gasto');
+  });
+});

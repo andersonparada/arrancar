@@ -7,7 +7,7 @@ Leí código y documentos de `integracion-b`; no corrí pruebas. `P/` = `servido
 - El cálculo del período: `P/dominio/calculo/finiquito/aguinaldo-y-bono-14.ts:204`. Ya se usa fuera del finiquito en `P/aplicacion/lo-debido-de-la-prestacion.ts:50`.
 - El pago manual con sus avisos: `P/aplicacion/casos-uso/novedades/registrar-novedad-de-prestacion.ts:57`.
 - El candado por persona: `P/infraestructura/persistencia/bloquear-personas.ts:6`.
-- El cargo a la provisión del período cerrado: `P/dominio/provisiones/periodos-de-prestacion.ts:19`. **Un pago del 1 de julio en adelante ya usa el corte del 30 de junio.**
+- El cargo a la provisión del período cerrado: `P/dominio/provisiones/periodos-de-prestacion.ts:19`. **Un pago en una planilla que termine el 30 de junio o después ya usa ese corte** (no basta con que la fecha de pago sea de julio).
 - La retención de embargos: `P/dominio/calculo/finiquito/retencion-de-embargos.ts`.
 - La boleta con «Firma o huella»: `P/infraestructura/pdf/hoja-de-boleta.ts:213`.
 - El motivo al aprobar guardado en auditoría: `P/aplicacion/casos-uso/planillas/revision-al-aprobar.ts:36`.
@@ -72,7 +72,7 @@ Un complemento es otra planilla del mismo período: solo entra quien tiene saldo
 - **E3:** reabrir la carga y corregir; con el mes cerrado, partida del contador (igual que CT-ORI-r).
 - **Abogado 10:** la segunda mitad del aguinaldo de 2026 vence el **31 de enero de 2027**. Se carga como pendiente del período anterior y se paga por la salida manual. Va en la hoja de alta.
 
-**Después (PL-20d):** G4/E1 (período en los movimientos), E4 y E7. Me aparto del contador en la fecha, no en el fondo. Pagando desde el 1 de julio el corte ya es correcto; el error aparece con anticipos o con dos períodos en una planilla, va al gasto y lo ajusta el contador. No cambia lo que cobra la persona. **El contador debe confirmarlo antes de cerrar PL-20b;** si encuentra un error en el pago normal de julio, E1 sube a PL-20c.
+**Después (PL-20d):** G4/E1 (período en los movimientos), E4 y E7. Me aparto del contador en la fecha, no en el fondo. Pagando en una planilla que termine el 30 de junio o después el corte ya es correcto; el error aparece con anticipos o con dos períodos en una planilla, va al gasto y lo ajusta el contador. No cambia lo que cobra la persona. **El contador debe confirmarlo antes de cerrar PL-20b;** si encuentra un error en el pago normal de julio, E1 sube a PL-20c.
 
 **No entran por ahora:** abogado 1 (sueldo fijo con `promedio_para_todos` y suspensión: solo aviso, no es el caso de la finca) y 12 (ordinario incompleto: se revisa a mano en la carga).
 

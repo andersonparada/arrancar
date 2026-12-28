@@ -43,3 +43,16 @@ se reservarían dos veces. La ventana «Nueva planilla» propone esas fechas y a
 **Séptimo día de esa semana.** Arrancar paga la parte que corresponde a los días del período: con semana de 6 días, el
 asueto del viernes 1 y el sábado 2 trabajado dan 2/6 del séptimo. La parte de lunes a jueves (28 al 31 de diciembre), con
 sus 4/6, se paga en el sistema anterior.
+
+## 5. El Bono 14 de julio, mientras no exista su planilla
+
+Regístrelo en la planilla, desde «Pago de aguinaldo o Bono 14», con el período que empezó el 1 de julio del año anterior.
+
+- **Páguelo en una planilla que termine el 30 de junio o después.** No basta con que la fecha de pago sea de julio: una
+  semana o catorcena que termina el 26 o 27 de junio toma el corte del año anterior. Si su empresa lleva la contabilidad en
+  Arrancar, ese pago iría entero al gasto y la provisión quedaría sin usar. La pantalla lo avisa.
+- **No se paga dos veces.** Al aprobar, el sistema vuelve a leer lo pagado: si cambió después de calcular un finiquito,
+  pide volver a calcularlo. Si lo pagado pasa de lo que corresponde, pide un motivo.
+- **Para anular** un pago que un finiquito aprobado ya restó, anule primero ese finiquito.
+- **Un anticipo en el año** (antes de que cierre el período) va al gasto. No lo corrija con una partida a mano en la cuenta
+  de provisión: se liberará desde el sistema más adelante.

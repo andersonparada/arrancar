@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import {
   ConceptoNoEsDePrestacion,
   PagoDePrestacionRepetido,
@@ -78,6 +79,7 @@ export class RegistrarNovedadDePrestacion {
       fecha: pago.fecha,
       periodo,
       planillaId: destino.planillaId,
+      yaRegistrado: aCentavos(pago.monto),
     });
     return { novedad, avisos };
   }
