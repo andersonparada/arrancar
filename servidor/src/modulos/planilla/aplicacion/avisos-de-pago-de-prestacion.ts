@@ -1,7 +1,7 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
 import { avisosDelPeriodo, type PrestacionAnual } from '../dominio/periodo-de-prestacion.js';
-import { seTolera } from '../dominio/tolerancia-de-prestacion-de-mas.js';
+import { seTolera, type CifrasDeLaPrestacion } from '../dominio/tolerancia-de-prestacion-de-mas.js';
 import type { LoDebidoDeLaPrestacion, LoDebidoDeUnPeriodo } from './lo-debido-de-la-prestacion.js';
 import type { LectorDeHistorialDeFiniquito } from './puertos/puertos-de-finiquito.js';
 import type { ConsultasDePagosDePrestacion, PoliticaDePrestaciones } from './puertos/puertos-de-pagos-de-prestacion.js';
@@ -77,13 +77,18 @@ export class AvisosDePagoDePrestacion {
     const anteriores = debido.yaPagado + pendientes - (pago.yaRegistrado ?? 0);
     const pagado = debido.yaPagado + pendientes + (pago.porRegistrar ?? 0);
     const { ingresoPosterior } = debido;
-    const porcentaje = await this.dependencias.politica.toleranciaDeMas(operador);
-    if (seTolera({ corresponde: debido.corresponde, pagado }, porcentaje)) return null;
+    if (await this.seTolera(operador, { corresponde: debido.corresponde, pagado })) return null;
     const mensaje =
       ingresoPosterior && pagado > 0
         ? await this.mensajeDeIngresoPosterior(pago, ingresoPosterior)
         : mensajeDelPago(debido, { prestacion, anteriores, pagado });
     return mensaje === null ? null : { campo: 'monto', codigo: 'pago_de_prestacion_excede_lo_debido', mensaje };
+  }
+
+  /** La tolerancia solo se lee si hay exceso: al importar de Excel se pasa por aquí en cada fila. */
+  private async seTolera(operador: Operador, cifras: CifrasDeLaPrestacion): Promise<boolean> {
+    if (cifras.corresponde === null || cifras.pagado <= cifras.corresponde) return false;
+    return seTolera(cifras, await this.dependencias.politica.toleranciaDeMas(operador));
   }
 
   private async mensajeDeIngresoPosterior(pago: PagoParaAvisar, ingreso: string): Promise<string> {
