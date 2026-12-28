@@ -89,7 +89,7 @@ export const consecuenciaDeAnularCompra = (porLotes: boolean): string =>
     : 'Los animales que entraron por esta compra se eliminan del hato (con sus pesajes) y las facturas ligadas quedan libres. Solo se puede si los animales no tienen otros eventos ni bajas.';
 
 export const consecuenciaDeAnularVenta = (porLotes: boolean): string =>
-  `${porLotes ? 'Las cabezas vendidas vuelven a sus lotes' : 'Los animales vendidos vuelven al hato'}. Si ya tenía un documento ligado, el documento no se anula: hay que anularlo aparte en su módulo.`;
+  `${porLotes ? 'Las cabezas vendidas vuelven a sus lotes' : 'Los animales vendidos vuelven al hato'}. Si tiene un documento ligado, pulse antes «Desligar»: ligada no se puede anular. El documento no se anula con la venta: anúlelo aparte en su módulo.`;
 
 export const consecuenciaDeAnularBaja = (porLotes: boolean): string =>
   porLotes

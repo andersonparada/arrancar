@@ -9032,3 +9032,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-28 — BONI-1 (día común en asueto o descanso).** Se guarda con aviso, se calcula, pero no se aprueba hasta
   resolverlo desde la planilla (recargo para todos, «No trabajó» o «Descansó otro día»); la bonificación va una vez por
   fecha. Migración `0221` de Planilla. Detalle en `docs/modulos/planes-2026-12-28/ASUETO-TRABAJADO.md`.
+- **2026-12-28 — ALTA-CERO (correcciones de QA-13).** «Conceptos de caja» ya no depende de «Caja con turnos»; la hoja de
+  alta «empieza de cero» se corrigió y se recorrió entera (con IVA general, maíz y animales por «Venta con factura»);
+  arreglos de avisos (traslape de usos, selectores vacíos, venta de servicios, lechones, diagnósticos del mismo día,
+  anular venta de ganado ligada). Sin migraciones ni permisos nuevos. Detalle en
+  `docs/modulos/planes-2026-12-28/EMPEZAR-DE-CERO.md`, «ALTA-CERO: cómo quedó».
