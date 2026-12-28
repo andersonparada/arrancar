@@ -9,10 +9,19 @@ export const PRESTACIONES_DE_FINIQUITO = ['aguinaldo', 'bono_14', 'vacaciones'] 
 
 export type PrestacionDeFiniquito = (typeof PRESTACIONES_DE_FINIQUITO)[number];
 
+/** Los días de una relación que un recibo pagó, como estaban al calcularlo. */
+export interface TramoDeRelacion {
+  relacionId: string;
+  desde: string;
+  hasta: string;
+}
+
 /** Un recibo de lo ordinario ya aprobado o pagado de la cadena de antigüedad de la persona. */
 export interface ReciboHistorico {
-  /** De qué relación es: lo ganado se reparte entre los días del recibo dentro de ella. */
+  /** A nombre de qué relación está: lo ganado se reparte entre los días del recibo dentro de ella. */
   relacionId?: string;
+  /** Solo si cubre otra relación además o en vez de la suya (`tramosQueCubre`): los días que pagó de cada una. */
+  tramosCubiertos?: readonly TramoDeRelacion[];
   desde: string;
   hasta: string;
   /** Salario ordinario (base del aguinaldo y del Bono 14), centavos. */

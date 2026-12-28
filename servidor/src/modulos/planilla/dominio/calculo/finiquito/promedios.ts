@@ -9,15 +9,41 @@ export type BaseDelHistorial = 'baseOrdinaria' | 'baseVacaciones' | 'extraordina
 const valorDe = (recibo: ReciboHistorico, base: BaseDelHistorial): number =>
   base === 'extraordinario' ? recibo.baseVacaciones - recibo.baseOrdinaria : recibo[base];
 
-/**
- * Los días del recibo en que hubo relación. El recibo guarda la semana (o quincena) entera de la planilla, pero quien
- * entra o se va a media semana solo ganó en sus días (ENERO-1). Sin saber de qué relación es, el recibo entero.
- */
-function periodoGanado(recibo: ReciboHistorico, cadena: readonly RelacionEnCadena[]): Periodo {
+/** El recibo de una sola relación: sus días dentro de ella. Sin saber de cuál es, el recibo entero. */
+function diasDeSuRelacion(recibo: ReciboHistorico, cadena: readonly RelacionEnCadena[]): Periodo {
   const relacion = cadena.find(({ relacionId }) => relacionId === recibo.relacionId);
   if (relacion === undefined) return recibo;
   return interseccion(recibo, { desde: relacion.desde, hasta: relacion.hasta ?? recibo.hasta }) ?? recibo;
 }
+
+/** Lo que un recibo ganó: en qué días son de la cadena de antigüedad y cuántos días son en total. */
+export interface DiasGanados {
+  deLaCadena: Periodo[];
+  total: number;
+}
+
+/**
+ * La única cuenta de los días de un recibo. El recibo guarda la semana (o quincena) entera de la planilla, pero solo se
+ * ganó en los días con relación (ENERO-1); si cubre varias relaciones de la persona, se reparte entre los días de todas y
+ * cada cadena se lleva los suyos, así cada quetzal se cuenta una sola vez (ENERO-2). Sin cadena o sin saber de qué
+ * relación es, el recibo entero es de ella.
+ */
+export function diasGanados(recibo: ReciboHistorico, cadena: readonly RelacionEnCadena[] = []): DiasGanados {
+  const relacionId = recibo.relacionId;
+  const tramos =
+    recibo.tramosCubiertos ?? (relacionId === undefined ? [] : [{ relacionId, ...diasDeSuRelacion(recibo, cadena) }]);
+  if (tramos.length === 0) return { deLaCadena: [recibo], total: diasDelRango(recibo) };
+  const suyas = new Set(cadena.map((relacion) => relacion.relacionId));
+  const deLaCadena = tramos.filter((tramo) => suyas.size === 0 || suyas.has(tramo.relacionId));
+  return { deLaCadena, total: tramos.reduce((dias, tramo) => dias + diasDelRango(tramo), 0) };
+}
+
+/** Los días de la cadena que caen dentro de la ventana. */
+const diasEnLaVentana = ({ deLaCadena }: DiasGanados, ventana: Periodo): number =>
+  deLaCadena.reduce((dias, tramo) => {
+    const comun = interseccion(tramo, ventana);
+    return comun === null ? dias : dias + diasDelRango(comun);
+  }, 0);
 
 /**
  * La suma de una base de los recibos dentro de la ventana. Un recibo que cruza el borde de la ventana entra
@@ -28,11 +54,10 @@ export function sumaEnLaVentana(
   datos: { ventana: Periodo; base: BaseDelHistorial; cadena?: readonly RelacionEnCadena[] | undefined },
 ): Fraccion {
   return historial.reduce((suma, recibo) => {
-    const ganado = periodoGanado(recibo, datos.cadena ?? []);
-    const comun = interseccion(ganado, datos.ventana);
-    if (comun === null) return suma;
-    const parte = fraccion(diasDelRango(comun), diasDelRango(ganado));
-    return sumar(suma, por(fraccion(valorDe(recibo, datos.base)), parte));
+    const ganados = diasGanados(recibo, datos.cadena);
+    const dentro = diasEnLaVentana(ganados, datos.ventana);
+    if (dentro === 0) return suma;
+    return sumar(suma, por(fraccion(valorDe(recibo, datos.base)), fraccion(dentro, ganados.total)));
   }, CERO);
 }
 

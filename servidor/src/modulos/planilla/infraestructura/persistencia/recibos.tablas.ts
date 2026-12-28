@@ -4,6 +4,7 @@ import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
+import type { TramoDeRelacion } from '../../dominio/calculo/finiquito/tipos.js';
 import type { DatosDeLaMedicion } from '../../dominio/calculo/orden-para-medir.js';
 import type { TipoDePlanilla } from '../../dominio/datos-de-planilla.js';
 import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
@@ -44,6 +45,8 @@ export const recibos = esquemaPlanilla.table(
     anio: smallint().notNull(),
     trabajadorId: uuid().notNull(),
     relacionId: uuid().notNull(),
+    /** Los días de cada relación que pagó, si no son solo los de `relacion_id` (ENERO-2). */
+    tramosCubiertos: jsonb().$type<TramoDeRelacion[]>(),
     condicionId: uuid().notNull(),
     grupoDePagoId: uuid().notNull(),
     localidadId: uuid().notNull(),
@@ -89,11 +92,14 @@ export const recibos = esquemaPlanilla.table(
   ],
 );
 
-/** Las columnas del recibo menos la medición de los embargos, que solo lee quien mide (§43.3 e). */
+/**
+ * Las columnas del recibo menos las de uso interno: la medición de los embargos, que solo lee quien mide (§43.3 e), y los
+ * tramos cubiertos, que lee el historial.
+ */
 export function columnasDelRecibo() {
-  const { medicionDeEmbargos: _, ...columnas } = getTableColumns(recibos);
+  const { medicionDeEmbargos: _, tramosCubiertos: __, ...columnas } = getTableColumns(recibos);
   return columnas;
 }
 
 /** Un recibo como lo lee cualquiera que no mida. */
-export type FilaDeRecibo = Omit<typeof recibos.$inferSelect, 'medicionDeEmbargos'>;
+export type FilaDeRecibo = Omit<typeof recibos.$inferSelect, 'medicionDeEmbargos' | 'tramosCubiertos'>;

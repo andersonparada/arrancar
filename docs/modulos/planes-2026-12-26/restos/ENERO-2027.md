@@ -32,3 +32,41 @@ cada fecha.
 
 - En enero, la primera corrección sobre algo contabilizado el año anterior pide el rol «Ajustes de ejercicios anteriores».
   Las cuentas sugeridas lo traen (3.1.07); una empresa con su propio catálogo debe enlazarlo.
+
+# ENERO-2: quien se va y vuelve, y quien queda suspendido a destajo
+
+Dictamen del contador sobre ENERO-1: tres casos que seguían mal. Los tres se reprodujeron antes de corregir
+(`finiquito-de-quien-vuelve.prueba.ts`; con el código anterior fallan cinco pruebas, C con Q221.43).
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| C. Destajo de Q600, entra el jueves 24-jun-2027, suspendido hasta que sale el 31-jul | Bono 14 de Q221.43 (dividía entre 7) | Q387.50 (entre sus 4 días) |
+| B. Se va el martes y vuelve el jueves, un recibo de Q746.67; antigüedad conservada | La primera contaba Q0.00 | La primera Q298.67; la segunda, los Q746.67 (resta lo pagado) |
+| B. Igual, antigüedad cortada | Primera Q213.33, segunda Q746.67 | Primera Q298.67, segunda Q448.00 |
+| A. Dos recibos, antigüedad cortada | Los Q448.00 de la primera entraban en la segunda | Cada finiquito solo lo suyo |
+
+**Cómo.** El recibo guarda, **al calcularse**, los días de cada relación que pagó (`planilla.recibos.tramos_cubiertos`), solo
+si no son únicamente los de la relación a cuyo nombre queda. La ordinaria anota todas las relaciones del grupo en el
+período; la complementaria, las que tienen una novedad suya. El recibo no cambia de número. La única cuenta de los días está
+en `promedios.ts` (`diasGanados`): finiquito, lo que corresponde de la prestación (revisión, captura y Excel), vacaciones y
+el último salario de C la usan.
+
+**Por qué no se deduce al leer** («si otra relación no tiene recibo propio, se reparte»): si la semana se calculó antes de
+que la persona volviera y la segunda aún no tiene recibo aprobado, se le habría quitado a la primera una parte de algo que
+solo ella ganó. Guardado al calcular, no depende del orden ni de lo que pase después con las relaciones.
+
+**Migración.** La `0189`, sin publicar, se rehízo como `0189_enero2_historial_con_relaciones` (columna y función). Una base
+de desarrollo con la anterior aplicada hay que volver a crearla.
+
+**Límites.**
+- El reparto es por días calendario de cada relación dentro del período. Si la segunda **sigue vigente** al calcular, sus
+  días llegan al final del período: en B la primera toma 2 de 6 (Q248.89) y la segunda 4 de 6. Las cifras de Q298.67 son
+  con la segunda terminada el sábado. Se cuenta una sola vez en ambos casos.
+- Un recibo aprobado antes de este cambio queda como solo de su relación (no hay clientes todavía).
+- La provisión no cambió: la de la semana compartida queda en la relación a cuyo nombre está el recibo.
+- **No se tocó** (abogado laboral): las vacaciones no corrigen los días suspendidos (en el caso 6 el diario sale en Q49.78 y
+  no en Q149.33).
+
+**Comprobado.** Unitarias y de API de Planilla, `core/base-datos` y los 62 archivos de API de finiquito, prestaciones,
+cálculo, recibos, vacaciones y complementarias: 3,044 pasan y 1 se salta. La demo completa con el reloj en el 4 de enero de
+2027: 175 de 175.

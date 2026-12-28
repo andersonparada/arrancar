@@ -15,6 +15,7 @@ import { novedadesPendientes, novedadesPorPersona, type NovedadesDeLaPersona } f
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
 import { datosQueFaltan } from '../../dominio/totales-de-planilla.js';
+import { tramosDelRecibo } from '../../dominio/tramos-cubiertos.js';
 
 const SIN_LIMITE = '9999-12-31';
 
@@ -197,9 +198,11 @@ export class LectorDePersonasDeCalculoDrizzle implements LectorDePersonasDeCalcu
     });
     const ultimo = tramos[tramos.length - 1];
     if (ultimo === undefined) return null;
-    return personaDe(ultimo.fila, {
+    const persona = personaDe(ultimo.fila, {
       tramos: tramos.map(({ tramo }) => tramo),
       novedades: datos.novedades,
     });
+    const deCadaRelacion = tramos.map(({ fila, tramo }) => ({ relacionId: fila.relacion.id, ...tramo }));
+    return { ...persona, tramosCubiertos: tramosDelRecibo(deCadaRelacion, { ...datos, propia: persona.relacionId }) };
   }
 }

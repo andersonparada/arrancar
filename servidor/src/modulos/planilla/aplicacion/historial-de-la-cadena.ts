@@ -1,3 +1,4 @@
+import { diasGanados } from '../dominio/calculo/finiquito/promedios.js';
 import { provisionadoDeLaCadena } from '../dominio/calculo/finiquito/provisionado.js';
 import type { HistorialDeLaPersona, RelacionPorLiquidar } from './puertos/puertos-de-finiquito.js';
 
@@ -23,12 +24,14 @@ function filtroDeLaCadena({ relacionId: propia, antiguedadDesde, cadena }: Relac
  */
 export function historialDeLaCadena(historial: HistorialDeLaPersona, relacion: RelacionDelHistorial) {
   const dentro = filtroDeLaCadena(relacion);
-  const { antiguedadDesde } = relacion;
+  const { antiguedadDesde, cadena } = relacion;
   const saldo = historial.saldoInicial;
   const saldoEntra = saldo !== undefined && saldo.fechaDeCorte >= antiguedadDesde;
   return {
     ...(saldoEntra ? { saldoInicial: saldo } : {}),
-    historial: historial.recibos.filter(({ hasta }) => hasta >= antiguedadDesde),
+    historial: historial.recibos.filter(
+      (recibo) => recibo.hasta >= antiguedadDesde && diasGanados(recibo, cadena).deLaCadena.length > 0,
+    ),
     pagos: historial.pagos.filter(dentro),
     goces: historial.goces.filter(dentro),
     anotaciones: historial.anotaciones,

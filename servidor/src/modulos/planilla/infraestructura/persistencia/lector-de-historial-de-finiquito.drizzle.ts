@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { MOVIMIENTO_DE_PROVISION } from '../../dominio/calculo/finiquito/provisionado.js';
+import type { TramoDeRelacion } from '../../dominio/calculo/finiquito/tipos.js';
 import { provisionadoDelFiniquito } from '../../dominio/provisiones/provisionado-del-finiquito.js';
 import { inicioDelPeriodoDeLaPrestacion } from '../../dominio/calculo/finiquito/fechas.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
@@ -25,6 +26,9 @@ const historialVacio = (): HistorialDeLaPersona => ({
 
 const reciboHistorico = (fila: Fila) => ({
   relacionId: String(fila['relacion_id']),
+  ...(fila['tramos_cubiertos'] !== null && {
+    tramosCubiertos: fila['tramos_cubiertos'] as unknown as TramoDeRelacion[],
+  }),
   desde: String(fila['periodo_desde']),
   hasta: String(fila['periodo_hasta']),
   baseOrdinaria: aCentavos(String(fila['base_ordinaria'])),

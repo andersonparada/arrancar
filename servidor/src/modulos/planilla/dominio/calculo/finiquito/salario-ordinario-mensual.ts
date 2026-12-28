@@ -1,5 +1,5 @@
 import { CERO, fraccion, por, type Fraccion } from '../fraccion.js';
-import { diasDelRango } from './fechas.js';
+import { diasGanados } from './promedios.js';
 import type { EntradaDeFiniquito, SalarioPactado } from './tipos.js';
 
 const MESES_DEL_ANIO = 12;
@@ -13,14 +13,14 @@ function pagosPorMes(unidad: SalarioPactado['unidad'], divisorAnual: number): Fr
   return unidad === 'semana' ? fraccion(divisorAnual, DIAS_DE_LA_SEMANA * MESES_DEL_ANIO) : null;
 }
 
-/** El último recibo con salario ordinario, llevado a un mes. */
-function mensualDelUltimoRecibo({ historial, configuracion }: EntradaDeFiniquito): Fraccion {
+/** El último recibo con salario ordinario, llevado a un mes por los días en que se ganó. */
+function mensualDelUltimoRecibo({ historial, configuracion, cadena }: EntradaDeFiniquito): Fraccion {
   const ultimo = historial
     .filter(({ baseOrdinaria }) => baseOrdinaria > 0)
     .sort((a, b) => a.hasta.localeCompare(b.hasta))
     .at(-1);
   if (ultimo === undefined) return CERO;
-  const diario = fraccion(ultimo.baseOrdinaria, diasDelRango(ultimo));
+  const diario = fraccion(ultimo.baseOrdinaria, diasGanados(ultimo, cadena).total);
   return por(diario, fraccion(configuracion.divisorAnual, MESES_DEL_ANIO));
 }
 

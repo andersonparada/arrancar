@@ -1553,6 +1553,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-20a-2** | **Hecho (2026-12-27).** Motor común con el finiquito: suspensión, cadena sin huecos, recibos desde el día siguiente al corte, pagos por cadena. **Antes del primer finiquito** | backend | PL-20a-1 | ídem |
 | **PL-20b** | **Hecho (2026-12-27).** Candado de las personas, nueva lectura de lo pagado al aprobar, anulación, motivo por lo pagado de más y aviso en la captura | backend y frontend | PL-20a-2 | ídem |
 | **ENERO-1** | **Hecho (2026-12-28).** Tolerancia de lo pagado de más de aguinaldo o Bono 14, la semana que la relación no llena y las pruebas en enero. Ver «ENERO-1 hecho» | backend y frontend | PL-20b | — |
+| **ENERO-2** | **Hecho (2026-12-28).** Quien se va y vuelve en el mismo período y el destajo suspendido. Ver «ENERO-2 hecho» | backend | ENERO-1 | — |
 | PL-20c-1 · PL-20c-2 · PL-20d | Planilla de Bono 14, servidor (abril) y pantalla (mayo) · aguinaldo por mitades, período en la provisión y liberación del sobrante (antes de noviembre) | varios | PL-20b | ídem |
 
 **ISR-MES (2026-12-26): cuatro restos de «Corregir el pago», con el dictamen del contador.** Decisiones:
@@ -17583,6 +17584,20 @@ así). Una planilla que termina el 26 o 27 de junio toma el corte de 2026: todo 
 - El agente `seguridad` revisó las tres funciones nuevas (`0187` y `0188`) el 2026-12-27, sin hallazgos.
 
 > **Respuesta del representante del usuario (2026-12-28): recorrido 9.** Lo pagado de más de aguinaldo o Bono 14 nunca se descuenta solo, pero el finiquito lo muestra con su cifra a quien ve montos y pide motivo, con el ajuste que ya existe. Un pago de un período anterior al ingreso corresponde a Q0.00 y pide motivo desde el primero; cambia lo programado en PL-20b. No se sugiere registrar un anticipo por la diferencia, porque sacaría el dinero dos veces: abogado y contador dirán cómo cobrarla. Ganadería no sugiere cerrar antes del inicio de la empresa. Los recibos se imprimen desde la planilla aprobada o pagada. El castigo de peso va en el precio, no en un ajuste. El motivo de control sigue obligatorio y sin preseleccionar (VJ-P1, S-27), ahora con un toque. Principios: avisar con la cifra donde hay dinero y ahorrar toques sin perder el control. El dueño puede revertirlo.
+
+### ENERO-2 hecho (2026-12-28)
+
+Dictamen del contador sobre ENERO-1. Cifras y detalle en `planes-2026-12-26/restos/ENERO-2027.md`.
+
+- El recibo que paga más de una relación de la persona (o una distinta de la suya, en una complementaria) guarda al
+  calcularse los días de cada una (`recibos.tramos_cubiertos`). No cambia cuántos recibos hace la planilla.
+- A cada finiquito entra solo la parte de las relaciones de su cadena de antigüedad; el recibo de una relación fuera de ella
+  no entra. Cada quetzal se cuenta una vez.
+- El último salario a destajo o por hora se divide entre los días ganados, no entre los siete de la semana.
+- La `0189` de Planilla se rehízo (no estaba publicada).
+
+**Pendientes.** Vacaciones sin corregir los días suspendidos (abogado laboral); la provisión de una semana compartida queda
+en una sola relación; con la segunda relación vigente, el reparto cuenta sus días hasta el fin del período.
 
 ### ENERO-1 hecho (2026-12-28)
 
