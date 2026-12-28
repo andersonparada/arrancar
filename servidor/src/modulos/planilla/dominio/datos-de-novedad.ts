@@ -11,6 +11,14 @@ export const MOTIVOS_DE_AUSENCIA = [
   'suspension_sin_cobertura_igss',
   'permiso_con_goce',
 ] as const;
+/** Los que justifican una falta: cualquiera menos la falta misma. */
+export const MOTIVOS_QUE_JUSTIFICAN = [
+  'permiso_con_goce',
+  'permiso_sin_goce',
+  'suspension_igss',
+  'suspension_sin_cobertura_igss',
+] as const;
+export type MotivoQueJustifica = (typeof MOTIVOS_QUE_JUSTIFICAN)[number];
 /** El motivo del goce de vacaciones (GOCE-1): no se escribe en «Novedades», lo pone «Vacaciones». */
 export const MOTIVO_VACACIONES = 'vacaciones';
 export const MOTIVOS_GUARDADOS = [...MOTIVOS_DE_AUSENCIA, MOTIVO_VACACIONES] as const;

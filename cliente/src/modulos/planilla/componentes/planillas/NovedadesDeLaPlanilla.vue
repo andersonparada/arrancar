@@ -8,6 +8,8 @@ import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/cor
 import type { Intercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
 import { novedadesVigentes, textoDeNovedad } from '../../composables/novedades/texto-de-novedad';
 import type { Novedad } from '../../servicios/novedades.api';
+import { faltasPorJustificar } from '../../composables/faltas/justificacion-de-falta';
+import BotonDeJustificar from '../faltas/BotonDeJustificar.vue';
 import EtiquetaDeCuadrilla from '../novedades/EtiquetaDeCuadrilla.vue';
 import ExcelDeNovedades from './ExcelDeNovedades.vue';
 
@@ -26,7 +28,13 @@ const props = defineProps<{
   excel: Intercambio;
   veMontos: boolean;
 }>();
-const emit = defineEmits<{ anular: [novedad: Novedad]; pagarPrestacion: []; anotarDescanso: [] }>();
+const emit = defineEmits<{
+  anular: [novedad: Novedad];
+  justificar: [falta: Novedad];
+  pagarPrestacion: [];
+  anotarDescanso: [];
+}>();
+const porJustificar = computed(() => new Set(faltasPorJustificar(props.novedades).map((falta) => falta.id)));
 
 const vigentes = computed(() => novedadesVigentes(props.novedades, props.nombreDeLaPersona));
 const cifra = (valor: string | null): string => (valor === null ? '' : formatearCantidad(valor));
@@ -59,7 +67,7 @@ const cifra = (valor: string | null): string => (valor === null ? '' : formatear
       v-else
       class="divide-y divide-tierra-100 rounded-2xl bg-white ring-1 ring-tierra-200/70 dark:divide-tierra-700 dark:bg-tierra-800/60 dark:ring-tierra-700"
     >
-      <li v-for="novedad in vigentes" :key="novedad.id" class="flex items-center gap-3 p-3 text-sm">
+      <li v-for="novedad in vigentes" :key="novedad.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 p-3 text-sm">
         <span class="w-20 shrink-0 text-tierra-500">{{ formatearFecha(novedad.fecha) }}</span>
         <span class="min-w-0 flex-1">
           <span class="block truncate font-medium">{{ nombreDeLaPersona(novedad.trabajadorId) }}</span>
@@ -68,6 +76,12 @@ const cifra = (valor: string | null): string => (valor === null ? '' : formatear
           </span>
           <EtiquetaDeCuadrilla v-if="novedad.jornadaDeCuadrillaId" :jornada-id="novedad.jornadaDeCuadrillaId" />
         </span>
+        <BotonDeJustificar
+          v-if="porJustificar.has(novedad.id)"
+          :falta="novedad"
+          :nombre="nombreDeLaPersona(novedad.trabajadorId)"
+          @justificar="emit('justificar', novedad)"
+        />
         <BotonBase
           v-if="puedeAnular && !novedad.jornadaDeCuadrillaId && novedad.origen !== 'dia_de_cuadrilla'"
           variante="fantasma"

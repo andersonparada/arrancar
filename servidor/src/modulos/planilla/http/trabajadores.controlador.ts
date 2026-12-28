@@ -73,11 +73,12 @@ export class TrabajadoresControlador {
   constructor(private readonly casos: CasosDeUsoDeTrabajadores) {}
 
   listar = (solicitud: FastifyRequest<{ Querystring: ConsultaDeTrabajadores }>) => {
-    const { activo, datosIncompletos } = solicitud.query;
+    const { activo, datosIncompletos, enFecha } = solicitud.query;
     return this.casos.listar.ejecutar(operadorDe(solicitud), {
       filtro: {
         ...(activo === undefined ? {} : { activo: activo === 'true' }),
         ...(datosIncompletos ? { soloConDatosIncompletos: true } : {}),
+        ...(enFecha ? { enFecha } : {}),
       },
       vista: vistaDelTrabajadorDe(solicitud),
     });

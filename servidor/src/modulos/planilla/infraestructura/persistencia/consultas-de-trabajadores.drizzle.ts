@@ -25,12 +25,20 @@ const vigenteEn = (fecha: string) =>
     or(isNull(condiciones.vigenteHasta), sql`${condiciones.vigenteHasta} >= ${fecha}`),
   );
 
+/** El trabajador tenía una relación laboral ese día. */
+const conRelacionEn = (fecha: string) =>
+  sql`exists (select 1 from ${relacionesLaborales}
+    where ${relacionesLaborales.trabajadorId} = ${trabajadores.id}
+      and ${relacionesLaborales.fechaDeInicio} <= ${fecha}
+      and (${relacionesLaborales.fechaDeFin} is null or ${relacionesLaborales.fechaDeFin} >= ${fecha}))`;
+
 /** Lee con todos los montos y la cuenta completa: quien entrega el resultado al usuario decide qué ve. */
 export class ConsultasDeTrabajadoresDrizzle implements ConsultasDeTrabajadores {
   async listar(filtro: FiltroDeTrabajadores): Promise<TrabajadorDto[]> {
     const filtros: SQL[] = [];
     if (filtro.activo !== undefined) filtros.push(eq(trabajadores.activo, filtro.activo));
     if (filtro.soloConDatosIncompletos) filtros.push(eq(trabajadores.datosIncompletos, true));
+    if (filtro.enFecha) filtros.push(conRelacionEn(filtro.enFecha));
     const filas = await this.consulta()
       .where(and(...filtros))
       .orderBy(asc(terceros.nombreMostrar));

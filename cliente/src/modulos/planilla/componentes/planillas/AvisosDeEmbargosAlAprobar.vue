@@ -1,16 +1,17 @@
 <script setup lang="ts">
+import { nombreConNotas } from '../../composables/faltas/septimo-con-falta';
 import { TriangleAlert } from 'lucide-vue-next';
 import type { AvisoAgrupado } from '../../composables/planillas/avisos-de-recibo';
 
 /**
- * Lo que el cálculo encontró en los embargos, a la vista al aprobar. Un embargo fijado a mano sobre el tope de la ley
+ * Lo que el cálculo encontró en los embargos, y el séptimo que se pierde por una falta, a la vista al aprobar. Un embargo fijado a mano sobre el tope de la ley
  * impide aprobar (`bloquea`); los demás avisos no bloquean, pero conviene leerlos.
  */
 defineProps<{ avisos: AvisoAgrupado[]; bloquea: boolean }>();
 </script>
 
 <template>
-  <section v-if="avisos.length" class="space-y-2" aria-label="Avisos de los embargos">
+  <section v-if="avisos.length" class="space-y-2" aria-label="Avisos de la planilla">
     <p
       v-if="bloquea"
       class="rounded-xl bg-red-50 p-3 text-sm font-medium text-red-900 dark:bg-red-950/40 dark:text-red-100"
@@ -38,7 +39,7 @@ defineProps<{ avisos: AvisoAgrupado[]; bloquea: boolean }>();
           <span class="font-medium"
             >{{ aviso.personas.length === 1 ? '1 persona' : `${aviso.personas.length} personas` }}:</span
           >
-          {{ aviso.personas.map((p) => p.nombre).join(', ') }}
+          {{ aviso.personas.map(nombreConNotas).join(', ') }}
         </p>
       </li>
     </ul>

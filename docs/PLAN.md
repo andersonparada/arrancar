@@ -8996,3 +8996,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   hay datos incompletos, anulación y partida contra la provisión; las funciones y el reporte del IGSS no la cuentan como
   ordinaria. Migraciones `0217` a `0219` de Planilla. Falta la pantalla y la boleta (PL-20c-2). Detalle en
   `docs/modulos/diseno-planilla.md`, «PL-20c-1 hecho».
+- **2026-12-28 — SEP-2 (fallos de QA-12).** Botón «Justificar» una falta (ficha de la persona, Novedades y recibo), con
+  el paso a la complementaria; aviso de quién quedó sin marcar, medio día sin cerrar la fila, asistencia solo con quien
+  estaba ese día, fecha y monto de la falta en los avisos. Queda el centavo de la bonificación en la complementaria y que
+  con sueldo fijo no devuelve el día. Detalle en `docs/modulos/planes-2026-12-28/SEPTIMO-CON-FALTA.md`, «SEP-2».
+  En la revisión, «Justificar» pasó a ser una sola operación del servidor que no repite el permiso ni paga el día dos veces.

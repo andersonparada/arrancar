@@ -8,6 +8,7 @@ import {
   type PagoDeVacaciones,
 } from './datos-de-novedad.js';
 import {
+  FaltaYaTomada,
   NovedadDeUnaCuadrilla,
   NovedadDeUnDescuento,
   NovedadDelDiaDeCuadrilla,
@@ -219,8 +220,9 @@ export class Novedad extends Entidad<NovedadId> {
   }
 
   private yaEnPlanilla(): NovedadYaTomada {
-    const vacaciones = this.propiedades.motivoDeAusencia === MOTIVO_VACACIONES;
-    return vacaciones ? new VacacionesYaEnPlanilla() : new NovedadYaTomada();
+    const { motivoDeAusencia } = this.propiedades;
+    if (motivoDeAusencia === 'injustificada') return new FaltaYaTomada();
+    return motivoDeAusencia === MOTIVO_VACACIONES ? new VacacionesYaEnPlanilla() : new NovedadYaTomada();
   }
 
   /** Copia de solo lectura de sus propiedades, para guardarla. */

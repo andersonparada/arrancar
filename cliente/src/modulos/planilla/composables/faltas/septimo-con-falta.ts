@@ -41,3 +41,17 @@ export function textoDelSeptimo(
   const menos = monto === undefined ? '' : ` (${formatearMonto(monto)} menos)`;
   return `Falta sin justificar del ${formatearFecha(detalle)}: no se paga el séptimo${menos}.`;
 }
+
+/** Lo que se dice junto al nombre de la persona en los avisos de la planilla: «15/12/2026, Q106.67 menos». */
+export function notaDelSeptimo(
+  codigo: string,
+  { detalle, monto }: { detalle?: string | null; monto?: string | undefined },
+): string | null {
+  if (!detalle || !(codigo in TEXTOS_DEL_SEPTIMO)) return null;
+  const menos = monto === undefined ? '' : `, ${formatearMonto(monto)} menos`;
+  return `${formatearFecha(detalle)}${menos}`;
+}
+
+/** «Ana López (15/12/2026)», con las notas que la persona tenga. */
+export const nombreConNotas = ({ nombre, notas }: { nombre: string; notas?: readonly string[] }): string =>
+  notas?.length ? `${nombre} (${notas.join('; ')})` : nombre;

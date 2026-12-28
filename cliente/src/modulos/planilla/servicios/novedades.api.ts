@@ -40,6 +40,15 @@ export interface Novedad {
   aviso?: string;
 }
 
+/** Los motivos con los que se justifica una falta. */
+export type MotivoQueJustifica = Exclude<MotivoDeAusencia, 'injustificada'>;
+
+/** Lo que hizo el servidor al justificar una falta, según el estado real de la planilla que la había tomado. */
+export interface JustificacionHecha {
+  caso: 'sin_planilla' | 'calculada' | 'cerrada';
+  planilla: { id: string; numero: number; anio: number; complementaA: string | null } | null;
+}
+
 /** Lo que se escribe de una novedad. */
 export interface DatosDeNovedad {
   trabajadorId: string;
@@ -125,6 +134,11 @@ export class ApiNovedades {
    */
   registrarDeCampo(novedades: DatosDeNovedad[], claveDeIdempotencia?: string) {
     return this.http.crear<Novedad[]>(`${RUTA}/campo`, { novedades, claveDeIdempotencia });
+  }
+
+  /** El permiso y la anulación de la falta van juntos: con la misma clave, un reintento no repite nada. */
+  justificar(novedadId: string, motivo: MotivoQueJustifica, claveDeIdempotencia: string) {
+    return this.http.crear<JustificacionHecha>(`${RUTA}/${novedadId}/justificar`, { motivo, claveDeIdempotencia });
   }
 
   anular(novedadId: string) {

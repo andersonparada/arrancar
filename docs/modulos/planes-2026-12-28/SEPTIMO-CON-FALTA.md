@@ -67,6 +67,36 @@ Lo que dijo el dueño: «el domingo se paga por 7mo eso sí, solo si el empleado
 | Paso | Qué | Estado |
 |---|---|---|
 | SEP-1 | Variable «Séptimo cuando hay una falta sin justificar», motor, aviso, renglón del recibo y complementaria (migraciones `0213` a `0216` de Planilla) | **Hecho** (28-12-2026) |
+| SEP-2 | Fallos de QA-12 en pantalla: «Justificar» una falta, avisos al guardar el día y en la planilla, asistencia por fecha | **Hecho** (28-12-2026), menos el fallo 3 |
+
+### SEP-2: lo decidido al programar
+
+- **«Justificar»** está en la ficha de la persona (faltas de los últimos seis meses), en la pestaña Novedades de la planilla y en el recibo. Se elige
+  solo el motivo y se anota el permiso o la suspensión en la misma fecha y con los mismos días (permiso `planilla.novedades.crear`).
+  - Si una planilla aprobada o pagada tomó la falta, la falta queda y se ofrece «Crear complementaria» de la ordinaria.
+  - Si ninguna la tomó, además se anula la falta.
+  - Es una sola operación del servidor (`POST /planilla/novedades/:id/justificar`), todo o nada y con clave de idempotencia: con
+    la persona bloqueada, rechaza si ese día ya tiene permiso, suspensión o vacaciones, y decide según el estado real de la
+    planilla. Sin poder leerla, la pantalla no la da por cerrada.
+  - Si la planilla está calculada, vuelve a borrador (pide `planilla.planillas.calcular` y ver montos) y hay que calcularla de nuevo.
+  - La falta anotada en El día de la cuadrilla que no esté en una planilla aprobada se cambia allí.
+- El rechazo de anular una falta ya tomada (`novedad_tomada`) dice esa salida.
+- **Con sueldo fijo, la complementaria no devuelve el día descontado** (comprobado): la ventana lo dice y manda pagarlo como un monto.
+- **Sin marcar:** se avisa en la barra y en el resultado de guardar; no impide guardar.
+- **Medio día** deja la fila abierta para decir el motivo. **Asistencia** lista solo a quien ese día tenía relación laboral
+  (`GET /planilla/trabajadores?enFecha=`).
+- La fecha y el monto de la falta salen en la pestaña Avisos y en la ventana de aprobar.
+- El fallo 2 no se cambia: la configuración es de soporte.
+- El rechazo del segundo permiso es de «Justificar»; la captura de «Novedades» todavía admite dos ausencias el mismo día.
+
+### SEP-2: pendientes
+
+- **Fallo 3 (Q0.01 de bonificación):** ordinaria Q41.67 + complementaria Q16.67 = Q58.34, contra Q58.33 de la semana completa. No se arregla en un
+  solo lugar: la complementaria no recibe los días de bonificación que ya pagó la ordinaria (solo lo pagado en el mes), así que habría que cargarlos y
+  cambiar la entrada y el motor. Sin cambios.
+- La complementaria con sueldo fijo debería devolver el día de una falta justificada con goce (es del motor).
+- En el recibo, «Justificar» no sale para una falta de un tramo anterior al período (semana partida); queda en la ficha de la persona.
+- «Por confirmar» de QA-12 (asueto trabajado que cuenta dos días de bonificación en la quincena): que lo vea el contador.
 
 ### SEP-1: lo decidido al programar
 

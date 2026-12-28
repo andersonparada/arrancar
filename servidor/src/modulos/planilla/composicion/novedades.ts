@@ -3,6 +3,8 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { AnularNovedad } from '../aplicacion/casos-uso/novedades/anular-novedad.js';
 import type { DependenciasDeNovedades } from '../aplicacion/casos-uso/novedades/dependencias-de-novedades.js';
 import { ListarNovedades, ListarNovedadesDeLaPlanilla } from '../aplicacion/casos-uso/novedades/listar-novedades.js';
+import { JustificarFalta } from '../aplicacion/casos-uso/novedades/justificar-falta.js';
+import type { VolverABorrador } from '../aplicacion/casos-uso/planillas/volver-a-borrador.js';
 import { RegistrarNovedades } from '../aplicacion/casos-uso/novedades/registrar-novedades.js';
 import { NovedadesControlador } from '../http/novedades.controlador.js';
 import { ConsultasDeNovedadesDrizzle } from '../infraestructura/persistencia/consultas-de-novedades.drizzle.js';
@@ -30,12 +32,15 @@ export function dependenciasDeNovedades(planillas: RepositorioDePlanillasDrizzle
   };
 }
 
-export function controladorDeNovedades(planillas: RepositorioDePlanillasDrizzle) {
+export function controladorDeNovedades(planillas: RepositorioDePlanillasDrizzle, volverABorrador: VolverABorrador) {
   const dependencias = dependenciasDeNovedades(planillas);
+  const registrar = new RegistrarNovedades(dependencias);
+  const anular = new AnularNovedad({ ...dependencias, goces: new ConsultasDeGocesDrizzle() });
   return new NovedadesControlador({
     listar: new ListarNovedades(dependencias),
     listarDeLaPlanilla: new ListarNovedadesDeLaPlanilla(dependencias),
-    registrar: new RegistrarNovedades(dependencias),
-    anular: new AnularNovedad({ ...dependencias, goces: new ConsultasDeGocesDrizzle() }),
+    registrar,
+    anular,
+    justificar: new JustificarFalta({ ...dependencias, registrar, anular, volverABorrador }),
   });
 }

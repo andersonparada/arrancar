@@ -1,7 +1,13 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { textoDeAvisoDeRecibo } from '../planillas/avisos-de-recibo';
-import { avisoDelMotivo, avisoDeRiesgo, RIESGO_DE_PERDER_EL_SEPTIMO } from './septimo-con-falta';
+import {
+  avisoDelMotivo,
+  avisoDeRiesgo,
+  nombreConNotas,
+  notaDelSeptimo,
+  RIESGO_DE_PERDER_EL_SEPTIMO,
+} from './septimo-con-falta';
 
 describe('el séptimo con una falta sin justificar (SEP-1)', () => {
   beforeEach(() => setActivePinia(createPinia()));
@@ -26,5 +32,19 @@ describe('el séptimo con una falta sin justificar (SEP-1)', () => {
     expect(conMonto).toContain('Falta sin justificar del 07/03/2026: no se paga el séptimo (');
     expect(conMonto).toContain('106.67 menos).');
     expect(sinMonto).toBe('Falta sin justificar del 07/03/2026: no se paga el séptimo.');
+  });
+});
+
+describe('el aviso junto a cada persona', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
+  it('lleva la fecha y, para quien ve montos, lo que no se paga', () => {
+    const nota = notaDelSeptimo('septimo_perdido_por_falta', { detalle: '2026-12-15', monto: '106.67' });
+
+    expect(nota).toContain('15/12/2026');
+    expect(nota).toContain('106.67 menos');
+    expect(notaDelSeptimo('septimo_perdido_por_falta', { detalle: '2026-12-15' })).toBe('15/12/2026');
+    expect(notaDelSeptimo('sin_igss', { detalle: 'x' })).toBeNull();
+    expect(nombreConNotas({ nombre: 'Ana', notas: ['15/12/2026'] })).toBe('Ana (15/12/2026)');
   });
 });

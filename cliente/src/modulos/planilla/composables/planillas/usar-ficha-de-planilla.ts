@@ -5,6 +5,8 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
 import { apiNovedades } from '../../servicios/novedades.api';
 import type { LineaDeRecibo, Planilla, Recibo } from '../../servicios/planillas.api';
+import { faltasPorPersona } from '../faltas/justificacion-de-falta';
+import { usarJustificacion } from '../faltas/usar-justificacion';
 import { vacacionesDelPeriodo } from './ausentes-por-vacaciones';
 import { esAvisoDeEmbargo } from './avisos-de-embargos';
 import { agruparAvisos, recibosPorRevisar } from './avisos-de-recibo';
@@ -35,6 +37,10 @@ import { usarAjusteDeLinea, usarAnulacion, usarAprobacion } from './usar-ventana
 
 type Carga = ReturnType<typeof usarCargaDeLaPlanilla>;
 
+/** Lo que se muestra al aprobar: los embargos y el séptimo que se pierde por una falta. */
+const avisosAlAprobar = (recibos: Recibo[]) =>
+  agruparAvisos(recibos).filter((a) => esAvisoDeEmbargo(a.codigo) || a.codigo === 'septimo_perdido_por_falta');
+
 /** Lo que trae la ficha, ya listo para mostrar: la planilla, sus recibos, avisos, costo y acciones por estado. */
 function usarDatosDeLaFicha(carga: Carga) {
   const planilla = computed(() => carga.ficha.value?.planilla ?? null);
@@ -43,6 +49,7 @@ function usarDatosDeLaFicha(carga: Carga) {
     planilla,
     recibos,
     novedades: computed(() => carga.ficha.value?.novedades ?? []),
+    faltas: computed(() => faltasPorPersona(carga.ficha.value?.novedades ?? [])),
     pagos: computed(() => carga.ficha.value?.pagos ?? null),
     cambios: computed(() => carga.ficha.value?.cambios ?? null),
     computos: computed(() => carga.ficha.value?.computos ?? null),
@@ -55,7 +62,7 @@ function usarDatosDeLaFicha(carga: Carga) {
     acciones: computed(() => (planilla.value ? accionesDeLaPlanilla(planilla.value) : null)),
     costo: computed(() => (planilla.value ? costoDeLaPlanilla(planilla.value) : null)),
     avisos: computed(() => agruparAvisos(recibos.value)),
-    avisosDeEmbargos: computed(() => agruparAvisos(recibos.value).filter((a) => esAvisoDeEmbargo(a.codigo))),
+    avisosDeEmbargos: computed(() => avisosAlAprobar(recibos.value)),
     porRevisar: computed(() => recibosPorRevisar(recibos.value)),
     porPagar: computed(() => conteoDePagos(recibos.value).porPagar),
   };
@@ -140,6 +147,7 @@ function usarVentanasDeLaFicha(datos: Datos, acciones: { planillaId: string; rec
     ajuste: usarAjusteDeLinea(datos.planilla, recargar),
     abrirAjuste: (recibo: Recibo, linea: LineaDeRecibo) => ajusteDe(recibo, linea),
     anulacionDeNovedad: usarAnulacionDeNovedad(nombres.nombreDeLaPersona, recargar),
+    justificacion: usarJustificacion(recargar),
     pagoDePrestacion: usarPagoDePrestacion(datos.planilla, nombres.listas, recargar),
     trabajoEnDescanso: usarTrabajoEnDescanso(datos.planilla, nombres.listas, recargar),
     excelDeNovedades: usarIntercambio(apiNovedades.intercambioDeLaPlanilla(planillaId), recargar),

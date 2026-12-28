@@ -5,6 +5,7 @@ import { apiDiasDeCuadrilla } from '../../servicios/dias-de-cuadrilla.api';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { hoyEnIso } from '../labores/formatos';
 import { seEscribe } from './dia-guardado';
+import { conSinMarcar } from './sin-marcar-del-dia';
 import { textoDeLaBarra } from './textos-del-dia';
 import { siguienteDia } from './semana-del-dia';
 import { usarAvisosDeCaptura } from './usar-avisos-de-captura';
@@ -27,7 +28,7 @@ const vecindadDe = ({ cuadrilla }: Base) => ({
 function usarResumen(base: Base, envio: ReturnType<typeof usarEnvioDelDia>) {
   const barra = computed(() => {
     const { ultimoConGente = null, gentePosteriorDesde } = base.pantalla.value ?? {};
-    return textoDeLaBarra(base.dia.value, ultimoConGente, gentePosteriorDesde);
+    return conSinMarcar(textoDeLaBarra(base.dia.value, ultimoConGente, gentePosteriorDesde), base.dia.value);
   });
   const primerDia = computed(() => base.pantalla.value?.ultimoConGente === null && !base.guardado.value);
   const siguiente = computed(() =>

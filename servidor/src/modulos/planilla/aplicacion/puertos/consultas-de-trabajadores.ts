@@ -4,6 +4,8 @@ import type { CondicionDto, RelacionDto, TrabajadorDto } from '../dto/trabajador
 export interface FiltroDeTrabajadores {
   activo?: boolean;
   soloConDatosIncompletos?: boolean;
+  /** Solo quienes tenían una relación laboral ese día (ya habían entrado y no se habían ido). */
+  enFecha?: string;
 }
 
 /**

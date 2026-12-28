@@ -8,7 +8,7 @@ import {
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 import { TOPE_DE_NOVEDADES_POR_LOTE } from '../aplicacion/dto/novedad.dto.js';
-import { CLASES_QUE_SE_ESCRIBEN, MOTIVOS_DE_AUSENCIA } from '../dominio/datos-de-novedad.js';
+import { CLASES_QUE_SE_ESCRIBEN, MOTIVOS_DE_AUSENCIA, MOTIVOS_QUE_JUSTIFICAN } from '../dominio/datos-de-novedad.js';
 
 /** Forma de una novedad; los topes (días, horas, concepto, condición vigente) los revisa el dominio. */
 const esquemaNovedad = z.object({
@@ -33,6 +33,12 @@ export const esquemaLoteDeNovedades = z.object({
 /** El lote del celular: con una clave de idempotencia, un reintento tras un corte de red no repite lo ya guardado. */
 export const esquemaLoteDeCampo = esquemaLoteDeNovedades.extend({ claveDeIdempotencia: z.uuid().optional() });
 
+/** Con qué se justifica una falta; la clave evita repetirlo si se reintenta tras un corte de red. */
+export const esquemaJustificacion = z.object({
+  motivo: z.enum(MOTIVOS_QUE_JUSTIFICAN),
+  claveDeIdempotencia: z.uuid().optional(),
+});
+
 export const esquemaParamsNovedad = z.object({ novedadId: z.uuid() });
 
 export const esquemaConsultaDeNovedades = z.object({
@@ -49,5 +55,6 @@ export const esquemaConsultaDeNovedades = z.object({
 
 export type LoteDeNovedadesSolicitado = z.infer<typeof esquemaLoteDeNovedades>;
 export type LoteDeCampoSolicitado = z.infer<typeof esquemaLoteDeCampo>;
+export type JustificacionSolicitada = z.infer<typeof esquemaJustificacion>;
 export type ParamsNovedad = z.infer<typeof esquemaParamsNovedad>;
 export type ConsultaDeNovedades = z.infer<typeof esquemaConsultaDeNovedades>;

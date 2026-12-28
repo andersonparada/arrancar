@@ -41,6 +41,53 @@ export class NovedadYaTomada extends ReglaDeNegocioInfringida {
   }
 }
 
+/** La falta sin justificar que una planilla ya tomó no se anula: se justifica en la misma fecha y se paga aparte. */
+export class FaltaYaTomada extends NovedadYaTomada {
+  constructor() {
+    super(
+      'Una planilla ya tomó esta falta: no se anula. Si tenía permiso o suspensión, use «Justificar» (en Novedades, en el recibo o en la ficha de la persona): queda anotado en la misma fecha y lo que falte se paga en una planilla complementaria.',
+    );
+  }
+}
+
+/** Solo se justifica una falta anotada como sin justificar. */
+export class NoEsUnaFaltaSinJustificar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'no_es_una_falta_sin_justificar';
+
+  constructor() {
+    super('Solo se justifica una falta sin justificar: elija la falta en Novedades o en la ficha de la persona.');
+  }
+}
+
+/** Ese día ya tiene un permiso, una suspensión o vacaciones: otro lo pagaría o descontaría dos veces. */
+export class FaltaYaJustificada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'falta_ya_justificada';
+
+  constructor() {
+    super('Ese día ya tiene anotado un permiso, una suspensión o vacaciones: no se anota otro. Revíselo en Novedades.');
+  }
+}
+
+/** La falta está en una planilla calculada y quien justifica no puede devolverla a borrador. */
+export class FaltaEnPlanillaCalculada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'falta_en_planilla_calculada';
+
+  constructor(numero: number) {
+    super(
+      `La planilla ${numero} está calculada y usted no puede devolverla a borrador: pida a quien la calcula que justifique la falta.`,
+    );
+  }
+}
+
+/** Una planilla tomó o soltó la falta mientras se justificaba. */
+export class PlanillaCambioAlJustificar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'planilla_cambio_al_justificar';
+
+  constructor() {
+    super('La planilla de la falta cambió mientras la justificaba: inténtelo de nuevo.');
+  }
+}
+
 /** Las vacaciones ya tienen planilla: no se corrigen en una complementaria, se deshace la planilla que las paga. */
 export class VacacionesYaEnPlanilla extends NovedadYaTomada {
   constructor() {

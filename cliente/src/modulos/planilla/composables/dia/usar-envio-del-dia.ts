@@ -13,6 +13,7 @@ import { erroresDeLasNuevasDelDia, rechazosDelDia, type LoEnviado } from './erro
 import { avisoDeSesionVencida, falloDelEnvio, type FalloDelEnvio } from './fallos-del-envio';
 import { queImpideGuardar } from './impedimentos-del-dia';
 import { tarjetasOrdenadas } from './orden-del-dia';
+import { avisosDeSinMarcar } from './sin-marcar-del-dia';
 import { sumasDelDia } from './textos-del-dia';
 import type { EstadoDelDia } from './usar-borrador-del-dia';
 
@@ -61,7 +62,8 @@ function prepararEnvio({ pantalla, dia, formas, guardado }: EstadoDelDia, motivo
     formas: formas.value,
     mostradas: dia.value.personas,
   };
-  return { fecha, cuadrillaId: cuadrilla.id, abierto, contenido, enviado, sumas: sumasDelDia(dia.value, formas.value) };
+  const [sumas, sinMarcar] = [sumasDelDia(dia.value, formas.value), avisosDeSinMarcar(dia.value)];
+  return { fecha, cuadrillaId: cuadrilla.id, abierto, contenido, enviado, sumas, sinMarcar };
 }
 
 type Preparado = ReturnType<typeof prepararEnvio>;
@@ -150,7 +152,7 @@ async function entregar(envio: Envio, preparado: Preparado, clave: string): Prom
 function darPorGuardado(envio: Envio, preparado: Preparado, { diaId, avisos }: RespuestaDelDia): void {
   const { fecha, abierto, sumas } = preparado;
   marcarEnLaSemana(envio.estado, fecha, diaId);
-  envio.resultado.value = { fecha, correccion: Boolean(abierto), sumas, avisos };
+  envio.resultado.value = { fecha, correccion: Boolean(abierto), sumas, avisos: [...preparado.sinMarcar, ...avisos] };
   envio.borrador.darPorGuardado();
 }
 

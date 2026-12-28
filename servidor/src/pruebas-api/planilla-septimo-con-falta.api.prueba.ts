@@ -260,3 +260,40 @@ describe('la falta que se justifica o se anula después de aprobar', () => {
     await exigirAnularAntesLaComplementaria(siguiente, complementaria);
   });
 });
+
+describe('la salida que se ofrece a la oficina', () => {
+  it('el rechazo de anular una falta ya tomada dice cómo justificarla', async () => {
+    const de = await persona();
+    const [anotada] = await anotar([falta(de, '2026-03-07')]);
+    await anotar(dias(de, ['2026-03-02', '2026-03-03']));
+    await aprobar(await planillaCalculada(de));
+
+    const rechazo = await cuenta.propietario.post(`${RUTA_DE_NOVEDADES}/${anotada.id}/anular`, {});
+
+    expect(rechazo.cuerpo.error?.codigo).toBe('novedad_tomada');
+    expect(rechazo.cuerpo.error?.mensaje).toContain('Justificar');
+    expect(rechazo.cuerpo.error?.mensaje).toContain('complementaria');
+  });
+
+  it('con sueldo, la complementaria de un permiso con goce no devuelve el día ya descontado', async () => {
+    const puesto = await cuenta.propietario.post(
+      '/api/planilla/puestos',
+      datosDePuesto(702, {
+        tipoDePago: 'sueldo',
+        salarioBase: '4000',
+        unidadDelSalario: 'mes',
+        periodicidad: 'quincenal',
+      }),
+    );
+    const de = await persona('quincenal', puesto.cuerpo.id);
+    await anotar([falta(de, '2026-08-04')]);
+    const ordinaria = await planillaCalculada(de, { desde: '2026-08-01', hasta: '2026-08-15' });
+    await aprobar(ordinaria);
+    await anotar([falta(de, '2026-08-04', 'permiso_con_goce')]);
+
+    const { id } = await crear(`${RUTA_DE_PLANILLAS}/${ordinaria}/complementaria`, {});
+    const calculo = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${id}/calcular`, {});
+
+    expect(calculo.cuerpo.planilla.totalDevengado).toBe('0.00');
+  });
+});

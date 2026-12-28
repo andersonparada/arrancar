@@ -3,6 +3,7 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import type { NovedadesControlador } from './novedades.controlador.js';
 import {
   esquemaConsultaDeNovedades,
+  esquemaJustificacion,
   esquemaLoteDeCampo,
   esquemaLoteDeNovedades,
   esquemaParamsNovedad,
@@ -88,6 +89,17 @@ function rutasDeNovedades(app: Aplicacion, controlador: NovedadesControlador) {
     preHandler: crear,
     handler: controlador.registrarDeCampo,
   });
+}
+
+/** Lo que se hace sobre una novedad ya anotada. */
+function rutasDeUnaNovedad(app: Aplicacion, controlador: NovedadesControlador) {
+  const crear = proteger({ permiso: 'planilla.novedades.crear' });
+
+  app.post(`${RUTA_DE_NOVEDADES}/:novedadId/justificar`, {
+    schema: { tags: etiquetas, params: esquemaParamsNovedad, body: esquemaJustificacion },
+    preHandler: crear,
+    handler: controlador.justificar,
+  });
   app.post(`${RUTA_DE_NOVEDADES}/:novedadId/anular`, {
     schema: { tags: etiquetas, params: esquemaParamsNovedad },
     preHandler: crear,
@@ -102,5 +114,6 @@ export function rutasDePlanillasYNovedades(
   return async (app) => {
     rutasDePlanillas(app, planillas);
     rutasDeNovedades(app, novedades);
+    rutasDeUnaNovedad(app, novedades);
   };
 }

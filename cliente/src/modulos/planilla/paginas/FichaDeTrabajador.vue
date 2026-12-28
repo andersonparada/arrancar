@@ -8,6 +8,7 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import SeccionDeFaltas from '../componentes/faltas/SeccionDeFaltas.vue';
 import SeccionDeDescuentos from '../componentes/descuentos/SeccionDeDescuentos.vue';
 import AvisosDelTrabajador from '../componentes/trabajadores/AvisosDelTrabajador.vue';
 import SeccionDeAfiliacion from '../componentes/trabajadores/SeccionDeAfiliacion.vue';
@@ -88,6 +89,11 @@ async function eliminar(): Promise<void> {
       <SeccionDeProteccion :seccion="proteccion" :puede-registrar="ficha.relacionVigente.value !== null" />
       <VentanasDeProteccion :seccion="proteccion" />
     </template>
+    <SeccionDeFaltas
+      v-if="sesion.puede('planilla.novedades.ver')"
+      :trabajador-id="trabajadorId"
+      :nombre="trabajador.nombre"
+    />
     <SeccionDeVacaciones
       v-if="sesion.puede('planilla.novedades.ver')"
       :trabajador-id="trabajadorId"

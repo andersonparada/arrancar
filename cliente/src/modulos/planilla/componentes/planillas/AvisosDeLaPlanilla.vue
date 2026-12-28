@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { nombreConNotas } from '../../composables/faltas/septimo-con-falta';
 import { CircleCheck, Info, TriangleAlert } from 'lucide-vue-next';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import type { AvisoAgrupado } from '../../composables/planillas/avisos-de-recibo';
@@ -40,7 +41,7 @@ const CLASES: Record<AvisoAgrupado['gravedad'], string> = {
         <span class="font-medium"
           >{{ aviso.personas.length === 1 ? '1 persona' : `${aviso.personas.length} personas` }}:</span
         >
-        {{ aviso.personas.map((p) => p.nombre).join(', ') }}
+        {{ aviso.personas.map(nombreConNotas).join(', ') }}
       </p>
     </li>
   </ul>
