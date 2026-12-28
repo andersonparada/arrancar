@@ -6,23 +6,18 @@ Se está implementando `docs/modulos/plan-hallazgos-contables.md` en el orden de
 sección «Dependencias y orden de implementación» (código con agentes Sonnet;
 decisiones e investigación con Opus).
 
-## Estado al 2026-12-27, 23:30 (lea primero esto; lo de abajo es historia)
+## Estado al 2026-12-28, 01:30 (lea primero esto; lo de abajo es historia)
 
-- **`main` = `a4ea2da0`**, publicado. Suite s72: servidor 26,471 de 26,472 (22 saltadas), cliente 8,009, generador 55. La única que falló aprobaba un
-  aguinaldo de más sin el motivo que ahora se pide; se corrigió la prueba y pasó, sin volver a correr la suite.
-- **Entró en s72:** PL-20a (saldos de enero y suspensiones), PL-20b (contra el doble pago de aguinaldo y Bono 14), PRECIO-VENTA-2 y el arreglo de la
-  venta doble con crédito. Planilla `0188`, Ventas `0049`.
-- **Unido en `union-c`, sin publicar:** el recorrido de la finca en celular, del alta a la venta de una res (textos, hoja de alta con Ganadería).
-- **También unido, sin publicar:** RECORRIDO-8, los 14 hallazgos de `planes-2026-12-26/restos/RECORRIDO-FINCA-8.md`.
-- **También unido, sin publicar:** los recorridos 9 (planilla, cosechas y cierre del mes) y RECORRIDO-9
-  (`planes-2026-12-26/restos/RECORRIDO-FINCA-9.md`): ligar factura a una compra de ganado, aguinaldo a mano, lo pagado de más en el finiquito, y cinco
-  pantallas que mandaban lo que el servidor rechaza, halladas en un barrido de todos los módulos.
-- **En marcha:** la suite s73 con todo lo anterior.
-- **Después:** publicar y volver a cargar la demo; ver en pantalla lo de RECORRIDO-9; PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
+- **`main` = `c6343240`**, publicado. Suite s73: servidor 26,486 de 26,487 (23 saltadas), cliente 8,050, generador 55. La única que falló buscaba en 2026
+  una semana que termina el 3 de enero de 2027; se corrigió la prueba y pasó, sin volver a correr la suite.
+- **Entró en s73:** los recorridos 8 y 9 de la finca y lo que hallaron (`planes-2026-12-26/restos/RECORRIDO-FINCA-8.md` y `-9.md`), y cinco
+  pantallas que mandaban lo que el servidor rechaza. Sin migraciones. Antes, en s72: PL-20a, PL-20b y PRECIO-VENTA-2.
+- **En marcha:** la demo completa y todas las pruebas del servidor con el reloj en el 4 de enero de 2027 (`t_demo`, `t_fecha`).
+- **Después:** ver en pantalla lo de RECORRIDO-9; PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
-  diciembre: hay que cargarla otra vez (`demo:cargar`) antes de mostrarla.
-- **Primer cliente (finca):** 25 de 29 trabajos publicados; RECORRIDO-8 y 9, terminados, van en s73; 2 dependen del dueño (servidor y celular real).
+  diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
+- **Primer cliente (finca):** 27 de 29 trabajos publicados; 2 dependen del dueño (servidor y celular real).
 
 ## Estado para retomar (se actualiza en cada unión a `main`)
 
