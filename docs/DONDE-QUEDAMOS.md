@@ -33,6 +33,8 @@ decisiones e investigación con Opus).
 - **13:20:** unidos en `union-c`, sin publicar: SEP-1, SEP-2, PL-20c-1, PL-20c-2 (Planilla hasta `0220`) y las camadas de cerda (Ganadería `0037` y
   `0038`). Revisión, cliente completo (8,151) y Ganadería (1,331) en verde; falta la suite **s76**, que espera a BONI-1 (`boni-1.js`, `t_boni1`),
   GAN-C-r (`gan-camadas-r.js`, `t_gancr`), INST-11 (aprobado, sin unir) e INST-12n. Restos en `planes-2026-12-28/restos/`.
+- **La finca de su papá empieza de cero** (dueño, 28-12-2026): hoy no tiene empleados ni nomenclatura contable. Ya no aplican las preguntas sobre gente
+  contratada (vacaciones en curso, aguinaldo 2026, embargos, saldos de prestaciones). Estudio en marcha: flujo `empezar-de-cero.js`.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
 - **Primer cliente (finca):** 28 de 33 trabajos publicados; se sumaron BONI-1, INST-11 e INST-12n, en marcha; los otros 2 dependen del dueño (servidor en la nube y celular real).
