@@ -51,6 +51,10 @@ período; la complementaria, las que tienen una novedad suya. El recibo no cambi
 en `promedios.ts` (`diasGanados`): finiquito, lo que corresponde de la prestación (revisión, captura y Excel), vacaciones y
 el último salario de C la usan.
 
+**Destajo suspendido a media semana.** Si la suspensión empieza dentro de la semana del último recibo, esos días tampoco
+dividen: Q600 de lunes a miércoles y suspendido desde el jueves da Bono 14 de Q516.67 (antes Q221.43). Si no queda ningún
+día sin suspender, se divide entre los ganados.
+
 **Por qué no se deduce al leer** («si otra relación no tiene recibo propio, se reparte»): si la semana se calculó antes de
 que la persona volviera y la segunda aún no tiene recibo aprobado, se le habría quitado a la primera una parte de algo que
 solo ella ganó. Guardado al calcular, no depende del orden ni de lo que pase después con las relaciones.
@@ -59,9 +63,10 @@ solo ella ganó. Guardado al calcular, no depende del orden ni de lo que pase de
 de desarrollo con la anterior aplicada hay que volver a crearla.
 
 **Límites.**
-- El reparto es por días calendario de cada relación dentro del período. Si la segunda **sigue vigente** al calcular, sus
-  días llegan al final del período: en B la primera toma 2 de 6 (Q248.89) y la segunda 4 de 6. Las cifras de Q298.67 son
-  con la segunda terminada el sábado. Se cuenta una sola vez en ambos casos.
+- El reparto es por días calendario de cada relación dentro del período, como estaban al calcular: si la segunda **seguía
+  vigente**, sus días llegan al final del período (en B pesa 4 de 6 y la primera 2 de 6, Q248.89). Las cifras de Q298.67 son
+  con la segunda terminada antes de calcular. Si termina después, conserva su peso (Q497.78) y se reparte entre los días que
+  sí duró: se cuenta todo y una sola vez.
 - Un recibo aprobado antes de este cambio queda como solo de su relación (no hay clientes todavía).
 - La provisión no cambió: la de la semana compartida queda en la relación a cuyo nombre está el recibo.
 - **No se tocó** (abogado laboral): las vacaciones no corrigen los días suspendidos (en el caso 6 el diario sale en Q49.78 y

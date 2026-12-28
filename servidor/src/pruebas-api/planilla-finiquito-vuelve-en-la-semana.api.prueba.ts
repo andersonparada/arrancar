@@ -17,6 +17,8 @@ import { RUTA_DE_PLANILLAS, crearPlanillaDeLaSemana, novedadDeDias } from './pla
  */
 const entorno = usarEntornoApi();
 let contabilidad: ContabilidadDePlanilla;
+/** Otra empresa, donde la segunda relación sigue vigente al aprobar la semana. */
+let sigueVigente: ContabilidadDePlanilla;
 
 const FUENTE = 'Acuerdo de prueba vuelve en la semana';
 
@@ -27,6 +29,9 @@ beforeAll(async () => {
   await terminar(contabilidad, '2026-03-03');
   await reingresar(contabilidad, { desde: '2026-03-05' });
   await terminar(contabilidad, '2026-03-07');
+  sigueVigente = await prepararContabilidadDePlanilla(entorno, { nombre: 'Sale despues', usuario: 'saledespues' });
+  await terminar(sigueVigente, '2026-03-03');
+  await reingresar(sigueVigente, { desde: '2026-03-05' });
 });
 
 afterAll(async () => {
@@ -34,8 +39,8 @@ afterAll(async () => {
 });
 
 /** La ordinaria de la semana, con los dos jornales de la primera relación y los tres de la segunda. */
-async function aprobarLaSemana(): Promise<string> {
-  const { cuenta, escenario, aprobador } = contabilidad;
+async function aprobarLaSemana(deQuien: ContabilidadDePlanilla): Promise<string> {
+  const { cuenta, escenario, aprobador } = deQuien;
   const planilla = await crearPlanillaDeLaSemana(cuenta, escenario, 0);
   const fechas = ['2026-03-02', '2026-03-03', '2026-03-05', '2026-03-06', '2026-03-07'];
   const novedades = fechas.map((fecha) => novedadDeDias(escenario, fecha));
@@ -60,7 +65,7 @@ const sumadoEnElAguinaldo = (planillaId: string) =>
 
 describe('finiquito de quien se fue y volvió en la misma semana', () => {
   it('reparte el único recibo entre los días de las dos relaciones, sin contarlo dos veces', async () => {
-    const semana = await aprobarLaSemana();
+    const semana = await aprobarLaSemana(contabilidad);
     const recibos = await comoPropietario<{ base: string; tramos: number }>(
       `select round(base_ordinaria * 100)::text as base, jsonb_array_length(tramos_cubiertos) as tramos
          from planilla.recibos where planilla_id = $1`,
@@ -74,5 +79,20 @@ describe('finiquito de quien se fue y volvió en la misma semana', () => {
 
     const sumado = (await sumadoEnElAguinaldo(finiquito)).map(({ base }) => Number(base));
     expect(sumado).toEqual([Math.round((total * 2) / 5), Math.round((total * 3) / 5)]);
+  });
+
+  it('si la segunda termina después de aprobada la semana, su parte no se recorta', async () => {
+    const semana = await aprobarLaSemana(sigueVigente);
+    const [recibo] = await comoPropietario<{ base: string }>(
+      `select round(base_ordinaria * 100)::text as base from planilla.recibos where planilla_id = $1`,
+      [semana],
+    );
+    const total = Number(recibo!.base);
+    await terminar(sigueVigente, '2026-03-07');
+
+    const finiquito = await finiquitoCalculado(sigueVigente, { desde: '2026-03-03', hasta: '2026-03-07' });
+
+    const sumado = (await sumadoEnElAguinaldo(finiquito)).map(({ base }) => Number(base));
+    expect(sumado).toEqual([Math.round((total * 2) / 6), Math.round((total * 4) / 6)]);
   });
 });

@@ -159,6 +159,22 @@ describe('(B) se fue y volvió en la misma semana, con un solo recibo de Q746.67
     expect(cifras(finiquito([segunda], [recibo]))).toEqual([44_800, 3_733, 3_733]);
   });
 
+  it('si la segunda termina el sábado, ya aprobada la semana con ella vigente, conserva sus 4/6', () => {
+    const vigenteAlAprobar = semana('b', 74_667, [primera, tramo('b', '2027-03-04', '2027-03-07')]);
+
+    expect(cifras(finiquito([primera], [vigenteAlAprobar]))).toEqual([24_889, 2_074, 2_074]);
+    expect(cifras(finiquito([segunda], [vigenteAlAprobar]))).toEqual([49_778, 4_148, 4_148]);
+    expect(cifras(finiquito([primera, segunda], [vigenteAlAprobar]))).toEqual([74_667, 6_222, 6_222]);
+  });
+
+  it('con tres relaciones, la última vigente al calcular, las tres suman el recibo', () => {
+    const cadena = [primera, tramo('b', '2027-03-03', '2027-03-04'), tramo('c', '2027-03-06', '2027-03-06')];
+    const recibos = [semana('c', 74_667, [cadena[0]!, cadena[1]!, tramo('c', '2027-03-06', '2027-03-07')])];
+
+    for (const sola of cadena) expect(cifras(finiquito([sola], recibos))[0]).toBe(24_889);
+    expect(cifras(finiquito(cadena, recibos))).toEqual([74_667, 6_222, 6_222]);
+  });
+
   it('si la semana se aprobó antes de que volviera, el recibo es solo de la primera', () => {
     const soloLaPrimera = semana('a', 29_867);
 
@@ -180,5 +196,24 @@ describe('(C) destajo suspendido el resto del período', () => {
     const resultado = finiquito([tramo('a', '2027-06-24', '2027-07-31')], [recibo], { salario: DESTAJO, anotaciones });
 
     expect(resultado.bono14.monto).toBe(38_750);
+  });
+
+  /** Destajo de Q600 en la semana del lunes 21 al domingo 27 de junio; sale el 31 de julio. */
+  const bono14ConSuspensionDesde = (fecha: string, dias: string) => {
+    const recibo = { relacionId: 'a', desde: '2027-06-21', hasta: '2027-06-27' };
+    const anotaciones = [{ fecha, cantidad: dias, suspension: true, fechaAncla: '2027-06-21' }];
+    return finiquito(
+      [tramo('a', '2027-01-04', '2027-07-31')],
+      [{ ...recibo, baseOrdinaria: 60_000, baseVacaciones: 60_000 }],
+      { salario: DESTAJO, anotaciones },
+    ).bono14.monto;
+  };
+
+  it('suspendido desde el jueves: los Q600 se ganaron en 3 días, Bono 14 de Q516.67', () => {
+    expect(bono14ConSuspensionDesde('2027-06-24', '38')).toBe(51_667);
+  });
+
+  it('si no queda ningún día sin suspender en el recibo, se divide entre los ganados', () => {
+    expect(bono14ConSuspensionDesde('2027-06-21', '41')).toBe(22_143);
   });
 });

@@ -17593,11 +17593,13 @@ Dictamen del contador sobre ENERO-1. Cifras y detalle en `planes-2026-12-26/rest
   calcularse los días de cada una (`recibos.tramos_cubiertos`). No cambia cuántos recibos hace la planilla.
 - A cada finiquito entra solo la parte de las relaciones de su cadena de antigüedad; el recibo de una relación fuera de ella
   no entra. Cada quetzal se cuenta una vez.
-- El último salario a destajo o por hora se divide entre los días ganados, no entre los siete de la semana.
+- El último salario a destajo o por hora se divide entre los días ganados sin los suspendidos, no entre los siete de la
+  semana.
+- Si una relación termina después de calculado el recibo, conserva la parte que le tocó, repartida entre los días que duró.
 - La `0189` de Planilla se rehízo (no estaba publicada).
 
 **Pendientes.** Vacaciones sin corregir los días suspendidos (abogado laboral); la provisión de una semana compartida queda
-en una sola relación; con la segunda relación vigente, el reparto cuenta sus días hasta el fin del período.
+en una sola relación; con la segunda relación vigente al calcular, su parte pesa sus días hasta el fin del período.
 
 ### ENERO-1 hecho (2026-12-28)
 
