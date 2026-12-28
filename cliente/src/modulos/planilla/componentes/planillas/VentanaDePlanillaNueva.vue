@@ -4,7 +4,11 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
-import { avisoDeLaPrimera, avisoDelInicio, type EdicionDePlanillaNueva } from '../../composables/planillas/edicion-de-planilla';
+import {
+  avisoDeLaPrimera,
+  avisoDelInicio,
+  type EdicionDePlanillaNueva,
+} from '../../composables/planillas/edicion-de-planilla';
 import type { GrupoDePago } from '../../servicios/grupos-de-pago.api';
 
 /**

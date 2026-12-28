@@ -9,12 +9,24 @@ import type {
 import type { DependenciasDeCompras } from './dependencias-de-compras.js';
 import { fichaDeCompra } from './fichas-de-compras.js';
 
+const diaAnterior = (fecha: string): string =>
+  new Date(Date.parse(`${fecha}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
 export class ListarCompras {
   constructor(private readonly dependencias: DependenciasDeCompras) {}
 
+  /**
+   * Con `sinFactura`, solo las que hay que comprobar en la contabilidad: vigentes, sin factura ligada, de un día anterior
+   * y desde el inicio de la contabilidad (lo anterior va en la apertura).
+   */
   ejecutar(operador: Operador, filtro: FiltroDeCompras): Promise<CompraDto[]> {
-    const { unidadDeTrabajo, consultas } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, () => consultas.listar(filtro));
+    const { unidadDeTrabajo, consultas, inicioContable, hato } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      if (!filtro.sinFactura) return consultas.listar(filtro);
+      const desde = (await inicioContable.fecha(operador)) ?? undefined;
+      const hasta = diaAnterior(await hato.reloj.hoy(operador));
+      return consultas.listar({ ...filtro, estado: 'vigente', desde, hasta });
+    });
   }
 }
 

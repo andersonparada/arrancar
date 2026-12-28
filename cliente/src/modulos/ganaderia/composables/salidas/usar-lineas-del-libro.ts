@@ -27,6 +27,15 @@ export function textoDeLinea(linea: LineaDelLibro): string {
   return `${linea.proveedor} · ${documento} · línea ${linea.numeroDeLinea}${linea.descripcion ? ` · ${linea.descripcion}` : ''}`;
 }
 
+/**
+ * Lo que se dice de las compras sin factura ligada: «compruebe», nunca «no está en la contabilidad», porque pudo
+ * asentarse como gasto. El gasto solo se nombra si hay dinero guardado donde anotarlo.
+ */
+export function ayudaDeComprasSinFactura(conDineroGuardado: boolean): string {
+  const gasto = conDineroGuardado ? ', o como «Un gasto» del dinero guardado, si no la hay' : '';
+  return `Registrar la compra aquí suma los animales, pero no la lleva a la contabilidad. Compruebe que esté una sola vez: en el Libro de compras, si hay factura (y líguela)${gasto}. Si ya está anotada, no la registre otra vez.`;
+}
+
 const ESPERA_DE_LA_BUSQUEDA_MS = 300;
 
 /**

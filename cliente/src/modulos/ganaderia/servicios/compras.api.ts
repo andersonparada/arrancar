@@ -117,6 +117,8 @@ export interface FiltrosDeCompras {
   estado?: EstadoDeRegistro;
   desde?: string;
   hasta?: string;
+  /** Las que hay que comprobar en la contabilidad: vigentes, sin factura ligada y de días anteriores. */
+  sinFactura?: boolean;
 }
 
 export interface FiltrosDeLineasDelLibro {

@@ -111,8 +111,10 @@ const auditadas = (recurso: string, accion: string, registroId: string) =>
     registroId,
   ]);
 
+const ANULACION = { causa: 'error_de_captura', motivo: 'Prueba' };
+
 const anularDocumentoDeVenta = (cliente: ClienteApi, id: string) =>
-  cliente.post(`${RUTA_DOCUMENTOS_DE_VENTA}/${id}/anular`, { causa: 'error_de_captura', motivo: 'Prueba' });
+  cliente.post(`${RUTA_DOCUMENTOS_DE_VENTA}/${id}/anular`, ANULACION);
 
 beforeAll(async () => {
   instalarDestinoFalso();
@@ -148,7 +150,6 @@ beforeAll(async () => {
     ],
   });
 });
-
 afterAll(() => vi.restoreAllMocks());
 
 describe('venta de ganado ligada a una factura del Libro de ventas', () => {
@@ -219,17 +220,11 @@ describe('compra de ganado ligada al Libro de compras', () => {
     const hecha = await compraDeGanado([{ lineaDeDocumentoId: lineaId, documentoDeCompraId: documentoId }]);
     const compraId = hecha.cuerpo.compra.id as string;
 
-    const anular = await cuenta.propietario.post(`${RUTA_DOCUMENTOS}/${documentoId}/anular`, {
-      causa: 'error_de_captura',
-      motivo: 'Prueba',
-    });
+    const anular = await cuenta.propietario.post(`${RUTA_DOCUMENTOS}/${documentoId}/anular`, ANULACION);
     const eliminar = await cuenta.propietario.delete(`${RUTA_DOCUMENTOS}/${documentoId}`);
     const ficha = await cuenta.propietario.get(`${COMPRAS}/${compraId}`);
     const quitada = await cuenta.propietario.delete(`${COMPRAS}/${compraId}/lineas/${ficha.cuerpo.lineas[0].id}`);
-    const despues = await cuenta.propietario.post(`${RUTA_DOCUMENTOS}/${documentoId}/anular`, {
-      causa: 'error_de_captura',
-      motivo: 'Prueba',
-    });
+    const despues = await cuenta.propietario.post(`${RUTA_DOCUMENTOS}/${documentoId}/anular`, ANULACION);
 
     expect(hecha.estado, JSON.stringify(hecha.cuerpo)).toBe(201);
     expect(anular.cuerpo.error.codigo).toBe('compra_ligada_en_ganaderia');
@@ -242,14 +237,13 @@ describe('compra de ganado ligada al Libro de compras', () => {
   it('liga líneas a una compra ya hecha, y quien anula sin ver la finca no recibe el número de la compra', async () => {
     const compraId = (await compraDeGanado()).cuerpo.compra.id as string;
     const { documentoId, lineaId } = await documentoDeCompra();
-
+    const sinFactura = async () => JSON.stringify((await cuenta.propietario.get(`${COMPRAS}?sinFactura=true`)).cuerpo);
+    expect(await sinFactura()).toContain(compraId);
     const ligada = await cuenta.propietario.post(`${COMPRAS}/${compraId}/lineas`, {
       lineas: [{ lineaDeDocumentoId: lineaId, documentoDeCompraId: documentoId }],
     });
-    const rechazo = await contable.post(`${RUTA_DOCUMENTOS}/${documentoId}/anular`, {
-      causa: 'error_de_captura',
-      motivo: 'Prueba',
-    });
+    expect(await sinFactura()).not.toContain(compraId);
+    const rechazo = await contable.post(`${RUTA_DOCUMENTOS}/${documentoId}/anular`, ANULACION);
 
     expect(ligada.estado, JSON.stringify(ligada.cuerpo)).toBe(200);
     expect(rechazo.cuerpo.error.codigo).toBe('compra_ligada_en_ganaderia');
@@ -271,10 +265,7 @@ describe('compra de ganado ligada al Libro de compras', () => {
 
   it('rechaza ligar una línea de un documento de compra ya anulado', async () => {
     const { documentoId, lineaId } = await documentoDeCompra();
-    await cuenta.propietario.post(`${RUTA_DOCUMENTOS}/${documentoId}/anular`, {
-      causa: 'error_de_captura',
-      motivo: 'Prueba',
-    });
+    await cuenta.propietario.post(`${RUTA_DOCUMENTOS}/${documentoId}/anular`, ANULACION);
 
     const rechazo = await compraDeGanado([{ lineaDeDocumentoId: lineaId, documentoDeCompraId: documentoId }]);
 

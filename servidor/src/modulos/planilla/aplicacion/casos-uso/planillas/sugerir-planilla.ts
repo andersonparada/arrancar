@@ -27,8 +27,7 @@ export class SugerirPlanilla {
       const grupo = (await grupoExistente(grupos, grupoDePagoId)).instantanea();
       const ultimo = await consultas.ultimoPeriodoDelGrupo(grupoDePagoId);
       const { fechaDeInicio } = await cargaInicial.obtener(operador);
-      const primerDiaAnotado =
-        ultimo === null ? await consultas.primerDiaAnotado(grupoDePagoId, fechaDeInicio) : null;
+      const primerDiaAnotado = ultimo === null ? await consultas.primerDiaAnotado(grupoDePagoId, fechaDeInicio) : null;
       const referencia = primerDiaAnotado ?? (await reloj.hoy(operador));
       const periodo = desdeElInicio(periodoSiguiente(grupo, ultimo, referencia), fechaDeInicio);
       return {

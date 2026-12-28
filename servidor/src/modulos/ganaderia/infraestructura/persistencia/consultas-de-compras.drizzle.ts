@@ -32,6 +32,9 @@ const columnas = {
     select 1 from ganaderia.movimientos_de_lote m where m.compra_id = ganaderia.compras.id)`,
 };
 
+const sinLineaDelLibro = sql`not exists (
+  select 1 from ganaderia.lineas_de_compras l where l.compra_id = ganaderia.compras.id)`;
+
 type Fila = Omit<CompraDto, 'anuladoEn' | 'lineasDelLibro'> & { anuladoEn: Date | null };
 
 const aDto = ({ anuladoEn, ...resto }: Fila, lineasDelLibro: number): CompraDto => ({
@@ -40,23 +43,25 @@ const aDto = ({ anuladoEn, ...resto }: Fila, lineasDelLibro: number): CompraDto 
   lineasDelLibro,
 });
 
+const condiciones = ({ localidadId, estado, desde, hasta, proveedorId, sinFactura }: FiltroDeCompras) =>
+  and(
+    localidadId ? eq(compras.localidadId, localidadId) : undefined,
+    estado ? eq(compras.estado, estado) : undefined,
+    desde ? gte(compras.fecha, desde) : undefined,
+    hasta ? lte(compras.fecha, hasta) : undefined,
+    proveedorId ? eq(compras.proveedorId, proveedorId) : undefined,
+    sinFactura ? sinLineaDelLibro : undefined,
+  );
+
 /** Lee las compras que la RLS deja ver (empresa y fincas del operador). */
 export class ConsultasComprasDrizzle implements ConsultasCompras {
-  async listar({ localidadId, estado, desde, hasta, proveedorId, limite }: FiltroDeCompras): Promise<CompraDto[]> {
+  async listar(filtro: FiltroDeCompras): Promise<CompraDto[]> {
     const filas = await transaccionEnCurso()
       .select(columnas)
       .from(compras)
-      .where(
-        and(
-          localidadId ? eq(compras.localidadId, localidadId) : undefined,
-          estado ? eq(compras.estado, estado) : undefined,
-          desde ? gte(compras.fecha, desde) : undefined,
-          hasta ? lte(compras.fecha, hasta) : undefined,
-          proveedorId ? eq(compras.proveedorId, proveedorId) : undefined,
-        ),
-      )
+      .where(condiciones(filtro))
       .orderBy(desc(compras.fecha), desc(compras.anioDeNumero), desc(compras.numero))
-      .limit(limite ?? 500);
+      .limit(filtro.limite ?? 500);
     const resultado: CompraDto[] = [];
     for (const fila of filas) resultado.push(aDto(fila, await this.contarLineas(fila.id)));
     return resultado;

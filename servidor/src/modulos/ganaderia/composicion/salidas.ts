@@ -1,4 +1,9 @@
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
+import '../../core/contratos/contabilidad.contratos.js';
+import { mediador } from '../../core/mediador/contexto.js';
+import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
+import { ComprasSinFacturaDelMes } from '../aplicacion/casos-uso/compras/compras-sin-factura-del-mes.js';
+import { InicioContableDeGanaderiaEnMediador } from '../infraestructura/inicio-contable-en-mediador.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { AnularBaja } from '../aplicacion/casos-uso/bajas/anular-baja.js';
 import { ListarBajas, ObtenerBaja } from '../aplicacion/casos-uso/bajas/consultar-bajas.js';
@@ -131,7 +136,7 @@ const dependenciasDeCompras = (): DependenciasDeCompras => {
     consultas: new ConsultasComprasDrizzle(),
     lineas: new LineasDeComprasDrizzle(),
     documentos: new DocumentosDeRespaldoDrizzle(),
-    regimen: new RegimenDeLaEmpresaEnMediador(),
+    inicioContable: new InicioContableDeGanaderiaEnMediador(),
     permisos: new PermisosDelOperadorEnAutorizacion(permisosDeUsuario),
     correlativos: dependenciasCompartidas().correlativos,
     hato,
@@ -173,6 +178,12 @@ export function rutasDeBajas() {
   return rutasBajas(new BajasControlador(casos), controladorDeDocumentos());
 }
 
+/** Contabilidad pregunta antes de cerrar un mes (`contabilidad.revisar_cierre`): solo avisa. */
+function responderLaRevisionDelMes(compras: ListarCompras): void {
+  const aviso = new ComprasSinFacturaDelMes(compras, new ModulosActivosDeLaCuentaEnRegistro());
+  mediador.responder('ganaderia', 'contabilidad.revisar_cierre', (datos, operador) => aviso.ejecutar(operador, datos));
+}
+
 /** Raíz de composición de las compras de ganado. */
 export function rutasDeCompras() {
   const dependencias = dependenciasDeCompras();
@@ -185,6 +196,7 @@ export function rutasDeCompras() {
     quitarLinea: new QuitarLineaDeCompra(dependencias),
     anular: new AnularCompra(dependencias),
   };
+  responderLaRevisionDelMes(casos.listar);
   return rutasCompras(new ComprasControlador(casos), controladorDeDocumentos());
 }
 
