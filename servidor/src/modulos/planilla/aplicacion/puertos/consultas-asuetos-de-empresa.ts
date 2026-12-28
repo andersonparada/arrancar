@@ -17,4 +17,6 @@ export interface ConsultasAsuetosDeEmpresa {
   usadoEnPlanilla(asuetoDeEmpresaId: string): Promise<boolean>;
   /** Las fechas ancla de los grupos con personas que ganan por día en la localidad (o en cualquiera). */
   anclasDeQuienGanaPorDia(localidadId: string | null): Promise<string[]>;
+  /** El nombre de la fiesta de la localidad (o de alguna, sin localidad) que cae en la fecha; nulo si ninguna. */
+  fiestaLocalEn(localidadId: string | null, fecha: string): Promise<string | null>;
 }

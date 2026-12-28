@@ -54,6 +54,13 @@ export class AsuetosDeEmpresaEnMemoria implements RepositorioAsuetosDeEmpresa, C
     return this.usados.has(asuetoDeEmpresaId);
   }
 
+  /** Las fiestas locales, por fecha. */
+  readonly fiestas = new Map<string, string>();
+
+  async fiestaLocalEn(_localidadId: string | null, fecha: string): Promise<string | null> {
+    return this.fiestas.get(fecha) ?? null;
+  }
+
   async anclasDeQuienGanaPorDia(): Promise<string[]> {
     return this.anclas;
   }

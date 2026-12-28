@@ -1,4 +1,4 @@
-import { avisosDeDescanso } from './aviso-de-descanso.js';
+import { avisosDeLaFecha } from './aviso-de-descanso.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { AsuetoDeEmpresa } from '../../../dominio/asueto-de-empresa.js';
@@ -25,7 +25,7 @@ export class CrearAsuetoDeEmpresa {
       await exigirLocalidadActiva(consultas, solicitud.localidadId);
       await repositorio.agregar(asuetoDeEmpresa);
       const creado = await consultas.obtener(asuetoDeEmpresa.id.valor);
-      return { ...creado, avisos: await avisosDeDescanso(this.dependencias, operador, solicitud) };
+      return { ...creado, avisos: await avisosDeLaFecha(this.dependencias, operador, solicitud) };
     });
   }
 }

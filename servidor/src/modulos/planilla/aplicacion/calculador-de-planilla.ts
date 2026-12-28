@@ -109,17 +109,15 @@ export class CalculadorDeLaPlanilla {
     if (especial) return especial;
     const lista = await this.leerPersonas(paraLeer);
     if (lista.length !== (await personas.contarTodas(paraLeer))) throw new PlanillaFueraDeAlcance();
-    if (lista.length === 0) throw new PlanillaSinRecibos();
+    const sinNada = () => new PlanillaSinRecibos(paraLeer.tipo === 'complementaria');
+    if (lista.length === 0) throw sinNada();
     const grupo = (await grupoExistente(grupos, propiedades.grupoDePagoId)).instantanea();
     if (paraLeer.tipo !== 'complementaria') exigirSinEmbargosEnLaCondicion(lista);
     const { entradas, sinPagar } = await this.armar(operador, { propiedades, personas: lista });
-    const resultado = this.correrElMotor(
-      lista,
-      entradas.map((entrada, i) => reciboDe(entrada, lista[i]?.nombre)),
-      grupo.periodicidad,
-    );
+    const recibos = entradas.map((entrada, i) => reciboDe(entrada, lista[i]?.nombre));
+    const resultado = this.correrElMotor(lista, recibos, grupo.periodicidad);
     avisarVacacionesSinPagar(resultado, sinPagar);
-    if (resultado.recibos.length === 0) throw new PlanillaSinRecibos();
+    if (resultado.recibos.length === 0) throw sinNada();
     return resultado;
   }
 

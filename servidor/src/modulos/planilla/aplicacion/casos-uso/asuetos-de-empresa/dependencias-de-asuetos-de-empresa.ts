@@ -5,6 +5,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { LocalidadInactiva } from '../../../dominio/errores.js';
+import type { AsuetoDePlanilla } from '../../../dominio/asuetos-de-planilla.js';
 import type { AsuetoDeEmpresa } from '../../../dominio/asueto-de-empresa.js';
 import type { ConsultasAsuetosDeEmpresa } from '../../puertos/consultas-asuetos-de-empresa.js';
 import type { RepositorioAsuetosDeEmpresa } from '../../puertos/repositorio-asuetos-de-empresa.js';
@@ -18,6 +19,8 @@ export interface DependenciasDeAsuetosDeEmpresa {
   reloj: Reloj;
   /** Los días de la semana que se trabajan (5 o 6): los demás son de descanso. */
   diasDeLaSemana(operador: Operador): Promise<number>;
+  /** El calendario de ley del año. */
+  asuetosDeLey(anio: number): Promise<AsuetoDePlanilla[]>;
 }
 
 /** @throws RecursoNoEncontrado si no existe, o no es de la empresa o de una localidad que el operador ve. */

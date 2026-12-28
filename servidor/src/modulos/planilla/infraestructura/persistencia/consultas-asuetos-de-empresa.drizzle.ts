@@ -66,6 +66,20 @@ export class ConsultasAsuetosDeEmpresaDrizzle implements ConsultasAsuetosDeEmpre
     return filas.map(({ fechaAncla }) => fechaAncla);
   }
 
+  async fiestaLocalEn(localidadId: string | null, fecha: string): Promise<string | null> {
+    const { rows } = await transaccionEnCurso().execute<{ nombre: string }>(sql`
+      select f.nombre from planilla.fiestas_locales f
+       where f.activo and (${localidadId}::uuid is null or f.localidad_id = ${localidadId}::uuid)
+         and (f.fecha = ${fecha}::date
+              or (f.repeticion = 'anual' and f.mes = extract(month from ${fecha}::date)
+                  and f.dia = extract(day from ${fecha}::date)
+                  and not exists (select 1 from planilla.fiestas_locales u
+                                   where u.activo and u.localidad_id = f.localidad_id and u.repeticion = 'unica'
+                                     and extract(year from u.fecha) = extract(year from ${fecha}::date))))
+       order by f.nombre limit 1`);
+    return rows[0]?.nombre ?? null;
+  }
+
   private consulta() {
     return transaccionEnCurso()
       .select(columnas)

@@ -5,6 +5,7 @@ import type {
   LocalidadParaFiesta,
   RepeticionDeFiesta,
 } from '../../servicios/fiestas-locales.api';
+import { hoyEnIso } from '../labores/formatos';
 
 export const OPCIONES_DE_REPETICION: Record<RepeticionDeFiesta, string> = {
   anual: 'Todos los años (mismo mes y día)',
@@ -109,11 +110,21 @@ export const opcionesDeMes = (): OpcionDeRegistro[] => [
   ...MESES.map((texto, indice) => ({ valor: String(indice + 1), texto })),
 ];
 
+/** De una fiesta que ya pasó no se puede decir que no se pagará: pudo pagarse en una planilla aprobada. */
+const efectoDelReemplazo = (pasada: boolean): string =>
+  pasada
+    ? '. Esa fecha ya pasó: lo que una planilla aprobada ya pagó por ella no cambia; lo que falte por aprobar ya no la paga como asueto.'
+    : ': ese año no se pagará como asueto.';
+
 /**
  * Lo que se avisa antes de guardar una fiesta de fecha única: ese año reemplaza a la anual de la localidad, que deja de
  * pagarse. `null` si no quita ninguna.
  */
-export function avisoDeReemplazo(edicion: EdicionDeFiestaLocal, fiestas: readonly FiestaLocal[]): string | null {
+export function avisoDeReemplazo(
+  edicion: EdicionDeFiestaLocal,
+  fiestas: readonly FiestaLocal[],
+  hoy = hoyEnIso(),
+): string | null {
   const { repeticion, fecha, localidadId, activo, id } = edicion;
   if (repeticion !== 'unica' || !fecha || !localidadId || !activo) return null;
   const anio = fecha.slice(0, 4);
@@ -123,5 +134,6 @@ export function avisoDeReemplazo(edicion: EdicionDeFiestaLocal, fiestas: readonl
     .filter((f) => `${anio}-${dos(f.mes)}-${dos(f.dia)}` !== fecha);
   if (reemplazadas.length === 0) return null;
   const cuales = reemplazadas.map((f) => `«${f.nombre}» (${f.dia} de ${MESES[f.mes! - 1]})`).join(' y ');
-  return `Esta fecha reemplaza en ${anio} a la fiesta anual ${cuales}: ese año no se pagará como asueto.`;
+  const pasada = reemplazadas.some((f) => `${anio}-${dos(f.mes)}-${dos(f.dia)}` < hoy);
+  return `Esta fecha reemplaza en ${anio} a la fiesta anual ${cuales}${efectoDelReemplazo(pasada)}`;
 }

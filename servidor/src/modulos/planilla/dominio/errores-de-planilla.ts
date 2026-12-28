@@ -86,14 +86,7 @@ export class PlanillaNoAprobada extends ReglaDeNegocioInfringida {
   }
 }
 
-/** Calcular no encontró a nadie: ningún trabajador con relación en el período, o ninguna novedad pendiente. */
-export class PlanillaSinRecibos extends ReglaDeNegocioInfringida {
-  readonly codigo = 'planilla_sin_recibos';
-
-  constructor() {
-    super('No hay a quién calcularle la planilla: nadie tiene relación laboral o novedades pendientes en el período.');
-  }
-}
+export { PlanillaSinRecibos } from './planilla-sin-recibos.js';
 
 /** Quien intervino en la planilla no puede aprobarla (S1), salvo que la empresa lo permita. */
 export class IntervinienteNoPuedeAprobar extends ReglaDeNegocioInfringida {

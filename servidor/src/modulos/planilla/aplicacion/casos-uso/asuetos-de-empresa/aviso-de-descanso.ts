@@ -14,14 +14,33 @@ function proximaFecha({ repeticion, fecha, mes, dia }: SolicitudDeAsuetoDeEmpres
   return delAnio(anio) >= hoy ? delAnio(anio) : delAnio(anio + 1);
 }
 
-/** Avisa si el asueto cae en el descanso de quien gana por día. */
-export async function avisosDeDescanso(
-  { consultas, reloj, diasDeLaSemana }: DependenciasDeAsuetosDeEmpresa,
+export const avisoDeYaConcedido = (cual: string): string => `Ese día ya es ${cual}: se paga una sola vez.`;
+
+/** El asueto de ley o la fiesta local que ya concede esa fecha. */
+async function yaConcedido(
+  { consultas, asuetosDeLey }: DependenciasDeAsuetosDeEmpresa,
+  { localidadId }: SolicitudDeAsuetoDeEmpresa,
+  fecha: string,
+): Promise<string | null> {
+  const deLey = (await asuetosDeLey(Number(fecha.slice(0, 4)))).find(
+    (asueto) => asueto.fecha === fecha && asueto.aplicaA === 'todos',
+  );
+  if (deLey) return `asueto de ley («${deLey.nombre}»)`;
+  const fiesta = await consultas.fiestaLocalEn(localidadId, fecha);
+  return fiesta && `la fiesta de la localidad («${fiesta}»)`;
+}
+
+/** Lo que se avisa al registrarlo: que ya era asueto, o que cae en el descanso de quien gana por día. */
+export async function avisosDeLaFecha(
+  dependencias: DependenciasDeAsuetosDeEmpresa,
   operador: Operador,
   solicitud: SolicitudDeAsuetoDeEmpresa,
 ): Promise<string[]> {
-  const anclas = await consultas.anclasDeQuienGanaPorDia(solicitud.localidadId);
+  const { consultas, reloj, diasDeLaSemana } = dependencias;
   const fecha = proximaFecha(solicitud, await reloj.hoy(operador));
+  const cual = await yaConcedido(dependencias, solicitud, fecha);
+  const anclas = await consultas.anclasDeQuienGanaPorDia(solicitud.localidadId);
   const dias = await diasDeLaSemana(operador);
-  return anclas.some((ancla) => esDiaDeDescanso(fecha, ancla, dias)) ? [AVISO_DE_ASUETO_EN_DESCANSO] : [];
+  const enDescanso = anclas.some((ancla) => esDiaDeDescanso(fecha, ancla, dias));
+  return [...(cual ? [avisoDeYaConcedido(cual)] : []), ...(enDescanso ? [AVISO_DE_ASUETO_EN_DESCANSO] : [])];
 }
