@@ -6,7 +6,7 @@ import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { planillaExistente } from './dependencias-de-planillas.js';
 import { datosIncompletosDe } from './revision-de-datos-incompletos.js';
 import { personasSinIgssDe } from './revision-sin-igss.js';
-import { planillaConDias, porFecha } from './vista-de-dias-comunes.js';
+import { planillaConDias, porFecha, recargosPorFecha } from './vista-de-dias-comunes.js';
 
 export class VerRevisionDeLaPlanilla {
   constructor(private readonly dependencias: DependenciasDeCalculo) {}
@@ -25,6 +25,7 @@ export class VerRevisionDeLaPlanilla {
         exigeMotivoSinIgss: politica.exigirMotivoSinIgss,
         localidadesSinDepartamento: await aprobacion.localidadesSinDepartamento(planillaId),
         diasEnDescanso: await this.diasEnDescanso(planilla, vista.verMontos),
+        recargosEnDiaComun: await this.recargosEnDiaComun(planilla),
         asuetosSinPagar: await this.asuetosSinPagar(operador, planilla, vista.verMontos),
         conceptoParaElRecargo: await this.dependencias.asuetos.conceptoParaElRecargo(),
         prestacionesDeMas: await this.prestacionesDeMas(operador, planilla, vista.verMontos),
@@ -41,6 +42,11 @@ export class VerRevisionDeLaPlanilla {
     if (!planilla) return [];
     const dias = await this.dependencias.diasComunes.de(planilla);
     return porFecha(dias, { conDiferencia: planilla.aprobada && verMontos });
+  }
+
+  private async recargosEnDiaComun(propiedades: Readonly<PropiedadesDePlanilla>) {
+    const planilla = planillaConDias(propiedades);
+    return planilla ? recargosPorFecha(await this.dependencias.recargos.de(planilla)) : [];
   }
 
   /** A quién le faltó un asueto de la empresa en una aprobada; las cifras, solo a quien ve montos. */

@@ -1,8 +1,8 @@
 import { ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
-import { apiRevisionDePlanilla, type FechaEnDescanso } from '../../servicios/revision.api';
-import { arregloDe, edicionDe, personasDe, type AccionEnDescanso } from './dias-en-descanso';
+import { apiRevisionDePlanilla, type FechaConRecargos, type FechaEnDescanso } from '../../servicios/revision.api';
+import { arregloDe, arregloDeDiaComun, edicionDe, personasDe, type AccionEnDescanso } from './dias-en-descanso';
 
 const PREGUNTA_DE_NO_TRABAJO = {
   titulo: 'No trabajó',
@@ -39,4 +39,32 @@ export function usarArregloEnDescanso(planillaId: string, fecha: () => FechaEnDe
   }
 
   return { edicion, enviando, resolver };
+}
+
+const PREGUNTA_DE_DIA_COMUN = {
+  titulo: 'Volver día común',
+  mensaje: 'Se anula el trabajo con recargo y lo trabajado queda anotado como día común.',
+  textoConfirmar: 'Volver día común',
+};
+
+/** La fecha dejó de ser asueto o descanso: el recargo anotado pasa a día común. */
+export function usarVueltaADiaComun(planillaId: string, fecha: () => FechaConRecargos, alTerminar: () => void) {
+  const avisos = usarAvisos();
+  const enviando = ref(false);
+
+  async function volver(): Promise<void> {
+    if (enviando.value || !(await avisos.confirmar(PREGUNTA_DE_DIA_COMUN))) return;
+    enviando.value = true;
+    try {
+      await apiRevisionDePlanilla.resolverDiasEnDescanso(planillaId, arregloDeDiaComun(fecha()));
+      avisos.exito('Listo. Calcule de nuevo la planilla.');
+      alTerminar();
+    } catch (error) {
+      avisos.error(error instanceof Error ? error.message : 'No se pudo resolver.');
+    } finally {
+      enviando.value = false;
+    }
+  }
+
+  return { enviando, volver };
 }

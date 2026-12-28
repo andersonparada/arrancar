@@ -4,6 +4,7 @@ import { puedeResolverDiasEnDescanso } from '../../composables/dias-en-descanso/
 import type { PanelDeAsuetos } from '../../composables/dias-en-descanso/pagado-de-menos';
 import FechaConDiasEnDescanso from './FechaConDiasEnDescanso.vue';
 import PagadoSinRecargo from './PagadoSinRecargo.vue';
+import RecargosEnDiaComun from './RecargosEnDiaComun.vue';
 
 /** Los días comunes anotados en asueto o descanso: impiden aprobar; en una aprobada, lo que se pagó de menos. */
 defineProps<{ planillaId: string; panel: PanelDeAsuetos; aprobada: boolean }>();
@@ -13,8 +14,15 @@ const puede = puedeResolverDiasEnDescanso();
 
 <template>
   <PagadoSinRecargo v-if="aprobada" :panel="panel" />
+  <RecargosEnDiaComun
+    v-if="!aprobada && panel.recargos.length"
+    :planilla-id="planillaId"
+    :fechas="panel.recargos"
+    :puede="puede"
+    @cambio="$emit('cambio')"
+  />
   <section
-    v-else-if="panel.fechas.length"
+    v-if="!aprobada && panel.fechas.length"
     class="space-y-3 rounded-xl bg-amber-100 p-3 text-sm dark:bg-amber-900/40"
     role="status"
   >

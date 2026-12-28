@@ -84,6 +84,10 @@ describe('el asueto en un grupo de sueldo semanal', () => {
     const complementaria = (await exito(aprobada, 'complementaria')) as { id: string };
     await exito(complementaria.id, 'calcular');
     expect(await pagado(complementaria.id, 'asueto_pagado')).toBe('128.00');
+    await exito(complementaria.id, 'aprobar', MOTIVOS);
+    const otra = (await exito(aprobada, 'complementaria')) as { id: string };
+    const vacia = await enLaPlanilla(otra.id, 'calcular');
+    expect(vacia.cuerpo.error?.mensaje, JSON.stringify(vacia.cuerpo)).toContain('no tiene nada que pagar');
   }, 120_000);
 });
 

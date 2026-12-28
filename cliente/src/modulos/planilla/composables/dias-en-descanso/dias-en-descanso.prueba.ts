@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FechaEnDescanso } from '../../servicios/revision.api';
-import { arregloDe, botonDeRecargo, edicionDe, personasDe } from './dias-en-descanso';
+import { arregloDe, arregloDeDiaComun, botonDeRecargo, edicionDe, personasDe } from './dias-en-descanso';
 
 const persona = (trabajadorId: string, seCorrigeEn: 'jornada' | null = null) => ({
   trabajadorId,
@@ -50,5 +50,23 @@ describe('días comunes en asueto o descanso', () => {
   it('el botón dice a cuántas se paga', () => {
     expect(botonDeRecargo(1)).toBe('Pagar con recargo a 1 persona');
     expect(botonDeRecargo(12)).toBe('Pagar con recargo a las 12');
+  });
+});
+
+describe('recargos que quedaron en un día común', () => {
+  it('vuelve día común a todos los que se resuelven desde la planilla', () => {
+    const conRecargo = {
+      fecha: '2026-12-09',
+      personas: [
+        { trabajadorId: 'ana', nombre: 'Ana', horas: '8.00', seCorrigeEn: null },
+        { trabajadorId: 'carla', nombre: 'Carla', horas: '8.00', seCorrigeEn: 'dia' as const },
+      ],
+    };
+
+    expect(arregloDeDiaComun(conRecargo)).toMatchObject({
+      accion: 'volver_dia_comun',
+      fecha: '2026-12-09',
+      personas: [{ trabajadorId: 'ana', horas: null }],
+    });
   });
 });

@@ -1,0 +1,89 @@
+import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { CLASE_EN_DESCANSO } from '../../../dominio/datos-de-novedad.js';
+import { DiaComunNoSeResuelveAsi } from '../../../dominio/dias-comunes-en-descanso.js';
+import type { SolicitudDeNovedad } from '../../dto/novedad.dto.js';
+import type { ConsultasDeDiasComunes, DiaComunAnulado } from '../../puertos/puertos-de-dias-comunes.js';
+import type { ConsultasDeNovedades } from '../../puertos/puertos-de-novedades.js';
+import type { RecargoEnDiaComun } from '../../recargos-en-dia-comun.js';
+import type { ArreglosDeDiaComun, ContextoDelArreglo } from './arreglos-de-dia-comun.js';
+
+/** Medio día en diezmilésimas de la parte que representan unas horas. */
+const MEDIA_PARTE = 50;
+const DIA_COMPLETO = 100;
+
+/** El recargo que sobra se anula y lo trabajado queda como día común, con lo que decía antes de recargarlo. */
+export class VolverADiaComun {
+  constructor(
+    private readonly arreglos: ArreglosDeDiaComun,
+    private readonly diasComunes: Pick<
+      ConsultasDeDiasComunes,
+      'anuladosPorElRecargo' | 'conceptoDeJornal' | 'conceptoDeDescanso'
+    >,
+    private readonly consultas: Pick<ConsultasDeNovedades, 'condicionDeLaFecha'>,
+  ) {}
+
+  /** @throws DiaComunNoSeResuelveAsi si no se sabe qué día común anotar. */
+  async ejecutar(recargo: RecargoEnDiaComun, contexto: ContextoDelArreglo): Promise<void> {
+    const { trabajadorId, fecha } = recargo;
+    const anulados = await this.diasComunes.anuladosPorElRecargo(trabajadorId, fecha);
+    const condicion = await this.consultas.condicionDeLaFecha(trabajadorId, fecha);
+    await this.arreglos.anular(recargo, recargo.anotado, contexto);
+    // El sueldo ya incluye el día: solo sobraba el recargo.
+    if (condicion?.tipoDePago === 'sueldo') return;
+    if (recargo.descanso === 'mas_de_medio_dia') return this.partirElMedioAsueto(recargo, anulados, contexto);
+    if (anulados.length > 0) return this.reponer(recargo, anulados, contexto);
+    if (condicion?.tipoDePago === 'destajo') throw sinComoSaberlo(recargo.nombre);
+    await this.anotarLasHoras(recargo, contexto);
+  }
+
+  /** Repone lo anulado; lo común que dejó el botón (la mañana) se quita para no contarlo dos veces. */
+  private async reponer(recargo: RecargoEnDiaComun, anulados: DiaComunAnulado[], contexto: ContextoDelArreglo) {
+    await this.arreglos.anular(recargo, recargo.comunes, contexto);
+    const { trabajadorId, fecha } = recargo;
+    for (const { clase, conceptoId, cantidad, precio } of anulados) {
+      const solicitud = { trabajadorId, fecha, clase, conceptoId, cantidad };
+      await this.arreglos.anotar(solicitud, { precio, producido: null }, contexto);
+    }
+  }
+
+  /** Escrito a mano, sin día común anulado: las horas pasan a día (o medio día) de jornal. */
+  private async anotarLasHoras(recargo: RecargoEnDiaComun, contexto: ContextoDelArreglo): Promise<void> {
+    const parte = (recargo.horas * DIA_COMPLETO) / recargo.jornada;
+    const yaAnotado = recargo.comunes.reduce((suma, { cantidad }) => suma + aCentavos(cantidad ?? '0'), 0);
+    if (parte % MEDIA_PARTE !== 0 || parte + yaAnotado > DIA_COMPLETO) throw sinComoSaberlo(recargo.nombre);
+    await this.anotarDia(recargo, { cantidad: deCentavos(parte), contexto });
+  }
+
+  /** En el asueto que quedó de medio día: la mañana es día común y solo la tarde conserva el recargo. */
+  private async partirElMedioAsueto(
+    recargo: RecargoEnDiaComun,
+    anulados: DiaComunAnulado[],
+    contexto: ContextoDelArreglo,
+  ): Promise<void> {
+    const conceptoDelDia = anulados.find(({ clase }) => clase === 'dias')?.conceptoId;
+    await this.anotarDia(recargo, { cantidad: '0.50', contexto, conceptoId: conceptoDelDia });
+    const { trabajadorId, fecha, anotado, horas, jornada } = recargo;
+    const solicitud: SolicitudDeNovedad = {
+      trabajadorId,
+      fecha,
+      clase: CLASE_EN_DESCANSO,
+      conceptoId: await this.diasComunes.conceptoDeDescanso(),
+      cantidad: deCentavos(horas - jornada / 2),
+    };
+    await this.arreglos.anotar(solicitud, { precio: anotado[0]!.precio ?? null, producido: null }, contexto);
+  }
+
+  private async anotarDia(
+    { trabajadorId, fecha, comunes }: RecargoEnDiaComun,
+    datos: { cantidad: string; contexto: ContextoDelArreglo; conceptoId?: string | undefined },
+  ): Promise<void> {
+    const conceptoId = datos.conceptoId ?? comunes[0]?.conceptoId ?? (await this.diasComunes.conceptoDeJornal());
+    const solicitud = { trabajadorId, fecha, clase: 'dias' as const, conceptoId, cantidad: datos.cantidad };
+    await this.arreglos.anotar(solicitud, { precio: null, producido: null }, datos.contexto);
+  }
+}
+
+const sinComoSaberlo = (nombre: string) =>
+  new DiaComunNoSeResuelveAsi(
+    `No se sabe qué día común le toca a ${nombre}: anule sus horas en «Novedades» y anote lo que trabajó.`,
+  );

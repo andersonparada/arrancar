@@ -16,9 +16,10 @@ const comun = {
   personas: z.array(persona).min(1).max(200),
 };
 
-/** Las tres salidas de un día común en asueto o descanso; no hay «aprobar de todos modos». */
+/** Las salidas de un día común en asueto o descanso, y la de un recargo que quedó en día común; no hay «aprobar de todos modos». */
 export const esquemaArregloDeDiasEnDescanso = z.discriminatedUnion('accion', [
   z.object({ accion: z.literal('pagar_con_recargo'), ...comun }),
   z.object({ accion: z.literal('no_trabajo'), ...comun }),
+  z.object({ accion: z.literal('volver_dia_comun'), ...comun }),
   z.object({ accion: z.literal('descanso_otro_dia'), otroDia: fechaObligatoria(), ...comun }),
 ]);

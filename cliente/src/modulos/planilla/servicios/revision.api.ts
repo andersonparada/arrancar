@@ -74,11 +74,17 @@ export interface FechaEnDescanso {
 }
 
 export interface ArregloDeDiasEnDescanso {
-  accion: 'pagar_con_recargo' | 'no_trabajo' | 'descanso_otro_dia';
+  accion: 'pagar_con_recargo' | 'no_trabajo' | 'descanso_otro_dia' | 'volver_dia_comun';
   fecha: string;
   motivo: string;
   personas: { trabajadorId: string; horas: string | null }[];
   otroDia?: string;
+}
+
+/** Trabajo con recargo en una fecha que ya no es de asueto ni de descanso. */
+export interface FechaConRecargos {
+  fecha: string;
+  personas: { trabajadorId: string; nombre: string; horas: string; seCorrigeEn: 'jornada' | 'dia' | null }[];
 }
 
 /** Lo que se dice de una planilla calculada antes de aprobarla. */
@@ -96,6 +102,8 @@ export interface RevisionDeLaPlanilla {
   localidadesSinDepartamento: { id: string; nombre: string; personas: number }[];
   /** Impiden aprobar; en una aprobada, lo que se pagó sin recargo. */
   diasEnDescanso?: FechaEnDescanso[];
+  /** Impiden aprobar. */
+  recargosEnDiaComun?: FechaConRecargos[];
   asuetosSinPagar?: AsuetoSinPagar[];
   /** Con qué concepto anotar como monto lo que falte de recargo; nulo si la empresa no tiene ninguno. */
   conceptoParaElRecargo?: string | null;

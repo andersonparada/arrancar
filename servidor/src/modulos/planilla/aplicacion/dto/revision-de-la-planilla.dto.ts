@@ -1,6 +1,6 @@
 import type { DiasSinAnotar } from '../../dominio/dias-de-cuadrilla/dias-sin-anotar.tipos.js';
 import type { PersonaConDatosIncompletos } from '../casos-uso/planillas/revision-de-datos-incompletos.js';
-import type { FechaConDiasComunesDto } from './dias-comunes.dto.js';
+import type { FechaConDiasComunesDto, FechaConRecargosDto } from './dias-comunes.dto.js';
 import type { PrestacionDeMas } from '../prestaciones-de-mas.js';
 import type { LocalidadSinDepartamento, PersonaSinIgss } from '../puertos/puertos-de-recibos.js';
 
@@ -30,6 +30,8 @@ export interface RevisionDeLaPlanillaDto {
   exigeMotivoDatosIncompletos: boolean;
   /** Días comunes anotados en asueto o descanso: impiden aprobar; en una aprobada, lo que se pagó de menos. */
   diasEnDescanso: FechaConDiasComunesDto[];
+  /** Trabajo con recargo en una fecha que ya es común: impide aprobar. */
+  recargosEnDiaComun: FechaConRecargosDto[];
   /** En una aprobada, a quién le faltó un asueto de la empresa: lo paga su complementaria. */
   asuetosSinPagar: { trabajadorId: string; nombre: string; asueto?: string; septimo?: string }[];
   /** Con qué concepto anotar como monto lo que falte de recargo; nulo si la empresa no tiene ninguno. */
