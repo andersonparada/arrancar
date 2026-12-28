@@ -88,7 +88,8 @@ const enElMensaje = ({ nombre, corresponde, pagado }: PrestacionDeMas): string =
 
 /**
  * Con aguinaldo o Bono 14 pagados por encima de lo que corresponde (también a mano contra a mano) pide un solo motivo, si
- * la empresa lo exige. La lista queda siempre en la auditoría con sus cifras y el motivo.
+ * la empresa lo exige y el exceso pasa de la tolerancia; el mensaje nombra solo esos. La lista entera queda siempre en la
+ * auditoría con sus cifras, la marca de tolerado y el motivo.
  * @throws MotivoDePrestacionDeMasRequerido
  */
 async function exigirMotivoDePrestacionDeMas(
@@ -99,8 +100,9 @@ async function exigirMotivoDePrestacionDeMas(
   const excesos = await prestacionesDeMas.de(operador, planilla);
   if (excesos.length === 0) return;
   const escrito = motivoValido(solicitud.motivoPrestacionDeMas);
-  if (escrito === null && politica.exigirMotivoPrestacionDeMas) {
-    throw new MotivoDePrestacionDeMasRequerido(excesos.map(enElMensaje));
+  const porExplicar = excesos.filter(({ tolerada }) => !tolerada);
+  if (escrito === null && politica.exigirMotivoPrestacionDeMas && porExplicar.length > 0) {
+    throw new MotivoDePrestacionDeMasRequerido(porExplicar.map(enElMensaje));
   }
   await auditoria.registrar({
     recurso: RECURSO_DE_PLANILLAS,

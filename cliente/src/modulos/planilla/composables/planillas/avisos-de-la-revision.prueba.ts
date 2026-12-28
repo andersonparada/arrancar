@@ -2,7 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import type { PersonaSinAnotar, RevisionDeLaPlanilla } from '../../servicios/revision.api';
 import { aprobacionCerrada, datosDeAprobacion, motivosPedidos, problemasDeAprobacion } from './aprobacion-de-planilla';
-import { avisosDeDias, textoDeLabores, textoDeLocalidad, textosDePrestacionesDeMas } from './avisos-de-la-revision';
+import {
+  avisosDeDias,
+  textoDeLabores,
+  textoDeLoTolerado,
+  textoDeLocalidad,
+  textosDePrestacionesDeMas,
+} from './avisos-de-la-revision';
 
 const persona = (nombre: string, fechas: string[], tipoDePago = 'jornal') => ({
   ...{ trabajadorId: nombre, nombre, cuadrillaId: 'c1', tipoDePago, fechas },
@@ -136,5 +142,34 @@ describe('aguinaldo o Bono 14 de más (PL-20b)', () => {
     const antes = textoDe({ ...delComputo, deComputo: false, ingreso: '2027-01-05' });
     expect(antes).toContain('anterior a su ingreso (05/01/2027)');
     expect(antes).toContain('0.00. Corríjalo o escriba por qué lo aprueba.');
+  });
+
+  const tolerada = (trabajadorId: string, pagado?: string, corresponde?: string) => ({
+    ...base!,
+    trabajadorId,
+    tolerada: true,
+    ...(pagado && { pagado, corresponde }),
+  });
+
+  it('lo tolerado no pide motivo y sale en un solo renglón con el total', () => {
+    const prestacionesDeMas = [tolerada('a', '319.49', '317.99'), tolerada('b', '316.42', '315.38')];
+    const conTolerado = { ...revision, prestacionesDeMas };
+
+    expect(motivosPedidos(null, null, conTolerado).prestacionDeMas).toBeFalsy();
+    expect(textosDePrestacionesDeMas(conTolerado)).toEqual([]);
+    expect(textoDeLoTolerado(conTolerado)).toMatch(
+      /^Aguinaldo y Bono 14: a 2 personas se les paga un poco más de lo calculado \(Q\s?2\.54 en total\)\. No necesita motivo\.$/,
+    );
+  });
+
+  it('sin cifras no dice el total, y lo que sí pasa de la tolerancia sigue pidiendo motivo', () => {
+    const mezcla = { ...revision, prestacionesDeMas: [tolerada('a'), base!] };
+
+    expect(textoDeLoTolerado(mezcla)).toBe(
+      'Aguinaldo y Bono 14: a 1 persona se le paga un poco más de lo calculado. No necesita motivo.',
+    );
+    expect(motivosPedidos(null, null, mezcla).prestacionDeMas).toBe(true);
+    expect(textosDePrestacionesDeMas(mezcla)).toHaveLength(1);
+    expect(textoDeLoTolerado(revision)).toBeNull();
   });
 });

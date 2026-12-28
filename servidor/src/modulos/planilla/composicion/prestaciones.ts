@@ -36,6 +36,7 @@ export function avisosDePagoDePrestacion(planillas: RepositorioDePlanillasDrizzl
     pagos: new ConsultasDePagosDePrestacionDrizzle(),
     loDebido: loDebidoDeLaPrestacion(),
     historial: new LectorDeHistorialDeFiniquitoDrizzle(),
+    politica: new PoliticaDePrestacionesEnConfiguracion(),
     devengo: new DevengoDeLaProvisionDePlanillas(planillas, new ModulosActivosDeLaCuentaEnRegistro()),
   });
 }
@@ -70,6 +71,7 @@ export function controlDePrestaciones() {
       historial,
       relaciones,
       loDebido: loDebidoDeLaPrestacion(),
+      politica: new PoliticaDePrestacionesEnConfiguracion(),
     }),
   };
 }

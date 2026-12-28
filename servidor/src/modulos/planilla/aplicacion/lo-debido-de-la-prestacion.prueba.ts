@@ -78,7 +78,7 @@ function calculador(cambios: Partial<DependenciasDeLoDebido> & { relacion?: Rela
     historial: { historial: async () => new Map([[TRABAJADOR, historial]]) },
     politicas: { leer: async () => POLITICA },
     cifras: { parametro: async (clave: string) => ({ valor: VALORES[clave] }) as never },
-    prestaciones: { tolerarUltimoMes: async () => true },
+    prestaciones: { tolerarUltimoMes: async () => true, toleranciaDeMas: async () => 1 },
     ...resto,
   });
 }

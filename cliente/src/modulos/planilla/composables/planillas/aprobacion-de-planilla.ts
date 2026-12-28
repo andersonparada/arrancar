@@ -32,7 +32,7 @@ const pideSinIgss = (revision: RevisionDeLaPlanilla | null): true | undefined =>
   (revision?.exigeMotivoSinIgss && revision.personasSinIgss.length > 0) || undefined;
 
 const pidePrestacion = (revision: RevisionDeLaPlanilla | null): true | undefined =>
-  (revision?.exigeMotivoPrestacionDeMas && Boolean(revision.prestacionesDeMas?.length)) || undefined;
+  (revision?.exigeMotivoPrestacionDeMas && revision.prestacionesDeMas?.some(({ tolerada }) => !tolerada)) || undefined;
 
 export const motivosPedidos = (
   ficha: FichaDeAprobacion | null,

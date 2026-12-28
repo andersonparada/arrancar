@@ -15,6 +15,8 @@ export interface RevisionDeLaPlanillaDto {
     sinCalculo: boolean;
     /** Lo dice el cómputo del finiquito: la diferencia no se descontó. */
     deComputo: boolean;
+    /** No pide motivo: pasa de lo que corresponde por menos de la tolerancia. */
+    tolerada: boolean;
     /** La antigüedad es posterior al período. */
     ingreso?: string;
     corresponde?: string | null;

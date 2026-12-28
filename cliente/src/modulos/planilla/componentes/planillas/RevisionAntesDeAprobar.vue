@@ -7,6 +7,7 @@ import {
   PIE_DE_LOS_DIAS,
   avisosDeDias,
   textoDeLabores,
+  textoDeLoTolerado,
   textoDeLocalidad,
   textosDePrestacionesDeMas,
 } from '../../composables/planillas/avisos-de-la-revision';
@@ -24,6 +25,7 @@ const decide = puede('planilla.labores.editar');
 const dias = computed(() => avisosDeDias(props.revision));
 const labores = computed(() => textoDeLabores(props.revision.laboresSinDestino));
 const deMas = computed(() => textosDePrestacionesDeMas(props.revision));
+const tolerado = computed(() => textoDeLoTolerado(props.revision));
 const enlace = 'font-medium text-campo-700 underline dark:text-campo-300';
 </script>
 
@@ -54,6 +56,7 @@ const enlace = 'font-medium text-campo-700 underline dark:text-campo-300';
         <li v-for="aviso in deMas" :key="aviso.clave">{{ aviso.texto }}</li>
       </ul>
     </section>
+    <p v-if="tolerado" class="text-tierra-600 dark:text-tierra-300">{{ tolerado }}</p>
     <section v-if="dias.length" class="space-y-2 rounded-xl bg-trigo-300/30 p-3 dark:bg-trigo-500/10">
       <h3 class="font-medium">Días sin anotar</h3>
       <ul class="max-h-48 space-y-1 overflow-y-auto">

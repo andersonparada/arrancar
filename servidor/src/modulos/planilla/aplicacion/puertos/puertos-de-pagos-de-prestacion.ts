@@ -50,4 +50,6 @@ export interface LectorDeRelacionDeLaPersona {
 export interface PoliticaDePrestaciones {
   /** ¿Un pago del último mes del período se compara con el período completo? (`planilla.prestaciones.tolerar_ultimo_mes_del_periodo`). */
   tolerarUltimoMes(operador: Operador): Promise<boolean>;
+  /** El porcentaje que se paga de más sin motivo (`planilla.aprobacion.tolerancia_prestacion_de_mas`). */
+  toleranciaDeMas(operador: Operador): Promise<number>;
 }

@@ -1,9 +1,10 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
 import { avisosDelPeriodo, type PrestacionAnual } from '../dominio/periodo-de-prestacion.js';
+import { seTolera } from '../dominio/tolerancia-de-prestacion-de-mas.js';
 import type { LoDebidoDeLaPrestacion, LoDebidoDeUnPeriodo } from './lo-debido-de-la-prestacion.js';
 import type { LectorDeHistorialDeFiniquito } from './puertos/puertos-de-finiquito.js';
-import type { ConsultasDePagosDePrestacion } from './puertos/puertos-de-pagos-de-prestacion.js';
+import type { ConsultasDePagosDePrestacion, PoliticaDePrestaciones } from './puertos/puertos-de-pagos-de-prestacion.js';
 
 /** Algo que decir de un pago que sí se registra: la columna a la que se refiere, su código y el texto. */
 export interface AvisoDePago {
@@ -34,6 +35,7 @@ export interface DependenciasDeAvisosDePago {
   devengo: DevengoDeLaProvision;
   pagos: Pick<ConsultasDePagosDePrestacion, 'pendientesDelPeriodo'>;
   loDebido: Pick<LoDebidoDeLaPrestacion, 'ejecutar'>;
+  politica: Pick<PoliticaDePrestaciones, 'toleranciaDeMas'>;
   /** Para nombrar a quien entró después del período que se le paga. */
   historial: Pick<LectorDeHistorialDeFiniquito, 'nombres'>;
 }
@@ -59,7 +61,7 @@ export class AvisosDePagoDePrestacion {
 
   /**
    * Lo pagado de todo el período (recibos, saldo inicial, finiquito y novedades que aún no toma una planilla aprobada o
-   * pagada) pasa de lo que corresponde hasta el corte; solo se tolera el redondeo a centavos.
+   * pagada) pasa de lo que corresponde hasta el corte, y de la tolerancia con que la planilla pide motivo.
    */
   private async avisoDeExceso(operador: Operador, pago: PagoParaAvisar): Promise<AvisoDePago | null> {
     const { trabajadorId, prestacion, periodo, planillaId, fecha } = pago;
@@ -75,6 +77,8 @@ export class AvisosDePagoDePrestacion {
     const anteriores = debido.yaPagado + pendientes - (pago.yaRegistrado ?? 0);
     const pagado = debido.yaPagado + pendientes + (pago.porRegistrar ?? 0);
     const { ingresoPosterior } = debido;
+    const porcentaje = await this.dependencias.politica.toleranciaDeMas(operador);
+    if (seTolera({ corresponde: debido.corresponde, pagado }, porcentaje)) return null;
     const mensaje =
       ingresoPosterior && pagado > 0
         ? await this.mensajeDeIngresoPosterior(pago, ingresoPosterior)

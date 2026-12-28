@@ -35,6 +35,8 @@ export interface PrestacionDeMas {
   sinCalculo?: boolean;
   /** Lo dice el cómputo del finiquito: la diferencia no se descontó. */
   deComputo?: boolean;
+  /** Pasa de lo que corresponde por menos de la tolerancia: no pide motivo. */
+  tolerada?: boolean;
   /** La antigüedad de la persona es posterior al período. */
   ingreso?: string;
   /** Las cifras llegan solo a quien ve montos. */

@@ -101,12 +101,33 @@ function textoDelExceso(exceso: PrestacionDeMas, exigeMotivo: boolean): string {
   return exigeMotivo ? `${textoDelComputo(exceso)} Escriba el motivo para aprobar.` : textoDelComputo(exceso);
 }
 
-/** Un renglón por persona y período que se paga de más; las cifras, solo si el servidor las mandó. */
+/** Un renglón por persona y período que se paga de más y pide atención; las cifras, solo si el servidor las mandó. */
 export const textosDePrestacionesDeMas = ({
   prestacionesDeMas = [],
   exigeMotivoPrestacionDeMas,
 }: RevisionDeLaPlanilla) =>
-  prestacionesDeMas.map((exceso) => ({
-    clave: `${exceso.trabajadorId}-${exceso.prestacion}-${exceso.periodo}-${exceso.deComputo ? 'computo' : 'linea'}`,
-    texto: textoDelExceso(exceso, Boolean(exigeMotivoPrestacionDeMas)),
-  }));
+  prestacionesDeMas
+    .filter(({ tolerada }) => !tolerada)
+    .map((exceso) => ({
+      clave: `${exceso.trabajadorId}-${exceso.prestacion}-${exceso.periodo}-${exceso.deComputo ? 'computo' : 'linea'}`,
+      texto: textoDelExceso(exceso, Boolean(exigeMotivoPrestacionDeMas)),
+    }));
+
+/** El total solo se dice si llegaron todas las cifras (a quien ve montos). */
+function totalDeMas(excesos: PrestacionDeMas[]): string {
+  if (!excesos.every(({ pagado, corresponde }) => pagado && corresponde)) return '';
+  const centavos = excesos.reduce(
+    (suma, { pagado, corresponde }) => suma + aCentavos(pagado!) - aCentavos(corresponde!),
+    0,
+  );
+  return ` (${formatearMonto(deCentavos(centavos))} en total)`;
+}
+
+/** Un solo renglón informativo de lo que pasa de lo calculado por tan poco que no pide motivo. */
+export function textoDeLoTolerado({ prestacionesDeMas = [] }: RevisionDeLaPlanilla): string | null {
+  const toleradas = prestacionesDeMas.filter(({ tolerada }) => tolerada);
+  if (toleradas.length === 0) return null;
+  const personas = new Set(toleradas.map(({ trabajadorId }) => trabajadorId)).size;
+  const aQuienes = personas === 1 ? 'a 1 persona se le paga' : `a ${personas} personas se les paga`;
+  return `Aguinaldo y Bono 14: ${aQuienes} un poco más de lo calculado${totalDeMas(toleradas)}. No necesita motivo.`;
+}

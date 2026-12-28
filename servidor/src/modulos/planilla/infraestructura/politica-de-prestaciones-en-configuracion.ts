@@ -10,4 +10,11 @@ export class PoliticaDePrestacionesEnConfiguracion implements PoliticaDePrestaci
       empresaId,
     });
   }
+
+  toleranciaDeMas({ cuentaId, empresaId }: ContextoEmpresa): Promise<number> {
+    return configuracion.lector.obtener<number>('planilla.aprobacion.tolerancia_prestacion_de_mas', {
+      cuentaId,
+      empresaId,
+    });
+  }
 }

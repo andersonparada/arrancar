@@ -6,7 +6,9 @@ import {
 } from '../dominio/pagos-de-mas-de-prestacion.js';
 import type { PropiedadesDePlanilla } from '../dominio/planilla.js';
 import type { ReciboHistorico } from '../dominio/calculo/finiquito/tipos.js';
+import { seTolera } from '../dominio/tolerancia-de-prestacion-de-mas.js';
 import type { LoDebidoDeLaPrestacion } from './lo-debido-de-la-prestacion.js';
+import type { PoliticaDePrestaciones } from './puertos/puertos-de-pagos-de-prestacion.js';
 import type { LectorDeHistorialDeFiniquito, LectorDeRelacionesPorLiquidar } from './puertos/puertos-de-finiquito.js';
 import type {
   ComputoDePrestacion,
@@ -27,16 +29,19 @@ export interface PrestacionDeMas {
   deComputo: boolean;
   /** Desde cuándo cuenta su antigüedad, solo si el período terminó antes (corresponde Q0). */
   ingreso?: string;
+  /** El exceso es tan pequeño que no pide motivo (`seTolera`); igual se dice y se audita. */
+  tolerada: boolean;
 }
 
-/** Un exceso antes de ponerle el nombre de la persona. */
-type Exceso = Omit<PrestacionDeMas, 'nombre'>;
+/** Un exceso antes de ponerle el nombre de la persona y decir si se tolera. */
+type Exceso = Omit<PrestacionDeMas, 'nombre' | 'tolerada'>;
 
 export interface DependenciasDePrestacionesDeMas {
   prestaciones: Pick<PrestacionesDeLaPlanilla, 'computos' | 'lineas' | 'recibosPropios'>;
   loDebido: Pick<LoDebidoDeLaPrestacion, 'ejecutar'>;
   historial: Pick<LectorDeHistorialDeFiniquito, 'nombres'>;
   relaciones: Pick<LectorDeRelacionesPorLiquidar, 'recibenLoPosterior'>;
+  politica: Pick<PoliticaDePrestaciones, 'toleranciaDeMas'>;
 }
 
 interface Contexto {
@@ -55,15 +60,23 @@ export class PrestacionesDeMas {
   constructor(private readonly dependencias: DependenciasDePrestacionesDeMas) {}
 
   async de(operador: Operador, planilla: Readonly<PropiedadesDePlanilla>): Promise<PrestacionDeMas[]> {
-    const { prestaciones, historial } = this.dependencias;
+    const { prestaciones } = this.dependencias;
     const lineas = await prestaciones.lineas(planilla.id.valor);
     const computos = await prestaciones.computos(planilla.id.valor);
     const pagos = pagosPorRevisar(await this.conQuienLasResta(lineas, computos));
     const porLineas = await this.deLasLineas({ operador, planilla, computos }, pagos);
     const excesos = [...porLineas, ...sinDescontar(computos, pagos)];
-    if (excesos.length === 0) return [];
-    const nombres = await historial.nombres(excesos.map(({ trabajadorId }) => trabajadorId));
-    return excesos.map((exceso) => ({ ...exceso, nombre: nombres.get(exceso.trabajadorId) ?? 'una persona' }));
+    return excesos.length === 0 ? [] : this.presentar(operador, excesos);
+  }
+
+  private async presentar(operador: Operador, excesos: Exceso[]): Promise<PrestacionDeMas[]> {
+    const porcentaje = await this.dependencias.politica.toleranciaDeMas(operador);
+    const nombres = await this.dependencias.historial.nombres(excesos.map(({ trabajadorId }) => trabajadorId));
+    return excesos.map((exceso) => ({
+      ...exceso,
+      nombre: nombres.get(exceso.trabajadorId) ?? 'una persona',
+      tolerada: seTolera(exceso, porcentaje),
+    }));
   }
 
   private async deLasLineas(datos: Omit<Contexto, 'recibos'>, pagos: PagoDeUnPeriodo[]): Promise<Exceso[]> {

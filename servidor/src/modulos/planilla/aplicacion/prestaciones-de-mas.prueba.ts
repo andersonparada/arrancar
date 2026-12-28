@@ -27,6 +27,7 @@ function control(datos: {
   /** La relación que resta lo que pagan las líneas, si no es la de su recibo. */
   recibe?: string;
   ingresoPosterior?: string;
+  tolerancia?: number;
 }) {
   const { corresponde = 348543 } = datos;
   return new PrestacionesDeMas({
@@ -46,6 +47,7 @@ function control(datos: {
     },
     relaciones: { recibenLoPosterior: async (pagos) => pagos.map(() => datos.recibe ?? null) },
     historial: { nombres: async () => new Map([['t', 'Ana']]) },
+    politica: { toleranciaDeMas: async () => datos.tolerancia ?? 1 },
   });
 }
 
@@ -157,5 +159,39 @@ describe('PrestacionesDeMas', () => {
     const despues = control({ lineas: [linea(100)], yaPagado: 0, corresponde: 0, ingresoPosterior: '2027-01-05' });
 
     expect(await despues.de(operador, planilla)).toMatchObject([{ corresponde: 0, ingreso: '2027-01-05' }]);
+  });
+
+  it('Q319.49 de Q317.99 se señala como tolerado, y con la tolerancia en 0 no', async () => {
+    const con = (tolerancia: number) =>
+      control({ lineas: [linea(31949)], yaPagado: 0, corresponde: 31799, tolerancia }).de(operador, planilla);
+
+    expect(await con(1)).toMatchObject([{ corresponde: 31799, pagado: 31949, tolerada: true }]);
+    expect(await con(0)).toMatchObject([{ tolerada: false }]);
+  });
+
+  it('lo ya pagado en planillas anteriores se acumula: el tercer pago pequeño pasa del tope', async () => {
+    const con = (yaPagado: number) =>
+      control({ lineas: [linea(150)], yaPagado, corresponde: 31799 }).de(operador, planilla);
+
+    expect(await con(31799)).toMatchObject([{ tolerada: true }]);
+    expect(await con(31949)).toMatchObject([{ pagado: 32099, tolerada: true }]);
+    expect(await con(32099)).toMatchObject([{ pagado: 32249, tolerada: false }]);
+  });
+
+  it('un pago doble partido no se tolera, ni lo que dice un cómputo pasado del tope', async () => {
+    const doble = control({ lineas: [linea(15900), linea(15899)], yaPagado: 31799, corresponde: 31799 });
+    const computo = {
+      trabajadorId: 't',
+      relacionId: 'r',
+      prestacion: 'aguinaldo' as const,
+      periodo: '2025-12-01',
+      calculado: 31799,
+      yaPagado: 31949,
+    };
+
+    expect(await doble.de(operador, planilla)).toMatchObject([{ pagado: 63598, tolerada: false }]);
+    expect(await control({ lineas: [], yaPagado: 0, computos: [computo] }).de(operador, planilla)).toMatchObject([
+      { deComputo: true, tolerada: true },
+    ]);
   });
 });

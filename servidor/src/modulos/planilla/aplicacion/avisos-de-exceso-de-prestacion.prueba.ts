@@ -56,11 +56,12 @@ function avisos({ pendientes, relacion = RELACION, tolerarUltimoMes = true }: Es
     historial: { historial: async () => new Map() },
     politicas: { leer: async () => POLITICA },
     cifras: { parametro: async (clave: string) => ({ valor: VALORES[clave] }) as never },
-    prestaciones: { tolerarUltimoMes: async () => tolerarUltimoMes },
+    prestaciones: { tolerarUltimoMes: async () => tolerarUltimoMes, toleranciaDeMas: async () => 1 },
   });
   return new AvisosDePagoDePrestacion({
     pagos: { pendientesDelPeriodo: async () => pendientes },
     loDebido,
+    politica: { toleranciaDeMas: async () => 1 },
     devengo: { de: async () => null },
     historial: { nombres: async () => new Map([[TRABAJADOR, 'Ana López']]) },
   });
@@ -139,7 +140,8 @@ describe('aviso de pago de más de aguinaldo y Bono 14', () => {
     expect(aviso?.mensaje).toContain('no le corresponde aguinaldo de él (Q0.00)');
   });
 
-  it('solo se tolera el redondeo a centavos: un centavo de más avisa', async () => {
-    expect(await exceso({ pendientes: 365_001 }, '2026-12-10')).toBeDefined();
+  it('la misma tolerancia de la aprobación: hasta Q15.00 de más no avisa y un centavo después sí', async () => {
+    expect(await exceso({ pendientes: 366_500 }, '2026-12-10')).toBeUndefined();
+    expect(await exceso({ pendientes: 366_501 }, '2026-12-10')).toBeDefined();
   });
 });

@@ -68,6 +68,16 @@ export const configuracionDeAprobacion: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.aprobacion.tolerancia_prestacion_de_mas',
+    descripcion:
+      'Qué porcentaje de lo que corresponde de aguinaldo o Bono 14 se puede pagar de más sin escribir un motivo (de 0 a 2), con mínimo de Q1.00 y máximo de Q15.00. Con 0, un centavo de más lo pide.',
+    esquema: z.number().min(0).max(2).multipleOf(0.01),
+    predeterminado: 1,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.aprobacion.exigir_periodo_abierto',
     requiereModulo: 'contabilidad',
     descripcion:
