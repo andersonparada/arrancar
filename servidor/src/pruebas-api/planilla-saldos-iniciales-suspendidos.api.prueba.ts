@@ -61,6 +61,16 @@ describe('días suspendidos del saldo inicial', () => {
     expect(demasiados.cuerpo.error.mensaje).toContain('no puede pasar de 90');
     expect(declarados.cuerpo).toMatchObject({ diasSuspendidosDesdeDic: '90.00', diasSuspendidosDesdeJul: '0.00' });
   });
+
+  it('no admite decimales: lo dice en el campo', async () => {
+    const respuesta = await cuenta.propietario.put(`${SALDOS}/${saldoId}`, {
+      ...montos,
+      diasSuspendidosDesdeJul: '30.50',
+    });
+
+    expect(respuesta.estado).toBe(400);
+    expect(JSON.stringify(respuesta.cuerpo.error.detalles)).toContain('Escriba días completos, sin decimales');
+  });
 });
 
 describe('primera planilla', () => {

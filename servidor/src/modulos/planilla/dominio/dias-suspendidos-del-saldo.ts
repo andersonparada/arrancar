@@ -9,6 +9,11 @@ const DECLARADOS = [
   { campo: 'diasSuspendidosDesdeJul', prestacion: 'bono_14', nombre: 'Días suspendidos desde julio' },
 ] as const;
 
+/** Las suspensiones se cuentan en días calendario completos (PL-20a). */
+export const DIAS_CON_DECIMALES = 'Escriba días completos, sin decimales';
+
+export const sonDiasCompletos = (dias: string): boolean => Number.isInteger(Number(dias));
+
 /** De cuándo corre la antigüedad de la relación y hasta dónde llega el saldo. */
 export interface LimitesDelSaldo {
   antiguedadDesde: string;
@@ -16,7 +21,7 @@ export interface LimitesDelSaldo {
 }
 
 /**
- * Los días suspendidos declarados no pasan de los días que hay entre el inicio del período de la prestación (o el de la
+ * Los días suspendidos declarados son enteros y no pasan de los días que hay entre el inicio del período de la prestación (o el de la
  * relación, si es posterior) y el corte, ambos incluidos (PL-20a). `null` es «sin declarar» y no se revisa.
  * @throws SaldoInicialInvalido si declaran más días de los posibles.
  */
@@ -25,6 +30,7 @@ export function exigirDiasSuspendidosPosibles(datos: DatosDeSaldoInicial, limite
   for (const { campo, prestacion, nombre } of DECLARADOS) {
     const declarados = datos[campo];
     if (declarados === null) continue;
+    if (!sonDiasCompletos(declarados)) throw new SaldoInicialInvalido(`${DIAS_CON_DECIMALES} en «${nombre}».`);
     const inicio = inicioDelPeriodoDeLaPrestacion(prestacion, fechaDeCorte);
     const desde = inicio > antiguedadDesde ? inicio : antiguedadDesde;
     const posibles = desde > fechaDeCorte ? 0 : diasDelPeriodo({ desde, hasta: fechaDeCorte });

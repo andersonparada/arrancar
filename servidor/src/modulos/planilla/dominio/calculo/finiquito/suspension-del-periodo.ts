@@ -42,6 +42,8 @@ export function suspensionDelPeriodo(entrada: EntradaDeFiniquito, datos: DatosDe
     rangos,
     divisorDelSeptimo: entrada.configuracion.divisorDelSeptimo ?? DIVISOR_DEL_SEPTIMO,
   });
-  const dias = Math.min(anotados + Number(declarados ?? 0), diasDeLosRangos(datos.laborados));
+  // Un saldo guardado con decimales cuenta el día completo: el motor solo opera con días enteros.
+  const suspendidos = Math.ceil(anotados + Number(declarados ?? 0));
+  const dias = Math.min(suspendidos, diasDeLosRangos(datos.laborados));
   return { dias, sinDeclarar: declarados === null };
 }

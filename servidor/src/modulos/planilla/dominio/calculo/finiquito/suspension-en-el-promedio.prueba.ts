@@ -144,6 +144,15 @@ describe('suspensión en el promedio', () => {
     expect(bono14(entrada).parametros['diasSuspendidos']).toBe(37);
   });
 
+  it('un saldo guardado con decimales no hace fallar el cálculo: cuenta el día completo', () => {
+    const entrada = entradaDePrueba({
+      historial: [recibo('2027-01-01', '2027-06-30', 2_287_116)],
+      saldoInicial: { ...SALDO_AL_CIERRE_DE_2026, diasSuspendidosDesdeJul: '30.50' },
+    });
+
+    expect(bono14(entrada).parametros['diasSuspendidos']).toBe(31);
+  });
+
   it('a sueldo fijo con el promedio para todos, no corrige: avisa', () => {
     const entrada = entradaDePrueba({
       salarioMensualVigente: 400_000,

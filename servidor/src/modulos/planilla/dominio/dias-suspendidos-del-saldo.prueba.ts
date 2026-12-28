@@ -16,8 +16,13 @@ describe('días suspendidos del saldo inicial', () => {
     expect(() => exigir('31.00', '184.00')).not.toThrow();
   });
 
+  it('rechaza días con decimales: las suspensiones se cuentan en días completos', () => {
+    expect(() => exigir('12.50', null)).toThrow('Escriba días completos, sin decimales');
+    expect(() => exigir(null, '30.50')).toThrow('Días suspendidos desde julio');
+  });
+
   it('rechaza más días de los que hay desde el inicio del período', () => {
-    expect(() => exigir('31.50', null)).toThrow('no puede pasar de 31');
+    expect(() => exigir('32.00', null)).toThrow('no puede pasar de 31');
     expect(() => exigir(null, '185.00')).toThrow('no puede pasar de 184');
   });
 
