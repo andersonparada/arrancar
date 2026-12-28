@@ -7,6 +7,7 @@ const anotacionDe = (fila: Fila) => ({
   fecha: String(fila['fecha']),
   cantidad: fila['cantidad'] === null ? null : String(fila['cantidad']),
   suspension: fila['suspension'] === true,
+  igss: fila['igss'] === true,
   fechaAncla: String(fila['fecha_ancla']),
 });
 

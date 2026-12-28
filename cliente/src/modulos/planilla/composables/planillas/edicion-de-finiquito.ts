@@ -112,6 +112,14 @@ export function leyendaDelPeriodoSaldado(computo: ComputoDeFiniquito): string | 
   return `Este período ya estaba cerrado cuando se declaró el saldo inicial${corte}: solo se paga lo que la empresa declaró como pendiente.`;
 }
 
+/** Lo que se hizo con los días suspendidos, en palabras sencillas; `null` si no hubo. */
+export function leyendaDeLaSuspension({ diasSuspendidos, diasDelPromedio }: ComputoDeFiniquito): string | null {
+  if (!diasSuspendidos) return null;
+  return diasSuspendidos === diasDelPromedio
+    ? 'Como estuvo suspendida todos esos días, no quedó nada que promediar: se usó el último salario ordinario.'
+    : 'Los días suspendidos no se cuentan en el promedio, así la suspensión no baja el pago.';
+}
+
 /** Una fila del detalle: etiqueta y valor ya formateado. */
 export interface FilaDelComputo {
   etiqueta: string;
@@ -140,9 +148,14 @@ export function filasDelComputo(computo: ComputoDeFiniquito): FilaDelComputo[] {
     filas.push({ etiqueta: 'Salario que no se usó', valor: quetzales(computo.salarioAlternativo) });
   }
   filas.push({ etiqueta: 'Divisor anual', valor: String(computo.divisorAnual) });
-  filas.push(...filasDeVacaciones(computo), ...filasDeLoYaPagado(computo));
+  filas.push(...filasDeSuspension(computo), ...filasDeVacaciones(computo), ...filasDeLoYaPagado(computo));
   if (computo.calculado !== null) filas.push({ etiqueta: 'Calculado', valor: quetzales(computo.calculado) });
   return filas;
+}
+
+function filasDeSuspension({ diasSuspendidos, diasDelPromedio }: ComputoDeFiniquito): FilaDelComputo[] {
+  if (!diasSuspendidos) return [];
+  return [{ etiqueta: 'Días suspendidos', valor: `${diasSuspendidos} de ${diasDelPromedio}` }];
 }
 
 function filasDeVacaciones(computo: ComputoDeFiniquito): FilaDelComputo[] {

@@ -65,6 +65,23 @@ const origenesDeLoPagado = (parametros: Record<string, unknown>) => ({
   diasDelSaldoInicial: textoOpcional(parametros['diasDelSaldoInicial']),
 });
 
+/**
+ * La cuenta de las suspensiones de la foto: en las vacaciones los días son los de la ventana; en aguinaldo y Bono 14, los
+ * computados. Un período cerrado al corte no promedia nada.
+ */
+function cuentaDeLasSuspensiones({ parametros, diasComputados }: typeof computosDeFiniquito.$inferSelect) {
+  const suspendidos = parametros['cerradoAlCorte'] === true ? undefined : parametros['diasSuspendidos'];
+  if (suspendidos === undefined) return { diasSuspendidos: null, diasDelPromedio: null };
+  const dias = parametros['diasDeLaVentana'] ?? diasComputados;
+  return { diasSuspendidos: Number(suspendidos), diasDelPromedio: Number(dias) };
+}
+
+/** Lo que la pantalla y la constancia sacan de la foto de parámetros. */
+const leidoDeLaFoto = (fila: typeof computosDeFiniquito.$inferSelect) => ({
+  ...origenesDeLoPagado(fila.parametros),
+  ...cuentaDeLasSuspensiones(fila),
+});
+
 /** Un cómputo leído de la base; el dinero ya viene con dos decimales. */
 export function computoDto(fila: typeof computosDeFiniquito.$inferSelect): ComputoDeFiniquitoDto {
   return {
@@ -86,7 +103,7 @@ export function computoDto(fila: typeof computosDeFiniquito.$inferSelect): Compu
     diasPendientesIniciales: fila.diasPendientesIniciales,
     calculado: fila.calculado,
     yaPagado: fila.yaPagado,
-    ...origenesDeLoPagado(fila.parametros),
+    ...leidoDeLaFoto(fila),
     monto: fila.monto,
     provisionado: fila.provisionado,
   };

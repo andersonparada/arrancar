@@ -96,7 +96,8 @@ export const TEXTOS_DE_FINIQUITO: Record<string, TextoDeAviso> = {
     gravedad: 'revisar',
   },
   vacaciones_gozadas_sin_dias: {
-    texto: 'Hay vacaciones gozadas sin días anotados: complételas para que se descuenten bien.',
+    texto:
+      'Hay vacaciones gozadas sin días anotados: no se restaron del derecho y, si son recientes, bajan el salario diario. Ajuste a mano la línea de vacaciones, con motivo, antes de pagar.',
     gravedad: 'revisar',
   },
   sin_historial_completo: {
@@ -116,7 +117,7 @@ export const TEXTOS_DE_FINIQUITO: Record<string, TextoDeAviso> = {
   },
   periodo_completo_suspendido: {
     texto:
-      'La persona estuvo suspendida todo el tiempo del período: se usó su último salario ordinario por el tiempo de la relación. Revise la cifra.',
+      'La persona estuvo suspendida todo el tiempo del período: se usó su último salario ordinario. Revise la cifra.',
     gravedad: 'revisar',
   },
   periodo_anterior_sin_historial: {

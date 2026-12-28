@@ -6,6 +6,7 @@ import {
   datosDeFiniquitoNuevo,
   filasDelComputo,
   finiquitoNuevoAbierto,
+  leyendaDeLaSuspension,
   leyendaDelPeriodoSaldado,
   problemasDeFiniquitoNuevo,
   restarDias,
@@ -39,6 +40,8 @@ const computo = (extra: Partial<ComputoDeFiniquito> = {}): ComputoDeFiniquito =>
   pendienteDelSaldoInicial: '0.00',
   cerradoAlCorte: false,
   diasDelSaldoInicial: null,
+  diasSuspendidos: null,
+  diasDelPromedio: null,
   monto: '1330.00',
   provisionado: '1330.00',
   ...extra,
@@ -136,6 +139,15 @@ describe('cómputo del finiquito', () => {
       'Método',
       'Divisor anual',
     ]);
+  });
+
+  it('explica los días suspendidos solo si hubo', () => {
+    expect(leyendaDeLaSuspension(computo())).toBeNull();
+    const conSuspension = computo({ diasSuspendidos: 21, diasDelPromedio: 91 });
+    expect(filasDelComputo(conSuspension)).toContainEqual({ etiqueta: 'Días suspendidos', valor: '21 de 91' });
+    expect(leyendaDeLaSuspension(conSuspension)).toContain('no se cuentan en el promedio');
+    const todo = computo({ diasSuspendidos: 91, diasDelPromedio: 91 });
+    expect(leyendaDeLaSuspension(todo)).toContain('último salario ordinario');
   });
 
   it('con vacaciones muestra los días de derecho, gozados y los del saldo inicial', () => {

@@ -15,6 +15,7 @@ import {
 } from './texto-v1-de-la-constancia.js';
 import { notasDelSaldoCobradoDespues } from './saldo-cobrado-despues.js';
 import { notaDelAvisoV2 } from './texto-v2-de-la-constancia.js';
+import { cuentaDeLaSuspension } from './suspension-en-la-constancia.js';
 import { ddmmaaaa } from './marcas-del-impreso.js';
 
 export { LEYENDA_V1 as LEYENDA_DE_LA_CONSTANCIA };
@@ -24,7 +25,7 @@ export { LEYENDA_V1 as LEYENDA_DE_LA_CONSTANCIA };
  * versión actual en `VERSIONES_DEL_TEXTO`, se cambia la copia y se sube este número: las constancias ya emitidas se
  * reimprimen con la versión con que se emitieron (`planilla.emisiones_de_constancia`).
  */
-export const VERSION_ACTUAL_DEL_TEXTO = 2;
+export const VERSION_ACTUAL_DEL_TEXTO = 3;
 
 const quetzales = (monto: string | null): string => `Q ${montoParaElPdf(aCentavos(monto ?? '0'))}`;
 
@@ -89,6 +90,9 @@ const detalleDeVacaciones = (computo: ComputoDeFiniquitoDto): string =>
     ? `, derecho ${computo.diasDeDerecho ?? '0.00'} días, gozados ${computo.diasGozados ?? '0.00'}, pendientes de años anteriores ${computo.diasPendientesIniciales ?? '0.00'}`
     : '';
 
+/** Cómo una versión del texto cuenta una prestación. */
+type NotaDelComputo = (computo: ComputoDeFiniquitoDto, lineas: readonly LineaDeReciboDto[]) => string;
+
 /** Una línea de texto por prestación: período, días, salario o promedio usado, divisor, lo ya pagado y lo que se paga. */
 function notaDelComputo(computo: ComputoDeFiniquitoDto, lineas: readonly LineaDeReciboDto[]): string {
   if (estaSaldado(computo)) return leyendaDelSaldado(computo);
@@ -101,6 +105,10 @@ function notaDelComputo(computo: ComputoDeFiniquitoDto, lineas: readonly LineaDe
   const cierre = `calculado ${quetzales(computo.calculado)}, ya pagado ${quetzales(computo.yaPagado)}${pagadoPorCondicion(computo)}, a pagar ${loAPagar(computo, lineaDelComputo(computo, lineas))}`;
   return `${base}${vacaciones}, ${salario}, divisor ${computo.divisorAnual}; ${cierre}.${delSaldoInicial(computo)}`;
 }
+
+/** La versión 3 agrega la cuenta de los días suspendidos a la línea de cada prestación. */
+const notaDelComputoV3: NotaDelComputo = (computo, lineas) =>
+  `${notaDelComputo(computo, lineas)}${cuentaDeLaSuspension(computo)}`;
 
 /** La ordinaria aprobada que cubre la fecha de fin de la persona: la que pagó sus salarios hasta ese día; `null` si no hay. */
 export const ordinariaQueCubre = (
@@ -127,7 +135,7 @@ interface DatosDeLaConstancia {
  */
 function armarConstanciaCon(
   recibo: ReciboImprimible,
-  datos: DatosDeLaConstancia & { notaDe: NotaDelAviso; conLineaDeEmbargo: boolean },
+  datos: DatosDeLaConstancia & { notaDe: NotaDelAviso; conLineaDeEmbargo: boolean; delComputo?: NotaDelComputo },
 ): Boleta {
   const boleta = armarBoleta(recibo, { mostrarAportesPatronales: false, conReparto: !datos.conLineaDeEmbargo });
   const nota = (destacados: boolean) =>
@@ -140,7 +148,7 @@ function armarConstanciaCon(
     ...boleta,
     notas: [
       ...nota(true),
-      ...datos.computos.map((computo) => notaDelComputo(computo, recibo.lineas)),
+      ...datos.computos.map((computo) => (datos.delComputo ?? notaDelComputo)(computo, recibo.lineas)),
       salarios,
       ...nota(false),
       ...(datos.conLineaDeEmbargo ? [] : notasDelSaldoCobradoDespues(recibo, datos.posteriores ?? [])),
@@ -160,12 +168,21 @@ const armarConstanciaV1 = (recibo: ReciboImprimible, datos: DatosDeLaConstancia)
 const armarConstanciaV2 = (recibo: ReciboImprimible, datos: DatosDeLaConstancia): Boleta =>
   armarConstanciaCon(recibo, { ...datos, notaDe: notaDelAvisoV2, conLineaDeEmbargo: false });
 
+const armarConstanciaV3 = (recibo: ReciboImprimible, datos: DatosDeLaConstancia): Boleta =>
+  armarConstanciaCon(recibo, {
+    ...datos,
+    notaDe: notaDelAvisoV2,
+    conLineaDeEmbargo: false,
+    delComputo: notaDelComputoV3,
+  });
+
 /** Cada versión congelada del texto: su leyenda y cómo arma las notas. Una versión emitida nunca se edita. */
 const VERSIONES_DEL_TEXTO: Readonly<
   Record<number, { leyenda: string; armar: (recibo: ReciboImprimible, datos: DatosDeLaConstancia) => Boleta }>
 > = {
   1: { leyenda: LEYENDA_V1, armar: armarConstanciaV1 },
   2: { leyenda: LEYENDA_V1, armar: armarConstanciaV2 },
+  3: { leyenda: LEYENDA_V1, armar: armarConstanciaV3 },
 };
 
 function versionDelTexto(version: number) {

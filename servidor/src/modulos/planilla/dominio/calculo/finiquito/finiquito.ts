@@ -11,10 +11,13 @@ const aviso = (codigo: string): AvisoDeRecibo => ({ codigo, detalle: null });
 
 /** Lo que las suspensiones dejan por revisar, cada aviso una sola vez. */
 function avisosDeSuspension(computos: readonly ComputoDeFiniquito[]): AvisoDeRecibo[] {
+  // En las vacaciones los días suspendidos se miden contra los de la ventana, no contra los del año de servicio.
   const codigos = computos.flatMap(({ parametros, diasComputados }) => [
     ...(parametros['diasSuspendidosSinDeclarar'] === true ? ['dias_suspendidos_sin_declarar'] : []),
     ...(parametros['diasSuspendidosSinCorregir'] === undefined ? [] : ['suspension_con_promedio_de_sueldo']),
-    ...(parametros['diasSuspendidos'] === Number(diasComputados) ? ['periodo_completo_suspendido'] : []),
+    ...(parametros['diasSuspendidos'] === Number(parametros['diasDeLaVentana'] ?? diasComputados)
+      ? ['periodo_completo_suspendido']
+      : []),
   ]);
   return [...new Set(codigos)].map(aviso);
 }

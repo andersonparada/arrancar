@@ -1331,6 +1331,13 @@
       "when": 1798449174858,
       "tag": "0189_enero2_historial_con_relaciones",
       "breakpoints": true
+    },
+    {
+      "idx": 190,
+      "version": "7",
+      "when": 1798451583325,
+      "tag": "0190_enero3_suspension_del_igss",
+      "breakpoints": true
     }
   ]
 }

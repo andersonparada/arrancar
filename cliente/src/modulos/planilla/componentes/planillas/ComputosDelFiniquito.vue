@@ -7,6 +7,7 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
   computosPorRecibo,
   filasDelComputo,
+  leyendaDeLaSuspension,
   leyendaDelPeriodoSaldado,
   tituloDelComputo,
 } from '../../composables/planillas/edicion-de-finiquito';
@@ -67,6 +68,9 @@ const personas = computed(() => {
               <dd class="text-right tabular-nums">{{ fila.valor }}</dd>
             </div>
           </dl>
+          <p v-if="leyendaDeLaSuspension(computo)" class="mt-2 text-xs text-tierra-500">
+            {{ leyendaDeLaSuspension(computo) }}
+          </p>
         </li>
       </ul>
     </li>

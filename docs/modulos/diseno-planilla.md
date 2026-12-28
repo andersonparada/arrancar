@@ -1554,6 +1554,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-20b** | **Hecho (2026-12-27).** Candado de las personas, nueva lectura de lo pagado al aprobar, anulación, motivo por lo pagado de más y aviso en la captura | backend y frontend | PL-20a-2 | ídem |
 | **ENERO-1** | **Hecho (2026-12-28).** Tolerancia de lo pagado de más de aguinaldo o Bono 14, la semana que la relación no llena y las pruebas en enero. Ver «ENERO-1 hecho» | backend y frontend | PL-20b | — |
 | **ENERO-2** | **Hecho (2026-12-28).** Quien se va y vuelve en el mismo período y el destajo suspendido. Ver «ENERO-2 hecho» | backend | ENERO-1 | — |
+| **ENERO-3** | **Hecho (2026-12-28).** Vacaciones del finiquito con días suspendidos. Ver «ENERO-3 hecho» | backend y frontend | ENERO-2 | — |
 | PL-20c-1 · PL-20c-2 · PL-20d | Planilla de Bono 14, servidor (abril) y pantalla (mayo) · aguinaldo por mitades, período en la provisión y liberación del sobrante (antes de noviembre) | varios | PL-20b | ídem |
 
 **ISR-MES (2026-12-26): cuatro restos de «Corregir el pago», con el dictamen del contador.** Decisiones:
@@ -17584,6 +17585,22 @@ así). Una planilla que termina el 26 o 27 de junio toma el corte de 2026: todo 
 - El agente `seguridad` revisó las tres funciones nuevas (`0187` y `0188`) el 2026-12-27, sin hallazgos.
 
 > **Respuesta del representante del usuario (2026-12-28): recorrido 9.** Lo pagado de más de aguinaldo o Bono 14 nunca se descuenta solo, pero el finiquito lo muestra con su cifra a quien ve montos y pide motivo, con el ajuste que ya existe. Un pago de un período anterior al ingreso corresponde a Q0.00 y pide motivo desde el primero; cambia lo programado en PL-20b. No se sugiere registrar un anticipo por la diferencia, porque sacaría el dinero dos veces: abogado y contador dirán cómo cobrarla. Ganadería no sugiere cerrar antes del inicio de la empresa. Los recibos se imprimen desde la planilla aprobada o pagada. El castigo de peso va en el precio, no en un ajuste. El motivo de control sigue obligatorio y sin preseleccionar (VJ-P1, S-27), ahora con un toque. Principios: avisar con la cifra donde hay dinero y ahorrar toques sin perder el control. El dueño puede revertirlo.
+
+### ENERO-3 hecho (2026-12-28)
+
+Dictamen del abogado laboral. Cifras y detalle en `planes-2026-12-26/restos/ENERO-2027.md`.
+
+- Salario diario de las vacaciones: `(Σ recibos × D ÷ (D − S)) ÷ meses ÷ 30`, con la cuenta de suspensiones de aguinaldo y
+  Bono 14. Con D = S, el último salario ordinario; con saldo inicial, solo sobre lo posterior al corte.
+- Se corrige también a sueldo fijo (promedio y extraordinario), solo por lo que la planilla rebajó: sin el primer día de la
+  incapacidad del IGSS ni el descanso no anotado. Faltas y permisos sin goce no; los días de derecho tampoco.
+- El recibo que cruza el borde de la ventana o del período se reparte entre sus días con salario, no entre los calendario.
+- La pantalla y la constancia (texto versión 3) dicen los días suspendidos en las tres prestaciones. Migración `0190` de Planilla.
+
+**Pendientes.** Antes del primer finiquito del primer cliente, paso propio: la novedad de goce (B3) con fecha y días, que los
+saque de la ventana y los reste del derecho (hoy baja el promedio, Q291.67 a Q145.83, y los días se vuelven a pagar; mientras
+tanto se ajusta la línea a mano); no existe el aviso del art. 69 al terminar a quien está suspendido; la ventana de 3
+meses toma un día de más cuando el fin es el último día de ciertos meses.
 
 ### ENERO-2 hecho (2026-12-28)
 

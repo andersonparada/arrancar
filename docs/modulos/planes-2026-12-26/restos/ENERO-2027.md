@@ -75,3 +75,69 @@ de desarrollo con la anterior aplicada hay que volver a crearla.
 **Comprobado.** Unitarias y de API de Planilla, `core/base-datos` y los 62 archivos de API de finiquito, prestaciones,
 cálculo, recibos, vacaciones y complementarias: 3,044 pasan y 1 se salta. La demo completa con el reloj en el 4 de enero de
 2027: 175 de 175.
+
+# ENERO-3: vacaciones del finiquito con días suspendidos
+
+Dictamen del abogado laboral: los días suspendidos no deben bajar el salario diario de las vacaciones (CT arts. 65, 66 b,
+134 y 17; certeza media-alta, sin jurisprudencia). Los dos ejemplos se reprodujeron antes de corregir.
+
+| Caso (jornal Q128) | Antes | Ahora |
+|---|---|---|
+| Tres días de relación, dos suspendidos | Q49.78 al día | Q149.33 |
+| Tres semanas suspendido de trece | Q99.56 al día (15 días: Q1,493.33) | Q129.42 (Q1,941.33) |
+
+**Regla** (`dominio/calculo/finiquito/salario-de-vacaciones.ts`): `(Σ recibos × D ÷ (D − S)) ÷ meses de la ventana ÷ 30`.
+
+- D son los días de relación en la ventana y S los suspendidos, contados con `diasSuspendidos`, la misma cuenta de
+  aguinaldo y Bono 14 (con o sin IGSS, con el descanso de las semanas sin ningún día pagado).
+- Con D = S, el último salario ordinario mensual ÷ 30 (con aviso `periodo_completo_suspendido`).
+- Con saldo inicial, el factor va solo sobre los recibos posteriores al corte. Si ese tramo quedó todo suspendido, vale en
+  él el salario ordinario. El promedio declarado no se toca.
+- Se corrige también a sueldo fijo, en el promedio (con «el mayor» y con `promedio_para_todos`) y en lo extraordinario.
+- **A sueldo fijo S es solo lo que la planilla rebajó** (corregido en la revisión): sin el primer día de cada incapacidad del
+  IGSS, que lo paga el patrono, y sin el descanso, salvo que se haya anotado. Antes, un día de IGSS en lunes subía el diario de
+  Q120.00 a Q122.67, y cuatro de un día a Q131.43. Vale también para aguinaldo y Bono 14 de quien cobra sueldo por semana.
+- **El recibo que cruza el borde de la ventana se reparte entre sus días con salario**, con el mismo conjunto de fechas que S
+  (corregido en la revisión). Antes, sueldo de Q3,600 mensual y suspensión del 16 al 30 de abril daba Q133.47; ahora Q120.00.
+  Vale también para los recibos de dos relaciones y para el borde de los períodos de aguinaldo y Bono 14.
+- Las faltas y los permisos sin goce no se corrigen. Los días de derecho no cambian.
+
+**Foto, constancia y pantalla.** El cómputo de vacaciones guarda `diasSuspendidos` y `diasDeLaVentana`; el visible lleva
+`diasSuspendidos` y `diasDelPromedio`. La pantalla pone la fila «Días suspendidos» con una frase, y la constancia la
+cuenta. Aguinaldo y Bono 14 no la mostraban todavía (quedaba para PL-20c): se muestra igual en las tres. El texto de la
+constancia pasa a la **versión 3**; lo emitido con la 1 o la 2 se reimprime igual. Sin permisos ni rutas.
+
+**Lo aprobado no cambia.** Un finiquito en borrador toma la regla al volver a calcularlo.
+
+**Migración `0190`.** `planilla.ausencias_para_finiquito` devuelve además cuál suspensión es del IGSS.
+
+## Pendiente antes del primer finiquito: gozar vacaciones dentro de la ventana (confirmado, NO corregido)
+
+El pago de las vacaciones gozadas no entra en la base de vacaciones (`vacaciones_gozadas`, `afectaVacaciones: false`) y
+los días del goce siguen contando en la ventana. Reproducido con la planilla real, con una prueba temporal: dos semanas
+del 2 al 13 de marzo de 2026, con Q1,750 cada una.
+
+| Segunda semana | Base de la ventana | Diario | Vacaciones a pagar |
+|---|---|---|---|
+| Trabajada | Q3,500.00 | Q291.67 | Q143.84 |
+| Gozada (novedad de monto de Q1,750 en «Vacaciones gozadas») | Q1,750.00 | Q145.83 | Q71.92 |
+
+Con las cifras del dictamen (trece semanas a Q896, dos de ellas gozadas) la misma regla daría Q109.51 en vez de Q129.42:
+Q298.67 menos en 15 días (cuenta a mano, no reproducida). El aguinaldo y el Bono 14 sí incluyen ese pago.
+
+En la misma prueba, la novedad de monto no admite cantidad («Un monto único no lleva cantidad») y los días gozados
+quedaron en 0.00, así que no se restaron del derecho: el finiquito los vuelve a pagar (hasta 15 × Q129.42 = Q1,941.33).
+
+**Dictamen de la revisión (abogado laboral, certeza media-alta): es un paso propio.** Programar la novedad de goce (B3) con
+fecha y días; los días gozados, con sus descansos, salen de la ventana como los suspendidos (`Σ × D ÷ (D − S − G)`; sin
+ningún día, el último salario ordinario) y se restan del derecho. No basta con poner `afectaVacaciones` en `vacaciones_gozadas`:
+esa marca es también la base de la provisión (lo valida el contador) y no anota los días. **Mientras tanto** se ajusta a mano,
+con motivo, la línea de vacaciones de quien haya gozado; el aviso `vacaciones_gozadas_sin_dias` ahora dice eso.
+
+## Anotado
+
+- **Art. 69 (no despedir sin justa causa a quien está suspendido): no existe el aviso.** Ni la terminación
+  (`terminar-relacion.ts`, `VentanaDeTerminacion.vue`) ni el finiquito miran las suspensiones; solo hay reglas de
+  protección por embarazo y lactancia.
+- Con fin el último día de un mes de 30 días o de febrero, la ventana de 3 meses empieza el último día del mes anterior al
+  tercero (fin 30 de junio: desde el 31 de marzo, 92 días) y se divide entre 3. Es anterior a este paso; para el abogado.

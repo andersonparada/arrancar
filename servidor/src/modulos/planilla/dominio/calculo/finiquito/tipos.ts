@@ -99,6 +99,8 @@ export interface AnotacionDeFiniquito {
   /** Días que abarca desde su fecha, en texto decimal; sin él, uno. */
   cantidad: string | null;
   suspension: boolean;
+  /** La suspensión es una incapacidad del IGSS. */
+  igss?: boolean;
   /** Ancla de la semana de su grupo de pago: con ella se sabe cuál es el descanso. */
   fechaAncla: string;
 }
@@ -114,6 +116,8 @@ export interface SalarioPactado {
 export interface SalarioDesde {
   desde: string;
   salarioMensual: number | null;
+  /** Se paga por sueldo (también el semanal, que no tiene salario mensual). */
+  conSueldo?: boolean;
 }
 
 export interface ConfiguracionDeFiniquito {
