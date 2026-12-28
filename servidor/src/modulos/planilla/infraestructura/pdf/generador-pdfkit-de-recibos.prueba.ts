@@ -173,7 +173,7 @@ describe('reimpresión de la constancia', () => {
     );
 
     expect(original).toContain('Original');
-    expect(copia).toContain('Reimpresión, copia de la constancia emitida el 10-12-2026');
+    expect(copia.join(' ')).toContain('Reimpresión, copia de la constancia emitida el 10-12-2026');
     expect(copia).not.toContain('Original');
     expect(copia.some((texto) => texto.includes('No. 1'))).toBe(true);
   });

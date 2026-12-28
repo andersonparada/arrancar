@@ -64,8 +64,8 @@ export class HojaDeBoleta {
     const { pincel, datos } = this;
     pincel.documento.addPage();
     if (datos.vistaPrevia) dibujarMarcaDeAgua(pincel, TAMANO_DE_BOLETA);
-    const { planilla, boleta, rotulo } = datos;
-    const extra = this.empresa();
+    const { planilla, boleta } = datos;
+    const extraDeLaEmpresa = this.empresa();
     const derecha = { x: MARGEN + 330, ancho: ANCHO - 330 };
     pincel.texto(
       datos.titulo ?? 'RECIBO DE PAGO',
@@ -74,10 +74,18 @@ export class HojaDeBoleta {
     );
     const numero = `No. ${boleta.numero} · Planilla ${numeroConAnio(planilla.numero, planilla.anio)}`;
     pincel.texto(numero, { ...derecha, y: MARGEN + 16 }, { tamano: 8, alinear: 'right' });
-    pincel.texto(rotulo, { ...derecha, y: MARGEN + 28 }, { tamano: 8, negrita: true, alinear: 'right' });
+    const extra = Math.max(extraDeLaEmpresa, this.rotulo({ ...derecha, y: MARGEN + 28 }));
     pincel.linea({ x: MARGEN, y: MARGEN + 44 + extra }, ANCHO, 1);
     this.y = MARGEN + 54 + extra;
     if (datos.vistaPrevia) this.avisoDeVistaPrevia();
+  }
+
+  /** «Original», «Copia…» o la reimpresión con su fecha, entero; devuelve lo que bajó por no caber en un renglón. */
+  private rotulo(caja: { x: number; y: number; ancho: number }): number {
+    const estilo = { tamano: 8, negrita: true, alinear: 'right' as const };
+    const renglones = this.pincel.parrafo(this.datos.rotulo, caja.ancho, estilo);
+    escribirRenglones(this.pincel, renglones, { ...caja, estilo, paso: RENGLON });
+    return RENGLON * (renglones.length - 1);
   }
 
   /** El nombre entero del patrono y su NIT; devuelve lo que el nombre bajó por ocupar más de un renglón. */

@@ -40,6 +40,34 @@ describe('la versión 4 de la constancia: lo que entiende quien firma (QA-10)', 
     expect(armar([aguinaldo], lineas).ingresos.map(({ detalle }) => detalle)).toEqual(['27 días del período', '']);
   });
 
+  const conSueldoFijo = (prestacion: 'aguinaldo' | 'bono_14', cambios: Parameters<typeof computoDePrueba>[0]) =>
+    armar(
+      [computoDePrueba({ prestacion, periodoDePrestacion: '2025-12-01', metodo: 'salario_vigente', ...cambios })],
+      [],
+    ).notas[0];
+
+  it.each(['aguinaldo', 'bono_14'] as const)(
+    'con sueldo fijo y período parcial, el %s no presenta la parte proporcional como si fuera el sueldo',
+    (prestacion) => {
+      const nota = conSueldoFijo(prestacion, { diasComputados: '180.00', salarioUsado: '1479.45' });
+
+      expect(nota).toContain('La parte proporcional de su sueldo mensual por esos días es Q 1,479.45.');
+      expect(nota).not.toContain('según su sueldo actual');
+    },
+  );
+
+  it('con el período completo dice que es su sueldo mensual completo', () => {
+    const nota = conSueldoFijo('aguinaldo', { diasComputados: '365.00', salarioUsado: '3000.00' });
+
+    expect(nota).toContain('Por esos días se toma su sueldo mensual completo: Q 3,000.00.');
+  });
+
+  it.each(['promedio', 'doceava'] as const)('con %s la cifra es la doceava parte de lo que ganó', (metodo) => {
+    const nota = conSueldoFijo('bono_14', { metodo, salarioUsado: '2500.00' });
+
+    expect(nota).toContain('Para calcularlo se usó Q 2,500.00, la doceava parte de lo que ganó.');
+  });
+
   it('no queda ninguna fecha al revés: todas son dd/mm/aaaa', () => {
     const texto = armar().notas.join(' ');
 

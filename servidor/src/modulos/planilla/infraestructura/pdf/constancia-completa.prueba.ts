@@ -62,6 +62,17 @@ describe('el texto del PDF de una constancia completa (QA-10)', () => {
     expect(leido(paginas)).not.toContain('…');
   });
 
+  it('la reimpresión dice entera la fecha de la emisión original', async () => {
+    const base = pedido();
+    const emitida = { version: 4, reimpresionDe: '2026-12-10', ordinaria: null, planillas };
+    const constancia = { ...base.constancia!, emisiones: { [recibo.id]: emitida } };
+
+    const paginas = paginasDelPdf(await generador.generar({ ...base, constancia }));
+
+    expect(leido(paginas)).toContain('Reimpresión, copia de la constancia emitida el 10-12-2026');
+    expect(leido(paginas)).not.toContain('…');
+  });
+
   it('si no cabe sigue en otra página, sin perder texto ni separar la leyenda de la firma', async () => {
     const muchos = Array.from({ length: 14 }, () => computoDePrueba());
 

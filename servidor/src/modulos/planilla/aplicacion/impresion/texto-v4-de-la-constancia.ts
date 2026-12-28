@@ -63,7 +63,19 @@ function deLasVacaciones(computo: ComputoDeFiniquitoDto): string {
 function cuenta(computo: ComputoDeFiniquitoDto): string {
   const tiempo = `Se cuentan ${dias(computo.diasComputados)}, del ${fecha(computo.computoDesde)} al ${fecha(computo.computoHasta)}, en un año de ${computo.divisorAnual} días.`;
   if (computo.prestacion === 'vacaciones') return `${tiempo} ${deLasVacaciones(computo)}`;
-  return `${tiempo} Para calcularlo se usó ${dinero(computo.salarioUsado)}, ${SEGUN[computo.metodo]}.`;
+  return `${tiempo} ${laBase(computo)}`;
+}
+
+/**
+ * La cifra de la que sale el aguinaldo o el Bono 14. No es el sueldo: con sueldo fijo es la parte del sueldo mensual que
+ * toca a los días contados (entera con el período completo) y, si no, la doceava parte de lo ganado.
+ */
+function laBase({ metodo, salarioUsado, diasComputados, divisorAnual }: ComputoDeFiniquitoDto): string {
+  if (metodo !== 'salario_vigente') return `Para calcularlo se usó ${dinero(salarioUsado)}, ${SEGUN.doceava}.`;
+  if (Number(diasComputados) >= divisorAnual) {
+    return `Por esos días se toma su sueldo mensual completo: ${dinero(salarioUsado)}.`;
+  }
+  return `La parte proporcional de su sueldo mensual por esos días es ${dinero(salarioUsado)}.`;
 }
 
 /** Lo que viene del saldo inicial que la empresa declaró (§26.7); vacío si el cómputo no lo usó. */
