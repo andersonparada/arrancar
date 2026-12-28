@@ -3,6 +3,7 @@ import { proteger } from '../../core/compartido/http/guardias.js';
 import type { ReproduccionControlador } from './reproduccion.controlador.js';
 import {
   esquemaAnulacionDeParto,
+  esquemaCamada,
   esquemaDestete,
   esquemaDiagnostico,
   esquemaFiltroDeEventosDeReproduccion,
@@ -22,6 +23,7 @@ const etiquetas = ['Ganadería'];
 const SERVICIOS = '/ganaderia/servicios';
 const DIAGNOSTICOS = '/ganaderia/diagnosticos';
 const PARTOS = '/ganaderia/partos';
+const CAMADAS = '/ganaderia/camadas';
 const PENDIENTES = '/ganaderia/reproduccion/pendientes';
 const ANIMAL = '/ganaderia/animales/:animalId';
 
@@ -77,6 +79,11 @@ function rutasDeRegistro(app: Aplicacion, controlador: ReproduccionControlador) 
     schema: { tags: etiquetas, body: esquemaParto },
     preHandler: crear(),
     handler: controlador.registrarParto,
+  });
+  app.post(CAMADAS, {
+    schema: { tags: etiquetas, body: esquemaCamada },
+    preHandler: crear(),
+    handler: controlador.registrarCamada,
   });
   rutasDeCicloDeLaHembra(app, controlador);
 }

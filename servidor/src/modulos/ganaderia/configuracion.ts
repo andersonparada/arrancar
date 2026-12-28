@@ -8,7 +8,6 @@ import {
   ESPECIES,
   ESPECIES_MANEJADAS,
   ESPECIES_POR_OMISION,
-  reproduccionPendiente,
   type ParametrosDeEspecie,
 } from './dominio/especies.js';
 
@@ -17,9 +16,7 @@ const porEspecie = z.partialRecord(z.enum(ESPECIES), z.number().int().positive()
 
 /** Lo que el catálogo dice de la clave para las especies que se manejan: es el valor por omisión. */
 function delCatalogo(clave: keyof ParametrosDeEspecie): Record<string, number> {
-  // Los cerdos no llevan reproducción todavía: sus días no se preguntan.
-  const conDias = ESPECIES_MANEJADAS.filter((especie) => !reproduccionPendiente(especie));
-  const valores = conDias.flatMap((especie) => {
+  const valores = ESPECIES_MANEJADAS.flatMap((especie) => {
     const valor = CATALOGO_DE_ESPECIES[especie][clave];
     return valor === null ? [] : [[especie, valor] as const];
   });
@@ -65,7 +62,7 @@ const especies: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'ganaderia.especies.habilitadas',
     descripcion:
-      'Especies que maneja la empresa. Las aves se llevan por cabezas y todavía no se lleva su producción de huevos; los cerdos no llevan reproducción (servicios, partos y camadas).',
+      'Especies que maneja la empresa. Las aves se llevan por cabezas y todavía no se lleva su producción de huevos.',
     esquema: z.array(z.enum(ESPECIES_MANEJADAS)).min(1),
     predeterminado: [...ESPECIES_POR_OMISION],
     niveles: ['empresa', 'instalacion'],

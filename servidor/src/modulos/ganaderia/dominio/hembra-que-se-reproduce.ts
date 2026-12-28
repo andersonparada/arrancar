@@ -1,12 +1,7 @@
 import type { Sexo } from './datos-del-animal.js';
 import { EspecieSinReproduccion, EventoSoloParaHembras } from './errores-de-reproduccion.js';
 import { AnimalDadoDeBaja } from './errores-de-lotes.js';
-import {
-  CATALOGO_DE_ESPECIES,
-  MENSAJE_DE_REPRODUCCION_PENDIENTE,
-  reproduccionPendiente,
-  type Especie,
-} from './especies.js';
+import { CATALOGO_DE_ESPECIES, type Especie } from './especies.js';
 import { exigirDentroDeLaVida } from './vida-del-animal.js';
 
 /** Lo que el dominio revisa del animal antes de un evento de reproducción. */
@@ -18,7 +13,6 @@ export interface AnimalParaReproduccion {
 }
 
 function exigirReproduccionDeLaEspecie(especie: Especie): void {
-  if (reproduccionPendiente(especie)) throw new EspecieSinReproduccion(MENSAJE_DE_REPRODUCCION_PENDIENTE);
   if (!CATALOGO_DE_ESPECIES[especie].seReproduce)
     throw new EspecieSinReproduccion('El sistema no lleva la reproducción de esta especie.');
 }

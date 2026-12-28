@@ -13,6 +13,7 @@ import type {
   EliminarDiagnostico,
   EliminarServicio,
 } from '../aplicacion/casos-uso/reproduccion/eliminar-eventos-de-reproduccion.js';
+import type { RegistrarCamada } from '../aplicacion/casos-uso/reproduccion/registrar-camada.js';
 import type { RegistrarDestete } from '../aplicacion/casos-uso/reproduccion/registrar-destete.js';
 import type { RegistrarDiagnostico } from '../aplicacion/casos-uso/reproduccion/registrar-diagnostico.js';
 import type { RegistrarParto } from '../aplicacion/casos-uso/reproduccion/registrar-parto.js';
@@ -22,6 +23,7 @@ import type { PendientesDeReproduccion } from '../aplicacion/casos-uso/reproducc
 import type { ReproduccionDeLaHembra } from '../aplicacion/casos-uso/reproduccion/reproduccion-de-la-hembra.js';
 import type {
   AnulacionDePartoSolicitada,
+  CamadaSolicitada,
   DesteteSolicitado,
   DiagnosticoSolicitado,
   FiltroDeEventosSolicitado,
@@ -48,6 +50,7 @@ export interface CasosDeUsoDeReproduccion {
   obtenerParto: ObtenerParto;
   registrarParto: RegistrarParto;
   anularParto: AnularParto;
+  registrarCamada: RegistrarCamada;
   secar: RegistrarSecado;
   destetar: RegistrarDestete;
   deLaHembra: ReproduccionDeLaHembra;
@@ -103,6 +106,11 @@ export class ReproduccionControlador {
 
   registrarParto = async (solicitud: FastifyRequest<{ Body: PartoSolicitado }>, respuesta: FastifyReply) => {
     const resultado = await this.casos.registrarParto.ejecutar(operadorDe(solicitud), solicitud.body);
+    return respuesta.status(resultado.repetido ? 200 : 201).send(resultado);
+  };
+
+  registrarCamada = async (solicitud: FastifyRequest<{ Body: CamadaSolicitada }>, respuesta: FastifyReply) => {
+    const resultado = await this.casos.registrarCamada.ejecutar(operadorDe(solicitud), solicitud.body);
     return respuesta.status(resultado.repetido ? 200 : 201).send(resultado);
   };
 

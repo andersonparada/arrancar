@@ -7,7 +7,7 @@ export const ETIQUETAS_DE_GANADERIA: EtiquetasDeConfiguracion = {
   'ganaderia.especies.habilitadas': {
     bovino: 'Bovinos',
     bubalino: 'Búfalos',
-    porcino: 'Cerdos (todavía sin reproducción)',
+    porcino: 'Cerdos',
     ovino: 'Ovejas',
     caprino: 'Cabras',
     ave: 'Aves (todavía sin huevos ni su retiro)',

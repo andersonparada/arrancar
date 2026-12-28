@@ -32,6 +32,7 @@ export const esquemaServicio = z
     responsable: textoOpcional(120),
     jornadaId: idOpcional(),
     claveDeCaptura,
+    otroCelo: z.boolean().default(false),
   })
   .strict();
 
@@ -73,6 +74,22 @@ export const esquemaParto = z
   })
   .strict();
 
+/** Forma de lo que llega al registrar la camada de una cerda: los lechones se cuentan, no van uno por uno. */
+export const esquemaCamada = z
+  .object({
+    madreId: idObligatorio(),
+    fecha: fechaObligatoria(),
+    tipo: opcionObligatoria(TIPOS_DE_PARTO).default('normal'),
+    criasVivas: enteroObligatorio(),
+    criasMuertas: enteroObligatorio().default(0),
+    criasMomificadas: enteroObligatorio().default(0),
+    pesoTotalKg: decimalOpcional(2),
+    loteId: idOpcional(),
+    servicioId: idOpcional(),
+    claveDeCaptura,
+  })
+  .strict();
+
 export const esquemaAnulacionDeParto = z.object({ motivo: textoObligatorio(300) }).strict();
 
 export const esquemaSecado = z.object({ fecha: fechaObligatoria() }).strict();
@@ -106,6 +123,7 @@ export const esquemaFiltroDePartos = z.object({
 export type ServicioSolicitado = z.infer<typeof esquemaServicio>;
 export type DiagnosticoSolicitado = z.infer<typeof esquemaDiagnostico>;
 export type PartoSolicitado = z.infer<typeof esquemaParto>;
+export type CamadaSolicitada = z.infer<typeof esquemaCamada>;
 export type AnulacionDePartoSolicitada = z.infer<typeof esquemaAnulacionDeParto>;
 export type SecadoSolicitado = z.infer<typeof esquemaSecado>;
 export type DesteteSolicitado = z.infer<typeof esquemaDestete>;

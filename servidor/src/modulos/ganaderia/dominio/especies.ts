@@ -197,9 +197,5 @@ export const esEspecie = (valor: string): valor is Especie => (ESPECIES as reado
 /** Si sus animales se registran uno por uno; las aves solo se llevan por cabezas en un lote. */
 export const seLlevaPorAnimal = (especie: Especie): boolean => CATALOGO_DE_ESPECIES[especie].manejo !== 'por_lote';
 
-/** Se reproduce en el sistema pero sus crías van a un lote (las camadas de cerda): todavía no se lleva. */
-export const reproduccionPendiente = (especie: Especie): boolean =>
-  CATALOGO_DE_ESPECIES[especie].destinoDeLasCrias === 'lote';
-
-export const MENSAJE_DE_REPRODUCCION_PENDIENTE =
-  'La reproducción de cerdas (servicio, parto y camada) todavía no se lleva. Anote los lechones que nacen en su lote por cabezas.';
+/** Las que no paren crías con arete sino una camada que va a un lote por cabezas (las cerdas). */
+export const pareCamada = (especie: Especie): boolean => CATALOGO_DE_ESPECIES[especie].destinoDeLasCrias === 'lote';

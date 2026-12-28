@@ -12,6 +12,7 @@ import {
   EliminarDiagnostico,
   EliminarServicio,
 } from '../aplicacion/casos-uso/reproduccion/eliminar-eventos-de-reproduccion.js';
+import { RegistrarCamada } from '../aplicacion/casos-uso/reproduccion/registrar-camada.js';
 import { RegistrarDestete } from '../aplicacion/casos-uso/reproduccion/registrar-destete.js';
 import { RegistrarDiagnostico } from '../aplicacion/casos-uso/reproduccion/registrar-diagnostico.js';
 import { RegistrarParto } from '../aplicacion/casos-uso/reproduccion/registrar-parto.js';
@@ -35,6 +36,8 @@ import {
   RepositorioServiciosDrizzle,
 } from '../infraestructura/persistencia/repositorio-de-reproduccion.drizzle.js';
 import { RepositorioAnimalesDrizzle } from '../infraestructura/persistencia/repositorio-animales.drizzle.js';
+import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/repositorio-lotes.drizzle.js';
+import { RepositorioMovimientosDeLoteDrizzle } from '../infraestructura/persistencia/repositorio-movimientos-de-lote.drizzle.js';
 import { RepositorioJornadasDrizzle } from '../infraestructura/persistencia/repositorio-jornadas.drizzle.js';
 import { dependenciasDeAnimales } from './animales.js';
 
@@ -58,10 +61,17 @@ const dependenciasDeReproduccion = () => {
   };
 };
 
+const conElLibroDeCabezas = <T extends object>(dependencias: T) => ({
+  ...dependencias,
+  lotes: new RepositorioLotesDrizzle(),
+  movimientos: new RepositorioMovimientosDeLoteDrizzle(),
+});
+
 /** Raíz de composición de la reproducción: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDeReproduccion() {
   const dependencias = dependenciasDeReproduccion();
   const delHato = { ...dependencias, hato: dependenciasDeAnimales() };
+  const deCamada = conElLibroDeCabezas(delHato);
   const casos = {
     listarServicios: new ListarServicios(dependencias),
     obtenerServicio: new ObtenerServicio(dependencias),
@@ -74,7 +84,8 @@ export function rutasDeReproduccion() {
     listarPartos: new ListarPartos(dependencias),
     obtenerParto: new ObtenerParto(dependencias),
     registrarParto: new RegistrarParto(delHato),
-    anularParto: new AnularParto(delHato),
+    anularParto: new AnularParto(deCamada),
+    registrarCamada: new RegistrarCamada(deCamada),
     secar: new RegistrarSecado(dependencias),
     destetar: new RegistrarDestete(delHato),
     deLaHembra: new ReproduccionDeLaHembra(dependencias),

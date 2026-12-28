@@ -40,6 +40,7 @@ export const reglasDeParto = (t: Columnas) => [
   check('partos_crias_muertas_rango', sql`${t.criasMuertas} between 0 and 30`),
   check('partos_crias_momificadas_rango', sql`${t.criasMomificadas} between 0 and 30`),
   check('partos_sin_vivas_si_se_perdio', sql`${t.tipo} not in ('aborto', 'nacido_muerto') or ${t.criasVivas} = 0`),
+  check('partos_lote_de_crias_con_vivas', sql`${t.loteDeCriasId} is null or ${t.criasVivas} > 0`),
   check('partos_con_crias', sql`${t.tipo} = 'aborto' or ${t.criasVivas} + ${t.criasMuertas} >= 1`),
   check(
     'partos_anulacion_completa',

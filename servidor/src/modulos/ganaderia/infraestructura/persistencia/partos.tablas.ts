@@ -7,6 +7,7 @@ import type { MotivoDeCierreDeLactancia } from '../../dominio/lactancia.js';
 import { esquemaGanaderia } from './esquema.tablas.js';
 import { colgandoDeLaHembra } from './reproduccion.restricciones.js';
 import { reglasDeLactancia, reglasDeParto } from './reproduccion.reglas.js';
+import { lotes } from './lotes.tablas.js';
 import { servicios } from './servicios.tablas.js';
 
 /**
@@ -28,6 +29,7 @@ export const partos = esquemaGanaderia.table(
     criasMuertas: smallint().notNull(),
     criasMomificadas: smallint().default(0).notNull(),
     servicioId: uuid(),
+    loteDeCriasId: uuid(),
     claveDeCaptura: uuid(),
     estado: text().$type<EstadoDeParto>().default('vigente').notNull(),
     anuladoEn: timestamp({ withTimezone: true }),
@@ -43,6 +45,14 @@ export const partos = esquemaGanaderia.table(
       columns: [t.servicioId, t.empresaId],
       foreignColumns: [servicios.id, servicios.empresaId],
     }),
+    foreignKey({
+      name: 'partos_lote_de_crias_fk',
+      columns: [t.loteDeCriasId, t.empresaId],
+      foreignColumns: [lotes.id, lotes.empresaId],
+    }),
+    index('partos_lote_de_crias_idx')
+      .on(t.loteDeCriasId)
+      .where(sql`${t.loteDeCriasId} is not null`),
     unique('partos_id_empresa_unico').on(t.id, t.empresaId),
     uniqueIndex('partos_madre_fecha_vigente_unico')
       .on(t.madreId, t.fecha)

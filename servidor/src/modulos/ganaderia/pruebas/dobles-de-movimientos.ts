@@ -35,6 +35,17 @@ export class MovimientosEnMemoria implements RepositorioMovimientosDeLote {
     return this.filas.filter((fila) => fila.movimiento.instantanea().claveDeCaptura === clave);
   }
 
+  async delParto(partoId: string): Promise<MovimientoDeLote[]> {
+    return this.todos().filter((m) => {
+      const { partoId: suyo, estado } = m.instantanea();
+      return suyo === partoId && estado === 'vigente';
+    });
+  }
+
+  async madresDelLibro(): Promise<Map<string, string>> {
+    return new Map();
+  }
+
   async delPar(parId: string): Promise<MovimientoDeLote[]> {
     return this.todos().filter((m) => m.instantanea().parId === parId);
   }

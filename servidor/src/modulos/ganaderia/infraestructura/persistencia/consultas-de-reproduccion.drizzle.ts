@@ -141,6 +141,7 @@ const columnasDeParto = {
   criasMuertas: partos.criasMuertas,
   criasMomificadas: partos.criasMomificadas,
   servicioId: partos.servicioId,
+  loteDeCriasId: partos.loteDeCriasId,
   estado: partos.estado,
   anuladoEn: partos.anuladoEn,
   motivoDeAnulacion: partos.motivoDeAnulacion,

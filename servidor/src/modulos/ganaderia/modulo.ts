@@ -93,13 +93,16 @@ export const moduloGanaderia: DefinicionModulo = {
     { clave: 'ganaderia.reproduccion.ver', descripcion: 'Ver servicios, diagnósticos, partos y lactancias' },
     {
       clave: 'ganaderia.reproduccion.crear',
-      descripcion: 'Registrar servicios, diagnósticos, partos (con sus crías), secados y destetes',
+      descripcion: 'Registrar servicios, diagnósticos, partos (con sus crías o su camada), secados y destetes',
     },
     {
       clave: 'ganaderia.reproduccion.eliminar',
       descripcion: 'Eliminar servicios y diagnósticos capturados por error',
     },
-    { clave: 'ganaderia.reproduccion.anular', descripcion: 'Anular partos (elimina a sus crías)' },
+    {
+      clave: 'ganaderia.reproduccion.anular',
+      descripcion: 'Anular partos (elimina a sus crías, o anula la entrada de la camada al lote)',
+    },
     { clave: 'ganaderia.sanidad.ver', descripcion: 'Ver aplicaciones sanitarias, retiros y animales en retiro' },
     { clave: 'ganaderia.sanidad.crear', descripcion: 'Registrar aplicaciones sanitarias, sueltas o en serie' },
     {

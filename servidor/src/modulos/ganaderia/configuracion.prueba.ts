@@ -52,7 +52,7 @@ describe('la configuración de Ganadería', () => {
     const gestacion = definicion('ganaderia.reproduccion.dias_de_gestacion');
 
     expect(gestacion.predeterminado).toEqual({
-      ...{ bovino: 283, bubalino: 310, ovino: 150, caprino: 150, equino: 340, asnal: 365 },
+      ...{ bovino: 283, bubalino: 310, ovino: 150, caprino: 150, equino: 340, asnal: 365, porcino: 114 },
     });
     expect(gestacion.esquema.safeParse({ bovino: 280 }).success).toBe(true);
     expect(gestacion.esquema.safeParse({ dragon: 280 }).success).toBe(false);

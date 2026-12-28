@@ -260,6 +260,13 @@
       "when": 1798424315007,
       "tag": "0036_gan_h2_registro_del_dia",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798480888703,
+      "tag": "0037_gan_c1_camadas",
+      "breakpoints": true
     }
   ]
 }

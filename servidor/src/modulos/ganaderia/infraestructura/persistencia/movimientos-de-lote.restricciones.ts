@@ -128,6 +128,9 @@ const indicesDeEnlaces = (t: Columnas) => [
   index('movimientos_de_lote_parto_idx')
     .on(t.partoId)
     .where(sql`${t.partoId} is not null`),
+  uniqueIndex('movimientos_de_lote_nacimiento_de_parto_unico')
+    .on(t.partoId)
+    .where(sql`${t.partoId} is not null and ${t.tipo} = 'nacimiento' and ${t.estado} = 'vigente'`),
 ];
 
 const indicesDelRetiroDeHuevos = (t: Columnas) => [
@@ -167,6 +170,10 @@ const reglasDeEnlaces = (t: Columnas) => [
   check(
     'movimientos_de_lote_par_segun_tipo',
     sql`(${t.tipo} in ('paso_salida', 'paso_entrada', 'traslado_salida', 'traslado_entrada')) = (${t.parId} is not null)`,
+  ),
+  check(
+    'movimientos_de_lote_parto_segun_tipo',
+    sql`${t.partoId} is null or ${t.tipo} in ('nacimiento', 'paso_salida', 'paso_entrada')`,
   ),
   check(
     'movimientos_de_lote_retiro',

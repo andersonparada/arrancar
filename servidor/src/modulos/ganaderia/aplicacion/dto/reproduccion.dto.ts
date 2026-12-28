@@ -46,6 +46,8 @@ export interface PartoDto {
   criasMuertas: number;
   criasMomificadas: number;
   servicioId: string | null;
+  /** El lote que recibió la camada (cerdas); nulo en los demás partos. */
+  loteDeCriasId: string | null;
   estado: EstadoDeParto;
   anuladoEn: string | null;
   motivoDeAnulacion: string | null;
@@ -97,6 +99,8 @@ export interface SolicitudDeServicio {
   responsable: string | null;
   jornadaId: string | null;
   claveDeCaptura: string | null;
+  /** En las cerdas confirma que un servicio a pocos días de otro es de otro celo. */
+  otroCelo?: boolean;
 }
 
 /** Lo que devuelve registrar un servicio: el servicio y si era el reintento de uno ya guardado. */
@@ -172,4 +176,25 @@ export interface SolicitudDeDestete {
   fecha: string;
   pesoKg: string | null;
   metodoDelPeso: MetodoDePesaje;
+}
+
+/** Lo que se recibe para registrar la camada de una cerda: los vivos se cuentan y entran juntos a un lote. */
+export interface SolicitudDeCamada {
+  madreId: string;
+  fecha: string;
+  tipo: TipoDeParto;
+  criasVivas: number;
+  criasMuertas: number;
+  criasMomificadas: number;
+  pesoTotalKg: string | null;
+  loteId: string | null;
+  servicioId: string | null;
+  claveDeCaptura: string | null;
+}
+
+export interface CamadaRegistradaDto {
+  parto: PartoDto;
+  categoriaPropuestaDeLaMadre: string | null;
+  avisos: AvisoDeParto[];
+  repetido: boolean;
 }
