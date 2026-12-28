@@ -7,6 +7,7 @@
 
 import type { ReservaDeLecturaEnLinea } from './contabilidad.contratos.js';
 import type { ClaseDeDescuentoEnElEvento } from './planilla-descuentos.contratos.js';
+import type { DatosDelPagoDeIsrEnElEvento } from './planilla-retenciones.contratos.js';
 import type {
   DatosDeLaCondonacionAnuladaEnElEvento,
   DatosDeLaCondonacionEnElEvento,
@@ -121,7 +122,9 @@ interface DatosDeLaPlanillaEnElEvento {
   planillaId: string;
   numero: number;
   anio: number;
-  tipo: 'ordinaria' | 'complementaria' | 'finiquito' | 'vacaciones';
+  tipo: 'ordinaria' | 'complementaria' | 'finiquito' | 'vacaciones' | 'bono_14';
+  /** El inicio del período que paga la planilla de una prestación anual (`bono_14`); las demás no lo traen. */
+  periodoDePrestacion?: string;
   fechaDeDevengo: string;
   mesDeSeguridadSocial: string;
   lineas: LineaDeEventoDePlanilla[];
@@ -237,18 +240,6 @@ export interface DatosDelAjusteMinimoEnElEvento {
   /** El último día del mes declarado (devengo). */
   fecha: string;
   partes: { destino: 'administracion' | 'ventas' | 'produccion'; localidadId: string | null; montoCentavos: number }[];
-}
-
-/** El pago a la SAT del ISR retenido de un mes. */
-export interface DatosDelPagoDeIsrEnElEvento {
-  empresaId: string;
-  pagoId: string;
-  mes: string;
-  fecha: string;
-  movimientoId: string;
-  /** La cuenta de donde salió el pago (A1). */
-  cuentaBancariaId: string | null;
-  montoCentavos: number;
 }
 
 declare module '../eventos/bus-eventos.js' {

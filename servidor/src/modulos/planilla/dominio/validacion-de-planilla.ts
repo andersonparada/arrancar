@@ -1,4 +1,5 @@
-import { TIPOS_DE_PLANILLA_ACTIVOS, type DatosDePlanilla } from './datos-de-planilla.js';
+import { finDelPeriodoDeLaPrestacion } from './calculo/finiquito/fechas.js';
+import { esDePrestacionAnual, TIPOS_DE_PLANILLA_ACTIVOS, type DatosDePlanilla } from './datos-de-planilla.js';
 import { PlanillaInvalida } from './errores-de-planilla.js';
 import { esFechaIso } from './fecha-iso.js';
 import { diasDelPeriodo, primerDiaDelMes } from './periodos-de-planilla.js';
@@ -13,6 +14,31 @@ function validarDeVacaciones({ desde, hasta, fechaDePago, fechaDeDevengo }: Dato
   if (fechaDeDevengo !== fechaDePago) {
     throw new PlanillaInvalida('En una planilla de vacaciones la fecha de devengo es la de pago.');
   }
+}
+
+/**
+ * La especial de una prestación va con el período que paga y en un solo día (devengo = pago). El Bono 14 se paga con el
+ * período ya cerrado: antes es un anticipo que se anota a mano (PL-20).
+ */
+function validarDePrestacion(datos: DatosDePlanilla): void {
+  const periodo = periodoValidoDe(datos);
+  const { desde, hasta, fechaDePago, fechaDeDevengo } = datos;
+  if ([desde, hasta, fechaDeDevengo].some((fecha) => fecha !== fechaDePago)) {
+    throw new PlanillaInvalida('En una planilla de Bono 14 o aguinaldo todas las fechas son la de pago.');
+  }
+  if (fechaDePago <= finDelPeriodoDeLaPrestacion(periodo)) {
+    throw new PlanillaInvalida(
+      'El Bono 14 se paga con esta planilla desde el 1 de julio; antes, anote el anticipo a mano.',
+    );
+  }
+}
+
+/** El primer día del período: 1 de julio en el Bono 14 y 1 de diciembre en el aguinaldo. @throws PlanillaInvalida */
+function periodoValidoDe({ tipo, periodoDePrestacion: periodo }: DatosDePlanilla): string {
+  if (!periodo || !esFechaIso(periodo) || !periodo.endsWith(tipo === 'bono_14' ? '-07-01' : '-12-01')) {
+    throw new PlanillaInvalida('Indique el período que paga la planilla (1 de julio en el Bono 14).');
+  }
+  return periodo;
 }
 
 /** Revisa fechas reales, el largo del período, el mes de IGSS y la coherencia entre tipo y planilla que complementa. */
@@ -34,7 +60,14 @@ export function validarDatosDePlanilla(datos: DatosDePlanilla): void {
       'Solo una complementaria indica la planilla que completa, y toda complementaria la indica.',
     );
   }
+  validarSegunElTipo(datos);
+}
+
+/** Lo propio de las de vacaciones y de las de una prestación anual. */
+function validarSegunElTipo(datos: DatosDePlanilla): void {
   if (datos.tipo === 'vacaciones') validarDeVacaciones(datos);
+  if (esDePrestacionAnual(datos.tipo)) return validarDePrestacion(datos);
+  if (datos.periodoDePrestacion) throw new PlanillaInvalida('Esa planilla no paga un período de prestación.');
 }
 
 /** Lo que tiene una planilla recién creada: borrador, sin quien calcule, apruebe o anule, y con los totales en cero. */

@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { DatosDelPagoDeIsrEnElEvento } from '../../../../core/contratos/planilla.contratos.js';
+import type { DatosDelPagoDeIsrEnElEvento } from '../../../../core/contratos/planilla-retenciones.contratos.js';
 import type { PagoDeIsrRetenido } from '../../../dominio/declaraciones/datos-de-declaracion.js';
 import { IsrRetenidoPagado } from '../../../dominio/declaraciones/eventos-de-declaracion.js';
 import { IsrSinRetencion, IsrYaPagado, MesNoCerrado } from '../../../dominio/declaraciones/errores-de-declaracion.js';

@@ -14,6 +14,7 @@ import type { PoliticaDeAprobacion } from '../../dominio/aprobacion-de-planilla.
 import type { FiestaParaAsuetos } from '../../dominio/asuetos-por-fiesta-local.js';
 import type { ClaseDeTrabajo, DestinoDelCosto } from '../../dominio/datos-de-puesto.js';
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
+import type { TipoDePlanilla } from '../../dominio/datos-de-planilla.js';
 
 /**
  * Qué planilla se lee: su grupo, su período y si es una complementaria (solo toma lo que falta) o un finiquito (su rango
@@ -22,7 +23,13 @@ import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contex
 export interface PlanillaParaLeer {
   planillaId: string;
   grupoDePagoId: string;
-  tipo: 'ordinaria' | 'complementaria' | 'finiquito' | 'vacaciones';
+  tipo: TipoDePlanilla;
+  /** Solo en las de Bono 14 y aguinaldo: primer día del período que pagan. */
+  periodoDePrestacion?: string | null;
+  /** Solo en el resumen de una prestación con el período abierto: hasta qué día se cuenta. */
+  corte?: string;
+  /** Solo en ese resumen: hasta qué día se miran los cargos a la provisión, si pasa de la fecha de pago. */
+  provisionAl?: string;
   desde: string;
   hasta: string;
 }
@@ -149,6 +156,7 @@ export interface PoliticaDeAprobacionLeida extends PoliticaDeAprobacion {
   exigirMotivoSinIgss: boolean;
   /** Pedir un motivo cuando lo pagado de aguinaldo o Bono 14 pasa de lo que corresponde. */
   exigirMotivoPrestacionDeMas: boolean;
+  exigirMotivoDatosIncompletos: boolean;
   /** Cuántas semanas atrás se mira para saber si un fin de semana se trabaja. */
   semanasDeFinDeSemana: number;
   /** Aprobar o anular exige el período contable abierto. */

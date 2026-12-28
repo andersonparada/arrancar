@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
 import type {
   LineaDeEventoDePlanilla,
   NetoDeEventoDePlanilla,
@@ -30,6 +31,12 @@ export interface DependenciasDelEvento {
   politicasContables: PoliticasContables;
 }
 
+type TipoEnElEvento = EventosDominio['planilla.planilla_aprobada']['tipo'];
+
+/** El aguinaldo todavía no tiene planilla propia en Contabilidad (PL-20d). */
+const tipoEnElEvento = (tipo: PropiedadesDePlanilla['tipo']): TipoEnElEvento =>
+  tipo === 'aguinaldo' ? 'ordinaria' : tipo;
+
 /** Lo que aprobar y anular informan de la planilla: sus líneas agregadas y sus totales en centavos. */
 function datosComunes(planilla: Readonly<PropiedadesDePlanilla>) {
   const { id, empresaId, numero, anio, tipo, fechaDeDevengo, mesDeSeguridadSocial } = planilla;
@@ -38,7 +45,8 @@ function datosComunes(planilla: Readonly<PropiedadesDePlanilla>) {
     planillaId: id.valor,
     numero,
     anio,
-    tipo: tipo === 'complementaria' || tipo === 'finiquito' || tipo === 'vacaciones' ? tipo : ('ordinaria' as const),
+    tipo: tipoEnElEvento(tipo),
+    ...(planilla.periodoDePrestacion && { periodoDePrestacion: planilla.periodoDePrestacion }),
     fechaDeDevengo,
     mesDeSeguridadSocial,
     totales: {

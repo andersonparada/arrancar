@@ -4,10 +4,12 @@ import type { EntradaDeCalculo } from '../dominio/calculo/entrada.js';
 import type { RecalculoDeDependientes } from '../dominio/ajuste-de-linea.js';
 import { recalcularDependientes } from '../dominio/calculo/recalculo.js';
 import { EmbargoSinOrden, PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
+import { esDePrestacionAnual } from '../dominio/datos-de-planilla.js';
 import type { PropiedadesDePlanilla } from '../dominio/planilla.js';
 import { esNaturalezaDeEmbargo } from '../dominio/naturalezas.js';
 import { avisosDeLaFicha } from '../dominio/totales-de-planilla.js';
 import type { ArmadorDeEntradas, PlanillaParaArmar } from './armador-de-entradas.js';
+import type { CalculadorDePrestacionAnual } from './calculador-de-prestacion-anual.js';
 import type { CalculadorDeVacaciones } from './calculador-de-vacaciones.js';
 import type { GocesDelCalculo } from './goces-del-calculo.js';
 import { exigirGocesRebajables } from './goces-rebajables.js';
@@ -35,6 +37,8 @@ export interface DependenciasDelCalculador {
   politicas: PoliticasDeLaPlanilla;
   /** El cálculo de las planillas de finiquito (otro recorrido: personas que terminaron, no períodos del grupo). */
   finiquito: CalculadorDeFiniquito;
+  /** El de la planilla de Bono 14: lo que falta del período cerrado a cada persona del grupo. */
+  prestacionAnual: CalculadorDePrestacionAnual;
   /** El de las planillas de vacaciones: un recibo por goce. */
   vacaciones: CalculadorDeVacaciones;
   /** Los días de goce que la ordinaria y la complementaria no pagan. */
@@ -43,13 +47,14 @@ export interface DependenciasDelCalculador {
 
 /** La planilla como la lee el cálculo: su grupo, su período y su tipo. */
 export function planillaParaLeerDe(propiedades: Readonly<PropiedadesDePlanilla>): PlanillaParaLeer {
-  const { id, grupoDePagoId, tipo, desde, hasta } = propiedades;
+  const { id, grupoDePagoId, tipo, desde, hasta, periodoDePrestacion } = propiedades;
   return {
     planillaId: id.valor,
     grupoDePagoId,
-    tipo: tipo === 'complementaria' || tipo === 'finiquito' || tipo === 'vacaciones' ? tipo : 'ordinaria',
+    tipo,
     desde,
     hasta,
+    ...(periodoDePrestacion && { periodoDePrestacion }),
   };
 }
 
@@ -90,9 +95,8 @@ export class CalculadorDeLaPlanilla {
     const { grupos, personas } = this.dependencias;
     const paraLeer = planillaParaLeerDe(propiedades);
     await this.dependencias.conceptosDeLey.ejecutar(operador);
-    // El finiquito y las vacaciones no calculan por persona del grupo: tienen su calculador.
-    if (paraLeer.tipo === 'finiquito') return this.dependencias.finiquito.calcular(operador, paraLeer, vista);
-    if (paraLeer.tipo === 'vacaciones') return this.dependencias.vacaciones.calcular(operador, paraLeer, propiedades);
+    const especial = this.especial(operador, { paraLeer, propiedades, vista });
+    if (especial) return especial;
     const lista = await this.leerPersonas(paraLeer);
     if (lista.length !== (await personas.contarTodas(paraLeer))) throw new PlanillaFueraDeAlcance();
     if (lista.length === 0) throw new PlanillaSinRecibos();
@@ -107,6 +111,22 @@ export class CalculadorDeLaPlanilla {
     avisarVacacionesSinPagar(resultado, sinPagar);
     if (resultado.recibos.length === 0) throw new PlanillaSinRecibos();
     return resultado;
+  }
+
+  /** El finiquito, el Bono 14 y las vacaciones no calculan el tiempo del período: cada una tiene su calculador. */
+  private especial(
+    operador: Operador,
+    datos: {
+      paraLeer: PlanillaParaLeer;
+      propiedades: Readonly<PropiedadesDePlanilla>;
+      vista: { verEmbargos: boolean };
+    },
+  ): Promise<Calculados> | null {
+    const { paraLeer, propiedades, vista } = datos;
+    const { finiquito, prestacionAnual, vacaciones } = this.dependencias;
+    if (paraLeer.tipo === 'finiquito') return finiquito.calcular(operador, paraLeer, vista);
+    if (esDePrestacionAnual(paraLeer.tipo)) return prestacionAnual.calcular(operador, paraLeer);
+    return paraLeer.tipo === 'vacaciones' ? vacaciones.calcular(operador, paraLeer, propiedades) : null;
   }
 
   /**
@@ -127,6 +147,7 @@ export class CalculadorDeLaPlanilla {
       const delFiniquito = { ...recibo, calculadaEn: propiedades.calculadaEn };
       return this.dependencias.finiquito.recalculoDeCuotas(operador, paraLeer, delFiniquito);
     }
+    if (esDePrestacionAnual(paraLeer.tipo)) return this.dependencias.prestacionAnual.recalculoDe();
     if (paraLeer.tipo === 'vacaciones')
       return this.dependencias.vacaciones.recalculoDe(operador, { paraLeer, propiedades }, recibo);
     const lista = (await this.leerPersonas(paraLeer)).filter(

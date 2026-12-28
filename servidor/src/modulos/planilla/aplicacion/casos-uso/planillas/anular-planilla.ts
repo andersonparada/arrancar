@@ -53,7 +53,7 @@ export class AnularPlanilla {
       const antes = await consultas.obtener(datos.planillaId);
       const fecha = datos.solicitud.fecha ?? (await reloj.hoy(operador));
       if (!esFechaIso(fecha)) throw new PlanillaInvalida('La fecha de anulación debe ser AAAA-MM-DD.');
-      await exigirMesDeIgssAbierto(this.dependencias.aprobacion, planilla.instantanea().mesDeSeguridadSocial);
+      await exigirMesDeIgssAbierto(this.dependencias.aprobacion, planilla.instantanea());
       planilla.anular({ usuarioId: operador.usuarioId, en: new Date() }, { fecha, motivo });
       await exigirAlcanceCompleto(this.dependencias.aprobacion, datos.planillaId);
       await this.exigirPagosDeshechos(datos.planillaId, fecha);

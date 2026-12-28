@@ -4,6 +4,7 @@ import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import type { RevisionDeLaPlanillaDto } from '../../dto/revision-de-la-planilla.dto.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { planillaExistente } from './dependencias-de-planillas.js';
+import { datosIncompletosDe } from './revision-de-datos-incompletos.js';
 import { personasSinIgssDe } from './revision-sin-igss.js';
 
 export class VerRevisionDeLaPlanilla {
@@ -24,6 +25,8 @@ export class VerRevisionDeLaPlanilla {
         localidadesSinDepartamento: await aprobacion.localidadesSinDepartamento(planillaId),
         prestacionesDeMas: await this.prestacionesDeMas(operador, planilla, vista.verMontos),
         exigeMotivoPrestacionDeMas: politica.exigirMotivoPrestacionDeMas,
+        datosIncompletos: await datosIncompletosDe(this.dependencias, planilla),
+        exigeMotivoDatosIncompletos: politica.exigirMotivoDatosIncompletos,
       };
     });
   }

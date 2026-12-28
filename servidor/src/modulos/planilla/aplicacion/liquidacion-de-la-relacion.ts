@@ -99,7 +99,10 @@ const trabajadorDe = (relacion: RelacionPorLiquidar): PersonaParaCalcular['traba
 });
 
 /** La persona del recibo: lo que `CalcularPlanilla` guarda del cálculo (relación, condición, destino y novedades tomadas). */
-function personaDe(relacion: RelacionPorLiquidar, novedades: readonly NovedadDeFiniquito[]): PersonaParaCalcular {
+export function personaDe(
+  relacion: RelacionPorLiquidar,
+  novedades: readonly NovedadDeFiniquito[],
+): PersonaParaCalcular {
   return {
     trabajadorId: relacion.trabajadorId,
     relacionId: relacion.relacionId,

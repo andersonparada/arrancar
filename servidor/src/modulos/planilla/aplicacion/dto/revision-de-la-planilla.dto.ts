@@ -1,4 +1,5 @@
 import type { DiasSinAnotar } from '../../dominio/dias-de-cuadrilla/dias-sin-anotar.tipos.js';
+import type { PersonaConDatosIncompletos } from '../casos-uso/planillas/revision-de-datos-incompletos.js';
 import type { PrestacionDeMas } from '../prestaciones-de-mas.js';
 import type { LocalidadSinDepartamento, PersonaSinIgss } from '../puertos/puertos-de-recibos.js';
 
@@ -23,6 +24,9 @@ export interface RevisionDeLaPlanillaDto {
     pagado?: string;
   })[];
   exigeMotivoPrestacionDeMas: boolean;
+  /** Quienes están calculados con los datos disponibles y qué les falta (solo en la de una prestación anual). */
+  datosIncompletos: PersonaConDatosIncompletos[];
+  exigeMotivoDatosIncompletos: boolean;
   /** Impiden aprobar. */
   localidadesSinDepartamento: LocalidadSinDepartamento[];
 }

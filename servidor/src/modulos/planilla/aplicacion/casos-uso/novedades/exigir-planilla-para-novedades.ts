@@ -13,7 +13,7 @@ export class ExigirPlanillaParaNovedades {
   ejecutar(operador: Operador, planillaId: string): Promise<void> {
     const { unidadDeTrabajo, planillas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      (await planillaExistente(planillas, planillaId)).exigirBorrador();
+      (await planillaExistente(planillas, planillaId)).exigirBorradorParaNovedades();
     });
   }
 }

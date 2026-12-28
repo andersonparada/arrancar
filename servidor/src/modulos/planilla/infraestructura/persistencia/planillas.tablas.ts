@@ -68,6 +68,8 @@ export const planillas = esquemaPlanilla.table(
     totalAportes: dinero(),
     totalProvisiones: dinero(),
     localidadId: uuid(),
+    /** Solo en las de Bono 14 y aguinaldo: primer día del período que pagan (PL-20). */
+    periodoDePrestacion: date({ mode: 'string' }),
     /**
      * Solo en un finiquito: la huella de cada embargo que el cálculo consideró (`planilla.anotar_embargos_considerados`).
      * Al pagar se compara con la de hoy. La entidad y el DTO no la llevan.

@@ -19,6 +19,8 @@ import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
 import { CalculadorDeFiniquito } from '../aplicacion/calculador-de-finiquito.js';
+import { CalculadorDePrestacionAnual } from '../aplicacion/calculador-de-prestacion-anual.js';
+import { calculoDeLasPersonas, rutasDeLasPrestacionesAnuales } from './prestacion-anual.js';
 import { CalculadorDeLaPlanilla } from '../aplicacion/calculador-de-planilla.js';
 import { AjustarLinea } from '../aplicacion/casos-uso/planillas/ajustar-linea.js';
 import { AnularPlanilla } from '../aplicacion/casos-uso/planillas/anular-planilla.js';
@@ -85,8 +87,30 @@ export function rutasDeLasPlanillas(): FastifyPluginAsyncZod {
     await app.register(rutasDeNovedadesEnExcelComponidas(planillas));
     await app.register(rutasDeAvisosDelPago());
     await app.register(rutasDelGoceDeVacaciones());
+    await app.register(rutasDeLasPrestacionesAnuales(dependencias));
   };
 }
+
+/** Lo que mide los descuentos programados fuera de la ordinaria. */
+const armadorDeDescuentosDelFiniquito = () =>
+  new ArmadorDeDescuentosDelFiniquito({
+    descuentos: new LectorDeDescuentosDeCalculoDrizzle(),
+    cifras: lectorDeCifras,
+    localidades: new DepartamentosDeLocalidadesDrizzle(),
+    autorizaciones: new SinAutorizacionDeAnticipos(),
+    ventanas: new LectorDeOrdinarioDeLaVentanaDrizzle(),
+  });
+
+/** La planilla de Bono 14: lo que falta del período cerrado, con los embargos que lo alcanzan. */
+const calculadorDePrestacionAnual = (conceptos: LectorDeConceptosDeCalculoDrizzle) =>
+  new CalculadorDePrestacionAnual({
+    calculo: calculoDeLasPersonas(conceptos),
+    cifras: lectorDeCifras,
+    datosPatronales: new RepositorioDeDatosPatronalesDrizzle(),
+    descuentos: armadorDeDescuentosDelFiniquito(),
+    politicasDeDescuentos: new PoliticasDeDescuentosDelFiniquitoEnConfiguracion(),
+    reloj: dependenciasCompartidas().reloj,
+  });
 
 /** El cálculo de finiquito: lee a quienes terminaron, su historial y las reglas de la empresa. */
 const calculadorDeFiniquito = (conceptos: LectorDeConceptosDeCalculoDrizzle) =>
@@ -98,13 +122,7 @@ const calculadorDeFiniquito = (conceptos: LectorDeConceptosDeCalculoDrizzle) =>
     localidades: new DepartamentosDeLocalidadesDrizzle(),
     politicas: new PoliticasDeFiniquitoEnConfiguracion(),
     datosPatronales: new RepositorioDeDatosPatronalesDrizzle(),
-    descuentos: new ArmadorDeDescuentosDelFiniquito({
-      descuentos: new LectorDeDescuentosDeCalculoDrizzle(),
-      cifras: lectorDeCifras,
-      localidades: new DepartamentosDeLocalidadesDrizzle(),
-      autorizaciones: new SinAutorizacionDeAnticipos(),
-      ventanas: new LectorDeOrdinarioDeLaVentanaDrizzle(),
-    }),
+    descuentos: armadorDeDescuentosDelFiniquito(),
     politicasDeDescuentos: new PoliticasDeDescuentosDelFiniquitoEnConfiguracion(),
     reloj: dependenciasCompartidas().reloj,
   });
@@ -120,7 +138,14 @@ function calculadorDeLaPlanilla(
   const personas = new LectorDePersonasDeCalculoDrizzle();
   const conceptosDeLey = new SembrarConceptosDeLey(new RepositorioConceptosDrizzle());
   const comun = { grupos, conceptos, personas, armador, politicas };
-  return new CalculadorDeLaPlanilla({ ...comun, finiquito, conceptosDeLey, ...calculoDeGoces(comun) });
+  const prestacionAnual = calculadorDePrestacionAnual(conceptos);
+  return new CalculadorDeLaPlanilla({
+    ...comun,
+    finiquito,
+    prestacionAnual,
+    conceptosDeLey,
+    ...calculoDeGoces(comun),
+  });
 }
 
 /** El cálculo de cada recibo, el reparto de sus líneas entre tarjetas y persona, y lo que de él va a Cultivos. */

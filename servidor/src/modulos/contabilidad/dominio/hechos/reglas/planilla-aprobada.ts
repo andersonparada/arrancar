@@ -3,9 +3,17 @@ import '../../../../core/contratos/planilla.contratos.js';
 import type { EventosDominio } from '../../../../core/eventos/bus-eventos.js';
 import { datosDelEvento, type EventoParaRegla, type PlanDeHecho, type ReglaDeHecho } from '../plan-de-hecho.js';
 import { glosaDe } from './glosas.js';
+import { nombreEnGlosa } from './nombres-en-glosas.js';
 import { lineasDeLiberacion, lineasDeNetos, lineasDeUnaLinea } from './planilla-lineas.js';
 
 export const RECURSO_DE_PLANILLAS = 'planilla.planillas';
+
+/** «Bono 14, julio 2026 a junio 2027» para la de una prestación anual; las demás, su tipo. */
+function queSePaga({ tipo, periodoDePrestacion }: EventosDominio['planilla.planilla_aprobada']): string {
+  if (!periodoDePrestacion) return tipo;
+  const anio = Number(periodoDePrestacion.slice(0, 4));
+  return `${nombreEnGlosa(tipo)}, julio ${anio} a junio ${anio + 1}`;
+}
 
 /**
  * Una planilla aprobada devenga el costo y las deudas (`docs/modulos/diseno-planilla.md` §9.3): gasto o costo por destino,
@@ -28,7 +36,7 @@ export class ReglaDePlanillaAprobada implements ReglaDeHecho {
       tipo: 'partida',
       partida: {
         fechaDelHecho: datos.fechaDeDevengo,
-        glosa: glosaDe(`Planilla ${numeroConAnio(datos.numero, datos.anio)} (${datos.tipo})`),
+        glosa: glosaDe(`Planilla ${numeroConAnio(datos.numero, datos.anio)} (${queSePaga(datos)})`),
         origen: { modulo: RECURSO_DE_PLANILLAS, documentoId: datos.planillaId },
         lineas,
       },

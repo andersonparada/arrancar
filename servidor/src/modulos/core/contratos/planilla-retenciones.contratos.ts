@@ -46,6 +46,18 @@ export interface DatosDeLaReasignacionEnElEvento {
   destino: LadoDeLaReasignacion;
 }
 
+/** El pago a la SAT del ISR retenido de un mes. */
+export interface DatosDelPagoDeIsrEnElEvento {
+  empresaId: string;
+  pagoId: string;
+  mes: string;
+  fecha: string;
+  movimientoId: string;
+  /** La cuenta de donde salió el pago (A1). */
+  cuentaBancariaId: string | null;
+  montoCentavos: number;
+}
+
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
     /** Se pagó a un tercero lo retenido. */
