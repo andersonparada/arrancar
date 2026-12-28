@@ -59,6 +59,12 @@ describe('precios escritos al vender', () => {
     expect(porVendedor?.filas).toEqual([{ vendedor: 'Ana', rebajas: '0.00', alzas: '10.00' }]);
   });
 
+  it('la cantidad se lee sin ceros de sobra', () => {
+    const lineas = [rebaja, linea({ diferenciaCentavos: 100 }, { cantidad: '2.5000' })];
+    const [detalle] = preciosEscritos(lineas, true).secciones;
+    expect(detalle?.filas.map((fila) => fila.cantidad)).toEqual(['2', '2.5']);
+  });
+
   it('la cantidad no es dinero', () => {
     const [detalle] = preciosEscritos([rebaja], true).secciones;
     expect(detalle?.columnas.find((c) => c.clave === 'cantidad')?.tipo).toBe('texto');

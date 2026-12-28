@@ -7,7 +7,13 @@ import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { LineaDelCarrito } from '../composables/edicion-de-venta';
 import type { DetalleDeLinea } from '../composables/lotes-en-pantalla';
-import { admiteOtroPrecio, avisoDeRebaja, textoDelPrecio } from '../composables/precio-escrito';
+import {
+  admiteOtroPrecio,
+  avisoDeRebaja,
+  porUnidad,
+  seleccionarTodo,
+  textoDelPrecio,
+} from '../composables/precio-escrito';
 
 /**
  * El precio de una línea: a quien puede escribirlo le sale propuesto el normal, para escribir encima; a los demás, y en
@@ -20,7 +26,7 @@ const sesion = usarSesion();
 const editable = computed(
   () => sesion.puede('cuentas-por-cobrar.ventas.escribir-precio') && admiteOtroPrecio(props.linea),
 );
-const porUnidad = computed(() => `por ${props.detalle?.unidad ?? 'unidad'}`);
+const unidad = computed(() => porUnidad(props.detalle?.unidad));
 const aviso = computed(() => avisoDeRebaja(props.linea, sesion.puede('cuentas-por-cobrar.ventas.descontar')));
 </script>
 
@@ -30,12 +36,13 @@ const aviso = computed(() => avisoDeRebaja(props.linea, sesion.puede('cuentas-po
       <span>Precio Q</span>
       <CasillaDeNumero
         :valor="textoDelPrecio(linea)"
-        :etiqueta="`Precio de ${linea.nombre} ${porUnidad}`"
+        :etiqueta="`Precio de ${linea.nombre} ${unidad}`"
         :revisar="errorDeMonto"
         class="h-11 w-28 rounded-lg border-0 bg-white text-center text-base tabular-nums ring-1 ring-tierra-200 focus:ring-2 focus:ring-campo-500 dark:bg-tierra-800 dark:ring-tierra-700"
+        @focus="seleccionarTodo"
         @cambiar="$emit('precio', $event)"
       />
-      <span>{{ porUnidad }}{{ detalle?.conIva ? ', con IVA incluido' : '' }}</span>
+      <span>{{ unidad }}{{ detalle?.conIva ? ', con IVA incluido' : '' }}</span>
     </label>
     <p v-if="aviso" role="status" class="text-sm text-amber-800 dark:text-amber-300">{{ aviso }}</p>
   </div>

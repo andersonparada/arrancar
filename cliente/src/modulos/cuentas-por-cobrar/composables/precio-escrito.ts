@@ -42,7 +42,16 @@ export const precioPorRevisar = (linea: PrecioDeLaLinea): boolean =>
 export const textoDelPrecio = ({ precioEscrito, precioEnCentavos }: PrecioDeLaLinea): string =>
   precioEscrito ?? centavosATexto(precioEnCentavos);
 
-/** «Q20.00 menos que el precio normal: lo autoriza un encargado»; `null` si no se baja. */
+/** «por quintal», «por qq»; la «u» sola no se entiende, y sin existencias no hay unidad: «por unidad». */
+export const porUnidad = (unidad: string | undefined): string => `por ${!unidad || unidad === 'u' ? 'unidad' : unidad}`;
+
+/** Al tocar una casilla con su valor puesto, lo que se escribe lo reemplaza en vez de pegarse a él. */
+export const seleccionarTodo = (evento: Event): void => (evento.target as HTMLInputElement).select();
+
+/**
+ * «Q20.00 menos que el precio normal»; `null` si no se baja. Sin permiso para descontar la pantalla no conoce el tope
+ * de la empresa: dentro de él se vende sin autorización, así que solo lo advierte.
+ */
 export function avisoDeRebaja(linea: PrecioDeLaLinea, puedeDescontar: boolean): string | null {
   const escrito = precioDistinto(linea);
   if (escrito === null) return null;
@@ -51,5 +60,5 @@ export function avisoDeRebaja(linea: PrecioDeLaLinea, puedeDescontar: boolean): 
   }
   if (escrito >= linea.precioEnCentavos) return null;
   const menos = `${formatearMonto(centavosATexto(linea.precioEnCentavos - escrito))} menos que el precio normal`;
-  return puedeDescontar ? menos : `${menos}: lo autoriza un encargado`;
+  return puedeDescontar ? menos : `${menos}: si pasa del tope, lo autoriza un encargado`;
 }
