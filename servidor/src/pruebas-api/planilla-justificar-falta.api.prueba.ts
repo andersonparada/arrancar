@@ -194,8 +194,8 @@ describe('según el estado real de la planilla que tomó la falta', () => {
     const ausencia = { trabajadorId, clase: 'ausencia' };
     const permiso = { ...ausencia, fecha: '2026-03-06', motivoDeAusencia: 'permiso_con_goce', cantidad: '1' };
     const falta = { ...ausencia, fecha: '2026-03-05', motivoDeAusencia: 'injustificada', cantidad: '3' };
-    await crear(RUTA_DE_NOVEDADES, { novedades: [permiso] });
-    const [creada] = await crear(RUTA_DE_NOVEDADES, { novedades: [falta] });
+    await crear(`${RUTA_DE_NOVEDADES}/campo`, { novedades: [permiso] });
+    const [creada] = await crear(`${RUTA_DE_NOVEDADES}/campo`, { novedades: [falta] });
 
     expect((await justificar(creada.id)).cuerpo.error?.codigo).toBe('falta_ya_justificada');
     expect(await ausenciasDe(trabajadorId)).toHaveLength(2);
