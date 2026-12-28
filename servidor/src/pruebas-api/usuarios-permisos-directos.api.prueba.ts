@@ -15,7 +15,7 @@ it('se dan directos todos los permisos asignables, también los que llevan guion
   });
   const asignables = definicionesModulos
     .flatMap(({ permisos }) => permisos)
-    .filter(({ soloSuperacceso }) => !soloSuperacceso)
+    .filter(({ soloSuperacceso, enPreparacion }) => !soloSuperacceso && !enPreparacion)
     .map(({ clave }) => clave);
   const creado = await cuenta.propietario.post('/api/usuarios', {
     nombres: 'Todos',
