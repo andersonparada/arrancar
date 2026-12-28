@@ -378,14 +378,14 @@ _Instalado en el código (2026-12-25): servidor y pantallas. Falta verlo en la a
 
 | Tarea | Quién |
 |---|---|
-| Cambiar el precio de un producto | Dueño, antes de la venta |
-| Vender por debajo del precio | Oficina pone el descuento y el dueño lo autoriza en esa misma venta |
+| Cambiar el precio normal de un producto | Dueño, en Productos; conviene tenerlo cerca del mercado |
+| Vender por debajo del precio | Oficina pone el descuento y el dueño lo autoriza en esa misma venta (quien tenga «escribir precio» escribe el precio y la rebaja pide la misma autorización) |
 | Anular un corte, y anotar el presupuesto o la producción esperada | Dueño, antes de vender esa cosecha |
 | Corregir, anular o perdonar un anticipo; anotar lo que el trabajador devuelve | Dueño |
 | Revisar «Registrado y pagado por la misma persona» | Dueño, cada mes |
 | Bajar reportes de planilla a Excel | Dueño o contador |
 
-Si el papá dice que Oficina cierra el trato con el comprador, se le suma `cuentas-por-cobrar.productos.editar`; el cambio de precio queda en la auditoría.
+Si el papá dice que Oficina cierra el trato con el comprador, se le suma `cuentas-por-cobrar.ventas.escribir-precio` y **no** `productos.editar` (M3, 2026-12-27): escribe el precio al vender y bajarlo sigue pidiendo al dueño.
 
 ### Guía y hoja de alta
 
@@ -624,7 +624,7 @@ Hecho, servidor y pantallas. Migración de datos de core `0052`; sin columnas, r
 **Ventas sin factura (M3)**
 
 - El crédito pide cinco cosas: Cartera encendida, Crédito encendido, permiso `cuentas-por-cobrar.ventas.credito`, elegir un cliente que no sea «Cliente de mostrador» y **la casilla «Admite crédito» en la forma de venta**. En el QA las dos funciones ya venían encendidas en una empresa nueva; lo que falta es la casilla, que nace apagada. Una empresa nueva tampoco tiene formas de venta: hay que crear una y marcarla.
-- El precio cambia en cada venta: **el dueño** actualiza el precio del producto antes de vender, sobre todo si sube. Para bajarlo sirve el descuento, que él autoriza.
+- El precio cambia en cada venta: quien tiene «escribir precio» (el dueño) lo escribe en la misma venta; por debajo del precio del producto pide la autorización de siempre. Conviene mantener el precio del producto cerca del mercado.
 - No nombrar «Sin factura» a la forma de venta; por ejemplo, «Venta de campo».
 
 **El primer cierre (orden)**
@@ -651,13 +651,13 @@ Hecho, servidor y pantallas. Migración de datos de core `0052`; sin columnas, r
 
 **Primeros después del arranque**
 
-1. **Precio de la venta escrito al vender (M3).** Sube a «antes» si el papá dice que el precio cambia en casi cada venta.
+1. **Precio de la venta escrito al vender (M3). HECHO (2026-12-27, PRECIO-VENTA).** Ver `diseno-ventas-y-caja.md`, «PRECIO-VENTA».
 2. **Roles (H1):** copiar un rol, buscar y «marcar todo ver y exportar».
 3. **Mensajes que mandan al lugar equivocado:** H2, `usar-conceptos-de-captura.ts` esconde el fallo de permiso y la pantalla pide crear un concepto que ya existe; H3 y M5, «Todavía no hay cuadrillas» y bodega vacía cuando falta la asignación; M6, «no tiene superficie útil medida» debe decir «en esa fecha», y el selector no debe ofrecer clases que el cultivo no admite; M2, el rechazo del anticipo habla como si fuera una salida.
 4. **M8:** no es cifra mala. El encabezado es lo gastado y la lista resta lo que pasó a bodega. Falta rotularlo: «Gastado», «Pasó a bodega» y «Queda en la siembra».
 5. **Desborde de 8 px en «El día de la cuadrilla» a 360.** Revisarlo en el Android real; sube solo si tapa un botón o un dato.
 
-**Del QA del 2026-12-25, se anota sin programar:** decir cuántos permisos se agregaron al marcar en bloque y permitir deshacerlo. «Precio de la venta escrito al vender» sigue igual: sube a «antes» si el papá dice que el precio cambia en casi cada venta.
+**Del QA del 2026-12-25, se anota sin programar:** decir cuántos permisos se agregaron al marcar en bloque y permitir deshacerlo. «Precio de la venta escrito al vender» ya está hecho (PRECIO-VENTA, 2026-12-27).
 
 **Sin fecha:** H5, imprimir una contraseña de pago con permiso de ver (no mueve dinero y es intencional); M4, mencionar estas configuraciones en la «Guía de alta» de la pantalla; bajos 2 a 8 del recorrido.
 

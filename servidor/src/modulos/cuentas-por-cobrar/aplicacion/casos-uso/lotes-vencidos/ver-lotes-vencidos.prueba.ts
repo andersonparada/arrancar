@@ -18,6 +18,7 @@ describe('VerLotesVencidos', () => {
     const ver = new VerLotesVencidos({
       guardia: guardiaDePrueba(),
       preparador: { calcular: async () => vencidos } as unknown as PreparadorDeVencidos,
+      permisosDeUsuario: { enCuenta: async () => ({ roles: [], directos: [] }) },
       autorizantes: { hayQuienAutorice: async () => true },
       solicitantes: {
         delUsuario: async (usuarioId) => {

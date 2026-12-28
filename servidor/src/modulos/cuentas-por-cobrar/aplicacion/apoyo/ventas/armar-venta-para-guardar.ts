@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { LineaCalculada } from '../../../dominio/calculo-de-lineas.js';
 import type { NumeroAsignado } from '../../../../core/compartido/aplicacion/correlativos.js';
 import { numeroImpreso } from '../../../dominio/numero-impreso.js';
@@ -40,6 +40,16 @@ export type NumeroYClase = Pick<
   | 'numeroImpreso'
 >;
 
+/** Quién dejó bajar el precio de una línea: como con el descuento. Un producto sin precio siempre pide autorización. */
+function rebajaAutorizadaPor(linea: PrecioDeLaLinea, { entrada, preparada }: DatosDeLaVenta): string | null {
+  const { precioDeReferencia: referencia, precioUnitario } = linea;
+  if (referencia === null) return null;
+  const sinPrecio = aCentavos(referencia) === 0;
+  if (!sinPrecio && aCentavos(precioUnitario) >= aCentavos(referencia)) return null;
+  const autorizado = preparada.descuentoAutorizado;
+  return linea.rebajaSobreElTope && autorizado ? autorizado.usuarioId : entrada.operador.usuarioId;
+}
+
 /** Quién dio el descuento de una línea: el autorizado si pasa del tope sin permiso; si no, quien vende. */
 function descuentoDadoPor(
   linea: Omit<LineaCalculada, 'lotes' | 'lotePorRegistrar'>,
@@ -50,9 +60,12 @@ function descuentoDadoPor(
   return linea.descuentoSobreElTope && autorizado ? autorizado.usuarioId : entrada.operador.usuarioId;
 }
 
+type PrecioDeLaLinea = Pick<LineaCalculada, 'precioDeReferencia' | 'precioUnitario' | 'rebajaSobreElTope'>;
+
 function lineasParaGuardar(datos: DatosDeLaVenta, ids: ReadonlyMap<number, string>): LineaParaGuardar[] {
   return datos.preparada.calculo.lineas.map(({ lotes: _lotes, lotePorRegistrar: _porRegistrar, ...linea }) => ({
     ...linea,
+    rebajaAutorizadaPor: rebajaAutorizadaPor(linea, datos),
     documentoDeInventarioId: datos.descarga.lineas.get(linea.orden)?.documentoId ?? null,
     estadoDeDescarga: datos.descarga.lineas.get(linea.orden)?.estado ?? 'no_aplica',
     costoAlRegistrar: datos.descarga.lineas.get(linea.orden)?.costo ?? null,

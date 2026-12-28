@@ -29,7 +29,7 @@ export const esquemaDePago = z.object({
   bancoDelCheque: textoOpcional(60),
 });
 
-/** La forma de una venta: nunca lleva precios, el servidor los pone (S-09). Las reglas las revisa el dominio. */
+/** La forma de una venta: los precios los pone el servidor, salvo el que escribe quien puede (S-09). Las reglas las revisa el dominio. */
 export const esquemaRegistrarVenta = z.object({
   cajaId: idObligatorio(),
   formaId: idObligatorio(),

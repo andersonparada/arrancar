@@ -363,6 +363,8 @@ con la receta sin que Ventas dependa de Producción.
 - **Precio**: uno por producto, **con IVA incluido** si aplica; se copia a la línea. Una sola lista en v1 **[decisión del
   arquitecto]**: precios distintos por forma serían un incentivo a mover ventas hacia control. **El servidor calcula todos los
   precios (S-09):** el cliente manda producto, cantidad y el descuento pedido, nunca un precio.
+  **Excepción (2026-12-27):** quien tiene `ventas.escribir-precio` escribe el precio de la línea en una venta sin factura (ver
+  «PRECIO-VENTA»).
 - **Combo (CV-15):** tiene su propio precio. **Solo la línea padre suma** a la venta; los componentes reparten ese total en
   proporción a su precio individual, en centavos, y **el residuo va al componente de mayor valor**. Check: la suma de los componentes =
   total del padre (dominio y prueba). Si el total no alcanza para un centavo por componente, se rechaza (`combo_sin_reparto`).
@@ -437,7 +439,7 @@ tenga su sesión abierta.
 - **Autorización puntual:** el encargado escribe su usuario y contraseña en el momento. El servidor verifica con el cifrador de
   `core/identidad` (A-13), comprueba que tenga el permiso y la caja, y guarda una fila en `autorizaciones_de_caja` (§9.0): **un solo uso**,
   ligada a acción, operación y monto, y vence en 2 minutos. Límite de intentos por usuario y caja; **no abre sesión**.
-- **Exige segunda persona:** anular (VJ-P12), retirar (VJ-P13), gasto sobre el tope, descuento sobre el tope, exceder límite de crédito
+- **Exige segunda persona:** anular (VJ-P12), retirar (VJ-P13), gasto sobre el tope, descuento o rebaja de precio sobre el tope, exceder límite de crédito
   (VJ-P7), devolver por otro medio.
 - **Negocio de una sola persona:** si no existe otro usuario activo con el permiso y acceso a la caja, se permite y queda
   **`autoaprobada`**, visible en el reporte de Descuentos y anulaciones.
@@ -1984,6 +1986,7 @@ Se conservan las claves. Los pasos `LV-*`, `VC-0*` y `VC-10/11` siguen en la tab
 | VCJ-16 | (Después) Destino en Libro de compras para gastos de caja. **El valor del destino será `cuentas-por-cobrar`** | backend + frontend | VCJ-5 | — | — |
 | VCJ-17 | (Después) Forma con `certificador` | backend + frontend | Módulo FEL | — | VC-P4 |
 | CXC-9 | (Después) Estimación de incobrables; **de la revisión de CXC-8:** exigir el archivo del castigo, por empresa, apagado por omisión | backend + frontend | CXC-8 | — | — |
+| PRECIO-VENTA | **Hecho (2026-12-27):** escribir el precio al vender sin factura (M3); decisiones y pendientes en «PRECIO-VENTA: precio escrito al vender» | backend + frontend | VCJ-4 | — | — |
 | VC-QA | Punta a punta del Libro y la cartera, **también con la cartera apagada**. **De CXC-1s:** apagar y encender la cartera con pagos en medio | pruebas-qa | LV-*, CXC-1 a CXC-8 | — | — |
 | VCJ-QA | Punta a punta (depende además de VCJ-8a, VCJ-8b y CXC-3b-R): **empresa de servicios sin Inventarios ni caja** que factura y cobra; negocio sin NIT que fía; empresa inscrita con dos formas; apagar y encender cada función | pruebas-qa | VCJ-9, VYC-Fc | — | — |
 
@@ -10663,3 +10666,55 @@ Lo que dejó la revisión de VCJ-14 (`planes-2026-12-26/restos/VCJ-14.md`). Sin 
 - Guardar los controles con «Plazo para devolver» otra vez en blanco, después de haber tenido un número, responde 500
   (visto al probar; es de los controles de VCJ-14 y no se tocó).
 - Probar las pantallas en el navegador.
+
+## PRECIO-VENTA: precio escrito al vender (2026-12-27)
+
+Lo esencial de la **respuesta del representante del usuario (2026-12-27)**, con las revisiones de `seguridad` y
+`contador-guatemala`. Si se contradicen, mandan en ese orden. El dueño puede cambiarlo.
+
+### Reglas
+
+1. **Dónde:** toda venta sin factura (mostrador, venta directa y pedido). «Venta con factura» no cambia. Sin combos ni
+   precio de menú del día.
+2. **Quién:** permiso `cuentas-por-cobrar.ventas.escribir-precio`. Ninguna migración lo reparte; el acceso total lo recibe
+   solo. Oficina no lo trae. `ventas.descontar` solo no alcanza.
+3. **Sin el permiso**, un precio distinto del normal se rechaza con 403; nunca se ignora. Igual al normal: línea normal.
+4. **Por encima del precio del producto:** libre con el permiso, sin autorización ni motivo.
+5. **Por debajo: igual que un descuento.** Mismos topes (`descuentos.tope_sin_permiso`, `tope_maximo`), permiso
+   `ventas.descontar` o autorización de un encargado en esa venta, ligada a la suma de rebajas y descuentos.
+6. **Sin atajos:** la rebaja se mide por línea, en centavos, contra el precio que el servidor lee al guardar (lo que sube una
+   línea no compensa lo que baja otra); una línea lleva precio escrito **o** descuento; el precio entra al hash del
+   contenido solo si viene escrito; no se reutiliza `precioEscrito` de la venta con factura, que apaga los topes.
+7. **Producto con precio cero:** se vende con precio escrito; como no hay con qué comparar, pide `ventas.descontar` o
+   autorización por el total de la línea y no se le aplica el tope máximo.
+8. **IVA:** el precio escrito es el total que paga el comprador; nunca se suma IVA encima. El rótulo «con IVA incluido»
+   sale solo en régimen general con producto gravado.
+9. **Qué queda:** `lineas_de_venta.precio_de_referencia` (el normal ese día; nulo si no se escribió precio) y
+   `rebaja_autorizada_por`; el precio cobrado va en `precio_unitario`, así anular, devolver, cartera, Cultivos y
+   Contabilidad no cambian, y la rebaja no viaja como descuento. No se edita: se anula y se repite. Un pedido no se
+   recalcula al entregar. No se cambia el precio del producto ni se pide motivo.
+10. **Auditoría:** una entrada `ajustar` por venta, también si sube, con producto, cantidad, precio normal, escrito,
+    diferencia, quién autorizó y si fue autoaprobada.
+11. **Reporte** «Descuentos y anulaciones»: «Precios escritos al vender» (detalle y rebajas y alzas por vendedor); sin
+    `reportes-de-ventas.ver-control` no se listan las ventas de control. El comprobante solo muestra el precio cobrado.
+12. **Configuración:** ninguna variable nueva.
+
+### Decisiones al programar
+
+- Para quien tiene permiso, el combo, el menú del día o el descuento junto a un precio distinto responden `venta_invalida`.
+- Con `tope_sin_permiso` mayor que cero, una rebaja dentro del tope queda a nombre de quien vende (como el descuento).
+- La ruta de lotes vencidos y su autorización aceptan `precioAlVender` con la misma regla del permiso; el total que se
+  autoriza es el del precio escrito.
+- La base exige además que la línea con referencia no sea combo, componente ni de menú. No comprueba el permiso ni que la
+  referencia sea la real: eso lo hace el servidor.
+- «Venta con factura» omite el campo: si llega, no se mira.
+- En la pantalla, el precio viene propuesto en la línea de la venta y se escribe encima; la unidad («Q por quintal») sale de
+  las existencias de Inventarios y, sin ellas, «cada uno».
+
+### Pendientes
+
+- No existe todavía el paso de una venta sin factura a factura (regularización): quien factura después anula y registra
+  «Venta con factura» con el mismo total.
+- No se copia la unidad de medida a la línea (sugerencia del contador).
+- Si el papá dice que Oficina cierra el trato, se le da `ventas.escribir-precio` y **no** `productos.editar`.
+

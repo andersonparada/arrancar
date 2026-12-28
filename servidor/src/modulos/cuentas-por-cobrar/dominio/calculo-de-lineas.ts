@@ -1,23 +1,15 @@
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
-import {
-  DescuentoSobreElMaximo,
-  LineaSinPrecio,
-  ProductoNoVendible,
-  ProductoPorVincular,
-  VentaInvalida,
-} from './errores-de-ventas.js';
+import { LineaSinPrecio, ProductoNoVendible, ProductoPorVincular, VentaInvalida } from './errores-de-ventas.js';
 import { RequiereInventarios, RequiereProduccion } from './errores-de-descarga.js';
 import {
   cantidadComoTexto,
   cantidadEnDiezmilesimas,
   importeBruto,
-  montoEnCentavos,
   multiplicarCantidades,
-  pasaDelPorcentaje,
-  porcentajeDe,
-  porcentajeEnCentesimas,
 } from './importes-de-venta.js';
 import { conElPrecioDelMenu, conElPrecioEscrito, type MenusDelDia } from './precio-del-menu.js';
+import { conElPrecioAlVender, rebajaDeLinea } from './precio-al-vender.js';
+import { descuentoDeLinea, sumas } from './totales-de-lineas.js';
 import { lotesDeLasFilas, type LotesDeFila, type LotesPedidos } from './lotes-de-linea.js';
 import { repartirCombo } from './reparto-de-combo.js';
 import type { ClaseFiscalDeProducto, DescargaDeProducto, TipoDeProducto } from './producto.js';
@@ -52,6 +44,8 @@ export interface LineaPedida extends LotesPedidos {
   menuId?: string | null;
   /** Solo en la venta con factura hecha en otro sistema: el precio que ella dice. Sin `precioEscrito` no se mira. */
   precioUnitario?: string | null;
+  /** El precio escrito al vender sin factura; pide su permiso si no es el normal. */
+  precioAlVender?: string | null;
 }
 
 /** Los topes de descuento de la empresa, en centésimas de punto porcentual (10 % = 1000). */
@@ -77,6 +71,11 @@ export interface LineaCalculada extends LotesDeFila {
   total: string;
   /** El descuento pasa del tope que se da sin permiso. */
   descuentoSobreElTope: boolean;
+  /** El precio normal ese día; nulo si no se escribió otro. */
+  precioDeReferencia: string | null;
+  /** Lo que se dejó de cobrar por el precio escrito, y si pasa del tope sin permiso. */
+  rebajaEnCentavos: number;
+  rebajaSobreElTope: boolean;
   claseFiscal: ClaseFiscalDeProducto;
   conceptoDeIngresoId: string | null;
 }
@@ -88,6 +87,9 @@ export interface CalculoDeVenta {
   totalEnCentavos: number;
   /** Suma de los descuentos de las líneas que pasan del tope sin permiso. */
   descuentoSobreElTopeEnCentavos: number;
+  /** Las rebajas de precio escrito, todas y las que pasan del tope sin permiso. */
+  rebajaEnCentavos: number;
+  rebajaSobreElTopeEnCentavos: number;
 }
 
 export interface OpcionesDeCalculo {
@@ -117,23 +119,11 @@ export function exigirVendible(
   producto.componentes.forEach(({ producto: componente }) => exigirVendible(componente, { controlaExistencias }));
 }
 
-/** El descuento de una línea, en centavos, y si pasa del tope sin permiso; rechaza lo que pasa del máximo o deja el total en cero. */
-function descuentoDeLinea(pedido: DescuentoPedido | null, bruto: number, topes: TopesDeDescuento) {
-  if (!pedido) return { enCentavos: 0, sobreElTope: false };
-  const enCentavos =
-    pedido.tipo === 'monto'
-      ? montoEnCentavos(pedido.valor, 'Descuento')
-      : porcentajeDe(bruto, porcentajeEnCentesimas(pedido.valor));
-  if (enCentavos >= bruto) throw new DescuentoSobreElMaximo('El descuento no puede dejar la línea sin total.');
-  if (pasaDelPorcentaje(enCentavos, bruto, topes.maximoEnCentesimas)) {
-    throw new DescuentoSobreElMaximo('El descuento pasa del máximo que permite la empresa.');
-  }
-  return { enCentavos, sobreElTope: pasaDelPorcentaje(enCentavos, bruto, topes.sinPermisoEnCentesimas) };
-}
-
 type DatosDeLinea = Omit<LineaCalculada, 'orden' | 'ordenDelCombo' | 'descuentoSobreElTope' | 'descuento'> & {
   descuentoEnCentavos?: number;
 };
+
+const SIN_REBAJA = { precioDeReferencia: null, rebajaEnCentavos: 0, rebajaSobreElTope: false };
 
 function lineaDe(producto: ProductoParaVender, cantidad: number, totalEnCentavos: number): DatosDeLinea {
   return {
@@ -145,6 +135,7 @@ function lineaDe(producto: ProductoParaVender, cantidad: number, totalEnCentavos
     lotes: [],
     lotePorRegistrar: false,
     menuId: null,
+    ...SIN_REBAJA,
     cantidad: cantidadComoTexto(cantidad),
     precioUnitario: deCentavos(producto.precioEnCentavos),
     total: deCentavos(totalEnCentavos),
@@ -167,9 +158,14 @@ function componentesDelCombo(combo: ProductoParaVender, cantidad: number, totalE
   return combo.componentes.map((c, i) => lineaDe(c.producto, cantidades[i]!, partes[i]!));
 }
 
+function conSusLotes(pedida: LineaPedida, filas: DatosDeLinea[]): DatosDeLinea[] {
+  const lotes = lotesDeLasFilas(pedida, filas);
+  return filas.map((fila, i) => ({ ...fila, ...lotes[i]! }));
+}
+
 /**
- * Arma las líneas de una venta con los precios del servidor: el cliente manda producto, cantidad y descuento, nunca un
- * precio (S-09). Solo la línea padre de un combo suma a la venta; sus componentes reparten el total (§4.3).
+ * Arma las líneas de una venta con los precios del servidor: el cliente manda producto, cantidad y descuento; un precio solo
+ * si quien vende puede escribirlo (S-09). Solo la línea padre de un combo suma a la venta; sus componentes reparten el total (§4.3).
  */
 export class CalculoDeLineas {
   constructor(private readonly opciones: OpcionesDeCalculo) {}
@@ -182,45 +178,44 @@ export class CalculoDeLineas {
    */
   calcular(pedidas: readonly LineaPedida[], productos: ReadonlyMap<string, ProductoParaVender>): CalculoDeVenta {
     const lineas: LineaCalculada[] = [];
-    let subtotal = 0;
-    let descuento = 0;
-    let sobreElTope = 0;
-    for (const pedida of pedidas) {
-      const pedido = productos.get(pedida.productoId);
-      if (!pedido) throw new ProductoNoVendible('Un producto de la venta no existe.');
-      const delDia = conElPrecioDelMenu(pedido, pedida.menuId, this.opciones.menus);
-      const producto = this.opciones.precioEscrito ? conElPrecioEscrito(delDia, pedida.precioUnitario) : delDia;
-      const armada = this.armarLinea(producto, pedida);
-      subtotal += armada.bruto;
-      descuento += armada.descuento;
-      if (armada.sobreElTope) sobreElTope += armada.descuento;
+    const armadas = pedidas.map((pedida) => {
+      const armada = this.armarLinea(this.productoCon(pedida, productos), pedida);
       this.agregar(lineas, armada.filas, armada.sobreElTope);
-    }
-    return {
-      lineas,
-      subtotalEnCentavos: subtotal,
-      descuentoEnCentavos: descuento,
-      totalEnCentavos: subtotal - descuento,
-      descuentoSobreElTopeEnCentavos: sobreElTope,
-    };
+      return armada;
+    });
+    return { lineas, ...sumas(armadas) };
   }
 
-  private armarLinea(producto: ProductoParaVender, pedida: LineaPedida) {
-    exigirVendible(producto, this.opciones);
+  /** El producto pedido con el precio del menú o el de la factura, si los hay. */
+  private productoCon(pedida: LineaPedida, productos: ReadonlyMap<string, ProductoParaVender>): ProductoParaVender {
+    const pedido = productos.get(pedida.productoId);
+    if (!pedido) throw new ProductoNoVendible('Un producto de la venta no existe.');
+    const delDia = conElPrecioDelMenu(pedido, pedida.menuId, this.opciones.menus);
+    return this.opciones.precioEscrito ? conElPrecioEscrito(delDia, pedida.precioUnitario) : delDia;
+  }
+
+  private armarLinea(delDia: ProductoParaVender, pedida: LineaPedida) {
+    exigirVendible(delDia, this.opciones);
+    const { producto, referenciaEnCentavos } = conElPrecioAlVender(delDia, pedida);
     if (producto.precioEnCentavos <= 0) throw new LineaSinPrecio(`«${producto.nombre}» no tiene precio.`);
     const cantidad = cantidadEnDiezmilesimas(pedida.cantidad);
     const bruto = importeBruto(producto.precioEnCentavos, cantidad);
     const { enCentavos, sobreElTope } = descuentoDeLinea(pedida.descuento, bruto, this.opciones.topes);
+    const rebaja = rebajaDeLinea(
+      { referenciaEnCentavos, bruto, cantidadEnDiezmilesimas: cantidad },
+      this.opciones.topes,
+    );
     const total = bruto - enCentavos;
     const padre = {
       ...lineaDe(producto, cantidad, total),
       menuId: pedida.menuId ?? null,
       descuentoEnCentavos: enCentavos,
+      precioDeReferencia: referenciaEnCentavos === null ? null : deCentavos(referenciaEnCentavos),
+      rebajaEnCentavos: rebaja.enCentavos,
+      rebajaSobreElTope: rebaja.sobreElTope,
     };
     const hijos = producto.tipo === 'combo' ? componentesDelCombo(producto, cantidad, total) : [];
-    const filas = [padre, ...hijos];
-    const lotes = lotesDeLasFilas(pedida, filas);
-    return { bruto, descuento: enCentavos, sobreElTope, filas: filas.map((fila, i) => ({ ...fila, ...lotes[i]! })) };
+    return { bruto, descuento: enCentavos, sobreElTope, rebaja, filas: conSusLotes(pedida, [padre, ...hijos]) };
   }
 
   /** Numera las filas en orden; las que siguen a la primera son componentes de ella. */

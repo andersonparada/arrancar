@@ -15,6 +15,8 @@ export interface LineaParaGuardar extends Omit<LineaCalculada, 'lotes' | 'lotePo
   id: string;
   lineaDeComboId: string | null;
   descuentoDadoPor: string | null;
+  /** Quién dejó bajar el precio escrito; nulo si no bajó. */
+  rebajaAutorizadaPor: string | null;
   estadoDeDescarga: EstadoDeDescarga;
   costoAlRegistrar: string | null;
   /** El documento de Inventarios con el que salió; nulo si no ha salido. */

@@ -14,7 +14,9 @@ import { esquemaDePago, MAXIMO_DE_PAGOS_POR_VENTA } from './ventas.esquemas-http
 /** Las que admite una factura del Libro de ventas. */
 const MAXIMO_DE_LINEAS_CON_FACTURA = 200;
 
-const lineaConPrecio = esquemaDeLinea.omit({ menuId: true }).extend({ precioUnitario: decimalObligatorio(2) });
+const lineaConPrecio = esquemaDeLinea
+  .omit({ menuId: true, precioAlVender: true })
+  .extend({ precioUnitario: decimalObligatorio(2) });
 
 /** La factura escrita y lo que se vende: aquí sí viaja el precio, porque copia un documento ya emitido (VCJ-9). */
 export const esquemaRegistrarVentaConFactura = z.object({

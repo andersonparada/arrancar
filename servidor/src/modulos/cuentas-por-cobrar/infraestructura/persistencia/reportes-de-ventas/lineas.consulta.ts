@@ -1,6 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { FiltroDeLineas, FiltroDeVentas } from '../../../aplicacion/puertos/puertos-de-reportes-de-ventas.js';
-import type { LineaLeida } from '../../../dominio/reportes-de-ventas/filas-leidas.js';
+import type { LineaLeida, PrecioEscritoLeido } from '../../../dominio/reportes-de-ventas/filas-leidas.js';
 import { centavos, filasDe, nombreDeUsuario } from './comunes.sql.js';
 import { FILTROS_DE_VENTA, NUMERO_DE_VENTA } from './ventas.consulta.js';
 
@@ -42,18 +42,39 @@ export const sinIva = (
     v.regimen_iva = 'general')
   then round(${total} / (1 + ${tasaDeIva}::numeric / 100), 2) else ${total} end`;
 
+/** Solo de la línea cuyo precio se escribió al vender; el normal es el que tenía ese día. */
+const PRECIO_ESCRITO = sql`case when l.precio_de_referencia is not null then json_build_object(
+  'cliente', v.nombre_del_cliente,
+  'precioNormal', l.precio_de_referencia::text,
+  'precio', l.precio_unitario::text,
+  'diferencia', (l.total - round(l.cantidad * l.precio_de_referencia, 2))::text,
+  'autorizadaPor', ${nombreDeUsuario('l.rebaja_autorizada_por')}) end`;
+
 const columnas = ({ signo, tasaDeIva }: { signo: SQL; tasaDeIva: string }) => sql`v.id as "ventaId",
   v.fecha::text as fecha, v.fecha_de_anulacion::text as "fechaDeAnulacion", ${NUMERO_DE_VENTA} as numero, v.clase, c.nombre as caja, l.descripcion as producto, l.tipo,
   l.estado_de_descarga as "estadoDeDescarga", (${signo} * l.cantidad)::text as cantidad,
   (${signo} * l.total)::text as total, (${signo} * ${sinIva(tasaDeIva)})::text as "ingresoSinIva",
   l.descuento::text as descuento, ${nombreDeUsuario('l.descuento_dado_por')} as "descuentoDadoPor",
-  (${signo} * ${COSTO})::text as costo, ${nombreDeUsuario('v.vendida_por')} as vendedor`;
+  (${signo} * ${COSTO})::text as costo, ${PRECIO_ESCRITO} as "precioEscrito", ${nombreDeUsuario('v.vendida_por')} as vendedor`;
+
+function aPrecioEscrito(leido: unknown): PrecioEscritoLeido | null {
+  if (!leido) return null;
+  const { cliente, precioNormal, precio, diferencia, autorizadaPor } = leido as Record<string, string>;
+  return {
+    cliente: cliente!,
+    precioNormalCentavos: centavos(precioNormal),
+    precioCentavos: centavos(precio),
+    diferenciaCentavos: centavos(diferencia),
+    autorizadaPor: autorizadaPor ?? null,
+  };
+}
 
 export const aLineaLeida = ({
   total,
   ingresoSinIva,
   descuento,
   costo,
+  precioEscrito,
   ...fila
 }: Record<string, unknown>): LineaLeida => ({
   ...(fila as unknown as LineaLeida),
@@ -61,6 +82,7 @@ export const aLineaLeida = ({
   ingresoSinIvaCentavos: centavos(ingresoSinIva),
   descuentoCentavos: centavos(descuento),
   costoCentavos: costo === null ? null : centavos(costo),
+  precioEscrito: aPrecioEscrito(precioEscrito),
 });
 
 interface Seleccion {

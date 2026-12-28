@@ -9,7 +9,7 @@ import type { AnticipoPedido } from '../../dominio/cobros/anticipos.js';
 import type { CondicionDeVenta, EntregaDeVenta } from '../../dominio/condicion-de-venta.js';
 import type { ReciboDeCobroDto } from './cobro.dto.js';
 
-/** Lo que se recibe para registrar una venta de control, ya validado en su forma. Nunca lleva precios. */
+/** Lo que se recibe para registrar una venta de control, ya validado en su forma. */
 export interface SolicitudDeVenta {
   cajaId: string;
   formaId: string;
@@ -96,6 +96,8 @@ export interface LineaDeVentaDto {
   descarga: string;
   cantidad: string;
   precioUnitario: string;
+  /** El precio normal ese día si al vender se escribió otro; nulo si no. */
+  precioDeReferencia: string | null;
   descuento: string;
   total: string;
   claseFiscal: string;

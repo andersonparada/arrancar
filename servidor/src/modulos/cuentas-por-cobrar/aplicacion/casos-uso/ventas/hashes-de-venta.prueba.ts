@@ -28,6 +28,16 @@ describe('hash del contenido de una venta', () => {
     expect(hashDelContenido(solicitud({ lineas: [{ productoId: 'p', cantidad: ' 1 ', descuento: null }] }))).toBe(base);
   });
 
+  it('el precio escrito entra solo si viene: las ventas sin él conservan su hash', () => {
+    const base = hashDelContenido(solicitud());
+    const conPrecio = (precioAlVender: string | null) =>
+      hashDelContenido(solicitud({ lineas: [{ productoId: 'p', cantidad: '1', descuento: null, precioAlVender }] }));
+
+    expect(conPrecio(null)).toBe(base);
+    expect(conPrecio('12.00')).not.toBe(base);
+    expect(conPrecio('12.00')).not.toBe(conPrecio('13.00'));
+  });
+
   it('otro producto, cantidad, pago o descuento da otro hash', () => {
     const base = hashDelContenido(solicitud());
 

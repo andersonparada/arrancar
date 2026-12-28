@@ -8881,3 +8881,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-27 — Ganadería GAN-E c1 (cerdos y aves).** Se pueden habilitar: cerdos con arete o por cabezas y aves por
   cabezas, sin reproducción de cerdas ni huevos todavía; quien no las marca no ve nada nuevo. Sin migración ni permisos
   nuevos. Detalle en `docs/modulos/diseno-ganaderia.md`, «GAN-E-c1 hecho».
+- **2026-12-27 — Ventas y cobros PRECIO-VENTA (M3).** En una venta sin factura se escribe el precio de la línea con el
+  permiso nuevo `cuentas-por-cobrar.ventas.escribir-precio`; por debajo del precio del producto rige lo mismo que en un
+  descuento. La línea guarda el precio normal de ese día y hay reporte. Una migración, sin variables nuevas. Detalle en
+  `docs/modulos/diseno-ventas-y-caja.md`, «PRECIO-VENTA».

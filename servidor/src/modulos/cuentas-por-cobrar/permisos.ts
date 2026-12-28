@@ -20,7 +20,11 @@ const PERMISOS_DE_VENTA: DefinicionPermiso[] = [
   { clave: `${P}.ventas.vender-control`, descripcion: 'Vender con una forma de control (sin FEL)' },
   { clave: `${P}.ventas.vender-sin-turno`, descripcion: 'Vender y cobrar pedidos en la caja directa, sin turno' },
   { clave: `${P}.ventas.credito`, descripcion: 'Vender a crédito o con pago mixto' },
-  { clave: `${P}.ventas.descontar`, descripcion: 'Dar descuentos hasta el tope máximo' },
+  { clave: `${P}.ventas.descontar`, descripcion: 'Dar descuentos o rebajas de precio hasta el tope máximo' },
+  {
+    clave: `${P}.ventas.escribir-precio`,
+    descripcion: 'Escribir el precio al vender sin factura (subirlo es libre; bajarlo pide lo mismo que un descuento)',
+  },
   { clave: `${P}.ventas.exceder-limite`, descripcion: 'Vender a crédito por encima del límite del cliente' },
   { clave: `${P}.ventas.retrofechar`, descripcion: 'Registrar una venta con una fecha anterior a hoy' },
   { clave: `${P}.ventas.anular`, descripcion: 'Anular ventas del turno abierto' },

@@ -24,11 +24,16 @@ import { conElCobroDirecto } from '../../apoyo/autorizaciones/operacion-con-cobr
 import { conLaDevolucion } from '../../apoyo/autorizaciones/operacion-con-devolucion.js';
 import { conLaDevolucionDeVenta } from '../../apoyo/autorizaciones/operacion-con-devolucion-de-venta.js';
 import { conLoVencido } from '../../apoyo/autorizaciones/operacion-con-vencidos.js';
+import { escribePrecioEn } from '../../apoyo/ventas/permiso-del-precio.js';
 
 type Rechazo = Error & { codigo?: string };
 type Pedido = { contexto: Contexto; accion: AccionSolicitable };
 
-export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutorizacion, AutorizacionConcedidaDto> {
+export class SolicitarAutorizacion extends CasoDeUsoConFuncion<
+  SolicitudDeAutorizacion,
+  AutorizacionConcedidaDto,
+  boolean
+> {
   readonly requisito = exento(
     'La segunda persona también se pide con la caja directa, sin importar la función encendida',
   );
@@ -64,9 +69,19 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutori
     }
   }
 
-  protected async correr(operador: Operador, pedida: SolicitudDeAutorizacion): Promise<AutorizacionConcedidaDto> {
+  /** Solo una venta con lote vencido y precio escrito necesita saber si quien pide puede escribirlo. */
+  protected override antesDeAbrir(operador: Operador, { vencidos }: SolicitudDeAutorizacion): Promise<boolean> {
+    const lineas = vencidos?.tipo === 'venta' ? vencidos.lineas : [];
+    return escribePrecioEn(this.dependencias.permisosDeUsuario, operador, lineas);
+  }
+
+  protected async correr(
+    operador: Operador,
+    pedida: SolicitudDeAutorizacion,
+    escribePrecio: boolean,
+  ): Promise<AutorizacionConcedidaDto> {
     const { cajas, verificador } = this.dependencias;
-    const { solicitud, vetables } = await this.completar(operador, pedida);
+    const { solicitud, vetables } = await this.completar(operador, { solicitud: pedida, escribePrecio });
     const caja = await cajas.obtener(solicitud.cajaId);
     const autorizadorId = await verificador.verificar({
       usuario: solicitud.usuario,
@@ -77,12 +92,7 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutori
       perteneceALaEmpresa: (usuarioId) => this.dependencias.accesos.trabajaEnLaEmpresa(usuarioId),
     });
     const { regla, hash, monto } = await conLaDevolucion(this.dependencias.devoluciones, operador, solicitud);
-    const esElDueno =
-      autorizadorId === operador.usuarioId &&
-      (await this.dueno.puedeAutorizarse(operador, {
-        accion: solicitud.accion,
-        fecha: solicitud.devolucion?.fecha,
-      }));
+    const esElDueno = await this.seAutorizaElDueno(operador, { autorizadorId, solicitud });
     const contexto = await this.conVetados({ operador, caja, regla }, vetables);
     const autoaprobada = esElDueno || (await this.comprobar({ contexto, accion: solicitud.accion }, autorizadorId));
     const concedida = { solicitud: { ...solicitud, monto }, operador, autorizadorId, autoaprobada };
@@ -91,12 +101,22 @@ export class SolicitarAutorizacion extends CasoDeUsoConFuncion<SolicitudDeAutori
   }
 
   /** Lo que el servidor calcula de la operación: huella, monto y, al anular sin caja, la acción. */
-  private async completar(operador: Operador, pedida: SolicitudDeAutorizacion) {
+  private async completar(operador: Operador, pedido: { solicitud: SolicitudDeAutorizacion; escribePrecio: boolean }) {
     const { vencidos, reloj } = this.dependencias;
-    const conDirecto = await conElCobroDirecto(reloj, operador, await conLoVencido(vencidos, operador, pedida));
+    const conDirecto = await conElCobroDirecto(reloj, operador, await conLoVencido(vencidos, operador, pedido));
     const corregida = await conLaCorreccionDeDeposito(this.dependencias, operador, conDirecto);
     const devuelta = await conLaDevolucionDeVenta(this.dependencias.devolucionesDeVenta, operador, corregida);
     return conLaAnulacionDeVenta(this.dependencias, operador, devuelta);
+  }
+
+  /** La excepción del dueño: se autoriza a sí mismo ciertas devoluciones. */
+  private async seAutorizaElDueno(
+    operador: Operador,
+    { autorizadorId, solicitud }: { autorizadorId: string; solicitud: SolicitudDeAutorizacion },
+  ): Promise<boolean> {
+    if (autorizadorId !== operador.usuarioId) return false;
+    const fecha = solicitud.devolucion?.fecha;
+    return this.dueno.puedeAutorizarse(operador, { accion: solicitud.accion, fecha });
   }
 
   private async conVetados(contexto: Contexto, vetables: string[]): Promise<Contexto> {

@@ -1,0 +1,7 @@
+ALTER TABLE "cuentas_por_cobrar"."lineas_de_venta" ADD COLUMN "precio_de_referencia" numeric(14, 2);--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."lineas_de_venta" ADD COLUMN "rebaja_autorizada_por" uuid;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."lineas_de_venta" ADD CONSTRAINT "lineas_de_venta_rebaja_autorizada_por_usuarios_id_fk" FOREIGN KEY ("rebaja_autorizada_por") REFERENCES "core"."usuarios"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."lineas_de_venta" ADD CONSTRAINT "lineas_de_venta_precio_de_referencia_valido" CHECK ("cuentas_por_cobrar"."lineas_de_venta"."precio_de_referencia" is null or ("cuentas_por_cobrar"."lineas_de_venta"."precio_de_referencia" >= 0 and "cuentas_por_cobrar"."lineas_de_venta"."precio_de_referencia" <> "cuentas_por_cobrar"."lineas_de_venta"."precio_unitario"
+      and "cuentas_por_cobrar"."lineas_de_venta"."descuento" = 0 and "cuentas_por_cobrar"."lineas_de_venta"."linea_de_combo_id" is null and "cuentas_por_cobrar"."lineas_de_venta"."menu_id" is null and "cuentas_por_cobrar"."lineas_de_venta"."tipo" <> 'combo'));--> statement-breakpoint
+ALTER TABLE "cuentas_por_cobrar"."lineas_de_venta" ADD CONSTRAINT "lineas_de_venta_rebaja_con_autor" CHECK (("cuentas_por_cobrar"."lineas_de_venta"."rebaja_autorizada_por" is not null) = coalesce("cuentas_por_cobrar"."lineas_de_venta"."precio_de_referencia" = 0
+      or "cuentas_por_cobrar"."lineas_de_venta"."precio_unitario" < "cuentas_por_cobrar"."lineas_de_venta"."precio_de_referencia", false));

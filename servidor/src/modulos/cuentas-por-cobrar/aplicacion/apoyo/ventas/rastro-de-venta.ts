@@ -1,6 +1,7 @@
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { PagoDeVentaEnEvento } from '../../../../core/contratos/cuentas-por-cobrar-ventas.contratos.js';
+import { auditarPreciosEscritos } from './rastro-de-precios.js';
 import { VentaRegistrada } from '../../../dominio/eventos-de-ventas.js';
 import { RECURSO_DE_VENTAS } from './dependencias-de-ventas.js';
 import type { VencidoAutorizado } from './revision-de-lotes-vencidos.js';
@@ -21,6 +22,7 @@ export async function auditarLoExcepcional(auditoria: Auditoria, guardada: Venta
   await auditarRetrofecha(auditoria, guardada);
   await auditarCobroDirecto(auditoria, guardada);
   await auditarDescuento(auditoria, guardada);
+  await auditarPreciosEscritos(auditoria, guardada);
   await auditarLimiteExcedido(auditoria, guardada);
 }
 
@@ -61,14 +63,15 @@ async function auditarRetrofecha(auditoria: Auditoria, { ventaId, preparada }: V
 }
 
 async function auditarDescuento(auditoria: Auditoria, { ventaId, preparada }: VentaGuardada) {
-  const { descuentoAutorizado } = preparada;
-  if (!descuentoAutorizado) return;
+  const { descuentoAutorizado, calculo } = preparada;
+  const descuentoSobreElTope = calculo.descuentoSobreElTopeEnCentavos;
+  if (!descuentoAutorizado || descuentoSobreElTope === 0) return;
   await auditoria.registrar({
     recurso: RECURSO_DE_VENTAS,
     registroId: ventaId,
     accion: 'ajustar',
     anterior: {
-      descuentoSobreElTope: descuentoAutorizado.montoEnCentavos,
+      descuentoSobreElTope,
       autorizadoPor: descuentoAutorizado.usuarioId,
       autoaprobado: descuentoAutorizado.autoaprobado,
     },
