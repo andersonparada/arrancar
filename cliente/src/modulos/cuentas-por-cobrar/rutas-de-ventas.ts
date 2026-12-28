@@ -11,7 +11,6 @@ import {
 } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
-import { CON_CAJA } from './requisitos-de-la-caja';
 import { RUTAS_DE_DEVOLUCIONES_DE_VENTA } from './rutas-de-devoluciones-de-venta';
 import { VENTANAS_CUENTAS_POR_COBRAR } from './textos';
 
@@ -169,7 +168,6 @@ export const ENTRADAS_DE_VENTAS: EntradaMenu[] = [
     icono: Receipt,
     seccion: 'administracion',
     permiso: 'cuentas-por-cobrar.conceptos-de-caja.ver',
-    ...CON_CAJA,
   },
   {
     titulo: VENTANAS_CUENTAS_POR_COBRAR.productos.titulo,
