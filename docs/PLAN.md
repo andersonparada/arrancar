@@ -8996,3 +8996,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   hay datos incompletos, anulación y partida contra la provisión; las funciones y el reporte del IGSS no la cuentan como
   ordinaria. Migraciones `0217` a `0219` de Planilla. Falta la pantalla y la boleta (PL-20c-2). Detalle en
   `docs/modulos/diseno-planilla.md`, «PL-20c-1 hecho».
+- **2026-12-28 — INST-11 (avisos del servidor).** Disco al 80 % y 90 %, certificado a 14 días de vencer, hora desviada y
+  versión instalada, junto al aviso de respaldos y para quienes ya lo ven; con el contacto de soporte, umbrales por
+  instalación y solo en producción. Sin migraciones ni permisos nuevos. Detalle en
+  `docs/modulos/planes-2026-12-28/INSTALACION-LOCAL-Y-NUBE.md`, «Pasos hechos».

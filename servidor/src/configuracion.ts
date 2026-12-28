@@ -36,6 +36,13 @@ export const esquemaConfiguracion = z
      * desarrollo y en la demo, no se vigila el respaldo ni se avisa nada.
      */
     RUTA_ESTADO_DEL_RESPALDO: z.string().optional(),
+    /** `servidor:puerto` donde se presenta el certificado del sitio (producción: `caddy:443`); vacía, no se revisa. */
+    CERTIFICADO_VIGILADO_EN: z
+      .string()
+      .regex(/^[a-z0-9.-]+:\d{1,5}$/i, 'Escriba servidor:puerto.')
+      .optional(),
+    /** La etiqueta de la imagen que corre (`VERSION` de `infra/.env`), para mostrarla. */
+    VERSION_INSTALADA: z.string().max(60).optional(),
     /** Archivo JSON con la configuración propia de este servidor (nivel instalación). */
     RUTA_CONFIG_INSTALACION: z.string().optional(),
     DURACION_SESION_DIAS: z.coerce.number().int().positive().default(30),

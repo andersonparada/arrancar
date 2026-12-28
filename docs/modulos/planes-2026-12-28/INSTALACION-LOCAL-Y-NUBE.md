@@ -52,6 +52,12 @@ El dueño: «la mayoría de fincas utilizan sus propios servers en una intranet,
 - **Con tres o más:** INST-17, tablero con versión, salud y fechas de cada instalación, sin datos del negocio.
 - **Sin fecha:** segundo factor de soporte (primero, si hay nube), aviso que distinga «sin servidor» de «sin internet», respaldos más livianos (antes de que crezcan las fotos), botón para autorizar soporte y subida a la nube desde el servidor local.
 
+### Pasos hechos
+
+| Paso | Estado | Decisiones | Pendiente |
+|---|---|---|---|
+| INST-11 | Hecho (2026-12-28), servidor y pantallas | Contexto `core/vigilancia`, aparte del respaldo, con la misma forma del aviso: soporte sin empresa y, en la empresa, el permiso `respaldos.ver` (sin permisos ni migraciones nuevas). Solo se vigila en producción. Disco del volumen de archivos (80 % aviso, 90 % urgente). Certificado: el que presenta `caddy:443` (14 días); si no se puede leer, solo lo ve soporte. Reloj: se compara con la hora del aparato que consulta (5 minutos), sin depender de internet. Versión: `VERSION` de `.env`, en el inicio; `actual` no se muestra. Los cuatro umbrales son de instalación (`core.servidor.*`); «a quién llamar» es `core.ayuda.contacto_de_soporte` | No se mide un disco de respaldos aparte; no avisa con el servidor caído ni por correo; un reloj malo solo se nota cuando alguien entra; una instalación de prueba con `localhost` siempre avisa del certificado (el de Caddy dura horas); el permiso conserva su nombre de respaldos; revisión de `seguridad`; verlo en el servidor real |
+
 ## Escalar al dueño
 1. **¿La finca de su papá usará servidor propio o la nube?** Recomiendo **nube** si en la oficina hay internet aceptable: usted y el contador entran desde cualquier lugar y se arranca antes. Servidor propio si el internet falla seguido, casi todos trabajan en el casco y hay quien cuide el equipo.
 2. **¿Compra un dominio y contrata una máquina pequeña en internet?** El dominio hace falta en los dos casos; escoja un nombre que no sea de ningún cliente. La máquina pequeña es para los certificados y el soporte de los servidores locales; si el primero va en la nube, puede esperar. Recomiendo que sí.

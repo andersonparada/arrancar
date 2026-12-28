@@ -15,6 +15,8 @@ import { variablesDeAyuda } from './puesta-en-marcha/configuracion.js';
 import { pasosDeCore } from './puesta-en-marcha/infraestructura/pasos-de-core.js';
 import { componerPuestaEnMarcha } from './puesta-en-marcha/contexto.js';
 import { componerRespaldos } from './respaldos/contexto.js';
+import { variablesDeVigilancia } from './vigilancia/configuracion.js';
+import { componerVigilancia } from './vigilancia/contexto.js';
 import { componerMonedas } from './monedas/contexto.js';
 import { componerConfiguracion } from './configuracion/contexto.js';
 import { variablesRegionales } from './configuracion/variables-regionales.js';
@@ -40,6 +42,7 @@ const rutas: FastifyPluginAsync = async (app) => {
   await app.register(componerCorreo(dependenciasCompartidas()));
   await app.register(componerPuestaEnMarcha(dependenciasCompartidas()));
   await app.register(componerRespaldos());
+  await app.register(componerVigilancia());
 };
 
 export const moduloCore: DefinicionModulo = {
@@ -149,6 +152,7 @@ export const moduloCore: DefinicionModulo = {
     ...conEtiquetas(variablesRegionales, ETIQUETAS_DE_CORE),
     ...variablesDeCorreo,
     ...variablesDeAyuda,
+    ...variablesDeVigilancia,
   ],
   puestaEnMarcha: pasosDeCore,
   rutas,

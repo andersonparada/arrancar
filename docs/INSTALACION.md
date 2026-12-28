@@ -139,6 +139,26 @@ Copie `config/instalacion.ejemplo.json` a `config/instalacion.json`, edítelo y 
   el registro dice cuál (`docker compose logs app`).
 - Vale para todas las cuentas del servidor que no hayan fijado otra cosa.
 
+## Avisos del servidor
+
+Al entrar, soporte y quien tenga el permiso «Ver si los respaldos del servidor están al día» ven, junto al aviso de
+respaldos, lo que anda mal en el servidor, qué hacer y el contacto de `core.ayuda.contacto_de_soporte` (llénelo al
+instalar). En el inicio ven además la versión instalada (`VERSION` de `.env`; con `actual` no se muestra).
+
+| Aviso | Cuándo sale | Variable en `config/instalacion.json` (valor de fábrica) |
+|---|---|---|
+| Disco | Desde 80 % ocupado; urgente desde 90 % | `core.servidor.disco_aviso_porcentaje` (80), `core.servidor.disco_urgente_porcentaje` (90) |
+| Certificado | Faltan 14 días o menos para que venza, o ya venció | `core.servidor.certificado_dias_de_aviso` (14) |
+| Hora | La del servidor y la del aparato difieren más de 5 minutos | `core.servidor.reloj_minutos_de_tolerancia` (5) |
+
+- El disco que se mide es el de los volúmenes de Docker (base y archivos). Si los respaldos van en otro disco, ese no se
+  mide: si se llena, lo dice el aviso de respaldos.
+- El certificado se lee del que presenta Caddy (`CERTIFICADO_VIGILADO_EN`, ya en `docker-compose.yml`). Si no se puede
+  leer, solo lo ve soporte.
+- La hora se compara con la del aparato de quien entra, así funciona sin internet. Si solo ese aparato está mal, basta
+  ponerle la hora automática.
+- Solo se vigila en producción. Como el aviso de respaldos, solo se ve al entrar a la aplicación.
+
 ## Respaldos
 
 `respaldo` hace cada día un paquete `respaldos/arrancar_<fecha>.tar` con la base (y cuántas filas tiene cada tabla), los
