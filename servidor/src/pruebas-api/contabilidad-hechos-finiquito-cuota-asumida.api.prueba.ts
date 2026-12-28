@@ -65,7 +65,8 @@ describe('la cuota asumida de una persona afiliada en el finiquito', () => {
     expect(montosDe(recibo, 'igss_laboral_asumida')).toEqual(['48.30']);
     expect(montoDelDescuento(recibo, embargo.id)).toBe('2500.00');
     expect(recibo.neto).toBe('2500.00');
-    await aprobar(contexto, planillaId);
+    // El aguinaldo fijado pasa de lo que corresponde: aprobar pide decir por qué.
+    await aprobar(contexto, planillaId, { motivoPrestacionDeMas: 'Monto fijado para probar el embargo' });
     expect(await partidaDe(planillaId)).toEqual(
       expect.arrayContaining([
         { cuenta: contexto.asumida, debe: '48.30', haber: '0.00' },
