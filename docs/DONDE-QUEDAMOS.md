@@ -18,10 +18,6 @@ decisiones e investigación con Opus).
 - **El dueño contestó (2026-12-28):** la finca cuenta la semana de lunes a sábado y descansa el domingo: no hace falta un descanso distinto del cierre.
   A quien entra a media semana se le paga lo devengado entre 6, como hoy.
 - **Después:** PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
-- **El dueño contestó (2026-12-28):** la finca cuenta la semana de lunes a sábado y descansa el domingo: no hace falta programar un descanso
-  distinto del cierre. A quien entra a media semana se le paga lo devengado entre 6, como hoy. Con una falta sin justificar, cada empresa elige en la
-  configuración si el séptimo se rebaja en proporción (por omisión) o se pierde (`planes-2026-12-28/SEPTIMO-CON-FALTA.md`).
-- **SEP-1 unido en `union-c`** (migraciones `0213` a `0216` de Planilla): esa variable. No va en s75: sale en la publicación siguiente.
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
