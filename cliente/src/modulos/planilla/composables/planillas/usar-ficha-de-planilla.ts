@@ -18,7 +18,7 @@ import { usarAnulacionDeNovedad } from './usar-anulacion-de-novedad';
 import { usarCargaDeLaPlanilla } from './usar-carga-de-la-planilla';
 import { usarNombresDePlanilla } from './usar-nombres-de-planilla';
 import { detallesDelDescanso, trabajosEnDescanso } from './trabajo-en-descanso';
-import { detallesDeVacaciones, goceDelRecibo } from './vacaciones-en-el-recibo';
+import { detallesDeVacaciones, idDeLaConstancia } from './vacaciones-en-el-recibo';
 import { usarPagoDePrestacion } from '../novedades/usar-pago-de-prestacion';
 import { usarTrabajoEnDescanso } from '../novedades/usar-trabajo-en-descanso';
 import { seImprimenRecibosEnLaFicha } from '../reporte-de-planilla/edicion-de-reporte-de-planilla';
@@ -148,9 +148,11 @@ function usarConstanciasDeLaFicha(
   datos: Datos,
   { planillaId, impresion }: { planillaId: string; impresion: ReturnType<typeof usarImpresionDePlanilla> },
 ) {
-  function imprimirConstancias(trabajadorId?: string) {
-    if (datos.planilla.value?.tipo !== 'vacaciones') return impresion.imprimirConstancias(planillaId, trabajadorId);
-    return impresion.imprimirVacaciones(planillaId, trabajadorId && goceDelRecibo(datos.recibos.value, trabajadorId));
+  function imprimirConstancias(recibo?: Recibo) {
+    const tipo = datos.planilla.value?.tipo;
+    const id = idDeLaConstancia(tipo, recibo);
+    if (tipo !== 'vacaciones') return impresion.imprimirConstancias(planillaId, id);
+    return impresion.imprimirVacaciones(planillaId, id);
   }
   return { imprimiendo: impresion.imprimiendo, imprimirConstancias };
 }

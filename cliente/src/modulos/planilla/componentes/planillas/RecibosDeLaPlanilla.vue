@@ -25,7 +25,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   ajustar: [recibo: Recibo, linea: LineaDeRecibo];
-  constancia: [trabajadorId?: string];
+  constancia: [recibo?: Recibo];
   imprimirRecibos: [];
 }>();
 
@@ -83,7 +83,7 @@ const visibles = computed(() => buscarRecibos(props.recibos, texto.value));
           :imprimiendo="imprimiendo"
           :detalles="detalles"
           @ajustar="(linea) => emit('ajustar', recibo, linea)"
-          @constancia="emit('constancia', recibo.trabajadorId)"
+          @constancia="emit('constancia', recibo)"
         />
       </li>
     </ul>

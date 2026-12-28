@@ -1,15 +1,18 @@
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Novedad } from '../../servicios/novedades.api';
-import type { LineaDeRecibo, Recibo } from '../../servicios/planillas.api';
+import type { LineaDeRecibo, Recibo, TipoDePlanilla } from '../../servicios/planillas.api';
 import { dias } from '../vacaciones/textos-del-goce';
 
 const esDeGoce = (linea: LineaDeRecibo): boolean =>
   linea.naturaleza === 'vacaciones_gozadas' && linea.novedadId !== null;
 
-/** El goce que paga el recibo de la persona (en una de vacaciones hay un recibo por goce). */
-export function goceDelRecibo(recibos: Recibo[], trabajadorId: string): string | undefined {
-  const suyas = recibos.filter((recibo) => recibo.trabajadorId === trabajadorId).flatMap((recibo) => recibo.lineas);
-  return suyas.find(esDeGoce)?.novedadId ?? undefined;
+/**
+ * De qué es la constancia que se pide desde un recibo: en una de vacaciones, de su goce (una persona puede tener dos
+ * recibos, uno por goce); en un finiquito, de la persona. Sin recibo se piden las de todos.
+ */
+export function idDeLaConstancia(tipo: TipoDePlanilla | undefined, recibo?: Recibo): string | undefined {
+  if (tipo !== 'vacaciones') return recibo?.trabajadorId;
+  return recibo?.lineas.find(esDeGoce)?.novedadId ?? undefined;
 }
 
 /** «17 días × Q129.42 · 15 días de trabajo»; sin montos, solo los días. */
