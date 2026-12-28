@@ -26,10 +26,20 @@ export async function exigirReintegroAnulable(
   if (novedadId !== null && (await novedadesDeDescuentos.laPagoUnaPlanilla(novedadId))) throw new ReintegroYaPagado();
 }
 
-/** Lo que queda descontado de más: el saldo negativo, o lo reintegrado de un embargo que no tiene monto total. */
+/**
+ * Lo que queda descontado de más: el saldo negativo, o lo reintegrado de un embargo sin monto total. El saldo de un embargo
+ * no se muestra negativo, así que ahí se hace la cuenta.
+ */
 function deMas(descuento: DescuentoDto, anulado: AbonoRegistrado): number {
+  const { clase, montoTotal, descontado, abonado, reintegrado } = descuento;
+  if (esEmbargo(clase)) {
+    if (montoTotal === null) return anulado.montoCentavos;
+    const enCentavos = (monto: string | null) => aCentavos(monto ?? '0');
+    const tomado = enCentavos(descontado) + enCentavos(abonado) - enCentavos(reintegrado);
+    return Math.max(0, tomado - aCentavos(montoTotal));
+  }
   if (descuento.saldo !== null) return Math.max(0, -aCentavos(descuento.saldo));
-  return esEmbargo(descuento.clase) && descuento.montoTotal === null ? anulado.montoCentavos : 0;
+  return 0;
 }
 
 /** Avisa, sin bloquear, que queda dinero del trabajador sin devolver. */

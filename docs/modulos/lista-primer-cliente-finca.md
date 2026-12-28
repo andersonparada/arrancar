@@ -163,7 +163,7 @@ Total: 187 claves. Comprobé en el código que «De Planilla» sigue bloqueado e
 | 12. ¿Pasa gente de pago semanal a quincenal a media semana? | PL-SEPT |
 | 13. ¿Paga comisiones? | PL-COM-a, PL-COM-b |
 | 14. ¿Ya tenía jornaleros anotados en Cultivos? | PL-JC |
-| 15. ¿Tiene ganado y anota ahí jornales? | PL-GA |
+| 15. ¿Tiene ganado y anota ahí jornales? | PL-GA. **Respuesta del dueño (2026-12-27): la finca tiene cerdos y reses.** Falta saber cuántos, si cría o solo engorda, si las reses son de leche o de carne, y si paga jornales por ese trabajo |
 | 16. ¿Quiere la contabilidad dentro de Arrancar? | VCJ-12, CT-ORI-t, CT-ORI-s, CT-ORI-p, CT-ORI-r, CT-ORI-j, CT-ORI-l, CT-INV-c, CU-CT-k, CU-CT-e, CU-CT-f, CT-1p, CT-QA |
 | 17. ¿Pagará, devolverá o imprimirá cheques desde Bancos, o aprobarán pagos varias personas? | PL-COB, PL-REAB, CXC-DG-E, AB-9, IC-11 |
 | 18. ¿Usa caja chica? | CC-COB, AUD-1b |
