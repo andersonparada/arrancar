@@ -19,8 +19,8 @@ import { aprobar, calcular, pagoDeBono } from './planilla-doble-pago-de-prestaci
  */
 const entorno = usarEntornoApi();
 
-/** Las semanas del 6, 13 y 20 de julio de 2026. */
-const [REGRESO, SEGUNDA] = [18, 19, 20];
+/** Las semanas del 6 y del 13 de julio de 2026. */
+const [REGRESO, SEGUNDA] = [18, 19];
 
 async function recontratada(nombre: string, usuario: string, antiguedad?: string): Promise<ContabilidadDePlanilla> {
   await prepararCifra(entorno, `Acuerdo de prueba ${usuario}`);
