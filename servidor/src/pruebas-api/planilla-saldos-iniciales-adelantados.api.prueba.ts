@@ -17,7 +17,7 @@ import {
 const SALDOS = '/api/planilla/saldos-iniciales';
 const TIPO_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const COLUMNA =
-  'Días de vacaciones ya gozados por adelantado (del año sin cumplir; no los reste de los pendientes; ejemplo: 5)';
+  'Días de vacaciones ya gozados por adelantado (hasta el corte, del año sin cumplir; no los reste de los pendientes; ejemplo: 5)';
 const CONFIRMADOS = { aguinaldoPendienteEnCeroConfirmado: true, bono14PendienteEnCeroConfirmado: true };
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;

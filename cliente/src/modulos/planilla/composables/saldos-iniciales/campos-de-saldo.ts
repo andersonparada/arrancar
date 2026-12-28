@@ -76,7 +76,7 @@ export const GRUPOS_DE_CAMPOS: GrupoDeCampos[] = [
       },
       {
         clave: 'diasGozadosACuenta',
-        etiqueta: 'Días ya gozados por adelantado',
+        etiqueta: 'Días ya gozados por adelantado, hasta el corte',
         ayuda:
           'Del año de servicio que aún no cumple. No los reste de los pendientes. Ejemplo: cumple año en marzo, no se le debe nada y en diciembre salió 5 días: aquí 5 y en pendientes 0.',
         esDias: true,

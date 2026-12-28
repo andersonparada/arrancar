@@ -6,26 +6,27 @@ Se está implementando `docs/modulos/plan-hallazgos-contables.md` en el orden de
 sección «Dependencias y orden de implementación» (código con agentes Sonnet;
 decisiones e investigación con Opus).
 
-## Estado al 2026-12-28, 01:30 (lea primero esto; lo de abajo es historia)
+## Estado al 2026-12-28, 05:00 (lea primero esto; lo de abajo es historia)
 
-- **`main` = `c6343240`**, publicado. Suite s73: servidor 26,486 de 26,487 (23 saltadas), cliente 8,050, generador 55. La única que falló buscaba en 2026
+- **`main` = `f3b01a25`**, publicado. Suite s74: servidor 26,547 (23 saltadas), cliente 8,053, generador 55, todo en verde. En la s73: La única que falló buscaba en 2026
   una semana que termina el 3 de enero de 2027; se corrigió la prueba y pasó, sin volver a correr la suite.
 - **Entró en s73:** los recorridos 8 y 9 de la finca y lo que hallaron (`planes-2026-12-26/restos/RECORRIDO-FINCA-8.md` y `-9.md`), y cinco
   pantallas que mandaban lo que el servidor rechaza. Sin migraciones. Antes, en s72: PL-20a, PL-20b y PRECIO-VENTA-2.
 - **Con el reloj en el 4 de enero de 2027:** 26,467 pruebas del servidor pasan y fallan 6 y dos archivos; la carga de la demo se detiene, porque el
   motivo de PL-20b se exige por Q1.50 de más en el aguinaldo.
-- **ENERO-1 unido en `union-c`, sin publicar:** tolerancia del 1 % (Q1 a Q15), la semana que la relación no llena se reparte entre sus días
+- **ENERO-1:** tolerancia del 1 % (Q1 a Q15), la semana que la relación no llena se reparte entre sus días
   (migración `0189` de Planilla) y la demo carga entera con el reloj en enero.
-- **ENERO-2 unido en `union-c`, sin publicar:** quien se va y vuelve en el mismo período (el recibo guarda los días de cada relación en
+- **ENERO-2:** quien se va y vuelve en el mismo período (el recibo guarda los días de cada relación en
   `tramos_cubiertos`) y el último salario de quien estuvo suspendido a destajo. Rehízo la migración `0189` de Planilla.
-- **ENERO-3 unido en `union-c`:** los días suspendidos ya no bajan las vacaciones del finiquito (migración `0190` de Planilla).
-- **En marcha:** suite s74 con ENERO-1, 2 y 3; en verde se publica y la demo queda lista. El goce de vacaciones
-  ya tiene plan aprobado (`docs/modulos/planes-2026-12-28/GOCE-DE-VACACIONES.md`): **GOCE-0** (días adelantados en el saldo inicial, antes del primer
-  día; `goce-0.js`, `t_goce0`, en marcha con las confirmaciones del contador y el abogado), GOCE-1 antes del primer goce y GOCE-2 después de arrancar.
-  Mientras no esté GOCE-1, los goces no se pagan como monto en «Vacaciones gozadas».
+- **ENERO-3:** los días suspendidos ya no bajan las vacaciones del finiquito (migración `0190` de Planilla).
+- **s74 en verde y publicada (`f3b01a25`):** ENERO-1, 2 y 3. La demo carga completa con el reloj en el 4 de enero sobre esa versión (175 de 175).
+- **GOCE-0 unido en `union-c`, sin publicar:** días de vacaciones adelantados en el saldo inicial (migraciones `0191` y `0192`).
+- **En marcha:** GOCE-1 en tres partes encadenadas (`goce-1.js`; `t_goce1a`, `t_goce1b`, `t_goce1c`), con el plan y las confirmaciones de
+  `docs/modulos/planes-2026-12-28/GOCE-DE-VACACIONES.md`. Va antes del primer goce. Mientras tanto, los goces no se pagan como monto en «Vacaciones
+  gozadas». GOCE-2, después de arrancar.
 - **Después:** ver en pantalla lo de RECORRIDO-9; PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
-- **Demo:** 1 paso (publicar ENERO-1 a ENERO-3); sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
+- **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
 - **Primer cliente (finca):** 27 de 29 trabajos publicados; 2 dependen del dueño (servidor y celular real).
 

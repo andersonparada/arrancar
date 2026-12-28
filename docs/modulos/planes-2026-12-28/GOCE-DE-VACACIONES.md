@@ -42,6 +42,81 @@ Plan aprobado con la decisión del representante; **donde difieran, manda la dec
 **Para pegar en `diseno-planilla.md`:**
 > **Respuesta del representante del usuario (2026-12-28): goce de vacaciones (B3).** Se aprueba sin tabla nueva: novedad con fechas y planilla propia pagada antes de salir. GOCE-0 (días adelantados en el saldo inicial) va antes del primer día; GOCE-1, con la constancia imprimible, antes del primer goce y a más tardar antes del primer finiquito de quien haya gozado; GOCE-2, después de arrancar. El asueto del goce se paga una sola vez dentro de él; el 24 y el 31 de diciembre gastan medio día. Partir el goce pide motivo (`planilla.vacaciones.goce_partido`). Tras un aumento se paga el promedio con aviso (`planilla.vacaciones.diario_tras_aumento`); a sueldo fijo, el mayor. Los días pagados y trabajados no se restan solos al cesar. No se ofrece pagar semana a semana ni vender vacaciones; la copia escaneada espera. Antes de programar confirman: el contador, asueto, mes del IGSS, provisión de `con_su_sueldo` y devengo; el abogado, medio día y sábado, diario bajo el mínimo y, antes de GOCE-2, días trabajados. Principios: lo correcto en lo legal, avisar donde el riesgo es bajo, bloquear donde se paga dos veces y no frenar el arranque. El dueño puede cambiarlo.
 
+## Confirmaciones finales (28-12-2026): mandan sobre todo lo anterior
+
+### Contador
+
+**GOCE: respuestas del contador (2026-12-28). Veredicto: correcto con ajustes.** Confirmo 1 y 8, cambio 6, y confirmo 7 solo para GOCE-1. Leí código y diseño; las cuentas son a mano y no corrí pruebas.
+
+**1. Asueto dentro del goce: CONFIRMO** (retiro mi «aparte»).
+- **Ley:** el asueto se paga (CT 127) y las vacaciones se pagan por promedio (CT 134). Que baste un solo pago es mi opinión.
+- **Cuenta:** 6 hábiles desde el 22-mar-2027 son 10 días × 129.4222 = **Q1,294.22**. Pagar además los 3 asuetos sumaría Q384.00 de más.
+- **Regla:** el asueto entre el primer y el último día del goce va en `VAC_GOZADAS`, cuenta para la bonificación y entra en G. No gasta día hábil y la ordinaria lo salta.
+- **Falta en el plan:** el asueto pegado al goce, pero fuera de él, es de la ordinaria. Si la semana anterior fue de goce, `valor-del-asueto.ts` no halla base y a destajo puro daría Q0. Debe usar el diario del goce (CT 129).
+
+**6. Mes del IGSS: CAMBIO. Es el mes de la fecha de pago**, no el del primer día ni un reparto por días.
+- **Ley:** el Acuerdo 1421, art. 9, habla de «los salarios pagados dentro del mes calendario anterior». Retiro mi «mes de los días gozados».
+- **Cuenta 1:** goce desde el 1-mar pagado el 26-feb. Por pago vence el 20-mar; por primer día se declararía un mes tarde, con riesgo de mora.
+- **Cuenta 2:** sueldo Q4,200, goce del 23-mar al 8-abr (Q2,380) pagado en marzo. Bases: marzo Q5,320 y abril Q3,080. La cuota laboral suma igual (Q405.72), pero abril queda bajo la base mínima agrícola de Q3,843.44 y el patrono pondría (763.44 × 15.5 %) **Q118.33**.
+- **Regla:** `mes_de_seguridad_social` = mes de `fecha_de_pago`, editable en borrador, un solo mes por recibo. Avisar si el goce cruza de mes («abril puede quedar bajo la cuota mínima») y si el pago no es anterior al primer día. El reparto por mes de la bonificación es aparte y sigue por días. Falta el criterio escrito del IGSS.
+
+**7. `con_su_sueldo` sin cargo a la provisión: CONFIRMO solo para GOCE-1.** El ajuste del cierre a mano no basta como solución final.
+- **Cuenta:** sueldo Q4,200, 17 días = Q2,380; provisión del año Q2,100. Sin cargo, gasto y pasivo quedan Q2,100 de más.
+- **Por qué no basta:** `movimientos_de_provision` solo admite `devengo`, `cargo` y `liberacion`. Una partida a mano no baja el saldo de Planilla, y el goce siguiente cargaría esos Q2,100 otra vez: provisión deudora.
+- **Regla GOCE-1:** solo se ofrece si la ordinaria ya está aprobada; no toca recibo, IGSS ni G. La cuadratura avisa cuántas personas y días (cifra solo con `planilla.montos.ver`) y dice que no se corrija a mano la provisión. El aviso actual no sirve: calla en cuanto hay un cargo (`conCargos`).
+- **Regla GOCE-2, antes del cierre de 2027:** movimiento de Planilla con su partida, Debe provisión de vacaciones / Haber el gasto o costo donde quedó el sueldo, por el menor entre saldo y días × diario. El §9.3 (2) sigue vigente y lo cumple la planilla propia.
+
+**8. Devengo = pago: CONFIRMO.** El derecho ya se provisionó con el servicio (NIIF para las Pymes, secc. 28, criterio mío); el pago cancela ese pasivo. Con devengo en el primer día, «sueldos por pagar» quedaría deudor entre ambas fechas. Con la respuesta 6, gasto e IGSS caen en el mismo mes.
+- **Regla:** `fecha_de_devengo` = `fecha_de_pago`; si cambia una en borrador, cambia la otra. El salario mínimo se compara con el vigente en los **días del goce**, no al pagar.
+- **Se acepta:** pagado en diciembre para enero, el exceso y los aportes quedan en diciembre.
+
+**Pruebas 4 a 13**
+| # | Resultado |
+|---|---|
+| 4 | Cifras bien, **fechas mal**: Q129.42 exige ventana de 91 días, que solo da un corte en julio o diciembre. Con aniversario el 1-mar son 90 días: diario Q128.00, pago Q2,176.00, neto Q2,212.57. Use antigüedad 12-dic-2025 (ventana 12-sep a 11-dic-2026). No redondee el diario: 129.42 × 17 da Q2,200.14 |
+| 5, 6 y 12 | Bien. En la 12, dé el diario como dato |
+| 7 | Bien (3,078.98 = 3,078.98), pero **siembre** el saldo previo en Q1,946.67; con lo devengado tras el aniversario no habría exceso |
+| 8 y 9 | Bien con D = 91: fin 11-jul-2027 y goce del 3 al 16-may (12 hábiles, G = 14) |
+| 10 | Q140.00 exacto solo con D = 90. Con 89 días sale Q140.37, a favor del trabajador: acéptelo y fije la ventana en 90 |
+| 11 | Póngale cifra: la 8 con un día también suspendido sigue en **Q129.42**; contado dos veces daría Q131.13 |
+| 13 | **Reescribir.** Son 12 hábiles y 17 días: Q75.00 en marzo y Q66.67 en abril. Quincenal: 58.33 + 125.00 + 66.67 = **Q250.00** en abril (sin reparto, Q175.00 reales). Semanal: 25.00 + 58.33 + 58.33 + 66.67 = **Q208.33**, porque la semana del 26-abr cuenta en mayo; sin reparto se perderían Q33.33 |
+
+**Fuentes:** [Acuerdo 1421, arts. 4 y 9](https://gt.vlex.com/vid/acuerdo-no-1421-reglamento-743853353) · CT [127](https://www.jurista.com.gt/laws/codigo-trabajo/articulo-127), [129](https://www.jurista.com.gt/laws/codigo-trabajo/articulo-129) y [134](https://www.jurista.com.gt/laws/codigo-trabajo/articulo-134). Son copias no oficiales, leídas en extracto; no pude abrir los PDF del IGSS. Base mínima: `/home/aparada/proyectos/arrancar/.claude/worktrees/union-c/docs/guias/planilla-al-portal-del-igss.md`. NIIF, sin cotejar.
+
+### Abogado laboral
+
+**Veredicto: correcto con ajustes.** Confirmo la 2, la 4 y el asueto, con precisiones; en la 9, cambio. Hoy no pude abrir el texto oficial del Código de Trabajo (CT): los arts. 12, 127, 129, 130, 133, 134 y 136 vienen de mi dictamen anterior ([compilación](https://mcd.gob.gt/wp-content/uploads/2013/07/codigo-de-trabajo.pdf)); el 103, de memoria. No hallé criterio de la Inspección ni jurisprudencia sobre estos puntos.
+
+**2a. 24 y 31 de diciembre: CONFIRMO medio día.** Ley: son asueto desde las 12:00 (127). Que gasten ½ es opinión mía por «hábiles» (130); certeza media.
+- Gasto por fecha: descanso 0; asueto entero 0; medio asueto 0.5; las demás 1. Si el 24 o el 31 cae en descanso, 0.
+- El último día es la primera fecha en que la suma **llega o pasa** de lo pedido. Si pasa por ½, `dias_habiles` guarda lo pedido y el medio sobrante es a favor del trabajador.
+- Ese día paga un diario completo y cuenta 1 en G. La ordinaria no paga aparte el medio asueto.
+
+**2b. Sábado con semana de 5 días: CONFIRMO, no gasta.** Base: el art. 126 admite semana de 5 o 6 días según la costumbre ([fuente secundaria](https://www.toptrabajos.com/blog/gt/descuento-septimo-dia-guatemala/)). Certeza media-alta.
+- Usar `esDescanso` (`dias-acreditados.ts`): 15 hábiles desde un lunes sin asuetos son 21 días pagados. Con semana de 6, el sábado gasta 1 aunque se trabaje medio día.
+- **Ojo:** `planilla.septimo.dias_de_la_semana` es por **empresa**, no por grupo, y vale 6 por omisión. A quien trabaja de lunes a viernes se le gastarían sábados libres. La ventana debe mostrar qué días tomó como descanso y dejar marcar «El sábado no lo trabaja», con motivo.
+
+**4. Pagados pero trabajados, al cesar: CONFIRMO, no se restan solos.** Ley: no se compensan con la relación vigente (133) y la renuncia es nula (12). Que lo ya pagado pueda abonarse al cesar es opinión; certeza media-baja, con riesgo de que un juez mande pagar otra vez.
+- El goce resta `dias_habiles` menos los hábiles trabajados (½ si era medio asueto). Esos días vuelven al derecho y salen de G.
+- **Corregir la tabla del plan:** un `ya_pagado` que goza días devueltos **sí resta** del derecho; solo no resta el que venía de antes de Arrancar.
+- Finiquito: por omisión se **pagan**, con aviso de días y cifra. Con motivo auditado se puede «abonar lo ya pagado», solo si el trabajo de ese día se pagó aparte; si no, la opción no se ofrece.
+- El abono es en **dinero**: días × diario pagado entonces, con tope en la línea de vacaciones y nunca contra otra prestación. Si el diario subió, se paga la diferencia.
+
+**9. Promedio bajo el mínimo vigente: CAMBIO, se sube al mínimo.** No basta el motivo al aprobar. Ley: el 134 manda el promedio, pero el mínimo es irrenunciable (103 y 12; Constitución, 102 f). Unir ambas reglas es opinión; certeza media-alta.
+- `diario = mayor(promedio ordinario, piso) + promedio extraordinario`. Las horas extra no sirven para llegar al mínimo.
+- Piso para jornal, hora, semana o destajo: el **diario** publicado. Para mes o quincena: el mensual publicado ÷ 30. Según actividad y circunscripción, y en proporción si la jornada es parcial.
+- Se usa el mínimo de **cada fecha del goce**: si cruza el 1 de enero, dos tramos. Si al pagar no se conocía el nuevo, la diferencia va en complementaria.
+- Si trabajó pocos días: piso × menor(1, días acreditados × 7 ÷ días de la semana ÷ (D − S − G)). Sin historial, piso completo y aviso; bajarlo pide motivo (certeza media-baja).
+- El piso **no se apaga por configuración**. `diario_tras_aumento` solo decide sobre el mínimo: `promedio` es legal. A sueldo fijo, el mayor entre sueldo vigente, promedio y piso.
+- Prueba, agrícola CE2 2027: promedio Q124.00 sube a Q126.36; 17 días = **Q2,148.12**, no Q2,108.00. Recomiendo el mismo piso en las vacaciones del finiquito.
+
+**Asueto dentro del goce: CONFIRMO un solo pago, dentro del goce.** Ley: se paga (127 y 129). Que no gaste día y quede cubierto por el ÷ 30 es opinión; certeza media-alta.
+- Entre el primer y el último día: gasta 0, paga un diario, cuenta 1 en G y la ordinaria no lo repite. Si cae en descanso, también un solo día.
+- Vale para los de ley, la fiesta local y los que da la empresa, en la fecha en que **se gozan** (30 de junio trasladado). Pegado antes o después del goce, lo paga la ordinaria.
+- Si lo trabajó, se paga el recargo (128) y no se devuelve día, porque no había gastado ninguno.
+
+**Por confirmar:** arts. 103, 126 a 137 en texto oficial, y criterio de la Inspección sobre el sábado, el medio asueto y el piso. Nada de esto frena GOCE-1.
+
 ## Plan (arquitecto de datos)
 
 # Plan del goce de vacaciones (B3): pasos GOCE-1 y GOCE-2
