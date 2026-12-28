@@ -30,8 +30,9 @@ decisiones e investigación con Opus).
   `planes-2026-12-28/INSTALACION-LOCAL-Y-NUBE.md`. La finca de su papá va **en la nube** y sin contrato;
   los demás clientes firman antes de instalar. **En marcha** (`inst-11-y-12.js`): INST-11, avisos del servidor (`t_inst11`), e INST-12n, copia diaria a
   otro proveedor (`t_inst12`): los dos antes del primer cliente. INST-9, 10, 13 y 14, antes del primer cliente con servidor propio.
-- **14:00:** unidos en `union-c`, sin publicar: SEP-1, SEP-2, PL-20c-1, PL-20c-2 (Planilla hasta `0221`), camadas de cerda con su cierre (Ganadería
-  `0037` y `0038`), BONI-1, PLANTILLA-FINCA-2, INST-11 e INST-12n. Revisión y pruebas de lo tocado en verde; falta la suite **s76**, en marcha.
+- **15:15, publicado en `main` (suite s76: servidor 27,149, cliente 8,167, generador 55, en verde; demo con el reloj en enero, en verde):** SEP-1, SEP-2,
+  BONI-1, PL-20c-1, PL-20c-2 (Planilla hasta `0221`), camadas de cerda con su cierre (Ganadería `0037` y `0038`), PLANTILLA-FINCA-2, INST-11 e INST-12n.
+  Las pruebas de la demo no van en la suite: correrlas con `probar-en-fecha.sh` antes de publicar cambios de Planilla. Siguiente suite: s77.
   QA-14 (`planes-2026-12-28/QA-14.md`): lo unido cuadra al centavo; los «Asuetos de la empresa» no se pagan desde antes (paso ASU-EMP, `asu-emp.js`, `t_asuemp`; no frena la publicación).
   QA-13 (`planes-2026-12-28/QA-13.md`): el arranque desde cero funciona, con tropiezos; en marcha ALTA-CERO (`alta-cero.js`, `t_altacero`), antes del
   primer día. Diseño de COMP con sus revisiones en `planes-2026-12-28/COMP.md`: se programa en enero. Restos en `planes-2026-12-28/restos/`.
@@ -41,7 +42,7 @@ decisiones e investigación con Opus).
   **Decidido** en `planes-2026-12-28/SIEMBRA-FINANCIADA.md`: hoy se ofrece siembra, bodega, gente y costo; COMP-1 a 3 en enero, en rama aparte, se une desde el 15 de febrero; FIN-1 a 5 espera los papeles del primo.
 - **Demo:** 0 pasos; sus datos sirven del 4 al 31 de enero de 2027. La base `arrancar_demo` se borró al apagar la máquina el 26 de
   diciembre: hay que cargarla otra vez (`demo:cargar`) el día en que se enseñe, del 4 de enero en adelante: antes no sirve.
-- **Primer cliente (finca):** 28 de 33 trabajos publicados; se sumaron BONI-1, INST-11 e INST-12n, en marcha; los otros 2 dependen del dueño (servidor en la nube y celular real).
+- **Primer cliente (finca):** 31 de 34 trabajos publicados; falta ALTA-CERO, en marcha; los otros 2 dependen del dueño (servidor en la nube y celular real).
 
 ## Estado para retomar (se actualiza en cada unión a `main`)
 
