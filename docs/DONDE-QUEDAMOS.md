@@ -37,10 +37,10 @@ decisiones e investigación con Opus).
   Planilla: 5,067 pruebas del servidor y 1,404 del cliente en verde, y la demo con el reloj en enero. En una venta solo de servicios el botón se llama «Rebajar
   servicios». Restos en `planes-2026-12-28/ASUETO-TRABAJADO.md`. **El promedio del asueto tras una semana con recargo es interpretación (certeza media): que lo confirme un
   abogado antes del primer cliente con empleados.**
-  QA-15 (asuetos) y QA-16 (finca desde cero por rol) en `planes-2026-12-28/`. En marcha ALTA-ROLES (`alta-roles.js`, `t_altaroles`): lo de QA-16. Falta ver en el
-  navegador lo de ASU-PROM. Pendiente de ALTA-CERO: opción «no llevaba libros» al cerrar la carga, selector para ligar la factura a la venta de ganado y grupos
+  QA-15 (asuetos) y QA-16 (finca desde cero por rol) en `planes-2026-12-28/`. En marcha ALTA-ROLES (`alta-roles.js`, `t_altaroles`): lo de QA-16. En marcha QA-17 (`qa-17.js`): lo de
+  ASU-PROM en el navegador. Pendiente de ALTA-CERO: opción «no llevaba libros» al cerrar la carga, selector para ligar la factura a la venta de ganado y grupos
   plegables en Enlaces contables. Siguiente suite: s78.
-  QA-14 (`planes-2026-12-28/QA-14.md`): lo unido cuadra al centavo; los «Asuetos de la empresa» no se pagan desde antes (paso ASU-EMP, `asu-emp.js`, `t_asuemp`; no frena la publicación).
+  QA-14 (`planes-2026-12-28/QA-14.md`): lo unido cuadra al centavo; los «Asuetos de la empresa» no se pagaban (ASU-EMP, publicado).
   QA-13 (`planes-2026-12-28/QA-13.md`): el arranque desde cero funciona, con tropiezos; en marcha ALTA-CERO (`alta-cero.js`, `t_altacero`), antes del
   primer día. Diseño de COMP con sus revisiones en `planes-2026-12-28/COMP.md`: se programa en enero. Restos en `planes-2026-12-28/restos/`.
 - **La finca de su papá empieza de cero** (dueño, 28-12-2026): hoy no tiene empleados ni nomenclatura contable. Ya no aplican las preguntas sobre gente
