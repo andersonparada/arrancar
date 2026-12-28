@@ -8,6 +8,9 @@ import { gravedadDeAviso, textoDeAvisoDeRecibo } from '../../composables/planill
 import { textoDelReparto } from '../../composables/planillas/reparto-por-fuente';
 import { fechasDelRecibo } from '../../composables/planillas/vacaciones-en-el-recibo';
 import { lineasPorTipo, sePuedeAjustar } from '../../composables/planillas/edicion-de-ajuste';
+import { fechaConDias } from '../../composables/faltas/justificacion-de-falta';
+import type { Novedad } from '../../servicios/novedades.api';
+import BotonDeJustificar from '../faltas/BotonDeJustificar.vue';
 import type { LineaDeRecibo, Recibo } from '../../servicios/planillas.api';
 
 /**
@@ -24,8 +27,10 @@ const props = defineProps<{
   etiquetaDeConstancia?: string;
   /** La explicación de las líneas que la necesitan, por id de línea. */
   detalles?: Record<string, string>;
+  /** Sus faltas sin justificar del período. */
+  faltas?: Novedad[];
 }>();
-const emit = defineEmits<{ ajustar: [linea: LineaDeRecibo]; constancia: [] }>();
+const emit = defineEmits<{ ajustar: [linea: LineaDeRecibo]; constancia: []; justificar: [falta: Novedad] }>();
 
 const abierto = ref(false);
 const idDelDetalle = useId();
@@ -76,6 +81,16 @@ const porRevisar = computed(
               >Abrir la ficha de la persona</RouterLink
             >
           </span>
+        </li>
+      </ul>
+      <ul v-if="faltas?.length" class="space-y-2 text-sm" aria-label="Faltas sin justificar">
+        <li v-for="falta in faltas" :key="falta.id" class="flex flex-wrap items-center justify-between gap-2">
+          <span>Falta sin justificar del {{ fechaConDias(falta) }}</span>
+          <BotonDeJustificar
+            :falta="falta"
+            :nombre="recibo.nombreDelTrabajador"
+            @justificar="emit('justificar', falta)"
+          />
         </li>
       </ul>
       <section v-for="grupo in grupos" :key="grupo.tipo" :aria-label="grupo.titulo">

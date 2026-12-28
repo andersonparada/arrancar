@@ -41,6 +41,15 @@ export class NovedadYaTomada extends ReglaDeNegocioInfringida {
   }
 }
 
+/** La falta sin justificar que una planilla ya tomó no se anula: se justifica en la misma fecha y se paga aparte. */
+export class FaltaYaTomada extends NovedadYaTomada {
+  constructor() {
+    super(
+      'Una planilla ya tomó esta falta: no se anula. Si tenía permiso o suspensión, use «Justificar» (en Novedades, en el recibo o en la ficha de la persona): queda anotado en la misma fecha y lo que falte se paga en una planilla complementaria.',
+    );
+  }
+}
+
 /** Las vacaciones ya tienen planilla: no se corrigen en una complementaria, se deshace la planilla que las paga. */
 export class VacacionesYaEnPlanilla extends NovedadYaTomada {
   constructor() {

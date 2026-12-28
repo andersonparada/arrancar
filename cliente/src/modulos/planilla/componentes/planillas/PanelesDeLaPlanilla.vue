@@ -26,6 +26,8 @@ const { planilla, acciones } = props.ficha;
       :detalles="ficha.detalles.value"
       :etiquetas="ficha.etiquetas.value"
       :de-vacaciones="planilla.tipo === 'vacaciones'"
+      :faltas="ficha.faltas.value"
+      @justificar="ficha.justificacion.abrir"
       @ajustar="(recibo, linea) => ficha.ajuste.abrir(ficha.abrirAjuste(recibo, linea))"
       @constancia="ficha.imprimirConstancias"
       @imprimir-recibos="ficha.imprimirRecibos"
@@ -42,6 +44,7 @@ const { planilla, acciones } = props.ficha;
       :excel="ficha.excelDeNovedades"
       :ve-montos="ficha.veMontos"
       @anular="ficha.anulacionDeNovedad.anular"
+      @justificar="(falta) => ficha.justificacion.abrir(falta, ficha.nombreDeLaPersona(falta.trabajadorId))"
       @pagar-prestacion="ficha.pagoDePrestacion.abrir"
       @anotar-descanso="ficha.trabajoEnDescanso.abrir"
     />

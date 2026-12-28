@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import VentanaDeJustificacion from '../faltas/VentanaDeJustificacion.vue';
 import VentanaDePagoDePrestacion from '../novedades/VentanaDePagoDePrestacion.vue';
 import VentanaDeTrabajoEnDescanso from '../novedades/VentanaDeTrabajoEnDescanso.vue';
 import { numeroDePlanilla } from '../../composables/planillas/edicion-de-planilla';
@@ -16,6 +17,7 @@ const descanso = props.ficha.trabajoEnDescanso;
 
 <template>
   <template v-if="planilla">
+    <VentanaDeJustificacion :justificacion="ficha.justificacion" />
     <VentanaDeAprobacion
       v-model="aprobacion.edicion.value"
       :planilla="planilla"

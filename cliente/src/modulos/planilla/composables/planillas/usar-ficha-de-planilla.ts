@@ -5,6 +5,8 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
 import { apiNovedades } from '../../servicios/novedades.api';
 import type { LineaDeRecibo, Planilla, Recibo } from '../../servicios/planillas.api';
+import { faltasPorPersona } from '../faltas/justificacion-de-falta';
+import { usarJustificacion } from '../faltas/usar-justificacion';
 import { vacacionesDelPeriodo } from './ausentes-por-vacaciones';
 import { esAvisoDeEmbargo } from './avisos-de-embargos';
 import { agruparAvisos, recibosPorRevisar } from './avisos-de-recibo';
@@ -43,6 +45,7 @@ function usarDatosDeLaFicha(carga: Carga) {
     planilla,
     recibos,
     novedades: computed(() => carga.ficha.value?.novedades ?? []),
+    faltas: computed(() => faltasPorPersona(carga.ficha.value?.novedades ?? [])),
     pagos: computed(() => carga.ficha.value?.pagos ?? null),
     cambios: computed(() => carga.ficha.value?.cambios ?? null),
     computos: computed(() => carga.ficha.value?.computos ?? null),
@@ -140,6 +143,7 @@ function usarVentanasDeLaFicha(datos: Datos, acciones: { planillaId: string; rec
     ajuste: usarAjusteDeLinea(datos.planilla, recargar),
     abrirAjuste: (recibo: Recibo, linea: LineaDeRecibo) => ajusteDe(recibo, linea),
     anulacionDeNovedad: usarAnulacionDeNovedad(nombres.nombreDeLaPersona, recargar),
+    justificacion: usarJustificacion(recargar),
     pagoDePrestacion: usarPagoDePrestacion(datos.planilla, nombres.listas, recargar),
     trabajoEnDescanso: usarTrabajoEnDescanso(datos.planilla, nombres.listas, recargar),
     excelDeNovedades: usarIntercambio(apiNovedades.intercambioDeLaPlanilla(planillaId), recargar),

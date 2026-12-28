@@ -6,6 +6,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { buscarRecibos } from '../../composables/planillas/recibos-de-la-planilla';
 import type { EstadoDePlanilla, LineaDeRecibo, Recibo } from '../../servicios/planillas.api';
+import type { Novedad } from '../../servicios/novedades.api';
 import ReciboDePlanilla from './ReciboDePlanilla.vue';
 
 /** Los recibos de la planilla, con buscador por nombre; cada uno se abre para ver y, si procede, ajustar sus líneas. */
@@ -24,11 +25,14 @@ const props = defineProps<{
   etiquetas?: Record<string, string>;
   /** En una planilla de vacaciones las constancias son de vacaciones y no hay novedades que capturar. */
   deVacaciones?: boolean;
+  /** Las faltas sin justificar del período, por persona. */
+  faltas?: Record<string, Novedad[]>;
 }>();
 const emit = defineEmits<{
   ajustar: [recibo: Recibo, linea: LineaDeRecibo];
   constancia: [recibo?: Recibo];
   imprimirRecibos: [];
+  justificar: [falta: Novedad, nombre: string];
 }>();
 
 const descripcionDeVacio = computed(() => {
@@ -85,6 +89,8 @@ const visibles = computed(() => buscarRecibos(props.recibos, texto.value));
           :imprimiendo="imprimiendo"
           :detalles="detalles"
           :etiqueta-de-constancia="etiquetas?.[recibo.id]"
+          :faltas="faltas?.[recibo.trabajadorId]"
+          @justificar="(falta) => emit('justificar', falta, recibo.nombreDelTrabajador)"
           @ajustar="(linea) => emit('ajustar', recibo, linea)"
           @constancia="emit('constancia', recibo)"
         />
