@@ -20,6 +20,8 @@ const props = defineProps<{
   imprimiendo?: boolean;
   /** La explicación de las líneas que la necesitan, por id de línea. */
   detalles?: Record<string, string>;
+  /** En una planilla de vacaciones las constancias son de vacaciones y no hay novedades que capturar. */
+  deVacaciones?: boolean;
 }>();
 const emit = defineEmits<{
   ajustar: [recibo: Recibo, linea: LineaDeRecibo];
@@ -27,6 +29,12 @@ const emit = defineEmits<{
   imprimirRecibos: [];
 }>();
 
+const descripcionDeVacio = computed(() => {
+  if (props.estado !== 'borrador') return 'Ninguna persona tuvo algo que pagar en el período.';
+  return props.deVacaciones
+    ? 'Registre las vacaciones desde la ficha de cada persona y use «Calcular» para armar los recibos.'
+    : 'Registre las novedades del período y use «Calcular» para armar los recibos.';
+});
 const texto = ref('');
 const visibles = computed(() => buscarRecibos(props.recibos, texto.value));
 </script>
@@ -36,11 +44,7 @@ const visibles = computed(() => buscarRecibos(props.recibos, texto.value));
     v-if="!recibos.length"
     :icono="FileX"
     :titulo="estado === 'borrador' ? 'Todavía no hay recibos' : 'Esta planilla no tiene recibos'"
-    :descripcion="
-      estado === 'borrador'
-        ? 'Registre las novedades del período y use «Calcular» para armar los recibos.'
-        : 'Ninguna persona tuvo algo que pagar en el período.'
-    "
+    :descripcion="descripcionDeVacio"
   />
   <div v-else class="space-y-3">
     <div class="flex flex-wrap items-end gap-3">

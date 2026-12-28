@@ -31,9 +31,10 @@ function usarSugerenciaDelPeriodo(edicion: Ref<EdicionDePlanillaNueva>) {
   }
 
   watch(
-    () => edicion.value.grupoDePagoId,
-    (grupoId) => {
-      if (grupoId && edicion.value.abierta) void sugerir(grupoId);
+    () => `${edicion.value.tipo}|${edicion.value.grupoDePagoId}`,
+    () => {
+      const { grupoDePagoId, abierta, tipo } = edicion.value;
+      if (grupoDePagoId && abierta && tipo === 'ordinaria') void sugerir(grupoDePagoId);
     },
   );
   return sugiriendo;
@@ -45,12 +46,15 @@ function usarFechasDelPeriodo(edicion: Ref<EdicionDePlanillaNueva>, grupos: () =
     () => edicion.value.desde,
     (desde) => {
       const grupo = grupos().find((g) => g.id === edicion.value.grupoDePagoId);
+      if (edicion.value.tipo === 'vacaciones') return;
       if (grupo && desde) edicion.value = { ...edicion.value, hasta: finDelPeriodo(grupo, desde) };
     },
   );
   watch(
     () => edicion.value.hasta,
-    (_, finAnterior) => (edicion.value = conElNuevoFin(edicion.value, finAnterior)),
+    (_, finAnterior) => {
+      if (edicion.value.tipo === 'ordinaria') edicion.value = conElNuevoFin(edicion.value, finAnterior);
+    },
   );
 }
 

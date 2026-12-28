@@ -48,7 +48,7 @@ export function accionesDeLaPlanilla(planilla: Pick<Planilla, 'estado' | 'tipo'>
     descartar: abierta,
     complementaria: (estado === 'aprobada' || estado === 'pagada') && planilla.tipo === 'ordinaria',
     ajustarLineas: estado === 'calculada',
-    capturarNovedades: estado === 'borrador',
+    capturarNovedades: estado === 'borrador' && planilla.tipo !== 'vacaciones',
     pagar: estado === 'aprobada',
   };
 }
@@ -60,6 +60,8 @@ export const numeroDePlanilla = (planilla: Pick<Planilla, 'numero' | 'anio'>): s
 /** Lo que se escribe al crear una planilla. */
 export interface EdicionDePlanillaNueva {
   abierta: boolean;
+  /** La de vacaciones paga los goces que empiezan en el rango, antes de que salgan. */
+  tipo: 'ordinaria' | 'vacaciones';
   grupoDePagoId: string | null;
   desde: string;
   hasta: string;
@@ -73,6 +75,7 @@ export interface EdicionDePlanillaNueva {
 
 export const planillaNuevaCerrada = (): EdicionDePlanillaNueva => ({
   abierta: false,
+  tipo: 'ordinaria',
   grupoDePagoId: null,
   desde: '',
   hasta: '',
@@ -81,6 +84,14 @@ export const planillaNuevaCerrada = (): EdicionDePlanillaNueva => ({
   inicioDeLaEmpresa: null,
   primeraDelGrupo: false,
   primerDiaAnotado: null,
+});
+
+/** Cambiar de tipo borra las fechas: el rango de una de vacaciones no es un período del grupo. */
+export const conElTipo = (edicion: EdicionDePlanillaNueva, tipo: EdicionDePlanillaNueva['tipo']) => ({
+  ...planillaNuevaCerrada(),
+  abierta: edicion.abierta,
+  grupoDePagoId: edicion.grupoDePagoId,
+  tipo,
 });
 
 /** Pone las fechas que el servidor sugiere para el siguiente período del grupo. */
@@ -131,20 +142,27 @@ export function conElNuevoFin(edicion: EdicionDePlanillaNueva, finAnterior: stri
   };
 }
 
+function problemaDelRango({ tipo, desde, hasta }: EdicionDePlanillaNueva): string | null {
+  if (!desde || !hasta) return null;
+  if (hasta < desde) return 'El período no puede terminar antes de empezar.';
+  if (tipo !== 'vacaciones' || desde.slice(0, 7) === hasta.slice(0, 7)) return null;
+  return 'Los primeros días de vacaciones de una planilla van en un mismo mes.';
+}
+
 /** Lo que falta o está al revés, por campo, antes de molestar al servidor. */
 export function problemasDePlanillaNueva(edicion: EdicionDePlanillaNueva): Record<string, string> {
   const problemas: Record<string, string> = {};
   if (!edicion.grupoDePagoId) problemas.grupoDePagoId = 'Elija el grupo de pago.';
   if (!edicion.desde) problemas.desde = 'Escriba desde cuándo empieza el período.';
   if (!edicion.hasta) problemas.hasta = 'Escriba hasta cuándo llega el período.';
-  if (edicion.desde && edicion.hasta && edicion.hasta < edicion.desde) {
-    problemas.hasta = 'El período no puede terminar antes de empezar.';
-  }
+  const delRango = problemaDelRango(edicion);
+  if (delRango) problemas.hasta = delRango;
   return problemas;
 }
 
 export function datosDePlanillaNueva(edicion: EdicionDePlanillaNueva): DatosDePlanillaNueva {
   return {
+    ...(edicion.tipo === 'vacaciones' ? { tipo: edicion.tipo } : {}),
     grupoDePagoId: edicion.grupoDePagoId ?? '',
     desde: edicion.desde,
     hasta: edicion.hasta,

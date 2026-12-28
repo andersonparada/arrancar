@@ -12,6 +12,7 @@ import SeccionDeDescuentos from '../componentes/descuentos/SeccionDeDescuentos.v
 import AvisosDelTrabajador from '../componentes/trabajadores/AvisosDelTrabajador.vue';
 import SeccionDeAfiliacion from '../componentes/trabajadores/SeccionDeAfiliacion.vue';
 import SeccionDeRelaciones from '../componentes/trabajadores/SeccionDeRelaciones.vue';
+import SeccionDeVacaciones from '../componentes/vacaciones/SeccionDeVacaciones.vue';
 import SeccionDeProteccion from '../componentes/proteccion/SeccionDeProteccion.vue';
 import VentanasDeProteccion from '../componentes/proteccion/VentanasDeProteccion.vue';
 import VentanasDeLaFicha from '../componentes/trabajadores/VentanasDeLaFicha.vue';
@@ -87,6 +88,12 @@ async function eliminar(): Promise<void> {
       <SeccionDeProteccion :seccion="proteccion" :puede-registrar="ficha.relacionVigente.value !== null" />
       <VentanasDeProteccion :seccion="proteccion" />
     </template>
+    <SeccionDeVacaciones
+      v-if="sesion.puede('planilla.novedades.ver')"
+      :trabajador-id="trabajadorId"
+      :nombre="trabajador.nombre"
+      :puede-registrar="ficha.relacionVigente.value !== null"
+    />
     <SeccionDeDescuentos
       v-if="sesion.puede('planilla.descuentos.ver')"
       :trabajador-id="trabajadorId"

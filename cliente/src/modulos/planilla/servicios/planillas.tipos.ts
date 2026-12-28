@@ -68,6 +68,8 @@ export interface SugerenciaDePlanilla {
 
 export interface DatosDePlanillaNueva {
   grupoDePagoId: string;
+  /** Sin él, ordinaria. */
+  tipo?: 'ordinaria' | 'vacaciones';
   desde: string;
   hasta: string;
   fechaDePago: string | null;

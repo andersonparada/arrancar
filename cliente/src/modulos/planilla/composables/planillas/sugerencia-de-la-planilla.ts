@@ -9,6 +9,7 @@ export function sugerenciaDeLaPlanilla(
   puedeAprobar: boolean,
 ): string | null {
   if (!planilla) return null;
+  if (planilla.tipo === 'vacaciones') return sugerenciaDeVacaciones(planilla.estado, porRevisar, puedeAprobar);
   const esFiniquito = planilla.tipo === 'finiquito';
   if (planilla.estado === 'borrador') {
     return esFiniquito
@@ -29,4 +30,12 @@ function revisionPendiente(esFiniquito: boolean, puedeAprobar: boolean): string 
   return esFiniquito
     ? `${queRevisar}, y apruebe la planilla. Después imprima las constancias para la firma.`
     : `${queRevisar} y apruebe la planilla.`;
+}
+
+function sugerenciaDeVacaciones(estado: Planilla['estado'], porRevisar: number, puedeAprobar: boolean): string | null {
+  if (estado === 'borrador') return 'Calcule la planilla: sale un recibo por cada persona que sale de vacaciones.';
+  if (estado !== 'calculada') return null;
+  if (porRevisar) return `Hay ${plural(porRevisar, 'recibo', 'recibos')} con avisos por revisar antes de aprobar.`;
+  if (!puedeAprobar) return 'Revise los recibos. Falta que la apruebe otra persona.';
+  return 'Revise los recibos y apruebe la planilla. Después páguela e imprima las constancias para la firma.';
 }

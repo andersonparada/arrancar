@@ -1,0 +1,74 @@
+import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { GoceCalculado, PagoDeVacaciones, PagoDelGoce } from '../../servicios/vacaciones.api';
+
+const dias = (cuantos: string | number): string => formatearCantidad(cuantos, Number(cuantos) === 1 ? 'día' : 'días');
+
+const AVISOS: Record<string, (detalle: string | null) => string> = {
+  goce_antes_del_anio: () => 'Todavía no cumple el año: se le adelantan las vacaciones.',
+  saldo_de_vacaciones_desconocido: () =>
+    'No se sabe cuántos días tiene pendientes. Revise su saldo inicial antes de dar las vacaciones.',
+  goce_mayor_que_el_saldo: (detalle) =>
+    `Pide más de lo que tiene pendiente (${dias(detalle ?? 0)}): lo demás sale de su año en curso.`,
+  goce_partido: (detalle) => `Es la parte ${detalle} de las vacaciones de este año: escriba el motivo.`,
+  goce_en_ordinaria_pagada: () => 'La planilla de esos días ya se pagó: revise que no se le paguen dos veces.',
+  diario_sin_historial: () => 'No hay pagos anteriores: el pago por día sale de su último salario.',
+  diario_menor_que_vigente: (detalle) =>
+    `El pago por día (promedio) es menor que lo que gana hoy (${formatearMonto(detalle)}).`,
+  diario_subido_al_minimo: () => 'El pago por día se subió al salario mínimo.',
+};
+
+const CRUCES: Record<string, string> = {
+  vacaciones: 'otras vacaciones',
+  ausencia: 'una falta o permiso',
+  trabajo: 'trabajo anotado',
+};
+
+export const avisosDelGoce = ({ avisos }: GoceCalculado): string[] =>
+  avisos.map(({ codigo, detalle }) => AVISOS[codigo]?.(detalle) ?? codigo);
+
+/** Lo que ya hay anotado en esos días y no deja guardar; `null` si nada. */
+export function textoDeLosCruces({ cruces }: GoceCalculado): string | null {
+  if (!cruces.length) return null;
+  const lista = cruces.map(({ fecha, tipo }) => `${formatearFecha(fecha)} (${CRUCES[tipo] ?? tipo})`);
+  return `No se pueden guardar: en esos días ya hay algo anotado el ${lista.join(', ')}. Anúlelo o cambie las fechas.`;
+}
+
+/** Quien sale de un mes y entra a otro deja al segundo con menos salario declarado. */
+export function avisoDeDosMeses({ primerDia, ultimoDia }: GoceCalculado, pago: PagoDeVacaciones): string | null {
+  if (pago !== 'planilla' || primerDia.slice(0, 7) === ultimoDia.slice(0, 7)) return null;
+  return 'Pasan de un mes a otro: el IGSS las declara en el mes en que se pagan, y el otro mes puede quedar bajo la cuota mínima.';
+}
+
+export interface FilaDelGoce {
+  etiqueta: string;
+  valor: string;
+}
+
+const sinGastar = ({ dias: lista }: GoceCalculado): string =>
+  lista
+    .filter((dia) => dia.tipo !== 'habil')
+    .map((dia) => `${formatearFecha(dia.fecha)}${dia.tipo === 'medio_asueto' ? ' (gasta medio)' : ''}`)
+    .join(', ');
+
+/** Las fechas y los días, en el orden en que se le explican a la persona. */
+export function filasDelGoce(goce: GoceCalculado): FilaDelGoce[] {
+  const descansos = sinGastar(goce);
+  return [
+    { etiqueta: 'Último día de vacaciones', valor: formatearFecha(goce.ultimoDia) },
+    { etiqueta: 'Regresa a trabajar', valor: formatearFecha(goce.regreso) },
+    { etiqueta: 'Días que se pagan', valor: dias(goce.diasCalendario) },
+    ...(descansos ? [{ etiqueta: 'Descansos y asuetos', valor: descansos }] : []),
+    { etiqueta: 'Pendientes de años cumplidos', valor: goce.saldo === null ? 'No se sabe' : dias(goce.saldo) },
+  ];
+}
+
+/** El pago que corresponde, para quien ve montos y solo si se paga aparte. */
+export function textoDelPago(pago: PagoDelGoce | null, forma: PagoDeVacaciones): string | null {
+  if (pago === null || forma !== 'planilla') return null;
+  const porDia = pago.tramos.map(({ salarioDiario }) => formatearMonto(salarioDiario)).join(' y ');
+  const origen =
+    pago.metodo === 'salario_vigente'
+      ? 'según su sueldo'
+      : `promedio del ${formatearFecha(pago.ventanaDesde)} al ${formatearFecha(pago.ventanaHasta)}`;
+  return `${formatearMonto(pago.total)} (${porDia} por día, ${origen}), antes de bonificación y descuentos.`;
+}

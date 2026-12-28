@@ -4,6 +4,7 @@ import {
   accionesDeLaPlanilla,
   aprobacionCerrada,
   conElNuevoFin,
+  conElTipo,
   avisoDeLaPrimera,
   avisoDelInicio,
   conLaSugerencia,
@@ -194,5 +195,26 @@ describe('aviso de la primera planilla del grupo', () => {
   it('calla si empieza en el inicio o si el grupo ya tiene planillas', () => {
     expect(aviso('2027-01-01', null)).toBeNull();
     expect(aviso('2027-01-04', null, false)).toBeNull();
+  });
+});
+
+describe('la planilla de vacaciones', () => {
+  const nueva = { ...planillaNuevaCerrada(), tipo: 'vacaciones' as const, grupoDePagoId: 'g' };
+
+  it('sus primeros días van en un mismo mes y manda el tipo', () => {
+    const alCruzar = { ...nueva, desde: '2027-03-30', hasta: '2027-04-02' };
+    expect(problemasDePlanillaNueva(alCruzar).hasta).toContain('mismo mes');
+    expect(datosDePlanillaNueva({ ...nueva, desde: '2027-03-01', hasta: '2027-03-31' })).toMatchObject({
+      tipo: 'vacaciones',
+    });
+  });
+
+  it('cambiar de tipo borra las fechas y conserva el grupo', () => {
+    const cambiada = conElTipo({ ...nueva, desde: '2027-03-01', abierta: true }, 'ordinaria');
+    expect(cambiada).toMatchObject({ tipo: 'ordinaria', desde: '', grupoDePagoId: 'g', abierta: true });
+  });
+
+  it('no captura novedades', () => {
+    expect(accionesDeLaPlanilla({ estado: 'borrador', tipo: 'vacaciones' }).capturarNovedades).toBe(false);
   });
 });

@@ -18,6 +18,7 @@ import { usarAnulacionDeNovedad } from './usar-anulacion-de-novedad';
 import { usarCargaDeLaPlanilla } from './usar-carga-de-la-planilla';
 import { usarNombresDePlanilla } from './usar-nombres-de-planilla';
 import { detallesDelDescanso, trabajosEnDescanso } from './trabajo-en-descanso';
+import { detallesDeVacaciones, goceDelRecibo } from './vacaciones-en-el-recibo';
 import { usarPagoDePrestacion } from '../novedades/usar-pago-de-prestacion';
 import { usarTrabajoEnDescanso } from '../novedades/usar-trabajo-en-descanso';
 import { seImprimenRecibosEnLaFicha } from '../reporte-de-planilla/edicion-de-reporte-de-planilla';
@@ -51,12 +52,19 @@ function usarDatosDeLaFicha(carga: Carga) {
 /** Lo pagado con recargo, para revisarlo antes de aprobar y explicarlo en cada recibo. */
 function usarLineasEnDescanso(datos: ReturnType<typeof usarDatosDeLaFicha>) {
   const enDescanso = computed(() => trabajosEnDescanso(datos.recibos.value, datos.novedades.value));
-  return { enDescanso, detallesEnDescanso: computed(() => detallesDelDescanso(enDescanso.value)) };
+  const detalles = computed(() => ({
+    ...detallesDelDescanso(enDescanso.value),
+    ...detallesDeVacaciones(datos.recibos.value, datos.novedades.value),
+  }));
+  return { enDescanso, detalles };
 }
 
-/** Solo un finiquito ya calculado y vigente tiene constancias. */
-const tieneConstancias = (planilla: Planilla | null): boolean =>
-  planilla?.tipo === 'finiquito' && planilla.estado !== 'borrador' && planilla.estado !== 'anulada';
+/** Solo un finiquito ya calculado y vigente tiene constancias de liquidación; una de vacaciones, las de vacaciones. */
+const tieneConstancias = (planilla: Planilla | null, veMontos: boolean): boolean => {
+  if (!planilla || planilla.estado === 'borrador' || planilla.estado === 'anulada') return false;
+  if (planilla.tipo === 'vacaciones') return true;
+  return planilla.tipo === 'finiquito' && veMontos;
+};
 
 /** Qué botones de la ficha puede usar quien mira: el estado de la planilla y sus permisos. */
 function usarPermisosDeLaFicha(
@@ -73,8 +81,8 @@ function usarPermisosDeLaFicha(
     puedeAjustar: computed(
       () => Boolean(acciones.value?.ajustarLineas) && veMontos && sesion.puede('planilla.planillas.ajustar-linea'),
     ),
-    /** La constancia de liquidación lleva dinero: exige ver montos; solo existe una vez calculado el finiquito. */
-    puedeImprimirConstancias: computed(() => veMontos && tieneConstancias(planilla.value)),
+    /** La de liquidación lleva dinero y exige ver montos; la de vacaciones no lleva ninguno. */
+    puedeImprimirConstancias: computed(() => tieneConstancias(planilla.value, veMontos)),
     puedeImprimirRecibos: computed(() => seImprimenRecibosEnLaFicha(planilla.value?.estado, sesion.puede)),
     puedeAnularNovedades: computed(
       () => Boolean(acciones.value?.capturarNovedades) && sesion.puede('planilla.novedades.crear'),
@@ -98,7 +106,7 @@ function usarPestanas(datos: Datos, veNovedades: boolean) {
       recibos: datos.recibos.value.length,
       novedades: datos.novedades.value.filter((n) => n.estado === 'vigente').length,
       porRevisar: datos.porRevisar.value,
-      veNovedades,
+      veNovedades: veNovedades && datos.planilla.value?.tipo !== 'vacaciones',
       pagos: pagosParaLaPestana(datos),
       computos: datos.computos.value === null ? null : datos.computos.value.length,
       jornadas: cuantasPendientes(datos.jornadas.value),
@@ -135,6 +143,18 @@ function usarRegistroDeAusencia(planilla: ComputedRef<Planilla | null>, volverAB
   };
 }
 
+/** Las constancias de la planilla: las de vacaciones o las de liquidación; de una persona o de todas. */
+function usarConstanciasDeLaFicha(
+  datos: Datos,
+  { planillaId, impresion }: { planillaId: string; impresion: ReturnType<typeof usarImpresionDePlanilla> },
+) {
+  function imprimirConstancias(trabajadorId?: string) {
+    if (datos.planilla.value?.tipo !== 'vacaciones') return impresion.imprimirConstancias(planillaId, trabajadorId);
+    return impresion.imprimirVacaciones(planillaId, trabajadorId && goceDelRecibo(datos.recibos.value, trabajadorId));
+  }
+  return { imprimiendo: impresion.imprimiendo, imprimirConstancias };
+}
+
 /** Todo lo que necesita la ficha de una planilla: sus datos, las acciones por estado y por permiso, y las ventanas. */
 export function usarFichaDePlanilla(planillaId: string) {
   const carga = usarCargaDeLaPlanilla(planillaId);
@@ -148,8 +168,7 @@ export function usarFichaDePlanilla(planillaId: string) {
     sugerencia: computed(() =>
       sugerenciaDeLaPlanilla(datos.planilla.value, datos.porRevisar.value, permisos.puedeAprobar),
     ),
-    imprimiendo: impresion.imprimiendo,
-    imprimirConstancias: (trabajadorId?: string) => impresion.imprimirConstancias(planillaId, trabajadorId),
+    ...usarConstanciasDeLaFicha(datos, { planillaId, impresion }),
     imprimirRecibos: () => impresion.imprimirRecibos(planillaId),
     irAPagar: () => router.push({ name: 'planilla.planillas.pagar', params: { planillaId } }),
     ...estadoDeLaCarga(carga),

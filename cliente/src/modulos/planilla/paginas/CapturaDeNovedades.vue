@@ -8,6 +8,7 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import ConceptosDeLaCaptura from '../componentes/novedades/ConceptosDeLaCaptura.vue';
+import BotonDeVacaciones from '../componentes/vacaciones/BotonDeVacaciones.vue';
 import EnlaceAAsistencia from '../componentes/novedades/EnlaceAAsistencia.vue';
 import PincelDeLaGrilla from '../componentes/novedades/PincelDeLaGrilla.vue';
 import TablaDeLaGrilla from '../componentes/novedades/TablaDeLaGrilla.vue';
@@ -38,6 +39,7 @@ const enBorrador = computed(() => planilla.value?.estado === 'borrador');
       :volver="volver"
     >
       <EnlaceAAsistencia />
+      <BotonDeVacaciones v-if="enBorrador" :personas="grilla.personas.value" @guardado="grilla.recargar" />
     </EncabezadoPagina>
     <EstadoVacio
       v-if="!enBorrador"

@@ -7,6 +7,7 @@ import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import {
   avisoDeLaPrimera,
   avisoDelInicio,
+  conElTipo,
   type EdicionDePlanillaNueva,
 } from '../../composables/planillas/edicion-de-planilla';
 import type { GrupoDePago } from '../../servicios/grupos-de-pago.api';
@@ -27,6 +28,14 @@ const edicion = defineModel<EdicionDePlanillaNueva>({ required: true });
 
 const aviso = computed(() => avisoDelInicio(edicion.value) ?? avisoDeLaPrimera(edicion.value));
 
+const TIPOS: { valor: EdicionDePlanillaNueva['tipo']; texto: string }[] = [
+  { valor: 'ordinaria', texto: 'Ordinaria (el pago de cada período)' },
+  { valor: 'vacaciones', texto: 'Vacaciones (se pagan antes de salir)' },
+];
+const deVacaciones = computed(() => edicion.value.tipo === 'vacaciones');
+const cambiarTipo = (tipo: EdicionDePlanillaNueva['tipo'] | undefined): void =>
+  void (edicion.value = conElTipo(edicion.value, tipo ?? 'ordinaria'));
+
 const opcionesDeGrupo = computed(() =>
   props.grupos
     .filter((g) => g.activo)
@@ -46,6 +55,10 @@ const opcionesDeGrupo = computed(() =>
         No hay grupos de pago que pueda usar. Cree uno en «Grupos de pago» y asígnele personas antes de hacer una
         planilla.
       </p>
+      <CampoSelector :model-value="edicion.tipo" etiqueta="Tipo" :opciones="TIPOS" @update:model-value="cambiarTipo" />
+      <p v-if="deVacaciones" class="text-sm text-tierra-600 dark:text-tierra-300">
+        Entran las vacaciones ya registradas que empiezan entre estas dos fechas, del mismo mes.
+      </p>
       <CampoSelector
         v-model="edicion.grupoDePagoId"
         etiqueta="Grupo de pago"
@@ -56,13 +69,29 @@ const opcionesDeGrupo = computed(() =>
       <p v-if="sugiriendo" class="text-sm text-tierra-500" role="status">Buscando el período que sigue…</p>
       <p v-if="aviso" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="status">{{ aviso }}</p>
       <div class="grid gap-4 sm:grid-cols-2">
-        <CampoTexto v-model="edicion.desde" etiqueta="Del" tipo="date" requerido :error="errores.desde" />
-        <CampoTexto v-model="edicion.hasta" etiqueta="Al" tipo="date" requerido :error="errores.hasta" />
+        <CampoTexto
+          v-model="edicion.desde"
+          :etiqueta="deVacaciones ? 'Salen desde el' : 'Del'"
+          tipo="date"
+          requerido
+          :error="errores.desde"
+        />
+        <CampoTexto
+          v-model="edicion.hasta"
+          :etiqueta="deVacaciones ? 'Hasta los que salen el' : 'Al'"
+          tipo="date"
+          requerido
+          :error="errores.hasta"
+        />
         <CampoTexto
           v-model="edicion.fechaDePago"
           etiqueta="Fecha de pago"
           tipo="date"
-          ayuda="Si la deja vacía, se paga al terminar el período."
+          :ayuda="
+            deVacaciones
+              ? 'Si la deja vacía, la víspera del primer día.'
+              : 'Si la deja vacía, se paga al terminar el período.'
+          "
           :error="errores.fechaDePago"
         />
         <CampoTexto
