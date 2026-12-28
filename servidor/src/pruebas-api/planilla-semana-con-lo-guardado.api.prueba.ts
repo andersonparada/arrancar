@@ -3,7 +3,8 @@
  * recibo, se da un anticipo, se aprueba y se paga la planilla de lo guardado, se deposita el resto y se cuenta.
  *
  * Caja (dinero guardado y caja de planilla): 500 que ya había + 11,200 cobrados - 300 de anticipo - la planilla
- * - 8,000 depositados - 4.80 de faltante. Bancos: 50,000 de apertura + 8,000 del único depósito.
+ * - lo depositado - 4.80 de faltante. Bancos: 50,000 de apertura + el único depósito. Se deposita todo menos 100, para que la
+ * planilla siguiente no alcance con lo que queda, tenga o no asuetos la semana.
  */
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -214,16 +215,20 @@ describe('la semana de la finca pagando con el efectivo de la venta', () => {
     expect(pago.avisos.map(({ codigo }: { codigo: string }) => codigo)).not.toContain('aprobo_y_paga');
     expect(await autorizadas(pago.id)).toEqual([]);
 
+    const quedaEnCaja = 10_000;
+    const depositado = 50_000 + 1_120_000 - 30_000 - recibo.netoCentavos - quedaEnCaja;
     await bien(
       e.dueno.post(DEPOSITOS, {
         ...{ cuentaBancariaId: c.cuentaBancariaId, cobroIds: [reciboDeVenta] },
-        ...{ montoSinRecibo: '-3200.00', montoDepositado: '8000.00' },
+        ...{
+          montoSinRecibo: ((depositado - 1_120_000) / 100).toFixed(2),
+          montoDepositado: (depositado / 100).toFixed(2),
+        },
       }),
     );
-    const enCaja = 50_000 + 1_120_000 - 30_000 - recibo.netoCentavos - 800_000;
-    await contarYAjustar(((enCaja - 480) / 100).toFixed(2), { tipo: 'faltante', destinoDelFaltante: 'perdida' });
+    await contarYAjustar(((quedaEnCaja - 480) / 100).toFixed(2), { tipo: 'faltante', destinoDelFaltante: 'perdida' });
 
-    expect((await saldo('caja')) - aperturaDeCaja).toBe(enCaja - 480);
+    expect((await saldo('caja')) - aperturaDeCaja).toBe(quedaEnCaja - 480);
     expect(await saldo('clientes')).toBe(0);
     expect(await saldo('ventas')).toBe(-1_000_000);
     expect(await saldo('iva')).toBe(-120_000);
@@ -231,8 +236,8 @@ describe('la semana de la finca pagando con el efectivo de la venta', () => {
     expect(await saldoDeLaCuenta(c.cuentas.sueldos)).toBe(0);
     expect(await saldoDeLaCuenta(c.cuentas.porCobrar)).toBe(0);
     // La apertura de la cuenta y un solo depósito: pagar en efectivo no mueve Bancos.
-    expect((await movimientosDelBanco()).map(({ monto }) => centavos(monto))).toEqual([5_000_000, 800_000]);
-    expect(await saldoDe(e.dueno, c.cuentaBancariaId)).toBe('58000.00');
+    expect((await movimientosDelBanco()).map(({ monto }) => centavos(monto))).toEqual([5_000_000, depositado]);
+    expect(await saldoDe(e.dueno, c.cuentaBancariaId)).toBe(((5_000_000 + depositado) / 100).toFixed(2));
   });
 
   it('con fecha contada o sin dinero ese día no queda nada; la buena llega a la salida y a la partida', async () => {
