@@ -8,3 +8,13 @@
 - Falta una prueba de la entrada de auditoría `registra_y_paga` del efectivo y del efectivo con la separación en `bloquear`.
 - Retenciones no muestra lo ya devuelto al trabajador; la búsqueda del beneficiario no ofrece crearlo si no existe.
 - En lotes de ovejas hay que volver a escribir los días de retiro que el producto ya trae.
+
+# Pendiente de DETALLES-9 (baja)
+
+- El tope de muertes sin causa puede contar dos veces las cabezas el día en que el lote entero se traslada de finca.
+- Anular una entrada anterior a un pesaje ya guardado no vuelve a revisar ese pesaje; al corregirlo hay que ajustar sus cabezas.
+- El rechazo de «tenía 0 cabezas» debería decir que se corrija desde cuándo están los animales en el lote.
+- Venta: dos renglones del mismo lote y categoría que juntos pasan el saldo solo los frena el servidor.
+- «Conteo contra el sistema» relee el libro por cada línea (lento solo con muchos lotes).
+- La ayuda de «Pesar el lote» dice las cabezas de hoy, no las de la fecha elegida.
+- Falta prueba de `cabezasQueHubo` con cambio de categoría y con traslado del lote entero el mismo día.
