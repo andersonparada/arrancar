@@ -7,7 +7,7 @@ import { textoDeLaCuota, textoDelFaltanteDeLaCuota } from './avisos-de-la-cuota-
 import { textoDeLoQueFalta } from './avisos-de-datos-incompletos';
 import { textoDeComplemento } from './avisos-de-complementos';
 import { TEXTOS_DE_AVISOS_DEL_DESCANSO, textoDelDescanso } from './avisos-del-descanso';
-import { TEXTOS_DE_PRESTACION } from './avisos-de-prestacion';
+import { textoDeLaParteQueFalta, TEXTOS_DE_PRESTACION } from './avisos-de-prestacion';
 import { TEXTOS_DE_VACACIONES } from './avisos-de-vacaciones';
 import { TEXTOS_DE_FINIQUITO, textoDelSaldoSinCubrir } from './avisos-de-finiquito';
 
@@ -143,6 +143,7 @@ function textoPropio(
 ): string | null {
   return (
     textoDeLoQueFalta(codigo, aviso.detalle) ??
+    textoDeLaParteQueFalta(codigo, aviso.detalle) ??
     textoConExpediente(codigo, aviso) ??
     textoDeLaCuota(codigo, aviso) ??
     textoDelFaltanteDeLaCuota(codigo, aviso) ??

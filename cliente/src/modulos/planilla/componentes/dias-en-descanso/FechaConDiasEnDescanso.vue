@@ -3,7 +3,12 @@ import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import { botonDeRecargo, DONDE_SE_CORRIGE, personasDe } from '../../composables/dias-en-descanso/dias-en-descanso';
+import {
+  botonDeRecargo,
+  DONDE_SE_CORRIGE,
+  etiquetaDeHoras,
+  personasDe,
+} from '../../composables/dias-en-descanso/dias-en-descanso';
 import { usarArregloEnDescanso } from '../../composables/dias-en-descanso/usar-arreglo-en-descanso';
 import type { FechaEnDescanso } from '../../servicios/revision.api';
 
@@ -31,7 +36,7 @@ const aPagar = computed(() => personasDe(props.fecha, edicion.value, 'pagar_con_
       <CampoTexto
         v-else
         v-model="edicion.horas[persona.trabajadorId]"
-        :etiqueta="`Horas de ${persona.nombre}`"
+        :etiqueta="etiquetaDeHoras(persona)"
         tipo="number"
         class="w-32"
       />

@@ -1,3 +1,8 @@
+import {
+  AsuetoDeEmpresaUsado,
+  type AsuetoDeEmpresa,
+  type DatosDeAsuetoDeEmpresa,
+} from '../../../dominio/asueto-de-empresa.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { auditarEdicion } from '../../auditar-edicion.js';
 import { datosDeAsuetoDeEmpresa } from '../../datos-de-asueto-de-empresa.js';
@@ -34,7 +39,7 @@ export class ActualizarAsuetoDeEmpresa {
       if (anterior.localidadId !== solicitud.localidadId) {
         await exigirLocalidadActiva(consultas, solicitud.localidadId);
       }
-      asuetoDeEmpresa.cambiarDatos(datosDeAsuetoDeEmpresa(solicitud));
+      await this.cambiar(operador, asuetoDeEmpresa, datosDeAsuetoDeEmpresa(solicitud));
       await repositorio.guardar(asuetoDeEmpresa);
       const despues = await consultas.obtener(asuetoDeEmpresaId);
       await auditarEdicion(this.dependencias.auditoria, {
@@ -44,5 +49,17 @@ export class ActualizarAsuetoDeEmpresa {
       });
       return { ...despues, avisos: await avisosAlInactivar(consultas, { anterior, despues }) };
     });
+  }
+
+  /** Lo ya usado no cambia de fecha, lugar ni medio día; inactivarlo lo apaga de hoy en adelante. */
+  private async cambiar(operador: Operador, asueto: AsuetoDeEmpresa, datos: DatosDeAsuetoDeEmpresa): Promise<void> {
+    const { consultas, reloj } = this.dependencias;
+    const usado = await consultas.usadoEnPlanilla(asueto.id.valor);
+    if (usado && asueto.cambiaCuandoODonde(datos)) throw new AsuetoDeEmpresaUsado();
+    const { activo, inactivoDesde } = asueto.instantanea();
+    asueto.cambiarDatos(datos);
+    if (datos.activo) asueto.dejarDeValerDesde(null);
+    else if (activo) asueto.dejarDeValerDesde(usado ? await reloj.hoy(operador) : null);
+    else asueto.dejarDeValerDesde(inactivoDesde);
   }
 }

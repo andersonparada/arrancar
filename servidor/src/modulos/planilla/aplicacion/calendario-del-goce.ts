@@ -1,6 +1,6 @@
 import { anioDe } from '../../core/calendario/dominio/fecha-iso.js';
 import type { AsuetoDePlanilla } from '../dominio/asuetos-de-planilla.js';
-import { asuetosDelDiaDeLaPersona } from '../dominio/asuetos-por-fiesta-local.js';
+import { asuetosDeLaPersona } from '../dominio/asuetos-por-fiesta-local.js';
 import type { Periodo } from '../dominio/periodos-de-planilla.js';
 import type { DependenciasDeDescansos } from './casos-uso/dias-de-cuadrilla/leer-descansos.js';
 import type { CalendarioDelGoce, CalendarioDeLaPersona } from './puertos/puertos-de-vacaciones.js';
@@ -13,11 +13,10 @@ export class CalendarioDelGoceDeLaPersona implements CalendarioDelGoce {
     const condicion = (await this.dependencias.consultas.condiciones([trabajadorId], periodo.desde)).get(trabajadorId);
     if (!condicion) return null;
     const { localidadId, fechaAncla, esMadre } = condicion;
-    const asuetos = asuetosDelDiaDeLaPersona(await this.deLey(periodo), {
+    const asuetos = asuetosDeLaPersona(await this.deLey(periodo), {
+      localidadId,
       fiestas: await this.dependencias.fiestas.activasDe([localidadId]),
-      deLaEmpresa: (await this.dependencias.consultas.asuetosDeLaEmpresa([localidadId])).filter(
-        (asueto) => asueto.localidadId === null || asueto.localidadId === localidadId,
-      ),
+      deLaEmpresa: await this.dependencias.consultas.asuetosDeLaEmpresa([localidadId]),
       periodo,
       esMadre,
     });

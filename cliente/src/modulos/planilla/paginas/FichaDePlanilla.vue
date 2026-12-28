@@ -100,9 +100,9 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.planillas.titulo}`, ruta: 
     />
     <AvisosDeAnulacionYVacaciones :ficha="ficha" @ver-pagos="pestana = 'pagos'" />
     <DiasEnDescanso
-      v-if="ficha.diasEnDescanso.value.length"
+      v-if="ficha.diasEnDescanso.value"
       :planilla-id="planilla.id"
-      :fechas="ficha.diasEnDescanso.value"
+      :panel="ficha.diasEnDescanso.value"
       :aprobada="planilla.estado !== 'calculada'"
       @cambio="ficha.recargar"
     />

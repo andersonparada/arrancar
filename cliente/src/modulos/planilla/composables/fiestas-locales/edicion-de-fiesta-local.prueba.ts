@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { FiestaLocal } from '../../servicios/fiestas-locales.api';
 import { ordenarFiestas, textoDeCuando } from './detalles-de-fiesta-local';
-import { datosDeFiestaLocal, edicionDe, opcionesDeLocalidades } from './edicion-de-fiesta-local';
+import { datosDeFiestaLocal, edicionDe, opcionesDeLocalidades, avisoDeReemplazo } from './edicion-de-fiesta-local';
 
 // Las fechas leen la sesión (Pinia).
 beforeEach(() => setActivePinia(createPinia()));
@@ -65,5 +65,32 @@ describe('fiestas locales', () => {
       edicion,
     );
     expect(opciones.map((o) => o.texto)).toEqual(['Elija una localidad', 'Finca El Carmen', 'Zona 1']);
+  });
+});
+
+describe('aviso de la fecha única que reemplaza la feria', () => {
+  const feria = {
+    id: 'f-1',
+    localidadId: 'l-1',
+    localidadNombre: 'La finca',
+    nombre: 'Feria patronal',
+    repeticion: 'anual' as const,
+    mes: 12,
+    dia: 8,
+    fecha: null,
+    medioDia: false,
+    activo: true,
+  };
+  const nueva = { ...edicionDe(), localidadId: 'l-1', repeticion: 'unica' as const, fecha: '2026-12-11' };
+
+  it('dice qué fiesta anual deja de pagarse ese año', () => {
+    expect(avisoDeReemplazo(nueva, [feria])).toContain('«Feria patronal» (8 de diciembre)');
+  });
+
+  it('no avisa en otra localidad, en la misma fecha, con la feria inactiva ni en una anual', () => {
+    expect(avisoDeReemplazo({ ...nueva, localidadId: 'l-2' }, [feria])).toBeNull();
+    expect(avisoDeReemplazo({ ...nueva, fecha: '2026-12-08' }, [feria])).toBeNull();
+    expect(avisoDeReemplazo(nueva, [{ ...feria, activo: false }])).toBeNull();
+    expect(avisoDeReemplazo({ ...nueva, repeticion: 'anual' }, [feria])).toBeNull();
   });
 });

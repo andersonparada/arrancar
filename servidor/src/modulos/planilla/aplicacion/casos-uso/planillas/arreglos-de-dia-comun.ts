@@ -2,7 +2,12 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { CLASE_EN_DESCANSO } from '../../../dominio/datos-de-novedad.js';
 import { DiaComunNoSeResuelveAsi } from '../../../dominio/dias-comunes-en-descanso.js';
-import { horasConRecargo, mananaComun, pagadoQueLlevaRecargo } from '../../../dominio/dias-comunes-en-descanso.js';
+import {
+  horasConRecargo,
+  loProducido,
+  mananaComun,
+  pagadoQueLlevaRecargo,
+} from '../../../dominio/dias-comunes-en-descanso.js';
 import { inicioDeLaSemana } from '../../../dominio/calculo/calendario-de-calculo.js';
 import type { Novedad } from '../../../dominio/novedad.js';
 import { seCorrigeEn, type DiaComunEnDescanso } from '../../dias-comunes-en-descanso.js';
@@ -23,6 +28,14 @@ export interface ContextoDelArreglo {
   motivo: string;
 }
 
+/** Lo que el recargo copia de lo anotado como común. */
+interface LoCopiado {
+  precio: string | null;
+  producido: { cantidad: string; unidad: string } | null;
+}
+
+const SIN_COPIA: LoCopiado = { precio: null, producido: null };
+
 /** Lo que se le hace al día común de una persona: cada cambio deja su rastro en la auditoría. */
 export class ArreglosDeDiaComun {
   private readonly preparador: PreparadorDeNovedades;
@@ -42,6 +55,7 @@ export class ArreglosDeDiaComun {
   async pagarConRecargo(dia: DiaComunEnDescanso, horas: string | null, contexto: ContextoDelArreglo): Promise<void> {
     const centesimas = horas === null ? horasConRecargo(dia.descanso, dia.parte, dia.jornada) : aCentavos(horas);
     const precio = precioDeLoPagado(dia);
+    const producido = loProducido(dia.anotado);
     const manana = mananaComun(dia.anotado, dia.descanso);
     await this.noTrabajo(dia, contexto);
     const { trabajadorId, fecha } = dia;
@@ -53,11 +67,12 @@ export class ArreglosDeDiaComun {
         conceptoId: manana.conceptoId,
         cantidad: '0.50',
       } as const;
-      await this.anotar(solicitud, null, contexto);
+      await this.anotar(solicitud, SIN_COPIA, contexto);
     }
     const conceptoId = await this.diasComunes.conceptoDeDescanso();
     const cantidad = deCentavos(centesimas);
-    await this.anotar({ trabajadorId, fecha, clase: CLASE_EN_DESCANSO, conceptoId, cantidad }, precio, contexto);
+    const solicitud: SolicitudDeNovedad = { trabajadorId, fecha, clase: CLASE_EN_DESCANSO, conceptoId, cantidad };
+    await this.anotar(solicitud, { precio, producido }, contexto);
   }
 
   /** Quita el día común: el asueto o el séptimo se pagan según sus reglas. */
@@ -105,7 +120,7 @@ export class ArreglosDeDiaComun {
   }
 
   /** Con las mismas reglas que al escribirla en «Novedades»; quien la anota queda como interviniente de la planilla. */
-  private async anotar(solicitud: SolicitudDeNovedad, precio: string | null, contexto: ContextoDelArreglo) {
+  private async anotar(solicitud: SolicitudDeNovedad, { precio, producido }: LoCopiado, contexto: ContextoDelArreglo) {
     const { operador, planillaId, motivo } = contexto;
     const { novedades, intervinientes, auditoria, consultas, reloj } = this.dependencias;
     const novedad = await this.preparador.preparar(solicitud, {
@@ -116,6 +131,7 @@ export class ArreglosDeDiaComun {
       hoy: () => reloj.hoy(operador),
     });
     if (precio !== null) novedad.conPrecioDeLoPagado(precio);
+    if (producido) novedad.deLoProducido(producido);
     await novedades.agregarVarias([novedad]);
     await intervinientes.anotar([intervencionDe(novedad, { planillaId, operador })]);
     const registroId = novedad.id.valor;

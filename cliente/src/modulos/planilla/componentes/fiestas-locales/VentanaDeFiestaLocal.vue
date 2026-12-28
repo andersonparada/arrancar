@@ -11,6 +11,7 @@ defineProps<{
   enviando: boolean;
   localidades: OpcionDeRegistro[];
   puedeElegirLocalidad: boolean;
+  aviso: string | null;
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeFiestaLocal>({ required: true });
@@ -29,6 +30,7 @@ const ventana = VENTANAS_PLANILLA.fiestasLocales;
         :errores="errores"
         :localidades="localidades"
         :puede-elegir-localidad="puedeElegirLocalidad"
+        :aviso="aviso"
       />
     </form>
     <template #pie>

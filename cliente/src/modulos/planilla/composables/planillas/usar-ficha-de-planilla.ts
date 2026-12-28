@@ -55,7 +55,7 @@ function usarDatosDeLaFicha(carga: Carga) {
     computos: computed(() => carga.ficha.value?.computos ?? null),
     jornadas: computed(() => carga.ficha.value?.jornadas ?? null),
     revision: computed(() => carga.ficha.value?.revision ?? null),
-    diasEnDescanso: computed(() => carga.ficha.value?.diasEnDescanso ?? []),
+    diasEnDescanso: computed(() => carga.ficha.value?.diasEnDescanso ?? null),
     vacaciones: computed(() => {
       const ficha = carga.ficha.value;
       return ficha ? vacacionesDelPeriodo(ficha.planilla, ficha.delPeriodo, ficha.recibos) : null;

@@ -56,37 +56,63 @@ export function asuetosDeFiestasLocales(fiestas: readonly FiestaParaAsuetos[], p
     }));
 }
 
+/** Un asueto que concede la empresa: de una localidad o de todas; inactivo, deja de valer desde `inactivoDesde`. */
+export interface AsuetoConcedido extends FiestaParaAsuetos {
+  localidadId: string | null;
+  inactivoDesde?: string | null;
+}
+
+export interface DatosDeLaPersonaParaAsuetos {
+  localidadId: string | null;
+  /** Las activas; aquí se toman las de su localidad. */
+  fiestas: readonly (FiestaParaAsuetos & { localidadId: string })[];
+  deLaEmpresa: readonly AsuetoConcedido[];
+  periodo: Periodo;
+  esMadre?: boolean;
+}
+
+/** Los de la empresa en su localidad. No se reemplazan entre sí: la fecha única no quita el anual. */
+function concedidos({ deLaEmpresa, localidadId, periodo }: DatosDeLaPersonaParaAsuetos): AsuetoDePlanilla[] {
+  return deLaEmpresa
+    .filter((asueto) => asueto.localidadId === null || asueto.localidadId === localidadId)
+    .flatMap((asueto) =>
+      asuetosDeFiestasLocales([asueto], periodo)
+        .filter(({ fecha }) => !asueto.inactivoDesde || fecha < asueto.inactivoDesde)
+        .map((dado) => ({ ...dado, concedido: true })),
+    );
+}
+
 /**
- * Suma las fiestas de la localidad a los asuetos de ley del período; si una fecha coincide, vale la de ley. Los asuetos
- * solo de las madres (10 de mayo) alcanzan a quien `esMadre`.
+ * Un solo asueto por fecha, que se paga una vez: entero si alguno lo es. Manda el que es de todos (así no se nombra el de
+ * las madres a quien solo anota la asistencia) y, entre ellos, el de ley, la fiesta local y el de la empresa, en ese orden.
+ */
+function unoPorFecha(asuetos: readonly AsuetoDePlanilla[]): AsuetoDePlanilla[] {
+  const fechas = [...new Set(asuetos.map(({ fecha }) => fecha))].sort();
+  return fechas.map((fecha) => {
+    const delDia = asuetos.filter((asueto) => asueto.fecha === fecha);
+    const manda = delDia.find(({ aplicaA }) => aplicaA === 'todos') ?? delDia[0]!;
+    return {
+      ...manda,
+      medioDia: delDia.every(({ medioDia }) => medioDia),
+      ...(delDia.some(({ concedido }) => concedido) && { concedido: true }),
+    };
+  });
+}
+
+/**
+ * Los asuetos que tiene una persona en el período: los de ley (los del 10 de mayo, solo si `esMadre`), la fiesta de su
+ * localidad y los que concede la empresa. Es la única que lo decide: el cálculo, la bonificación, el séptimo, el panel de
+ * días en descanso, las complementarias, las vacaciones y el finiquito preguntan aquí.
  */
 export function asuetosDeLaPersona(
   deLey: readonly AsuetoDePlanilla[],
-  datos: { fiestas: readonly FiestaParaAsuetos[]; periodo: Periodo; esMadre?: boolean },
+  datos: DatosDeLaPersonaParaAsuetos,
 ): AsuetoDePlanilla[] {
   const enElPeriodo = deLey.filter(
     ({ fecha, aplicaA }) =>
       fecha >= datos.periodo.desde && fecha <= datos.periodo.hasta && (aplicaA === 'todos' || datos.esMadre === true),
   );
-  const fechas = new Set(enElPeriodo.map(({ fecha }) => fecha));
-  const locales = asuetosDeFiestasLocales(datos.fiestas, datos.periodo).filter(({ fecha }) => !fechas.has(fecha));
-  return [...enElPeriodo, ...locales].sort((a, b) => a.fecha.localeCompare(b.fecha));
-}
-
-/**
- * Los asuetos con que se decide si un día de cuadrilla se trabajó en asueto: los de ley y los de la localidad, como en el
- * cálculo, más los que concede la empresa. Los de la empresa no se reemplazan entre sí (la fecha única no quita el anual)
- * ni ceden ante los otros: si dos coinciden en la fecha se devuelven ambos y manda el de día completo.
- */
-export function asuetosDelDiaDeLaPersona(
-  deLey: readonly AsuetoDePlanilla[],
-  datos: {
-    fiestas: readonly FiestaParaAsuetos[];
-    deLaEmpresa: readonly FiestaParaAsuetos[];
-    periodo: Periodo;
-    esMadre?: boolean;
-  },
-): AsuetoDePlanilla[] {
-  const propios = datos.deLaEmpresa.flatMap((asueto) => asuetosDeFiestasLocales([asueto], datos.periodo));
-  return [...asuetosDeLaPersona(deLey, datos), ...propios];
+  const fiestas = datos.fiestas.filter(({ localidadId }) => localidadId === datos.localidadId);
+  const locales = asuetosDeFiestasLocales(fiestas, datos.periodo);
+  return unoPorFecha([...enElPeriodo, ...locales, ...concedidos(datos)]);
 }

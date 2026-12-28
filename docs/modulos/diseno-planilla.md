@@ -2687,7 +2687,21 @@ Decisiones:
   adquirida) se muestran como avisos informativos tras guardar, y la ventana advierte antes en el interruptor «Activo».
 - **Pendiente para PL-5:** el motor debe leer los asuetos de la empresa (activos, de la localidad del puesto o de todas; el anual
   y el de fecha concreta reemplazan a la anual en ese año) y pagarlos como `asueto_pagado`; la eliminación debe impedirse si una
-  planilla ya los usó (hoy se elimina y queda en la auditoría permanente).
+  planilla ya los usó (hoy se elimina y queda en la auditoría permanente). **[Hecho en ASU-EMP (2026-12-28), con un cambio: la fecha
+  única ya no reemplaza al anual; ver abajo.]**
+
+> **Respuesta del representante del usuario (2026-12-28): asuetos de la empresa.**
+> 1. **No trabajado:** se paga completo como `asueto_pagado` (medio día, la mitad) a jornal, hora, destajo y sueldo semanal. El sueldo mensual o quincenal ya lo incluye. Toma los activos de su localidad o de todas.
+> 2. **Trabajado, de fábrica:** `con_recargo`, el día más lo trabajado × 1.5 (jornal de Q128.00: Q320.00). Es lo que supone quien lee «asueto» y lo que ya hace el panel. Se sigue impidiendo aprobar con un día común sin resolver.
+> 3. **Configurable en cada asueto, no general:** «Si se trabaja» = `con_recargo`, `dia_adicional` o `solo_el_dia` (este último solo con fecha única, registrado antes del día, con motivo y auditoría). Va en un segundo paso, anotado; ASU-EMP sale con `con_recargo` para todos.
+> 4. **Fijo, por ley o por lo ya concedido:** pagar el día no trabajado; contarlo para séptimo, vacaciones, aguinaldo, Bono 14 e IGSS; el 50 % en descanso, asueto de ley y horas extra; una bonificación por fecha.
+> 5. **Semana cerrada entera por la empresa:** el día concedido acredita como permiso con goce y hay séptimo (ajuste en `dias-acreditados.ts`).
+> 6. **Coincidencias:** con asueto de ley o fiesta local, un solo pago por fecha: manda el de ley y, si uno es de día entero, se paga entero. En descanso, séptimo más día, con aviso al crearlo. En suspensión rige `planilla.suspension.asueto_hasta_el_dia`; en vacaciones no gasta goce y se paga una vez.
+> 7. **La fecha única no quita el anual:** se pagan los dos. Reemplaza lo dicho en PL-1b y la ayuda de la pantalla. Para mover el anual, se edita antes del día.
+> 8. **Ya usado en una planilla aprobada o pagada:** no se elimina ni se le cambia fecha, localidad o medio día; se inactiva hacia adelante, con el aviso del art. 20. Inactivarlo no rebaja lo pagado ni lo que calcule una complementaria.
+> 9. **Borrador o calculada:** exige calcular de nuevo antes de aprobar si el asueto se creó o cambió después, o si se calculó antes de esta corrección.
+> 10. **Aprobada o pagada:** no se recalcula. Avisa a quién le faltó y cuánto (día, recargo y séptimo), también a quien no trabajó, y ofrece la complementaria; nunca se crea sola. Un anual solo avisa por fechas desde que se registró; para una anterior se usa fecha única.
+> 11. **Textos.** Sección: «Días que la empresa concede además de los de ley. La planilla los paga aunque no se trabajen; si se trabajan, paga además lo trabajado con 50 % más. El sueldo mensual o quincenal ya incluye el día.» Fecha única: «Se paga solo ese día. No quita el asueto que se repite cada año.» Medio día: «Se paga medio día.» Al crear en descanso: «Ese día es descanso de algunas personas: a quien gana por día se le pagará el séptimo y además este día.» Al eliminar uno usado: «Ya se pagó en una planilla: inactívelo para que no se repita.»
 
 #### PL-8: embargos [PE-1 a PE-3, nota del dueño]
 

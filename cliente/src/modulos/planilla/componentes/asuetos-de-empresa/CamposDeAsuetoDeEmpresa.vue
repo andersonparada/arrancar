@@ -58,10 +58,10 @@ const meses = opcionesDeMes();
       etiqueta="Fecha"
       tipo="date"
       requerido
-      ayuda="En el año de esa fecha reemplaza al asueto anual de la misma localidad, si lo hay."
+      ayuda="Se paga solo ese día. No quita el asueto que se repite cada año."
       :error="errores.fecha"
     />
-    <CampoInterruptor v-model="edicion.medioDia" etiqueta="Solo medio día" descripcion="Se paga como medio asueto." />
+    <CampoInterruptor v-model="edicion.medioDia" etiqueta="Solo medio día" descripcion="Se paga medio día." />
     <CampoInterruptor
       v-model="edicion.activo"
       etiqueta="Activo"

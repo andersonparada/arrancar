@@ -1,11 +1,12 @@
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { pagaDiasTrabajados } from './detalles-de-planilla';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
+import { panelDeAsuetos, type PanelDeAsuetos } from '../dias-en-descanso/pagado-de-menos';
 import { filtroDeGoces } from './ausentes-por-vacaciones';
 import { apiNovedades, type Novedad } from '../../servicios/novedades.api';
 import { apiPagos } from '../../servicios/pagos.api';
 import type { Pago } from '../../servicios/pagos.tipos';
-import { apiRevisionDePlanilla, type FechaEnDescanso, type RevisionDeLaPlanilla } from '../../servicios/revision.api';
+import { apiRevisionDePlanilla, type RevisionDeLaPlanilla } from '../../servicios/revision.api';
 import {
   apiPlanillas,
   type ComputoDeFiniquito,
@@ -31,8 +32,8 @@ export interface DatosDeLaFicha {
   jornadas: JornadasDeLaPlanilla | null;
   /** Lo que se avisa antes de aprobar; `null` si la planilla no está calculada. */
   revision: RevisionDeLaPlanilla | null;
-  /** Los días comunes en asueto o descanso: por resolver o, ya aprobada, pagados sin recargo. */
-  diasEnDescanso: FechaEnDescanso[];
+  /** Lo de asueto o descanso: por resolver o, ya aprobada, pagado de menos; `null` si no hay nada. */
+  diasEnDescanso: PanelDeAsuetos | null;
 }
 
 /** La ficha de cambios solo tiene sentido mientras la planilla espera o ya tuvo aprobación. */
@@ -48,7 +49,7 @@ const revisionDe = (planilla: Planilla): Promise<RevisionDeLaPlanilla | null> | 
 /** El panel «antes de aprobar» es solo de la calculada; lo de asueto o descanso también de la aprobada. */
 const partesDeLaRevision = (planilla: Planilla, revision: RevisionDeLaPlanilla | null) => ({
   revision: planilla.estado === 'calculada' ? revision : null,
-  diasEnDescanso: revision?.diasEnDescanso ?? [],
+  diasEnDescanso: panelDeAsuetos(revision?.diasEnDescanso, revision?.asuetosSinPagar, revision?.conceptoParaElRecargo),
 });
 
 /** Un finiquito y una de vacaciones no pagan días trabajados, y en una planilla cerrada ya no hay nada que repartir para ella. */

@@ -30,7 +30,7 @@ import { valorDelAsueto } from './valor-del-asueto.js';
 export interface SemanaAcreditada {
   /** Días trabajados, de asueto y de permiso con goce, sin pasar de uno por fecha. */
   dias: Fraccion;
-  /** Sin trabajo ni permiso no hay séptimo, aunque haya asuetos. */
+  /** Sin trabajo ni permiso no hay séptimo, aunque haya asuetos de ley; el que concede la empresa sí cuenta. */
   huboTrabajoOPermiso: boolean;
   /** Asuetos y permisos que entran en la base, cada uno redondeado al centavo. */
   dinero: number;
@@ -53,11 +53,16 @@ const acreditaAsueto = (fecha: string, contexto: ContextoDeCalculo): boolean =>
   !estaDeGoce(contexto, fecha) &&
   !suspendeElAsueto(fecha, contexto);
 
+/** El día que concedió la empresa y que de verdad acredita algo. */
+const acreditaPorConcesion = ({ concedido }: { concedido?: boolean }, acreditado: Fraccion): boolean =>
+  concedido === true && acreditado.num > 0n;
+
 /** Lo que cada asueto de la semana acredita en su fecha y lo que suma a la base: nunca en el descanso ni sobre lo trabajado. */
 function asuetosDeLaSemana({ inicio, devengado, contexto }: PedidoDeSemana, trabajo: PorFecha) {
   const semana = { desde: inicio, hasta: finDeLaSemana(inicio) };
   const dias = new Map<string, Fraccion>();
   let dinero = 0;
+  let concedido = false;
   for (const asueto of contexto.entrada.asuetos) {
     const { fecha } = asueto;
     if (!estaEnElRango(fecha, semana) || !acreditaAsueto(fecha, contexto)) continue;
@@ -66,9 +71,10 @@ function asuetosDeLaSemana({ inicio, devengado, contexto }: PedidoDeSemana, trab
     const { parte, monto } = valorDelAsueto({ asueto, tramo, devengado, contexto });
     const acreditado = menor(parte, restar(UN_DIA, trabajo.get(fecha) ?? CERO));
     dias.set(fecha, acreditado);
+    concedido ||= acreditaPorConcesion(asueto, acreditado);
     dinero += aEntero(por(fraccion(monto), entre(acreditado, parte)));
   }
-  return { dias, dinero };
+  return { dias, dinero, concedido };
 }
 
 /** La parte del día que ya cubre un asueto que la condición paga. */
@@ -161,7 +167,8 @@ export function acreditadosDeLaSemana(pedido: PedidoDeSemana): SemanaAcreditada 
   const conGoce = sumaDe([...permisos.dias, ...primeros.map(({ parte }) => parte)]);
   return {
     dias: sumaDe([trabajados, conGoce, ...asuetos.dias.values(), ...goces.dias]),
-    huboTrabajoOPermiso: trabajados.num > 0n || conGoce.num > 0n || goces.dias.length > 0,
+    // El día que la empresa concede cuenta como un permiso con goce: con la semana cerrada entera hay séptimo.
+    huboTrabajoOPermiso: asuetos.concedido || trabajados.num > 0n || conGoce.num > 0n || goces.dias.length > 0,
     dinero: primeros.reduce((suma, { monto }) => suma + monto, asuetos.dinero + permisos.dinero + goces.dinero),
   };
 }

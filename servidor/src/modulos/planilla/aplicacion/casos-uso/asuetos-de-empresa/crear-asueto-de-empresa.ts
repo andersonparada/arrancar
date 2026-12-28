@@ -1,8 +1,9 @@
+import { avisosDeDescanso } from './aviso-de-descanso.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { AsuetoDeEmpresa } from '../../../dominio/asueto-de-empresa.js';
 import { datosDeAsuetoDeEmpresa } from '../../datos-de-asueto-de-empresa.js';
-import type { AsuetoDeEmpresaDto, SolicitudDeAsuetoDeEmpresa } from '../../dto/asueto-de-empresa.dto.js';
+import type { AsuetoDeEmpresaActualizadoDto, SolicitudDeAsuetoDeEmpresa } from '../../dto/asueto-de-empresa.dto.js';
 import { exigirLocalidadActiva, type DependenciasDeAsuetosDeEmpresa } from './dependencias-de-asuetos-de-empresa.js';
 
 export class CrearAsuetoDeEmpresa {
@@ -14,7 +15,7 @@ export class CrearAsuetoDeEmpresa {
    * @throws AsuetoDeEmpresaInvalido si la fecha no corresponde a su repetición.
    * @throws RecursoDuplicado si la localidad ya tiene su asueto anual o un asueto en esa fecha.
    */
-  async ejecutar(operador: Operador, solicitud: SolicitudDeAsuetoDeEmpresa): Promise<AsuetoDeEmpresaDto> {
+  async ejecutar(operador: Operador, solicitud: SolicitudDeAsuetoDeEmpresa): Promise<AsuetoDeEmpresaActualizadoDto> {
     const { unidadDeTrabajo, repositorio, consultas } = this.dependencias;
     const asuetoDeEmpresa = AsuetoDeEmpresa.crear(
       Identificador.desde(operador.empresaId),
@@ -23,7 +24,8 @@ export class CrearAsuetoDeEmpresa {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await exigirLocalidadActiva(consultas, solicitud.localidadId);
       await repositorio.agregar(asuetoDeEmpresa);
-      return consultas.obtener(asuetoDeEmpresa.id.valor);
+      const creado = await consultas.obtener(asuetoDeEmpresa.id.valor);
+      return { ...creado, avisos: await avisosDeDescanso(this.dependencias, operador, solicitud) };
     });
   }
 }

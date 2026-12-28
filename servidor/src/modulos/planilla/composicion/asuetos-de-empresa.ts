@@ -1,3 +1,5 @@
+import type { ContextoEmpresa } from '../../core/compartido/aplicacion/contexto-empresa.js';
+import { configuracion } from '../../core/configuracion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
@@ -21,6 +23,9 @@ const dependenciasDeAsuetosDeEmpresa = () => ({
   auditoria: dependenciasCompartidas().auditoria,
   repositorio: new RepositorioAsuetosDeEmpresaDrizzle(),
   consultas: new ConsultasAsuetosDeEmpresaDrizzle(),
+  reloj: dependenciasCompartidas().reloj,
+  diasDeLaSemana: async ({ cuentaId, empresaId }: ContextoEmpresa) =>
+    Number(await configuracion.lector.obtener('planilla.septimo.dias_de_la_semana', { cuentaId, empresaId })),
 });
 
 type Dependencias = ReturnType<typeof dependenciasDeAsuetosDeEmpresa>;

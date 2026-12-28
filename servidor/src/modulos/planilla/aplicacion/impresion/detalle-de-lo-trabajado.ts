@@ -85,9 +85,9 @@ function filaDelGrupo(grupo: LineaImprimible[], trabajadas: Map<string, LineaCon
 
 /** Lo que la línea aporta a la cuenta de su fila: cuánto, de qué unidad, a qué precio y cuánto se pagó. */
 function renglonDe(par: LineaConDetalle): RenglonAgrupado {
-  const { cantidad, monto } = par.linea;
+  const { monto } = par.linea;
   return {
-    cantidad: cantidad ?? '0',
+    cantidad: cuantoDe(par) ?? '0',
     precio: precioDe(par),
     unidad: comoSeDice(par).sePagaPor,
     monto: aCentavos(monto ?? '0'),
@@ -144,18 +144,26 @@ function nombreDelComplemento({ fecha, causa }: DetalleDeNovedad): string {
   return sabado ? 'Complemento del sábado' : 'Complemento del día';
 }
 
+/** A destajo, el recargo se cuenta en lo producido; en lo demás, en horas. */
+const unidadConRecargo = ({ producido, unidad }: DetalleDeNovedad): string =>
+  producido ? (unidad ?? 'unidad') : 'hora';
+
 /** Las horas que no son extra dicen además su concepto: la tabla no tiene otra columna que lo aclare. */
 function comoSeDice(par: LineaConDetalle): Pick<FilaTrabajada, 'labores' | 'sePagaPor'> {
   const { linea, detalle } = par;
   const labores = [...new Set(detalle.labores.map(nombreDeLaLabor))];
   if (detalle.clase === CLASE_EN_DESCANSO) {
-    return { labores: [...labores, linea.nombreDelConcepto], sePagaPor: 'hora con recargo' };
+    const unidad = unidadConRecargo(detalle);
+    return { labores: [...labores, linea.nombreDelConcepto], sePagaPor: `${unidad} con recargo` };
   }
   if (esHoraExtra(par)) return { labores, sePagaPor: 'hora extra' };
   if (detalle.clase === 'horas') return { labores: [...labores, linea.nombreDelConcepto], sePagaPor: 'hora' };
   if (completaLasHoras(detalle)) return { labores: [nombreDelComplemento(detalle)], sePagaPor: 'día' };
   return { labores, sePagaPor: SE_PAGA_POR[detalle.clase] ?? detalle.unidad ?? 'unidad' };
 }
+
+/** Lo que se cuenta en la fila: en un destajo con recargo, lo producido y no las horas. */
+const cuantoDe = ({ linea, detalle }: LineaConDetalle): string | null => detalle.producido ?? linea.cantidad;
 
 /**
  * El precio de la línea es el de la hora sin recargo (o ninguno, si sale del salario): el de la hora extra es lo que de
@@ -166,7 +174,7 @@ function precioDe(par: LineaConDetalle): string {
   // De un monto ajustado a mano no hay precio pactado que decir.
   if (ajustada(par.linea)) return '';
   if (!esHoraExtra(par) || cantidad === null) return valor === null ? '' : sinCerosDeSobra(valor);
-  const porHora = entre(deCentavosEnteros(aCentavos(monto ?? '0')), numeroDeTexto(cantidad));
+  const porHora = entre(deCentavosEnteros(aCentavos(monto ?? '0')), numeroDeTexto(cuantoDe(par)!));
   return sinCerosDeSobra(textoDePrecio(porHora));
 }
 
@@ -180,7 +188,7 @@ function parteEnHoras({ parte, horasDelDiaCorto }: DetalleDeNovedad, cantidad: s
 
 /** Una parte del día que, escrita con dos decimales, no da el importe («0.33 × 128.00») no se escribe como número. */
 function cantidadDelDia({ linea, detalle }: LineaConDetalle, precio: string): string {
-  const cantidad = linea.cantidad!;
+  const cantidad = cuantoDe({ linea, detalle })!;
   const seDejaMultiplicar =
     detalle.clase !== 'dias' || precio === '' || centavosDeLaCuenta(cantidad, precio) === aCentavos(linea.monto ?? '0');
   return seDejaMultiplicar ? cantidadEscrita(cantidad) : parteEnHoras(detalle, cantidad);

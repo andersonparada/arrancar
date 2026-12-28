@@ -1,6 +1,6 @@
+import { cierreDeDescuentos } from './cierre-de-descuentos.js';
 import { armadorDeEntradas } from './armador-de-entradas.js';
 import { controladorDePlanillas } from './controlador-de-planillas.js';
-import { remedidaDeDevoluciones } from './remedida-de-devoluciones.js';
 import { RepartidorDeCostos } from '../aplicacion/repartidor-de-costos.js';
 import { LecturasDelRepartoDrizzle } from '../infraestructura/persistencia/lecturas-del-reparto.drizzle.js';
 import { CostoEnCultivosPorMediador } from '../infraestructura/costo-en-cultivos-por-mediador.js';
@@ -12,15 +12,14 @@ import { VerRevisionDeLaPlanilla } from '../aplicacion/casos-uso/planillas/ver-r
 import { rutasDeRevisionDeLaPlanilla } from '../http/revision-de-la-planilla.rutas.js';
 import { ConsultarJornadasDeLaPlanilla } from '../aplicacion/casos-uso/planillas/consultar-jornadas-de-la-planilla.js';
 import { rutasDeJornadasDeLaPlanilla } from '../http/jornadas-de-la-planilla.rutas.js';
-import { RetencionesDeLaPlanillaDrizzle } from '../infraestructura/persistencia/retenciones-de-la-planilla.drizzle.js';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/consultas-de-descuentos.drizzle.js';
-import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
 import { CalculadorDeFiniquito } from '../aplicacion/calculador-de-finiquito.js';
 import { CalculadorDePrestacionAnual } from '../aplicacion/calculador-de-prestacion-anual.js';
 import { calculoDeLasPersonas, rutasDeLasPrestacionesAnuales } from './prestacion-anual.js';
+import { AsuetosDeLaPlanilla } from '../aplicacion/asuetos-de-la-planilla.js';
+import { ConsultasDeAsuetosDeLaPlanillaDrizzle } from '../infraestructura/persistencia/consultas-de-asuetos-de-la-planilla.drizzle.js';
 import { CalculadorDeLaPlanilla } from '../aplicacion/calculador-de-planilla.js';
 import { AjustarLinea } from '../aplicacion/casos-uso/planillas/ajustar-linea.js';
 import { AnularPlanilla } from '../aplicacion/casos-uso/planillas/anular-planilla.js';
@@ -60,8 +59,6 @@ import { lectorDeCifras } from './cifras.js';
 import { ArmadorDeDescuentosDelFiniquito } from '../aplicacion/armador-de-descuentos-del-finiquito.js';
 import { DepartamentosDeLocalidadesDrizzle } from '../infraestructura/persistencia/departamentos-de-localidades.drizzle.js';
 import { PoliticasDeDescuentosDelFiniquitoEnConfiguracion } from '../infraestructura/politicas-de-descuentos-del-finiquito-en-configuracion.js';
-import { CierreDeEmbargosDrizzle } from '../infraestructura/persistencia/cierre-de-embargos.drizzle.js';
-import { EmbargosDelFiniquitoDrizzle } from '../infraestructura/persistencia/embargos-del-finiquito.drizzle.js';
 import { SinAutorizacionDeAnticipos } from '../infraestructura/sin-autorizacion-de-anticipos.js';
 import { rutasDeLasLaboresSinPlanilla } from './labores-sin-planilla.js';
 import { controladorDeNovedades } from './novedades.js';
@@ -156,11 +153,15 @@ function calculadorDeLaPlanilla(
 }
 
 /** El cálculo de cada recibo, el reparto de sus líneas entre tarjetas y persona, y lo que de él va a Cultivos. */
-const calculoYReparto = (grupos: RepositorioGruposDePagoDrizzle, politicas: PoliticasDeLaPlanillaEnConfiguracion) => ({
-  calculador: calculadorDeLaPlanilla(grupos, politicas),
-  repartidor: new RepartidorDeCostos(new LecturasDelRepartoDrizzle(), new LaboresEnCultivosPorMediador()),
-  costoEnCultivos: new CostoEnCultivosPorMediador(),
-});
+const calculoYReparto = (grupos: RepositorioGruposDePagoDrizzle, politicas: PoliticasDeLaPlanillaEnConfiguracion) => {
+  const calculador = calculadorDeLaPlanilla(grupos, politicas);
+  return {
+    calculador,
+    asuetos: new AsuetosDeLaPlanilla(new ConsultasDeAsuetosDeLaPlanillaDrizzle(), calculador),
+    repartidor: new RepartidorDeCostos(new LecturasDelRepartoDrizzle(), new LaboresEnCultivosPorMediador()),
+    costoEnCultivos: new CostoEnCultivosPorMediador(),
+  };
+};
 
 function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): DependenciasDeCalculo {
   const compartidas = dependenciasCompartidas();
@@ -184,19 +185,6 @@ function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): Depend
     ...cierreDeDescuentos(),
     ...deLosDias(),
     ...controlDePrestaciones(),
-  };
-}
-
-/** Terminar y reabrir los descuentos que la planilla cubre, con el rastro de cada uno. */
-function cierreDeDescuentos() {
-  return {
-    descuentos: new RepositorioDeDescuentosDrizzle(),
-    consultasDeDescuentos: new ConsultasDeDescuentosDrizzle(),
-    embargosAlTerminar: new CierreDeEmbargosDrizzle(),
-    embargosDelFiniquito: new EmbargosDelFiniquitoDrizzle(),
-    politicasDeEmbargos: new PoliticasDeDescuentosDelFiniquitoEnConfiguracion(),
-    retenciones: new RetencionesDeLaPlanillaDrizzle(),
-    ...remedidaDeDevoluciones(),
   };
 }
 

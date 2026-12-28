@@ -2,6 +2,7 @@ import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { calcularRecibo } from '../dominio/calculo/motor.js';
 import type { EntradaDeCalculo } from '../dominio/calculo/entrada.js';
 import type { RecalculoDeDependientes } from '../dominio/ajuste-de-linea.js';
+import { ValorDeConceptoFaltante } from '../dominio/calculo/errores-de-calculo.js';
 import { recalcularDependientes } from '../dominio/calculo/recalculo.js';
 import { EmbargoSinOrden, PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
 import { esDePrestacionAnual } from '../dominio/datos-de-planilla.js';
@@ -72,6 +73,15 @@ function exigirSinEmbargosEnLaCondicion(personas: readonly PersonaParaCalcular[]
   }
 }
 
+/** Si a alguien le falta el valor de un concepto, el error dice quién. */
+function reciboDe(entrada: EntradaDeCalculo, nombre = 'Una persona'): ReturnType<typeof calcularRecibo> {
+  try {
+    return calcularRecibo(entrada);
+  } catch (error) {
+    throw error instanceof ValorDeConceptoFaltante ? error.de(nombre) : error;
+  }
+}
+
 /** Quien sale de vacaciones sin que su planilla se haya calculado: el pago es anticipado (CT art. 134). */
 function avisarVacacionesSinPagar({ recibos }: Calculados, sinPagar: ReadonlySet<string>): void {
   for (const { persona, recibo } of recibos) {
@@ -105,7 +115,7 @@ export class CalculadorDeLaPlanilla {
     const { entradas, sinPagar } = await this.armar(operador, { propiedades, personas: lista });
     const resultado = this.correrElMotor(
       lista,
-      entradas.map((entrada) => calcularRecibo(entrada)),
+      entradas.map((entrada, i) => reciboDe(entrada, lista[i]?.nombre)),
       grupo.periodicidad,
     );
     avisarVacacionesSinPagar(resultado, sinPagar);

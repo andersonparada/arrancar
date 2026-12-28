@@ -1,4 +1,4 @@
-import { asc, eq, getTableColumns, sql } from 'drizzle-orm';
+import { and, asc, eq, getTableColumns, isNull, ne, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { exigirQueExista } from '../../../core/compartido/infraestructura/exigir-que-exista.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -7,6 +7,8 @@ import type { AsuetoDeEmpresaDto } from '../../aplicacion/dto/asueto-de-empresa.
 import type { ConsultasAsuetosDeEmpresa } from '../../aplicacion/puertos/consultas-asuetos-de-empresa.js';
 import { mapeadorDeAsuetoDeEmpresa } from './asueto-de-empresa.mapeador.js';
 import { asuetosDeEmpresa } from './asuetos-de-empresa.tablas.js';
+import { condiciones } from './condiciones.tablas.js';
+import { gruposDePago } from './grupos-de-pago.tablas.js';
 
 const columnas = { ...getTableColumns(asuetosDeEmpresa), localidadNombre: localidades.nombre };
 
@@ -40,6 +42,28 @@ export class ConsultasAsuetosDeEmpresaDrizzle implements ConsultasAsuetosDeEmpre
       .from(asuetosDeEmpresa)
       .where(eq(asuetosDeEmpresa.id, asuetoDeEmpresaId));
     return fila?.antiguo ?? false;
+  }
+
+  async usadoEnPlanilla(asuetoDeEmpresaId: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute<{ usado: boolean }>(
+      sql`select planilla.asueto_de_empresa_usado(${asuetoDeEmpresaId}::uuid) as usado`,
+    );
+    return rows[0]?.usado === true;
+  }
+
+  async anclasDeQuienGanaPorDia(localidadId: string | null): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .selectDistinct({ fechaAncla: gruposDePago.fechaAncla })
+      .from(condiciones)
+      .innerJoin(gruposDePago, eq(gruposDePago.id, condiciones.grupoDePagoId))
+      .where(
+        and(
+          ne(condiciones.tipoDePago, 'sueldo'),
+          isNull(condiciones.vigenteHasta),
+          localidadId === null ? undefined : eq(condiciones.localidadId, localidadId),
+        ),
+      );
+    return filas.map(({ fechaAncla }) => fechaAncla);
   }
 
   private consulta() {

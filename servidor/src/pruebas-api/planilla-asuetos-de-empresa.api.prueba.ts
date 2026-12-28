@@ -88,7 +88,9 @@ describe('asuetos de la empresa por API', () => {
     const ajeno = await otraCuenta.propietario.post(RUTA, datos({ localidadId: localidadAjena }));
 
     expect((await cuenta.propietario.get(`${RUTA}/${ajeno.cuerpo.id}`)).estado).toBe(404);
-    expect((await otraCuenta.propietario.get(RUTA)).cuerpo).toContainEqual(ajeno.cuerpo);
+    const { avisos, ...suyo } = ajeno.cuerpo;
+    expect(avisos).toEqual([]);
+    expect((await otraCuenta.propietario.get(RUTA)).cuerpo).toContainEqual(suyo);
   });
 
   it('lo exportado se puede revisar para importarlo de nuevo', async () => {

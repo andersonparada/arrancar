@@ -131,6 +131,7 @@ describe('séptimo en semana con asueto o permiso con goce (§24)', () => {
           novedades: marzo(2, 3, 5, 6),
           septimo: new Map([['2026-03-02', { monto: 10_530, laborados: '5.00' }]]),
           asueto: new Map([['2026-03-02', 12_636]]),
+          asuetoPorFecha: new Map(),
           primerDia: new Map(),
           asuetosEnSuspension: new Set(),
           complementos: new Map(),

@@ -1,5 +1,6 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { faltaDeLoPagado, horasConRecargo } from '../../../dominio/dias-comunes-en-descanso.js';
+import { conSuUnidad } from '../../impresion/escritura-de-la-cuenta.js';
+import { faltaDeLoPagado, horasConRecargo, loProducido } from '../../../dominio/dias-comunes-en-descanso.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import { pagaDias } from '../../../dominio/datos-de-planilla.js';
 import { seCorrigeEn, type DiaComunEnDescanso } from '../../dias-comunes-en-descanso.js';
@@ -28,8 +29,15 @@ const personaDe = (dia: DiaComunEnDescanso, conDiferencia: boolean): PersonaConD
   horas: deCentavos(horasConRecargo(dia.descanso, dia.parte, dia.jornada)),
   medioAsueto: dia.descanso === 'mas_de_medio_dia',
   seCorrigeEn: seCorrigeEn(dia),
+  producido: producidoEnPalabras(dia),
   ...(conDiferencia && { diferencia: diferenciaDe(dia) }),
 });
+
+/** «40 cajas», si lo anotado es un destajo. */
+function producidoEnPalabras({ anotado }: DiaComunEnDescanso): string | null {
+  const producido = loProducido(anotado);
+  return producido && conSuUnidad(producido.cantidad, producido.unidad);
+}
 
 /** Agrupados por fecha; la diferencia, solo de una aprobada y a quien ve montos. */
 export function porFecha(

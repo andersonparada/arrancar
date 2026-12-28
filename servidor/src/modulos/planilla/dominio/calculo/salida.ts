@@ -32,6 +32,8 @@ export interface LineaCalculada {
   medicionDeEmbargo?: MedicionDeLaLinea;
   /** Inicio de la semana de trabajo de una línea de séptimo o de asueto. */
   semanaDesde: string | null;
+  /** El día que paga una línea de asueto; ausente o nulo en las demás. */
+  fechaDelAsueto?: string | null;
   /** La fecha trabajada que completa; solo la llevan los dos complementos. */
   fecha?: string | null;
   /** De un complemento, lo que se paga porque la empresa cortó el día (centavos): es costo de tiempo perdido. */

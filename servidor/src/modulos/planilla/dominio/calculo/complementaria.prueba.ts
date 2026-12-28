@@ -45,7 +45,7 @@ describe('motor: planilla complementaria (§3.7, solo lo que faltó)', () => {
     },
   ];
 
-  /** Lo que la ordinaria ya pagó de séptimo y de asueto por semana, tomado de sus propias líneas. */
+  /** Lo que la ordinaria ya pagó de séptimo por semana y de asueto por día, tomado de sus propias líneas. */
   const yaPagadoPor = (ordinaria: ReturnType<typeof reciboDe>, novedades = diasDeJornal(5)): YaPagado => {
     const delTipo = (clave: string) => ordinaria.lineas.filter((linea) => linea.claveDeSistema === clave);
     return {
@@ -57,7 +57,8 @@ describe('motor: planilla complementaria (§3.7, solo lo que faltó)', () => {
       asuetosEnSuspension: new Set(),
       complementos: new Map(),
       septimoEnVacaciones: new Map(),
-      asueto: new Map(delTipo('asueto_pagado').map((l) => [l.semanaDesde ?? '', l.monto])),
+      asueto: new Map(),
+      asuetoPorFecha: new Map(delTipo('asueto_pagado').map((l) => [l.fechaDelAsueto ?? '', l.monto])),
     };
   };
 
@@ -92,6 +93,7 @@ describe('motor: planilla complementaria (§3.7, solo lo que faltó)', () => {
         novedades: diasDeJornal(6),
         septimo: new Map([['2026-03-02', { monto: 11_000, laborados: '6.00' }]]),
         asueto: new Map(),
+        asuetoPorFecha: new Map(),
         primerDia: new Map(),
         asuetosEnSuspension: new Set(),
         complementos: new Map(),

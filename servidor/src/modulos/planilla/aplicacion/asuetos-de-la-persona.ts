@@ -1,6 +1,6 @@
 import { unoPorUno } from '../../core/compartido/aplicacion/concurrencia.js';
 import type { AsuetoDePlanilla } from '../dominio/asuetos-de-planilla.js';
-import { asuetosDeLaPersona } from '../dominio/asuetos-por-fiesta-local.js';
+import { asuetosDeLaPersona, type AsuetoConcedido } from '../dominio/asuetos-por-fiesta-local.js';
 import { tramoDeLaFecha } from '../dominio/calculo/contexto.js';
 import type { AsuetoDeCalculo } from '../dominio/calculo/entrada.js';
 import { DIAS_PREVIOS, sumarDias, type Periodo } from '../dominio/periodos-de-planilla.js';
@@ -19,20 +19,23 @@ export const conLosDiasPrevios = ({ desde, hasta }: Periodo): Periodo => ({
 interface FuentesDeAsuetos {
   deLey: readonly AsuetoDePlanilla[];
   fiestas: readonly FiestaDeLaLocalidad[];
+  deLaEmpresa: readonly AsuetoConcedido[];
   periodo: Periodo;
   minimos: Pick<MinimosPorFecha, 'de'>;
 }
 
 /**
- * Los asuetos de ley (los del 10 de mayo, solo si es madre) y los de la fiesta de su localidad, del período y de los días
- * previos, cada uno con el salario mínimo de su fecha según la actividad de la condición y su departamento.
+ * Los asuetos de la persona (`asuetosDeLaPersona`) del período y de los días previos, cada uno con el salario mínimo de su
+ * fecha según la actividad de la condición y su departamento.
  */
 export async function asuetosConMinimo(
   persona: PersonaParaCalcular,
-  { deLey, fiestas, periodo, minimos }: FuentesDeAsuetos,
+  { deLey, fiestas, deLaEmpresa, periodo, minimos }: FuentesDeAsuetos,
 ): Promise<AsuetoDeCalculo[]> {
   const asuetos = asuetosDeLaPersona(deLey, {
-    fiestas: fiestas.filter(({ localidadId }) => localidadId === persona.localidadId),
+    localidadId: persona.localidadId,
+    fiestas,
+    deLaEmpresa,
     periodo: conLosDiasPrevios(periodo),
     esMadre: persona.trabajador.esMadre,
   });

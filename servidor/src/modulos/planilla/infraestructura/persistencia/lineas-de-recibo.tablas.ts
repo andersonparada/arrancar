@@ -66,6 +66,8 @@ export const lineasDeRecibo = esquemaPlanilla.table(
     montoAjustado: numeric({ precision: 14, scale: 2 }),
     /** Inicio de la semana de trabajo de una línea de séptimo día o de asueto (D22-5). */
     semanaDesde: date({ mode: 'string' }),
+    /** De una línea de asueto pagado, el día que paga: así la complementaria sabe cuáles ya se pagaron. */
+    fechaDelAsueto: date({ mode: 'string' }),
     /** La fecha trabajada que completa; solo la llevan los dos complementos (PL-DIA §4.4). */
     fecha: date({ mode: 'string' }),
     /** De un complemento, lo que se paga porque la empresa cortó el día. */

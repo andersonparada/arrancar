@@ -1555,6 +1555,48 @@
       "when": 1798488387263,
       "tag": "0221_boni1_dias_en_descanso",
       "breakpoints": true
+    },
+    {
+      "idx": 222,
+      "version": "7",
+      "when": 1798490593652,
+      "tag": "0222_asu_emp_columnas",
+      "breakpoints": true
+    },
+    {
+      "idx": 223,
+      "version": "7",
+      "when": 1798490598160,
+      "tag": "0223_asu_emp_funciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 224,
+      "version": "7",
+      "when": 1798490803428,
+      "tag": "0224_asu_emp_producido",
+      "breakpoints": true
+    },
+    {
+      "idx": 225,
+      "version": "7",
+      "when": 1798492139720,
+      "tag": "0225_asu_emp_rev_columnas",
+      "breakpoints": true
+    },
+    {
+      "idx": 226,
+      "version": "7",
+      "when": 1798492143174,
+      "tag": "0226_asu_emp_rev_funciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 227,
+      "version": "7",
+      "when": 1798492489476,
+      "tag": "0227_asu_emp_inactivado",
+      "breakpoints": true
     }
   ]
 }

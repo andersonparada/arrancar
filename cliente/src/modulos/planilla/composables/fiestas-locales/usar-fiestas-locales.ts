@@ -11,6 +11,7 @@ import {
   edicionDe,
   opcionesDeLocalidades,
   type EdicionDeFiestaLocal,
+  avisoDeReemplazo,
 } from './edicion-de-fiesta-local';
 
 const SIN_FIESTAS: FiestaLocal[] = [];
@@ -89,6 +90,7 @@ export function usarFiestasLocales() {
     intercambio: usarIntercambio(apiFiestasLocales.intercambio, cargar),
     opcionesDeLocalidad,
     puedeElegirLocalidad: computed(() => sesion.puede('empresas.localidades.ver')),
+    aviso: computed(() => avisoDeReemplazo(ventana.edicion.value, datos.value)),
     ...usarEliminacion(cargar),
     ...ventana,
   };

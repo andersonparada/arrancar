@@ -19,6 +19,8 @@ import {
 
 /** Como `septimo_y_asueto_ya_pagados` llama al asueto que se pagó dentro de una suspensión, por su fecha. */
 const CLAVE_DEL_ASUETO_EN_SUSPENSION = 'asueto_en_suspension';
+/** Como llama al asueto cuya línea dice qué día paga: va por esa fecha y no por semana. */
+const CLAVE_DEL_ASUETO_POR_FECHA = 'asueto_de_fecha';
 /** Como llama a la parte del séptimo que pagó una planilla de vacaciones, además de la suma de todo. */
 const CLAVE_DEL_SEPTIMO_EN_VACACIONES = 'septimo_en_vacaciones';
 
@@ -95,6 +97,7 @@ const vacio = (): AcumuladosDeLaPersona => ({
     septimo: new Map(),
     septimoEnVacaciones: new Map(),
     asueto: new Map(),
+    asuetoPorFecha: new Map(),
     primerDia: new Map(),
     asuetosEnSuspension: new Set(),
     complementos: new Map(),
@@ -131,7 +134,7 @@ function anotarDiaDeLaRacha(pagado: YaPagadoLeido, fila: Record<string, string>)
   else pagado.primerDia.set(fecha, aCentavos(fila.monto ?? '0'));
 }
 
-/** Anota el séptimo (monto y días laborados), el asueto de una semana o un día de incapacidad ya pagado. */
+/** Anota el séptimo (monto y días laborados), un asueto o un día de incapacidad ya pagado; la fecha va en `semana_desde`. */
 function anotarSemana(pagado: YaPagadoLeido | undefined, fila: Record<string, string>): void {
   if (!pagado) return;
   const semana = String(fila.semana_desde).slice(0, 10);
@@ -140,6 +143,7 @@ function anotarSemana(pagado: YaPagadoLeido | undefined, fila: Record<string, st
   if (fila.clave === 'septimo_dia') pagado.septimo.set(semana, septimo);
   else if (fila.clave === CLAVE_DEL_SEPTIMO_EN_VACACIONES) pagado.septimoEnVacaciones.set(semana, septimo);
   else if (fila.clave === 'asueto_pagado') pagado.asueto.set(semana, monto);
+  else if (fila.clave === CLAVE_DEL_ASUETO_POR_FECHA) pagado.asuetoPorFecha.set(semana, monto);
   else anotarDiaDeLaRacha(pagado, fila);
 }
 

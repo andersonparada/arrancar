@@ -71,6 +71,17 @@ describe('el recibo con el detalle de lo trabajado', () => {
     ]);
   });
 
+  it('a destajo con recargo dice las cajas y el precio de cada una, no las horas', () => {
+    const linea = { ...tarea('r', '390.00'), conceptoId: 'recargo', cantidad: '8.00' };
+
+    const { trabajado } = boleta(
+      [linea],
+      [detalleDe({ novedadId: 'r', clase: 'horas_en_descanso_o_asueto', labores: [], producido: '40.00' })],
+    );
+
+    expect(trabajado?.filas).toEqual([expect.objectContaining({ sePagaPor: 'caja con recargo', cantidad: '40' })]);
+  });
+
   it('suma los días y las horas, y una novedad de varias labores lleva los nombres juntos', () => {
     const dias = { ...tarea('d', '80.00'), conceptoId: 'jornal', cantidad: '0.50' };
     const horas = { ...horaExtra('h', '48.00'), valor: '16.0000' };

@@ -51,10 +51,20 @@ export interface PersonaEnDescanso {
   /** Las horas que se pagarían con recargo. */
   horas: string;
   medioAsueto: boolean;
+  /** De un destajo, lo producido con su unidad: «40 cajas». */
+  producido?: string | null;
   /** Lo anotado en una jornada o en El día se corrige allí. */
   seCorrigeEn: 'jornada' | 'dia' | null;
   /** En una planilla aprobada, lo pagado de menos; solo a quien ve montos. */
   diferencia?: string;
+}
+
+/** En una planilla aprobada, a quien le faltó un asueto de la empresa; las cifras, solo a quien ve montos. */
+export interface AsuetoSinPagar {
+  trabajadorId: string;
+  nombre: string;
+  asueto?: string;
+  septimo?: string;
 }
 
 export interface FechaEnDescanso {
@@ -86,6 +96,9 @@ export interface RevisionDeLaPlanilla {
   localidadesSinDepartamento: { id: string; nombre: string; personas: number }[];
   /** Impiden aprobar; en una aprobada, lo que se pagó sin recargo. */
   diasEnDescanso?: FechaEnDescanso[];
+  asuetosSinPagar?: AsuetoSinPagar[];
+  /** Con qué concepto anotar como monto lo que falte de recargo; nulo si la empresa no tiene ninguno. */
+  conceptoParaElRecargo?: string | null;
 }
 
 export type DatosDeAprobacionConDias = DatosDeAprobacion & {

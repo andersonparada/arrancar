@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EntradaDeFiniquito } from '../finiquito/tipos.js';
 import { recibo, SALDO_AL_CIERRE_DE_2026 } from '../finiquito/suspension-en-el-promedio.soporte.js';
-import { hayPruebaDelPeriodo, loPagadoCubreElPeriodo, sePuedeCalcularElPeriodo } from './prueba-del-periodo.js';
+import { hayPruebaDelPeriodo, parteSinPagos, sePuedeCalcularElPeriodo } from './prueba-del-periodo.js';
 
 const entrada = (cambios: Partial<EntradaDeFiniquito> = {}) =>
   ({ historial: [], antiguedadDesde: '2020-01-01', ...cambios }) as unknown as EntradaDeFiniquito;
@@ -10,7 +10,16 @@ const INICIO = '2026-07-01';
 const conSaldo = (primerRecibo: string) =>
   entrada({ saldoInicial: SALDO_AL_CIERRE_DE_2026, historial: [recibo(primerRecibo, '2027-06-30', 100)] });
 
+const loPagadoCubreElPeriodo = (datos: EntradaDeFiniquito, inicio: string) => parteSinPagos(datos, inicio) === null;
+
 describe('lo pagado desde el comienzo del período', () => {
+  it('dice la parte que falta: desde el corte del saldo hasta el primer recibo, o hasta el fin', () => {
+    expect(parteSinPagos(conSaldo('2027-03-01'), INICIO)).toEqual({ desde: '2027-01-01', hasta: '2027-02-28' });
+    const sinRecibos = entrada({ saldoInicial: SALDO_AL_CIERRE_DE_2026 });
+
+    expect(parteSinPagos(sinRecibos, INICIO)).toEqual({ desde: '2027-01-01', hasta: '2027-06-30' });
+  });
+
   it('con lo ordinario en el saldo, los recibos siguen desde el día después del corte', () => {
     expect(loPagadoCubreElPeriodo(conSaldo('2027-01-01'), INICIO)).toBe(true);
     expect(loPagadoCubreElPeriodo(conSaldo('2027-03-01'), INICIO)).toBe(false);

@@ -1,25 +1,28 @@
 <script setup lang="ts">
-import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import type { FechaEnDescanso } from '../../servicios/revision.api';
+import { computed } from 'vue';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import {
+  comoSePaga,
+  pagadoDeMenos,
+  textoDeLoQueFalto,
+  type PanelDeAsuetos,
+} from '../../composables/dias-en-descanso/pagado-de-menos';
 
 /** Lo aprobado no se recalcula: se avisa lo pagado de menos y se ofrece la complementaria, que nunca se crea sola. */
-defineProps<{ fechas: FechaEnDescanso[] }>();
+const props = defineProps<{ panel: PanelDeAsuetos }>();
+const filas = computed(() =>
+  pagadoDeMenos(props.panel).map((fila) => ({ ...fila, texto: textoDeLoQueFalto(fila, formatearMonto) })),
+);
 </script>
 
 <template>
   <section class="space-y-2 rounded-xl bg-amber-100 p-3 text-sm dark:bg-amber-900/40" role="status">
-    <h3 class="font-medium">Se pagó sin recargo en asueto o descanso</h3>
+    <h3 class="font-medium">Se pagó de menos en asueto o descanso</h3>
     <ul class="space-y-1">
-      <template v-for="fecha in fechas" :key="fecha.fecha">
-        <li v-for="persona in fecha.personas" :key="persona.trabajadorId">
-          {{ formatearFecha(fecha.fecha) }} · {{ persona.nombre
-          }}<template v-if="persona.diferencia">: faltaron {{ formatearMonto(persona.diferencia) }}</template>
-        </li>
-      </template>
+      <li v-for="fila in filas" :key="fila.trabajadorId">
+        {{ fila.nombre }}<template v-if="fila.texto">: {{ fila.texto }}</template>
+      </li>
     </ul>
-    <p>
-      Esta planilla no se recalcula. Cree su complementaria y anote en ella la diferencia como un monto. No cuenta lo
-      que suba el séptimo.
-    </p>
+    <p>{{ comoSePaga(panel).join(' ') }}</p>
   </section>
 </template>

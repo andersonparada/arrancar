@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   date,
@@ -75,6 +76,15 @@ export const planillas = esquemaPlanilla.table(
      * Al pagar se compara con la de hoy. La entidad y el DTO no la llevan.
      */
     embargosConsiderados: jsonb().$type<Record<string, string>>(),
+    /**
+     * Desde cuándo un cálculo de esta planilla trae los asuetos de la empresa: las que ya existían al corregirlo llevan
+     * la fecha de la migración, así se sabe cuáles se calcularon sin ellos. La entidad y el DTO no lo llevan.
+     */
+    asuetosDeEmpresaDesde: timestamp({ withTimezone: true })
+      .notNull()
+      .default(sql`'-infinity'`),
+    /** Cuándo se movió o quitó un asueto de la empresa que alcanzaba a la planilla ya calculada; lo llena la base. */
+    asuetosDeEmpresaMovidosEn: timestamp({ withTimezone: true }),
     ...marcasDeTiempo,
     ...autoria,
   },

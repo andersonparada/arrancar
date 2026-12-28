@@ -30,6 +30,10 @@ export interface RevisionDeLaPlanillaDto {
   exigeMotivoDatosIncompletos: boolean;
   /** Días comunes anotados en asueto o descanso: impiden aprobar; en una aprobada, lo que se pagó de menos. */
   diasEnDescanso: FechaConDiasComunesDto[];
+  /** En una aprobada, a quién le faltó un asueto de la empresa: lo paga su complementaria. */
+  asuetosSinPagar: { trabajadorId: string; nombre: string; asueto?: string; septimo?: string }[];
+  /** Con qué concepto anotar como monto lo que falte de recargo; nulo si la empresa no tiene ninguno. */
+  conceptoParaElRecargo: string | null;
   /** Impiden aprobar. */
   localidadesSinDepartamento: LocalidadSinDepartamento[];
 }

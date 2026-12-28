@@ -5,7 +5,7 @@ import { avisosDeLaPrestacionAnual } from '../../dominio/calculo/prestacion-anua
 import type { ConceptoDeCalculo } from '../../dominio/calculo/entrada.js';
 import {
   hayPruebaDelPeriodo,
-  loPagadoCubreElPeriodo,
+  parteSinPagos,
   sePuedeCalcularElPeriodo,
 } from '../../dominio/calculo/prestacion-anual/prueba-del-periodo.js';
 import type { AvisoDeRecibo } from '../../dominio/calculo/salida.js';
@@ -92,7 +92,7 @@ function personaDelPeriodo(relacion: RelacionDePrestacion, leido: Leido, planill
   if (computo === null) return { relacion, computo, avisos: [] };
   const avisos = avisosDeLaPrestacionAnual({
     computo,
-    loPagadoCubreElPeriodo: loPagadoCubreElPeriodo(entrada, inicio),
+    parteSinPagos: parteSinPagos(entrada, inicio),
     hayPruebaDelPeriodo: hayPruebaDelPeriodo(entrada, inicio),
     ordinariaSinAprobar: leido.sinOrdinaria.has(relacion.trabajadorId),
     permisoSinGoce: leido.sinGoce.has(relacion.trabajadorId),

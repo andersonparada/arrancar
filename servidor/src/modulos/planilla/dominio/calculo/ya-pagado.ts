@@ -29,7 +29,9 @@ export interface YaPagado {
   septimo: ReadonlyMap<string, SeptimoYaPagado>;
   /** Lo de ese séptimo que pagó una planilla de vacaciones: la ordinaria rehecha también lo resta. */
   septimoEnVacaciones: ReadonlyMap<string, SeptimoYaPagado>;
-  /** El asueto ya pagado (centavos), por inicio de la semana de trabajo. */
+  /** El asueto ya pagado (centavos) por el día que paga. */
+  asuetoPorFecha: ReadonlyMap<string, number>;
+  /** El de las líneas guardadas sin su día, por inicio de la semana de trabajo. */
   asueto: ReadonlyMap<string, number>;
   /** El primer día de incapacidad ya pagado (centavos), por fecha. */
   primerDia: ReadonlyMap<string, number>;
@@ -44,14 +46,15 @@ export const NADA_PAGADO: YaPagado = {
   septimo: new Map(),
   septimoEnVacaciones: new Map(),
   asueto: new Map(),
+  asuetoPorFecha: new Map(),
   primerDia: new Map(),
   asuetosEnSuspension: new Set(),
   complementos: new Map(),
 };
 
 /**
- * Lleva la cuenta de lo ya pagado por semana para restarlo del monto calculado: lo que se resta una vez no se resta de
- * nuevo (dos asuetos en la misma semana).
+ * Lleva la cuenta de lo ya pagado por semana o por fecha para restarlo del monto calculado: lo que se resta una vez no se
+ * resta de nuevo (dos asuetos sin su día en la misma semana).
  */
 export class CuentaDeLoPagado {
   private readonly restante: Map<string, number>;
