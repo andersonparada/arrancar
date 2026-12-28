@@ -9000,3 +9000,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   el paso a la complementaria; aviso de quién quedó sin marcar, medio día sin cerrar la fila, asistencia solo con quien
   estaba ese día, fecha y monto de la falta en los avisos. Queda el centavo de la bonificación en la complementaria y que
   con sueldo fijo no devuelve el día. Detalle en `docs/modulos/planes-2026-12-28/SEPTIMO-CON-FALTA.md`, «SEP-2».
+  En la revisión, «Justificar» pasó a ser una sola operación del servidor que no repite el permiso ni paga el día dos veces.

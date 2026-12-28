@@ -74,7 +74,10 @@ import { lectorDeHistorialDeFiniquito } from './historial-de-finiquito.js';
 export function rutasDeLasPlanillas(): FastifyPluginAsyncZod {
   const planillas = new RepositorioDePlanillasDrizzle();
   const dependencias = dependenciasDeCalculo(planillas);
-  const rutasBase = rutasDePlanillasYNovedades(controladorDePlanillas(dependencias), controladorDeNovedades(planillas));
+  const rutasBase = rutasDePlanillasYNovedades(
+    controladorDePlanillas(dependencias),
+    controladorDeNovedades(planillas, new VolverABorrador(dependencias)),
+  );
   const rutasDelCalculo = rutasDeCalculo(controladorDeCalculo(dependencias));
   const rutasDeJornadas = rutasDeJornadasDeLaPlanilla(new ConsultarJornadasDeLaPlanilla(dependencias));
   const rutasDeRevision = rutasDeRevisionDeLaPlanilla(new VerRevisionDeLaPlanilla(dependencias));

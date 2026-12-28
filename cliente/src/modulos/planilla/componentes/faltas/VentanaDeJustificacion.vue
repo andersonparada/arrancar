@@ -32,7 +32,7 @@ const elegido = computed({
       </p>
       <p v-if="hecho" class="flex gap-2" role="status">
         <CircleCheck class="size-5 shrink-0 text-campo-600" aria-hidden="true" />
-        <span>Quedó justificada. {{ loQueSigue(hecho, abierta.planilla) }}</span>
+        <span>Quedó justificada. {{ loQueSigue(hecho) }}</span>
       </p>
       <p v-else-if="plan.impedimento === 'corregir_en_el_dia'">
         Se anotó en El día de la cuadrilla y todavía no está en una planilla aprobada: cámbiela allí
@@ -61,7 +61,7 @@ const elegido = computed({
     <template #pie>
       <BotonBase variante="secundario" @click="justificacion.cerrar">{{ hecho ? 'Cerrar' : 'Cancelar' }}</BotonBase>
       <BotonBase
-        v-if="hecho?.caso === 'cerrada' && puedeComplementar && abierta?.planilla"
+        v-if="hecho?.caso === 'cerrada' && puedeComplementar"
         :icono="CopyPlus"
         :cargando="creando"
         @click="justificacion.crearComplementaria"
@@ -69,9 +69,9 @@ const elegido = computed({
         Crear complementaria
       </BotonBase>
       <RouterLink
-        v-else-if="hecho?.caso === 'calculada' && abierta?.planilla"
+        v-else-if="hecho?.caso === 'calculada' && hecho.planilla"
         class="inline-flex justify-center rounded-lg bg-campo-700 px-4 py-2.5 text-sm font-medium text-white dark:bg-campo-600"
-        :to="{ name: 'planilla.planillas.ficha', params: { planillaId: abierta.planilla.id } }"
+        :to="{ name: 'planilla.planillas.ficha', params: { planillaId: hecho.planilla.id } }"
         @click="justificacion.cerrar"
       >
         Ir a la planilla

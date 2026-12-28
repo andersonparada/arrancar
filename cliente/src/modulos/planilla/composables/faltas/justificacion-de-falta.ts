@@ -1,13 +1,13 @@
 /**
- * Justificar una falta: se anota un permiso o una suspensión en la misma fecha y con los mismos días. La falta que ninguna
- * planilla aprobada tomó, además, se anula; la que ya se pagó queda y lo que falte sale en una complementaria.
+ * Justificar una falta: se anota un permiso o una suspensión en la misma fecha y con los mismos días. Lo hace el servidor
+ * de una sola vez y decide según la planilla; aquí solo se dice de antemano lo que va a pasar.
  */
 import { formatearCantidad, formatearFecha } from '@/modulos/core/utilidades/formato';
-import type { DatosDeNovedad, MotivoDeAusencia, Novedad } from '../../servicios/novedades.api';
+import type { JustificacionHecha, MotivoQueJustifica, Novedad } from '../../servicios/novedades.api';
 import type { Planilla } from '../../servicios/planillas.api';
 import { numeroDePlanilla } from '../planillas/edicion-de-planilla';
 
-export type MotivoQueJustifica = Exclude<MotivoDeAusencia, 'injustificada'>;
+export type { MotivoQueJustifica };
 
 /** Por nombre. */
 export const MOTIVOS_QUE_JUSTIFICAN: { valor: MotivoQueJustifica; texto: string }[] = [
@@ -42,58 +42,55 @@ export function fechaConDias({ fecha, cantidad }: Pick<Novedad, 'fecha' | 'canti
   return `${formatearFecha(fecha)} (${formatearCantidad(String(dias))} días)`;
 }
 
-export const datosDeLaJustificacion = (falta: Novedad, motivo: MotivoQueJustifica): DatosDeNovedad => ({
-  trabajadorId: falta.trabajadorId,
-  fecha: falta.fecha,
-  clase: 'ausencia',
-  motivoDeAusencia: motivo,
-  cantidad: falta.cantidad,
-});
-
 export interface PlanDeJustificacion {
-  /** Qué le pasa a la planilla que tomó la falta: ninguna, se devuelve a borrador o queda y se completa aparte. */
-  caso: 'sin_planilla' | 'calculada' | 'cerrada';
-  anular: boolean;
+  /**
+   * Qué le pasa a la planilla que tomó la falta: ninguna, se devuelve a borrador, queda y se completa aparte, o no se
+   * pudo leer y lo decide el servidor.
+   */
+  caso: JustificacionHecha['caso'] | 'sin_leer';
   impedimento: 'corregir_en_el_dia' | 'sin_permiso_de_devolver' | null;
 }
 
 function casoDe(falta: Novedad, planilla: Planilla | null): PlanDeJustificacion['caso'] {
   if (falta.planillaId === null) return 'sin_planilla';
-  // Sin poder leerla se trata como cerrada: no se anula ni se toca nada de la planilla.
-  if (planilla === null) return 'cerrada';
+  if (planilla === null) return 'sin_leer';
   if (planilla.estado === 'calculada') return 'calculada';
   return planilla.estado === 'aprobada' || planilla.estado === 'pagada' ? 'cerrada' : 'sin_planilla';
 }
 
-/** Los pasos que hacen falta para justificarla y lo que lo impide. */
+/** Lo que se ve que va a pasar y lo que lo impide. */
 export function planDeJustificacion(
   falta: Novedad,
   { planilla, puedeDevolver }: { planilla: Planilla | null; puedeDevolver: boolean },
 ): PlanDeJustificacion {
   const caso = casoDe(falta, planilla);
-  const anular = caso !== 'cerrada';
-  const delDia = anular && falta.origen === 'dia_de_cuadrilla';
+  const delDia = (caso === 'sin_planilla' || caso === 'calculada') && falta.origen === 'dia_de_cuadrilla';
   const sinPermiso = caso === 'calculada' && !puedeDevolver;
   const impedimento = delDia ? 'corregir_en_el_dia' : sinPermiso ? 'sin_permiso_de_devolver' : null;
-  return { caso, anular, impedimento };
+  return { caso, impedimento };
 }
 
-const nombreDe = (planilla: Planilla | null) =>
+type PlanillaNombrada = JustificacionHecha['planilla'];
+
+const nombreDe = (planilla: PlanillaNombrada) =>
   planilla ? `La planilla ${numeroDePlanilla(planilla)}` : 'Una planilla';
 
 /** Lo que va a pasar al justificar, antes de hacerlo. */
-export function loQueVaAPasar({ caso }: PlanDeJustificacion, planilla: Planilla | null): string {
+export function loQueVaAPasar({ caso }: PlanDeJustificacion, planilla: PlanillaNombrada): string {
   if (caso === 'sin_planilla') {
     return 'La falta se anula y el permiso queda anotado en la misma fecha. Se paga con la planilla de esa fecha.';
   }
   if (caso === 'calculada') {
     return `${nombreDe(planilla)} está calculada: vuelve a borrador, la falta se cambia por el permiso y después hay que calcularla otra vez.`;
   }
+  if (caso === 'sin_leer') {
+    return 'Una planilla ya tomó la falta y aquí no se puede ver cuál. Si ya está aprobada, el permiso se paga en una complementaria; si solo está calculada, lo tiene que justificar quien la calcula.';
+  }
   return `${nombreDe(planilla)} ya tomó la falta: el permiso queda anotado en la misma fecha y lo que falte se paga en una planilla complementaria.`;
 }
 
 /** Lo que quedó por hacer después de justificarla. */
-export function loQueSigue({ caso }: PlanDeJustificacion, planilla: Planilla | null): string {
+export function loQueSigue({ caso, planilla }: JustificacionHecha): string {
   if (caso === 'calculada') return `${nombreDe(planilla)} volvió a borrador: calcúlela de nuevo.`;
   if (caso === 'cerrada')
     return `${nombreDe(planilla)} no cambia: la diferencia se paga en una planilla complementaria.`;

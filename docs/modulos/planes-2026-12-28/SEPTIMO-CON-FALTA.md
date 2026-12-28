@@ -74,7 +74,10 @@ Lo que dijo el dueño: «el domingo se paga por 7mo eso sí, solo si el empleado
 - **«Justificar»** está en la ficha de la persona (faltas de los últimos seis meses), en la pestaña Novedades de la planilla y en el recibo. Se elige
   solo el motivo y se anota el permiso o la suspensión en la misma fecha y con los mismos días (permiso `planilla.novedades.crear`).
   - Si una planilla aprobada o pagada tomó la falta, la falta queda y se ofrece «Crear complementaria» de la ordinaria.
-  - Si ninguna la tomó, además se anula la falta (primero se anota el permiso, después se anula).
+  - Si ninguna la tomó, además se anula la falta.
+  - Es una sola operación del servidor (`POST /planilla/novedades/:id/justificar`), todo o nada y con clave de idempotencia: con
+    la persona bloqueada, rechaza si ese día ya tiene permiso, suspensión o vacaciones, y decide según el estado real de la
+    planilla. Sin poder leerla, la pantalla no la da por cerrada.
   - Si la planilla está calculada, vuelve a borrador (pide `planilla.planillas.calcular` y ver montos) y hay que calcularla de nuevo.
   - La falta anotada en El día de la cuadrilla que no esté en una planilla aprobada se cambia allí.
 - El rechazo de anular una falta ya tomada (`novedad_tomada`) dice esa salida.
@@ -84,6 +87,7 @@ Lo que dijo el dueño: «el domingo se paga por 7mo eso sí, solo si el empleado
   (`GET /planilla/trabajadores?enFecha=`).
 - La fecha y el monto de la falta salen en la pestaña Avisos y en la ventana de aprobar.
 - El fallo 2 no se cambia: la configuración es de soporte.
+- El rechazo del segundo permiso es de «Justificar»; la captura de «Novedades» todavía admite dos ausencias el mismo día.
 
 ### SEP-2: pendientes
 

@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Novedad } from '../../servicios/novedades.api';
 import type { Planilla } from '../../servicios/planillas.api';
 import {
-  datosDeLaJustificacion,
   faltasPorJustificar,
   faltasPorPersona,
   fechaConDias,
@@ -59,14 +58,7 @@ describe('qué faltas piden justificarse', () => {
     expect(Object.keys(faltasPorPersona(lista))).toEqual(['t2']);
   });
 
-  it('anota el permiso en la misma fecha y con los mismos días', () => {
-    expect(datosDeLaJustificacion(falta({ cantidad: '4.00' }), 'permiso_con_goce')).toEqual({
-      trabajadorId: 't1',
-      fecha: '2026-12-15',
-      clase: 'ausencia',
-      motivoDeAusencia: 'permiso_con_goce',
-      cantidad: '4.00',
-    });
+  it('dice los días si son varios', () => {
     expect(fechaConDias(falta())).toBe('15/12/2026');
     expect(fechaConDias(falta({ cantidad: '4.00' }))).toContain('días');
   });
@@ -76,16 +68,16 @@ describe('el plan según la planilla que tomó la falta', () => {
   it('sin planilla, se anula la falta y queda el permiso', () => {
     const plan = planDeJustificacion(falta(), { planilla: null, ...PUEDE });
 
-    expect(plan).toEqual({ caso: 'sin_planilla', anular: true, impedimento: null });
+    expect(plan).toEqual({ caso: 'sin_planilla', impedimento: null });
     expect(loQueVaAPasar(plan, null)).toContain('La falta se anula');
-    expect(loQueSigue(plan, null)).toContain('complementaria');
+    expect(loQueSigue({ caso: 'sin_planilla', planilla: null })).toContain('complementaria');
   });
 
-  it.each(['aprobada', 'pagada'] as const)('%s: no se anula y se paga en una complementaria', (estado) => {
+  it.each(['aprobada', 'pagada'] as const)('%s: la falta queda y se paga en una complementaria', (estado) => {
     const tomada = falta({ planillaId: 'p1' });
     const plan = planDeJustificacion(tomada, { planilla: planilla(estado), ...PUEDE });
 
-    expect(plan).toEqual({ caso: 'cerrada', anular: false, impedimento: null });
+    expect(plan).toEqual({ caso: 'cerrada', impedimento: null });
     expect(loQueVaAPasar(plan, planilla(estado))).toContain('planilla complementaria');
   });
 
@@ -93,14 +85,18 @@ describe('el plan según la planilla que tomó la falta', () => {
     const tomada = falta({ planillaId: 'p1' });
     const datos = { planilla: planilla('calculada') };
 
-    expect(planDeJustificacion(tomada, { ...datos, ...PUEDE })).toMatchObject({ caso: 'calculada', anular: true });
+    expect(planDeJustificacion(tomada, { ...datos, ...PUEDE })).toMatchObject({ caso: 'calculada' });
     expect(planDeJustificacion(tomada, { ...datos, puedeDevolver: false }).impedimento).toBe('sin_permiso_de_devolver');
   });
 
-  it('si no se puede leer la planilla, no se anula nada', () => {
-    const plan = planDeJustificacion(falta({ planillaId: 'p1' }), { planilla: null, ...PUEDE });
+  it('si no se puede leer la planilla, no la da por cerrada: dice que depende de su estado', () => {
+    const plan = planDeJustificacion(falta({ planillaId: 'p1', origen: 'dia_de_cuadrilla' }), {
+      planilla: null,
+      ...PUEDE,
+    });
 
-    expect(plan).toMatchObject({ caso: 'cerrada', anular: false });
+    expect(plan).toEqual({ caso: 'sin_leer', impedimento: null });
+    expect(loQueVaAPasar(plan, null)).toContain('quien la calcula');
   });
 
   it('la de El día sin planilla aprobada se cambia allí; la ya pagada se justifica', () => {
