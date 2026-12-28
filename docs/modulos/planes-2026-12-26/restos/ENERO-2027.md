@@ -75,3 +75,57 @@ de desarrollo con la anterior aplicada hay que volver a crearla.
 **Comprobado.** Unitarias y de API de Planilla, `core/base-datos` y los 62 archivos de API de finiquito, prestaciones,
 cálculo, recibos, vacaciones y complementarias: 3,044 pasan y 1 se salta. La demo completa con el reloj en el 4 de enero de
 2027: 175 de 175.
+
+# ENERO-3: vacaciones del finiquito con días suspendidos
+
+Dictamen del abogado laboral: los días suspendidos no deben bajar el salario diario de las vacaciones (CT arts. 65, 66 b,
+134 y 17; certeza media-alta, sin jurisprudencia). Los dos ejemplos se reprodujeron antes de corregir.
+
+| Caso (jornal Q128) | Antes | Ahora |
+|---|---|---|
+| Tres días de relación, dos suspendidos | Q49.78 al día | Q149.33 |
+| Tres semanas suspendido de trece | Q99.56 al día (15 días: Q1,493.33) | Q129.42 (Q1,941.33) |
+
+**Regla** (`dominio/calculo/finiquito/salario-de-vacaciones.ts`): `(Σ recibos × D ÷ (D − S)) ÷ meses de la ventana ÷ 30`.
+
+- D son los días de relación en la ventana y S los suspendidos, contados con `diasSuspendidos`, la misma cuenta de
+  aguinaldo y Bono 14 (con o sin IGSS, con el descanso de las semanas sin ningún día pagado).
+- Con D = S, el último salario ordinario mensual ÷ 30 (con aviso `periodo_completo_suspendido`).
+- Con saldo inicial, el factor va solo sobre los recibos posteriores al corte. Si ese tramo quedó todo suspendido, vale en
+  él el salario ordinario. El promedio declarado no se toca.
+- Se corrige también a sueldo fijo, en el promedio (con «el mayor» y con `promedio_para_todos`) y en lo extraordinario.
+- Las faltas y los permisos sin goce no se corrigen. Los días de derecho no cambian.
+
+**Foto, constancia y pantalla.** El cómputo de vacaciones guarda `diasSuspendidos` y `diasDeLaVentana`; el visible lleva
+`diasSuspendidos` y `diasDelPromedio`. La pantalla pone la fila «Días suspendidos» con una frase, y la constancia la
+cuenta. Aguinaldo y Bono 14 no la mostraban todavía (quedaba para PL-20c): se muestra igual en las tres. El texto de la
+constancia pasa a la **versión 3**; lo emitido con la 1 o la 2 se reimprime igual. Sin migraciones, permisos ni rutas.
+
+**Lo aprobado no cambia.** Un finiquito en borrador toma la regla al volver a calcularlo.
+
+## Por revisar: gozar vacaciones dentro de la ventana baja el promedio (confirmado, NO corregido)
+
+El pago de las vacaciones gozadas no entra en la base de vacaciones (`vacaciones_gozadas`, `afectaVacaciones: false`) y
+los días del goce siguen contando en la ventana. Reproducido con la planilla real, con una prueba temporal: dos semanas
+del 2 al 13 de marzo de 2026, con Q1,750 cada una.
+
+| Segunda semana | Base de la ventana | Diario | Vacaciones a pagar |
+|---|---|---|---|
+| Trabajada | Q3,500.00 | Q291.67 | Q143.84 |
+| Gozada (novedad de monto de Q1,750 en «Vacaciones gozadas») | Q1,750.00 | Q145.83 | Q71.92 |
+
+Con las cifras del dictamen (trece semanas a Q896, dos de ellas gozadas) la misma regla daría Q109.51 en vez de Q129.42:
+Q298.67 menos en 15 días (cuenta a mano, no reproducida). El aguinaldo y el Bono 14 sí incluyen ese pago. Lo decide el
+abogado: sumar el pago a la base, o sacar los días gozados de la ventana como los suspendidos.
+
+En la misma prueba, la novedad de monto no admite cantidad («Un monto único no lleva cantidad») y los días gozados
+quedaron en 0.00, así que no se restaron del derecho. No revisé otras vías para anotarlos; la novedad de goce (B3) sigue
+pendiente.
+
+## Anotado
+
+- **Art. 69 (no despedir sin justa causa a quien está suspendido): no existe el aviso.** Ni la terminación
+  (`terminar-relacion.ts`, `VentanaDeTerminacion.vue`) ni el finiquito miran las suspensiones; solo hay reglas de
+  protección por embarazo y lactancia.
+- Con fin el último día de un mes de 30 días o de febrero, la ventana de 3 meses empieza el último día del mes anterior al
+  tercero (fin 30 de junio: desde el 31 de marzo, 92 días) y se divide entre 3. Es anterior a este paso; para el abogado.

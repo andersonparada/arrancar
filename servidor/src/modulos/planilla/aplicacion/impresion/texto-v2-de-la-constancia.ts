@@ -7,7 +7,8 @@ import { NOTA_DEL_AVISO_V1 } from './texto-v1-de-la-constancia.js';
 /*
  * Las palabras que la versión 2 de la constancia cambia respecto de la 1 (PL-8f): el sistema ya retiene los embargos y los
  * anticipos en el finiquito, así que la línea fija «retenga lo que ordena el juzgado» se quita y lo retenido consta en los
- * descuentos. La versión 1 queda congelada en `texto-v1-de-la-constancia.ts`; esta se congela cuando exista la 3.
+ * descuentos. La versión 1 queda congelada en `texto-v1-de-la-constancia.ts`. La 3 usa estas mismas palabras y agrega la
+ * cuenta de los días suspendidos (`suspension-en-la-constancia.ts`).
  */
 
 /** Lo que cada aviso de los descuentos del finiquito dice al trabajador. No se escribe «nada se adeuda»: el saldo es un dato. */

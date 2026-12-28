@@ -1,0 +1,123 @@
+import { sumarDias, type Periodo } from '../../periodos-de-planilla.js';
+import { CERO, entre, fraccion, mayor, por, sumar, type Fraccion } from '../fraccion.js';
+import { diasDelRango, mesesDelRango, sumarMeses } from './fechas.js';
+import { sumaEnLaVentana } from './promedios.js';
+import { salarioOrdinarioMensual } from './salario-ordinario-mensual.js';
+import { saldoQueCubre, sumaDelSaldoEnLaVentana } from './saldo-inicial.js';
+import { suspensionDelTramo } from './suspension-del-periodo.js';
+import type { EntradaDeFiniquito } from './tipos.js';
+
+/** En la liquidación el mes siempre vale 30 días, sin importar `dias_por_mes` (práctica del MINTRAB; §26.6). */
+const DIAS_DEL_MES_EN_LA_LIQUIDACION = 30;
+
+/** El primer día de la ventana del art. 134 sin recortarla por la antigüedad: los meses (3 o 12) anteriores a la fecha de fin. */
+const inicioNominalDeLaVentana = (entrada: EntradaDeFiniquito): string =>
+  sumarDias(sumarMeses(entrada.fechaDeFin, -entrada.configuracion.mesesDelPromedioDeVacaciones), 1);
+
+/**
+ * Los meses de la ventana: exactamente 3 o 12 si la antigüedad no la recorta; si la recorta, los meses aniversario
+ * completos y el mes de ingreso a días ÷ 30 (§26.7). La suma sigue prorrateada por días calendario en las orillas.
+ */
+function mesesDeLaVentana(entrada: EntradaDeFiniquito, ventana: Periodo): Fraccion {
+  return ventana.desde === inicioNominalDeLaVentana(entrada)
+    ? fraccion(entrada.configuracion.mesesDelPromedioDeVacaciones)
+    : mesesDelRango(ventana);
+}
+
+/** Con saldo inicial, los recibos cuentan desde el día siguiente al corte: lo anterior sale del promedio declarado. */
+function ventanaDeLosRecibos(entrada: EntradaDeFiniquito, ventana: Periodo) {
+  const corte = saldoQueCubre(entrada)?.fechaDeCorte;
+  return corte === undefined || corte < ventana.desde ? ventana : { desde: sumarDias(corte, 1), hasta: ventana.hasta };
+}
+
+interface BaseEnLaVentana {
+  ventana: Periodo;
+  base: 'baseVacaciones' | 'extraordinario';
+}
+
+/** Con todo el tramo suspendido no hay qué promediar: vale el último salario ordinario por los meses que ocupa el tramo. */
+function salarioDelTramo(entrada: EntradaDeFiniquito, { ventana, base }: BaseEnLaVentana): Fraccion {
+  if (base === 'extraordinario') return CERO;
+  const tramo = ventanaDeLosRecibos(entrada, ventana);
+  const parte = fraccion(diasDelRango(tramo), diasDelRango(ventana));
+  return por(salarioOrdinarioMensual(entrada), por(mesesDeLaVentana(entrada, ventana), parte));
+}
+
+/**
+ * La suma de los recibos de la ventana sin que las suspensiones la bajen (art. 66 b): `Σ × D ÷ (D − S)`, con D los días
+ * de relación del tramo y S los suspendidos. Las faltas y los permisos sin goce no se corrigen.
+ */
+function sumaDeLosRecibos(entrada: EntradaDeFiniquito, datos: BaseEnLaVentana): Fraccion {
+  const tramo = ventanaDeLosRecibos(entrada, datos.ventana);
+  const { dias, suspendidos } = suspensionDelTramo(entrada, tramo);
+  if (suspendidos > 0 && suspendidos >= dias) return salarioDelTramo(entrada, datos);
+  const suma = sumaEnLaVentana(entrada.historial, { ventana: tramo, base: datos.base, cadena: entrada.cadena });
+  return suspendidos === 0 ? suma : por(suma, fraccion(dias, dias - suspendidos));
+}
+
+/** Σ corregida más, con la base de vacaciones, la parte anterior al corte del saldo inicial (ya es un promedio). */
+function sumaDeLaVentana(entrada: EntradaDeFiniquito, datos: BaseEnLaVentana): Fraccion {
+  const recibos = sumaDeLosRecibos(entrada, datos);
+  return datos.base === 'baseVacaciones' ? sumar(recibos, sumaDelSaldo(entrada, datos.ventana)) : recibos;
+}
+
+const sumaDelSaldo = (entrada: EntradaDeFiniquito, ventana: Periodo): Fraccion =>
+  sumaDelSaldoEnLaVentana(entrada, { ventana, meses: mesesDeLaVentana(entrada, ventana) });
+
+/** Lo devengado en la ventana, sin corregir: lo que la foto del cómputo guarda como base. */
+export function devengadoEnLaVentana(entrada: EntradaDeFiniquito, ventana: Periodo): Fraccion {
+  const recibos = sumaEnLaVentana(entrada.historial, {
+    ventana: ventanaDeLosRecibos(entrada, ventana),
+    base: 'baseVacaciones',
+    cadena: entrada.cadena,
+  });
+  return sumar(recibos, sumaDelSaldo(entrada, ventana));
+}
+
+/** D y S de lo que la ventana toma de los recibos, para la foto del cómputo. */
+export const suspensionDeLaVentana = (entrada: EntradaDeFiniquito, ventana: Periodo) =>
+  suspensionDelTramo(entrada, ventanaDeLosRecibos(entrada, ventana));
+
+/**
+ * El promedio diario de una base en la ventana: (Σ prorrateada ÷ meses de la ventana) ÷ 30. Con sueldo constante da
+ * exactamente sueldo ÷ 30.
+ */
+function promedioDiario(
+  entrada: EntradaDeFiniquito,
+  datos: { ventana: Periodo; base: 'baseVacaciones' | 'extraordinario' },
+): Fraccion {
+  const suma = sumaDeLaVentana(entrada, datos);
+  return entre(entre(suma, mesesDeLaVentana(entrada, datos.ventana)), fraccion(DIAS_DEL_MES_EN_LA_LIQUIDACION));
+}
+
+/**
+ * La ventana del promedio: los meses (3 o 12, art. 134) anteriores a la fecha de fin; no empieza antes de la antigüedad
+ * (§23.7.3 fila 7).
+ */
+export function ventanaDeVacaciones(entrada: EntradaDeFiniquito): Periodo {
+  const bruta = inicioNominalDeLaVentana(entrada);
+  return { desde: bruta > entrada.antiguedadDesde ? bruta : entrada.antiguedadDesde, hasta: entrada.fechaDeFin };
+}
+
+export interface SalarioDiario {
+  elegido: Fraccion;
+  alternativo: Fraccion | null;
+  metodo: 'salario_vigente' | 'promedio';
+}
+
+/**
+ * El salario diario de las vacaciones: el promedio de lo ordinario y extraordinario de la ventana; con sueldo fijo, el
+ * mayor entre ese promedio y `salario mensual ÷ 30 + promedio diario de lo extraordinario` (§23.7.3 fila 2).
+ */
+export function salarioDiario(entrada: EntradaDeFiniquito, ventana: Periodo): SalarioDiario {
+  const promedio = promedioDiario(entrada, { ventana, base: 'baseVacaciones' });
+  const { salarioMensualVigente: salario, configuracion } = entrada;
+  if (salario === null || configuracion.baseDeAguinaldoYBono14 === 'promedio_para_todos') {
+    return { elegido: promedio, alternativo: null, metodo: 'promedio' };
+  }
+  const extra = promedioDiario(entrada, { ventana, base: 'extraordinario' });
+  const vigente = sumar(entre(fraccion(salario), fraccion(DIAS_DEL_MES_EN_LA_LIQUIDACION)), extra);
+  const elegido = mayor(vigente, promedio);
+  const gana = elegido === vigente ? 'salario_vigente' : 'promedio';
+  return { elegido, alternativo: gana === 'salario_vigente' ? promedio : vigente, metodo: gana };
+}

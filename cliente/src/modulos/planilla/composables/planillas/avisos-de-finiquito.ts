@@ -116,7 +116,7 @@ export const TEXTOS_DE_FINIQUITO: Record<string, TextoDeAviso> = {
   },
   periodo_completo_suspendido: {
     texto:
-      'La persona estuvo suspendida todo el tiempo del período: se usó su último salario ordinario por el tiempo de la relación. Revise la cifra.',
+      'La persona estuvo suspendida todo el tiempo del período: se usó su último salario ordinario. Revise la cifra.',
     gravedad: 'revisar',
   },
   periodo_anterior_sin_historial: {

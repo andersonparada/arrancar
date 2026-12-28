@@ -8941,3 +8941,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   relación que paga: a cada finiquito entra solo lo de su cadena y nada se cuenta dos veces. El destajo suspendido ya no
   divide su último recibo entre siete. La migración `0189` de Planilla se rehízo. Pendiente: vacaciones con días suspendidos.
   Detalle en `docs/modulos/planes-2026-12-26/restos/ENERO-2027.md`.
+- **2026-12-28 — ENERO-3 (vacaciones con días suspendidos).** En el finiquito los días suspendidos ya no bajan el salario
+  diario de las vacaciones (Q99.56 a Q129.42 en el ejemplo del abogado); faltas y permisos sin goce sí. La pantalla y la
+  constancia (texto versión 3) dicen cuántos días. Queda por decidir que gozar vacaciones baja el promedio. Detalle en
+  `docs/modulos/planes-2026-12-26/restos/ENERO-2027.md`.
