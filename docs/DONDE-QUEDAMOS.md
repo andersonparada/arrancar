@@ -18,13 +18,13 @@ decisiones e investigación con Opus).
 - **ENERO-3:** los días suspendidos ya no bajan las vacaciones del finiquito (migración `0190` de Planilla).
 - **s74 en verde y publicada (`f3b01a25`):** ENERO-1, 2 y 3. La demo carga completa con el reloj en el 4 de enero sobre esa versión (175 de 175).
 - **GOCE-0 unido en `union-c`, sin publicar:** días de vacaciones adelantados en el saldo inicial (migraciones `0191` y `0192`).
-- **En marcha:** GOCE-1 en tres partes encadenadas (`goce-1.js`; `t_goce1a`, `t_goce1b`, `t_goce1c`), con el plan y las confirmaciones de
-  `docs/modulos/planes-2026-12-28/GOCE-DE-VACACIONES.md`. Va antes del primer goce. Mientras tanto, los goces no se pagan como monto en «Vacaciones
-  gozadas». GOCE-2, después de arrancar. **GOCE-1a aprobado; GOCE-1b,
-  con dos formas raras de sueldo por cerrar, y GOCE-1c siguen en `goce-1-b.js`** (ramas `worktree-wf_c8859672-8b7-1` y `-7`).
+- **GOCE-1 (a, b y c) unido en `union-c`, sin publicar:** registrar el goce con fechas, pagarlo antes de salir, constancia y finiquito
+  (migraciones `0193` a `0201` de Planilla; la de QA-10 pasó a `0202`). Hasta publicarlo, los goces no se pagan como monto en «Vacaciones gozadas».
+- **En marcha** (`goce-restos-y-susp-1.js`): GOCE-R, detalles antes de publicar (`t_gocer`, `planes-2026-12-28/restos/GOCE-1.md`), y SUSP-1
+  (`t_susp1`). Al unirlos: recorrido en el navegador, suite s75 y publicar. GOCE-2, después de arrancar.
 - **QA-10 unido en `union-c`, sin publicar** (`planes-2026-12-28/QA-10.md`): la constancia de liquidación sale entera y con palabras sencillas
-  (versión 4; migración `0193` de Planilla: **las de GOCE-1 usan también desde la `0193` y hay que renumerarlas al unir**).
-- **SUSP-1, después de GOCE-1b** (`planes-2026-12-28/ASUETO-EN-SUSPENSION.md`): el asueto dentro de una suspensión del IGSS no se paga aparte, y a
+  (versión 4).
+- **SUSP-1** (`planes-2026-12-28/ASUETO-EN-SUSPENSION.md`): el asueto dentro de una suspensión del IGSS no se paga aparte, y a
   jornal falta pagar el primer día de la incapacidad.
 - **Después:** PL-20c (la planilla de Bono 14, antes de abril), camadas (C), H3 a H6 y diseño de GA-2.
 - **El dueño contestó (2026-12-27): la finca de su papá tiene cerdos y reses.** Qué cambia: `planes-2026-12-26/FINCA-GANADO.md`.
