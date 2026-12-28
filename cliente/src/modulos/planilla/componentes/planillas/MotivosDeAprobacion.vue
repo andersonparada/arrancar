@@ -11,6 +11,16 @@ const edicion = defineModel<EdicionDeAprobacion>({ required: true });
 <template>
   <div class="space-y-4">
     <CampoTexto
+      v-if="pedidos.datosIncompletos"
+      v-model="edicion.motivoDatosIncompletos"
+      etiqueta="Por qué aprueba con datos incompletos"
+      multilinea
+      requerido
+      :longitud-maxima="300"
+      :error="errores.motivoDatosIncompletos"
+      ayuda="Mínimo 10 letras. Diga qué falta y cómo lo va a completar; lo que resulte de más se paga en otra planilla. Queda anotado a su nombre con la lista."
+    />
+    <CampoTexto
       v-if="pedidos.prestacionDeMas"
       v-model="edicion.motivoPrestacionDeMas"
       etiqueta="Por qué paga más aguinaldo o Bono 14 de lo que corresponde"

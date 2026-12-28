@@ -24,6 +24,8 @@ const props = defineProps<{
   etiquetas?: Record<string, string>;
   /** En una planilla de vacaciones las constancias son de vacaciones y no hay novedades que capturar. */
   deVacaciones?: boolean;
+  /** En una de Bono 14 no hay días ni novedades. */
+  dePrestacion?: boolean;
 }>();
 const emit = defineEmits<{
   ajustar: [recibo: Recibo, linea: LineaDeRecibo];
@@ -33,6 +35,7 @@ const emit = defineEmits<{
 
 const descripcionDeVacio = computed(() => {
   if (props.estado !== 'borrador') return 'Ninguna persona tuvo algo que pagar en el período.';
+  if (props.dePrestacion) return 'Use «Calcular», o prepárela desde «Bono 14».';
   return props.deVacaciones
     ? 'Registre las vacaciones desde la ficha de cada persona y use «Calcular» para armar los recibos.'
     : 'Registre las novedades del período y use «Calcular» para armar los recibos.';
@@ -81,6 +84,7 @@ const visibles = computed(() => buscarRecibos(props.recibos, texto.value));
         <ReciboDePlanilla
           :recibo="recibo"
           :puede-ajustar="puedeAjustar"
+          :sin-dias="dePrestacion"
           :puede-constancia="puedeConstancia"
           :imprimiendo="imprimiendo"
           :detalles="detalles"

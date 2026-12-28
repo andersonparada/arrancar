@@ -8,6 +8,8 @@ export interface PersonaDelResumenDto {
   nombre: string;
   estado: 'por_pagar' | 'ya_pagada' | 'sin_datos';
   avisos: AvisoDeRecibo[];
+  /** Entra con datos incompletos: aprobar pedirá un motivo. */
+  porCorregir: boolean;
   /** Cómo se calculó, renglón por renglón; vacío si no hay de dónde calcular. */
   cuenta: RenglonDeLaCuenta[];
   /** Los montos van en `null` sin el permiso de ver montos o sin de dónde calcularlos. */

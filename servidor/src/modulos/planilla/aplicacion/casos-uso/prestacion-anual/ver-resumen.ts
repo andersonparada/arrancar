@@ -4,6 +4,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { exigirPeriodoDeBono14, fechaDePagoDelBono14 } from '../../../dominio/bono-14.js';
 import { finDelPeriodoDeLaPrestacion } from '../../../dominio/calculo/finiquito/fechas.js';
+import { esAvisoDeDatosIncompletos } from '../../../dominio/calculo/prestacion-anual/avisos-de-la-prestacion.js';
 import { PlanillaFueraDeAlcance } from '../../../dominio/errores-de-planilla.js';
 import { porQueNoSePaga } from '../../calculador-de-prestacion-anual.js';
 import { avisosParaQuienVeNovedades } from '../../dto/avisos-de-novedades.js';
@@ -77,6 +78,7 @@ function personaDelResumen(
     nombre: datos.nombres.get(trabajadorId) ?? 'una persona',
     estado: codigo === null ? 'por_pagar' : ESTADO_DE[codigo],
     avisos: avisosParaQuienVeNovedades(persona.avisos, datos.vista),
+    porCorregir: codigo === null && persona.avisos.some(esAvisoDeDatosIncompletos),
     cuenta: cuentaDelComputo(persona.computo, datos.vista),
     ...montosDe(persona, datos.vista),
   };

@@ -10,6 +10,7 @@ import {
 } from '../../composables/planillas/edicion-de-planilla';
 import type { FichaDeAprobacion, JornadasDeLaPlanilla, Planilla } from '../../servicios/planillas.api';
 import type { AvisoAgrupado } from '../../composables/planillas/avisos-de-recibo';
+import { periodoQuePaga } from '../../composables/planillas/detalles-de-planilla';
 import { detieneLaAprobacion } from '../../composables/planillas/jornadas-de-la-planilla';
 import AdvertenciasDeLaPlanilla from './AdvertenciasDeLaPlanilla.vue';
 import CambiosDeLaFicha from './CambiosDeLaFicha.vue';
@@ -41,6 +42,8 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeAprobacion>({ required: true });
+const queSePaga = computed(() => periodoQuePaga(props.planilla));
+const periodo = computed(() => queSePaga.value ?? props.planilla);
 const hayEmbargoSobreElTope = computed(() => (props.cambios?.recibosConEmbargoFijadoSobreElTope ?? 0) > 0);
 const bloqueada = computed(
   () =>
@@ -60,8 +63,8 @@ const bloqueada = computed(
     <form id="form-aprobacion" class="space-y-4" @submit.prevent="emit('guardar')">
       <dl class="grid grid-cols-2 gap-3 rounded-xl bg-tierra-50 p-3 text-sm dark:bg-tierra-800/60">
         <div>
-          <dt class="text-xs text-tierra-500">Período</dt>
-          <dd>{{ formatearFecha(planilla.desde) }} al {{ formatearFecha(planilla.hasta) }}</dd>
+          <dt class="text-xs text-tierra-500">{{ queSePaga ? 'Período que paga' : 'Período' }}</dt>
+          <dd>{{ formatearFecha(periodo.desde) }} al {{ formatearFecha(periodo.hasta) }}</dd>
         </div>
         <div>
           <dt class="text-xs text-tierra-500">Pago previsto</dt>
@@ -77,9 +80,10 @@ const bloqueada = computed(
         </div>
       </dl>
       <p class="text-sm text-tierra-700 dark:text-tierra-200">
-        Al aprobar, la planilla queda cerrada: ya no se calcula ni se ajusta, y solo se corrige anulándola o con una
-        complementaria. Quien calculó o ajustó la planilla puede no tener permitido aprobarla; en ese caso el sistema lo
-        dice y debe aprobarla otra persona.
+        Al aprobar, la planilla queda cerrada: ya no se calcula ni se ajusta, y solo se corrige anulándola{{
+          queSePaga ? ' o preparando otra vez desde «Bono 14», que paga la diferencia' : ' o con una complementaria'
+        }}. Quien calculó o ajustó la planilla puede no tener permitido aprobarla; en ese caso el sistema lo dice y debe
+        aprobarla otra persona.
       </p>
       <TrabajoEnDescansoAlAprobar :trabajos="enDescanso" />
       <AdvertenciasDeLaPlanilla :advertencias="planilla.advertencias" />

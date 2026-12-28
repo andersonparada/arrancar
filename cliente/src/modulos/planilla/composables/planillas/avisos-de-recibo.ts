@@ -6,6 +6,7 @@ import { TEXTOS_DE_AVISOS_DE_EMBARGOS, type Gravedad, type TextoDeAviso } from '
 import { textoDeLaCuota, textoDelFaltanteDeLaCuota } from './avisos-de-la-cuota-del-mes';
 import { textoDeComplemento } from './avisos-de-complementos';
 import { TEXTOS_DE_AVISOS_DEL_DESCANSO, textoDelDescanso } from './avisos-del-descanso';
+import { TEXTOS_DE_PRESTACION } from './avisos-de-prestacion';
 import { TEXTOS_DE_VACACIONES } from './avisos-de-vacaciones';
 import { TEXTOS_DE_FINIQUITO, textoDelSaldoSinCubrir } from './avisos-de-finiquito';
 
@@ -15,6 +16,7 @@ const TEXTOS: Record<string, TextoDeAviso> = {
   ...TEXTOS_DE_AVISOS_DEL_DESCANSO,
   ...TEXTOS_DE_VACACIONES,
   ...TEXTOS_DEL_SEPTIMO,
+  ...TEXTOS_DE_PRESTACION,
   datos_incompletos: {
     texto: 'Falta su DPI o su fecha de nacimiento. Complételo desde su ficha y vuelva a calcular.',
     gravedad: 'revisar',

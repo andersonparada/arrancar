@@ -9,6 +9,7 @@ import { vacacionesDelPeriodo } from './ausentes-por-vacaciones';
 import { esAvisoDeEmbargo } from './avisos-de-embargos';
 import { agruparAvisos, recibosPorRevisar } from './avisos-de-recibo';
 import { costoDeLaPlanilla } from './costo-de-planilla';
+import { esDePrestacionAnual } from './detalles-de-planilla';
 import { ajusteDe } from './edicion-de-ajuste';
 import { accionesDeLaPlanilla, type AccionesDeLaPlanilla } from './edicion-de-planilla';
 import { cuantasPendientes } from './jornadas-de-la-planilla';
@@ -114,6 +115,10 @@ function pagosParaLaPestana(datos: Datos): number | null {
   return datos.pagos.value.filter((pago) => pago.estado === 'vigente').length;
 }
 
+/** Una de vacaciones paga goces y una de Bono 14 un período: no llevan novedades. */
+const llevaNovedades = (tipo: Planilla['tipo'] | undefined): boolean =>
+  tipo !== undefined && tipo !== 'vacaciones' && !esDePrestacionAnual(tipo);
+
 /** Las pestañas con la cuenta de cada una: recibos, novedades vigentes y recibos con avisos por revisar. */
 function usarPestanas(datos: Datos, veNovedades: boolean) {
   return computed(() =>
@@ -121,7 +126,7 @@ function usarPestanas(datos: Datos, veNovedades: boolean) {
       recibos: datos.recibos.value.length,
       novedades: datos.novedades.value.filter((n) => n.estado === 'vigente').length,
       porRevisar: datos.porRevisar.value,
-      veNovedades: veNovedades && datos.planilla.value?.tipo !== 'vacaciones',
+      veNovedades: veNovedades && llevaNovedades(datos.planilla.value?.tipo),
       pagos: pagosParaLaPestana(datos),
       computos: datos.computos.value === null ? null : datos.computos.value.length,
       jornadas: cuantasPendientes(datos.jornadas.value),
