@@ -33,6 +33,7 @@ export const DE_LA_APLICACION_DE_PLANILLA: readonly string[] = [
   'planilla.goces_sin_pagar(uuid[],date,date)',
   'planilla.ordinaria_que_salto_el_goce(uuid)',
   'planilla.ordinarias_del_goce(uuid,date,date)',
+  'planilla.goce_ya_liquidado(uuid,date)',
   'planilla.retenido_sobre_el_total(uuid)',
   'planilla.ajustar_cierre_por_devolucion(uuid)',
   'planilla.descontado_de_los_descuentos(uuid,uuid[],date,date)',

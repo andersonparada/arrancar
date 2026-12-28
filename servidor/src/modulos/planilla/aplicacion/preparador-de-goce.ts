@@ -2,6 +2,7 @@ import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { ReciboHistorico } from '../dominio/calculo/finiquito/tipos.js';
 import { aTexto } from '../dominio/calculo/fraccion.js';
 import type { TipoDePago } from '../dominio/datos-de-puesto.js';
+import type { SalarioDeLaCondicion } from '../dominio/vacaciones/reglas-del-goce.js';
 import { TrabajadorSinCondicionEnLaFecha } from '../dominio/errores-de-novedad.js';
 import { sumarDias } from '../dominio/periodos-de-planilla.js';
 import { avisosDeLosDias } from '../dominio/vacaciones/avisos-del-goce.js';
@@ -39,6 +40,7 @@ export interface GocePreparado {
   finiquitado: boolean;
   /** Las ordinarias calculadas o aprobadas que tocan esos días o ya pagaron algo de ellos. */
   ordinarias: OrdinariaDelGoce[];
+  salarios: SalarioDeLaCondicion[];
 }
 
 interface Lectura {
@@ -67,8 +69,7 @@ export class PreparadorDeGoce {
       datos,
       fechas: dias.dias.map(({ fecha }) => fecha),
     });
-    const cruces = await this.dependencias.goces.cruces(solicitud.trabajadorId, dias);
-    const ordinarias = await this.dependencias.goces.ordinarias(solicitud.trabajadorId, dias);
+    const { cruces, ordinarias, salarios } = await this.loYaHecho(solicitud.trabajadorId, dias);
     const goce = diasYSaldo(solicitud, lectura);
     const yaPagada =
       solicitud.pago !== 'con_su_sueldo' && ordinarias.some(({ estado, cubre }) => cubre && estado !== 'calculada');
@@ -82,6 +83,17 @@ export class PreparadorDeGoce {
       recibos: datos.historial.recibos,
       finiquitado: await this.dependencias.goces.finiquitado(solicitud.trabajadorId, dias.desde),
       ordinarias,
+      salarios,
+    };
+  }
+
+  /** Lo anotado, lo calculado y lo pactado que se cruza con los días del goce. */
+  private async loYaHecho(trabajadorId: string, dias: DiasDelGoce) {
+    const { goces } = this.dependencias;
+    return {
+      cruces: await goces.cruces(trabajadorId, dias),
+      ordinarias: await goces.ordinarias(trabajadorId, dias),
+      salarios: await goces.salarios(trabajadorId, dias),
     };
   }
 

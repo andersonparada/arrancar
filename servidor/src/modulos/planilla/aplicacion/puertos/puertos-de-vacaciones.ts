@@ -1,6 +1,6 @@
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
 import type { PagoDeVacaciones } from '../../dominio/datos-de-novedad.js';
-import type { PlanillaDelGoce } from '../../dominio/vacaciones/reglas-del-goce.js';
+import type { PlanillaDelGoce, SalarioDeLaCondicion } from '../../dominio/vacaciones/reglas-del-goce.js';
 import type { Periodo } from '../../dominio/periodos-de-planilla.js';
 import type { PlanillaParaLeer } from './puertos-de-calculo.js';
 
@@ -24,6 +24,8 @@ export interface CruceDelGoce {
 }
 
 export interface ConsultasDeGoces {
+  /** Los salarios ordinarios de las condiciones de la persona que rigen en algún día del rango. */
+  salarios(trabajadorId: string, rango: Periodo): Promise<SalarioDeLaCondicion[]>;
   /** Los goces, ausencias y trabajo de la persona en el rango, de toda la empresa (sin limitar por alcance). */
   cruces(trabajadorId: string, rango: Periodo): Promise<CruceDelGoce[]>;
   /** ¿La relación que cubre esa fecha ya tiene un finiquito aprobado o pagado? */

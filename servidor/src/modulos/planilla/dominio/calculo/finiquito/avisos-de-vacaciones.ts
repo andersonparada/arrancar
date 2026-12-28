@@ -25,3 +25,7 @@ export const avisosDelAdelanto = (computos: readonly ComputoDeFiniquito[]): Avis
   computos.some(({ parametros }) => parametros['adelantoSobreElDerecho'] === true)
     ? [aviso('vacaciones_adelantadas_sobre_el_derecho')]
     : [];
+
+/** El diario de unas vacaciones no llegaba al salario mínimo y se pagó el mínimo: la boleta lo dice. */
+export const avisosDelMinimo = (computos: readonly ComputoDeFiniquito[]): AvisoDeRecibo[] =>
+  computos.some(({ parametros }) => parametros['subidoAlMinimo'] === true) ? [aviso('diario_subido_al_minimo')] : [];

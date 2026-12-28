@@ -1,4 +1,6 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+import type { MotivoSinRebaja } from './calculo/rebaja-por-goce.js';
+import type { Periodo } from './periodos-de-planilla.js';
 
 export class GoceInvalido extends DatoInvalido {
   readonly codigo = 'goce_invalido';
@@ -49,6 +51,31 @@ export class GoceEnSueldoPagado extends ReglaDeNegocioInfringida {
   constructor(numero: number) {
     super(
       `El sueldo de esos días ya está en la planilla ${numero}: registre el goce «con su sueldo» o se pagaría dos veces.`,
+    );
+  }
+}
+
+const SIN_REBAJA: Record<MotivoSinRebaja, (periodo: Periodo) => string> = {
+  cantidad_fija: () =>
+    'con una cantidad fija de días, horas o unidades, que no baja con las vacaciones: quite la cantidad de la condición ' +
+    'desde antes del goce y anote lo trabajado',
+  porcentaje_o_formula: () =>
+    'con un porcentaje o una fórmula, que no se sabe cuánto baja con las vacaciones: cámbielo en la condición por un ' +
+    'monto desde antes del goce',
+  mes_partido: ({ desde, hasta }) =>
+    `por mes, y la planilla del ${desde} al ${hasta} empieza en un mes y termina en otro, donde no se puede rebajar con ` +
+    'exactitud: mueva el goce para que no toque esas fechas, o ponga ese salario como salario base de la condición',
+};
+
+/** El salario de la condición no se puede rebajar con exactitud por un goce que se paga aparte: se pagaría dos veces. */
+export class GoceSinRebaja extends ReglaDeNegocioInfringida {
+  readonly codigo = 'goce_no_se_rebaja';
+
+  constructor(datos: { concepto: string; motivo: MotivoSinRebaja; periodo: Periodo; persona?: string }) {
+    const { concepto, motivo, periodo, persona } = datos;
+    super(
+      `${persona ? `${persona}: l` : 'L'}a condición paga «${concepto}» ${SIN_REBAJA[motivo](periodo)}. ` +
+        'Con sueldo fijo también puede registrarlo «con su sueldo» cuando la planilla esté aprobada.',
     );
   }
 }

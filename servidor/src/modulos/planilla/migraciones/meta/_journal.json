@@ -1401,6 +1401,13 @@
       "when": 1798460203015,
       "tag": "0199_goce1b_sueldo_por_mes",
       "breakpoints": true
+    },
+    {
+      "idx": 200,
+      "version": "7",
+      "when": 1798460703350,
+      "tag": "0200_goce1b_formas_de_salario",
+      "breakpoints": true
     }
   ]
 }

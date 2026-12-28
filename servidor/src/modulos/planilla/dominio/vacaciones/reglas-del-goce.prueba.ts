@@ -4,6 +4,7 @@ import { exigirGoceRegistrable, type DatosParaRegistrarElGoce } from './reglas-d
 const datos = (cambios: Partial<DatosParaRegistrarElGoce> = {}): DatosParaRegistrarElGoce => ({
   pago: 'con_su_sueldo',
   ordinarias: [],
+  salarios: [],
   asuetos: [],
   cruces: [],
   finiquitado: false,
@@ -23,9 +24,24 @@ const planilla = (cambios: Partial<DatosParaRegistrarElGoce['ordinarias'][number
   cubre: true,
   descansos: [],
   semanasDeAsueto: [],
-  sueldoFijo: false,
+  salarios: [],
   ...cambios,
 });
+
+/** Un salario ordinario que la condición paga por semana (ancla en lunes). */
+const salario = (cambios: Partial<DatosParaRegistrarElGoce['salarios'][number]> = {}) => ({
+  concepto: 'Salario',
+  formaDeCalculo: 'monto_fijo' as const,
+  proporcional: false,
+  conCantidad: false,
+  periodicidad: 'semanal' as const,
+  fechaAncla: '2027-03-01',
+  desde: '2027-01-01',
+  hasta: null,
+  ...cambios,
+});
+
+const porDia = { formaDeCalculo: 'por_dia' as const, proporcional: true, conCantidad: true };
 
 const codigoDe = (cambios: Partial<DatosParaRegistrarElGoce>) => {
   try {
@@ -65,12 +81,41 @@ describe('reglas para registrar un goce', () => {
   it.each([
     ['un séptimo cuyo descanso cae en el goce', 'jornal', { cubre: false, descansos: ['2027-03-02'] }],
     ['un asueto de los días del goce', 'destajo', { semanasDeAsueto: ['2027-03-01'] }],
-    ['el sueldo fijo del mixto', 'mixto', { sueldoFijo: true }],
-    ['un sueldo fijo de quien cobra jornal', 'jornal', { sueldoFijo: true }],
+    ['el sueldo fijo del mixto', 'mixto', { salarios: [salario()] }],
+    ['un monto por mes de quien cobra jornal', 'jornal', { salarios: [salario({ formaDeCalculo: 'monto_mensual' })] }],
+    ['una cantidad fija', 'jornal', { salarios: [porDia] }],
   ])('si la planilla aprobada ya pagó %s, no se registra', (_, tipoDePago, cambios) => {
     const datosDelGoce = { pago: 'planilla' as const, tipoDePago, asuetos: ['2027-03-02'] };
 
     expect(codigoDe({ ...datosDelGoce, ordinarias: [planilla(cambios)] })).toBe('goce_en_dias_pagados');
+  });
+
+  it.each([
+    ['una cantidad fija', [salario(porDia)]],
+    ['un porcentaje', [salario({ formaDeCalculo: 'porcentaje' })]],
+    ['una fórmula', [salario({ formaDeCalculo: 'formula' })]],
+  ])('un salario con %s no se rebaja: el goce aparte no se registra', (_, salarios) => {
+    expect(codigoDe({ pago: 'planilla', salarios })).toBe('goce_no_se_rebaja');
+    expect(codigoDe({ pago: 'ya_pagado', observaciones: 'En efectivo', salarios })).toBe('goce_no_se_rebaja');
+    expect(codigoDe({ salarios })).toBeNull();
+  });
+
+  it('un monto por mes no se rebaja si el goce toca una semana partida entre dos meses', () => {
+    const porMes = [salario({ formaDeCalculo: 'monto_mensual' })];
+    const goce = (fechas: string[]) => ({ pago: 'planilla' as const, salarios: porMes, fechas });
+
+    expect(codigoDe(goce(['2027-03-28', '2027-03-29']))).toBe('goce_no_se_rebaja');
+    expect(codigoDe(goce(['2027-04-04']))).toBe('goce_no_se_rebaja');
+    expect(codigoDe(goce(['2027-03-22', '2027-03-28']))).toBeNull();
+    expect(codigoDe(goce(['2027-04-05']))).toBeNull();
+  });
+
+  it('por quincena o mes un monto por mes nunca queda partido, ni la condición que no rige esos días estorba', () => {
+    const porMes = salario({ formaDeCalculo: 'monto_mensual', periodicidad: 'quincenal' });
+    const anterior = salario({ ...porDia, hasta: '2027-02-28' });
+    const fechas = ['2027-03-31', '2027-04-01'];
+
+    expect(codigoDe({ pago: 'planilla', salarios: [porMes, anterior], fechas })).toBeNull();
   });
 
   it('el asueto de otra semana no estorba', () => {

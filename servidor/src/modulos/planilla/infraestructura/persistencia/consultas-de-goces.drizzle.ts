@@ -8,16 +8,24 @@ import type {
   GoceRegistrado,
   OrdinariaDelGoce,
 } from '../../aplicacion/puertos/puertos-de-vacaciones.js';
+import type { FormaDeSalario } from '../../dominio/calculo/rebaja-por-goce.js';
+import type { FormaDeCalculo } from '../../dominio/datos-de-concepto.js';
 import type { PagoDeVacaciones } from '../../dominio/datos-de-novedad.js';
 import { sumarDias, type Periodo } from '../../dominio/periodos-de-planilla.js';
+import type { SalarioDeLaCondicion } from '../../dominio/vacaciones/reglas-del-goce.js';
 import { bloquearPersonas } from './bloquear-personas.js';
 import { novedades } from './novedades.tablas.js';
+import { salariosDeLasCondiciones } from './salarios-de-la-condicion.drizzle.js';
 import { lista, type Fila } from './pendientes-para-finiquito.js';
 
 export class ConsultasDeGocesDrizzle implements ConsultasDeGoces, ConsultasDeGocesDelCalculo {
+  salarios(trabajadorId: string, rango: Periodo): Promise<SalarioDeLaCondicion[]> {
+    return salariosDeLasCondiciones(trabajadorId, rango);
+  }
+
   async ordinarias(trabajadorId: string, { desde, hasta }: Periodo): Promise<OrdinariaDelGoce[]> {
     const { rows } = await transaccionEnCurso().execute<Fila>(
-      sql`select numero, estado, cubre, descansos::text[] as descansos, semanas_de_asueto::text[] as semanas, sueldo_fijo
+      sql`select numero, estado, cubre, descansos::text[] as descansos, semanas_de_asueto::text[] as semanas, salarios
             from planilla.ordinarias_del_goce(${trabajadorId}::uuid, ${desde}::date, ${hasta}::date)`,
     );
     return rows.map(ordinariaDe);
@@ -89,9 +97,9 @@ export class ConsultasDeGocesDrizzle implements ConsultasDeGoces, ConsultasDeGoc
 
   async finiquitado(trabajadorId: string, fecha: string): Promise<boolean> {
     const { rows } = await transaccionEnCurso().execute<Fila>(
-      sql`select 1 from planilla.con_finiquito_aprobado(${lista([trabajadorId], 'uuid')}, ${fecha}::date)`,
+      sql`select planilla.goce_ya_liquidado(${trabajadorId}::uuid, ${fecha}::date) as liquidado`,
     );
-    return rows.length > 0;
+    return Boolean(rows[0]?.['liquidado']);
   }
 }
 
@@ -101,8 +109,17 @@ const ordinariaDe = (fila: Fila): OrdinariaDelGoce => ({
   cubre: Boolean(fila['cubre']),
   descansos: (fila['descansos'] as string[] | null) ?? [],
   semanasDeAsueto: (fila['semanas'] as string[] | null) ?? [],
-  sueldoFijo: Boolean(fila['sueldo_fijo']),
+  salarios: ((fila['salarios'] as string[] | null) ?? []).map(salarioPagado),
 });
+
+/**
+ * De la base llega «forma:proporcional»; quién baja con los días lo dice `rebajaPorGoce`. Una línea de la condición por
+ * día, hora o unidad trae cantidad fija: la del sueldo por sus días ya la detiene `goce_en_sueldo_pagado`.
+ */
+function salarioPagado(texto: string): FormaDeSalario {
+  const [formaDeCalculo, proporcional] = texto.split(':');
+  return { formaDeCalculo: formaDeCalculo as FormaDeCalculo, proporcional: proporcional === 'true', conCantidad: true };
+}
 
 const TODA_LA_HISTORIA: Periodo = { desde: '1900-01-01', hasta: '9999-12-31' };
 

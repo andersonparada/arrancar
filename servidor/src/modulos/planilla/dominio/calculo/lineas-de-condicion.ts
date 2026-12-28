@@ -10,6 +10,7 @@ import type { ConceptoAsignado } from './entrada.js';
 import { ValorDeConceptoFaltante } from './errores-de-calculo.js';
 import { aEntero, aTexto, entre, fraccion, por, type Fraccion } from './fraccion.js';
 import { lineaDe } from './lineas.js';
+import { esSalarioOrdinario, formaDeSalario, rebajaPorGoce } from './rebaja-por-goce.js';
 import type { LineaCalculada } from './salida.js';
 import { baseDeLaHoraExtra } from './piso-de-la-hora-extra.js';
 import { precioEscrito, valorPactado } from './tarifas.js';
@@ -28,11 +29,18 @@ function exigirRequisitosDeEspecie({ concepto, consentimientoEn }: ConceptoAsign
 }
 
 /**
- * Un salario ordinario que no se prorratea por días paga el período entero menos la parte de sus días de goce, que ya los
- * paga la planilla de vacaciones.
+ * Lo que el período paga de un monto fijo: por los días pagados si baja con ellos; el que paga el período entero pierde,
+ * si es salario ordinario, la parte de sus días de goce, que ya los paga la planilla de vacaciones (`rebajaPorGoce`).
  */
-function sinLoGozado(completo: Fraccion, { concepto }: ConceptoAsignado, contexto: ContextoDeCalculo): Fraccion {
-  if (concepto.naturaleza !== 'salario_ordinario') return completo;
+function delPeriodo(
+  completo: Fraccion,
+  { asignado, divisor }: { asignado: ConceptoAsignado; divisor: number },
+  { dias, contexto }: { dias: Dias; contexto: ContextoDeCalculo },
+): Fraccion {
+  if (rebajaPorGoce(formaDeSalario(asignado)) === 'con_sus_dias') {
+    return entre(por(completo, dias.pagados), fraccion(divisor));
+  }
+  if (!esSalarioOrdinario(asignado)) return completo;
   const { periodo } = contexto.entrada;
   const pagados = diasSinGoce(periodo, contexto, contexto.convencion);
   return entre(por(completo, pagados), fraccion(diasDelRango(periodo, contexto.convencion)));
@@ -44,9 +52,7 @@ function sueldoDeLaCondicion(asignado: ConceptoAsignado, dias: Dias, contexto: C
   if (salarioBase === null || unidadDelSalario === null) throw new ValorDeConceptoFaltante(asignado.concepto.codigo);
   const delaUnidad = diasDeLaUnidad(unidadDelSalario, contexto.convencion);
   const completo = deCentavosEnteros(salarioBase);
-  const monto = asignado.concepto.proporcional
-    ? entre(por(completo, dias.pagados), fraccion(delaUnidad))
-    : sinLoGozado(completo, asignado, contexto);
+  const monto = delPeriodo(completo, { asignado, divisor: delaUnidad }, { dias, contexto });
   return lineaDe(asignado.concepto, {
     monto: aEntero(monto),
     origen: 'condicion',
@@ -63,9 +69,7 @@ function montoFijo(asignado: ConceptoAsignado, dias: Dias, contexto: ContextoDeC
   if (texto === null) throw new ValorDeConceptoFaltante(asignado.concepto.codigo);
   const completo = centavosDeTexto(texto);
   const nominales = diasDelRango(contexto.entrada.periodo, contexto.convencion);
-  const monto = asignado.concepto.proporcional
-    ? entre(por(completo, dias.pagados), fraccion(nominales))
-    : sinLoGozado(completo, asignado, contexto);
+  const monto = delPeriodo(completo, { asignado, divisor: nominales }, { dias, contexto });
   return lineaDe(asignado.concepto, { monto: aEntero(monto), origen: 'condicion', valor: texto });
 }
 
@@ -76,7 +80,7 @@ export const diasQueRepartenElMes = ({ convencion }: ContextoDeCalculo, hasta: s
 /** Un monto por mes calendario repartido por los días en la relación; el tope y el cierre del mes los pone el motor (C10). */
 function montoMensual(asignado: ConceptoAsignado, dias: Dias, contexto: ContextoDeCalculo): LineaCalculada {
   const tarifa = valorPactado(asignado.concepto, dias.tramo, contexto.convencion);
-  const gozados = asignado.concepto.naturaleza === 'salario_ordinario' ? gozadosEn(dias.tramo, contexto) : 0;
+  const gozados = esSalarioOrdinario(asignado) ? gozadosEn(dias.tramo, contexto) : 0;
   const cuentan = Math.max(0, dias.enLaRelacion - gozados);
   const proporcion = entre(fraccion(cuentan), fraccion(diasQueRepartenElMes(contexto, dias.tramo.hasta)));
   return lineaDe(asignado.concepto, {

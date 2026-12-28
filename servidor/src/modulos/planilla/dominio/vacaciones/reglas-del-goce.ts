@@ -1,4 +1,5 @@
 import type { ReciboHistorico } from '../calculo/finiquito/tipos.js';
+import { motivoSinRebaja, pagaSinMirarLosDias, type FormaDeSalario } from '../calculo/rebaja-por-goce.js';
 import type { PagoDeVacaciones } from '../datos-de-novedad.js';
 import {
   GoceEnDiasPagados,
@@ -7,10 +8,11 @@ import {
   GoceEnOrdinariaCalculada,
   GoceEnSueldoPagado,
   GoceSeCruza,
+  GoceSinRebaja,
   GoceSinSueldoPagado,
   GoceTrasFiniquito,
 } from '../errores-de-vacaciones.js';
-import { sumarDias } from '../periodos-de-planilla.js';
+import { periodoQueContiene, sumarDias, type CalendarioDelGrupo } from '../periodos-de-planilla.js';
 
 /** Lo que una ordinaria o una complementaria ya hizo con los días de un goce. */
 export interface PlanillaDelGoce {
@@ -22,12 +24,22 @@ export interface PlanillaDelGoce {
   descansos: readonly string[];
   /** El primer día de las semanas en que pagó un asueto. */
   semanasDeAsueto: readonly string[];
-  /** ¿Pagó completo un sueldo fijo que no baja con los días? */
-  sueldoFijo: boolean;
+  /** Las formas en que su condición pagó salario ordinario en los días que abarca. */
+  salarios: readonly FormaDeSalario[];
+}
+
+/** Un salario ordinario de una condición que rige en alguno de los días del goce, con el calendario de su grupo. */
+export interface SalarioDeLaCondicion extends FormaDeSalario, CalendarioDelGrupo {
+  concepto: string;
+  /** Desde y hasta cuándo rige la condición. */
+  desde: string;
+  hasta: string | null;
 }
 
 export interface DatosParaRegistrarElGoce {
   pago: PagoDeVacaciones;
+  /** Los salarios ordinarios de las condiciones que rigen en los días del goce. */
+  salarios: readonly SalarioDeLaCondicion[];
   /** Las planillas calculadas o aprobadas que ya tienen recibo de la persona en esos días o ya los pagaron. */
   ordinarias: readonly PlanillaDelGoce[];
   /** Los asuetos que caen entre los días del goce. */
@@ -60,22 +72,39 @@ function exigirParte({ parte, gocePartido, observaciones }: DatosParaRegistrarEl
   }
 }
 
-/** ¿La planilla ya pagó algo de esos días que el goce volvería a pagar? El sueldo fijo, completo. */
+/** El primer salario y período de planilla de esos días que no se pueden rebajar, con el porqué. */
+function exigirSalarioRebajable({ salarios, fechas }: DatosParaRegistrarElGoce): void {
+  for (const salario of salarios) {
+    for (const fecha of fechas) {
+      if (fecha < salario.desde || (salario.hasta !== null && fecha > salario.hasta)) continue;
+      const periodo = periodoQueContiene(salario, fecha);
+      const motivo = motivoSinRebaja(salario, periodo);
+      if (motivo !== null) throw new GoceSinRebaja({ concepto: salario.concepto, motivo, periodo });
+    }
+  }
+}
+
+/** ¿La planilla ya pagó algo de esos días que el goce volvería a pagar? Lo que no baja con los días, completo. */
 function pagoDiasDelGoce(planilla: PlanillaDelGoce, { fechas, asuetos }: DatosParaRegistrarElGoce): boolean {
-  const { descansos, semanasDeAsueto, sueldoFijo } = planilla;
+  const { descansos, semanasDeAsueto, salarios } = planilla;
   const enLaSemana = (asueto: string) =>
     semanasDeAsueto.some((inicio) => inicio <= asueto && asueto <= sumarDias(inicio, 6));
-  return sueldoFijo || descansos.some((dia) => fechas.includes(dia)) || asuetos.some(enLaSemana);
+  return (
+    (planilla.cubre && salarios.some(pagaSinMirarLosDias)) ||
+    descansos.some((dia) => fechas.includes(dia)) ||
+    asuetos.some(enLaSemana)
+  );
 }
 
 /**
  * La ordinaria salta por sí sola los días de un goce que se paga aparte: lo que ya calculó sin saberlo se pagaría dos
  * veces. Calculada, vuelve a borrador; aprobada, a sueldo fijo solo cabe «con su sueldo».
- * @throws GoceEnOrdinariaCalculada, GoceEnSueldoPagado o GoceEnDiasPagados
+ * @throws GoceSinRebaja, GoceEnOrdinariaCalculada, GoceEnSueldoPagado o GoceEnDiasPagados
  */
 function exigirSinPagarDosVeces(datos: DatosParaRegistrarElGoce): void {
   const { pago, ordinarias, tipoDePago } = datos;
   if (pago === 'con_su_sueldo') return;
+  exigirSalarioRebajable(datos);
   const delPeriodo = ordinarias.filter(({ cubre }) => cubre);
   const calculada = delPeriodo.find(({ estado }) => estado === 'calculada');
   if (calculada) throw new GoceEnOrdinariaCalculada(calculada.numero);

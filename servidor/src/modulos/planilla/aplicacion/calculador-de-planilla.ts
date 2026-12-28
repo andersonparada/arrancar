@@ -10,6 +10,7 @@ import { avisosDeLaFicha } from '../dominio/totales-de-planilla.js';
 import type { ArmadorDeEntradas, PlanillaParaArmar } from './armador-de-entradas.js';
 import type { CalculadorDeVacaciones } from './calculador-de-vacaciones.js';
 import type { GocesDelCalculo } from './goces-del-calculo.js';
+import { exigirGocesRebajables } from './goces-rebajables.js';
 import type { CalculadorDeFiniquito, ReciboDelFiniquitoPorRecalcular } from './calculador-de-finiquito.js';
 import type { Calculados } from './calculados.js';
 import type {
@@ -157,6 +158,8 @@ export class CalculadorDeLaPlanilla {
       fechaAncla: grupo.fechaAncla,
     };
     const goces = await this.dependencias.goces.de(operador, paraArmar, personas);
+    // La complementaria no paga la condición.
+    if (paraArmar.tipo !== 'complementaria') exigirGocesRebajables(personas, goces, paraArmar);
     const datosDeEntrada = { personas, conceptos: await conceptos.todos(), ...politica, goces: goces.dias };
     return { entradas: await armador.armar(paraArmar, datosDeEntrada), sinPagar: goces.sinPagar };
   }
