@@ -8,7 +8,8 @@ type FilaConLocalidad = Fila & { localidadNombre: string | null };
 
 /** Traduce entre la fila de la tabla, la entidad y lo que ve la pantalla. */
 export const mapeadorDeAsuetoDeEmpresa = {
-  aEntidad({ id, empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...campos }: Fila): AsuetoDeEmpresa {
+  aEntidad({ id, empresaId, creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...guardado }: Fila): AsuetoDeEmpresa {
+    const { concedidoEn, ...campos } = guardado;
     return AsuetoDeEmpresa.reconstruir({
       ...campos,
       id: Identificador.desde(id),
@@ -28,6 +29,7 @@ export const mapeadorDeAsuetoDeEmpresa = {
     creadoPor,
     actualizadoPor,
     inactivoDesde,
+    concedidoEn,
     ...dto
   }: FilaConLocalidad): AsuetoDeEmpresaDto {
     return dto;

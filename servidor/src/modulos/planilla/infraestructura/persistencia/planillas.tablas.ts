@@ -83,6 +83,8 @@ export const planillas = esquemaPlanilla.table(
     asuetosDeEmpresaDesde: timestamp({ withTimezone: true })
       .notNull()
       .default(sql`'-infinity'`),
+    /** Cuándo se movió o quitó un asueto de la empresa que alcanzaba a la planilla ya calculada; lo llena la base. */
+    asuetosDeEmpresaMovidosEn: timestamp({ withTimezone: true }),
     ...marcasDeTiempo,
     ...autoria,
   },

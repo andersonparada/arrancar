@@ -52,7 +52,8 @@ function otorgadoYaPagado(fecha: string, { entrada }: ContextoDeCalculo): Fracci
   const { asuetos, yaPagado, fechaAncla, configuracion } = entrada;
   const semana = inicioDeLaSemana(fecha, fechaAncla);
   const asueto = asuetos.find((candidato) => candidato.fecha === fecha);
-  const porAsueto = asueto && yaPagado.asueto.has(semana) ? fraccion(1, asueto.medioDia ? 2 : 1) : CERO;
+  const pagado = yaPagado.asuetoPorFecha.has(fecha) || yaPagado.asueto.has(semana);
+  const porAsueto = asueto && pagado ? fraccion(1, asueto.medioDia ? 2 : 1) : CERO;
   const septimo = yaPagado.septimo.get(semana) ?? yaPagado.septimoEnVacaciones.get(semana);
   if (fecha !== finDeLaSemana(semana) || septimo === undefined) return porAsueto;
   const divisor = fraccion(configuracion.septimoDiasDeLaSemana);

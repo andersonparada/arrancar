@@ -104,6 +104,7 @@ export function filaDeLinea(
     ...origenDeLaLinea(linea),
     pendienteNoDescontado: dinero(linea.pendienteNoDescontado),
     semanaDesde: linea.semanaDesde,
+    fechaDelAsueto: linea.fechaDelAsueto ?? null,
     ...prestacionDe(linea),
     ...ubicacionDe(recibo),
   };
@@ -140,6 +141,7 @@ const pasaTalCual = ({
   novedadId,
   descuentoProgramadoId,
   semanaDesde,
+  fechaDelAsueto,
   periodoDePrestacion,
   motivoDeAjuste,
   origenAntesDelAjuste,
@@ -154,6 +156,7 @@ const pasaTalCual = ({
   novedadId,
   descuentoProgramadoId,
   semanaDesde,
+  fechaDelAsueto,
   periodoDePrestacion,
   motivoDeAjuste,
   origenAntesDelAjuste,

@@ -8,6 +8,7 @@ import {
   index,
   smallint,
   text,
+  timestamp,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -62,6 +63,8 @@ export const asuetosDeEmpresa = esquemaPlanilla.table(
     activo: boolean().default(true).notNull(),
     /** Solo en uno inactivado que ya se usó: sigue valiendo para las fechas anteriores a esta. */
     inactivoDesde: date({ mode: 'string' }),
+    /** Desde cuándo concede lo que hoy dice (lo llena la base al cambiar cuándo o dónde); nulo: desde que se creó. */
+    concedidoEn: timestamp({ withTimezone: true }),
     ...marcasDeTiempo,
     ...autoria,
   },

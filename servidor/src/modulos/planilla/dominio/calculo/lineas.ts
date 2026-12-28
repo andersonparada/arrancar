@@ -12,6 +12,7 @@ export interface DatosDeLinea {
   novedadId?: string | null;
   descuentoProgramadoId?: string | null;
   semanaDesde?: string | null;
+  fechaDelAsueto?: string | null;
   fecha?: string | null;
   tiempoPerdido?: number | null;
   periodoDePrestacion?: string | null;
@@ -22,6 +23,7 @@ const referenciasDe = (datos: DatosDeLinea) => ({
   novedadId: datos.novedadId ?? null,
   descuentoProgramadoId: datos.descuentoProgramadoId ?? null,
   semanaDesde: datos.semanaDesde ?? null,
+  fechaDelAsueto: datos.fechaDelAsueto ?? null,
   fecha: datos.fecha ?? null,
   tiempoPerdido: datos.tiempoPerdido ?? null,
   periodoDePrestacion: datos.periodoDePrestacion ?? null,

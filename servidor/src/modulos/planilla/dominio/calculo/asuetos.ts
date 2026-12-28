@@ -34,7 +34,7 @@ function asuetosQueSePagan(asuetos: readonly AsuetoDeCalculo[], tramos: readonly
 
 const lineaDelAsueto = (
   { parte, diario }: ValorDelAsueto,
-  pago: { monto: number; semanaDesde: string; fecha: string | null },
+  pago: { monto: number; semanaDesde: string; fechaDelAsueto: string; fecha: string | null },
   contexto: ContextoDeCalculo,
 ) =>
   lineaDe(contexto.conceptoDeSistema('asueto_pagado'), {
@@ -52,7 +52,8 @@ function avisoDeSuspendido(fecha: string, contexto: ContextoDeCalculo, resultado
   const caso = asuetoEnSuspension(fecha, contexto);
   if (caso === 'fuera' || caso === 'se_paga') return false;
   const semana = inicioDeLaSemana(fecha, contexto.entrada.fechaAncla);
-  if (caso === 'no_se_paga' && !contexto.entrada.yaPagado.asueto.has(semana)) {
+  const { asueto, asuetoPorFecha } = contexto.entrada.yaPagado;
+  if (caso === 'no_se_paga' && !asuetoPorFecha.has(fecha) && !asueto.has(semana)) {
     resultado.avisos.push({ codigo: 'asueto_en_suspension', detalle: fecha });
   }
   return true;
@@ -69,36 +70,60 @@ const fechaSiEstabaSuspendido = (fecha: string, contexto: ContextoDeCalculo): st
 const avisosDeLaIncapacidad = (fecha: string | null): AvisoDeRecibo[] =>
   fecha === null ? [] : [{ codigo: 'asueto_en_incapacidad_pagado', detalle: fecha }];
 
+/** Lo ya pagado: primero lo de ese día y después lo guardado sin día, que solo se sabe de qué semana es. */
+interface CuentasDeLoPagado {
+  porFecha: CuentaDeLoPagado;
+  porSemana: CuentaDeLoPagado;
+}
+
+function loQueFalta(cuentas: CuentasDeLoPagado, pago: { fecha: string; semana: string; monto: number }) {
+  const delDia = cuentas.porFecha.diferencia(pago.fecha, pago.monto);
+  const deLaSemana = cuentas.porSemana.diferencia(pago.semana, delDia.monto);
+  return { monto: deLaSemana.monto, yaHabiaPago: delDia.yaHabiaPago || deLaSemana.yaHabiaPago };
+}
+
+/** La línea, los avisos y los días de la bonificación de un asueto. */
+function anotarAsueto(
+  { asueto, tramo }: { asueto: AsuetoDeCalculo; tramo: TramoDeCalculo },
+  { devengado, contexto, cuentas }: { devengado: Devengado; contexto: ContextoDeCalculo; cuentas: CuentasDeLoPagado },
+  resultado: LineasDeAsueto,
+): void {
+  const valor = valorDelAsueto({ asueto, tramo, devengado, contexto });
+  const semanaDesde = inicioDeLaSemana(asueto.fecha, contexto.entrada.fechaAncla);
+  const pago = { fecha: asueto.fecha, semana: semanaDesde, monto: valor.monto };
+  const { monto, yaHabiaPago } = loQueFalta(cuentas, pago);
+  // Lo que otra planilla ya pagó completo no se vuelve a avisar.
+  const nada = monto <= 0;
+  if (!(nada && yaHabiaPago)) resultado.avisos.push(...avisosDelAsueto(asueto, valor, contexto));
+  if (nada) return;
+  const fecha = fechaSiEstabaSuspendido(asueto.fecha, contexto);
+  resultado.avisos.push(...avisosDeLaIncapacidad(fecha));
+  const datos = { monto, semanaDesde, fechaDelAsueto: asueto.fecha, fecha };
+  resultado.lineas.push(lineaDelAsueto(valor, datos, contexto));
+  if (tramo.condicion.tipoDePago === 'sueldo' || yaHabiaPago) return;
+  sumarDiasAlTramo(resultado, tramo, valor.parte);
+  resultado.diasPorFecha.set(asueto.fecha, valor.parte);
+}
+
 /**
  * Una línea de asueto pagado por cada asueto del período (calendario de ley y fiesta de la localidad) dentro de la
  * relación, con el promedio de la semana anterior y nunca bajo el mínimo de su fecha; la mitad si es medio día (D22-6). A
- * sueldo por mes o quincena ya está incluido. En una complementaria paga la diferencia contra el asueto que la planilla
- * aprobada ya pagó esa semana (el promedio cambia si se olvidó un día), y suma días a la bonificación solo si no se
- * habían pagado (§24).
+ * sueldo por mes o quincena ya está incluido. En una complementaria paga la diferencia contra lo que las aprobadas ya
+ * pagaron de ese día (el promedio cambia si se olvidó un día), y suma días a la bonificación solo si no se habían pagado
+ * (§24).
  */
 export function calcularAsuetos(contexto: ContextoDeCalculo, devengado: Devengado): LineasDeAsueto {
   const resultado: LineasDeAsueto = { ...sinLineas(), avisos: [] };
   const { asuetos, periodo, tramos, yaPagado } = contexto.entrada;
-  const cuenta = new CuentaDeLoPagado(yaPagado.asueto);
-  for (const { asueto, tramo } of asuetosQueSePagan(
-    // El que cae dentro de un goce lo paga la planilla de vacaciones.
-    asuetos.filter(({ fecha }) => estaEnElRango(fecha, periodo) && !estaDeGoce(contexto, fecha)),
-    tramos,
-  )) {
-    if (avisoDeSuspendido(asueto.fecha, contexto, resultado)) continue;
-    const valor = valorDelAsueto({ asueto, tramo, devengado, contexto });
-    const semanaDesde = inicioDeLaSemana(asueto.fecha, contexto.entrada.fechaAncla);
-    const { monto, yaHabiaPago } = cuenta.diferencia(semanaDesde, valor.monto);
-    // Lo que otra planilla ya pagó completo no se vuelve a avisar.
-    const nada = monto <= 0;
-    if (!(nada && yaHabiaPago)) resultado.avisos.push(...avisosDelAsueto(asueto, valor, contexto));
-    if (nada) continue;
-    const fecha = fechaSiEstabaSuspendido(asueto.fecha, contexto);
-    resultado.avisos.push(...avisosDeLaIncapacidad(fecha));
-    resultado.lineas.push(lineaDelAsueto(valor, { monto, semanaDesde, fecha }, contexto));
-    if (tramo.condicion.tipoDePago === 'sueldo' || yaHabiaPago) continue;
-    sumarDiasAlTramo(resultado, tramo, valor.parte);
-    resultado.diasPorFecha.set(asueto.fecha, valor.parte);
+  const cuentas = {
+    porFecha: new CuentaDeLoPagado(yaPagado.asuetoPorFecha),
+    porSemana: new CuentaDeLoPagado(yaPagado.asueto),
+  };
+  // El que cae dentro de un goce lo paga la planilla de vacaciones.
+  const delPeriodo = asuetos.filter(({ fecha }) => estaEnElRango(fecha, periodo) && !estaDeGoce(contexto, fecha));
+  for (const caso of asuetosQueSePagan(delPeriodo, tramos)) {
+    if (avisoDeSuspendido(caso.asueto.fecha, contexto, resultado)) continue;
+    anotarAsueto(caso, { devengado, contexto, cuentas }, resultado);
   }
   return resultado;
 }

@@ -158,6 +158,16 @@ Pendientes:
 
 - «Si se trabaja» configurable (`dia_adicional`, `solo_el_dia`): segundo paso.
 - El abogado confirma los puntos 2 y 3 y coteja los artículos con el Diario de Centro América antes de citarlos en pantalla.
-- Eliminar un asueto aún no usado después de calcular no obliga a calcular de nuevo.
 - En la aprobada, el recargo sigue avisándose aunque ya se haya pagado por complementaria y no incluye lo que suba el séptimo.
 - Una complementaria con novedades aplica un asueto anual también a fechas anteriores a su registro.
+
+## Corregido tras la revisión de ASU-EMP (2026-12-28)
+
+- El sueldo semanal entra en los tres controles (recalcular, aviso y complementaria, usado), igual que en el pago.
+- Mover, cambiar de localidad o eliminar un asueto marca las planillas calculadas que alcanzaba y obliga a calcular de nuevo.
+- «Usado» es solo el que alguna planilla aprobada calculó cuando ya concedía lo que hoy dice; lo demás se corrige o elimina.
+- La línea de asueto guarda qué día paga: dos asuetos en la misma semana dan sus dos bonificaciones.
+- Migraciones `0225` y `0226` de Planilla.
+
+Pendiente: cambiar solo el nombre de un asueto ya pagado vuelve a listar a su grupo para la complementaria (sin montos que
+pagar); un asueto pagado solo en un finiquito o en vacaciones no cuenta como usado.

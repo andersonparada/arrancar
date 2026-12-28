@@ -4,94 +4,26 @@
  * marzo de 2026.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { configurar } from './planilla-cuadrillas-revision.soporte.js';
 import {
-  apagarElComplemento,
-  crearPlanillaDeLaSemana,
-  novedadDeDias,
-  prepararPlanilla,
-  RUTA_DE_PLANILLAS,
-  type EscenarioDePlanilla,
-} from './planilla-planillas.soporte.js';
-import { comoPropietario } from './soporte/consultas-de-propietario.js';
+  accionesDeAsuetos,
+  datosDelAsueto,
+  MOTIVOS,
+  pagado,
+  prepararAsuetos,
+  RUTA_DE_ASUETOS,
+} from './planilla-asuetos-de-empresa.soporte.js';
+import type { EscenarioDePlanilla } from './planilla-planillas.soporte.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
-
-const RUTA_DE_ASUETOS = '/api/planilla/asuetos-de-empresa';
+import type { CuentaDePrueba } from './soporte/escenarios.js';
 
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 let de: EscenarioDePlanilla;
 
-const MOTIVOS = {
-  motivoBajoMinimo: 'Acuerdo escrito con la persona',
-  motivoSinIgss: 'Por inscribir',
-  motivoSinDocumento: 'En trámite',
-  motivoDiasSinAnotar: 'No trabajó',
-};
-
-const enLaPlanilla = (id: string, ruta: string, cuerpo: object = {}) =>
-  cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${id}/${ruta}`, cuerpo);
-
-async function exito(id: string, ruta: string, cuerpo: object = {}) {
-  const respuesta = await enLaPlanilla(id, ruta, cuerpo);
-  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBeLessThan(300);
-  return respuesta.cuerpo;
-}
-
-const datosDelAsueto = (fecha: string) => ({
-  localidadId: null,
-  fecha,
-  nombre: `Feria del ${fecha}`,
-  repeticion: 'unica',
-  mes: null,
-  dia: null,
-  medioDia: false,
-  activo: true,
-});
-
-async function asuetoDeEmpresa(fecha: string): Promise<string> {
-  const respuesta = await cuenta.propietario.post(RUTA_DE_ASUETOS, datosDelAsueto(fecha));
-  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
-  return respuesta.cuerpo.id as string;
-}
-
-/** La planilla de la semana `n` con los días dados, ya calculada. */
-async function calculada(n: number, fechas: string[]) {
-  const planilla = await crearPlanillaDeLaSemana(cuenta, de, n);
-  await exito(planilla.id, 'novedades', { novedades: fechas.map((fecha) => novedadDeDias(de, fecha)) });
-  await exito(planilla.id, 'calcular');
-  return planilla.id;
-}
-
-async function pagado(planillaId: string, clave: string): Promise<string> {
-  const [fila] = await comoPropietario<{ monto: string }>(
-    `select coalesce(sum(l.monto), 0)::numeric(14,2)::text as monto
-       from planilla.lineas_de_recibo l join planilla.recibos r on r.id = l.recibo_id
-       join planilla.conceptos c on c.id = l.concepto_id
-      where r.planilla_id = $1 and c.clave_de_sistema = $2`,
-    [planillaId, clave],
-  );
-  return fila!.monto;
-}
-
-const sinPagar = async (id: string) =>
-  (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${id}/revision`)).cuerpo.asuetosSinPagar as {
-    asueto: string;
-    septimo: string;
-  }[];
+const { enLaPlanilla, exito, asuetoDeEmpresa, calculada, sinPagar } = accionesDeAsuetos(() => ({ cuenta, de }));
 
 beforeAll(async () => {
-  cuenta = await darDeAltaCuenta(entorno, {
-    nombre: 'Asuetos pagados',
-    usuario: 'propietarioasuetospagados',
-    modulos: ['terceros', 'planilla'],
-  });
-  de = await prepararPlanilla(cuenta, { jornalDelPuesto: '128' });
-  await apagarElComplemento(entorno, cuenta);
-  await configurar({ entorno, cuenta }, 'planilla.provisiones.indemnizacion', 'ninguna');
-  await configurar({ entorno, cuenta }, 'planilla.aprobacion.exigir_motivo_dias_sin_anotar', false);
-  await configurar({ entorno, cuenta }, 'planilla.aprobacion.misma_persona', true);
+  ({ cuenta, de } = await prepararAsuetos(entorno, 'Asuetos pagados'));
 }, 120_000);
 
 describe('los asuetos de la empresa en la planilla', () => {
