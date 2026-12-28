@@ -6,6 +6,17 @@ import { cabezasEscritas } from '../cabezas/lotes-por-cabezas';
 export const diferenciasDeLotes = (lineas: readonly LineaDeConteo[]): LineaDeConteo[] =>
   lineas.filter((linea) => linea.loteId && !!linea.diferencia);
 
+/** Las cabezas de la diferencia que aún no se han anotado. */
+export const cabezasPorAnotar = (linea: LineaDeConteo | null): number =>
+  linea?.porAnotar ?? Math.abs(linea?.diferencia ?? 0);
+
+/** Lo que ya se anotó de la diferencia, dicho junto a ella; vacío si aún no se anotó nada. */
+export function textoDeLoAnotado(linea: LineaDeConteo): string {
+  const quedan = cabezasPorAnotar(linea);
+  if (quedan === 0) return 'ya anotado';
+  return quedan < Math.abs(linea.diferencia ?? 0) ? `quedan ${quedan} por anotar` : '';
+}
+
 export interface EdicionDeDiferencia {
   linea: LineaDeConteo | null;
   cabezas: string;
@@ -16,7 +27,7 @@ export interface EdicionDeDiferencia {
 
 export const diferenciaNueva = (linea: LineaDeConteo | null = null): EdicionDeDiferencia => ({
   linea,
-  cabezas: linea ? String(Math.abs(linea.diferencia ?? 0)) : '',
+  cabezas: linea ? String(cabezasPorAnotar(linea)) : '',
   tipo: 'extravio',
   detalle: '',
 });
@@ -25,7 +36,7 @@ export const esFaltante = (edicion: EdicionDeDiferencia): boolean => (edicion.li
 
 export function erroresDeDiferencia(edicion: EdicionDeDiferencia): Record<string, string> {
   const errores: Record<string, string> = {};
-  const maximo = Math.abs(edicion.linea?.diferencia ?? 0);
+  const maximo = cabezasPorAnotar(edicion.linea);
   const cabezas = cabezasEscritas(edicion.cabezas);
   if (!cabezas || cabezas > maximo) errores.cabezas = `Escriba de 1 a ${maximo} cabezas.`;
   if (esFaltante(edicion) && !edicion.detalle.trim()) errores.detalleDeCausa = 'Escriba qué pasó.';

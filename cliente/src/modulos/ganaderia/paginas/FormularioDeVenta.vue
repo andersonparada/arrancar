@@ -4,6 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import AvisoDeRetiroDeCarne from '../componentes/salidas/AvisoDeRetiroDeCarne.vue';
 import CamposDeVenta from '../componentes/salidas/CamposDeVenta.vue';
+import RetiroDeLoElegido from '../componentes/salidas/RetiroDeLoElegido.vue';
 import VentanaDeAvisos from '../componentes/salidas/VentanaDeAvisos.vue';
 import { usarFormularioDeVenta } from '../composables/salidas/usar-formulario-de-venta';
 import { usarResultadoDeRegistro } from '../composables/salidas/usar-resultado-de-registro';
@@ -32,6 +33,7 @@ async function guardar(): Promise<void> {
       :unidad-de-peso="f.unidad.value"
       :cabezas="f.lotes"
     />
+    <RetiroDeLoElegido v-if="!f.edicion.value.pideForzar" :avisos="f.retiros.value" />
     <AvisoDeRetiroDeCarne
       v-if="f.edicion.value.pideForzar"
       v-model="f.edicion.value"

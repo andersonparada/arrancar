@@ -4,7 +4,7 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiAnimales } from '../../servicios/animales.api';
 import { apiVentas } from '../../servicios/ventas.api';
 import { crearClaveDeCaptura } from '../cabezas/clave-de-captura';
-import { lineaNueva } from '../cabezas/lineas-de-lote';
+import { excesoDeLinea, lineaNueva } from '../cabezas/lineas-de-lote';
 import { usarLotesPorCabezas } from '../cabezas/usar-lotes-por-cabezas';
 import { usarUnidadDePeso } from '../animales/usar-unidad-de-peso';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
@@ -18,6 +18,7 @@ import {
   type PesoDeLaVenta,
 } from './edicion-de-venta';
 import { usarForzadoDeRetiroDeCarne } from './usar-forzado-de-retiro-de-carne';
+import { usarRetiroAlVender } from './usar-retiro-al-vender';
 import type { ResultadoDeRegistro } from './usar-resultado-de-registro';
 
 /** Si se llegó desde la ficha de un animal (`?animalId=`), ese animal ya viene marcado. */
@@ -38,6 +39,8 @@ interface ContextoDeVenta {
   peso: Ref<PesoDeLaVenta>;
   comprador: () => string | null;
   forzado: Forzado;
+  /** Lo que se pide de más a algún lote; vacío si nada. */
+  exceso: () => string;
   clave: ReturnType<typeof crearClaveDeCaptura>;
   errores: Ref<Record<string, string>>;
   enviar: (accion: () => Promise<void>) => Promise<boolean>;
@@ -58,9 +61,10 @@ const confirmarVenta = (c: ContextoDeVenta): Promise<boolean> | boolean =>
 
 /** Registra la venta; devuelve su id y los avisos, o `null` si no se registró o falta el motivo del forzado. */
 async function registrarVenta(c: ContextoDeVenta): Promise<ResultadoDeRegistro | null> {
-  const datos = datosDeVenta(c.edicion.value, c.peso.value);
+  const exceso = c.exceso();
+  const datos = exceso ? null : datosDeVenta(c.edicion.value, c.peso.value);
   if (!datos) {
-    c.errores.value = erroresDeVenta(c.edicion.value, c.peso.value);
+    c.errores.value = { ...erroresDeVenta(c.edicion.value, c.peso.value), ...(exceso ? { lineas: exceso } : {}) };
     return null;
   }
   if (!(await confirmarVenta(c))) return null;
@@ -90,6 +94,15 @@ function usarVentaNueva(animalId: string | null, loteId: string | null) {
   return { edicion, forzado };
 }
 
+const primerFaltante = (edicion: EdicionDeVenta, peso: PesoDeLaVenta): string =>
+  Object.values(erroresDeVenta(edicion, peso))[0] ?? '';
+
+/** El primer renglón que pide más cabezas de las que quedan en su lote; vacío si ninguno. */
+const primerExceso = (edicion: EdicionDeVenta, lotes: ReturnType<typeof usarLotesPorCabezas>): string =>
+  (edicion.porCabezas ? edicion.lineas : [])
+    .map((linea) => excesoDeLinea(linea, lotes.saldos.de(linea.loteId)))
+    .find(Boolean) ?? '';
+
 /** Registrar una venta de ganado: lo escrito, los animales marcados, el forzado del retiro y el guardado. */
 export function usarFormularioDeVenta(animalId: string | null, loteId: string | null = null) {
   const { enviando, errores, enviar } = usarFormulario();
@@ -97,11 +110,12 @@ export function usarFormularioDeVenta(animalId: string | null, loteId: string | 
   const catalogos = usarCatalogos(['ganaderia.ventas.crear']);
   const { edicion, forzado } = usarVentaNueva(animalId, loteId);
   const clave = crearClaveDeCaptura();
+  const lotes = usarLotesPorCabezas();
+  const exceso = () => primerExceso(edicion.value, lotes);
 
   const comprador = () => nombreDelCliente(catalogos.terceros.value, edicion.value.clienteId);
-  const falta = computed(() => Object.values(erroresDeVenta(edicion.value, unidad.deLaEmpresa.value))[0] ?? '');
-  const guardar = () =>
-    registrarVenta({ edicion, peso: unidad.deLaEmpresa, comprador, forzado, clave, errores, enviar });
+  const falta = computed(() => exceso() || primerFaltante(edicion.value, unidad.deLaEmpresa.value));
+  const contexto = { edicion, peso: unidad.deLaEmpresa, comprador, forzado, exceso, clave, errores, enviar };
 
   return {
     edicion,
@@ -110,8 +124,9 @@ export function usarFormularioDeVenta(animalId: string | null, loteId: string | 
     catalogos,
     forzado,
     falta,
-    guardar,
-    lotes: usarLotesPorCabezas(),
+    guardar: () => registrarVenta(contexto),
+    retiros: usarRetiroAlVender(edicion),
+    lotes,
     unidad: unidad.unidad,
     variasFincas: computed(() => ventaDeVariasFincas(edicion.value)),
   };

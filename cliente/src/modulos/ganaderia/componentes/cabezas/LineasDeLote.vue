@@ -12,6 +12,8 @@ defineProps<{
   /** Lo que se puede elegir en «Qué son» según el lote del renglón. */
   categoriasDe: (loteId: string | null) => { valor: string; texto: string }[];
   error?: string;
+  /** Lo que está mal en las cabezas de un renglón (p. ej. más de las que quedan). */
+  errorDeCabezas?: (linea: LineaDeLote) => string;
 }>();
 const emit = defineEmits<{ lote: [loteId: string | null] }>();
 const lineas = defineModel<LineaDeLote[]>({ required: true });
@@ -38,7 +40,13 @@ const quitar = (clave: number) => (lineas.value = lineas.value.filter((linea) =>
           @update:model-value="cambiarDeLote(linea)"
         />
         <CampoSelector v-model="linea.categoria" etiqueta="Qué son" :opciones="categoriasDe(linea.loteId)" />
-        <CampoTexto v-model="linea.cabezas" etiqueta="Cabezas" modo-de-entrada="numeric" autocompletar="off" />
+        <CampoTexto
+          v-model="linea.cabezas"
+          etiqueta="Cabezas"
+          modo-de-entrada="numeric"
+          autocompletar="off"
+          :error="errorDeCabezas?.(linea) || undefined"
+        />
         <div class="flex items-end">
           <BotonBase
             variante="fantasma"

@@ -164,6 +164,14 @@ describe('reintegrar un embargo', () => {
     expect(mio.avisoDeEmbargo).toContain('Usted autorizó');
   });
 
+  it('recién registrada la devolución dice que ya quedó, no que falta autorizarla', () => {
+    const registrada = reintegroDeEmbargo(embargo(), resumen, true);
+    expect(registrada.avisoDeEmbargo).toContain('ya se registró');
+    expect(registrada.avisoDeEmbargo).not.toContain('No hay ninguna');
+    const pedida = reintegroDeEmbargo(embargo(), { ...resumen, autorizadoPorUsted: true }, true);
+    expect(pedida.avisoDeEmbargo).toContain('Usted autorizó');
+  });
+
   it('dos órdenes sobre el mismo dinero: explica la salida y no manda a registrar otra resolución', () => {
     const frenado = reintegroDeEmbargo(embargo(), { ...resumen, retenidoPorOtraOrden: true });
     expect(frenado.avisoDeEmbargo).toContain('Pida instrucciones al juzgado');

@@ -25,7 +25,8 @@ import { RegistrarPesajeDeLote } from './registrar-pesaje-de-lote.js';
 const operador = operadorDePrueba();
 
 async function escenario() {
-  const lotes = new LotesEnMemoria(new PertenenciasEnMemoria());
+  const pertenencias = new PertenenciasEnMemoria();
+  const lotes = new LotesEnMemoria(pertenencias);
   const lote = Lote.crear(Identificador.desde(operador.empresaId), {
     codigo: 'L-1',
     nombre: 'Levante 1',
@@ -39,6 +40,7 @@ async function escenario() {
     observaciones: null,
   });
   await lotes.agregar(lote);
+  for (let n = 1; n <= 100; n++) pertenencias.poner({ id: `a${n}`, loteId: lote.id.valor, desdeEnLote: '2026-09-01' });
   const pesajes = new PesajesDeLoteEnMemoria();
   const auditoria = new AuditoriaEnMemoria();
   const dependencias: DependenciasDePesajesDeLote = {
@@ -46,12 +48,15 @@ async function escenario() {
     repositorio: pesajes,
     consultas: pesajes,
     lotes,
+    movimientos: {} as DependenciasDePesajesDeLote['movimientos'],
+    pertenencias,
     auditoria,
     reloj: new RelojFijo('2026-12-01'),
   };
   return {
     lote,
     loteId: lote.id.valor,
+    pertenencias,
     lotes,
     auditoria,
     registrar: new RegistrarPesajeDeLote(dependencias),
@@ -111,6 +116,37 @@ describe('registrar el pesaje de un lote', () => {
     );
     e.lote.cerrar('2026-11-30', { primeraEntrada: null, ultimaSalida: null, primerTraslado: null });
     await expect(e.registrar.ejecutar(operador, e.loteId, solicitud())).rejects.toThrow(LoteCerrado);
+  });
+});
+
+describe('no se pesan más cabezas que las que había ese día', () => {
+  it('rechaza al registrar y al corregir, con la cifra y el campo de las cabezas', async () => {
+    const demasiadas = e.registrar.ejecutar(operador, e.loteId, solicitud({ cabezasPesadas: 101 }));
+
+    await expect(demasiadas).rejects.toMatchObject({
+      message: expect.stringContaining('tenía 100 cabezas: no se pueden pesar 101'),
+      detalles: { campo: 'cabezasPesadas' },
+    });
+    const { id } = await e.registrar.ejecutar(operador, e.loteId, solicitud({ cabezasPesadas: 100 }));
+    await expect(e.editar.ejecutar(operador, id, solicitud({ cabezasPesadas: 101 }))).rejects.toThrow(
+      PesajeDeLoteInvalido,
+    );
+  });
+
+  it('cuenta las de ese día y no las de hoy', async () => {
+    e.pertenencias.poner({ id: 'tarde', loteId: e.loteId, desdeEnLote: '2026-11-01' });
+
+    await expect(e.registrar.ejecutar(operador, e.loteId, solicitud({ cabezasPesadas: 101 }))).rejects.toThrow(
+      'tenía 100 cabezas',
+    );
+  });
+
+  it('si no se ven todas las fincas, guarda y avisa', async () => {
+    e.pertenencias.veTodasLasFincas = false;
+
+    const pesaje = await e.registrar.ejecutar(operador, e.loteId, solicitud({ cabezasPesadas: 101 }));
+
+    expect(pesaje.aviso).toContain('el lote tenía 100 cabezas');
   });
 });
 

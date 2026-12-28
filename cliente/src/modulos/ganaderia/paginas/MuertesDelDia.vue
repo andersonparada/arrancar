@@ -24,6 +24,19 @@ const { lotes, loteId, lote, edicion } = m;
     />
     <p v-if="m.cargando.value && !lotes.length" class="text-sm text-tierra-500" role="status">Cargando…</p>
     <EstadoVacio
+      v-else-if="!lotes.length && !m.conCabezas.value"
+      :icono="HeartCrack"
+      titulo="Aquí solo se anotan los lotes por cabezas"
+      descripcion="Sus animales se llevan uno por uno: para anotar una muerte, abra el animal en Animales y use «Dar de baja»."
+    >
+      <RouterLink
+        v-permiso="'ganaderia.animales.ver'"
+        :to="{ name: 'ganaderia.animales' }"
+        class="font-medium underline"
+        >Ir a Animales</RouterLink
+      >
+    </EstadoVacio>
+    <EstadoVacio
       v-else-if="!lotes.length"
       :icono="HeartCrack"
       titulo="No hay lotes por cabezas abiertos"

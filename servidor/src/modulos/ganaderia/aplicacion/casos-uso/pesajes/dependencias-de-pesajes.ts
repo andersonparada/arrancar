@@ -8,7 +8,9 @@ import type { PesajeDeLote } from '../../../dominio/pesaje-de-lote.js';
 import type { ConsultasPesajes, ConsultasPesajesDeLote } from '../../puertos/consultas-pesajes.js';
 import type { RepositorioAnimales } from '../../puertos/repositorio-animales.js';
 import type { RepositorioJornadas } from '../../puertos/repositorio-jornadas.js';
+import type { PertenenciasALotes } from '../../puertos/pertenencias-a-lotes.js';
 import type { RepositorioLotes } from '../../puertos/repositorio-lotes.js';
+import type { RepositorioMovimientosDeLote } from '../../puertos/repositorio-movimientos-de-lote.js';
 import type { RepositorioPesajes, RepositorioPesajesDeLote } from '../../puertos/repositorio-pesajes.js';
 
 /** Lo que usan los casos de uso de los pesajes de animales. */
@@ -28,6 +30,8 @@ export interface DependenciasDePesajesDeLote {
   repositorio: RepositorioPesajesDeLote;
   consultas: ConsultasPesajesDeLote;
   lotes: RepositorioLotes;
+  movimientos: RepositorioMovimientosDeLote;
+  pertenencias: PertenenciasALotes;
   auditoria: Auditoria;
   reloj: Reloj;
 }

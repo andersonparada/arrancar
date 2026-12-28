@@ -1,32 +1,23 @@
+import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { EscenarioDeLotesPorCabezas, LOTES } from './soporte/escenario-de-lotes-por-cabezas.js';
 import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
-const LOTES = '/api/ganaderia/lotes';
 const entorno = usarEntornoApi();
+const e = new EscenarioDeLotesPorCabezas(entorno);
 let cuenta: CuentaDePrueba;
 let otraCuenta: CuentaDePrueba;
-let localidadId: string;
-let contador = 0;
 
-const nuevoLote = async (cambios: Record<string, unknown> = {}): Promise<string> => {
-  const n = ++contador;
-  const datos = {
-    codigo: `PL-${n}`,
-    nombre: `Lote ${n}`,
-    localidadId,
-    especie: 'bovino',
-    finalidad: 'levante',
-    fechaDeInicio: '2026-09-01',
-    pesoMetaKg: '450',
-    gdpMetaKg: '0.9',
-    ...cambios,
-  };
-  const creado = await cuenta.propietario.post(LOTES, datos);
-  expect(creado.estado).toBe(201);
-  return creado.cuerpo.id as string;
+/** Un lote por cabezas con 150 (o las que se digan) desde su inicio: alcanza para todo lo que se pesa aquí. */
+const nuevoLote = async (cambios: Record<string, unknown> = {}, cabezas = 150): Promise<string> => {
+  const metas = { pesoMetaKg: '450', gdpMetaKg: '0.9' };
+  const id = await e.lote({ fechaDeInicio: '2026-09-01', ...metas, ...cambios });
+  const entrada = await e.entrada(id, { fecha: '2026-09-01', cabezas });
+  expect(entrada.estado, JSON.stringify(entrada.cuerpo)).toBe(201);
+  return id;
 };
 
 const pesaje = (cambios: Record<string, unknown> = {}) => ({
@@ -44,10 +35,11 @@ const auditadas = (accion: string, registroId: string) =>
   );
 
 beforeAll(async () => {
+  await e.preparar('PesajesLote', 'propietariopesajeslote');
+  e.publicarPermisos();
+  cuenta = e.cuenta;
   const modulos = ['terceros', 'parcelas', 'ganaderia'];
-  cuenta = await darDeAltaCuenta(entorno, { nombre: 'PesajesLote', usuario: 'propietariopesajeslote', modulos });
   otraCuenta = await darDeAltaCuenta(entorno, { nombre: 'Ajena', usuario: 'propietarioajenapl', modulos });
-  localidadId = await crearLocalidadDePrueba(cuenta.propietario, 'PL-1');
 });
 
 describe('pesajes de lote por API', () => {
@@ -91,13 +83,23 @@ describe('pesajes de lote por API', () => {
     expect(repetido.estado).toBe(409);
     expect(repetido.cuerpo.error.codigo).toBe('pesaje_de_lote_ya_registrado');
     expect((await enviar({ ...pesaje({ fecha: '2026-10-03' }), extra: 1 })).estado).toBe(400);
-    await cuenta.propietario.post(`${LOTES}/${loteId}/cierre`, { fecha: '2026-10-15' });
-    expect((await enviar(pesaje({ fecha: '2026-10-16' }))).cuerpo.error.codigo).toBe('lote_cerrado');
+    const vacio = await nuevoLote({}, 1);
+    const muerte = { fecha: '2026-10-10', muertes: 1, causa: 'rayo', claveDeCaptura: randomUUID() };
+    await cuenta.propietario.post(`${LOTES}/${vacio}/muertes`, muerte);
+    await cuenta.propietario.post(`${LOTES}/${vacio}/cierre`, { fecha: '2026-10-15' });
+    const tarde = pesaje({ fecha: '2026-10-16', cabezasPesadas: 1 });
+    const enCerrado = await cuenta.propietario.post(`${LOTES}/${vacio}/pesajes`, tarde);
+    expect(enCerrado.cuerpo.error.codigo).toBe('lote_cerrado');
   });
 
   it('un lote con pesajes no se elimina: se cierra', async () => {
-    const loteId = await nuevoLote();
-    await cuenta.propietario.post(`${LOTES}/${loteId}/pesajes`, pesaje());
+    // Un lote sin animales ni movimientos, con un pesaje anotado antes de que se revisaran las cabezas.
+    const loteId = await e.lote({ manejo: 'por_animal', especie: 'bovino' });
+    await comoPropietario(
+      `insert into ganaderia.pesajes_de_lote (empresa_id, lote_id, fecha, cabezas_pesadas, peso_total_kg)
+       values ($1, $2, '2026-10-01', 40, 12000)`,
+      [cuenta.empresaId, loteId],
+    );
 
     const respuesta = await cuenta.propietario.delete(`${LOTES}/${loteId}`);
 
@@ -113,6 +115,51 @@ describe('pesajes de lote por API', () => {
     expect((await otraCuenta.propietario.post(`${LOTES}/${loteId}/pesajes`, pesaje())).estado).toBe(404);
     expect((await otraCuenta.propietario.put(`/api/ganaderia/pesajes-de-lote/${id}`, pesaje())).estado).toBe(404);
     expect((await otraCuenta.propietario.delete(`/api/ganaderia/pesajes-de-lote/${id}`)).estado).toBe(404);
+  });
+});
+
+describe('las cabezas pesadas contra las que había ese día', () => {
+  it('por cabezas: cuenta las del día, también las que salieron en él, y señala el campo', async () => {
+    const loteId = await e.lote({ fechaDeInicio: '2026-09-01' });
+    await e.entrada(loteId, { fecha: '2026-09-01', cabezas: 9 });
+    await e.entrada(loteId, { fecha: '2026-10-05', tipo: 'nacimiento', cabezas: 3 });
+    const muertes = { fecha: '2026-10-08', muertes: 2, causa: 'rayo', claveDeCaptura: randomUUID() };
+    expect((await cuenta.propietario.post(`${LOTES}/${loteId}/muertes`, muertes)).estado).toBe(201);
+    const enviar = (cambios: Record<string, unknown>) =>
+      cuenta.propietario.post(`${LOTES}/${loteId}/pesajes`, pesaje({ pesoTotalKg: '600', ...cambios }));
+
+    const demas = await enviar({ fecha: '2026-10-01', cabezasPesadas: 12 });
+
+    expect(demas.estado).toBe(400);
+    expect(demas.cuerpo.error.detalles).toEqual({ campo: 'cabezasPesadas' });
+    expect(demas.cuerpo.error.mensaje).toContain('tenía 9 cabezas: no se pueden pesar 12');
+    expect((await enviar({ fecha: '2026-10-08', cabezasPesadas: 12 })).estado).toBe(201);
+    expect((await enviar({ fecha: '2026-10-09', cabezasPesadas: 11 })).estado).toBe(400);
+  });
+
+  it('por animal: cuenta los que estaban en el lote ese día', async () => {
+    const datos = { manejo: 'por_animal', especie: 'bovino', finalidad: 'levante', fechaDeInicio: '2026-09-01' };
+    const loteId = await e.lote(datos);
+    const animal = {
+      arete: 'PL1',
+      especie: 'bovino',
+      sexo: 'hembra',
+      proposito: 'cria',
+      categoria: 'vaca',
+      fechaDeNacimiento: '2022-03-01',
+      fechaDeAlta: '2026-09-10',
+      localidadId: e.finca,
+      fierroAjeno: 'Fierro X',
+      loteId,
+    };
+    const alta = await cuenta.propietario.post('/api/ganaderia/animales', animal);
+    expect(alta.estado, JSON.stringify(alta.cuerpo)).toBe(201);
+    const enviar = (fecha: string, cabezasPesadas: number) =>
+      cuenta.propietario.post(`${LOTES}/${loteId}/pesajes`, pesaje({ fecha, cabezasPesadas }));
+
+    expect((await enviar('2026-09-09', 1)).cuerpo.error.mensaje).toContain('tenía 0 cabezas');
+    expect((await enviar('2026-09-10', 2)).estado).toBe(400);
+    expect((await enviar('2026-09-10', 1)).estado).toBe(201);
   });
 });
 

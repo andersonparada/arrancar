@@ -7,7 +7,12 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { nombreDeCategoria } from '../../composables/animales/textos-de-animales';
 import { textoDeCabezas } from '../../composables/cabezas/lotes-por-cabezas';
-import { diferenciasDeLotes, esFaltante } from '../../composables/conteos/edicion-de-diferencia';
+import {
+  cabezasPorAnotar,
+  diferenciasDeLotes,
+  esFaltante,
+  textoDeLoAnotado,
+} from '../../composables/conteos/edicion-de-diferencia';
 import { usarDiferenciasDeLotes } from '../../composables/conteos/usar-diferencias-de-lotes';
 import type { FichaDeConteo, LineaDeConteo } from '../../servicios/conteos.api';
 
@@ -26,7 +31,12 @@ const TIPOS = [
 ];
 const rotulo = (l: LineaDeConteo) => `Lote ${l.loteCodigo} · ${nombreDeCategoria(l.categoria)}`;
 const cuanto = (l: LineaDeConteo) =>
-  `${(l.diferencia ?? 0) < 0 ? 'Faltan' : 'Sobran'} ${textoDeCabezas(Math.abs(l.diferencia ?? 0))}`;
+  [
+    `${(l.diferencia ?? 0) < 0 ? 'Faltan' : 'Sobran'} ${textoDeCabezas(Math.abs(l.diferencia ?? 0))}`,
+    textoDeLoAnotado(l),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 </script>
 
 <template>
@@ -39,7 +49,7 @@ const cuanto = (l: LineaDeConteo) =>
           <p class="text-sm text-tierra-600 dark:text-tierra-300">{{ cuanto(l) }}</p>
         </div>
         <BotonBase
-          v-if="(l.diferencia ?? 0) < 0"
+          v-if="cabezasPorAnotar(l) && (l.diferencia ?? 0) < 0"
           v-permiso="'ganaderia.bajas.crear'"
           variante="secundario"
           class="min-h-11"
@@ -48,7 +58,7 @@ const cuanto = (l: LineaDeConteo) =>
           Dar de baja
         </BotonBase>
         <BotonBase
-          v-else
+          v-else-if="cabezasPorAnotar(l)"
           v-permiso="'ganaderia.animales.crear'"
           variante="secundario"
           class="min-h-11"

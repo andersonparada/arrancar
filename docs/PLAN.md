@@ -8868,3 +8868,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   solo si es la única orden, desde la siguiente planilla y sin cobrar lo que faltó antes (Planilla `0177` y `0178`, sin
   permisos nuevos), con arreglos de PL-EMB-2b. Queda un defecto anterior: a quien ya no trabaja no se le puede registrar
   en efectivo lo de su embargo. Detalle en `docs/modulos/diseno-planilla.md` §43.19.
+- **2026-12-27 — DETALLES-9.** Arreglos cortos de un recorrido de Ganadería: cabezas pesadas contra las del día, conteo
+  ya anotado, venta de más cabezas, retiro avisado al elegir, causa de las muertes, vacío en empresas sin lotes por
+  cabezas y reintegro de embargo ya registrado. Detalle en `docs/modulos/lista-primer-cliente-finca.md`, «DETALLES-9».

@@ -27,6 +27,21 @@ export const muertesNuevas = (fecha: string, categoria: string | null = null): E
 
 export const CODIGO_PIDE_CAUSA = 'mortalidad_pide_causa';
 
+/**
+ * Lo que se dice al pedir la causa antes de guardar, porque ese día no se anota nada sin ella; vacío si no se sabe o si
+ * todavía se puede. De otro día que hoy solo se sabe cuando la empresa nunca deja.
+ */
+export function causaDesdeElInicio(
+  sinCausa: { quedanHoy: number; nunca: boolean } | undefined,
+  fecha: string,
+  hoy: string,
+): string {
+  if (sinCausa?.nunca) return 'En este lote toda muerte o descarte lleva su causa: diga de qué murieron.';
+  if (sinCausa?.quedanHoy === 0 && fecha === hoy)
+    return 'Hoy ya no se anota ninguna muerte sin causa en este lote: diga de qué murieron.';
+  return '';
+}
+
 function erroresDeCantidades({ muertes, descartes }: EdicionDeMuertes): Record<string, string> {
   const errores: Record<string, string> = {};
   const [m, d] = [cabezasEscritas(muertes), cabezasEscritas(descartes)];

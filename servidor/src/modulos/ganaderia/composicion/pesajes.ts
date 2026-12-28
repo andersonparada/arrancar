@@ -21,6 +21,8 @@ import {
   ConsultasPesajesDrizzle,
 } from '../infraestructura/persistencia/consultas-pesajes.drizzle.js';
 import { RepositorioAnimalesDrizzle } from '../infraestructura/persistencia/repositorio-animales.drizzle.js';
+import { PertenenciasALotesDrizzle } from '../infraestructura/persistencia/pertenencias-a-lotes.drizzle.js';
+import { RepositorioMovimientosDeLoteDrizzle } from '../infraestructura/persistencia/repositorio-movimientos-de-lote.drizzle.js';
 import { RepositorioJornadasDrizzle } from '../infraestructura/persistencia/repositorio-jornadas.drizzle.js';
 import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/repositorio-lotes.drizzle.js';
 import {
@@ -66,6 +68,8 @@ export function rutasDePesajesDeLote() {
     repositorio: new RepositorioPesajesDeLoteDrizzle(),
     consultas: new ConsultasPesajesDeLoteDrizzle(),
     lotes: new RepositorioLotesDrizzle(),
+    movimientos: new RepositorioMovimientosDeLoteDrizzle(),
+    pertenencias: new PertenenciasALotesDrizzle(),
   };
   const casos = {
     historial: new HistorialDePesosDelLote(dependencias),

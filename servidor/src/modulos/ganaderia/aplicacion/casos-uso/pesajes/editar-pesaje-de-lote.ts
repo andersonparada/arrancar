@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PesajeDeLoteDto, SolicitudDePesajeDeLote } from '../../dto/pesaje.dto.js';
+import { conAviso } from './cabezas-del-pesaje.js';
 import { pesajeDeLoteExistente, type DependenciasDePesajesDeLote } from './dependencias-de-pesajes.js';
 import { exigirQueElLotePuedaPesarse } from './registrar-pesaje-de-lote.js';
 
@@ -18,13 +19,14 @@ export class EditarPesajeDeLote {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const pesaje = await pesajeDeLoteExistente(repositorio, pesajeId);
       const loteId = pesaje.instantanea().loteId;
-      await exigirQueElLotePuedaPesarse(this.dependencias, { operador, loteId, fecha: solicitud.fecha });
+      const pedido = { operador, loteId, pesaje: solicitud };
+      const aviso = await exigirQueElLotePuedaPesarse(this.dependencias, pedido);
       const anterior = await consultas.obtener(pesajeId);
       pesaje.corregir(solicitud);
       await repositorio.guardar(pesaje);
       const registro = { recurso: 'ganaderia.pesajes', registroId: pesajeId, accion: 'corregir', anterior } as const;
       await auditoria.registrar(registro);
-      return consultas.obtener(pesajeId);
+      return conAviso(await consultas.obtener(pesajeId), aviso);
     });
   }
 }

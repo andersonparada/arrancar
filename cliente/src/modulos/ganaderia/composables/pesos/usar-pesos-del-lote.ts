@@ -31,7 +31,9 @@ function usarVentanaDePesajeDeLote(loteId: string, unidad: Unidad, recargar: () 
     if (!datos) return;
     const id = edicion.value.id;
     const accion = id ? () => apiPesajesDeLote.actualizar(id, datos) : () => apiPesajesDeLote.registrar(loteId, datos);
-    if (!(await enviar(accion))) return;
+    let aviso: string | undefined;
+    if (!(await enviar(async () => (aviso = (await accion()).aviso)))) return;
+    if (aviso) usarAvisos().info(aviso);
     usarAvisos().exito(id ? 'Pesaje del lote corregido.' : 'Pesaje del lote registrado.');
     edicion.value.abierta = false;
     await recargar();

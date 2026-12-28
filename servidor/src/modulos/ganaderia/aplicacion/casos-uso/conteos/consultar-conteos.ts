@@ -1,9 +1,29 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { ConteoDto, FaltanteDelConteoDto, FichaDeConteoDto, FiltroDeConteos } from '../../dto/conteo.dto.js';
 import { conteoExistente, type DependenciasDeConteos } from './dependencias-de-conteos.js';
+import { diferenciaPendiente } from './diferencia-de-lote.js';
 import { faltantesDelConteo } from './faltantes-del-conteo.js';
 
 type Lectura = Pick<DependenciasDeConteos, 'unidadDeTrabajo' | 'consultas'>;
+
+async function conLoQueFaltaPorAnotar(
+  dependencias: Pick<DependenciasDeConteos, 'repositorio' | 'libro'>,
+  ficha: FichaDeConteoDto,
+): Promise<FichaDeConteoDto> {
+  const conteo = await conteoExistente(dependencias.repositorio, ficha.id);
+  const lineas: FichaDeConteoDto['lineas'] = [];
+  for (const linea of ficha.lineas) {
+    const { loteId, categoria, diferencia } = linea;
+    if (!loteId || !diferencia) {
+      lineas.push(linea);
+      continue;
+    }
+    const clase = diferencia < 0 ? 'faltante' : 'sobrante';
+    const porAnotar = await diferenciaPendiente(dependencias, conteo, { loteId, categoria, clase });
+    lineas.push({ ...linea, porAnotar });
+  }
+  return { ...ficha, lineas };
+}
 
 export class ListarConteos {
   constructor(private readonly dependencias: Lectura) {}
@@ -16,12 +36,18 @@ export class ListarConteos {
 }
 
 export class ObtenerConteo {
-  constructor(private readonly dependencias: Lectura) {}
+  constructor(private readonly dependencias: Lectura & Pick<DependenciasDeConteos, 'repositorio' | 'libro'>) {}
 
-  /** @throws RecursoNoEncontrado si no existe o no se ve. */
+  /**
+   * La ficha; en un conteo cerrado, cada diferencia de un lote trae lo que falta por anotar.
+   * @throws RecursoNoEncontrado si no existe o no se ve.
+   */
   ejecutar(operador: Operador, conteoId: string): Promise<FichaDeConteoDto> {
     const { unidadDeTrabajo, consultas } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, () => consultas.obtener(conteoId));
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const ficha = await consultas.obtener(conteoId);
+      return ficha.estado === 'cerrado' ? conLoQueFaltaPorAnotar(this.dependencias, ficha) : ficha;
+    });
   }
 }
 

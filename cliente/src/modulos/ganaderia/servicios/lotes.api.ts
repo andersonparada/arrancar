@@ -74,10 +74,18 @@ export interface AnimalDelLote {
   desde: string;
 }
 
+export interface MuertesSinCausa {
+  quedanHoy: number;
+  /** La empresa no deja anotar ninguna sin causa, sea cual sea el día. */
+  nunca: boolean;
+}
+
 export interface FichaDeLote extends Lote {
   animales: AnimalDelLote[];
   /** El saldo de hoy por categoría, solo en los lotes por cabezas. */
   saldos?: SaldoDeCategoria[];
+  /** Lo que hoy aún se anota como muerto o descartado sin causa; solo en los lotes por cabezas abiertos. */
+  muertesSinCausa?: MuertesSinCausa;
 }
 
 /** Lo que se corrige de un lote: la finca y la especie no cambian. */
