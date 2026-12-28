@@ -8988,6 +8988,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   complementaria sin aprobar (migración `0211` de Planilla); la hoja de alta pregunta el día de descanso y el de cierre.
   Detalle en `docs/modulos/planes-2026-12-28/GOCE-DE-VACACIONES.md`, «VAC-2c».
 - **2026-12-28 — SEP-1 (séptimo con falta sin justificar).** Variable por empresa `planilla.septimo.falta_injustificada`:
-  en proporción (por omisión, sin cambios de cifras) o se pierde, solo jornal y hora (en el mixto, la parte de jornal), con
+  en proporción (por omisión, sin cambios de cifras) o se pierde lo ganado a jornal o por hora (la sexta parte del destajo se
+  paga siempre), con
   aviso de riesgo, aviso en la planilla, renglón en el recibo y complementaria que completa lo justificado o anulado
-  después (migración `0213` de Planilla). Detalle en `docs/modulos/planes-2026-12-28/SEPTIMO-CON-FALTA.md`, «Pasos».
+  después (migraciones `0213` y `0214` de Planilla). Detalle en `docs/modulos/planes-2026-12-28/SEPTIMO-CON-FALTA.md`, «Pasos».

@@ -4,7 +4,7 @@
  * falta se justifica o se anula.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { configurar } from './planilla-cuadrillas-revision.soporte.js';
+import { configurar, crearConceptoPorUnidad, crearPuesto } from './planilla-cuadrillas-revision.soporte.js';
 import { PERMISOS_DE_PAGOS } from './planilla-pagos.soporte.js';
 import {
   apagarElComplemento,
@@ -35,13 +35,17 @@ async function crear(ruta: string, cuerpo: object) {
 
 const elegir = (modo: 'proporcional' | 'se_pierde') => configurar({ entorno, cuenta }, CLAVE, modo);
 
-async function persona(periodicidad: 'semanal' | 'quincenal' = 'semanal'): Promise<EscenarioDePlanilla> {
-  if (periodicidad === 'semanal') return prepararPlanilla(cuenta, { condicion: { puestoId } });
+async function persona(
+  periodicidad: 'semanal' | 'quincenal' = 'semanal',
+  puesto = puestoId,
+): Promise<EscenarioDePlanilla> {
+  if (periodicidad === 'semanal') return prepararPlanilla(cuenta, { condicion: { puestoId: puesto } });
   const codigo = `QUI-${++grupos}`;
   const grupo = await crear('/api/planilla/grupos-de-pago', {
     ...{ codigo, nombre: codigo, periodicidad, diaDeDescanso: 0, localidadId: null, activo: true },
   });
-  const preparado = await prepararPlanilla(cuenta, { condicion: { puestoId, grupoDePagoId: grupo.id } });
+  const condicion = { puestoId: puesto, grupoDePagoId: grupo.id };
+  const preparado = await prepararPlanilla(cuenta, { condicion });
   return { ...preparado, grupoDePagoId: grupo.id };
 }
 
@@ -176,5 +180,50 @@ describe('la falta que se justifica o se anula después de aprobar', () => {
     const otra = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${ordinaria}/complementaria`, {});
     const calculo = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${otra.cuerpo.id}/calcular`, {});
     expect(calculo.cuerpo.error?.codigo).toBe('planilla_sin_recibos');
+  });
+
+  it('en el mixto, la ordinaria pagó el séptimo del destajo y la complementaria completa la parte de jornal', async () => {
+    await elegir('se_pierde');
+    const mixto = await crearPuesto(cuenta, { tipoDePago: 'mixto', salarioBase: '128' });
+    const porTarea = await crearConceptoPorUnidad(cuenta, 'TAREA_SEP', '32');
+    const de = await persona('quincenal', mixto);
+    const tarea = (fecha: string) => ({
+      trabajadorId: de.trabajadorId,
+      fecha,
+      clase: 'unidades',
+      conceptoId: porTarea,
+      cantidad: '4',
+    });
+    // La semana del 27 de julio al 2 de agosto termina en la primera quincena de agosto.
+    const [anotada] = await anotar([falta(de, '2026-07-27')]);
+    await anotar([...dias(de, ['2026-07-28', '2026-07-29']), ...['2026-07-30', '2026-07-31', '2026-08-01'].map(tarea)]);
+    const ordinaria = await planillaCalculada(de, { desde: '2026-08-01', hasta: '2026-08-15' });
+    await aprobar(ordinaria);
+    await crear(`${RUTA_DE_NOVEDADES}/${anotada.id}/anular`, {});
+
+    const complementaria = await complementariaCalculada(ordinaria);
+
+    expect(await pagado(ordinaria, 'septimo_dia')).toBe(6_400);
+    expect(await pagado(complementaria, 'septimo_dia')).toBe(4_267);
+  });
+
+  it('una falta de varios días justificada completa también el séptimo de la semana siguiente', async () => {
+    await elegir('se_pierde');
+    const de = await persona();
+    // Del jueves 5 al lunes 9 de marzo: jueves, viernes, sábado y lunes (el domingo es el descanso).
+    await anotar([
+      ...dias(de, ['2026-03-02', '2026-03-03', '2026-03-04']),
+      { ...falta(de, '2026-03-05'), cantidad: '4' },
+    ]);
+    await aprobar(await planillaCalculada(de));
+    await anotar(dias(de, ['2026-03-10', '2026-03-11', '2026-03-12', '2026-03-13', '2026-03-14']));
+    const siguiente = await planillaCalculada(de, semana(1));
+    await aprobar(siguiente);
+    await anotar([{ ...falta(de, '2026-03-05', 'permiso_sin_goce'), cantidad: '4' }]);
+
+    const complementaria = await complementariaCalculada(siguiente);
+
+    expect(await pagado(siguiente, 'septimo_dia')).toBe(0);
+    expect(await pagado(complementaria, 'septimo_dia')).toBe(10_667);
   });
 });

@@ -109,7 +109,7 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'planilla.septimo.falta_injustificada',
     descripcion:
-      'Séptimo cuando hay una falta sin justificar: en proporción a lo trabajado (por omisión) o se pierde el de la semana. Solo a jornal y por hora (en el mixto, la parte de jornal); no aplica a permisos, IGSS, asuetos, vacaciones, medios días ni destajo. La ley no dice que el séptimo se pierda por una falta: un inspector o un juez puede ordenar pagar la diferencia y multar.',
+      'Séptimo cuando hay una falta sin justificar: en proporción a lo trabajado (por omisión) o se pierde el de la semana. Se quita solo lo ganado a jornal o por hora: la sexta parte de lo ganado a destajo se paga siempre. No aplica a permisos, IGSS, asuetos, vacaciones ni medios días. La ley no dice que el séptimo se pierda por una falta: un inspector o un juez puede ordenar pagar la diferencia y multar.',
     esquema: z.enum(['proporcional', 'se_pierde']),
     predeterminado: 'proporcional',
     // Cambia el cálculo de lo que se paga: es de cada empresa, con motivo y rastro.

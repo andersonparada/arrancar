@@ -88,8 +88,8 @@ function baseDelDestajo(inicio: string, { devengado, contexto }: SemanaConCondic
 }
 
 /**
- * El séptimo que corresponde según `planilla.septimo.falta_injustificada`. Con «se pierde» y una falta, a jornal y por hora
- * no corresponde nada; en el mixto queda solo la sexta parte del destajo (CT art. 126). Al destajo nunca se le quita.
+ * El séptimo que corresponde según `planilla.septimo.falta_injustificada`. Con «se pierde» y una falta se quita lo ganado a
+ * jornal o por hora y queda la sexta parte de lo ganado a destajo, sea cual sea el tipo de la condición (CT art. 126).
  */
 export function segunLaFalta(
   semana: SemanaConCondicion,
@@ -99,7 +99,7 @@ export function segunLaFalta(
   const aplica = contexto.entrada.configuracion.septimoConFalta === 'se_pierde' && condicion.tipoDePago !== 'destajo';
   const fecha = aplica ? fechaDeLaFalta(semana) : null;
   if (fecha === null) return { septimo: completo, fecha };
-  const base = condicion.tipoDePago === 'mixto' ? baseDelDestajo(inicio, semana) : 0;
+  const base = baseDelDestajo(inicio, semana);
   const divisor = fraccion(contexto.entrada.configuracion.septimoDiasDeLaSemana);
   const monto = aEntero(menor(entre(fraccion(base), divisor), entre(fraccion(base), completo.acreditados)));
   return { septimo: { ...completo, base, monto }, fecha };

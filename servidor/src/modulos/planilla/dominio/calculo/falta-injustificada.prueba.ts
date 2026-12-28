@@ -171,6 +171,32 @@ describe('SEP-1: a quién se le quita', () => {
     expect(septimoDe({ condicion, novedades, modo: 'proporcional' })).toBe(10_667);
   });
 
+  it('a jornal con tareas en la semana queda la sexta parte de las tareas', () => {
+    const novedades = [...tareas(2, 3, 4), ...vino(5, 6), ausencia(dia(7))];
+    const recibo = reciboDe(entrada({ novedades }));
+
+    expect(montoDe(recibo, 'SEPTIMO')).toBe(6_400);
+    expect(montoDe(recibo, 'BONIF_INCENTIVO')).toBeGreaterThan(
+      montoDe(reciboDe(entrada({ novedades: [...vino(2, 3, 4, 5, 6), ausencia(dia(7))] })), 'BONIF_INCENTIVO'),
+    );
+  });
+
+  it('a jornal con la semana entera en tareas no se le quita nada', () => {
+    const novedades = [...tareas(2, 3, 4, 5, 6), ausencia(dia(7))];
+
+    expect(septimoDe({ novedades })).toBe(10_667);
+  });
+
+  it('si pasa de destajo a jornal a media semana conserva la sexta parte del destajo', () => {
+    const destajo: CondicionDeCalculo = { ...JORNAL, tipoDePago: 'destajo', salarioBase: null, unidadDelSalario: null };
+    const tramos = [
+      tramoCon(destajo, { desde: SEMANA.desde, hasta: dia(4) }),
+      tramoCon(JORNAL, { desde: dia(5), hasta: SEMANA.hasta }),
+    ];
+
+    expect(septimoDe({ tramos, novedades: [...tareas(2, 3, 4), ...vino(5, 6), ausencia(dia(7))] })).toBe(6_400);
+  });
+
   it('una falta de varios días se cuenta desde su primera fecha', () => {
     const novedades = [...vino(2, 3, 4, 5), ausencia(dia(6), 'injustificada', '2.00')];
 

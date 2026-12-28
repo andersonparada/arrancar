@@ -75,14 +75,18 @@ Lo que dijo el dueño: «el domingo se paga por 7mo eso sí, solo si el empleado
 - **Falta que quita el séptimo:** día completo anotado como «Falta injustificada» (una de varios días se reparte como un permiso). No lo es: un día
   sin anotar o marcado «Faltó» sin clasificar, medio día, el descanso, un asueto (aunque sea de medio día), las vacaciones, los días fuera de la
   relación, el día con algo trabajado ni el que además tiene un permiso o una suspensión.
-- **A quién:** jornal y por hora; destajo, nunca. En el mixto queda la sexta parte de lo ganado a destajo (unidades y los complementos de los días de
-  solo destajo), con su bonificación del descanso. Las comisiones (montos) no entran en el séptimo, como hoy. Manda la condición del fin de semana.
+- **A quién:** se quita lo ganado a jornal o por hora; lo de destajo, nunca. Con cualquier tipo de condición (jornal, hora o mixto) queda la sexta
+  parte de lo ganado a destajo en la semana (unidades y los complementos de los días de solo destajo), con su bonificación del descanso, aunque la
+  condición haya cambiado de destajo a jornal a media semana (CT art. 126). Las comisiones (montos) no entran en el séptimo, como hoy. Manda la
+  condición del fin de semana.
 - **Semana partida** entre dos períodos u otra planilla: el séptimo lo paga la planilla donde termina la semana, y la falta del tramo anterior
   también lo quita.
 - **Falta anotada tarde:** la complementaria no quita lo pagado; avisa en el recibo o, si la persona no tiene recibo, al calcular.
 - **Falta justificada o anulada después:** una falta que una planilla ya tomó no se anula; se **justifica** anotando en la misma fecha un permiso
   (con o sin goce) o la suspensión, y la complementaria completa el séptimo. La que ninguna planilla tomó se puede anular, y la complementaria de la
-  semana admite a la persona aunque no tenga novedades por pagar (`0213`, solo si ninguna planilla aprobada le pagó séptimo de esa semana).
+  semana admite a la persona aunque no tenga novedades por pagar (`0214`): vale para todas las semanas que toca la falta según su cantidad y
+  aunque la ordinaria haya pagado parte del séptimo (la del destajo), mientras no haya una complementaria de ese período aprobada o pagada y
+  calculada después de la anulación o justificación. El motor resta lo pagado.
 - **Vacaciones (VAC-2a):** el resto del séptimo tampoco se completa en una semana con falta registrada. El descanso que cae dentro del goce se sigue
   pagando con las vacaciones.
 - **Finiquito:** no calcula séptimos; la semana de salida la paga la planilla ordinaria o complementaria con la misma regla.
