@@ -167,7 +167,10 @@ Pendientes:
 - Mover, cambiar de localidad o eliminar un asueto marca las planillas calculadas que alcanzaba y obliga a calcular de nuevo.
 - «Usado» es solo el que alguna planilla aprobada calculó cuando ya concedía lo que hoy dice; lo demás se corrige o elimina.
 - La línea de asueto guarda qué día paga: dos asuetos en la misma semana dan sus dos bonificaciones.
-- Migraciones `0225` y `0226` de Planilla.
+- Inactivar o reactivar un asueto también marca las planillas calculadas que alcanzaba y obliga a calcular de nuevo, aunque después se elimine o se mueva.
+- Migraciones `0225`, `0226` y `0227` de Planilla.
 
 Pendiente: cambiar solo el nombre de un asueto ya pagado vuelve a listar a su grupo para la complementaria (sin montos que
-pagar); un asueto pagado solo en un finiquito o en vacaciones no cuenta como usado.
+pagar); un asueto pagado solo en un finiquito o en vacaciones no cuenta como usado. Un finiquito o una planilla de vacaciones ya calculados no piden recalcular por un asueto de la empresa que cambió. Si
+una planilla se aprueba antes de que llegue el día del asueto y este se inactiva antes de esa fecha, se puede eliminar o mover aunque ya se pagó. Si el asueto cambia
+en el mismo instante en que se calcula, aprobar no lo detecta. Falta el segundo paso: «Si se trabaja» en cada asueto (`dia_adicional`, `solo_el_dia`).

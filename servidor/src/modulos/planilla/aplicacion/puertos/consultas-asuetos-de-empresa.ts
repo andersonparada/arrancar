@@ -6,7 +6,6 @@ export interface ConsultasAsuetosDeEmpresa {
   listar(): Promise<AsuetoDeEmpresaDto[]>;
   /** @throws RecursoNoEncontrado si no existe o no es de la empresa o de una localidad que el operador ve. */
   obtener(asuetoDeEmpresaId: string): Promise<AsuetoDeEmpresaDto>;
-  /**
   /** ¿Se registró hace más de un año? (aproxima «lleva más de un año usándose» mientras el motor no registre su uso.) */
   tieneMasDeUnAnio(asuetoDeEmpresaId: string): Promise<boolean>;
   /**
