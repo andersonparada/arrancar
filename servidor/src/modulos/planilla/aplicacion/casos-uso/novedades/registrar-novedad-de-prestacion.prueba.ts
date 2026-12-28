@@ -123,7 +123,11 @@ beforeEach(async () => {
   registrar = new RegistrarNovedadDePrestacion({
     consultas: novedades,
     pagos,
-    avisos: new AvisosDePagoDePrestacion({ pagos, loDebido: { ejecutar: async () => loDebido } }),
+    avisos: new AvisosDePagoDePrestacion({
+      pagos,
+      loDebido: { ejecutar: async () => loDebido },
+      devengo: { de: async () => null },
+    }),
     registrar: new RegistrarNovedades(dependencias),
   });
 });

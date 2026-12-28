@@ -1310,6 +1310,13 @@
       "when": 1798427015667,
       "tag": "0186_pl_20a_motor_del_promedio",
       "breakpoints": true
+    },
+    {
+      "idx": 187,
+      "version": "7",
+      "when": 1798428829257,
+      "tag": "0187_pl_20b_candado_de_prestaciones",
+      "breakpoints": true
     }
   ]
 }

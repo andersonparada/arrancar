@@ -13,8 +13,6 @@ import {
   type SolicitudDeNovedadDePrestacion,
 } from '../aplicacion/casos-uso/novedades/registrar-novedad-de-prestacion.js';
 import { RegistrarNovedades } from '../aplicacion/casos-uso/novedades/registrar-novedades.js';
-import { AvisosDePagoDePrestacion } from '../aplicacion/avisos-de-pago-de-prestacion.js';
-import { LoDebidoDeLaPrestacion } from '../aplicacion/lo-debido-de-la-prestacion.js';
 import {
   COLUMNAS_DE_NOVEDADES_SOLO_AL_EXPORTAR,
   columnasDeNovedadesDePrestacion,
@@ -25,27 +23,12 @@ import { rutasDeNovedadesEnExcel } from '../http/novedades-excel.rutas.js';
 import { ConsultasDeConceptosDePrestacionDrizzle } from '../infraestructura/persistencia/consultas-de-conceptos-de-prestacion.drizzle.js';
 import { ConsultasDePagosDePrestacionDrizzle } from '../infraestructura/persistencia/consultas-de-pagos-de-prestacion.drizzle.js';
 import { ConsultasDeTrabajadoresParaExcel } from '../infraestructura/persistencia/consultas-de-trabajadores-para-excel.drizzle.js';
-import { LectorDeHistorialDeFiniquitoDrizzle } from '../infraestructura/persistencia/lector-de-historial-de-finiquito.drizzle.js';
-import { LectorDeRelacionDeLaPersonaDrizzle } from '../infraestructura/persistencia/lector-de-relacion-de-la-persona.drizzle.js';
-import { PoliticaDePrestacionesEnConfiguracion } from '../infraestructura/politica-de-prestaciones-en-configuracion.js';
-import { PoliticasDeFiniquitoEnConfiguracion } from '../infraestructura/politicas-de-finiquito-en-configuracion.js';
 import type { RepositorioDePlanillasDrizzle } from '../infraestructura/persistencia/repositorio-de-planillas.drizzle.js';
-import { lectorDeCifras } from './cifras.js';
 import { dependenciasDeNovedades } from './novedades.js';
+import { avisosDePagoDePrestacion } from './prestaciones.js';
 
 /** Las rutas del Excel piden ver montos, así que aquí se escribe que se ven. */
 const VISTA_CON_MONTOS = { verMontos: true };
-
-/** Lo que hace falta para decir si un pago pasa de lo que corresponde. */
-function loDebidoDeLaPrestacion() {
-  return new LoDebidoDeLaPrestacion({
-    relaciones: new LectorDeRelacionDeLaPersonaDrizzle(),
-    historial: new LectorDeHistorialDeFiniquitoDrizzle(),
-    politicas: new PoliticasDeFiniquitoEnConfiguracion(),
-    cifras: lectorDeCifras,
-    prestaciones: new PoliticaDePrestacionesEnConfiguracion(),
-  });
-}
 
 /** Las dependencias de los casos de uso del Excel de novedades. */
 function casosDeUso(planillas: RepositorioDePlanillasDrizzle) {
@@ -60,7 +43,7 @@ function casosDeUso(planillas: RepositorioDePlanillasDrizzle) {
     crear: new RegistrarNovedadDePrestacion({
       consultas: dependencias.consultas,
       pagos,
-      avisos: new AvisosDePagoDePrestacion({ pagos, loDebido: loDebidoDeLaPrestacion() }),
+      avisos: avisosDePagoDePrestacion(planillas),
       registrar: new RegistrarNovedades(dependencias),
     }),
     exigir: new ExigirPlanillaParaNovedades(dependencias),

@@ -11,11 +11,13 @@ import {
   datosDelPago,
   pagoCerrado,
   pagoNuevo,
+  pagoPorRevisar,
   prestacionDelConcepto,
   problemasDelPago,
   type EdicionDePago,
 } from './edicion-de-pago-de-prestacion';
 import { avisosDelPeriodo } from './periodo-de-prestacion';
+import { usarAvisosDelPago } from './usar-avisos-del-pago';
 
 interface Listas {
   conceptos: Ref<Concepto[]>;
@@ -63,7 +65,13 @@ export function usarPagoDePrestacion(planilla: Ref<Planilla | null>, listas: Lis
     exito: () => 'Pago registrado como novedad: entra al calcular la planilla.',
     alTerminar: recargar,
   });
-  const avisos = usarPeriodoDelPago(accion.edicion, opciones.prestacionDe);
+  const avisos = usarAvisosDelPago(
+    () => {
+      const datos = pagoPorRevisar(accion.edicion.value, opciones.prestacionDe(accion.edicion.value));
+      return datos && { planillaId: planilla.value?.id ?? '', datos };
+    },
+    usarPeriodoDelPago(accion.edicion, opciones.prestacionDe),
+  );
   const puede = computed(() => sesion.puede('planilla.montos.ver') && sesion.puede('planilla.novedades.crear'));
   return { ...accion, ...opciones, avisos, puede, abrir: () => accion.abrir(pagoNuevo(planilla.value?.hasta ?? '')) };
 }

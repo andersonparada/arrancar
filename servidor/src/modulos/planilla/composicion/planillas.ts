@@ -73,6 +73,7 @@ import { SinAutorizacionDeAnticipos } from '../infraestructura/sin-autorizacion-
 import { rutasDeLasLaboresSinPlanilla } from './labores-sin-planilla.js';
 import { controladorDeNovedades } from './novedades.js';
 import { rutasDeNovedadesEnExcelComponidas } from './novedades-excel.js';
+import { controlDePrestaciones, rutasDeAvisosDelPago } from './prestaciones.js';
 
 /** Raíz de composición de las planillas y sus novedades: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDeLasPlanillas(): FastifyPluginAsyncZod {
@@ -89,6 +90,7 @@ export function rutasDeLasPlanillas(): FastifyPluginAsyncZod {
     await app.register(rutasDeLasLaboresSinPlanilla());
     await app.register(rutasDeJornadas);
     await app.register(rutasDeNovedadesEnExcelComponidas(planillas));
+    await app.register(rutasDeAvisosDelPago());
   };
 }
 
@@ -161,6 +163,7 @@ function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): Depend
     politicasContables: new PoliticasContablesEnConfiguracion(new VigenciasDeProvisionesDrizzle()),
     ...cierreDeDescuentos(),
     ...deLosDias(),
+    ...controlDePrestaciones(),
   };
 }
 

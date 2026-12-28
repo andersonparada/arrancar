@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import type { RevisionDeLaPlanillaDto } from '../../dto/revision-de-la-planilla.dto.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { planillaExistente } from './dependencias-de-planillas.js';
@@ -20,7 +21,21 @@ export class VerRevisionDeLaPlanilla {
         personasSinIgss: await personasSinIgssDe(this.dependencias, planilla),
         exigeMotivoSinIgss: politica.exigirMotivoSinIgss,
         localidadesSinDepartamento: await aprobacion.localidadesSinDepartamento(planillaId),
+        prestacionesDeMas: await this.prestacionesDeMas(operador, planilla),
+        exigeMotivoPrestacionDeMas: politica.exigirMotivoPrestacionDeMas,
       };
     });
+  }
+
+  /** Sin cifras: esta consulta no pide ver montos. Solo de una planilla por aprobar. */
+  private async prestacionesDeMas(operador: Operador, planilla: Readonly<PropiedadesDePlanilla>) {
+    if (planilla.estado !== 'calculada') return [];
+    const excesos = await this.dependencias.prestacionesDeMas.de(operador, planilla);
+    return excesos.map(({ trabajadorId, nombre, prestacion, periodo }) => ({
+      trabajadorId,
+      nombre,
+      prestacion,
+      periodo,
+    }));
   }
 }

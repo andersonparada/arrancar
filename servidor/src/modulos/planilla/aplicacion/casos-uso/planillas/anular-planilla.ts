@@ -35,7 +35,7 @@ export class AnularPlanilla {
    * @throws PlanillaInvalida si falta el motivo o la fecha no es válida.
    * @throws OrdinariaConComplementariaPendiente si tiene una complementaria en borrador o calculada.
    * @throws PlanillaNoAprobada, MesDeIgssPresentado, PlanillaConPagos, PlanillaAnuladaAntesQueSusPagos,
-   *   PlanillaFueraDeAlcance o PeriodoContableCerrado.
+   *   PagoYaRestadoPorOtraPlanilla, PlanillaFueraDeAlcance o PeriodoContableCerrado.
    */
   ejecutar(
     operador: Operador,
@@ -45,7 +45,7 @@ export class AnularPlanilla {
     if (motivo === null) throw new PlanillaInvalida('Escriba el motivo de la anulación (de 10 a 300 caracteres).');
     const { unidadDeTrabajo, planillas, consultas, reloj, recibos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const planilla = await planillaParaModificar(planillas, datos.planillaId);
+      const planilla = await this.planillaConSusPersonas(datos.planillaId);
       if (await consultas.hayComplementariaPendiente(datos.planillaId)) throw new OrdinariaConComplementariaPendiente();
       const antes = await consultas.obtener(datos.planillaId);
       const fecha = datos.solicitud.fecha ?? (await reloj.hoy(operador));
@@ -63,9 +63,17 @@ export class AnularPlanilla {
     });
   }
 
-  /** Sin pagos vigentes, sin fecha anterior a la anulación de los de otro mes, ni a la de lo entregado a terceros. */
+  /** Con el mismo candado de personas de aprobar: la aprobación de otra planilla suya espera a esta, y al revés. */
+  private async planillaConSusPersonas(planillaId: string): Promise<Planilla> {
+    const planilla = await planillaParaModificar(this.dependencias.planillas, planillaId);
+    await this.dependencias.loPagado.bloquearPersonas(planillaId);
+    return planilla;
+  }
+
+  /** Sin que otra planilla haya restado ya lo que esta paga, sin pagos vigentes, sin fecha anterior a la anulación de los de otro mes, ni a la de lo entregado a terceros. */
   private async exigirPagosDeshechos(planillaId: string, fecha: string): Promise<void> {
-    const { aprobacion } = this.dependencias;
+    const { aprobacion, loPagado } = this.dependencias;
+    await loPagado.exigirNadieLoResto(planillaId);
     if (await aprobacion.tienePagosVigentes(planillaId)) throw new PlanillaConPagos();
     const ultima = ultimaAnulacionEnOtroMes(await aprobacion.pagosAnulados(planillaId));
     if (ultima !== null && fecha < ultima) throw new PlanillaAnuladaAntesQueSusPagos(ultima);

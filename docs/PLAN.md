@@ -8910,4 +8910,9 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   promedian sin los días suspendidos, no cuentan los huecos entre temporadas, no repiten la semana del corte y restan solo
   lo pagado por la cadena de antigüedad. Migraciones `0184` a `0186` de Planilla; lo aprobado no cambia. Detalle en
   `docs/modulos/diseno-planilla.md`, «PL-20a hecho».
+- **2026-12-27 — PL-20b (contra el doble pago de aguinaldo y Bono 14).** Al aprobar se bloquea a las personas y se vuelve
+  a leer lo pagado de su cadena: si cambió, se pide volver a calcular. No se anula un pago que otra planilla aprobada ya
+  restó. Lo pagado de más, también a mano contra a mano, pide motivo (configurable, encendido). La captura avisa. El
+  contador confirmó que el período en los movimientos espera a PL-20d si el Bono 14 se paga en una planilla que termine el
+  30 de junio o después. Migración `0187` de Planilla. Detalle en `docs/modulos/diseno-planilla.md`, «PL-20b hecho».
 

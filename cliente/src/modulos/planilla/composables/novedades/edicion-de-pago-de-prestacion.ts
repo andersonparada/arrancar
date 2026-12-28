@@ -1,6 +1,6 @@
 import { sinMiles } from '@/modulos/core/utilidades/numero-escrito';
 import type { Concepto } from '../../servicios/conceptos.api';
-import type { DatosDeNovedad } from '../../servicios/novedades.api';
+import type { DatosDeNovedad, PagoPorRevisar } from '../../servicios/novedades.api';
 import { periodoPropuesto, type PrestacionAnual } from './periodo-de-prestacion';
 
 /** La ventana «Pago de aguinaldo o Bono 14»: una novedad de monto que dice de qué período es (§26.7). */
@@ -63,6 +63,19 @@ export function problemasDelPago(edicion: EdicionDePago, prestacion: PrestacionA
   }
   if (!edicion.periodo) problemas.periodoDePrestacion = 'Escriba el período que paga.';
   return problemas;
+}
+
+/** Lo que se manda a revisar antes de registrar; `null` mientras falte o esté mal algún dato. */
+export function pagoPorRevisar(edicion: EdicionDePago, prestacion: PrestacionAnual | null): PagoPorRevisar | null {
+  if (!edicion.abierta || Object.keys(problemasDelPago(edicion, prestacion)).length > 0) return null;
+  const { trabajadorId, conceptoId, fecha, monto, periodoDePrestacion } = datosDelPago(edicion);
+  return {
+    trabajadorId,
+    conceptoId: conceptoId as string,
+    fecha,
+    monto: monto as string,
+    periodoDePrestacion: periodoDePrestacion as string,
+  };
 }
 
 /** La novedad que se manda: un monto con su concepto y el período de la prestación. */

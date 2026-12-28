@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import type { PropiedadesDePlanilla } from '../dominio/planilla.js';
+import type { LineaDePrestacion } from '../dominio/pagos-de-mas-de-prestacion.js';
+import { PrestacionesDeMas } from './prestaciones-de-mas.js';
+import type { ComputoDePrestacion } from './puertos/puertos-de-prestaciones-de-la-planilla.js';
+
+const operador = {} as Operador;
+const planilla = { id: { valor: 'p' }, fechaDeDevengo: '2027-07-04' } as unknown as PropiedadesDePlanilla;
+
+const linea = (monto: number, aCuenta = 0): LineaDePrestacion => ({
+  trabajadorId: 't',
+  relacionId: 'r',
+  prestacion: 'aguinaldo',
+  periodo: '2025-12-01',
+  monto,
+  aCuenta,
+  porCondicion: false,
+});
+
+/** Con un aguinaldo de Q3,485.43 (en centavos) y lo ya pagado que se diga. */
+function control(datos: { lineas: LineaDePrestacion[]; yaPagado: number; computos?: ComputoDePrestacion[] }) {
+  return new PrestacionesDeMas({
+    prestaciones: {
+      lineas: async () => datos.lineas,
+      computos: async () => datos.computos ?? [],
+      recibosPropios: async () => new Map(),
+    },
+    loDebido: {
+      ejecutar: async () => ({
+        corresponde: 348543,
+        yaPagado: datos.yaPagado,
+        abierto: false,
+        finDelPeriodo: '2026-11-30',
+      }),
+    },
+    historial: { nombres: async () => new Map([['t', 'Ana']]) },
+  });
+}
+
+describe('PrestacionesDeMas', () => {
+  it('la mitad y la otra mitad del aguinaldo no se señalan', async () => {
+    expect(await control({ lineas: [linea(174272)], yaPagado: 0 }).de(operador, planilla)).toEqual([]);
+    expect(await control({ lineas: [linea(174271)], yaPagado: 174272 }).de(operador, planilla)).toEqual([]);
+  });
+
+  it('un centavo de más sí, con lo que corresponde y lo pagado', async () => {
+    const [exceso] = await control({ lineas: [linea(174272)], yaPagado: 174272 }).de(operador, planilla);
+
+    expect(exceso).toMatchObject({ nombre: 'Ana', corresponde: 348543, pagado: 348544 });
+  });
+
+  it('con cómputo, lo pagado a cuenta por las novedades del recibo no se cuenta dos veces', async () => {
+    const computo = {
+      trabajadorId: 't',
+      relacionId: 'r',
+      prestacion: 'aguinaldo' as const,
+      periodo: '2025-12-01',
+      calculado: 1000,
+      yaPagado: 400,
+    };
+    const lineas = [linea(400, 400), linea(600)];
+
+    expect(await control({ lineas, yaPagado: 0, computos: [computo] }).de(operador, planilla)).toEqual([]);
+  });
+});

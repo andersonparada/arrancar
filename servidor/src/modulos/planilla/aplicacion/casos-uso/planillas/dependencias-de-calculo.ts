@@ -8,6 +8,8 @@ import { MesDeIgssPresentado } from '../../../dominio/declaraciones/errores-de-d
 import { PeriodoContableCerrado, PlanillaFueraDeAlcance } from '../../../dominio/errores-de-planilla.js';
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import type { CalculadorDeLaPlanilla } from '../../calculador-de-planilla.js';
+import type { ControlDeLoPagado } from '../../control-de-lo-pagado.js';
+import type { PrestacionesDeMas } from '../../prestaciones-de-mas.js';
 import type { RepartidorDeCostos } from '../../repartidor-de-costos.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { DiasAlAprobar } from '../../puertos/puertos-de-dias-al-aprobar.js';
@@ -54,6 +56,9 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   /** Lo que el finiquito consideró de cada embargo, para revisarlo al pagar (PL-8b). */
   embargosDelFiniquito: Pick<EmbargosDelFiniquito, 'anotarConsiderados'>;
   politicasDeEmbargos: Pick<PoliticasDeDescuentosDelFiniquito, 'alTerminarLaRelacion'>;
+  /** Que un aguinaldo o un Bono 14 no se paguen dos veces (PL-20b). */
+  loPagado: Pick<ControlDeLoPagado, 'bloquearPersonas' | 'exigirAlDia' | 'exigirNadieLoResto'>;
+  prestacionesDeMas: Pick<PrestacionesDeMas, 'de'>;
   /** Las jornadas de cuadrilla que la planilla todavía no paga (PL-CU). */
   jornadas: JornadasAlAprobar;
   /** Lo que los días de cuadrilla todavía deben (PL-DIA). */

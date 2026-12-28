@@ -18,9 +18,17 @@ export interface PagoParaAvisar {
   fecha: string;
   periodo: string;
   planillaId: string;
+  /** Centavos del pago que se está escribiendo y todavía no es una novedad. */
+  porRegistrar?: number;
+}
+
+/** La fecha con que la planilla carga la provisión; `null` si no hay contabilidad que la lleve. */
+export interface DevengoDeLaProvision {
+  de(operador: Operador, planillaId: string): Promise<string | null>;
 }
 
 export interface DependenciasDeAvisosDePago {
+  devengo: DevengoDeLaProvision;
   pagos: Pick<ConsultasDePagosDePrestacion, 'pendientesDelPeriodo'>;
   loDebido: Pick<LoDebidoDeLaPrestacion, 'ejecutar'>;
 }
@@ -33,9 +41,13 @@ export class AvisosDePagoDePrestacion {
   constructor(private readonly dependencias: DependenciasDeAvisosDePago) {}
 
   async de(operador: Operador, pago: PagoParaAvisar): Promise<AvisoDePago[]> {
-    const delPeriodo = avisosDelPeriodo({ prestacion: pago.prestacion, fecha: pago.fecha, periodo: pago.periodo }).map(
-      ({ codigo, texto }): AvisoDePago => ({ campo: 'periodoDePrestacion', codigo, mensaje: texto }),
-    );
+    const devengo = await this.dependencias.devengo.de(operador, pago.planillaId);
+    const delPeriodo = avisosDelPeriodo({
+      prestacion: pago.prestacion,
+      fecha: pago.fecha,
+      periodo: pago.periodo,
+      ...(devengo !== null && { finDeLaPlanilla: devengo }),
+    }).map(({ codigo, texto }): AvisoDePago => ({ campo: 'periodoDePrestacion', codigo, mensaje: texto }));
     const exceso = await this.avisoDeExceso(operador, pago);
     return exceso ? [...delPeriodo, exceso] : delPeriodo;
   }
@@ -55,7 +67,7 @@ export class AvisosDePagoDePrestacion {
     });
     if (debido === null) return null;
     const pendientes = await this.dependencias.pagos.pendientesDelPeriodo({ trabajadorId, prestacion, periodo });
-    const pagado = debido.yaPagado + pendientes;
+    const pagado = debido.yaPagado + pendientes + (pago.porRegistrar ?? 0);
     if (pagado <= debido.corresponde) return null;
     return { campo: 'monto', codigo: 'pago_de_prestacion_excede_lo_debido', mensaje: mensajeDeExceso(debido, pagado) };
   }

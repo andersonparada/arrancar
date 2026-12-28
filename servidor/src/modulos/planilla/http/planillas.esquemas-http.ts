@@ -33,6 +33,7 @@ export const esquemaAprobacion = z.object({
   motivoJornadasSinRepartir: textoOpcional(300),
   motivoDiasSinAnotar: textoOpcional(300),
   motivoSinIgss: textoOpcional(300),
+  motivoPrestacionDeMas: textoOpcional(300),
 });
 
 export const esquemaAnulacion = z.object({ motivo: z.string().trim().min(1).max(300), fecha: fechaOpcional() });

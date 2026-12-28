@@ -3,7 +3,7 @@ import { computoDelPeriodo } from '../dominio/calculo/finiquito/aguinaldo-y-bono
 import { corteDeLoDebido } from '../dominio/corte-de-lo-debido.js';
 import { finDelPeriodoDeLaPrestacion } from '../dominio/calculo/finiquito/fechas.js';
 import { ParametroSinVigencia } from '../dominio/errores.js';
-import type { EntradaDeFiniquito } from '../dominio/calculo/finiquito/tipos.js';
+import type { EntradaDeFiniquito, ReciboHistorico } from '../dominio/calculo/finiquito/tipos.js';
 import type { PrestacionAnual } from '../dominio/periodo-de-prestacion.js';
 import { entradaDeFiniquito, leerCifrasDeFiniquito, type RelacionParaElArmador } from './armador-de-finiquito.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
@@ -38,6 +38,8 @@ export interface PedidoDeLoDebido {
   periodo: string;
   planillaId: string;
   fechaDelPago: string;
+  /** Lo ganado en la propia planilla, que el historial no trae porque todavía no está aprobada. */
+  recibosPropios?: ReciboHistorico[];
 }
 
 const SIN_HISTORIAL = { recibos: [], pagos: [], goces: [], provisiones: [] };
@@ -71,6 +73,7 @@ export class LoDebidoDeLaPrestacion {
     });
     try {
       const entrada = await this.entrada(operador, { ...pedido, relacion: { ...relacion, fechaDeFin: corte.fecha } });
+      entrada.historial = [...entrada.historial, ...(pedido.recibosPropios ?? [])];
       return this.computar(entrada, { ...pedido, ...corte, finDelPeriodo });
     } catch (error) {
       if (error instanceof ParametroSinVigencia) return null;

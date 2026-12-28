@@ -11,6 +11,16 @@ const edicion = defineModel<EdicionDeAprobacion>({ required: true });
 <template>
   <div class="space-y-4">
     <CampoTexto
+      v-if="pedidos.prestacionDeMas"
+      v-model="edicion.motivoPrestacionDeMas"
+      etiqueta="Por qué paga más aguinaldo o Bono 14 de lo que corresponde"
+      multilinea
+      requerido
+      :longitud-maxima="300"
+      :error="errores.motivoPrestacionDeMas"
+      ayuda="Mínimo 10 letras. Diga de dónde sale la diferencia: un pacto, un contrato o una liberalidad. Queda anotado a su nombre con la lista y las cifras."
+    />
+    <CampoTexto
       v-if="pedidos.sinIgss"
       v-model="edicion.motivoSinIgss"
       etiqueta="Por qué aprueba con personas sin IGSS"

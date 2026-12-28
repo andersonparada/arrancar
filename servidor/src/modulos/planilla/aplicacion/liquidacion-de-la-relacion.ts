@@ -121,10 +121,16 @@ const lineasDeLosComputos = (computos: ComputoDeFiniquito[], catalogo: ContextoD
     .filter(({ monto }) => monto > 0)
     .map((computo) => lineaDeComputo(computo, conceptoDeSistema(catalogo, claveDeConcepto(computo))));
 
-/** La entrada del cálculo: el historial con lo que las novedades de monto ya pagaron a cuenta de cada período. */
-function entradaDeLaRelacion(
+/**
+ * La entrada del cálculo: el historial con lo que las novedades de monto ya pagaron a cuenta de cada período. La usa
+ * también la aprobación, para volver a leer lo pagado con la misma cuenta (PL-20b).
+ */
+export function entradaDeLaRelacion(
   relacion: RelacionPorLiquidar,
-  datos: { contexto: ContextoDeLiquidacion; propios: DatosDeLaRelacion },
+  datos: {
+    contexto: Pick<ContextoDeLiquidacion, 'catalogo' | 'politica' | 'cifras'>;
+    propios: Pick<DatosDeLaRelacion, 'historial' | 'novedades'>;
+  },
 ) {
   const { contexto, propios } = datos;
   const delCatalogo = { catalogo: contexto.catalogo, fechaDeFin: relacion.fechaDeFin };
