@@ -1,7 +1,9 @@
 import { numeroConAnio } from '../../../core/compartido/dominio/numero-con-anio.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { fechaParaElPdf, montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
+import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
 import type { DetalleDeNovedad, LineaImprimible, ReciboImprimible } from '../dto/impresion.dto.js';
+import { prestacionEnLaBoleta, type PrestacionEnLaBoleta } from './boleta-de-prestacion.js';
 import { ingresosAgrupados, loTrabajado, type LoTrabajado } from './detalle-de-lo-trabajado.js';
 import { filaDe, filaDelRecibo, sinCerosDeSobra, type FilaDeBoleta } from './fila-de-boleta.js';
 
@@ -28,6 +30,8 @@ export interface Boleta {
   trabajado?: LoTrabajado;
   /** El encabezado lleva las fechas y el NIT escritos como en el recibo (la constancia desde la versión 4). */
   fechasEscritas?: boolean;
+  /** En un recibo de Bono 14 o aguinaldo: su título, el período que paga y cómo se calculó. */
+  prestacion?: PrestacionEnLaBoleta;
 }
 
 export interface OpcionesDeBoleta {
@@ -38,6 +42,8 @@ export interface OpcionesDeBoleta {
   detalle?: DetalleDeNovedad[];
   /** Cómo se escribe cada fila, si no es como de costumbre. */
   fila?: (linea: LineaImprimible) => FilaDeBoleta;
+  /** Los cómputos de la planilla, si es de Bono 14 o aguinaldo. */
+  computos?: readonly ComputoDeFiniquitoDto[] | undefined;
 }
 
 const SIN_CUOTA_POR_NO_AFILIADO = 'Trabajador no afiliado al IGSS: no se descontó la cuota laboral.';
@@ -111,6 +117,7 @@ const notasDeFaltas = ({ avisos }: ReciboImprimible): string[] =>
 /** Arma lo que se imprime de un recibo; es función pura. */
 export function armarBoleta(recibo: ReciboImprimible, opciones: OpcionesDeBoleta): Boleta {
   const fila = filaSegun(recibo, opciones);
+  const prestacion = prestacionEnLaBoleta(recibo, opciones.computos ?? []);
   return {
     numero: numeroConAnio(recibo.numero, recibo.anio),
     trabajador: {
@@ -127,7 +134,9 @@ export function armarBoleta(recibo: ReciboImprimible, opciones: OpcionesDeBoleta
     devengado: montoDe(recibo.devengado),
     totalDeDescuentos: montoDe(recibo.descuentos),
     neto: montoDe(recibo.neto),
-    notas: [...notasDelIgss(recibo), ...notasDeFaltas(recibo)],
+    // Una prestación anual no paga días ni lleva cuota del IGSS: no hay nada que explicar de ella.
+    notas: prestacion ? [] : [...notasDelIgss(recibo), ...notasDeFaltas(recibo)],
+    ...(prestacion && { prestacion }),
   };
 }
 

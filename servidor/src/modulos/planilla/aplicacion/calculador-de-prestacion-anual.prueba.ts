@@ -1,7 +1,7 @@
 /** Los casos del dictamen laboral de PL-20, por el recorrido de la planilla de Bono 14 (PL-20c). */
 import { describe, expect, it } from 'vitest';
 import { PeriodoDePrestacionAbierto } from '../dominio/bono-14.js';
-import { PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
+import { PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
 import {
   recibo,
   SALDO_AL_CIERRE_DE_2026,
@@ -182,6 +182,12 @@ describe('planilla de Bono 14: sin recibos ni saldo del período', () => {
     }
   });
 
+  it('con recibos solo del final del período avisa que faltan los del comienzo, sin pedir motivo', async () => {
+    const tardia = { ...FIJA, historial: { recibos: [recibo('2027-06-16', '2027-06-30', 230_000)] } };
+
+    expect(await avisosDe(tardia)).toEqual(['recibos_no_cubren_el_comienzo']);
+  });
+
   it('con recibos del período no avisa', async () => {
     const conRecibos = { ...FIJA, historial: { recibos: [recibo('2026-07-01', '2027-06-30', 5_520_000)] } };
 
@@ -218,6 +224,20 @@ describe('planilla de Bono 14: períodos viejos y abiertos', () => {
     for (const hoy of ['2027-02-15', '2027-06-30']) {
       await expect(calcular([DE_TEMPORADA], { hoy })).rejects.toThrow(PeriodoDePrestacionAbierto);
     }
+  });
+});
+
+describe('planilla de Bono 14: el alcance se compara por personas', () => {
+  it('no calcula si las que se ven suman lo mismo pero no son las de la planilla', async () => {
+    await expect(calcular([DE_TEMPORADA], { todas: ['relacion-de-otra-persona'] })).rejects.toThrow(
+      PlanillaFueraDeAlcance,
+    );
+  });
+
+  it('no calcula si falta alguien por ver', async () => {
+    const todas = ['relacion-jornalero', 'relacion-de-otra-persona'];
+
+    await expect(calcular([DE_TEMPORADA], { todas })).rejects.toThrow(PlanillaFueraDeAlcance);
   });
 });
 

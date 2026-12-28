@@ -7,10 +7,7 @@ import {
   type RelacionDePrestacion,
 } from '../../aplicacion/prestacion-anual/puertos.js';
 import { derivadosDe, fuentesDeLasRelaciones, type FilaDeRelacion } from './fuentes-de-las-relaciones.drizzle.js';
-import {
-  LectorDeRelacionesPorLiquidarDrizzle,
-  relacionPorLiquidar,
-} from './lector-de-relaciones-por-liquidar.drizzle.js';
+import { relacionPorLiquidar } from './lector-de-relaciones-por-liquidar.drizzle.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
 
@@ -53,11 +50,8 @@ function relacionDelGrupo(
  * Las personas de la planilla de una prestación anual: su relación sigue al cierre del período y su condición de ese día
  * es del grupo. Lo que se lee aquí está bajo la seguridad por empresa, localidad y grupo (RLS).
  */
-export class LectorDeRelacionesDePrestacionDrizzle
-  extends LectorDeRelacionesPorLiquidarDrizzle
-  implements LectorDeRelacionesDePrestacion
-{
-  override async leer(planilla: PlanillaParaLeer): Promise<RelacionDePrestacion[]> {
+export class LectorDeRelacionesDePrestacionDrizzle implements LectorDeRelacionesDePrestacion {
+  async leer(planilla: PlanillaParaLeer): Promise<RelacionDePrestacion[]> {
     const cierre = cierreDe(planilla);
     const filas = await vigentesAlCierre(cierre);
     const fuentes = await fuentesDeLasRelaciones(
@@ -68,11 +62,11 @@ export class LectorDeRelacionesDePrestacionDrizzle
     return filas.flatMap((fila) => relacionDelGrupo(fila, datos));
   }
 
-  override async contarTodas(planilla: PlanillaParaLeer): Promise<number> {
+  async idsDeTodas(planilla: PlanillaParaLeer): Promise<string[]> {
     const cierre = cierreDe(planilla);
-    const { rows } = await transaccionEnCurso().execute<{ total: number }>(
-      sql`select planilla.relaciones_de_prestacion(${planilla.grupoDePagoId}::uuid, ${cierre}::date) as total`,
+    const { rows } = await transaccionEnCurso().execute<{ id: string }>(
+      sql`select planilla.relaciones_de_prestacion(${planilla.grupoDePagoId}::uuid, ${cierre}::date) as id`,
     );
-    return Number(rows[0]?.total ?? 0);
+    return rows.map(({ id }) => id);
   }
 }

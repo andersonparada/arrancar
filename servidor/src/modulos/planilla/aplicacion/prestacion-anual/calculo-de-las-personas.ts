@@ -36,7 +36,7 @@ import {
 } from './puertos.js';
 
 export interface DependenciasDelCalculoDeLasPersonas {
-  relaciones: Pick<LectorDeRelacionesDePrestacion, 'leer' | 'contarTodas'>;
+  relaciones: Pick<LectorDeRelacionesDePrestacion, 'leer' | 'idsDeTodas'>;
   historial: Pick<LectorDeHistorialDeFiniquito, 'historial'>;
   saldos: Pick<RepositorioDeProvisiones, 'saldos'>;
   conceptos: Pick<LectorDeConceptosDeCalculo, 'todos'>;
@@ -101,6 +101,12 @@ function personaDelPeriodo(relacion: RelacionDePrestacion, leido: Leido, planill
   return { relacion, computo, avisos };
 }
 
+/** Las que el usuario ve son exactamente las de la planilla: no basta con que sumen lo mismo. */
+function sonLasMismas(vistas: readonly RelacionDePrestacion[], todas: readonly string[]): boolean {
+  const ids = new Set(todas);
+  return vistas.length === ids.size && vistas.every(({ relacionId }) => ids.has(relacionId));
+}
+
 /**
  * Lo que corresponde del período a cada persona del grupo, con la misma cuenta del finiquito (`computoDelPeriodo`): lo
  * usan la planilla, su resumen y la revisión antes de aprobar (PL-20c).
@@ -112,7 +118,7 @@ export class CalculoDeLasPersonas {
   async de(operador: Operador, planilla: PlanillaParaLeer): Promise<PersonasDeLaPrestacion> {
     const { relaciones, conceptos } = this.dependencias;
     const lista = await relaciones.leer(planilla);
-    if (lista.length !== (await relaciones.contarTodas(planilla))) throw new PlanillaFueraDeAlcance();
+    if (!sonLasMismas(lista, await relaciones.idsDeTodas(planilla))) throw new PlanillaFueraDeAlcance();
     const catalogo = await conceptos.todos();
     const leido = await this.leer(operador, { planilla, lista, catalogo });
     return { personas: lista.map((relacion) => personaDelPeriodo(relacion, leido, planilla)), catalogo };

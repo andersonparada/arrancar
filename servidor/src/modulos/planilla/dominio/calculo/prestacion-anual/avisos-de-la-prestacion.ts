@@ -32,8 +32,17 @@ const faltaElOrdinarioDelSaldo = ({ computo, loPagadoCubreElPeriodo }: HechosDeL
 /** El último día que manda la ley para pagar el Bono 14 del período (Decreto 42-92, art. 3). */
 const plazoDelBono14 = (periodo: string): string => `${Number(periodo.slice(0, 4)) + 1}-07-15`;
 
+/**
+ * Con sueldo fijo la cifra no depende de los recibos, pero sin los del comienzo no se sabe si ya se pagó algo por fuera:
+ * se avisa sin pedir motivo.
+ */
+const faltanRecibosDelComienzo = (hechos: HechosDeLaPersona): boolean =>
+  hechos.computo.metodo === 'salario_vigente' && hechos.hayPruebaDelPeriodo && !hechos.loPagadoCubreElPeriodo;
+
 const DETALLES = {
   ...AVISOS_DE_DATOS_INCOMPLETOS,
+  recibos_no_cubren_el_comienzo:
+    'Aquí no está lo pagado desde el comienzo del período: confirme que no se le pagó este Bono 14 por fuera',
   calculado_con_datos_disponibles: 'Calculado con los datos disponibles: lo que falte se paga en un complemento',
   permiso_sin_goce_en_el_periodo: 'Tiene permiso sin goce de sueldo en el período: revise la cifra',
   pago_atrasado: 'El plazo de la ley (15 de julio) ya pasó (Decreto 42-92, art. 3)',
@@ -41,9 +50,19 @@ const DETALLES = {
 
 const aviso = (codigo: keyof typeof DETALLES): AvisoDeRecibo => ({ codigo, detalle: DETALLES[codigo] ?? null });
 
+/** Lo que conviene mirar antes de aprobar y no pide motivo. */
+function porRevisar(hechos: HechosDeLaPersona): AvisoDeRecibo[] {
+  const { computo, permisoSinGoce, fechaDePago } = hechos;
+  return [
+    ...(faltanRecibosDelComienzo(hechos) ? [aviso('recibos_no_cubren_el_comienzo')] : []),
+    ...(permisoSinGoce ? [aviso('permiso_sin_goce_en_el_periodo')] : []),
+    ...(fechaDePago > plazoDelBono14(computo.periodoDePrestacion!) ? [aviso('pago_atrasado')] : []),
+  ];
+}
+
 /** Los avisos de la persona en la planilla de una prestación anual; ninguno la deja fuera. */
 export function avisosDeLaPrestacionAnual(hechos: HechosDeLaPersona): AvisoDeRecibo[] {
-  const { computo, permisoSinGoce, fechaDePago } = hechos;
+  const { computo } = hechos;
   const incompletos = [
     ...(hechos.hayPruebaDelPeriodo ? [] : [aviso('sin_prueba_del_periodo')]),
     ...(faltaElOrdinarioDelSaldo(hechos) ? [aviso('falta_ordinario_del_saldo')] : []),
@@ -53,7 +72,6 @@ export function avisosDeLaPrestacionAnual(hechos: HechosDeLaPersona): AvisoDeRec
   return [
     ...incompletos,
     ...(incompletos.length > 0 ? [aviso('calculado_con_datos_disponibles')] : []),
-    ...(permisoSinGoce ? [aviso('permiso_sin_goce_en_el_periodo')] : []),
-    ...(fechaDePago > plazoDelBono14(computo.periodoDePrestacion!) ? [aviso('pago_atrasado')] : []),
+    ...porRevisar(hechos),
   ];
 }

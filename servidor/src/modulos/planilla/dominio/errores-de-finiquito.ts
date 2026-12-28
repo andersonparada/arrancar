@@ -23,7 +23,7 @@ export class FiniquitoConSalariosPendientes extends ReglaDeNegocioInfringida {
   constructor(pendientes: MotivoDeSalariosPendientes[], mensaje?: string) {
     super(
       mensaje ||
-        'Antes de liquidar apruebe la planilla ordinaria que contiene la fecha de fin y las novedades pendientes de cada persona.',
+        'Antes de liquidar apruebe la planilla ordinaria que contiene la fecha de fin y las novedades pendientes de cada persona. Un Bono 14 calculado y sin aprobar también lo detiene: apruébelo o descártelo.',
       { trabajadores: pendientes },
     );
   }

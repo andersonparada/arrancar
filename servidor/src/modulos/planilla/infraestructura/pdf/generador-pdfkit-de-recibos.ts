@@ -49,8 +49,10 @@ function hojaDe(recibo: ReciboImprimible, datos: DatosDelPdfDeRecibos) {
   const { politica, constancia } = datos;
   if (constancia === undefined) {
     const { mostrarAportesPatronales } = politica;
-    const boleta = armarBoleta(recibo, { mostrarAportesPatronales, detalle: datos.detalle });
-    return { boleta, leyenda: politica.leyendaDeConformidad, titulo: undefined, rotulos: undefined };
+    const { detalle, prestaciones: computos } = datos;
+    const boleta = armarBoleta(recibo, { mostrarAportesPatronales, detalle, computos });
+    const leyenda = boleta.prestacion?.leyenda ?? politica.leyendaDeConformidad;
+    return { boleta, leyenda, titulo: undefined, rotulos: undefined };
   }
   const propios = constancia.computos.filter(({ reciboId }) => reciboId === recibo.id);
   const fechaDeFin = recibo.periodoDesde;

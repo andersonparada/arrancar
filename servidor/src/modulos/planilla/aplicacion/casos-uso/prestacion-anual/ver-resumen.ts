@@ -6,7 +6,9 @@ import { exigirPeriodoDeBono14, fechaDePagoDelBono14 } from '../../../dominio/bo
 import { finDelPeriodoDeLaPrestacion } from '../../../dominio/calculo/finiquito/fechas.js';
 import { PlanillaFueraDeAlcance } from '../../../dominio/errores-de-planilla.js';
 import { porQueNoSePaga } from '../../calculador-de-prestacion-anual.js';
+import { avisosParaQuienVeNovedades } from '../../dto/avisos-de-novedades.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import { cuentaDelComputo } from '../../prestacion-anual/cuenta-de-la-prestacion.js';
 import type {
   GrupoDelResumenDto,
   PersonaDelResumenDto,
@@ -36,6 +38,18 @@ const textoDeFuera = (finiquitoHabilitado: boolean): string =>
     ? 'Terminó antes del cierre: su Bono 14 se paga en el finiquito'
     : 'Liquidada fuera de Arrancar: confirme que se le pagó';
 
+interface Vista {
+  verMontos: boolean;
+  verNovedades: boolean;
+  provisiones: boolean;
+}
+
+const vistaDeLasCifras = ({ verMontos, verNovedades }: VistaDeMontos, provisiones: boolean): Vista => ({
+  verMontos,
+  verNovedades: verNovedades === true,
+  provisiones,
+});
+
 const ESTADO_DE = { prestacion_ya_pagada: 'ya_pagada', sin_datos_para_calcular: 'sin_datos' } as const;
 
 function montosDe({ computo }: PersonaDePrestacion, vista: { verMontos: boolean; provisiones: boolean }) {
@@ -54,7 +68,7 @@ function montosDe({ computo }: PersonaDePrestacion, vista: { verMontos: boolean;
 
 function personaDelResumen(
   persona: PersonaDePrestacion,
-  datos: { nombres: Map<string, string>; vista: { verMontos: boolean; provisiones: boolean } },
+  datos: { nombres: Map<string, string>; vista: Vista },
 ): PersonaDelResumenDto {
   const codigo = porQueNoSePaga(persona) as keyof typeof ESTADO_DE | null;
   const { trabajadorId } = persona.relacion;
@@ -62,7 +76,8 @@ function personaDelResumen(
     trabajadorId,
     nombre: datos.nombres.get(trabajadorId) ?? 'una persona',
     estado: codigo === null ? 'por_pagar' : ESTADO_DE[codigo],
-    avisos: persona.avisos,
+    avisos: avisosParaQuienVeNovedades(persona.avisos, datos.vista),
+    cuenta: cuentaDelComputo(persona.computo, datos.vista),
     ...montosDe(persona, datos.vista),
   };
 }
@@ -81,7 +96,7 @@ export class VerResumenDeBono14 {
       const fechaDePago = fechaDePagoDelBono14(periodo, hoy);
       const { registrarProvisiones } = await politicasContables.leer(operador);
       const paraLeer = { periodo, fechaDePago, hoy };
-      const vistaDeCifras = { verMontos: vista.verMontos, provisiones: registrarProvisiones };
+      const vistaDeCifras = vistaDeLasCifras(vista, registrarProvisiones);
       return {
         prestacion: 'bono_14',
         periodo,
@@ -101,7 +116,7 @@ export class VerResumenDeBono14 {
       periodo: string;
       fechaDePago: string;
       hoy: string;
-      vista: { verMontos: boolean; provisiones: boolean };
+      vista: Vista;
     },
   ): Promise<GrupoDelResumenDto[]> {
     const { consultas } = this.dependencias;
@@ -126,7 +141,7 @@ export class VerResumenDeBono14 {
       fechaDePago: string;
       hoy: string;
       provisionAl: string;
-      vista: { verMontos: boolean; provisiones: boolean };
+      vista: Vista;
     },
   ): Promise<Pick<GrupoDelResumenDto, 'personas' | 'fueraDeAlcance'>> {
     const { calculo, nombres } = this.dependencias;

@@ -1,6 +1,7 @@
 import type { PapelDeInterviniente } from '../../dominio/datos-de-planilla.js';
 import type { Naturaleza, TipoDeConcepto } from '../../dominio/naturalezas.js';
 import type { VistaDeMontos } from './planilla.dto.js';
+import { avisosParaQuienVeNovedades } from './avisos-de-novedades.js';
 import { conAvisoDeCuotaAsumida } from './aviso-de-cuota-asumida.js';
 import { conEnlacesDeAvisos } from './enlaces-de-avisos.js';
 import { conEmbargosGenericos, puedeVerEmbargos } from './rotulo-de-embargos.js';
@@ -199,7 +200,8 @@ const DINERO_DE_LA_LINEA = [
 
 /** El único lugar donde se decide qué cifras de un recibo ve cada quien: sin `montos.ver`, el dinero sale en `null`. */
 export function proyectarMontosDeRecibo(recibo: ReciboDto, vista: VistaDeMontos): ReciboDto {
-  const conAviso = conEnlacesDeAvisos(conAvisoDeCuotaAsumida(recibo));
+  const avisados = { ...recibo, avisos: avisosParaQuienVeNovedades(recibo.avisos, vista) };
+  const conAviso = conEnlacesDeAvisos(conAvisoDeCuotaAsumida(avisados));
   const visible = puedeVerEmbargos(vista) ? conAviso : conEmbargosGenericos(conAviso);
   if (vista.verMontos) return visible;
   const sinDinero: Partial<Record<(typeof DINERO_DEL_RECIBO)[number], null>> = {};

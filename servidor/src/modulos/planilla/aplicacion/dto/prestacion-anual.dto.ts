@@ -1,12 +1,15 @@
 import type { AvisoDeRecibo } from '../../dominio/calculo/salida.js';
 import type { ResultadoDelCalculoDeLaPlanilla } from '../casos-uso/planillas/calcular-planilla.js';
 import type { PlanillaDeLaPrestacion } from '../prestacion-anual/puertos.js';
+import type { RenglonDeLaCuenta } from '../prestacion-anual/cuenta-de-la-prestacion.js';
 
 export interface PersonaDelResumenDto {
   trabajadorId: string;
   nombre: string;
   estado: 'por_pagar' | 'ya_pagada' | 'sin_datos';
   avisos: AvisoDeRecibo[];
+  /** Cómo se calculó, renglón por renglón; vacío si no hay de dónde calcular. */
+  cuenta: RenglonDeLaCuenta[];
   /** Los montos van en `null` sin el permiso de ver montos o sin de dónde calcularlos. */
   calculado: string | null;
   yaPagado: string | null;
