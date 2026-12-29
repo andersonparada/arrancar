@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { AplicacionDeCompensacionEnElEvento } from '../../../../core/contratos/cuentas-por-cobrar-compensaciones.contratos.js';
 import type { CobroDeCompensacion } from '../../../dominio/cobros/cobro.js';
 import { sumaDeLineas } from '../../../dominio/compensaciones/reglas.js';
 import { fechasDeEfecto, type FechasDeEfecto } from '../cobros/fechas-de-efecto.js';
@@ -14,6 +15,13 @@ export interface CobroPorRegistrar {
   numero: string;
 }
 
+export interface CobroDeLaCompensacion {
+  cobro: CobroDeCompensacion;
+  /** Lo aplicado a cada cargo y desde qué día cuenta. */
+  aplicaciones: AplicacionDeCompensacionEnElEvento[];
+  avisos: string[];
+}
+
 /**
  * La mitad por cobrar: un cobro sin dinero ni recibo, de forma `compensacion`, aplicado entero a los cargos. No publica
  * eventos de cobro: la compensación lleva su propia partida.
@@ -22,17 +30,18 @@ export async function registrarElCobro(
   dependencias: DependenciasDeCompensaciones,
   operador: Operador,
   { pedido, revisado, numero }: CobroPorRegistrar,
-): Promise<{ cobro: CobroDeCompensacion; avisos: string[] }> {
+): Promise<CobroDeLaCompensacion> {
   const { cargos, claseDeRecibo } = revisado;
   const rebajas = pedido.porCobrar;
   const efecto = await fechasDeEfecto(dependencias, operador, { fecha: pedido.fecha, cargos, rebajas });
   const cobro = await armar(dependencias, { pedido, numero, claseDeRecibo });
   await dependencias.cobros.agregar(cobro);
-  await dependencias.cobros.agregarAplicaciones(cobro, aplicaciones(pedido, efecto));
+  const aplicadas = aplicaciones(pedido, efecto);
+  await dependencias.cobros.agregarAplicaciones(cobro, aplicadas);
   for (const { documento } of cargos.values()) {
     if (documento.documentoId) await dependencias.libro.marcar(operador, documento.documentoId, true);
   }
-  return { cobro, avisos: efecto.avisos };
+  return { cobro, aplicaciones: aplicadas, avisos: efecto.avisos };
 }
 
 const aplicaciones = ({ porCobrar }: CompensacionPorRegistrar, efecto: FechasDeEfecto) =>

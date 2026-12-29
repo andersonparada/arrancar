@@ -1,7 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { motivoValido } from '../../../dominio/aplicacion-de-abono.js';
 import { CompensacionYaAnulada } from '../../../dominio/compensaciones/errores.js';
-import { RECURSO_DE_COMPENSACIONES } from '../../../dominio/compensaciones/compensacion.js';
+import { CompensacionAnulada } from '../../../dominio/compensaciones/eventos.js';
+import { numeroDeCompensacion, RECURSO_DE_COMPENSACIONES } from '../../../dominio/compensaciones/compensacion.js';
 import { acuerdoDeAnulacion, type RazonDeAnulacion } from '../../../dominio/compensaciones/reglas.js';
 import { bloquearCargosDe } from '../../apoyo/cobros/candados-del-recibo.js';
 import { soltarCargo } from '../../apoyo/saldo-a-favor/soltar-cargo.js';
@@ -58,8 +59,19 @@ export class AnularCompensacion extends CasoDeUsoConFuncion<
     await this.dependencias.guardia.exigir('cartera');
     await this.anularElCobro(operador, baja);
     await this.anular(operador, baja);
+    await this.avisar(operador, baja.anterior);
     const extra = baja.anterior.tipoDeRespaldo === 'escritura_publica' ? [AVISO_DE_ESCRITURA] : [];
     return detalleDeCompensacion(this.dependencias, pedido.id, [...avisos, ...extra]);
+  }
+
+  private async avisar(operador: Operador, anterior: CompensacionLeida): Promise<void> {
+    const { reloj, publicadorEventos } = this.dependencias;
+    const { id, numero, anioDeNumero, clienteId, proveedorId, fecha, montoCentavos } = anterior;
+    const datos = {
+      ...{ empresaId: operador.empresaId, compensacionId: id, numero: numeroDeCompensacion(numero, anioDeNumero) },
+      ...{ clienteId, proveedorId, fecha, montoCentavos, fechaDeAnulacion: await reloj.hoy(operador) },
+    };
+    await publicadorEventos.publicar([new CompensacionAnulada(datos)]);
   }
 
   private async revisar(pedido: PeticionDeAnulacionDeCompensacion): Promise<Baja> {

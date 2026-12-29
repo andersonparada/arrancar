@@ -1,5 +1,6 @@
 import type { RepositorioDeAnulacionDeCobros } from '../../puertos/puertos-de-anulacion.js';
 import type { SaldosDeCobros } from '../../puertos/puertos-de-saldo-a-favor.js';
+import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Correlativos } from '../../../../core/compartido/aplicacion/correlativos.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
@@ -35,6 +36,7 @@ export interface DependenciasDeCompensaciones {
   cabida: CabidaDeMovimientos;
   configuracion: ConfiguracionDeCobros;
   libro: LibroDeVentasProcesado;
+  publicadorEventos: PublicadorEventos;
 }
 
 /** Anular además bloquea el cobro y sus cargos y lo da de baja. */

@@ -1,8 +1,10 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { AplicacionDeCompensacionEnElEvento } from '../../../../core/contratos/cuentas-por-cobrar-compensaciones.contratos.js';
 import type { PagoDeCompensacionHecho } from '../../../../core/contratos/cuentas-por-pagar-compensaciones.contratos.js';
 import { CORRELATIVO_DE_COMPENSACIONES, numeroDeCompensacion } from '../../../dominio/compensaciones/compensacion.js';
 import { CompensacionEntreDistintos, CompensacionRepetidaYaAnulada } from '../../../dominio/compensaciones/errores.js';
-import { exigirFecha, exigirLados, exigirRespaldo } from '../../../dominio/compensaciones/reglas.js';
+import { CompensacionRegistrada } from '../../../dominio/compensaciones/eventos.js';
+import { exigirFecha, exigirLados, exigirRespaldo, sumaDeLineas } from '../../../dominio/compensaciones/reglas.js';
 import { ClaveDeIdempotenciaReutilizada } from '../../errores-de-ventas.js';
 import { anotarEnLaAuditoria } from '../../apoyo/compensaciones/auditar-las-mitades.js';
 import type { DependenciasDeCompensaciones } from '../../apoyo/compensaciones/dependencias-de-compensaciones.js';
@@ -21,6 +23,13 @@ import { detalleDeCompensacion } from './leer-compensaciones.js';
 
 const OTRO_CONTENIDO =
   'Esta compensación ya se había guardado con otros datos: revísela en la lista antes de anotar otra.';
+
+interface CompensacionHecha {
+  id: string;
+  pedido: CompensacionPorRegistrar;
+  numero: string;
+  porCobrar: AplicacionDeCompensacionEnElEvento[];
+}
 
 interface Numero {
   numero: number;
@@ -64,7 +73,18 @@ export class RegistrarCompensacion extends CasoDeUsoConFuncion<PeticionDeCompens
       ...{ pedido, hash, terceroId, numero, pagado, revisado, cobroId: registrado.cobro.id },
     });
     await anotarEnLaAuditoria(this.dependencias, { cobro: registrado.cobro, pagado, numero: numero.texto });
+    await this.avisar(operador, { id, pedido, numero: numero.texto, porCobrar: registrado.aplicaciones });
     return detalleDeCompensacion(this.dependencias, id, registrado.avisos);
+  }
+
+  private avisar(operador: Operador, hecha: CompensacionHecha): Promise<void> {
+    const { id, pedido, numero, porCobrar } = hecha;
+    const { clienteId, proveedorId, fecha } = pedido;
+    const datos = {
+      ...{ empresaId: operador.empresaId, compensacionId: id, numero, clienteId, proveedorId, fecha },
+      ...{ montoCentavos: sumaDeLineas(pedido.porCobrar), porCobrar },
+    };
+    return this.dependencias.publicadorEventos.publicar([new CompensacionRegistrada(datos)]);
   }
 
   private async previa(clave: string, hash: string): Promise<DetalleDeCompensacionDto | null> {

@@ -28,7 +28,7 @@ import { RetencionesPorCobrarEnElSistema } from '../infraestructura/retenciones-
 import { guardiaDeFunciones } from './funciones.js';
 
 function dependencias(): DependenciasDeCompensaciones {
-  const { auditoria, reloj, correlativos, unidadDeTrabajo } = dependenciasCompartidas();
+  const { auditoria, reloj, correlativos, unidadDeTrabajo, publicadorDeEventos } = dependenciasCompartidas();
   return {
     guardia: guardiaDeFunciones(unidadDeTrabajo),
     auditoria,
@@ -46,6 +46,7 @@ function dependencias(): DependenciasDeCompensaciones {
     cabida: new CabidaDeMovimientosDrizzle(),
     configuracion: new ConfiguracionDeCobrosEnElSistema(),
     libro: new LibroDeVentasEnMediador(),
+    publicadorEventos: publicadorDeEventos,
   };
 }
 

@@ -110,6 +110,7 @@ export const EVENTOS_DE_ANULACION: readonly string[] = [
   'cuentas-por-cobrar.devolucion_de_venta_anulada',
   'cuentas-por-cobrar.devolucion_anulada',
   'cuentas-por-cobrar.cobro_anulado',
+  'cuentas-por-cobrar.compensacion_anulada',
   'libro-de-ventas.documento_anulado',
   'libro-de-ventas.documento_eliminado',
   'cuentas-por-cobrar.deposito_de_efectivo_anulado',

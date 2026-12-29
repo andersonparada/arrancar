@@ -11,7 +11,7 @@ export const RUTA_DE_COMPENSACIONES = `${RUTA_DE_CARTERA}/compensaciones`;
 const DOCUMENTOS_POR_PAGAR = '/api/cuentas-por-pagar/documentos';
 
 /**
- * Compensar sigue en preparación (hasta COMP-2): las pruebas publican sus permisos en el registro, que comparten los
+ * Compensar puede estar en preparación: las pruebas publican sus permisos en el registro, que comparten los
  * archivos de un mismo proceso; quien lo cambia lo deja como estaba.
  */
 export function publicarPermisosDeCompensar(publicados = true): void {
@@ -33,8 +33,12 @@ export class EscenarioDeCompensaciones {
     private readonly compras: { documentos: DocumentosPorPagarDePrueba; conceptoId: string },
   ) {}
 
-  static async preparar(entorno: EntornoApi, usuario: string): Promise<EscenarioDeCompensaciones> {
-    const cobros = await EscenarioDeCobrosApi.preparar(entorno, usuario, ['cuentas-por-pagar']);
+  static async preparar(
+    entorno: EntornoApi,
+    usuario: string,
+    otrosModulos: string[] = [],
+  ): Promise<EscenarioDeCompensaciones> {
+    const cobros = await EscenarioDeCobrosApi.preparar(entorno, usuario, ['cuentas-por-pagar', ...otrosModulos]);
     await hacerAgenteElCliente(cobros.escenario, { agenteDeRetencionIva: 'ninguno' });
     const { cuenta, terceroId } = cobros.escenario;
     exito(await cuenta.propietario.put(`/api/terceros/${terceroId}/proveedor`, {}));
