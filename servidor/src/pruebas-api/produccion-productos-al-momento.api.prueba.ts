@@ -4,8 +4,13 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearArticulo } from './soporte/escenario-de-kardex.js';
 import { crearReceta, publicarReceta, renglon } from './soporte/escenario-de-produccion.js';
-import { insumo, prepararVentaConReceta, type EscenarioConReceta } from './soporte/escenario-de-venta-con-receta.js';
-import { crearProducto } from './ventas-con-descarga.soporte.js';
+import {
+  insumo,
+  prepararVentaConReceta,
+  venderEnEfectivo,
+  type EscenarioConReceta,
+} from './soporte/escenario-de-venta-con-receta.js';
+import { crearProducto, ingresar } from './ventas-con-descarga.soporte.js';
 
 const PRODUCTOS = '/api/cuentas-por-cobrar/productos';
 
@@ -62,6 +67,9 @@ describe('productos de lo que se hace al momento', () => {
   it('el que ya se guardó mal y tiene ventas se puede corregir', async () => {
     const { articuloId, recetaId } = await recetaSinPublicar();
     const productoId = await crearProducto(e, { tipo: 'platillo', articuloId, descarga: 'existencia' });
+    await ingresar(e, { articuloId, cantidad: 5 });
+    const venta = await venderEnEfectivo(e, [{ productoId, precio: 10 }]);
+    expect(venta.estado, JSON.stringify(venta.cuerpo)).toBe(201);
     await publicarReceta(e.cuenta.propietario, recetaId);
     await comoPropietario('update cuentas_por_cobrar.productos set descarga = $2 where id = $1', [
       productoId,

@@ -97,6 +97,20 @@ describe('cómo se ofrece cada producto', () => {
     expect(conPoco.nota).toBe('Alcanza para 3');
   });
 
+  it('dice cuánto está apartado como pérdida por aprobar, haya o no para vender', () => {
+    const con = (disponible: string) =>
+      existencias({
+        articulos: [
+          { articuloId: 'a-maiz', unidad: 'lb', disponible, apartado: '2.0000', manejaLotes: false, lotes: [] },
+        ],
+      });
+
+    expect(estado(producto('maiz'), con('3.0000')).nota).toBe('Hay 3 lb (apartado como pérdida por aprobar: 2 lb)');
+    expect(estado(producto('maiz'), con('0.0000')).bloqueo).toBe(
+      'Sin existencia (apartado como pérdida por aprobar: 2 lb).',
+    );
+  });
+
   it('sin existencia bloquea o deja pendiente según la empresa', () => {
     const vacio = (sinExistencia: 'bloquear' | 'descarga_pendiente') => existencias({ sinExistencia, articulos: [] });
     expect(estado(producto('maiz'), vacio('bloquear')).bloqueo).toBe('Sin existencia.');
