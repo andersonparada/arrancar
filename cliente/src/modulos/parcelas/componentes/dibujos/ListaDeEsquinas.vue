@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import { Undo2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -10,16 +9,17 @@ import { lados } from '../../composables/dibujos/figura';
 const props = defineProps<{ caminata: Caminata }>();
 const emit = defineEmits<{ nombrar: [indice: number, nombre: string]; deshacer: [] }>();
 
-const largos = computed(() =>
-  lados(
-    props.caminata.esquinas.map(({ posicion }) => posicion),
-    props.caminata.cerrada,
-  ),
-);
-const lado = (i: number): string => {
-  const largo = i === 0 ? (props.caminata.cerrada ? largos.value.at(-1) : undefined) : largos.value[i - 1];
-  return largo === undefined ? '' : `Lado desde la anterior: ${Math.round(largo)} m.`;
-};
+/** El largo del lado que llega a la esquina `i`; a la primera llega el que cierra. */
+function lado(i: number): string {
+  const { esquinas, cerrada, cierre } = props.caminata;
+  const llegada = esquinas[i]!;
+  const salida = i === 0 ? (cerrada ? esquinas.at(-1) : undefined) : esquinas[i - 1];
+  if (!salida) return '';
+  const tramo = i === 0 ? cierre : llegada.tramo;
+  const orilla = [salida.posicion, ...(tramo?.puntos ?? []), llegada.posicion];
+  const largo = lados(orilla, false).reduce((suma, parte) => suma + parte, 0);
+  return `${tramo ? 'Lado curvo' : 'Lado'} desde la anterior: ${Math.round(largo)} m.`;
+}
 </script>
 
 <template>

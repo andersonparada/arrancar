@@ -47,6 +47,38 @@ export function margenM2(posiciones: Posicion[], precisiones: number[]): number 
   return 1.96 * Math.sqrt(varianza);
 }
 
+/** En un recorrido los errores seguidos se parecen: un vértice cada tantos metros (como el servidor). */
+const PASO_DEL_RECORRIDO_M = 120;
+
+/** El punto de la orilla que queda a `avance` metros del primero. */
+function puntoA(plano: Punto[], avance: number): Punto {
+  let resto = avance;
+  for (let i = 0; i < plano.length; i++) {
+    const a = en(plano, i);
+    const b = en(plano, i + 1);
+    const largo = entre(a, b);
+    if (resto <= largo && largo > 0) {
+      return { x: a.x + ((b.x - a.x) * resto) / largo, y: a.y + ((b.y - a.y) * resto) / largo };
+    }
+    resto -= largo;
+  }
+  return en(plano, 0);
+}
+
+/** Margen al 95 % cuando hay orillas curvas: se toma un vértice cada 120 m, cuatro como mínimo. */
+export function margenDeRecorridoM2(posiciones: Posicion[], precision: number): number {
+  const plano = aPlano(posiciones);
+  const largo = lados(posiciones, true).reduce((suma, lado) => suma + lado, 0);
+  const cuantos = Math.max(4, Math.round(largo / PASO_DEL_RECORRIDO_M));
+  const vertices = Array.from({ length: cuantos }, (_, i) => puntoA(plano, (largo * i) / cuantos));
+  const varianza = vertices.reduce(
+    (suma, _, i) =>
+      suma + (precision / DIVISOR_DE_PRECISION / 2) ** 2 * entre(en(vertices, i - 1), en(vertices, i + 1)) ** 2,
+    0,
+  );
+  return 1.96 * Math.sqrt(varianza);
+}
+
 /** Con un decimal (dos si es menos de una unidad) y ninguno en metros: nunca cuatro. */
 function cifra(metros: number, ajustes: AjustesDeSuperficie): { numero: number; decimales: number } {
   const unidad = ajustes.unidadParaMostrar;

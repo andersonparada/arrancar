@@ -12,10 +12,12 @@ const props = defineProps<{
   marcadas: number;
   puedeCerrar: boolean;
   problemas: (string | null)[];
+  /** Con un corte sin resolver en el lado curvo no se marca. */
+  bloqueado: boolean;
 }>();
 const emit = defineEmits<{ marcar: [esElCierre: boolean]; cancelar: []; pausar: [] }>();
 
-const noSirve = computed(() => props.calidad === 'sin_senal' || props.calidad === 'inservible');
+const noSirve = computed(() => props.bloqueado || ['sin_senal', 'inservible'].includes(props.calidad));
 const precision = computed(() => (props.lectura ? ` (±${Math.round(props.lectura.precisionM)} m)` : ''));
 </script>
 
@@ -50,6 +52,7 @@ const precision = computed(() => (props.lectura ? ` (±${Math.round(props.lectur
         Cerrar en la primera esquina
       </BotonBase>
     </div>
+    <slot />
     <BotonBase variante="fantasma" :icono="Pause" @click="emit('pausar')">Pausar (apaga la ubicación)</BotonBase>
   </section>
 </template>

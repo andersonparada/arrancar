@@ -9,6 +9,7 @@ import { cerrar, marcar } from './caminata';
 import type { EsquinaLeida } from './captura';
 import { usarAccionesDeCaminata, type FaseDeCaminata, type PiezasDeCaminata } from './usar-acciones-de-caminata';
 import { usarCaptura } from './usar-captura';
+import { usarCurva } from './usar-curva';
 import { usarEnvioDeDibujo } from './usar-envio-de-dibujo';
 import { usarEsquinas } from './usar-esquinas';
 
@@ -24,7 +25,7 @@ function usarEnvioDeLaCaminata(parcelaId: string, olvidar: () => void) {
 }
 
 /** Una esquina leída se agrega, o cierra la figura y apaga la ubicación. */
-function anotarEsquina(piezas: Omit<PiezasDeCaminata, 'captura' | 'envio'>, leida: EsquinaLeida): boolean {
+function anotarEsquina(piezas: Omit<PiezasDeCaminata, 'captura' | 'envio' | 'curva'>, leida: EsquinaLeida): boolean {
   const { esquinas, fase, cerrando } = piezas;
   const actual = esquinas.caminata.value;
   esquinas.cambiar(cerrando.value ? cerrar(actual, leida) : marcar(actual, leida));
@@ -43,11 +44,12 @@ function usarPiezasDeCaminata(parcelaId: string, codigo: () => string): PiezasDe
   const esquinas = usarEsquinas(parcelaId, codigo);
   const fase: Ref<FaseDeCaminata> = ref(faseInicial(esquinas.caminata.value));
   const cerrando = ref(false);
+  const curva = usarCurva(esquinas);
   const captura = usarCaptura((leida) => {
     if (anotarEsquina({ esquinas, fase, cerrando }, leida)) captura.apagar();
-  });
+  }, curva.leer);
   const envio = usarEnvioDeLaCaminata(parcelaId, esquinas.olvidar);
-  return { esquinas, fase, cerrando, captura, envio };
+  return { esquinas, fase, cerrando, curva, captura, envio };
 }
 
 /** La pantalla «Caminar»: de «Empezar» al dibujo guardado. */
@@ -68,6 +70,7 @@ export function usarCaminata(parcelaId: string) {
     ...usarAccionesDeCaminata(piezas),
     ...usarAjustesDeSuperficie(),
     fase: piezas.fase,
+    curva: piezas.curva,
     enviando: piezas.envio.enviando,
     problemaDeEnvio: piezas.envio.problema,
   };

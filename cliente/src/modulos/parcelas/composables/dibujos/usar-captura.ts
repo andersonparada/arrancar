@@ -1,22 +1,28 @@
 import { computed } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
-import { calidadDeSenal, type EsquinaLeida } from './captura';
+import { calidadDeSenal, type EsquinaLeida, type Lectura } from './captura';
 import { usarMarcado } from './usar-marcado';
 import { usarPantallaEncendida } from './usar-pantalla-encendida';
 import { usarUbicacion } from './usar-ubicacion';
 
+const usarCalidad = (precision: () => number | null) => {
+  const sesion = usarSesion();
+  return computed(() => calidadDeSenal(precision(), sesion.config('parcelas.dibujos.precision_para_avisar', 10)));
+};
+
 /** La ubicación, la pantalla encendida y el marcado, que se prenden y apagan juntos. */
-export function usarCaptura(alMarcar: (esquina: EsquinaLeida) => void) {
+export function usarCaptura(
+  alMarcar: (esquina: EsquinaLeida) => void,
+  alLeer: (lectura: Lectura, marcando: boolean) => void,
+) {
   const sesion = usarSesion();
   const marcado = usarMarcado(() => sesion.config('parcelas.dibujos.segundos_por_esquina', 20), alMarcar);
-  const ubicacion = usarUbicacion(marcado.recibir);
+  const ubicacion = usarUbicacion((lectura) => {
+    marcado.recibir(lectura);
+    alLeer(lectura, marcado.restan.value > 0);
+  });
   const pantalla = usarPantallaEncendida();
-  const calidad = computed(() =>
-    calidadDeSenal(
-      ubicacion.ultima.value?.precisionM ?? null,
-      sesion.config('parcelas.dibujos.precision_para_avisar', 10),
-    ),
-  );
+  const calidad = usarCalidad(() => ubicacion.ultima.value?.precisionM ?? null);
 
   function encender(): void {
     ubicacion.iniciar();

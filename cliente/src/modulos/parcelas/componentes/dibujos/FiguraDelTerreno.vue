@@ -4,9 +4,16 @@ import type { Posicion } from '../../servicios/dibujos.api';
 import { enLienzo, lienzoDe, trazo } from '../../composables/dibujos/trazos';
 
 /** La forma de un terreno con el norte arriba, su escala y el número de cada esquina. */
-const props = defineProps<{ posiciones: Posicion[]; cerrada: boolean; etiqueta: string }>();
+const props = defineProps<{
+  posiciones: Posicion[];
+  cerrada: boolean;
+  etiqueta: string;
+  /** La orilla, si tiene lados curvos; sin ella se unen las posiciones. */
+  orilla?: Posicion[];
+}>();
 
-const lienzo = computed(() => lienzoDe(props.posiciones, 0.12));
+const linea = computed(() => props.orilla ?? props.posiciones);
+const lienzo = computed(() => lienzoDe(linea.value, 0.12));
 const puntos = computed(() => (lienzo.value ? enLienzo(props.posiciones, lienzo.value) : []));
 const radio = computed(() => Math.max(lienzo.value?.ancho ?? 0, lienzo.value?.alto ?? 0) / 40);
 </script>
@@ -20,7 +27,7 @@ const radio = computed(() => Math.max(lienzo.value?.ancho ?? 0, lienzo.value?.al
       :aria-label="etiqueta"
     >
       <path
-        :d="trazo(posiciones, lienzo, cerrada)"
+        :d="trazo(linea, lienzo, cerrada)"
         :fill="cerrada ? 'currentColor' : 'none'"
         fill-opacity="0.15"
         stroke="currentColor"

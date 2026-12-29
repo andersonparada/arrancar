@@ -18,6 +18,10 @@ const emit = defineEmits<{ empezar: [] }>();
         <li>Al terminar la vuelta, regrese a la primera y toque «Cerrar en la primera esquina».</li>
       </ol>
       <p>
+        Si un lado es curvo (una orilla de río o de camino), toque «Este lado es curvo» al salir de la esquina, camine
+        pegado a la orilla y marque la esquina donde termina.
+      </p>
+      <p>
         El teléfono le pedirá permiso para ver su ubicación; se apaga al pausar, terminar o salir. Se guardan las
         esquinas del terreno y su nombre como quien lo midió. No se guarda por dónde anduvo.
       </p>

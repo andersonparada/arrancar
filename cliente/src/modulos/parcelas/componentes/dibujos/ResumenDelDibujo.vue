@@ -2,8 +2,15 @@
 import { computed } from 'vue';
 import { Save, Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
-import { posicionesDe, type Caminata } from '../../composables/dibujos/caminata';
-import { areaAproximada, areaM2, lados, margenM2, ROTULO_DE_MEDIDA } from '../../composables/dibujos/figura';
+import { contornoDe, dibujoDeLaCaminata, type Caminata } from '../../composables/dibujos/caminata';
+import {
+  areaAproximada,
+  areaM2,
+  lados,
+  margenDeRecorridoM2,
+  margenM2,
+  ROTULO_DE_MEDIDA,
+} from '../../composables/dibujos/figura';
 import type { AjustesDeSuperficie } from '../../composables/superficie/unidades-de-superficie';
 
 /** Lo que se va a guardar, antes de enviarlo. */
@@ -16,11 +23,17 @@ const props = defineProps<{
 const emit = defineEmits<{ guardar: []; descartar: [] }>();
 
 const resumen = computed(() => {
-  const posiciones = posicionesDe(props.caminata);
-  const precisiones = props.caminata.esquinas.map(({ precisionM }) => precisionM);
+  const orilla = contornoDe(props.caminata);
+  const { esquinas, precision } = dibujoDeLaCaminata(props.caminata, { claveDeIdempotencia: '', hechoEl: '' });
+  const margen = esquinas
+    ? margenM2(
+        orilla,
+        esquinas.map(({ precisionM }) => precisionM),
+      )
+    : margenDeRecorridoM2(orilla, precision?.tipicaM ?? 0);
   return {
-    area: areaAproximada(areaM2(posiciones), margenM2(posiciones, precisiones), props.ajustes),
-    perimetro: Math.round(lados(posiciones, true).reduce((suma, largo) => suma + largo, 0)),
+    area: areaAproximada(areaM2(orilla), margen, props.ajustes),
+    perimetro: Math.round(lados(orilla, true).reduce((suma, largo) => suma + largo, 0)),
   };
 });
 </script>

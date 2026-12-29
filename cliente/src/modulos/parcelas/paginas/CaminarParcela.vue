@@ -6,9 +6,10 @@ import AvisosDeLaCaminata from '../componentes/dibujos/AvisosDeLaCaminata.vue';
 import FiguraDelTerreno from '../componentes/dibujos/FiguraDelTerreno.vue';
 import InicioDeCaminata from '../componentes/dibujos/InicioDeCaminata.vue';
 import ListaDeEsquinas from '../componentes/dibujos/ListaDeEsquinas.vue';
+import PanelDelLadoCurvo from '../componentes/dibujos/PanelDelLadoCurvo.vue';
 import PanelDeMarcado from '../componentes/dibujos/PanelDeMarcado.vue';
 import ResumenDelDibujo from '../componentes/dibujos/ResumenDelDibujo.vue';
-import { posicionesDe, puedeCerrar } from '../composables/dibujos/caminata';
+import { contornoDe, posicionesDe, puedeCerrar } from '../composables/dibujos/caminata';
 import { usarCaminata } from '../composables/dibujos/usar-caminata';
 import { AVISO_DE_BLOQUEO } from '../composables/dibujos/usar-pantalla-encendida';
 
@@ -44,10 +45,17 @@ const problemas = computed(() => [
       :marcadas="caminata.esquinas.length"
       :puede-cerrar="puedeCerrar(caminata)"
       :problemas="problemas"
+      :bloqueado="c.curva.detenida.value"
       @marcar="c.marcarEsquina"
       @cancelar="c.marcado.cancelar"
       @pausar="c.pausar"
-    />
+    >
+      <PanelDelLadoCurvo
+        :curva="caminata.curva ?? null"
+        :hay-esquinas="caminata.esquinas.length > 0"
+        :acciones="c.curva"
+      />
+    </PanelDeMarcado>
     <ResumenDelDibujo
       v-if="fase === 'resumen'"
       :caminata="caminata"
@@ -58,8 +66,9 @@ const problemas = computed(() => [
       @descartar="c.descartar"
     />
     <FiguraDelTerreno
-      v-if="caminata.esquinas.length > 1"
+      v-if="contornoDe(caminata).length > 1"
       :posiciones="posicionesDe(caminata)"
+      :orilla="contornoDe(caminata)"
       :cerrada="caminata.cerrada"
       :etiqueta="`Forma marcada con ${caminata.esquinas.length} esquinas`"
     />

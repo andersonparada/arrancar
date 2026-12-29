@@ -3,6 +3,7 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { deshacer, dibujoDeLaCaminata } from './caminata';
 import type { usarCaptura } from './usar-captura';
 import type { usarEnvioDeDibujo } from './usar-envio-de-dibujo';
+import type { usarCurva } from './usar-curva';
 import { envioNuevo, type usarEsquinas } from './usar-esquinas';
 
 export type FaseDeCaminata = 'inicio' | 'caminando' | 'pausa' | 'resumen';
@@ -13,6 +14,7 @@ export interface PiezasDeCaminata {
   captura: ReturnType<typeof usarCaptura>;
   envio: ReturnType<typeof usarEnvioDeDibujo>;
   cerrando: Ref<boolean>;
+  curva: ReturnType<typeof usarCurva>;
 }
 
 const PREGUNTA_DE_DESCARTE = {
@@ -23,7 +25,7 @@ const PREGUNTA_DE_DESCARTE = {
 };
 
 /** Empezar, seguir, pausar y descartar. */
-function usarRecorrido({ esquinas, fase, captura }: PiezasDeCaminata) {
+function usarRecorrido({ esquinas, fase, captura, curva }: PiezasDeCaminata) {
   const avisos = usarAvisos();
 
   function seguir(): void {
@@ -33,6 +35,7 @@ function usarRecorrido({ esquinas, fase, captura }: PiezasDeCaminata) {
 
   function pausar(): void {
     captura.apagar();
+    curva.perderElHilo();
     fase.value = 'pausa';
   }
 
