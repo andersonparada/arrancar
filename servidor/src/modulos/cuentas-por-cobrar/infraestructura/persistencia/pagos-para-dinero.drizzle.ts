@@ -50,6 +50,7 @@ export async function ventasDeControl(desde: string): Promise<HechoDeDinero[]> {
       baseCentavos: centavos,
       ivaCentavos: 0,
       totalCentavos: centavos,
+      consumeCentavos: centavos,
       exportacionCentavos: 0,
     };
   });

@@ -74,6 +74,15 @@ describe('rubros por API', () => {
     expect(repetido.cuerpo.error.mensaje).toBe('Ya existe un rubro con ese nombre.');
   });
 
+  it('varios pueden ser el de la planilla (jornales y sueldos aparte)', async () => {
+    const gasto = (nombre: string) => datos({ nombre, mide: 'gasto', esDePlanilla: true });
+    const jornales = await cuenta.propietario.post(RUTA, gasto('Jornales'));
+    const sueldos = await cuenta.propietario.post(RUTA, gasto('Sueldos'));
+
+    expect([jornales.estado, sueldos.estado]).toEqual([201, 201]);
+    expect(sueldos.cuerpo.esDePlanilla).toBe(true);
+  });
+
   it('para registrar hace falta el permiso de crear', async () => {
     const lector = await crearUsuarioConPermisos(entorno, cuenta, {
       nombres: 'Solo',

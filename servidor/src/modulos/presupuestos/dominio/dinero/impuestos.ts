@@ -51,7 +51,7 @@ export interface ImpuestoDeUnMes {
   centavos: number;
 }
 
-export type AvisoDeImpuestos = 'sin_regimen' | 'sin_regla' | 'isr_sobre_utilidades';
+export type AvisoDeImpuestos = 'sin_regimen' | 'sin_regla' | 'isr_sobre_utilidades' | 'meses_sin_declarar';
 
 export interface EntradaDeImpuestos {
   regimen: Regimen | null;

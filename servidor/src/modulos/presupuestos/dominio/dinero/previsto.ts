@@ -36,6 +36,8 @@ export interface HechoQueConsume {
   medidas: readonly MedidaQueConsume[];
   conceptoId?: string | undefined;
   cuentaId?: string | null | undefined;
+  /** No consume lo arrastrado de meses anteriores (la cuota patronal, que puede no estar presupuestada). */
+  soloDelMes?: boolean;
 }
 
 export interface Pieza {
@@ -80,14 +82,15 @@ function piezasDe(renglones: readonly RenglonPrevisto[], seguimientos: readonly 
     const base = { renglonId: id, rubroId, mesesParaPagar };
     const piezas: Pieza[] = [{ ...base, mes, pendiente: centavos }];
     for (const movido of seguimientos.filter((s) => s.renglonId === id && s.accion === 'mover')) {
-      const sinMover = descontar(piezas, movido.centavos);
+      // Primero de lo último que se movió: es lo que sigue esperándose; lo del mes original pudo ya gastarse.
+      const sinMover = descontar([...piezas].reverse(), movido.centavos);
       piezas.push({ ...base, mes: movido.mesNuevo ?? mes, pendiente: movido.centavos - sinMover });
     }
     return piezas;
   });
 }
 
-/** Los ingresos se consumen en conjunto; la planilla, en su rubro; lo demás, por concepto o cuenta. */
+/** Los ingresos se consumen en conjunto; la planilla, en sus rubros; lo demás, por concepto o cuenta. */
 function consume(rubro: RubroDelDinero, hecho: HechoQueConsume): boolean {
   if (hecho.medidas.includes('planilla')) return rubro.esDePlanilla;
   if (!hecho.medidas.includes(rubro.mide as MedidaQueConsume)) return false;
@@ -97,6 +100,10 @@ function consume(rubro: RubroDelDinero, hecho: HechoQueConsume): boolean {
   );
 }
 
+/** Un hecho consume lo de su mes y lo arrastrado de antes. */
+const alcanza = ({ mes, soloDelMes }: HechoQueConsume, pieza: Pieza) =>
+  soloDelMes ? pieza.mes === mes : pieza.mes <= mes;
+
 const claveDe = ({ rubroId, mes }: Pieza) => `${rubroId}|${mes}`;
 
 function consumirHechos(piezas: readonly Pieza[], { rubros, hechos }: EntradaDelPrevisto): Set<string> {
@@ -105,7 +112,7 @@ function consumirHechos(piezas: readonly Pieza[], { rubros, hechos }: EntradaDel
   for (const hecho of [...hechos].sort((a, b) => a.mes.localeCompare(b.mes))) {
     const suyos = new Set(rubros.filter((rubro) => consume(rubro, hecho)).map(({ id }) => id));
     const candidatas = piezas
-      .filter((pieza) => suyos.has(pieza.rubroId) && pieza.mes <= hecho.mes)
+      .filter((pieza) => suyos.has(pieza.rubroId) && alcanza(hecho, pieza))
       .sort((a, b) => delMesPrimero(hecho.mes)(a, b) || orden.get(a.rubroId)! - orden.get(b.rubroId)!);
     descontar(candidatas, hecho.centavos, (pieza) => conGasto.add(claveDe(pieza)));
   }

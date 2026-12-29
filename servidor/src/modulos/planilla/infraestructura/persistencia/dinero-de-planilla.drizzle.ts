@@ -58,14 +58,18 @@ export async function pagosDePlanilla(): Promise<PagoPendiente[]> {
   return [...(await sueldosPendientes()), ...(await cuotasPendientes()), ...(await isrPendiente())];
 }
 
-/** Lo devengado por las planillas aprobadas: consume lo previsto del rubro de la planilla. Las prestaciones no. */
+/**
+ * Lo devengado y la cuota patronal de las planillas aprobadas: consumen lo previsto de los rubros de la planilla. Las
+ * prestaciones no.
+ */
 export async function planillasAprobadas(desde: string): Promise<HechoDeDinero[]> {
   const filas = await filasDe(sql`
-    select to_char(fecha_de_devengo, 'YYYY-MM-01') as mes, sum(total_devengado)::text as monto
+    select to_char(fecha_de_devengo, 'YYYY-MM-01') as mes, sum(total_devengado)::text as monto,
+           coalesce(sum(total_aportes), 0)::text as patronal
       from planilla.planillas
      where estado in ('aprobada', 'pagada') and tipo in ('ordinaria', 'complementaria') and fecha_de_devengo >= ${desde}::date
      group by 1`);
-  return filas.map(({ mes, monto }) => {
+  return filas.map(({ mes, monto, patronal }) => {
     const centavos = aCentavos(monto!);
     return {
       clase: 'planilla',
@@ -73,6 +77,8 @@ export async function planillasAprobadas(desde: string): Promise<HechoDeDinero[]
       baseCentavos: centavos,
       ivaCentavos: 0,
       totalCentavos: centavos,
+      consumeCentavos: centavos,
+      patronalCentavos: aCentavos(patronal!),
       exportacionCentavos: 0,
     };
   });

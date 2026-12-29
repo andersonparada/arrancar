@@ -38,6 +38,13 @@ export interface HechoDeDinero {
   baseCentavos: number;
   ivaCentavos: number;
   totalCentavos: number;
+  /**
+   * Lo que consume de lo previsto, sin IVA. No siempre es la base de los impuestos (`baseCentavos`): la nota de abono
+   * rebaja lo vendido y no el impuesto, y la factura especial consume y no paga.
+   */
+  consumeCentavos: number;
+  /** Solo en la planilla: la cuota patronal, que consume únicamente lo previsto de su mismo mes. */
+  patronalCentavos?: number;
   /** De `totalCentavos`, lo exportado (tiene otra tasa en el régimen primario y pecuario). */
   exportacionCentavos: number;
 }

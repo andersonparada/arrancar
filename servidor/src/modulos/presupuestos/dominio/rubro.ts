@@ -26,7 +26,7 @@ export interface DatosDeRubro {
   activo: boolean;
   /** Solo en `solo_dinero`; sin decirlo, sale (lo conservador). Omitido al cambiar, se conserva. */
   sentido?: SentidoDeRubro | null | undefined;
-  /** El rubro que consume la planilla aprobada: uno por empresa. Omitido al cambiar, se conserva. */
+  /** La planilla aprobada lo consume; pueden ser varios (jornales y sueldos aparte). Omitido al cambiar, se conserva. */
   esDePlanilla?: boolean | undefined;
 }
 

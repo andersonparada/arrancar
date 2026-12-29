@@ -3,6 +3,7 @@
  * debe o le deben, los impuestos y lo previsto que falta. Las siembras van aparte y sin sumar.
  */
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import type { HechoDeDinero } from '../../../core/contratos/presupuestos-dinero.contratos.js';
 import { desplazarMes } from '../meses.js';
 import type { DatosDelDinero } from './entrada.js';
 import { impuestosDelDinero, type ImpuestoConMes } from './impuestos-del-dinero.js';
@@ -12,16 +13,16 @@ import { repartirPrevisto, type PrevistoEnDinero, type PrevistoRepartido } from 
 import type { DineroPorMesDto, MesDeDineroDto, PendienteDeRespuestaDto } from './salida.js';
 import { loAparte } from './aparte.js';
 
+/** Una venta consume ingresos; una planilla, lo devengado y aparte su cuota patronal. */
+function deUnHecho({ clase, mes, consumeCentavos, patronalCentavos = 0 }: HechoDeDinero): HechoQueConsume[] {
+  if (clase === 'venta') return [{ mes, centavos: consumeCentavos, medidas: ['ingreso'] }];
+  const devengado: HechoQueConsume = { mes, centavos: consumeCentavos, medidas: ['planilla'] };
+  return [devengado, { ...devengado, centavos: patronalCentavos, soloDelMes: true }];
+}
+
 /** Las ventas y las planillas que ya ocurrieron, junto con las compras: lo que consume lo previsto. */
 function hechosDe({ compras, aportes }: DatosDelDinero): HechoQueConsume[] {
-  const deModulos = aportes
-    .flatMap((a) => a.hechos ?? [])
-    .map((hecho) => ({
-      mes: hecho.mes,
-      centavos: hecho.baseCentavos,
-      medidas: [hecho.clase === 'venta' ? ('ingreso' as const) : ('planilla' as const)],
-    }));
-  return [...compras, ...deModulos];
+  return [...compras, ...aportes.flatMap((a) => a.hechos ?? []).flatMap(deUnHecho)];
 }
 
 export function piezasPendientes(datos: DatosDelDinero): Pieza[] {

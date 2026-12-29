@@ -50,8 +50,5 @@ export const rubros = esquemaPresupuestos.table('rubros', columnas, (t) => [
   check('rubros_orden_valido', sql`${t.orden} between 0 and 999`),
   check('rubros_sentido_valido', sql`${t.sentido} is null or ${t.sentido} in (${enSql(SENTIDOS)})`),
   check('rubros_sentido_de_solo_dinero', sql`(${t.mide} = 'solo_dinero') = (${t.sentido} is not null)`),
-  uniqueIndex('presupuestos_rubros_planilla_unico')
-    .on(t.empresaId)
-    .where(sql`${t.esDePlanilla}`),
   politicaPorEmpresa(),
 ]);

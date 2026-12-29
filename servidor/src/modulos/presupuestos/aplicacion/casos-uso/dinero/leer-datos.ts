@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { ModulosActivosDeLaCuenta } from '../../../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import type { DatosDelDinero, ImpuestosDeLaEmpresa } from '../../../dominio/dinero/entrada.js';
+import type { RenglonPrevisto } from '../../../dominio/dinero/previsto.js';
 import { desplazarMes } from '../../../dominio/meses.js';
 import type {
   ComprasParaDinero,
@@ -24,10 +25,11 @@ export interface Consulta {
   permisos: ReadonlySet<string>;
 }
 
-interface Momento {
-  operador: Operador;
-  hoy: string;
-  activos: ReadonlySet<string>;
+/** Desde lo más viejo previsto o sin declarar y, al menos, el mes anterior. */
+function desdeCuando(mesActual: string, impuestos: ImpuestosDeLaEmpresa | null, renglones: RenglonPrevisto[]) {
+  const meses = renglones.map(({ mes }) => mes);
+  if (impuestos?.primerMesSinDeclarar) meses.push(impuestos.primerMesSinDeclarar);
+  return [desplazarMes(mesActual, -1), ...meses].sort()[0]!;
 }
 
 /** Junta lo guardado, lo del Libro de compras y lo que responden los demás módulos. Corre en la transacción en curso. */
@@ -39,9 +41,9 @@ export class LectorDeDatosDelDinero {
     const hoy = await reloj.hoy(operador);
     const mesActual = `${hoy.slice(0, 7)}-01`;
     const renglones = await plan.renglones(desplazarMes(mesActual, meses));
-    // Los hechos que interesan: desde lo más viejo previsto o, para los impuestos, desde el mes anterior.
-    const desde = [desplazarMes(mesActual, -1), ...renglones.map(({ mes }) => mes)].sort()[0]!;
     const activos = await modulosActivos.activosPara(operador.cuentaId);
+    const impuestos = activos.has('libro-de-compras') ? await this.impuestos(operador, hoy) : null;
+    const desde = desdeCuando(mesActual, impuestos, renglones);
     return {
       hoy,
       meses,
@@ -52,21 +54,21 @@ export class LectorDeDatosDelDinero {
       ajustes: await plan.ajustes(mesActual),
       parametros: await configuracion.parametros(operador),
       aportes: await vecinos.aportes(operador, { hoy, desde, permisos }),
-      ...(await this.delLibro({ operador, hoy, activos }, desde)),
+      impuestos,
+      ...(await this.delLibro(activos, desde)),
     };
   }
 
   /** Sin el Libro de compras no hay compras que consuman, ni retenciones, ni de dónde saber el régimen. */
-  private async delLibro({ operador, hoy, activos }: Momento, desde: string) {
+  private async delLibro(activos: ReadonlySet<string>, desde: string) {
     const { compras } = this.dependencias;
     if (!activos.has('libro-de-compras')) {
-      return { compras: [], creditoPorMes: new Map<string, number>(), retencionesPorEnterar: [], impuestos: null };
+      return { compras: [], creditoPorMes: new Map<string, number>(), retencionesPorEnterar: [] };
     }
     return {
       compras: await compras.hechos(desde, activos.has('contabilidad')),
       creditoPorMes: await compras.creditoPorMes(desde),
       retencionesPorEnterar: await compras.retencionesPorEnterar(),
-      impuestos: await this.impuestos(operador, hoy),
     };
   }
 

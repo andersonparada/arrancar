@@ -57,6 +57,7 @@ export const venta = (mes: string, base: number, iva = 0): HechoDeDinero => ({
   baseCentavos: q(base),
   ivaCentavos: q(iva),
   totalCentavos: q(base + iva),
+  consumeCentavos: q(base),
   exportacionCentavos: 0,
 });
 

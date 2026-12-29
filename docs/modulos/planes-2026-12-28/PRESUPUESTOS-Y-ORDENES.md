@@ -789,8 +789,13 @@ compras. No se vio en el navegador con Contabilidad ni Cultivos encendidos, ni c
   `cultivos.costos.ver` no salen las siembras. Las compras se leen del Libro de compras, como en el reporte.
 - Consume lo previsto el **documento**, nunca el saldo de una cuenta: compra del libro (por concepto o por la cuenta
   enlazada a su concepto), venta (formal o de control: consume el total de ingresos previstos, por orden de rubro) y
-  planilla ordinaria o complementaria aprobada (consume el rubro marcado «Es el de la planilla»). Primero el mismo mes,
-  después lo arrastrado; nunca un mes futuro. Se compara sin IVA.
+  planilla ordinaria o complementaria aprobada (consume los rubros marcados «Es el de la planilla», que pueden ser
+  varios, por su orden). Primero el mismo mes, después lo arrastrado; nunca un mes futuro. Se compara sin IVA. La cuota
+  patronal consume solo lo previsto de su mes: si no se presupuestó, no toca lo atrasado.
+- La nota de abono rebaja lo vendido y no la base del impuesto; la factura especial consume y no paga; el recibo solo
+  cuenta si la empresa no está afiliada al IVA (como el libro y el ISR).
+- Las cuentas en otra moneda entran convertidas al último tipo publicado.
+- Al mover algo ya movido, sale primero de lo último que se movió.
 - El rubro de «solo dinero» dice si **entra o sale**; los ya registrados quedaron en «sale».
 - Lo atrasado de gasto se suma en el mes actual y queda en «por responder»; el ingreso atrasado queda «sin confirmar» y
   no suma. «Sí, todavía lo espero» es mover a este mes. Las marcas no se borran; «Ya se hizo», quitar y deshacer se
@@ -800,12 +805,17 @@ compras. No se vio en el navegador con Contabilidad ni Cultivos encendidos, ni c
   anotar a mano). ISR sobre utilidades, ISO e IUSI no se calculan. El IVA se suma a lo previsto solo en régimen general
   y en rubro que paga IVA. Sin Libro de compras no hay régimen: no se calcula y se avisa. Las tasas son las variables de
   instalación de los libros (nueva: `libro-de-compras.iva.tasa_de_pequeno_contribuyente`).
+- Si hay meses declarados, el cálculo sigue desde el primero sin declarar, arrastrando el remanente; lo vencido se paga
+  en el mes actual y se avisa (`meses_sin_declarar`).
 - Las retenciones que nos hacen se restan de lo que falta cobrar y bajan el impuesto; las hechas a proveedores salen el
   mes siguiente. IGSS e ISR de planilla, el 20 del mes siguiente.
 
 **Pendiente**
 
-- A7: pantalla, impresión y Excel; quitar `enPreparacion`; ofrecer «Ya se hizo» al aprobar aguinaldo o bono 14.
+- A7: pantalla, impresión y Excel; quitar `enPreparacion`; ofrecer «Ya se hizo» al aprobar aguinaldo o bono 14; la
+  casilla «Es el de la planilla» y su ayuda (los jornales de siembra en «Solo dinero» también se marcan); el texto de
+  los avisos.
+- Un impuesto cambiado a mano en un mes de pago que ya pasó sin declararse no se conserva: vuelve el calculado.
 - **Un gasto o ingreso pagado directo por Bancos o Caja chica, sin documento, no consume solo**: se marca «Ya se hizo».
   Igual los rubros de «solo dinero». Falta decidir si el pago directo se reconoce solo (§10, regla 1).
 - Los anticipos de clientes sin aplicar no descuentan la venta prevista, y el efectivo de un turno de caja abierto no
