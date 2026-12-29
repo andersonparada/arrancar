@@ -7,7 +7,7 @@ import {
   LineaNoFacturable,
   lineasFacturables,
 } from '../../../../dominio/documento-por-certificar.js';
-import { FacturaCambiariaDeContado } from '../../../../dominio/errores-de-facturas.js';
+import { CambiariaSinSaldo, FacturaCambiariaDeContado } from '../../../../dominio/errores-de-facturas.js';
 import {
   exigirCobroDentroDelNeto,
   exigirPedidoQueSePuedaEntregar,
@@ -58,6 +58,13 @@ function lineasConConcepto(venta: VentaPorCertificar) {
   return lineas;
 }
 
+/** @throws FacturaCambiariaDeContado o CambiariaSinSaldo */
+function exigirSaldoDeLaCambiaria({ tipoDte, condicion, totalCentavos, pagadoCentavos }: VentaPorCertificar): void {
+  if (!CAMBIARIAS.includes(tipoDte)) return;
+  if (condicion === 'contado') throw new FacturaCambiariaDeContado();
+  if (pagadoCentavos >= totalCentavos) throw new CambiariaSinSaldo();
+}
+
 /**
  * Lo que se revisa antes de dar por buena una venta con certificador (concepto, retención, identificación y documento)
  * y, si ya se entregó, la solicitud de la factura. Todo en la transacción de la venta: si algo falla, no queda nada.
@@ -100,7 +107,7 @@ export class CertificacionDeLaVenta {
 
   /** Concepto de ingreso en cada línea y, si el cliente retiene, que se pueda cobrar solo el neto. */
   private async exigirElLibro(operador: Operador, venta: VentaPorCertificar, fecha: string): Promise<void> {
-    if (CAMBIARIAS.includes(venta.tipoDte) && venta.condicion === 'contado') throw new FacturaCambiariaDeContado();
+    exigirSaldoDeLaCambiaria(venta);
     const lineas = lineasConConcepto(venta);
     const { retencionesCentavos } = await this.dependencias.ordenes.revisarEnElLibro(operador, {
       ...{ fechaEmision: fecha, tipoDte: venta.tipoDte, clienteId: venta.clienteId },

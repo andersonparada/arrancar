@@ -2,7 +2,7 @@
 import type { ClaseDeReceptor, CorreccionDeFactura, ReceptorDeFactura } from '../../servicios/factura-electronica.api';
 
 export const AVISO_DE_OTRO_MES =
-  'Si hoy es de un mes distinto al de la venta, para el IVA queda en el mes de la factura.';
+  'Si hoy es de un mes distinto al de la venta, en el Libro queda en el mes de la factura, pero el IVA de los bienes pudo nacer en el de la venta: consúltelo con su contador.';
 
 export interface CamposDeCorreccion {
   clase: ClaseDeReceptor;

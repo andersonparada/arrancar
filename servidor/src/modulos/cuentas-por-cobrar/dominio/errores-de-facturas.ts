@@ -11,6 +11,26 @@ export class TotalDeFacturaNoCuadra extends DatoInvalido {
   }
 }
 
+/** La factura ya está certificada: lo que no cuadra no se arregla cambiando cantidades. */
+export class TotalCertificadoNoCuadra extends ReglaDeNegocioInfringida {
+  readonly codigo = 'total_certificado_no_cuadra';
+
+  constructor(anotadoEnCentavos: number, vendidoEnCentavos: number) {
+    super(
+      `La factura ya está certificada, pero en el Libro de ventas suma Q${deCentavos(anotadoEnCentavos)} y la venta Q${deCentavos(vendidoEnCentavos)}: no se registró. No la emita otra vez; avise a soporte con este mensaje.`,
+    );
+  }
+}
+
+/** La cambiaria lleva sus abonos por lo fiado: sin saldo no hay ninguno. */
+export class CambiariaSinSaldo extends DatoInvalido {
+  readonly codigo = 'cambiaria_sin_saldo';
+
+  constructor() {
+    super('Con factura cambiaria algo debe quedar fiado: cobre menos y deje el resto al crédito.');
+  }
+}
+
 /** La factura cambiaria deja un saldo por cobrar: no existe de contado. */
 export class FacturaCambiariaDeContado extends DatoInvalido {
   readonly codigo = 'factura_cambiaria_de_contado';

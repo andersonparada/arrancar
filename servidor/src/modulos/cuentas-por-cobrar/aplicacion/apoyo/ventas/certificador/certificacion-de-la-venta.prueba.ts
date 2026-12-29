@@ -63,6 +63,13 @@ describe('pedir la factura de una venta', () => {
     expect(ordenes.solicitarEmision.mock.calls[0]![1].documento.emitidoEn).toBe('2026-12-29T12:00:00-06:00');
   });
 
+  it('la cambiaria cobrada por completo pide dejar algo fiado y no llega a Factura electrónica', async () => {
+    const { certificacion, ordenes } = preparar(venta({ tipoDte: 'FCAM', condicion: 'mixto' }));
+
+    await expect(certificacion.pedir(operador, 'v')).rejects.toMatchObject({ codigo: 'cambiaria_sin_saldo' });
+    expect(ordenes.solicitarEmision).not.toHaveBeenCalled();
+  });
+
   it('de un pedido sin entregar solo revisa', async () => {
     const { certificacion, ordenes } = preparar(venta({ fechaDeEntrega: null }));
 

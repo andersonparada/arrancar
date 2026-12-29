@@ -70,7 +70,7 @@ export const avisosDeCambioDeMes = (fechaDeEntrega: string, fechaDeEmision: stri
   fechaDeEntrega.slice(0, 7) === fechaDeEmision.slice(0, 7)
     ? []
     : [
-        'La factura sale en un mes distinto al de la venta: en el Libro de ventas y en el IVA queda en el de la factura.',
+        'La factura sale en un mes distinto al de la entrega: en el Libro de ventas queda en el de la factura, pero el IVA de los bienes pudo nacer en el de la entrega. Consúltelo con su contador antes de declarar.',
       ];
 
 export interface ReceptorPedido {

@@ -835,7 +835,9 @@ con factura del portal y sus listas no cambian.
 - Variable `cuentas-por-cobrar.fel.nit_en_ventas_menores` (`sugerir` | `no_mostrar` | `obligar`; empresa e instalación).
   En el servidor solo `obligar` cambia algo; las otras dos son de la pantalla (C8).
 - Antes de vender se revisa todo lo que haría imposible la factura: concepto de ingreso en cada línea, establecimiento,
-  tope de consumidor final, identificación, cambiaria de contado y retención (`cobro_sobre_el_neto_de_retencion`).
+  tope de consumidor final, identificación, cambiaria de contado o cobrada por completo (`cambiaria_sin_saldo`) y
+  retención (`cobro_sobre_el_neto_de_retencion`). A quien retiene no se le toma un pedido de contado
+  (`pedido_de_contado_con_retencion`): se toma mixto o al crédito.
 - El pedido sin entregar se revisa igual pero no encola nada (`facturacion-fel.revisar_emision`); la solicitud nace al
   entregarlo, con la fecha de la entrega y el receptor guardado al tomar el pedido.
 - El crédito pendiente de certificar ocupa el límite (sale de `por_facturar_al`).
@@ -899,7 +901,8 @@ certificar (pendiente o rechazada, y también el pedido sin entregar) se anula p
 
 **Decisiones al programar**
 
-- Solo se corrige a nombre de quién sale (NIT, CUI o consumidor final, y el nombre). La ruta no admite cliente, líneas ni
+- Solo se corrige a nombre de quién sale (NIT, CUI o consumidor final, y el nombre); **una venta sin cliente solo se
+  corrige a consumidor final**, porque el Libro no anota sin ficha un NIT ni un CUI. La ruta no admite cliente, líneas ni
   montos; la base no deja cambiar el receptor de una venta con factura o anulada (migración `cuentas-por-cobrar` 0062).
 - La frase, el establecimiento y la afiliación se arreglan en su configuración y se llama a la misma ruta con `{}`.
 - La solicitud nueva guarda en `reemplaza_a_id` la que sustituye. La rechazada queda con `atendida_en` (migración
@@ -916,6 +919,11 @@ certificar (pendiente o rechazada, y también el pedido sin entregar) se anula p
 - Soporte no corrige (como no vende).
 
 **Pendientes**
+
+- El Libro de ventas no admite todavía NIT ni CUI sin ficha en una venta certificada: para corregir a NIT una venta sin
+  cliente hay que anularla y registrarla con el cliente.
+- Si un cliente empieza a retener después de tomado su pedido de contado, el pedido ya no se entrega
+  (`cobro_sobre_el_neto_de_retencion`): se anula y se toma de nuevo mixto o al crédito.
 
 - C8: botones de la ficha para corregir, emitir con la fecha de hoy y anular. La ventana de anulación no debe pedir causa
   ni ofrecer merma en una venta sin certificar (el servidor las rechaza).

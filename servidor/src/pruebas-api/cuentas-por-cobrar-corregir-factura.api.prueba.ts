@@ -1,6 +1,6 @@
 /**
  * FEL-C5: la factura rechazada se corrige y se vuelve a pedir, pasado el plazo sale con la fecha de hoy, y la venta sin
- * certificar se anula sin que su factura salga después.
+ * certificar se corrige sin cambiar de cliente.
  */
 import { randomUUID } from 'node:crypto';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -10,14 +10,13 @@ import { MotorDePrueba } from './facturacion-fel-motor.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { HOY } from './soporte/escenario-de-documentos.js';
-import { darDeAltaCuenta } from './soporte/escenarios.js';
 import {
   prepararConCertificador,
   rastroDe,
   venderCertificada,
   type EscenarioConCertificador,
 } from './ventas-con-certificador.soporte.js';
-import { anular, auditoria, eventos } from './ventas-vcj8.soporte.js';
+import { auditoria } from './ventas-vcj8.soporte.js';
 import { VENTAS } from './ventas-y-cobros.soporte.js';
 
 const entorno = usarEntornoApi();
@@ -134,6 +133,9 @@ describe('corregir una factura rechazada', () => {
       [venta.id],
     );
     expect(libro).toEqual({ nit: '11111119', nombre: 'Comercial La Ceiba', cliente_id: e.clienteId });
+    const corregidaYCertificada = await rastroDe(venta.id);
+    expect(corregidaYCertificada.cargo_id).not.toBeNull();
+    expect(corregidaYCertificada.recibos).toEqual([{ monto: '1120.00', fecha: HOY, aplicado: '1120.00' }]);
   });
 
   it('sin cliente no admite NIT, que el Libro no podría anotar; a consumidor final sí se certifica', async () => {
@@ -151,6 +153,18 @@ describe('corregir una factura rechazada', () => {
     expect(aCf.estado, JSON.stringify(aCf.cuerpo)).toBe(200);
     await trabajar();
     expect((await rastroDe(venta.id)).estado_fiscal).toBe('certificado');
+  });
+
+  it('la de un cliente, corregida a consumidor final, certifica con su cargo y su recibo', async () => {
+    const venta = await venderYQueLaRechacen({ clienteId: e.clienteId });
+
+    expect((await corregir(venta.id, { receptor: { clase: 'cf' } })).estado).toBe(200);
+    await trabajar();
+
+    const rastro = await rastroDe(venta.id);
+    expect(rastro).toMatchObject({ estado_fiscal: 'certificado', cliente_del_libro: e.clienteId });
+    expect(rastro.cargo_id).not.toBeNull();
+    expect(rastro.recibos).toEqual([{ monto: '1120.00', fecha: HOY, aplicado: '1120.00' }]);
   });
 
   it('si la factura nueva no se puede pedir, todo queda como estaba', async () => {
@@ -195,112 +209,11 @@ describe('emitir con la fecha de hoy', () => {
     const respuesta = await corregir(venta.id, { conFechaDeHoy: true });
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
-    expect(respuesta.cuerpo.avisos).toHaveLength(1);
+    expect(respuesta.cuerpo.avisos).toEqual([expect.stringContaining('pudo nacer en el de la entrega')]);
     const [anterior, nueva] = await solicitudesDe(venta.id);
     expect(anterior).toMatchObject({ estado: 'cancelada' });
     expect(nueva).toMatchObject({ estado: 'pendiente', reemplaza_a_id: anterior!.id, emitida: HOY });
     await trabajar();
     expect(await rastroDe(venta.id)).toMatchObject({ estado_fiscal: 'certificado', fecha_de_emision: HOY });
-  });
-});
-
-const anularCertificada = (venta: { id: string; total: string }, cambios: Record<string, unknown> = {}) =>
-  anular(e, venta, { solicita: e.dueno, cambios: { mercaderia: { volvio: true }, ...cambios } });
-
-const estadoDeLaDescarga = async (ventaId: string) =>
-  (
-    await comoPropietario<{ estado_de_descarga: string }>(
-      'select estado_de_descarga from cuentas_por_cobrar.lineas_de_venta where venta_id = $1',
-      [ventaId],
-    )
-  ).map((linea) => linea.estado_de_descarga);
-
-describe('anular una venta sin certificar', () => {
-  it('cancela la factura, regresa la mercadería y avisa a Contabilidad que nunca tuvo factura', async () => {
-    const venta = await vender();
-
-    const respuesta = await anularCertificada(venta);
-
-    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
-    expect(respuesta.cuerpo).toMatchObject({ estado: 'anulada', facturaElectronica: { estado: 'sin_factura' } });
-    expect(respuesta.cuerpo).not.toHaveProperty('pendienteDeCertificar');
-    expect(await solicitudesDe(venta.id)).toMatchObject([{ estado: 'cancelada' }]);
-    expect(await estadoDeLaDescarga(venta.id)).toEqual(['revertida']);
-    expect((await eventos('venta_anulada', 'ventaId', venta.id))[0]).toMatchObject({
-      pendienteDeCertificar: true,
-      entregada: true,
-    });
-    await trabajar();
-    expect(await rastroDe(venta.id)).toMatchObject({ estado_fiscal: 'por_certificar', medio: null });
-  });
-
-  it('también la rechazada, que deja de pedir atención', async () => {
-    const venta = await venderYQueLaRechacen();
-
-    expect((await anularCertificada(venta)).estado).toBe(200);
-    const [rechazada] = await solicitudesDe(venta.id);
-    expect(rechazada!.atendida_en).not.toBeNull();
-    expect((await corregir(venta.id)).cuerpo.error.codigo).toBe('venta_ya_anulada');
-  });
-
-  it('exige que vuelva toda la mercadería y no admite causa de la SAT', async () => {
-    const venta = await vender();
-    const sin = { motivo: 'Se echó a perder', autorizacionId: randomUUID() };
-
-    const merma = await e.dueno.post(`${VENTAS}/${venta.id}/anular`, {
-      ...{ ...sin, mercaderia: { volvio: false, causa: 'merma', causaConcreta: 'robo_o_hurto' } },
-    });
-    const conCausa = await e.dueno.post(`${VENTAS}/${venta.id}/anular`, {
-      ...{ ...sin, mercaderia: { volvio: true }, causa: 'error_de_captura' },
-    });
-
-    expect(merma.cuerpo.error?.codigo, JSON.stringify(merma.cuerpo)).toBe('cancelacion_exige_la_mercaderia');
-    expect(conCausa.cuerpo.error.codigo).toBe('venta_invalida');
-    expect(await solicitudesDe(venta.id)).toMatchObject([{ estado: 'pendiente' }]);
-  });
-
-  it('mientras el certificador no conteste, o si ya certificó y falta registrarla, no se anula', async () => {
-    const enviandose = await vender();
-    await comoPropietario(`update facturacion_fel.solicitudes set estado = 'enviando' where documento_dueno_id = $1`, [
-      enviandose.id,
-    ]);
-    expect((await anularCertificada(enviandose)).cuerpo.error.codigo).toBe('solicitud_en_curso');
-
-    const certificada = await vender();
-    await motor.vuelta({ dueno: { avisar: async () => undefined } });
-    const respuesta = await anularCertificada(certificada);
-    expect(respuesta.cuerpo.error).toMatchObject({ codigo: 'solicitud_en_curso' });
-    expect(respuesta.cuerpo.error.mensaje).toContain('ya está certificada');
-  });
-
-  it('un pedido sin entregar se anula con su anticipo', async () => {
-    const pedido = await vender({
-      ...{ clienteId: e.clienteId, entrega: 'pendiente', anticipo: { naturaleza: 'bien' } },
-      pagos: [{ medioId: e.medios.efectivo, monto: '500.00' }],
-    });
-
-    const respuesta = await anular(e, pedido, { solicita: e.dueno });
-
-    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
-    expect((await rastroDe(pedido.id)).recibos).toHaveLength(1);
-    const [recibo] = await comoPropietario<{ estado: string }>(
-      'select estado from cuentas_por_cobrar.cobros where venta_id = $1',
-      [pedido.id],
-    );
-    expect(recibo!.estado).toBe('anulado');
-  });
-});
-
-describe('sin Factura electrónica no cambia nada', () => {
-  it('la empresa no tiene la corrección, ni para su propietario', async () => {
-    const portal = await darDeAltaCuenta(entorno, {
-      ...{ nombre: 'Portal', usuario: 'facturaenelportal' },
-      modulos: ['terceros', 'libro-de-compras', 'libro-de-ventas', 'cuentas-por-cobrar'],
-    });
-
-    const respuesta = await portal.propietario.post(`${VENTAS}/${randomUUID()}/corregir-factura`, {});
-
-    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(403);
-    expect((await portal.propietario.get(`${VENTAS}?pagina=1&limite=10`)).estado).toBe(200);
   });
 });

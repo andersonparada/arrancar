@@ -74,6 +74,11 @@ describe('registrar la factura de una venta', () => {
     expect(e.destinos.recibidos).toHaveLength(1);
   });
 
+  it('un IVA de cero en el XML no se cambia por el calculado: la factura gravada no cuadra y no se anota', async () => {
+    await expect(registrar.ejecutar(e.operador, factura({ ivaDelDteCentavos: 0 }))).rejects.toThrow();
+    expect(e.destinos.recibidos).toHaveLength(0);
+  });
+
   it('rechaza una nota y una fecha futura sin anotar nada', async () => {
     const nota = factura({ tipoDte: 'NCRE' as FacturaDeUnaVenta['tipoDte'] });
 

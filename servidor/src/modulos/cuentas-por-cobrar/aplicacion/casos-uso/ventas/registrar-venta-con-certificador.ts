@@ -101,11 +101,12 @@ export class RegistrarVentaConCertificador extends CasoDeUsoConFuncion<
     const preparada = await this.preparador.preparar(entrada);
     await this.exigirLoNecesario(operador, preparada);
     const ventaId = randomUUID();
-    await this.guardado.guardar({
+    const deLaDescarga = await this.guardado.guardar({
       ...{ entrada, preparada, ventaId, hashDelContenido: huella },
       nombreDelConsumidorFinal: solicitud.nombreDelConsumidorFinal,
     });
-    return { ...(await this.responder(ventaId)), avisos: await this.avisos(operador, preparada) };
+    const avisos = [...deLaDescarga, ...(await this.avisos(operador, preparada))];
+    return { ...(await this.responder(ventaId)), avisos };
   }
 
   private async avisos(operador: Operador, { avisos, fecha, entrega }: VentaPreparada): Promise<string[]> {

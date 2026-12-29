@@ -7,7 +7,7 @@ import type {
   SolicitudResuelta,
 } from '../../../../../core/contratos/facturacion-fel-ordenes.contratos.js';
 import { lineasFacturables } from '../../../../dominio/documento-por-certificar.js';
-import { TotalDeFacturaNoCuadra } from '../../../../dominio/errores-de-facturas.js';
+import { TotalCertificadoNoCuadra } from '../../../../dominio/errores-de-facturas.js';
 import { lineasParaElLibro } from '../../../../dominio/venta-con-factura.js';
 import type { OrdenesDeFactura } from '../../../puertos/puertos-de-facturas.js';
 import type { VentaPorCertificar } from '../../../puertos/puertos-de-certificacion-de-venta.js';
@@ -42,10 +42,10 @@ export interface FacturaEscrita {
   numeroDeFactura: string;
 }
 
-/** Lo anotado en el Libro dice lo mismo que la venta. @throws TotalDeFacturaNoCuadra */
+/** Lo anotado en el Libro dice lo mismo que la venta. @throws TotalCertificadoNoCuadra */
 function exigirElTotalDeLaVenta(venta: VentaPorCertificar, anotadoCentavos: number): void {
   if (anotadoCentavos !== venta.totalCentavos) {
-    throw new TotalDeFacturaNoCuadra(anotadoCentavos, venta.totalCentavos);
+    throw new TotalCertificadoNoCuadra(anotadoCentavos, venta.totalCentavos);
   }
 }
 

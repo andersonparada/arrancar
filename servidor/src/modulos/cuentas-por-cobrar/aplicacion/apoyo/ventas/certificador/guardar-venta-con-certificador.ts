@@ -55,7 +55,8 @@ export class GuardarVentaConCertificador {
     });
   }
 
-  async guardar(datos: VentaConCertificadorPorGuardar): Promise<void> {
+  /** @returns los avisos de lo que quedó por descargar. */
+  async guardar(datos: VentaConCertificadorPorGuardar): Promise<string[]> {
     const { entrada, preparada, ventaId } = datos;
     const receptor = await this.receptorDe(datos);
     const idsDeLineas = idsPara(preparada.calculo.lineas);
@@ -66,6 +67,7 @@ export class GuardarVentaConCertificador {
     const recibos = await this.anticipo(entrada, venta, preparada);
     await this.dependencias.certificacion.pedir(entrada.operador, ventaId);
     await this.dejarRastro(venta, preparada, recibos);
+    return descarga.avisos;
   }
 
   /** @throws VentaInvalida si el cliente está inactivo. */
