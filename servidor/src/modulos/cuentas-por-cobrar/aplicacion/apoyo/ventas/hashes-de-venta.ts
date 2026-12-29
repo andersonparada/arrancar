@@ -91,6 +91,13 @@ export interface OperacionDeVenta {
   causa?: string | null;
 }
 
+/** El destino, la causa y, si hay ingredientes con otra, cada una en un orden fijo. */
+const delDestinoDe = ({ causa, causaConcreta, causasPorArticulo = [] }: Reclasificacion): string[] => [
+  causa,
+  causaConcreta,
+  ...causasPorArticulo.map((propia) => `${propia.articuloId}:${propia.causa}`).sort(),
+];
+
 /**
  * El hash que liga la autorización a la venta (`autorizaciones_de_caja.hash_de_operacion`): sha-256 de
  * `accion|cajaId|referencia|montoEnCentavos`, con merma o salida especial `|destino|causa` y, al anular una venta con
@@ -100,7 +107,7 @@ export interface OperacionDeVenta {
  */
 export function hashDeAutorizacionDeVenta(operacion: OperacionDeVenta): string {
   const { accion, cajaId, referencia, montoEnCentavos, reclasificacion, causa } = operacion;
-  const delDestino = reclasificacion ? [reclasificacion.causa, reclasificacion.causaConcreta] : [];
+  const delDestino = reclasificacion ? delDestinoDe(reclasificacion) : [];
   const deLaFactura = causa ? [causa] : [];
   return sha256([accion, cajaId, referencia, montoEnCentavos ?? '', ...delDestino, ...deLaFactura].join('|'));
 }

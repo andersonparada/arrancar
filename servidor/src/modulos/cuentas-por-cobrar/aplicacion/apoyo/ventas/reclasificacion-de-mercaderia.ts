@@ -26,9 +26,11 @@ export interface Reemplazo {
 const limpio = (texto: string | null | undefined): string | null => texto?.trim() || null;
 
 /** Lo que la orden dice del hecho: cada causa lleva su propio soporte; lo que no corresponde se ignora. */
-function hechoDe(mercaderia: MercaderiaDeAnulacion, { causa, causaConcreta }: Reclasificacion): HechoQueReclasifica {
+function hechoDe(mercaderia: MercaderiaDeAnulacion, reclasificacion: Reclasificacion): HechoQueReclasifica {
+  const { causa, causaConcreta, causasPorArticulo } = reclasificacion;
   if (causa === 'merma') {
     return {
+      ...(causasPorArticulo && { causasPorArticulo }),
       tipo: 'merma',
       causa: causaConcreta as Extract<HechoQueReclasifica, { tipo: 'merma' }>['causa'],
       soporteNumero: limpio(mercaderia.soporteNumero),

@@ -18,6 +18,8 @@ async function yaDevuelto(ventaId: string) {
       lineaId: lineasDeDevolucion.lineaDeVentaId,
       cantidad: sql<string>`sum(${lineasDeDevolucion.cantidad})`,
       monto: sql<string>`sum(${lineasDeDevolucion.monto})`,
+      sinConsumir: sql<string>`coalesce(sum(${lineasDeDevolucion.cantidad})
+        filter (where ${lineasDeDevolucion.destinoDeReceta} is distinct from 'consumido'), 0)`,
     })
     .from(lineasDeDevolucion)
     .innerJoin(devolucionesDeVenta, eq(devolucionesDeVenta.id, lineasDeDevolucion.devolucionId))
@@ -71,6 +73,7 @@ function salidasDe(linea: Fila, todas: readonly Fila[], delKardex: readonly Movi
     movimientoId: m.id,
     loteId: m.loteId,
     loteCodigo: m.loteCodigo,
+    articuloId: m.articuloId,
     cantidad: enDiezmilesimas(m.cantidad.replace('-', '')),
     devuelta: enDiezmilesimas(m.devuelta),
   }));
@@ -86,7 +89,16 @@ export async function lineasVendidasDe(ventaId: string): Promise<LineaVendida[]>
   const documentos = filas.flatMap((f) => (f.estadoDeDescarga === 'hecha' ? [f.documentoDeInventarioId!] : []));
   const delKardex = documentos.length ? await movimientosDe(documentos) : [];
   const devuelto = await yaDevuelto(ventaId);
-  return filas.map((fila) => ({
+  return filas.map((fila) => aLineaVendida(fila, devuelto, salidasDe(fila, filas, delKardex)));
+}
+
+function aLineaVendida(
+  fila: typeof lineasDeVenta.$inferSelect,
+  devuelto: Awaited<ReturnType<typeof yaDevuelto>>,
+  salidas: LineaVendida['salidas'],
+): LineaVendida {
+  const vuelto = devuelto.get(fila.id);
+  return {
     lineaId: fila.id,
     lineaDeComboId: fila.lineaDeComboId,
     descripcion: fila.descripcion,
@@ -96,8 +108,10 @@ export async function lineasVendidasDe(ventaId: string): Promise<LineaVendida[]>
     claseFiscal: fila.claseFiscal,
     conceptoDeIngresoId: fila.conceptoDeIngresoId,
     estadoDeDescarga: fila.estadoDeDescarga,
-    devueltaCantidad: enDiezmilesimas(devuelto.get(fila.id)?.cantidad ?? '0'),
-    devueltaCentavos: aCentavos(devuelto.get(fila.id)?.monto ?? '0'),
-    salidas: salidasDe(fila, filas, delKardex),
-  }));
+    devueltaCantidad: enDiezmilesimas(vuelto?.cantidad ?? '0'),
+    devueltaCentavos: aCentavos(vuelto?.monto ?? '0'),
+    salidas,
+    descarga: fila.descarga,
+    devueltaSinConsumir: enDiezmilesimas(vuelto?.sinConsumir ?? '0'),
+  };
 }

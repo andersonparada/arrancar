@@ -57,6 +57,13 @@ export interface DestinoDeLaMercaderia {
   volvio: boolean;
   causa: CausaSinDevolucion | null;
   causaConcreta?: CausaConcreta | null;
+  /** En una merma, la de los ingredientes que no llevan la de arriba (lo preparado al vender, PRO-4). */
+  causasPorArticulo?: CausaDeUnArticulo[];
+}
+
+export interface CausaDeUnArticulo {
+  articuloId: string;
+  causa: (typeof CAUSAS_DE_MERMA)[number];
 }
 
 /** La respuesta como llega al anular, con el soporte de la merma o de la salida especial (VCJ-4j). */
@@ -73,13 +80,18 @@ export interface MercaderiaDeAnulacion extends DestinoDeLaMercaderia {
 export interface Reclasificacion {
   causa: 'merma' | 'salida_especial';
   causaConcreta: CausaConcreta;
+  causasPorArticulo?: CausaDeUnArticulo[];
 }
 
 /** Nula si la respuesta está incompleta, si volvió o si nunca salió. */
 export function reclasificacionDe(pedido: DestinoDeLaMercaderia | null): Reclasificacion | null {
   const destino = destinoCompleto(pedido);
   if (!destino || destino.causa === null || destino.causa === 'error_de_registro') return null;
-  return { causa: destino.causa, causaConcreta: destino.causaConcreta! };
+  const porArticulo = destino.causa === 'merma' ? (pedido?.causasPorArticulo ?? []) : [];
+  return {
+    ...{ causa: destino.causa, causaConcreta: destino.causaConcreta! },
+    ...(porArticulo.length > 0 && { causasPorArticulo: porArticulo }),
+  };
 }
 
 /** Las dos columnas de la venta; nulas sin mercadería. */

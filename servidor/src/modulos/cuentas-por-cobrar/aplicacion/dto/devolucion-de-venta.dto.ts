@@ -1,6 +1,8 @@
 import type { CausaDeAnulacionDeFactura } from '../../dominio/anulacion-de-venta-con-factura.js';
 import type { DestinoDelSobrante } from '../../dominio/dinero-de-una-devolucion.js';
+import type { CausaDeUnArticulo, CAUSAS_DE_MERMA } from '../../dominio/descarga-de-venta.js';
 import type { LineaPedida } from '../../dominio/devolucion-de-venta.js';
+import type { DestinoDeLoHecho } from '../../dominio/insumos-de-devolucion.js';
 import type { MedioDeBancos } from '../puertos/puertos-de-devoluciones.js';
 
 /** La nota de crédito (o de abono) ya emitida en otro sistema para lo que se devuelve de una venta con factura. */
@@ -14,6 +16,14 @@ export interface NotaDeLaDevolucion {
   total: string;
   /** El IVA del DTE; sin dato, el calculado. */
   iva?: string | null | undefined;
+}
+
+/** Lo mismo que se dice de la merma de una venta anulada; sin causa, ninguna de las que la ley exceptúa. */
+export interface PerdidaDeLoDevuelto {
+  causa?: (typeof CAUSAS_DE_MERMA)[number] | undefined;
+  causasPorArticulo?: CausaDeUnArticulo[] | undefined;
+  soporteNumero?: string | null | undefined;
+  soporteArchivoId?: string | null | undefined;
 }
 
 /** Lo que se pide al devolver parte (o todo) de una venta. */
@@ -37,6 +47,8 @@ export interface SolicitudDeDevolucionDeVenta {
   /** Obligatoria si la venta tiene factura. */
   nota?: NotaDeLaDevolucion | null | undefined;
   autorizacionId?: string | null | undefined;
+  /** Solo si algo hecho al momento «se preparó y se perdió»: cómo se declara esa pérdida. */
+  perdida?: PerdidaDeLoDevuelto | null | undefined;
   /** La aceptación del responsable del turno, si el turno es de otra persona. */
   autorizacionDeAceptacionId?: string | null | undefined;
 }
@@ -60,7 +72,14 @@ export interface DevolucionDeVentaDto {
   motivoDeAnulacion: string | null;
   /** La fecha de emisión de la nota; `null` sin factura. */
   fechaDeLaNota: string | null;
-  lineas: Array<{ lineaDeVentaId: string; descripcion: string; cantidad: string; monto: string }>;
+  lineas: Array<{
+    lineaDeVentaId: string;
+    descripcion: string;
+    cantidad: string;
+    monto: string;
+    /** Qué pasó con lo hecho al momento; nulo en lo demás. */
+    destinoDeReceta: DestinoDeLoHecho | null;
+  }>;
   avisos?: string[];
 }
 
@@ -86,6 +105,8 @@ export interface DatosParaDevolverDto {
     vendida: string;
     devuelta: string;
     porDevolver: string;
+    /** Se hace al momento: hay que decir qué pasó, y no se elige lote. */
+    seHaceAlVender: boolean;
     total: string;
     devuelto: string;
     /** Se vendió sin existencia y está por descargar: no vuelve hasta descargarla. */

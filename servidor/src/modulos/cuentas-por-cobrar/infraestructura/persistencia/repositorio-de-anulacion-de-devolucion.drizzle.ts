@@ -10,6 +10,7 @@ import type {
 import { devolucionesDeVenta, lineasDeDevolucion } from './devoluciones-de-venta.tablas.js';
 import { devoluciones } from './devoluciones.tablas.js';
 import { documentosDeCartera } from './documentos-de-cartera.tablas.js';
+import { insumosDevueltos } from './insumos-devueltos.tablas.js';
 import { movimientosDeCaja } from './movimientos-de-caja.tablas.js';
 
 async function saldoDe(devolucionId: string): Promise<LoMovidoPorLaDevolucion['saldo']> {
@@ -46,6 +47,15 @@ async function filasEnElKardexDe(devolucionId: string): Promise<string[]> {
   return filas.map(({ id }) => id);
 }
 
+async function insumosDe(devolucionId: string): Promise<{ id: string; perdido: boolean }[]> {
+  const filas = await transaccionEnCurso()
+    .select({ id: insumosDevueltos.id, destino: lineasDeDevolucion.destinoDeReceta })
+    .from(insumosDevueltos)
+    .innerJoin(lineasDeDevolucion, eq(lineasDeDevolucion.id, insumosDevueltos.lineaDeDevolucionId))
+    .where(eq(lineasDeDevolucion.devolucionId, devolucionId));
+  return filas.map(({ id, destino }) => ({ id, perdido: destino === 'perdido' }));
+}
+
 /** Lo que la anulación de una devolución de venta lee y escribe de ella. */
 export class RepositorioDeAnulacionDeDevolucionDrizzle implements RepositorioDeAnulacionDeDevolucion {
   async bloquear(id: string): Promise<DevolucionPorAnular | null> {
@@ -65,11 +75,13 @@ export class RepositorioDeAnulacionDeDevolucionDrizzle implements RepositorioDeA
   }
 
   async loMovido(devolucionId: string): Promise<LoMovidoPorLaDevolucion> {
+    const insumos = await insumosDe(devolucionId);
     return {
       saldo: await saldoDe(devolucionId),
       movimientoDeCajaId: await movimientoDe(devolucionId),
       abonoId: await abonoDe(devolucionId),
-      filasEnElKardex: await filasEnElKardexDe(devolucionId),
+      filasEnElKardex: [...(await filasEnElKardexDe(devolucionId)), ...insumos.map(({ id }) => id)],
+      perdidas: insumos.filter(({ perdido }) => perdido).map(({ id }) => id),
     };
   }
 

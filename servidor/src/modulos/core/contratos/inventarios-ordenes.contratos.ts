@@ -51,10 +51,15 @@ export type ClaseAnulablePorOrigen =
 export const RECURSO_DE_SOPORTES_DE_AJUSTE = 'inventarios.ajustes';
 
 /** Por qué no volvió la mercadería de una venta anulada: una merma o una salida especial, con sus causas. */
+export type CausaDeMermaEnOrden =
+  'perecedero_o_vencimiento' | 'caso_fortuito' | 'robo_o_hurto' | 'sin_causa_exceptuada';
+
 export type HechoQueReclasifica =
   | {
       tipo: 'merma';
-      causa: 'perecedero_o_vencimiento' | 'caso_fortuito' | 'robo_o_hurto' | 'sin_causa_exceptuada';
+      causa: CausaDeMermaEnOrden;
+      /** La de los artículos que no llevan la de arriba (los ingredientes de lo preparado, PRO-4). */
+      causasPorArticulo?: { articuloId: string; causa: CausaDeMermaEnOrden }[];
       soporteNumero: string | null;
       /** Subido antes con dueño `RECURSO_DE_SOPORTES_DE_AJUSTE`; solo vale con su número. */
       soporteArchivoId: string | null;
@@ -154,6 +159,29 @@ declare module './mediador.contratos.js' {
         hecho: HechoQueReclasifica;
       };
       respuesta: { documentos: DocumentoDeReemplazo[]; requiereFactura: boolean; avisos: string[] };
+    };
+    /**
+     * Lo devuelto de algo hecho al vender que se perdió (`PRODUCCION.md` §8.3): vuelve con su devolución y sale el mismo
+     * día por un ajuste de faltante ya aprobado, uno por bodega, con el permiso de quien autoriza (como la merma de una
+     * venta anulada). Cada renglón nombra el documento de devolución del que sale y con qué origen quedaría el ajuste.
+     * @throws FaltaPermisoParaReclasificar.
+     */
+    'inventarios.registrar_perdida_de_devolucion': {
+      datos: {
+        modulo: string;
+        fecha: string;
+        motivo: string;
+        referencia: string;
+        autorizadoPor: string;
+        hecho: Extract<HechoQueReclasifica, { tipo: 'merma' }>;
+        renglones: { origenId: string; documentoId: string }[];
+      };
+      respuesta: { documentos: DocumentoDeReemplazo[]; requiereFactura: boolean; avisos: string[] };
+    };
+    /** Anula los ajustes de esa pérdida (al anular la devolución); los orígenes sin ajuste se ignoran. */
+    'inventarios.anular_perdida_de_devolucion': {
+      datos: { modulo: string; origenes: string[]; motivo: string };
+      respuesta: { anulados: number };
     };
     /** Anula el documento que ordenó ese origen; es la única forma de anularlo (A-14). */
     'inventarios.anular_documento_de_origen': {

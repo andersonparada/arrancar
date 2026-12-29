@@ -13,7 +13,7 @@ import { DineroDevuelto } from '../../apoyo/devoluciones-de-venta/dinero-devuelt
 import { eventoDeDevolucionDeVenta } from '../../apoyo/devoluciones-de-venta/evento.js';
 import { hashDelContenidoDeLaDevolucion } from '../../apoyo/devoluciones-de-venta/huella.js';
 import { anotarLaNota } from '../../apoyo/devoluciones-de-venta/nota-de-la-devolucion.js';
-import { recibirMercaderia } from '../../apoyo/devoluciones-de-venta/mercaderia-devuelta.js';
+import { recibirLaMercaderia } from '../../apoyo/devoluciones-de-venta/recibir-la-mercaderia.js';
 import { PreparadorDeLaDevolucion, type PlanDeDevolucion } from '../../apoyo/devoluciones-de-venta/preparador.js';
 import { rebajarLaVenta } from '../../apoyo/devoluciones-de-venta/rebaja-de-la-venta.js';
 import { autorizarDevolucion } from '../../apoyo/devoluciones-de-venta/segunda-persona.js';
@@ -137,21 +137,11 @@ export class RegistrarDevolucionDeVenta extends CasoDeUsoConFuncion<
       : null;
     const devolucion = await this.armar(autorizada, nota?.certificacionId ?? null);
     await this.dependencias.devolucionesDeVenta.agregar(devolucion);
-    await this.recibirLaMercaderia(autorizada, devolucion);
+    const recibir = { ...autorizada, perdida: solicitud.perdida };
+    const deLaBodega = await recibirLaMercaderia(this.dependencias, recibir, devolucion);
     const abonoId = nota?.abonoId ?? (await this.rebaja(autorizada, devolucion));
     await this.dinero.entregar({ ...autorizada, devolucion, abonoId });
-    return { id: devolucion.id, avisos: [...(nota?.avisos ?? []), ...avisoDeRetencion(plan)] };
-  }
-
-  private async recibirLaMercaderia(
-    { operador, plan, hoy }: Autorizada,
-    { ventaId, cajaId, claseDeCaja, id: devolucionId, motivo }: DevolucionDeVentaNueva,
-  ): Promise<void> {
-    const lineas = await recibirMercaderia(this.dependencias, {
-      ...{ operador, filas: plan.filas, fecha: hoy, motivo },
-      cabecera: { devolucionId, ventaId, cajaId, claseDeCaja },
-    });
-    await this.dependencias.devolucionesDeVenta.agregarLineas(lineas);
+    return { id: devolucion.id, avisos: [...(nota?.avisos ?? []), ...deLaBodega, ...avisoDeRetencion(plan)] };
   }
 
   /** La rebaja interna, solo si la devolución sin factura pasa por la cartera. */

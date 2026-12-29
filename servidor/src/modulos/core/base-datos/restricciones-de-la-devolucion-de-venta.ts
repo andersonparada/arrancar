@@ -9,4 +9,5 @@ export const RESTRICCIONES_DE_LA_DEVOLUCION_DE_VENTA: Readonly<Record<string, Re
     actualizarSolo: [...ANULACION, 'autorizacion_de_anulacion_id', 'actualizado_en', 'actualizado_por'],
   },
   'cuentas_por_cobrar.lineas_de_devolucion': { sin: ['update', 'delete'] },
+  'cuentas_por_cobrar.insumos_devueltos': { sin: ['update', 'delete'] },
 };

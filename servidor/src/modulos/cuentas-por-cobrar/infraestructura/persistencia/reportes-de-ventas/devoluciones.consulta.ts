@@ -64,12 +64,15 @@ export async function lineasDevueltas(filtro: FiltroDeLineas): Promise<LineaLeid
       (s.signo * coalesce(sum(x.cantidad) ${PROPIA}, 0))::text as cantidad,
       (s.signo * sum(x.monto))::text as total,
       (s.signo * ${sinIva(filtro.tasaDeIva, sql`sum(x.monto)`)})::text as "ingresoSinIva",
-      '0' as descuento, null::text as "descuentoDadoPor", (s.signo * sum(x.costo_al_registrar))::text as costo,
+      '0' as descuento, null::text as "descuentoDadoPor", (s.signo * sum(coalesce(x.costo_al_registrar, i.costo,
+        case when x.destino_de_receta is not null then 0 end)))::text as costo,
       ${nombreDeUsuario('v.vendida_por')} as vendedor
     from cuentas_por_cobrar.devoluciones_de_venta d
     cross join lateral (select -1 as signo where ${enElPeriodo('d.fecha', filtro)}
       union all select 1 where ${enElPeriodo('d.fecha_de_anulacion', filtro)}) s
     join cuentas_por_cobrar.lineas_de_devolucion x on x.devolucion_id = d.id
+    left join lateral (select sum(y.costo_al_registrar) as costo from cuentas_por_cobrar.insumos_devueltos y
+       where y.linea_de_devolucion_id = x.id) i on true
     join cuentas_por_cobrar.lineas_de_venta h on h.id = x.linea_de_venta_id
     join cuentas_por_cobrar.lineas_de_venta l on l.id = coalesce(h.linea_de_combo_id, h.id)
     join cuentas_por_cobrar.ventas v on v.id = d.venta_id

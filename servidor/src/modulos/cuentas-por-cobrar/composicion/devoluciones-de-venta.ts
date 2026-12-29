@@ -22,6 +22,7 @@ import { OrdenesDeFacturaEnMediador } from '../infraestructura/ordenes-de-factur
 import { CertificacionesDeVentasDrizzle } from '../infraestructura/persistencia/certificaciones-de-ventas.drizzle.js';
 import { ModuloDeFacturasEnRegistro, ModulosDeLaVentaEnRegistro } from '../infraestructura/modulos-de-la-venta.js';
 import { OrdenesDeVentaEnMediador } from '../infraestructura/ordenes-de-venta-en-mediador.js';
+import { OrdenesDePerdidasEnMediador } from '../infraestructura/perdidas-en-mediador.js';
 import { AutorizacionesDeCajaDrizzle } from '../infraestructura/persistencia/autorizaciones-de-caja.drizzle.js';
 import { CabidaDeMovimientosDrizzle } from '../infraestructura/persistencia/cabida-de-movimientos.drizzle.js';
 import { CatalogoDeCajaDrizzle } from '../infraestructura/persistencia/catalogo-de-caja.drizzle.js';
@@ -83,6 +84,7 @@ export function dependenciasDeDevolverVenta(): DependenciasDeDevolverVenta {
     paraVender: new ConsultasParaVenderDrizzle(),
     ordenes: new OrdenesDeVentaEnMediador(unidadDeTrabajo),
     modulos: new ModulosDeLaVentaEnRegistro(),
+    perdidas: new OrdenesDePerdidasEnMediador(),
     devoluciones: new RepositorioDeDevolucionesDrizzle(),
     numeradorDeDevoluciones: new NumeradorDeDevolucionesDrizzle(correlativos),
     ...facturas(),

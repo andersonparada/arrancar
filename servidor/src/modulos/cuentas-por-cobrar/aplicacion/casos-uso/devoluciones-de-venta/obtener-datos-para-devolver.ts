@@ -32,7 +32,9 @@ const lineaDto = (linea: LineaVendida): DatosParaDevolverDto['lineas'][number] =
   total: deCentavos(linea.totalCentavos),
   devuelto: deCentavos(linea.devueltaCentavos),
   porDescargar: linea.estadoDeDescarga === 'pendiente',
-  salidas: salidasEnUnidadVendida(linea),
+  // De lo hecho al momento salen ingredientes: regresan en proporción, sin elegir lotes.
+  salidas: linea.descarga === 'receta' ? [] : salidasEnUnidadVendida(linea),
+  seHaceAlVender: linea.descarga === 'receta' && linea.estadoDeDescarga === 'hecha',
 });
 
 const listaDe = ({ entregar, aFavor }: PosiblesDestinos): DatosParaDevolverDto['destinosPosibles'] => [
