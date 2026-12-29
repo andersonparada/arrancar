@@ -908,8 +908,9 @@ prueba por fila (`dominio/dinero/venta-hecha.prueba.ts`).
 
 - A7: decir junto a «Ya se hizo» qué pasa con el impuesto, y que un rubro de intereses debe tener «Paga IVA» apagado
   (nace encendido; encendido, los intereses no lo consumen y lo previsto suma IVA).
-- Si después de «Ya se hizo» se registra el depósito de **esa misma** venta, el impuesto se cuenta dos veces (de más):
-  hay que deshacer la marca. A7 debe avisarlo o proponerlo.
+- Sin módulo de ventas, lo depositado que no consume nada previsto se descuenta de lo marcado «Ya se hizo», antes o
+  después de la marca: es la misma venta y paga una sola vez. Límite: un depósito de una venta no presupuestada
+  también descuenta, y entonces lo marcado paga de menos; se cambia a mano en el mes.
 - Para el contador: una venta de control (sin factura) paga el 5 % o el ICT, pero en régimen general no paga IVA y lo
   previsto que consume deja de pagarlo. También si un rubro de ingreso sin IVA (intereses) debe pagar el 5 %, el ICT o
   el ISR mientras está previsto: hoy los paga.

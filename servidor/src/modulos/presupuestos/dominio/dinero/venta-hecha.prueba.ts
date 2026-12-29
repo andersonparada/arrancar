@@ -22,6 +22,7 @@ const VENTAS = rubroDeDinero('ventas', { mide: 'ingreso', pagaIva: true, cuentaI
 const INTERESES = rubroDeDinero('intereses', { mide: 'ingreso', orden: 2, cuentaIds: ['cuenta-de-intereses'] });
 const PREVISTA = renglonDe('ventas', '2027-05', 100_000);
 const INTERES_PREVISTO = renglonDe('intereses', '2027-05', 1000);
+const JULIO = renglonDe('ventas', '2027-07', 100_000);
 const ENLACES: EnlacesContables = {
   cuentaDeConceptoBancario: new Map([
     ['cobro', 'cuenta-de-ventas'],
@@ -177,6 +178,33 @@ describe('fila 5: «Ya se hizo»', () => {
     expect(impuestos(caso)).toEqual([['06', '12000.00']]);
   });
 
+  const depositadoDespues = (monto: number) => ({ ...deposito(monto), registradoEn: '2027-05-12T00:00:00.000000Z' });
+
+  it.each([
+    ['cobrada, marcada y depositada después', PREVISTA, depositadoDespues(112_000)],
+    ['depositada antes de su mes y marcada en él', JULIO, deposito(112_000)],
+  ])('el depósito de esa misma venta (%s) paga una sola vez', (_, renglon, directo) => {
+    const caso = { renglones: [renglon], seguimientos: [yaSeHizo(100_000, renglon)], directos: [directo] };
+
+    expect(impuestos(caso)).toEqual([['06', '12000.00']]);
+    expect(falta(caso)).toEqual({});
+  });
+
+  it.each([
+    ['pequeno_contribuyente', '5000.00'],
+    ['primario_pecuario', '1500.00'],
+  ])('y en %s también paga una sola vez', (regimen, monto) => {
+    const caso = { regimen, seguimientos: [yaSeHizo(100_000)], directos: [deposito(100_000)] };
+
+    expect(impuestos(caso)).toEqual([['06', monto]]);
+  });
+
+  it('el depósito de una parte descuenta solo esa parte de lo marcado', () => {
+    const caso = { seguimientos: [yaSeHizo(100_000)], directos: [depositadoDespues(56_000)] };
+
+    expect(impuestos(caso)).toEqual([['06', '12000.00']]);
+  });
+
   it('de un rubro sin IVA no paga IVA, pero sí el 5 % del pequeño contribuyente', () => {
     const exento = { rubros: [{ ...VENTAS, pagaIva: false }], seguimientos: [yaSeHizo(100_000)] };
 
@@ -185,9 +213,7 @@ describe('fila 5: «Ya se hizo»', () => {
   });
 
   it('lo de un mes posterior se hizo al marcarlo: paga por el mes de la marca', () => {
-    const julio = renglonDe('ventas', '2027-07', 100_000);
-
-    expect(impuestos({ renglones: [julio], seguimientos: [yaSeHizo(100_000, julio)] })).toEqual([['06', '12000.00']]);
+    expect(impuestos({ renglones: [JULIO], seguimientos: [yaSeHizo(100_000, JULIO)] })).toEqual([['06', '12000.00']]);
   });
 
   it('con módulo de ventas no paga: paga el documento', () => {

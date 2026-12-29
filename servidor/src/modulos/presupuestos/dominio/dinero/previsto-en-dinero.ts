@@ -50,26 +50,39 @@ function mesDeLoHecho({ mes, registradoEn }: Hecha): string {
   return mes < marcado ? mes : marcado;
 }
 
-/** Con módulo de ventas la venta paga por su documento. Sin él, la marca es su único rastro. No entra como dinero. */
-function ventasMarcadas(hechas: readonly Hecha[], datos: DatosDelDinero): VentaGravada[] {
-  if (datos.conVentas) return [];
+/** Las marcas «Ya se hizo» de rubros de ingreso; primero las que pagan IVA. */
+function ingresosMarcados(hechas: readonly Hecha[], datos: DatosDelDinero) {
   const rubros = new Map(datos.rubros.map((rubro) => [rubro.id, rubro]));
-  return hechas.flatMap((hecha) => {
+  const ingresos = hechas.flatMap((hecha) => {
     const rubro = rubros.get(hecha.rubroId);
-    if (rubro?.mide !== 'ingreso' || !rubro.mueveDinero) return [];
-    const { base, ivaCentavos } = enDinero(hecha, rubro, datos);
+    return rubro?.mide === 'ingreso' && rubro.mueveDinero ? [{ hecha, rubro }] : [];
+  });
+  return ingresos.sort((a, b) => Number(b.rubro.pagaIva) - Number(a.rubro.pagaIva));
+}
+
+/**
+ * Con módulo de ventas la venta paga por su documento. Sin él, la marca es su rastro y no entra como dinero; pero lo
+ * depositado que no consumió nada previsto es esa misma venta (antes o después de marcarla) y ya paga por el depósito.
+ */
+function ventasMarcadas({ hechas, depositadoDeMas }: Repaso, datos: DatosDelDinero): VentaGravada[] {
+  if (datos.conVentas) return [];
+  let porDescontar = depositadoDeMas;
+  return ingresosMarcados(hechas, datos).map(({ hecha, rubro }) => {
+    const depositado = Math.min(hecha.pendiente, porDescontar);
+    porDescontar -= depositado;
+    const { base, ivaCentavos } = enDinero({ ...hecha, pendiente: hecha.pendiente - depositado }, rubro, datos);
     const venta = { mes: mesDeLoHecho(hecha), baseCentavos: base, ivaCentavos, totalCentavos: base + ivaCentavos };
-    return [{ ...venta, exportacionCentavos: 0 }];
+    return { ...venta, exportacionCentavos: 0 };
   });
 }
 
 /** Un gasto atrasado se supone; un cobro atrasado, no: queda sin confirmar y no suma. */
-export function repartirPrevisto({ piezas, hechas }: Repaso, datos: DatosDelDinero): PrevistoRepartido {
+export function repartirPrevisto(repaso: Repaso, datos: DatosDelDinero): PrevistoRepartido {
   const mesActual = `${datos.hoy.slice(0, 7)}-01`;
   const rubros = new Map(datos.rubros.map((rubro) => [rubro.id, rubro]));
-  const marcadas = ventasMarcadas(hechas, datos);
+  const marcadas = ventasMarcadas(repaso, datos);
   const reparto: PrevistoRepartido = { pagos: [], porResponder: [], sinConfirmar: [], ventasMarcadas: marcadas };
-  for (const pieza of piezas) {
+  for (const pieza of repaso.piezas) {
     const rubro = rubros.get(pieza.rubroId);
     if (!rubro?.mueveDinero) continue;
     const previsto = enDinero(pieza, rubro, datos);

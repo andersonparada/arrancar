@@ -67,7 +67,8 @@ function terminarResto(piezas: readonly Pieza[], { rubroId, mes }: Pieza, limite
   for (const pieza of suyas) pieza.terminada = true;
 }
 
-export function consumir(piezas: readonly Pieza[], hecho: HechoQueConsume, reglas: ReglasDeConsumo): void {
+/** Devuelve lo que el hecho no encontró dónde consumir. */
+export function consumir(piezas: readonly Pieza[], hecho: HechoQueConsume, reglas: ReglasDeConsumo): number {
   let queda = hecho.centavos;
   const tocadas: Pieza[] = [];
   for (const pieza of candidatas(piezas, hecho, reglas.rubros)) {
@@ -78,4 +79,5 @@ export function consumir(piezas: readonly Pieza[], hecho: HechoQueConsume, regla
     tocadas.push(pieza);
   }
   for (const pieza of tocadas) terminarResto(piezas, pieza, reglas.restoQueSeIgnora);
+  return queda;
 }

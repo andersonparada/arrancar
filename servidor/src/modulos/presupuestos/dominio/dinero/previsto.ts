@@ -51,6 +51,8 @@ export interface HechoQueConsume {
   adelantado?: boolean;
   /** Ingreso que no es venta (intereses): consume solo el rubro sin IVA que lleve su cuenta. */
   noEsVenta?: boolean;
+  /** Un depósito que es la venta misma: lo que no consuma puede ser lo que ya se marcó «Ya se hizo». */
+  depositoDeVenta?: boolean;
   documentoId?: string | undefined;
   /** El documento que esta nota rebaja. */
   corrigeId?: string | null | undefined;
@@ -92,6 +94,8 @@ export type Hecha = Pieza & { registradoEn: string };
 export interface Repaso {
   piezas: Pieza[];
   hechas: Hecha[];
+  /** De los depósitos de venta, lo que no consumió nada previsto (sin IVA). */
+  depositadoDeMas: number;
 }
 
 /**
@@ -116,11 +120,15 @@ function aplicar({ piezas, hechas }: Repaso, marca: Seguimiento): void {
 
 /** Lo que falta de cada renglón, en las piezas y meses en que ahora se espera, y lo marcado como ya hecho. */
 export function repasarPrevisto(entrada: EntradaDelPrevisto): Repaso {
-  const repaso: Repaso = { piezas: piezasIniciales(entrada), hechas: [] };
+  const repaso: Repaso = { piezas: piezasIniciales(entrada), hechas: [], depositadoDeMas: 0 };
   const reglas = { rubros: entrada.rubros, restoQueSeIgnora: entrada.restoQueSeIgnora };
   for (const suceso of sucesosDe(entrada)) {
-    if ('marca' in suceso) aplicar(repaso, suceso.marca);
-    else consumir(repaso.piezas, suceso.hecho, reglas);
+    if ('marca' in suceso) {
+      aplicar(repaso, suceso.marca);
+      continue;
+    }
+    const sobra = consumir(repaso.piezas, suceso.hecho, reglas);
+    if (suceso.hecho.depositoDeVenta) repaso.depositadoDeMas += sobra;
   }
   return { ...repaso, piezas: repaso.piezas.filter((pieza) => faltaEn(pieza) > 0) };
 }

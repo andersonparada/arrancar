@@ -79,7 +79,7 @@ export function ventasSinDocumento(datos: DatosDelDinero): VentaGravada[] {
 
 /** La venta se compara sin IVA; el ingreso que no es venta solo alcanza el rubro de su cuenta. */
 function delDeposito(cobro: Cobro & HechoQueConsume, datos: DatosDelDinero): HechoQueConsume[] {
-  if (esVenta(cobro, datos)) return [{ ...cobro, centavos: sinIva(cobro.centavos, datos) }];
+  if (esVenta(cobro, datos)) return [{ ...cobro, centavos: sinIva(cobro.centavos, datos), depositoDeVenta: true }];
   const cuentaId = cuentaDeIngresoDe(cobro, datos);
   return cuentaId ? [{ ...cobro, cuentaId, noEsVenta: true }] : [];
 }
