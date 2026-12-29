@@ -843,13 +843,17 @@ capturas sin confirmar; con alguna, declarar pide `motivo` y lo guarda. Sin form
 - Un solo permiso para ver y confirmar: un `.ver` no puede depender de un módulo.
 - En un combo se toman sus componentes, que son los que llevan clase fiscal y concepto.
 - IVA exigible de un servicio: solo el de lo pagado **en la venta**; sin pago, «todavía no exigible».
+- «Clientes por facturar» de la cuadratura sale de una función de toda la empresa (`por_facturar_al`, migración 0057) y
+  no resta el anticipo del pedido, igual que la partida pendiente: el anticipo sigue en Anticipos de clientes.
+- Confirmar el ajuste toma primero las ventas del mes (`for update`, en orden de id), el mismo candado que anular.
 
 **Pendientes**
 
 - C3 y C4 deben publicar: `venta_registrada` y `venta_entregada` con `pendienteDeCertificar` y el `movimientoId` de los
   pagos con nota; `venta_certificada`; `venta_anulada` con la marca; `cobro_registrado.fechaContable` (y el saldo a favor
   aplicado con la fecha de la factura); y `documento_registrado.cobradoEnLaVenta` en el CF sin ficha (lo valida el
-  contador).
+  contador). **C4 debe tomar el candado de la venta (`for update`) antes de certificarla**, para no cruzarse con el
+  ajuste de fin de mes.
 - C8: pantalla del ajuste y **campo de motivo al declarar** (hoy solo por la API).
 - Los cobros posteriores a la venta no cuentan para la exigibilidad del IVA de un servicio.
 - Cuentas sugeridas de los cuatro roles (contador).

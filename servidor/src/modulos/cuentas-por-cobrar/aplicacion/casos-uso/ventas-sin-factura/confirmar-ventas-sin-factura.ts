@@ -20,6 +20,8 @@ export class ConfirmarVentasSinFactura extends CasoDeUsoConFuncion<{ mes: string
     const { reloj, ajustes, publicadorDeEventos } = this.dependencias;
     const { fin } = rangoDelMes(mes);
     if (fin >= (await reloj.hoy(operador))) throw new MesSinTerminar();
+    // Primero el candado y en otra consulta: las líneas se leen ya con lo que haya dejado quien lo tenía.
+    await ajustes.bloquearVentas(rangoDelMes(mes));
     const porAjustar = (await ventasDelMes(this.dependencias, operador, mes)).filter((venta) => !venta.ajustada);
     for (const venta of porAjustar) await ajustes.marcarAjustada(operador.empresaId, venta.ventaId, fin);
     await publicadorDeEventos.publicar(porAjustar.map((venta) => evento(operador, venta, fin)));

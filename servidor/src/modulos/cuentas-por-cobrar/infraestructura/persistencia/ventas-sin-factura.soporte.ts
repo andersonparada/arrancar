@@ -8,11 +8,12 @@ import {
   comoPropietario,
   contextoDe,
   crearLocalidad,
+  HOY,
   insertarVenta,
   ventaDeControl,
   type Escenario,
 } from './escenario.soporte.js';
-import type { ventas } from './ventas.tablas.js';
+import { ventas } from './ventas.tablas.js';
 
 export async function sembrarFormaConCertificador(e: Escenario): Promise<string> {
   await comoPropietario('insert into facturacion_fel.datos_del_emisor (empresa_id) values ($1)', [e.empresaId]);
@@ -56,13 +57,39 @@ export async function sembrarVentaPendiente(e: Escenario, { formaId, pagado, cam
   await sembrarLinea(e, venta!.id, venta!.total);
   if (pagado !== '0') {
     await enTransaccionSegura(contextoDe(e, e.usuarioA), (tx) =>
-      tx.insert(pagosDeVenta).values({
-        ...{ empresaId: e.empresaId, ventaId: venta!.id, cajaId: e.cajaId, turnoId: e.turnoId },
-        ...{ claseDeCaja: 'con_turno' as const, medioId: e.medioId, monto: pagado, recibido: pagado, vuelto: '0' },
-      }),
+      tx.insert(pagosDeVenta).values(pago(e, venta!.id, pagado)),
     );
   }
   return venta!.id;
+}
+
+const pago = (e: Escenario, ventaId: string, monto: string) => ({
+  ...{ empresaId: e.empresaId, ventaId, cajaId: e.cajaId, turnoId: e.turnoId },
+  ...{ claseDeCaja: 'con_turno' as const, medioId: e.medioId, monto, recibido: monto, vuelto: '0' },
+});
+
+/**
+ * Un pedido con anticipo ya entregado, como lo deja Ventas: la venta y su anticipo en una transacción y, después, en
+ * otra, lo cobrado al entregar.
+ */
+export async function sembrarPedidoEntregado(
+  e: Escenario,
+  { formaId, total, anticipo, alEntregar }: { formaId: string; total: string; anticipo: string; alEntregar: string },
+): Promise<void> {
+  numero += 1;
+  const valores = ventaDeControl(e, {
+    ...{ clase: 'formal', formaId, numeracionId: null, numeroImpreso: null, numero },
+    ...{ estadoFiscal: 'por_certificar', clienteId: e.clienteId, nombreDelCliente: 'La finca vecina' },
+    ...{ condicion: 'mixto', total, subtotal: total, vendidaEn: new Date(`${HOY}T09:00:00Z`) },
+  });
+  const ventaId = await enTransaccionSegura(contextoDe(e, e.usuarioA), async (tx) => {
+    const [venta] = await tx.insert(ventas).values(valores).returning({ id: ventas.id });
+    await tx.insert(pagosDeVenta).values(pago(e, venta!.id, anticipo));
+    return venta!.id;
+  });
+  await enTransaccionSegura(contextoDe(e, e.usuarioA), (tx) =>
+    tx.insert(pagosDeVenta).values(pago(e, ventaId, alEntregar)),
+  );
 }
 
 /** Una línea gravada por el total de la venta, de un producto propio. */

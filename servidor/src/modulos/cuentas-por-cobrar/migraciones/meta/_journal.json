@@ -400,6 +400,13 @@
       "when": 1798525853705,
       "tag": "0056_fel_c7_lineas_sin_factura",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1798528748151,
+      "tag": "0057_fel_c7_por_facturar",
+      "breakpoints": true
     }
   ]
 }

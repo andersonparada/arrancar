@@ -1,10 +1,11 @@
-import { and, between, count, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, between, count, eq, isNull, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { AjustesSinFactura } from '../../aplicacion/puertos/puertos-de-ventas-sin-factura.js';
 import type { LineaSinFactura } from '../../dominio/ventas-sin-factura.js';
 import { ajustesSinFactura } from './ajustes-sin-factura.tablas.js';
 import { certificacionesFel } from './certificaciones-fel.tablas.js';
 import { formasDeVenta } from './formas-de-venta.tablas.js';
+import { ventas } from './ventas.tablas.js';
 
 export class AjustesSinFacturaDrizzle implements AjustesSinFactura {
   async certificaDesdeLaVenta(): Promise<boolean> {
@@ -36,6 +37,15 @@ export class AjustesSinFacturaDrizzle implements AjustesSinFactura {
         ),
       );
     return fila!.cuantas;
+  }
+
+  async bloquearVentas({ inicio, fin }: { inicio: string; fin: string }): Promise<void> {
+    await transaccionEnCurso()
+      .select({ id: ventas.id })
+      .from(ventas)
+      .where(between(ventas.fechaDeEntrega, inicio, fin))
+      .orderBy(asc(ventas.id))
+      .for('update');
   }
 
   async marcarAjustada(empresaId: string, ventaId: string, fecha: string): Promise<void> {

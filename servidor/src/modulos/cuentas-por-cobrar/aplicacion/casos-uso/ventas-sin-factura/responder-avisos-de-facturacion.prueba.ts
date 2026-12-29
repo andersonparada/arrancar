@@ -27,6 +27,7 @@ const responder = ({ activos = true, certifica = true, lineas = [], sinConfirmar
       certificaDesdeLaVenta: async () => certifica,
       lineasSinFactura: async () => lineas,
       sinConfirmar: async () => sinConfirmar,
+      bloquearVentas: async () => {},
       marcarAjustada: async () => {},
     },
   }).ejecutar(operador, { periodo: '2026-05-01' });

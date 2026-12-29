@@ -23,5 +23,11 @@ export interface AjustesSinFactura {
   lineasSinFactura(rango: { inicio: string; fin: string }): Promise<LineaSinFactura[]>;
   /** Facturas capturadas a mano en el rango que nadie ha confirmado. */
   sinConfirmar(rango: { inicio: string; fin: string }): Promise<number>;
+  /**
+   * Toma hasta el final de la transacción las ventas entregadas en el rango, para que ninguna se anule ni se certifique
+   * entre leer si ya se cerró y avisar su ajuste. Quien anula ya toma este candado; quien certifique (FEL-C4) debe
+   * tomarlo antes de certificar.
+   */
+  bloquearVentas(rango: { inicio: string; fin: string }): Promise<void>;
   marcarAjustada(empresaId: string, ventaId: string, fecha: string): Promise<void>;
 }
