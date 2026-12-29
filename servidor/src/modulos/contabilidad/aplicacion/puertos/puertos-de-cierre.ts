@@ -1,4 +1,5 @@
 import type { Conciliatoria, CorteDeConciliatorias } from '../../dominio/cierre/conciliatorias.js';
+import type { ResultadosDeLaApertura } from '../../dominio/cierre/resultados-de-la-apertura.js';
 import type { CorregidoDespues } from '../../dominio/cierre/lo-corregido-despues.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { AvisoDeCierreDeModulo, RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
@@ -134,6 +135,8 @@ export interface ConsultasDelCierre {
   manualesEnCuentasDeControl(clave: ClaveDePeriodo): Promise<number>;
   /** Las líneas contabilizadas del mes sin tercero en cuentas que lo piden, por cuenta (CT-TER-B). */
   lineasSinTercero(clave: ClaveDePeriodo): Promise<LineasSinTerceroDeCuenta[]>;
+  /** Lo que traen de ventas, gastos y resultado las partidas de apertura. */
+  resultadosDeLaApertura(): Promise<ResultadosDeLaApertura>;
   /** Las correcciones de lo recogido por la apertura con fecha posterior al corte (CT-ORI-h). */
   corregidoDespuesDe(corte: string): Promise<CorregidoDespues[]>;
   /** Lo que a la fecha de corte explica la diferencia entre auxiliares y Mayor (partidas conciliatorias, §3.3). */

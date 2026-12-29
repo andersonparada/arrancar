@@ -6,6 +6,7 @@ import {
   type AperturaDeModulo,
   type CuentaDelDesglose,
 } from '../../../dominio/apertura.js';
+import { avisoDeResultados } from '../../../dominio/cierre/resultados-de-la-apertura.js';
 import type { AperturaDeModuloDto, VistaPreviaDeAperturasDto } from '../../dto/apertura.dto.js';
 import { descripcionDeLaResuelta, REVISE_LO_RESUELTO } from '../../anulaciones-resueltas.js';
 import { ArmadorDeLineasDeApertura } from './armador-de-lineas-de-apertura.js';
@@ -57,6 +58,16 @@ function perdidasADto(perdidas: readonly PerdidaDeModulo[]): AperturaDeModuloDto
   return [...porModulo.values()];
 }
 
+function puenteADto(cuadre: ReturnType<typeof cuadreDeLaPuente>): VistaPreviaDeAperturasDto['puente'] {
+  return {
+    deLosModulos: deCentavos(cuadre.deLosModulosCentavos),
+    efectivoContado: deCentavos(cuadre.efectivoContadoCentavos),
+    delContador: deCentavos(cuadre.delContadorCentavos),
+    diferencia: deCentavos(cuadre.diferenciaCentavos),
+    hayPartidaDelContador: cuadre.hayPartidaDelContador,
+  };
+}
+
 /**
  * Lo que armarían las aperturas de los módulos si la contabilidad empezara en esa fecha (`inicio.ver`): no escribe nada.
  * Es la vista previa del inicio en una fecha posterior (caso b) antes de confirmar.
@@ -76,18 +87,18 @@ export class VistaPreviaDeAperturas {
       return {
         fechaDeInicio,
         fechaDeCorte: diaAnterior(fechaDeInicio),
+        avisoDeResultados: await this.deLosResultados(fechaDeInicio),
         modulos: [...aperturas.map(aDto), ...(await this.perdidas(operador))],
-        puente: {
-          deLosModulos: deCentavos(cuadre.deLosModulosCentavos),
-          efectivoContado: deCentavos(cuadre.efectivoContadoCentavos),
-          delContador: deCentavos(cuadre.delContadorCentavos),
-          diferencia: deCentavos(cuadre.diferenciaCentavos),
-          hayPartidaDelContador: cuadre.hayPartidaDelContador,
-        },
+        puente: puenteADto(cuadre),
         sinEnlace: await armador.sinEnlace(aperturas.flatMap(({ lineas }) => lineas)),
         resueltasAMano: await this.resueltas(),
       };
     });
+  }
+
+  private async deLosResultados(fechaDeInicio: string): Promise<string | null> {
+    const resultados = await this.dependencias.apertura.resultadosDeLaApertura();
+    return avisoDeResultados(fechaDeInicio, resultados)?.mensaje ?? null;
   }
 
   private async resueltas(): Promise<VistaPreviaDeAperturasDto['resueltasAMano']> {

@@ -53,6 +53,7 @@ describe('iniciar en una fecha posterior', () => {
       puente: { deLosModulos: '750.00', delContador: '0.00', diferencia: '-750.00', hayPartidaDelContador: false },
       sinEnlace: [],
     });
+    expect(vista.cuerpo.avisoDeResultados).toContain('no trae ventas ni gastos de enero a junio');
     expect(vista.cuerpo.modulos.map((m: { modulo: string; saldoNeto: string }) => [m.modulo, m.saldoNeto])).toEqual([
       ['bancos', '1500.00'],
       ['cuentas-por-pagar', '-750.00'],

@@ -34,6 +34,8 @@ export interface VistaPreviaDeAperturasDto {
   fechaDeInicio: string;
   /** El día anterior: la fecha a la que se piden los saldos. */
   fechaDeCorte: string;
+  /** Lo que conviene revisar de las ventas y gastos de la apertura; `null` si no hay nada que avisar. */
+  avisoDeResultados: string | null;
   modulos: AperturaDeModuloDto[];
   puente: {
     deLosModulos: string;

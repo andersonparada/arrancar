@@ -1,3 +1,4 @@
+import type { ResultadosDeLaApertura } from '../../dominio/cierre/resultados-de-la-apertura.js';
 import type { DatosDeDocumentoRegistrado } from '../../../core/contratos/libro-de-compras.contratos.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { PropositoDeSaldos, SaldosDeAuxiliares } from '../../../core/contratos/contabilidad.contratos.js';
@@ -52,6 +53,8 @@ export interface ConsultasDeApertura {
    * mueven de la puente. Sin `cuentaDeLaPuenteId` (aún sin enlazar) el saldo es cero.
    */
   partidaDelContador(cuentaDeLaPuenteId: string | null): Promise<PartidaDelContador>;
+  /** Lo que traen de ventas, gastos y resultado las partidas de apertura. */
+  resultadosDeLaApertura(): Promise<ResultadosDeLaApertura>;
   /** Lo que el efectivo contado al iniciar sacó de la puente, en centavos; cero si no se contó. */
   efectivoContadoAlIniciar(): Promise<number>;
   /** Las líneas de esas mismas partidas, en el orden en que se escribieron. */

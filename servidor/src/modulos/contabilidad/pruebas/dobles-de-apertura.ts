@@ -60,6 +60,12 @@ export class AperturasEnMemoria implements ConsultasDeApertura {
     };
   }
 
+  resultados = { hayVentasOGastos: false, hayResultadoDelEjercicio: false };
+
+  async resultadosDeLaApertura() {
+    return this.resultados;
+  }
+
   async efectivoContadoAlIniciar(): Promise<number> {
     return this.efectivoContado;
   }

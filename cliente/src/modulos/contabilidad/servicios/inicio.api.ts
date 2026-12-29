@@ -52,6 +52,8 @@ export interface AperturaDeModulo {
 export interface VistaPreviaDeAperturas {
   fechaDeInicio: string;
   fechaDeCorte: string;
+  /** Lo que conviene revisar de las ventas y gastos de la apertura. */
+  avisoDeResultados: string | null;
   modulos: AperturaDeModulo[];
   puente: {
     deLosModulos: string;
