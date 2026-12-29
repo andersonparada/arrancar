@@ -135,6 +135,7 @@ describe('encendido', () => {
     expect((await calculo()).pendiente).toBe('0.00');
     const rastros = await comoPropietario<{ accion: string }>(
       "select accion from core.auditoria where recurso = 'cuentas-por-cobrar.intereses-liquidados' order by accion",
+      [],
     );
     expect(rastros.map((r) => r.accion)).toEqual(['ajustar', 'confirmar']);
   });
