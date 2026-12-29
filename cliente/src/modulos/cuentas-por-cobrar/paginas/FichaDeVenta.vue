@@ -20,7 +20,7 @@ import FichaDeFactura from '../componentes/venta-con-factura/FichaDeFactura.vue'
 import AccionesDeLaFactura from '../componentes/venta-con-factura/AccionesDeLaFactura.vue';
 import { usarFichaDeVenta } from '../composables/usar-ficha-de-venta';
 import { rutaDeCobrarAhora } from '../composables/venta-con-factura/cobrar-ahora';
-import { numeroDeFactura } from '../composables/venta-con-factura/detalles-de-factura';
+import { tituloDeVenta } from '../composables/ventas/titulo-de-venta';
 import { VENTANAS_CUENTAS_POR_COBRAR as textos } from '../textos';
 
 const props = defineProps<{ ventaId: string }>();
@@ -41,12 +41,7 @@ const volver = computed(() => {
   return { texto: `Volver a ${destino.titulo}`, ruta: { name } };
 });
 const cobrar = computed(() => (ruta.query.cobrar === '1' && venta.value ? rutaDeCobrarAhora(venta.value) : null));
-const titulo = computed(() => {
-  const factura = venta.value?.factura;
-  if (factura) return `Factura ${factura.tipoDte} ${numeroDeFactura(factura)}`;
-  if (venta.value?.facturaElectronica) return `Venta No. ${venta.value.numero}`;
-  return `${forma.value.tituloDelComprobante} No. ${venta.value?.numeroImpreso ?? venta.value?.numero}`;
-});
+const titulo = computed(() => (venta.value ? tituloDeVenta(venta.value, forma.value.tituloDelComprobante) : ''));
 </script>
 
 <template>
