@@ -81,6 +81,7 @@ const DE_LA_APLICACION_DEL_RESTO: readonly string[] = [
   'inventarios.cantidades_apartadas(uuid[])',
   'inventarios.destinos_de_movimientos(uuid[])',
   'inventarios.entradas_del_articulo(uuid)',
+  'inventarios.entradas_por_facturar_pendientes(uuid)',
   'inventarios.nombres_de_bodegas(uuid[])',
   'inventarios.recepcion_de_traslado(uuid)',
   'inventarios.reubicar_saldos_iniciales(date)',

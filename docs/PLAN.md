@@ -9245,3 +9245,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   preguntan si se había preparado y qué se perdió, «Por descargar» lista los ingredientes y la ficha de la receta muestra
   «Preparados y vendidos». Con Producción apagada no se nombra. Falta su revisión. Detalle en
   `docs/modulos/planes-2026-12-28/PRODUCCION.md`, §24.
+- **2026-12-29 · MLL-B1 y MLL-B2 (Me llegó: mercadería antes de la factura, rama `presupuestos`).** Diseño y servidor:
+  se anota lo que llegó con el costo estimado según el régimen (sin precio queda sin moverse hasta que alguien que vea
+  costos lo complete), foto del vale, devolución al costo de la entrada y anulación. Sin partidas hasta B4 y sin
+  pantallas hasta B5. Detalle en `docs/modulos/planes-2026-12-28/ME-LLEGO.md`.
+

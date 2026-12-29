@@ -30,6 +30,7 @@ import type {
 import { ALCANCE_DE_BODEGAS } from './alcance-de-bodegas.js';
 import { ajustes } from './ajustes.tablas.js';
 import { bodegas } from './bodegas.tablas.js';
+import { columnasPorFacturar, restriccionesPorFacturar } from './documentos-por-facturar.reglas.js';
 import {
   reglasDeCausaYSoporte,
   reglasDeDocumento,
@@ -75,6 +76,7 @@ const columnas = {
   /** Solo en las clases que ordena otro módulo (venta): quién y con qué documento; sin llave (puede estar apagado). */
   moduloDeOrigen: text(),
   documentoDeOrigenId: uuid(),
+  ...columnasPorFacturar,
   observaciones: text(),
   estado: text().$type<EstadoDeDocumento>().notNull().default('vigente'),
   anuladoEn: timestamp({ withTimezone: true }),
@@ -188,6 +190,7 @@ export const documentos = esquemaInventarios.table('documentos', columnas, (t) =
   ...reglasDeOrigen(t),
   ...reglasDeTraslado(t),
   ...reglasDeDevolucionDeObra(t),
+  ...restriccionesPorFacturar(t),
   politicaPorEmpresa(),
   politicaPorAlcanceOpcionalOEn(ALCANCE_DE_BODEGAS, 'bodega_id', 'bodega_de_destino_id'),
 ]);

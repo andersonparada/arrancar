@@ -144,7 +144,7 @@ Rutas bajo `/inventarios/entradas-por-facturar`.
 | Me llegó | `POST /` | `.crear` |
 | Completar el precio | `PUT /:id/precio` | `.crear` y `inventarios.costos.ver` |
 | Devolver antes de la factura | `POST /:id/devoluciones` | `.devolver` |
-| Subir o reemplazar la foto; verla | `PUT /:id/foto`, `GET /:id/foto` | `.crear`; `.ver` con costos, o quien la subió |
+| Subir o reemplazar la foto; verla | `POST /:id/foto` (el motivo del reemplazo va en `?motivo=`), `GET /:id/foto` | `.crear`; `.ver` con costos, o quien la subió |
 | Anular | `POST /:id/anular`, `POST /inventarios/devoluciones-por-facturar/:id/anular` | `inventarios.recepciones.anular` |
 
 | Caso | Mensaje |
@@ -288,7 +288,21 @@ Las pantallas de campo pasan por `agronomo-guatemala`. Con Libro de compras apag
 |---|---|---|
 | B0 | Orden de candados en `bloquear` y en FAC-LLEGA, con prueba de dos conexiones | Pendiente (antes de B3) |
 | B1 (`MLL-B1`) | Este diseño | **Hecho** |
-| B2 (`MLL-B2`) | Servidor: tablas, permisos, estimación, anotar, completar precio, foto, devolver y anular | Pendiente |
+| B2 (`MLL-B2`) | Servidor: tablas, permisos, estimación, anotar, completar precio, foto, devolver y anular | **Hecho** |
 | B3 | Servidor: lecturas de §7, ligar, desligar, capacidad de línea, ajuste y baja | Pendiente |
 | B4 | Contabilidad: rol, reglas, cuadre y cierre | Pendiente |
 | B5 | Pantallas y reportes | Pendiente |
+
+### 13.1 Lo decidido al programar B2 (29-12-2026)
+
+- Migraciones `inventarios` 0044 (esquema) y 0045 (permisos y función de pendientes).
+- La foto se sube con `POST`, como las demás subidas; la subida no admite campos, así que el motivo va en la dirección.
+- La clave de idempotencia toma un candado antes de buscar: dos toques a la vez dejan una sola entrada.
+- Un precio propuesto que daría costo cero cuenta como «sin precio».
+- Cada tramo devuelto quita de la deuda la parte proporcional del costo de la entrada y el último toma los centavos; se
+  guarda en `movimientos.monto_de_nota`.
+- Las clases nuevas tienen nombre en el kardex, pero no se ofrecen en el filtro de movimientos hasta que haya pantallas.
+
+**Pendiente.** B2 no tiene partidas: con Contabilidad no se usa hasta B4. La migración de permisos no tiene prueba
+propia. La devolución no guarda foto. Las pantallas son de B5.
+

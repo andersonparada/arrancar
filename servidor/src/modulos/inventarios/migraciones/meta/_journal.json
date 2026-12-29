@@ -309,6 +309,20 @@
       "when": 1798523174395,
       "tag": "0043_pro0_lleva_existencia",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798538682127,
+      "tag": "0044_me_llego",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1798538693629,
+      "tag": "0045_me_llego_permisos",
+      "breakpoints": true
     }
   ]
 }

@@ -94,13 +94,15 @@ describe('configuración de inventarios (§10.4)', () => {
     const registro = new RegistroModulos([
       moduloInventarios,
       { clave: 'libro-de-compras', nombre: 'L', descripcion: '', permisos: [] },
+      // «Me llegó» lleva llave hacia el proveedor: usa sus tablas.
+      { clave: 'terceros', nombre: 'T', descripcion: '', permisos: [] },
       // Los que piden sus permisos y variables: el registro exige que existan.
       { clave: 'activos-fijos', nombre: 'A', descripcion: '', permisos: [] },
       { clave: 'contabilidad', nombre: 'C', descripcion: '', permisos: [] },
     ]);
 
     expect(moduloInventarios.dependeDe).toEqual([]);
-    expect(moduloInventarios.usaTablasDe).toEqual(['libro-de-compras']);
+    expect(moduloInventarios.usaTablasDe).toEqual(['libro-de-compras', 'terceros']);
     const conTodos = ['inventarios', 'libro-de-compras', 'activos-fijos', 'contabilidad'];
     expect(registro.configuracionesDe(conTodos)).toHaveLength(14);
     // Cinco solo sirven con otro módulo y sin él no se ofrecen.

@@ -19,6 +19,10 @@ export const RESTRICCIONES_DE_INVENTARIOS: Readonly<Record<string, RestriccionDe
   'inventarios.conversiones': null,
   'inventarios.descartes_de_lineas': null,
   'inventarios.deterioros': null,
+  // «Me llegó»: la estimación, lo anotado sin precio y las fotos reemplazadas solo se agregan.
+  'inventarios.entradas_por_facturar': { sin: ['update', 'delete'] },
+  'inventarios.fotos_reemplazadas_de_vales': { sin: ['update', 'delete'] },
+  'inventarios.renglones_sin_precio': { sin: ['update', 'delete'] },
   'inventarios.documentos': null,
   'inventarios.existencias': null,
   'inventarios.existencias_al_cierre': null,
