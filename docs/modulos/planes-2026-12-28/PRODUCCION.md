@@ -496,6 +496,7 @@ Suma 50.00. Al poner al día el segundo lote, la variación queda en 0.00.
 | **PRO-6b** (hecho, falta revisarlo; §28) | Reportes: estado de costo de producción y tope del mes | backend y frontend | 6a | I y J |
 | **PRO-6R** (hecho; §29) | El estado de costo cuadra con la contabilidad cuando hay traslados | backend | 6b | Traslado y segundo lote más caro el mismo día; traslado en tránsito al corte |
 | **PRO-QA** | Recorrido a 390 px con cada módulo apagado | pruebas-qa | Todo | A a J; cambiar la forma; faltante con otro ingrediente; hacer lotes sin ver costos |
+| **PRO-QA-R** (hecho; §30) | Corregir lo que halló el recorrido | frontend y backend | QA | Producto al momento; ficha del lote puesta al día; traslado con cambio de costo posterior |
 | **PRO-1d** | Importar recetas | backend y frontend | QA | Todo o nada; círculo entre filas |
 | **PRO-7** | Lotes planeados, receta al vender dentro de otra, uso contra conteo, preparar sin vender | por diseñar | Un cliente que lo pida | — |
 
@@ -906,3 +907,26 @@ salía en «otras salidas».
 - Un flete o rebaja sobre ingredientes de lo hecho al vender que no quede asignado a ninguna salida no entra en el
   reporte, aunque Contabilidad lo lleve a costo de ventas.
 - Siguen pendientes los del §28.
+
+## 30. PRO-QA-R: cómo quedó (lo que halló el recorrido, 2026-12-29)
+
+El informe es `PRO-QA-INFORME.md`; lo que no se corrigió está en `PRO-QA.md`.
+
+**Decisiones.**
+- Lo que tiene una receta «al momento de venderlo», activa y en uso, solo se guarda como producto «Se hace aquí (con
+  receta)» que se hace al momento, y no se vincula como artículo de bodega. Al publicar la receta, el producto que ya
+  existía cambia solo (si quien publica puede editar productos; si no, se le avisa). Uno ya guardado mal se corrige
+  aunque tenga ventas. La pregunta a Producción es `produccion.articulos_al_vender`; apagado, no responde nada.
+- La ficha del lote muestra lo que costó al guardar, lo puesto al día, lo que cuesta ahora, y avisa lo pendiente.
+- En el estado de costo, la entrada de un traslado vale lo que vale su salida, y a quien no ve todas las bodegas los
+  traslados se le dicen en su propio renglón.
+- Sin Contabilidad los sueldos y el gas no se piden en la receta y se explica por qué
+  (`produccion.costos.incluir_mano_de_obra` llega ahora en la sesión).
+- El Mostrador resta lo apartado como pérdida por aprobar y lo dice.
+- Los avisos hablan de que cambió el costo (compra anotada después, flete o rebaja), no el precio.
+- Un artículo inactivo no se ofrece como sabor ni como otro ingrediente; lo quitado con «sin…» no impide vender.
+- En «Venta con factura», si cambia la cantidad de un renglón con «sin…», se vuelve a preguntar.
+- Sin migraciones ni permisos nuevos.
+
+**Pendiente.** Ver en el navegador, a 390 px y en modo oscuro, lo corregido; y la revisión estricta de este paso.
+

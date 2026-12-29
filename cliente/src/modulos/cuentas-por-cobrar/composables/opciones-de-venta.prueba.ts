@@ -114,6 +114,15 @@ describe('lo que se elige al vender', () => {
     expect(sumarCantidad(lineas, 'split', -1)[0]!.preparados).toHaveLength(1);
   });
 
+  it('«sin…» elegido para 2 no sirve si la cantidad sube a 3', () => {
+    const sinCereza = (unidades: number) =>
+      preparadoDe([pasosDe(catalogo, 'split', unidades)[1]!], { [cereza.clave]: alternarSin(respuestaVacia()) });
+    const soloCereza = (unidades: number) => [pasosDe(catalogo, 'split', unidades)[1]!];
+
+    expect(faltaEnElRenglon(soloCereza(2), [sinCereza(2)])).toBe(false);
+    expect(faltaEnElRenglon(soloCereza(3), [sinCereza(2)])).toBe(true);
+  });
+
   it('en la factura dice si lo elegido no alcanza para la cantidad escrita', () => {
     expect(faltaEnElRenglon(pasos, [tresBolas()])).toBe(false);
     expect(faltaEnElRenglon(pasosDe(catalogo, 'split', 2), [tresBolas()])).toBe(true);

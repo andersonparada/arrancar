@@ -10,7 +10,7 @@ import { armarHechosDeLotes } from './soporte/escenario-de-hechos-de-lotes.js';
 import { crearBodega } from './soporte/escenario-de-kardex.js';
 import { FECHA, anotar, lote, usuarioConBodegas } from './soporte/escenario-de-lotes.js';
 import { prepararMermelada, type Mermelada } from './soporte/escenario-de-mermelada.js';
-import { fijarTransito, recibir, trasladar } from './soporte/escenario-de-traslados.js';
+import { anularTraslado, fijarTransito, recibir, trasladar } from './soporte/escenario-de-traslados.js';
 import { operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
 
 const PERIODO = `desde=2026-01-01&hasta=${FECHA}`;
@@ -142,5 +142,22 @@ describe('el estado de costo con traslados', () => {
     expect(delDestino[AL_TERMINAR]).toBe('700.00');
     expect(delDestino[TRASLADOS]).toBe('-700.00');
     expect(delDestino[OTRAS[0]!]).toBeUndefined();
+  });
+
+  it('un traslado anulado no deja nada en el estado de costo', async () => {
+    const bodega = await crearBodega(propietario());
+    const antes = await estadoDeCosto();
+    const m = await prepararMermelada(h.e);
+    const { documentoId } = await loteConLaMitadEnviada(m, bodega);
+
+    const anulado = await anularTraslado(propietario(), documentoId);
+
+    expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBeLessThan(300);
+    const despues = await estadoDeCosto();
+    expect(despues[AL_TERMINAR]).toBe(await valorEnElKardex());
+    expect(Number(despues[AL_TERMINAR])).toBeCloseTo(Number(antes[AL_TERMINAR]) + 1300, 2);
+    const delDestino = await estadoDeCosto(await quienSoloVe('Rosa', bodega));
+    expect(delDestino[AL_TERMINAR]).toBe('0.00');
+    expect(delDestino[TRASLADOS]).toBeUndefined();
   });
 });

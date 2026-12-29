@@ -106,13 +106,13 @@ interface Contexto {
   esPedido: boolean;
 }
 
-/** «(2 u apartadas como pérdida por aprobar)»: por qué hay menos de lo que se ve en la bodega. */
+/** «(apartado como pérdida por aprobar: 2 u)»: por qué hay menos de lo que se ve en la bodega. */
 function porLoApartado({ requisitos, existencias }: Contexto): string {
   const partes = requisitos.flatMap(({ articuloId }) => {
     const { apartado, unidad } = articuloDe(existencias, articuloId) ?? {};
     return Number(apartado ?? 0) > 0 ? [formatearCantidadDeInventario(Number(apartado), unidad)] : [];
   });
-  return partes.length === 0 ? '' : ` (${partes.join(' y ')} apartadas como pérdida por aprobar)`;
+  return partes.length === 0 ? '' : ` (apartado como pérdida por aprobar: ${partes.join(' y ')})`;
 }
 
 /** «12 lb disponibles», o para un combo cuántos combos alcanzan. */

@@ -36,3 +36,20 @@ export async function exigirDescargaDeLaReceta(
   }
   return hecho;
 }
+
+/**
+ * Lo que se hace al momento no se vincula como artículo de bodega.
+ * @throws ProductoInvalido que dice qué hacer.
+ */
+export async function exigirQueNoSeHagaAlMomento(
+  recetas: RecetasAlMomento,
+  operador: Operador,
+  articuloId: string,
+): Promise<void> {
+  if ((await recetas.articulos(operador)).includes(articuloId)) {
+    throw new ProductoInvalido(
+      'Ese artículo tiene una receta que se hace al momento de venderlo: registre un producto del tipo ' +
+        '«Se hace aquí (con receta)».',
+    );
+  }
+}

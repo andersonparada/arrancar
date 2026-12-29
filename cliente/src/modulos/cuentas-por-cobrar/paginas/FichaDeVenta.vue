@@ -33,7 +33,9 @@ const volver = computed(() => {
   if (ruta.query.de === 'ventas') {
     return { texto: `Volver a ${textos.ventas.titulo}`, ruta: { name: 'cuentas-por-cobrar.ventas' } };
   }
-  const conFactura = !!venta.value?.factura && sesion.puede('cuentas-por-cobrar.dte.transcribir');
+  // La certificada en el Mostrador también lleva factura, pero no vino de «Venta con factura».
+  const transcrita = !!venta.value?.factura && !venta.value.facturaElectronica;
+  const conFactura = transcrita && sesion.puede('cuentas-por-cobrar.dte.transcribir');
   const destino = conFactura ? textos.ventaConFactura : textos.mostrador;
   const name = conFactura ? 'cuentas-por-cobrar.venta-con-factura' : 'cuentas-por-cobrar.mostrador';
   return { texto: `Volver a ${destino.titulo}`, ruta: { name } };

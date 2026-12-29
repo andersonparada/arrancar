@@ -65,7 +65,8 @@ describe('guardar un lote', () => {
 
     expect(orden.costos).toMatchObject({ costoTotal: '1340.00', costoEsperado: '1300.00', costoPorUnidad: '13.67' });
     expect(orden).toMatchObject({ estado: 'terminada', venceEl: '2027-06-26', perdidas: [] });
-    expect(orden.loteCodigo).toBe(`L-${orden.anio}-${orden.numero}`);
+    // El correlativo de lotes no reinicia por año: no se escribe un año 0.
+    expect(orden.loteCodigo).toBe(`L-${orden.numero}`);
     expect(await saldoDe(m.producto)).toMatchObject({ cantidad: '98.0000' });
     expect(await saldoDe(m.fresa)).toMatchObject({ cantidad: '120.0000' });
   });

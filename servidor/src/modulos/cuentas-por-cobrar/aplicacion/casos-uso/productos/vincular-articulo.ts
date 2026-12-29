@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { RequiereInventarios } from '../../../dominio/errores-de-descarga.js';
 import { ProductoInvalido } from '../../../dominio/reglas-de-producto.js';
+import { exigirQueNoSeHagaAlMomento } from '../../apoyo/productos/al-momento.js';
 import {
   cambiarLoQueDescarga,
   type DependenciasDeCambioDeExistencia,
@@ -33,6 +34,7 @@ export class VincularArticulo extends CasoDeUsoConFuncion<VinculoDeArticulo, Pro
     if (!(await referencias.articulo(articuloId))) {
       throw new ProductoInvalido('El artículo elegido no existe en Inventarios.');
     }
+    await exigirQueNoSeHagaAlMomento(this.dependencias.recetasAlMomento, operador, articuloId);
     return cambiarLoQueDescarga(this.dependencias, producto, (p) => p.vincularArticulo(articuloId));
   }
 }

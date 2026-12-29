@@ -104,7 +104,7 @@ describe('lo que la ficha dice del uso', () => {
 
   it('suma los lotes del artículo y dice cuánto se apartó de lo normal', () => {
     const [uso] = usosDe([consumo]);
-    expect(diferenciaDe(uso!)).toBe('Usó 5.00 Libra más de lo normal');
+    expect(diferenciaDe(uso!)).toBe('Usó 5.00 Libra más de lo normal, contando lo perdido');
     expect(diferenciaDe(usosDe([{ ...consumo, cantidadPerdida: '0' }])[0]!)).toBeNull();
     expect(diferenciaDe(usosDe([{ ...consumo, renglonId: null }])[0]!)).toBe('No está en la receta');
   });

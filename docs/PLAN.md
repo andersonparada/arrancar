@@ -9259,3 +9259,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   impide (`planilla.aprobacion.asueto_por_venir`); la reserva de intereses queda fija en el recibo; los errores ya no se
   apilan en ninguna ventana; y las pruebas que faltaban de QA-21. Migraciones Planilla `0233` y `0234` y CxC `0065` y `0066`.
   Detalle en `docs/modulos/planes-2026-12-28/ASUETO-TRABAJADO.md`.
+- **2026-12-29 · PRO-QA-R (lo que halló el recorrido de Producción).** Lo hecho al momento ya no se vende sin sacar
+  ingredientes; la ficha del lote dice lo que cuesta ahora; el estado de costo por bodega cuadra los traslados; el
+  Mostrador explica lo apartado; no se ofrecen artículos inactivos. Pendientes en
+  `docs/modulos/planes-2026-12-28/PRO-QA.md`; decisiones en `PRODUCCION.md`, §30. Falta verlo en el navegador.

@@ -39,7 +39,10 @@ const filasDe = (lineaIds: readonly string[]) =>
 /** Los artículos que la receta admite en cada uno de esos renglones, por nombre. */
 async function articulosDe(renglonIds: string[]) {
   return transaccionEnCurso()
-    .select({ renglonId: articulosDeRenglon.renglonId, articuloId: articulos.id, nombre: articulos.nombre })
+    .select({
+      ...{ renglonId: articulosDeRenglon.renglonId, articuloId: articulos.id, nombre: articulos.nombre },
+      activo: articulos.activo,
+    })
     .from(articulosDeRenglon)
     .innerJoin(articulos, eq(articulos.id, articulosDeRenglon.articuloId))
     .where(inArray(articulosDeRenglon.renglonId, renglonIds))
@@ -58,7 +61,7 @@ export class RepositorioDePreparacionesDrizzle implements RepositorioDePreparaci
       // Donde se podía elegir, el nombre del ingrediente no dice cuál es: se usa el del artículo.
       const nombre = suyos.length > 1 ? suyos.find((p) => p.articuloId === fila.articuloId)!.nombre : fila.nombre;
       const alternativas = suyos
-        .filter((p) => p.articuloId !== fila.articuloId)
+        .filter((p) => p.articuloId !== fila.articuloId && p.activo)
         .map(({ articuloId, nombre: otro }) => ({ articuloId, nombre: otro }));
       porLinea.set(lineaId, [...(porLinea.get(lineaId) ?? []), { ...fila, nombre, alternativas }]);
     }

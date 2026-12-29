@@ -8,7 +8,7 @@ export interface RepositorioDeRecetas {
   versiones(recetaId: string): Promise<Version[]>;
   /** Una versión por su identificador, con su receta. */
   version(versionId: string): Promise<{ receta: Receta; version: Version } | null>;
-  /** Los nombres de esos artículos. */
+  /** Solo de los activos: uno inactivo no se ofrece para elegir. */
   nombresDeArticulos(articuloIds: readonly string[]): Promise<Map<string, string>>;
   /** La receta activa de cada artículo que se hace al vender. */
   recetasAlVender(articuloIds: readonly string[]): Promise<Receta[]>;

@@ -88,4 +88,15 @@ describe('productos de lo que se hace al momento', () => {
     expect(publicada.cuerpo.avisos).toEqual([expect.stringContaining('se cambió cómo se descarga')]);
     expect((await delArticulo(articuloId)).descarga).toBe('receta');
   });
+
+  it('un producto sin existencia no se vincula a un artículo que se hace al momento', async () => {
+    const { articuloId, recetaId } = await recetaSinPublicar();
+    await publicarReceta(e.cuenta.propietario, recetaId);
+    const productoId = await crearProducto(e, { tipo: 'bien_sin_existencia', articuloId: null, descarga: null });
+
+    const vinculado = await e.cuenta.propietario.post(`${PRODUCTOS}/${productoId}/vincular-articulo`, { articuloId });
+
+    expect(vinculado.estado, JSON.stringify(vinculado.cuerpo)).toBe(400);
+    expect(vinculado.cuerpo.error.mensaje).toContain('«Se hace aquí (con receta)»');
+  });
 });

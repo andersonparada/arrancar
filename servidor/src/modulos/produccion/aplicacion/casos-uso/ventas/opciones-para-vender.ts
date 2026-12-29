@@ -32,7 +32,7 @@ export class OpcionesParaVender {
     const ids = renglon.articulos.filter((a) => seElige || a.principal).map((a) => a.articuloId);
     const nombres = await this.dependencias.recetas.nombresDeArticulos(ids);
     const articulos = ids
-      .map((articuloId) => ({ articuloId, nombre: nombres.get(articuloId) ?? '' }))
+      .flatMap((articuloId) => (nombres.has(articuloId) ? [{ articuloId, nombre: nombres.get(articuloId)! }] : []))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     const { id, nombre, veces, sePuedeQuitar } = renglon;
     return { renglonId: id!, nombre, veces, seElige, sePuedeQuitar, articulos };

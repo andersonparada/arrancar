@@ -59,7 +59,7 @@ export class RepositorioDeRecetasDrizzle implements RepositorioDeRecetas {
     const filas = await transaccionEnCurso()
       .select({ id: articulos.id, nombre: articulos.nombre })
       .from(articulos)
-      .where(inArray(articulos.id, [...articuloIds]));
+      .where(and(inArray(articulos.id, [...articuloIds]), eq(articulos.activo, true)));
     return new Map(filas.map((fila) => [fila.id, fila.nombre]));
   }
 

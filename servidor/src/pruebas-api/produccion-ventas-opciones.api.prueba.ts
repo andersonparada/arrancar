@@ -186,6 +186,26 @@ describe('vender eligiendo los sabores', () => {
   });
 });
 
+describe('lo que está inactivo en Inventarios', () => {
+  const inactivar = (id: string) =>
+    comoPropietario('update inventarios.articulos set activo = false where id = $1', [id]);
+
+  it('no se ofrece como sabor, y lo quitado no impide vender', async () => {
+    const split = await splitConSabores();
+    await inactivar(split.chocolate);
+    await inactivar(split.cereza);
+
+    const catalogo = await e.vendedor.get(`/api/${P}/mostrador`);
+    const venta = await vender(split, bolas(split, [[split.fresa, '3']]));
+
+    const suyas = catalogo.cuerpo.opciones.find((o: { productoId: string }) => o.productoId === split.productoId);
+    const sabores = suyas.renglones[0].articulos.map((a: { articuloId: string }) => a.articuloId);
+    expect(sabores.sort()).toEqual([split.fresa, split.vainilla].sort());
+    expect(venta.estado, JSON.stringify(venta.cuerpo)).toBe(201);
+    expect(await existencias([split.fresa, split.cereza])).toEqual([9.375, 10]);
+  });
+});
+
 describe('usar otro ingrediente en lo que está por descargar', () => {
   it('cambia el que falta por otro de la receta y descarga', async () => {
     const split = await splitConSabores({ sinVainilla: true });
