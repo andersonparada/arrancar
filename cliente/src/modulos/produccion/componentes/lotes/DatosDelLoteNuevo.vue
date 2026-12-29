@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import DetallePlegable from '@/modulos/core/componentes/DetallePlegable.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { EdicionDeLote } from '../../composables/lotes/edicion-de-lote';
 import type { ParaAnotar, PropuestaDeLote } from '../../servicios/lotes.api';
@@ -18,19 +19,11 @@ const resumen = computed(() => {
 });
 const faltanBodegas = computed(() => !edicion.value.bodegaDeInsumosId || !edicion.value.bodegaDeProductoId);
 const hayError = computed(() => ['fecha', 'bodegaDeInsumosId', 'bodegaDeProductoId'].some((c) => props.errores[c]));
-/** Se abre solo cuando hay algo que corregir y no se cierra bajo los dedos al corregirlo. */
-const abierto = ref(false);
-watch(
-  () => faltanBodegas.value || hayError.value,
-  (hace) => hace && (abierto.value = true),
-  { immediate: true },
-);
-const alAbrirOCerrar = (evento: Event): void => void (abierto.value = (evento.target as HTMLDetailsElement).open);
 </script>
 
 <template>
   <div class="space-y-4">
-    <details :open="abierto" class="rounded-xl ring-1 ring-tierra-200 dark:ring-tierra-700" @toggle="alAbrirOCerrar">
+    <DetallePlegable :abrir="faltanBodegas || hayError" class="rounded-xl ring-1 ring-tierra-200 dark:ring-tierra-700">
       <summary class="cursor-pointer px-3 py-2.5 text-sm">
         {{ resumen }} <span class="font-medium text-campo-800 dark:text-campo-300">· Cambiar</span>
       </summary>
@@ -57,7 +50,7 @@ const alAbrirOCerrar = (evento: Event): void => void (abierto.value = (evento.ta
           texto-vacio="Elija la bodega"
         />
       </div>
-    </details>
+    </DetallePlegable>
     <CampoTexto
       v-if="propuesta.pideCodigoDeLote && !edicion.sePerdioTodo"
       :model-value="edicion.codigoDeLote"
