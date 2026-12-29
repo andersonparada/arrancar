@@ -106,6 +106,23 @@ describe('VerBalanceDeComprobacion', () => {
     });
   });
 
+  it('deja fuera el cierre solo si se pide y el año del corte está cerrado', async () => {
+    const { dependencias, saldos } = armarDependenciasDeReportes();
+    const ver = new VerBalanceDeComprobacion(dependencias);
+    const antes = (hasta: string) => ver.ejecutar(operador, { hasta, antesDelCierre: true });
+    saldos.ejerciciosCerrados = [2026];
+
+    expect(await ver.ejecutar(operador, { hasta: '2026-12-31' })).toMatchObject({
+      ejercicioCerrado: true,
+      antesDelCierre: false,
+    });
+    expect(saldos.sinCierreDe).toBeUndefined();
+    expect(await antes('2026-12-31')).toMatchObject({ antesDelCierre: true });
+    expect(saldos.sinCierreDe).toBe(2026);
+    expect(await antes('2027-12-31')).toMatchObject({ ejercicioCerrado: false, antesDelCierre: false });
+    expect(saldos.sinCierreDe).toBeUndefined();
+  });
+
   it('un saldo acreedor sale en su columna', async () => {
     const { dependencias, saldos } = armarDependenciasDeReportes();
     saldos.cuentasDeLaEmpresa = [cuentaDeReporte('ventas', '4.1')];

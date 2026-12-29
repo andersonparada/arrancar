@@ -1,5 +1,8 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import type { BalanceDeComprobacion } from './balance-de-comprobacion';
 import type { TipoDePartida } from './partidas.api';
+
+export type * from './balance-de-comprobacion';
 
 /* Los reportes tal como los devuelve el servidor. El dinero viaja como texto; un saldo con signo es positivo si es deudor. */
 
@@ -59,31 +62,6 @@ export interface MayorDeCuenta {
 export interface Mayor {
   cuentas: MayorDeCuenta[];
   total: number;
-}
-
-export interface SaldoEnColumnas {
-  deudor: string;
-  acreedor: string;
-}
-
-export interface FilaDelBalance {
-  cuentaId: string;
-  codigo: string;
-  nombre: string;
-  nivel: number;
-  esDeDetalle: boolean;
-  saldoInicial: SaldoEnColumnas;
-  debe: string;
-  haber: string;
-  saldoFinal: SaldoEnColumnas;
-}
-
-export interface BalanceDeComprobacion {
-  desde: string;
-  hasta: string;
-  filas: FilaDelBalance[];
-  totales: { saldoInicial: SaldoEnColumnas; debe: string; haber: string; saldoFinal: SaldoEnColumnas };
-  cuadra: boolean;
 }
 
 export interface AuxiliarDeTercero {

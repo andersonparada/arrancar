@@ -56,8 +56,17 @@ export class SaldosFijos implements ConsultasDeSaldos {
     return this.cuentasDeLaEmpresa;
   }
 
-  async movimientos(datos: { rango: RangoDeFechas; cuentaIds?: readonly string[] }) {
+  ejerciciosCerrados: number[] = [];
+  /** El ejercicio cuyo cierre se pidió dejar fuera. */
+  sinCierreDe: number | undefined;
+
+  async ejercicioCerrado(ejercicio: number) {
+    return this.ejerciciosCerrados.includes(ejercicio);
+  }
+
+  async movimientos(datos: { rango: RangoDeFechas; cuentaIds?: readonly string[]; sinCierreDelEjercicio?: number }) {
     this.ultimoRango = datos.rango;
+    this.sinCierreDe = datos.sinCierreDelEjercicio;
     return this.movimientosFijos.filter(({ cuentaId }) => !datos.cuentaIds || datos.cuentaIds.includes(cuentaId));
   }
 

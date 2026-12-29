@@ -496,8 +496,8 @@ Se adaptan `contabilidad-mayor-por-periodo.api.prueba.ts` (cierre con SQL direct
 | **CA-2** | Avisos de apertura (§8.1) | **Hecho** (2026-12-28) |
 | **CA-3a** | Cuenta 2.1.29 en la nomenclatura sugerida | **Hecho** (2026-12-28) |
 | CA-3b | Cuentas sugeridas de sociedad y de utilidades | Antes de la primera sociedad o empresa sobre utilidades |
-| CA-4 | Lectura: balance, inventario, patrimonio, flujo, auxiliar y líneas sin tercero | 2027 |
-| CA-5 | Balance de comprobación antes y después, con Excel y selector | 2027 |
+| **CA-4** | Lectura: balance, inventario, patrimonio, flujo, auxiliar y líneas sin tercero | **Hecho** (2026-12-28) |
+| **CA-5** | Balance de comprobación antes y después, con Excel y selector | **Hecho** (2026-12-28) |
 | CA-6a | Migración: constancia, tipo `traslado`, rol nuevo, único, permisos; marco contable | 2027 |
 | CA-6b | Disparadores de §3.3 | 2027 |
 | CA-7 | Dominio puro: armar las dos partidas, con los casos de §5.3 | 2027 |
@@ -535,6 +535,25 @@ Pendiente:
 - Si el contador reversa su partida de apertura y escribe otra, las dos cuentan para el aviso.
 - El contador de la finca todavía no firma la «Propuesta 3».
 
+
+### CA-4 y CA-5: cómo quedó (2026-12-28)
+
+Sin migraciones.
+
+Decisiones al programar:
+
+- **Sin cierre, todo igual.** La regla de §6.1 y la del flujo solo rigen si hay una partida de cierre contabilizada hasta el corte (en el flujo, hasta el fin del rango). Así una empresa que nunca ha cerrado lee sus cuentas como antes, aunque haya movido a mano «Resultado del ejercicio» o su apertura del 1 de enero la traiga.
+- **Columna inicial de cambios en el patrimonio:** la regla se enciende según el fin del ejercicio que se pide, no según el día anterior.
+- **Libro de Inventarios:** la cuenta «Resultado del ejercicio» muestra solo lo del año, y lo demás sale en la línea «Resultados de ejercicios anteriores sin trasladar».
+- **Auxiliar por tercero:** el cierre se excluye solo en las cuentas de resultados, que además no arrastran los años cerrados antes del rango; el saldo del Mayor con que se compara se mide igual. En las de balance no se excluye, para que sigan cuadrando con el Mayor.
+- **Año cerrado**, mientras no exista la constancia: tiene partida de cierre contabilizada. Un año sin ingresos ni gastos no ofrece «Antes del cierre», porque no habría diferencia.
+
+Pendiente:
+
+- CA-6a: al crear el tipo `traslado`, excluirlo también de las líneas sin tercero (hoy solo sale `cierre`) y de `hayPartidasDesde`.
+- CA-6a a CA-8: cuando exista la constancia, decidir si «año cerrado» y la regla de §6.1 se leen de ella.
+- Las pruebas escriben la partida de cierre con SQL del dueño de la base; CA-8 las puede hacer con la ruta real.
+- Falta verlo en el navegador (CA-11).
 
 ## 12. Respuesta del representante del usuario (2026-12-28)
 

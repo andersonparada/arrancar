@@ -1,5 +1,6 @@
 import type { Conciliatoria, CorteDeConciliatorias } from '../../dominio/cierre/conciliatorias.js';
 import { conciliatoriasAlCorte } from './conciliatorias.js';
+import { cierreDelEjercicio } from './condicion-de-cierre.js';
 import { and, asc, eq, inArray, ne, not, or, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -26,13 +27,15 @@ import {
 type PedidoDeMovimientos = Parameters<ConsultasDeSaldos['movimientos']>[0];
 
 /** Qué líneas suman los movimientos pedidos; la consulta las junta con su partida y su cuenta. */
-function deLosMovimientos({ rango, cuentaIds, sinCierreEnResultados }: PedidoDeMovimientos) {
+function deLosMovimientos(pedido: PedidoDeMovimientos) {
+  const { rango, cuentaIds, sinCierreEnResultados, sinCierreDelEjercicio } = pedido;
   return and(
     contabilizadasHastaElFinDe(rango),
     cuentaIds && inArray(lineasDePartida.cuentaId, [...cuentaIds]),
     sinCierreEnResultados
       ? or(ne(cuentas.tipo, 'resultados'), ne(partidas.tipo, 'cierre'), not(desdeDelRango(rango)))
       : undefined,
+    sinCierreDelEjercicio ? not(cierreDelEjercicio(sinCierreDelEjercicio)) : undefined,
   );
 }
 
@@ -93,6 +96,15 @@ export class ConsultasDeSaldosDrizzle implements ConsultasDeSaldos {
       .orderBy(asc(lineasDePartida.cuentaId), ...ordenDelDiario.map((columna) => asc(columna)))
       .limit(tope + 1);
     return filas.map(lineaDeLibro);
+  }
+
+  async ejercicioCerrado(ejercicio: number): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ hay: sql<boolean>`true` })
+      .from(partidas)
+      .where(and(eq(partidas.estado, 'contabilizada'), cierreDelEjercicio(ejercicio)))
+      .limit(1);
+    return fila !== undefined;
   }
 
   async saldoAFecha(corte: string, cuentaIds: readonly string[]): Promise<Map<string, number>> {

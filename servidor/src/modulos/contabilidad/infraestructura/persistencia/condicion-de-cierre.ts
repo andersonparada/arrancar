@@ -11,6 +11,9 @@ const cierresDe = (condicion: SQL): SQL =>
 export const hayCierreHasta = (corte: string): SQL =>
   sql`exists (select 1 ${cierresDe(sql`c.fecha <= ${corte}::date`)})`;
 
+export const cierreDelEjercicio = (ejercicio: number): SQL =>
+  sql`(${partidas.tipo} = 'cierre' and ${partidas.ejercicio} = ${ejercicio})`;
+
 /** Ninguna línea de la partida sale del patrimonio: es un traslado, una reserva o una capitalización. */
 export const soloMuevePatrimonio = (): SQL => sql`not exists (
   select 1 from ${lineasDePartida} l join ${cuentas} cu on cu.id = l.cuenta_id

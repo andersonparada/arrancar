@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { CircleCheck, ListTree, TriangleAlert } from 'lucide-vue-next';
+import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import MarcoDeReporte from '../../componentes/reportes/MarcoDeReporte.vue';
 import TablaDelBalance from '../../componentes/reportes/TablaDelBalance.vue';
 import { sinVacios } from '../../composables/reportes/filtros-de-reporte';
+import { MOMENTOS_DEL_CIERRE, explicacionDelMomento, momentoDe } from '../../composables/reportes/momento-del-cierre';
 import { usarReporteDelBalance } from '../../composables/reportes/usar-reportes-de-control';
 import { usarExportacionDeReporte } from '../../composables/usar-exportacion-de-reporte';
 import { REPORTES_DE_CONTABILIDAD } from '../../textos';
@@ -16,7 +18,8 @@ const lineas = computed(() => {
   const u = r.usados.value;
   if (!u) return [];
   const desde = u.desde ? formatearFecha(u.desde) : `1 de enero de ${u.hasta.slice(0, 4)}`;
-  return [`Del ${desde} al ${formatearFecha(u.hasta)}`, u.nivel ? `Hasta el nivel ${u.nivel}` : ''].filter(Boolean);
+  const rango = `Del ${desde} al ${formatearFecha(u.hasta)}`;
+  return [rango, u.nivel ? `Hasta el nivel ${u.nivel}` : '', momentoDe(r.reporte.value)].filter(Boolean);
 });
 const { puedeExportar, exportando, exportar } = usarExportacionDeReporte('balance-de-comprobacion');
 const aExcel = () => exportar(r.usados.value && sinVacios(r.usados.value));
@@ -56,6 +59,12 @@ const aExcel = () => exportar(r.usados.value && sinVacios(r.usados.value));
         tipo="number"
         ayuda="Opcional: 1 muestra solo las cuentas mayores."
       />
+      <CampoSelector
+        v-if="r.reporte.value?.ejercicioCerrado"
+        v-model="r.filtros.antesDelCierre"
+        etiqueta="Momento"
+        :opciones="MOMENTOS_DEL_CIERRE"
+      />
     </template>
 
     <div v-if="r.reporte.value" class="space-y-4">
@@ -75,6 +84,9 @@ const aExcel = () => exportar(r.usados.value && sinVacios(r.usados.value));
         />
         <span v-if="r.reporte.value.cuadra">El balance cuadra: el Debe y el Haber coinciden.</span>
         <span v-else>El balance no cuadra. Revise las partidas del período y consulte las cuadraturas.</span>
+      </p>
+      <p v-if="r.reporte.value.ejercicioCerrado" class="text-sm text-tierra-600 dark:text-tierra-300 print:hidden">
+        {{ explicacionDelMomento(r.reporte.value) }}
       </p>
       <EstadoVacio
         v-if="!r.reporte.value.filas.length"

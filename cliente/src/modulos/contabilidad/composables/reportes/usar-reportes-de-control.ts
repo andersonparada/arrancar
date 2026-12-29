@@ -21,7 +21,7 @@ const errorDeRangoOpcional = (desde: string, hasta: string): Record<string, stri
 
 /** El Balance de comprobación al corte; sin «desde» el servidor empieza el 1 de enero del año del corte. */
 export function usarReporteDelBalance() {
-  const filtros = reactive({ hasta: fechaIso(new Date()), desde: '', nivel: '' });
+  const filtros = reactive({ hasta: fechaIso(new Date()), desde: '', nivel: '', antesDelCierre: '' });
   const base = usarReporte(filtros, {
     validar: (f) => {
       const sinCorte = errorDeFecha(f.hasta, 'de corte');

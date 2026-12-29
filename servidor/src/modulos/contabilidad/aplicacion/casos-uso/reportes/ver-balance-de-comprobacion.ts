@@ -18,7 +18,11 @@ export interface FiltroDelBalance {
   desde?: string;
   /** Hasta qué nivel de cuentas se muestra; por omisión, todos. */
   nivel?: number;
+  /** Con el año cerrado, deja fuera su partida de cierre; por omisión, después del cierre. */
+  antesDelCierre?: boolean;
 }
+
+type CabeceraDelBalance = Pick<BalanceDeComprobacionDto, 'desde' | 'hasta' | 'ejercicioCerrado' | 'antesDelCierre'>;
 
 const filaDto = ({ cuenta, inicialCentavos, debeCentavos, haberCentavos, finalCentavos }: FilaDelBalance) =>
   ({
@@ -38,10 +42,10 @@ const columnasADto = ({ deudorCentavos, acreedorCentavos }: ColumnasEnCentavos) 
   acreedor: deCentavos(acreedorCentavos),
 });
 
-function aDto(balance: BalanceDeComprobacion, rango: { desde: string; hasta: string }): BalanceDeComprobacionDto {
+function aDto(balance: BalanceDeComprobacion, cabecera: CabeceraDelBalance): BalanceDeComprobacionDto {
   const { totales } = balance;
   return {
-    ...rango,
+    ...cabecera,
     filas: balance.filas.map(filaDto),
     totales: {
       saldoInicial: columnasADto(totales.saldoInicialEnColumnas),
@@ -63,11 +67,20 @@ export class VerBalanceDeComprobacion {
   async ejecutar(operador: Operador, filtro: FiltroDelBalance): Promise<BalanceDeComprobacionDto> {
     const rango = { desde: filtro.desde ?? `${filtro.hasta.slice(0, 4)}-01-01`, hasta: filtro.hasta };
     exigirRangoValido(rango.desde, rango.hasta);
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      const { saldos } = this.dependencias;
-      const cuentas = await saldos.cuentas();
-      const movimientos = await saldos.movimientos({ rango });
-      return aDto(armarBalanceDeComprobacion({ cuentas, movimientos, nivel: filtro.nivel }), rango);
-    });
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.armar(rango, filtro));
+  }
+
+  private async armar(
+    rango: { desde: string; hasta: string },
+    { nivel, antesDelCierre }: FiltroDelBalance,
+  ): Promise<BalanceDeComprobacionDto> {
+    const { saldos } = this.dependencias;
+    const ejercicio = Number(rango.hasta.slice(0, 4));
+    const ejercicioCerrado = await saldos.ejercicioCerrado(ejercicio);
+    const antes = ejercicioCerrado && antesDelCierre === true;
+    const cuentas = await saldos.cuentas();
+    const movimientos = await saldos.movimientos({ rango, ...(antes && { sinCierreDelEjercicio: ejercicio }) });
+    const balance = armarBalanceDeComprobacion({ cuentas, movimientos, nivel });
+    return aDto(balance, { ...rango, ejercicioCerrado, antesDelCierre: antes });
   }
 }

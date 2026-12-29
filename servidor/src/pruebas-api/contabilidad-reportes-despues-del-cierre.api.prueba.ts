@@ -2,6 +2,7 @@
  * CA-4: los reportes presentan igual el patrimonio antes y después del cierre, y sin traslado todavía el resultado sale
  * en acumulados. Sin ningún cierre se leen las cuentas tal como están.
  */
+import ExcelJS from 'exceljs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { dependenciasCompartidas } from '../modulos/core/compartido/infraestructura/dependencias-compartidas.js';
 import { lineasSinTerceroDelMes } from '../modulos/contabilidad/infraestructura/persistencia/lineas-sin-tercero.js';
@@ -129,6 +130,44 @@ describe('el año cerrado', () => {
     expect(delSiguiente.sinTercero).toMatchObject({ saldoAnterior: '0.00', haber: '10000.00' });
     expect(delSiguiente.sinTercero.movimientos).toHaveLength(1);
     expect(delSiguiente.saldoDelMayor).toBe('-10000.00');
+  });
+});
+
+describe('el balance de comprobación del año cerrado', () => {
+  const saldos = async (consulta: string) => {
+    const balance = await pedir('balance-de-comprobacion', consulta);
+    expect(balance.cuadra).toBe(true);
+    const { deudor, acreedor } = balance.totales.saldoFinal;
+    return [balance.ejercicioCerrado, balance.antesDelCierre, deudor, acreedor];
+  };
+
+  it('se ve antes y después del cierre, y por omisión después', async () => {
+    expect(await saldos('hasta=2026-12-31')).toEqual([true, false, '150000.00', '150000.00']);
+    expect(await saldos('hasta=2026-12-31&antesDelCierre=true')).toEqual([true, true, '179000.00', '179000.00']);
+  });
+
+  it('un año sin cerrar no ofrece la opción y «antes» conserva el cierre del año pasado', async () => {
+    const despues = await saldos('hasta=2027-03-20');
+
+    expect(despues).toEqual([false, false, '152000.00', '152000.00']);
+    expect(await saldos('hasta=2027-03-20&antesDelCierre=true')).toEqual(despues);
+  });
+
+  it('el Excel dice de qué lado del cierre es', async () => {
+    const filtrosDe = async (consulta: string) => {
+      const ruta = `${RUTA_DE_ESTADOS}/balance-de-comprobacion/exportar?${consulta}`;
+      const respuesta = await escenario.cuenta.propietario.get(ruta);
+      expect(respuesta.estado).toBe(200);
+      const libro = new ExcelJS.Workbook();
+      await libro.xlsx.load(respuesta.cuerpo as unknown as ExcelJS.Buffer);
+      const textos: string[] = [];
+      libro.worksheets[0]!.eachRow((filaDeHoja) => filaDeHoja.eachCell((celda) => textos.push(String(celda.value))));
+      return textos.filter((texto) => texto.includes('del cierre del ejercicio'));
+    };
+
+    expect(await filtrosDe('hasta=2026-12-31')).toEqual(['Después del cierre del ejercicio 2026']);
+    expect(await filtrosDe('hasta=2026-12-31&antesDelCierre=true')).toEqual(['Antes del cierre del ejercicio 2026']);
+    expect(await filtrosDe('hasta=2027-03-20')).toEqual([]);
   });
 });
 

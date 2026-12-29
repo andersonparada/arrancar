@@ -9063,3 +9063,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   pide ni con meses cerrados; la revisión de un mes es `POST`; la apertura avisa de las ventas y gastos que faltan o
   sobran; y la nomenclatura sugerida trae 2.1.29 Gastos acumulados por pagar. Detalle y lo que queda, en
   `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-1 a CA-3a: cómo quedó».
+- **2026-12-28 · CA-4 y CA-5 (cierre anual: lectura).** El balance, el inventario, el patrimonio, el flujo y el auxiliar
+  leen bien un año cerrado, haya o no traslado; el balance de comprobación se ve antes o después del cierre, en pantalla
+  y en Excel. Sin ninguna partida de cierre, los reportes dan lo mismo que antes. De paso, las pruebas que faltaban de
+  CA-1. Decisiones y pendientes en `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-4 y CA-5: cómo quedó».
