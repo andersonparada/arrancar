@@ -21,7 +21,7 @@ const estado = defineModel<EstadoDeOrigenes>({ required: true });
       <p class="text-sm">Lo que marque se comparará contra este rubro. Cada una solo puede estar en un rubro.</p>
       <p v-if="conSiembras && estado.rubro?.mide === 'gasto' && estado.admite.cuentas" class="text-sm" role="note">
         Los insumos y jornales de las siembras no llegan a estas cuentas: se ven aparte, en «Siembras». Presupueste esos
-        jornales en un rubro «Solo dinero».
+        jornales en un rubro «Solo dinero» y márquelo «Es el de la planilla».
       </p>
       <ListaDeOrigenes
         v-if="estado.admite.cuentas"

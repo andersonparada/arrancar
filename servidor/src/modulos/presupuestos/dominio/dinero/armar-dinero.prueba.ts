@@ -243,3 +243,19 @@ describe('vencidos y mes en curso', () => {
     expect(dinero.meses[0]!.lineas).toEqual([{ origen: 'Bancos', concepto: null, sentido: 'sale', monto: '5000.00' }]);
   });
 });
+
+describe('lo previsto que se puede marcar', () => {
+  it('va por renglón y mes, con su mes de pago y lo movido a ese mes junto', () => {
+    const datos = ejemploDelDiseno({
+      seguimientos: [{ ...marca('abono:2027-05', 'mover', 2000), mesNuevo: '2027-06-01' }],
+    });
+
+    const { previsto, conVentas } = armarDineroPorMes(datos);
+
+    expect(previsto.map((p) => [p.renglonId, p.mes, p.mesDePago, p.sinIva, p.sentido, p.mide])).toEqual([
+      ['abono:2027-05', '2027-05-01', '2027-08-01', '10000.00', 'sale', 'compra'],
+      ['abono:2027-05', '2027-06-01', '2027-09-01', '2000.00', 'sale', 'compra'],
+    ]);
+    expect(conVentas).toBe(datos.conVentas);
+  });
+});

@@ -47,6 +47,17 @@ export const AYUDA_PRESUPUESTOS = {
       'Use «Imprimir» o «Exportar» para guardarlo o llevarlo.',
     ],
   },
+  dinero: {
+    para: 'Vea si le alcanza el dinero en los próximos meses y en cuál le falta.',
+    pasos: [
+      'Lea la respuesta de arriba. «Ver» abre el mes del que habla.',
+      'Conteste lo atrasado: si todavía lo va a gastar o a recibir, si ya pasó o si ya no.',
+      'Abra un mes para ver lo que entra y lo que sale. Con «Marcar» diga que ya se hizo, muévalo o quítelo.',
+      'Si un impuesto calculado no es el que va a pagar, pulse «Cambiar».',
+      'Deje apagado «Paga IVA» en los rubros sin IVA, como los intereses.',
+      'Use «Imprimir» o «Exportar» para guardarlo o llevarlo.',
+    ],
+  },
   // generador: ayuda
 } satisfies Record<string, AyudaDePantalla>;
 

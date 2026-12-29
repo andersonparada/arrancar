@@ -1,4 +1,5 @@
 import type { SentidoDelDinero } from '../../../core/contratos/presupuestos-dinero.contratos.js';
+import type { MedidaDeRubro } from '../rubro.js';
 import type { ClaseDeImpuesto } from './impuestos.js';
 import type { AccionDeSeguimiento } from './seguimiento.js';
 
@@ -47,6 +48,14 @@ export interface PendienteDeRespuestaDto {
   sinIva: string;
 }
 
+/** Lo previsto que se va a sumar, por renglón: sobre esto se marca «Ya se hizo», mover o quitar. */
+export interface PrevistoPorPagarDto extends PendienteDeRespuestaDto {
+  /** El mes en que entra o sale el dinero. */
+  mesDePago: string;
+  sentido: SentidoDelDinero;
+  mide: MedidaDeRubro;
+}
+
 export interface SeguimientoDto {
   id: string;
   renglonId: string;
@@ -74,6 +83,8 @@ export interface DineroPorMesDto {
   primerMesEnQueFalta: { mes: string; falta: string } | null;
   /** Lo previsto gastar y no gastado: «¿Todavía lo va a gastar?». Ya va sumado. */
   porResponder: PendienteDeRespuestaDto[];
+  /** Todo lo previsto que está sumado en los meses, incluido lo de «porResponder». */
+  previsto: PrevistoPorPagarDto[];
   /** Lo que se esperaba recibir y no llegó: «¿Todavía lo espera?». No va sumado. */
   sinConfirmar: PendienteDeRespuestaDto[];
   leDebenVencido: GrupoDeDineroDto[];
@@ -83,4 +94,6 @@ export interface DineroPorMesDto {
   avisos: string[];
   /** Falta algo de algún fondo o cuenta que el usuario no ve. */
   incompleto: boolean;
+  /** Si algún módulo registra las ventas: decide qué pasa con el impuesto al marcar un ingreso como hecho. */
+  conVentas: boolean;
 }

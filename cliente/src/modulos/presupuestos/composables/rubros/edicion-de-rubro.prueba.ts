@@ -10,8 +10,10 @@ const datos: DatosRubro = {
   mueveDinero: true,
   pagaIva: true,
   activo: true,
+  sentido: null,
+  esDePlanilla: false,
 };
-const rubro: Rubro = { id: 'registro-1', ...datos };
+const rubro: Rubro = { id: 'registro-1', ...datos, sentido: null, esDePlanilla: false };
 
 describe('ventana de rubros', () => {
   it('lo que se abre para editar se manda igual si no se cambia nada', () => {
@@ -31,6 +33,15 @@ describe('ventana de rubros', () => {
 
   it('lo que no se llena se manda como null', () => {
     expect(datosDeRubro(edicionDe())).toMatchObject({ grupo: null });
+  });
+
+  it('el sentido y la planilla solo van donde caben', () => {
+    const prestamo = { ...edicionDe(rubro), mide: 'solo_dinero' as const, sentido: 'entra' as const };
+    expect(datosDeRubro(prestamo)).toMatchObject({ sentido: 'entra', esDePlanilla: false });
+
+    const sueldos = { ...edicionDe(rubro), mide: 'gasto' as const, esDePlanilla: true };
+    expect(datosDeRubro(sueldos)).toMatchObject({ sentido: null, esDePlanilla: true });
+    expect(datosDeRubro({ ...sueldos, mide: 'compra' })).toMatchObject({ esDePlanilla: false });
   });
 
   it('al cambiar «mueve dinero» manda el motivo', () => {

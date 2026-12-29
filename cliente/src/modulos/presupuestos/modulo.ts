@@ -1,4 +1,4 @@
-import { Calculator, ChartColumn, ListTree } from 'lucide-vue-next';
+import { Calculator, ChartColumn, ListTree, Wallet } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_PRESUPUESTOS, VENTANAS_PRESUPUESTOS } from './textos';
 // generador: importaciones
@@ -45,7 +45,22 @@ export const moduloPresupuestos: DefinicionModuloCliente = {
       component: () => import('./paginas/ComoVaElPresupuesto.vue'),
       meta: { permiso: 'presupuestos.presupuestos.ver', titulo: VENTANAS_PRESUPUESTOS.comoVa.titulo },
     },
+    {
+      path: '/presupuestos/dinero',
+      name: 'presupuestos.dinero',
+      component: () => import('./paginas/DineroPorMes.vue'),
+      meta: { permiso: 'presupuestos.dinero.ver', titulo: VENTANAS_PRESUPUESTOS.dinero.titulo },
+    },
     // generador: rutas
+  ],
+  secciones: [
+    {
+      en: 'prestacion-aprobada',
+      titulo: 'Dinero por mes',
+      orden: 1,
+      permiso: 'presupuestos.dinero.editar',
+      ficha: () => import('./componentes/dinero/OfrecerYaSeHizo.vue'),
+    },
   ],
   menu: [
     {
@@ -74,6 +89,13 @@ export const moduloPresupuestos: DefinicionModuloCliente = {
           icono: ChartColumn,
           seccion: 'reportes',
           permiso: 'presupuestos.presupuestos.ver',
+        },
+        {
+          titulo: VENTANAS_PRESUPUESTOS.dinero.titulo,
+          ruta: '/presupuestos/dinero',
+          icono: Wallet,
+          seccion: 'reportes',
+          permiso: 'presupuestos.dinero.ver',
         },
         // generador: menu
       ],

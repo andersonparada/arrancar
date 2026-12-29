@@ -41,10 +41,14 @@ export interface Rubro {
   mueveDinero: boolean;
   pagaIva: boolean;
   activo: boolean;
+  /** Solo en «solo dinero». */
+  sentido: 'entra' | 'sale' | null;
+  esDePlanilla: boolean;
 }
 
 /** El motivo solo va al cambiar «mueve dinero» o «paga IVA»; el servidor dice cuándo es obligatorio. */
-export type DatosRubro = Omit<Rubro, 'id'> & { motivo?: string | null };
+export type DatosRubro = Omit<Rubro, 'id' | 'sentido' | 'esDePlanilla'> &
+  Partial<Pick<Rubro, 'sentido' | 'esDePlanilla'>> & { motivo?: string | null };
 
 const RUTA = '/presupuestos/rubros';
 

@@ -10,7 +10,7 @@ import { impuestosDelDinero, type ImpuestoConMes } from './impuestos-del-dinero.
 import { grupo, lineasDeLoPrevisto, loConocido, type Linea } from './lineas.js';
 import { repasarPrevisto, type Pieza, type Repaso } from './previsto.js';
 import { repartirPrevisto, type PrevistoEnDinero, type PrevistoRepartido } from './previsto-en-dinero.js';
-import type { DineroPorMesDto, MesDeDineroDto, PendienteDeRespuestaDto } from './salida.js';
+import type { DineroPorMesDto, MesDeDineroDto, PendienteDeRespuestaDto, PrevistoPorPagarDto } from './salida.js';
 import { loAparte } from './aparte.js';
 
 function repasoDe(datos: DatosDelDinero): Repaso {
@@ -99,6 +99,23 @@ function saldosDe({ aportes, permisos }: DatosDelDinero) {
   };
 }
 
+/** Junta las piezas de un mismo renglón y mes (la original y lo movido a él): se marcan juntas. */
+function previstoDe({ pagos }: PrevistoRepartido): PrevistoPorPagarDto[] {
+  const grupos = new Map<string, PrevistoRepartido['pagos'][number]>();
+  for (const pago of pagos) {
+    const clave = `${pago.pieza.renglonId}|${pago.pieza.mes}`;
+    const antes = grupos.get(clave);
+    const base = pago.base + (antes?.base ?? 0);
+    grupos.set(clave, { ...pago, base, ivaCentavos: pago.ivaCentavos + (antes?.ivaCentavos ?? 0) });
+  }
+  return [...grupos.values()].map((pago) => ({
+    ...pendienteDto(pago),
+    mesDePago: pago.mesDePago,
+    sentido: pago.sentido,
+    mide: pago.rubro.mide,
+  }));
+}
+
 const respuestas = ({ porResponder, sinConfirmar }: PrevistoRepartido) => ({
   porResponder: porResponder.map(pendienteDto),
   sinConfirmar: sinConfirmar.map(pendienteDto),
@@ -116,6 +133,8 @@ export function armarDineroPorMes(datos: DatosDelDinero): DineroPorMesDto {
     saldos,
     ...lineaDeTiempo(datos, empieza, { lineas, impuestos }),
     ...respuestas(reparto),
+    previsto: previstoDe(reparto),
+    conVentas: datos.conVentas,
     leDebenVencido: conocido.vencido,
     ...loAparte(datos, avisos),
   };

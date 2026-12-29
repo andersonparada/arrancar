@@ -6,6 +6,7 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EnlaceAPartida from '@/modulos/core/componentes/EnlaceAPartida.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import SeccionesEnLaFicha from '@/modulos/core/componentes/SeccionesEnLaFicha.vue';
 import AvisoDeFaltas from '../componentes/faltas/AvisoDeFaltas.vue';
 import DiasEnDescanso from '../componentes/dias-en-descanso/DiasEnDescanso.vue';
 import PendientesDeLaPlanilla from '../componentes/dias-pendientes/PendientesDeLaPlanilla.vue';
@@ -67,6 +68,11 @@ const volver = { texto: `Volver a ${VENTANAS_PLANILLA.planillas.titulo}`, ruta: 
       {{ ficha.sugerencia.value }}
     </p>
     <AvisoDePrestacionSinAprobar :planilla="planilla" />
+    <SeccionesEnLaFicha
+      v-if="planilla.estado === 'aprobada' && ['aguinaldo', 'bono_14'].includes(planilla.tipo)"
+      en="prestacion-aprobada"
+      :registro-id="planilla.id"
+    />
     <AdvertenciasDeLaPlanilla :advertencias="planilla.advertencias" />
     <DatosDelRegistro
       :detalles="detallesDeLaFicha(planilla, ficha.nombreDelGrupo(planilla.grupoDePagoId), ficha.recibos.value)"

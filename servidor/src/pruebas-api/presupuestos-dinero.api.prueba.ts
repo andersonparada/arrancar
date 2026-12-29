@@ -1,6 +1,5 @@
 /** «Dinero por mes» por la API: lo previsto, la factura, las marcas, los impuestos y quién los ve. */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { obtenerRegistroModulos } from '../modulos/core/modulos-sistema/registro-global.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
   consultar,
@@ -40,13 +39,6 @@ interface Dinero {
   avisos: string[];
 }
 
-/** Las acciones del dinero siguen en preparación hasta su pantalla: se publican en el registro de esta corrida. */
-function publicarPermisos(): void {
-  for (const modulo of obtenerRegistroModulos().listar())
-    for (const permiso of modulo.permisos)
-      if (permiso.clave.startsWith('presupuestos.dinero.')) permiso.enPreparacion = false;
-}
-
 async function dinero(meses = 3): Promise<Dinero> {
   const respuesta = await propietario().get(`${RUTA}?meses=${meses}`);
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
@@ -56,7 +48,6 @@ async function dinero(meses = 3): Promise<Dinero> {
 let renglonDeVentas = '';
 
 beforeAll(async () => {
-  publicarPermisos();
   escenario = await prepararEscenario(entorno, 'dineromes', MODULOS);
   const conceptoDeAbono = await concepto();
   escenario = { ...escenario, conceptoId: conceptoDeAbono };
@@ -163,6 +154,13 @@ describe('dinero por mes', () => {
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
     expect(respuesta.cuerpo.meses).toHaveLength(2);
     expect(respuesta.cuerpo.avisos).toContain('sin_presupuesto_principal');
+  });
+
+  it('trae lo previsto con su renglón y se lleva a Excel', async () => {
+    const { previsto } = (await propietario().get(`${RUTA}?meses=2`)).cuerpo as { previsto: { renglonId: string }[] };
+    expect(previsto.map((p) => p.renglonId)).toContain(renglonDeVentas);
+
+    expect((await propietario().get(`${RUTA}/exportar?meses=2`)).estado).toBe(200);
   });
 
   it('rechaza más meses de los que hay y montos negativos', async () => {

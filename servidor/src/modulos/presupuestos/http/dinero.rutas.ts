@@ -6,6 +6,7 @@ import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AjustarImpuesto, VolverAlCalculado } from '../aplicacion/casos-uso/dinero/ajustar-impuesto.js';
 import type { ConsultarDinero } from '../aplicacion/casos-uso/dinero/consultar-dinero.js';
+import type { ExportarDinero } from '../aplicacion/casos-uso/dinero/exportar-dinero.js';
 import type { DeshacerMarca } from '../aplicacion/casos-uso/dinero/deshacer-marca.js';
 import type { MarcarPrevisto } from '../aplicacion/casos-uso/dinero/marcar-previsto.js';
 import type { QuitarAtrasados } from '../aplicacion/casos-uso/dinero/quitar-atrasados.js';
@@ -17,11 +18,13 @@ import {
   esquemaParamsMarca,
   esquemaQuitarAtrasados,
 } from './dinero.esquemas-http.js';
+import { enviarExcel } from './enviar-excel.js';
 
 type Aplicacion = Parameters<FastifyPluginAsyncZod>[0];
 
 export interface CasosDeUsoDeDinero {
   consultar: ConsultarDinero;
+  exportar: ExportarDinero;
   marcar: MarcarPrevisto;
   quitarAtrasados: QuitarAtrasados;
   deshacer: DeshacerMarca;
@@ -93,6 +96,25 @@ function rutasDeImpuestos(app: Aplicacion, casos: CasosDeUsoDeDinero) {
   );
 }
 
+/** Llevarse el dinero por mes pide, además de exportar, poder verlo. */
+function rutaDeExportar(app: Aplicacion, casos: CasosDeUsoDeDinero) {
+  app.get(
+    `${RUTA}/exportar`,
+    {
+      preHandler: proteger({
+        permiso: 'presupuestos.dinero.exportar',
+        ademas: { permiso: 'presupuestos.dinero.ver', mensaje: 'Para esto también necesita «Ver el dinero por mes».' },
+      }),
+      schema: { tags: etiquetas, querystring: esquemaConsultaDeDinero },
+    },
+    async (solicitud, respuesta) => {
+      const consulta = { meses: solicitud.query.meses, permisos: permisosDe(solicitud) };
+      const libro = await casos.exportar.ejecutar(operadorDe(solicitud), consulta);
+      return enviarExcel(respuesta, 'dinero-por-mes', libro);
+    },
+  );
+}
+
 export function rutasDelDinero(casos: CasosDeUsoDeDinero): FastifyPluginAsyncZod {
   return async (app) => {
     app.get(
@@ -107,6 +129,7 @@ export function rutasDelDinero(casos: CasosDeUsoDeDinero): FastifyPluginAsyncZod
           permisos: permisosDe(solicitud),
         }),
     );
+    rutaDeExportar(app, casos);
     rutasDeMarcas(app, casos);
     rutaDeDeshacer(app, casos);
     rutasDeImpuestos(app, casos);

@@ -1,6 +1,5 @@
 /** «Dinero por mes» con lo que responde cada módulo: bancos, cartera, ventas con retención, planilla y siembras. */
-import { beforeAll, describe, expect, it } from 'vitest';
-import { obtenerRegistroModulos } from '../modulos/core/modulos-sistema/registro-global.js';
+import { describe, expect, it } from 'vitest';
 import { inscribirEnElIgss } from './planilla-declaraciones.soporte.js';
 import { PERMISOS_DE_PAGOS, planillaAprobada } from './planilla-pagos.soporte.js';
 import { prepararPlanilla } from './planilla-planillas.soporte.js';
@@ -16,12 +15,6 @@ import { EscenarioDeCobrosApi } from './soporte/escenario-de-cobros.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta } from './soporte/escenarios.js';
 
 const entorno = usarEntornoApi();
-
-beforeAll(() => {
-  for (const modulo of obtenerRegistroModulos().listar())
-    for (const permiso of modulo.permisos)
-      if (permiso.clave.startsWith('presupuestos.dinero.')) permiso.enPreparacion = false;
-});
 
 async function dinero(usuario: ClienteApi) {
   const respuesta = await usuario.get('/api/presupuestos/dinero?meses=2');

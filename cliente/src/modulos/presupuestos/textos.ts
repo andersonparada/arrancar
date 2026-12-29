@@ -19,5 +19,9 @@ export const VENTANAS_PRESUPUESTOS = {
     titulo: 'Presupuestado y gastado',
     descripcion: 'Cuánto esperaba gastar y recibir, cuánto va y cuánto le queda.',
   },
+  dinero: {
+    titulo: 'Dinero por mes',
+    descripcion: '¿Le alcanza el dinero y en qué mes le falta?',
+  },
   // generador: ventanas
 } as const;

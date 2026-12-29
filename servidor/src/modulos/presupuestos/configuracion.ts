@@ -25,7 +25,6 @@ export const configuracionDePresupuestos = [
     niveles: ['empresa'],
     auditada: true,
     publica: false,
-    enPreparacion: true,
   }),
   definirConfiguracion({
     clave: CALCULAR_IMPUESTOS,
@@ -35,6 +34,5 @@ export const configuracionDePresupuestos = [
     niveles: ['empresa'],
     auditada: true,
     publica: false,
-    enPreparacion: true,
   }),
 ];
