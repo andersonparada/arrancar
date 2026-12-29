@@ -84,7 +84,11 @@ export class LigarNotaDeDebito {
   async ejecutar(operador: Operador, pedido: PeticionDeNotaLigada): Promise<PagoDto> {
     const pedidas = pedidoEnCentavos(pedido);
     const { dto } = await ejecutarYPublicar(this.dependencias, operador, {
-      trabajo: () => this.ligar(operador, pedido, pedidas),
+      trabajo: async () => {
+        // Este pago suma al mes del proveedor: toma su turno antes de bloquear nada.
+        await this.dependencias.bloqueoDeBancarizacion.bloquear([pedido.proveedorId]);
+        return this.ligar(operador, pedido, pedidas);
+      },
       eventos: ({ eventos }) => eventos,
     });
     return dto;

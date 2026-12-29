@@ -1,5 +1,5 @@
 import type { ConsultasDeContrasenas } from '../../puertos/puertos-de-contrasenas.js';
-import type { BloqueoDeBancarizacion } from '../../puertos/puertos-de-efectivo.js';
+import type { DependenciasDeEfectivo } from '../efectivo/dependencias-de-efectivo.js';
 import type { AnularContrasena } from '../contrasenas/anular-contrasena.js';
 import type { CrearContrasena } from '../contrasenas/crear-contrasena.js';
 import type { DependenciasDeCambiarPagos, DependenciasDeRegistrarPago } from '../pagos/dependencias-de-pagos.js';
@@ -10,9 +10,10 @@ export interface EmpresaQueRetiene {
 }
 
 export interface DependenciasDePagarConCompensacion extends DependenciasDeRegistrarPago {
-  bloqueoDeBancarizacion: BloqueoDeBancarizacion;
   crearContrasena: Pick<CrearContrasena, 'ejecutar'>;
   empresaQueRetiene: EmpresaQueRetiene;
+  fiscal: DependenciasDeEfectivo['fiscal'];
+  bancarizacionDelLibro: DependenciasDeEfectivo['bancarizacionDelLibro'];
 }
 
 export interface DependenciasDeAnularElPago extends DependenciasDeCambiarPagos {

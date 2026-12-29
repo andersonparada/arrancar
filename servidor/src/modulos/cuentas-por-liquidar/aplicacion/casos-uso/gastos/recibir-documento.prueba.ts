@@ -94,6 +94,7 @@ describe('recibir un documento del libro', () => {
     e.bancarizacion.respuesta = {
       resultado: 'avisar',
       mensaje: 'Bancarización: el pago llega a Q30,500.00.',
+      motivo: null,
       efecto: null,
       pagadoEnElMesCentavos: 0,
     };

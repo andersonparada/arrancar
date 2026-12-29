@@ -8,6 +8,7 @@ import type {
 import {
   efectoDelPagoEnEfectivo,
   evaluarBancarizacionEnEfectivo,
+  porQueSeDispara,
   type CargoDelPagoEnEfectivo,
 } from '../../../dominio/bancarizacion-en-efectivo.js';
 import type {
@@ -49,17 +50,19 @@ export class EvaluarBancarizacion {
       await this.dependencias.bloqueo.bloquear(pedido.proveedorId);
       const pagadoEnElMesCentavos = await this.pagadoEnElMes(operador, pedido);
       const cargos = await this.cargos(pedido.cargos);
-      const resultado = evaluarBancarizacionEnEfectivo({
+      const entrada = {
         proveedorNombre: pedido.proveedorNombre,
         fecha: pedido.fecha,
         umbralCentavos: await this.dependencias.umbral.centavos(operador),
         montoDelPagoCentavos: pedido.montoEnEfectivoCentavos,
         pagadoEnElMesCentavos,
         cargos,
-      });
+      };
+      const resultado = evaluarBancarizacionEnEfectivo(entrada);
       const mensaje = resultado.tipo === 'libre' ? null : resultado.mensaje;
       const efecto = efectoDelPagoEnEfectivo(cargos);
-      return { resultado: resultado.tipo, mensaje, efecto, pagadoEnElMesCentavos };
+      const motivo = porQueSeDispara(entrada);
+      return { resultado: resultado.tipo, mensaje, motivo, efecto, pagadoEnElMesCentavos };
     });
   }
 

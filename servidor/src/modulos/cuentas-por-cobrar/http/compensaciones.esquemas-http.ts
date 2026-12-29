@@ -23,6 +23,7 @@ export const esquemaRegistrarCompensacion = z.object({
   porPagar: lineas,
   confirmoSinRetencionPorCobrar: z.boolean().default(false),
   confirmoSinRetencionPorPagar: z.boolean().default(false),
+  confirmoElUmbral: z.boolean().default(false),
   claveDeIdempotencia: z.uuid(),
 });
 

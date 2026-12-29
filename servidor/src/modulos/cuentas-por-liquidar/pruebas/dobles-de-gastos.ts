@@ -135,7 +135,13 @@ export class DocumentosDelLibroFalsos implements DocumentosDelLibro {
 /** El libro de mentira que evalúa la bancarización: recuerda lo que le preguntaron y contesta lo que se le diga. */
 export class BancarizacionFalsa implements BancarizacionDelLibro {
   preguntas: Array<Parameters<BancarizacionDelLibro['evaluar']>[1]> = [];
-  respuesta: EvaluacionDeBancarizacion = { resultado: 'libre', mensaje: null, efecto: null, pagadoEnElMesCentavos: 0 };
+  respuesta: EvaluacionDeBancarizacion = {
+    resultado: 'libre',
+    mensaje: null,
+    motivo: null,
+    efecto: null,
+    pagadoEnElMesCentavos: 0,
+  };
 
   async evaluar(_: Operador, pedido: Parameters<BancarizacionDelLibro['evaluar']>[1]) {
     this.preguntas.push(pedido);

@@ -5,6 +5,7 @@ import { CORRELATIVO_DE_COMPENSACIONES, numeroDeCompensacion } from '../../../do
 import { CompensacionEntreDistintos, CompensacionRepetidaYaAnulada } from '../../../dominio/compensaciones/errores.js';
 import { CompensacionRegistrada } from '../../../dominio/compensaciones/eventos.js';
 import { exigirFecha, exigirLados, exigirRespaldo, sumaDeLineas } from '../../../dominio/compensaciones/reglas.js';
+import { revisarElUmbral } from '../../../dominio/compensaciones/umbral.js';
 import { ClaveDeIdempotenciaReutilizada } from '../../errores-de-ventas.js';
 import { anotarEnLaAuditoria } from '../../apoyo/compensaciones/auditar-las-mitades.js';
 import type { DependenciasDeCompensaciones } from '../../apoyo/compensaciones/dependencias-de-compensaciones.js';
@@ -66,15 +67,27 @@ export class RegistrarCompensacion extends CasoDeUsoConFuncion<PeticionDeCompens
     const terceroId = await this.exigirPeticion(operador, pedido);
     const numero = await this.numerar(pedido.fecha);
     const pagado = await this.pagar(operador, pedido, numero.texto);
+    const umbral = await this.revisarUmbral(operador, pedido, pagado);
     await this.dependencias.guardia.exigir('cartera');
     const revisado = await this.revisor.revisar(operador, pedido);
     const registrado = await registrarElCobro(this.dependencias, operador, { pedido, revisado, numero: numero.texto });
     const id = await guardarLaCompensacion(this.dependencias, {
       ...{ pedido, hash, terceroId, numero, pagado, revisado, cobroId: registrado.cobro.id },
+      avisoDelUmbral: umbral.avisoDelUmbral,
     });
     await anotarEnLaAuditoria(this.dependencias, { cobro: registrado.cobro, pagado, numero: numero.texto });
     await this.avisar(operador, { id, pedido, numero: numero.texto, porCobrar: registrado.aplicaciones });
-    return detalleDeCompensacion(this.dependencias, id, registrado.avisos);
+    return detalleDeCompensacion(this.dependencias, id, [...umbral.avisos, ...registrado.avisos]);
+  }
+
+  /** Se decide con la mitad por pagar ya hecha: si se rechaza, la transacción entera se deshace. */
+  private async revisarUmbral(
+    operador: Operador,
+    { tipoDeRespaldo, confirmoElUmbral }: CompensacionPorRegistrar,
+    { bancarizacion }: PagoDeCompensacionHecho,
+  ) {
+    const politica = await this.dependencias.politicaDelUmbral.alLlegar(operador);
+    return revisarElUmbral({ bancarizacion, tipoDeRespaldo, politica, confirmado: confirmoElUmbral });
   }
 
   private avisar(operador: Operador, hecha: CompensacionHecha): Promise<void> {

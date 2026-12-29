@@ -54,6 +54,8 @@ export const compensacionDto = (leida: CompensacionLeida) => ({
   motivoDeLaFecha: leida.motivoDeLaFecha,
   observaciones: leida.observaciones,
   estado: leida.estado,
+  avisoDelUmbral: leida.avisoDelUmbral,
+  sumaDelMes: leida.sumaDelMesCentavos === null ? null : deCentavos(leida.sumaDelMesCentavos),
   anulacion: anulacionDe(leida),
 });
 

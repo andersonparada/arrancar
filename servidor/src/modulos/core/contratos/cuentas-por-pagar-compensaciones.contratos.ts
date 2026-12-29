@@ -44,6 +44,17 @@ export interface PagoDeCompensacionHecho {
   /** La contraseña que se creó para los cargos que no estaban en ninguna; nula si todos ya tenían. */
   contrasenaCreadaId: string | null;
   renglones: RenglonPagadoPorCompensacion[];
+  bancarizacion: BancarizacionDeCompensacion;
+}
+
+/** Lo que Cuentas por pagar sabe del umbral de bancarización con este pago. Qué hacer con ello lo decide quien compensa. */
+export interface BancarizacionDeCompensacion {
+  /** Por qué llega al umbral; `null` si no llega. */
+  motivo: string | null;
+  /** Qué perdería la empresa sin bancarizar; `null` si faltan sus datos fiscales para saberlo. */
+  efecto: { iva: boolean; isr: boolean } | null;
+  /** Lo pagado al proveedor en el mes por todos los módulos, con este pago y antes de retenciones. */
+  sumaDelMesCentavos: number;
 }
 
 declare module './mediador.contratos.js' {

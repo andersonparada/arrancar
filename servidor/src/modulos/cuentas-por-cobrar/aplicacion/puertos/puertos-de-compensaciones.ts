@@ -33,6 +33,10 @@ export interface CompensacionNueva {
   sinRetencionPorPagarConfirmada: boolean;
   claveDeIdempotencia: string;
   hashDelContenido: string;
+  /** Lo que resultó del umbral de bancarización; nulo si no hubo aviso. */
+  avisoDelUmbral: AvisoDelUmbral | null;
+  /** Lo pagado al proveedor en el mes con esta compensación, antes de retenciones. */
+  sumaDelMesCentavos: number | null;
 }
 
 export interface AnulacionDeCompensacion {
@@ -50,7 +54,6 @@ export interface CompensacionLeida extends Omit<CompensacionNueva, 'claveDeIdemp
   /** El día (de Guatemala) en que se anotó; puede no ser el de la compensación. */
   registradaEl: string;
   registradaPor: string | null;
-  avisoDelUmbral: AvisoDelUmbral | null;
   archivoId: string | null;
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
@@ -109,6 +112,11 @@ export interface RetencionesPorCobrar {
   clienteRetiene(clienteId: string): Promise<boolean>;
   /** Los cargos que ya tienen alguna retención descontada. */
   cargosConRetencion(cargoIds: readonly string[]): Promise<Set<string>>;
+}
+
+/** Qué hace la empresa cuando una compensación llega al umbral de bancarización. */
+export interface PoliticaDelUmbral {
+  alLlegar(operador: Operador): Promise<AvisoDelUmbral>;
 }
 
 /** La mitad por pagar, que hace Cuentas por pagar. */

@@ -11,6 +11,7 @@ import type {
   ConsultasDeCompensaciones,
   PagosPorCompensacion,
   PartesDeCompensacion,
+  PoliticaDelUmbral,
   RepositorioDeCompensaciones,
   RetencionesPorCobrar,
 } from '../../puertos/puertos-de-compensaciones.js';
@@ -37,6 +38,7 @@ export interface DependenciasDeCompensaciones {
   configuracion: ConfiguracionDeCobros;
   libro: LibroDeVentasProcesado;
   publicadorEventos: PublicadorEventos;
+  politicaDelUmbral: PoliticaDelUmbral;
 }
 
 /** Anular además bloquea el cobro y sus cargos y lo da de baja. */

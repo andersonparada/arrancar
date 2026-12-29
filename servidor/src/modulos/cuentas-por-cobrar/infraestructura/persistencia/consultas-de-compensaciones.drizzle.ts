@@ -27,7 +27,11 @@ type Fila = typeof compensaciones.$inferSelect & {
   anuladaPor: string | null;
 };
 
-const aLeida = ({ monto, ...fila }: Fila): CompensacionLeida => ({ ...fila, montoCentavos: aCentavos(monto) });
+const aLeida = ({ monto, sumaDelMes, ...fila }: Fila): CompensacionLeida => ({
+  ...fila,
+  montoCentavos: aCentavos(monto),
+  sumaDelMesCentavos: sumaDelMes === null ? null : aCentavos(sumaDelMes),
+});
 
 /** La lista y la ficha de las compensaciones (RLS por empresa). */
 export class ConsultasDeCompensacionesDrizzle implements ConsultasDeCompensaciones {

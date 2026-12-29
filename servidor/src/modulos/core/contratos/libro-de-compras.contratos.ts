@@ -110,6 +110,8 @@ export interface CargoPorBancarizar {
 export interface EvaluacionDeBancarizacion {
   resultado: 'libre' | 'avisar' | 'bloquear';
   mensaje: string | null;
+  /** Por qué el pago llega al umbral («lo pagado a X en 03/2027 llega a Q…»), pierda algo o no; `null` si no llega. */
+  motivo: string | null;
   efecto: EfectoFiscalDeBancarizacion | null;
   /** Lo pagado al proveedor en el mes por todos los módulos (efectivo y bancarizado), sin este pago. */
   pagadoEnElMesCentavos: number;

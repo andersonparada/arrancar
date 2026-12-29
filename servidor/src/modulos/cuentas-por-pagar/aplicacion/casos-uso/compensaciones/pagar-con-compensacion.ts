@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type {
+  BancarizacionDeCompensacion,
   PagoDeCompensacion,
   PagoDeCompensacionHecho,
   RenglonPagadoPorCompensacion,
@@ -10,6 +11,7 @@ import { RetencionPorConfirmarAlPagar } from '../../../dominio/errores-de-compen
 import { etiquetaDe } from '../../../dominio/documento-por-pagar.js';
 import { exigirFechaDelPago, exigirLineasValidas } from '../../../dominio/registro-de-pago.js';
 import { puedeFaltarLaRetencion } from '../../../dominio/retencion-por-confirmar.js';
+import { EvaluadorDeBancarizacion } from '../efectivo/evaluador-de-bancarizacion.js';
 import { fechaMinimaDeLasLineas, sumaDe } from '../pagos/comunes-del-registro.js';
 import type { LineaRevisada } from '../pagos/dependencias-de-pagos.js';
 import { GuardadorDelPago } from '../pagos/guardador-del-pago.js';
@@ -29,12 +31,14 @@ export class PagarConCompensacion {
   private readonly guardador: GuardadorDelPago;
   private readonly autorizador: RevisorDeAutorizador;
   private readonly contrasena: AseguradorDeContrasena;
+  private readonly bancarizacion: EvaluadorDeBancarizacion;
 
   constructor(private readonly dependencias: DependenciasDePagarConCompensacion) {
     this.revisor = new RevisorDelPago(dependencias);
     this.guardador = new GuardadorDelPago(dependencias);
     this.autorizador = new RevisorDeAutorizador(dependencias.bancos);
     this.contrasena = new AseguradorDeContrasena(dependencias);
+    this.bancarizacion = new EvaluadorDeBancarizacion(dependencias);
   }
 
   /**
@@ -53,9 +57,24 @@ export class PagarConCompensacion {
       const beneficiario = await this.beneficiario(pedido.proveedorId, previas);
       await this.exigirOtroAutorizador(operador, { pedido, previas, beneficiario });
       await this.exigirRetencionConfirmada(pedido, previas);
+      // Antes de guardar, para que lo pagado en el mes no cuente este mismo pago.
+      const { fecha } = pedido;
+      const bancarizacion = await this.umbral(operador, { previas, fecha, fechaDeInicio });
       const guardado = await this.guardar(operador, { pedido, previas, beneficiario, fechaDeInicio });
-      return { pagoId: guardado.pagoId, contrasenaCreadaId, renglones: guardado.renglones };
+      return { pagoId: guardado.pagoId, contrasenaCreadaId, renglones: guardado.renglones, bancarizacion };
     });
+  }
+
+  private async umbral(
+    operador: Operador,
+    por: { previas: readonly LineaRevisada[]; fecha: string; fechaDeInicio: string | null },
+  ): Promise<BancarizacionDeCompensacion> {
+    const { previas: lineas, fecha, fechaDeInicio } = por;
+    const proveedorId = lineas[0]!.fila.documento.proveedorId;
+    const montoCentavos = await this.bancarizacion.antesDeRetenciones(lineas);
+    const consulta = { proveedorId, fecha, fechaDeInicio, montoCentavos, lineas };
+    const { motivo, efecto, pagadoEnElMesCentavos } = await this.bancarizacion.consultar(operador, consulta);
+    return { motivo, efecto, sumaDelMesCentavos: pagadoEnElMesCentavos + montoCentavos };
   }
 
   /** No hay banco, pero la separación de funciones es la de una nota de débito: compensar también es pagar. */

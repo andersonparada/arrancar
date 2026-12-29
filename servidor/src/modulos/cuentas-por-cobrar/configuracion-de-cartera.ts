@@ -50,4 +50,14 @@ export const CONFIGURACION_DE_CARTERA: readonly DefinicionConfiguracion[] = [
     predeterminado: 'avisar',
     niveles: ['empresa', 'instalacion'],
   }),
+  definirConfiguracion({
+    clave: 'cuentas-por-cobrar.compensaciones.al_llegar_al_umbral',
+    auditada: true,
+    requiereModulo: 'cuentas-por-pagar',
+    descripcion:
+      'Qué pasa con una compensación sin escritura pública que llega al monto de bancarización: avisar y pedir confirmación, o no dejar registrarla.',
+    esquema: z.enum(['avisar', 'bloquear']),
+    predeterminado: 'avisar',
+    niveles: ['empresa', 'instalacion'],
+  }),
 ];

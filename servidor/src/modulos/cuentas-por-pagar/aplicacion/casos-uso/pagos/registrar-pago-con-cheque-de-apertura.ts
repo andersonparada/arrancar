@@ -40,22 +40,21 @@ export class RegistrarPagoConChequeDeApertura {
     return dto;
   }
 
+  /** Toma primero el turno del proveedor: este pago suma a su mes. */
   private async registrar(
     operador: Operador,
     pedido: PeticionDeChequeDeApertura,
     { lineas }: ReturnType<typeof pedidoEnCentavos>,
   ): Promise<PagoYSusEventos> {
-    const { cargaInicial, reloj } = this.dependencias;
+    const { cargaInicial, reloj, bloqueoDeBancarizacion } = this.dependencias;
+    await bloqueoDeBancarizacion.bloquear([pedido.proveedorId]);
     const { fechaDeInicio } = await cargaInicial.obtener(operador);
     const previas = await this.revisor.revisar(pedido.proveedorId, lineas);
     exigirSoloSaldosInicialesEnLaApertura(
       { forma: 'cheque_de_apertura' },
       previas.map(({ fila }) => fila.documento.origen),
     );
-    exigirCargosEnQuetzales(
-      'El cheque de apertura',
-      previas.map(({ fila }) => fila.documento.moneda),
-    );
+    this.exigirEnQuetzales(previas);
     const pagoId = crypto.randomUUID();
     const movimiento = await this.ligarEnBancos(operador, { pedido, pagoId, previas, fechaDeInicio });
     const bloqueado = await this.revisor.bloquearYRevisar(pedido.proveedorId, lineas, previas);
@@ -64,6 +63,11 @@ export class RegistrarPagoConChequeDeApertura {
       ...{ bloqueado, diferencias: [], fechaDeInicio, beneficiario: bloqueado.lineas[0]!.fila.libro.proveedorNombre },
       chequeYaDesligado: await this.yaTuvoOtroPago(pedido.movimientoId),
     });
+  }
+
+  private exigirEnQuetzales(previas: readonly LineaRevisada[]): void {
+    const monedas = previas.map(({ fila }) => fila.documento.moneda);
+    exigirCargosEnQuetzales('El cheque de apertura', monedas);
   }
 
   /** Bancos bloquea el cheque, comprueba que sea el monto y se lo entrega al pago; la fecha del pago es la del cheque. */

@@ -20,6 +20,7 @@ import { CabidaDeMovimientosDrizzle } from '../infraestructura/persistencia/cabi
 import { ConsultasDeCompensacionesDrizzle } from '../infraestructura/persistencia/consultas-de-compensaciones.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
 import { PartesDeCompensacionDrizzle } from '../infraestructura/persistencia/partes-de-compensacion.drizzle.js';
+import { PoliticaDelUmbralEnConfiguracion } from '../infraestructura/politica-del-umbral.js';
 import { RepositorioDeCobrosDrizzle } from '../infraestructura/persistencia/repositorio-de-cobros.drizzle.js';
 import { RepositorioDeCompensacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-compensaciones.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
@@ -47,6 +48,7 @@ function dependencias(): DependenciasDeCompensaciones {
     configuracion: new ConfiguracionDeCobrosEnElSistema(),
     libro: new LibroDeVentasEnMediador(),
     publicadorEventos: publicadorDeEventos,
+    politicaDelUmbral: new PoliticaDelUmbralEnConfiguracion(),
   };
 }
 

@@ -15,6 +15,7 @@ export interface CompensacionPorGuardar {
   pagado: PagoDeCompensacionHecho;
   revisado: LoQueSeCobra;
   cobroId: string;
+  avisoDelUmbral: CompensacionNueva['avisoDelUmbral'];
 }
 
 /** La fila que une las dos mitades y la constancia de lo que rebajó cada lado. @returns su id. */
@@ -27,12 +28,13 @@ export async function guardarLaCompensacion(
   return id;
 }
 
-function filaDe({ pedido, hash, terceroId, numero, pagado, cobroId }: CompensacionPorGuardar) {
+function filaDe({ pedido, hash, terceroId, numero, pagado, cobroId, avisoDelUmbral }: CompensacionPorGuardar) {
   const { clienteId, proveedorId, fecha, claveDeIdempotencia } = pedido;
   return {
     ...{ terceroId, clienteId, proveedorId, cobroId, fecha, claveDeIdempotencia, hashDelContenido: hash },
     ...{ pagoId: pagado.pagoId, contrasenaCreadaId: pagado.contrasenaCreadaId },
     ...{ numero: numero.numero, anioDeNumero: numero.anio, montoCentavos: sumaDeLineas(pedido.porCobrar) },
+    ...{ avisoDelUmbral, sumaDelMesCentavos: pagado.bancarizacion.sumaDelMesCentavos },
     ...acuerdoDe(pedido),
     sinRetencionPorCobrarConfirmada: pedido.confirmoSinRetencionPorCobrar,
     sinRetencionPorPagarConfirmada: pedido.confirmoSinRetencionPorPagar,

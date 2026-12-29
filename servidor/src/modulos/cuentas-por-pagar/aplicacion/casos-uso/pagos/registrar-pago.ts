@@ -68,6 +68,7 @@ export class RegistrarPago {
   ): Promise<PagoYSusEventos> {
     const { bancos, topeDeDiferencia } = this.dependencias;
     const { lineas, diferencias } = pedidas;
+    await this.dependencias.bloqueoDeBancarizacion.bloquear([pedido.proveedorId]);
     const preparado = await this.preparar(operador, pedido, pedidas);
     const { previas, fecha, plan, beneficiario } = preparado;
     const pagoId = crypto.randomUUID();

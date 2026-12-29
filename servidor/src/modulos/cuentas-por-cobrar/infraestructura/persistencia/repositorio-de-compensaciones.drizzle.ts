@@ -37,10 +37,13 @@ export class RepositorioDeCompensacionesDrizzle implements RepositorioDeCompensa
     return fila ?? null;
   }
 
-  async agregar({ montoCentavos, ...datos }: CompensacionNueva, renglones: readonly RenglonDeCompensacion[]) {
+  async agregar(nueva: CompensacionNueva, renglones: readonly RenglonDeCompensacion[]) {
+    const { montoCentavos, sumaDelMesCentavos, ...datos } = nueva;
+    const sumaDelMes = sumaDelMesCentavos === null ? null : deCentavos(sumaDelMesCentavos);
     const { empresaId } = contextoEnCurso();
     const tx = transaccionEnCurso();
-    await tx.insert(compensaciones).values({ ...datos, monto: deCentavos(montoCentavos), empresaId });
+    const monto = deCentavos(montoCentavos);
+    await tx.insert(compensaciones).values({ ...datos, monto, sumaDelMes, empresaId });
     await tx
       .insert(compensacionesRenglones)
       .values(renglones.map((renglon) => ({ ...filaDelRenglon(renglon), compensacionId: datos.id, empresaId })));

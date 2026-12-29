@@ -94,6 +94,7 @@ export class EscenarioDeCompensaciones {
       porCobrar: lineas(porCobrar),
       porPagar: lineas(porPagar),
       confirmoSinRetencionPorPagar: true,
+      confirmoElUmbral: true,
       claveDeIdempotencia: crypto.randomUUID(),
       ...cambios,
     };

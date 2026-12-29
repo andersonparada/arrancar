@@ -17,6 +17,8 @@ export interface PeticionDeCompensacion {
   porPagar: Array<{ cargoId: string; monto: string }>;
   confirmoSinRetencionPorCobrar: boolean;
   confirmoSinRetencionPorPagar: boolean;
+  /** Se vio el aviso del umbral de bancarización y se compensa de todos modos. */
+  confirmoElUmbral: boolean;
   claveDeIdempotencia: string;
 }
 
@@ -38,7 +40,12 @@ export const porRegistrar = (pedido: PeticionDeCompensacion, hoy: string): Compe
 });
 
 /** Las confirmaciones no son contenido: confirmar tras un aviso es reintentar lo mismo. */
-const FUERA_DE_LA_HUELLA = ['claveDeIdempotencia', 'confirmoSinRetencionPorCobrar', 'confirmoSinRetencionPorPagar'];
+const FUERA_DE_LA_HUELLA = [
+  'claveDeIdempotencia',
+  'confirmoSinRetencionPorCobrar',
+  'confirmoSinRetencionPorPagar',
+  'confirmoElUmbral',
+];
 
 /** Con las llaves ordenadas: el orden en que llegan los campos no cambia la huella. */
 const canonico = (valor: unknown): string =>

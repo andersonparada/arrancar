@@ -105,3 +105,19 @@ export class AnulacionSinAcuerdo extends DatoInvalido {
     });
   }
 }
+
+export class UmbralPorConfirmar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'umbral_de_bancarizacion_por_confirmar';
+
+  constructor(aviso: string) {
+    super(`${aviso} Para compensar de todos modos, confírmelo.`, { campo: 'confirmoElUmbral' });
+  }
+}
+
+export class CompensacionBloqueadaPorElUmbral extends ReglaDeNegocioInfringida {
+  readonly codigo = 'compensacion_bloqueada_por_el_umbral';
+
+  constructor(aviso: string) {
+    super(`${aviso} Su empresa no permite compensar así sin escritura pública.`, { campo: 'tipoDeRespaldo' });
+  }
+}
