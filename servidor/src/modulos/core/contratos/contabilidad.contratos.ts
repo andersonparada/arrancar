@@ -1,4 +1,5 @@
 import { ROLES_DE_CERTIFICACION } from './cuentas-por-cobrar-certificacion.contratos.js';
+import { ROLES_DE_PRODUCCION } from './produccion-contabilidad.contratos.js';
 /**
  * Contrato de Contabilidad con los demás módulos (ver `mediador.contratos.ts`; diseño en
  * `docs/modulos/diseno-contabilidad.md` §3.9 y §8). Contabilidad hace las preguntas y responde cada módulo activo
@@ -120,9 +121,7 @@ export const ROLES_DE_CUENTA = [
   ...ROLES_DE_CERTIFICACION,
   // Cierre anual: a dónde va la ganancia de una empresa individual.
   'capital_del_propietario',
-  // Producción (`PRODUCCION.md` §10.1)
-  'costos_pasados_a_produccion',
-  'variacion_de_produccion',
+  ...ROLES_DE_PRODUCCION,
 ] as const;
 
 export type RolDeCuenta = (typeof ROLES_DE_CUENTA)[number];
