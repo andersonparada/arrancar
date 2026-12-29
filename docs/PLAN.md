@@ -9082,3 +9082,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   constancia solo se anula. El cálculo de las partidas de cierre y de traslado queda en el dominio, con los casos del
   diseño. Todavía no se puede cerrar un año: los permisos quedan en preparación hasta CA-8. Decisiones y pendientes en
   `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`, «CA-6 y CA-7: cómo quedó».
+- **2026-12-28 · CA-8, CA-9a y CA-10 (cierre anual: cerrar, reabrir e imprimir, servidor).** Se revisa, se cierra y se
+  reabre el año (mes a mes; CA-9b no se programa), la base protege el año cerrado (migración `0044`) y los libros ya se
+  imprimen con el período 13. Los permisos siguen en preparación hasta las pantallas (CA-11). Detalle en
+  `docs/modulos/planes-2026-12-28/CIERRE-ANUAL.md`.
