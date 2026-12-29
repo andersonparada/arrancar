@@ -96,7 +96,7 @@ Amplía `diseno-parcelas.md`: reemplaza la fila PA-6 de su §16 y amplía su §3
 
 No se calcula el área encimada: exige recorte de polígonos y no hace falta para avisar.
 
-**Topes contra el consumo de recursos (revisión de PA-6):** perímetro de hasta 200 km por dibujo (cifra provisional, por confirmar con el agrónomo); precisión de hasta 30 m también en recorrido y mixto; los avisos del plano comparan formas de hasta 200 vértices por parcela, con un presupuesto total de comparaciones (si se agota, el plano lo dice), fuera de la transacción; 30 consultas del plano por minuto y usuario.
+**Topes contra el consumo de recursos (revisión de PA-6):** perímetro de hasta 200 km por dibujo (cifra provisional, por confirmar con el agrónomo); precisión de hasta 30 m también en recorrido y mixto; los avisos del plano comparan formas de hasta 200 vértices por parcela, con un presupuesto total de comparaciones (si se agota, el plano lo dice); antes de simplificar se toma uno de cada tantos vértices (hasta 400 por parcela para los avisos y 500 para el dibujo), y simplificar para los avisos gasta del mismo presupuesto (a lo sumo la mitad), fuera de la transacción; 30 consultas del plano por minuto y usuario.
 
 **En el teléfono:** no se graban puntos de orilla a menos de 5 m de las esquinas del lado, y al cerrar se revisan los cruces (misma regla del servidor) antes de guardar. «Ya estoy ahí» se confirma a más de 15 m del último punto.
 
@@ -177,7 +177,7 @@ Se usa `watchPosition` con alta precisión y `maximumAge: 0`.
 
 **Si se oculta la página**, no llegan posiciones [F].
 - En modo esquinas no importa: se vuelve y se marca la siguiente.
-- En lado curvo, más de 10 segundos sin lectura se marca como **corte**. El usuario elige «Unir con recta» o «Volver al último punto». Nunca se une en silencio.
+- En lado curvo, más de 10 segundos sin lectura se marca como **corte**. El usuario elige «Unir con recta» o «Volver al último punto». Nunca se une en silencio. El corte vale también si aparece mientras se marca la esquina (esa esquina no se agrega) y al tocar «Marcar» o «Cerrar» con la última lectura vieja.
 
 ## 7. Si se pierde la señal a mitad del recorrido
 
