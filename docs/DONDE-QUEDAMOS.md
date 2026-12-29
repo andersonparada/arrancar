@@ -49,6 +49,9 @@ decisiones e investigación con Opus).
   terminar, avanzar `comp`. Al unir en febrero: renumerar migraciones (CxC `0050` y `0051`, CxP `0023`, Terceros `0012`).
 - **Respuestas del dueño para llevar cada módulo al 100:** `planes-2026-12-28/RESPUESTAS-MODULOS-AL-100.md`. Módulo de factura electrónica con varios certificadores y módulo de Producción (por lote
   y al vender), en diseño (`fel-y-produccion-0.js`); séptimo sobre comisión, sí; el año se reabre mes a mes, sin CA-9b.
+- **22:25, publicado en `main` (`e3536b2c`):** DETALLES-18 y CA-4 a CA-7. Suite s80 en verde: servidor 27,326, cliente 8,226, generador 55; demo de enero 18/18.
+- **22:25, unido en `union-c`, sin publicar:** CA-8 a CA-12 (Contabilidad `0044`; servidor 3,842 y cliente 547 en verde). **En marcha:** `ca-detalles.js` (CA-DET, QA-19 y sus arreglos; `t_cadet`, `t_qa19`) y
+  `modulos-100-1.js` (PL-COM, VCJ-15 y PA-6 v2, con dictámenes antes; `t_plcom`, `t_vcj15`, `t_pa6`). RECIBO-1 aprobado. La siguiente suite, s81, espera a varios de estos.
 - **22:05, en marcha:** suite **s80** (`e3536b2c`: DETALLES-18 y CA-4 a CA-7) y Presupuestos A4 a A7 (`presupuestos-b.js`; `t_presc` a `t_presf`). **Presupuestos A1 a A3 hechos y revisados en la rama `presupuestos`** (también en origin; no va a
   `main` antes del 15-02-2027); restos en `planes-2026-12-28/restos/PRES-A1-a-A3.md`. CA-8 aprobado; corre CA-11.
 - **21:30, en marcha:** `fel-1.js`: diseño definitivo de Factura electrónica y sus tandas A y B (`t_fela`, `t_felb`), diseño definitivo de Producción (guardar en `planes-2026-12-28/PRODUCCION.md`) y RECIBO-1

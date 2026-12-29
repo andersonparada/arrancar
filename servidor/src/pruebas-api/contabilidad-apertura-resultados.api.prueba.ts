@@ -102,13 +102,13 @@ describe('el aviso de la apertura según lo que trae', () => {
     expect(await avisoAl('2026-03-01')).toContain('no trae ventas ni gastos');
   });
 
-  it('con la ganancia ya neta en «Resultado del ejercicio», avisa que viene en una sola cifra', async () => {
+  it('con la ganancia ya neta en «Resultado del ejercicio», avisa que viene en una sola cifra; el 1 de enero, que se acumule', async () => {
     await apertura([
       [empresa.caja, '15.00', '0'],
       [resultado, '0', '15.00'],
     ]);
 
     expect(await avisoAl('2026-03-01')).toContain('en una sola cifra');
-    expect(await avisoAl('2026-01-01')).toBeNull();
+    expect(await avisoAl('2026-01-01')).toContain('esa ganancia es del año anterior');
   });
 });
